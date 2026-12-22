@@ -39,6 +39,11 @@ We also deduce the simply-connected corollary (`4 ≤ X.chromaticNumber` when
   `|(N(K_3))|` is `0`-connected and `χ(K_3) = 3`, witnessing sharpness at `k = 0`.
 * `SimpleGraph.chromaticNumber_ge_three_of_isNConnected_zero_neighborhoodRealization`:
   direct `k = 0` lower bound from path-connectivity.
+
+## References
+
+* Mike Krebs, Maya Sankar, *Abelian groups without 3-chromatic Cayley graphs*, arXiv:2410.11028
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

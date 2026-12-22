@@ -37,6 +37,11 @@ manifolds (`dη = Φ`).
   finite-dimensional Hausdorff contact metric manifold, `S.hOp` (which equals `(1 / 2) N^(3)` by
   `S.hOp_apply_eq_one_half_nijenhuisThree`) is an adapted `φ`-tensor, `∇_ξ ξ = 0`, and
   `∇_u ξ = -φ u - φ (h u)`.
+
+## References
+
+* Mehraj Ahmad Lone, Towseef Ali Wani, *Conformal Ricci solitons on generalized ($\kappa,
+  \mu$)-space forms*, arXiv:2303.10159 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

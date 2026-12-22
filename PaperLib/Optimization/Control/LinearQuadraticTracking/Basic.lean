@@ -76,6 +76,12 @@ nonemptiness hypotheses:
   `PaperLib.Matrix.lqtStageConst_of_lt`, `PaperLib.Matrix.lqtStageConst_zero_eq_zero`.
 - `PaperLib.Matrix.lqt_step_completion_of_squares`, `PaperLib.Matrix.le_lqt_step_cost`,
   `PaperLib.Matrix.lqt_step_cost_eq_iff`, `PaperLib.Matrix.lqt_stage_step_completion_of_squares`.
+
+## References
+
+* Kun Cao, Muqing Cao, Shenghai Yuan, Lihua Xie, *DIRECT: A Differential Dynamic Programming
+  Based Framework for Trajectory Generation*, arXiv:2109.04686 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

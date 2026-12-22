@@ -112,9 +112,9 @@ theorem exists_smooth_cutoff_ball (z : M) {r R : ℝ} (hrR : r < R) :
     fun c hc ↦ mem_iUnion.mpr
       ⟨c, ⟨⟨0, Metric.mem_ball_self (half_pos (hrc c)), riemannianExp_zero c⟩,
         Metric.mem_ball.mpr ((Metric.mem_closedBall.mp hc).trans_lt (by linarith))⟩⟩
-  let U : Option ↥t → Set M := Option.elim' Ksetᶜ fun c ↦ W c.1
+  let U : Option ↥t → Set M := Option.elim' Ksetᶜ fun c ↦ W c.val
   obtain ⟨ρ, hρU⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ U
-    (Option.rec isClosed_closedBall.isOpen_compl fun c ↦ hW_open c.1)
+    (Option.rec isClosed_closedBall.isOpen_compl fun c ↦ hW_open c.val)
     (fun x _ ↦ by
       by_cases hx : x ∈ Kset
       · obtain ⟨c, hct, hcx⟩ := mem_iUnion₂.mp (ht_cov hx)
@@ -141,33 +141,33 @@ theorem exists_smooth_cutoff_ball (z : M) {r R : ℝ} (hrR : r < R) :
   let F := EuclideanSpace ℝ (Fin (Module.finrank ℝ E))
   let δ : ↥t → ℝ := fun c ↦ min (rc c / 4) (min (3 / 8 * d₀) (3 / 4 * Δ * ε₀))
   have hδ_pos : ∀ c : ↥t, 0 < δ c := fun c ↦
-    lt_min (by linarith [hrc c.1]) (lt_min (by positivity) (by positivity))
+    lt_min (by linarith [hrc c.val]) (lt_min (by positivity) (by positivity))
   let b : ↥t → ContDiffBump (0 : F) := fun c ↦
     ⟨δ c / 2, δ c, half_pos (hδ_pos c), half_lt_self (hδ_pos c)⟩
-  let ec : ∀ c : ↥t, TangentSpace I c.1 ≃ₗᵢ[ℝ] F := fun c ↦
-    ((stdOrthonormalBasis ℝ (TangentSpace I c.1)).reindex
-      (finCongr (TauCeti.finrank_tangentSpace (I := I) c.1))).repr
-  let ψ : ↥t → F → ℝ := fun c u ↦ f₀ (riemannianExp I M c.1 ((ec c).symm u))
+  let ec : ∀ c : ↥t, TangentSpace I c.val ≃ₗᵢ[ℝ] F := fun c ↦
+    ((stdOrthonormalBasis ℝ (TangentSpace I c.val)).reindex
+      (finCongr (TauCeti.finrank_tangentSpace (I := I) c.val))).repr
+  let ψ : ↥t → F → ℝ := fun c u ↦ f₀ (riemannianExp I M c.val ((ec c).symm u))
   let g : ↥t → F → ℝ := fun c ↦
     ((b c).normed volume) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] (ψ c)
   let hloc : ↥t → M → ℝ := fun c x ↦
-    g c (ec c (riemannianLog I M c.1 (Metric.ball 0 (rc c)) x))
+    g c (ec c (riemannianLog I M c.val (Metric.ball 0 (rc c)) x))
   have hψ_cont : ∀ c : ↥t, Continuous (ψ c) := fun c ↦
-    hf₀_cont.comp ((contMDiffOn_univ.mp (expDomain_eq_univ_of_completeSpace (I := I) c.1 ▸
-      contMDiffOn_riemannianExp c.1)).continuous.comp (ec c).symm.continuous)
+    hf₀_cont.comp ((contMDiffOn_univ.mp (expDomain_eq_univ_of_completeSpace (I := I) c.val ▸
+      contMDiffOn_riemannianExp c.val)).continuous.comp (ec c).symm.continuous)
   have hg_smooth : ∀ c : ↥t, ContDiff ℝ ∞ (g c) := fun c ↦
     (b c).hasCompactSupport_normed.contDiff_convolution_left _ (b c).contDiff_normed
       (hψ_cont c).locallyIntegrable
   have hψ_lip : ∀ (c : ↥t) {u₁ u₂ : F}, ‖u₁‖ < rc c → ‖u₂‖ < rc c →
       |ψ c u₁ - ψ c u₂| ≤ (4 / 3 * Δ⁻¹) * ‖u₁ - u₂‖ := fun c {u₁ u₂} hu₁ hu₂ ↦ by
     refine (hf₀_lip _ _).trans ?_
-    have hd := hexp_lip c.1
+    have hd := hexp_lip c.val
       ((ec c).symm u₁) (by simpa using hu₁) ((ec c).symm u₂) (by simpa using hu₂)
     rw [← map_sub, LinearIsometryEquiv.norm_map] at hd
     exact (mul_le_mul_of_nonneg_left hd (inv_nonneg.mpr hΔ.le)).trans_eq (by ring)
   have hg_props : ∀ (c : ↥t) (u : F), ‖u‖ < rc c / 2 →
       (0 ≤ g c u ∧ g c u ≤ 1) ∧ |g c u - ψ c u| ≤ ε₀ ∧
-      (dist z (riemannianExp I M c.1 ((ec c).symm u)) < r → g c u = 1) ∧
+      (dist z (riemannianExp I M c.val ((ec c).symm u)) < r → g c u = 1) ∧
       ‖fderiv ℝ (g c) u‖ ≤ 4 / 3 * Δ⁻¹ := fun c u hu ↦ by
     have hδ_rc : δ c ≤ rc c / 4 := min_le_left _ _
     have hint : ∀ u', Integrable (fun w ↦ (b c).normed volume w * ψ c (u' - w)) volume :=
@@ -185,28 +185,28 @@ theorem exists_smooth_cutoff_ball (z : M) {r R : ℝ} (hrR : r < R) :
       have hvu : ‖v - u‖ < δ c := by simpa [dist_eq_norm] using hv
       have hv_rc : ‖v‖ < rc c :=
         (norm_le_insert' v u).trans_lt ((add_lt_add hu (hvu.trans_le hδ_rc)).trans
-          (by linarith [hrc c.1]))
+          (by linarith [hrc c.val]))
       rw [Real.dist_eq]
-      refine (hψ_lip c hv_rc (hu.trans (half_lt_self (hrc c.1)))).trans ?_
+      refine (hψ_lip c hv_rc (hu.trans (half_lt_self (hrc c.val)))).trans ?_
       have hδ_ε : δ c ≤ 3 / 4 * Δ * ε₀ := (min_le_right _ _).trans (min_le_right _ _)
       calc 4 / 3 * Δ⁻¹ * ‖v - u‖
           ≤ 4 / 3 * Δ⁻¹ * (3 / 4 * Δ * ε₀) := by gcongr; exact hvu.le.trans hδ_ε
         _ = ε₀ := by field_simp [hΔ.ne']
-    have hone : dist z (riemannianExp I M c.1 ((ec c).symm u)) < r → g c u = 1 := fun hdist ↦ by
+    have hone : dist z (riemannianExp I M c.val ((ec c).symm u)) < r → g c u = 1 := fun hdist ↦ by
       have hu1 : ψ c u = 1 := hf₀_one _ (hdist.le.trans (by linarith))
       rw [← hu1]
       refine (b c).normed_convolution_eq_right fun v hv ↦ ?_
       have hvu : ‖v - u‖ < δ c := by simpa [dist_eq_norm] using hv
       have hv_rc : ‖v‖ < rc c := (norm_le_insert' v u).trans_lt
-        ((add_lt_add hu (hvu.trans_le hδ_rc)).trans (by linarith [hrc c.1]))
-      have hd_le := hexp_lip c.1 ((ec c).symm v) (by simpa using hv_rc)
-        ((ec c).symm u) (by simpa using hu.trans (half_lt_self (hrc c.1)))
+        ((add_lt_add hu (hvu.trans_le hδ_rc)).trans (by linarith [hrc c.val]))
+      have hd_le := hexp_lip c.val ((ec c).symm v) (by simpa using hv_rc)
+        ((ec c).symm u) (by simpa using hu.trans (half_lt_self (hrc c.val)))
       rw [← map_sub, LinearIsometryEquiv.norm_map] at hd_le
       have hδ_d : δ c ≤ 3 / 8 * d₀ := (min_le_right _ _).trans (min_le_left _ _)
       rw [hu1]
-      exact hf₀_one _ ((dist_triangle z (riemannianExp I M c.1 ((ec c).symm u))
-        (riemannianExp I M c.1 ((ec c).symm v))).trans
-        (by rw [dist_comm (riemannianExp I M c.1 ((ec c).symm u))]; linarith [hvu.le.trans hδ_d]))
+      exact hf₀_one _ ((dist_triangle z (riemannianExp I M c.val ((ec c).symm u))
+        (riemannianExp I M c.val ((ec c).symm v))).trans
+        (by rw [dist_comm (riemannianExp I M c.val ((ec c).symm u))]; linarith [hvu.le.trans hδ_d]))
     have hderiv : ‖fderiv ℝ (g c) u‖ ≤ 4 / 3 * Δ⁻¹ := by
       refine norm_fderiv_le_of_lip' ℝ (by positivity) ?_
       filter_upwards [(Metric.isOpen_ball : IsOpen (Metric.ball (0 : F) (rc c / 2))).mem_nhds
@@ -220,33 +220,33 @@ theorem exists_smooth_cutoff_ball (z : M) {r R : ℝ} (hrR : r < R) :
       · by_cases hw : w ∈ Function.support ((b c).normed volume)
         · have hw_n : ‖w‖ < δ c := by simpa [ContDiffBump.support_normed_eq] using hw
           have h1 : ‖u' - w‖ < rc c := (norm_sub_le u' w).trans_lt
-            ((add_lt_add hu'_n (hw_n.trans_le hδ_rc)).trans (by linarith [hrc c.1]))
+            ((add_lt_add hu'_n (hw_n.trans_le hδ_rc)).trans (by linarith [hrc c.val]))
           have h2 : ‖u - w‖ < rc c := (norm_sub_le u w).trans_lt
-            ((add_lt_add hu (hw_n.trans_le hδ_rc)).trans (by linarith [hrc c.1]))
+            ((add_lt_add hu (hw_n.trans_le hδ_rc)).trans (by linarith [hrc c.val]))
           rw [← mul_sub, Real.norm_eq_abs, abs_mul, abs_of_nonneg ((b c).nonneg_normed w)]
           exact mul_le_mul_of_nonneg_left
             (by simpa [sub_sub_sub_cancel_right] using hψ_lip c h1 h2) ((b c).nonneg_normed w)
         · simp [Function.notMem_support.mp hw]
       · rw [integral_mul_const, (b c).integral_normed, one_mul]
     exact ⟨h01, hclose, hone, hderiv⟩
-  have hhloc_W : ∀ (c : ↥t) {x : M}, x ∈ W c.1 →
+  have hhloc_W : ∀ (c : ↥t) {x : M}, x ∈ W c.val →
       ContMDiffAt I 𝓘(ℝ) ∞ (hloc c) x ∧ (0 ≤ hloc c x ∧ hloc c x ≤ 1) ∧
       |hloc c x - f₀ x| ≤ ε₀ ∧ (x ∈ Metric.ball z r → hloc c x = 1) ∧
       ‖mgradient I (hloc c) x‖ ≤ (20 / 9) / D := fun c {x} hx ↦ by
     obtain ⟨v, hv, rfl⟩ := hx.1
-    have hv_full : v ∈ Metric.ball (0 : TangentSpace I c.1) (rc c) :=
-      Metric.ball_subset_ball (half_le_self (hrc c.1).le) hv
-    have hq_mem : riemannianExp I M c.1 v ∈ riemannianExp I M c.1 '' Metric.ball 0 (rc c) :=
+    have hv_full : v ∈ Metric.ball (0 : TangentSpace I c.val) (rc c) :=
+      Metric.ball_subset_ball (half_le_self (hrc c.val).le) hv
+    have hq_mem : riemannianExp I M c.val v ∈ riemannianExp I M c.val '' Metric.ball 0 (rc c) :=
       ⟨v, hv_full, rfl⟩
-    have hlog_eq : riemannianLog I M c.1 (Metric.ball 0 (rc c)) (riemannianExp I M c.1 v) = v :=
-      (hnorm c.1).riemannianLog_riemannianExp hv_full
+    have hlog_eq : riemannianLog I M c.val (Metric.ball 0 (rc c)) (riemannianExp I M c.val v) = v :=
+      (hnorm c.val).riemannianLog_riemannianExp hv_full
     obtain ⟨h01, hclose, hone, hderiv⟩ := hg_props c (ec c v) (by simpa using hv)
-    have hψ_eq : ψ c (ec c v) = f₀ (riemannianExp I M c.1 v) := by simp [ψ]
+    have hψ_eq : ψ c (ec c v) = f₀ (riemannianExp I M c.val v) := by simp [ψ]
     have hsmooth_ec : ContDiff ℝ ∞ (g c ∘ ec c) := (hg_smooth c).comp (ec c).contDiff
-    have hcmd : ContMDiffAt I 𝓘(ℝ) ∞ (hloc c) (riemannianExp I M c.1 v) :=
+    have hcmd : ContMDiffAt I 𝓘(ℝ) ∞ (hloc c) (riemannianExp I M c.val v) :=
       (contMDiffAt_iff_contDiffAt.mpr hsmooth_ec.contDiffAt).comp _
-        (((hnorm c.1).contMDiffOn_riemannianLog).contMDiffAt
-          ((hnorm c.1).isOpen_image.mem_nhds hq_mem))
+        (((hnorm c.val).contMDiffOn_riemannianLog).contMDiffAt
+          ((hnorm c.val).isOpen_image.mem_nhds hq_mem))
     refine ⟨hcmd, ?_, ?_, ?_, ?_⟩
     · simpa [hloc, hlog_eq] using h01
     · simpa [hloc, hlog_eq, hψ_eq] using hclose
@@ -254,23 +254,23 @@ theorem exists_smooth_cutoff_ball (z : M) {r R : ℝ} (hrR : r < R) :
       exact hone (by simpa [Metric.mem_ball, dist_comm] using hxr)
     · rw [norm_mgradient_eq_norm_mvfderiv]
       refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-      change |(mvfderiv I ((g c ∘ ec c) ∘ riemannianLog I M c.1 (Metric.ball 0 (rc c)))
-        (riemannianExp I M c.1 v)) w| ≤ _
+      change |(mvfderiv I ((g c ∘ ec c) ∘ riemannianLog I M c.val (Metric.ball 0 (rc c)))
+        (riemannianExp I M c.val v)) w| ≤ _
       rw [mvfderiv_comp_apply _
         ((contMDiffAt_iff_contDiffAt.mpr hsmooth_ec.contDiffAt).mdifferentiableAt (by simp))
-        ((hnorm c.1).mdifferentiableAt_riemannianLog hq_mem), hlog_eq, mvfderiv_eq_fderiv]
-      let w' : TangentSpace 𝓘(ℝ, TangentSpace I c.1) v :=
-        mfderiv I 𝓘(ℝ, TangentSpace I c.1) (riemannianLog I M c.1 (Metric.ball 0 (rc c)))
-          (riemannianExp I M c.1 v) w
-      have hw' : ‖NormedSpace.fromTangentSpace (𝕜 := ℝ) (E := TangentSpace I c.1) v w'‖ ≤
+        ((hnorm c.val).mdifferentiableAt_riemannianLog hq_mem), hlog_eq, mvfderiv_eq_fderiv]
+      let w' : TangentSpace 𝓘(ℝ, TangentSpace I c.val) v :=
+        mfderiv I 𝓘(ℝ, TangentSpace I c.val) (riemannianLog I M c.val (Metric.ball 0 (rc c)))
+          (riemannianExp I M c.val v) w
+      have hw' : ‖NormedSpace.fromTangentSpace (𝕜 := ℝ) (E := TangentSpace I c.val) v w'‖ ≤
           (4 / 3 : ℝ) * ‖w‖ := by
-        rw [NormedSpace.fromTangentSpace_apply]; exact hlog_bd c.1 _ hq_mem w
+        rw [NormedSpace.fromTangentSpace_apply]; exact hlog_bd c.val _ hq_mem w
       have hf_ec : fderiv ℝ (g c ∘ ec c) v =
           (fderiv ℝ (g c) (ec c v)).comp (ec c).toContinuousLinearMap :=
         ((hg_smooth c).differentiable (by simp) (ec c v)).hasFDerivAt.comp v
           (ec c).toContinuousLinearMap.hasFDerivAt |>.fderiv
       change |((fderiv ℝ (g c ∘ ec c) v)
-        (NormedSpace.fromTangentSpace (𝕜 := ℝ) (E := TangentSpace I c.1) v w'))| ≤ _
+        (NormedSpace.fromTangentSpace (𝕜 := ℝ) (E := TangentSpace I c.val) v w'))| ≤ _
       rw [hf_ec, ContinuousLinearMap.comp_apply, ← Real.norm_eq_abs]
       refine ((fderiv ℝ (g c) (ec c v)).le_opNorm _).trans ?_
       change ‖fderiv ℝ (g c) (ec c v)‖ * ‖ec c _‖ ≤ _

@@ -84,6 +84,8 @@ The proof proceeds in three steps:
   `doi:10.1007/978-1-4613-8620-9`.
 - T. M. Apostol, *Introduction to Analytic Number Theory*, Springer, Berlin–Heidelberg, 1976,
   `doi:10.1007/978-3-662-28579-4`.
+* Udvas Acharjee, N. Uday Kiran, *Some Generalizations of Totient Function with Elementary
+  Symmetric Sums*, arXiv:2511.19502 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -451,7 +451,7 @@ theorem areNonSeparatingTriple_handlePants {g : ℕ} (hg : 2 ≤ g) (j : Fin g) 
       rw [hval] at hw1
       exact Set.disjoint_left.1 hdisj01 (mem_range_self 1) hw1
     · obtain ⟨γ, z, hz, hzw⟩ := hc₁_orb _ hw1
-      have hu_lt : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 hu1
+      have hu_lt : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 hu1
       have hnot : diskChord (4 * g) (4 * (j.val : ℝ) + 7 / 2) (4 * (j.val : ℝ) + 5 / 2) u ∉
           handleCuffFootprint g j := by
         rw [handleCuffFootprint_def]
@@ -507,7 +507,7 @@ theorem areNonSeparatingTriple_handlePants {g : ℕ} (hg : 2 ≤ g) (j : Fin g) 
       rw [hval] at hw0
       exact Set.disjoint_left.1 hdisj01 hw0 (mem_range_self 0)
     · obtain ⟨γ, z, hz, hzw⟩ := hc₀_orb _ hw0
-      have hu_lt : (u : ℝ) < 1 := lt_of_le_of_ne u.2.2 hu1
+      have hu_lt : (u : ℝ) < 1 := lt_of_le_of_ne u.property.2 hu1
       have hnot : diskChord (4 * g) (4 * (j.val : ℝ) + 3 / 2) (4 * (j.val : ℝ) + 1 / 2) u ∉
           handleCuffFootprint g j := by
         rw [handleCuffFootprint_def]
@@ -784,12 +784,12 @@ theorem areNonSeparatingTriple_centralPants {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (
         (by dsimp [ub, uc, r₁] at *; push_cast at *; linarith) hni) hcv hqAB
   have hsegA_sub : Set.range (diskSegment ptMid ptA) ⊆ Set.range (diskChord (4 * g) ua ub) := by
     rintro _ ⟨u, rfl⟩
-    refine ⟨⟨(1 - (u : ℝ)) / 2, by linarith [u.2.2], by linarith [u.2.1]⟩, ?_⟩
+    refine ⟨⟨(1 - (u : ℝ)) / 2, by linarith [u.property.2], by linarith [u.property.1]⟩, ?_⟩
     apply Subtype.ext; simp only [diskChord_val, diskSegment_val, ptMid, ptA, ptB]
     push_cast; ring
   have hsegB_sub : Set.range (diskSegment ptMid ptB) ⊆ Set.range (diskChord (4 * g) ua ub) := by
     rintro _ ⟨u, rfl⟩
-    refine ⟨⟨(1 + (u : ℝ)) / 2, by linarith [u.2.1], by linarith [u.2.2]⟩, ?_⟩
+    refine ⟨⟨(1 + (u : ℝ)) / 2, by linarith [u.property.1], by linarith [u.property.2]⟩, ?_⟩
     apply Subtype.ext; simp only [diskChord_val, diskSegment_val, ptMid, ptA, ptB]
     push_cast; ring
   have hα0_orb : ∀ w ∈ Set.range α₀, ∃ (γ : hyperbolicSurfaceGroup hg) (x : closedBall (0 : ℂ) 1),
@@ -819,8 +819,8 @@ theorem areNonSeparatingTriple_centralPants {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (
     obtain ⟨hA, hB, -⟩ := hsep_neg_of_ub_le x y hx hxy hy
     have h0 := affineChordSep_diskChord_eq_zero (4 * g) x y v
     rw [hv, diskSegment_val, affineChordSep_convex, diskSegment_val, affineChordSep_convex] at h0
-    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.2.2
-    have hu2 : 0 ≤ (u : ℝ) := u.2.1
+    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.property.2
+    have hu2 : 0 ≤ (u : ℝ) := u.property.1
     nlinarith
   have hα02 : Disjoint (Set.range α₀) (Set.range c₂) :=
     (disjoint_range_of_orbit_footprints hg (hF2_disj_AB.mono_right hsegA_sub)
@@ -836,8 +836,8 @@ theorem areNonSeparatingTriple_centralPants {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (
     obtain ⟨hA, hB, -⟩ := hsep_neg_of_le_ua x y hx0 hxy hy
     have h0 := affineChordSep_diskChord_eq_zero (4 * g) x y v
     rw [hv, diskSegment_val, affineChordSep_convex, diskSegment_val, affineChordSep_convex] at h0
-    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.2.2
-    have hu2 : 0 ≤ (u : ℝ) := u.2.1
+    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.property.2
+    have hu2 : 0 ≤ (u : ℝ) := u.property.1
     nlinarith
   have hα12 : Disjoint (Set.range α₁) (Set.range c₂) :=
     (disjoint_range_of_orbit_footprints hg (hF2_disj_AB.mono_right hsegB_sub)
@@ -853,8 +853,8 @@ theorem areNonSeparatingTriple_centralPants {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (
     obtain ⟨hA, hB, hC⟩ := hsep_neg_of_le_ua x y hx0 hxy hy
     have h0 := affineChordSep_diskChord_eq_zero (4 * g) x y v
     rw [hv, diskSegment_val, affineChordSep_convex, diskSegment_val, affineChordSep_convex] at h0
-    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.2.2
-    have hu2 : 0 ≤ (u : ℝ) := u.2.1
+    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.property.2
+    have hu2 : 0 ≤ (u : ℝ) := u.property.1
     by_cases hu0 : (u : ℝ) = 0
     · rw [hu0] at h0; linarith
     · have hupos : 0 < (u : ℝ) := lt_of_le_of_ne hu2 (Ne.symm hu0)
@@ -871,8 +871,8 @@ theorem areNonSeparatingTriple_centralPants {g : ℕ} (hg : 2 ≤ g) {m : ℕ} (
     obtain ⟨hA, hB, hC⟩ := hsep_neg_of_ub_le x y hx hxy hy
     have h0 := affineChordSep_diskChord_eq_zero (4 * g) x y v
     rw [hv, diskSegment_val, affineChordSep_convex, diskSegment_val, affineChordSep_convex] at h0
-    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.2.2
-    have hu2 : 0 ≤ (u : ℝ) := u.2.1
+    have hu1 : 0 ≤ 1 - (u : ℝ) := sub_nonneg.2 u.property.2
+    have hu2 : 0 ≤ (u : ℝ) := u.property.1
     by_cases hu0 : (u : ℝ) = 0
     · rw [hu0] at h0; linarith
     · have hupos : 0 < (u : ℝ) := lt_of_le_of_ne hu2 (Ne.symm hu0)

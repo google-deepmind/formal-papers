@@ -85,6 +85,8 @@ subset/coefficient-set operations `PaperLib.SkewPowerSeries.subsetSeries`,
   Communications in Algebra (2008). DOI `10.1080/00927870801941150`.
 * G. Higman, *Ordering by Divisibility in Abstract Algebras*, Proceedings of the London
   Mathematical Society (1952). DOI `10.1112/plms/s3-2.1.326`.
+* Peter Danchev, M. Zahiri, S. Zahiri, *Skew Generalized Power Series Rings With the McCoy
+  Property*, arXiv:2504.19241 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +174,7 @@ private lemma isNarrow_iff_subtype :
   · have himg : IsAntichain (· ≤ ·) ((↑) '' u : Set α) := by
       rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ hne hle
       exact hu hx hy (fun hxy ↦ hne (congrArg Subtype.val hxy)) hle
-    exact (hs (_root_.Set.image_subset_iff.2 fun x _ ↦ x.2) himg).of_finite_image
+    exact (hs (_root_.Set.image_subset_iff.2 fun x _ ↦ x.property) himg).of_finite_image
       Subtype.val_injective.injOn
   · have hpre : IsAntichain (· ≤ ·) ((↑) ⁻¹' t : Set s) :=
       fun x hx y hy hne hle ↦ ht hx hy (Subtype.coe_ne_coe.2 hne) hle
@@ -323,12 +325,12 @@ theorem finite_of_isPWO_of_strictMono {S : Type*} [Mul S] [PartialOrder S]
   by_contra! hinf
   let e := hinf.natEmbedding _
   obtain ⟨g, hg⟩ :=
-    hs.exists_monotone_subseq fun n ↦ (_root_.Set.mem_mulAntidiagonal.1 (e n).2).1
+    hs.exists_monotone_subseq fun n ↦ (_root_.Set.mem_mulAntidiagonal.1 (e n).property).1
   obtain ⟨m, n, hmn, hle₂⟩ :=
-    ht.exists_lt fun n ↦ (_root_.Set.mem_mulAntidiagonal.1 (e (g n)).2).2.1
-  have hmul : (e (g m)).1.1 * (e (g m)).1.2 = (e (g n)).1.1 * (e (g n)).1.2 :=
-    (_root_.Set.mem_mulAntidiagonal.1 (e (g m)).2).2.2.trans
-      (_root_.Set.mem_mulAntidiagonal.1 (e (g n)).2).2.2.symm
+    ht.exists_lt fun n ↦ (_root_.Set.mem_mulAntidiagonal.1 (e (g n)).property).2.1
+  have hmul : (e (g m)).val.1 * (e (g m)).val.2 = (e (g n)).val.1 * (e (g n)).val.2 :=
+    (_root_.Set.mem_mulAntidiagonal.1 (e (g m)).property).2.2.trans
+      (_root_.Set.mem_mulAntidiagonal.1 (e (g n)).property).2.2.symm
   have heq := (mul_eq_mul_iff_eq_and_eq (hg hmn.le) hle₂).1 hmul
   exact hmn.ne (g.injective (e.injective (Subtype.ext (Prod.ext heq.1 heq.2))))
 
@@ -473,7 +475,7 @@ instance instSubsingleton [Subsingleton R] : Subsingleton (SkewPowerSeries R S �
 
 @[simp, grind =] theorem support_nonempty_iff {f : SkewPowerSeries R S ω} :
     f.support.Nonempty ↔ f ≠ 0 := by
-  rw [_root_.Set.nonempty_iff_ne_empty, Ne, support_eq_empty_iff]
+  rw [← _root_.Set.ne_empty_iff_nonempty, Ne, support_eq_empty_iff]
 
 /-- Pointwise addition of skew generalized power series. -/
 instance instAdd : Add (SkewPowerSeries R S ω) where
@@ -745,7 +747,7 @@ noncomputable instance instMul : Mul (SkewPowerSeries R S ω) where
         refine (Finset.isPWO_support_mulAntidiagonalStrict
           f.isPWO_support g.isPWO_support).mono fun s hs ↦ ?_
         rw [Function.mem_support] at hs
-        rw [_root_.Set.mem_ofPred_eq, _root_.Finset.nonempty_iff_ne_empty]
+        rw [_root_.Set.mem_ofPred_eq, ← _root_.Finset.ne_empty_iff_nonempty]
         rintro hempty
         rw [mulAntidiagonal_def, hempty, _root_.Finset.sum_empty] at hs
         exact hs rfl }
@@ -761,7 +763,7 @@ theorem support_mul_subset (f g : SkewPowerSeries R S ω) :
     (Finset.support_mulAntidiagonalStrict_subset_mul f.isPWO_support g.isPWO_support)
   intro s hs
   rw [mem_support, coeff_mul] at hs
-  rw [_root_.Set.mem_ofPred_eq, _root_.Finset.nonempty_iff_ne_empty]
+  rw [_root_.Set.mem_ofPred_eq, ← _root_.Finset.ne_empty_iff_nonempty]
   rintro hempty
   rw [← mulAntidiagonal_def] at hempty
   exact hs (by simp [hempty])

@@ -221,21 +221,21 @@ lemma ofSet_def {T : Set S} (hT : IsInverseSubsemigroup T) :
 
 /-- Induced `Mul` structure on any bundled `InverseSubsemigroup S`. -/
 instance instMul (T : InverseSubsemigroup S) : Mul T :=
-  ⟨fun a b ↦ ⟨a.1 * b.1, T.mul_mem a.2 b.2⟩⟩
+  ⟨fun a b ↦ ⟨a.val * b.val, T.mul_mem a.property b.property⟩⟩
 
 /-- Induced `Star` structure on any bundled `InverseSubsemigroup S`. -/
 instance instStar (T : InverseSubsemigroup S) : Star T :=
-  ⟨fun a ↦ ⟨star a.1, T.star_mem a.2⟩⟩
+  ⟨fun a ↦ ⟨star a.val, T.star_mem a.property⟩⟩
 
 /-- Induced `StarMul` structure on any bundled `InverseSubsemigroup S`. -/
 instance instStarMul (T : InverseSubsemigroup S) : StarMul T where
-  star_involutive a := Subtype.ext (star_star a.1)
-  star_mul a b := Subtype.ext (star_mul a.1 b.1)
+  star_involutive a := Subtype.ext (star_star a.val)
+  star_mul a b := Subtype.ext (star_mul a.val b.val)
 
 /-- Induced `InverseSemigroup` structure on any bundled `InverseSubsemigroup S`. -/
 instance instInverseSemigroup (T : InverseSubsemigroup S) : InverseSemigroup T where
-  mul_assoc a b c := Subtype.ext (mul_assoc a.1 b.1 c.1)
-  mul_star_mul_self a := Subtype.ext (InverseSemigroup.mul_star_mul_self a.1)
+  mul_assoc a b c := Subtype.ext (mul_assoc a.val b.val c.val)
+  mul_star_mul_self a := Subtype.ext (InverseSemigroup.mul_star_mul_self a.val)
   comm_of_idempotent he hf := Subtype.ext <|
     InverseSemigroup.comm_of_idempotent (congrArg Subtype.val he) (congrArg Subtype.val hf)
 
@@ -557,11 +557,11 @@ instance instCoeOut : CoeOut (MaximalSubgroup e) S := ⟨Subtype.val⟩
 
 /-- Every element $a \in H_e$ satisfies $a a^* = e$. -/
 lemma mul_star_coe (a : MaximalSubgroup e) : (a : S) * star (a : S) = e.val :=
-  ((mem_maximalSubgroup_iff e.isIdempotent).mp a.2).1
+  ((mem_maximalSubgroup_iff e.isIdempotent).mp a.property).1
 
 /-- Every element $a \in H_e$ satisfies $a^* a = e$. -/
 lemma star_mul_coe (a : MaximalSubgroup e) : star (a : S) * (a : S) = e.val :=
-  ((mem_maximalSubgroup_iff e.isIdempotent).mp a.2).2
+  ((mem_maximalSubgroup_iff e.isIdempotent).mp a.property).2
 
 /-- Left multiplication by $e$ fixes every element of $H_e$. -/
 lemma idempotent_mul_coe (a : MaximalSubgroup e) : e.val * (a : S) = (a : S) := by

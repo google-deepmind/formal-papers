@@ -78,6 +78,9 @@ lacunary Borwein multiples of cyclotomic products and Kronecker polynomials.
   London Mathematical Society (1999), DOI: `10.1112/s0024611599011831`.
 - A. M. Odlyzko and B. Poonen, *Zeros of polynomials with 0, 1 coefficients*, L'Enseignement
   Mathématique (1993), DOI: `10.5169/seals-60430`.
+* Katie Anders, Madeline Locus Dawsey, Bruce Reznick, Simone Sisneros-Thiry, *Representations of
+  integers as quotients of sums of distinct powers of three*, arXiv:2308.07252 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -728,7 +731,7 @@ private lemma subset_sum_injective_of_lacunary {n : ℕ} {N : Fin n → ℕ}
   intro A B hAB
   by_contra hne
   have hsd_ne : (symmDiff A B).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h0
     exact hne (symmDiff_eq_bot.mp h0)
   let m : Fin n := (symmDiff A B).max' hsd_ne

@@ -1,7 +1,7 @@
 module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Pair.Class
-public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.CubePair
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Relative.Cube.Pair
 
 import PaperLib.AlgebraicTopology.Homotopy.Basic
 import TauCeti.Algebra.Homology.Kronecker
@@ -182,30 +182,30 @@ private def stretchRightI (τ x : I) : I :=
 @[fun_prop]
 private lemma continuous_stretchLeftI : Continuous (fun p : I × I ↦ stretchLeftI p.1 p.2) :=
   continuous_projIcc.comp <|
-    (continuous_const.mul (continuous_subtype_val.comp continuous_snd)).div
-      (continuous_const.sub (continuous_subtype_val.comp continuous_fst))
-      fun p ↦ by linarith [p.1.2.2]
+    (continuous_const.mul (continuous_subtypeVal.comp continuous_snd)).div
+      (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))
+      fun p ↦ by linarith [p.1.property.2]
 
 @[fun_prop]
 private lemma continuous_stretchRightI : Continuous (fun p : I × I ↦ stretchRightI p.1 p.2) :=
   continuous_projIcc.comp <|
-    ((continuous_const.mul (continuous_subtype_val.comp continuous_snd)).sub
-      (continuous_subtype_val.comp continuous_fst)).div
-      (continuous_const.sub (continuous_subtype_val.comp continuous_fst))
-      fun p ↦ by linarith [p.1.2.2]
+    ((continuous_const.mul (continuous_subtypeVal.comp continuous_snd)).sub
+      (continuous_subtypeVal.comp continuous_fst)).div
+      (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))
+      fun p ↦ by linarith [p.1.property.2]
 
 private lemma stretchLeftI_zero_right (τ : I) : stretchLeftI τ 0 = 0 := by
   ext; simp [stretchLeftI]
 
 private lemma stretchRightI_one_right (τ : I) : stretchRightI τ 1 = 1 := by
-  have hpos : 0 < 2 - (τ : ℝ) := by linarith [τ.2.2]
+  have hpos : 0 < 2 - (τ : ℝ) := by linarith [τ.property.2]
   have hge : 1 ≤ (2 * ((1 : I) : ℝ) - (τ : ℝ)) / (2 - (τ : ℝ)) := by
     rw [Set.Icc.coe_one, show (2 * 1 - (τ : ℝ)) = 2 - (τ : ℝ) by ring, div_self hpos.ne']
   exact Set.projIcc_of_right_le zero_le_one hge
 
 private lemma stretchLeftI_of_ge {τ x : I} (h : 1 - (τ : ℝ) / 2 ≤ (x : ℝ)) :
     stretchLeftI τ x = 1 := by
-  have hpos : 0 < 2 - (τ : ℝ) := by linarith [τ.2.2]
+  have hpos : 0 < 2 - (τ : ℝ) := by linarith [τ.property.2]
   have hge : 1 ≤ 2 * (x : ℝ) / (2 - (τ : ℝ)) := by
     rw [one_le_div hpos]
     linarith
@@ -213,7 +213,7 @@ private lemma stretchLeftI_of_ge {τ x : I} (h : 1 - (τ : ℝ) / 2 ≤ (x : ℝ
 
 private lemma stretchRightI_of_le {τ x : I} (h : (x : ℝ) ≤ (τ : ℝ) / 2) :
     stretchRightI τ x = 0 := by
-  have hpos : 0 < 2 - (τ : ℝ) := by linarith [τ.2.2]
+  have hpos : 0 < 2 - (τ : ℝ) := by linarith [τ.property.2]
   have hle : (2 * (x : ℝ) - (τ : ℝ)) / (2 - (τ : ℝ)) ≤ 0 :=
     div_nonpos_of_nonpos_of_nonneg (by linarith) hpos.le
   exact Set.projIcc_of_le_left zero_le_one hle
@@ -275,7 +275,7 @@ private lemma cubeVertTrans_homotopicWith_cubeTransAt {Y : Type*} [TopologicalSp
         rintro (h0 | h1)
         · dsimp at h0 ⊢; rw [h0]; exact stretchLeftI_zero_right τ
         · dsimp at h1 ⊢; rw [h1]
-          exact stretchLeftI_of_ge (x := 1) (by rw [Set.Icc.coe_one]; linarith [τ.2.1]) }
+          exact stretchLeftI_of_ge (x := 1) (by rw [Set.Icc.coe_one]; linarith [τ.property.1]) }
   let hFC : C.HomotopyWith C_shrunk (fun f ↦ MapsTo f (Cube.prodBoundary N) B) :=
     { toFun := fun τsw ↦ C (τsw.2.1, Function.update τsw.2.2 0 (stretchRightI τsw.1 (τsw.2.2 0)))
       continuous_toFun := C.continuous.comp ((continuous_fst.comp continuous_snd).prodMk
@@ -289,7 +289,7 @@ private lemma cubeVertTrans_homotopicWith_cubeTransAt {Y : Type*} [TopologicalSp
         refine hC (Cube.update_mem_prodBoundary hsw ?_)
         rintro (h0 | h1)
         · dsimp at h0 ⊢; rw [h0]
-          exact stretchRightI_of_le (x := 0) (by rw [Set.Icc.coe_zero]; linarith [τ.2.1])
+          exact stretchRightI_of_le (x := 0) (by rw [Set.Icc.coe_zero]; linarith [τ.property.1])
         · dsimp at h1 ⊢; rw [h1]; exact stretchRightI_one_right τ }
   have hglue_shrunk : ∀ w, A_shrunk (1, w) = C_shrunk (0, w) :=
     fun w ↦ (hA1 _).trans (hC0 _).symm
@@ -336,7 +336,8 @@ private lemma cubeVertTrans_homotopicWith_cubeTransAt {Y : Type*} [TopologicalSp
         rcases Cube.mem_prodBoundary_iff.1 hsw with (rfl | rfl) | hw
         · rw [stretchLeftI_zero_right]
           exact hA (Cube.mk_zero_mem_prodBoundary w)
-        · rw [stretchLeftI_of_ge (by rw [Set.Icc.coe_one]; linarith [(unitInterval.symm τ).2.1])]
+        · rw [stretchLeftI_of_ge
+            (by rw [Set.Icc.coe_one]; linarith [(unitInterval.symm τ).property.1])]
           exact hA (Cube.mk_mem_prodBoundary (.inl rfl))
         · exact hA (Cube.mk_mem_prodBoundary (.inr hw)) }
   let hGC : C_v.HomotopyWith C (fun f ↦ MapsTo f (Cube.prodBoundary N) B) :=
@@ -349,7 +350,8 @@ private lemma cubeVertTrans_homotopicWith_cubeTransAt {Y : Type*} [TopologicalSp
       prop' := fun τ ⟨s, w⟩ hsw ↦ by
         change C (stretchRightI (unitInterval.symm τ) s, w) ∈ B
         rcases Cube.mem_prodBoundary_iff.1 hsw with (rfl | rfl) | hw
-        · rw [stretchRightI_of_le (by rw [Set.Icc.coe_zero]; linarith [(unitInterval.symm τ).2.1])]
+        · rw [stretchRightI_of_le
+            (by rw [Set.Icc.coe_zero]; linarith [(unitInterval.symm τ).property.1])]
           exact hC (Cube.mk_zero_mem_prodBoundary w)
         · rw [stretchRightI_one_right]
           exact hC (Cube.mk_mem_prodBoundary (.inl rfl))
@@ -375,12 +377,12 @@ private lemma collarTopCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
     else
       (M (Set.projIcc 0 1 zero_le_one (2 * (s : ℝ) - (2 - (τ : ℝ))), w) : Y)
   have hMA_cont : Continuous MA := by
-    refine Continuous.if_le ?_ ?_ (continuous_subtype_val.comp (continuous_fst.comp continuous_snd))
-      (continuous_const.sub ((continuous_subtype_val.comp continuous_fst).div_const 2)) ?_
+    refine Continuous.if_le ?_ ?_ (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd))
+      (continuous_const.sub ((continuous_subtypeVal.comp continuous_fst).div_const 2)) ?_
     · exact A.continuous.comp ((continuous_stretchLeftI.comp
         (continuous_fst.prodMk (continuous_fst.comp continuous_snd))).prodMk
         (continuous_snd.comp continuous_snd))
-    · exact continuous_subtype_val.comp (M.continuous.comp
+    · exact continuous_subtypeVal.comp (M.continuous.comp
         ((continuous_projIcc.comp (by fun_prop)).prodMk (continuous_snd.comp continuous_snd)))
     · rintro ⟨τ, s, w⟩ hs
       dsimp at hs
@@ -396,7 +398,8 @@ private lemma collarTopCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
       map_zero_left := fun ⟨s, w⟩ ↦ by
         change MA (0, (s, w)) = A (s, w)
         dsimp [MA]
-        rw [ite_eq_left_iff.2 fun h ↦ absurd (by simp only [zero_div, sub_zero]; exact s.2.2) h,
+        rw [ite_eq_left_iff.2 fun h ↦ absurd
+            (by simp only [zero_div, sub_zero]; exact s.property.2) h,
           stretchLeftI_zero_left]
       map_one_left := fun _ ↦ rfl
       prop' := fun τ ⟨s, w⟩ hsw ↦ by
@@ -405,10 +408,10 @@ private lemma collarTopCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
         split_ifs with hs
         · rcases Cube.mem_prodBoundary_iff.1 hsw with (rfl | rfl) | hw
           · rw [stretchLeftI_zero_right]; exact hA (Cube.mk_zero_mem_prodBoundary w)
-          · rw [stretchLeftI_of_ge (x := 1) (by rw [Set.Icc.coe_one]; linarith [τ.2.1])]
+          · rw [stretchLeftI_of_ge (x := 1) (by rw [Set.Icc.coe_one]; linarith [τ.property.1])]
             exact hA (Cube.mk_mem_prodBoundary (.inl rfl))
           · exact hA (Cube.mk_mem_prodBoundary (.inr hw))
-        · exact (M (_, w)).2 }
+        · exact (M (_, w)).property }
   have hF1 : ∀ τ w, F (τ, (1, w)) = (M (τ, w) : Y) := by
     intro τ w
     change MA (τ, (1, w)) = (M (τ, w) : Y)
@@ -417,7 +420,7 @@ private lemma collarTopCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
     · have hτ0 : τ = 0 := by
         ext
         simp only [Set.Icc.coe_zero] at h ⊢
-        linarith [τ.2.1]
+        linarith [τ.property.1]
       subst hτ0
       rw [stretchLeftI_zero_left, hM0 w]
     · have hp : Set.projIcc 0 1 zero_le_one (2 * (1 : ℝ) - (2 - (τ : ℝ))) = τ := by ext; simp
@@ -437,9 +440,9 @@ private lemma collarBotCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
     else
       C (stretchRightI τ s, w)
   have hMC_cont : Continuous MC := by
-    refine Continuous.if_le ?_ ?_ (continuous_subtype_val.comp (continuous_fst.comp continuous_snd))
-      ((continuous_subtype_val.comp continuous_fst).div_const 2) ?_
-    · exact continuous_subtype_val.comp (M.continuous.comp
+    refine Continuous.if_le ?_ ?_ (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd))
+      ((continuous_subtypeVal.comp continuous_fst).div_const 2) ?_
+    · exact continuous_subtypeVal.comp (M.continuous.comp
         ((continuous_projIcc.comp (by fun_prop)).prodMk (continuous_snd.comp continuous_snd)))
     · exact C.continuous.comp ((continuous_stretchRightI.comp
         (continuous_fst.prodMk (continuous_fst.comp continuous_snd))).prodMk
@@ -462,7 +465,7 @@ private lemma collarBotCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
         · have hs_eq : s = 0 := by
             ext
             simp only [Set.Icc.coe_zero] at hs0 ⊢
-            linarith [s.2.1]
+            linarith [s.property.1]
           subst hs_eq
           have hp : Set.projIcc 0 1 zero_le_one (((0 : I) : ℝ) - 2 * ((0 : I) : ℝ)) = 0 := by
             ext; simp
@@ -475,9 +478,9 @@ private lemma collarBotCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
         change MC (τ, (s, w)) ∈ B
         dsimp [MC]
         split_ifs with hs
-        · exact (M (_, w)).2
+        · exact (M (_, w)).property
         · rcases Cube.mem_prodBoundary_iff.1 hsw with (rfl | rfl) | hw
-          · exfalso; exact hs (by rw [Set.Icc.coe_zero]; linarith [τ.2.1])
+          · exfalso; exact hs (by rw [Set.Icc.coe_zero]; linarith [τ.property.1])
           · rw [stretchRightI_one_right]; exact hC (Cube.mk_mem_prodBoundary (.inl rfl))
           · exact hC (Cube.mk_mem_prodBoundary (.inr hw)) }
   have hF0 : ∀ τ w, F (τ, (0, w)) = (M (τ, w) : Y) := by
@@ -487,7 +490,7 @@ private lemma collarBotCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {N : Ty
     split_ifs with h
     · have hp : Set.projIcc 0 1 zero_le_one ((τ : ℝ) - 2 * (0 : ℝ)) = τ := by ext; simp
       exact congrArg (fun t ↦ (M (t, w) : Y)) hp
-    · exfalso; exact h (by linarith [τ.2.1])
+    · exfalso; exact h (by linarith [τ.property.1])
   exact ⟨C₁, F, hF0, fun w ↦ hF0 1 w⟩
 
 private lemma collarSideOneCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d : ℕ} (b : B)
@@ -508,8 +511,8 @@ private lemma collarSideOneCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d 
          Function.update w 0 1)
   have hSA_cont : Continuous SA := by
     refine Continuous.if_le ?_ ?_
-      (continuous_subtype_val.comp ((continuous_apply 0).comp (continuous_snd.comp continuous_snd)))
-      (continuous_const.sub ((continuous_subtype_val.comp continuous_fst).div_const 2)) ?_
+      (continuous_subtypeVal.comp ((continuous_apply 0).comp (continuous_snd.comp continuous_snd)))
+      (continuous_const.sub ((continuous_subtypeVal.comp continuous_fst).div_const 2)) ?_
     · exact A.continuous.comp ((continuous_fst.comp continuous_snd).prodMk
         ((continuous_snd.comp continuous_snd).update 0 (continuous_stretchLeftI.comp
           (continuous_fst.prodMk
@@ -518,12 +521,12 @@ private lemma collarSideOneCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d 
         ((continuous_snd.comp continuous_snd).update 0 continuous_const))
       have hr : Continuous (fun q : I × (I × (I^N)) ↦
           (Set.projIcc 0 1 zero_le_one (2 * (q.2.2 0 : ℝ) - (2 - (q.1 : ℝ))) : ℝ)) :=
-        continuous_subtype_val.comp (continuous_projIcc.comp
-          ((continuous_const.mul (continuous_subtype_val.comp
+        continuous_subtypeVal.comp (continuous_projIcc.comp
+          ((continuous_const.mul (continuous_subtypeVal.comp
             ((continuous_apply 0).comp (continuous_snd.comp continuous_snd)))).sub
-            (continuous_const.sub (continuous_subtype_val.comp continuous_fst))))
+            (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))))
       exact ((continuous_const.sub hr).mul
-        (continuous_subtype_val.comp (continuous_fst.comp continuous_snd))).add hr
+        (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd))).add hr
     · rintro ⟨τ, s, w⟩ hw
       dsimp at hw
       have h1 : stretchLeftI τ (w 0) = 1 := stretchLeftI_of_ge hw.ge
@@ -539,7 +542,8 @@ private lemma collarSideOneCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d 
       map_zero_left := fun ⟨s, w⟩ ↦ by
         change SA (0, (s, w)) = A (s, w)
         dsimp [SA]
-        rw [ite_eq_left_iff.2 fun h ↦ absurd (by simp only [zero_div, sub_zero]; exact (w 0).2.2) h,
+        rw [ite_eq_left_iff.2 fun h ↦ absurd (by simp only [zero_div, sub_zero]; exact
+            (w 0).property.2) h,
           stretchLeftI_zero_left, Function.update_eq_self]
       map_one_left := fun _ ↦ rfl
       prop' := fun τ ⟨s, w⟩ hsw ↦ by
@@ -550,7 +554,7 @@ private lemma collarSideOneCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d 
           rintro (h0 | h1)
           · dsimp at h0 ⊢; rw [h0]; exact stretchLeftI_zero_right τ
           · dsimp at h1 ⊢; rw [h1]
-            exact stretchLeftI_of_ge (x := 1) (by rw [Set.Icc.coe_one]; linarith [τ.2.1])
+            exact stretchLeftI_of_ge (x := 1) (by rw [Set.Icc.coe_one]; linarith [τ.property.1])
         · exact hA (Cube.mk_mem_prodBoundary (.inr ⟨0, .inr (Function.update_self ..)⟩)) }
   have hF_top : ∀ τ w, F (τ, (1, w)) = b := by
     intro τ w
@@ -608,18 +612,18 @@ private lemma collarSideZeroCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d
       C (s, Function.update w 0 (stretchRightI τ (w 0)))
   have hSC_cont : Continuous SC := by
     refine Continuous.if_le ?_ ?_
-      (continuous_subtype_val.comp ((continuous_apply 0).comp (continuous_snd.comp continuous_snd)))
-      ((continuous_subtype_val.comp continuous_fst).div_const 2) ?_
+      (continuous_subtypeVal.comp ((continuous_apply 0).comp (continuous_snd.comp continuous_snd)))
+      ((continuous_subtypeVal.comp continuous_fst).div_const 2) ?_
     · refine C.continuous.comp ((continuous_projIcc.comp ?_).prodMk
         ((continuous_snd.comp continuous_snd).update 0 continuous_const))
       have hr : Continuous (fun q : I × (I × (I^N)) ↦
           (Set.projIcc 0 1 zero_le_one ((q.1 : ℝ) - 2 * (q.2.2 0 : ℝ)) : ℝ)) :=
-        continuous_subtype_val.comp (continuous_projIcc.comp
-          ((continuous_subtype_val.comp continuous_fst).sub
-            (continuous_const.mul (continuous_subtype_val.comp
+        continuous_subtypeVal.comp (continuous_projIcc.comp
+          ((continuous_subtypeVal.comp continuous_fst).sub
+            (continuous_const.mul (continuous_subtypeVal.comp
               ((continuous_apply 0).comp (continuous_snd.comp continuous_snd))))))
       exact (continuous_const.sub hr).mul
-        (continuous_subtype_val.comp (continuous_fst.comp continuous_snd))
+        (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd))
     · exact C.continuous.comp ((continuous_fst.comp continuous_snd).prodMk
         ((continuous_snd.comp continuous_snd).update 0 (continuous_stretchRightI.comp
           (continuous_fst.prodMk
@@ -643,7 +647,7 @@ private lemma collarSideZeroCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d
         · have hw_eq : w 0 = 0 := by
             ext
             simp only [Set.Icc.coe_zero] at hw0 ⊢
-            linarith [(w 0).2.1]
+            linarith [(w 0).property.1]
           have hr0 : Set.projIcc 0 1 zero_le_one ((0 : ℝ) - 2 * (w 0 : ℝ)) = 0 := by
             rw [hw_eq]; ext; simp
           change C (Set.projIcc 0 1 zero_le_one
@@ -663,7 +667,7 @@ private lemma collarSideZeroCube {Y : Type*} [TopologicalSpace Y] {B : Set Y} {d
         · refine hC (Cube.update_mem_prodBoundary hsw ?_)
           rintro (h0 | h1)
           · dsimp at h0 ⊢; rw [h0]
-            exact stretchRightI_of_le (x := 0) (by rw [Set.Icc.coe_zero]; linarith [τ.2.1])
+            exact stretchRightI_of_le (x := 0) (by rw [Set.Icc.coe_zero]; linarith [τ.property.1])
           · dsimp at h1 ⊢; rw [h1]; exact stretchRightI_one_right τ }
   have hF_bot : ∀ τ w, F (τ, (0, w)) = b := by
     intro τ w
@@ -819,13 +823,13 @@ theorem exists_nontrivial_sphere_pairClass_cubeVertTrans (d : ℕ) :
   let γc : HomotopyGroup (Option (Fin (d + 1))) BP.pair.fst (BP.pair.map BP.basepoint) :=
     HomotopyGroup.congrEquiv (finSuccEquiv (d + 1)) γ₀c
   let p : RelGenLoop (Fin (d + 1)) BP := RelGenLoop.ofGenLoop γ
-  have hpB : MapsTo p.1 (Cube.prodBoundary (Fin (d + 1))) B := by
+  have hpB : MapsTo p.val (Cube.prodBoundary (Fin (d + 1))) B := by
     intro x hx
-    exact TopPair.range_ofSubset_map.subset (RelGenLoop.mapsTo_prodBoundary p.2 hx)
-  have hglue : ∀ w : I^(Fin (d + 1)), p.1 (1, w) = p.1 (0, w) := by
+    exact TopPair.range_ofSubset_map.subset (RelGenLoop.mapsTo_prodBoundary p.property hx)
+  have hglue : ∀ w : I^(Fin (d + 1)), p.val (1, w) = p.val (0, w) := by
     intro w
-    have h1 : p.1 (1, w) = (b : Y) := RelGenLoop.apply_one p w
-    have h0 : p.1 (0, w) ∈ B := hpB (Cube.mk_zero_mem_prodBoundary w)
+    have h1 : p.val (1, w) = (b : Y) := RelGenLoop.apply_one p w
+    have h0 : p.val (0, w) ∈ B := hpB (Cube.mk_zero_mem_prodBoundary w)
     exact h1.trans (mem_singleton_iff.1 h0).symm
   have hp_ne : mk p ≠ (1 : RelHomotopyGroup (Fin (d + 1)) BP) := by
     intro hp1
@@ -868,7 +872,7 @@ theorem exists_nontrivial_sphere_pairClass_cubeVertTrans (d : ℕ) :
     exact one_ne_zero hinv
   have hNT : Nontrivial (RelHomotopyGroup (Fin (d + 1)) ⟨TopPair.ofSubset B, b⟩) :=
     ⟨mk p, 1, hp_ne⟩
-  refine ⟨hNY, hNT, p.1, hpB, hglue, ?_, ?_⟩
+  refine ⟨hNY, hNT, p.val, hpB, hglue, ?_, ?_⟩
   · rwa [pairClass_coe p hpB]
   · rw [pairClass_cubeVertTrans b hpB hpB hglue, pairClass_coe p hpB]
     intro hmul
@@ -931,9 +935,9 @@ private lemma exists_cocycle_ulift (n : ℕ) :
       simp only [LinearMap.comp_apply, NormalizedCubicalChain.map_ofCube,
         NormalizedCubicalChain.desc_ofCube, g, LinearMap.zero_apply]
       let c₀ : SingularCube (cubeBoundaryPair.{0} (n + 2)).snd (n + 2) :=
-        ⟨fun y ↦ ⟨ULift.up (c y).1.down, (c y).2⟩,
+        ⟨fun y ↦ ⟨ULift.up (c y).val.down, (c y).property⟩,
           (continuous_uliftUp.comp (continuous_uliftDown.comp
-            (continuous_subtype_val.comp c.continuous))).subtype_mk _⟩
+            (continuous_subtypeVal.comp c.continuous))).subtype_mk _⟩
       have heq : downCubeMapAny ((cubeBoundaryPair.{u} (n + 2)).map.hom.comp c) =
           (cubeBoundaryPair.{0} (n + 2)).map.hom.comp c₀ := rfl
       rw [heq, TopPair.cubicalChainOfCube_map_comp_eq_zero, map_zero]

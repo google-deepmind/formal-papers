@@ -34,6 +34,11 @@ $(d_n^2, \bar{b}_n^2, b_n^2, a_n^2)$ and the linear shrinkage estimator $S_n^* -
   `ProbabilityTheory.ledoitWolf_aSq_mse_le`,
   `ProbabilityTheory.ledoitWolf_estimate_sub_oracle_mse_le`: finite-sample quadratic-mean error
   bounds for $d_n^2$, $\bar{b}_n^2$, $b_n^2$, $a_n^2$, and $S_n^* - \Sigma_n^*$.
+
+## References
+
+* Javier Enrique Aguilar, Paul-Christian Bürkner, *Dependency-Aware Shrinkage Priors for High
+  Dimensional Regression*, arXiv:2505.10715 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

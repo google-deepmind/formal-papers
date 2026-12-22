@@ -79,6 +79,8 @@ and `(n, r)`-multi-arcs in projective spaces `ℙ F V` over fields and division 
   `doi:10.4153/cjm-1955-045-x`.
 * R. H. F. Denniston, *Some maximal arcs in finite projective planes*, J. Combin. Theory **6**
   (1969), 317–319, `doi:10.1016/s0021-9800(69)80095-5`.
+* Tim L. Alderson, *When Arcs Extend Uniquely: A Higher-Dimensional Generalization of Barlotti's
+  Result*, arXiv:2511.06193 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -558,7 +560,7 @@ theorem card_add_card_mul_evalSubspace_le_of_forall_hyperplane_le [Fintype (ℙ 
       (M.project W) Q + M.evalSubspace W ≤ r := by
     intro Q
     let Hsub : Submodule F V := (Submodule.quotPointEquiv W).symm Q.submodule
-    have hWH : W ≤ Hsub := ((Submodule.quotPointEquiv W).symm Q.submodule).2
+    have hWH : W ≤ Hsub := ((Submodule.quotPointEquiv W).symm Q.submodule).property
     have hH_map : Hsub.map W.mkQ = Q.submodule :=
       (Submodule.quotPointEquiv W).apply_symm_apply Q.submodule
     have hH_dim : Module.finrank F Hsub + 1 = Module.finrank F V := by
@@ -685,7 +687,7 @@ theorem maxProjectiveArcSize_le {k : ℕ} (hk : 2 ≤ k) (s : ℕ) :
     IsProjectiveArc K n (k + s - 1) ∧ IsCompleteProjectiveArc K (k + s - 1)}
   by_cases hne : S.Nonempty
   · exact csSup_le hne fun _ ⟨_, hK, _⟩ ↦ card_le_maximal_arc_bound_of_isProjectiveArc hk hK
-  · rw [Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Nat.zero_le _
 
 /-- Every `(n, k + s - 1)`-arc in `ℙ F (Fin k → F)` (`k ≥ 2`) satisfies
@@ -731,7 +733,7 @@ theorem exists_complete_isProjectiveArc_of_le_maxProjectiveArcSize {k m s : ℕ}
     by_contra h
     rw [maxProjectiveArcSize_def] at hm
     change m ≤ sSup S at hm
-    rw [Set.not_nonempty_iff_eq_empty.mp h, csSup_empty, Nat.bot_eq_zero] at hm
+    rw [Set.not_nonempty_iff_eq_empty.mp h, sSup_empty, Nat.bot_eq_zero] at hm
     omega
   rw [maxProjectiveArcSize_def]
   exact Nat.sSup_mem hne (bddAbove_completeProjectiveArc_sizes F hk s)

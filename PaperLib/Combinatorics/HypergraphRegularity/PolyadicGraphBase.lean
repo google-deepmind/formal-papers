@@ -123,16 +123,16 @@ public theorem exists_equipartition_refining_atoms {D M : ℕ} (hD : 1 ≤ D) (h
       rw [hs1, hs2]
     rw [hEq, (hB_bounds B hB).2.2]
   let slice' (B : Finset V) (i : Fin M) : Finset V :=
-    ((Ico (off B i.1) (off B (i.1 + 1))).filter (· < (ordL B).length)).attach.image
-      fun k ↦ (ordL B)[k.1]'(mem_filter.mp k.2).2
+    ((Ico (off B i.val) (off B (i.val + 1))).filter (· < (ordL B).length)).attach.image
+      fun k ↦ (ordL B)[k.val]'(mem_filter.mp k.property).2
   have hslice_filter : ∀ B ∈ P_seed.parts, ∀ i : Fin M,
-      (Ico (off B i.1) (off B (i.1 + 1))).filter (· < (ordL B).length) =
-        Ico (off B i.1) (off B (i.1 + 1)) := fun B hB i ↦ by
+      (Ico (off B i.val) (off B (i.val + 1))).filter (· < (ordL B).length) =
+        Ico (off B i.val) (off B (i.val + 1)) := fun B hB i ↦ by
     refine filter_true_of_mem fun k hk ↦ ?_
     rw [hL_len B, ← hoff_M B hB]
-    exact lt_of_lt_of_le (mem_Ico.mp hk).2 (hoff_mono B (Nat.succ_le_of_lt i.2))
+    exact lt_of_lt_of_le (mem_Ico.mp hk).2 (hoff_mono B (Nat.succ_le_of_lt i.isLt))
   have hslice_card : ∀ B ∈ P_seed.parts, ∀ i : Fin M,
-      #(slice' B i) = if i.1 < m₁ B then q₀ + 1 else q₀ := fun B hB i ↦ by
+      #(slice' B i) = if i.val < m₁ B then q₀ + 1 else q₀ := fun B hB i ↦ by
     unfold slice'
     rw [card_image_of_injective _ (fun a b hEq ↦ Subtype.ext <|
         ((List.Nodup.getElem_inj_iff (hL_nodup B)).mp hEq)),
@@ -144,20 +144,20 @@ public theorem exists_equipartition_refining_atoms {D M : ℕ} (hD : 1 ≤ D) (h
     fun B i j hne ↦ Finset.disjoint_left.mpr fun v hv₁ hv₂ ↦ by
       rcases mem_image.mp hv₁ with ⟨k₁, _, rfl⟩
       rcases mem_image.mp hv₂ with ⟨k₂, _, hEq⟩
-      have hkEq : k₁.1 = k₂.1 := (List.Nodup.getElem_inj_iff (hL_nodup B)).mp hEq.symm
-      have h1 := mem_Ico.mp (mem_filter.mp k₁.2).1
-      have h2 := mem_Ico.mp (mem_filter.mp k₂.2).1
+      have hkEq : k₁.val = k₂.val := (List.Nodup.getElem_inj_iff (hL_nodup B)).mp hEq.symm
+      have h1 := mem_Ico.mp (mem_filter.mp k₁.property).1
+      have h2 := mem_Ico.mp (mem_filter.mp k₂.property).1
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hle := hoff_mono B (show i.1 + 1 ≤ j.1 by omega)
+      · have hle := hoff_mono B (show i.val + 1 ≤ j.val by omega)
         have := h1.2; have := h2.1; omega
-      · have hle := hoff_mono B (show j.1 + 1 ≤ i.1 by omega)
+      · have hle := hoff_mono B (show j.val + 1 ≤ i.val by omega)
         have := h2.2; have := h1.1; omega
   have hslice_cov : ∀ B ∈ P_seed.parts, (univ : Finset (Fin M)).biUnion (slice' B) = B :=
     fun B hB ↦ by
       refine Subset.antisymm (biUnion_subset.mpr fun i _ ↦ hslice_sub B i) fun v hv ↦ ?_
       obtain ⟨k, hk, hvk⟩ := List.getElem_of_mem ((hL_mem B v).mpr hv)
       have hkM : k < off B M := by rwa [hoff_M B hB, ← hL_len B]
-      have hex : ∃ i : Fin M, off B i.1 ≤ k ∧ k < off B (i.1 + 1) := by
+      have hex : ∃ i : Fin M, off B i.val ≤ k ∧ k < off B (i.val + 1) := by
         -- Largest `i` with `off B i ≤ k`.
         have hne : ((range M).filter fun i ↦ off B i ≤ k).Nonempty :=
           ⟨0, mem_filter.mpr ⟨mem_range.mpr hM, by simp [off]⟩⟩
@@ -250,37 +250,37 @@ public theorem exists_equipartition_refining_atoms {D M : ℕ} (hD : 1 ≤ D) (h
         rcases mem_image.mp hAimg with ⟨i, _, rfl⟩
         exact mem_image.mpr ⟨i, mem_filter.mpr ⟨mem_univ i, hnot⟩, rfl⟩
       exact (card_le_card hsub).trans card_image_le
-    have hoff_lt : ∀ i : Fin M, off B i.1 < off B (i.1 + 1) ∧
-        off B (i.1 + 1) ≤ (ordL B).length := fun i ↦ by
+    have hoff_lt : ∀ i : Fin M, off B i.val < off B (i.val + 1) ∧
+        off B (i.val + 1) ≤ (ordL B).length := fun i ↦ by
       refine ⟨by rw [hoff_step]; split_ifs <;> omega, ?_⟩
-      rw [hL_len B, ← hoff_M B hB]; exact hoff_mono B (Nat.succ_le_of_lt i.2)
+      rw [hL_len B, ← hoff_M B hB]; exact hoff_mono B (Nat.succ_le_of_lt i.isLt)
     let fLo (i : ℕ) : ℕ :=
       if hi : i < M then (c ((ordL B)[off B i]'(lt_of_lt_of_le (hoff_lt ⟨i, hi⟩).1
         (hoff_lt ⟨i, hi⟩).2))).val else D - 1
     let fHi (i : ℕ) : ℕ :=
       if hi : i < M then (c ((ordL B)[off B (i + 1) - 1]'(by
         have h := hoff_lt ⟨i, hi⟩; simp only at h; omega))).val else D - 1
-    have hstep_le : ∀ i : Fin M, fLo i.1 ≤ fHi i.1 := fun i ↦ by
-      simp only [fLo, fHi, i.2, dite_true]
+    have hstep_le : ∀ i : Fin M, fLo i.val ≤ fHi i.val := fun i ↦ by
+      simp only [fLo, fHi, i.isLt, dite_true]
       exact hL_mono B _ _ (by have := (hoff_lt i).1; omega)
     have hnext_le : ∀ i : ℕ, i + 1 < M → fHi i ≤ fLo (i + 1) := fun i hi ↦ by
       have hi' : i < M := by omega
       simp only [fLo, fHi, hi, hi', dite_true]
       exact hL_mono B _ _ (by have h := (hoff_lt ⟨i, hi'⟩).1; simp only at h; omega)
     have hmix_strict : ∀ i : Fin M, (¬∃ d : Fin D, ∀ v ∈ slice' B i, c v = d) →
-        1 ≤ fHi i.1 - fLo i.1 := fun i hmix ↦ by
-      have hne : fLo i.1 ≠ fHi i.1 := fun hEq ↦ hmix ⟨c ((ordL B)[off B i.1]'(lt_of_lt_of_le
+        1 ≤ fHi i.val - fLo i.val := fun i hmix ↦ by
+      have hne : fLo i.val ≠ fHi i.val := fun hEq ↦ hmix ⟨c ((ordL B)[off B i.val]'(lt_of_lt_of_le
           (hoff_lt i).1 (hoff_lt i).2)), fun v hv ↦ by
         rcases mem_image.mp hv with ⟨k, _, rfl⟩
-        have hkI := mem_Ico.mp (mem_filter.mp k.2).1
-        have hklen : k.1 < (ordL B).length := (mem_filter.mp k.2).2
-        have h1 : fLo i.1 ≤ (c ((ordL B)[k.1]'hklen)).val := by
-          simp only [fLo, i.2, dite_true]; exact hL_mono B _ _ hkI.1
-        have h2 : (c ((ordL B)[k.1]'hklen)).val ≤ fHi i.1 := by
-          simp only [fHi, i.2, dite_true]; exact hL_mono B _ _ (by omega)
+        have hkI := mem_Ico.mp (mem_filter.mp k.property).1
+        have hklen : k.val < (ordL B).length := (mem_filter.mp k.property).2
+        have h1 : fLo i.val ≤ (c ((ordL B)[k.val]'hklen)).val := by
+          simp only [fLo, i.isLt, dite_true]; exact hL_mono B _ _ hkI.1
+        have h2 : (c ((ordL B)[k.val]'hklen)).val ≤ fHi i.val := by
+          simp only [fHi, i.isLt, dite_true]; exact hL_mono B _ _ (by omega)
         apply Fin.ext
-        have hlo_eq : fLo i.1 = (c ((ordL B)[off B i.1]'(lt_of_lt_of_le
-            (hoff_lt i).1 (hoff_lt i).2))).val := by simp only [fLo, i.2, dite_true]
+        have hlo_eq : fLo i.val = (c ((ordL B)[off B i.val]'(lt_of_lt_of_le
+            (hoff_lt i).1 (hoff_lt i).2))).val := by simp only [fLo, i.isLt, dite_true]
         omega⟩
       have := hstep_le i; omega
     have htelescope : ∀ m ≤ M, m ≥ 1 → (∑ i ∈ range m, (fHi i - fLo i)) ≤ fHi (m - 1) := by
@@ -305,15 +305,15 @@ public theorem exists_equipartition_refining_atoms {D M : ℕ} (hD : 1 ≤ D) (h
       rw [card_eq_sum_ones]
       calc (∑ i ∈ univ.filter (fun i : Fin M ↦ ¬∃ d : Fin D, ∀ v ∈ slice' B i, c v = d), 1)
           ≤ ∑ i ∈ univ.filter (fun i : Fin M ↦ ¬∃ d : Fin D, ∀ v ∈ slice' B i, c v = d),
-              (fHi i.1 - fLo i.1) :=
+              (fHi i.val - fLo i.val) :=
             sum_le_sum fun i hi ↦ hmix_strict i (mem_filter.mp hi).2
-        _ ≤ ∑ i : Fin M, (fHi i.1 - fLo i.1) := sum_le_sum_of_subset (filter_subset _ _)
+        _ ≤ ∑ i : Fin M, (fHi i.val - fLo i.val) := sum_le_sum_of_subset (filter_subset _ _)
         _ = ∑ i ∈ range M, (fHi i - fLo i) := Fin.sum_univ_eq_sum_range (fun i ↦ fHi i - fLo i) M
     have hHi_le : fHi (M - 1) ≤ D - 1 := by
       simp only [fHi, show M - 1 < M by omega, dite_true]
       have hbd : off B (M - 1 + 1) - 1 < (ordL B).length := by
         have h := hoff_lt ⟨M - 1, by omega⟩; simp only at h; omega
-      have hlt := (c ((ordL B)[off B (M - 1 + 1) - 1]'hbd)).2
+      have hlt := (c ((ordL B)[off B (M - 1 + 1) - 1]'hbd)).isLt
       omega
     exact hcard_le.trans (hsum_bd.trans ((htelescope M le_rfl hM).trans hHi_le))
   refine ⟨P₁, hEq_P₁, hle_P₁, hcard_P₁, ?_⟩
@@ -505,9 +505,9 @@ private lemma regularity_two_step {V : Type*} [Fintype V] [DecidableEq V]
     rw [card_product, card_univ, Fintype.card_fin]; exact hprod_le
   let eW : witIdx ≃ Fin #witIdx := Fintype.equivFinOfCardEq (Fintype.card_coe witIdx)
   let bits (v : V) : Fin (t ^ 2 * R) → Bool := fun idx ↦
-    if h : idx.1 < #witIdx then
-      let p := (eW.symm ⟨idx.1, h⟩).1
-      have hp : p.1 ∈ irPolyads := (mem_product.mp (eW.symm ⟨idx.1, h⟩).2).1
+    if h : idx.val < #witIdx then
+      let p := (eW.symm ⟨idx.val, h⟩).val
+      have hp : p.1 ∈ irPolyads := (mem_product.mp (eW.symm ⟨idx.val, h⟩).property).1
       decide ({v} ∈ witQ p.1 hp p.2)
     else false
   let D := q₁ * 2 ^ (t ^ 2 * R)
@@ -653,13 +653,13 @@ private lemma regularity_two_step {V : Type*} [Fintype V] [DecidableEq V]
       obtain ⟨u, hu⟩ := card_eq_one.mp ((mem_partCrossEdges.mp he₁).2 A' hA'I')
       have huI : u ∈ e₁ ∩ A' := hu ▸ mem_singleton_self u
       have hbu := h1 u (mem_inter.mp huI).1
-      have hidx : (eW ⟨(Phat, i), mem_product.mpr ⟨hPhat, mem_univ i⟩⟩).1 < t ^ 2 * R :=
-        lt_of_lt_of_le (eW _).2 hwit_card
-      let idx : Fin (t ^ 2 * R) := ⟨(eW ⟨(Phat, i), mem_product.mpr ⟨hPhat, mem_univ i⟩⟩).1, hidx⟩
-      have hlt : idx.1 < #witIdx := (eW _).2
+      have hidx : (eW ⟨(Phat, i), mem_product.mpr ⟨hPhat, mem_univ i⟩⟩).val < t ^ 2 * R :=
+        lt_of_lt_of_le (eW _).isLt hwit_card
+      let idx : Fin (t ^ 2 * R) := ⟨(eW ⟨(Phat, i), mem_product.mpr ⟨hPhat, mem_univ i⟩⟩).val, hidx⟩
+      have hlt : idx.val < #witIdx := (eW _).isLt
       have hbits_val : ∀ w : V, bits w idx = decide ({w} ∈ Q i) := fun w ↦ by
         simp only [bits, hlt, dite_true, idx]
-        have hsymm : eW.symm ⟨(eW ⟨(Phat, i), mem_product.mpr ⟨hPhat, mem_univ i⟩⟩).1, hlt⟩ =
+        have hsymm : eW.symm ⟨(eW ⟨(Phat, i), mem_product.mpr ⟨hPhat, mem_univ i⟩⟩).val, hlt⟩ =
             ⟨(Phat, i), mem_product.mpr ⟨hPhat, mem_univ i⟩⟩ := eW.symm_apply_apply _
         simp only [hsymm, Q]
       have hbitEq := congrFun (hA'_bits A' hA'I' u (mem_inter.mp huI).2 v hvA') idx

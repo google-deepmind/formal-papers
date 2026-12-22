@@ -2,8 +2,8 @@ module
 
 public import PaperLib.Analysis.OperatorAlgebraClassification.MatrixStability
 public import Mathlib.Data.Finsupp.Basic
-public import Mathlib.Topology.Algebra.LinearMapCompletion
 public import TauCeti.Analysis.CStarAlgebra.Completion
+import Mathlib.Topology.Algebra.LinearMapCompletion
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.CStarAlgebra.Spectrum
 
@@ -31,7 +31,7 @@ from `CStarMatrix (Fin n) (Fin n) A`.
   and functoriality `CompactStabilization.map`.
 -/
 
-@[expose] public section
+public section
 
 open scoped CStarAlgebra ComplexOrder Matrix
 
@@ -42,10 +42,10 @@ namespace CStarAlgebra
 section MatrixNormHelpers
 
 /-- Upper-left zero-padding embedding $M_m(A) \hookrightarrow M_n(A)$ for $m \le n$. -/
-def padZeroHom {m n : ℕ} (h : m ≤ n) (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] def padZeroHom {m n : ℕ} (h : m ≤ n) (A : Type*) [NonUnitalCStarAlgebra A] :
     CStarMatrix (Fin m) (Fin m) A →⋆ₙₐ[ℂ] CStarMatrix (Fin n) (Fin n) A where
   toFun M := CStarMatrix.ofMatrix <| Matrix.of fun i j ↦
-    if hi : i.1 < m then if hj : j.1 < m then M ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0
+    if hi : i.val < m then if hj : j.val < m then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0
   map_smul' c M := by
     ext i j; simp only [CStarMatrix.ofMatrix_apply, Matrix.of_apply, CStarMatrix.smul_apply]
     split_ifs <;> simp
@@ -57,25 +57,25 @@ def padZeroHom {m n : ℕ} (h : m ≤ n) (A : Type*) [NonUnitalCStarAlgebra A] :
     ext i j
     rw [CStarMatrix.mul_apply]
     simp only [CStarMatrix.ofMatrix_apply, Matrix.of_apply]
-    by_cases hi : i.1 < m <;> by_cases hj : j.1 < m
+    by_cases hi : i.val < m <;> by_cases hj : j.val < m
     · simp only [hi, hj, ↓reduceDIte, CStarMatrix.mul_apply]
       symm
-      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin n ↦ k.1 < m)]
-      have hzero : ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ ¬ k.1 < m),
-          (if hk : k.1 < m then M₁ ⟨i.1, hi⟩ ⟨k.1, hk⟩ else 0) *
-          (if hk : k.1 < m then M₂ ⟨k.1, hk⟩ ⟨j.1, hj⟩ else 0) = 0 :=
+      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k : Fin n ↦ k.val < m)]
+      have hzero : ∑ k ∈ Finset.univ.filter (fun k : Fin n ↦ ¬ k.val < m),
+          (if hk : k.val < m then M₁ ⟨i.val, hi⟩ ⟨k.val, hk⟩ else 0) *
+          (if hk : k.val < m then M₂ ⟨k.val, hk⟩ ⟨j.val, hj⟩ else 0) = 0 :=
         Finset.sum_eq_zero fun k hk ↦ by
-          have hk' : ¬ k.1 < m := (Finset.mem_filter.mp hk).2
+          have hk' : ¬ k.val < m := (Finset.mem_filter.mp hk).2
           simp [hk']
       rw [hzero, add_zero]
       symm
       refine Finset.sum_nbij (fun k : Fin m ↦ Fin.castLE h k) ?_ ?_ ?_ ?_
-      · intro k _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.2⟩
+      · intro k _; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, k.isLt⟩
       · intro k₁ _ k₂ _ heq; exact Fin.ext (by simpa using congrArg Fin.val heq)
       · intro k hk
-        have hk' : k.1 < m := (Finset.mem_filter.mp hk).2
-        exact ⟨⟨k.1, hk'⟩, Finset.mem_univ _, Fin.ext rfl⟩
-      · intro k _; simp [k.2]
+        have hk' : k.val < m := (Finset.mem_filter.mp hk).2
+        exact ⟨⟨k.val, hk'⟩, Finset.mem_univ _, Fin.ext rfl⟩
+      · intro k _; simp [k.isLt]
     · simp only [hi, hj, ↓reduceDIte]
       exact (Finset.sum_eq_zero fun k _ ↦ by split_ifs <;> simp).symm
     · simp only [hi, ↓reduceDIte]
@@ -84,20 +84,20 @@ def padZeroHom {m n : ℕ} (h : m ≤ n) (A : Type*) [NonUnitalCStarAlgebra A] :
       exact (Finset.sum_eq_zero fun k _ ↦ by simp).symm
   map_star' M := by
     ext i j; simp only [CStarMatrix.star_apply, CStarMatrix.ofMatrix_apply, Matrix.of_apply]
-    by_cases hi : i.1 < m <;> by_cases hj : j.1 < m <;> simp [hi, hj]
+    by_cases hi : i.val < m <;> by_cases hj : j.val < m <;> simp [hi, hj]
 
 /-- Entrywise evaluation formula for `padZeroHom`. -/
 lemma padZeroHom_apply {A : Type*} [NonUnitalCStarAlgebra A] {m n : ℕ} (h : m ≤ n)
     (M : CStarMatrix (Fin m) (Fin m) A) (i j : Fin n) :
     padZeroHom h A M i j =
-      if hi : i.1 < m then if hj : j.1 < m then M ⟨i.1, hi⟩ ⟨j.1, hj⟩ else 0 else 0 := rfl
+      if hi : i.val < m then if hj : j.val < m then M ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0 else 0 := rfl
 
 /-- The upper-left zero-padding embedding `padZeroHom h A` is injective. -/
 lemma padZeroHom_injective {A : Type*} [NonUnitalCStarAlgebra A] {m n : ℕ} (h : m ≤ n) :
     Function.Injective (padZeroHom h A) := fun M₁ M₂ hM ↦ by
   ext i j
   have h1 := congrFun (congrFun hM (Fin.castLE h i)) (Fin.castLE h j)
-  simpa [padZeroHom_apply, i.2, j.2] using h1
+  simpa [padZeroHom_apply, i.isLt, j.isLt] using h1
 
 /-- The upper-left zero-padding embedding `padZeroHom h A` is isometric. -/
 lemma norm_padZeroHom {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
@@ -106,7 +106,8 @@ lemma norm_padZeroHom {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [St
   NonUnitalStarAlgHom.norm_map (padZeroHom h A) (padZeroHom_injective h) M
 
 /-- Single-entry matrix unit $E_{i,j}(a) \in M_m(A)$. -/
-def singleCStarMat {A : Type*} [NonUnitalCStarAlgebra A] {m : ℕ} (i j : Fin m) (a : A) :
+@[expose] def singleCStarMat {A : Type*} [NonUnitalCStarAlgebra A] {m : ℕ} (i j : Fin m)
+    (a : A) :
     CStarMatrix (Fin m) (Fin m) A :=
   CStarMatrix.ofMatrix <| Matrix.of fun r s ↦ if r = i ∧ s = j then a else 0
 
@@ -116,7 +117,7 @@ lemma singleCStarMat_apply {A : Type*} [NonUnitalCStarAlgebra A] {m : ℕ} (i j 
     singleCStarMat i j a r s = if r = i ∧ s = j then a else 0 := rfl
 
 /-- Diagonal single-entry embedding $a \mapsto E_{j,j}(a)$ as a `NonUnitalStarAlgHom`. -/
-def diagSingleHom {m : ℕ} (j : Fin m) (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] def diagSingleHom {m : ℕ} (j : Fin m) (A : Type*) [NonUnitalCStarAlgebra A] :
     A →⋆ₙₐ[ℂ] CStarMatrix (Fin m) (Fin m) A where
   toFun a := singleCStarMat j j a
   map_smul' c a := by
@@ -225,7 +226,7 @@ lemma ext {X Y : FinMat A} (h : ∀ i j, X.toFinsupp (i, j) = Y.toFinsupp (i, j)
   cases X; cases Y; congr 1; ext ⟨i, j⟩; exact h i j
 
 /-- Strict upper bound on all indices occurring in the support of `X`. -/
-def bound (X : FinMat A) : ℕ :=
+@[expose] def bound (X : FinMat A) : ℕ :=
   X.toFinsupp.support.sup fun p ↦ max p.1 p.2 + 1
 
 /-- Any nonzero entry of `X` has both row and column indices strictly below `X.bound`. -/
@@ -244,16 +245,16 @@ lemma eq_zero_of_bound_le {X : FinMat A} {n : ℕ} (hn : X.bound ≤ n) {i j : �
 
 /-- Restrict `X : FinMat A` to its upper-left $n \times n$ block in `CStarMatrix (Fin n) (Fin n) A`.
 -/
-def toMatrix (n : ℕ) (X : FinMat A) : CStarMatrix (Fin n) (Fin n) A :=
-  CStarMatrix.ofMatrix <| Matrix.of fun i j ↦ X.toFinsupp (i.1, j.1)
+@[expose] def toMatrix (n : ℕ) (X : FinMat A) : CStarMatrix (Fin n) (Fin n) A :=
+  CStarMatrix.ofMatrix <| Matrix.of fun i j ↦ X.toFinsupp (i.val, j.val)
 
 /-- Entrywise evaluation of `FinMat.toMatrix`. -/
 @[simp]
 lemma toMatrix_apply (n : ℕ) (X : FinMat A) (i j : Fin n) :
-    X.toMatrix n i j = X.toFinsupp (i.1, j.1) := rfl
+    X.toMatrix n i j = X.toFinsupp (i.val, j.val) := rfl
 
 /-- Embed a finite matrix $M \in M_n(A)$ into `FinMat A` by zero-padding. -/
-def ofMatrix (n : ℕ) (M : CStarMatrix (Fin n) (Fin n) A) : FinMat A :=
+@[expose] def ofMatrix (n : ℕ) (M : CStarMatrix (Fin n) (Fin n) A) : FinMat A :=
   ⟨Finsupp.onFinset (Finset.range n ×ˢ Finset.range n)
     (fun p ↦ if h : p.1 < n ∧ p.2 < n then M ⟨p.1, h.1⟩ ⟨p.2, h.2⟩ else 0)
     (fun p hp ↦ by
@@ -282,7 +283,7 @@ lemma bound_ofMatrix_le (n : ℕ) (M : CStarMatrix (Fin n) (Fin n) A) :
 @[simp]
 lemma toMatrix_ofMatrix (n : ℕ) (M : CStarMatrix (Fin n) (Fin n) A) :
     (ofMatrix n M).toMatrix n = M := by
-  ext i j; simp [i.2, j.2]
+  ext i j; simp [i.isLt, j.isLt]
 
 /-- Embedding the $n \times n$ block of `X` recovers `X` whenever `X.bound ≤ n`. -/
 lemma ofMatrix_toMatrix {X : FinMat A} {n : ℕ} (hn : X.bound ≤ n) :
@@ -304,13 +305,13 @@ lemma toMatrix_eq_padZero {X : FinMat A} {m n : ℕ} (hm : X.bound ≤ m) (hmn :
     X.toMatrix n = padZeroHom hmn A (X.toMatrix m) := by
   ext i j
   rw [toMatrix_apply, padZeroHom_apply]
-  by_cases hi : i.1 < m <;> by_cases hj : j.1 < m
+  by_cases hi : i.val < m <;> by_cases hj : j.val < m
   · simp [hi, hj]
-  · have hnot : ¬ (i.1 < m ∧ j.1 < m) := fun h ↦ hj h.2
+  · have hnot : ¬ (i.val < m ∧ j.val < m) := fun h ↦ hj h.2
     simp [hi, hj, eq_zero_of_bound_le hm hnot]
-  · have hnot : ¬ (i.1 < m ∧ j.1 < m) := fun h ↦ hi h.1
+  · have hnot : ¬ (i.val < m ∧ j.val < m) := fun h ↦ hi h.1
     simp [hi, eq_zero_of_bound_le hm hnot]
-  · have hnot : ¬ (i.1 < m ∧ j.1 < m) := fun h ↦ hi h.1
+  · have hnot : ¬ (i.val < m ∧ j.val < m) := fun h ↦ hi h.1
     simp [hi, eq_zero_of_bound_le hm hnot]
 
 /-- Zero matrix in `FinMat A`. -/
@@ -372,7 +373,7 @@ lemma bound_zero : (0 : FinMat A).bound = 0 := by simp [bound]
 lemma bound_add_le (X Y : FinMat A) : (X + Y).bound ≤ max X.bound Y.bound := by
   refine Finset.sup_le fun p hp ↦ ?_
   have hne := Finsupp.mem_support_iff.mp hp
-  rw [add_toFinsupp, Finsupp.add_apply] at hne
+  rw [add_toFinsupp, add_apply] at hne
   by_cases hX : X.toFinsupp p = 0
   · rw [hX, zero_add] at hne
     have hlt := lt_bound_of_ne_zero hne; omega
@@ -386,7 +387,7 @@ lemma bound_neg (X : FinMat A) : (-X).bound = X.bound := by
 lemma bound_smul_le (c : ℂ) (X : FinMat A) : (c • X).bound ≤ X.bound := by
   refine Finset.sup_le fun p hp ↦ ?_
   have hne := Finsupp.mem_support_iff.mp hp
-  rw [smul_toFinsupp, Finsupp.smul_apply] at hne
+  rw [smul_toFinsupp, smul_apply] at hne
   have hX : X.toFinsupp p ≠ 0 := fun h0 ↦ hne (by simp [h0])
   have hlt := lt_bound_of_ne_zero hX; omega
 
@@ -525,7 +526,7 @@ instance instStarRing : StarRing (FinMat A) where
   star_add X Y := by ext i j; simp
 
 /-- Left compatibility of complex scalar multiplication with multiplication on `FinMat A`. -/
-instance instIsScalarTowerComplex : IsScalarTower ℂ (FinMat A) (FinMat A) where
+@[expose] instance instIsScalarTowerComplex : IsScalarTower ℂ (FinMat A) (FinMat A) where
   smul_assoc c X Y := by
     change (c • X) * Y = c • (X * Y)
     let N := max X.bound Y.bound
@@ -541,7 +542,7 @@ instance instIsScalarTowerComplex : IsScalarTower ℂ (FinMat A) (FinMat A) wher
     exact Finset.sum_congr rfl fun k _ ↦ by rw [CStarMatrix.smul_apply, smul_mul_assoc]
 
 /-- Right compatibility of complex scalar multiplication with multiplication on `FinMat A`. -/
-instance instSMulCommClassComplex : SMulCommClass ℂ (FinMat A) (FinMat A) where
+@[expose] instance instSMulCommClassComplex : SMulCommClass ℂ (FinMat A) (FinMat A) where
   smul_comm c X Y := by
     change c • (X * Y) = X * (c • Y)
     let N := max X.bound Y.bound
@@ -557,7 +558,7 @@ instance instSMulCommClassComplex : SMulCommClass ℂ (FinMat A) (FinMat A) wher
     exact Finset.sum_congr rfl fun k _ ↦ by rw [CStarMatrix.smul_apply, mul_smul_comm]
 
 /-- Conjugate-linearity of the $*$-involution on `FinMat A`. -/
-instance instStarModuleComplex : StarModule ℂ (FinMat A) where
+@[expose] instance instStarModuleComplex : StarModule ℂ (FinMat A) where
   star_smul c X := by ext i j; simp
 
 /-- The inductive $C^*$-norm on `FinMat A`, using the canonical spectral order on `A`. -/
@@ -632,7 +633,7 @@ instance instNonUnitalNormedRing : NonUnitalNormedRing (FinMat A) where
     exact norm_mul_le _ _
 
 /-- Isometric $*$-involution structure on `FinMat A`. -/
-instance instNormedStarGroup : NormedStarGroup (FinMat A) where
+@[expose] instance instNormedStarGroup : NormedStarGroup (FinMat A) where
   norm_star_le X := by
     let _ : PartialOrder A := CStarAlgebra.spectralOrder A
     let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
@@ -641,7 +642,7 @@ instance instNormedStarGroup : NormedStarGroup (FinMat A) where
     rw [toMatrix_star, norm_star]
 
 /-- $C^*$-ring structure on `FinMat A`. -/
-instance instCStarRing : CStarRing (FinMat A) where
+@[expose] instance instCStarRing : CStarRing (FinMat A) where
   norm_mul_self_le X := by
     let _ : PartialOrder A := CStarAlgebra.spectralOrder A
     let _ : StarOrderedRing A := CStarAlgebra.spectralOrderedRing A
@@ -650,7 +651,7 @@ instance instCStarRing : CStarRing (FinMat A) where
     rw [toMatrix_mul (bound_star X) le_rfl, toMatrix_star, CStarRing.norm_star_mul_self]
 
 /-- Matrix unit $E_{i,j}(a) \in \mathrm{FinMat}\, A$. -/
-def single (i j : ℕ) (a : A) : FinMat A :=
+@[expose] def single (i j : ℕ) (a : A) : FinMat A :=
   ⟨Finsupp.single (i, j) a⟩
 
 /-- Underlying finitely supported function of a matrix unit `single i j a`. -/
@@ -659,7 +660,7 @@ lemma single_toFinsupp (i j : ℕ) (a : A) :
     (single i j a).toFinsupp = Finsupp.single (i, j) a := rfl
 
 /-- `FinMat A` is nontrivial whenever `A` is nontrivial. -/
-instance instNontrivial [Nontrivial A] : Nontrivial (FinMat A) :=
+@[expose] instance instNontrivial [Nontrivial A] : Nontrivial (FinMat A) :=
   Function.Injective.nontrivial (f := single 0 0) fun _ _ h ↦ by
     have h' := congrArg (fun X : FinMat A ↦ X.toFinsupp (0, 0)) h
     simpa using h'
@@ -678,10 +679,10 @@ lemma single_smul (i j : ℕ) (c : ℂ) (a : A) : single i j (c • a) = c • s
 /-- Adjoint of a matrix unit: $(E_{i,j}(a))^* = E_{j,i}(a^*)$. -/
 lemma star_single (i j : ℕ) (a : A) : star (single i j a) = single j i (star a) := by
   ext r s; simp only [star_toFinsupp_apply, single_toFinsupp, Finsupp.single_apply]
-  by_cases h : (j, i) = (r, s)
+  by_cases h : (r, s) = (j, i)
   · rcases Prod.mk.inj h with ⟨rfl, rfl⟩; simp
-  · have h' : (i, j) ≠ (s, r) := fun h1 ↦ h (Prod.ext (Prod.mk.inj h1).2 (Prod.mk.inj h1).1)
-    simp [h, h']
+  · have h' : (s, r) ≠ (i, j) := fun h1 ↦ h (Prod.ext (Prod.mk.inj h1).2 (Prod.mk.inj h1).1)
+    simp only [h, h', ↓reduceIte, star_zero]
 
 /-- Matrix-unit multiplication relation: $E_{i,j}(a) E_{k,l}(b) = \delta_{j,k} E_{i,l}(ab)$. -/
 lemma single_mul_single (i j k l : ℕ) (a b : A) :
@@ -698,9 +699,9 @@ lemma single_mul_single (i j k l : ℕ) (a b : A) :
     · refine Finset.sup_le fun p hp ↦ ?_
       have hne := Finsupp.mem_support_iff.mp hp
       rw [single_toFinsupp, Finsupp.single_apply] at hne
-      by_cases hp' : (i, l) = p
+      by_cases hp' : p = (i, l)
       · subst hp'; omega
-      · exact (hne (by simp [hp'])).elim
+      · exact (hne (ite_eq_right hp')).elim
     · rw [bound_zero]; exact Nat.zero_le _
   refine eq_of_toMatrix_eq ((bound_mul_le _ _).trans (max_le hb1 hb2)) hb3 ?_
   rw [toMatrix_mul hb1 hb2]
@@ -710,37 +711,30 @@ lemma single_mul_single (i j k l : ℕ) (a b : A) :
   by_cases hjk : j = k
   · subst hjk
     simp only [↓reduceIte, single_toFinsupp, Finsupp.single_apply]
-    by_cases hri : i = r.1 <;> by_cases hsl : l = s.1
-    · have hpair : (i, l) = (r.1, s.1) := Prod.ext hri hsl
+    by_cases hri : r.val = i <;> by_cases hsl : s.val = l
+    · have hpair : (r.val, s.val) = (i, l) := Prod.ext hri hsl
       simp only [hpair, ↓reduceIte]
       rw [Finset.sum_eq_single (⟨j, hj⟩ : Fin N)]
       · simp [hri, hsl]
       · intro c _ hc
-        have hcj : j ≠ c.1 := fun h ↦ hc (Fin.ext h.symm)
+        have hcj : c.val ≠ j := fun h ↦ hc (Fin.ext h)
         simp [hcj]
       · intro h; exact (h (Finset.mem_univ _)).elim
-    · have hpair : (i, l) ≠ (r.1, s.1) := fun h ↦ hsl (Prod.mk.inj h).2
+    · have hpair : (r.val, s.val) ≠ (i, l) := fun h ↦ hsl (Prod.mk.inj h).2
       simp only [hpair, ↓reduceIte]
-      exact Finset.sum_eq_zero fun c _ ↦ by
-        have : (j, l) ≠ (c.1, s.1) := fun h ↦ hsl (Prod.mk.inj h).2
-        simp [this]
-    · have hpair : (i, l) ≠ (r.1, s.1) := fun h ↦ hri (Prod.mk.inj h).1
+      exact Finset.sum_eq_zero fun c _ ↦ by simp [hsl]
+    · have hpair : (r.val, s.val) ≠ (i, l) := fun h ↦ hri (Prod.mk.inj h).1
       simp only [hpair, ↓reduceIte]
-      exact Finset.sum_eq_zero fun c _ ↦ by
-        have : (i, j) ≠ (r.1, c.1) := fun h ↦ hri (Prod.mk.inj h).1
-        simp [this]
-    · have hpair : (i, l) ≠ (r.1, s.1) := fun h ↦ hri (Prod.mk.inj h).1
+      exact Finset.sum_eq_zero fun c _ ↦ by simp [hri]
+    · have hpair : (r.val, s.val) ≠ (i, l) := fun h ↦ hri (Prod.mk.inj h).1
       simp only [hpair, ↓reduceIte]
-      exact Finset.sum_eq_zero fun c _ ↦ by
-        have : (i, j) ≠ (r.1, c.1) := fun h ↦ hri (Prod.mk.inj h).1
-        simp [this]
-  · simp only [hjk, ↓reduceIte, zero_toFinsupp, Finsupp.zero_apply]
+      exact Finset.sum_eq_zero fun c _ ↦ by simp [hri]
+  · simp only [hjk, ↓reduceIte, zero_toFinsupp, zero_apply]
     exact Finset.sum_eq_zero fun c _ ↦ by
-      by_cases hc : j = c.1
-      · have : (k, l) ≠ (c.1, s.1) := fun h ↦ hjk (hc.trans (Prod.mk.inj h).1.symm)
-        simp [this]
-      · have : (i, j) ≠ (r.1, c.1) := fun h ↦ hc (Prod.mk.inj h).2
-        simp [this]
+      by_cases hc : c.val = j
+      · have hck : c.val ≠ k := hc ▸ hjk
+        simp [hck]
+      · simp [hc]
 
 /-- Decomposition of any `X : FinMat A` as a finite sum of matrix units over its support. -/
 lemma sum_single (X : FinMat A) :
@@ -750,7 +744,7 @@ lemma sum_single (X : FinMat A) :
       (∑ p ∈ s, f p).toFinsupp (i, j) = ∑ p ∈ s, (f p).toFinsupp (i, j) := fun s f ↦ by
     induction s using Finset.cons_induction with
     | empty => simp
-    | cons a t ha ih => rw [Finset.sum_cons, Finset.sum_cons, add_toFinsupp, Finsupp.add_apply, ih]
+    | cons a t ha ih => rw [Finset.sum_cons, Finset.sum_cons, add_toFinsupp, add_apply, ih]
   rw [hsum]
   by_cases hmem : (i, j) ∈ X.toFinsupp.support
   · rw [Finset.sum_eq_single (i, j)]
@@ -766,7 +760,7 @@ lemma sum_single (X : FinMat A) :
 end
 
 /-- `ofMatrix n` as an isometric `NonUnitalStarAlgHom` into `FinMat A`. -/
-noncomputable def ofMatrixHom (n : ℕ) (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] noncomputable def ofMatrixHom (n : ℕ) (A : Type*) [NonUnitalCStarAlgebra A] :
     CStarMatrix (Fin n) (Fin n) A →⋆ₙₐ[ℂ] FinMat A where
   toFun := ofMatrix n
   map_smul' c M := eq_of_toMatrix_eq (bound_ofMatrix_le n _)
@@ -816,7 +810,7 @@ abbrev CompactStabilization (A : Type*) [NonUnitalCStarAlgebra A] :=
 namespace CompactStabilization
 
 /-- $C^*$-ring structure on `CompactStabilization A`, extended by continuity from `FinMat A`. -/
-noncomputable instance instCStarRing {A : Type*} [NonUnitalCStarAlgebra A] :
+@[expose] noncomputable instance instCStarRing {A : Type*} [NonUnitalCStarAlgebra A] :
     CStarRing (CompactStabilization A) :=
   UniformSpace.Completion.cstarRing fun X ↦
     (CStarRing.norm_star_mul_self (x := X)).ge
@@ -826,7 +820,7 @@ noncomputable instance instNonUnitalCStarAlgebra {A : Type*} [NonUnitalCStarAlge
     NonUnitalCStarAlgebra (CompactStabilization A) where
 
 /-- Canonical isometric embedding `FinMat A →⋆ₙₐ[ℂ] CompactStabilization A` with dense range. -/
-noncomputable def ofFinMat (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] noncomputable def ofFinMat (A : Type*) [NonUnitalCStarAlgebra A] :
     FinMat A →⋆ₙₐ[ℂ] CompactStabilization A where
   toFun X := (X : UniformSpace.Completion (FinMat A))
   map_smul' c X := UniformSpace.Completion.coe_smul c X
@@ -847,7 +841,7 @@ lemma ofFinMat_injective (A : Type*) [NonUnitalCStarAlgebra A] :
   UniformSpace.Completion.coe_inj.mp h
 
 /-- `CompactStabilization A` is nontrivial whenever `A` is nontrivial. -/
-instance instNontrivial {A : Type*} [NonUnitalCStarAlgebra A] [Nontrivial A] :
+@[expose] instance instNontrivial {A : Type*} [NonUnitalCStarAlgebra A] [Nontrivial A] :
     Nontrivial (CompactStabilization A) :=
   (ofFinMat_injective A).nontrivial
 
@@ -857,7 +851,7 @@ lemma denseRange_ofFinMat (A : Type*) [NonUnitalCStarAlgebra A] :
   UniformSpace.Completion.denseRange_coe
 
 /-- Matrix unit $E_{i,j}(a) \in \mathrm{CompactStabilization}\, A$. -/
-noncomputable def single (A : Type*) [NonUnitalCStarAlgebra A] (i j : ℕ) (a : A) :
+@[expose] noncomputable def single (A : Type*) [NonUnitalCStarAlgebra A] (i j : ℕ) (a : A) :
     CompactStabilization A :=
   ofFinMat A (FinMat.single i j a)
 
@@ -889,7 +883,7 @@ lemma single_mul_single {A : Type*} [NonUnitalCStarAlgebra A] (i j k l : ℕ) (a
 
 /-- Isometric finite-matrix corner embedding
 $M_n(A) \hookrightarrow \mathrm{CompactStabilization}\, A$. -/
-noncomputable def cornerMat (A : Type*) [NonUnitalCStarAlgebra A] (n : ℕ) :
+@[expose] noncomputable def cornerMat (A : Type*) [NonUnitalCStarAlgebra A] (n : ℕ) :
     CStarMatrix (Fin n) (Fin n) A →⋆ₙₐ[ℂ] CompactStabilization A :=
   (ofFinMat A).comp (FinMat.ofMatrixHom n A)
 
@@ -921,7 +915,7 @@ lemma cornerMat_comp_padZeroHom {A : Type*} [NonUnitalCStarAlgebra A] {m n : ℕ
 
 /-- Upper-left corner inclusion $A \hookrightarrow \mathrm{CompactStabilization}\, A$,
 sending $a \mapsto E_{0,0}(a)$. -/
-noncomputable def cornerToCompact (A : Type*) [NonUnitalCStarAlgebra A] :
+@[expose] noncomputable def cornerToCompact (A : Type*) [NonUnitalCStarAlgebra A] :
     A →⋆ₙₐ[ℂ] CompactStabilization A :=
   (cornerMat A 1).comp (cornerInclusion A 1)
 
@@ -937,7 +931,7 @@ lemma cornerToCompact_apply {A : Type*} [NonUnitalCStarAlgebra A] (a : A) :
   · have hi : i = 0 := by omega
     have hj : j = 0 := by omega
     subst hi; subst hj; simp
-  · have hne : (0, 0) ≠ (i, j) := fun heq ↦ h (by rcases Prod.mk.inj heq with ⟨rfl, rfl⟩; omega)
+  · have hne : (i, j) ≠ (0, 0) := fun heq ↦ h (by rcases Prod.mk.inj heq with ⟨rfl, rfl⟩; omega)
     simp only [h, ↓reduceDIte, hne, ↓reduceIte]
 
 /-- For every `n ≥ 1`, composing the finite corner inclusion `A ↪ M_n(A)` with `cornerMat A n`
@@ -950,7 +944,7 @@ lemma cornerMat_comp_cornerInclusion {A : Type*} [NonUnitalCStarAlgebra A] (n : 
   refine NonUnitalStarAlgHom.ext fun a ↦ ?_
   ext i j
   simp only [NonUnitalStarAlgHom.comp_apply, padZeroHom_apply, cornerInclusion_apply]
-  by_cases hi : i.1 < 1 <;> by_cases hj : j.1 < 1
+  by_cases hi : i.val < 1 <;> by_cases hj : j.val < 1
   · have hi0 : i = 0 := Fin.ext (by rw [Fin.val_zero]; omega)
     have hj0 : j = 0 := Fin.ext (by rw [Fin.val_zero]; omega)
     subst hi0; subst hj0; simp
@@ -1041,6 +1035,7 @@ lemma ext_hom {A D : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra D]
     exact Finset.sum_congr rfl fun p _ ↦ h p.1 p.2 (X.toFinsupp p)
 
 /-- Entrywise application of `f : A →⋆ₙₐ[ℂ] B` on `FinMat A`. -/
+@[expose]
 noncomputable def finMatMap {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
     (f : A →⋆ₙₐ[ℂ] B) : FinMat A →⋆ₙₐ[ℂ] FinMat B where
   toFun X := ⟨Finsupp.mapRange f (map_zero f) X.toFinsupp⟩

@@ -64,6 +64,11 @@ classification and count of square centres and unbordered squares in Thue–Mors
   `List.eq_one_or_three_of_isSquare_odd_isFactorOfInf_thueMorse`,
   `List.isBifixFree_isSquare_isFactorOfInf_thueMorse_iff`:
   Thue–Morse square-centre counts and classification of odd-length and unbordered squares.
+
+## References
+
+* Tero Harju, *A Note on Squares in Binary Words*, arXiv:2108.04572 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1174,8 +1179,8 @@ theorem isFactorOfInf_zero_one_zero_square_thueMorse :
     rfl
   have hj6 : j < 6 := by simpa only [length_append, length_cons, length_nil] using hj
   have hcheck : ∀ k : Fin 6,
-      TauCeti.thueMorse (15 + k.1) =
-        ([false, true, false] ++ [false, true, false])[k.1]'(by simp) := by
+      TauCeti.thueMorse (15 + k.val) =
+        ([false, true, false] ++ [false, true, false])[k.val]'(by simp) := by
     intro k
     fin_cases k
     · exact ht15

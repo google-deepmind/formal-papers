@@ -4,6 +4,7 @@ public import PaperLib.Analysis.SeveralComplexVariables.MonomialSeries.Abel
 public import Mathlib.MeasureTheory.Integral.TorusIntegral
 
 import Mathlib.Analysis.Analytic.IteratedFDeriv
+import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Complex.PowerSeries.Identification
 import TauCeti.Analysis.Complex.PowerSeries.Polydisc
@@ -35,6 +36,11 @@ forced holomorphic extension across Hartogs's L-shaped Reinhardt domains in $\ma
   `Complex.existsUnique_differentiableOn_logReinhardtHull`,
   `Complex.existsUnique_differentiableOn_logReinhardtHull_lShapedReinhardt`: global monomial
   expansion and unique holomorphic extension to `Complex.logReinhardtHull`.
+
+## References
+
+* Mario DeFranco, *On Taylor series of zeros of complex-exponent polynomials*, arXiv:2101.01833
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -222,10 +228,10 @@ private lemma sum_filter_card_eq_iteratedFDeriv
     intro i
     rw [← ha i]
     exact Fintype.card_congr
-      { toFun := fun j ↦ ⟨τ j.1, j.2⟩
-        invFun := fun j ↦ ⟨τ.symm j.1, by simp [j.2]⟩
-        left_inv := fun j ↦ Subtype.ext (τ.symm_apply_apply j.1)
-        right_inv := fun j ↦ Subtype.ext (τ.apply_symm_apply j.1) }
+      { toFun := fun j ↦ ⟨τ j.val, j.property⟩
+        invFun := fun j ↦ ⟨τ.symm j.val, by simp [j.property]⟩
+        left_inv := fun j ↦ Subtype.ext (τ.symm_apply_apply j.val)
+        right_inv := fun j ↦ Subtype.ext (τ.apply_symm_apply j.val) }
   have hsum :
       (∑ a ∈ S, iteratedFDeriv ℂ (∑ i, α i) f c (fun j ↦ Pi.single (a j) 1)) =
         ((∑ i, α i).factorial : ℂ) •

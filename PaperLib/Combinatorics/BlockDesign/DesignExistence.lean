@@ -4,6 +4,7 @@ public import PaperLib.Meta.Megatheorem
 public import PaperLib.Combinatorics.BlockDesign.OrthogonalArray
 public import PaperLib.Combinatorics.BlockDesign.SteinerTripleExistence
 
+import PaperLib.Combinatorics.BlockDesign.SkolemSteinerTriple
 import PaperLib.Combinatorics.Design.KeevashExistence
 
 /-!
@@ -33,7 +34,7 @@ pillars:
      divisibility conditions (`Finset.not_exists_isTDesign_two_sixteen_six_one`,
      `BlockDesign.not_exists_isTGDD_four_two_four_one`), showing that the asymptotic thresholds
      `Γ₀` and `q₀` cannot be eliminated.
-4. **Asymptotic Existence Corollaries (`@[megatheorem_corollary]`)**:
+4. **Asymptotic Existence Corollaries**:
    - `Finset.keevash_exists_isTDesign` (asymptotic existence of `t`-designs deduced from
      `PaperLib.BlockDesign.exists_threshold_isTDesign_fin` and `Finset.exists_isTDesign_same`).
    - `BlockDesign.mohacsy_exists_isTGDD` (Mohácsy / Chowla–Erdős–Straus / Keevash asymptotic
@@ -41,6 +42,8 @@ pillars:
      `PaperLib.BlockDesign.exists_threshold_isTGDD_fin` for `t < L` and
      `BlockDesign.exists_isTGDD_same` for `t = L`).
    - Arbitrary-carrier and specialized `@[megatheorem_corollary]` consequences.
+   - In contrast, `Finset.exists_isTDesign_two_three_one_of_large` uses the Bose and Skolem
+     constructions and needs no asymptotic existence theorem.
 
 ## Main declarations
 
@@ -58,6 +61,11 @@ pillars:
   `Finset.keevash_exists_isTDesign_of_card`, `BlockDesign.mohacsy_exists_isTGDD`,
   `BlockDesign.mohacsy_exists_isTGDD_of_dvd`, `BlockDesign.mohacsy_exists_isTGDD_of_fiber_card`:
   asymptotic existence pillars and corollaries.
+
+## References
+
+* Minquan Cheng, Kai Wan, Petros Elia, Giuseppe Caire, *Coded Caching Schemes for Multiaccess
+  Topologies via Combinatorial Design*, arXiv:2310.20239 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -164,7 +172,7 @@ theorem exists_equiv_prod_of_card_fiber {X ι : Type*} [Fintype X] [Fintype ι] 
         ((Equiv.sigmaCongrLeft eι).trans (Equiv.sigmaFiberEquiv g))))
   refine ⟨eX, eι, fun ⟨i, j⟩ ↦ ?_⟩
   change g ((Equiv.sigmaFiberEquiv g) ⟨eι i, fibEquiv i j⟩) = eι i
-  simp [(fibEquiv i j).2]
+  simp [(fibEquiv i j).property]
 
 end EquivTransport
 
@@ -182,12 +190,12 @@ theorem isTGDD_map_iff {X Y ι κ : Type*} [Fintype X] [Fintype Y] [Fintype ι] 
   classical
   let B' := B.map (Finset.mapEmbedding eX.toEmbedding).toEmbedding
   let eβ : B' ≃ B :=
-    { toFun := fun b ↦ ⟨b.1.map eX.symm.toEmbedding, by
-        rcases Finset.mem_map.mp b.2 with ⟨a, ha, ha_eq⟩
-        have hsub : b.1 = a.map eX.toEmbedding := by simpa using ha_eq.symm
+    { toFun := fun b ↦ ⟨b.val.map eX.symm.toEmbedding, by
+        rcases Finset.mem_map.mp b.property with ⟨a, ha, ha_eq⟩
+        have hsub : b.val = a.map eX.toEmbedding := by simpa using ha_eq.symm
         rw [hsub]
         simpa [Finset.map_map] using ha⟩
-      invFun := fun a ↦ ⟨a.1.map eX.toEmbedding, Finset.mem_map_of_mem _ a.2⟩
+      invFun := fun a ↦ ⟨a.val.map eX.toEmbedding, Finset.mem_map_of_mem _ a.property⟩
       left_inv := fun b ↦ Subtype.ext (by
         ext y
         simp only [Finset.mem_map, Equiv.coe_toEmbedding]
@@ -195,7 +203,7 @@ theorem isTGDD_map_iff {X Y ι κ : Type*} [Fintype X] [Fintype Y] [Fintype ι] 
           rw [← hxy, ← hy'x, eX.apply_symm_apply]; exact hy',
           fun hy ↦ ⟨eX.symm y, ⟨y, hy, rfl⟩, eX.apply_symm_apply y⟩⟩)
       right_inv := fun a ↦ Subtype.ext (by ext x; simp) }
-  have hfun : (fun c : B' ↦ ((eβ c).1).map eX.toEmbedding) = fun c : B' ↦ c.1 := by
+  have hfun : (fun c : B' ↦ ((eβ c).val).map eX.toEmbedding) = fun c : B' ↦ c.val := by
     ext c y
     simp only [eβ, Equiv.coe_fn_mk, Finset.mem_map, Equiv.coe_toEmbedding]
     exact ⟨fun ⟨x, ⟨y', hy', hy'x⟩, hxy⟩ ↦ by
@@ -233,18 +241,18 @@ section ConstructiveBaseCases
 that meet every group `{i} × Fin q` in at most one point whenever `L ≤ m`. -/
 def lexSliceBlock (m q L : ℕ) [NeZero m] [NeZero q] (j : ℕ) : Finset (Fin m × Fin q) :=
   Finset.univ.image fun r : Fin L ↦
-    (Fin.ofNat m (j * L + r.1), Fin.ofNat q ((j * L + r.1) / m))
+    (Fin.ofNat m (j * L + r.val), Fin.ofNat q ((j * L + r.val) / m))
 
 /-- Definitional unfolding of `BlockDesign.lexSliceBlock`. -/
 lemma lexSliceBlock_def (m q L : ℕ) [NeZero m] [NeZero q] (j : ℕ) :
     lexSliceBlock m q L j = Finset.univ.image (fun r : Fin L ↦
-      (Fin.ofNat m (j * L + r.1), Fin.ofNat q ((j * L + r.1) / m))) := rfl
+      (Fin.ofNat m (j * L + r.val), Fin.ofNat q ((j * L + r.val) / m))) := rfl
 
 /-- Membership characterization for `BlockDesign.lexSliceBlock`. -/
 @[simp, grind =]
 lemma mem_lexSliceBlock_iff {m q L : ℕ} [NeZero m] [NeZero q] {j : ℕ} {p : Fin m × Fin q} :
     p ∈ lexSliceBlock m q L j ↔
-      ∃ r : Fin L, (Fin.ofNat m (j * L + r.1), Fin.ofNat q ((j * L + r.1) / m)) = p := by
+      ∃ r : Fin L, (Fin.ofNat m (j * L + r.val), Fin.ofNat q ((j * L + r.val) / m)) = p := by
   simp [lexSliceBlock_def]
 
 /-- The family of `m * q / L` consecutive lexicographic `L`-slices on `Fin m × Fin q`. -/
@@ -262,24 +270,24 @@ lemma mem_lexSliceBlocks_iff {m q L : ℕ} [NeZero m] [NeZero q] {B : Finset (Fi
   simp [lexSliceBlocks_def]
 
 private lemma lexSlice_fst_inj {m L : ℕ} [NeZero m] (hLm : L ≤ m) (j : ℕ) :
-    Function.Injective fun r : Fin L ↦ Fin.ofNat m (j * L + r.1) := by
+    Function.Injective fun r : Fin L ↦ Fin.ofNat m (j * L + r.val) := by
   intro r₁ r₂ hr
-  have hmod : (j * L + r₁.1) % m = (j * L + r₂.1) % m := by
+  have hmod : (j * L + r₁.val) % m = (j * L + r₂.val) % m := by
     simpa [Fin.ext_iff, Fin.val_ofNat] using hr
-  have hr₁ : r₁.1 < m := r₁.isLt.trans_le hLm
-  have hr₂ : r₂.1 < m := r₂.isLt.trans_le hLm
-  have hdiff : ((j * L + r₁.1 : ℕ) : ℤ) % (m : ℤ) = ((j * L + r₂.1 : ℕ) : ℤ) % (m : ℤ) := by
+  have hr₁ : r₁.val < m := r₁.isLt.trans_le hLm
+  have hr₂ : r₂.val < m := r₂.isLt.trans_le hLm
+  have hdiff : ((j * L + r₁.val : ℕ) : ℤ) % (m : ℤ) = ((j * L + r₂.val : ℕ) : ℤ) % (m : ℤ) := by
     exact_mod_cast hmod
   have hm0 : (0 : ℤ) < m := by exact_mod_cast NeZero.pos m
-  have hsub : ((j * L + r₁.1 : ℕ) : ℤ) - ((j * L + r₂.1 : ℕ) : ℤ) =
-      (r₁.1 : ℤ) - (r₂.1 : ℤ) := by push_cast; ring
-  have hdvd : (m : ℤ) ∣ (r₁.1 : ℤ) - (r₂.1 : ℤ) := by
+  have hsub : ((j * L + r₁.val : ℕ) : ℤ) - ((j * L + r₂.val : ℕ) : ℤ) =
+      (r₁.val : ℤ) - (r₂.val : ℤ) := by push_cast; ring
+  have hdvd : (m : ℤ) ∣ (r₁.val : ℤ) - (r₂.val : ℤ) := by
     rw [← hsub, Int.dvd_iff_emod_eq_zero, Int.sub_emod, hdiff, sub_self]
     simp
   obtain ⟨k, hk⟩ := hdvd
   have hk0 : k = 0 := by
-    nlinarith [show -(m : ℤ) < (r₁.1 : ℤ) - (r₂.1 : ℤ) by omega,
-      show (r₁.1 : ℤ) - (r₂.1 : ℤ) < m by omega]
+    nlinarith [show -(m : ℤ) < (r₁.val : ℤ) - (r₂.val : ℤ) by omega,
+      show (r₁.val : ℤ) - (r₂.val : ℤ) < m by omega]
   rw [hk0, mul_zero, sub_eq_zero] at hk
   exact Fin.ext (by exact_mod_cast hk)
 
@@ -289,7 +297,7 @@ lemma card_and_injOn_lexSliceBlock {m q L : ℕ} [NeZero m] [NeZero q] (hLm : L 
     (lexSliceBlock m q L j).card = L ∧
       Set.InjOn Prod.fst (lexSliceBlock m q L j : Set (Fin m × Fin q)) := by
   have hinj_pair : Function.Injective fun r : Fin L ↦
-      (Fin.ofNat m (j * L + r.1), Fin.ofNat q ((j * L + r.1) / m)) := fun r₁ r₂ h ↦
+      (Fin.ofNat m (j * L + r.val), Fin.ofNat q ((j * L + r.val) / m)) := fun r₁ r₂ h ↦
     lexSlice_fst_inj hLm j (congrArg Prod.fst h)
   refine ⟨?_, ?_⟩
   · rw [lexSliceBlock_def, Finset.card_image_of_injective _ hinj_pair, Finset.card_fin]
@@ -323,19 +331,19 @@ theorem isTGDD_lexSliceBlocks {m q L : ℕ} [NeZero m] [NeZero q]
     exact card_and_injOn_lexSliceBlock hLm j
   · obtain ⟨p, rfl⟩ := Finset.card_eq_one.mp hT
     rcases p with ⟨u, v⟩
-    set k : ℕ := v.1 * m + u.1
+    set k : ℕ := v.val * m + u.val
     have hk_lt : k < m * q := by
-      have hv1 : v.1 + 1 ≤ q := v.isLt
+      have hv1 : v.val + 1 ≤ q := v.isLt
       calc
-        v.1 * m + u.1 < v.1 * m + m := Nat.add_lt_add_left u.isLt _
-        _ = (v.1 + 1) * m := by ring
+        v.val * m + u.val < v.val * m + m := Nat.add_lt_add_left u.isLt _
+        _ = (v.val + 1) * m := by ring
         _ ≤ q * m := Nat.mul_le_mul_right m hv1
         _ = m * q := mul_comm q m
     set j₀ : ℕ := k / L
     set r₀_val : ℕ := k % L
     have hj₀_lt : j₀ < m * q / L := Nat.div_lt_div_of_lt_of_dvd hdvd hk_lt
     let r₀ : Fin L := ⟨r₀_val, Nat.mod_lt k hL⟩
-    have hk_eq : j₀ * L + r₀.1 = k := by
+    have hk_eq : j₀ * L + r₀.val = k := by
       simpa [j₀, r₀, r₀_val, mul_comm] using Nat.div_add_mod k L
     have hp_mem : (u, v) ∈ lexSliceBlock m q L j₀ := by
       refine mem_lexSliceBlock_iff.mpr ⟨r₀, ?_⟩
@@ -343,7 +351,7 @@ theorem isTGDD_lexSliceBlocks {m q L : ℕ} [NeZero m] [NeZero q]
       apply Prod.ext <;> apply Fin.ext
       · simpa [Fin.val_ofNat, k, Nat.add_mul_mod_self_right, mul_comm] using
           Nat.mod_eq_of_lt u.isLt
-      · have hdiv : (v.1 * m + u.1) / m = v.1 := by
+      · have hdiv : (v.val * m + u.val) / m = v.val := by
           rw [add_comm, Nat.add_mul_div_right _ _ hm_pos, Nat.div_eq_of_lt u.isLt, zero_add]
         simp [k, hdiv]
     have hfilt : (lexSliceBlocks m q L).filter ({(u, v)} ⊆ ·) = {lexSliceBlock m q L j₀} := by
@@ -353,17 +361,17 @@ theorem isTGDD_lexSliceBlocks {m q L : ℕ} [NeZero m] [NeZero q]
       rw [Finset.mem_filter, Finset.singleton_subset_iff] at hB
       rcases mem_lexSliceBlocks_iff.mp hB.1 with ⟨j, hj, rfl⟩
       rcases mem_lexSliceBlock_iff.mp hB.2 with ⟨r, hr⟩
-      set k' : ℕ := j * L + r.1
+      set k' : ℕ := j * L + r.val
       have hmq_mul : (m * q / L) * L = m * q := Nat.div_mul_cancel hdvd
       have hk'_lt : k' < m * q := by
         have hstep : j * L + L ≤ (m * q / L) * L := by
           simpa [Nat.succ_mul] using Nat.mul_le_mul_right L (Nat.succ_le_of_lt hj)
         exact lt_of_lt_of_le (Nat.add_lt_add_left r.isLt (j * L)) (hstep.trans_eq hmq_mul)
       have hdiv_lt : k' / m < q := Nat.div_lt_of_lt_mul (mul_comm m q ▸ hk'_lt)
-      have hfst : k' % m = u.1 := by
+      have hfst : k' % m = u.val := by
         simpa [Fin.ext_iff, Fin.val_ofNat, k'] using congrArg Prod.fst hr
-      have hsnd : k' / m = v.1 := by
-        have hval := congrArg (fun p : Fin m × Fin q ↦ p.2.1) hr
+      have hsnd : k' / m = v.val := by
+        have hval := congrArg (fun p : Fin m × Fin q ↦ p.2.val) hr
         simpa [Fin.val_ofNat, k', Nat.mod_eq_of_lt hdiv_lt] using hval
       have hk'_eq : k' = k := by
         calc
@@ -371,7 +379,7 @@ theorem isTGDD_lexSliceBlocks {m q L : ℕ} [NeZero m] [NeZero q]
           _ = k := by rw [hsnd, hfst]; dsimp [k]; ring
       have hj_eq : j = j₀ := by
         have hdiv' : k' / L = j := by
-          rw [show k' = r.1 + j * L by dsimp [k']; ring,
+          rw [show k' = r.val + j * L by dsimp [k']; ring,
             Nat.add_mul_div_right _ _ hL, Nat.div_eq_of_lt r.isLt, zero_add]
         rw [← hdiv', hk'_eq]
       rw [hj_eq]
@@ -684,30 +692,15 @@ theorem keevash_exists_isTDesign_one {t L : ℕ} (ht : 1 ≤ t) (htL : t ≤ L) 
         ∀ i < t, (L - i).choose (t - i) ∣ 1 * (Γ - i).choose (t - i) :=
   keevash_exists_isTDesign ht htL Nat.one_pos (Or.inr rfl)
 
-/-- Asymptotic existence of Steiner triple systems `2-(Γ, 3, 1)` when `Γ % 6 = 1 ∨ Γ % 6 = 3`. -/
-@[megatheorem_corollary]
+/-- Steiner triple systems exist at all sufficiently large admissible orders.
+The Bose and Skolem constructions in fact give threshold zero. -/
 theorem exists_isTDesign_two_three_one_of_large :
     ∃ Γ₀ : ℕ, ∀ Γ > Γ₀, (Γ % 6 = 1 ∨ Γ % 6 = 3) →
       ∃ B : Finset (Finset (Fin Γ)), B.IsTDesign 2 Γ 3 1 := by
-  obtain ⟨Γ₀, hΓ₀⟩ := keevash_exists_isTDesign_of_dvd (t := 2) (L := 3) (lam := 1)
-    (by decide) (by decide) Nat.one_pos (Or.inl (by decide))
-  refine ⟨max Γ₀ 3, fun Γ hΓ hmod ↦ hΓ₀ Γ (lt_of_le_of_lt (le_max_left _ _) hΓ) fun i hi ↦ ?_⟩
-  have hi01 : i = 0 ∨ i = 1 := by omega
-  rcases hi01 with rfl | rfl
-  · simp only [Nat.sub_zero, one_mul]
-    rw [Nat.choose_two_right (n := Γ), show Nat.choose 3 2 = 3 by decide]
-    have h6 : 6 ∣ Γ * (Γ - 1) := by
-      rcases hmod with h1 | h3
-      · have hsub : Γ - 1 = 6 * (Γ / 6) := by omega
-        exact ⟨Γ * (Γ / 6), by rw [hsub]; ring⟩
-      · have hdiv3 : Γ = 3 * (Γ / 3) := by omega
-        have hdiv2 : Γ - 1 = 2 * ((Γ - 1) / 2) := by omega
-        have hprod : Γ * (Γ - 1) = (3 * (Γ / 3)) * (2 * ((Γ - 1) / 2)) :=
-          congrArg₂ (· * ·) hdiv3 hdiv2
-        exact ⟨(Γ / 3) * ((Γ - 1) / 2), by rw [hprod]; ring⟩
-    exact Nat.dvd_div_of_mul_dvd (by simpa [mul_comm] using h6)
-  · simp only [Nat.reduceSub, Nat.choose_one_right, one_mul]
-    omega
+  refine ⟨0, fun Γ _ hmod ↦ ?_⟩
+  obtain ⟨B, hB⟩ := SteinerTriple.exists_isSteinerTriple_fin_of_isAdmissibleOrder
+    (SteinerTriple.isAdmissibleOrder_iff.mpr hmod)
+  exact ⟨B, SteinerTriple.isSteinerTriple_and_card_eq_iff_isBIBD.mp ⟨hB, Fintype.card_fin Γ⟩⟩
 
 end Finset
 

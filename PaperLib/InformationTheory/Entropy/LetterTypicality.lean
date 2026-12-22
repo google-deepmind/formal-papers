@@ -46,6 +46,12 @@ bridge.
   `InformationTheory.indep_mem_jointLetterTypicalSet_channelJointPMF_prob_le`.
 - `InformationTheory.exists_bool_uniform_letterTypical_witness`,
   `InformationTheory.exists_bsc_jointTypical_witness`.
+
+## References
+
+* Sidong Guo, Tyler Kann, Teodora Baluta, Matthieu R. Bloch, *Covert Multi-bit LLM Watermarking:
+  An Information Theory and Coding Approach*, arXiv:2605.16709 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -245,7 +251,7 @@ private lemma toReal_pmf_pi_eq_exp_of_mem_letterTypicalSet {n : ℕ} {p : PMF α
   · simp [ha, letterCount_eq_zero_of_mem_letterTypicalSet hx ha]
   · have hpa_pos : 0 < (p a).toReal := ENNReal.toReal_pos ha (p.apply_ne_top a)
     simp only [ha, ↓reduceIte]
-    conv_lhs => rw [← Real.exp_log hpa_pos, ← Real.exp_nat_mul]
+    conv_lhs => rw [← Real.exp_log hpa_pos, ← Real.exp_natCast_mul]
 
 private lemma log_two_pos : 0 < Real.log (2 : ℝ) := Real.log_pos (by norm_num)
 
@@ -391,12 +397,12 @@ private lemma piSplit_toReal {ι : Type*} [Fintype ι] [DecidableEq ι] (p : PMF
   have hi : eqv (a, rest) i = a := by simp [eqv]
   rw [hi]; congr 1; rw [← Finset.prod_coe_sort (Finset.univ.erase i)]
   let esub : ↥(Finset.univ.erase i) ≃ {k : ι // k ≠ i} :=
-    { toFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
-      invFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
+    { toFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
+      invFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [← esub.symm.prod_comp]; refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hk : eqv (a, rest) k.1 = rest k := by simp [eqv, k.2]
-  change (p (eqv (a, rest) k.1)).toReal = (p (rest k)).toReal; rw [hk]
+  have hk : eqv (a, rest) k.val = rest k := by simp [eqv, k.property]
+  change (p (eqv (a, rest) k.val)).toReal = (p (rest k)).toReal; rw [hk]
 
 private lemma sum_pi_eval_mul [Fintype α] (n : ℕ) (p : PMF α) (g : α → ℝ) (i : Fin n) :
     (∑ x : Fin n → α, (PMF.pi (fun _ : Fin n ↦ p) x).toReal * g (x i)) =

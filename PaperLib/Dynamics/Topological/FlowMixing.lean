@@ -124,9 +124,9 @@ def quotient (φ : Flow ℝ X) (Γ : Type*) [Group Γ] [MulAction Γ X] [Continu
       ext ⟨t, x⟩; rfl
     rw [hcomp]
     exact hπ.continuous.comp φ.cont'
-  map_add' t₁ t₂ q := Quotient.inductionOn' q fun x ↦ congrArg
+  map_add' t₁ t₂ q := Quotient.inductionOn q fun x ↦ congrArg
     (Quotient.mk (MulAction.orbitRel Γ X)) (φ.map_add t₁ t₂ x)
-  map_zero' q := Quotient.inductionOn' q fun x ↦ congrArg
+  map_zero' q := Quotient.inductionOn q fun x ↦ congrArg
     (Quotient.mk (MulAction.orbitRel Γ X)) (φ.map_zero_apply x)
 
 lemma quotient_def (φ : Flow ℝ X) (Γ : Type*) [Group Γ] [MulAction Γ X] [ContinuousConstSMul Γ X]
@@ -157,13 +157,13 @@ variable {X : Type*} [TopologicalSpace X]
 in `X`. -/
 @[expose]
 def HasDenseForwardOrbit (φ : Flow ℝ X) (x : X) : Prop :=
-  Dense (Set.range fun t : Set.Ici (0 : ℝ) ↦ φ t.1 x)
+  Dense (Set.range fun t : Set.Ici (0 : ℝ) ↦ φ t.val x)
 
 lemma hasDenseForwardOrbit_def (φ : Flow ℝ X) (x : X) :
-    HasDenseForwardOrbit φ x = Dense (Set.range fun t : Set.Ici (0 : ℝ) ↦ φ t.1 x) := rfl
+    HasDenseForwardOrbit φ x = Dense (Set.range fun t : Set.Ici (0 : ℝ) ↦ φ t.val x) := rfl
 
 lemma hasDenseForwardOrbit_iff {φ : Flow ℝ X} {x : X} :
-    HasDenseForwardOrbit φ x ↔ Dense (Set.range fun t : Set.Ici (0 : ℝ) ↦ φ t.1 x) := Iff.rfl
+    HasDenseForwardOrbit φ x ↔ Dense (Set.range fun t : Set.Ici (0 : ℝ) ↦ φ t.val x) := Iff.rfl
 
 /-- A point `x : X` has a dense two-sided orbit under `φ : Flow ℝ X` if `{φ t x | t : ℝ}` is dense
 in `X`. -/
@@ -184,7 +184,7 @@ theorem HasDenseForwardOrbit.hasDenseOrbit {φ : Flow ℝ X} {x : X}
   rw [hasDenseOrbit_iff]
   refine hx.mono ?_
   rintro _ ⟨t, rfl⟩
-  exact ⟨t.1, rfl⟩
+  exact ⟨t.val, rfl⟩
 
 /-- A continuous real flow `φ : Flow ℝ X` is topologically transitive if for all nonempty open sets
 `U, V ⊆ X` and every threshold `T : ℝ`, there exists `t > T` with `(U ∩ φ t '' V).Nonempty`. -/
@@ -282,10 +282,10 @@ variable {X : Type*} [TopologicalSpace X]
 `{φ t x | T ≤ t}` (`T : ℝ`) is dense in `X`. -/
 theorem HasDenseForwardOrbit.dense_range_Ici {φ : Flow ℝ X} {x : X}
     (hx : HasDenseForwardOrbit φ x) (T : ℝ) :
-    Dense (Set.range fun t : Set.Ici T ↦ φ t.1 x) := by
+    Dense (Set.range fun t : Set.Ici T ↦ φ t.val x) := by
   have hEq :
-      (Set.range fun t : Set.Ici T ↦ φ t.1 x) =
-        (φ.toHomeomorph T) '' (Set.range fun s : Set.Ici (0 : ℝ) ↦ φ s.1 x) := by
+      (Set.range fun t : Set.Ici T ↦ φ t.val x) =
+        (φ.toHomeomorph T) '' (Set.range fun s : Set.Ici (0 : ℝ) ↦ φ s.val x) := by
     ext y
     constructor
     · rintro ⟨⟨t, ht⟩, rfl⟩
@@ -739,7 +739,7 @@ forward orbit under `addCircleFlow` on `AddCircle (1 : ℝ)`. -/
 theorem hasDenseForwardOrbit_addCircleFlow (x : AddCircle (1 : ℝ)) :
     HasDenseForwardOrbit addCircleFlow x := by
   rw [hasDenseForwardOrbit_iff]
-  have hrange : (Set.range fun t : Set.Ici (0 : ℝ) ↦ addCircleFlow t.1 x) = Set.univ := by
+  have hrange : (Set.range fun t : Set.Ici (0 : ℝ) ↦ addCircleFlow t.val x) = Set.univ := by
     ext y
     simp only [mem_range, addCircleFlow_apply, mem_univ, iff_true]
     obtain ⟨r, hr⟩ := QuotientAddGroup.mk_surjective (y - x)

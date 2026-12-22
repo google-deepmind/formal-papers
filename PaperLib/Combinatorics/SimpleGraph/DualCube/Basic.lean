@@ -52,6 +52,11 @@ theory of the $n$-dimensional dual-cube graph `SimpleGraph.dualCubeGraph n` ($D_
   `SimpleGraph.connected_dualCubeGraph`.
 * `SimpleGraph.dualCubeStarLeaves`, `SimpleGraph.isIndepSet_dualCubeStarLeaves`,
   `SimpleGraph.ncard_externalNeighborSet_dualCubeStarLeaves`.
+
+## References
+
+* Shu-Li Zhao, Rong-Xia Hao, Eddie Cheng, *Two kinds of generalized connectivity of dual cubes*,
+  arXiv:1803.10414 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -132,18 +137,18 @@ and the class bit at index `2n - 2`. -/
 def dualCubeBitstringEquiv (n : ℕ) (hn : 1 ≤ n) :
     DualCubeVertex n ≃ (Fin (2 * n - 1) → Bool) where
   toFun v k :=
-    if hk1 : k.1 < n - 1 then v.1 ⟨k.1, hk1⟩
-    else if hk2 : k.1 < 2 * (n - 1) then v.2.1 ⟨k.1 - (n - 1), by omega⟩
+    if hk1 : k.val < n - 1 then v.1 ⟨k.val, hk1⟩
+    else if hk2 : k.val < 2 * (n - 1) then v.2.1 ⟨k.val - (n - 1), by omega⟩
     else v.2.2
   invFun s :=
-    (fun i ↦ s ⟨i.1, by omega⟩, fun i ↦ s ⟨(n - 1) + i.1, by omega⟩, s ⟨2 * n - 2, by omega⟩)
+    (fun i ↦ s ⟨i.val, by omega⟩, fun i ↦ s ⟨(n - 1) + i.val, by omega⟩, s ⟨2 * n - 2, by omega⟩)
   left_inv := by
     rintro ⟨x, y, b⟩
     ext i
-    · have hi : i.1 < n - 1 := i.2
+    · have hi : i.val < n - 1 := i.isLt
       simp [hi]
-    · have h1 : ¬ (n - 1 + i.1 < n - 1) := by omega
-      have h2 : n - 1 + i.1 < 2 * (n - 1) := by omega
+    · have h1 : ¬ (n - 1 + i.val < n - 1) := by omega
+      have h2 : n - 1 + i.val < 2 * (n - 1) := by omega
       simp [h1, h2]
     · have h1 : ¬ (2 * n - 2 < n - 1) := by omega
       have h2 : ¬ (2 * n - 2 < 2 * (n - 1)) := by omega
@@ -158,15 +163,15 @@ def dualCubeBitstringEquiv (n : ℕ) (hn : 1 ≤ n) :
 
 private lemma dualCubeBitstringEquiv_apply_lt {n : ℕ} (hn : 1 ≤ n) (v : DualCubeVertex n)
     (i : Fin (n - 1)) :
-    dualCubeBitstringEquiv n hn v ⟨i.1, by omega⟩ = v.1 i := by
-  have hi : i.1 < n - 1 := i.2
+    dualCubeBitstringEquiv n hn v ⟨i.val, by omega⟩ = v.1 i := by
+  have hi : i.val < n - 1 := i.isLt
   simp [dualCubeBitstringEquiv, hi]
 
 private lemma dualCubeBitstringEquiv_apply_mid {n : ℕ} (hn : 1 ≤ n) (v : DualCubeVertex n)
     (i : Fin (n - 1)) :
-    dualCubeBitstringEquiv n hn v ⟨(n - 1) + i.1, by omega⟩ = v.2.1 i := by
-  have h1 : ¬ (n - 1 + i.1 < n - 1) := by omega
-  have h2 : n - 1 + i.1 < 2 * (n - 1) := by omega
+    dualCubeBitstringEquiv n hn v ⟨(n - 1) + i.val, by omega⟩ = v.2.1 i := by
+  have h1 : ¬ (n - 1 + i.val < n - 1) := by omega
+  have h2 : n - 1 + i.val < 2 * (n - 1) := by omega
   simp [dualCubeBitstringEquiv, h1, h2]
 
 private lemma dualCubeBitstringEquiv_apply_last {n : ℕ} (hn : 1 ≤ n) (v : DualCubeVertex n) :
@@ -181,19 +186,19 @@ theorem dualCubeGraph_adj_bitstring_iff {n : ℕ} (hn : 1 ≤ n) {u v : DualCube
       let s := dualCubeBitstringEquiv n hn u
       let t := dualCubeBitstringEquiv n hn v
       ∃ i : Fin (2 * n - 1), s i ≠ t i ∧ (∀ j, j ≠ i → s j = t j) ∧
-        (i.1 = 2 * n - 2 ∨
-          (s ⟨2 * n - 2, by omega⟩ = false ∧ i.1 < n - 1) ∨
-          (s ⟨2 * n - 2, by omega⟩ = true ∧ n - 1 ≤ i.1 ∧ i.1 < 2 * n - 2)) := by
+        (i.val = 2 * n - 2 ∨
+          (s ⟨2 * n - 2, by omega⟩ = false ∧ i.val < n - 1) ∨
+          (s ⟨2 * n - 2, by omega⟩ = true ∧ n - 1 ≤ i.val ∧ i.val < 2 * n - 2)) := by
   dsimp only
   set s := dualCubeBitstringEquiv n hn u
   set t := dualCubeBitstringEquiv n hn v
-  have hs1 (i : Fin (n - 1)) : s ⟨i.1, by omega⟩ = u.1 i :=
+  have hs1 (i : Fin (n - 1)) : s ⟨i.val, by omega⟩ = u.1 i :=
     dualCubeBitstringEquiv_apply_lt hn u i
-  have ht1 (i : Fin (n - 1)) : t ⟨i.1, by omega⟩ = v.1 i :=
+  have ht1 (i : Fin (n - 1)) : t ⟨i.val, by omega⟩ = v.1 i :=
     dualCubeBitstringEquiv_apply_lt hn v i
-  have hs2 (i : Fin (n - 1)) : s ⟨(n - 1) + i.1, by omega⟩ = u.2.1 i :=
+  have hs2 (i : Fin (n - 1)) : s ⟨(n - 1) + i.val, by omega⟩ = u.2.1 i :=
     dualCubeBitstringEquiv_apply_mid hn u i
-  have ht2 (i : Fin (n - 1)) : t ⟨(n - 1) + i.1, by omega⟩ = v.2.1 i :=
+  have ht2 (i : Fin (n - 1)) : t ⟨(n - 1) + i.val, by omega⟩ = v.2.1 i :=
     dualCubeBitstringEquiv_apply_mid hn v i
   have hs3 : s ⟨2 * n - 2, by omega⟩ = u.2.2 := dualCubeBitstringEquiv_apply_last hn u
   have ht3 : t ⟨2 * n - 2, by omega⟩ = v.2.2 := dualCubeBitstringEquiv_apply_last hn v
@@ -202,36 +207,36 @@ theorem dualCubeGraph_adj_bitstring_iff {n : ℕ} (hn : 1 ≤ n) {u v : DualCube
   · rintro (⟨hu, hv, hy, hadj⟩ | ⟨hu, hv, hx, hadj⟩ | ⟨hb, hx, hy⟩)
     · rw [hypercubeGraph_adj] at hadj
       obtain ⟨i₀, hne, heq⟩ := hadj
-      refine ⟨⟨i₀.1, by omega⟩, ?_, ?_, Or.inr (Or.inl ⟨by simpa [hs3], i₀.2⟩)⟩
+      refine ⟨⟨i₀.val, by omega⟩, ?_, ?_, Or.inr (Or.inl ⟨by simpa [hs3], i₀.isLt⟩)⟩
       · simpa [hs1, ht1] using hne
       · intro j hj
-        by_cases hj1 : j.1 < n - 1
-        · have hj' : (⟨j.1, hj1⟩ : Fin (n - 1)) ≠ i₀ :=
+        by_cases hj1 : j.val < n - 1
+        · have hj' : (⟨j.val, hj1⟩ : Fin (n - 1)) ≠ i₀ :=
             fun h ↦ hj (Fin.ext (by simpa using congrArg Fin.val h))
-          simpa [hs1 ⟨j.1, hj1⟩, ht1 ⟨j.1, hj1⟩] using heq ⟨j.1, hj1⟩ hj'
-        · by_cases hj2 : j.1 < 2 * (n - 1)
-          · have hmk : (⟨(n - 1) + (j.1 - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = j :=
+          simpa [hs1 ⟨j.val, hj1⟩, ht1 ⟨j.val, hj1⟩] using heq ⟨j.val, hj1⟩ hj'
+        · by_cases hj2 : j.val < 2 * (n - 1)
+          · have hmk : (⟨(n - 1) + (j.val - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = j :=
               Fin.ext (by dsimp only; omega)
-            rw [← hmk, hs2 ⟨j.1 - (n - 1), by omega⟩, ht2 ⟨j.1 - (n - 1), by omega⟩, hy]
+            rw [← hmk, hs2 ⟨j.val - (n - 1), by omega⟩, ht2 ⟨j.val - (n - 1), by omega⟩, hy]
           · have hmk : (⟨2 * n - 2, by omega⟩ : Fin (2 * n - 1)) = j :=
               Fin.ext (by dsimp only; omega)
             rw [← hmk, hs3, ht3, hu, hv]
     · rw [hypercubeGraph_adj] at hadj
       obtain ⟨i₀, hne, heq⟩ := hadj
-      refine ⟨⟨(n - 1) + i₀.1, by omega⟩, ?_, ?_,
+      refine ⟨⟨(n - 1) + i₀.val, by omega⟩, ?_, ?_,
         Or.inr (Or.inr ⟨by simpa [hs3], by dsimp only; omega, by dsimp only; omega⟩)⟩
       · simpa [hs2, ht2] using hne
       · intro j hj
-        by_cases hj1 : j.1 < n - 1
-        · have hmk : (⟨j.1, by omega⟩ : Fin (2 * n - 1)) = j := rfl
-          rw [← hmk, hs1 ⟨j.1, hj1⟩, ht1 ⟨j.1, hj1⟩, hx]
-        · by_cases hj2 : j.1 < 2 * (n - 1)
-          · have hj' : (⟨j.1 - (n - 1), by omega⟩ : Fin (n - 1)) ≠ i₀ :=
+        by_cases hj1 : j.val < n - 1
+        · have hmk : (⟨j.val, by omega⟩ : Fin (2 * n - 1)) = j := rfl
+          rw [← hmk, hs1 ⟨j.val, hj1⟩, ht1 ⟨j.val, hj1⟩, hx]
+        · by_cases hj2 : j.val < 2 * (n - 1)
+          · have hj' : (⟨j.val - (n - 1), by omega⟩ : Fin (n - 1)) ≠ i₀ :=
               fun h ↦ hj (Fin.ext (by
                 have hv := congrArg Fin.val h; dsimp only at hv ⊢; omega))
-            have hmk : (⟨(n - 1) + (j.1 - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = j :=
+            have hmk : (⟨(n - 1) + (j.val - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = j :=
               Fin.ext (by dsimp only; omega)
-            rw [← hmk, hs2 ⟨j.1 - (n - 1), by omega⟩, ht2 ⟨j.1 - (n - 1), by omega⟩]
+            rw [← hmk, hs2 ⟨j.val - (n - 1), by omega⟩, ht2 ⟨j.val - (n - 1), by omega⟩]
             exact heq _ hj'
           · have hmk : (⟨2 * n - 2, by omega⟩ : Fin (2 * n - 1)) = j :=
               Fin.ext (by dsimp only; omega)
@@ -239,25 +244,25 @@ theorem dualCubeGraph_adj_bitstring_iff {n : ℕ} (hn : 1 ≤ n) {u v : DualCube
     · refine ⟨⟨2 * n - 2, by omega⟩, ?_, ?_, Or.inl rfl⟩
       · simpa [hs3, ht3] using hb
       · intro j hj
-        have hlt : j.1 < 2 * (n - 1) := by
+        have hlt : j.val < 2 * (n - 1) := by
           by_contra hge
           exact hj (Fin.ext (by dsimp only; omega))
-        by_cases hj1 : j.1 < n - 1
-        · have hmk : (⟨j.1, by omega⟩ : Fin (2 * n - 1)) = j := rfl
-          rw [← hmk, hs1 ⟨j.1, hj1⟩, ht1 ⟨j.1, hj1⟩, hx]
-        · have hmk : (⟨(n - 1) + (j.1 - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = j :=
+        by_cases hj1 : j.val < n - 1
+        · have hmk : (⟨j.val, by omega⟩ : Fin (2 * n - 1)) = j := rfl
+          rw [← hmk, hs1 ⟨j.val, hj1⟩, ht1 ⟨j.val, hj1⟩, hx]
+        · have hmk : (⟨(n - 1) + (j.val - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = j :=
             Fin.ext (by dsimp only; omega)
-          rw [← hmk, hs2 ⟨j.1 - (n - 1), by omega⟩, ht2 ⟨j.1 - (n - 1), by omega⟩, hy]
+          rw [← hmk, hs2 ⟨j.val - (n - 1), by omega⟩, ht2 ⟨j.val - (n - 1), by omega⟩, hy]
   · rintro ⟨i, hne, heq, hi | ⟨hsf, hi1⟩ | ⟨hst, hi1, hi2⟩⟩
     · refine Or.inr (Or.inr ⟨?_, ?_, ?_⟩)
       · have hmk : (⟨2 * n - 2, by omega⟩ : Fin (2 * n - 1)) = i := Fin.ext hi.symm
         rw [← hs3, ← ht3, hmk]; exact hne
       · ext j
-        have hne_j : (⟨j.1, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
+        have hne_j : (⟨j.val, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
           fun h ↦ by have hv := congrArg Fin.val h; dsimp only at hv; omega
         rw [← hs1, ← ht1]; exact heq _ hne_j
       · ext j
-        have hne_j : (⟨(n - 1) + j.1, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
+        have hne_j : (⟨(n - 1) + j.val, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
           fun h ↦ by have hv := congrArg Fin.val h; dsimp only at hv; omega
         rw [← hs2, ← ht2]; exact heq _ hne_j
     · have hne_last : (⟨2 * n - 2, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
@@ -267,13 +272,13 @@ theorem dualCubeGraph_adj_bitstring_iff {n : ℕ} (hn : 1 ≤ n) {u v : DualCube
       · rwa [← hs3]
       · rw [← ht3, ← hlast_eq, hsf]
       · ext j
-        have hne_j : (⟨(n - 1) + j.1, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
+        have hne_j : (⟨(n - 1) + j.val, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
           fun h ↦ by have hv := congrArg Fin.val h; dsimp only at hv; omega
         rw [← hs2, ← ht2]; exact heq _ hne_j
       · rw [hypercubeGraph_adj]
-        refine ⟨⟨i.1, hi1⟩, ?_, fun j hj ↦ ?_⟩
+        refine ⟨⟨i.val, hi1⟩, ?_, fun j hj ↦ ?_⟩
         · rw [← hs1, ← ht1]; exact hne
-        · have hne_j : (⟨j.1, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
+        · have hne_j : (⟨j.val, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
             fun h ↦ hj (Fin.ext (by have hv := congrArg Fin.val h; dsimp only at hv ⊢; exact hv))
           rw [← hs1, ← ht1]; exact heq _ hne_j
     · have hne_last : (⟨2 * n - 2, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
@@ -283,15 +288,15 @@ theorem dualCubeGraph_adj_bitstring_iff {n : ℕ} (hn : 1 ≤ n) {u v : DualCube
       · rwa [← hs3]
       · rw [← ht3, ← hlast_eq, hst]
       · ext j
-        have hne_j : (⟨j.1, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
+        have hne_j : (⟨j.val, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
           fun h ↦ by have hv := congrArg Fin.val h; dsimp only at hv; omega
         rw [← hs1, ← ht1]; exact heq _ hne_j
       · rw [hypercubeGraph_adj]
-        refine ⟨⟨i.1 - (n - 1), by omega⟩, ?_, fun j hj ↦ ?_⟩
-        · have hmk : (⟨(n - 1) + (i.1 - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = i :=
+        refine ⟨⟨i.val - (n - 1), by omega⟩, ?_, fun j hj ↦ ?_⟩
+        · have hmk : (⟨(n - 1) + (i.val - (n - 1)), by omega⟩ : Fin (2 * n - 1)) = i :=
             Fin.ext (by dsimp only; omega)
-          rw [← hs2 ⟨i.1 - (n - 1), by omega⟩, ← ht2 ⟨i.1 - (n - 1), by omega⟩, hmk]; exact hne
-        · have hne_j : (⟨(n - 1) + j.1, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
+          rw [← hs2 ⟨i.val - (n - 1), by omega⟩, ← ht2 ⟨i.val - (n - 1), by omega⟩, hmk]; exact hne
+        · have hne_j : (⟨(n - 1) + j.val, by omega⟩ : Fin (2 * n - 1)) ≠ i :=
             fun h ↦ hj (Fin.ext (by
               have hv := congrArg Fin.val h; dsimp only at hv ⊢; omega))
           rw [← hs2, ← ht2]; exact heq _ hne_j
@@ -423,49 +428,49 @@ def dualCubeClusterIso (n : ℕ) (cls : Bool) (tag : Fin (n - 1) → Bool) :
     (dualCubeGraph n).induce (dualCubeCluster n cls tag) ≃g hypercubeGraph (n - 1) :=
   match cls with
   | false =>
-    { toFun := fun v ↦ v.1.1
+    { toFun := fun v ↦ v.val.1
       invFun := fun x ↦ ⟨(x, tag, false), mem_dualCubeCluster_false.2 ⟨rfl, rfl⟩⟩
       left_inv := fun v ↦ by
-        have hv := mem_dualCubeCluster_false.1 v.2
+        have hv := mem_dualCubeCluster_false.1 v.property
         ext <;> simp [hv.1, hv.2]
       right_inv := fun _ ↦ rfl
       map_rel_iff' := fun {u v} ↦ by
-        have hu := mem_dualCubeCluster_false.1 u.2
-        have hv := mem_dualCubeCluster_false.1 v.2
-        change (hypercubeGraph (n - 1)).Adj u.1.1 v.1.1 ↔ (dualCubeGraph n).Adj u.1 v.1
+        have hu := mem_dualCubeCluster_false.1 u.property
+        have hv := mem_dualCubeCluster_false.1 v.property
+        change (hypercubeGraph (n - 1)).Adj u.val.1 v.val.1 ↔ (dualCubeGraph n).Adj u.val v.val
         rw [dualCubeGraph_adj]
         simp [hu.1, hv.1, hu.2, hv.2] }
   | true =>
-    { toFun := fun v ↦ v.1.2.1
+    { toFun := fun v ↦ v.val.2.1
       invFun := fun y ↦ ⟨(tag, y, true), mem_dualCubeCluster_true.2 ⟨rfl, rfl⟩⟩
       left_inv := fun v ↦ by
-        have hv := mem_dualCubeCluster_true.1 v.2
+        have hv := mem_dualCubeCluster_true.1 v.property
         ext <;> simp [hv.1, hv.2]
       right_inv := fun _ ↦ rfl
       map_rel_iff' := fun {u v} ↦ by
-        have hu := mem_dualCubeCluster_true.1 u.2
-        have hv := mem_dualCubeCluster_true.1 v.2
-        change (hypercubeGraph (n - 1)).Adj u.1.2.1 v.1.2.1 ↔ (dualCubeGraph n).Adj u.1 v.1
+        have hu := mem_dualCubeCluster_true.1 u.property
+        have hv := mem_dualCubeCluster_true.1 v.property
+        change (hypercubeGraph (n - 1)).Adj u.val.2.1 v.val.2.1 ↔ (dualCubeGraph n).Adj u.val v.val
         rw [dualCubeGraph_adj]
         simp [hu.1, hv.1, hu.2, hv.2] }
 
 @[simp]
 theorem dualCubeClusterIso_false_apply (n : ℕ) (tag : Fin (n - 1) → Bool)
     (v : ↥(dualCubeCluster n false tag)) :
-    dualCubeClusterIso n false tag v = v.1.1 := rfl
+    dualCubeClusterIso n false tag v = v.val.1 := rfl
 
 @[simp]
 theorem dualCubeClusterIso_true_apply (n : ℕ) (tag : Fin (n - 1) → Bool)
     (v : ↥(dualCubeCluster n true tag)) :
-    dualCubeClusterIso n true tag v = v.1.2.1 := rfl
+    dualCubeClusterIso n true tag v = v.val.2.1 := rfl
 
 @[simp]
 theorem dualCubeClusterIso_symm_false_apply (n : ℕ) (tag x : Fin (n - 1) → Bool) :
-    ((dualCubeClusterIso n false tag).symm x).1 = (x, tag, false) := rfl
+    ((dualCubeClusterIso n false tag).symm x).val = (x, tag, false) := rfl
 
 @[simp]
 theorem dualCubeClusterIso_symm_true_apply (n : ℕ) (tag y : Fin (n - 1) → Bool) :
-    ((dualCubeClusterIso n true tag).symm y).1 = (tag, y, true) := rfl
+    ((dualCubeClusterIso n true tag).symm y).val = (tag, y, true) := rfl
 
 /-- Every cluster `dualCubeCluster n cls tag` has cardinality `2 ^ (n - 1)`. -/
 @[simp]
@@ -880,14 +885,14 @@ theorem existsUnique_crossEdge_dualCubeCluster (n : ℕ) (tag₀ tag₁ : Fin (n
 
 private lemma reachable_induce_of_subset_cluster {n : ℕ} {S : Set (DualCubeVertex n)}
     {cls : Bool} {tag : Fin (n - 1) → Bool} (hsub : dualCubeCluster n cls tag ⊆ S)
-    {u v : ↥S} (hu : u.1 ∈ dualCubeCluster n cls tag)
-    (hv : v.1 ∈ dualCubeCluster n cls tag) :
+    {u v : ↥S} (hu : u.val ∈ dualCubeCluster n cls tag)
+    (hv : v.val ∈ dualCubeCluster n cls tag) :
     ((dualCubeGraph n).induce S).Reachable u v := by
   have hconn : ((dualCubeGraph n).induce (dualCubeCluster n cls tag)).Connected :=
     (dualCubeClusterIso n cls tag).connected_iff.2 (connected_hypercubeGraph (n - 1))
-  obtain ⟨w⟩ := hconn ⟨u.1, hu⟩ ⟨v.1, hv⟩
+  obtain ⟨w⟩ := hconn ⟨u.val, hu⟩ ⟨v.val, hv⟩
   let incl : (dualCubeGraph n).induce (dualCubeCluster n cls tag) →g (dualCubeGraph n).induce S :=
-    ⟨fun x ↦ ⟨x.1, hsub x.2⟩, fun h ↦ h⟩
+    ⟨fun x ↦ ⟨x.val, hsub x.property⟩, fun h ↦ h⟩
   exact ⟨w.map incl⟩
 
 /-- Any union of at least one class-0 cluster and at least one class-1 cluster induces a connected
@@ -908,7 +913,7 @@ theorem connected_induce_biUnion_dualCubeCluster {n : ℕ} {I₀ I₁ : Set (Fin
   have hroot_mem : (j₀, i₀, true) ∈ dualCubeCluster n true j₀ := by simp
   let root : ↥S := ⟨(j₀, i₀, true), hsub1 hj₀ hroot_mem⟩
   have hreach_root (u : ↥S) : ((dualCubeGraph n).induce S).Reachable u root := by
-    rcases u.2 with hu0 | hu1
+    rcases u.property with hu0 | hu1
     · obtain ⟨i, hi, hui⟩ := Set.mem_iUnion₂.1 hu0
       have ha_mem : (j₀, i, false) ∈ dualCubeCluster n false i := by simp
       have hb_mem : (j₀, i, true) ∈ dualCubeCluster n true j₀ := by simp

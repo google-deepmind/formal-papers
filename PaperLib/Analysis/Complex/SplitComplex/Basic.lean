@@ -46,6 +46,11 @@ decomposition, and the topological characterization of hyperbolic annuli.
 - `PaperLib.SplitComplex.hyperbolicAnnulus`,
   `PaperLib.SplitComplex.isSimplyConnected_hyperbolicAnnulus_iff`: openness, polar membership, and
   sharp simple-connectivity criterion (`a < b ∧ 0 < b`) for hyperbolic annuli.
+
+## References
+
+* Sreedev Manikoth, *Split-harmonic maps and the interpolation problem for timelike minimal
+  surfaces*, arXiv:2210.17137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

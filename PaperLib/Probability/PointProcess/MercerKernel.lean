@@ -42,6 +42,11 @@ axioms.
 * `ProbabilityTheory.isMercerContractionKernel_zero`,
   `ProbabilityTheory.hermiteGroundState`, `ProbabilityTheory.hermiteGroundKernel`,
   `ProbabilityTheory.isMercerContractionKernel_hermiteGroundKernel`.
+
+## References
+
+* Tom Claeys, Guilherme L. F. Silva, *Deformations of biorthogonal ensembles and universality*,
+  arXiv:2411.15830 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -647,9 +652,9 @@ theorem IsMercerContractionKernel.ae_diag_le_of_ae_prod_le (hK : IsMercerContrac
     by_contra hlt; push Not at hlt; exact hnot ⟨hu, hlt⟩
   let QIdx := {q : ℚ × ℚ × ℚ × ℚ //
     0 < (q.1 : ℝ) ∧ 0 < (q.2.1 : ℝ) ∧ (q.2.2.1 : ℝ) * (q.2.2.2 : ℝ) < (q.1 : ℝ) ^ 2 * (q.2.1 : ℝ)}
-  let E (q : QIdx) : Set X := μ.support ∩ ({u | (q.1.1 : ℝ) ≤ Real.sqrt (h u)} ∩
-    ({u | (q.1.2.1 : ℝ) < (K u u).re} ∩
-      ({u | w₁ u ≤ (q.1.2.2.1 : ℝ)} ∩ {u | w₂ u ≤ (q.1.2.2.2 : ℝ)})))
+  let E (q : QIdx) : Set X := μ.support ∩ ({u | (q.val.1 : ℝ) ≤ Real.sqrt (h u)} ∩
+    ({u | (q.val.2.1 : ℝ) < (K u u).re} ∩
+      ({u | w₁ u ≤ (q.val.2.2.1 : ℝ)} ∩ {u | w₂ u ≤ (q.val.2.2.2 : ℝ)})))
   have hcover : D_bad ⊆ ⋃ q : QIdx, E q := fun u ⟨hu_supp, hu_lt⟩ ↦ by
     have hprod_nn : 0 ≤ w₁ u * w₂ u := mul_nonneg (hw₁_nn u) (hw₂_nn u)
     have hK_pos : 0 < (K u u).re := lt_of_le_of_ne (hK.re_diag_nonneg hu_supp)
@@ -1133,7 +1138,7 @@ theorem continuous_hermiteGroundState : Continuous hermiteGroundState := by
 
 private lemma hermiteGroundState_sq_eq (x : ℝ) :
     hermiteGroundState x ^ 2 = (Real.sqrt Real.pi)⁻¹ * Real.exp (-x ^ 2) := by
-  rw [hermiteGroundState_apply, mul_pow, ← Real.exp_nat_mul, ← Real.rpow_natCast,
+  rw [hermiteGroundState_apply, mul_pow, ← Real.exp_natCast_mul, ← Real.rpow_natCast,
     ← Real.rpow_mul Real.pi_pos.le, show (-(1 / 4 : ℝ)) * (2 : ℕ) = -((1 / 2 : ℝ)) by norm_num,
     show (2 : ℕ) * -(x ^ 2 / 2) = -x ^ 2 by push_cast; ring,
     Real.rpow_neg Real.pi_pos.le, Real.sqrt_eq_rpow]

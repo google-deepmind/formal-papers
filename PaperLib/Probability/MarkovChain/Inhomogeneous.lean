@@ -53,6 +53,12 @@ temperature-perturbation stability:
   `ProbabilityTheory.tvDist_normalizedDensityMeasure_exp_neg_le_of_bounds`.
 * `ProbabilityTheory.exists_bool_tendsto_tvDist_inhomMarginal_not_summable_drift`,
   `ProbabilityTheory.exists_bool_not_tendsto_tvDist_inhomMarginal_of_summable`.
+
+## References
+
+* Helder Rojas, Nilton Rojas, Espinoza J. B., Luis Huamanchumo, *A simple algorithm for output
+  range analysis for deep neural networks*, arXiv:2407.02700 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -252,7 +258,7 @@ private theorem inhomMarkovChainLaw_const_of_isFinite (μ₀ : Measure X) [IsFin
   refine MeasureTheory.Measure.eq_markovChainLaw μ₀ κ₀ (inhomMarkovChainLaw_map_eval_zero _ _) ?_
   intro n
   let f : ((_ : ↥(Finset.Iic n)) → X) → Fin (n + 1) → X :=
-    fun u i ↦ u ⟨i.1, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 i.2)⟩
+    fun u i ↦ u ⟨i.val, Finset.mem_Iic.2 (Nat.lt_succ_iff.1 i.isLt)⟩
   have hf : Measurable f := by fun_prop
   have hlast : Measurable fun w : Fin (n + 1) → X ↦ w (Fin.last n) :=
     measurable_pi_apply (Fin.last n)
@@ -261,10 +267,10 @@ private theorem inhomMarkovChainLaw_const_of_isFinite (μ₀ : Measure X) [IsFin
     ext u s _
     simp [inhomMarkovStep_def, Kernel.comap_apply, f]
   have hmap : Measurable (Prod.map f (id : X → X)) := hf.prodMap measurable_id
-  have hcomp_lhs : (fun x : ℕ → X ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1))) =
+  have hcomp_lhs : (fun x : ℕ → X ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1))) =
       Prod.map f (id : X → X) ∘ (fun x : ℕ → X ↦ (Preorder.frestrictLe n x, x (n + 1))) := rfl
   calc (inhomMarkovChainLaw μ₀ fun _ ↦ κ₀).map
-        (fun x : ℕ → X ↦ ((fun i : Fin (n + 1) ↦ x i.1), x (n + 1)))
+        (fun x : ℕ → X ↦ ((fun i : Fin (n + 1) ↦ x i.val), x (n + 1)))
       = ((inhomMarkovChainLaw μ₀ fun _ ↦ κ₀).map
           (fun x : ℕ → X ↦ (Preorder.frestrictLe n x, x (n + 1)))).map
           (Prod.map f (id : X → X)) := by
@@ -277,7 +283,7 @@ private theorem inhomMarkovChainLaw_const_of_isFinite (μ₀ : Measure X) [IsFin
           κ₀.comap (fun w : Fin (n + 1) → X ↦ w (Fin.last n)) hlast := by
         rw [hstep]
         exact Measure.map_prodMap_compProd_comap _ _ hf
-    _ = ((inhomMarkovChainLaw μ₀ fun _ ↦ κ₀).map fun x (i : Fin (n + 1)) ↦ x i.1) ⊗ₘ
+    _ = ((inhomMarkovChainLaw μ₀ fun _ ↦ κ₀).map fun x (i : Fin (n + 1)) ↦ x i.val) ⊗ₘ
           κ₀.comap (fun w : Fin (n + 1) → X ↦ w (Fin.last n)) hlast := by
         rw [Measure.map_map hf (Preorder.measurable_frestrictLe n)]
         rfl

@@ -65,6 +65,11 @@ This module develops, under standard Lean axioms:
 * `MeasureTheory.gilPelaezTruncated_dirac_self`,
   `MeasureTheory.tendsto_gilPelaezTruncated_dirac_of_lt`,
   `MeasureTheory.tendsto_gilPelaezTruncated_dirac_of_gt`.
+
+## References
+
+* Sadeq Bani Melhem, Hina Tabassum, *User Pairing and Outage Analysis in Multi-Carrier NOMA-THz
+  Networks*, arXiv:2201.09357 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

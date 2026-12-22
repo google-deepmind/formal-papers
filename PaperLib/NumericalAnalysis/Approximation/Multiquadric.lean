@@ -773,11 +773,11 @@ theorem fillDistance_Icc_uniformGrid_le {a b : ℝ} (hab : a < b) {N : ℕ} (hN 
   refine fillDistance_Icc_le_of_forall_exists_mem hab.le fun y hy ↦ ?_
   obtain ⟨k, hy_lo, hy_hi⟩ := exists_subinterval_index_mem hh_pos hN hcov hy
   rcases le_or_gt y (a + ((k : ℝ) + 1 / 2) * h) with hleft | hright
-  · let i : Fin (N + 1) := ⟨k.1, Nat.lt_succ_of_lt k.2⟩
+  · let i : Fin (N + 1) := ⟨k.val, Nat.lt_succ_of_lt k.isLt⟩
     have hxi : x i = a + (k : ℝ) * h := by dsimp [x, i, h]; ring
     exact ⟨x i, ⟨i, rfl⟩,
       abs_le.mpr ⟨by rw [hxi, ← hhalf]; linarith, by rw [hxi, ← hhalf]; linarith⟩⟩
-  · let i : Fin (N + 1) := ⟨k.1 + 1, Nat.succ_lt_succ k.2⟩
+  · let i : Fin (N + 1) := ⟨k.val + 1, Nat.succ_lt_succ k.isLt⟩
     have hxi : x i = a + ((k : ℝ) + 1) * h := by dsimp [x, i, h]; push_cast; ring
     exact ⟨x i, ⟨i, rfl⟩,
       abs_le.mpr ⟨by rw [hxi, ← hhalf]; linarith, by rw [hxi, ← hhalf]; linarith⟩⟩

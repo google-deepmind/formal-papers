@@ -50,6 +50,11 @@ unconditional conditional positive definiteness theory for polyharmonic spline r
 * `RadialBasis.gaussianKernel`, `RadialBasis.isStrictlyCPD_bot_gaussianKernel`,
   `RadialBasis.isStrictlyCPD_signedPolyharmonicKernel`,
   `RadialBasis.not_isStrictlyCPD_signedPolyharmonicKernel_two_zero`.
+
+## References
+
+* Yeachan Kim, Seongyeon Kim, Ihyeok Seo, Bonggun Shin, *Phase-shifted Adversarial Training*,
+  arXiv:2301.04785 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,13 +95,14 @@ theorem euclideanMonomial_single_one (d : ℕ) (j : Fin d) (x : EuclideanSpace �
 of total degree at most `deg` on `EuclideanSpace ℝ (Fin d)`, spanned by monomials indexed by
 `MvPolynomial.PrincipalLattice d deg`. -/
 def euclideanPolySubspace (d deg : ℕ) : Submodule ℝ (EuclideanSpace ℝ (Fin d) → ℝ) :=
-  Submodule.span ℝ (Set.range fun α : MvPolynomial.PrincipalLattice d deg ↦ euclideanMonomial d α.1)
+  Submodule.span ℝ (Set.range fun α : MvPolynomial.PrincipalLattice d deg ↦ euclideanMonomial d
+      α.val)
 
 /-- Definitional formula for `RadialBasis.euclideanPolySubspace`. -/
 theorem euclideanPolySubspace_def (d deg : ℕ) :
     euclideanPolySubspace d deg =
       Submodule.span ℝ
-        (Set.range fun α : MvPolynomial.PrincipalLattice d deg ↦ euclideanMonomial d α.1) := rfl
+        (Set.range fun α : MvPolynomial.PrincipalLattice d deg ↦ euclideanMonomial d α.val) := rfl
 
 /-- Every monomial of total degree at most `deg` belongs to `euclideanPolySubspace d deg`. -/
 theorem euclideanMonomial_mem_euclideanPolySubspace {d deg : ℕ} {α : Fin d → ℕ}
@@ -118,7 +124,7 @@ theorem monotone_euclideanPolySubspace (d : ℕ) : Monotone (euclideanPolySubspa
   intro deg₁ deg₂ hle
   refine Submodule.span_mono ?_
   rintro _ ⟨α, rfl⟩
-  exact ⟨⟨α.1, α.2.trans hle⟩, rfl⟩
+  exact ⟨⟨α.val, α.property.trans hle⟩, rfl⟩
 
 /-- Pointwise multiplication sends `euclideanPolySubspace d deg₁ × euclideanPolySubspace d deg₂`
 into `euclideanPolySubspace d (deg₁ + deg₂)`. -/
@@ -132,16 +138,16 @@ theorem mul_mem_euclideanPolySubspace {d deg₁ deg₂ : ℕ}
     induction hq using Submodule.span_induction with
     | mem v hv =>
       obtain ⟨β, rfl⟩ := hv
-      rw [show euclideanMonomial d α.1 * euclideanMonomial d β.1 =
-          euclideanMonomial d (α.1 + β.1) from
-        funext fun x ↦ (euclideanMonomial_add_index d α.1 β.1 x).symm]
+      rw [show euclideanMonomial d α.val * euclideanMonomial d β.val =
+          euclideanMonomial d (α.val + β.val) from
+        funext fun x ↦ (euclideanMonomial_add_index d α.val β.val x).symm]
       exact euclideanMonomial_mem_euclideanPolySubspace
-        (by simpa [Pi.add_apply, Finset.sum_add_distrib] using Nat.add_le_add α.2 β.2)
+        (by simpa [Pi.add_apply, Finset.sum_add_distrib] using Nat.add_le_add α.property β.property)
     | zero => simp
     | add v₁ v₂ _ _ hv₁ hv₂ =>
       simpa [mul_add] using (euclideanPolySubspace d (deg₁ + deg₂)).add_mem hv₁ hv₂
     | smul c v _ hv =>
-      rw [show euclideanMonomial d α.1 * (c • v) = c • (euclideanMonomial d α.1 * v) by
+      rw [show euclideanMonomial d α.val * (c • v) = c • (euclideanMonomial d α.val * v) by
         ext x; simp [mul_left_comm]]
       exact (euclideanPolySubspace d (deg₁ + deg₂)).smul_mem c hv
   | zero => simp
@@ -174,17 +180,17 @@ private lemma finset_prod_mem_euclideanPolySubspace {d : ℕ} {ι : Type*} (s : 
 independent over $\mathbb{R}$. -/
 theorem linearIndependent_euclideanMonomial (d deg : ℕ) :
     LinearIndependent ℝ
-      (fun α : MvPolynomial.PrincipalLattice d deg ↦ euclideanMonomial d α.1) := by
+      (fun α : MvPolynomial.PrincipalLattice d deg ↦ euclideanMonomial d α.val) := by
   rw [Fintype.linearIndependent_iff]
   intro c hc α₀
   let P : MvPolynomial (Fin d) ℝ :=
     ∑ α : MvPolynomial.PrincipalLattice d deg,
-      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm α.1) (c α)
+      MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm α.val) (c α)
   have hP0 : P = 0 := by
     refine MvPolynomial.funext fun y ↦ ?_
     let x : EuclideanSpace ℝ (Fin d) := (EuclideanSpace.equiv (Fin d) ℝ).symm y
     have heval : MvPolynomial.eval y P =
-        (∑ α : MvPolynomial.PrincipalLattice d deg, c α • euclideanMonomial d α.1) x := by
+        (∑ α : MvPolynomial.PrincipalLattice d deg, c α • euclideanMonomial d α.val) x := by
       simp only [P, map_sum, MvPolynomial.eval_monomial, Finset.sum_apply, Pi.smul_apply,
         smul_eq_mul, euclideanMonomial_def]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
@@ -192,12 +198,9 @@ theorem linearIndependent_euclideanMonomial (d deg : ℕ) :
       rw [Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]
       exact Finset.prod_congr rfl fun j _ ↦ by simp [x]
     rw [heval, hc, Pi.zero_apply, map_zero]
-  have hcoeff : P.coeff (Finsupp.equivFunOnFinite.symm α₀.1) = 0 := by rw [hP0]; simp
+  have hcoeff : P.coeff (Finsupp.equivFunOnFinite.symm α₀.val) = 0 := by rw [hP0]; simp
   rw [MvPolynomial.coeff_sum] at hcoeff
-  have hiff : ∀ α : MvPolynomial.PrincipalLattice d deg,
-      (Finsupp.equivFunOnFinite.symm α.1 = Finsupp.equivFunOnFinite.symm α₀.1) ↔ α = α₀ :=
-    fun α ↦ by rw [Equiv.apply_eq_iff_eq, Subtype.ext_iff]
-  simpa [MvPolynomial.coeff_monomial, hiff] using hcoeff
+  simpa [MvPolynomial.coeff_monomial, Subtype.coe_inj] using hcoeff
 
 /-- Canonical monomial basis of `euclideanPolySubspace d deg` indexed by
 `MvPolynomial.PrincipalLattice d deg`. -/
@@ -212,7 +215,7 @@ theorem euclideanPolyBasis_def (d deg : ℕ) :
 /-- Evaluation of `euclideanPolyBasis d deg` as a function on `EuclideanSpace ℝ (Fin d)`. -/
 @[simp, grind =]
 theorem coe_euclideanPolyBasis (d deg : ℕ) (α : MvPolynomial.PrincipalLattice d deg) :
-    (euclideanPolyBasis d deg α : EuclideanSpace ℝ (Fin d) → ℝ) = euclideanMonomial d α.1 :=
+    (euclideanPolyBasis d deg α : EuclideanSpace ℝ (Fin d) → ℝ) = euclideanMonomial d α.val :=
   congrArg Subtype.val (Module.Basis.span_apply (linearIndependent_euclideanMonomial d deg) α)
 
 /-- Exact vector-space dimension of $\Pi_{\mathrm{deg}}(\mathbb{R}^d)$:
@@ -231,7 +234,7 @@ theorem contDiff_of_mem_euclideanPolySubspace {d deg : ℕ} {p : EuclideanSpace 
     (hp : p ∈ euclideanPolySubspace d deg) (n : WithTop ℕ∞) :
     ContDiff ℝ n p := by
   induction hp using Submodule.span_induction with
-  | mem u hu => obtain ⟨α, rfl⟩ := hu; exact contDiff_euclideanMonomial d α.1 n
+  | mem u hu => obtain ⟨α, rfl⟩ := hu; exact contDiff_euclideanMonomial d α.val n
   | zero => exact contDiff_const
   | add u v _ _ hu hv => exact hu.add hv
   | smul c u _ hu => exact contDiff_const.smul hu
@@ -274,12 +277,12 @@ theorem comp_linearMap_add_mem_euclideanPolySubspace {d deg : ℕ}
   induction hp using Submodule.span_induction with
   | mem u hu =>
     obtain ⟨α, rfl⟩ := hu
-    rw [show (fun x ↦ euclideanMonomial d α.1 (A x + b)) =
-        ∏ j : Fin d, (fun x ↦ (A x + b) j) ^ (α.1 j) by
+    rw [show (fun x ↦ euclideanMonomial d α.val (A x + b)) =
+        ∏ j : Fin d, (fun x ↦ (A x + b) j) ^ (α.val j) by
       ext x; simp [euclideanMonomial_def, Finset.prod_apply]]
-    exact monotone_euclideanPolySubspace d α.2 <|
+    exact monotone_euclideanPolySubspace d α.property <|
       finset_prod_mem_euclideanPolySubspace Finset.univ fun j _ ↦ by
-        simpa [mul_one] using pow_mem_euclideanPolySubspace (hcoord j) (α.1 j)
+        simpa [mul_one] using pow_mem_euclideanPolySubspace (hcoord j) (α.val j)
   | zero => exact (euclideanPolySubspace d deg).zero_mem
   | add u v _ _ hu hv => exact (euclideanPolySubspace d deg).add_mem hu hv
   | smul c u _ hu => exact (euclideanPolySubspace d deg).smul_mem c hu
@@ -1448,7 +1451,7 @@ theorem not_isStrictlyCPD_signedPolyharmonicKernel_two_zero :
     induction hp using Submodule.span_induction with
     | mem u hu =>
       obtain ⟨α, rfl⟩ := hu
-      have hα0 : α.1 = 0 := by
+      have hα0 : α.val = 0 := by
         ext j; have hle := α.apply_le j; simp only [Pi.zero_apply]; omega
       simp [hα0, Fin.sum_univ_two, c]
     | zero => simp

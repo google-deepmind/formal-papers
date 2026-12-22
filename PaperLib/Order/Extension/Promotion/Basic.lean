@@ -70,6 +70,8 @@ interval evacuation:
   DOI: `10.37236/75`.
 - R. P. Stanley, *Enumerative Combinatorics*, Volume 1, 2nd ed., Cambridge Studies in Advanced
   Mathematics 49, Cambridge University Press, 2012. ISBN: `978-1-107-60262-5`.
+* Son Nguyen, *The Cactus Group Property for Ordinal Sums of Disjoint Unions of Chains*,
+  arXiv:2308.07240 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,20 +99,20 @@ variable {P : Type*} [LE P]
 @[expose] def subtypeEquiv (P : Type*) [LE P] :
     LinearExtension P ≃ { e : Fin (Nat.card P) ≃ P // e.IsLinearExtension } where
   toFun f := ⟨f.toEquiv, f.isLinearExtension⟩
-  invFun e := ⟨e.1, e.2⟩
+  invFun e := ⟨e.val, e.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 lemma subtypeEquiv_def (P : Type*) [LE P] :
-    subtypeEquiv P = ⟨fun f ↦ ⟨f.toEquiv, f.isLinearExtension⟩, fun e ↦ ⟨e.1, e.2⟩,
+    subtypeEquiv P = ⟨fun f ↦ ⟨f.toEquiv, f.isLinearExtension⟩, fun e ↦ ⟨e.val, e.property⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩ := rfl
 
 @[simp, grind =] lemma coe_subtypeEquiv_apply (f : LinearExtension P) :
-    (subtypeEquiv P f).1 = f.toEquiv := rfl
+    (subtypeEquiv P f).val = f.toEquiv := rfl
 
 @[simp, grind =] lemma subtypeEquiv_symm_toEquiv
     (e : { e : Fin (Nat.card P) ≃ P // e.IsLinearExtension }) :
-    ((subtypeEquiv P).symm e).toEquiv = e.1 := rfl
+    ((subtypeEquiv P).symm e).toEquiv = e.val := rfl
 
 /-- `toEquiv` is injective on `PaperLib.Order.LinearExtension P`. -/
 lemma toEquiv_injective : Function.Injective (toEquiv (P := P)) := fun _ _ h ↦ LinearExtension.ext h
@@ -312,18 +314,18 @@ order-preserving bijections `P → ℕ` onto `Set.Icc 1 (Nat.card P)`. -/
       { g : Q → ℕ //
         Set.BijOn g Set.univ (Set.Icc 1 (Nat.card Q)) ∧ ∀ ⦃x y : Q⦄, x < y → g x < g y } where
   toFun f := ⟨f.label, f.bijOn_label, fun _ _ h ↦ f.label_lt_label_of_lt h⟩
-  invFun g := ofLabeling g.1 g.2.1 g.2.2
+  invFun g := ofLabeling g.val g.property.1 g.property.2
   left_inv := fun _ ↦ ext_label fun x ↦ label_ofLabeling _ _ _ x
-  right_inv g := Subtype.ext (funext fun x ↦ label_ofLabeling g.1 g.2.1 g.2.2 x)
+  right_inv g := Subtype.ext (funext fun x ↦ label_ofLabeling g.val g.property.1 g.property.2 x)
 
 @[simp, grind =] lemma coe_labelingEquiv_apply (f : LinearExtension P) :
-    (labelingEquiv P f).1 = f.label := rfl
+    (labelingEquiv P f).val = f.label := rfl
 
 @[simp, grind =] lemma labelingEquiv_symm_label
     (g : { g : P → ℕ //
       Set.BijOn g Set.univ (Set.Icc 1 (Nat.card P)) ∧ ∀ ⦃x y : P⦄, x < y → g x < g y })
-    (x : P) : ((labelingEquiv P).symm g).label x = g.1 x :=
-  label_ofLabeling g.1 g.2.1 g.2.2 x
+    (x : P) : ((labelingEquiv P).symm g).label x = g.val x :=
+  label_ofLabeling g.val g.property.1 g.property.2 x
 
 /-- Swapping two adjacent ranks `i - 1` and `i` whose images in `P` are incomparable preserves
 `Equiv.IsLinearExtension`. -/

@@ -116,6 +116,8 @@ realizations:
   pp. 10649–10657, DOI:10.1109/cvpr.2019.01091.
 * P. L. Donti, D. Rolnick, and J. Z. Kolter, *DC3: A learning method for optimization with hard
   constraints* (2021), arXiv:2104.12225.
+* Trinh Tran, Binh Nguyen, Truong X. Nghiem, *HUANet: Hard-Constrained Unrolled ADMM for
+  Constrained Convex Optimization*, arXiv:2604.13179 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

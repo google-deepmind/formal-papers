@@ -59,6 +59,11 @@ This module develops three closely related tools in one-dimensional real and har
 * `MeasureTheory.not_exists_hasCauchyPV_indicator_inv_abs_zero`,
   `MeasureTheory.hasCauchyPV_indicator_inv_zero`,
   `MeasureTheory.not_integrable_indicator_inv`: positive and negative non-vacuity witnesses.
+
+## References
+
+* Xavier Tolsa, *Riesz transforms and the BAUPP and BWGL criteria for uniform rectifiability*,
+  arXiv:2509.26547 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

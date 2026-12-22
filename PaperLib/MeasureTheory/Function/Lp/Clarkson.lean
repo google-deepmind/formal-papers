@@ -68,6 +68,8 @@ over an arbitrary measure space `(α, m, μ)`:
   249–250.
 * D. J. H. Garling, *Inequalities: A Journey into Linear Analysis*, Cambridge University Press,
   2007, Chapter 9.
+* K. Mahesh Krishna, *Nonlinear Maccone-Pati Uncertainty Principle*, arXiv:2402.08591 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

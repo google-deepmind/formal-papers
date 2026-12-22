@@ -63,6 +63,8 @@ cardinality non-isomorphism arguments, all under standard Lean axioms (`propext`
   modular*, Invent. Math. 201 (2015), no. 1, 159–206. DOI: `10.1007/s00222-014-0550-z`.
 - J. H. Silverman, *The Arithmetic of Elliptic Curves*, GTM 106, Springer, 2009.
 - F. Diamond and J. Shurman, *A First Course in Modular Forms*, GTM 228, Springer, 2005.
+* Narasimha Kumar, Satyabrat Sahoo, *On the solutions of $x^2= By^p+Cz^p$ and $2x^2= By^p+Cz^p$
+  over totally real fields*, arXiv:2301.09263 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -154,9 +156,9 @@ matrix-vector multiplication. -/
 def toRepresentation {I R : Type*} [Group I] [CommRing R]
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R) : Representation R I (Fin 2 → R) where
   toFun g :=
-    { toFun := (ρ g).1.mulVec
-      map_add' := Matrix.mulVec_add (ρ g).1
-      map_smul' := fun r v ↦ Matrix.mulVec_smul (ρ g).1 r v }
+    { toFun := (ρ g).val.mulVec
+      map_add' := Matrix.mulVec_add (ρ g).val
+      map_smul' := fun r v ↦ Matrix.mulVec_smul (ρ g).val r v }
   map_one' := LinearMap.ext fun v ↦ by simp
   map_mul' g₁ g₂ := LinearMap.ext fun v ↦ by simp [Matrix.mulVec_mulVec]
 
@@ -164,12 +166,12 @@ def toRepresentation {I R : Type*} [Group I] [CommRing R]
 @[simp, grind =]
 lemma toRepresentation_apply {I R : Type*} [Group I] [CommRing R]
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R) (g : I) (v : Fin 2 → R) :
-    toRepresentation ρ g v = (ρ g).1.mulVec v := rfl
+    toRepresentation ρ g v = (ρ g).val.mulVec v := rfl
 
 /-- Membership characterization for `(toRepresentation ρ).invariants`. -/
 theorem mem_invariants_toRepresentation_iff {I R : Type*} [Group I] [CommRing R]
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R) (v : Fin 2 → R) :
-    v ∈ (toRepresentation ρ).invariants ↔ ∀ g : I, (ρ g).1.mulVec v = v := Iff.rfl
+    v ∈ (toRepresentation ρ).invariants ↔ ∀ g : I, (ρ g).val.mulVec v = v := Iff.rfl
 
 /-- Tame Artin conductor exponent $\mathrm{codim}_k(V^I) = \dim_k(V / V^I)$ of a linear
 representation $\rho : I \to \mathrm{Aut}_k(V)$ over a field $k$. -/
@@ -213,7 +215,7 @@ theorem tameArtinConductorExp_congr {I k V W : Type*} [Group I] [Field k]
     (he : ∀ (g : I) (v : V), e (ρ₁ g v) = ρ₂ g (e v)) :
     tameArtinConductorExp ρ₁ = tameArtinConductorExp ρ₂ := by
   have hmap : ρ₁.invariants.map e.toLinearMap = ρ₂.invariants := by
-    ext w; simp only [Submodule.mem_map, Representation.mem_invariants, LinearEquiv.coe_coe]
+    ext w; simp only [Submodule.mem_map, Representation.mem_invariants, LinearEquiv.coe_toLinearMap]
     refine ⟨by rintro ⟨v, hv, rfl⟩ g; rw [← he g v, hv g], fun hw ↦
       ⟨e.symm w, fun g ↦ e.injective (by rw [he g (e.symm w), e.apply_symm_apply, hw g]),
         e.apply_symm_apply w⟩⟩
@@ -281,23 +283,23 @@ theorem tameArtinConductorExp_toRepresentation_eq_two_iff
 $(k^2)^I = 0$. -/
 theorem invariants_toRepresentation_eq_bot_of_det_one_trace_ne_two
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) k)
-    (h : ∃ g : I, (ρ g).1.det = 1 ∧ (ρ g).1.trace ≠ 2) :
+    (h : ∃ g : I, (ρ g).val.det = 1 ∧ (ρ g).val.trace ≠ 2) :
     (toRepresentation ρ).invariants = ⊥ := by
   obtain ⟨g, hdet, htr⟩ := h
   rw [eq_bot_iff]; intro v hv
-  have hdet' : ((ρ g).1 - 1).det ≠ 0 := by
+  have hdet' : ((ρ g).val - 1).det ≠ 0 := by
     rw [det_sub_one_fin_two, hdet]; intro h0; apply htr; linear_combination -h0
-  have hinj : Function.Injective ((ρ g).1 - 1).mulVec :=
+  have hinj : Function.Injective ((ρ g).val - 1).mulVec :=
     Matrix.mulVec_injective_iff_isUnit.mpr
       ((Matrix.isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr hdet'))
-  have hgv : (ρ g).1.mulVec v = v := hv g
+  have hgv : (ρ g).val.mulVec v = v := hv g
   exact hinj (by rw [Matrix.sub_mulVec, Matrix.one_mulVec, hgv, sub_self, Matrix.mulVec_zero])
 
 /-- If some $g \in I$ acts with $\det(\rho(g)) = 1$ and $\mathrm{tr}(\rho(g)) \ne 2$, then the
 tame Artin conductor exponent equals $2$. -/
 theorem tameArtinConductorExp_eq_two_of_det_one_trace_ne_two
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) k)
-    (h : ∃ g : I, (ρ g).1.det = 1 ∧ (ρ g).1.trace ≠ 2) :
+    (h : ∃ g : I, (ρ g).val.det = 1 ∧ (ρ g).val.trace ≠ 2) :
     tameArtinConductorExp (toRepresentation ρ) = 2 :=
   (tameArtinConductorExp_toRepresentation_eq_two_iff ρ).mpr
     (invariants_toRepresentation_eq_bot_of_det_one_trace_ne_two ρ h)
@@ -305,18 +307,18 @@ theorem tameArtinConductorExp_eq_two_of_det_one_trace_ne_two
 private lemma mem_invariants_of_zpowers_eq
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) k} {A : Matrix.GeneralLinearGroup (Fin 2) k}
     (hgen : ∀ g : I, ρ g ∈ Subgroup.zpowers A) (hmem : ∃ g : I, ρ g = A) (v : Fin 2 → k) :
-    v ∈ (toRepresentation ρ).invariants ↔ A.1.mulVec v = v := by
+    v ∈ (toRepresentation ρ).invariants ↔ A.val.mulVec v = v := by
   refine ⟨fun hv ↦ by obtain ⟨g, hg⟩ := hmem; simpa [hg] using hv g, fun hv g ↦ ?_⟩
   obtain ⟨n, hn⟩ := hgen g
-  have hpow : ∀ m : ℕ, (A ^ m).1.mulVec v = v := fun m ↦ by
+  have hpow : ∀ m : ℕ, (A ^ m).val.mulVec v = v := fun m ↦ by
     induction m with
     | zero => simp
     | succ m ih => rw [pow_succ', Units.val_mul, ← Matrix.mulVec_mulVec, ih, hv]
-  have hinv : (A⁻¹).1.mulVec v = v := by
-    calc (A⁻¹).1.mulVec v = (A⁻¹).1.mulVec (A.1.mulVec v) := by rw [hv]
-      _ = ((A⁻¹ * A).1).mulVec v := by rw [Units.val_mul, Matrix.mulVec_mulVec]
+  have hinv : (A⁻¹).val.mulVec v = v := by
+    calc (A⁻¹).val.mulVec v = (A⁻¹).val.mulVec (A.val.mulVec v) := by rw [hv]
+      _ = ((A⁻¹ * A).val).mulVec v := by rw [Units.val_mul, Matrix.mulVec_mulVec]
       _ = v := by simp
-  have hzpow : ∀ m : ℤ, (A ^ m).1.mulVec v = v := fun m ↦ by
+  have hzpow : ∀ m : ℤ, (A ^ m).val.mulVec v = v := fun m ↦ by
     cases m with
     | ofNat m => simpa using hpow m
     | negSucc m =>
@@ -334,7 +336,7 @@ exponent equals $1$. -/
 theorem tameArtinConductorExp_eq_one_of_zpowers_det_one_trace_eq_two
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) k) {A : Matrix.GeneralLinearGroup (Fin 2) k}
     (hgen : ∀ g : I, ρ g ∈ Subgroup.zpowers A) (hmem : ∃ g : I, ρ g = A)
-    (hdet : A.1.det = 1) (htr : A.1.trace = 2) (hne : A ≠ 1) :
+    (hdet : A.val.det = 1) (htr : A.val.trace = 2) (hne : A ≠ 1) :
     tameArtinConductorExp (toRepresentation ρ) = 1 := by
   have hle := tameArtinConductorExp_toRepresentation_le_two ρ
   have hne0 : tameArtinConductorExp (toRepresentation ρ) ≠ 0 := fun h0 ↦ by
@@ -342,15 +344,15 @@ theorem tameArtinConductorExp_eq_one_of_zpowers_det_one_trace_eq_two
     exact hne (hg.symm.trans ((tameArtinConductorExp_toRepresentation_eq_zero_iff ρ).mp h0 g))
   have hne2 : tameArtinConductorExp (toRepresentation ρ) ≠ 2 := fun h2 ↦ by
     have hbot := (tameArtinConductorExp_toRepresentation_eq_two_iff ρ).mp h2
-    have hnotinj : ¬ Function.Injective (A.1 - 1).mulVec := by
+    have hnotinj : ¬ Function.Injective (A.val - 1).mulVec := by
       rw [Matrix.mulVec_injective_iff_isUnit, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero,
         not_not, det_sub_one_fin_two, hdet, htr]; ring
-    have hex : ∃ v : Fin 2 → k, v ≠ 0 ∧ (A.1 - 1).mulVec v = 0 := by
+    have hex : ∃ v : Fin 2 → k, v ≠ 0 ∧ (A.val - 1).mulVec v = 0 := by
       by_contra hall; push Not at hall
       refine hnotinj fun u w huw ↦ by_contra fun hneuw ↦
         hall (u - w) (sub_ne_zero.mpr hneuw) (by rw [Matrix.mulVec_sub, huw, sub_self])
     obtain ⟨v, hv0, hAv⟩ := hex
-    have hfix : A.1.mulVec v = v := by
+    have hfix : A.val.mulVec v = v := by
       rwa [Matrix.sub_mulVec, Matrix.one_mulVec, sub_eq_zero] at hAv
     have hmemv := (mem_invariants_of_zpowers_eq hgen hmem v).mpr hfix
     rw [hbot, Submodule.mem_bot] at hmemv; exact hv0 hmemv
@@ -757,7 +759,7 @@ theorem tameArtinConductorExp_eq_serreConductorExp_IV
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) (ZMod ell))
     {A : Matrix.GeneralLinearGroup (Fin 2) (ZMod ell)}
     (hgen : ∀ g : I, ρ g ∈ Subgroup.zpowers A) (hmem : ∃ g : I, ρ g = A)
-    (hdet : A.1.det = 1) (htr : A.1.trace = -1) (hne : A ≠ 1) :
+    (hdet : A.val.det = 1) (htr : A.val.trace = -1) (hne : A ≠ 1) :
     tameArtinConductorExp (toRepresentation ρ) = serreConductorExp .IV ell := by
   by_cases h3 : ell = 3
   · subst h3; simp only [serreConductorExp_def, ite_true]
@@ -778,7 +780,7 @@ theorem tameArtinConductorExp_eq_serreConductorExp_III
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) (ZMod ell))
     {A : Matrix.GeneralLinearGroup (Fin 2) (ZMod ell)}
     (hgen : ∀ g : I, ρ g ∈ Subgroup.zpowers A) (hmem : ∃ g : I, ρ g = A)
-    (hdet : A.1.det = 1) (htr : A.1.trace = 0) (hne : A ≠ 1) :
+    (hdet : A.val.det = 1) (htr : A.val.trace = 0) (hne : A ≠ 1) :
     tameArtinConductorExp (toRepresentation ρ) = serreConductorExp .III ell := by
   by_cases h2 : ell = 2
   · subst h2; simp only [serreConductorExp_def, ite_true]
@@ -797,7 +799,7 @@ element with $\det = 1$ and $\mathrm{tr} = 1$ gives `serreConductorExp .II ell =
 $\ell$. -/
 theorem tameArtinConductorExp_eq_serreConductorExp_II
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) (ZMod ell))
-    (h : ∃ g : I, (ρ g).1.det = 1 ∧ (ρ g).1.trace = 1) :
+    (h : ∃ g : I, (ρ g).val.det = 1 ∧ (ρ g).val.trace = 1) :
     tameArtinConductorExp (toRepresentation ρ) = serreConductorExp .II ell := by
   obtain ⟨g, hdet, htr⟩ := h
   refine tameArtinConductorExp_eq_two_of_det_one_trace_ne_two ρ ⟨g, hdet, ?_⟩
@@ -810,7 +812,7 @@ theorem tameArtinConductorExp_eq_serreConductorExp_I (n : ℕ)
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) (ZMod ell))
     {A : Matrix.GeneralLinearGroup (Fin 2) (ZMod ell)}
     (hgen : ∀ g : I, ρ g ∈ Subgroup.zpowers A) (hmem : ∃ g : I, ρ g = A)
-    (hA : A.1 = Matrix.of fun | 0, 0 => 1 | 0, 1 => (n : ZMod ell) | 1, 0 => 0 | 1, 1 => 1) :
+    (hA : A.val = Matrix.of fun | 0, 0 => 1 | 0, 1 => (n : ZMod ell) | 1, 0 => 0 | 1, 1 => 1) :
     tameArtinConductorExp (toRepresentation ρ) = serreConductorExp (.I n) ell := by
   by_cases hdvd : ell ∣ n
   · simp only [serreConductorExp_I, hdvd, ite_true]
@@ -822,7 +824,7 @@ theorem tameArtinConductorExp_eq_serreConductorExp_I (n : ℕ)
   · simp only [serreConductorExp_I, hdvd, ite_false]
     have hne : A ≠ 1 := fun h1 ↦
       hdvd ((ZMod.natCast_eq_zero_iff n ell).mp (by
-        have h01 := congrArg (fun X : Matrix.GeneralLinearGroup (Fin 2) (ZMod ell) ↦ X.1 0 1) h1
+        have h01 := congrArg (fun X : Matrix.GeneralLinearGroup (Fin 2) (ZMod ell) ↦ X.val 0 1) h1
         rw [hA] at h01; simpa using h01))
     exact tameArtinConductorExp_eq_one_of_zpowers_det_one_trace_eq_two ρ hgen hmem
       (by rw [hA, Matrix.det_fin_two]; simp) (by rw [hA, Matrix.trace_fin_two]; norm_num) hne
@@ -834,11 +836,12 @@ theorem tameArtinConductorExp_eq_serreConductorExp_IStar (n : ℕ)
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) (ZMod ell))
     {A : Matrix.GeneralLinearGroup (Fin 2) (ZMod ell)}
     (hgen : ∀ g : I, ρ g ∈ Subgroup.zpowers A) (hmem : ∃ g : I, ρ g = A)
-    (hA : A.1 = Matrix.of fun | 0, 0 => -1 | 0, 1 => -(n : ZMod ell) | 1, 0 => 0 | 1, 1 => -1) :
+    (hA : A.val = Matrix.of fun | 0, 0 => -1 | 0, 1 => -(n : ZMod ell) | 1, 0 => 0 | 1, 1 => -1) :
     tameArtinConductorExp (toRepresentation ρ) = serreConductorExp (.IStar n) ell := by
   by_cases h2 : ell = 2
   · subst h2; simp only [serreConductorExp_IStar, ite_true]
-    have hA' : A.1 = Matrix.of fun | 0, 0 => 1 | 0, 1 => (n : ZMod 2) | 1, 0 => 0 | 1, 1 => 1 := by
+    have hA' : A.val =
+      Matrix.of fun | 0, 0 => 1 | 0, 1 => (n : ZMod 2) | 1, 0 => 0 | 1, 1 => 1 := by
       rw [hA]; ext i j; fin_cases i <;> fin_cases j <;> simp [CharTwo.neg_eq]
     simpa [serreConductorExp_I] using
       tameArtinConductorExp_eq_serreConductorExp_I n ρ hgen hmem hA'
@@ -879,13 +882,13 @@ $g \in I$. -/
 @[expose]
 def IsUpperTriangularInertiaRep {I R : Type*} [Group I] [CommRing R]
     (ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R) (χ₁ χ₂ : I →* Rˣ) : Prop :=
-  ∀ g : I, (ρ g).1 0 0 = ↑(χ₁ g) ∧ (ρ g).1 1 1 = ↑(χ₂ g) ∧ (ρ g).1 1 0 = 0
+  ∀ g : I, (ρ g).val 0 0 = ↑(χ₁ g) ∧ (ρ g).val 1 1 = ↑(χ₂ g) ∧ (ρ g).val 1 0 = 0
 
 /-- Definitional characterization of `PaperLib.EllipticGaloisRep.IsUpperTriangularInertiaRep`. -/
 lemma isUpperTriangularInertiaRep_iff {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {χ₁ χ₂ : I →* Rˣ} :
     IsUpperTriangularInertiaRep ρ χ₁ χ₂ ↔
-      ∀ g : I, (ρ g).1 0 0 = ↑(χ₁ g) ∧ (ρ g).1 1 1 = ↑(χ₂ g) ∧ (ρ g).1 1 0 = 0 := Iff.rfl
+      ∀ g : I, (ρ g).val 0 0 = ↑(χ₁ g) ∧ (ρ g).val 1 1 = ↑(χ₂ g) ∧ (ρ g).val 1 0 = 0 := Iff.rfl
 
 /-- Unipotent upper-triangular transvection homomorphism
 $\mathrm{Multiplicative}(R) \to \mathrm{GL}_2(R)$ sending $x$ to
@@ -907,30 +910,30 @@ def upperTriangularTransvection {R : Type*} [CommRing R] :
 
 /-- Explicit matrix formula for `upperTriangularTransvection`. -/
 theorem upperTriangularTransvection_def {R : Type*} [CommRing R] (x : Multiplicative R) :
-    (upperTriangularTransvection x).1 =
+    (upperTriangularTransvection x).val =
       Matrix.of fun | 0, 0 => 1 | 0, 1 => x.toAdd | 1, 0 => 0 | 1, 1 => 1 := rfl
 
 /-- The $(0, 0)$ entry of `upperTriangularTransvection x` is $1$. -/
 @[simp, grind =] lemma upperTriangularTransvection_apply_zero_zero {R : Type*} [CommRing R]
-    (x : Multiplicative R) : (upperTriangularTransvection x).1 0 0 = 1 := rfl
+    (x : Multiplicative R) : (upperTriangularTransvection x).val 0 0 = 1 := rfl
 
 /-- The $(0, 1)$ entry of `upperTriangularTransvection x` is `x.toAdd`. -/
 @[simp, grind =] lemma upperTriangularTransvection_apply_zero_one {R : Type*} [CommRing R]
-    (x : Multiplicative R) : (upperTriangularTransvection x).1 0 1 = x.toAdd := rfl
+    (x : Multiplicative R) : (upperTriangularTransvection x).val 0 1 = x.toAdd := rfl
 
 /-- The $(1, 0)$ entry of `upperTriangularTransvection x` is $0$. -/
 @[simp, grind =] lemma upperTriangularTransvection_apply_one_zero {R : Type*} [CommRing R]
-    (x : Multiplicative R) : (upperTriangularTransvection x).1 1 0 = 0 := rfl
+    (x : Multiplicative R) : (upperTriangularTransvection x).val 1 0 = 0 := rfl
 
 /-- The $(1, 1)$ entry of `upperTriangularTransvection x` is $1$. -/
 @[simp, grind =] lemma upperTriangularTransvection_apply_one_one {R : Type*} [CommRing R]
-    (x : Multiplicative R) : (upperTriangularTransvection x).1 1 1 = 1 := rfl
+    (x : Multiplicative R) : (upperTriangularTransvection x).val 1 1 = 1 := rfl
 
 /-- The unipotent transvection homomorphism `upperTriangularTransvection` is injective. -/
 theorem upperTriangularTransvection_injective {R : Type*} [CommRing R] :
     Function.Injective (@upperTriangularTransvection R _) := fun _ _ h ↦
   Multiplicative.toAdd.injective (by
-    simpa using congrArg (fun g : Matrix.GeneralLinearGroup (Fin 2) R ↦ g.1 0 1) h)
+    simpa using congrArg (fun g : Matrix.GeneralLinearGroup (Fin 2) R ↦ g.val 0 1) h)
 
 /-- Over any commutative ring $R$, `upperTriangularTransvection` is upper-triangular with trivial
 diagonal characters $(1, 1)$. -/
@@ -941,7 +944,7 @@ theorem isUpperTriangularInertiaRep_upperTriangularTransvection {R : Type*} [Com
 `Matrix.IsUpperTriangular`. -/
 lemma IsUpperTriangularInertiaRep.isUpperTriangular {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {χ₁ χ₂ : I →* Rˣ}
-    (hρ : IsUpperTriangularInertiaRep ρ χ₁ χ₂) (g : I) : (ρ g).1.IsUpperTriangular := by
+    (hρ : IsUpperTriangularInertiaRep ρ χ₁ χ₂) (g : I) : (ρ g).val.IsUpperTriangular := by
   intro i j hij
   fin_cases i <;> fin_cases j
   · exact (lt_irrefl _ hij).elim
@@ -952,20 +955,20 @@ lemma IsUpperTriangularInertiaRep.isUpperTriangular {I R : Type*} [Group I] [Com
 /-- The $(1, 0)$ entry of $\rho(g)^n$ vanishes for an upper-triangular inertia representation. -/
 lemma IsUpperTriangularInertiaRep.pow_apply_one_zero {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {χ₁ χ₂ : I →* Rˣ}
-    (hρ : IsUpperTriangularInertiaRep ρ χ₁ χ₂) (g : I) (n : ℕ) : ((ρ g) ^ n).1 1 0 = 0 := by
+    (hρ : IsUpperTriangularInertiaRep ρ χ₁ χ₂) (g : I) (n : ℕ) : ((ρ g) ^ n).val 1 0 = 0 := by
   rw [← map_pow]; exact (hρ (g ^ n)).2.2
 
 /-- The $(0, 0)$ entry of $\rho(g)^n$ equals $\chi_1(g)^n$. -/
 lemma IsUpperTriangularInertiaRep.pow_apply_zero_zero {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {χ₁ χ₂ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ χ₁ χ₂) (g : I) (n : ℕ) :
-    ((ρ g) ^ n).1 0 0 = ((χ₁ g ^ n : Rˣ) : R) := by rw [← map_pow, (hρ (g ^ n)).1, map_pow]
+    ((ρ g) ^ n).val 0 0 = ((χ₁ g ^ n : Rˣ) : R) := by rw [← map_pow, (hρ (g ^ n)).1, map_pow]
 
 /-- The $(1, 1)$ entry of $\rho(g)^n$ equals $\chi_2(g)^n$. -/
 lemma IsUpperTriangularInertiaRep.pow_apply_one_one {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {χ₁ χ₂ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ χ₁ χ₂) (g : I) (n : ℕ) :
-    ((ρ g) ^ n).1 1 1 = ((χ₂ g ^ n : Rˣ) : R) := by rw [← map_pow, (hρ (g ^ n)).2.1, map_pow]
+    ((ρ g) ^ n).val 1 1 = ((χ₂ g ^ n : Rˣ) : R) := by rw [← map_pow, (hρ (g ^ n)).2.1, map_pow]
 
 /-- For an upper-triangular inertia representation, if $\rho(g)^n = 1$, then $\chi_1(g)^n = 1$. -/
 theorem IsUpperTriangularInertiaRep.char_left_pow_eq_one_of_pow_eq_one
@@ -1035,7 +1038,7 @@ theorem IsUpperTriangularInertiaRep.mul_apply_zero_one_of_char_eq_one
     {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) {g₁ : I} (h₁ : ψ g₁ = 1) (g₂ : I) :
-    (ρ (g₁ * g₂)).1 0 1 = (ρ g₁).1 0 1 + (ρ g₂).1 0 1 := by
+    (ρ (g₁ * g₂)).val 0 1 = (ρ g₁).val 0 1 + (ρ g₂).val 0 1 := by
   rw [map_mul, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two, (hρ g₁).1, h₁, Units.val_one,
     one_mul, (hρ g₂).2.1, MonoidHom.one_apply, Units.val_one, mul_one]; exact add_comm _ _
 
@@ -1045,7 +1048,7 @@ theorem IsUpperTriangularInertiaRep.pow_apply_zero_one_of_char_eq_one
     {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) {g : I} (hg : ψ g = 1) (n : ℕ) :
-    ((ρ g) ^ n).1 0 1 = n • (ρ g).1 0 1 := by
+    ((ρ g) ^ n).val 0 1 = n • (ρ g).val 0 1 := by
   induction n with
   | zero => simp
   | succ k ih =>
@@ -1055,7 +1058,7 @@ theorem IsUpperTriangularInertiaRep.pow_apply_zero_one_of_char_eq_one
 /-- If $\rho(g)_{0, 1} \ne 0$, then $\rho(g) \ne 1$. -/
 theorem IsUpperTriangularInertiaRep.ne_one_of_apply_zero_one_ne_zero
     {I R : Type*} [Group I] [CommRing R]
-    {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {g : I} (hne : (ρ g).1 0 1 ≠ 0) :
+    {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {g : I} (hne : (ρ g).val 0 1 ≠ 0) :
     ρ g ≠ 1 := fun h1 ↦ hne (by rw [h1]; rfl)
 
 /-- Over a commutative ring $R$ of characteristic $p$, if $\rho$ is ordinary upper-triangular with
@@ -1077,7 +1080,7 @@ theorem IsUpperTriangularInertiaRep.eq_transvection_of_char_eq_one
     {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) {g : I} (hg : ψ g = 1) :
-    ρ g = upperTriangularTransvection (Multiplicative.ofAdd ((ρ g).1 0 1)) := by
+    ρ g = upperTriangularTransvection (Multiplicative.ofAdd ((ρ g).val 0 1)) := by
   apply Units.ext; ext i j; fin_cases i <;> fin_cases j
   · simp [(hρ g).1, hg]
   · simp
@@ -1091,9 +1094,10 @@ def IsUpperTriangularInertiaRep.kerCharHom
     {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) : ψ.ker →* Multiplicative R where
-  toFun g := Multiplicative.ofAdd ((ρ g.1).1 0 1)
+  toFun g := Multiplicative.ofAdd ((ρ g.val).val 0 1)
   map_one' := Multiplicative.toAdd.injective (by simp)
-  map_mul' g₁ g₂ := Multiplicative.toAdd.injective (hρ.mul_apply_zero_one_of_char_eq_one g₁.2 g₂.1)
+  map_mul' g₁ g₂ :=
+    Multiplicative.toAdd.injective (hρ.mul_apply_zero_one_of_char_eq_one g₁.property g₂.val)
 
 /-- Evaluating `IsUpperTriangularInertiaRep.kerCharHom` at `g ∈ ψ.ker` extracts
 $\rho(g)_{0, 1}$. -/
@@ -1102,7 +1106,7 @@ lemma IsUpperTriangularInertiaRep.kerCharHom_apply
     {I R : Type*} [Group I] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) (g : ψ.ker) :
-    (hρ.kerCharHom g).toAdd = (ρ g.1).1 0 1 := rfl
+    (hρ.kerCharHom g).toAdd = (ρ g.val).val 0 1 := rfl
 
 /-- On $\ker(\psi)$, an ordinary upper-triangular inertia representation factors through
 `upperTriangularTransvection` via `kerCharHom`. -/
@@ -1112,15 +1116,15 @@ theorem IsUpperTriangularInertiaRep.comp_ker_subtype_eq_transvection
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) :
     ρ.comp ψ.ker.subtype = upperTriangularTransvection.comp hρ.kerCharHom := by
   ext g i j
-  exact congrArg (fun m : Matrix.GeneralLinearGroup (Fin 2) R ↦ m.1 i j)
-    (hρ.eq_transvection_of_char_eq_one g.2)
+  exact congrArg (fun m : Matrix.GeneralLinearGroup (Fin 2) R ↦ m.val i j)
+    (hρ.eq_transvection_of_char_eq_one g.property)
 
 /-- Over a commutative ring $R$ of prime characteristic $p$, any $g \in \ker(\psi)$ with
 $\rho(g)_{0, 1} \ne 0$ satisfies $\mathrm{orderOf}(\rho(g)) = p$. -/
 theorem IsUpperTriangularInertiaRep.orderOf_eq_prime_of_char_eq_one
     {I R : Type*} [Group I] [CommRing R] {p : ℕ} [CharP R p] (hp : p.Prime)
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ}
-    (hρ : IsUpperTriangularInertiaRep ρ ψ 1) {g : I} (hg : ψ g = 1) (hne : (ρ g).1 0 1 ≠ 0) :
+    (hρ : IsUpperTriangularInertiaRep ρ ψ 1) {g : I} (hg : ψ g = 1) (hne : (ρ g).val 0 1 ≠ 0) :
     orderOf (ρ g) = p :=
   (hp.eq_one_or_self_of_dvd _
     (orderOf_dvd_of_pow_eq_one (hρ.pow_char_eq_one_of_char_eq_one p hg))).resolve_left fun h1 ↦
@@ -1132,7 +1136,7 @@ theorem IsUpperTriangularInertiaRep.prime_dvd_natCard_range_of_nonsplit
     {I R : Type*} [Group I] [CommRing R] {p : ℕ} [CharP R p] (hp : p.Prime)
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1)
-    (hns : ∃ g : I, ψ g = 1 ∧ (ρ g).1 0 1 ≠ 0) : p ∣ Nat.card ρ.range := by
+    (hns : ∃ g : I, ψ g = 1 ∧ (ρ g).val 0 1 ≠ 0) : p ∣ Nat.card ρ.range := by
   obtain ⟨g, hg, hne⟩ := hns
   let x : ρ.range := ⟨ρ g, g, rfl⟩
   have hord : orderOf x = p := by
@@ -1144,7 +1148,7 @@ theorem IsUpperTriangularInertiaRep.prime_dvd_natCard_range_of_nonsplit
 theorem IsUpperTriangularInertiaRep.quotient_ne_one_of_ker_le
     {I Q R : Type*} [Group I] [Group Q] [CommRing R]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {π : I →* Q}
-    (hker : π.ker ≤ ρ.ker) {g : I} (hne : (ρ g).1 0 1 ≠ 0) : π g ≠ 1 :=
+    (hker : π.ker ≤ ρ.ker) {g : I} (hne : (ρ g).val 0 1 ≠ 0) : π g ≠ 1 :=
   fun hπ ↦ IsUpperTriangularInertiaRep.ne_one_of_apply_zero_one_ne_zero hne (hker hπ)
 
 /-- If an ordinary upper-triangular inertia representation in prime characteristic $p$ factors
@@ -1154,7 +1158,7 @@ theorem IsUpperTriangularInertiaRep.prime_dvd_orderOf_quotient_of_ker_le
     {I Q R : Type*} [Group I] [Group Q] [CommRing R] {p : ℕ} [CharP R p] (hp : p.Prime)
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ} {π : I →* Q}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) (hker : π.ker ≤ ρ.ker)
-    {g : I} (hg : ψ g = 1) (hne : (ρ g).1 0 1 ≠ 0) : p ∣ orderOf (π g) := by
+    {g : I} (hg : ψ g = 1) (hne : (ρ g).val 0 1 ≠ 0) : p ∣ orderOf (π g) := by
   have hpow : (ρ g) ^ orderOf (π g) = 1 := by
     rw [← map_pow]; exact hker (by rw [MonoidHom.mem_ker, map_pow, pow_orderOf_eq_one])
   rw [← hρ.orderOf_eq_prime_of_char_eq_one hp hg hne]; exact orderOf_dvd_of_pow_eq_one hpow
@@ -1165,7 +1169,7 @@ theorem IsUpperTriangularInertiaRep.prime_dvd_natCard_quotient_of_ker_le
     {I Q R : Type*} [Group I] [Group Q] [CommRing R] {p : ℕ} [CharP R p] (hp : p.Prime)
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ} {π : I →* Q}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) (hker : π.ker ≤ ρ.ker)
-    (hns : ∃ g : I, ψ g = 1 ∧ (ρ g).1 0 1 ≠ 0) : p ∣ Nat.card Q := by
+    (hns : ∃ g : I, ψ g = 1 ∧ (ρ g).val 0 1 ≠ 0) : p ∣ Nat.card Q := by
   obtain ⟨g, hg, hne⟩ := hns
   exact (hρ.prime_dvd_orderOf_quotient_of_ker_le hp hker hg hne).trans
     (orderOf_dvd_natCard (x := π g))
@@ -1176,7 +1180,7 @@ theorem IsUpperTriangularInertiaRep.one_lt_card_quotient_of_ker_le
     {I Q R : Type*} [Group I] [Group Q] [Fintype Q] [CommRing R] {p : ℕ} [CharP R p]
     (hp : p.Prime) {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) R} {ψ : I →* Rˣ} {π : I →* Q}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) (hker : π.ker ≤ ρ.ker)
-    (hns : ∃ g : I, ψ g = 1 ∧ (ρ g).1 0 1 ≠ 0) : 1 < Fintype.card Q :=
+    (hns : ∃ g : I, ψ g = 1 ∧ (ρ g).val 0 1 ≠ 0) : 1 < Fintype.card Q :=
   lt_of_lt_of_le hp.one_lt (Nat.le_of_dvd Fintype.card_pos (by
     simpa [Nat.card_eq_fintype_card] using hρ.prime_dvd_natCard_quotient_of_ker_le hp hker hns))
 
@@ -1184,7 +1188,7 @@ theorem IsUpperTriangularInertiaRep.one_lt_card_quotient_of_ker_le
 line $\mathrm{span}_k(e_0)$ and tame Artin conductor exponent $1$. -/
 theorem IsUpperTriangularInertiaRep.tameArtinConductorExp_eq_one_of_unipotent_nonsplit
     {I k : Type*} [Group I] [Field k] {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) k}
-    (hρ : IsUpperTriangularInertiaRep ρ 1 1) (hns : ∃ g : I, (ρ g).1 0 1 ≠ 0) :
+    (hρ : IsUpperTriangularInertiaRep ρ 1 1) (hns : ∃ g : I, (ρ g).val 0 1 ≠ 0) :
     tameArtinConductorExp (toRepresentation ρ) = 1 := by
   rw [tameArtinConductorExp_toRepresentation_eq_one_iff]
   let e₀ : Fin 2 → k := Pi.single 0 1
@@ -1206,7 +1210,7 @@ theorem IsUpperTriangularInertiaRep.tameArtinConductorExp_eq_one_of_unipotent_no
 with zero Kraus conductor defect. -/
 theorem IsUpperTriangularInertiaRep.krausConductorDefect_multiplicative_of_unipotent_nonsplit
     {I k : Type*} [Group I] [Field k] {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) k}
-    (hρ : IsUpperTriangularInertiaRep ρ 1 1) (hns : ∃ g : I, (ρ g).1 0 1 ≠ 0) :
+    (hρ : IsUpperTriangularInertiaRep ρ 1 1) (hns : ∃ g : I, (ρ g).val 0 1 ≠ 0) :
     krausConductorDefect .multiplicative ρ = 0 := by
   simp [krausConductorDefect_multiplicative,
     hρ.tameArtinConductorExp_eq_one_of_unipotent_nonsplit hns]
@@ -1243,7 +1247,7 @@ theorem IsUpperTriangularInertiaRep.tameArtinConductorExp_eq_two_of_ordinary_non
     {I k : Type*} [Group I] [Field k]
     {ρ : I →* Matrix.GeneralLinearGroup (Fin 2) k} {ψ : I →* kˣ}
     (hρ : IsUpperTriangularInertiaRep ρ ψ 1) (hψ : ∃ g₁ : I, ψ g₁ ≠ 1)
-    (hns : ∃ g₂ : I, ψ g₂ = 1 ∧ (ρ g₂).1 0 1 ≠ 0) :
+    (hns : ∃ g₂ : I, ψ g₂ = 1 ∧ (ρ g₂).val 0 1 ≠ 0) :
     tameArtinConductorExp (toRepresentation ρ) = 2 := by
   rw [tameArtinConductorExp_toRepresentation_eq_two_iff, eq_bot_iff]
   intro v hv; obtain ⟨g₁, hg₁⟩ := hψ; obtain ⟨g₂, hg₂ψ, hg₂ne⟩ := hns
@@ -1305,21 +1309,22 @@ def inertiaRangeMulEquiv {G H₁ H₂ : Type*} [Group G] [Group H₁] [Group H�
     (I : Subgroup G) (ρ₁ : G →* H₁) (ρ₂ : G →* H₂) (ϕ : H₁ ≃* H₂)
     (hϕ : ∀ σ ∈ I, ϕ (ρ₁ σ) = ρ₂ σ) :
     (ρ₁.comp I.subtype).range ≃* (ρ₂.comp I.subtype).range where
-  toFun x := ⟨ϕ x.1, by
-    rcases x.2 with ⟨⟨σ, hσ⟩, hx⟩; exact ⟨⟨σ, hσ⟩, by simpa [← hx] using (hϕ σ hσ).symm⟩⟩
-  invFun y := ⟨ϕ.symm y.1, by
-    rcases y.2 with ⟨⟨σ, hσ⟩, hy⟩; exact ⟨⟨σ, hσ⟩, ϕ.injective (by simpa [← hy] using hϕ σ hσ)⟩⟩
-  left_inv x := Subtype.ext (ϕ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (ϕ.apply_symm_apply y.1)
-  map_mul' x₁ x₂ := Subtype.ext (map_mul ϕ x₁.1 x₂.1)
+  toFun x := ⟨ϕ x.val, by
+    rcases x.property with ⟨⟨σ, hσ⟩, hx⟩; exact ⟨⟨σ, hσ⟩, by simpa [← hx] using (hϕ σ hσ).symm⟩⟩
+  invFun y := ⟨ϕ.symm y.val, by
+    rcases y.property with ⟨⟨σ, hσ⟩, hy⟩; exact ⟨⟨σ, hσ⟩,
+      ϕ.injective (by simpa [← hy] using hϕ σ hσ)⟩⟩
+  left_inv x := Subtype.ext (ϕ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (ϕ.apply_symm_apply y.val)
+  map_mul' x₁ x₂ := Subtype.ext (map_mul ϕ x₁.val x₂.val)
 
 /-- Explicit subtype characterization of `PaperLib.EllipticGaloisRep.inertiaRangeMulEquiv`. -/
 theorem inertiaRangeMulEquiv_def {G H₁ H₂ : Type*} [Group G] [Group H₁] [Group H₂]
     (I : Subgroup G) (ρ₁ : G →* H₁) (ρ₂ : G →* H₂) (ϕ : H₁ ≃* H₂)
     (hϕ : ∀ σ ∈ I, ϕ (ρ₁ σ) = ρ₂ σ) (x : (ρ₁.comp I.subtype).range) :
     inertiaRangeMulEquiv I ρ₁ ρ₂ ϕ hϕ x =
-      ⟨ϕ x.1, by
-        rcases x.2 with ⟨⟨σ, hσ⟩, hx⟩
+      ⟨ϕ x.val, by
+        rcases x.property with ⟨⟨σ, hσ⟩, hx⟩
         exact ⟨⟨σ, hσ⟩, by simpa [← hx] using (hϕ σ hσ).symm⟩⟩ := rfl
 
 /-- Applying `inertiaRangeMulEquiv` acts on the underlying element via $\phi$. -/
@@ -1327,14 +1332,14 @@ theorem inertiaRangeMulEquiv_def {G H₁ H₂ : Type*} [Group G] [Group H₁] [G
 lemma inertiaRangeMulEquiv_apply {G H₁ H₂ : Type*} [Group G] [Group H₁] [Group H₂]
     (I : Subgroup G) (ρ₁ : G →* H₁) (ρ₂ : G →* H₂) (ϕ : H₁ ≃* H₂)
     (hϕ : ∀ σ ∈ I, ϕ (ρ₁ σ) = ρ₂ σ) (x : (ρ₁.comp I.subtype).range) :
-    (inertiaRangeMulEquiv I ρ₁ ρ₂ ϕ hϕ x : H₂) = ϕ x.1 := rfl
+    (inertiaRangeMulEquiv I ρ₁ ρ₂ ϕ hϕ x : H₂) = ϕ x.val := rfl
 
 /-- Applying the inverse of `inertiaRangeMulEquiv` acts via $\phi^{-1}$. -/
 @[simp, grind =]
 lemma inertiaRangeMulEquiv_symm_apply {G H₁ H₂ : Type*} [Group G] [Group H₁] [Group H₂]
     (I : Subgroup G) (ρ₁ : G →* H₁) (ρ₂ : G →* H₂) (ϕ : H₁ ≃* H₂)
     (hϕ : ∀ σ ∈ I, ϕ (ρ₁ σ) = ρ₂ σ) (y : (ρ₂.comp I.subtype).range) :
-    ((inertiaRangeMulEquiv I ρ₁ ρ₂ ϕ hϕ).symm y : H₁) = ϕ.symm y.1 := rfl
+    ((inertiaRangeMulEquiv I ρ₁ ρ₂ ϕ hϕ).symm y : H₁) = ϕ.symm y.val := rfl
 
 /-- Any group isomorphism intertwining $\rho_1$ and $\rho_2$ on $I \le G$ preserves
 `Nat.card` of the restricted image. -/
@@ -1378,7 +1383,7 @@ theorem not_isomorphic_of_ordinary_nonsplit_of_dvd_24 {G H₂ R : Type*}
     [Group G] [Group H₂] [CommRing R] {p : ℕ} [CharP R p] (hp : p.Prime) (hp5 : 5 ≤ p)
     (I : Subgroup G) (ρ₁ : G →* Matrix.GeneralLinearGroup (Fin 2) R) (ρ₂ : G →* H₂)
     (ψ : I →* Rˣ) (hρ₁ : IsUpperTriangularInertiaRep (ρ₁.comp I.subtype) ψ 1)
-    (hns : ∃ σ : I, ψ σ = 1 ∧ (ρ₁ σ.1).1 0 1 ≠ 0)
+    (hns : ∃ σ : I, ψ σ = 1 ∧ (ρ₁ σ.val).val 0 1 ≠ 0)
     (h₂ : Nat.card (ρ₂.comp I.subtype).range ∣ 24) :
     ¬ ∃ ϕ : Matrix.GeneralLinearGroup (Fin 2) R ≃* H₂, ∀ σ ∈ I, ϕ (ρ₁ σ) = ρ₂ σ :=
   not_isomorphic_of_inertia_prime_dvd_of_dvd_24 hp hp5 I ρ₁ ρ₂
@@ -1442,7 +1447,7 @@ example :
   refine not_isomorphic_of_ordinary_nonsplit_of_dvd_24 (by decide : Nat.Prime 5) (by decide)
     (⊤ : Subgroup (Multiplicative (ZMod 5))) (upperTriangularTransvection (R := ZMod 5))
     (1 : Multiplicative (ZMod 5) →* Multiplicative Unit) 1
-    (fun σ ↦ isUpperTriangularInertiaRep_upperTriangularTransvection σ.1)
+    (fun σ ↦ isUpperTriangularInertiaRep_upperTriangularTransvection σ.val)
     ⟨⟨Multiplicative.ofAdd 1, trivial⟩, rfl, by decide⟩ ?_
   rw [Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, ⟨⟨1, OneMemClass.one_mem _⟩⟩⟩]
   exact one_dvd 24

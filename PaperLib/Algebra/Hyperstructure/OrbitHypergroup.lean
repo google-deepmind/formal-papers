@@ -284,8 +284,8 @@ noncomputable def orbitBotHypergroupEquiv :
         simpa [e, orbitQuotientMk_def] using hqz
       subst hwz
       rcases mem_hadd_orbitQuotientMk_iff.mp hq with ⟨u, v, rfl⟩
-      have hu : (u : U) = 1 := Subgroup.mem_bot.mp u.2
-      have hv : (v : U) = 1 := Subgroup.mem_bot.mp v.2
+      have hu : (u : U) = 1 := Subgroup.mem_bot.mp u.property
+      have hv : (v : U) = 1 := Subgroup.mem_bot.mp v.property
       change (u : U) • x + (v : U) • y = x + y
       rw [hu, hv, one_smul, one_smul]
     · rintro rfl

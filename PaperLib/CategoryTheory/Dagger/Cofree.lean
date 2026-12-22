@@ -33,6 +33,11 @@ and `SingleObj (Multiplicative ℤ)`.
   `CategoryTheory.CofreeDagger.homMul_not_comm_singleObjInt`,
   `CategoryTheory.CofreeDagger.homMul_no_leftZero_singleObjInt`,
   `CategoryTheory.CofreeDagger.homMul_no_rightZero_singleObjInt`.
+
+## References
+
+* Jean-Simon Pacaud Lemay, *Characterizing (Co)Free Dagger Categories*, arXiv:2609.14285 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

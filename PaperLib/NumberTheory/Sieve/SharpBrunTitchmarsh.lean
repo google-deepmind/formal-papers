@@ -24,6 +24,11 @@ all moduli $q \ge 1$ and residues $a \in \mathbb{Z}$, extending
   terms of `Int.singularEulerFactor` when $\gcd(|a|, q) = 1$.
 - `Nat.primeCountingMod_le_two_add_eps_mul`: uniform $(2 + \varepsilon)$ Brun--Titchmarsh upper
   bound on `Nat.primeCountingMod z q a` for all $q \ge 1$, $a \in \mathbb{Z}$, and $z / q \ge Y$.
+
+## References
+
+* Matija Bucić, Kevin Hendrey, Bojan Mohar, Raphael Steiner, Liana Yepremyan, *Long cycles in
+  vertex transitive digraphs*, arXiv:2602.16333 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Int
@@ -140,7 +145,7 @@ public theorem linearFormsPrimeCount_one_le_two_add_eps_mul_of_le {ε : ℝ} (h�
       rw [div_le_iff₀ hε0] at h4le
       linarith
     have hy_eq : Real.exp (δ * Real.log y) * R ^ 2 = y := by
-      dsimp [R]; rw [← Real.exp_nat_mul, ← Real.exp_add]
+      dsimp [R]; rw [← Real.exp_natCast_mul, ← Real.exp_add]
       have harg : δ * Real.log y + (2 : ℕ) * ((1 - δ) / 2 * Real.log y) = Real.log y := by
         push_cast; ring
       rw [harg, Real.exp_log hy_pos]

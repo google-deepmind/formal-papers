@@ -70,6 +70,11 @@ together with the algebraic linear-central-shift identity:
   `LieAlgebra.Virasoro.smoothPairing_infinitesimalCoadjoint`,
   `LieAlgebra.Virasoro.kirillov_eq_skew_bolOperator3`,
   `LieAlgebra.Virasoro.bolOperator3_commutator`, `LieAlgebra.Virasoro.bolOperator3_self`.
+
+## References
+
+* Viacheslav Goncharov, *An easier way to compute 2-cocycles coming from a reduction for
+  semidirect products*, arXiv:2509.16169 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

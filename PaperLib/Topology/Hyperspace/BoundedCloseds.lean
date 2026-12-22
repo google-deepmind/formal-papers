@@ -46,9 +46,15 @@ and the canonical `{0, 1}`-discrete metric space `PaperLib.Metric.DiscreteZeroOn
   `TopologicalSpace.NonemptyBoundedCloseds.exists_antitone_iInter_eq_empty_not_tendsto_nat`:
   extensions on `PaperLib.Metric.DiscreteZeroOne` and separation / non-convergence witnesses on
   `ℕ`.
+
+## References
+
+* Bogdan-Alexandru Luchian, *Applications of the Tarski-Kantorovitch Fixed-Point Principle to
+  the study of Infinite Iterated Function Systems*, arXiv:2110.04650 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Bornology ENNReal Filter Function Metric Set Topology
 
@@ -64,7 +70,7 @@ variable {α : Type*} [MetricSpace α]
 
 /-- The ambient set `Set.univ` as an element of `NonemptyBoundedCloseds α` when `α` is bounded
 and nonempty. -/
-def univBounded [BoundedSpace α] [Nonempty α] : NonemptyBoundedCloseds α :=
+@[expose] def univBounded [BoundedSpace α] [Nonempty α] : NonemptyBoundedCloseds α :=
   ⟨univ, ⟨univ_nonempty, isClosed_univ, BoundedSpace.bounded_univ⟩⟩
 
 /-- Definitional unfolding of `NonemptyBoundedCloseds.univBounded`. -/
@@ -90,7 +96,7 @@ theorem le_univBounded [BoundedSpace α] [Nonempty α] (s : NonemptyBoundedClose
 
 /-- Bundled closure of a nonempty bounded subset `s ⊆ α` as an element of
 `NonemptyBoundedCloseds α`. -/
-protected def closure (s : Set α) (hne : s.Nonempty) (hbdd : IsBounded s) :
+@[expose] protected def closure (s : Set α) (hne : s.Nonempty) (hbdd : IsBounded s) :
     NonemptyBoundedCloseds α :=
   ⟨_root_.closure s, ⟨hne.closure, isClosed_closure, hbdd.closure⟩⟩
 
@@ -123,7 +129,7 @@ theorem closure_le {s : Set α} {hne : s.Nonempty} {hbdd : IsBounded s}
 
 /-- Canonical inclusion $\mathcal{B}(\alpha) \hookrightarrow \mathcal{F}(\alpha)$ forgetting
 boundedness while retaining closedness and nonemptiness. -/
-def toNonemptyCloseds (s : NonemptyBoundedCloseds α) : NonemptyCloseds α :=
+@[expose] def toNonemptyCloseds (s : NonemptyBoundedCloseds α) : NonemptyCloseds α :=
   ⟨s.toCloseds, s.nonempty⟩
 
 /-- Definitional unfolding of `NonemptyBoundedCloseds.toNonemptyCloseds`. -/
@@ -151,7 +157,7 @@ theorem toNonemptyCloseds_injective : Injective (toNonemptyCloseds (α := α)) :
   .of_comp (f := SetLike.coe) SetLike.coe_injective
 
 /-- `NonemptyBoundedCloseds.toNonemptyCloseds` bundled as an order embedding. -/
-def toNonemptyClosedsOrderEmbedding :
+@[expose] def toNonemptyClosedsOrderEmbedding :
     NonemptyBoundedCloseds α ↪o NonemptyCloseds α :=
   .ofMapLEIff toNonemptyCloseds fun _ _ ↦ .rfl
 
@@ -161,7 +167,7 @@ theorem coe_toNonemptyClosedsOrderEmbedding :
   rfl
 
 /-- `NonemptyCompacts.toClosedBoundeds` bundled as an order embedding. -/
-def ofNonemptyCompactsOrderEmbedding :
+@[expose] def ofNonemptyCompactsOrderEmbedding :
     NonemptyCompacts α ↪o NonemptyBoundedCloseds α :=
   .ofMapLEIff NonemptyCompacts.toClosedBoundeds fun _ _ ↦ .rfl
 

@@ -15,18 +15,18 @@ $O(h\sqrt{n})$ balanced vertex separators in $K_h$-minor-free graphs.
 ## Main declarations
 
 - `SimpleGraph.exists_modification_of_isSeparatorTriple_unconditional`: unconditional form of
-  Claim 4.2 (`\label{clm:available-modification}`) removing the auxiliary hitting-set hypothesis
+  Claim 4.2 removing the auxiliary hitting-set hypothesis
   via `SimpleGraph.exists_low_expansion_or_connected_hitting_set_natCard`.
 - `SimpleGraph.exists_isBalancedSeparator_of_not_isMinor_completeGraph`: **Theorem 1.2**
-  (`\label{thm:main}`), proving that for every `h ≥ 3` and every finite $K_h$-minor-free graph `G`,
-  there exists a balanced separator `S : Set V` with
+, proving that for every `h ≥ 3` and every finite $K_h$-minor-free graph `G`,
+  there exists a balanced separator `S: Set V` with
   `|S| ≤ min (Nat.card V) (21 * h * √(Nat.card V))`.
 - `SimpleGraph.exists_isBalancedSeparator_of_not_hasCliqueMinor`: equivalent `[Fintype V]` form of
   Theorem 1.2 phrased with `SimpleGraph.HasCliqueMinor` and `Fintype.card V`.
 - `SimpleGraph.exists_finset_isBalancedSeparator_of_not_hasCliqueMinor`: `Finset V` form of
   Theorem 1.2 for finite graphs.
 - `SimpleGraph.alonSeymourThomas_conjecture`: unconditional resolution of the Alon–Seymour–Thomas
-  conjecture (Conjecture 1.1, `\label{conj:ast}`) with explicit constant `C = 21`.
+  conjecture (Conjecture 1.1, ) with explicit constant `C = 21`.
 - Concrete non-vacuity and sharpness witnesses on nontrivial graphs:
   `SimpleGraph.not_hasCliqueMinor_pathGraph_three`,
   `SimpleGraph.exists_isBalancedSeparator_pathGraph_three`, and
@@ -162,20 +162,20 @@ theorem exists_finset_isBalancedSeparator_all_t [Fintype V] (G : SimpleGraph V) 
           fun {i j} hadj ↦ absurd (Subsingleton.elim i j) hadj.ne⟩
         have : Nonempty ({v₀} : Set V) := ⟨⟨v₀, rfl⟩⟩
         exact ⟨fun x y ↦ by
-          have hx : x = ⟨v₀, rfl⟩ := Subtype.ext x.2
-          have hy : y = ⟨v₀, rfl⟩ := Subtype.ext y.2
+          have hx : x = ⟨v₀, rfl⟩ := Subtype.ext x.property
+          have hy : y = ⟨v₀, rfl⟩ := Subtype.ext y.property
           subst hx hy; exact .refl _⟩
       · refine ⟨∅, ?_, by simp⟩
         rw [isBalancedSeparator_iff_fintypeCard]
         intro C
         obtain ⟨x, -⟩ := C.nonempty_supp
-        exact False.elim (hV ⟨x.1⟩)
+        exact False.elim (hV ⟨x.val⟩)
     · by_cases hn2 : 2 ≤ Fintype.card V
       · refine ⟨∅, ?_, by simp⟩
         rw [isBalancedSeparator_iff_fintypeCard]
         intro C
         obtain ⟨x, hx⟩ := C.nonempty_supp
-        have hsub : Subtype.val '' C.supp ⊆ ({x.1} : Set V) := by
+        have hsub : Subtype.val '' C.supp ⊆ ({x.val} : Set V) := by
           rintro y ⟨z, hz, rfl⟩
           rw [Set.mem_singleton_iff]
           have hreach : (G.induce (((∅ : Finset V) : Set V)ᶜ)).Reachable z x :=
@@ -188,28 +188,28 @@ theorem exists_finset_isBalancedSeparator_all_t [Fintype V] (G : SimpleGraph V) 
             rename_i b _
             exfalso
             apply hfree
-            have hab : G.Adj z.1 b.1 := hadj
-            refine ⟨fun i : Fin 2 ↦ if i = 0 then {z.1} else {b.1}, ?_, ?_, ?_, ?_⟩
+            have hab : G.Adj z.val b.val := hadj
+            refine ⟨fun i : Fin 2 ↦ if i = 0 then {z.val} else {b.val}, ?_, ?_, ?_, ?_⟩
             · intro i; fin_cases i <;> simp
             · intro i
               fin_cases i
-              · change (G.induce ({z.1} : Set V)).Connected
-                have : Nonempty ({z.1} : Set V) := ⟨⟨z.1, rfl⟩⟩
+              · change (G.induce ({z.val} : Set V)).Connected
+                have : Nonempty ({z.val} : Set V) := ⟨⟨z.val, rfl⟩⟩
                 exact ⟨fun a c ↦ by
-                  have heq : a = c := Subtype.ext (a.2.trans c.2.symm)
+                  have heq : a = c := Subtype.ext (a.property.trans c.property.symm)
                   subst heq; exact .refl _⟩
-              · change (G.induce ({b.1} : Set V)).Connected
-                have : Nonempty ({b.1} : Set V) := ⟨⟨b.1, rfl⟩⟩
+              · change (G.induce ({b.val} : Set V)).Connected
+                have : Nonempty ({b.val} : Set V) := ⟨⟨b.val, rfl⟩⟩
                 exact ⟨fun a c ↦ by
-                  have heq : a = c := Subtype.ext (a.2.trans c.2.symm)
+                  have heq : a = c := Subtype.ext (a.property.trans c.property.symm)
                   subst heq; exact .refl _⟩
             · intro i j hij
               fin_cases i <;> fin_cases j <;> simp_all [hab.ne, hab.ne.symm]
             · intro i j hadj'
               fin_cases i <;> fin_cases j
               · exact absurd rfl hadj'.ne
-              · exact ⟨z.1, by simp, b.1, by simp, hab⟩
-              · exact ⟨b.1, by simp, z.1, by simp, hab.symm⟩
+              · exact ⟨z.val, by simp, b.val, by simp, hab⟩
+              · exact ⟨b.val, by simp, z.val, by simp, hab.symm⟩
               · exact absurd rfl hadj'.ne
         have hncard : (Subtype.val '' C.supp).ncard ≤ 1 :=
           (Set.ncard_le_ncard hsub (Set.toFinite _)).trans (by simp)
@@ -222,7 +222,7 @@ theorem exists_finset_isBalancedSeparator_all_t [Fintype V] (G : SimpleGraph V) 
           rw [isBalancedSeparator_iff_fintypeCard]
           intro C
           obtain ⟨x, -⟩ := C.nonempty_supp
-          have : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨x.1⟩
+          have : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨x.val⟩
           omega
         · have heq1 : Fintype.card V = 1 := by omega
           refine ⟨Finset.univ, ?_, ?_⟩
@@ -312,7 +312,7 @@ theorem card_ge_third_of_isBalancedSeparator_top (n : ℕ) {S : Set (Fin n)}
       ext y
       constructor
       · rintro ⟨z, -, rfl⟩
-        exact z.2
+        exact z.property
       · intro hy
         refine ⟨⟨y, hy⟩, ?_, rfl⟩
         rw [C.mem_supp_iff, ConnectedComponent.eq]

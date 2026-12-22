@@ -2,7 +2,8 @@ module
 
 public import PaperLib.Analysis.BanachLocalTheory.TypeCotype
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Basic
+public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.Lp
 
 import PaperLib.Analysis.BanachLocalTheory.ComplexDvoretzky
 import PaperLib.Analysis.BanachLocalTheory.KrivineSpreading
@@ -475,7 +476,7 @@ private lemma norm_lpTrunc_mono {N₁ N₂ : ℕ} (hN : N₁ ≤ N₂) (f : lp (
   · rw [PiLp.norm_eq_ciSup]
     rcases isEmpty_or_nonempty (Fin N₁) with h1 | h1
     · simp [norm_nonneg]
-    · exact ciSup_le fun i ↦ PiLp.norm_apply_le (lpTrunc 𝕜 ∞ N₂ f) ⟨i.1, i.isLt.trans_le hN⟩
+    · exact ciSup_le fun i ↦ PiLp.norm_apply_le (lpTrunc 𝕜 ∞ N₂ f) ⟨i.val, i.isLt.trans_le hN⟩
   · have hp_pos : 0 < p.toReal :=
       ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp_top
     refine (Real.rpow_le_rpow_iff (norm_nonneg _) (norm_nonneg _) hp_pos).1 ?_
@@ -512,11 +513,11 @@ private lemma exists_lpTrunc_lower_bound (S : Submodule 𝕜 (lp (fun _ : ℕ �
     ∃ N : ℕ, ∀ x : S, (1 - δ) * ‖x‖ ≤ ‖lpTrunc 𝕜 p N x‖ := by
   have hη : 0 < δ / 3 := by positivity
   obtain ⟨t, ht_cov⟩ := (isCompact_sphere (0 : S) 1).elim_finite_subcover
-    (fun y : Metric.sphere (0 : S) 1 ↦ Metric.ball y.1 (δ / 3))
+    (fun y : Metric.sphere (0 : S) 1 ↦ Metric.ball y.val (δ / 3))
     (fun _ ↦ isOpen_ball) (fun x hx ↦ Set.mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self hη⟩)
-  have hN_each : ∀ y : Metric.sphere (0 : S) 1, ∃ N : ℕ, 1 - δ / 3 < ‖lpTrunc 𝕜 p N y.1‖ :=
-    fun y ↦ exists_lt_norm_lpTrunc (y.1 : lp (fun _ : ℕ ↦ 𝕜) p) <| by
-      rw [Submodule.norm_coe, mem_sphere_zero_iff_norm.1 y.2]; linarith
+  have hN_each : ∀ y : Metric.sphere (0 : S) 1, ∃ N : ℕ, 1 - δ / 3 < ‖lpTrunc 𝕜 p N y.val‖ :=
+    fun y ↦ exists_lt_norm_lpTrunc (y.val : lp (fun _ : ℕ ↦ 𝕜) p) <| by
+      rw [Submodule.norm_coe, mem_sphere_zero_iff_norm.1 y.property]; linarith
   choose N_of hN_of using hN_each
   set N : ℕ := ∑ z ∈ t, N_of z with hN_def
   refine ⟨N, fun x ↦ ?_⟩
@@ -530,14 +531,14 @@ private lemma exists_lpTrunc_lower_bound (S : Submodule 𝕜 (lp (fun _ : ℕ �
     obtain ⟨y, hyt, huy⟩ := Set.mem_iUnion₂.1 (ht_cov (mem_sphere_zero_iff_norm.2 hu_norm))
     have hle_N : N_of y ≤ N := by
       rw [hN_def]; exact Finset.single_le_sum (f := N_of) (fun _ _ ↦ Nat.zero_le _) hyt
-    have hy_trunc : 1 - δ / 3 < ‖lpTrunc 𝕜 p N y.1‖ :=
-      (hN_of y).trans_le (norm_lpTrunc_mono hle_N (y.1 : lp (fun _ : ℕ ↦ 𝕜) p))
-    have hdiff : ‖lpTrunc 𝕜 p N ((u : lp (fun _ : ℕ ↦ 𝕜) p) - y.1)‖ < δ / 3 := by
-      have hdist : ‖u - y.1‖ < δ / 3 := by simpa [Metric.mem_ball, dist_eq_norm] using huy
+    have hy_trunc : 1 - δ / 3 < ‖lpTrunc 𝕜 p N y.val‖ :=
+      (hN_of y).trans_le (norm_lpTrunc_mono hle_N (y.val : lp (fun _ : ℕ ↦ 𝕜) p))
+    have hdiff : ‖lpTrunc 𝕜 p N ((u : lp (fun _ : ℕ ↦ 𝕜) p) - y.val)‖ < δ / 3 := by
+      have hdist : ‖u - y.val‖ < δ / 3 := by simpa [Metric.mem_ball, dist_eq_norm] using huy
       exact (norm_lpTruncLM_le N _).trans_lt
-        (by simpa [Submodule.coe_sub] using (Submodule.norm_coe (u - y.1)).trans_lt hdist)
+        (by simpa [Submodule.coe_sub] using (Submodule.norm_coe (u - y.val)).trans_lt hdist)
     have hu_trunc : 1 - δ ≤ ‖lpTrunc 𝕜 p N u‖ := by
-      have htri := norm_sub_norm_le (lpTrunc 𝕜 p N y.1) (lpTrunc 𝕜 p N u)
+      have htri := norm_sub_norm_le (lpTrunc 𝕜 p N y.val) (lpTrunc 𝕜 p N u)
       rw [norm_sub_rev, ← map_sub] at htri; linarith
     have hscale : ‖lpTrunc 𝕜 p N u‖ = ‖x‖⁻¹ * ‖lpTrunc 𝕜 p N x‖ := by
       change ‖lpTrunc 𝕜 p N (((‖x‖⁻¹ : ℝ) : 𝕜) • (x : lp (fun _ : ℕ ↦ 𝕜) p))‖ = _

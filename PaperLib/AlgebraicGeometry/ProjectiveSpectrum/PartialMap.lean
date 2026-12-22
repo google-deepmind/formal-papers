@@ -80,7 +80,7 @@ theorem mem_domainOpen_iff_exists (f : 𝒜 →+*ᵍ ℬ) (q : ProjectiveSpectru
     q ∈ domainOpen f ↔ ∃ d > 0, ∃ a ∈ 𝒜 d, f a ∉ q.asHomogeneousIdeal := by
   rw [mem_domainOpen_iff, HomogeneousIdeal.irrelevant_le]
   push Not
-  simp only [IsConcreteLE.not_le_iff_exists]
+  simp only [not_le_iff_exists_mem_notMem]
   rfl
 
 /-- Every standard basic open `D₊(f a)` (`a ∈ 𝒜 d`, `d > 0`) lies inside `domainOpen f`. -/
@@ -95,7 +95,7 @@ theorem domainOpen_eq_iSup_basicOpen (f : 𝒜 →+*ᵍ ℬ) :
   simp only [Opens.coe_iSup, Set.mem_iUnion, SetLike.mem_coe, mem_basicOpen,
     mem_domainOpen_iff_exists, Subtype.exists]
   exact ⟨fun ⟨d, hd, a, ha, hfa⟩ ↦ ⟨⟨d, hd⟩, a, ha, hfa⟩,
-    fun ⟨d, a, ha, hfa⟩ ↦ ⟨d.1, d.2, a, ha, hfa⟩⟩
+    fun ⟨d, a, ha, hfa⟩ ↦ ⟨d.val, d.property, a, ha, hfa⟩⟩
 
 /-- **Global-domain criterion (topological form).** `domainOpen f = ⊤` iff
 `ℬ₊ ≤ ((𝒜₊).map f).radical`. -/
@@ -137,31 +137,31 @@ theorem domainOpen_comp_le (f : 𝒜 →+*ᵍ ℬ) (g : ℬ →+*ᵍ 𝒞) :
 `q.1.asHomogeneousIdeal.comap f`. -/
 @[expose]
 def partialComap (f : 𝒜 →+*ᵍ ℬ) : C(domainOpen f, ProjectiveSpectrum 𝒜) where
-  toFun q := ⟨q.1.asHomogeneousIdeal.comap f, q.1.isPrime.comap f,
-    (mem_domainOpen_iff f q.1).mp q.2⟩
+  toFun q := ⟨q.val.asHomogeneousIdeal.comap f, q.val.isPrime.comap f.toRingHom,
+    (mem_domainOpen_iff f q.val).mp q.property⟩
   continuous_toFun := by
     rw [(isTopologicalBasis_basic_opens 𝒜).continuous_iff]
     rintro _ ⟨a, rfl⟩
-    exact (basicOpen ℬ (f a)).isOpen.preimage continuous_subtype_val
+    exact (basicOpen ℬ (f a)).isOpen.preimage continuous_subtypeVal
 
 /-- Definitional unfolding of `ProjectiveSpectrum.partialComap`. -/
 theorem partialComap_def (f : 𝒜 →+*ᵍ ℬ) (q : domainOpen f) :
-    partialComap f q = ⟨q.1.asHomogeneousIdeal.comap f, q.1.isPrime.comap f,
-      (mem_domainOpen_iff f q.1).mp q.2⟩ := rfl
+    partialComap f q = ⟨q.val.asHomogeneousIdeal.comap f, q.val.isPrime.comap f.toRingHom,
+      (mem_domainOpen_iff f q.val).mp q.property⟩ := rfl
 
 /-- The underlying homogeneous ideal of `partialComap f q` is `q.1.asHomogeneousIdeal.comap f`. -/
 @[simp, grind =]
 theorem partialComap_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ) (q : domainOpen f) :
-    (partialComap f q).asHomogeneousIdeal = q.1.asHomogeneousIdeal.comap f := rfl
+    (partialComap f q).asHomogeneousIdeal = q.val.asHomogeneousIdeal.comap f := rfl
 
 /-- Membership in `(partialComap f q).asHomogeneousIdeal` is membership of `f a` in `q`. -/
 theorem mem_partialComap_asHomogeneousIdeal_iff (f : 𝒜 →+*ᵍ ℬ) (q : domainOpen f) (a : A) :
-    a ∈ (partialComap f q).asHomogeneousIdeal ↔ f a ∈ q.1.asHomogeneousIdeal := Iff.rfl
+    a ∈ (partialComap f q).asHomogeneousIdeal ↔ f a ∈ q.val.asHomogeneousIdeal := Iff.rfl
 
 /-- `partialComap` of the identity graded ring homomorphism is the subtype inclusion. -/
 @[simp]
 theorem partialComap_id_apply (q : domainOpen (GradedRingHom.id 𝒜)) :
-    partialComap (GradedRingHom.id 𝒜) q = q.1 := by ext1; rfl
+    partialComap (GradedRingHom.id 𝒜) q = q.val := by ext1; rfl
 
 end Topology
 
@@ -253,14 +253,14 @@ theorem domainAwayι_ι (f : 𝒜 →+*ᵍ ℬ) {d : ℕ} (hd : 0 < d) (a : A) (
 noncomputable def domainAffineOpenCover (f : 𝒜 →+*ᵍ ℬ) :
     (domainOpen f).toScheme.AffineOpenCover where
   I₀ := Σ d : ℕ+, 𝒜 d
-  X s := CommRingCat.of (Away ℬ (f s.2.1))
-  f s := domainAwayι f s.1.pos s.2.1 s.2.2
+  X s := CommRingCat.of (Away ℬ (f s.2.val))
+  f s := domainAwayι f s.1.pos s.2.val s.2.property
   idx q :=
-    have hq := (ProjectiveSpectrum.mem_domainOpen_iff_exists f q.1).mp q.2
+    have hq := (ProjectiveSpectrum.mem_domainOpen_iff_exists f q.val).mp q.property
     ⟨⟨hq.choose, hq.choose_spec.1⟩, ⟨hq.choose_spec.2.choose, hq.choose_spec.2.choose_spec.1⟩⟩
   covers q := by
-    have hq := (ProjectiveSpectrum.mem_domainOpen_iff_exists f q.1).mp q.2
-    have hmem : q.1 ∈ Set.range (awayι ℬ (f hq.choose_spec.2.choose)
+    have hq := (ProjectiveSpectrum.mem_domainOpen_iff_exists f q.val).mp q.property
+    have hmem : q.val ∈ Set.range (awayι ℬ (f hq.choose_spec.2.choose)
         (Graded.map_mem f hq.choose_spec.2.choose_spec.1) hq.choose_spec.1) := by
       rw [← Scheme.Hom.coe_opensRange, opensRange_awayι]
       exact hq.choose_spec.2.choose_spec.2
@@ -278,45 +278,52 @@ private lemma away_map_comp_awayMap (f : 𝒜 →+*ᵍ ℬ) {d d' : ℕ} {a a' x
   simp only [RingHom.comp_apply, Away.map_mk, awayMap_mk, map_mul, map_pow]
 
 private lemma partialMap_chart_overlap (f : 𝒜 →+*ᵍ ℬ) (s t : Σ d : ℕ+, 𝒜 d) :
-    pullback.fst (domainAwayι f s.1.pos s.2.1 s.2.2) (domainAwayι f t.1.pos t.2.1 t.2.2) ≫
-      (Spec.map (CommRingCat.ofHom (Away.map f s.2.1)) ≫ awayι 𝒜 s.2.1 s.2.2 s.1.pos) =
-    pullback.snd (domainAwayι f s.1.pos s.2.1 s.2.2) (domainAwayι f t.1.pos t.2.1 t.2.2) ≫
-      (Spec.map (CommRingCat.ofHom (Away.map f t.2.1)) ≫ awayι 𝒜 t.2.1 t.2.2 t.1.pos) := by
+    pullback.fst (domainAwayι f s.1.pos s.2.val s.2.property)
+        (domainAwayι f t.1.pos t.2.val t.2.property) ≫
+      (Spec.map (CommRingCat.ofHom (Away.map f s.2.val)) ≫ awayι 𝒜 s.2.val s.2.property s.1.pos) =
+    pullback.snd (domainAwayι f s.1.pos s.2.val s.2.property)
+        (domainAwayι f t.1.pos t.2.val t.2.property) ≫
+      (Spec.map (CommRingCat.ofHom
+          (Away.map f t.2.val)) ≫ awayι 𝒜 t.2.val t.2.property t.1.pos) := by
   have hp : IsPullback
-      (pullback.fst (domainAwayι f s.1.pos s.2.1 s.2.2) (domainAwayι f t.1.pos t.2.1 t.2.2))
-      (pullback.snd (domainAwayι f s.1.pos s.2.1 s.2.2) (domainAwayι f t.1.pos t.2.1 t.2.2))
-      (awayι ℬ (f s.2.1) (Graded.map_mem f s.2.2) s.1.pos)
-      (awayι ℬ (f t.2.1) (Graded.map_mem f t.2.2) t.1.pos) := by
-    have h1 := IsPullback.of_hasPullback (domainAwayι f s.1.pos s.2.1 s.2.2)
-      (domainAwayι f t.1.pos t.2.1 t.2.2)
-    have h2 := (IsPullback.of_id_snd (f := domainAwayι f t.1.pos t.2.1 t.2.2)).paste_horiz
+      (pullback.fst (domainAwayι f s.1.pos s.2.val s.2.property)
+          (domainAwayι f t.1.pos t.2.val t.2.property))
+      (pullback.snd (domainAwayι f s.1.pos s.2.val s.2.property)
+          (domainAwayι f t.1.pos t.2.val t.2.property))
+      (awayι ℬ (f s.2.val) (Graded.map_mem f s.2.property) s.1.pos)
+      (awayι ℬ (f t.2.val) (Graded.map_mem f t.2.property) t.1.pos) := by
+    have h1 := IsPullback.of_hasPullback (domainAwayι f s.1.pos s.2.val s.2.property)
+      (domainAwayι f t.1.pos t.2.val t.2.property)
+    have h2 := (IsPullback.of_id_snd (f := domainAwayι f t.1.pos t.2.val t.2.property)).paste_horiz
       (IsKernelPair.id_of_mono (domainOpen f).ι)
     simpa only [Category.id_comp, Category.comp_id, domainAwayι_ι] using h1.paste_vert h2
-  let e := hp.isoPullback ≪≫ pullbackAwayιIso ℬ (Graded.map_mem f s.2.2) s.1.pos
-    (Graded.map_mem f t.2.2) t.1.pos (map_mul f s.2.1 t.2.1)
+  let e := hp.isoPullback ≪≫ pullbackAwayιIso ℬ (Graded.map_mem f s.2.property) s.1.pos
+    (Graded.map_mem f t.2.property) t.1.pos (map_mul f s.2.val t.2.val)
   rw [← cancel_epi e.inv]
   have hfst : e.inv ≫ pullback.fst _ _ =
       Spec.map (CommRingCat.ofHom
-        (awayMap ℬ (Graded.map_mem f t.2.2) (map_mul f s.2.1 t.2.1))) := by
+        (awayMap ℬ (Graded.map_mem f t.2.property) (map_mul f s.2.val t.2.val))) := by
     rw [Iso.trans_inv, Category.assoc, IsPullback.isoPullback_inv_fst, pullbackAwayιIso_inv_fst]
   have hsnd : e.inv ≫ pullback.snd _ _ =
-      Spec.map (CommRingCat.ofHom (awayMap ℬ (Graded.map_mem f s.2.2)
-        ((map_mul f s.2.1 t.2.1).trans (mul_comm _ _)))) := by
+      Spec.map (CommRingCat.ofHom (awayMap ℬ (Graded.map_mem f s.2.property)
+        ((map_mul f s.2.val t.2.val).trans (mul_comm _ _)))) := by
     rw [Iso.trans_inv, Category.assoc, IsPullback.isoPullback_inv_snd, pullbackAwayιIso_inv_snd]
   rw [reassoc_of% hfst, reassoc_of% hsnd, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc,
     ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp,
-    away_map_comp_awayMap f s.2.2 t.2.2 rfl, away_map_comp_awayMap f t.2.2 s.2.2 (mul_comm _ _),
+    away_map_comp_awayMap f s.2.property t.2.property rfl, away_map_comp_awayMap f t.2.property
+        s.2.property (mul_comm _ _),
     CommRingCat.ofHom_comp, CommRingCat.ofHom_comp, Spec.map_comp_assoc, Spec.map_comp_assoc,
     SpecMap_awayMap_awayι, SpecMap_awayMap_awayι]
   congr 2
-  exact add_comm s.1.1 t.1.1
+  exact add_comm s.1.val t.1.val
 
 /-- The canonical partial projective morphism `(Proj.domainOpen f).toScheme ⟶ Proj 𝒜` induced by
 an arbitrary degree-preserving homomorphism `f : 𝒜 →+*ᵍ ℬ` of `ℕ`-graded commutative rings, glued
 from the standard chart morphisms `Spec (Away.map f a) ≫ awayι 𝒜 a`. -/
 noncomputable def partialMap (f : 𝒜 →+*ᵍ ℬ) : (domainOpen f).toScheme ⟶ Proj 𝒜 :=
   (domainAffineOpenCover f).openCover.glueMorphisms
-    (fun s ↦ Spec.map (CommRingCat.ofHom (Away.map f s.2.1)) ≫ awayι 𝒜 s.2.1 s.2.2 s.1.pos)
+    (fun s ↦ Spec.map (CommRingCat.ofHom
+        (Away.map f s.2.val)) ≫ awayι 𝒜 s.2.val s.2.property s.1.pos)
     (partialMap_chart_overlap f)
 
 /-- Two morphisms out of `(Proj.domainOpen f).toScheme` agree when they agree on every chart
@@ -325,7 +332,7 @@ theorem domainAffineOpenCover_hom_ext (f : 𝒜 →+*ᵍ ℬ) {Y : Scheme.{u}}
     {g₁ g₂ : (domainOpen f).toScheme ⟶ Y}
     (h : ∀ {d : ℕ} (hd : 0 < d) (a : A) (ha : a ∈ 𝒜 d),
       domainAwayι f hd a ha ≫ g₁ = domainAwayι f hd a ha ≫ g₂) : g₁ = g₂ :=
-  (domainAffineOpenCover f).openCover.hom_ext g₁ g₂ fun s ↦ h s.1.pos s.2.1 s.2.2
+  (domainAffineOpenCover f).openCover.hom_ext g₁ g₂ fun s ↦ h s.1.pos s.2.val s.2.property
 
 /-- **Chart compatibility for `partialMap`.** On the standard chart `Spec B_{(f a)}` (`a ∈ 𝒜 d`,
 `d > 0`), `partialMap f` coincides with `Spec (Away.map f a)` followed by `awayι 𝒜 a`. -/
@@ -340,8 +347,9 @@ private lemma partialMap_preimage_basicOpen_of_mem (f : 𝒜 →+*ᵍ ℬ) {n : 
     partialMap f ⁻¹ᵁ basicOpen 𝒜 s = (domainOpen f).ι ⁻¹ᵁ basicOpen ℬ (f s) := by
   apply le_antisymm
   · intro y hy
-    obtain ⟨d, hd, a, ha, hfa⟩ := (ProjectiveSpectrum.mem_domainOpen_iff_exists f y.1).mp y.2
-    have hmem : y.1 ∈ Set.range (awayι ℬ (f a) (Graded.map_mem f ha) hd) := by
+    obtain ⟨d, hd, a, ha, hfa⟩ :=
+        (ProjectiveSpectrum.mem_domainOpen_iff_exists f y.val).mp y.property
+    have hmem : y.val ∈ Set.range (awayι ℬ (f a) (Graded.map_mem f ha) hd) := by
       rw [← Scheme.Hom.coe_opensRange, opensRange_awayι]; exact hfa
     obtain ⟨x, hx⟩ := hmem
     have hyx : domainAwayι f hd a ha x = y :=
@@ -367,7 +375,7 @@ private lemma partialMap_preimage_basicOpen_of_mem (f : 𝒜 →+*ᵍ ℬ) {n : 
     change domainAwayι f hd a ha x ∈ (domainOpen f).ι ⁻¹ᵁ basicOpen ℬ (f s) at hmem2
     rwa [hyx] at hmem2
   · intro y hy
-    have hmem : y.1 ∈ Set.range (awayι ℬ (f s) (Graded.map_mem f hs) hn) := by
+    have hmem : y.val ∈ Set.range (awayι ℬ (f s) (Graded.map_mem f hs) hn) := by
       rw [← Scheme.Hom.coe_opensRange, opensRange_awayι]; exact hy
     obtain ⟨x, hx⟩ := hmem
     have hyx : domainAwayι f hn s hs x = y :=
@@ -393,7 +401,7 @@ theorem partialMap_preimage_basicOpen (f : 𝒜 →+*ᵍ ℬ) (s : A) :
     partialMap f ⁻¹ᵁ basicOpen 𝒜 s = (domainOpen f).ι ⁻¹ᵁ basicOpen ℬ (f s) := by
   ext y
   change (partialMap f).base y ∈ ProjectiveSpectrum.basicOpen 𝒜 s ↔
-    y.1 ∈ ProjectiveSpectrum.basicOpen ℬ (f s)
+    y.val ∈ ProjectiveSpectrum.basicOpen ℬ (f s)
   rw [partialMap_base_apply]
   rfl
 
@@ -558,11 +566,11 @@ theorem partialMap_preimage_domainOpen (f : 𝒜 →+*ᵍ ℬ) (g : ℬ →+*ᵍ
   simp only [Opens.mem_inf, SetLike.mem_coe]
   constructor
   · rintro ⟨y, hy, rfl⟩
-    refine ⟨y.2, ?_⟩
+    refine ⟨y.property, ?_⟩
     have hy' : ProjectiveSpectrum.partialComap g y ∈ ProjectiveSpectrum.domainOpen f := by
       rw [← partialMap_base_apply g y]; exact hy
     rw [ProjectiveSpectrum.mem_domainOpen_iff] at hy'
-    exact (mem_domainOpen_iff (g.comp f) y.1).mpr hy'
+    exact (mem_domainOpen_iff (g.comp f) y.val).mpr hy'
   · rintro ⟨hrg, hrgf⟩
     let y : (domainOpen g).toScheme := ⟨r, hrg⟩
     have hy' : ProjectiveSpectrum.partialComap g y ∈ ProjectiveSpectrum.domainOpen f := by
@@ -604,9 +612,9 @@ theorem partialMap_comp (f : 𝒜 →+*ᵍ ℬ) (g : ℬ →+*ᵍ 𝒞) :
         partialMap (g.comp f) := by
   apply Scheme.hom_ext_of_forall
   intro y
-  have hy : y.1 ∈ domainOpen (g.comp f) :=
-    ((partialMap_preimage_domainOpen f g).trans_le inf_le_right) y.2
-  obtain ⟨d, hd, a, ha, hgfa⟩ := (mem_domainOpen_iff_exists (g.comp f) y.1).mp hy
+  have hy : y.val ∈ domainOpen (g.comp f) :=
+    ((partialMap_preimage_domainOpen f g).trans_le inf_le_right) y.property
+  obtain ⟨d, hd, a, ha, hgfa⟩ := (mem_domainOpen_iff_exists (g.comp f) y.val).mp hy
   have hsub : basicOpen 𝒞 ((g.comp f) a) ≤
       (domainOpen g).ι ''ᵁ (partialMap g ⁻¹ᵁ domainOpen f) := by
     rw [ι_image_partialMap_preimage_domainOpen_eq]; exact basicOpen_le_domainOpen (g.comp f) hd ha
@@ -616,7 +624,8 @@ theorem partialMap_comp (f : 𝒜 →+*ᵍ ℬ) (g : ℬ →+*ᵍ 𝒞) :
       (awayι 𝒞 ((g.comp f) a) (Graded.map_mem (g.comp f) ha) hd) <| by
       rw [Scheme.Opens.range_ι, ← Scheme.Hom.coe_opensRange, opensRange_awayι]; exact hsub
   have _ : IsOpenImmersion ιW := inferInstanceAs (IsOpenImmersion (IsOpenImmersion.lift _ _ _))
-  obtain ⟨x, hx⟩ : y.1 ∈ Set.range (awayι 𝒞 ((g.comp f) a) (Graded.map_mem (g.comp f) ha) hd) := by
+  obtain ⟨x, hx⟩ : y.val ∈ Set.range (awayι 𝒞 ((g.comp f) a) (Graded.map_mem
+      (g.comp f) ha) hd) := by
     rw [← Scheme.Hom.coe_opensRange, opensRange_awayι]; exact hgfa
   have hyx : ιW x = y :=
     ((domainOpen g).ι ''ᵁ (partialMap g ⁻¹ᵁ domainOpen f)).ι.isOpenEmbedding.injective

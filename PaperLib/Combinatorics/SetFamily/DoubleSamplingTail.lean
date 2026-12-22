@@ -35,6 +35,11 @@ needed in the Haussler–Welzl $\varepsilon$-net proof across all regimes of `d 
 - `SetFamily.m_lower_bound`
 - `SetFamily.d1_small_m_bound`, `SetFamily.d1_mid_T_bound`, `SetFamily.d1_large_T_bound`
 - `SetFamily.d2_mid_T_bound`, `SetFamily.d2_large_T_bound`
+
+## References
+
+* Jiangdong Ai, Hong Liu, Zixiang Xu, Qiang Zhou, *Piercing Independent Sets in Graphs without
+  Large Induced Matching*, arXiv:2403.19737 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +341,7 @@ private lemma expUb86Check_sound {a b p q : ℕ} (hb : 0 < b) (hq : 0 < q)
     dsimp [y, num, den, D]; simp only [sum_range_succ, range_zero, sum_empty, zero_add]
     push_cast; norm_num [Nat.factorial]; field_simp; ring
   have h8 := pow_le_pow_left₀ (Real.exp_pos y).le hbd_eq 8
-  rw [← Real.exp_nat_mul] at h8
+  rw [← Real.exp_natCast_mul] at h8
   have h8y : (8 : ℕ) * y = (a : ℝ) / (b : ℝ) := by dsimp [y]; field_simp
   rw [h8y, div_pow] at h8
   have hpow_r : (num : ℝ) ^ 8 / (den : ℝ) ^ 8 ≤ (p : ℝ) / (q : ℝ) := by
@@ -1109,7 +1114,7 @@ private lemma d2_interval_sound {iv : SmoothInterval} (hiv : iv ∈ d2Intervals)
     have hpow_le : (Real.exp 1 * ((m + k : ℕ) : ℝ) / (d : ℝ)) ^ d *
         (((m + k - t).choose m : ℝ) / ((m + k).choose m : ℝ)) ≤ Real.exp (qToReal pArg) := by
       have hbase_pos : 0 < Real.exp 1 * ((m + k : ℕ) : ℝ) / (d : ℝ) := by positivity
-      rw [← Real.exp_log hbase_pos, ← Real.exp_nat_mul]
+      rw [← Real.exp_log hbase_pos, ← Real.exp_natCast_mul]
       refine (mul_le_mul_of_nonneg_left hsp' (Real.exp_pos _).le).trans ?_
       rw [← Real.exp_add, Real.exp_le_exp]
       have hlin_L : qToReal linL * Real.log (11 * T) ≤ qToReal linL * qToReal Llo :=
@@ -1251,7 +1256,7 @@ theorem d2_large_T_bound {d m : ℕ} {T : ℝ} (hd : 2 ≤ d) (hT27 : 27 ≤ T)
   have hpow_le : (Real.exp 1 * ((m + k : ℕ) : ℝ) / (d : ℝ)) ^ d *
       (((m + k - t).choose m : ℝ) / ((m + k).choose m : ℝ)) ≤ Real.exp (-(7 / 10 : ℝ)) := by
     have hbase_pos : 0 < Real.exp 1 * ((m + k : ℕ) : ℝ) / (d : ℝ) := by dsimp [k]; positivity
-    rw [← Real.exp_log hbase_pos, ← Real.exp_nat_mul]
+    rw [← Real.exp_log hbase_pos, ← Real.exp_natCast_mul]
     refine (mul_le_mul_of_nonneg_left hsp.2 (Real.exp_pos _).le).trans ?_
     rw [← Real.exp_add, Real.exp_le_exp]
     have hcd_le : Real.log (Real.exp 1 * ((m + k : ℕ) : ℝ) / (d : ℝ)) -
@@ -1274,7 +1279,7 @@ theorem d2_large_T_bound {d m : ℕ} {T : ℝ} (hd : 2 ≤ d) (hT27 : 27 ≤ T)
   have hpref_le : (16 / 15 : ℝ) * (2 / Real.exp 2) ≤ 3 / 10 := by
     have he1 : (27 / 10 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have he2 : (729 / 100 : ℝ) ≤ Real.exp 2 := by
-      rw [show Real.exp 2 = Real.exp 1 ^ 2 by rw [← Real.exp_nat_mul]; norm_num]; nlinarith
+      rw [show Real.exp 2 = Real.exp 1 ^ 2 by rw [← Real.exp_natCast_mul]; norm_num]; nlinarith
     have hinv : 2 / Real.exp 2 ≤ 200 / 729 := by
       rw [div_le_div_iff₀ (Real.exp_pos 2) (by norm_num)]; linarith
     linarith

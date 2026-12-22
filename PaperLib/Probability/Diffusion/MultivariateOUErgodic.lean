@@ -41,10 +41,16 @@ Hurwitz stability and standard Lean axioms.
   `multivariateOUStationaryPathLaw M b σ₀` (covering both $\sigma_0 = 0$ and $\sigma_0 \ne 0$ via
   Pinsker's inequality and $\pi$-$\lambda$ factorization).
 * `ProbabilityTheory.ae_tendsto_timeAvg_multivariateOUPathLaw`,
-  `ProbabilityTheory.IsIndepBrownian.ae_tendsto_timeAvg_multivariateOUPathwise`: continuous-time
+  `TauCeti.Probability.IsBrownianVector.ae_tendsto_timeAvg_multivariateOUPathwise`: continuous-time
   Birkhoff ergodic convergence $T^{-1} \int_0^T f(X_t)\,\mathrm{d}t \to \int f\,\mathrm{d}\pi$
   almost surely from every initial point $x_0 \in \mathbb{R}^\iota$ for quadratic-Lipschitz
   observables via synchronous coupling.
+
+## References
+
+* Sriram Nagaraj, *Joint Lyapunov Certificates for K-Agent Generative AI Governance: Stochastic
+  Stability, Emergent Ensemble Risk, and Zero-Knowledge Governance Attestation*,
+  arXiv:2608.09087 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -346,11 +352,11 @@ theorem ergodic_pathShift_multivariateOUStationaryPathLaw
       rw [ContinuousMap.measurableSpace_eq_iSup_comap_eval_of_dense dense_univ]
       refine iSup_le fun t S hS ↦ ?_
       obtain ⟨B, hB, rfl⟩ := MeasurableSpace.measurableSet_comap.mp hS
-      refine MeasurableSpace.measurableSet_generateFrom ⟨⌈(t.1 : ℝ)⌉₊,
-        MeasurableSpace.measurableSet_comap.mpr ⟨(fun γ ↦ γ t.1) ⁻¹' B,
-          hB.preimage (ContinuousMap.measurable_eval t.1), by ext γ; simp [mem_preimage,
-            pathStop_apply, min_eq_left (by exact_mod_cast Nat.le_ceil (t.1 : ℝ) :
-              t.1 ≤ (⌈(t.1 : ℝ)⌉₊ : ℝ≥0))]⟩⟩
+      refine MeasurableSpace.measurableSet_generateFrom ⟨⌈(t.val : ℝ)⌉₊,
+        MeasurableSpace.measurableSet_comap.mpr ⟨(fun γ ↦ γ t.val) ⁻¹' B,
+          hB.preimage (ContinuousMap.measurable_eval t.val), by ext γ; simp [mem_preimage,
+            pathStop_apply, min_eq_left (by exact_mod_cast Nat.le_ceil (t.val : ℝ) :
+              t.val ≤ (⌈(t.val : ℝ)⌉₊ : ℝ≥0))]⟩⟩
     have hsplit : ∀ S, MeasurableSet S → P_π.real (S ∩ A) = P_π.real S * P_π.real A := by
       refine MeasurableSpace.induction_on_inter h𝒮_gen h𝒮_pi (by simp) (fun S hS ↦ ?_)
         (fun S hSm hC ↦ ?_) (fun f hdisj hf_meas hfC ↦ ?_)
@@ -792,12 +798,19 @@ theorem ae_tendsto_timeAvg_multivariateOUPathLaw {M : Matrix ι ι ℝ}
   filter_upwards [ae_mem_goodPathSet_multivariateOUPathLaw hM b σ₀ hf_cont hf_lip x₀] with γ hγ
   exact tendsto_timeAvg_of_mem_goodPathSet hf_cont hγ.1 hγ.2
 
+end ErgodicAndBirkhoff
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
 /-- **Pathwise continuous-time Birkhoff ergodic theorem**: for any independent Brownian motion `W`
 on `(Ω, Q)` and Hurwitz-stable drift $-M$, the pathwise OU time averages
 $T^{-1} \int_0^T f(X_t(\omega))\,\mathrm{d}t$ converge $Q$-almost surely to the stationary
 expectation $\int f\,\mathrm{d}\pi$ for every initial condition $x_0 \in \mathbb{R}^\iota$. -/
-theorem IsIndepBrownian.ae_tendsto_timeAvg_multivariateOUPathwise {Ω : Type*} [MeasurableSpace Ω]
-    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsIndepBrownian W Q)
+theorem IsBrownianVector.ae_tendsto_timeAvg_multivariateOUPathwise
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : Type*} [MeasurableSpace Ω]
+    {Q : Measure Ω} {W : ι → ℝ≥0 → Ω → ℝ} (hW : IsBrownianVector W Q)
     {M : Matrix ι ι ℝ} (hM : (-M).IsHurwitzStable) (b : EuclideanSpace ℝ ι) (σ₀ : ℝ)
     {f : EuclideanSpace ℝ ι → ℝ} (hf_cont : Continuous f)
     (hf_lip : ∃ C ≥ 0, ∀ y z : EuclideanSpace ℝ ι,
@@ -820,6 +833,4 @@ theorem IsIndepBrownian.ae_tendsto_timeAvg_multivariateOUPathwise {Ω : Type*} [
   refine (tendsto_timeAvg_of_mem_goodPathSet hf_cont hω.1 hω.2).congr fun T ↦ ?_
   congr 1; exact intervalIntegral.integral_congr fun t _ ↦ by rw [heq t.toNNReal]
 
-end ErgodicAndBirkhoff
-
-end ProbabilityTheory
+end TauCeti.Probability

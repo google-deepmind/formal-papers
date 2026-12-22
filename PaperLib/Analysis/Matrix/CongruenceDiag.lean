@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 
-import PaperLib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Vec
@@ -18,8 +17,8 @@ import TauCeti.LinearAlgebra.Matrix.Vec
 
 This module develops four reusable analytic matrix tools over `ℝ` and `RCLike` scalar fields on
 top of `TauCeti.Analysis.Matrix.Sqrt`, `TauCeti.Analysis.Matrix.PosDef`,
-`TauCeti.Analysis.Matrix.HermitianSignature.Continuity`, `TauCeti.LinearAlgebra.Matrix.Vec`,
-`Mathlib.Analysis.Matrix.Order`, and `PaperLib.LinearAlgebra.Matrix.Kronecker`:
+`TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity`, `TauCeti.LinearAlgebra.Matrix.Vec`,
+and `Mathlib.Analysis.Matrix.Order`:
 
 1. **Simultaneous congruence diagonalization** of a positive-definite matrix `S` and a
    Hermitian/symmetric matrix `A`: conjugating `A` by `(CFC.sqrt S)⁻¹` and applying the spectral
@@ -85,6 +84,11 @@ reused directly from Layers 1–2 without duplication.
   `Matrix.posDef_Icc_fin_two_witness`,
   `Matrix.not_posDef_Icc_of_singular_fin_two_witness`: nontrivial `Fin 2` positive and negative
   sharpness witnesses.
+
+## References
+
+* Jiulin Wang, Mengmeng Song, Yong Xia, *On local minimizers of generalized trust-region
+  subproblem*, arXiv:2108.13729 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,14 +241,14 @@ private lemma bijective_restrict_selfAdjoint {n : Type*} {f : Matrix n n ℝ →
       (⟨f (X : Matrix n n ℝ), by
         rw [selfAdjoint.mem_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
           htr, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose,
-          selfAdjoint.mem_iff.mp X.2]⟩ : selfAdjoint (Matrix n n ℝ)) := by
+          selfAdjoint.mem_iff.mp X.property]⟩ : selfAdjoint (Matrix n n ℝ)) := by
   refine ⟨fun X Y hXY ↦ Subtype.ext (hf.1 (congr_arg Subtype.val hXY)), fun Y ↦ ?_⟩
   obtain ⟨X, hX⟩ := hf.2 (Y : Matrix n n ℝ)
   have hX_symm : X ∈ selfAdjoint (Matrix n n ℝ) := by
     rw [selfAdjoint.mem_iff, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial]
     apply hf.1
     rw [← htr, hX, ← conjTranspose_eq_transpose_of_trivial, ← star_eq_conjTranspose,
-      selfAdjoint.mem_iff.mp Y.2]
+      selfAdjoint.mem_iff.mp Y.property]
   exact ⟨⟨X, hX_symm⟩, Subtype.ext hX⟩
 
 section KroneckerInvSub
@@ -301,12 +305,12 @@ theorem kronecker_inv_sub_eq_congruence_diagonal {S Ψ P : Matrix n n ℝ} {d : 
       (Ψ - S)⁻¹ ⊗ₖ (Ψ - S)⁻¹ =
         (P ⊗ₖ P) * diagonal (fun ij : n × n ↦ (d ij.1 - 1)⁻¹ * (d ij.2 - 1)⁻¹) * (P ⊗ₖ P)ᵀ := by
     rw [hsub_inv, mul_kronecker_mul, mul_kronecker_mul, diagonal_kronecker_diagonal,
-      transpose_kronecker]
+      ← kroneckerMap_transpose]
   have hkron_add :
       (Ψ + S)⁻¹ ⊗ₖ (Ψ + S)⁻¹ =
         (P ⊗ₖ P) * diagonal (fun ij : n × n ↦ (d ij.1 + 1)⁻¹ * (d ij.2 + 1)⁻¹) * (P ⊗ₖ P)ᵀ := by
     rw [hadd_inv, mul_kronecker_mul, mul_kronecker_mul, diagonal_kronecker_diagonal,
-      transpose_kronecker]
+      ← kroneckerMap_transpose]
   rw [hkron_sub, hkron_add, ← Matrix.sub_mul, ← Matrix.mul_sub, diagonal_sub]
   congr 3
   ext ⟨i, j⟩
@@ -365,33 +369,34 @@ theorem bijective_sub_mul_transpose_of_kronecker_isUnit {A B : Matrix n n ℝ}
     (hunit : IsUnit (A ⊗ₖ A - B ⊗ₖ B)) :
     Function.Bijective fun X : Matrix n n ℝ ↦ A * X * Aᵀ - B * X * Bᵀ := by
   have hvec : ∀ X : Matrix n n ℝ,
-      (vecLinearEquiv ℝ n n) (A * X * Aᵀ - B * X * Bᵀ) =
-        (A ⊗ₖ A - B ⊗ₖ B) *ᵥ (vecLinearEquiv ℝ n n X) := by
+      vecLinearEquiv ℝ (A * X * Aᵀ - B * X * Bᵀ) =
+        (A ⊗ₖ A - B ⊗ₖ B) *ᵥ vecLinearEquiv ℝ X := by
     intro X
-    rw [coe_vecLinearEquiv, sub_mulVec, kronecker_mulVec_vec, kronecker_mulVec_vec, ← vec_sub]
+    rw [vecLinearEquiv_apply, vecLinearEquiv_apply, sub_mulVec, kronecker_mulVec_vec,
+      kronecker_mulVec_vec, ← vec_sub]
   have hfun : (fun X : Matrix n n ℝ ↦ A * X * Aᵀ - B * X * Bᵀ) =
-      (vecLinearEquiv ℝ n n).symm ∘ (A ⊗ₖ A - B ⊗ₖ B).mulVec ∘ (vecLinearEquiv ℝ n n) := by
+      (vecLinearEquiv ℝ).symm ∘ (A ⊗ₖ A - B ⊗ₖ B).mulVec ∘ vecLinearEquiv ℝ := by
     ext X i j
-    have := congr_arg (vecLinearEquiv ℝ n n).symm (hvec X)
+    have := congr_arg (vecLinearEquiv ℝ).symm (hvec X)
     simpa only [LinearEquiv.symm_apply_apply, Function.comp_apply] using congr_fun₂ this i j
   rw [hfun]
-  exact ((vecLinearEquiv ℝ n n).symm.bijective.comp (bijective_mulVec_of_isUnit hunit)).comp
-    (vecLinearEquiv ℝ n n).bijective
+  exact ((vecLinearEquiv ℝ).symm.bijective.comp (bijective_mulVec_of_isUnit hunit)).comp
+    (vecLinearEquiv ℝ).bijective
 
 private def selfAdjointLinearEquivToCLE
     (e : selfAdjoint (Matrix n n ℝ) ≃ₗ[ℝ] selfAdjoint (Matrix n n ℝ)) :
     selfAdjoint (Matrix n n ℝ) ≃L[ℝ] selfAdjoint (Matrix n n ℝ) :=
   let toSub : selfAdjoint (Matrix n n ℝ) →ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix n n ℝ) :=
-    { toFun := fun X ↦ ⟨X.1, X.2⟩
+    { toFun := fun X ↦ ⟨X.val, X.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let ofSub : selfAdjoint.submodule ℝ (Matrix n n ℝ) →ₗ[ℝ] selfAdjoint (Matrix n n ℝ) :=
-    { toFun := fun X ↦ ⟨X.1, X.2⟩
+    { toFun := fun X ↦ ⟨X.val, X.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let valMap : selfAdjoint.submodule ℝ (Matrix n n ℝ) →ₗ[ℝ] Matrix n n ℝ :=
     (selfAdjoint.submodule ℝ (Matrix n n ℝ)).subtype
-  have htoSub : Continuous toSub := Continuous.subtype_mk continuous_subtype_val _
+  have htoSub : Continuous toSub := Continuous.subtype_mk continuous_subtypeVal _
   have hfwd : Continuous e := by
     have hlin : Continuous (valMap ∘ₗ toSub ∘ₗ e.toLinearMap ∘ₗ ofSub) :=
       LinearMap.continuous_of_finiteDimensional _
@@ -461,7 +466,7 @@ theorem PosDef.bijective_selfAdjoint_inv_sub_mul_sub_inv_add_mul {S Ψ : Matrix 
     (hS : S.PosDef) (hsub : (Ψ - S).PosDef) :
     Function.Bijective fun X : selfAdjoint (Matrix n n ℝ) ↦
       (⟨(Ψ - S)⁻¹ * (X : Matrix n n ℝ) * (Ψ - S)⁻¹ - (Ψ + S)⁻¹ * (X : Matrix n n ℝ) * (Ψ + S)⁻¹,
-        hS.invSubDiff_mem_selfAdjoint hsub X.2⟩ : selfAdjoint (Matrix n n ℝ)) :=
+        hS.invSubDiff_mem_selfAdjoint hsub X.property⟩ : selfAdjoint (Matrix n n ℝ)) :=
   bijective_restrict_selfAdjoint (hS.bijective_inv_sub_mul_sub_inv_add_mul hsub)
     (invSubDiff_transpose hS hsub)
 
@@ -473,9 +478,9 @@ def PosDef.invSubDiffSelfAdjointCLE {S Ψ : Matrix n n ℝ} (hS : S.PosDef)
   selfAdjointLinearEquivToCLE <|
     LinearEquiv.ofBijective
       ({ toFun := fun X ↦
-           ⟨invSubDiffLM S Ψ (X : Matrix n n ℝ), hS.invSubDiff_mem_selfAdjoint hsub X.2⟩
-         map_add' := fun X Y ↦ Subtype.ext ((invSubDiffLM S Ψ).map_add X.1 Y.1)
-         map_smul' := fun r X ↦ Subtype.ext ((invSubDiffLM S Ψ).map_smul r X.1) } :
+           ⟨invSubDiffLM S Ψ (X : Matrix n n ℝ), hS.invSubDiff_mem_selfAdjoint hsub X.property⟩
+         map_add' := fun X Y ↦ Subtype.ext ((invSubDiffLM S Ψ).map_add X.val Y.val)
+         map_smul' := fun r X ↦ Subtype.ext ((invSubDiffLM S Ψ).map_smul r X.val) } :
         selfAdjoint (Matrix n n ℝ) →ₗ[ℝ] selfAdjoint (Matrix n n ℝ))
       (hS.bijective_selfAdjoint_inv_sub_mul_sub_inv_add_mul hsub)
 
@@ -545,7 +550,7 @@ theorem PosDef.bijective_selfAdjoint_congr_inv_sub_mul_sub_inv_add_mul {S Ψ Φ 
       (⟨(Φᵀ)⁻¹ *
           ((Ψ - S)⁻¹ * (X : Matrix n n ℝ) * (Ψ - S)⁻¹ -
             (Ψ + S)⁻¹ * (X : Matrix n n ℝ) * (Ψ + S)⁻¹) * Φ⁻¹,
-        hS.congrInvSubDiff_mem_selfAdjoint hsub Φ X.2⟩ : selfAdjoint (Matrix n n ℝ)) :=
+        hS.congrInvSubDiff_mem_selfAdjoint hsub Φ X.property⟩ : selfAdjoint (Matrix n n ℝ)) :=
   bijective_restrict_selfAdjoint (hS.bijective_congr_inv_sub_mul_sub_inv_add_mul hsub hΦ)
     (congrInvSubDiff_transpose hS hsub Φ)
 
@@ -581,9 +586,9 @@ def PosDef.congrInvSubDiffSelfAdjointCLE {S Ψ Φ : Matrix n n ℝ} (hS : S.PosD
     LinearEquiv.ofBijective
       ({ toFun := fun X ↦
            ⟨congrInvSubDiffLM S Ψ Φ (X : Matrix n n ℝ),
-            hS.congrInvSubDiff_mem_selfAdjoint hsub Φ X.2⟩
-         map_add' := fun X Y ↦ Subtype.ext ((congrInvSubDiffLM S Ψ Φ).map_add X.1 Y.1)
-         map_smul' := fun r X ↦ Subtype.ext ((congrInvSubDiffLM S Ψ Φ).map_smul r X.1) } :
+            hS.congrInvSubDiff_mem_selfAdjoint hsub Φ X.property⟩
+         map_add' := fun X Y ↦ Subtype.ext ((congrInvSubDiffLM S Ψ Φ).map_add X.val Y.val)
+         map_smul' := fun r X ↦ Subtype.ext ((congrInvSubDiffLM S Ψ Φ).map_smul r X.val) } :
         selfAdjoint (Matrix n n ℝ) →ₗ[ℝ] selfAdjoint (Matrix n n ℝ))
       (hS.bijective_selfAdjoint_congr_inv_sub_mul_sub_inv_add_mul hsub hΦ)
 
@@ -707,10 +712,10 @@ theorem PosDef.of_isPreconnected_continuousOn_isHermitian_isUnit
   have hlocal : ∀ t : s, ∀ᶠ y : s in 𝓝 t, (M y).PosDef ↔ (M t).PosDef := by
     intro t
     have hcont : ContinuousAt (s.domRestrict M) t := hM.domRestrict.continuousAt
-    have hdet : IsUnit (M t).det := (isUnit_iff_isUnit_det _).mp (hUnit t t.2)
-    have hev := hcont.eventually ((hHerm t t.2).eventually_exists_conjTranspose_mul_mul_eq hdet)
+    have hdet : IsUnit (M t).det := (isUnit_iff_isUnit_det _).mp (hUnit t t.property)
+    have hev := hcont.eventually (eventually_exists_conjTranspose_mul_mul_eq (A := M t) hdet)
     filter_upwards [hev] with y hy
-    obtain ⟨R, hRdet, hR⟩ := hy (hHerm y y.2)
+    obtain ⟨R, hRdet, hR⟩ := hy (hHerm y y.property)
     have hRunit : IsUnit R := (isUnit_iff_isUnit_det R).mpr hRdet
     change (s.domRestrict M y).PosDef ↔ (M t).PosDef
     rw [← hR, ← star_eq_conjTranspose, Matrix.IsUnit.posDef_star_left_conjugate_iff hRunit]
@@ -754,17 +759,17 @@ theorem isOpen_setOf_forall_mem_isCompact_posDef
     (hHerm : ∀ p ∈ U, ∀ t ∈ K, (M p t).IsHermitian) :
     IsOpen {p ∈ U | ∀ t ∈ K, (M p t).PosDef} := by
   let f : U × K → selfAdjoint (Matrix n n 𝕜) := fun q ↦
-    ⟨M q.1 q.2, isHermitian_iff_isSelfAdjoint.mp (hHerm q.1 q.1.2 q.2 q.2.2)⟩
+    ⟨M q.1 q.2, isHermitian_iff_isSelfAdjoint.mp (hHerm q.1 q.1.property q.2 q.2.property)⟩
   have hf_cont : Continuous f := by
     refine Continuous.subtype_mk ?_ _
     have hcomp : (fun q : U × K ↦ M q.1 q.2) =
         (U ×ˢ K).domRestrict (Function.uncurry M) ∘
-          fun q : U × K ↦ ⟨(q.1.1, q.2.1), ⟨q.1.2, q.2.2⟩⟩ := rfl
+          fun q : U × K ↦ ⟨(q.1.val, q.2.val), ⟨q.1.property, q.2.property⟩⟩ := rfl
     rw [hcomp]
     refine hM.domRestrict.comp ?_
     exact Continuous.subtype_mk
-      ((continuous_subtype_val.comp continuous_fst).prodMk
-        (continuous_subtype_val.comp continuous_snd)) _
+      ((continuous_subtypeVal.comp continuous_fst).prodMk
+        (continuous_subtypeVal.comp continuous_snd)) _
   let W : Set (U × K) := f ⁻¹' {A : selfAdjoint (Matrix n n 𝕜) | (A : Matrix n n 𝕜).PosDef}
   have hW_open : IsOpen W := Matrix.isOpen_setOfPred_posDef_selfAdjoint.preimage hf_cont
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
@@ -774,15 +779,15 @@ theorem isOpen_setOf_forall_mem_isCompact_posDef
     rintro ⟨q, t⟩ ⟨hq, -⟩
     have hqp : q = ⟨p, hp.1⟩ := Set.mem_singleton_iff.mp hq
     subst hqp
-    exact hp.2 t.1 t.2
+    exact hp.2 t.val t.property
   obtain ⟨V, V', hV_open, _, hpV, hK_sub, hVV'⟩ :=
     generalized_tube_lemma isCompact_singleton isCompact_univ hW_open hslice
   have hN_open : IsOpen ((Subtype.val : U → E) '' V) :=
-    hU.isOpenMap_subtype_val V hV_open
+    hU.isOpenMap_subtypeVal V hV_open
   refine mem_nhds_iff.mpr ⟨(Subtype.val : U → E) '' V, ?_, hN_open,
     ⟨⟨p, hp.1⟩, hpV rfl, rfl⟩⟩
   rintro x ⟨q, hqV, rfl⟩
-  refine ⟨q.2, fun t ht ↦ ?_⟩
+  refine ⟨q.property, fun t ht ↦ ?_⟩
   exact hVV' (Set.mk_mem_prod hqV (hK_sub (Set.mem_univ ⟨t, ht⟩)))
 
 /-- **Openness of uniform positive definiteness over `Set.Icc a b`.** If `M : E → ℝ → Matrix n n ℝ`

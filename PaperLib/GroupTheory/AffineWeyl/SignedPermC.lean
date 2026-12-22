@@ -26,6 +26,11 @@ and generation of the centrosymmetric signed permutation subgroup
 - `AffineWeyl.signedPermC`, `AffineWeyl.simpleSignedPermC`,
   `AffineWeyl.signedPermC_eq_closure_simple`, `AffineWeyl.signedPermC_induction`: the type-`C`
   signed permutation subgroup of `Equiv.Perm (Fin (2 * l + 2))` and its simple generation.
+
+## References
+
+* Leilei Cui, Zhaohu Nie, Wen Yang, *Affine Toda system of $\mathbf{A}$ and $\mathbf{C}^t$ type:
+  compactness and affine Weyl group*, arXiv:2305.01221 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -37,6 +37,11 @@ proved unconditionally under standard Lean axioms.
   `Optimization.trimodularCounterexampleMatrix`,
   `Optimization.not_mem_edge_trimodularCounterexample`: 2-dimensional bimodular vertex/edge witness
   and 3-modular (`Δ = 3`) sharpness counterexample.
+
+## References
+
+* Martin Henk, Stefan Kuhlmann, Robert Weismantel, *On Lattice Width of Lattice-Free Polyhedra
+  and Height of Hilbert Bases*, arXiv:2110.02893 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -86,7 +91,7 @@ private lemma exists_active_basis_submatrix {m n : Type*} [Finite m] [Fintype n]
     ∃ eJ : n ↪ m, (∀ j : n, eJ j ∈ S) ∧ (A.submatrix eJ id).det ≠ 0 := by
   classical
   let I := {i : m // i ∈ S}; let _ := Fintype.ofFinite I
-  let rowI : I → (n → ℝ) := fun i ↦ (A.map (Int.cast : ℤ → ℝ)) i.1
+  let rowI : I → (n → ℝ) := fun i ↦ (A.map (Int.cast : ℤ → ℝ)) i.val
   have hspan_top : Submodule.span ℝ (Set.range rowI) = ⊤ := by
     by_contra hne
     obtain ⟨φ, hφ_ne, hφ_ker⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hne)
@@ -106,11 +111,11 @@ private lemma exists_active_basis_submatrix {m n : Type*} [Finite m] [Fintype n]
   have hcard : Fintype.card b = Fintype.card n := by
     rw [← Module.finrank_eq_card_basis B, Module.finrank_pi]
   let e₀ : n ≃ b := (Fintype.equivOfCardEq hcard).symm
-  choose g hg using fun x : b ↦ hb_sub x.2
-  have hg_inj : Function.Injective (fun j : n ↦ (g (e₀ j)).1) := fun j₁ j₂ heq ↦
+  choose g hg using fun x : b ↦ hb_sub x.property
+  have hg_inj : Function.Injective (fun j : n ↦ (g (e₀ j)).val) := fun j₁ j₂ heq ↦
     e₀.injective (Subtype.ext (by rw [← hg (e₀ j₁), ← hg (e₀ j₂), Subtype.ext heq]))
-  let eJ : n ↪ m := ⟨fun j ↦ (g (e₀ j)).1, hg_inj⟩
-  refine ⟨eJ, fun j ↦ (g (e₀ j)).2, ?_⟩
+  let eJ : n ↪ m := ⟨fun j ↦ (g (e₀ j)).val, hg_inj⟩
+  refine ⟨eJ, fun j ↦ (g (e₀ j)).property, ?_⟩
   have hrows : (fun j : n ↦ ((A.submatrix eJ id).map (Int.cast : ℤ → ℝ)) j) =
       fun j : n ↦ (e₀ j : n → ℝ) := by
     ext j k; change rowI (g (e₀ j)) k = (e₀ j : n → ℝ) k; rw [hg]
@@ -302,7 +307,7 @@ private lemma sub_mem_intPoints_of_det_natAbs_eq_two {n : Type*} [Fintype n] [De
 private noncomputable def activeCone {m n : Type*} [Fintype n]
     (A : Matrix m n ℝ) (b : m → ℝ) (v : n → ℝ) : PointedCone ℝ (n → ℝ) :=
   PointedCone.dual (LinearMap.id : Module.Dual ℝ (n → ℝ) →ₗ[ℝ] Module.Dual ℝ (n → ℝ))
-    (Set.range fun i : {i : m // (A *ᵥ v) i = b i} ↦ LinearMap.proj i.1 ∘ₗ A.mulVecLin)
+    (Set.range fun i : {i : m // (A *ᵥ v) i = b i} ↦ LinearMap.proj i.val ∘ₗ A.mulVecLin)
 
 private lemma mem_activeCone_iff {m n : Type*} [Fintype n]
     {A : Matrix m n ℝ} {b : m → ℝ} {v y : n → ℝ} :
@@ -315,7 +320,7 @@ private lemma fg_activeCone {m n : Type*} [Finite m] [Fintype n]
   let I := {i : m // (A *ᵥ v) i = b i}; let _ := Fintype.ofFinite I
   have hdual : (activeCone A b v).DualFG
       (LinearMap.id : Module.Dual ℝ (n → ℝ) →ₗ[ℝ] Module.Dual ℝ (n → ℝ)) :=
-    ⟨Finset.univ.image (fun i : I ↦ LinearMap.proj i.1 ∘ₗ A.mulVecLin), by
+    ⟨Finset.univ.image (fun i : I ↦ LinearMap.proj i.val ∘ₗ A.mulVecLin), by
       rw [Finset.coe_image, Finset.coe_univ, Set.image_univ]; rfl⟩
   exact hdual.fg
 
@@ -403,7 +408,7 @@ private lemma ker_activeZero_eq_span_of_isExtremalRayGen {m n : Type*} [Finite m
     refine Submodule.mem_span_singleton.mpr ⟨(t - 1) / ε, ?_⟩
     ext j; have hj := congr_fun ht j; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hj ⊢
     have hε_ne : ε ≠ 0 := hε_pos.ne'; field_simp; linarith
-  · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]; ext i; exact i.2.2
+  · rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]; ext i; exact i.property.2
 
 private lemma exists_cofactor_ray_of_extremalRayGen {m n : Type*} [Finite m] [Fintype n]
     [DecidableEq n] [Nonempty n] {A : Matrix m n ℤ} {b : m → ℤ} {v r₀ : n → ℝ}
@@ -425,23 +430,23 @@ private lemma exists_cofactor_ray_of_extremalRayGen {m n : Type*} [Finite m] [Fi
   have hrank_M₀ : Module.finrank ℝ (Submodule.span ℝ (Set.range M₀)) = N - 1 := by
     have hr := LinearMap.finrank_range_add_finrank_ker M₀.mulVecLin
     rw [hker_M₀, finrank_span_singleton hr₀.ne_zero, Module.finrank_pi] at hr
-    have hrt : M₀ᵀ.rank = M₀.rank := M₀.rank_transpose
-    have hcol : M₀ᵀ.col = M₀ := by ext i j; rfl
-    change Module.finrank ℝ (LinearMap.range M₀ᵀ.mulVecLin) =
-      Module.finrank ℝ (LinearMap.range M₀.mulVecLin) at hrt
-    rw [Matrix.range_mulVecLin, hcol] at hrt; omega
+    have hrank_eq : Module.finrank ℝ (LinearMap.range M₀.mulVecLin) =
+        Module.finrank ℝ (Submodule.span ℝ (Set.range M₀)) := by
+      rw [Matrix.range_mulVecLin, Matrix.finrank_span_range_col, ← Matrix.finrank_span_range_row]
+      rfl
+    omega
   obtain ⟨b_set, hb_sub, hb_span, hb_li⟩ := exists_linearIndependent ℝ (Set.range M₀)
   let _ : Fintype b_set := ((Set.finite_range M₀).subset hb_sub).fintype
   have hcard_b : Fintype.card b_set = N - 1 := by
     have h1 := finrank_span_eq_card hb_li
     rw [Subtype.range_coe, hb_span, hrank_M₀] at h1; exact h1.symm
   let eb : Fin (N - 1) ≃ b_set := (Fintype.equivFinOfCardEq hcard_b).symm
-  choose g hg using fun x : b_set ↦ hb_sub x.2
-  have hg_inj : Function.Injective (fun p : Fin (N - 1) ↦ (g (eb p)).1) := fun p₁ p₂ heq ↦
+  choose g hg using fun x : b_set ↦ hb_sub x.property
+  have hg_inj : Function.Injective (fun p : Fin (N - 1) ↦ (g (eb p)).val) := fun p₁ p₂ heq ↦
     eb.injective (Subtype.ext (by rw [← hg (eb p₁), ← hg (eb p₂), Subtype.ext heq]))
-  let eK : Fin (N - 1) ↪ m := ⟨fun p ↦ (g (eb p)).1, hg_inj⟩
+  let eK : Fin (N - 1) ↪ m := ⟨fun p ↦ (g (eb p)).val, hg_inj⟩
   have heK_I₀ : ∀ p : Fin (N - 1), (AR *ᵥ v) (eK p) = bR (eK p) ∧ (AR *ᵥ r₀) (eK p) = 0 :=
-    fun p ↦ (g (eb p)).2
+    fun p ↦ (g (eb p)).property
   have hrows : (fun p : Fin (N - 1) ↦ AR (eK p)) = fun p ↦ (eb p : n → ℝ) :=
     funext fun p ↦ funext fun j ↦ congr_fun (hg (eb p)) j
   have hli_eK : LinearIndependent ℝ (fun p : Fin (N - 1) ↦ AR (eK p)) := by
@@ -449,7 +454,7 @@ private lemma exists_cofactor_ray_of_extremalRayGen {m n : Type*} [Finite m] [Fi
   have hspan_eK : Submodule.span ℝ (Set.range fun p : Fin (N - 1) ↦ AR (eK p)) =
       Submodule.span ℝ (Set.range M₀) := by
     rw [hrows]; have hrange : Set.range (fun p : Fin (N - 1) ↦ (eb p : n → ℝ)) = b_set := by
-      ext x; exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ (eb p).2, fun hx ↦ ⟨eb.symm ⟨x, hx⟩, by simp⟩⟩
+      ext x; exact ⟨fun ⟨p, hp⟩ ↦ hp ▸ (eb p).property, fun hx ↦ ⟨eb.symm ⟨x, hx⟩, by simp⟩⟩
     rw [hrange, hb_span]
   let en : Fin ((N - 1) + 1) ≃ n := (Fintype.equivFinOfCardEq hN_add.symm).symm
   let augMat : (n → ℤ) → Matrix (Fin ((N - 1) + 1)) (Fin ((N - 1) + 1)) ℤ :=
@@ -595,7 +600,7 @@ theorem eq_or_exists_ray_of_mem_extremePoints_integerHull
         PointedCone.IsFaceOf (PointedCone.hull ℝ {(fun j ↦ (r j : ℝ))})
           (PointedCone.dual (LinearMap.id : Module.Dual ℝ (n → ℝ) →ₗ[ℝ] Module.Dual ℝ (n → ℝ))
             (Set.range fun i : {i : m // ((A.map (Int.cast : ℤ → ℝ)) *ᵥ v) i = b i} ↦
-              LinearMap.proj i.1 ∘ₗ (A.map (Int.cast : ℤ → ℝ)).mulVecLin))) := by
+              LinearMap.proj i.val ∘ₗ (A.map (Int.cast : ℤ → ℝ)).mulVecLin))) := by
   classical
   set AR : Matrix m n ℝ := A.map (Int.cast : ℤ → ℝ); set bR : m → ℝ := fun i ↦ (b i : ℝ)
   set Cv := AR.vertexCone bR v
@@ -633,15 +638,15 @@ theorem eq_or_exists_ray_of_mem_extremePoints_integerHull
     have hy₀_K : y₀ ∈ K := mem_activeCone_iff.mpr fun i hi ↦ by
       have hzi := hz_Cv i hi; simp [y₀, Matrix.mulVec_sub]; linarith
     let I := {i : m // (AR *ᵥ v) i = bR i}; let _ := Fintype.ofFinite I
-    let φ : I → Module.Dual ℝ (n → ℝ) := fun i ↦ LinearMap.proj i.1 ∘ₗ AR.mulVecLin
+    let φ : I → Module.Dual ℝ (n → ℝ) := fun i ↦ LinearMap.proj i.val ∘ₗ AR.mulVecLin
     let S₀ : Finset I := Finset.univ.filter fun i : I ↦ φ i y₀ = 0
     let ψ : Module.Dual ℝ (n → ℝ) := ∑ i ∈ S₀, φ i
-    have hψ_apply : ∀ y : n → ℝ, ψ y = ∑ i ∈ S₀, (AR *ᵥ y) i.1 := fun y ↦ by
+    have hψ_apply : ∀ y : n → ℝ, ψ y = ∑ i ∈ S₀, (AR *ᵥ y) i.val := fun y ↦ by
       simp [ψ, φ, LinearMap.sum_apply]
     let F : PointedCone ℝ (n → ℝ) := K ⊓ PointedCone.ofSubmodule (LinearMap.ker ψ)
     have hsupp : K.IsSupportingFunctional ψ F :=
       ⟨fun y hy ↦ (hψ_apply y).symm ▸ Finset.sum_nonneg fun i _ ↦
-        (mem_activeCone_iff.mp hy) i.1 i.2, rfl⟩
+        (mem_activeCone_iff.mp hy) i.val i.property, rfl⟩
     have hF_face : F.IsFaceOf K := hsupp.isFaceOf
     have hF_sal : (F : ConvexCone ℝ (n → ℝ)).Salient := fun x hx hne hneg ↦
       salient_activeCone hv x (hF_face.le hx) hne (hF_face.le hneg)
@@ -684,7 +689,7 @@ theorem eq_or_exists_ray_of_mem_extremePoints_integerHull
             have hψ_r₀ : ψ r₀ = 0 := (hsupp.mem_face_iff hr₀_K_ext.mem).mp hr₀_F
             rw [hψ_apply] at hψ_r₀
             have hz_all := (Finset.sum_eq_zero_iff_of_nonneg fun idx _ ↦
-              (mem_activeCone_iff.mp hr₀_K_ext.mem) idx.1 idx.2).mp hψ_r₀
+              (mem_activeCone_iff.mp hr₀_K_ext.mem) idx.val idx.property).mp hψ_r₀
             linarith [hz_all ⟨i, hi⟩ hi_S₀]
           · exact hlt
         have hy₀_int : bR i - (AR *ᵥ z) i = ((b i - (A *ᵥ z_int) i : ℤ) : ℝ) := by

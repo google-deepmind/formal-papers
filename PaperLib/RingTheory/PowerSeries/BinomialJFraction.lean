@@ -32,6 +32,12 @@ in `R⟦X⟧` under standard Lean axioms:
 * `PowerSeries.IsStandardSFrac`, `PowerSeries.toStandardSFrac`,
   `PowerSeries.eq_of_sFraction_eq_of_standard`, `PowerSeries.coeff_sFraction_mono`,
   `PowerSeries.sFraction_wall_diff_eq`
+
+## References
+
+* Alan D. Sokal, James Walrad, *Continued-fraction characterization of Stieltjes moment
+  sequences with support in $[\xi, \infty)$*, arXiv:2404.12131 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

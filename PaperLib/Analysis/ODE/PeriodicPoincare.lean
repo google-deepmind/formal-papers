@@ -605,7 +605,7 @@ theorem exists_isNonautPeriodicODESol_closedBall_of_inner_nonpos [FiniteDimensio
         (radialProj c R z) (radialProj_mem_closedBall hR.le z)
       have h2 := (lipschitzWith_one_radialProj c hR.le).dist_le_mul y z
       simp only [NNReal.coe_one, one_mul] at h2
-      exact h1.trans (mul_le_mul_of_nonneg_left h2 L.2)
+      exact h1.trans (mul_le_mul_of_nonneg_left h2 L.val_nonneg)
   have hK_inv : ∀ x : ℝ → E, ContinuousOn x (Icc 0 ω) → x 0 ∈ closedBall c R →
       IsNonautODESolOn fExt x (Icc 0 ω) → ∀ t ∈ Icc 0 ω, x t ∈ closedBall c R :=
     fun x hx_cont hx0 hx_sol ↦

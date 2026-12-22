@@ -10,7 +10,10 @@ public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 public import TauCeti.AlgebraicTopology.SerreClass.Torsion
 
 import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.CategoryTheory.ObjectProperty
+import TauCeti.CategoryTheory.ObjectProperty.Equivalence
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+import TauCeti.CategoryTheory.ObjectProperty.Small
 import TauCeti.CategoryTheory.ObjectProperty.Kernels
 
 /-!
@@ -88,7 +91,8 @@ theorem isWeakSerreClass_iff :
     P.IsWeakSerreClass ↔
       P.IsClosedUnderIsomorphisms ∧ P.ContainsZero ∧ P.IsClosedUnderKernels ∧
         P.IsClosedUnderCokernels ∧ P.IsClosedUnderExtensions :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩,
+  ⟨fun h ↦ ⟨h.toIsClosedUnderIsomorphisms, h.toContainsZero, h.toIsClosedUnderKernels,
+      h.toIsClosedUnderCokernels, h.toIsClosedUnderExtensions⟩,
     fun ⟨h₁, h₂, h₃, h₄, h₅⟩ ↦
       { toIsClosedUnderIsomorphisms := h₁, toContainsZero := h₂, toIsClosedUnderKernels := h₃,
         toIsClosedUnderCokernels := h₄, toIsClosedUnderExtensions := h₅ }⟩

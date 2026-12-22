@@ -40,6 +40,12 @@ axioms:
 
 - Gurvich (1975), *USSR Comput. Math. Math. Phys.* 15(2), 74–87; Gurvich (1989), *Soviet Math.
   Dokl.* 38(3), 597–602; Danilov and Sotskov (2002), *Social Choice Mechanisms*, Springer
+
+## References
+
+* Bogdan Butyrin, Vladimir Gurvich, Anton Lutsenko, Mariya Naumova, Maxim Peskin, *A
+  counterexample to conjecture "Catch 22"*, arXiv:2406.14587 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

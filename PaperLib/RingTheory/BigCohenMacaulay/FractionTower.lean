@@ -472,8 +472,9 @@ private lemma exists_perfectoid_untilt_of_perfect_complete {p : ℕ} [Fact p.Pri
   have hξ'_rad : ξ'.coeff 0 ∈ (Ideal.span {tS}).radical := by
     rw [hξ'_coeff0]; exact Ideal.le_radical (Ideal.subset_span rfl)
   let A' := WittVector p S ⧸ Ideal.span {ξ'}
+  have : IsAdicComplete (Ideal.span {ξ'.coeff 0}) S := hξ'_coeff0.symm ▸ hS_comp
   have hA'_perf : TauCeti.Perfectoid.IsIntegralPerfectoid p A' :=
-    hξ'_dist.isIntegralPerfectoid_quotient hξ'_rad
+    hξ'_dist.isIntegralPerfectoid_quotient
   have hA'_notUnit : Fact ¬IsUnit (p : A') :=
     hξ'_dist.fact_not_isUnit_natCast_quotient hξ'_rad
   have hA'_nt : Nontrivial A' := by
@@ -876,8 +877,11 @@ private lemma exists_charP_fraction_limit {p : ℕ} [Fact p.Prime] {A' : Type u}
     isSMulRegular_coeff_zero_of_ker_fontaineTheta hA'p hξ
   have hS'w_nt : Nontrivial (S' ⧸ Ideal.span {w}) := by
     have : Nontrivial (ModP A' p) := inferInstance
+    have hmap : (Ideal.span {ξ}).map (WittVector.constantCoeff : WittVector p S' →+* S') =
+        Ideal.span {w} := by
+      rw [Ideal.map_span, Set.image_singleton, WittVector.constantCoeff_apply]
     let eMod : ModP (WittVector p S' ⧸ Ideal.span {ξ}) p ≃+* S' ⧸ Ideal.span {w} :=
-      hξ_dist.modPQuotientEquiv
+      (Ideal.span {ξ}).wittVectorQuotientPEquiv.trans (Ideal.quotEquivOfEq hmap)
     let hModA : ModP (WittVector p S' ⧸ Ideal.span {ξ}) p ≃+* ModP A' p :=
       Ideal.quotientEquiv _ _ eA' (by rw [Ideal.map_span, Set.image_singleton, map_natCast])
     exact (hModA.symm.trans eMod).symm.toEquiv.nontrivial

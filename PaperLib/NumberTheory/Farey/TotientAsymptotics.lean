@@ -446,9 +446,11 @@ private lemma moebiusDiv_mul_zeta_apply {q : ℕ} (hq : 1 ≤ q) :
       have h := congrArg (fun f : ArithmeticFunction ℤ ↦ f q)
         ArithmeticFunction.coe_totient_eq_id_mul_moebius
       rw [mul_comm] at h
-      simpa using h
+      simp
     have hR := congrArg (Int.cast (R := ℝ)) hZ
-    simpa [ArithmeticFunction.mul_apply] using hR
+    rw [ArithmeticFunction.mul_apply] at hR
+    push_cast at hR
+    exact hR
   rw [ArithmeticFunction.mul_apply, htot, Finset.sum_div]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
   rcases Nat.mem_divisorsAntidiagonal.mp hp with ⟨hpq, _⟩
@@ -506,7 +508,7 @@ private lemma sum_Icc_totient_eq_summatory_id {M Q : ℕ} (hMQ : M ≤ Q) :
           ((ArithmeticFunction.totient : ArithmeticFunction ℤ) : ArithmeticFunction ℝ) (M : ℝ) := by
       rw [hint, ArithmeticFunction.summatory_intCoe]
     rw [ArithmeticFunction.coe_totient_eq_id_mul_moebius, mul_comm] at hreal
-    simpa [ArithmeticFunction.intCoe_mul] using hreal
+    simp
   rw [hlhs, ArithmeticFunction.summatory_mul_eq_sum_mul_summatory, Nat.floor_natCast]
   have hterm : ∑ d ∈ Finset.Icc 1 M,
         ((μ : ArithmeticFunction ℝ) d) *

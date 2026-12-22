@@ -14,7 +14,8 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Complex.LaplaceTransform
+import TauCeti.Analysis.LaplaceTransform.Truncated
+import Mathlib.Analysis.Complex.LocallyUniformLimit
 
 /-!
 # Ultra-Local Models, Intelligent Proportional Controllers, and Operational Laplace Identities
@@ -60,6 +61,12 @@ This module develops the continuous-time foundations of SISO first-order model-f
 * `Dynamics.laplaceTransform`, `Dynamics.laplaceTransform_def`, `Dynamics.laplaceTransform_apply`,
   `Dynamics.laplaceTransform_ultraLocal_eq`, `Dynamics.laplaceTransform_ultraLocal_deriv_eq`.
 * `Dynamics.exists_ipControl_sin_witness_and_sharpness`.
+
+## References
+
+* Ouassim Bara, Mohammad Olama, Seddik Djouadi, Teja Kuruganti, Michel Fliess, et al.,
+  *Model-free Load Control for High Penetration of Solar Photovoltaic Generation*,
+  arXiv:1707.02518 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

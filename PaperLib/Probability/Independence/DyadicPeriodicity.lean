@@ -69,6 +69,12 @@ variables.
   `ProbabilityTheory.not_iIndepFun_dyadicRademacher_drop_step_witness`,
   `ProbabilityTheory.not_iIndepFun_dyadicRademacher_drop_intra_witness`: canonical dyadic Rademacher
   positive witness and hypothesis-sharpness counterexamples on `(unitInterval, volume)`.
+
+## References
+
+* Christoph Aistleitner, Lorenz Frühwirth, Joscha Prochno, *Diophantine conditions in the law of
+  the iterated logarithm for lacunary systems*, arXiv:2310.20257 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -329,7 +335,7 @@ lemma fractMul_one_right (m : ℕ) : fractMul m 1 = 0 :=
 /-- `unitInterval.fractMul m` is Borel measurable for every `m : ℕ`. -/
 @[fun_prop]
 theorem measurable_fractMul (m : ℕ) : Measurable (fractMul m) :=
-  Measurable.subtype_mk (measurable_fract.comp (measurable_const.mul measurable_subtype_coe))
+  Measurable.subtype_mk (measurable_fract.comp (measurable_const.mul measurable_subtypeVal))
 
 private lemma cellIdx_eq_and_ne_one_iff {m j : ℕ} (hj : j < m) (x : I) :
     (TauCeti.unitInterval.cellIdx m x = j ∧ x ≠ 1) ↔
@@ -345,12 +351,12 @@ private lemma cellIdx_eq_and_ne_one_iff {m j : ℕ} (hj : j < m) (x : I) :
     linarith [h.2]
   · have hjm : j = m - 1 := by omega
     subst hjm
-    rw [TauCeti.unitInterval.cellIdx_eq_sub_one_iff hm]
+    rw [TauCeti.unitInterval.cellIdx_eq_sub_one_iff x]
     have htop : (((m - 1 : ℕ) : ℝ) + 1) / (m : ℝ) = 1 := by
       have hcast : ((m - 1 : ℕ) : ℝ) + 1 = (m : ℝ) := by exact_mod_cast Nat.sub_add_cancel hm
       rw [hcast, div_self hmR.ne']
     rw [htop]
-    refine ⟨fun ⟨hlo, hne⟩ ↦ ⟨hlo, lt_of_le_of_ne x.2.2 (fun h ↦ hne (Subtype.ext h))⟩,
+    refine ⟨fun ⟨hlo, hne⟩ ↦ ⟨hlo, lt_of_le_of_ne x.property.2 (fun h ↦ hne (Subtype.ext h))⟩,
       fun ⟨hlo, hlt⟩ ↦ ⟨hlo, fun h ↦ hlt.ne (congrArg Subtype.val h)⟩⟩
 
 /-- Restricting `volume` on `unitInterval` to a single `m`-equipartition cell
@@ -390,13 +396,13 @@ theorem map_fractMul_restrict_cellIdx {m j : ℕ} (hj : j < m) :
       have hfx : fractMul m x = y := Subtype.ext hy_eq.symm
       exact ⟨x, ⟨⟨hfx ▸ hys, hx_cell.1⟩, hx_cell.2⟩, rfl⟩
   have hs_img : MeasurableSet (Subtype.val '' s) :=
-    unitInterval.measurableEmbedding_coe.measurableSet_image' hs
+    measurableEmbedding_subtypeVal.measurableSet_image' hs
   have hmap := congrArg (fun μ : Measure ℝ ↦ μ (Subtype.val '' s))
     (MeasureTheory.map_fract_mul_restrict_Ico hj)
   simp only [Measure.map_apply hmeas_T hs_img, Measure.restrict_apply (hmeas_T hs_img),
     _root_.smul_apply, smul_eq_mul, Measure.restrict_apply hs_img] at hmap
   have hinter : Subtype.val '' s ∩ Set.Icc (0 : ℝ) 1 = Subtype.val '' s :=
-    Set.inter_eq_left.mpr (by rintro _ ⟨y, _, rfl⟩; exact y.2)
+    Set.inter_eq_left.mpr (by rintro _ ⟨y, _, rfl⟩; exact y.property)
   rw [himg, hmap, hinter, ← unitInterval.volume_apply]
 
 /-- For every `0 < m`, `unitInterval.fractMul m` preserves `volume` on `unitInterval`. -/
@@ -458,10 +464,10 @@ theorem integrable_unitInterval_mul_iff_of_periodic_one {E : Type*} [NormedAddCo
     {f : ℝ → E} (hper : Function.Periodic f 1) {M : ℕ} (hM : 0 < M) :
     Integrable (fun x : I ↦ f ((M : ℝ) * (x : ℝ))) volume ↔
       Integrable (fun x : I ↦ f (x : ℝ)) volume := by
-  have h1 := unitInterval.measurePreserving_coe.integrable_comp_emb
-    unitInterval.measurableEmbedding_coe (g := fun r : ℝ ↦ f ((M : ℝ) * r))
-  have h2 := unitInterval.measurePreserving_coe.integrable_comp_emb
-    unitInterval.measurableEmbedding_coe (g := f)
+  have h1 := unitInterval.measurePreserving_subtypeVal.integrable_comp_emb
+    unitInterval.measurableEmbedding_subtypeVal (g := fun r : ℝ ↦ f ((M : ℝ) * r))
+  have h2 := unitInterval.measurePreserving_subtypeVal.integrable_comp_emb
+    unitInterval.measurableEmbedding_subtypeVal (g := f)
   exact h1.trans ((integrableOn_mul_Icc_iff_of_periodic_one hper hM).trans h2.symm)
 
 /-- **Integer dilation integral invariance on `unitInterval`**: for any `1`-periodic `f : ℝ → E`
@@ -550,7 +556,7 @@ theorem indepFun_cellIdx_periodic {α : Type*} [MeasurableSpace α] {m : ℕ} (h
     IndepFun (TauCeti.unitInterval.cellIdx m) (fun x : I ↦ f (x : ℝ)) volume := by
   have hmR : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
   let g : I → α := fun u ↦ f ((u : ℝ) / (m : ℝ))
-  have hg_meas : Measurable g := hf.comp (measurable_subtype_coe.div_const (m : ℝ))
+  have hg_meas : Measurable g := hf.comp (measurable_subtypeVal.div_const (m : ℝ))
   have heq : (fun x : I ↦ f (x : ℝ)) = g ∘ unitInterval.fractMul m := by
     funext x
     dsimp only [g, Function.comp_apply]
@@ -884,7 +890,8 @@ private lemma map_finsetSum_insert_eq_conv {ι Ω : Type*} [DecidableEq ι] [Mea
       (P.map (X a)) ∗ (P.map (fun ω ↦ ∑ j ∈ t, X j ω)) := by
   let a' : ↑(insert a t) := ⟨a, Finset.mem_insert_self a t⟩
   let emb : ↑t ↪ ↑(insert a t) :=
-    ⟨fun j ↦ ⟨j.1, Finset.mem_insert_of_mem j.2⟩, fun j₁ j₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+    ⟨fun j ↦ ⟨j.val, Finset.mem_insert_of_mem j.property⟩,
+      fun j₁ j₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
   let t' : Finset ↑(insert a t) := Finset.univ.map emb
   have ha'_notMem : a' ∉ t' := by
     simp only [t', Finset.mem_map, Finset.mem_univ, true_and, not_exists]
@@ -892,7 +899,7 @@ private lemma map_finsetSum_insert_eq_conv {ι Ω : Type*} [DecidableEq ι] [Mea
     exact ha (Subtype.mk.inj hEq ▸ hj)
   have hind_sum : IndepFun (∑ j ∈ t', ((insert a t).restrict X) j)
       (((insert a t).restrict X) a') P :=
-    hX.indepFun_finsetSum_of_notMem₀ (fun i ↦ hX_meas i.1 i.2) ha'_notMem
+    hX.indepFun_finsetSum_of_notMem₀ (fun i ↦ hX_meas i.val i.property) ha'_notMem
   have hsum_eq : (fun ω ↦ (∑ j ∈ t', ((insert a t).restrict X) j) ω) =
       fun ω ↦ ∑ j ∈ t, X j ω := by
     funext ω
@@ -923,10 +930,10 @@ theorem kolmogorovSmirnovDist_finsetSum_le {ι Ω Ω' : Type*} [MeasurableSpace 
     simp [Measure.map_const, measure_univ, kolmogorovSmirnovDist_self]
   | insert a t ha ih =>
     have hX_t : iIndepFun (t.restrict X) P :=
-      hX.precomp (g := fun j : ↑t ↦ (⟨j.1, Finset.mem_insert_of_mem j.2⟩ : ↑(insert a t)))
+      hX.precomp (g := fun j : ↑t ↦ (⟨j.val, Finset.mem_insert_of_mem j.property⟩ : ↑(insert a t)))
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     have hY_t : iIndepFun (t.restrict Y) P' :=
-      hY.precomp (g := fun j : ↑t ↦ (⟨j.1, Finset.mem_insert_of_mem j.2⟩ : ↑(insert a t)))
+      hY.precomp (g := fun j : ↑t ↦ (⟨j.val, Finset.mem_insert_of_mem j.property⟩ : ↑(insert a t)))
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     have hX_conv := map_finsetSum_insert_eq_conv ha hX hX_meas
     have hY_conv := map_finsetSum_insert_eq_conv ha hY hY_meas
@@ -981,7 +988,7 @@ theorem kolmogorovSmirnovDist_finsetSum_gaussianReal_le {ι Ω : Type*} [Measura
     simp [Measure.map_const, measure_univ, gaussianReal_zero_var, kolmogorovSmirnovDist_self]
   | insert a t ha ih =>
     have hX_t : iIndepFun (t.restrict X) P :=
-      hX.precomp (g := fun j : ↑t ↦ (⟨j.1, Finset.mem_insert_of_mem j.2⟩ : ↑(insert a t)))
+      hX.precomp (g := fun j : ↑t ↦ (⟨j.val, Finset.mem_insert_of_mem j.property⟩ : ↑(insert a t)))
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     have hX_conv := map_finsetSum_insert_eq_conv ha hX hX_meas
     rw [hX_conv, Finset.sum_insert ha, Finset.sum_insert ha, Finset.sum_insert ha,
@@ -1187,7 +1194,7 @@ theorem map_dyadicRademacher_eq_rademacherMeasure (n : ℕ) :
     rw [Measure.map_congr (dyadicRademacher_ae_eq_wave n)]
     simp_rw [hwave_eq]
     exact MeasureTheory.map_unitInterval_mul_of_periodic_one
-      ((measurable_dyadicRademacherWave 0).comp measurable_subtype_coe).aemeasurable
+      ((measurable_dyadicRademacherWave 0).comp measurable_subtypeVal).aemeasurable
       hper0 (Nat.two_pow_pos n)
   rw [hmap_n, ← Measure.map_congr (dyadicRademacher_ae_eq_wave 0)]
   refine Measure.ext fun s hs ↦ ?_

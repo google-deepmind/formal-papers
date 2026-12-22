@@ -27,9 +27,9 @@ Building on `PaperLib.GroupTheory.Coxeter.ParabolicChambers`, this module establ
 * D. Blessenohl, C. Hohlweg, M. Schocker (2005), *A symmetry of the descent algebra of a finite
   Coxeter group*, Adv. Math. 193(2), 416--437, Main Theorem and Section 3.
 *
-  (`\label{sec:coxeter-parabolic-symmetry}`):
-  * `\label{thm:coxeter-parabolic-fixed-sum-symm}`: `PaperLib.Coxeter.parabolicFixedSum_symm`.
-  * `\label{thm:coxeter-parabolic-fixed-count-conj}`:
+:
+  * `PaperLib.Coxeter.parabolicFixedSum_symm`.
+  *
     `PaperLib.Coxeter.parabolicFixedCount_conj_parabolic`.
 -/
 
@@ -44,7 +44,7 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 private noncomputable def cosetCentralizerTerm (Q₀ : Subgroup W) (u r : W) : ℕ := by
   classical
   exact if parabolicCore Q₀ r ⊓ parabolicClosure cs {r} = ⊥ then
-    Nat.card {a : Q₀ // (u * a.1) * r = r * (u * a.1)}
+    Nat.card {a : Q₀ // (u * a.val) * r = r * (u * a.val)}
   else 0
 
 /-- **Coset Bijection Identity**: for parabolic subgroups `R, Q` and `u ∈ Q ∩ N_W(R)`
@@ -54,24 +54,24 @@ private lemma sum_coset_parabolicFixedCount [Finite W] {R Q : Subgroup W}
     [Fintype (Q ⊓ R : Subgroup W)] [Fintype R]
     (hR : IsParabolic cs R) (hQ : IsParabolic cs Q) {u : W}
     (huQ : u ∈ Q) (huN : u ∈ Subgroup.normalizer (R : Set W)) :
-    ∑ a : (Q ⊓ R : Subgroup W), parabolicFixedCount cs R (u * a.1) =
-      ∑ r : R, cosetCentralizerTerm cs (Q ⊓ R) u r.1 := by
+    ∑ a : (Q ⊓ R : Subgroup W), parabolicFixedCount cs R (u * a.val) =
+      ∑ r : R, cosetCentralizerTerm cs (Q ⊓ R) u r.val := by
   classical
   have hChFin : (parabolicChambers cs R).Finite := parabolicChambers_finite cs R
   let _ : Fintype (parabolicChambers cs R) := hChFin.fintype
   obtain ⟨φ, rfl⟩ := (isParabolic_iff_exists_dualStabilizer cs).mp hQ
   let Q₀ : Subgroup W := cs.dualStabilizer φ ⊓ R
-  have hua_norm : ∀ a : Q₀, u * a.1 ∈ Subgroup.normalizer (R : Set W) := fun a ↦
-    mul_mem huN (Subgroup.le_normalizer a.2.2)
-  have hua_fix : ∀ a : Q₀, cs.dualRepresentation (u * a.1) φ = φ := fun a ↦
-    cs.mem_dualStabilizer_iff.mp (mul_mem huQ a.2.1)
-  have hlhs : ∑ a : Q₀, parabolicFixedCount cs R (u * a.1) =
+  have hua_norm : ∀ a : Q₀, u * a.val ∈ Subgroup.normalizer (R : Set W) := fun a ↦
+    mul_mem huN (Subgroup.le_normalizer a.property.2)
+  have hua_fix : ∀ a : Q₀, cs.dualRepresentation (u * a.val) φ = φ := fun a ↦
+    cs.mem_dualStabilizer_iff.mp (mul_mem huQ a.property.1)
+  have hlhs : ∑ a : Q₀, parabolicFixedCount cs R (u * a.val) =
       Nat.card {p : parabolicChambers cs R × Q₀ //
-        actSignPattern cs (u * p.2.1) p.1.1 = p.1.1} := by
+        actSignPattern cs (u * p.2.val) p.1.val = p.1.val} := by
     let _ := Fintype.ofFinite
-      {p : parabolicChambers cs R × Q₀ // actSignPattern cs (u * p.2.1) p.1.1 = p.1.1}
-    have hsum : ∀ a : Q₀, parabolicFixedCount cs R (u * a.1) =
-        Nat.card {C : parabolicChambers cs R // actSignPattern cs (u * a.1) C.1 = C.1} :=
+      {p : parabolicChambers cs R × Q₀ // actSignPattern cs (u * p.2.val) p.1.val = p.1.val}
+    have hsum : ∀ a : Q₀, parabolicFixedCount cs R (u * a.val) =
+        Nat.card {C : parabolicChambers cs R // actSignPattern cs (u * a.val) C.val = C.val} :=
       fun a ↦ (card_fixedChambers_eq_parabolicFixedCount cs hR (hua_norm a)).symm
     simp_rw [hsum, Nat.card_eq_fintype_card]
     rw [← Fintype.card_sigma]
@@ -82,103 +82,107 @@ private lemma sum_coset_parabolicFixedCount [Finite W] {R Q : Subgroup W}
         left_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl
         right_inv := fun ⟨(_, _), _⟩ ↦ rfl }
   let X := {p : parabolicChambers cs R × R //
-    chamberProj cs R φ (actSignPattern cs p.2.1 p.1.1) = p.1.1}
+    chamberProj cs R φ (actSignPattern cs p.2.val p.1.val) = p.1.val}
   let toCh : X → parabolicChambers cs R := fun p ↦
-    ⟨actSignPattern cs p.1.2.1 p.1.1.1,
-      actSignPattern_mem_parabolicChambers cs (Subgroup.le_normalizer p.1.2.2) p.1.1.2⟩
+    ⟨actSignPattern cs p.val.2.val p.val.1.val,
+      actSignPattern_mem_parabolicChambers cs
+          (Subgroup.le_normalizer p.val.2.property) p.val.1.property⟩
   let ofCh : parabolicChambers cs R → X := fun C' ↦
-    let C := chamberProj cs R φ C'.1
-    have hC : C ∈ parabolicChambers cs R := chamberProj_mem_parabolicChambers cs R φ C'.2
-    let r := Classical.choose (parabolicChambers_simply_transitive cs hR hC C'.2)
-    have hr : actSignPattern cs r.1 C = C'.1 :=
-      (Classical.choose_spec (parabolicChambers_simply_transitive cs hR hC C'.2)).1
+    let C := chamberProj cs R φ C'.val
+    have hC : C ∈ parabolicChambers cs R := chamberProj_mem_parabolicChambers cs R φ C'.property
+    let r := Classical.choose (parabolicChambers_simply_transitive cs hR hC C'.property)
+    have hr : actSignPattern cs r.val C = C'.val :=
+      (Classical.choose_spec (parabolicChambers_simply_transitive cs hR hC C'.property)).1
     ⟨(⟨C, hC⟩, r), by rw [hr]⟩
   have hΨ_bij : Function.Bijective toCh := by
     refine Function.bijective_iff_has_inverse.mpr ⟨ofCh, fun p ↦ ?_, fun C' ↦ ?_⟩
     · refine Subtype.ext (Prod.ext (Subtype.ext ?_) ?_)
-      · change chamberProj cs R φ (actSignPattern cs p.1.2.1 p.1.1.1) = p.1.1.1
-        exact p.2
-      · have hC : chamberProj cs R φ (actSignPattern cs p.1.2.1 p.1.1.1) ∈
-            parabolicChambers cs R := p.2.symm ▸ p.1.1.2
+      · change chamberProj cs R φ (actSignPattern cs p.val.2.val p.val.1.val) = p.val.1.val
+        exact p.property
+      · have hC : chamberProj cs R φ (actSignPattern cs p.val.2.val p.val.1.val) ∈
+            parabolicChambers cs R := p.property.symm ▸ p.val.1.property
         have hspec := Classical.choose_spec
-          (parabolicChambers_simply_transitive cs hR hC (toCh p).2)
-        have hp_act : actSignPattern cs p.1.2.1
-            (chamberProj cs R φ (actSignPattern cs p.1.2.1 p.1.1.1)) = (toCh p).1 := by
-          rw [p.2]
-        exact (hspec.2 p.1.2 hp_act).symm
+          (parabolicChambers_simply_transitive cs hR hC (toCh p).property)
+        have hp_act : actSignPattern cs p.val.2.val
+            (chamberProj cs R φ (actSignPattern cs p.val.2.val p.val.1.val)) = (toCh p).val := by
+          rw [p.property]
+        exact (hspec.2 p.val.2 hp_act).symm
     · refine Subtype.ext ?_
       exact (Classical.choose_spec
         (parabolicChambers_simply_transitive cs hR
-          (chamberProj_mem_parabolicChambers cs R φ C'.2) C'.2)).1
+          (chamberProj_mem_parabolicChambers cs R φ C'.property) C'.property)).1
   let Ψ : X ≃ parabolicChambers cs R := Equiv.ofBijective toCh hΨ_bij
   have hΨ_fix : ∀ (p : X) (a : Q₀),
-      actSignPattern cs (u * a.1) (Ψ p).1 = (Ψ p).1 ↔
-        actSignPattern cs (u * a.1) p.1.1.1 = p.1.1.1 ∧
-          (u * a.1) * p.1.2.1 = p.1.2.1 * (u * a.1) := by
+      actSignPattern cs (u * a.val) (Ψ p).val = (Ψ p).val ↔
+        actSignPattern cs (u * a.val) p.val.1.val = p.val.1.val ∧
+          (u * a.val) * p.val.2.val = p.val.2.val * (u * a.val) := by
     intro p a
-    let q := u * a.1
+    let q := u * a.val
     have hqN : q ∈ Subgroup.normalizer (R : Set W) := hua_norm a
     have hqφ : cs.dualRepresentation q φ = φ := hua_fix a
     constructor
     · intro hfix
-      have hfix' : actSignPattern cs q (actSignPattern cs p.1.2.1 p.1.1.1) =
-          actSignPattern cs p.1.2.1 p.1.1.1 := hfix
-      have hCfix : actSignPattern cs q p.1.1.1 = p.1.1.1 := by
-        calc actSignPattern cs q p.1.1.1
-            = actSignPattern cs q (chamberProj cs R φ (actSignPattern cs p.1.2.1 p.1.1.1)) := by
-                rw [p.2]
+      have hfix' : actSignPattern cs q (actSignPattern cs p.val.2.val p.val.1.val) =
+          actSignPattern cs p.val.2.val p.val.1.val := hfix
+      have hCfix : actSignPattern cs q p.val.1.val = p.val.1.val := by
+        calc actSignPattern cs q p.val.1.val
+            = actSignPattern cs q (chamberProj cs R φ
+                (actSignPattern cs p.val.2.val p.val.1.val)) := by
+                rw [p.property]
           _ = chamberProj cs R (cs.dualRepresentation q φ)
-                (actSignPattern cs q (actSignPattern cs p.1.2.1 p.1.1.1)) :=
+                (actSignPattern cs q (actSignPattern cs p.val.2.val p.val.1.val)) :=
                 (chamberProj_normalizer_equiv cs hqN φ _).symm
-          _ = chamberProj cs R φ (actSignPattern cs p.1.2.1 p.1.1.1) := by
+          _ = chamberProj cs R φ (actSignPattern cs p.val.2.val p.val.1.val) := by
                 rw [hqφ, hfix']
-          _ = p.1.1.1 := p.2
-      have hqr_mem : q * p.1.2.1 * q⁻¹ ∈ R :=
-        (Subgroup.mem_normalizer_iff.mp hqN p.1.2.1).mp p.1.2.2
-      have hqr_act : actSignPattern cs (q * p.1.2.1 * q⁻¹) p.1.1.1 = (Ψ p).1 := by
-        calc actSignPattern cs (q * p.1.2.1 * q⁻¹) p.1.1.1
+          _ = p.val.1.val := p.property
+      have hqr_mem : q * p.val.2.val * q⁻¹ ∈ R :=
+        (Subgroup.mem_normalizer_iff.mp hqN p.val.2.val).mp p.val.2.property
+      have hqr_act : actSignPattern cs (q * p.val.2.val * q⁻¹) p.val.1.val = (Ψ p).val := by
+        calc actSignPattern cs (q * p.val.2.val * q⁻¹) p.val.1.val
             = actSignPattern cs q
-                (actSignPattern cs p.1.2.1 (actSignPattern cs q⁻¹ p.1.1.1)) := by
+                (actSignPattern cs p.val.2.val (actSignPattern cs q⁻¹ p.val.1.val)) := by
                 rw [actSignPattern_mul, actSignPattern_mul]
-          _ = actSignPattern cs q (actSignPattern cs p.1.2.1 p.1.1.1) := by
-                have hinv : actSignPattern cs q⁻¹ p.1.1.1 = p.1.1.1 := by
-                  calc actSignPattern cs q⁻¹ p.1.1.1
-                      = actSignPattern cs q⁻¹ (actSignPattern cs q p.1.1.1) := by rw [hCfix]
-                    _ = p.1.1.1 := by
+          _ = actSignPattern cs q (actSignPattern cs p.val.2.val p.val.1.val) := by
+                have hinv : actSignPattern cs q⁻¹ p.val.1.val = p.val.1.val := by
+                  calc actSignPattern cs q⁻¹ p.val.1.val
+                      = actSignPattern cs q⁻¹ (actSignPattern cs q p.val.1.val) := by rw [hCfix]
+                    _ = p.val.1.val := by
                           rw [← actSignPattern_mul, inv_mul_cancel, actSignPattern_one]
                 rw [hinv]
-          _ = (Ψ p).1 := hfix
-      obtain ⟨_, _, huniq⟩ := parabolicChambers_simply_transitive cs hR p.1.1.2 (Ψ p).2
-      have heq : q * p.1.2.1 * q⁻¹ = p.1.2.1 := congrArg Subtype.val
-        ((huniq ⟨q * p.1.2.1 * q⁻¹, hqr_mem⟩ hqr_act).trans (huniq p.1.2 rfl).symm)
+          _ = (Ψ p).val := hfix
+      obtain ⟨_, _, huniq⟩ :=
+          parabolicChambers_simply_transitive cs hR p.val.1.property (Ψ p).property
+      have heq : q * p.val.2.val * q⁻¹ = p.val.2.val := congrArg Subtype.val
+        ((huniq ⟨q * p.val.2.val * q⁻¹, hqr_mem⟩ hqr_act).trans (huniq p.val.2 rfl).symm)
       refine ⟨hCfix, ?_⟩
-      calc q * p.1.2.1 = (q * p.1.2.1 * q⁻¹) * q := by group
-        _ = p.1.2.1 * q := by rw [heq]
+      calc q * p.val.2.val = (q * p.val.2.val * q⁻¹) * q := by group
+        _ = p.val.2.val * q := by rw [heq]
     · rintro ⟨hCfix, hcomm⟩
-      calc actSignPattern cs q (actSignPattern cs p.1.2.1 p.1.1.1)
-          = actSignPattern cs (q * p.1.2.1) p.1.1.1 := (actSignPattern_mul cs _ _ _).symm
-        _ = actSignPattern cs (p.1.2.1 * q) p.1.1.1 := by rw [hcomm]
-        _ = actSignPattern cs p.1.2.1 (actSignPattern cs q p.1.1.1) := actSignPattern_mul cs _ _ _
-        _ = actSignPattern cs p.1.2.1 p.1.1.1 := by rw [hCfix]
+      calc actSignPattern cs q (actSignPattern cs p.val.2.val p.val.1.val)
+          = actSignPattern cs (q * p.val.2.val) p.val.1.val := (actSignPattern_mul cs _ _ _).symm
+        _ = actSignPattern cs (p.val.2.val * q) p.val.1.val := by rw [hcomm]
+        _ = actSignPattern cs p.val.2.val (actSignPattern cs q p.val.1.val) :=
+            actSignPattern_mul cs _ _ _
+        _ = actSignPattern cs p.val.2.val p.val.1.val := by rw [hCfix]
   let _ : Fintype X := Fintype.ofEquiv _ Ψ.symm
   have hmid : Nat.card {p : parabolicChambers cs R × Q₀ //
-      actSignPattern cs (u * p.2.1) p.1.1 = p.1.1} =
-      ∑ r : R, Nat.card {p : fixedProjChambers cs R φ r.1 ×
-        {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} //
-          actSignPattern cs (u * p.2.1.1) p.1.1 = p.1.1} := by
+      actSignPattern cs (u * p.2.val) p.1.val = p.1.val} =
+      ∑ r : R, Nat.card {p : fixedProjChambers cs R φ r.val ×
+        {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} //
+          actSignPattern cs (u * p.2.val.val) p.1.val = p.1.val} := by
     let _ := Fintype.ofFinite
-      {p : parabolicChambers cs R × Q₀ // actSignPattern cs (u * p.2.1) p.1.1 = p.1.1}
-    have hfin_r : ∀ r : R, Finite {p : fixedProjChambers cs R φ r.1 ×
-        {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} //
-          actSignPattern cs (u * p.2.1.1) p.1.1 = p.1.1} := by
+      {p : parabolicChambers cs R × Q₀ // actSignPattern cs (u * p.2.val) p.1.val = p.1.val}
+    have hfin_r : ∀ r : R, Finite {p : fixedProjChambers cs R φ r.val ×
+        {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} //
+          actSignPattern cs (u * p.2.val.val) p.1.val = p.1.val} := by
       intro r
-      have hSfin : (fixedProjChambers cs R φ r.1).Finite :=
+      have hSfin : (fixedProjChambers cs R φ r.val).Finite :=
         hChFin.subset fun _ h ↦ ((mem_fixedProjChambers_iff cs).mp h).1
-      let _ : Finite (fixedProjChambers cs R φ r.1) := hSfin.to_subtype
+      let _ : Finite (fixedProjChambers cs R φ r.val) := hSfin.to_subtype
       infer_instance
-    let _ : ∀ r : R, Fintype {p : fixedProjChambers cs R φ r.1 ×
-        {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} //
-          actSignPattern cs (u * p.2.1.1) p.1.1 = p.1.1} := fun r ↦
+    let _ : ∀ r : R, Fintype {p : fixedProjChambers cs R φ r.val ×
+        {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} //
+          actSignPattern cs (u * p.2.val.val) p.1.val = p.1.val} := fun r ↦
       @Fintype.ofFinite _ (hfin_r r)
     simp_rw [Nat.card_eq_fintype_card]
     rw [← Fintype.card_sigma]
@@ -187,8 +191,8 @@ private lemma sum_coset_parabolicFixedCount [Finite W] {R Q : Subgroup W}
       { toFun := fun ⟨(C', a), hfix⟩ ↦
           let x := Ψ.symm C'
           have hfx := (hΨ_fix x a).mp (by rw [Ψ.apply_symm_apply]; exact hfix)
-          ⟨x.1.2,
-            ⟨(⟨x.1.1.1, (mem_fixedProjChambers_iff cs).mpr ⟨x.1.1.2, x.2⟩⟩,
+          ⟨x.val.2,
+            ⟨(⟨x.val.1.val, (mem_fixedProjChambers_iff cs).mpr ⟨x.val.1.property, x.property⟩⟩,
               ⟨a, hfx.2⟩), hfx.1⟩⟩
         invFun := fun ⟨r, ⟨(⟨C, hC⟩, ⟨a, hcomm⟩), hCfix⟩⟩ ↦
           let hC' := (mem_fixedProjChambers_iff cs).mp hC
@@ -202,28 +206,29 @@ private lemma sum_coset_parabolicFixedCount [Finite W] {R Q : Subgroup W}
           let x : X := ⟨(⟨C, hC'.1⟩, r), hC'.2⟩
           have hsym : Ψ.symm (Ψ x) = x := Ψ.symm_apply_apply x
           have hgen : ∀ (y : X) (hy : y = x)
-              (hfx : actSignPattern cs (u * a.1) y.1.1.1 = y.1.1.1 ∧
-                (u * a.1) * y.1.2.1 = y.1.2.1 * (u * a.1)),
-              (⟨y.1.2, ⟨(⟨y.1.1.1, (mem_fixedProjChambers_iff cs).mpr ⟨y.1.1.2, y.2⟩⟩,
+              (hfx : actSignPattern cs (u * a.val) y.val.1.val = y.val.1.val ∧
+                (u * a.val) * y.val.2.val = y.val.2.val * (u * a.val)),
+              (⟨y.val.2, ⟨(⟨y.val.1.val,
+                  (mem_fixedProjChambers_iff cs).mpr ⟨y.val.1.property, y.property⟩⟩,
                 ⟨a, hfx.2⟩), hfx.1⟩⟩ :
-                Σ r' : R, {p : fixedProjChambers cs R φ r'.1 ×
-                  {a : Q₀ // (u * a.1) * r'.1 = r'.1 * (u * a.1)} //
-                  actSignPattern cs (u * p.2.1.1) p.1.1 = p.1.1}) =
+                Σ r' : R, {p : fixedProjChambers cs R φ r'.val ×
+                  {a : Q₀ // (u * a.val) * r'.val = r'.val * (u * a.val)} //
+                  actSignPattern cs (u * p.2.val.val) p.1.val = p.1.val}) =
                 ⟨r, ⟨(⟨C, hC⟩, ⟨a, hcomm⟩), hCfix⟩⟩ := by
             rintro y rfl _
             rfl
           exact hgen (Ψ.symm (Ψ x)) hsym
             ((hΨ_fix (Ψ.symm (Ψ x)) a).mp
               (by rw [Ψ.apply_symm_apply]; exact (hΨ_fix x a).mpr ⟨hCfix, hcomm⟩)) }
-  change ∑ a : Q₀, parabolicFixedCount cs R (u * a.1) =
-    ∑ r : R, cosetCentralizerTerm cs Q₀ u r.1
+  change ∑ a : Q₀, parabolicFixedCount cs R (u * a.val) =
+    ∑ r : R, cosetCentralizerTerm cs Q₀ u r.val
   rw [hlhs, hmid]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hrN : r.1 ∈ Subgroup.normalizer (R : Set W) := Subgroup.le_normalizer r.2
+  have hrN : r.val ∈ Subgroup.normalizer (R : Set W) := Subgroup.le_normalizer r.property
   obtain ⟨hempty, hnonempty⟩ := fixedProjChambers_structure cs hR φ hrN
   dsimp only [cosetCentralizerTerm]
   split_ifs with hbot
-  · by_cases hca : Nonempty {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)}
+  · by_cases hca : Nonempty {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)}
     · obtain ⟨a₁⟩ := hca
       obtain ⟨_, hst⟩ := hnonempty hbot
       have huQ₀ : u ∈ Subgroup.normalizer (Q₀ : Set W) := by
@@ -246,81 +251,89 @@ private lemma sum_coset_parabolicFixedCount [Finite W] {R Q : Subgroup W}
               (cs.dualStabilizer φ).mul_mem ((cs.dualStabilizer φ).mul_mem huQinv h1) huQ'
           exact ⟨hxQ, h2⟩
       have hfst_bij : Function.Bijective (fun p :
-          {p : fixedProjChambers cs R φ r.1 ×
-            {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} //
-              actSignPattern cs (u * p.2.1.1) p.1.1 = p.1.1} ↦ p.1.1) := by
+          {p : fixedProjChambers cs R φ r.val ×
+            {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} //
+              actSignPattern cs (u * p.2.val.val) p.1.val = p.1.val} ↦ p.val.1) := by
         refine ⟨fun p₁ p₂ heq ↦ ?_, fun C ↦ ?_⟩
         · refine Subtype.ext (Prod.ext heq ?_)
-          have hCeq : p₁.1.1.1 = p₂.1.1.1 := congrArg Subtype.val heq
-          let g := (u * p₁.1.2.1.1) * (u * p₂.1.2.1.1)⁻¹
+          have hCeq : p₁.val.1.val = p₂.val.1.val := congrArg Subtype.val heq
+          let g := (u * p₁.val.2.val.val) * (u * p₂.val.2.val.val)⁻¹
           have hgQ₀ : g ∈ Q₀ := by
-            have hg_eq : g = u * (p₁.1.2.1.1 * p₂.1.2.1.1⁻¹) * u⁻¹ := by dsimp [g]; group
+            have hg_eq : g = u * (p₁.val.2.val.val * p₂.val.2.val.val⁻¹) * u⁻¹ := by
+                dsimp [g]; group
             rw [hg_eq]
             exact (Subgroup.mem_normalizer_iff.mp huQ₀ _).mp
-              (mul_mem p₁.1.2.1.2 (inv_mem p₂.1.2.1.2))
-          have hgcomm : g * r.1 = r.1 * g := by
-            have h1 := p₁.1.2.2
-            have h2 := p₂.1.2.2
-            have h2inv : (u * p₂.1.2.1.1)⁻¹ * r.1 = r.1 * (u * p₂.1.2.1.1)⁻¹ := by
-              calc (u * p₂.1.2.1.1)⁻¹ * r.1
-                  = (u * p₂.1.2.1.1)⁻¹ * (r.1 * (u * p₂.1.2.1.1)) *
-                      (u * p₂.1.2.1.1)⁻¹ := by group
-                _ = (u * p₂.1.2.1.1)⁻¹ * ((u * p₂.1.2.1.1) * r.1) *
-                      (u * p₂.1.2.1.1)⁻¹ := by rw [← h2]
-                _ = r.1 * (u * p₂.1.2.1.1)⁻¹ := by group
+              (mul_mem p₁.val.2.val.property (inv_mem p₂.val.2.val.property))
+          have hgcomm : g * r.val = r.val * g := by
+            have h1 := p₁.val.2.property
+            have h2 := p₂.val.2.property
+            have h2inv : (u * p₂.val.2.val.val)⁻¹ * r.val = r.val * (u * p₂.val.2.val.val)⁻¹ := by
+              calc (u * p₂.val.2.val.val)⁻¹ * r.val
+                  = (u * p₂.val.2.val.val)⁻¹ * (r.val * (u * p₂.val.2.val.val)) *
+                      (u * p₂.val.2.val.val)⁻¹ := by group
+                _ = (u * p₂.val.2.val.val)⁻¹ * ((u * p₂.val.2.val.val) * r.val) *
+                      (u * p₂.val.2.val.val)⁻¹ := by rw [← h2]
+                _ = r.val * (u * p₂.val.2.val.val)⁻¹ := by group
             dsimp only [g]
-            calc (u * p₁.1.2.1.1) * (u * p₂.1.2.1.1)⁻¹ * r.1
-                = (u * p₁.1.2.1.1) * (r.1 * (u * p₂.1.2.1.1)⁻¹) := by rw [mul_assoc, h2inv]
-              _ = ((u * p₁.1.2.1.1) * r.1) * (u * p₂.1.2.1.1)⁻¹ := by rw [← mul_assoc]
-              _ = (r.1 * (u * p₁.1.2.1.1)) * (u * p₂.1.2.1.1)⁻¹ := by rw [h1]
-              _ = r.1 * ((u * p₁.1.2.1.1) * (u * p₂.1.2.1.1)⁻¹) := by rw [mul_assoc]
-          have hgfix : actSignPattern cs g p₁.1.1.1 = p₁.1.1.1 := by
-            have h2inv : actSignPattern cs (u * p₂.1.2.1.1)⁻¹ p₁.1.1.1 = p₁.1.1.1 := by
-              calc actSignPattern cs (u * p₂.1.2.1.1)⁻¹ p₁.1.1.1
-                  = actSignPattern cs (u * p₂.1.2.1.1)⁻¹
-                      (actSignPattern cs (u * p₂.1.2.1.1) p₁.1.1.1) := by
-                        rw [hCeq, p₂.2, ← hCeq]
-                _ = p₁.1.1.1 := by rw [← actSignPattern_mul, inv_mul_cancel, actSignPattern_one]
-            rw [show g = (u * p₁.1.2.1.1) * (u * p₂.1.2.1.1)⁻¹ from rfl, actSignPattern_mul,
-              h2inv, p₁.2]
-          obtain ⟨_, _, huniq⟩ := hst p₁.1.1.1 p₁.1.1.2 p₁.1.1.1 p₁.1.1.2
-          have hg1 : g = 1 := congrArg (fun x : {a : Q₀ // a.1 * r.1 = r.1 * a.1} ↦ x.1.1)
+            calc (u * p₁.val.2.val.val) * (u * p₂.val.2.val.val)⁻¹ * r.val
+                = (u * p₁.val.2.val.val) * (r.val * (u * p₂.val.2.val.val)⁻¹) := by
+                    rw [mul_assoc, h2inv]
+              _ = ((u * p₁.val.2.val.val) * r.val) * (u * p₂.val.2.val.val)⁻¹ := by rw [← mul_assoc]
+              _ = (r.val * (u * p₁.val.2.val.val)) * (u * p₂.val.2.val.val)⁻¹ := by rw [h1]
+              _ = r.val * ((u * p₁.val.2.val.val) * (u * p₂.val.2.val.val)⁻¹) := by rw [mul_assoc]
+          have hgfix : actSignPattern cs g p₁.val.1.val = p₁.val.1.val := by
+            have h2inv : actSignPattern cs (u * p₂.val.2.val.val)⁻¹ p₁.val.1.val =
+                p₁.val.1.val := by
+              calc actSignPattern cs (u * p₂.val.2.val.val)⁻¹ p₁.val.1.val
+                  = actSignPattern cs (u * p₂.val.2.val.val)⁻¹
+                      (actSignPattern cs (u * p₂.val.2.val.val) p₁.val.1.val) := by
+                        rw [hCeq, p₂.property, ← hCeq]
+                _ = p₁.val.1.val := by rw [← actSignPattern_mul, inv_mul_cancel, actSignPattern_one]
+            rw [show g = (u * p₁.val.2.val.val) *
+                (u * p₂.val.2.val.val)⁻¹ from rfl, actSignPattern_mul,
+              h2inv, p₁.property]
+          obtain ⟨_, _, huniq⟩ := hst p₁.val.1.val p₁.val.1.property p₁.val.1.val p₁.val.1.property
+          have hg1 : g = 1 :=
+              congrArg (fun x : {a : Q₀ // a.val * r.val = r.val * a.val} ↦ x.val.val)
             ((huniq ⟨⟨g, hgQ₀⟩, hgcomm⟩ hgfix).trans
               (huniq ⟨⟨1, one_mem _⟩, by simp⟩ (actSignPattern_one cs _)).symm)
-          have hmul_eq : u * p₁.1.2.1.1 = u * p₂.1.2.1.1 := by
-            have := congrArg (· * (u * p₂.1.2.1.1)) hg1
+          have hmul_eq : u * p₁.val.2.val.val = u * p₂.val.2.val.val := by
+            have := congrArg (· * (u * p₂.val.2.val.val)) hg1
             simpa [g, mul_assoc] using this
           exact Subtype.ext (Subtype.ext (mul_left_cancel hmul_eq))
-        · have hC' := (mem_fixedProjChambers_iff cs).mp C.2
-          have hq₁C : actSignPattern cs (u * a₁.1.1) C.1 ∈ fixedProjChambers cs R φ r.1 := by
+        · have hC' := (mem_fixedProjChambers_iff cs).mp C.property
+          have hq₁C : actSignPattern cs
+              (u * a₁.val.val) C.val ∈ fixedProjChambers cs R φ r.val := by
             rw [mem_fixedProjChambers_iff]
-            refine ⟨actSignPattern_mem_parabolicChambers cs (hua_norm a₁.1) hC'.1, ?_⟩
-            calc chamberProj cs R φ (actSignPattern cs r.1 (actSignPattern cs (u * a₁.1.1) C.1))
-                = chamberProj cs R φ (actSignPattern cs (r.1 * (u * a₁.1.1)) C.1) := by
+            refine ⟨actSignPattern_mem_parabolicChambers cs (hua_norm a₁.val) hC'.1, ?_⟩
+            calc chamberProj cs R φ (actSignPattern cs r.val (actSignPattern cs
+                (u * a₁.val.val) C.val))
+                = chamberProj cs R φ (actSignPattern cs (r.val * (u * a₁.val.val)) C.val) := by
                     rw [← actSignPattern_mul]
-              _ = chamberProj cs R φ (actSignPattern cs ((u * a₁.1.1) * r.1) C.1) := by
-                    rw [a₁.2]
-              _ = chamberProj cs R (cs.dualRepresentation (u * a₁.1.1) φ)
-                    (actSignPattern cs (u * a₁.1.1) (actSignPattern cs r.1 C.1)) := by
-                    rw [hua_fix a₁.1, actSignPattern_mul]
-              _ = actSignPattern cs (u * a₁.1.1)
-                    (chamberProj cs R φ (actSignPattern cs r.1 C.1)) :=
-                    chamberProj_normalizer_equiv cs (hua_norm a₁.1) φ _
-              _ = actSignPattern cs (u * a₁.1.1) C.1 := by rw [hC'.2]
-          obtain ⟨b, hb_act, -⟩ := hst _ hq₁C C.1 C.2
-          have hb_conj : u⁻¹ * b.1.1 * u ∈ Q₀ := by
-            have := (Subgroup.mem_normalizer_iff.mp (inv_mem huQ₀) b.1.1).mp b.1.2
+              _ = chamberProj cs R φ (actSignPattern cs ((u * a₁.val.val) * r.val) C.val) := by
+                    rw [a₁.property]
+              _ = chamberProj cs R (cs.dualRepresentation (u * a₁.val.val) φ)
+                    (actSignPattern cs (u * a₁.val.val) (actSignPattern cs r.val C.val)) := by
+                    rw [hua_fix a₁.val, actSignPattern_mul]
+              _ = actSignPattern cs (u * a₁.val.val)
+                    (chamberProj cs R φ (actSignPattern cs r.val C.val)) :=
+                    chamberProj_normalizer_equiv cs (hua_norm a₁.val) φ _
+              _ = actSignPattern cs (u * a₁.val.val) C.val := by rw [hC'.2]
+          obtain ⟨b, hb_act, -⟩ := hst _ hq₁C C.val C.property
+          have hb_conj : u⁻¹ * b.val.val * u ∈ Q₀ := by
+            have := (Subgroup.mem_normalizer_iff.mp (inv_mem huQ₀) b.val.val).mp b.val.property
             simpa using this
-          let a : Q₀ := ⟨(u⁻¹ * b.1.1 * u) * a₁.1.1, mul_mem hb_conj a₁.1.2⟩
-          have hua_eq : u * a.1 = b.1.1 * (u * a₁.1.1) := by dsimp [a]; group
-          have ha_comm : (u * a.1) * r.1 = r.1 * (u * a.1) := by
+          let a : Q₀ := ⟨(u⁻¹ * b.val.val * u) * a₁.val.val, mul_mem hb_conj a₁.val.property⟩
+          have hua_eq : u * a.val = b.val.val * (u * a₁.val.val) := by dsimp [a]; group
+          have ha_comm : (u * a.val) * r.val = r.val * (u * a.val) := by
             rw [hua_eq]
-            calc b.1.1 * (u * a₁.1.1) * r.1 = b.1.1 * ((u * a₁.1.1) * r.1) := by rw [mul_assoc]
-              _ = b.1.1 * (r.1 * (u * a₁.1.1)) := by rw [a₁.2]
-              _ = (b.1.1 * r.1) * (u * a₁.1.1) := by rw [← mul_assoc]
-              _ = (r.1 * b.1.1) * (u * a₁.1.1) := by rw [b.2]
-              _ = r.1 * (b.1.1 * (u * a₁.1.1)) := by rw [mul_assoc]
-          have ha_fix : actSignPattern cs (u * a.1) C.1 = C.1 := by
+            calc b.val.val * (u * a₁.val.val) * r.val =
+                b.val.val * ((u * a₁.val.val) * r.val) := by rw [mul_assoc]
+              _ = b.val.val * (r.val * (u * a₁.val.val)) := by rw [a₁.property]
+              _ = (b.val.val * r.val) * (u * a₁.val.val) := by rw [← mul_assoc]
+              _ = (r.val * b.val.val) * (u * a₁.val.val) := by rw [b.property]
+              _ = r.val * (b.val.val * (u * a₁.val.val)) := by rw [mul_assoc]
+          have ha_fix : actSignPattern cs (u * a.val) C.val = C.val := by
             rw [hua_eq, actSignPattern_mul, hb_act]
           exact ⟨⟨(C, ⟨a, ha_comm⟩), ha_fix⟩, rfl⟩
       rw [Nat.card_congr (Equiv.ofBijective _ hfst_bij), card_fixedProjChambers cs hR φ hrN]
@@ -328,54 +341,57 @@ private lemma sum_coset_parabolicFixedCount [Finite W] {R Q : Subgroup W}
       refine Nat.card_congr ?_
       exact
         { toFun := fun b ↦
-            ⟨⟨(u⁻¹ * b.1.1 * u) * a₁.1.1,
+            ⟨⟨(u⁻¹ * b.val.val * u) * a₁.val.val,
               mul_mem
-                (by simpa using (Subgroup.mem_normalizer_iff.mp (inv_mem huQ₀) b.1.1).mp b.1.2)
-                a₁.1.2⟩, by
-              have hua : u * ((u⁻¹ * b.1.1 * u) * a₁.1.1) = b.1.1 * (u * a₁.1.1) := by group
+                (by simpa using (Subgroup.mem_normalizer_iff.mp
+                    (inv_mem huQ₀) b.val.val).mp b.val.property)
+                a₁.val.property⟩, by
+              have hua : u * ((u⁻¹ * b.val.val * u) * a₁.val.val) =
+                  b.val.val * (u * a₁.val.val) := by group
               dsimp only
               rw [hua]
-              calc b.1.1 * (u * a₁.1.1) * r.1
-                  = b.1.1 * ((u * a₁.1.1) * r.1) := by rw [mul_assoc]
-                _ = b.1.1 * (r.1 * (u * a₁.1.1)) := by rw [a₁.2]
-                _ = (b.1.1 * r.1) * (u * a₁.1.1) := by rw [← mul_assoc]
-                _ = (r.1 * b.1.1) * (u * a₁.1.1) := by rw [b.2]
-                _ = r.1 * (b.1.1 * (u * a₁.1.1)) := by rw [mul_assoc]⟩
+              calc b.val.val * (u * a₁.val.val) * r.val
+                  = b.val.val * ((u * a₁.val.val) * r.val) := by rw [mul_assoc]
+                _ = b.val.val * (r.val * (u * a₁.val.val)) := by rw [a₁.property]
+                _ = (b.val.val * r.val) * (u * a₁.val.val) := by rw [← mul_assoc]
+                _ = (r.val * b.val.val) * (u * a₁.val.val) := by rw [b.property]
+                _ = r.val * (b.val.val * (u * a₁.val.val)) := by rw [mul_assoc]⟩
           invFun := fun a ↦
-            ⟨⟨(u * a.1.1) * (u * a₁.1.1)⁻¹, by
-              have heq : (u * a.1.1) * (u * a₁.1.1)⁻¹ =
-                  u * (a.1.1 * a₁.1.1⁻¹) * u⁻¹ := by group
+            ⟨⟨(u * a.val.val) * (u * a₁.val.val)⁻¹, by
+              have heq : (u * a.val.val) * (u * a₁.val.val)⁻¹ =
+                  u * (a.val.val * a₁.val.val⁻¹) * u⁻¹ := by group
               rw [heq]
               exact (Subgroup.mem_normalizer_iff.mp huQ₀ _).mp
-                (mul_mem a.1.2 (inv_mem a₁.1.2))⟩, by
-              have hinv : (u * a₁.1.1)⁻¹ * r.1 = r.1 * (u * a₁.1.1)⁻¹ := by
-                calc (u * a₁.1.1)⁻¹ * r.1
-                    = (u * a₁.1.1)⁻¹ * (r.1 * (u * a₁.1.1)) * (u * a₁.1.1)⁻¹ := by group
-                  _ = (u * a₁.1.1)⁻¹ * ((u * a₁.1.1) * r.1) * (u * a₁.1.1)⁻¹ := by
-                        rw [← a₁.2]
-                  _ = r.1 * (u * a₁.1.1)⁻¹ := by group
+                (mul_mem a.val.property (inv_mem a₁.val.property))⟩, by
+              have hinv : (u * a₁.val.val)⁻¹ * r.val = r.val * (u * a₁.val.val)⁻¹ := by
+                calc (u * a₁.val.val)⁻¹ * r.val
+                    = (u * a₁.val.val)⁻¹ * (r.val * (u * a₁.val.val)) * (u * a₁.val.val)⁻¹ := by
+                        group
+                  _ = (u * a₁.val.val)⁻¹ * ((u * a₁.val.val) * r.val) * (u * a₁.val.val)⁻¹ := by
+                        rw [← a₁.property]
+                  _ = r.val * (u * a₁.val.val)⁻¹ := by group
               dsimp only
-              calc (u * a.1.1) * (u * a₁.1.1)⁻¹ * r.1
-                  = (u * a.1.1) * (r.1 * (u * a₁.1.1)⁻¹) := by rw [mul_assoc, hinv]
-                _ = ((u * a.1.1) * r.1) * (u * a₁.1.1)⁻¹ := by rw [← mul_assoc]
-                _ = (r.1 * (u * a.1.1)) * (u * a₁.1.1)⁻¹ := by rw [a.2]
-                _ = r.1 * ((u * a.1.1) * (u * a₁.1.1)⁻¹) := by rw [mul_assoc]⟩
+              calc (u * a.val.val) * (u * a₁.val.val)⁻¹ * r.val
+                  = (u * a.val.val) * (r.val * (u * a₁.val.val)⁻¹) := by rw [mul_assoc, hinv]
+                _ = ((u * a.val.val) * r.val) * (u * a₁.val.val)⁻¹ := by rw [← mul_assoc]
+                _ = (r.val * (u * a.val.val)) * (u * a₁.val.val)⁻¹ := by rw [a.property]
+                _ = r.val * ((u * a.val.val) * (u * a₁.val.val)⁻¹) := by rw [mul_assoc]⟩
           left_inv := fun b ↦ by ext; dsimp only; group
           right_inv := fun a ↦ by ext; dsimp only; group }
-    · have hempty_ca : IsEmpty {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} :=
+    · have hempty_ca : IsEmpty {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} :=
         not_nonempty_iff.mp hca
-      have hempty_lhs : IsEmpty {p : fixedProjChambers cs R φ r.1 ×
-          {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} //
-            actSignPattern cs (u * p.2.1.1) p.1.1 = p.1.1} :=
-        ⟨fun p ↦ hempty_ca.false p.1.2⟩
+      have hempty_lhs : IsEmpty {p : fixedProjChambers cs R φ r.val ×
+          {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} //
+            actSignPattern cs (u * p.2.val.val) p.1.val = p.1.val} :=
+        ⟨fun p ↦ hempty_ca.false p.val.2⟩
       rw [Nat.card_eq_zero.mpr (Or.inl hempty_lhs), Nat.card_eq_zero.mpr (Or.inl hempty_ca)]
-  · have hempty_S : IsEmpty (fixedProjChambers cs R φ r.1) := by
+  · have hempty_S : IsEmpty (fixedProjChambers cs R φ r.val) := by
       rw [hempty hbot]
       exact inferInstance
-    have hempty_lhs : IsEmpty {p : fixedProjChambers cs R φ r.1 ×
-        {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} //
-          actSignPattern cs (u * p.2.1.1) p.1.1 = p.1.1} :=
-      ⟨fun p ↦ hempty_S.false p.1.1⟩
+    have hempty_lhs : IsEmpty {p : fixedProjChambers cs R φ r.val ×
+        {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} //
+          actSignPattern cs (u * p.2.val.val) p.1.val = p.1.val} :=
+      ⟨fun p ↦ hempty_S.false p.val.1⟩
     exact Nat.card_eq_zero.mpr (Or.inl hempty_lhs)
 
 /-! ### Möbius inversion over the parabolic subgroup poset -/
@@ -399,8 +415,8 @@ private lemma card_lt_card_of_lt [Finite W] {R' R : Subgroup W} (h : R' < R) :
     rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
     refine Fintype.card_congr ?_
     exact
-      { toFun := fun x ↦ ⟨x.1, by simp [s', x.2]⟩
-        invFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+      { toFun := fun x ↦ ⟨x.val, by simp [s', x.property]⟩
+        invFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   have hc : Nat.card R = s.card := by
@@ -408,8 +424,8 @@ private lemma card_lt_card_of_lt [Finite W] {R' R : Subgroup W} (h : R' < R) :
     rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
     refine Fintype.card_congr ?_
     exact
-      { toFun := fun x ↦ ⟨x.1, by simp [s, x.2]⟩
-        invFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+      { toFun := fun x ↦ ⟨x.val, by simp [s, x.property]⟩
+        invFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [hc', hc]
@@ -523,22 +539,23 @@ private lemma parabolicFixedCount_eq_sum_mu [Finite W] [Fintype (Subgroup W)]
 `H ≤ G`. -/
 private lemma sum_filter_coset_partition [Finite W] {G H : Subgroup W} [Fintype G] [Fintype H]
     (hHG : H ≤ G) (S : Set G) [DecidablePred (· ∈ S)]
-    (hS : ∀ (a : G) (b : H), a ∈ S → (⟨a.1 * b.1, mul_mem a.2 (hHG b.2)⟩ : G) ∈ S)
+    (hS : ∀ (a : G) (b : H), a ∈ S → (⟨a.val * b.val, mul_mem a.property (hHG b.property)⟩ : G) ∈ S)
     (f : G → ℤ) :
     let K : Subgroup G := H.comap G.subtype
     let _ := Fintype.ofFinite (G ⧸ K)
     ∑ a ∈ Finset.univ.filter (· ∈ S), f a =
       ∑ c ∈ Finset.univ.filter (fun c : G ⧸ K ↦ Quotient.out c ∈ S),
-        ∑ b : H, f ⟨(Quotient.out c).1 * b.1, mul_mem (Quotient.out c).2 (hHG b.2)⟩ := by
+        ∑ b : H, f ⟨(Quotient.out c).val * b.val, mul_mem (Quotient.out c).property
+            (hHG b.property)⟩ := by
   classical
   intro K
   let _ := Fintype.ofFinite (G ⧸ K)
   let e : (G ⧸ K) × H ≃ G :=
     { toFun := fun p ↦
-        ⟨(Quotient.out p.1).1 * p.2.1, mul_mem (Quotient.out p.1).2 (hHG p.2.2)⟩
+        ⟨(Quotient.out p.1).val * p.2.val, mul_mem (Quotient.out p.1).property (hHG p.2.property)⟩
       invFun := fun a ↦
         (QuotientGroup.mk a,
-          ⟨((Quotient.out (QuotientGroup.mk (s := K) a))⁻¹ * a).1, by
+          ⟨((Quotient.out (QuotientGroup.mk (s := K) a))⁻¹ * a).val, by
             have hq : (QuotientGroup.mk (s := K) (Quotient.out (QuotientGroup.mk (s := K) a)) :
                 G ⧸ K) = QuotientGroup.mk (s := K) a := QuotientGroup.out_eq' _
             have hmemK : (Quotient.out (QuotientGroup.mk (s := K) a))⁻¹ * a ∈ K :=
@@ -546,12 +563,14 @@ private lemma sum_filter_coset_partition [Finite W] {G H : Subgroup W} [Fintype 
             exact hmemK⟩)
       left_inv := fun ⟨c, b⟩ ↦ by
         have hmk : QuotientGroup.mk (s := K)
-            ⟨(Quotient.out c).1 * b.1, mul_mem (Quotient.out c).2 (hHG b.2)⟩ = c := by
-          have hbK : (⟨b.1, hHG b.2⟩ : G) ∈ K := b.2
-          have h1 : (⟨(Quotient.out c).1 * b.1, mul_mem (Quotient.out c).2 (hHG b.2)⟩ : G) =
-              Quotient.out c * ⟨b.1, hHG b.2⟩ := rfl
+            ⟨(Quotient.out c).val * b.val, mul_mem (Quotient.out c).property (hHG b.property)⟩ =
+                c := by
+          have hbK : (⟨b.val, hHG b.property⟩ : G) ∈ K := b.property
+          have h1 : (⟨(Quotient.out c).val * b.val, mul_mem (Quotient.out c).property
+              (hHG b.property)⟩ : G) =
+              Quotient.out c * ⟨b.val, hHG b.property⟩ := rfl
           rw [h1]
-          have h2 : QuotientGroup.mk (s := K) (Quotient.out c * ⟨b.1, hHG b.2⟩) =
+          have h2 : QuotientGroup.mk (s := K) (Quotient.out c * ⟨b.val, hHG b.property⟩) =
               QuotientGroup.mk (s := K) (Quotient.out c) :=
             QuotientGroup.eq.mpr (by simpa [mul_assoc] using inv_mem hbK)
           rw [h2, QuotientGroup.out_eq']
@@ -568,8 +587,8 @@ private lemma sum_filter_coset_partition [Finite W] {G H : Subgroup W} [Fintype 
     constructor
     · intro hmem
       have hback := hS (e (c, b)) b⁻¹ hmem
-      have heq : (⟨(e (c, b)).1 * (b⁻¹).1,
-          mul_mem (e (c, b)).2 (hHG (b⁻¹).2)⟩ : G) = Quotient.out c := by
+      have heq : (⟨(e (c, b)).val * (b⁻¹).val,
+          mul_mem (e (c, b)).property (hHG (b⁻¹).property)⟩ : G) = Quotient.out c := by
         ext; dsimp [e]; group
       rwa [heq] at hback
     · exact fun hc ↦ hS (Quotient.out c) b hc
@@ -626,12 +645,12 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
     ∀ {R Q : Subgroup W} [Fintype (Q ⊓ R : Subgroup W)] [Fintype R],
       Nat.card R ≤ n → IsParabolic cs R → IsParabolic cs Q →
       ∀ {u : W}, u ∈ Q → u ∈ Subgroup.normalizer (R : Set W) →
-        ∑ a : (Q ⊓ R : Subgroup W), muParabolic cs R (u * a.1) =
+        ∑ a : (Q ⊓ R : Subgroup W), muParabolic cs R (u * a.val) =
           ∑ r : R,
             let _ := Classical.propDecidable
-              (parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥)
-            if parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥ then
-              (Nat.card {a : (Q ⊓ R : Subgroup W) // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+              (parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥)
+            if parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥ then
+              (Nat.card {a : (Q ⊓ R : Subgroup W) // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
             else 0 := by
   induction n with
   | zero =>
@@ -643,28 +662,28 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
     classical
     let _ := @Fintype.ofFinite (Subgroup W) finite_subgroup
     let Q₀ : Subgroup W := Q ⊓ R
-    have hbase : ∑ a : Q₀, (parabolicFixedCount cs R (u * a.1) : ℤ) =
-        ∑ r : R, (cosetCentralizerTerm cs Q₀ u r.1 : ℤ) := by
+    have hbase : ∑ a : Q₀, (parabolicFixedCount cs R (u * a.val) : ℤ) =
+        ∑ r : R, (cosetCentralizerTerm cs Q₀ u r.val : ℤ) := by
       exact_mod_cast sum_coset_parabolicFixedCount cs hR hQ huQ huN
     -- Split `τ(R, u*a) = μ(R, u*a) + ∑_{R' < R, u*a ∈ N_W(R')} μ(R', u*a)`.
     let Slt : Finset (Subgroup W) :=
       Finset.univ.filter fun R' : Subgroup W ↦ IsParabolic cs R' ∧ R' < R
-    have hsplit_lhs : ∑ a : Q₀, (parabolicFixedCount cs R (u * a.1) : ℤ) =
-        (∑ a : Q₀, muParabolic cs R (u * a.1)) +
+    have hsplit_lhs : ∑ a : Q₀, (parabolicFixedCount cs R (u * a.val) : ℤ) =
+        (∑ a : Q₀, muParabolic cs R (u * a.val)) +
           ∑ R' ∈ Slt,
             ∑ a ∈ Finset.univ.filter
-                (fun a : Q₀ ↦ u * a.1 ∈ Subgroup.normalizer (R' : Set W)),
-              muParabolic cs R' (u * a.1) := by
-      have hterm : ∀ a : Q₀, (parabolicFixedCount cs R (u * a.1) : ℤ) =
-          muParabolic cs R (u * a.1) +
-            ∑ R' ∈ Slt, if u * a.1 ∈ Subgroup.normalizer (R' : Set W) then
-              muParabolic cs R' (u * a.1) else 0 := by
+                (fun a : Q₀ ↦ u * a.val ∈ Subgroup.normalizer (R' : Set W)),
+              muParabolic cs R' (u * a.val) := by
+      have hterm : ∀ a : Q₀, (parabolicFixedCount cs R (u * a.val) : ℤ) =
+          muParabolic cs R (u * a.val) +
+            ∑ R' ∈ Slt, if u * a.val ∈ Subgroup.normalizer (R' : Set W) then
+              muParabolic cs R' (u * a.val) else 0 := by
         intro a
-        rw [muParabolic_eq cs R (u * a.1), ← Finset.sum_filter, Finset.filter_filter]
+        rw [muParabolic_eq cs R (u * a.val), ← Finset.sum_filter, Finset.filter_filter]
         have hfeq : Finset.univ.filter (fun R' : Subgroup W ↦
-              IsParabolic cs R' ∧ R' < R ∧ u * a.1 ∈ Subgroup.normalizer (R' : Set W)) =
+              IsParabolic cs R' ∧ R' < R ∧ u * a.val ∈ Subgroup.normalizer (R' : Set W)) =
             Finset.univ.filter (fun R' : Subgroup W ↦
-              (IsParabolic cs R' ∧ R' < R) ∧ u * a.1 ∈ Subgroup.normalizer (R' : Set W)) := by
+              (IsParabolic cs R' ∧ R' < R) ∧ u * a.val ∈ Subgroup.normalizer (R' : Set W)) := by
           ext R'; simp [and_assoc]
         rw [hfeq]
         ring
@@ -676,11 +695,11 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
     -- Evaluate each `R' ∈ Slt` inner sum via coset partition and IH.
     have hlt_eval : ∀ R' ∈ Slt,
         ∑ a ∈ Finset.univ.filter
-            (fun a : Q₀ ↦ u * a.1 ∈ Subgroup.normalizer (R' : Set W)),
-          muParabolic cs R' (u * a.1) =
+            (fun a : Q₀ ↦ u * a.val ∈ Subgroup.normalizer (R' : Set W)),
+          muParabolic cs R' (u * a.val) =
         ∑ r : R,
-          if parabolicClosure cs {r.1} = R' ∧ parabolicCore Q₀ r.1 ⊓ R' = ⊥ then
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+          if parabolicClosure cs {r.val} = R' ∧ parabolicCore Q₀ r.val ⊓ R' = ⊥ then
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
           else 0 := by
       intro R' hR'mem
       obtain ⟨hR'par, hR'lt⟩ := (Finset.mem_filter.mp hR'mem).2
@@ -691,37 +710,37 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
       let _ := Fintype.ofFinite Q₀'
       let _ := Fintype.ofFinite R'
       have hle : Q₀' ≤ Q₀ := inf_le_inf_left Q hR'lt.le
-      let S : Set Q₀ := {a | u * a.1 ∈ Subgroup.normalizer (R' : Set W)}
+      let S : Set Q₀ := {a | u * a.val ∈ Subgroup.normalizer (R' : Set W)}
       have hSinv : ∀ (a : Q₀) (b : Q₀'),
-          a ∈ S → (⟨a.1 * b.1, mul_mem a.2 (hle b.2)⟩ : Q₀) ∈ S := by
+          a ∈ S → (⟨a.val * b.val, mul_mem a.property (hle b.property)⟩ : Q₀) ∈ S := by
         intro a b ha
-        change u * (a.1 * b.1) ∈ Subgroup.normalizer (R' : Set W)
+        change u * (a.val * b.val) ∈ Subgroup.normalizer (R' : Set W)
         rw [← mul_assoc]
-        exact mul_mem ha (Subgroup.le_normalizer b.2.2)
+        exact mul_mem ha (Subgroup.le_normalizer b.property.2)
       let K : Subgroup Q₀ := Q₀'.comap Q₀.subtype
       let _ := Fintype.ofFinite (Q₀ ⧸ K)
       have hpart := sum_filter_coset_partition hle S hSinv
-        (fun a : Q₀ ↦ muParabolic cs R' (u * a.1))
+        (fun a : Q₀ ↦ muParabolic cs R' (u * a.val))
       dsimp only at hpart
-      rw [show Finset.univ.filter (fun a : Q₀ ↦ u * a.1 ∈ Subgroup.normalizer (R' : Set W)) =
+      rw [show Finset.univ.filter (fun a : Q₀ ↦ u * a.val ∈ Subgroup.normalizer (R' : Set W)) =
           Finset.univ.filter (· ∈ S) by rfl, hpart]
       have hcoset : ∀ c ∈ Finset.univ.filter (fun c : Q₀ ⧸ K ↦ Quotient.out c ∈ S),
-          ∑ b : Q₀', muParabolic cs R' (u * ((Quotient.out c).1 * b.1)) =
+          ∑ b : Q₀', muParabolic cs R' (u * ((Quotient.out c).val * b.val)) =
             ∑ r : R',
-              if parabolicClosure cs {r.1} = R' ∧ parabolicCore Q₀' r.1 = ⊥ then
+              if parabolicClosure cs {r.val} = R' ∧ parabolicCore Q₀' r.val = ⊥ then
                 (Nat.card {b : Q₀' //
-                  ((u * (Quotient.out c).1) * b.1) * r.1 =
-                    r.1 * ((u * (Quotient.out c).1) * b.1)} : ℤ)
+                  ((u * (Quotient.out c).val) * b.val) * r.val =
+                    r.val * ((u * (Quotient.out c).val) * b.val)} : ℤ)
               else 0 := by
         intro c hc
-        have hcS : u * (Quotient.out c).1 ∈ Subgroup.normalizer (R' : Set W) :=
+        have hcS : u * (Quotient.out c).val ∈ Subgroup.normalizer (R' : Set W) :=
           (Finset.mem_filter.mp hc).2
-        have hcQ : u * (Quotient.out c).1 ∈ Q := mul_mem huQ (Quotient.out c).2.1
+        have hcQ : u * (Quotient.out c).val ∈ Q := mul_mem huQ (Quotient.out c).property.1
         have hih := ih (R := R') (Q := Q) hR'card hR'par hQ hcQ hcS
         simpa only [mul_assoc] using hih
       rw [Finset.sum_congr rfl hcoset, Finset.sum_comm]
       -- Swap to sum over `r : R` (only `r ∈ R'` can have `P(r) = R'`).
-      have hcore_eq : ∀ r : R', parabolicCore Q₀' r.1 = parabolicCore Q₀ r.1 ⊓ R' := by
+      have hcore_eq : ∀ r : R', parabolicCore Q₀' r.val = parabolicCore Q₀ r.val ⊓ R' := by
         intro r
         have hQ₀'_eq : Q₀' = Q₀ ⊓ R' := by
           ext x
@@ -729,61 +748,62 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
           exact ⟨fun ⟨hxQ, hxR'⟩ ↦ ⟨⟨hxQ, hR'lt.le hxR'⟩, hxR'⟩,
             fun ⟨⟨hxQ, _⟩, hxR'⟩ ↦ ⟨hxQ, hxR'⟩⟩
         rw [hQ₀'_eq, parabolicCore_inf,
-          parabolicCore_eq_self_of_mem_normalizer (Subgroup.le_normalizer r.2)]
-      have hcard_sum : ∀ r : R', parabolicClosure cs {r.1} = R' →
+          parabolicCore_eq_self_of_mem_normalizer (Subgroup.le_normalizer r.property)]
+      have hcard_sum : ∀ r : R', parabolicClosure cs {r.val} = R' →
           ∑ c ∈ Finset.univ.filter (fun c : Q₀ ⧸ K ↦ Quotient.out c ∈ S),
             (Nat.card {b : Q₀' //
-              ((u * (Quotient.out c).1) * b.1) * r.1 =
-                r.1 * ((u * (Quotient.out c).1) * b.1)} : ℤ) =
-          (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ) := by
+              ((u * (Quotient.out c).val) * b.val) * r.val =
+                r.val * ((u * (Quotient.out c).val) * b.val)} : ℤ) =
+          (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ) := by
         intro r hPr
         have hpart2 := sum_filter_coset_partition hle S hSinv
-          (fun a : Q₀ ↦ if (u * a.1) * r.1 = r.1 * (u * a.1) then (1 : ℤ) else 0)
+          (fun a : Q₀ ↦ if (u * a.val) * r.val = r.val * (u * a.val) then (1 : ℤ) else 0)
         dsimp only at hpart2
         have hrhs : ∑ a ∈ Finset.univ.filter (· ∈ S),
-            (if (u * a.1) * r.1 = r.1 * (u * a.1) then (1 : ℤ) else 0) =
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ) := by
+            (if (u * a.val) * r.val = r.val * (u * a.val) then (1 : ℤ) else 0) =
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ) := by
           rw [← Finset.sum_filter, Finset.filter_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
           congr 1
-          let _ := Fintype.ofFinite {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)}
+          let _ := Fintype.ofFinite {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)}
           rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
           refine Fintype.card_congr ?_
           exact
-            { toFun := fun a ↦ ⟨a.1, (Finset.mem_filter.mp a.2).2.2⟩
-              invFun := fun a ↦ ⟨a.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-                have hmem := mem_normalizer_parabolicClosure_of_commute cs a.2
+            { toFun := fun a ↦ ⟨a.val, (Finset.mem_filter.mp a.property).2.2⟩
+              invFun := fun a ↦ ⟨a.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+                have hmem := mem_normalizer_parabolicClosure_of_commute cs a.property
                 rw [hPr] at hmem
-                exact hmem, a.2⟩⟩
+                exact hmem, a.property⟩⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
         rw [← hrhs, hpart2]
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         let _ := Fintype.ofFinite {b : Q₀' //
-          ((u * (Quotient.out c).1) * b.1) * r.1 = r.1 * ((u * (Quotient.out c).1) * b.1)}
+          ((u * (Quotient.out c).val) * b.val) * r.val =
+              r.val * ((u * (Quotient.out c).val) * b.val)}
         rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
         congr 1
         rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
         refine Fintype.card_congr ?_
         exact
-          { toFun := fun b ↦ ⟨b.1, by
-              have hb := b.2
+          { toFun := fun b ↦ ⟨b.val, by
+              have hb := b.property
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← mul_assoc] at hb ⊢
               exact hb⟩
-            invFun := fun b ↦ ⟨b.1, by
-              have hb := b.2
+            invFun := fun b ↦ ⟨b.val, by
+              have hb := b.property
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← mul_assoc] at hb ⊢
               exact hb⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
       have hterm_r' : ∀ r : R',
           ∑ c ∈ Finset.univ.filter (fun c : Q₀ ⧸ K ↦ Quotient.out c ∈ S),
-            (if parabolicClosure cs {r.1} = R' ∧ parabolicCore Q₀' r.1 = ⊥ then
+            (if parabolicClosure cs {r.val} = R' ∧ parabolicCore Q₀' r.val = ⊥ then
               (Nat.card {b : Q₀' //
-                ((u * (Quotient.out c).1) * b.1) * r.1 =
-                  r.1 * ((u * (Quotient.out c).1) * b.1)} : ℤ)
+                ((u * (Quotient.out c).val) * b.val) * r.val =
+                  r.val * ((u * (Quotient.out c).val) * b.val)} : ℤ)
             else 0) =
-          if parabolicClosure cs {r.1} = R' ∧ parabolicCore Q₀ r.1 ⊓ R' = ⊥ then
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+          if parabolicClosure cs {r.val} = R' ∧ parabolicCore Q₀ r.val ⊓ R' = ⊥ then
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
           else 0 := by
         intro r
         rw [hcore_eq r]
@@ -793,15 +813,15 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
       rw [Finset.sum_congr rfl fun r _ ↦ hterm_r' r]
       -- Extend the sum from `r : R'` to `r : R`.
       let emb : R' ↪ R :=
-        ⟨fun r ↦ ⟨r.1, hR'lt.le r.2⟩,
-          fun (a b : R') h ↦ Subtype.ext (congrArg (fun x : R ↦ x.1) h)⟩
+        ⟨fun r ↦ ⟨r.val, hR'lt.le r.property⟩,
+          fun (a b : R') h ↦ Subtype.ext (congrArg (fun x : R ↦ x.val) h)⟩
       have hmap : ∑ r : R',
-          (if parabolicClosure cs {r.1} = R' ∧ parabolicCore Q₀ r.1 ⊓ R' = ⊥ then
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+          (if parabolicClosure cs {r.val} = R' ∧ parabolicCore Q₀ r.val ⊓ R' = ⊥ then
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
           else 0) =
           ∑ r ∈ Finset.univ.map emb,
-            (if parabolicClosure cs {r.1} = R' ∧ parabolicCore Q₀ r.1 ⊓ R' = ⊥ then
-              (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+            (if parabolicClosure cs {r.val} = R' ∧ parabolicCore Q₀ r.val ⊓ R' = ⊥ then
+              (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
             else 0) := by
         rw [Finset.sum_map]
         exact Finset.sum_congr rfl fun r _ ↦ rfl
@@ -810,27 +830,27 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
       split_ifs with hcond
       · exfalso
         apply hrnot
-        have hrR' : r.1 ∈ R' := hcond.1 ▸ subset_parabolicClosure cs {r.1} rfl
-        exact Finset.mem_map.mpr ⟨⟨r.1, hrR'⟩, Finset.mem_univ _, rfl⟩
+        have hrR' : r.val ∈ R' := hcond.1 ▸ subset_parabolicClosure cs {r.val} rfl
+        exact Finset.mem_map.mpr ⟨⟨r.val, hrR'⟩, Finset.mem_univ _, rfl⟩
       · rfl
     -- Now combine `hbase`, `hsplit_lhs`, and `hlt_eval`!
     rw [hsplit_lhs, Finset.sum_congr rfl hlt_eval, Finset.sum_comm] at hbase
     have hlt_sum : ∀ r : R,
         ∑ R' ∈ Slt,
-          (if parabolicClosure cs {r.1} = R' ∧ parabolicCore Q₀ r.1 ⊓ R' = ⊥ then
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+          (if parabolicClosure cs {r.val} = R' ∧ parabolicCore Q₀ r.val ⊓ R' = ⊥ then
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
           else 0) =
-        if parabolicClosure cs {r.1} < R ∧
-            parabolicCore Q₀ r.1 ⊓ parabolicClosure cs {r.1} = ⊥ then
-          (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+        if parabolicClosure cs {r.val} < R ∧
+            parabolicCore Q₀ r.val ⊓ parabolicClosure cs {r.val} = ⊥ then
+          (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
         else 0 := by
       intro r
-      have hPr_par : IsParabolic cs (parabolicClosure cs {r.1}) :=
-        isParabolic_parabolicClosure cs {r.1}
-      by_cases hlt : parabolicClosure cs {r.1} < R
-      · have hmem : parabolicClosure cs {r.1} ∈ Slt :=
+      have hPr_par : IsParabolic cs (parabolicClosure cs {r.val}) :=
+        isParabolic_parabolicClosure cs {r.val}
+      by_cases hlt : parabolicClosure cs {r.val} < R
+      · have hmem : parabolicClosure cs {r.val} ∈ Slt :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hPr_par, hlt⟩
-        rw [Finset.sum_eq_single (parabolicClosure cs {r.1})]
+        rw [Finset.sum_eq_single (parabolicClosure cs {r.val})]
         · simp [hlt]
         · intro R' _ hne
           simp [Ne.symm hne]
@@ -838,112 +858,113 @@ private lemma sum_coset_muParabolic [Finite W] (n : ℕ) :
       · simp only [hlt, false_and, ↓reduceIte]
         refine Finset.sum_eq_zero fun R' hR'mem ↦ ?_
         have hR'lt := (Finset.mem_filter.mp hR'mem).2.2
-        have hne : parabolicClosure cs {r.1} ≠ R' := fun heq ↦ hlt (heq ▸ hR'lt)
+        have hne : parabolicClosure cs {r.val} ≠ R' := fun heq ↦ hlt (heq ▸ hR'lt)
         simp [hne]
     rw [Finset.sum_congr rfl fun r _ ↦ hlt_sum r] at hbase
-    have hdiff : ∑ r : R, (cosetCentralizerTerm cs Q₀ u r.1 : ℤ) -
+    have hdiff : ∑ r : R, (cosetCentralizerTerm cs Q₀ u r.val : ℤ) -
         ∑ r : R,
-          (if parabolicClosure cs {r.1} < R ∧
-              parabolicCore Q₀ r.1 ⊓ parabolicClosure cs {r.1} = ⊥ then
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+          (if parabolicClosure cs {r.val} < R ∧
+              parabolicCore Q₀ r.val ⊓ parabolicClosure cs {r.val} = ⊥ then
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
           else 0) =
         ∑ r : R,
-          if parabolicClosure cs {r.1} = R ∧ parabolicCore Q₀ r.1 = ⊥ then
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+          if parabolicClosure cs {r.val} = R ∧ parabolicCore Q₀ r.val = ⊥ then
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
           else 0 := by
       rw [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      have hPr_le : parabolicClosure cs {r.1} ≤ R :=
-        (parabolicClosure_le_iff cs hR).mpr (Set.singleton_subset_iff.mpr r.2)
+      have hPr_le : parabolicClosure cs {r.val} ≤ R :=
+        (parabolicClosure_le_iff cs hR).mpr (Set.singleton_subset_iff.mpr r.property)
       dsimp only [cosetCentralizerTerm]
       rcases eq_or_lt_of_le hPr_le with hEq | hLt
       · have hinf :
-            parabolicCore Q₀ r.1 ⊓ parabolicClosure cs {r.1} = parabolicCore Q₀ r.1 := by
+            parabolicCore Q₀ r.val ⊓ parabolicClosure cs {r.val} = parabolicCore Q₀ r.val := by
           rw [hEq, inf_eq_left]
-          exact (parabolicCore_le Q₀ r.1).trans inf_le_right
+          exact (parabolicCore_le Q₀ r.val).trans inf_le_right
         rw [hinf]
         simp only [hEq, lt_irrefl, true_and, false_and, ↓reduceIte, sub_zero]
         split_ifs <;> simp
-      · have hneq : parabolicClosure cs {r.1} ≠ R := hLt.ne
+      · have hneq : parabolicClosure cs {r.val} ≠ R := hLt.ne
         simp only [hLt, hneq, true_and, false_and, ↓reduceIte]
         split_ifs <;> simp
-    have hgoal : ∑ a : Q₀, muParabolic cs R (u * a.1) =
+    have hgoal : ∑ a : Q₀, muParabolic cs R (u * a.val) =
         ∑ r : R,
-          if parabolicClosure cs {r.1} = R ∧ parabolicCore Q₀ r.1 = ⊥ then
-            (Nat.card {a : Q₀ // (u * a.1) * r.1 = r.1 * (u * a.1)} : ℤ)
+          if parabolicClosure cs {r.val} = R ∧ parabolicCore Q₀ r.val = ⊥ then
+            (Nat.card {a : Q₀ // (u * a.val) * r.val = r.val * (u * a.val)} : ℤ)
           else 0 := by linarith
     refine hgoal.trans (Finset.sum_congr rfl fun r _ ↦ ?_)
     split_ifs <;> rfl
 
 private lemma sum_muParabolic_eq [Finite W] {R Q : Subgroup W}
     [Fintype Q] [Fintype R] (hR : IsParabolic cs R) (hQ : IsParabolic cs Q)
-    [DecidablePred fun q : Q ↦ q.1 ∈ Subgroup.normalizer (R : Set W)] :
-    ∑ q ∈ Finset.univ.filter (fun q : Q ↦ q.1 ∈ Subgroup.normalizer (R : Set W)),
-        muParabolic cs R q.1 =
+    [DecidablePred fun q : Q ↦ q.val ∈ Subgroup.normalizer (R : Set W)] :
+    ∑ q ∈ Finset.univ.filter (fun q : Q ↦ q.val ∈ Subgroup.normalizer (R : Set W)),
+        muParabolic cs R q.val =
       ∑ r : R,
         let _ := Classical.propDecidable
-          (parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥)
-        if parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥ then
-          (Nat.card {q : Q // q.1 * r.1 = r.1 * q.1} : ℤ)
+          (parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥)
+        if parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥ then
+          (Nat.card {q : Q // q.val * r.val = r.val * q.val} : ℤ)
         else 0 := by
   classical
   let Q₀ : Subgroup W := Q ⊓ R
   let _ := Fintype.ofFinite Q₀
   have hle : Q₀ ≤ Q := inf_le_left
-  let S : Set Q := {q | q.1 ∈ Subgroup.normalizer (R : Set W)}
+  let S : Set Q := {q | q.val ∈ Subgroup.normalizer (R : Set W)}
   have hSinv : ∀ (q : Q) (b : Q₀),
-      q ∈ S → (⟨q.1 * b.1, mul_mem q.2 (hle b.2)⟩ : Q) ∈ S := fun q b hq ↦
-    mul_mem hq (Subgroup.le_normalizer b.2.2)
+      q ∈ S → (⟨q.val * b.val, mul_mem q.property (hle b.property)⟩ : Q) ∈ S := fun q b hq ↦
+    mul_mem hq (Subgroup.le_normalizer b.property.2)
   let K : Subgroup Q := Q₀.comap Q.subtype
   let _ := Fintype.ofFinite (Q ⧸ K)
-  have hpart := sum_filter_coset_partition hle S hSinv (fun q : Q ↦ muParabolic cs R q.1)
+  have hpart := sum_filter_coset_partition hle S hSinv (fun q : Q ↦ muParabolic cs R q.val)
   dsimp only at hpart
-  rw [show Finset.univ.filter (fun q : Q ↦ q.1 ∈ Subgroup.normalizer (R : Set W)) =
+  rw [show Finset.univ.filter (fun q : Q ↦ q.val ∈ Subgroup.normalizer (R : Set W)) =
       Finset.univ.filter (· ∈ S) by rfl, hpart]
   have hcoset : ∀ c ∈ Finset.univ.filter (fun c : Q ⧸ K ↦ Quotient.out c ∈ S),
-      ∑ b : Q₀, muParabolic cs R ((Quotient.out c).1 * b.1) =
+      ∑ b : Q₀, muParabolic cs R ((Quotient.out c).val * b.val) =
         ∑ r : R,
-          if parabolicClosure cs {r.1} = R ∧ parabolicCore Q₀ r.1 = ⊥ then
+          if parabolicClosure cs {r.val} = R ∧ parabolicCore Q₀ r.val = ⊥ then
             (Nat.card {b : Q₀ //
-              ((Quotient.out c).1 * b.1) * r.1 = r.1 * ((Quotient.out c).1 * b.1)} : ℤ)
+              ((Quotient.out c).val * b.val) * r.val = r.val * ((Quotient.out c).val * b.val)} : ℤ)
           else 0 := by
     intro c hc
     refine (sum_coset_muParabolic cs (Nat.card R) le_rfl hR hQ
-      (Quotient.out c).2 (Finset.mem_filter.mp hc).2).trans (Finset.sum_congr rfl fun r _ ↦ ?_)
+      (Quotient.out c).property (Finset.mem_filter.mp hc).2).trans
+          (Finset.sum_congr rfl fun r _ ↦ ?_)
     split_ifs <;> rfl
   rw [Finset.sum_congr rfl hcoset, Finset.sum_comm]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   split_ifs with hcond
   · have hpart2 := sum_filter_coset_partition hle S hSinv
-      (fun q : Q ↦ if q.1 * r.1 = r.1 * q.1 then (1 : ℤ) else 0)
+      (fun q : Q ↦ if q.val * r.val = r.val * q.val then (1 : ℤ) else 0)
     dsimp only at hpart2
     have hrhs : ∑ q ∈ Finset.univ.filter (· ∈ S),
-        (if q.1 * r.1 = r.1 * q.1 then (1 : ℤ) else 0) =
-        (Nat.card {q : Q // q.1 * r.1 = r.1 * q.1} : ℤ) := by
+        (if q.val * r.val = r.val * q.val then (1 : ℤ) else 0) =
+        (Nat.card {q : Q // q.val * r.val = r.val * q.val} : ℤ) := by
       rw [← Finset.sum_filter, Finset.filter_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
       congr 1
-      let _ := Fintype.ofFinite {q : Q // q.1 * r.1 = r.1 * q.1}
+      let _ := Fintype.ofFinite {q : Q // q.val * r.val = r.val * q.val}
       rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
       refine Fintype.card_congr ?_
       exact
-        { toFun := fun q ↦ ⟨q.1, (Finset.mem_filter.mp q.2).2.2⟩
-          invFun := fun q ↦ ⟨q.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            have hmem := mem_normalizer_parabolicClosure_of_commute cs q.2
+        { toFun := fun q ↦ ⟨q.val, (Finset.mem_filter.mp q.property).2.2⟩
+          invFun := fun q ↦ ⟨q.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+            have hmem := mem_normalizer_parabolicClosure_of_commute cs q.property
             rw [hcond.1] at hmem
-            exact hmem, q.2⟩⟩
+            exact hmem, q.property⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     rw [← hrhs, hpart2]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     let _ := Fintype.ofFinite {b : Q₀ //
-      ((Quotient.out c).1 * b.1) * r.1 = r.1 * ((Quotient.out c).1 * b.1)}
+      ((Quotient.out c).val * b.val) * r.val = r.val * ((Quotient.out c).val * b.val)}
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
     congr 1
     rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
     refine Fintype.card_congr ?_
     exact
-      { toFun := fun b ↦ ⟨b.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.2⟩⟩
-        invFun := fun b ↦ ⟨b.1, (Finset.mem_filter.mp b.2).2⟩
+      { toFun := fun b ↦ ⟨b.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, b.property⟩⟩
+        invFun := fun b ↦ ⟨b.val, (Finset.mem_filter.mp b.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   · simp
@@ -961,15 +982,15 @@ theorem parabolicFixedSum_symm [Finite W] {P Q : Subgroup W}
     Int.ofNat.inj hZ
   have hlhs : (parabolicFixedSum cs P Q : ℤ) =
       ∑ R ∈ Finset.univ.filter (fun R : Subgroup W ↦ IsParabolic cs R ∧ R ≤ P),
-        ∑ q ∈ Finset.univ.filter (fun q : Q ↦ q.1 ∈ Subgroup.normalizer (R : Set W)),
-          muParabolic cs R q.1 := by
+        ∑ q ∈ Finset.univ.filter (fun q : Q ↦ q.val ∈ Subgroup.normalizer (R : Set W)),
+          muParabolic cs R q.val := by
     rw [parabolicFixedSum_eq_sum]
     rw [Nat.cast_sum]
-    have hstep : ∀ q : Q, (parabolicFixedCount cs P q.1 : ℤ) =
+    have hstep : ∀ q : Q, (parabolicFixedCount cs P q.val : ℤ) =
         ∑ R ∈ Finset.univ.filter (fun R : Subgroup W ↦ IsParabolic cs R ∧ R ≤ P),
-          if q.1 ∈ Subgroup.normalizer (R : Set W) then muParabolic cs R q.1 else 0 := by
+          if q.val ∈ Subgroup.normalizer (R : Set W) then muParabolic cs R q.val else 0 := by
       intro q
-      rw [parabolicFixedCount_eq_sum_mu cs hP q.1, ← Finset.sum_filter, Finset.filter_filter]
+      rw [parabolicFixedCount_eq_sum_mu cs hP q.val, ← Finset.sum_filter, Finset.filter_filter]
       congr 1
       ext R; simp [and_assoc]
     simp_rw [hstep]
@@ -978,32 +999,32 @@ theorem parabolicFixedSum_symm [Finite W] {P Q : Subgroup W}
     rw [Finset.sum_filter]
   rw [hlhs]
   have heval : ∀ R ∈ Finset.univ.filter (fun R : Subgroup W ↦ IsParabolic cs R ∧ R ≤ P),
-      ∑ q ∈ Finset.univ.filter (fun q : Q ↦ q.1 ∈ Subgroup.normalizer (R : Set W)),
-          muParabolic cs R q.1 =
+      ∑ q ∈ Finset.univ.filter (fun q : Q ↦ q.val ∈ Subgroup.normalizer (R : Set W)),
+          muParabolic cs R q.val =
       ∑ r : P,
-        if parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥ then
-          (Nat.card {q : Q // q.1 * r.1 = r.1 * q.1} : ℤ)
+        if parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥ then
+          (Nat.card {q : Q // q.val * r.val = r.val * q.val} : ℤ)
         else 0 := by
     intro R hRmem
     obtain ⟨hRpar, hRle⟩ := (Finset.mem_filter.mp hRmem).2
     let _ := Fintype.ofFinite R
     rw [sum_muParabolic_eq cs hRpar hQ]
     let emb : R ↪ P :=
-      ⟨fun r ↦ ⟨r.1, hRle r.2⟩,
-        fun (a b : R) h ↦ Subtype.ext (congrArg (fun x : P ↦ x.1) h)⟩
+      ⟨fun r ↦ ⟨r.val, hRle r.property⟩,
+        fun (a b : R) h ↦ Subtype.ext (congrArg (fun x : P ↦ x.val) h)⟩
     have hmap : ∑ r : R,
         (let _ := Classical.propDecidable
-          (parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥)
-        if parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥ then
-          (Nat.card {q : Q // q.1 * r.1 = r.1 * q.1} : ℤ)
+          (parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥)
+        if parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥ then
+          (Nat.card {q : Q // q.val * r.val = r.val * q.val} : ℤ)
         else 0) =
         ∑ r ∈ Finset.univ.map emb,
-          (if parabolicClosure cs {r.1} = R ∧ parabolicCore (Q ⊓ R) r.1 = ⊥ then
-            (Nat.card {q : Q // q.1 * r.1 = r.1 * q.1} : ℤ)
+          (if parabolicClosure cs {r.val} = R ∧ parabolicCore (Q ⊓ R) r.val = ⊥ then
+            (Nat.card {q : Q // q.val * r.val = r.val * q.val} : ℤ)
           else 0) := by
       rw [Finset.sum_map]
       refine Finset.sum_congr rfl fun r _ ↦ ?_
-      have hval : (emb r).1 = r.1 := rfl
+      have hval : (emb r).val = r.val := rfl
       rw [hval]
       split_ifs <;> rfl
     rw [hmap]
@@ -1011,23 +1032,23 @@ theorem parabolicFixedSum_symm [Finite W] {P Q : Subgroup W}
     split_ifs with hcond
     · exfalso
       apply hrnot
-      have hrR : r.1 ∈ R := hcond.1 ▸ subset_parabolicClosure cs {r.1} rfl
-      exact Finset.mem_map.mpr ⟨⟨r.1, hrR⟩, Finset.mem_univ _, rfl⟩
+      have hrR : r.val ∈ R := hcond.1 ▸ subset_parabolicClosure cs {r.val} rfl
+      exact Finset.mem_map.mpr ⟨⟨r.val, hrR⟩, Finset.mem_univ _, rfl⟩
     · rfl
   rw [Finset.sum_congr rfl heval, Finset.sum_comm]
   rw [parabolicFixedSum_eq_sum, Nat.cast_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  have hPr_mem : parabolicClosure cs {r.1} ∈
+  have hPr_mem : parabolicClosure cs {r.val} ∈
       Finset.univ.filter (fun R : Subgroup W ↦ IsParabolic cs R ∧ R ≤ P) :=
-    Finset.mem_filter.mpr ⟨Finset.mem_univ _, isParabolic_parabolicClosure cs {r.1},
-      (parabolicClosure_le_iff cs hP).mpr (Set.singleton_subset_iff.mpr r.2)⟩
-  rw [Finset.sum_eq_single (parabolicClosure cs {r.1})]
-  · have hcore : parabolicCore (Q ⊓ parabolicClosure cs {r.1}) r.1 =
-        parabolicCore Q r.1 ⊓ parabolicClosure cs {r.1} := by
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, isParabolic_parabolicClosure cs {r.val},
+      (parabolicClosure_le_iff cs hP).mpr (Set.singleton_subset_iff.mpr r.property)⟩
+  rw [Finset.sum_eq_single (parabolicClosure cs {r.val})]
+  · have hcore : parabolicCore (Q ⊓ parabolicClosure cs {r.val}) r.val =
+        parabolicCore Q r.val ⊓ parabolicClosure cs {r.val} := by
       rw [parabolicCore_inf, parabolicCore_eq_self_of_mem_normalizer
-        (Subgroup.le_normalizer (subset_parabolicClosure cs {r.1} rfl))]
+        (Subgroup.le_normalizer (subset_parabolicClosure cs {r.val} rfl))]
     simp only [true_and, hcore]
-    by_cases hbot : parabolicCore Q r.1 ⊓ parabolicClosure cs {r.1} = ⊥
+    by_cases hbot : parabolicCore Q r.val ⊓ parabolicClosure cs {r.val} = ⊥
     · rw [parabolicFixedCount_of_eq_bot cs hbot]
       simp [hbot]
     · rw [parabolicFixedCount_of_ne_bot cs hbot]
@@ -1044,7 +1065,7 @@ representative for `J`. -/
 theorem parabolicFixedCount_conj_parabolic [Finite W] (u : W) (J : Set B) (q : W) :
     parabolicFixedCount cs (Subgroup.map (MulAut.conj u).toMonoidHom (cs.parabolic J)) q =
       Nat.card {a : cs.parabolic J //
-        cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q⁻¹ * (u * a.1))} := by
+        cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q⁻¹ * (u * a.val))} := by
   obtain ⟨φ_J, hφ_J⟩ := cs.fundamentalFace_nonempty J
   obtain ⟨hφ_Jc, hφ_Jw⟩ := cs.mem_fundamentalFace.mp hφ_J
   have hφ_Jstab : cs.dualStabilizer φ_J = cs.parabolic J := by
@@ -1093,7 +1114,7 @@ theorem parabolicFixedCount_conj_parabolic [Finite W] (u : W) (J : Set B) (q : W
       rw [chamberProj_of_notMem cs hβ, signPattern_of_notMem cs hβ]
   -- Characterize `starChambers cs ⊤ φ` as `{C_w (u * a.1) | a : cs.parabolic J}`.
   have hstar_char : ∀ C,
-      C ∈ starChambers cs ⊤ φ ↔ ∃ a : cs.parabolic J, C = C_w (u * a.1) := by
+      C ∈ starChambers cs ⊤ φ ↔ ∃ a : cs.parabolic J, C = C_w (u * a.val) := by
     obtain ⟨C₀, _, hstar_iff⟩ := starChambers_eq_orbit cs (isParabolic_top cs) φ
     obtain ⟨h₀, hh₀⟩ := (hstar_iff (C_w u)).mp hCu_star
     intro C
@@ -1101,15 +1122,15 @@ theorem parabolicFixedCount_conj_parabolic [Finite W] (u : W) (J : Set B) (q : W
     · intro hC
       obtain ⟨h, hh⟩ := (hstar_iff C).mp hC
       have hmem :
-          (h * h₀⁻¹).1 ∈ Subgroup.map (MulAut.conj u).toMonoidHom (cs.parabolic J) := by
+          (h * h₀⁻¹).val ∈ Subgroup.map (MulAut.conj u).toMonoidHom (cs.parabolic J) := by
         rw [← hφ_stab]
-        exact (h * h₀⁻¹).2.1
+        exact (h * h₀⁻¹).property.1
       rcases hmem with ⟨a, haJ, haeq⟩
-      have haeq' : u * a * u⁻¹ = (h * h₀⁻¹).1 := haeq
+      have haeq' : u * a * u⁻¹ = (h * h₀⁻¹).val := haeq
       refine ⟨⟨a, haJ⟩, ?_⟩
-      have hact : actSignPattern cs (h * h₀⁻¹).1 (C_w u) = C := by
+      have hact : actSignPattern cs (h * h₀⁻¹).val (C_w u) = C := by
         rw [← hh₀, ← hh, Subgroup.coe_mul, Subgroup.coe_inv, actSignPattern_mul,
-          ← actSignPattern_mul cs h₀.1⁻¹, inv_mul_cancel, actSignPattern_one]
+          ← actSignPattern_mul cs h₀.val⁻¹, inv_mul_cancel, actSignPattern_one]
       rw [← hact, ← haeq']
       dsimp only [C_w]
       have hnorm : u * a * u⁻¹ ∈ Subgroup.normalizer ((⊤ : Subgroup W) : Set W) :=
@@ -1117,23 +1138,23 @@ theorem parabolicFixedCount_conj_parabolic [Finite W] (u : W) (J : Set B) (q : W
       rw [actSignPattern_signPattern_normalizer cs hnorm, ← mul_apply_eq_comp, ← map_mul,
         show u * a * u⁻¹ * u = u * a by group]
     · rintro ⟨a, rfl⟩
-      have hmem : u * a.1 * u⁻¹ ∈ (cs.dualStabilizer φ ⊓ ⊤ : Subgroup W) := by
+      have hmem : u * a.val * u⁻¹ ∈ (cs.dualStabilizer φ ⊓ ⊤ : Subgroup W) := by
         rw [inf_top_eq, hφ_stab]
-        exact ⟨a.1, a.2, rfl⟩
-      have hact : actSignPattern cs (u * a.1 * u⁻¹) (C_w u) = C_w (u * a.1) := by
+        exact ⟨a.val, a.property, rfl⟩
+      have hact : actSignPattern cs (u * a.val * u⁻¹) (C_w u) = C_w (u * a.val) := by
         dsimp only [C_w]
-        have hnorm : u * a.1 * u⁻¹ ∈ Subgroup.normalizer ((⊤ : Subgroup W) : Set W) :=
+        have hnorm : u * a.val * u⁻¹ ∈ Subgroup.normalizer ((⊤ : Subgroup W) : Set W) :=
           Subgroup.le_normalizer (Subgroup.mem_top _)
         rw [actSignPattern_signPattern_normalizer cs hnorm, ← mul_apply_eq_comp, ← map_mul,
-          show u * a.1 * u⁻¹ * u = u * a.1 by group]
+          show u * a.val * u⁻¹ * u = u * a.val by group]
       rw [← hact, ← hh₀, ← actSignPattern_mul]
-      exact (hstar_iff _).mpr ⟨⟨u * a.1 * u⁻¹, hmem⟩ * h₀, rfl⟩
+      exact (hstar_iff _).mpr ⟨⟨u * a.val * u⁻¹, hmem⟩ * h₀, rfl⟩
   -- For `a : cs.parabolic J`, characterize `C_w (u * a.1) ∈ fixedProjChambers cs ⊤ φ q`.
   have hCw_fix_iff : ∀ a : cs.parabolic J,
-      C_w (u * a.1) ∈ fixedProjChambers cs ⊤ φ q ↔
-        cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q⁻¹ * (u * a.1)) := by
+      C_w (u * a.val) ∈ fixedProjChambers cs ⊤ φ q ↔
+        cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q⁻¹ * (u * a.val)) := by
     intro a
-    let w := u * a.1
+    let w := u * a.val
     let g := w⁻¹ * q⁻¹ * w
     have hstar : C_w w ∈ starChambers cs ⊤ φ := (hstar_char (C_w w)).mpr ⟨a, rfl⟩
     have hfix_iff_roots : C_w w ∈ fixedProjChambers cs ⊤ φ q ↔
@@ -1154,12 +1175,12 @@ theorem parabolicFixedCount_conj_parabolic [Finite W] (u : W) (J : Set B) (q : W
         have hφ0 : φ β = 0 := by
           dsimp only [φ, β, w]
           rw [cs.dualRepresentation_apply, ← mul_apply_eq_comp, ← map_mul,
-            show u⁻¹ * (u * a.1) = a.1 by group]
-          have haδ : cs.geometricRepresentation a.1 δ ∈ parabolicRoots cs (cs.parabolic J) :=
+            show u⁻¹ * (u * a.val) = a.val by group]
+          have haδ : cs.geometricRepresentation a.val δ ∈ parabolicRoots cs (cs.parabolic J) :=
             (geometricRepresentation_mem_parabolicRoots_of_normalizer cs
-              (Subgroup.le_normalizer a.2)).mpr hδJ
+              (Subgroup.le_normalizer a.property)).mpr hδJ
           have haδ' :
-              cs.geometricRepresentation a.1 δ ∈ parabolicRoots cs (cs.dualStabilizer φ_J) := by
+              cs.geometricRepresentation a.val δ ∈ parabolicRoots cs (cs.dualStabilizer φ_J) := by
             rwa [hφ_Jstab]
           rw [parabolicRoots_dualStabilizer] at haδ'
           exact haδ'.2
@@ -1197,12 +1218,12 @@ theorem parabolicFixedCount_conj_parabolic [Finite W] (u : W) (J : Set B) (q : W
             let δ := cs.geometricRepresentation w⁻¹ β
             have hδJ : δ ∈ parabolicRoots cs (cs.parabolic J) := by
               have hδeq : δ =
-                  cs.geometricRepresentation a.1⁻¹ (cs.geometricRepresentation u⁻¹ β) := by
+                  cs.geometricRepresentation a.val⁻¹ (cs.geometricRepresentation u⁻¹ β) := by
                 dsimp only [δ, w]
                 rw [mul_inv_rev, map_mul, mul_apply_eq_comp]
               rw [hδeq]
               exact (geometricRepresentation_mem_parabolicRoots_of_normalizer cs
-                (Subgroup.le_normalizer (inv_mem a.2))).mpr hγJ
+                (Subgroup.le_normalizer (inv_mem a.property))).mpr hγJ
             dsimp only [C_w]
             rw [signPattern_of_mem cs hβ'top, signPattern_of_mem cs hβ,
               cs.dualRepresentation_apply, cs.dualRepresentation_apply]
@@ -1279,26 +1300,27 @@ theorem parabolicFixedCount_conj_parabolic [Finite W] (u : W) (J : Set B) (q : W
   -- Build the bijection `{a : cs.parabolic J // IsMinimalCosetRep J ...} ≃ fixedProjChambers`.
   refine Nat.card_congr ?_
   have hbij : Function.Bijective (fun a : {a : cs.parabolic J //
-      cs.IsMinimalCosetRep J ((u * a.1)⁻¹ * q⁻¹ * (u * a.1))} ↦
-      (⟨C_w (u * a.1.1), (hCw_fix_iff a.1).mpr a.2⟩ : fixedProjChambers cs ⊤ φ q)) := by
+      cs.IsMinimalCosetRep J ((u * a.val)⁻¹ * q⁻¹ * (u * a.val))} ↦
+      (⟨C_w (u * a.val.val),
+          (hCw_fix_iff a.val).mpr a.property⟩ : fixedProjChambers cs ⊤ φ q)) := by
     refine ⟨fun a₁ a₂ heq ↦ ?_, fun ⟨C, hC⟩ ↦ ?_⟩
-    · have hCeq : C_w (u * a₁.1.1) = C_w (u * a₂.1.1) := congrArg Subtype.val heq
-      have hnorm1 : u * a₁.1.1 ∈ Subgroup.normalizer ((⊤ : Subgroup W) : Set W) :=
+    · have hCeq : C_w (u * a₁.val.val) = C_w (u * a₂.val.val) := congrArg Subtype.val heq
+      have hnorm1 : u * a₁.val.val ∈ Subgroup.normalizer ((⊤ : Subgroup W) : Set W) :=
         Subgroup.le_normalizer (Subgroup.mem_top _)
-      have hnorm2 : u * a₂.1.1 ∈ Subgroup.normalizer ((⊤ : Subgroup W) : Set W) :=
+      have hnorm2 : u * a₂.val.val ∈ Subgroup.normalizer ((⊤ : Subgroup W) : Set W) :=
         Subgroup.le_normalizer (Subgroup.mem_top _)
-      have hC1 : actSignPattern cs (u * a₁.1.1) (C_w 1) = C_w (u * a₁.1.1) := by
+      have hC1 : actSignPattern cs (u * a₁.val.val) (C_w 1) = C_w (u * a₁.val.val) := by
         dsimp only [C_w]
         rw [actSignPattern_signPattern_normalizer cs hnorm1, map_one, one_apply_eq_self]
-      have hC2 : actSignPattern cs (u * a₂.1.1) (C_w 1) = C_w (u * a₁.1.1) := by
+      have hC2 : actSignPattern cs (u * a₂.val.val) (C_w 1) = C_w (u * a₁.val.val) := by
         rw [hCeq]
         dsimp only [C_w]
         rw [actSignPattern_signPattern_normalizer cs hnorm2, map_one, one_apply_eq_self]
       obtain ⟨_, _, huniq⟩ := parabolicChambers_simply_transitive cs (isParabolic_top cs)
         (signPattern_dualRepresentation_mem_parabolicChambers cs ⊤ 1)
-        (signPattern_dualRepresentation_mem_parabolicChambers cs ⊤ (u * a₁.1.1))
-      have hweq : u * a₁.1.1 = u * a₂.1.1 := congrArg Subtype.val
-        ((huniq ⟨u * a₁.1.1, trivial⟩ hC1).trans (huniq ⟨u * a₂.1.1, trivial⟩ hC2).symm)
+        (signPattern_dualRepresentation_mem_parabolicChambers cs ⊤ (u * a₁.val.val))
+      have hweq : u * a₁.val.val = u * a₂.val.val := congrArg Subtype.val
+        ((huniq ⟨u * a₁.val.val, trivial⟩ hC1).trans (huniq ⟨u * a₂.val.val, trivial⟩ hC2).symm)
       exact Subtype.ext (Subtype.ext (mul_left_cancel hweq))
     · have hC' := (mem_fixedProjChambers_iff cs).mp hC
       have hstar : C ∈ starChambers cs ⊤ φ := by

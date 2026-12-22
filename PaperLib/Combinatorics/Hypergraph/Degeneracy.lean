@@ -13,9 +13,9 @@ This module extends `TauCeti.UniformHypergraph` (`PaperLib.Combinatorics.Hypergr
 with elementary subhypergraph operations and the theory of hypergraph `d`-degeneracy:
 
 1. **Subhypergraph operations and monotonicity**: edge insertion (`insertEdge`), hyperedge union
-   (`union`), hyperedge set difference (`sdiff`), injective pushforward along vertex embeddings
-   (`mapEmb`), disjoint union on sum vertex types (`disjSum`), and monotonicity of vertex degrees
-   and induced subhypergraphs (`degree_mono_edges`, `induce_mono_subset`).
+   (`union`), hyperedge set difference (`sdiff`), disjoint union on sum vertex types (`disjSum`,
+   built from `TauCeti.UniformHypergraph.map`), and monotonicity of vertex degrees and induced
+   subhypergraphs (`degree_mono_edges`, `induce_mono_subset`).
 2. **Hypergraph `d`-degeneracy and elimination orderings**: suffix vertex sets (`suffixVerts`),
    `d`-degeneracy orderings (`IsDegeneracyOrdering`), `d`-degeneracy (`IsDegenerate`), hereditary
    minimum-degree `d`-degeneracy (`IsSubhypergraphDegenerate`), exact edge-count decomposition along
@@ -30,7 +30,7 @@ with elementary subhypergraph operations and the theory of hypergraph `d`-degene
 
 ## Main declarations
 
-- `TauCeti.UniformHypergraph.insertEdge`, `union`, `sdiff`, `mapEmb`, `disjSum`,
+- `TauCeti.UniformHypergraph.insertEdge`, `union`, `sdiff`, `disjSum`,
   `degree_mono_edges`, `induce_mono_subset`
 - `TauCeti.UniformHypergraph.card_edges_disjSum`, `card_edges_disjSum_le`
 - `TauCeti.UniformHypergraph.suffixVerts`, `IsDegeneracyOrdering`, `IsDegenerate`,
@@ -55,7 +55,7 @@ namespace TauCeti.UniformHypergraph
 
 section SubhypergraphOps
 
-variable {k : ℕ} {U V W : Type*}
+variable {k : ℕ} {U V : Type*}
 
 /-- Insert a single `k`-element hyperedge `e` into a `k`-uniform hypergraph `H`. -/
 def insertEdge [DecidableEq V] (H : UniformHypergraph k V) (e : Finset V) (he : #e = k) :
@@ -156,64 +156,22 @@ lemma union_sdiff_of_edges_subset [DecidableEq V] {H₁ H₂ : UniformHypergraph
     (h : H₁.edges ⊆ H₂.edges) : H₁.union (H₂.sdiff H₁) = H₂ :=
   UniformHypergraph.ext (Finset.union_sdiff_of_subset h)
 
-/-- Pushforward of a `k`-uniform hypergraph `H` on `U` along a vertex embedding `f : U ↪ V`. -/
-def mapEmb (f : U ↪ V) (H : UniformHypergraph k U) : UniformHypergraph k V where
-  edges := H.edges.map (Finset.mapEmbedding f).toEmbedding
-  edge_card e he := by rcases mem_map.mp he with ⟨e₀, he₀, rfl⟩; simpa using H.edge_card e₀ he₀
-
-/-- Definitional unfolding of `H.mapEmb f`. -/
-lemma mapEmb_def (f : U ↪ V) (H : UniformHypergraph k U) :
-    H.mapEmb f = ⟨H.edges.map (Finset.mapEmbedding f).toEmbedding, fun e he ↦ by
-      rcases mem_map.mp he with ⟨e₀, he₀, rfl⟩; simpa using H.edge_card e₀ he₀⟩ := by rfl
-
-/-- The hyperedge finset of `H.mapEmb f` is the `Finset.map` pushforward of `H.edges`. -/
-lemma edges_mapEmb (f : U ↪ V) (H : UniformHypergraph k U) :
-    (H.mapEmb f).edges = H.edges.map (Finset.mapEmbedding f).toEmbedding := by rfl
-
-/-- Membership characterization of `(H.mapEmb f).edges`. -/
-@[simp, grind =] lemma mem_mapEmb_edges_iff {f : U ↪ V} {H : UniformHypergraph k U}
-    {e : Finset V} : e ∈ (H.mapEmb f).edges ↔ ∃ e₀ ∈ H.edges, e₀.map f = e := by
-  rw [edges_mapEmb, mem_map]; rfl
-
-/-- A subset `e ⊆ U` maps into `(H.mapEmb f).edges` under `f` iff `e ∈ H.edges`. -/
-@[grind =] lemma map_mem_mapEmb_edges_iff {f : U ↪ V} {H : UniformHypergraph k U}
-    {e : Finset U} : e.map f ∈ (H.mapEmb f).edges ↔ e ∈ H.edges := by simp
-
-/-- Pushing forward along a vertex embedding preserves the number of hyperedges. -/
-@[simp, grind =] lemma card_edges_mapEmb (f : U ↪ V) (H : UniformHypergraph k U) :
-    #(H.mapEmb f).edges = #H.edges := by rw [edges_mapEmb, card_map]
-
-/-- Pushing forward along the identity embedding leaves `H` unchanged. -/
-@[simp, grind =] lemma mapEmb_refl (H : UniformHypergraph k U) :
-    H.mapEmb (Function.Embedding.refl U) = H := by ext e; simp
-
-/-- Pushing forward along `f` and then `g` agrees with pushing forward along `f.trans g`. -/
-@[simp, grind =] lemma mapEmb_trans (f : U ↪ V) (g : V ↪ W) (H : UniformHypergraph k U) :
-    (H.mapEmb f).mapEmb g = H.mapEmb (f.trans g) := by
-  ext e
-  simp only [mem_mapEmb_edges_iff]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨e₁, ⟨e₀, he₀, rfl⟩, rfl⟩
-    exact ⟨e₀, he₀, by rw [map_map]⟩
-  · rintro ⟨e₀, he₀, rfl⟩
-    exact ⟨e₀.map f, ⟨e₀, he₀, rfl⟩, by rw [map_map]⟩
-
 /-- Pushing forward along the embedding of a bijection `φ : U ≃ V` agrees with `mapEquiv φ`. -/
-lemma mapEmb_toEmbedding_eq_mapEquiv (φ : U ≃ V) (H : UniformHypergraph k U) :
-    H.mapEmb φ.toEmbedding = H.mapEquiv φ :=
-  UniformHypergraph.ext (by rw [edges_mapEmb, edges_mapEquiv])
+lemma map_toEmbedding_eq_mapEquiv (φ : U ≃ V) (H : UniformHypergraph k U) :
+    H.map φ.toEmbedding = H.mapEquiv φ :=
+  UniformHypergraph.ext (by rw [edges_map, edges_mapEquiv])
 
 /-- The disjoint sum `H₁ ⊔ H₂` of two `k`-uniform hypergraphs on `U` and `V`, realized on the sum
 vertex type `U ⊕ V`. -/
 def disjSum [DecidableEq U] [DecidableEq V] (H₁ : UniformHypergraph k U)
     (H₂ : UniformHypergraph k V) : UniformHypergraph k (U ⊕ V) :=
-  (H₁.mapEmb Function.Embedding.inl).union (H₂.mapEmb Function.Embedding.inr)
+  (H₁.map Function.Embedding.inl).union (H₂.map Function.Embedding.inr)
 
 /-- Definitional unfolding of `H₁.disjSum H₂`. -/
 lemma disjSum_def [DecidableEq U] [DecidableEq V] (H₁ : UniformHypergraph k U)
     (H₂ : UniformHypergraph k V) :
     H₁.disjSum H₂ =
-      (H₁.mapEmb Function.Embedding.inl).union (H₂.mapEmb Function.Embedding.inr) := by
+      (H₁.map Function.Embedding.inl).union (H₂.map Function.Embedding.inr) := by
   rfl
 
 /-- Membership characterization of `(H₁.disjSum H₂).edges`. -/
@@ -222,18 +180,18 @@ lemma disjSum_def [DecidableEq U] [DecidableEq V] (H₁ : UniformHypergraph k U)
     e ∈ (H₁.disjSum H₂).edges ↔
       (∃ e₁ ∈ H₁.edges, e₁.map Function.Embedding.inl = e) ∨
         (∃ e₂ ∈ H₂.edges, e₂.map Function.Embedding.inr = e) := by
-  rw [disjSum_def, edges_union, mem_union, mem_mapEmb_edges_iff, mem_mapEmb_edges_iff]
+  rw [disjSum_def, edges_union, mem_union, mem_map_edges, mem_map_edges]
 
 /-- The left summand hyperedges embed into `H₁.disjSum H₂`. -/
-lemma mapEmb_inl_edges_subset_disjSum [DecidableEq U] [DecidableEq V]
+lemma map_inl_edges_subset_disjSum [DecidableEq U] [DecidableEq V]
     (H₁ : UniformHypergraph k U) (H₂ : UniformHypergraph k V) :
-    (H₁.mapEmb Function.Embedding.inl).edges ⊆ (H₁.disjSum H₂).edges :=
+    (H₁.map Function.Embedding.inl).edges ⊆ (H₁.disjSum H₂).edges :=
   edges_subset_union_left _ _
 
 /-- The right summand hyperedges embed into `H₁.disjSum H₂`. -/
-lemma mapEmb_inr_edges_subset_disjSum [DecidableEq U] [DecidableEq V]
+lemma map_inr_edges_subset_disjSum [DecidableEq U] [DecidableEq V]
     (H₁ : UniformHypergraph k U) (H₂ : UniformHypergraph k V) :
-    (H₂.mapEmb Function.Embedding.inr).edges ⊆ (H₁.disjSum H₂).edges :=
+    (H₂.map Function.Embedding.inr).edges ⊆ (H₁.disjSum H₂).edges :=
   edges_subset_union_right _ _
 
 /-- For `1 ≤ k`, the two summands of `H₁.disjSum H₂` have disjoint edge sets, so the total
@@ -241,10 +199,10 @@ hyperedge count is `#H₁.edges + #H₂.edges`. -/
 theorem card_edges_disjSum [DecidableEq U] [DecidableEq V] (H₁ : UniformHypergraph k U)
     (H₂ : UniformHypergraph k V) (hk : 1 ≤ k) :
     #(H₁.disjSum H₂).edges = #H₁.edges + #H₂.edges := by
-  rw [disjSum_def, edges_union, card_union_of_disjoint, card_edges_mapEmb, card_edges_mapEmb]
+  rw [disjSum_def, edges_union, card_union_of_disjoint, card_edges_map, card_edges_map]
   refine disjoint_left.mpr fun e he1 he2 ↦ ?_
-  rcases mem_mapEmb_edges_iff.mp he1 with ⟨e₁, he₁, rfl⟩
-  rcases mem_mapEmb_edges_iff.mp he2 with ⟨e₂, _, hEq⟩
+  rcases mem_map_edges.mp he1 with ⟨e₁, he₁, rfl⟩
+  rcases mem_map_edges.mp he2 with ⟨e₂, _, hEq⟩
   have hne : e₁.Nonempty := card_pos.mp (by rw [H₁.edge_card e₁ he₁]; omega)
   rcases hne with ⟨u, hu⟩
   have hinl : (Sum.inl u : U ⊕ V) ∈ e₂.map Function.Embedding.inr := by
@@ -256,7 +214,7 @@ theorem card_edges_disjSum [DecidableEq U] [DecidableEq V] (H₁ : UniformHyperg
 theorem card_edges_disjSum_le [DecidableEq U] [DecidableEq V] (H₁ : UniformHypergraph k U)
     (H₂ : UniformHypergraph k V) : #(H₁.disjSum H₂).edges ≤ #H₁.edges + #H₂.edges := by
   rw [disjSum_def]
-  exact (card_edges_union_le _ _).trans_eq (by rw [card_edges_mapEmb, card_edges_mapEmb])
+  exact (card_edges_union_le _ _).trans_eq (by rw [card_edges_map, card_edges_map])
 
 /-- Monotonicity of vertex degrees with respect to hyperedge inclusion. -/
 lemma degree_mono_edges [DecidableEq V] {H₁ H₂ : UniformHypergraph k V}
@@ -574,7 +532,7 @@ private lemma exists_peeling_equiv [DecidableEq V] {H : UniformHypergraph k V} {
       ∃ ord : Fin n ≃ {v : V // v ∈ S},
         ∀ i : Fin n,
           (H.induce ((univ.filter (fun j : Fin n ↦ i ≤ j)).map
-            (ord.toEmbedding.trans (Function.Embedding.subtype _)))).degree (ord i).1 ≤ d := by
+            (ord.toEmbedding.trans (Function.Embedding.subtype _)))).degree (ord i).val ≤ d := by
   intro n
   induction n with
   | zero =>
@@ -589,13 +547,13 @@ private lemma exists_peeling_equiv [DecidableEq V] {H : UniformHypergraph k V} {
     have herase : #(S.erase v) = m := by rw [card_erase_of_mem hvS, hS, Nat.add_sub_cancel]
     rcases ih (S.erase v) herase with ⟨ord', hord'⟩
     let ord : Fin (m + 1) ≃ {x : V // x ∈ S} :=
-      { toFun := Fin.cases ⟨v, hvS⟩ fun j ↦ ⟨(ord' j).1, mem_of_mem_erase (ord' j).2⟩
+      { toFun := Fin.cases ⟨v, hvS⟩ fun j ↦ ⟨(ord' j).val, mem_of_mem_erase (ord' j).property⟩
         invFun := fun x ↦
-          if hx : x.1 = v then 0 else (ord'.symm ⟨x.1, mem_erase.mpr ⟨hx, x.2⟩⟩).succ
+          if hx : x.val = v then 0 else (ord'.symm ⟨x.val, mem_erase.mpr ⟨hx, x.property⟩⟩).succ
         left_inv := fun i ↦ by
           refine Fin.cases ?_ (fun j ↦ ?_) i
           · simp
-          · have hne : (ord' j).1 ≠ v := (mem_erase.mp (ord' j).2).1
+          · have hne : (ord' j).val ≠ v := (mem_erase.mp (ord' j).property).1
             simp [hne]
         right_inv := fun ⟨x, hx⟩ ↦ by
           by_cases hxv : x = v
@@ -607,8 +565,8 @@ private lemma exists_peeling_equiv [DecidableEq V] {H : UniformHypergraph k V} {
           (ord.toEmbedding.trans (Function.Embedding.subtype _)) ⊆ S := by
         intro x hx
         rcases mem_map.mp hx with ⟨l, _, rfl⟩
-        exact (ord l).2
-      have h0 : (ord 0).1 = v := rfl
+        exact (ord l).property
+      have h0 : (ord 0).val = v := rfl
       rw [h0]
       exact (degree_mono_edges (H.induce_mono_subset hsub) v).trans hvdeg
     · have hsuf : (univ.filter (fun l : Fin (m + 1) ↦ j.succ ≤ l)).map

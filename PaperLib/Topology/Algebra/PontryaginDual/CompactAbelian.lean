@@ -67,6 +67,12 @@ arbitrary product tori $\mathbb{T}^\iota = (\iota \to \mathrm{Circle})$:
   `PontryaginDual.evalContinuousMulEquivOfDiscrete`
 - `PontryaginDual.zpowHom`, `PontryaginDual.zpowEquiv`, `PontryaginDual.piCircleMonomial`,
   `PontryaginDual.finsuppIntEquivPiCircle`
+
+## References
+
+* Andreas Defant, Daniel Galicer, Martín Mansilla, Mieczysław Mastyło, Santiago Muro,
+  *Projection constants for spaces of Dirichlet polynomials*, arXiv:2302.00231 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,11 +105,11 @@ theorem pow_apply (χ : PontryaginDual G) (n : ℕ) (g : G) : (χ ^ n) g = χ g 
 /-- Continuous complex-valued map $g \mapsto (\chi(g) : \mathbb{C})$ attached to
 $\chi \in \widehat{G}$. -/
 def toContinuousMap (χ : PontryaginDual G) : C(G, ℂ) :=
-  ⟨fun g ↦ (χ g : ℂ), continuous_subtype_val.comp (map_continuous χ)⟩
+  ⟨fun g ↦ (χ g : ℂ), continuous_subtypeVal.comp (map_continuous χ)⟩
 
 /-- Definitional unfolding of `PontryaginDual.toContinuousMap`. -/
 theorem toContinuousMap_def (χ : PontryaginDual G) :
-    toContinuousMap χ = ⟨fun g ↦ (χ g : ℂ), continuous_subtype_val.comp (map_continuous χ)⟩ := by
+    toContinuousMap χ = ⟨fun g ↦ (χ g : ℂ), continuous_subtypeVal.comp (map_continuous χ)⟩ := by
   rfl
 
 /-- Evaluation of `PontryaginDual.toContinuousMap` at a group element. -/
@@ -287,7 +293,7 @@ private lemma orthogonal_span_toLp_eq_bot :
       toLp χ⁻¹ := by
     rw [TauCeti.peterWeylFamily_eq_toLp, toLp_def]
     congr 1; ext g
-    simp only [ContinuousMap.smul_apply, ContRepresentation.matrixCoeff_apply,
+    simp only [smul_apply, ContRepresentation.matrixCoeff_apply,
       TauCeti.irrepModelOfPontryaginDual_dim, Nat.cast_one, Real.sqrt_one,
       TauCeti.irrepModelOfPontryaginDual_rep_apply, inner_smul_left,
       inner_self_eq_norm_sq_to_K, ((TauCeti.irrepModelOfPontryaginDual χ).basis).norm_eq_one,
@@ -336,7 +342,7 @@ theorem fourierCoeff_add {f₁ f₂ : G → ℂ}
     (χ : PontryaginDual G) :
     fourierCoeff (f₁ + f₂) χ = fourierCoeff f₁ χ + fourierCoeff f₂ χ := by
   have hmeas : AEStronglyMeasurable (fun g : G ↦ star (χ g : ℂ)) (TauCeti.haarProb G) :=
-    (continuous_star.comp (continuous_subtype_val.comp (map_continuous χ))).aestronglyMeasurable
+    (continuous_star.comp (continuous_subtypeVal.comp (map_continuous χ))).aestronglyMeasurable
   have hi₁ : Integrable (fun g ↦ star (χ g : ℂ) * f₁ g) (TauCeti.haarProb G) :=
     hf₁.norm.mono' (hmeas.mul hf₁.aestronglyMeasurable)
       (Eventually.of_forall fun g ↦ by rw [norm_mul, norm_star, Circle.norm_coe, one_mul])
@@ -578,7 +584,7 @@ theorem exists_apply_ne_one {g : G} (hg : g ≠ 1) :
       star ((χ x : Circle) : ℂ) * ((u (g * x) : ℝ) : ℂ)
     rw [MulHomClass.map_mul χ g x, hall χ, one_mul]
   have hF0 : F = 0 := eq_of_forall_fourierCoeff_eq fun χ ↦ by
-    rw [hF_four χ, ContinuousMap.coe_zero, fourierCoeff_zero]
+    rw [hF_four χ, FunLike.coe_zero, fourierCoeff_zero]
   have hF1 : F 1 = 1 := by simp [F, hug (Set.mem_singleton (1 : G)), hu1 (Set.mem_singleton g)]
   have := congrFun (congrArg DFunLike.coe hF0) 1
   simp [hF1] at this
@@ -615,9 +621,9 @@ character $\psi \in \widehat{H}$ of a closed subgroup $H \le G$ extends to
 $\chi \in \widehat{G}$. -/
 theorem exists_restrict_eq_of_isClosed (H : Subgroup G) (hH : IsClosed (H : Set G))
     (ψ : PontryaginDual H) :
-    ∃ χ : PontryaginDual G, ∀ h : H, χ h.1 = ψ h := by
+    ∃ χ : PontryaginDual G, ∀ h : H, χ h.val = ψ h := by
   have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
-  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtype_val⟩
+  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
   obtain ⟨χ, hχ⟩ := surjective_of_separatesPoints (map ι).toMonoidHom
     (fun x y hxy ↦ exists_apply_ne (Subtype.coe_ne_coe.mpr hxy)) ψ
   exact ⟨χ, fun h ↦ congrArg (fun φ : PontryaginDual H ↦ φ h) hχ⟩
@@ -625,7 +631,7 @@ theorem exists_restrict_eq_of_isClosed (H : Subgroup G) (hH : IsClosed (H : Set 
 /-- Contravariant restriction `PontryaginDual.map` along a closed subgroup inclusion is
 surjective. -/
 theorem surjective_map_subtype (H : Subgroup G) (hH : IsClosed (H : Set G)) :
-    Function.Surjective (map ⟨H.subtype, continuous_subtype_val⟩) := fun ψ ↦ by
+    Function.Surjective (map ⟨H.subtype, continuous_subtypeVal⟩) := fun ψ ↦ by
   obtain ⟨χ, hχ⟩ := exists_restrict_eq_of_isClosed H hH ψ
   exact ⟨χ, PontryaginDual.ext hχ⟩
 
@@ -750,9 +756,9 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
       map_one' := by simp
       map_mul' := fun χ₁ χ₂ ↦ by
         ext g
-        rw [MulHomClass.map_mul Φ χ₁ χ₂, Circle.coe_mul, ContinuousMap.smul_apply,
-          toContinuousMap_mul, ContinuousMap.mul_apply, ContinuousMap.mul_apply,
-          ContinuousMap.smul_apply, ContinuousMap.smul_apply, smul_eq_mul, smul_eq_mul,
+        rw [MulHomClass.map_mul Φ χ₁ χ₂, Circle.coe_mul, smul_apply,
+          toContinuousMap_mul, _root_.mul_apply, _root_.mul_apply,
+          smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
           smul_eq_mul]
         ring }
   let φΦ : MonoidAlgebra ℂ (PontryaginDual G) →ₐ[ℂ] C(G, ℂ) :=
@@ -765,7 +771,6 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
       change fourierCoeff (φ (MonoidAlgebra.single η 1)) χ = (MonoidAlgebra.single η 1).coeff χ
       simp only [φ, MonoidAlgebra.lift_single, one_smul, toContinuousMapMonoidHom_apply,
         fourierCoeff_toContinuousMap, MonoidAlgebra.coeff_single, Finsupp.single_apply]
-      by_cases h : χ = η <;> simp [h, eq_comm]
     | add a b ha hb =>
       rw [map_add]
       have hia : Integrable (φ a) (TauCeti.haarProb G) :=
@@ -789,7 +794,7 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
         MonoidAlgebra.coeff_single, Finsupp.single_apply]
       change fourierCoeff ((Φ η : ℂ) • (toContinuousMap η : G → ℂ)) χ = _
       rw [fourierCoeff_smul, fourierCoeff_toContinuousMap]
-      by_cases h : χ = η <;> simp [h, eq_comm]
+      by_cases h : χ = η <;> simp [h]
     | add a b ha hb =>
       rw [map_add]
       have hia : Integrable (φΦ a) (TauCeti.haarProb G) :=
@@ -811,9 +816,9 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
   have hnorm_le : ∀ c : MonoidAlgebra ℂ (PontryaginDual G), ‖φΦ c‖ ≤ ‖φ c‖ := fun c ↦ by
     refine norm_le_of_forall_pow_l2_le (norm_nonneg (φ c)) fun m _ ↦ ?_
     have hpm : (fun g : G ↦ ‖φΦ c g‖ ^ (2 * m)) = fun g : G ↦ ‖φΦ (c ^ m) g‖ ^ 2 := by
-      ext g; rw [map_pow, ContinuousMap.coe_pow, Pi.pow_apply, norm_pow, pow_mul']
+      ext g; rw [map_pow, FunLike.coe_pow, Pi.pow_apply, norm_pow, pow_mul']
     have hpm' : ∀ g : G, ‖φ (c ^ m) g‖ ^ 2 ≤ ‖φ c‖ ^ (2 * m) := fun g ↦ by
-      rw [map_pow, ContinuousMap.coe_pow, Pi.pow_apply, norm_pow, ← pow_mul']
+      rw [map_pow, FunLike.coe_pow, Pi.pow_apply, norm_pow, ← pow_mul']
       exact pow_le_pow_left₀ (norm_nonneg _) (ContinuousMap.norm_coe_le_norm (φ c) g) (2 * m)
     simp_rw [hpm]; rw [hl2_eq (c ^ m)]
     calc ∫ g : G, ‖φ (c ^ m) g‖ ^ 2 ∂TauCeti.haarProb G
@@ -848,18 +853,19 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
     rw [hrange]
     have hf := dense_span_toContinuousMap (G := G) f
     rwa [← trigPolySubalgebra_toSubmodule_eq_span] at hf
-  let ω₀ : Set.range φ → ℂ := fun x ↦ (φΦ x.2.choose) 1
+  let ω₀ : Set.range φ → ℂ := fun x ↦ (φΦ x.property.choose) 1
   have hunif : UniformContinuous ω₀ := by
     rw [Metric.uniformContinuous_iff]
     refine fun ε hε ↦ ⟨ε, hε, fun x y hxy ↦ ?_⟩
-    have heq : ω₀ x - ω₀ y = (φΦ (x.2.choose - y.2.choose)) 1 := by
+    have heq : ω₀ x - ω₀ y = (φΦ (x.property.choose - y.property.choose)) 1 := by
       dsimp [ω₀]; rw [map_sub]; rfl
     rw [dist_eq_norm, heq]
-    calc ‖(φΦ (x.2.choose - y.2.choose)) 1‖
-        ≤ ‖φΦ (x.2.choose - y.2.choose)‖ := ContinuousMap.norm_coe_le_norm _ 1
-      _ ≤ ‖φ (x.2.choose - y.2.choose)‖ := hnorm_le _
+    calc ‖(φΦ (x.property.choose - y.property.choose)) 1‖
+        ≤ ‖φΦ (x.property.choose - y.property.choose)‖ := ContinuousMap.norm_coe_le_norm _ 1
+      _ ≤ ‖φ (x.property.choose - y.property.choose)‖ := hnorm_le _
       _ = dist x y := by
-          rw [Subtype.dist_eq, dist_eq_norm, map_sub, x.2.choose_spec, y.2.choose_spec]
+          rw [Subtype.dist_eq, dist_eq_norm, map_sub, x.property.choose_spec,
+              y.property.choose_spec]
       _ < ε := hxy
   let ω : C(G, ℂ) → ℂ := hdense_set.extend ω₀
   have hω_cont : Continuous ω := (hdense_set.uniformContinuous_extend hunif).continuous
@@ -867,9 +873,9 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
     have hval := hdense_set.extend_of_ind hunif ⟨φ c, c, rfl⟩
     change ω (φ c) = ω₀ ⟨φ c, c, rfl⟩ at hval
     rw [hval]; dsimp [ω₀]
-    have hsub : φ ((⟨φ c, c, rfl⟩ : Set.range φ).2.choose - c) = 0 := by
-      rw [map_sub, (⟨φ c, c, rfl⟩ : Set.range φ).2.choose_spec, sub_self]
-    exact sub_eq_zero.mp (by rw [← ContinuousMap.sub_apply, ← map_sub]; exact hker _ hsub)
+    have hsub : φ ((⟨φ c, c, rfl⟩ : Set.range φ).property.choose - c) = 0 := by
+      rw [map_sub, (⟨φ c, c, rfl⟩ : Set.range φ).property.choose_spec, sub_self]
+    exact sub_eq_zero.mp (by rw [← sub_apply, ← map_sub]; exact hker _ hsub)
   have hω_one : ω 1 = 1 := by simpa [φ, φΦ] using hω_φ 1
   have hd_prod : Dense (Set.range fun q : MonoidAlgebra ℂ (PontryaginDual G) ×
       MonoidAlgebra ℂ (PontryaginDual G) ↦ (φ q.1, φ q.2)) := by
@@ -887,14 +893,14 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
     refine fun f₁ f₂ ↦ hcl.closure_subset_iff.mpr ?_ (hd_prod (f₁, f₂))
     rintro _ ⟨⟨a, b⟩, rfl⟩
     change ω (φ a + φ b) = ω (φ a) + ω (φ b)
-    rw [← map_add φ, hω_φ, hω_φ, hω_φ, map_add φΦ, ContinuousMap.add_apply]
+    rw [← map_add φ, hω_φ, hω_φ, hω_φ, map_add φΦ, add_apply]
   have hω_smul : ∀ (z : ℂ) (f : C(G, ℂ)), ω (z • f) = z * ω f := fun z ↦ by
     have hcl : IsClosed {f : C(G, ℂ) | ω (z • f) = z * ω f} :=
       isClosed_eq (hω_cont.comp (continuous_const_smul z)) (continuous_const.mul hω_cont)
     refine fun f ↦ hcl.closure_subset_iff.mpr ?_ (hdense_set f)
     rintro _ ⟨a, rfl⟩
     change ω (z • φ a) = z * ω (φ a)
-    rw [← map_smul φ, hω_φ, hω_φ, map_smul φΦ, ContinuousMap.smul_apply, smul_eq_mul]
+    rw [← map_smul φ, hω_φ, hω_φ, map_smul φΦ, smul_apply, smul_eq_mul]
   have hω_mul : ∀ f₁ f₂ : C(G, ℂ), ω (f₁ * f₂) = ω f₁ * ω f₂ := by
     have hcl : IsClosed {p : C(G, ℂ) × C(G, ℂ) | ω (p.1 * p.2) = ω p.1 * ω p.2} :=
       isClosed_eq (hω_cont.comp (continuous_fst.mul continuous_snd))
@@ -902,7 +908,7 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
     refine fun f₁ f₂ ↦ hcl.closure_subset_iff.mpr ?_ (hd_prod (f₁, f₂))
     rintro _ ⟨⟨a, b⟩, rfl⟩
     change ω (φ a * φ b) = ω (φ a) * ω (φ b)
-    rw [← _root_.map_mul φ, hω_φ, hω_φ, hω_φ, _root_.map_mul φΦ, ContinuousMap.mul_apply]
+    rw [← _root_.map_mul φ, hω_φ, hω_φ, hω_φ, _root_.map_mul φΦ, _root_.mul_apply]
   have hex_pt : ∃ g₀ : G, ∀ f : C(G, ℂ), ω f = 0 → f g₀ = 0 := by
     by_contra hall; push Not at hall
     choose fg hωfg hfg_ne using hall
@@ -924,7 +930,7 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
         Finset.sum_pos' (fun h _ ↦ sq_nonneg _)
           ⟨g, hgt, sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hxg)⟩
       have hre : (F x).re = ∑ h ∈ t, ‖fg h x‖ ^ 2 := by
-        simp only [F, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.mul_apply,
+        simp only [F, FunLike.coe_sum, Finset.sum_apply, _root_.mul_apply,
           ContinuousMap.star_apply, Complex.re_sum]
         refine Finset.sum_congr rfl fun h _ ↦ ?_
         change (star (fg h x) * fg h x).re = ‖fg h x‖ ^ 2
@@ -947,7 +953,7 @@ theorem surjective_evalHom : Function.Surjective (evalHom G) := by
         hω_smul, hω_one, mul_one]
     rw [sub_eq_add_neg, hω_add, hneg, add_neg_cancel]
   have hev := hg₀ _ hsub
-  simp only [ContinuousMap.sub_apply, ContinuousMap.smul_apply, ContinuousMap.one_apply,
+  simp only [sub_apply, smul_apply, _root_.one_apply,
     smul_eq_mul, mul_one, sub_eq_zero, toContinuousMap_apply] at hev
   have hχ : ω (toContinuousMap χ) = (Φ χ : ℂ) := by
     simpa [φ, φΦ, ψΦ] using hω_φ (MonoidAlgebra.single χ 1)
@@ -985,33 +991,27 @@ section DiscreteDuality
 private lemma exists_hom_apply_ne_one_of_commGroup {D : Type*} [CommGroup D] {d₀ : D}
     (hd₀ : d₀ ≠ 1) :
     ∃ χ : D →* Circle, χ d₀ ≠ 1 := by
-  let divNat : DivisibleBy (Additive Circle) ℕ :=
-    { div := fun z n ↦
-        let w : Circle := Additive.toMul z
-        if n = 0 then 0 else Additive.ofMul (Circle.exp (Complex.arg (w : ℂ) / n))
-      div_zero := fun _ ↦ rfl
-      div_cancel := fun {n} z hn ↦ by
-        let w : Circle := Additive.toMul z
-        change n • (if n = 0 then (0 : Additive Circle)
-          else Additive.ofMul (Circle.exp (Complex.arg (w : ℂ) / n))) = z
-        split_ifs with h0
-        · exact absurd h0 hn
-        change Additive.ofMul (Circle.exp (Complex.arg (w : ℂ) / n) ^ n) = z
-        have hpow : Circle.exp (Complex.arg (w : ℂ) / n) ^ n = w := by
-          apply Circle.ext
-          rw [Circle.coe_pow, Circle.coe_exp, ← Complex.exp_nat_mul]
-          have hmul : (n : ℂ) * (((Complex.arg (w : ℂ) / n : ℝ) : ℂ) * Complex.I) =
-              (Complex.arg (w : ℂ) : ℂ) * Complex.I := by
-            have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-            push_cast; field_simp [hnC]
-          rw [hmul]
-          have hnorm := Circle.norm_coe w
-          have hexp := Complex.norm_mul_exp_arg_mul_I (w : ℂ)
-          rw [hnorm, Complex.ofReal_one, one_mul] at hexp
-          exact hexp
-        rw [hpow]
-        rfl }
-  let _ : DivisibleBy (Additive Circle) ℤ := AddGroup.divisibleByIntOfDivisibleByNat _
+  have hdivNat : IsDivisibleBy (Additive Circle) ℕ :=
+    ⟨fun z {n} hn ↦ by
+      let w : Circle := Additive.toMul z
+      refine ⟨Additive.ofMul (Circle.exp (Complex.arg (w : ℂ) / n)), ?_⟩
+      change Additive.ofMul (Circle.exp (Complex.arg (w : ℂ) / n) ^ n) = z
+      have hpow : Circle.exp (Complex.arg (w : ℂ) / n) ^ n = w := by
+        apply Circle.ext
+        rw [Circle.coe_pow, Circle.coe_exp, ← Complex.exp_natCast_mul]
+        have hmul : (n : ℂ) * (((Complex.arg (w : ℂ) / n : ℝ) : ℂ) * Complex.I) =
+            (Complex.arg (w : ℂ) : ℂ) * Complex.I := by
+          have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+          push_cast; field_simp [hnC]
+        rw [hmul]
+        have hnorm := Circle.norm_coe w
+        have hexp := Complex.norm_mul_exp_arg_mul_I (w : ℂ)
+        rw [hnorm, Complex.ofReal_one, one_mul] at hexp
+        exact hexp
+      rw [hpow]
+      rfl⟩
+  have hdivInt : IsDivisibleBy (Additive Circle) ℤ :=
+    AddGroup.isDivisibleBy_int_iff_isDivisibleBy_nat.mpr hdivNat
   have hbaer : Module.Baer ℤ (Additive Circle) := fun I g ↦ by
     rcases IsPrincipalIdealRing.principal I with ⟨m, rfl⟩
     obtain rfl | hm0 := eq_or_ne m 0
@@ -1019,14 +1019,15 @@ private lemma exists_hom_apply_ne_one_of_commGroup {D : Type*} [CommGroup D] {d�
       rw [Submodule.span_zero_singleton] at hn
       subst hn; exact (map_zero g).symm
     · let gₘ := g ⟨m, Submodule.subset_span (Set.mem_singleton _)⟩
-      refine ⟨LinearMap.toSpanSingleton ℤ (Additive Circle) (DivisibleBy.div gₘ m), fun n hn ↦ ?_⟩
+      obtain ⟨y, hy⟩ := hdivInt.exists_div gₘ hm0
+      refine ⟨LinearMap.toSpanSingleton ℤ (Additive Circle) y, fun n hn ↦ ?_⟩
       rcases Submodule.mem_span_singleton.mp hn with ⟨k, rfl⟩
-      rw [map_zsmul, LinearMap.toSpanSingleton_apply, DivisibleBy.div_cancel gₘ hm0,
+      rw [map_zsmul, LinearMap.toSpanSingleton_apply, hy,
         ← map_zsmul g, SetLike.mk_smul_mk]
   let H : Subgroup D := Subgroup.zpowers d₀
-  let expX : H → ℤ := fun x ↦ (Subgroup.mem_zpowers_iff.mp x.2).choose
-  have hexpX : ∀ x : H, d₀ ^ expX x = x.1 := fun x ↦
-    (Subgroup.mem_zpowers_iff.mp x.2).choose_spec
+  let expX : H → ℤ := fun x ↦ (Subgroup.mem_zpowers_iff.mp x.property).choose
+  have hexpX : ∀ x : H, d₀ ^ expX x = x.val := fun x ↦
+    (Subgroup.mem_zpowers_iff.mp x.property).choose_spec
   have hex_H : ∃ φ : H →* Circle, φ ⟨d₀, Subgroup.mem_zpowers d₀⟩ ≠ 1 := by
     by_cases hfin : IsOfFinOrder d₀
     · set k : ℕ := orderOf d₀
@@ -1036,7 +1037,7 @@ private lemma exists_hom_apply_ne_one_of_commGroup {D : Type*} [CommGroup D] {d�
       let ζ : Circle := Circle.exp (2 * Real.pi / k)
       have hζ_pow : ζ ^ (k : ℤ) = 1 := by
         apply Circle.ext
-        rw [zpow_natCast, Circle.coe_pow, Circle.coe_exp, ← Complex.exp_nat_mul]
+        rw [zpow_natCast, Circle.coe_pow, Circle.coe_exp, ← Complex.exp_natCast_mul]
         have hkC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk_pos.ne'
         have : (k : ℂ) * (((2 * Real.pi / k : ℝ) : ℂ) * Complex.I) =
             (2 * Real.pi : ℂ) * Complex.I := by push_cast; field_simp [hkC]
@@ -1204,7 +1205,7 @@ theorem zpowHom_injective : Function.Injective zpowHom := by
     dsimp [k]; rw [sub_eq_add_neg, zpow_add, heq, zpow_neg, mul_inv_cancel]
   have hexpC : Complex.exp (((k : ℝ) * θ : ℝ) * Complex.I) = 1 := by
     have hval : ((Circle.exp θ ^ k : Circle) : ℂ) = 1 := congrArg Subtype.val hzpow
-    rw [Circle.coe_zpow, Circle.coe_exp, ← Complex.exp_int_mul] at hval
+    rw [Circle.coe_zpow, Circle.coe_exp, ← Complex.exp_intCast_mul] at hval
     convert hval using 2; push_cast; ring
   rw [Complex.exp_eq_one_iff] at hexpC
   obtain ⟨r, hr⟩ := hexpC

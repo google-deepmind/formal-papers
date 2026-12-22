@@ -56,6 +56,11 @@ convergence domain) and the real Selberg absolute kernel on $(0, 1)^n$.
 * P. J. Forrester and S. O. Warnaar, *The importance of the Selberg integral*, Bull. Amer. Math.
   Soc. (N.S.) 45 (2008), 489–534; G. E. Andrews, R. Askey, and R. Roy, *Special functions*,
   Cambridge University Press (1999), Chapter 8.
+
+## References
+
+* Yury A. Neretin, *On the Dotsenko-Fateev complex twin of the Selberg integral and its
+  extensions*, arXiv:2212.09112 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -8,6 +8,7 @@ import PaperLib.AlgebraicGeometry.LangWeilHypersurface.PlaneCurveBound
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.ReducibleCurveBound
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.SliceMoments
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Algebra.MvPolynomial.Funext
 
 /-!
 # Proof of the Cafure--Matera Affine Hypersurface Point-Count Theorem
@@ -168,7 +169,8 @@ private lemma abs_sub_le_cafureMateraError_regime2 {F : Type*} [Field F] [Fintyp
     exact_mod_cast h1
   have hΔ_lt : (finSuccEquiv F m f).discr.totalDegree < q :=
     hΔ_deg.trans_lt (lt_of_le_of_lt (Nat.mul_le_mul_left d (Nat.sub_le d 1)) hd_sq_lt_q)
-  obtain ⟨w₀, hw₀⟩ := exists_eval_ne_zero_of_totalDegree_lt (by omega : 1 ≤ m) hΔ_ne hΔ_lt
+  obtain ⟨w₀, hw₀⟩ := exists_eval_ne_zero_of_totalDegree_lt_card hΔ_ne
+    (by simpa only [Cardinal.mk_fintype, Nat.cast_lt] using hΔ_lt)
   set K := AlgebraicClosure F
   set fK := f.map (algebraMap F K)
   have hfK_irr : Irreducible fK := isAbsolutelyIrreducible_iff.mp hf
@@ -713,7 +715,7 @@ private theorem abs_affineHypersurfaceCard_sub_pow_le_fin {F : Type*} [Field F] 
         nlinarith
       exact_mod_cast hR
     obtain ⟨g, hg_irr, hg_deg, hg_lead, hg_p0, hg_card⟩ :=
-      exists_monic_pderiv_ne_zero_shear (by omega : 1 ≤ m) hf hq_gt_d1
+      exists_monic_pderiv_ne_zero_shear hf hq_gt_d1
     rw [← hg_card]
     by_cases h2 : (q : ℝ) ≤ 2 * (d : ℝ) ^ 4
     · exact abs_sub_le_cafureMateraError_regime2 hm hd hg_irr hg_deg hg_lead hg_p0 h1 h2

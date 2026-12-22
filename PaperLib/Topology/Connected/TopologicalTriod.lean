@@ -221,12 +221,12 @@ theorem nontrivial_topologicalTriod : Nontrivial TopologicalTriod := inferInstan
 
 private lemma isArcBetween_planar_curve {φ : ℝ → ℝ × ℝ} (hcont : Continuous φ)
     (hinj : InjOn φ (Icc 0 1)) : IsArcBetween (φ '' Icc 0 1) (φ 0) (φ 1) := by
-  let f : unitInterval → ℝ × ℝ := fun t ↦ φ t.1
-  have hf_cont : Continuous f := hcont.comp continuous_subtype_val
-  have hf_inj : Injective f := fun s t hst ↦ Subtype.ext (hinj s.2 t.2 hst)
+  let f : unitInterval → ℝ × ℝ := fun t ↦ φ t.val
+  have hf_cont : Continuous f := hcont.comp continuous_subtypeVal
+  have hf_inj : Injective f := fun s t hst ↦ Subtype.ext (hinj s.property t.property hst)
   have hrng : range f = φ '' Icc 0 1 := by
     ext p; simp only [f, mem_range, mem_image]
-    exact ⟨fun ⟨t, ht⟩ ↦ ⟨t.1, t.2, ht⟩, fun ⟨t, ht, hp⟩ ↦ ⟨⟨t, ht⟩, hp⟩⟩
+    exact ⟨fun ⟨t, ht⟩ ↦ ⟨t.val, t.property, ht⟩, fun ⟨t, ht, hp⟩ ↦ ⟨⟨t, ht⟩, hp⟩⟩
   exact isArcBetween_iff.mpr ⟨f, (hf_cont.isClosedEmbedding hf_inj).isEmbedding, hrng, rfl, rfl⟩
 
 private lemma isArcBetween_subspace_lift {S A : Set (ℝ × ℝ)} {x y : ℝ × ℝ} (hAS : A ⊆ S)
@@ -271,7 +271,7 @@ private lemma triod_three_edge_decomposition :
   · ext p
     simp only [mem_iUnion, Fin.exists_fin_succ, Fin.isValue, Matrix.cons_val_zero,
       Matrix.cons_val_succ, IsEmpty.exists_iff, or_false, mem_preimage, mem_univ, iff_true]
-    rcases p.2 with (hpR | hpL) | hpU
+    rcases p.property with (hpR | hpL) | hpU
     · exact Or.inl hpR
     · exact Or.inr (Or.inl hpL)
     · exact Or.inr (Or.inr hpU)
@@ -281,17 +281,19 @@ private lemma triod_three_edge_decomposition :
     · exact h1.isArcSubset
     · exact h2.isArcSubset
   · have h_rl : ∀ p : TopologicalTriod,
-        p.1 ∈ triodArmRight → p.1 ∈ triodArmLeft → p = ⟨(0, 0), zero_mem_topologicalTriodSet⟩ := by
+        p.val ∈ triodArmRight → p.val ∈ triodArmLeft →
+            p = ⟨(0, 0), zero_mem_topologicalTriodSet⟩ := by
       rintro p hR hL; apply Subtype.ext; ext
       · linarith [(mem_triodArmRight_iff.mp hR).1, (mem_triodArmLeft_iff.mp hL).2.1]
       · exact (mem_triodArmRight_iff.mp hR).2.2
     have h_ru : ∀ p : TopologicalTriod,
-        p.1 ∈ triodArmRight → p.1 ∈ triodArmUp → p = ⟨(0, 0), zero_mem_topologicalTriodSet⟩ := by
+        p.val ∈ triodArmRight → p.val ∈ triodArmUp →
+            p = ⟨(0, 0), zero_mem_topologicalTriodSet⟩ := by
       rintro p hR hU; apply Subtype.ext; ext
       · exact (mem_triodArmUp_iff.mp hU).1
       · exact (mem_triodArmRight_iff.mp hR).2.2
     have h_lu : ∀ p : TopologicalTriod,
-        p.1 ∈ triodArmLeft → p.1 ∈ triodArmUp → p = ⟨(0, 0), zero_mem_topologicalTriodSet⟩ := by
+        p.val ∈ triodArmLeft → p.val ∈ triodArmUp → p = ⟨(0, 0), zero_mem_topologicalTriodSet⟩ := by
       rintro p hL hU; apply Subtype.ext; ext
       · exact (mem_triodArmUp_iff.mp hU).1
       · exact (mem_triodArmLeft_iff.mp hL).2.2
@@ -350,10 +352,10 @@ theorem isTopologicalTree_topologicalTriod : IsTopologicalTree TopologicalTriod 
         Or.inr ⟨-t, ⟨by linarith, by linarith⟩, by simp⟩
   have hYc : IsClosed Y := by
     have hY_eq : Y = Subtype.val ⁻¹' ((fun t : ℝ ↦ (t, (0 : ℝ))) '' Icc (-1) 1) := by rw [← hRL_eq]
-    exact hY_eq ▸ ((isCompact_Icc.image (by fun_prop)).isClosed).preimage continuous_subtype_val
+    exact hY_eq ▸ ((isCompact_Icc.image (by fun_prop)).isClosed).preimage continuous_subtypeVal
   have hEc : IsClosed E :=
-    ((isCompact_Icc.image (by fun_prop)).isClosed).preimage continuous_subtype_val
-  have hcov : Y ∪ E = univ := by ext p; exact ⟨fun _ ↦ mem_univ p, fun _ ↦ p.2⟩
+    ((isCompact_Icc.image (by fun_prop)).isClosed).preimage continuous_subtypeVal
+  have hcov : Y ∪ E = univ := by ext p; exact ⟨fun _ ↦ mem_univ p, fun _ ↦ p.property⟩
   have hinter : Y ∩ E = {v} := by
     ext p
     simp only [Y, E, hRL_eq, triodArmUp, mem_inter_iff, mem_preimage, mem_image, mem_Icc,
@@ -365,26 +367,26 @@ theorem isTopologicalTree_topologicalTriod : IsTopologicalTree TopologicalTriod 
     · rintro rfl
       exact ⟨⟨0, ⟨by norm_num, by norm_num⟩, rfl⟩, ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩⟩
   have hY_tree : IsTopologicalTree Y := by
-    have hmem_RL : ∀ t : Icc (-1 : ℝ) 1, (t.1, (0 : ℝ)) ∈ triodArmRight ∪ triodArmLeft :=
-      fun t ↦ hRL_eq.symm ▸ ⟨t.1, t.2, rfl⟩
-    let φ : Icc (-1 : ℝ) 1 → Y := fun t ↦ ⟨⟨(t.1, 0), Or.inl (hmem_RL t)⟩, hmem_RL t⟩
+    have hmem_RL : ∀ t : Icc (-1 : ℝ) 1, (t.val, (0 : ℝ)) ∈ triodArmRight ∪ triodArmLeft :=
+      fun t ↦ hRL_eq.symm ▸ ⟨t.val, t.property, rfl⟩
+    let φ : Icc (-1 : ℝ) 1 → Y := fun t ↦ ⟨⟨(t.val, 0), Or.inl (hmem_RL t)⟩, hmem_RL t⟩
     have hφ_cont : Continuous φ :=
       Continuous.subtype_mk (Continuous.subtype_mk (by fun_prop) _) _
     have hφ_bi : Bijective φ := ⟨fun s t hst ↦
       Subtype.ext (congrArg (Prod.fst ∘ Subtype.val ∘ Subtype.val) hst), fun y ↦ by
-      have hy_img : y.1.1 ∈ (fun t : ℝ ↦ (t, (0 : ℝ))) '' Icc (-1) 1 := hRL_eq ▸ y.2
+      have hy_img : y.val.val ∈ (fun t : ℝ ↦ (t, (0 : ℝ))) '' Icc (-1) 1 := hRL_eq ▸ y.property
       obtain ⟨t, ht, hy_eq⟩ := hy_img
       exact ⟨⟨t, ht⟩, Subtype.ext (Subtype.ext hy_eq)⟩⟩
     exact (isTopologicalTree_Icc (by norm_num : (-1 : ℝ) < 1)).of_homeomorph
       ((hφ_cont.isClosedEmbedding hφ_bi.1).toHomeomorphOfSurjective hφ_bi.2)
   have hE_tree : IsTopologicalTree E := by
     let ψ : Icc (0 : ℝ) 1 → E := fun t ↦
-      ⟨⟨(0, t.1), Or.inr ⟨t.1, t.2, rfl⟩⟩, ⟨t.1, t.2, rfl⟩⟩
+      ⟨⟨(0, t.val), Or.inr ⟨t.val, t.property, rfl⟩⟩, ⟨t.val, t.property, rfl⟩⟩
     have hψ_cont : Continuous ψ :=
       Continuous.subtype_mk (Continuous.subtype_mk (by fun_prop) _) _
     have hψ_bi : Bijective ψ := ⟨fun s t hst ↦
       Subtype.ext (congrArg (Prod.snd ∘ Subtype.val ∘ Subtype.val) hst), fun y ↦ by
-      obtain ⟨t, ht, hy_eq⟩ := y.2
+      obtain ⟨t, ht, hy_eq⟩ := y.property
       exact ⟨⟨t, ht⟩, Subtype.ext (Subtype.ext hy_eq)⟩⟩
     exact (isTopologicalTree_Icc zero_lt_one).of_homeomorph
       ((hψ_cont.isClosedEmbedding hψ_bi.1).toHomeomorphOfSurjective hψ_bi.2)
@@ -629,16 +631,16 @@ theorem isTopologicalGraph_parabolicLoopGraph : IsTopologicalGraph ParabolicLoop
   · ext p
     simp only [mem_iUnion, Fin.exists_fin_succ, Fin.isValue, Matrix.cons_val_zero,
       Matrix.cons_val_succ, IsEmpty.exists_iff, or_false, mem_preimage, mem_univ, iff_true]
-    exact p.2
+    exact p.property
   · intro i
     fin_cases i
     · exact h0_arc.isArcSubset
     · exact h1_arc.isArcSubset
   · have h_bt : ∀ p : ParabolicLoopGraph,
-        p.1 ∈ parabolicArcBottom → p.1 ∈ parabolicArcTop →
+        p.val ∈ parabolicArcBottom → p.val ∈ parabolicArcTop →
           p = ⟨(0, 0), zero_mem_parabolicLoopSet⟩ ∨ p = ⟨(1, 0), one_mem_parabolicLoopSet⟩ := by
       rintro p hB hT
-      have hmul : p.1.1 * (1 - p.1.1) = 0 :=
+      have hmul : p.val.1 * (1 - p.val.1) = 0 :=
         (mem_parabolicArcTop_iff.mp hT).2.2.symm.trans (mem_parabolicArcBottom_iff.mp hB).2.2
       rcases mul_eq_zero.mp hmul with hx0 | hx1
       · exact Or.inl (Subtype.ext <| Prod.ext hx0 (mem_parabolicArcBottom_iff.mp hB).2.2)

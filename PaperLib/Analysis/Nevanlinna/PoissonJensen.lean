@@ -41,6 +41,12 @@ theory (including the logarithmic derivative lemma and subnormal shift estimates
   bounds for the circle average of `-Real.log ‖blaschkeFactor R a ·‖`.
 * `ValueDistribution.circleAverage_abs_log_norm_eq`: identity expressing the circle average of
   `|Real.log ‖f ζ‖|` as `proximity f ⊤ R + proximity f 0 R`.
+
+## References
+
+* Rui-Chun Chen, Zhi-Tao Wen, *Difference "abc" theorem for entire functions and Difference
+  analogue of truncated version of Nevanlinna second main theorem*, arXiv:2405.06317 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,7 +268,7 @@ private lemma extract_blaschke_factorization {f : ℂ → ℂ} {R : ℝ} {z : �
     rw [MeromorphicOn.divisor_apply hf hz_cb,
       hfz.meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr hfz0, WithTop.untop₀_zero]
   obtain ⟨g, h₁g, h₂g, h₃g⟩ :=
-    hf.extract_zeros_poles (fun u ↦ hntop u.1 u.2) hD_fin
+    hf.extract_zeros_poles (fun u ↦ hntop u.val u.property) hD_fin
   let h : ℂ → ℂ := fun w ↦
     (∏ a ∈ S, (((R : ℂ) ^ 2 - starRingEnd ℂ a * w) / (R : ℂ)) ^ D a) * g w
   have hq_ne : ∀ a ∈ S, ∀ w ∈ Metric.closedBall (0 : ℂ) R,
@@ -284,7 +290,7 @@ private lemma extract_blaschke_factorization {f : ℂ → ℂ} {R : ℝ} {z : �
     refine mul_ne_zero (Finset.prod_ne_zero_iff.mpr fun a ha ↦ ?_) (h₂g ⟨w, hw⟩)
     exact zpow_ne_zero _ (hq_ne a ha w hw)
   have hfac_eq : ∀ w ∈ Metric.closedBall (0 : ℂ) R,
-      ((∏ᶠ u, (· - u) ^ D u) • g) w = (∏ a ∈ S, blaschkeFactor R a w ^ D a) * h w := by
+      (Function.factorizedRational D • g) w = (∏ a ∈ S, blaschkeFactor R a w ^ D a) * h w := by
     intro w hw
     have hw_le : ‖w‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hw
     have hmul_sub : (fun u : ℂ ↦ (· - u) ^ D u).mulSupport ⊆ S := by
@@ -292,8 +298,8 @@ private lemma extract_blaschke_factorization {f : ℂ → ℂ} {R : ℝ} {z : �
       rw [Finset.mem_coe, hS_iff]
       change u ∈ Function.support (D : ℂ → ℤ)
       rwa [← Function.FactorizedRational.mulSupport]
-    rw [Pi.smul_apply', smul_eq_mul, finprod_eq_prod_of_mulSupport_subset _ hmul_sub,
-      Finset.prod_apply]
+    rw [Pi.smul_apply', smul_eq_mul, Function.factorizedRational,
+      finprod_eq_prod_of_mulSupport_subset _ hmul_sub, Finset.prod_apply]
     dsimp only [h]
     rw [← mul_assoc, ← Finset.prod_mul_distrib]
     congr 1

@@ -67,6 +67,8 @@ All declarations below live in `SymbolicDynamics.FullShift` (with the companion 
   Corollary 3.3.19, Lemma 9.1.13), doi:10.1017/9781108899727.
 * B. P. Kitchens, *Symbolic Dynamics: One-Sided, Two-Sided and Countable State Markov Shifts*,
   Springer, Berlin, 1998, doi:10.1007/978-3-642-58822-8.
+* Klaus Thomsen, *On the future cover of a sofic shift*, arXiv:2512.01368 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,7 +94,7 @@ private theorem restrictShift_one_iterate {A : Type*} [TopologicalSpace A] (X : 
     exact congrArg (fun m : ℤ ↦ X.restrictShift m x) (by omega)
 
 private theorem eq_getElem_of_ofFn_eq {α : Type*} {n : ℕ} {f : ℤ → α} {w : List α}
-    (h : List.ofFn (fun i : Fin n ↦ f (i.1 : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
+    (h : List.ofFn (fun i : Fin n ↦ f (i.val : ℤ)) = w) (k : ℕ) (hk : k < w.length) :
     f (k : ℤ) = w[k] := by
   have hkn : k < n := (by have := congrArg List.length h; simp at this; omega)
   simpa [hk, hkn] using congrArg (fun l : List α ↦ l[k]?) h
@@ -121,7 +123,7 @@ private theorem biLanguage_suffix_of_mapsTo {A : Type*} {Y : Set (ℤ → A)}
   simpa [List.getElem_ofFn, shift_apply, Nat.cast_add] using hget
 
 private theorem ofFn_succ_eq_append_singleton {α : Type*} (z : ℕ → α) (k : ℕ) :
-    (List.ofFn fun i : Fin (k + 1) ↦ z i.1) = (List.ofFn fun i : Fin k ↦ z i.1) ++ [z k] :=
+    (List.ofFn fun i : Fin (k + 1) ↦ z i.val) = (List.ofFn fun i : Fin k ↦ z i.val) ++ [z k] :=
   List.ext_getElem (by simp) fun i h₁ _ ↦ by
     simp only [List.getElem_ofFn]; by_cases hik : i < k
     · rw [List.getElem_append_left (by simp [hik])]; simp
@@ -130,7 +132,7 @@ private theorem ofFn_succ_eq_append_singleton {α : Type*} (z : ℕ → α) (k :
 
 private theorem mem_biLanguage_append_ofFn_of_mem_twoSidedWordFollowerSet {A : Type*}
     {Y : Set (ℤ → A)} {s : List A} {z : ℕ → A} (hz : z ∈ twoSidedWordFollowerSet Y s) (k : ℕ) :
-    s ++ List.ofFn (fun i : Fin k ↦ z i.1) ∈ biLanguage Y := by
+    s ++ List.ofFn (fun i : Fin k ↦ z i.val) ∈ biLanguage Y := by
   obtain ⟨y, hy, hys, hyz⟩ := mem_twoSidedWordFollowerSet_iff.mp hz
   refine mem_biLanguage_iff.mpr ⟨y, hy, List.ext_getElem (by simp) fun i _ _ ↦ ?_⟩
   simp only [List.getElem_ofFn]; by_cases his : i < s.length
@@ -141,7 +143,7 @@ private theorem mem_biLanguage_append_ofFn_of_mem_twoSidedWordFollowerSet {A : T
 
 private def walkCast {V E A : Type*} {G : LabeledGraph V E A} {n m : ℕ} (h : n = m)
     (w : G.Walk n) : G.Walk m :=
-  ⟨fun i ↦ w.edges ⟨i.1, h ▸ i.2⟩, fun i hi ↦ w.adj i (h ▸ hi)⟩
+  ⟨fun i ↦ w.edges ⟨i.val, h ▸ i.isLt⟩, fun i hi ↦ w.adj i (h ▸ hi)⟩
 
 private theorem walkCast_label {V E A : Type*} {G : LabeledGraph V E A} {n m : ℕ} (h : n = m)
     (w : G.Walk n) : (walkCast h w).label = w.label := by
@@ -233,24 +235,24 @@ private theorem exists_atTop_eq_of_clusterPt_t2 {β α : Type*} [TopologicalSpac
 
 private theorem mem_twoSidedWordFollowerSet_of_forall_prefix {A : Type*} [TopologicalSpace A]
     [T2Space A] (Y : Subshift A ℤ) [CompactSpace Y] {s : List A} {z : ℕ → A}
-    (h : ∀ k : ℕ, s ++ List.ofFn (fun i : Fin k ↦ z i.1) ∈ biLanguage (Y : Set (ℤ → A))) :
+    (h : ∀ k : ℕ, s ++ List.ofFn (fun i : Fin k ↦ z i.val) ∈ biLanguage (Y : Set (ℤ → A))) :
     z ∈ twoSidedWordFollowerSet (Y : Set (ℤ → A)) s := by
-  have hpref : ∀ k : ℕ, ∃ y : Y, (∀ i : Fin s.length, y.1 (i.1 : ℤ) = s[i.1]) ∧
-      ∀ n < k, y.1 ((s.length : ℤ) + (n : ℤ)) = z n := fun k ↦ by
+  have hpref : ∀ k : ℕ, ∃ y : Y, (∀ i : Fin s.length, y.val (i.val : ℤ) = s[i.val]) ∧
+      ∀ n < k, y.val ((s.length : ℤ) + (n : ℤ)) = z n := fun k ↦ by
     obtain ⟨y, hy, hyk⟩ := mem_biLanguage_iff.mp (h k)
     refine ⟨⟨y, hy⟩, fun i ↦ by
-        have hg := eq_getElem_of_ofFn_eq hyk i.1 (by simp; omega)
-        rwa [List.getElem_append_left i.2] at hg, fun n hn ↦ by
+        have hg := eq_getElem_of_ofFn_eq hyk i.val (by simp; omega)
+        rwa [List.getElem_append_left i.isLt] at hg, fun n hn ↦ by
         have hg := eq_getElem_of_ofFn_eq hyk (s.length + n) (by simp; omega)
         rw [List.getElem_append_right (Nat.le_add_right _ n)] at hg
         simpa [Nat.cast_add] using hg⟩
   choose seq hseq_s hseq_z using hpref
   obtain ⟨y_lim, hcl⟩ := exists_clusterPt_of_compactSpace (Filter.map seq Filter.atTop)
-  exact mem_twoSidedWordFollowerSet_iff.mpr ⟨y_lim.1, y_lim.2,
-    fun i ↦ exists_atTop_eq_of_clusterPt_t2 hcl ((continuous_apply (i.1 : ℤ)).comp
-      continuous_subtype_val) (N₀ := 0) fun k _ ↦ hseq_s k i, fun n ↦
+  exact mem_twoSidedWordFollowerSet_iff.mpr ⟨y_lim.val, y_lim.property,
+    fun i ↦ exists_atTop_eq_of_clusterPt_t2 hcl ((continuous_apply (i.val : ℤ)).comp
+      continuous_subtypeVal) (N₀ := 0) fun k _ ↦ hseq_s k i, fun n ↦
     exists_atTop_eq_of_clusterPt_t2 hcl ((continuous_apply ((s.length : ℤ) + (n : ℤ))).comp
-      continuous_subtype_val) (N₀ := n + 1) fun k hk ↦ hseq_z k n (by omega)⟩
+      continuous_subtypeVal) (N₀ := n + 1) fun k hk ↦ hseq_z k n (by omega)⟩
 
 /-! ### 1. Synchronizing words and focusing (magic) words -/
 
@@ -302,8 +304,8 @@ private theorem twoSidedWordFollowerSet_append_left_of_compactSpace [Topological
   obtain ⟨y, hy, hw, hz⟩ := mem_twoSidedWordFollowerSet_iff.mp hz_in
   exact mem_twoSidedWordFollowerSet_iff.mpr
     ⟨shift (u.length : ℤ) y, Y.mapsTo _ hy, fun i ↦ by
-      have h := hw ⟨u.length + i.1, by simp⟩
-      rw [List.getElem_append_right (Nat.le_add_right u.length i.1)] at h
+      have h := hw ⟨u.length + i.val, by simp⟩
+      rw [List.getElem_append_right (Nat.le_add_right u.length i.val)] at h
       simpa [shift_apply, Nat.cast_add] using h,
     fun n ↦ by simpa [shift_apply, List.length_append, Nat.cast_add, add_assoc] using hz n⟩
 
@@ -419,7 +421,7 @@ variable [TopologicalSpace E] [DiscreteTopology E]
 private theorem mem_vertexFollowerSet_iff_forall_prefix [Finite E] {G : LabeledGraph V E A}
     {v : V} {z : ℕ → A} : z ∈ G.vertexFollowerSet v ↔
       ∀ k : ℕ, ∃ (v' : V) (p : G.AnchoredWalk v v' (k + 1)),
-        p.toWalk.label = List.ofFn fun i : Fin (k + 1) ↦ z i.1 := by
+        p.toWalk.label = List.ofFn fun i : Fin (k + 1) ↦ z i.val := by
   refine ⟨fun h k ↦ ?_, fun hall ↦ ?_⟩
   · obtain ⟨γ, hγ, hsrc, hlbl⟩ := mem_vertexFollowerSet_iff.mp h
     let w := Walk.ofOneSidedShift hγ (k + 1)
@@ -486,11 +488,11 @@ theorem exists_focusing_word_followerSet [Finite V] [Finite E] [Nonempty V]
     · obtain ⟨z, hz₁, hz₀⟩ := Set.not_subset.mp hsub
       exact ⟨v₁, hv₁_mem, v₀, hv₀_mem, z, hz₁, hz₀⟩
   obtain ⟨r, hr⟩ : ∃ r : ℕ, ¬ ∃ (v' : V) (p : G.AnchoredWalk vb v' (r + 1)),
-      p.toWalk.label = List.ofFn fun i : Fin (r + 1) ↦ z i.1 := by
+      p.toWalk.label = List.ofFn fun i : Fin (r + 1) ↦ z i.val := by
     by_contra hall
     push Not at hall
     exact hzb (mem_vertexFollowerSet_iff_forall_prefix.mpr hall)
-  let u_ext : List A := List.ofFn fun i : Fin (r + 1) ↦ z i.1
+  let u_ext : List A := List.ofFn fun i : Fin (r + 1) ↦ z i.val
   have hu_len : u_ext.length = r + 1 := List.length_ofFn
   obtain ⟨va', pa, hpa⟩ := mem_vertexFollowerSet_iff_forall_prefix.mp hza r
   obtain ⟨_, ua, wa, hwa⟩ := Finset.mem_filter.mp hva_mem
@@ -556,7 +558,7 @@ theorem exists_isMagicWord [Finite V] [Finite E] {G : LabeledGraph V E A}
 
 private theorem walk_tgt_eq_of_isMagicWord {G : LabeledGraph V E A} {m : List A} {v₀ : V}
     (hm : G.IsMagicWord m v₀) {x : ℤ → E} (hx : x ∈ G.edgeShift) {k : ℤ}
-    (hlbl : ∀ i : Fin m.length, G.label (x (k + (i.1 : ℤ))) = m[i.1]) :
+    (hlbl : ∀ i : Fin m.length, G.label (x (k + (i.val : ℤ))) = m[i.val]) :
     G.tgt (x (k + ((m.length - 1 : ℕ) : ℤ))) = v₀ ∧ G.src (x (k + (m.length : ℤ))) = v₀ := by
   let w := Walk.ofEdgeShift hx k m.length
   have hw_lbl : w.label = m := List.ext_getElem (by simp) fun i _ h₂ ↦ by
@@ -604,8 +606,8 @@ private theorem twoSidedWordFollowerSet_eq_iUnion_endVertices {G : LabeledGraph 
       mem_presentedShift_iff.mpr ⟨x, glueRightRay_mem_edgeShift hx₀ hγ hcompat, rfl⟩,
       fun i ↦ by
         simp only [oneBlockCode_apply, x, glueRightRay_of_le _ _
-          (by omega : (i.1 : ℤ) ≤ (s.length - 1 : ℕ)), hx₀w i]
-        exact Walk.label_getElem_of_eq hw i.1 i.2,
+          (by omega : (i.val : ℤ) ≤ (s.length - 1 : ℕ)), hx₀w i]
+        exact Walk.label_getElem_of_eq hw i.val i.isLt,
       fun n ↦ by simpa [oneBlockCode_apply, x,
         show (s.length : ℤ) + (n : ℤ) = ((s.length - 1 : ℕ) : ℤ) + 1 + (n : ℤ) by omega,
         glueRightRay_add_one_add_nat] using congrFun hγz n⟩
@@ -631,12 +633,12 @@ theorem IsMagicWord.isTwoSidedSynchronizingWord {G : LabeledGraph V E A} (hG : G
   obtain ⟨x₁, hx₁, rfl⟩ := mem_presentedShift_iff.mp hy₁
   obtain ⟨x₂, hx₂, rfl⟩ := mem_presentedShift_iff.mp hy₂
   have ht1 := (walk_tgt_eq_of_isMagicWord hm hx₁ fun i ↦ by
-    have h := eq_getElem_of_ofFn_eq hy₁um (u.length + i.1) (by simp)
+    have h := eq_getElem_of_ofFn_eq hy₁um (u.length + i.val) (by simp)
     rw [List.getElem_append_right (Nat.le_add_right _ _)] at h
     simpa [oneBlockCode_apply, Nat.cast_add] using h).1
   have hs2 := (walk_tgt_eq_of_isMagicWord hm hx₂ (k := 0) fun i ↦ by
-    have h := eq_getElem_of_ofFn_eq hy₂mv i.1 (by simp; omega)
-    rw [List.getElem_append_left i.2] at h
+    have h := eq_getElem_of_ofFn_eq hy₂mv i.val (by simp; omega)
+    rw [List.getElem_append_left i.isLt] at h
     simpa [oneBlockCode_apply] using h).2
   have hmpos := hm.1
   let γ : ℕ → E := fun n ↦ x₂ ((m.length : ℤ) + (n : ℤ))
@@ -975,8 +977,8 @@ theorem twoSidedFischerGraph_isMinimalRightResolvingPresentation {Y : Subshift A
       ⟨twoSidedWordFollowerSet Ys (s ++ w.take k), s ++ w.take k, by simp; omega,
         hs_sync.append_right (prefix_mem_biLanguage_of_append hsw k), rfl⟩
     let W : (twoSidedFischerGraph Ys).Walk w.length :=
-      ⟨fun i ↦ ⟨Vseq i.1, w[i.1], Vseq (i.1 + 1), by
-          simp only [Vseq, List.take_add_one, List.getElem?_eq_getElem i.2, Option.toList_some,
+      ⟨fun i ↦ ⟨Vseq i.val, w[i.val], Vseq (i.val + 1), by
+          simp only [Vseq, List.take_add_one, List.getElem?_eq_getElem i.isLt, Option.toList_some,
             ← List.append_assoc]
           exact twoSidedWordFollowerSet_append_singleton Ys _ _⟩, fun _ _ ↦ rfl⟩
     exact ⟨W, List.ext_getElem (by simp) fun i _ _ ↦ by rw [Walk.getElem_label]; rfl, fun hw ↦
@@ -1009,7 +1011,7 @@ theorem twoSidedFischerGraph_isMinimalRightResolvingPresentation {Y : Subshift A
     refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
     · obtain ⟨γ, hγ, hγ0, hγlbl⟩ := mem_vertexFollowerSet_iff.mp hz
       have hVk : ∀ k : ℕ, ((twoSidedFischerGraph Ys).src (γ k)).carrier =
-          twoSidedWordFollowerSet Ys (s ++ List.ofFn fun i : Fin k ↦ z i.1) := fun k ↦ by
+          twoSidedWordFollowerSet Ys (s ++ List.ofFn fun i : Fin k ↦ z i.val) := fun k ↦ by
         induction k with
         | zero => rw [hγ0, ← hU_eq]; simp
         | succ k ih =>
@@ -1026,7 +1028,7 @@ theorem twoSidedFischerGraph_isMinimalRightResolvingPresentation {Y : Subshift A
           twoSidedWordFollowerSet_nonempty_iff.mpr hsk_sync.1)
     · have hswk := mem_biLanguage_append_ofFn_of_mem_twoSidedWordFollowerSet (hU_eq.symm ▸ hz)
       let Vseq : ℕ → TwoSidedFischerVertex Ys := fun k ↦
-        ⟨twoSidedWordFollowerSet Ys (s ++ List.ofFn fun i : Fin k ↦ z i.1), _,
+        ⟨twoSidedWordFollowerSet Ys (s ++ List.ofFn fun i : Fin k ↦ z i.val), _,
           by simp; omega, hs_sync.append_right (hswk k), rfl⟩
       let γ : ℕ → TwoSidedFischerEdge Ys := fun k ↦ ⟨Vseq k, z k, Vseq (k + 1), by
         dsimp only [Vseq]
@@ -1144,9 +1146,9 @@ theorem Subshift.IsIrreducible.dense_setOf_isDoublyTransitivePoint [TopologicalS
     (Dynamics.isTopologicallyTransitive_iff_pos_preimage (X.continuous_restrictShift 1)).mp
       (Subshift.isIrreducible_iff_isTopologicallyTransitive.mp hX).2
   let cyl : (Σ R : ℕ, Fin (2 * R + 1) → A) → Set X := fun ⟨R, w⟩ ↦ ⋂ i : Fin (2 * R + 1),
-    ((fun z : ℤ → A ↦ z (-(R : ℤ) + (i.1 : ℤ))) ∘ Subtype.val) ⁻¹' {w i}
+    ((fun z : ℤ → A ↦ z (-(R : ℤ) + (i.val : ℤ))) ∘ Subtype.val) ⁻¹' {w i}
   have hcyl_open : ∀ p, IsOpen (cyl p) := fun _ ↦ isOpen_iInter_of_finite fun _ ↦
-    (isOpen_discrete _).preimage ((continuous_apply _).comp continuous_subtype_val)
+    (isOpen_discrete _).preimage ((continuous_apply _).comp continuous_subtypeVal)
   let hit : Bool × (Σ R : ℕ, Fin (2 * R + 1) → A) → Set X := fun ⟨sgn, p⟩ ↦
     if (cyl p).Nonempty then
       ⋃ n : ℕ, X.restrictShift (if sgn then (n + 1 : ℤ) else -(n + 1 : ℤ)) ⁻¹' cyl p
@@ -1181,21 +1183,21 @@ theorem Subshift.IsIrreducible.dense_setOf_isDoublyTransitivePoint [TopologicalS
     rw [dense_iff_inter_open]
     intro V' hV' ⟨q, hqV'⟩
     obtain ⟨W', hW', rfl⟩ := isOpen_induced_iff.mp hV'
-    obtain ⟨J, t, ht, hpi'⟩ := isOpen_pi_iff.mp hW' q.1 hqV'
+    obtain ⟨J, t, ht, hpi'⟩ := isOpen_pi_iff.mp hW' q.val hqV'
     let R : ℕ := J.sup Int.natAbs
-    let p : Σ R : ℕ, Fin (2 * R + 1) → A := ⟨R, fun i ↦ q.1 (-(R : ℤ) + (i.1 : ℤ))⟩
+    let p : Σ R : ℕ, Fin (2 * R + 1) → A := ⟨R, fun i ↦ q.val (-(R : ℤ) + (i.val : ℤ))⟩
     have hne : (cyl p).Nonempty := ⟨q, mem_iInter.mpr fun _ ↦ rfl⟩
     have hxp := hx (sgn, p)
     simp only [hit, hne, ↓reduceIte] at hxp
     obtain ⟨n, hn⟩ := mem_iUnion.mp hxp
     refine ⟨_, hpi' fun j hj ↦ ?_, ⟨n, rfl⟩⟩
     have hjR : j.natAbs ≤ R := Finset.le_sup (f := Int.natAbs) hj
-    have hval : (X.restrictShift (if sgn then (n + 1 : ℤ) else -(n + 1 : ℤ)) x).1
+    have hval : (X.restrictShift (if sgn then (n + 1 : ℤ) else -(n + 1 : ℤ)) x).val
         (-(R : ℤ) + (((j + (R : ℤ)).toNat : ℕ) : ℤ)) =
-        q.1 (-(R : ℤ) + (((j + (R : ℤ)).toNat : ℕ) : ℤ)) :=
+        q.val (-(R : ℤ) + (((j + (R : ℤ)).toNat : ℕ) : ℤ)) :=
       mem_iInter.mp hn ⟨(j + (R : ℤ)).toNat, by omega⟩
     rw [show -(R : ℤ) + (((j + (R : ℤ)).toNat : ℕ) : ℤ) = j by omega] at hval
-    change (X.restrictShift (if sgn then (n + 1 : ℤ) else -(n + 1 : ℤ)) x).1 j ∈ t j
+    change (X.restrictShift (if sgn then (n + 1 : ℤ) else -(n + 1 : ℤ)) x).val j ∈ t j
     rw [hval]
     exact (ht j hj).2
   exact Subshift.isDoublyTransitivePoint_iff.mpr
@@ -1220,33 +1222,34 @@ theorem IsMinimalRightResolvingPresentation.preimage_labelMap_eq_singleton_of_is
   let idxSet : Finset ℤ := (Finset.range m.length).image fun i : ℕ ↦ B + (i : ℤ)
   obtain ⟨_, ⟨hx_in, n, rfl⟩⟩ :=
     (dense_iff_inter_open.mp (Subshift.isDoublyTransitivePoint_iff.mp hx).2)
-      (Subtype.val ⁻¹' ((idxSet : Set ℤ).pi fun j ↦ {shZ₀.1 j}))
+      (Subtype.val ⁻¹' ((idxSet : Set ℤ).pi fun j ↦ {shZ₀.val j}))
       (isOpen_induced (isOpen_set_pi idxSet.finite_toSet fun _ _ ↦ isOpen_discrete _))
       ⟨shZ₀, fun _ _ ↦ rfl⟩
   let a : ℤ := -(n + 1 : ℤ) + B
   have ha_le : a + (m.length : ℤ) ≤ k₀ := by dsimp [a, B]; omega
   -- Step 2: Synchronize `x` and `x'` at `a + m.length` via the magic word, then propagate right.
-  have hx_walk : ∀ i : Fin m.length, x.1 (a + (i.1 : ℤ)) = w₀.toWalk.edges i := fun i ↦ by
+  have hx_walk : ∀ i : Fin m.length, x.val (a + (i.val : ℤ)) = w₀.toWalk.edges i := fun i ↦ by
     have h1 := Set.mem_pi.mp hx_in _ (Finset.mem_coe.mpr (Finset.mem_image.mpr
-      ⟨i.1, Finset.mem_range.mpr i.2, rfl⟩))
+      ⟨i.val, Finset.mem_range.mpr i.isLt, rfl⟩))
     simp only [shZ₀, Subshift.coe_restrictShift, shift_apply, mem_singleton_iff] at h1
-    rw [show a + (i.1 : ℤ) = -(n + 1 : ℤ) + (B + (i.1 : ℤ)) by dsimp [a]; omega, h1,
-      show -B + (B + (i.1 : ℤ)) = (i.1 : ℤ) by omega, hz₀w i]
-  have hlbl_eq : ∀ r : ℤ, G.label (x'.1 r) = G.label (x.1 r) := fun r ↦ by
+    rw [show a + (i.val : ℤ) = -(n + 1 : ℤ) + (B + (i.val : ℤ)) by dsimp [a]; omega, h1,
+      show -B + (B + (i.val : ℤ)) = (i.val : ℤ) by omega, hz₀w i]
+  have hlbl_eq : ∀ r : ℤ, G.label (x'.val r) = G.label (x.val r) := fun r ↦ by
     simpa [coe_labelMap_apply] using congrFun (congrArg Subtype.val hx') r
-  have hx_lbl_m : ∀ i : Fin m.length, G.label (x.1 (a + (i.1 : ℤ))) = m[i.1] := fun i ↦ by
+  have hx_lbl_m : ∀ i : Fin m.length, G.label (x.val (a + (i.val : ℤ))) = m[i.val] := fun i ↦ by
     rw [hx_walk i]
-    exact Walk.label_getElem_of_eq hw₀_lbl i.1 i.2
-  have hsrc_x := (walk_tgt_eq_of_isMagicWord hm x.2 hx_lbl_m).2
-  have hsrc_x' := (walk_tgt_eq_of_isMagicWord hm x'.2 fun i ↦ (hlbl_eq _).trans (hx_lbl_m i)).2
-  have hstep_eq : ∀ t : ℕ, x'.1 (a + (m.length : ℤ) + (t : ℤ)) =
-      x.1 (a + (m.length : ℤ) + (t : ℤ)) := fun t ↦ by
+    exact Walk.label_getElem_of_eq hw₀_lbl i.val i.isLt
+  have hsrc_x := (walk_tgt_eq_of_isMagicWord hm x.property hx_lbl_m).2
+  have hsrc_x' :=
+      (walk_tgt_eq_of_isMagicWord hm x'.property fun i ↦ (hlbl_eq _).trans (hx_lbl_m i)).2
+  have hstep_eq : ∀ t : ℕ, x'.val (a + (m.length : ℤ) + (t : ℤ)) =
+      x.val (a + (m.length : ℤ) + (t : ℤ)) := fun t ↦ by
     induction t with
     | zero =>
       simpa using (isRightResolving_iff.mp hG.2.1) _ _ (hsrc_x'.trans hsrc_x.symm) (hlbl_eq _)
     | succ t ih =>
-      have hs' := mem_edgeShift_iff.mp x'.2 (a + (m.length : ℤ) + (t : ℤ))
-      have hs := mem_edgeShift_iff.mp x.2 (a + (m.length : ℤ) + (t : ℤ))
+      have hs' := mem_edgeShift_iff.mp x'.property (a + (m.length : ℤ) + (t : ℤ))
+      have hs := mem_edgeShift_iff.mp x.property (a + (m.length : ℤ) + (t : ℤ))
       rw [show a + (m.length : ℤ) + ((t + 1 : ℕ) : ℤ) = a + (m.length : ℤ) + (t : ℤ) + 1 by omega]
       exact (isRightResolving_iff.mp hG.2.1) _ _ (hs'.symm.trans ((congrArg G.tgt ih).trans hs))
         (hlbl_eq _)

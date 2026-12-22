@@ -35,6 +35,11 @@ proved under standard Lean axioms.
 - `TopologicalSpace.circleOfPseudoArcsSet`, `TopologicalSpace.CircleOfPseudoArcs`,
   `TopologicalSpace.circleOfPseudoArcsProj`: extracted carrier, subtype, projection, and
   `@[megatheorem_corollary]` specification theorems.
+
+## References
+
+* Mauricio Chacón-Tirado, César Piceno, *Connectivity degrees of complements of closed sets in
+  continua*, arXiv:2403.15595 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

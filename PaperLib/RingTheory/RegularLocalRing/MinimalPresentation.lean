@@ -119,30 +119,30 @@ private theorem linearIndependent_cotangentSpace_cons_of_quotient
   let cotMap : CotangentSpace T →+ CotangentSpace (T ⧸ J) :=
     QuotientAddGroup.lift ((maximalIdeal T • (⊤ : Submodule T (maximalIdeal T))).toAddSubgroup)
       (((maximalIdeal (T ⧸ J)).toCotangent : maximalIdeal (T ⧸ J) →+ CotangentSpace (T ⧸ J)).comp
-        { toFun := fun x ↦ ⟨π₀ x.1, map_nonunit π₀ x.1 x.2⟩
+        { toFun := fun x ↦ ⟨π₀ x.val, map_nonunit π₀ x.val x.property⟩
           map_zero' := Subtype.ext (map_zero π₀)
-          map_add' := fun x y ↦ Subtype.ext (map_add π₀ x.1 y.1) })
+          map_add' := fun x y ↦ Subtype.ext (map_add π₀ x.val y.val) })
       fun x hx ↦ by
         rw [Submodule.mem_toAddSubgroup, Submodule.mem_smul_top_iff, Ideal.smul_eq_mul,
           ← pow_two] at hx
-        change (maximalIdeal (T ⧸ J)).toCotangent ⟨π₀ x.1, map_nonunit π₀ x.1 x.2⟩ = 0
+        change (maximalIdeal (T ⧸ J)).toCotangent ⟨π₀ x.val, map_nonunit π₀ x.val x.property⟩ = 0
         rw [Ideal.toCotangent_eq_zero]
         exact Ideal.pow_right_mono (map_maximalIdeal_le π₀) 2
           (Ideal.map_pow π₀ (maximalIdeal T) 2 ▸ Ideal.mem_map_of_mem π₀ hx)
   have hcot_toCot (x : maximalIdeal T) :
       cotMap ((maximalIdeal T).toCotangent x) =
-        (maximalIdeal (T ⧸ J)).toCotangent ⟨π₀ x.1, map_nonunit π₀ x.1 x.2⟩ := rfl
+        (maximalIdeal (T ⧸ J)).toCotangent ⟨π₀ x.val, map_nonunit π₀ x.val x.property⟩ := rfl
   have hcot_smul (c : ResidueField T) (v : CotangentSpace T) :
       cotMap (c • v) = ResidueField.map π₀ c • cotMap v := by
     obtain ⟨s, rfl⟩ := residue_surjective c
     obtain ⟨x, rfl⟩ := (maximalIdeal T).toCotangent_surjective v
     have hsmL : residue T s • (maximalIdeal T).toCotangent x =
-        (maximalIdeal T).toCotangent ⟨s * x.1, (s • x).2⟩ := by
+        (maximalIdeal T).toCotangent ⟨s * x.val, (s • x).property⟩ := by
       change algebraMap T (ResidueField T) s • (maximalIdeal T).toCotangent x = _
       rw [algebraMap_smul, ← map_smul]; rfl
     have hsmR : ResidueField.map π₀ (residue T s) • cotMap ((maximalIdeal T).toCotangent x) =
         (maximalIdeal (T ⧸ J)).toCotangent
-          (π₀ s • ⟨π₀ x.1, map_nonunit π₀ x.1 x.2⟩) := by
+          (π₀ s • ⟨π₀ x.val, map_nonunit π₀ x.val x.property⟩) := by
       rw [ResidueField.map_residue, hcot_toCot]
       change algebraMap (T ⧸ J) (ResidueField (T ⧸ J)) (π₀ s) •
           (maximalIdeal (T ⧸ J)).toCotangent _ = _
@@ -212,7 +212,7 @@ private theorem exists_quotient_le_maximalIdeal_sq_aux (d : ℕ) :
         rw [hdim, Fintype.card_fin, Nat.sub_zero, add_zero]
       · rw [← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective, ← Ideal.map_pow]
         exact Ideal.map_mono hble
-    · obtain ⟨t, ht_b, ht_sq⟩ := IsConcreteLE.not_le_iff_exists.mp hble
+    · obtain ⟨t, ht_b, ht_sq⟩ := not_le_iff_exists_mem_notMem.mp hble
       have ht_max : t ∈ maximalIdeal T := hb_le_max ht_b
       have ht_ne : t ≠ 0 := fun h0 ↦ ht_sq (h0 ▸ zero_mem _)
       let J₀ : Ideal T := Ideal.span {t}
@@ -359,7 +359,7 @@ theorem exists_isRegular_ofFn_maximalIdeal (T : Type*) [CommRing T] [IsRegularLo
   choose x' hx' using fun i : Fin (maximalIdeal T).spanFinrank ↦
     (maximalIdeal T).toCotangent_surjective (b i)
   let x : Fin (maximalIdeal T).spanFinrank → T := fun i ↦ (x' i : T)
-  have hx_max : ∀ i, x i ∈ maximalIdeal T := fun i ↦ (x' i).2
+  have hx_max : ∀ i, x i ∈ maximalIdeal T := fun i ↦ (x' i).property
   have hfun : (fun i ↦ (maximalIdeal T).toCotangent ⟨x i, hx_max i⟩) = b := funext hx'
   have hli : LinearIndependent (ResidueField T)
       (fun i ↦ (maximalIdeal T).toCotangent ⟨x i, hx_max i⟩) :=

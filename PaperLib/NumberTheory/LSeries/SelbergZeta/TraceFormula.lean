@@ -46,6 +46,8 @@ For a cocompact torsion-free Fuchsian group `Γ ≤ PSL(2, ℝ)`, this module pr
   Lecture Notes in Mathematics **548**, Springer (1976), Chapter 2.
 - H. Iwaniec, *Spectral Methods of Automorphic Forms*, Graduate Studies in Mathematics **53**,
   AMS (2002), Chapter 10, DOI `10.1090/gsm/053`.
+* Shin-ya Koyama, Nobushige Kurokawa, *Functional equations for Selberg zeta functions with Tate
+  motives*, arXiv:2011.08429 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,7 +265,7 @@ private theorem summable_norm_selbergLogDerivTerm {Γ : Subgroup PSL(2, ℝ)}
     have hexp_diff_le : Real.exp (-((σ₀ - 1) / 2) * (ℓ - P.length)) ≤ 1 :=
       Real.exp_le_one_iff.2 (by nlinarith)
     have hpow_eq : Real.exp (-σ₁ * ℓ) = (P.norm ^ (-σ₁)) ^ (k + 1) := by
-      rw [PrimitiveGeodesic.norm_def, ← Real.exp_mul, ← Real.exp_nat_mul]
+      rw [PrimitiveGeodesic.norm_def, ← Real.exp_mul, ← Real.exp_natCast_mul]
       congr 1
       dsimp only [ℓ, m]
       ring
@@ -371,7 +373,7 @@ private theorem summable_selbergLogTerm {Γ : Subgroup PSL(2, ℝ)}
     rw [h1, Complex.norm_real, Real.norm_of_nonneg hden_pos.le]
   rw [hre, hnorm_m, hnorm_den]
   have hpow_eq : Real.exp (-s.re * ℓ) = (P.norm ^ (-s.re)) ^ (k + 1) := by
-    rw [PrimitiveGeodesic.norm_def, ← Real.exp_mul, ← Real.exp_nat_mul]
+    rw [PrimitiveGeodesic.norm_def, ← Real.exp_mul, ← Real.exp_natCast_mul]
     congr 1; dsimp only [ℓ, m]; ring
   rw [hpow_eq, div_eq_mul_inv, mul_inv]
   have hinv_m : m⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hm1
@@ -385,14 +387,6 @@ private theorem summable_selbergLogTerm {Γ : Subgroup PSL(2, ℝ)}
       ≤ (P.norm ^ (-s.re)) ^ (k + 1) * (1 * (1 - Real.exp (-δ))⁻¹) :=
         mul_le_mul_of_nonneg_left hinv_prod hpow_nn
     _ = (1 - Real.exp (-δ))⁻¹ * (P.norm ^ (-s.re)) ^ (k + 1) := by ring
-
-private theorem hasProd_cexp_of_hasSum {ι : Type*} {f : ι → ℂ} {a : ℂ}
-    (hf : HasSum f a) : HasProd (fun i ↦ Complex.exp (f i)) (Complex.exp a) := by
-  have h := (Complex.continuous_exp.tendsto a).comp hf
-  have hfun : (Complex.exp ∘ fun s : Finset ι ↦ ∑ b ∈ s, f b) =
-      fun s : Finset ι ↦ ∏ x ∈ s, Complex.exp (f x) :=
-    funext fun s ↦ Complex.exp_sum s f
-  rwa [hfun] at h
 
 private theorem inner_eulerProduct_eq_exp_tsum {Γ : Subgroup PSL(2, ℝ)}
     [IsCocompactTorsionFree Γ] (P : PrimitiveGeodesic Γ) {s : ℂ} (hs : 1 < s.re) :
@@ -409,8 +403,8 @@ private theorem inner_eulerProduct_eq_exp_tsum {Γ : Subgroup PSL(2, ℝ)}
     rw [hre]
     have h1 : Real.exp (-(((k + 1 : ℕ) : ℝ) * P.length * (s.re + (n : ℝ)))) =
         (P.norm ^ (-s.re)) ^ (k + 1) * ((P.norm⁻¹) ^ (k + 1)) ^ n := by
-      rw [PrimitiveGeodesic.norm_def, ← Real.exp_mul, ← Real.exp_nat_mul, ← Real.exp_neg,
-        ← Real.exp_nat_mul, ← Real.exp_nat_mul, ← Real.exp_add]
+      rw [PrimitiveGeodesic.norm_def, ← Real.exp_mul, ← Real.exp_natCast_mul, ← Real.exp_neg,
+        ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1
       ring
     rw [h1]
@@ -457,7 +451,7 @@ private theorem inner_eulerProduct_eq_exp_tsum {Γ : Subgroup PSL(2, ℝ)}
     convert ht using 1
     funext k
     dsimp only [a, z]
-    rw [cpow_norm_eq_exp, ← Complex.exp_nat_mul]
+    rw [cpow_norm_eq_exp, ← Complex.exp_natCast_mul]
     push_cast
     congr 1
     congr 1
@@ -478,7 +472,7 @@ private theorem inner_eulerProduct_eq_exp_tsum {Γ : Subgroup PSL(2, ℝ)}
     convert hgeom using 1
     · funext n
       dsimp only [a, r]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hexp : Complex.exp (-(((k + 1 : ℕ) : ℂ) * (P.length : ℂ) * (s + (n : ℂ)))) =
           Complex.exp (-(((k + 1 : ℕ) : ℂ) * (P.length : ℂ) * s)) *
             Complex.exp ((n : ℂ) * -(((k + 1 : ℕ) : ℂ) * (P.length : ℂ))) := by
@@ -501,7 +495,8 @@ private theorem inner_eulerProduct_eq_exp_tsum {Γ : Subgroup PSL(2, ℝ)}
         fun n ↦ ∑' k, a n k := funext fun n ↦ (hrow n).tsum_eq.symm
     rw [h1]
     exact hsum_prod.prod
-  have hprod := hasProd_cexp_of_hasSum hsum_log.hasSum
+  have hprod := hsum_log.hasSum.cexp
+  dsimp only [Function.comp_def] at hprod
   rw [hcomm] at hprod
   have hcexp_eq : (fun n : ℕ ↦ Complex.exp (Complex.log (1 - (P.norm : ℂ) ^ (-s - (n : ℂ))))) =
       fun n : ℕ ↦ (1 : ℂ) - (P.norm : ℂ) ^ (-s - (n : ℂ)) := funext fun n ↦ by
@@ -529,7 +524,7 @@ private theorem selbergEulerProduct_eq_exp_tsum {Γ : Subgroup PSL(2, ℝ)}
   have htsum_eq : (∑' P : PrimitiveGeodesic Γ, ∑' k : ℕ, selbergLogTerm P k s) =
       ∑' pk : PrimitiveGeodesic Γ × ℕ, selbergLogTerm pk.1 pk.2 s :=
     hsum.tsum_prod.symm
-  have hprod := hasProd_cexp_of_hasSum houter_sum.hasSum
+  have hprod := houter_sum.hasSum.cexp
   rw [htsum_eq] at hprod
   rw [selbergEulerProduct_def]
   have hcongr : (fun P : PrimitiveGeodesic Γ ↦
@@ -756,7 +751,7 @@ private theorem unfolding_conjugacy_class {Γ : Subgroup PSL(2, ℝ)} [IsCocompa
     (P : PrimitiveGeodesic Γ) (k : ℕ) :
     (∑' δ : {δ : Γ // ConjClasses.mk δ =
         ((conjClassEquivPrimitiveGeodesicNat Γ).symm (P, k) : ConjClasses Γ)},
-      ∫ z, greenDiff s a (dist z (δ.1 • z)) ∂(dirichletMeasure Γ)) =
+      ∫ z, greenDiff s a (dist z (δ.val • z)) ∂(dirichletMeasure Γ)) =
       P.length / (2 * Real.sinh (((k + 1 : ℕ) : ℝ) * P.length / 2)) *
         (Real.exp (-(s - 1 / 2) * (((k + 1 : ℕ) : ℝ) * P.length)) / (2 * s - 1) -
           Real.exp (-(a - 1 / 2) * (((k + 1 : ℕ) : ℝ) * P.length)) / (2 * a - 1)) := by
@@ -770,7 +765,7 @@ private theorem unfolding_conjugacy_class {Γ : Subgroup PSL(2, ℝ)} [IsCocompa
       ConjClasses.mk γ := conjClassEquivPrimitiveGeodesicNat_symm_mkOfElement hγ₀ k
   have hγ_ne : γ ≠ 1 := by
     intro h1
-    have hc := ((conjClassEquivPrimitiveGeodesicNat Γ).symm (P₀, k)).2
+    have hc := ((conjClassEquivPrimitiveGeodesicNat Γ).symm (P₀, k)).property
     rw [hmk_eq, h1] at hc
     exact hc rfl
   obtain ⟨γ₁, m₁, hγ₁_prim, hm₁, hγ_eq₁, hcent₁, huniq₁⟩ :=
@@ -821,7 +816,7 @@ private theorem unfolding_conjugacy_class {Γ : Subgroup PSL(2, ℝ)} [IsCocompa
   set F : Set ℍ := dirichletDomain Γ UpperHalfPlane.I
   set f : ℍ → ℝ := fun z ↦ greenDiff s a (dist z (γ • z))
   have hterm : ∀ q : Γ ⧸ H,
-      (∫ z, greenDiff s a (dist z ((e q).1 • z)) ∂(dirichletMeasure Γ)) =
+      (∫ z, greenDiff s a (dist z ((e q).val • z)) ∂(dirichletMeasure Γ)) =
         ∫ w in (q.out : Γ)⁻¹ • F, f w ∂volume := fun q ↦ by
     rw [dirichletMeasure_def]
     have hdist : ∀ z : ℍ, dist z ((q.out * γ * q.out⁻¹) • z) =
@@ -829,7 +824,7 @@ private theorem unfolding_conjugacy_class {Γ : Subgroup PSL(2, ℝ)} [IsCocompa
       have h1 : (q.out * γ * q.out⁻¹) • z = q.out • (γ • ((q.out : Γ)⁻¹ • z)) := by
         simp [mul_smul]
       rw [h1, ← dist_smul (q.out : Γ)⁻¹ z, inv_smul_smul]
-    have hcongr : (fun z : ℍ ↦ greenDiff s a (dist z ((e q).1 • z))) =
+    have hcongr : (fun z : ℍ ↦ greenDiff s a (dist z ((e q).val • z))) =
         fun z : ℍ ↦ f ((q.out : Γ)⁻¹ • z) := funext fun z ↦ by
       change greenDiff s a (dist z ((q.out * γ * q.out⁻¹) • z)) =
         greenDiff s a (dist ((q.out : Γ)⁻¹ • z) (γ • ((q.out : Γ)⁻¹ • z)))
@@ -1011,8 +1006,8 @@ private theorem selberg_resolvent_trace_formula_lt (Γ : Subgroup PSL(2, ℝ))
   have hparseval := spec.tsum_resolvent_diff_eq hs ha hsa
   set F : Γ → ℝ := fun δ ↦ ∫ z, greenDiff s a (dist z (δ • z)) ∂(dirichletMeasure Γ)
   have hF_sum : Summable F := summable_integral_greenDiff_dirichlet hs ha
-  -- Split `∑' δ : Γ, F δ = F 1 + ∑' δ : {δ : Γ // δ ≠ 1}, F δ.1`.
-  have hsplit1 : (∑' δ : Γ, F δ) = F 1 + ∑' δ : {δ : Γ // δ ≠ 1}, F δ.1 := by
+  -- Split `∑' δ : Γ, F δ = F 1 + ∑' δ : {δ : Γ // δ ≠ 1}, F δ.val`.
+  have hsplit1 : (∑' δ : Γ, F δ) = F 1 + ∑' δ : {δ : Γ // δ ≠ 1}, F δ.val := by
     have hs1 : Summable (F ∘ (↑) : ({1} : Set Γ) → ℝ) := hF_sum.subtype _
     have hs2 : Summable (F ∘ (↑) : ↑({1} : Set Γ)ᶜ → ℝ) := hF_sum.subtype _
     have hadd := hs1.tsum_add_tsum_compl hs2
@@ -1039,11 +1034,11 @@ private theorem selberg_resolvent_trace_formula_lt (Γ : Subgroup PSL(2, ℝ))
     field_simp [hpi]
     ring
   -- Partition `{δ : Γ // δ ≠ 1}` by conjugacy class and reindex by `PrimitiveGeodesic Γ × ℕ`.
-  have hF_ne_sum : Summable fun δ : {δ : Γ // δ ≠ 1} ↦ F δ.1 :=
+  have hF_ne_sum : Summable fun δ : {δ : Γ // δ ≠ 1} ↦ F δ.val :=
     hF_sum.subtype _
   let e_sig : (Σ c : {c : ConjClasses Γ // c ≠ 1},
-      {δ : Γ // ConjClasses.mk δ = c.1}) ≃ {δ : Γ // δ ≠ 1} :=
-    { toFun := fun ⟨c, ⟨δ, hδ⟩⟩ ↦ ⟨δ, fun h1 ↦ c.2 (by rw [← hδ, h1]; rfl)⟩
+      {δ : Γ // ConjClasses.mk δ = c.val}) ≃ {δ : Γ // δ ≠ 1} :=
+    { toFun := fun ⟨c, ⟨δ, hδ⟩⟩ ↦ ⟨δ, fun h1 ↦ c.property (by rw [← hδ, h1]; rfl)⟩
       invFun := fun ⟨δ, hδ⟩ ↦ ⟨⟨ConjClasses.mk δ, fun h1 ↦ hδ (by
         have h1' : ConjClasses.mk δ = ConjClasses.mk (1 : Γ) := h1
         have hconj : IsConj (1 : Γ) δ := ConjClasses.mk_eq_mk_iff_isConj.1 h1'.symm
@@ -1056,13 +1051,13 @@ private theorem selberg_resolvent_trace_formula_lt (Γ : Subgroup PSL(2, ℝ))
         rfl
       right_inv := fun ⟨δ, hδ⟩ ↦ rfl }
   have hsum_sig : Summable fun x : Σ c : {c : ConjClasses Γ // c ≠ 1},
-      {δ : Γ // ConjClasses.mk δ = c.1} ↦ F (e_sig x).1 :=
+      {δ : Γ // ConjClasses.mk δ = c.val} ↦ F (e_sig x).val :=
     (e_sig.summable_iff).2 hF_ne_sum
-  have hpart : (∑' δ : {δ : Γ // δ ≠ 1}, F δ.1) =
+  have hpart : (∑' δ : {δ : Γ // δ ≠ 1}, F δ.val) =
       ∑' pk : PrimitiveGeodesic Γ × ℕ,
         ∑' δ : {δ : Γ // ConjClasses.mk δ =
           ((conjClassEquivPrimitiveGeodesicNat Γ).symm pk : ConjClasses Γ)},
-          F δ.1 := by
+          F δ.val := by
     rw [← e_sig.tsum_eq,
       hsum_sig.tsum_sigma' (fun c ↦ hsum_sig.comp_injective sigma_mk_injective)]
     exact ((conjClassEquivPrimitiveGeodesicNat Γ).symm.tsum_eq _).symm
@@ -1070,12 +1065,12 @@ private theorem selberg_resolvent_trace_formula_lt (Γ : Subgroup PSL(2, ℝ))
   have hclass_sum : (∑' pk : PrimitiveGeodesic Γ × ℕ,
       ∑' δ : {δ : Γ // ConjClasses.mk δ =
         ((conjClassEquivPrimitiveGeodesicNat Γ).symm pk : ConjClasses Γ)},
-        F δ.1) =
+        F δ.val) =
       (2 * s - 1)⁻¹ * (logDeriv (selbergEulerProduct Γ) (s : ℂ)).re -
         (2 * a - 1)⁻¹ * (logDeriv (selbergEulerProduct Γ) (a : ℂ)).re := by
     have hcongr : (fun pk : PrimitiveGeodesic Γ × ℕ ↦
         ∑' δ : {δ : Γ // ConjClasses.mk δ =
-          ((conjClassEquivPrimitiveGeodesicNat Γ).symm pk : ConjClasses Γ)}, F δ.1) =
+          ((conjClassEquivPrimitiveGeodesicNat Γ).symm pk : ConjClasses Γ)}, F δ.val) =
         fun pk : PrimitiveGeodesic Γ × ℕ ↦
           (2 * s - 1)⁻¹ *
             (pk.1.length / (2 * Real.sinh (((pk.2 + 1 : ℕ) : ℝ) * pk.1.length / 2)) *

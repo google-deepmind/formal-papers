@@ -31,6 +31,11 @@ products and finite commutative groups:
 - `Subgroup.coveringNumber_pi_of_pairwise_coprime`,
   `AddSubgroup.coveringNumber_pi_of_pairwise_coprime`
 - `AddSubgroup.coveringNumber_eq_iInf_primaryComponent`
+
+## References
+
+* Malcolm Hoong Wai Chen, *Rings as unions of proper ideals*, arXiv:2508.05455 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,15 +69,15 @@ private theorem exists_fin_cover_of_prod_cover {α₁ α₂ : Type*} {n : ℕ}
   rcases hAB with hA | hB
   · left
     let e := A.equivFin
-    refine ⟨A.card, fun j ↦ (e.symm j).1, by simpa using A.card_le_univ,
-      fun j ↦ (Finset.mem_filter.mp (e.symm j).2).2, ?_⟩
+    refine ⟨A.card, fun j ↦ (e.symm j).val, by simpa using A.card_le_univ,
+      fun j ↦ (Finset.mem_filter.mp (e.symm j).property).2, ?_⟩
     ext x₁; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨i, hiA, hxi⟩ := Set.mem_iUnion₂.mp (hA.symm ▸ Set.mem_univ x₁)
     exact ⟨e ⟨i, hiA⟩, by simpa using hxi⟩
   · right
     let e := B.equivFin
-    refine ⟨B.card, fun j ↦ (e.symm j).1, by simpa using B.card_le_univ,
-      fun j ↦ (Finset.mem_filter.mp (e.symm j).2).2, ?_⟩
+    refine ⟨B.card, fun j ↦ (e.symm j).val, by simpa using B.card_le_univ,
+      fun j ↦ (Finset.mem_filter.mp (e.symm j).property).2, ?_⟩
     ext x₂; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     obtain ⟨j, hjB, hxj⟩ := Set.mem_iUnion₂.mp (hB.symm ▸ Set.mem_univ x₂)
     exact ⟨e ⟨j, hjB⟩, by simpa using hxj⟩
@@ -191,11 +196,12 @@ theorem coveringNumber_prod_of_coprime {G₁ G₂ : Type*} [Group G₁] [Group G
 @[to_additive]
 private def piFinsetInsertMulEquiv {ι : Type*} [DecidableEq ι] (G : ι → Type*) [∀ i, Group (G i)]
     {a : ι} {t : Finset ι} (ha : a ∉ t) :
-    (∀ i : ↥(insert a t), G i.1) ≃* G a × (∀ j : ↥t, G j.1) where
-  toFun f := (f ⟨a, Finset.mem_insert_self a t⟩, fun j ↦ f ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+    (∀ i : ↥(insert a t), G i.val) ≃* G a × (∀ j : ↥t, G j.val) where
+  toFun f := (f ⟨a, Finset.mem_insert_self a t⟩, fun j ↦ f ⟨j.val, Finset.mem_insert_of_mem
+      j.property⟩)
   invFun p i :=
-    if h : i.1 = a then Eq.rec (motive := fun x _ ↦ G x) p.1 h.symm
-    else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
+    if h : i.val = a then Eq.rec (motive := fun x _ ↦ G x) p.1 h.symm
+    else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left h⟩
   left_inv f := by
     ext ⟨i, hi⟩
     by_cases h : i = a
@@ -219,18 +225,18 @@ theorem coveringNumber_pi_of_pairwise_coprime {ι : Type*} [Finite ι] (G : ι �
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
   have key : ∀ s : Finset ι,
-      coveringNumber (∀ i : ↥s, G i.1) = ⨅ i ∈ s, coveringNumber (G i) := by
+      coveringNumber (∀ i : ↥s, G i.val) = ⨅ i ∈ s, coveringNumber (G i) := by
     intro s
     induction s using Finset.induction_on with
     | empty => simp [coveringNumber_eq_top_of_subsingleton]
     | @insert a t ha ih =>
-      have hcop_prod : (Nat.card (G a)).Coprime (Nat.card (∀ j : ↥t, G j.1)) := by
+      have hcop_prod : (Nat.card (G a)).Coprime (Nat.card (∀ j : ↥t, G j.val)) := by
         rw [Nat.card_pi]
-        exact Nat.Coprime.prod_right fun j _ ↦ hcop (fun h ↦ ha (h ▸ j.2))
+        exact Nat.Coprime.prod_right fun j _ ↦ hcop (fun h ↦ ha (h ▸ j.property))
       rw [coveringNumber_congr (piFinsetInsertMulEquiv G ha),
         coveringNumber_prod_of_coprime hcop_prod, ih, Finset.iInf_insert]
-  let univEquiv : (∀ i, G i) ≃* (∀ i : ↥(Finset.univ : Finset ι), G i.1) :=
-    { toFun := fun f i ↦ f i.1
+  let univEquiv : (∀ i, G i) ≃* (∀ i : ↥(Finset.univ : Finset ι), G i.val) :=
+    { toFun := fun f i ↦ f i.val
       invFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
@@ -249,12 +255,12 @@ infimum of `AddSubgroup.coveringNumber (AddCommGroup.primaryComponent A p.1)` ov
 `p` of `Nat.card A`. -/
 theorem coveringNumber_eq_iInf_primaryComponent (A : Type*) [AddCommGroup A] [Finite A] :
     coveringNumber A =
-      ⨅ p : (Nat.card A).primeFactors, coveringNumber (AddCommGroup.primaryComponent A p.1) := by
+      ⨅ p : (Nat.card A).primeFactors, coveringNumber (AddCommGroup.primaryComponent A p.val) := by
   rw [← (TauCeti.AddCommGroup.primaryDecomposition A).addSubgroupCoveringNumber_eq]
   refine coveringNumber_pi_of_pairwise_coprime _ fun p q hpq ↦ ?_
   dsimp only
-  have hp := Nat.prime_of_mem_primeFactors p.2
-  have hq := Nat.prime_of_mem_primeFactors q.2
+  have hp := Nat.prime_of_mem_primeFactors p.property
+  have hq := Nat.prime_of_mem_primeFactors q.property
   rw [TauCeti.AddCommGroup.natCard_primaryComponent A hp,
     TauCeti.AddCommGroup.natCard_primaryComponent A hq]
   exact ((Nat.coprime_primes hp hq).mpr (Subtype.coe_ne_coe.mpr hpq)).pow _ _

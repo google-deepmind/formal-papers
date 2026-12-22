@@ -47,6 +47,11 @@ concrete consequences for line graphs of complete bipartite graphs and cycles:
   `SimpleGraph.isWordRepresentable_iff_semiTransitivelyOrientable`
 * `SimpleGraph.completeBipartiteGraph_lineGraph_isWordRepresentable`,
   `SimpleGraph.cycleGraph_isWordRepresentable`
+
+## References
+
+* Khyodeno Mozhui, Tithi Dwary, K. V. Krishna, *Line Graphs of Non-Word-Representable Graphs are
+  Not Always Non-Word-Representable*, arXiv:2509.03339 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,7 +477,7 @@ theorem WordRepresents.isSemiTransitiveOrientationOf_firstOccurrenceOrientation
       rcases Nat.lt_succ_iff_lt_or_eq.mp hpq with hlt | rfl
       · exact (ih hlt (by omega)).trans hstep
       · exact hstep
-  have hlt_ij : w.idxOf (a i) < w.idxOf (a j) := hidx_mono i.1 j.1 hij j.2
+  have hlt_ij : w.idxOf (a i) < w.idxOf (a j) := hidx_mono i.val j.val hij j.isLt
   have hchain_int : ∀ (r : ℕ) (hr : r + 1 < n),
       Interleaves (occIndices (a ⟨r, by omega⟩) 0 w) (occIndices (a ⟨r + 1, hr⟩) 0 w) := by
     intro r hr
@@ -513,22 +518,22 @@ theorem WordRepresents.isSemiTransitiveOrientationOf_firstOccurrenceOrientation
   have hinter_ij : Interleaves (occIndices (a i) 0 w) (occIndices (a j) 0 w) := by
     rw [interleaves_iff_getElem _ _ (by rw [hlen_occ, hlen_occ])]
     refine ⟨fun m hm ↦ ?_, fun m hm ↦ ?_⟩
-    · exact hmono_occ i.1 j.1 hij j.2 m (by rw [hlen_occ] at hm; exact hm)
+    · exact hmono_occ i.val j.val hij j.isLt m (by rw [hlen_occ] at hm; exact hm)
     · have hm' : m + 1 < k := by rw [hlen_occ] at hm; exact hm
       have h_j_last :
           (occIndices (a j) 0 w)[m]'(by rw [hlen_occ]; omega) ≤
             (occIndices (a ⟨n - 1, by omega⟩) 0 w)[m]'(by rw [hlen_occ]; omega) := by
-        rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt j.2) with hj_eq | hj_lt
+        rcases eq_or_lt_of_le (Nat.le_sub_one_of_lt j.isLt) with hj_eq | hj_lt
         · have hj_fin : j = ⟨n - 1, Nat.sub_lt (by omega) zero_lt_one⟩ := Fin.ext hj_eq
           rw [hj_fin]
-        · exact (hmono_occ j.1 (n - 1) hj_lt (by omega) m (by omega)).le
+        · exact (hmono_occ j.val (n - 1) hj_lt (by omega) m (by omega)).le
       have h_zero_i :
           (occIndices (a ⟨0, by omega⟩) 0 w)[m + 1]'(by rw [hlen_occ]; exact hm') ≤
             (occIndices (a i) 0 w)[m + 1]'(by rw [hlen_occ]; exact hm') := by
-        rcases Nat.eq_zero_or_pos i.1 with hi_eq | hi_pos
+        rcases Nat.eq_zero_or_pos i.val with hi_eq | hi_pos
         · have hi_fin : i = ⟨0, Nat.lt_of_lt_of_le (by omega) hn⟩ := Fin.ext hi_eq
           rw [hi_fin]
-        · exact (hmono_occ 0 i.1 hi_pos i.2 (m + 1) hm').le
+        · exact (hmono_occ 0 i.val hi_pos i.isLt (m + 1) hm').le
       exact (h_j_last.trans_lt (hback_occ m hm')).trans_le h_zero_i
   have hne_i : occIndices (a i) 0 w ≠ [] := by
     intro hnil
@@ -612,20 +617,20 @@ private lemma idxOf_topSort_lt {α : Type*} [DecidableEq α] [Fintype α] {R : D
   let σ := (Digraph.isAcyclic_iff_exists_equiv_fin.mp hR).choose
   have hσ : ∀ ⦃a b : α⦄, R.Adj a b → σ a < σ b :=
     (Digraph.isAcyclic_iff_exists_equiv_fin.mp hR).choose_spec
-  have hget : ∀ z : α, (topSort hR).idxOf z = (σ z).1 := fun z ↦ by
-    have hlen : (σ z).1 < (topSort hR).length := by
+  have hget : ∀ z : α, (topSort hR).idxOf z = (σ z).val := fun z ↦ by
+    have hlen : (σ z).val < (topSort hR).length := by
       dsimp only [topSort]
       rw [List.length_ofFn]
-      exact (σ z).2
-    have heq : (topSort hR)[(σ z).1]'hlen = z := by
-      change (List.ofFn σ.symm)[(σ z).1]'(by rw [List.length_ofFn]; exact (σ z).2) = z
+      exact (σ z).isLt
+    have heq : (topSort hR)[(σ z).val]'hlen = z := by
+      change (List.ofFn σ.symm)[(σ z).val]'(by rw [List.length_ofFn]; exact (σ z).isLt) = z
       rw [List.getElem_ofFn]
       exact σ.symm_apply_apply z
     have hidx_lt : (topSort hR).idxOf z < (topSort hR).length :=
       List.idxOf_lt_length_of_mem (mem_topSort hR z)
     have hidx_eq : (topSort hR)[(topSort hR).idxOf z]'hidx_lt = z :=
       List.getElem_idxOf hidx_lt
-    exact ((topSort_nodup hR).getElem_inj_iff (i := (topSort hR).idxOf z) (j := (σ z).1)).mp
+    exact ((topSort_nodup hR).getElem_inj_iff (i := (topSort hR).idxOf z) (j := (σ z).val)).mp
       (hidx_eq.trans heq.symm)
   rw [hget u, hget v]
   exact hσ huv
@@ -1250,13 +1255,13 @@ theorem cycleGraph_isWordRepresentable (n : ℕ) : (cycleGraph n).IsWordRepresen
     refine SemiTransitivelyOrientable.isWordRepresentable ?_
     let D : Digraph (Fin n) :=
       ⟨fun u v ↦
-        (u.1 + 1 = v.1 ∧ v.1 ≤ n - 2) ∨
-        (u.1 = 0 ∧ v.1 = n - 1) ∨
-        (u.1 = n - 1 ∧ v.1 = n - 2)⟩
+        (u.val + 1 = v.val ∧ v.val ≤ n - 2) ∨
+        (u.val = 0 ∧ v.val = n - 1) ∨
+        (u.val = n - 1 ∧ v.val = n - 2)⟩
     have hcycle_adj : ∀ u v : Fin n,
         (cycleGraph n).Adj u v ↔
-          (u.1 + 1 = v.1 ∨ v.1 + 1 = u.1 ∨
-            (u.1 = 0 ∧ v.1 = n - 1) ∨ (u.1 = n - 1 ∧ v.1 = 0)) := by
+          (u.val + 1 = v.val ∨ v.val + 1 = u.val ∨
+            (u.val = 0 ∧ v.val = n - 1) ∨ (u.val = n - 1 ∧ v.val = 0)) := by
       intro u v
       rw [cycleGraph_adj']
       rcases u with ⟨u, hu⟩
@@ -1292,17 +1297,17 @@ theorem cycleGraph_isWordRepresentable (n : ℕ) : (cycleGraph n).IsWordRepresen
         · exact .inl (by omega)
       · rintro (h | h | ⟨h1, h2⟩ | ⟨h1, h2⟩)
         · refine ⟨Fin.ext_iff.ne.mpr (by omega), ?_⟩
-          by_cases hv : v.1 ≤ n - 2
+          by_cases hv : v.val ≤ n - 2
           · exact .inl (.inl ⟨h, hv⟩)
           · exact .inr (.inr (.inr ⟨by omega, by omega⟩))
         · refine ⟨Fin.ext_iff.ne.mpr (by omega), ?_⟩
-          by_cases hu : u.1 ≤ n - 2
+          by_cases hu : u.val ≤ n - 2
           · exact .inr (.inl ⟨h, hu⟩)
           · exact .inl (.inr (.inr ⟨by omega, by omega⟩))
         · exact ⟨Fin.ext_iff.ne.mpr (by omega), .inl (.inr (.inl ⟨h1, h2⟩))⟩
         · exact ⟨Fin.ext_iff.ne.mpr (by omega), .inr (.inr (.inl ⟨h2, h1⟩))⟩
     · let rank : Fin n → ℕ := fun x ↦
-        if x.1 = n - 1 then n - 2 else if x.1 = n - 2 then n - 1 else x.1
+        if x.val = n - 1 then n - 2 else if x.val = n - 2 then n - 1 else x.val
       have hrank : ∀ {u v : Fin n}, D.Adj u v → rank u < rank v := by
         intro u v huv
         rcases huv with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
@@ -1315,14 +1320,14 @@ theorem cycleGraph_isWordRepresentable (n : ℕ) : (cycleGraph n).IsWordRepresen
       exact fun v hv ↦ Nat.lt_irrefl _ (htrans hv)
     · intro k hk a hinj hchain hshort
       exfalso
-      have hnot_sink : ∀ {u v : Fin n}, D.Adj u v → u.1 ≠ n - 2 := by
+      have hnot_sink : ∀ {u v : Fin n}, D.Adj u v → u.val ≠ n - 2 := by
         rintro u v (⟨h1, h2⟩ | ⟨h1, _⟩ | ⟨h1, _⟩) <;> omega
-      have hnot_src : ∀ {u v : Fin n}, D.Adj u v → v.1 ≠ 0 := by
+      have hnot_src : ∀ {u v : Fin n}, D.Adj u v → v.val ≠ 0 := by
         rintro u v (⟨h1, h2⟩ | ⟨_, h2⟩ | ⟨_, h2⟩) <;> omega
-      have hnot_mid_last : ∀ (idx : ℕ) (hidx : idx + 1 < k), (a ⟨idx, by omega⟩).1 ≠ n - 1 := by
+      have hnot_mid_last : ∀ (idx : ℕ) (hidx : idx + 1 < k), (a ⟨idx, by omega⟩).val ≠ n - 1 := by
         intro idx hidx heq
         have hstep := hchain idx hidx
-        have hnext_sink : (a ⟨idx + 1, hidx⟩).1 = n - 2 := by
+        have hnext_sink : (a ⟨idx + 1, hidx⟩).val = n - 2 := by
           rcases hstep with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨_, h2⟩
           · omega
           · omega
@@ -1335,11 +1340,11 @@ theorem cycleGraph_isWordRepresentable (n : ℕ) : (cycleGraph n).IsWordRepresen
             Fin.ext (by simp; omega)
           rw [hlast] at hnext_sink
           rcases hshort with ⟨hs1, _⟩ | ⟨_, hs2⟩ | ⟨hs1, _⟩
-          · have h0_eq : (a ⟨0, by omega⟩).1 = n - 3 := by omega
+          · have h0_eq : (a ⟨0, by omega⟩).val = n - 3 := by omega
             have hstep0 := hchain 0 (by omega)
             have h01 : (⟨0 + 1, by omega⟩ : Fin k) = ⟨1, by omega⟩ := rfl
             rw [h01] at hstep0
-            have h1_eq : (a ⟨1, by omega⟩).1 = n - 2 := by
+            have h1_eq : (a ⟨1, by omega⟩).val = n - 2 := by
               rcases hstep0 with ⟨h1a, _⟩ | ⟨h1a, _⟩ | ⟨h1a, _⟩ <;> omega
             exact hnot_sink (hchain 1 (by omega)) (by simpa using h1_eq)
           · omega
@@ -1347,19 +1352,20 @@ theorem cycleGraph_isWordRepresentable (n : ℕ) : (cycleGraph n).IsWordRepresen
               hinj (Fin.ext (by rw [hs1, heq]))
             have : (0 : ℕ) = k - 2 := congrArg Fin.val hk2
             omega
-      have hinc : ∀ (idx : ℕ) (hidx : idx < k), (a ⟨idx, hidx⟩).1 = (a ⟨0, by omega⟩).1 + idx := by
+      have hinc : ∀ (idx : ℕ) (hidx : idx < k), (a ⟨idx, hidx⟩).val =
+          (a ⟨0, by omega⟩).val + idx := by
         intro idx hidx
         induction idx with
         | zero => simp
         | succ m ih =>
           have hstep := hchain m hidx
           have hnm := hnot_mid_last m hidx
-          have hns : (a ⟨m, by omega⟩).1 ≠ n - 2 := hnot_sink hstep
+          have hns : (a ⟨m, by omega⟩).val ≠ n - 2 := hnot_sink hstep
           have ih' := ih (by omega)
           rcases hstep with ⟨h1, _⟩ | ⟨h1, _⟩ | ⟨h1, _⟩
           · omega
           · exfalso
-            have hnext_last : (a ⟨m + 1, hidx⟩).1 = n - 1 := by
+            have hnext_last : (a ⟨m + 1, hidx⟩).val = n - 1 := by
               rcases hchain m hidx with ⟨_, hb⟩ | ⟨_, hb⟩ | ⟨ha, _⟩ <;> omega
             by_cases hm2 : m + 2 < k
             · exact hnot_mid_last (m + 1) hm2 (by simpa using hnext_last)
@@ -1372,7 +1378,7 @@ theorem cycleGraph_isWordRepresentable (n : ℕ) : (cycleGraph n).IsWordRepresen
               exact hnot_src hpre (by simpa using h1)
           · omega
       have hk1 := hinc (k - 1) (by omega)
-      have hn0 : (a ⟨0, by omega⟩).1 ≠ n - 1 := hnot_mid_last 0 (by omega)
+      have hn0 : (a ⟨0, by omega⟩).val ≠ n - 1 := hnot_mid_last 0 (by omega)
       rcases hshort with ⟨hs1, _⟩ | ⟨hs1, hs2⟩ | ⟨hs1, _⟩
       · omega
       · have hpre := hchain (k - 2) (by omega)

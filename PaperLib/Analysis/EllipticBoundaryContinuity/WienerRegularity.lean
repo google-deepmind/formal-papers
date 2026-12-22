@@ -106,7 +106,7 @@ private lemma w1pInf_posPart_mem_capAdmissibleSet
     rw [W1p.value_posPart]; exact Lp.coeFn_posPart _
   have hy_w1p0 : y ∈ w1p0Submodule mu B₄ 2 := by
     refine mem_w1p0Submodule_of_nonneg_of_le_mem ?_ ?_
-      (W1p.posPart_mem_w1p0Submodule (by norm_num) uφ.2)
+      (W1p.posPart_mem_w1p0Submodule (by norm_num) uφ.property)
     · filter_upwards [value_w1pInf_ae (W1p.posPart (by norm_num) (uφ : W1p mu B₄ 2))
         (W1p.posPart (by norm_num) zψ), hp1, hp2] with x hinf h1 h2
       rw [hinf, h1, h2]; exact le_min (le_max_right _ _) (le_max_right _ _)
@@ -190,7 +190,7 @@ private lemma w1pInf_capPotential_sub_mem_capAdmissibleSet
   intro z
   have hH0_cl : (H0 : W1p mu Omega 2) ∈
       closure (Set.range (W1p.ofTestFunctionₗ mu Omega 2)) := by
-    rw [← coe_w1p0Submodule (mu := mu) (Omega := Omega) (p := (2 : ℝ≥0∞))]; exact H0.2
+    rw [← coe_w1p0Submodule (mu := mu) (Omega := Omega) (p := (2 : ℝ≥0∞))]; exact H0.property
   obtain ⟨u_seq, hu_rng, hu_lim⟩ := mem_closure_iff_seq_limit.mp hH0_cl
   choose ψ hψ using hu_rng
   have hw_cl : w ∈ closure (capSmoothSet mu K B₄) := by rwa [← capAdmissibleSet_def]
@@ -221,7 +221,7 @@ private lemma w1pInf_capPotential_sub_mem_capAdmissibleSet
     fun j ↦ (hy_both j).2
   have hy_lim : Tendsto y_seq atTop (𝓝 (w1pInf (w : W1p mu B₄ 2) z)) := by
     have hw_val_lim : Tendsto (fun j ↦ (w_seq j : W1p mu B₄ 2)) atTop (𝓝 (w : W1p mu B₄ 2)) :=
-      continuous_subtype_val.continuousAt.tendsto.comp hw_lim
+      continuous_subtypeVal.continuousAt.tendsto.comp hw_lim
     have hp_w := ((W1p.continuous_posPart (by norm_num)).tendsto _).comp hw_val_lim
     rw [W1p.posPart_eq_self_of_ae_nonneg (by norm_num) hw_nn] at hp_w
     have hp_z := ((W1p.continuous_posPart (by norm_num)).tendsto _).comp hz_lim
@@ -859,8 +859,7 @@ theorem hasWienerConditionAt_imp_isDivRegularBoundaryPoint
   obtain ⟨δ₁, hδ₁, hup⟩ := eventually_ae_value_le_of_hasWienerConditionAt hcard hb hell ha hsym hW
     hg_cont hgw_ae hu_trace hu_harm (show 0 < ε / 3 by positivity)
   have hngw : (-g) =ᵐ[mu.restrict Omega] W1p.value (-gw) := by
-    have hneg : W1p.value (-gw) = -W1p.value gw := by
-      simp only [← W1p.valueL_apply, map_neg]
+    have hneg : W1p.value (-gw) = -W1p.value gw := map_neg _ _
     filter_upwards [hgw_ae, Lp.coeFn_neg (W1p.value gw)] with x hx hcoe
     rw [hneg, hcoe, Pi.neg_apply, Pi.neg_apply, hx]
   have hntrace : (-u) - (-gw) ∈ w1p0Submodule mu Omega 2 := by
@@ -878,8 +877,7 @@ theorem hasWienerConditionAt_imp_isDivRegularBoundaryPoint
       inter_subset_inter_right _ (ball_subset_ball (min_le_left _ _))
     have hsub2 : (Omega : Set _) ∩ ball x₀ (min δ₁ δ₂) ⊆ (Omega : Set _) ∩ ball x₀ δ₂ :=
       inter_subset_inter_right _ (ball_subset_ball (min_le_right _ _))
-    have hneg_u : W1p.value (-u) = -W1p.value u := by
-      simp only [← W1p.valueL_apply, map_neg]
+    have hneg_u : W1p.value (-u) = -W1p.value u := map_neg _ _
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub1 hup,
       ae_restrict_of_ae_restrict_of_subset hsub2 hlow,
       ae_restrict_of_ae_restrict_of_subset inter_subset_left hu_ae_pr,
@@ -1293,7 +1291,7 @@ private lemma ae_le_capPotential_of_harmonic_of_cutoff
         (𝓝 (W1p.posPart (by norm_num) (gw - W1p.restrictL hOmega_B (wEK : W1p mu B_big 2)))) := by
       have hw_val_lim : Tendsto (fun j ↦ (w_seq j : W1p mu B_big 2)) atTop
           (𝓝 (wEK : W1p mu B_big 2)) :=
-        continuous_subtype_val.continuousAt.tendsto.comp hw_lim
+        continuous_subtypeVal.continuousAt.tendsto.comp hw_lim
       have hp_lim := ((W1p.continuous_posPart (by norm_num)).tendsto _).comp hw_val_lim
       rw [W1p.posPart_eq_self_of_ae_nonneg (by norm_num)
         (capPotential_nonneg_ae hB_fin hEK_cpt hEK_sub hell_ext ha_ext hsym_ext)] at hp_lim

@@ -63,6 +63,11 @@ self-concordant minimization on `EuclideanSpace ℝ ι`:
   `Optimization.isStronglySelfConcordant_halfNormSq2D`,
   `Optimization.isStronglySelfConcordant_const_zero_fin_two`,
   `Optimization.not_posDef_hessianMat_const_zero_fin_two`.
+
+## References
+
+* Nick Tsipinakis, Panos Parpas, *Convergence rates of Newton's method for strongly
+  self-concordant minimization*, arXiv:2507.23558 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

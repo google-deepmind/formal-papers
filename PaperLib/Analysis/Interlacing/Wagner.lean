@@ -5,6 +5,7 @@ public import Mathlib.LinearAlgebra.Complex.Module
 
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Analysis.Analytic.Polynomial
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -866,7 +867,7 @@ private lemma exists_upper_unit_pow_im {k : ℕ} (hk : 2 ≤ k) :
       0 < (Complex.exp ((θ : ℂ) * Complex.I)).im ∧
         ((Complex.exp ((θ : ℂ) * Complex.I)) ^ k).im = Real.sin (k * θ) := fun θ h0 hpi ↦
     ⟨by rw [im_exp_mul_I]; exact Real.sin_pos_of_pos_of_lt_pi h0 hpi,
-     by rw [← Complex.exp_nat_mul, show (k : ℂ) * ((θ : ℂ) * Complex.I) =
+     by rw [← Complex.exp_natCast_mul, show (k : ℂ) * ((θ : ℂ) * Complex.I) =
           (((k : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, im_exp_mul_I]⟩
   refine ⟨?_, ?_⟩
   · have h := hcalc (Real.pi / (2 * k)) (div_pos Real.pi_pos (by positivity))
@@ -940,7 +941,7 @@ private lemma exists_unit_neg_pow_in_cone {d : ℕ} (hd : 2 ≤ d) :
   set θ : ℝ := 2 * Real.pi / (2 * (d : ℝ) - 1)
   have hneg : -(Complex.exp ((θ : ℂ) * Complex.I) ^ d) =
       Complex.exp (((θ / 2 : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_nat_mul, show (d : ℂ) * ((θ : ℂ) * Complex.I) =
+    rw [← Complex.exp_natCast_mul, show (d : ℂ) * ((θ : ℂ) * Complex.I) =
       (((d : ℝ) * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, neg_exp_mul_I]
     congr 2; exact_mod_cast (calc (d : ℝ) * θ - Real.pi
       _ = ((2 * (d : ℝ) - 1) * θ + θ) / 2 - Real.pi := by ring
@@ -958,7 +959,7 @@ private lemma exists_unit_neg_inv_pow_in_cone {m : ℕ} (hm : 1 ≤ m) :
   set θ : ℝ := 2 * Real.pi / (2 * (m : ℝ) + 1)
   have hneg : -((Complex.exp ((θ : ℂ) * Complex.I) ^ m)⁻¹) =
       Complex.exp (((θ / 2 : ℝ) : ℂ) * Complex.I) := by
-    rw [← Complex.exp_nat_mul, ← Complex.exp_neg, show -((m : ℂ) * ((θ : ℂ) * Complex.I)) =
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_neg, show -((m : ℂ) * ((θ : ℂ) * Complex.I)) =
       (((-(m : ℝ) * θ : ℝ) : ℂ) * Complex.I) by push_cast; ring, neg_exp_mul_I,
       show ((-(m : ℝ) * θ - Real.pi : ℝ) : ℂ) * Complex.I =
         (((Real.pi - (m : ℝ) * θ : ℝ) : ℂ) * Complex.I) - (2 * Real.pi * Complex.I) by

@@ -83,13 +83,13 @@ theorem deleteInEdges_isDSeparated_anti {D₁ D₂ : Digraph V} (hle : D₁ ≤ 
     h
 
 private def SignedWalk.mapVal {D : Digraph V} {S : Set V} :
-    ∀ {u v : S}, SignedWalk (D.induce S) u v → SignedWalk D u.1 v.1
+    ∀ {u v : S}, SignedWalk (D.induce S) u v → SignedWalk D u.val v.val
   | _, _, .nil => .nil
   | _, _, .consFwd h rest => .consFwd (induce_adj.mp h) (mapVal rest)
   | _, _, .consBwd h rest => .consBwd (induce_adj.mp h) (mapVal rest)
 
 private lemma reflTransGen_induce_val {D : Digraph V} {S : Set V} {a b : S}
-    (hab : ReflTransGen (D.induce S).Adj a b) : ReflTransGen D.Adj a.1 b.1 := by
+    (hab : ReflTransGen (D.induce S).Adj a b) : ReflTransGen D.Adj a.val b.val := by
   induction hab with
   | refl => exact .refl
   | tail _ hadj ih => exact ih.tail (induce_adj.mp hadj)
@@ -105,13 +105,13 @@ private lemma SignedWalk.isActive_mapVal {D : Digraph V} {S Z : Set V} :
   | case4 _ _ _ _ _ _ _ ih =>
     intro hw
     obtain ⟨z, hz, hmz⟩ := hw.2.1
-    exact ⟨hw.1, ⟨z.1, hz, reflTransGen_induce_val hmz⟩, ih hw.2.2⟩
+    exact ⟨hw.1, ⟨z.val, hz, reflTransGen_induce_val hmz⟩, ih hw.2.2⟩
   | case5 _ _ _ _ _ ih => intro hw; exact ⟨hw.1, ih hw.2⟩
 
 /-- $d$-separation passes from a digraph `D` to any induced subdigraph `D.induce S`. -/
 theorem isDSeparated_induce {D : Digraph V} {S X Y Z : Set V} (h : D.IsDSeparated X Y Z) :
     (D.induce S).IsDSeparated (Subtype.val ⁻¹' X) (Subtype.val ⁻¹' Y) (Subtype.val ⁻¹' Z) :=
-  fun ⟨x, hx, y, hy, w, hw⟩ ↦ h ⟨x.1, hx, y.1, hy, w.mapVal, w.isActive_mapVal hw⟩
+  fun ⟨x, hx, y, hy, w, hw⟩ ↦ h ⟨x.val, hx, y.val, hy, w.mapVal, w.isActive_mapVal hw⟩
 
 /-- Back-door admissibility passes from a digraph `D` to any induced subdigraph `D.induce S`. -/
 theorem IsBackDoorSet.induce {D : Digraph V} {S X Y Z : Set V}
@@ -121,7 +121,7 @@ theorem IsBackDoorSet.induce {D : Digraph V} {S X Y Z : Set V}
   refine ⟨?_, ?_⟩
   · rw [Set.disjoint_left]
     rintro z hz ⟨x, hx, hxz⟩
-    exact hbd.1.le_bot ⟨hz, ⟨x.1, hx, reflTransGen_induce_val hxz⟩⟩
+    exact hbd.1.le_bot ⟨hz, ⟨x.val, hx, reflTransGen_induce_val hxz⟩⟩
   · have hle :
         (D.induce S).deleteOutEdges (Subtype.val ⁻¹' X) ≤ (D.deleteOutEdges X).induce S :=
       fun _ _ hadj ↦ induce_adj.mpr ⟨hadj.1, induce_adj.mp hadj.2⟩
@@ -132,7 +132,7 @@ theorem IsAcyclic.isDSeparated_iff_dSeparated {D : Digraph V} (hD : D.IsAcyclic)
     (A B C : Set V) : D.IsDSeparated A B C ↔ D.DSeparated A B C := by
   rw [isDSeparated_iff_isMoralSeparated,
     hD.dSeparated_iff_separates_moralGraph_induce_ancestralClosure]
-  refine ⟨fun hM a ha b hb p ↦ hM ha hb a.2 b.2 p, fun hS x hx y hy hxA hyA p ↦ ?_⟩
+  refine ⟨fun hM a ha b hb p ↦ hM ha hb a.property b.property p, fun hS x hx y hy hxA hyA p ↦ ?_⟩
   exact hS (a := ⟨x, hxA⟩) hx (b := ⟨y, hyA⟩) hy p
 
 end MonotonicityAndInduction
@@ -491,57 +491,57 @@ variable {V : Type*} {α : V → Type*}
 /-- Interventional conditional probability table family on `D.deleteInEdges {x₀}` replacing the
 mechanism at `x₀` by the point mass at `a₀` and retaining `K v` for all `v ≠ x₀`. -/
 noncomputable def interveneCPT (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) (v : V)
-    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet v, α w.1) (a : α v) : ℝ := by
+    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet v, α w.val) (a : α v) : ℝ := by
   classical
   exact if hv : v = x₀ then
     if hv ▸ a = a₀ then 1 else 0
   else
-    K v (fun w ↦ u ⟨w.1, Digraph.mem_inNeighborSet_iff.mpr
-      ⟨hv, Digraph.mem_inNeighborSet_iff.mp w.2⟩⟩) a
+    K v (fun w ↦ u ⟨w.val, Digraph.mem_inNeighborSet_iff.mpr
+      ⟨hv, Digraph.mem_inNeighborSet_iff.mp w.property⟩⟩) a
 
 /-- Definitional unfolding of `ProbabilityTheory.interveneCPT`. -/
 lemma interveneCPT_def (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) :
     interveneCPT D K x₀ a₀ = fun v u a ↦ by
       classical
       exact if hv : v = x₀ then
         if hv ▸ a = a₀ then 1 else 0
       else
-        K v (fun w ↦ u ⟨w.1, Digraph.mem_inNeighborSet_iff.mpr
-          ⟨hv, Digraph.mem_inNeighborSet_iff.mp w.2⟩⟩) a := by rfl
+        K v (fun w ↦ u ⟨w.val, Digraph.mem_inNeighborSet_iff.mpr
+          ⟨hv, Digraph.mem_inNeighborSet_iff.mp w.property⟩⟩) a := by rfl
 
 /-- At the intervened vertex `x₀`, `interveneCPT D K x₀ a₀` assigns mass `1` to `a₀`. -/
 @[simp] theorem interveneCPT_self_apply (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀)
-    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet x₀, α w.1) :
+    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet x₀, α w.val) :
     interveneCPT D K x₀ a₀ x₀ u a₀ = 1 := by
   classical simp [interveneCPT]
 
 /-- At the intervened vertex `x₀`, `interveneCPT D K x₀ a₀` assigns mass `0` to `a ≠ a₀`. -/
 @[simp] theorem interveneCPT_self_of_ne (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) {a₀ a : α x₀} (ha : a ≠ a₀)
-    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet x₀, α w.1) :
+    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet x₀, α w.val) :
     interveneCPT D K x₀ a₀ x₀ u a = 0 := by
   classical simp [interveneCPT, ha]
 
 /-- At any vertex `v ≠ x₀`, `interveneCPT D K x₀ a₀` agrees with the original table `K v`. -/
 @[simp] theorem interveneCPT_of_ne (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     {x₀ v : V} (hv : v ≠ x₀) (a₀ : α x₀)
-    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet v, α w.1) (a : α v) :
+    (u : ∀ w : (D.deleteInEdges {x₀}).inNeighborSet v, α w.val) (a : α v) :
     interveneCPT D K x₀ a₀ v u a =
-      K v (fun w ↦ u ⟨w.1, Digraph.mem_inNeighborSet_iff.mpr
-        ⟨hv, Digraph.mem_inNeighborSet_iff.mp w.2⟩⟩) a := by
+      K v (fun w ↦ u ⟨w.val, Digraph.mem_inNeighborSet_iff.mpr
+        ⟨hv, Digraph.mem_inNeighborSet_iff.mp w.property⟩⟩) a := by
   classical simp [interveneCPT, hv]
 
 /-- Intervening on a valid CPT family produces a valid CPT family on `D.deleteInEdges {x₀}`. -/
 theorem isCondProbTableFamily_interveneCPT [∀ v, Fintype (α v)] {D : Digraph V}
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) (x₀ : V) (a₀ : α x₀) :
     IsCondProbTableFamily (D.deleteInEdges {x₀}) (interveneCPT D K x₀ a₀) := by
   classical
@@ -558,20 +558,20 @@ theorem isCondProbTableFamily_interveneCPT [∀ v, Fintype (α v)] {D : Digraph 
 
 /-- The interventional joint distribution induced by `do(x₀ := a₀)` on `D`. -/
 noncomputable def interventionalJointDist [Fintype V] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) (x : ∀ v, α v) : ℝ :=
   bayesianJointDist (D.deleteInEdges {x₀}) (interveneCPT D K x₀ a₀) x
 
 /-- Definitional unfolding of `ProbabilityTheory.interventionalJointDist`. -/
 lemma interventionalJointDist_def [Fintype V] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) :
     interventionalJointDist D K x₀ a₀ =
       bayesianJointDist (D.deleteInEdges {x₀}) (interveneCPT D K x₀ a₀) := by rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.interventionalJointDist`. -/
 @[simp, grind =] theorem interventionalJointDist_apply [Fintype V] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) (x : ∀ v, α v) :
     interventionalJointDist D K x₀ a₀ x =
       bayesianJointDist (D.deleteInEdges {x₀}) (interveneCPT D K x₀ a₀) x := by rfl
@@ -580,7 +580,7 @@ lemma interventionalJointDist_def [Fintype V] (D : Digraph V)
 valid probability distribution. -/
 theorem isProbDist_interventionalJointDist [Fintype V] [∀ v, Fintype (α v)]
     [∀ v, Nonempty (α v)] [Fintype (∀ v, α v)] {D : Digraph V} (hD : D.IsAcyclic)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) (x₀ : V) (a₀ : α x₀) :
     IsProbDist (interventionalJointDist D K x₀ a₀) :=
   isProbDist_bayesianJointDist (hD.deleteInEdges {x₀})
@@ -597,21 +597,21 @@ private lemma cylinderMarginal_subset_eq_of_eq_on_superset
     (x : ∀ v, α v) :
     cylinderMarginal p S x = cylinderMarginal q S x := by
   classical
-  let ext : (∀ u : U, α u.1) → ∀ v : V, α v :=
+  let ext : (∀ u : U, α u.val) → ∀ v : V, α v :=
     fun z v ↦ if hv : v ∈ U then z ⟨v, hv⟩ else x v
   have hrep : ∀ r : (∀ v, α v) → ℝ, cylinderMarginal r S x =
-      ∑ z : ∀ u : U, α u.1,
-        if ∀ u : U, u.1 ∈ S → z u = x u.1 then cylinderMarginal r U (ext z) else 0 := by
+      ∑ z : ∀ u : U, α u.val,
+        if ∀ u : U, u.val ∈ S → z u = x u.val then cylinderMarginal r U (ext z) else 0 := by
     intro r; simp_rw [cylinderMarginal_eq_sum]
-    have hswap : (∑ z : ∀ u : U, α u.1,
-          if ∀ u : U, u.1 ∈ S → z u = x u.1 then
+    have hswap : (∑ z : ∀ u : U, α u.val,
+          if ∀ u : U, u.val ∈ S → z u = x u.val then
             ∑ y : ∀ v, α v, if ∀ v ∈ U, y v = ext z v then r y else 0
           else 0) =
-        ∑ y : ∀ v, α v, ∑ z : ∀ u : U, α u.1,
-          if (∀ u : U, u.1 ∈ S → z u = x u.1) ∧ (∀ v ∈ U, y v = ext z v) then r y else 0 := by
+        ∑ y : ∀ v, α v, ∑ z : ∀ u : U, α u.val,
+          if (∀ u : U, u.val ∈ S → z u = x u.val) ∧ (∀ v ∈ U, y v = ext z v) then r y else 0 := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun z _ ↦ ?_
-      by_cases hz : ∀ u : U, u.1 ∈ S → z u = x u.1
+      by_cases hz : ∀ u : U, u.val ∈ S → z u = x u.val
       · rw [ite_eq_left hz]
         refine Finset.sum_congr rfl fun y _ ↦
           ite_congr (propext ⟨fun hyU ↦ ⟨fun a b ↦ hz a b, hyU⟩, fun h ↦ h.2⟩)
@@ -619,20 +619,20 @@ private lemma cylinderMarginal_subset_eq_of_eq_on_superset
       · rw [ite_eq_right hz]
         exact (Finset.sum_eq_zero fun y _ ↦ ite_eq_right_iff.mpr fun h ↦ (hz h.1).elim).symm
     have hinner : ∀ y : ∀ v, α v,
-        (∑ z : ∀ u : U, α u.1,
-          if (∀ u : U, u.1 ∈ S → z u = x u.1) ∧ (∀ v ∈ U, y v = ext z v) then r y else 0) =
+        (∑ z : ∀ u : U, α u.val,
+          if (∀ u : U, u.val ∈ S → z u = x u.val) ∧ (∀ v ∈ U, y v = ext z v) then r y else 0) =
         if ∀ v ∈ S, y v = x v then r y else 0 := by
       intro y
-      let zy : ∀ u : U, α u.1 := fun u ↦ y u.1
+      let zy : ∀ u : U, α u.val := fun u ↦ y u.val
       rw [Finset.sum_eq_single zy]
       · have hyU : ∀ v ∈ U, y v = ext zy v := fun v hv ↦ by simp [ext, zy, hv]
-        have heqS : ((∀ u : U, u.1 ∈ S → zy u = x u.1) ∧ ∀ v ∈ U, y v = ext zy v) ↔
+        have heqS : ((∀ u : U, u.val ∈ S → zy u = x u.val) ∧ ∀ v ∈ U, y v = ext zy v) ↔
             ∀ v ∈ S, y v = x v :=
-          ⟨fun h v hv ↦ h.1 ⟨v, hSU hv⟩ hv, fun h ↦ ⟨fun u hu ↦ h u.1 hu, hyU⟩⟩
+          ⟨fun h v hv ↦ h.1 ⟨v, hSU hv⟩ hv, fun h ↦ ⟨fun u hu ↦ h u.val hu, hyU⟩⟩
         exact ite_congr (propext heqS) (fun _ ↦ rfl) (fun _ ↦ rfl)
       · intro z _ hne
         refine ite_eq_right_iff.mpr fun h ↦ (hne (funext fun u ↦ ?_)).elim
-        simpa [ext, u.2] using (h.2 u.1 u.2).symm
+        simpa [ext, u.property] using (h.2 u.val u.property).symm
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
     rw [hswap]
     exact Finset.sum_congr rfl fun y _ ↦ (hinner y).symm
@@ -643,7 +643,7 @@ private lemma cylinderMarginal_subset_eq_of_eq_on_superset
 private lemma cylinderMarginal_interventionalJointDist_eq_of_disjoint
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
     {D : Digraph V} (hD : D.IsAcyclic)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) {x₀ : V} (a₀ : α x₀)
     {S : Set V} (hdisj : Disjoint S (D.descendantSet {x₀})) (x : ∀ v, α v) :
     cylinderMarginal (interventionalJointDist D K x₀ a₀) S x =
@@ -661,15 +661,15 @@ private lemma cylinderMarginal_interventionalJointDist_eq_of_disjoint
       (isCondProbTableFamily_interveneCPT hK x₀ a₀) hU_anc' y,
     cylinderMarginal_bayesianJointDist_of_isAncestral hD hK hU_anc y]
   refine Finset.prod_congr rfl fun v _ ↦ ?_
-  have hvne : v.1 ≠ x₀ := fun h ↦ hx₀U (h ▸ v.2)
-  exact interveneCPT_of_ne D K hvne a₀ _ (y v.1)
+  have hvne : v.val ≠ x₀ := fun h ↦ hx₀U (h ▸ v.property)
+  exact interveneCPT_of_ne D K hvne a₀ _ (y v.val)
 
 /-- Non-descendants of the intervened variable `x₀` have identical marginal distributions in the
 interventional and observational joint distributions. -/
 theorem nonAncestor_interventional_eq
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
     {D : Digraph V} (hD : D.IsAcyclic)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) {x₀ y₀ : V} (hy₀ : y₀ ∉ D.descendantSet {x₀})
     (a₀ : α x₀) (x : ∀ v, α v) :
     cylinderMarginal (interventionalJointDist D K x₀ a₀) {y₀} x =
@@ -680,7 +680,7 @@ theorem nonAncestor_interventional_eq
 /-- Canonical extension of `(x₀ ↦ a₀, y₀ ↦ b₀, w ∈ Z ↦ z w)` to a full configuration on `V`. -/
 noncomputable def backdoorConfig {V : Type*} {α : V → Type*} [∀ v, Nonempty (α v)]
     (x₀ : V) (a₀ : α x₀) (y₀ : V) (b₀ : α y₀) (Z : Set V)
-    (z : ∀ w : Z, α w.1) (v : V) : α v := by
+    (z : ∀ w : Z, α w.val) (v : V) : α v := by
   classical
   exact if hx : v = x₀ then hx ▸ a₀
     else if hy : v = y₀ then hy ▸ b₀
@@ -690,7 +690,7 @@ noncomputable def backdoorConfig {V : Type*} {α : V → Type*} [∀ v, Nonempty
 /-- Definitional unfolding of `ProbabilityTheory.backdoorConfig`. -/
 lemma backdoorConfig_def {V : Type*} {α : V → Type*} [∀ v, Nonempty (α v)]
     (x₀ : V) (a₀ : α x₀) (y₀ : V) (b₀ : α y₀) (Z : Set V)
-    (z : ∀ w : Z, α w.1) :
+    (z : ∀ w : Z, α w.val) :
     backdoorConfig x₀ a₀ y₀ b₀ Z z = fun v ↦ by
       classical
       exact if hx : v = x₀ then hx ▸ a₀
@@ -701,23 +701,23 @@ lemma backdoorConfig_def {V : Type*} {α : V → Type*} [∀ v, Nonempty (α v)]
 /-- `backdoorConfig` evaluates to `a₀` at `x₀`. -/
 @[simp] theorem backdoorConfig_self_left {V : Type*} {α : V → Type*} [∀ v, Nonempty (α v)]
     (x₀ : V) (a₀ : α x₀) (y₀ : V) (b₀ : α y₀) (Z : Set V)
-    (z : ∀ w : Z, α w.1) :
+    (z : ∀ w : Z, α w.val) :
     backdoorConfig x₀ a₀ y₀ b₀ Z z x₀ = a₀ := by
   classical simp [backdoorConfig]
 
 /-- For `y₀ ≠ x₀`, `backdoorConfig` evaluates to `b₀` at `y₀`. -/
 @[simp] theorem backdoorConfig_self_right {V : Type*} {α : V → Type*} [∀ v, Nonempty (α v)]
     (x₀ : V) (a₀ : α x₀) {y₀ : V} (hyx : y₀ ≠ x₀) (b₀ : α y₀) (Z : Set V)
-    (z : ∀ w : Z, α w.1) :
+    (z : ∀ w : Z, α w.val) :
     backdoorConfig x₀ a₀ y₀ b₀ Z z y₀ = b₀ := by
   classical simp [backdoorConfig, hyx]
 
 /-- On `w : Z` with `w.1 ≠ x₀` and `w.1 ≠ y₀`, `backdoorConfig` evaluates to `z w`. -/
 @[simp] theorem backdoorConfig_mem {V : Type*} {α : V → Type*} [∀ v, Nonempty (α v)]
     (x₀ : V) (a₀ : α x₀) (y₀ : V) (b₀ : α y₀) {Z : Set V}
-    (z : ∀ w : Z, α w.1) (w : Z) (hwx : w.1 ≠ x₀) (hwy : w.1 ≠ y₀) :
-    backdoorConfig x₀ a₀ y₀ b₀ Z z w.1 = z w := by
-  classical simp [backdoorConfig, hwx, hwy, w.2]
+    (z : ∀ w : Z, α w.val) (w : Z) (hwx : w.val ≠ x₀) (hwy : w.val ≠ y₀) :
+    backdoorConfig x₀ a₀ y₀ b₀ Z z w.val = z w := by
+  classical simp [backdoorConfig, hwx, hwy, w.property]
 
 private abbrev augFiberType {V : Type*} (α : V → Type u) : Option V → Type u
   | none => ULift Bool
@@ -732,22 +732,22 @@ private def instFintypeAugFiberType {V : Type*} {α : V → Type u} [∀ v, Fint
 attribute [local instance] instFintypeAugFiberType
 
 private noncomputable def augCPT {V : Type*} {α : V → Type u} (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) :
     ∀ o : Option V,
-      (∀ w : (D.augDigraph x₀).inNeighborSet o, augFiberType α w.1) →
+      (∀ w : (D.augDigraph x₀).inNeighborSet o, augFiberType α w.val) →
         augFiberType α o → ℝ
   | none, _, _ => 1 / 2
   | some v, pa, a => by
     classical
     exact if hv : v = x₀ then
       if (pa ⟨none, by simp [hv]⟩).down then (if hv ▸ a = a₀ then 1 else 0)
-      else K v (fun w ↦ pa ⟨some w.1, by simp [Digraph.mem_inNeighborSet_iff.mp w.2]⟩) a
+      else K v (fun w ↦ pa ⟨some w.val, by simp [Digraph.mem_inNeighborSet_iff.mp w.property]⟩) a
     else
-      K v (fun w ↦ pa ⟨some w.1, by simp [Digraph.mem_inNeighborSet_iff.mp w.2]⟩) a
+      K v (fun w ↦ pa ⟨some w.val, by simp [Digraph.mem_inNeighborSet_iff.mp w.property]⟩) a
 
 private lemma isCondProbTableFamily_augCPT {V : Type*} {α : V → Type u} [∀ v, Fintype (α v)]
-    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {D : Digraph V} {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K) (x₀ : V) (a₀ : α x₀) :
     IsCondProbTableFamily (α := augFiberType α) (D.augDigraph x₀) (augCPT D K x₀ a₀) := by
   classical
@@ -771,13 +771,13 @@ private lemma isCondProbTableFamily_augCPT {V : Type*} {α : V → Type u} [∀ 
           · intro a _ ha; simp [augCPT, hb, ha]
           · intro hmem; exact (hmem (Finset.mem_univ _)).elim
       · have hrow : (augCPT D K v a₀ (some v) pa : α v → ℝ) =
-            K v (fun w ↦ pa ⟨some w.1, by simp [Digraph.mem_inNeighborSet_iff.mp w.2]⟩) :=
+            K v (fun w ↦ pa ⟨some w.val, by simp [Digraph.mem_inNeighborSet_iff.mp w.property]⟩) :=
           funext fun a ↦ by simp [augCPT, hb]
         dsimp only [augFiberType]
         rw [hrow]
         exact hK v _
     · have hrow : (augCPT D K x₀ a₀ (some v) pa : α v → ℝ) =
-          K v (fun w ↦ pa ⟨some w.1, by simp [Digraph.mem_inNeighborSet_iff.mp w.2]⟩) :=
+          K v (fun w ↦ pa ⟨some w.val, by simp [Digraph.mem_inNeighborSet_iff.mp w.property]⟩) :=
         funext fun a ↦ by simp [augCPT, hv]
       dsimp only [augFiberType]
       rw [hrow]
@@ -791,7 +791,7 @@ private noncomputable def optionConfigEquiv {V : Type*} {α : V → Type u} :
   right_inv p := by ext <;> rfl
 
 private lemma bayesianJointDist_augCPT_apply {V : Type*} [Fintype V] {α : V → Type u}
-    (D : Digraph V) (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (D : Digraph V) (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) (b : Bool) (x : ∀ v, α v) :
     bayesianJointDist (α := augFiberType α)
         (D.augDigraph x₀) (augCPT D K x₀ a₀) (optionConfigEquiv.symm (b, x)) =
@@ -799,7 +799,7 @@ private lemma bayesianJointDist_augCPT_apply {V : Type*} [Fintype V] {α : V →
   classical
   rw [bayesianJointDist_apply, Fintype.prod_option]
   have hnone : augCPT D K x₀ a₀ none
-      (fun w ↦ optionConfigEquiv.symm (b, x) w.1)
+      (fun w ↦ optionConfigEquiv.symm (b, x) w.val)
       (optionConfigEquiv.symm (b, x) none) = 1 / 2 := rfl
   rw [hnone]
   congr 1
@@ -820,7 +820,7 @@ private lemma bayesianJointDist_augCPT_apply {V : Type*} [Fintype V] {α : V →
 
 private lemma cylinderMarginal_aug_insert_none {V : Type*} [Fintype V] {α : V → Type u}
     [∀ v, Fintype (α v)] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) (S : Set V) (b : Bool) (x : ∀ v, α v) :
     cylinderMarginal (α := augFiberType α)
         (bayesianJointDist (α := augFiberType α) (D.augDigraph x₀) (augCPT D K x₀ a₀))
@@ -861,7 +861,7 @@ private lemma cylinderMarginal_aug_insert_none {V : Type*} [Fintype V] {α : V �
 
 private lemma cylinderMarginal_aug_some {V : Type*} [Fintype V] {α : V → Type u}
     [∀ v, Fintype (α v)] (D : Digraph V)
-    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) (S : Set V) (b : Bool) (x : ∀ v, α v) :
     cylinderMarginal (α := augFiberType α)
         (bayesianJointDist (α := augFiberType α) (D.augDigraph x₀) (augCPT D K x₀ a₀))
@@ -897,7 +897,7 @@ private lemma cylinderMarginal_aug_some {V : Type*} [Fintype V] {α : V → Type
 
 private lemma cylinderMarginal_interventional_insert_self
     {V : Type*} [Fintype V] {α : V → Type*} [∀ v, Fintype (α v)]
-    (D : Digraph V) (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ)
+    (D : Digraph V) (K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ)
     (x₀ : V) (a₀ : α x₀) (S : Set V) {x : ∀ v, α v} (hx : x x₀ = a₀) :
     cylinderMarginal (interventionalJointDist D K x₀ a₀) (insert x₀ S) x =
       cylinderMarginal (interventionalJointDist D K x₀ a₀) S x := by
@@ -928,17 +928,17 @@ private lemma cylinderMarginal_pos_of_forall_pos
 private lemma backdoor_adjustment_of_extend
     {V : Type*} [Fintype V] {α : V → Type u} [∀ v, Fintype (α v)] [∀ v, Nonempty (α v)]
     {D : Digraph V} (hD : D.IsAcyclic)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K)
     (hpos : ∀ x, 0 < bayesianJointDist D K x)
     {x₀ y₀ : V} {Z : Set V} [DecidableEq Z] [Fintype Z]
     (hbd : D.IsBackDoorSet {x₀} {y₀} Z)
     (a₀ : α x₀) (b₀ : α y₀) {y_cfg : ∀ v, α v} (hy_cfg : y_cfg y₀ = b₀)
-    {cfg : (∀ w : Z, α w.1) → ∀ v, α v}
+    {cfg : (∀ w : Z, α w.val) → ∀ v, α v}
     (hcfg_x : ∀ z, cfg z x₀ = a₀) (hcfg_y : ∀ z, cfg z y₀ = b₀)
-    (hcfg_Z : ∀ z (w : Z), cfg z w.1 = z w) :
+    (hcfg_Z : ∀ z (w : Z), cfg z w.val = z w) :
     cylinderMarginal (interventionalJointDist D K x₀ a₀) {y₀} y_cfg =
-      ∑ z : (∀ w : Z, α w.1),
+      ∑ z : (∀ w : Z, α w.val),
         (cylinderMarginal (bayesianJointDist D K) (insert y₀ (insert x₀ Z)) (cfg z) /
           cylinderMarginal (bayesianJointDist D K) (insert x₀ Z) (cfg z)) *
           cylinderMarginal (bayesianJointDist D K) Z (cfg z) := by
@@ -961,7 +961,7 @@ private lemma backdoor_adjustment_of_extend
       (D.augDigraph x₀)).mp hq_gm hdsep
   have hmarg := (configCondIndep_iff_cylinderMarginal_of_disjoint hq_prob
     (by simp : Disjoint ({none} : Set (Option V)) {some y₀})).mp hci
-  have hterm : ∀ z : ∀ w : Z, α w.1,
+  have hterm : ∀ z : ∀ w : Z, α w.val,
       cylinderMarginal (interventionalJointDist D K x₀ a₀) (insert y₀ Z) (cfg z) =
         (cylinderMarginal (bayesianJointDist D K) (insert y₀ (insert x₀ Z)) (cfg z) /
           cylinderMarginal (bayesianJointDist D K) (insert x₀ Z) (cfg z)) *
@@ -994,31 +994,31 @@ private lemma backdoor_adjustment_of_extend
       cylinderMarginal_pos_of_forall_pos hpos (insert x₀ Z) (cfg z)
     rw [div_mul_eq_mul_div, eq_div_iff hB_pos.ne']
     linarith
-  have hsum_z : (∑ z : ∀ w : Z, α w.1,
+  have hsum_z : (∑ z : ∀ w : Z, α w.val,
         cylinderMarginal (interventionalJointDist D K x₀ a₀) (insert y₀ Z) (cfg z)) =
       cylinderMarginal (interventionalJointDist D K x₀ a₀) {y₀} y_cfg := by
     let p_do := interventionalJointDist D K x₀ a₀
-    change (∑ z : ∀ w : Z, α w.1, cylinderMarginal p_do (insert y₀ Z) (cfg z)) =
+    change (∑ z : ∀ w : Z, α w.val, cylinderMarginal p_do (insert y₀ Z) (cfg z)) =
       cylinderMarginal p_do {y₀} y_cfg
     simp_rw [cylinderMarginal_eq_sum]
-    have hinst : (∑ z : ∀ w : Z, α w.1,
+    have hinst : (∑ z : ∀ w : Z, α w.val,
           ∑ y : ∀ v, α v, if ∀ v ∈ insert y₀ Z, y v = cfg z v then p_do y else 0) =
-        ∑ y : ∀ v, α v, ∑ z : ∀ w : Z, α w.1,
+        ∑ y : ∀ v, α v, ∑ z : ∀ w : Z, α w.val,
           if ∀ v ∈ insert y₀ Z, y v = cfg z v then p_do y else 0 := Finset.sum_comm
     rw [hinst]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
     by_cases hy : y y₀ = b₀
-    · rw [Finset.sum_eq_single (fun w : Z ↦ y w.1)]
-      · have heq : (∀ v ∈ insert y₀ Z, y v = cfg (fun w : Z ↦ y w.1) v) ↔
+    · rw [Finset.sum_eq_single (fun w : Z ↦ y w.val)]
+      · have heq : (∀ v ∈ insert y₀ Z, y v = cfg (fun w : Z ↦ y w.val) v) ↔
             (∀ v ∈ ({y₀} : Set V), y v = y_cfg v) := by
           simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp,
             hcfg_y, hy, true_and]
           refine ⟨fun _ _ hv ↦ by subst hv; exact hy.trans hy_cfg.symm, fun _ v hv ↦ ?_⟩
-          exact (hcfg_Z (fun w : Z ↦ y w.1) ⟨v, hv⟩).symm
+          exact (hcfg_Z (fun w : Z ↦ y w.val) ⟨v, hv⟩).symm
         exact ite_congr (propext heq) (fun _ ↦ rfl) (fun _ ↦ rfl)
       · intro z _ hne_z
         refine ite_eq_right_iff.mpr fun h ↦ (hne_z (funext fun w ↦ ?_)).elim
-        have hw := h w.1 (Set.mem_insert_of_mem _ w.2)
+        have hw := h w.val (Set.mem_insert_of_mem _ w.property)
         rw [hcfg_Z z w] at hw
         exact hw.symm
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
@@ -1030,10 +1030,10 @@ private lemma backdoor_adjustment_of_extend
       rwa [hcfg_y z] at this
   calc
     cylinderMarginal (interventionalJointDist D K x₀ a₀) {y₀} y_cfg
-      = ∑ z : ∀ w : Z, α w.1,
+      = ∑ z : ∀ w : Z, α w.val,
           cylinderMarginal (interventionalJointDist D K x₀ a₀) (insert y₀ Z) (cfg z) :=
         hsum_z.symm
-    _ = ∑ z : ∀ w : Z, α w.1,
+    _ = ∑ z : ∀ w : Z, α w.val,
           (cylinderMarginal (bayesianJointDist D K) (insert y₀ (insert x₀ Z)) (cfg z) /
             cylinderMarginal (bayesianJointDist D K) (insert x₀ Z) (cfg z)) *
             cylinderMarginal (bayesianJointDist D K) Z (cfg z) :=
@@ -1046,14 +1046,14 @@ positive joint distribution, and `x₀ ≠ y₀`, `y₀ ∉ Z`, the intervention
 theorem backdoor_adjustment
     {V : Type*} [Fintype V] {α : V → Type u} [∀ v, Fintype (α v)] [∀ v, Nonempty (α v)]
     {D : Digraph V} (hD : D.IsAcyclic)
-    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.1) → α v → ℝ}
+    {K : ∀ v : V, (∀ w : D.inNeighborSet v, α w.val) → α v → ℝ}
     (hK : IsCondProbTableFamily D K)
     (hpos : ∀ x, 0 < bayesianJointDist D K x)
     {x₀ y₀ : V} (hne : x₀ ≠ y₀) {Z : Set V} [DecidableEq Z] [Fintype Z]
     (hbd : D.IsBackDoorSet {x₀} {y₀} Z) (hyZ : y₀ ∉ Z)
     (a₀ : α x₀) (b₀ : α y₀) {y_cfg : ∀ v, α v} (hy_cfg : y_cfg y₀ = b₀) :
     cylinderMarginal (interventionalJointDist D K x₀ a₀) {y₀} y_cfg =
-      ∑ z : (∀ w : Z, α w.1),
+      ∑ z : (∀ w : Z, α w.val),
         (cylinderMarginal (bayesianJointDist D K) (insert y₀ (insert x₀ Z))
             (backdoorConfig x₀ a₀ y₀ b₀ Z z) /
           cylinderMarginal (bayesianJointDist D K) (insert x₀ Z)
@@ -1064,7 +1064,7 @@ theorem backdoor_adjustment
     (fun z ↦ backdoorConfig_self_left x₀ a₀ y₀ b₀ Z z)
     (fun z ↦ backdoorConfig_self_right x₀ a₀ hne.symm b₀ Z z)
     (fun z w ↦ backdoorConfig_mem x₀ a₀ y₀ b₀ z w
-      (fun h ↦ hxZ (h ▸ w.2)) (fun h ↦ hyZ (h ▸ w.2)))
+      (fun h ↦ hxZ (h ▸ w.property)) (fun h ↦ hyZ (h ▸ w.property)))
 
 end BackdoorFormula
 
@@ -1224,14 +1224,14 @@ theorem exists_fin_three_not_backdoor_adjustment_counterexample :
       fun u a ↦ by rw [interveneCPT_of_ne (α := fun _ ↦ Bool) _ _ (by decide)]; rfl
     have h2 : ∀ u a, interveneCPT (α := fun _ ↦ Bool)
         confoundedForkDigraph confoundedForkCPT 0 true 2 u a =
-        confoundedForkCPT 2 (fun w ↦ u ⟨w.1, Digraph.mem_inNeighborSet_iff.mpr
-          ⟨by decide, Digraph.mem_inNeighborSet_iff.mp w.2⟩⟩) a :=
+        confoundedForkCPT 2 (fun w ↦ u ⟨w.val, Digraph.mem_inNeighborSet_iff.mpr
+          ⟨by decide, Digraph.mem_inNeighborSet_iff.mp w.property⟩⟩) a :=
       fun u a ↦ interveneCPT_of_ne (α := fun _ ↦ Bool) _ _ (by decide) true u a
     simp only [h0t, h0f, h1, h2, confoundedForkCPT]
     norm_num
   have huniq : Unique ((∅ : Set (Fin 3)) → Bool) :=
-    ⟨⟨fun w ↦ absurd w.2 (Set.notMem_empty _)⟩,
-      fun _ ↦ funext fun w ↦ absurd w.2 (Set.notMem_empty _)⟩
+    ⟨⟨fun w ↦ absurd w.property (Set.notMem_empty _)⟩,
+      fun _ ↦ funext fun w ↦ absurd w.property (Set.notMem_empty _)⟩
   have hR : (∑ z : ((∅ : Set (Fin 3)) → Bool),
         (cylinderMarginal (bayesianJointDist (α := fun _ ↦ Bool)
             confoundedForkDigraph confoundedForkCPT)

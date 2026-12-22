@@ -1093,7 +1093,7 @@ theorem isReebVector_heisenberg :
     simpa using (Milnor3.isMilnorBasis 0 0 1).lie_zero_two
   have h12 : ⁅Milnor3.orthonormalBasis 0 0 1 1, Milnor3.orthonormalBasis 0 0 1 2⁆ = 0 := by
     simpa using (Milnor3.isMilnorBasis 0 0 1).lie_one_two
-  simp only [OrthonormalBasis.coe_toBasis, h02, h12, map_zero, Finsupp.zero_apply, and_self]
+  simp only [OrthonormalBasis.coe_toBasis, h02, h12, map_zero, zero_apply, and_self]
 
 /-- Negative witness for `IsReebVector`: `e 0 + e 2` fails `dη(e 0 + e 2, e 1) = 0`. -/
 theorem not_isReebVector_heisenberg_perturbed :

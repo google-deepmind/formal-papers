@@ -28,6 +28,12 @@ Hua Wang's (2014) alternating greedy minimization theorem on finite simple trees
 - `SimpleGraph.LeafWeighting.comp_iso`.
 - `SimpleGraph.edgeWeightSum_split_decomp`, `SimpleGraph.splitTree_graft_invariants`.
 - `SimpleGraph.leaf_swap_edgeWeightSum_le`, `SimpleGraph.altGreedyStar_graft_edgeWeightSum_eq`.
+
+## References
+
+* Ivan Damnjanović, Marko Milošević, Dragan Stevanović, *A note on extremal Sombor indices of
+  trees with a given degree sequence*, arXiv:2211.11920 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -86,7 +92,7 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
     {f : ℕ → ℕ → ℝ} (hf : IsCrossingKernel f)
     [DecidablePred fun l ↦ l ∈ hT'.sector r u_B] [Fintype (hT'.splitSide u_B r)] :
     let B := hT'.splitTree u_B r
-    let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.1
+    let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.val
     T'.symEdgeWeightSum (fun a b ↦ f (w a) (w b)) (fun _ _ ↦ hf.symm _ _) =
       B.symEdgeWeightSum (fun a b ↦ f (w_B a) (w_B b)) (fun _ _ ↦ hf.symm _ _) +
         ∑ k ∈ K, f q (T'.degree k) +
@@ -100,14 +106,15 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
   have hu_not_K : u_B ∉ K := (Finset.mem_sdiff.mp hu_rest).2
   have hr_not_side : r ∉ hT'.splitSide u_B r := hT'.notMem_splitSide_of_adj hru.symm
   let B := hT'.splitTree u_B r
-  let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.1
-  let proj : Option (hT'.splitSide u_B r) → V := fun | none => r | some x => x.1
+  let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.val
+  let proj : Option (hT'.splitSide u_B r) → V := fun | none => r | some x => x.val
   have hproj_inj : Function.Injective proj := by
     intro a b hab
     rcases a with _ | x <;> rcases b with _ | y
     · rfl
-    · exfalso; change r = y.1 at hab; have hy := y.2; rw [← hab] at hy; exact hr_not_side hy
-    · exfalso; change x.1 = r at hab; have hx := x.2; rw [hab] at hx; exact hr_not_side hx
+    · exfalso; change r = y.val at hab; have hy :=
+        y.property; rw [← hab] at hy; exact hr_not_side hy
+    · exfalso; change x.val = r at hab; have hx := x.property; rw [hab] at hx; exact hr_not_side hx
     · exact congrArg Option.some (Subtype.ext hab)
   have hw_proj : ∀ a, w_B a = w (proj a) := fun
     | none => by simp [w_B, proj, hw r hr2, hrdeg]
@@ -125,9 +132,9 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
       have hadj : T'.Adj (proj a) (proj b) := by
         rcases a with _ | x <;> rcases b with _ | y
         · exact (B.loopless.irrefl none hab).elim
-        · have hx : y.1 = u_B := (hT'.splitTree_adj_none_some u_B r y).mp hab
+        · have hx : y.val = u_B := (hT'.splitTree_adj_none_some u_B r y).mp hab
           dsimp [proj]; rw [hx]; exact hru
-        · have hx : x.1 = u_B := (hT'.splitTree_adj_some_none u_B r x).mp hab
+        · have hx : x.val = u_B := (hT'.splitTree_adj_some_none u_B r x).mp hab
           dsimp [proj]; rw [hx]; exact hru.symm
         · exact (hT'.splitTree_adj_some_some u_B r x y).mp hab
       exact Finset.mem_filter.mpr ⟨T'.mem_edgeFinset.mpr hadj, a, b, hab, rfl⟩
@@ -151,8 +158,8 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
         Sym2.mem_mk_left _ _⟩
       rintro ⟨a, b, hab, heq⟩
       have har : ∀ x : hT'.splitSide u_B r, proj (some x) ≠ r := fun x h ↦ by
-        change x.1 = r at h
-        have hx := x.2
+        change x.val = r at h
+        have hx := x.property
         rw [h] at hx
         exact hr_not_side hx
       have hnone : a = none ∨ b = none := by
@@ -168,13 +175,13 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
         rcases hnone with rfl | rfl
         · rcases b with _ | y
           · exact (B.loopless.irrefl none hab).elim
-          · have hyu : y.1 = u_B := (hT'.splitTree_adj_none_some u_B r y).mp hab
+          · have hyu : y.val = u_B := (hT'.splitTree_adj_none_some u_B r y).mp hab
             rcases Sym2.eq_iff.mp heq with ⟨_, h2⟩ | ⟨h1, _⟩
             · exact h2.trans hyu
             · exact (har y h1.symm).elim
         · rcases a with _ | x
           · exact (B.loopless.irrefl none hab).elim
-          · have hxu : x.1 = u_B := (hT'.splitTree_adj_some_none u_B r x).mp hab
+          · have hxu : x.val = u_B := (hT'.splitTree_adj_some_none u_B r x).mp hab
             rcases Sym2.eq_iff.mp heq with ⟨h1, _⟩ | ⟨_, h2⟩
             · exact (har x h1.symm).elim
             · exact h2.trans hxu
@@ -227,8 +234,8 @@ theorem edgeWeightSum_split_decomp {V : Type*} [Fintype V] [DecidableEq V]
       · rintro ⟨a, b, _, heq⟩
         have h1 : ∀ z, z ∈ s(proj a, proj b) → z = r ∨ z ∈ hT'.sector r u_B := fun z hz ↦ by
           rcases Sym2.mem_iff.mp hz with rfl | rfl
-          · cases a with | none => exact Or.inl rfl | some x => exact Or.inr x.2
-          · cases b with | none => exact Or.inl rfl | some y => exact Or.inr y.2
+          · cases a with | none => exact Or.inl rfl | some x => exact Or.inr x.property
+          · cases b with | none => exact Or.inl rfl | some y => exact Or.inr y.property
         rcases h1 l (heq ▸ Sym2.mem_mk_left _ _) with h | h
         · exact hlr h
         · exact hl_nsec h
@@ -333,7 +340,7 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
     let lw_T := L_T.val.map w
     let lw_B := L_B.val.map w
     let B := hT'.splitTree u_B r
-    let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.1
+    let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.val
     B.IsTree ∧ 2 ≤ Fintype.card (Option (hT'.splitSide u_B r)) ∧ B.HasInternalDegSeq d' ∧
       LeafWeighting B (q ::ₘ lw_B) w_B ∧ lw_T + lw_B = lw ∧
       (∀ a ∈ q ::ₘ lw_B, ∀ x ∈ d', a ≤ x) ∧ d' ≠ [] := by
@@ -348,7 +355,7 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
   have hru : T'.Adj r u_B :=
     (mem_neighborFinset T' r u_B).mp (by rw [hnf]; exact Finset.mem_insert_self _ _)
   let B := hT'.splitTree u_B r
-  let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.1
+  let w_B : Option (hT'.splitSide u_B r) → ℕ := fun | none => q | some x => w x.val
   have hu2 : 2 ≤ T'.degree u_B :=
     (hT'.mem_internalNodes_iff_two_le_degree (by omega)).mp
       (Finset.mem_of_mem_erase (Finset.mem_sdiff.mp hu_rest).1)
@@ -367,7 +374,7 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
       ⟨hrk, hT'.isAncestor_root r k⟩ ⟨hru, hT'.isAncestor_root r u_B⟩ hku)
       (hT'.self_mem_sector r k) hks
   let embBInt : ↥((T'.internalNodes.erase r) \ K) ↪ Option (hT'.splitSide u_B r) :=
-    ⟨fun z ↦ some ⟨z.1, hrest_sec z.1 z.2⟩, fun _ _ h ↦ by
+    ⟨fun z ↦ some ⟨z.val, hrest_sec z.val z.property⟩, fun _ _ h ↦ by
       injection h with h'; injection h' with h''; exact Subtype.ext h''⟩
   have hB_int_eq : B.internalNodes = ((T'.internalNodes.erase r) \ K).attach.map embBInt := by
     ext x; rw [Finset.mem_map]
@@ -381,14 +388,14 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
     · rw [hT'.mem_internalNodes_splitTree_some_iff hru.symm x]
       constructor
       · intro hx_int
-        have hxr : x.1 ≠ r := fun h ↦ by have hx := x.2; rw [h] at hx; exact hr_not_side hx
-        have hx_nK : x.1 ∉ K := fun h ↦ hK_not_side x.1 h x.2
-        have hx_mem : x.1 ∈ (T'.internalNodes.erase r) \ K :=
+        have hxr : x.val ≠ r := fun h ↦ by have hx := x.property; rw [h] at hx; exact hr_not_side hx
+        have hx_nK : x.val ∉ K := fun h ↦ hK_not_side x.val h x.property
+        have hx_mem : x.val ∈ (T'.internalNodes.erase r) \ K :=
           Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨hxr, hx_int⟩, hx_nK⟩
-        exact ⟨⟨x.1, hx_mem⟩, Finset.mem_attach _ _, rfl⟩
+        exact ⟨⟨x.val, hx_mem⟩, Finset.mem_attach _ _, rfl⟩
       · rintro ⟨z, -, hzx⟩
         cases hzx
-        exact Finset.mem_of_mem_erase (Finset.mem_sdiff.mp z.2).1
+        exact Finset.mem_of_mem_erase (Finset.mem_sdiff.mp z.property).1
   have hB_filt : Finset.univ.filter (fun v ↦ 2 ≤ B.degree v) = B.internalNodes := by
     ext v; simp [hB_tree.mem_internalNodes_iff_two_le_degree hB_card]
   have hB_has : B.HasInternalDegSeq d' := by
@@ -397,7 +404,7 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
     rw [hB_filt, hB_int_eq, Finset.map_val, Multiset.map_map]
     have hdeg_map : (((T'.internalNodes.erase r) \ K).attach.val.map
         (fun z : ↥((T'.internalNodes.erase r) \ K) ↦
-          B.degree (some ⟨z.1, hrest_sec z.1 z.2⟩))) =
+          B.degree (some ⟨z.val, hrest_sec z.val z.property⟩))) =
         ((T'.internalNodes.erase r) \ K).val.map (fun v ↦ T'.degree v) := by
       have hsub : ((T'.internalNodes.erase r) \ K).val =
           ((T'.internalNodes.erase r) \ K).attach.val.map Subtype.val := by
@@ -405,7 +412,7 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
       conv_rhs => rw [hsub, Multiset.map_map]
       exact Multiset.map_congr rfl fun z _ ↦ hT'.degree_splitTree_some hru.symm _
     change Multiset.map (fun z : ↥((T'.internalNodes.erase r) \ K) ↦
-      B.degree (some ⟨z.1, hrest_sec z.1 z.2⟩)) _ = ↑d'
+      B.degree (some ⟨z.val, hrest_sec z.val z.property⟩)) _ = ↑d'
     rw [hdeg_map]
     exact hK_diff
   have hB_w : LeafWeighting B (q ::ₘ lw_B) w_B := by
@@ -413,13 +420,13 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
     · rcases v with _ | x
       · have h1 : B.degree none = 1 := hT'.degree_splitTree_none u_B r
         omega
-      · change w x.1 = B.degree (some x)
+      · change w x.val = B.degree (some x)
         rw [hT'.degree_splitTree_some hru.symm x]
-        exact hw.1 x.1 ((hT'.degree_splitTree_some hru.symm x) ▸ hv2)
+        exact hw.1 x.val ((hT'.degree_splitTree_some hru.symm x) ▸ hv2)
     · have hnone_mem : (none : Option (hT'.splitSide u_B r)) ∈ B.leaves := by
         rw [mem_leaves_iff]; exact hT'.degree_splitTree_none u_B r
       let embLB : ↥L_B ↪ Option (hT'.splitSide u_B r) :=
-        ⟨fun l ↦ some ⟨l.1, (Finset.mem_filter.mp l.2).2⟩, fun _ _ h ↦ by
+        ⟨fun l ↦ some ⟨l.val, (Finset.mem_filter.mp l.property).2⟩, fun _ _ h ↦ by
           injection h with h'; injection h' with h''; exact Subtype.ext h''⟩
       have hB_er : B.leaves.erase none = L_B.attach.map embLB := by
         ext x; rw [Finset.mem_erase, Finset.mem_map]
@@ -428,18 +435,19 @@ theorem splitTree_graft_invariants {V : Type*} [Fintype V] [DecidableEq V] {d : 
         · constructor
           · rintro ⟨-, hx_leaf⟩
             rw [mem_leaves_iff, hT'.degree_splitTree_some hru.symm x] at hx_leaf
-            have hx_mem : x.1 ∈ L_B := Finset.mem_filter.mpr ⟨mem_leaves_iff.mpr hx_leaf, x.2⟩
-            exact ⟨⟨x.1, hx_mem⟩, Finset.mem_attach _ _, rfl⟩
+            have hx_mem : x.val ∈ L_B :=
+                Finset.mem_filter.mpr ⟨mem_leaves_iff.mpr hx_leaf, x.property⟩
+            exact ⟨⟨x.val, hx_mem⟩, Finset.mem_attach _ _, rfl⟩
           · rintro ⟨l, -, hl⟩
-            have hl_eq : l.1 = x.1 :=
+            have hl_eq : l.val = x.val :=
               congrArg (fun o : Option (hT'.splitSide u_B r) ↦ o.elim r Subtype.val) hl
             refine ⟨Option.some_ne_none x, ?_⟩
             rw [mem_leaves_iff, hT'.degree_splitTree_some hru.symm x, ← hl_eq]
-            exact mem_leaves_iff.mp (Finset.mem_filter.mp l.2).1
+            exact mem_leaves_iff.mp (Finset.mem_filter.mp l.property).1
       have hB_val : B.leaves.val = none ::ₘ (B.leaves.erase none).val := by
         rw [Finset.erase_val, Multiset.cons_erase hnone_mem]
       rw [hB_val, Multiset.map_cons, hB_er, Finset.map_val, Multiset.map_map]
-      change q ::ₘ L_B.attach.val.map (fun l : L_B ↦ w l.1) = q ::ₘ L_B.val.map w
+      change q ::ₘ L_B.attach.val.map (fun l : L_B ↦ w l.val) = q ::ₘ L_B.val.map w
       have hsub : L_B.val = L_B.attach.val.map Subtype.val := by
         rw [Finset.attach_val, Multiset.attach_map_val]
       conv_rhs => rw [hsub, Multiset.map_map]
@@ -643,11 +651,11 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
   have hG_deg_inl_ne : ∀ a : W, a ≠ v → G.degree (.inl a) = S.degree a := fun a ha ↦
     degree_graftAtLeaf_inl_ne S v T₀ r₀ ha
   have hG_deg_inr : ∀ x : {y : AltGreedyStarVert (q - 1) cs // y ≠ r₀},
-      G.degree (.inr x) = T₀.degree x.1 := fun x ↦ degree_graftAtLeaf_inr S v T₀ r₀ x
+      G.degree (.inr x) = T₀.degree x.val := fun x ↦ degree_graftAtLeaf_inr S v T₀ r₀ x
   let R_G : Finset (W ⊕ {y : AltGreedyStarVert (q - 1) cs // y ≠ r₀}) :=
     G.leaves.filter fun | .inl _ => false | .inr _ => true
   have hR_G_sub : R_G ⊆ G.leaves := Finset.filter_subset _ _
-  let P_idx := Σ i : Fin (min (q - 1) cs.length), Fin (cs.getD i.1 0 - 1)
+  let P_idx := Σ i : Fin (min (q - 1) cs.length), Fin (cs.getD i.val 0 - 1)
   let toRG : P_idx → W ⊕ {y : AltGreedyStarVert (q - 1) cs // y ≠ r₀} :=
     fun p ↦ .inr ⟨some (.inr p), by simp [hr₀_eq]⟩
   have htoRG_inj : Function.Injective toRG := fun p₁ p₂ h ↦ by
@@ -664,9 +672,9 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
         · exact (hy hr₀_eq).elim
         · exfalso
           have hdi := degree_altGreedyStar_inl (q - 1) cs hcs2 i
-          have hilt : i.1 < min (q - 1) cs.length := by rw [hmin]; exact i.2
-          have hge2 : 2 ≤ cs.getD i.1 0 := by
-            have hi_cs : i.1 < cs.length := by omega
+          have hilt : i.val < min (q - 1) cs.length := by rw [hmin]; exact i.isLt
+          have hge2 : 2 ≤ cs.getD i.val 0 := by
+            have hi_cs : i.val < cs.length := by omega
             rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_cs]
             exact hcs2 _ (List.getElem_mem hi_cs)
           split_ifs at hdi
@@ -678,14 +686,14 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
         change G.degree (.inr ⟨some (.inr p), _⟩) = 1
         rw [hG_deg_inr, degree_altGreedyStar_inr]
   have hcs_sum_univ : (cs.map (· - 1)).sum =
-      ∑ i : Fin (min (q - 1) cs.length), (cs.getD i.1 0 - 1) := by
+      ∑ i : Fin (min (q - 1) cs.length), (cs.getD i.val 0 - 1) := by
     let e : Fin (min (q - 1) cs.length) ≃ Fin cs.length := finCongr (by omega)
-    rw [Fintype.sum_equiv e _ (fun j ↦ cs[j.1] - 1) fun i ↦ by
-      have hi : i.1 < cs.length := by omega
+    rw [Fintype.sum_equiv e _ (fun j ↦ cs[j.val] - 1) fun i ↦ by
+      have hi : i.val < cs.length := by omega
       simp [e, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]]
     rw [← List.sum_ofFn]
     have hcs_ofFn : List.ofFn (fun j : Fin cs.length ↦ cs[j]) = cs := List.ofFn_getElem
-    have hof : List.ofFn (fun j : Fin cs.length ↦ cs[j.1] - 1) = cs.map (· - 1) := by
+    have hof : List.ofFn (fun j : Fin cs.length ↦ cs[j.val] - 1) = cs.map (· - 1) := by
       conv_rhs => rw [← hcs_ofFn, List.map_ofFn]
       rfl
     rw [hof]
@@ -745,9 +753,9 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
     have hmap_inl : (S.leaves.erase v).val.map (w_G ∘ Function.Embedding.inl) = lw_B := by
       rw [← hlw_B]; exact Multiset.map_congr rfl fun a _ ↦ hw_G_inl a
     rw [hmap_inl]
-  have hp_nd_G : ∀ p : P_idx, leafNeighborDeg G (toRG p) = cs.getD p.1.1 0 := fun p ↦ by
+  have hp_nd_G : ∀ p : P_idx, leafNeighborDeg G (toRG p) = cs.getD p.1.val 0 := fun p ↦ by
     let nb_p : W ⊕ {y : AltGreedyStarVert (q - 1) cs // y ≠ r₀} :=
-      .inr ⟨some (.inl ⟨p.1.1, lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩), by simp [hr₀_eq]⟩
+      .inr ⟨some (.inl ⟨p.1.val, lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩), by simp [hr₀_eq]⟩
     have hl_deg : G.degree (toRG p) = 1 := by
       change G.degree (.inr _) = 1; rw [hG_deg_inr, degree_altGreedyStar_inr]
     have hadj_p : G.Adj (toRG p) nb_p := by
@@ -755,7 +763,7 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
       exact rfl
     rw [leafNeighborDeg_eq_of_adj hl_deg hadj_p, hG_deg_inr,
       degree_altGreedyStar_inl (q - 1) cs hcs2]
-    have hlt : p.1.1 < min (q - 1) cs.length := p.1.2
+    have hlt : p.1.val < min (q - 1) cs.length := p.1.isLt
     simp [hlt]
   have hM_eq : R_G.val.map (fun l ↦ (leafNeighborDeg G l, w_G l)) =
       L_T.val.map (fun l ↦ (leafNeighborDeg T' l, w l)) := by
@@ -850,10 +858,10 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
           Multiset.coe_count]
       let fiberG : Fin (min (q - 1) cs.length) →
           Finset (W ⊕ {y : AltGreedyStarVert (q - 1) cs // y ≠ r₀}) := fun i ↦
-        Finset.univ.image fun j : Fin (cs.getD i.1 0 - 1) ↦ toRG ⟨i, j⟩
+        Finset.univ.image fun j : Fin (cs.getD i.val 0 - 1) ↦ toRG ⟨i, j⟩
       have hpartG : R_G.filter (fun z ↦ leafNeighborDeg G z = m) =
           ((Finset.univ : Finset (Fin (min (q - 1) cs.length))).filter
-            fun i ↦ cs.getD i.1 0 = m).biUnion fiberG := by
+            fun i ↦ cs.getD i.val 0 = m).biUnion fiberG := by
         ext z
         simp only [Finset.mem_filter, Finset.mem_biUnion, Finset.mem_univ, true_and, fiberG,
           Finset.mem_image]
@@ -869,7 +877,7 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
           · rw [hp_nd_G, him]
       have hdisjG : Set.PairwiseDisjoint
           ((Finset.univ : Finset (Fin (min (q - 1) cs.length))).filter
-            fun i ↦ cs.getD i.1 0 = m) fiberG := by
+            fun i ↦ cs.getD i.val 0 = m) fiberG := by
         intro i₁ _ i₂ _ hne
         simp only [Function.onFun, Finset.disjoint_left, fiberG, Finset.mem_image, Finset.mem_univ,
           true_and]
@@ -877,25 +885,25 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
         have heq := htoRG_inj hj₂
         exact hne (congrArg Sigma.fst heq).symm
       have hcnt_idx : ((Finset.univ : Finset (Fin (min (q - 1) cs.length))).filter
-          fun i ↦ cs.getD i.1 0 = m).card = cs.count m := by
+          fun i ↦ cs.getD i.val 0 = m).card = cs.count m := by
         let e : Fin (min (q - 1) cs.length) ≃ Fin cs.length := finCongr (by omega)
         have heq_f : ((Finset.univ : Finset (Fin (min (q - 1) cs.length))).filter
-            fun i ↦ cs.getD i.1 0 = m).card =
-            ((Finset.univ : Finset (Fin cs.length)).filter fun j ↦ cs[j.1] = m).card := by
+            fun i ↦ cs.getD i.val 0 = m).card =
+            ((Finset.univ : Finset (Fin cs.length)).filter fun j ↦ cs[j.val] = m).card := by
           refine Finset.card_equiv e fun i ↦ ?_
-          have hi : i.1 < cs.length := by omega
+          have hi : i.val < cs.length := by omega
           simp [e, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]
         rw [heq_f, ← altGraftCount_map_eq_filter_card, Fin.univ_val_map, List.ofFn_getElem,
           Multiset.coe_count]
       have hcnt_RG : (R_G.filter fun z ↦ leafNeighborDeg G z = m).card = cs.count m * (m - 1) := by
         rw [hpartG, Finset.card_biUnion hdisjG]
         have hsum_i : ∑ i ∈ (Finset.univ : Finset (Fin (min (q - 1) cs.length))).filter
-            (fun i ↦ cs.getD i.1 0 = m), (fiberG i).card =
+            (fun i ↦ cs.getD i.val 0 = m), (fiberG i).card =
             ∑ _i ∈ (Finset.univ : Finset (Fin (min (q - 1) cs.length))).filter
-              (fun i ↦ cs.getD i.1 0 = m), (m - 1) := by
+              (fun i ↦ cs.getD i.val 0 = m), (m - 1) := by
           refine Finset.sum_congr rfl fun i hi ↦ ?_
-          have him : cs.getD i.1 0 = m := (Finset.mem_filter.mp hi).2
-          have hinj_j : Function.Injective fun j : Fin (cs.getD i.1 0 - 1) ↦ toRG ⟨i, j⟩ := by
+          have him : cs.getD i.val 0 = m := (Finset.mem_filter.mp hi).2
+          have hinj_j : Function.Injective fun j : Fin (cs.getD i.val 0 - 1) ↦ toRG ⟨i, j⟩ := by
             intro j₁ j₂ h
             have h1 := htoRG_inj h
             cases h1; rfl
@@ -935,7 +943,7 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
     have hK_T₀ : ∑ e ∈ T₀.edgeFinset.filter (fun e ↦ r₀ ∈ e), g₀ e =
         ∑ k ∈ K, f q (T'.degree k) := by
       have h1 : ∑ e ∈ T₀.edgeFinset.filter (fun e ↦ r₀ ∈ e), g₀ e =
-          ∑ i : Fin (q - 1), f q (cs.getD i.1 0) := by
+          ∑ i : Fin (q - 1), f q (cs.getD i.val 0) := by
         refine (Finset.sum_bij (fun i _ ↦ s(r₀, some (.inl i))) (fun i _ ↦ ?_)
           (fun i₁ _ i₂ _ h ↦ ?_) (fun e he ↦ ?_) (fun i _ ↦ ?_)).symm
         · refine Finset.mem_filter.mpr ⟨T₀.mem_edgeFinset.mpr ?_, Sym2.mem_mk_left _ _⟩
@@ -957,30 +965,30 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
             · exact hab.elim
             · exact ⟨i, Finset.mem_univ _, by rw [Sym2.eq_swap, hr₀_eq]⟩
             · exact hab.elim
-        · change f q (cs.getD i.1 0) = f (w_G (graftEmb v r₀ r₀))
+        · change f q (cs.getD i.val 0) = f (w_G (graftEmb v r₀ r₀))
             (w_G (graftEmb v r₀ (some (.inl i))))
           have hne_i : (some (.inl i) : AltGreedyStarVert (q - 1) cs) ≠ r₀ := by simp [hr₀_eq]
-          have hilt : i.1 < min (q - 1) cs.length := by rw [hmin]; exact i.2
-          have hge2 : 2 ≤ cs.getD i.1 0 := by
-            have hi_cs : i.1 < cs.length := by omega
+          have hilt : i.val < min (q - 1) cs.length := by rw [hmin]; exact i.isLt
+          have hge2 : 2 ≤ cs.getD i.val 0 := by
+            have hi_cs : i.val < cs.length := by omega
             rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_cs]
             exact hcs2 _ (List.getElem_mem hi_cs)
-          have hdeg_i : G.degree (.inr ⟨some (.inl i), hne_i⟩) = cs.getD i.1 0 := by
+          have hdeg_i : G.degree (.inr ⟨some (.inl i), hne_i⟩) = cs.getD i.val 0 := by
             rw [hG_deg_inr, degree_altGreedyStar_inl (q - 1) cs hcs2 i]
             split_ifs
             rfl
           rw [graftEmb_self, graftEmb_of_ne v hne_i, hw_G_inl v, hw_S'_v,
             hw_G_int _ (hdeg_i ▸ hge2), hdeg_i]
-      have h2 : ∑ i : Fin (q - 1), f q (cs.getD i.1 0) = ∑ k ∈ K, f q (T'.degree k) := by
+      have h2 : ∑ i : Fin (q - 1), f q (cs.getD i.val 0) = ∑ k ∈ K, f q (T'.degree k) := by
         let e : Fin (q - 1) ≃ Fin cs.length := finCongr hcs_len.symm
-        rw [Fintype.sum_equiv e _ (fun j ↦ f q cs[j.1]) fun i ↦ by
-          have hi : i.1 < cs.length := by omega
+        rw [Fintype.sum_equiv e _ (fun j ↦ f q cs[j.val]) fun i ↦ by
+          have hi : i.val < cs.length := by omega
           simp [e, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]]
         have hmap_cs : (Finset.univ : Finset (Fin cs.length)).val.map
-            (fun j : Fin cs.length ↦ cs[j.1]) = ↑cs := by
+            (fun j : Fin cs.length ↦ cs[j.val]) = ↑cs := by
           rw [Fin.univ_val_map, List.ofFn_getElem]
         have hmap_lhs : (Finset.univ : Finset (Fin cs.length)).val.map
-            (fun j : Fin cs.length ↦ f q cs[j.1]) = (cs : Multiset ℕ).map (f q) := by
+            (fun j : Fin cs.length ↦ f q cs[j.val]) = (cs : Multiset ℕ).map (f q) := by
           rw [← hmap_cs, Multiset.map_map]; rfl
         have hmap_rhs : K.val.map (fun k ↦ f q (T'.degree k)) = (cs : Multiset ℕ).map (f q) := by
           rw [← hK_map, Multiset.map_map]; rfl
@@ -990,9 +998,9 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
     have hL_T₀ : ∑ e ∈ T₀.edgeFinset.filter (fun e ↦ r₀ ∉ e), g₀ e =
         ∑ l ∈ R_G, f (leafNeighborDeg G l) (w_G l) := by
       let toEdge : P_idx → Sym2 (AltGreedyStarVert (q - 1) cs) :=
-        fun p ↦ s(some (.inl ⟨p.1.1, lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩), some (.inr p))
+        fun p ↦ s(some (.inl ⟨p.1.val, lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩), some (.inr p))
       have h1 : ∑ e ∈ T₀.edgeFinset.filter (fun e ↦ r₀ ∉ e), g₀ e =
-          ∑ p : P_idx, f (cs.getD p.1.1 0) (w_G (toRG p)) := by
+          ∑ p : P_idx, f (cs.getD p.1.val 0) (w_G (toRG p)) := by
         refine (Finset.sum_bij (fun p _ ↦ toEdge p) (fun p _ ↦ ?_) (fun p₁ _ p₂ _ h ↦ ?_)
           (fun e he ↦ ?_) (fun p _ ↦ ?_)).symm
         · refine Finset.mem_filter.mpr ⟨T₀.mem_edgeFinset.mpr ?_, ?_⟩
@@ -1011,36 +1019,36 @@ theorem altGreedyStar_graft_edgeWeightSum_eq {V W : Type*} [Fintype V] [Fintype 
           · exact (hr₀n (hr₀_eq ▸ Sym2.mem_mk_right _ _)).elim
           · exact hab.elim
           · refine ⟨q', Finset.mem_univ _, ?_⟩
-            change i.1 = q'.1.1 at hab
-            have hie : i = ⟨q'.1.1, lt_of_lt_of_le q'.1.2 (min_le_left _ _)⟩ := Fin.ext hab
+            change i.val = q'.1.val at hab
+            have hie : i = ⟨q'.1.val, lt_of_lt_of_le q'.1.isLt (min_le_left _ _)⟩ := Fin.ext hab
             simp [toEdge, hie]
           · exact (hr₀n (hr₀_eq ▸ Sym2.mem_mk_right _ _)).elim
           · refine ⟨p, Finset.mem_univ _, ?_⟩
-            change j.1 = p.1.1 at hab
-            have hje : j = ⟨p.1.1, lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩ := Fin.ext hab
+            change j.val = p.1.val at hab
+            have hje : j = ⟨p.1.val, lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩ := Fin.ext hab
             rw [Sym2.eq_swap]; simp [toEdge, hje]
           · exact hab.elim
-        · change f (cs.getD p.1.1 0) (w_G (toRG p)) =
-            f (w_G (graftEmb v r₀ (some (.inl ⟨p.1.1, _⟩))))
+        · change f (cs.getD p.1.val 0) (w_G (toRG p)) =
+            f (w_G (graftEmb v r₀ (some (.inl ⟨p.1.val, _⟩))))
               (w_G (graftEmb v r₀ (some (.inr p))))
-          have hne₁ : (some (.inl ⟨p.1.1, lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩) :
+          have hne₁ : (some (.inl ⟨p.1.val, lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩) :
               AltGreedyStarVert (q - 1) cs) ≠ r₀ := by simp [hr₀_eq]
           have hne₂ : (some (.inr p) : AltGreedyStarVert (q - 1) cs) ≠ r₀ := by simp [hr₀_eq]
-          have hilt : p.1.1 < min (q - 1) cs.length := p.1.2
-          have hge2 : 2 ≤ cs.getD p.1.1 0 := by
-            have hi_cs : p.1.1 < cs.length := by omega
+          have hilt : p.1.val < min (q - 1) cs.length := p.1.isLt
+          have hge2 : 2 ≤ cs.getD p.1.val 0 := by
+            have hi_cs : p.1.val < cs.length := by omega
             rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi_cs]
             exact hcs2 _ (List.getElem_mem hi_cs)
-          have hdeg_p : G.degree (.inr ⟨some (.inl ⟨p.1.1,
-              lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩), hne₁⟩) = cs.getD p.1.1 0 := by
+          have hdeg_p : G.degree (.inr ⟨some (.inl ⟨p.1.val,
+              lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩), hne₁⟩) = cs.getD p.1.val 0 := by
             rw [hG_deg_inr, degree_altGreedyStar_inl (q - 1) cs hcs2]
             split_ifs with h
             · rfl
             · exact (h hilt).elim
-          have hdeg2 : 2 ≤ G.degree (.inr ⟨some (.inl ⟨p.1.1,
-              lt_of_lt_of_le p.1.2 (min_le_left _ _)⟩), hne₁⟩) := hdeg_p.symm ▸ hge2
+          have hdeg2 : 2 ≤ G.degree (.inr ⟨some (.inl ⟨p.1.val,
+              lt_of_lt_of_le p.1.isLt (min_le_left _ _)⟩), hne₁⟩) := hdeg_p.symm ▸ hge2
           rw [graftEmb_of_ne v hne₁, graftEmb_of_ne v hne₂, hw_G_int _ hdeg2, hdeg_p]
-      have h2 : ∑ p : P_idx, f (cs.getD p.1.1 0) (w_G (toRG p)) =
+      have h2 : ∑ p : P_idx, f (cs.getD p.1.val 0) (w_G (toRG p)) =
           ∑ l ∈ R_G, f (leafNeighborDeg G l) (w_G l) := by
         refine Finset.sum_bij (fun p _ ↦ toRG p) (fun p _ ↦ by
           rw [hR_G_eq]; exact Finset.mem_image.mpr ⟨p, Finset.mem_univ _, rfl⟩)

@@ -3,6 +3,7 @@ module
 public import PaperLib.AlgebraicGeometry.ProjectiveEmbeddings.LinearProjection
 public import PaperLib.AlgebraicGeometry.ProjectiveEmbeddings.RationalNormalCurve
 public import PaperLib.RingTheory.Jacobian.PolyImageDim
+public import PaperLib.RingTheory.Jacobian.ZariskiTangent
 
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -160,9 +161,9 @@ theorem affineCone_secantLocus_eq_range_sum (k : ℕ) (X : Set (ℙ K V)) :
       · by_cases hr : r ∈ Set.range emb
         · simp only [v, hr, ↓reduceDIte]
           obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
-            ((Classical.choose hr).1.submodule_eq ▸ hf_mem (Classical.choose hr))
+            ((Classical.choose hr).val.submodule_eq ▸ hf_mem (Classical.choose hr))
           exact hc ▸ smul_mem_affineCone c
-            (rep_mem_affineCone_iff.mpr (hSX (Classical.choose hr).2))
+            (rep_mem_affineCone_iff.mpr (hSX (Classical.choose hr).property))
         · simp only [v, hr, ↓reduceDIte]; exact zero_mem_affineCone X
       · rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl)]
         have hsum : ∑ r : Fin k, v r = ∑ r ∈ Finset.univ.image emb, v r :=
@@ -179,12 +180,12 @@ theorem affineCone_secantLocus_eq_range_sum (k : ℕ) (X : Set (ℙ K V)) :
     · exact hw ▸ zero_mem_affineCone _
     · refine (mem_affineCone_iff_mk_mem hw).mpr (mem_secantLocus_iff.mpr ?_)
       let I := Finset.univ.filter fun r : Fin k ↦ v r ≠ 0
-      have hI_ne : ∀ r : I, v r.1 ≠ 0 := fun r ↦ (Finset.mem_filter.mp r.2).2
-      refine ⟨I.attach.image fun r ↦ mk K (v r.1) (hI_ne r), fun p hp ↦ ?_,
+      have hI_ne : ∀ r : I, v r.val ≠ 0 := fun r ↦ (Finset.mem_filter.mp r.property).2
+      refine ⟨I.attach.image fun r ↦ mk K (v r.val) (hI_ne r), fun p hp ↦ ?_,
         (Finset.card_image_le.trans (by simp [I])).trans
           ((Finset.card_le_univ I).trans (by simp)), ?_⟩
       · obtain ⟨r, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hp)
-        exact (mem_affineCone_iff_mk_mem (hI_ne r)).mp (hv r.1)
+        exact (mem_affineCone_iff_mk_mem (hI_ne r)).mp (hv r.val)
       · rw [Subspace.span_eq_projectivization_iSup, Submodule.mem_projectivization_iff_submodule_le,
           submodule_mk, Submodule.span_singleton_le_iff_mem]
         refine Submodule.sum_mem _ fun r _ ↦ ?_
@@ -521,12 +522,12 @@ theorem not_isSecantDefective_one [Fintype ι] (X : Set (ℙ K (ι → K))) :
 noncomputable def affineTangentSpace [Fintype ι] (X : Set (ℙ K (ι → K))) (x : ℙ K (ι → K)) :
     Submodule K (ι → K) :=
   MvPolynomial.zariskiTangentSubspace
-    (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.1) x.rep
+    (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.val) x.rep
 
 /-- Definitional unfolding of `Projectivization.affineTangentSpace`. -/
 theorem affineTangentSpace_def [Fintype ι] (X : Set (ℙ K (ι → K))) (x : ℙ K (ι → K)) :
     affineTangentSpace X x = MvPolynomial.zariskiTangentSubspace
-      (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.1) x.rep := by rfl
+      (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.val) x.rep := by rfl
 
 /-- Membership characterization for `Projectivization.affineTangentSpace`. -/
 theorem mem_affineTangentSpace_iff [Fintype ι] {X : Set (ℙ K (ι → K))} {x : ℙ K (ι → K)}
@@ -596,15 +597,15 @@ private lemma mem_vanishingIdeal_linearEquivAlgHom_iff [Fintype ι] [DecidableEq
 theorem affineTangentSpace_eq_zariskiTangentSubspace_of_mk_eq [Fintype ι]
     (X : Set (ℙ K (ι → K))) {x : ℙ K (ι → K)} {v : ι → K} (hv : v ≠ 0) (hmk : mk K v hv = x) :
     affineTangentSpace X x = MvPolynomial.zariskiTangentSubspace
-      (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.1) v := by
+      (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.val) v := by
   classical
   obtain ⟨c, hc⟩ := (mk_eq_mk_iff' K _ _ _ _).mp (x.mk_rep.trans hmk.symm)
   have hc0 : c ≠ 0 := fun h ↦ x.rep_ne_zero (by rw [← hc, h, zero_smul])
   have hstep : ∀ {u₁ u₂ : ι → K} {a : K}, a ≠ 0 → a • u₁ = u₂ →
       MvPolynomial.zariskiTangentSubspace
-        (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.1) u₁ ≤
+        (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.val) u₁ ≤
       MvPolynomial.zariskiTangentSubspace
-        (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.1) u₂ := by
+        (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.val) u₂ := by
     intro u₁ u₂ a ha hu w hw; have hw' := Submodule.smul_mem _ a⁻¹ hw
     rw [MvPolynomial.mem_zariskiTangentSubspace_iff] at hw' ⊢; ext ⟨f, hf⟩
     have hg : linearEquivAlgHom (a • LinearMap.id) f ∈
@@ -625,7 +626,7 @@ theorem affineTangentSpace_eq_zariskiTangentSubspace_of_mk_eq [Fintype ι]
 theorem rep_mem_affineTangentSpace [Infinite K] [Fintype ι] {X : Set (ℙ K (ι → K))}
     {x : ℙ K (ι → K)} (hx : x ∈ projZariskiClosure X) : x.rep ∈ affineTangentSpace X x := by
   have hzero : x.rep ∈ TauCeti.affineZeroLocus
-      (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.1) := by
+      (fun f : MvPolynomial.vanishingIdeal K (affineCone X) ↦ f.val) := by
     rw [TauCeti.mem_affineZeroLocus]; rintro ⟨f, hf⟩
     rw [← MvPolynomial.vanishingIdeal_zariskiClosure] at hf
     exact MvPolynomial.mem_vanishingIdeal_iff.mp hf x.rep hx
@@ -944,12 +945,14 @@ theorem finrank_iSup_le_of_finrank_inf_ge_two {V : Type*} [AddCommGroup V] [Modu
       Module.finrank K (U.map W.mkQ) + Module.finrank K ↥(U ⊓ W) = Module.finrank K U := fun U ↦ by
     have hrk := LinearMap.finrank_range_add_finrank_ker (W.mkQ.domRestrict U)
     let e : LinearMap.ker (W.mkQ.domRestrict U) →ₗ[K] ↥(U ⊓ W) :=
-      { toFun := fun x ↦ ⟨x.1.1, x.1.2, (Submodule.Quotient.mk_eq_zero W).mp x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, x.val.property,
+          (Submodule.Quotient.mk_eq_zero W).mp x.property⟩
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     rw [show LinearMap.range (W.mkQ.domRestrict U) = U.map W.mkQ by ext y; simp [Submodule.mem_map],
       LinearEquiv.finrank_eq (LinearEquiv.ofBijective e
-        ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : ↥(U ⊓ W) ↦ z.1) h)),
-         fun y ↦ ⟨⟨⟨y.1, y.2.1⟩, (Submodule.Quotient.mk_eq_zero W).mpr y.2.2⟩, rfl⟩⟩)] at hrk
+        ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : ↥(U ⊓ W) ↦ z.val) h)),
+         fun y ↦ ⟨⟨⟨y.val, y.property.1⟩,
+             (Submodule.Quotient.mk_eq_zero W).mpr y.property.2⟩, rfl⟩⟩)] at hrk
     exact hrk
   have hq_le : Module.finrank K (M.map W.mkQ) ≤ k * (d - 1) := by
     rw [show M.map W.mkQ = ⨆ j : Fin k, (T j).map W.mkQ by simp [M, Submodule.map_iSup]]
@@ -979,7 +982,7 @@ theorem two_le_finrank_affineTangentSpace_inf_range_rnc [Infinite K] [Fintype ι
   classical
   intro v hv
   let u₀ : Fin (m + 1) → K := rationalNormalMonomials m ![1, t]
-  let u₁ : Fin (m + 1) → K := fun j ↦ (j.1 : K) * t ^ (j.1 - 1)
+  let u₁ : Fin (m + 1) → K := fun j ↦ (j.val : K) * t ^ (j.val - 1)
   have hv_tan : v ∈ affineTangentSpace X (mk K v hv) := by
     obtain ⟨c, hc⟩ := (mk_eq_mk_iff' K _ _ _ _).mp (mk_rep (mk K v hv))
     have hc0 : c ≠ 0 := fun h ↦ (mk K v hv).rep_ne_zero (by rw [← hc, h, zero_smul])
@@ -989,7 +992,8 @@ theorem two_le_finrank_affineTangentSpace_inf_range_rnc [Infinite K] [Fintype ι
     rw [affineTangentSpace_eq_zariskiTangentSubspace_of_mk_eq _ hv rfl,
       MvPolynomial.mem_zariskiTangentSubspace_iff]; ext ⟨f, hf⟩
     let γ : ι → MvPolynomial Unit K := fun i ↦
-      ∑ j : Fin (m + 1), C (L (Pi.single j 1) i) * (MvPolynomial.X () : MvPolynomial Unit K) ^ j.1
+      ∑ j : Fin (m + 1),
+        C (L (Pi.single j 1) i) * (MvPolynomial.X () : MvPolynomial Unit K) ^ j.val
     have hγ_ev : ∀ s : K, (fun i ↦ eval (fun _ ↦ s) (γ i)) =
         L (rationalNormalMonomials m ![1, s]) := fun s ↦ by
       ext i; rw [linearMap_apply_eq_sum L]; simp [γ]
@@ -1051,7 +1055,7 @@ private lemma vanishingIdeal_affineCone_secantVariety (k : ℕ) :
   rw [affineCone_secantVariety_eq_zariskiClosure_secantConeMap hparam,
     MvPolynomial.vanishingIdeal_zariskiClosure, polyImage_secantConePoly_eq]
 
-private lemma affineConeDim_secantVariety_eq_maxJacobianRank [CharZero K] [Fintype σ] [Finite ι]
+private lemma affineConeDim_secantVariety_eq_maxJacobianRank [CharZero K] [Finite σ] [Finite ι]
     (k : ℕ) : affineConeDim K (secantVariety k X) = maxJacobianRank (secantConePoly k ψ) := by
   have h1 := ringKrullDim_quotient_vanishingIdeal_affineCone (K := K) (secantVariety k X)
   rw [vanishingIdeal_affineCone_secantVariety hparam,
@@ -1070,11 +1074,13 @@ theorem terracini_affineConeDim_eq_sSup [CharZero K] [Fintype σ] [Finite ι] (k
   · obtain ⟨x, hx⟩ := exists_rank_jacobiMatrixAt_eq_maxJacobianRank (secantConePoly k ψ)
     let t : Fin k → K := fun r ↦ x (Sum.inl r)
     let u : Fin k → σ → K := fun r j ↦ x (Sum.inr (r, j))
-    rw [← hx, ← show Sum.elim t (Function.uncurry u) = x by ext (r | ⟨r, j⟩) <;> rfl]
+    rw [← hx, ← show Sum.elim t (Function.uncurry u) = x by ext (r | ⟨r, j⟩) <;> rfl,
+      ← Matrix.finrank_range_mulVecLin]
     exact (Submodule.finrank_mono (range_jacobiMatrixAt_secantConePoly_le k ψ t u)).trans
       (le_csSup (bddAbove_finrank_iSup_param ψ k) ⟨u, rfl⟩)
   · rintro _ ⟨u, rfl⟩
-    rw [← range_jacobiMatrixAt_secantConePoly_eq k ψ (t := fun _ ↦ 1) (fun _ ↦ one_ne_zero) u]
+    rw [← range_jacobiMatrixAt_secantConePoly_eq k ψ (t := fun _ ↦ 1) (fun _ ↦ one_ne_zero) u,
+      Matrix.finrank_range_mulVecLin]
     exact rank_jacobiMatrixAt_le_maxJacobianRank (secantConePoly k ψ) _
 
 /-- **Terracini's Lemma (Projective Dimension Form)**: over a field of characteristic zero,
@@ -1097,7 +1103,9 @@ theorem iSup_paramAffineTangentSubspace_le_affineTangentSpace [Infinite K] [Fint
   intro w hw
   have hw' := range_jacobiMatrixAt_le_zariskiTangentSubspace_vanishingIdeal
     (secantConePoly k ψ) (Sum.elim t (Function.uncurry u)) hw
-  rw [MvPolynomial.mem_zariskiTangentSubspace_iff] at hw' ⊢; ext ⟨f, hf⟩
+  rw [LinearMap.mem_ker] at hw'
+  rw [MvPolynomial.mem_zariskiTangentSubspace_iff]
+  ext ⟨f, hf⟩
   have hev : (fun i ↦ eval (Sum.elim t (Function.uncurry u)) (secantConePoly k ψ i)) =
       secantConeMap k ψ t u := by ext i; exact eval_secantConePoly ..
   simpa [mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply, hev] using
@@ -1246,8 +1254,7 @@ private lemma exists_eval_ne_zero_finrank_iSup_param_eq_affineConeDim [CharZero 
   rw [affineConeDim_secantVariety_eq_maxJacobianRank hparam,
     ← hgrank x₀ (left_ne_zero_of_mul (left_ne_zero_of_mul hx₀)),
     ← show Sum.elim t (Function.uncurry u) = x₀ by ext (r | ⟨r, j⟩) <;> rfl]
-  change _ = Module.finrank K (LinearMap.range _)
-  rw [range_jacobiMatrixAt_secantConePoly_eq k ψ ht u]
+  rw [← Matrix.finrank_range_mulVecLin, range_jacobiMatrixAt_secantConePoly_eq k ψ ht u]
 
 /-- **Open-Orbit Terracini Upper Bound**: if `h : MvPolynomial (Fin k × σ) K` is nonzero and
 `finrank (⨆ j, paramAffineTangentSubspace ψ (u j)) ≤ r` whenever `eval (uncurry u) h ≠ 0`, then

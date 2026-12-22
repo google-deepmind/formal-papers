@@ -33,6 +33,11 @@ for `m = 2`, and `Graph.ofSimpleGraph (SimpleGraph.cycleGraph m)` for `m ≥ 3`.
 * `SimpleGraph.reliabilityPoly_cycleGraph_edgeSubst`,
   `SimpleGraph.reliability_cycleGraph_edgeSubst`: cycle-gadget reliability identity for
   `C_m[H(u, v)]` across all `m ≥ 3`.
+
+## References
+
+* Pjotr Buys, *Density of reliability roots of simple graphs in the unit disk*, arXiv:2604.07541
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ theorem reliabilityPoly_bouquet_singleton_edgeSubst (x : α) (e₀ : β) {H : Gr
       Finset.mem_singleton]
     rw [Finset.subset_singleton_iff]
     tauto
-  have hne : ({e₀} : Finset β) ≠ ∅ := Finset.singleton_ne_empty e₀
+  have hne : ({e₀} : Finset β) ≠ ∅ := (Finset.singleton_nonempty e₀).ne_empty
   rw [hfilt, Finset.sum_pair hne, Finset.card_singleton, Finset.card_empty, Nat.sub_self,
     Nat.sub_zero, pow_one, pow_zero, pow_one, pow_zero, mul_one, one_mul]
 
@@ -121,7 +126,7 @@ theorem reliabilityPoly_banana_pair_edgeSubst {a b : α} (hab : a ≠ b) {e₁ e
     intro S hSE
     constructor
     · intro hconn
-      rw [Finset.nonempty_iff_ne_empty]
+      rw [← Finset.ne_empty_iff_nonempty]
       rintro rfl
       obtain ⟨-, ⟨p⟩⟩ :=
         reachable_def.mp (hconn.reachable (x := a) (y := b) (by simp [G]) (by simp [G]))
@@ -271,7 +276,7 @@ private theorem restrict_ofSimpleGraph_cycleGraph_connected_iff {m : ℕ} (hm : 
       rw [hfrom]
       exact connected_cycleGraph_add_one (n := n + 2)
     · have hne : ((cycleGraph (n + 3)).edgeFinset \ S).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hemp
         have hsub : (cycleGraph (n + 3)).edgeFinset ⊆ S := Finset.sdiff_eq_empty_iff_subset.mp hemp
         have := Finset.card_le_card hsub
@@ -287,7 +292,7 @@ private theorem restrict_ofSimpleGraph_cycleGraph_connected_iff {m : ℕ} (hm : 
         Finset.eq_of_subset_of_card_le hS_sub_erase (by omega)
       have hi_exists : ∃ i : Fin (n + 3), e = s(i, i + 1) := by
         rw [mem_edgeFinset] at he_mem
-        induction e with | h a b =>
+        induction e with | mk a b =>
           rw [mem_edgeSet, cycleGraph_adj] at he_mem
           rcases he_mem with h1 | h1
           · have ha : a = b + 1 := by rw [sub_eq_iff_eq_add.mp h1, add_comm 1 b]

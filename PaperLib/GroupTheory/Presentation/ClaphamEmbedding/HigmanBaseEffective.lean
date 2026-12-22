@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.Presentation.ClaphamEmbedding.EffectiveMem
 public import PaperLib.GroupTheory.Presentation.ClaphamEmbedding.EffectiveHNN
 public import PaperLib.GroupTheory.Presentation.ClaphamEmbedding.EffectiveAmalgProd
+public import PaperLib.GroupTheory.Presentation.HigmanEmbedding.Main
 public import Mathlib.GroupTheory.FinitelyPresentedGroup
 public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.Computability.RE
@@ -13,34 +14,26 @@ import Mathlib.Computability.Primrec.List
 import Mathlib.GroupTheory.FreeGroup.Reduce
 import TauCeti.Computability.Partrec.List
 import TauCeti.Computability.Primrec.Bitwise
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.FreeGroup.Reduce
 
 /-!
 # Effective Normal Forms in `HigmanBase` and Binary-Doubling Ascending HNN Extensions
-Base groups `HigmanBase m := Multiplicative ℤ ∗ Multiplicative (Fin m → ℤ)`, semidirect-product
+Base groups `HigmanBase m` (re-exporting `HigmanEmbedding.HigmanBase m`), semidirect-product
 normal form `FreeGroup (Fin m → ℤ) ⋊ Multiplicative (Fin m → ℤ)`, free-group product splitting,
 general ascending HNN normal forms, binary-doubling box HNNs (`doubleHNN`), coordinate-box
 witnesses (`exists_strongBenign_box`), and word-scaling HNNs (`wordScaleHNN`).
- All proofs use only standard Lean axioms.
+All proofs use only standard Lean axioms.
 -/
 
 public section
-
 open scoped Monoid.Coprod Pointwise
-
 namespace PaperLib.ClaphamEmbedding
-
 /-! ### 1. Free-Group Subgroup Membership and Product Splitting -/
-
 section FreeGroupSplitting
-
 private lemma set_mul_bot_eq {G : Type*} [Group G] (S : Set G) :
     S * ((⊥ : Subgroup G) : Set G) = S := by ext; simp
 private lemma bot_mul_set_eq {G : Type*} [Group G] (S : Set G) :
     ((⊥ : Subgroup G) : Set G) * S = S := by ext; simp
-private lemma computablePred_empty {α : Type*} [Primcodable α] :
-    ComputablePred (· ∈ (∅ : Set α)) :=
-  ((Computable.const false).computablePred_eq (Computable.const true)).of_eq fun _ ↦ by simp
 private lemma computablePred_comap {α β : Type*} [Primcodable α] [Primcodable β] {f : α → β}
     {P : β → Prop} {Q : α → Prop} (hf : Computable f) (hP : ComputablePred P)
     (h : ∀ a, P (f a) ↔ Q a) : ComputablePred Q :=
@@ -49,85 +42,18 @@ private lemma computablePred_comap {α β : Type*} [Primcodable α] [Primcodable
 theorem freeGroup_toWord_map_of_injective {α β : Type*} [DecidableEq α] [DecidableEq β]
     {f : α → β} (hf : Function.Injective f) (w : FreeGroup α) :
     (FreeGroup.map f w).toWord = w.toWord.map fun p ↦ (f p.1, p.2) := by
-  have hL : ∀ l : List (α × Bool),
-      FreeGroup.map f (FreeGroup.mk l) = FreeGroup.mk (l.map fun p ↦ (f p.1, p.2)) := fun l ↦ by
-    induction l with
-    | nil => exact map_one _
-    | cons p t ih =>
-      rcases p with ⟨a, b⟩
-      change FreeGroup.map f (FreeGroup.mk [(a, b)] * FreeGroup.mk t) =
-        FreeGroup.mk [(f a, b)] * FreeGroup.mk (t.map fun p ↦ (f p.1, p.2))
-      rw [map_mul, ih]; cases b <;> [
-        (change FreeGroup.map f (FreeGroup.of a)⁻¹ * _ = (FreeGroup.of (f a))⁻¹ * _; simp);
-        (change FreeGroup.map f (FreeGroup.of a) * _ = FreeGroup.of (f a) * _; simp)]
   have hred : FreeGroup.IsReduced (w.toWord.map fun p ↦ (f p.1, p.2)) :=
     List.isChain_map_of_isChain (R := fun a b : α × Bool ↦ a.1 = b.1 → a.2 = b.2)
       (S := fun a b : β × Bool ↦ a.1 = b.1 → a.2 = b.2) (fun p ↦ (f p.1, p.2))
       (fun _ _ hab heq ↦ hab (hf heq)) FreeGroup.isReduced_toWord
-  rw [show FreeGroup.map f w = FreeGroup.mk (w.toWord.map fun p ↦ (f p.1, p.2)) by
-    simpa [FreeGroup.mk_toWord] using hL w.toWord,
-    FreeGroup.toWord_mk, FreeGroup.isReduced_iff_reduce_eq.mp hred]
-private lemma reduce_append_splits {α : Type*} [DecidableEq α] :
-    ∀ (l₁ l₂ : List (α × Bool)), FreeGroup.IsReduced l₁ → FreeGroup.IsReduced l₂ →
-      ∃ a b : List (α × Bool), FreeGroup.reduce (l₁ ++ l₂) = a ++ b ∧
-        (∀ p ∈ a, p ∈ l₁) ∧ (∀ p ∈ b, p ∈ l₂) := fun l₁ ↦
-  List.reverseRecOn l₁ (fun l₂ _ h₂ ↦ ⟨[], l₂, by simp [FreeGroup.isReduced_iff_reduce_eq.mp h₂],
-    by simp, fun _ h ↦ h⟩) fun t x ih l₂ h₁ h₂ ↦ by
-  cases l₂ with
-  | nil => exact ⟨t ++ [x], [], by simp [FreeGroup.isReduced_iff_reduce_eq.mp h₁], fun _ h ↦ h,
-      by simp⟩
-  | cons y rest =>
-    by_cases hcan : x.1 = y.1 ∧ x.2 = !y.2
-    · rcases x with ⟨ax, bx⟩; rcases y with ⟨ay, b⟩; simp only at hcan; rcases hcan with ⟨rfl, rfl⟩
-      have h1 : FreeGroup.mk [(ax, !b)] * FreeGroup.mk [(ax, b)] = 1 := by
-        cases b <;> [exact mul_inv_cancel (FreeGroup.of ax); exact inv_mul_cancel (FreeGroup.of ax)]
-      have heq : FreeGroup.reduce ((t ++ [(ax, !b)]) ++ (ax, b) :: rest) =
-          FreeGroup.reduce (t ++ rest) := by
-        rw [← FreeGroup.toWord_mk, ← FreeGroup.toWord_mk]; congr 1
-        change FreeGroup.mk t * FreeGroup.mk [(ax, !b)] *
-          (FreeGroup.mk [(ax, b)] * FreeGroup.mk rest) = FreeGroup.mk t * FreeGroup.mk rest
-        rw [mul_assoc, ← mul_assoc (FreeGroup.mk [(ax, !b)]), h1, one_mul]
-      obtain ⟨a, b', hab, ha, hb⟩ :=
-        ih rest (List.isChain_append.mp h₁).1 (List.isChain_cons.mp h₂).2
-      exact ⟨a, b', heq.trans hab, fun p hp ↦ List.mem_append_left _ (ha p hp),
-        fun p hp ↦ List.mem_cons_of_mem _ (hb p hp)⟩
-    · have hred : FreeGroup.IsReduced ((t ++ [x]) ++ y :: rest) :=
-        List.isChain_append.mpr ⟨h₁, h₂, fun u hu v hv h1 ↦ by
-          simp only [List.getLast?_append_of_ne_nil _ (List.cons_ne_nil _ _),
-            List.getLast?_singleton, List.head?_cons, Option.mem_def, Option.some.injEq] at hu hv
-          subst hu; subst hv; by_contra h2
-          exact hcan ⟨h1, by cases x.2 <;> cases y.2 <;> simp_all⟩⟩
-      exact ⟨t ++ [x], y :: rest, FreeGroup.isReduced_iff_reduce_eq.mp hred, fun _ h ↦ h,
-        fun _ h ↦ h⟩
-private lemma mk_mem_closure_of_image {α : Type*} {X : Set α} :
-    ∀ {l : List (α × Bool)}, (∀ p ∈ l, p.1 ∈ X) →
-      FreeGroup.mk l ∈ Subgroup.closure (FreeGroup.of '' X)
-  | [], _ => one_mem _
-  | (a, b) :: t, hl => by
-    have hm : FreeGroup.of a ∈ Subgroup.closure (FreeGroup.of '' X) :=
-      Subgroup.subset_closure ⟨a, hl _ (List.mem_cons_self ..), rfl⟩
-    exact mul_mem (show FreeGroup.mk [(a, b)] ∈ _ by cases b <;> [exact inv_mem hm; exact hm])
-      (mk_mem_closure_of_image fun p hp ↦ hl p (List.mem_cons_of_mem _ hp))
+  conv_lhs => rw [← FreeGroup.mk_toWord (x := w), FreeGroup.map.mk]
+  rw [FreeGroup.toWord_mk, FreeGroup.isReduced_iff_reduce_eq.mp hred]
 /-- Membership in `Subgroup.closure (FreeGroup.of '' X)` holds iff every letter of `w.toWord` lies
 in `X`. -/
 theorem freeGroup_mem_closure_of_image_iff {α : Type*} [DecidableEq α] {X : Set α}
     {w : FreeGroup α} :
-    w ∈ Subgroup.closure (FreeGroup.of '' X) ↔ ∀ p ∈ w.toWord, p.1 ∈ X := by
-  refine ⟨fun hw ↦ ?_, fun h ↦ FreeGroup.mk_toWord (x := w) ▸ mk_mem_closure_of_image h⟩
-  let K : Subgroup (FreeGroup α) :=
-    { carrier := {u | ∀ p ∈ u.toWord, p.1 ∈ X}, one_mem' := by simp
-      mul_mem' := fun {u v} hu hv ↦ by
-        change ∀ p ∈ (u * v).toWord, p.1 ∈ X; rw [FreeGroup.toWord_mul]
-        obtain ⟨_, _, hab, ha, hb⟩ := reduce_append_splits u.toWord v.toWord
-          FreeGroup.isReduced_toWord FreeGroup.isReduced_toWord
-        exact hab ▸ fun p hp ↦ (List.mem_append.mp hp).elim (fun h ↦ hu p (ha p h))
-          (fun h ↦ hv p (hb p h))
-      inv_mem' := fun {u} hu p hp ↦ by
-        rw [FreeGroup.toWord_inv, FreeGroup.invRev] at hp
-        obtain ⟨q, hq, hqp⟩ := List.mem_map.mp (List.mem_reverse.mp hp); exact hqp ▸ hu q hq }
-  exact (Subgroup.closure_le (K := K)).mpr (by
-    rintro _ ⟨_, ha, rfl⟩ p hp; simp only [FreeGroup.toWord_of, List.mem_singleton] at hp
-    exact hp ▸ ha) hw
+    w ∈ Subgroup.closure (FreeGroup.of '' X) ↔ ∀ p ∈ w.toWord, p.1 ∈ X :=
+  FreeGroup.mem_closure_image_of_iff
 /-- **Free-group product splitting lemma**: `w ∈ F(X) * F(Y)` iff `w.toWord` splits into an
 `X`-prefix and a `Y`-suffix. -/
 theorem freeGroup_mem_mul_closure_of_image_iff {α : Type*} [DecidableEq α] {X Y : Set α}
@@ -137,14 +63,24 @@ theorem freeGroup_mem_mul_closure_of_image_iff {α : Type*} [DecidableEq α] {X 
       ∃ k ≤ w.toWord.length,
         (∀ p ∈ w.toWord.take k, p.1 ∈ X) ∧ (∀ p ∈ w.toWord.drop k, p.1 ∈ Y) := by
   refine ⟨fun ⟨u, hu, v, hv, huv⟩ ↦ ?_, fun ⟨k, _, hX, hY⟩ ↦ ?_⟩
-  · subst huv; obtain ⟨a, _, hab, ha, hb⟩ := reduce_append_splits u.toWord v.toWord
-      FreeGroup.isReduced_toWord FreeGroup.isReduced_toWord
-    rw [FreeGroup.toWord_mul, hab]
-    exact ⟨a.length, by simp,
-      fun p hp ↦ freeGroup_mem_closure_of_image_iff.mp hu p (ha p (by rwa [List.take_left] at hp)),
-      fun p hp ↦ freeGroup_mem_closure_of_image_iff.mp hv p (hb p (by rwa [List.drop_left] at hp))⟩
-  · refine ⟨FreeGroup.mk (w.toWord.take k), mk_mem_closure_of_image hX,
-      FreeGroup.mk (w.toWord.drop k), mk_mem_closure_of_image hY, ?_⟩
+  · obtain ⟨P, Q, R, huw, hvw, hww⟩ :=
+      FreeGroup.IsReduced.exists_eq_append_of_mk_mul_mk_eq_mk
+        FreeGroup.isReduced_toWord FreeGroup.isReduced_toWord FreeGroup.isReduced_toWord
+        (by simpa [FreeGroup.mk_toWord] using huv)
+    rw [hww]
+    exact ⟨P.length, by simp,
+      fun p hp ↦ FreeGroup.mem_closure_image_of_iff.mp hu p
+        (huw ▸ List.mem_append_left R (by rwa [List.take_left] at hp)),
+      fun p hp ↦ FreeGroup.mem_closure_image_of_iff.mp hv p
+        (hvw ▸ List.mem_append_right _ (by rwa [List.drop_left] at hp))⟩
+  · have hred := FreeGroup.isReduced_toWord (x := w)
+    rw [← List.take_append_drop k w.toWord] at hred
+    have hrt := (List.isChain_append.mp hred).1
+    have hrd := (List.isChain_append.mp hred).2.1
+    refine ⟨FreeGroup.mk (w.toWord.take k), FreeGroup.mem_closure_image_of_iff.mpr (by
+        rwa [FreeGroup.toWord_mk, FreeGroup.isReduced_iff_reduce_eq.mp hrt]),
+      FreeGroup.mk (w.toWord.drop k), FreeGroup.mem_closure_image_of_iff.mpr (by
+        rwa [FreeGroup.toWord_mk, FreeGroup.isReduced_iff_reduce_eq.mp hrd]), ?_⟩
     change FreeGroup.mk (w.toWord.take k ++ w.toWord.drop k) = w
     rw [List.take_append_drop, FreeGroup.mk_toWord]
 private def splitWordBool {α : Type*} (bX bY : α → Bool) (l : List (α × Bool)) : Bool :=
@@ -226,34 +162,35 @@ theorem computablePred_freeGroup_mul_closure_of_image {α : Type*} [Primcodable 
 theorem computablePred_freeGroup_closure_of_image {α : Type*} [Primcodable α] {X : Set α}
     (hX : ComputablePred (· ∈ X)) :
     ComputablePred fun w : FreeGroup α ↦ w ∈ Subgroup.closure (FreeGroup.of '' X) :=
-  (computablePred_freeGroup_mul_closure_of_image hX computablePred_empty).of_eq fun _ ↦ by simp
+  (computablePred_freeGroup_mul_closure_of_image hX Set.finite_empty.computablePred).of_eq
+    fun _ ↦ by simp
 end FreeGroupSplitting
-
 /-! ### 2. `HigmanBase m`, Exact Semidirect-Product Normal Form, and Effective Membership -/
 section HigmanBaseCore
-/-- The base group `⟨c⟩ ∗ ℤ^m` modeled as `Multiplicative ℤ ∗ Multiplicative (Fin m → ℤ)`. -/
-abbrev HigmanBase (m : ℕ) : Type := Multiplicative ℤ ∗ Multiplicative (Fin m → ℤ)
+/-- The base group `⟨c⟩ ∗ ℤ^m` re-exporting `HigmanEmbedding.HigmanBase m`. -/
+abbrev HigmanBase (m : ℕ) : Type := HigmanEmbedding.HigmanBase m
 /-- The free-factor generator `c` of `HigmanBase m`. -/
-def baseC (m : ℕ) : HigmanBase m := Monoid.Coprod.inl (Multiplicative.ofAdd (1 : ℤ))
+abbrev baseC (m : ℕ) : HigmanBase m := HigmanEmbedding.baseC m
 /-- Definitional unfolding of `ClaphamEmbedding.baseC`. -/
-theorem baseC_def (m : ℕ) : baseC m = Monoid.Coprod.inl (Multiplicative.ofAdd (1 : ℤ)) := (rfl)
+theorem baseC_def (m : ℕ) : baseC m = Monoid.Coprod.inl (Multiplicative.ofAdd (1 : ℤ)) := rfl
 /-- Canonical embedding of `v : Fin m → ℤ` into the free abelian factor of `HigmanBase m`. -/
-def baseVec (m : ℕ) (v : Fin m → ℤ) : HigmanBase m := Monoid.Coprod.inr (Multiplicative.ofAdd v)
+abbrev baseVec (m : ℕ) (v : Fin m → ℤ) : HigmanBase m := HigmanEmbedding.baseVec m v
 /-- Definitional unfolding of `ClaphamEmbedding.baseVec`. -/
-theorem baseVec_def (m : ℕ) (v : Fin m → ℤ) : baseVec m v = Monoid.Coprod.inr (.ofAdd v) := (rfl)
+theorem baseVec_def (m : ℕ) (v : Fin m → ℤ) :
+    baseVec m v = Monoid.Coprod.inr (fun i ↦ Multiplicative.ofAdd (v i)) := rfl
 /-- `baseVec m 0 = 1`. -/
-@[simp] theorem baseVec_zero (m : ℕ) : baseVec m 0 = 1 := by simp [baseVec_def]
+theorem baseVec_zero (m : ℕ) : baseVec m 0 = 1 := HigmanEmbedding.baseVec_zero m
 /-- `baseVec m` converts vector addition to multiplication. -/
-@[simp] theorem baseVec_add (m : ℕ) (u v : Fin m → ℤ) :
-    baseVec m (u + v) = baseVec m u * baseVec m v := by simp [baseVec_def, ofAdd_add]
+theorem baseVec_add (m : ℕ) (u v : Fin m → ℤ) :
+    baseVec m (u + v) = baseVec m u * baseVec m v := HigmanEmbedding.baseVec_add m u v
 /-- `baseVec m` converts vector negation to inversion. -/
-@[simp] theorem baseVec_neg (m : ℕ) (v : Fin m → ℤ) :
-    baseVec m (-v) = (baseVec m v)⁻¹ := by simp [baseVec_def, ofAdd_neg]
+theorem baseVec_neg (m : ℕ) (v : Fin m → ℤ) :
+    baseVec m (-v) = (baseVec m v)⁻¹ := HigmanEmbedding.baseVec_neg m v
 /-- Conjugate generator `c_v = v⁻¹ * c * v` in `HigmanBase m`. -/
-def conjC (m : ℕ) (v : Fin m → ℤ) : HigmanBase m := (baseVec m v)⁻¹ * baseC m * baseVec m v
+abbrev conjC (m : ℕ) (v : Fin m → ℤ) : HigmanBase m := HigmanEmbedding.conjC m v
 /-- Definitional unfolding of `ClaphamEmbedding.conjC`. -/
 theorem conjC_def (m : ℕ) (v : Fin m → ℤ) :
-    conjC m v = (baseVec m v)⁻¹ * baseC m * baseVec m v := (rfl)
+    conjC m v = (baseVec m v)⁻¹ * baseC m * baseVec m v := rfl
 /-- `conjC m 0 = baseC m`. -/
 @[simp] theorem conjC_zero (m : ℕ) : conjC m 0 = baseC m := by simp [conjC_def]
 /-- Conjugating `conjC m v` by `baseVec m u` shifts the index by `-u`. -/
@@ -263,22 +200,23 @@ theorem baseVec_mul_conjC_mul_inv (m : ℕ) (u v : Fin m → ℤ) :
   rw [← mul_assoc (baseVec m u) (baseVec m (-v)), ← baseVec_add,
     show u + -v = -(v - u) by abel, show v + -u = v - u by abel]
 /-- Canonical homomorphism `FreeGroup (Fin m → ℤ) →* HigmanBase m` sending `of v ↦ conjC m v`. -/
-def conjCHom (m : ℕ) : FreeGroup (Fin m → ℤ) →* HigmanBase m := FreeGroup.lift (conjC m)
+abbrev conjCHom (m : ℕ) : FreeGroup (Fin m → ℤ) →* HigmanBase m :=
+  HigmanEmbedding.conjCHom m
 /-- Definitional unfolding of `ClaphamEmbedding.conjCHom`. -/
-theorem conjCHom_def (m : ℕ) : conjCHom m = FreeGroup.lift (conjC m) := (rfl)
+theorem conjCHom_def (m : ℕ) : conjCHom m = FreeGroup.lift (conjC m) := rfl
 /-- `conjCHom m (FreeGroup.of v) = conjC m v`. -/
-@[simp] theorem conjCHom_of (m : ℕ) (v : Fin m → ℤ) :
-    conjCHom m (FreeGroup.of v) = conjC m v := by simp [conjCHom_def]
+theorem conjCHom_of (m : ℕ) (v : Fin m → ℤ) :
+    conjCHom m (FreeGroup.of v) = conjC m v := HigmanEmbedding.conjCHom_of m v
 /-- Subgroup of `HigmanBase m` generated by `{conjC m v | v ∈ X}`. -/
-def conjSubgroup (m : ℕ) (X : Set (Fin m → ℤ)) : Subgroup (HigmanBase m) :=
-  Subgroup.closure (conjC m '' X)
+abbrev conjSubgroup (m : ℕ) (X : Set (Fin m → ℤ)) : Subgroup (HigmanBase m) :=
+  HigmanEmbedding.conjSubgroup m X
 /-- Definitional unfolding of `ClaphamEmbedding.conjSubgroup`. -/
 theorem conjSubgroup_def (m : ℕ) (X : Set (Fin m → ℤ)) :
-    conjSubgroup m X = Subgroup.closure (conjC m '' X) := (rfl)
+    conjSubgroup m X = Subgroup.closure (conjC m '' X) := rfl
 /-- `conjSubgroup m X` is the image of `Subgroup.closure (FreeGroup.of '' X)` under `conjCHom m`. -/
 theorem conjSubgroup_eq_map (m : ℕ) (X : Set (Fin m → ℤ)) :
-    conjSubgroup m X = (Subgroup.closure (FreeGroup.of '' X)).map (conjCHom m) := by
-  rw [conjSubgroup_def, MonoidHom.map_closure, ← Set.image_comp]; rfl
+    conjSubgroup m X = (Subgroup.closure (FreeGroup.of '' X)).map (conjCHom m) :=
+  HigmanEmbedding.conjSubgroup_eq_map m X
 /-- Shift action of `Multiplicative (Fin m → ℤ)` on `FreeGroup (Fin m → ℤ)`: `of u ↦ of (u - v)`. -/
 def shiftAct (m : ℕ) : Multiplicative (Fin m → ℤ) →* MulAut (FreeGroup (Fin m → ℤ)) where
   toFun g := FreeGroup.freeGroupCongr (Equiv.subRight (Multiplicative.toAdd g))
@@ -293,14 +231,22 @@ def shiftAct (m : ℕ) : Multiplicative (Fin m → ℤ) →* MulAut (FreeGroup (
 @[simp] theorem shiftAct_symm_apply_of (m : ℕ) (g : Multiplicative (Fin m → ℤ)) (u : Fin m → ℤ) :
     (shiftAct m g).symm (FreeGroup.of u) = FreeGroup.of (u + Multiplicative.toAdd g) := by
   simp [shiftAct]
+private def piToMul (m : ℕ) :
+    (Fin m → Multiplicative ℤ) ≃* Multiplicative (Fin m → ℤ) where
+  toFun f := Multiplicative.ofAdd (fun i ↦ Multiplicative.toAdd (f i))
+  invFun g i := Multiplicative.ofAdd (Multiplicative.toAdd g i)
+  left_inv _ := rfl; right_inv _ := rfl; map_mul' _ _ := rfl
 /-- Exact semidirect-product isomorphism `HigmanBase m ≃* FreeGroup (Fin m → ℤ) ⋊ ℤ^m`. -/
 def higmanBaseEquiv (m : ℕ) :
     HigmanBase m ≃* FreeGroup (Fin m → ℤ) ⋊[shiftAct m] Multiplicative (Fin m → ℤ) :=
   let toL := (SemidirectProduct.inl (φ := shiftAct m)).comp
     (zpowersHom (FreeGroup (Fin m → ℤ)) (FreeGroup.of 0))
-  let toS := Monoid.Coprod.lift toL (SemidirectProduct.inr (φ := shiftAct m))
-  let ofS := SemidirectProduct.lift (conjCHom m) Monoid.Coprod.inr fun g ↦ by
-    ext u; simpa [baseVec_def] using (baseVec_mul_conjC_mul_inv m (Multiplicative.toAdd g) u).symm
+  let toS := Monoid.Coprod.lift toL
+    ((SemidirectProduct.inr (φ := shiftAct m)).comp (piToMul m).toMonoidHom)
+  let ofS := SemidirectProduct.lift (conjCHom m)
+    (Monoid.Coprod.inr.comp (piToMul m).symm.toMonoidHom) fun g ↦ by
+      ext u; simpa [baseVec_def, piToMul] using
+        (baseVec_mul_conjC_mul_inv m (Multiplicative.toAdd g) u).symm
   { toFun := toS, invFun := ofS, map_mul' := map_mul toS
     left_inv := DFunLike.congr_fun <|
       Monoid.Coprod.hom_ext (f := ofS.comp toS) (g := MonoidHom.id _)
@@ -316,14 +262,17 @@ def higmanBaseEquiv (m : ℕ) :
         simp only [MonoidHom.comp_apply, MonoidHom.id_apply, ofS, SemidirectProduct.lift_inl,
           conjCHom_of, conjC_def, map_mul, map_inv, baseVec_def, baseC_def, toS, toL,
           Monoid.Coprod.lift_apply_inl, Monoid.Coprod.lift_apply_inr, zpowersHom_apply,
-          toAdd_ofAdd, zpow_one]; apply SemidirectProduct.ext <;> simp [SemidirectProduct.mul_left])
+          toAdd_ofAdd, zpow_one, piToMul, MulEquiv.coe_toMonoidHom, MulEquiv.coe_mk,
+          Equiv.coe_fn_mk, toAdd_ofAdd]
+        apply SemidirectProduct.ext <;> simp [SemidirectProduct.mul_left])
       (MonoidHom.ext fun _ ↦ by simp [toS, ofS]) }
 /-- `higmanBaseEquiv m (baseC m) = SemidirectProduct.inl (FreeGroup.of 0)`. -/
 @[simp] theorem higmanBaseEquiv_baseC (m : ℕ) :
     higmanBaseEquiv m (baseC m) = .inl (FreeGroup.of 0) := by simp [higmanBaseEquiv, baseC_def]
 /-- `higmanBaseEquiv m (baseVec m v) = SemidirectProduct.inr (Multiplicative.ofAdd v)`. -/
 @[simp] theorem higmanBaseEquiv_baseVec (m : ℕ) (v : Fin m → ℤ) :
-    higmanBaseEquiv m (baseVec m v) = .inr (.ofAdd v) := by simp [higmanBaseEquiv, baseVec_def]
+    higmanBaseEquiv m (baseVec m v) = .inr (.ofAdd v) := by
+  simp [higmanBaseEquiv, baseVec_def, piToMul]
 /-- `higmanBaseEquiv m (conjC m v) = SemidirectProduct.inl (FreeGroup.of v)`. -/
 @[simp] theorem higmanBaseEquiv_conjC (m : ℕ) (v : Fin m → ℤ) :
     higmanBaseEquiv m (conjC m v) = SemidirectProduct.inl (FreeGroup.of v) := by
@@ -341,27 +290,27 @@ def higmanBaseEquiv (m : ℕ) :
 @[simp] theorem higmanBaseEquiv_symm_inr (m : ℕ) (g : Multiplicative (Fin m → ℤ)) :
     (higmanBaseEquiv m).symm (.inr g) = baseVec m g.toAdd := (higmanBaseEquiv m).injective (by simp)
 /-- `conjCHom m : FreeGroup (Fin m → ℤ) →* HigmanBase m` is injective. -/
-theorem conjCHom_injective (m : ℕ) : Function.Injective (conjCHom m) := fun _ _ h ↦ by
-  simpa using congrArg (higmanBaseEquiv m) h
+theorem conjCHom_injective (m : ℕ) : Function.Injective (conjCHom m) :=
+  HigmanEmbedding.conjCHom_injective m
 /-- Exact normal-form membership test for `conjSubgroup m X`. -/
 theorem mem_conjSubgroup_iff (m : ℕ) (X : Set (Fin m → ℤ)) (g : HigmanBase m) :
     g ∈ conjSubgroup m X ↔
       (higmanBaseEquiv m g).right = 1 ∧ ∀ p ∈ (higmanBaseEquiv m g).left.toWord, p.1 ∈ X := by
   rw [conjSubgroup_eq_map, Subgroup.mem_map]
-  exact ⟨fun ⟨_, hw, hw'⟩ ↦ hw' ▸ by simpa [freeGroup_mem_closure_of_image_iff] using hw,
-    fun ⟨hr, hl⟩ ↦ ⟨(higmanBaseEquiv m g).left, freeGroup_mem_closure_of_image_iff.mpr hl,
+  exact ⟨fun ⟨_, hw, hw'⟩ ↦ hw' ▸ by simpa [FreeGroup.mem_closure_image_of_iff] using hw,
+    fun ⟨hr, hl⟩ ↦ ⟨(higmanBaseEquiv m g).left, FreeGroup.mem_closure_image_of_iff.mpr hl,
       (higmanBaseEquiv m).injective (SemidirectProduct.ext (by simp) (by simpa using hr.symm))⟩⟩
 /-- `conjC m v ∈ conjSubgroup m X` if and only if `v ∈ X`. -/
-@[simp] theorem conjC_mem_conjSubgroup_iff (m : ℕ) (X : Set (Fin m → ℤ)) (v : Fin m → ℤ) :
-    conjC m v ∈ conjSubgroup m X ↔ v ∈ X := by simp [mem_conjSubgroup_iff]
+theorem conjC_mem_conjSubgroup_iff (m : ℕ) (X : Set (Fin m → ℤ)) (v : Fin m → ℤ) :
+    conjC m v ∈ conjSubgroup m X ↔ v ∈ X := HigmanEmbedding.conjC_mem_conjSubgroup_iff m X v
 /-- `conjSubgroup m` preserves binary intersections. -/
 theorem conjSubgroup_inter (m : ℕ) (X Y : Set (Fin m → ℤ)) :
-    conjSubgroup m (X ∩ Y) = conjSubgroup m X ⊓ conjSubgroup m Y := by
-  ext; simp only [Subgroup.mem_inf, mem_conjSubgroup_iff, Set.mem_inter_iff]; aesop
+    conjSubgroup m (X ∩ Y) = conjSubgroup m X ⊓ conjSubgroup m Y :=
+  HigmanEmbedding.conjSubgroup_inter m X Y
 /-- `conjSubgroup m` preserves binary unions as subgroup joins. -/
 theorem conjSubgroup_union (m : ℕ) (X Y : Set (Fin m → ℤ)) :
-    conjSubgroup m (X ∪ Y) = conjSubgroup m X ⊔ conjSubgroup m Y := by
-  rw [conjSubgroup_def, conjSubgroup_def, conjSubgroup_def, Set.image_union, Subgroup.closure_union]
+    conjSubgroup m (X ∪ Y) = conjSubgroup m X ⊔ conjSubgroup m Y :=
+  HigmanEmbedding.conjSubgroup_union m X Y
 private lemma mem_conjSubgroup_mul_of_semidirect (m : ℕ) (X Y : Set (Fin m → ℤ))
     (P : (Fin m → ℤ) → Prop) (H : Subgroup (HigmanBase m))
     (hH : ∀ g : HigmanBase m, g ∈ H ↔ P (Multiplicative.toAdd (higmanBaseEquiv m g).right) ∧
@@ -373,13 +322,13 @@ private lemma mem_conjSubgroup_mul_of_semidirect (m : ℕ) (X Y : Set (Fin m →
   refine ⟨fun ⟨a, ha, b, hb, hab⟩ ↦ ?_, fun ⟨hP, w₁, hw₁, w₂, hw₂, hw12⟩ ↦ ?_⟩
   · subst hab; rw [SetLike.mem_coe, mem_conjSubgroup_iff] at ha; rw [SetLike.mem_coe, hH] at hb
     exact ⟨by simpa [map_mul, SemidirectProduct.mul_right, ha.1] using hb.1,
-      (higmanBaseEquiv m a).left, freeGroup_mem_closure_of_image_iff.mpr ha.2,
+      (higmanBaseEquiv m a).left, FreeGroup.mem_closure_image_of_iff.mpr ha.2,
       (higmanBaseEquiv m b).left, hb.2, by simp [SemidirectProduct.mul_left, ha.1]⟩
   · refine ⟨(higmanBaseEquiv m).symm ⟨w₁, 1⟩, ?_,
       (higmanBaseEquiv m).symm ⟨w₂, (higmanBaseEquiv m g).right⟩, ?_,
       (higmanBaseEquiv m).injective ?_⟩
     · rw [SetLike.mem_coe, mem_conjSubgroup_iff, MulEquiv.apply_symm_apply]
-      exact ⟨rfl, freeGroup_mem_closure_of_image_iff.mp hw₁⟩
+      exact ⟨rfl, FreeGroup.mem_closure_image_of_iff.mp hw₁⟩
     · rw [SetLike.mem_coe, hH, MulEquiv.apply_symm_apply]; exact ⟨hP, hw₂⟩
     · rw [map_mul, MulEquiv.apply_symm_apply, MulEquiv.apply_symm_apply]
       exact SemidirectProduct.ext (by simp [SemidirectProduct.mul_left, hw12]) (by simp)
@@ -390,7 +339,7 @@ theorem mem_mul_conjSubgroup_iff (m : ℕ) (X Y : Set (Fin m → ℤ)) (g : Higm
         (Subgroup.closure (FreeGroup.of '' X) : Set (FreeGroup (Fin m → ℤ))) *
           (Subgroup.closure (FreeGroup.of '' Y) : Set (FreeGroup (Fin m → ℤ))) := by
   simpa [toAdd_eq_zero] using mem_conjSubgroup_mul_of_semidirect m X Y (· = 0) (conjSubgroup m Y)
-    (fun _ ↦ by rw [mem_conjSubgroup_iff, freeGroup_mem_closure_of_image_iff, toAdd_eq_zero]) g
+    (fun _ ↦ by rw [mem_conjSubgroup_iff, FreeGroup.mem_closure_image_of_iff, toAdd_eq_zero]) g
 private lemma higmanBase_affine_equiv {m₁ m₂ : ℕ} (φ : HigmanBase m₁ →* HigmanBase m₂)
     (A f : (Fin m₁ → ℤ) → (Fin m₂ → ℤ)) (hvec : ∀ v, φ (baseVec m₁ v) = baseVec m₂ (A v))
     (hconj : ∀ v, φ (conjC m₁ v) = conjC m₂ (f v)) (g : HigmanBase m₁) :
@@ -432,7 +381,7 @@ private lemma higmanBase_affine_mem_range {m₁ m₂ : ℕ} (φ : HigmanBase m�
       (higmanBaseEquiv m₂ g).left ∈ Subgroup.closure (FreeGroup.of '' {v | Pf v}) := by
   refine ⟨fun ⟨_, hr⟩ ↦ ?_, fun ⟨hu, hw⟩ ↦ ?_⟩
   · subst hr; rw [higmanBase_affine_equiv φ A f hvec hconj]
-    refine ⟨by simpa using hPA_fwd _, freeGroup_mem_closure_of_image_iff.mpr fun _ hp ↦ ?_⟩
+    refine ⟨by simpa using hPA_fwd _, FreeGroup.mem_closure_image_of_iff.mpr fun _ hp ↦ ?_⟩
     rw [freeGroup_toWord_map_of_injective hf] at hp
     obtain ⟨_, _, rfl⟩ := List.mem_map.mp hp; exact hPf_fwd _
   · refine ⟨(higmanBaseEquiv m₁).symm ⟨FreeGroup.map fInv (higmanBaseEquiv m₂ g).left,
@@ -444,41 +393,11 @@ private lemma higmanBase_affine_mem_range {m₁ m₂ : ℕ} (φ : HigmanBase m�
       (by rintro _ ⟨v, hv, rfl⟩; simp [hPf_bwd v hv]) (by simp)
       (fun _ _ _ _ ha hb ↦ by simp [ha, hb]) (fun _ _ ha ↦ by simp [ha]) hw
 end HigmanBaseCore
-
 /-! ### 3. Finite Presentability, Computable Normal Form, Translations, and `inclSnoc` -/
 section HigmanBaseEffective
 /-- `HigmanBase m` is finitely presented for every `m : ℕ`. -/
-theorem isFinitelyPresented_higmanBase (m : ℕ) : Group.IsFinitelyPresented (HigmanBase m) := by
-  have hfin : ∀ k : ℕ, Group.IsFinitelyPresented (Multiplicative (Fin k → ℤ)) := fun k ↦ by
-    induction k with
-    | zero =>
-      refine Group.IsFinitelyPresented.of_surjective (1 : FreeGroup (Fin 0) →* _)
-        (fun _ ↦ ⟨1, Subsingleton.elim _ _⟩) ⟨∅, Set.finite_empty, ?_⟩
-      ext w; simp only [MonoidHom.mem_ker, MonoidHom.one_apply, Subgroup.normalClosure_empty,
-        Subgroup.mem_bot]
-      rw [← FreeGroup.mk_toWord (x := w)]
-      cases w.toWord with
-      | nil => exact ⟨fun _ ↦ trivial, fun _ ↦ rfl⟩
-      | cons p _ => exact p.1.elim0
-    | succ k ih =>
-      have : Group.IsFinitelyPresented (Multiplicative (Fin k → ℤ)) := ih
-      let e : Multiplicative (Fin k → ℤ) × Multiplicative ℤ ≃* Multiplicative (Fin (k + 1) → ℤ) :=
-        { toFun := fun p ↦ Multiplicative.ofAdd
-            (Fin.snoc (α := fun _ ↦ ℤ) (Multiplicative.toAdd p.1) (Multiplicative.toAdd p.2))
-          invFun := fun g ↦ (Multiplicative.ofAdd (Fin.init (Multiplicative.toAdd g)),
-            Multiplicative.ofAdd (Multiplicative.toAdd g (Fin.last k)))
-          left_inv := fun ⟨_, _⟩ ↦ Prod.ext (Multiplicative.toAdd.injective (by ext; simp))
-            (Multiplicative.toAdd.injective (by simp))
-          right_inv := fun _ ↦ Multiplicative.toAdd.injective <| by
-            ext i; refine Fin.lastCases ?_ (fun _ ↦ ?_) i <;> simp
-          map_mul' := fun _ _ ↦ Multiplicative.toAdd.injective <| by
-            ext i; refine Fin.lastCases ?_ (fun _ ↦ ?_) i <;> simp [toAdd_mul] }
-      have hP : Group.IsFinitelyPresented (Multiplicative (Fin k → ℤ) × Multiplicative ℤ) :=
-        inferInstance
-      obtain ⟨_, φ, hφ, R, hRfin, hR⟩ := hP.out
-      exact Group.IsFinitelyPresented.of_surjective (e.toMonoidHom.comp φ) (e.surjective.comp hφ)
-        ⟨R, hRfin, by rw [hR]; ext; simp⟩
-  have := hfin m; exact isFinitelyPresented_coprod
+theorem isFinitelyPresented_higmanBase (m : ℕ) : Group.IsFinitelyPresented (HigmanBase m) :=
+  inferInstance
 /-- Canonical finite generating surjection `FreeGroup (Option (Fin m)) →* HigmanBase m`. -/
 def higmanBaseSurj (m : ℕ) : FreeGroup (Option (Fin m)) →* HigmanBase m :=
   FreeGroup.lift fun o ↦ match o with | none => baseC m | some i => baseVec m (Pi.single i 1)
@@ -501,30 +420,36 @@ theorem higmanBaseSurj_surjective (m : ℕ) : Function.Surjective (higmanBaseSur
     congr 1; exact Multiplicative.toAdd.injective (by simp)
   | inr v =>
     refine ⟨((List.finRange m).map fun i ↦
-        FreeGroup.of (some i) ^ (Multiplicative.toAdd v i)).prod, ?_⟩
+        FreeGroup.of (some i) ^ (Multiplicative.toAdd (v i))).prod, ?_⟩
     have hgen : ∀ l : List (Fin m), l.Nodup →
-        higmanBaseSurj m (l.map fun i ↦ FreeGroup.of (some i) ^ (Multiplicative.toAdd v i)).prod =
-          baseVec m (fun j ↦ if j ∈ l then Multiplicative.toAdd v j else 0) := fun l ↦ by
+        higmanBaseSurj m (l.map fun i ↦
+            FreeGroup.of (some i) ^ (Multiplicative.toAdd (v i))).prod =
+          baseVec m (fun j ↦ if j ∈ l then Multiplicative.toAdd (v j) else 0) := fun l ↦ by
       induction l with
       | nil => intro _; exact (baseVec_zero m).symm
       | cons a t ih =>
         intro hnd; rw [List.nodup_cons] at hnd
         rw [List.map_cons, List.prod_cons, map_mul, map_zpow, higmanBaseSurj_of_some, ih hnd.2,
           baseVec_def, baseVec_def, ← map_zpow (Monoid.Coprod.inr : _ →* HigmanBase m), ← map_mul]
-        congr 1; apply Multiplicative.toAdd.injective
-        simp only [toAdd_mul, toAdd_zpow, toAdd_ofAdd]
-        ext j; by_cases hja : j = a <;> [(subst hja; simp [hnd.1]); simp [hja]]
+        congr 1; ext j
+        change (Multiplicative.ofAdd (Pi.single (M := fun _ ↦ ℤ) a 1 j)) ^
+            Multiplicative.toAdd (v a) *
+            Multiplicative.ofAdd (if j ∈ t then Multiplicative.toAdd (v j) else 0) =
+          Multiplicative.ofAdd (if j ∈ a :: t then Multiplicative.toAdd (v j) else 0)
+        rw [← ofAdd_zsmul, ← ofAdd_add]; congr 1
+        simp only [zsmul_eq_mul, List.mem_cons]
+        by_cases hja : j = a <;> [(subst hja; simp [hnd.1]); simp [hja]]
     simpa [List.mem_finRange, baseVec_def] using hgen (List.finRange m) (List.nodup_finRange m)
   | mul _ _ ih₁ ih₂ =>
     obtain ⟨w₁, rfl⟩ := ih₁; obtain ⟨w₂, rfl⟩ := ih₂; exact ⟨w₁ * w₂, map_mul _ _ _⟩
 private lemma computable_fin_curry {α σ : Type*} [Primcodable α] [Primcodable σ]
     (d : σ) {n : ℕ} {f : Fin n → α → σ} (hf : ∀ i : Fin n, Computable (f i)) :
     Computable fun a ↦ (fun i : Fin n ↦ f i a) := by
-  have hdec : Primrec fun l : List σ ↦ (fun i : Fin n ↦ (l[i.1]?).getD d) :=
+  have hdec : Primrec fun l : List σ ↦ (fun i : Fin n ↦ (l[i.val]?).getD d) :=
     Primrec.fin_curry.mpr <| (Primrec.option_casesOn
       (Primrec.list_getElem?.comp Primrec.fst (Primrec.fin_val.comp Primrec.snd))
       (Primrec.const d) (Primrec.snd.to₂ (α := List σ × Fin n) (β := σ))).of_eq fun p ↦ by
-      cases h : p.1[p.2.1]? <;> simp [h]
+      cases h : p.1[p.2.val]? <;> simp [h]
   exact (hdec.to_comp.comp (Computable.list_ofFn hf)).of_eq fun _ ↦ by ext; simp
 private lemma computable_finVec_eval {m : ℕ} (i : Fin m) : Computable fun v : Fin m → ℤ ↦ v i :=
   (Primrec.fin_app.comp Primrec.id (Primrec.const i)).to_comp
@@ -624,52 +549,58 @@ theorem hasDecidableMem_mul_conjSubgroup (m : ℕ) {X Y : Set (Fin m → ℤ)}
 /-- Decidability of `conjSubgroup m X` for any computable subset `X ⊆ Fin m → ℤ`. -/
 theorem hasDecidableMem_conjSubgroup (m : ℕ) {X : Set (Fin m → ℤ)} (hX : ComputablePred (· ∈ X)) :
     Group.HasDecidableMem (conjSubgroup m X : Set (HigmanBase m)) := by
-  have h := hasDecidableMem_mul_conjSubgroup m hX computablePred_empty
+  have h := hasDecidableMem_mul_conjSubgroup m hX Set.finite_empty.computablePred
   rwa [show conjSubgroup m ∅ = ⊥ by simp [conjSubgroup_def], set_mul_bot_eq] at h
 /-- Translation automorphism of `HigmanBase m` sending `conjC m v ↦ conjC m (v + v₀)`. -/
-def translateAut (m : ℕ) (v₀ : Fin m → ℤ) : MulAut (HigmanBase m) := MulAut.conj (baseVec m v₀)⁻¹
+abbrev translateAut (m : ℕ) (v₀ : Fin m → ℤ) : MulAut (HigmanBase m) :=
+  HigmanEmbedding.translateAut m v₀
 /-- Definitional unfolding of `ClaphamEmbedding.translateAut`. -/
 theorem translateAut_def (m : ℕ) (v₀ : Fin m → ℤ) :
-    translateAut m v₀ = MulAut.conj (baseVec m v₀)⁻¹ := (rfl)
+    translateAut m v₀ = MulAut.conj (baseVec m v₀)⁻¹ := by
+  refine MulEquiv.toMonoidHom_injective (Monoid.Coprod.hom_ext
+    (MonoidHom.ext_mint ?_) (MonoidHom.ext fun y ↦ ?_))
+  · change HigmanEmbedding.translateAut m v₀ (HigmanEmbedding.baseC m) =
+      (HigmanEmbedding.baseVec m v₀)⁻¹ * HigmanEmbedding.baseC m *
+        ((HigmanEmbedding.baseVec m v₀)⁻¹)⁻¹
+    rw [inv_inv]; exact HigmanEmbedding.translateAut_baseC m v₀
+  · change HigmanEmbedding.translateAut m v₀ (Monoid.Coprod.inr y) =
+      (baseVec m v₀)⁻¹ * Monoid.Coprod.inr y * ((baseVec m v₀)⁻¹)⁻¹
+    rw [show Monoid.Coprod.inr y = baseVec m (fun i ↦ Multiplicative.toAdd (y i)) by
+        simp [baseVec_def],
+      HigmanEmbedding.translateAut_baseVec, inv_inv, ← baseVec_neg,
+      ← baseVec_add, ← baseVec_add]
+    congr 1; abel
 /-- `translateAut m v₀` fixes every `baseVec m v`. -/
-@[simp] theorem translateAut_baseVec (m : ℕ) (v₀ v : Fin m → ℤ) :
-    translateAut m v₀ (baseVec m v) = baseVec m v := by
-  simp only [translateAut_def, MulAut.conj_apply, ← baseVec_neg, ← baseVec_add]; congr 1; abel
+theorem translateAut_baseVec (m : ℕ) (v₀ v : Fin m → ℤ) :
+    translateAut m v₀ (baseVec m v) = baseVec m v := HigmanEmbedding.translateAut_baseVec m v₀ v
 /-- `translateAut m v₀` shifts `conjC m v` to `conjC m (v + v₀)`. -/
-@[simp] theorem translateAut_conjC (m : ℕ) (v₀ v : Fin m → ℤ) :
-    translateAut m v₀ (conjC m v) = conjC m (v + v₀) := by
-  simpa [translateAut_def, MulAut.conj_apply, baseVec_neg, sub_neg_eq_add] using
-    baseVec_mul_conjC_mul_inv m (-v₀) v
+theorem translateAut_conjC (m : ℕ) (v₀ v : Fin m → ℤ) :
+    translateAut m v₀ (conjC m v) = conjC m (v + v₀) :=
+  HigmanEmbedding.translateAut_conjC m v₀ v
 /-- `translateAut m v₀` maps `conjSubgroup m X` to `conjSubgroup m ((· + v₀) '' X)`. -/
 theorem map_translateAut_conjSubgroup (m : ℕ) (v₀ : Fin m → ℤ) (X : Set (Fin m → ℤ)) :
     (conjSubgroup m X).map (translateAut m v₀).toMonoidHom = conjSubgroup m ((· + v₀) '' X) := by
   rw [conjSubgroup_def, conjSubgroup_def, MonoidHom.map_closure, ← Set.image_comp, ← Set.image_comp]
   congr 1; ext; simp
-private def snocZeroAddHom (m : ℕ) : (Fin m → ℤ) →+ (Fin (m + 1) → ℤ) where
-  toFun v := Fin.snoc (α := fun _ ↦ ℤ) v (0 : ℤ)
-  map_zero' := by ext i; refine Fin.lastCases ?_ (fun _ ↦ ?_) i <;> simp
-  map_add' _ _ := by ext i; refine Fin.lastCases ?_ (fun _ ↦ ?_) i <;> simp
 /-- Canonical inclusion `HigmanBase m →* HigmanBase (m + 1)` appending a `0` coordinate. -/
-def inclSnoc (m : ℕ) : HigmanBase m →* HigmanBase (m + 1) :=
-  Monoid.Coprod.map (MonoidHom.id (Multiplicative ℤ))
-    (AddMonoidHom.toMultiplicative (snocZeroAddHom m))
+abbrev inclSnoc (m : ℕ) : HigmanBase m →* HigmanBase (m + 1) := HigmanEmbedding.inclSnoc m
 /-- `inclSnoc m (baseC m) = baseC (m + 1)`. -/
-@[simp] theorem inclSnoc_baseC (m : ℕ) : inclSnoc m (baseC m) = baseC (m + 1) := by
-  simp [inclSnoc, baseC_def]
+theorem inclSnoc_baseC (m : ℕ) :
+    inclSnoc m (baseC m) = baseC (m + 1) := HigmanEmbedding.inclSnoc_baseC m
 /-- `inclSnoc m (baseVec m v) = baseVec (m + 1) (Fin.snoc v 0)`. -/
-@[simp] theorem inclSnoc_baseVec (m : ℕ) (v : Fin m → ℤ) :
-    inclSnoc m (baseVec m v) = baseVec (m + 1) (Fin.snoc (α := fun _ ↦ ℤ) v 0) := by
-  simp [inclSnoc, baseVec_def, snocZeroAddHom]
+theorem inclSnoc_baseVec (m : ℕ) (v : Fin m → ℤ) :
+    inclSnoc m (baseVec m v) = baseVec (m + 1) (Fin.snoc (α := fun _ ↦ ℤ) v 0) :=
+  HigmanEmbedding.inclSnoc_baseVec m v
 /-- `inclSnoc m (conjC m v) = conjC (m + 1) (Fin.snoc v 0)`. -/
-@[simp] theorem inclSnoc_conjC (m : ℕ) (v : Fin m → ℤ) :
-    inclSnoc m (conjC m v) = conjC (m + 1) (Fin.snoc (α := fun _ ↦ ℤ) v 0) := by simp [conjC_def]
+theorem inclSnoc_conjC (m : ℕ) (v : Fin m → ℤ) :
+    inclSnoc m (conjC m v) = conjC (m + 1) (Fin.snoc (α := fun _ ↦ ℤ) v 0) :=
+  HigmanEmbedding.inclSnoc_conjC m v
 private lemma snoc_zero_injective (m : ℕ) :
     Function.Injective (fun v : Fin m → ℤ ↦ Fin.snoc (α := fun _ ↦ ℤ) v (0 : ℤ)) :=
   fun _ _ huv ↦ by ext j; simpa using congrFun huv j.castSucc
 /-- `inclSnoc m : HigmanBase m →* HigmanBase (m + 1)` is injective. -/
-theorem inclSnoc_injective (m : ℕ) : Function.Injective (inclSnoc m) :=
-  higmanBase_affine_injective (inclSnoc m) _ _ (snoc_zero_injective m) (snoc_zero_injective m)
-    (inclSnoc_baseVec m) (inclSnoc_conjC m)
+theorem inclSnoc_injective (m : ℕ) :
+    Function.Injective (inclSnoc m) := HigmanEmbedding.inclSnoc_injective m
 /-- Normal-form characterization of `(inclSnoc m).range` inside `HigmanBase (m + 1)`. -/
 theorem mem_inclSnoc_range_iff (m : ℕ) (g : HigmanBase (m + 1)) :
     g ∈ (inclSnoc m).range ↔
@@ -702,24 +633,12 @@ theorem hasDecidableMem_inclSnoc_range_mul_conjSubgroup (m : ℕ) {X : Set (Fin 
 /-- `(inclSnoc m).range` has decidable membership in `HigmanBase (m + 1)`. -/
 theorem hasDecidableMem_inclSnoc_range (m : ℕ) :
     Group.HasDecidableMem ((inclSnoc m).range : Set (HigmanBase (m + 1))) := by
-  have h := hasDecidableMem_inclSnoc_range_mul_conjSubgroup m computablePred_empty
+  have h := hasDecidableMem_inclSnoc_range_mul_conjSubgroup m Set.finite_empty.computablePred
   rwa [show conjSubgroup (m + 1) ∅ = ⊥ by simp [conjSubgroup_def], set_mul_bot_eq] at h
 end HigmanBaseEffective
-
 /-! ### 4. General Ascending HNN Normal Form and Subgroup Decidability -/
 section AscendingHNN
 variable {G : Type*} [Group G]
-/-- `k`-fold iterate of an endomorphism `σ : G →* G` as a monoid homomorphism. -/
-def homPow (σ : G →* G) : ℕ → (G →* G) | 0 => MonoidHom.id G | k + 1 => σ.comp (homPow σ k)
-/-- `homPow σ 0 = MonoidHom.id G`. -/
-@[simp] theorem homPow_zero (σ : G →* G) : homPow σ 0 = MonoidHom.id G := (rfl)
-/-- `homPow σ (k + 1) g = σ (homPow σ k g)`. -/
-@[simp] theorem homPow_succ_apply (σ : G →* G) (k : ℕ) (g : G) :
-    homPow σ (k + 1) g = σ (homPow σ k g) := (rfl)
-/-- `homPow σ (k + 1) g = homPow σ k (σ g)`. -/
-theorem homPow_succ_apply' (σ : G →* G) (k : ℕ) (g : G) :
-    homPow σ (k + 1) g = homPow σ k (σ g) := by
-  induction k with | zero => rfl | succ _ ih => simp only [homPow_succ_apply, ih]
 /-- Subgroup isomorphism `(⊤ : Subgroup G) ≃* σ.range` for injective `σ : G →* G`. -/
 noncomputable def ascendingEquiv {σ : G →* G} (hσ : Function.Injective σ) :
     (⊤ : Subgroup G) ≃* σ.range := Subgroup.topEquiv.trans (MonoidHom.ofInjective hσ)
@@ -728,7 +647,7 @@ noncomputable def ascendingEquiv {σ : G →* G} (hσ : Function.Injective σ) :
     ((ascendingEquiv hσ ⟨g, trivial⟩ : σ.range) : G) = σ g := (rfl)
 private lemma t_pow_mul_of_ascending {σ : G →* G} (hσ : Function.Injective σ) (k : ℕ) (g : G) :
     (HNNExtension.t : HNNExtension G ⊤ σ.range (ascendingEquiv hσ)) ^ (k : ℤ) * HNNExtension.of g =
-      HNNExtension.of (homPow σ k g) *
+      HNNExtension.of (σ^[k] g) *
         (HNNExtension.t : HNNExtension G ⊤ σ.range (ascendingEquiv hσ)) ^ (k : ℤ) := by
   induction k generalizing g with
   | zero => simp
@@ -737,12 +656,12 @@ private lemma t_pow_mul_of_ascending {σ : G →* G} (hσ : Function.Injective �
         HNNExtension.of (σ g) * HNNExtension.t := by
       simpa using HNNExtension.t_mul_of (φ := ascendingEquiv hσ) ⟨g, trivial⟩
     rw [Nat.cast_succ, zpow_add_one, mul_assoc, h1, ← mul_assoc, ih (σ g), mul_assoc,
-      homPow_succ_apply']
+      Function.iterate_succ_apply]
 private lemma of_mul_t_zpow_neg_ascending {σ : G →* G} (hσ : Function.Injective σ) (k : ℕ) (g : G) :
     HNNExtension.of g *
         (HNNExtension.t : HNNExtension G ⊤ σ.range (ascendingEquiv hσ)) ^ (-(k : ℤ)) =
       (HNNExtension.t : HNNExtension G ⊤ σ.range (ascendingEquiv hσ)) ^ (-(k : ℤ)) *
-        HNNExtension.of (homPow σ k g) := by
+        HNNExtension.of (σ^[k] g) := by
   rw [zpow_neg, mul_inv_eq_iff_eq_mul, mul_assoc, eq_inv_mul_iff_mul_eq,
     t_pow_mul_of_ascending hσ]
 private lemma ascSubgroup_eq {σ : G →* G} (hσ : Function.Injective σ) {S : Subgroup G}
@@ -753,8 +672,10 @@ private lemma ascSubgroup_eq {σ : G →* G} (hσ : Function.Injective σ) {S : 
         x = HNNExtension.t ^ (-(a : ℤ)) * HNNExtension.of s * HNNExtension.t ^ (b : ℤ)} := by
   let t : HNNExtension G ⊤ σ.range (ascendingEquiv hσ) := HNNExtension.t
   let of := HNNExtension.of (φ := ascendingEquiv hσ)
-  have hpow : ∀ (k : ℕ) {g : G}, g ∈ S → homPow σ k g ∈ S := fun k _ hg ↦ by
-    induction k with | zero => exact hg | succ _ ih => exact hS _ ih
+  have hpow : ∀ (k : ℕ) {g : G}, g ∈ S → σ^[k] g ∈ S := fun k _ hg ↦ by
+    induction k with
+    | zero => exact hg
+    | succ _ ih => rw [Function.iterate_succ_apply']; exact hS _ ih
   let L' : Subgroup (HNNExtension G ⊤ σ.range (ascendingEquiv hσ)) :=
     { carrier := {x | ∃ (a b : ℕ) (s : G), s ∈ S ∧ x = t ^ (-(a : ℤ)) * of s * t ^ (b : ℤ)}
       one_mem' := ⟨0, 0, 1, S.one_mem, by simp⟩
@@ -762,17 +683,17 @@ private lemma ascSubgroup_eq {σ : G →* G} (hσ : Function.Injective σ) {S : 
       mul_mem' := by
         rintro _ _ ⟨a₁, b₁, s₁, hs₁, rfl⟩ ⟨a₂, b₂, s₂, hs₂, rfl⟩
         by_cases hle : a₂ ≤ b₁
-        · refine ⟨a₁, b₁ - a₂ + b₂, s₁ * homPow σ (b₁ - a₂) s₂, S.mul_mem hs₁ (hpow _ hs₂), ?_⟩
+        · refine ⟨a₁, b₁ - a₂ + b₂, s₁ * σ^[b₁ - a₂] s₂, S.mul_mem hs₁ (hpow _ hs₂), ?_⟩
           have hm : t ^ (b₁ : ℤ) * (t ^ (-(a₂ : ℤ)) * (of s₂ * t ^ (b₂ : ℤ))) =
-              of (homPow σ (b₁ - a₂) s₂) * t ^ ((b₁ - a₂ + b₂ : ℕ) : ℤ) := by
+              of (σ^[b₁ - a₂] s₂) * t ^ ((b₁ - a₂ + b₂ : ℕ) : ℤ) := by
             rw [← mul_assoc (t ^ (-(a₂ : ℤ))), ← mul_assoc (t ^ (b₁ : ℤ)),
               ← mul_assoc (t ^ (b₁ : ℤ)), ← zpow_add,
               show (b₁ : ℤ) + -(a₂ : ℤ) = ((b₁ - a₂ : ℕ) : ℤ) by omega,
               t_pow_mul_of_ascending hσ, Nat.cast_add, zpow_add]; simp [t, of, mul_assoc]
           simp only [mul_assoc, hm, map_mul]
-        · refine ⟨a₁ + (a₂ - b₁), b₂, homPow σ (a₂ - b₁) s₁ * s₂, S.mul_mem (hpow _ hs₁) hs₂, ?_⟩
+        · refine ⟨a₁ + (a₂ - b₁), b₂, σ^[a₂ - b₁] s₁ * s₂, S.mul_mem (hpow _ hs₁) hs₂, ?_⟩
           have hm : of s₁ * (t ^ (b₁ : ℤ) * t ^ (-(a₂ : ℤ))) =
-              t ^ (-((a₂ - b₁ : ℕ) : ℤ)) * of (homPow σ (a₂ - b₁) s₁) := by
+              t ^ (-((a₂ - b₁ : ℕ) : ℤ)) * of (σ^[a₂ - b₁] s₁) := by
             rw [← zpow_add, show (b₁ : ℤ) + -(a₂ : ℤ) = -((a₂ - b₁ : ℕ) : ℤ) by omega,
               of_mul_t_zpow_neg_ascending hσ]
           have hre : t ^ (-(a₁ : ℤ)) * of s₁ * t ^ (b₁ : ℤ) *
@@ -824,12 +745,12 @@ theorem mem_sup_zpowers_t_iff_of_ascending {σ : G →* G} (hσ : Function.Injec
       smul_eq_mul] at hdeg; omega
   subst hab; have h1 := congrArg (t ^ (a' : ℤ) * · * t ^ (-(a' : ℤ))) heq
   rw [t_pow_mul_of_ascending hσ] at h1
-  have hpowS : homPow σ a' g ∈ S :=
+  have hpowS : σ^[a'] g ∈ S :=
     (HNNExtension.of_injective (ascendingEquiv hσ) (by simpa [t, of, mul_assoc] using h1)) ▸ hs
   clear heq h1 hx hs s a b
   induction a' generalizing g with
   | zero => exact hpowS
-  | succ _ ih => rw [homPow_succ_apply'] at hpowS; exact (hS g).mp (ih (σ g) hpowS)
+  | succ _ ih => rw [Function.iterate_succ_apply] at hpowS; exact (hS g).mp (ih (σ g) hpowS)
 /-- Base-group intersection for an ascending HNN extension over a strictly `σ`-invariant `S ≤ G`. -/
 theorem inf_of_range_sup_zpowers_t_of_ascending {σ : G →* G} (hσ : Function.Injective σ)
     {S : Subgroup G} (hS : ∀ g : G, σ g ∈ S ↔ g ∈ S) :
@@ -849,35 +770,35 @@ private lemma mem_sup_zpowers_t_mul_of_range_iff_of_ascending {σ : G →* G}
           Subgroup _) : Set _) *
         ((HNNExtension.of (φ := ascendingEquiv hσ)).range :
           Set (HNNExtension G ⊤ σ.range (ascendingEquiv hσ))) ↔
-      g ∈ (S : Set G) * (((homPow σ b).range : Subgroup G) : Set G) := by
+      g ∈ (S : Set G) * Set.range (σ^[b]) := by
   let t : HNNExtension G ⊤ σ.range (ascendingEquiv hσ) := HNNExtension.t
   let of := HNNExtension.of (φ := ascendingEquiv hσ)
   refine ⟨?_, ?_⟩
   · rintro ⟨l, hl, _, ⟨h, rfl⟩, heq⟩; change l * of h = _ at heq
-    have hl' : l = t ^ (-(a : ℤ)) * of (g * homPow σ b h⁻¹) * t ^ (b : ℤ) := by
+    have hl' : l = t ^ (-(a : ℤ)) * of (g * σ^[b] h⁻¹) * t ^ (b : ℤ) := by
       have h1 := congrArg (· * of h⁻¹) heq
       rw [mul_assoc, mul_assoc, t_pow_mul_of_ascending hσ] at h1
       simpa [t, of, map_mul, mul_assoc] using h1
-    exact ⟨g * homPow σ b h⁻¹, (mem_sup_zpowers_t_iff_of_ascending hσ hS a b _).mp (hl' ▸ hl),
-      homPow σ b h, ⟨h, rfl⟩, by rw [map_inv]; group⟩
+    have hinv : σ^[b] h⁻¹ = (σ^[b] h)⁻¹ := map_inv ((Monoid.End.equiv G).symm σ ^ b) h
+    exact ⟨g * σ^[b] h⁻¹, (mem_sup_zpowers_t_iff_of_ascending hσ hS a b _).mp (hl' ▸ hl),
+      σ^[b] h, ⟨h, rfl⟩, by rw [hinv]; group⟩
   · rintro ⟨s, hs, _, ⟨h, rfl⟩, rfl⟩
     refine ⟨t ^ (-(a : ℤ)) * of s * t ^ (b : ℤ),
       (mem_sup_zpowers_t_iff_of_ascending hσ hS a b s).mpr hs, of h, ⟨h, rfl⟩, ?_⟩
     change t ^ (-(a : ℤ)) * of s * t ^ (b : ℤ) * of h =
-      t ^ (-(a : ℤ)) * of (s * homPow σ b h) * t ^ (b : ℤ)
+      t ^ (-(a : ℤ)) * of (s * σ^[b] h) * t ^ (b : ℤ)
     rw [mul_assoc, mul_assoc, t_pow_mul_of_ascending hσ, map_mul]; simp [t, of, mul_assoc]
-private def ascIter {α : Type*} (f : α → α) : ℕ → α → α | 0, x => x | n + 1, x => f (ascIter f n x)
-private lemma computable_ascIter {α : Type*} [Primcodable α] {f : α → α} (hf : Computable f) :
-    Computable₂ (ascIter f) :=
+private lemma computable_iterate {α : Type*} [Primcodable α] {f : α → α} (hf : Computable f) :
+    Computable₂ (Nat.iterate f) :=
   (Computable.nat_rec (α := ℕ × α) (σ := α) Computable.fst Computable.snd
     ((hf.comp (Computable.snd.comp Computable.snd)).to₂)).of_eq fun ⟨n, _⟩ ↦ by
-    induction n with | zero => rfl | succ _ ih => simp [ascIter, ih]
+    induction n with | zero => rfl | succ _ ih => simp [Function.iterate_succ_apply', ih]
 private def ascStep {α : Type*} (fσ : FreeGroup α → FreeGroup α)
     (acc : (ℕ × ℕ) × FreeGroup α) (c : Option α × Bool) : (ℕ × ℕ) × FreeGroup α :=
   Option.casesOn c.1
     (cond c.2 ((acc.1.1, acc.1.2 + 1), acc.2)
       (match acc.1.2 with | 0 => ((acc.1.1 + 1, 0), fσ acc.2) | b' + 1 => ((acc.1.1, b'), acc.2)))
-    fun a ↦ (acc.1, acc.2 * ascIter fσ acc.1.2 (FreeGroup.mk [(a, c.2)]))
+    fun a ↦ (acc.1, acc.2 * fσ^[acc.1.2] (FreeGroup.mk [(a, c.2)]))
 private lemma computable_ascStep_none {α : Type*} [Primcodable α]
     {fσ : FreeGroup α → FreeGroup α} (hfσ : Computable fσ) :
     Computable fun x : ((ℕ × ℕ) × FreeGroup α) × (Option α × Bool) ↦
@@ -901,7 +822,7 @@ private lemma computable_ascStep_none {α : Type*} [Primcodable α]
 private lemma computable_ascStep_some {α : Type*} [Primcodable α]
     {fσ : FreeGroup α → FreeGroup α} (hfσ : Computable fσ) :
     Computable₂ fun (x : ((ℕ × ℕ) × FreeGroup α) × (Option α × Bool)) (a : α) ↦
-      (x.1.1, x.1.2 * ascIter fσ x.1.1.2 (FreeGroup.mk [(a, x.2.2)])) := by
+      (x.1.1, x.1.2 * fσ^[x.1.1.2] (FreeGroup.mk [(a, x.2.2)])) := by
   let S := (ℕ × ℕ) × FreeGroup α; let C := Option α × Bool
   have hmk : Computable fun q : (S × C) × α ↦ FreeGroup.mk [(q.2, q.1.2.2)] :=
     FreeGroup.computable_mk.comp (Computable.list_cons.comp
@@ -911,7 +832,7 @@ private lemma computable_ascStep_some {α : Type*} [Primcodable α]
     Computable.snd.comp (Computable.fst.comp (Computable.fst.comp Computable.fst))
   exact (Computable.fst.comp (Computable.fst.comp Computable.fst)).pair
     ((Computable.snd.comp (Computable.fst.comp Computable.fst)).mul
-      ((computable_ascIter hfσ).comp hb hmk))
+      ((computable_iterate hfσ).comp hb hmk))
 private lemma computable_ascStep {α : Type*} [Primcodable α] {fσ : FreeGroup α → FreeGroup α}
     (hfσ : Computable fσ) : Computable₂ (ascStep fσ) :=
   Computable.option_casesOn
@@ -927,8 +848,10 @@ private lemma exists_computable_ascending_hnn_reduce {α : Type*} [Primcodable �
   let of := HNNExtension.of (φ := ascendingEquiv hσ)
   let eval : (ℕ × ℕ) × FreeGroup α → HNNExtension G ⊤ σ.range (ascendingEquiv hσ) :=
     fun p ↦ t ^ (-(p.1.1 : ℤ)) * of (φG p.2) * t ^ (p.1.2 : ℤ)
-  have hiter : ∀ k u, φG (ascIter fσ k u) = homPow σ k (φG u) := fun k u ↦ by
-    induction k with | zero => rfl | succ _ ih => rw [ascIter, hspec, ih]; rfl
+  have hiter : ∀ k u, φG (fσ^[k] u) = σ^[k] (φG u) := fun k u ↦ by
+    induction k with
+    | zero => rfl
+    | succ _ ih => rw [Function.iterate_succ_apply', hspec, ih, Function.iterate_succ_apply']
   have hstep : ∀ acc c, eval (ascStep fσ acc c) =
       eval acc * hnnWordHom φG (ascendingEquiv hσ) (FreeGroup.mk [c]) := fun ⟨⟨a, b⟩, u⟩ ⟨o, s⟩ ↦ by
     cases o with
@@ -991,7 +914,7 @@ theorem hasDecidableMem_of_range_mul_sup_zpowers_t_of_ascending {α : Type*} [Fi
     (fσ : FreeGroup α → FreeGroup α) (hfσ : Computable fσ) (hspec : ∀ w, φG (fσ w) = σ (φG w))
     {S : Subgroup G} (hS_iff : ∀ g : G, σ g ∈ S ↔ g ∈ S)
     (hprod : ComputablePred fun p : ℕ × FreeGroup α ↦
-      φG p.2 ∈ (S : Set G) * (((homPow σ p.1).range : Subgroup G) : Set G)) :
+      φG p.2 ∈ (S : Set G) * Set.range (σ^[p.1])) :
     Group.HasDecidableMem
       ((((HNNExtension.of (φ := ascendingEquiv hσ)).range : Subgroup _) : Set _) *
         ((S.map (HNNExtension.of (φ := ascendingEquiv hσ)) ⊔ Subgroup.zpowers HNNExtension.t :
@@ -1004,19 +927,21 @@ theorem hasDecidableMem_of_range_mul_sup_zpowers_t_of_ascending {α : Type*} [Fi
     hprod fun w ↦ by
     rw [hred_spec w, mem_sup_zpowers_t_mul_of_range_iff_of_ascending hσ hS_iff]
 end AscendingHNN
-
 /-! ### 5. Affine Scaling HNNs, `doubleHNN`, Coordinate Box Witnesses, and `wordScaleHNN` -/
 section ScalingAndBoxes
-private def scaleVecAddHom (m : ℕ) (j : Fin m) (q : ℕ) : (Fin m → ℤ) →+ (Fin m → ℤ) where
-  toFun v := Function.update v j ((q : ℤ) * v j)
-  map_zero' := by ext i; by_cases h : i = j <;> simp [h]
-  map_add' _ _ := by ext i; by_cases h : i = j <;> simp [h, mul_add]
+private def scaleVecMulHom (m : ℕ) (j : Fin m) (q : ℕ) :
+    (Fin m → Multiplicative ℤ) →* (Fin m → Multiplicative ℤ) where
+  toFun f i := if i = j then (f i) ^ q else f i
+  map_one' := by ext i; split_ifs <;> simp
+  map_mul' _ _ := by ext i; by_cases h : i = j <;> simp [h, mul_pow]
 private def scaleHom (m : ℕ) (j : Fin m) (q : ℕ) (r : ℤ) : HigmanBase m →* HigmanBase m :=
   Monoid.Coprod.lift (zpowersHom (HigmanBase m) (conjC m (Pi.single j r)))
-    (Monoid.Coprod.inr.comp (AddMonoidHom.toMultiplicative (scaleVecAddHom m j q)))
+    (Monoid.Coprod.inr.comp (scaleVecMulHom m j q))
 private lemma scaleHom_baseVec (m : ℕ) (j : Fin m) (q : ℕ) (r : ℤ) (v : Fin m → ℤ) :
     scaleHom m j q r (baseVec m v) = baseVec m (Function.update v j ((q : ℤ) * v j)) := by
-  simp [scaleHom, baseVec_def, scaleVecAddHom]
+  simp only [scaleHom, baseVec_def, Monoid.Coprod.lift_apply_inr, MonoidHom.comp_apply,
+    scaleVecMulHom, MonoidHom.coe_mk, OneHom.coe_mk]
+  congr 1; ext i; by_cases hi : i = j <;> simp [hi, ← ofAdd_nsmul]
 private lemma scaleHom_conjC (m : ℕ) (j : Fin m) (q : ℕ) (r : ℤ) (v : Fin m → ℤ) :
     scaleHom m j q r (conjC m v) = conjC m (Function.update v j ((q : ℤ) * v j + r)) := by
   rw [conjC_def, map_mul, map_mul, map_inv, show scaleHom m j q r (baseC m) =
@@ -1032,17 +957,17 @@ private lemma affine_update_injective (m : ℕ) (j : Fin m) {M : ℤ} (hM : M �
     exact mul_left_cancel₀ hM (add_right_cancel h)
   · simpa [hi] using congrFun huv i
 private lemma scaleHom_pow_baseVec (m : ℕ) (j : Fin m) (q : ℕ) (r : ℤ) (b : ℕ) (v : Fin m → ℤ) :
-    homPow (scaleHom m j q r) b (baseVec m v) =
+    (scaleHom m j q r)^[b] (baseVec m v) =
       baseVec m (Function.update v j ((q : ℤ) ^ b * v j)) := by
   induction b with | zero => simp | succ _ ih =>
-    rw [homPow_succ_apply, ih, scaleHom_baseVec, Function.update_idem, Function.update_self,
-      pow_succ', mul_assoc]
+    rw [Function.iterate_succ_apply', ih, scaleHom_baseVec,
+      Function.update_idem, Function.update_self, pow_succ', mul_assoc]
 private lemma scaleHom_pow_conjC (m : ℕ) (j : Fin m) (q : ℕ) (r : ℤ) (b : ℕ) (v : Fin m → ℤ) :
-    homPow (scaleHom m j q r) b (conjC m v) =
+    (scaleHom m j q r)^[b] (conjC m v) =
       conjC m (Function.update v j ((q : ℤ) ^ b * v j + r * geomSum q b)) := by
   induction b with | zero => simp [geomSum] | succ _ ih =>
-    rw [homPow_succ_apply, ih, scaleHom_conjC, Function.update_idem, Function.update_self,
-      geomSum, pow_succ']
+    rw [Function.iterate_succ_apply', ih, scaleHom_conjC,
+      Function.update_idem, Function.update_self, geomSum, pow_succ']
     congr 1; ext i; by_cases hi : i = j <;> [(subst hi; simp only [Function.update_self]; ring);
       simp [hi]]
 private lemma scaleHom_injective (m : ℕ) (j : Fin m) (q : ℕ) (hq : 0 < q) (r : ℤ) :
@@ -1053,13 +978,16 @@ private lemma scaleHom_injective (m : ℕ) (j : Fin m) (q : ℕ) (hq : 0 < q) (r
     (scaleHom_baseVec m j q r) (scaleHom_conjC m j q r)
 private lemma mem_scaleHom_pow_range_iff (m : ℕ) (j : Fin m) (q : ℕ) (hq : 0 < q) (r : ℤ) (b : ℕ)
     (g : HigmanBase m) :
-    g ∈ (homPow (scaleHom m j q r) b).range ↔
+    g ∈ (Monoid.End.equiv (HigmanBase m)
+          ((Monoid.End.equiv (HigmanBase m)).symm (scaleHom m j q r) ^ b)).range ↔
       ((q : ℤ) ^ b) ∣ Multiplicative.toAdd (higmanBaseEquiv m g).right j ∧
       (higmanBaseEquiv m g).left ∈ Subgroup.closure (FreeGroup.of ''
         {v : Fin m → ℤ | ((q : ℤ) ^ b) ∣ (v j - r * geomSum q b)}) := by
   set M : ℤ := (q : ℤ) ^ b; set c : ℤ := r * geomSum q b
   have hM0 : M ≠ 0 := pow_ne_zero b (Nat.cast_ne_zero.mpr (Nat.ne_of_gt hq))
-  exact higmanBase_affine_mem_range (homPow (scaleHom m j q r) b)
+  exact higmanBase_affine_mem_range
+    (Monoid.End.equiv (HigmanBase m)
+      ((Monoid.End.equiv (HigmanBase m)).symm (scaleHom m j q r) ^ b))
     (fun v ↦ Function.update v j (M * v j)) (fun v ↦ Function.update v j (M * v j + c))
     (affine_update_injective m j hM0 c) (scaleHom_pow_baseVec m j q r b)
     (scaleHom_pow_conjC m j q r b) (fun u ↦ M ∣ u j) (fun u ↦ M ∣ (u j - c))
@@ -1111,8 +1039,10 @@ private lemma scaleWordLift_spec (m : ℕ) (j : Fin m) (q : ℕ) (r : ℤ)
     (g := (scaleHom m j q r).comp (higmanBaseSurj m)) fun o ↦ by
       have hzpow : ∀ (i : Fin m) (k : ℤ),
           baseVec m (Pi.single i (1 : ℤ)) ^ k = baseVec m (Pi.single i k) := fun i k ↦ by
-        rw [baseVec_def, ← map_zpow (Monoid.Coprod.inr : _ →* HigmanBase m), ← ofAdd_zsmul]
-        congr 2; ext t; by_cases ht : t = i <;> simp [ht]
+        rw [baseVec_def, baseVec_def, ← map_zpow (Monoid.Coprod.inr : _ →* HigmanBase m)]
+        congr 1; ext t; change Multiplicative.ofAdd (Pi.single (M := fun _ ↦ ℤ) i 1 t) ^ k =
+          Multiplicative.ofAdd (Pi.single (M := fun _ ↦ ℤ) i k t)
+        rw [← ofAdd_zsmul]; congr 1; by_cases ht : t = i <;> simp [ht]
       cases o with
       | none => simp [scaleWordLift, scaleHom, baseC_def, conjC_def, hzpow]
       | some i =>
@@ -1149,23 +1079,30 @@ private lemma computablePred_conjSubgroup_mul_scaleHom_pow (m : ℕ) (j : Fin m)
     (hq : 0 < q) (r : ℤ) {X : Set (Fin m → ℤ)} (hX : ComputablePred (· ∈ X)) :
     ComputablePred fun p : ℕ × FreeGroup (Option (Fin m)) ↦
       higmanBaseSurj m p.2 ∈ (conjSubgroup m X : Set (HigmanBase m)) *
-        (((homPow (scaleHom m j q r) p.1).range : Subgroup _) : Set (HigmanBase m)) := by
+        Set.range ((scaleHom m j q r)^[p.1]) := by
   have h1 : ComputablePred fun p : ℕ × FreeGroup (Option (Fin m)) ↦
       ((q : ℤ) ^ p.1) ∣ (higmanBaseNF m p.2).2 j :=
     computablePred_comap (Computable.fst.pair ((computable_finVec_eval j).comp
       ((Computable.snd.comp (computable_higmanBaseNF m)).comp Computable.snd)))
       (computablePred_pow_dvd q) fun _ ↦ Iff.rfl
   refine (h1.and (computablePred_scaleHom_pow_freePart m j q r hX)).of_eq fun ⟨b, _⟩ ↦ ?_
-  rw [mem_conjSubgroup_mul_of_semidirect m X
+  have hR : ((Monoid.End.equiv (HigmanBase m)
+        ((Monoid.End.equiv (HigmanBase m)).symm (scaleHom m j q r) ^ b)).range :
+        Set (HigmanBase m)) = Set.range ((scaleHom m j q r)^[b]) :=
+    MonoidHom.coe_range _
+  rw [← hR, mem_conjSubgroup_mul_of_semidirect m X
     {v : Fin m → ℤ | ((q : ℤ) ^ b) ∣ (v j - r * geomSum q b)}
-    (fun u ↦ ((q : ℤ) ^ b) ∣ u j) (homPow (scaleHom m j q r) b).range
+    (fun u ↦ ((q : ℤ) ^ b) ∣ u j)
+    (Monoid.End.equiv (HigmanBase m)
+      ((Monoid.End.equiv (HigmanBase m)).symm (scaleHom m j q r) ^ b)).range
     (mem_scaleHom_pow_range_iff m j q hq r b), higmanBaseNF_spec]; simp
 private lemma hasDecidableMem_scaleHom_range (m : ℕ) (j : Fin m) (q : ℕ) (hq : 0 < q) (r : ℤ) :
     Group.HasDecidableMem ((scaleHom m j q r).range : Set (HigmanBase m)) := by
   rw [Group.hasDecidableMem_iff_of_surjective (higmanBaseSurj_surjective m)]
   exact computablePred_comap ((Computable.const 1).pair Computable.id)
-    (computablePred_conjSubgroup_mul_scaleHom_pow m j q hq r computablePred_empty) fun _ ↦ by
-      rw [show conjSubgroup m ∅ = ⊥ by simp [conjSubgroup_def], bot_mul_set_eq]; simp [homPow]
+    (computablePred_conjSubgroup_mul_scaleHom_pow m j q hq r Set.finite_empty.computablePred)
+    fun _ ↦ by
+      rw [show conjSubgroup m ∅ = ⊥ by simp [conjSubgroup_def], bot_mul_set_eq]; simp
 private lemma scaleHNN_basic_props (m : ℕ) (j : Fin m) (q : ℕ) (hq : 0 < q) (r : ℤ) :
     let e := ascendingEquiv (scaleHom_injective m j q hq r)
     Group.IsFinitelyPresented (HNNExtension (HigmanBase m) ⊤ (scaleHom m j q r).range e) ∧
@@ -1174,9 +1111,8 @@ private lemma scaleHNN_basic_props (m : ℕ) (j : Fin m) (q : ℕ) (hq : 0 < q) 
       Set (HNNExtension (HigmanBase m) ⊤ (scaleHom m j q r).range e)) := by
   have : Group.IsFinitelyPresented (HigmanBase m) := isFinitelyPresented_higmanBase m
   have : Group.FG (HigmanBase m) := (hasSolvableWordProblem_higmanBase m).fg
-  have : Group.FG (⊤ : Subgroup (HigmanBase m)) :=
-    Group.fg_of_surjective (f := (Subgroup.topEquiv (G := HigmanBase m)).symm.toMonoidHom)
-      (Subgroup.topEquiv (G := HigmanBase m)).symm.surjective
+  have : Group.FG (⊤ : Subgroup (HigmanBase m)) := let e := Subgroup.topEquiv (G := HigmanBase m)
+    Group.fg_of_surjective (f := e.symm.toMonoidHom) e.symm.surjective
   have htop : Group.HasDecidableMem ((⊤ : Subgroup (HigmanBase m)) : Set (HigmanBase m)) := by
     simpa using Group.hasDecidableMem_univ (G := HigmanBase m)
   have hr := hasDecidableMem_scaleHom_range m j q hq r
@@ -1400,7 +1336,8 @@ private lemma box_fg_of_doubling {m : ℕ} {fixed : Finset (Fin m)} {K : Type*} 
       exact mul_mem (mul_mem (Subgroup.subset_closure (Set.mem_insert_of_mem _ htT))
         (ih _ hlt v' hv' rfl)) (inv_mem (Subgroup.subset_closure (Set.mem_insert_of_mem _ htT)))
   rw [hUeq]; have : Finite U := (hTfin.insert _).to_subtype
-  let U' : Set (Subgroup.closure U) := Set.range fun u : U ↦ ⟨u.1, Subgroup.subset_closure u.2⟩
+  let U' : Set (Subgroup.closure U) :=
+      Set.range fun u : U ↦ ⟨u.val, Subgroup.subset_closure u.property⟩
   exact Group.fg_iff.mpr ⟨U', eq_top_iff.mpr fun ⟨_, hx⟩ _ ↦ Subgroup.closure_induction
     (p := fun y hy ↦ (⟨y, hy⟩ : Subgroup.closure U) ∈ Subgroup.closure U')
     (fun y hy ↦ Subgroup.subset_closure ⟨⟨y, hy⟩, rfl⟩) (one_mem _)
@@ -1446,36 +1383,58 @@ theorem exists_strongBenign_box (m : ℕ) (fixed : Finset (Fin m)) (c : Fin m �
   exact ⟨K, instG, instFP, ι, L, hWP, hι₀.comp (translateAut m c).symm.injective, hLfg,
     by rw [hrange, hSmap, hinf₀], hLdec, hrange ▸ hι₀dec, hrange ▸ hι₀Ldec⟩
 /-- Word-scaling endomorphism `d ↦ d ^ (2 * n + 1)` on `HigmanBase 1`. -/
-def wordScaleHom (n : ℕ) : HigmanBase 1 →* HigmanBase 1 := scaleHom 1 0 (2 * n + 1) 0
+abbrev wordScaleHom (n : ℕ) : HigmanBase 1 →* HigmanBase 1 :=
+  HigmanEmbedding.wordScaleHom (HigmanEmbedding.wordBase n)
+private lemma wordScaleHom_eq_scaleHom (n : ℕ) :
+    wordScaleHom n = scaleHom 1 0 (2 * n + 1) 0 := by
+  refine Monoid.Coprod.hom_ext (MonoidHom.ext_mint ?_) (MonoidHom.ext fun f ↦ ?_)
+  · simp [wordScaleHom, HigmanEmbedding.wordScaleHom, HigmanEmbedding.wordBase,
+      scaleHom, baseC_def]
+  · simp only [MonoidHom.comp_apply, wordScaleHom, HigmanEmbedding.wordScaleHom,
+      HigmanEmbedding.wordBase, scaleHom, Monoid.Coprod.lift_apply_inr, scaleVecMulHom,
+      MonoidHom.coe_mk, OneHom.coe_mk]
+    apply congrArg (Monoid.Coprod.inr : (Fin 1 → Multiplicative ℤ) →* HigmanBase 1)
+    ext i; fin_cases i; simp
 /-- `wordScaleHom n` fixes `baseC 1`. -/
-@[simp] theorem wordScaleHom_baseC (n : ℕ) : wordScaleHom n (baseC 1) = baseC 1 := by
-  simp [wordScaleHom, scaleHom, baseC_def]
+@[simp] theorem wordScaleHom_baseC (n : ℕ) : wordScaleHom n (baseC 1) = baseC 1 := rfl
 /-- `wordScaleHom n` scales `baseVec 1 v` by `2 * n + 1`. -/
 @[simp] theorem wordScaleHom_baseVec (n : ℕ) (v : Fin 1 → ℤ) :
     wordScaleHom n (baseVec 1 v) = baseVec 1 (fun i ↦ ((2 * n + 1 : ℕ) : ℤ) * v i) := by
-  rw [wordScaleHom, scaleHom_baseVec]; congr 1; ext i; fin_cases i; simp
+  rw [wordScaleHom_eq_scaleHom, scaleHom_baseVec]
+  apply congrArg (baseVec 1); ext i; fin_cases i; simp
 /-- `wordScaleHom n` is injective. -/
 theorem wordScaleHom_injective (n : ℕ) : Function.Injective (wordScaleHom n) :=
-  scaleHom_injective 1 0 (2 * n + 1) (Nat.succ_pos _) 0
+  HigmanEmbedding.wordScaleHom_injective (HigmanEmbedding.wordBase n)
+    (by unfold HigmanEmbedding.wordBase; omega)
 /-- Subgroup isomorphism `(⊤ : Subgroup (HigmanBase 1)) ≃* (wordScaleHom n).range`. -/
-noncomputable def wordScaleEquiv (n : ℕ) :
+noncomputable abbrev wordScaleEquiv (n : ℕ) :
     (⊤ : Subgroup (HigmanBase 1)) ≃* (wordScaleHom n).range :=
-      ascendingEquiv (wordScaleHom_injective n)
+  HigmanEmbedding.wordScaleEquiv n
 /-- Word-scaling ascending HNN extension of `HigmanBase 1` by `d ↦ d ^ (2 * n + 1)`. -/
-abbrev wordScaleHNN (n : ℕ) : Type :=
-  HNNExtension (HigmanBase 1) ⊤ (wordScaleHom n).range (wordScaleEquiv n)
+noncomputable abbrev wordScaleHNN (n : ℕ) : Type := HigmanEmbedding.wordScaleHNN n
 /-- `wordScaleHNN n` is finitely presented. -/
 theorem isFinitelyPresented_wordScaleHNN (n : ℕ) : Group.IsFinitelyPresented (wordScaleHNN n) :=
-  (scaleHNN_basic_props 1 0 (2 * n + 1) (Nat.succ_pos _) 0).1
+  inferInstance
+private lemma wordScaleHNN_props (n : ℕ) :
+    Group.HasSolvableWordProblem (wordScaleHNN n) ∧
+    Group.HasDecidableMem (((HNNExtension.of : HigmanBase 1 →* wordScaleHNN n).range :
+      Subgroup _) : Set (wordScaleHNN n)) := by
+  have : Group.FG (HigmanBase 1) := (hasSolvableWordProblem_higmanBase 1).fg
+  have : Group.FG (⊤ : Subgroup (HigmanBase 1)) := let e := Subgroup.topEquiv (G := HigmanBase 1)
+    Group.fg_of_surjective (f := e.symm.toMonoidHom) e.symm.surjective
+  have htop : Group.HasDecidableMem ((⊤ : Subgroup (HigmanBase 1)) : Set (HigmanBase 1)) := by
+    simpa using Group.hasDecidableMem_univ (G := HigmanBase 1)
+  have hr : Group.HasDecidableMem ((wordScaleHom n).range : Set (HigmanBase 1)) :=
+    wordScaleHom_eq_scaleHom n ▸ hasDecidableMem_scaleHom_range 1 0 (2 * n + 1) (Nat.succ_pos _) 0
+  exact ⟨hasSolvableWordProblem_hnnExtension ⊤ _ _
+      (hasSolvableWordProblem_higmanBase 1) htop hr,
+    hasDecidableMem_of_range_hnnExtension ⊤ _ _ (hasSolvableWordProblem_higmanBase 1) htop hr⟩
 /-- `wordScaleHNN n` has solvable word problem. -/
 theorem hasSolvableWordProblem_wordScaleHNN (n : ℕ) :
-    Group.HasSolvableWordProblem (wordScaleHNN n) :=
-  (scaleHNN_basic_props 1 0 (2 * n + 1) (Nat.succ_pos _) 0).2.1
+    Group.HasSolvableWordProblem (wordScaleHNN n) := (wordScaleHNN_props n).1
 /-- Base-group membership `HNNExtension.of.range` is decidable in `wordScaleHNN n`. -/
 theorem hasDecidableMem_of_range_wordScaleHNN (n : ℕ) :
     Group.HasDecidableMem (((HNNExtension.of : HigmanBase 1 →* wordScaleHNN n).range :
-      Subgroup _) : Set (wordScaleHNN n)) :=
-  (scaleHNN_basic_props 1 0 (2 * n + 1) (Nat.succ_pos _) 0).2.2
+      Subgroup _) : Set (wordScaleHNN n)) := (wordScaleHNN_props n).2
 end ScalingAndBoxes
 end PaperLib.ClaphamEmbedding
-end

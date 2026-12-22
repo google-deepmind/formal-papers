@@ -39,6 +39,12 @@ infrastructure (`ProbabilityTheory.expFamilyMeasure`, `ProbabilityTheory.IsMinim
   `ProbabilityTheory.existsUnique_isMaxOn_weibullWeightedLogLik`.
 - Concrete three-dimensional witness: `ProbabilityTheory.witness_fin_three_weibullBridge`,
   `ProbabilityTheory.witness_fin_three_weibullWeightedMLE`.
+
+## References
+
+* Djemel Ziou, Issam Fakir, *Deriving Lehmer and H\"older means as maximum weighted likelihood
+  estimates for the multivariate exponential family*, arXiv:2405.00964 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

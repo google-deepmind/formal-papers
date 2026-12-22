@@ -183,8 +183,8 @@ theorem isPositive_of_resolvent_nonneg {S : StronglyContinuousSemigroup X}
     S.IsPositive := by
   intro t x hx
   have hM : 1 ≤ M := hb.one_le
-  have hres : ∀ lam : ℝ, ω < lam → lam ∈ LinearPMap.resolventSet S.generator :=
-    fun lam hlam ↦ S.mem_resolventSet_generator hb hlam
+  have hres : ∀ lam : ℝ, ω < lam → lam ∈ LinearPMap.continuousResolventSet S.generator :=
+    fun lam hlam ↦ S.mem_continuousResolventSet_generator hb hlam
   have hpow : ∀ n : ℕ, 1 ≤ n → ∀ lam : ℝ, ω < lam →
       ‖LinearPMap.resolvent S.generator lam ^ n‖ ≤ M / (lam - ω) ^ n :=
     fun n _ lam hlam ↦ S.norm_generator_resolvent_pow_le hb hlam n
@@ -257,14 +257,14 @@ theorem canonicalGrowthOmega_lt_extrapolationShift (S : StronglyContinuousSemigr
   lt_add_one _
 
 theorem extrapolationShift_mem_resolventSet (S : StronglyContinuousSemigroup X) :
-    S.extrapolationShift ∈ S.generator.resolventSet :=
-  S.mem_resolventSet_generator S.canonicalGrowthBound
+    S.extrapolationShift ∈ S.generator.continuousResolventSet :=
+  S.mem_continuousResolventSet_generator S.canonicalGrowthBound
     S.canonicalGrowthOmega_lt_extrapolationShift
 
 omit [CompleteSpace X] in
 /-- Resolvent injectivity at any `μ ∈ ρ(A)`. -/
 theorem resolvent_injective (S : StronglyContinuousSemigroup X) {μ : ℝ}
-    (hμ : μ ∈ S.generator.resolventSet) :
+    (hμ : μ ∈ S.generator.continuousResolventSet) :
     Function.Injective (S.generator.resolvent μ) := by
   intro x y hxy
   have h1 := LinearPMap.smul_sub_apply_resolvent hμ x
@@ -278,7 +278,8 @@ theorem resolvent_injective (S : StronglyContinuousSemigroup X) {μ : ℝ}
 omit [CompleteSpace X] in
 /-- One-sided comparison between extrapolation norms at any two resolvent points `μ, ν ∈ ρ(A)`. -/
 theorem extrapolationNorm_le_mul (S : StronglyContinuousSemigroup X) {μ ν : ℝ}
-    (hμ : μ ∈ S.generator.resolventSet) (hν : ν ∈ S.generator.resolventSet) (x : X) :
+    (hμ : μ ∈ S.generator.continuousResolventSet)
+    (hν : ν ∈ S.generator.continuousResolventSet) (x : X) :
     ‖S.generator.resolvent μ x‖ ≤
       (1 + |ν - μ| * ‖S.generator.resolvent μ‖) * ‖S.generator.resolvent ν x‖ := by
   have heq : S.generator.resolvent μ x =
@@ -299,7 +300,7 @@ omit [CompleteSpace X] in
 /-- **Norm independence of the extrapolation parameter.** For any two resolvent points
 `μ, ν ∈ ρ(A)`, the norms `x ↦ ‖R(μ, A) x‖` and `x ↦ ‖R(ν, A) x‖` on `X` are equivalent. -/
 theorem extrapolationNorm_equiv (S : StronglyContinuousSemigroup X) {μ ν : ℝ}
-    (hμ : μ ∈ S.generator.resolventSet) (hν : ν ∈ S.generator.resolventSet) :
+    (hμ : μ ∈ S.generator.continuousResolventSet) (hν : ν ∈ S.generator.continuousResolventSet) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ x : X,
       c * ‖S.generator.resolvent ν x‖ ≤ ‖S.generator.resolvent μ x‖ ∧
         ‖S.generator.resolvent μ x‖ ≤ C * ‖S.generator.resolvent ν x‖ := by
@@ -507,11 +508,11 @@ theorem canonicalResolventLi_embed (x : X) :
   rfl
 
 /-- Extended resolvent isomorphism `(μ - A_{-1})^{-1} : ExtrapolationSpace S ≃L[ℝ] X` for every
-`μ ∈ S.generator.resolventSet`. -/
-def resolventEquiv (μ : ℝ) (hμ : μ ∈ S.generator.resolventSet) :
+`μ ∈ S.generator.continuousResolventSet`. -/
+def resolventEquiv (μ : ℝ) (hμ : μ ∈ S.generator.continuousResolventSet) :
     ExtrapolationSpace S ≃L[ℝ] X :=
   let lam0 : ℝ := S.extrapolationShift
-  let hlam0 : lam0 ∈ S.generator.resolventSet := S.extrapolationShift_mem_resolventSet
+  let hlam0 : lam0 ∈ S.generator.continuousResolventSet := S.extrapolationShift_mem_resolventSet
   let R0 : X →L[ℝ] X := S.generator.resolvent lam0
   let Rμ : X →L[ℝ] X := S.generator.resolvent μ
   let F : X →L[ℝ] X := ContinuousLinearMap.id ℝ X + (lam0 - μ) • Rμ
@@ -550,7 +551,7 @@ def resolventEquiv (μ : ℝ) (hμ : μ ∈ S.generator.resolventSet) :
 
 /-- On embedded vectors `embed S x`, `resolventEquiv S μ hμ` restricts to `R(μ, A) x`. -/
 @[simp, grind =]
-theorem resolventEquiv_embed (μ : ℝ) (hμ : μ ∈ S.generator.resolventSet) (x : X) :
+theorem resolventEquiv_embed (μ : ℝ) (hμ : μ ∈ S.generator.continuousResolventSet) (x : X) :
     resolventEquiv S μ hμ (embed S x) = S.generator.resolvent μ x := by
   have heval : resolventEquiv S μ hμ (embed S x) =
       canonicalResolventLi S (embed S x) +
@@ -562,8 +563,8 @@ theorem resolventEquiv_embed (μ : ℝ) (hμ : μ ∈ S.generator.resolventSet) 
   abel
 
 /-- Intertwining identity `R(λ₀, A) ∘ (μ - A_{-1})^{-1} = R(μ, A) ∘ (λ₀ - A_{-1})^{-1}`. -/
-theorem resolvent_canonical_comp_resolventEquiv (μ : ℝ) (hμ : μ ∈ S.generator.resolventSet)
-    (z : ExtrapolationSpace S) :
+theorem resolvent_canonical_comp_resolventEquiv (μ : ℝ)
+    (hμ : μ ∈ S.generator.continuousResolventSet) (z : ExtrapolationSpace S) :
     S.generator.resolvent S.extrapolationShift (resolventEquiv S μ hμ z) =
       S.generator.resolvent μ (canonicalResolventLi S z) := by
   have hfun : (S.generator.resolvent S.extrapolationShift).comp
@@ -625,7 +626,7 @@ theorem hasGrowthBound_semigroup {ω M : ℝ} (hb : S.HasGrowthBound ω M) :
 /-- On the half-line `μ > ω`, `embed ∘ resolventEquiv S μ _ = R(μ, A_{-1})`. -/
 theorem embed_comp_resolventEquiv {ω M : ℝ} (hb : S.HasGrowthBound ω M) {μ : ℝ} (hμ : ω < μ) :
     (embed S).comp
-        (resolventEquiv S μ (S.mem_resolventSet_generator hb hμ)).toContinuousLinearMap =
+        (resolventEquiv S μ (S.mem_continuousResolventSet_generator hb hμ)).toContinuousLinearMap =
       (semigroup S).generator.resolvent μ := by
   have hb_ext := hasGrowthBound_semigroup S hb
   rw [(semigroup S).generator_resolvent_eq hb_ext hμ]
@@ -642,7 +643,7 @@ theorem embed_comp_resolventEquiv {ω M : ℝ} (hb : S.HasGrowthBound ω M) {μ 
 `embed (resolventEquiv μ _ z) = R(μ, A_{-1}) z`. -/
 theorem embed_resolventEquiv {ω M : ℝ} (hb : S.HasGrowthBound ω M) {μ : ℝ} (hμ : ω < μ)
     (z : ExtrapolationSpace S) :
-    embed S (resolventEquiv S μ (S.mem_resolventSet_generator hb hμ) z) =
+    embed S (resolventEquiv S μ (S.mem_continuousResolventSet_generator hb hμ) z) =
       (semigroup S).generator.resolvent μ z :=
   congrArg (fun L : ExtrapolationSpace S →L[ℝ] ExtrapolationSpace S ↦ L z)
     (embed_comp_resolventEquiv S hb hμ)
@@ -655,12 +656,13 @@ private theorem tendsto_smul_generator_resolvent_atTop {E : Type*} [NormedAddCom
   set ωp : ℝ := max ω 0
   have hb' : T.HasGrowthBound ωp M := hb.mono_omega (le_max_left ω 0)
   have hres : ∀ lam : ℝ, 0 < lam →
-      lam ∈ LinearPMap.resolventSet (LinearPMap.subScalar T.generator ωp) := fun lam hlam ↦ by
-    rw [LinearPMap.mem_resolventSet_subScalar_iff]
-    exact T.mem_resolventSet_generator hb' (by linarith)
+      lam ∈ LinearPMap.continuousResolventSet (LinearPMap.subScalar T.generator ωp) := by
+    intro lam hlam
+    rw [LinearPMap.mem_continuousResolventSet_subScalar_iff]
+    exact T.mem_continuousResolventSet_generator hb' (by linarith)
   have hbound : ∀ lam : ℝ, 0 < lam →
       ‖LinearPMap.resolvent (LinearPMap.subScalar T.generator ωp) lam‖ ≤ M / lam := fun lam _ ↦ by
-    rw [LinearPMap.resolvent_subScalar (T.mem_resolventSet_generator hb' (by linarith))]
+    rw [LinearPMap.resolvent_subScalar (T.mem_continuousResolventSet_generator hb' (by linarith))]
     simpa [add_sub_cancel_right] using
       T.norm_generator_resolvent_le hb' (by linarith : ωp < lam + ωp)
   have hdense : Dense ((LinearPMap.subScalar T.generator ωp).domain : Set E) := by
@@ -675,7 +677,7 @@ private theorem tendsto_smul_generator_resolvent_atTop {E : Type*} [NormedAddCom
     have hres_eq : LinearPMap.resolvent (LinearPMap.subScalar T.generator ωp) (μ + -ωp) =
         T.generator.resolvent μ := by
       have h := LinearPMap.resolvent_subScalar (A := T.generator) (lambda := μ + -ωp) (omega := ωp)
-        (by rw [hsub_add]; exact T.mem_resolventSet_generator hb' hμ)
+        (by rw [hsub_add]; exact T.mem_continuousResolventSet_generator hb' hμ)
       rwa [hsub_add] at h
     rw [hres_eq, sub_eq_add_neg]
   have htend2 : Tendsto (fun μ : ℝ ↦ ωp • T.generator.resolvent μ x) atTop (𝓝 0) := by
@@ -709,7 +711,7 @@ theorem tendsto_nat_smul_embed_resolventEquiv_atTop (N₀ : ℕ)
     Tendsto
       (fun n : ℕ ↦ ((n + N₀ : ℕ) : ℝ) •
         embed S (resolventEquiv S ((n + N₀ : ℕ) : ℝ)
-          (S.mem_resolventSet_generator S.canonicalGrowthBound
+          (S.mem_continuousResolventSet_generator S.canonicalGrowthBound
             (by push_cast; linarith [Nat.cast_nonneg (α := ℝ) n])) z))
       atTop (𝓝 z) := by
   have hcomp := (tendsto_smul_resolvent_atTop S z).comp
@@ -756,14 +758,15 @@ theorem mem_nonnegCone_iff_forall_resolventEquiv_nonneg (S : StronglyContinuousS
     {ω M : ℝ} (hb : S.HasGrowthBound ω M) (z : ExtrapolationSpace S) :
     z ∈ nonnegCone S ↔
       ∀ (μ : ℝ) (hμ : ω < μ),
-        0 ≤ resolventEquiv S μ (S.mem_resolventSet_generator hb hμ) z := by
+        0 ≤ resolventEquiv S μ (S.mem_continuousResolventSet_generator hb hμ) z := by
   refine ⟨fun hz μ hμ ↦ ?_, fun hfor ↦ ?_⟩
-  · have hcl : IsClosed ((resolventEquiv S μ (S.mem_resolventSet_generator hb hμ)) ⁻¹'
+  · have hcl : IsClosed ((resolventEquiv S μ (S.mem_continuousResolventSet_generator hb hμ)) ⁻¹'
         {y : X | 0 ≤ y}) :=
-      hclosed.preimage (resolventEquiv S μ (S.mem_resolventSet_generator hb hμ)).continuous
+      hclosed.preimage
+        (resolventEquiv S μ (S.mem_continuousResolventSet_generator hb hμ)).continuous
     refine (hcl.closure_subset_iff.mpr ?_) hz
     rintro _ ⟨x, hx, rfl⟩
-    change 0 ≤ resolventEquiv S μ (S.mem_resolventSet_generator hb hμ) (embed S x)
+    change 0 ≤ resolventEquiv S μ (S.mem_continuousResolventSet_generator hb hμ) (embed S x)
     rw [resolventEquiv_embed]
     exact hpos.resolvent_nonneg hclosed hb hμ hx
   · let N₀ : ℕ := Nat.floor (max (max ω S.canonicalGrowthOmega) 0) + 1
@@ -777,7 +780,7 @@ theorem mem_nonnegCone_iff_forall_resolventEquiv_nonneg (S : StronglyContinuousS
     refine Eventually.of_forall fun n ↦ ?_
     have hμ : ω < ((n + N₀ : ℕ) : ℝ) := by push_cast; linarith [Nat.cast_nonneg (α := ℝ) n]
     exact ⟨((n + N₀ : ℕ) : ℝ) •
-      resolventEquiv S ((n + N₀ : ℕ) : ℝ) (S.mem_resolventSet_generator hb hμ) z,
+      resolventEquiv S ((n + N₀ : ℕ) : ℝ) (S.mem_continuousResolventSet_generator hb hμ) z,
       smul_nonneg (Nat.cast_nonneg _) (hfor _ hμ), by rw [map_smul]⟩
 
 /-- Asymptotic resolvent characterization: `z ∈ nonnegCone S` if and only if
@@ -785,11 +788,11 @@ theorem mem_nonnegCone_iff_forall_resolventEquiv_nonneg (S : StronglyContinuousS
 theorem mem_nonnegCone_iff_eventually_resolventEquiv_nonneg (S : StronglyContinuousSemigroup X)
     (hclosed : IsClosed {x : X | 0 ≤ x}) (hpos : S.IsPositive) (z : ExtrapolationSpace S) :
     z ∈ nonnegCone S ↔
-      ∀ᶠ μ : ℝ in atTop, ∃ hμ : μ ∈ S.generator.resolventSet,
+      ∀ᶠ μ : ℝ in atTop, ∃ hμ : μ ∈ S.generator.continuousResolventSet,
         0 ≤ resolventEquiv S μ hμ z := by
   refine ⟨fun hz ↦ ?_, fun hev ↦ ?_⟩
   · filter_upwards [eventually_gt_atTop S.canonicalGrowthOmega] with μ hμ
-    exact ⟨S.mem_resolventSet_generator S.canonicalGrowthBound hμ,
+    exact ⟨S.mem_continuousResolventSet_generator S.canonicalGrowthBound hμ,
       (mem_nonnegCone_iff_forall_resolventEquiv_nonneg S hclosed hpos
         S.canonicalGrowthBound z).mp hz μ hμ⟩
   · rw [eventually_atTop] at hev
@@ -918,7 +921,7 @@ theorem embed_nonneg_iff (x : X) : 0 ≤ embed S x ↔ 0 ≤ x :=
 `ExtrapolationSpace S ≃L[ℝ] X`. -/
 theorem resolventEquiv_nonneg {ω M : ℝ} (hb : S.HasGrowthBound ω M) {μ : ℝ} (hμ : ω < μ)
     {z : ExtrapolationSpace S} (hz : 0 ≤ z) :
-    0 ≤ resolventEquiv S μ (S.mem_resolventSet_generator hb hμ) z :=
+    0 ≤ resolventEquiv S μ (S.mem_continuousResolventSet_generator hb hμ) z :=
   (mem_nonnegCone_iff_forall_resolventEquiv_nonneg S isClosed_Ici
     Fact.out hb z).mp ((nonneg_iff_mem_nonnegCone S).mp hz) μ hμ
 
@@ -1059,7 +1062,7 @@ def dualGraphEquiv (S : StronglyContinuousSemigroup X) :
   let invCLM : S.dualGenerator.graph →L[ℝ] StrongDual ℝ (ExtrapolationSpace S) :=
     LinearMap.mkContinuous
       { toFun := fun p ↦
-          (lam0 • p.1.1 - p.1.2).comp (canonicalResolventLi S : ExtrapolationSpace S →L[ℝ] X)
+          (lam0 • p.val.1 - p.val.2).comp (canonicalResolventLi S : ExtrapolationSpace S →L[ℝ] X)
         map_add' := fun p q ↦ by
           ext z
           simp only [Submodule.coe_add, Prod.fst_add, Prod.snd_add, smul_add,
@@ -1072,14 +1075,14 @@ def dualGraphEquiv (S : StronglyContinuousSemigroup X) :
           ring }
       (|lam0| + 1)
       fun p ↦ by
-        change ‖(lam0 • p.1.1 - p.1.2).comp
+        change ‖(lam0 • p.val.1 - p.val.2).comp
             (canonicalResolventLi S : ExtrapolationSpace S →L[ℝ] X)‖ ≤ (|lam0| + 1) * ‖p‖
         rw [ContinuousLinearMap.opNorm_comp_linearIsometryEquiv]
-        calc ‖lam0 • p.1.1 - p.1.2‖ ≤ |lam0| * ‖p.1.1‖ + ‖p.1.2‖ := by
+        calc ‖lam0 • p.val.1 - p.val.2‖ ≤ |lam0| * ‖p.val.1‖ + ‖p.val.2‖ := by
               refine (norm_sub_le _ _).trans ?_; rw [norm_smul, Real.norm_eq_abs]
-          _ ≤ |lam0| * max ‖p.1.1‖ ‖p.1.2‖ + max ‖p.1.1‖ ‖p.1.2‖ := by
+          _ ≤ |lam0| * max ‖p.val.1‖ ‖p.val.2‖ + max ‖p.val.1‖ ‖p.val.2‖ := by
               gcongr; exacts [le_max_left _ _, le_max_right _ _]
-          _ = (|lam0| + 1) * ‖p‖ := by change _ = (|lam0| + 1) * max ‖p.1.1‖ ‖p.1.2‖; ring
+          _ = (|lam0| + 1) * ‖p‖ := by change _ = (|lam0| + 1) * max ‖p.val.1‖ ‖p.val.2‖; ring
   { toLinearEquiv :=
       { toFun := toCLM
         invFun := invCLM
@@ -1094,11 +1097,11 @@ def dualGraphEquiv (S : StronglyContinuousSemigroup X) :
           rw [heval, dualGenerator_dualPrecompEmbed, sub_sub_cancel]
           simp
         right_inv := fun p ↦ by
-          obtain ⟨φ, h1, h2⟩ := S.dualGenerator.mem_graph_iff.mp p.2
-          have hpre : dualPrecompEmbed S (invCLM p) = p.1.1 := by
+          obtain ⟨φ, h1, h2⟩ := S.dualGenerator.mem_graph_iff.mp p.property
+          have hpre : dualPrecompEmbed S (invCLM p) = p.val.1 := by
             ext x
             have heval : dualPrecompEmbed S (invCLM p) x =
-                (lam0 • p.1.1 - p.1.2) (canonicalResolventLi S (embed S x)) := rfl
+                (lam0 • p.val.1 - p.val.2) (canonicalResolventLi S (embed S x)) := rfl
             rw [heval, canonicalResolventLi_embed, ← h1, ← h2]
             exact congrArg (fun L : StrongDual ℝ X ↦ L x)
               ((S.isResolventAt_dualGenerator_precomp_resolvent S.canonicalGrowthBound
@@ -1106,7 +1109,8 @@ def dualGraphEquiv (S : StronglyContinuousSemigroup X) :
           apply Subtype.ext; ext1
           · exact hpre
           · change S.dualGenerator ⟨dualPrecompEmbed S (invCLM p),
-                S.dualGenerator_domain.symm ▸ dualPrecompEmbed_mem_dualDomain S (invCLM p)⟩ = p.1.2
+                S.dualGenerator_domain.symm ▸ dualPrecompEmbed_mem_dualDomain S (invCLM p)⟩ =
+                    p.val.2
             have hdom : (⟨dualPrecompEmbed S (invCLM p),
                 S.dualGenerator_domain.symm ▸ dualPrecompEmbed_mem_dualDomain S (invCLM p)⟩ :
                 S.dualGenerator.domain) = φ := Subtype.ext (hpre.trans h1.symm)

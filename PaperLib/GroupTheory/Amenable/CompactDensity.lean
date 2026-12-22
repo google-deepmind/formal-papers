@@ -44,6 +44,11 @@ extensions, scaling laws, and the mean–compact convolution bridge appear in
   `TopologicalAddGroup.rnDensity_comp_ae_eq_comp`, `TopologicalAddGroup.rangeClosedAddSubgroup`,
   `TopologicalAddGroup.setRnDensity_le_pushforward_comp_ae`,
   `TopologicalAddGroup.setRnDensity_le_pushforward_comp_ae_bohr`.
+
+## References
+
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +145,7 @@ omit [IsTopologicalAddGroup K] [CompactSpace K] [MeasurableSpace K] [BorelSpace 
 /-- The conjugated continuous character `x ↦ star (χ x)` in `C(K, ℂ)`. -/
 def conjCharCMap (χ : PontryaginDual (Multiplicative K)) : C(K, ℂ) :=
   ⟨fun x ↦ star (χ (Multiplicative.ofAdd x) : ℂ),
-    continuous_star.comp (continuous_subtype_val.comp (χ.continuous.comp continuous_ofAdd))⟩
+    continuous_star.comp (continuous_subtypeVal.comp (χ.continuous.comp continuous_ofAdd))⟩
 
 omit [IsTopologicalAddGroup K] [CompactSpace K] [MeasurableSpace K] [BorelSpace K] in
 @[simp, grind =] theorem conjCharCMap_apply (χ : PontryaginDual (Multiplicative K)) (x : K) :
@@ -661,10 +666,10 @@ theorem one_le_sum_setRnDensity_ae {ι : Type*} [Fintype ι] {τ : G →ₜ+ K} 
     refine Set.eq_univ_of_forall fun x ↦ ?_
     have hex : ∃ n : ℕ, ∃ hn : n < Fintype.card ι, x ∈ A (e.symm ⟨n, hn⟩) := by
       obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcover.symm ▸ trivial : x ∈ ⋃ i, A i)
-      exact ⟨(e i).1, (e i).2, by simpa using hi⟩
+      exact ⟨(e i).val, (e i).isLt, by simpa using hi⟩
     obtain ⟨hn, hxn⟩ := Nat.find_spec hex
     refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, hn⟩, hxn, fun hmem ↦ ?_⟩
-    obtain ⟨j, hjlt, hxj⟩ := Set.mem_iUnion₂.mp hmem; exact Nat.find_min hex hjlt ⟨j.2, hxj⟩
+    obtain ⟨j, hjlt, hxj⟩ := Set.mem_iUnion₂.mp hmem; exact Nat.find_min hex hjlt ⟨j.isLt, hxj⟩
   filter_upwards [sum_setRnDensity_ae_eq_one hτ hν hB_cover hB_disj,
     ae_all_iff.mpr fun k ↦ setRnDensity_mono_ae hτ hν (Set.sdiff_subset : B k ⊆ A (e.symm k))]
     with x hpx hmx
@@ -972,8 +977,8 @@ def restrictRangeDenseHom {K : Type*}
     [AddCommGroup K] [TopologicalSpace K] [CompactSpace K] [T2Space K]
     (τ : G →ₜ+ K) (φ : G →+ G) (φT : K →ₜ+ K) (hcomm : ∀ g : G, φT (τ g) = τ (φ g)) :
     φ.range →ₜ+ rangeClosedAddSubgroup φT where
-  toFun y := ⟨τ y.1, (mem_rangeClosedAddSubgroup_iff φT (τ y.1)).mpr <| by
-    obtain ⟨g, hg⟩ := y.2; exact ⟨τ g, by rw [hcomm, hg]⟩⟩
+  toFun y := ⟨τ y.val, (mem_rangeClosedAddSubgroup_iff φT (τ y.val)).mpr <| by
+    obtain ⟨g, hg⟩ := y.property; exact ⟨τ g, by rw [hcomm, hg]⟩⟩
   map_zero' := Subtype.ext (map_zero τ)
   map_add' _ _ := Subtype.ext (map_add τ _ _)
   continuous_toFun := continuous_of_discreteTopology
@@ -982,7 +987,7 @@ def restrictRangeDenseHom {K : Type*}
     [AddCommGroup K] [TopologicalSpace K] [CompactSpace K] [T2Space K]
     (τ : G →ₜ+ K) (φ : G →+ G) (φT : K →ₜ+ K) (hcomm : ∀ g : G, φT (τ g) = τ (φ g))
     (y : φ.range) :
-    ((restrictRangeDenseHom τ φ φT hcomm y : rangeClosedAddSubgroup φT) : K) = τ y.1 := (rfl)
+    ((restrictRangeDenseHom τ φ φT hcomm y : rangeClosedAddSubgroup φT) : K) = τ y.val := (rfl)
 
 /-- A closed additive subgroup of a topological additive group is a topological additive group. -/
 scoped instance instIsTopologicalAddGroupClosedAddSubgroup {K : Type*}
@@ -1029,10 +1034,10 @@ theorem setRnDensity_le_pushforward_comp_ae {K : Type*}
     intro χ ψ hχψ
     obtain ⟨ψ₀, hψ₀⟩ := exists_pontryaginDual_extend_of_injective φ.range.subtype_injective ψ
     obtain ⟨χ₀, hχ₀⟩ := hchar χ ψ₀ fun g ↦ by rw [hχψ g, ← hψ₀ (φ.rangeRestrict g)]; rfl
-    refine ⟨TopologicalAddGroup.compChar K₂.toAddSubgroup.subtype continuous_subtype_val χ₀,
+    refine ⟨TopologicalAddGroup.compChar K₂.toAddSubgroup.subtype continuous_subtypeVal χ₀,
       fun y ↦ ?_⟩
-    have hy : ψ₀ (Multiplicative.ofAdd y.1) = ψ (Multiplicative.ofAdd y) := hψ₀ y
-    rw [← hy, hχ₀ y.1]; rfl
+    have hy : ψ₀ (Multiplicative.ofAdd y.val) = ψ (Multiplicative.ofAdd y) := hψ₀ y
+    rw [← hy, hχ₀ y.val]; rfl
   let B : Set φ.range := Subtype.val ⁻¹' (φ '' A)
   have hB_Icc : ∀ y : φ.range, B.indicator (1 : φ.range → ℝ) y ∈ Set.Icc (0 : ℝ) 1 := fun y ↦ by
     classical by_cases hy : y ∈ B <;> simp [Set.indicator, hy]

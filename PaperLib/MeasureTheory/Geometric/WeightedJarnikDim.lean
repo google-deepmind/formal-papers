@@ -32,6 +32,11 @@ and `EuclideanSpace ℝ (Fin d)`), and non-vacuity / sharpness witnesses.
   `MeasureTheory.dimH_euclidean_rectLimsup_le_weightedJarnikDim`,
   `MeasureTheory.dimH_euclidean_rectLimsup_log_div_le_weightedJarnikDim`
 - `MeasureTheory.wangWuDim_witness_two`, `MeasureTheory.wangWuDim_strict_lt_dim_witness`
+
+## References
+
+* Gerardo González Robert, Mumtaz Hussain, Nikita Shulga, Benjamin Ward, *Approximation by
+  uniformly distributed sequences*, arXiv:2507.06583 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

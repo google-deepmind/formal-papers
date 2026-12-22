@@ -48,7 +48,7 @@ private lemma two_le_exp_one_B : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.e
 
 private lemma two_pow_le_exp_nat_B (n : ℕ) : (2 : ℝ) ^ n ≤ Real.exp (n : ℝ) := by
   have h := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) two_le_exp_one_B n
-  rwa [← Real.exp_nat_mul, mul_one] at h
+  rwa [← Real.exp_natCast_mul, mul_one] at h
 
 private lemma log_two_le_one_B : Real.log 2 ≤ 1 := by
   calc Real.log 2 ≤ Real.log (Real.exp 1) := Real.log_le_log (by norm_num) two_le_exp_one_B
@@ -206,7 +206,7 @@ private lemma one_add_log_le_rpow_inv20 {x : ℝ} (hx : Real.exp 2000 ≤ x) :
     have ha : Real.log x / 40 ≤ Real.exp (Real.log x / 40) :=
       (Real.add_one_le_exp _).trans' (by linarith)
     have hsq := pow_le_pow_left₀ (by linarith) ha 2
-    rw [← Real.exp_nat_mul] at hsq
+    rw [← Real.exp_natCast_mul] at hsq
     have heq : (2 : ℕ) * (Real.log x / 40) = Real.log x / 20 := by push_cast; ring
     rw [heq] at hsq; linarith
   have h2 : 1 + Real.log x ≤ (Real.log x / 20) ^ 2 / 4 := by nlinarith only [hlogx]
@@ -388,7 +388,7 @@ private lemma norm_bilinearWeylSum_le_of_taylor_window_B
     have he : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
     have hp7 : (2.7 : ℝ) ^ 7 ≤ Real.exp ((7 : ℕ) : ℝ) := by
       have h1 := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2.7) he 7
-      rwa [← Real.exp_nat_mul, mul_one] at h1
+      rwa [← Real.exp_natCast_mul, mul_one] at h1
     rw [Real.exp_neg]
     exact (inv_anti₀ (by norm_num) ((by norm_num : (600 : ℝ) ≤ (2.7 : ℝ) ^ 7).trans hp7)).trans
       (by norm_num)

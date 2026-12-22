@@ -28,6 +28,12 @@ variational cross-entropy decomposition, and concrete non-vacuity witnesses on `
   `shannonEntropyRVReal_add_expectedLogCondRV_le_mutualInfoRV`,
   `shannonEntropyRVReal_add_expectedLogCondRV_eq_mutualInfoRV`.
 - `exists_bool_isMarkovTriple_and_non_markov`.
+
+## References
+
+* Fangfang Liu, Wanjie Tong, Yang Yang, Zhengfen Sun, Caili Guo, *Task-Oriented Image Semantic
+  Communication Based on Rate-Distortion Theory*, arXiv:2201.10929 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

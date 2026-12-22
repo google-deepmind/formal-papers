@@ -2,6 +2,7 @@ module
 
 public import PaperLib.LinearAlgebra.Quaternion.MatrixNorms
 public import PaperLib.LinearAlgebra.Quaternion.RealEmbedding
+public import PaperLib.LinearAlgebra.Quaternion.RightSpectrum
 public import Mathlib.LinearAlgebra.Matrix.Block
 
 import Mathlib.Topology.Instances.Matrix
@@ -12,10 +13,13 @@ import Mathlib.Topology.Instances.Matrix
 Because quaternion multiplication in $\mathbb{H}[R]$ is noncommutative, left and right scalar
 multiplications on column vectors $x \in \mathbb{H}[R]^n$ yield two distinct eigenvalue problems:
 a **left eigenpair** $(\mu, x)$ satisfies $x \neq 0$ and $A x = \mu x$, whereas a **right
-eigenpair** $(\mu, y)$ satisfies $y \neq 0$ and $A y = y \mu$ (`MulOpposite.op μ • y`). Left
-eigenvectors admit nonzero right quaternion scaling at a fixed left eigenvalue, and left spectra
-are preserved under real similarity $S \in \mathrm{GL}_n(\mathbb{R})$ while changing under general
-quaternionic similarity $S \in \mathrm{GL}_n(\mathbb{H})$.
+eigenpair** $(\mu, y)$ satisfies $y \neq 0$ and $A y = y \mu$ (`MulOpposite.op μ • y`). Both
+definitions factor onto the general ring predicates `Matrix.IsLeftEigenpair`,
+`Matrix.leftEigenvalues`, `Matrix.IsRightEigenpair`, and `Matrix.rightEigenvalues` from
+`PaperLib.LinearAlgebra.Quaternion.RightSpectrum`. Left eigenvectors admit nonzero right
+quaternion scaling at a fixed left eigenvalue, and left spectra are preserved under real
+similarity $S \in \mathrm{GL}_n(\mathbb{R})$ while changing under general quaternionic similarity
+$S \in \mathrm{GL}_n(\mathbb{H})$.
 
 Over $\mathbb{H} = \mathbb{H}[\mathbb{R}]$, `Matrix.quatToReal` identifies left singularity of
 $A - \mu I_n$ with $\det(\Phi_{\mathbb{R}}(A - \mu I_n)) = 0$, proving under standard Lean axioms
@@ -25,7 +29,12 @@ closed and bounded by `A.quatSpectralNorm`, hence compact.
 ## Main declarations
 
 * `Matrix.IsQuatLeftEigenpair`, `Matrix.quatLeftSpectrum`, `Matrix.IsQuatRightEigenpair`,
-  `Matrix.quatRightSpectrum`: left and right eigenpairs and spectra over $\mathbb{H}[R]$.
+  `Matrix.quatRightSpectrum`: left and right eigenpairs and spectra over $\mathbb{H}[R]$, factored
+  onto `Matrix.IsLeftEigenpair`, `Matrix.leftEigenvalues`, `Matrix.IsRightEigenpair`, and
+  `Matrix.rightEigenvalues`.
+* `Matrix.isQuatLeftEigenpair_eq_isLeftEigenpair`, `Matrix.quatLeftSpectrum_eq_leftEigenvalues`,
+  `Matrix.isQuatRightEigenpair_eq_isRightEigenpair`, `Matrix.quatRightSpectrum_eq_rightEigenvalues`:
+  bridges to the general ring definitions.
 * `Matrix.IsQuatLeftEigenpair.op_smul`, `Matrix.IsQuatLeftEigenpair.eq_of_vec`,
   `Matrix.IsQuatRightEigenpair.op_smul_conj`: right-scaling laws and eigenvalue uniqueness.
 * `Matrix.quatLeftSpectrum_reindex`, `Matrix.quatLeftSpectrum_add_real_smul_one`,
@@ -44,6 +53,11 @@ closed and bounded by `A.quatSpectralNorm`, hence compact.
   `Matrix.isCompact_quatLeftSpectrum`: spectral-norm bound and compactness.
 * `Matrix.exists_quatLeftSpectrum_conj_units_ne`, `Matrix.quatLeftSpectrum_empty_of_isEmpty`,
   `Matrix.quatRightSpectrum_empty_of_isEmpty`: sharpness witnesses.
+
+## References
+
+* Michael Sebek, *Computing Left Eigenvalues of Quaternion Matrices*, arXiv:2603.00018 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,57 +75,93 @@ variable {R n : Type*} [CommRing R] [Fintype n]
 /-- A pair $(\mu, x) \in \mathbb{H}[R] \times (\mathbb{H}[R])^n$ is a **left eigenpair** of
 $A \in M_n(\mathbb{H}[R])$ if $x \neq 0$ and $A x = \mu x$ under left scalar multiplication. -/
 def IsQuatLeftEigenpair (A : Matrix n n ℍ[R]) (μ : ℍ[R]) (x : n → ℍ[R]) : Prop :=
-  x ≠ 0 ∧ A *ᵥ x = μ • x
+  IsLeftEigenpair A x μ
 
 /-- Defining formula for `Matrix.IsQuatLeftEigenpair`. -/
 theorem isQuatLeftEigenpair_def (A : Matrix n n ℍ[R]) (μ : ℍ[R]) (x : n → ℍ[R]) :
-    A.IsQuatLeftEigenpair μ x = (x ≠ 0 ∧ A *ᵥ x = μ • x) := (rfl)
+    A.IsQuatLeftEigenpair μ x = (x ≠ 0 ∧ A *ᵥ x = μ • x) :=
+  isLeftEigenpair_def A x μ
 
 @[simp, grind =]
 theorem isQuatLeftEigenpair_iff {A : Matrix n n ℍ[R]} {μ : ℍ[R]} {x : n → ℍ[R]} :
-    A.IsQuatLeftEigenpair μ x ↔ x ≠ 0 ∧ A *ᵥ x = μ • x := Iff.rfl
+    A.IsQuatLeftEigenpair μ x ↔ x ≠ 0 ∧ A *ᵥ x = μ • x :=
+  isLeftEigenpair_iff A x μ
+
+/-- `Matrix.IsQuatLeftEigenpair` coincides with `Matrix.IsLeftEigenpair` (with vector and
+eigenvalue arguments swapped). -/
+theorem isQuatLeftEigenpair_eq_isLeftEigenpair (A : Matrix n n ℍ[R]) (μ : ℍ[R])
+    (x : n → ℍ[R]) : A.IsQuatLeftEigenpair μ x = A.IsLeftEigenpair x μ := by
+  rfl
 
 /-- The **quaternionic left spectrum** $\sigma_{\mathrm{L}}(A) \subseteq \mathbb{H}[R]$ of
 $A \in M_n(\mathbb{H}[R])$, consisting of all $\mu \in \mathbb{H}[R]$ admitting a left eigenpair
 $(\mu, x)$. -/
 def quatLeftSpectrum (A : Matrix n n ℍ[R]) : Set ℍ[R] :=
-  { μ | ∃ x, A.IsQuatLeftEigenpair μ x }
+  leftEigenvalues A
 
 /-- Defining formula for `Matrix.quatLeftSpectrum`. -/
 theorem quatLeftSpectrum_def (A : Matrix n n ℍ[R]) :
-    A.quatLeftSpectrum = { μ | ∃ x, A.IsQuatLeftEigenpair μ x } := (rfl)
+    A.quatLeftSpectrum = { μ | ∃ x, A.IsQuatLeftEigenpair μ x } :=
+  leftEigenvalues_def A
 
 @[simp, grind =]
 theorem mem_quatLeftSpectrum_iff {A : Matrix n n ℍ[R]} {μ : ℍ[R]} :
-    μ ∈ A.quatLeftSpectrum ↔ ∃ x, A.IsQuatLeftEigenpair μ x := Iff.rfl
+    μ ∈ A.quatLeftSpectrum ↔ ∃ x, A.IsQuatLeftEigenpair μ x :=
+  mem_leftEigenvalues_iff A μ
+
+/-- `Matrix.quatLeftSpectrum` coincides with `Matrix.leftEigenvalues`. -/
+theorem quatLeftSpectrum_eq_leftEigenvalues (A : Matrix n n ℍ[R]) :
+    A.quatLeftSpectrum = A.leftEigenvalues := by
+  rfl
+
+omit [Fintype n] in
+private theorem op_smul_eq_mul_right (x : n → ℍ[R]) (μ : ℍ[R]) :
+    MulOpposite.op μ • x = fun i ↦ x i * μ := by
+  funext i
+  simp [MulOpposite.smul_eq_mul_unop]
 
 /-- A pair $(\mu, x) \in \mathbb{H}[R] \times (\mathbb{H}[R])^n$ is a **right eigenpair** of
-$A \in M_n(\mathbb{H}[R])$ if $x \neq 0$ and $A x = x \mu$ (expressed via `MulOpposite.op μ • x`).
--/
+$A \in M_n(\mathbb{H}[R])$ if $x \neq 0$ and $A x = x \mu$
+(expressed via `MulOpposite.op μ • x`). -/
 def IsQuatRightEigenpair (A : Matrix n n ℍ[R]) (μ : ℍ[R]) (x : n → ℍ[R]) : Prop :=
-  x ≠ 0 ∧ A *ᵥ x = MulOpposite.op μ • x
+  IsRightEigenpair A x μ
 
 /-- Defining formula for `Matrix.IsQuatRightEigenpair`. -/
 theorem isQuatRightEigenpair_def (A : Matrix n n ℍ[R]) (μ : ℍ[R]) (x : n → ℍ[R]) :
-    A.IsQuatRightEigenpair μ x = (x ≠ 0 ∧ A *ᵥ x = MulOpposite.op μ • x) := (rfl)
+    A.IsQuatRightEigenpair μ x = (x ≠ 0 ∧ A *ᵥ x = MulOpposite.op μ • x) := by
+  rw [IsQuatRightEigenpair, isRightEigenpair_def, op_smul_eq_mul_right]
 
 @[simp, grind =]
 theorem isQuatRightEigenpair_iff {A : Matrix n n ℍ[R]} {μ : ℍ[R]} {x : n → ℍ[R]} :
-    A.IsQuatRightEigenpair μ x ↔ x ≠ 0 ∧ A *ᵥ x = MulOpposite.op μ • x := Iff.rfl
+    A.IsQuatRightEigenpair μ x ↔ x ≠ 0 ∧ A *ᵥ x = MulOpposite.op μ • x := by
+  rw [IsQuatRightEigenpair, isRightEigenpair_iff, op_smul_eq_mul_right]
+
+/-- `Matrix.IsQuatRightEigenpair` coincides with `Matrix.IsRightEigenpair` (with vector and
+eigenvalue arguments swapped). -/
+theorem isQuatRightEigenpair_eq_isRightEigenpair (A : Matrix n n ℍ[R]) (μ : ℍ[R])
+    (x : n → ℍ[R]) : A.IsQuatRightEigenpair μ x = A.IsRightEigenpair x μ := by
+  rfl
 
 /-- The **quaternionic right spectrum** $\sigma_{\mathrm{R}}(A) \subseteq \mathbb{H}[R]$ of
 $A \in M_n(\mathbb{H}[R])$, consisting of all $\mu \in \mathbb{H}[R]$ admitting a right eigenpair
 $(\mu, x)$. -/
 def quatRightSpectrum (A : Matrix n n ℍ[R]) : Set ℍ[R] :=
-  { μ | ∃ x, A.IsQuatRightEigenpair μ x }
+  rightEigenvalues A
 
 /-- Defining formula for `Matrix.quatRightSpectrum`. -/
 theorem quatRightSpectrum_def (A : Matrix n n ℍ[R]) :
-    A.quatRightSpectrum = { μ | ∃ x, A.IsQuatRightEigenpair μ x } := (rfl)
+    A.quatRightSpectrum = { μ | ∃ x, A.IsQuatRightEigenpair μ x } :=
+  rightEigenvalues_def A
 
 @[simp, grind =]
 theorem mem_quatRightSpectrum_iff {A : Matrix n n ℍ[R]} {μ : ℍ[R]} :
-    μ ∈ A.quatRightSpectrum ↔ ∃ x, A.IsQuatRightEigenpair μ x := Iff.rfl
+    μ ∈ A.quatRightSpectrum ↔ ∃ x, A.IsQuatRightEigenpair μ x :=
+  mem_rightEigenvalues_iff A μ
+
+/-- `Matrix.quatRightSpectrum` coincides with `Matrix.rightEigenvalues`. -/
+theorem quatRightSpectrum_eq_rightEigenvalues (A : Matrix n n ℍ[R]) :
+    A.quatRightSpectrum = A.rightEigenvalues := by
+  rfl
 
 /-- Simultaneous row-and-column submatrix reindexing by an equivalence preserves
 `Matrix.quatLeftSpectrum`. -/
@@ -120,7 +170,8 @@ theorem quatLeftSpectrum_submatrix_equiv {m : Type*} [Fintype m] (e : m ≃ n)
     (A : Matrix n n ℍ[R]) :
     (A.submatrix e e).quatLeftSpectrum = A.quatLeftSpectrum := by
   ext μ; simp only [mem_quatLeftSpectrum_iff, isQuatLeftEigenpair_iff]
-  refine ⟨fun ⟨x, hx0, hx⟩ ↦ ⟨x ∘ e.symm, ?_, ?_⟩, fun ⟨y, hy0, hy⟩ ↦ ⟨y ∘ e, ?_, ?_⟩⟩
+  refine ⟨fun ⟨x, hx0, hx⟩ ↦ ⟨x ∘ e.symm, ?_, ?_⟩,
+    fun ⟨y, hy0, hy⟩ ↦ ⟨y ∘ e, ?_, ?_⟩⟩
   · exact fun h ↦ hx0 (funext fun j ↦ by simpa using congr_fun h (e j))
   · funext i; have hi := congr_fun hx (e.symm i)
     simp only [submatrix_apply, mulVec, dotProduct, Pi.smul_apply, Function.comp_apply,
@@ -154,7 +205,8 @@ section RealQuatAlgebraic
 
 variable {n : Type*} [Fintype n]
 
-private theorem mulVec_op_smul {m : Type*} (A : Matrix m n ℍ[ℝ]) (x : n → ℍ[ℝ]) (q : ℍ[ℝ]) :
+private theorem mulVec_op_smul {m : Type*} (A : Matrix m n ℍ[ℝ]) (x : n → ℍ[ℝ])
+    (q : ℍ[ℝ]) :
     A *ᵥ (MulOpposite.op q • x) = MulOpposite.op q • (A *ᵥ x) := funext fun i ↦ by
   simp [mulVec, dotProduct, MulOpposite.smul_eq_mul_unop, Finset.sum_mul, mul_assoc]
 
@@ -168,26 +220,26 @@ private theorem op_smul_ne_zero {x : n → ℍ[ℝ]} (hx : x ≠ 0) {q : ℍ[ℝ
 eigenvalue $\mu$: if $A x = \mu x$, then $A (x q) = \mu (x q)$. -/
 theorem IsQuatLeftEigenpair.op_smul {A : Matrix n n ℍ[ℝ]} {μ : ℍ[ℝ]} {x : n → ℍ[ℝ]}
     (h : A.IsQuatLeftEigenpair μ x) {q : ℍ[ℝ]} (hq : q ≠ 0) :
-    A.IsQuatLeftEigenpair μ (MulOpposite.op q • x) :=
-  ⟨op_smul_ne_zero h.1 hq, by
+    A.IsQuatLeftEigenpair μ (MulOpposite.op q • x) := by
+  rw [isQuatLeftEigenpair_iff] at h ⊢
+  exact ⟨op_smul_ne_zero h.1 hq, by
     rw [mulVec_op_smul, h.2]; funext i; simp [MulOpposite.smul_eq_mul_unop, mul_assoc]⟩
 
 /-- A fixed nonzero vector $x \in \mathbb{H}^n$ has at most one left eigenvalue for $A$. -/
-theorem IsQuatLeftEigenpair.eq_of_vec {A : Matrix n n ℍ[ℝ]} {μ ν : ℍ[ℝ]} {x : n → ℍ[ℝ]}
-    (hμ : A.IsQuatLeftEigenpair μ x) (hν : A.IsQuatLeftEigenpair ν x) : μ = ν := by
+theorem IsQuatLeftEigenpair.eq_of_vec {A : Matrix n n ℍ[ℝ]} {μ ν : ℍ[ℝ]}
+    {x : n → ℍ[ℝ]} (hμ : A.IsQuatLeftEigenpair μ x) (hν : A.IsQuatLeftEigenpair ν x) :
+    μ = ν := by
+  rw [isQuatLeftEigenpair_iff] at hμ hν
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hμ.1
   exact mul_right_cancel₀ hi (congr_fun (hμ.2.symm.trans hν.2) i)
 
 /-- Right scaling a right eigenvector $y$ by a nonzero quaternion $q \in \mathbb{H}$ conjugates
 the right eigenvalue: if $A y = y \mu$, then $A (y q) = (y q)(q^{-1} \mu q)$. -/
-theorem IsQuatRightEigenpair.op_smul_conj {A : Matrix n n ℍ[ℝ]} {μ : ℍ[ℝ]} {y : n → ℍ[ℝ]}
-    (h : A.IsQuatRightEigenpair μ y) {q : ℍ[ℝ]} (hq : q ≠ 0) :
-    A.IsQuatRightEigenpair (q⁻¹ * μ * q) (MulOpposite.op q • y) :=
-  ⟨op_smul_ne_zero h.1 hq, by
-    rw [mulVec_op_smul, h.2]; funext i
-    simp only [Pi.smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
-    calc y i * μ * q = y i * (q * q⁻¹) * μ * q := by rw [mul_inv_cancel₀ hq, mul_one]
-      _ = y i * q * (q⁻¹ * μ * q) := by simp only [mul_assoc]⟩
+theorem IsQuatRightEigenpair.op_smul_conj {A : Matrix n n ℍ[ℝ]} {μ : ℍ[ℝ]}
+    {y : n → ℍ[ℝ]} (h : A.IsQuatRightEigenpair μ y) {q : ℍ[ℝ]} (hq : q ≠ 0) :
+    A.IsQuatRightEigenpair (q⁻¹ * μ * q) (MulOpposite.op q • y) := by
+  rw [isQuatRightEigenpair_eq_isRightEigenpair, op_smul_eq_mul_right]
+  exact IsRightEigenpair.smul_right h hq
 
 /-- Shifting $A$ by a real scalar multiple $\alpha I_n$ translates `Matrix.quatLeftSpectrum` by
 $(\alpha : \mathbb{H})$. -/
@@ -195,13 +247,16 @@ theorem quatLeftSpectrum_add_real_smul_one [DecidableEq n] (A : Matrix n n ℍ[�
     (A + α • (1 : Matrix n n ℍ[ℝ])).quatLeftSpectrum =
       (· + (α : ℍ[ℝ])) '' A.quatLeftSpectrum := by
   have hshift : ∀ (μ : ℍ[ℝ]) (x : n → ℍ[ℝ]),
-      (A + α • (1 : Matrix n n ℍ[ℝ])) *ᵥ x = (μ + (α : ℍ[ℝ])) • x ↔ A *ᵥ x = μ • x := fun μ x ↦ by
-    have hone : (α • (1 : Matrix n n ℍ[ℝ])) *ᵥ x = (α : ℍ[ℝ]) • x := funext fun i ↦ by
-      rw [smul_mulVec, one_mulVec, Pi.smul_apply, Algebra.smul_def,
-        Quaternion.algebraMap_def, Pi.smul_apply, smul_eq_mul]
+      (A + α • (1 : Matrix n n ℍ[ℝ])) *ᵥ x = (μ + (α : ℍ[ℝ])) • x ↔
+        A *ᵥ x = μ • x := fun μ x ↦ by
+    have hone : (α • (1 : Matrix n n ℍ[ℝ])) *ᵥ x = (α : ℍ[ℝ]) • x :=
+      funext fun i ↦ by
+        rw [smul_mulVec, one_mulVec, Pi.smul_apply, Algebra.smul_def,
+          Quaternion.algebraMap_def, Pi.smul_apply, smul_eq_mul]
     simp only [add_mulVec, hone, add_smul, add_left_inj]
   ext ν; simp only [mem_quatLeftSpectrum_iff, isQuatLeftEigenpair_iff, Set.mem_image]
-  refine ⟨fun ⟨x, hx0, hx⟩ ↦ ⟨ν - (α : ℍ[ℝ]), ⟨x, hx0, ?_⟩, sub_add_cancel _ _⟩,
+  refine ⟨fun ⟨x, hx0, hx⟩ ↦
+      ⟨ν - (α : ℍ[ℝ]), ⟨x, hx0, ?_⟩, sub_add_cancel _ _⟩,
     fun ⟨μ, ⟨x, hx0, hx⟩, hμ⟩ ↦ ⟨x, hx0, ?_⟩⟩
   · exact (hshift (ν - (α : ℍ[ℝ])) x).mp (by simpa [sub_add_cancel] using hx)
   · subst hμ; exact (hshift μ x).mpr hx
@@ -210,54 +265,23 @@ theorem quatLeftSpectrum_add_real_smul_one [DecidableEq n] (A : Matrix n n ℍ[�
 by $\beta$. -/
 theorem quatLeftSpectrum_real_smul (A : Matrix n n ℍ[ℝ]) {β : ℝ} (hβ : β ≠ 0) :
     (β • A).quatLeftSpectrum = (β • ·) '' A.quatLeftSpectrum := by
-  have hsmul : ∀ (r : ℝ) (x : n → ℍ[ℝ]), (r • A) *ᵥ x = r • (A *ᵥ x) := fun r x ↦ funext fun i ↦ by
-    simp [mulVec, dotProduct, Finset.smul_sum]
+  have hsmul : ∀ (r : ℝ) (x : n → ℍ[ℝ]), (r • A) *ᵥ x = r • (A *ᵥ x) :=
+    fun r x ↦ funext fun i ↦ by simp [mulVec, dotProduct, Finset.smul_sum]
   ext ν; simp only [mem_quatLeftSpectrum_iff, isQuatLeftEigenpair_iff, Set.mem_image]
-  refine ⟨fun ⟨x, hx0, hx⟩ ↦ ⟨β⁻¹ • ν, ⟨x, hx0, ?_⟩, smul_inv_smul₀ hβ ν⟩,
+  refine ⟨fun ⟨x, hx0, hx⟩ ↦
+      ⟨β⁻¹ • ν, ⟨x, hx0, ?_⟩, smul_inv_smul₀ hβ ν⟩,
     fun ⟨μ, ⟨x, hx0, hx⟩, hμ⟩ ↦ ⟨x, hx0, ?_⟩⟩
   · have h1 := congr_arg (β⁻¹ • ·) hx; rw [hsmul, inv_smul_smul₀ hβ] at h1
     rw [h1]; funext i; exact (smul_assoc β⁻¹ ν (x i)).symm
   · subst hμ; rw [hsmul, hx]; funext i; exact (smul_assoc β μ (x i)).symm
 
-private theorem quat_coe_mul (r s : ℝ) : ((r * s : ℝ) : ℍ[ℝ]) = (r : ℍ[ℝ]) * (s : ℍ[ℝ]) :=
-  map_mul (algebraMap ℝ ℍ[ℝ]) r s
-
-private theorem quat_coe_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ) :
-    ((∑ i ∈ s, f i : ℝ) : ℍ[ℝ]) = ∑ i ∈ s, (f i : ℍ[ℝ]) :=
-  map_sum (algebraMap ℝ ℍ[ℝ]) f s
-
-private theorem map_coe_mul_map_coe {m p : Type*} (M : Matrix m n ℝ) (N : Matrix n p ℝ) :
-    M.map Quaternion.coe * N.map Quaternion.coe = (M * N).map Quaternion.coe :=
-  Matrix.ext fun i k ↦ by simp only [Matrix.mul_apply, map_apply, quat_coe_sum, quat_coe_mul]
-
-private theorem map_coe_mulVec_smul {m : Type*} (M : Matrix m n ℝ) (μ : ℍ[ℝ]) (x : n → ℍ[ℝ]) :
-    M.map Quaternion.coe *ᵥ (μ • x) = μ • (M.map Quaternion.coe *ᵥ x) := funext fun i ↦ by
-  simp only [mulVec, dotProduct, map_apply, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [← mul_assoc, ← mul_assoc, ← Quaternion.algebraMap_def, Algebra.commutes]
-
 /-- Similarity by an invertible *real* matrix $S \in (M_n(\mathbb{R}))^{\times}$ preserves
 `Matrix.quatLeftSpectrum`, because real entries lie in the center of $\mathbb{H}$. -/
 theorem quatLeftSpectrum_conj_real_units [DecidableEq n] (A : Matrix n n ℍ[ℝ])
     (S : (Matrix n n ℝ)ˣ) :
-    (((S⁻¹ : (Matrix n n ℝ)ˣ).1.map Quaternion.coe) * A *
-      (S.1.map Quaternion.coe)).quatLeftSpectrum = A.quatLeftSpectrum := by
-  set P : Matrix n n ℍ[ℝ] := S.1.map Quaternion.coe
-  set Q : Matrix n n ℍ[ℝ] := (S⁻¹ : (Matrix n n ℝ)ˣ).1.map Quaternion.coe
-  have hone : (1 : Matrix n n ℝ).map Quaternion.coe = (1 : Matrix n n ℍ[ℝ]) :=
-    Matrix.ext fun i j ↦ by by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
-  have hQP : Q * P = 1 := by rw [map_coe_mul_map_coe, Units.inv_mul, hone]
-  have hPQ : P * Q = 1 := by rw [map_coe_mul_map_coe, Units.mul_inv, hone]
-  ext μ; simp only [mem_quatLeftSpectrum_iff, isQuatLeftEigenpair_iff]
-  refine ⟨fun ⟨y, hy0, hy⟩ ↦ ⟨P *ᵥ y, ?_, ?_⟩, fun ⟨x, hx0, hx⟩ ↦ ⟨Q *ᵥ x, ?_, ?_⟩⟩
-  · exact fun h ↦ hy0 (by rw [← one_mulVec y, ← hQP, ← mulVec_mulVec, h, mulVec_zero])
-  · calc A *ᵥ (P *ᵥ y) = (P * Q) *ᵥ (A *ᵥ (P *ᵥ y)) := by rw [hPQ, one_mulVec]
-      _ = P *ᵥ ((Q * A * P) *ᵥ y) := by simp only [mulVec_mulVec, Matrix.mul_assoc]
-      _ = μ • (P *ᵥ y) := by rw [hy, map_coe_mulVec_smul]
-  · exact fun h ↦ hx0 (by rw [← one_mulVec x, ← hPQ, ← mulVec_mulVec, h, mulVec_zero])
-  · calc (Q * A * P) *ᵥ (Q *ᵥ x)
-        = Q *ᵥ (A *ᵥ ((P * Q) *ᵥ x)) := by simp only [mulVec_mulVec, Matrix.mul_assoc]
-      _ = μ • (Q *ᵥ x) := by rw [hPQ, one_mulVec, hx, map_coe_mulVec_smul]
+    (((S⁻¹ : (Matrix n n ℝ)ˣ).val.map ((↑) : ℝ → ℍ[ℝ])) * A *
+      (S.val.map ((↑) : ℝ → ℍ[ℝ]))).quatLeftSpectrum = A.quatLeftSpectrum :=
+  mem_leftEigenvalues_conj_of_map A S.inv_mul S.mul_inv
 
 /-- The left spectrum of a diagonal quaternionic matrix equals the range of its diagonal. -/
 @[simp, grind =]
@@ -297,9 +321,10 @@ theorem mem_quatLeftSpectrum_iff_det_quatToReal_eq_zero [DecidableEq n]
       rw [vecToReal_mulVec, Quaternion.vecToReal_vecToRealLinearEquiv_symm, hv,
         Quaternion.vecToReal_zero])
 
-/-- A quaternion $\mu \in \mathbb{H}$ lies in `A.quatLeftSpectrum` if and only if $A - \mu I_n$ is
-not a unit in $M_n(\mathbb{H})$. -/
-theorem mem_quatLeftSpectrum_iff_not_isUnit [DecidableEq n] {A : Matrix n n ℍ[ℝ]} {μ : ℍ[ℝ]} :
+/-- A quaternion $\mu \in \mathbb{H}$ lies in `A.quatLeftSpectrum` if and only if $A - \mu I_n$
+is not a unit in $M_n(\mathbb{H})$. -/
+theorem mem_quatLeftSpectrum_iff_not_isUnit [DecidableEq n] {A : Matrix n n ℍ[ℝ]}
+    {μ : ℍ[ℝ]} :
     μ ∈ A.quatLeftSpectrum ↔ ¬ IsUnit (A - Matrix.diagonal (fun _ ↦ μ)) := by
   rw [mem_quatLeftSpectrum_iff_det_quatToReal_eq_zero, ← isUnit_quatToReal_iff,
     Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not]
@@ -323,7 +348,9 @@ theorem quatLeftSpectrum_subset_range_diag_of_upperTriangular [LinearOrder n]
     {A : Matrix n n ℍ[ℝ]} (hA : A.BlockTriangular id) :
     A.quatLeftSpectrum ⊆ Set.range A.diag := by
   classical
-  rintro μ ⟨x, hx0, hx⟩
+  intro μ hμ
+  simp only [mem_quatLeftSpectrum_iff, isQuatLeftEigenpair_iff] at hμ
+  obtain ⟨x, hx0, hx⟩ := hμ
   let S : Finset n := Finset.univ.filter fun j ↦ x j ≠ 0
   have hS : S.Nonempty := by
     obtain ⟨j, hj⟩ := Function.ne_iff.mp hx0
@@ -361,7 +388,6 @@ theorem quatLeftSpectrum_eq_range_diag_of_upperTriangular [LinearOrder n]
   have hblk0 : B.quatToReal.toSquareBlock Prod.snd i₀ = 0 :=
     Matrix.ext fun ⟨⟨a, i⟩, hi⟩ ⟨⟨b, j⟩, hj⟩ ↦ by
       dsimp [toSquareBlock] at hi hj ⊢; subst hi hj
-      change B.quatToReal (a, j) (b, j) = 0
       rw [quatToReal_apply_eq_leftMulMatrix, hBii, map_zero]; rfl
   have : Nonempty {p : Fin 4 × n // p.2 = i₀} := ⟨⟨(0, i₀), rfl⟩⟩
   rw [hblk0, Matrix.det_zero]
@@ -398,8 +424,10 @@ private theorem norm_toLp_quat_smul (μ : ℍ[ℝ]) (x : n → ℍ[ℝ]) :
 $\|\mu\| \le \|A\|_2$ (`Matrix.quatSpectralNorm`). -/
 theorem norm_le_quatSpectralNorm_of_mem_quatLeftSpectrum {A : Matrix n n ℍ[ℝ]} {μ : ℍ[ℝ]}
     (hμ : μ ∈ A.quatLeftSpectrum) : ‖μ‖ ≤ A.quatSpectralNorm := by
+  simp only [mem_quatLeftSpectrum_iff, isQuatLeftEigenpair_iff] at hμ
   obtain ⟨x, hx0, hx⟩ := hμ
-  have hpos : 0 < ‖WithLp.toLp 2 x‖ := norm_pos_iff.mpr fun h ↦ hx0 (WithLp.toLp_injective 2 h)
+  have hpos : 0 < ‖WithLp.toLp 2 x‖ :=
+    norm_pos_iff.mpr fun h ↦ hx0 (WithLp.toLp_injective 2 h)
   have hle := Matrix.norm_mulVec_le_quatSpectralNorm A x
   rw [hx, norm_toLp_quat_smul] at hle; exact le_of_mul_le_mul_right hle hpos
 
@@ -431,11 +459,13 @@ private theorem continuous_quatToReal {m p : Type*} :
 /-- The quaternionic left spectrum `A.quatLeftSpectrum` is closed in $\mathbb{H}$. -/
 theorem isClosed_quatLeftSpectrum (A : Matrix n n ℍ[ℝ]) : IsClosed A.quatLeftSpectrum := by
   classical
-  have hcont : Continuous fun μ : ℍ[ℝ] ↦ (A - Matrix.diagonal (fun _ ↦ μ)).quatToReal.det :=
+  have hcont :
+      Continuous fun μ : ℍ[ℝ] ↦ (A - Matrix.diagonal (fun _ ↦ μ)).quatToReal.det :=
     Continuous.matrix_det (continuous_quatToReal.comp (continuous_const.sub (continuous_matrix
       fun i j ↦ by
         by_cases hij : i = j
-        · subst hij; exact continuous_id.congr fun μ ↦ (diagonal_apply_eq (fun _ : n ↦ μ) i).symm
+        · subst hij
+          exact continuous_id.congr fun μ ↦ (diagonal_apply_eq (fun _ : n ↦ μ) i).symm
         · simpa [diagonal_apply_ne _ hij] using continuous_const)))
   have hset : A.quatLeftSpectrum =
       (fun μ : ℍ[ℝ] ↦ (A - Matrix.diagonal (fun _ ↦ μ)).quatToReal.det) ⁻¹' {0} := by
@@ -455,36 +485,14 @@ end RealQuatAlgebraic
 
 /-- Unlike similarity by invertible real matrices (`Matrix.quatLeftSpectrum_conj_real_units`),
 similarity by a general invertible quaternionic matrix $S \in (M_2(\mathbb{H}))^{\times}$ can
-change `Matrix.quatLeftSpectrum`: taking $A = \mathrm{diag}(\mathbf{i}, 0)$ and
-$S = \mathrm{diag}(\mathbf{j}, 1)$ maps $\sigma_{\mathrm{L}}(A) = \{\mathbf{i}, 0\}$ to
-$\sigma_{\mathrm{L}}(S^{-1} A S) = \{-\mathbf{i}, 0\}$. -/
+change `Matrix.quatLeftSpectrum` (via `Matrix.exists_leftEigenvalues_conj_ne`). -/
 theorem exists_quatLeftSpectrum_conj_units_ne :
     ∃ (A : Matrix (Fin 2) (Fin 2) ℍ[ℝ]) (S : (Matrix (Fin 2) (Fin 2) ℍ[ℝ])ˣ),
-      ((S⁻¹ : (Matrix (Fin 2) (Fin 2) ℍ[ℝ])ˣ).1 * A * S.1).quatLeftSpectrum ≠
+      ((S⁻¹ : (Matrix (Fin 2) (Fin 2) ℍ[ℝ])ˣ).val * A * S.val).quatLeftSpectrum ≠
         A.quatLeftSpectrum := by
-  let qi : ℍ[ℝ] := ⟨0, 1, 0, 0⟩; let qj : ℍ[ℝ] := ⟨0, 0, 1, 0⟩
-  let A : Matrix (Fin 2) (Fin 2) ℍ[ℝ] := Matrix.diagonal ![qi, 0]
-  have hm₁ : qj * (-qj) = 1 := by ext <;> norm_num [qj]
-  have hm₂ : (-qj) * qj = 1 := by ext <;> norm_num [qj]
-  let S : (Matrix (Fin 2) (Fin 2) ℍ[ℝ])ˣ :=
-    ⟨Matrix.diagonal ![qj, 1], Matrix.diagonal ![-qj, 1], by
-      rw [diagonal_mul_diagonal]; exact Matrix.ext fun i j ↦ by
-        by_cases hij : i = j
-        · subst hij; fin_cases i <;> simp [hm₁, Matrix.one_apply_eq]
-        · simp [hij, Matrix.one_apply_ne hij], by
-      rw [diagonal_mul_diagonal]; exact Matrix.ext fun i j ↦ by
-        by_cases hij : i = j
-        · subst hij; fin_cases i <;> simp [hm₂, Matrix.one_apply_eq]
-        · simp [hij, Matrix.one_apply_ne hij]⟩
-  refine ⟨A, S, fun h ↦ ?_⟩
-  have hconj : (S⁻¹ : (Matrix (Fin 2) (Fin 2) ℍ[ℝ])ˣ).1 * A * S.1 = Matrix.diagonal ![-qi, 0] := by
-    change Matrix.diagonal ![-qj, 1] * Matrix.diagonal ![qi, 0] * Matrix.diagonal ![qj, 1] = _
-    rw [diagonal_mul_diagonal, diagonal_mul_diagonal]; congr 1; funext i; fin_cases i
-    · simp only [Fin.zero_eta, Matrix.cons_val_zero]; ext <;> norm_num [qi, qj]
-    · simp
-  have hmem : qi ∈ A.quatLeftSpectrum := by rw [quatLeftSpectrum_diagonal]; exact ⟨0, rfl⟩
-  rw [← h, hconj, quatLeftSpectrum_diagonal] at hmem
-  rcases hmem with ⟨i, hi⟩
-  fin_cases i <;> (have hre := congr_arg QuaternionAlgebra.imI hi; norm_num [qi] at hre)
+  obtain ⟨A, P, _, _, hi, _, hni, _⟩ := exists_leftEigenvalues_conj_ne
+  refine ⟨A, P⁻¹, fun h ↦ hni ?_⟩
+  rw [quatLeftSpectrum_eq_leftEigenvalues, inv_inv] at h
+  exact h.symm ▸ hi
 
 end Matrix

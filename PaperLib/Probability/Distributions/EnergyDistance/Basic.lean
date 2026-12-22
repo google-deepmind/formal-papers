@@ -59,6 +59,8 @@ on real normed spaces.
   J. Amer. Statist. Assoc. 102 (2007), 359–378.
 - G. J. Székely and M. L. Rizzo, *Energy statistics: A class of statistics based on distances*,
   J. Statist. Plann. Inference 143 (2013), 1249–1272.
+* Ian Langmore, *Moment Expansions of the Energy Distance*, arXiv:2505.20647 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

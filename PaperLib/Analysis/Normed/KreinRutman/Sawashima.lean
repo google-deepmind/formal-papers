@@ -51,6 +51,12 @@ operators on real Banach spaces with a total cone:
 * `ContinuousLinearMap.isSemiNonSupportingOp_iff_of_isCompactOperator`
 * `ContinuousLinearMap.isSemiNonSupportingOp_iff_of_finiteDimensional`
 * `ContinuousLinearMap.sawashima_not_mapsTo_finTwo_witness`
+
+## References
+
+* Alberto Cabada, Paula Cambeses-Franco, *Second order periodic boundary value problems with
+  reflection and piecewise constant arguments*, arXiv:2601.13291 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -163,8 +169,8 @@ private lemma real_riesz_projection_mapsTo_and_ascent_one {E : Type*} [NormedAdd
     have hunit_neg : IsUnit (T_N - r • (1 : N →L[ℝ] N)) := by
       let e : N ≃L[ℝ] LinearMap.range ((A : E →ₗ[ℝ] E) ^ p) :=
         { toLinearEquiv := LinearEquiv.ofEq N _ hN_eq_range_p
-          continuous_toFun := continuous_induced_rng.mpr continuous_subtype_val
-          continuous_invFun := continuous_induced_rng.mpr continuous_subtype_val }
+          continuous_toFun := continuous_induced_rng.mpr continuous_subtypeVal
+          continuous_invFun := continuous_induced_rng.mpr continuous_subtypeVal }
       have hconj :
           T_N - r • (1 : N →L[ℝ] N) = e.symm.conjContinuousAlgEquiv (A.restrict hN_inv) := by
         ext ⟨w, hw⟩
@@ -176,7 +182,7 @@ private lemma real_riesz_projection_mapsTo_and_ascent_one {E : Type*} [NormedAdd
     rw [resolventSet, Set.mem_ofPred_eq, hneg]
     exact hunit_neg.neg
   obtain ⟨δ, hδ, hδ_sub⟩ :=
-    Metric.isOpen_iff.mp (spectrum.isOpen_resolventSet T_N) r hr_resN
+    Metric.isOpen_iff.mp (isOpen_resolventSet ℝ T_N) r hr_resN
   let D : E →L[ℝ] E := A ∘L P
   have hDP : D ∘L P = D := by ext x; simp [D, comp_apply, hPP x]
   have hPD : P ∘L D = D := by
@@ -426,7 +432,7 @@ private lemma finiteDimensional_cone_eigenspace_eq_span {E : Type*} [NormedAddCo
   let M : Submodule ℝ E := Module.End.eigenspace T.toLinearMap r
   have hM_fin : FiniteDimensional ℝ M := hT.finiteDimensional_eigenspace hr.ne'
   let K_M : Set M := {y : M | (y : E) ∈ K}
-  have hK_M_closed : IsClosed K_M := hK.1.isClosed.preimage continuous_subtype_val
+  have hK_M_closed : IsClosed K_M := hK.1.isClosed.preimage continuous_subtypeVal
   have hK_M_conv : Convex ℝ K_M := fun _ hx _ hy a b ha hb _ ↦
     hK.1.add_mem (hK.1.smul_mem ha hx) (hK.1.smul_mem hb hy)
   have hK_M_zero : (0 : M) ∈ K_M := hK.1.zero_mem
@@ -438,7 +444,7 @@ private lemma finiteDimensional_cone_eigenspace_eq_span {E : Type*} [NormedAddCo
     show P x ∈ Module.End.eigenspace T.toLinearMap r from hP_range ▸ ⟨x, rfl⟩
   have hP_M_self : ∀ y : M, P_M (y : E) = y := fun y ↦ by
     apply Subtype.ext
-    have hy_ran : (y : E) ∈ P.range := hP_range.symm ▸ y.2
+    have hy_ran : (y : E) ∈ P.range := hP_range.symm ▸ y.property
     obtain ⟨x, hx⟩ := hy_ran
     change P (y : E) = y
     rw [← hx]
@@ -516,7 +522,7 @@ private lemma finiteDimensional_cone_eigenspace_eq_span {E : Type*} [NormedAddCo
     have hψy : ψ (y : E) = 0 := by
       change -f (P_M (y : E)) = 0
       rw [hP_M_self y, hfy0, neg_zero]
-    have hy_eig : T (y : E) = r • (y : E) := Module.End.mem_eigenspace_iff.mp y.2
+    have hy_eig : T (y : E) = r • (y : E) := Module.End.mem_eigenspace_iff.mp y.property
     have hy_coe_ne : (y : E) ≠ 0 := fun h0 ↦ hy_ne (Subtype.ext h0)
     have hy_ns := hSNS.nonSupportPoint_of_eigenvector hr hyK hy_coe_ne hy_eig
     linarith [hy_ns.dual_pos hψK hψ_ne]
@@ -731,7 +737,7 @@ theorem isSemiNonSupportingOp_of_isSimpleSpectralPole {E : Type*} [NormedAddComm
   obtain ⟨H, hH, hdecomp⟩ :=
     LinearPMap.exists_analyticOnNhd_resolvent_eq_simplePole hsp hδ hiso
   have hre_res_eq : ∀ (z : ℝ) (hz : r < z) (y : E),
-      (z : ℂ) ∈ A.resolventSet ∧
+      (z : ℂ) ∈ A.continuousResolventSet ∧
         (A.resolvent (z : ℂ) (TauCeti.Complexification.ofReal y)).re = _root_.resolvent T z y := by
     intro z hz y
     have hz_norm : gelfandRadius T.complexify < ‖(z : ℂ)‖ := by
@@ -739,8 +745,9 @@ theorem isSemiNonSupportingOp_of_isSimpleSpectralPole {E : Type*} [NormedAddComm
       exact hz
     have hz_resC : (z : ℂ) ∈ _root_.resolventSet ℂ T.complexify :=
       (resolvent_eq_tsum_of_gelfandRadius_lt hz_norm).1
-    have hz_resA : (z : ℂ) ∈ A.resolventSet :=
-      (ContinuousLinearMap.mem_resolventSet_toPMap_top_iff T.complexify (z : ℂ)).mpr hz_resC
+    have hz_resA : (z : ℂ) ∈ A.continuousResolventSet :=
+      (ContinuousLinearMap.mem_continuousResolventSet_toPMap_top_iff T.complexify (z : ℂ)).mpr
+        hz_resC
     have hz_resR : z ∈ _root_.resolventSet ℝ T :=
       (resolvent_eq_tsum_of_gelfandRadius_lt
         (by simpa [Real.norm_eq_abs, abs_of_pos (hr.trans hz)] using hz)).1
@@ -989,7 +996,7 @@ theorem isSemiNonSupportingOp_iff_of_finiteDimensional {E : Type*} [NormedAddCom
           rw [resolventSet, Set.mem_ofPred_eq, hneg]
           exact hU.neg
         obtain ⟨δ, hδ, hδ_sub⟩ :=
-          Metric.isOpen_iff.mp (spectrum.isOpen_resolventSet T_N) 0 h0_resN
+          Metric.isOpen_iff.mp (isOpen_resolventSet ℂ T_N) 0 h0_resN
         let Q_N : TauCeti.Complexification E →L[ℂ] N := (1 - P_M).codRestrict N fun x ↦ by
           dsimp only [N, A₀]
           rw [← Submodule.ker_projectionL hc]
@@ -1157,7 +1164,8 @@ theorem sawashima_not_mapsTo_finTwo_witness :
   have h1C : (1 : (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ)).complexify = 1 := by
     ext w <;> simp
   have hTC_sq : T.complexify ^ 2 = (4 : ℂ) • T.complexify + (32 : ℂ) • 1 := by
-    rw [← complexify_pow, hT_sq, complexify_add, complexify_smul, complexify_smul, h1C]
+    rw [← complexify_pow, hT_sq, complexify_add, complexify_smul, complexify_smul, h1C,
+      ← Complex.coe_smul, ← Complex.coe_smul]
     norm_num
   have hTC_apply_sq : ∀ w : TauCeti.Complexification (Fin 2 → ℝ),
       T.complexify (T.complexify w) = (4 : ℂ) • T.complexify w + (32 : ℂ) • w := fun w ↦ by
@@ -1208,10 +1216,10 @@ theorem sawashima_not_mapsTo_finTwo_witness :
         TauCeti.Complexification (Fin 2 → ℝ)) :=
       ⟨⟨1, 0, fun h10 ↦ h11C_ne <| by
         simpa using DFunLike.congr_fun h10 (TauCeti.Complexification.ofReal ![1, 1])⟩⟩
-    obtain ⟨μ, hμ_spec, hμ_nnnorm⟩ := spectrum.exists_nnNorm_eq_spectralRadius T.complexify
-    rw [spectralRadius_complexify_eq_gelfandRadius] at hμ_nnnorm
+    obtain ⟨μ, hμ_spec, hμ_enorm⟩ := spectrum.exists_eNorm_eq_spectralRadius T.complexify
+    rw [spectralRadius_complexify_eq_gelfandRadius] at hμ_enorm
     have hμ_norm : ‖μ‖ = gelfandRadius T := by
-      have h := congrArg ENNReal.toReal hμ_nnnorm
+      have h := congrArg ENNReal.toReal hμ_enorm
       simpa [ENNReal.toReal_ofReal (by linarith : 0 ≤ gelfandRadius T)] using h
     have hμ_cases : μ = 8 ∨ μ = -4 := by
       by_contra hnot

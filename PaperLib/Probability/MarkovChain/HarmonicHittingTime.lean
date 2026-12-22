@@ -58,6 +58,12 @@ Discrete Poisson-Dirichlet potential characterization of mean set hitting times
 * `Matrix.swapMatrixFinTwo_isHarmonicHittingTime`,
   `Matrix.swapMatrixFinTwo_meanSetHittingTime`,
   `Matrix.one_fin_two_meanSetHittingTime_top`.
+
+## References
+
+* Zheng Cao, Benjamin Lu Davis, Wanchaloem Wunkaew, Xinyu Chang, *Elevator Optimization:
+  Application of Spatial Process and Gibbs Random Field Approaches for Dumbwaiter Modeling and
+  Multi-Dumbwaiter Systems*, arXiv:2209.12401 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

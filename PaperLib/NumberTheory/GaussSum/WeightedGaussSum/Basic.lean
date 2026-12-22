@@ -1,12 +1,14 @@
 module
 
-public import PaperLib.NumberTheory.ArithmeticFunction.JordanTotient
 public import PaperLib.NumberTheory.DirichletCharacter.RamanujanSum
 public import Mathlib.NumberTheory.BernoulliPolynomials
+public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
+public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 
 import PaperLib.NumberTheory.BernoulliPolynomial.LerchFourier
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
+import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.DirichletCharacter.Even
 import TauCeti.NumberTheory.LSeries.BoundaryConvergence.DirichletEulerProduct
 import TauCeti.NumberTheory.ZetaValues
@@ -15,8 +17,8 @@ import TauCeti.NumberTheory.ZetaValues
 # Weighted Gauss Sums, Alkan's Identity, Character Orthogonality, and Principal $L$-Values
 
 This module develops shifted and power-weighted Dirichlet Gauss sums, Alkan's binomial-Bernoulli
-$L$-value identity, half-totient parity orthogonality, Jordan totient Euler products, and
-principal-character $L$-values at positive even integers, formalized under standard Lean axioms:
+$L$-value identity, half-totient parity orthogonality, and principal-character $L$-values at
+positive even integers, formalized under standard Lean axioms:
 
 1. **Shifted Gauss and Ramanujan sums**: `PaperLib.DirichletCharacter.gaussSumAt` and
    `PaperLib.ZMod.ramanujanSumAt`, together with integer/natural shift identifications, conjugation
@@ -28,9 +30,8 @@ principal-character $L$-values at positive even integers, formalized under stand
    low-degree evaluations ($r = 1, 2, 3, 4$).
 3. **Parity counts and orthogonality ($k \ge 3$)**: half-totient cardinality counts and parity-split
    orthogonality over even and odd characters modulo $k \ge 3$.
-4. **Jordan totient Euler products & principal $L$-values $L(2m, \chi_0)$**: prime-factor Euler
-   products for `ArithmeticFunction.jordanTotient`,
-   `PaperLib.DirichletCharacter.LFunction_one_two_mul`, and specializations at $2, 4, 6, 8$.
+4. **Principal $L$-values $L(2m, \chi_0)$**: `PaperLib.DirichletCharacter.LFunction_one_two_mul`
+   via `ArithmeticFunction.jordanTotient_eq_prod`, and specializations at $2, 4, 6, 8$.
 
 ## Main definitions
 
@@ -67,17 +68,12 @@ principal-character $L$-values at positive even integers, formalized under stand
   $S(3, \chi) = \frac{3}{2} S(2, \chi)$ reduction.
 - `PaperLib.DirichletCharacter.card_even_eq_totient_div_two`,
   `PaperLib.DirichletCharacter.card_odd_eq_totient_div_two`,
-  `PaperLib.DirichletCharacter.two_mul_card_even_eq_totient`,
   `PaperLib.DirichletCharacter.two_mul_card_odd_eq_totient`,
-  `PaperLib.DirichletCharacter.sum_odd_apply_eq`, `PaperLib.DirichletCharacter.sum_even_apply_eq`,
+  `PaperLib.DirichletCharacter.sum_odd_apply_eq`,
   `PaperLib.DirichletCharacter.sum_odd_mul_star_eq`,
   `PaperLib.DirichletCharacter.sum_even_mul_star_eq`,
   `PaperLib.DirichletCharacter.sum_odd_natCast_mul_star_eq`,
   `PaperLib.DirichletCharacter.sum_even_natCast_mul_star_eq`.
-- `PaperLib.ArithmeticFunction.jordanTotient_cast_eq_pow_mul_prod_primeFactors`,
-  `PaperLib.ArithmeticFunction.jordanTotient_eq_pow_mul_prod_primeFactors`,
-  `PaperLib.ArithmeticFunction.jordanTotient_eq_pow_mul_prod_primeFactors_real`,
-  `PaperLib.ArithmeticFunction.jordanTotient_eq_pow_mul_prod_primeFactors_complex`.
 - `PaperLib.DirichletCharacter.LFunction_one_two_mul`,
   `PaperLib.DirichletCharacter.LFunction_one_two`,
   `PaperLib.DirichletCharacter.LFunction_one_four`,
@@ -99,6 +95,8 @@ principal-character $L$-values at positive even integers, formalized under stand
 - K. Ireland and M. Rosen, *A Classical Introduction to Modern Number Theory*, 2nd ed., Graduate
   Texts in Mathematics **84**, Springer-Verlag, New York, 1990, `ISBN 0-387-97329-X`,
   `doi:10.1007/978-1-4757-2103-4`.
+* Neha Elizabeth Thomas, Arya Chandran, K Vishnu Namboothiri, *On two mean square averages of
+  Dirichlet $L$-function*, arXiv:2102.08844 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,12 +406,12 @@ theorem sum_binom_bernoulli_mul_weightedGaussSum_eq_bernoulli_eval_of_two_le {k 
 
 private lemma sum_Icc_one_fourier_mul_gaussSumAt {k r n : ℕ} [NeZero k]
     (χ : DirichletCharacter ℂ k) :
-    ∑ j ∈ Finset.Icc 1 k, (fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
-        (-1 : ℂ) ^ r * fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
+    ∑ j ∈ Finset.Icc 1 k, (AddCircle.fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
+        (-1 : ℂ) ^ r * AddCircle.fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
         gaussSumAt χ j = (k : ℂ) * (χ (-1) + (-1 : ℂ) ^ r) * χ n := by
-  have hfour (z : ℤ) (j : ℕ) : fourier z (((j : ℝ) / k : ℝ) : UnitAddCircle) =
+  have hfour (z : ℤ) (j : ℕ) : AddCircle.fourier z (((j : ℝ) / k : ℝ) : UnitAddCircle) =
       Complex.exp (2 * π * I * z * j / k) := by
-    simp only [fourier_coe_apply, Complex.ofReal_div, Complex.ofReal_natCast,
+    simp only [AddCircle.fourier_coe_apply, Complex.ofReal_div, Complex.ofReal_natCast,
       Complex.ofReal_one, div_one]; congr 1; ring
   have hexp (m : ℕ) (z : ℤ) : ∑ j ∈ Finset.Icc 1 k, Complex.exp (2 * π * I * z * j / k) *
         (χ m * Complex.exp (2 * π * I * m * j / k)) =
@@ -458,8 +456,8 @@ theorem neg_two_pi_I_pow_div_factorial_mul_sum_bernoulli_eval_gaussSumAt
     rw [← Rat.cast_natCast j, ← Rat.cast_natCast k, ← Rat.cast_div,
       TauCeti.bernoulliFun_ratCast, Complex.ofReal_ratCast]; ring
   have hterm (n : ℕ) : ∑ j ∈ Finset.Icc 1 k, (1 : ℂ) / (n : ℂ) ^ r *
-        (fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
-          (-1 : ℂ) ^ r * fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
+        (AddCircle.fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
+          (-1 : ℂ) ^ r * AddCircle.fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
         gaussSumAt χ j = (k : ℂ) * (χ (-1) + (-1 : ℂ) ^ r) * LSeries.term (χ ·) r n := by
     rcases eq_or_ne n 0 with rfl | hn
     · simp [show r ≠ 0 by omega]
@@ -484,19 +482,21 @@ private lemma two_pi_I_pow_div_factorial_ne_zero (r : ℕ) :
 private lemma lerchFourierSymmSum_eq_fourier_sum (M : ℕ) (x : ℝ) :
     Bernoulli.lerchFourierSymmSum M x =
       -(1 / (2 * (π : ℂ) * I)) * ∑ n ∈ Finset.Icc 1 M, (1 / (n : ℂ)) *
-        (fourier (n : ℤ) (x : UnitAddCircle) +
-          (-1 : ℂ) ^ 1 * fourier (-(n : ℤ)) (x : UnitAddCircle)) := by
+        (AddCircle.fourier (n : ℤ) (x : UnitAddCircle) +
+          (-1 : ℂ) ^ 1 * AddCircle.fourier (-(n : ℤ)) (x : UnitAddCircle)) := by
   rw [Bernoulli.lerchFourierSymmSum_eq_sin_sum, Complex.ofReal_neg, Complex.ofReal_sum,
     ← Finset.sum_neg_distrib, Finset.mul_sum]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
-  have hfpos : fourier (n : ℤ) (x : UnitAddCircle) =
+  have hfpos : AddCircle.fourier (n : ℤ) (x : UnitAddCircle) =
       (Real.cos (2 * π * (n : ℝ) * x) : ℂ) + (Real.sin (2 * π * (n : ℝ) * x) : ℂ) * I := by
-    rw [fourier_coe_apply, show 2 * (π : ℂ) * I * ((n : ℤ) : ℂ) * (x : ℂ) / ((1 : ℝ) : ℂ) =
+    rw [AddCircle.fourier_coe_apply, show 2 * (π : ℂ) * I * ((n : ℤ) : ℂ) * (x : ℂ) /
+        ((1 : ℝ) : ℂ) =
       ((2 * π * (n : ℝ) * x : ℝ) : ℂ) * I by push_cast; ring,
       Complex.exp_mul_I, Complex.ofReal_cos, Complex.ofReal_sin]
-  have hfneg : fourier (-(n : ℤ)) (x : UnitAddCircle) =
+  have hfneg : AddCircle.fourier (-(n : ℤ)) (x : UnitAddCircle) =
       (Real.cos (2 * π * (n : ℝ) * x) : ℂ) - (Real.sin (2 * π * (n : ℝ) * x) : ℂ) * I := by
-    rw [fourier_coe_apply, show 2 * (π : ℂ) * I * ((-(n : ℤ) : ℤ) : ℂ) * (x : ℂ) / ((1 : ℝ) : ℂ) =
+    rw [AddCircle.fourier_coe_apply, show 2 * (π : ℂ) * I * ((-(n : ℤ) : ℤ) : ℂ) * (x : ℂ) /
+        ((1 : ℝ) : ℂ) =
       -((2 * π * (n : ℝ) * x : ℝ) : ℂ) * I by push_cast; ring,
       Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg, Complex.ofReal_cos, Complex.ofReal_sin]
     ring
@@ -528,16 +528,16 @@ private lemma sum_lerchFourierSymmSum_mul_gaussSumAt {k : ℕ} [NeZero k]
   have h1 : ∑ j ∈ Finset.Icc 1 k,
         Bernoulli.lerchFourierSymmSum M ((j : ℝ) / k) * gaussSumAt χ j =
       -(1 / (2 * (π : ℂ) * I)) * ∑ j ∈ Finset.Icc 1 k, ∑ n ∈ Finset.Icc 1 M,
-        (1 / (n : ℂ)) * ((fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
-          (-1 : ℂ) ^ 1 * fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
+        (1 / (n : ℂ)) * ((AddCircle.fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
+          (-1 : ℂ) ^ 1 * AddCircle.fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
             gaussSumAt χ j) := by
     rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [lerchFourierSymmSum_eq_fourier_sum, mul_assoc, Finset.sum_mul]
     exact congrArg (-(1 / (2 * (π : ℂ) * I)) * ·)
       (Finset.sum_congr rfl fun n _ ↦ mul_assoc _ _ _)
   have h2 : ∑ j ∈ Finset.Icc 1 k, ∑ n ∈ Finset.Icc 1 M,
-        (1 / (n : ℂ)) * ((fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
-          (-1 : ℂ) ^ 1 * fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
+        (1 / (n : ℂ)) * ((AddCircle.fourier (n : ℤ) (((j : ℝ) / k : ℝ) : UnitAddCircle) +
+          (-1 : ℂ) ^ 1 * AddCircle.fourier (-(n : ℤ)) (((j : ℝ) / k : ℝ) : UnitAddCircle)) *
             gaussSumAt χ j) =
       ∑ n ∈ Finset.Icc 1 M, (1 / (n : ℂ)) * ((k : ℂ) * (-2 : ℂ) * χ n) := by
     rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun n _ ↦ ?_
@@ -688,8 +688,6 @@ theorem LFunction_four_of_even_ne_one {k : ℕ} [NeZero k] {χ : DirichletCharac
         2 * ∑ j ∈ Finset.Icc 1 (k - 1), (j : ℂ) ^ 2 * gaussSumAt χ j) := by
   have h4 := sum_binom_bernoulli_mul_weightedGaussSum_eq_LFunction χ (r := 4) (by omega)
     (by rw [_root_.DirichletCharacter.Even] at heven; rw [heven]; norm_num)
-  have hb4 : bernoulli 4 = -1 / 30 := by
-    rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
   rw [show 2 * (4 / 2) + 1 = 5 from rfl, Finset.sum_range_succ, Finset.sum_range_succ,
     Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one,
     bernoulli_eq_zero_of_odd (by decide : _root_.Odd 3) (by decide),
@@ -697,7 +695,7 @@ theorem LFunction_four_of_even_ne_one {k : ℕ} [NeZero k] {χ : DirichletCharac
     weightedGaussSum_three_eq_three_div_two_mul_weightedGaussSum_two_of_even_ne_one heven hχ,
     heven, show Nat.choose 4 1 = 4 from rfl, show Nat.choose 4 2 = 6 from rfl,
     show Nat.choose 4 3 = 4 from rfl] at h4
-  norm_num [bernoulli_zero, bernoulli_one, bernoulli_two, hb4] at h4
+  norm_num [bernoulli_zero, bernoulli_one, bernoulli_two, bernoulli_four] at h4
   rw [weightedGaussSum_eq_inv_pow_mul_sum hχ, weightedGaussSum_eq_inv_pow_mul_sum hχ] at h4
   apply mul_left_cancel₀ (by simp [c_nat_ne_zero k] : -((k : ℂ) * 24) / (8 * (π : ℂ) ^ 4) ≠ 0)
   rw [h4]; field_simp [c_nat_ne_zero k, c_pi_ne_zero]; ring
@@ -714,25 +712,10 @@ private lemma two_mul_card_parity_eq_totient {k : ℕ} (hk : 3 ≤ k)
     2 * (Finset.univ.filter P).card = k.totient := by
   have : NeZero k := ⟨by omega⟩
   have : HasEnoughRootsOfUnity ℂ (Monoid.exponent (ZMod k)ˣ) := complex_hasEnoughRootsOfUnity k
-  have hexp1 : Monoid.exponent (ZMod 1)ˣ = 1 :=
-    Nat.dvd_one.mp (Monoid.exponent_dvd_of_forall_pow_eq_one fun _ ↦ Subsingleton.elim _ 1)
-  have : HasEnoughRootsOfUnity ℂ (Monoid.exponent (ZMod 1)ˣ) := by rw [hexp1]; infer_instance
-  have hcard := two_mul_card_apply_neg_one_mul_apply_neg_one_eq
-    (R := ℂ) (a := k) (b := 1) (Or.inl (by omega)) hε
-  rw [Nat.totient_one, mul_one] at hcard
-  have heq : {q : DirichletCharacter ℂ k × DirichletCharacter ℂ 1 //
-      q.1 (-1) * q.2 (-1) = ε} ≃ {χ : DirichletCharacter ℂ k // P χ} :=
-    { toFun := fun q ↦ ⟨q.1.1, (hP q.1.1).mpr (by simpa [modOne_eq_one'] using q.2)⟩
-      invFun := fun χ ↦ ⟨(χ.1, 1), by simpa using (hP χ.1).mp χ.2⟩
-      left_inv := fun ⟨⟨_, ψ⟩, _⟩ ↦ Subtype.ext (Prod.ext rfl (level_one ψ).symm)
-      right_inv := fun ⟨_, _⟩ ↦ rfl }
+  have hcard := two_mul_card_apply_neg_one_eq (R := ℂ) (n := k) (by omega) hε
+  have heq : {χ : DirichletCharacter ℂ k // χ (-1) = ε} ≃ {χ : DirichletCharacter ℂ k // P χ} :=
+    Equiv.subtypeEquivRight fun χ ↦ (hP χ).symm
   rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, ← Nat.card_congr heq]; exact hcard
-
-/-- For $k \ge 3$, twice the count of even characters mod $k$ is $\varphi(k)$. -/
-theorem two_mul_card_even_eq_totient {k : ℕ} (hk : 3 ≤ k)
-    [DecidablePred (Even : DirichletCharacter ℂ k → Prop)] :
-    2 * (Finset.univ.filter (Even : DirichletCharacter ℂ k → Prop)).card = k.totient :=
-  two_mul_card_parity_eq_totient hk Even (Or.inl rfl) fun _ ↦ Iff.rfl
 
 /-- For $k \ge 3$, twice the count of odd characters mod $k$ is $\varphi(k)$. -/
 theorem two_mul_card_odd_eq_totient {k : ℕ} (hk : 3 ≤ k)
@@ -744,7 +727,11 @@ theorem two_mul_card_odd_eq_totient {k : ℕ} (hk : 3 ≤ k)
 theorem card_even_eq_totient_div_two {k : ℕ} (hk : 3 ≤ k)
     [DecidablePred (Even : DirichletCharacter ℂ k → Prop)] :
     (Finset.univ.filter (Even : DirichletCharacter ℂ k → Prop)).card = k.totient / 2 := by
-  have h := two_mul_card_even_eq_totient hk; omega
+  have : HasEnoughRootsOfUnity ℂ (Monoid.exponent (ZMod k)ˣ) := complex_hasEnoughRootsOfUnity k
+  have h := _root_.DirichletCharacter.two_mul_card_even (R := ℂ) (n := k) (by omega)
+  have h' : 2 * (Finset.univ.filter (Even : DirichletCharacter ℂ k → Prop)).card = k.totient := by
+    convert h
+  omega
 
 /-- For $k \ge 3$, the number of odd complex Dirichlet characters mod $k$ is $\varphi(k) / 2$. -/
 theorem card_odd_eq_totient_div_two {k : ℕ} (hk : 3 ≤ k)
@@ -779,14 +766,6 @@ theorem sum_odd_apply_eq {k : ℕ} (hk : 3 ≤ k)
       (if u = 1 then (k.totient : ℂ) / 2 else 0) -
         (if u = -1 then (k.totient : ℂ) / 2 else 0) := by
   rw [sum_parity_apply_eq hk Odd (Or.inr rfl) (fun _ ↦ Iff.rfl) u]; split_ifs <;> ring
-
-/-- Single-argument orthogonality over even complex Dirichlet characters modulo $k \ge 3$. -/
-theorem sum_even_apply_eq {k : ℕ} (hk : 3 ≤ k)
-    [DecidablePred (Even : DirichletCharacter ℂ k → Prop)] (u : ZMod k) :
-    ∑ χ ∈ Finset.univ.filter (Even : DirichletCharacter ℂ k → Prop), χ u =
-      (if u = 1 then (k.totient : ℂ) / 2 else 0) +
-        (if u = -1 then (k.totient : ℂ) / 2 else 0) := by
-  simpa using sum_parity_apply_eq hk Even (Or.inl rfl) (fun _ ↦ Iff.rfl) u
 
 private lemma sum_parity_mul_star_eq {k : ℕ} (hk : 3 ≤ k) (P : DirichletCharacter ℂ k → Prop)
     [DecidablePred P] {ε : ℂ} (hε : ε = 1 ∨ ε = -1)
@@ -874,93 +853,9 @@ theorem sum_even_natCast_mul_star_eq {k : ℕ} (hk : 3 ≤ k)
 
 end ParityOrthogonality
 
-end PaperLib.DirichletCharacter
-
-end
-
-section
-
-open _root_.ArithmeticFunction
-
-namespace PaperLib.ArithmeticFunction
-
-/-! ### Euler product for Jordan's totient -/
-
-section JordanTotientEuler
-
-/-- Euler product $J_s(n) = n^s \prod_{p \mid n} (1 - p^{-s})$ over any field $K$ of char $0$. -/
-theorem jordanTotient_cast_eq_pow_mul_prod_primeFactors {K : Type*} [Field K] [CharZero K]
-    (s : ℕ) {n : ℕ} (hn : n ≠ 0) :
-    (jordanTotient s n : K) = (n : K) ^ s * ∏ p ∈ n.primeFactors, (1 - ((p : K) ^ s)⁻¹) := by
-  have hn_eq : (n : K) ^ s = ∏ p ∈ n.primeFactors, (p : K) ^ (s * n.factorization p) := by
-    conv_lhs => arg 1; arg 1; rw [Nat.prod_primeFactors_pow_factorization hn]
-    rw [Nat.cast_prod, ← Finset.prod_pow]
-    exact Finset.prod_congr rfl fun p _ ↦ by rw [Nat.cast_pow, ← pow_mul, Nat.mul_comm]
-  rw [hn_eq, ← Finset.prod_mul_distrib,
-    (isMultiplicative_jordanTotient s).multiplicative_factorization _ hn, Finsupp.prod,
-    Nat.support_factorization, Nat.cast_prod]
-  refine Finset.prod_congr rfl fun p hp ↦ ?_
-  have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-  have hv_ne : n.factorization p ≠ 0 :=
-    (hp_prime.factorization_pos_of_dvd hn (Nat.dvd_of_mem_primeFactors hp)).ne'
-  rw [jordanTotient_apply_prime_pow hp_prime hv_ne, Nat.cast_mul,
-    Nat.cast_sub (Nat.one_le_pow s p hp_prime.pos), Nat.cast_pow, Nat.cast_pow, Nat.cast_one,
-    show s * n.factorization p = s * (n.factorization p - 1) + s by
-      rw [← Nat.mul_add_one, Nat.sub_add_cancel (Nat.pos_of_ne_zero hv_ne)], pow_add, mul_assoc]
-  congr 1; rw [mul_sub, mul_one, mul_inv_cancel₀ (pow_ne_zero s (Nat.cast_ne_zero.mpr
-    hp_prime.ne_zero))]
-
-/-- Euler product formula for Jordan's totient $J_s(n)$ over $\mathbb{Q}$ for $n \ne 0$. -/
-theorem jordanTotient_eq_pow_mul_prod_primeFactors (s : ℕ) {n : ℕ} (hn : n ≠ 0) :
-    (jordanTotient s n : ℚ) = (n : ℚ) ^ s * ∏ p ∈ n.primeFactors, (1 - ((p : ℚ) ^ s)⁻¹) :=
-  jordanTotient_cast_eq_pow_mul_prod_primeFactors s hn
-
-/-- Euler product formula for Jordan's totient $J_s(n)$ over $\mathbb{R}$ for $n \ne 0$. -/
-theorem jordanTotient_eq_pow_mul_prod_primeFactors_real (s : ℕ) {n : ℕ} (hn : n ≠ 0) :
-    (jordanTotient s n : ℝ) = (n : ℝ) ^ s * ∏ p ∈ n.primeFactors, (1 - ((p : ℝ) ^ s)⁻¹) :=
-  jordanTotient_cast_eq_pow_mul_prod_primeFactors s hn
-
-/-- Euler product formula for Jordan's totient $J_s(n)$ over $\mathbb{C}$ for $n \ne 0$. -/
-theorem jordanTotient_eq_pow_mul_prod_primeFactors_complex (s : ℕ) {n : ℕ} (hn : n ≠ 0) :
-    (jordanTotient s n : ℂ) = (n : ℂ) ^ s * ∏ p ∈ n.primeFactors, (1 - ((p : ℂ) ^ s)⁻¹) :=
-  jordanTotient_cast_eq_pow_mul_prod_primeFactors s hn
-
-end JordanTotientEuler
-
-end PaperLib.ArithmeticFunction
-
-end
-
-section
-
-open _root_.DirichletCharacter
-
-namespace PaperLib.DirichletCharacter
-
 /-! ### Principal-character $L$-values at positive even integers -/
 
 section PrincipalLValues
-
-private lemma bernoulli_four_eq : bernoulli 4 = -1 / 30 := by
-  rw [bernoulli_eq_bernoulli'_of_ne_one (by decide), bernoulli'_four]
-
-private lemma bernoulli_six_eq : bernoulli 6 = 1 / 42 := by
-  have h := sum_bernoulli 7
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, bernoulli_zero,
-    bernoulli_one, bernoulli_two, bernoulli_eq_zero_of_odd (by decide : _root_.Odd 3) (by decide),
-    bernoulli_four_eq, bernoulli_eq_zero_of_odd (by decide : _root_.Odd 5) (by decide),
-    show Nat.choose 7 2 = 21 from rfl, show Nat.choose 7 4 = 35 from rfl] at h
-  norm_num at h; linarith
-
-private lemma bernoulli_eight_eq : bernoulli 8 = -1 / 30 := by
-  have h := sum_bernoulli 9
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, bernoulli_zero,
-    bernoulli_one, bernoulli_two, bernoulli_eq_zero_of_odd (by decide : _root_.Odd 3) (by decide),
-    bernoulli_four_eq, bernoulli_eq_zero_of_odd (by decide : _root_.Odd 5) (by decide),
-    bernoulli_six_eq, bernoulli_eq_zero_of_odd (by decide : _root_.Odd 7) (by decide),
-    show Nat.choose 9 2 = 36 from rfl, show Nat.choose 9 4 = 126 from rfl,
-    show Nat.choose 9 6 = 84 from rfl] at h
-  norm_num at h; linarith
 
 /-- Evaluation of the principal-character Dirichlet $L$-function at $2m$ ($m \ne 0$). -/
 theorem LFunction_one_two_mul {k m : ℕ} [NeZero k] (hm : m ≠ 0) :
@@ -976,8 +871,7 @@ theorem LFunction_one_two_mul {k m : ℕ} [NeZero k] (hm : m ≠ 0) :
     rw [Complex.cpow_neg, show 2 * (m : ℂ) = ((2 * m : ℕ) : ℂ) by push_cast; rfl,
       Complex.cpow_natCast]
   rw [hL, riemannZeta_two_mul_nat hm,
-    PaperLib.ArithmeticFunction.jordanTotient_eq_pow_mul_prod_primeFactors_complex
-      (2 * m) (NeZero.ne k)]
+    ArithmeticFunction.jordanTotient_eq_prod (2 * m) (NeZero.ne k)]
   field_simp [pow_ne_zero (2 * m) c_pi_ne_zero]
 
 /-- Explicit evaluation $\frac{k^2}{\pi^2} L(2, \chi_0) = \frac{J_2(k)}{6}$. -/
@@ -990,21 +884,21 @@ theorem LFunction_one_two {k : ℕ} [NeZero k] : (k : ℂ) ^ 2 / (π : ℂ) ^ 2 
 theorem LFunction_one_four {k : ℕ} [NeZero k] : (k : ℂ) ^ 4 / (π : ℂ) ^ 4 *
     (1 : DirichletCharacter ℂ k).LFunction 4 = (ArithmeticFunction.jordanTotient 4 k : ℂ) / 90 := by
   have h := LFunction_one_two_mul (k := k) (m := 2) (by decide)
-  norm_num [bernoulli_four_eq, Nat.factorial] at h ⊢; exact h.trans (by ring)
+  norm_num [bernoulli_four, Nat.factorial] at h ⊢; exact h.trans (by ring)
 
 /-- Explicit evaluation $\frac{k^6}{\pi^6} L(6, \chi_0) = \frac{J_6(k)}{945}$. -/
 theorem LFunction_one_six {k : ℕ} [NeZero k] : (k : ℂ) ^ 6 / (π : ℂ) ^ 6 *
     (1 : DirichletCharacter ℂ k).LFunction 6 =
     (ArithmeticFunction.jordanTotient 6 k : ℂ) / 945 := by
   have h := LFunction_one_two_mul (k := k) (m := 3) (by decide)
-  norm_num [bernoulli_six_eq, Nat.factorial] at h ⊢; exact h.trans (by ring)
+  norm_num [bernoulli_six, Nat.factorial] at h ⊢; exact h.trans (by ring)
 
 /-- Explicit evaluation $\frac{k^8}{\pi^8} L(8, \chi_0) = \frac{J_8(k)}{9450}$. -/
 theorem LFunction_one_eight {k : ℕ} [NeZero k] : (k : ℂ) ^ 8 / (π : ℂ) ^ 8 *
     (1 : DirichletCharacter ℂ k).LFunction 8 =
     (ArithmeticFunction.jordanTotient 8 k : ℂ) / 9450 := by
   have h := LFunction_one_two_mul (k := k) (m := 4) (by decide)
-  norm_num [bernoulli_eight_eq, Nat.factorial] at h ⊢; exact h.trans (by ring)
+  norm_num [TauCeti.bernoulli_eight, Nat.factorial] at h ⊢; exact h.trans (by ring)
 
 end PrincipalLValues
 

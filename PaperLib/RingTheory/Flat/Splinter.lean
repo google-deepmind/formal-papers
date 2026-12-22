@@ -341,7 +341,7 @@ namespace Ring
 
 /-- `Ring.zModFourParitySubring` is a nontrivial commutative ring (`0 ≠ 1`). -/
 scoped instance nontrivial_zModFourParitySubring : Nontrivial Ring.zModFourParitySubring :=
-  ⟨⟨0, 1, fun h ↦ (by decide : (0 : ZMod 4) ≠ 1) (congrArg (fun x ↦ x.1.1) h)⟩⟩
+  ⟨⟨0, 1, fun h ↦ (by decide : (0 : ZMod 4) ≠ 1) (congrArg (fun x ↦ x.val.1) h)⟩⟩
 
 end Ring
 
@@ -358,10 +358,10 @@ theorem Algebra.not_isLinearlySplit_zModFourParitySubring :
   have habs : a • s = algebraMap Ring.zModFourParitySubring (ZMod 4 × ZMod 4) b := by decide
   have hret : a * φ s = b := by
     rw [← smul_eq_mul, ← map_smul, habs, Algebra.IsLinearlySplit.retraction_algebraMap]
-  have h1 : (2 : ZMod 4) * (φ s).1.1 = 2 := congrArg (fun x ↦ x.1.1) hret
-  have h2 : (2 : ZMod 4) * (φ s).1.2 = 0 := congrArg (fun x ↦ x.1.2) hret
-  have hmem : (2 : ZMod 4) * (φ s).1.1 = 2 * (φ s).1.2 :=
-    Ring.mem_zModFourParitySubring_iff.mp (φ s).2
+  have h1 : (2 : ZMod 4) * (φ s).val.1 = 2 := congrArg (fun x ↦ x.val.1) hret
+  have h2 : (2 : ZMod 4) * (φ s).val.2 = 0 := congrArg (fun x ↦ x.val.2) hret
+  have hmem : (2 : ZMod 4) * (φ s).val.1 = 2 * (φ s).val.2 :=
+    Ring.mem_zModFourParitySubring_iff.mp (φ s).property
   have h20 : (2 : ZMod 4) = 0 := by rw [← h1, hmem, h2]
   exact (by decide : (2 : ZMod 4) ≠ 0) h20
 

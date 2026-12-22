@@ -39,6 +39,11 @@ balance, and spanning-tree normalization for `G`-gain graphs on Serre graphs (`T
   `TauCeti.SerreGraph.IsGainAssignment.switchGain_treePotential_eq_one_of_mem`,
   `TauCeti.SerreGraph.IsGainAssignment.switchGain_treePotential_eq_pathGroupHom_loop`,
   `TauCeti.SerreGraph.IsGainAssignment.isBalanced_iff_forall_notMem_spanningTree`.
+
+## References
+
+* Jack Esson, Eleftherios Kastis, Bernd Schulze, *Orientation-Reversing Crystallographic
+  Rigidity*, arXiv:2502.14392 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,7 +67,7 @@ theorem IsGainAssignment.pathGain_reverse {ψ : Γ.E → G} (hψ : Γ.IsGainAssi
   | nil => simp
   | cons p e ih =>
     rw [Quiver.Path.reverse, pathGain_comp, pathGain_toPath, pathGain_cons, Γ.reverse_val,
-      hψ e.1, ih, mul_inv_rev]
+      hψ e.val, ih, mul_inv_rev]
 
 variable {Γ} in
 /-- Backtrack-homotopic paths have identical path gains under any gain assignment. -/
@@ -358,7 +363,7 @@ private theorem pathGain_switchGain_treePotential_of_subset_tree {ψ : Γ.E → 
   | nil => simp
   | cons p f ih =>
     rw [pathGain_cons, ih fun d hd ↦ hp d (by simp [hd]),
-      hψ.switchGain_treePotential_eq_one_of_mem T v₀ (hp f.1 (by simp)), mul_one]
+      hψ.switchGain_treePotential_eq_one_of_mem T v₀ (hp f.val (by simp)), mul_one]
 
 variable {Γ} in
 /-- Co-tree criterion for global balance: given a spanning tree `T` and base vertex `v₀`, a gain

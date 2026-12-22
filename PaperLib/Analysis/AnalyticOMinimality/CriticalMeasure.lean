@@ -191,8 +191,8 @@ theorem locally_const_on_rolle_level {d n k r : ℕ} {V : Set (Fin d → ℝ)}
     let v : Fin d → ℝ := (v₀ - (K.projectionOnto M hKM v₀ : Fin d → ℝ)) + (z : Fin d → ℝ)
     refine ⟨v, Prod.ext ?_ ?_⟩
     · have h1 : G'_clm.toLinearMap (K.projectionOnto M hKM v₀ : Fin d → ℝ) = 0 :=
-        LinearMap.mem_ker.mp (K.projectionOnto M hKM v₀).2
-      have h2 : G'_clm.toLinearMap (z : Fin d → ℝ) = 0 := LinearMap.mem_ker.mp z.2
+        LinearMap.mem_ker.mp (K.projectionOnto M hKM v₀).property
+      have h2 : G'_clm.toLinearMap (z : Fin d → ℝ) = 0 := LinearMap.mem_ker.mp z.property
       change G'_clm.toLinearMap
         ((v₀ - (K.projectionOnto M hKM v₀ : Fin d → ℝ)) + (z : Fin d → ℝ)) = y
       rw [map_add, map_sub, hv₀, h1, h2, sub_zero, add_zero]
@@ -359,7 +359,7 @@ private lemma isSigmaCompact_image_rolle {d n q k : ℕ} {V : Set (Fin d → ℝ
   let Z : Set (Fin d → ℝ) := {u ∈ V | ∀ j : Fin k, Ψ u ∈ L j}
   have hZ_cl_V : IsClosed (((↑) : V → Fin d → ℝ) ⁻¹' Z) := by
     have hEq : ((↑) : V → Fin d → ℝ) ⁻¹' Z =
-        ⋂ j : Fin k, (fun u : V ↦ (⟨Ψ u.1, hmaps j u.2⟩ : U j)) ⁻¹'
+        ⋂ j : Fin k, (fun u : V ↦ (⟨Ψ u.val, hmaps j u.property⟩ : U j)) ⁻¹'
           (((↑) : U j → Fin n → ℝ) ⁻¹' L j) := by
       ext ⟨u, hu⟩; simp [Z]
     rw [hEq]
@@ -370,7 +370,7 @@ private lemma isSigmaCompact_image_rolle {d n q k : ℕ} {V : Set (Fin d → ℝ
   let ι := {qr : (Fin d → ℚ) × ℚ // 0 < qr.2 ∧
     Metric.closedBall (fun i ↦ (qr.1 i : ℝ)) (qr.2 : ℝ) ⊆ V}
   let B : ι → Set (Fin d → ℝ) :=
-    fun qr ↦ Metric.closedBall (fun i ↦ (qr.1.1 i : ℝ)) (qr.1.2 : ℝ)
+    fun qr ↦ Metric.closedBall (fun i ↦ (qr.val.1 i : ℝ)) (qr.val.2 : ℝ)
   have hV_eq : V = ⋃ qr : ι, B qr := by
     ext u
     constructor
@@ -399,7 +399,7 @@ private lemma isSigmaCompact_image_rolle {d n q k : ℕ} {V : Set (Fin d → ℝ
       simpa [Real.dist_eq] using (hqc i).le
     · rintro hmem
       obtain ⟨qr, hqr⟩ := Set.mem_iUnion.mp hmem
-      exact qr.2.2 hqr
+      exact qr.property.2 hqr
   have hImg_eq : g '' Z = ⋃ qr : ι, g '' (Z ∩ B qr) := by
     rw [← Set.image_iUnion, ← Set.inter_iUnion, ← hV_eq,
       Set.inter_eq_left.mpr (fun _ (hu : _ ∈ Z) ↦ hu.1)]
@@ -408,8 +408,8 @@ private lemma isSigmaCompact_image_rolle {d n q k : ℕ} {V : Set (Fin d → ℝ
   have hcl : IsClosed (Z ∩ B qr) := by
     have hEq : Z ∩ B qr = Fcl ∩ B qr := by
       ext x
-      exact ⟨fun ⟨hxZ, hxB⟩ ↦ ⟨(Set.ext_iff.mp hFcl_eq ⟨x, qr.2.2 hxB⟩).mpr hxZ, hxB⟩,
-        fun ⟨hxF, hxB⟩ ↦ ⟨(Set.ext_iff.mp hFcl_eq ⟨x, qr.2.2 hxB⟩).mp hxF, hxB⟩⟩
+      exact ⟨fun ⟨hxZ, hxB⟩ ↦ ⟨(Set.ext_iff.mp hFcl_eq ⟨x, qr.property.2 hxB⟩).mpr hxZ, hxB⟩,
+        fun ⟨hxF, hxB⟩ ↦ ⟨(Set.ext_iff.mp hFcl_eq ⟨x, qr.property.2 hxB⟩).mp hxF, hxB⟩⟩
     rw [hEq]
     exact hFcl.inter Metric.isClosed_closedBall
   have hcomp : IsCompact (Z ∩ B qr) :=
@@ -606,7 +606,7 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
     · subst hq0
       have hVemp : V = ∅ := by
         by_contra hne
-        obtain ⟨u, hu⟩ := Set.nonempty_iff_ne_empty.mpr hne
+        obtain ⟨u, hu⟩ := Set.ne_empty_iff_nonempty.mp hne
         obtain ⟨c, hc, _⟩ := hcrit u hu
         exact hc (Subsingleton.elim c 0)
       simp [hVemp]
@@ -627,51 +627,53 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
         let eJ : Fin J.card ≃ {i : Fin (q' + 1) // i ∈ J} :=
           (Fintype.equivFinOfCardEq (by simp)).symm
         {u ∈ V |
-          gramDet (fun r : Fin I.card ↦ b (eI r).1 u) ≠ 0 ∧
-          (∀ j : Fin k, gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).1 u) (b j u)) = 0) ∧
-          gramDet (Fin.append (fun r : Fin I.card ↦ b (eI r).1 u)
-            (fun s : Fin J.card ↦ dg (eJ s).1 u)) ≠ 0 ∧
+          gramDet (fun r : Fin I.card ↦ b (eI r).val u) ≠ 0 ∧
+          (∀ j : Fin k, gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).val u) (b j u)) = 0) ∧
+          gramDet (Fin.append (fun r : Fin I.card ↦ b (eI r).val u)
+            (fun s : Fin J.card ↦ dg (eJ s).val u)) ≠ 0 ∧
           (∀ i : Fin (q' + 1), gramDet (Fin.snoc
-            (Fin.append (fun r : Fin I.card ↦ b (eI r).1 u) (fun s : Fin J.card ↦ dg (eJ s).1 u))
+            (Fin.append (fun r : Fin I.card ↦ b (eI r).val u) (fun s : Fin J.card ↦ dg
+                (eJ s).val u))
             (dg i u)) = 0)}
       have hS_def : ∀ p : Finset (Fin k) × Finset (Fin (q' + 1)), D.IsDefinable (S_IJ p) := by
         rintro ⟨I, J⟩
         let eI : Fin I.card ≃ {j : Fin k // j ∈ I} := (Fintype.equivFinOfCardEq (by simp)).symm
         let eJ : Fin J.card ≃ {i : Fin (q' + 1) // i ∈ J} :=
           (Fintype.equivFinOfCardEq (by simp)).symm
-        have h1 : D.IsDefinable {u ∈ V | gramDet (fun r : Fin I.card ↦ b (eI r).1 u) ≠ 0} :=
+        have h1 : D.IsDefinable {u ∈ V | gramDet (fun r : Fin I.card ↦ b (eI r).val u) ≠ 0} :=
           (hV_def.sdiff (OMinimalStructure.IsDefinable.eq_fun
-            (isDefinableFun_gramDet hV_def fun r t ↦ hb_def (eI r).1 t)
+            (isDefinableFun_gramDet hV_def fun r t ↦ hb_def (eI r).val t)
             (OMinimalStructure.IsDefinableFun.const hV_def 0))).of_eq (Set.ext fun u ↦ by
               simp only [Set.mem_sdiff, mem_ofPred_eq, not_and]; tauto)
         have h2 : D.IsDefinable (⋂ j : Fin k, {u ∈ V |
-            gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).1 u) (b j u)) = 0}) :=
+            gramDet (Fin.snoc (fun r : Fin I.card ↦ b (eI r).val u) (b j u)) = 0}) :=
           OMinimalStructure.IsDefinable.iInter_fin fun j ↦
             OMinimalStructure.IsDefinable.eq_fun
               (isDefinableFun_gramDet hV_def fun r t ↦
                 Fin.lastCases ((hb_def j t).congr fun u _ ↦ by simp)
-                  (fun r' ↦ (hb_def (eI r').1 t).congr fun u _ ↦ by simp) r)
+                  (fun r' ↦ (hb_def (eI r').val t).congr fun u _ ↦ by simp) r)
               (OMinimalStructure.IsDefinableFun.const hV_def 0)
         have h3 : D.IsDefinable {u ∈ V |
-            gramDet (Fin.append (fun r : Fin I.card ↦ b (eI r).1 u)
-              (fun s : Fin J.card ↦ dg (eJ s).1 u)) ≠ 0} :=
+            gramDet (Fin.append (fun r : Fin I.card ↦ b (eI r).val u)
+              (fun s : Fin J.card ↦ dg (eJ s).val u)) ≠ 0} :=
           (hV_def.sdiff (OMinimalStructure.IsDefinable.eq_fun
             (isDefinableFun_gramDet hV_def fun idx t ↦
-              Fin.addCases (fun r ↦ (hb_def (eI r).1 t).congr fun u _ ↦ by simp)
-                (fun s ↦ (hdg_def (eJ s).1 t).congr fun u _ ↦ by simp) idx)
+              Fin.addCases (fun r ↦ (hb_def (eI r).val t).congr fun u _ ↦ by simp)
+                (fun s ↦ (hdg_def (eJ s).val t).congr fun u _ ↦ by simp) idx)
             (OMinimalStructure.IsDefinableFun.const hV_def 0))).of_eq (Set.ext fun u ↦ by
               simp only [Set.mem_sdiff, mem_ofPred_eq, not_and]; tauto)
         have h4 : D.IsDefinable (⋂ i : Fin (q' + 1), {u ∈ V | gramDet (Fin.snoc
-            (Fin.append (fun r : Fin I.card ↦ b (eI r).1 u) (fun s : Fin J.card ↦ dg (eJ s).1 u))
+            (Fin.append (fun r : Fin I.card ↦ b (eI r).val u) (fun s : Fin J.card ↦ dg
+                (eJ s).val u))
             (dg i u)) = 0}) :=
           OMinimalStructure.IsDefinable.iInter_fin fun i ↦
             OMinimalStructure.IsDefinable.eq_fun
               (isDefinableFun_gramDet hV_def fun idx t ↦
                 Fin.lastCases ((hdg_def i t).congr fun u _ ↦ by simp) (fun idx' ↦
                   Fin.addCases
-                    (fun r ↦ (hb_def (eI r).1 t).congr fun u _ ↦ by
+                    (fun r ↦ (hb_def (eI r).val t).congr fun u _ ↦ by
                       rw [Fin.snoc_castSucc, Fin.append_left])
-                    (fun s ↦ (hdg_def (eJ s).1 t).congr fun u _ ↦ by
+                    (fun s ↦ (hdg_def (eJ s).val t).congr fun u _ ↦ by
                       rw [Fin.snoc_castSucc, Fin.append_right]) idx') idx)
               (OMinimalStructure.IsDefinableFun.const hV_def 0)
         exact (((h1.inter h2).inter h3).inter h4).of_eq (Set.ext fun u ↦ by
@@ -686,60 +688,61 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
         intro u huV
         -- Pick maximal `I ⊆ Fin k` with `{b j u | j ∈ I}` linearly independent.
         let goodI : Finset (Finset (Fin k)) :=
-          Finset.univ.filter fun I ↦ LinearIndependent ℝ (fun r : I ↦ b r.1 u)
+          Finset.univ.filter fun I ↦ LinearIndependent ℝ (fun r : I ↦ b r.val u)
         have hgoodI_ne : goodI.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           linearIndependent_empty_type⟩⟩
         obtain ⟨I, hI_mem, hI_max⟩ := goodI.exists_max_image Finset.card hgoodI_ne
-        have hI_li : LinearIndependent ℝ (fun r : I ↦ b r.1 u) := (Finset.mem_filter.mp hI_mem).2
+        have hI_li : LinearIndependent ℝ (fun r : I ↦ b r.val u) := (Finset.mem_filter.mp hI_mem).2
         -- Pick maximal `J ⊆ Fin (q' + 1)` with `{b j u | j ∈ I} ∪ {dg i u | i ∈ J}` independent.
         let goodJ : Finset (Finset (Fin (q' + 1))) :=
           Finset.univ.filter fun J ↦
-            LinearIndependent ℝ (Sum.elim (fun r : I ↦ b r.1 u) (fun s : J ↦ dg s.1 u))
+            LinearIndependent ℝ (Sum.elim (fun r : I ↦ b r.val u) (fun s : J ↦ dg s.val u))
         have hgoodJ_ne : goodJ.Nonempty := by
           refine ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
           rw [Fintype.linearIndependent_iff]
           intro c hc
-          have hsum : ∑ r : I, c (Sum.inl r) • b r.1 u = 0 := by
+          have hsum : ∑ r : I, c (Sum.inl r) • b r.val u = 0 := by
             simpa [Fintype.sum_sum_type] using hc
           rintro (r | ⟨s, hs⟩)
           · exact Fintype.linearIndependent_iff.mp hI_li _ hsum r
           · exact False.elim (Finset.notMem_empty s hs)
         obtain ⟨J, hJ_mem, hJ_max⟩ := goodJ.exists_max_image Finset.card hgoodJ_ne
-        have hJ_li : LinearIndependent ℝ (Sum.elim (fun r : I ↦ b r.1 u) (fun s : J ↦ dg s.1 u)) :=
+        have hJ_li : LinearIndependent ℝ (Sum.elim (fun r : I ↦ b r.val u)
+            (fun s : J ↦ dg s.val u)) :=
           (Finset.mem_filter.mp hJ_mem).2
         refine Set.mem_iUnion.mpr ⟨(I, J), huV, ?_, ?_, ?_, ?_⟩
         · let eI : Fin I.card ≃ {j : Fin k // j ∈ I} := (Fintype.equivFinOfCardEq (by simp)).symm
           exact (linearIndependent_iff_gramDet_ne_zero _).mp (hI_li.comp eI eI.injective)
         · intro j
           let eI : Fin I.card ≃ {j : Fin k // j ∈ I} := (Fintype.equivFinOfCardEq (by simp)).symm
-          have hliI : LinearIndependent ℝ (fun r : Fin I.card ↦ b (eI r).1 u) :=
+          have hliI : LinearIndependent ℝ (fun r : Fin I.card ↦ b (eI r).val u) :=
             hI_li.comp eI eI.injective
           rw [← mem_span_iff_gramDet_snoc_eq_zero hliI]
           by_cases hjI : j ∈ I
           · exact Submodule.subset_span ⟨eI.symm ⟨j, hjI⟩, by simp⟩
           · by_contra hnot
-            have hins_li : LinearIndependent ℝ (fun r : ↥(insert j I) ↦ b r.1 u) := by
+            have hins_li : LinearIndependent ℝ (fun r : ↥(insert j I) ↦ b r.val u) := by
               rw [Fintype.linearIndependent_iff]
               intro c hc
               have hsum : c ⟨j, Finset.mem_insert_self j I⟩ • b j u +
-                  ∑ r : I, c ⟨r.1, Finset.mem_insert_of_mem r.2⟩ • b r.1 u = 0 := by
+                  ∑ r : I, c ⟨r.val, Finset.mem_insert_of_mem r.property⟩ • b r.val u = 0 := by
                 have hcard := Finset.sum_insert (s := I) (a := j) hjI
                   (f := fun x ↦ if hx : x ∈ insert j I then c ⟨x, hx⟩ • b x u else 0)
-                have hlhs : ∑ r : ↥(insert j I), c r • b r.1 u =
+                have hlhs : ∑ r : ↥(insert j I), c r • b r.val u =
                     ∑ x ∈ insert j I, if hx : x ∈ insert j I then c ⟨x, hx⟩ • b x u else 0 := by
                   rw [← Finset.sum_attach (insert j I)]
-                  exact Finset.sum_congr rfl fun r _ ↦ by simp [r.2]
-                have hrhs : ∑ r : I, c ⟨r.1, Finset.mem_insert_of_mem r.2⟩ • b r.1 u =
+                  exact Finset.sum_congr rfl fun r _ ↦ by simp [r.property]
+                have hrhs : ∑ r : I, c ⟨r.val, Finset.mem_insert_of_mem r.property⟩ • b r.val u =
                     ∑ x ∈ I, if hx : x ∈ insert j I then c ⟨x, hx⟩ • b x u else 0 := by
                   rw [← Finset.sum_attach I]
-                  exact Finset.sum_congr rfl fun r _ ↦ by simp [Finset.mem_insert_of_mem r.2]
+                  exact Finset.sum_congr rfl fun r _ ↦ by simp [Finset.mem_insert_of_mem r.property]
                 rw [hlhs, hcard, ← hrhs] at hc
                 simpa [Finset.mem_insert_self] using hc
               have hcj0 : c ⟨j, Finset.mem_insert_self j I⟩ = 0 := by
                 by_contra hne
                 apply hnot
                 have h1 : c ⟨j, Finset.mem_insert_self j I⟩ • b j u =
-                    -(∑ r : I, c ⟨r.1, Finset.mem_insert_of_mem r.2⟩ • b r.1 u) :=
+                    -(∑ r : I, c ⟨r.val, Finset.mem_insert_of_mem r.property⟩ • b r.val u) :=
                   eq_neg_of_add_eq_zero_left hsum
                 have h2 := congrArg ((c ⟨j, Finset.mem_insert_self j I⟩)⁻¹ • ·) h1
                 rw [inv_smul_smul₀ hne] at h2
@@ -761,9 +764,9 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
             (Fintype.equivFinOfCardEq (by simp)).symm
           let eSum : Fin (I.card + J.card) ≃ {j : Fin k // j ∈ I} ⊕ {i : Fin (q' + 1) // i ∈ J} :=
             finSumFinEquiv.symm.trans (Equiv.sumCongr eI eJ)
-          have hcomp : Fin.append (fun r : Fin I.card ↦ b (eI r).1 u)
-              (fun s : Fin J.card ↦ dg (eJ s).1 u) =
-              Sum.elim (fun r : I ↦ b r.1 u) (fun s : J ↦ dg s.1 u) ∘ eSum := by
+          have hcomp : Fin.append (fun r : Fin I.card ↦ b (eI r).val u)
+              (fun s : Fin J.card ↦ dg (eJ s).val u) =
+              Sum.elim (fun r : I ↦ b r.val u) (fun s : J ↦ dg s.val u) ∘ eSum := by
             funext idx
             refine Fin.addCases (fun r ↦ ?_) (fun s ↦ ?_) idx <;> simp [eSum]
           rw [hcomp]
@@ -774,37 +777,39 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
             (Fintype.equivFinOfCardEq (by simp)).symm
           let eSum : Fin (I.card + J.card) ≃ {j : Fin k // j ∈ I} ⊕ {i : Fin (q' + 1) // i ∈ J} :=
             finSumFinEquiv.symm.trans (Equiv.sumCongr eI eJ)
-          have hcomp : Fin.append (fun r : Fin I.card ↦ b (eI r).1 u)
-              (fun s : Fin J.card ↦ dg (eJ s).1 u) =
-              Sum.elim (fun r : I ↦ b r.1 u) (fun s : J ↦ dg s.1 u) ∘ eSum := by
+          have hcomp : Fin.append (fun r : Fin I.card ↦ b (eI r).val u)
+              (fun s : Fin J.card ↦ dg (eJ s).val u) =
+              Sum.elim (fun r : I ↦ b r.val u) (fun s : J ↦ dg s.val u) ∘ eSum := by
             funext idx
             refine Fin.addCases (fun r ↦ ?_) (fun s ↦ ?_) idx <;> simp [eSum]
-          have hliIJ : LinearIndependent ℝ (Fin.append (fun r : Fin I.card ↦ b (eI r).1 u)
-              (fun s : Fin J.card ↦ dg (eJ s).1 u)) := by
+          have hliIJ : LinearIndependent ℝ (Fin.append (fun r : Fin I.card ↦ b (eI r).val u)
+              (fun s : Fin J.card ↦ dg (eJ s).val u)) := by
             rw [hcomp]; exact hJ_li.comp eSum eSum.injective
           rw [← mem_span_iff_gramDet_snoc_eq_zero hliIJ]
           by_cases hiJ : i ∈ J
           · exact Submodule.subset_span ⟨Fin.natAdd I.card (eJ.symm ⟨i, hiJ⟩), by simp⟩
           · by_contra hnot
             have hins_li : LinearIndependent ℝ
-                (Sum.elim (fun r : I ↦ b r.1 u) (fun s : ↥(insert i J) ↦ dg s.1 u)) := by
+                (Sum.elim (fun r : I ↦ b r.val u) (fun s : ↥(insert i J) ↦ dg s.val u)) := by
               rw [Fintype.linearIndependent_iff]
               intro c hc
               rw [Fintype.sum_sum_type] at hc
-              have hsplit : ∑ s : ↥(insert i J), c (Sum.inr s) • dg s.1 u =
+              have hsplit : ∑ s : ↥(insert i J), c (Sum.inr s) • dg s.val u =
                   c (Sum.inr ⟨i, Finset.mem_insert_self i J⟩) • dg i u +
-                  ∑ s : J, c (Sum.inr ⟨s.1, Finset.mem_insert_of_mem s.2⟩) • dg s.1 u := by
+                  ∑ s : J, c
+                    (Sum.inr ⟨s.val, Finset.mem_insert_of_mem s.property⟩) • dg s.val u := by
                 have hcard := Finset.sum_insert (s := J) (a := i) hiJ
                   (f := fun x ↦ if hx : x ∈ insert i J then c (Sum.inr ⟨x, hx⟩) • dg x u else 0)
-                have hlhs : ∑ s : ↥(insert i J), c (Sum.inr s) • dg s.1 u =
+                have hlhs : ∑ s : ↥(insert i J), c (Sum.inr s) • dg s.val u =
                     ∑ x ∈ insert i J, if hx : x ∈ insert i J then
                       c (Sum.inr ⟨x, hx⟩) • dg x u else 0 := by
                   rw [← Finset.sum_attach (insert i J)]
-                  exact Finset.sum_congr rfl fun s _ ↦ by simp [s.2]
-                have hrhs : ∑ s : J, c (Sum.inr ⟨s.1, Finset.mem_insert_of_mem s.2⟩) • dg s.1 u =
+                  exact Finset.sum_congr rfl fun s _ ↦ by simp [s.property]
+                have hrhs : ∑ s : J, c
+                    (Sum.inr ⟨s.val, Finset.mem_insert_of_mem s.property⟩) • dg s.val u =
                     ∑ x ∈ J, if hx : x ∈ insert i J then c (Sum.inr ⟨x, hx⟩) • dg x u else 0 := by
                   rw [← Finset.sum_attach J]
-                  exact Finset.sum_congr rfl fun s _ ↦ by simp [Finset.mem_insert_of_mem s.2]
+                  exact Finset.sum_congr rfl fun s _ ↦ by simp [Finset.mem_insert_of_mem s.property]
                 rw [hlhs, hcard, ← hrhs]
                 simp
               simp only [Sum.elim_inl, Sum.elim_inr] at hc
@@ -813,12 +818,14 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
                 by_contra hne
                 apply hnot
                 have h1 : c (Sum.inr ⟨i, Finset.mem_insert_self i J⟩) • dg i u =
-                    -(∑ r : I, c (Sum.inl r) • b r.1 u +
-                      ∑ s : J, c (Sum.inr ⟨s.1, Finset.mem_insert_of_mem s.2⟩) • dg s.1 u) := by
+                    -(∑ r : I, c (Sum.inl r) • b r.val u +
+                      ∑ s : J, c (Sum.inr ⟨s.val, Finset.mem_insert_of_mem s.property⟩) • dg s.val
+                          u) := by
                   have : c (Sum.inr ⟨i, Finset.mem_insert_self i J⟩) • dg i u +
-                      (∑ r : I, c (Sum.inl r) • b r.1 u +
+                      (∑ r : I, c (Sum.inl r) • b r.val u +
                         ∑ s : J,
-                          c (Sum.inr ⟨s.1, Finset.mem_insert_of_mem s.2⟩) • dg s.1 u) = 0 := by
+                          c (Sum.inr ⟨s.val, Finset.mem_insert_of_mem s.property⟩) • dg s.val u) =
+                              0 := by
                     rw [← hc]; abel
                   exact eq_neg_of_add_eq_zero_left this
                 have h2 := congrArg ((c (Sum.inr ⟨i, Finset.mem_insert_self i J⟩))⁻¹ • ·) h1
@@ -832,8 +839,8 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
               rw [hci0, zero_smul, zero_add] at hc
               have hsum' : ∑ z : I ⊕ J,
                   (Sum.elim (fun r ↦ c (Sum.inl r))
-                    (fun s ↦ c (Sum.inr ⟨s.1, Finset.mem_insert_of_mem s.2⟩)) z) •
-                  Sum.elim (fun r : I ↦ b r.1 u) (fun s : J ↦ dg s.1 u) z = 0 := by
+                    (fun s ↦ c (Sum.inr ⟨s.val, Finset.mem_insert_of_mem s.property⟩)) z) •
+                  Sum.elim (fun r : I ↦ b r.val u) (fun s : J ↦ dg s.val u) z = 0 := by
                 simpa [Fintype.sum_sum_type] using hc
               have hrest := Fintype.linearIndependent_iff.mp hJ_li _ hsum'
               rintro (r | ⟨x, hx⟩)
@@ -950,13 +957,13 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
                 (Fintype.equivFinOfCardEq (by simp)).symm
               let eJ : Fin J.card ≃ {i : Fin (q' + 1) // i ∈ J} :=
                 (Fintype.equivFinOfCardEq (by simp)).symm
-              have hliI : LinearIndependent ℝ (fun r : Fin I.card ↦ b (eI r).1 u₀) :=
+              have hliI : LinearIndependent ℝ (fun r : Fin I.card ↦ b (eI r).val u₀) :=
                 (linearIndependent_iff_gramDet_ne_zero _).mpr hu₀S.2.1
-              have hliIJ : LinearIndependent ℝ (Fin.append (fun r : Fin I.card ↦ b (eI r).1 u₀)
-                  (fun s : Fin J.card ↦ dg (eJ s).1 u₀)) :=
+              have hliIJ : LinearIndependent ℝ (Fin.append (fun r : Fin I.card ↦ b (eI r).val u₀)
+                  (fun s : Fin J.card ↦ dg (eJ s).val u₀)) :=
                 (linearIndependent_iff_gramDet_ne_zero _).mpr hu₀S.2.2.2.1
               have hspan_I : Submodule.span ℝ (Set.range fun j : Fin k ↦ b j u₀) ≤
-                  Submodule.span ℝ (Set.range fun r : Fin I.card ↦ b (eI r).1 u₀) := by
+                  Submodule.span ℝ (Set.range fun r : Fin I.card ↦ b (eI r).val u₀) := by
                 refine Submodule.span_le.mpr ?_
                 rintro _ ⟨j, rfl⟩
                 exact (mem_span_iff_gramDet_snoc_eq_zero hliI _).mpr (hu₀S.2.2.1 j)
@@ -964,15 +971,15 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
               rw [Submodule.mem_span_range_iff_exists_fun] at hmemI
               obtain ⟨α, hα⟩ := hmemI
               let coeff : Fin (I.card + J.card) → ℝ :=
-                Fin.append α (fun s ↦ -c (eJ s).1)
+                Fin.append α (fun s ↦ -c (eJ s).val)
               have hsum0 : ∑ z : Fin (I.card + J.card), coeff z •
-                  Fin.append (fun r : Fin I.card ↦ b (eI r).1 u₀)
-                    (fun s : Fin J.card ↦ dg (eJ s).1 u₀) z = 0 := by
+                  Fin.append (fun r : Fin I.card ↦ b (eI r).val u₀)
+                    (fun s : Fin J.card ↦ dg (eJ s).val u₀) z = 0 := by
                 rw [Fin.sum_univ_add]
-                have h1 : ∑ r : Fin I.card, coeff (Fin.castAdd J.card r) • b (eI r).1 u₀ =
+                have h1 : ∑ r : Fin I.card, coeff (Fin.castAdd J.card r) • b (eI r).val u₀ =
                     ∑ i : Fin (q' + 1), c i • dg i u₀ := by
                   simpa [coeff] using hα
-                have h2 : ∑ s : Fin J.card, coeff (Fin.natAdd I.card s) • dg (eJ s).1 u₀ =
+                have h2 : ∑ s : Fin J.card, coeff (Fin.natAdd I.card s) • dg (eJ s).val u₀ =
                     -(∑ i : Fin (q' + 1), c i • dg i u₀) := by
                   simp only [coeff, Fin.append_right, neg_smul, Finset.sum_neg_distrib]
                   congr 1
@@ -996,14 +1003,14 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
               (Fintype.equivFinOfCardEq (by simp)).symm
             let eJ : Fin J.card ≃ {i : Fin (q' + 1) // i ∈ J} :=
               (Fintype.equivFinOfCardEq (by simp)).symm
-            let hmap : (Fin d → ℝ) → Fin J.card → ℝ := fun u s ↦ g u (eJ s).1
+            let hmap : (Fin d → ℝ) → Fin J.card → ℝ := fun u s ↦ g u (eJ s).val
             let cvec : Fin J.card → ℝ := fun s ↦
-              Fin.insertNth (α := fun _ ↦ ℝ) l (0 : ℝ) y_rest (eJ s).1
+              Fin.insertNth (α := fun _ ↦ ℝ) l (0 : ℝ) y_rest (eJ s).val
             let SF : Set (Fin d → ℝ) := {u ∈ C | hmap u = cvec}
             have hSF_def : D.IsDefinable SF := by
               have hC_def := hC_sm.isDefinable
               have hEq : SF = C ∩ ⋂ s : Fin J.card,
-                  {u ∈ C | g u (eJ s).1 = cvec s} := by
+                  {u ∈ C | g u (eJ s).val = cvec s} := by
                 ext u
                 simp only [SF, hmap, Set.mem_inter_iff, Set.mem_iInter, Set.mem_ofPred_eq,
                   funext_iff]
@@ -1012,7 +1019,7 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
               rw [hEq]
               refine hC_def.inter (OMinimalStructure.IsDefinable.iInter_fin fun s ↦ ?_)
               exact OMinimalStructure.IsDefinable.eq_fun
-                ((hg_def.2 (eJ s).1).restrict hC_def hC_subV)
+                ((hg_def.2 (eJ s).val).restrict hC_def hC_subV)
                 (OMinimalStructure.IsDefinableFun.const hC_def (cvec s))
             obtain ⟨NF, hNF⟩ := hasBoundedComponents_rolle_level hSF_def
               (fun _ hu ↦ hC_subV hu.1) hΨ_def hU_def hU_open ha_def ha_cd ha_nz hL
@@ -1024,7 +1031,7 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
               have hΓ_sub : Γ ⊆ Fset := connectedComponentIn_subset Fset p₀
               have hclopen : IsClopen (((↑) : Γ → Fin d → ℝ) ⁻¹' {x | g x l = g p₀ l}) := by
                 constructor
-                · have hcont : Continuous (fun x : Γ ↦ g x.1 l) :=
+                · have hcont : Continuous (fun x : Γ ↦ g x.val l) :=
                     ((continuousOn_pi.mp (hg_cd.continuousOn.mono hC_subV) l).mono
                       fun x hx ↦ (hΓ_sub hx).1.1).domRestrict
                   exact isClosed_eq hcont continuous_const
@@ -1032,24 +1039,24 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
                   intro ⟨p, hpΓ⟩ hpeq
                   have hpF : p ∈ Fset := hΓ_sub hpΓ
                   obtain ⟨W, hW_open, hWC, hpW, hW_const⟩ := locally_const_on_rolle_level
-                    (U := fun r : Fin I.card ↦ U (eI r).1)
-                    (a := fun r : Fin I.card ↦ a (eI r).1)
-                    (L := fun r : Fin I.card ↦ L (eI r).1)
+                    (U := fun r : Fin I.card ↦ U (eI r).val)
+                    (a := fun r : Fin I.card ↦ a (eI r).val)
+                    (L := fun r : Fin I.card ↦ L (eI r).val)
                     (h := hmap) (c := cvec) (f := fun x ↦ g x l)
-                    hC_open ((hΨ_cd.of_le (by norm_num)).mono hC_subV) (fun r ↦ hL (eI r).1)
+                    hC_open ((hΨ_cd.of_le (by norm_num)).mono hC_subV) (fun r ↦ hL (eI r).val)
                     (contDiffOn_pi.mpr fun s ↦
-                      (contDiffOn_pi.mp (hg_cd.of_le (by norm_num)) (eJ s).1).mono hC_subV)
+                      (contDiffOn_pi.mp (hg_cd.of_le (by norm_num)) (eJ s).val).mono hC_subV)
                     ((contDiffOn_pi.mp (hg_cd.of_le (by norm_num)) l).mono hC_subV)
                     (fun u hu ↦ (linearIndependent_iff_gramDet_ne_zero _).mpr
                       (hC_emp hu).2.2.2.1)
                     (fun u hu ↦ (mem_span_iff_gramDet_snoc_eq_zero
                       ((linearIndependent_iff_gramDet_ne_zero _).mpr (hC_emp hu).2.2.2.1) _).mpr
                       ((hC_emp hu).2.2.2.2 l))
-                    hpF.1.1 (fun r ↦ hpF.2 (eI r).1) hpF.1.2
+                    hpF.1.1 (fun r ↦ hpF.2 (eI r).val) hpF.1.2
                   refine mem_nhds_iff.mpr ⟨((↑) : Γ → Fin d → ℝ) ⁻¹' W, fun ⟨x, hxΓ⟩ hxW ↦ ?_,
-                    hW_open.preimage continuous_subtype_val, hpW⟩
+                    hW_open.preimage continuous_subtypeVal, hpW⟩
                   have hxF : x ∈ Fset := hΓ_sub hxΓ
-                  exact (hW_const x hxW (fun r ↦ hxF.2 (eI r).1) hxF.1.2).trans hpeq
+                  exact (hW_const x hxW (fun r ↦ hxF.2 (eI r).val) hxF.1.2).trans hpeq
               have hne : (((↑) : Γ → Fin d → ℝ) ⁻¹' {x | g x l = g p₀ l}).Nonempty :=
                 ⟨⟨p₀, mem_connectedComponentIn hp₀⟩, rfl⟩
               have huniv := eq_univ_of_isClopen_of_isPreconnected
@@ -1071,12 +1078,12 @@ theorem volume_image_crit_eq_zero {D : OMinimalStructure} :
               rintro t ⟨u, ⟨huC, huL⟩, hgu⟩
               have hgu_h : hmap u = cvec := by
                 funext s
-                have hne : (eJ s).1 ≠ l := fun heq ↦ hlJ (heq ▸ (eJ s).2)
-                have hs1 : g u (eJ s).1 =
-                    Fin.insertNth (α := fun _ ↦ ℝ) l t y_rest (eJ s).1 :=
-                  congrFun hgu (eJ s).1
-                have hs2 : Fin.insertNth (α := fun _ ↦ ℝ) l t y_rest (eJ s).1 =
-                    Fin.insertNth (α := fun _ ↦ ℝ) l (0 : ℝ) y_rest (eJ s).1 := by
+                have hne : (eJ s).val ≠ l := fun heq ↦ hlJ (heq ▸ (eJ s).property)
+                have hs1 : g u (eJ s).val =
+                    Fin.insertNth (α := fun _ ↦ ℝ) l t y_rest (eJ s).val :=
+                  congrFun hgu (eJ s).val
+                have hs2 : Fin.insertNth (α := fun _ ↦ ℝ) l t y_rest (eJ s).val =
+                    Fin.insertNth (α := fun _ ↦ ℝ) l (0 : ℝ) y_rest (eJ s).val := by
                   obtain ⟨j, hj⟩ := Fin.exists_succAbove_eq hne
                   rw [← hj]
                   simp [Fin.insertNth_apply_succAbove]

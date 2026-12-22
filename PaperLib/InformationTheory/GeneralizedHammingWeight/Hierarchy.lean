@@ -343,9 +343,9 @@ theorem generalizedHammingWeight_one_eq_hammingMinDist [Fintype ι] [DecidableEq
     have hv_val : (v : ι → F) ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
     calc
       (C : Set (ι → F)).hammingMinDist ≤ hammingNorm (v : ι → F) :=
-        Set.hammingMinDist_le_hammingNorm C.zero_mem (hDC v.2) hv_val
+        Set.hammingMinDist_le_hammingNorm C.zero_mem (hDC v.property) hv_val
       _ = (Function.support (v : ι → F)).ncard := hammingNorm_eq_ncard_support _
-      _ ≤ (subcodeSupport D).ncard := Set.ncard_le_ncard (support_subset_subcodeSupport v.2)
+      _ ≤ (subcodeSupport D).ncard := Set.ncard_le_ncard (support_subset_subcodeSupport v.property)
 
 /-- Strict one-step monotonicity of generalized Hamming weights: $d_r(C) < d_{r+1}(C)$ for
 $r + 1 \le \mathrm{finrank}_F(C)$. -/
@@ -357,7 +357,7 @@ theorem generalizedHammingWeight_lt_succ [Finite ι] (C : LinearCode F ι) {r : 
   obtain ⟨v, hv0⟩ := Module.finrank_pos_iff_exists_ne_zero.mp (by omega : 0 < Module.finrank F D)
   have hv_fun : (v : ι → F) ≠ 0 := fun h ↦ hv0 (Subtype.ext h)
   obtain ⟨i₀, hi₀⟩ : ∃ i₀ : ι, (v : ι → F) i₀ ≠ 0 := Function.ne_iff.mp hv_fun
-  have hi₀_supp : i₀ ∈ subcodeSupport D := ⟨v, v.2, hi₀⟩
+  have hi₀_supp : i₀ ∈ subcodeSupport D := ⟨v, v.property, hi₀⟩
   let φ : D →ₗ[F] F := (LinearMap.proj i₀).comp D.subtype
   have hrange_top : LinearMap.range φ = ⊤ := eq_top_iff.mpr fun a _ ↦
     ⟨(a / (v : ι → F) i₀) • v, by simp [φ, div_mul_cancel₀ a hi₀]⟩
@@ -371,7 +371,7 @@ theorem generalizedHammingWeight_lt_succ [Finite ι] (C : LinearCode F ι) {r : 
   have hsub : subcodeSupport D' ⊆ subcodeSupport D \ {i₀} := by
     rintro j ⟨w, hw, hwj⟩
     rcases Submodule.mem_map.mp hw with ⟨u, hu_ker, rfl⟩
-    refine ⟨⟨u, u.2, hwj⟩, fun hji₀ ↦ hwj ?_⟩
+    refine ⟨⟨u, u.property, hwj⟩, fun hji₀ ↦ hwj ?_⟩
     subst hji₀
     exact LinearMap.mem_ker.mp hu_ker
   have hnc_pos : 0 < (subcodeSupport D).ncard := (Set.ncard_pos).mpr ⟨i₀, hi₀_supp⟩
@@ -576,7 +576,7 @@ private lemma subcodeSupport_map_monomialEquiv {κ : Type*} (u : ι → Fˣ) (e 
     (D : LinearCode F ι) :
     subcodeSupport (D.map (monomialEquiv u e).toLinearMap) = e '' subcodeSupport D := by
   ext j
-  simp only [mem_subcodeSupport, Submodule.mem_map, LinearEquiv.coe_coe, Set.mem_image]
+  simp only [mem_subcodeSupport, Submodule.mem_map, LinearEquiv.coe_toLinearMap, Set.mem_image]
   constructor
   · rintro ⟨_, ⟨x, hxD, rfl⟩, hne⟩
     rw [monomialEquiv_apply] at hne
@@ -753,7 +753,7 @@ private lemma card_linearIndependent_submodule {W : Type*} [AddCommGroup W] [Mod
   let e : {w : Fin r → H // LinearIndependent F w} ≃
       {v : Fin r → W // LinearIndependent F v ∧ ∀ j : Fin r, v j ∈ H} :=
     { toFun := fun ⟨w, hw⟩ ↦
-        ⟨H.subtype ∘ w, ⟨hw.map' H.subtype (Submodule.ker_subtype H), fun j ↦ (w j).2⟩⟩
+        ⟨H.subtype ∘ w, ⟨hw.map' H.subtype (Submodule.ker_subtype H), fun j ↦ (w j).property⟩⟩
       invFun := fun ⟨v, hli, hvan⟩ ↦
         ⟨fun j ↦ ⟨v j, hvan j⟩, LinearIndependent.of_comp H.subtype hli⟩
       left_inv := fun ⟨w, hw⟩ ↦ by ext j; rfl

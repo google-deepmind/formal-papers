@@ -35,6 +35,11 @@ straight-line geodesic graph drawings on `Dynamics.EuclideanTorus 2`.
   `EuclideanGeometry.IsTorusGeodesicDrawing.isGeodesic_of_lifts`,
   `EuclideanGeometry.exists_nontrivial_isToroidalGeodesicEmbeddable`,
   `EuclideanGeometry.exists_not_isTorusGeodesicDrawing`.
+
+## References
+
+* Cédric Lorand, *K5 and K3,3 are Toroidal Penny Graphs*, arXiv:2410.10673 (2024) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -217,7 +222,7 @@ theorem euclideanTorusMeasure_ball (p : EuclideanTorus 2) {τ : ℝ} (hτ0 : 0 �
         _ = y₂ - y₁ := by abel
     have hge : 1 ≤ ‖(g₁ : EuclideanSpace ℝ (Fin 2)) - (g₂ : EuclideanSpace ℝ (Fin 2))‖ :=
       one_le_norm_of_mem_euclideanIntLattice_ne_zero
-        ((euclideanIntLattice 2).sub_mem g₁.2 g₂.2)
+        ((euclideanIntLattice 2).sub_mem g₁.property g₂.property)
         fun h0 ↦ hne (Subtype.ext (sub_eq_zero.mp h0))
     have hlt : ‖y₂ - y₁‖ < 1 := by
       rw [← dist_eq_norm]
@@ -313,7 +318,7 @@ def torusSegmentPath (p : EuclideanTorus 2) (w : EuclideanSpace ℝ (Fin 2)) :
     _root_.Path p (p + euclideanTorusMk 2 w) where
   toFun t := p + euclideanTorusMk 2 ((t : ℝ) • w)
   continuous_toFun := continuous_const.add
-    ((continuous_euclideanTorusMk 2).comp (continuous_subtype_val.smul continuous_const))
+    ((continuous_euclideanTorusMk 2).comp (continuous_subtypeVal.smul continuous_const))
   source' := by simp
   target' := by simp
 
@@ -322,7 +327,7 @@ theorem torusSegmentPath_def (p : EuclideanTorus 2) (w : EuclideanSpace ℝ (Fin
     torusSegmentPath p w =
       { toFun := fun t ↦ p + euclideanTorusMk 2 ((t : ℝ) • w)
         continuous_toFun := continuous_const.add
-          ((continuous_euclideanTorusMk 2).comp (continuous_subtype_val.smul continuous_const))
+          ((continuous_euclideanTorusMk 2).comp (continuous_subtypeVal.smul continuous_const))
         source' := by simp
         target' := by simp } := rfl
 
@@ -560,10 +565,10 @@ theorem exists_nontrivial_isToroidalGeodesicEmbeddable :
       · exact absurd rfl h
       · simp only [PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
           euclideanIntCastHom_apply, nuLift, vec, zero_add] at hm0
-        have ht1 : (0 : ℝ) ≤ (t₁ : ℝ) := t₁.2.1
-        have ht1' : (t₁ : ℝ) ≤ 1 := t₁.2.2
-        have ht2 : (0 : ℝ) ≤ (t₂ : ℝ) := t₂.2.1
-        have ht2' : (t₂ : ℝ) ≤ 1 := t₂.2.2
+        have ht1 : (0 : ℝ) ≤ (t₁ : ℝ) := t₁.property.1
+        have ht1' : (t₁ : ℝ) ≤ 1 := t₁.property.2
+        have ht2 : (0 : ℝ) ≤ (t₂ : ℝ) := t₂.property.1
+        have ht2' : (t₂ : ℝ) ≤ 1 := t₂.property.2
         have hlt : |(m 0 : ℝ)| < 1 := by
           rw [hm0]; simp only [Matrix.cons_val_zero]; rw [abs_lt]; constructor <;> linarith
         have hm0z : m 0 = 0 := Int.abs_lt_one_iff.mp (by exact_mod_cast hlt)
@@ -571,10 +576,10 @@ theorem exists_nontrivial_isToroidalGeodesicEmbeddable :
         exact Subtype.ext (by linarith)
       · simp only [PiLp.sub_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
           euclideanIntCastHom_apply, nuLift, vec] at hm0
-        have ht1 : (0 : ℝ) ≤ (t₁ : ℝ) := t₁.2.1
-        have ht1' : (t₁ : ℝ) ≤ 1 := t₁.2.2
-        have ht2 : (0 : ℝ) ≤ (t₂ : ℝ) := t₂.2.1
-        have ht2' : (t₂ : ℝ) ≤ 1 := t₂.2.2
+        have ht1 : (0 : ℝ) ≤ (t₁ : ℝ) := t₁.property.1
+        have ht1' : (t₁ : ℝ) ≤ 1 := t₁.property.2
+        have ht2 : (0 : ℝ) ≤ (t₂ : ℝ) := t₂.property.1
+        have ht2' : (t₂ : ℝ) ≤ 1 := t₂.property.2
         have hlt : |(m 0 : ℝ)| < 1 := by
           rw [hm0]; simp only [Matrix.cons_val_zero]; rw [abs_lt]; constructor <;> linarith
         have hm0z : m 0 = 0 := Int.abs_lt_one_iff.mp (by exact_mod_cast hlt)

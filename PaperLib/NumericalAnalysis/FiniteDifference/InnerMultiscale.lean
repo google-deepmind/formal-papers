@@ -43,6 +43,12 @@ on `ℝ` and proves quantitative `O(√ε)` remainder bounds for `fluxAdvDiffOp`
   `NumericalAnalysis.fluxAdvDiffOp_stagnation_inner_remainder_le`,
   `NumericalAnalysis.fluxAdvDiffOp_wavefront_inner_remainder_le`,
   `NumericalAnalysis.innerMultiscale_linearRates_witness`.
+
+## References
+
+* Eleonora Agostinelli, Keith L. Chambers, Helen M. Byrne, Mohit P. Dalwadi, *A multiscale
+  discrete-to-continuum framework for structured population models*, arXiv:2603.15217 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

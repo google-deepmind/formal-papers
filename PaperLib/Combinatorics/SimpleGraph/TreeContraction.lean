@@ -61,6 +61,11 @@ extending `PaperLib.Combinatorics.SimpleGraph.TreeGluing` and
   `SimpleGraph.IsTree.uniquePath_contractCompl_edges`,
   `SimpleGraph.IsTree.mem_uniquePath_edges_contractCompl_iff`
 - `SimpleGraph.witness_contractStar_quartetTree`, `SimpleGraph.witness_contractCompl_pathGraph`
+
+## References
+
+* Elfarouk Harb, *Improved Integrality Gap for Multicommodity Flow on Trees*, arXiv:2609.07949
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,12 +108,12 @@ theorem IsTree.isTree_induce_internalNodes [Fintype V] [DecidableRel T.Adj]
     (T.induce (T.internalNodes : Set V)).IsTree := by
   obtain ⟨r, hr⟩ := hint
   refine ⟨(connected_iff _).mpr ⟨fun u v ↦ ?_, ⟨⟨r, hr⟩⟩⟩, hT.isAcyclic.induce _⟩
-  refine ⟨((hT.uniquePath u.1 v.1).induce (T.internalNodes : Set V) fun z hz ↦ ?_).copy
+  refine ⟨((hT.uniquePath u.val v.val).induce (T.internalNodes : Set V) fun z hz ↦ ?_).copy
     (Subtype.ext rfl) (Subtype.ext rfl)⟩
-  by_cases hzu : z = u.1
-  · exact hzu ▸ u.2
-  · by_cases hzv : z = v.1
-    · exact hzv ▸ v.2
+  by_cases hzu : z = u.val
+  · exact hzu ▸ u.property
+  · by_cases hzv : z = v.val
+    · exact hzv ▸ v.property
     · exact mem_internalNodes_iff.mpr
         (by have := hT.two_le_degree_of_mem_uniquePath_support hz hzu hzv; omega)
 
@@ -211,7 +216,7 @@ instance instDecidableRelContractStarAdj (G : SimpleGraph V) [Fintype V] [Decida
 @[simp, grind =]
 theorem contractStar_adj (G : SimpleGraph V) [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     (v w : V) (a b : G.contractStarVerts v w) :
-    (G.contractStar v w).Adj a b ↔ G.Adj a.1 b.1 := Iff.rfl
+    (G.contractStar v w).Adj a b ↔ G.Adj a.val b.val := Iff.rfl
 
 private theorem IsTree.mem_contractStarVerts_of_mem_uniquePath_support [Fintype V] [DecidableEq V]
     [DecidableRel T.Adj] (hT : T.IsTree) {v w : V}
@@ -234,8 +239,8 @@ theorem IsTree.isTree_contractStar [Fintype V] [DecidableEq V] [DecidableRel T.A
     (T.contractStar v w).IsTree := by
   refine ⟨(connected_iff _).mpr ⟨fun a b ↦ ?_, ⟨⟨v, T.self_mem_contractStarVerts v w⟩⟩⟩,
     hT.isAcyclic.induce _⟩
-  exact ⟨((hT.uniquePath a.1 b.1).induce (T.contractStarVerts v w) fun z hz ↦
-    hT.mem_contractStarVerts_of_mem_uniquePath_support hleaves a.2 b.2 hz).copy
+  exact ⟨((hT.uniquePath a.val b.val).induce (T.contractStarVerts v w) fun z hz ↦
+    hT.mem_contractStarVerts_of_mem_uniquePath_support hleaves a.property b.property hz).copy
     (Subtype.ext rfl) (Subtype.ext rfl)⟩
 
 /-- After contracting an attached star `(v, w)`, the center `v` has degree `1` (with `w` as its
@@ -245,7 +250,7 @@ theorem IsTree.degree_contractStar_center [Fintype V] [DecidableEq V] [Decidable
     (T.contractStar v w).degree ⟨v, T.self_mem_contractStarVerts v w⟩ = 1 := by
   rw [degree_eq_one_iff_existsUnique_adj]
   refine ⟨⟨w, T.target_mem_contractStarVerts v w⟩, hadj, fun z hz ↦ Subtype.ext ?_⟩
-  have hz_not : z.1 ∉ T.starLeaves v w := z.2
+  have hz_not : z.val ∉ T.starLeaves v w := z.property
   rw [mem_starLeaves_iff, not_and] at hz_not
   by_contra hzw
   exact hz_not hzw hz
@@ -254,11 +259,11 @@ theorem IsTree.degree_contractStar_center [Fintype V] [DecidableEq V] [Decidable
 contraction. -/
 theorem IsTree.degree_contractStar_of_ne [Fintype V] [DecidableEq V] [DecidableRel T.Adj]
     (_hT : T.IsTree) {v w : V} (hleaves : ∀ x ∈ T.starLeaves v w, x ∈ T.leaves)
-    {z : T.contractStarVerts v w} (hz : z.1 ≠ v) :
-    (T.contractStar v w).degree z = T.degree z.1 := by
+    {z : T.contractStarVerts v w} (hz : z.val ≠ v) :
+    (T.contractStar v w).degree z = T.degree z.val := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun y _ ↦ y.1)
-    (fun y hy ↦ (mem_neighborFinset T z.1 y.1).mpr ((mem_neighborFinset _ z y).mp hy))
+  refine Finset.card_bij (fun y _ ↦ y.val)
+    (fun y hy ↦ (mem_neighborFinset T z.val y.val).mpr ((mem_neighborFinset _ z y).mp hy))
     (fun _ _ _ _ h ↦ Subtype.ext h) (fun u hu ↦ ?_)
   rw [mem_neighborFinset] at hu
   have hu_mem : u ∈ T.contractStarVerts v w := by
@@ -266,7 +271,7 @@ theorem IsTree.degree_contractStar_of_ne [Fintype V] [DecidableEq V] [DecidableR
     intro hu_star
     obtain ⟨_, -, huniq⟩ := mem_leaves_iff_isTerminalVertex.mp (hleaves u hu_star)
     have huv : T.Adj u v := ((mem_starLeaves_iff T).mp hu_star).2.symm
-    exact hz ((huniq z.1 hu.symm).trans (huniq v huv).symm)
+    exact hz ((huniq z.val hu.symm).trans (huniq v huv).symm)
   exact ⟨⟨u, hu_mem⟩, (mem_neighborFinset _ z ⟨u, hu_mem⟩).mpr hu, rfl⟩
 
 /-- Contracting an attached star centered at an internal node strictly decreases the number of
@@ -279,7 +284,7 @@ theorem IsTree.card_internalNodes_contractStar_lt [Fintype V] [DecidableEq V]
     refine Finset.card_le_card_of_injOn Subtype.val (fun z hz ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext h)
     rw [Finset.mem_coe, mem_internalNodes_iff] at hz
-    have hzv : z.1 ≠ v := by
+    have hzv : z.val ≠ v := by
       intro hzeq
       have hdeg := hT.degree_contractStar_center hadj
       have hzeq' : z = ⟨v, T.self_mem_contractStarVerts v w⟩ := Subtype.ext hzeq
@@ -321,18 +326,18 @@ theorem IsTree.uniquePath_contractStar_edges [Fintype V] [DecidableEq V] [Decida
     (hT : T.IsTree) {v w : V} (hadj : T.Adj v w)
     (hleaves : ∀ x ∈ T.starLeaves v w, x ∈ T.leaves) (a b : T.contractStarVerts v w) :
     ((hT.isTree_contractStar hadj hleaves).uniquePath a b).edges.map (Sym2.map Subtype.val) =
-      (hT.uniquePath a.1 b.1).edges := by
+      (hT.uniquePath a.val b.val).edges := by
   set hT' := hT.isTree_contractStar hadj hleaves
   let q : (T.induce (T.contractStarVerts v w)).Walk a b :=
-    ((hT.uniquePath a.1 b.1).induce (T.contractStarVerts v w) fun z hz ↦
-      hT.mem_contractStarVerts_of_mem_uniquePath_support hleaves a.2 b.2 hz).copy
+    ((hT.uniquePath a.val b.val).induce (T.contractStarVerts v w) fun z hz ↦
+      hT.mem_contractStarVerts_of_mem_uniquePath_support hleaves a.property b.property hz).copy
       (Subtype.ext rfl) (Subtype.ext rfl)
   have hq_map : q.map (Embedding.induce (T.contractStarVerts v w)).toHom =
-      hT.uniquePath a.1 b.1 := by
+      hT.uniquePath a.val b.val := by
     simp [q]
   have hq_path : q.IsPath := by
     have hnd : (q.map (Embedding.induce (T.contractStarVerts v w)).toHom).support.Nodup :=
-      (congrArg Walk.support hq_map) ▸ (hT.uniquePath_isPath a.1 b.1).support_nodup
+      (congrArg Walk.support hq_map) ▸ (hT.uniquePath_isPath a.val b.val).support_nodup
     rw [Walk.support_map] at hnd
     exact (Walk.isPath_def q).mpr
       ((List.nodup_map_iff (Embedding.induce (G := T) (T.contractStarVerts v w)).injective).mp hnd)
@@ -346,19 +351,19 @@ surviving vertex `b ≠ v`, `s(x, v)` lies on `hT.uniquePath x b.1`, and all oth
 `hT.uniquePath x b.1` are precisely the edges of `hT.uniquePath v b.1`. -/
 theorem IsTree.uniquePath_crossing_edges [Fintype V] [DecidableEq V] [DecidableRel T.Adj]
     (hT : T.IsTree) {v w : V} (hleaves : ∀ y ∈ T.starLeaves v w, y ∈ T.leaves)
-    {x : V} (hx : x ∈ T.starLeaves v w) (b : T.contractStarVerts v w) (_hbv : b.1 ≠ v) :
-    s(x, v) ∈ (hT.uniquePath x b.1).edges ∧
+    {x : V} (hx : x ∈ T.starLeaves v w) (b : T.contractStarVerts v w) (_hbv : b.val ≠ v) :
+    s(x, v) ∈ (hT.uniquePath x b.val).edges ∧
       ∀ e, e ≠ s(x, v) →
-        (e ∈ (hT.uniquePath x b.1).edges ↔ e ∈ (hT.uniquePath v b.1).edges) := by
+        (e ∈ (hT.uniquePath x b.val).edges ↔ e ∈ (hT.uniquePath v b.val).edges) := by
   have hxv : T.Adj x v := ((mem_starLeaves_iff T).mp hx).2.symm
-  have hx_not : x ∉ (hT.uniquePath v b.1).support := by
+  have hx_not : x ∉ (hT.uniquePath v b.val).support := by
     intro hmem
     have hmem_c := hT.mem_contractStarVerts_of_mem_uniquePath_support hleaves
-      (T.self_mem_contractStarVerts v w) b.2 hmem
+      (T.self_mem_contractStarVerts v w) b.property hmem
     exact hmem_c hx
-  have hp : (Walk.cons hxv (hT.uniquePath v b.1)).IsPath :=
-    (Walk.cons_isPath_iff hxv (hT.uniquePath v b.1)).mpr ⟨hT.uniquePath_isPath v b.1, hx_not⟩
-  have huniq : hT.uniquePath x b.1 = Walk.cons hxv (hT.uniquePath v b.1) :=
+  have hp : (Walk.cons hxv (hT.uniquePath v b.val)).IsPath :=
+    (Walk.cons_isPath_iff hxv (hT.uniquePath v b.val)).mpr ⟨hT.uniquePath_isPath v b.val, hx_not⟩
+  have huniq : hT.uniquePath x b.val = Walk.cons hxv (hT.uniquePath v b.val) :=
     (hT.uniquePath_eq_of_isPath hp).symm
   rw [huniq, Walk.edges_cons]
   exact ⟨List.mem_cons_self, fun e he ↦ List.mem_cons.trans (or_iff_right he)⟩
@@ -559,7 +564,7 @@ noncomputable def IsTree.contractComplEdgeEquiv [Fintype V] [DecidableEq V]
   let H := T.deleteEdges (E₀ : Set (Sym2 V))
   let q := H.connectedComponentMk
   let f : E₀ → (T.contractCompl E₀).edgeFinset := fun e ↦
-    ⟨Sym2.map q e.1, by
+    ⟨Sym2.map q e.val, by
       rcases e with ⟨e, he⟩
       induction e using Sym2.ind with
       | _ u v =>
@@ -596,8 +601,8 @@ noncomputable def IsTree.contractComplEdgeEquiv [Fintype V] [DecidableEq V]
 theorem IsTree.contractComplEdgeEquiv_symm_apply_coe [Fintype V] [DecidableEq V]
     [DecidableRel T.Adj] (hT : T.IsTree) {E₀ : Finset (Sym2 V)} (hE : E₀ ⊆ T.edgeFinset)
     (e : E₀) :
-    ((hT.contractComplEdgeEquiv hE).symm e).1 =
-      Sym2.map (T.deleteEdges (E₀ : Set (Sym2 V))).connectedComponentMk e.1 := by
+    ((hT.contractComplEdgeEquiv hE).symm e).val =
+      Sym2.map (T.deleteEdges (E₀ : Set (Sym2 V))).connectedComponentMk e.val := by
   rfl
 
 @[simp]
@@ -607,7 +612,7 @@ theorem IsTree.contractComplEdgeEquiv_apply_mk [Fintype V] [DecidableEq V]
     (hT.contractComplEdgeEquiv hE
       ⟨s((T.deleteEdges (E₀ : Set (Sym2 V))).connectedComponentMk u,
           (T.deleteEdges (E₀ : Set (Sym2 V))).connectedComponentMk v),
-        mem_edgeFinset.mpr (hT.contractCompl_adj_mk E₀ hadj huv)⟩).1 = s(u, v) := by
+        mem_edgeFinset.mpr (hT.contractCompl_adj_mk E₀ hadj huv)⟩).val = s(u, v) := by
   have hsymm :
       (⟨s((T.deleteEdges (E₀ : Set (Sym2 V))).connectedComponentMk u,
           (T.deleteEdges (E₀ : Set (Sym2 V))).connectedComponentMk v),

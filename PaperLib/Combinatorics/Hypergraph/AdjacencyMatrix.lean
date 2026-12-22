@@ -32,6 +32,11 @@ along with matrix cospectrality `Hypergraph.AreMatrixCospectral`.
   `Hypergraph.AreMatrixCospectral.of_equiv`, `TauCeti.UniformHypergraph.Iso.areMatrixCospectral`.
 * `Hypergraph.exists_areMatrixCospectral_of_equiv_fin_three`,
   `Hypergraph.exists_not_areMatrixCospectral_fin_three`: positive and negative witnesses.
+
+## References
+
+* Aida Abiad, Antonina P. Khramova, *Constructing cospectral hypergraphs*, arXiv:2211.06087
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

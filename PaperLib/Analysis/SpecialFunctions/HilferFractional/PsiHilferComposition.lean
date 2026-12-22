@@ -34,6 +34,12 @@ E)$ (in particular for $f \in C^1([a, b]; E)$ or $f \circ \psi_{[a, b]}^{-1} \in
   smooth $C^1$ and $C^m$ right-inverse theorems across $0 \le \nu \le 1$.
 - `PsiHilfer.exists_psiHilferDerivOrder_ne_zero`:
   non-vacuity witness for the range of `psiHilferDerivOrder`.
+
+## References
+
+* Ashwini D. Mali, Kishor D. Kucche, *Nonlocal Boundary Value Problem for Generalized Hilfer
+  Implicit Fractional Differential Equations*, arXiv:2001.08479 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

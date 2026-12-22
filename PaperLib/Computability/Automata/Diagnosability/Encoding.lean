@@ -216,7 +216,7 @@ private lemma flatMap_range_eq_iff {α : Type*} (n K : ℕ) (f₁ f₂ : ℕ →
 
 /-- Canonical injective binary encoding of a `FinCoDiagInstance`. -/
 def FinCoDiagInstance.encode (I : FinCoDiagInstance) : List Bool :=
-  encodeUnaryNatList [I.stateCount, I.eventCount, I.numAgents, I.init.1] ++
+  encodeUnaryNatList [I.stateCount, I.eventCount, I.numAgents, I.init.val] ++
     ((List.range I.stateCount).flatMap fun x ↦
       (List.range I.eventCount).flatMap fun e ↦
         (List.range I.stateCount).map fun y ↦
@@ -274,26 +274,26 @@ theorem FinCoDiagInstance.encode_injective : Function.Injective FinCoDiagInstanc
     funext x e y
     have hx := (flatMap_range_eq_iff sc₁ (ec₁ * sc₁) _ _
       (fun _ _ ↦ by simp [List.length_flatMap, List.map_const'])
-      (fun _ _ ↦ by simp [List.length_flatMap, List.map_const'])).mp hs_eq x.1 x.2
+      (fun _ _ ↦ by simp [List.length_flatMap, List.map_const'])).mp hs_eq x.val x.isLt
     have he := (flatMap_range_eq_iff ec₁ sc₁ _ _
-      (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)).mp hx e.1 e.2
-    have hy := congrArg (·[y.1]?) he
-    simp only [List.getElem?_map, List.getElem?_range y.2, Option.map_some,
-      dite_eq_left x.2, dite_eq_left e.2, dite_eq_left y.2, Option.some.injEq] at hy
+      (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)).mp hx e.val e.isLt
+    have hy := congrArg (·[y.val]?) he
+    simp only [List.getElem?_map, List.getElem?_range y.isLt, Option.map_some,
+      dite_eq_left x.isLt, dite_eq_left e.isLt, dite_eq_left y.isLt, Option.some.injEq] at hy
     exact hy
   have hfault_fun : fault₁ = fault₂ := by
     funext e
-    have he := congrArg (·[e.1]?) hf_eq
-    simp only [f₁, f₂, List.getElem?_map, List.getElem?_range e.2, Option.map_some,
-      dite_eq_left e.2, Option.some.injEq] at he
+    have he := congrArg (·[e.val]?) hf_eq
+    simp only [f₁, f₂, List.getElem?_map, List.getElem?_range e.isLt, Option.map_some,
+      dite_eq_left e.isLt, Option.some.injEq] at he
     exact he
   have hobs_fun : obs₁ = obs₂ := by
     funext i e
     have hi := (flatMap_range_eq_iff na₁ ec₁ _ _
-      (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)).mp ho_eq i.1 i.2
-    have he := congrArg (·[e.1]?) hi
-    simp only [List.getElem?_map, List.getElem?_range e.2, Option.map_some,
-      dite_eq_left i.2, dite_eq_left e.2, Option.some.injEq] at he
+      (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)).mp ho_eq i.val i.isLt
+    have he := congrArg (·[e.val]?) hi
+    simp only [List.getElem?_map, List.getElem?_range e.isLt, Option.map_some,
+      dite_eq_left i.isLt, dite_eq_left e.isLt, Option.some.injEq] at he
     exact he
   subst hstep_fun hfault_fun hobs_fun
   rfl
@@ -303,11 +303,11 @@ def FinDFAFamily.encodeAutomaton (F : FinDFAFamily) (i : ℕ) : List Bool :=
   if hi : i < F.numAutomata then
     let idx : Fin F.numAutomata := ⟨i, hi⟩
     encodeUnaryNat (F.stateCount idx) ++
-      encodeUnaryNat (F.init idx).1 ++
+      encodeUnaryNat (F.init idx).val ++
       ((List.range (F.stateCount idx)).flatMap fun q ↦
         (List.range (F.nSymPred + 1)).flatMap fun a ↦
           encodeUnaryNat (if hq : q < F.stateCount idx then
-            if ha : a < F.nSymPred + 1 then (F.step idx ⟨q, hq⟩ ⟨a, ha⟩).1 else 0 else 0)) ++
+            if ha : a < F.nSymPred + 1 then (F.step idx ⟨q, hq⟩ ⟨a, ha⟩).val else 0 else 0)) ++
       ((List.range (F.stateCount idx)).map fun q ↦
         if hq : q < F.stateCount idx then F.accept idx ⟨q, hq⟩ else false)
   else []
@@ -368,9 +368,9 @@ theorem FinDFAFamily.encode_injective : Function.Injective FinDFAFamily.encode :
       F₁.encodeAutomaton k ++ r₁ = F₂.encodeAutomaton k ++ r₂ →
         (sc₁ ⟨k, hk⟩ = sc₂ ⟨k, hk⟩ ∧
           (∀ hsc : sc₁ ⟨k, hk⟩ = sc₂ ⟨k, hk⟩,
-            (init₁ ⟨k, hk⟩).1 = (init₂ ⟨k, hk⟩).1 ∧
+            (init₁ ⟨k, hk⟩).val = (init₂ ⟨k, hk⟩).val ∧
             (∀ (q : Fin (sc₁ ⟨k, hk⟩)) (a : Fin (nS₁ + 1)),
-              (step₁ ⟨k, hk⟩ q a).1 = (step₂ ⟨k, hk⟩ (Fin.cast hsc q) a).1) ∧
+              (step₁ ⟨k, hk⟩ q a).val = (step₂ ⟨k, hk⟩ (Fin.cast hsc q) a).val) ∧
             (∀ q : Fin (sc₁ ⟨k, hk⟩),
               acc₁ ⟨k, hk⟩ q = acc₂ ⟨k, hk⟩ (Fin.cast hsc q)))) ∧
         r₁ = r₂ := by
@@ -383,11 +383,11 @@ theorem FinDFAFamily.encode_injective : Function.Injective FinDFAFamily.encode :
     let s₁ := (List.range (sc₁ ⟨k, hk⟩)).flatMap fun q ↦
       (List.range (nS₁ + 1)).flatMap fun a ↦
         encodeUnaryNat (if hq : q < sc₁ ⟨k, hk⟩ then
-          if ha : a < nS₁ + 1 then (step₁ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).1 else 0 else 0)
+          if ha : a < nS₁ + 1 then (step₁ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).val else 0 else 0)
     let s₂ := (List.range (sc₂ ⟨k, hk⟩)).flatMap fun q ↦
       (List.range (nS₁ + 1)).flatMap fun a ↦
         encodeUnaryNat (if hq : q < sc₂ ⟨k, hk⟩ then
-          if ha : a < nS₁ + 1 then (step₂ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).1 else 0 else 0)
+          if ha : a < nS₁ + 1 then (step₂ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).val else 0 else 0)
     let a₁ := (List.range (sc₁ ⟨k, hk⟩)).map fun q ↦
       if hq : q < sc₁ ⟨k, hk⟩ then acc₁ ⟨k, hk⟩ ⟨q, hq⟩ else false
     let a₂ := (List.range (sc₂ ⟨k, hk⟩)).map fun q ↦
@@ -396,20 +396,20 @@ theorem FinDFAFamily.encode_injective : Function.Injective FinDFAFamily.encode :
     have hq_all : (∀ q < sc₁ ⟨k, hk⟩,
         ((List.range (nS₁ + 1)).flatMap fun a ↦
           encodeUnaryNat (if hq : q < sc₁ ⟨k, hk⟩ then
-            if ha : a < nS₁ + 1 then (step₁ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).1 else 0 else 0)) =
+            if ha : a < nS₁ + 1 then (step₁ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).val else 0 else 0)) =
         ((List.range (nS₁ + 1)).flatMap fun a ↦
           encodeUnaryNat (if hq : q < sc₂ ⟨k, hk⟩ then
-            if ha : a < nS₁ + 1 then (step₂ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).1 else 0 else 0))) ∧
+            if ha : a < nS₁ + 1 then (step₂ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).val else 0 else 0))) ∧
         (a₁ ++ r₁ = a₂ ++ r₂) := by
       have hcr2' : (List.range (sc₁ ⟨k, hk⟩)).flatMap (fun q ↦
           (List.range (nS₁ + 1)).flatMap fun a ↦
             encodeUnaryNat (if hq : q < sc₁ ⟨k, hk⟩ then
-              if ha : a < nS₁ + 1 then (step₁ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).1 else 0 else 0)) ++
+              if ha : a < nS₁ + 1 then (step₁ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).val else 0 else 0)) ++
           (a₁ ++ r₁) =
         (List.range (sc₁ ⟨k, hk⟩)).flatMap (fun q ↦
           (List.range (nS₁ + 1)).flatMap fun a ↦
             encodeUnaryNat (if hq : q < sc₂ ⟨k, hk⟩ then
-              if ha : a < nS₁ + 1 then (step₂ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).1 else 0 else 0)) ++
+              if ha : a < nS₁ + 1 then (step₂ ⟨k, hk⟩ ⟨q, hq⟩ ⟨a, ha⟩).val else 0 else 0)) ++
           (a₂ ++ r₂) := by
         simpa [s₁, s₂, hsc_eq] using hcr2
       refine flatMap_range_offset_inj _ (fun q hq u₁ u₂ hu ↦ ?_) hcr2'
@@ -421,48 +421,49 @@ theorem FinDFAFamily.encode_injective : Function.Injective FinDFAFamily.encode :
     have ha_len : a₁.length = a₂.length := by simp [a₁, a₂, hsc_eq]
     obtain ⟨ha_eq, hr_eq⟩ := List.append_inj hq_all.2 ha_len
     refine ⟨⟨hsc_eq, fun hsc ↦ ⟨hinit_eq, fun q a ↦ ?_, fun q ↦ ?_⟩⟩, hr_eq⟩
-    · have hrow := hq_all.1 q.1 q.2
+    · have hrow := hq_all.1 q.val q.isLt
       have hrow' : (List.range (nS₁ + 1)).flatMap (fun a' ↦
-          encodeUnaryNat (if hq : q.1 < sc₁ ⟨k, hk⟩ then
+          encodeUnaryNat (if hq : q.val < sc₁ ⟨k, hk⟩ then
             if ha : a' < nS₁ + 1 then
-              (step₁ ⟨k, hk⟩ ⟨q.1, hq⟩ ⟨a', ha⟩).1 else 0 else 0)) ++ [] =
+              (step₁ ⟨k, hk⟩ ⟨q.val, hq⟩ ⟨a', ha⟩).val else 0 else 0)) ++ [] =
         (List.range (nS₁ + 1)).flatMap (fun a' ↦
-          encodeUnaryNat (if hq : q.1 < sc₂ ⟨k, hk⟩ then
+          encodeUnaryNat (if hq : q.val < sc₂ ⟨k, hk⟩ then
             if ha : a' < nS₁ + 1 then
-              (step₂ ⟨k, hk⟩ ⟨q.1, hq⟩ ⟨a', ha⟩).1 else 0 else 0)) ++ [] := by
+              (step₂ ⟨k, hk⟩ ⟨q.val, hq⟩ ⟨a', ha⟩).val else 0 else 0)) ++ [] := by
         simpa using hrow
       have hval := (flatMap_range_offset_inj _ (fun a' ha' v₁ v₂ hv ↦ by
         obtain ⟨hn, hr⟩ := encodeUnaryNat_prefix_inj hv
-        exact ⟨hn, hr⟩) hrow').1 a.1 a.2
-      have hq2 : q.1 < sc₂ ⟨k, hk⟩ := hsc ▸ q.2
-      have hq_cast : (⟨q.1, hq2⟩ : Fin (sc₂ ⟨k, hk⟩)) = Fin.cast hsc q := Fin.ext rfl
-      simpa [dite_eq_left q.2, dite_eq_left hq2, dite_eq_left a.2, hq_cast] using hval
-    · have hget := congrArg (·[q.1]?) ha_eq
-      have hq2 : q.1 < sc₂ ⟨k, hk⟩ := hsc ▸ q.2
-      have hq_cast : (⟨q.1, hq2⟩ : Fin (sc₂ ⟨k, hk⟩)) = Fin.cast hsc q := Fin.ext rfl
-      simp only [a₁, a₂, List.getElem?_map, List.getElem?_range q.2,
-        List.getElem?_range hq2, Option.map_some, dite_eq_left q.2,
+        exact ⟨hn, hr⟩) hrow').1 a.val a.isLt
+      have hq2 : q.val < sc₂ ⟨k, hk⟩ := hsc ▸ q.isLt
+      have hq_cast : (⟨q.val, hq2⟩ : Fin (sc₂ ⟨k, hk⟩)) = Fin.cast hsc q := Fin.ext rfl
+      simpa [dite_eq_left q.isLt, dite_eq_left hq2, dite_eq_left a.isLt, hq_cast] using hval
+    · have hget := congrArg (·[q.val]?) ha_eq
+      have hq2 : q.val < sc₂ ⟨k, hk⟩ := hsc ▸ q.isLt
+      have hq_cast : (⟨q.val, hq2⟩ : Fin (sc₂ ⟨k, hk⟩)) = Fin.cast hsc q := Fin.ext rfl
+      simp only [a₁, a₂, List.getElem?_map, List.getElem?_range q.isLt,
+        List.getElem?_range hq2, Option.map_some, dite_eq_left q.isLt,
         dite_eq_left hq2, Option.some.injEq] at hget
       simpa [hq_cast] using hget
   have hall := (flatMap_range_offset_inj
     (fun k ↦ ∀ hk : k < m₁, sc₁ ⟨k, hk⟩ = sc₂ ⟨k, hk⟩ ∧
       (∀ hsc : sc₁ ⟨k, hk⟩ = sc₂ ⟨k, hk⟩,
-        (init₁ ⟨k, hk⟩).1 = (init₂ ⟨k, hk⟩).1 ∧
+        (init₁ ⟨k, hk⟩).val = (init₂ ⟨k, hk⟩).val ∧
         (∀ (q : Fin (sc₁ ⟨k, hk⟩)) (a : Fin (nS₁ + 1)),
-          (step₁ ⟨k, hk⟩ q a).1 = (step₂ ⟨k, hk⟩ (Fin.cast hsc q) a).1) ∧
+          (step₁ ⟨k, hk⟩ q a).val = (step₂ ⟨k, hk⟩ (Fin.cast hsc q) a).val) ∧
         (∀ q : Fin (sc₁ ⟨k, hk⟩),
           acc₁ ⟨k, hk⟩ q = acc₂ ⟨k, hk⟩ (Fin.cast hsc q))))
     (fun k hk r₁ r₂ hcr ↦ by
       obtain ⟨h1, h2⟩ := hchunk k hk r₁ r₂ hcr
       exact ⟨fun _ ↦ h1, h2⟩) hbody').1
   clear hchunk hbody' hbody F₁ F₂
-  have hsc_eq : sc₁ = sc₂ := funext fun i ↦ (hall i.1 i.2 i.2).1
+  have hsc_eq : sc₁ = sc₂ := funext fun i ↦ (hall i.val i.isLt i.isLt).1
   subst hsc_eq
-  have hinit_eq : init₁ = init₂ := funext fun i ↦ Fin.ext ((hall i.1 i.2 i.2).2 rfl).1
+  have hinit_eq : init₁ = init₂ := funext fun i ↦ Fin.ext ((hall i.val i.isLt i.isLt).2 rfl).1
   have hstep_eq : step₁ = step₂ :=
-    funext fun i ↦ funext fun q ↦ funext fun a ↦ Fin.ext (((hall i.1 i.2 i.2).2 rfl).2.1 q a)
+    funext fun i ↦ funext fun q ↦ funext fun a ↦ Fin.ext
+        (((hall i.val i.isLt i.isLt).2 rfl).2.1 q a)
   have hacc_eq : acc₁ = acc₂ :=
-    funext fun i ↦ funext fun q ↦ ((hall i.1 i.2 i.2).2 rfl).2.2 q
+    funext fun i ↦ funext fun q ↦ ((hall i.val i.isLt i.isLt).2 rfl).2.2 q
   subst hinit_eq hstep_eq hacc_eq
   rfl
 
@@ -600,21 +601,21 @@ theorem computableInPolyTime_encode_finCoDiagInstance {α αΓ : Type} {ea : α 
     (hsc : ComputableInPolyTime ea unaryUnit (fun x ↦ (f x).stateCount))
     (hec : ComputableInPolyTime ea unaryUnit (fun x ↦ (f x).eventCount))
     (hna : ComputableInPolyTime ea unaryUnit (fun x ↦ (f x).numAgents))
-    (hinit : ComputableInPolyTime ea unaryUnit (fun x ↦ (f x).init.1))
+    (hinit : ComputableInPolyTime ea unaryUnit (fun x ↦ (f x).init.val))
     (stepFn : ((α × ℕ) × ℕ) × ℕ → Bool)
     (hstep : ComputableInPolyTime
       (encodeProdList (encodeProdList (encodeProdList ea unaryUnit) unaryUnit) unaryUnit)
       encodeBool stepFn)
     (hstep_eq : ∀ (x : α) (q : Fin (f x).stateCount) (e : Fin (f x).eventCount)
-      (q' : Fin (f x).stateCount), stepFn (((x, q.1), e.1), q'.1) = (f x).step q e q')
+      (q' : Fin (f x).stateCount), stepFn (((x, q.val), e.val), q'.val) = (f x).step q e q')
     (faultFn : α × ℕ → Bool)
     (hfault : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool faultFn)
-    (hfault_eq : ∀ (x : α) (e : Fin (f x).eventCount), faultFn (x, e.1) = (f x).isFault e)
+    (hfault_eq : ∀ (x : α) (e : Fin (f x).eventCount), faultFn (x, e.val) = (f x).isFault e)
     (obsFn : (α × ℕ) × ℕ → Bool)
     (hobs : ComputableInPolyTime (encodeProdList (encodeProdList ea unaryUnit) unaryUnit)
       encodeBool obsFn)
     (hobs_eq : ∀ (x : α) (i : Fin (f x).numAgents) (e : Fin (f x).eventCount),
-      obsFn ((x, i.1), e.1) = (f x).isObs i e) :
+      obsFn ((x, i.val), e.val) = (f x).isObs i e) :
     ComputableInPolyTime ea FinCoDiagInstance.encode f := by
   rcases computableInPolyTime_iff.mp hsc with ⟨Msc⟩
   let _ := Msc.tm.Γk₀Fin; let _ : Fintype αΓ := Fintype.ofEquiv _ Msc.inputAlphabet
@@ -627,10 +628,10 @@ theorem computableInPolyTime_encode_finCoDiagInstance {α αΓ : Type} {ea : α 
   have h3 : ComputableInPolyTime ea (id : List Bool → List Bool)
       (fun x ↦ encodeUnaryNat (f x).numAgents) := hna.comp computableInPolyTime_encodeUnaryNat
   have h4 : ComputableInPolyTime ea (id : List Bool → List Bool)
-      (fun x ↦ encodeUnaryNat (f x).init.1) := hinit.comp computableInPolyTime_encodeUnaryNat
+      (fun x ↦ encodeUnaryNat (f x).init.val) := hinit.comp computableInPolyTime_encodeUnaryNat
   have hhdr : ComputableInPolyTime ea (id : List Bool → List Bool)
       (fun x ↦ encodeUnaryNatList [(f x).stateCount, (f x).eventCount, (f x).numAgents,
-        (f x).init.1]) :=
+        (f x).init.val]) :=
     (((h1.prodMk h2).comp computableInPolyTime_list_append).prodMk
       ((h3.prodMk h4).comp computableInPolyTime_list_append)).comp
       computableInPolyTime_list_append |>.of_eq fun x ↦ by
@@ -684,21 +685,21 @@ theorem computableInPolyTime_encode_finDFAFamily {α αΓ : Type} {ea : α → L
     (hns : ComputableInPolyTime ea unaryUnit (fun x ↦ (F x).nSymPred))
     (scFn : α × ℕ → ℕ)
     (hsc : ComputableInPolyTime (encodeProdList ea unaryUnit) unaryUnit scFn)
-    (hsc_eq : ∀ (x : α) (i : Fin (F x).numAutomata), scFn (x, i.1) = (F x).stateCount i)
+    (hsc_eq : ∀ (x : α) (i : Fin (F x).numAutomata), scFn (x, i.val) = (F x).stateCount i)
     (initFn : α × ℕ → ℕ)
     (hinit : ComputableInPolyTime (encodeProdList ea unaryUnit) unaryUnit initFn)
-    (hinit_eq : ∀ (x : α) (i : Fin (F x).numAutomata), initFn (x, i.1) = ((F x).init i).1)
+    (hinit_eq : ∀ (x : α) (i : Fin (F x).numAutomata), initFn (x, i.val) = ((F x).init i).val)
     (stepFn : ((α × ℕ) × ℕ) × ℕ → ℕ)
     (hstep : ComputableInPolyTime
       (encodeProdList (encodeProdList (encodeProdList ea unaryUnit) unaryUnit) unaryUnit)
       unaryUnit stepFn)
     (hstep_eq : ∀ (x : α) (i : Fin (F x).numAutomata) (q : Fin ((F x).stateCount i))
-      (a : Fin ((F x).nSymPred + 1)), stepFn (((x, i.1), q.1), a.1) = ((F x).step i q a).1)
+      (a : Fin ((F x).nSymPred + 1)), stepFn (((x, i.val), q.val), a.val) = ((F x).step i q a).val)
     (accFn : (α × ℕ) × ℕ → Bool)
     (hacc : ComputableInPolyTime (encodeProdList (encodeProdList ea unaryUnit) unaryUnit)
       encodeBool accFn)
     (hacc_eq : ∀ (x : α) (i : Fin (F x).numAutomata) (q : Fin ((F x).stateCount i)),
-      accFn ((x, i.1), q.1) = (F x).accept i q) :
+      accFn ((x, i.val), q.val) = (F x).accept i q) :
     ComputableInPolyTime ea FinDFAFamily.encode F := by
   rcases computableInPolyTime_iff.mp hna with ⟨Mna⟩
   let _ := Mna.tm.Γk₀Fin; let _ : Fintype αΓ := Fintype.ofEquiv _ Mna.inputAlphabet
@@ -747,7 +748,7 @@ theorem computableInPolyTime_encode_finDFAFamily {α αΓ : Type} {ea : α → L
   rw [dite_eq_left hi]
   let idx : Fin (F x).numAutomata := ⟨i, hi⟩
   have hsc_i : scFn (x, i) = (F x).stateCount idx := hsc_eq x idx
-  have hinit_i : initFn (x, i) = ((F x).init idx).1 := hinit_eq x idx
+  have hinit_i : initFn (x, i) = ((F x).init idx).val := hinit_eq x idx
   simp only [hsc_i, hinit_i]
   congr 1
   · congr 1

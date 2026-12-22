@@ -59,6 +59,11 @@ lifted $(2, 3, 7)$ hyperbolic triangle group).
   simplicity, automatic orientation preservation of homomorphisms into $\mathrm{Homeo}(\mathbb{R})$,
   triviality of $\mathrm{Hom}(\widetilde{\mathrm{PSL}}(2, \mathbb{R}), \mathbb{Z})$, and a
   finitely generated non-indicable subgroup lifted from the $(2, 3, 7)$ hyperbolic triangle group.
+
+## References
+
+* Shengkui Ye, Yanxin Zhao, *The group of quasi-isometries of the real line cannot act
+  effectively on the line*, arXiv:2202.04911 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,7 +91,8 @@ private lemma contDiffAt_phaseMap (g : UniversalCoverGL2Pos) (φ₀ : ℝ) :
     obtain ⟨r, hr, hφ⟩ := g.exists_pos_linEquiv_exp φ
     refine ⟨r, hr, ?_⟩
     dsimp only [u, L]
-    rw [LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_coe, hφ, mul_assoc, ← Complex.exp_add]
+    rw [LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap, hφ, mul_assoc, ←
+        Complex.exp_add]
     congr 2; push_cast; ring
   have hu0_slit : u φ₀ ∈ Complex.slitPlane := by
     obtain ⟨r, hr, h0⟩ := hu_eq φ₀
@@ -263,7 +269,7 @@ theorem centralShift_mem_center : centralShift ∈ Subgroup.center UniversalCove
 /-- Every element of `UniversalCoverPSL2` is smooth as a self-map of `ℝ`. -/
 theorem contDiff_coe (γ : UniversalCoverPSL2) :
     ContDiff ℝ ∞ (fun x : ℝ ↦ ((γ : Units CircleDeg1Lift) : CircleDeg1Lift) x) := by
-  obtain ⟨g, hg⟩ := γ.2
+  obtain ⟨g, hg⟩ := γ.property
   have hfun : (fun x : ℝ ↦ ((γ : Units CircleDeg1Lift) : CircleDeg1Lift) x) = g.phaseMap := by
     funext x
     have := congr_arg (fun u : Units CircleDeg1Lift ↦ (u : CircleDeg1Lift) x) hg.symm
@@ -323,7 +329,7 @@ theorem injective_toHomeomorphHom : Injective toHomeomorphHom := by
 
 /-- Every element of `UniversalCoverPSL2` acts strictly monotonically on `ℝ`. -/
 theorem strictMono_toHomeomorphHom (γ : UniversalCoverPSL2) : StrictMono (toHomeomorphHom γ) := by
-  obtain ⟨g, hg⟩ := γ.2
+  obtain ⟨g, hg⟩ := γ.property
   have hfun : (toHomeomorphHom γ : ℝ → ℝ) = g.phaseMap := by
     funext x
     change ((γ : Units CircleDeg1Lift) : CircleDeg1Lift) x = g.phaseMap x
@@ -494,7 +500,7 @@ private lemma gl2CoverToPSL2_scaledRotate (θ : ℝ) {c : ℝ} (hc : 0 < c) :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp only [Matrix.smul_apply, smul_eq_mul, LinearMap.toMatrix_apply,
-      LinearEquiv.coe_coe, Matrix.SpecialLinearGroup.coe_rotation, Matrix.of_apply,
+      LinearEquiv.coe_toLinearMap, Matrix.SpecialLinearGroup.coe_rotation, Matrix.of_apply,
       Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
       Fin.isValue, Fin.zero_eta, Fin.mk_one, Complex.coe_basisOneI, Complex.coe_basisOneI_repr,
       h1re, h1im, hIre, hIim, Real.cos_neg, Real.sin_neg] <;>
@@ -511,15 +517,16 @@ theorem gl2CoverToPSL2_eq_one_of_toUnits (g : Complex.UniversalCoverGL2Pos)
 /-- The canonical covering projection $\widetilde{\mathrm{PSL}}(2, \mathbb{R}) \to
 \mathrm{PSL}(2, \mathbb{R})$. -/
 noncomputable def toPSL2 : UniversalCoverPSL2 →* PSL(2, ℝ) where
-  toFun γ := gl2CoverToPSL2 (Classical.choose γ.2)
-  map_one' := gl2CoverToPSL2_eq_one_of_toUnits _ (Classical.choose_spec (1 : UniversalCoverPSL2).2)
+  toFun γ := gl2CoverToPSL2 (Classical.choose γ.property)
+  map_one' := gl2CoverToPSL2_eq_one_of_toUnits _ (Classical.choose_spec
+      (1 : UniversalCoverPSL2).property)
   map_mul' γ₁ γ₂ := by
-    have h1 := Classical.choose_spec γ₁.2
-    have h2 := Classical.choose_spec γ₂.2
-    have h12 := Classical.choose_spec (γ₁ * γ₂).2
+    have h1 := Classical.choose_spec γ₁.property
+    have h2 := Classical.choose_spec γ₂.property
+    have h12 := Classical.choose_spec (γ₁ * γ₂).property
     have hker : Complex.UniversalCoverGL2Pos.toUnitsCircleDeg1Lift
-        ((Classical.choose (γ₁ * γ₂).2) *
-          (Classical.choose γ₁.2 * Classical.choose γ₂.2)⁻¹) = 1 := by
+        ((Classical.choose (γ₁ * γ₂).property) *
+          (Classical.choose γ₁.property * Classical.choose γ₂.property)⁻¹) = 1 := by
       rw [map_mul, map_inv, map_mul, h1, h2, h12, Subgroup.coe_mul, mul_inv_cancel]
     have hq := gl2CoverToPSL2_eq_one_of_toUnits _ hker
     rw [map_mul, map_inv, map_mul, mul_inv_eq_one] at hq
@@ -528,9 +535,9 @@ noncomputable def toPSL2 : UniversalCoverPSL2 →* PSL(2, ℝ) where
 /-- Compatibility of `toPSL2` with `ofGL2Cover`. -/
 @[simp, grind =] theorem toPSL2_ofGL2Cover (g : Complex.UniversalCoverGL2Pos) :
     toPSL2 (ofGL2Cover g) = gl2CoverToPSL2 g := by
-  have hspec := Classical.choose_spec (ofGL2Cover g).2
+  have hspec := Classical.choose_spec (ofGL2Cover g).property
   have hker : Complex.UniversalCoverGL2Pos.toUnitsCircleDeg1Lift
-      (Classical.choose (ofGL2Cover g).2 * g⁻¹) = 1 := by
+      (Classical.choose (ofGL2Cover g).property * g⁻¹) = 1 := by
     rw [map_mul, map_inv, hspec, coe_ofGL2Cover, mul_inv_cancel]
   have hq := gl2CoverToPSL2_eq_one_of_toUnits _ hker
   rw [map_mul, map_inv, mul_inv_eq_one] at hq
@@ -896,7 +903,7 @@ theorem exists_fg_nonIndicable_subgroup :
   have hKnontriv : Nontrivial K := by
     refine ⟨⟨centralShift, Subgroup.subset_closure (by simp [s])⟩, 1, ?_⟩
     intro heq
-    have h0 := congr_arg (fun γ : K ↦ ((γ.1 : Units CircleDeg1Lift) : CircleDeg1Lift) 0) heq
+    have h0 := congr_arg (fun γ : K ↦ ((γ.val : Units CircleDeg1Lift) : CircleDeg1Lift) 0) heq
     change (0 : ℝ) + 1 = 0 at h0
     linarith
   refine ⟨K, hKfg, hKnontriv, fun f ↦ ?_⟩

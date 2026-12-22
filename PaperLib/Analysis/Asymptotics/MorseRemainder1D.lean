@@ -45,6 +45,11 @@ All results hold under standard Lean axioms.
 * `Asymptotics.morseScale_const`, `Asymptotics.morseScaleDeriv1_zero_deriv`,
   `Asymptotics.morseScale_range_and_derivs`, `Asymptotics.morseScale_deriv_bounds`,
   `Asymptotics.morseRemainder_bounds_and_derivs`.
+
+## References
+
+* Fedor Kuyanov, Alexey Slizkov, *Feynman checkers: number-theoretic properties*,
+  arXiv:2210.07306 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

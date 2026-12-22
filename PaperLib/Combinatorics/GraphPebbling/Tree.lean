@@ -45,6 +45,11 @@ sharpness counterexample for the Hurlbert--Chung dyadic weight bound.
   `SimpleGraph.optimalPebblingNumber_pathGraph_two`,
   `SimpleGraph.optimalPebblingNumber_pathGraph_three`,
   `SimpleGraph.optimalPebblingNumber_pathGraph_four`.
+
+## References
+
+* Thomas M. Lewis, Fabian Salinas, *Optimal pebbling of complete binary trees and a
+  meta-Fibonacci sequence*, arXiv:2109.07328 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,10 +76,10 @@ the maximum number of pebbles deliverable to `u` using only moves within `hG.sec
 noncomputable def IsTree.treeMaxPebbles (hG : G.IsTree) [Fintype V] (r : V) (f : V → ℕ)
     (u : V) : ℕ :=
   f u + ∑ c ∈ (Set.toFinite (hG.children r u)).toFinset.attach,
-    hG.treeMaxPebbles r f c.1 / 2
+    hG.treeMaxPebbles r f c.val / 2
 termination_by Fintype.card V - G.dist r u
 decreasing_by
-  exact child_measure_lt hG ((Set.Finite.mem_toFinset _).mp c.2)
+  exact child_measure_lt hG ((Set.Finite.mem_toFinset _).mp c.property)
 
 /-- Unfolding formula for `IsTree.treeMaxPebbles` over `(Set.toFinite (hG.children r u)).toFinset`
 without requiring `[G.LocallyFinite]`. -/

@@ -16,6 +16,11 @@ Schurian (group-orbital) matrix families, their automorphism groups, and Weisfei
 * `AssociationScheme.schemeAut_eq_digraphAutSubgroup_of_coherentClosure_eq`,
   `AssociationScheme.not_isSchurianScheme_of_coherentClosure_eq_of_not_isVertexTransitive`,
   `AssociationScheme.exists_not_isSchurianScheme_coherentConfig`
+
+## References
+
+* Štefan Gyürki, *An infinite family of intransitive directed strongly regular graphs with rank
+  6 Weisfeiler--Leman closure*, arXiv:2609.25282 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

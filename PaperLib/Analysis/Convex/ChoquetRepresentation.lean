@@ -9,6 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Separation
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 
+import Mathlib.Analysis.Convex.Cone.Extension
 import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 
 /-!
@@ -63,6 +64,11 @@ Gδ characterization of extreme points, and concrete benchmark and sharpness wit
   `Convex.no_probability_measure_on_extremePoints_Ioo_real`,
   `Convex.no_barycenter_measure_on_extremePoints_Ici_real`,
   `Convex.not_convex_pair_zero_two_real`.
+
+## References
+
+* Ferdinand Jacobé de Naurois, *Limits of harmonic functions on $\mathbb{Z}^d$*,
+  arXiv:2412.18465 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,17 +87,17 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 /-- Upper concave envelope of `f : K → ℝ` at `y : K`, defined as the pointwise infimum of all
 continuous affine majorants `z ↦ l z.1 + c` of `f` on `K`. -/
 noncomputable def upperConcaveEnvelope (K : Set E) (f : K → ℝ) (y : K) : ℝ :=
-  sInf { r : ℝ | ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ z : K, f z ≤ l z.1 + c) ∧ r = l y.1 + c }
+  sInf { r : ℝ | ∃ (l : StrongDual ℝ E) (c : ℝ), (∀ z : K, f z ≤ l z.val + c) ∧ r = l y.val + c }
 
 /-- Definitional unfolding of `Convex.upperConcaveEnvelope`. -/
 theorem upperConcaveEnvelope_def (K : Set E) (f : K → ℝ) (y : K) :
     upperConcaveEnvelope K f y =
       sInf { r : ℝ | ∃ (l : StrongDual ℝ E) (c : ℝ),
-        (∀ z : K, f z ≤ l z.1 + c) ∧ r = l y.1 + c } := rfl
+        (∀ z : K, f z ≤ l z.val + c) ∧ r = l y.val + c } := rfl
 
 private lemma upperConcaveEnvelope_bddBelow (K : Set E) (f : K → ℝ) (y : K) :
     BddBelow { r : ℝ | ∃ (l : StrongDual ℝ E) (c : ℝ),
-      (∀ z : K, f z ≤ l z.1 + c) ∧ r = l y.1 + c } := by
+      (∀ z : K, f z ≤ l z.val + c) ∧ r = l y.val + c } := by
   refine ⟨f y, ?_⟩
   rintro _ ⟨l, c, hlc, rfl⟩
   exact hlc y
@@ -99,7 +105,7 @@ private lemma upperConcaveEnvelope_bddBelow (K : Set E) (f : K → ℝ) (y : K) 
 private lemma upperConcaveEnvelope_nonempty_of_bddAbove {K : Set E} {f : K → ℝ}
     (hf : BddAbove (Set.range f)) (y : K) :
     { r : ℝ | ∃ (l : StrongDual ℝ E) (c : ℝ),
-      (∀ z : K, f z ≤ l z.1 + c) ∧ r = l y.1 + c }.Nonempty := by
+      (∀ z : K, f z ≤ l z.val + c) ∧ r = l y.val + c }.Nonempty := by
   obtain ⟨M, hM⟩ := hf
   refine ⟨M, 0, M, fun z ↦ ?_, by simp⟩
   simpa using hM (Set.mem_range_self z)
@@ -116,8 +122,8 @@ theorem le_upperConcaveEnvelope {K : Set E} {f : K → ℝ} (hf : BddAbove (Set.
 /-- The upper concave envelope of `f` on `K` is bounded above by every continuous affine majorant
 of `f` on `K`. -/
 theorem upperConcaveEnvelope_le {K : Set E} {f : K → ℝ} {l : StrongDual ℝ E} {c : ℝ}
-    (hlc : ∀ z : K, f z ≤ l z.1 + c) (y : K) :
-    upperConcaveEnvelope K f y ≤ l y.1 + c := by
+    (hlc : ∀ z : K, f z ≤ l z.val + c) (y : K) :
+    upperConcaveEnvelope K f y ≤ l y.val + c := by
   rw [upperConcaveEnvelope_def]
   exact csInf_le (upperConcaveEnvelope_bddBelow K f y) ⟨l, c, hlc, rfl⟩
 
@@ -148,12 +154,12 @@ theorem upperConcaveEnvelope_const (K : Set E) (c : ℝ) (y : K) :
 /-- The upper concave envelope of the restriction of a continuous linear functional is itself. -/
 @[simp, grind =]
 theorem upperConcaveEnvelope_strongDual (K : Set E) (l : StrongDual ℝ E) (y : K) :
-    upperConcaveEnvelope K (l ∘ Subtype.val) y = l y.1 := by
+    upperConcaveEnvelope K (l ∘ Subtype.val) y = l y.val := by
   refine le_antisymm ?_ ?_
   · simpa using upperConcaveEnvelope_le (K := K) (f := l ∘ Subtype.val)
       (l := l) (c := 0) (fun z ↦ by simp) y
   · rw [upperConcaveEnvelope_def]
-    refine le_csInf ⟨l y.1, l, 0, fun z ↦ by simp, by simp⟩ ?_
+    refine le_csInf ⟨l y.val, l, 0, fun z ↦ by simp, by simp⟩ ?_
     rintro _ ⟨l', c', hlc, rfl⟩
     exact hlc y
 
@@ -180,17 +186,18 @@ private lemma continuousAffineMap_eq_linearPart_add (a : E →ᴬ[ℝ] ℝ) (x :
 /-- The upper concave envelope of the restriction of a continuous affine map is itself. -/
 @[simp, grind =]
 theorem upperConcaveEnvelope_continuousAffineMap (K : Set E) (a : E →ᴬ[ℝ] ℝ) (y : K) :
-    upperConcaveEnvelope K (a ∘ Subtype.val) y = a y.1 := by
+    upperConcaveEnvelope K (a ∘ Subtype.val) y = a y.val := by
   let l : StrongDual ℝ E := continuousAffineMapLinearPart (a := a)
   refine le_antisymm ?_ ?_
-  · have hle : upperConcaveEnvelope K (a ∘ Subtype.val) y ≤ l y.1 + a 0 :=
+  · have hle : upperConcaveEnvelope K (a ∘ Subtype.val) y ≤ l y.val + a 0 :=
       upperConcaveEnvelope_le (K := K) (f := a ∘ Subtype.val)
-        (l := l) (c := a 0) (fun z ↦ le_of_eq (continuousAffineMap_eq_linearPart_add a z.1)) y
-    have heq : l y.1 + a 0 = a y.1 := (continuousAffineMap_eq_linearPart_add a y.1).symm
+        (l := l) (c := a 0) (fun z ↦ le_of_eq (continuousAffineMap_eq_linearPart_add a z.val)) y
+    have heq : l y.val + a 0 = a y.val := (continuousAffineMap_eq_linearPart_add a y.val).symm
     linarith
   · rw [upperConcaveEnvelope_def]
-    refine le_csInf ⟨a y.1, l, a 0, fun z ↦ le_of_eq (continuousAffineMap_eq_linearPart_add a z.1),
-      (continuousAffineMap_eq_linearPart_add a y.1)⟩ ?_
+    refine le_csInf ⟨a y.val, l, a 0,
+      fun z ↦ le_of_eq (continuousAffineMap_eq_linearPart_add a z.val),
+      (continuousAffineMap_eq_linearPart_add a y.val)⟩ ?_
     rintro _ ⟨l', c', hlc, rfl⟩
     exact hlc y
 
@@ -221,14 +228,14 @@ theorem upperConcaveEnvelope_add_const {K : Set E} {f : K → ℝ} (hf : BddAbov
 theorem upperConcaveEnvelope_pos_smul {K : Set E} {f : K → ℝ} {t : ℝ} (ht : 0 < t) (y : K) :
     upperConcaveEnvelope K (fun z ↦ t * f z) y = t * upperConcaveEnvelope K f y := by
   let S : Set ℝ := { r : ℝ | ∃ (l : StrongDual ℝ E) (c : ℝ),
-    (∀ z : K, f z ≤ l z.1 + c) ∧ r = l y.1 + c }
+    (∀ z : K, f z ≤ l z.val + c) ∧ r = l y.val + c }
   let St : Set ℝ := { r : ℝ | ∃ (l : StrongDual ℝ E) (c : ℝ),
-    (∀ z : K, t * f z ≤ l z.1 + c) ∧ r = l y.1 + c }
+    (∀ z : K, t * f z ≤ l z.val + c) ∧ r = l y.val + c }
   have hSt_eq : St = (fun r ↦ t * r) '' S := by
     ext r
     constructor
     · rintro ⟨l, c, hlc, rfl⟩
-      refine ⟨t⁻¹ * l y.1 + t⁻¹ * c, ⟨t⁻¹ • l, t⁻¹ * c, fun z ↦ ?_, by simp⟩, ?_⟩
+      refine ⟨t⁻¹ * l y.val + t⁻¹ * c, ⟨t⁻¹ • l, t⁻¹ * c, fun z ↦ ?_, by simp⟩, ?_⟩
       · have hz := mul_le_mul_of_nonneg_left (hlc z) (inv_nonneg.mpr ht.le)
         simpa [inv_mul_cancel_left₀ ht.ne', mul_add] using hz
       · simp [mul_add, mul_inv_cancel_left₀ ht.ne']
@@ -270,7 +277,7 @@ theorem upperConcaveEnvelope_add_le {K : Set E} {f g : K → ℝ}
   have hle := upperConcaveEnvelope_le (K := K) (f := f + g) (l := l₁ + l₂) (c := c₁ + c₂)
     (fun z ↦ by
       have hz := add_le_add (hlc₁ z) (hlc₂ z)
-      change f z + g z ≤ (l₁ + l₂) z.1 + (c₁ + c₂)
+      change f z + g z ≤ (l₁ + l₂) z.val + (c₁ + c₂)
       simp only [add_apply]
       linarith) y
   simp only [add_apply] at hle
@@ -281,8 +288,9 @@ theorem upperConcaveEnvelope_concave {K : Set E} (hK_conv : Convex ℝ K) {f : K
     (hf : BddAbove (Set.range f)) {y₁ y₂ : K} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) :
     a * upperConcaveEnvelope K f y₁ + b * upperConcaveEnvelope K f y₂ ≤
-      upperConcaveEnvelope K f ⟨a • y₁.1 + b • y₂.1, hK_conv y₁.2 y₂.2 ha hb hab⟩ := by
-  let y : K := ⟨a • y₁.1 + b • y₂.1, hK_conv y₁.2 y₂.2 ha hb hab⟩
+      upperConcaveEnvelope K f ⟨a • y₁.val +
+        b • y₂.val, hK_conv y₁.property y₂.property ha hb hab⟩ := by
+  let y : K := ⟨a • y₁.val + b • y₂.val, hK_conv y₁.property y₂.property ha hb hab⟩
   rw [upperConcaveEnvelope_def K f y]
   refine le_csInf (upperConcaveEnvelope_nonempty_of_bddAbove hf y) ?_
   rintro _ ⟨l, c, hlc, rfl⟩
@@ -290,13 +298,13 @@ theorem upperConcaveEnvelope_concave {K : Set E} (hK_conv : Convex ℝ K) {f : K
   have h2 := mul_le_mul_of_nonneg_left (upperConcaveEnvelope_le hlc y₂) hb
   calc
     a * upperConcaveEnvelope K f y₁ + b * upperConcaveEnvelope K f y₂
-        ≤ a * (l y₁.1 + c) + b * (l y₂.1 + c) := add_le_add h1 h2
-    _ = l y.1 + c := by
+        ≤ a * (l y₁.val + c) + b * (l y₂.val + c) := add_le_add h1 h2
+    _ = l y.val + c := by
         simp only [y, map_add, map_smul, smul_eq_mul]
         calc
-          a * (l y₁.1 + c) + b * (l y₂.1 + c)
-              = a * l y₁.1 + b * l y₂.1 + (a + b) * c := by ring
-          _ = a * l y₁.1 + b * l y₂.1 + c := by rw [hab, one_mul]
+          a * (l y₁.val + c) + b * (l y₂.val + c)
+              = a * l y₁.val + b * l y₂.val + (a + b) * c := by ring
+          _ = a * l y₁.val + b * l y₂.val + c := by rw [hab, one_mul]
 
 /-- The upper concave envelope of any bounded-above function on `K` is upper semicontinuous on `K`.
 -/
@@ -308,8 +316,8 @@ theorem upperSemicontinuous_upperConcaveEnvelope {K : Set E} {f : K → ℝ}
   obtain ⟨r, ⟨l, c, hlc, rfl⟩, hrb⟩ :=
     (csInf_lt_iff (upperConcaveEnvelope_bddBelow K f y)
       (upperConcaveEnvelope_nonempty_of_bddAbove hf y)).mp hyb
-  have hcont : Continuous (fun z : K ↦ l z.1 + c) :=
-    (l.continuous.comp continuous_subtype_val).add continuous_const
+  have hcont : Continuous (fun z : K ↦ l z.val + c) :=
+    (l.continuous.comp continuous_subtypeVal).add continuous_const
   filter_upwards [(hcont.tendsto y).eventually (isOpen_Iio.mem_nhds hrb)] with z hz
   exact (upperConcaveEnvelope_le hlc z).trans_lt hz
 
@@ -338,36 +346,36 @@ theorem exists_separating_strongDual_seq
     exact hK_sub (hne ▸ subsingleton_empty)
   let D : Set (K × K) := { p | p.1 ≠ p.2 }
   let S : Set (Set (K × K)) :=
-    { V | ∃ l : StrongDual ℝ E, (∀ x ∈ K, |l x| ≤ 1) ∧ V = { q : K × K | l q.1.1 < l q.2.1 } }
+    { V | ∃ l : StrongDual ℝ E, (∀ x ∈ K, |l x| ≤ 1) ∧ V = { q : K × K | l q.1.val < l q.2.val } }
   have hS_open : ∀ V ∈ S, IsOpen V := by
     rintro V ⟨l, -, rfl⟩
-    have hcont₁ : Continuous (fun q : K × K ↦ l q.1.1) :=
-      l.continuous.comp (continuous_subtype_val.comp continuous_fst)
-    have hcont₂ : Continuous (fun q : K × K ↦ l q.2.1) :=
-      l.continuous.comp (continuous_subtype_val.comp continuous_snd)
+    have hcont₁ : Continuous (fun q : K × K ↦ l q.1.val) :=
+      l.continuous.comp (continuous_subtypeVal.comp continuous_fst)
+    have hcont₂ : Continuous (fun q : K × K ↦ l q.2.val) :=
+      l.continuous.comp (continuous_subtypeVal.comp continuous_snd)
     exact isOpen_lt hcont₁ hcont₂
   have hS_union : ⋃₀ S = D := by
     refine subset_antisymm ?_ ?_
     · rintro q ⟨V, ⟨l, -, rfl⟩, hq⟩
       intro heq
-      have hq' : l q.1.1 < l q.2.1 := hq
+      have hq' : l q.1.val < l q.2.val := hq
       rw [heq] at hq'
       exact lt_irrefl _ hq'
     · intro p hp
-      have hp_ne : p.1.1 ≠ p.2.1 := fun h ↦ hp (Subtype.ext h)
+      have hp_ne : p.1.val ≠ p.2.val := fun h ↦ hp (Subtype.ext h)
       obtain ⟨l, hlt⟩ := geometric_hahn_banach_point_point hp_ne
       obtain ⟨xm, -, hxm⟩ := hK_comp.exists_isMaxOn hK_ne l.continuous.abs.continuousOn
       let s : ℝ := (|l xm| + 1)⁻¹
       have hs_pos : 0 < s := inv_pos.mpr (by positivity)
       let l' : StrongDual ℝ E := s • l
-      refine ⟨{ q : K × K | l' q.1.1 < l' q.2.1 }, ⟨l', fun x hx ↦ ?_, rfl⟩, ?_⟩
+      refine ⟨{ q : K × K | l' q.1.val < l' q.2.val }, ⟨l', fun x hx ↦ ?_, rfl⟩, ?_⟩
       · have hle : |l x| ≤ |l xm| := hxm hx
         rw [smul_apply, smul_eq_mul, abs_mul, abs_of_pos hs_pos]
         calc
           s * |l x| ≤ s * |l xm| := mul_le_mul_of_nonneg_left hle hs_pos.le
           _ = |l xm| / (|l xm| + 1) := by simp [s, div_eq_inv_mul]
           _ ≤ 1 := (div_le_one (by positivity)).mpr (by linarith)
-      · change l' p.1.1 < l' p.2.1
+      · change l' p.1.val < l' p.2.val
         simpa [l'] using mul_lt_mul_of_pos_left hlt hs_pos
   obtain ⟨T, hT_count, hT_sub, hT_eq⟩ := isOpen_sUnion_countable S hS_open
   have hD_ne : D.Nonempty := by
@@ -383,7 +391,7 @@ theorem exists_separating_strongDual_seq
     exact hp
   obtain ⟨V, hV_range⟩ := hT_count.exists_eq_range hT_ne
   have hV_mem : ∀ n : ℕ, ∃ l : StrongDual ℝ E,
-      (∀ x ∈ K, |l x| ≤ 1) ∧ V n = { q : K × K | l q.1.1 < l q.2.1 } := by
+      (∀ x ∈ K, |l x| ≤ 1) ∧ V n = { q : K × K | l q.1.val < l q.2.val } := by
     intro n
     have hn : V n ∈ T := hV_range ▸ Set.mem_range_self n
     exact hT_sub hn
@@ -450,19 +458,19 @@ theorem isGδ_preimage_extremePoints
     IsGδ ((Subtype.val : K → E) ⁻¹' K.extremePoints ℝ) := by
   obtain ⟨u, -, hu_sep⟩ := exists_separating_strongDual_seq hK_comp
   let mid : K × K → K := fun p ↦
-    ⟨(1 / 2 : ℝ) • p.1.1 + (1 / 2 : ℝ) • p.2.1,
-      hK_conv p.1.2 p.2.2 (by norm_num) (by norm_num) (by norm_num)⟩
+    ⟨(1 / 2 : ℝ) • p.1.val + (1 / 2 : ℝ) • p.2.val,
+      hK_conv p.1.property p.2.property (by norm_num) (by norm_num) (by norm_num)⟩
   have hmid_cont : Continuous mid := by
     refine Continuous.subtype_mk ?_ _
-    exact ((continuous_const.smul (continuous_subtype_val.comp continuous_fst)).add
-      (continuous_const.smul (continuous_subtype_val.comp continuous_snd)))
+    exact ((continuous_const.smul (continuous_subtypeVal.comp continuous_fst)).add
+      (continuous_const.smul (continuous_subtypeVal.comp continuous_snd)))
   let A : ℕ × ℕ → Set (K × K) := fun km ↦
-    { p : K × K | (1 : ℝ) / ((km.2 : ℝ) + 1) ≤ |u km.1 p.1.1 - u km.1 p.2.1| }
+    { p : K × K | (1 : ℝ) / ((km.2 : ℝ) + 1) ≤ |u km.1 p.1.val - u km.1 p.2.val| }
   have hA_closed : ∀ km : ℕ × ℕ, IsClosed (A km) := fun km ↦ by
-    have hcont : Continuous (fun p : K × K ↦ |u km.1 p.1.1 - u km.1 p.2.1|) :=
+    have hcont : Continuous (fun p : K × K ↦ |u km.1 p.1.val - u km.1 p.2.val|) :=
       continuous_abs.comp (((u km.1).continuous.comp
-        (continuous_subtype_val.comp continuous_fst)).sub
-        ((u km.1).continuous.comp (continuous_subtype_val.comp continuous_snd)))
+        (continuous_subtypeVal.comp continuous_fst)).sub
+        ((u km.1).continuous.comp (continuous_subtypeVal.comp continuous_snd)))
     exact isClosed_le continuous_const hcont
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   let U : ℕ × ℕ → Set K := fun km ↦ (mid '' A km)ᶜ
@@ -474,21 +482,21 @@ theorem isGδ_preimage_extremePoints
     constructor
     · intro hy km p hp hmid_eq
       have hpos : (0 : ℝ) < 1 / ((km.2 : ℝ) + 1) := by positivity
-      have hne_u : u km.1 p.1.1 ≠ u km.1 p.2.1 := by
+      have hne_u : u km.1 p.1.val ≠ u km.1 p.2.val := by
         intro h
         have hle := hp
-        change (1 : ℝ) / ((km.2 : ℝ) + 1) ≤ |u km.1 p.1.1 - u km.1 p.2.1| at hle
+        change (1 : ℝ) / ((km.2 : ℝ) + 1) ≤ |u km.1 p.1.val - u km.1 p.2.val| at hle
         rw [h, sub_self, abs_zero] at hle
         linarith
-      have hne_pt : p.1.1 ≠ p.2.1 := fun h ↦ hne_u (congrArg (u km.1) h)
-      have hseg : y.1 ∈ openSegment ℝ p.1.1 p.2.1 :=
+      have hne_pt : p.1.val ≠ p.2.val := fun h ↦ hne_u (congrArg (u km.1) h)
+      have hseg : y.val ∈ openSegment ℝ p.1.val p.2.val :=
         ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, congrArg Subtype.val hmid_eq⟩
-      have hpair := (mem_extremePoints.mp hy).2 p.1.1 p.1.2 p.2.1 p.2.2 hseg
+      have hpair := (mem_extremePoints.mp hy).2 p.1.val p.1.property p.2.val p.2.property hseg
       exact hne_pt (hpair.1.trans hpair.2.symm)
     · intro hy
       by_contra hy_not
       obtain ⟨a, ha, b, hb, hab, hmid_ab⟩ :=
-        exists_midpoint_ne_of_notMem_extremePoints hK_conv y.2 hy_not
+        exists_midpoint_ne_of_notMem_extremePoints hK_conv y.property hy_not
       obtain ⟨k, hk⟩ := hu_sep a ha b hb hab
       have hdiff_pos : 0 < |u k a - u k b| := abs_pos.mpr (sub_ne_zero.mpr hk)
       obtain ⟨m, hm⟩ := exists_nat_one_div_lt hdiff_pos
@@ -512,7 +520,7 @@ theorem measurableSet_extremePoints
       K.extremePoints ℝ := by
     rw [Subtype.image_preimage_coe, inter_eq_right.mpr extremePoints_subset]
   rw [← himg]
-  exact (MeasurableEmbedding.subtype_coe hK_comp.isClosed.measurableSet).measurableSet_image.mpr
+  exact (MeasurableEmbedding.subtypeVal hK_comp.isClosed.measurableSet).measurableSet_image.mpr
     hsub.measurableSet
 
 end SeparatingAndGDelta
@@ -617,14 +625,14 @@ private lemma strictConvexOn_choquetEnergy {E : Type*} [AddCommGroup E] [Module 
 private lemma integrable_and_integral_continuousAffineMap_of_strongDual
     {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
     [MeasurableSpace E] {K : Set E} (ν : Measure K) [IsProbabilityMeasure ν]
-    (x₀ : E) (hlin : ∀ l : StrongDual ℝ E, Integrable (fun y : K ↦ l y.1) ν ∧
-      l x₀ = ∫ y : K, l y.1 ∂ν) (a : E →ᴬ[ℝ] ℝ) :
-    Integrable (fun y : K ↦ a y.1) ν ∧ a x₀ = ∫ y : K, a y.1 ∂ν := by
+    (x₀ : E) (hlin : ∀ l : StrongDual ℝ E, Integrable (fun y : K ↦ l y.val) ν ∧
+      l x₀ = ∫ y : K, l y.val ∂ν) (a : E →ᴬ[ℝ] ℝ) :
+    Integrable (fun y : K ↦ a y.val) ν ∧ a x₀ = ∫ y : K, a y.val ∂ν := by
   have ha_eq : ∀ x : E, a x = a.contLinear x + a 0 := fun x ↦ by
     have h := congrFun (ContinuousAffineMap.decomp a) x
     simpa only [Pi.add_apply, Function.const_apply] using h
-  have hfun : (fun y : K ↦ a y.1) = fun y : K ↦ a.contLinear y.1 + a 0 :=
-    funext fun y ↦ ha_eq y.1
+  have hfun : (fun y : K ↦ a y.val) = fun y : K ↦ a.contLinear y.val + a 0 :=
+    funext fun y ↦ ha_eq y.val
   have hlin_int := (hlin a.contLinear).1
   have hlin_val := (hlin a.contLinear).2
   have hconst_int : Integrable (fun _ : K ↦ a 0) ν := integrable_const (a 0)
@@ -658,7 +666,7 @@ private lemma exists_barycenter_measure_with_upperEnvelope
       IsProbabilityMeasure ν ∧
       Integrable g₀ ν ∧
       ∫ z : K, g₀ z ∂ν = upperConcaveEnvelope K g₀ ⟨x₀, hx₀⟩ ∧
-      ∀ l : StrongDual ℝ E, Integrable (fun y : K ↦ l y.1) ν ∧ l x₀ = ∫ y : K, l y.1 ∂ν := by
+      ∀ l : StrongDual ℝ E, Integrable (fun y : K ↦ l y.val) ν ∧ l x₀ = ∫ y : K, l y.val ∂ν := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   let y₀ : K := ⟨x₀, hx₀⟩
   let p : C(K, ℝ) → ℝ := fun g ↦ upperConcaveEnvelope K g y₀
@@ -681,7 +689,7 @@ private lemma exists_barycenter_measure_with_upperEnvelope
         change upperConcaveEnvelope K (g₀ : K → ℝ) y₀ = 0
         rw [hzero, upperConcaveEnvelope_const]
       simp [hp0]
-  have hf₀_le : ∀ g : f₀.domain, f₀ g ≤ p g.1 := by
+  have hf₀_le : ∀ g : f₀.domain, f₀ g ≤ p g.val := by
     rintro ⟨g, hg⟩
     obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp hg
     have hgt : g = t • g₀ := ht.symm
@@ -744,17 +752,17 @@ private lemma exists_barycenter_measure_with_upperEnvelope
     change ∫ z : K, g_cc z ∂ν = Λ_c g_cc
     exact RealRMK.integral_rieszMeasure Λ_c g_cc
   have hν_bary : ∀ l : StrongDual ℝ E,
-      Integrable (fun y : K ↦ l y.1) ν ∧ l x₀ = ∫ y : K, l y.1 ∂ν := by
+      Integrable (fun y : K ↦ l y.val) ν ∧ l x₀ = ∫ y : K, l y.val ∂ν := by
     intro l
-    let gl : C(K, ℝ) := ⟨l ∘ Subtype.val, l.continuous.comp continuous_subtype_val⟩
+    let gl : C(K, ℝ) := ⟨l ∘ Subtype.val, l.continuous.comp continuous_subtypeVal⟩
     obtain ⟨hgl_int, hgl_eq⟩ := hΛ_int gl
     have hle1 : Λ gl ≤ l x₀ := (hΛ_le gl).trans (by
-      change upperConcaveEnvelope K (l ∘ Subtype.val) y₀ ≤ l y₀.1
+      change upperConcaveEnvelope K (l ∘ Subtype.val) y₀ ≤ l y₀.val
       rw [upperConcaveEnvelope_strongDual])
     have hle2 : Λ (-gl) ≤ (-l) x₀ := (hΛ_le (-gl)).trans (by
       have hneg_gl : ((-gl : C(K, ℝ)) : K → ℝ) = ((-l) ∘ Subtype.val : K → ℝ) :=
         funext fun _ ↦ rfl
-      change upperConcaveEnvelope K ((-gl : C(K, ℝ)) : K → ℝ) y₀ ≤ (-l) y₀.1
+      change upperConcaveEnvelope K ((-gl : C(K, ℝ)) : K → ℝ) y₀ ≤ (-l) y₀.val
       rw [hneg_gl, upperConcaveEnvelope_strongDual])
     rw [map_neg, neg_apply] at hle2
     have hΛ_gl : Λ gl = l x₀ := by linarith
@@ -775,16 +783,16 @@ theorem exists_measure_subtype_extremePoints_barycenter
       IsProbabilityMeasure ν ∧
       IsGδ ((Subtype.val : K → E) ⁻¹' K.extremePoints ℝ) ∧
       ν ((Subtype.val : K → E) ⁻¹' K.extremePoints ℝ) = 1 ∧
-      ∀ l : StrongDual ℝ E, Integrable (fun y : K ↦ l y.1) ν ∧ l x₀ = ∫ y : K, l y.1 ∂ν := by
+      ∀ l : StrongDual ℝ E, Integrable (fun y : K ↦ l y.val) ν ∧ l x₀ = ∫ y : K, l y.val ∂ν := by
   have hGδ : IsGδ ((Subtype.val : K → E) ⁻¹' K.extremePoints ℝ) :=
     hK_conv.isGδ_preimage_extremePoints hK_comp
   let y₀ : K := ⟨x₀, hx₀⟩
   obtain ⟨u, hu_bound, hu_sep⟩ := exists_separating_strongDual_seq hK_comp
   let Φ : E → ℝ := choquetEnergy u
-  let ΦK : C(K, ℝ) := ⟨fun y : K ↦ Φ y.1, continuousOn_iff_continuous_domRestrict.mp
+  let ΦK : C(K, ℝ) := ⟨fun y : K ↦ Φ y.val, continuousOn_iff_continuous_domRestrict.mp
     (continuousOn_choquetEnergy hu_bound)⟩
   have hΦ_bdd : BddAbove (Set.range (ΦK : K → ℝ)) :=
-    ⟨1, by rintro _ ⟨y, rfl⟩; exact (choquetEnergy_bounds hu_bound y.2).2⟩
+    ⟨1, by rintro _ ⟨y, rfl⟩; exact (choquetEnergy_bounds hu_bound y.property).2⟩
   obtain ⟨ν, hν_prob, hΦK_int, hΦK_eq_val, hν_bary⟩ :=
     exists_barycenter_measure_with_upperEnvelope hK_comp hx₀ ΦK
   let Φhat : K → ℝ := upperConcaveEnvelope K ΦK
@@ -792,19 +800,19 @@ theorem exists_measure_subtype_extremePoints_barycenter
   have hΦhat_meas : Measurable Φhat :=
     (upperSemicontinuous_upperConcaveEnvelope hΦ_bdd).measurable
   have hΦhat_bounds : ∀ z : K, 0 ≤ Φhat z ∧ Φhat z ≤ 1 := fun z ↦
-    ⟨(choquetEnergy_bounds hu_bound z.2).1.trans (le_upperConcaveEnvelope hΦ_bdd z),
-      upperConcaveEnvelope_le_const (fun w ↦ (choquetEnergy_bounds hu_bound w.2).2) z⟩
+    ⟨(choquetEnergy_bounds hu_bound z.property).1.trans (le_upperConcaveEnvelope hΦ_bdd z),
+      upperConcaveEnvelope_le_const (fun w ↦ (choquetEnergy_bounds hu_bound w.property).2) z⟩
   have hΦhat_int : Integrable Φhat ν := by
     refine Integrable.of_mem_Icc 0 1 hΦhat_meas.aemeasurable (Eventually.of_forall hΦhat_bounds)
   have hΦhat_le_int : ∫ z : K, Φhat z ∂ν ≤ Φhat y₀ := by
     refine le_csInf (upperConcaveEnvelope_nonempty_of_bddAbove hΦ_bdd y₀) ?_
     rintro _ ⟨l, c, hlc, rfl⟩
     obtain ⟨hl_int, hl_val⟩ := hν_bary l
-    have haff_int : Integrable (fun z : K ↦ l z.1 + c) ν := hl_int.add (integrable_const c)
+    have haff_int : Integrable (fun z : K ↦ l z.val + c) ν := hl_int.add (integrable_const c)
     calc
-      ∫ z : K, Φhat z ∂ν ≤ ∫ z : K, (l z.1 + c) ∂ν :=
+      ∫ z : K, Φhat z ∂ν ≤ ∫ z : K, (l z.val + c) ∂ν :=
         integral_mono hΦhat_int haff_int fun z ↦ upperConcaveEnvelope_le hlc z
-      _ = (∫ z : K, l z.1 ∂ν) + c := by
+      _ = (∫ z : K, l z.val ∂ν) + c := by
         rw [integral_add hl_int (integrable_const c), integral_const, probReal_univ, one_smul]
       _ = l x₀ + c := by rw [← hl_val]
   have h_le_Φhat_int : Φhat y₀ ≤ ∫ z : K, Φhat z ∂ν := by
@@ -820,12 +828,13 @@ theorem exists_measure_subtype_extremePoints_barycenter
     filter_upwards [hzero] with z hz
     exact (sub_eq_zero.mp hz).symm
   have hstrict : StrictConvexOn ℝ K Φ := strictConvexOn_choquetEnergy hK_conv hu_bound hu_sep
-  have hcoin_sub : ∀ z : K, ΦK z = Φhat z → z.1 ∈ K.extremePoints ℝ := by
+  have hcoin_sub : ∀ z : K, ΦK z = Φhat z → z.val ∈ K.extremePoints ℝ := by
     intro z hzeq
-    refine mem_extremePoints_iff_left.mpr ⟨z.2, fun x₁ hx₁ x₂ hx₂ ⟨a, b, ha, hb, hab, hmix⟩ ↦ ?_⟩
+    refine mem_extremePoints_iff_left.mpr ⟨z.property, fun x₁ hx₁ x₂ hx₂ ⟨a, b, ha, hb, hab,
+      hmix⟩ ↦ ?_⟩
     by_contra hx₁z
     have hx₁₂ : x₁ ≠ x₂ := fun h ↦ hx₁z (by rw [← hmix, h, ← add_smul, hab, one_smul])
-    have hslt : Φ z.1 < a * Φ x₁ + b * Φ x₂ := by
+    have hslt : Φ z.val < a * Φ x₁ + b * Φ x₂ := by
       simpa only [← hmix, smul_eq_mul] using hstrict.2 hx₁ hx₂ hx₁₂ ha hb hab
     have h1 : Φ x₁ ≤ Φhat ⟨x₁, hx₁⟩ := le_upperConcaveEnvelope hΦ_bdd ⟨x₁, hx₁⟩
     have h2 : Φ x₂ ≤ Φhat ⟨x₂, hx₂⟩ := le_upperConcaveEnvelope hΦ_bdd ⟨x₂, hx₂⟩
@@ -835,7 +844,7 @@ theorem exists_measure_subtype_extremePoints_barycenter
     rw [hz_mk] at hconc
     have hΦ_lt : ΦK z < Φhat z := by
       calc
-        ΦK z = Φ z.1 := rfl
+        ΦK z = Φ z.val := rfl
         _ < a * Φ x₁ + b * Φ x₂ := hslt
         _ ≤ a * Φhat ⟨x₁, hx₁⟩ + b * Φhat ⟨x₂, hx₂⟩ :=
           add_le_add (mul_le_mul_of_nonneg_left h1 ha.le) (mul_le_mul_of_nonneg_left h2 hb.le)
@@ -862,7 +871,7 @@ theorem exists_measure_subtype_extremePoints_affine_barycenter
       IsProbabilityMeasure ν ∧
       IsGδ ((Subtype.val : K → E) ⁻¹' K.extremePoints ℝ) ∧
       ν ((Subtype.val : K → E) ⁻¹' K.extremePoints ℝ) = 1 ∧
-      ∀ a : E →ᴬ[ℝ] ℝ, Integrable (fun y : K ↦ a y.1) ν ∧ a x₀ = ∫ y : K, a y.1 ∂ν := by
+      ∀ a : E →ᴬ[ℝ] ℝ, Integrable (fun y : K ↦ a y.val) ν ∧ a x₀ = ∫ y : K, a y.val ∂ν := by
   obtain ⟨ν, hν_prob, hGδ, hν_ext, hν_bary⟩ :=
     hK_conv.exists_measure_subtype_extremePoints_barycenter hK_comp hx₀
   exact ⟨ν, hν_prob, hGδ, hν_ext,
@@ -887,7 +896,7 @@ theorem exists_measure_extremePoints_barycenter
   obtain ⟨νK, hνK_prob, -, hνK_ext, hνK_bary⟩ :=
     hK_conv.exists_measure_subtype_extremePoints_barycenter hK_comp hx₀
   let ν : Measure E := νK.map Subtype.val
-  have hval_meas : Measurable (Subtype.val : K → E) := measurable_subtype_coe
+  have hval_meas : Measurable (Subtype.val : K → E) := measurable_subtypeVal
   have hν_prob : IsProbabilityMeasure ν :=
     (Measure.isProbabilityMeasure_map_iff hval_meas.aemeasurable).mpr hνK_prob
   have h_ext_meas : MeasurableSet (K.extremePoints ℝ) :=

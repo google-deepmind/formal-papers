@@ -48,6 +48,11 @@ Toeplitz matrix `Matrix.tridiagUnit R n` (the adjacency matrix of the path graph
 * `Matrix.tridiagUnit_finTwo_witness`, `Matrix.tridiagUnit_finThree_eigen_witness`,
   `Matrix.tridiagUnit_finTwo_nonEigen_sharpness`: concrete low-dimensional witnesses and
   sharpness counterexamples.
+
+## References
+
+* Murat Gubes, Durmus Bozkurt, *Positive integer powers of symmetric (0,1)-Heptadiagonal
+  matrix*, arXiv:1312.5238 (2013) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -3,11 +3,11 @@ module
 public import PaperLib.Analysis.PDE.RectangleSpectrum
 
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Map
 import TauCeti.Analysis.InnerProductSpace.L2.Product
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Order.Northcott.Enumeration
 
@@ -42,6 +42,12 @@ sine modes and spectral calculus of `PaperLib.Analysis.PDE.RectangleSpectrum`.
 * `TauCeti.PDE.finite_setOf_openBoxDirichletEigenvalue_le`,
   `TauCeti.PDE.exists_openBoxSineHilbertBasis_nat_monotone`: finiteness of sublevel sets of box
   eigenvalues and monotone $\mathbb{N}$-enumeration of the Dirichlet sine Hilbert basis.
+
+## References
+
+* Weijie Lu, Manuel Pinto, Y. H Xia, *Higher regularity of homeomorphisms in the Hartman-Grobman
+  theorem for semilinear evolution equations*, arXiv:2201.13337 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -346,7 +352,7 @@ theorem orthogonal_span_range_openBoxSineModeLp_eq_bot {a b : ι → ℝ} (hab :
     simp [hΦ]
   rw [Submodule.eq_bot_iff]; intro f hf
   apply Bbox.repr.injective; rw [map_zero]; ext k
-  rw [lp.coeFn_zero, Pi.zero_apply, Bbox.repr_apply_apply, hBbox_eq k]
+  rw [FunLike.coe_zero, Pi.zero_apply, Bbox.repr_apply_apply, hBbox_eq k]
   exact (Submodule.mem_orthogonal _ _).1 hf _ (Submodule.subset_span ⟨fun i ↦ k (σ i), rfl⟩)
 
 /-- **Canonical Dirichlet sine Hilbert basis on an open coordinate box.** For $a_i < b_i$, the

@@ -52,6 +52,11 @@ neighborhood-difference bounds, and canonical matching-pattern and homogeneous-c
   `SimpleGraph.isPatternFree_cliqueOrIndepClass`, `SimpleGraph.not_isPatternFree_univ`,
   `SimpleGraph.not_isPatternFreeAt_top_fin_two_one_two`,
   `SimpleGraph.not_isPatternFreeAt_top_fin_two_two_one`.
+
+## References
+
+* Robert Brignall, *Hereditary pattern-free classes are not always 2-wqo*, arXiv:2607.22921
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -167,7 +172,7 @@ lemma isPatternLayerRel_iff_six {α : Type*} [LinearOrder α] {R : α → α →
 /-- Two layer indices `j, j' : Fin r` lie at distance strictly greater than `1` if and only if one
 exceeds the other by at least `2`. -/
 lemma natAbs_sub_gt_one_iff {r : ℕ} (j j' : Fin r) :
-    1 < Int.natAbs ((j : ℤ) - (j' : ℤ)) ↔ j.1 + 2 ≤ j'.1 ∨ j'.1 + 2 ≤ j.1 := by
+    1 < Int.natAbs ((j : ℤ) - (j' : ℤ)) ↔ j.val + 2 ≤ j'.val ∨ j'.val + 2 ≤ j.val := by
   omega
 
 /-- A simple graph `P` on `Fin m × Fin r` is an **`(m, r)`-pattern** if:
@@ -180,7 +185,7 @@ def IsPattern {m r : ℕ} (P : SimpleGraph (Fin m × Fin r)) : Prop :=
     (∀ j j' : Fin r, 1 < Int.natAbs ((j : ℤ) - (j' : ℤ)) →
       P.IsCompleteBetween (patternLayer m j) (patternLayer m j') ∨
         P.IsAntiCompleteBetween (patternLayer m j) (patternLayer m j')) ∧
-    (∀ j j' : Fin r, j'.1 = j.1 + 1 → IsPatternLayerRel (P.patternAdjBetween j j'))
+    (∀ j j' : Fin r, j'.val = j.val + 1 → IsPatternLayerRel (P.patternAdjBetween j j'))
 
 lemma isPattern_def {m r : ℕ} (P : SimpleGraph (Fin m × Fin r)) :
     P.IsPattern =
@@ -188,7 +193,7 @@ lemma isPattern_def {m r : ℕ} (P : SimpleGraph (Fin m × Fin r)) :
         (∀ j j' : Fin r, 1 < Int.natAbs ((j : ℤ) - (j' : ℤ)) →
           P.IsCompleteBetween (patternLayer m j) (patternLayer m j') ∨
             P.IsAntiCompleteBetween (patternLayer m j) (patternLayer m j')) ∧
-        (∀ j j' : Fin r, j'.1 = j.1 + 1 → IsPatternLayerRel (P.patternAdjBetween j j'))) := rfl
+        (∀ j j' : Fin r, j'.val = j.val + 1 → IsPatternLayerRel (P.patternAdjBetween j j'))) := rfl
 
 @[grind =]
 theorem isPattern_iff {m r : ℕ} {P : SimpleGraph (Fin m × Fin r)} :
@@ -197,7 +202,8 @@ theorem isPattern_iff {m r : ℕ} {P : SimpleGraph (Fin m × Fin r)} :
         (∀ j j' : Fin r, 1 < Int.natAbs ((j : ℤ) - (j' : ℤ)) →
           P.IsCompleteBetween (patternLayer m j) (patternLayer m j') ∨
             P.IsAntiCompleteBetween (patternLayer m j) (patternLayer m j')) ∧
-        (∀ j j' : Fin r, j'.1 = j.1 + 1 → IsPatternLayerRel (P.patternAdjBetween j j')) := Iff.rfl
+        (∀ j j' : Fin r, j'.val = j.val + 1 → IsPatternLayerRel (P.patternAdjBetween j j')) :=
+            Iff.rfl
 
 /-- Every vertical layer of an `(m, r)`-pattern is either a clique or an independent set. -/
 theorem IsPattern.layer_clique_or_indep {m r : ℕ} {P : SimpleGraph (Fin m × Fin r)}
@@ -217,7 +223,7 @@ theorem IsPattern.complete_or_antiComplete_of_natAbs_gt_one {m r : ℕ}
 /-- Adjacency between consecutive layers `j` and `j + 1` of an `(m, r)`-pattern belongs to
 `{=, ≠, <, ≤, >, ≥}` on row indices. -/
 theorem IsPattern.isPatternLayerRel_of_succ {m r : ℕ} {P : SimpleGraph (Fin m × Fin r)}
-    (hP : P.IsPattern) {j j' : Fin r} (h : j'.1 = j.1 + 1) :
+    (hP : P.IsPattern) {j j' : Fin r} (h : j'.val = j.val + 1) :
     IsPatternLayerRel (P.patternAdjBetween j j') :=
   hP.2.2 j j' h
 
@@ -381,23 +387,23 @@ theorem isPatternFree_compl_iff {V : Type*} {G : SimpleGraph V} :
 `σ : Fin m' ↪o Fin m` and a contiguous layer slice starting at `j₀` (`j₀ + r' ≤ r`). -/
 def subpattern {m m' r r' : ℕ} (P : SimpleGraph (Fin m × Fin r)) (σ : Fin m' ↪o Fin m)
     (j₀ : ℕ) (hj₀ : j₀ + r' ≤ r) : SimpleGraph (Fin m' × Fin r') :=
-  P.comap (fun p ↦ (σ p.1, ⟨j₀ + p.2.1, by omega⟩))
+  P.comap (fun p ↦ (σ p.1, ⟨j₀ + p.2.val, by omega⟩))
 
 lemma subpattern_def {m m' r r' : ℕ} (P : SimpleGraph (Fin m × Fin r)) (σ : Fin m' ↪o Fin m)
     (j₀ : ℕ) (hj₀ : j₀ + r' ≤ r) :
-    P.subpattern σ j₀ hj₀ = P.comap (fun p ↦ (σ p.1, ⟨j₀ + p.2.1, by omega⟩)) := rfl
+    P.subpattern σ j₀ hj₀ = P.comap (fun p ↦ (σ p.1, ⟨j₀ + p.2.val, by omega⟩)) := rfl
 
 @[simp, grind =]
 lemma subpattern_adj {m m' r r' : ℕ} (P : SimpleGraph (Fin m × Fin r)) (σ : Fin m' ↪o Fin m)
     (j₀ : ℕ) (hj₀ : j₀ + r' ≤ r) (p q : Fin m' × Fin r') :
     (P.subpattern σ j₀ hj₀).Adj p q ↔
-      P.Adj (σ p.1, ⟨j₀ + p.2.1, by omega⟩) (σ q.1, ⟨j₀ + q.2.1, by omega⟩) := Iff.rfl
+      P.Adj (σ p.1, ⟨j₀ + p.2.val, by omega⟩) (σ q.1, ⟨j₀ + q.2.val, by omega⟩) := Iff.rfl
 
 /-- Canonical induced graph embedding `P.subpattern σ j₀ hj₀ ↪g P`. -/
 def subpatternEmbedding {m m' r r' : ℕ} (P : SimpleGraph (Fin m × Fin r)) (σ : Fin m' ↪o Fin m)
     (j₀ : ℕ) (hj₀ : j₀ + r' ≤ r) : P.subpattern σ j₀ hj₀ ↪g P where
   toEmbedding :=
-    ⟨fun p ↦ (σ p.1, ⟨j₀ + p.2.1, by omega⟩), fun p q h ↦
+    ⟨fun p ↦ (σ p.1, ⟨j₀ + p.2.val, by omega⟩), fun p q h ↦
       Prod.ext (σ.injective (Prod.mk.inj h).1)
         (Fin.ext (Nat.add_left_cancel (Fin.mk.inj (Prod.mk.inj h).2)))⟩
   map_rel_iff' := Iff.rfl
@@ -405,7 +411,7 @@ def subpatternEmbedding {m m' r r' : ℕ} (P : SimpleGraph (Fin m × Fin r)) (σ
 @[simp, grind =]
 lemma subpatternEmbedding_apply {m m' r r' : ℕ} (P : SimpleGraph (Fin m × Fin r))
     (σ : Fin m' ↪o Fin m) (j₀ : ℕ) (hj₀ : j₀ + r' ≤ r) (p : Fin m' × Fin r') :
-    P.subpatternEmbedding σ j₀ hj₀ p = (σ p.1, ⟨j₀ + p.2.1, by omega⟩) := rfl
+    P.subpatternEmbedding σ j₀ hj₀ p = (σ p.1, ⟨j₀ + p.2.val, by omega⟩) := rfl
 
 /-- Restricting an `(m, r)`-pattern along an `OrderEmbedding` of rows and a contiguous interval of
 layers produces an `(m', r')`-pattern. -/
@@ -414,7 +420,7 @@ theorem IsPattern.subpattern {m m' r r' : ℕ} {P : SimpleGraph (Fin m × Fin r)
     (P.subpattern σ j₀ hj₀).IsPattern := by
   let f := P.subpatternEmbedding σ j₀ hj₀
   refine ⟨fun j ↦ ?_, fun j j' hdist ↦ ?_, fun j j' hjj' ↦ ?_⟩
-  · let J : Fin r := ⟨j₀ + j.1, by omega⟩
+  · let J : Fin r := ⟨j₀ + j.val, by omega⟩
     have hmem {p : Fin m' × Fin r'} (hp : p ∈ patternLayer m' j) : f p ∈ patternLayer m J := by
       simp [f, J, mem_patternLayer_iff.mp hp]
     rcases hP.layer_clique_or_indep J with hcl | hind
@@ -422,8 +428,8 @@ theorem IsPattern.subpattern {m m' r r' : ℕ} {P : SimpleGraph (Fin m × Fin r)
         f.map_rel_iff.mp (hcl (hmem hp) (hmem hq) (f.injective.ne hpq))
     · exact Or.inr fun p hp q hq hpq hadj ↦
         hind (hmem hp) (hmem hq) (f.injective.ne hpq) (f.map_rel_iff.mpr hadj)
-  · let J : Fin r := ⟨j₀ + j.1, by omega⟩
-    let J' : Fin r := ⟨j₀ + j'.1, by omega⟩
+  · let J : Fin r := ⟨j₀ + j.val, by omega⟩
+    let J' : Fin r := ⟨j₀ + j'.val, by omega⟩
     have hdistJ : 1 < Int.natAbs ((J : ℤ) - (J' : ℤ)) := by
       have hsub : (J : ℤ) - (J' : ℤ) = (j : ℤ) - (j' : ℤ) := by simp [J, J']
       rwa [hsub]
@@ -435,9 +441,9 @@ theorem IsPattern.subpattern {m m' r r' : ℕ} {P : SimpleGraph (Fin m × Fin r)
       refine isAntiCompleteBetween_iff.mp hanti ?_ ?_ (f.map_rel_iff.mpr hadj)
       · simp [f, J, mem_patternLayer_iff.mp hp]
       · simp [f, J', mem_patternLayer_iff.mp hq]
-  · let J : Fin r := ⟨j₀ + j.1, by omega⟩
-    let J' : Fin r := ⟨j₀ + j'.1, by omega⟩
-    have hJJ' : J'.1 = J.1 + 1 := by simp [J, J', hjj']; omega
+  · let J : Fin r := ⟨j₀ + j.val, by omega⟩
+    let J' : Fin r := ⟨j₀ + j'.val, by omega⟩
+    have hJJ' : J'.val = J.val + 1 := by simp [J, J', hjj']; omega
     exact (hP.isPatternLayerRel_of_succ hJJ').comap σ
 
 /-- Pullback of a graph `P` on `Fin m × Fin r` along a strictly increasing row map
@@ -560,7 +566,8 @@ theorem IsPatternLayerRel.exists_true_and_exists_false {m : ℕ} (hm : 2 ≤ m)
 /-- When `m ≥ 2`, consecutive layers `j` and `j + 1` in an `(m, r)`-pattern are never complete to
 one another. -/
 theorem IsPattern.not_isCompleteBetween_of_succ {m r : ℕ} (hm : 2 ≤ m)
-    {P : SimpleGraph (Fin m × Fin r)} (hP : P.IsPattern) {j j' : Fin r} (hjj' : j'.1 = j.1 + 1) :
+    {P : SimpleGraph (Fin m × Fin r)} (hP : P.IsPattern) {j j' : Fin r} (hjj' : j'.val =
+        j.val + 1) :
     ¬ P.IsCompleteBetween (patternLayer m j) (patternLayer m j') := by
   obtain ⟨_, ⟨i, i', hfalse⟩⟩ :=
     (hP.isPatternLayerRel_of_succ hjj').exists_true_and_exists_false hm
@@ -570,7 +577,8 @@ theorem IsPattern.not_isCompleteBetween_of_succ {m r : ℕ} (hm : 2 ≤ m)
 /-- When `m ≥ 2`, consecutive layers `j` and `j + 1` in an `(m, r)`-pattern are never
 anti-complete to one another. -/
 theorem IsPattern.not_isAntiCompleteBetween_of_succ {m r : ℕ} (hm : 2 ≤ m)
-    {P : SimpleGraph (Fin m × Fin r)} (hP : P.IsPattern) {j j' : Fin r} (hjj' : j'.1 = j.1 + 1) :
+    {P : SimpleGraph (Fin m × Fin r)} (hP : P.IsPattern) {j j' : Fin r} (hjj' : j'.val =
+        j.val + 1) :
     ¬ P.IsAntiCompleteBetween (patternLayer m j) (patternLayer m j') := by
   obtain ⟨⟨i, i', htrue⟩, _⟩ :=
     (hP.isPatternLayerRel_of_succ hjj').exists_true_and_exists_false hm
@@ -598,7 +606,7 @@ theorem IsPatternLayerRel.isHalfGraphRel_of_subset {m : ℕ} {R : Fin m → Fin 
 inclusion-comparable neighborhoods inside the next layer `j'` (`j'.1 = j.1 + 1`), then the
 inter-layer adjacency `P.patternAdjBetween j j'` is a half-graph relation. -/
 theorem IsPattern.isHalfGraphRel_of_neighborSet_subset {m r : ℕ}
-    {P : SimpleGraph (Fin m × Fin r)} (hP : P.IsPattern) {j j' : Fin r} (hjj' : j'.1 = j.1 + 1)
+    {P : SimpleGraph (Fin m × Fin r)} (hP : P.IsPattern) {j j' : Fin r} (hjj' : j'.val = j.val + 1)
     {i₁ i₂ : Fin m} (hne : i₁ ≠ i₂)
     (hsub : P.neighborSet (i₁, j) ∩ patternLayer m j' ⊆
         P.neighborSet (i₂, j) ∩ patternLayer m j' ∨

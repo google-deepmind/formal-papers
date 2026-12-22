@@ -53,6 +53,11 @@ Theory I: Classical Theory*, Lemma 15.1), for arbitrary real abscissae regardles
   `MeasureTheory.meromorphicOrderAt_sub_one_inv_eq_neg_one`,
   `MeasureTheory.integral_Ioi_sin_mul_cexp_neg`,
   `MeasureTheory.analyticAt_sq_add_one_inv_ofReal_and_not_integrableOn_sin`.
+
+## References
+
+* Brian Conrey, *Character Sums and the Riemann Hypothesis*, arXiv:2404.19647 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

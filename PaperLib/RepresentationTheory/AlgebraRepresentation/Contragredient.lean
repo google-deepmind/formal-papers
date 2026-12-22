@@ -50,7 +50,7 @@ variable (k A : Type*) [CommSemiring k] [Semiring A] [Algebra k A]
 /-- Center isomorphism $Z(A) \simeq_k Z(A^{\mathrm{op}})$ sending $z$ to $\mathrm{op}(z)$. -/
 def centerOpAlgEquiv : Subalgebra.center k A ≃ₐ[k] Subalgebra.center k Aᵐᵒᵖ where
   __ := Subsemiring.centerToMulOpposite
-  commutes' _ := by ext; rfl
+  map_smul' _ _ := by ext; rfl
 
 /-- Underlying ring equivalence of `Subalgebra.centerOpAlgEquiv`. -/
 theorem centerOpAlgEquiv_def :
@@ -810,7 +810,8 @@ instance instIsScalarTowerCompatibleEndSubalgebra (W : Submodule R V) :
 `W.compatibleEndSubalgebra`. -/
 def toCompatibleEndSubmodule (W : Submodule R V) :
     Submodule (PaperLib.Submodule.compatibleEndSubalgebra W) V :=
-  { W with smul_mem' := fun f v hv ↦ PaperLib.Submodule.mem_compatibleEndSubalgebra.mp f.2 v hv }
+  { W with smul_mem' :=
+      fun f v hv ↦ PaperLib.Submodule.mem_compatibleEndSubalgebra.mp f.property v hv }
 
 /-- Carrier equality between `W.toCompatibleEndSubmodule` and `W`. -/
 theorem toCompatibleEndSubmodule_def (W : Submodule R V) :

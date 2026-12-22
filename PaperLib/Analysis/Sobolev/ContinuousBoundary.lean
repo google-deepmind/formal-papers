@@ -618,15 +618,15 @@ theorem hasContinuousBoundary_real_iff_finite_disjoint_Ioo (E : Type*) [NormedAd
     have hP_fin : P.Finite := (hfr_fin.prod hfr_fin).subset hP_sub
     let pf : Finset (ℝ × ℝ) := hP_fin.toFinset
     let eqv := pf.equivFin
-    refine ⟨pf.card, fun i ↦ (eqv.symm i).1.1, fun i ↦ (eqv.symm i).1.2, ?_, ?_, ?_⟩
+    refine ⟨pf.card, fun i ↦ (eqv.symm i).val.1, fun i ↦ (eqv.symm i).val.2, ?_, ?_, ?_⟩
     · intro i
-      have hi : (eqv.symm i).1 ∈ P := hP_fin.mem_toFinset.mp (eqv.symm i).2
+      have hi : (eqv.symm i).val ∈ P := hP_fin.mem_toFinset.mp (eqv.symm i).property
       obtain ⟨x, hx, hEq⟩ := hi
       have h1 := (hLR x hx).1; have h2 := (hLR x hx).2.1
       dsimp only; rw [← hEq]; exact h1.trans h2
     · intro i j hij
-      have hiP : (eqv.symm i).1 ∈ P := hP_fin.mem_toFinset.mp (eqv.symm i).2
-      have hjP : (eqv.symm j).1 ∈ P := hP_fin.mem_toFinset.mp (eqv.symm j).2
+      have hiP : (eqv.symm i).val ∈ P := hP_fin.mem_toFinset.mp (eqv.symm i).property
+      have hjP : (eqv.symm j).val ∈ P := hP_fin.mem_toFinset.mp (eqv.symm j).property
       obtain ⟨x, hx, hxEq⟩ := hiP
       obtain ⟨y, hy, hyEq⟩ := hjP
       have hne_pair : (L x, R x) ≠ (L y, R y) := fun h ↦
@@ -715,7 +715,7 @@ theorem hasContinuousBoundary_real_iff_finite_disjoint_Ioo (E : Type*) [NormedAd
         refine ⟨eqv ⟨(L x, R x), hmem⟩, ?_⟩
         simpa using ⟨(hLR x hx).1, (hLR x hx).2.1⟩
       · rintro ⟨i, hi⟩
-        obtain ⟨y, hy, hEq⟩ := hP_fin.mem_toFinset.mp (eqv.symm i).2
+        obtain ⟨y, hy, hEq⟩ := hP_fin.mem_toFinset.mp (eqv.symm i).property
         rw [← hEq] at hi
         exact (hLR y hy).2.2.1 hi
   · rintro ⟨n, a, b, hab, hdisj, rfl⟩
@@ -945,7 +945,7 @@ def affinePullbackLp (mu : Measure E) [mu.IsAddHaarMeasure] (p : ℝ≥0∞) [Fa
     (B : E ≃L[ℝ] E) (b : E) :
     Lp ℝ p (mu.restrict ((⊤ : Opens E) : Set E)) →L[ℝ]
       Lp ℝ p (mu.restrict ((⊤ : Opens E) : Set E)) :=
-  Lp.compOfMapLeSmul ℝ (B.continuous.add continuous_const).measurable
+  Lp.compOfMapLeSmul ℝ (B.continuous.add continuous_const).measurable.aemeasurable
     (ENNReal.inv_ne_top.mpr
       (ENNReal.ofReal_pos.mpr (Wkp.isChangeOfVariables_affine 0 B b).pos).ne')
     (map_restrict_top_affine_le mu B b)
@@ -954,7 +954,8 @@ def affinePullbackLp (mu : Measure E) [mu.IsAddHaarMeasure] (p : ℝ≥0∞) [Fa
 theorem affinePullbackLp_ae {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (B : E ≃L[ℝ] E) (b : E) (f : Lp ℝ p (mu.restrict ((⊤ : Opens E) : Set E))) :
     affinePullbackLp mu p B b f =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)] fun x ↦ f (B x + b) :=
-  Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) (B.continuous.add continuous_const).measurable _ _ f
+  Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ)
+    (B.continuous.add continuous_const).measurable.aemeasurable _ _ f
 
 /-- Positivity of `affinePullbackLp`. -/
 theorem affinePullbackLp_nonneg {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -967,9 +968,9 @@ theorem affinePullbackLp_nonneg {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ�
 
 /-- Precomposition `u ↦ u ∘ (x ↦ B x + b)` on `W^{k,p}(E, μ)` (`1 ≤ p < ∞`, all `k : ℕ`). -/
 def affinePullbackWkp (mu : Measure E) [mu.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (hp : p ≠ ⊤) (k : ℕ) (B : E ≃L[ℝ] E) (b : E) :
+    (_hp : p ≠ ⊤) (k : ℕ) (B : E ≃L[ℝ] E) (b : E) :
     Wkp mu ⊤ p k →L[ℝ] Wkp mu ⊤ p k :=
-  Wkp.compL (Wkp.isChangeOfVariables_affine k B b) hp
+  Wkp.compL (Wkp.isChangeOfVariables_affine k B b)
 
 /-- Almost-everywhere value formula for `affinePullbackWkp`. -/
 theorem value_affinePullbackWkp_ae {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -977,7 +978,7 @@ theorem value_affinePullbackWkp_ae {mu : Measure E} [mu.IsAddHaarMeasure] {p : �
     (Wkp.value k (affinePullbackWkp mu p hp k B b u) : E → ℝ) =ᵐ[mu.restrict
         ((⊤ : Opens E) : Set E)]
       fun x ↦ Wkp.value k u (B x + b) :=
-  Wkp.value_compL_ae (Wkp.isChangeOfVariables_affine k B b) hp u
+  Wkp.value_compL_ae (Wkp.isChangeOfVariables_affine k B b) u
 
 /-- Compatibility of `affinePullbackWkp` with `affinePullbackLp` on values. -/
 theorem value_affinePullbackWkp {mu : Measure E} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
@@ -998,7 +999,7 @@ theorem opNorm_affinePullbackWkp_le {mu : Measure E} [mu.IsAddHaarMeasure] {p : 
     [Fact (1 ≤ p)] (hp : p ≠ ⊤) (k : ℕ) (B : E ≃L[ℝ] E) (b : E) :
     ‖affinePullbackWkp mu p hp k B b‖ ≤
       Wkp.compLBound p k ‖(B : E →L[ℝ] E)‖ |(B : E →L[ℝ] E).det| :=
-  Wkp.opNorm_compL_le (Wkp.isChangeOfVariables_affine k B b) hp
+  Wkp.opNorm_compL_le (Wkp.isChangeOfVariables_affine k B b)
 
 omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
 private lemma norm_compContinuousLinearMap_sub_self {i : ℕ}
@@ -1124,7 +1125,7 @@ private lemma tendsto_affinePullbackWkp_ofTestFunction {mu : Measure E} [mu.IsAd
       tsupport_subset' := subset_univ _ }
   have hact : ∀ n, affinePullbackWkp mu p hp k (B n) (b n) (Wkp.ofTestFunctionₗ k φ) =
       Wkp.ofTestFunctionₗ k (ψ n) := fun n ↦ by
-    refine (Wkp.compL_eq_iff _ hp _ _).mpr ?_
+    refine (Wkp.compL_eq_iff _ _ _).mpr ?_
     rw [Wkp.value_ofTestFunctionₗ, Wkp.value_ofTestFunctionₗ]
     filter_upwards [testFunctionLp_apply_ae (mu := mu) p (ψ n),
       (Wkp.isChangeOfVariables_affine k (B n) (b n)).ae_comp
@@ -1320,11 +1321,11 @@ theorem tendsto_affinePullbackWkp {mu : Measure E} [mu.IsAddHaarMeasure] {p : �
         pos := by norm_num
         le_abs_det := fun x hx ↦
           hdn.trans ((Wkp.isChangeOfVariables_affine k (B n) (b n)).le_abs_det x hx) }
-    have heq : affinePullbackWkp mu p hp k (B n) (b n) = Wkp.compL hcov2 hp :=
+    have heq : affinePullbackWkp mu p hp k (B n) (b n) = Wkp.compL hcov2 :=
       ContinuousLinearMap.ext fun v ↦
-        ((Wkp.compL_eq_iff hcov2 hp v _).mpr (value_affinePullbackWkp_ae hp k (B n) (b n) v)).symm
+        ((Wkp.compL_eq_iff hcov2 v _).mpr (value_affinePullbackWkp_ae hp k (B n) (b n) v)).symm
     rw [heq]
-    exact Wkp.opNorm_compL_le hcov2 hp
+    exact Wkp.opNorm_compL_le hcov2
   -- Step 2: 3-ε approximation from the dense subspace of test functions.
   rw [Metric.tendsto_nhds]
   intro ε hε

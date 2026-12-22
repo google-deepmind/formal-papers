@@ -43,6 +43,11 @@ RadonSignedMeasure K` on every compact metric space `K`, and proves non-reflexiv
   `MeasureTheory.not_surjective_inclusionInDoubleDual_radonSignedMeasure`,
   `MeasureTheory.not_surjective_inclusionInDoubleDual_radonSignedMeasure_unitInterval`,
   `MeasureTheory.surjective_inclusionInDoubleDual_radonSignedMeasure_twoPoint`.
+
+## References
+
+* R. B. Vinter, *Multifunctions of Bounded Variation, Preliminary Version I*, arXiv:1411.0155
+  (2014) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

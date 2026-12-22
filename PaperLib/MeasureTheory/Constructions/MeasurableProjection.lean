@@ -38,6 +38,11 @@ Graph–Effros equivalence for closed-valued correspondences.
 - `MeasureTheory.isMeasurableSetValuedMap_of_measurableSet_graph`,
   `MeasureTheory.IsEffrosMeasurable.measurableSet_graph`,
   `MeasureTheory.measurableSet_graph_tfae`: Castaing–Valadier Graph–Effros equivalence.
+
+## References
+
+* Valery V. Ryzhikov, *Around Krygin-Atkinson, Shneiberg theorems, the recurrence with zero
+  integrals*, arXiv:2411.13486 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,7 +251,7 @@ theorem exists_measurableSet_subset_suslinKernel_of_lt {T : Type*} [MeasurableSp
       simpa [D, heq] using hw
     have hD_closed : ∀ r, IsClosed (D r) := fun r ↦ by
       have hcont : Continuous (fun z : Z ↦ fun i : Fin r ↦ (z i : ℕ)) :=
-        continuous_pi fun i : Fin r ↦ continuous_subtype_val.comp (continuous_apply (i : ℕ))
+        continuous_pi fun i : Fin r ↦ continuous_subtypeVal.comp (continuous_apply (i : ℕ))
       exact (isClosed_discrete {v : Fin r → ℕ | t ∈ F' (List.ofFn v)}).preimage hcont
     obtain ⟨z, hz⟩ :=
       IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed D hD_anti hD_ne
@@ -728,7 +733,7 @@ theorem exists_not_isProdSuslinSet_real :
   have hBorel_le : #{S : Set ℝ // MeasurableSet S} ≤ 𝔠 := by
     classical
     have hparam : ∀ S : {S : Set ℝ // MeasurableSet S},
-        ∃ o : Option C(ℕ → ℕ, ℝ), Option.elim o ∅ (fun f ↦ range f) = S.1 := by
+        ∃ o : Option C(ℕ → ℕ, ℝ), Option.elim o ∅ (fun f ↦ range f) = S.val := by
       intro ⟨S, hS⟩
       obtain ⟨P, tP, hPol, g, hg_cont, hrange⟩ :=
         analyticSet_iff_exists_polishSpace_range.mp hS.analyticSet

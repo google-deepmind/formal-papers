@@ -12,7 +12,10 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Bochner.Basic
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Boundary.Chart
+import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Weak
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian
@@ -73,6 +76,11 @@ Riemannian manifolds:
   `RiemannianGeometry.integral_hessianSqNorm_sqrt_eq_comparison`,
   `RiemannianGeometry.integral_norm_mgradient_pow_four_div_cube_eq`,
   `RiemannianGeometry.integral_hessian_mgradient_div_sq_eq`
+
+## References
+
+* Tomasz Cieślak, Michał Gaczkowski, Wojciech Kryński, *A functional inequality between Hessians
+  in spaces with non-zero curvature*, arXiv:2506.07292 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

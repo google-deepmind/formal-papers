@@ -1,9 +1,13 @@
 module
 
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+public import Mathlib.Analysis.Calculus.Taylor
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.MetricSpace.Contracting
 
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -13,9 +17,8 @@ Two-derivative Runge–Kutta (TDRK) Butcher tableaus `(A^{(1)}, A^{(2)}, b^{(1)}
 `s` stages, structural predicates (node consistency, explicitness, diagonal implicitness,
 unit-interval abscissae, explicit zero stage, global stiff accuracy), quadrature and stage order
 conditions together with polynomial and Banach-valued integral exactness characterizations,
-stage/quadrature operators, Banach contraction stage solvability, and canonical standard Lean axioms
-tableau
-witnesses.
+Banach-space Taylor remainder bounds, stage/quadrature operators, Banach contraction stage
+solvability, and canonical standard Lean axioms tableau witnesses.
 
 ## Main declarations (in `namespace NumericalAnalysis`)
 
@@ -27,13 +30,16 @@ witnesses.
   `TwoDerivativeButcherTableau.IsInUnitInterval`,
   `TwoDerivativeButcherTableau.IsExplicitStageZero`,
   `TwoDerivativeButcherTableau.IsGloballyStifflyAccurate`: structural tableau predicates.
-- `TwoDerivativeButcherTableau.HasQuadratureOrder`, `TwoDerivativeButcherTableau.HasStageOrder`,
+- `TwoDerivativeButcherTableau.HasQuadratureOrder`,
+  `TwoDerivativeButcherTableau.HasRowStageOrder`, `TwoDerivativeButcherTableau.HasStageOrder`,
   `TwoDerivativeButcherTableau.HasQuadratureOrder.mono`,
+  `TwoDerivativeButcherTableau.HasRowStageOrder.mono`,
   `TwoDerivativeButcherTableau.HasStageOrder.mono`,
   `TwoDerivativeButcherTableau.HasStageOrder.isNodeConsistent`,
   `TwoDerivativeButcherTableau.hasStageOrder_one_iff_isNodeConsistent`,
   `TwoDerivativeButcherTableau.HasStageOrder.hasQuadratureOrder_of_isGloballyStifflyAccurate`,
   `TwoDerivativeButcherTableau.hasQuadratureOrder_iff_poly`,
+  `TwoDerivativeButcherTableau.hasRowStageOrder_iff_poly`,
   `TwoDerivativeButcherTableau.hasStageOrder_iff_poly`: two-derivative quadrature and stage order
   conditions and polynomial exactness equivalences.
 - `TwoDerivativeButcherTableau.rowSumNorm1`, `TwoDerivativeButcherTableau.rowSumNorm2`,
@@ -50,8 +56,10 @@ witnesses.
   `TwoDerivativeButcherTableau.stageMap_comp_eq_add_quadRule`,
   `TwoDerivativeButcherTableau.stageOut_comp_eq_add_quadOut`,
   `TwoDerivativeButcherTableau.quadOut_smul_poly`,
+  `TwoDerivativeButcherTableau.quadRule_smul_poly_of_hasRowStageOrder`,
   `TwoDerivativeButcherTableau.quadRule_smul_poly`: quadrature/stage operators, algebraic
   identities, norm bounds, and Banach-valued polynomial exactness.
+- `norm_sub_taylorWithinEval_le_abs`: Banach-space Lagrange-form Taylor remainder estimate.
 - `TwoDerivativeButcherTableau.contractingWith_stageMap`, `TwoDerivativeButcherTableau.stages`,
   `TwoDerivativeButcherTableau.isStageSolution_stages`,
   `TwoDerivativeButcherTableau.stageMap_stages`, `TwoDerivativeButcherTableau.stages_apply_eq`,
@@ -62,9 +70,14 @@ witnesses.
   one-step Lipschitz stability.
 - `tdrkForwardEulerTableau`, `tdrkTaylorTwoTableau`, `tdrkLobattoHermite4Tableau` and their order,
   structural, and sharpness witness lemmas.
+
+## References
+
+* Jochen Schütz, David C. Seal, Jonas Zeifang, *Parallel-in-time high-order multiderivative IMEX
+  solvers*, arXiv:2101.07846 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Polynomial
 
@@ -95,7 +108,7 @@ variable {s : ℕ}
 
 /-- A two-derivative Butcher tableau `T` is node-consistent if `c_i = ∑_j a^{(1)}_{ij}` for
 every stage `i : Fin s`. -/
-def IsNodeConsistent (T : TwoDerivativeButcherTableau s) : Prop :=
+@[expose] def IsNodeConsistent (T : TwoDerivativeButcherTableau s) : Prop :=
   ∀ i : Fin s, T.nodes i = ∑ j : Fin s, T.matrix1 i j
 
 /-- Definitional equality unfolding `IsNodeConsistent`. -/
@@ -103,12 +116,12 @@ lemma isNodeConsistent_def (T : TwoDerivativeButcherTableau s) :
     T.IsNodeConsistent = ∀ i : Fin s, T.nodes i = ∑ j : Fin s, T.matrix1 i j := rfl
 
 /-- Characterization of `IsNodeConsistent` via first-derivative matrix row sums. -/
-@[simp, grind =] lemma isNodeConsistent_iff {T : TwoDerivativeButcherTableau s} :
+@[grind =] lemma isNodeConsistent_iff {T : TwoDerivativeButcherTableau s} :
     T.IsNodeConsistent ↔ ∀ i : Fin s, T.nodes i = ∑ j : Fin s, T.matrix1 i j := Iff.rfl
 
 /-- A two-derivative Butcher tableau `T` is explicit if both `A^{(1)}` and `A^{(2)}` are
 strictly lower-triangular (`a^{(1)}_{ij} = a^{(2)}_{ij} = 0` whenever `i ≤ j`). -/
-def IsExplicit (T : TwoDerivativeButcherTableau s) : Prop :=
+@[expose] def IsExplicit (T : TwoDerivativeButcherTableau s) : Prop :=
   ∀ i j : Fin s, i ≤ j → T.matrix1 i j = 0 ∧ T.matrix2 i j = 0
 
 /-- Definitional equality unfolding `IsExplicit`. -/
@@ -116,12 +129,12 @@ lemma isExplicit_def (T : TwoDerivativeButcherTableau s) :
     T.IsExplicit = ∀ i j : Fin s, i ≤ j → T.matrix1 i j = 0 ∧ T.matrix2 i j = 0 := rfl
 
 /-- Characterization of `IsExplicit` as strict lower-triangularity of both stage matrices. -/
-@[simp, grind =] lemma isExplicit_iff {T : TwoDerivativeButcherTableau s} :
+@[grind =] lemma isExplicit_iff {T : TwoDerivativeButcherTableau s} :
     T.IsExplicit ↔ ∀ i j : Fin s, i ≤ j → T.matrix1 i j = 0 ∧ T.matrix2 i j = 0 := Iff.rfl
 
 /-- A two-derivative Butcher tableau `T` is diagonally implicit if both `A^{(1)}` and `A^{(2)}`
 are lower-triangular (`a^{(1)}_{ij} = a^{(2)}_{ij} = 0` whenever `i < j`). -/
-def IsDiagonallyImplicit (T : TwoDerivativeButcherTableau s) : Prop :=
+@[expose] def IsDiagonallyImplicit (T : TwoDerivativeButcherTableau s) : Prop :=
   ∀ i j : Fin s, i < j → T.matrix1 i j = 0 ∧ T.matrix2 i j = 0
 
 /-- Definitional equality unfolding `IsDiagonallyImplicit`. -/
@@ -129,7 +142,7 @@ lemma isDiagonallyImplicit_def (T : TwoDerivativeButcherTableau s) :
     T.IsDiagonallyImplicit = ∀ i j : Fin s, i < j → T.matrix1 i j = 0 ∧ T.matrix2 i j = 0 := rfl
 
 /-- Characterization of `IsDiagonallyImplicit` as lower-triangularity of both stage matrices. -/
-@[simp, grind =] lemma isDiagonallyImplicit_iff {T : TwoDerivativeButcherTableau s} :
+@[grind =] lemma isDiagonallyImplicit_iff {T : TwoDerivativeButcherTableau s} :
     T.IsDiagonallyImplicit ↔ ∀ i j : Fin s, i < j → T.matrix1 i j = 0 ∧ T.matrix2 i j = 0 :=
   Iff.rfl
 
@@ -139,7 +152,7 @@ theorem IsExplicit.isDiagonallyImplicit {T : TwoDerivativeButcherTableau s} (h :
 
 /-- A two-derivative Butcher tableau `T` has unit-interval nodes if `c_i ∈ [0, 1]` for every
 stage `i : Fin s`. -/
-def IsInUnitInterval (T : TwoDerivativeButcherTableau s) : Prop :=
+@[expose] def IsInUnitInterval (T : TwoDerivativeButcherTableau s) : Prop :=
   ∀ i : Fin s, T.nodes i ∈ Set.Icc (0 : ℝ) 1
 
 /-- Definitional equality unfolding `IsInUnitInterval`. -/
@@ -147,12 +160,12 @@ lemma isInUnitInterval_def (T : TwoDerivativeButcherTableau s) :
     T.IsInUnitInterval = ∀ i : Fin s, T.nodes i ∈ Set.Icc (0 : ℝ) 1 := rfl
 
 /-- Characterization of `IsInUnitInterval` via `T.nodes i ∈ Set.Icc 0 1`. -/
-@[simp, grind =] lemma isInUnitInterval_iff {T : TwoDerivativeButcherTableau s} :
+@[grind =] lemma isInUnitInterval_iff {T : TwoDerivativeButcherTableau s} :
     T.IsInUnitInterval ↔ ∀ i : Fin s, T.nodes i ∈ Set.Icc (0 : ℝ) 1 := Iff.rfl
 
 /-- An `(s + 1)`-stage two-derivative Butcher tableau has an explicit zero stage if `c_0 = 0` and
 row `0` vanishes in both `A^{(1)}` and `A^{(2)}`. -/
-def IsExplicitStageZero {s : ℕ} (T : TwoDerivativeButcherTableau (s + 1)) : Prop :=
+@[expose] def IsExplicitStageZero {s : ℕ} (T : TwoDerivativeButcherTableau (s + 1)) : Prop :=
   T.nodes 0 = 0 ∧ ∀ j : Fin (s + 1), T.matrix1 0 j = 0 ∧ T.matrix2 0 j = 0
 
 /-- Definitional equality unfolding `IsExplicitStageZero`. -/
@@ -161,13 +174,13 @@ lemma isExplicitStageZero_def {s : ℕ} (T : TwoDerivativeButcherTableau (s + 1)
       (T.nodes 0 = 0 ∧ ∀ j : Fin (s + 1), T.matrix1 0 j = 0 ∧ T.matrix2 0 j = 0) := rfl
 
 /-- Characterization of `IsExplicitStageZero`. -/
-@[simp, grind =] lemma isExplicitStageZero_iff {s : ℕ} {T : TwoDerivativeButcherTableau (s + 1)} :
+@[grind =] lemma isExplicitStageZero_iff {s : ℕ} {T : TwoDerivativeButcherTableau (s + 1)} :
     T.IsExplicitStageZero ↔
       T.nodes 0 = 0 ∧ ∀ j : Fin (s + 1), T.matrix1 0 j = 0 ∧ T.matrix2 0 j = 0 := Iff.rfl
 
 /-- An `(s + 1)`-stage two-derivative Butcher tableau is globally stiffly accurate (FSAL) if its
 weight vectors `b^{(1)}, b^{(2)}` coincide with the terminal rows of `A^{(1)}, A^{(2)}`. -/
-def IsGloballyStifflyAccurate {s : ℕ} (T : TwoDerivativeButcherTableau (s + 1)) : Prop :=
+@[expose] def IsGloballyStifflyAccurate {s : ℕ} (T : TwoDerivativeButcherTableau (s + 1)) : Prop :=
   ∀ j : Fin (s + 1),
     T.weights1 j = T.matrix1 (Fin.last s) j ∧ T.weights2 j = T.matrix2 (Fin.last s) j
 
@@ -177,7 +190,7 @@ lemma isGloballyStifflyAccurate_def {s : ℕ} (T : TwoDerivativeButcherTableau (
       T.weights1 j = T.matrix1 (Fin.last s) j ∧ T.weights2 j = T.matrix2 (Fin.last s) j := rfl
 
 /-- Characterization of `IsGloballyStifflyAccurate` via terminal matrix rows. -/
-@[simp, grind =] lemma isGloballyStifflyAccurate_iff {s : ℕ}
+@[grind =] lemma isGloballyStifflyAccurate_iff {s : ℕ}
     {T : TwoDerivativeButcherTableau (s + 1)} :
     T.IsGloballyStifflyAccurate ↔ ∀ j : Fin (s + 1),
       T.weights1 j = T.matrix1 (Fin.last s) j ∧ T.weights2 j = T.matrix2 (Fin.last s) j :=
@@ -190,7 +203,7 @@ variable {s : ℕ}
 
 /-- Two-derivative quadrature order `p`: for every `1 ≤ m ≤ p`,
 `∑_j b^{(1)}_j c_j^{m-1} + (m - 1) ∑_j b^{(2)}_j c_j^{m-2} = m⁻¹`. -/
-def HasQuadratureOrder (T : TwoDerivativeButcherTableau s) (p : ℕ) : Prop :=
+@[expose] def HasQuadratureOrder (T : TwoDerivativeButcherTableau s) (p : ℕ) : Prop :=
   ∀ m : ℕ, 1 ≤ m → m ≤ p →
     (∑ j : Fin s, T.weights1 j * T.nodes j ^ (m - 1)) +
       ((m : ℝ) - 1) * (∑ j : Fin s, T.weights2 j * T.nodes j ^ (m - 2)) = (m : ℝ)⁻¹
@@ -202,15 +215,36 @@ lemma hasQuadratureOrder_def (T : TwoDerivativeButcherTableau s) (p : ℕ) :
         ((m : ℝ) - 1) * (∑ j : Fin s, T.weights2 j * T.nodes j ^ (m - 2)) = (m : ℝ)⁻¹ := rfl
 
 /-- Characterization of `HasQuadratureOrder`. -/
-@[simp, grind =] lemma hasQuadratureOrder_iff {T : TwoDerivativeButcherTableau s} {p : ℕ} :
+@[grind =] lemma hasQuadratureOrder_iff {T : TwoDerivativeButcherTableau s} {p : ℕ} :
     T.HasQuadratureOrder p ↔ ∀ m : ℕ, 1 ≤ m → m ≤ p →
       (∑ j : Fin s, T.weights1 j * T.nodes j ^ (m - 1)) +
         ((m : ℝ) - 1) * (∑ j : Fin s, T.weights2 j * T.nodes j ^ (m - 2)) = (m : ℝ)⁻¹ :=
   Iff.rfl
 
+/-- Row-wise two-derivative stage order `p` at stage `i : Fin s`: for every `1 ≤ m ≤ p`,
+`∑_j a^{(1)}_{ij} c_j^{m-1} + (m - 1) ∑_j a^{(2)}_{ij} c_j^{m-2} = c_i^m / m`. -/
+@[expose] def HasRowStageOrder (T : TwoDerivativeButcherTableau s) (i : Fin s) (p : ℕ) : Prop :=
+  ∀ m : ℕ, 1 ≤ m → m ≤ p →
+    (∑ j : Fin s, T.matrix1 i j * T.nodes j ^ (m - 1)) +
+      ((m : ℝ) - 1) * (∑ j : Fin s, T.matrix2 i j * T.nodes j ^ (m - 2)) = T.nodes i ^ m / m
+
+/-- Definitional equality unfolding `HasRowStageOrder`. -/
+lemma hasRowStageOrder_def (T : TwoDerivativeButcherTableau s) (i : Fin s) (p : ℕ) :
+    T.HasRowStageOrder i p = ∀ m : ℕ, 1 ≤ m → m ≤ p →
+      (∑ j : Fin s, T.matrix1 i j * T.nodes j ^ (m - 1)) +
+        ((m : ℝ) - 1) * (∑ j : Fin s, T.matrix2 i j * T.nodes j ^ (m - 2)) =
+          T.nodes i ^ m / m := rfl
+
+/-- Characterization of `HasRowStageOrder`. -/
+@[grind =] lemma hasRowStageOrder_iff {T : TwoDerivativeButcherTableau s} {i : Fin s} {p : ℕ} :
+    T.HasRowStageOrder i p ↔ ∀ m : ℕ, 1 ≤ m → m ≤ p →
+      (∑ j : Fin s, T.matrix1 i j * T.nodes j ^ (m - 1)) +
+        ((m : ℝ) - 1) * (∑ j : Fin s, T.matrix2 i j * T.nodes j ^ (m - 2)) =
+          T.nodes i ^ m / m := Iff.rfl
+
 /-- Two-derivative stage order `p`: for every stage `i : Fin s` and `1 ≤ m ≤ p`,
 `∑_j a^{(1)}_{ij} c_j^{m-1} + (m - 1) ∑_j a^{(2)}_{ij} c_j^{m-2} = c_i^m / m`. -/
-def HasStageOrder (T : TwoDerivativeButcherTableau s) (p : ℕ) : Prop :=
+@[expose] def HasStageOrder (T : TwoDerivativeButcherTableau s) (p : ℕ) : Prop :=
   ∀ i : Fin s, ∀ m : ℕ, 1 ≤ m → m ≤ p →
     (∑ j : Fin s, T.matrix1 i j * T.nodes j ^ (m - 1)) +
       ((m : ℝ) - 1) * (∑ j : Fin s, T.matrix2 i j * T.nodes j ^ (m - 2)) = T.nodes i ^ m / m
@@ -223,7 +257,7 @@ lemma hasStageOrder_def (T : TwoDerivativeButcherTableau s) (p : ℕ) :
           T.nodes i ^ m / m := rfl
 
 /-- Characterization of `HasStageOrder`. -/
-@[simp, grind =] lemma hasStageOrder_iff {T : TwoDerivativeButcherTableau s} {p : ℕ} :
+@[grind =] lemma hasStageOrder_iff {T : TwoDerivativeButcherTableau s} {p : ℕ} :
     T.HasStageOrder p ↔ ∀ i : Fin s, ∀ m : ℕ, 1 ≤ m → m ≤ p →
       (∑ j : Fin s, T.matrix1 i j * T.nodes j ^ (m - 1)) +
         ((m : ℝ) - 1) * (∑ j : Fin s, T.matrix2 i j * T.nodes j ^ (m - 2)) =
@@ -232,6 +266,11 @@ lemma hasStageOrder_def (T : TwoDerivativeButcherTableau s) (p : ℕ) :
 /-- Quadrature order is downward-monotone in `p`. -/
 theorem HasQuadratureOrder.mono {T : TwoDerivativeButcherTableau s} {p q : ℕ}
     (h : T.HasQuadratureOrder p) (hqp : q ≤ p) : T.HasQuadratureOrder q :=
+  fun m hm1 hmq ↦ h m hm1 (hmq.trans hqp)
+
+/-- Row-wise stage order is downward-monotone in `p`. -/
+theorem HasRowStageOrder.mono {T : TwoDerivativeButcherTableau s} {i : Fin s} {p q : ℕ}
+    (h : T.HasRowStageOrder i p) (hqp : q ≤ p) : T.HasRowStageOrder i q :=
   fun m hm1 hmq ↦ h m hm1 (hmq.trans hqp)
 
 /-- Stage order is downward-monotone in `p`. -/
@@ -357,6 +396,17 @@ theorem hasQuadratureOrder_iff_poly {T : TwoDerivativeButcherTableau s} {p : ℕ
   simpa [HasQuadratureOrder, one_pow, one_div] using
     quadPair_order_iff_poly T.weights1 T.weights2 T.nodes 1 p
 
+/-- Polynomial exactness characterization of row-wise stage order `p`: `T.HasRowStageOrder i p`
+iff stage row `i` integrates every polynomial `q` with `q.natDegree < p` (pairing `q` with `q'`)
+exactly over `[0, c_i]`. -/
+theorem hasRowStageOrder_iff_poly {T : TwoDerivativeButcherTableau s} {i : Fin s} {p : ℕ} :
+    T.HasRowStageOrder i p ↔
+      ∀ q : ℝ[X], q.natDegree < p →
+        (∑ j : Fin s, T.matrix1 i j * q.eval (T.nodes j)) +
+          (∑ j : Fin s, T.matrix2 i j * q.derivative.eval (T.nodes j)) =
+        ∫ τ in (0 : ℝ)..T.nodes i, q.eval τ :=
+  quadPair_order_iff_poly (T.matrix1 i) (T.matrix2 i) T.nodes (T.nodes i) p
+
 /-- Polynomial exactness characterization of stage order `p`: `T.HasStageOrder p` iff every stage
 row `i` integrates every polynomial `q` with `q.natDegree < p` (pairing `q` with `q'`) exactly
 over `[0, c_i]`. -/
@@ -378,7 +428,7 @@ section Norms
 variable {s : ℕ}
 
 /-- The `ℓ^∞` row-sum norm `‖A^{(1)}‖_∞ = max_i ∑_j |a^{(1)}_{ij}|` (`0` when `s = 0`). -/
-noncomputable def rowSumNorm1 (T : TwoDerivativeButcherTableau s) : ℝ :=
+@[expose] noncomputable def rowSumNorm1 (T : TwoDerivativeButcherTableau s) : ℝ :=
   ↑(Finset.univ.sup fun i : Fin s ↦ ∑ j : Fin s, ‖T.matrix1 i j‖₊)
 
 /-- Definitional unfolding of `rowSumNorm1`. -/
@@ -390,7 +440,7 @@ theorem rowSumNorm1_nonneg (T : TwoDerivativeButcherTableau s) : 0 ≤ T.rowSumN
   NNReal.coe_nonneg _
 
 /-- The `ℓ^∞` row-sum norm `‖A^{(2)}‖_∞ = max_i ∑_j |a^{(2)}_{ij}|` (`0` when `s = 0`). -/
-noncomputable def rowSumNorm2 (T : TwoDerivativeButcherTableau s) : ℝ :=
+@[expose] noncomputable def rowSumNorm2 (T : TwoDerivativeButcherTableau s) : ℝ :=
   ↑(Finset.univ.sup fun i : Fin s ↦ ∑ j : Fin s, ‖T.matrix2 i j‖₊)
 
 /-- Definitional unfolding of `rowSumNorm2`. -/
@@ -418,7 +468,8 @@ theorem sum_abs_matrix2_le_rowSumNorm2 (T : TwoDerivativeButcherTableau s) (i : 
     (∑ j : Fin s, |T.matrix2 i j|) ≤ T.rowSumNorm2 := sum_abs_le_sup_nnnorm T.matrix2 i
 
 /-- The `ℓ^1` first-derivative weight norm `‖b^{(1)}‖_1 = ∑_i |b^{(1)}_i|`. -/
-noncomputable def weightNorm1 (T : TwoDerivativeButcherTableau s) : ℝ := ∑ i : Fin s, |T.weights1 i|
+@[expose] noncomputable def weightNorm1 (T : TwoDerivativeButcherTableau s) : ℝ :=
+  ∑ i : Fin s, |T.weights1 i|
 
 /-- Definitional unfolding of `weightNorm1`. -/
 lemma weightNorm1_def (T : TwoDerivativeButcherTableau s) :
@@ -429,7 +480,8 @@ theorem weightNorm1_nonneg (T : TwoDerivativeButcherTableau s) : 0 ≤ T.weightN
   Finset.sum_nonneg fun i _ ↦ abs_nonneg (T.weights1 i)
 
 /-- The `ℓ^1` second-derivative weight norm `‖b^{(2)}‖_1 = ∑_i |b^{(2)}_i|`. -/
-noncomputable def weightNorm2 (T : TwoDerivativeButcherTableau s) : ℝ := ∑ i : Fin s, |T.weights2 i|
+@[expose] noncomputable def weightNorm2 (T : TwoDerivativeButcherTableau s) : ℝ :=
+  ∑ i : Fin s, |T.weights2 i|
 
 /-- Definitional unfolding of `weightNorm2`. -/
 lemma weightNorm2_def (T : TwoDerivativeButcherTableau s) :
@@ -450,7 +502,8 @@ variable {s : ℕ} {E : Type*} [AddCommMonoid E] [Module ℝ E]
 
 /-- The two-derivative internal quadrature rule
 `dt • ∑_j a^{(1)}_{ij} • f(t₀ + dt * c_j) + dt^2 • ∑_j a^{(2)}_{ij} • g(t₀ + dt * c_j)`. -/
-def quadRule (T : TwoDerivativeButcherTableau s) (f g : ℝ → E) (t₀ dt : ℝ) (i : Fin s) : E :=
+@[expose] def quadRule (T : TwoDerivativeButcherTableau s) (f g : ℝ → E) (t₀ dt : ℝ)
+    (i : Fin s) : E :=
   dt • ∑ j : Fin s, T.matrix1 i j • f (t₀ + dt * T.nodes j) +
     dt ^ 2 • ∑ j : Fin s, T.matrix2 i j • g (t₀ + dt * T.nodes j)
 
@@ -472,7 +525,7 @@ theorem quadRule_zero_step (T : TwoDerivativeButcherTableau s) (f g : ℝ → E)
 
 /-- The two-derivative step quadrature rule
 `dt • ∑_j b^{(1)}_j • f(t₀ + dt * c_j) + dt^2 • ∑_j b^{(2)}_j • g(t₀ + dt * c_j)`. -/
-def quadOut (T : TwoDerivativeButcherTableau s) (f g : ℝ → E) (t₀ dt : ℝ) : E :=
+@[expose] def quadOut (T : TwoDerivativeButcherTableau s) (f g : ℝ → E) (t₀ dt : ℝ) : E :=
   dt • ∑ j : Fin s, T.weights1 j • f (t₀ + dt * T.nodes j) +
     dt ^ 2 • ∑ j : Fin s, T.weights2 j • g (t₀ + dt * T.nodes j)
 
@@ -494,7 +547,7 @@ theorem quadOut_zero_step (T : TwoDerivativeButcherTableau s) (f g : ℝ → E)
 
 /-- The two-derivative Runge–Kutta stage fixed-point map
 `Y ↦ (i ↦ y₀ + dt • ∑_j a^{(1)}_{ij} f(...) + dt^2 • ∑_j a^{(2)}_{ij} g(...))`. -/
-def stageMap (T : TwoDerivativeButcherTableau s) (f g : ℝ → E → E) (t₀ dt : ℝ) (y₀ : E)
+@[expose] def stageMap (T : TwoDerivativeButcherTableau s) (f g : ℝ → E → E) (t₀ dt : ℝ) (y₀ : E)
     (Y : Fin s → E) (i : Fin s) : E :=
   y₀ + dt • ∑ j : Fin s, T.matrix1 i j • f (t₀ + dt * T.nodes j) (Y j) +
     dt ^ 2 • ∑ j : Fin s, T.matrix2 i j • g (t₀ + dt * T.nodes j) (Y j)
@@ -519,7 +572,7 @@ theorem stageMap_zero_step (T : TwoDerivativeButcherTableau s) (f g : ℝ → E 
 
 /-- The two-derivative Runge–Kutta stage readout map
 `y₀ + dt • ∑_j b^{(1)}_j • f(t₀ + dt * c_j, Y_j) + dt^2 • ∑_j b^{(2)}_j • g(t₀ + dt * c_j, Y_j)`. -/
-def stageOut (T : TwoDerivativeButcherTableau s) (f g : ℝ → E → E) (t₀ dt : ℝ) (y₀ : E)
+@[expose] def stageOut (T : TwoDerivativeButcherTableau s) (f g : ℝ → E → E) (t₀ dt : ℝ) (y₀ : E)
     (Y : Fin s → E) : E :=
   y₀ + dt • ∑ j : Fin s, T.weights1 j • f (t₀ + dt * T.nodes j) (Y j) +
     dt ^ 2 • ∑ j : Fin s, T.weights2 j • g (t₀ + dt * T.nodes j) (Y j)
@@ -543,8 +596,8 @@ theorem stageOut_zero_step (T : TwoDerivativeButcherTableau s) (f g : ℝ → E 
 
 /-- A tuple `Y : Fin s → E` is a two-derivative Runge–Kutta stage solution at `(t₀, dt, y₀)`
 if `T.stageMap f g t₀ dt y₀ Y = Y`. -/
-def IsStageSolution (T : TwoDerivativeButcherTableau s) (f g : ℝ → E → E) (t₀ dt : ℝ) (y₀ : E)
-    (Y : Fin s → E) : Prop :=
+@[expose] def IsStageSolution (T : TwoDerivativeButcherTableau s) (f g : ℝ → E → E)
+    (t₀ dt : ℝ) (y₀ : E) (Y : Fin s → E) : Prop :=
   T.stageMap f g t₀ dt y₀ Y = Y
 
 /-- Definitional equality unfolding `IsStageSolution`. -/
@@ -738,15 +791,25 @@ theorem quadOut_smul_poly {T : TwoDerivativeButcherTableau s} {p : ℕ}
   simpa [quadOut_apply] using
     quadPair_smul_poly T.weights1 T.weights2 T.nodes 1 hord hq v t₀ dt
 
+/-- Banach-valued polynomial exactness of row `i` of `quadRule`: if `T.HasRowStageOrder i p`,
+then for every `q : ℝ[X]` with `q.natDegree < p`, `v : E`, and `t₀ dt : ℝ`, `T.quadRule ... i`
+integrates `t ↦ q.eval t • v` exactly over `[t₀, t₀ + dt * c_i]`. -/
+theorem quadRule_smul_poly_of_hasRowStageOrder {T : TwoDerivativeButcherTableau s} {i : Fin s}
+    {p : ℕ} (hT : T.HasRowStageOrder i p) {q : ℝ[X]} (hq : q.natDegree < p) (v : E)
+    (t₀ dt : ℝ) :
+    T.quadRule (fun t ↦ q.eval t • v) (fun t ↦ q.derivative.eval t • v) t₀ dt i =
+      ∫ t in t₀..(t₀ + dt * T.nodes i), q.eval t • v := by
+  simpa [quadRule_apply] using
+    quadPair_smul_poly (T.matrix1 i) (T.matrix2 i) T.nodes (T.nodes i) hT hq v t₀ dt
+
 /-- Banach-valued polynomial exactness of `quadRule`: if `T.HasStageOrder p`, then for every
 `q : ℝ[X]` with `q.natDegree < p`, `v : E`, `t₀ dt : ℝ`, and stage `i : Fin s`, `T.quadRule`
 integrates `t ↦ q.eval t • v` exactly over `[t₀, t₀ + dt * c_i]`. -/
 theorem quadRule_smul_poly {T : TwoDerivativeButcherTableau s} {p : ℕ} (hT : T.HasStageOrder p)
     {q : ℝ[X]} (hq : q.natDegree < p) (v : E) (t₀ dt : ℝ) (i : Fin s) :
     T.quadRule (fun t ↦ q.eval t • v) (fun t ↦ q.derivative.eval t • v) t₀ dt i =
-      ∫ t in t₀..(t₀ + dt * T.nodes i), q.eval t • v := by
-  simpa [quadRule_apply] using
-    quadPair_smul_poly (T.matrix1 i) (T.matrix2 i) T.nodes (T.nodes i) (hT i) hq v t₀ dt
+      ∫ t in t₀..(t₀ + dt * T.nodes i), q.eval t • v :=
+  T.quadRule_smul_poly_of_hasRowStageOrder (hT i) hq v t₀ dt
 
 end BanachPoly
 
@@ -830,7 +893,7 @@ variable [CompleteSpace E] (T : TwoDerivativeButcherTableau s) {f g : ℝ → E 
 
 /-- The unique two-derivative Runge–Kutta stage tuple solving `T.stageMap f g t₀ dt y₀ Y = Y` on
 a Banach space `E` under `|dt| * T.rowSumNorm1 * L₁ + |dt| ^ 2 * T.rowSumNorm2 * L₂ ≤ θ < 1`. -/
-noncomputable def stages (y₀ : E) : Fin s → E :=
+@[expose] noncomputable def stages (y₀ : E) : Fin s → E :=
   (T.contractingWith_stageMap hf hg hL₁ hL₂ hθ hdt y₀).fixedPoint (T.stageMap f g t₀ dt y₀)
 
 /-- Definitional unfolding of `TwoDerivativeButcherTableau.stages`. -/
@@ -899,7 +962,7 @@ theorem norm_stages_sub_le (u v : E) :
   linarith
 
 /-- The two-derivative Runge–Kutta one-step map `T.stageOut f g t₀ dt y₀ (T.stages ... y₀)`. -/
-noncomputable def tdrkStep (y₀ : E) : E :=
+@[expose] noncomputable def tdrkStep (y₀ : E) : E :=
   T.stageOut f g t₀ dt y₀ (T.stages hf hg hL₁ hL₂ hθ hdt y₀)
 
 /-- Definitional unfolding of `TwoDerivativeButcherTableau.tdrkStep`. -/
@@ -964,13 +1027,87 @@ end ContractionSolvability
 
 end TwoDerivativeButcherTableau
 
+/-! ### Banach-Space Taylor Remainder Estimate -/
+
+section BanachTaylor
+
+private lemma iteratedDerivWithin_clm_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b : ℝ} (hab : a < b) (φ : StrongDual ℝ E) {k : ℕ} {f : ℝ → E}
+    (hf : ContDiffOn ℝ k f (Set.Icc a b)) {s : ℝ} (hs : s ∈ Set.Icc a b) :
+    iteratedDerivWithin k (fun t ↦ φ (f t)) (Set.Icc a b) s =
+      φ (iteratedDerivWithin k f (Set.Icc a b) s) := by
+  have h := φ.iteratedFDerivWithin_comp_left (hf s hs) (uniqueDiffOn_Icc hab) hs le_rfl
+  change (iteratedFDerivWithin ℝ k (φ ∘ f) (Set.Icc a b) s) (fun _ ↦ 1) =
+    φ ((iteratedFDerivWithin ℝ k f (Set.Icc a b) s) (fun _ ↦ 1))
+  rw [h]
+  rfl
+
+/-- **Banach-space Lagrange-form Taylor remainder bound** on `[a, b]`: if `f : ℝ → E` is `C^{d+1}`
+on `[a, b]` with `‖iteratedDerivWithin (d + 1) f [a, b] s‖ ≤ B` for all `s ∈ [a, b]`, then
+`‖f x - taylorWithinEval f d [a, b] t₀ x‖ ≤ B / (d + 1)! * |x - t₀| ^ (d + 1)`. -/
+theorem norm_sub_taylorWithinEval_le_abs {d : ℕ} {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b B t₀ : ℝ} (hab : a < b) (ht₀ : t₀ ∈ Set.Icc a b) {f : ℝ → E}
+    (hf : ContDiffOn ℝ (d + 1) f (Set.Icc a b))
+    (hB : ∀ s ∈ Set.Icc a b, ‖iteratedDerivWithin (d + 1) f (Set.Icc a b) s‖ ≤ B)
+    {x : ℝ} (hx : x ∈ Set.Icc a b) :
+    ‖f x - taylorWithinEval f d (Set.Icc a b) t₀ x‖ ≤
+      B / ((d + 1).factorial : ℝ) * |x - t₀| ^ (d + 1) := by
+  by_cases hxt : x = t₀
+  · subst hxt
+    simp [taylorWithinEval_self]
+  · obtain ⟨φ, hφ_norm, hφ_eq⟩ :=
+      exists_dual_vector'' ℝ (f x - taylorWithinEval f d (Set.Icc a b) t₀ x)
+    have hφ_cd : ContDiffOn ℝ (d + 1) (fun t ↦ φ (f t)) (Set.Icc a b) :=
+      φ.contDiff.comp_contDiffOn hf
+    have hsub : Set.uIcc t₀ x ⊆ Set.Icc a b := Set.uIcc_subset_Icc ht₀ hx
+    have hmin_lt : min t₀ x < max t₀ x := by
+      rcases lt_or_gt_of_ne hxt with h | h <;> simp [h.le, h]
+    have hudiff : UniqueDiffOn ℝ (Set.uIcc t₀ x) := uniqueDiffOn_Icc hmin_lt
+    have hderiv_sub : ∀ k ≤ d + 1, ∀ s ∈ Set.uIcc t₀ x,
+        iteratedDerivWithin k (fun t ↦ φ (f t)) (Set.uIcc t₀ x) s =
+          iteratedDerivWithin k (fun t ↦ φ (f t)) (Set.Icc a b) s := fun k hk s hs ↦
+      congrArg (fun m ↦ m (fun _ ↦ 1))
+        (iteratedFDerivWithin_subset hsub hudiff (uniqueDiffOn_Icc hab)
+          (hφ_cd.of_le (by exact_mod_cast hk)) hs)
+    have hφ_taylor : φ (taylorWithinEval f d (Set.Icc a b) t₀ x) =
+        taylorWithinEval (fun t ↦ φ (f t)) d (Set.uIcc t₀ x) t₀ x := by
+      rw [taylor_within_apply, taylor_within_apply, map_sum]
+      refine Finset.sum_congr rfl fun k hk ↦ ?_
+      have hkd : k ≤ d + 1 := (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)).trans (Nat.le_succ d)
+      rw [map_smul, smul_eq_mul, smul_eq_mul,
+        hderiv_sub k hkd t₀ Set.left_mem_uIcc,
+        iteratedDerivWithin_clm_comp hab φ (hf.of_le (by exact_mod_cast hkd)) ht₀]
+    have hφ_cd_u : ContDiffOn ℝ (d + 1) (fun t ↦ φ (f t)) (Set.uIcc t₀ x) := hφ_cd.mono hsub
+    obtain ⟨c, hc_mem, hc_eq⟩ := taylor_mean_remainder_lagrange (Ne.symm hxt) hφ_cd_u.of_succ
+      ((hφ_cd_u.differentiableOn_iteratedDerivWithin (mod_cast Nat.lt_succ_self d)
+        hudiff).mono Set.Ioo_subset_Icc_self)
+    have hc_u : c ∈ Set.uIcc t₀ x := Set.Ioo_subset_Icc_self hc_mem
+    have hc_bound : |iteratedDerivWithin (d + 1) (fun t ↦ φ (f t)) (Set.uIcc t₀ x) c| ≤ B := by
+      rw [hderiv_sub (d + 1) le_rfl c hc_u,
+        iteratedDerivWithin_clm_comp hab φ hf (hsub hc_u), ← Real.norm_eq_abs]
+      exact (φ.le_opNorm _).trans
+        ((mul_le_mul hφ_norm (hB c (hsub hc_u)) (norm_nonneg _) zero_le_one).trans
+          (by rw [one_mul]))
+    have hfac_pos : (0 : ℝ) < ((d + 1).factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos _)
+    calc ‖f x - taylorWithinEval f d (Set.Icc a b) t₀ x‖
+        = |φ (f x - taylorWithinEval f d (Set.Icc a b) t₀ x)| := by
+            rw [hφ_eq, RCLike.ofReal_real_eq_id, id_eq, abs_of_nonneg (norm_nonneg _)]
+      _ = |φ (f x) - taylorWithinEval (fun t ↦ φ (f t)) d (Set.uIcc t₀ x) t₀ x| := by
+            rw [map_sub, hφ_taylor]
+      _ = |iteratedDerivWithin (d + 1) (fun t ↦ φ (f t)) (Set.uIcc t₀ x) c| /
+            ((d + 1).factorial : ℝ) * |x - t₀| ^ (d + 1) := by
+            rw [hc_eq, abs_div, abs_mul, abs_pow, abs_of_pos hfac_pos, mul_div_right_comm]
+      _ ≤ B / ((d + 1).factorial : ℝ) * |x - t₀| ^ (d + 1) := by gcongr
+
+end BanachTaylor
+
 /-! ### Canonical Two-Derivative Butcher Tableaus and Sharpness Witnesses -/
 
 section CanonicalTableaus
 
 /-- The 1-stage explicit Forward Euler two-derivative Butcher tableau
 (`A^{(1)} = (0)`, `A^{(2)} = (0)`, `b^{(1)} = (1)`, `b^{(2)} = (0)`, `c = (0)`). -/
-def tdrkForwardEulerTableau : TwoDerivativeButcherTableau 1 :=
+@[expose] def tdrkForwardEulerTableau : TwoDerivativeButcherTableau 1 :=
   ⟨Matrix.of fun _ _ ↦ 0, Matrix.of fun _ _ ↦ 0, fun _ ↦ 1, fun _ ↦ 0, fun _ ↦ 0⟩
 
 /-- Definitional unfolding of `tdrkForwardEulerTableau`. -/
@@ -994,7 +1131,9 @@ lemma tdrkForwardEulerTableau_def :
     tdrkForwardEulerTableau.nodes i = 0 := rfl
 
 /-- `tdrkForwardEulerTableau` is explicit. -/
-theorem tdrkForwardEulerTableau_isExplicit : tdrkForwardEulerTableau.IsExplicit := by simp
+theorem tdrkForwardEulerTableau_isExplicit : tdrkForwardEulerTableau.IsExplicit := by
+  intro i j _
+  simp
 
 /-- `tdrkForwardEulerTableau` is node-consistent. -/
 theorem tdrkForwardEulerTableau_isNodeConsistent : tdrkForwardEulerTableau.IsNodeConsistent := by
@@ -1017,7 +1156,7 @@ theorem not_tdrkForwardEulerTableau_hasQuadratureOrder_two :
 
 /-- The 1-stage explicit 2nd-order Taylor two-derivative Butcher tableau
 (`A^{(1)} = (0)`, `A^{(2)} = (0)`, `b^{(1)} = (1)`, `b^{(2)} = (1/2)`, `c = (0)`). -/
-noncomputable def tdrkTaylorTwoTableau : TwoDerivativeButcherTableau 1 :=
+@[expose] noncomputable def tdrkTaylorTwoTableau : TwoDerivativeButcherTableau 1 :=
   ⟨Matrix.of fun _ _ ↦ 0, Matrix.of fun _ _ ↦ 0, fun _ ↦ 1, fun _ ↦ 1 / 2, fun _ ↦ 0⟩
 
 /-- Definitional unfolding of `tdrkTaylorTwoTableau`. -/
@@ -1041,7 +1180,9 @@ lemma tdrkTaylorTwoTableau_def :
     tdrkTaylorTwoTableau.nodes i = 0 := rfl
 
 /-- `tdrkTaylorTwoTableau` is explicit. -/
-theorem tdrkTaylorTwoTableau_isExplicit : tdrkTaylorTwoTableau.IsExplicit := by simp
+theorem tdrkTaylorTwoTableau_isExplicit : tdrkTaylorTwoTableau.IsExplicit := by
+  intro i j _
+  simp
 
 /-- `tdrkTaylorTwoTableau` is node-consistent. -/
 theorem tdrkTaylorTwoTableau_isNodeConsistent : tdrkTaylorTwoTableau.IsNodeConsistent := by
@@ -1063,7 +1204,7 @@ theorem not_tdrkTaylorTwoTableau_hasQuadratureOrder_three :
 /-- The 2-stage, 4th-order Hermite–Birkhoff / Lobatto two-derivative Butcher tableau with nodes
 `c = [0, 1]`, `A^{(1)} = [[0, 0], [1/2, 1/2]]`, `A^{(2)} = [[0, 0], [1/12, -1/12]]`,
 `b^{(1)} = [1/2, 1/2]`, and `b^{(2)} = [1/12, -1/12]`. -/
-noncomputable def tdrkLobattoHermite4Tableau : TwoDerivativeButcherTableau 2 where
+@[expose] noncomputable def tdrkLobattoHermite4Tableau : TwoDerivativeButcherTableau 2 where
   matrix1 := Matrix.of fun i _ ↦ if i = 0 then 0 else 1 / 2
   matrix2 := Matrix.of fun i j ↦ if i = 0 then 0 else if j = 0 then 1 / 12 else -1 / 12
   weights1 := ![1 / 2, 1 / 2]

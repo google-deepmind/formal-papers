@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.CategoryTheory.Extriangulated.ExactBridge
+public import PaperLib.CategoryTheory.Extriangulated.ExtensionClosed
 public import PaperLib.CategoryTheory.Exact.QuillenExact.CotorsionPair
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 
@@ -36,9 +37,14 @@ on `ModuleCat.{0} ℤ`.
 - `CategoryTheory.Extriangulated.isTwinCotorsionPair_isProjective_top_top_isInjective_ab`,
   `not_isCotorsionPair_top_top_ab`, `not_isTwinCotorsionPair_top_top_ab`: `[Nontrivial]`
   witnesses on `ModuleCat.{0} ℤ`.
+
+## References
+
+* Yu Liu, Panyue Zhou, *Hearts of twin cotorsion pairs revisited: integral and abelian hearts*,
+  arXiv:2306.16603 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory.Extriangulated
 
@@ -54,7 +60,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 
 /-- Objects `X, Y : C` are **`E`-orthogonal** relative to `S` (`E(X, Y) = 0`) if
 `S.EObj X Y` is a subsingleton (every `E`-triangle `Y ⟶ B ⟶ X` splits). -/
-def IsEOrthogonal (S : ExtriangulatedStructure.{w} C) (X Y : C) : Prop :=
+@[expose] def IsEOrthogonal (S : ExtriangulatedStructure.{w} C) (X Y : C) : Prop :=
   Subsingleton (S.EObj X Y)
 
 lemma isEOrthogonal_def (S : ExtriangulatedStructure.{w} C) (X Y : C) :
@@ -219,7 +225,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 
 /-- The **right `E`-orthogonal** `D^{⊥₁}` of `D : ObjectProperty C` relative to `S`:
 objects `Y` such that `S.EObj X Y = 0` for all `X` satisfying `D`. -/
-def rightEOrthogonal (S : ExtriangulatedStructure.{w} C) (D : ObjectProperty C) :
+@[expose] def rightEOrthogonal (S : ExtriangulatedStructure.{w} C) (D : ObjectProperty C) :
     ObjectProperty C :=
   fun Y ↦ ∀ ⦃X : C⦄, D X → S.IsEOrthogonal X Y
 
@@ -232,7 +238,7 @@ lemma rightEOrthogonal_iff (S : ExtriangulatedStructure.{w} C) (D : ObjectProper
 
 /-- The **left `E`-orthogonal** `^{⊥₁}D` of `D : ObjectProperty C` relative to `S`:
 objects `X` such that `S.EObj X Y = 0` for all `Y` satisfying `D`. -/
-def leftEOrthogonal (S : ExtriangulatedStructure.{w} C) (D : ObjectProperty C) :
+@[expose] def leftEOrthogonal (S : ExtriangulatedStructure.{w} C) (D : ObjectProperty C) :
     ObjectProperty C :=
   fun X ↦ ∀ ⦃Y : C⦄, D Y → S.IsEOrthogonal X Y
 
@@ -330,38 +336,43 @@ section ExtensionClosed
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
 
 /-- An object property `P` is **extension-closed** for an extriangulated structure `S` when
-for every `E`-triangle `A → B → D`, `P A` and `P D` imply `P B`. -/
-class IsExtensionClosed (S : ExtriangulatedStructure.{w} C) (P : ObjectProperty C) : Prop where
-  /-- The middle term of an `E`-triangle with outer terms in `P` lies in `P`. -/
-  prop_mid : ∀ {A B D : C} {x : A ⟶ B} {y : B ⟶ D} {δ : S.EObj D A},
-    S.IsETriangle x y δ → P A → P D → P B
+for every `E`-triangle `A → B → D`, `P A` and `P D` imply `P B`. Unified with
+`CategoryTheory.ExtriangulatedStructure.IsExtensionClosed`. -/
+abbrev IsExtensionClosed (S : ExtriangulatedStructure.{w} C) (P : ObjectProperty C) : Prop :=
+  CategoryTheory.ExtriangulatedStructure.IsExtensionClosed S P
+
+/-- The middle term of an `E`-triangle with outer terms in `P` lies in `P`. -/
+theorem IsExtensionClosed.prop_mid {S : ExtriangulatedStructure.{w} C} {P : ObjectProperty C}
+    [self : S.IsExtensionClosed P] {A B D : C} {x : A ⟶ B} {y : B ⟶ D} {δ : S.EObj D A}
+    (htri : S.IsETriangle x y δ) (hA : P A) (hD : P D) : P B :=
+  @CategoryTheory.ExtriangulatedStructure.prop_mid_of_realizes
+    _ _ _ _ _ S P self A D δ ⟨B, x, y⟩ htri hA hD
 
 lemma isExtensionClosed_def (S : ExtriangulatedStructure.{w} C) (P : ObjectProperty C) :
     S.IsExtensionClosed P =
       (∀ {A B D : C} {x : A ⟶ B} {y : B ⟶ D} {δ : S.EObj D A},
         S.IsETriangle x y δ → P A → P D → P B) :=
-  propext ⟨fun h ↦ h.prop_mid, fun h ↦ ⟨h⟩⟩
+  propext ⟨fun h ↦ h.prop_mid, fun h ↦ ⟨fun htri hA hD ↦ h htri hA hD⟩⟩
 
 @[grind =]
 lemma isExtensionClosed_iff (S : ExtriangulatedStructure.{w} C) (P : ObjectProperty C) :
     S.IsExtensionClosed P ↔
       ∀ {A B D : C} {x : A ⟶ B} {y : B ⟶ D} {δ : S.EObj D A},
         S.IsETriangle x y δ → P A → P D → P B :=
-  ⟨fun h ↦ h.prop_mid, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.prop_mid, fun h ↦ ⟨fun htri hA hD ↦ h htri hA hD⟩⟩
 
 /-- An extension-closed property is closed under binary biproducts. -/
 theorem IsExtensionClosed.prop_biprod {S : ExtriangulatedStructure.{w} C} {P : ObjectProperty C}
     (hP : S.IsExtensionClosed P) {X Y : C} (hX : P X) (hY : P Y) : P (X ⊞ Y) :=
-  hP.prop_mid (S.isETriangle_zero X Y) hX hY
+  @CategoryTheory.ExtriangulatedStructure.prop_biprod_of_isExtensionClosed
+    _ _ _ _ _ S P hP X Y hX hY
 
 /-- An extension-closed property containing a zero object is closed under isomorphisms. -/
 theorem IsExtensionClosed.isClosedUnderIsomorphisms {S : ExtriangulatedStructure.{w} C}
     {P : ObjectProperty C} (hP : S.IsExtensionClosed P) [P.ContainsZero] :
-    P.IsClosedUnderIsomorphisms where
-  of_iso {X Y} e hX := by
-    obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
-    have := e.isIso_hom
-    exact hP.prop_mid (IsETriangle.of_isZero_right S hZ e.hom 0 0) hX hPZ
+    P.IsClosedUnderIsomorphisms :=
+  @CategoryTheory.ExtriangulatedStructure.IsExtensionClosed.isClosedUnderIsomorphisms
+    _ _ _ _ _ S P inferInstance hP
 
 /-- An isomorphism-closed extension-closed property is closed under binary products. -/
 theorem IsExtensionClosed.isClosedUnderBinaryProducts {S : ExtriangulatedStructure.{w} C}
@@ -370,23 +381,19 @@ theorem IsExtensionClosed.isClosedUnderBinaryProducts {S : ExtriangulatedStructu
   P.isClosedUnderBinaryProducts_of_prop_biprod fun _ _ hX hY ↦ hP.prop_biprod hX hY
 
 /-- Opposite duality for extension closure. -/
-@[simp]
 theorem isExtensionClosed_op_iff (S : ExtriangulatedStructure.{w} C) (P : ObjectProperty C) :
-    S.op.IsExtensionClosed P.op ↔ S.IsExtensionClosed P := by
-  refine ⟨fun h ↦ ⟨fun {A B D x y δ} htri hA hD ↦ ?_⟩,
-    fun h ↦ ⟨fun {A B D x y δ} htri hA hD ↦ ?_⟩⟩
-  · exact h.prop_mid ((S.op_isETriangle_op x y δ).mpr htri) hD hA
-  · exact h.prop_mid htri hD hA
+    S.op.IsExtensionClosed P.op ↔ S.IsExtensionClosed P :=
+  CategoryTheory.ExtriangulatedStructure.isExtensionClosed_op_iff S P
 
 /-- `S.rightEOrthogonal D` is extension-closed. -/
 theorem isExtensionClosed_rightEOrthogonal (S : ExtriangulatedStructure.{w} C)
     (D : ObjectProperty C) : S.IsExtensionClosed (S.rightEOrthogonal D) where
-  prop_mid htri h₁ h₃ _ hX := S.isEOrthogonal_mid_right htri (h₁ hX) (h₃ hX)
+  prop_mid_of_realizes htri h₁ h₃ _ hX := S.isEOrthogonal_mid_right htri (h₁ hX) (h₃ hX)
 
 /-- `S.leftEOrthogonal D` is extension-closed. -/
 theorem isExtensionClosed_leftEOrthogonal (S : ExtriangulatedStructure.{w} C)
     (D : ObjectProperty C) : S.IsExtensionClosed (S.leftEOrthogonal D) where
-  prop_mid htri h₁ h₃ _ hY := S.isEOrthogonal_mid_left htri (h₁ hY) (h₃ hY)
+  prop_mid_of_realizes htri h₁ h₃ _ hY := S.isEOrthogonal_mid_left htri (h₁ hY) (h₃ hY)
 
 /-- `S.rightEOrthogonal D` is closed under binary products. -/
 instance instIsClosedUnderBinaryProductsRightEOrthogonal (S : ExtriangulatedStructure.{w} C)
@@ -418,7 +425,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 
 /-- The **extension product** `X * Y` of two object properties relative to `S`: objects `Z`
 sitting in an `E`-triangle `A ⟶ Z ⟶ B` with `X A` and `Y B`. -/
-def extensionProduct (S : ExtriangulatedStructure.{w} C)
+@[expose] def extensionProduct (S : ExtriangulatedStructure.{w} C)
     (X Y : ObjectProperty C) : ObjectProperty C :=
   fun Z ↦ ∃ (A B : C) (x : A ⟶ Z) (y : Z ⟶ B) (δ : S.EObj B A),
     S.IsETriangle x y δ ∧ X A ∧ Y B
@@ -475,7 +482,7 @@ theorem extensionProduct_op (S : ExtriangulatedStructure.{w} C) (X Y : ObjectPro
     exact ⟨Opposite.op B, Opposite.op A, y.op, x.op, δ,
       (S.op_isETriangle_op x y δ).mpr htri, hB, hA⟩
   · rintro ⟨B, A, y, x, δ, htri, hB, hA⟩
-    exact ⟨A.unop, B.unop, x.unop, y.unop, δ, htri, hA, hB⟩
+    exact ⟨A.unop, B.unop, x.unop, y.unop, δ, (S.op_isETriangle _ _ _).mp htri, hA, hB⟩
 
 /-- **Associativity of extension product**: `(X * Y) * Z = X * (Y * Z)`. -/
 theorem extensionProduct_assoc (S : ExtriangulatedStructure.{w} C)
@@ -502,7 +509,7 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts
 
 /-- Beligiannis' **direct sum closure** `X ⊕ Y`: objects `Z` that are retracts of `A ⊞ B`
 for some `A ∈ X` and `B ∈ Y`. -/
-def directSumClosure (X Y : ObjectProperty C) : ObjectProperty C :=
+@[expose] def directSumClosure (X Y : ObjectProperty C) : ObjectProperty C :=
   fun Z ↦ ∃ (A B : C), X A ∧ Y B ∧ Nonempty (Retract Z (A ⊞ B))
 
 lemma directSumClosure_def (X Y : ObjectProperty C) :
@@ -663,34 +670,34 @@ theorem directSumClosure_eq_biprod_of_isKrullSchmidt
       ⟨biproduct.ι PB j ≫ eB.inv, eB.hom ≫ biproduct.π PB j, by simp⟩ hB
   let p : Fin nZ → Prop := fun i ↦ (σ (Sum.inl i)).isLeft
   let eqv : {i : Fin nZ // p i} ⊕ {i : Fin nZ // ¬ p i} ≃ Fin nZ := Equiv.sumCompl p
-  let A' := ⨁ (fun i : {i : Fin nZ // p i} ↦ PZ i.1)
-  let B' := ⨁ (fun i : {i : Fin nZ // ¬ p i} ↦ PZ i.1)
+  let A' := ⨁ (fun i : {i : Fin nZ // p i} ↦ PZ i.val)
+  let B' := ⨁ (fun i : {i : Fin nZ // ¬ p i} ↦ PZ i.val)
   have hA' : X A' := by
     refine prop_biproduct_of_isClosedUnderFiniteProducts _ fun i ↦ ?_
-    obtain ⟨ψ⟩ := hσ (Sum.inl i.1)
-    cases hσi : σ (Sum.inl i.1) with
+    obtain ⟨ψ⟩ := hσ (Sum.inl i.val)
+    cases hσi : σ (Sum.inl i.val) with
     | inl j =>
       rw [hσi] at ψ
       exact X.prop_of_iso ψ.symm (hPA_mem j)
     | inr k =>
-      have hp : p i.1 := i.2
+      have hp : p i.val := i.property
       simp [p, hσi] at hp
   have hB' : Y B' := by
     refine prop_biproduct_of_isClosedUnderFiniteProducts _ fun i ↦ ?_
-    obtain ⟨ψ⟩ := hσ (Sum.inl i.1)
-    cases hσi : σ (Sum.inl i.1) with
+    obtain ⟨ψ⟩ := hσ (Sum.inl i.val)
+    cases hσi : σ (Sum.inl i.val) with
     | inl j =>
-      have hnp : ¬ p i.1 := i.2
+      have hnp : ¬ p i.val := i.property
       simp [p, hσi] at hnp
     | inr k =>
       rw [hσi] at ψ
       exact Y.prop_of_iso ψ.symm (hPB_mem k)
   have := TauCeti.hasBiproduct_sum_elim
-    (fun i : {i : Fin nZ // p i} ↦ PZ i.1) (fun i : {i : Fin nZ // ¬ p i} ↦ PZ i.1)
+    (fun i : {i : Fin nZ // p i} ↦ PZ i.val) (fun i : {i : Fin nZ // ¬ p i} ↦ PZ i.val)
   have hZiso : Z ≅ A' ⊞ B' :=
     eZ ≪≫ (biproduct.whiskerEquiv eqv (fun j ↦ eqToIso (by cases j <;> rfl))).symm ≪≫
-      TauCeti.biproductSumIso (fun i : {i : Fin nZ // p i} ↦ PZ i.1)
-        (fun i : {i : Fin nZ // ¬ p i} ↦ PZ i.1)
+      TauCeti.biproductSumIso (fun i : {i : Fin nZ // p i} ↦ PZ i.val)
+        (fun i : {i : Fin nZ // ¬ p i} ↦ PZ i.val)
   exact ⟨A', B', hA', hB', ⟨hZiso⟩⟩
 
 /-- In a Krull–Schmidt category, when `X` and `Y` are stable under retracts and closed under
@@ -716,7 +723,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBin
 /-- A pair `(U, V)` of object properties is a **cotorsion pair** on `(C, S)` if `U` and `V` are
 stable under retracts, `S.IsEOrthogonal X Y` for all `X ∈ U`, `Y ∈ V`, and every `B : C` fits
 into `E`-triangles `V_B ⟶ U_B ⟶ B` (`V V_B`, `U U_B`) and `B ⟶ V' ⟶ U'` (`V V'`, `U U'`). -/
-def IsCotorsionPair (S : ExtriangulatedStructure.{w} C) (U V : ObjectProperty C) : Prop :=
+@[expose] def IsCotorsionPair (S : ExtriangulatedStructure.{w} C) (U V : ObjectProperty C) : Prop :=
   U.IsStableUnderRetracts ∧ V.IsStableUnderRetracts ∧
     (∀ ⦃X Y : C⦄, U X → V Y → S.IsEOrthogonal X Y) ∧
     (∀ B : C, ∃ (V_B U_B : C) (x : V_B ⟶ U_B) (y : U_B ⟶ B) (δ : S.EObj B V_B),
@@ -862,14 +869,16 @@ theorem isCotorsionPair_op_iff (S : ExtriangulatedStructure.{w} C) (U V : Object
       (Y := Opposite.op (Opposite.op Y)) hX hY
   · obtain ⟨V_B, U_B, x, y, δ, htri, hV, hU⟩ :=
       h1.exists_etriangle_precover (Opposite.op (Opposite.op B))
-    exact ⟨V_B.unop.unop, U_B.unop.unop, x.unop.unop, y.unop.unop, δ, htri, hV, hU⟩
+    exact ⟨V_B.unop.unop, U_B.unop.unop, x.unop.unop, y.unop.unop, δ,
+      (S.op_isETriangle _ _ _).mp ((S.op.op_isETriangle _ _ _).mp htri), hV, hU⟩
   · obtain ⟨V', U', x, y, δ, htri, hV, hU⟩ :=
       h1.exists_etriangle_preenvelope (Opposite.op (Opposite.op B))
-    exact ⟨V'.unop.unop, U'.unop.unop, x.unop.unop, y.unop.unop, δ, htri, hV, hU⟩
+    exact ⟨V'.unop.unop, U'.unop.unop, x.unop.unop, y.unop.unop, δ,
+      (S.op_isETriangle _ _ _).mp ((S.op.op_isETriangle _ _ _).mp htri), hV, hU⟩
 
 /-- A **twin cotorsion pair** on `(C, S)` is a pair of cotorsion pairs `(S₁, T)` and `(U, V)`
 satisfying `S₁ ≤ U`. -/
-def IsTwinCotorsionPair (S : ExtriangulatedStructure.{w} C)
+@[expose] def IsTwinCotorsionPair (S : ExtriangulatedStructure.{w} C)
     (S₁ T U V : ObjectProperty C) : Prop :=
   S.IsCotorsionPair S₁ T ∧ S.IsCotorsionPair U V ∧ S₁ ≤ U
 
@@ -923,10 +932,10 @@ theorem isExtensionClosed_V : S.IsExtensionClosed V :=
   h.right_isCotorsionPair.isExtensionClosed_right
 
 /-- The shared core `W = U ⊓ T` is extension-closed. -/
-theorem isExtensionClosed_inter : S.IsExtensionClosed (U ⊓ T) where
-  prop_mid htri h₁ h₃ :=
-    ⟨h.isExtensionClosed_U.prop_mid htri h₁.1 h₃.1,
-      h.isExtensionClosed_T.prop_mid htri h₁.2 h₃.2⟩
+theorem isExtensionClosed_inter : S.IsExtensionClosed (U ⊓ T) :=
+  have := h.isExtensionClosed_U
+  have := h.isExtensionClosed_T
+  inferInstance
 
 /-- Opposite duality: `((V.op, U.op), (T.op, S₁.op))` is a twin cotorsion pair in `S.op`. -/
 theorem op : S.op.IsTwinCotorsionPair V.op U.op T.op S₁.op :=
@@ -991,11 +1000,10 @@ theorem toExtriangulatedStructure_leftEOrthogonal (E : ExactStructure C)
   rfl
 
 /-- Extension closure for `E.toExtriangulatedStructure` coincides with `E.IsExtensionClosed`. -/
-@[simp]
 theorem toExtriangulatedStructure_isExtensionClosed_iff (E : ExactStructure C)
     (P : ObjectProperty C) :
     E.toExtriangulatedStructure.IsExtensionClosed P ↔ E.IsExtensionClosed P := by
-  refine ⟨fun h ↦ ⟨fun hS h₁ h₃ ↦ ?_⟩, fun h ↦ ⟨fun {_ _ _ _ _ _} htri h₁ h₃ ↦ ?_⟩⟩
+  refine ⟨fun h ↦ ⟨fun hS h₁ h₃ ↦ ?_⟩, fun h ↦ ⟨fun {_ _ _ _} htri h₁ h₃ ↦ ?_⟩⟩
   · exact h.prop_mid (E.toExtriangulatedStructure_isETriangle_mk
       ⟨_, _, _, _, hS⟩) h₁ h₃
   · obtain ⟨_, hc, _⟩ := (E.toExtriangulatedStructure_isETriangle_iff _ _ _).mp htri
@@ -1012,17 +1020,19 @@ theorem toExtriangulatedStructure_isCotorsionPair_iff (E : ExactStructure C)
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦
     and_congr Iff.rfl (and_congr ?_ ?_)
   · refine forall_congr' fun B ↦ ⟨?_, ?_⟩
-    · rintro ⟨V_B, U_B, x, y, δ, ⟨hzero, hc, _⟩, hV, hU⟩
+    · rintro ⟨V_B, U_B, x, y, δ, htri, hV, hU⟩
+      obtain ⟨hzero, hc, _⟩ := (E.toExtriangulatedStructure_isETriangle_iff x y δ).mp htri
       exact ⟨ShortComplex.mk x y hzero, hc, rfl, hV, hU⟩
     · rintro ⟨S, hS, rfl, hV, hU⟩
       exact ⟨S.X₁, S.X₂, S.f, S.g, Ext1.mk ⟨S.X₂, S.f, S.g, S.zero, hS⟩,
-        ⟨S.zero, hS, rfl⟩, hV, hU⟩
+        (E.toExtriangulatedStructure_isETriangle_iff S.f S.g _).mpr ⟨S.zero, hS, rfl⟩, hV, hU⟩
   · refine forall_congr' fun B ↦ ⟨?_, ?_⟩
-    · rintro ⟨V', U', x, y, δ, ⟨hzero, hc, _⟩, hV, hU⟩
+    · rintro ⟨V', U', x, y, δ, htri, hV, hU⟩
+      obtain ⟨hzero, hc, _⟩ := (E.toExtriangulatedStructure_isETriangle_iff x y δ).mp htri
       exact ⟨ShortComplex.mk x y hzero, hc, rfl, hV, hU⟩
     · rintro ⟨S, hS, rfl, hV, hU⟩
       exact ⟨S.X₂, S.X₃, S.f, S.g, Ext1.mk ⟨S.X₂, S.f, S.g, S.zero, hS⟩,
-        ⟨S.zero, hS, rfl⟩, hV, hU⟩
+        (E.toExtriangulatedStructure_isETriangle_iff S.f S.g _).mpr ⟨S.zero, hS, rfl⟩, hV, hU⟩
 
 end TauCeti.ExactStructure
 

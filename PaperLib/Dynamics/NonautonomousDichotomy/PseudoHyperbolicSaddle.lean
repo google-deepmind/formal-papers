@@ -50,6 +50,12 @@ and non-uniformly pseudo-hyperbolic (NPH) unstable fixed points (Mușat and Boum
   `Dynamics.isNPHUnstableFixedPoint_harmonic_fin_two`,
   `Dynamics.not_isNPHUnstableFixedPoint_half_fin_two`: nonautonomous trajectories, NPH unstable
   origins and fixed points, time-shift and eventual-agreement invariance, and planar witnesses.
+
+## References
+
+* Jiseok Chae, Donghwan Kim, *Understanding Schedule-Free Methods in Nonconvex Optimization:
+  Rate Guarantees and Escaping Saddles*, arXiv:2607.09167 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -263,7 +269,7 @@ private lemma norm_sq_eq_proj_add (hcomp : IsCompl Ecs Eu)
   have hsum : (complProjCs hcomp w : E) + (complProjU hcomp w : E) = w :=
     complProjCs_add_complProjU hcomp w
   have horth_w : ⟪(complProjCs hcomp w : E), (complProjU hcomp w : E)⟫ = 0 :=
-    horth _ (complProjCs hcomp w).2 _ (complProjU hcomp w).2
+    horth _ (complProjCs hcomp w).property _ (complProjU hcomp w).property
   calc
     ‖w‖ ^ 2 = ‖(complProjCs hcomp w : E) + (complProjU hcomp w : E)‖ ^ 2 := by rw [hsum]
     _ = ‖(complProjCs hcomp w : E)‖ ^ 2 +
@@ -512,7 +518,7 @@ theorem IsPseudoHyperbolicOn.sub_le_splitMaxNorm_on_unstable {h : E → E} {T : 
     (μ - eps) * normU (v₁ - v₂) ≤ splitMaxNorm hcomp normCs normU (h v₁ - h v₂) := by
   rcases hPH with ⟨_, _, _, _, _, _, _, _, _, hT_u, _, hLip⟩
   obtain ⟨hTv, hTv_norm⟩ := hT_u (v₁ - v₂)
-  have hdiff_mem : (v₁ : E) - (v₂ : E) ∈ Eu := Eu.sub_mem v₁.2 v₂.2
+  have hdiff_mem : (v₁ : E) - (v₂ : E) ∈ Eu := Eu.sub_mem v₁.property v₂.property
   have hmax_diff : splitMaxNorm hcomp normCs normU ((v₁ : E) - (v₂ : E)) = normU (v₁ - v₂) :=
     splitMaxNorm_of_mem_right hcomp normCs normU hdiff_mem
   have hT_eq : T v₁ - T v₂ = (⟨T (v₁ - v₂), hTv⟩ : Eu) := by
@@ -605,12 +611,12 @@ theorem exists_isPseudoHyperbolicOn_fin_two :
   · ext i; fin_cases i <;> simp
   · intro u
     have hTu : T u = u := LinearMap.ofIsCompl_apply_left isCompl_coordSubspace u
-    refine ⟨by rw [hTu]; exact u.2, ?_⟩
+    refine ⟨by rw [hTu]; exact u.property, ?_⟩
     simp [hTu]
   · intro v
     have hTv : T v = (2 : ℝ) • (v : EuclideanSpace ℝ (Fin 2)) :=
       LinearMap.ofIsCompl_apply_right isCompl_coordSubspace v
-    refine ⟨by rw [hTv]; exact Submodule.smul_mem _ 2 v.2, ?_⟩
+    refine ⟨by rw [hTv]; exact Submodule.smul_mem _ 2 v.property, ?_⟩
     simp [hTv, norm_smul]
   · intro w₁ _ w₂ _
     rw [hT_eq w₁, hT_eq w₂, sub_self, sub_self, sub_zero, splitMaxNorm_zero]
@@ -649,7 +655,7 @@ theorem not_isPseudoHyperbolicOn_half_smul_of_nontrivial_unstable
   have hlip_0 := hLip (v : E) hvU 0 h0U
   simp only [smul_zero, map_zero, sub_zero] at hlip_0
   have hmax_v : splitMaxNorm hcomp normCs normU (v : E) = normU v :=
-    splitMaxNorm_of_mem_right hcomp normCs normU v.2
+    splitMaxNorm_of_mem_right hcomp normCs normU v.property
   have hlip_u : normU (complProjU hcomp ((1 / 2 : ℝ) • (v : E) - T v)) ≤ eps * normU v :=
     (le_splitMaxNorm_right hcomp normCs normU _).trans (hlip_0.trans_eq (by rw [hmax_v]))
   have htri : normU ⟨T v, hTv⟩ ≤
@@ -951,12 +957,12 @@ theorem isNPHUnstableFixedPoint_harmonic_fin_two :
     · ext i; fin_cases i <;> simp
     · intro u
       have hTu : T k u = u := LinearMap.ofIsCompl_apply_left isCompl_coordSubspace u
-      refine ⟨by rw [hTu]; exact u.2, ?_⟩
+      refine ⟨by rw [hTu]; exact u.property, ?_⟩
       simp [lam, hTu]
     · intro v
       have hTv : T k v = μ k • (v : EuclideanSpace ℝ (Fin 2)) :=
         LinearMap.ofIsCompl_apply_right isCompl_coordSubspace v
-      refine ⟨by rw [hTv]; exact Submodule.smul_mem _ (μ k) v.2, ?_⟩
+      refine ⟨by rw [hTv]; exact Submodule.smul_mem _ (μ k) v.property, ?_⟩
       simp [hTv, norm_smul, abs_of_nonneg hμ_nonneg]
     · intro w₁ _ w₂ _
       rw [hT_eq k w₁, hT_eq k w₂, sub_self, sub_self, sub_zero, splitMaxNorm_zero]
@@ -1016,7 +1022,7 @@ theorem not_isNPHUnstableFixedPoint_half_fin_two :
   have hEu_ne_bot : Eu ≠ ⊥ := by
     intro hbot
     apply hv₀
-    exact Subtype.ext (by simpa [hbot] using v₀.2)
+    exact Subtype.ext (by simpa [hbot] using v₀.property)
   exact not_isPseudoHyperbolicOn_half_smul_fin_two
     (T K₀) (μ K₀) (lam K₀) (eps K₀ / 4) (Metric.ball 0 r) hcomp normCs normU hEu_ne_bot
     (hPH K₀ le_rfl)

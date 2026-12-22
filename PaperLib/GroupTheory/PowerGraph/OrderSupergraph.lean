@@ -79,6 +79,11 @@ This module develops the general theory of the order supergraph `Group.orderSupe
   `Group.not_isEPPO_multiplicative_zmod_six`,
   `Group.not_enhancedPowerGraph_le_orderSupergraph_zmod_six`,
   `Group.not_orderSupergraph_le_enhancedPowerGraph_dihedral_three`.
+
+## References
+
+* Ramesh Prasad Panda, Papi Ray, *Characterizing finite groups whose order supergraphs satisfy a
+  connectivity condition*, arXiv:2501.12307 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -585,7 +590,7 @@ theorem not_orderSupergraph_adj_of_mem_pElementSet {p q : ℕ} (hp : p.Prime) (h
 /-- In any EPPO-group `G`, the non-identity elements `({1} : Set G)ᶜ` decompose as the union of
 `Group.pElementSet G p` over all primes `p`. -/
 theorem iUnion_pElementSet_eq_compl_one [IsEPPO G] :
-    (⋃ p : {p : ℕ // p.Prime}, pElementSet G p.1) = ({1} : Set G)ᶜ := by
+    (⋃ p : {p : ℕ // p.Prime}, pElementSet G p.val) = ({1} : Set G)ᶜ := by
   ext g
   simp only [Set.mem_iUnion, mem_pElementSet_iff, Set.mem_compl_iff, Set.mem_singleton_iff]
   refine ⟨fun ⟨_, hg1, _⟩ ↦ hg1, fun hg1 ↦ ?_⟩

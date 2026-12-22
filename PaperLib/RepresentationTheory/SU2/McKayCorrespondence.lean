@@ -20,6 +20,11 @@ their unit-quaternion models in `unitary ℍ[ℝ]` to the extended simply-laced 
 $\widetilde{A}_{q-1}$, $\widetilde{D}_{q+2}$, $\widetilde{E}_6$, $\widetilde{E}_7$, and
 $\widetilde{E}_8$ via the McKay matrix and McKay quiver of the natural two-dimensional
 representation. All results are proved under standard Lean axioms.
+
+## References
+
+* José Luis Cisneros-Molina, Meral Tosun, *McKay quivers of small finite subgroups of
+  $GL(2,\mathbb{C})$*, arXiv:2507.23171 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -57,22 +62,22 @@ theorem eq_one_or_eq_su2NegOne_of_sq_eq_one {g : specialUnitaryGroup (Fin 2) ℂ
 /-- The natural two-dimensional representation of a subgroup `Γ` of `SU(2)` on `Fin 2 → ℂ`. -/
 @[expose] def su2SubgroupNatRep (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)) :
     Representation ℂ Γ (Fin 2 → ℂ) where
-  toFun g := mulVecLin (g.1 : Matrix (Fin 2) (Fin 2) ℂ)
+  toFun g := mulVecLin (g.val : Matrix (Fin 2) (Fin 2) ℂ)
   map_one' := by ext v i; simp [Module.End.one_eq_id]
   map_mul' g h := by ext v i; simp [Module.End.mul_eq_comp]
 theorem su2SubgroupNatRep_def (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)) :
     su2SubgroupNatRep Γ =
-      { toFun := fun g ↦ mulVecLin (g.1 : Matrix (Fin 2) (Fin 2) ℂ)
+      { toFun := fun g ↦ mulVecLin (g.val : Matrix (Fin 2) (Fin 2) ℂ)
         map_one' := by ext v i; simp [Module.End.one_eq_id]
         map_mul' := fun g h ↦ by ext v i; simp [Module.End.mul_eq_comp] } := rfl
 @[simp, grind =] theorem su2SubgroupNatRep_apply
     (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)) (g : Γ) (v : Fin 2 → ℂ) :
-    su2SubgroupNatRep Γ g v = (g.1 : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ v := rfl
+    su2SubgroupNatRep Γ g v = (g.val : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ v := rfl
 @[simp, grind =] theorem character_su2SubgroupNatRep
     (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)) (g : Γ) :
-    (su2SubgroupNatRep Γ).character g = trace (g.1 : Matrix (Fin 2) (Fin 2) ℂ) := by
+    (su2SubgroupNatRep Γ).character g = trace (g.val : Matrix (Fin 2) (Fin 2) ℂ) := by
   rw [Representation.character, su2SubgroupNatRep_def, MonoidHom.coe_mk, OneHom.coe_mk,
-    ← toLin'_apply', trace_toLin'_eq]
+    trace_mulVecLin_eq]
 /-- `su2SubgroupNatRep Γ` is faithful for every subgroup `Γ` of `SU(2)`. -/
 theorem su2SubgroupNatRep_injective (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)) :
     Function.Injective (su2SubgroupNatRep Γ) := fun _ _ hgh ↦ Subtype.ext <| Subtype.ext <|
@@ -81,7 +86,7 @@ theorem su2SubgroupNatRep_injective (Γ : Subgroup (specialUnitaryGroup (Fin 2) 
 theorem conj_character_su2SubgroupNatRep
     (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)) (g : Γ) :
     starRingEnd ℂ ((su2SubgroupNatRep Γ).character g) = (su2SubgroupNatRep Γ).character g :=
-  character_su2SubgroupNatRep Γ g ▸ SU2.isSelfAdjoint_trace g.1
+  character_su2SubgroupNatRep Γ g ▸ SU2.isSelfAdjoint_trace g.val
 /-- For every finite subgroup `Γ` of `SU(2)`, its McKay quiver has a connected underlying
 graph. -/
 theorem connected_underlyingGraph_mcKayQuiver_su2SubgroupNatRep
@@ -115,7 +120,7 @@ theorem su2NegOne_mem_of_even_card {Γ : Subgroup (specialUnitaryGroup (Fin 2) �
   rcases eq_one_or_eq_su2NegOne_of_sq_eq_one
     (congrArg Subtype.val (hz ▸ pow_orderOf_eq_one z)) with h1 | hneg
   · exfalso; have hz1 : z = 1 := Subtype.ext h1; rw [hz1, orderOf_one] at hz; omega
-  · exact hneg ▸ z.2
+  · exact hneg ▸ z.property
 /-- Every finite subgroup `Γ` of `SU(2)` of even order has a loopless McKay quiver. -/
 theorem mckayMultiplicity_su2SubgroupNatRep_self_of_even_card
     {Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)} [Finite Γ]
@@ -134,7 +139,7 @@ private lemma linearChar_mem_virt {G : Type*} [Group G] (φ : G →* ℂˣ) :
   (funext (FDRep.char_ofLinearCharacter φ)) ▸
     character_mem_virtualCharacters (FDRep.ofLinearCharacter (k := ℂ) φ)
 private lemma charDeg_eq_of_one {G : Type*} [Group G] [Finite G]
-    (χ : irreducibleCharacters ℂ G) {d : ℕ} (h1 : χ.1 1 = (d : ℂ)) :
+    (χ : irreducibleCharacters ℂ G) {d : ℕ} (h1 : χ.val 1 = (d : ℂ)) :
     characterDegree ℂ ((finEquivIrreducibleCharacters ℂ G).symm χ) = d := by
   let _ : Invertible (Nat.card G : ℂ) :=
     invertibleOfNonzero (Nat.cast_ne_zero.mpr (Nat.card_pos (α := G)).ne')
@@ -144,13 +149,13 @@ private lemma charDeg_eq_of_one {G : Type*} [Group G] [Finite G]
   exact Nat.cast_injective hone.symm
 private lemma charDeg_eq_marks_of_one {G : Type*} [Group G] [Finite G]
     {t : AffineDynkinType} (e : Fin t.nodes ≃ irreducibleCharacters ℂ G)
-    (i : Fin t.nodes) (h1 : (e i).1 1 = (t.marks i : ℂ)) :
+    (i : Fin t.nodes) (h1 : (e i).val 1 = (t.marks i : ℂ)) :
     (characterDegree ℂ ((finEquivIrreducibleCharacters ℂ G).symm (e i)) : ℤ) = t.marks i := by
   have hnat : ((t.marks i).toNat : ℤ) = t.marks i := Int.toNat_of_nonneg (t.marks_pos i).le
   rw [charDeg_eq_of_one (e i) (by rw [h1, ← Int.cast_natCast (R := ℂ), hnat]), hnat]
 private noncomputable def equivIrrOfDeg {G ι : Type*} [Group G] [Finite G] [Fintype ι]
     (c : ι → irreducibleCharacters ℂ G) (hc : Function.Injective c) (d : ι → ℕ)
-    (hd : ∀ i, (c i).1 1 = (d i : ℂ)) (hsq : ∑ i : ι, d i ^ 2 = Nat.card G) :
+    (hd : ∀ i, (c i).val 1 = (d i : ℂ)) (hsq : ∑ i : ι, d i ^ 2 = Nat.card G) :
     ι ≃ irreducibleCharacters ℂ G :=
   Equiv.ofBijective c ⟨hc, fun ψ ↦ by
     classical
@@ -228,15 +233,15 @@ private lemma mem_zpowers_cyclicGen (Γ : Subgroup (specialUnitaryGroup (Fin 2) 
     (x : Γ) : x ∈ Subgroup.zpowers (cyclicGen Γ) :=
   (IsCyclic.exists_generator (α := Γ)).choose_spec x
 private noncomputable def cyclicRoot (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ)) [IsCyclic Γ] :
-    Circle := (SU2.exists_isConj_torusHom (cyclicGen Γ).1).choose
+    Circle := (SU2.exists_isConj_torusHom (cyclicGen Γ).val).choose
 private lemma orderOf_cyclicRoot (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ))
     [IsCyclic Γ] : orderOf (cyclicRoot Γ : ℂ) = Nat.card Γ := by
-  obtain ⟨u, hu⟩ := isConj_iff.mp (SU2.exists_isConj_torusHom (cyclicGen Γ).1).choose_spec
+  obtain ⟨u, hu⟩ := isConj_iff.mp (SU2.exists_isConj_torusHom (cyclicGen Γ).val).choose_spec
   rw [show (cyclicRoot Γ : ℂ) = (Units.coeHom ℂ).comp Circle.toUnits (cyclicRoot Γ) from rfl,
     orderOf_injective ((Units.coeHom ℂ).comp Circle.toUnits) (Units.val_injective.comp
       fun _ _ h ↦ Subtype.ext (by simpa [Circle.toUnits_apply] using congrArg Units.val h)) _,
     ← orderOf_injective SU2.torusHom SU2.torusHom_injective (cyclicRoot Γ),
-    ← show (MulAut.conj u).toMonoidHom (cyclicGen Γ).1 = SU2.torusHom (cyclicRoot Γ) from hu,
+    ← show (MulAut.conj u).toMonoidHom (cyclicGen Γ).val = SU2.torusHom (cyclicRoot Γ) from hu,
     orderOf_injective (MulAut.conj u).toMonoidHom (MulAut.conj u).injective _,
     ← Subgroup.coe_subtype, orderOf_injective Γ.subtype Subtype.val_injective (cyclicGen Γ),
     ← Nat.card_zpowers, (Subgroup.eq_top_iff' _).mpr (mem_zpowers_cyclicGen Γ), Subgroup.card_top]
@@ -296,7 +301,7 @@ theorem cyclicMcKayCharEquiv_affineNode (Γ : Subgroup (specialUnitaryGroup (Fin
 theorem cyclicMcKayCharEquiv_one (Γ : Subgroup (specialUnitaryGroup (Fin 2) ℂ))
     [Finite Γ] [IsCyclic Γ] (hq : 2 ≤ Nat.card Γ)
     (i : Fin (AffineDynkinType.A (Nat.card Γ - 1)).nodes) :
-    (cyclicMcKayCharEquiv Γ hq i).1 1 = ((AffineDynkinType.A (Nat.card Γ - 1)).marks i : ℂ) := by
+    (cyclicMcKayCharEquiv Γ hq i).val 1 = ((AffineDynkinType.A (Nat.card Γ - 1)).marks i : ℂ) := by
   rw [AffineDynkinType.marks_A_apply, Int.cast_one]
   exact show ((cyclicCharHom Γ i.val 1 : ℂˣ) : ℂ) = 1 from by simp
 
@@ -341,8 +346,8 @@ theorem mckayMatrix_su2SubgroupNatRep_cyclic (Γ : Subgroup (specialUnitaryGroup
         (Multiplicative.toAdd (eZ.symm g)).val
       rw [zpow_natCast, Int.cast_natCast, ZMod.natCast_zmod_val, ofAdd_toAdd] at hz
       exact hz.symm.trans (eZ.apply_symm_apply g)
-    obtain ⟨u, hu⟩ := isConj_iff.mp (SU2.exists_isConj_torusHom (cyclicGen Γ).1).choose_spec
-    have hconj : IsConj ((cyclicGen Γ) ^ m).1 (SU2.torusHom (cyclicRoot Γ ^ m)) :=
+    obtain ⟨u, hu⟩ := isConj_iff.mp (SU2.exists_isConj_torusHom (cyclicGen Γ).val).choose_spec
+    have hconj : IsConj ((cyclicGen Γ) ^ m).val (SU2.torusHom (cyclicRoot Γ ^ m)) :=
       isConj_iff.mpr ⟨u, by dsimp only [cyclicRoot]; rw [Subgroup.coe_pow, map_pow, ← hu]
                             exact map_pow (MulAut.conj u) _ m⟩
     set w : ℂ := (cyclicRoot Γ : ℂ) ^ m; have hw : w ≠ 0 := pow_ne_zero m (Circle.coe_ne_zero _)
@@ -350,14 +355,14 @@ theorem mckayMatrix_su2SubgroupNatRep_cyclic (Γ : Subgroup (specialUnitaryGroup
       rw [← pow_mul, mul_comm, pow_mul, ← orderOf_cyclicRoot Γ, pow_orderOf_eq_one, one_pow]
     have hpow_mod (n : ℕ) : w ^ (n % Nat.card Γ) = w ^ n := by
       conv_rhs => rw [← Nat.mod_add_div n (Nat.card Γ), pow_add, pow_mul, hζq, one_pow, mul_one]
-    have heval (k) : (cyclicMcKayCharEquiv Γ hq k).1 ((cyclicGen Γ) ^ m) = w ^ k.val :=
+    have heval (k) : (cyclicMcKayCharEquiv Γ hq k).val ((cyclicGen Γ) ^ m) = w ^ k.val :=
       cyclicCharHom_pow Γ k.val m
     have hpred : w ^ (predIdx i).val = w⁻¹ * w ^ i.val := by
       rw [hpow_mod]; apply mul_left_cancel₀ hw
       rw [← mul_assoc, mul_inv_cancel₀ hw, one_mul, ← pow_succ',
         show i.val + Nat.card Γ - 1 + 1 = i.val + Nat.card Γ by omega, pow_add, hζq, mul_one]
     have hsum_ite (k) : ∑ x, ((if x = k then (1 : ℕ) else 0 : ℕ) : ℂ) *
-        (cyclicMcKayCharEquiv Γ hq x).1 ((cyclicGen Γ) ^ m) = w ^ k.val := by
+        (cyclicMcKayCharEquiv Γ hq x).val ((cyclicGen Γ) ^ m) = w ^ k.val := by
       rw [Finset.sum_eq_single k (fun _ _ hne ↦ by rw [ite_eq_right hne, Nat.cast_zero, zero_mul])
         (fun h ↦ (h (Finset.mem_univ k)).elim), ite_eq_left rfl, Nat.cast_one, one_mul, heval]
     simp only [M, of_apply, Nat.cast_add, add_mul, Finset.sum_add_distrib]
@@ -472,21 +477,21 @@ namespace Quaternion
 on `Fin 2 → ℂ` via `Quaternion.toComplexMatrix`. -/
 @[expose] noncomputable def unitaryQuatNatRep (Γ : Subgroup (unitary ℍ[ℝ])) :
     Representation ℂ Γ (Fin 2 → ℂ) where
-  toFun g := Matrix.mulVecLin (toComplexMatrix (g.1 : ℍ[ℝ]))
+  toFun g := Matrix.mulVecLin (toComplexMatrix (g.val : ℍ[ℝ]))
   map_one' := by ext v i; simp [Module.End.one_eq_id]
   map_mul' g h := by ext v i; simp [Module.End.mul_eq_comp]
 
 theorem unitaryQuatNatRep_def (Γ : Subgroup (unitary ℍ[ℝ])) :
     unitaryQuatNatRep Γ =
-      { toFun := fun g ↦ Matrix.mulVecLin (toComplexMatrix (g.1 : ℍ[ℝ]))
+      { toFun := fun g ↦ Matrix.mulVecLin (toComplexMatrix (g.val : ℍ[ℝ]))
         map_one' := by ext v i; simp [Module.End.one_eq_id]
         map_mul' := fun g h ↦ by ext v i; simp [Module.End.mul_eq_comp] } := rfl
 @[simp, grind =] theorem unitaryQuatNatRep_apply (Γ : Subgroup (unitary ℍ[ℝ])) (g : Γ)
-    (v : Fin 2 → ℂ) : unitaryQuatNatRep Γ g v = toComplexMatrix (g.1 : ℍ[ℝ]) *ᵥ v := rfl
+    (v : Fin 2 → ℂ) : unitaryQuatNatRep Γ g v = toComplexMatrix (g.val : ℍ[ℝ]) *ᵥ v := rfl
 @[simp, grind =] theorem character_unitaryQuatNatRep (Γ : Subgroup (unitary ℍ[ℝ])) (g : Γ) :
-    (unitaryQuatNatRep Γ).character g = ((2 * (g.1 : ℍ[ℝ]).re : ℝ) : ℂ) := by
+    (unitaryQuatNatRep Γ).character g = ((2 * (g.val : ℍ[ℝ]).re : ℝ) : ℂ) := by
   rw [Representation.character, unitaryQuatNatRep_def, MonoidHom.coe_mk, OneHom.coe_mk,
-    ← Matrix.toLin'_apply', Matrix.trace_toLin'_eq, trace_toComplexMatrix]
+    Matrix.trace_mulVecLin_eq, trace_toComplexMatrix]
 /-- `unitaryQuatNatRep Γ` is faithful for every subgroup `Γ` of `unitary ℍ[ℝ]`. -/
 theorem unitaryQuatNatRep_injective (Γ : Subgroup (unitary ℍ[ℝ])) :
     Function.Injective (unitaryQuatNatRep Γ) := fun _ _ hgh ↦ Subtype.ext <| Subtype.ext <|
@@ -538,7 +543,7 @@ noncomputable def unitaryQuatNatRepMcKayQuiverEquivSU2 (Γ : Subgroup (unitary �
       (Matrix.su2SubgroupNatRep (Γ.map unitaryEquivSpecialUnitaryGroup.toMonoidHom)).comp
         (unitarySubgroupMapSU2Equiv Γ).toMonoidHom :=
     MonoidHom.ext fun g ↦ LinearMap.ext fun v ↦
-      congrArg (· *ᵥ v) (coe_unitaryEquivSpecialUnitaryGroup_apply g.1).symm
+      congrArg (· *ᵥ v) (coe_unitaryEquivSpecialUnitaryGroup_apply g.val).symm
   exact heq ▸ McKayQuiver.quiverEquivCompMulEquiv _ (unitarySubgroupMapSU2Equiv Γ)
 
 /-! ### Type $\widetilde{D}_{q+2}$: Binary Dihedral Subgroups $D^*_{4q}$ ($q \ge 2$) -/
@@ -632,7 +637,7 @@ private noncomputable def dihedralChar (q : ℕ) [NeZero q] (hq : 2 ≤ q)
   else if v.val = q + 1 then mk1 false true else mk1 true true
 private lemma dihedralChar_a (q : ℕ) [NeZero q] (hq : 2 ≤ q)
     (v : Fin (AffineDynkinType.D (q + 2)).nodes) (i : ZMod (2 * q)) :
-    (dihedralChar q hq v).1 (.a i) =
+    (dihedralChar q hq v).val (.a i) =
       if v.val = 0 then 1
       else if v.val ≤ q - 1 then (ZMod.toCircle i : ℂ) ^ v.val + (ZMod.toCircle (-i) : ℂ) ^ v.val
       else if v.val = q then (-1 : ℂ) ^ i.val
@@ -641,7 +646,7 @@ private lemma dihedralChar_a (q : ℕ) [NeZero q] (hq : 2 ≤ q)
     first | exact char_quatGroupTwoDimFDRep_a q v.val i | simp [quatGroupOneDimHom]
 private lemma dihedralChar_xa (q : ℕ) [NeZero q] (hq : 2 ≤ q)
     (v : Fin (AffineDynkinType.D (q + 2)).nodes) (i : ZMod (2 * q)) :
-    (dihedralChar q hq v).1 (.xa i) =
+    (dihedralChar q hq v).val (.xa i) =
       if v.val = 0 then 1
       else if v.val ≤ q - 1 then 0
       else if v.val = q then Complex.I ^ q * (-1 : ℂ) ^ i.val
@@ -708,8 +713,8 @@ noncomputable def binaryDihedralMcKayCharEquiv (q : ℕ) [NeZero q] (hq : 2 ≤ 
     (irreducibleCharactersCompMulEquiv ℂ (binaryDihedralUnitaryEquiv q).symm)
 private lemma coe_binaryDihedralMcKayCharEquiv (q : ℕ) [NeZero q] (hq : 2 ≤ q)
     (v : Fin (AffineDynkinType.D (q + 2)).nodes) (g : binaryDihedralUnitarySubgroup q) :
-    (binaryDihedralMcKayCharEquiv q hq v).1 g =
-      (dihedralChar q hq v).1 ((binaryDihedralUnitaryEquiv q).symm g) :=
+    (binaryDihedralMcKayCharEquiv q hq v).val g =
+      (dihedralChar q hq v).val ((binaryDihedralUnitaryEquiv q).symm g) :=
   coe_irreducibleCharactersCompMulEquiv_apply (binaryDihedralUnitaryEquiv q).symm _ g
 
 /-- Under `binaryDihedralMcKayCharEquiv`, the affine node maps to the trivial character. -/
@@ -723,7 +728,7 @@ theorem binaryDihedralMcKayCharEquiv_affineNode (q : ℕ) [NeZero q] (hq : 2 ≤
 /-- Character values at `1` under `binaryDihedralMcKayCharEquiv` match the marks of `D̃_{q+2}`. -/
 theorem binaryDihedralMcKayCharEquiv_one (q : ℕ) [NeZero q] (hq : 2 ≤ q)
     (v : Fin (AffineDynkinType.D (q + 2)).nodes) :
-    (binaryDihedralMcKayCharEquiv q hq v).1 1 = ((AffineDynkinType.D (q + 2)).marks v : ℂ) := by
+    (binaryDihedralMcKayCharEquiv q hq v).val 1 = ((AffineDynkinType.D (q + 2)).marks v : ℂ) := by
   rw [coe_binaryDihedralMcKayCharEquiv, map_one, QuaternionGroup.one_def, dihedralChar_a,
     AffineDynkinType.marks_D_apply, show q + 2 - 3 = q - 1 by omega]
   split_ifs <;> first | omega | (simp; norm_num) | simp
@@ -832,7 +837,7 @@ theorem mckayMatrix_binaryDihedralUnitarySubgroup (q : ℕ) [NeZero q] (hq : 2 �
   rw [sum_adj_D q hq u]; have hu := lt_of_lt_of_eq u.isLt (AffineDynkinType.nodes_D (q + 2))
   cases x with
   | xa i =>
-    have hS0 {k : ℕ} (hk : k ≤ q) : dSum q (fun w ↦ (dihedralChar q hq w).1 (.xa i)) k = 0 := by
+    have hS0 {k : ℕ} (hk : k ≤ q) : dSum q (fun w ↦ (dihedralChar q hq w).val (.xa i)) k = 0 := by
       rw [dSum_eq q hq _ hk]
       split_ifs <;> simp only [dihedralChar_xa, dMk] <;>
         split_ifs <;> first | contradiction | omega | ring1
@@ -855,7 +860,7 @@ theorem mckayMatrix_binaryDihedralUnitarySubgroup (q : ℕ) [NeZero q] (hq : 2 �
       rw [← mul_pow, mul_inv_cancel₀ hz0, one_pow, ← pow_add, ← two_mul, mul_comm, pow_mul, hzq,
         ← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
     have hST {k : ℕ} (hk : k ≤ q) :
-        dSum q (fun w ↦ (dihedralChar q hq w).1 (.a i)) k = z ^ k + (z⁻¹) ^ k := by
+        dSum q (fun w ↦ (dihedralChar q hq w).val (.a i)) k = z ^ k + (z⁻¹) ^ k := by
       rw [dSum_eq q hq _ hk]; split_ifs with hk0 hkq
       · rw [dihedralChar_a, dihedralChar_a, hk0]; dsimp only [dMk]
         split_ifs <;> first | contradiction | omega | ring1
@@ -945,8 +950,8 @@ private lemma chebU_sqrt2_half : let sc : ℂ := ((Real.sqrt 2 : ℝ) : ℂ)
   have h4 : chebU 4 (Real.sqrt 2 / 2) = -1 := by rw [chebU, h3, h2]; ring
   exact ⟨rfl, h1, h2, h3, h4, by rw [chebU, h4, h3]; push_cast; ring⟩
 private lemma chebU_mem_virt (Γ : Subgroup (unitary ℍ[ℝ])) (d : ℕ) :
-    (fun g : Γ ↦ chebU d (g.1 : ℍ[ℝ]).re) ∈ virtualCharacters ℂ Γ := by
-  have h1 : (fun g : Γ ↦ chebU 1 (g.1 : ℍ[ℝ]).re) ∈ virtualCharacters ℂ Γ :=
+    (fun g : Γ ↦ chebU d (g.val : ℍ[ℝ]).re) ∈ virtualCharacters ℂ Γ := by
+  have h1 : (fun g : Γ ↦ chebU 1 (g.val : ℍ[ℝ]).re) ∈ virtualCharacters ℂ Γ :=
     (funext fun g ↦ (character_unitaryQuatNatRep Γ g).symm) ▸
       character_mem_virtualCharacters (FDRep.of (unitaryQuatNatRep Γ))
   induction d using Nat.twoStepInduction with
@@ -1005,14 +1010,14 @@ private noncomputable def e6ClassVal (i : Fin 7) (z : Multiplicative (ZMod 3)) (
   | 3 => w * chebU 1 r | 4 => w | 5 => w ^ 2 * chebU 1 r | 6 => w ^ 2
 private noncomputable def e6CharFun (i : Fin AffineDynkinType.E6.nodes)
     (g : binaryTetrahedralSubgroup) : ℂ :=
-  e6ClassVal i (binaryTetrahedralCubicHom g) (g.1 : ℍ[ℝ]).re
+  e6ClassVal i (binaryTetrahedralCubicHom g) (g.val : ℍ[ℝ]).re
 private lemma binaryTetrahedral_cases (g : binaryTetrahedralSubgroup) :
     (binaryTetrahedralCubicHom g = Multiplicative.ofAdd 0 ∧
-        ((g.1 : ℍ[ℝ]).re = 1 ∨ (g.1 : ℍ[ℝ]).re = -1 ∨ (g.1 : ℍ[ℝ]).re = 0)) ∨
+        ((g.val : ℍ[ℝ]).re = 1 ∨ (g.val : ℍ[ℝ]).re = -1 ∨ (g.val : ℍ[ℝ]).re = 0)) ∨
       (binaryTetrahedralCubicHom g = Multiplicative.ofAdd 1 ∧
-        ((g.1 : ℍ[ℝ]).re = 1 / 2 ∨ (g.1 : ℍ[ℝ]).re = -1 / 2)) ∨
+        ((g.val : ℍ[ℝ]).re = 1 / 2 ∨ (g.val : ℍ[ℝ]).re = -1 / 2)) ∨
       (binaryTetrahedralCubicHom g = Multiplicative.ofAdd 2 ∧
-        ((g.1 : ℍ[ℝ]).re = 1 / 2 ∨ (g.1 : ℍ[ℝ]).re = -1 / 2)) := by
+        ((g.val : ℍ[ℝ]).re = 1 / 2 ∨ (g.val : ℍ[ℝ]).re = -1 / 2)) := by
   classical
   have hsum := sum_binaryTetrahedralSubgroup_cubic_re (fun z r ↦
     if ¬((z = Multiplicative.ofAdd 0 ∧ (r = 1 ∨ r = -1 ∨ r = 0)) ∨
@@ -1041,13 +1046,13 @@ private lemma e6CharFun_one (i : Fin AffineDynkinType.E6.nodes) :
     rw [AffineDynkinType.marks_E6]; fin_cases i <;> decide
   rw [hm]; fin_cases i <;> dsimp only [e6CharFun, e6ClassVal] <;>
     simp only [map_one, toAdd_one, ZMod.val_zero, pow_zero, one_mul,
-      show ((1 : binaryTetrahedralSubgroup).1 : ℍ[ℝ]).re = 1 from rfl, chebU_one] <;> norm_num
+      show ((1 : binaryTetrahedralSubgroup).val : ℍ[ℝ]).re = 1 from rfl, chebU_one] <;> norm_num
 private lemma e6CharFun_norm (i : Fin AffineDynkinType.E6.nodes) :
     ∑ g : binaryTetrahedralSubgroup, e6CharFun i g * e6CharFun i g⁻¹ =
       (Nat.card binaryTetrahedralSubgroup : ℂ) := by
   rw [natCard_binaryTetrahedralSubgroup]
   simp_rw [show ∀ g, e6CharFun i g⁻¹ =
-    e6ClassVal i (binaryTetrahedralCubicHom g)⁻¹ (g.1 : ℍ[ℝ]).re from
+    e6ClassVal i (binaryTetrahedralCubicHom g)⁻¹ (g.val : ℍ[ℝ]).re from
     fun g ↦ by simp [e6CharFun, ← Unitary.star_eq_inv], e6CharFun,
     sum_binaryTetrahedralSubgroup_cubic_re (fun z r ↦ e6ClassVal i z r * e6ClassVal i z⁻¹ r)]
   have hvals : (Multiplicative.toAdd ((Multiplicative.ofAdd (0 : ZMod 3))⁻¹)).val = 0 ∧
@@ -1064,7 +1069,7 @@ private lemma e6CharFun_norm (i : Fin AffineDynkinType.E6.nodes) :
     by linear_combination 16 * (omegaThree ^ 3 + 1) * omegaThree_cube]
 private lemma e6CharFun_injective : Function.Injective e6CharFun := fun i j hij ↦ by
   obtain ⟨g₁, hg₁⟩ := binaryTetrahedralCubicHom_surjective (Multiplicative.ofAdd 1)
-  have hsgn_ne : ((2 * (g₁.1 : ℍ[ℝ]).re : ℝ) : ℂ) ≠ 0 := by
+  have hsgn_ne : ((2 * (g₁.val : ℍ[ℝ]).re : ℝ) : ℂ) ≠ 0 := by
     rcases binaryTetrahedral_cases g₁ with ⟨hc, _⟩ | ⟨_, h | h⟩ | ⟨hc, _⟩ <;>
       first | (rw [h]; norm_num)
             | exact absurd (Multiplicative.ofAdd.injective (hg₁.symm.trans hc)) (by decide)
@@ -1088,7 +1093,7 @@ private lemma e6CharFun_injective : Function.Injective e6CharFun := fun i j hij 
   by_cases hi0 : i = 0; · subst hi0; rw [h0_uniq j hm.symm]; rfl
   have hj0 : j ≠ 0 := fun h ↦ hi0 (h0_uniq i (by rw [hm, h]; rfl))
   have hval (k : Fin 7) (hk : k ≠ 0) : e6CharFun k g₁ =
-      (if m6 k = 2 then ((2 * (g₁.1 : ℍ[ℝ]).re : ℝ) : ℂ) else 1) * omegaThree ^ (a k).val := by
+      (if m6 k = 2 then ((2 * (g₁.val : ℍ[ℝ]).re : ℝ) : ℂ) else 1) * omegaThree ^ (a k).val := by
     have hv1' : (1 : ZMod 3).val = 1 := rfl
     fin_cases k
     · exact absurd rfl hk
@@ -1112,8 +1117,8 @@ theorem binaryTetrahedralMcKayCharEquiv_affineNode :
 
 /-- Character values at `1` under `binaryTetrahedralMcKayCharEquiv` match the marks of `Ẽ_6`. -/
 theorem binaryTetrahedralMcKayCharEquiv_one (i : Fin AffineDynkinType.E6.nodes) :
-    (binaryTetrahedralMcKayCharEquiv i).1 1 = ((AffineDynkinType.E6.marks i : ℤ) : ℂ) := by
-  rw [show (binaryTetrahedralMcKayCharEquiv i).1 1 = e6CharFun i 1 from rfl, e6CharFun_one,
+    (binaryTetrahedralMcKayCharEquiv i).val 1 = ((AffineDynkinType.E6.marks i : ℤ) : ℂ) := by
+  rw [show (binaryTetrahedralMcKayCharEquiv i).val 1 = e6CharFun i 1 from rfl, e6CharFun_one,
     ← Int.cast_natCast, Int.toNat_of_nonneg (AffineDynkinType.E6.marks_pos i).le]
 
 /-- The character degrees under `binaryTetrahedralMcKayCharEquiv` match the marks of `Ẽ_6`. -/
@@ -1129,8 +1134,8 @@ theorem mckayMatrix_binaryTetrahedralSubgroup :
       (2 : ℤ) • 1 - AffineDynkinType.E6.cartanMatrix := by
   refine Matrix.mckayCartanOfAdj AffineDynkinType.isGraphical_E6
     (mckayMatrix_submatrix_eq_of_char_mul_eq_sum _ _ _ fun u g ↦ ?_)
-  have hcoe (j) : (binaryTetrahedralMcKayCharEquiv j).1 g = e6CharFun j g := rfl
-  simp_rw [character_unitaryQuatNatRep, hcoe]; set r := (g.1 : ℍ[ℝ]).re
+  have hcoe (j) : (binaryTetrahedralMcKayCharEquiv j).val g = e6CharFun j g := rfl
+  simp_rw [character_unitaryQuatNatRep, hcoe]; set r := (g.val : ℍ[ℝ]).re
   set w : ℂ := omegaThree ^ (Multiplicative.toAdd (binaryTetrahedralCubicHom g)).val
   have he6_rel : w * chebU 2 r = chebU 2 r ∧ chebU 3 r = (w + w ^ 2) * chebU 1 r := by
     have hv : (Multiplicative.toAdd (Multiplicative.ofAdd (0 : ZMod 3))).val = 0 ∧
@@ -1182,13 +1187,13 @@ private noncomputable def e7ClassVal (i : Fin 8) (z : Multiplicative (ZMod 2)) (
   | 0 => chebU 3 r | 1 => chebU 4 r - s * chebU 2 r | 2 => chebU 2 r
   | 3 => chebU 1 r | 4 => chebU 0 r | 5 => s * chebU 2 r | 6 => s * chebU 1 r | 7 => s
 private noncomputable def e7CharFun (i : Fin AffineDynkinType.E7.nodes)
-    (g : binaryOctahedralSubgroup) : ℂ := e7ClassVal i (binaryOctahedralSignHom g) (g.1 : ℍ[ℝ]).re
+    (g : binaryOctahedralSubgroup) : ℂ := e7ClassVal i (binaryOctahedralSignHom g) (g.val : ℍ[ℝ]).re
 private lemma binaryOctahedral_cases (g : binaryOctahedralSubgroup) :
-    (binaryOctahedralSignHom g = Multiplicative.ofAdd 0 ∧ ((g.1 : ℍ[ℝ]).re = 1 ∨
-        (g.1 : ℍ[ℝ]).re = -1 ∨ (g.1 : ℍ[ℝ]).re = 0 ∨ (g.1 : ℍ[ℝ]).re = 1 / 2 ∨
-        (g.1 : ℍ[ℝ]).re = -1 / 2)) ∨
-      (binaryOctahedralSignHom g = Multiplicative.ofAdd 1 ∧ ((g.1 : ℍ[ℝ]).re = 0 ∨
-        (g.1 : ℍ[ℝ]).re = Real.sqrt 2 / 2 ∨ (g.1 : ℍ[ℝ]).re = -Real.sqrt 2 / 2)) := by
+    (binaryOctahedralSignHom g = Multiplicative.ofAdd 0 ∧ ((g.val : ℍ[ℝ]).re = 1 ∨
+        (g.val : ℍ[ℝ]).re = -1 ∨ (g.val : ℍ[ℝ]).re = 0 ∨ (g.val : ℍ[ℝ]).re = 1 / 2 ∨
+        (g.val : ℍ[ℝ]).re = -1 / 2)) ∨
+      (binaryOctahedralSignHom g = Multiplicative.ofAdd 1 ∧ ((g.val : ℍ[ℝ]).re = 0 ∨
+        (g.val : ℍ[ℝ]).re = Real.sqrt 2 / 2 ∨ (g.val : ℍ[ℝ]).re = -Real.sqrt 2 / 2)) := by
   classical
   have hsum := sum_binaryOctahedralSubgroup_sign_re (fun z r ↦
     if ¬((z = Multiplicative.ofAdd 0 ∧ (r = 1 ∨ r = -1 ∨ r = 0 ∨ r = 1 / 2 ∨ r = -1 / 2)) ∨
@@ -1214,12 +1219,12 @@ private lemma e7CharFun_one (i : Fin AffineDynkinType.E7.nodes) :
     rw [AffineDynkinType.marks_E7]; fin_cases i <;> decide
   rw [hm]; fin_cases i <;> dsimp only [e7CharFun, e7ClassVal] <;> simp only [map_one,
     show (1 : Multiplicative (ZMod 2)) = Multiplicative.ofAdd 0 from rfl, ↓reduceIte,
-    show ((1 : binaryOctahedralSubgroup).1 : ℍ[ℝ]).re = 1 from rfl, chebU_one] <;> norm_num
+    show ((1 : binaryOctahedralSubgroup).val : ℍ[ℝ]).re = 1 from rfl, chebU_one] <;> norm_num
 private lemma e7CharFun_norm (i : Fin AffineDynkinType.E7.nodes) :
     ∑ g : binaryOctahedralSubgroup, e7CharFun i g * e7CharFun i g⁻¹ =
       (Nat.card binaryOctahedralSubgroup : ℂ) := by
   rw [natCard_binaryOctahedralSubgroup]
-  simp_rw [show ∀ g, e7CharFun i g⁻¹ = e7ClassVal i (binaryOctahedralSignHom g)⁻¹ (g.1 : ℍ[ℝ]).re
+  simp_rw [show ∀ g, e7CharFun i g⁻¹ = e7ClassVal i (binaryOctahedralSignHom g)⁻¹ (g.val : ℍ[ℝ]).re
     from fun g ↦ by simp [e7CharFun, ← Unitary.star_eq_inv], e7CharFun,
     sum_binaryOctahedralSubgroup_sign_re (fun z r ↦ e7ClassVal i z r * e7ClassVal i z⁻¹ r)]
   have hi : (Multiplicative.ofAdd (0 : ZMod 2))⁻¹ = Multiplicative.ofAdd 0 ∧
@@ -1245,14 +1250,14 @@ private lemma e7CharFun_injective : Function.Injective e7CharFun := fun i j hij 
   let s7 : Fin 8 → ℤ := fun
     | 0 => 0 | 1 => 0 | 2 => 1 | 3 => 1 | 4 => 1 | 5 => -1 | 6 => -1 | 7 => -1
   have hc (k : Fin 8) : e7CharFun k 1 = ((c7 k).1 : ℂ) ∧ e7CharFun k gNeg = ((c7 k).2 : ℂ) := by
-    have hmr : (gNeg.1 : ℍ[ℝ]).re = -1 := by simp [gNeg, Unitary.coe_neg]
+    have hmr : (gNeg.val : ℍ[ℝ]).re = -1 := by simp [gNeg, Unitary.coe_neg]
     fin_cases k <;> dsimp only [e7CharFun, e7ClassVal, c7] <;> simp only [map_one,
       show (1 : Multiplicative (ZMod 2)) = Multiplicative.ofAdd 0 from rfl,
-      show ((1 : binaryOctahedralSubgroup).1 : ℍ[ℝ]).re = 1 from rfl, hm1_s, hmr, ↓reduceIte,
+      show ((1 : binaryOctahedralSubgroup).val : ℍ[ℝ]).re = 1 from rfl, hm1_s, hmr, ↓reduceIte,
       chebU_one, chebU_neg_one] <;> exact ⟨by norm_num, by norm_num⟩
   have hs (k : Fin 8) : e7CharFun k gGen =
       (s7 k : ℂ) * (if c7 k = (2, -2) then ((Real.sqrt 2 : ℝ) : ℂ) else 1) := by
-    have hgr : (gGen.1 : ℍ[ℝ]).re = Real.sqrt 2 / 2 := by simp [gGen, coe_octahedralGen]
+    have hgr : (gGen.val : ℍ[ℝ]).re = Real.sqrt 2 / 2 := by simp [gGen, coe_octahedralGen]
     fin_cases k <;> dsimp only [e7CharFun, e7ClassVal, c7, s7] <;>
       simp only [hs_s, hgr, hne01, ↓reduceIte, chebU_sqrt2_half] <;> norm_num
   have hcij : c7 i = c7 j := Prod.ext (Int.cast_injective (by rw [← (hc i).1, ← (hc j).1, hij]))
@@ -1281,8 +1286,8 @@ theorem binaryOctahedralMcKayCharEquiv_affineNode :
 
 /-- Character values at `1` under `binaryOctahedralMcKayCharEquiv` match the marks of `Ẽ_7`. -/
 theorem binaryOctahedralMcKayCharEquiv_one (i : Fin AffineDynkinType.E7.nodes) :
-    (binaryOctahedralMcKayCharEquiv i).1 1 = ((AffineDynkinType.E7.marks i : ℤ) : ℂ) := by
-  rw [show (binaryOctahedralMcKayCharEquiv i).1 1 = e7CharFun i 1 from rfl, e7CharFun_one,
+    (binaryOctahedralMcKayCharEquiv i).val 1 = ((AffineDynkinType.E7.marks i : ℤ) : ℂ) := by
+  rw [show (binaryOctahedralMcKayCharEquiv i).val 1 = e7CharFun i 1 from rfl, e7CharFun_one,
     ← Int.cast_natCast, Int.toNat_of_nonneg (AffineDynkinType.E7.marks_pos i).le]
 
 /-- The character degrees under `binaryOctahedralMcKayCharEquiv` match the marks of `Ẽ_7`. -/
@@ -1298,8 +1303,8 @@ theorem mckayMatrix_binaryOctahedralSubgroup :
       (2 : ℤ) • 1 - AffineDynkinType.E7.cartanMatrix := by
   refine Matrix.mckayCartanOfAdj AffineDynkinType.isGraphical_E7
     (mckayMatrix_submatrix_eq_of_char_mul_eq_sum _ _ _ fun u g ↦ ?_)
-  have hcoe (j) : (binaryOctahedralMcKayCharEquiv j).1 g = e7CharFun j g := rfl
-  simp_rw [character_unitaryQuatNatRep, hcoe]; set r := (g.1 : ℍ[ℝ]).re
+  have hcoe (j) : (binaryOctahedralMcKayCharEquiv j).val g = e7CharFun j g := rfl
+  simp_rw [character_unitaryQuatNatRep, hcoe]; set r := (g.val : ℍ[ℝ]).re
   set s : ℂ := if binaryOctahedralSignHom g = Multiplicative.ofAdd 0 then 1 else -1
   have he7_rel : s * chebU 3 r = chebU 3 r ∧ chebU 5 r = s * chebU 3 r + s * chebU 1 r := by
     have hne01 : Multiplicative.ofAdd (1 : ZMod 2) ≠ Multiplicative.ofAdd 0 := fun h ↦
@@ -1338,12 +1343,12 @@ private noncomputable def e8ClassVal (i : Fin 9) (r : ℝ) : ℂ := match i with
   | 2 => chebU 8 r - chebU 4 r | 3 => chebU 7 r - chebU 5 r
   | 4 => chebU 4 r | 5 => chebU 3 r | 6 => chebU 2 r | 7 => chebU 1 r | 8 => chebU 0 r
 private noncomputable def e8CharFun (i : Fin AffineDynkinType.E8.nodes)
-    (g : binaryIcosahedralSubgroup) : ℂ := e8ClassVal i (g.1 : ℍ[ℝ]).re
+    (g : binaryIcosahedralSubgroup) : ℂ := e8ClassVal i (g.val : ℍ[ℝ]).re
 private lemma binaryIcosahedral_cases (g : binaryIcosahedralSubgroup) :
-    (g.1 : ℍ[ℝ]).re = 1 ∨ (g.1 : ℍ[ℝ]).re = -1 ∨ (g.1 : ℍ[ℝ]).re = 0 ∨
-      (g.1 : ℍ[ℝ]).re = 1 / 2 ∨ (g.1 : ℍ[ℝ]).re = -1 / 2 ∨
-      (g.1 : ℍ[ℝ]).re = (1 + Real.sqrt 5) / 4 ∨ (g.1 : ℍ[ℝ]).re = -((1 + Real.sqrt 5) / 4) ∨
-      (g.1 : ℍ[ℝ]).re = (Real.sqrt 5 - 1) / 4 ∨ (g.1 : ℍ[ℝ]).re = -((Real.sqrt 5 - 1) / 4) := by
+    (g.val : ℍ[ℝ]).re = 1 ∨ (g.val : ℍ[ℝ]).re = -1 ∨ (g.val : ℍ[ℝ]).re = 0 ∨
+      (g.val : ℍ[ℝ]).re = 1 / 2 ∨ (g.val : ℍ[ℝ]).re = -1 / 2 ∨
+      (g.val : ℍ[ℝ]).re = (1 + Real.sqrt 5) / 4 ∨ (g.val : ℍ[ℝ]).re = -((1 + Real.sqrt 5) / 4) ∨
+      (g.val : ℍ[ℝ]).re = (Real.sqrt 5 - 1) / 4 ∨ (g.val : ℍ[ℝ]).re = -((Real.sqrt 5 - 1) / 4) := by
   classical
   have hsum := sum_binaryIcosahedralSubgroup_re (fun r ↦
     if ¬(r = 1 ∨ r = -1 ∨ r = 0 ∨ r = 1 / 2 ∨ r = -1 / 2 ∨ r = (1 + Real.sqrt 5) / 4 ∨
@@ -1378,13 +1383,13 @@ private lemma e8CharFun_one (i : Fin AffineDynkinType.E8.nodes) :
       | 0 => 6 | 1 => 3 | 2 => 4 | 3 => 2 | 4 => 5 | 5 => 4 | 6 => 3 | 7 => 2 | 8 => 1 := by
     rw [AffineDynkinType.marks_E8]; fin_cases i <;> decide
   rw [hm]; fin_cases i <;> dsimp only [e8CharFun, e8ClassVal] <;> simp only [show
-    ((1 : binaryIcosahedralSubgroup).1 : ℍ[ℝ]).re = 1 from rfl, chebU_one] <;> norm_num
+    ((1 : binaryIcosahedralSubgroup).val : ℍ[ℝ]).re = 1 from rfl, chebU_one] <;> norm_num
 private lemma e8CharFun_norm (i : Fin AffineDynkinType.E8.nodes) :
     ∑ g : binaryIcosahedralSubgroup, e8CharFun i g * e8CharFun i g⁻¹ =
       (Nat.card binaryIcosahedralSubgroup : ℂ) := by
   rw [natCard_binaryIcosahedralSubgroup]
   simp_rw [show ∀ g : binaryIcosahedralSubgroup, e8CharFun i g⁻¹ =
-    e8ClassVal i (g.1 : ℍ[ℝ]).re from fun g ↦ by simp [e8CharFun, ← Unitary.star_eq_inv],
+    e8ClassVal i (g.val : ℍ[ℝ]).re from fun g ↦ by simp [e8CharFun, ← Unitary.star_eq_inv],
     e8CharFun, sum_binaryIcosahedralSubgroup_re (fun r ↦ e8ClassVal i r * e8ClassVal i r)]
   fin_cases i <;> dsimp only [e8ClassVal] <;> simp only [chebU_gold_neg, nsmul_eq_mul, chebU_one,
     chebU_neg_one, chebU_eval_zero_half, chebU_gold1, chebU_gold2] <;>
@@ -1397,9 +1402,9 @@ private lemma e8CharFun_injective : Function.Injective e8CharFun := fun i j hij 
     | 0 => (6, -6) | 1 => (3, 3) | 2 => (4, 4) | 3 => (2, -2) | 4 => (5, 5) | 5 => (4, -4)
     | 6 => (3, 3) | 7 => (2, -2) | 8 => (1, 1)
   have hc (k : Fin 9) : e8CharFun k 1 = ((c8 k).1 : ℂ) ∧ e8CharFun k gNeg = ((c8 k).2 : ℂ) := by
-    have hmr : (gNeg.1 : ℍ[ℝ]).re = -1 := by simp [gNeg, Unitary.coe_neg]
+    have hmr : (gNeg.val : ℍ[ℝ]).re = -1 := by simp [gNeg, Unitary.coe_neg]
     fin_cases k <;> dsimp only [e8CharFun, e8ClassVal, c8] <;>
-      rw [show ((1 : binaryIcosahedralSubgroup).1 : ℍ[ℝ]).re = 1 from rfl, hmr] <;>
+      rw [show ((1 : binaryIcosahedralSubgroup).val : ℍ[ℝ]).re = 1 from rfl, hmr] <;>
       simp only [chebU_one, chebU_neg_one] <;> exact ⟨by norm_num, by norm_num⟩
   have hcij : c8 i = c8 j := Prod.ext (Int.cast_injective (by rw [← (hc i).1, ← (hc j).1, hij]))
     (Int.cast_injective (by rw [← (hc i).2, ← (hc j).2, hij]))
@@ -1409,7 +1414,7 @@ private lemma e8CharFun_injective : Function.Injective e8CharFun := fun i j hij 
   rcases hcases i j hcij with h | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact h
   all_goals dsimp only [e8CharFun, e8ClassVal] at hg
-            rw [show (gGen.1 : ℍ[ℝ]).re = (Real.sqrt 5 - 1) / 4 by
+            rw [show (gGen.val : ℍ[ℝ]).re = (Real.sqrt 5 - 1) / 4 by
               simp [gGen, coe_icosahedralGen]] at hg
             simp only [chebU_gold_neg, chebU_gold2] at hg
             exact absurd (by first | linear_combination hg | linear_combination -hg :
@@ -1431,8 +1436,8 @@ theorem binaryIcosahedralMcKayCharEquiv_affineNode :
   ext g; rw [AffineDynkinType.affineNode_E8, coe_trivialIrreducibleCharacter, Pi.one_apply]; rfl
 /-- Character values at `1` under `binaryIcosahedralMcKayCharEquiv` match the marks of `Ẽ_8`. -/
 theorem binaryIcosahedralMcKayCharEquiv_one (i : Fin AffineDynkinType.E8.nodes) :
-    (binaryIcosahedralMcKayCharEquiv i).1 1 = ((AffineDynkinType.E8.marks i : ℤ) : ℂ) := by
-  rw [show (binaryIcosahedralMcKayCharEquiv i).1 1 = e8CharFun i 1 from rfl, e8CharFun_one,
+    (binaryIcosahedralMcKayCharEquiv i).val 1 = ((AffineDynkinType.E8.marks i : ℤ) : ℂ) := by
+  rw [show (binaryIcosahedralMcKayCharEquiv i).val 1 = e8CharFun i 1 from rfl, e8CharFun_one,
     ← Int.cast_natCast, Int.toNat_of_nonneg (AffineDynkinType.E8.marks_pos i).le]
 /-- The character degrees under `binaryIcosahedralMcKayCharEquiv` match the marks of `Ẽ_8`. -/
 theorem characterDegree_binaryIcosahedralMcKayCharEquiv (i : Fin AffineDynkinType.E8.nodes) :
@@ -1446,8 +1451,8 @@ theorem mckayMatrix_binaryIcosahedralSubgroup :
       (2 : ℤ) • 1 - AffineDynkinType.E8.cartanMatrix := by
   refine Matrix.mckayCartanOfAdj AffineDynkinType.isGraphical_E8
     (mckayMatrix_submatrix_eq_of_char_mul_eq_sum _ _ _ fun u g ↦ ?_)
-  have hcoe (j) : (binaryIcosahedralMcKayCharEquiv j).1 g = e8CharFun j g := rfl
-  simp_rw [character_unitaryQuatNatRep, hcoe]; set r := (g.1 : ℍ[ℝ]).re
+  have hcoe (j) : (binaryIcosahedralMcKayCharEquiv j).val g = e8CharFun j g := rfl
+  simp_rw [character_unitaryQuatNatRep, hcoe]; set r := (g.val : ℍ[ℝ]).re
   have h9 : chebU 9 r = chebU 5 r + chebU 3 r := by
     rcases binaryIcosahedral_cases g with hr | hr | hr | hr | hr | hr | hr | hr | hr <;>
       (dsimp only [r]; rw [hr]; simp only [chebU_gold_neg, chebU_one, chebU_neg_one,

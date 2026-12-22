@@ -47,6 +47,12 @@ scale-mixture (multi-Gaussian) kernels on `EuclideanSpace ℝ (Fin d)`.
   `Matrix.posDef_multiGaussianMatrix_finTwo_witness`,
   `Matrix.not_posDef_multiGaussianMatrix_finTwo_repeated_witness`: non-degenerate positive and
   negative $2 \times 2$ nodal witnesses.
+
+## References
+
+* Dimitrios G. Patsatzis, Alessandro Della Pia, Lucia Russo, Constantinos Siettos, *RANDSMAPs:
+  Random-Feature/multi-Scale Neural Decoders with Mass Preservation*, arXiv:2601.14794 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

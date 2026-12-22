@@ -76,6 +76,8 @@ Lean axioms:
   DOI `10.1007/978-3-642-02431-3`.
 - Olav Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, Cham, 2021,
   DOI `10.1007/978-3-030-61871-1`, ISBN `978-3-030-61870-4`.
+* Yves Rychener, Daniel Kuhn, Tobias Sutter, *End-to-End Learning for Stochastic Optimization: A
+  Bayesian Perspective*, arXiv:2306.04174 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -375,7 +377,7 @@ theorem exists_measurable_isMinOn_of_isCompact [MeasurableSpace 𝒳]
     rw [h_eq]
     refine isClosed_iInter fun b ↦ ?_
     have hcont : Continuous (fun a : ↥𝒜₀ ↦ F x a) := (hF_cont x).comp_continuous
-      continuous_subtype_val fun a ↦ a.2
+      continuous_subtypeVal fun a ↦ a.property
     exact isClosed_le hcont continuous_const
   have hM_ne : ∀ x, (M x).Nonempty := fun x ↦ by
     obtain ⟨a, ha𝒜, hmin⟩ := h𝒜₀_compact.exists_isMinOn h𝒜₀_ne (hF_cont x)
@@ -388,10 +390,10 @@ theorem exists_measurable_isMinOn_of_isCompact [MeasurableSpace 𝒳]
     · simp
     have hK_val_ne : ((Subtype.val '' K) : Set 𝒜).Nonempty := hK_ne.image Subtype.val
     have hK_val_compact : IsCompact (Subtype.val '' K) :=
-      hK_closed.isCompact.image continuous_subtype_val
+      hK_closed.isCompact.image continuous_subtypeVal
     have hK_val_sub : Subtype.val '' K ⊆ 𝒜₀ := by
       rintro _ ⟨a, _, rfl⟩
-      exact a.2
+      exact a.property
     have hvK_meas : Measurable (fun x ↦ sInf ((F x) '' (Subtype.val '' K))) :=
       measurable_sInf_of_isCompact hK_val_ne hK_val_compact
         (fun a ha ↦ hF_meas a (hK_val_sub ha))
@@ -430,7 +432,7 @@ theorem exists_measurable_isMinOn_of_isCompact [MeasurableSpace 𝒳]
     rw [h_eq]
     exact MeasurableSet.iUnion fun n ↦ hM_closed_hit (C n) (hC_closed n)
   obtain ⟨f, hf_meas, hf_mem⟩ := TauCeti.exists_measurable_forall_mem hM_closed hM_ne hM_open_hit
-  exact ⟨fun x ↦ (f x).val, continuous_subtype_val.measurable.comp hf_meas,
+  exact ⟨fun x ↦ (f x).val, continuous_subtypeVal.measurable.comp hf_meas,
     fun x ↦ (f x).property, hf_mem⟩
 
 /-- Compact-space specialization of
@@ -1006,7 +1008,7 @@ theorem witness_interchangeability_discontinuous_sharpness :
       (countable_iUnion fun (h : c ∈ Icc (0 : ℝ) 1) ↦
         countable_singleton (⟨c, h⟩ : Icc (0 : ℝ) 1)).mono fun x hx ↦ by
         simp only [mem_ofPred_eq] at hx
-        exact mem_iUnion.2 ⟨hx ▸ x.2, Subtype.ext hx⟩
+        exact mem_iUnion.2 ⟨hx ▸ x.property, Subtype.ext hx⟩
     have hbad_ae : ∀ᵐ ω ∂P, ω ∉ bad := compl_mem_ae_iff.2 (hP_zero_of_cnt bad hbad_cnt)
     filter_upwards [hbad_ae] with ω hω
     exact ⟨c, not_not.1 fun hne ↦ hω (Or.inl hne), fun heq ↦ hω (Or.inr heq)⟩
@@ -1025,7 +1027,7 @@ theorem witness_interchangeability_discontinuous_sharpness :
       ¬ (∀ᵐ ω ∂P, IsMinOn (F ω) (Icc (0 : ℝ) 1) (m ω)) := by
     intro m hm hae
     obtain ⟨ω, hmin, c, h1, h2⟩ := (hae.and (h_ae_ne m hm)).exists
-    have hle := hmin ω.2
+    have hle := hmin ω.property
     simp [F, h1, h2.symm] at hle
     norm_num at hle
   have h_sInf_eq : sInf ((fun m : Icc (0 : ℝ) 1 → ℝ ↦ ∫ ω, F ω (m ω) ∂P) ''
@@ -1043,11 +1045,11 @@ theorem witness_interchangeability_discontinuous_sharpness :
     rw [himg, csInf_singleton]
   have h_pt_sInf : ∀ ω : Icc (0 : ℝ) 1, sInf ((F ω) '' Icc (0 : ℝ) 1) = -1 := fun ω ↦ by
     refine le_antisymm ?_ ?_
-    · refine csInf_le ⟨-1, fun y ⟨a, _, hy⟩ ↦ ?_⟩ ⟨ω, ω.2, by simp [F]⟩
+    · refine csInf_le ⟨-1, fun y ⟨a, _, hy⟩ ↦ ?_⟩ ⟨ω, ω.property, by simp [F]⟩
       rw [← hy]
       dsimp [F]
       split_ifs <;> norm_num
-    · refine le_csInf ⟨-1, ω, ω.2, by simp [F]⟩ fun y ⟨a, _, hy⟩ ↦ ?_
+    · refine le_csInf ⟨-1, ω, ω.property, by simp [F]⟩ fun y ⟨a, _, hy⟩ ↦ ?_
       rw [← hy]
       dsimp [F]
       split_ifs <;> norm_num

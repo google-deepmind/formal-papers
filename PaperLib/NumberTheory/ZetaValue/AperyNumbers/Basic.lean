@@ -3,6 +3,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.Real.GoldenRatio
 
+import Mathlib.Data.Nat.Choose.Bounds
+
 /-!
 # Apéry Numbers, Creative Telescoping, Non-Hypergeometricity, and the Almkvist–Guillera Series
 
@@ -73,6 +75,8 @@ of Almkvist and Guillera's open conjectural $1/\pi^2$ golden-ratio hypergeometri
 - J. Guillera, *Generators of some Ramanujan formulas*, Ramanujan J. **11** (2006), 41–48.
 - G. Almkvist and J. Guillera, *Ramanujan-like series for $1/\pi^2$ and string theory*,
   Experiment. Math. **21** (2012), 223–234.
+* Wadim Zudilin, *A supercongruence fantasy on Fibonacci and Lucas (after Guillera)*,
+  arXiv:2602.06679 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

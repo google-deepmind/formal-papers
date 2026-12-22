@@ -37,6 +37,12 @@ for empirical log-likelihood ratios, squared Hellinger distance, and squared tot
   `ProbabilityTheory.condBracketingNumber_unit_bool_univ_two`,
   `ProbabilityTheory.exists_condBracketingCover_witness`,
   `ProbabilityTheory.exists_bracketedMLE_nonvacuous_witness`.
+
+## References
+
+* Wenhao Zhan, Masatoshi Uehara, Nathan Kallus, Jason D. Lee, Wen Sun, *Provable Offline
+  Preference-Based Reinforcement Learning*, arXiv:2305.14816 (2023) (source licensed under CC0
+  1.0).
 -/
 
 public section

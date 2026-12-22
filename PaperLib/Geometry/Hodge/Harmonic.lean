@@ -7,9 +7,15 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
-public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.DegreeZero
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.DisjointUnion
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.MayerVietoris
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.StarConvex
 
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 /-!
 # Harmonic Forms, Hodge Star Duality, and Extreme-Degree Classifications
@@ -178,12 +184,13 @@ end SmoothForm
 def harmonicForms.hodgeStarEquiv (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (hlk : l + k = m) :
     harmonicForms o hkl ≃ₗ[ℝ] harmonicForms o hlk where
-  toFun α := ⟨SmoothForm.hodgeStar o hkl α.1,
-    (SmoothForm.hodgeStar_mem_harmonicForms_iff o hkl hlk α.1).2 α.2⟩
-  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1,
-    Submodule.smul_mem _ _ ((SmoothForm.hodgeStar_mem_harmonicForms_iff o hlk hkl β.1).2 β.2)⟩
-  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.1 α₂.1)
-  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.1)
+  toFun α := ⟨SmoothForm.hodgeStar o hkl α.val,
+    (SmoothForm.hodgeStar_mem_harmonicForms_iff o hkl hlk α.val).2 α.property⟩
+  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val,
+    Submodule.smul_mem _ _
+      ((SmoothForm.hodgeStar_mem_harmonicForms_iff o hlk hkl β.val).2 β.property)⟩
+  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.val α₂.val)
+  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.val)
   left_inv α := Subtype.ext <| by
     simp only [SmoothForm.hodgeStar_hodgeStar o hkl hlk, smul_smul, neg_one_pow_sq_eq_one, one_smul]
   right_inv β := Subtype.ext <| by
@@ -193,22 +200,22 @@ def harmonicForms.hodgeStarEquiv (o : Manifold.Orientation I M (Fin m)) (hkl : k
 theorem harmonicForms.hodgeStarEquiv_def (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (hlk : l + k = m) (α : harmonicForms o hkl) :
     harmonicForms.hodgeStarEquiv o hkl hlk α =
-      ⟨SmoothForm.hodgeStar o hkl α.1,
-        (SmoothForm.hodgeStar_mem_harmonicForms_iff o hkl hlk α.1).2 α.2⟩ := by
+      ⟨SmoothForm.hodgeStar o hkl α.val,
+        (SmoothForm.hodgeStar_mem_harmonicForms_iff o hkl hlk α.val).2 α.property⟩ := by
   rfl
 
 @[simp, grind =]
 theorem harmonicForms.coe_hodgeStarEquiv (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (hlk : l + k = m) (α : harmonicForms o hkl) :
     (harmonicForms.hodgeStarEquiv o hkl hlk α : SmoothForm I M ℝ l) =
-      SmoothForm.hodgeStar o hkl α.1 := by
+      SmoothForm.hodgeStar o hkl α.val := by
   rfl
 
 @[simp, grind =]
 theorem harmonicForms.coe_hodgeStarEquiv_symm (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) (β : harmonicForms o hlk) :
     ((harmonicForms.hodgeStarEquiv o hkl hlk).symm β : SmoothForm I M ℝ k) =
-      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1 := by
+      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val := by
   rfl
 
 /-- Reversing the orientation negates `harmonicForms.hodgeStarEquiv` up to the canonical equality
@@ -217,8 +224,8 @@ theorem harmonicForms.hodgeStarEquiv_neg_orientation (o : Manifold.Orientation I
     (hkl : k + l = m) (hlk : l + k = m) (α : harmonicForms (-o) hkl) :
     (harmonicForms.hodgeStarEquiv (-o) hkl hlk α : SmoothForm I M ℝ l) =
       -(harmonicForms.hodgeStarEquiv o hkl hlk
-        ⟨α.1, (harmonicForms_neg_orientation o hkl) ▸ α.2⟩ : SmoothForm I M ℝ l) :=
-  SmoothForm.hodgeStar_neg_orientation o hkl α.1
+        ⟨α.val, (harmonicForms_neg_orientation o hkl) ▸ α.property⟩ : SmoothForm I M ℝ l) :=
+  SmoothForm.hodgeStar_neg_orientation o hkl α.val
 
 /-- Complementary harmonic subspaces have equal `ℝ`-dimension. -/
 theorem harmonicForms.finrank_eq_of_add_eq (o : Manifold.Orientation I M (Fin m))
@@ -328,15 +335,15 @@ end SmoothForm
 def exactFormsHodgeStarEquivCoexactForms (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) :
     exactForms I M k ≃ₗ[ℝ] coexactForms o hlk where
-  toFun α := ⟨SmoothForm.hodgeStar o hkl α.1, by
+  toFun α := ⟨SmoothForm.hodgeStar o hkl α.val, by
     rw [← SmoothForm.map_hodgeStar_exactForms o hkl hlk]
-    exact Submodule.mem_map_of_mem α.2⟩
-  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1,
+    exact Submodule.mem_map_of_mem α.property⟩
+  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val,
     Submodule.smul_mem _ _ <| by
       rw [← SmoothForm.map_hodgeStar_coexactForms o hlk]
-      exact Submodule.mem_map_of_mem β.2⟩
-  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.1 α₂.1)
-  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.1)
+      exact Submodule.mem_map_of_mem β.property⟩
+  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.val α₂.val)
+  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.val)
   left_inv α := Subtype.ext <| by
     simp only [SmoothForm.hodgeStar_hodgeStar o hkl hlk, smul_smul, neg_one_pow_sq_eq_one, one_smul]
   right_inv β := Subtype.ext <| by
@@ -347,14 +354,14 @@ def exactFormsHodgeStarEquivCoexactForms (o : Manifold.Orientation I M (Fin m))
 theorem coe_exactFormsHodgeStarEquivCoexactForms (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) (α : exactForms I M k) :
     (exactFormsHodgeStarEquivCoexactForms o hkl hlk α : SmoothForm I M ℝ l) =
-      SmoothForm.hodgeStar o hkl α.1 := by
+      SmoothForm.hodgeStar o hkl α.val := by
   rfl
 
 @[simp, grind =]
 theorem coe_exactFormsHodgeStarEquivCoexactForms_symm (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) (β : coexactForms o hlk) :
     ((exactFormsHodgeStarEquivCoexactForms o hkl hlk).symm β : SmoothForm I M ℝ k) =
-      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1 := by
+      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val := by
   rfl
 
 /-- Bundled `ℝ`-linear isomorphism `B*_k(M) ≃ₗ[ℝ] B^l(M)` induced by the smooth Hodge star for
@@ -362,15 +369,15 @@ theorem coe_exactFormsHodgeStarEquivCoexactForms_symm (o : Manifold.Orientation 
 def coexactFormsHodgeStarEquivExactForms (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) :
     coexactForms o hkl ≃ₗ[ℝ] exactForms I M l where
-  toFun α := ⟨SmoothForm.hodgeStar o hkl α.1, by
+  toFun α := ⟨SmoothForm.hodgeStar o hkl α.val, by
     rw [← SmoothForm.map_hodgeStar_coexactForms o hkl]
-    exact Submodule.mem_map_of_mem α.2⟩
-  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1,
+    exact Submodule.mem_map_of_mem α.property⟩
+  invFun β := ⟨(-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val,
     Submodule.smul_mem _ _ <| by
       rw [← SmoothForm.map_hodgeStar_exactForms o hlk hkl]
-      exact Submodule.mem_map_of_mem β.2⟩
-  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.1 α₂.1)
-  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.1)
+      exact Submodule.mem_map_of_mem β.property⟩
+  map_add' α₁ α₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) α₁.val α₂.val)
+  map_smul' c α := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c α.val)
   left_inv α := Subtype.ext <| by
     simp only [SmoothForm.hodgeStar_hodgeStar o hkl hlk, smul_smul, neg_one_pow_sq_eq_one, one_smul]
   right_inv β := Subtype.ext <| by
@@ -381,14 +388,14 @@ def coexactFormsHodgeStarEquivExactForms (o : Manifold.Orientation I M (Fin m))
 theorem coe_coexactFormsHodgeStarEquivExactForms (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) (α : coexactForms o hkl) :
     (coexactFormsHodgeStarEquivExactForms o hkl hlk α : SmoothForm I M ℝ l) =
-      SmoothForm.hodgeStar o hkl α.1 := by
+      SmoothForm.hodgeStar o hkl α.val := by
   rfl
 
 @[simp, grind =]
 theorem coe_coexactFormsHodgeStarEquivExactForms_symm (o : Manifold.Orientation I M (Fin m))
     (hkl : k + l = m) (hlk : l + k = m) (β : exactForms I M l) :
     ((coexactFormsHodgeStarEquivExactForms o hkl hlk).symm β : SmoothForm I M ℝ k) =
-      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.1 := by
+      (-1 : ℝ) ^ (k * l) • SmoothForm.hodgeStar o hlk β.val := by
   rfl
 
 end SubspaceDuality
@@ -421,7 +428,7 @@ theorem coe_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)) :
 
 theorem riemannianVolumeForm_apply (o : Manifold.Orientation I M (Fin m)) (x : M)
     (v : Fin m → TangentSpace I x) :
-    (riemannianVolumeForm o).1 x v =
+    (riemannianVolumeForm o).val x v =
       (let _ := o.fact_finrank_tangentSpace x
        (o.orientationAt x).volumeForm v) :=
   TauCeti.riemannianVolumeForm_apply o x v
@@ -435,7 +442,7 @@ theorem riemannianVolumeForm_neg_orientation (o : Manifold.Orientation I M (Fin 
   have hvol : ((-o).orientationAt x).volumeForm v = -(o.orientationAt x).volumeForm v := by
     rw [Manifold.Orientation.orientationAt_neg, Orientation.volumeForm_neg_orientation,
       neg_apply]
-  simpa only [Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  simpa only [Submodule.coe_neg, Pi.neg_apply, neg_apply,
     riemannianVolumeForm_apply] using hvol
 
 /-- The smooth Hodge star of a smooth `0`-form `SmoothForm.ofFunction f` is `f • vol_o`. -/
@@ -507,19 +514,20 @@ the Hodge star of a harmonic `k`-form `β` packaged as a compactly supported clo
 def harmonicForms.hodgeStarToCompactlySupportedClosedForms
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     harmonicForms o hkl →ₗ[ℝ] compactlySupportedClosedForms I M l where
-  toFun β := ⟨SmoothForm.hodgeStar o hkl β.1,
+  toFun β := ⟨SmoothForm.hodgeStar o hkl β.val,
     (mem_compactlySupportedClosedForms I).2
       ⟨by simp [compactlySupportedForms_eq_top],
        harmonicForms_le_closedForms o (by omega : l + k = m)
-         ((SmoothForm.hodgeStar_mem_harmonicForms_iff o hkl (by omega : l + k = m) β.1).2 β.2)⟩⟩
-  map_add' β₁ β₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) β₁.1 β₂.1)
-  map_smul' c β := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c β.1)
+         ((SmoothForm.hodgeStar_mem_harmonicForms_iff o hkl (by omega : l + k =
+           m) β.val).2 β.property)⟩⟩
+  map_add' β₁ β₂ := Subtype.ext (map_add (SmoothForm.hodgeStar o hkl) β₁.val β₂.val)
+  map_smul' c β := Subtype.ext (map_smul (SmoothForm.hodgeStar o hkl) c β.val)
 
 @[simp, grind =]
 theorem harmonicForms.coe_hodgeStarToCompactlySupportedClosedForms
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (β : harmonicForms o hkl) :
     (harmonicForms.hodgeStarToCompactlySupportedClosedForms o hkl β : SmoothForm I M ℝ l) =
-      SmoothForm.hodgeStar o hkl β.1 := by
+      SmoothForm.hodgeStar o hkl β.val := by
   rfl
 
 /-- Compactly supported de Rham class `[⋆_o β]_c ∈ H^l_c(M)` of the Hodge star of a harmonic
@@ -544,12 +552,12 @@ theorem harmonicForms.toCompactlySupportedDeRhamCohomologyDual_neg_orientation
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) (β : harmonicForms (-o) hkl) :
     harmonicForms.toCompactlySupportedDeRhamCohomologyDual (-o) hkl β =
       -harmonicForms.toCompactlySupportedDeRhamCohomologyDual o hkl
-        ⟨β.1, (harmonicForms_neg_orientation o hkl) ▸ β.2⟩ := by
+        ⟨β.val, (harmonicForms_neg_orientation o hkl) ▸ β.property⟩ := by
   rw [toCompactlySupportedDeRhamCohomologyDual_apply,
     toCompactlySupportedDeRhamCohomologyDual_apply, ← map_neg]
   congr 1
   apply Subtype.ext
-  exact SmoothForm.hodgeStar_neg_orientation o hkl β.1
+  exact SmoothForm.hodgeStar_neg_orientation o hkl β.val
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -558,7 +566,7 @@ private theorem integralTopForm_cast_eq {a b : ℕ} (hab : a = b)
     (o : Manifold.Orientation I M (Fin b)) (φ : SmoothForm I M ℝ a) :
     integralTopForm o ((LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q)
       hab φ) : RoughForm I M ℝ b) =
-      integralTopForm (o.reindex (finCongr hab.symm)) φ.1 := by
+      integralTopForm (o.reindex (finCongr hab.symm)) φ.val := by
   subst hab
   have hrefl : o.reindex (finCongr rfl) = o := by
     ext x
@@ -575,12 +583,13 @@ theorem harmonicForms.poincarePairing_hodgeStar_eq_integralTopForm
     poincarePairing I M (o.reindex (finCongr hkl.symm))
         (harmonicForms.toDeRhamCohomology o hkl α)
         (harmonicForms.toCompactlySupportedDeRhamCohomologyDual o hkl β) =
-      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1.1 x) (β.1.1 x) •
+      integralTopForm o (fun x ↦
+        alternatingFormInner (TangentSpace I x) k (α.val.val x) (β.val.val x) •
         riemannianVolumeForm o x) := by
   rw [harmonicForms.toDeRhamCohomology_apply,
     harmonicForms.toCompactlySupportedDeRhamCohomologyDual_apply, poincarePairing_mk,
     harmonicForms.coe_hodgeStarToCompactlySupportedClosedForms,
-    SmoothForm.inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o hkl α.1 β.1,
+    SmoothForm.inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar o hkl α.val β.val,
     integralTopForm_cast_eq hkl o, SmoothForm.coe_wedge]
 
 /-- For every harmonic form `α ∈ ℋ^k(M)`, the self-pairing `⟨[α], [⋆_o α]_c⟩_M` is nonnegative. -/
@@ -611,15 +620,16 @@ theorem harmonicForms.poincarePairing_hodgeStar_self_nonneg
       have : BorelSpace E := ⟨rfl⟩
       rw [harmonicForms.poincarePairing_hodgeStar_eq_integralTopForm]
       let g : M → ℝ := fun x ↦
-        (alternatingFormInner (TangentSpace I x) 0 (α.1.1 x) (α.1.1 x) •
+        (alternatingFormInner (TangentSpace I x) 0 (α.val.val x) (α.val.val x) •
           riemannianVolumeForm o x) 0
       let f : M → RoughForm I M ℝ 0 := fun y ↦
         RoughForm.ofFunction I (fun z ↦ if z = y then g y else 0)
-      have hdecomp : (fun x ↦ alternatingFormInner (TangentSpace I x) 0 (α.1.1 x) (α.1.1 x) •
+      have hdecomp : (fun x ↦
+        alternatingFormInner (TangentSpace I x) 0 (α.val.val x) (α.val.val x) •
           riemannianVolumeForm o x) = ∑ y : M, f y := by
         funext x
         ext v
-        rw [Finset.sum_apply, ContinuousAlternatingMap.sum_apply,
+        rw [Finset.sum_apply, sum_apply,
           Finset.sum_eq_single x
             (fun y _ hyx ↦ by simp [f, RoughForm.ofFunction_apply, Ne.symm hyx])
             (fun hx ↦ (hx (Finset.mem_univ x)).elim)]
@@ -661,7 +671,7 @@ theorem harmonicForms.poincarePairing_hodgeStar_self_nonneg
         simp only [hx_eq z, ite_true, ContinuousAlternatingMap.constOfIsEmpty_apply]
       simp_rw [hcoef]
       have hhaar_univ : b0.addHaar Set.univ = 1 := by
-        have hp : _root_.parallelepiped b0 = Set.univ := by
+        have hp : _root_.parallelepiped ℝ b0 = Set.univ := by
           rw [parallelepiped_basis_eq]; ext x; simp
         exact hp ▸ b0.addHaar_self
       rw [MeasureTheory.integral_const, MeasureTheory.measureReal_def,
@@ -669,14 +679,14 @@ theorem harmonicForms.poincarePairing_hodgeStar_self_nonneg
       let _ := (Manifold.Orientation.mk l_lift).fact_finrank_tangentSpace y
       let c0 : Module.Basis (Fin 0) ℝ (TangentSpace I y) := b0
       have hsb := l_lift.signBasis_orientationAt b0 y
-      have hgy : g y = alternatingFormInner (TangentSpace I y) 0 (α.1.1 y) (α.1.1 y) *
+      have hgy : g y = alternatingFormInner (TangentSpace I y) 0 (α.val.val y) (α.val.val y) *
           (l_lift.orientationAt y).volumeForm c0 := by
         have hc0 : (0 : Fin 0 → TangentSpace I y) = c0 := Subsingleton.elim _ _
-        simp only [g, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+        simp only [g, smul_apply, smul_eq_mul,
           riemannianVolumeForm_apply, Manifold.Orientation.orientationAt_mk, hc0]
       have hprod : (Orientation.signBasis l_lift.modelOrientation b0 : ℝ) *
           ((l_lift.signAt y y : ℝ) * g y) =
-          alternatingFormInner (TangentSpace I y) 0 (α.1.1 y) (α.1.1 y) *
+          alternatingFormInner (TangentSpace I y) 0 (α.val.val y) (α.val.val y) *
             ((Orientation.signBasis (l_lift.orientationAt y) c0 : ℝ) *
               (l_lift.orientationAt y).volumeForm c0) := by
         have hsb' : (Orientation.signBasis (l_lift.orientationAt y) c0 : ℝ) =
@@ -700,7 +710,7 @@ theorem harmonicForms.poincarePairing_hodgeStar_self_nonneg
       exact alternatingFormInner_self_nonneg _
   · have _ : NeZero m := ⟨hm⟩
     rw [harmonicForms.poincarePairing_hodgeStar_eq_integralTopForm]
-    exact RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.1.1
+    exact RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.val.val
 
 /-- On a compact Hausdorff boundaryless oriented Riemannian manifold of positive dimension `m ≥ 1`,
 `⟨[α], [⋆_o α]_c⟩_M = 0` if and only if `α = 0`. -/
@@ -765,7 +775,7 @@ def harmonicForms.toDeRhamCohomologyZeroEquiv (o : Manifold.Orientation I M (Fin
   LinearEquiv.ofBijective (harmonicForms.toDeRhamCohomology o hl)
     ⟨harmonicForms.toDeRhamCohomology_injective o hl, fun c ↦ by
       obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective I 0 c
-      refine ⟨⟨φ.1, (harmonicForms_zero_eq_closedForms_harmonic o hl).symm ▸ φ.2⟩, ?_⟩
+      refine ⟨⟨φ.val, (harmonicForms_zero_eq_closedForms_harmonic o hl).symm ▸ φ.property⟩, ?_⟩
       rw [harmonicForms.toDeRhamCohomology_apply]⟩
 
 @[simp, grind =]
@@ -779,9 +789,9 @@ theorem harmonicForms.toDeRhamCohomologyZeroEquiv_apply (o : Manifold.Orientatio
 theorem harmonicForms.coe_toDeRhamCohomologyZeroEquiv_symm (o : Manifold.Orientation I M (Fin m))
     (hl : 0 + l = m) (φ : closedForms I M 0) :
     ((harmonicForms.toDeRhamCohomologyZeroEquiv o hl).symm (deRhamCohomology.mk I 0 φ) :
-      SmoothForm I M ℝ 0) = φ.1 := by
+      SmoothForm I M ℝ 0) = φ.val := by
   have heq : (harmonicForms.toDeRhamCohomologyZeroEquiv o hl).symm (deRhamCohomology.mk I 0 φ) =
-      ⟨φ.1, (harmonicForms_zero_eq_closedForms_harmonic o hl).symm ▸ φ.2⟩ := by
+      ⟨φ.val, (harmonicForms_zero_eq_closedForms_harmonic o hl).symm ▸ φ.property⟩ := by
     apply (harmonicForms.toDeRhamCohomologyZeroEquiv o hl).injective
     rw [LinearEquiv.apply_symm_apply, harmonicForms.toDeRhamCohomologyZeroEquiv_apply,
       harmonicForms.toDeRhamCohomology_apply]
@@ -805,7 +815,7 @@ theorem harmonicFormsZeroEquivLocallyConstant_def (o : Manifold.Orientation I M 
 @[simp, grind =]
 theorem harmonicFormsZeroEquivLocallyConstant_apply (o : Manifold.Orientation I M (Fin m))
     (hl : 0 + l = m) (f : harmonicForms o hl) (x : M) :
-    harmonicFormsZeroEquivLocallyConstant o hl f x = f.1.1 x 0 := by
+    harmonicFormsZeroEquivLocallyConstant o hl f x = f.val.val x 0 := by
   rw [harmonicFormsZeroEquivLocallyConstant_def, LinearEquiv.trans_apply,
     closedFormsZeroEquiv_apply]
   rfl
@@ -813,7 +823,7 @@ theorem harmonicFormsZeroEquivLocallyConstant_apply (o : Manifold.Orientation I 
 @[simp, grind =]
 theorem coe_harmonicFormsZeroEquivLocallyConstant_symm (o : Manifold.Orientation I M (Fin m))
     (hl : 0 + l = m) (g : LocallyConstant M ℝ) :
-    ((harmonicFormsZeroEquivLocallyConstant o hl).symm g : SmoothForm I M ℝ 0).1 =
+    ((harmonicFormsZeroEquivLocallyConstant o hl).symm g : SmoothForm I M ℝ 0).val =
       RoughForm.ofFunction I g := by
   rw [harmonicFormsZeroEquivLocallyConstant_def, LinearEquiv.symm_trans_apply]
   exact coe_closedFormsZeroEquiv_symm_apply I g
@@ -866,10 +876,10 @@ theorem harmonicFormsTopEquivLocallyConstant_def (o : Manifold.Orientation I M (
 @[simp, grind =]
 theorem coe_harmonicFormsTopEquivLocallyConstant (o : Manifold.Orientation I M (Fin m))
     (hm : m + 0 = m) (f : LocallyConstant M ℝ) :
-    (harmonicFormsTopEquivLocallyConstant o hm f : SmoothForm I M ℝ m).1 =
+    (harmonicFormsTopEquivLocallyConstant o hm f : SmoothForm I M ℝ m).val =
       fun x ↦ f x • TauCeti.riemannianVolumeForm o x := by
   change (SmoothForm.hodgeStar o (Nat.zero_add m)
-    ((harmonicFormsZeroEquivLocallyConstant o (Nat.zero_add m)).symm f).1).1 = _
+    ((harmonicFormsZeroEquivLocallyConstant o (Nat.zero_add m)).symm f).val).val = _
   rw [SmoothForm.coe_hodgeStar, coe_harmonicFormsZeroEquivLocallyConstant_symm,
     RoughForm.hodgeStar_ofFunction]
 
@@ -877,7 +887,7 @@ theorem coe_harmonicFormsTopEquivLocallyConstant (o : Manifold.Orientation I M (
 theorem harmonicFormsTopEquivLocallyConstant_symm_apply (o : Manifold.Orientation I M (Fin m))
     (hm : m + 0 = m) (η : harmonicForms o hm) (x : M) :
     (harmonicFormsTopEquivLocallyConstant o hm).symm η x =
-      (SmoothForm.hodgeStar o hm η.1).1 x 0 := by
+      (SmoothForm.hodgeStar o hm η.val).val x 0 := by
   simp [harmonicFormsTopEquivLocallyConstant_def]
 
 /-- On a connected compact Hausdorff boundaryless oriented Riemannian manifold, `ℋ^m(M)` is

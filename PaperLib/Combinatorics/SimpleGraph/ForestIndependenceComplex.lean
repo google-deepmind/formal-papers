@@ -56,6 +56,11 @@ the independence complex $\mathrm{Ind}_1(G)$ is contractible if and only if $I(G
   `SimpleGraph.contractibleSpace_realization_rIndepAbstractComplex_pathGraph_four`,
   `SimpleGraph.not_contractibleSpace_realization_rIndepAbstractComplex_pathGraph_two`,
   `SimpleGraph.eval_neg_one_independencePolynomial_pathGraph_five`.
+
+## References
+
+* My Hanh Pham, Thanh Vu, *Contractible independence complexes of trees*, arXiv:2604.10269
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -423,8 +428,8 @@ theorem independencePolynomial_eq_delete_add_X_mul_delete_closedNeighbor [Fintyp
         Set.mem_insert_iff, Set.mem_image, Finset.mem_coe] at hx hy
       rcases hx with rfl | ⟨x', hx', rfl⟩ <;> rcases hy with rfl | ⟨y', hy', rfl⟩
       · exact hxy rfl
-      · exact y'.2 (mem_setClosedNeighborhood_singleton_iff.mpr (Or.inr hadj))
-      · exact x'.2 (mem_setClosedNeighborhood_singleton_iff.mpr (Or.inr hadj.symm))
+      · exact y'.property (mem_setClosedNeighborhood_singleton_iff.mpr (Or.inr hadj))
+      · exact x'.property (mem_setClosedNeighborhood_singleton_iff.mpr (Or.inr hadj.symm))
       · exact hJind hx' hy' (fun h => hxy (congrArg Subtype.val h)) hadj
     · intro J₁ _ J₂ _ hEq
       have hmap : J₁.map (Function.Embedding.subtype _) =
@@ -439,8 +444,8 @@ theorem independencePolynomial_eq_delete_add_X_mul_delete_closedNeighbor [Fintyp
       refine ⟨J, ?_, ?_⟩
       · rw [mem_indepFinsets]
         intro x hx y hy hxy hadj
-        have hxI : x.1 ∈ (I : Set V) := (by simpa [J] using hx : x.1 ∈ I ∧ x.1 ≠ v).1
-        have hyI : y.1 ∈ (I : Set V) := (by simpa [J] using hy : y.1 ∈ I ∧ y.1 ≠ v).1
+        have hxI : x.val ∈ (I : Set V) := (by simpa [J] using hx : x.val ∈ I ∧ x.val ≠ v).1
+        have hyI : y.val ∈ (I : Set V) := (by simpa [J] using hy : y.val ∈ I ∧ y.val ≠ v).1
         exact hI.1 hxI hyI (fun h => hxy (Subtype.ext h)) hadj
       · ext u
         simp only [J, Finset.mem_insert, Finset.mem_map, Finset.mem_preimage,
@@ -507,8 +512,8 @@ theorem independencePolynomial_pathGraph_add_two (n : ℕ) :
   classical
   let v : Fin (n + 2) := Fin.last (n + 1)
   have hiso1 : (pathGraph (n + 2)).induce ({v}ᶜ : Set (Fin (n + 2))) ≃g pathGraph (n + 1) :=
-    { toFun := fun x => ⟨x.1.val, by
-        have hne : x.1.val ≠ n + 1 := fun h => x.2 (Fin.ext h)
+    { toFun := fun x => ⟨x.val.val, by
+        have hne : x.val.val ≠ n + 1 := fun h => x.property (Fin.ext h)
         omega⟩
       invFun := fun i => ⟨⟨i.val, by omega⟩, fun h => by
         have := congrArg Fin.val h; simp [v] at this; omega⟩
@@ -518,12 +523,12 @@ theorem independencePolynomial_pathGraph_add_two (n : ℕ) :
   have hiso2 :
       (pathGraph (n + 2)).induce ((pathGraph (n + 2)).setClosedNeighborhood {v})ᶜ ≃g
         pathGraph n :=
-    { toFun := fun x => ⟨x.1.val, by
-        have hnot := x.2
+    { toFun := fun x => ⟨x.val.val, by
+        have hnot := x.property
         simp only [Set.mem_compl_iff, mem_setClosedNeighborhood_singleton_iff, not_or,
           pathGraph_adj, v, Fin.val_last] at hnot
-        have hne1 : x.1.val ≠ n + 1 := fun h => hnot.1 (Fin.ext h)
-        have hne2 : x.1.val ≠ n := fun h => hnot.2.2 (by omega)
+        have hne1 : x.val.val ≠ n + 1 := fun h => hnot.1 (Fin.ext h)
+        have hne2 : x.val.val ≠ n := fun h => hnot.2.2 (by omega)
         omega⟩
       invFun := fun i => ⟨⟨i.val, by omega⟩, by
         simp only [Set.mem_compl_iff, mem_setClosedNeighborhood_singleton_iff, not_or,
@@ -576,13 +581,13 @@ theorem eval_neg_one_independencePolynomial_eq_one_sub_eulerChar [Fintype V] (G 
   simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one, Finset.card_empty,
     pow_zero]
   suffices hsum :
-      (∑ σ : {σ : Finset V // σ ∈ K}, (-1 : ℤ) ^ (σ.1.card + 1)) =
+      (∑ σ : {σ : Finset V // σ ∈ K}, (-1 : ℤ) ^ (σ.val.card + 1)) =
         -(∑ I ∈ G.indepFinsets.erase ∅, (-1 : ℤ) ^ I.card) by
     rw [hsum, sub_neg_eq_add]
   rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_bij (fun (σ : {σ : Finset V // σ ∈ K}) _ => σ.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (σ : {σ : Finset V // σ ∈ K}) _ => σ.val) ?_ ?_ ?_ ?_
   · intro σ _
-    have hmem : σ.1 ∈ G.rIndepComplex 1 := σ.2
+    have hmem : σ.val ∈ G.rIndepComplex 1 := σ.property
     rw [rIndepComplex_one_eq_indepComplex] at hmem
     exact Finset.mem_erase.mpr ⟨hmem.1.ne_empty, (G.mem_indepFinsets _).mpr hmem.2⟩
   · intro _ _ _ _ hEq; exact Subtype.ext hEq
@@ -590,7 +595,7 @@ theorem eval_neg_one_independencePolynomial_eq_one_sub_eulerChar [Fintype V] (G 
     rcases Finset.mem_erase.mp hI with ⟨hne, hIind⟩
     have hmem : I ∈ K :=
       rIndepComplex_one_eq_indepComplex.mpr
-        ⟨Finset.nonempty_iff_ne_empty.mpr hne, (G.mem_indepFinsets _).mp hIind⟩
+        ⟨Finset.ne_empty_iff_nonempty.mp hne, (G.mem_indepFinsets _).mp hIind⟩
     exact ⟨⟨I, hmem⟩, Finset.mem_univ _, rfl⟩
   · intro σ _; rw [pow_succ, mul_neg_one]
 
@@ -612,7 +617,7 @@ private lemma card_compl_setClosedNeighborhood_lt {V : Type u} [Fintype V]
     (G : SimpleGraph V) (w : V) [Fintype ↑(G.setClosedNeighborhood {w})ᶜ] :
     Fintype.card ↑(G.setClosedNeighborhood {w})ᶜ < Fintype.card V :=
   Fintype.card_lt_of_injective_of_notMem Subtype.val Subtype.val_injective (b := w) fun ⟨z, hz⟩ =>
-    z.2 (by rw [hz]; exact mem_setClosedNeighborhood_singleton_iff.mpr (Or.inl rfl))
+    z.property (by rw [hz]; exact mem_setClosedNeighborhood_singleton_iff.mpr (Or.inl rfl))
 
 private lemma exists_leaf_of_isAcyclic {V : Type u} [Finite V] [Nonempty V] {G : SimpleGraph V}
     (hG : G.IsAcyclic) (hnoiso : ∀ v : V, ∃ w : V, G.Adj v w) :
@@ -631,8 +636,8 @@ private lemma exists_leaf_of_isAcyclic {V : Type u} [Finite V] [Nonempty V] {G :
   obtain ⟨w, hw⟩ := hdeg
   have hyw_c : c.toSimpleGraph.Adj y w :=
     (mem_neighborFinset _ _ _).mp (by rw [hw]; simp)
-  refine ⟨y.1, w.1, hyw_c, fun u hyu => ?_⟩
-  have hmem : (⟨u, c.mem_supp_of_adj_mem_supp y.2 hyu⟩ : c.supp) ∈
+  refine ⟨y.val, w.val, hyw_c, fun u hyu => ?_⟩
+  have hmem : (⟨u, c.mem_supp_of_adj_mem_supp y.property hyu⟩ : c.supp) ∈
       c.toSimpleGraph.neighborFinset y :=
     (mem_neighborFinset _ _ _).mpr hyu
   rw [hw, Finset.mem_singleton] at hmem
@@ -659,7 +664,7 @@ private lemma eval_neg_one_mem_of_card_le {n : ℕ} :
       · push Not at hiso
         obtain ⟨y, w, hyw, huniq⟩ := exists_leaf_of_isAcyclic hG hiso
         have hy_iso : ∀ u : ({w}ᶜ : Set V), ¬ (G.induce ({w}ᶜ : Set V)).Adj ⟨y, hyw.ne⟩ u :=
-          fun u hadj => u.2 (huniq u.1 hadj)
+          fun u hadj => u.property (huniq u.val hadj)
         have hdel0 := eval_neg_one_independencePolynomial_eq_zero_of_isolated _ hy_iso
         have hsub := eval_neg_one_independencePolynomial_eq_sub G w
         rw [hdel0, zero_sub] at hsub
@@ -690,7 +695,7 @@ private lemma mem_map_subtype_rIndepComplex_one {V : Type u} [DecidableEq V] (G 
       rcases hy with ⟨y', hy', rfl⟩
       exact hτ.2 hx' hy' (fun h => hxy (congrArg Subtype.val h)) hadj
     · rw [Finset.coe_image]
-      exact Set.image_subset_iff.mpr fun x _ => x.2
+      exact Set.image_subset_iff.mpr fun x _ => x.property
   · rintro ⟨hne, hind, hsub⟩
     let τ : Finset U := σ.preimage Subtype.val Subtype.val_injective.injOn
     have himg : τ.image Subtype.val = σ := by
@@ -767,63 +772,63 @@ private noncomputable def induceLeafSplitIso {V : Type u} (G : SimpleGraph V) {y
   have hwN : w ∈ G.setClosedNeighborhood {w} :=
     mem_setClosedNeighborhood_singleton_iff.mpr (Or.inl rfl)
   have hcompl : ∀ z : ↑(({y, w} : Set V) ∪ (G.setClosedNeighborhood {w})ᶜ),
-      z.1 ≠ y → z.1 ≠ w → z.1 ∈ (G.setClosedNeighborhood {w})ᶜ := fun z hzy hzw =>
-    z.2.resolve_left fun h => h.elim hzy hzw
+      z.val ≠ y → z.val ≠ w → z.val ∈ (G.setClosedNeighborhood {w})ᶜ := fun z hzy hzw =>
+    z.property.resolve_left fun h => h.elim hzy hzw
   refine
     { toFun := fun x =>
-        if hxy : x.1 = y then Sum.inl 0
-        else if hxw : x.1 = w then Sum.inl 1
-        else Sum.inr ⟨x.1, hcompl x hxy hxw⟩
+        if hxy : x.val = y then Sum.inl 0
+        else if hxw : x.val = w then Sum.inl 1
+        else Sum.inr ⟨x.val, hcompl x hxy hxw⟩
       invFun := fun
         | Sum.inl i => if i = 0 then ⟨y, hy_mem⟩ else ⟨w, hw_mem⟩
-        | Sum.inr z => ⟨z.1, Or.inr z.2⟩
+        | Sum.inr z => ⟨z.val, Or.inr z.property⟩
       left_inv := fun x => ?_
       right_inv := ?_
       map_rel_iff' := fun {a b} => ?_ }
-  · by_cases hxy : x.1 = y
+  · by_cases hxy : x.val = y
     · simp [hxy, Subtype.ext_iff]
-    · by_cases hxw : x.1 = w
+    · by_cases hxw : x.val = w
       · simp [hxw, hyw.ne', Subtype.ext_iff]
       · simp [hxy, hxw]
   · rintro (i | z)
     · fin_cases i
       · simp
       · simp [hyw.ne']
-    · have hzy : z.1 ≠ y := fun h => z.2 (by rw [h]; exact hyN)
-      have hzw : z.1 ≠ w := fun h => z.2 (by rw [h]; exact hwN)
+    · have hzy : z.val ≠ y := fun h => z.property (by rw [h]; exact hyN)
+      have hzw : z.val ≠ w := fun h => z.property (by rw [h]; exact hwN)
       simp [hzy, hzw]
   · simp only [Equiv.coe_fn_mk]
-    by_cases hay : a.1 = y
-    · by_cases hby : b.1 = y
+    by_cases hay : a.val = y
+    · by_cases hby : b.val = y
       · simp [hay, hby]
-      · by_cases hbw : b.1 = w
+      · by_cases hbw : b.val = w
         · simp [hay, hbw, hyw.ne', pathGraph_adj, hyw]
         · simp only [hay, hby, hbw, ↓reduceDIte]
           exact ⟨fun h => False.elim (not_adj_sum_inl_inr _ _ h), fun hadj => by
-            change G.Adj a.1 b.1 at hadj
+            change G.Adj a.val b.val at hadj
             rw [hay] at hadj
-            exact False.elim (hbw (huniq b.1 hadj))⟩
-    · by_cases haw : a.1 = w
-      · by_cases hby : b.1 = y
+            exact False.elim (hbw (huniq b.val hadj))⟩
+    · by_cases haw : a.val = w
+      · by_cases hby : b.val = y
         · simp [haw, hby, hyw.ne', pathGraph_adj, hyw.symm]
-        · by_cases hbw : b.1 = w
+        · by_cases hbw : b.val = w
           · simp [haw, hbw, hyw.ne']
           · simp only [haw, hyw.ne', hby, hbw, ↓reduceDIte]
             exact ⟨fun h => False.elim (not_adj_sum_inl_inr _ _ h), fun hadj => by
-              change G.Adj a.1 b.1 at hadj
+              change G.Adj a.val b.val at hadj
               rw [haw] at hadj
               exact False.elim
                 (hcompl b hby hbw (mem_setClosedNeighborhood_singleton_iff.mpr (Or.inr hadj)))⟩
-      · by_cases hby : b.1 = y
+      · by_cases hby : b.val = y
         · simp only [hay, haw, hby, ↓reduceDIte]
           exact ⟨fun h => False.elim (not_adj_sum_inl_inr _ _ h.symm), fun hadj => by
-            change G.Adj a.1 b.1 at hadj
+            change G.Adj a.val b.val at hadj
             rw [hby] at hadj
-            exact False.elim (haw (huniq a.1 hadj.symm))⟩
-        · by_cases hbw : b.1 = w
+            exact False.elim (haw (huniq a.val hadj.symm))⟩
+        · by_cases hbw : b.val = w
           · simp only [hay, haw, hbw, hyw.ne', ↓reduceDIte]
             exact ⟨fun h => False.elim (not_adj_sum_inl_inr _ _ h.symm), fun hadj => by
-              change G.Adj a.1 b.1 at hadj
+              change G.Adj a.val b.val at hadj
               rw [hbw] at hadj
               exact False.elim (hcompl a hay haw
                 (mem_setClosedNeighborhood_singleton_iff.mpr (Or.inr hadj.symm)))⟩
@@ -861,7 +866,7 @@ private lemma collapsible_rIndepComplex_one_of_card_le {n : ℕ} :
       · push Not at hiso
         obtain ⟨y, w, hyw, huniq⟩ := exists_leaf_of_isAcyclic hG hiso
         have hy_iso : ∀ u : ({w}ᶜ : Set V), ¬ (G.induce ({w}ᶜ : Set V)).Adj ⟨y, hyw.ne⟩ u :=
-          fun u hadj => u.2 (huniq u.1 hadj)
+          fun u hadj => u.property (huniq u.val hadj)
         have hdel0 := eval_neg_one_independencePolynomial_eq_zero_of_isolated _ hy_iso
         have hsub := eval_neg_one_independencePolynomial_eq_sub G w
         rw [h0, hdel0, zero_sub] at hsub

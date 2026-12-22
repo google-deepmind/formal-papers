@@ -327,14 +327,14 @@ theorem map_volume_periodRealMatAct {d : ℕ} {g : Matrix (Fin 2) (Fin 2) ℝ} (
 theorem measurePreserving_periodRealMatAct_sl2 {d : ℕ}
     (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) :
     MeasurePreserving (periodRealMatAct (d := d) (g : Matrix (Fin 2) (Fin 2) ℝ)) volume volume := by
-  have hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det := by rw [g.2]; exact zero_lt_one
+  have hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det := by rw [g.property]; exact zero_lt_one
   let L : (Fin d → ℂ) →ₗ[ℝ] (Fin d → ℂ) :=
     LinearMap.pi fun j : Fin d ↦
       (matTwoRealAct (g : Matrix (Fin 2) (Fin 2) ℝ)).comp (LinearMap.proj j)
   have hmeas : Measurable (periodRealMatAct (d := d) (g : Matrix (Fin 2) (Fin 2) ℝ)) :=
     (LinearMap.toContinuousLinearMap L).continuous.measurable
   refine ⟨hmeas, Measure.ext fun E _ ↦ ?_⟩
-  rw [map_volume_periodRealMatAct hg E, g.2, one_pow, inv_one, ENNReal.ofReal_one, one_mul]
+  rw [map_volume_periodRealMatAct hg E, g.property, one_pow, inv_one, ENNReal.ofReal_one, one_mul]
 
 private instance instIsAddHaarMeasureComplexProd :
     (volume : Measure (ℂ × ℂ)).IsAddHaarMeasure :=
@@ -385,8 +385,8 @@ theorem measurePreserving_torusRealMatAct_sl2 (g : Matrix.SpecialLinearGroup (Fi
          rwa [← torusRealMatAct_mul, ← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel,
            Matrix.SpecialLinearGroup.coe_one, torusRealMatAct_one]⟩
   have hdet : 0 < ((g⁻¹ : Matrix.SpecialLinearGroup (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det := by
-    rw [(g⁻¹ : Matrix.SpecialLinearGroup (Fin 2) ℝ).2]; exact zero_lt_one
-  rw [hpre, volume_image_torusRealMatAct hdet, (g⁻¹ : Matrix.SpecialLinearGroup (Fin 2) ℝ).2,
+    rw [(g⁻¹ : Matrix.SpecialLinearGroup (Fin 2) ℝ).property]; exact zero_lt_one
+  rw [hpre, volume_image_torusRealMatAct hdet, (g⁻¹ : Matrix.SpecialLinearGroup (Fin 2) ℝ).property,
     one_pow, ENNReal.ofReal_one, one_mul]
 
 end PeriodSpace

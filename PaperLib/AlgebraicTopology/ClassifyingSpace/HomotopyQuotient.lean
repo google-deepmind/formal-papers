@@ -58,6 +58,11 @@ balanced product of `TauCeti.universalGSpace G` with $X$. Building on
   `TauCeti.homotopyGroupMap_homotopyQuotientProj_section`,
   `TauCeti.fundamentalGroupMap_homotopyQuotientProj_comp_section`,
   `TauCeti.borel_fixed_point_and_free_quotient_witness`
+
+## References
+
+* Jaesung Kwon, *Non-vanishing mod $p$ of derived Hecke algebras of multiplicative groups over
+  number fields, II*, arXiv:2610.21278 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -382,21 +387,21 @@ lemma homotopyQuotientFiberHomeomorphAt_def (e : universalGSpace G) (x : X) :
 def homotopyQuotientFiberHomeomorph :
     X ≃ₜ homotopyQuotientProj G X ⁻¹' {classifyingSpaceBasepoint G} :=
   have hmem : ∀ z : homotopyQuotientProj G X ⁻¹' {classifyingSpaceBasepoint G},
-      z.1 ∈ homotopyQuotientProj G X ⁻¹' {classifyingSpaceProj G (universalGSpaceBasepoint G)} :=
+      z.val ∈ homotopyQuotientProj G X ⁻¹' {classifyingSpaceProj G (universalGSpaceBasepoint G)} :=
     fun _ ↦ by simp [classifyingSpaceProj_universalGSpaceBasepoint]
   { toFun := fun x ↦ ⟨homotopyQuotientFiberIncl G X x, homotopyQuotientProj_fiberIncl G X x⟩
     invFun := fun z ↦ (homotopyQuotientFiberHomeomorphAt G X (universalGSpaceBasepoint G)).symm
-      ⟨z.1, hmem z⟩
+      ⟨z.val, hmem z⟩
     left_inv := fun x ↦ homotopyQuotientFiberHomeomorphAt_symm_mk G X (universalGSpaceBasepoint G) x
     right_inv := fun z ↦ Subtype.ext <| by
       have hval := congrArg Subtype.val
         ((homotopyQuotientFiberHomeomorphAt G X (universalGSpaceBasepoint G)).apply_symm_apply
-          ⟨z.1, hmem z⟩)
+          ⟨z.val, hmem z⟩)
       rwa [homotopyQuotientFiberHomeomorphAt_apply_coe, ← homotopyQuotientFiberIncl_def] at hval
     continuous_toFun := Continuous.subtype_mk (homotopyQuotientFiberIncl G X).continuous _
     continuous_invFun :=
       (homotopyQuotientFiberHomeomorphAt G X (universalGSpaceBasepoint G)).symm.continuous.comp
-        (Continuous.subtype_mk continuous_subtype_val _) }
+        (Continuous.subtype_mk continuous_subtypeVal _) }
 
 /-- Defining formula for the underlying point of `TauCeti.homotopyQuotientFiberHomeomorph`. -/
 lemma homotopyQuotientFiberHomeomorph_def (x : X) :
@@ -730,9 +735,9 @@ theorem isWeakHomotopyEquivalence_homotopyQuotientMap {G X Y : Type u} [Group G]
     ext z; obtain ⟨x, rfl⟩ := φX.surjective z
     rw [CommSq.fiberMap_apply_coe, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
       show iX (φX x) = x from φX.symm_apply_apply x,
-      show (jY (f x)).1 = homotopyQuotientMk G e (f x) from
+      show (jY (f x)).val = homotopyQuotientMk G e (f x) from
         homotopyQuotientFiberHomeomorphAt_apply_coe G Y e (f x)]
-    change homotopyQuotientMap (MonoidHom.id G) f hf (φX x).1 = homotopyQuotientMk G e (f x)
+    change homotopyQuotientMap (MonoidHom.id G) f hf (φX x).val = homotopyQuotientMk G e (f x)
     rw [homotopyQuotientFiberHomeomorphAt_apply_coe, homotopyQuotientMap_mk]; simp
   exact hfib_eq ▸ ((φY.toHomotopyEquiv.isWeakHomotopyEquivalence.comp hf_whe).comp
     φX.symm.toHomotopyEquiv.isWeakHomotopyEquivalence)
@@ -820,7 +825,7 @@ def homotopyQuotientToOrbitFiberHomeomorph (hq : IsQuotientCoveringMap q G) (x�
     BalancedProduct.homeomorphComm
   let φ := hq.balancedProductFiberHomeomorph (universalGSpace G) x₀
   { toFun := fun e ↦ ⟨homotopyQuotientMk G e x₀, homotopyQuotientToOrbit_mk hq e x₀⟩
-    invFun := fun z ↦ φ.symm ⟨comm z.1, z.2⟩
+    invFun := fun z ↦ φ.symm ⟨comm z.val, z.property⟩
     left_inv := fun e ↦ by
       change φ.symm ⟨BalancedProduct.homeomorphComm (BalancedProduct.mk G e x₀), _⟩ = e
       simp only [BalancedProduct.homeomorphComm_mk]
@@ -828,11 +833,11 @@ def homotopyQuotientToOrbitFiberHomeomorph (hq : IsQuotientCoveringMap q G) (x�
     right_inv := fun z ↦ Subtype.ext <| comm.injective <|
       (BalancedProduct.homeomorphComm_mk _ x₀).trans
         ((hq.balancedProductFiberHomeomorph_apply_coe _ x₀ _).symm.trans
-          (congrArg Subtype.val (φ.apply_symm_apply ⟨comm z.1, z.2⟩)))
+          (congrArg Subtype.val (φ.apply_symm_apply ⟨comm z.val, z.property⟩)))
     continuous_toFun :=
       Continuous.subtype_mk (continuous_homotopyQuotientMk continuous_id continuous_const) _
     continuous_invFun := φ.symm.continuous.comp
-      (Continuous.subtype_mk (comm.continuous.comp continuous_subtype_val) _) }
+      (Continuous.subtype_mk (comm.continuous.comp continuous_subtypeVal) _) }
 
 /-- Defining formula for the underlying point of
 `TauCeti.homotopyQuotientToOrbitFiberHomeomorph`. -/

@@ -828,24 +828,24 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     (hW_closed.preimage (ContinuousLinearMap.inl ℝ X ℝ).continuous).completeSpace_coe
   have hY_sep : TopologicalSpace.SeparableSpace Y :=
     (show Function.Surjective
-        (fun w : W ↦ (⟨w.1.1, (hmem_W_iff w.1.1 w.1.2).1 w.2⟩ : Y)) from
-      fun y ↦ ⟨⟨(y.1, 0), (hmem_W_iff y.1 0).2 y.2⟩, rfl⟩).denseRange.separableSpace
-      ((continuous_fst.comp continuous_subtype_val).subtype_mk _)
+        (fun w : W ↦ (⟨w.val.1, (hmem_W_iff w.val.1 w.val.2).1 w.property⟩ : Y)) from
+      fun y ↦ ⟨⟨(y.val, 0), (hmem_W_iff y.val 0).2 y.property⟩, rfl⟩).denseRange.separableSpace
+      ((continuous_fst.comp continuous_subtypeVal).subtype_mk _)
   have : TopologicalSpace.SeparableSpace (StrongDual ℝ Y) := hX Y hY_sep
   let eWY : (Y × ℝ) ≃ₗᵢ[ℝ] W :=
     { toLinearEquiv :=
-        { toFun := fun p ↦ ⟨(p.1.1, p.2), (hmem_W_iff p.1.1 p.2).2 p.1.2⟩
-          invFun := fun w ↦ (⟨w.1.1, (hmem_W_iff w.1.1 w.1.2).1 w.2⟩, w.1.2)
+        { toFun := fun p ↦ ⟨(p.1.val, p.2), (hmem_W_iff p.1.val p.2).2 p.1.property⟩
+          invFun := fun w ↦ (⟨w.val.1, (hmem_W_iff w.val.1 w.val.2).1 w.property⟩, w.val.2)
           map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       norm_map' := fun _ ↦ rfl }
   let yBar : Y := ⟨xBar, hxBar_Y⟩
-  let fY : Y → EReal := fun y ↦ f y.1
+  let fY : Y → EReal := fun y ↦ f y.val
   let S₁Y : Set (Y × ℝ) := {q | q.1 ∈ Metric.closedBall yBar r₀ ∧ fY q.1 ≤ (q.2 : EReal)}
   let S₂Y : Set (Y × ℝ) := eWY ⁻¹' (Subtype.val ⁻¹' S₂)
   have hS₁Y_eq : S₁Y = eWY ⁻¹' (Subtype.val ⁻¹' S₁) := rfl
   have hfY_lsc : ∀ y ∈ Metric.closedBall yBar r₀, LowerSemicontinuousAt fY y :=
-    fun y hy a ha ↦ continuous_subtype_val.continuousAt.preimage_mem_nhds (hf_B_lsc y.1 hy a ha)
+    fun y hy a ha ↦ continuous_subtypeVal.continuousAt.preimage_mem_nhds (hf_B_lsc y.val hy a ha)
   have hS₁Y_cl : IsClosed S₁Y := by
     rw [← isSeqClosed_iff_isClosed]; intro q q₀ hq hlim
     have hq1 : Tendsto (fun n ↦ (q n).1) atTop (𝓝 q₀.1) :=
@@ -860,16 +860,16 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
       rcases eq_or_ne (fY q₀.1) ⊤ with ht | ht
       · exact ⟨q₀.2 + 1, lt_add_one _, ht ▸ EReal.coe_lt_top _⟩
       · have hlt : q₀.2 < (fY q₀.1).toReal := by
-          rwa [← EReal.coe_toReal ht (hf_bot q₀.1.1), EReal.coe_lt_coe_iff] at hnot
+          rwa [← EReal.coe_toReal ht (hf_bot q₀.1.val), EReal.coe_lt_coe_iff] at hnot
         refine ⟨(q₀.2 + (fY q₀.1).toReal) / 2, by linarith, ?_⟩
-        conv_rhs => rw [← EReal.coe_toReal ht (hf_bot q₀.1.1)]
+        conv_rhs => rw [← EReal.coe_toReal ht (hf_bot q₀.1.val)]
         rw [EReal.coe_lt_coe_iff]; linarith
     obtain ⟨n, hn1, hn2⟩ :=
       ((hq1.eventually (hfY_lsc q₀.1 hB0 (b : EReal) hb_lt)).and
         (hq2.eventually (Iio_mem_nhds hq2_lt))).exists
     exact not_le_of_gt (hn1.trans_le' (EReal.coe_le_coe_iff.2 (le_of_lt hn2))) (hq n).2
   have hS₂Y_cl : IsClosed S₂Y :=
-    (hΩB_cl.preimage (continuous_subtype_val.comp continuous_fst)).inter
+    (hΩB_cl.preimage (continuous_subtypeVal.comp continuous_fst)).inter
       (isClosed_le continuous_snd continuous_const)
   obtain ⟨N, c₁, c₂, hc₁, hc₂, hN_equiv, hN_zero, hN_smul, hN_add, _, hN_diff⟩ :=
     exists_frechetSmooth_equiv_norm_of_separableSpace_strongDual (Y := Y)
@@ -878,7 +878,7 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
       hS₁Y_cl hS₂Y_cl (pBar := (yBar, fxBar))
       ⟨Metric.mem_closedBall_self hr₀.le, by change f xBar ≤ (fxBar : EReal); rw [hfxBar_eq]⟩
       hpBar_S₂ (fun y α₁ α₂ h1 h2 ↦ EReal.coe_le_coe_iff.1 <|
-        (EReal.coe_le_coe_iff.2 h2.2).trans (hfxBar_eq ▸ (hf_ΩB_min y.1 h2.1).trans h1.2))
+        (EReal.coe_le_coe_iff.2 h2.2).trans (hfxBar_eq ▸ (hf_ΩB_min y.val h2.1).trans h1.2))
   let c₀ : ℝ := min c₁ 1 / 2
   have hc₀ : 0 < c₀ := by dsimp [c₀]; positivity
   have hinv_k : Tendsto (fun k : ℕ ↦ 1 / ((k : ℝ) + 1)) atTop (𝓝 0) :=
@@ -907,7 +907,7 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hd_r0 hd_c0 hd_inv
     obtain ⟨u₁, uStar, lam, h1, htop, h2, h3, h4, h5, h6, h7, h8⟩ :=
       exists_pos_lambda_extremal_step hc₁ hc₂ hN_equiv hN_zero hN_smul hN_add hN_diff hr₀
-        (fun y ↦ hf_bot y.1) hfY_lsc (hw₁_mem k).1 (hp₁_dist k)
+        (fun y ↦ hf_bot y.val) hfY_lsc (hw₁_mem k).1 (hp₁_dist k)
         (by simpa [k, div_eq_mul_inv, mul_assoc] using hd_r0)
         (by simpa [k, c₀, div_eq_mul_inv, mul_assoc] using hd_c0)
         (by simpa [k, c₀] using hd_inv) (hw₁_mem k) (hw₂_mem k) (hw_lo k) (hw_hi k)
@@ -921,11 +921,11 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     fun n ↦ (mem_epsNormalSet_iff.1 (hw₂_mem (n + K₁))).2.1
   have hinv_shift : Tendsto (fun n : ℕ ↦ 1 / (((n + K₁ : ℕ) : ℝ) + 1)) atTop (𝓝 0) :=
     hinv_k.comp (tendsto_add_atTop_nat K₁)
-  have hu₁_tend : Tendsto (fun n ↦ (u₁Seq n).1) atTop (𝓝 xBar) :=
+  have hu₁_tend : Tendsto (fun n ↦ (u₁Seq n).val) atTop (𝓝 xBar) :=
     tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
       (fun n ↦ (hu₁_dist n).le)
       (by simpa [div_eq_mul_inv] using hinv_shift.const_mul (1 / min c₁ 1 + 1))
-  have hfu₁_real_tend : Tendsto (fun n ↦ (f (u₁Seq n).1).toReal) atTop (𝓝 fxBar) := by
+  have hfu₁_real_tend : Tendsto (fun n ↦ (f (u₁Seq n).val).toReal) atTop (𝓝 fxBar) := by
     rw [Metric.tendsto_atTop]; intro ε hε
     have hlt_bar : ((fxBar - ε : ℝ) : EReal) < f xBar := by
       rw [hfxBar_eq, EReal.coe_lt_coe_iff]; linarith
@@ -936,15 +936,16 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
         Tendsto (fun n : ℕ ↦
           (1 / min c₁ 1 + 1) / (((n + K₁ : ℕ) : ℝ) + 1)) atTop (𝓝 0)) ε hε
     refine ⟨max N₁ N₂, fun n hn ↦ ?_⟩
-    have hl : fxBar - ε < (f (u₁Seq n).1).toReal := by
+    have hl : fxBar - ε < (f (u₁Seq n).val).toReal := by
       have h1 : ((fxBar - ε : ℝ) : EReal) < fY (u₁Seq n) := hN₁ n ((le_max_left _ _).trans hn)
       rwa [← EReal.coe_toReal (hu₁_top n) (hf_bot _), EReal.coe_lt_coe_iff] at h1
     have hu_aux := hN₂ n ((le_max_right _ _).trans hn)
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hu_aux
-    have hup_le : (f (u₁Seq n).1).toReal ≤ fxBar + (1 / min c₁ 1 + 1) / (((n + K₁ : ℕ) : ℝ) + 1) :=
+    have hup_le : (f (u₁Seq n).val).toReal ≤
+        fxBar + (1 / min c₁ 1 + 1) / (((n + K₁ : ℕ) : ℝ) + 1) :=
       hfu₁_up n
     rw [Real.dist_eq, abs_lt]; exact ⟨by linarith, by linarith⟩
-  have hfu₁_ereal_tend : Tendsto (fun n ↦ f (u₁Seq n).1) atTop (𝓝 (f xBar)) := by
+  have hfu₁_ereal_tend : Tendsto (fun n ↦ f (u₁Seq n).val) atTop (𝓝 (f xBar)) := by
     have hcoe := (continuous_coe_real_ereal.tendsto fxBar).comp hfu₁_real_tend
     rw [← hfxBar_eq] at hcoe
     exact hcoe.congr fun n ↦ EReal.coe_toReal (hu₁_top n) (hf_bot _)
@@ -952,8 +953,8 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)
       (fun n ↦ hp₂_dist (n + K₁))
       (by simpa [div_eq_mul_inv] using hinv_shift.const_mul (1 / min c₁ 1))
-  have hp₂_fst_tend : Tendsto (fun n ↦ (p₂Clean n).1.1) atTop (𝓝 xBar) :=
-    continuous_subtype_val.continuousAt.tendsto.comp
+  have hp₂_fst_tend : Tendsto (fun n ↦ (p₂Clean n).1.val) atTop (𝓝 xBar) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp
       (continuous_fst.continuousAt.tendsto.comp hp₂_tend)
   let C_W : ℝ := c₂ + 1 + c₀ + 2
   let eCLM := eWY.symm.toContinuousLinearEquiv.toContinuousLinearMap
@@ -976,10 +977,10 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
   have hε₂_pos : ∀ n, 0 < ε₂Seq n := fun n ↦ by dsimp [ε₂Seq]; positivity
   have hext_step : ∀ n : ℕ, ∃ zStar : StrongDual ℝ (X × ℝ),
       (∀ w : W, zStar w = wWSeq n w) ∧ ‖zStar‖ ≤ ‖wWSeq n‖ + 2 ∧
-      zStar ∈ epsNormalSet (ε₁Seq n) S₁ ((u₁Seq n).1, (f (u₁Seq n).1).toReal) ∧
-      -zStar ∈ epsNormalSet (ε₂Seq n) S₂ ((p₂Clean n).1.1, (p₂Clean n).2) := fun n ↦ by
+      zStar ∈ epsNormalSet (ε₁Seq n) S₁ ((u₁Seq n).val, (f (u₁Seq n).val).toReal) ∧
+      -zStar ∈ epsNormalSet (ε₂Seq n) S₂ ((p₂Clean n).1.val, (p₂Clean n).2) := fun n ↦ by
     have hw1 : wWSeq n ∈ epsNormalSet (ε₁Seq n / 4) (Subtype.val ⁻¹' S₁)
-        (eWY (u₁Seq n, (f (u₁Seq n).1).toReal)) := by
+        (eWY (u₁Seq n, (f (u₁Seq n).val).toReal)) := by
       have hc := hw₁_clean n; rw [hS₁Y_eq] at hc
       exact epsNormalSet_mono (div_nonneg (hε₁_pos n).le (by norm_num)) _ _
         (epsNormalSet_iso_transfer eWY hc)
@@ -988,13 +989,13 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
       rw [show -wWSeq n = (-pairDual (uStarSeq n) (-lamSeq n)).comp eCLM from by ext; rfl]
       refine epsNormalSet_mono ?_ _ _ (epsNormalSet_iso_transfer eWY (hw₂_clean n))
       dsimp [ε₂Seq]; linarith [show 0 ≤ 1 / (n + 1 : ℝ) by positivity]
-    exact hext (eWY (u₁Seq n, (f (u₁Seq n).1).toReal)) (eWY (p₂Clean n)) (wWSeq n)
+    exact hext (eWY (u₁Seq n, (f (u₁Seq n).val).toReal)) (eWY (p₂Clean n)) (wWSeq n)
       (ε₁Seq n) (ε₂Seq n) (hε₁_pos n) (hε₂_pos n) hw1 hw2
   choose zSeq hz_ext hz_norm hz₁_S₁ hz₂_S₂ using hext_step
   have hz_lo : ∀ n, c₀ / 2 ≤ ‖zSeq n‖ := fun n ↦ by
     have hle : ‖wWSeq n‖ ≤ ‖zSeq n‖ :=
       ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
-        fun w ↦ by rw [← hz_ext n w]; exact (zSeq n).le_opNorm w.1
+        fun w ↦ by rw [← hz_ext n w]; exact (zSeq n).le_opNorm w.val
     linarith [hw_clean_lo n, hwW_norm_eq n]
   have hz_hi : ∀ n, ‖zSeq n‖ ≤ C_W + 2 := fun n ↦
     (hz_norm n).trans (by rw [hwW_norm_eq n]; linarith [hw_clean_hi n])
@@ -1011,35 +1012,35 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     (hu₁_tend.eventually (Metric.ball_mem_nhds xBar hr₀)).and
       (hp₂_fst_tend.eventually (Metric.ball_mem_nhds xBar hr₀))
   have hz₁_epi : ∀ n ≥ N₀, zSeq n ∈ epsNormalSet (ε₁Seq n)
-      (epigraphSet f) ((u₁Seq n).1, (f (u₁Seq n).1).toReal) := fun n hn ↦ by
-    have hb : (u₁Seq n).1 ∈ Metric.ball xBar r₀ := (hN₀ n hn).1
+      (epigraphSet f) ((u₁Seq n).val, (f (u₁Seq n).val).toReal) := fun n hn ↦ by
+    have hb : (u₁Seq n).val ∈ Metric.ball xBar r₀ := (hN₀ n hn).1
     exact epsNormalSet_subset_of_nhds_eq (U := Metric.ball xBar r₀ ×ˢ univ)
       ((Metric.isOpen_ball.prod isOpen_univ).mem_nhds ⟨hb, trivial⟩)
       (mem_epigraphSet_iff.2 (EReal.le_coe_toReal (hu₁_top n)))
       (fun q ⟨hq_epi, hq_ball, _⟩ ↦ ⟨Metric.ball_subset_closedBall hq_ball,
         mem_epigraphSet_iff.1 hq_epi⟩) (hz₁_S₁ n)
   have hx₂_Ω : ∀ n ≥ N₀,
-      -xStarSeq n ∈ epsNormalSet (ε₂Seq n) Ω (p₂Clean n).1.1 := fun n hn ↦ by
+      -xStarSeq n ∈ epsNormalSet (ε₂Seq n) Ω (p₂Clean n).1.val := fun n hn ↦ by
     rw [mem_epsNormalSet_iff_exists_pos]
     refine ⟨(hε₂_pos n).le, (hp₂_S₂ n).1.1, fun η hη ↦ ?_⟩
     obtain ⟨δ_s, hδ_s, hball_s⟩ :=
       (mem_epsNormalSet_iff_exists_pos.1 (hz₂_S₂ n)).2.2 η hη
-    let r_rem : ℝ := r₀ - dist (p₂Clean n).1.1 xBar
+    let r_rem : ℝ := r₀ - dist (p₂Clean n).1.val xBar
     refine ⟨min δ_s r_rem, lt_min hδ_s (sub_pos.2 (hN₀ n hn).2), fun u huΩ hu_norm ↦ ?_⟩
     have hu_B : u ∈ B := by
       rw [Metric.mem_closedBall]
-      have htri := dist_triangle u (p₂Clean n).1.1 xBar
-      have hlt : dist u (p₂Clean n).1.1 < r_rem := by
+      have htri := dist_triangle u (p₂Clean n).1.val xBar
+      have hlt : dist u (p₂Clean n).1.val < r_rem := by
         rw [dist_eq_norm]; exact hu_norm.trans_le (min_le_right _ _)
       dsimp [r_rem] at hlt; linarith
     have htest := hball_s (u, (p₂Clean n).2) ⟨⟨huΩ, hu_B⟩, (hp₂_S₂ n).2⟩ (by
-      change max ‖u - (p₂Clean n).1.1‖ ‖(p₂Clean n).2 - (p₂Clean n).2‖ < δ_s
+      change max ‖u - (p₂Clean n).1.val‖ ‖(p₂Clean n).2 - (p₂Clean n).2‖ < δ_s
       simpa using hu_norm.trans_le (min_le_left _ _))
-    have hev : (-zSeq n) ((u, (p₂Clean n).2) - ((p₂Clean n).1.1, (p₂Clean n).2)) =
-        (-xStarSeq n) (u - (p₂Clean n).1.1) := by simp [hz_pair n, pairDual_apply]
-    have hnrm : ‖(u, (p₂Clean n).2) - ((p₂Clean n).1.1, (p₂Clean n).2)‖ =
-        ‖u - (p₂Clean n).1.1‖ := by
-      change max ‖u - (p₂Clean n).1.1‖ ‖(p₂Clean n).2 - (p₂Clean n).2‖ = _; simp
+    have hev : (-zSeq n) ((u, (p₂Clean n).2) - ((p₂Clean n).1.val, (p₂Clean n).2)) =
+        (-xStarSeq n) (u - (p₂Clean n).1.val) := by simp [hz_pair n, pairDual_apply]
+    have hnrm : ‖(u, (p₂Clean n).2) - ((p₂Clean n).1.val, (p₂Clean n).2)‖ =
+        ‖u - (p₂Clean n).1.val‖ := by
+      change max ‖u - (p₂Clean n).1.val‖ ‖(p₂Clean n).2 - (p₂Clean n).2‖ = _; simp
     rwa [hev, hnrm] at htest
   obtain ⟨φ, zLim, hφ, hweak⟩ := exists_subseq_tendsto_weakDual_of_isAsplundSpace
     (isAsplundSpace_prod_real hX) (ξ := fun m ↦ zSeq (m + N₀))
@@ -1048,7 +1049,7 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
   have hidx_ge : ∀ m, N₀ ≤ idx m := fun _ ↦ Nat.le_add_left N₀ _
   have hidx_atTop : Tendsto idx atTop atTop := (tendsto_add_atTop_nat N₀).comp hφ.tendsto_atTop
   have heval_z : ∀ p : X × ℝ, Tendsto (fun m ↦ zSeq (idx m) p) atTop (𝓝 (zLim p)) :=
-    tendsto_iff_forall_eval_tendsto_topDualPairing.1 hweak
+    WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak
   let xLim : StrongDual ℝ X := zLim.comp (ContinuousLinearMap.inl ℝ X ℝ)
   let lamLim : ℝ := -zLim (0, 1)
   have hzLim_pair : zLim = pairDual xLim (-lamLim) := by
@@ -1057,7 +1058,7 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     simpa [hz_snd, lamLim] using (heval_z (0, 1)).neg
   have hx_weak : Tendsto (fun m ↦ WeakDual.toStrongDual.symm (xStarSeq (idx m))) atTop
       (𝓝 (WeakDual.toStrongDual.symm xLim)) :=
-    tendsto_iff_forall_eval_tendsto_topDualPairing.2 fun x ↦ heval_z (x, 0)
+    WeakDual.tendsto_iff_forall_eval_tendsto.2 fun x ↦ heval_z (x, 0)
   have hnegx_weak : Tendsto (fun m ↦ WeakDual.toStrongDual.symm (-xStarSeq (idx m))) atTop
       (𝓝 (WeakDual.toStrongDual.symm (-xLim))) := by simpa only [map_neg] using hx_weak.neg
   have hε₁_tend : Tendsto (fun m ↦ ε₁Seq (idx m)) atTop (𝓝 0) :=
@@ -1071,7 +1072,7 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     exact (by simpa [ε₂Seq] using h1.add tendsto_one_div_add_atTop_nhds_zero_nat :
       Tendsto ε₂Seq atTop (𝓝 0)).comp hidx_atTop
   have hneg_xLim_Ω : -xLim ∈ mordukhovichNormalCone Ω xBar :=
-    mem_mordukhovichNormalCone_iff.2 ⟨hxBar, fun m ↦ (p₂Clean (idx m)).1.1,
+    mem_mordukhovichNormalCone_iff.2 ⟨hxBar, fun m ↦ (p₂Clean (idx m)).1.val,
       fun m ↦ ε₂Seq (idx m), fun m ↦ -xStarSeq (idx m),
       fun m ↦ (hε₂_pos (idx m)).le, hε₂_tend,
       fun m ↦ (hp₂_S₂ (idx m)).1.1, hp₂_fst_tend.comp hidx_atTop,
@@ -1079,7 +1080,7 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
   let ηSeq : ℕ → StrongDual ℝ X := fun m ↦ (lamSeq (idx m))⁻¹ • xStarSeq (idx m)
   let βSeq : ℕ → ℝ := fun m ↦
     (2 * ε₁Seq (idx m) / (lamSeq (idx m)) ^ 2) * (‖xStarSeq (idx m)‖ + lamSeq (idx m))
-  have hη_mem : ∀ m, ηSeq m ∈ analyticEpsSubdiff (βSeq m) f (u₁Seq (idx m)).1 := fun m ↦ by
+  have hη_mem : ∀ m, ηSeq m ∈ analyticEpsSubdiff (βSeq m) f (u₁Seq (idx m)).val := fun m ↦ by
     have hmem_z := hz₁_epi (idx m) (hidx_ge m); rw [hz_pair (idx m)] at hmem_z
     exact smul_mem_analyticEpsSubdiff_of_mem_epsNormalSet_epigraph_ereal hf_bot (hu₁_top (idx m))
       (hf_B_lsc _ (hu₁_cl (idx m))) (hlam_pos (idx m)) (hε₁_pos (idx m)).le
@@ -1113,7 +1114,7 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     have hprod_eq : ∀ m, lamSeq (idx m) • ηSeq m = xStarSeq (idx m) := fun m ↦
       smul_inv_smul₀ (hlam_pos (idx m)).ne' _
     have hxLim0 : xLim = 0 := hqual xLim
-      (mem_singularSubdiff_iff.2 ⟨hf_bot xBar, hf_top, fun m ↦ (u₁Seq (idx m)).1, βSeq,
+      (mem_singularSubdiff_iff.2 ⟨hf_bot xBar, hf_top, fun m ↦ (u₁Seq (idx m)).val, βSeq,
         fun m ↦ lamSeq (idx m), ηSeq, hβ_nn, fun m ↦ (hlam_pos (idx m)).le,
         hβ_tend, hlam_zero, hu₁_tend.comp hidx_atTop, hfu₁_ereal_tend.comp hidx_atTop,
         hη_mem, by simpa only [hprod_eq] using hx_weak⟩) hneg_xLim_Ω
@@ -1125,14 +1126,14 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
     have hnorm0 : Tendsto (fun m ↦ ‖zSeq (idx m)‖) atTop (𝓝 0) := by
       rcases hcomp with hSNEC | hSNC
       · exact (isSNECAt_iff.1 hSNEC).2.2.2
-          (fun m ↦ ((u₁Seq (idx m)).1, (f (u₁Seq (idx m)).1).toReal))
+          (fun m ↦ ((u₁Seq (idx m)).val, (f (u₁Seq (idx m)).val).toReal))
           (fun m ↦ ε₁Seq (idx m)) (fun m ↦ zSeq (idx m))
           (fun m ↦ (hε₁_pos (idx m)).le) hε₁_tend
           (fun m ↦ mem_epigraphSet_iff.2 (EReal.le_coe_toReal (hu₁_top (idx m))))
           ((hu₁_tend.comp hidx_atTop).prodMk_nhds (hfu₁_real_tend.comp hidx_atTop))
           (fun m ↦ hz₁_epi (idx m) (hidx_ge m)) hweak0
       · have hx_norm0 : Tendsto (fun m ↦ ‖-xStarSeq (idx m)‖) atTop (𝓝 0) :=
-          hSNC.2 (fun m ↦ (p₂Clean (idx m)).1.1) (fun m ↦ ε₂Seq (idx m))
+          hSNC.2 (fun m ↦ (p₂Clean (idx m)).1.val) (fun m ↦ ε₂Seq (idx m))
             (fun m ↦ -xStarSeq (idx m)) (fun m ↦ (hε₂_pos (idx m)).le) hε₂_tend
             (fun m ↦ (hp₂_S₂ (idx m)).1.1) (hp₂_fst_tend.comp hidx_atTop)
             (fun m ↦ hx₂_Ω (idx m) (hidx_ge m)) (by simpa [hxLim0] using hnegx_weak)
@@ -1145,9 +1146,9 @@ theorem exists_mem_mordukhovichSubdiff_neg_mem_mordukhovichNormalCone
   · let ξ : StrongDual ℝ X := lamLim⁻¹ • xLim
     have hη_weak : Tendsto (fun m ↦ WeakDual.toStrongDual.symm (ηSeq m)) atTop
         (𝓝 (WeakDual.toStrongDual.symm ξ)) :=
-      tendsto_iff_forall_eval_tendsto_topDualPairing.2 fun x ↦
+      WeakDual.tendsto_iff_forall_eval_tendsto.2 fun x ↦
         (hlam_tend.inv₀ hlam_pos_lim.ne').mul (heval_z (x, 0))
-    refine ⟨ξ, mem_mordukhovichSubdiff_iff.2 ⟨hf_bot xBar, hf_top, fun m ↦ (u₁Seq (idx m)).1,
+    refine ⟨ξ, mem_mordukhovichSubdiff_iff.2 ⟨hf_bot xBar, hf_top, fun m ↦ (u₁Seq (idx m)).val,
       βSeq, ηSeq, hβ_nn, hβ_tend, hu₁_tend.comp hidx_atTop, hfu₁_ereal_tend.comp hidx_atTop,
       hη_mem, hη_weak⟩, ?_⟩
     rw [show -ξ = lamLim⁻¹ • (-xLim) by dsimp [ξ]; rw [smul_neg]]
@@ -1394,7 +1395,7 @@ theorem exists_nontrivial_mordukhovich_sum_rule_sharpness :
   refine Set.eq_empty_of_forall_notMem fun ξ hξ ↦ ?_
   rcases mem_mordukhovichSubdiffReal_iff.1 hξ with ⟨u, ε, η, hε0, hε, hu, _, hmem, hweak⟩
   have heval1 : Tendsto (fun n ↦ η n 1) atTop (𝓝 (ξ 1)) :=
-    ((WeakDual.eval_continuous (1 : ℝ)).tendsto (WeakDual.toStrongDual.symm ξ)).comp hweak
+    (WeakDual.tendsto_iff_forall_eval_tendsto.1 hweak) (1 : ℝ)
   have hno_zero : ∀ n, u n ≠ 0 := fun n hu0 ↦ by
     obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1
       ((mem_analyticEpsSubdiff_coe_iff.1 (hu0 ▸ hmem n)).2 1 zero_lt_one)

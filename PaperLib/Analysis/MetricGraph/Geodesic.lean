@@ -488,31 +488,33 @@ private lemma exists_segWalk_to_openEdge {x : G.Point} (e : BEdge) (hx : x ∉ G
     (hsrc : ∃ γ : G.SegWalk x (.vertex (G.src e)), γ.length = dist x (.vertex (G.src e)))
     (htgt : ∃ γ : G.SegWalk x (.vertex (G.tgt e)), γ.length = dist x (.vertex (G.tgt e))) :
     ∃ γ : G.SegWalk x (.edge e t), γ.length = dist x (.edge e t) := by
-  have ht : t.1 ∈ Set.Icc 0 (G.edgeLen e) := Set.Ioo_subset_Icc_self t.2
+  have ht : t.val ∈ Set.Icc 0 (G.edgeLen e) := Set.Ioo_subset_Icc_self t.property
   have htent := G.geodesicDist_edgeMap_eq_min x e hx ht
   rw [G.edgeMap_coe_Ioo e t, geodesicDist_def, geodesicDist_def, geodesicDist_def] at htent
-  rcases min_choice (dist x (.vertex (G.src e)) + t.1)
-      (dist x (.vertex (G.tgt e)) + (G.edgeLen e - t.1)) with hm | hm
+  rcases min_choice (dist x (.vertex (G.src e)) + t.val)
+      (dist x (.vertex (G.tgt e)) + (G.edgeLen e - t.val)) with hm | hm
   · obtain ⟨γ, hγ⟩ := hsrc
     refine ⟨γ.append (G.segEdgeWalk e (Set.left_mem_Icc.mpr (G.edgeLen_nonneg e)) ht
       (G.edgeMap_zero e) (G.edgeMap_coe_Ioo e t)), ?_⟩
-    rw [SegWalk.length_append, hγ, G.length_segEdgeWalk, sub_zero, abs_of_pos t.2.1, htent, hm]
+    rw [SegWalk.length_append, hγ, G.length_segEdgeWalk, sub_zero, abs_of_pos t.property.1, htent,
+        hm]
   · obtain ⟨γ, hγ⟩ := htgt
     refine ⟨γ.append (G.segEdgeWalk e (Set.right_mem_Icc.mpr (G.edgeLen_nonneg e)) ht
       (G.edgeMap_edgeLen e) (G.edgeMap_coe_Ioo e t)), ?_⟩
     rw [SegWalk.length_append, hγ, G.length_segEdgeWalk, abs_sub_comm,
-      abs_of_pos (sub_pos.mpr t.2.2), htent, hm]
+      abs_of_pos (sub_pos.mpr t.property.2), htent, hm]
 
 private lemma exists_segWalk_to_openRay {x : G.Point} (r : Ray) (hx : x ∉ G.openRaySet r)
     (t : Set.Ioi (0 : ℝ))
     (hor : ∃ γ : G.SegWalk x (.vertex (G.rayOrigin r)),
       γ.length = dist x (.vertex (G.rayOrigin r))) :
     ∃ γ : G.SegWalk x (.ray r t), γ.length = dist x (.ray r t) := by
-  have hray := G.geodesicDist_rayMap_eq_add x r hx t.2.le
+  have hray := G.geodesicDist_rayMap_eq_add x r hx t.property.le
   rw [G.rayMap_coe_Ioi r t, geodesicDist_def, geodesicDist_def] at hray
   obtain ⟨γ, hγ⟩ := hor
-  refine ⟨γ.append (G.segRayWalk r le_rfl t.2.le (G.rayMap_zero r) (G.rayMap_coe_Ioi r t)), ?_⟩
-  rw [SegWalk.length_append, hγ, G.length_segRayWalk, sub_zero, abs_of_pos t.2, hray]
+  refine ⟨γ.append (G.segRayWalk r le_rfl t.property.le (G.rayMap_zero r)
+      (G.rayMap_coe_Ioi r t)), ?_⟩
+  rw [SegWalk.length_append, hγ, G.length_segRayWalk, sub_zero, abs_of_pos t.property, hray]
 
 private lemma exists_segWalk_vertex_point [Finite BEdge] (u : V) (y : G.Point) :
     ∃ γ : G.SegWalk (.vertex u) y, γ.length = dist (Point.vertex u : G.Point) y := by
@@ -532,13 +534,13 @@ private lemma exists_segWalk_vertex_point [Finite BEdge] (u : V) (y : G.Point) :
       t (hvv (G.rayOrigin r))
 
 private lemma exists_segWalk_same_edge_le [Finite BEdge] (e : BEdge)
-    {s t : Set.Ioo (0 : ℝ) (G.edgeLen e)} (hle : s.1 ≤ t.1) :
+    {s t : Set.Ioo (0 : ℝ) (G.edgeLen e)} (hle : s.val ≤ t.val) :
     ∃ γ : G.SegWalk (.edge e s) (.edge e t),
       γ.length = dist (Point.edge e s : G.Point) (.edge e t) := by
-  have hs := Set.Ioo_subset_Icc_self s.2; have ht := Set.Ioo_subset_Icc_self t.2
+  have hs := Set.Ioo_subset_Icc_self s.property; have ht := Set.Ioo_subset_Icc_self t.property
   have hmin := G.dist_edgeMap_eq_min e hs ht
   rw [G.edgeMap_coe_Ioo e s, G.edgeMap_coe_Ioo e t] at hmin
-  rcases min_choice |t.1 - s.1| (G.edgeLen e - |t.1 - s.1| +
+  rcases min_choice |t.val - s.val| (G.edgeLen e - |t.val - s.val| +
       dist (Point.vertex (G.src e) : G.Point) (.vertex (G.tgt e))) with hm | hm
   · exact ⟨G.segEdgeWalk e hs ht (G.edgeMap_coe_Ioo e s) (G.edgeMap_coe_Ioo e t),
       by rw [G.length_segEdgeWalk, hmin, hm]⟩
@@ -549,8 +551,8 @@ private lemma exists_segWalk_same_edge_le [Finite BEdge] (e : BEdge)
       (G.edgeMap_edgeLen e) (G.edgeMap_coe_Ioo e t))), ?_⟩
     rw [SegWalk.length_append, SegWalk.length_append, G.length_segEdgeWalk,
       G.length_segEdgeWalk, Walk.length_toSegWalk, (G.isShortestWalk_iff p).mp hp, hmin, hm,
-      zero_sub, abs_neg, abs_of_pos s.2.1, abs_sub_comm t.1 (G.edgeLen e),
-      abs_of_pos (sub_pos.mpr t.2.2), abs_of_nonneg (sub_nonneg.mpr hle)]; ring
+      zero_sub, abs_neg, abs_of_pos s.property.1, abs_sub_comm t.val (G.edgeLen e),
+      abs_of_pos (sub_pos.mpr t.property.2), abs_of_nonneg (sub_nonneg.mpr hle)]; ring
 
 /-- On a walk-preconnected graph with finitely many bounded edges, every pair of points `x, y` is
 joined by a shortest piecewise segment walk `γ : G.SegWalk x y` with `γ.length = dist x y`. -/
@@ -561,8 +563,9 @@ theorem exists_segWalk_length_eq_dist [Finite BEdge] (x y : G.Point) :
   | ray r s =>
     by_cases hy : y ∈ G.openRaySet r
     · rcases hy with ⟨t, rfl⟩
-      refine ⟨G.segRayWalk r s.2.le t.2.le (G.rayMap_coe_Ioi r s) (G.rayMap_coe_Ioi r t), ?_⟩
-      have h := G.dist_rayMap_eq_abs_sub r s.2.le t.2.le
+      refine ⟨G.segRayWalk r s.property.le t.property.le (G.rayMap_coe_Ioi r s)
+          (G.rayMap_coe_Ioi r t), ?_⟩
+      have h := G.dist_rayMap_eq_abs_sub r s.property.le t.property.le
       rw [G.rayMap_coe_Ioi r s, G.rayMap_coe_Ioi r t] at h; rw [G.length_segRayWalk, h]
     · exact G.exists_segWalk_symm (G.exists_segWalk_to_openRay r hy s
         (G.exists_segWalk_symm (G.exists_segWalk_vertex_point (G.rayOrigin r) y)))
@@ -576,7 +579,7 @@ theorem exists_segWalk_length_eq_dist [Finite BEdge] (x y : G.Point) :
     | edge e' t =>
       by_cases he : e = e'
       · subst he
-        rcases le_total s.1 t.1 with hle | hle
+        rcases le_total s.val t.val with hle | hle
         · exact G.exists_segWalk_same_edge_le e hle
         · exact G.exists_segWalk_symm (G.exists_segWalk_same_edge_le e hle)
       · exact G.exists_segWalk_to_openEdge e'
@@ -751,7 +754,7 @@ lemma chainGeodesicHeight_def (v₀ : V) (c : BEdge → ZMod 2) :
 
 private lemma chainSupport_nonempty_iff (c : BEdge → ZMod 2) :
     (chainSupport c).Nonempty ↔ c ≠ 0 := by
-  rw [Finset.nonempty_iff_ne_empty, not_iff_not, chainSupport_eq_empty_iff]
+  rw [← Finset.ne_empty_iff_nonempty, not_iff_not, chainSupport_eq_empty_iff]
 lemma geodesicEdgeMax_le_chainGeodesicMax (v₀ : V) {c : BEdge → ZMod 2} {e : BEdge}
     (he : e ∈ chainSupport c) : G.geodesicEdgeMax v₀ e ≤ G.chainGeodesicMax v₀ c := by
   have hne : (chainSupport c).Nonempty := ⟨e, he⟩
@@ -962,53 +965,56 @@ the tent peak parameter `G.geodesicEdgePeakParam v₀ e`. -/
 theorem isLocalMax_geodesicDist_openEdge_iff (v₀ : V) (e : BEdge)
     (s : Set.Ioo (0 : ℝ) (G.edgeLen e)) :
     IsLocalMax (G.geodesicDist (.vertex v₀)) (.edge e s) ↔
-      s.1 = G.geodesicEdgePeakParam v₀ e := by
+      s.val = G.geodesicEdgePeakParam v₀ e := by
   let t0 := G.geodesicEdgePeakParam v₀ e; have ht0 := G.geodesicEdgePeakParam_mem_Icc v₀ e
   refine ⟨fun hmax ↦ ?_, fun hs ↦ ?_⟩
   · rw [IsLocalMax, IsMaxFilter, Metric.eventually_nhds_iff] at hmax
     obtain ⟨r, hr, hball⟩ := hmax; by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · let δ := min (r / 2) ((t0 - s.1) / 2)
+    · let δ := min (r / 2) ((t0 - s.val) / 2)
       have hδ : 0 < δ := lt_min (by linarith) (by linarith)
-      have hδr : δ ≤ (t0 - s.1) / 2 := min_le_right _ _
-      have hu : s.1 + δ ∈ Set.Icc 0 (G.edgeLen e) := ⟨by linarith [s.2.1], by linarith [ht0.2]⟩
-      have hle := hball (show dist (G.edgeMap e (s.1 + δ)) (.edge e s) < r by
+      have hδr : δ ≤ (t0 - s.val) / 2 := min_le_right _ _
+      have hu : s.val + δ ∈ Set.Icc 0 (G.edgeLen e) :=
+          ⟨by linarith [s.property.1], by linarith [ht0.2]⟩
+      have hle := hball (show dist (G.edgeMap e (s.val + δ)) (.edge e s) < r by
         rw [← G.edgeMap_coe_Ioo e s]
-        refine (G.dist_edgeMap_le e (s.1 + δ) s.1).trans_lt ?_
-        rw [show s.1 - (s.1 + δ) = -δ by ring, abs_neg, abs_of_pos hδ]
+        refine (G.dist_edgeMap_le e (s.val + δ) s.val).trans_lt ?_
+        rw [show s.val - (s.val + δ) = -δ by ring, abs_neg, abs_of_pos hδ]
         exact (min_le_left _ _).trans_lt (by linarith))
       rw [← G.edgeMap_coe_Ioo e s, G.tent_eq_src_add hu (by linarith),
-        G.tent_eq_src_add (Set.Ioo_subset_Icc_self s.2) hlt.le] at hle; linarith
-    · let δ := min (r / 2) ((s.1 - t0) / 2)
+        G.tent_eq_src_add (Set.Ioo_subset_Icc_self s.property) hlt.le] at hle; linarith
+    · let δ := min (r / 2) ((s.val - t0) / 2)
       have hδ : 0 < δ := lt_min (by linarith) (by linarith)
-      have hδr : δ ≤ (s.1 - t0) / 2 := min_le_right _ _
-      have hu : s.1 - δ ∈ Set.Icc 0 (G.edgeLen e) := ⟨by linarith [ht0.1], by linarith [s.2.2]⟩
-      have hle := hball (show dist (G.edgeMap e (s.1 - δ)) (.edge e s) < r by
+      have hδr : δ ≤ (s.val - t0) / 2 := min_le_right _ _
+      have hu : s.val - δ ∈ Set.Icc 0 (G.edgeLen e) :=
+          ⟨by linarith [ht0.1], by linarith [s.property.2]⟩
+      have hle := hball (show dist (G.edgeMap e (s.val - δ)) (.edge e s) < r by
         rw [← G.edgeMap_coe_Ioo e s]
-        refine (G.dist_edgeMap_le e (s.1 - δ) s.1).trans_lt ?_
-        rw [show s.1 - (s.1 - δ) = δ by ring, abs_of_pos hδ]
+        refine (G.dist_edgeMap_le e (s.val - δ) s.val).trans_lt ?_
+        rw [show s.val - (s.val - δ) = δ by ring, abs_of_pos hδ]
         exact (min_le_left _ _).trans_lt (by linarith))
       rw [← G.edgeMap_coe_Ioo e s, G.tent_eq_tgt_add hu (by linarith),
-        G.tent_eq_tgt_add (Set.Ioo_subset_Icc_self s.2) hgt.le] at hle; linarith
+        G.tent_eq_tgt_add (Set.Ioo_subset_Icc_self s.property) hgt.le] at hle; linarith
   · refine Filter.mem_of_superset
       ((G.isOpen_openEdgeSet e).mem_nhds (G.edge_mem_openEdgeSet e s)) ?_
     rintro _ ⟨t, rfl⟩
     change G.geodesicDist (.vertex v₀) (.edge e t) ≤ G.geodesicDist (.vertex v₀) (.edge e s)
     rw [← G.edgeMap_coe_Ioo e t, ← G.edgeMap_coe_Ioo e s, hs, G.geodesicDist_edgeMap_peakParam]
-    exact G.geodesicDist_edgeMap_le_geodesicEdgeMax v₀ e t.1
+    exact G.geodesicDist_edgeMap_le_geodesicEdgeMax v₀ e t.val
 
 /-- No interior ray point `(r, s)` is a local maximum of `G.geodesicDist (.vertex v₀)`. -/
 theorem not_isLocalMax_geodesicDist_openRay (v₀ : V) (r : Ray) (s : Set.Ioi (0 : ℝ)) :
     ¬ IsLocalMax (G.geodesicDist (.vertex v₀)) (.ray r s) := by
   intro hmax; rw [IsLocalMax, IsMaxFilter, Metric.eventually_nhds_iff] at hmax
   obtain ⟨ε, hε, hball⟩ := hmax
-  have hle := hball (show dist (G.rayMap r (s.1 + ε / 2)) (.ray r s) < ε by
+  have hle := hball (show dist (G.rayMap r (s.val + ε / 2)) (.ray r s) < ε by
     rw [← G.rayMap_coe_Ioi r s]
-    refine (G.dist_rayMap_le r (s.1 + ε / 2) s.1).trans_lt ?_
-    rw [show s.1 - (s.1 + ε / 2) = -(ε / 2) by ring, abs_neg, abs_of_pos (by linarith)]; linarith)
+    refine (G.dist_rayMap_le r (s.val + ε / 2) s.val).trans_lt ?_
+    rw [show s.val - (s.val + ε / 2) =
+        -(ε / 2) by ring, abs_neg, abs_of_pos (by linarith)]; linarith)
   have hnot : (Point.vertex v₀ : G.Point) ∉ G.openRaySet r :=
     Set.disjoint_left.mp (G.disjoint_vertexSet_openRaySet r) (G.vertex_mem_vertexSet v₀)
-  have hs0 : 0 < s.1 := s.2
+  have hs0 : 0 < s.val := s.property
   rw [← G.rayMap_coe_Ioi r s, G.geodesicDist_rayMap_eq_add _ r hnot (by linarith),
     G.geodesicDist_rayMap_eq_add _ r hnot hs0.le] at hle; linarith
 
@@ -1230,8 +1236,8 @@ theorem card_shortestPathTree [Fintype V] {v₀ : V} (hgen : G.IsGenericFrom v�
   classical
   let d (u : V) := dist (Point.vertex v₀ : G.Point) (.vertex u)
   have hfar : ∀ e : {e : BEdge // e ∈ G.shortestPathTree v₀},
-      let w := if d (G.src e.1) < d (G.tgt e.1) then G.tgt e.1 else G.src e.1
-      w ≠ v₀ ∧ G.IsIncomingEdge v₀ w e.1 := fun ⟨e, he⟩ ↦ by
+      let w := if d (G.src e.val) < d (G.tgt e.val) then G.tgt e.val else G.src e.val
+      w ≠ v₀ ∧ G.IsIncomingEdge v₀ w e.val := fun ⟨e, he⟩ ↦ by
     have habs : |d (G.src e) - d (G.tgt e)| = G.edgeLen e :=
       (G.mem_shortestPathTree_iff_abs_sub_eq v₀ e).mp he
     have hL := G.edgeLen_pos e
@@ -1249,12 +1255,12 @@ theorem card_shortestPathTree [Fintype V] {v₀ : V} (hgen : G.IsGenericFrom v�
         linarith [show 0 ≤ d (G.tgt e) from dist_nonneg]
       exact ⟨by simp [hlt, hne], by simp only [hlt, ↓reduceIte]; exact Or.inr ⟨rfl, heq⟩⟩
   let f : {e : BEdge // e ∈ G.shortestPathTree v₀} → {w : V // w ≠ v₀} :=
-    fun e ↦ ⟨if d (G.src e.1) < d (G.tgt e.1) then G.tgt e.1 else G.src e.1, (hfar e).1⟩
+    fun e ↦ ⟨if d (G.src e.val) < d (G.tgt e.val) then G.tgt e.val else G.src e.val, (hfar e).1⟩
   have hbij : Function.Bijective f := by
     refine ⟨fun e₁ e₂ h ↦ Subtype.ext ?_, fun ⟨w, hw⟩ ↦ ?_⟩
-    · have hval : (f e₁).1 = (f e₂).1 := congrArg Subtype.val h
-      obtain ⟨_, _, huniq⟩ := G.existsUnique_incoming_edge_of_isGenericFrom hgen (f e₁).2
-      exact (huniq e₁.1 (hfar e₁).2).trans (huniq e₂.1 (hval ▸ (hfar e₂).2)).symm
+    · have hval : (f e₁).val = (f e₂).val := congrArg Subtype.val h
+      obtain ⟨_, _, huniq⟩ := G.existsUnique_incoming_edge_of_isGenericFrom hgen (f e₁).property
+      exact (huniq e₁.val (hfar e₁).2).trans (huniq e₂.val (hval ▸ (hfar e₂).2)).symm
     · obtain ⟨e, he, _⟩ := G.existsUnique_incoming_edge_of_isGenericFrom hgen hw
       have hmem : e ∈ G.shortestPathTree v₀ := by
         rw [G.mem_shortestPathTree_iff_abs_sub_eq]
@@ -1288,7 +1294,7 @@ theorem not_isLocalMax_openEdge_of_mem_shortestPathTree (v₀ : V) {e : BEdge}
     (he : e ∈ G.shortestPathTree v₀) {x : G.Point} (hx : x ∈ G.openEdgeSet e) :
     ¬ IsLocalMax (G.geodesicDist (.vertex v₀)) x := by
   obtain ⟨s, rfl⟩ := hx; rw [G.isLocalMax_geodesicDist_openEdge_iff v₀ e s]; intro hEq
-  exact ((G.geodesicEdgePeakParam_mem_Ioo_iff v₀ e).mp (hEq ▸ s.2)).ne
+  exact ((G.geodesicEdgePeakParam_mem_Ioo_iff v₀ e).mp (hEq ▸ s.property)).ne
     ((G.mem_shortestPathTree_iff_abs_sub_eq v₀ e).mp he)
 
 /-- Complete classification of non-vertex local maxima of `G.geodesicDist (.vertex v₀)`:

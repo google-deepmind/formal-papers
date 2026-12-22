@@ -37,6 +37,11 @@ identity, and the total-variation specialization (`ProbabilityTheory.probTvDist`
   `InformationTheory.probTvDist_withDensity_eq_half_integral`: total-variation Fenchel conjugate,
   unconditional variational characterization of `probTvDist`, and Scheffé's $L^1$ density formula.
 * `InformationTheory.exists_bool_fDiv_variational_witness`: non-vacuity witness on `Bool`.
+
+## References
+
+* Meiyu Zhong, Ravi Tandon, *Intrinsic Fairness-Accuracy Tradeoffs under Equalized Odds*,
+  arXiv:2405.07393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -144,12 +149,12 @@ theorem fDivConjugate_le_iff {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f)
 /-- For a convex generator $f$ on $(0, \infty)$, $f^*(t)$ equals the supremum over $x > 0$ of
 $x t - f(x)$ in `EReal`. -/
 theorem fDivConjugate_eq_iSup_pos {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0) f) (t : ℝ) :
-    fDivConjugate f t = ⨆ x : {x : ℝ // 0 < x}, ((x.1 * t - f x.1 : ℝ) : EReal) := by
+    fDivConjugate f t = ⨆ x : {x : ℝ // 0 < x}, ((x.val * t - f x.val : ℝ) : EReal) := by
   apply le_antisymm
   · rw [fDivConjugate_le_iff hf]
     intro x hx
-    exact le_iSup (fun y : {x : ℝ // 0 < x} ↦ ((y.1 * t - f y.1 : ℝ) : EReal)) ⟨x, hx⟩
-  · exact iSup_le fun x ↦ coe_mul_sub_le_fDivConjugate f x.2 t
+    exact le_iSup (fun y : {x : ℝ // 0 < x} ↦ ((y.val * t - f y.val : ℝ) : EReal)) ⟨x, hx⟩
+  · exact iSup_le fun x ↦ coe_mul_sub_le_fDivConjugate f x.property t
 
 /-- Real Fenchel–Young inequality at $x > 0$ when $f^*(t) \neq \top$. -/
 theorem mul_sub_toReal_fDivConjugate_le {f : ℝ → ℝ} {x : ℝ} (hx : 0 < x) {t : ℝ}
@@ -346,7 +351,7 @@ private noncomputable def affineTerm (f : ℝ → ℝ) (q r : ℝ) : ℝ :=
 
 private noncomputable def gSeq (f : ℝ → ℝ) (qs : ℕ → {q : ℚ // (0 : ℝ) < q}) (r : ℝ) : ℕ → ℝ
   | 0 => 0
-  | n + 1 => max (gSeq f qs r n) (affineTerm f (qs n).1 r)
+  | n + 1 => max (gSeq f qs r n) (affineTerm f (qs n).val r)
 
 private lemma gSeq_nonneg (f : ℝ → ℝ) (qs : ℕ → {q : ℚ // (0 : ℝ) < q}) (r : ℝ) :
     ∀ n, 0 ≤ gSeq f qs r n
@@ -359,7 +364,7 @@ private lemma gSeq_mono (f : ℝ → ℝ) (qs : ℕ → {q : ℚ // (0 : ℝ) < 
 
 private lemma max_zero_affineTerm_le_gSeq (f : ℝ → ℝ) (qs : ℕ → {q : ℚ // (0 : ℝ) < q})
     (r : ℝ) (n : ℕ) :
-    max 0 (affineTerm f (qs n).1 r) ≤ gSeq f qs r (n + 1) :=
+    max 0 (affineTerm f (qs n).val r) ≤ gSeq f qs r (n + 1) :=
   max_le (gSeq_nonneg f qs r (n + 1)) (le_max_right _ _)
 
 private noncomputable def maxStep (r : α → ℝ) (t c : ℝ) (T C : α → ℝ) : (α → ℝ) × (α → ℝ) :=
@@ -371,7 +376,7 @@ private noncomputable def finiteStepSeq (f : ℝ → ℝ) (r : α → ℝ)
   | 0 => (fun _ ↦ fDivSubgrad f, fun _ ↦ fDivSubgrad f)
   | n + 1 =>
     let prev := finiteStepSeq f r qs n
-    let q : ℝ := ((qs n).1 : ℝ)
+    let q : ℝ := ((qs n).val : ℝ)
     let t : ℝ := fDivSubgrad f + fDivRightSlope f (fDivSubgrad f) q
     let c : ℝ := q * t - f q
     maxStep r t c prev.1 prev.2
@@ -395,10 +400,10 @@ private lemma finiteStepSeq_spec {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Ioi 0
     ring
   | succ n ih =>
     obtain ⟨hT_meas, hC_meas, ⟨MT, hMT⟩, ⟨MC, hMC⟩, hconj, heq⟩ := ih
-    set q : ℝ := ((qs n).1 : ℝ)
+    set q : ℝ := ((qs n).val : ℝ)
     set t : ℝ := fDivSubgrad f + fDivRightSlope f (fDivSubgrad f) q
     set c : ℝ := q * t - f q
-    have hq_pos : 0 < q := (qs n).2
+    have hq_pos : 0 < q := (qs n).property
     have hconj_t : fDivConjugate f t = (c : EReal) :=
       fDivConjugate_eq_of_support hf hq_pos fun x hx ↦
         rightSlope_support hf (fDivSubgrad f) hq_pos hx
@@ -443,7 +448,7 @@ theorem fDiv_eq_iSup_variationalObj {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Io
     {P Q : Measure α} [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (hPQ : P ≪ Q) :
     fDiv f P Q =
       ⨆ T : {T : α → ℝ // IsFDivAdmissible f P Q T},
-        ENNReal.ofReal (fDivVariationalObj f P Q T.1) := by
+        ENNReal.ofReal (fDivVariationalObj f P Q T.val) := by
   apply le_antisymm
   · set r : α → ℝ := fun x ↦ (P.rnDeriv Q x).toReal
     have hr_meas : Measurable r := (P.measurable_rnDeriv Q).ennreal_toReal
@@ -464,7 +469,7 @@ theorem fDiv_eq_iSup_variationalObj {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Io
           (le_iSup (fun k ↦ ENNReal.ofReal (gSeq f qs (r x) k)) (n + 1))
       · refine iSup_le fun n ↦ ?_
         have hle : ∀ k, ENNReal.ofReal (gSeq f qs (r x) k) ≤
-            ⨆ q : {q : ℚ // (0 : ℝ) < q}, ENNReal.ofReal (max 0 (affineTerm f q.1 (r x))) := by
+            ⨆ q : {q : ℚ // (0 : ℝ) < q}, ENNReal.ofReal (max 0 (affineTerm f q.val (r x))) := by
           intro k
           induction k with
           | zero => simp [gSeq]
@@ -473,7 +478,7 @@ theorem fDiv_eq_iSup_variationalObj {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Io
             rw [ENNReal.ofReal_max]
             exact max_le ih ((ENNReal.ofReal_le_ofReal (le_max_right 0 _)).trans
               (le_iSup (fun q : {q : ℚ // (0 : ℝ) < q} ↦
-                ENNReal.ofReal (max 0 (affineTerm f q.1 (r x)))) (qs k)))
+                ENNReal.ofReal (max 0 (affineTerm f q.val (r x)))) (qs k)))
         exact hle n
     have hmeas_g (n : ℕ) : Measurable (fun x ↦ ENNReal.ofReal (gSeq f qs (r x) n)) := by
       obtain ⟨hT_meas, hC_meas, _, _, _, heq⟩ := finiteStepSeq_spec hf hf1 hr_meas qs n
@@ -497,7 +502,7 @@ theorem fDiv_eq_iSup_variationalObj {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Io
       _ = ⨆ n : ℕ, ∫⁻ x, ENNReal.ofReal (gSeq f qs (r x) n) ∂Q :=
             lintegral_iSup hmeas_g hmono_g
       _ ≤ ⨆ T : {T : α → ℝ // IsFDivAdmissible f P Q T},
-            ENNReal.ofReal (fDivVariationalObj f P Q T.1) := by
+            ENNReal.ofReal (fDivVariationalObj f P Q T.val) := by
           refine iSup_le fun n ↦ ?_
           obtain ⟨hT_meas, hC_meas, ⟨MT, hMT⟩, ⟨MC, hMC⟩, hconj, heq⟩ :=
             finiteStepSeq_spec hf hf1 hr_meas qs n
@@ -543,8 +548,8 @@ theorem fDiv_eq_iSup_variationalObj {f : ℝ → ℝ} (hf : ConvexOn ℝ (Set.Io
               hrT_eq, hshift_zero, sub_zero, fDivVariationalObj_def, hconj_toReal]
           rw [hlint]
           exact le_iSup (fun T : {T : α → ℝ // IsFDivAdmissible f P Q T} ↦
-            ENNReal.ofReal (fDivVariationalObj f P Q T.1)) ⟨Tn, hadm⟩
-  · exact iSup_le fun T ↦ ofReal_fDivVariationalObj_le_fDiv hf hf1 hPQ T.2
+            ENNReal.ofReal (fDivVariationalObj f P Q T.val)) ⟨Tn, hadm⟩
+  · exact iSup_le fun T ↦ ofReal_fDivVariationalObj_le_fDiv hf hf1 hPQ T.property
 
 /-- **Nguyen–Wainwright–Jordan variational representation (`ℝ` form)**: when $D_f(P \parallel Q) <
 \infty$, $(D_f(P \parallel Q)).\mathrm{toReal}$ equals the real supremum of
@@ -579,7 +584,7 @@ theorem toReal_fDiv_eq_sSup_variationalObj {f : ℝ → ℝ} (hf : ConvexOn ℝ 
           rw [hfun, integral_const, probReal_univ, smul_eq_mul, one_mul, sub_self]
         exact h0.ge) (le_csSup hbdd ⟨_, hconst_adm, rfl⟩)),
       ENNReal.ofReal_toReal hfin, fDiv_eq_iSup_variationalObj hf hf1 hPQ]
-    refine iSup_le fun T ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨T.1, T.2, rfl⟩)
+    refine iSup_le fun T ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨T.val, T.property, rfl⟩)
   · refine csSup_le hne ?_
     rintro _ ⟨T, hT, rfl⟩
     exact fDivVariationalObj_le_toReal_fDiv hf hf1 hPQ hfin hT

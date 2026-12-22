@@ -801,7 +801,7 @@ theorem exists_disjoint_quadSubintervals_kahaneNode_ge {m₀ k₀ M_min : ℕ} (
         have : 0 < 4 * nSeq (r + 1) * K ^ 2 := by positivity
         omega
       choose G_stop G_surv hG using fun a : S_r ↦
-        epoch_split_node K n a.1 hn_pos (hS_props a.1 a.2).1
+        epoch_split_node K n a.val hn_pos (hS_props a.val a.property).1
       let newStopNodes : Finset ℕ := S_r.attach.biUnion G_stop
       let S_next : Finset ℕ := S_r.attach.biUnion G_surv
       let pairFun : ℕ → ℕ × ℕ := fun k' ↦ (n + D, k')
@@ -809,9 +809,9 @@ theorem exists_disjoint_quadSubintervals_kahaneNode_ge {m₀ k₀ M_min : ℕ} (
       have hparent_disj : ∀ (a b : S_r), a ≠ b →
           ∀ k₁ ∈ G_stop a ∪ G_surv a, ∀ k₂ ∈ G_stop b ∪ G_surv b, k₁ ≠ k₂ := by
         intro a b hab k₁ hk₁ k₂ hk₂ heq; subst heq
-        have hsub₁ : quadInterval (n + D, k₁) ⊆ quadInterval (n, a.1) :=
+        have hsub₁ : quadInterval (n + D, k₁) ⊆ quadInterval (n, a.val) :=
           (Finset.mem_union.mp hk₁).elim (fun h ↦ ((hG a).1 k₁ h).2.1) (fun h ↦ ((hG a).2.1 k₁ h).2)
-        have hsub₂ : quadInterval (n + D, k₁) ⊆ quadInterval (n, b.1) :=
+        have hsub₂ : quadInterval (n + D, k₁) ⊆ quadInterval (n, b.val) :=
           (Finset.mem_union.mp hk₂).elim (fun h ↦ ((hG b).1 k₁ h).2.1) (fun h ↦ ((hG b).2.1 k₁ h).2)
         have hdisj := quadInterval_disjoint_of_ne_same_level (n := n)
           (fun h ↦ hab (Subtype.ext h))
@@ -843,27 +843,27 @@ theorem exists_disjoint_quadSubintervals_kahaneNode_ge {m₀ k₀ M_min : ℕ} (
           have hsl := hK_slope n hn_pos
           rw [← show n + D = (1 + 4 * K ^ 2) * n by dsimp [D]; ring] at hsl
           exact ⟨le_trans (le_max_left M_min _) (le_trans hn_ge (Nat.le_add_right n D)),
-            hn1_lt, hk'_lt, hsub_c.trans (hS_props a.1 a.2).2,
+            hn1_lt, hk'_lt, hsub_c.trans (hS_props a.val a.property).2,
             by linarith [hC₀_sqrt (n + D) (le_trans hn_ge (Nat.le_add_right n D))]⟩
       · intro k' hk'; rcases Finset.mem_biUnion.mp hk' with ⟨a, _, ha_surv⟩
         rw [hn1_eq]; exact ⟨((hG a).2.1 k' ha_surv).1,
-          ((hG a).2.1 k' ha_surv).2.trans (hS_props a.1 a.2).2⟩
+          ((hG a).2.1 k' ha_surv).2.trans (hS_props a.val a.property).2⟩
       · intro p hp q hq hpq
         rcases Finset.mem_union.mp hp with hp_old | hp_new <;>
           rcases Finset.mem_union.mp hq with hq_old | hq_new
         · exact hF_disj p hp_old q hq_old hpq
         · rcases Finset.mem_image.mp hq_new with ⟨k', hk'_mem, rfl⟩
           rcases Finset.mem_biUnion.mp hk'_mem with ⟨a, _, ha_s⟩
-          exact (hFS_disj p hp_old a.1 a.2).mono_right ((hG a).1 k' ha_s).2.1
+          exact (hFS_disj p hp_old a.val a.property).mono_right ((hG a).1 k' ha_s).2.1
         · rcases Finset.mem_image.mp hp_new with ⟨k', hk'_mem, rfl⟩
           rcases Finset.mem_biUnion.mp hk'_mem with ⟨a, _, ha_s⟩
-          exact ((hFS_disj q hq_old a.1 a.2).mono_right ((hG a).1 k' ha_s).2.1).symm
+          exact ((hFS_disj q hq_old a.val a.property).mono_right ((hG a).1 k' ha_s).2.1).symm
         · rcases Finset.mem_image.mp hp_new with ⟨k₁, _, rfl⟩
           rcases Finset.mem_image.mp hq_new with ⟨k₂, _, rfl⟩
           exact quadInterval_disjoint_of_ne_same_level (fun hk ↦ hpq (by simp [pairFun, hk]))
       · intro p hp k' hk'; rcases Finset.mem_biUnion.mp hk' with ⟨b, _, hb_surv⟩; rw [hn1_eq]
         rcases Finset.mem_union.mp hp with hp_old | hp_new
-        · exact (hFS_disj p hp_old b.1 b.2).mono_right ((hG b).2.1 k' hb_surv).2
+        · exact (hFS_disj p hp_old b.val b.property).mono_right ((hG b).2.1 k' hb_surv).2
         · rcases Finset.mem_image.mp hp_new with ⟨k₁, hk₁_mem, rfl⟩
           exact quadInterval_disjoint_of_ne_same_level
             (fun heq ↦ Finset.disjoint_left.mp hstop_surv_disj hk₁_mem (heq ▸ hk'))

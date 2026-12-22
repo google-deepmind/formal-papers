@@ -62,6 +62,12 @@ moment bounds (`p > 0`), and non-degenerate Wiener-space witnesses are developed
   `ProbabilityTheory.IsMultiBrownianSDESolution.ito_norm_sq_sub`.
 * `ProbabilityTheory.exists_isMultiBrownianSDESolution_of_lipschitz`,
   `ProbabilityTheory.exists_isMultiBrownianSDESolution_of_lipschitz_on_Iic`.
+
+## References
+
+* Minh-Thang Do, Hoang-Long Ngo, Dai Taguchi, *Strong solution and approximation of
+  time-dependent radial Dunkl processes with multiplicative noise*, arXiv:2410.10457 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -576,7 +582,7 @@ private lemma brownianIntegrable_clip_of_growth [Fintype ι] [IsProbabilityMeasu
   let Fc (s : ℝ≥0) (ω : Ω) : ℝ := if s ≤ T then F s ω else 0
   have hFc_pred : IsStronglyPredictable ℱ Fc := isStronglyPredictable_clip hF_pred T
   refine ⟨hFc_pred, fun S ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   have hsm : AEStronglyMeasurable (Function.uncurry Fc) ((timeMeasure S).prod P) :=
     (hFc_pred.mono ℱ.predictable_le_prod).aestronglyMeasurable
   refine (memLp_two_iff_integrable_sq hsm).mpr ⟨hsm.pow 2, ?_⟩
@@ -725,30 +731,31 @@ private lemma memLp_sSup_norm_of_pred_cont [Fintype ι]
   have haesm : AEStronglyMeasurable S P := by
     obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense (Set.Icc (0 : ℝ≥0) T)
     let _ : Countable D := hDc.to_subtype
-    have hsup_m : Measurable (fun ω ↦ ⨆ d : D, ENNReal.ofReal ‖Z d.1.1 ω‖) :=
+    have hsup_m : Measurable (fun ω ↦ ⨆ d : D, ENNReal.ofReal ‖Z d.val.val ω‖) :=
       Measurable.iSup fun d : D ↦
-        (((hZ_pred.stronglyAdapted d.1.1).mono (ℱ.le d.1.1)).norm.measurable).ennreal_ofReal
+        (((hZ_pred.stronglyAdapted d.val.val).mono (ℱ.le d.val.val)).norm.measurable).ennreal_ofReal
     refine hsup_m.ennreal_toReal.aestronglyMeasurable.congr ?_
     filter_upwards [hZ_cont] with ω hω
     have hbdd : BddAbove ((fun s ↦ ‖Z s ω‖) '' Set.Icc 0 T) :=
       (isCompact_Icc.image hω.norm).bddAbove
     have hS_nn : 0 ≤ S ω := (norm_nonneg (Z 0 ω)).trans (le_csSup hbdd ⟨0, ⟨le_rfl, zero_le⟩, rfl⟩)
-    have hfin : (⨆ d : D, ENNReal.ofReal ‖Z d.1.1 ω‖) ≠ ⊤ :=
+    have hfin : (⨆ d : D, ENNReal.ofReal ‖Z d.val.val ω‖) ≠ ⊤ :=
       ne_of_lt (lt_of_le_of_lt (iSup_le fun d ↦
-        ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩)) ENNReal.ofReal_lt_top)
-    have heq : ENNReal.ofReal (S ω) = ⨆ d : D, ENNReal.ofReal ‖Z d.1.1 ω‖ := by
+        ENNReal.ofReal_le_ofReal
+            (le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩)) ENNReal.ofReal_lt_top)
+    have heq : ENNReal.ofReal (S ω) = ⨆ d : D, ENNReal.ofReal ‖Z d.val.val ω‖ := by
       refine le_antisymm ((ENNReal.ofReal_le_iff_le_toReal hfin).mpr ?_)
-        (iSup_le fun d ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.1.1, d.1.2, rfl⟩))
+        (iSup_le fun d ↦ ENNReal.ofReal_le_ofReal (le_csSup hbdd ⟨d.val.val, d.val.property, rfl⟩))
       refine csSup_le ⟨‖Z 0 ω‖, 0, ⟨le_rfl, zero_le⟩, rfl⟩ ?_; rintro _ ⟨t, ht, rfl⟩
       refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
       obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp
-        ((hω.norm.comp continuous_subtype_val).continuousAt (x := ⟨t, ht⟩)) ε hε
+        ((hω.norm.comp continuous_subtypeVal).continuousAt (x := ⟨t, ht⟩)) ε hε
       obtain ⟨d, hdist, hdD⟩ := Metric.dense_iff.mp hDd ⟨t, ht⟩ δ hδ
-      have hlt : |‖Z d.1 ω‖ - ‖Z t ω‖| < ε := by
+      have hlt : |‖Z d.val ω‖ - ‖Z t ω‖| < ε := by
         simpa only [Function.comp_apply, Real.dist_eq] using hclose (Metric.mem_ball.mp hdist)
-      have hle_sup : ‖Z d.1 ω‖ ≤ (⨆ x : D, ENNReal.ofReal ‖Z x.1.1 ω‖).toReal := by
+      have hle_sup : ‖Z d.val ω‖ ≤ (⨆ x : D, ENNReal.ofReal ‖Z x.val.val ω‖).toReal := by
         rw [← ENNReal.ofReal_le_iff_le_toReal hfin]
-        exact le_iSup (fun x : D ↦ ENNReal.ofReal ‖Z x.1.1 ω‖) ⟨d, hdD⟩
+        exact le_iSup (fun x : D ↦ ENNReal.ofReal ‖Z x.val.val ω‖) ⟨d, hdD⟩
       linarith [(abs_lt.mp hlt).1]
     rw [← heq, ENNReal.toReal_ofReal hS_nn]
   refine hG_lp.mono haesm ?_
@@ -1353,9 +1360,9 @@ private lemma picard_core_existence [Fintype ι]
     obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense (Set.Icc (0 : ℝ≥0) T)
     let _ : Countable D := hDc.to_subtype
     filter_upwards [hX_cont, (hstep_reg hX_pred hX_prod_lp).2.1,
-      ae_all_iff.mpr fun d : D ↦ hX_step_ae d.1.1 d.1.2.2] with ω hcX hcZ hd t ht
-    exact congrFun (Continuous.ext_on hDd (hcX.comp continuous_subtype_val)
-      (hcZ.comp continuous_subtype_val) fun d hdD ↦ hd ⟨d, hdD⟩) ⟨t, ⟨zero_le, ht⟩⟩
+      ae_all_iff.mpr fun d : D ↦ hX_step_ae d.val.val d.val.property.2] with ω hcX hcZ hd t ht
+    exact congrFun (Continuous.ext_on hDd (hcX.comp continuous_subtypeVal)
+      (hcZ.comp continuous_subtypeVal) fun d hdD ↦ hd ⟨d, hdD⟩) ⟨t, ⟨zero_le, ht⟩⟩
   have hb_int (i : ι) :
       ∀ᵐ ω ∂P, IntegrableOn (fun s ↦ (b s (X s ω)).ofLp i) (Set.Iic T) nnvolume := by
     filter_upwards [integrableOn_Ioc_ae_of_bi (hbc_bi hX_pred hX_prod_lp i) T] with ω h1
@@ -1404,7 +1411,7 @@ theorem exists_isMultiBrownianSDESolution_of_lipschitz [Fintype ι]
   have hσ_bi (i : ι) (j : κ) : BrownianIntegrable ℱ P (fun s ω ↦ σ s (X s ω) i j) := by
     have hpred := isStronglyPredictable_comp_pair (hσ_meas i j) hX_pred
     refine ⟨hpred, fun S ↦ ?_⟩
-    rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+    rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
     refine (((memLp_const C₀).add (hX_sup_lp.const_mul L)).comp_snd (timeMeasure S)).mono
       ((hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable) ?_
     filter_upwards [Measure.quasiMeasurePreserving_snd.tendsto_ae.eventually hX_cont] with p hcp

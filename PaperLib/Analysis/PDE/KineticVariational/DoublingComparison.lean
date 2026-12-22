@@ -20,6 +20,12 @@ Proves the comparison principle `u₁ ≤ u₂` on `(0, ∞) × E × E` for Cauc
 the constrained nonlocal kinetic Hamilton–Jacobi system $(\mathcal{P}^0)$ on any finite-dimensional
 real inner product space `E`, via finite-parameter space-time doubling of variables with explicit
 quadratic spatial/velocity localization and velocity-switching at the nonlocal obstacle `v = 0`.
+
+## References
+
+* Hélène Hivert, Tino Laidin, *Numerical analysis of the large deviation regime of a kinetic
+  equation with a nonlocal Hamilton-Jacobi limit*, arXiv:2509.10323 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -4,14 +4,15 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Analysis.SpecialFunctions.Polygamma
 public import PaperLib.Probability.Distributions.PearsonIV.Basic
 public import TauCeti.Analysis.Convex.LogConcave
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Polygamma
 public import TauCeti.Probability.Distributions.Uniform.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.SpecialFunctions.Gamma.Log
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Arctan-Transformed Pearson Type IV Distribution
@@ -718,14 +719,14 @@ theorem pearsonIVArctanPDFReal_mode_eq {a : ℝ} (ha : 1 < a) (s : ℝ) :
 
 private lemma polygamma_one_conj {z : ℂ} (hz : 0 < z.re) :
     Complex.polygamma 1 (starRingEnd ℂ z) = starRingEnd ℂ (Complex.polygamma 1 z) := by
-  have hz_ne (k : ℕ) : z + k ≠ 0 := fun h ↦ by
-    have := congrArg Complex.re h; simp only [add_re, natCast_re, zero_re] at this
-    linarith [Nat.cast_nonneg (α := ℝ) k]
-  have hzc_ne (k : ℕ) : starRingEnd ℂ z + k ≠ 0 := fun h ↦ by
-    have := congrArg Complex.re h; simp only [add_re, conj_re, natCast_re, zero_re] at this
-    linarith [Nat.cast_nonneg (α := ℝ) k]
+  have hz_ne (m : ℕ) : z ≠ -m := fun h ↦ by
+    have := congrArg Complex.re h; simp only [neg_re, natCast_re] at this
+    linarith [Nat.cast_nonneg (α := ℝ) m]
+  have hzc_ne (m : ℕ) : starRingEnd ℂ z ≠ -m := fun h ↦ by
+    have := congrArg Complex.re h; simp only [conj_re, neg_re, natCast_re] at this
+    linarith [Nat.cast_nonneg (α := ℝ) m]
   have hsum_c := (Complex.hasSum_polygamma le_rfl hz_ne).map (starRingEnd ℂ) Complex.continuous_conj
-  exact (Complex.hasSum_polygamma le_rfl hzc_ne).unique (hsum_c.congr_fun fun k ↦ by simp [map_pow])
+  exact (Complex.hasSum_polygamma le_rfl hzc_ne).unique (hsum_c.congr_fun fun k ↦ by simp)
 
 private lemma integral_pearsonIVArctanMeasure_eq {a s : ℝ} (f : ℝ → ℝ) :
     ∫ y, f y ∂pearsonIVArctanMeasure a s = ∫ y, pearsonIVArctanPDFReal a s y * f y := by
@@ -733,7 +734,7 @@ private lemma integral_pearsonIVArctanMeasure_eq {a s : ℝ} (f : ℝ → ℝ) :
       fun y ↦ ENNReal.ofReal (pearsonIVArctanPDFReal a s y) :=
     funext (pearsonIVArctanPDF_apply a s)
   rw [pearsonIVArctanMeasure_def, hpdf]
-  simpa only [smul_eq_mul] using TauCeti.Probability.integral_withDensity_ofReal
+  simpa only [smul_eq_mul] using TauCeti.MeasureTheory.integral_withDensity_ofReal
     (measurable_pearsonIVArctanPDFReal a s).aemeasurable
     (ae_of_all _ (pearsonIVArctanPDFReal_nonneg a s)) f
 
@@ -884,11 +885,11 @@ private lemma hasDerivAt_deriv_log_inv_const_via_polygamma {a : ℝ} (ha : 1 / 2
   let z : ℝ → ℂ := fun t ↦ (a : ℂ) - (t / 2 : ℝ) * Complex.I
   have hz_slit (t : ℝ) : z t ∈ Complex.slitPlane :=
     Complex.mem_slitPlane_iff.mpr (Or.inl (by simp [z, ha0]))
-  have hz_ne (t : ℝ) (k : ℕ) : z t + k ≠ 0 := fun h ↦ by
+  have hz_ne (t : ℝ) (m : ℕ) : z t ≠ -m := fun h ↦ by
     have := congrArg Complex.re h
-    simp only [z, add_re, sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
-      sub_self, sub_zero, natCast_re, zero_re] at this
-    linarith [Nat.cast_nonneg (α := ℝ) k]
+    simp only [z, sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
+      sub_self, sub_zero, neg_re, natCast_re] at this
+    linarith [Nat.cast_nonneg (α := ℝ) m]
   have hz_deriv (t : ℝ) : HasDerivAt z (-(Complex.I / 2)) t := by
     have h1 : HasDerivAt (fun u : ℝ ↦ ((u / 2 : ℝ) : ℂ)) ((1 / 2 : ℝ) : ℂ) t :=
       ((hasDerivAt_id t).div_const 2).ofReal_comp
@@ -897,8 +898,7 @@ private lemma hasDerivAt_deriv_log_inv_const_via_polygamma {a : ℝ} (ha : 1 / 2
   have hlog_eq (t : ℝ) : Real.log ((pearsonIVConst a t)⁻¹) =
       c₀ - 2 * (TauCeti.logGamma (z t)).re := by
     rw [pearsonIVConst_of_gt ha, inv_div]
-    have hGne : Complex.Gamma (z t) ≠ 0 :=
-      Complex.Gamma_ne_zero fun m hm ↦ hz_ne t m (by linear_combination hm)
+    have hGne : Complex.Gamma (z t) ≠ 0 := Complex.Gamma_ne_zero (hz_ne t)
     have hnorm : 0 < ‖Complex.Gamma (z t)‖ := norm_pos_iff.mpr hGne
     have hden : 0 < Real.pi * Real.Gamma (2 * a - 1) / 4 ^ (a - 1) := by
       have hG : 0 < Real.Gamma (2 * a - 1) := Real.Gamma_pos_of_pos (by linarith)
@@ -925,10 +925,7 @@ private lemma hasDerivAt_deriv_log_inv_const_via_polygamma {a : ℝ} (ha : 1 / 2
       fun t ↦ -2 * (-(Complex.I / 2) * Complex.digamma (z t)).re :=
     funext fun t ↦ (hfirst t).deriv
   have hdig : HasDerivAt Complex.digamma (Complex.polygamma 1 (z s)) (z s) := by
-    have hd := (Complex.differentiableAt_polygamma 0 (hz_ne s)).hasDerivAt
-    refine (hd.congr_of_eventuallyEq
-      (Eventually.of_forall fun w ↦ (Complex.polygamma_zero w).symm)).congr_deriv ?_
-    rw [← Complex.polygamma_succ 0]
+    simpa only [Complex.polygamma_zero] using Complex.hasDerivAt_polygamma 0 (hz_ne s)
   have hcomp2 : HasDerivAt (fun u : ℝ ↦ Complex.digamma (z u))
       (-(Complex.I / 2) * Complex.polygamma 1 (z s)) s := by
     simpa only [Function.comp_def, smul_eq_mul] using hdig.scomp s (hz_deriv s)
@@ -1003,10 +1000,11 @@ private lemma tendsto_inv_add_nat_complex {a : ℝ} (_ha : 0 < a) (b : ℝ) :
 
 private lemma tendsto_sum_range_polygamma_one {a : ℝ} (ha : 0 < a) (b : ℝ) :
     Tendsto (fun N : ℕ ↦ ∑ k ∈ Finset.range N, 1 / (((a : ℂ) + (b : ℝ) * Complex.I) + k) ^ 2)
-      atTop (𝓝 (Complex.polygamma 1 ((a : ℂ) + (b : ℝ) * Complex.I))) := by
-  have hs := (Complex.hasSum_polygamma le_rfl (complex_add_nat_ne_zero ha b)).tendsto_sum_nat
-  simpa only [show (1 : ℕ) + 1 = 2 by rfl, Nat.factorial_one, Nat.cast_one, neg_one_sq,
-    one_mul] using hs
+      atTop (𝓝 (Complex.polygamma 1 ((a : ℂ) + (b : ℝ) * Complex.I))) :=
+  ((Complex.hasSum_polygamma (z := (a : ℂ) + (b : ℝ) * Complex.I) le_rfl fun m hm ↦
+    complex_add_nat_ne_zero ha b m (by linear_combination hm)).congr_fun fun k ↦ by
+      rw [show (1 : ℕ) + 1 = 2 by rfl, Nat.factorial_one, Nat.cast_one, neg_one_sq, one_mul,
+        add_comm (k : ℂ)]).tendsto_sum_nat
 
 private lemma norm_sq_add_nat_complex (a b : ℝ) (k : ℕ) :
     ‖((a : ℂ) + (b : ℝ) * Complex.I) + k‖ ^ 2 = (a + k) ^ 2 + b ^ 2 := by
@@ -1328,7 +1326,7 @@ theorem variance_id_pearsonIVArctanMeasure_one_two_lt :
     have := neg_le_abs R.re; have := (Complex.abs_re_le_norm R).trans hR
     norm_num at this; linarith
   have hpg_lt : (Complex.polygamma 1 ((1 : ℂ) + (1 : ℝ) * Complex.I)).re < 1 / 2 := by
-    simp only [Complex.ofReal_one, one_mul] at hre ⊢; norm_num at hre; linarith
+    simp only [Complex.ofReal_one, one_mul] at hre ⊢; rw [hre]; norm_num; linarith
   rw [show (2 / 2 : ℝ) = 1 by norm_num]; norm_num at hpg_lt ⊢; linarith
 
 /-! ### 4. Skewed Cauchy Quantile Map and Exact Law -/

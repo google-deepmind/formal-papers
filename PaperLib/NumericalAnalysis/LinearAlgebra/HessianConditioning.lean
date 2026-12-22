@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Matrix.Sqrt
 
 import PaperLib.NumericalAnalysis.LinearAlgebra.Krylov.ConditionBound
 import Mathlib.Analysis.Matrix.Spectrum
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -57,6 +58,11 @@ standard Lean axioms:
      `Matrix.PosDef.l2CondNumber_inv_add_conjTranspose_mul_mul_ge_general`, and
      `Matrix.PosDef.l2CondNumber_inv_add_conjTranspose_mul_mul_ge`: upper and lower bounds on
      `κ₂(B⁻¹ + Hᴴ R⁻¹ H)` in terms of `κ₂(B)` and extreme eigenvalues of `B` and `Hᴴ R⁻¹ H`.
+
+## References
+
+* Shaerdan Shataer, Amos S. Lawless, Nancy K. Nichols, *The Conditioning of Hybrid Variational
+  Data Assimilation*, arXiv:2306.11869 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +95,7 @@ private lemma eigenvalues₀_smul_of_nonneg {A : Matrix ι ι 𝕜} (hA : A.IsHe
     fun _ _ hij ↦ mul_le_mul_of_nonneg_left (hA.eigenvalues₀_antitone hij) hc
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (hA.smul (RCLike.conj_ofReal (K := 𝕜) c)))
-    finrank_euclideanSpace b hanti heig) k
+    finrank_euclideanSpace b.toBasis hanti heig) k
 
 /-- Scaling a Hermitian matrix by a nonnegative real scalar `c` scales `maxEigenvalue` by `c`. -/
 theorem IsHermitian.maxEigenvalue_smul_of_nonneg {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
@@ -124,7 +130,7 @@ private lemma eigenvalues₀_one_add {A : Matrix ι ι 𝕜} (hA : A.IsHermitian
     fun _ _ hij ↦ add_le_add_right (hA.eigenvalues₀_antitone hij) 1
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (isHermitian_one.add hA))
-    finrank_euclideanSpace b hanti heig) k
+    finrank_euclideanSpace b.toBasis hanti heig) k
 
 /-- Adding the identity matrix on the left shifts `maxEigenvalue` by `1`. -/
 theorem IsHermitian.maxEigenvalue_one_add {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) :
@@ -172,7 +178,7 @@ private lemma eigenvalues₀_pow_two {A : Matrix ι ι ℝ} (hA : A.PosSemidef)
       (hA.isHermitian.eigenvalues₀_antitone hij)
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (hA.pow 2).isHermitian)
-    finrank_euclideanSpace b hanti heig) k
+    finrank_euclideanSpace b.toBasis hanti heig) k
 
 /-- Squaring a real positive semidefinite matrix squares `maxEigenvalue`. -/
 theorem PosSemidef.maxEigenvalue_pow_two {A : Matrix ι ι ℝ} (hA : A.PosSemidef) :
@@ -232,7 +238,7 @@ theorem IsHermitian.eigenvalues₀_submatrix {𝕜 ι κ : Type*} [RCLike 𝕜]
     fun _ _ hij ↦ hA.eigenvalues₀_antitone hij
   exact congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis
     (isSymmetric_toEuclideanLin_iff.mpr (hA.submatrix e.symm))
-    finrank_euclideanSpace w hanti heig) k
+    finrank_euclideanSpace w.toBasis hanti heig) k
 
 /-- Reindexing a Hermitian matrix by an equivalence `e : ι ≃ κ` preserves `maxEigenvalue`. -/
 theorem IsHermitian.maxEigenvalue_reindex {𝕜 ι κ : Type*} [RCLike 𝕜]

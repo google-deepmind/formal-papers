@@ -52,6 +52,8 @@ unconditionally under standard Lean axioms.
   (1988), no. 3, 241–244, `doi:10.1016/S0195-6698(88)80014-3`.
 - B. D. McKay and N. C. Wormald, *Asymptotic enumeration by degree sequence of graphs with degrees
   $o(n^{1/2})$*, Combinatorica **11** (1991), no. 4, 369–382, `doi:10.1007/BF01275671`.
+* Sahar Diskin, Anna Geisler, *Minimum degree $k$ and $k$-connectedness usually arrive
+  together*, arXiv:2409.14398 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -370,7 +372,7 @@ private theorem exists_nontrivial_cutRateExponent_witness :
     have hpow : -(1 / 30 : ℝ) * 400 * Real.log 2 ≤ -((13 : ℕ) * Real.log 2) := by
       have : 0 ≤ Real.log 2 := (Real.log_pos one_lt_two).le; push_cast; linarith
     have hexp13 : Real.exp (-((13 : ℕ) * Real.log 2)) = 1 / 8192 := by
-      rw [Real.exp_neg, Real.exp_nat_mul, Real.exp_log two_pos]; norm_num
+      rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log two_pos]; norm_num
     exact hexp13 ▸ Real.exp_le_exp.mpr hpow
   have hrhs_lt : 3 * Real.sqrt (200 : ℝ) * ((200 : ℝ) / 3 + 1) *
       Real.exp (-(1 / 30 : ℝ) * (400 : ℝ) * binaryEntropy ((200 : ℝ) / 400)) < 1 := by
@@ -405,28 +407,29 @@ section SimpleConfigBridge
 def configurationEquivPairing {V : Type*} (d : V → ℕ) :
     Configuration d ≃ {σ : Equiv.Perm (HalfEdge d) // IsPairing σ} where
   toFun C := ⟨C.toEquiv, C.involutive, C.no_fixed_point⟩
-  invFun σ := ⟨σ.1, σ.2.1, σ.2.2⟩
+  invFun σ := ⟨σ.val, σ.property.1, σ.property.2⟩
   left_inv C := by cases C; rfl
   right_inv σ := by rcases σ with ⟨_, _⟩; rfl
 
 /-- Applying `configurationEquivPairing d` to a configuration `C` preserves stub pairing values. -/
 @[simp, grind =]
 theorem configurationEquivPairing_apply {V : Type*} (d : V → ℕ) (C : Configuration d)
-    (x : HalfEdge d) : (configurationEquivPairing d C).1 x = C x := rfl
+    (x : HalfEdge d) : (configurationEquivPairing d C).val x = C x := rfl
 
 /-- Applying `(configurationEquivPairing d).symm` to a pairing `σ` preserves stub pairing values. -/
 @[simp, grind =]
 theorem configurationEquivPairing_symm_apply {V : Type*} (d : V → ℕ)
     (σ : {σ : Equiv.Perm (HalfEdge d) // IsPairing σ}) (x : HalfEdge d) :
-    (configurationEquivPairing d).symm σ x = σ.1 x := rfl
+    (configurationEquivPairing d).symm σ x = σ.val x := rfl
 
 /-- The simple graph induced by `configurationEquivPairing d C` coincides with `C.toSimpleGraph`. -/
 @[simp]
 theorem pairingToSimpleGraph_configurationEquivPairing {V : Type*} {d : V → ℕ}
     (C : Configuration d) :
-    pairingToSimpleGraph (configurationEquivPairing d C).1 = C.toSimpleGraph := by
+    pairingToSimpleGraph (configurationEquivPairing d C).val = C.toSimpleGraph := by
   ext u v
-  rw [(configurationEquivPairing d C).2.pairingToSimpleGraph_adj, Configuration.toSimpleGraph_adj]
+  rw [(configurationEquivPairing d C).property.pairingToSimpleGraph_adj,
+      Configuration.toSimpleGraph_adj]
   rfl
 
 /-- Zero erased edge loss holds iff every vertex achieves its full prescribed degree `d v`. -/
@@ -465,7 +468,7 @@ private lemma neighborFinset_subset_stubImage {V : Type*} [Fintype V] [Decidable
 underlying permutation `configurationEquivPairing d C`. -/
 theorem erasedEdgeLoss_eq_zero_iff_isSimplePairing {V : Type*} [Fintype V] [DecidableEq V]
     {d : V → ℕ} (C : Configuration d) :
-    C.erasedEdgeLoss = 0 ↔ IsSimplePairing (configurationEquivPairing d C).1 := by
+    C.erasedEdgeLoss = 0 ↔ IsSimplePairing (configurationEquivPairing d C).val := by
   rw [erasedEdgeLoss_eq_zero_iff_degree]
   constructor
   · intro hdeg
@@ -477,7 +480,8 @@ theorem erasedEdgeLoss_eq_zero_iff_isSimplePairing {V : Type*} [Fintype V] [Deci
       have hcard_nb : #(C.toSimpleGraph.neighborFinset v) = d v := by
         rw [card_neighborFinset_eq_degree, hdeg v]
       exact Finset.eq_of_subset_of_card_le (neighborFinset_subset_stubImage C v) (by omega)
-    refine ⟨(configurationEquivPairing d C).2, fun ⟨v, s⟩ ↦ ?_, fun ⟨v, s₁⟩ ⟨w, s₂⟩ h1 h2 ↦ ?_⟩
+    refine ⟨(configurationEquivPairing d C).property, fun ⟨v, s⟩ ↦ ?_, fun ⟨v, s₁⟩ ⟨w, s₂⟩ h1 h2 ↦
+        ?_⟩
     · have hmem : (C ⟨v, s⟩).1 ∈ C.toSimpleGraph.neighborFinset v := by
         rw [himg_eq v]; exact Finset.mem_image_of_mem _ (Finset.mem_univ s)
       exact ((mem_neighborFinset _ _ _).mp hmem).ne'
@@ -490,7 +494,7 @@ theorem erasedEdgeLoss_eq_zero_iff_isSimplePairing {V : Type*} [Fintype V] [Deci
       have hs : s₁ = s₂ := hinj (Finset.mem_univ s₁) (Finset.mem_univ s₂) h2
       subst hs; rfl
   · intro hsimple v
-    have heq : (pairingToSimpleGraph (configurationEquivPairing d C).1).neighborFinset v =
+    have heq : (pairingToSimpleGraph (configurationEquivPairing d C).val).neighborFinset v =
         C.toSimpleGraph.neighborFinset v := by
       ext w; simp [pairingToSimpleGraph_configurationEquivPairing]
     rw [← card_neighborFinset_eq_degree, ← heq, card_neighborFinset_eq_degree,
@@ -531,7 +535,7 @@ theorem configProb_eq_configPairingMeasure_real {V : Type*} [Fintype V] [Decidab
     [MeasurableSingletonClass (Equiv.Perm (HalfEdge d))]
     (P : Configuration d → Prop) [DecidablePred P]
     (Q : Equiv.Perm (HalfEdge d) → Prop)
-    (hPQ : ∀ C : Configuration d, P C ↔ Q (configurationEquivPairing d C).1) :
+    (hPQ : ∀ C : Configuration d, P C ↔ Q (configurationEquivPairing d C).val) :
     configProb d P = (configPairingMeasure d).real {σ | Q σ} := by
   classical
   let Qfin : Finset (Equiv.Perm (HalfEdge d)) := Finset.univ.filter Q
@@ -547,10 +551,10 @@ theorem configProb_eq_configPairingMeasure_real {V : Type*} [Fintype V] [Decidab
   have hcard_tot : Fintype.card (Configuration d) = #(pairingFinset (HalfEdge d)) := by
     rw [Fintype.card_congr (configurationEquivPairing d), Fintype.card_subtype, pairingFinset_def]
   have hcard_filt : #(Finset.univ.filter P) = #((pairingFinset (HalfEdge d)).filter Q) := by
-    refine Finset.card_bij (fun C _ ↦ (configurationEquivPairing d C).1) ?_ ?_ ?_
+    refine Finset.card_bij (fun C _ ↦ (configurationEquivPairing d C).val) ?_ ?_ ?_
     · intro C hC
       exact Finset.mem_filter.mpr
-        ⟨mem_pairingFinset.mpr (configurationEquivPairing d C).2,
+        ⟨mem_pairingFinset.mpr (configurationEquivPairing d C).property,
           (hPQ C).mp (Finset.mem_filter.mp hC).2⟩
     · intro C₁ _ C₂ _ hEq; exact (configurationEquivPairing d).injective (Subtype.ext hEq)
     · intro σ hσ; obtain ⟨hσP, hσQ⟩ := Finset.mem_filter.mp hσ
@@ -581,7 +585,7 @@ theorem ncard_edgeBoundarySet_ge_of_isRegularOfDegree {V : Type*} [Fintype V]
   classical
   by_cases hU : U = ∅
   · subst hU; simp
-  have hU_pos : 1 ≤ #U := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hU)
+  have hU_pos : 1 ≤ #U := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hU)
   rw [ncard_edgeBoundarySet_eq_simpleCutCount]
   have hcut_eq : simpleCutCount G U = ∑ u ∈ U, #(G.neighborFinset u \ U) := by
     rw [simpleCutCount_def]
@@ -667,7 +671,7 @@ private lemma sum_Icc_exp_neg_lt_one (a b : ℕ) (ha : 1 ≤ a) :
         q ^ a * ∑ j ∈ Finset.range (b + 1 - a), q ^ j := by
       rw [hIcc, Finset.sum_image (fun _ _ _ _ h ↦ by omega), Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      simp only [q, ← Real.exp_nat_mul]; rw [← Real.exp_add]; congr 1; push_cast; ring
+      simp only [q, ← Real.exp_natCast_mul]; rw [← Real.exp_add]; congr 1; push_cast; ring
     have hgeom : ∑ j ∈ Finset.range (b + 1 - a), q ^ j ≤ 5 / 3 := by
       rw [geom_sum_eq (by linarith : q ≠ 1),
         show (q ^ (b + 1 - a) - 1) / (q - 1) = (1 - q ^ (b + 1 - a)) / (1 - q) by
@@ -703,7 +707,7 @@ private lemma prefactor_le_exp {N d₁ k : ℕ} (hd₁ : 4000000 ≤ d₁) (hk1 
     have h2e : (2 : ℝ) ^ (29 : ℕ) ≤ Real.exp (29 : ℝ) := by
       calc (2 : ℝ) ^ (29 : ℕ) ≤ (Real.exp 1) ^ (29 : ℕ) :=
             pow_le_pow_left₀ (by norm_num) (by linarith [Real.add_one_le_exp (1 : ℝ)]) 29
-        _ = Real.exp 29 := by rw [← Real.exp_nat_mul]; norm_num
+        _ = Real.exp 29 := by rw [← Real.exp_natCast_mul]; norm_num
     exact (by norm_num : (300000000 : ℝ) ≤ (2 : ℝ) ^ (29 : ℕ)).trans
       (h2e.trans (Real.exp_le_exp.mpr (by linarith)))
   have hcomb1 : 3 * s ^ 2 ≤ Real.exp ((3 / 10000 : ℝ) * s) := by

@@ -70,6 +70,11 @@ corollaries. Explicit witnesses on `{0, 1, 2} ⊆ ℝ` and on `{0, 1, ..., k + 1
   `Metric.rpow_le_of_retraction_finEndpoints_finPowDist`,
   `Metric.add_one_le_of_retraction_finEndpoints`:
   nontrivial positive and sharpness witnesses for `k = 1` and for arbitrary `k ≥ 1`, `0 < q ≤ 1`.
+
+## References
+
+* Marek Cúth, Tomáš Raunig, *Canonical embedding of Lipschitz-free $p$-spaces*, arXiv:2311.02920
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -625,7 +630,7 @@ theorem IsPMetric.exists_retraction {M : Type*} [Finite M] {q : ℝ} {d : M → 
   obtain ⟨r', hr'_mem, hr'_id, hr'_dist⟩ :=
     exists_lipschitz_retraction (M := QSnowflake M) (S := S') ⟨⟨s₀⟩, hs₀⟩
   have hcard : Nat.card ↥S'ᶜ = Nat.card ↥Sᶜ :=
-    Nat.card_congr ⟨fun z ↦ ⟨z.1.val, z.2⟩, fun z ↦ ⟨⟨z.1⟩, z.2⟩,
+    Nat.card_congr ⟨fun z ↦ ⟨z.val.val, z.property⟩, fun z ↦ ⟨⟨z.val⟩, z.property⟩,
       fun ⟨⟨_⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
   let r : M → M := fun x ↦ (r' ⟨x⟩).val
   refine ⟨r, fun x ↦ hr'_mem ⟨x⟩, fun x hx ↦ congrArg QSnowflake.val (hr'_id ⟨x⟩ hx), fun x y ↦ ?_⟩
@@ -679,7 +684,7 @@ theorem IsPMetric.exists_retraction_subset_finset {X : Type*} {q : ℝ} {d : X �
       ∀ x ∈ T, ∀ y ∈ T,
         d (r x) (r y) ≤ (((T.card - S.card : ℕ) : ℝ) + 1) ^ (1 / q) * d x y := by
   classical
-  have hdT : IsPMetric q (fun a b : ↥T ↦ d a.1 b.1) := hd.restrict (T : Set X)
+  have hdT : IsPMetric q (fun a b : ↥T ↦ d a.val b.val) := hd.restrict (T : Set X)
   let ST : Finset ↥T := S.subtype (· ∈ T)
   have hST_ne : ST.Nonempty :=
     ⟨⟨hS.choose, hST hS.choose_spec⟩, Finset.mem_subtype.2 hS.choose_spec⟩
@@ -809,7 +814,7 @@ theorem threePointEndpoints_nonempty : threePointEndpoints.Nonempty := ⟨⟨0, 
 /-- The complement of `{(0 : ℝ), 2}` in `{0, 1, 2}` has cardinality `1` (namely `{(1 : ℝ)}`). -/
 theorem natCard_compl_threePointEndpoints : Nat.card ↥threePointEndpointsᶜ = 1 := by
   refine Nat.card_eq_one_iff_unique.2 ⟨⟨fun a b ↦ ?_⟩, ⟨⟨⟨1, by simp⟩, by simp⟩⟩⟩
-  have h1 : ∀ z : ↥threePointEndpointsᶜ, (z.1 : ℝ) = 1 := by
+  have h1 : ∀ z : ↥threePointEndpointsᶜ, (z.val : ℝ) = 1 := by
     rintro ⟨⟨x, hx⟩, hxc⟩
     rcases hx with rfl | rfl | rfl
     · exact False.elim (hxc (Or.inl rfl))

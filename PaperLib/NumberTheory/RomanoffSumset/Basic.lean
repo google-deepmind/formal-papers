@@ -47,6 +47,11 @@ Romanoff-type sumsets $\{p^2 + q^2 + a_k + a_l : p, q \text{ prime},\; k, l \ge 
   `Dynamics.upperNaturalDensity_eq_limsup_prefixCardIcc_div`,
   `ProbabilityTheory.hasAsymptoticDensity_iff_tendsto_prefixCardIcc_div`.
 - `Nat.tendsto_primeCountingMod_div_primeCounting_floor`.
+
+## References
+
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +99,7 @@ theorem divisorRecipSum_pos {n : ℕ} (hn : 0 < n) : 0 < divisorRecipSum n :=
 theorem divisorRecipSum_mul_of_coprime {m n : ℕ} (hmn : m.Coprime n) :
     divisorRecipSum (m * n) = divisorRecipSum m * divisorRecipSum n := by
   calc divisorRecipSum (m * n)
-      = ∑ x ∈ (m.divisors ×ˢ n.divisors).attach, ((x.1.1 * x.1.2 : ℕ) : ℝ)⁻¹ := by
+      = ∑ x ∈ (m.divisors ×ˢ n.divisors).attach, ((x.val.1 * x.val.2 : ℕ) : ℝ)⁻¹ := by
           rw [divisorRecipSum_def, Nat.Coprime.divisors_mul hmn, Finset.sum_map]
           exact Finset.sum_congr rfl fun _ _ ↦ rfl
     _ = ∑ p ∈ m.divisors ×ˢ n.divisors, ((p.1 * p.2 : ℕ) : ℝ)⁻¹ :=

@@ -561,7 +561,7 @@ lemma givensTrackPath_eq_on {N : ℕ} (hN : 0 < N) {s : Fin (N + 1) → D}
     givensTrackPath hN hs t =
       givensRot hs (Fin.succ_ne_zero ⟨k, hk⟩).symm
         ((Real.pi / 2) * ((N : ℝ) * (t : ℝ) - (k : ℝ))) * givensStepProd hs k hk.le := by
-  have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.2.1
+  have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.property.1
   by_cases h1 : (t : ℝ) = 1
   · have hkN : k + 1 = N := by
       have hle : (N : ℝ) ≤ (k : ℝ) + 1 := by simpa [h1] using ht2
@@ -573,7 +573,7 @@ lemma givensTrackPath_eq_on {N : ℕ} (hN : 0 < N) {s : Fin (N + 1) → D}
     subst hkN
     rfl
   · rw [givensTrackPath, dite_eq_right h1]
-    have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
     by_cases hlt : (N : ℝ) * (t : ℝ) < (k : ℝ) + 1
     · have hfl : Nat.floor ((N : ℝ) * (t : ℝ)) = k :=
         (Nat.floor_eq_iff hNt_nn).mpr ⟨ht1, hlt⟩
@@ -599,10 +599,11 @@ lemma givensTrackPath_eq_on {N : ℕ} (hN : 0 < N) {s : Fin (N + 1) → D}
 lemma continuous_givensTrackPath {N : ℕ} (hN : 0 < N) {s : Fin (N + 1) → D}
     (hs : IsOrthoIsometries s) : Continuous (givensTrackPath hN hs) := by
   have hcov : (Set.univ : Set I) =
-      ⋃ k : Fin N, {t : I | (k.1 : ℝ) ≤ (N : ℝ) * (t : ℝ) ∧ (N : ℝ) * (t : ℝ) ≤ (k.1 : ℝ) + 1} := by
+      ⋃ k : Fin N, {t : I | (k.val : ℝ) ≤ (N : ℝ) * (t : ℝ) ∧
+          (N : ℝ) * (t : ℝ) ≤ (k.val : ℝ) + 1} := by
     ext t
     simp only [Set.mem_univ, Set.mem_iUnion, Set.mem_ofPred_eq, true_iff]
-    have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.2.1
+    have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.property.1
     by_cases h1 : (t : ℝ) = 1
     · refine ⟨⟨N - 1, Nat.sub_lt hN zero_lt_one⟩, ?_, ?_⟩
       · have hsub : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
@@ -611,7 +612,7 @@ lemma continuous_givensTrackPath {N : ℕ} (hN : 0 < N) {s : Fin (N + 1) → D}
       · have hsub : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
           rw [Nat.cast_sub (Nat.one_le_of_lt hN)]; simp
         dsimp only; rw [h1, mul_one, hsub]; linarith
-    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
       let k : ℕ := Nat.floor ((N : ℝ) * (t : ℝ))
       have hk : k < N := by
         have hlt : (N : ℝ) * (t : ℝ) < (N : ℝ) :=
@@ -620,16 +621,16 @@ lemma continuous_givensTrackPath {N : ℕ} (hN : 0 < N) {s : Fin (N + 1) → D}
       exact ⟨⟨k, hk⟩, Nat.floor_le hNt_nn, (Nat.lt_floor_add_one _).le⟩
   rw [← continuousOn_univ, hcov]
   refine (locallyFinite_of_finite _).continuousOn_iUnion (fun k : Fin N ↦ ?_) (fun k : Fin N ↦ ?_)
-  · exact (isClosed_le continuous_const (continuous_const.mul continuous_subtype_val)).inter
-      (isClosed_le (continuous_const.mul continuous_subtype_val) continuous_const)
+  · exact (isClosed_le continuous_const (continuous_const.mul continuous_subtypeVal)).inter
+      (isClosed_le (continuous_const.mul continuous_subtypeVal) continuous_const)
   · have hc : Continuous fun t : I ↦
         givensRot hs (Fin.succ_ne_zero k).symm
-          ((Real.pi / 2) * ((N : ℝ) * (t : ℝ) - (k.1 : ℝ))) * givensStepProd hs k.1 k.2.le :=
+          ((Real.pi / 2) * ((N : ℝ) * (t : ℝ) - (k.val : ℝ))) * givensStepProd hs k.val k.isLt.le :=
       ((continuous_givensRot hs _).comp
         (continuous_const.mul
-          ((continuous_const.mul continuous_subtype_val).sub continuous_const))).mul
+          ((continuous_const.mul continuous_subtypeVal).sub continuous_const))).mul
         continuous_const
-    exact hc.continuousOn.congr fun t ht ↦ givensTrackPath_eq_on hN hs k.2 ht.1 ht.2
+    exact hc.continuousOn.congr fun t ht ↦ givensTrackPath_eq_on hN hs k.isLt ht.1 ht.2
 
 /-- Inductive action of `givensStepProd hs k` on the diagonal sum `∑ i, x i * p i`:
 slot `0` receives `x k`, slots `1..k` receive `x 0..x (k-1)`, slots `k+1..N` stay `x (k+1)..x N`. -/
@@ -641,7 +642,7 @@ lemma givensStepProd_conj {N : ℕ} {s : Fin (N + 1) → D} (hs : IsOrthoIsometr
           star (givensStepProd hs k hk : D) =
         x ⟨k, Nat.lt_succ_of_le hk⟩ * (s 0 * star (s 0)) +
         ∑ j : Fin N,
-          (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+          (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
             (s j.succ * star (s j.succ)) := by
   intro k
   induction k with
@@ -663,16 +664,16 @@ lemma givensStepProd_conj {N : ℕ} {s : Fin (N + 1) → D} (hs : IsOrthoIsometr
             star (givensStepProd hs k hk' : D)) * star (R : D) := by noncomm_ring
       _ = (R : D) * (x ⟨k, Nat.lt_succ_of_le hk'⟩ * (s 0 * star (s 0)) +
             ∑ j : Fin N,
-              (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+              (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ))) * star (R : D) := by rw [ih hk']
       _ = _ := by
         let kFin : Fin N := ⟨k, hk⟩
         have hsplit : ∑ j : Fin N,
-            (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+            (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
               (s j.succ * star (s j.succ)) =
             x kFin.succ * (s kFin.succ * star (s kFin.succ)) +
             ∑ j ∈ Finset.univ.erase kFin,
-              (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+              (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ)) := by
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ kFin)]
           simp [kFin]
@@ -680,12 +681,12 @@ lemma givensStepProd_conj {N : ℕ} {s : Fin (N + 1) → D} (hs : IsOrthoIsometr
         have hreassoc : x ⟨k, Nat.lt_succ_of_le hk'⟩ * (s 0 * star (s 0)) +
             (x kFin.succ * (s kFin.succ * star (s kFin.succ)) +
               ∑ j ∈ Finset.univ.erase kFin,
-                (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+                (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                   (s j.succ * star (s j.succ))) =
             (x ⟨k, Nat.lt_succ_of_le hk'⟩ * (s 0 * star (s 0)) +
               x kFin.succ * (s kFin.succ * star (s kFin.succ))) +
             ∑ j ∈ Finset.univ.erase kFin,
-              (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+              (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ)) := by abel
         rw [hreassoc, mul_add, add_mul]
         let kIdx : Fin (N + 1) := ⟨k, Nat.lt_succ_of_le hk'⟩
@@ -697,10 +698,10 @@ lemma givensStepProd_conj {N : ℕ} {s : Fin (N + 1) → D} (hs : IsOrthoIsometr
         change (R : D) * _ * star (R : D) + (R : D) * _ * star (R : D) = _
         rw [hswap]
         have hfix : (R : D) * (∑ j ∈ Finset.univ.erase kFin,
-            (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+            (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
               (s j.succ * star (s j.succ))) * star (R : D) =
             ∑ j ∈ Finset.univ.erase kFin,
-              (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+              (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ)) := by
           rw [Finset.mul_sum, Finset.sum_mul]
           refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -708,43 +709,43 @@ lemma givensStepProd_conj {N : ℕ} {s : Fin (N + 1) → D} (hs : IsOrthoIsometr
           have hne0 : (0 : Fin (N + 1)) ≠ j.succ := (Fin.succ_ne_zero j).symm
           have hnek : kFin.succ ≠ j.succ := fun h ↦ hjk (Fin.succ_injective _ h).symm
           have hcomm_y : ∀ r : Fin (N + 1),
-              Commute (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ)
+              Commute (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ)
                 (s r * star (s r)) := by
             intro r; split_ifs
             · exact (hcomm _ r).1.mul_right (hcomm _ r).2
             · exact (hcomm _ r).1.mul_right (hcomm _ r).2
           have hl0 : (s 0 * star (s 0)) *
-              ((if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+              ((if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ))) = 0 := by
             rw [← mul_assoc, (hcomm_y 0).symm.eq, mul_assoc, hs.proj_mul 0 j.succ,
               ite_eq_right hne0, mul_zero]
           have hlk : (s kFin.succ * star (s kFin.succ)) *
-              ((if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+              ((if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ))) = 0 := by
             rw [← mul_assoc, (hcomm_y kFin.succ).symm.eq, mul_assoc, hs.proj_mul kFin.succ j.succ,
               ite_eq_right hnek, mul_zero]
-          have hr0 : ((if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+          have hr0 : ((if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ))) * (s 0 * star (s 0)) = 0 := by
             rw [mul_assoc, hs.proj_mul j.succ 0, ite_eq_right hne0.symm, mul_zero]
-          have hrk : ((if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+          have hrk : ((if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ))) * (s kFin.succ * star (s kFin.succ)) = 0 := by
             rw [mul_assoc, hs.proj_mul j.succ kFin.succ, ite_eq_right hnek.symm, mul_zero]
           rw [givensRot_mul_of_ortho hs (Fin.succ_ne_zero kFin).symm (Real.pi / 2) hl0 hlk,
             mul_givensRot_star_of_ortho hs (Fin.succ_ne_zero kFin).symm (Real.pi / 2) hr0 hrk]
         rw [hfix]
         have hrhs : ∑ j : Fin N,
-            (if j.1 < k + 1 then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+            (if j.val < k + 1 then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
               (s j.succ * star (s j.succ)) =
             x ⟨k, Nat.lt_succ_of_le hk'⟩ * (s kFin.succ * star (s kFin.succ)) +
             ∑ j ∈ Finset.univ.erase kFin,
-              (if j.1 < k then x ⟨j.1, Nat.lt_succ_of_lt j.2⟩ else x j.succ) *
+              (if j.val < k then x ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩ else x j.succ) *
                 (s j.succ * star (s j.succ)) := by
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ kFin)]
           congr 1
           · simp [kFin]
           · refine Finset.sum_congr rfl fun j hj ↦ ?_
-            have hjk : j.1 ≠ k := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext h)
-            have hiff : (j.1 < k + 1) ↔ (j.1 < k) := by omega
+            have hjk : j.val ≠ k := fun h ↦ Finset.ne_of_mem_erase hj (Fin.ext h)
+            have hiff : (j.val < k + 1) ↔ (j.val < k) := by omega
             simp only [hiff]
         rw [hrhs]
         have hksucc : kFin.succ = ⟨k + 1, Nat.lt_succ_of_le hk⟩ := rfl
@@ -764,8 +765,8 @@ theorem norm_givensTrackPath_conj_sub [PartialOrder D] [StarOrderedRing D]
     (hosc : ∀ t₁ t₂ : I, |(N : ℝ) * (t₁ : ℝ) - (N : ℝ) * (t₂ : ℝ)| ≤ 1 → ‖x t₁ - x t₂‖ ≤ δ)
     (t : I) :
     let grid : Fin (N + 1) → I := fun i ↦
-      ⟨(i.1 : ℝ) / (N : ℝ), by positivity,
-        div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.2) (Nat.cast_nonneg N)⟩
+      ⟨(i.val : ℝ) / (N : ℝ), by positivity,
+        div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (Nat.cast_nonneg N)⟩
     ‖(givensTrackPath hN hs t : D) *
         (∑ i : Fin (N + 1), x (grid i) * (s i * star (s i))) *
         star (givensTrackPath hN hs t : D) -
@@ -775,7 +776,7 @@ theorem norm_givensTrackPath_conj_sub [PartialOrder D] [StarOrderedRing D]
   -- Locate subinterval `k < N` with `k ≤ N * t ≤ k + 1`
   obtain ⟨k, hk, ht1, ht2⟩ : ∃ k : ℕ, ∃ _ : k < N,
       (k : ℝ) ≤ (N : ℝ) * (t : ℝ) ∧ (N : ℝ) * (t : ℝ) ≤ (k : ℝ) + 1 := by
-    have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.2.1
+    have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.property.1
     by_cases h1 : (t : ℝ) = 1
     · refine ⟨N - 1, Nat.sub_lt hN zero_lt_one, ?_, ?_⟩
       · have hsub : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
@@ -784,7 +785,7 @@ theorem norm_givensTrackPath_conj_sub [PartialOrder D] [StarOrderedRing D]
       · have hsub : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
           rw [Nat.cast_sub (Nat.one_le_of_lt hN)]; simp
         rw [h1, mul_one, hsub]; linarith
-    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+    · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
       let k := Nat.floor ((N : ℝ) * (t : ℝ))
       have hk : k < N := (Nat.floor_lt hNt_nn).mpr
         (mul_lt_of_lt_one_right (Nat.cast_pos.mpr hN) ht_lt)
@@ -801,7 +802,7 @@ theorem norm_givensTrackPath_conj_sub [PartialOrder D] [StarOrderedRing D]
       (star (givensStepProd hs k hk.le : D) * star (R : D)) =
       (R : D) * (x (grid ⟨k, Nat.lt_succ_of_le hk.le⟩) * (s 0 * star (s 0)) +
         ∑ j : Fin N,
-          (if j.1 < k then x (grid ⟨j.1, Nat.lt_succ_of_lt j.2⟩) else x (grid j.succ)) *
+          (if j.val < k then x (grid ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩) else x (grid j.succ)) *
             (s j.succ * star (s j.succ))) * star (R : D) := by
     calc (R : D) * (givensStepProd hs k hk.le : D) *
           (∑ i : Fin (N + 1), x (grid i) * (s i * star (s i))) *
@@ -813,7 +814,7 @@ theorem norm_givensTrackPath_conj_sub [PartialOrder D] [StarOrderedRing D]
   rw [hrew]
   -- Split off `kFin` from `Fin N`, isolate orthogonal blocks `p_0 + p_{k+1}` and `p_j` (`j ≠ k`)
   let y_rest : Fin N → D := fun j ↦
-    (if j.1 < k then x (grid ⟨j.1, Nat.lt_succ_of_lt j.2⟩) else x (grid j.succ))
+    (if j.val < k then x (grid ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩) else x (grid j.succ))
   have hsplit_lhs : ∑ j : Fin N, y_rest j * (s j.succ * star (s j.succ)) =
       x (grid kFin.succ) * (s kFin.succ * star (s kFin.succ)) +
       ∑ j ∈ Finset.univ.erase kFin, y_rest j * (s j.succ * star (s j.succ)) := by
@@ -1119,7 +1120,8 @@ theorem norm_givensTrackPath_conj_sub [PartialOrder D] [StarOrderedRing D]
         split_ifs with hjk
         · apply hosc
           have hNne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hN)
-          change |(N : ℝ) * ((j.1 : ℝ) / (N : ℝ)) - (N : ℝ) * (((j.1 + 1 : ℕ) : ℝ) / (N : ℝ))| ≤ 1
+          change |(N : ℝ) * ((j.val : ℝ) / (N : ℝ)) - (N : ℝ) * (((j.val +
+              1 : ℕ) : ℝ) / (N : ℝ))| ≤ 1
           rw [mul_div_cancel₀ _ hNne, mul_div_cancel₀ _ hNne]
           push_cast; norm_num
         · simp [hδ]

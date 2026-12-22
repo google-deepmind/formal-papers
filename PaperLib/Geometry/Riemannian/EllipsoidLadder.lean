@@ -15,6 +15,12 @@ establishing commutators, the angular-momentum Casimir identity, Gaussian/sphere
 `L²` orthonormality and spanning of `MvPolynomial.sphericalHarmonicLpSubmodule (Fin 3) l` for the
 perturbative spectral analysis of ellipsoids (S. Eswarathasan and T. Kolokolnikov, *IMA J. Appl.
 Math.* **87**(1), 20--49, 2022, DOI `10.1093/imamat/hxab045`).
+
+## References
+
+* Anandateertha Mangasuli, Aditya Tiwari, *On the eigenvalues of the Laplacian on ellipsoids
+  obtained as perturbation of unit sphere*, arXiv:2201.07015 (2022) (source licensed under CC0
+  1.0).
 -/
 @[expose] public section
 noncomputable section
@@ -453,20 +459,20 @@ private def cSphereInner : MvPolynomial (Fin 3) ℂ →ₗ⋆[ℂ] MvPolynomial 
         (reMvPoly Q) : ℂ)) * (-Complex.I_sq)
 private theorem cSphereInner_eq_integral (P Q : MvPolynomial (Fin 3) ℂ) :
     cSphereInner P Q = ∫ u : UnitSphereTwo,
-        star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) Q
+        star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.val i : ℂ)) Q
         ∂sphMeas := by
   have hpt :
-      (fun u : UnitSphereTwo ↦ star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P) * eval (fun i : Fin 3 ↦
-        (u.1 i : ℂ)) Q) = fun u ↦ (((sphereEval (reMvPoly P) u * sphereEval (reMvPoly Q) u +
+      (fun u : UnitSphereTwo ↦ star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P) * eval (fun i : Fin 3 ↦
+        (u.val i : ℂ)) Q) = fun u ↦ (((sphereEval (reMvPoly P) u * sphereEval (reMvPoly Q) u +
         sphereEval (imMvPoly P) u * sphereEval (imMvPoly Q) u : ℝ) : ℂ) + ((sphereEval (reMvPoly P)
         u * sphereEval (imMvPoly Q) u - sphereEval (imMvPoly P) u * sphereEval (reMvPoly Q) u : ℝ) :
         ℂ) * Complex.I) := funext fun u ↦ by
-      rw [eval_ofReal_eq_re_add_I_im u.1 P, eval_ofReal_eq_re_add_I_im u.1 Q, Complex.star_def]
+      rw [eval_ofReal_eq_re_add_I_im u.val P, eval_ofReal_eq_re_add_I_im u.val Q, Complex.star_def]
       simp only [sphereEval_apply]
       simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.ofReal_add,
         Complex.ofReal_sub, Complex.ofReal_mul]
       linear_combination
-        (eval u.1 (imMvPoly P) : ℂ) * (eval u.1 (imMvPoly Q) : ℂ) * (-Complex.I_sq)
+        (eval u.val (imMvPoly P) : ℂ) * (eval u.val (imMvPoly Q) : ℂ) * (-Complex.I_sq)
   have hi1 :
       Integrable (fun u : UnitSphereTwo ↦ ((sphereEval (reMvPoly P) u * sphereEval (reMvPoly Q) u +
         sphereEval (imMvPoly P) u * sphereEval (imMvPoly Q) u : ℝ) : ℂ)) sphMeas :=
@@ -481,12 +487,14 @@ private theorem cSphereInner_eq_integral (P Q : MvPolynomial (Fin 3) ℂ) :
     integral_sub (integrable_sphereEval_mul _ _) (integrable_sphereEval_mul _ _)]
   rfl
 private theorem re_cSphereInner_self (P : MvPolynomial (Fin 3) ℂ) :
-    (cSphereInner P P).re = ∫ u : UnitSphereTwo, ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P‖ ^ 2 ∂sphMeas
+    (cSphereInner P P).re =
+        ∫ u : UnitSphereTwo, ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P‖ ^ 2 ∂sphMeas
       := by
   rw [cSphereInner_eq_integral]
   simp_rw [show ∀ u : UnitSphereTwo,
-      star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P = ((‖eval
-        (fun i : Fin 3 ↦ (u.1 i : ℂ)) P‖ ^ 2 : ℝ) : ℂ)
+      star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P =
+          ((‖eval
+        (fun i : Fin 3 ↦ (u.val i : ℂ)) P‖ ^ 2 : ℝ) : ℂ)
     from fun u ↦ by rw [Complex.star_def, mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]]
   rw [integral_complex_ofReal, Complex.ofReal_re]
 private theorem integrable_eval_exp_fin3 (R : MvPolynomial (Fin 3) ℝ) :
@@ -563,7 +571,8 @@ private theorem gInt_homog_eq {d₁ d₂ : ℕ} {A B : MvPolynomial (Fin 3) ℝ}
 /-- Kelvin--Gaussian sphere adjointness for `R ∈ harmonicSubmodule (l + 1)` and `P ∈ H_l`. -/
 theorem integral_harmonic_mul_coord_mul (l : ℕ) (a : Fin 3) {R P : MvPolynomial (Fin 3) ℝ}
     (hR : R ∈ harmonicSubmodule (Fin 3) ℝ (l + 1)) (hP : P ∈ harmonicSubmodule (Fin 3) ℝ l) :
-    ∫ u : UnitSphereTwo, sphereEval R u * (u.1 a * sphereEval P u) ∂sphMeas = (2 * (l : ℝ) + 3)⁻¹ *
+    ∫ u : UnitSphereTwo, sphereEval R u * (u.val a * sphereEval P u) ∂sphMeas =
+        (2 * (l : ℝ) + 3)⁻¹ *
       ∫ u : UnitSphereTwo, sphereEval (pderiv a R) u * sphereEval P u ∂sphMeas := by
   obtain ⟨hRhom, _⟩ := mem_harmonicSubmodule_iff.mp hR
   obtain ⟨hPhom, hPΔ⟩ := mem_harmonicSubmodule_iff.mp hP
@@ -588,7 +597,8 @@ theorem integral_harmonic_mul_coord_mul (l : ℕ) (a : Fin 3) {R P : MvPolynomia
   have hrel : (2 * (l : ℝ) + 3) * rSphereInner R (X a * P) = rSphereInner (pderiv a R) P :=
     mul_left_cancel₀ (mul_pos sphVol_pos hΓpos).ne' (by linarith)
   have heq :
-      (∫ u : UnitSphereTwo, sphereEval R u * (u.1 a * sphereEval P u) ∂sphMeas) = rSphereInner R (X
+      (∫ u : UnitSphereTwo, sphereEval R u * (u.val a * sphereEval P u) ∂sphMeas) =
+          rSphereInner R (X
         a * P) := integral_congr_ae (.of_forall fun _ ↦ by simp [sphereEval_apply])
   rw [heq]
   change rSphereInner R (X a * P) = (2 * (l : ℝ) + 3)⁻¹ * rSphereInner (pderiv a R) P
@@ -654,13 +664,15 @@ private theorem cSphereInner_angMomPoly (a b : Fin 3) (P Q : MvPolynomial (Fin 3
 /-- `L²(uniformSphereMeasure)` adjointness of `(L_+, L_-)` and self-adjointness of `L_z`. -/
 theorem integral_conj_mul_ladder (P Q : MvPolynomial (Fin 3) ℂ) :
     (∫ u : UnitSphereTwo,
-        star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.1 i : ℂ))
+        star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.val i : ℂ))
           (ladderPlusPoly Q) ∂sphMeas) = (∫ u : UnitSphereTwo,
-        star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (ladderMinusPoly P)) * eval (fun i : Fin 3 ↦ (u.1 i
+        star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (ladderMinusPoly P)) * eval (fun i : Fin 3 ↦
+            (u.val i
           : ℂ)) Q ∂sphMeas) ∧ (∫ u : UnitSphereTwo,
-        star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.1 i : ℂ))
+        star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) P) * eval (fun i : Fin 3 ↦ (u.val i : ℂ))
           (ladderZPoly Q) ∂sphMeas) = ∫ u : UnitSphereTwo,
-        star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (ladderZPoly P)) * eval (fun i : Fin 3 ↦ (u.1 i :
+        star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (ladderZPoly P)) * eval (fun i : Fin 3 ↦
+            (u.val i :
           ℂ)) Q ∂sphMeas := by
   simp_rw [← cSphereInner_eq_integral]
   refine ⟨?_, ?_⟩
@@ -680,7 +692,8 @@ theorem integral_conj_mul_ladder (P Q : MvPolynomial (Fin 3) ℂ) :
 /-- `L²(uniformSphereMeasure)` orthogonality of `solidHarmPoly l k₁` and `solidHarmPoly l k₂`. -/
 theorem integral_conj_solidHarmPoly_mul_eq_zero_of_ne (l : ℕ) {k₁ k₂ : ℕ} (hne : k₁ ≠ k₂) :
     ∫ u : UnitSphereTwo,
-        star (eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l k₁)) * eval (fun i : Fin 3 ↦ (u.1
+        star (eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l k₁)) * eval (fun i : Fin 3 ↦
+            (u.val
           i : ℂ)) (solidHarmPoly l k₂) ∂sphMeas = 0 := by
   rw [← cSphereInner_eq_integral]
   have hadj :
@@ -697,13 +710,15 @@ theorem integral_conj_solidHarmPoly_mul_eq_zero_of_ne (l : ℕ) {k₁ k₂ : ℕ
       (sub_ne_zero.mpr (Nat.cast_injective.ne hne))
 /-- Exact `L²(uniformSphereMeasure)` squared norm at `k = 0`, step `k → k + 1`, and positivity. -/
 theorem integral_norm_sq_solidHarmPoly (l k : ℕ) :
-    (∫ u : UnitSphereTwo, ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l 0)‖ ^ 2 ∂sphMeas) =
+    (∫ u : UnitSphereTwo, ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l 0)‖ ^ 2 ∂sphMeas) =
       (∏ r ∈ Finset.range l, (2 * ((r : ℝ) + 1)) / (2 * ((r : ℝ) + 1) + 1)) ∧ (∫ u : UnitSphereTwo,
-        ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l (k + 1))‖ ^ 2 ∂sphMeas) = ((k : ℝ) + 1)
+        ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l (k + 1))‖ ^ 2 ∂sphMeas) =
+            ((k : ℝ) + 1)
           * (2 * (l : ℝ) - (k : ℝ)) * (∫ u : UnitSphereTwo,
-          ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas) ∧ (k ≤ 2 * l → 0 <
+          ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas) ∧
+              (k ≤ 2 * l → 0 <
             ∫ u : UnitSphereTwo,
-        ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas) := by
+        ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas) := by
   have hcX (m : ℕ) (a : Fin 3) {R P : MvPolynomial (Fin 3) ℂ}
       (hR : reMvPoly R ∈ harmonicSubmodule (Fin 3) ℝ (m + 1) ∧ imMvPoly R ∈ harmonicSubmodule (Fin
         3) ℝ (m + 1))
@@ -725,7 +740,8 @@ theorem integral_norm_sq_solidHarmPoly (l k : ℕ) :
     simp only [Complex.ofReal_add, Complex.ofReal_sub, Complex.ofReal_mul]
     ring
   have hz (m : ℕ) :
-      (∫ u : UnitSphereTwo, ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly m 0)‖ ^ 2 ∂sphMeas) =
+      (∫ u : UnitSphereTwo, ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ))
+          (solidHarmPoly m 0)‖ ^ 2 ∂sphMeas) =
         ∏ r ∈ Finset.range m, (2 * ((r : ℝ) + 1)) / (2 * ((r : ℝ) + 1) + 1) := by
     induction m with
     | zero => simp
@@ -761,9 +777,10 @@ theorem integral_norm_sq_solidHarmPoly (l k : ℕ) :
       ring
   have hs (j : ℕ) :
       (∫ u : UnitSphereTwo,
-          ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l (j + 1))‖ ^ 2 ∂sphMeas) = ((j : ℝ) +
+          ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l (j + 1))‖ ^ 2 ∂sphMeas) =
+              ((j : ℝ) +
             1) * (2 * (l : ℝ) - (j : ℝ)) * ∫ u : UnitSphereTwo,
-            ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l j)‖ ^ 2 ∂sphMeas := by
+            ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l j)‖ ^ 2 ∂sphMeas := by
     rw [← re_cSphereInner_self, ← re_cSphereInner_self]
     have hadj :
         cSphereInner (solidHarmPoly l j) (ladderPlusPoly (solidHarmPoly l (j + 1))) = cSphereInner
@@ -786,14 +803,14 @@ theorem integral_norm_sq_solidHarmPoly (l k : ℕ) :
     exact mul_pos (mul_pos (by positivity) (by linarith)) (ih (by omega))
 /-- `L²(uniformSphereMeasure)` norm of `solidHarmPoly l k`. -/
 def solidHarmNorm (l k : ℕ) : ℝ := Real.sqrt (∫ u : UnitSphereTwo,
-    ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas)
+    ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas)
 /-- Definitional unfolding of `solidHarmNorm`. -/
 theorem solidHarmNorm_def (l k : ℕ) :
     solidHarmNorm l k = Real.sqrt (∫ u : UnitSphereTwo,
-        ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas) := rfl
+        ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas) := rfl
 @[scoped simp] private theorem solidHarmNorm_sq (l k : ℕ) :
     solidHarmNorm l k ^ 2 = ∫ u : UnitSphereTwo,
-        ‖eval (fun i : Fin 3 ↦ (u.1 i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas := Real.sq_sqrt
+        ‖eval (fun i : Fin 3 ↦ (u.val i : ℂ)) (solidHarmPoly l k)‖ ^ 2 ∂sphMeas := Real.sq_sqrt
           (integral_nonneg fun _ ↦ sq_nonneg _)
 private theorem solidHarmNorm_pos {l k : ℕ} (hk : k ≤ 2 * l) : 0 < solidHarmNorm l k :=
   Real.sqrt_pos.mpr ((integral_norm_sq_solidHarmPoly l k).2.2 hk)
@@ -1010,7 +1027,7 @@ theorem eval_xyRotEquiv_solidHarmPoly (l k : ℕ) (θ : ℝ) (x : EllipsoidAmbie
           ite_eq_right (by omega : (1 : Fin 3) ≠ 0), ite_eq_left rfl, Complex.exp_mul_I,
           ← Complex.ofReal_cos, ← Complex.ofReal_sin, map_add, map_mul]
         linear_combination (-C (Real.sin θ : ℂ) * X 1) * C_I_pow_add_one
-      rw [hbase, mul_pow, ← map_pow, ← Complex.exp_nat_mul]
+      rw [hbase, mul_pow, ← map_pow, ← Complex.exp_natCast_mul]
       exact congrArg (fun z ↦ C (Complex.exp z) * _) (by ring)
     | succ k ih =>
       rw [solidHarmPoly_succ, hLm, ih]
@@ -1185,20 +1202,25 @@ theorem sphereEval_realHarm_yReflect (l m : ℕ) (u : UnitSphereTwo) :
     sphereEval (realHarmCos l m) (coordReflectionSphereIsometry 1 u) = sphereEval (realHarmCos l m)
       u ∧ sphereEval (realHarmSin l m) (coordReflectionSphereIsometry 1 u) = -sphereEval
       (realHarmSin l m) u := by
-  set v : EllipsoidAmbient := (coordReflectionSphereIsometry 1 u : UnitSphereTwo).1
+  set v : EllipsoidAmbient := (coordReflectionSphereIsometry 1 u : UnitSphereTwo).val
   have hpt :
-      (fun i : Fin 3 ↦ (v i : ℂ)) = fun i : Fin 3 ↦ ((if i = 1 then -u.1 1 else u.1 i : ℝ) : ℂ) :=
+      (fun i : Fin 3 ↦ (v i : ℂ)) = fun i : Fin 3 ↦ ((if i =
+          1 then -u.val 1 else u.val i : ℝ) : ℂ) :=
         funext fun i ↦ by simp [v]
-  have hev := eval_yReflect_solidHarmPoly l (l - m) u.1
-  rw [← hpt, eval_ofReal_eq_re_add_I_im v, eval_ofReal_eq_re_add_I_im u.1, Complex.star_def] at hev
-  have hre : eval v (reMvPoly (solidHarmPoly l (l - m))) = eval u.1 (reMvPoly (solidHarmPoly l (l -
+  have hev := eval_yReflect_solidHarmPoly l (l - m) u.val
+  rw [← hpt, eval_ofReal_eq_re_add_I_im v, eval_ofReal_eq_re_add_I_im u.val,
+    Complex.star_def] at hev
+  have hre : eval v (reMvPoly (solidHarmPoly l (l - m))) =
+      eval u.val (reMvPoly (solidHarmPoly l (l -
     m))) := by
     simpa using congrArg Complex.re hev
-  have him : eval v (imMvPoly (solidHarmPoly l (l - m))) = -eval u.1 (imMvPoly (solidHarmPoly l (l -
+  have him : eval v (imMvPoly (solidHarmPoly l (l - m))) =
+      -eval u.val (imMvPoly (solidHarmPoly l (l -
     m))) := by
     simpa using congrArg Complex.im hev
   rw [realHarmCos_eq_smul, realHarmSin_eq_smul]
-  simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul, sphereEval_apply]
+  simp only [map_smul, smul_apply, smul_eq_mul, sphereEval_apply, Algebra.algebraMap_self,
+    RingHom.id_apply]
   exact ⟨congrArg (cosFactor l m * ·) hre, by rw [him, mul_neg]⟩
 /-- Ambient `xy`-rotation equivariance of `realHarmCos l 0`, `realHarmCos l m`, `realHarmSin l m`.
 -/
@@ -1209,33 +1231,36 @@ theorem sphereEval_realHarm_xyRot (l m : ℕ) (θ : ℝ) (u : UnitSphereTwo) :
       sphereEval (realHarmSin l m) ((xyRotEquiv θ).unitSphereEquiv u) = Real.sin ((m : ℝ) * θ) *
       sphereEval (realHarmCos l m) u + Real.cos ((m : ℝ) * θ) * sphereEval (realHarmSin l m) u := by
   set v : UnitSphereTwo := (xyRotEquiv θ).unitSphereEquiv u
-  have hv : (v : EllipsoidAmbient) = xyRotEquiv θ u.1 := by simp [v]
+  have hv : (v : EllipsoidAmbient) = xyRotEquiv θ u.val := by simp [v]
   have h0 : sphereEval (realHarmCos l 0) v = sphereEval (realHarmCos l 0) u := by
-    have h := eval_xyRotEquiv_solidHarmPoly l l θ u.1
+    have h := eval_xyRotEquiv_solidHarmPoly l l θ u.val
     rw [sub_self, Int.cast_zero, zero_mul, zero_mul, Complex.exp_zero, one_mul, ← hv,
-      eval_ofReal_eq_re_add_I_im v.1, eval_ofReal_eq_re_add_I_im u.1] at h
-    have hre : eval v.1 (reMvPoly (solidHarmPoly l l)) = eval u.1 (reMvPoly (solidHarmPoly l l)) :=
+      eval_ofReal_eq_re_add_I_im v.val, eval_ofReal_eq_re_add_I_im u.val] at h
+    have hre : eval v.val (reMvPoly (solidHarmPoly l l)) =
+        eval u.val (reMvPoly (solidHarmPoly l l)) :=
       by
       simpa using congrArg Complex.re h
     rw [realHarmCos, ite_eq_right (Nat.not_lt_zero l), ite_eq_left rfl]
-    simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul, sphereEval_apply, hre]
+    simp only [map_smul, smul_apply, smul_eq_mul, sphereEval_apply, Algebra.algebraMap_self,
+      RingHom.id_apply, hre]
   refine ⟨h0, ?_⟩
   by_cases hlm : l < m
   · simp [realHarmCos, realHarmSin, hlm]
   rcases eq_or_ne m 0 with rfl | hm0
   · simp [h0, realHarmSin]
-  have h := eval_xyRotEquiv_solidHarmPoly l (l - m) θ u.1
+  have h := eval_xyRotEquiv_solidHarmPoly l (l - m) θ u.val
   rw [show ((l : ℤ) - ((l - m : ℕ) : ℤ)) = (m : ℤ) by omega, Int.cast_natCast,
     ← Complex.ofReal_natCast, ← Complex.ofReal_mul, Complex.exp_mul_I, ← Complex.ofReal_cos,
-    ← Complex.ofReal_sin, ← hv, eval_ofReal_eq_re_add_I_im v.1,
-    eval_ofReal_eq_re_add_I_im u.1] at h
+    ← Complex.ofReal_sin, ← hv, eval_ofReal_eq_re_add_I_im v.val,
+    eval_ofReal_eq_re_add_I_im u.val] at h
   have hre := congrArg Complex.re h
   have him := congrArg Complex.im h
   simp only [Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.ofReal_re,
     Complex.ofReal_im, Complex.I_re, Complex.I_im, mul_zero, mul_one, add_zero, zero_add,
     sub_zero] at hre him
   rw [realHarmCos, ite_eq_right hlm, ite_eq_right hm0, realHarmSin, ite_eq_right (by omega)]
-  simp only [map_smul, ContinuousMap.smul_apply, smul_eq_mul, sphereEval_apply, hre, him]
+  simp only [map_smul, smul_apply, smul_eq_mul, sphereEval_apply, Algebra.algebraMap_self,
+    RingHom.id_apply, hre, him]
   exact ⟨by ring, by ring⟩
 private theorem cSphereInner_map_conj_pos {l m₁ m₂ : ℕ} (hm₁ : m₁ ≤ l) (hm₂ : m₂ ≤ l)
     (hpos : 0 < m₁ + m₂) :
@@ -1299,48 +1324,49 @@ theorem integral_realHarm_orthonormal (l m₁ m₂ : ℕ) :
 -/
 def realHarmLp (l : ℕ) (j : Fin (2 * l + 1)) : sphericalHarmonicLpSubmodule (Fin 3) l :=
   sphericalHarmonicEquivLp l
-    (if j.1 ≤ l then
-      ⟨sphereEval (realHarmCos l j.1),
-        sphereEval_mem_sphericalHarmonicSubmodule (realHarm_mem_harmonicSubmodule l j.1).1⟩
+    (if j.val ≤ l then
+      ⟨sphereEval (realHarmCos l j.val),
+        sphereEval_mem_sphericalHarmonicSubmodule (realHarm_mem_harmonicSubmodule l j.val).1⟩
     else
-      ⟨sphereEval (realHarmSin l (j.1 - l)),
-        sphereEval_mem_sphericalHarmonicSubmodule (realHarm_mem_harmonicSubmodule l (j.1 - l)).2⟩)
+      ⟨sphereEval (realHarmSin l (j.val - l)),
+        sphereEval_mem_sphericalHarmonicSubmodule (realHarm_mem_harmonicSubmodule l (j.val - l)).2⟩)
 /-- Definitional unfolding of `realHarmLp`. -/
 theorem realHarmLp_apply (l : ℕ) (j : Fin (2 * l + 1)) :
     realHarmLp l j = sphericalHarmonicEquivLp l
-        (if j.1 ≤ l then
-          ⟨sphereEval (realHarmCos l j.1),
-            sphereEval_mem_sphericalHarmonicSubmodule (realHarm_mem_harmonicSubmodule l j.1).1⟩
+        (if j.val ≤ l then
+          ⟨sphereEval (realHarmCos l j.val),
+            sphereEval_mem_sphericalHarmonicSubmodule (realHarm_mem_harmonicSubmodule l j.val).1⟩
         else
-          ⟨sphereEval (realHarmSin l (j.1 - l)),
+          ⟨sphereEval (realHarmSin l (j.val - l)),
             sphereEval_mem_sphericalHarmonicSubmodule
-              (realHarm_mem_harmonicSubmodule l (j.1 - l)).2⟩) := rfl
+              (realHarm_mem_harmonicSubmodule l (j.val - l)).2⟩) := rfl
 /-- `L²(uniformSphereMeasure)` orthonormality and spanning of `realHarmLp l`. -/
 theorem orthonormal_and_span_realHarmLp (l : ℕ) :
     Orthonormal ℝ (realHarmLp l) ∧ Submodule.span ℝ (Set.range (realHarmLp l)) = ⊤ := by
   have horth : Orthonormal ℝ (realHarmLp l) := orthonormal_iff_ite.mpr fun i j ↦ by
     rw [realHarmLp, realHarmLp, inner_sphericalHarmonicEquivLp_eq_integral]
-    exact if hi : i.1 ≤ l then if hj : j.1 ≤ l then by
+    exact if hi : i.val ≤ l then if hj : j.val ≤ l then by
       rw [ite_eq_left hi, ite_eq_left hj]
       dsimp only
-      rw [(integral_realHarm_orthonormal l i.1 j.1).2.1 hi hj]
+      rw [(integral_realHarm_orthonormal l i.val j.val).2.1 hi hj]
       exact if hij : i = j then by simp [hij]
         else by rw [ite_eq_right hij, ite_eq_right fun h ↦ hij (Fin.ext h)]
     else by
       rw [ite_eq_left hi, ite_eq_right hj, ite_eq_right fun h : i = j ↦ hj (h ▸ hi)]
-      exact (integral_realHarm_orthonormal l i.1 (j.1 - l)).1
-    else if hj : j.1 ≤ l then by
+      exact (integral_realHarm_orthonormal l i.val (j.val - l)).1
+    else if hj : j.val ≤ l then by
       rw [ite_eq_right hi, ite_eq_left hj, ite_eq_right fun h : i = j ↦ hi (h ▸ hj)]
-      exact (rSphereInner_comm _ _).trans (integral_realHarm_orthonormal l j.1 (i.1 - l)).1
+      exact (rSphereInner_comm _ _).trans (integral_realHarm_orthonormal l j.val (i.val - l)).1
     else by
       rw [ite_eq_right hi, ite_eq_right hj]
       dsimp only
-      have hj2 := j.2
-      have hi2 := i.2
-      rw [(integral_realHarm_orthonormal l (i.1 - l) (j.1 - l)).2.2 (by omega) (by omega) (by omega)
+      have hj2 := j.isLt
+      have hi2 := i.isLt
+      rw [(integral_realHarm_orthonormal l (i.val - l) (j.val -
+          l)).2.2 (by omega) (by omega) (by omega)
         (by omega)]
       exact if hij : i = j then by simp [hij] else by
-        have hne : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
+        have hne : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
         rw [ite_eq_right hij, ite_eq_right (by omega)]
   refine ⟨horth, Submodule.eq_top_of_finrank_eq ?_⟩
   rw [finrank_span_eq_card horth.linearIndependent, Fintype.card_fin,

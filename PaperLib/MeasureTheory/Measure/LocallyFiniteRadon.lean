@@ -51,6 +51,12 @@ choice of representing locally finite Borel measures and is $\mathbb{R}$-linear 
   `MeasureTheory.LocallyFiniteRadonMeasure.borelIntegral_eq_of_representing_measures`: uniqueness
   of representing locally finite Borel measures and $\mathbb{R}$-linearity of `borelIntegral` on
   locally compact Hausdorff second-countable spaces.
+
+## References
+
+* Richard De la cruz, Rakib Mondal, Wladimir Neves, *Wave interactions and stability of Riemann
+  solutions for a nonautonomous Chromatography-type system of Langmuir isotherm*,
+  arXiv:2607.29029 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

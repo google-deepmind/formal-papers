@@ -35,6 +35,11 @@ graphs avoiding complement triangles.
   `SimpleGraph.exists_arc_of_subset_cycleFive`,
   `SimpleGraph.edgeRamseyNumber₂_top_three_cliqueUnion_three_two_le`:
   complement $C_5$ structural extraction on `5` vertices and the exact bound $R(K_3, 2 K_3) \le 8$.
+
+## References
+
+* Krit Kanopthamakun, Panupong Vichitkunakorn, *Ramsey numbers of connected 4-clique matchings*,
+  arXiv:2306.08412 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -95,20 +100,20 @@ theorem cliqueUnion_const_isContained_iff {V : Type*} {G : SimpleGraph V} {m r :
     classical
     have heqv : ∀ i : Fin m, Fin r ≃ S i := fun i ↦
       (Fintype.equivFinOfCardEq (by simp [(hcl i).card_eq])).symm
-    let φ : (Σ _ : Fin m, Fin r) → V := fun p ↦ (heqv p.1 p.2).1
+    let φ : (Σ _ : Fin m, Fin r) → V := fun p ↦ (heqv p.1 p.2).val
     have hφ_inj : Function.Injective φ := by
       rintro ⟨i, x⟩ ⟨j, y⟩ hxy
       by_cases hij : i = j
       · subst hij
         exact congrArg (Sigma.mk i) ((heqv i).injective (Subtype.ext hxy))
-      · have hEq : (heqv i x).1 = (heqv j y).1 := hxy
-        exact absurd (hEq ▸ (heqv j y).2)
-          (Finset.disjoint_left.mp (hdisj hij) (heqv i x).2)
+      · have hEq : (heqv i x).val = (heqv j y).val := hxy
+        exact absurd (hEq ▸ (heqv j y).property)
+          (Finset.disjoint_left.mp (hdisj hij) (heqv i x).property)
     refine ⟨⟨⟨φ, fun {u v} huv ↦ ?_⟩, hφ_inj⟩⟩
     rcases u with ⟨i, x⟩
     rcases v with ⟨j, y⟩
     rcases cliqueUnion_adj.mp huv with ⟨hne, rfl⟩
-    exact (hcl i).isClique (heqv i x).2 (heqv i y).2
+    exact (hcl i).isClique (heqv i x).property (heqv i y).property
       (fun h ↦ hne (congrArg (Sigma.mk i) ((heqv i).injective (Subtype.ext h))))
 
 /-- Every simple graph contains the empty clique union `cliqueUnion (fun _ : Fin 0 ↦ r)`. -/
@@ -160,9 +165,11 @@ theorem cliqueUnion_const_isContained_induce_union {V : Type*} {G : SimpleGraph 
   rcases h₁ with ⟨S₁, hcl₁, hd₁⟩
   rcases h₂ with ⟨S₂, hcl₂, hd₂⟩
   let embL : s ↪ ↑(s ∪ t) :=
-    ⟨fun x ↦ ⟨x.1, Or.inl x.2⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↑(s ∪ t) ↦ z.1) h)⟩
+    ⟨fun x ↦ ⟨x.val, Or.inl x.property⟩, fun _ _ h ↦ Subtype.ext (congrArg
+        (fun z : ↑(s ∪ t) ↦ z.val) h)⟩
   let embR : t ↪ ↑(s ∪ t) :=
-    ⟨fun x ↦ ⟨x.1, Or.inr x.2⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun z : ↑(s ∪ t) ↦ z.1) h)⟩
+    ⟨fun x ↦ ⟨x.val, Or.inr x.property⟩, fun _ _ h ↦ Subtype.ext (congrArg
+        (fun z : ↑(s ∪ t) ↦ z.val) h)⟩
   let S : Fin (k₁ + k₂) → Finset ↑(s ∪ t) :=
     Fin.addCases (fun i ↦ (S₁ i).map embL) (fun j ↦ (S₂ j).map embR)
   refine ⟨S, fun a ↦ ?_, fun a b hab ↦ ?_⟩
@@ -195,7 +202,7 @@ theorem cliqueUnion_const_isContained_induce_union {V : Type*} {G : SimpleGraph 
         simp only [S, Fin.addCases_left, Fin.addCases_right, Finset.mem_map] at hu₁ hu₂
         obtain ⟨u₁, _, rfl⟩ := hu₁
         obtain ⟨u₂, _, hEq⟩ := hu₂
-        exact Set.disjoint_left.mp hdisj u₁.2 (congrArg Subtype.val hEq ▸ u₂.2)
+        exact Set.disjoint_left.mp hdisj u₁.property (congrArg Subtype.val hEq ▸ u₂.property)
     · refine Fin.addCases
         (motive := fun b ↦ Fin.natAdd k₁ i ≠ b → Disjoint (S (Fin.natAdd k₁ i)) (S b))
         (fun j _ ↦ ?_) (fun j hij ↦ ?_) b
@@ -204,7 +211,7 @@ theorem cliqueUnion_const_isContained_induce_union {V : Type*} {G : SimpleGraph 
         simp only [S, Fin.addCases_left, Fin.addCases_right, Finset.mem_map] at hu₁ hu₂
         obtain ⟨u₁, _, rfl⟩ := hu₁
         obtain ⟨u₂, _, hEq⟩ := hu₂
-        exact Set.disjoint_left.mp hdisj u₂.2 (congrArg Subtype.val hEq ▸ u₁.2)
+        exact Set.disjoint_left.mp hdisj u₂.property (congrArg Subtype.val hEq ▸ u₁.property)
       · rw [Finset.disjoint_left]
         intro u hu₁ hu₂
         simp only [S, Fin.addCases_right, Finset.mem_map] at hu₁ hu₂
@@ -220,7 +227,8 @@ theorem cliqueUnion_const_isContained_of_isNClique_induce {V : Type*} {G : Simpl
     (hrem : cliqueUnion (fun _ : Fin m ↦ r) ⊑ G.induce ((T : Set V)ᶜ)) :
     cliqueUnion (fun _ : Fin (m + 1) ↦ r) ⊑ G := by
   have hT_ind : (G.induce (T : Set V)).IsNClique r Finset.univ :=
-    ⟨fun u _ v _ huv ↦ hT.isClique u.2 v.2 (fun h ↦ huv (Subtype.ext h)), by simp [hT.card_eq]⟩
+    ⟨fun u _ v _ huv ↦ hT.isClique u.property v.property (fun h ↦ huv
+        (Subtype.ext h)), by simp [hT.card_eq]⟩
   have h1 : cliqueUnion (fun _ : Fin 1 ↦ r) ⊑ G.induce (T : Set V) :=
     cliqueUnion_const_isContained_iff.mpr
       ⟨fun _ ↦ Finset.univ, fun _ ↦ hT_ind, fun i j hij ↦ absurd (Subsingleton.elim i j) hij⟩
@@ -293,7 +301,7 @@ theorem exists_isNClique_three_compl_of_subset {V : Type*} {G : SimpleGraph V}
     rw [Fintype.card_fin, isNClique_induce_iff, Finset.map_map] at hcl
     refine ⟨Finset.univ.map (c.toEmbedding.trans (.subtype _)), fun x hx ↦ ?_, hcl⟩
     obtain ⟨i, -, rfl⟩ := Finset.mem_map.mp hx
-    exact (c i).2
+    exact (c i).property
 
 /-- By `R(3, 4) = 9`, every graph on at least `9` vertices contains either a `3`-clique or a
 complement `4`-clique. -/
@@ -355,14 +363,14 @@ private lemma not_isNClique_of_cliqueFree_induce {V : Type*} {G : SimpleGraph V}
     {r : ℕ} (hW : (G.induce (W : Set V)).CliqueFree r) (hUW : U ⊆ W) :
     ¬ G.IsNClique r U := by
   intro hU
-  let emb : U ↪ (W : Set V) := ⟨fun z ↦ ⟨z.1, hUW z.2⟩,
-    fun a b h ↦ Subtype.ext (congrArg (fun z : (W : Set V) ↦ z.1) h)⟩
+  let emb : U ↪ (W : Set V) := ⟨fun z ↦ ⟨z.val, hUW z.property⟩,
+    fun a b h ↦ Subtype.ext (congrArg (fun z : (W : Set V) ↦ z.val) h)⟩
   refine hW (U.attach.map emb) ⟨?_, by simp [hU.card_eq]⟩
   rintro ⟨a, ha⟩ ham ⟨b, hb⟩ hbm hne
   obtain ⟨⟨a', ha'⟩, -, ha_eq⟩ := Finset.mem_map.mp ham
   obtain ⟨⟨b', hb'⟩, -, hb_eq⟩ := Finset.mem_map.mp hbm
-  have ha_eq' : a = a' := (congrArg (fun z : (W : Set V) ↦ z.1) ha_eq).symm
-  have hb_eq' : b = b' := (congrArg (fun z : (W : Set V) ↦ z.1) hb_eq).symm
+  have ha_eq' : a = a' := (congrArg (fun z : (W : Set V) ↦ z.val) ha_eq).symm
+  have hb_eq' : b = b' := (congrArg (fun z : (W : Set V) ↦ z.val) hb_eq).symm
   exact hU.isClique (ha_eq' ▸ ha') (hb_eq' ▸ hb') (fun h ↦ hne (Subtype.ext h))
 
 /-- In a triangle-free graph `G`, any `5`-element subset `W` whose complement induces a
@@ -721,9 +729,9 @@ theorem edgeRamseyNumber₂_top_three_cliqueUnion_three_two_le :
   rcases hno with ⟨hG, hno_Gc⟩
   obtain ⟨T, -, hT⟩ := exists_isNClique_three_compl_of_subset hG (S := Finset.univ) (by simp)
   let eT : Fin 3 ≃ T := (Fintype.equivFinOfCardEq (by simp [hT.card_eq])).symm
-  let t : Fin 3 → Fin 8 := fun i ↦ (eT i).1
+  let t : Fin 3 → Fin 8 := fun i ↦ (eT i).val
   have ht_inj : Function.Injective t := fun i j h ↦ eT.injective (Subtype.ext h)
-  have ht_mem : ∀ i, t i ∈ T := fun i ↦ (eT i).2
+  have ht_mem : ∀ i, t i ∈ T := fun i ↦ (eT i).property
   have ht_adj : ∀ {i j : Fin 3}, i ≠ j → Gᶜ.Adj (t i) (t j) := fun {i j} hij ↦
     hT.isClique (ht_mem i) (ht_mem j) (ht_inj.ne hij)
   let W : Finset (Fin 8) := Finset.univ \ T

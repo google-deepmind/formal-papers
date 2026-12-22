@@ -185,9 +185,9 @@ theorem isStarlike_pathGraph {n : ℕ} (hn : n ≠ 0) : (pathGraph n).IsStarlike
   refine ⟨isTree_pathGraph.mpr hn, fun v hv _ _ ↦ ?_⟩
   exfalso; obtain ⟨u₁, u₂, u₃, h1, h2, h3, h12, h13, h23⟩ := hv
   rw [pathGraph_adj] at h1 h2 h3
-  have : u₁.1 ≠ u₂.1 := fun h ↦ h12 (Fin.ext h)
-  have : u₁.1 ≠ u₃.1 := fun h ↦ h13 (Fin.ext h)
-  have : u₂.1 ≠ u₃.1 := fun h ↦ h23 (Fin.ext h); omega
+  have : u₁.val ≠ u₂.val := fun h ↦ h12 (Fin.ext h)
+  have : u₁.val ≠ u₃.val := fun h ↦ h13 (Fin.ext h)
+  have : u₂.val ≠ u₃.val := fun h ↦ h23 (Fin.ext h); omega
 
 /-- Every star graph `starGraph r` is starlike. -/
 theorem isStarlike_starGraph (r : V) : (starGraph r).IsStarlike := by
@@ -305,7 +305,7 @@ private lemma length_spiderToCenterWalk (arms : ι → ℕ) (i : ι) :
 private lemma mem_support_spiderToCenterWalk (arms : ι → ℕ) (i : ι) :
     ∀ (k : ℕ) (hk : k < arms i) {x : Option (Σ j : ι, Fin (arms j))},
       x ∈ (spiderToCenterWalk arms i k hk).support →
-        x = none ∨ ∃ (m : Fin (arms i)), x = some ⟨i, m⟩ ∧ m.1 ≤ k
+        x = none ∨ ∃ (m : Fin (arms i)), x = some ⟨i, m⟩ ∧ m.val ≤ k
   | 0, hk, x, hx => by
     simp only [spiderToCenterWalk, Walk.support_cons, Walk.support_nil, List.mem_cons,
       List.not_mem_nil, or_false] at hx
@@ -324,7 +324,7 @@ private lemma isPath_spiderToCenterWalk (arms : ι → ℕ) (i : ι) :
   | k + 1, hk => Walk.IsPath.cons (isPath_spiderToCenterWalk arms i k (by omega)) fun hmem ↦ by
     rcases mem_support_spiderToCenterWalk arms i k (by omega) hmem with h | ⟨m, h, hm⟩
     · exact Option.some_ne_none _ h
-    · have : k + 1 = m.1 :=
+    · have : k + 1 = m.val :=
         congrArg Fin.val (eq_of_heq (Sigma.ext_iff.mp (Option.some.inj h)).2 : ⟨k + 1, hk⟩ = m)
       omega
 
@@ -345,7 +345,7 @@ private lemma length_spiderArmSegWalk (arms : ι → ℕ) (i : ι) :
 private lemma mem_support_spiderArmSegWalk (arms : ι → ℕ) (i : ι) :
     ∀ (k d : ℕ) (hkd : k + d < arms i) {x : Option (Σ j : ι, Fin (arms j))},
       x ∈ (spiderArmSegWalk arms i k d hkd).support →
-        ∃ (m : Fin (arms i)), x = some ⟨i, m⟩ ∧ k ≤ m.1 ∧ m.1 ≤ k + d
+        ∃ (m : Fin (arms i)), x = some ⟨i, m⟩ ∧ k ≤ m.val ∧ m.val ≤ k + d
   | k, 0, hkd, x, hx => by
     simp only [spiderArmSegWalk, Walk.support_nil, List.mem_singleton] at hx
     exact ⟨⟨k, by omega⟩, hx, le_rfl, by dsimp; omega⟩
@@ -366,7 +366,7 @@ private lemma isPath_spiderArmSegWalk (arms : ι → ℕ) (i : ι) :
       exact (isPath_spiderArmSegWalk arms i (k + 1) d (by omega)).support_nodup
     · intro hmem; rw [Walk.support_copy] at hmem
       obtain ⟨m, h, h1, _⟩ := mem_support_spiderArmSegWalk arms i (k + 1) d (by omega) hmem
-      have : k = m.1 :=
+      have : k = m.val :=
         congrArg Fin.val (eq_of_heq (Sigma.ext_iff.mp (Option.some.inj h)).2 : ⟨k, by omega⟩ = m)
       omega
 
@@ -375,7 +375,7 @@ is `k.val + 1`. -/
 theorem dist_spiderGraph_some_none (arms : ι → ℕ) (i : ι) (k : Fin (arms i)) :
     (spiderGraph arms).dist (some ⟨i, k⟩) none = k.val + 1 := by
   simpa [length_spiderToCenterWalk] using (isTree_spiderGraph arms).dist_eq_length_of_isPath
-    (isPath_spiderToCenterWalk arms i k.1 k.2)
+    (isPath_spiderToCenterWalk arms i k.val k.isLt)
 
 /-- In `spiderGraph arms`, the distance from the center `none` to `some ⟨i, k⟩` is `k.val + 1`. -/
 theorem dist_spiderGraph_none_some (arms : ι → ℕ) (i : ι) (k : Fin (arms i)) :
@@ -386,13 +386,13 @@ theorem dist_spiderGraph_none_some (arms : ι → ℕ) (i : ι) (k : Fin (arms i
 `l.val - k.val`. -/
 theorem dist_spiderGraph_some_same_of_le (arms : ι → ℕ) (i : ι) {k l : Fin (arms i)}
     (hkl : k ≤ l) : (spiderGraph arms).dist (some ⟨i, k⟩) (some ⟨i, l⟩) = l.val - k.val := by
-  have hkd : k.1 + (l.1 - k.1) < arms i := by omega
-  have heq_end : (some ⟨i, ⟨k.1 + (l.1 - k.1), hkd⟩⟩ : Option (Σ j : ι, Fin (arms j))) =
+  have hkd : k.val + (l.val - k.val) < arms i := by omega
+  have heq_end : (some ⟨i, ⟨k.val + (l.val - k.val), hkd⟩⟩ : Option (Σ j : ι, Fin (arms j))) =
       some ⟨i, l⟩ := by congr 2; ext; dsimp; omega
-  let p := (spiderArmSegWalk arms i k.1 (l.1 - k.1) hkd).copy rfl heq_end
+  let p := (spiderArmSegWalk arms i k.val (l.val - k.val) hkd).copy rfl heq_end
   have hp : p.IsPath := by
     rw [Walk.isPath_def, Walk.support_copy]
-    exact (isPath_spiderArmSegWalk arms i k.1 (l.1 - k.1) hkd).support_nodup
+    exact (isPath_spiderArmSegWalk arms i k.val (l.val - k.val) hkd).support_nodup
   simpa [p, length_spiderArmSegWalk] using (isTree_spiderGraph arms).dist_eq_length_of_isPath hp
 
 /-- In `spiderGraph arms`, the distance between two vertices on the same arm `i` is
@@ -408,17 +408,17 @@ theorem dist_spiderGraph_some_same (arms : ι → ℕ) (i : ι) (k l : Fin (arms
 theorem dist_spiderGraph_some_ne (arms : ι → ℕ) {i j : ι} (hij : i ≠ j)
     (k : Fin (arms i)) (l : Fin (arms j)) :
     (spiderGraph arms).dist (some ⟨i, k⟩) (some ⟨j, l⟩) = k.val + l.val + 2 := by
-  let p₁ := spiderToCenterWalk arms i k.1 k.2
-  let p₂ := (spiderToCenterWalk arms j l.1 l.2).reverse
-  have hp₁ := isPath_spiderToCenterWalk arms i k.1 k.2
-  have hp₂ := (isPath_spiderToCenterWalk arms j l.1 l.2).reverse
+  let p₁ := spiderToCenterWalk arms i k.val k.isLt
+  let p₂ := (spiderToCenterWalk arms j l.val l.isLt).reverse
+  have hp₁ := isPath_spiderToCenterWalk arms i k.val k.isLt
+  have hp₂ := (isPath_spiderToCenterWalk arms j l.val l.isLt).reverse
   have hpath : (p₁.append p₂).IsPath := by
     rw [Walk.isPath_def, Walk.support_append]
     refine List.nodup_append.mpr
       ⟨hp₁.support_nodup, hp₂.support_nodup.tail, fun x hx₁ y hy₂ hxy ↦ ?_⟩
     subst hxy; have hx₂' := List.mem_of_mem_tail hy₂
     rw [Walk.support_reverse, List.mem_reverse] at hx₂'
-    rcases mem_support_spiderToCenterWalk arms j l.1 l.2 hx₂' with rfl | ⟨mj, rfl, _⟩
+    rcases mem_support_spiderToCenterWalk arms j l.val l.isLt hx₂' with rfl | ⟨mj, rfl, _⟩
     · have hnd := hp₂.support_nodup
       cases hsupp : p₂.support with
       | nil => simp [hsupp] at hy₂
@@ -427,7 +427,7 @@ theorem dist_spiderGraph_some_ne (arms : ι → ℕ) {i j : ι} (hij : i ≠ j)
           have := Walk.head_support p₂; simp only [hsupp, List.head_cons] at this; exact this
         subst hhd; rw [hsupp, List.nodup_cons] at hnd; rw [hsupp, List.tail_cons] at hy₂
         exact hnd.1 hy₂
-    · rcases mem_support_spiderToCenterWalk arms i k.1 k.2 hx₁ with h | ⟨mi, h, _⟩
+    · rcases mem_support_spiderToCenterWalk arms i k.val k.isLt hx₁ with h | ⟨mi, h, _⟩
       · exact Option.some_ne_none _ h
       · exact hij (congrArg Sigma.fst (Option.some.inj h)).symm
   have hd : (spiderGraph arms).dist (some ⟨i, k⟩) (some ⟨j, l⟩) = (p₁.append p₂).length :=
@@ -572,13 +572,13 @@ theorem isCaterpillar_spiderGraph_iff [Fintype ι] (arms : ι → ℕ) :
     · rcases u₁ with none | ⟨i₁, k₁⟩; · exact h1.elim
       rcases u₂ with none | ⟨i₂, k₂⟩; · exact h2.elim
       rcases u₃ with none | ⟨i₃, k₃⟩; · exact h3.elim
-      have hk₁ : k₁.1 = 0 := h1; have hk₂ : k₂.1 = 0 := h2; have hk₃ : k₃.1 = 0 := h3
-      have hlen : ∀ {i : ι} {k : Fin (arms i)}, k.1 = 0 →
+      have hk₁ : k₁.val = 0 := h1; have hk₂ : k₂.val = 0 := h2; have hk₃ : k₃.val = 0 := h3
+      have hlen : ∀ {i : ι} {k : Fin (arms i)}, k.val = 0 →
           (spiderGraph arms).IsNonLeaf (some ⟨i, k⟩) →
           i ∈ Finset.univ.filter fun j : ι ↦ 2 ≤ arms j := fun hk hn ↦
         Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           by have := (isNonLeaf_spiderGraph_some_iff arms _ _).mp hn; omega⟩
-      have hne_i : ∀ {a b : ι} {ka : Fin (arms a)} {kb : Fin (arms b)}, ka.1 = 0 → kb.1 = 0 →
+      have hne_i : ∀ {a b : ι} {ka : Fin (arms a)} {kb : Fin (arms b)}, ka.val = 0 → kb.val = 0 →
           (some ⟨a, ka⟩ : Option (Σ j : ι, Fin (arms j))) ≠ some ⟨b, kb⟩ → a ≠ b :=
         fun hka hkb hne heq ↦ hne (by subst heq; congr 2; exact Fin.ext (hka.trans hkb.symm))
       have hgt : 2 < (Finset.univ.filter fun i : ι ↦ 2 ≤ arms i).card :=
@@ -604,7 +604,7 @@ def spiderGraphIsoOfEquiv (e : ι ≃ κ) (arms : κ → ℕ) :
     · simp
     · exact Iff.rfl
     · exact Iff.rfl
-    · change e i₁ = e i₂ ∧ (k₁.1 + 1 = k₂.1 ∨ k₂.1 + 1 = k₁.1) ↔ _
+    · change e i₁ = e i₂ ∧ (k₁.val + 1 = k₂.val ∨ k₂.val + 1 = k₁.val) ↔ _
       simp [e.injective.eq_iff]
 
 @[simp] lemma spiderGraphIsoOfEquiv_apply_none (e : ι ≃ κ) (arms : κ → ℕ) :
@@ -628,7 +628,7 @@ variable {V : Type*}
 private lemma degree_pathGraph_ge_two_of_interior {n : ℕ} (k : Fin n)
     (h0 : 0 < k.val) (hn : k.val + 1 < n) : 2 ≤ (pathGraph n).degree k := by
   rw [← isNonLeaf_iff_two_le_degree, isNonLeaf_iff]
-  refine ⟨⟨k.1 - 1, by omega⟩, ?_, ⟨k.1 + 1, by omega⟩, ?_, ?_⟩
+  refine ⟨⟨k.val - 1, by omega⟩, ?_, ⟨k.val + 1, by omega⟩, ?_, ?_⟩
   · rw [mem_neighborSet, pathGraph_adj]; dsimp; omega
   · rw [mem_neighborSet, pathGraph_adj]; dsimp; omega
   · intro heq; have := congrArg Fin.val heq; dsimp at this; omega
@@ -706,12 +706,12 @@ theorem IsTree.exists_iso_spiderGraph_of_forall_ne_not_isBranchVertex [Finite V]
   let eComp := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT c
   let comp : Fin r ≃ H.ConnectedComponent := eFin.trans eComp
   let toCompl : ↥(G.neighborSet c) → ↥({c}ᶜ : Set V) := fun u ↦
-    ⟨u.1, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj u.2).symm⟩
+    ⟨u.val, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj u.property).symm⟩
   let arms : Fin r → ℕ := fun i ↦ Fintype.card ↥(comp i)
   have hH_acyc : H.IsAcyclic := hT.isAcyclic.induce ({c}ᶜ : Set V)
   have hdegH : ∀ v : ↥({c}ᶜ : Set V), H.degree v ≤ 2 := fun v ↦ by
-    have hG2 : G.degree v.1 ≤ 2 := by
-      have hnb := hc v.1 (Set.mem_compl_singleton_iff.mp v.2)
+    have hG2 : G.degree v.val ≤ 2 := by
+      have hnb := hc v.val (Set.mem_compl_singleton_iff.mp v.property)
       rw [isBranchVertex_iff_three_le_degree] at hnb; omega
     exact le_trans (((Embedding.induce ({c}ᶜ : Set V)).toCopy).degree_le v) hG2
   have hmem_u : ∀ i : Fin r, toCompl (eFin i) ∈ ConnectedComponent.supp (comp i) := fun i ↦
@@ -723,23 +723,23 @@ theorem IsTree.exists_iso_spiderGraph_of_forall_ne_not_isBranchVertex [Finite V]
         (φ ⟨toCompl (eFin i), hmem_u i⟩).val = 0 := fun i ↦ by
     let u := eFin i; let u' := toCompl u
     have hdegC : ∀ v : ↥(comp i), (comp i).toSimpleGraph.degree v ≤ 2 := fun v ↦
-      le_trans (((comp i).toSimpleGraph_hom.toCopy Subtype.val_injective).degree_le v) (hdegH v.1)
+      le_trans (((comp i).toSimpleGraph_hom.toCopy Subtype.val_injective).degree_le v) (hdegH v.val)
     have hdeg_u_le1 : (comp i).toSimpleGraph.degree ⟨u', hmem_u i⟩ ≤ 1 := by
-      have hnb := hc u.1 (G.ne_of_adj u.2).symm
+      have hnb := hc u.val (G.ne_of_adj u.property).symm
       rw [isBranchVertex_iff_three_le_degree] at hnb
       have hle_H : (comp i).toSimpleGraph.degree ⟨u', hmem_u i⟩ ≤ H.degree u' :=
         ((comp i).toSimpleGraph_hom.toCopy Subtype.val_injective).degree_le ⟨u', hmem_u i⟩
-      have hH_lt : H.degree u' + 1 ≤ G.degree u.1 := by
+      have hH_lt : H.degree u' + 1 ≤ G.degree u.val := by
         rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-        have himg : (H.neighborFinset u').image Subtype.val ⊆ (G.neighborFinset u.1).erase c := by
+        have himg : (H.neighborFinset u').image Subtype.val ⊆ (G.neighborFinset u.val).erase c := by
           intro x hx; obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hx
-          exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp y.2,
+          exact Finset.mem_erase.mpr ⟨Set.mem_compl_singleton_iff.mp y.property,
             (G.mem_neighborFinset _ _).mpr ((H.mem_neighborFinset _ _).mp hy)⟩
-        have hc_mem : c ∈ G.neighborFinset u.1 := (G.mem_neighborFinset _ _).mpr u.2.symm
+        have hc_mem : c ∈ G.neighborFinset u.val := (G.mem_neighborFinset _ _).mpr u.property.symm
         have hcard1 := Finset.card_le_card himg
         rw [Finset.card_image_of_injective _ Subtype.val_injective,
           Finset.card_erase_of_mem hc_mem] at hcard1
-        have hpos_deg : 1 ≤ (G.neighborFinset u.1).card := Finset.card_pos.mpr ⟨c, hc_mem⟩; omega
+        have hpos_deg : 1 ≤ (G.neighborFinset u.val).card := Finset.card_pos.mpr ⟨c, hc_mem⟩; omega
       omega
     exact (hH_acyc.isTree_connectedComponent (comp i)).exists_iso_pathGraph_start_zero
       hdegC hdeg_u_le1
@@ -750,11 +750,12 @@ theorem IsTree.exists_iso_spiderGraph_of_forall_ne_not_isBranchVertex [Finite V]
       let v' : ↥({c}ᶜ : Set V) := ⟨v, Set.mem_compl_singleton_iff.mpr hv⟩
       let i : Fin r := comp.symm (H.connectedComponentMk v')
       some ⟨i, φ i ⟨v', by change H.connectedComponentMk v' = comp i; simp [i]⟩⟩
-  let invF : Option (Σ i : Fin r, Fin (arms i)) → V | none => c | some ⟨i, k⟩ => ((φ i).symm k).1.1
+  let invF : Option (Σ i : Fin r, Fin (arms i)) →
+      V | none => c | some ⟨i, k⟩ => ((φ i).symm k).val.val
   have hinv_ne : ∀ (i : Fin r) (k : Fin (arms i)), invF (some ⟨i, k⟩) ≠ c := fun i k ↦
-    Set.mem_compl_singleton_iff.mp ((φ i).symm k).1.2
+    Set.mem_compl_singleton_iff.mp ((φ i).symm k).val.property
   have hinv_comp : ∀ (i : Fin r) (k : Fin (arms i)),
-      H.connectedComponentMk ((φ i).symm k).1 = comp i := fun i k ↦ ((φ i).symm k).2
+      H.connectedComponentMk ((φ i).symm k).val = comp i := fun i k ↦ ((φ i).symm k).property
   have h_c_adj : ∀ (y : V) (hy : y ≠ c),
       (spiderGraph arms).Adj none (toF y) ↔ G.Adj c y := fun y hy ↦ by
     let y' : ↥({c}ᶜ : Set V) := ⟨y, Set.mem_compl_singleton_iff.mpr hy⟩
@@ -766,9 +767,9 @@ theorem IsTree.exists_iso_spiderGraph_of_forall_ne_not_isBranchVertex [Finite V]
     · intro h0
       have hval : φ j ⟨y', hy_mem⟩ = φ j ⟨toCompl (eFin j), hmem_u j⟩ :=
         Fin.ext (h0.trans (hφ0 j).symm)
-      have hy_eq : y = (eFin j).1 :=
-        congrArg (fun z : ↥(comp j) ↦ z.1.1) ((φ j).injective hval)
-      rw [hy_eq]; exact (eFin j).2
+      have hy_eq : y = (eFin j).val :=
+        congrArg (fun z : ↥(comp j) ↦ z.val.val) ((φ j).injective hval)
+      rw [hy_eq]; exact (eFin j).property
     · intro hcy
       let u : ↥(G.neighborSet c) := ⟨y, hcy⟩
       have hj : j = eFin.symm u := comp.injective <| by
@@ -788,7 +789,7 @@ theorem IsTree.exists_iso_spiderGraph_of_forall_ne_not_isBranchVertex [Finite V]
         have hi : comp.symm (H.connectedComponentMk ⟨invF (some ⟨i, k⟩),
             Set.mem_compl_singleton_iff.mpr (hinv_ne i k)⟩) = i := by
           have : (⟨invF (some ⟨i, k⟩), Set.mem_compl_singleton_iff.mpr (hinv_ne i k)⟩ :
-              ↥({c}ᶜ : Set V)) = ((φ i).symm k).1 := Subtype.ext rfl
+              ↥({c}ᶜ : Set V)) = ((φ i).symm k).val := Subtype.ext rfl
           rw [this, hinv_comp i k, Equiv.symm_apply_apply]
         congr 1; refine Sigma.ext hi ?_
         have hsub : ∀ (j : Fin r) (hj : j = i) (hmem :
@@ -811,7 +812,7 @@ theorem IsTree.exists_iso_spiderGraph_of_forall_ne_not_isBranchVertex [Finite V]
         have h_non_c : ∀ {x' y' : ↥({c}ᶜ : Set V)} {i j : Fin r}
             (hx' : x' ∈ (comp i).supp) (hy' : y' ∈ (comp j).supp),
             (i = j ∧ ((φ i ⟨x', hx'⟩).val + 1 = (φ j ⟨y', hy'⟩).val ∨
-              (φ j ⟨y', hy'⟩).val + 1 = (φ i ⟨x', hx'⟩).val)) ↔ G.Adj x'.1 y'.1 :=
+              (φ j ⟨y', hy'⟩).val + 1 = (φ i ⟨x', hx'⟩).val)) ↔ G.Adj x'.val y'.val :=
           fun hx' hy' ↦ ⟨fun ⟨hij, hadj⟩ ↦ by
               subst hij; exact (φ _).map_adj_iff.mp (pathGraph_adj.mpr hadj),
             fun hxy ↦ by
@@ -881,7 +882,7 @@ theorem IsTree.sum_card_connectedComponent_compl_singleton_add_one [Fintype V]
       fun _ ↦ Nat.card_eq_fintype_card
   rw [hsum, ← Fintype.card_sigma]
   let equivSigma : (Σ C : H.ConnectedComponent, ↥(ConnectedComponent.supp C)) ≃ ↥({c}ᶜ : Set V) :=
-    { toFun := fun p ↦ p.2.1, invFun := fun v ↦ ⟨H.connectedComponentMk v, v, rfl⟩
+    { toFun := fun p ↦ p.2.val, invFun := fun v ↦ ⟨H.connectedComponentMk v, v, rfl⟩
       left_inv := fun ⟨C, v, hv⟩ ↦ by have hC : H.connectedComponentMk v = C := hv; subst hC; rfl
       right_inv := fun _ ↦ rfl }
   have hcompl : Fintype.card ↥({c}ᶜ : Set V) = Fintype.card {x : V // x ≠ c} :=
@@ -904,10 +905,10 @@ has at least `2` vertices iff `u` is a non-leaf vertex of `G`. -/
 theorem IsTree.two_le_card_connectedComponent_compl_singleton_iff [Finite V] (hT : G.IsTree)
     (c : V) (u : ↥(G.neighborSet c)) :
     2 ≤ Nat.card ↥(ConnectedComponent.supp
-      (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT c u)) ↔ G.IsNonLeaf u.1 := by
+      (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT c u)) ↔ G.IsNonLeaf u.val := by
   let H := G.induce ({c}ᶜ : Set V)
   let C := TauCeti.IsTree.neighborSetEquivConnectedComponentCompl hT c u
-  let u' : ↥({c}ᶜ : Set V) := ⟨u.1, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj u.2).symm⟩
+  let u' : ↥({c}ᶜ : Set V) := ⟨u.val, Set.mem_compl_singleton_iff.mpr (G.ne_of_adj u.property).symm⟩
   have hu' : u' ∈ ConnectedComponent.supp C :=
     (TauCeti.IsTree.neighborSetEquivConnectedComponentCompl_apply hT c u).symm
   rw [show (2 ≤ Nat.card ↥(ConnectedComponent.supp C)) ↔
@@ -920,9 +921,9 @@ theorem IsTree.two_le_card_connectedComponent_compl_singleton_iff [Finite V] (hT
     cases p with
     | nil => exact absurd rfl hne'
     | @cons _ v' _ huv _ =>
-      exact ⟨c, u.2.symm, v'.1, huv, (Set.mem_compl_singleton_iff.mp v'.2).symm⟩
+      exact ⟨c, u.property.symm, v'.val, huv, (Set.mem_compl_singleton_iff.mp v'.property).symm⟩
   · rintro ⟨a, ha, b, hb, hab⟩
-    obtain ⟨v, huv, hvc⟩ : ∃ v : V, G.Adj u.1 v ∧ v ≠ c := by
+    obtain ⟨v, huv, hvc⟩ : ∃ v : V, G.Adj u.val v ∧ v ≠ c := by
       by_cases hac : a = c
       · exact ⟨b, hb, fun hbc ↦ hab (hac.trans hbc.symm)⟩
       · exact ⟨a, ha, hac⟩
@@ -930,7 +931,7 @@ theorem IsTree.two_le_card_connectedComponent_compl_singleton_iff [Finite V] (hT
     have hv' : v' ∈ ConnectedComponent.supp C :=
       (ConnectedComponent.sound (Adj.reachable (show H.Adj u' v' from huv)).symm).trans hu'
     exact ⟨⟨⟨u', hu'⟩, ⟨v', hv'⟩, fun heq ↦ G.ne_of_adj huv
-      (congrArg (fun z : ↥(ConnectedComponent.supp C) ↦ z.1.1) heq)⟩⟩
+      (congrArg (fun z : ↥(ConnectedComponent.supp C) ↦ z.val.val) heq)⟩⟩
 
 /-- Every finite non-caterpillar tree has a vertex `c` whose deletion leaves at least `3`
 connected components of cardinality at least `2`. -/

@@ -43,16 +43,16 @@ resultant multiplicativity under homogenized composition.
   composition identities for homogenized univariate compositions.
 
 ## Source correspondence
-- Section `\label{sec:projective-wronskian-discriminant}`
-- Definition `\label{def:order-of-vanishing}`: `Polynomial.taylor`, `Polynomial.rootMultiplicity`,
+- Section
+- Definition: `Polynomial.taylor`, `Polynomial.rootMultiplicity`,
   `Polynomial.natTrailingDegree_taylor`
-- Lemma `\label{lem:order-of-vanishing-factorization}`:
+- Lemma:
   `Polynomial.coeff_taylor_eq_zero_of_lt_rootMultiplicity`,
   `Polynomial.coeff_taylor_rootMultiplicity_ne_zero`, `Polynomial.exists_taylor_eq_X_pow_mul`,
   `Polynomial.rootMultiplicity_C_mul`, `Polynomial.rootMultiplicity_le_natDegree`,
   `Polynomial.homComp_assoc`, `Polynomial.IsRationalMapPair.natDegree_right_eq_of_coeff_ne_zero`,
   `Polynomial.IsRationalMapPair.natDegree_left_eq_of_coeff_ne_zero`
-- Lemma `\label{lem:projective-wronskian-reflect}`: `Polynomial.reflect_eq_reverse_mul_X_pow`,
+- Lemma: `Polynomial.reflect_eq_reverse_mul_X_pow`,
   `Polynomial.natTrailingDegree_reflect`, `Polynomial.rootMultiplicity_reflect_zero`,
   `Polynomial.reflect_succ`, `Polynomial.eval_zero_reflect`, `Polynomial.coeff_reflect_self`,
   `Polynomial.coeff_self_reflect`, `Polynomial.natDegree_reflect_le_of_natDegree_le`,
@@ -62,7 +62,7 @@ resultant multiplicativity under homogenized composition.
   `Polynomial.wronskian_sum_left`, `Polynomial.wronskian_sum_right`, `Polynomial.wronskian_C_left`,
   `Polynomial.wronskian_C_right`, `Polynomial.natDegree_wronskian_le`,
   `Polynomial.wronskian_reflect`
-- Proposition `\label{prop:homcomp-chain-rule}`: `Polynomial.derivative_pow_mul_pow`,
+- Proposition: `Polynomial.derivative_pow_mul_pow`,
   `Polynomial.mul_derivative_pow`, `Polynomial.mul_derivative_pow_mul_pow_sub`,
   `Polynomial.mul_derivative_homComp_sub`, `Polynomial.mul_derivative_homComp_sub_eq_neg`,
   `Polynomial.wronskian_pow_mul_pow`, `Polynomial.homComp_C_mul_X_pow`,
@@ -72,7 +72,7 @@ resultant multiplicativity under homogenized composition.
   `Polynomial.homCompQuot_def`, `Polynomial.homCompQuot_zero_left`, `Polynomial.homCompQuot_zero`,
   `Polynomial.natDegree_homCompQuot_le`, `Polynomial.homComp_eq_C_eval_mul_pow_add_mul_homCompQuot`,
   `Polynomial.exists_bezout_common_factor_certificate`
-- Proposition `\label{prop:resultant-homcomp}`: `Polynomial.resultant_mul_right_of_natDegree_le`,
+- Proposition: `Polynomial.resultant_mul_right_of_natDegree_le`,
   `Polynomial.resultant_mul_left_of_natDegree_le`, `Polynomial.resultant_pow_right_of_natDegree_le`,
   `Polynomial.resultant_multiset_prod_left_of_natDegree_le`, `Polynomial.resultant_sub_C_mul_left`,
   `Polynomial.resultant_sub_C_mul_homComp`, `Polynomial.resultant_homComp_left_of_splits`,

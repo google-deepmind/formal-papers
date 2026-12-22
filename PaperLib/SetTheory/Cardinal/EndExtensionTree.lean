@@ -54,7 +54,7 @@ private lemma isWellOrder_pullback_lt {A : Type v} {B : Type u} [PartialOrder A]
 
 /-- Explicit equation lemma for `Order.treeHeight` as the order type of `Set.Iio t`. -/
 theorem treeHeight_eq_type {T : Type u} [PartialOrder T] (hT : IsSetTheoreticTree T) (t : T) :
-    treeHeight hT t = @Ordinal.type (Set.Iio t) (fun x y ↦ x.1 < y.1) (hT t) := rfl
+    treeHeight hT t = @Ordinal.type (Set.Iio t) (fun x y ↦ x.val < y.val) (hT t) := rfl
 
 section Incompatibility
 variable {T : Type*} [PartialOrder T]
@@ -100,15 +100,15 @@ theorem IsSetTheoreticTree.isTreeIncompatible_of_le_of_le (hT : IsSetTheoreticTr
 /-- In any set-theoretic tree, the strict order `<` is well-founded. -/
 theorem IsSetTheoreticTree.wellFoundedLT (hT : IsSetTheoreticTree T) : WellFoundedLT T :=
   ⟨fun t ↦ by
-    have hacc : ∀ x : Set.Iio t, Acc (· < ·) x.1 := fun x ↦
-      (hT t).wf.induction x fun a ih ↦ Acc.intro a.1 fun y hy ↦ ih ⟨y, hy.trans a.2⟩ hy
+    have hacc : ∀ x : Set.Iio t, Acc (· < ·) x.val := fun x ↦
+      (hT t).wf.induction x fun a ih ↦ Acc.intro a.val fun y hy ↦ ih ⟨y, hy.trans a.property⟩ hy
     exact Acc.intro t fun y hy ↦ hacc ⟨y, hy⟩⟩
 
 /-- Pullback of a set-theoretic tree along an order embedding `f : S ↪o T`. -/
 theorem IsSetTheoreticTree.of_orderEmbedding {S : Type v} [PartialOrder S]
     (hT : IsSetTheoreticTree T) (f : S ↪o T) : IsSetTheoreticTree S := fun s ↦
   isWellOrder_pullback_lt
-    (g := fun x : Set.Iio s ↦ (⟨f x.1, f.lt_iff_lt.mpr x.2⟩ : Set.Iio (f s)))
+    (g := fun x : Set.Iio s ↦ (⟨f x.val, f.lt_iff_lt.mpr x.property⟩ : Set.Iio (f s)))
     (fun _ _ ↦ f.lt_iff_lt.symm)
     (fun _ _ h ↦ Subtype.ext (f.injective (Subtype.mk.inj h))) (hT (f s))
 
@@ -124,25 +124,26 @@ theorem IsSetTheoreticTree.treeHeight_le_of_le (hT : IsSetTheoreticTree T) {s t 
 /-- For `s < t`, `treeHeight hT s` equals `Ordinal.typein` of `⟨s, hst⟩` inside `Set.Iio t`. -/
 theorem IsSetTheoreticTree.treeHeight_eq_typein (hT : IsSetTheoreticTree T) {s t : T}
     (hst : s < t) :
-    treeHeight hT s = @Ordinal.typein (Set.Iio t) (fun x y ↦ x.1 < y.1) (hT t) ⟨s, hst⟩ := by
-  have hws : IsWellOrder (Set.Iio s) (fun x y ↦ x.1 < y.1) := hT s
-  have hwt : IsWellOrder (Set.Iio t) (fun x y ↦ x.1 < y.1) := hT t
+    treeHeight hT s = @Ordinal.typein (Set.Iio t) (fun x y ↦ x.val < y.val) (hT t) ⟨s, hst⟩ := by
+  have hws : IsWellOrder (Set.Iio s) (fun x y ↦ x.val < y.val) := hT s
+  have hwt : IsWellOrder (Set.Iio t) (fun x y ↦ x.val < y.val) := hT t
   rw [treeHeight_eq_type]
-  let r : Set.Iio t → Set.Iio t → Prop := fun x y ↦ x.1 < y.1
-  let f : RelIso (fun x y : Set.Iio s ↦ x.1 < y.1)
+  let r : Set.Iio t → Set.Iio t → Prop := fun x y ↦ x.val < y.val
+  let f : RelIso (fun x y : Set.Iio s ↦ x.val < y.val)
       (Subrel r (fun x : Set.Iio t ↦ r x ⟨s, hst⟩)) :=
-    { toFun := fun x ↦ ⟨⟨x.1, x.2.trans hst⟩, x.2⟩, invFun := fun y ↦ ⟨y.1.1, y.2⟩,
+    { toFun := fun x ↦ ⟨⟨x.val, x.property.trans hst⟩, x.property⟩, invFun :=
+        fun y ↦ ⟨y.val.val, y.property⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_rel_iff' := Iff.rfl }
   exact @Ordinal.type_eq _ _ _ _ hws _ |>.mpr ⟨f⟩
 
 /-- Initial-segment surjectivity: for `α < treeHeight hT t`, there exists `s < t` of height `α`. -/
 theorem IsSetTheoreticTree.exists_lt_treeHeight_eq (hT : IsSetTheoreticTree T) {t : T}
     {α : Ordinal.{u}} (hα : α < treeHeight hT t) : ∃ s < t, treeHeight hT s = α := by
-  have hwt : IsWellOrder (Set.Iio t) (fun x y ↦ x.1 < y.1) := hT t
-  let s : Set.Iio t := @Ordinal.enum (Set.Iio t) (fun x y ↦ x.1 < y.1) hwt ⟨α, hα⟩
-  exact ⟨s.1, s.2, by
-    rw [hT.treeHeight_eq_typein s.2]
-    exact @Ordinal.typein_enum (Set.Iio t) (fun x y ↦ x.1 < y.1) hwt α hα⟩
+  have hwt : IsWellOrder (Set.Iio t) (fun x y ↦ x.val < y.val) := hT t
+  let s : Set.Iio t := @Ordinal.enum (Set.Iio t) (fun x y ↦ x.val < y.val) hwt ⟨α, hα⟩
+  exact ⟨s.val, s.property, by
+    rw [hT.treeHeight_eq_typein s.property]
+    exact @Ordinal.typein_enum (Set.Iio t) (fun x y ↦ x.val < y.val) hwt α hα⟩
 end FixedTree
 
 /-- Order-isomorphic partial orders are simultaneously set-theoretic trees. -/
@@ -156,13 +157,13 @@ theorem treeHeight_orderIso_apply {S T : Type u} [PartialOrder S] [PartialOrder 
     (e : S ≃o T) (hS : IsSetTheoreticTree S) (hT : IsSetTheoreticTree T) (s : S) :
     treeHeight hT (e s) = treeHeight hS s := by
   rw [treeHeight_eq_type, treeHeight_eq_type]
-  have : IsWellOrder (Set.Iio s) (fun x y ↦ x.1 < y.1) := hS s
-  have : IsWellOrder (Set.Iio (e s)) (fun x y ↦ x.1 < y.1) := hT (e s)
+  have : IsWellOrder (Set.Iio s) (fun x y ↦ x.val < y.val) := hS s
+  have : IsWellOrder (Set.Iio (e s)) (fun x y ↦ x.val < y.val) := hT (e s)
   exact Ordinal.type_eq.mpr ⟨{
-    toFun := fun x ↦ ⟨e.symm x.1, by simpa using e.symm.lt_iff_lt.mpr x.2⟩
-    invFun := fun y ↦ ⟨e y.1, e.lt_iff_lt.mpr y.2⟩
-    left_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.1)
-    right_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.1)
+    toFun := fun x ↦ ⟨e.symm x.val, by simpa using e.symm.lt_iff_lt.mpr x.property⟩
+    invFun := fun y ↦ ⟨e y.val, e.lt_iff_lt.mpr y.property⟩
+    left_inv := fun x ↦ Subtype.ext (e.apply_symm_apply x.val)
+    right_inv := fun y ↦ Subtype.ext (e.symm_apply_apply y.val)
     map_rel_iff' := fun {a b} ↦ e.symm.lt_iff_lt }⟩
 
 /-- Any well-ordered linear order is a set-theoretic tree. -/
@@ -289,7 +290,8 @@ theorem IsKappaTree.mk_eq {κ : Cardinal.{u}} (h : IsKappaTree κ T) (hκ : ℵ�
     ⟨Ordinal.enum LT.lt ⟨treeHeight hT t, hlt t⟩,
       ⟨t, by rw [mem_treeLevel_iff, Ordinal.typein_enum LT.lt (hlt t)]⟩⟩
   have hemb_inj : Function.Injective emb := fun s t hEq ↦ by
-    have h1 := congrArg (fun p : Σ i : κ.ord.ToType, treeLevel hT (Ordinal.typein LT.lt i) ↦ p.2.1)
+    have h1 := congrArg (fun p : Σ i : κ.ord.ToType, treeLevel hT
+        (Ordinal.typein LT.lt i) ↦ p.2.val)
       hEq
     exact h1
   calc #T
@@ -379,14 +381,14 @@ theorem isKappaTree_iff_of_orderIso {κ : Cardinal.{u}} {S : Type u} [PartialOrd
     · obtain ⟨a, ha⟩ := hne α hα
       exact ⟨f a, by rw [mem_treeLevel_iff, treeHeight_orderIso_apply f hA hB a]; exact ha⟩
     · let levEquiv : treeLevel hB α ≃ treeLevel hA α :=
-        { toFun := fun y ↦ ⟨f.symm y.1, by
+        { toFun := fun y ↦ ⟨f.symm y.val, by
             rw [mem_treeLevel_iff, ← treeHeight_orderIso_apply f hA hB, f.apply_symm_apply]
-            exact mem_treeLevel_iff.mp y.2⟩
-          invFun := fun x ↦ ⟨f x.1, by
+            exact mem_treeLevel_iff.mp y.property⟩
+          invFun := fun x ↦ ⟨f x.val, by
             rw [mem_treeLevel_iff, treeHeight_orderIso_apply f hA hB]
-            exact mem_treeLevel_iff.mp x.2⟩
-          left_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.1)
-          right_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.1) }
+            exact mem_treeLevel_iff.mp x.property⟩
+          left_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.val)
+          right_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.val) }
       exact (Cardinal.mk_congr levEquiv).trans_lt (hlt α hα)
     · exact Set.eq_empty_iff_forall_notMem.mp hemp (f.symm b) (by
         rw [mem_treeLevel_iff, ← treeHeight_orderIso_apply f hA hB (f.symm b), f.apply_symm_apply]
@@ -504,10 +506,10 @@ theorem len_lt_of_lt {s t : EndExtensionTree α β} (h : s < t) : s.len < t.len 
 /-- Restriction (initial segment) of `s : EndExtensionTree α β` to length `γ ≤ s.len`. -/
 def restrict (s : EndExtensionTree α β) (γ : α) (hγ : γ ≤ s.len) : EndExtensionTree α β where
   len := γ
-  val := fun i ↦ s.val ⟨i.1, i.2.trans_le hγ⟩
+  val := fun i ↦ s.val ⟨i.val, i.property.trans_le hγ⟩
 
 theorem restrict_def (s : EndExtensionTree α β) (γ : α) (hγ : γ ≤ s.len) :
-    s.restrict γ hγ = ⟨γ, fun i ↦ s.val ⟨i.1, i.2.trans_le hγ⟩⟩ := rfl
+    s.restrict γ hγ = ⟨γ, fun i ↦ s.val ⟨i.val, i.property.trans_le hγ⟩⟩ := rfl
 
 @[simp, grind =] theorem restrict_len (s : EndExtensionTree α β) (γ : α) (hγ : γ ≤ s.len) :
     (s.restrict γ hγ).len = γ := rfl
@@ -549,27 +551,27 @@ theorem restrict_eq_restrict_of_le {s t : EndExtensionTree α β} (h : s ≤ t)
 
 /-- Order isomorphism between `Set.Iio t` in `EndExtensionTree α β` and `Set.Iio t.len`. -/
 def predOrderIsoIio (t : EndExtensionTree α β) : Set.Iio t ≃o Set.Iio t.len where
-  toFun s := ⟨s.1.len, len_lt_of_lt s.2⟩
-  invFun γ := ⟨t.restrict γ.1 γ.2.le, restrict_lt t γ.2⟩
-  left_inv s := Subtype.ext (eq_restrict_of_le s.2.le)
+  toFun s := ⟨s.val.len, len_lt_of_lt s.property⟩
+  invFun γ := ⟨t.restrict γ.val γ.property.le, restrict_lt t γ.property⟩
+  left_inv s := Subtype.ext (eq_restrict_of_le s.property.le)
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := fun {s₁ s₂} ↦
     ⟨fun h ↦ by
-      change s₁.1 ≤ s₂.1
-      rw [← eq_restrict_of_le s₁.2.le, ← eq_restrict_of_le s₂.2.le]
+      change s₁.val ≤ s₂.val
+      rw [← eq_restrict_of_le s₁.property.le, ← eq_restrict_of_le s₂.property.le]
       exact (restrict_le_restrict_iff t _ _).mpr h, fun h ↦ len_le_of_le h⟩
 
 @[simp, grind =] theorem predOrderIsoIio_apply (t : EndExtensionTree α β) (s : Set.Iio t) :
-    (predOrderIsoIio t s).1 = s.1.len := rfl
+    (predOrderIsoIio t s).val = s.val.len := rfl
 
 @[simp, grind =] theorem predOrderIsoIio_symm_apply (t : EndExtensionTree α β)
-    (γ : Set.Iio t.len) : ((predOrderIsoIio t).symm γ).1 = t.restrict γ.1 γ.2.le := rfl
+    (γ : Set.Iio t.len) : ((predOrderIsoIio t).symm γ).val = t.restrict γ.val γ.property.le := rfl
 
 /-- One-step extension `s.snoc b` ($s^\frown b$) of length `Order.succ s.len`. -/
 noncomputable def snoc [SuccOrder α] (s : EndExtensionTree α β) (b : β) :
     EndExtensionTree α β where
   len := Order.succ s.len
-  val := fun i ↦ by classical exact if h : i.1 < s.len then s.val ⟨i.1, h⟩ else b
+  val := fun i ↦ by classical exact if h : i.val < s.len then s.val ⟨i.val, h⟩ else b
 
 @[simp, grind =] theorem snoc_len [SuccOrder α] (s : EndExtensionTree α β) (b : β) :
     (s.snoc b).len = Order.succ s.len := rfl
@@ -601,7 +603,7 @@ theorem isTreeIncompatible_snoc_of_ne [SuccOrder α] [NoMaxOrder α] (s : EndExt
 /-- The empty sequence of length `⊥` in `EndExtensionTree α β`. -/
 def empty [OrderBot α] : EndExtensionTree α β where
   len := ⊥
-  val := fun i ↦ (not_lt_bot i.2).elim
+  val := fun i ↦ (not_lt_bot i.property).elim
 
 @[simp, grind =] theorem empty_len [OrderBot α] : (empty : EndExtensionTree α β).len = ⊥ := rfl
 
@@ -647,25 +649,25 @@ theorem isTreeIncompatible_singleton_of_ne [OrderBot α] [SuccOrder α] [NoMaxOr
 
 section BranchUnion
 variable (lam : α) (f : Set.Iio lam → EndExtensionTree α β)
-  (hlen : ∀ γ : Set.Iio lam, γ.1 < (f γ).len)
+  (hlen : ∀ γ : Set.Iio lam, γ.val < (f γ).len)
 
 /-- Sequence of length `lam` taking value `(f γ).val γ` at each coordinate `γ < lam`. -/
 def branchUnion : EndExtensionTree α β where
   len := lam
-  val := fun γ ↦ (f γ).val ⟨γ.1, hlen γ⟩
+  val := fun γ ↦ (f γ).val ⟨γ.val, hlen γ⟩
 
 theorem branchUnion_def :
-    branchUnion lam f hlen = ⟨lam, fun γ ↦ (f γ).val ⟨γ.1, hlen γ⟩⟩ := rfl
+    branchUnion lam f hlen = ⟨lam, fun γ ↦ (f γ).val ⟨γ.val, hlen γ⟩⟩ := rfl
 
 @[simp, grind =] theorem branchUnion_len : (branchUnion lam f hlen).len = lam := rfl
 
 @[simp, grind =] theorem branchUnion_val (γ : Set.Iio lam) :
-    (branchUnion lam f hlen).val γ = (f γ).val ⟨γ.1, hlen γ⟩ := rfl
+    (branchUnion lam f hlen).val γ = (f γ).val ⟨γ.val, hlen γ⟩ := rfl
 
 /-- Coherence implies `f δ ≤ branchUnion lam f hlen`. -/
 theorem le_branchUnion_of_coherent {δ : Set.Iio lam} (hle : (f δ).len ≤ lam)
-    (hcoh : ∀ (γ : Set.Iio lam) (hγ : γ.1 < (f δ).len),
-      (f δ).val ⟨γ.1, hγ⟩ = (f γ).val ⟨γ.1, hlen γ⟩) : f δ ≤ branchUnion lam f hlen :=
+    (hcoh : ∀ (γ : Set.Iio lam) (hγ : γ.val < (f δ).len),
+      (f δ).val ⟨γ.val, hγ⟩ = (f γ).val ⟨γ.val, hlen γ⟩) : f δ ≤ branchUnion lam f hlen :=
   ⟨hle, fun i hi ↦ hcoh ⟨i, hi.trans_le hle⟩ hi⟩
 
 /-- Uniqueness of `branchUnion`: any sequence of length `lam` extending all `f γ` equals it. -/
@@ -678,7 +680,8 @@ end BranchUnion
 /-- Branch union of a chain `C` whose lengths are cofinal below `lam`. -/
 noncomputable def chainUnion (C : Set (EndExtensionTree α β)) (lam : α)
     (hcof : ∀ γ : α, γ < lam → ∃ s ∈ C, γ < s.len) : EndExtensionTree α β :=
-  branchUnion lam (fun γ ↦ (hcof γ.1 γ.2).choose) (fun γ ↦ (hcof γ.1 γ.2).choose_spec.2)
+  branchUnion lam (fun γ ↦ (hcof γ.val γ.property).choose) (fun γ ↦
+      (hcof γ.val γ.property).choose_spec.2)
 
 @[simp, grind =] theorem chainUnion_len (C : Set (EndExtensionTree α β)) (lam : α)
     (hcof : ∀ γ : α, γ < lam → ∃ s ∈ C, γ < s.len) : (chainUnion C lam hcof).len = lam := rfl
@@ -689,12 +692,12 @@ theorem le_chainUnion {C : Set (EndExtensionTree α β)} (hC : IsTreeChain C) (l
     {s : EndExtensionTree α β} (hs : s ∈ C) : s ≤ chainUnion C lam hcof := by
   refine ⟨hbound s hs, fun i hi ↦ ?_⟩
   let γ : Set.Iio lam := ⟨i, hi.trans_le (hbound s hs)⟩
-  let t : EndExtensionTree α β := (hcof γ.1 γ.2).choose
-  change s.val ⟨i, hi⟩ = t.val ⟨i, (hcof γ.1 γ.2).choose_spec.2⟩
+  let t : EndExtensionTree α β := (hcof γ.val γ.property).choose
+  change s.val ⟨i, hi⟩ = t.val ⟨i, (hcof γ.val γ.property).choose_spec.2⟩
   by_cases hst : s = t
   · exact val_eq_of_le hst.le hi
-  · exact (hC hs (hcof γ.1 γ.2).choose_spec.1 hst).elim (fun hle ↦ val_eq_of_le hle hi)
-      fun hle ↦ (val_eq_of_le hle (hcof γ.1 γ.2).choose_spec.2).symm
+  · exact (hC hs (hcof γ.val γ.property).choose_spec.1 hst).elim (fun hle ↦ val_eq_of_le hle hi)
+      fun hle ↦ (val_eq_of_le hle (hcof γ.val γ.property).choose_spec.2).symm
 
 /-- Existence and uniqueness of the branch union of a cofinal tree chain bounded by `lam`. -/
 theorem exists_unique_chainUnion {C : Set (EndExtensionTree α β)} (hC : IsTreeChain C) (lam : α)
@@ -702,7 +705,7 @@ theorem exists_unique_chainUnion {C : Set (EndExtensionTree α β)} (hC : IsTree
     ∃! u : EndExtensionTree α β, u.len = lam ∧ ∀ s ∈ C, s ≤ u :=
   ⟨chainUnion C lam hcof, ⟨rfl, fun _ hs ↦ le_chainUnion hC lam hbound hcof hs⟩,
    fun _ ⟨hulen, hu⟩ ↦ eq_branchUnion_of_forall_le lam _ _ hulen fun γ ↦
-     hu _ (hcof γ.1 γ.2).choose_spec.1⟩
+     hu _ (hcof γ.val γ.property).choose_spec.1⟩
 end PartialOrderAPI
 
 section LinearOrderAPI
@@ -720,7 +723,7 @@ variable {α : Type u} [LinearOrder α] {β : Type v}
 
 /-- Monotone families `f : Set.Iio lam → EndExtensionTree α β` lie below `branchUnion`. -/
 theorem le_branchUnion_of_mono (lam : α) (f : Set.Iio lam → EndExtensionTree α β)
-    (hlen : ∀ γ : Set.Iio lam, γ.1 < (f γ).len) (hmono : Monotone f)
+    (hlen : ∀ γ : Set.Iio lam, γ.val < (f γ).len) (hmono : Monotone f)
     (hbound : ∀ γ : Set.Iio lam, (f γ).len ≤ lam) (δ : Set.Iio lam) :
     f δ ≤ branchUnion lam f hlen :=
   le_branchUnion_of_coherent lam f hlen (hbound δ) fun γ hγ ↦
@@ -791,16 +794,17 @@ theorem isSetTheoreticTree_endExtensionTree (α : Type u) [LinearOrder α] [Well
     (inferInstanceAs (IsWellOrder (Set.Iio t.len) LT.lt))
 
 private lemma lift_type_Iio_eq_of_orderIso {A : Type (max u v)} {α : Type u} [PartialOrder A]
-    [LinearOrder α] [WellFoundedLT α] (a : A) (hA : IsWellOrder (Set.Iio a) (fun x y ↦ x.1 < y.1))
+    [LinearOrder α] [WellFoundedLT α] (a : A) (hA : IsWellOrder (Set.Iio a)
+        (fun x y ↦ x.val < y.val))
     (γ : α) (e : Set.Iio a ≃o Set.Iio γ) :
-    @Ordinal.type (Set.Iio a) (fun x y ↦ x.1 < y.1) hA =
+    @Ordinal.type (Set.Iio a) (fun x y ↦ x.val < y.val) hA =
       Ordinal.lift.{v, u} (Ordinal.typein LT.lt γ) := by
   have hwl : IsWellOrder (Set.Iio γ) LT.lt := inferInstance
-  have hri : @RelIso (Set.Iio a) (Set.Iio γ) (fun x y ↦ x.1 < y.1) LT.lt :=
+  have hri : @RelIso (Set.Iio a) (Set.Iio γ) (fun x y ↦ x.val < y.val) LT.lt :=
     { toEquiv := e.toEquiv, map_rel_iff' := e.lt_iff_lt }
-  have htype : Ordinal.lift.{u, max u v} (@Ordinal.type (Set.Iio a) (fun x y ↦ x.1 < y.1) hA) =
+  have htype : Ordinal.lift.{u, max u v} (@Ordinal.type (Set.Iio a) (fun x y ↦ x.val < y.val) hA) =
       Ordinal.lift.{max u v, u} (Ordinal.type (α := Set.Iio γ) LT.lt) :=
-    (@Ordinal.lift_type_eq (Set.Iio a) (Set.Iio γ) (fun x y ↦ x.1 < y.1) LT.lt hA hwl).mpr ⟨hri⟩
+    (@Ordinal.lift_type_eq (Set.Iio a) (Set.Iio γ) (fun x y ↦ x.val < y.val) LT.lt hA hwl).mpr ⟨hri⟩
   rw [Ordinal.lift_id'.{u, max u v}] at htype
   rw [htype, Ordinal.type_Iio_lt γ]; exact congrFun Ordinal.lift_umax.{u, v} _
 
@@ -830,15 +834,15 @@ theorem mk_treeLevel_endExtensionTree_lift (κ : Cardinal.{u}) (β : Type v) {α
   let x₀ : κ.ord.ToType := Ordinal.enum LT.lt ⟨α, hα'⟩
   have hx₀ : Ordinal.typein LT.lt x₀ = α := Ordinal.typein_enum LT.lt hα'
   have hlen_of : ∀ s : treeLevel (isSetTheoreticTree_endExtensionTree κ.ord.ToType β)
-      (Ordinal.lift.{v, u} α), x₀ = s.1.len := fun s ↦ Ordinal.typein_injective LT.lt <| by
-    have hs := mem_treeLevel_iff.mp s.2
+      (Ordinal.lift.{v, u} α), x₀ = s.val.len := fun s ↦ Ordinal.typein_injective LT.lt <| by
+    have hs := mem_treeLevel_iff.mp s.property
     rw [treeHeight_endExtensionTree_lift] at hs
     exact hx₀.trans (Ordinal.lift_inj.mp hs).symm
   let e : (Set.Iio x₀ → β) ≃
       treeLevel (isSetTheoreticTree_endExtensionTree κ.ord.ToType β) (Ordinal.lift.{v, u} α) :=
     { toFun := fun v ↦ ⟨⟨x₀, v⟩, by
         rw [mem_treeLevel_iff, treeHeight_endExtensionTree_lift, hx₀]⟩
-      invFun := fun s i ↦ s.1.val ⟨i.1, hlen_of s ▸ i.2⟩
+      invFun := fun s i ↦ s.val.val ⟨i.val, hlen_of s ▸ i.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun s ↦ Subtype.ext (EndExtensionTree.ext (hlen_of s) fun _ _ ↦ rfl) }
   have hcard : #(Set.Iio x₀) = α.card :=
@@ -920,22 +924,25 @@ variable {α : Type u} [LinearOrder α] [WellFoundedLT α] [SuccOrder α] [NoMax
 noncomputable def predOrderIsoIioSubtypeSucc
     {s : EndExtensionTree α β} (hs : s ∈ S) {γ : α} (hlen : s.len = Order.succ γ) :
     Set.Iio (⟨s, hs⟩ : S) ≃o Set.Iio γ where
-  toFun t := ⟨(hsucc t.1.1 t.1.2).choose, Order.succ_lt_succ_iff.mp <| by
-    rw [← (hsucc t.1.1 t.1.2).choose_spec, ← hlen]; exact len_lt_of_lt t.2⟩
-  invFun δ := ⟨⟨s.restrict (Order.succ δ.1) (hlen ▸ Order.succ_le_succ δ.2.le),
-    hdown s hs γ hlen δ.1 δ.2⟩, restrict_lt s (hlen ▸ Order.succ_lt_succ_iff.mpr δ.2)⟩
+  toFun t := ⟨(hsucc t.val.val t.val.property).choose, Order.succ_lt_succ_iff.mp <| by
+    rw [← (hsucc t.val.val t.val.property).choose_spec, ← hlen]; exact len_lt_of_lt t.property⟩
+  invFun δ := ⟨⟨s.restrict (Order.succ δ.val) (hlen ▸ Order.succ_le_succ δ.property.le),
+    hdown s hs γ hlen δ.val δ.property⟩, restrict_lt s
+        (hlen ▸ Order.succ_lt_succ_iff.mpr δ.property)⟩
   left_inv t := by
     apply Subtype.ext; apply Subtype.ext
-    have hlen' := (hsucc t.1.1 t.1.2).choose_spec.symm
-    exact ext hlen' fun i hi ↦ (val_eq_of_le (le_of_lt t.2) (hlen' ▸ hi)).symm
+    have hlen' := (hsucc t.val.val t.val.property).choose_spec.symm
+    exact ext hlen' fun i hi ↦ (val_eq_of_le (le_of_lt t.property) (hlen' ▸ hi)).symm
   right_inv δ := Subtype.ext <| Order.succ_eq_succ_iff.mp
-    ((hsucc _ (hdown s hs γ hlen δ.1 δ.2)).choose_spec.symm.trans rfl)
+    ((hsucc _ (hdown s hs γ hlen δ.val δ.property)).choose_spec.symm.trans rfl)
   map_rel_iff' := fun {t₁ t₂} ↦ by
-    have h1 := (hsucc t₁.1.1 t₁.1.2).choose_spec; have h2 := (hsucc t₂.1.1 t₂.1.2).choose_spec
-    change (hsucc t₁.1.1 t₁.1.2).choose ≤ (hsucc t₂.1.1 t₂.1.2).choose ↔ t₁.1.1 ≤ t₂.1.1
+    have h1 := (hsucc t₁.val.val t₁.val.property).choose_spec; have h2 :=
+        (hsucc t₂.val.val t₂.val.property).choose_spec
+    change (hsucc t₁.val.val t₁.val.property).choose ≤
+        (hsucc t₂.val.val t₂.val.property).choose ↔ t₁.val.val ≤ t₂.val.val
     rw [← Order.succ_le_succ_iff, ← h1, ← h2]
     refine ⟨fun hle ↦ ?_, len_le_of_le⟩
-    rw [← eq_restrict_of_le (le_of_lt t₁.2), ← eq_restrict_of_le (le_of_lt t₂.2)]
+    rw [← eq_restrict_of_le (le_of_lt t₁.property), ← eq_restrict_of_le (le_of_lt t₂.property)]
     exact (restrict_le_restrict_iff s _ _).mpr hle
 
 include hsucc hdown in
@@ -984,18 +991,18 @@ theorem isKappaTree_subtype_succ {κ : Cardinal.{u}} (hκ : ℵ₀ ≤ κ) {β :
     let γ : κ.ord.ToType := Ordinal.enum LT.lt ⟨α, hα'⟩
     let emb : treeLevel ((isSetTheoreticTree_endExtensionTree κ.ord.ToType β).subtype S) α →
         {s ∈ S | s.len = Order.succ γ} := fun t ↦
-      ⟨t.1.1, t.1.2, by
-        obtain ⟨γ', hlen'⟩ := hsucc t.1.1 t.1.2
-        have hht := mem_treeLevel_iff.mp t.2
-        rw [treeHeight_subtype_succ hsucc hdown t.1.2 hlen'] at hht
+      ⟨t.val.val, t.val.property, by
+        obtain ⟨γ', hlen'⟩ := hsucc t.val.val t.val.property
+        have hht := mem_treeLevel_iff.mp t.property
+        rw [treeHeight_subtype_succ hsucc hdown t.val.property hlen'] at hht
         have hEq : γ' = γ := Ordinal.typein_injective LT.lt
           (hht.trans (Ordinal.typein_enum LT.lt hα').symm)
         exact hEq ▸ hlen'⟩
     have hemb_inj : Function.Injective emb := fun _ _ hEq ↦
-      Subtype.ext (Subtype.ext (congrArg (fun x : {s ∈ S | s.len = Order.succ γ} ↦ x.1) hEq))
+      Subtype.ext (Subtype.ext (congrArg (fun x : {s ∈ S | s.len = Order.succ γ} ↦ x.val) hEq))
     exact (Cardinal.mk_le_of_injective hemb_inj).trans_lt (hcard γ)
-  · obtain ⟨γ, hlen⟩ := hsucc t.1 t.2
-    rw [mem_treeLevel_iff, treeHeight_subtype_succ hsucc hdown t.2 hlen] at ht
+  · obtain ⟨γ, hlen⟩ := hsucc t.val t.property
+    rw [mem_treeLevel_iff, treeHeight_subtype_succ hsucc hdown t.property hlen] at ht
     exact (Ordinal.typein_lt_self γ).ne ht
 
 /-- A successor-length subtree `S` of `EndExtensionTree (Cardinal.aleph 1).ord.ToType ℕ` hitting

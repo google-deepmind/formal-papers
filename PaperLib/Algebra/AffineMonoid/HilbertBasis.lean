@@ -158,7 +158,7 @@ namespace AddSubmonoid
 instance instSubsingletonAddUnits {M : Type*} [AddCommMonoid M]
     [Subsingleton (AddUnits M)] (P : AddSubmonoid M) : Subsingleton (AddUnits P) :=
   (AddCommMonoid.subsingleton_addUnits_iff P).mpr fun x y hxy ↦
-    Subtype.ext <| (AddCommMonoid.subsingleton_addUnits_iff M).mp inferInstance x.1 y.1
+    Subtype.ext <| (AddCommMonoid.subsingleton_addUnits_iff M).mp inferInstance x.val y.val
       (congrArg Subtype.val hxy)
 
 /-- Every additive submonoid of an additive commutative monoid with a positive grading inherits a
@@ -167,7 +167,7 @@ instance instHasPositiveGrading {M : Type*} [AddCommMonoid M]
     [hM : AddCommMonoid.HasPositiveGrading M] (P : AddSubmonoid M) :
     AddCommMonoid.HasPositiveGrading P := by
   obtain ⟨δ, hδ⟩ := hM.exists_pos_grading
-  exact ⟨⟨δ.comp P.subtype, fun x hx ↦ hδ x.1 (Subtype.coe_ne_coe.mpr hx)⟩⟩
+  exact ⟨⟨δ.comp P.subtype, fun x hx ↦ hδ x.val (Subtype.coe_ne_coe.mpr hx)⟩⟩
 
 end AddSubmonoid
 
@@ -228,7 +228,7 @@ private lemma hasPositiveGrading_of_subsingleton_addUnits (M : Type*) [AddCommMo
   let _ : AddCancelCommMonoid M := { (inferInstance : AddCommMonoid M) with
     add_left_cancel := fun _ _ _ ↦ add_left_cancel }
   let d := dim M
-  let eF := FreeAbelianGroup.equivFinsupp (Fin d)
+  let eF := FreeAddCommGroup.equivFinsupp (Fin d)
   let ι : M →+ (Fin d → ℚ) :=
     { toFun := fun m k ↦ ((eF (embedding M m) k : ℤ) : ℚ)
       map_zero' := by ext k; simp
@@ -743,7 +743,7 @@ scoped instance instFGCuspSubmonoid : AddMonoid.FG cuspSubmonoid := by
 /-- Unique division (torsion-freeness) on `cuspSubmonoid`. -/
 scoped instance instHasUniqueDivCuspSubmonoid : HasUniqueDiv cuspSubmonoid where
   nsmul_right_injective k hk a b hab := Subtype.ext <| by
-    have hval : k * a.1 = k * b.1 := by simpa using congrArg Subtype.val hab
+    have hval : k * a.val = k * b.val := by simpa using congrArg Subtype.val hab
     exact Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hk) hval
 
 /-- The numerical cusp submonoid `C_{2,3} = ⟨2, 3⟩_ℕ` is an affine additive monoid. -/
@@ -775,7 +775,7 @@ theorem dim_cuspSubmonoid : dim cuspSubmonoid = 1 := by
     rw [this, hg2]
     dsimp only [g₀]
     abel
-  have hof : ∀ m : cuspSubmonoid, Algebra.GrothendieckAddGroup.of m = (m.1 : ℤ) • g₀ := by
+  have hof : ∀ m : cuspSubmonoid, Algebra.GrothendieckAddGroup.of m = (m.val : ℤ) • g₀ := by
     rintro ⟨n, hn⟩
     refine AddSubmonoid.closure_induction
       (motive := fun k hk ↦
@@ -789,11 +789,11 @@ theorem dim_cuspSubmonoid : dim cuspSubmonoid = 1 := by
     · exact hg2.symm
     · exact hg3.symm
   let inc : cuspSubmonoid →+ ℤ :=
-    { toFun := fun m ↦ (m.1 : ℤ)
+    { toFun := fun m ↦ (m.val : ℤ)
       map_zero' := rfl
       map_add' := fun x y ↦ by simp }
   let φ : G →+ ℤ := Algebra.GrothendieckAddGroup.lift inc
-  have hφ_of : ∀ m : cuspSubmonoid, φ (Algebra.GrothendieckAddGroup.of m) = (m.1 : ℤ) := by
+  have hφ_of : ∀ m : cuspSubmonoid, φ (Algebra.GrothendieckAddGroup.of m) = (m.val : ℤ) := by
     intro m
     exact DFunLike.congr_fun (Algebra.GrothendieckAddGroup.lift.left_inv inc) m
   have hφ_g₀ : φ g₀ = 1 := by
@@ -842,17 +842,17 @@ theorem hilbertBasis_cuspSubmonoid :
   rw [mem_hilbertBasis_iff]
   rcases hx with rfl | rfl
   · refine ⟨by simp, fun u v huv ↦ ?_⟩
-    have hval : 2 = u.1 + v.1 := congrArg Subtype.val huv
-    have hu1 : u.1 ≠ 1 := mem_cuspSubmonoid_iff.mp u.2
-    have hv1 : v.1 ≠ 1 := mem_cuspSubmonoid_iff.mp v.2
-    rcases (show u.1 = 0 ∨ v.1 = 0 by omega) with hu0 | hv0
+    have hval : 2 = u.val + v.val := congrArg Subtype.val huv
+    have hu1 : u.val ≠ 1 := mem_cuspSubmonoid_iff.mp u.property
+    have hv1 : v.val ≠ 1 := mem_cuspSubmonoid_iff.mp v.property
+    rcases (show u.val = 0 ∨ v.val = 0 by omega) with hu0 | hv0
     · exact Or.inl (isAddUnit_iff_eq_zero.mpr (Subtype.ext hu0))
     · exact Or.inr (isAddUnit_iff_eq_zero.mpr (Subtype.ext hv0))
   · refine ⟨by simp, fun u v huv ↦ ?_⟩
-    have hval : 3 = u.1 + v.1 := congrArg Subtype.val huv
-    have hu1 : u.1 ≠ 1 := mem_cuspSubmonoid_iff.mp u.2
-    have hv1 : v.1 ≠ 1 := mem_cuspSubmonoid_iff.mp v.2
-    rcases (show u.1 = 0 ∨ v.1 = 0 by omega) with hu0 | hv0
+    have hval : 3 = u.val + v.val := congrArg Subtype.val huv
+    have hu1 : u.val ≠ 1 := mem_cuspSubmonoid_iff.mp u.property
+    have hv1 : v.val ≠ 1 := mem_cuspSubmonoid_iff.mp v.property
+    rcases (show u.val = 0 ∨ v.val = 0 by omega) with hu0 | hv0
     · exact Or.inl (isAddUnit_iff_eq_zero.mpr (Subtype.ext hu0))
     · exact Or.inr (isAddUnit_iff_eq_zero.mpr (Subtype.ext hv0))
 

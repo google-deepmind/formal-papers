@@ -52,6 +52,11 @@ witnesses.
   `SimpleGraph.cliqueNum_tensorProd_completeGraph_fin_two_three`,
   `SimpleGraph.cliqueNum_strongResolvingGraph_boxProd_completeGraph_fin_two_three`,
   `SimpleGraph.outerGeneralPositionNumber_pathGraph_four`.
+
+## References
+
+* Jing Tian, Sandi Klavžar, *Variety of general position problems in graphs*, arXiv:2402.17338
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -270,7 +275,7 @@ theorem cliqueNum_tensorProd [Finite V] [Finite W] (G : SimpleGraph V) (H : Simp
     let eA : Fin m ≃ A := (A.equivFinOfCardEq hA.card_eq).symm
     let eB : Fin m ≃ B := (B.equivFinOfCardEq hB.card_eq).symm
     let φ : Fin m ↪ V × W :=
-      { toFun := fun i ↦ ((eA i).1, (eB i).1)
+      { toFun := fun i ↦ ((eA i).val, (eB i).val)
         inj' := fun i j hij ↦ eA.injective (Subtype.ext (congrArg Prod.fst hij)) }
     let T : Finset (V × W) := Finset.univ.map φ
     have hT_clique : (G.tensorProd H).IsClique (T : Set (V × W)) := by
@@ -279,10 +284,10 @@ theorem cliqueNum_tensorProd [Finite V] [Finite W] (G : SimpleGraph V) (H : Simp
       obtain ⟨i, rfl⟩ := hp
       obtain ⟨j, rfl⟩ := hq
       have hij : i ≠ j := fun h ↦ hpq (by subst h; rfl)
-      have h1 : G.Adj (eA i).1 (eA j).1 :=
-        hA.isClique (eA i).2 (eA j).2 (fun h ↦ hij (eA.injective (Subtype.ext h)))
-      have h2 : H.Adj (eB i).1 (eB j).1 :=
-        hB.isClique (eB i).2 (eB j).2 (fun h ↦ hij (eB.injective (Subtype.ext h)))
+      have h1 : G.Adj (eA i).val (eA j).val :=
+        hA.isClique (eA i).property (eA j).property (fun h ↦ hij (eA.injective (Subtype.ext h)))
+      have h2 : H.Adj (eB i).val (eB j).val :=
+        hB.isClique (eB i).property (eB j).property (fun h ↦ hij (eB.injective (Subtype.ext h)))
       exact ⟨h1, h2⟩
     have hT_card : T.card = m := by
       simp [T]

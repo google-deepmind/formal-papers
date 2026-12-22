@@ -10,14 +10,14 @@ import PaperLib.Analysis.HarmonicAnalysis.DavidJourne.ZeroReduction
 import PaperLib.Analysis.HarmonicAnalysis.DavidJourne.ZeroT1
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
-import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import TauCeti.Analysis.Distribution.TestFunction.Dilation
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
-# The David–Journé $T(1)$ Theorem, Calderón–Zygmund Consequences, and Sharpness Counterexamples
+# The David–Journé $T(1)$ Theorem, Calderón–Zygmund Consequences, and Sharpness
+Counterexamples
 
 Formalization of the **David–Journé $T(1)$ Theorem** (David–Journé 1984, Ann. of Math. 120,
 371–397) on nontrivial finite-dimensional real inner product spaces `V` over canonical Mathlib and
@@ -31,15 +31,18 @@ TauCeti distributions (`𝓓(⊤, ℝ)`, `𝓓'(⊤, ℂ)`), $L^2$ embeddings, a
   (re-exported from `DavidJourne.Basic`).
 * `isCalderonZygmundOperator_of_distributional_pairing`: proved under standard Lean axioms, CZ
   bridge.
-* `david_journe_T1_exists_L2_extension`: pure-proof under standard Lean axioms of the David–Journé
-  $T(1)$ theorem, with
-  consequences under standard Lean axioms (`exists_calderonZygmundOperator`, `weakType_one_one`,
-  `strongType_Lp`,
-  `bmo`, `antisymmetric`, `reduced`) and the Hytönen-$A_2$-dependent
-  `david_journe_T1_weighted_Ap`.
+* `david_journe_T1_exists_L2_extension`: pure-proof under standard Lean axioms of the
+  David–Journé $T(1)$ theorem, with consequences under standard Lean axioms
+  (`exists_calderonZygmundOperator`, `weakType_one_one`, `strongType_Lp`, `bmo`,
+  `antisymmetric`, `reduced`, `weighted_Ap`).
 * `hasWeakBoundednessProperty_of_L2_bounded`, `david_journe_zero_witness`, `mulConstDistOp`,
   `hilbertDistOp`, `derivDistOp`, `mulCoordDistOp`: witnesses under standard Lean axioms &
   sharpness counterexamples.
+
+## References
+
+* Andrei Vasin, *A T(L) theorem for the Calder\'{o}n--Zygmund operators in BMO($\mathbb{R}^d$)*,
+  arXiv:2308.10887 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,41 +152,17 @@ private lemma locallyIntegrableOn_kernel_integral {K : V → V → ℂ} {C₀ C 
 
 private lemma exists_testFunction_approx_L2 (f : Lp ℂ 2 (volume : Measure V)) {ε : ℝ} (hε : 0 < ε) :
     ∃ Φ : 𝓓((⊤ : Opens V), ℂ),
-      ‖TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ - f‖ ≤ ε := by
-  obtain ⟨h, hhc, hfh, hcont, _⟩ := (Lp.memLp f).exists_hasCompactSupport_eLpNorm_sub_le
-    (by norm_num : (2 : ℝ≥0∞) ≠ ⊤) (ENNReal.ofReal_pos.mpr (half_pos hε)).ne'
-  set Cvol : ℝ := (volume (cthickening (1 : ℝ) (tsupport h))).toReal ^ (2⁻¹ : ℝ) + 1
-  set η : ℝ := (ε / 2) / Cvol
-  have hη_pos : 0 < η := div_pos (half_pos hε) (by positivity)
-  obtain ⟨Φ, hΦ_supp, hΦ_dist⟩ := hcont.exists_testFunction_dist_le (Ω := (⊤ : Opens V))
-    hhc.isCompact Subset.rfl one_pos (subset_univ _) hη_pos
-  have hΦh : eLpNorm (fun x : V ↦ (Φ x : ℂ) - h x) 2 volume ≤ ENNReal.ofReal (ε / 2) := by
-    refine (eLpNorm_mono_ae_real (g := (cthickening (1 : ℝ) (tsupport h)).indicator (fun _ ↦ η))
-      (p := 2) (μ := volume) (Φ.continuous.sub hcont).aestronglyMeasurable (.of_forall fun x ↦ by
-        dsimp only [Pi.sub_apply]
-        by_cases hx : x ∈ cthickening (1 : ℝ) (tsupport h)
-        · rw [indicator_of_mem hx, ← dist_eq_norm]; exact hΦ_dist x
-        · rw [indicator_of_notMem hx,
-            image_eq_zero_of_notMem_tsupport (fun hm ↦ hx (hΦ_supp hm)),
-            image_eq_zero_of_notMem_tsupport (fun hm ↦ hx (self_subset_cthickening _ hm)),
-            sub_self, norm_zero])).trans ?_
-    rw [eLpNorm_indicator_const isClosed_cthickening.measurableSet.nullMeasurableSet
-        (by norm_num) (by norm_num), Real.eNorm_eq_ofReal hη_pos.le, ENNReal.toReal_ofNat,
-      ← ENNReal.ofReal_toReal (ENNReal.rpow_ne_top_of_nonneg (by positivity)
-        hhc.isCompact.cthickening.measure_lt_top.ne),
-      ← ENNReal.toReal_rpow, ← ENNReal.ofReal_mul hη_pos.le]
-    exact ENNReal.ofReal_le_ofReal <| (mul_le_mul_of_nonneg_left
-      (by simpa only [one_div] using le_add_of_nonneg_right zero_le_one) hη_pos.le).trans_eq
-      (div_mul_cancel₀ _ (by positivity))
-  refine ⟨Φ, ?_⟩
-  rw [Lp.norm_def]; refine ENNReal.toReal_le_of_le_ofReal hε.le ?_
-  rw [eLpNorm_congr_ae (g := (fun x : V ↦ (Φ x : ℂ) - h x) + (h - (f : V → ℂ))) (by
-    filter_upwards [Lp.coeFn_sub (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φ) f,
-      TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) Φ] with x h1 h2
-    dsimp only [Pi.add_apply, Pi.sub_apply]; rw [h1, Pi.sub_apply, h2]; ring)]
-  exact (eLpNorm_add_le (by norm_num)).trans ((add_le_add hΦh
-    (by simpa only [eLpNorm_sub_comm] using hfh)).trans_eq
-    (by rw [← ENNReal.ofReal_add (half_pos hε).le (half_pos hε).le, add_halves]))
+      ‖TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) Φ - f‖ ≤ ε := by
+  have h := TestFunction.denseRange_ambientToLp_restrict (E := V) (Ω := (⊤ : Opens V))
+    (F := ℂ) (n := ⊤) (p := 2) (μ := (volume : Measure V)) (by norm_num)
+  have h1 : ∀ (ν : Measure V) [IsFiniteMeasureOnCompacts ν],
+      ν = (volume : Measure V).restrict ((⊤ : Opens V) : Set V) →
+      DenseRange (TestFunction.ambientToLp ℝ (p := 2) ν :
+        𝓓((⊤ : Opens V), ℂ) →L[ℝ] Lp ℂ 2 ν) := by
+    rintro _ _ rfl; exact h
+  obtain ⟨_, ⟨Φ, rfl⟩, hΦ⟩ := Metric.mem_closure_iff.mp
+    (h1 volume Measure.restrict_univ.symm f) ε hε
+  exact ⟨Φ, by rw [dist_eq_norm, norm_sub_rev] at hΦ; exact hΦ.le⟩
 
 private lemma l1_norm_le_sqrt_vol_mul_l2 {K : Set V} (hK : IsCompact K)
     {u : Lp ℂ 2 (volume : Measure V)} (hu : ∀ᵐ y, y ∉ K → u y = 0) :
@@ -217,7 +196,7 @@ private lemma pairing_complexTestFunction_of_offDiagonal
     {Kχ : Set V} {d : ℝ} (hd : 0 < d) (ψ : 𝓓((⊤ : Opens V), ℝ))
     (hdist_Kχ : ∀ x ∈ tsupport (ψ : V → ℝ), ∀ y ∈ Kχ, d ≤ dist x y)
     (Φc : 𝓓((⊤ : Opens V), ℂ)) (hΦc_supp : tsupport (Φc : V → ℂ) ⊆ Kχ) :
-    ∫ x : V, S (TestFunction.ambientToLp (p := 2) (volume : Measure V) Φc) x * (ψ x : ℂ) =
+    ∫ x : V, S (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) Φc) x * (ψ x : ℂ) =
       ∫ x : V, (∫ y : V, K x y * Φc y) * (ψ x : ℂ) := by
   let φ₁ : 𝓓((⊤ : Opens V), ℝ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.reCLM Φc
   let φ₂ : 𝓓((⊤ : Opens V), ℝ) := TestFunction.postcompCLM (𝕜 := ℝ) Complex.imCLM Φc
@@ -226,10 +205,10 @@ private lemma pairing_complexTestFunction_of_offDiagonal
   have hdisj : ∀ φ : 𝓓((⊤ : Opens V), ℝ), tsupport (φ : V → ℝ) ⊆ Kχ →
       Disjoint (tsupport (φ : V → ℝ)) (tsupport (ψ : V → ℝ)) := fun φ hφK ↦
     Set.disjoint_left.mpr fun x hx1 hx2 ↦ by linarith [hdist_Kχ x hx2 x (hφK hx1), dist_self x]
-  have hu_split : TestFunction.ambientToLp (p := 2) (volume : Measure V) Φc =
+  have hu_split : TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) Φc =
       testFunctionToLpComplex φ₁ + Complex.I • testFunctionToLpComplex φ₂ := by
     apply Lp.ext
-    filter_upwards [TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) Φc,
+    filter_upwards [TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure V)) Φc,
       Lp.coeFn_add (testFunctionToLpComplex φ₁) (Complex.I • testFunctionToLpComplex φ₂),
       coeFn_testFunctionToLpComplex φ₁, Lp.coeFn_smul Complex.I (testFunctionToLpComplex φ₂),
       coeFn_testFunctionToLpComplex φ₂] with x h1 h2 h3 h4 h5
@@ -267,19 +246,19 @@ private lemma tendsto_kernel_pairing_of_approx {K : V → V → ℂ} {C₀ C : �
     (hK_int : Integrable (fun x : V ↦ (∫ y : V, K x y * f y) * (ψ x : ℂ)) volume)
     (hdist_Kχ : ∀ x ∈ tsupport (ψ : V → ℝ), ∀ y ∈ cthickening d s, d ≤ dist x y)
     {Φc : ℕ → 𝓓((⊤ : Opens V), ℂ)} (hΦc_supp : ∀ k, tsupport (Φc k : V → ℂ) ⊆ cthickening d s)
-    (hu_tend : Tendsto (fun k ↦ TestFunction.ambientToLp (p := 2) (volume : Measure V) (Φc k))
+    (hu_tend : Tendsto (fun k ↦ TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) (Φc k))
       atTop (𝓝 f)) :
     Tendsto (fun k ↦ ∫ x : V, (∫ y : V, K x y * Φc k y) * (ψ x : ℂ)) atTop
       (𝓝 (∫ x : V, (∫ y : V, K x y * f y) * (ψ x : ℂ))) := by
   set Kχ : Set V := cthickening d s
   set M : ℝ := (C₀ : ℝ) * d ^ (-(Module.finrank ℝ V : ℝ))
   let u : ℕ → Lp ℂ 2 (volume : Measure V) := fun k ↦
-    TestFunction.ambientToLp (p := 2) (volume : Measure V) (Φc k)
+    TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) (Φc k)
   have hL1_tend : Tendsto (fun k ↦ ∫ y : V, ‖(u k - f : Lp ℂ 2 volume) y‖) atTop (𝓝 0) :=
     squeeze_zero (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun k ↦
       l1_norm_le_sqrt_vol_mul_l2 hs.cthickening (by
         filter_upwards [Lp.coeFn_sub (u k) f,
-          TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) (Φc k), hf]
+          TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure V)) (Φc k), hf]
           with y h1 h2 hfy hyK
         rw [h1, Pi.sub_apply, h2, image_eq_zero_of_notMem_tsupport fun hm ↦ hyK (hΦc_supp k hm),
           hfy fun hys ↦ hyK (self_subset_cthickening _ hys), sub_self]))
@@ -309,7 +288,7 @@ private lemma tendsto_kernel_pairing_of_approx {K : V → V → ℂ} {C₀ C : �
   have hdiff_ae : (fun y : V ↦ ‖Φc k y - s.indicator (f : V → ℂ) y‖) =ᵐ[volume]
       fun y : V ↦ ‖(u k - f : Lp ℂ 2 volume) y‖ := by
     filter_upwards [Lp.coeFn_sub (u k) f,
-      TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) (Φc k), hf_ae]
+      TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure V)) (Φc k), hf_ae]
       with y h1 h2 h3
     rw [h1, Pi.sub_apply, h2, h3]
   refine (integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
@@ -385,25 +364,26 @@ private lemma hasCZKernelRep_of_distributional_offDiagonal
       · rw [Set.not_nonempty_iff_eq_empty] at hs_ne; simp [hs_ne] at hy
   choose Φ hΦ using fun k : ℕ ↦ exists_testFunction_approx_L2 f (ε := (k + 1 : ℝ)⁻¹) (by positivity)
   let Φc : ℕ → 𝓓((⊤ : Opens V), ℂ) := fun k ↦
-    TestFunction.smulLeftCLM (hχ_diff.of_le (by exact_mod_cast le_top)) (Φ k)
+    TestFunction.smulLeftCLM (⊤ : Opens V) ℂ (⊤ : ℕ∞) χ (Φ k)
   let u : ℕ → Lp ℂ 2 (volume : Measure V) := fun k ↦
-    TestFunction.ambientToLp (p := 2) (volume : Measure V) (Φc k)
+    TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) (Φc k)
   have hΦc_supp : ∀ k, tsupport (Φc k : V → ℂ) ⊆ cthickening (d / 2) s := fun k ↦
-    (TestFunction.tsupport_smulLeftCLM_subset _ _).trans (inter_subset_left.trans htsupp_χ)
+    (TestFunction.tsupport_smulLeftCLM_subset χ (Φ k)).trans (inter_subset_left.trans htsupp_χ)
   have hu_tend : Tendsto u atTop (𝓝 f) := by
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun k ↦ ?_) tendsto_one_div_add_atTop_nhds_zero_nat
-    have hle : ‖u k - f‖ ≤ ‖TestFunction.ambientToLp (p := 2) (volume : Measure V) (Φ k) - f‖ := by
+    have hle : ‖u k - f‖ ≤
+        ‖TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) (Φ k) - f‖ := by
       rw [Lp.norm_def, Lp.norm_def]
       refine ENNReal.toReal_mono (Lp.memLp _).eLpNorm_ne_top
         (eLpNorm_mono_ae (Lp.aestronglyMeasurable _) ?_)
       filter_upwards [Lp.coeFn_sub (u k) f,
-        TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) (Φc k),
-        Lp.coeFn_sub (TestFunction.ambientToLp (p := 2) (volume : Measure V) (Φ k)) f,
-        TestFunction.coeFn_ambientToLp (p := 2) (ν := (volume : Measure V)) (Φ k), hf]
+        TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure V)) (Φc k),
+        Lp.coeFn_sub (TestFunction.ambientToLp ℝ (p := 2) (volume : Measure V) (Φ k)) f,
+        TestFunction.coeFn_ambientToLp (𝕜 := ℝ) (p := 2) (ν := (volume : Measure V)) (Φ k), hf]
         with x h1 h2 h3 h4 hfx
       rw [h1, Pi.sub_apply, h2, h3, Pi.sub_apply, h4]
-      simp only [Φc, TestFunction.smulLeftCLM_apply]
+      simp only [Φc, TestFunction.smulLeftCLM_apply (hχ_diff.of_le (by exact_mod_cast le_top))]
       have hχf : χ x • f x = f x := by
         by_cases hxs : x ∈ s
         · rw [(hχ_one x).mp hxs, one_smul]
@@ -589,9 +569,11 @@ theorem david_journe_T1_bmo :
   let ⟨T₂, hpair, hCZ⟩ := david_journe_T1_exists_calderonZygmundOperator T hK hrep hwbp hT1 hT1t
   let ⟨M, hM⟩ := hCZ.exists_bmoSeminorm_le; ⟨T₂, M, hpair, hM⟩
 
-/-- Weighted $A_p$ boundedness (`1 < p < ∞`) combining David–Journé with Hytönen's $A_2$ theorem. -/
+/-- Weighted $A_p$ boundedness (`1 < p < ∞`) combining David–Journé with Hytönen's $A_2$
+theorem. -/
 theorem david_journe_T1_weighted_Ap {p : ℝ} (hp : 1 < p) :
-    ∃ (T₂ : Lp ℂ 2 (volume : Measure V) →L[ℂ] Lp ℂ 2 (volume : Measure V)) (N : ℝ≥0 → ℝ≥0),
+    ∃ (T₂ : Lp ℂ 2 (volume : Measure V) →L[ℂ] Lp ℂ 2 (volume : Measure V))
+      (N : ℝ≥0 → ℝ≥0),
       (∀ φ ψ : 𝓓((⊤ : Opens V), ℝ),
         ∫ x : V, T₂ (testFunctionToLpComplex φ) x * (ψ x : ℂ) = T φ ψ) ∧
       Monotone N ∧
@@ -897,7 +879,8 @@ theorem hasTransposeT1InBMO_derivDistOp : HasTransposeT1InBMO derivDistOp 0 := b
       (by simp)).integrable_of_hasCompactSupport φ.hasCompactSupport.deriv),
     show ∫ x : ℝ, deriv (φ : ℝ → ℝ) x = 0 from (integral_congr_ae (.of_forall fun x ↦ by
       rw [← TestFunction.lineDerivOp_one_apply_eq_deriv φ x, TestFunction.lineDerivOp_apply])).trans
-      (TestFunction.integral_lineDeriv_eq_zero (μ := (volume : Measure ℝ)) φ (1 : ℝ)), map_zero]
+      (TestFunction.integral_lineDeriv_eq_zero (μ := (volume : Measure ℝ)) φ le_top (1 : ℝ)),
+    map_zero]
 
 private lemma exists_unitBump_deriv_sq_pos :
     ∃ φ₀ : 𝓓((⊤ : Opens ℝ), ℝ), tsupport (φ₀ : ℝ → ℝ) ⊆ Metric.closedBall 0 1 ∧
@@ -1035,12 +1018,12 @@ theorem not_exists_L2_extension_derivDistOp :
 /-- Coordinate multiplication `mulCoordDistOp φ ψ = ∫ x, (x : ℂ) * (φ x : ℂ) * (ψ x : ℂ)`. -/
 @[expose] noncomputable def mulCoordDistOp : 𝓓((⊤ : Opens ℝ), ℝ) →L[ℝ] 𝓓'((⊤ : Opens ℝ), ℂ) :=
   lpToDistribution.comp (testFunctionToLpComplex.comp
-    (TestFunction.smulLeftCLM (contDiff_id : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x))))
+    (TestFunction.smulLeftCLM (⊤ : Opens ℝ) ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x)))
 
 /-- Definitional unfolding of `MeasureTheory.mulCoordDistOp`. -/
 theorem mulCoordDistOp_def :
     mulCoordDistOp = lpToDistribution.comp (testFunctionToLpComplex.comp
-      (TestFunction.smulLeftCLM (contDiff_id : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x)))) := rfl
+      (TestFunction.smulLeftCLM (⊤ : Opens ℝ) ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x))) := rfl
 
 @[simp, grind =]
 theorem mulCoordDistOp_apply (φ ψ : 𝓓((⊤ : Opens ℝ), ℝ)) :
@@ -1049,8 +1032,10 @@ theorem mulCoordDistOp_apply (φ ψ : 𝓓((⊤ : Opens ℝ), ℝ)) :
     lpToDistribution_apply]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_testFunctionToLpComplex
-    (TestFunction.smulLeftCLM (contDiff_id : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x)) φ)] with x hx
-  simp only [hx, TestFunction.smulLeftCLM_apply, id_eq, smul_eq_mul, Complex.ofReal_mul]
+    (TestFunction.smulLeftCLM (⊤ : Opens ℝ) ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x) φ)] with x hx
+  have hid : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x) := contDiff_id
+  rw [hx, TestFunction.smulLeftCLM_apply hid]
+  simp only [smul_eq_mul, Complex.ofReal_mul]
 
 /-- **Sharpness Counterexample 2**: `mulCoordDistOp` has off-diagonal kernel `0`. -/
 theorem hasOffDiagonalKernelRep_mulCoordDistOp :
@@ -1060,50 +1045,6 @@ theorem hasOffDiagonalKernelRep_mulCoordDistOp :
     by_cases hx : x ∈ tsupport (φ : ℝ → ℝ)
     · simp [image_eq_zero_of_notMem_tsupport (Set.disjoint_left.mp hdisj hx)]
     · simp [image_eq_zero_of_notMem_tsupport hx]]
-
-/-- **Sharpness Counterexample 2 (under standard Lean axioms)**: `x ↦ (x : ℂ)` does not belong to
-`BMO(ℝ)`. -/
-theorem not_memBMO_id_real : ¬ TauCeti.MemBMO (fun x : ℝ ↦ (x : ℂ)) (volume : Measure ℝ) := by
-  intro hbmo; have hlt := hbmo.bmoSeminorm_lt_top
-  set M : ℝ := (TauCeti.bmoSeminorm (fun x : ℝ ↦ (x : ℂ)) (volume : Measure ℝ)).toReal
-  let R : ℝ := 8 * (M + 1); have hR : 0 < R := by positivity
-  have havg : ⨍ z in Metric.ball (0 : ℝ) R, (z : ℂ) ∂volume = 0 := by
-    rw [setAverage_eq, Real.ball_eq_Ioo, zero_sub, zero_add]
-    have hreal : ∫ z in Set.Ioo (-R) R, z = 0 := by
-      rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-        ← intervalIntegral.integral_of_le (by linarith : -R ≤ R), integral_id]; ring
-    have hint : ∫ z in Set.Ioo (-R) R, (z : ℂ) = 0 := by
-      change ∫ z in Set.Ioo (-R) R, Complex.ofRealCLM z = 0
-      rw [Complex.ofRealCLM.integral_comp_comm (φ := fun z : ℝ ↦ z)
-        (continuous_id.continuousOn.integrableOn_Icc.mono_set Set.Ioo_subset_Icc_self),
-        hreal, map_zero]
-    rw [hint, smul_zero]
-  have hle := TauCeti.setLAverage_enorm_sub_setAverage_le_bmoSeminorm
-    (fun x : ℝ ↦ (x : ℂ)) (volume : Measure ℝ) 0 R
-  rw [havg] at hle
-  have hosc : ENNReal.ofReal (R / 8) ≤ ⨍⁻ y in Metric.ball (0 : ℝ) R, ‖(y : ℂ) - 0‖ₑ ∂volume := by
-    rw [setLAverage_eq, show (volume : Measure ℝ) (Metric.ball (0 : ℝ) R) = ENNReal.ofReal (2 * R)
-      by rw [Real.ball_eq_Ioo, Real.volume_Ioo]; congr 1; ring]
-    have hlow : ENNReal.ofReal (R / 2) * ENNReal.ofReal (R / 2) ≤
-        ∫⁻ y in Metric.ball (0 : ℝ) R, ‖(y : ℂ) - 0‖ₑ :=
-      calc ENNReal.ofReal (R / 2) * ENNReal.ofReal (R / 2)
-          = ∫⁻ _ in Set.Ioo (R / 2) R, ENNReal.ofReal (R / 2) := by
-            rw [setLIntegral_const, Real.volume_Ioo, show R - R / 2 = R / 2 by ring]
-        _ ≤ ∫⁻ y in Set.Ioo (R / 2) R, ‖(y : ℂ) - 0‖ₑ :=
-            setLIntegral_mono' measurableSet_Ioo fun y hy ↦ by
-              rw [sub_zero, ← ofReal_norm, Complex.norm_real,
-                Real.norm_of_nonneg (by linarith [hy.1])]
-              exact ENNReal.ofReal_le_ofReal hy.1.le
-        _ ≤ ∫⁻ y in Metric.ball (0 : ℝ) R, ‖(y : ℂ) - 0‖ₑ := lintegral_mono_set (by
-            rw [Real.ball_eq_Ioo, zero_sub, zero_add]
-            exact Set.Ioo_subset_Ioo (by linarith) le_rfl)
-    refine (?_ : ENNReal.ofReal (R / 8) ≤
-      ENNReal.ofReal (R / 2) * ENNReal.ofReal (R / 2) / ENNReal.ofReal (2 * R)).trans
-      (ENNReal.div_le_div_right hlow _)
-    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_div_of_pos (by positivity)]
-    exact ENNReal.ofReal_le_ofReal (le_of_eq (by field_simp; ring))
-  have hfin := ENNReal.toReal_mono hlt.ne (hosc.trans hle)
-  rw [ENNReal.toReal_ofReal (by positivity)] at hfin; dsimp [R, M] at hfin; linarith
 
 /-- **Sharpness Counterexample 2 (under standard Lean axioms)**: `mulCoordDistOp` does NOT satisfy
 `T(1) ∈ BMO(ℝ)`. -/
@@ -1175,8 +1116,10 @@ theorem not_hasT1InBMO_mulCoordDistOp : ¬ HasT1InBMO mulCoordDistOp 0 := by
       show ∫ x : ℝ, (g x : ℂ) = Complex.ofRealCLM (∫ x : ℝ, g x) from
         Complex.ofRealCLM.integral_comp_comm hg_int]
     simpa only [Complex.ofRealCLM_apply, c, mul_comm] using h0
-  exact not_memBMO_id_real ((hb.sub (TauCeti.memBMO_const c)).congr_ae
-    (hae.mono fun x hx ↦ by dsimp only [Pi.sub_apply]; linear_combination hx))
+  exact Complex.ofRealCLM.not_memBMO (by intro h; simpa using congrArg (· (1 : ℝ)) h)
+    ((hb.sub (TauCeti.memBMO_const c)).congr_ae
+      (hae.mono fun x hx ↦ by
+        simp only [Pi.sub_apply, Complex.ofRealCLM_apply]; linear_combination hx))
 
 /-- **Sharpness Counterexample 2 ($T(1) \in \mathrm{BMO}$ and $L^2$ failure)**: `mulCoordDistOp`
 has standard off-diagonal kernel `0` yet admits NO bounded `L²(ℝ; ℂ)` extension. -/

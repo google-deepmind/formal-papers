@@ -53,6 +53,11 @@ All declarations in this file are proved under standard Lean axioms.
   `SemilinearParabolicODE.hasDerivAt_norm_sq_dirichletH10_of_wkp`:
   $H^2(0, l) \cap H_0^1(0, l)$ linear and $C^1$-nonlinear integration by parts and $H_0^1$-energy
   derivative formula.
+
+## References
+
+* Sergey Dashkovskiy, Vitalii Slynko, *Dwell-time stability conditions for infinite dimensional
+  impulsive systems*, arXiv:2106.11224 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ local instance instCoreDirichletH10Space (l : ℝ) :
       norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm)
     have hv0 : W1p.value (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) = 0 := by
       rcases lt_or_ge 0 l with hl | hl
-      · have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.2
+      · have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.property
         have hw := W1p.integral_value_sq_le_wirtinger hl
           (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) htr
         have hgrad_int : ∫ z in (0 : ℝ)..l,
@@ -180,20 +185,20 @@ local instance instCoreDirichletH10Space (l : ℝ) :
     ext1
     apply Subtype.ext
     change (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) = 0
-    exact W1p.ext (hv0.trans (by simp [← W1p.valueL_apply]))
-      (hg0.trans (by simp [← W1p.gradientL_apply]))
+    exact W1p.ext (hv0.trans (map_zero _).symm)
+      (hg0.trans (map_zero _).symm)
   add_left x y z := by
     have hadd :
         W1p.gradient ((x + y).toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) =
           W1p.gradient (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) +
             W1p.gradient (y.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) := by
-      rw [toW1p0_add, Submodule.coe_add, W1p.gradient_add]
+      rw [toW1p0_add, Submodule.coe_add, map_add]
     rw [hadd, inner_add_left]
   smul_left x y r := by
     have hsm :
         W1p.gradient ((r • x).toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) =
           r • W1p.gradient (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) := by
-      rw [toW1p0_smul, SetLike.val_smul, ← W1p.gradientL_apply, map_smul, W1p.gradientL_apply]
+      rw [toW1p0_smul, SetLike.val_smul, map_smul]
     rw [hsm, inner_smul_left, starRingEnd_apply, star_trivial]
 
 instance instNormedAddCommGroupDirichletH10Space (l : ℝ) :
@@ -234,7 +239,7 @@ attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpac
 private lemma norm_value_w1p0_le_dirichlet (l : ℝ) (x : DirichletH10Space l) :
     ‖W1p.value (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2)‖ ≤ (|l| / Real.pi) * ‖x‖ := by
   rcases lt_or_ge 0 l with hl | hl
-  · have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.2
+  · have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.property
     have hw := W1p.integral_value_sq_le_wirtinger hl
       (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) htr
     have hval_sq : ‖W1p.value (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2)‖ ^ 2 =
@@ -296,7 +301,8 @@ def toW1p0Equiv {l : ℝ} :
         ‖(u : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2)‖
       rw [norm_dirichletH10Space_eq]
       exact W1p.norm_gradient_le _
-  ContinuousLinearEquiv.equivOfInverse f g (fun _ ↦ rfl) (fun _ ↦ rfl)
+  ContinuousLinearEquiv.ofContinuousLinearMap f g (ContinuousLinearMap.ext fun _ ↦ rfl)
+    (ContinuousLinearMap.ext fun _ ↦ rfl)
 
 /-- Forward application of `toW1p0Equiv`. -/
 theorem toW1p0Equiv_apply {l : ℝ} (x : DirichletH10Space l) :
@@ -355,20 +361,20 @@ theorem dirichletH10ToL2L_ae_eq_dirichletH10RepL {l : ℝ} (hl : 0 < l)
 @[simp]
 theorem dirichletH10RepL_zero {l : ℝ} (hl : 0 < l) (x : DirichletH10Space l) :
     dirichletH10RepL hl x ⟨0, left_mem_Icc.mpr hl.le⟩ = 0 := by
-  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.2
+  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.property
   simpa [dirichletH10RepL_apply, W1p.intervalTraceL_apply] using congrArg Prod.fst htr
 
 @[simp]
 theorem dirichletH10RepL_length {l : ℝ} (hl : 0 < l) (x : DirichletH10Space l) :
     dirichletH10RepL hl x ⟨l, right_mem_Icc.mpr hl.le⟩ = 0 := by
-  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.2
+  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.property
   simpa [dirichletH10RepL_apply, W1p.intervalTraceL_apply] using congrArg Prod.snd htr
 
 /-- Sharp 1st-order Dirichlet Wirtinger/Friedrichs inequality in integral form for
 `x : DirichletH10Space l` (`0 < l`). -/
 theorem integral_sq_dirichletH10ToL2L_le {l : ℝ} (hl : 0 < l) (x : DirichletH10Space l) :
     ∫ z in (0 : ℝ)..l, (dirichletH10ToL2L l x z) ^ 2 ≤ (l / Real.pi) ^ 2 * ‖x‖ ^ 2 := by
-  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.2
+  have htr := W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl x.toW1p0.property
   have hw := W1p.integral_value_sq_le_wirtinger hl
     (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) htr
   rw [sub_zero, ← norm_dirichletH10Space_sq_eq_integral hl.le x] at hw
@@ -383,7 +389,7 @@ theorem norm_dirichletH10ToL2L_le {l : ℝ} (hl : 0 < l) (x : DirichletH10Space 
 /-- Sharp pointwise $L^\infty([0, l])$ estimate for `DirichletH10Space l` (`0 < l`):
 `|dirichletH10RepL hl x z| ≤ √(min z (l - z)) * ‖x‖`. -/
 theorem abs_dirichletH10RepL_le_sqrt_min {l : ℝ} (hl : 0 < l) (x : DirichletH10Space l)
-    (z : Icc 0 l) : |dirichletH10RepL hl x z| ≤ Real.sqrt (min z.1 (l - z.1)) * ‖x‖ := by
+    (z : Icc 0 l) : |dirichletH10RepL hl x z| ≤ Real.sqrt (min z.val (l - z.val)) * ‖x‖ := by
   let u : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2 := x.toW1p0
   have hg2_l : IntervalIntegrable (fun r ↦ W1p.gradient u r ^ 2) volume 0 l :=
     (intervalIntegrable_iff_integrableOn_Ioo_of_le hl.le).2 (by
@@ -392,61 +398,63 @@ theorem abs_dirichletH10RepL_le_sqrt_min {l : ℝ} (hl : 0 < l) (x : DirichletH1
         (Lp.memLp (W1p.gradient u)).norm.integrable_sq)
   have hnorm_sq : ∫ r in (0 : ℝ)..l, W1p.gradient u r ^ 2 = ‖x‖ ^ 2 :=
     (norm_dirichletH10Space_sq_eq_integral hl.le x).symm
-  have hleft : |dirichletH10RepL hl x z| ≤ Real.sqrt z.1 * ‖x‖ := by
+  have hleft : |dirichletH10RepL hl x z| ≤ Real.sqrt z.val * ‖x‖ := by
     have hftc := W1p.integral_gradient_eq_intervalRepresentativeL_sub hl u
       ⟨0, left_mem_Icc.mpr hl.le⟩ z
     have hz0 : W1p.intervalRepresentativeL hl u ⟨0, left_mem_Icc.mpr hl.le⟩ = 0 := by
       simpa [dirichletH10RepL_apply] using dirichletH10RepL_zero hl x
     rw [hz0, sub_zero] at hftc
-    have hrep : dirichletH10RepL hl x z = ∫ r in (0 : ℝ)..z.1, W1p.gradient u r := by
+    have hrep : dirichletH10RepL hl x z = ∫ r in (0 : ℝ)..z.val, W1p.gradient u r := by
       simpa [dirichletH10RepL_apply] using hftc.symm
-    have hg2_z : IntervalIntegrable (fun r ↦ |W1p.gradient u r| ^ 2) volume 0 z.1 := by
-      have hsub : uIcc (0 : ℝ) z.1 ⊆ uIcc 0 l := by
-        rw [uIcc_of_le z.2.1, uIcc_of_le hl.le]
-        exact Icc_subset_Icc_right z.2.2
+    have hg2_z : IntervalIntegrable (fun r ↦ |W1p.gradient u r| ^ 2) volume 0 z.val := by
+      have hsub : uIcc (0 : ℝ) z.val ⊆ uIcc 0 l := by
+        rw [uIcc_of_le z.property.1, uIcc_of_le hl.le]
+        exact Icc_subset_Icc_right z.property.2
       simpa only [sq_abs] using hg2_l.mono_set hsub
-    have hcs := TauCeti.integral_le_sqrt_mul_sqrt_integral_sq z.2.1 hg2_z
+    have hcs := TauCeti.integral_le_sqrt_mul_sqrt_integral_sq z.property.1 hg2_z
     rw [sub_zero] at hcs
-    have hmono_int : ∫ r in (0 : ℝ)..z.1, |W1p.gradient u r| ^ 2 ≤
+    have hmono_int : ∫ r in (0 : ℝ)..z.val, |W1p.gradient u r| ^ 2 ≤
         ∫ r in (0 : ℝ)..l, W1p.gradient u r ^ 2 := by
-      simpa only [sq_abs] using intervalIntegral.integral_mono_interval le_rfl z.2.1 z.2.2
+      simpa only [sq_abs] using intervalIntegral.integral_mono_interval le_rfl z.property.1
+          z.property.2
         (ae_of_all _ fun _ ↦ sq_nonneg _) hg2_l
     rw [hrep]
-    calc |∫ r in (0 : ℝ)..z.1, W1p.gradient u r|
-        ≤ ∫ r in (0 : ℝ)..z.1, |W1p.gradient u r| :=
-          intervalIntegral.abs_integral_le_integral_abs z.2.1
-      _ ≤ Real.sqrt z.1 * Real.sqrt (∫ r in (0 : ℝ)..z.1, |W1p.gradient u r| ^ 2) := hcs
-      _ ≤ Real.sqrt z.1 * Real.sqrt (‖x‖ ^ 2) :=
+    calc |∫ r in (0 : ℝ)..z.val, W1p.gradient u r|
+        ≤ ∫ r in (0 : ℝ)..z.val, |W1p.gradient u r| :=
+          intervalIntegral.abs_integral_le_integral_abs z.property.1
+      _ ≤ Real.sqrt z.val * Real.sqrt (∫ r in (0 : ℝ)..z.val, |W1p.gradient u r| ^ 2) := hcs
+      _ ≤ Real.sqrt z.val * Real.sqrt (‖x‖ ^ 2) :=
           mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hnorm_sq ▸ hmono_int)) (Real.sqrt_nonneg _)
-      _ = Real.sqrt z.1 * ‖x‖ := by rw [Real.sqrt_sq (norm_nonneg x)]
-  have hright : |dirichletH10RepL hl x z| ≤ Real.sqrt (l - z.1) * ‖x‖ := by
+      _ = Real.sqrt z.val * ‖x‖ := by rw [Real.sqrt_sq (norm_nonneg x)]
+  have hright : |dirichletH10RepL hl x z| ≤ Real.sqrt (l - z.val) * ‖x‖ := by
     have hftc := W1p.integral_gradient_eq_intervalRepresentativeL_sub hl u
       z ⟨l, right_mem_Icc.mpr hl.le⟩
     have hzl : W1p.intervalRepresentativeL hl u ⟨l, right_mem_Icc.mpr hl.le⟩ = 0 := by
       simpa [dirichletH10RepL_apply] using dirichletH10RepL_length hl x
     rw [hzl, zero_sub] at hftc
-    have hrep : dirichletH10RepL hl x z = -∫ r in z.1..l, W1p.gradient u r := by
+    have hrep : dirichletH10RepL hl x z = -∫ r in z.val..l, W1p.gradient u r := by
       rw [dirichletH10RepL_apply]
       linarith [hftc]
-    have hg2_z : IntervalIntegrable (fun r ↦ |W1p.gradient u r| ^ 2) volume z.1 l := by
-      have hsub : uIcc z.1 l ⊆ uIcc 0 l := by
-        rw [uIcc_of_le z.2.2, uIcc_of_le hl.le]
-        exact Icc_subset_Icc_left z.2.1
+    have hg2_z : IntervalIntegrable (fun r ↦ |W1p.gradient u r| ^ 2) volume z.val l := by
+      have hsub : uIcc z.val l ⊆ uIcc 0 l := by
+        rw [uIcc_of_le z.property.2, uIcc_of_le hl.le]
+        exact Icc_subset_Icc_left z.property.1
       simpa only [sq_abs] using hg2_l.mono_set hsub
-    have hcs := TauCeti.integral_le_sqrt_mul_sqrt_integral_sq z.2.2 hg2_z
-    have hmono_int : ∫ r in z.1..l, |W1p.gradient u r| ^ 2 ≤
+    have hcs := TauCeti.integral_le_sqrt_mul_sqrt_integral_sq z.property.2 hg2_z
+    have hmono_int : ∫ r in z.val..l, |W1p.gradient u r| ^ 2 ≤
         ∫ r in (0 : ℝ)..l, W1p.gradient u r ^ 2 := by
-      simpa only [sq_abs] using intervalIntegral.integral_mono_interval z.2.1 z.2.2 le_rfl
+      simpa only [sq_abs] using intervalIntegral.integral_mono_interval z.property.1 z.property.2
+          le_rfl
         (ae_of_all _ fun _ ↦ sq_nonneg _) hg2_l
     rw [hrep, abs_neg]
-    calc |∫ r in z.1..l, W1p.gradient u r|
-        ≤ ∫ r in z.1..l, |W1p.gradient u r| :=
-          intervalIntegral.abs_integral_le_integral_abs z.2.2
-      _ ≤ Real.sqrt (l - z.1) * Real.sqrt (∫ r in z.1..l, |W1p.gradient u r| ^ 2) := hcs
-      _ ≤ Real.sqrt (l - z.1) * Real.sqrt (‖x‖ ^ 2) :=
+    calc |∫ r in z.val..l, W1p.gradient u r|
+        ≤ ∫ r in z.val..l, |W1p.gradient u r| :=
+          intervalIntegral.abs_integral_le_integral_abs z.property.2
+      _ ≤ Real.sqrt (l - z.val) * Real.sqrt (∫ r in z.val..l, |W1p.gradient u r| ^ 2) := hcs
+      _ ≤ Real.sqrt (l - z.val) * Real.sqrt (‖x‖ ^ 2) :=
           mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hnorm_sq ▸ hmono_int)) (Real.sqrt_nonneg _)
-      _ = Real.sqrt (l - z.1) * ‖x‖ := by rw [Real.sqrt_sq (norm_nonneg x)]
-  rcases le_total z.1 (l - z.1) with hmin | hmin
+      _ = Real.sqrt (l - z.val) * ‖x‖ := by rw [Real.sqrt_sq (norm_nonneg x)]
+  rcases le_total z.val (l - z.val) with hmin | hmin
   · rwa [min_eq_left hmin]
   · rwa [min_eq_right hmin]
 
@@ -454,7 +462,7 @@ theorem abs_dirichletH10RepL_le_sqrt_min {l : ℝ} (hl : 0 < l) (x : DirichletH1
 `|dirichletH10RepL hl x z| ≤ √l * ‖x‖`. -/
 theorem abs_dirichletH10RepL_le {l : ℝ} (hl : 0 < l) (x : DirichletH10Space l)
     (z : Icc 0 l) : |dirichletH10RepL hl x z| ≤ Real.sqrt l * ‖x‖ := by
-  have hle : min z.1 (l - z.1) ≤ l := (min_le_left _ _).trans z.2.2
+  have hle : min z.val (l - z.val) ≤ l := (min_le_left _ _).trans z.property.2
   exact (abs_dirichletH10RepL_le_sqrt_min hl x z).trans
     (mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt hle) (norm_nonneg x))
 
@@ -473,7 +481,7 @@ theorem ofContDiffOnDirichletH10 {l : ℝ} (hl : 0 < l) {h : ℝ → ℝ}
         =ᵐ[volume.restrict (Ioo 0 l)] h ∧
       (W1p.gradient (x.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) : ℝ → ℝ)
         =ᵐ[volume.restrict (Ioo 0 l)] deriv h ∧
-      ∀ z : Icc 0 l, dirichletH10RepL hl x z = h z.1 := by
+      ∀ z : Icc 0 l, dirichletH10RepL hl x z = h z.val := by
   obtain ⟨u, hu_val, hu_grad⟩ := W1p.exists_of_contDiffOn_Icc hl hc
   have htr : W1p.intervalTraceL hl u = 0 := by
     rw [W1p.intervalTraceL_apply]
@@ -488,7 +496,7 @@ theorem ofContDiffOnDirichletH10 {l : ℝ} (hl : 0 < l) {h : ℝ → ℝ}
     (W1p.mem_w1p0Submodule_iff_intervalTraceL_eq_zero ENNReal.ofNat_ne_top hl u).mpr htr
   refine ⟨⟨⟨u, hu_mem⟩⟩, hu_val, hu_grad, fun z ↦ ?_⟩
   rw [dirichletH10RepL_apply]
-  exact W1p.intervalRepresentativeL_apply_eq_of_continuousOn hl u hc.continuousOn hu_val z.2
+  exact W1p.intervalRepresentativeL_apply_eq_of_continuousOn hl u hc.continuousOn hu_val z.property
 
 private lemma exists_compContDiffDirichletH10 {l : ℝ} (hl : 0 < l) {Φ : ℝ → ℝ}
     (hΦ : ContDiff ℝ 1 Φ) (hΦ0 : Φ 0 = 0) (x : DirichletH10Space l) :
@@ -554,9 +562,10 @@ private lemma exists_compContDiffDirichletH10 {l : ℝ} (hl : 0 < l) {Φ : ℝ �
     (W1p.mem_w1p0Submodule_iff_intervalTraceL_eq_zero ENNReal.ofNat_ne_top hl uΦ).mpr htr
   refine ⟨⟨⟨uΦ, huΦ_mem⟩⟩, fun z ↦ ?_, ?_⟩
   · rw [dirichletH10RepL_apply,
-      W1p.intervalRepresentativeL_apply_eq_of_continuousOn hl uΦ hf_cont.continuousOn huΦ_val z.2]
+      W1p.intervalRepresentativeL_apply_eq_of_continuousOn hl uΦ hf_cont.continuousOn huΦ_val
+          z.property]
     dsimp only [f, w₀, u]
-    rw [projIcc_of_mem hl.le z.2, dirichletH10RepL_apply]
+    rw [projIcc_of_mem hl.le z.property, dirichletH10RepL_apply]
   · refine huΦ_grad.trans ?_
     filter_upwards [hderiv_ae] with z hz
     simpa only [dirichletH10RepL_apply, u] using hz
@@ -597,7 +606,7 @@ theorem gradient_compContDiffDirichletH10_ae {l : ℝ} (hl : 0 < l) {Φ : ℝ �
 private lemma exists_mulContDiffDirichletH10 {l : ℝ} (hl : 0 < l) {α : ℝ → ℝ}
     (hα : ContDiffOn ℝ 1 α (Icc 0 l)) (x : DirichletH10Space l) :
     ∃ y : DirichletH10Space l,
-      (∀ z : Icc 0 l, dirichletH10RepL hl y z = α z.1 * dirichletH10RepL hl x z) ∧
+      (∀ z : Icc 0 l, dirichletH10RepL hl y z = α z.val * dirichletH10RepL hl x z) ∧
       (W1p.gradient (y.toW1p0 : W1p volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2) : ℝ → ℝ)
         =ᵐ[volume.restrict (Ioo 0 l)] fun z ↦
           deriv α z * dirichletH10RepL hl x (projIcc 0 l hl.le z) +
@@ -673,9 +682,9 @@ private lemma exists_mulContDiffDirichletH10 {l : ℝ} (hl : 0 < l) {α : ℝ �
     (W1p.mem_w1p0Submodule_iff_intervalTraceL_eq_zero ENNReal.ofNat_ne_top hl uα).mpr htr
   refine ⟨⟨⟨uα, huα_mem⟩⟩, fun z ↦ ?_, ?_⟩
   · rw [dirichletH10RepL_apply,
-      W1p.intervalRepresentativeL_apply_eq_of_continuousOn hl uα hf_cont huα_val z.2]
+      W1p.intervalRepresentativeL_apply_eq_of_continuousOn hl uα hf_cont huα_val z.property]
     dsimp only [f, w₀, u]
-    rw [projIcc_of_mem hl.le z.2, dirichletH10RepL_apply]
+    rw [projIcc_of_mem hl.le z.property, dirichletH10RepL_apply]
   · refine huα_grad.trans ?_
     filter_upwards [hderiv_ae] with z hz
     simpa only [dirichletH10RepL_apply, u] using hz
@@ -690,7 +699,7 @@ def mulContDiffDirichletH10 {l : ℝ} (hl : 0 < l) {α : ℝ → ℝ}
 theorem dirichletH10RepL_mulContDiffDirichletH10 {l : ℝ} (hl : 0 < l) {α : ℝ → ℝ}
     (hα : ContDiffOn ℝ 1 α (Icc 0 l)) (x : DirichletH10Space l) (z : Icc 0 l) :
     dirichletH10RepL hl (mulContDiffDirichletH10 hl hα x) z =
-      α z.1 * dirichletH10RepL hl x z :=
+      α z.val * dirichletH10RepL hl x z :=
   (exists_mulContDiffDirichletH10 hl hα x).choose_spec.1 z
 
 /-- Almost-everywhere `L²(0, l)` value of `mulContDiffDirichletH10 hl hα x` is `α * x`. -/
@@ -784,7 +793,7 @@ theorem wkp_dirichlet_ibp_w1p {l : ℝ} (hl : 0 < l)
   let dw := Wkp.derivW1pL 0 l 2 w
   have hibp := W1p.integral_intervalRepresentativeL_mul_gradient_eq_sub hl v₁ dw
   have htr : W1p.intervalTraceL hl v₁ = 0 :=
-    W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl v.2
+    W1p.intervalTraceL_eq_zero_of_mem_w1p0Submodule hl v.property
   rw [htr] at hibp
   simp only [Prod.snd_zero, Prod.fst_zero, zero_mul, sub_self, zero_sub] at hibp
   have hL : ∫ z in (0 : ℝ)..l,
@@ -906,7 +915,7 @@ if `u : ℝ → DirichletH10Space l` satisfies `HasDerivAt u u' t` and `(u t).to
 theorem hasDerivAt_norm_sq_dirichletH10_of_wkp {l : ℝ} (hl : 0 < l)
     {u : ℝ → DirichletH10Space l} {u' : DirichletH10Space l} {t : ℝ}
     (hu : HasDerivAt u u' t) {w : Wkp volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2 2}
-    (hw : (u t).toW1p0.1 = Wkp.lowerOrder 1 w) :
+    (hw : (u t).toW1p0.val = Wkp.lowerOrder 1 w) :
     HasDerivAt (fun s ↦ ‖u s‖ ^ 2)
       (-2 * ∫ z in (0 : ℝ)..l, (Wkp.iteratedGradient 1 w z 1) * dirichletH10ToL2L l u' z) t := by
   have hnsq := hu.norm_sq
@@ -917,7 +926,7 @@ theorem hasDerivAt_norm_sq_dirichletH10_of_wkp {l : ℝ} (hl : 0 < l)
 theorem hasDerivWithinAt_norm_sq_dirichletH10_of_wkp {l : ℝ} (hl : 0 < l)
     {u : ℝ → DirichletH10Space l} {u' : DirichletH10Space l} {S : Set ℝ} {t : ℝ}
     (hu : HasDerivWithinAt u u' S t) {w : Wkp volume ⟨Ioo 0 l, isOpen_Ioo⟩ 2 2}
-    (hw : (u t).toW1p0.1 = Wkp.lowerOrder 1 w) :
+    (hw : (u t).toW1p0.val = Wkp.lowerOrder 1 w) :
     HasDerivWithinAt (fun s ↦ ‖u s‖ ^ 2)
       (-2 * ∫ z in (0 : ℝ)..l, (Wkp.iteratedGradient 1 w z 1) * dirichletH10ToL2L l u' z) S t := by
   have hnsq := hu.norm_sq

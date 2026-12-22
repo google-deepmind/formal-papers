@@ -59,7 +59,7 @@ private lemma exists_mem_submodule_not_mem_finset {E : Type*} [AddCommGroup E] [
   | @insert W T _ ih =>
     obtain ⟨u, huV, huT⟩ := ih fun W' hW' ↦ hT W' (Finset.mem_insert_of_mem hW')
     by_cases huW : u ∈ W
-    · obtain ⟨w, hwV, hwW⟩ := IsConcreteLE.not_le_iff_exists.mp (hT W (Finset.mem_insert_self W T))
+    · obtain ⟨w, hwV, hwW⟩ := not_le_iff_exists_mem_notMem.mp (hT W (Finset.mem_insert_self W T))
       have hbad : ({(0 : ℝ)} ∪ ⋃ W' ∈ T, {t : ℝ | u + t • w ∈ W'}).Finite :=
         (Set.finite_singleton 0).union <| T.finite_toSet.biUnion fun W' hW' ↦
           Set.Subsingleton.finite fun t₁ ht₁ t₂ ht₂ ↦ by
@@ -98,7 +98,7 @@ theorem exists_mem_intrinsicInterior_not_mem_biUnion {C : Set E}
   let φ : ℝ → affineSpan ℝ C := fun t ↦ ⟨p + t • v, by
     rw [add_comm, ← vadd_eq_add]
     exact AffineSubspace.vadd_mem_of_mem_direction
-      (Submodule.smul_mem _ t (direction_affineSpan ℝ C ▸ hvC)) (hpA_eq ▸ pA.2)⟩
+      (Submodule.smul_mem _ t (direction_affineSpan ℝ C ▸ hvC)) (hpA_eq ▸ pA.property)⟩
   have hφ_cont : Continuous φ :=
     (continuous_const.add (continuous_id.smul continuous_const)).subtype_mk _
   obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_nhds_iff.mp <| hφ_cont.continuousAt.preimage_mem_nhds
@@ -119,7 +119,7 @@ theorem exists_mem_intrinsicInterior_not_mem_biUnion {C : Set E}
   by_cases hdir : vectorSpan ℝ C ≤ A.direction
   · refine hS A hAS fun y hy ↦ ?_
     have hyx : y -ᵥ (p + t • v) ∈ A.direction :=
-      hdir (direction_affineSpan ℝ C ▸ AffineSubspace.vsub_mem_direction hy (φ t).2)
+      hdir (direction_affineSpan ℝ C ▸ AffineSubspace.vsub_mem_direction hy (φ t).property)
     simpa [vsub_vadd] using AffineSubspace.vadd_mem_of_mem_direction hyx hxA
   · exact ht_not (Set.mem_iUnion₂.mpr ⟨A, Finset.mem_filter.mpr ⟨hAS, hdir⟩, hxA⟩)
 
@@ -611,7 +611,7 @@ theorem unimodularlyEquivalent_iff_matrix {ι : Type*} [Fintype ι] [DecidableEq
         LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap, LinearMap.toMatrix'_id]
     have hagree : e.linear.toLinearMap = Matrix.mulVecLin (M.map Int.cast) := by
       refine (Pi.basisFun ℝ ι).ext fun j ↦ ?_
-      simp only [Pi.basisFun_apply, LinearEquiv.coe_coe, Matrix.mulVecLin_apply]
+      simp only [Pi.basisFun_apply, LinearEquiv.coe_toLinearMap, Matrix.mulVecLin_apply]
       have hsing : Pi.single j (1 : ℝ) = fun i ↦ (((Pi.single j (1 : ℤ) : ι → ℤ) i) : ℝ) := by
         ext i; by_cases hij : i = j <;> simp [hij]
       conv_lhs => rw [hsing, hL (Pi.single j 1)]

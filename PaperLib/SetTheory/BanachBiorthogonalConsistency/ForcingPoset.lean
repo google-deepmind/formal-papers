@@ -133,27 +133,29 @@ theorem exists_aleph_one_subset_biUnion_pfilter_of_martinsAxiom {P ι : Type u}
     intro C hC
     refine isDenseSet_iff.mpr fun s ↦ ?_
     have hdiff_ne : ({i : ι | ∃ t : P, t ≤ s ∧ i ∈ carrier t} \ C).Nonempty := by
-      rw [Set.nonempty_iff_ne_empty]
+      rw [← Set.ne_empty_iff_nonempty]
       intro hemp
       exact hext s (hC.mono (Set.sdiff_eq_empty.mp hemp))
     obtain ⟨i, ⟨t, hts, hit⟩, hiC⟩ := hdiff_ne
     exact ⟨t, ⟨i, hit, hiC⟩, hts⟩
   let C_of : ∀ (ξ : Ω), (∀ η : Ω, η < ξ → {A : Set P // A.Countable}) → Set ι :=
-    fun ξ ih ↦ ⋃ p : {η : Ω // η < ξ}, ⋃ t ∈ (ih p.1 p.2).1, carrier t
+    fun ξ ih ↦ ⋃ p : {η : Ω // η < ξ}, ⋃ t ∈ (ih p.val p.property).val, carrier t
   have hC_cnt : ∀ (ξ : Ω) (ih : ∀ η : Ω, η < ξ → {A : Set P // A.Countable}),
       (C_of ξ ih).Countable := by
     intro ξ ih
     let ξo := Ordinal.ToType.toOrd ξ
-    have : Countable (Set.Iio ξo.1) := (Cardinal.countable_Iio_of_lt_omega_one ξo.2).to_subtype
+    have : Countable (Set.Iio ξo.val) :=
+        (Cardinal.countable_Iio_of_lt_omega_one ξo.property).to_subtype
     have hinj : Function.Injective (fun p : {η : Ω // η < ξ} ↦
-        (⟨(Ordinal.ToType.toOrd p.1).1, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.2⟩ :
-          Set.Iio ξo.1)) := by
+        (⟨(Ordinal.ToType.toOrd p.val).val, Ordinal.ToType.mk.symm.lt_iff_lt.mpr p.property⟩ :
+          Set.Iio ξo.val)) := by
       intro p q hpq
-      have hval : (Ordinal.ToType.toOrd p.1).1 = (Ordinal.ToType.toOrd q.1).1 :=
-        congrArg (Subtype.val : Set.Iio ξo.1 → _) hpq
+      have hval : (Ordinal.ToType.toOrd p.val).val = (Ordinal.ToType.toOrd q.val).val :=
+        congrArg (Subtype.val : Set.Iio ξo.val → _) hpq
       exact Subtype.ext (Ordinal.ToType.mk.symm.injective (Subtype.ext hval))
     have : Countable {η : Ω // η < ξ} := hinj.countable
-    exact Set.countable_iUnion fun p ↦ (ih p.1 p.2).2.biUnion fun t _ ↦ (hfin t).countable
+    exact Set.countable_iUnion fun p ↦ (ih p.val p.property).property.biUnion fun t _ ↦
+        (hfin t).countable
   let step : ∀ (ξ : Ω), (∀ η : Ω, η < ξ → {A : Set P // A.Countable}) →
       {A : Set P // A.Countable} := fun ξ ih ↦
     let hex := exists_countable_isForcingAntichain_subset_and_isDenseSet
@@ -161,19 +163,19 @@ theorem exists_aleph_one_subset_biUnion_pfilter_of_martinsAxiom {P ι : Type u}
     ⟨hex.choose, hex.choose_spec.2.1⟩
   let A_pack : Ω → {A : Set P // A.Countable} := WellFounded.fix wellFounded_lt step
   have hA_spec : ∀ ξ : Ω,
-      (A_pack ξ).1 ⊆ {t : P | (carrier t \ C_of ξ (fun η _ ↦ A_pack η)).Nonempty} ∧
-        IsDenseSet {q : P | ∃ a ∈ (A_pack ξ).1, q ≤ a} := by
+      (A_pack ξ).val ⊆ {t : P | (carrier t \ C_of ξ (fun η _ ↦ A_pack η)).Nonempty} ∧
+        IsDenseSet {q : P | ∃ a ∈ (A_pack ξ).val, q ≤ a} := by
     intro ξ
     have hfix : A_pack ξ = step ξ (fun η _ ↦ A_pack η) :=
       WellFounded.fix_eq wellFounded_lt step ξ
     have hex_spec :=
       (exists_countable_isForcingAntichain_subset_and_isDenseSet
         (hD_dense (hC_cnt ξ (fun η _ ↦ A_pack η)))).choose_spec
-    have hval : (A_pack ξ).1 = (step ξ (fun η _ ↦ A_pack η)).1 := congrArg Subtype.val hfix
+    have hval : (A_pack ξ).val = (step ξ (fun η _ ↦ A_pack η)).val := congrArg Subtype.val hfix
     dsimp only [step] at hval
     rw [← hval] at hex_spec
     exact ⟨hex_spec.1, hex_spec.2.2.2⟩
-  let Dtilde : Ω → Set P := fun ξ ↦ {q : P | ∃ a ∈ (A_pack ξ).1, q ≤ a}
+  let Dtilde : Ω → Set P := fun ξ ↦ {q : P | ∃ a ∈ (A_pack ξ).val, q ≤ a}
   let 𝒟 : Set (Set P) := Set.range Dtilde
   have h𝒟_dense : ∀ D ∈ 𝒟, IsDenseSet D := by
     rintro _ ⟨ξ, rfl⟩
@@ -182,7 +184,7 @@ theorem exists_aleph_one_subset_biUnion_pfilter_of_martinsAxiom {P ι : Type u}
     Cardinal.mk_range_le.trans (mk_omega_one_toType.{u}).le
   obtain ⟨G, hG⟩ := (Cardinal.martinsAxiom_iff.mp hma) P inferInstance 𝒟 h𝒟_dense h𝒟_mk
   have hex_idx : ∀ ξ : Ω, ∃ i : ι,
-      (∃ a ∈ (A_pack ξ).1, a ∈ G ∧ i ∈ carrier a) ∧
+      (∃ a ∈ (A_pack ξ).val, a ∈ G ∧ i ∈ carrier a) ∧
         i ∉ C_of ξ (fun η _ ↦ A_pack η) := by
     intro ξ
     obtain ⟨q, ⟨a, haA, hqa⟩, hqG⟩ := PFilter.isGeneric_iff.mp hG (Dtilde ξ) ⟨ξ, rfl⟩
@@ -330,7 +332,7 @@ instance instNontrivial [Nonempty ι] : Nontrivial (BiorthogonalPoset x f) := by
   have heq : ((empty : BiorthogonalPoset x f) : Set ι) = (singleton i : Set ι) :=
     congrArg SetLike.coe h
   rw [coe_empty, coe_singleton] at heq
-  exact Set.singleton_ne_empty i heq.symm
+  exact (Set.singleton_nonempty i).ne_empty heq.symm
 
 /-- Union of all conditions in an order filter `G : Order.PFilter (BiorthogonalPoset x f)`. -/
 def pfilterUnion (G : Order.PFilter (BiorthogonalPoset x f)) : Set ι :=
@@ -349,10 +351,11 @@ theorem mem_pfilterUnion_iff {G : Order.PFilter (BiorthogonalPoset x f)} {i : ι
 restricted family `(x, f)` on `pfilterUnion G` is algebraically biorthogonal. -/
 theorem isBiorthogonal_pfilterUnion (hdiag : ∀ i, f i (x i) = 1)
     (G : Order.PFilter (BiorthogonalPoset x f)) :
-    Module.IsBiorthogonal (fun i : pfilterUnion G ↦ x i.1) (fun i : pfilterUnion G ↦ f i.1) := by
-  refine Module.isBiorthogonal_iff.mpr ⟨fun i ↦ hdiag i.1, fun i j hij ↦ ?_⟩
-  obtain ⟨s, hsG, his⟩ := mem_pfilterUnion_iff.mp i.2
-  obtain ⟨t, htG, hjt⟩ := mem_pfilterUnion_iff.mp j.2
+    Module.IsBiorthogonal (fun i : pfilterUnion G ↦ x i.val)
+        (fun i : pfilterUnion G ↦ f i.val) := by
+  refine Module.isBiorthogonal_iff.mpr ⟨fun i ↦ hdiag i.val, fun i j hij ↦ ?_⟩
+  obtain ⟨s, hsG, his⟩ := mem_pfilterUnion_iff.mp i.property
+  obtain ⟨t, htG, hjt⟩ := mem_pfilterUnion_iff.mp j.property
   obtain ⟨r, -, hrs, hrt⟩ := G.directed s hsG t htG
   exact r.apply_eq_zero (le_iff.mp hrs his) (le_iff.mp hrt hjt) (Subtype.coe_ne_coe.mpr hij)
 
@@ -368,7 +371,7 @@ theorem exists_mk_eq_aleph_one_isBiorthogonal_of_martinsAxiom
     (hext : ∀ s : BiorthogonalPoset x f,
       ¬ {i : ι | (insert i (s : Set ι)).Pairwise fun a b ↦ f a (x b) = 0}.Countable) :
     ∃ J : Set ι, Cardinal.mk J = Cardinal.aleph 1 ∧ ¬ J.Countable ∧
-      Module.IsBiorthogonal (fun i : J ↦ x i.1) (fun i : J ↦ f i.1) := by
+      Module.IsBiorthogonal (fun i : J ↦ x i.val) (fun i : J ↦ f i.val) := by
   have hext' : ∀ s : BiorthogonalPoset x f,
       ¬ {i : ι | ∃ t : BiorthogonalPoset x f, t ≤ s ∧ i ∈ (t : Set ι)}.Countable := by
     intro s hcnt
@@ -532,7 +535,7 @@ instance instNontrivial [Nonempty ι] : Nontrivial (BiorthogonalPoset x f) := by
   have heq : ((empty : BiorthogonalPoset x f) : Set ι) = (singleton i : Set ι) :=
     congrArg SetLike.coe h
   rw [coe_empty, coe_singleton] at heq
-  exact Set.singleton_ne_empty i heq.symm
+  exact (Set.singleton_nonempty i).ne_empty heq.symm
 
 /-- Union of all conditions in an order filter `G : Order.PFilter (BiorthogonalPoset x f)`. -/
 def pfilterUnion (G : Order.PFilter (BiorthogonalPoset x f)) : Set ι :=
@@ -551,11 +554,11 @@ theorem mem_pfilterUnion_iff {G : Order.PFilter (BiorthogonalPoset x f)} {i : ι
 restricted family `(x, f)` on `pfilterUnion G` is a continuous biorthogonal system. -/
 theorem isBiorthogonal_pfilterUnion (hdiag : ∀ i, f i (x i) = 1)
     (G : Order.PFilter (BiorthogonalPoset x f)) :
-    NormedSpace.IsBiorthogonal (fun i : pfilterUnion G ↦ x i.1)
-      (fun i : pfilterUnion G ↦ f i.1) := by
-  refine NormedSpace.isBiorthogonal_iff.mpr ⟨fun i ↦ hdiag i.1, fun i j hij ↦ ?_⟩
-  obtain ⟨s, hsG, his⟩ := mem_pfilterUnion_iff.mp i.2
-  obtain ⟨t, htG, hjt⟩ := mem_pfilterUnion_iff.mp j.2
+    NormedSpace.IsBiorthogonal (fun i : pfilterUnion G ↦ x i.val)
+      (fun i : pfilterUnion G ↦ f i.val) := by
+  refine NormedSpace.isBiorthogonal_iff.mpr ⟨fun i ↦ hdiag i.val, fun i j hij ↦ ?_⟩
+  obtain ⟨s, hsG, his⟩ := mem_pfilterUnion_iff.mp i.property
+  obtain ⟨t, htG, hjt⟩ := mem_pfilterUnion_iff.mp j.property
   obtain ⟨r, -, hrs, hrt⟩ := G.directed s hsG t htG
   exact r.apply_eq_zero (le_iff.mp hrs his) (le_iff.mp hrt hjt) (Subtype.coe_ne_coe.mpr hij)
 
@@ -571,7 +574,7 @@ theorem exists_mk_eq_aleph_one_isBiorthogonal_of_martinsAxiom
     (hext : ∀ s : BiorthogonalPoset x f,
       ¬ {i : ι | (insert i (s : Set ι)).Pairwise fun a b ↦ f a (x b) = 0}.Countable) :
     ∃ J : Set ι, Cardinal.mk J = Cardinal.aleph 1 ∧ ¬ J.Countable ∧
-      NormedSpace.IsBiorthogonal (fun i : J ↦ x i.1) (fun i : J ↦ f i.1) := by
+      NormedSpace.IsBiorthogonal (fun i : J ↦ x i.val) (fun i : J ↦ f i.val) := by
   have hext' : ∀ s : BiorthogonalPoset x f,
       ¬ {i : ι | ∃ t : BiorthogonalPoset x f, t ≤ s ∧ i ∈ (t : Set ι)}.Countable := by
     intro s hcnt
@@ -707,7 +710,7 @@ instance instNontrivial [Nonempty ι] : Nontrivial (SupportDisjointPoset S F) :=
   have heq : ((empty : SupportDisjointPoset S F) : Set ι) = (singleton i : Set ι) :=
     congrArg SetLike.coe h
   rw [coe_empty, coe_singleton] at heq
-  exact Set.singleton_ne_empty i heq.symm
+  exact (Set.singleton_nonempty i).ne_empty heq.symm
 
 /-- Union of all conditions in an order filter `G : Order.PFilter (SupportDisjointPoset S F)`. -/
 def pfilterUnion (G : Order.PFilter (SupportDisjointPoset S F)) : Set ι :=
@@ -775,20 +778,20 @@ theorem SupportDisjointPoset.hasKnasterCondition {S F : ι → Set Γ}
     let Zγ : Γ → Set (SupportDisjointPoset S F) := fun γ ↦ {s ∈ U₂ | γ ∈ A s ∩ B s}
     have hZγ_cnt : ∀ γ ∈ rΓ, (Zγ γ).Countable := by
       intro γ _
-      have hex : ∀ s : Zγ γ, ∃ i : {i : ι | γ ∈ F i ∩ S i}, i.1 ∈ out s.1 := by
+      have hex : ∀ s : Zγ γ, ∃ i : {i : ι | γ ∈ F i ∩ S i}, i.val ∈ out s.val := by
         intro s
-        obtain ⟨i, hi_out, hi_ov⟩ := hAB_diag s.1 s.2.2
+        obtain ⟨i, hi_out, hi_ov⟩ := hAB_diag s.val s.property.2
         exact ⟨⟨i, hi_ov⟩, hi_out⟩
       choose pick hpick using hex
       have hpick_inj : Function.Injective pick := by
         intro s₁ s₂ heq
         by_contra hne
-        have hne_val : s₁.1 ≠ s₂.1 := fun h ↦ hne (Subtype.ext h)
-        have hinter : (s₁.1 : Set ι) ∩ (s₂.1 : Set ι) = rI :=
-          hU₁_pw (hU₂_sub s₁.2.1) (hU₂_sub s₂.2.1) hne_val
-        have hi₁ : (pick s₁).1 ∈ out s₁.1 := hpick s₁
-        have hi₂ : (pick s₁).1 ∈ out s₂.1 := heq ▸ hpick s₂
-        have hmem_rI : (pick s₁).1 ∈ rI := hinter ▸ ⟨hi₁.1, hi₂.1⟩
+        have hne_val : s₁.val ≠ s₂.val := fun h ↦ hne (Subtype.ext h)
+        have hinter : (s₁.val : Set ι) ∩ (s₂.val : Set ι) = rI :=
+          hU₁_pw (hU₂_sub s₁.property.1) (hU₂_sub s₂.property.1) hne_val
+        have hi₁ : (pick s₁).val ∈ out s₁.val := hpick s₁
+        have hi₂ : (pick s₁).val ∈ out s₂.val := heq ▸ hpick s₂
+        have hmem_rI : (pick s₁).val ∈ rI := hinter ▸ ⟨hi₁.1, hi₂.1⟩
         exact hi₁.2 hmem_rI
       have : Countable {i : ι | γ ∈ F i ∩ S i} := (hoverlap γ).to_subtype
       have : Countable (Zγ γ) := hpick_inj.countable
@@ -816,13 +819,13 @@ theorem SupportDisjointPoset.hasKnasterCondition {S F : ι → Set Γ}
       intro x hxA hxB
       have hfst : (Subtype.val : rΓ → Γ) ⁻¹' A s = Astar := congrArg Prod.fst hs.2
       have hsnd : (Subtype.val : rΓ → Γ) ⁻¹' B s = Bstar := congrArg Prod.snd hs.2
-      have hxA' : x.1 ∈ A s := by
+      have hxA' : x.val ∈ A s := by
         rw [← hfst] at hxA
         exact hxA
-      have hxB' : x.1 ∈ B s := by
+      have hxB' : x.val ∈ B s := by
         rw [← hsnd] at hxB
         exact hxB
-      exact hs.1.2 (Set.mem_biUnion x.2 ⟨hsU₂, hxA', hxB'⟩)
+      exact hs.1.2 (Set.mem_biUnion x.property ⟨hsU₂, hxA', hxB'⟩)
     have hcross : ∀ {p₁ p₂ : SupportDisjointPoset S F}, p₁ ∈ V → p₂ ∈ V → p₁ ≠ p₂ →
         ∀ i ∈ out p₁, ∀ j ∈ out p₂, Disjoint (F i) (S j) := by
       intro p₁ p₂ hp₁ hp₂ hp₁₂ i hi j hj

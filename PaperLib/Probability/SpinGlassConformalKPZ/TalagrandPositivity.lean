@@ -87,7 +87,7 @@ private lemma measurableSet_polyaBlock {n : ℕ} (hn : 1 ≤ n)
     refine MeasurableSet.iInter fun j ↦ ?_
     let zeroFin : Fin (n + m) := ⟨0, by omega⟩
     exact measurableSet_le
-      (continuous_subtype_val.measurable.comp (measurable_pi_apply (zeroFin, Fin.natAdd n j)))
+      (continuous_subtypeVal.measurable.comp (measurable_pi_apply (zeroFin, Fin.natAdd n j)))
       measurable_const
   exact h1.inter h2
 
@@ -135,7 +135,7 @@ private lemma polyaEvent_real_succ (μ : ProbabilityMeasure OverlapArray)
   have hT : MeasurableSet T := measurableSet_polyaBlock hn1 hS₀ c m
   let Ic : Set (Set.Icc (-1 : ℝ) 1) := {x | (x : ℝ) ≤ c}
   have hIc : MeasurableSet Ic :=
-    measurableSet_le continuous_subtype_val.measurable measurable_const
+    measurableSet_le continuous_subtypeVal.measurable measurable_const
   let ψ : (Fin (n + m) × Fin (n + m) → Set.Icc (-1 : ℝ) 1) → ℝ := T.indicator (fun _ ↦ (1 : ℝ))
   let f : Set.Icc (-1 : ℝ) 1 → ℝ := Ic.indicator (fun _ ↦ (1 : ℝ))
   have hψm : Measurable ψ := measurable_const.indicator hT
@@ -469,7 +469,7 @@ private lemma psd_card_low_overlap_le {Q : OverlapArray} (hQ : Q ∈ psdOverlapC
         rw [← Finset.add_sum_erase S (fun j ↦ overlapCoord i j Q) hi]
         have hdiag : overlapCoord i i Q ≤ 1 := by
           rw [overlapCoord_apply]
-          exact (Q (i, i)).2.2
+          exact (Q (i, i)).property.2
         have hoff : ∑ j ∈ S.erase i, overlapCoord i j Q ≤ ((S.card : ℝ) - 1) * q := by
           have hhi : ∀ j : Fin k, j ≠ i → overlapCoord i j Q ≤ q :=
             (Finset.mem_filter.mp hi).2
@@ -505,7 +505,7 @@ private lemma neg_overlap_measure_zero (μ : ProbabilityMeasure OverlapArray)
     exact ENNReal.toReal_pos h0.ne' (measure_ne_top μ0 _)
   let S₀ : Set (Fin 2 × Fin 2 → Set.Icc (-1 : ℝ) 1) := {A | (A (0, 1) : ℝ) ≤ q}
   have hS₀ : MeasurableSet S₀ :=
-    measurableSet_le (continuous_subtype_val.measurable.comp (measurable_pi_apply (0, 1)))
+    measurableSet_le (continuous_subtypeVal.measurable.comp (measurable_pi_apply (0, 1)))
       measurable_const
   have hSub : ∀ A ∈ S₀, ∀ ℓ : Fin 2, 1 ≤ (ℓ : ℕ) → (A (⟨0, by omega⟩, ℓ) : ℝ) ≤ q := by
     intro A hA ℓ hℓ

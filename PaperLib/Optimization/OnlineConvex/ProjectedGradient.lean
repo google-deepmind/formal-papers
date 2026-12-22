@@ -30,11 +30,16 @@ simplex `stdSimplex`, and a concrete two-dimensional OGD witness.
   `Optimization.sum_inner_timeVaryingOgdIterate_sub_inv_sqrt_le`,
   `Optimization.sum_sub_le_timeVaryingOgdIterate_inv_sqrt`,
   `Optimization.sum_sub_le_timeVaryingOgdIterate_inv_sqrt_optimal`.
-- Standard probability simplex bounds & witness:
+- Standard probability simplex bounds:
   `Optimization.norm_sq_le_one_of_mem_stdSimplex`,
   `Optimization.norm_sub_le_sqrt_two_of_mem_stdSimplex`,
-  `Optimization.diam_stdSimplex_le`, `Optimization.sum_sub_le_timeVaryingOgdIterate_stdSimplex`,
-  `Optimization.timeVaryingOgd_stdSimplex_two_witness`.
+  `Optimization.diam_stdSimplex_le`, `Optimization.sum_sub_le_timeVaryingOgdIterate_stdSimplex`
+  (concrete two-dimensional OGD witness is `private`).
+
+## References
+
+* Shubhanshu Shekhar, Aaditya Ramdas, *Game-theoretic Formulations of Sequential Nonparametric
+  One- and Two-Sample Tests*, arXiv:2112.09162 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,7 +54,8 @@ section OGD
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
 /-- Zinkevich's time-varying online projected gradient descent (OGD) iterate sequence on `Ω`. -/
-noncomputable def timeVaryingOgdIterate (Ω : Set H) (x₀ : H) (η : ℕ → ℝ) (g : ℕ → H) : ℕ → H
+@[expose] noncomputable def timeVaryingOgdIterate (Ω : Set H) (x₀ : H) (η : ℕ → ℝ) (g : ℕ → H) :
+    ℕ → H
   | 0 => x₀
   | t + 1 => metricProj Ω (timeVaryingOgdIterate Ω x₀ η g t - η t • g t)
 
@@ -341,7 +347,7 @@ private lemma norm_fin2_unit {a b : ℝ} (h : a ^ 2 + b ^ 2 = 1) :
   nlinarith [norm_nonneg (WithLp.toLp 2 ![a, b])]
 
 /-- Positive `O(√n)` OGD witness on `stdSimplex (Fin 2)` with linear losses `f t x = x 0`. -/
-theorem timeVaryingOgd_stdSimplex_two_witness :
+private theorem timeVaryingOgd_stdSimplex_two_witness :
     let Ω : Set (EuclideanSpace ℝ (Fin 2)) := stdSimplex (Fin 2)
     let x₀ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![(1 : ℝ), 0]
     let y : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![(0 : ℝ), 1]

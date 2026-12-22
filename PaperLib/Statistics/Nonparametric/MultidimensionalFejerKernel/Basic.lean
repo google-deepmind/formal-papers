@@ -55,6 +55,11 @@ This module develops the one-dimensional harmonic-analytic kernels on the additi
   concentration.
 * `PaperLib.AddCircle.integral_fejerKernel_mul_norm_rpow_le`: fractional-moment bound for `0 < α <
   1`.
+
+## References
+
+* Krystian Kazaniecki, Michał Wojciechowski, *On Bernstein type quantitative estimates for
+  Ornstein non-inequalities*, arXiv:2206.13666 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +71,8 @@ open scoped ComplexConjugate ENNReal Finset Topology
 
 namespace PaperLib.AddCircle
 
-open _root_.AddCircle
+open _root_.AddCircle (coe_equivIoc equivIoc haarAddCircle lintegral_comp_norm_le
+  norm_coe_eq_abs_iff)
 
 /-! ### 1. Discrete Bartlett (triangular) lag weight -/
 
@@ -250,20 +256,20 @@ theorem tendsto_bartlettWeight_atTop (k : ℤ) :
 /-- The symmetric **Dirichlet kernel** of order `N` on `UnitAddCircle`, defined as the real part of
 the symmetric Fourier partial sum over `[-N, N]`. -/
 noncomputable def dirichletKernel (N : ℕ) (x : UnitAddCircle) : ℝ :=
-  ∑ k ∈ Finset.Icc (-(N : ℤ)) N, (fourier k x).re
+  ∑ k ∈ Finset.Icc (-(N : ℤ)) N, (AddCircle.fourier k x).re
 
 /-- Definitional unfolding of `PaperLib.AddCircle.dirichletKernel`. -/
 theorem dirichletKernel_def (N : ℕ) (x : UnitAddCircle) :
-    dirichletKernel N x = ∑ k ∈ Finset.Icc (-(N : ℤ)) N, (fourier k x).re := by
+    dirichletKernel N x = ∑ k ∈ Finset.Icc (-(N : ℤ)) N, (AddCircle.fourier k x).re := by
   rfl
 
 /-- Complex exponential sum form of `dirichletKernel`: pairing `k` and `-k` cancels imaginary parts,
 so `(dirichletKernel N x : ℂ) = ∑_{k = -N}^N e_k(x)`. -/
 theorem ofReal_dirichletKernel (N : ℕ) (x : UnitAddCircle) :
-    (dirichletKernel N x : ℂ) = ∑ k ∈ Finset.Icc (-(N : ℤ)) N, fourier k x := by
-  set S : ℂ := ∑ k ∈ Finset.Icc (-(N : ℤ)) N, fourier k x
+    (dirichletKernel N x : ℂ) = ∑ k ∈ Finset.Icc (-(N : ℤ)) N, AddCircle.fourier k x := by
+  set S : ℂ := ∑ k ∈ Finset.Icc (-(N : ℤ)) N, AddCircle.fourier k x
   have hconj : conj S = S := by
-    simp only [S, map_sum, ← fourier_neg]
+    simp only [S, map_sum, ← AddCircle.fourier_neg]
     refine Finset.sum_nbij (fun k ↦ -k) ?_ ?_ ?_ (fun _ _ ↦ rfl)
     · intro k hk
       simp only [Finset.mem_Icc] at hk ⊢
@@ -284,8 +290,8 @@ theorem dirichletKernel_zero_left (x : UnitAddCircle) : dirichletKernel 0 x = 1 
 /-- At the origin `0 : UnitAddCircle`, `dirichletKernel N 0 = 2 * N + 1`. -/
 @[simp, grind =]
 theorem dirichletKernel_zero_right (N : ℕ) : dirichletKernel N 0 = 2 * (N : ℝ) + 1 := by
-  simp only [dirichletKernel, fourier_eval_zero, Complex.one_re, Finset.sum_const, Int.card_Icc,
-    sub_neg_eq_add, nsmul_eq_mul, mul_one]
+  simp only [dirichletKernel, AddCircle.fourier_eval_zero, Complex.one_re, Finset.sum_const,
+    Int.card_Icc, sub_neg_eq_add, nsmul_eq_mul]
   have h : ((N : ℤ) + 1 + N).toNat = 2 * N + 1 := by omega
   rw [h]
   push_cast
@@ -295,7 +301,8 @@ theorem dirichletKernel_zero_right (N : ℕ) : dirichletKernel N 0 = 2 * (N : �
 @[simp, grind =]
 theorem dirichletKernel_neg (N : ℕ) (x : UnitAddCircle) :
     dirichletKernel N (-x) = dirichletKernel N x := by
-  simp only [dirichletKernel, fourier_apply, smul_neg, fourier_neg', Complex.conj_re]
+  simp only [dirichletKernel, AddCircle.fourier_apply, smul_neg, AddCircle.fourier_neg',
+    Complex.conj_re]
 
 /-- The Dirichlet kernel `dirichletKernel N` is continuous on `UnitAddCircle`. -/
 @[fun_prop]
@@ -308,11 +315,11 @@ theorem abs_dirichletKernel_le (N : ℕ) (x : UnitAddCircle) :
     |dirichletKernel N x| ≤ 2 * (N : ℝ) + 1 := by
   calc
     |dirichletKernel N x|
-        ≤ ∑ k ∈ Finset.Icc (-(N : ℤ)) N, |(fourier k x).re| :=
+        ≤ ∑ k ∈ Finset.Icc (-(N : ℤ)) N, |(AddCircle.fourier k x).re| :=
       Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ _k ∈ Finset.Icc (-(N : ℤ)) N, (1 : ℝ) := by
       refine Finset.sum_le_sum fun k _ ↦ ?_
-      exact (Complex.abs_re_le_norm _).trans_eq (by rw [fourier_apply, Circle.norm_coe])
+      exact (Complex.abs_re_le_norm _).trans_eq (by rw [AddCircle.fourier_apply, Circle.norm_coe])
     _ = 2 * (N : ℝ) + 1 := by
       rw [← dirichletKernel_zero_right N]
       simp [dirichletKernel]
@@ -333,21 +340,21 @@ theorem integral_dirichletKernel (N : ℕ) : ∫ x : UnitAddCircle, dirichletKer
   rw [hcast, Complex.ofReal_one]
   simp_rw [ofReal_dirichletKernel]
   rw [integral_finsetSum _ fun k _ ↦
-    (fourier k).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)]
-  have hterm (k : ℤ) : ∫ x : UnitAddCircle, fourier k x = if k = 0 then 1 else 0 := by
-    have hc := congr_fun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-k)
-    rw [fourierCoeff, ← integral_unitAddCircle_eq_haar] at hc
+    (AddCircle.fourier k).continuous.integrable_of_hasCompactSupport (.of_compactSpace _)]
+  have hterm (k : ℤ) : ∫ x : UnitAddCircle, AddCircle.fourier k x = if k = 0 then 1 else 0 := by
+    have hc := congr_fun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-k)
+    rw [AddCircle.fourierCoeff, ← integral_unitAddCircle_eq_haar] at hc
     simpa [Pi.single_apply, neg_eq_zero] using hc
   simp_rw [hterm]
   simp
 
 private lemma fourier_coe_unitAddCircle_re (k : ℤ) (t : ℝ) :
-    (fourier k (t : UnitAddCircle)).re = Real.cos (2 * Real.pi * k * t) := by
+    (AddCircle.fourier k (t : UnitAddCircle)).re = Real.cos (2 * Real.pi * k * t) := by
   have hexp : (2 * (Real.pi : ℂ) * Complex.I * k * t / ((1 : ℝ) : ℂ)) =
       ((2 * Real.pi * k * t : ℝ) : ℂ) * Complex.I := by
     push_cast
     ring
-  rw [fourier_coe_apply, hexp, Complex.exp_ofReal_mul_I_re]
+  rw [AddCircle.fourier_coe_apply, hexp, Complex.exp_ofReal_mul_I_re]
 
 private lemma dirichletKernel_succ_coe (N : ℕ) (t : ℝ) :
     dirichletKernel (N + 1) (t : UnitAddCircle) =
@@ -428,11 +435,11 @@ theorem dirichletKernel_one_half :
 /-- The univariate **Fejér kernel** of order `N` on `UnitAddCircle`, defined as the normalized
 squared modulus `N⁻¹ * ‖∑_{m = 0}^{N - 1} e_m(x)‖²` (taking value `0` at `N = 0`). -/
 noncomputable def fejerKernel (N : ℕ) (x : UnitAddCircle) : ℝ :=
-  (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, fourier (m : ℤ) x‖ ^ 2
+  (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x‖ ^ 2
 
 /-- Definitional unfolding of `PaperLib.AddCircle.fejerKernel`. -/
 theorem fejerKernel_def (N : ℕ) (x : UnitAddCircle) :
-    fejerKernel N x = (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, fourier (m : ℤ) x‖ ^ 2 := by
+    fejerKernel N x = (N : ℝ)⁻¹ * ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x‖ ^ 2 := by
   rfl
 
 /-- The order-`0` Fejér kernel vanishes identically on `UnitAddCircle`. -/
@@ -451,19 +458,19 @@ theorem fejerKernel_zero_right (N : ℕ) : fejerKernel N 0 = N := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   · have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-    simp only [fejerKernel, fourier_eval_zero, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-      mul_one, Complex.norm_natCast]
+    simp only [fejerKernel, AddCircle.fourier_eval_zero, Finset.sum_const, Finset.card_range,
+      nsmul_eq_mul, mul_one, Complex.norm_natCast]
     field_simp [hN_ne]
 
 /-- The Fejér kernel is an even function on `UnitAddCircle`. -/
 @[simp, grind =]
 theorem fejerKernel_neg (N : ℕ) (x : UnitAddCircle) :
     fejerKernel N (-x) = fejerKernel N x := by
-  have hsum : (∑ m ∈ Finset.range N, fourier (m : ℤ) (-x)) =
-      conj (∑ m ∈ Finset.range N, fourier (m : ℤ) x) := by
+  have hsum : (∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) (-x)) =
+      conj (∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x) := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [fourier_apply, smul_neg, fourier_neg']
+    rw [AddCircle.fourier_apply, smul_neg, AddCircle.fourier_neg']
   rw [fejerKernel, fejerKernel, hsum, Complex.norm_conj]
 
 /-- The Fejér kernel is everywhere nonnegative. -/
@@ -475,14 +482,14 @@ theorem fejerKernel_nonneg (N : ℕ) (x : UnitAddCircle) : 0 ≤ fejerKernel N x
 theorem fejerKernel_le (N : ℕ) (x : UnitAddCircle) : fejerKernel N x ≤ N := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
-  · have hnorm : ‖∑ m ∈ Finset.range N, fourier (m : ℤ) x‖ ≤ N := by
+  · have hnorm : ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x‖ ≤ N := by
       calc
-        ‖∑ m ∈ Finset.range N, fourier (m : ℤ) x‖
-            ≤ ∑ m ∈ Finset.range N, ‖fourier (m : ℤ) x‖ := norm_sum_le _ _
+        ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x‖
+            ≤ ∑ m ∈ Finset.range N, ‖AddCircle.fourier (m : ℤ) x‖ := norm_sum_le _ _
         _ = ∑ _m ∈ Finset.range N, (1 : ℝ) :=
-          Finset.sum_congr rfl fun m _ ↦ by rw [fourier_apply, Circle.norm_coe]
+          Finset.sum_congr rfl fun m _ ↦ by rw [AddCircle.fourier_apply, Circle.norm_coe]
         _ = N := by simp
-    have hsq : ‖∑ m ∈ Finset.range N, fourier (m : ℤ) x‖ ^ 2 ≤ (N : ℝ) ^ 2 :=
+    have hsq : ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x‖ ^ 2 ≤ (N : ℝ) ^ 2 :=
       pow_le_pow_left₀ (norm_nonneg _) hnorm 2
     have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
     calc
@@ -505,27 +512,28 @@ theorem integrable_fejerKernel (N : ℕ) : Integrable (fejerKernel N) :=
 polynomial weighted by `bartlettWeight N`. -/
 theorem ofReal_fejerKernel_eq_sum_bartlettWeight (N : ℕ) (x : UnitAddCircle) :
     (fejerKernel N x : ℂ) =
-      ∑ k ∈ Finset.Icc (-(N : ℤ)) N, (bartlettWeight N k : ℂ) * fourier k x := by
+      ∑ k ∈ Finset.Icc (-(N : ℤ)) N, (bartlettWeight N k : ℂ) * AddCircle.fourier k x := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   · have hN_ne : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
     apply mul_left_cancel₀ hN_ne
     have hlhs : (N : ℂ) * (fejerKernel N x : ℂ) =
-        ∑ p ∈ Finset.range N ×ˢ Finset.range N, fourier ((p.1 : ℤ) - p.2) x := by
+        ∑ p ∈ Finset.range N ×ˢ Finset.range N, AddCircle.fourier ((p.1 : ℤ) - p.2) x := by
       have hN_real : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
-      have hmul : (N : ℝ) * fejerKernel N x = ‖∑ m ∈ Finset.range N, fourier (m : ℤ) x‖ ^ 2 := by
+      have hmul : (N : ℝ) * fejerKernel N x =
+          ‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x‖ ^ 2 := by
         rw [fejerKernel, ← mul_assoc, mul_inv_cancel₀ hN_real, one_mul]
       calc
         (N : ℂ) * (fejerKernel N x : ℂ)
-            = ((‖∑ m ∈ Finset.range N, fourier (m : ℤ) x‖ ^ 2 : ℝ) : ℂ) := by
+            = ((‖∑ m ∈ Finset.range N, AddCircle.fourier (m : ℤ) x‖ ^ 2 : ℝ) : ℂ) := by
               exact_mod_cast hmul
-        _ = (∑ m₁ ∈ Finset.range N, fourier (m₁ : ℤ) x) *
-              conj (∑ m₂ ∈ Finset.range N, fourier (m₂ : ℤ) x) := by
+        _ = (∑ m₁ ∈ Finset.range N, AddCircle.fourier (m₁ : ℤ) x) *
+              conj (∑ m₂ ∈ Finset.range N, AddCircle.fourier (m₂ : ℤ) x) := by
               rw [Complex.ofReal_pow, ← Complex.mul_conj']
-        _ = ∑ p ∈ Finset.range N ×ˢ Finset.range N, fourier ((p.1 : ℤ) - p.2) x := by
+        _ = ∑ p ∈ Finset.range N ×ˢ Finset.range N, AddCircle.fourier ((p.1 : ℤ) - p.2) x := by
               rw [map_sum, Finset.sum_mul_sum, ← Finset.sum_product']
               refine Finset.sum_congr rfl fun p _ ↦ ?_
-              rw [← fourier_neg, ← fourier_add, sub_eq_add_neg]
+              rw [← AddCircle.fourier_neg, ← AddCircle.fourier_add, sub_eq_add_neg]
     have hmaps : ∀ p ∈ Finset.range N ×ˢ Finset.range N,
         (p.1 : ℤ) - p.2 ∈ Finset.Icc (-(N : ℤ)) N := by
       intro p hp
@@ -535,9 +543,11 @@ theorem ofReal_fejerKernel_eq_sum_bartlettWeight (N : ℕ) (x : UnitAddCircle) :
     rw [hlhs, ← Finset.sum_fiberwise_of_maps_to hmaps, Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hcongr : ∑ p ∈ {p ∈ Finset.range N ×ˢ Finset.range N | (p.1 : ℤ) - p.2 = k},
-          fourier ((p.1 : ℤ) - p.2) x =
-        (#{p ∈ Finset.range N ×ˢ Finset.range N | (p.1 : ℤ) - p.2 = k} : ℂ) * fourier k x := by
-      trans ∑ _p ∈ {p ∈ Finset.range N ×ˢ Finset.range N | (p.1 : ℤ) - p.2 = k}, fourier k x
+          AddCircle.fourier ((p.1 : ℤ) - p.2) x =
+        (#{p ∈ Finset.range N ×ˢ Finset.range N | (p.1 : ℤ) - p.2 = k} : ℂ) *
+          AddCircle.fourier k x := by
+      trans ∑ _p ∈ {p ∈ Finset.range N ×ˢ Finset.range N | (p.1 : ℤ) - p.2 = k},
+          AddCircle.fourier k x
       · refine Finset.sum_congr rfl fun p hp ↦ ?_
         rw [(Finset.mem_filter.mp hp).2]
       · simp
@@ -546,10 +556,10 @@ theorem ofReal_fejerKernel_eq_sum_bartlettWeight (N : ℕ) (x : UnitAddCircle) :
     exact_mod_cast (mul_bartlettWeight_eq_card_diag N k).symm
 
 /-- **Bartlett–Fourier expansion** (real form): `fejerKernel N x` is the Bartlett-weighted sum of
-`(fourier k x).re` over `k ∈ [-N, N]`. -/
+`(AddCircle.fourier k x).re` over `k ∈ [-N, N]`. -/
 theorem fejerKernel_eq_sum_bartlettWeight (N : ℕ) (x : UnitAddCircle) :
     fejerKernel N x =
-      ∑ k ∈ Finset.Icc (-(N : ℤ)) N, bartlettWeight N k * (fourier k x).re := by
+      ∑ k ∈ Finset.Icc (-(N : ℤ)) N, bartlettWeight N k * (AddCircle.fourier k x).re := by
   have h := congrArg Complex.re (ofReal_fejerKernel_eq_sum_bartlettWeight N x)
   simpa [Complex.re_sum, Complex.re_ofReal_mul] using h
 
@@ -564,7 +574,8 @@ theorem fejerKernel_eq_cesaro_dirichletKernel (N : ℕ) (x : UnitAddCircle) :
       rw [hsum, ← mul_assoc, inv_mul_cancel₀ hN_ne, one_mul]
     have hexpand (m : ℕ) (hm : m ∈ Finset.range N) :
         dirichletKernel m x =
-          ∑ k ∈ Finset.Icc (-(N : ℤ)) N, if k.natAbs ≤ m then (fourier k x).re else 0 := by
+          ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
+            if k.natAbs ≤ m then (AddCircle.fourier k x).re else 0 := by
       rw [Finset.mem_range] at hm
       rw [dirichletKernel, ← Finset.sum_filter]
       refine Finset.sum_congr ?_ fun _ _ ↦ rfl
@@ -574,10 +585,10 @@ theorem fejerKernel_eq_cesaro_dirichletKernel (N : ℕ) (x : UnitAddCircle) :
     calc
       ∑ m ∈ Finset.range N, dirichletKernel m x
           = ∑ m ∈ Finset.range N, ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-              if k.natAbs ≤ m then (fourier k x).re else 0 :=
+              if k.natAbs ≤ m then (AddCircle.fourier k x).re else 0 :=
             Finset.sum_congr rfl hexpand
       _ = ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
-            (#{m ∈ Finset.range N | k.natAbs ≤ m} : ℝ) * (fourier k x).re := by
+            (#{m ∈ Finset.range N | k.natAbs ≤ m} : ℝ) * (AddCircle.fourier k x).re := by
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun k _ ↦ ?_
             rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
@@ -653,20 +664,23 @@ theorem fejerKernel_coe_of_sin_ne_zero {N : ℕ} (hN : 0 < N) {t : ℝ}
 /-- **Fourier coefficients of the Fejér kernel**: the `k`-th Fourier coefficient of `fejerKernel N`
 equals the Bartlett lag weight `bartlettWeight N k`. -/
 theorem fourierCoeff_fejerKernel (N : ℕ) (k : ℤ) :
-    fourierCoeff (fun x : UnitAddCircle ↦ (fejerKernel N x : ℂ)) k = bartlettWeight N k := by
+    AddCircle.fourierCoeff (fun x : UnitAddCircle ↦ (fejerKernel N x : ℂ)) k =
+      bartlettWeight N k := by
   have hfun : (fun x : UnitAddCircle ↦ (fejerKernel N x : ℂ)) =
       ∑ m ∈ Finset.Icc (-(N : ℤ)) N, fun x : UnitAddCircle ↦
-        (bartlettWeight N m : ℂ) * fourier m x := by
+        (bartlettWeight N m : ℂ) * AddCircle.fourier m x := by
     ext x
     simp [ofReal_fejerKernel_eq_sum_bartlettWeight]
   rw [hfun]
   have hint : ∀ m ∈ Finset.Icc (-(N : ℤ)) N,
-      Integrable (fun x : UnitAddCircle ↦ (bartlettWeight N m : ℂ) * fourier m x) haarAddCircle :=
-    fun m _ ↦ (continuous_const.mul (fourier m).continuous).integrable_of_hasCompactSupport
-      (.of_compactSpace _)
-  have hsum := congr_fun (fourierCoeff.sum (Finset.Icc (-(N : ℤ)) N) _ hint) k
+      Integrable (fun x : UnitAddCircle ↦ (bartlettWeight N m : ℂ) * AddCircle.fourier m x)
+        haarAddCircle :=
+    fun m _ ↦
+      (continuous_const.mul (AddCircle.fourier m).continuous).integrable_of_hasCompactSupport
+        (.of_compactSpace _)
+  have hsum := congr_fun (AddCircle.fourierCoeff_sum (Finset.Icc (-(N : ℤ)) N) _ hint) k
   rw [hsum, Finset.sum_apply]
-  simp_rw [fourierCoeff.const_mul, fourierCoeff_fourier, Pi.single_apply]
+  simp_rw [AddCircle.fourierCoeff_const_mul, AddCircle.fourierCoeff_fourier, Pi.single_apply]
   by_cases hk : k ∈ Finset.Icc (-(N : ℤ)) N
   · rw [Finset.sum_eq_single k]
     · simp
@@ -704,9 +718,9 @@ theorem fejerKernel_le_inv_four_mul_norm_sq (N : ℕ) {x : UnitAddCircle} (hx : 
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   · set y := equivIoc (1 : ℝ) (-1 / 2) x
-    set t : ℝ := y.1
+    set t : ℝ := y.val
     have ht_coe : (t : UnitAddCircle) = x := coe_equivIoc (p := (1 : ℝ)) (a := -1 / 2) (y := x)
-    have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) := y.2
+    have ht_mem : t ∈ Set.Ioc (-1 / 2 : ℝ) (-1 / 2 + 1) := y.property
     have ht_abs : |t| ≤ |(1 : ℝ)| / 2 := by
       rw [abs_one, abs_le]
       exact ⟨by linarith [ht_mem.1], by linarith [ht_mem.2]⟩

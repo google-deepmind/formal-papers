@@ -79,6 +79,8 @@ with sharpness and separation witnesses.
   Appl. **288** (2003), no. 1, 223–231, `doi:10.1016/j.jmaa.2003.08.004`.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*, Oxford University Press
   (2000), `doi:10.1093/oso/9780198501657.001.0001`.
+* Rahul Mondal, Nesar Hossain, *Rough ideal convergence of double sequences in intuitionistic
+  fuzzy normed spaces*, arXiv:2303.13970 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

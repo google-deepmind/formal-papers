@@ -1,18 +1,20 @@
 module
 
+public import PaperLib.GroupTheory.PGroup.ExtraspecialNerve.Models
 public import PaperLib.GroupTheory.PGroup.ExtraspecialStructure
 
 import PaperLib.GroupTheory.SpecificGroups.ModularPGroup
-import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Basic
 
 /-!
 # Canonical Odd-Prime Extraspecial Families $p_+^{1+2n}$ and $p_-^{1+2n}$
 
-Using iterated central products of `TauCeti.HeisenbergGroup (ZMod p)` and
-`ModularMaximalCyclicGroup p 0`, this module constructs the canonical odd-prime extraspecial
-$p$-group families `Group.ExtraspecialPlus p n` (order $p^{2n+3}$, exponent $p$) and
-`Group.ExtraspecialMinus p n` (order $p^{2n+3}$, exponent $p^2$) for every odd prime $p$ and
-$n \in \mathbb{N}$, together with the explicit splitting
+This module realizes the canonical odd-prime extraspecial $p$-group family
+`Group.ExtraspecialPlus p n` (order $p^{2n+3}$, exponent $p$) on the canonical symplectic cocycle
+model `_root_.ExtraspecialPlus p (n + 1)` from
+`PaperLib.GroupTheory.PGroup.ExtraspecialNerve.Models`,
+and constructs the companion minus-type family `Group.ExtraspecialMinus p n` (order $p^{2n+3}$,
+exponent $p^2$) from `ModularMaximalCyclicGroup p 0` and central products with
+`Group.ExtraspecialPlus p k`, together with the explicit splitting
 $\Omega_1(p_-^{1+2(k+2)}) \simeq_* C_p \times p_+^{1+2(k+1)}$.
 
 ## Main declarations
@@ -20,7 +22,7 @@ $\Omega_1(p_-^{1+2(k+2)}) \simeq_* C_p \times p_+^{1+2(k+1)}$.
 * `Group.ExtraspecialPlus`, `Group.ExtraspecialPlus.isExtraspecialPGroup`,
   `Group.ExtraspecialPlus.natCard`, `Group.ExtraspecialPlus.pow_prime_eq_one`,
   `Group.ExtraspecialPlus.exponent`: canonical extraspecial $p$-group family of order $p^{2n+3}$
-  and exponent $p$ ($p$ odd).
+  and exponent $p$ ($p$ odd), realized on `_root_.ExtraspecialPlus p (n + 1)`.
 * `Group.ExtraspecialMinus`, `Group.ExtraspecialMinus.isExtraspecialPGroup`,
   `Group.ExtraspecialMinus.natCard`, `Group.ExtraspecialMinus.exponent`,
   `Group.ExtraspecialMinus.nonempty_top_ohm_one_mulEquiv_prod`: canonical extraspecial $p$-group
@@ -74,118 +76,47 @@ private lemma isExtraspecialPGroup_modularMaximalCyclicGroup_zero {p : ℕ} [Fac
     (ModularMaximalCyclicGroup.nat_card p 0)]
   exact ModularMaximalCyclicGroup.not_isMulCommutative hp 0
 
-private lemma pow_prime_heisenberg_zmod_of_odd {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2)
-    (a : TauCeti.HeisenbergGroup (ZMod p)) : a ^ p = 1 := by
-  have hp : p.Prime := Fact.out
-  have hdvd : p ∣ p.choose 2 := by
-    rw [Nat.choose_two_right,
-      Nat.mul_div_assoc _ (Nat.Odd.sub_odd (hp.odd_of_ne_two hp2) odd_one).two_dvd]
-    exact dvd_mul_right p _
-  rw [TauCeti.HeisenbergGroup.pow_eq]
-  ext
-  · simp [nsmul_eq_mul]
-  · simp [nsmul_eq_mul]
-  · simp only [nsmul_eq_mul, ZMod.natCast_self, zero_mul, zero_add, TauCeti.HeisenbergGroup.one_z]
-    rw [(ZMod.natCast_eq_zero_iff (p.choose 2) p).mpr hdvd, zero_mul]
-
-/-- Auxiliary package for constructing the canonical extraspecial $p$-group families. -/
+/-- Auxiliary package for constructing `Group.ExtraspecialMinus`. -/
 private structure ExtraspecialCell (p : ℕ) where
   carrier : Type
   group : Group carrier
   finite : Finite carrier
   isExtraspecial : @IsExtraspecialPGroup p carrier group
 
-private noncomputable def extraspecialPlusAux (p : ℕ) [Fact p.Prime] : ℕ → ExtraspecialCell p
-  | 0 => ⟨TauCeti.HeisenbergGroup (ZMod p), inferInstance, inferInstance,
-      isExtraspecialPGroup_heisenbergGroup_zmod⟩
-  | n + 1 =>
-      let prev := extraspecialPlusAux p n
-      let _ : Group prev.carrier := prev.group
-      let _ : Finite prev.carrier := prev.finite
-      let θ := centerIsoOfIsExtraspecial prev.isExtraspecial
-        isExtraspecialPGroup_heisenbergGroup_zmod
-      ⟨Group.CentralProduct (le_refl _) (le_refl _) θ, inferInstance, inferInstance,
-        Group.CentralProduct.isExtraspecialPGroup prev.isExtraspecial
-          isExtraspecialPGroup_heisenbergGroup_zmod θ⟩
-
 /-- Canonical odd-prime extraspecial $p$-group $p_+^{1+2(n+1)}$ of order $p^{2n+3}$ and exponent
-$p$, constructed as the $(n + 1)$-fold central product of `TauCeti.HeisenbergGroup (ZMod p)`. -/
+$p$, realized on the canonical symplectic cocycle model `_root_.ExtraspecialPlus p (n + 1)`. -/
+@[expose]
 def ExtraspecialPlus (p : ℕ) [Fact p.Prime] (n : ℕ) : Type :=
-  (extraspecialPlusAux p n).carrier
+  Function.const (Fact p.Prime) (_root_.ExtraspecialPlus p (n + 1)) inferInstance
 
 namespace ExtraspecialPlus
 
 variable {p : ℕ} [Fact p.Prime]
 
-private def equivCell (n : ℕ) : ExtraspecialPlus p n ≃ (extraspecialPlusAux p n).carrier :=
-  Equiv.refl _
-
 /-- Canonical `Group` instance on `Group.ExtraspecialPlus p n`. -/
-@[no_expose]
-noncomputable instance instGroup (n : ℕ) : Group (ExtraspecialPlus p n) :=
-  (extraspecialPlusAux p n).group
-
-private noncomputable def mulEquivCell (n : ℕ) :
-    let _ := (extraspecialPlusAux p n).group
-    ExtraspecialPlus p n ≃* (extraspecialPlusAux p n).carrier :=
-  let _ := (extraspecialPlusAux p n).group
-  { toEquiv := equivCell n, map_mul' := fun _ _ ↦ rfl }
+instance instGroup (n : ℕ) : Group (ExtraspecialPlus p n) :=
+  inferInstanceAs (Group (_root_.ExtraspecialPlus p (n + 1)))
 
 /-- Canonical `Finite` instance on `Group.ExtraspecialPlus p n`. -/
 instance instFinite (n : ℕ) : Finite (ExtraspecialPlus p n) :=
-  let _ := (extraspecialPlusAux p n).finite; Finite.of_equiv _ (equivCell n).symm
+  let _ : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  inferInstanceAs (Finite (_root_.ExtraspecialPlus p (n + 1)))
 
 /-- For every prime $p$ and $n \in \mathbb{N}$, `Group.ExtraspecialPlus p n` is an extraspecial
 $p$-group. -/
 theorem isExtraspecialPGroup (n : ℕ) : IsExtraspecialPGroup p (ExtraspecialPlus p n) :=
-  let _ := (extraspecialPlusAux p n).group
-  (extraspecialPlusAux p n).isExtraspecial.of_mulEquiv (mulEquivCell n).symm
+  _root_.ExtraspecialPlus.isExtraspecialPGroup (Nat.le_add_left 1 n)
 
 /-- `Group.ExtraspecialPlus p n` has order $p^{2n+3}$. -/
 theorem natCard (n : ℕ) : Nat.card (ExtraspecialPlus p n) = p ^ (2 * n + 3) := by
-  rw [Nat.card_congr (equivCell n)]
-  induction n with
-  | zero =>
-      change Nat.card (TauCeti.HeisenbergGroup (ZMod p)) = p ^ 3
-      rw [TauCeti.HeisenbergGroup.card_eq, Nat.card_zmod]
-  | succ n ih =>
-      have hp : p.Prime := Fact.out
-      let prev := extraspecialPlusAux p n
-      let _ : Group prev.carrier := prev.group; let _ : Finite prev.carrier := prev.finite
-      let θ := centerIsoOfIsExtraspecial prev.isExtraspecial
-        isExtraspecialPGroup_heisenbergGroup_zmod
-      have hmul := Group.CentralProduct.natCard_mul_prime_of_isExtraspecialPGroup
-        prev.isExtraspecial θ
-      have hheis : Nat.card (TauCeti.HeisenbergGroup (ZMod p)) = p ^ 3 := by
-        rw [TauCeti.HeisenbergGroup.card_eq, Nat.card_zmod]
-      rw [ih, hheis] at hmul
-      change Nat.card (Group.CentralProduct (le_refl _) (le_refl _) θ) = p ^ (2 * (n + 1) + 3)
-      have hpow : p ^ (2 * n + 3) * p ^ 3 = p ^ (2 * (n + 1) + 3) * p := by
-        rw [← pow_add, ← pow_succ]; congr 1
-      exact Nat.mul_right_cancel hp.pos (hmul.trans hpow)
+  rw [show Nat.card (ExtraspecialPlus p n) = Nat.card (_root_.ExtraspecialPlus p (n + 1)) from rfl,
+    _root_.ExtraspecialPlus.natCard_eq]
+  congr 1
 
 /-- Every element of `Group.ExtraspecialPlus p n` for an odd prime $p$ satisfies $x^p = 1$. -/
 theorem pow_prime_eq_one (hp2 : p ≠ 2) (n : ℕ) (x : ExtraspecialPlus p n) : x ^ p = 1 := by
-  induction n with
-  | zero =>
-      let _ := (extraspecialPlusAux p 0).group
-      exact (mulEquivCell 0).injective (by
-        rw [map_pow, map_one]; exact pow_prime_heisenberg_zmod_of_odd hp2 (mulEquivCell 0 x))
-  | succ m ih =>
-      let prev := extraspecialPlusAux p m
-      let _ : Group prev.carrier := prev.group; let _ : Finite prev.carrier := prev.finite
-      let θ := centerIsoOfIsExtraspecial prev.isExtraspecial
-        isExtraspecialPGroup_heisenbergGroup_zmod
-      let e : ExtraspecialPlus p (m + 1) ≃*
-          Group.CentralProduct (le_refl (Subgroup.center prev.carrier))
-            (le_refl (Subgroup.center (TauCeti.HeisenbergGroup (ZMod p)))) θ :=
-        mulEquivCell (m + 1)
-      obtain ⟨⟨a, b⟩, hab⟩ := Group.CentralProduct.mkHom_surjective _ _ θ (e x)
-      refine e.injective ?_
-      rw [map_pow, map_one, ← hab, ← map_pow]
-      have ha : a ^ p = 1 := by
-        simpa [map_pow, map_one] using congrArg (mulEquivCell m) (ih ((mulEquivCell m).symm a))
-      rw [show (a, b) ^ p = 1 from Prod.ext ha (pow_prime_heisenberg_zmod_of_odd hp2 b), map_one]
+  have hp : p.Prime := Fact.out
+  exact _root_.ExtraspecialPlus.pow_prime_eq_one_of_odd hp (lt_of_le_of_ne hp.two_le hp2.symm) x
 
 /-- For an odd prime $p$ and every $n \in \mathbb{N}$, `Group.ExtraspecialPlus p n` has exponent
 $p$. -/
@@ -369,7 +300,9 @@ theorem nonempty_top_ohm_one_mulEquiv_prod (hp2 : p ≠ 2) (k : ℕ) :
     Subgroup.zpowers (⟨d, hd_mem⟩ : ↥((⊤ : Subgroup (ExtraspecialMinus p (k + 1))).ohm p 1))
   let eC : Multiplicative (ZMod p) ≃* ↥D :=
     zmodMulEquivOfGenerator (g := ⟨⟨d, hd_mem⟩, Subgroup.mem_zpowers _⟩)
-      (fun x ↦ by obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp x.2; exact ⟨m, Subtype.ext hm⟩)
+      (fun x ↦ by
+        obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp x.property
+        exact ⟨m, Subtype.ext hm⟩)
       (by rw [Nat.card_zpowers, ← Subgroup.orderOf_coe, hd_ord])
   let φ₁ : Multiplicative (ZMod p) →* ↥((⊤ : Subgroup (ExtraspecialMinus p (k + 1))).ohm p 1) :=
     D.subtype.comp eC.toMonoidHom
@@ -378,7 +311,7 @@ theorem nonempty_top_ohm_one_mulEquiv_prod (hp2 : p ≠ 2) (k : ℕ) :
       map_one' := Subtype.ext (map_one ι₂)
       map_mul' := fun y₁ y₂ ↦ Subtype.ext (map_mul ι₂ y₁ y₂) }
   have hcomm : ∀ c y, Commute (φ₁ c) (φ₂ y) := fun c y ↦ by
-    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (eC c).2
+    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (eC c).property
     apply Subtype.ext
     change (φ₁ c : ExtraspecialMinus p (k + 1)) * ι₂ y =
       ι₂ y * (φ₁ c : ExtraspecialMinus p (k + 1))
@@ -397,7 +330,7 @@ theorem nonempty_top_ohm_one_mulEquiv_prod (hp2 : p ≠ 2) (k : ℕ) :
   have hψ_inj : Function.Injective ψ := by
     rw [injective_iff_map_eq_one]; rintro ⟨c, y⟩ hcy
     have hmul1 : (φ₁ c : ExtraspecialMinus p (k + 1)) * ι₂ y = 1 := congrArg Subtype.val hcy
-    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (eC c).2
+    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp (eC c).property
     have hval : (φ₁ c : ExtraspecialMinus p (k + 1)) = ι₁ (s ^ m) := by
       simpa [φ₁, d, map_zpow] using (congrArg Subtype.val hm).symm
     have hmul1₀ : ι₁₀ (s ^ m) * ι₂₀ y = 1 :=

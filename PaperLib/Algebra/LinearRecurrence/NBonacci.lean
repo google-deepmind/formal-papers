@@ -56,6 +56,11 @@ and supply Fibonacci (`n = 2`), tribonacci (`n = 3`), and `n = 1` boundary witne
   `LinearRecurrence.tendsto_nBonacci_succ_div`: exact dominant coefficient and ratio limits.
 * `LinearRecurrence.abs_nBonacci_sub_binet_lt_half`, `LinearRecurrence.nBonacci_eq_round`:
   uniform `< 1 / 2` error bound and Du--Dresden nearest-integer formula.
+
+## References
+
+* Mikhail Kornev, *$n$-valued Coset Groups and Dynamics*, arXiv:2401.12718 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1008,8 +1013,8 @@ theorem exists_injective_roots_nBonacciCharPoly_complex (n : ℕ) :
       nBonacciCharPoly_natDegree ℂ n]
   let e : Fin n ≃ (nBonacciCharPoly ℂ n).roots.toFinset :=
     (Finset.equivFinOfCardEq hcard).symm
-  refine ⟨fun i ↦ (e i).1, Subtype.coe_injective.comp e.injective, fun i ↦ ?_⟩
-  have hmem : (e i).1 ∈ (nBonacciCharPoly ℂ n).roots := Multiset.mem_toFinset.mp (e i).2
+  refine ⟨fun i ↦ (e i).val, Subtype.coe_injective.comp e.injective, fun i ↦ ?_⟩
+  have hmem : (e i).val ∈ (nBonacciCharPoly ℂ n).roots := Multiset.mem_toFinset.mp (e i).property
   exact (mem_roots (nBonacciCharPoly_ne_zero ℂ n)).mp hmem
 
 /-- **Canonical complex Vandermonde--Binet formula.** For every `2 ≤ n` and every `k : ℕ`,

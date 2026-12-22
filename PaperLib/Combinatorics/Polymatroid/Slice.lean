@@ -40,6 +40,12 @@ canonical embeddings from classical nonnegative `Polymatroid` and `Matroid` into
   `Polymatroid.eq_of_toBasePolymatroid_basesFinset_eq`, `Polymatroid.toBasePolymatroid_delete`,
   `Polymatroid.toBasePolymatroid_contract`, `Matroid.toBasePolymatroid`,
   `Matroid.eq_of_toBasePolymatroid_eq`, `Matroid.isBase_toBasePolymatroid_iff`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tamás Kálmán, *A deletion-contraction formula and monotonicity
+  properties for the polymatroid Tutte polynomial*, arXiv:2309.13639 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,8 +311,8 @@ noncomputable def upperTruncate (P : BasePolymatroid α) (c : ℤ)
       by_cases hY : Y = ∅
       · subst hY; simp
       have hUne : (X ∪ Y).Nonempty :=
-        (Finset.nonempty_iff_ne_empty.mpr hX).mono Finset.subset_union_left
-      have hUE : ¬ X ∪ Y = ∅ := Finset.nonempty_iff_ne_empty.mp hUne
+        (Finset.ne_empty_iff_nonempty.mp hX).mono Finset.subset_union_left
+      have hUE : ¬ X ∪ Y = ∅ := Finset.ne_empty_iff_nonempty.mpr hUne
       have hX0 : 0 ≤ P.rk X := P.rk_empty ▸ hmono (Finset.empty_subset X) hXE
       have hY0 : 0 ≤ P.rk Y := P.rk_empty ▸ hmono (Finset.empty_subset Y) hYE
       have hsub := P.rk_submod X Y
@@ -332,7 +338,7 @@ theorem upperTruncate_rk_of_nonempty (P : BasePolymatroid α) (c : ℤ)
     (hIE : I ⊆ P.E) (hIne : I.Nonempty) :
     (P.upperTruncate c hmono hc_nonneg).rk I = min (P.rk I) c := by
   rw [upperTruncate, ofClassicalRank_rk_of_subset _ _ _ _ hIE]
-  have hne : I ≠ ∅ := Finset.nonempty_iff_ne_empty.mp hIne
+  have hne : I ≠ ∅ := Finset.ne_empty_iff_nonempty.mpr hIne
   simp [hne]
 
 private lemma exists_base_apply_eq_isTight_of_ge {P : BasePolymatroid α} {t : α}

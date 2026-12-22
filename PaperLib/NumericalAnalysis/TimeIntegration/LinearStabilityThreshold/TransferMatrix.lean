@@ -33,6 +33,12 @@ palindromic structures, diagonal equality, degree bounds, and fourth-order Taylo
   `NumericalAnalysis.natDegree_stabilityPoly_le`,
   `NumericalAnalysis.stabilityPoly_sub_quadratic_isBigO`: consistency, self-adjointness, diagonal
   equality, parity, degree bounds, and fourth-order consistency expansion.
+
+## References
+
+* Kevin Schäfers, Jacob Finkenrath, Michael Günther, Francesco Knechtli, *Numerical stability of
+  force-gradient integrators and their Hessian-free variants in lattice QCD simulations*,
+  arXiv:2506.08813 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

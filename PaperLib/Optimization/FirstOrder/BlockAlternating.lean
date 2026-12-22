@@ -92,6 +92,11 @@ two-block alternating minimization on `WithLp 2 (E₁ × E₂)`, where the first
   `Optimization.exists_isBlockAltMinSeq_and_tendsto_of_strongConvexOn`,
   `Optimization.nonsmooth_blockAltMin_witness`,
   `Optimization.sigma_zero_blockAltMin_sharpness_witness`.
+
+## References
+
+* Neelkamal Bhuyan, Debankur Mukherjee, Adam Wierman, *Optimal Decentralized Smoothed Online
+  Convex Optimization*, arXiv:2411.08355 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

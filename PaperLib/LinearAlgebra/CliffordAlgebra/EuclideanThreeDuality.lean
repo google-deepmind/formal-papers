@@ -25,6 +25,12 @@ normed algebras, and Euclidean 3D Clifford algebra `Cl(3, 0)` duality theory on
 `EuclideanSpace ℝ (Fin 3)` and `CliffordAlgebra (TauCeti.realCliffordForm 3 0)`.
 
 All proofs use only standard Lean axioms.
+
+## References
+
+* Alastair L Gregory, Anurag Agarwal, Joan Lasenby, *Using geometric algebra to represent
+  curvature in shell theory with applications to Starling resistors*, arXiv:1710.11542 (2017)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -629,7 +635,7 @@ theorem euclideanThreeVec_spinThreeAct (R : spinGroup (TauCeti.realCliffordForm 
       CliffordAlgebra.reverse (R : CliffordAlgebra (TauCeti.realCliffordForm 3 0)) := by
   rw [spinThreeAct_apply, euclideanThreeVec_apply, WithLp.ofLp_toLp,
     CliffordAlgebra.ι_spinVectorAction_apply, ← CliffordAlgebra.reverse_eq_star_of_mem_even
-      ⟨(R : CliffordAlgebra (TauCeti.realCliffordForm 3 0)), _root_.spinGroup.mem_even R.2⟩,
+      ⟨(R : CliffordAlgebra (TauCeti.realCliffordForm 3 0)), _root_.spinGroup.mem_even R.property⟩,
     euclideanThreeVec_apply]
 
 private lemma spinGroup_cliffordNorm_eq_one (R : spinGroup (TauCeti.realCliffordForm 3 0)) :
@@ -638,7 +644,7 @@ private lemma spinGroup_cliffordNorm_eq_one (R : spinGroup (TauCeti.realClifford
   let l := CliffordAlgebra.spinToLipschitz (TauCeti.realCliffordForm 3 0) R
   have hmem : ((l : (CliffordAlgebra (TauCeti.realCliffordForm 3 0))ˣ) :
       CliffordAlgebra (TauCeti.realCliffordForm 3 0)) ∈ spinGroup (TauCeti.realCliffordForm 3 0) :=
-    (CliffordAlgebra.coe_spinToLipschitz_apply (TauCeti.realCliffordForm 3 0) R).symm ▸ R.2
+    (CliffordAlgebra.coe_spinToLipschitz_apply (TauCeti.realCliffordForm 3 0) R).symm ▸ R.property
   exact (CliffordAlgebra.mem_spinGroup_iff_mem_even_and_cliffordNorm_eq_one l).1 hmem |>.2
 
 theorem spinGroup_reverse_mul_self (R : spinGroup (TauCeti.realCliffordForm 3 0)) :

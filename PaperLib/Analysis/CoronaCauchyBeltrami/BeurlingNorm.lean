@@ -13,9 +13,11 @@ import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Distribution.TestFunction.Lp
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.RieszThorin
@@ -59,16 +61,17 @@ private theorem exists_simpleFunc_linearMap_beurlingL2 :
       zero_mem' := MemLp.zero
       smul_mem' := fun c _ hs ↦ hs.const_smul c }
   let T₀ : S →ₗ[ℂ] (ℂ →ₘ[volume] ℂ) :=
-    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.2.toLp s) : ℂ →ₘ[volume] ℂ)
+    { toFun := fun s ↦ (TauCeti.beurlingL2 ℂ (s.property.toLp s) : ℂ →ₘ[volume] ℂ)
       map_add' := fun a b ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((a + b).2.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
-            TauCeti.beurlingL2 ℂ (a.2.toLp a) + TauCeti.beurlingL2 ℂ (b.2.toLp b) := by
+        have h : TauCeti.beurlingL2 ℂ ((a + b).property.toLp (↑(a + b) : SimpleFunc ℂ ℂ)) =
+            TauCeti.beurlingL2 ℂ (a.property.toLp a) +
+              TauCeti.beurlingL2 ℂ (b.property.toLp b) := by
           rw [← map_add, ← MemLp.toLp_add]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 volume ↦ (u : ℂ →ₘ[volume] ℂ)) h
       map_smul' := fun c a ↦ by
-        have h : TauCeti.beurlingL2 ℂ ((c • a).2.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
-            c • TauCeti.beurlingL2 ℂ (a.2.toLp a) := by
+        have h : TauCeti.beurlingL2 ℂ ((c • a).property.toLp (↑(c • a) : SimpleFunc ℂ ℂ)) =
+            c • TauCeti.beurlingL2 ℂ (a.property.toLp a) := by
           rw [← map_smul, ← MemLp.toLp_const_smul]
           exact congrArg (TauCeti.beurlingL2 ℂ) (MemLp.toLp_congr _ _ (by simp))
         exact congrArg (fun u : Lp ℂ 2 volume ↦ (u : ℂ →ₘ[volume] ℂ)) h }
@@ -145,20 +148,9 @@ private theorem norm_beurlingLp_le_rpow {C₄ : ℝ≥0} (hC₄_ge : 1 ≤ C₄)
           exact le_top) s
     rwa [hU s hs] at hkey
   have hC_eq : (1 : ℝ≥0) ^ (1 - θ) * C₄ ^ θ = C₄ ^ θ := by simp
-  have hC_pos : (0 : ℝ≥0) < C₄ ^ θ := NNReal.rpow_pos (zero_lt_one.trans_le hC₄_ge)
   apply TauCeti.norm_beurlingLp_le (F := ℂ) hp1 ENNReal.coe_ne_top (C := C₄ ^ θ)
-  intro u
-  by_cases hup : MemLp u (p : ℝ≥0∞) volume
-  · have hstep := ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc
-      (E := ℂ) (F := ℂ) ENNReal.ofNat_ne_top (TauCeti.beurlingL2 ℂ) hp1_le ENNReal.coe_ne_top
-      (C := ↑(C₄ ^ θ)) (fun g hg ↦ by
-        simpa only [hC_eq] using hsimple g hg) u hup
-    exact hstep
-  · have hetop : eLpNorm u (p : ℝ≥0∞) volume = ⊤ := by
-      by_contra hne
-      exact hup (lt_top_iff_ne_top.2 hne)
-    rw [hetop, ENNReal.mul_top (ENNReal.coe_ne_zero.2 hC_pos.ne')]
-    exact le_top
+  exact (TauCeti.beurlingL2 ℂ).continuous.eLpNorm_apply_le_of_forall_simpleFunc
+    ENNReal.ofNat_ne_top (fun g hg ↦ by simpa only [hC_eq] using hsimple g hg)
 
 /-- **Riesz–Thorin exponent selection for the Beurling operator**: for every `0 ≤ k < 1`, there
 exists `p ∈ (2, 4)` such that `k * ‖TauCeti.beurlingLp p‖ < 1`. -/
@@ -1242,13 +1234,8 @@ private theorem ae_hasFDerivAt_real_of_hasWeakFDerivOn_memLp {p : ℝ≥0∞} [F
     exact hS_pos.ne' hS_zero
   have hwd_grad : TauCeti.W1p.gradient wd =ᵐ[volume.restrict Ω]
       fun y ↦ TauCeti.W1p.gradient w y - TauCeti.W1p.gradient w z := by
-    have hgsub : (TauCeti.W1p.gradient wd : ℂ → ℂ) =ᵐ[volume.restrict Ω]
-        fun y ↦ TauCeti.W1p.gradient w y - TauCeti.W1p.gradient vℓ y := by
-      have hsub0 := Lp.coeFn_sub (TauCeti.W1p.gradient w) (TauCeti.W1p.gradient vℓ)
-      rw [← TauCeti.W1p.gradient_sub] at hsub0
-      exact hsub0.mono fun y hy ↦ by simpa [wd, Pi.sub_apply] using hy
-    filter_upwards [hgsub, hvℓ_grad] with y hsub hv
-    rw [hsub, hv, hz_grad]
+    filter_upwards [TauCeti.W1p.gradient_sub_ae w vℓ, hvℓ_grad] with y hsub hv
+    rw [hsub, Pi.sub_apply, hv, hz_grad]
   -- Step 3: Deduce `HasFDerivAt u (U z) z` from the local Morrey inequality on `wd`.
   rw [hasFDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro c hc

@@ -40,6 +40,11 @@ operators.
   `TauCeti.CSSCode.distZ`, `TauCeti.CSSCode.minDist`.
 * `TauCeti.fourQubitCSSCode` and `TauCeti.exists_not_isCSSPair_zmod_two`: concrete binary
   `[[4, 2, 2]]` CSS code witness and non-commuting pair witness over `ZMod 2`.
+
+## References
+
+* Vahid Nourozi, Mohsen Moradi, Roxana Smarandache, David G. M. Mitchell, *Lifted-Product QLDPC
+  Codes in the Polynomial Domain*, arXiv:2609.01305 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

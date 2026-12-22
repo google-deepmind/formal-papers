@@ -40,6 +40,11 @@ on finite discrete state spaces:
 ## Formalization notes
 
 None.
+
+## References
+
+* Thierry Huillet, Martin Möhle, *Asymptotic genealogies for a class of generalized
+  Wright-Fisher models*, arXiv:2106.10939 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,15 +59,15 @@ namespace ProbabilityTheory
 section DiscreteMarkovChainConvergence
 
 private def prefixCylinder {S : Type*} (m : ℕ) (w : Fin (m + 1) → S) : Set (ℕ → S) :=
-  {ω | ∀ i : Fin (m + 1), ω i.1 = w i}
+  {ω | ∀ i : Fin (m + 1), ω i.val = w i}
 
 private lemma isOpen_prefixCylinder {S : Type*} [TopologicalSpace S] [DiscreteTopology S]
     (m : ℕ) (w : Fin (m + 1) → S) : IsOpen (prefixCylinder m w) := by
   have heq : prefixCylinder m w =
-      ⋂ i : Fin (m + 1), (fun ω : ℕ → S ↦ ω i.1) ⁻¹' {w i} := by
+      ⋂ i : Fin (m + 1), (fun ω : ℕ → S ↦ ω i.val) ⁻¹' {w i} := by
     ext ω; simp [prefixCylinder]
   rw [heq]
-  exact isOpen_iInter_of_finite fun i ↦ (isOpen_discrete _).preimage (continuous_apply i.1)
+  exact isOpen_iInter_of_finite fun i ↦ (isOpen_discrete _).preimage (continuous_apply i.val)
 
 private lemma isPiSystem_prefixCylinders (S : Type*) :
     IsPiSystem
@@ -72,15 +77,15 @@ private lemma isPiSystem_prefixCylinders (S : Type*) :
   · simp at hne
   · simp at hne
   · obtain ⟨ω₀, hω₁, hω₂⟩ := hne
-    refine Or.inr ⟨max m₁ m₂, fun i ↦ ω₀ i.1, ?_⟩
+    refine Or.inr ⟨max m₁ m₂, fun i ↦ ω₀ i.val, ?_⟩
     ext ω
     simp only [mem_inter_iff, prefixCylinder, mem_ofPred_eq]
     refine ⟨fun ⟨h₁, h₂⟩ i ↦ ?_, fun h ↦ ⟨fun i ↦ ?_, fun i ↦ ?_⟩⟩
-    · have hi : i.1 < m₁ + 1 ∨ i.1 < m₂ + 1 := by have := i.2; omega
-      exact hi.elim (fun h' ↦ (h₁ ⟨i.1, h'⟩).trans (hω₁ ⟨i.1, h'⟩).symm)
-        (fun h' ↦ (h₂ ⟨i.1, h'⟩).trans (hω₂ ⟨i.1, h'⟩).symm)
-    · exact (h ⟨i.1, by have := i.2; omega⟩).trans (hω₁ i)
-    · exact (h ⟨i.1, by have := i.2; omega⟩).trans (hω₂ i)
+    · have hi : i.val < m₁ + 1 ∨ i.val < m₂ + 1 := by have := i.isLt; omega
+      exact hi.elim (fun h' ↦ (h₁ ⟨i.val, h'⟩).trans (hω₁ ⟨i.val, h'⟩).symm)
+        (fun h' ↦ (h₂ ⟨i.val, h'⟩).trans (hω₂ ⟨i.val, h'⟩).symm)
+    · exact (h ⟨i.val, by have := i.isLt; omega⟩).trans (hω₁ i)
+    · exact (h ⟨i.val, by have := i.isLt; omega⟩).trans (hω₂ i)
 
 private lemma markovChainLaw_toNNReal_prefixCylinder {S : Type*} [Fintype S] [MeasurableSpace S]
     [MeasurableSingletonClass S] (x₀ : S) (Q : Matrix S S ℝ) (hQ : IsStochasticMatrix Q)
@@ -90,10 +95,10 @@ private lemma markovChainLaw_toNNReal_prefixCylinder {S : Type*} [Fintype S] [Me
       (prefixCylinder m w)).toNNReal =
       ((Measure.dirac x₀ : Measure S) {w 0}).toNNReal *
         ∏ i : Fin m, Real.toNNReal (Q (w i.castSucc) (w i.succ)) := by
-  have hpre : prefixCylinder m w = (fun ω : ℕ → S ↦ fun i : Fin (m + 1) ↦ ω i.1) ⁻¹' {w} := by
+  have hpre : prefixCylinder m w = (fun ω : ℕ → S ↦ fun i : Fin (m + 1) ↦ ω i.val) ⁻¹' {w} := by
     ext ω; simp [prefixCylinder, funext_iff]
-  have hmeas : Measurable (fun ω : ℕ → S ↦ fun i : Fin (m + 1) ↦ ω i.1) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  have hmeas : Measurable (fun ω : ℕ → S ↦ fun i : Fin (m + 1) ↦ ω i.val) :=
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   rw [hpre, ← Measure.map_apply hmeas (measurableSet_singleton w),
     TauCeti.Probability.markovChainLaw_map_prefix_apply_singleton, ENNReal.toNNReal_mul,
     ENNReal.toNNReal_prod]
@@ -127,7 +132,7 @@ theorem tendsto_markovChainLaw_of_tendsto_matrix {S : Type*} [Fintype S] [Topolo
     · exact (isOpen_prefixCylinder m w).measurableSet
   · obtain ⟨I, t, hxt, hsub⟩ := isOpen_pi_iff.mp hu x hx
     let m : ℕ := I.sup id
-    refine ⟨prefixCylinder m (fun i ↦ x i.1), Or.inr ⟨m, _, rfl⟩,
+    refine ⟨prefixCylinder m (fun i ↦ x i.val), Or.inr ⟨m, _, rfl⟩,
       (isOpen_prefixCylinder m _).mem_nhds (fun _ ↦ rfl), Subset.trans (fun ω hω ↦ ?_) hsub⟩
     intro k hk
     have hk_lt : k < m + 1 := Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)
@@ -197,17 +202,17 @@ theorem measurable_timeScaleCadlag {S : Type*} [Countable S] [PseudoMetricSpace 
 
 private def cumRowSum {S : Type*} [Fintype S] (e : Fin (Fintype.card S) ≃ S)
     (R : Matrix S S ℝ) (a : S) (m : ℕ) : ℝ :=
-  ∑ j ∈ Finset.univ.filter (fun j : Fin (Fintype.card S) ↦ j.1 < m), R a (e j)
+  ∑ j ∈ Finset.univ.filter (fun j : Fin (Fintype.card S) ↦ j.val < m), R a (e j)
 
 private lemma cumRowSum_zero {S : Type*} [Fintype S] (e : Fin (Fintype.card S) ≃ S)
     (R : Matrix S S ℝ) (a : S) : cumRowSum e R a 0 = 0 := by simp [cumRowSum]
 
 private lemma cumRowSum_succ_of_lt {S : Type*} [Fintype S] (e : Fin (Fintype.card S) ≃ S)
     (R : Matrix S S ℝ) (a : S) (j : Fin (Fintype.card S)) :
-    cumRowSum e R a (j.1 + 1) = cumRowSum e R a j.1 + R a (e j) := by
+    cumRowSum e R a (j.val + 1) = cumRowSum e R a j.val + R a (e j) := by
   dsimp only [cumRowSum]
-  have hfilt : Finset.univ.filter (fun k : Fin (Fintype.card S) ↦ k.1 < j.1 + 1) =
-      insert j (Finset.univ.filter (fun k : Fin (Fintype.card S) ↦ k.1 < j.1)) := by
+  have hfilt : Finset.univ.filter (fun k : Fin (Fintype.card S) ↦ k.val < j.val + 1) =
+      insert j (Finset.univ.filter (fun k : Fin (Fintype.card S) ↦ k.val < j.val)) := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
   rw [hfilt, Finset.sum_insert (by simp), add_comm]
@@ -215,7 +220,7 @@ private lemma cumRowSum_succ_of_lt {S : Type*} [Fintype S] (e : Fin (Fintype.car
 private lemma cumRowSum_card {S : Type*} [Fintype S] (e : Fin (Fintype.card S) ≃ S)
     {R : Matrix S S ℝ} (hR : IsStochasticMatrix R) (a : S) :
     cumRowSum e R a (Fintype.card S) = 1 := by
-  have hfilt : Finset.univ.filter (fun j : Fin (Fintype.card S) ↦ j.1 < Fintype.card S) =
+  have hfilt : Finset.univ.filter (fun j : Fin (Fintype.card S) ↦ j.val < Fintype.card S) =
       Finset.univ := by ext j; simp
   rw [cumRowSum, hfilt, Equiv.sum_comp e (R a), hR.row_sum a]
 
@@ -229,7 +234,7 @@ private lemma monotone_cumRowSum {S : Type*} [Fintype S] (e : Fin (Fintype.card 
 private lemma iUnion_Ioc_cumRowSum {S : Type*} [Fintype S] (e : Fin (Fintype.card S) ≃ S)
     {R : Matrix S S ℝ} (hR : IsStochasticMatrix R) (a : S) :
     (⋃ j : Fin (Fintype.card S),
-      Set.Ioc (cumRowSum e R a j.1) (cumRowSum e R a (j.1 + 1))) = Set.Ioc 0 1 := by
+      Set.Ioc (cumRowSum e R a j.val) (cumRowSum e R a (j.val + 1))) = Set.Ioc 0 1 := by
   have hmono := monotone_cumRowSum e hR a
   have hind : ∀ k : ℕ, k ≤ Fintype.card S →
       (⋃ (m : ℕ) (_ : m < k), Set.Ioc (cumRowSum e R a m) (cumRowSum e R a (m + 1))) =
@@ -250,13 +255,13 @@ private lemma iUnion_Ioc_cumRowSum {S : Type*} [Fintype S] (e : Fin (Fintype.car
         (by simpa [cumRowSum_zero] using hmono (Nat.zero_le k)) (hmono (Nat.le_succ k))]
   rw [← cumRowSum_card e hR a, ← hind (Fintype.card S) le_rfl]
   ext u; simp only [mem_iUnion]
-  exact ⟨fun ⟨j, hu⟩ ↦ ⟨j.1, j.2, hu⟩, fun ⟨m, hm, hu⟩ ↦ ⟨⟨m, hm⟩, hu⟩⟩
+  exact ⟨fun ⟨j, hu⟩ ↦ ⟨j.val, j.isLt, hu⟩, fun ⟨m, hm, hu⟩ ↦ ⟨⟨m, hm⟩, hu⟩⟩
 
 private lemma disjoint_Ioc_cumRowSum {S : Type*} [Fintype S] (e : Fin (Fintype.card S) ≃ S)
     {R : Matrix S S ℝ} (hR : IsStochasticMatrix R) (a : S)
     {j₁ j₂ : Fin (Fintype.card S)} (h : j₁ ≠ j₂) :
-    Disjoint (Set.Ioc (cumRowSum e R a j₁.1) (cumRowSum e R a j₁.1.succ))
-      (Set.Ioc (cumRowSum e R a j₂.1) (cumRowSum e R a j₂.1.succ)) := by
+    Disjoint (Set.Ioc (cumRowSum e R a j₁.val) (cumRowSum e R a j₁.val.succ))
+      (Set.Ioc (cumRowSum e R a j₂.val) (cumRowSum e R a j₂.val.succ)) := by
   have hmono := monotone_cumRowSum e hR a
   rw [Set.disjoint_left]
   intro u hu₁ hu₂
@@ -269,7 +274,7 @@ private noncomputable def stepCDF {S : Type*} [Fintype S] (e : Fin (Fintype.card
   classical
   exact if u ∈ Set.Ioc (0 : ℝ) 1 then
     if h : ∃ j : Fin (Fintype.card S),
-        u ∈ Set.Ioc (cumRowSum e R a j.1) (cumRowSum e R a (j.1 + 1)) then
+        u ∈ Set.Ioc (cumRowSum e R a j.val) (cumRowSum e R a (j.val + 1)) then
       e h.choose
     else a
   else a
@@ -278,14 +283,14 @@ private lemma stepCDF_eq_iff_of_mem_Ioc {S : Type*} [Fintype S] (e : Fin (Fintyp
     {R : Matrix S S ℝ} (hR : IsStochasticMatrix R) (a b : S) {u : ℝ}
     (hu : u ∈ Set.Ioc (0 : ℝ) 1) :
     stepCDF e R a u = b ↔
-      u ∈ Set.Ioc (cumRowSum e R a (e.symm b).1) (cumRowSum e R a ((e.symm b).1 + 1)) := by
+      u ∈ Set.Ioc (cumRowSum e R a (e.symm b).val) (cumRowSum e R a ((e.symm b).val + 1)) := by
   classical
   have hunion : u ∈ ⋃ j : Fin (Fintype.card S),
-      Set.Ioc (cumRowSum e R a j.1) (cumRowSum e R a (j.1 + 1)) := by
+      Set.Ioc (cumRowSum e R a j.val) (cumRowSum e R a (j.val + 1)) := by
     rwa [iUnion_Ioc_cumRowSum e hR a]
   obtain ⟨j₀, hj₀⟩ := Set.mem_iUnion.mp hunion
   have hex : ∃ j : Fin (Fintype.card S),
-      u ∈ Set.Ioc (cumRowSum e R a j.1) (cumRowSum e R a (j.1 + 1)) := ⟨j₀, hj₀⟩
+      u ∈ Set.Ioc (cumRowSum e R a j.val) (cumRowSum e R a (j.val + 1)) := ⟨j₀, hj₀⟩
   have hval : stepCDF e R a u = e hex.choose := by
     dsimp only [stepCDF]
     rw [ite_eq_left_of_eq_true _ _ (eq_true hu), dite_eq_left_of_eq_true (eq_true hex)]
@@ -302,7 +307,7 @@ private lemma preimage_stepCDF_singleton {S : Type*} [Fintype S] [DecidableEq S]
     (e : Fin (Fintype.card S) ≃ S) {R : Matrix S S ℝ} (hR : IsStochasticMatrix R) (a b : S) :
     (stepCDF e R a) ⁻¹' {b} =
       (if a = b then (Set.Ioc (0 : ℝ) 1)ᶜ else ∅) ∪
-        Set.Ioc (cumRowSum e R a (e.symm b).1) (cumRowSum e R a ((e.symm b).1 + 1)) := by
+        Set.Ioc (cumRowSum e R a (e.symm b).val) (cumRowSum e R a ((e.symm b).val + 1)) := by
   ext u
   by_cases hu : u ∈ Set.Ioc (0 : ℝ) 1
   · have hmem := stepCDF_eq_iff_of_mem_Ioc e hR a b hu
@@ -312,11 +317,12 @@ private lemma preimage_stepCDF_singleton {S : Type*} [Fintype S] [DecidableEq S]
       dsimp only [stepCDF]
       rw [ite_eq_right_of_eq_false _ _ (eq_false hu)]
     have hnot_sub : u ∉
-        Set.Ioc (cumRowSum e R a (e.symm b).1) (cumRowSum e R a ((e.symm b).1 + 1)) := fun hmem ↦
+        Set.Ioc (cumRowSum e R a (e.symm b).val)
+          (cumRowSum e R a ((e.symm b).val + 1)) := fun hmem ↦
       hu ⟨(by simpa [cumRowSum_zero] using monotone_cumRowSum e hR a (Nat.zero_le _) :
-            0 ≤ cumRowSum e R a (e.symm b).1).trans_lt hmem.1,
+            0 ≤ cumRowSum e R a (e.symm b).val).trans_lt hmem.1,
           hmem.2.trans (by simpa [cumRowSum_card e hR a] using
-            monotone_cumRowSum e hR a (e.symm b).2)⟩
+            monotone_cumRowSum e hR a (e.symm b).isLt)⟩
     rw [mem_preimage, mem_singleton_iff, hout, mem_union]
     by_cases hab : a = b
     · simp [hab, hu]
@@ -340,7 +346,8 @@ private lemma uniformMeasure_preimage_stepCDF {S : Type*} [Fintype S]
   classical
   rw [preimage_stepCDF_singleton e hR a b]
   let S₀ : Set ℝ := if a = b then (Set.Ioc (0 : ℝ) 1)ᶜ else ∅
-  let I₀ : Set ℝ := Set.Ioc (cumRowSum e R a (e.symm b).1) (cumRowSum e R a ((e.symm b).1 + 1))
+  let I₀ : Set ℝ :=
+    Set.Ioc (cumRowSum e R a (e.symm b).val) (cumRowSum e R a ((e.symm b).val + 1))
   have hnull : TauCeti.Probability.uniformMeasure 0 1 S₀ = 0 := by
     dsimp only [S₀]
     split_ifs
@@ -360,12 +367,12 @@ private lemma uniformMeasure_preimage_stepCDF {S : Type*} [Fintype S]
   dsimp only [I₀]
   rw [TauCeti.Probability.uniformMeasure_apply]
   let j := e.symm b
-  have h0 : 0 ≤ cumRowSum e R a j.1 := by
+  have h0 : 0 ≤ cumRowSum e R a j.val := by
     simpa [cumRowSum_zero] using monotone_cumRowSum e hR a (Nat.zero_le _)
-  have h1 : cumRowSum e R a (j.1 + 1) ≤ 1 := by
-    simpa [cumRowSum_card e hR a] using monotone_cumRowSum e hR a j.2
-  have hinter : Set.Ioc (cumRowSum e R a j.1) (cumRowSum e R a (j.1 + 1)) ∩ Set.Ioc 0 1 =
-      Set.Ioc (cumRowSum e R a j.1) (cumRowSum e R a (j.1 + 1)) :=
+  have h1 : cumRowSum e R a (j.val + 1) ≤ 1 := by
+    simpa [cumRowSum_card e hR a] using monotone_cumRowSum e hR a j.isLt
+  have hinter : Set.Ioc (cumRowSum e R a j.val) (cumRowSum e R a (j.val + 1)) ∩ Set.Ioc 0 1 =
+      Set.Ioc (cumRowSum e R a j.val) (cumRowSum e R a (j.val + 1)) :=
     Set.inter_eq_left.mpr fun _ hx ↦ ⟨h0.trans_lt hx.1, hx.2.trans h1⟩
   rw [hinter, Real.volume_Ioc, cumRowSum_succ_of_lt, e.apply_symm_apply]
   simp
@@ -411,7 +418,7 @@ private lemma hasLaw_cdfTraj {S : Type*} [Fintype S] [MeasurableSpace S]
       if hk : k < n then
         (stepCDF e R (w (Fin.castSucc ⟨k, hk⟩))) ⁻¹' {w (Fin.succ ⟨k, hk⟩)}
       else Set.univ
-    have hset : {u : ℕ → ℝ | ∀ i : Fin (n + 1), cdfTraj e R x₀ u i.1 = w i} =
+    have hset : {u : ℕ → ℝ | ∀ i : Fin (n + 1), cdfTraj e R x₀ u i.val = w i} =
         Set.pi (Finset.range n) t := by
       ext u; simp only [mem_ofPred_eq, Set.mem_pi, t]
       refine ⟨fun h k hk ↦ ?_, fun h ⟨m, hm⟩ ↦ ?_⟩
@@ -432,10 +439,10 @@ private lemma hasLaw_cdfTraj {S : Type*} [Fintype S] [MeasurableSpace S]
       exact measurable_stepCDF e hR _ (measurableSet_singleton _)
     rw [hset, Measure.infinitePi_pi _ ht_meas, ← Fin.prod_univ_eq_prod_range]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    simp only [t, i.2, ↓reduceDIte, uniformMeasure_preimage_stepCDF e hR,
+    simp only [t, i.isLt, ↓reduceDIte, uniformMeasure_preimage_stepCDF e hR,
       PaperLib.ProbabilityTheory.IsStochasticMatrix.toMarkovKernel_apply_singleton]
   · have hdir : (Measure.dirac x₀ : Measure S) {w 0} = 0 := by simp [hw0]
-    have hemp : {u : ℕ → ℝ | ∀ i : Fin (n + 1), cdfTraj e R x₀ u i.1 = w i} = ∅ := by
+    have hemp : {u : ℕ → ℝ | ∀ i : Fin (n + 1), cdfTraj e R x₀ u i.val = w i} = ∅ := by
       ext u; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
       exact fun h ↦ hw0 (h 0).symm
     simp [hdir, hemp]
@@ -449,7 +456,7 @@ private lemma ae_tendsto_cdfTraj {S : Type*} [Fintype S] [TopologicalSpace S]
       Tendsto (fun N ↦ cdfTraj e (R N) x₀ u) atTop (𝓝 (cdfTraj e R₀ x₀ u)) := by
   let μU := Measure.infinitePi fun _ : ℕ ↦ TauCeti.Probability.uniformMeasure 0 1
   let B : Set ℝ := (Set.Ioc (0 : ℝ) 1)ᶜ ∪
-    ⋃ (a : S) (m : Fin (Fintype.card S + 1)), {cumRowSum e R₀ a m.1}
+    ⋃ (a : S) (m : Fin (Fintype.card S + 1)), {cumRowSum e R₀ a m.val}
   have hB_meas : MeasurableSet B :=
     measurableSet_Ioc.compl.union <|
       MeasurableSet.iUnion fun _ ↦ MeasurableSet.iUnion fun _ ↦ measurableSet_singleton _
@@ -457,7 +464,7 @@ private lemma ae_tendsto_cdfTraj {S : Type*} [Fintype S] [TopologicalSpace S]
     refine measure_union_null (ae_iff.mp TauCeti.Probability.ae_mem_Ioc_uniformMeasure) ?_
     refine measure_iUnion_null fun a ↦ measure_iUnion_null fun m ↦ ?_
     rw [TauCeti.Probability.uniformMeasure_apply]
-    have hvol : volume ({cumRowSum e R₀ a m.1} ∩ Set.Ioc 0 1) = 0 :=
+    have hvol : volume ({cumRowSum e R₀ a m.val} ∩ Set.Ioc 0 1) = 0 :=
       measure_mono_null inter_subset_left Real.volume_singleton
     simp [hvol]
   have hae_coord : ∀ᵐ u ∂μU, ∀ k : ℕ, u k ∉ B := by
@@ -475,19 +482,19 @@ private lemma ae_tendsto_cdfTraj {S : Type*} [Fintype S] [TopologicalSpace S]
     | succ m ih =>
       have hu_mem : u m ∈ Set.Ioc (0 : ℝ) 1 := by
         by_contra hnot; exact hu m (Or.inl hnot)
-      have hu_ne : ∀ (a : S) (r : Fin (Fintype.card S + 1)), u m ≠ cumRowSum e R₀ a r.1 :=
+      have hu_ne : ∀ (a : S) (r : Fin (Fintype.card S + 1)), u m ≠ cumRowSum e R₀ a r.val :=
         fun a r heq ↦ hu m (Or.inr (mem_iUnion.mpr ⟨a, mem_iUnion.mpr ⟨r, heq⟩⟩))
       let a₀ := cdfTraj e R₀ x₀ u m
       let b₀ := stepCDF e R₀ a₀ (u m)
       let j₀ := e.symm b₀
       have hj₀_mem := (stepCDF_eq_iff_of_mem_Ioc e hR₀ a₀ b₀ hu_mem).mp rfl
-      have hlt_right : u m < cumRowSum e R₀ a₀ (j₀.1 + 1) :=
-        lt_of_le_of_ne hj₀_mem.2 (hu_ne a₀ ⟨j₀.1 + 1, Nat.succ_lt_succ j₀.2⟩)
+      have hlt_right : u m < cumRowSum e R₀ a₀ (j₀.val + 1) :=
+        lt_of_le_of_ne hj₀_mem.2 (hu_ne a₀ ⟨j₀.val + 1, Nat.succ_lt_succ j₀.isLt⟩)
       have hcum : ∀ r : ℕ,
           Tendsto (fun N ↦ cumRowSum e (R N) a₀ r) atTop (𝓝 (cumRowSum e R₀ a₀ r)) :=
         fun r ↦ tendsto_finsetSum _ fun j _ ↦ hlim a₀ (e j)
-      filter_upwards [ih, (hcum j₀.1).eventually (gt_mem_nhds hj₀_mem.1),
-          (hcum (j₀.1 + 1)).eventually (lt_mem_nhds hlt_right)] with N hN_m hN_l hN_r
+      filter_upwards [ih, (hcum j₀.val).eventually (gt_mem_nhds hj₀_mem.1),
+          (hcum (j₀.val + 1)).eventually (lt_mem_nhds hlt_right)] with N hN_m hN_l hN_r
       change stepCDF e (R N) (cdfTraj e (R N) x₀ u m) (u m) = b₀
       rw [hN_m, stepCDF_eq_iff_of_mem_Ioc e (hR N) a₀ b₀ hu_mem]
       exact ⟨hN_l, hN_r.le⟩
@@ -549,7 +556,7 @@ private lemma nnrealExpMeasure_lt_geomStep {Λ p : ℝ} (hΛ : 0 < Λ) (hp0 : 0 
     have hexp : -(Λ * y) = ((k + 1 : ℕ) : ℝ) * Real.log (1 - p) := by
       dsimp only [y, q]
       field_simp [hΛ.ne']
-    rw [hexp, Real.exp_nat_mul, Real.exp_log h1p]
+    rw [hexp, Real.exp_natCast_mul, Real.exp_log h1p]
 
 private lemma nnrealExpMeasure_eq_geomStep {Λ p : ℝ} (hΛ : 0 < Λ) (hp0 : 0 < p) (hp1 : p < 1)
     (m : ℕ) :
@@ -1071,13 +1078,13 @@ private lemma hasLaw_lazyThinning {S : Type*} [Fintype S] [MeasurableSpace S]
       {u : ℕ → ℝ | ∀ j ≤ r, cdfTraj e R x₀ u (cumJumps (extBool β) j) = wExt j} ×ˢ
         {τ : ℕ → ℝ≥0 | ∀ j ≤ r, discRenewal q j τ = cumJumps (extBool β) j}
     have hunion : {ω : (ℕ → ℝ) × (ℕ → ℝ≥0) |
-        ∀ i : Fin (r + 1), cdfTraj e R x₀ ω.1 (discRenewal q i.1 ω.2) = w i} =
+        ∀ i : Fin (r + 1), cdfTraj e R x₀ ω.1 (discRenewal q i.val ω.2) = w i} =
         ⋃ β : Fin r → Bool, rect β := by
       ext ⟨u, τ⟩
       simp only [mem_ofPred_eq, mem_iUnion, rect, mem_prod]
       refine ⟨fun h ↦ ?_, fun ⟨β, hu, hτ⟩ ⟨j, hj⟩ ↦ ?_⟩
       · let β₀ : Fin r → Bool := fun i ↦
-          decide (discRenewal q (i.1 + 1) τ = discRenewal q i.1 τ + 1)
+          decide (discRenewal q (i.val + 1) τ = discRenewal q i.val τ + 1)
         have hτ_eq : ∀ j ≤ r, discRenewal q j τ = cumJumps (extBool β₀) j := by
           intro j hj; induction j with
           | zero => simp [discRenewal_zero, cumJumps]
@@ -1129,13 +1136,13 @@ private lemma hasLaw_lazyThinning {S : Type*} [Fintype S] [MeasurableSpace S]
         measure_discRenewal_prefix hΛ hp0 hp1 (extBool β) r, ← Finset.prod_mul_distrib,
         ← Fin.prod_univ_eq_prod_range]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have hi1 : i.1 < r + 1 := Nat.lt_succ_of_lt i.2
-      have hi2 : i.1 + 1 < r + 1 := Nat.succ_lt_succ i.2
-      have hw1 : wExt i.1 = w i.castSucc := by
+      have hi1 : i.val < r + 1 := Nat.lt_succ_of_lt i.isLt
+      have hi2 : i.val + 1 < r + 1 := Nat.succ_lt_succ i.isLt
+      have hw1 : wExt i.val = w i.castSucc := by
         simp only [wExt, dite_eq_left_of_eq_true (eq_true hi1)]; rfl
-      have hw2 : wExt (i.1 + 1) = w i.succ := by
+      have hw2 : wExt (i.val + 1) = w i.succ := by
         simp only [wExt, dite_eq_left_of_eq_true (eq_true hi2)]; rfl
-      simp only [extBool, i.2, ↓reduceDIte, hw1, hw2]
+      simp only [extBool, i.isLt, ↓reduceDIte, hw1, hw2]
       cases β i
       · simp only [Bool.false_eq_true, ↓reduceIte]
         rw [← ENNReal.ofReal_mul (by split_ifs <;> norm_num), mul_comm]
@@ -1158,7 +1165,7 @@ private lemma hasLaw_lazyThinning {S : Type*} [Fintype S] [MeasurableSpace S]
     rw [← ENNReal.ofReal_add hnonneg1 hnonneg2, add_comm]
   · have hdir : (Measure.dirac x₀ : Measure S) {w 0} = 0 := by simp [hw0]
     have hemp : {ω : (ℕ → ℝ) × (ℕ → ℝ≥0) |
-        ∀ i : Fin (r + 1), cdfTraj e R x₀ ω.1 (discRenewal q i.1 ω.2) = w i} = ∅ := by
+        ∀ i : Fin (r + 1), cdfTraj e R x₀ ω.1 (discRenewal q i.val ω.2) = w i} = ∅ := by
       ext ⟨u, τ⟩; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false]
       intro h
       have h0 := h 0

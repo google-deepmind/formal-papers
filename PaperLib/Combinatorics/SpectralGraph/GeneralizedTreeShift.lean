@@ -40,6 +40,12 @@ Csikvári's generalized tree shift (`GTS`) and the $\mathrm{GTS}_n$ poset on fin
 
 For the Nagar–Sivasubramanian (2019, Lemma 23) bivariate difference formula and monotonicity under
 `GTS`, see `PaperLib.Combinatorics.SpectralGraph.TreeShiftMonotonicity`.
+
+## References
+
+* Arbind Kumar Lal, Mukesh Kumar Nagar, Sivaramakrishnan Sivasubramanian, *Inequalities among
+  two rowed immanants of the $q$-Laplacian of Trees and Odd height peaks in generalized Dyck
+  paths*, arXiv:2307.15985 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,12 +205,12 @@ theorem IsTree.qLaplacianGenPoly_eq_induce_add_of_isLeaf {V : Type*} [Fintype V]
     rw [IsTree.rootedTreeGPoly_def]
     have hsum :
         (∑ x ∈ (hT.childrenFinset r r).attach,
-            let Tx := T.induce (hT.sectorFinset r x.1 : Set V)
-            let hTx : Tx.IsTree := hT.isTree_induce_sectorFinset r x.1
-            let x0 : (hT.sectorFinset r x.1 : Set V) := ⟨x.1, hT.self_mem_sectorFinset r x.1⟩
+            let Tx := T.induce (hT.sectorFinset r x.val : Set V)
+            let hTx : Tx.IsTree := hT.isTree_induce_sectorFinset r x.val
+            let x0 : (hT.sectorFinset r x.val : Set V) := ⟨x.val, hT.self_mem_sectorFinset r x.val⟩
             (Tx.rootedTreeFPoly x0 +
                 Polynomial.C (Polynomial.X : Polynomial ℤ) * hTx.rootedTreeGPoly x0) *
-              ∏ c' ∈ (hT.childrenFinset r r).erase x.1,
+              ∏ c' ∈ (hT.childrenFinset r r).erase x.val,
                 (T.induce (hT.sectorFinset r c' : Set V)).rootedTreeSPoly
                   ⟨c', hT.self_mem_sectorFinset r c'⟩) =
           ∑ x ∈ hT.childrenFinset r r,

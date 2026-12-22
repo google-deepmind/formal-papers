@@ -36,7 +36,7 @@ structure Row (D : TangleDatum cap χ) (ω₀ : α) (K : Drawing S) (b : ℕ) wh
   /-- The set of wheels in the cover. -/
   𝒲 : Set (Set Shat)
   /-- The wheel frame attached to each wheel in `𝒲`. -/
-  fr : ∀ W : ↥𝒲, WheelFrame D W.1
+  fr : ∀ W : ↥𝒲, WheelFrame D W.val
   /-- The frame-preserving homeomorphism of `Σ` placing the cover on `K`. -/
   f : S ≃ₜ S
   hf : IsFramePreservingHomeo χ.Φ f

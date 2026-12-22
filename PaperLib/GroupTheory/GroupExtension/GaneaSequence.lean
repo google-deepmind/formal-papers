@@ -11,7 +11,13 @@ import Mathlib.Algebra.Module.CharacterModule
 import TauCeti.Algebra.GroupAction.Trivial
 import TauCeti.GroupTheory.FreeGroup.Basis
 import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 import TauCeti.LinearAlgebra.FreeModule.PID
 
 /-!
@@ -130,8 +136,8 @@ noncomputable def map (f : G →* H) : SchurMultiplier G →ₗ[ℤ] SchurMultip
   Submodule.liftQ ((LinearMap.range (barD₃ G)).comap (LinearMap.ker (barD₂ G)).subtype)
     (mk.comp (((barC₂Map f).comp (LinearMap.ker (barD₂ G)).subtype).codRestrict
       (LinearMap.ker (barD₂ H)) fun z ↦ LinearMap.mem_ker.mpr
-        ((DFunLike.congr_fun (barD₂_comp_barC₂Map f) z.1).trans
-          (by rw [LinearMap.comp_apply, LinearMap.mem_ker.mp z.2, map_zero]))))
+        ((DFunLike.congr_fun (barD₂_comp_barC₂Map f) z.val).trans
+          (by rw [LinearMap.comp_apply, LinearMap.mem_ker.mp z.property, map_zero]))))
     (fun z ⟨y, hy⟩ ↦ by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, mk_eq_zero_iff]
       exact ⟨barC₃Map f y,
@@ -139,9 +145,9 @@ noncomputable def map (f : G →* H) : SchurMultiplier G →ₗ[ℤ] SchurMultip
 
 @[simp, grind =]
 theorem map_mk (f : G →* H) (z : ↥(LinearMap.ker (barD₂ G))) :
-    map f (mk z) = mk ⟨barC₂Map f z.1, LinearMap.mem_ker.mpr
-      ((DFunLike.congr_fun (barD₂_comp_barC₂Map f) z.1).trans
-        (by rw [LinearMap.comp_apply, LinearMap.mem_ker.mp z.2, map_zero]))⟩ := by
+    map f (mk z) = mk ⟨barC₂Map f z.val, LinearMap.mem_ker.mpr
+      ((DFunLike.congr_fun (barD₂_comp_barC₂Map f) z.val).trans
+        (by rw [LinearMap.comp_apply, LinearMap.mem_ker.mp z.property, map_zero]))⟩ := by
   unfold map
   have hmk : mk z = Submodule.mkQ
       ((LinearMap.range (barD₃ G)).comap (LinearMap.ker (barD₂ G)).subtype) z :=
@@ -164,7 +170,7 @@ theorem map_id : map (MonoidHom.id G) = LinearMap.id := by ext z; simp
 theorem map_comp (g : H →* K) (f : G →* H) :
     (map g).comp (map f) = map (g.comp f) := by
   ext z; simp only [LinearMap.comp_apply, map_mk]
-  exact congrArg mk (Subtype.ext (DFunLike.congr_fun (barC₂Map_comp g f) z.1))
+  exact congrArg mk (Subtype.ext (DFunLike.congr_fun (barC₂Map_comp g f) z.val))
 
 @[simp]
 theorem map_comp_apply (g : H →* K) (f : G →* H) (x : SchurMultiplier G) :
@@ -235,7 +241,7 @@ theorem map_schurTransgression_of_comp_eq (hp₁ : p₁.IsCentralExtension)
   let : CommGroup ↥p₂.ker := kerCommGroup hp₂
   have hφ_ker (k : ↥p₁.ker) : (φ.comp p₁.ker.subtype) k ∈ p₂.ker := by
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, ← MonoidHom.comp_apply,
-      hcomm, MonoidHom.comp_apply, MonoidHom.mem_ker.mp k.2, map_one]
+      hcomm, MonoidHom.comp_apply, MonoidHom.mem_ker.mp k.property, map_one]
   let φKer : Additive ↥p₁.ker →+ Additive ↥p₂.ker :=
     AddMonoidHom.toMultiplicative.symm ((φ.comp p₁.ker.subtype).codRestrict p₂.ker hφ_ker)
   let c : G₁ → ↥p₂.ker := fun g ↦
@@ -261,8 +267,8 @@ theorem map_schurTransgression_of_comp_eq (hp₁ : p₁.IsCentralExtension)
         Subgroup.coe_mul, Subgroup.coe_inv, coe_sectionFactor, ← map_mul ψ g₁ g₂]
       have hs₁_eq (g : G₁) : φ (s₁ g) = (c g : E₂) * s₂ (ψ g) :=
         (inv_mul_cancel_right (φ (s₁ g)) (s₂ (ψ g))).symm
-      have hcz₁ := fun y ↦ (mem_center_iff.mp (hp₂.ker_le_center (c g₁).2) y).symm
-      have hcz₂ := fun y ↦ (mem_center_iff.mp (hp₂.ker_le_center (c g₂).2) y).symm
+      have hcz₁ := fun y ↦ (mem_center_iff.mp (hp₂.ker_le_center (c g₁).property) y).symm
+      have hcz₂ := fun y ↦ (mem_center_iff.mp (hp₂.ker_le_center (c g₂).property) y).symm
       rw [map_mul, map_mul, map_inv, hs₁_eq g₁, hs₁_eq g₂, hs₁_eq (g₁ * g₂), mul_inv_rev]
       simp only [mul_assoc]
       rw [hcz₁, ← mul_assoc (s₂ (ψ g₂)) (s₂ (ψ (g₁ * g₂)))⁻¹,
@@ -271,10 +277,10 @@ theorem map_schurTransgression_of_comp_eq (hp₁ : p₁.IsCentralExtension)
     change Additive.ofMul ((φ.comp p₁.ker.subtype).codRestrict p₂.ker hφ_ker
       (sectionFactor s₁ hs₁ g₁ g₂)) = _
     rw [hfac, ofMul_mul, ofMul_mul, ofMul_mul, ofMul_inv]; abel
-  have hval := DFunLike.congr_fun hchain z.1
+  have hval := DFunLike.congr_fun hchain z.val
   simp only [AddMonoidHom.coe_comp, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
-    AddMonoidHom.add_apply, LinearMap.mem_ker.mp z.2, map_zero, add_zero] at hval
-  change ((Additive.toMul (φKer (hp₁.sectionChainMap s₁ hs₁ z.1)) : ↥p₂.ker) : E₂) = _
+    AddMonoidHom.add_apply, LinearMap.mem_ker.mp z.property, map_zero, add_zero] at hval
+  change ((Additive.toMul (φKer (hp₁.sectionChainMap s₁ hs₁ z.val)) : ↥p₂.ker) : E₂) = _
   rw [hval]
 
 end FullNaturality
@@ -318,9 +324,9 @@ theorem coe_schurTransgression_mem_commutator (hp : p.IsCentralExtension)
       map_mul (Group.Abelianization.of (G := E)), map_inv (Group.Abelianization.of (G := E)),
       ofMul_mul, ofMul_mul, ofMul_inv]
     abel
-  have h0 := DFunLike.congr_fun hcomp z.1
+  have h0 := DFunLike.congr_fun hcomp z.val
   simp only [AddMonoidHom.coe_comp, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
-    LinearMap.mem_ker.mp z.2, map_zero] at h0
+    LinearMap.mem_ker.mp z.property, map_zero] at h0
   rw [← Group.Abelianization.ker_of, MonoidHom.mem_ker]
   exact Additive.ofMul.injective h0
 
@@ -329,7 +335,7 @@ $\ker(p) \cap [E, E]$. -/
 theorem coe_schurTransgression_mem_ker_inf_commutator (hp : p.IsCentralExtension)
     (x : Multiplicative (Group.SchurMultiplier G)) :
     (hp.schurTransgression x : E) ∈ p.ker ⊓ commutator E :=
-  ⟨(hp.schurTransgression x).2, hp.coe_schurTransgression_mem_commutator x⟩
+  ⟨(hp.schurTransgression x).property, hp.coe_schurTransgression_mem_commutator x⟩
 
 end CommutatorImage
 end MonoidHom.IsCentralExtension
@@ -346,12 +352,12 @@ private theorem exists_barD₂_range_splitting_retraction (G : Type u) [Group G]
       (πRetr : (G × G →₀ ℤ) →ₗ[ℤ] Group.SchurMultiplier G)
       (hmem : ∀ w : G × G →₀ ℤ,
         w - σ ((Group.barD₂ G).rangeRestrict w) ∈ LinearMap.ker (Group.barD₂ G)),
-      (∀ y : ↥(LinearMap.range (Group.barD₂ G)), Group.barD₂ G (σ y) = y.1) ∧
+      (∀ y : ↥(LinearMap.range (Group.barD₂ G)), Group.barD₂ G (σ y) = y.val) ∧
       σ ⟨Finsupp.single 1 1, LinearMap.mem_range.mpr ⟨Finsupp.single (1, 1) 1, by simp⟩⟩ =
         Finsupp.single (1, 1) 1 ∧
       (∀ w, πRetr w =
         Group.SchurMultiplier.mk ⟨w - σ ((Group.barD₂ G).rangeRestrict w), hmem w⟩) ∧
-      (∀ z : ↥(LinearMap.ker (Group.barD₂ G)), πRetr z.1 = Group.SchurMultiplier.mk z) ∧
+      (∀ z : ↥(LinearMap.ker (Group.barD₂ G)), πRetr z.val = Group.SchurMultiplier.mk z) ∧
       (∀ y, πRetr (Group.barD₃ G y) = 0) ∧
       πRetr (Finsupp.single (1, 1) 1) = 0 := by
   classical
@@ -359,7 +365,7 @@ private theorem exists_barD₂_range_splitting_retraction (G : Type u) [Group G]
     Submodule.free_of_isPrincipalIdealRing (LinearMap.range (Group.barD₂ G))
   obtain ⟨σ₀, hσ₀⟩ := Module.projective_lifting_property (Group.barD₂ G).rangeRestrict LinearMap.id
     (LinearMap.surjective_rangeRestrict (Group.barD₂ G))
-  have hbar_σ₀ (y : ↥(LinearMap.range (Group.barD₂ G))) : Group.barD₂ G (σ₀ y) = y.1 :=
+  have hbar_σ₀ (y : ↥(LinearMap.range (Group.barD₂ G))) : Group.barD₂ G (σ₀ y) = y.val :=
     congrArg Subtype.val (DFunLike.congr_fun hσ₀ y)
   let e₁ : ↥(LinearMap.range (Group.barD₂ G)) :=
     ⟨Finsupp.single 1 1, LinearMap.mem_range.mpr ⟨Finsupp.single (1, 1) 1, by simp⟩⟩
@@ -367,9 +373,9 @@ private theorem exists_barD₂_range_splitting_retraction (G : Type u) [Group G]
   have hu₁_ker : Group.barD₂ G u₁ = 0 := by simp [u₁, hbar_σ₀ e₁, e₁]
   let φ₁ : ↥(LinearMap.range (Group.barD₂ G)) →ₗ[ℤ] (G × G →₀ ℤ) :=
     (LinearMap.toSpanSingleton ℤ (G × G →₀ ℤ) u₁).comp
-      ((Finsupp.lapply (1 : G)).comp (LinearMap.range (Group.barD₂ G)).subtype)
+      ((FunLike.evalLinearMap ℤ (G →₀ ℤ) (1 : G)).comp (LinearMap.range (Group.barD₂ G)).subtype)
   let σ : ↥(LinearMap.range (Group.barD₂ G)) →ₗ[ℤ] (G × G →₀ ℤ) := σ₀ + φ₁
-  have hbar_σ (y : ↥(LinearMap.range (Group.barD₂ G))) : Group.barD₂ G (σ y) = y.1 := by
+  have hbar_σ (y : ↥(LinearMap.range (Group.barD₂ G))) : Group.barD₂ G (σ y) = y.val := by
     simp [σ, φ₁, hbar_σ₀ y, hu₁_ker]
   have hσ_one : σ e₁ = Finsupp.single (1, 1) 1 := by
     change σ₀ e₁ + (Finsupp.single (1 : G) (1 : ℤ) 1) • u₁ = Finsupp.single (1, 1) 1; simp [u₁]
@@ -380,10 +386,10 @@ private theorem exists_barD₂_range_splitting_retraction (G : Type u) [Group G]
     Group.SchurMultiplier.mk.comp
       ((LinearMap.id - σ.comp dRange).codRestrict (LinearMap.ker (Group.barD₂ G)) hmem)
   refine ⟨σ, πRetr, hmem, hbar_σ, hσ_one, fun _ ↦ rfl, fun z ↦ ?_, fun y ↦ ?_, ?_⟩
-  · change Group.SchurMultiplier.mk ⟨z.1 - σ (dRange z.1), hmem z.1⟩ = _
+  · change Group.SchurMultiplier.mk ⟨z.val - σ (dRange z.val), hmem z.val⟩ = _
     congr 1; apply Subtype.ext
-    have hz0 : dRange z.1 = 0 := Subtype.ext (LinearMap.mem_ker.mp z.2)
-    change z.1 - σ (dRange z.1) = z.1; rw [hz0, map_zero, sub_zero]
+    have hz0 : dRange z.val = 0 := Subtype.ext (LinearMap.mem_ker.mp z.property)
+    change z.val - σ (dRange z.val) = z.val; rw [hz0, map_zero, sub_zero]
   · refine Group.SchurMultiplier.mk_eq_zero_iff.mpr ?_
     have hy0 : dRange (Group.barD₃ G y) = 0 := Subtype.ext (Group.barD₂_barD₃ y)
     change Group.barD₃ G y - σ (dRange (Group.barD₃ G y)) ∈ LinearMap.range (Group.barD₃ G)
@@ -421,7 +427,7 @@ private theorem exists_centralExtension_injective_schurTransgression (G : Type u
   have hpHom : pHom.IsCentralExtension :=
     ⟨TauCeti.FactorSet.rightHom_surjective α₀, by
       rw [← TauCeti.FactorSet.range_inl_eq_ker_rightHom]
-      exact α₀.inl_range_le_center TauCeti.trivialMulDistribMulAction_smul⟩
+      exact α₀.range_inl_le_center_iff.mpr TauCeti.trivialMulDistribMulAction_smul⟩
   let s₀ : G → α₀.Extension := fun g ↦ α₀.canonicalSection g
   have hs₀ : ∀ g, pHom (s₀ g) = g := fun g ↦ by simp [pHom, s₀]
   have hτ_hom (x : M) : (hpHom.schurTransgression x : α₀.Extension) =
@@ -449,8 +455,8 @@ private theorem exists_centralExtension_injective_schurTransgression (G : Type u
       rw [toMul_ofMul, MonoidHom.IsCentralExtension.coe_sectionFactor]
       have hsec := congrArg (· * (α₀.canonicalSection (g₁ * g₂))⁻¹) (α₀.canonicalSection_mul g₁ g₂)
       rwa [mul_inv_cancel_right] at hsec
-    rw [DFunLike.congr_fun hchain z.1]
-    change ((Additive.toMul (inlAdd (πRetr z.1)) : ↥pHom.ker) : α₀.Extension) = _
+    rw [DFunLike.congr_fun hchain z.val]
+    change ((Additive.toMul (inlAdd (πRetr z.val)) : ↥pHom.ker) : α₀.Extension) = _
     rw [hretr_cycle z]; rfl
   refine ⟨α₀.Extension, inferInstance, pHom, hpHom, fun x₁ x₂ h12 ↦
     TauCeti.FactorSet.inl_injective α₀ ?_⟩
@@ -488,11 +494,11 @@ theorem MonoidHom.IsCentralExtension.range_schurTransgression_map_subtype
       CharacterModule.dual_surjective_of_injective (LinearMap.range (Group.barD₂ G)).subtype
         (Submodule.injective_subtype _) f₀
     have hfExt_apply (r : ↥(LinearMap.range (Group.barD₂ G))) :
-        fExt r.1 = χ (qHom (hp.sectionChainMap s hs (σ r))) := DFunLike.congr_fun hfExt r
+        fExt r.val = χ (qHom (hp.sectionChainMap s hs (σ r))) := DFunLike.congr_fun hfExt r
     have hfExt_one : fExt (Finsupp.single 1 1) = 0 := by
       have he₁ : Finsupp.single (1 : G) (1 : ℤ) ∈ LinearMap.range (Group.barD₂ G) :=
         LinearMap.mem_range.mpr ⟨Finsupp.single (1, 1) 1, by simp⟩
-      change fExt (⟨Finsupp.single 1 1, he₁⟩ : ↥(LinearMap.range (Group.barD₂ G))).1 = 0
+      change fExt (⟨Finsupp.single 1 1, he₁⟩ : ↥(LinearMap.range (Group.barD₂ G))).val = 0
       rw [hfExt_apply]; simp [hσ_one, hp.sectionChainMap_single_one_left hs hs1]
     let ψFun : E → AddCircle (1 : ℚ) := fun x ↦
       χ (qHom (Additive.ofMul (⟨x * (s (p x))⁻¹, by simp [MonoidHom.mem_ker, hs]⟩ : ↥p.ker))) +
@@ -509,7 +515,7 @@ theorem MonoidHom.IsCentralExtension.range_schurTransgression_map_subtype
         have hx₁ : x₁ = (k₁ : E) * s g₁ := (inv_mul_cancel_right x₁ (s g₁)).symm
         have hx₂ : x₂ = (k₂ : E) * s g₂ := (inv_mul_cancel_right x₂ (s g₂)).symm
         have hcomm : s g₁ * (k₂ : E) = (k₂ : E) * s g₁ :=
-          Subgroup.mem_center_iff.mp (hp.ker_le_center k₂.2) (s g₁)
+          Subgroup.mem_center_iff.mp (hp.ker_le_center k₂.property) (s g₁)
         calc x₁ * x₂ * (s (g₁ * g₂))⁻¹
             = ((k₁ : E) * s g₁) * ((k₂ : E) * s g₂) * (s (g₁ * g₂))⁻¹ := by rw [hx₁, hx₂]
           _ = (k₁ : E) * (s g₁ * (k₂ : E)) * (s g₂ * (s (g₁ * g₂))⁻¹) := by
@@ -614,15 +620,15 @@ private noncomputable def hopfQuotientMulEquivKerInfCommutator (π : FreeGroup �
       ↥((presentationCentralProj π).ker ⊓ commutator (PresentationCentralExt π)) := by
   let N := ⁅(⊤ : Subgroup (FreeGroup α)), π.ker⁆
   have hmap (x : ↥(π.ker ⊓ commutator (FreeGroup α))) :
-      (QuotientGroup.mk' N) x.1 ∈
+      (QuotientGroup.mk' N) x.val ∈
         (presentationCentralProj π).ker ⊓ commutator (PresentationCentralExt π) := by
-    refine ⟨x.2.1, ?_⟩
+    refine ⟨x.property.1, ?_⟩
     rw [← map_commutator_of_surjective (QuotientGroup.mk'_surjective N)]
-    exact ⟨x.1, x.2.2, rfl⟩
+    exact ⟨x.val, x.property.2, rfl⟩
   let toTarget :=
     ((QuotientGroup.mk' N).comp (π.ker ⊓ commutator (FreeGroup α)).subtype).codRestrict _ hmap
   have hker : toTarget.ker = N.subgroupOf (π.ker ⊓ commutator (FreeGroup α)) := by
-    ext x; rw [MonoidHom.mem_ker, Subtype.ext_iff]; exact QuotientGroup.eq_one_iff x.1
+    ext x; rw [MonoidHom.mem_ker, Subtype.ext_iff]; exact QuotientGroup.eq_one_iff x.val
   have hsurj : Function.Surjective toTarget := by
     rintro ⟨y, hy_ker, hy_comm⟩
     rw [← map_commutator_of_surjective (QuotientGroup.mk'_surjective N)] at hy_comm
@@ -644,7 +650,7 @@ private noncomputable def presentationCentralProjTransgressionMulEquiv
     intro x₁ x₂ h12
     apply hinj_hom; apply Subtype.ext
     rw [← hp₀.map_schurTransgression hpHom hφ x₁, ← hp₀.map_schurTransgression hpHom hφ x₂]
-    exact congrArg (fun u ↦ φ u.1) h12
+    exact congrArg (fun u ↦ φ u.val) h12
   have hsurj : Function.Surjective fHom := by
     rintro ⟨y, hy⟩
     rw [← hp₀.range_schurTransgression_map_subtype] at hy
@@ -666,7 +672,7 @@ private theorem quotientMk_eq_schurTransgression_iff_hopfFreeAddEquiv_eq
     {π : FreeGroup α →* G} (hp : Function.Surjective π) (x : SchurMultiplier G)
     (r : ↥(π.ker ⊓ commutator (FreeGroup α))) :
     Additive.ofMul (QuotientGroup.mk r) = hopfFreeAddEquiv π hp x ↔
-      (QuotientGroup.mk r.1 : PresentationCentralExt π) =
+      (QuotientGroup.mk r.val : PresentationCentralExt π) =
         ((isCentralExtension_presentationCentralProj hp).schurTransgression
           (Multiplicative.ofAdd x) : PresentationCentralExt π) := by
   have heq : hopfFreeAddEquiv π hp x =
@@ -705,8 +711,8 @@ theorem hopfFreeAddEquiv_naturality {α₁ : Type v₁} {α₂ : Type v₂}
   have hnat := (isCentralExtension_presentationCentralProj hp₁).map_schurTransgression_of_comp_eq
     (isCentralExtension_presentationCentralProj hp₂) hφExt_comm (Multiplicative.ofAdd x)
   rw [toAdd_ofAdd] at hnat
-  calc (QuotientGroup.mk (ψt q.1) : PresentationCentralExt π₂)
-      = φExt (QuotientGroup.mk q.1) := rfl
+  calc (QuotientGroup.mk (ψt q.val) : PresentationCentralExt π₂)
+      = φExt (QuotientGroup.mk q.val) := rfl
     _ = φExt ((isCentralExtension_presentationCentralProj hp₁).schurTransgression
           (Multiplicative.ofAdd x)) := by rw [hq_τ]
     _ = _ := hnat
@@ -724,7 +730,7 @@ canonical Schur transgression $\tau_E \colon M(G) \to \ker(p)$ is surjective. -/
 theorem surjective_schurTransgression' (hp : p.IsStemExtension) :
     Function.Surjective hp.toIsCentralExtension.schurTransgression := by
   intro y
-  have hy_mem : (y : E) ∈ p.ker ⊓ commutator E := ⟨y.2, hp.ker_le_commutator y.2⟩
+  have hy_mem : (y : E) ∈ p.ker ⊓ commutator E := ⟨y.property, hp.ker_le_commutator y.property⟩
   rw [← hp.toIsCentralExtension.range_schurTransgression_map_subtype] at hy_mem
   obtain ⟨k, ⟨x, rfl⟩, hk_eq⟩ := hy_mem
   exact ⟨x, Subtype.ext hk_eq⟩
@@ -770,7 +776,7 @@ structure. -/
 def Subgroup.commGroupOfLeCenter {G : Type u} [Group G] {Z : Subgroup G} (hZ : Z ≤ center G) :
     CommGroup ↥Z :=
   { (inferInstance : Group ↥Z) with
-    mul_comm := fun a b ↦ Subtype.ext (mem_center_iff.mp (hZ b.2) a.1) }
+    mul_comm := fun a b ↦ Subtype.ext (mem_center_iff.mp (hZ b.property) a.val) }
 
 namespace Group
 section Epicenter
@@ -907,24 +913,24 @@ theorem epicenter_le_of_isCapable_quotient {N : Subgroup G} [N.Normal]
   have hp₁ : p₁.IsCentralExtension :=
     ⟨fun g ↦ by obtain ⟨h, hh⟩ := hqH_surj (qN g); exact ⟨⟨(g, h), hh.symm⟩, rfl⟩,
      fun x hx ↦ by
-      have hx1 : x.1.1 = 1 := hx
-      have hqh : qH x.1.2 = 1 := by
-        have hxP : qN x.1.1 = qH x.1.2 := x.2
+      have hx1 : x.val.1 = 1 := hx
+      have hqh : qH x.val.2 = 1 := by
+        have hxP : qN x.val.1 = qH x.val.2 := x.property
         rw [hx1, map_one] at hxP; exact hxP.symm
-      have hx2_cen : x.1.2 ∈ center H :=
+      have hx2_cen : x.val.2 ∈ center H :=
         (QuotientGroup.eq_one_iff _).mp (e.injective (hqh.trans (map_one e).symm))
       refine Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (Prod.ext ?_ ?_)
-      · change y.1.1 * x.1.1 = x.1.1 * y.1.1; rw [hx1, mul_one, one_mul]
-      · exact Subgroup.mem_center_iff.mp hx2_cen y.1.2⟩
+      · change y.val.1 * x.val.1 = x.val.1 * y.val.1; rw [hx1, mul_one, one_mul]
+      · exact Subgroup.mem_center_iff.mp hx2_cen y.val.2⟩
   refine (epicenter_le_map_center hp₁).trans ?_
   rintro _ ⟨z, hz, rfl⟩
-  have hz2_cen : z.1.2 ∈ center H := Subgroup.mem_center_iff.mpr fun h ↦ by
+  have hz2_cen : z.val.2 ∈ center H := Subgroup.mem_center_iff.mpr fun h ↦ by
     obtain ⟨g, hg⟩ := QuotientGroup.mk'_surjective N (qH h)
-    exact congrArg (fun u : ↥P ↦ u.1.2) (Subgroup.mem_center_iff.mp hz ⟨(g, h), hg⟩)
-  have hqh1 : qH z.1.2 = 1 := by
-    change e (z.1.2 : H ⧸ center H) = 1
+    exact congrArg (fun u : ↥P ↦ u.val.2) (Subgroup.mem_center_iff.mp hz ⟨(g, h), hg⟩)
+  have hqh1 : qH z.val.2 = 1 := by
+    change e (z.val.2 : H ⧸ center H) = 1
     rw [(QuotientGroup.eq_one_iff _).mpr hz2_cen, map_one]
-  exact (QuotientGroup.eq_one_iff z.1.1).mp ((z.2 : qN z.1.1 = qH z.1.2).trans hqh1)
+  exact (QuotientGroup.eq_one_iff z.val.1).mp ((z.property : qN z.val.1 = qH z.val.2).trans hqh1)
 
 /-- **Least Capable-Quotient Characterization**: `Group.epicenter G` is the least normal subgroup
 $N \trianglelefteq G$ whose quotient $G / N$ is capable. -/
@@ -961,8 +967,8 @@ variable {G : Type u} [Group G] {Z : Subgroup G}
 /-- For a central subgroup $Z \le Z(G)$, the alternating bar $2$-chain
 $[z \mid g] - [g \mid z]$ is a $2$-cycle (`∈ ker (barD₂ G)`). -/
 theorem ganeaCycle_mem_ker_barD₂ (hZ : Z ≤ center G) (z : ↥Z) (g : G) :
-    Finsupp.single (z.1, g) (1 : ℤ) - Finsupp.single (g, z.1) 1 ∈ LinearMap.ker (barD₂ G) := by
-  have hcomm : z.1 * g = g * z.1 := (Subgroup.mem_center_iff.mp (hZ z.2) g).symm
+    Finsupp.single (z.val, g) (1 : ℤ) - Finsupp.single (g, z.val) 1 ∈ LinearMap.ker (barD₂ G) := by
+  have hcomm : z.val * g = g * z.val := (Subgroup.mem_center_iff.mp (hZ z.property) g).symm
   rw [LinearMap.mem_ker, map_sub, barD₂_single, barD₂_single, hcomm]; abel
 
 /-- Right-factor additive homomorphism $G^{\mathrm{ab}} \to M(G)$ of Ganea's pairing at fixed
@@ -976,21 +982,23 @@ noncomputable def ganeaPairingAux (hZ : Z ≤ center G) (z : Additive ↥Z) :
     { toFun := toMult
       map_one' := Multiplicative.toAdd.injective <| by
         rw [toAdd_one, toAdd_ofAdd, SchurMultiplier.mk_eq_zero_iff]
-        refine ⟨-(Finsupp.single (1, 1, zMul.1) 1 + Finsupp.single (zMul.1, 1, 1) 1), ?_⟩
+        refine ⟨-(Finsupp.single (1, 1, zMul.val) 1 + Finsupp.single (zMul.val, 1, 1) 1), ?_⟩
         simp only [map_neg, map_add, barD₃_single, mul_one, one_mul]; abel
       map_mul' g₁ g₂ := Multiplicative.toAdd.injective <| by
         rw [toAdd_mul, toAdd_ofAdd, toAdd_ofAdd, toAdd_ofAdd, ← map_add,
           SchurMultiplier.mk_eq_mk_iff]
         let y : G × G × G →₀ ℤ :=
-          Finsupp.single (zMul.1, g₁, g₂) 1 - Finsupp.single (g₁, zMul.1, g₂) 1 +
-            Finsupp.single (g₁, g₂, zMul.1) 1
+          Finsupp.single (zMul.val, g₁, g₂) 1 - Finsupp.single (g₁, zMul.val, g₂) 1 +
+            Finsupp.single (g₁, g₂, zMul.val) 1
         refine ⟨y, ?_⟩
-        have hcz₁ : g₁ * zMul.1 = zMul.1 * g₁ := Subgroup.mem_center_iff.mp (hZ zMul.2) g₁
-        have hcz₂ : g₂ * zMul.1 = zMul.1 * g₂ := Subgroup.mem_center_iff.mp (hZ zMul.2) g₂
+        have hcz₁ : g₁ * zMul.val = zMul.val * g₁ :=
+            Subgroup.mem_center_iff.mp (hZ zMul.property) g₁
+        have hcz₂ : g₂ * zMul.val = zMul.val * g₂ :=
+            Subgroup.mem_center_iff.mp (hZ zMul.property) g₂
         change barD₃ G y =
-          (Finsupp.single (zMul.1, g₁ * g₂) 1 - Finsupp.single (g₁ * g₂, zMul.1) 1) -
-            ((Finsupp.single (zMul.1, g₁) 1 - Finsupp.single (g₁, zMul.1) 1) +
-              (Finsupp.single (zMul.1, g₂) 1 - Finsupp.single (g₂, zMul.1) 1))
+          (Finsupp.single (zMul.val, g₁ * g₂) 1 - Finsupp.single (g₁ * g₂, zMul.val) 1) -
+            ((Finsupp.single (zMul.val, g₁) 1 - Finsupp.single (g₁, zMul.val) 1) +
+              (Finsupp.single (zMul.val, g₂) 1 - Finsupp.single (g₂, zMul.val) 1))
         simp only [y, map_add, map_sub, barD₃_single]
         rw [← hcz₁, hcz₂]; abel }
   (Group.Abelianization.lift homG).toAdditive
@@ -998,7 +1006,7 @@ noncomputable def ganeaPairingAux (hZ : Z ≤ center G) (z : Additive ↥Z) :
 /-- Defining evaluation of `Group.ganeaPairingAux` on `Abelianization.of g`. -/
 theorem ganeaPairingAux_def (hZ : Z ≤ center G) (z : ↥Z) (g : G) :
     ganeaPairingAux hZ (Additive.ofMul z) (Additive.ofMul (Group.Abelianization.of g)) =
-      SchurMultiplier.mk ⟨Finsupp.single (z.1, g) 1 - Finsupp.single (g, z.1) 1,
+      SchurMultiplier.mk ⟨Finsupp.single (z.val, g) 1 - Finsupp.single (g, z.val) 1,
         ganeaCycle_mem_ker_barD₂ hZ z g⟩ := by rfl
 
 /-- Left-factor additivity of `Group.ganeaPairingAux` on `Additive ↥Z`. -/
@@ -1015,14 +1023,15 @@ theorem ganeaPairingAux_add_left (hZ : Z ≤ center G)
   rw [ganeaPairingAux_def, ganeaPairingAux_def, ganeaPairingAux_def,
     ← map_add, SchurMultiplier.mk_eq_mk_iff]
   let y : G × G × G →₀ ℤ :=
-    Finsupp.single (u₁.1, u₂.1, g) 1 - Finsupp.single (u₁.1, g, u₂.1) 1 +
-      Finsupp.single (g, u₁.1, u₂.1) 1
+    Finsupp.single (u₁.val, u₂.val, g) 1 - Finsupp.single (u₁.val, g, u₂.val) 1 +
+      Finsupp.single (g, u₁.val, u₂.val) 1
   refine ⟨-y, ?_⟩
-  have hc₁ : u₁.1 * g = g * u₁.1 := (Subgroup.mem_center_iff.mp (hZ u₁.2) g).symm
-  have hc₂ : u₂.1 * g = g * u₂.1 := (Subgroup.mem_center_iff.mp (hZ u₂.2) g).symm
-  change barD₃ G (-y) = (Finsupp.single (u₁.1 * u₂.1, g) 1 - Finsupp.single (g, u₁.1 * u₂.1) 1) -
-    ((Finsupp.single (u₁.1, g) 1 - Finsupp.single (g, u₁.1) 1) +
-      (Finsupp.single (u₂.1, g) 1 - Finsupp.single (g, u₂.1) 1))
+  have hc₁ : u₁.val * g = g * u₁.val := (Subgroup.mem_center_iff.mp (hZ u₁.property) g).symm
+  have hc₂ : u₂.val * g = g * u₂.val := (Subgroup.mem_center_iff.mp (hZ u₂.property) g).symm
+  change barD₃ G (-y) =
+      (Finsupp.single (u₁.val * u₂.val, g) 1 - Finsupp.single (g, u₁.val * u₂.val) 1) -
+    ((Finsupp.single (u₁.val, g) 1 - Finsupp.single (g, u₁.val) 1) +
+      (Finsupp.single (u₂.val, g) 1 - Finsupp.single (g, u₂.val) 1))
   simp only [y, map_neg, map_add, map_sub, barD₃_single]
   rw [hc₁, hc₂]; abel
 
@@ -1045,7 +1054,7 @@ theorem ganeaMap_def (hZ : Z ≤ center G) [IsMulCommutative ↥Z] :
 @[simp, grind =]
 theorem ganeaMap_tmul_of (hZ : Z ≤ center G) [IsMulCommutative ↥Z] (z : ↥Z) (g : G) :
     ganeaMap hZ (Additive.ofMul z ⊗ₜ[ℤ] Additive.ofMul (Group.Abelianization.of g)) =
-      SchurMultiplier.mk ⟨Finsupp.single (z.1, g) 1 - Finsupp.single (g, z.1) 1,
+      SchurMultiplier.mk ⟨Finsupp.single (z.val, g) 1 - Finsupp.single (g, z.val) 1,
         ganeaCycle_mem_ker_barD₂ hZ z g⟩ := by rfl
 
 /-- Evaluating any central-extension Schur transgression $\tau_E$ on `ganeaMap hZ (z ⊗ gᵃᵇ)` gives
@@ -1056,19 +1065,19 @@ theorem schurTransgression_ganeaMap_tmul {E : Type v} [Group E] {p : E →* G}
     (hp.schurTransgression
       (Multiplicative.ofAdd
         (ganeaMap hZ (Additive.ofMul z ⊗ₜ[ℤ] Additive.ofMul (Group.Abelianization.of g)))) : E) =
-      ⁅s z.1, s g⁆ := by
+      ⁅s z.val, s g⁆ := by
   rw [ganeaMap_tmul_of, hp.schurTransgression_ofAdd_mk hs]
   let _ : CommGroup ↥p.ker := MonoidHom.IsCentralExtension.kerCommGroup hp
   have hsub : hp.sectionChainMap s hs
-      (Finsupp.single (z.1, g) (1 : ℤ) - Finsupp.single (g, z.1) 1) =
-      Additive.ofMul (MonoidHom.IsCentralExtension.sectionFactor s hs z.1 g *
-        (MonoidHom.IsCentralExtension.sectionFactor s hs g z.1)⁻¹) := by
+      (Finsupp.single (z.val, g) (1 : ℤ) - Finsupp.single (g, z.val) 1) =
+      Additive.ofMul (MonoidHom.IsCentralExtension.sectionFactor s hs z.val g *
+        (MonoidHom.IsCentralExtension.sectionFactor s hs g z.val)⁻¹) := by
     rw [map_sub, MonoidHom.IsCentralExtension.sectionChainMap_single_one,
       MonoidHom.IsCentralExtension.sectionChainMap_single_one, ofMul_mul, ofMul_inv, sub_eq_add_neg]
   rw [hsub, toMul_ofMul, Subgroup.coe_mul, Subgroup.coe_inv,
     MonoidHom.IsCentralExtension.coe_sectionFactor,
     MonoidHom.IsCentralExtension.coe_sectionFactor,
-    (Subgroup.mem_center_iff.mp (hZ z.2) g).symm, mul_inv_rev, inv_inv, mul_inv_rev]
+    (Subgroup.mem_center_iff.mp (hZ z.property) g).symm, mul_inv_rev, inv_inv, mul_inv_rev]
   simp only [commutatorElement_def, mul_assoc, inv_mul_cancel_left]
 
 /-- **Ganea's transgression homomorphism** $\tau_Z \colon M(G / Z) \to Z \cap [G, G]$ for a central
@@ -1105,7 +1114,7 @@ theorem ganeaTransgression_surjective (hZ : Z ≤ center G) [Z.Normal]
     ⟨QuotientGroup.mk'_surjective Z, by rw [QuotientGroup.ker_mk']; exact hZ⟩
   intro y
   have hy_mem : ((Additive.toMul y : ↥(Z ⊓ commutator G)) : G) ∈ qZ.ker ⊓ commutator G := by
-    rw [QuotientGroup.ker_mk']; exact (Additive.toMul y).2
+    rw [QuotientGroup.ker_mk']; exact (Additive.toMul y).property
   rw [← hqZ.range_schurTransgression_map_subtype] at hy_mem
   obtain ⟨k, ⟨m, rfl⟩, hk_eq⟩ := hy_mem
   refine ⟨Multiplicative.toAdd m, Additive.toMul.injective (Subtype.ext ?_)⟩
@@ -1137,7 +1146,7 @@ theorem range_map_mk_eq_ker_ganeaTransgression (hZ : Z ≤ center G) [Z.Normal]
     apply Additive.toMul.injective; apply Subtype.ext
     change (hqZ.schurTransgression (Multiplicative.ofAdd (SchurMultiplier.map qZ w)) : G) = 1
     rw [← hnat]
-    exact (hp_id.schurTransgression (Multiplicative.ofAdd w)).2
+    exact (hp_id.schurTransgression (Multiplicative.ofAdd w)).property
   · intro hx0
     obtain ⟨c, hc⟩ : ∃ c : ↥(πQ.ker ⊓ commutator (FreeGroup G)),
         Additive.ofMul (QuotientGroup.mk c) = SchurMultiplier.hopfFreeAddEquiv πQ hπQ x :=
@@ -1150,11 +1159,11 @@ theorem range_map_mk_eq_ker_ganeaTransgression (hZ : Z ≤ center G) [Z.Normal]
       hπQ).map_schurTransgression hqZ hφQ_comm (Multiplicative.ofAdd x)
     have hc_τ :=
       (SchurMultiplier.quotientMk_eq_schurTransgression_iff_hopfFreeAddEquiv_eq hπQ x c).mp hc
-    have hπc : π c.1 = 1 := by
-      have h1 : π c.1 = φQ (QuotientGroup.mk c.1) := rfl
+    have hπc : π c.val = 1 := by
+      have h1 : π c.val = φQ (QuotientGroup.mk c.val) := rfl
       rw [h1, hc_τ, hnatQ, ← ganeaTransgression_def hZ x, hx0, toMul_zero, OneMemClass.coe_one]
     let y₀ := (SchurMultiplier.hopfFreeAddEquiv π hπ).symm
-      (Additive.ofMul (QuotientGroup.mk ⟨c.1, hπc, c.2.2⟩))
+      (Additive.ofMul (QuotientGroup.mk ⟨c.val, hπc, c.property.2⟩))
     refine ⟨y₀, (SchurMultiplier.hopfFreeAddEquiv πQ hπQ).injective ?_⟩
     rw [SchurMultiplier.hopfFreeAddEquiv_naturality hπ hπQ (MonoidHom.id (FreeGroup G))
       hcomm_id y₀, AddEquiv.apply_symm_apply, groupHomology.hopfQuotientMap_mk, ← hc]
@@ -1193,11 +1202,11 @@ theorem range_ganeaMap_eq_ker_map_mk (hZ : Z ≤ center G) [Z.Normal] [IsMulComm
       change SchurMultiplier.map qZ (ganeaMap hZ
         (Additive.ofMul zMul ⊗ₜ[ℤ] Additive.ofMul (Group.Abelianization.of g))) = 0
       rw [ganeaMap_tmul_of, SchurMultiplier.map_mk, SchurMultiplier.mk_eq_zero_iff]
-      have hqz1 : qZ zMul.1 = 1 := (QuotientGroup.eq_one_iff zMul.1).mpr zMul.2
+      have hqz1 : qZ zMul.val = 1 := (QuotientGroup.eq_one_iff zMul.val).mpr zMul.property
       refine ⟨-(Finsupp.single (1, qZ g, 1) 1 - Finsupp.single (1, 1, qZ g) 1 -
           Finsupp.single (qZ g, 1, 1) 1), ?_⟩
       change barD₃ (G ⧸ Z) _ =
-        barC₂Map qZ (Finsupp.single (zMul.1, g) 1 - Finsupp.single (g, zMul.1) 1)
+        barC₂Map qZ (Finsupp.single (zMul.val, g) 1 - Finsupp.single (g, zMul.val) 1)
       simp only [map_neg, map_sub, barD₃_single, barC₂Map_single, hqz1, one_mul, mul_one]; abel
     exact DFunLike.congr_fun hcomp_zero t
   · intro hx0
@@ -1208,8 +1217,8 @@ theorem range_ganeaMap_eq_ker_map_mk (hZ : Z ≤ center G) [Z.Normal] [IsMulComm
       (MonoidHom.id (FreeGroup G)) hcomm_id x
     rw [hx0, map_zero, ← hr, groupHomology.hopfQuotientMap_mk] at hnat
     let rQ : ↥(πQ.ker ⊓ commutator (FreeGroup G)) :=
-      ⟨r.1, show πQ r.1 = 1 from by change qZ (π r.1) = 1; rw [r.2.1, map_one], r.2.2⟩
-    have hr_mem : r.1 ∈ ⁅(⊤ : Subgroup (FreeGroup G)), πQ.ker⁆ :=
+      ⟨r.val, ⟨by change qZ (π r.val) = 1; rw [r.property.1, map_one], r.property.2⟩⟩
+    have hr_mem : r.val ∈ ⁅(⊤ : Subgroup (FreeGroup G)), πQ.ker⁆ :=
       (QuotientGroup.eq_one_iff rQ).mp (Additive.ofMul.injective hnat.symm)
     let mk₀ := QuotientGroup.mk' ⁅(⊤ : Subgroup (FreeGroup G)), π.ker⁆
     have hgen_mem (w : FreeGroup G) (hw : w ∈ ⁅(⊤ : Subgroup (FreeGroup G)), πQ.ker⁆) :
@@ -1225,18 +1234,18 @@ theorem range_ganeaMap_eq_ker_map_mk (hZ : Z ≤ center G) [Z.Normal] [IsMulComm
           map_commutatorElement]
         exact MonoidHom.commutatorElement_eq_of_ker_le_center hp₀.ker_le_center
           (by change π f = SchurMultiplier.presentationCentralProj π (s₀ (π f)); rw [hs₀])
-          (by change π u = SchurMultiplier.presentationCentralProj π (s₀ z_u.1); rw [hs₀])
+          (by change π u = SchurMultiplier.presentationCentralProj π (s₀ z_u.val); rw [hs₀])
       · rintro a b - - ⟨t₁, ht₁⟩ ⟨t₂, ht₂⟩
         exact ⟨t₁ + t₂, by rw [map_mul, ht₁, ht₂, map_add, ofAdd_add, map_mul, Subgroup.coe_mul]⟩
       · rintro a - ⟨t, ht⟩
         exact ⟨-t, by rw [map_inv, ht, map_neg, ofAdd_neg, map_inv, Subgroup.coe_inv]⟩
-    obtain ⟨t, ht⟩ := hgen_mem r.1 hr_mem
+    obtain ⟨t, ht⟩ := hgen_mem r.val hr_mem
     refine ⟨t, ?_⟩
     have hr_τ := (SchurMultiplier.quotientMk_eq_schurTransgression_iff_hopfFreeAddEquiv_eq
       hπ x r).mp hr
     have hτ_inj : Function.Injective hp₀.schurTransgression := fun m₁ m₂ hm ↦
       (SchurMultiplier.presentationCentralProjTransgressionMulEquiv π hπ).injective
-        (Subtype.ext (congrArg (·.1) hm))
+        (Subtype.ext (congrArg (·.val) hm))
     exact Multiplicative.ofAdd.injective (hτ_inj (Subtype.ext (ht.symm.trans hr_τ)))
 
 /-- **Ganea's Cardinality Identity**: for any group $G$ and central subgroup $Z \le Z(G)$,
@@ -1280,19 +1289,19 @@ theorem le_epicenter_iff_ganeaMap_eq_zero (hZ : Z ≤ center G) [IsMulCommutativ
   have hτ_inj : Function.Injective hp₀.schurTransgression := fun m₁ m₂ hm ↦
     (SchurMultiplier.presentationCentralProjTransgressionMulEquiv
       (FreeGroup.prod : FreeGroup G →* G) FreeGroup.prod_surjective).injective
-      (Subtype.ext (congrArg (·.1) hm))
-  have hmem_epi_iff (z : ↥Z) : z.1 ∈ epicenter G ↔ s₀ z.1 ∈ center (CanonicalCentralExt G) := by
+      (Subtype.ext (congrArg (·.val) hm))
+  have hmem_epi_iff (z : ↥Z) : z.val ∈ epicenter G ↔ s₀ z.val ∈ center (CanonicalCentralExt G) := by
     rw [epicenter_eq_map_center_canonicalCentralProj]
-    refine ⟨fun ⟨u, hu_cen, hu_eq⟩ ↦ ?_, fun hz_cen ↦ ⟨s₀ z.1, hz_cen, hs₀ z.1⟩⟩
-    have hdiff : s₀ z.1 * u⁻¹ ∈ center (CanonicalCentralExt G) := hp₀.ker_le_center
+    refine ⟨fun ⟨u, hu_cen, hu_eq⟩ ↦ ?_, fun hz_cen ↦ ⟨s₀ z.val, hz_cen, hs₀ z.val⟩⟩
+    have hdiff : s₀ z.val * u⁻¹ ∈ center (CanonicalCentralExt G) := hp₀.ker_le_center
       (by rw [MonoidHom.mem_ker, map_mul, map_inv, hs₀, hu_eq, mul_inv_cancel])
     simpa only [inv_mul_cancel_right] using mul_mem hdiff hu_cen
   have hcen_iff (z : ↥Z) :
-      s₀ z.1 ∈ center (CanonicalCentralExt G) ↔ ∀ g : G, ⁅s₀ z.1, s₀ g⁆ = 1 := by
+      s₀ z.val ∈ center (CanonicalCentralExt G) ↔ ∀ g : G, ⁅s₀ z.val, s₀ g⁆ = 1 := by
     refine ⟨fun hz g ↦ commutatorElement_eq_one_iff_mul_comm.mpr
       (Subgroup.mem_center_iff.mp hz (s₀ g)).symm,
       fun hcomm ↦ Subgroup.mem_center_iff.mpr fun y ↦ ?_⟩
-    have hc1 : ⁅s₀ z.1, y⁆ = 1 := by
+    have hc1 : ⁅s₀ z.val, y⁆ = 1 := by
       rw [MonoidHom.commutatorElement_eq_of_ker_le_center hp₀.ker_le_center rfl (hs₀ _).symm]
       exact hcomm _
     exact (commutatorElement_eq_one_iff_mul_comm.mp hc1).symm
@@ -1308,7 +1317,7 @@ theorem le_epicenter_iff_ganeaMap_eq_zero (hZ : Z ≤ center G) [IsMulCommutativ
     refine Multiplicative.ofAdd.injective (hτ_inj (Subtype.ext ?_))
     rw [schurTransgression_ganeaMap_tmul hp₀ hZ hs₀ zMul g, ofAdd_zero, map_one,
       OneMemClass.coe_one]
-    exact (hcen_iff zMul).mp ((hmem_epi_iff zMul).mp (hle zMul.2)) g
+    exact (hcen_iff zMul).mp ((hmem_epi_iff zMul).mp (hle zMul.property)) g
   · intro hzero z hz
     let zSub : ↥Z := ⟨z, hz⟩
     refine (hmem_epi_iff zSub).mpr ((hcen_iff zSub).mpr fun g ↦ ?_)
@@ -1345,8 +1354,8 @@ theorem exists_le_epicenter_card_eq_prime {p : ℕ} [Fact p.Prime] [Finite G]
   have hepi_ne_bot : epicenter G ≠ ⊥ := fun hbot ↦ hncap (isCapable_iff_epicenter_eq_bot.mpr hbot)
   have : Nontrivial ↥(epicenter G) := (Subgroup.nontrivial_iff_ne_bot (epicenter G)).mpr hepi_ne_bot
   obtain ⟨z, -, hz_ord⟩ := (hG.to_subgroup (epicenter G)).exists_mem_center_orderOf_eq_prime
-  let Z : Subgroup G := Subgroup.zpowers z.1
-  have hZ_epi : Z ≤ epicenter G := Subgroup.zpowers_le.mpr z.2
+  let Z : Subgroup G := Subgroup.zpowers z.val
+  have hZ_epi : Z ≤ epicenter G := Subgroup.zpowers_le.mpr z.property
   refine ⟨Z, hZ_epi.trans (epicenter_le_center G), hZ_epi, ?_⟩
   rw [Nat.card_zpowers, (Subgroup.orderOf_coe z).trans hz_ord]
 

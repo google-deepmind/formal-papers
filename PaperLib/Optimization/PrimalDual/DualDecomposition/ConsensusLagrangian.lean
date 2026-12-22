@@ -74,6 +74,9 @@ All results rely solely on standard Lean axioms (`propext`, `Classical.choice`, 
 - Q. Shi and M. Hong, *Penalty Dual Decomposition Method for Nonsmooth Nonconvex
   Optimization—Part I: Algorithms and Convergence Analysis*, IEEE Transactions on Signal Processing
   **68** (2020), 4108–4122, doi:10.1109/tsp.2020.3001906.
+* Luca Santosuosso, Sonja Wogrin, *Distributed Stochastic Model Predictive Control with Temporal
+  Aggregation for the Joint Dispatch of Cascaded Hydropower and Renewables*, arXiv:2510.11998
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -493,7 +496,7 @@ private lemma subproblemDual_pair_eq (f Φ : Fin 2 → ℝ → ℝ) (ω : Fin 2)
       BddBelow ((fun z ↦ f ω z + ⟪lamω, Φ ω z⟫_ℝ) '' ({0, 1} : Set ℝ)) := by
   have hImg : (fun z ↦ f ω z + ⟪lamω, Φ ω z⟫_ℝ) '' ({0, 1} : Set ℝ) = {a, b} := by
     rw [image_pair_eq, ha, hb]
-  refine ⟨by rw [consensusSubproblemDual_apply, hImg, csInf_pair], ?_⟩
+  refine ⟨by rw [consensusSubproblemDual_apply, hImg, sInf_pair], ?_⟩
   rw [hImg]
   exact ⟨min a b, by rintro _ (rfl | rfl); exacts [min_le_left _ _, min_le_right _ _]⟩
 

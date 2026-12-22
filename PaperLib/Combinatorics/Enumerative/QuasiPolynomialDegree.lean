@@ -31,6 +31,11 @@ rational polynomial sandwich criterion.
   `Combinatorics.EventuallyIsQuasiPolynomialOfDegree.of_sandwich`.
 - `Combinatorics.isQuasiPolynomialOfPeriodAndDegree_natDiv`,
   `Combinatorics.not_eventuallyIsQuasiPolynomialOfDegreeLE_zero_natDiv_two`.
+
+## References
+
+* Sogol Cyrusian, Nathan Kaplan, *Ordinarization numbers of numerical semigroups*,
+  arXiv:2506.10222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

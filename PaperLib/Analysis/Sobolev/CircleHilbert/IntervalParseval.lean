@@ -27,6 +27,11 @@ identities for odd and real odd profiles.
   `TauCeti.CircleSobolev.intervalIntegral_norm_sq_toContinuousMap_two_pi_of_isReal_of_isOdd`,
   `TauCeti.CircleSobolev.intervalIntegral_norm_sq_eq_pi_mul_of_isRealProfile_of_isOddProfile`:
   odd and real odd sine-series Parseval identities on `[-π, π]`.
+
+## References
+
+* Yong Zhang, Fei Xu, Fengquan Li, *The singularities for a periodic transport equation*,
+  arXiv:2108.11741 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,9 +61,9 @@ private lemma integral_haarAddCircle_norm_sq_toContinuousMap_two_pi {s : ℝ} (h
         ∂AddCircle.haarAddCircle =
       ∫ z : AddCircle (2 * Real.pi), ‖fLp z‖ ^ 2 ∂AddCircle.haarAddCircle :=
     integral_congr_ae (hae.symm.mono fun z hz ↦ by simp [hz])
-  rw [hint, ← tsum_sq_fourierCoeff fLp]
+  rw [hint, ← AddCircle.tsum_sq_fourierCoeff fLp]
   refine tsum_congr fun n ↦ ?_
-  rw [fourierCoeff_toLp, fourierCoeff_toContinuousMap]
+  rw [AddCircle.fourierCoeff_toLp, fourierCoeff_toContinuousMap]
 
 private lemma norm_sq_inclusion_zero_eq_tsum {s : ℝ} (hs : 0 ≤ s) (u : CircleSobolev s ℂ) :
     ‖inclusion hs u‖ ^ 2 = ∑' n : ℤ, ‖u.coeff n‖ ^ 2 := by

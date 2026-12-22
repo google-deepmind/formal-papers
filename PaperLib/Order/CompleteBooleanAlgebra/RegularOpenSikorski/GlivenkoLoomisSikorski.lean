@@ -43,6 +43,11 @@ representations, proved entirely under standard Lean axioms:
    Separates regular open sets from general open sets on $\mathbb{R}$, verifies non-injective
    surjectivity of `glivenkoDoubleNegHom (Fin 3)`, and instantiates Sikorski extension and
    Loomis–Sikorski quotients on `Bool` and `Set ℕ`.
+
+## References
+
+* Klaas Pieter Hart, *Many subalgebras of $\mathcal{P}(ω)/\mathit{fin}$*, arXiv:2303.08491
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,9 +150,9 @@ def regularOpenOrderIsoHeytingRegularOpens :
     change ((⟨(U : Set X), U.isOpen⟩ᶜᶜ : TopologicalSpace.Opens X) : Set X) = (U : Set X)
     rw [coe_compl_compl_opens]
     exact U.interior_closure_coe⟩
-  invFun U := ⟨(U.1 : Set X), by
+  invFun U := ⟨(U.val : Set X), by
     rw [TopologicalSpace.isRegularOpen_iff, ← coe_compl_compl_opens]
-    exact congrArg ((↑) : TopologicalSpace.Opens X → Set X) U.2.eq⟩
+    exact congrArg ((↑) : TopologicalSpace.Opens X → Set X) U.property.eq⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -177,7 +182,7 @@ subset of `X`. -/
 theorem coe_regularOpenOrderIsoHeytingRegularOpens_symm_apply
     (U : Heyting.Regular (TopologicalSpace.Opens X)) :
     (((regularOpenOrderIsoHeytingRegularOpens X).symm U : RegularOpenSet X) : Set X) =
-      (U.1 : Set X) := by
+      (U.val : Set X) := by
   rfl
 
 end API
@@ -240,7 +245,7 @@ theorem stoneRegularOpenEmbedding_isDenseEmbedding :
     (stoneRegularOpenEmbedding B).IsDenseEmbedding := by
   refine ⟨stoneRegularOpenEmbedding_injective, fun U hU ↦ ?_⟩
   have hUne : (U : Set (StoneSpectrum B)).Nonempty := by
-    rw [Set.nonempty_iff_ne_empty]
+    rw [← Set.ne_empty_iff_nonempty]
     intro hemp
     exact hU (TopologicalSpace.RegularOpen.ext (hemp.trans regularOpenSet_coe_bot.symm))
   obtain ⟨x, hxU⟩ := hUne
@@ -473,7 +478,7 @@ theorem sikorski_oneStep_extension_exists {A C : Type*} [BooleanAlgebra A]
 a Boolean subalgebra `S` of `A` into a complete Boolean algebra `C` extends to `A`. -/
 theorem sikorski_subalgebra_extension {A C : Type*} [BooleanAlgebra A]
     [CompleteBooleanAlgebra C] (S : BooleanSubalgebra A) (f₀ : BoundedLatticeHom S C) :
-    ∃ f : BoundedLatticeHom A C, ∀ s : S, f s.1 = f₀ s :=
+    ∃ f : BoundedLatticeHom A C, ∀ s : S, f s.val = f₀ s :=
   CompleteBooleanAlgebra.exists_boundedLatticeHom_extension S f₀
 
 /-- **Sikorski's injectivity theorem**: every complete Boolean algebra `C` is injective in the
@@ -770,7 +775,7 @@ private lemma clopen_eq_of_symmDiff_isMeagre {X : Type*} [TopologicalSpace X] [B
       (V.isClopen.isOpen.sdiff U.isClopen.isClosed)
   have hemp : symmDiff (U : Set X) (V : Set X) = ∅ := by
     by_contra hne
-    exact not_isMeagre_of_isOpen hopen (Set.nonempty_iff_ne_empty.mpr hne) h
+    exact not_isMeagre_of_isOpen hopen (Set.ne_empty_iff_nonempty.mp hne) h
   exact TopologicalSpace.Clopens.ext (symmDiff_eq_bot.mp hemp)
 
 /-- On the Stone spectrum of any $\sigma$-Boolean algebra `B`, every Baire-measurable set

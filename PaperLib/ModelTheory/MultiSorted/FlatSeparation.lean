@@ -428,7 +428,7 @@ theorem MSTheory.exists_clopen_flat_interpolant_of_disjoint_isClosed
       (ϕ.addConstants α).onSentence θ ∉ q := by
     intro q hq
     have hpt : ∀ p : ↥C₁, ∃ θ : L₀[[α]].MSSentence, θ.IsFlatFormula S₀ ∧
-        (ϕ.addConstants α).onSentence θ ∈ p.1 ∧ (ϕ.addConstants α).onSentence θ ∉ q := by
+        (ϕ.addConstants α).onSentence θ ∈ p.val ∧ (ϕ.addConstants α).onSentence θ ∉ q := by
       rintro ⟨p, hp⟩
       obtain ⟨θ₀, hflat, hiff⟩ := hsep p hp q hq
       by_cases hmem : (ϕ.addConstants α).onSentence θ₀ ∈ p
@@ -473,7 +473,7 @@ theorem MSTheory.exists_clopen_flat_interpolant_of_disjoint_isClosed
       exact hθp_out p hδq
   have hfor_q' : ∀ q : ↥C₂, ∃ θ : L₀[[α]].MSSentence, θ.IsFlatFormula S₀ ∧
       C₁ ⊆ {p | (ϕ.addConstants α).onSentence θ ∈ p} ∧
-      (ϕ.addConstants α).onSentence θ ∉ q.1 := fun q ↦ hfor_q q.1 q.2
+      (ϕ.addConstants α).onSentence θ ∉ q.val := fun q ↦ hfor_q q.val q.property
   choose θq hθq_flat hθq_C₁ hθq_out using hfor_q'
   obtain ⟨G, hGcov⟩ := hC₂.isCompact.elim_finite_subcover
     (fun q : ↥C₂ ↦ {r : T.CompleteType α | ∼((ϕ.addConstants α).onSentence (θq q)) ∈ r})

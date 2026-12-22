@@ -24,6 +24,11 @@ biautomatic groups (`Group.IsBiautomaticStructure`, `Group.IsBiautomatic`).
   `Group.isBiautomaticStructure_of_alphabet`, `Group.isBiautomatic_of_alphabet`,
   `Group.isBiautomatic_of_finite`, `Group.isBiautomatic_of_mulEquiv_iff`, `Group.IsBiautomatic.fg`,
   `Group.isBiautomatic_multiplicative_int`, and `Group.not_isBiautomatic_multiplicative_rat`.
+
+## References
+
+* Damian Osajda, Piotr Przytycki, *Coxeter groups are biautomatic*, arXiv:2206.07804 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,7 +93,7 @@ lemma mem_accepts_iff {M : WordFSA α σ} {v : List α} :
 /-- State type of the expanded `εNFA` associated to a `WordFSA`: vertices `σ` plus internal
 progress states along each labeled edge. -/
 private abbrev ExpandedState (M : WordFSA α σ) :=
-  σ ⊕ Σ (a : σ) (b : σ) (u : M.edgeLabel a b), Fin (u.1.length + 1)
+  σ ⊕ Σ (a : σ) (b : σ) (u : M.edgeLabel a b), Fin (u.val.length + 1)
 
 /-- Expanded `εNFA` simulating a `WordFSA` one letter per step with ε-entry and ε-exit edges. -/
 private def toεNFA (M : WordFSA α σ) : εNFA α (ExpandedState M) where
@@ -97,27 +102,28 @@ private def toεNFA (M : WordFSA α σ) : εNFA α (ExpandedState M) where
         {q | ∃ (b : σ) (u : M.edgeLabel a b), q = Sum.inr ⟨a, b, u, 0⟩}
     | Sum.inl _, some _ => ∅
     | Sum.inr ⟨_, b, u, i⟩, none =>
-        if i.1 = u.1.length then {Sum.inl b} else ∅
+        if i.val = u.val.length then {Sum.inl b} else ∅
     | Sum.inr ⟨a, b, u, i⟩, some x =>
-        {q | ∃ (hi : i.1 < u.1.length), u.1[i.1]'hi = x ∧
-          q = Sum.inr ⟨a, b, u, ⟨i.1 + 1, Nat.succ_lt_succ hi⟩⟩}
+        {q | ∃ (hi : i.val < u.val.length), u.val[i.val]'hi = x ∧
+          q = Sum.inr ⟨a, b, u, ⟨i.val + 1, Nat.succ_lt_succ hi⟩⟩}
   start := {Sum.inl M.start}
   accept := Sum.inl '' M.accept
 
 private lemma isPath_edge_from (M : WordFSA α σ) {a b : σ} (u : M.edgeLabel a b) :
-    ∀ (k : ℕ) (hk : k ≤ u.1.length),
+    ∀ (k : ℕ) (hk : k ≤ u.val.length),
       M.toεNFA.IsPath (Sum.inr ⟨a, b, u, ⟨k, Nat.lt_succ_of_le hk⟩⟩) (Sum.inl b)
-        ((u.1.drop k).map some ++ [none]) := by
+        ((u.val.drop k).map some ++ [none]) := by
   intro k hk
-  induction hrem : u.1.length - k generalizing k with
+  induction hrem : u.val.length - k generalizing k with
   | zero =>
-    have hkeq : k = u.1.length := by omega
+    have hkeq : k = u.val.length := by omega
     subst hkeq
     rw [List.drop_length, List.map_nil, List.nil_append, εNFA.isPath_singleton]
     simp [toεNFA]
   | succ m ih =>
-    have hklt : k < u.1.length := by omega
-    have hdrop : u.1.drop k = u.1[k]'hklt :: u.1.drop (k + 1) := List.drop_eq_getElem_cons hklt
+    have hklt : k < u.val.length := by omega
+    have hdrop : u.val.drop k = u.val[k]'hklt :: u.val.drop (k + 1) :=
+        List.drop_eq_getElem_cons hklt
     rw [hdrop, List.map_cons, List.cons_append]
     refine εNFA.IsPath.cons _ _ _ _ _ ?_ (ih (k + 1) hklt (by omega))
     exact ⟨hklt, rfl, rfl⟩
@@ -149,7 +155,7 @@ private lemma acceptsFrom_of_isPath_aux (M : WordFSA α σ) :
       match s with
       | Sum.inl a => M.AcceptsFrom a c x.reduceOption
       | Sum.inr ⟨_, b, u, i⟩ =>
-          ∃ v : List α, x.reduceOption = u.1.drop i.1 ++ v ∧ M.AcceptsFrom b c v := by
+          ∃ v : List α, x.reduceOption = u.val.drop i.val ++ v ∧ M.AcceptsFrom b c v := by
   intro x
   induction x with
   | nil =>
@@ -169,7 +175,7 @@ private lemma acceptsFrom_of_isPath_aux (M : WordFSA α σ) :
           obtain ⟨v, hv, hacc⟩ := ih hrest
           rw [Fin.val_zero, List.drop_zero] at hv
           rw [List.reduceOption_cons_of_none, hv]
-          exact AcceptsFrom.cons u.2 hacc
+          exact AcceptsFrom.cons u.property hacc
         | some ch =>
           exact False.elim hstep
       | inr p =>
@@ -316,15 +322,15 @@ def IsBiautomaticStructure (S : Set G) (L : Language S) (C C' : ℕ) : Prop :=
     L.IsRegular ∧
     (∀ g : G, ∃ v ∈ L, (v.map Subtype.val).prod = g) ∧
     (∀ g : G, {v ∈ L | (v.map Subtype.val).prod = g}.Finite) ∧
-    (∀ (s : S) (g g' : G), g' = g * s.1 →
+    (∀ (s : S) (g g' : G), g' = g * s.val →
       ∀ v ∈ L, (v.map Subtype.val).prod = g →
       ∀ v' ∈ L, (v'.map Subtype.val).prod = g' →
       ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ *
         ((v'.take i).map Subtype.val).prod) ≤ C) ∧
-    (∀ (s : S) (g g' : G), g' = s.1 * g →
+    (∀ (s : S) (g g' : G), g' = s.val * g →
       ∀ v ∈ L, (v.map Subtype.val).prod = g →
       ∀ v' ∈ L, (v'.map Subtype.val).prod = g' →
-      ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.1⁻¹ *
+      ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.val⁻¹ *
         ((v'.take i).map Subtype.val).prod) ≤ C')
 
 /-- Definitional unfolding of `Group.IsBiautomaticStructure`. -/
@@ -335,15 +341,15 @@ lemma isBiautomaticStructure_def (S : Set G) (L : Language S) (C C' : ℕ) :
         L.IsRegular ∧
         (∀ g : G, ∃ v ∈ L, (v.map Subtype.val).prod = g) ∧
         (∀ g : G, {v ∈ L | (v.map Subtype.val).prod = g}.Finite) ∧
-        (∀ (s : S) (g g' : G), g' = g * s.1 →
+        (∀ (s : S) (g g' : G), g' = g * s.val →
           ∀ v ∈ L, (v.map Subtype.val).prod = g →
           ∀ v' ∈ L, (v'.map Subtype.val).prod = g' →
           ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ *
             ((v'.take i).map Subtype.val).prod) ≤ C) ∧
-        (∀ (s : S) (g g' : G), g' = s.1 * g →
+        (∀ (s : S) (g g' : G), g' = s.val * g →
           ∀ v ∈ L, (v.map Subtype.val).prod = g →
           ∀ v' ∈ L, (v'.map Subtype.val).prod = g' →
-          ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.1⁻¹ *
+          ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.val⁻¹ *
             ((v'.take i).map Subtype.val).prod) ≤ C')) := rfl
 
 /-- Logical characterization of `Group.IsBiautomaticStructure`. -/
@@ -355,15 +361,15 @@ lemma isBiautomaticStructure_iff {S : Set G} {L : Language S} {C C' : ℕ} :
         L.IsRegular ∧
         (∀ g : G, ∃ v ∈ L, (v.map Subtype.val).prod = g) ∧
         (∀ g : G, {v ∈ L | (v.map Subtype.val).prod = g}.Finite) ∧
-        (∀ (s : S) (g g' : G), g' = g * s.1 →
+        (∀ (s : S) (g g' : G), g' = g * s.val →
           ∀ v ∈ L, (v.map Subtype.val).prod = g →
           ∀ v' ∈ L, (v'.map Subtype.val).prod = g' →
           ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ *
             ((v'.take i).map Subtype.val).prod) ≤ C) ∧
-        (∀ (s : S) (g g' : G), g' = s.1 * g →
+        (∀ (s : S) (g g' : G), g' = s.val * g →
           ∀ v ∈ L, (v.map Subtype.val).prod = g →
           ∀ v' ∈ L, (v'.map Subtype.val).prod = g' →
-          ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.1⁻¹ *
+          ∀ i : ℕ, wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.val⁻¹ *
             ((v'.take i).map Subtype.val).prod) ≤ C') := Iff.rfl
 
 /-- Finiteness of the generating set in a biautomatic structure. -/
@@ -390,7 +396,7 @@ lemma IsBiautomaticStructure.finite_fiber {S : Set G} {L : Language S} {C C' : �
 
 /-- Right fellow-traveller inequality of a biautomatic structure. -/
 lemma IsBiautomaticStructure.right_fellow_traveller {S : Set G} {L : Language S} {C C' : ℕ}
-    (h : IsBiautomaticStructure S L C C') {s : S} {g g' : G} (hg' : g' = g * s.1)
+    (h : IsBiautomaticStructure S L C C') {s : S} {g g' : G} (hg' : g' = g * s.val)
     {v v' : List S} (hv : v ∈ L) (hvg : (v.map Subtype.val).prod = g)
     (hv' : v' ∈ L) (hv'g : (v'.map Subtype.val).prod = g') (i : ℕ) :
     wordLength S (((v.take i).map Subtype.val).prod⁻¹ *
@@ -399,10 +405,10 @@ lemma IsBiautomaticStructure.right_fellow_traveller {S : Set G} {L : Language S}
 
 /-- Left fellow-traveller inequality of a biautomatic structure. -/
 lemma IsBiautomaticStructure.left_fellow_traveller {S : Set G} {L : Language S} {C C' : ℕ}
-    (h : IsBiautomaticStructure S L C C') {s : S} {g g' : G} (hg' : g' = s.1 * g)
+    (h : IsBiautomaticStructure S L C C') {s : S} {g g' : G} (hg' : g' = s.val * g)
     {v v' : List S} (hv : v ∈ L) (hvg : (v.map Subtype.val).prod = g)
     (hv' : v' ∈ L) (hv'g : (v'.map Subtype.val).prod = g') (i : ℕ) :
-    wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.1⁻¹ *
+    wordLength S (((v.take i).map Subtype.val).prod⁻¹ * s.val⁻¹ *
       ((v'.take i).map Subtype.val).prod) ≤ C' :=
   h.2.2.2.2.2.2 s g g' hg' v hv hvg v' hv' hv'g i
 
@@ -430,15 +436,15 @@ theorem isBiautomaticStructure_of_alphabet {α : Type*} [Finite α] (f : α → 
     (hsurj : ∀ g : G, ∃ v ∈ L, (v.map f).prod = g)
     (hfin : ∀ g : G, {v ∈ L | (v.map f).prod = g}.Finite)
     {C C' : ℕ}
-    (hright : ∀ (s : Set.range f) (g g' : G), g' = g * s.1 →
+    (hright : ∀ (s : Set.range f) (g g' : G), g' = g * s.val →
       ∀ v ∈ L, (v.map f).prod = g →
       ∀ v' ∈ L, (v'.map f).prod = g' →
       ∀ i : ℕ, wordLength (Set.range f) (((v.take i).map f).prod⁻¹ *
         ((v'.take i).map f).prod) ≤ C)
-    (hleft : ∀ (s : Set.range f) (g g' : G), g' = s.1 * g →
+    (hleft : ∀ (s : Set.range f) (g g' : G), g' = s.val * g →
       ∀ v ∈ L, (v.map f).prod = g →
       ∀ v' ∈ L, (v'.map f).prod = g' →
-      ∀ i : ℕ, wordLength (Set.range f) (((v.take i).map f).prod⁻¹ * s.1⁻¹ *
+      ∀ i : ℕ, wordLength (Set.range f) (((v.take i).map f).prod⁻¹ * s.val⁻¹ *
         ((v'.take i).map f).prod) ≤ C') :
     IsBiautomaticStructure (Set.range f)
       (L.map fun a ↦ (⟨f a, Set.mem_range_self a⟩ : Set.range f)) C C' := by
@@ -471,15 +477,15 @@ theorem isBiautomatic_of_alphabet {α : Type*} [Finite α] (f : α → G)
     (hsurj : ∀ g : G, ∃ v ∈ L, (v.map f).prod = g)
     (hfin : ∀ g : G, {v ∈ L | (v.map f).prod = g}.Finite)
     {C C' : ℕ}
-    (hright : ∀ (s : Set.range f) (g g' : G), g' = g * s.1 →
+    (hright : ∀ (s : Set.range f) (g g' : G), g' = g * s.val →
       ∀ v ∈ L, (v.map f).prod = g →
       ∀ v' ∈ L, (v'.map f).prod = g' →
       ∀ i : ℕ, wordLength (Set.range f) (((v.take i).map f).prod⁻¹ *
         ((v'.take i).map f).prod) ≤ C)
-    (hleft : ∀ (s : Set.range f) (g g' : G), g' = s.1 * g →
+    (hleft : ∀ (s : Set.range f) (g g' : G), g' = s.val * g →
       ∀ v ∈ L, (v.map f).prod = g →
       ∀ v' ∈ L, (v'.map f).prod = g' →
-      ∀ i : ℕ, wordLength (Set.range f) (((v.take i).map f).prod⁻¹ * s.1⁻¹ *
+      ∀ i : ℕ, wordLength (Set.range f) (((v.take i).map f).prod⁻¹ * s.val⁻¹ *
         ((v'.take i).map f).prod) ≤ C') :
     IsBiautomatic G :=
   ⟨Set.range f, L.map fun a ↦ ⟨f a, Set.mem_range_self a⟩, C, C',
@@ -581,13 +587,13 @@ private lemma isBiautomatic_of_mulEquiv {H : Type*} [Group H] (e : G ≃* H)
     (hG : IsBiautomatic G) : IsBiautomatic H := by
   obtain ⟨S, L, C, C', hS⟩ := hG
   let φ : S ≃ (e '' S : Set H) :=
-    { toFun := fun s ↦ ⟨e s.1, ⟨s.1, s.2, rfl⟩⟩
-      invFun := fun t ↦ ⟨e.symm t.1, by
-        rcases t.2 with ⟨x, hx, hxt⟩
-        have : e.symm t.1 = x := by rw [← hxt, e.symm_apply_apply]
+    { toFun := fun s ↦ ⟨e s.val, ⟨s.val, s.property, rfl⟩⟩
+      invFun := fun t ↦ ⟨e.symm t.val, by
+        rcases t.property with ⟨x, hx, hxt⟩
+        have : e.symm t.val = x := by rw [← hxt, e.symm_apply_apply]
         rwa [this]⟩
-      left_inv := fun s ↦ Subtype.ext (e.symm_apply_apply s.1)
-      right_inv := fun t ↦ Subtype.ext (e.apply_symm_apply t.1) }
+      left_inv := fun s ↦ Subtype.ext (e.symm_apply_apply s.val)
+      right_inv := fun t ↦ Subtype.ext (e.apply_symm_apply t.val) }
   have hprod_map : ∀ u : List S,
       ((u.map φ).map Subtype.val).prod = e (u.map Subtype.val).prod := fun u ↦ by
     change ((u.map φ).map Subtype.val).prod = e.toMonoidHom (u.map Subtype.val).prod
@@ -610,7 +616,7 @@ private lemma isBiautomatic_of_mulEquiv {H : Type*} [Group H] (e : G ≃* H)
       e.injective (hhu.trans (e.apply_symm_apply h).symm)
     have hgu' : (u'.map Subtype.val).prod = e.symm h' :=
       e.injective (hhu'.trans (e.apply_symm_apply h').symm)
-    have hrel : e.symm h' = e.symm h * (φ.symm t).1 := by
+    have hrel : e.symm h' = e.symm h * (φ.symm t).val := by
       rw [hh', map_mul]; rfl
     rw [← List.map_take, ← List.map_take, hprod_map, hprod_map, ← map_inv, ← map_mul,
       wordLength_image_mulEquiv]
@@ -621,9 +627,9 @@ private lemma isBiautomatic_of_mulEquiv {H : Type*} [Group H] (e : G ≃* H)
       e.injective (hhu.trans (e.apply_symm_apply h).symm)
     have hgu' : (u'.map Subtype.val).prod = e.symm h' :=
       e.injective (hhu'.trans (e.apply_symm_apply h').symm)
-    have hrel : e.symm h' = (φ.symm t).1 * e.symm h := by
+    have hrel : e.symm h' = (φ.symm t).val * e.symm h := by
       rw [hh', map_mul]; rfl
-    have htval : t.1 = e (φ.symm t).1 := (e.apply_symm_apply t.1).symm
+    have htval : t.val = e (φ.symm t).val := (e.apply_symm_apply t.val).symm
     rw [← List.map_take, ← List.map_take, hprod_map, hprod_map, htval,
       ← map_inv, ← map_inv, ← map_mul, ← map_mul, wordLength_image_mulEquiv]
     exact hS.left_fellow_traveller hrel hu hgu hu' hgu' i
@@ -689,7 +695,7 @@ private def intSignPureLang : Language Bool :=
 private lemma isRegular_intSignPureLang : intSignPureLang.IsRegular := by
   let D : DFA Bool (Fin 4) :=
     { step := fun q b ↦
-        match q.1, b with
+        match q.val, b with
         | 0, true => ⟨1, by omega⟩
         | 0, false => ⟨2, by omega⟩
         | 1, true => ⟨1, by omega⟩
@@ -840,8 +846,8 @@ theorem isBiautomatic_multiplicative_int : IsBiautomatic (Multiplicative ℤ) :=
     intro k k' s hs hkk' i
     rcases hs with rfl | rfl <;> split_ifs <;> omega
   have hgen_sign : ∀ s : Set.range intBoolGen,
-      Multiplicative.toAdd s.1 = 1 ∨ Multiplicative.toAdd s.1 = -1 := fun s ↦ by
-    have hs' : s.1 ∈ intSymmetricGenSet := range_intBoolGen ▸ s.2
+      Multiplicative.toAdd s.val = 1 ∨ Multiplicative.toAdd s.val = -1 := fun s ↦ by
+    have hs' : s.val ∈ intSymmetricGenSet := range_intBoolGen ▸ s.property
     rcases mem_intSymmetricGenSet.mp hs' with h1 | h1
     · exact Or.inl (by simp [h1])
     · exact Or.inr (by simp [h1])
@@ -878,7 +884,7 @@ theorem isBiautomatic_multiplicative_int : IsBiautomatic (Multiplicative ℤ) :=
   · intro s g g' hg' v hv hvg v' hv' hv'g i
     let k : ℤ := Multiplicative.toAdd g
     let k' : ℤ := Multiplicative.toAdd g'
-    let d : ℤ := Multiplicative.toAdd s.1
+    let d : ℤ := Multiplicative.toAdd s.val
     have hkk' : k' = k + d := by simpa [k, k', d] using congrArg Multiplicative.toAdd hg'
     rw [hprefix_diff hv (hvg.trans (ofAdd_toAdd g).symm) hv' (hv'g.trans (ofAdd_toAdd g').symm) i,
       range_intBoolGen]
@@ -886,15 +892,15 @@ theorem isBiautomatic_multiplicative_int : IsBiautomatic (Multiplicative ℤ) :=
   · intro s g g' hg' v hv hvg v' hv' hv'g i
     let k : ℤ := Multiplicative.toAdd g
     let k' : ℤ := Multiplicative.toAdd g'
-    let d : ℤ := Multiplicative.toAdd s.1
+    let d : ℤ := Multiplicative.toAdd s.val
     have hs : d = 1 ∨ d = -1 := hgen_sign s
     have hkk' : k' = k + d := by
       simpa [k, k', d, add_comm] using congrArg Multiplicative.toAdd hg'
-    have hcomm : ((v.take i).map intBoolGen).prod⁻¹ * s.1⁻¹ * ((v'.take i).map intBoolGen).prod =
-        (((v.take i).map intBoolGen).prod⁻¹ * ((v'.take i).map intBoolGen).prod) * s.1⁻¹ := by
-      rw [mul_assoc, mul_comm s.1⁻¹, ← mul_assoc]
-    have hsinv : s.1⁻¹ = Multiplicative.ofAdd (-d) := by
-      have hs_eq : s.1 = Multiplicative.ofAdd d := (ofAdd_toAdd s.1).symm
+    have hcomm : ((v.take i).map intBoolGen).prod⁻¹ * s.val⁻¹ * ((v'.take i).map intBoolGen).prod =
+        (((v.take i).map intBoolGen).prod⁻¹ * ((v'.take i).map intBoolGen).prod) * s.val⁻¹ := by
+      rw [mul_assoc, mul_comm s.val⁻¹, ← mul_assoc]
+    have hsinv : s.val⁻¹ = Multiplicative.ofAdd (-d) := by
+      have hs_eq : s.val = Multiplicative.ofAdd d := (ofAdd_toAdd s.val).symm
       rw [hs_eq, ← ofAdd_neg]
     rw [hcomm, hprefix_diff hv (hvg.trans (ofAdd_toAdd g).symm) hv'
       (hv'g.trans (ofAdd_toAdd g').symm) i, hsinv, ← ofAdd_add, range_intBoolGen]

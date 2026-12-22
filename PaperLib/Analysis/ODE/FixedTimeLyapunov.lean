@@ -1,10 +1,14 @@
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 public import PaperLib.Analysis.ODE.ControlBarrier
 public import PaperLib.Analysis.ODE.FilippovSignum
 
-import PaperLib.Analysis.ODE.SqrtDissipation
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import PaperLib.Analysis.ODE.SqrtDissipation
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
@@ -60,6 +64,9 @@ Hilbert-space fixed-time convergence theorems in `PaperLib.ODE`, proved under st
   Applications, vol. 18, Kluwer Academic Publishers, Dordrecht, 1988.
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, Graduate Studies in
   Mathematics, vol. 140, American Mathematical Society, Providence, RI, 2012.
+* Vajahat Karim Khan, Vijendra Kumar Varshney, Md. Kalimuddin Ahmad, *Fixed-Time Convergence of
+  Time-Varying Neurodynamic Systems for Mixed Variational Inequalities*, arXiv:2605.00002 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

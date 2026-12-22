@@ -31,6 +31,11 @@ reduced alternating diagrams, all under standard Lean axioms.
   `KnotTheory.TaitGraph.Oriented.eval_pderiv_sub_cbPoly_two`,
   `KnotTheory.TaitGraph.Oriented.eval_pderiv_add_cwPoly_two`,
   `KnotTheory.TaitGraph.Oriented.eval_pderiv_sub_cwPoly_two`.
+
+## References
+
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,16 +322,17 @@ private lemma six_mul_sum_cyclesOfLength_three_eq_trace_pow_three {V R : Type*}
           ⟨hinj, by rw [Fintype.card_fin, Fintype.card_coe, hs.card_eq]⟩
       · exact fun _ _ ↦ Finset.mem_univ _
       · intro p₁ _ p₂ _ heq
-        exact Prod.ext (congrArg (fun f ↦ (f 0).1) heq)
-          (Prod.ext (congrArg (fun f ↦ (f 1).1) heq) (congrArg (fun f ↦ (f 2).1) heq))
+        exact Prod.ext (congrArg (fun f ↦ (f 0).val) heq)
+          (Prod.ext (congrArg (fun f ↦ (f 1).val) heq) (congrArg (fun f ↦ (f 2).val) heq))
       · intro σ _
         refine ⟨(σ 0, σ 1, σ 2), ?_, ?_⟩
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
           have h12 : (σ 0 : V) ≠ σ 1 := Subtype.coe_ne_coe.mpr (σ.injective.ne (by decide))
           have h23 : (σ 1 : V) ≠ σ 2 := Subtype.coe_ne_coe.mpr (σ.injective.ne (by decide))
           have h31 : (σ 2 : V) ≠ σ 0 := Subtype.coe_ne_coe.mpr (σ.injective.ne (by decide))
-          refine ⟨⟨hs.1 (σ 0).2 (σ 1).2 h12, hs.1 (σ 1).2 (σ 2).2 h23,
-            hs.1 (σ 2).2 (σ 0).2 h31⟩, ?_⟩
+          refine ⟨⟨hs.isClique (σ 0).property (σ 1).property h12, hs.isClique (σ 1).property
+              (σ 2).property h23,
+            hs.isClique (σ 2).property (σ 0).property h31⟩, ?_⟩
           apply Finset.eq_of_subset_of_card_le
           · intro x hx
             simp only [toClique, Finset.mem_insert, Finset.mem_singleton] at hx

@@ -3,6 +3,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Matching
 public import Mathlib.Combinatorics.SimpleGraph.Triangle.Basic
 
+import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
@@ -190,15 +191,15 @@ theorem vertexCliqueCount_three_eq_card_edgeFinset_induce {V : Type*} (G : Simpl
     rw [mem_edgeFinset] at he
     induction e using Sym2.ind with | _ x y =>
     have hset : insert v (s(x, y).toFinset.map (.subtype (· ∈ G.neighborSet v))) =
-        {v, x.1, y.1} := by
+        {v, x.val, y.val} := by
       rw [sym2_toFinset_mk_eq, Finset.map_insert, Finset.map_singleton]; simp
     rw [hset, Finset.mem_filter, mem_cliqueFinset_iff]
-    exact ⟨is3Clique_triple_iff.mpr ⟨x.2, y.2, he⟩, Finset.mem_insert_self v _⟩
+    exact ⟨is3Clique_triple_iff.mpr ⟨x.property, y.property, he⟩, Finset.mem_insert_self v _⟩
   · intro e₁ he₁ e₂ _ h
     have hnot : ∀ e : Sym2 (G.neighborSet v),
         v ∉ e.toFinset.map (.subtype (· ∈ G.neighborSet v)) := fun e hv ↦ by
       rcases Finset.mem_map.mp hv with ⟨w, _, hw⟩
-      exact G.irrefl ((Function.Embedding.coe_subtype _ ▸ hw : w.1 = v) ▸ w.2)
+      exact G.irrefl ((Function.Embedding.coe_subtype _ ▸ hw : w.val = v) ▸ w.property)
     have hmap := congrArg (fun s ↦ Finset.erase s v) h
     rw [Finset.erase_insert (hnot e₁), Finset.erase_insert (hnot e₂)] at hmap
     have hto := Finset.map_injective (.subtype (· ∈ G.neighborSet v)) hmap
@@ -498,7 +499,7 @@ theorem maxEdgeDisjointTriangles_map {V W : Type*} [Fintype V] [DecidableEq V] [
       (G.map f).exists_isEdgeDisjointTriangleFamily_card_eq_maxEdgeDisjointTriangles
     choose φ hφ_cliq hφ_eq using fun s' (hs' : s' ∈ 𝒯') ↦
       (isNClique_map_iff (by decide)).mp (h𝒯'.isNClique hs')
-    let 𝒯 : Finset (Finset V) := 𝒯'.attach.image fun x ↦ φ x.1 x.2
+    let 𝒯 : Finset (Finset V) := 𝒯'.attach.image fun x ↦ φ x.val x.property
     have h𝒯_fam : G.IsEdgeDisjointTriangleFamily 𝒯 := by
       refine ⟨fun s hs ↦ ?_, fun s hs t ht hne ↦ ?_⟩
       · rcases Finset.mem_image.mp hs with ⟨⟨s', hs'⟩, _, rfl⟩; exact hφ_cliq s' hs'
@@ -506,9 +507,10 @@ theorem maxEdgeDisjointTriangles_map {V W : Type*} [Fintype V] [DecidableEq V] [
         rcases Finset.mem_image.mp ht with ⟨⟨t', ht'⟩, _, rfl⟩
         have hle := h𝒯'.card_inter_le_one hs' ht' (fun h ↦ by subst h; exact hne rfl)
         rwa [← hφ_eq s' hs', ← hφ_eq t' ht', ← Finset.map_inter, Finset.card_map] at hle
-    have hinj : Function.Injective (fun x : {s' // s' ∈ 𝒯'} ↦ φ x.1 x.2) := fun x y hxy ↦
+    have hinj : Function.Injective (fun x : {s' // s' ∈ 𝒯'} ↦ φ x.val x.property) := fun x y hxy ↦
       Subtype.ext (by
-        have := congrArg (Finset.map f) hxy; rwa [hφ_eq x.1 x.2, hφ_eq y.1 y.2] at this)
+        have := congrArg (Finset.map f) hxy; rwa [hφ_eq x.val x.property,
+          hφ_eq y.val y.property] at this)
     calc (G.map f).maxEdgeDisjointTriangles = #𝒯' := hcard'.symm
       _ = #𝒯'.attach := Finset.card_attach.symm
       _ = #𝒯 := (Finset.card_image_of_injective _ hinj).symm
@@ -873,7 +875,7 @@ theorem Subgraph.IsMatching.card_unmatchedVertices_add_two_mul_card_edgeFinset {
     have hdeg := M.coe.sum_degrees_eq_twice_card_edges
     have hsum : (∑ v : M.verts, M.coe.degree v) = M.verts.toFinset.card := by
       calc ∑ v : M.verts, M.coe.degree v = ∑ _v : M.verts, 1 := Finset.sum_congr rfl fun v _ ↦ by
-            rw [M.coe_degree v, M.degree_eq_one_iff_existsUnique_adj]; exact hM v.2
+            rw [M.coe_degree v, M.degree_eq_one_iff_existsUnique_adj]; exact hM v.property
         _ = M.verts.toFinset.card := by simp [Set.toFinset_card]
     have heq : (∑ v : M.verts, M.coe.degree v) = 2 * #M.coe.edgeFinset := by convert hdeg
     rw [← hsum, heq]
@@ -892,12 +894,12 @@ theorem Subgraph.IsMatching.card_unmatchedVertices_add_two_mul_card_edgeSet {V :
   let instCoe : Fintype M.coe.edgeSet := Fintype.ofFinite _
   have hbij : @Fintype.card M.coe.edgeSet instCoe = Fintype.card M.edgeSet := by
     refine Fintype.card_of_bijective
-      (f := fun e : M.coe.edgeSet ↦ ⟨Sym2.map Subtype.val e.1,
-        M.image_coe_edgeSet_coe ▸ Set.mem_image_of_mem _ e.2⟩)
+      (f := fun e : M.coe.edgeSet ↦ ⟨Sym2.map Subtype.val e.val,
+        M.image_coe_edgeSet_coe ▸ Set.mem_image_of_mem _ e.property⟩)
       ⟨fun _ _ h ↦ Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val h)),
        fun e ↦ ?_⟩
-    have he : e.1 ∈ Sym2.map Subtype.val '' M.coe.edgeSet := by
-      rw [M.image_coe_edgeSet_coe]; exact e.2
+    have he : e.val ∈ Sym2.map Subtype.val '' M.coe.edgeSet := by
+      rw [M.image_coe_edgeSet_coe]; exact e.property
     rcases he with ⟨e', he', heq⟩
     exact ⟨⟨e', he'⟩, Subtype.ext heq⟩
   have h1 := @Subgraph.IsMatching.card_unmatchedVertices_add_two_mul_card_edgeFinset _ _ _ _ hM

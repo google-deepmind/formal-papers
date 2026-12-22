@@ -38,6 +38,10 @@ arbitrary univariate probability marginals `ν : Fin d → Measure ℝ` with joi
   `ProbabilityTheory.MultivariateCopula.survivalCoupling_indep`: universal survival quantile
   coupling with exact univariate marginals, survival Sklar evaluation, and strict positivity on
   `(0, ∞)ᵈ`.
+
+## References
+
+* Nawaf Mohammed, *Joint Exclusivity*, arXiv:2604.17490 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

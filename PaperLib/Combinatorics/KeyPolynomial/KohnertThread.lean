@@ -198,7 +198,7 @@ theorem threadLenAt_skylineDiagram (α : Fin n → ℕ) {M : ℕ} (hM : Finset.u
           by_cases hxV : (⟨m, hmn⟩ : Fin n) ∈ V
           · simp [hxV, hVS hxV]
           · simp [hxV]
-      ext x; simp only [mem_greedyMatch_iff, h0 x.1 (le_of_lt x.isLt), Nat.zero_add]
+      ext x; simp only [mem_greedyMatch_iff, h0 x.val (le_of_lt x.isLt), Nat.zero_add]
       by_cases hxV : x ∈ V
       · simp [hxV, hVS hxV]
       · simp [hxV]
@@ -477,7 +477,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
           greedyMatchDebt V Sle m =
             (Finset.univ.filter fun r : Fin n ↦
               ∃ (h1 : k + 1 < β r), β r = l ∧
-                (T r ⟨k + 1, h1⟩).1 < m ∧ m ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1).card := by
+                (T r ⟨k + 1, h1⟩).val < m ∧ m ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val).card := by
         intro m hm
         induction m with
         | zero =>
@@ -486,14 +486,14 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
         | succ m ihm =>
           have hmn : m < n := Nat.lt_of_succ_le hm
           let x : Fin n := ⟨m, hmn⟩
-          have hxm : x.1 = m := rfl
+          have hxm : x.val = m := rfl
           rw [greedyMatchDebt_step hmn, ihm (Nat.le_of_lt hmn)]
           set A := Finset.univ.filter fun r : Fin n ↦
             ∃ (h1 : k + 1 < β r), β r = l ∧
-              (T r ⟨k + 1, h1⟩).1 < m ∧ m ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1
+              (T r ⟨k + 1, h1⟩).val < m ∧ m ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val
           set A' := Finset.univ.filter fun r : Fin n ↦
             ∃ (h1 : k + 1 < β r), β r = l ∧
-              (T r ⟨k + 1, h1⟩).1 < m + 1 ∧ m + 1 ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1
+              (T r ⟨k + 1, h1⟩).val < m + 1 ∧ m + 1 ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val
           have hno_cross : ∀ (r₁ r₂ : Fin n) (h1 : k + 1 < β r₁) (h2 : k < β r₂),
               β r₁ = l → β r₂ < l →
               ¬ (T r₁ ⟨k + 1, h1⟩ ≤ T r₂ ⟨k, h2⟩ ∧
@@ -550,7 +550,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                       have hne : T r ⟨k + 1, h1⟩ ≠ x := fun h ↦ by
                         have := hT.col_injective (k + 1) r r₁ h1 hcr₁ (h.trans hTr₁.symm)
                         subst this; rw [hTr₀, hxm] at hle1; omega
-                      have : (T r ⟨k + 1, h1⟩).1 ≠ m := fun h ↦ hne (Fin.ext (h.trans hxm.symm))
+                      have : (T r ⟨k + 1, h1⟩).val ≠ m := fun h ↦ hne (Fin.ext (h.trans hxm.symm))
                       omega
                     · rintro ⟨h1, hbl, hlt1, hle1⟩
                       refine ⟨h1, hbl, by omega, ?_⟩
@@ -558,7 +558,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                         have := hT.col_injective k r r₁ (Nat.lt_of_succ_lt h1) hcr₀
                           (h.trans hTr₀.symm)
                         subst this; rw [hTr₁, hxm] at hlt1; omega
-                      have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1 ≠ m := fun h ↦
+                      have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val ≠ m := fun h ↦
                         hne (Fin.ext (h.trans hxm.symm))
                       omega
                   simp only [hxV, ite_true, hAeq]; omega
@@ -579,7 +579,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                       · exact Or.inl hrr1
                       · refine Or.inr ⟨fun h ↦ by subst h; rw [hTr₀, hxm] at hle1; omega,
                           h1, hbl, ?_, by omega⟩
-                        have : (T r ⟨k + 1, h1⟩).1 ≠ m := fun h ↦
+                        have : (T r ⟨k + 1, h1⟩).val ≠ m := fun h ↦
                           hrr1 (hT.col_injective (k + 1) r r₁ h1 hcr₁
                             ((Fin.ext (h.trans hxm.symm)).trans hTr₁.symm))
                         omega
@@ -593,7 +593,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                         have hlt_c := lt_of_le_of_ne (hTr₁ ▸ hle_c) hne.symm
                         have := Fin.lt_def.mp hlt_c; omega
                       · refine ⟨h1, hbl, by omega, ?_⟩
-                        have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1 ≠ m := fun h ↦
+                        have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val ≠ m := fun h ↦
                           hrr0 (hT.col_injective k r r₀ _ hcr₀
                             ((Fin.ext (h.trans hxm.symm)).trans hTr₀.symm))
                         omega
@@ -612,7 +612,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                   · rintro ⟨h1, hbl, hlt1, hle1⟩
                     refine ⟨fun h ↦ by subst h; rw [hTr₀, hxm] at hle1; omega,
                       h1, hbl, ?_, by omega⟩
-                    have : (T r ⟨k + 1, h1⟩).1 ≠ m := fun h ↦
+                    have : (T r ⟨k + 1, h1⟩).val ≠ m := fun h ↦
                       hxV (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
                         change tableauLenAt T (k + 1) x = l
                         rw [← (Fin.ext (h.trans hxm.symm) : T r ⟨k + 1, h1⟩ = x),
@@ -620,7 +620,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                     omega
                   · rintro ⟨hrr0, h1, hbl, hlt1, hle1⟩
                     refine ⟨h1, hbl, by omega, ?_⟩
-                    have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1 ≠ m := fun h ↦
+                    have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val ≠ m := fun h ↦
                       hrr0 (hT.col_injective k r r₀ _ hcr₀
                         ((Fin.ext (h.trans hxm.symm)).trans hTr₀.symm))
                     omega
@@ -682,7 +682,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                   by_cases hrr1 : r = r₁
                   · exact Or.inl hrr1
                   · refine Or.inr ⟨h1, hbl, ?_, by omega⟩
-                    have : (T r ⟨k + 1, h1⟩).1 ≠ m := fun h ↦
+                    have : (T r ⟨k + 1, h1⟩).val ≠ m := fun h ↦
                       hrr1 (hT.col_injective (k + 1) r r₁ h1 hcr₁
                         ((Fin.ext (h.trans hxm.symm)).trans hTr₁.symm))
                     omega
@@ -694,7 +694,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                     have hlt_c := lt_of_le_of_ne (hTr₁ ▸ hle_c) (hno_end r hcr₁ hβr₁).symm
                     have := Fin.lt_def.mp hlt_c; omega
                   · refine ⟨h1, hbl, by omega, ?_⟩
-                    have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1 ≠ m := fun h ↦
+                    have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val ≠ m := fun h ↦
                       hno_end r h1 hbl (Fin.ext (h.trans hxm.symm))
                     omega
               rw [hAeq, Finset.card_insert_of_notMem hr1NotA]; simp [hxV]
@@ -703,7 +703,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                 constructor
                 · rintro ⟨h1, hbl, hlt1, hle1⟩
                   refine ⟨h1, hbl, ?_, by omega⟩
-                  have : (T r ⟨k + 1, h1⟩).1 ≠ m := fun h ↦
+                  have : (T r ⟨k + 1, h1⟩).val ≠ m := fun h ↦
                     hxV (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
                       change tableauLenAt T (k + 1) x = l
                       rw [← (Fin.ext (h.trans hxm.symm) : T r ⟨k + 1, h1⟩ = x),
@@ -711,12 +711,12 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
                   omega
                 · rintro ⟨h1, hbl, hlt1, hle1⟩
                   refine ⟨h1, hbl, by omega, ?_⟩
-                  have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1 ≠ m := fun h ↦
+                  have : (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val ≠ m := fun h ↦
                     hno_end r h1 hbl (Fin.ext (h.trans hxm.symm))
                   omega
               simp [hxV, hAeq]
       ext x; simp only [mem_greedyMatch_iff, Sle, Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [hdebt x.1 (le_of_lt x.isLt)]
+      rw [hdebt x.val (le_of_lt x.isLt)]
       constructor
       · rintro ⟨⟨hpos, hle⟩, hdpos⟩
         rcases hle.eq_or_lt with hEq | hLt
@@ -739,7 +739,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
             · exact not_lt_of_ge (hTr₀.symm ▸ hle1) (hT.qk4 k r₀ r₁ hcr₀ h1 hgt (by omega))
           have hA0 : (Finset.univ.filter fun r : Fin n ↦
               ∃ (h1 : k + 1 < β r), β r = l ∧
-                (T r ⟨k + 1, h1⟩).1 < x.1 ∧ x.1 ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1) = ∅ :=
+                (T r ⟨k + 1, h1⟩).val < x.val ∧ x.val ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val) = ∅ :=
             Finset.filter_eq_empty_iff.mpr fun r _ ⟨h1, hbl, hlt1, hle1⟩ ↦
               hno_cross r h1 hbl ⟨Fin.le_def.mpr (le_of_lt hlt1), Fin.le_def.mpr hle1⟩
           have hxNotV : x ∉ V := by
@@ -771,7 +771,7 @@ theorem threadLenAt_diagramOfTableau {β : Fin n → ℕ} {T : SkylineFilling β
           simp [hxV]
         · have hr0A : r₀ ∈ Finset.univ.filter fun r : Fin n ↦
               ∃ (h1 : k + 1 < β r), β r = l ∧
-                (T r ⟨k + 1, h1⟩).1 < x.1 ∧ x.1 ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).1 :=
+                (T r ⟨k + 1, h1⟩).val < x.val ∧ x.val ≤ (T r ⟨k, Nat.lt_of_succ_lt h1⟩).val :=
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1r₀, hβr₀, hL, by rw [hTr₀]⟩
           have := Finset.card_pos.mpr ⟨r₀, hr0A⟩; omega
     -- Assemble threadStep u S k = tableauLenAt T k by induction on L = sup u

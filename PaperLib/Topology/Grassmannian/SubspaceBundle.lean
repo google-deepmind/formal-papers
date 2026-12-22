@@ -58,6 +58,11 @@ stabilizes at a countable ordinal `γ < Ordinal.omega 1`
   second-countable spaces.
 - `Grassmannian.instNontrivialTrivialRankTwoReal`: nontriviality witness on the trivial rank-`2`
   real vector bundle for `q = 1`.
+
+## References
+
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -84,16 +89,16 @@ variable {𝕜 : Type*} [Ring 𝕜] {q : ℕ} {F : Type*} {B : Type*} {E : B →
 
 /-- Base projection `proj (x, V) = x` of the `q`-Grassmannian bundle. -/
 def proj (p : SubspaceBundle 𝕜 q F E) : B :=
-  p.1.1
+  p.val.1
 
 /-- Fibre subspace `subspace (x, V) = V` over `p.proj`. -/
 def subspace (p : SubspaceBundle 𝕜 q F E) : Submodule 𝕜 (E p.proj) :=
-  p.1.2
+  p.val.2
 
 /-- Every point of `SubspaceBundle 𝕜 q F E` has a subspace of dimension `q`. -/
 theorem finrank_subspace (p : SubspaceBundle 𝕜 q F E) :
     Module.finrank 𝕜 p.subspace = q :=
-  p.2
+  p.property
 
 /-- Construct a point of `SubspaceBundle 𝕜 q F E` from a base point `x : B` and a `q`-dimensional
 subspace `V ≤ E x`. -/
@@ -153,15 +158,15 @@ variable {𝕜 : Type*} [RCLike 𝕜] {q : ℕ} {F : Type*} [NormedAddCommGroup 
 
 private def setProdUnivHomeomorph {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
     (U : Set X) : ((U ×ˢ (univ : Set Y) : Set (X × Y))) ≃ₜ (U × Y) where
-  toFun z := ⟨⟨z.1.1, z.2.1⟩, z.1.2⟩
-  invFun z := ⟨(z.1.1, z.2), ⟨z.1.2, mem_univ _⟩⟩
+  toFun z := ⟨⟨z.val.1, z.property.1⟩, z.val.2⟩
+  invFun z := ⟨(z.1.val, z.2), ⟨z.1.property, mem_univ _⟩⟩
   left_inv z := by ext <;> rfl
   right_inv z := by ext <;> rfl
   continuous_toFun :=
-    ((continuous_fst.comp continuous_subtype_val).subtype_mk _).prodMk
-      (continuous_snd.comp continuous_subtype_val)
+    ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+      (continuous_snd.comp continuous_subtypeVal)
   continuous_invFun :=
-    ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd).subtype_mk _
+    ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd).subtype_mk _
 
 end BundleTopology
 
@@ -199,16 +204,16 @@ noncomputable def trivCoordLinearEquiv (e : Trivialization F (π F E)) [Triviali
 noncomputable def toModelGrassmannian (e : Trivialization F (π F E)) [Trivialization.IsLinear 𝕜 e]
     {x : B} (hx : x ∈ e.baseSet) (V : FiberGrassmannian 𝕜 q F E x) :
     TauCeti.finiteGrassmannian 𝕜 q (Module.finrank 𝕜 F) :=
-  ⟨V.1.map (trivCoordLinearEquiv e hx).toLinearMap, by
-    rw [LinearEquiv.finrank_map_eq, V.2]⟩
+  ⟨V.val.map (trivCoordLinearEquiv e hx).toLinearMap, by
+    rw [LinearEquiv.finrank_map_eq, V.property]⟩
 
 /-- Transport an element of `TauCeti.finiteGrassmannian 𝕜 q N` to a `q`-dimensional subspace of
 `E x` via `e`. -/
 noncomputable def ofModelGrassmannian (e : Trivialization F (π F E)) [Trivialization.IsLinear 𝕜 e]
     {x : B} (hx : x ∈ e.baseSet) (W : TauCeti.finiteGrassmannian 𝕜 q (Module.finrank 𝕜 F)) :
     FiberGrassmannian 𝕜 q F E x :=
-  ⟨W.1.map (trivCoordLinearEquiv e hx).symm.toLinearMap, by
-    rw [LinearEquiv.finrank_map_eq, W.2]⟩
+  ⟨W.val.map (trivCoordLinearEquiv e hx).symm.toLinearMap, by
+    rw [LinearEquiv.finrank_map_eq, W.property]⟩
 
 private theorem ofModelGrassmannian_toModelGrassmannian (e : Trivialization F (π F E))
     [Trivialization.IsLinear 𝕜 e] {x : B} (hx : x ∈ e.baseSet)
@@ -298,22 +303,22 @@ private theorem continuousOn_grassmannianTransition (e₁ e₂ : Trivialization 
         TauCeti.finiteGrassmannian.mapHomeomorph (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ p.1) p.2) =
       (fun z : U × TauCeti.finiteGrassmannian 𝕜 q N ↦
         TauCeti.finiteGrassmannian.mapHomeomorph
-          (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.1) z.2) ∘ hprod := by
+          (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.val) z.2) ∘ hprod := by
     ext z; rfl
   rw [hcomp_eq]
   refine Continuous.comp ?_ hprod.continuous
   refine hquot.isQuotientMap.continuous_iff.mpr ?_
   have hframe : Continuous (fun z : U × TauCeti.finiteFullRankFrame 𝕜 q N ↦
       TauCeti.finiteFullRankFrame.map
-        (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.1).toLinearMap
-        (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.1).injective z.2) := by
+        (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.val).toLinearMap
+        (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.val).injective z.2) := by
     refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
     simp only [TauCeti.finiteFullRankFrame.coe_map, Function.comp_apply]
     have hT : Continuous (fun z : U × TauCeti.finiteFullRankFrame 𝕜 q N ↦
-        (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.1).toContinuousLinearMap) :=
+        (coordTransitionCLE (𝕜 := 𝕜) e₁ e₂ z.1.val).toContinuousLinearMap) :=
       (continuousOn_iff_continuous_domRestrict.mp
         (continuousOn_coordTransitionCLE (𝕜 := 𝕜) e₁ e₂)).comp continuous_fst
-    exact hT.clm_apply ((continuous_apply i).comp (continuous_subtype_val.comp continuous_snd))
+    exact hT.clm_apply ((continuous_apply i).comp (continuous_subtypeVal.comp continuous_snd))
   refine ((TauCeti.finiteGrassmannian.continuous_frameSpan (𝕜 := 𝕜) (r := q) (N := N)).comp
     hframe).congr fun z ↦ ?_
   simp only [Function.comp_apply, TauCeti.finiteGrassmannian.mapHomeomorph_apply]
@@ -334,9 +339,9 @@ noncomputable def pretrivializationOfLinear (e : Trivialization F (π F E))
         (FiberGrassmannian 𝕜 q F E)) where
   toFun p := (p.proj, by
     classical
-    exact if hp : p.proj ∈ e.baseSet then toModelGrassmannian e hp p.2 else
+    exact if hp : p.proj ∈ e.baseSet then toModelGrassmannian e hp p.snd else
       toModelGrassmannian (trivializationAt F E p.proj)
-        (FiberBundle.mem_baseSet_trivializationAt' p.proj) p.2)
+        (FiberBundle.mem_baseSet_trivializationAt' p.proj) p.snd)
   invFun z := ⟨z.1, by
     classical
     exact if hz : z.1 ∈ e.baseSet then ofModelGrassmannian e hz z.2 else
@@ -348,7 +353,7 @@ noncomputable def pretrivializationOfLinear (e : Trivialization F (π F E))
   map_target' _ hz := hz.1
   left_inv' p hp := by
     dsimp only; split_ifs with h
-    · exact TotalSpace.ext rfl (heq_of_eq (ofModelGrassmannian_toModelGrassmannian e h p.2))
+    · exact TotalSpace.ext rfl (heq_of_eq (ofModelGrassmannian_toModelGrassmannian e h p.snd))
     · exact absurd hp h
   right_inv' z hz := by
     dsimp only; split_ifs with h
@@ -445,8 +450,8 @@ def toTotalSpaceEquiv :
     SubspaceBundle 𝕜 q F E ≃
       TotalSpace (TauCeti.finiteGrassmannian 𝕜 q (Module.finrank 𝕜 F))
         (FiberGrassmannian 𝕜 q F E) where
-  toFun p := ⟨p.1.1, ⟨p.1.2, p.2⟩⟩
-  invFun z := ⟨⟨z.1, z.2.1⟩, z.2.2⟩
+  toFun p := ⟨p.val.1, ⟨p.val.2, p.property⟩⟩
+  invFun z := ⟨⟨z.proj, z.snd.val⟩, z.snd.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -525,7 +530,7 @@ theorem mem_chart_symm_subspace_iff {e : Trivialization F (π F E)} [MemTriviali
     [Trivialization.IsLinear 𝕜 e] {x : B} (hx : x ∈ e.baseSet)
     (W : TauCeti.finiteGrassmannian 𝕜 q (Module.finrank 𝕜 F)) (v : E x) :
     v ∈ ((chart 𝕜 q e).symm (x, W)).subspace ↔
-      (coordEquiv 𝕜 F) (e.linearEquivAt 𝕜 x hx v) ∈ W.1 := by
+      (coordEquiv 𝕜 F) (e.linearEquivAt 𝕜 x hx v) ∈ W.val := by
   classical
   have hright : (chart 𝕜 q e) ((chart 𝕜 q e).symm (x, W)) = (x, W) :=
     (chart 𝕜 q e).right_inv (by simp [hx])
@@ -537,11 +542,11 @@ theorem mem_chart_symm_subspace_iff {e : Trivialization F (π F E)} [MemTriviali
     split_ifs at hsnd
     exact hsnd
   suffices h : v ∈ ((chart 𝕜 q e).symm (x, W)).subspace ↔
-      (coordEquiv 𝕜 F) (e.linearEquivAt 𝕜 x hx v) ∈ (toModelGrassmannian (q := q) e hx V).1 by
+      (coordEquiv 𝕜 F) (e.linearEquivAt 𝕜 x hx v) ∈ (toModelGrassmannian (q := q) e hx V).val by
     rwa [h2] at h
-  change v ∈ V.1 ↔
+  change v ∈ V.val ↔
     (coordEquiv 𝕜 F) (e.linearEquivAt 𝕜 x hx v) ∈
-      V.1.map (trivCoordLinearEquiv (𝕜 := 𝕜) (F := F) e hx).toLinearMap
+      V.val.map (trivCoordLinearEquiv (𝕜 := 𝕜) (F := F) e hx).toLinearMap
   exact ⟨fun hv ↦ Submodule.mem_map.mpr ⟨v, hv, rfl⟩, fun h ↦ by
     obtain ⟨w, hw, hEq⟩ := Submodule.mem_map.mp h
     exact (trivCoordLinearEquiv (𝕜 := 𝕜) (F := F) e hx).injective hEq ▸ hw⟩
@@ -557,22 +562,22 @@ private noncomputable def chartDomainHomeomorph (e : Trivialization F (π F E))
 private theorem fst_chartDomainHomeomorph_apply (e : Trivialization F (π F E))
     [MemTrivializationAtlas e] [Trivialization.IsLinear 𝕜 e]
     (p : (proj ⁻¹' e.baseSet : Set (SubspaceBundle 𝕜 q F E))) :
-    ((chartDomainHomeomorph e p).1 : B) = p.1.proj :=
-  fst_chart_apply e p.1
+    ((chartDomainHomeomorph e p).1 : B) = p.val.proj :=
+  fst_chart_apply e p.val
 
 @[simp]
 private theorem proj_chartDomainHomeomorph_symm (e : Trivialization F (π F E))
     [MemTrivializationAtlas e] [Trivialization.IsLinear 𝕜 e]
     (z : e.baseSet × TauCeti.finiteGrassmannian 𝕜 q (Module.finrank 𝕜 F)) :
-    ((chartDomainHomeomorph e).symm z).1.proj = z.1.1 :=
-  proj_chart_symm e (z.1.1, z.2)
+    ((chartDomainHomeomorph e).symm z).val.proj = z.1.val :=
+  proj_chart_symm e (z.1.val, z.2)
 
 private theorem mem_chartDomainHomeomorph_symm_subspace_iff
     {e : Trivialization F (π F E)} [MemTrivializationAtlas e] [Trivialization.IsLinear 𝕜 e]
-    (u : e.baseSet) (W : TauCeti.finiteGrassmannian 𝕜 q (Module.finrank 𝕜 F)) (v : E u.1) :
-    v ∈ ((chartDomainHomeomorph e).symm (u, W)).1.subspace ↔
-      (coordEquiv 𝕜 F) (e.linearEquivAt 𝕜 u.1 u.2 v) ∈ W.1 :=
-  mem_chart_symm_subspace_iff u.2 W v
+    (u : e.baseSet) (W : TauCeti.finiteGrassmannian 𝕜 q (Module.finrank 𝕜 F)) (v : E u.val) :
+    v ∈ ((chartDomainHomeomorph e).symm (u, W)).val.subspace ↔
+      (coordEquiv 𝕜 F) (e.linearEquivAt 𝕜 u.val u.property v) ∈ W.val :=
+  mem_chart_symm_subspace_iff u.property W v
 
 /-- The base projection `proj : SubspaceBundle 𝕜 q F E → B` is continuous. -/
 @[fun_prop]
@@ -603,22 +608,22 @@ theorem isClosedMap_proj :
   let h := chartDomainHomeomorph (𝕜 := 𝕜) (q := q) e
   let s : Set (SubspaceBundle 𝕜 q F E) := proj ⁻¹' e.baseSet
   have hK_closed : IsClosed (Prod.fst '' (h '' ((Subtype.val : s → _) ⁻¹' C))) :=
-    isClosedMap_fst_of_compactSpace _ (h.isClosed_image.mpr (hC.preimage continuous_subtype_val))
+    isClosedMap_fst_of_compactSpace _ (h.isClosed_image.mpr (hC.preimage continuous_subtypeVal))
   refine mem_nhds_iff.mpr ⟨(Subtype.val : e.baseSet → B) ''
     (Prod.fst '' (h '' ((Subtype.val : s → _) ⁻¹' C)))ᶜ, ?_,
-    e.open_baseSet.isOpenMap_subtype_val _ hK_closed.isOpen_compl, ?_⟩
+    e.open_baseSet.isOpenMap_subtypeVal _ hK_closed.isOpen_compl, ?_⟩
   · rintro _ ⟨u, hu, rfl⟩ ⟨p, hpC, hpu⟩
     apply hu
     have hps : p ∈ s := by
       change p.proj ∈ e.baseSet
-      rw [hpu]; exact u.2
+      rw [hpu]; exact u.property
     refine ⟨(u, (h ⟨p, hps⟩).2), ⟨⟨p, hps⟩, hpC, ?_⟩, rfl⟩
     ext
     · exact hpu
     · rfl
   · refine ⟨⟨x₀, hx₀U⟩, ?_, rfl⟩
     rintro ⟨_, ⟨p, hpC, rfl⟩, hp_proj⟩
-    exact hx₀ ⟨p.1, hpC, congrArg Subtype.val hp_proj⟩
+    exact hx₀ ⟨p.val, hpC, congrArg Subtype.val hp_proj⟩
 
 /-- The base support `support ℱ = proj '' ℱ` of any closed subset `ℱ` of `SubspaceBundle 𝕜 q F E`
 is closed in `B`. -/
@@ -636,7 +641,7 @@ instance instSecondCountableTopology [SecondCountableTopology B] :
     (fun x : B ↦ (trivializationAt F E x).baseSet)
     (fun x ↦ (trivializationAt F E x).open_baseSet)
   have : Countable S := hSc.to_subtype
-  have hU_cov : (⋃ x : S, (proj ⁻¹' (trivializationAt F E x.1).baseSet :
+  have hU_cov : (⋃ x : S, (proj ⁻¹' (trivializationAt F E x.val).baseSet :
       Set (SubspaceBundle 𝕜 q F E))) = univ := by
     ext p
     simp only [mem_iUnion, mem_preimage, mem_univ, iff_true]
@@ -645,11 +650,11 @@ instance instSecondCountableTopology [SecondCountableTopology B] :
     rcases mem_iUnion₂.mp hp with ⟨x, hxS, hpx⟩
     exact ⟨⟨x, hxS⟩, hpx⟩
   have : ∀ x : S, SecondCountableTopology
-      (proj ⁻¹' (trivializationAt F E x.1).baseSet : Set (SubspaceBundle 𝕜 q F E)) :=
+      (proj ⁻¹' (trivializationAt F E x.val).baseSet : Set (SubspaceBundle 𝕜 q F E)) :=
     fun x ↦ (chartDomainHomeomorph (𝕜 := 𝕜) (q := q)
-      (trivializationAt F E x.1)).isEmbedding.secondCountableTopology
+      (trivializationAt F E x.val)).isEmbedding.secondCountableTopology
   exact TopologicalSpace.secondCountableTopology_of_countable_cover
-    (fun x : S ↦ (trivializationAt F E x.1).open_baseSet.preimage continuous_proj) hU_cov
+    (fun x : S ↦ (trivializationAt F E x.val).open_baseSet.preimage continuous_proj) hU_cov
 
 end BundleProps
 
@@ -718,7 +723,7 @@ theorem mem_support_inducedGrassmannian_iff
 is closed in `TotalSpace F E`, then `inducedGrassmannian 𝕜 q F 𝒟` is closed in
 `SubspaceBundle 𝕜 q F E`. -/
 theorem isClosed_inducedGrassmannian {𝒟 : ∀ x : B, Submodule 𝕜 (E x)}
-    (h𝒟 : IsClosed {z : TotalSpace F E | z.2 ∈ 𝒟 z.proj}) :
+    (h𝒟 : IsClosed {z : TotalSpace F E | z.snd ∈ 𝒟 z.proj}) :
     IsClosed (inducedGrassmannian 𝕜 q F 𝒟) := by
   rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
   intro p₀ hp₀
@@ -738,64 +743,65 @@ theorem isClosed_inducedGrassmannian {𝒟 : ∀ x : B, Submodule 𝕜 (E x)}
     have heq : qmap ⁻¹' (SubspaceBundle.chartDomainHomeomorph (𝕜 := 𝕜) (q := q) e ''
         ((Subtype.val : s → _) ⁻¹' inducedGrassmannian 𝕜 q F 𝒟)) =
         ⋂ i : Fin q, (fun z : e.baseSet × TauCeti.finiteFullRankFrame 𝕜 q N ↦
-          TotalSpace.mk' F z.1.1
-            (e.symm z.1.1 ((SubspaceBundle.coordEquiv 𝕜 F).symm (z.2.1 i)))) ⁻¹'
-          {z : TotalSpace F E | z.2 ∈ 𝒟 z.proj} := by
+          TotalSpace.mk' F z.1.val
+            (e.symm z.1.val ((SubspaceBundle.coordEquiv 𝕜 F).symm (z.2.val i)))) ⁻¹'
+          {z : TotalSpace F E | z.snd ∈ 𝒟 z.proj} := by
       ext ⟨u, f⟩
       simp only [mem_preimage, qmap, Prod.map_apply, id_eq,
         (SubspaceBundle.chartDomainHomeomorph (𝕜 := 𝕜) (q := q) e).image_eq_preimage_symm,
         mem_inducedGrassmannian_iff, mem_iInter]
       refine ⟨fun hf i ↦ ?_, fun hf v hv ↦ ?_⟩
-      · have hmem : e.symm u.1 ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.1 i)) ∈
+      · have hmem : e.symm u.val ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.val i)) ∈
             ((SubspaceBundle.chartDomainHomeomorph (𝕜 := 𝕜) (q := q) e).symm
-              (u, TauCeti.finiteGrassmannian.frameSpan f)).1.subspace := by
+              (u, TauCeti.finiteGrassmannian.frameSpan f)).val.subspace := by
           rw [SubspaceBundle.mem_chartDomainHomeomorph_symm_subspace_iff (q := q) u,
-            TauCeti.finiteGrassmannian.coe_frameSpan, e.linearEquivAt_apply u.1 u.2]
-          have happ : e (TotalSpace.mk u.1 (e.symm u.1
-              ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.1 i)))) =
-              (u.1, (SubspaceBundle.coordEquiv 𝕜 F).symm (f.1 i)) := by
-            rw [e.mk_symm u.2]
-            exact e.apply_symm_apply (e.mem_target.mpr u.2)
+            TauCeti.finiteGrassmannian.coe_frameSpan, e.linearEquivAt_apply u.val u.property]
+          have happ : e (TotalSpace.mk u.val (e.symm u.val
+              ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.val i)))) =
+              (u.val, (SubspaceBundle.coordEquiv 𝕜 F).symm (f.val i)) := by
+            rw [e.mk_symm u.property]
+            exact e.apply_symm_apply (e.mem_target.mpr u.property)
           rw [happ, ContinuousLinearEquiv.apply_symm_apply]
           exact Submodule.subset_span ⟨i, rfl⟩
         exact hf hmem
       · have hv' : v ∈ ((SubspaceBundle.chartDomainHomeomorph (𝕜 := 𝕜) (q := q) e).symm
-            (u, TauCeti.finiteGrassmannian.frameSpan f)).1.subspace := hv
+            (u, TauCeti.finiteGrassmannian.frameSpan f)).val.subspace := hv
         have hv_mem :=
           (SubspaceBundle.mem_chartDomainHomeomorph_symm_subspace_iff (q := q) u
             (TauCeti.finiteGrassmannian.frameSpan f) v).mp hv'
         rw [TauCeti.finiteGrassmannian.coe_frameSpan, Submodule.mem_span_range_iff_exists_fun]
           at hv_mem
         rcases hv_mem with ⟨c, hc⟩
-        have hv_eq : v = ∑ i, c i • e.symm u.1 ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.1 i)) := by
-          apply (e.linearEquivAt 𝕜 u.1 u.2).injective
+        have hv_eq : v =
+            ∑ i, c i • e.symm u.val ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.val i)) := by
+          apply (e.linearEquivAt 𝕜 u.val u.property).injective
           apply (SubspaceBundle.coordEquiv 𝕜 F).injective
           simp only [map_sum, map_smul]
           rw [← hc]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [e.linearEquivAt_apply u.1 u.2]
-          have happ : e (TotalSpace.mk u.1 (e.symm u.1
-              ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.1 i)))) =
-              (u.1, (SubspaceBundle.coordEquiv 𝕜 F).symm (f.1 i)) := by
-            rw [e.mk_symm u.2]
-            exact e.apply_symm_apply (e.mem_target.mpr u.2)
+          rw [e.linearEquivAt_apply u.val u.property]
+          have happ : e (TotalSpace.mk u.val (e.symm u.val
+              ((SubspaceBundle.coordEquiv 𝕜 F).symm (f.val i)))) =
+              (u.val, (SubspaceBundle.coordEquiv 𝕜 F).symm (f.val i)) := by
+            rw [e.mk_symm u.property]
+            exact e.apply_symm_apply (e.mem_target.mpr u.property)
           rw [happ, ContinuousLinearEquiv.apply_symm_apply]
         rw [hv_eq]
         exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (mem_ofPred_eq.mp (hf i))
     rw [heq]
     refine isClosed_iInter fun i ↦ h𝒟.preimage ?_
     have hvec : Continuous (fun z : e.baseSet × TauCeti.finiteFullRankFrame 𝕜 q N ↦
-        (z.1.1, (SubspaceBundle.coordEquiv 𝕜 F).symm (z.2.1 i))) :=
-      (continuous_subtype_val.comp continuous_fst).prodMk
+        (z.1.val, (SubspaceBundle.coordEquiv 𝕜 F).symm (z.2.val i))) :=
+      (continuous_subtypeVal.comp continuous_fst).prodMk
         ((SubspaceBundle.coordEquiv 𝕜 F).symm.continuous.comp
-          ((continuous_apply i).comp (continuous_subtype_val.comp continuous_snd)))
-    refine e.continuousOn_symm.comp_continuous hvec fun z ↦ ⟨z.1.2, mem_univ _⟩
+          ((continuous_apply i).comp (continuous_subtypeVal.comp continuous_snd)))
+    refine e.continuousOn_symm.comp_continuous hvec fun z ↦ ⟨z.1.property, mem_univ _⟩
   have hsub_closed : IsClosed ((Subtype.val : s → _) ⁻¹' inducedGrassmannian 𝕜 q F 𝒟) :=
     (SubspaceBundle.chartDomainHomeomorph (𝕜 := 𝕜) (q := q) e).isClosed_image.mp
       (hquot.isClosed_preimage.mp hpre_closed)
   refine mem_nhds_iff.mpr
     ⟨(Subtype.val : s → _) '' ((Subtype.val : s → _) ⁻¹' inducedGrassmannian 𝕜 q F 𝒟)ᶜ, ?_,
-      (e.open_baseSet.preimage SubspaceBundle.continuous_proj).isOpenMap_subtype_val _
+      (e.open_baseSet.preimage SubspaceBundle.continuous_proj).isOpenMap_subtypeVal _
         hsub_closed.isOpen_compl, ⟨⟨p₀, hp₀U⟩, hp₀, rfl⟩⟩
   rintro _ ⟨p, hp, rfl⟩ hp_mem
   exact hp hp_mem
@@ -804,7 +810,7 @@ theorem isClosed_inducedGrassmannian {𝒟 : ∀ x : B, Submodule 𝕜 (E x)}
 `TotalSpace F E`, a base point `x : B` lies outside `support (inducedGrassmannian 𝕜 q F 𝒟)` if and
 only if `Module.finrank 𝕜 (𝒟 y) < q` on a neighborhood of `x`. -/
 theorem notMem_support_inducedGrassmannian_iff {𝒟 : ∀ x : B, Submodule 𝕜 (E x)}
-    (h𝒟 : IsClosed {z : TotalSpace F E | z.2 ∈ 𝒟 z.proj}) (x : B) :
+    (h𝒟 : IsClosed {z : TotalSpace F E | z.snd ∈ 𝒟 z.proj}) (x : B) :
     x ∉ SubspaceBundle.support (inducedGrassmannian 𝕜 q F 𝒟) ↔
       ∃ U ∈ nhds x, ∀ y ∈ U, Module.finrank 𝕜 (𝒟 y) < q := by
   have hsupp_closed : IsClosed (SubspaceBundle.support (inducedGrassmannian 𝕜 q F 𝒟)) :=
@@ -823,7 +829,7 @@ theorem notMem_support_inducedGrassmannian_iff {𝒟 : ∀ x : B, Submodule 𝕜
 /-- When `{z : TotalSpace F E | z.2 ∈ 𝒟 z.proj}` is closed in `TotalSpace F E`, the low-rank locus
 `{x : B | Module.finrank 𝕜 (𝒟 x) < q}` is open in `B` (upper semicontinuity of fibre rank). -/
 theorem isOpen_setOf_finrank_lt {𝒟 : ∀ x : B, Submodule 𝕜 (E x)}
-    (h𝒟 : IsClosed {z : TotalSpace F E | z.2 ∈ 𝒟 z.proj}) :
+    (h𝒟 : IsClosed {z : TotalSpace F E | z.snd ∈ 𝒟 z.proj}) :
     IsOpen {x : B | Module.finrank 𝕜 (𝒟 x) < q} := by
   rw [isOpen_iff_mem_nhds]
   intro x hx
@@ -852,13 +858,13 @@ theorem exists_countable_ordinal_stabilize_lt {Y : Type*} [TopologicalSpace Y]
   have h0_lt : (0 : Ordinal) < Ordinal.omega 1 := hω₁_lim.bot_lt
   classical
   let αOf : ℬ → Ordinal := fun V ↦
-    if h : ∃ α < Ordinal.omega 1, V.1 ⊆ (f α)ᶜ then Classical.choose h else 0
+    if h : ∃ α < Ordinal.omega 1, V.val ⊆ (f α)ᶜ then Classical.choose h else 0
   have hαOf_lt : ∀ V : ℬ, αOf V < Ordinal.omega 1 := fun V ↦ by
     dsimp only [αOf]
     split_ifs with h
     · exact (Classical.choose_spec h).1
     · exact h0_lt
-  have hαOf_sub : ∀ V : ℬ, (∃ α < Ordinal.omega 1, V.1 ⊆ (f α)ᶜ) → V.1 ⊆ (f (αOf V))ᶜ :=
+  have hαOf_sub : ∀ V : ℬ, (∃ α < Ordinal.omega 1, V.val ⊆ (f α)ᶜ) → V.val ⊆ (f (αOf V))ᶜ :=
     fun V h ↦ by
       dsimp only [αOf]
       split_ifs

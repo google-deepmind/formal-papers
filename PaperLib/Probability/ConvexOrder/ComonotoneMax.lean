@@ -33,6 +33,11 @@ In `namespace ProbabilityTheory`: `frechetMaxSurvival`, `frechetMaxMeasure`,
 `meilijsonNadasConstrainedEnvelope`, `callPriceMeasure_partialSumMax_le_meilijsonNadasEnvelope`,
 `convexOn_meilijsonNadasEnvelope`, `slopeNegOneMod`,
 `callPriceMeasure_comonotoneSumMeasure_frechetMaxMeasure_eq_meilijsonNadasEnvelope`.
+
+## References
+
+* Isaac Meilijson, *Convex bounds for last passage percolation with dependent identically
+  distributed weights*, arXiv:2603.22541 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -898,16 +903,16 @@ theorem meilijsonNadasEnvelope_sub_le {t₁ t₂ : ℝ} (hle : t₁ ≤ t₂) :
 
 /-- Constrained Meilijson–Nádas dual envelope over `{v | partialSumMax K hK I v ≤ t}`. -/
 noncomputable def meilijsonNadasConstrainedEnvelope (t : ℝ) : ℝ :=
-  ⨅ v : {v : ι → ℝ // partialSumMax K hK I v ≤ t}, ∑ n ∈ s, callPriceMeasure (μ n) (v.1 n)
+  ⨅ v : {v : ι → ℝ // partialSumMax K hK I v ≤ t}, ∑ n ∈ s, callPriceMeasure (μ n) (v.val n)
 
 lemma meilijsonNadasConstrainedEnvelope_def : meilijsonNadasConstrainedEnvelope s K hK I μ =
     fun t ↦ ⨅ v : {v : ι → ℝ // partialSumMax K hK I v ≤ t},
-      ∑ n ∈ s, callPriceMeasure (μ n) (v.1 n) := by rfl
+      ∑ n ∈ s, callPriceMeasure (μ n) (v.val n) := by rfl
 
 @[simp, grind =] lemma meilijsonNadasConstrainedEnvelope_apply (t : ℝ) :
     meilijsonNadasConstrainedEnvelope s K hK I μ t =
       ⨅ v : {v : ι → ℝ // partialSumMax K hK I v ≤ t},
-        ∑ n ∈ s, callPriceMeasure (μ n) (v.1 n) := by rfl
+        ∑ n ∈ s, callPriceMeasure (μ n) (v.val n) := by rfl
 
 end Envelope
 
@@ -1000,7 +1005,7 @@ lemma meilijsonNadasConstrainedEnvelope_nonneg (s : Finset ι) {K : Finset κ} (
     {I : κ → Finset ι} (hI : ∀ k ∈ K, (I k).Nonempty) (μ : ι → Measure ℝ) (t : ℝ) :
     0 ≤ meilijsonNadasConstrainedEnvelope s K hK I μ t :=
   have := nonempty_constrained_thresholds hK hI t
-  le_ciInf fun v ↦ Finset.sum_nonneg fun n _ ↦ callPriceMeasure_nonneg (μ n) (v.1 n)
+  le_ciInf fun v ↦ Finset.sum_nonneg fun n _ ↦ callPriceMeasure_nonneg (μ n) (v.val n)
 
 /-- The unconstrained Meilijson–Nádas envelope is bounded above by the constrained envelope. -/
 theorem meilijsonNadasEnvelope_le_constrainedEnvelope (s : Finset ι) {K : Finset κ}
@@ -1008,36 +1013,38 @@ theorem meilijsonNadasEnvelope_le_constrainedEnvelope (s : Finset ι) {K : Finse
     (t : ℝ) :
     meilijsonNadasEnvelope s K hK I μ t ≤ meilijsonNadasConstrainedEnvelope s K hK I μ t :=
   have := nonempty_constrained_thresholds hK hI t
-  le_ciInf fun v ↦ by simpa only [callPayoff_of_le v.2, add_zero] using
-    meilijsonNadasEnvelope_le s K hK I μ t v.1
+  le_ciInf fun v ↦ by simpa only [callPayoff_of_le v.property, add_zero] using
+    meilijsonNadasEnvelope_le s K hK I μ t v.val
 
 /-- Exact infimal-convolution identity `B(t) = ⨅ x ≥ t, (B_c(x) + (x - t))`. -/
 theorem meilijsonNadasEnvelope_eq_iInf_constrainedEnvelope (s : Finset ι) {K : Finset κ}
     (hK : K.Nonempty) {I : κ → Finset ι} (hI : ∀ k ∈ K, (I k).Nonempty) (μ : ι → Measure ℝ)
     (t : ℝ) :
     meilijsonNadasEnvelope s K hK I μ t =
-      ⨅ x : {x : ℝ // t ≤ x}, (meilijsonNadasConstrainedEnvelope s K hK I μ x.1 + (x.1 - t)) := by
+      ⨅ x : {x : ℝ // t ≤
+          x}, (meilijsonNadasConstrainedEnvelope s K hK I μ x.val + (x.val - t)) := by
   have : Nonempty {x : ℝ // t ≤ x} := ⟨⟨t, le_rfl⟩⟩
   have hbx : BddBelow (Set.range fun x : {x : ℝ // t ≤ x} ↦
-      meilijsonNadasConstrainedEnvelope s K hK I μ x.1 + (x.1 - t)) :=
+      meilijsonNadasConstrainedEnvelope s K hK I μ x.val + (x.val - t)) :=
     ⟨0, fun _ ⟨x, hx⟩ ↦ hx ▸ add_nonneg
-      (meilijsonNadasConstrainedEnvelope_nonneg s hK hI μ x.1) (sub_nonneg.mpr x.2)⟩
+      (meilijsonNadasConstrainedEnvelope_nonneg s hK hI μ x.val) (sub_nonneg.mpr x.property)⟩
   refine le_antisymm (le_ciInf fun x ↦ ?_) (le_ciInf fun v ↦ ?_)
-  · have := nonempty_constrained_thresholds hK hI x.1
-    have hle : meilijsonNadasEnvelope s K hK I μ t - (x.1 - t) ≤
-        meilijsonNadasConstrainedEnvelope s K hK I μ x.1 := le_ciInf fun v ↦ by
-      have hcp : callPayoff t (partialSumMax K hK I v.1) ≤ x.1 - t := by
-        rw [callPayoff_apply]; exact max_le (sub_le_sub_right v.2 t) (sub_nonneg.mpr x.2)
-      linarith [meilijsonNadasEnvelope_le s K hK I μ t v.1]
+  · have := nonempty_constrained_thresholds hK hI x.val
+    have hle : meilijsonNadasEnvelope s K hK I μ t - (x.val - t) ≤
+        meilijsonNadasConstrainedEnvelope s K hK I μ x.val := le_ciInf fun v ↦ by
+      have hcp : callPayoff t (partialSumMax K hK I v.val) ≤ x.val - t := by
+        rw [callPayoff_apply]; exact max_le (sub_le_sub_right v.property t)
+            (sub_nonneg.mpr x.property)
+      linarith [meilijsonNadasEnvelope_le s K hK I μ t v.val]
     linarith
   · let x : {x : ℝ // t ≤ x} := ⟨max t (partialSumMax K hK I v), le_max_left _ _⟩
-    have hbv : BddBelow (Set.range fun w : {w : ι → ℝ // partialSumMax K hK I w ≤ x.1} ↦
-        ∑ n ∈ s, callPriceMeasure (μ n) (w.1 n)) :=
+    have hbv : BddBelow (Set.range fun w : {w : ι → ℝ // partialSumMax K hK I w ≤ x.val} ↦
+        ∑ n ∈ s, callPriceMeasure (μ n) (w.val n)) :=
       ⟨0, fun _ ⟨w, hw⟩ ↦ hw ▸ Finset.sum_nonneg fun n _ ↦ callPriceMeasure_nonneg _ _⟩
     have h1 := ciInf_le hbx x
-    have h2 : meilijsonNadasConstrainedEnvelope s K hK I μ x.1 ≤
+    have h2 : meilijsonNadasConstrainedEnvelope s K hK I μ x.val ≤
         ∑ n ∈ s, callPriceMeasure (μ n) (v n) := ciInf_le hbv ⟨v, le_max_right _ _⟩
-    have hxt : x.1 - t = callPayoff t (partialSumMax K hK I v) := by
+    have hxt : x.val - t = callPayoff t (partialSumMax K hK I v) := by
       dsimp only [x]; rw [callPayoff_apply, ← max_sub_sub_right, sub_self, max_comm]
     linarith
 

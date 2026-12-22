@@ -551,9 +551,9 @@ namespace MeasureTheory
 
 open scoped ENNReal
 
-/-- **Logarithmic Minkowski inequality** (`\label{lem:minkowski-log}`):
+/-- **Logarithmic Minkowski inequality**:
 for probability measures `μ₁` on `X₁` and `μ₂` on `X₂` and any product-measurable strictly positive
-function `f : X₁ × X₂ → ℝ` such that `x₁ ↦ f (x₁, x₂)` is `μ₁`-integrable for every `x₂`,
+function `f: X₁ × X₂ → ℝ` such that `x₁ ↦ f (x₁, x₂)` is `μ₁`-integrable for every `x₂`,
 `x₂ ↦ Real.log (f (x₁, x₂))` is `μ₂`-integrable for `μ₁`-almost every `x₁`, and
 `x₂ ↦ Real.log (∫ x₁, f (x₁, x₂) ∂μ₁)` is `μ₂`-integrable, one has
 `∫ x₁, exp (∫ x₂, log (f (x₁, x₂)) ∂μ₂) ∂μ₁ ≤ exp (∫ x₂, log (∫ x₁, f (x₁, x₂) ∂μ₁) ∂μ₂)`. -/

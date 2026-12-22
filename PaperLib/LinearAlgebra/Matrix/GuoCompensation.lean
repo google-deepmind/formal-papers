@@ -45,6 +45,12 @@ theorem over `ℝ` under standard Lean axioms.
   `Matrix.isNonnegSpectrumRealizable_three_neg_one_neg_one`,
   `Matrix.not_isNonnegSpectrumRealizable_neg_two_one`,
   `Matrix.not_exists_isPerronRootMultiset_neg_two_one`
+
+## References
+
+* Alberto Borobia, Roberto Canogar, *A simplification of the C-realizability criterion for the
+  Nonnegative Inverse Eigenvalue Problem for integers*, arXiv:2401.07857 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -69,16 +75,18 @@ theorem exists_charpoly_eq_mul_and_charpoly_add_mul_eq_mul
     (hX : Function.Injective X.mulVecLin) (hAX : A * X = X * D) :
     ∃ Q : K[X], A.charpoly = D.charpoly * Q ∧
       (A + X * C).charpoly = (D + C * X).charpoly * Q := by
-  let j : (κ → K) →ₗ[K] (ι → K) := toLin' X; let W : Submodule K (ι → K) := LinearMap.range j
-  let f₁ : Module.End K (ι → K) := toLin' A; let f₂ : Module.End K (ι → K) := toLin' (A + X * C)
-  let g₁ : Module.End K (κ → K) := toLin' D; let g₂ : Module.End K (κ → K) := toLin' (D + C * X)
-  have hf₁ : f₁ ∘ₗ j = j ∘ₗ g₁ := by rw [← toLin'_mul, ← toLin'_mul, hAX]
+  let j : (κ → K) →ₗ[K] (ι → K) := X.mulVecLin; let W : Submodule K (ι → K) := LinearMap.range j
+  let f₁ : Module.End K (ι → K) := A.mulVecLin
+  let f₂ : Module.End K (ι → K) := (A + X * C).mulVecLin
+  let g₁ : Module.End K (κ → K) := D.mulVecLin
+  let g₂ : Module.End K (κ → K) := (D + C * X).mulVecLin
+  have hf₁ : f₁ ∘ₗ j = j ∘ₗ g₁ := by rw [← mulVecLin_mul, ← mulVecLin_mul, hAX]
   have hf₂ : f₂ ∘ₗ j = j ∘ₗ g₂ := by
-    rw [← toLin'_mul, ← toLin'_mul, Matrix.add_mul, hAX, Matrix.mul_assoc, Matrix.mul_add]
+    rw [← mulVecLin_mul, ← mulVecLin_mul, Matrix.add_mul, hAX, Matrix.mul_assoc, Matrix.mul_add]
   have hW₁ : W ≤ W.comap f₁ := by rintro _ ⟨x, rfl⟩; exact ⟨g₁ x, (DFunLike.congr_fun hf₁ x).symm⟩
   let fQ : Module.End K ((ι → K) ⧸ W) := W.mapQ W f₁ hW₁
   have hQ₂ : W.mkQ ∘ₗ f₂ = fQ ∘ₗ W.mkQ := LinearMap.ext fun u ↦ by
-    have hdiff : f₂ u - f₁ u ∈ W := ⟨toLin' C u, by
+    have hdiff : f₂ u - f₁ u ∈ W := ⟨C.mulVecLin u, by
       change X *ᵥ (C *ᵥ u) = (A + X * C) *ᵥ u - A *ᵥ u
       rw [add_mulVec, add_sub_cancel_left, mulVec_mulVec]⟩
     change W.mkQ (f₂ u) = W.mkQ (f₁ u)
@@ -87,7 +95,7 @@ theorem exists_charpoly_eq_mul_and_charpoly_add_mul_eq_mul
     LinearMap.charpoly_eq_mul_of_exact hX W.mkQ_surjective j.exact_map_mkQ_range hf₁ rfl
   have hcp₂ : f₂.charpoly = g₂.charpoly * fQ.charpoly :=
     LinearMap.charpoly_eq_mul_of_exact hX W.mkQ_surjective j.exact_map_mkQ_range hf₂ hQ₂
-  dsimp only [f₁, f₂, g₁, g₂] at hcp₁ hcp₂; rw [charpoly_toLin', charpoly_toLin'] at hcp₁ hcp₂
+  dsimp only [f₁, f₂, g₁, g₂] at hcp₁ hcp₂; rw [charpoly_mulVecLin, charpoly_mulVecLin] at hcp₁ hcp₂
   exact ⟨fQ.charpoly, hcp₁, hcp₂⟩
 end RadoPerturbation
 
@@ -377,7 +385,8 @@ theorem exists_reducible_nonnegSpectrum_eq_add {n : ℕ} {A : Matrix (Fin n) (Fi
   have hblk : reindex e e A = fromBlocks A₁ 0 B₂₁ A₂ := by
     ext (i | i) (j | j); · rfl
     · simp only [reindex_apply, submatrix_apply, fromBlocks_apply₁₂]
-      exact hcut _ ((Fintype.equivFin ↥s).symm i).2 _ ((Fintype.equivFin ↥sᶜ).symm j).2
+      exact hcut _ ((Fintype.equivFin ↥s).symm i).property _
+          ((Fintype.equivFin ↥sᶜ).symm j).property
     · rfl
     · rfl
   refine ⟨n₁, n₂, A₁, A₂, Fintype.card_pos, Fintype.card_pos, hn_sum,

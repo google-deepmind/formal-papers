@@ -33,6 +33,11 @@ nonincreasing generalized Lyndon factorizations, and the Burcroff–Winsor exten
   `InfiniteWord.IsNonincreasingGenLyndonFact`, `InfiniteWord.BurcroffWinsorConjecture`:
   infinite generalized Lyndon words and suffixes, finite and infinite nonincreasing generalized
   Lyndon factorizations, and the Burcroff–Winsor extension conjecture.
+
+## References
+
+* Amanda Burcroff, Eric Winsor, *Generalized Lyndon Factorizations of Infinite Words*,
+  arXiv:1905.04746 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

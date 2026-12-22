@@ -30,6 +30,9 @@ establishes two fundamental deterministic tools:
 
 * A. Agresti, *Categorical Data Analysis*, 3rd ed., Wiley, 2013, §3.2 and §16.3.
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley, 2006, §11.1.
+* Amadou Diadié Bâ, *Bias-Corrected Estimators for Joint Entropy, Conditional Entropy, and
+  Mutual Information in the Discrete Bivariate Case: Theory and an Application to Motor
+  Insurance*, arXiv:2610.02558 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

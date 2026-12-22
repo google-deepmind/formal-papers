@@ -45,6 +45,8 @@ Euclidean norm, and the $C^1$ cubic Hermite ramp.
   Springer, 2006.
 * P. E. Hartman, *Ordinary Differential Equations*, SIAM, 2002.
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*, AMS, 2012.
+* Pranav Agarwal, Gheorghe Craciun, Abhishek Deshpande, Jiaxin Jin, *Extinction in Reaction
+  Network Models*, arXiv:2601.08801 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

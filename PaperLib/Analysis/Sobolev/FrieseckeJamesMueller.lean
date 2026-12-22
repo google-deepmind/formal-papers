@@ -41,6 +41,11 @@ establishing the sharpness of `IsConnected U` under standard Lean axioms, see
   `GeometricRigidity.exists_uniform_geometricRigidity_vadd_smul`.
 * `GeometricRigidity.exists_geometricRigidity_of_convex`,
   `GeometricRigidity.exists_uniform_geometricRigidity_smul_of_convex`.
+
+## References
+
+* Alexisz Tamás Gaál, *Long range order in a hard disk model in statistical mechanics*,
+  arXiv:1311.5523 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

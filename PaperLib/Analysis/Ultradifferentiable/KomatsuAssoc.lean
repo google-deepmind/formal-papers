@@ -43,6 +43,11 @@ This module extends the factorial-free weight-sequence calculus from
 
 * Mandelbrojt (1952), Ch. I, 1.8.III; Komatsu (1973), (3.1), (3.11), Prop. 3.2.
 * Braun–Meise–Taylor (1990); Rainer–Schindl (2014), Sect. 4–5.
+
+## References
+
+* Gerhard Schindl, *On equivalent reformulations of condition derivation closedness*,
+  arXiv:2610.06868 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set Topology

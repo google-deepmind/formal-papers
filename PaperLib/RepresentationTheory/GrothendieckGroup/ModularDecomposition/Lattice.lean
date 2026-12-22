@@ -307,13 +307,13 @@ private lemma modRedK0_subrepresentation_of_smul_top_le
   have hιq : Exact ι q := fun x ↦ by
     have hqx : q x = Submodule.Quotient.mk (p := N.toSubmodule) x := rfl
     rw [hqx, Submodule.Quotient.mk_eq_zero, Set.mem_range, N.coe_subtype]
-    exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+    exact ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
   have hsix := modRedK0_six_term hπ_surj hπ_ker hϖ hιq hι hq
   have htors (M : Type u) [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M] :
       Subsingleton (Submodule.torsionBy R M ϖ) :=
     ⟨fun a b ↦ Subtype.ext <| smul_right_injective M hϖ.ne_zero
-      (((Submodule.mem_torsionBy_iff _ _).mp a.2).trans
-        ((Submodule.mem_torsionBy_iff _ _).mp b.2).symm)⟩
+      (((Submodule.mem_torsionBy_iff _ _).mp a.property).trans
+        ((Submodule.mem_torsionBy_iff _ _).mp b.property).symm)⟩
   have hW_tors : Subsingleton (Submodule.torsionBy R W ϖ) := htors W
   have hN_tors : Subsingleton (Submodule.torsionBy R N.toSubmodule ϖ) := htors N.toSubmodule
   have hQ_ann : ∀ x : Q, ϖ • x = 0 := fun x ↦ by
@@ -377,7 +377,7 @@ private lemma modRedK0_subrepresentation_of_pow_smul_top_le
       intro x hx
       obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists x (ϖ ^ n) ⊤).mp hx
       change ϖ ^ n • (y : W) ∈ M.toSubmodule
-      rcases Submodule.mem_sup.mp y.2 with ⟨a, ha, b, hb, hab⟩
+      rcases Submodule.mem_sup.mp y.property with ⟨a, ha, b, hb, hab⟩
       rw [← hab, smul_add]
       refine add_mem (M.toSubmodule.smul_mem _ ha) ?_
       obtain ⟨c, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists b ϖ ⊤).mp hb
@@ -386,8 +386,8 @@ private lemma modRedK0_subrepresentation_of_pow_smul_top_le
     have hle_N : M.toSubmodule ≤ Nsub := le_sup_left
     have hMN_equiv : M_in_N.toRepresentation.Equiv M.toRepresentation :=
       { toLinearEquiv :=
-          { toFun := fun x ↦ ⟨(x.1 : W), x.2⟩
-            invFun := fun y ↦ ⟨⟨(y : W), hle_N y.2⟩, y.2⟩
+          { toFun := fun x ↦ ⟨(x.val : W), x.property⟩
+            invFun := fun y ↦ ⟨⟨(y : W), hle_N y.property⟩, y.property⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl
             map_add' := fun _ _ ↦ rfl

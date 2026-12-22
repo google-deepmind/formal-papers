@@ -45,6 +45,11 @@ Hausdorff smooth Riemannian manifold `(M, g)`:
   `τ`-even subspace on `OrientationCoverWithMetric I M`.
 * `TauCeti.Manifold.exists_infinite_orthogonal_oddHodgeL2`: infinite-dimensionality of the
   `τ`-odd `L²` subspace.
+
+## References
+
+* Yuval Zelig, Shai Dekel, *Numerical Methods For PDEs Over Manifolds Using Spectral Physics
+  Informed Neural Networks*, arXiv:2302.05322 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,29 +105,8 @@ theorem isCompactOperator_codRestrict_of_isClosed
     [NormedAddCommGroup H'] [NormedSpace ℝ H']
     {K : Submodule ℝ H'} (hK : IsClosed (K : Set H'))
     {T : V' →L[ℝ] H'} (hT : IsCompactOperator T) (hmem : ∀ v, T v ∈ K) :
-    IsCompactOperator (T.codRestrict K hmem) := by
-  have hT_lin : ∀ r : ℝ, 0 < r → IsCompact (closure (T '' Metric.closedBall 0 r)) :=
-    fun r hr ↦ (isCompactOperator_iff_isCompact_closure_image_closedBall (T : V' →ₗ[ℝ] H') hr).mp
-      hT
-  exact (isCompactOperator_iff_isCompact_closure_image_closedBall
-    ((T.codRestrict K hmem).toLinearMap) zero_lt_one).mpr <| by
-    have hc := hT_lin 1 zero_lt_one
-    have himg : K.subtypeL '' (closure ((T.codRestrict K hmem) '' Metric.closedBall 0 1)) ⊆
-        closure (T '' Metric.closedBall 0 1) := by
-      rintro _ ⟨⟨y, hyK⟩, hycl, rfl⟩
-      rw [Metric.mem_closure_iff] at hycl ⊢
-      intro ε hε
-      obtain ⟨⟨z, hzK⟩, ⟨v, hv, hzv⟩, hdist⟩ := hycl ε hε
-      refine ⟨T v, ⟨v, hv, rfl⟩, ?_⟩
-      change dist y (T v) < ε
-      have hzv' : z = T v := (congrArg Subtype.val hzv).symm
-      rw [← hzv']
-      exact hdist
-    have hcomp_img :
-        IsCompact (K.subtypeL '' closure ((T.codRestrict K hmem) '' Metric.closedBall 0 1)) :=
-      hc.of_isClosed_subset
-        (hK.isClosedEmbedding_subtypeVal.isClosedMap _ isClosed_closure) himg
-    exact hK.isClosedEmbedding_subtypeVal.isInducing.isCompact_iff.mpr hcomp_img
+    IsCompactOperator (T.codRestrict K hmem) :=
+  hT.codRestrict hmem hK
 
 /-- Combine Hilbert bases on two orthogonal closed complementary submodules into a Hilbert basis
 indexed by `s₁ ⊕ s₂`. -/
@@ -142,10 +126,10 @@ theorem hilbertBasis_sum_orthogonal_submodules
     · simp only [v, Sum.elim_inl, Sum.inl.injEq]
       exact orthonormal_iff_ite.mp b₁.orthonormal i₁ i₂
     · simp only [v, Sum.elim_inl, Sum.elim_inr, reduceCtorEq, ↓reduceIte]
-      exact horth (b₁ i₁) (b₁ i₁).2 (b₂ j₂) (b₂ j₂).2
+      exact horth (b₁ i₁) (b₁ i₁).property (b₂ j₂) (b₂ j₂).property
     · simp only [v, Sum.elim_inr, Sum.elim_inl, reduceCtorEq, ↓reduceIte]
       rw [real_inner_comm]
-      exact horth (b₁ i₂) (b₁ i₂).2 (b₂ j₁) (b₂ j₁).2
+      exact horth (b₁ i₂) (b₁ i₂).property (b₂ j₁) (b₂ j₁).property
     · simp only [v, Sum.elim_inr, Sum.inr.injEq]
       exact orthonormal_iff_ite.mp b₂.orthonormal j₁ j₂
   have hv_bot : (Submodule.span ℝ (Set.range v))ᗮ = ⊥ := by
@@ -159,7 +143,7 @@ theorem hilbertBasis_sum_orthogonal_submodules
         have hi := (Submodule.mem_orthogonal _ (x₁ + x₂)).mp hx (v (Sum.inl i))
           (Submodule.subset_span ⟨_, rfl⟩)
         simp only [v, Sum.elim_inl, inner_add_right] at hi
-        have ho : ⟪(b₁ i : X), x₂⟫_ℝ = 0 := horth (b₁ i) (b₁ i).2 x₂ hx₂
+        have ho : ⟪(b₁ i : X), x₂⟫_ℝ = 0 := horth (b₁ i) (b₁ i).property x₂ hx₂
         rw [ho, add_zero] at hi
         exact hi
       have hsum0 : (fun i : s₁ ↦ b₁.repr ⟨x₁, hx₁⟩ i • b₁ i) = 0 :=
@@ -174,7 +158,7 @@ theorem hilbertBasis_sum_orthogonal_submodules
           (Submodule.subset_span ⟨_, rfl⟩)
         simp only [v, Sum.elim_inr, inner_add_right] at hj
         have ho : ⟪(b₂ j : X), x₁⟫_ℝ = 0 := by
-          rw [real_inner_comm]; exact horth x₁ hx₁ (b₂ j) (b₂ j).2
+          rw [real_inner_comm]; exact horth x₁ hx₁ (b₂ j) (b₂ j).property
         rw [ho, zero_add] at hj
         exact hj
       have hsum0 : (fun j : s₂ ↦ b₂.repr ⟨x₂, hx₂⟩ j • b₂ j) = 0 :=
@@ -203,41 +187,40 @@ def deckZeroForm :
     SmoothForm I (OrientationCoverWithMetric I M) ℝ 0 →ₗ[ℝ]
       SmoothForm I (OrientationCoverWithMetric I M) ℝ 0 where
   toFun α := SmoothForm.ofFunction
-    ⟨fun y ↦ α.1 (orientationCoverDeckIsometry I M y) 0,
-      (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)).comp
+    ⟨fun y ↦ α.val (orientationCoverDeckIsometry I M y) 0,
+      (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)).comp
         (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff⟩
   map_add' α β := by
     refine SmoothBundleForm.ext fun y v ↦ ?_
     rw [Subsingleton.elim v 0]
     have h1 := congrFun (SmoothForm.ofFunction_apply_zero
       (I := I) (M := OrientationCoverWithMetric I M)
-      ⟨fun z ↦ (α + β).1 (orientationCoverDeckIsometry I M z) 0,
-        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction (α + β).1 ▸
+      ⟨fun z ↦ (α + β).val (orientationCoverDeckIsometry I M z) 0,
+        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction (α + β).val ▸
           (α + β).isSmoothForm)).comp (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff⟩) y
     have h2 := congrFun (SmoothForm.ofFunction_apply_zero
       (I := I) (M := OrientationCoverWithMetric I M)
-      ⟨fun z ↦ α.1 (orientationCoverDeckIsometry I M z) 0,
-        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)).comp
+      ⟨fun z ↦ α.val (orientationCoverDeckIsometry I M z) 0,
+        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)).comp
           (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff⟩) y
     have h3 := congrFun (SmoothForm.ofFunction_apply_zero
       (I := I) (M := OrientationCoverWithMetric I M)
-      ⟨fun z ↦ β.1 (orientationCoverDeckIsometry I M z) 0,
-        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction β.1 ▸ β.isSmoothForm)).comp
+      ⟨fun z ↦ β.val (orientationCoverDeckIsometry I M z) 0,
+        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction β.val ▸ β.isSmoothForm)).comp
           (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff⟩) y
     exact h1.trans (congrArg₂ (· + ·) h2.symm h3.symm)
   map_smul' r α := by
     refine SmoothBundleForm.ext fun y v ↦ ?_
     rw [Subsingleton.elim v 0]
-    let g : OrientationCoverWithMetric I M → ℝ := fun z ↦ r * α.1 z 0
+    let g : OrientationCoverWithMetric I M → ℝ := fun z ↦ r * α.val z 0
     have hg : ContMDiff I 𝓘(ℝ) ∞ g := contMDiff_const.mul
-      (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm))
+      (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm))
     let f : OrientationCoverWithMetric I M → ℝ :=
-      fun z ↦ (r • α).1 (orientationCoverDeckIsometry I M z) 0
+      fun z ↦ (r • α).val (orientationCoverDeckIsometry I M z) 0
     have hf : ContMDiff I 𝓘(ℝ) ∞ f := by
-      have hfg : f = fun z ↦ r * α.1 ((orientationCoverDeckIsometry I M).toDiffeomorph z) 0 :=
+      have hfg : f = fun z ↦ r * α.val ((orientationCoverDeckIsometry I M).toDiffeomorph z) 0 :=
         funext fun z ↦ by
-          simp only [f, Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
-            smul_eq_mul]
+          simp only [f, Submodule.coe_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
           rfl
       rw [hfg]
       exact hg.comp (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff
@@ -245,8 +228,8 @@ def deckZeroForm :
       (I := I) (M := OrientationCoverWithMetric I M) ⟨f, hf⟩) y
     have h2 := congrFun (SmoothForm.ofFunction_apply_zero
       (I := I) (M := OrientationCoverWithMetric I M)
-      ⟨fun z ↦ α.1 (orientationCoverDeckIsometry I M z) 0,
-        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)).comp
+      ⟨fun z ↦ α.val (orientationCoverDeckIsometry I M z) 0,
+        (isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)).comp
           (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff⟩) y
     exact h1.trans (congrArg (r * ·) h2.symm)
 
@@ -256,13 +239,13 @@ variable {I M}
 @[simp]
 theorem deckZeroForm_apply (α : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0)
     (y : OrientationCoverWithMetric I M) (v : Fin 0 → TangentSpace I y) :
-    (deckZeroForm I M α).1 y v = α.1 (orientationCoverDeckIsometry I M y) 0 := by
+    (deckZeroForm I M α).val y v = α.val (orientationCoverDeckIsometry I M y) 0 := by
   rw [Subsingleton.elim v 0]
   exact congrFun (SmoothForm.ofFunction_apply_zero _) y
 
 theorem deckZeroForm_apply_zero (α : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0)
     (y : OrientationCoverWithMetric I M) :
-    (deckZeroForm I M α).1 y 0 = α.1 (orientationCoverDeckIsometry I M y) 0 :=
+    (deckZeroForm I M α).val y 0 = α.val (orientationCoverDeckIsometry I M y) 0 :=
   deckZeroForm_apply α y 0
 
 theorem deckZeroForm_deckZeroForm (α : SmoothForm I (OrientationCoverWithMetric I M) ℝ 0) :
@@ -296,7 +279,7 @@ private lemma hodgeInner_deckZeroForm
   rw [hodgeInner_zero_eq_integral, hodgeInner_zero_eq_integral]
   simp_rw [deckZeroForm_apply_zero]
   exact τ.measurePreserving_riemannianVolume.integral_comp
-    τ.toDiffeomorph.toHomeomorph.measurableEmbedding (fun z ↦ α.1 z 0 * β.1 z 0)
+    τ.toDiffeomorph.toHomeomorph.measurableEmbedding (fun z ↦ α.val z 0 * β.val z 0)
 
 omit [T2Space M] [CompactSpace M] [I.Boundaryless] [MeasurableSpace M] [BorelSpace M]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
@@ -309,9 +292,9 @@ private lemma hodgeLaplacian_deckZeroForm
   let oW := orientationCoverOrientation I M
   let τ := orientationCoverDeckIsometry I M
   have hiso : IsLocalRiemannianIsometry I I τ := τ.isLocalRiemannianIsometry
-  let f : W → ℝ := fun z ↦ α.1 z 0
+  let f : W → ℝ := fun z ↦ α.val z 0
   have hf_sm : ContMDiff I 𝓘(ℝ) ∞ f :=
-    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)
+    isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)
   refine SmoothBundleForm.ext fun y v ↦ ?_
   rw [Subsingleton.elim v 0]
   have h1 := congrFun (SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami oW h0m
@@ -514,7 +497,7 @@ theorem pullbackLpToHodgeL2_toLp_ofSmooth [NeZero (Module.finrank ℝ E)]
     (h0m : 0 + Module.finrank ℝ E = Module.finrank ℝ E)
     (f : C^∞⟮I, M; ℝ⟯) :
     pullbackLpToHodgeL2 I M h0m
-        (ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (f : C(M, ℝ))) =
+        (ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass f)) =
       toH (orientationCoverOrientation I M) h0m
         (SmoothForm.ofFunction
           (f.comp ⟨orientationCoverProj I M, contMDiff_orientationCoverProj I M⟩)) := by
@@ -549,19 +532,22 @@ private lemma deckHodgeL2_symm_toLp [NeZero (Module.finrank ℝ E)]
   have hδ_pos : 0 < δ := div_pos hε (by positivity)
   obtain ⟨g, hg, _⟩ := h.continuous.exists_contMDiff_approx I (⊤ : ℕ∞) continuous_const
     (fun _ ↦ hδ_pos)
-  have hgh_norm : ‖h - (g : C(W, ℝ))‖ ≤ δ :=
+  let gC : C(W, ℝ) := ContinuousMap.ofClass g
+  have hgh_norm : ‖h - gC‖ ≤ δ :=
     (ContinuousMap.norm_le _ hδ_pos.le).mpr fun y ↦ by
-      rw [ContinuousMap.sub_apply, ← dist_eq_norm, dist_comm]
+      rw [sub_apply, ← dist_eq_norm, dist_comm]
       exact (hg y).le
   let gτ_sm : C^∞⟮I, W; ℝ⟯ :=
     g.comp ⟨orientationCoverDeckIsometry I M,
       (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff⟩
-  let gτ : C(W, ℝ) := (gτ_sm : C(W, ℝ))
+  let gτ : C(W, ℝ) := ContinuousMap.ofClass gτ_sm
   have hgτ_norm : ‖gτ - hτ‖ ≤ δ :=
-    (ContinuousMap.norm_le _ hδ_pos.le).mpr fun y ↦ (hg (orientationCoverDeckIsometry I M y)).le
-  have hsm_eq : deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W (g : C(W, ℝ)))) =
+    (ContinuousMap.norm_le _ hδ_pos.le).mpr fun y ↦ by
+      rw [sub_apply, ← dist_eq_norm]
+      exact (hg (orientationCoverDeckIsometry I M y)).le
+  have hsm_eq : deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W gC)) =
       (hodgeL2ZeroEquivLp oW h0m).symm (T_W gτ) := by
-    dsimp only [T_W, gτ]
+    dsimp only [T_W, gC, gτ]
     rw [← hodgeL2ZeroEquivLp_toH_ofFunction oW h0m g,
       ← hodgeL2ZeroEquivLp_toH_ofFunction oW h0m gτ_sm,
       (hodgeL2ZeroEquivLp oW h0m).symm_apply_apply,
@@ -573,14 +559,14 @@ private lemma deckHodgeL2_symm_toLp [NeZero (Module.finrank ℝ E)]
     have hR := congrFun (SmoothForm.ofFunction_apply_zero gτ_sm) y
     exact hL.trans hR.symm
   have hdiff1 : ‖deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W h)) -
-      deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W (g : C(W, ℝ))))‖ < ε / 2 := by
+      deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W gC))‖ < ε / 2 := by
     rw [← map_sub, ← map_sub, (deckHodgeL2 I M h0m).norm_map,
       (hodgeL2ZeroEquivLp oW h0m).symm.norm_map, ← map_sub]
-    calc ‖T_W (h - (g : C(W, ℝ)))‖ ≤ ‖T_W‖ * ‖h - (g : C(W, ℝ))‖ := T_W.le_opNorm _
+    calc ‖T_W (h - gC)‖ ≤ ‖T_W‖ * ‖h - gC‖ := T_W.le_opNorm _
       _ ≤ ‖T_W‖ * δ := mul_le_mul_of_nonneg_left hgh_norm (norm_nonneg T_W)
       _ < (‖T_W‖ + 1) * δ := mul_lt_mul_of_pos_right (lt_add_one ‖T_W‖) hδ_pos
       _ = ε / 2 := by dsimp [δ]; field_simp
-  have hdiff2 : ‖deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W (g : C(W, ℝ)))) -
+  have hdiff2 : ‖deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W gC)) -
       (hodgeL2ZeroEquivLp oW h0m).symm (T_W hτ)‖ < ε / 2 := by
     rw [hsm_eq, ← map_sub, (hodgeL2ZeroEquivLp oW h0m).symm.norm_map, ← map_sub]
     calc ‖T_W (gτ - hτ)‖ ≤ ‖T_W‖ * ‖gτ - hτ‖ := T_W.le_opNorm _
@@ -589,7 +575,7 @@ private lemma deckHodgeL2_symm_toLp [NeZero (Module.finrank ℝ E)]
       _ = ε / 2 := by dsimp [δ]; field_simp
   have htri := norm_sub_le_norm_sub_add_norm_sub
     (deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W h)))
-    (deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W (g : C(W, ℝ)))))
+    (deckHodgeL2 I M h0m ((hodgeL2ZeroEquivLp oW h0m).symm (T_W gC)))
     ((hodgeL2ZeroEquivLp oW h0m).symm (T_W hτ))
   exact le_of_lt (htri.trans_lt ((add_lt_add hdiff1 hdiff2).trans_eq (add_halves ε)))
 
@@ -669,11 +655,11 @@ def lpEquivEvenHodgeL2 [NeZero (Module.finrank ℝ E)]
     refine (hdense_P.mono ?_).closure_eq
     rintro _ ⟨α, rfl⟩
     let fW : W → ℝ := fun y ↦
-      (1 / 2 : ℝ) * (α.1 y 0 + α.1 (orientationCoverDeckIsometry I M y) 0)
+      (1 / 2 : ℝ) * (α.val y 0 + α.val (orientationCoverDeckIsometry I M y) 0)
     have hfW_sm : ContMDiff I 𝓘(ℝ) ∞ fW :=
       contMDiff_const.mul ((isSmoothForm_ofFunction_iff.1
-        (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)).add
-        ((isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.1 ▸ α.isSmoothForm)).comp
+        (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)).add
+        ((isSmoothForm_ofFunction_iff.1 (RoughForm.eq_ofFunction α.val ▸ α.isSmoothForm)).comp
           (orientationCoverDeckIsometry I M).toDiffeomorph.contMDiff))
     have hfW_deck : ∀ y : W, fW (orientationCoverDeckIsometry I M y) = fW y := fun y ↦ by
       dsimp only [fW]
@@ -713,10 +699,10 @@ def lpEquivEvenHodgeL2 [NeZero (Module.finrank ℝ E)]
       change fM z = fW (s z)
       rw [← hfM_comp (s z), hpi_s]
     let gM : C^∞⟮I, M; ℝ⟯ := ⟨fM, hfM_sm⟩
-    refine ⟨Real.sqrt 2 • ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (gM : C(M, ℝ)),
-      Subtype.ext ?_⟩
+    refine ⟨Real.sqrt 2 • ContinuousMap.toLp 2 (riemannianVolume I M) ℝ
+        (ContinuousMap.ofClass gM), Subtype.ext ?_⟩
     change c • pullbackLpToHodgeL2 I M h0m
-        (Real.sqrt 2 • ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (gM : C(M, ℝ))) =
+        (Real.sqrt 2 • ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass gM)) =
       (1 / 2 : ℝ) • (toH oW h0m α + deckHodgeL2 I M h0m (toH oW h0m α))
     rw [map_smul, smul_smul, inv_mul_cancel₀ (Real.sqrt_ne_zero'.mpr zero_lt_two), one_smul,
       pullbackLpToHodgeL2_toLp_ofSmooth, deckHodgeL2_toH, ← map_add, ← map_smul]
@@ -724,13 +710,12 @@ def lpEquivEvenHodgeL2 [NeZero (Module.finrank ℝ E)]
     refine SmoothBundleForm.ext fun y v ↦ ?_
     rw [Subsingleton.elim v 0]
     let projMap : C^∞⟮I, W; I, M⟯ := ⟨proj, contMDiff_orientationCoverProj I M⟩
-    have hL : (SmoothForm.ofFunction (gM.comp projMap)).1 y 0 = fM (proj y) :=
+    have hL : (SmoothForm.ofFunction (gM.comp projMap)).val y 0 = fM (proj y) :=
       congrFun (SmoothForm.ofFunction_apply_zero (gM.comp projMap)) y
-    change (SmoothForm.ofFunction (gM.comp projMap)).1 y 0 = _
+    change (SmoothForm.ofFunction (gM.comp projMap)).val y 0 = _
     rw [hL, hfM_comp]
-    simp only [fW, Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
-      Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply,
-      deckZeroForm_apply_zero, smul_eq_mul]
+    simp only [fW, Submodule.coe_smul, Pi.smul_apply, smul_apply, Submodule.coe_add, Pi.add_apply,
+      add_apply, deckZeroForm_apply_zero, smul_eq_mul]
   { toLinearEquiv := LinearEquiv.ofBijective F.toLinearMap ⟨Fli.injective, hF_surj⟩
     norm_map' := hF_norm }
 
@@ -791,12 +776,12 @@ theorem exists_infinite_orthogonal_oddHodgeL2 [Nonempty M]
         SmoothForm.ofFunction (h k) = 0 := by
       refine SmoothBundleForm.ext fun y v ↦ ?_
       rw [Subsingleton.elim v 0]
-      change (deckZeroForm I M (SmoothForm.ofFunction (h k))).1 y 0 +
-          (SmoothForm.ofFunction (h k)).1 y 0 = 0
+      change (deckZeroForm I M (SmoothForm.ofFunction (h k))).val y 0 +
+          (SmoothForm.ofFunction (h k)).val y 0 = 0
       rw [deckZeroForm_apply_zero]
-      have ha : (SmoothForm.ofFunction (h k)).1 (τ y) 0 = g k (τ y) - g k (τ (τ y)) :=
+      have ha : (SmoothForm.ofFunction (h k)).val (τ y) 0 = g k (τ y) - g k (τ (τ y)) :=
         congrFun (SmoothForm.ofFunction_apply_zero (h k)) (τ y)
-      have hb : (SmoothForm.ofFunction (h k)).1 y 0 = g k y - g k (τ y) :=
+      have hb : (SmoothForm.ofFunction (h k)).val y 0 = g k y - g k (τ y) :=
         congrFun (SmoothForm.ofFunction_apply_zero (h k)) y
       rw [ha, hb, orientationCoverDeckIsometry_involutive]
       ring
@@ -807,9 +792,9 @@ theorem exists_infinite_orthogonal_oddHodgeL2 [Nonempty M]
       toH oW h0m (SmoothForm.ofFunction (h k))⟫_ℝ = 0
     rw [inner_toH, hodgeInner_zero_eq_integral]
     refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun y ↦ ?_)
-    have ha : (SmoothForm.ofFunction (h j)).1 y 0 = g j y - g j (τ y) :=
+    have ha : (SmoothForm.ofFunction (h j)).val y 0 = g j y - g j (τ y) :=
       congrFun (SmoothForm.ofFunction_apply_zero (h j)) y
-    have hb : (SmoothForm.ofFunction (h k)).1 y 0 = g k y - g k (τ y) :=
+    have hb : (SmoothForm.ofFunction (h k)).val y 0 = g k y - g k (τ y) :=
       congrFun (SmoothForm.ofFunction_apply_zero (h k)) y
     dsimp only
     rw [ha, hb]

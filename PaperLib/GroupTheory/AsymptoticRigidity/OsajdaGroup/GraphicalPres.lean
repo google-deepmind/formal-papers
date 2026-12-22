@@ -150,22 +150,22 @@ theorem walkWord_def {V S : Type*} (lbl : V → V → S × Bool) {L : ℕ} (p : 
 
 /-- Reverse of a walk `p : Fin (L + 1) → V`. -/
 def walkRev {V : Type*} {L : ℕ} (p : Fin (L + 1) → V) : Fin (L + 1) → V :=
-  fun i ↦ p ⟨L - i.1, by omega⟩
+  fun i ↦ p ⟨L - i.val, by omega⟩
 
 /-- Definitional unfolding of `Group.walkRev`. -/
 theorem walkRev_apply {V : Type*} {L : ℕ} (p : Fin (L + 1) → V) (i : Fin (L + 1)) :
-    walkRev p i = p ⟨L - i.1, by omega⟩ := rfl
+    walkRev p i = p ⟨L - i.val, by omega⟩ := rfl
 
 /-- Reversing a walk in a symmetric graph yields a walk. -/
 theorem isGraphWalk_walkRev {V : Type*} {adj : V → V → Prop} (hsym : ∀ u v, adj u v → adj v u)
     {L : ℕ} {p : Fin (L + 1) → V} (hp : IsGraphWalk adj p) :
     IsGraphWalk adj (walkRev p) := by
   intro i
-  have h1 := hp ⟨L - 1 - i.1, by omega⟩
-  have heq1 : (⟨L - 1 - i.1, by omega⟩ : Fin L).castSucc =
-      (⟨L - (i.1 + 1), by omega⟩ : Fin (L + 1)) :=
+  have h1 := hp ⟨L - 1 - i.val, by omega⟩
+  have heq1 : (⟨L - 1 - i.val, by omega⟩ : Fin L).castSucc =
+      (⟨L - (i.val + 1), by omega⟩ : Fin (L + 1)) :=
     Fin.ext (by simp; omega)
-  have heq2 : (⟨L - 1 - i.1, by omega⟩ : Fin L).succ = (⟨L - i.1, by omega⟩ : Fin (L + 1)) :=
+  have heq2 : (⟨L - 1 - i.val, by omega⟩ : Fin L).succ = (⟨L - i.val, by omega⟩ : Fin (L + 1)) :=
     Fin.ext (by simp; omega)
   rw [heq1, heq2] at h1
   exact hsym _ _ h1
@@ -196,7 +196,7 @@ theorem walkWord_walkRev {V S : Type*} {adj : V → V → Prop} {lbl : V → V �
 /-- Concatenation of two walks `p₁` (length `L₁`) and `p₂` (length `L₂`). -/
 def walkAppend {V : Type*} {L₁ L₂ : ℕ} (p₁ : Fin (L₁ + 1) → V) (p₂ : Fin (L₂ + 1) → V) :
     Fin (L₁ + L₂ + 1) → V :=
-  fun i ↦ if h : i.1 ≤ L₁ then p₁ ⟨i.1, by omega⟩ else p₂ ⟨i.1 - L₁, by omega⟩
+  fun i ↦ if h : i.val ≤ L₁ then p₁ ⟨i.val, by omega⟩ else p₂ ⟨i.val - L₁, by omega⟩
 
 /-- Concatenation of compatible walks is a walk. -/
 theorem isGraphWalk_walkAppend {V : Type*} {adj : V → V → Prop} {L₁ L₂ : ℕ}
@@ -206,30 +206,30 @@ theorem isGraphWalk_walkAppend {V : Type*} {adj : V → V → Prop} {L₁ L₂ :
     IsGraphWalk adj (walkAppend p₁ p₂) := by
   intro i
   dsimp only [walkAppend]
-  by_cases h1 : i.1 < L₁
-  · have h2 : i.1 ≤ L₁ := by omega
-    have h3 : i.1 + 1 ≤ L₁ := by omega
+  by_cases h1 : i.val < L₁
+  · have h2 : i.val ≤ L₁ := by omega
+    have h3 : i.val + 1 ≤ L₁ := by omega
     simp only [Fin.val_castSucc, Fin.val_succ, h2, h3, ↓reduceDIte]
-    exact hp₁ ⟨i.1, h1⟩
-  · have h3 : ¬ (i.1 + 1 ≤ L₁) := by omega
+    exact hp₁ ⟨i.val, h1⟩
+  · have h3 : ¬ (i.val + 1 ≤ L₁) := by omega
     simp only [Fin.val_castSucc, Fin.val_succ, h3, ↓reduceDIte]
-    by_cases h2 : i.1 ≤ L₁
-    · have heq : i.1 = L₁ := by omega
+    by_cases h2 : i.val ≤ L₁
+    · have heq : i.val = L₁ := by omega
       simp only [h2, ↓reduceDIte]
-      have hstart : p₁ ⟨i.1, by omega⟩ = p₂ ⟨0, by omega⟩ := by
+      have hstart : p₁ ⟨i.val, by omega⟩ = p₂ ⟨0, by omega⟩ := by
         simpa [Fin.last, heq] using hmatch
       rw [hstart]
       have hstep := hp₂ ⟨0, by omega⟩
-      have hidx : (⟨i.1 + 1 - L₁, by omega⟩ : Fin (L₂ + 1)) = (⟨0, by omega⟩ : Fin L₂).succ :=
+      have hidx : (⟨i.val + 1 - L₁, by omega⟩ : Fin (L₂ + 1)) = (⟨0, by omega⟩ : Fin L₂).succ :=
         Fin.ext (by simp; omega)
       rw [hidx]
       exact hstep
     · simp only [h2, ↓reduceDIte]
-      have hstep := hp₂ ⟨i.1 - L₁, by omega⟩
-      have hidx1 : (⟨i.1 - L₁, by omega⟩ : Fin (L₂ + 1)) =
-          (⟨i.1 - L₁, by omega⟩ : Fin L₂).castSucc := Fin.ext rfl
-      have hidx2 : (⟨i.1 + 1 - L₁, by omega⟩ : Fin (L₂ + 1)) =
-          (⟨i.1 - L₁, by omega⟩ : Fin L₂).succ := Fin.ext (by simp; omega)
+      have hstep := hp₂ ⟨i.val - L₁, by omega⟩
+      have hidx1 : (⟨i.val - L₁, by omega⟩ : Fin (L₂ + 1)) =
+          (⟨i.val - L₁, by omega⟩ : Fin L₂).castSucc := Fin.ext rfl
+      have hidx2 : (⟨i.val + 1 - L₁, by omega⟩ : Fin (L₂ + 1)) =
+          (⟨i.val - L₁, by omega⟩ : Fin L₂).succ := Fin.ext (by simp; omega)
       rw [hidx1, hidx2]
       exact hstep
 
@@ -263,14 +263,14 @@ theorem walkWord_walkAppend {V S : Type*} (lbl : V → V → S × Bool) {L₁ L�
 /-- Subwalk of `p : Fin (L + 1) → V` starting at index `a` of length `m` (`a + m ≤ L`). -/
 def walkSub {V : Type*} {L : ℕ} (p : Fin (L + 1) → V) (a m : ℕ) (h : a + m ≤ L) :
     Fin (m + 1) → V :=
-  fun i ↦ p ⟨a + i.1, by omega⟩
+  fun i ↦ p ⟨a + i.val, by omega⟩
 
 /-- A subwalk of a walk is a walk. -/
 theorem isGraphWalk_walkSub {V : Type*} {adj : V → V → Prop} {L : ℕ}
     {p : Fin (L + 1) → V} (hp : IsGraphWalk adj p) (a m : ℕ) (h : a + m ≤ L) :
     IsGraphWalk adj (walkSub p a m h) := by
   intro i
-  have hstep := hp ⟨a + i.1, by omega⟩
+  have hstep := hp ⟨a + i.val, by omega⟩
   simpa [walkSub, Fin.castSucc_mk, Fin.succ_mk, Nat.add_assoc] using hstep
 
 /-- A subwalk of a reduced walk is reduced. -/
@@ -302,15 +302,15 @@ theorem girth_lt_of_reduced_closed_walk {V : Type*} {adj : V → V → Prop}
     · by_contra hle
       push Not at hle
       refine hgirth L (fun i : Fin L ↦ p i.castSucc) hL3 hle hsimple (fun i ↦ ?_)
-      by_cases hlast : i.1 + 1 < L
-      · have hmod : (i.1 + 1) % L = i.1 + 1 := Nat.mod_eq_of_lt hlast
+      by_cases hlast : i.val + 1 < L
+      · have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlast
         have hstep := hwalk i
-        have hidx : (⟨(i.1 + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L).castSucc = i.succ := by
+        have hidx : (⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L).castSucc = i.succ := by
           apply Fin.ext; simp [hmod]
         rw [hidx]
         exact hstep
-      · have heq : i.1 + 1 = L := by omega
-        have hmod : (i.1 + 1) % L = 0 := by rw [heq, Nat.mod_self]
+      · have heq : i.val + 1 = L := by omega
+        have hmod : (i.val + 1) % L = 0 := by rw [heq, Nat.mod_self]
         have hstep := hwalk i
         have hsucc : p i.succ = p 0 := by
           have : i.succ = Fin.last L := Fin.ext (by simp [Fin.last, heq])
@@ -319,22 +319,22 @@ theorem girth_lt_of_reduced_closed_walk {V : Type*} {adj : V → V → Prop}
     · rw [Function.Injective] at hsimple
       push Not at hsimple
       obtain ⟨i, j, hij_eq, hij_ne⟩ := hsimple
-      have hlt_or : i.1 < j.1 ∨ j.1 < i.1 := by
-        have : i.1 ≠ j.1 := fun h ↦ hij_ne (Fin.ext h)
+      have hlt_or : i.val < j.val ∨ j.val < i.val := by
+        have : i.val ≠ j.val := fun h ↦ hij_ne (Fin.ext h)
         omega
-      wlog hlt : i.1 < j.1 generalizing i j
+      wlog hlt : i.val < j.val generalizing i j
       · exact this j i hij_eq.symm hij_ne.symm hlt_or.symm (hlt_or.resolve_left hlt)
-      let m := j.1 - i.1
+      let m := j.val - i.val
       have hm_pos : 0 < m := by omega
       have hm_lt : m < L := by omega
-      let q : Fin (m + 1) → V := walkSub p i.1 m (by omega)
-      have hq_walk : IsGraphWalk adj q := isGraphWalk_walkSub hwalk i.1 m (by omega)
-      have hq_red : IsReducedWalk q := isReducedWalk_walkSub hred i.1 m (by omega)
+      let q : Fin (m + 1) → V := walkSub p i.val m (by omega)
+      have hq_walk : IsGraphWalk adj q := isGraphWalk_walkSub hwalk i.val m (by omega)
+      have hq_red : IsReducedWalk q := isReducedWalk_walkSub hred i.val m (by omega)
       have hq_closed : q 0 = q (Fin.last m) := by
         dsimp only [q, walkSub, Fin.last]
-        have h1 : (⟨i.1 + (0 : Fin (m + 1)).1, by omega⟩ : Fin (L + 1)) = i.castSucc :=
+        have h1 : (⟨i.val + (0 : Fin (m + 1)).val, by omega⟩ : Fin (L + 1)) = i.castSucc :=
           Fin.ext (by simp)
-        have h2 : (⟨i.1 + m, by omega⟩ : Fin (L + 1)) = j.castSucc :=
+        have h2 : (⟨i.val + m, by omega⟩ : Fin (L + 1)) = j.castSucc :=
           Fin.ext (by simp [m]; omega)
         rw [h1, h2]
         exact hij_eq
@@ -349,8 +349,8 @@ theorem exists_walk_of_reflTransGen {V : Type*} {adj : V → V → Prop} {u v : 
     exact ⟨0, fun _ ↦ u, fun i ↦ Fin.elim0 i, rfl, rfl⟩
   | @tail b c _ hbc ih =>
     rcases ih with ⟨L, p, hp, h0, hL⟩
-    let p' : Fin (L + 1 + 1) → V := walkAppend p (fun i : Fin 2 ↦ if i.1 = 0 then b else c)
-    have hstep : IsGraphWalk adj (fun i : Fin 2 ↦ if i.1 = 0 then b else c) := by
+    let p' : Fin (L + 1 + 1) → V := walkAppend p (fun i : Fin 2 ↦ if i.val = 0 then b else c)
+    have hstep : IsGraphWalk adj (fun i : Fin 2 ↦ if i.val = 0 then b else c) := by
       intro i
       have hi : i = 0 := Subsingleton.elim i 0
       subst hi
@@ -618,7 +618,7 @@ theorem embedVertex_eq_of_walk {r : P.Rel} {v₀ v : P.V r} {L : ℕ} {p : Fin (
 theorem embedVertex_step {r : P.Rel} (v₀ : P.V r) {u v : P.V r} (huv : P.adj r u v) :
     P.embedVertex r v₀ v = P.embedVertex r v₀ u * P.mkQuot (evalLetter (P.lbl r u v)) := by
   obtain ⟨L, p, hp, h0, hL⟩ := exists_walk_of_reflTransGen (P.connected r v₀ u)
-  let edge : Fin 2 → P.V r := fun i ↦ if i.1 = 0 then u else v
+  let edge : Fin 2 → P.V r := fun i ↦ if i.val = 0 then u else v
   have hedge : IsGraphWalk (P.adj r) edge := by
     intro i
     have hi : i = 0 := Subsingleton.elim i 0

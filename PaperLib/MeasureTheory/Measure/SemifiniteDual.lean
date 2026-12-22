@@ -50,6 +50,8 @@ supported on pairwise disjoint measurable sets.
   Vol. I, Ch. 4, doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
 * [W. Rudin, *Real and Complex Analysis*][rudin1987] (1987), McGraw-Hill, Ch. 6,
   ISBN 0-07-100276-6.
+* Ludovick Bouthat, Pierre-Olivier Parisé, *Weighted Hardy Inequalities for Nested Averages*,
+  arXiv:2606.24044 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -412,8 +414,11 @@ private theorem exists_dual_witness_of_one_lt_lt_top
               = (c * w_real ^ (1 - p'.toReal)) * (‖m' x‖ * ‖m' x‖ ^ (p'.toReal - 1)) := by ring
             _ = (r : ℝ) * (w_real ^ (-p'.toReal) * ‖m' x‖ ^ p'.toReal) := by
                 rw [hm_pow, hw_pow, mul_assoc]
-  have hm_mem : MemLp m p' (μ.restrict S) := hw_lt
-  have hφ_mem : MemLp φ p (μ.restrict S) := hφ_norm.trans_lt ENNReal.one_lt_top
+  have hm_mem : MemLp m p' (μ.restrict S) :=
+    (memLp_iff_eLpNorm_of_ne_zero hc.symm.ne_zero).mpr hw_lt
+  have hφ_mem : MemLp φ p (μ.restrict S) :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp1).ne').mpr
+      (hφ_norm.trans_lt ENNReal.one_lt_top)
   have hint : IntegrableOn (fun x ↦ m x * φ x) S μ :=
     hm_mem.integrable_mul hφ_mem
   have hint_eq : ∫ x in S, m x * φ x ∂μ = ((r : ℝ) : 𝕜) := by

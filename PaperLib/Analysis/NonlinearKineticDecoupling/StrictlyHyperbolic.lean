@@ -1273,7 +1273,7 @@ theorem exists_not_isLaxConvexEntropyPairOn :
 
 /-- Positive nontrivial witness for `IsAdmissibleTVTest`. -/
 theorem exists_isAdmissibleTVTest :
-    ∃ φ : {φ : ℝ → EuclideanSpace ℝ (Fin 2) // φ 0 ≠ 0}, IsAdmissibleTVTest φ.1 := by
+    ∃ φ : {φ : ℝ → EuclideanSpace ℝ (Fin 2) // φ 0 ≠ 0}, IsAdmissibleTVTest φ.val := by
   let b : ContDiffBump (0 : ℝ) := ⟨1, 2, zero_lt_one, one_lt_two⟩
   refine ⟨⟨fun x ↦ b x • EuclideanSpace.single (0 : Fin 2) (1 : ℝ), by
       simp [b.one_of_mem_closedBall (Metric.mem_closedBall_self zero_le_one)]⟩,
@@ -1294,7 +1294,7 @@ private lemma integral_contDiffBump_pos_real {c : ℝ} (b : ContDiffBump c) : 0 
 private lemma exists_nonnegSmoothCompactTestOn_integral_fst_lt_zero :
     ∃ φ : {φ : ℝ × ℝ → ℝ // IsNonnegSmoothCompactTestOn (Set.Ioi (0 : ℝ) ×ˢ Set.univ) φ},
       ∫ p in Set.Ioi (0 : ℝ) ×ˢ (Set.univ : Set ℝ),
-        p.1 * deriv (fun t ↦ φ.1 (t, p.2)) p.1 < 0 := by
+        p.1 * deriv (fun t ↦ φ.val (t, p.2)) p.1 < 0 := by
   let bt : ContDiffBump (1 / 2 : ℝ) := ⟨1 / 8, 1 / 4, by positivity, by norm_num⟩
   let bx : ContDiffBump (0 : ℝ) := ⟨1 / 2, 1, by positivity, by norm_num⟩
   have hbt_cd : ContDiff ℝ ∞ (bt : ℝ → ℝ) := bt.contDiff
@@ -1348,7 +1348,7 @@ theorem exists_not_isLaxEntropyBVSolutionOn :
 theorem exists_isIntegrableStatePerturbation :
     ∃ (Ω : Set (EuclideanSpace ℝ (Fin 2)))
       (p : {p : EuclideanSpace ℝ (Fin 2) × (ℝ → EuclideanSpace ℝ (Fin 2)) // p.2 0 ≠ p.1}),
-      IsIntegrableStatePerturbation Ω p.1.1 p.1.2 := by
+      IsIntegrableStatePerturbation Ω p.val.1 p.val.2 := by
   let b : ContDiffBump (0 : ℝ) := ⟨1, 2, zero_lt_one, one_lt_two⟩
   let e0 := EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
   refine ⟨burgersAdvectionDomain, ⟨(-e0, fun x ↦ -e0 - b x • e0), fun h ↦ by
@@ -1372,7 +1372,7 @@ theorem exists_not_isIntegrableStatePerturbation :
 
 private lemma exists_burgersAdvection_isLaxEntropyBVSolutionOn :
     ∃ u : {u : ℝ → ℝ → EuclideanSpace ℝ (Fin 2) // u 0 0 ≠ u 0 2},
-      IsLaxEntropyBVSolutionOn burgersAdvectionDomain burgersAdvectionFlux u.1 := by
+      IsLaxEntropyBVSolutionOn burgersAdvectionDomain burgersAdvectionFlux u.val := by
   let e0 := EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
   let e1 := EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
   let w : ℝ → EuclideanSpace ℝ (Fin 2) := fun s ↦ if s ≤ 0 then -e0 + e1 else -e0
@@ -1446,21 +1446,21 @@ private lemma exists_burgersAdvection_isLaxEntropyBVSolutionOn :
 theorem exists_isLaxEntropyBVSolutionOn :
     ∃ (Ω : Set (EuclideanSpace ℝ (Fin 2))) (F : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
       (u : {u : ℝ → ℝ → EuclideanSpace ℝ (Fin 2) // u 0 0 ≠ u 0 2}),
-      IsLaxEntropyBVSolutionOn Ω F u.1 :=
+      IsLaxEntropyBVSolutionOn Ω F u.val :=
   let ⟨u, hu⟩ := exists_burgersAdvection_isLaxEntropyBVSolutionOn
   ⟨burgersAdvectionDomain, burgersAdvectionFlux, u, hu⟩
 /-- Positive nonconstant witness for `IsWeakConservationSolutionOn`. -/
 theorem exists_isWeakConservationSolutionOn :
     ∃ (F : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2))
       (u : {u : ℝ × ℝ → EuclideanSpace ℝ (Fin 2) // u (0, 0) ≠ u (0, 2)}),
-      IsWeakConservationSolutionOn (Set.Ioi (0 : ℝ) ×ˢ Set.univ) F u.1 :=
+      IsWeakConservationSolutionOn (Set.Ioi (0 : ℝ) ×ˢ Set.univ) F u.val :=
   let ⟨⟨u, hne⟩, hu⟩ := exists_burgersAdvection_isLaxEntropyBVSolutionOn
   ⟨burgersAdvectionFlux, ⟨Function.uncurry u, hne⟩, hu.isWeakConservationSolutionOn⟩
 /-- Positive nonconstant witness for `SatisfiesLaxEntropyIneqOn`. -/
 theorem exists_satisfiesLaxEntropyIneqOn :
     ∃ (η q : EuclideanSpace ℝ (Fin 2) → ℝ)
       (u : {u : ℝ × ℝ → EuclideanSpace ℝ (Fin 2) // u (0, 0) ≠ u (0, 2)}),
-      SatisfiesLaxEntropyIneqOn (Set.Ioi (0 : ℝ) ×ˢ Set.univ) η q u.1 :=
+      SatisfiesLaxEntropyIneqOn (Set.Ioi (0 : ℝ) ×ˢ Set.univ) η q u.val :=
   let ⟨⟨u, hne⟩, hu⟩ := exists_burgersAdvection_isLaxEntropyBVSolutionOn
   ⟨burgersAdvectionEntropy, burgersAdvectionEntropyFlux, ⟨Function.uncurry u, hne⟩,
     hu.satisfiesLaxEntropyIneqOn isLaxConvexEntropyPairOn_burgersAdvection⟩

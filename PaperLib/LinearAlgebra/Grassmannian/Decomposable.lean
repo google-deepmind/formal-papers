@@ -8,8 +8,8 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 import PaperLib.LinearAlgebra.FiniteDimensional.SubspaceCount
-import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.LinearAlgebra.Projectivization.Cardinality
+import TauCeti.LinearAlgebra.ExteriorPower.Decomposable
 
 /-!
 # Decomposable Exterior Vectors, Wedge Annihilators, and Grassmannian Hyperplane Sections
@@ -68,6 +68,11 @@ intersection bounds under standard Lean axioms:
 * `exteriorPower.stdDecomposable24`, `exteriorPower.stdIndecomposable24`,
   `Grassmannian.card_not_wedgeAnnihilates_stdDecomposable24_zmod_two`,
   `Grassmannian.card_not_wedgeAnnihilates_stdIndecomposable24_zmod_two_gt`
+
+## References
+
+* Mrinmoy Datta, Tiasa Dutta, Trygve Johnsen, *Towards the characterization of minimum weight
+  codewords of Schubert codes*, arXiv:2603.14247 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,85 +279,9 @@ private lemma mem_powersetCard_of_repr_ne_zero {r k p : ℕ}
     {s₀ : Set.powersetCard (Fin (r + k)) p} (hs₀ : (b.exteriorPower p).repr z s₀ ≠ 0)
     (j : Fin r) :
     Fin.castAdd k j ∈ s₀.val := by
-  classical
   by_contra hj
-  set idx := Fin.castAdd k j
-  set t : Set.powersetCard (Fin (r + k)) 1 := ⟨{idx}, Finset.card_singleton idx⟩
-  have hbt : b.ExteriorAlgebra t = ExteriorAlgebra.ι K (b idx) := by
-    have hemb : Set.powersetCard.ofFinEmbEquiv.symm t 0 = idx := by
-      have hmem := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem t idx).mpr
-        (Finset.mem_singleton_self idx)
-      rcases hmem with ⟨i, hi⟩
-      fin_cases i
-      exact hi
-    rw [ExteriorAlgebra.basis_eq_coe_basis, basis_apply, ιMulti_family_apply_coe]
-    change ExteriorAlgebra.ιMulti K 1 (b ∘ Set.powersetCard.ofFinEmbEquiv.symm t) = _
-    rw [ExteriorAlgebra.ιMulti_succ_apply]
-    simp [hemb]
-  have hz_sum : (z : ExteriorAlgebra K V) =
-      ∑ s : Set.powersetCard (Fin (r + k)) p,
-        (b.exteriorPower p).repr z s • b.ExteriorAlgebra s := by
-    conv_lhs => rw [← (b.exteriorPower p).sum_repr z]
-    push_cast
-    refine Finset.sum_congr rfl fun s _ ↦ ?_
-    rw [ExteriorAlgebra.basis_eq_coe_basis]
-  have hmul_zero : (z : ExteriorAlgebra K V) * b.ExteriorAlgebra t = 0 := by
-    rw [hbt]
-    exact mem_annihilatorSubspace_iff_mul_ι_eq_zero.mp (hb j)
-  rw [hz_sum, Finset.sum_mul] at hmul_zero
-  let evalAt : ExteriorAlgebra K V →ₗ[K] K :=
-    (Finsupp.lapply (R := K) (insert idx s₀.val)).comp b.ExteriorAlgebra.repr.toLinearMap
-  have hcoord := congr_arg evalAt hmul_zero
-  simp only [evalAt, map_zero, map_sum, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    Finsupp.lapply_apply] at hcoord
-  have hdisj₀ : Disjoint s₀.val t.val := Finset.disjoint_singleton_right.mpr hj
-  have hterm : ∀ s : Set.powersetCard (Fin (r + k)) p,
-      b.ExteriorAlgebra.repr
-        (((b.exteriorPower p).repr z s • b.ExteriorAlgebra s) * b.ExteriorAlgebra t)
-        (insert idx s₀.val) =
-      if s = s₀ then
-        (b.exteriorPower p).repr z s₀ * ((Set.powersetCard.permOfDisjoint hdisj₀).sign : K)
-      else 0 := by
-    intro s
-    rw [smul_mul_assoc, map_smul, Finsupp.smul_apply, smul_eq_mul]
-    by_cases hjs : idx ∈ s.val
-    · have hnd : ¬ Disjoint s.val t.val :=
-        fun hd ↦ Finset.disjoint_singleton_right.mp hd hjs
-      have hs_ne : s ≠ s₀ := fun heq ↦ hj (heq ▸ hjs)
-      rw [ExteriorAlgebra.basis_mul_of_not_disjoint b s t hnd, map_zero, Finsupp.zero_apply,
-        mul_zero]
-      exact (ite_eq_right_iff.mpr fun h ↦ absurd h hs_ne).symm
-    · have hds : Disjoint s.val t.val := Finset.disjoint_singleton_right.mpr hjs
-      rw [ExteriorAlgebra.basis_mul_of_disjoint b s t hds, Units.smul_def,
-        ← Int.cast_smul_eq_zsmul K, map_smul, Finsupp.smul_apply, Module.Basis.repr_self_apply]
-      have hunion : (Set.powersetCard.disjUnion hds : Finset (Fin (r + k))) = insert idx s.val := by
-        rw [Set.powersetCard.coe_disjUnion, Finset.disjUnion_eq_union, Finset.union_comm,
-          Finset.singleton_union]
-      rw [hunion]
-      by_cases hs : s = s₀
-      · subst hs
-        simp [smul_eq_mul, mul_comm]
-      · have hins_ne : insert idx s.val ≠ insert idx s₀.val := by
-          intro hins
-          apply hs
-          ext x
-          have hx := congr_arg (fun u : Finset (Fin (r + k)) ↦ u.erase idx) hins
-          simp only [Finset.erase_insert hjs, Finset.erase_insert hj] at hx
-          rw [hx]
-        rw [ite_eq_right_iff.mpr fun h ↦ absurd h hins_ne,
-          ite_eq_right_iff.mpr fun h ↦ absurd h hs, smul_zero, mul_zero]
-  have hsum : (∑ s : Set.powersetCard (Fin (r + k)) p,
-      b.ExteriorAlgebra.repr
-        (((b.exteriorPower p).repr z s • b.ExteriorAlgebra s) * b.ExteriorAlgebra t)
-        (insert idx s₀.val)) =
-      (b.exteriorPower p).repr z s₀ * ((Set.powersetCard.permOfDisjoint hdisj₀).sign : K) := by
-    simp_rw [hterm]
-    simp
-  rw [hsum] at hcoord
-  have hsign : ((Set.powersetCard.permOfDisjoint hdisj₀).sign : K) ≠ 0 := by
-    rcases Int.units_eq_one_or (Set.powersetCard.permOfDisjoint hdisj₀).sign with h1 | h1 <;>
-      simp [h1]
-  exact hs₀ ((mul_eq_zero.mp hcoord).resolve_right hsign)
+  exact hs₀ (basis_repr_eq_zero_of_mul_ι_eq_zero b z
+    (mem_annihilatorSubspace_iff_mul_ι_eq_zero.mp (hb j)) hj)
 
 private noncomputable def complExtendedBasis [FiniteDimensional K V] {p : ℕ} (z : ⋀[K]^p V) :
     Σ k : ℕ,
@@ -374,7 +303,7 @@ private noncomputable def complExtendedBasis [FiniteDimensional K V] {p : ℕ} (
   have hb_eq : b (Fin.castAdd k j) = (bA j : V) := by
     simp [b, hsymm]
   rw [hb_eq]
-  exact (bA j).2
+  exact (bA j).property
 
 /-- For every nonzero exterior vector $z \in \bigwedge^p_K V$ over a finite-dimensional
 $K$-vector space $V$, the dimension of its wedge annihilator subspace satisfies
@@ -394,7 +323,7 @@ theorem finrank_annihilatorSubspace_le [FiniteDimensional K V] {p : ℕ} {z : �
     intro x hx
     rcases Finset.mem_map.mp hx with ⟨j, _, rfl⟩
     exact mem_powersetCard_of_repr_ne_zero b hb hs₀ j
-  have hcard_s₀ : s₀.val.card = p := s₀.2
+  have hcard_s₀ : s₀.val.card = p := s₀.property
   calc Module.finrank K (annihilatorSubspace z)
       = ((Finset.univ : Finset (Fin (Module.finrank K (annihilatorSubspace z)))).map
           (Fin.castAddEmb k)).card := by simp
@@ -423,7 +352,7 @@ theorem isDecomposable_iff_finrank_annihilatorSubspace_eq [FiniteDimensional K V
       intro y hy
       rcases Finset.mem_map.mp hy with ⟨j, _, rfl⟩
       exact mem_powersetCard_of_repr_ne_zero b hb hs j
-    have hs_card : s.val.card = p := s.2
+    have hs_card : s.val.card = p := s.property
     have heq_val : s_top.val = s.val :=
       Finset.eq_of_subset_of_card_le hsub (by rw [hs_card, hs_top_card])
     rw [heq_val]
@@ -532,7 +461,7 @@ private lemma top_exteriorPower_eq_smul_ιMulti {m : ℕ} {U : Type*} [AddCommGr
   set s₀ : Set.powersetCard (Fin m) m := ⟨Finset.univ, by simp⟩
   have huniq : ∀ s : Set.powersetCard (Fin m) m, s = s₀ := fun s ↦ by
     ext i
-    rw [Finset.eq_univ_of_card s.val (s.2.trans (by simp))]
+    rw [Finset.eq_univ_of_card s.val (s.property.trans (by simp))]
   have hemb : ⇑(Set.powersetCard.ofFinEmbEquiv.symm s₀) = id := by
     rw [Set.powersetCard.ofFinEmbEquiv_symm_apply]
     exact (Finset.orderEmbOfFin_unique (by simp) (fun _ ↦ Finset.mem_univ _) strictMono_id).symm
@@ -713,11 +642,11 @@ theorem card_not_wedgeAnnihilates_of_isDecomposable [Fintype K] [FiniteDimension
       {b : Submodule K V //
         Module.finrank K b = Module.finrank K (⊥ : Submodule K V) + ℓ ∧ b ⊓ a = ⊥} :=
     { toFun := fun L ↦
-        ⟨L.1.submodule, by simp [L.1.finrank_submodule],
-          (not_wedgeAnnihilates_iff_inf_eq_bot hz L.1).mp L.2⟩
+        ⟨L.val.submodule, by simp [L.val.finrank_submodule],
+          (not_wedgeAnnihilates_iff_inf_eq_bot hz L.val).mp L.property⟩
       invFun := fun b ↦
-        ⟨⟨b.1, inferInstance, by simpa using b.2.1⟩,
-          (not_wedgeAnnihilates_iff_inf_eq_bot hz _).mpr b.2.2⟩
+        ⟨⟨b.val, inferInstance, by simpa using b.property.1⟩,
+          (not_wedgeAnnihilates_iff_inf_eq_bot hz _).mpr b.property.2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have ha : Module.finrank K a = p := exteriorPower.finrank_annihilatorSubspace_of_isDecomposable hz
@@ -728,23 +657,23 @@ theorem card_not_wedgeAnnihilates_of_isDecomposable [Fintype K] [FiniteDimension
 private noncomputable def projSubspaceEquiv {U : Submodule K V} :
     {P : Projectivization K V // P.submodule ≤ U} ≃ Projectivization K U :=
   let toF (P : {P : Projectivization K V // P.submodule ≤ U}) : Projectivization K U :=
-    Projectivization.mk K ⟨P.1.rep, P.2 (by
-      rw [P.1.submodule_eq]
-      exact Submodule.mem_span_singleton_self P.1.rep)⟩
-      (fun h ↦ P.1.rep_ne_zero (congr_arg Subtype.val h))
+    Projectivization.mk K ⟨P.val.rep, P.property (by
+      rw [P.val.submodule_eq]
+      exact Submodule.mem_span_singleton_self P.val.rep)⟩
+      (fun h ↦ P.val.rep_ne_zero (congr_arg Subtype.val h))
   let invF (Q : Projectivization K U) : {P : Projectivization K V // P.submodule ≤ U} :=
     ⟨Projectivization.map U.subtype U.injective_subtype Q, by
       induction Q using Projectivization.ind with
       | h u hu =>
         rw [Projectivization.map_mk, Projectivization.submodule_mk,
           Submodule.span_singleton_le_iff_mem]
-        exact u.2⟩
+        exact u.property⟩
   have hleft : Function.LeftInverse invF toF := fun P ↦ by
     ext1
     change Projectivization.map U.subtype U.injective_subtype
-      (Projectivization.mk K ⟨P.1.rep, _⟩ _) = P.1
+      (Projectivization.mk K ⟨P.val.rep, _⟩ _) = P.val
     rw [Projectivization.map_mk]
-    exact P.1.mk_rep
+    exact P.val.mk_rep
   { toFun := toF
     invFun := invF
     left_inv := hleft
@@ -832,29 +761,30 @@ private noncomputable def grassmannianOverLineEquiv [FiniteDimensional K V] {k :
     (P : Projectivization K V) {C : Submodule K V} (hPC : IsCompl P.submodule C) :
     {L : Grassmannian K (k + 1) V // P.submodule ≤ L.submodule} ≃ Grassmannian K k C where
   toFun L :=
-    ⟨L.1.submodule.comap C.subtype, inferInstance, by
-      have hmap : (L.1.submodule.comap C.subtype).map C.subtype = L.1.submodule ⊓ C := by
+    ⟨L.val.submodule.comap C.subtype, inferInstance, by
+      have hmap : (L.val.submodule.comap C.subtype).map C.subtype = L.val.submodule ⊓ C := by
         rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_comm]
-      have heq_fin : Module.finrank K ↥(L.1.submodule.comap C.subtype) =
-          Module.finrank K ↥(L.1.submodule ⊓ C) := by
-        calc Module.finrank K ↥(L.1.submodule.comap C.subtype)
-            = Module.finrank K ↥((L.1.submodule.comap C.subtype).map C.subtype) :=
+      have heq_fin : Module.finrank K ↥(L.val.submodule.comap C.subtype) =
+          Module.finrank K ↥(L.val.submodule ⊓ C) := by
+        calc Module.finrank K ↥(L.val.submodule.comap C.subtype)
+            = Module.finrank K ↥((L.val.submodule.comap C.subtype).map C.subtype) :=
               LinearEquiv.finrank_eq
-                ((L.1.submodule.comap C.subtype).equivMapOfInjective C.subtype C.injective_subtype)
-          _ = Module.finrank K ↥(L.1.submodule ⊓ C) := by rw [hmap]
-      have hsup : P.submodule ⊔ (L.1.submodule ⊓ C) = L.1.submodule := by
-        rw [inf_comm, ← sup_inf_assoc_of_le C L.2, hPC.sup_eq_top, top_inf_eq]
-      have hinf : P.submodule ⊓ (L.1.submodule ⊓ C) = ⊥ :=
+                ((L.val.submodule.comap C.subtype).equivMapOfInjective C.subtype
+                    C.injective_subtype)
+          _ = Module.finrank K ↥(L.val.submodule ⊓ C) := by rw [hmap]
+      have hsup : P.submodule ⊔ (L.val.submodule ⊓ C) = L.val.submodule := by
+        rw [inf_comm, ← sup_inf_assoc_of_le C L.property, hPC.sup_eq_top, top_inf_eq]
+      have hinf : P.submodule ⊓ (L.val.submodule ⊓ C) = ⊥ :=
         eq_bot_iff.mpr (inf_le_inf_left P.submodule inf_le_right |>.trans hPC.inf_eq_bot.le)
-      have hadd := Submodule.finrank_sup_add_finrank_inf_eq P.submodule (L.1.submodule ⊓ C)
-      rw [hsup, hinf, finrank_bot, add_zero, L.1.finrank_submodule, P.finrank_submodule,
+      have hadd := Submodule.finrank_sup_add_finrank_inf_eq P.submodule (L.val.submodule ⊓ C)
+      rw [hsup, hinf, finrank_bot, add_zero, L.val.finrank_submodule, P.finrank_submodule,
         ← heq_fin] at hadd
       omega⟩
   invFun L' :=
     ⟨⟨P.submodule ⊔ L'.submodule.map C.subtype, inferInstance, by
         have hle_C : L'.submodule.map C.subtype ≤ C := by
           rintro _ ⟨x, _, rfl⟩
-          exact x.2
+          exact x.property
         have hinf : P.submodule ⊓ L'.submodule.map C.subtype = ⊥ :=
           eq_bot_iff.mpr ((inf_le_inf_left _ hle_C).trans hPC.inf_eq_bot.le)
         have hadd := Submodule.finrank_sup_add_finrank_inf_eq P.submodule
@@ -867,15 +797,15 @@ private noncomputable def grassmannianOverLineEquiv [FiniteDimensional K V] {k :
   left_inv L := by
     ext1
     apply Grassmannian.ext
-    change P.submodule ⊔ (L.1.submodule.comap C.subtype).map C.subtype = L.1.submodule
+    change P.submodule ⊔ (L.val.submodule.comap C.subtype).map C.subtype = L.val.submodule
     rw [Submodule.map_comap_eq, Submodule.range_subtype,
-      ← sup_inf_assoc_of_le C L.2, hPC.sup_eq_top, top_inf_eq]
+      ← sup_inf_assoc_of_le C L.property, hPC.sup_eq_top, top_inf_eq]
   right_inv L' := by
     apply Grassmannian.ext
     change (P.submodule ⊔ L'.submodule.map C.subtype).comap C.subtype = L'.submodule
     have hle : L'.submodule.map C.subtype ≤ C := by
       rintro _ ⟨x, _, rfl⟩
-      exact x.2
+      exact x.property
     have hmod : C ⊓ (P.submodule ⊔ L'.submodule.map C.subtype) = L'.submodule.map C.subtype := by
       rw [inf_comm, sup_comm, sup_inf_assoc_of_le P.submodule hle, hPC.inf_eq_bot, sup_bot_eq]
     apply Submodule.map_injective_of_injective C.injective_subtype
@@ -885,7 +815,7 @@ private lemma wedgeAnnihilates_grassmannianOverLineEquiv_iff [FiniteDimensional 
     {p k : ℕ} (hpC : p + k = Module.finrank K V - 1) {z : ⋀[K]^p V}
     (P : Projectivization K V) {C : Submodule K V} (hPC : IsCompl P.submodule C)
     (L : {L : Grassmannian K (k + 1) V // P.submodule ≤ L.submodule}) :
-    WedgeAnnihilates z L.1 ↔
+    WedgeAnnihilates z L.val ↔
       WedgeAnnihilates
         (exteriorPower.map p (C.projectionOnto P.submodule hPC.symm) z)
         (grassmannianOverLineEquiv P hPC L) := by
@@ -898,15 +828,15 @@ private lemma wedgeAnnihilates_grassmannianOverLineEquiv_iff [FiniteDimensional 
   let bL' := Module.finBasisOfFinrankEq K L'.submodule L'.finrank_submodule
   let u : Fin k → C := L'.submodule.subtype ∘ bL'
   let v : Fin (k + 1) → V := Fin.cons P.rep (C.subtype ∘ u)
-  have hL_eq : L.1.submodule = P.submodule ⊔ L'.submodule.map C.subtype := by
+  have hL_eq : L.val.submodule = P.submodule ⊔ L'.submodule.map C.subtype := by
     have hleft := (grassmannianOverLineEquiv P hPC).left_inv L
-    exact (congr_arg (fun X ↦ X.1.submodule) hleft).symm
-  have hspan_v : Submodule.span K (Set.range v) = L.1.submodule := by
+    exact (congr_arg (fun X ↦ X.val.submodule) hleft).symm
+  have hspan_v : Submodule.span K (Set.range v) = L.val.submodule := by
     rw [hL_eq, Fin.range_cons, Submodule.span_insert, ← P.submodule_eq]
     congr 1
     change Submodule.span K (Set.range (C.subtype ∘ L'.submodule.subtype ∘ bL')) = _
     rw [Set.range_comp, ← Submodule.map_span, span_range_subtype_comp_basis bL']
-  have hv_mem : ∀ i, v i ∈ L.1.submodule := fun i ↦ by
+  have hv_mem : ∀ i, v i ∈ L.val.submodule := fun i ↦ by
     rw [← hspan_v]
     exact Submodule.subset_span (Set.mem_range_self i)
   have hv_li : LinearIndependent K v := by
@@ -917,25 +847,25 @@ private lemma wedgeAnnihilates_grassmannianOverLineEquiv_iff [FiniteDimensional 
     have hsub_C : Submodule.span K (Set.range (C.subtype ∘ u)) ≤ C := by
       rw [Set.range_comp, ← Submodule.map_span]
       rintro _ ⟨x, _, rfl⟩
-      exact x.2
+      exact x.property
     have hin_P : P.rep ∈ P.submodule := by
       rw [P.submodule_eq]
       exact Submodule.mem_span_singleton_self P.rep
     have hin_bot : P.rep ∈ P.submodule ⊓ C := ⟨hin_P, hsub_C hmem⟩
     rw [hPC.inf_eq_bot, Submodule.mem_bot] at hin_bot
     exact P.rep_ne_zero hin_bot
-  let bLv : Module.Basis (Fin (k + 1)) K L.1.submodule :=
+  let bLv : Module.Basis (Fin (k + 1)) K L.val.submodule :=
     Module.Basis.mk (v := fun i ↦ ⟨v i, hv_mem i⟩)
-      (LinearIndependent.of_comp L.1.submodule.subtype hv_li)
+      (LinearIndependent.of_comp L.val.submodule.subtype hv_li)
       (by
         have hmap_span :
-            (Submodule.span K (Set.range fun i ↦ (⟨v i, hv_mem i⟩ : L.1.submodule))).map
-                L.1.submodule.subtype =
-              (⊤ : Submodule K L.1.submodule).map L.1.submodule.subtype := by
+            (Submodule.span K (Set.range fun i ↦ (⟨v i, hv_mem i⟩ : L.val.submodule))).map
+                L.val.submodule.subtype =
+              (⊤ : Submodule K L.val.submodule).map L.val.submodule.subtype := by
           rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, Submodule.range_subtype]
           exact hspan_v
-        exact (Submodule.map_injective_of_injective L.1.submodule.injective_subtype hmap_span).ge)
-  have hbLv : L.1.submodule.subtype ∘ bLv = v := by
+        exact (Submodule.map_injective_of_injective L.val.submodule.injective_subtype hmap_span).ge)
+  have hbLv : L.val.submodule.subtype ∘ bLv = v := by
     ext i
     simp [bLv]
   rw [wedgeAnnihilates_iff_of_basis bLv, hbLv, wedgeAnnihilates_iff_of_basis bL',
@@ -1031,18 +961,18 @@ private lemma nogin_induction [Fintype K] {ℓ : ℕ} (hℓ : 1 ≤ ℓ) :
       let Inc := {PL : Projectivization K W × Grassmannian K (ℓ' + 1) W //
         PL.1.submodule ≤ PL.2.submodule ∧ ¬ WedgeAnnihilates z PL.2}
       let SL := {L : Grassmannian K (ℓ' + 1) W // ¬ WedgeAnnihilates z L}
-      let eRight : Inc ≃ Σ L : SL, {P : Projectivization K W // P.submodule ≤ L.1.submodule} :=
-        { toFun := fun x ↦ ⟨⟨x.1.2, x.2.2⟩, ⟨x.1.1, x.2.1⟩⟩
-          invFun := fun y ↦ ⟨(y.2.1, y.1.1), ⟨y.2.2, y.1.2⟩⟩
+      let eRight : Inc ≃ Σ L : SL, {P : Projectivization K W // P.submodule ≤ L.val.submodule} :=
+        { toFun := fun x ↦ ⟨⟨x.val.2, x.property.2⟩, ⟨x.val.1, x.property.1⟩⟩
+          invFun := fun y ↦ ⟨(y.2.val, y.1.val), ⟨y.2.property, y.1.property⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       have hcard_right : Nat.card Inc = Nat.card SL * Nk := by
         rw [Nat.card_congr eRight, Nat.card_sigma]
         have hfib : ∀ L : SL,
-            Nat.card {P : Projectivization K W // P.submodule ≤ L.1.submodule} = Nk := by
+            Nat.card {P : Projectivization K W // P.submodule ≤ L.val.submodule} = Nk := by
           intro L
           rw [Nat.card_congr projSubspaceEquiv,
-            Projectivization.card_of_finrank K L.1.submodule L.1.finrank_submodule,
+            Projectivization.card_of_finrank K L.val.submodule L.val.finrank_submodule,
             Nat.card_eq_fintype_card]
         simp_rw [hfib, Finset.sum_const, smul_eq_mul, Finset.card_univ, ← Nat.card_eq_fintype_card]
       let GoodP := {P : Projectivization K W //
@@ -1051,53 +981,54 @@ private lemma nogin_induction [Fintype K] {ℓ : ℕ} (hℓ : 1 ≤ ℓ) :
         P.submodule ≤ exteriorPower.annihilatorSubspace z}
       let Fib (P : Projectivization K W) :=
         {L : Grassmannian K (ℓ' + 1) W // P.submodule ≤ L.submodule ∧ ¬ WedgeAnnihilates z L}
-      let eLeft : Inc ≃ Σ P : GoodP, Fib P.1 :=
+      let eLeft : Inc ≃ Σ P : GoodP, Fib P.val :=
         { toFun := fun x ↦
-            ⟨⟨x.1.1, fun hP ↦ x.2.2 (wedgeAnnihilates_of_mem_annihilatorSubspace hP x.2.1)⟩,
-              ⟨x.1.2, x.2.1, x.2.2⟩⟩
-          invFun := fun y ↦ ⟨(y.1.1, y.2.1), y.2.2⟩
+            ⟨⟨x.val.1, fun hP ↦ x.property.2
+                (wedgeAnnihilates_of_mem_annihilatorSubspace hP x.property.1)⟩,
+              ⟨x.val.2, x.property.1, x.property.2⟩⟩
+          invFun := fun y ↦ ⟨(y.1.val, y.2.val), y.2.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
-      have hfib_ge : ∀ P : GoodP, q ^ (ℓ' * p) ≤ Nat.card (Fib P.1) := by
+      have hfib_ge : ∀ P : GoodP, q ^ (ℓ' * p) ≤ Nat.card (Fib P.val) := by
         intro P
-        obtain ⟨C, hPC⟩ := Submodule.exists_isCompl P.1.submodule
+        obtain ⟨C, hPC⟩ := Submodule.exists_isCompl P.val.submodule
         have hfinC : Module.finrank K C = p + ℓ' := by
           have hadd := Submodule.finrank_add_eq_of_isCompl hPC
-          rw [P.1.finrank_submodule] at hadd
+          rw [P.val.finrank_submodule] at hadd
           omega
-        set zC := exteriorPower.map p (C.projectionOnto P.1.submodule hPC.symm) z
+        set zC := exteriorPower.map p (C.projectionOnto P.val.submodule hPC.symm) z
         have hzC : zC ≠ 0 := by
           intro hz0
-          apply P.2
-          rw [P.1.submodule_eq, Submodule.span_singleton_le_iff_mem,
+          apply P.property
+          rw [P.val.submodule_eq, Submodule.span_singleton_le_iff_mem,
             exteriorPower.mem_annihilatorSubspace_iff,
-            wedge_one_eq_map_proj_of_isCompl z P.1 hPC,
+            wedge_one_eq_map_proj_of_isCompl z P.val hPC,
             LinearMap.congr_fun (exteriorPower.map_comp _ _) z]
           change exteriorPower.wedge K W p 1 (exteriorPower.map p C.subtype zC) _ = 0
           rw [hz0, map_zero, map_zero, LinearMap.zero_apply]
         have hpC : p + ℓ' = Module.finrank K W - 1 := by omega
         have hinv_not : ∀ L' : {L' : Grassmannian K ℓ' C // ¬ WedgeAnnihilates zC L'},
-            ¬ WedgeAnnihilates z ((grassmannianOverLineEquiv P.1 hPC).symm L'.1).1 := by
+            ¬ WedgeAnnihilates z ((grassmannianOverLineEquiv P.val hPC).symm L'.val).val := by
           intro L' h
-          have hiff := wedgeAnnihilates_grassmannianOverLineEquiv_iff (z := z) hpC P.1 hPC
-            ((grassmannianOverLineEquiv P.1 hPC).symm L'.1)
-          rw [(grassmannianOverLineEquiv P.1 hPC).apply_symm_apply L'.1] at hiff
-          exact L'.2 (hiff.mp h)
-        let eFib : Fib P.1 ≃ {L' : Grassmannian K ℓ' C // ¬ WedgeAnnihilates zC L'} :=
+          have hiff := wedgeAnnihilates_grassmannianOverLineEquiv_iff (z := z) hpC P.val hPC
+            ((grassmannianOverLineEquiv P.val hPC).symm L'.val)
+          rw [(grassmannianOverLineEquiv P.val hPC).apply_symm_apply L'.val] at hiff
+          exact L'.property (hiff.mp h)
+        let eFib : Fib P.val ≃ {L' : Grassmannian K ℓ' C // ¬ WedgeAnnihilates zC L'} :=
           { toFun := fun L ↦
-              ⟨grassmannianOverLineEquiv P.1 hPC ⟨L.1, L.2.1⟩,
-                fun h ↦ L.2.2 ((wedgeAnnihilates_grassmannianOverLineEquiv_iff hpC P.1 hPC
-                  ⟨L.1, L.2.1⟩).mpr h)⟩
+              ⟨grassmannianOverLineEquiv P.val hPC ⟨L.val, L.property.1⟩,
+                fun h ↦ L.property.2 ((wedgeAnnihilates_grassmannianOverLineEquiv_iff hpC P.val hPC
+                  ⟨L.val, L.property.1⟩).mpr h)⟩
             invFun := fun L' ↦
-              let L0 := (grassmannianOverLineEquiv P.1 hPC).symm L'.1
-              ⟨L0.1, L0.2, hinv_not L'⟩
+              let L0 := (grassmannianOverLineEquiv P.val hPC).symm L'.val
+              ⟨L0.val, L0.property, hinv_not L'⟩
             left_inv := fun L ↦ by
               apply Subtype.ext
               dsimp only
               exact congr_arg Subtype.val
-                ((grassmannianOverLineEquiv P.1 hPC).symm_apply_apply ⟨L.1, L.2.1⟩)
+                ((grassmannianOverLineEquiv P.val hPC).symm_apply_apply ⟨L.val, L.property.1⟩)
             right_inv := fun L' ↦
-              Subtype.ext ((grassmannianOverLineEquiv P.1 hPC).apply_symm_apply L'.1) }
+              Subtype.ext ((grassmannianOverLineEquiv P.val hPC).apply_symm_apply L'.val) }
         rw [Nat.card_congr eFib]
         exact (ihm hℓ' (by omega) hfinC.symm hzC).1
       have hcard_left_ge : Nat.card GoodP * q ^ (ℓ' * p) ≤ Nat.card Inc := by

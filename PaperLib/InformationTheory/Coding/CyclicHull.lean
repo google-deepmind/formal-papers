@@ -78,6 +78,8 @@ linear codes over finite fields, proved under standard Lean axioms.
   282–293, doi:10.1137/s0895480195294027.
 * L. Sok, "On Linear Codes With One-Dimensional Euclidean Hull and Their Applications to EAQECCs",
   *IEEE Trans. Inform. Theory* (2022), doi:10.1109/tit.2022.3152580.
+* Zohreh Aliabadi, Tekgül Kalaycı, *A note on the hull and linear complementary pair of cyclic
+  codes*, arXiv:2304.12229 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,7 +229,7 @@ noncomputable def genPoly (n : ℕ) (C : LinearCode F (Fin n)) : F[X] :=
   let _ := Classical.decPred (fun C : LinearCode F (Fin n) ↦ IsCyclicCode C)
   if h : n ≠ 0 ∧ IsCyclicCode C then
     let _ : NeZero n := ⟨h.1⟩
-    ((cyclicCodeGenPolyEquiv F n).symm ⟨C, h.2⟩).1
+    ((cyclicCodeGenPolyEquiv F n).symm ⟨C, h.2⟩).val
   else 1
 
 /-- Defining equation for `PaperLib.InformationTheory.genPoly`. -/
@@ -236,17 +238,17 @@ theorem genPoly_def (n : ℕ) (C : LinearCode F (Fin n)) :
       let _ := Classical.decPred (fun C : LinearCode F (Fin n) ↦ IsCyclicCode C)
       if h : n ≠ 0 ∧ IsCyclicCode C then
         let _ : NeZero n := ⟨h.1⟩
-        ((cyclicCodeGenPolyEquiv F n).symm ⟨C, h.2⟩).1
+        ((cyclicCodeGenPolyEquiv F n).symm ⟨C, h.2⟩).val
       else 1 := by rfl
 
 private lemma genPoly_spec {n : ℕ} [NeZero n] {C : LinearCode F (Fin n)} (hC : IsCyclicCode C) :
     (genPoly n C).Monic ∧ genPoly n C ∣ X ^ n - 1 ∧ cyclicCodeOfGenPoly n (genPoly n C) = C := by
   let _ := Classical.decPred (fun C : LinearCode F (Fin n) ↦ IsCyclicCode C)
   have hcond : n ≠ 0 ∧ IsCyclicCode C := ⟨NeZero.ne n, hC⟩
-  have hdef : genPoly n C = ((cyclicCodeGenPolyEquiv F n).symm ⟨C, hC⟩).1 := by
+  have hdef : genPoly n C = ((cyclicCodeGenPolyEquiv F n).symm ⟨C, hC⟩).val := by
     rw [genPoly_def, dite_eq_left hcond]
   rw [hdef]
-  have hmem := ((cyclicCodeGenPolyEquiv F n).symm ⟨C, hC⟩).2
+  have hmem := ((cyclicCodeGenPolyEquiv F n).symm ⟨C, hC⟩).property
   exact ⟨hmem.1, hmem.2, cyclicCodeOfGenPoly_coe_cyclicCodeGenPolyEquiv_symm ⟨C, hC⟩⟩
 
 /-- For a cyclic code `C ≤ Fin n → F` (`n ≠ 0`), `genPoly n C` is monic. -/
@@ -1097,8 +1099,8 @@ private lemma euclideanDual_biSup {R ι κ : Type*} [CommSemiring R] [Fintype ι
     rw [Finsupp.sum_fintype _ _ (fun _ ↦ rfl), sum_dotProduct]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     exact Submodule.mem_euclideanDual.mp
-      ((iInf₂_le i.1 i.2 :
-        (⨅ j ∈ s, Submodule.euclideanDual (D j)) ≤ Submodule.euclideanDual (D i.1)) hx)
+      ((iInf₂_le i.val i.property :
+        (⨅ j ∈ s, Submodule.euclideanDual (D j)) ≤ Submodule.euclideanDual (D i.val)) hx)
       (f i) (hf_mem i)
 
 omit [Fintype F] [Finite E] in

@@ -40,6 +40,11 @@ two-point Hermite polynomial interpolation of order `s` on `[a, b]`:
 * `Quadrature.hermiteCardinalLeft_zero_zero`, `Quadrature.hermiteCardinalRight_zero_zero`,
   `Quadrature.hermiteCardinalLeft_one_zero`, `Quadrature.hermiteCardinalLeft_one_one`: explicit
   $s = 0, 1$ cardinal basis polynomials on `[0, 1]`.
+
+## References
+
+* Spencer Lee, Daniel Appelö, *Filon Methods for Highly Oscillatory Controlled Quantum Systems*,
+  arXiv:2607.13580 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

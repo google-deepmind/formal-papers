@@ -40,6 +40,12 @@ Step-4 cancellation splitting, and provides non-vacuity witnesses in dimensions 
 ## Formalization notes
 
 None.
+
+## References
+
+* Félix del Teso, María Medina, Pablo Ochoa, *Higher-order asymptotic expansions and finite
+  difference schemes for the fractional p-Laplacian*, arXiv:2303.02502 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -397,7 +403,7 @@ private lemma unitSphereProjMoment_eq_euclidean {d : ℕ}
       (fun w : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦
         |⟪e₀, (w : EuclideanSpace ℝ (Fin d))⟫_ℝ| ^ α)
       ((uniformSphereMeasure E).map g) :=
-    ((continuous_const.inner continuous_subtype_val).abs.measurable.pow_const
+    ((continuous_const.inner continuous_subtypeVal).abs.measurable.pow_const
       α).aestronglyMeasurable
   rw [← hmap, integral_map hg.aemeasurable hm]
   refine integral_congr_ae (ae_of_all _ fun u ↦ ?_)
@@ -409,7 +415,9 @@ omit [MeasurableSpace E] [BorelSpace E] in
 private lemma trace_eq_inner_of_finrank_eq_one (hd : Module.finrank ℝ E = 1) {e : E}
     (he : ‖e‖ = 1) (H : E →L[ℝ] E) :
     LinearMap.trace ℝ E H.toLinearMap = ⟪H e, e⟫_ℝ := by
-  obtain ⟨f, hf⟩ := TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval e ⟨0, by omega⟩
+  obtain ⟨f, hf⟩ :=
+    TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval (𝕜 := ℝ) e ⟨0, by omega⟩
+  simp only [RCLike.ofReal_real_eq_id, id_eq] at hf
   have hfe : f e = EuclideanSpace.single ⟨0, by omega⟩ 1 := by
     refine ext_inner_right ℝ fun y ↦ ?_
     calc ⟪f e, y⟫_ℝ = ⟪e, f.symm y⟫_ℝ := by rw [← f.inner_map_map, f.apply_symm_apply]
@@ -436,8 +444,8 @@ private lemma integral_uniformSphereMeasure_hessian_one_zero (hd : 1 ≤ Module.
   rcases eq_or_lt_of_le hp2 with rfl | hp2'
   · rcases lt_or_eq_of_le hd with hd2 | hd1
     · set d : ℕ := Module.finrank ℝ E
-      obtain ⟨f, _⟩ := TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval (0 : E)
-        ⟨0, by omega⟩
+      obtain ⟨f, _⟩ :=
+        TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval (𝕜 := ℝ) (0 : E) ⟨0, by omega⟩
       let H' := f.toContinuousLinearMap ∘L H ∘L f.symm.toContinuousLinearMap
       let g : Metric.sphere (0 : E) 1 → Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 :=
         Subtype.map f fun x hx ↦ by simpa using hx
@@ -446,8 +454,8 @@ private lemma integral_uniformSphereMeasure_hessian_one_zero (hd : 1 ≤ Module.
       have hm : AEStronglyMeasurable (fun w : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦
             ⟪H' (w : EuclideanSpace ℝ (Fin d)), (w : EuclideanSpace ℝ (Fin d))⟫_ℝ)
           ((uniformSphereMeasure E).map g) :=
-        ((H'.continuous.comp continuous_subtype_val).inner
-          continuous_subtype_val).measurable.aestronglyMeasurable
+        ((H'.continuous.comp continuous_subtypeVal).inner
+          continuous_subtypeVal).measurable.aestronglyMeasurable
       have hpull : ∫ u : Metric.sphere (0 : E) 1, ⟪H (u : E), (u : E)⟫_ℝ ∂uniformSphereMeasure E =
           ∫ w : Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1,
             ⟪H' (w : EuclideanSpace ℝ (Fin d)), (w : EuclideanSpace ℝ (Fin d))⟫_ℝ
@@ -491,7 +499,8 @@ private lemma integral_uniformSphereMeasure_hessian_one_ne_zero (hd : 1 ≤ Modu
   rcases lt_or_eq_of_le hd with hd2 | hd1
   · set d : ℕ := Module.finrank ℝ E
     let i₀ : Fin d := ⟨0, by omega⟩
-    obtain ⟨f, hf⟩ := TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval v i₀
+    obtain ⟨f, hf⟩ := TauCeti.exists_linearIsometryEquiv_inner_eq_norm_mul_eval (𝕜 := ℝ) v i₀
+    simp only [RCLike.ofReal_real_eq_id, id_eq] at hf
     have hfv : f v = ‖v‖ • EuclideanSpace.single i₀ 1 := ext_inner_right ℝ fun y ↦ by
       calc ⟪f v, y⟫_ℝ = ⟪v, f.symm y⟫_ℝ := by rw [← f.inner_map_map, f.apply_symm_apply]
         _ = ‖v‖ * y i₀ := by rw [hf, f.apply_symm_apply]
@@ -509,9 +518,9 @@ private lemma integral_uniformSphereMeasure_hessian_one_ne_zero (hd : 1 ≤ Modu
             ⟪H' (w : EuclideanSpace ℝ (Fin d)), (w : EuclideanSpace ℝ (Fin d))⟫_ℝ)))
         ((uniformSphereMeasure E).map g) :=
       (((((PiLp.continuous_apply 2 (fun _ : Fin d ↦ ℝ) i₀).comp
-        continuous_subtype_val).abs.measurable.pow_const _ |>.mul
-        ((H'.continuous.comp continuous_subtype_val).inner
-          continuous_subtype_val).measurable).const_mul _).const_mul _).aestronglyMeasurable
+        continuous_subtypeVal).abs.measurable.pow_const _ |>.mul
+        ((H'.continuous.comp continuous_subtypeVal).inner
+          continuous_subtypeVal).measurable).const_mul _).const_mul _).aestronglyMeasurable
     have hpull : ∫ u : Metric.sphere (0 : E) 1,
           (p - 1) * |⟪v, (u : E)⟫_ℝ| ^ (p - 2) * ⟪H (u : E), (u : E)⟫_ℝ
         ∂uniformSphereMeasure E =

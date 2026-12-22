@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.LaplacianResolvent
 public import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Friedrichs Mollifiers, Global Linear Banach ODEs, and Hermitian IBP
@@ -124,7 +125,7 @@ private lemma scalarMulL2_congr_apply {a b : CoordinateSpace d → ℂ}
 @[simp]
 theorem toLp_mollifierCLM (s ε : ℝ) (u : H^{s}(CoordinateSpace d, ℂ)) :
     (mollifierCLM s ε u).toLp = mollifierL2 ε u.toLp := by
-  simp [mollifierCLM, ← BesselPotentialSpace.toLpₗᵢ_apply]
+  simp [mollifierCLM]
 
 @[simp]
 theorem mollifierL2_zero :
@@ -478,9 +479,10 @@ theorem uniform_tendsto_mollifierCLM_on_Icc {T s : ℝ} {f : ℝ → H^{s}(Coord
     fun y hy ↦ Set.mem_biUnion hy (Metric.mem_ball_self (by linarith))
   obtain ⟨S, -, hS_fin, hS_cov⟩ :=
     hcomp.elim_finite_subcover_image (fun y _ ↦ Metric.isOpen_ball) hcov
-  have hδ_each : ∀ y : S, ∃ δ > 0, ∀ ε : ℝ, |ε| < δ → ‖mollifierCLM s ε y.1 - y.1‖ < η / 3 :=
+  have hδ_each :
+      ∀ y : S, ∃ δ > 0, ∀ ε : ℝ, |ε| < δ → ‖mollifierCLM s ε y.val - y.val‖ < η / 3 :=
     fun y ↦ by
-      have ht := Metric.tendsto_nhds.mp (tendsto_mollifierCLM_zero s y.1) (η / 3) (by linarith)
+      have ht := Metric.tendsto_nhds.mp (tendsto_mollifierCLM_zero s y.val) (η / 3) (by linarith)
       obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.mp ht
       exact ⟨δ, hδ, fun ε hε ↦ by
         simpa [dist_eq_norm] using hball (by simpa [dist_zero_right] using hε)⟩
@@ -527,22 +529,13 @@ end Mollifier
 
 section LinearODE
 
-/-- Fundamental theorem of calculus on `[0, T]` for continuous Banach-valued integrands,
-avoiding `haveI` by abstracting over `[Fact (t ∈ Icc 0 T)]`. -/
+/-- Fundamental theorem of calculus on `[0, T]` for continuous Banach-valued integrands
+(specialized from `TauCeti.intervalIntegral.hasDerivWithinAt_integral`). -/
 theorem hasDerivWithinAt_integral_Icc {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     [CompleteSpace X] {T : ℝ} {f : ℝ → X} (hf : ContinuousOn f (Icc 0 T))
     {t : ℝ} (ht : t ∈ Icc 0 T) :
-    HasDerivWithinAt (fun τ : ℝ ↦ ∫ s in (0 : ℝ)..τ, f s) (f t) (Icc 0 T) t := by
-  have hint : IntervalIntegrable f volume 0 t :=
-    (hf.mono (uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht)).intervalIntegrable
-  have hmeas : StronglyMeasurableAtFilter f (𝓝[Icc 0 T] t) volume :=
-    hf.stronglyMeasurableAtFilter_nhdsWithin measurableSet_Icc t
-  have hAux : [Fact (t ∈ Icc 0 T)] →
-      HasDerivWithinAt (fun τ : ℝ ↦ ∫ s in (0 : ℝ)..τ, f s) (f t) (Icc 0 T) t := by
-    intro _
-    exact intervalIntegral.integral_hasDerivWithinAt_right (s := Icc 0 T) (t := Icc 0 T)
-      hint hmeas (hf t ht)
-  exact @hAux ⟨ht⟩
+    HasDerivWithinAt (fun τ : ℝ ↦ ∫ s in (0 : ℝ)..τ, f s) (f t) (Icc 0 T) t :=
+  TauCeti.intervalIntegral.hasDerivWithinAt_integral hf ⟨le_rfl, ht.1.trans ht.2⟩ ht
 
 /-- **Global linear Banach-space ODE existence on `[0, T]`**: if `L : ℝ → (X →L[ℂ] X)` and
 `g : ℝ → X` are continuous on `[0, T]`, then for every `u₀ : X` there exists a `C¹` solution `u`
@@ -565,18 +558,19 @@ theorem exists_linear_ode_solution_Icc {X : Type*} [NormedAddCommGroup X] [Norme
   have hM₀_nn : 0 ≤ M₀ := le_max_right M 0
   have hL_bd : ∀ t ∈ Icc 0 T, ‖L t‖ ≤ M₀ := fun t ht ↦ (hM t ht).trans (le_max_left M 0)
   let step : C(I, X) → C(I, X) := fun u ↦
-    ⟨fun t ↦ u₀ + ∫ τ in (0 : ℝ)..t.1, (L τ (u (clampI τ)) + g τ), by
+    ⟨fun t ↦ u₀ + ∫ τ in (0 : ℝ)..t.val, (L τ (u (clampI τ)) + g τ), by
       have hcont_F : ContinuousOn
           (fun t : ℝ ↦ u₀ + ∫ τ in (0 : ℝ)..t, (L τ (u (clampI τ)) + g τ)) (Icc 0 T) :=
         fun t ht ↦ continuousWithinAt_const.add
-          (hasDerivWithinAt_integral_Icc (hint_of_cont u) ht).continuousWithinAt
+          (TauCeti.intervalIntegral.hasDerivWithinAt_integral
+            (hint_of_cont u) ⟨le_rfl, hT.le⟩ ht).continuousWithinAt
       exact continuousOn_iff_continuous_domRestrict.mp hcont_F⟩
   let u0 : C(I, X) := ContinuousMap.const I u₀
   let seq : ℕ → C(I, X) := fun n ↦ step^[n] u0
   set B : ℝ := ‖seq 1 - seq 0‖
   have hB0 : 0 ≤ B := norm_nonneg _
   have hdiff_bound : ∀ (n : ℕ) (t : I),
-      ‖seq (n + 1) t - seq n t‖ ≤ B * (M₀ * t.1) ^ n / (n.factorial : ℝ) := by
+      ‖seq (n + 1) t - seq n t‖ ≤ B * (M₀ * t.val) ^ n / (n.factorial : ℝ) := by
     intro n
     induction n with
     | zero =>
@@ -585,30 +579,30 @@ theorem exists_linear_ode_solution_Icc {X : Type*} [NormedAddCommGroup X] [Norme
     | succ n ih =>
       intro t
       have hseq_succ : ∀ k (s : I),
-          seq (k + 1) s = u₀ + ∫ τ in (0 : ℝ)..s.1, (L τ (seq k (clampI τ)) + g τ) :=
+          seq (k + 1) s = u₀ + ∫ τ in (0 : ℝ)..s.val, (L τ (seq k (clampI τ)) + g τ) :=
         fun k s ↦ by simp only [seq, Function.iterate_succ_apply', step]; rfl
       rw [hseq_succ (n + 1) t, hseq_succ n t, add_sub_add_left_eq_sub]
       have hsub_int :
-          (∫ τ in (0 : ℝ)..t.1, (L τ (seq (n + 1) (clampI τ)) + g τ)) -
-          (∫ τ in (0 : ℝ)..t.1, (L τ (seq n (clampI τ)) + g τ)) =
-          ∫ τ in (0 : ℝ)..t.1, L τ (seq (n + 1) (clampI τ) - seq n (clampI τ)) := by
+          (∫ τ in (0 : ℝ)..t.val, (L τ (seq (n + 1) (clampI τ)) + g τ)) -
+          (∫ τ in (0 : ℝ)..t.val, (L τ (seq n (clampI τ)) + g τ)) =
+          ∫ τ in (0 : ℝ)..t.val, L τ (seq (n + 1) (clampI τ) - seq n (clampI τ)) := by
         rw [← intervalIntegral.integral_sub
           (((hint_of_cont (seq (n + 1))).mono
-            (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.2)).intervalIntegrable)
+            (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.property)).intervalIntegrable)
           (((hint_of_cont (seq n)).mono
-            (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.2)).intervalIntegrable)]
+            (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.property)).intervalIntegrable)]
         refine intervalIntegral.integral_congr fun τ _ ↦ ?_
         rw [map_sub]
         abel
       rw [hsub_int]
-      have hpt : ∀ τ ∈ Icc (0 : ℝ) t.1,
+      have hpt : ∀ τ ∈ Icc (0 : ℝ) t.val,
           ‖L τ (seq (n + 1) (clampI τ) - seq n (clampI τ))‖ ≤
             (B * M₀ ^ (n + 1) / (n.factorial : ℝ)) * τ ^ n := fun τ hτ ↦ by
-        have hτT : τ ∈ Icc 0 T := ⟨hτ.1, hτ.2.trans t.2.2⟩
+        have hτT : τ ∈ Icc 0 T := ⟨hτ.1, hτ.2.trans t.property.2⟩
         have hLτ := (L τ).le_of_opNorm_le (hL_bd τ hτT)
           (seq (n + 1) (clampI τ) - seq n (clampI τ))
         have hih := ih (clampI τ)
-        have hval : (clampI τ).1 = τ := hclamp_mem hτT
+        have hval : (clampI τ).val = τ := hclamp_mem hτT
         rw [hval] at hih
         calc ‖L τ _‖ ≤ M₀ * ‖seq (n + 1) (clampI τ) - seq n (clampI τ)‖ := hLτ
           _ ≤ M₀ * (B * (M₀ * τ) ^ n / (n.factorial : ℝ)) :=
@@ -616,9 +610,9 @@ theorem exists_linear_ode_solution_Icc {X : Type*} [NormedAddCommGroup X] [Norme
           _ = (B * M₀ ^ (n + 1) / (n.factorial : ℝ)) * τ ^ n := by
               rw [mul_pow, pow_succ]; ring
       have hint_rhs : IntervalIntegrable
-          (fun τ : ℝ ↦ (B * M₀ ^ (n + 1) / (n.factorial : ℝ)) * τ ^ n) volume 0 t.1 :=
-        (continuous_const.mul (continuous_pow n)).intervalIntegrable 0 t.1
-      have hnorm_le := intervalIntegral.norm_integral_le_of_norm_le t.2.1
+          (fun τ : ℝ ↦ (B * M₀ ^ (n + 1) / (n.factorial : ℝ)) * τ ^ n) volume 0 t.val :=
+        (continuous_const.mul (continuous_pow n)).intervalIntegrable 0 t.val
+      have hnorm_le := intervalIntegral.norm_integral_le_of_norm_le t.property.1
         (Filter.Eventually.of_forall fun τ hτ ↦ hpt τ ⟨hτ.1.le, hτ.2⟩) hint_rhs
       refine hnorm_le.trans ?_
       rw [intervalIntegral.integral_const_mul, integral_pow, zero_pow (Nat.succ_ne_zero n),
@@ -636,8 +630,8 @@ theorem exists_linear_ode_solution_Icc {X : Type*} [NormedAddCommGroup X] [Norme
     · rw [dist_comm, dist_eq_norm]
       refine (ContinuousMap.norm_le _ (by positivity)).mpr fun t ↦ ?_
       refine (hdiff_bound n t).trans ?_
-      have ht_le : M₀ * t.1 ≤ M₀ * T := mul_le_mul_of_nonneg_left t.2.2 hM₀_nn
-      have hnn : 0 ≤ M₀ * t.1 := mul_nonneg hM₀_nn t.2.1
+      have ht_le : M₀ * t.val ≤ M₀ * T := mul_le_mul_of_nonneg_left t.property.2 hM₀_nn
+      have hnn : 0 ≤ M₀ * t.val := mul_nonneg hM₀_nn t.property.1
       gcongr
     · simpa [mul_div_assoc] using (Real.summable_pow_div_factorial (M₀ * T)).mul_left B
   obtain ⟨uC, huC⟩ := cauchySeq_tendsto_of_complete hcauchy
@@ -649,12 +643,14 @@ theorem exists_linear_ode_solution_Icc {X : Type*} [NormedAddCommGroup X] [Norme
       have hbound : ‖step w - step v‖ ≤ M₀ * T * ‖w - v‖ :=
         (ContinuousMap.norm_le (step w - step v) (by positivity : 0 ≤ M₀ * T * ‖w - v‖)).mpr
           fun t ↦ by
-            change ‖(u₀ + ∫ τ in (0 : ℝ)..t.1, (L τ (w (clampI τ)) + g τ)) -
-                (u₀ + ∫ τ in (0 : ℝ)..t.1, (L τ (v (clampI τ)) + g τ))‖ ≤
+            change ‖(u₀ + ∫ τ in (0 : ℝ)..t.val, (L τ (w (clampI τ)) + g τ)) -
+                (u₀ + ∫ τ in (0 : ℝ)..t.val, (L τ (v (clampI τ)) + g τ))‖ ≤
                 M₀ * T * ‖w - v‖
             rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub
-              ((hint_of_cont w).mono (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.2)).intervalIntegrable
-              ((hint_of_cont v).mono (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.2)).intervalIntegrable]
+              (((hint_of_cont w).mono
+                (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.property)).intervalIntegrable)
+              (((hint_of_cont v).mono
+                (uIcc_subset_Icc ⟨le_rfl, hT.le⟩ t.property)).intervalIntegrable)]
             have hsub : ∀ τ, (L τ (w (clampI τ)) + g τ) - (L τ (v (clampI τ)) + g τ) =
                 L τ ((w - v) (clampI τ)) := fun τ ↦ by
               change _ = L τ (w _ - v _)
@@ -662,14 +658,14 @@ theorem exists_linear_ode_solution_Icc {X : Type*} [NormedAddCommGroup X] [Norme
             simp_rw [hsub]
             have hbd := intervalIntegral.norm_integral_le_of_norm_le_const
               (f := fun τ ↦ L τ ((w - v) (clampI τ))) (C := M₀ * ‖w - v‖)
-              (a := (0 : ℝ)) (b := t.1) fun τ hτ ↦ by
-                rw [uIoc_of_le t.2.1] at hτ
-                have hτT : τ ∈ Icc 0 T := ⟨hτ.1.le, hτ.2.trans t.2.2⟩
+              (a := (0 : ℝ)) (b := t.val) fun τ hτ ↦ by
+                rw [uIoc_of_le t.property.1] at hτ
+                have hτT : τ ∈ Icc 0 T := ⟨hτ.1.le, hτ.2.trans t.property.2⟩
                 refine ((L τ).le_of_opNorm_le (hL_bd τ hτT) _).trans ?_
                 exact mul_le_mul_of_nonneg_left (ContinuousMap.norm_coe_le_norm (w - v) _) hM₀_nn
             refine hbd.trans ?_
-            rw [sub_zero, abs_of_nonneg t.2.1]
-            have htT : t.1 ≤ T := t.2.2
+            rw [sub_zero, abs_of_nonneg t.property.1]
+            have htT : t.val ≤ T := t.property.2
             have hprod : 0 ≤ M₀ * ‖w - v‖ := mul_nonneg hM₀_nn (norm_nonneg (w - v))
             nlinarith
       refine lt_of_le_of_lt hbound ?_
@@ -697,7 +693,7 @@ theorem exists_linear_ode_solution_Icc {X : Type*} [NormedAddCommGroup X] [Norme
     have hcont_rhs : ContinuousOn (fun τ : ℝ ↦ L τ (u τ) + g τ) (Icc 0 T) :=
       (hL.clm_apply hu_cont).add hg
     have hadd := (hasDerivWithinAt_const t (Icc 0 T) u₀).add
-      (hasDerivWithinAt_integral_Icc hcont_rhs ht)
+      (TauCeti.intervalIntegral.hasDerivWithinAt_integral hcont_rhs ⟨le_rfl, hT.le⟩ ht)
     rw [zero_add] at hadd
     exact hadd.congr (fun _ _ ↦ rfl) rfl
   exact hF_deriv.congr (fun s hs ↦ hu_int s hs) (hu_int t ht)
@@ -788,17 +784,19 @@ private lemma scalar_ibp_bessel (r : ℝ) (j : Fin d) {a : CoordinateSpace d →
         ⟪f.toLp 2, g.toLp 2⟫_ℂ = ∫ x : CoordinateSpace d, star (f x) * g x := fun f g ↦ by
       rw [L2.inner_def]
       refine integral_congr_ae ?_
-      filter_upwards [f.coeFn_toLp 2 volume, g.coeFn_toLp 2 volume] with x hf hg
+      filter_upwards [f.coeFn_toLp (p := 2) (by norm_num) volume,
+        g.coeFn_toLp (p := 2) (by norm_num) volume] with x hf hg
       rw [hf, hg, RCLike.inner_apply, mul_comm, starRingEnd_apply]
     rw [hpair, hpair, hpair]
     let Φc : 𝓢(CoordinateSpace d, ℂ) := Φ.postcompCLM Complex.conjCLE.toContinuousLinearMap
     have hderiv_Φc : ∂_{single j (1 : ℝ)} Φc =
         (∂_{single j (1 : ℝ)} Φ).postcompCLM Complex.conjCLE.toContinuousLinearMap :=
-      TauCeti.lineDerivOp_postcompCLM (single j (1 : ℝ)) Complex.conjCLE.toContinuousLinearMap Φ
+      SchwartzMap.lineDerivOp_postcompCLM Φ Complex.conjCLE.toContinuousLinearMap
+        (single j (1 : ℝ))
     have hibp := SchwartzMap.integral_bilinear_lineDerivOp_right_eq_neg_left
       (μ := (volume : Measure (CoordinateSpace d)))
       Φc (SchwartzMap.smulLeftCLM ℂ a Ψ) (ContinuousLinearMap.mul ℝ ℂ) (single j (1 : ℝ))
-    have hleib := SchwartzMap.lineDerivOp_smulLeftCLM ha Ψ (single j (1 : ℝ))
+    have hleib := SchwartzMap.lineDerivOp_smulLeftCLM Ψ ha (single j (1 : ℝ))
     have hLHS : ∫ x : CoordinateSpace d,
         Φc x * (∂_{single j (1 : ℝ)} (SchwartzMap.smulLeftCLM ℂ a Ψ)) x =
       (∫ x : CoordinateSpace d, star (Φ x) * (SchwartzMap.smulLeftCLM ℂ
@@ -807,12 +805,13 @@ private lemma scalar_ibp_bessel (r : ℝ) (j : Fin d) {a : CoordinateSpace d →
           (SchwartzMap.smulLeftCLM ℂ a (∂_{single j (1 : ℝ)} Ψ)) x := by
       have hint1 : Integrable (fun x : CoordinateSpace d ↦ Φc x *
           (SchwartzMap.smulLeftCLM ℂ (fun y ↦ fderiv ℝ a y (single j (1 : ℝ))) Ψ) x) volume :=
-        (Φc.memLp 2 volume).integrable_mul
-          ((SchwartzMap.smulLeftCLM ℂ (fun y ↦ fderiv ℝ a y (single j (1 : ℝ))) Ψ).memLp 2 volume)
+        (Φc.memLp 2 (by norm_num) volume).integrable_mul
+          ((SchwartzMap.smulLeftCLM ℂ (fun y ↦ fderiv ℝ a y (single j (1 : ℝ))) Ψ).memLp 2
+            (by norm_num) volume)
       have hint2 : Integrable (fun x : CoordinateSpace d ↦ Φc x *
           (SchwartzMap.smulLeftCLM ℂ a (∂_{single j (1 : ℝ)} Ψ)) x) volume :=
-        (Φc.memLp 2 volume).integrable_mul
-          ((SchwartzMap.smulLeftCLM ℂ a (∂_{single j (1 : ℝ)} Ψ)).memLp 2 volume)
+        (Φc.memLp 2 (by norm_num) volume).integrable_mul
+          ((SchwartzMap.smulLeftCLM ℂ a (∂_{single j (1 : ℝ)} Ψ)).memLp 2 (by norm_num) volume)
       simp_rw [hleib, add_apply, mul_add]
       rw [integral_add hint1 hint2]
       rfl

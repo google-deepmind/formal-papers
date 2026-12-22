@@ -26,9 +26,9 @@ This module develops three foundational families of operations and identities on
 
 ## Main declarations
 
-- `YoungDiagram.sum_cells_eq_sum_range`, `YoungDiagram.sum_cells_eq_sum_range_colLen_zero`,
-  `YoungDiagram.sum_cells_eq_sum_range_col`, `YoungDiagram.sum_cells_eq_sum_range_rowLen_zero`:
-  row-wise and column-wise cell-sum fibrations over `AddCommMonoid`s.
+- `YoungDiagram.sum_cells_eq_sum_range_colLen_zero`, `YoungDiagram.sum_cells_eq_sum_range_col`,
+  `YoungDiagram.sum_cells_eq_sum_range_rowLen_zero`: row-wise and column-wise cell-sum fibrations
+  over `AddCommMonoid`s (building on `YoungDiagram.sum_cells_eq_sum_range`).
 - `YoungDiagram.sum_row_armLength`, `YoungDiagram.sum_col_legLength`,
   `YoungDiagram.sum_cells_armLength`, `YoungDiagram.sum_cells_legLength`,
   `YoungDiagram.sum_cells_hookLength`, `YoungDiagram.sum_cells_armLength_sub_legLength`,
@@ -47,6 +47,11 @@ This module develops three foundational families of operations and identities on
   `YoungDiagram.card_eraseFirstRow_add_rowLen_zero`, `YoungDiagram.insertRow_eraseFirstRow`,
   `YoungDiagram.eraseFirstRow_insertRow_of_rowLen_zero_le`: column-bottom row insertion, first-row
   erasure, and their inverse laws.
+
+## References
+
+* Darij Grinberg, *Petrie symmetric functions*, arXiv:2004.11194 (2020) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -58,18 +63,6 @@ namespace YoungDiagram
 section CellSumFibrations
 
 variable {M : Type*} [AddCommMonoid M]
-
-/-- **A sum over the cells of a Young diagram, read row by row.** For any row bound
-`N ≥ μ.colLen 0`, fibering `μ.cells` by first coordinate decomposes `∑ c ∈ μ.cells, f c` into row
-sums over `i < N` and `j < μ.rowLen i`. -/
-theorem sum_cells_eq_sum_range (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0 ≤ N) (f : ℕ × ℕ → M) :
-    ∑ c ∈ μ.cells, f c = ∑ i ∈ Finset.range N, ∑ j ∈ Finset.range (μ.rowLen i), f (i, j) := by
-  have hmaps : ∀ c ∈ μ.cells, c.1 ∈ Finset.range N := fun ⟨a, _⟩ hc ↦
-    Finset.mem_range.mpr ((lt_colLen_zero_of_mem hc).trans_le hN)
-  rw [← Finset.sum_fiberwise_of_maps_to hmaps f]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← _root_.YoungDiagram.row, _root_.YoungDiagram.row_eq_prod, Finset.sum_product,
-    Finset.sum_singleton]
 
 /-- Row-wise decomposition of a cell sum over the exact row range `Finset.range (μ.colLen 0)`. -/
 theorem sum_cells_eq_sum_range_colLen_zero (μ : YoungDiagram) (f : ℕ × ℕ → M) :
@@ -437,7 +430,7 @@ theorem rowLen_eraseFirstRow (μ : YoungDiagram) (i : ℕ) :
   by_cases hi : i < μ.colLen 0 - 1
   · exact rowLen_ofRowLensFin _ _ ⟨i, hi⟩
   · rw [rowLen_ofRowLensFin_eq_zero_of_le _ _ (Nat.not_lt.mp hi),
-      rowLen_eq_zero_of_colLen_le (by omega : μ.colLen 0 ≤ i + 1)]
+      rowLen_eq_zero_iff.mpr (by omega : μ.colLen 0 ≤ i + 1)]
 
 /-- Cell membership in `μ.eraseFirstRow`: `c` lies in `μ.eraseFirstRow` if and only if the shifted
 cell `(c.1 + 1, c.2)` lies in `μ`. -/
@@ -468,7 +461,7 @@ theorem eraseFirstRow_bot : (⊥ : YoungDiagram).eraseFirstRow = ⊥ :=
 theorem card_eraseFirstRow_add_rowLen_zero (μ : YoungDiagram) :
     μ.eraseFirstRow.card + μ.rowLen 0 = μ.card := by
   rcases Nat.eq_zero_or_pos (μ.colLen 0) with h0 | hpos
-  · have hrow0 : μ.rowLen 0 = 0 := rowLen_eq_zero_of_colLen_le h0.le
+  · have hrow0 : μ.rowLen 0 = 0 := rowLen_eq_zero_iff.mpr h0.le
     rw [card_eq_sum_range_rowLen μ h0.le,
       card_eq_sum_range_rowLen μ.eraseFirstRow (by simp [h0] : μ.eraseFirstRow.colLen 0 ≤ 0), hrow0]
     simp

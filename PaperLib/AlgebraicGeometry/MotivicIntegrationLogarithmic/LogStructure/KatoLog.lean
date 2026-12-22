@@ -381,19 +381,20 @@ and every logarithmic structure `β : N →* R`, precomposing with `α.toLogific
 from logarithmic structures to pre-logarithmic structures over `R`. -/
 noncomputable def logifyLiftEquiv (α : M →* R) {β : N →* R} (hβ : β.IsLogStructure) :
     {g : α.Logification →* N // β.comp g = α.logify} ≃ {f : M →* N // β.comp f = α} where
-  toFun g := ⟨g.1.comp α.toLogification, by
+  toFun g := ⟨g.val.comp α.toLogification, by
     ext m
-    simpa using DFunLike.congr_fun g.2 (α.toLogification m)⟩
+    simpa using DFunLike.congr_fun g.property (α.toLogification m)⟩
   invFun f := ⟨α.logifyCon.lift
-    ((f.1.comp (MonoidHom.fst M Rˣ)) *
+    ((f.val.comp (MonoidHom.fst M Rˣ)) *
       ((Units.coeHom N).comp (hβ.unitsEquiv.symm.toMonoidHom.comp (MonoidHom.snd M Rˣ))))
     (fun x y ⟨h₁, h₂, hu₁, hu₂, hm, hr⟩ ↦ by
-      change f.1 x.1 * (hβ.unitsEquiv.symm x.2 : N) = f.1 y.1 * (hβ.unitsEquiv.symm y.2 : N)
-      have hbf : ∀ m : M, β (f.1 m) = α m := fun m ↦ DFunLike.congr_fun f.2 m
-      have hf₁ : IsUnit (f.1 h₁) := (hβ.isUnit_iff _).mp (hbf h₁ ▸ hu₁)
-      have hf₂ : IsUnit (f.1 h₂) := (hβ.isUnit_iff _).mp (hbf h₂ ▸ hu₂)
+      change f.val x.1 * (hβ.unitsEquiv.symm x.2 : N) = f.val y.1 * (hβ.unitsEquiv.symm y.2 : N)
+      have hbf : ∀ m : M, β (f.val m) = α m := fun m ↦ DFunLike.congr_fun f.property m
+      have hf₁ : IsUnit (f.val h₁) := (hβ.isUnit_iff _).mp (hbf h₁ ▸ hu₁)
+      have hf₂ : IsUnit (f.val h₂) := (hβ.isUnit_iff _).mp (hbf h₂ ▸ hu₂)
       apply (hf₁.mul hf₂).mul_left_inj.mp
-      have huv : (hβ.unitsEquiv.symm x.2 : N) * f.1 h₂ = (hβ.unitsEquiv.symm y.2 : N) * f.1 h₁ := by
+      have huv : (hβ.unitsEquiv.symm x.2 : N) * f.val h₂ =
+          (hβ.unitsEquiv.symm y.2 : N) * f.val h₁ := by
         apply hβ.injOn_isUnit
         · rw [map_mul, hβ.map_unitsEquiv_symm, hbf]
           exact x.2.isUnit.mul hu₂
@@ -401,52 +402,53 @@ noncomputable def logifyLiftEquiv (α : M →* R) {β : N →* R} (hβ : β.IsLo
           exact y.2.isUnit.mul hu₁
         · rw [map_mul, map_mul, hβ.map_unitsEquiv_symm, hβ.map_unitsEquiv_symm, hbf, hbf, hr]
       calc
-        (f.1 x.1 * (hβ.unitsEquiv.symm x.2 : N)) * (f.1 h₁ * f.1 h₂)
-          = (f.1 x.1 * f.1 h₁) * ((hβ.unitsEquiv.symm x.2 : N) * f.1 h₂) := by ac_rfl
-        _ = f.1 (x.1 * h₁) * ((hβ.unitsEquiv.symm x.2 : N) * f.1 h₂) := by rw [map_mul]
-        _ = f.1 (y.1 * h₂) * ((hβ.unitsEquiv.symm y.2 : N) * f.1 h₁) := by rw [hm, huv]
-        _ = (f.1 y.1 * f.1 h₂) * ((hβ.unitsEquiv.symm y.2 : N) * f.1 h₁) := by rw [map_mul]
-        _ = (f.1 y.1 * (hβ.unitsEquiv.symm y.2 : N)) * (f.1 h₁ * f.1 h₂) := by ac_rfl),
+        (f.val x.1 * (hβ.unitsEquiv.symm x.2 : N)) * (f.val h₁ * f.val h₂)
+          = (f.val x.1 * f.val h₁) * ((hβ.unitsEquiv.symm x.2 : N) * f.val h₂) := by ac_rfl
+        _ = f.val (x.1 * h₁) * ((hβ.unitsEquiv.symm x.2 : N) * f.val h₂) := by rw [map_mul]
+        _ = f.val (y.1 * h₂) * ((hβ.unitsEquiv.symm y.2 : N) * f.val h₁) := by rw [hm, huv]
+        _ = (f.val y.1 * f.val h₂) * ((hβ.unitsEquiv.symm y.2 : N) * f.val h₁) := by rw [map_mul]
+        _ = (f.val y.1 * (hβ.unitsEquiv.symm y.2 : N)) * (f.val h₁ * f.val h₂) := by ac_rfl),
     by
       refine Logification.hom_ext ?_ ?_
       · ext m
-        change β (f.1 m * (hβ.unitsEquiv.symm 1 : N)) = α.logify (α.toLogification m)
+        change β (f.val m * (hβ.unitsEquiv.symm 1 : N)) = α.logify (α.toLogification m)
         rw [map_one, Units.val_one, mul_one, logify_toLogification]
-        exact DFunLike.congr_fun f.2 m
+        exact DFunLike.congr_fun f.property m
       · ext u
-        change β (f.1 1 * (hβ.unitsEquiv.symm u : N)) = α.logify (α.unitsToLogification u)
+        change β (f.val 1 * (hβ.unitsEquiv.symm u : N)) = α.logify (α.unitsToLogification u)
         rw [map_one, one_mul, hβ.map_unitsEquiv_symm, logify_unitsToLogification]⟩
   left_inv g := by
     apply Subtype.ext
     refine Logification.hom_ext ?_ ?_
     · ext m
-      change g.1 (α.toLogification m) * (hβ.unitsEquiv.symm 1 : N) = g.1 (α.toLogification m)
+      change g.val (α.toLogification m) * (hβ.unitsEquiv.symm 1 : N) = g.val (α.toLogification m)
       rw [map_one, Units.val_one, mul_one]
     · ext u
-      change g.1 (α.toLogification 1) * (hβ.unitsEquiv.symm u : N) = g.1 (α.unitsToLogification u)
+      change g.val (α.toLogification 1) * (hβ.unitsEquiv.symm u : N) =
+          g.val (α.unitsToLogification u)
       rw [map_one, map_one, one_mul]
-      have hbg : β (g.1 (α.unitsToLogification u)) = (u : R) := by
-        simpa using DFunLike.congr_fun g.2 (α.unitsToLogification u)
+      have hbg : β (g.val (α.unitsToLogification u)) = (u : R) := by
+        simpa using DFunLike.congr_fun g.property (α.unitsToLogification u)
       exact hβ.injOn_isUnit (hβ.map_unitsEquiv_symm u ▸ u.isUnit) (hbg ▸ u.isUnit)
         ((hβ.map_unitsEquiv_symm u).trans hbg.symm)
   right_inv f := by
     ext m
-    change f.1 m * (hβ.unitsEquiv.symm 1 : N) = f.1 m
+    change f.val m * (hβ.unitsEquiv.symm 1 : N) = f.val m
     rw [map_one, Units.val_one, mul_one]
 
 /-- Forward action of `MonoidHom.logifyLiftEquiv`: precomposition with `α.toLogification`. -/
 @[simp, grind =]
 theorem logifyLiftEquiv_apply_coe (α : M →* R) {β : N →* R} (hβ : β.IsLogStructure)
     (g : {g : α.Logification →* N // β.comp g = α.logify}) :
-    ((α.logifyLiftEquiv hβ g).1 : M →* N) = g.1.comp α.toLogification :=
+    ((α.logifyLiftEquiv hβ g).val : M →* N) = g.val.comp α.toLogification :=
   rfl
 
 /-- Evaluating `(α.logifyLiftEquiv hβ).symm f` on `α.toLogification m` recovers `f.1 m`. -/
 @[simp, grind =]
 theorem logifyLiftEquiv_symm_toLogification (α : M →* R) {β : N →* R} (hβ : β.IsLogStructure)
     (f : {f : M →* N // β.comp f = α}) (m : M) :
-    ((α.logifyLiftEquiv hβ).symm f).1 (α.toLogification m) = f.1 m := by
-  change f.1 m * (hβ.unitsEquiv.symm 1 : N) = f.1 m
+    ((α.logifyLiftEquiv hβ).symm f).val (α.toLogification m) = f.val m := by
+  change f.val m * (hβ.unitsEquiv.symm 1 : N) = f.val m
   rw [map_one, Units.val_one, mul_one]
 
 /-- Evaluating `(α.logifyLiftEquiv hβ).symm f` on `α.unitsToLogification u` gives the unique unit
@@ -454,8 +456,8 @@ lift `(hβ.unitsEquiv.symm u : N)`. -/
 @[simp, grind =]
 theorem logifyLiftEquiv_symm_unitsToLogification (α : M →* R) {β : N →* R}
     (hβ : β.IsLogStructure) (f : {f : M →* N // β.comp f = α}) (u : Rˣ) :
-    ((α.logifyLiftEquiv hβ).symm f).1 (α.unitsToLogification u) = (hβ.unitsEquiv.symm u : N) := by
-  change f.1 1 * (hβ.unitsEquiv.symm u : N) = (hβ.unitsEquiv.symm u : N)
+    ((α.logifyLiftEquiv hβ).symm f).val (α.unitsToLogification u) = (hβ.unitsEquiv.symm u : N) := by
+  change f.val 1 * (hβ.unitsEquiv.symm u : N) = (hβ.unitsEquiv.symm u : N)
   rw [map_one, one_mul]
 
 end Logification

@@ -1,20 +1,18 @@
 module
 
-public import PaperLib.NumberTheory.GeometryOfNumbers.EuclideanMinkowski
+public import PaperLib.NumberTheory.GeometryOfNumbers.HermiteConstant
 public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
@@ -28,8 +26,9 @@ spaces:
   minimum-coset attainment in proper normed spaces.
 * Gram determinant factorization into squared Gram–Schmidt norms, sublattice Euclidean volume
   `ZLattice.sublatticeVolume`, and $(D - 1)$-sublattice covolume factorization for `ℤ`-lattices.
-* The Hermite invariant $\gamma_D(L)$ (`ZLattice.hermiteInvariant`), the dimension-$D$ Hermite
-  constant $\gamma_D$ (`ZLattice.latticeHermite`), Minkowski's convex body theorem
+* The Hermite invariant $\gamma_D(L)$ (`ZLattice.hermiteInvariant`), its bridge to
+  `ZLattice.hermiteConstant`, the dimension-$D$ Hermite constant `ZLattice.latticeHermite`
+  (factored onto `ZLattice.hermiteConstant` for `0 < D`), Minkowski's convex body theorem
   (`ZLattice.exists_nonzero_mem_of_convex_volume_gt`), and Minkowski's linear upper bound
   $\gamma_D \le 1 + D / 4$ (`ZLattice.latticeHermite_le_one_add_div_four`).
 
@@ -47,9 +46,18 @@ spaces:
 * `ZLattice.exists_nonzero_mem_of_convex_volume_gt`, `ZLattice.hermiteInvariant`,
   `ZLattice.hermiteInvariant_def`, `ZLattice.hermiteInvariant_pos`,
   `ZLattice.hermiteInvariant_comap`, `ZLattice.exists_mem_norm_sq_eq_hermiteInvariant_mul`,
+  `ZLattice.hermiteInvariant_eq_successiveMin_zero_sq_div_covolume`,
+  `ZLattice.hermiteInvariant_le_hermiteConstant`,
   `ZLattice.hermiteInvariant_le_one_add_div_four`, `ZLattice.latticeHermite`,
+  `ZLattice.latticeHermite_zero`, `ZLattice.latticeHermite_eq_hermiteConstant`,
   `ZLattice.latticeHermite_def`, `ZLattice.latticeHermite_pos`,
   `ZLattice.hermiteInvariant_le_latticeHermite`, `ZLattice.latticeHermite_le_one_add_div_four`.
+
+## References
+
+* François Arnault, Philippe Gaborit, Wouter Rozendaal, Nicolas Saussay, Gilles Zémor, *A
+  Variant of the Bravyi–Terhal Bound for Arbitrary Boundary Conditions*, arXiv:2502.04995 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,8 +198,8 @@ private lemma gramSchmidt_subtype {E : Type*} [NormedAddCommGroup E] [InnerProdu
     push_cast
     congr 1
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hjlt : j.1 < k := Fin.lt_def.mp (Finset.mem_Iio.mp hj)
-    have hgj := ih j.1 hjlt (hjlt.trans hk)
+    have hjlt : j.val < k := Fin.lt_def.mp (Finset.mem_Iio.mp hj)
+    have hgj := ih j.val hjlt (hjlt.trans hk)
     have hinner : ⟪gramSchmidt ℝ w j, w i⟫ = ⟪gramSchmidt ℝ v j, v i⟫ := by
       simp [w, Submodule.coe_inner, hgj]
     have hnorm : ‖gramSchmidt ℝ w j‖ = ‖gramSchmidt ℝ v j‖ := by
@@ -219,13 +227,13 @@ private lemma gramSchmidt_castSucc {E : Type*} [NormedAddCommGroup E] [InnerProd
       simp only [Finset.mem_Iio, Finset.mem_map, Fin.castSuccEmb_apply, Fin.lt_def, i]
       constructor
       · intro hj
-        exact ⟨⟨j.1, hj.trans hk⟩, hj, rfl⟩
+        exact ⟨⟨j.val, hj.trans hk⟩, hj, rfl⟩
       · rintro ⟨a, ha, rfl⟩
         exact ha
     rw [himap, Finset.sum_map]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
-    have hjlt : j.1 < k := Fin.lt_def.mp (Finset.mem_Iio.mp hj)
-    have hgj := ih j.1 hjlt (hjlt.trans hk)
+    have hjlt : j.val < k := Fin.lt_def.mp (Finset.mem_Iio.mp hj)
+    have hgj := ih j.val hjlt (hjlt.trans hk)
     change _ = _
     rw [hgj]
     rfl
@@ -269,7 +277,7 @@ theorem det_gram_eq_prod_norm_sq_gramSchmidt {E : Type*} [NormedAddCommGroup E]
       simpa [gramSchmidtNormed] using gramSchmidt_ne_zero i hwli
     change ⟪o i, w i⟫ ^ 2 = _
     rw [show o i = gramSchmidtNormed ℝ w i from gramSchmidtOrthonormalBasis_apply hcard hne,
-      inner_gramSchmidtNormed_eq_norm, ← gramSchmidt_subtype v hvW i.1 i.2]
+      inner_gramSchmidtNormed_eq_norm, ← gramSchmidt_subtype v hvW i.val i.isLt]
     rfl
   · have hdet0 : (Matrix.gram ℝ v).det = 0 := by
       by_contra hne
@@ -364,7 +372,7 @@ theorem covolume_eq_sqrt_det_gram_init_mul_gramSchmidt_last (L : Submodule ℤ E
     sublatticeVolume_eq_prod_norm_gramSchmidt]
   congr 1
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [InnerProductSpace.gramSchmidt_castSucc (fun j ↦ (b j : E)) i.1 i.2]
+  rw [InnerProductSpace.gramSchmidt_castSucc (fun j ↦ (b j : E)) i.val i.isLt]
 
 end CovolumeAndSublattice
 
@@ -387,7 +395,7 @@ theorem exists_nonzero_mem_of_convex_volume_gt {E : Type*} [NormedAddCommGroup E
     simpa [F] using ZLattice.isAddFundamentalDomain b μ
   have hfund : IsAddFundamentalDomain L.toAddSubgroup F μ :=
     ⟨hfundL.nullMeasurableSet, hfundL.ae_covers, fun x y hxy ↦
-      hfundL.aedisjoint (i := ⟨x.1, x.2⟩) (j := ⟨y.1, y.2⟩)
+      hfundL.aedisjoint (i := ⟨x.val, x.property⟩) (j := ⟨y.val, y.property⟩)
         fun h ↦ hxy (Subtype.ext (congrArg Subtype.val h))⟩
   have hF_top : μ F ≠ ⊤ :=
     (Bornology.IsBounded.measure_lt_top (ZSpan.fundamentalDomain_isBounded _)).ne
@@ -407,11 +415,11 @@ theorem exists_nonzero_mem_of_convex_volume_gt {E : Type*} [NormedAddCommGroup E
     Countable.of_equiv (Free.ChooseBasisIndex ℤ L →₀ ℤ) b.repr.toEquiv.symm
   have : Countable L.toAddSubgroup :=
     @Countable.of_equiv L L.toAddSubgroup hcntL
-      ⟨fun x ↦ ⟨x.1, x.2⟩, fun x ↦ ⟨x.1, x.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun x ↦ ⟨x.val, x.property⟩, fun x ↦ ⟨x.val, x.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   obtain ⟨x, hx0, hxS⟩ :=
     MeasureTheory.exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure
       hfund hsymm hconv hmu_lt
-  exact ⟨(x : E), x.2, by simpa using hx0, hxS⟩
+  exact ⟨(x : E), x.property, by simpa using hx0, hxS⟩
 
 section NormMin
 
@@ -515,323 +523,158 @@ theorem hermiteInvariant_comap {F : Type*} [NormedAddCommGroup F] [InnerProductS
     refine ⟨e.symm x, by simp [hx], fun h ↦ hx0 (e.symm.injective (by simp [h])), ?_⟩
     simp
 
-private lemma vol_euclideanUnitBall_one :
-    volume.real (ConvexBody.euclideanUnitBall 1 : Set (EuclideanSpace ℝ (Fin 1))) = 2 := by
-  rw [ConvexBody.volume_real_euclideanUnitBall]
-  simp only [Nat.cast_one]
-  rw [Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
-  have hsq : Real.pi ^ ((1 : ℝ) / 2) = Real.sqrt Real.pi := by rw [Real.sqrt_eq_rpow]
-  rw [hsq]
-  have hp : Real.sqrt Real.pi ≠ 0 := (Real.sqrt_pos.mpr Real.pi_pos).ne'
-  field_simp [hp]
+private lemma hermiteInvariant_eq_zero_of_finrank_zero
+    (L : Submodule ℤ E) (hD0 : Module.finrank ℝ E = 0) :
+    hermiteInvariant L = 0 := by
+  have hEmpty : {(‖x‖ / (covolume L volume) ^ ((1 : ℝ) / Module.finrank ℝ E)) ^ 2 |
+      (x : E) (_ : x ∈ L) (_ : x ≠ 0)} = ∅ := by
+    ext t
+    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists]
+    rintro x _ hx0 -
+    have hE0 : Subsingleton E := Module.finrank_zero_iff.mp hD0
+    exact hx0 (Subsingleton.elim x 0)
+  rw [hermiteInvariant_def, hEmpty, Real.sInf_empty]
 
-private lemma vol_euclideanUnitBall_two :
-    volume.real (ConvexBody.euclideanUnitBall 2 : Set (EuclideanSpace ℝ (Fin 2))) = Real.pi := by
-  rw [ConvexBody.volume_real_euclideanUnitBall]
-  have hdiv : (2 : ℝ) / 2 = 1 := by norm_num
-  have hgam : Real.Gamma ((1 : ℕ) + 1 : ℝ) = ((Nat.factorial 1 : ℕ) : ℝ) :=
-    Real.Gamma_nat_eq_factorial 1
-  simp only [Nat.cast_ofNat, hdiv, Real.rpow_one]
-  rw [show (1 : ℝ) + 1 = ((1 : ℕ) + 1 : ℝ) by norm_num, hgam]
-  norm_num
-
-private lemma vol_euclideanUnitBall_add_two (d : ℕ) :
-    volume.real (ConvexBody.euclideanUnitBall (d + 2) : Set (EuclideanSpace ℝ (Fin (d + 2)))) =
-      (2 * Real.pi / ((d : ℝ) + 2)) *
-        volume.real (ConvexBody.euclideanUnitBall d : Set (EuclideanSpace ℝ (Fin d))) := by
-  rw [ConvexBody.volume_real_euclideanUnitBall, ConvexBody.volume_real_euclideanUnitBall]
-  have hexp : ((d + 2 : ℕ) : ℝ) / 2 = (d : ℝ) / 2 + 1 := by push_cast; ring
-  have hne : (d : ℝ) / 2 + 1 ≠ 0 := by positivity
-  rw [hexp, Real.rpow_add Real.pi_pos, Real.rpow_one, Real.Gamma_add_one hne]
-  have hd2 : ((d : ℝ) + 2) ≠ 0 := by positivity
-  field_simp [hd2]
-
-private lemma choose_two_cast (m : ℕ) :
-    (((m + 5).choose 2 : ℕ) : ℝ) = ((m : ℝ) + 5) * ((m : ℝ) + 4) / 2 := by
-  have h : (m + 5).descFactorial 2 = Nat.factorial 2 * (m + 5).choose 2 :=
-    Nat.descFactorial_eq_factorial_mul_choose (m + 5) 2
-  rw [Nat.descFactorial_succ, Nat.descFactorial_succ, Nat.descFactorial_zero] at h
-  rw [show m + 5 - 1 = m + 4 by omega, show m + 5 - 0 = m + 5 by omega,
-    show Nat.factorial 2 = 2 by rfl] at h
-  have hR := congrArg (Nat.cast : ℕ → ℝ) h
-  push_cast at hR
-  linarith
-
-private lemma choose_three_cast (m : ℕ) :
-    (((m + 5).choose 3 : ℕ) : ℝ) = ((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) / 6 := by
-  have h : (m + 5).descFactorial 3 = Nat.factorial 3 * (m + 5).choose 3 :=
-    Nat.descFactorial_eq_factorial_mul_choose (m + 5) 3
-  rw [Nat.descFactorial_succ, Nat.descFactorial_succ, Nat.descFactorial_succ,
-    Nat.descFactorial_zero] at h
-  rw [show m + 5 - 2 = m + 3 by omega, show m + 5 - 1 = m + 4 by omega,
-    show m + 5 - 0 = m + 5 by omega, show Nat.factorial 3 = 6 by rfl] at h
-  have hR := congrArg (Nat.cast : ℕ → ℝ) h
-  push_cast at hR
-  linarith
-
-private lemma choose_four_cast (m : ℕ) :
-    (((m + 5).choose 4 : ℕ) : ℝ) =
-      ((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) * ((m : ℝ) + 2) / 24 := by
-  have h : (m + 5).descFactorial 4 = Nat.factorial 4 * (m + 5).choose 4 :=
-    Nat.descFactorial_eq_factorial_mul_choose (m + 5) 4
-  rw [Nat.descFactorial_succ, Nat.descFactorial_succ, Nat.descFactorial_succ,
-    Nat.descFactorial_succ, Nat.descFactorial_zero] at h
-  rw [show m + 5 - 3 = m + 2 by omega, show m + 5 - 2 = m + 3 by omega,
-    show m + 5 - 1 = m + 4 by omega, show m + 5 - 0 = m + 5 by omega,
-    show Nat.factorial 4 = 24 by rfl] at h
-  have hR := congrArg (Nat.cast : ℕ → ℝ) h
-  push_cast at hR
-  linarith
-
-private lemma one_add_pow_ge_four_terms (m : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    1 + ((m : ℝ) + 5) * x + (((m : ℝ) + 5) * ((m : ℝ) + 4) / 2) * x ^ 2 +
-        (((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) / 6) * x ^ 3 +
-        (((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) * ((m : ℝ) + 2) / 24) * x ^ 4 ≤
-      (1 + x) ^ (m + 5) := by
-  have hadd : (1 + x) ^ (m + 5) =
-      ∑ k ∈ Finset.range (m + 6), x ^ k * ((m + 5).choose k : ℝ) := by
-    rw [add_comm 1 x, add_pow]
-    simp only [one_pow, mul_one]
-  rw [hadd]
-  have hsub : ({0, 1, 2, 3, 4} : Finset ℕ) ⊆ Finset.range (m + 6) := by
-    intro k hk
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hk
-    rw [Finset.mem_range]
-    omega
-  have hle := Finset.sum_le_sum_of_subset_of_nonneg
-    (f := fun k ↦ x ^ k * ((m + 5).choose k : ℝ)) hsub fun k _ _ ↦ by positivity
-  simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
-    Nat.reduceEqDiff, or_self, not_false_eq_true, pow_zero, one_mul,
-    Nat.choose_zero_right, Nat.cast_one, pow_one, Nat.choose_one_right, Nat.cast_add,
-    Nat.cast_ofNat, choose_two_cast, choose_three_cast, choose_four_cast] at hle
-  linarith
-
-private lemma step_minkowski_poly (m : ℕ) :
-    (8 * (((m : ℝ) + 5) + 2) / (((m : ℝ) + 5) + 6)) ^ 2 ≤
-      Real.pi ^ 2 *
-        (1 + ((m : ℝ) + 5) * (2 / (((m : ℝ) + 5) + 4)) +
-          (((m : ℝ) + 5) * ((m : ℝ) + 4) / 2) * (2 / (((m : ℝ) + 5) + 4)) ^ 2 +
-          (((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) / 6) *
-            (2 / (((m : ℝ) + 5) + 4)) ^ 3 +
-          (((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) * ((m : ℝ) + 2) / 24) *
-            (2 / (((m : ℝ) + 5) + 4)) ^ 4) := by
-  set t : ℝ := (m : ℝ)
-  have ht : 0 ≤ t := Nat.cast_nonneg m
-  set R4 : ℝ :=
-    1 + (t + 5) * (2 / (t + 9)) + ((t + 5) * (t + 4) / 2) * (2 / (t + 9)) ^ 2 +
-      ((t + 5) * (t + 4) * (t + 3) / 6) * (2 / (t + 9)) ^ 3 +
-      ((t + 5) * (t + 4) * (t + 3) * (t + 2) / 24) * (2 / (t + 9)) ^ 4
-  have hR4 : 0 < R4 := by positivity
-  have hpi : (314 / 100 : ℝ) < Real.pi := by
-    simpa [show (314 / 100 : ℝ) = 3.14 by norm_num] using Real.pi_gt_d2
-  have hpi_sq : (314 / 100 : ℝ) ^ 2 ≤ Real.pi ^ 2 := by nlinarith
-  have hdiff : 0 ≤ (314 / 100 : ℝ) ^ 2 * R4 - (8 * (t + 7) / (t + 11)) ^ 2 := by
-    have ht9 : t + 9 ≠ 0 := by positivity
-    have ht11 : t + 11 ≠ 0 := by positivity
-    have hden : 0 < 7500 * (t + 9) ^ 4 * (t + 11) ^ 2 := by positivity
-    have hid : (314 / 100 : ℝ) ^ 2 * R4 - (8 * (t + 7) / (t + 11)) ^ 2 =
-        (37629 * t ^ 6 + 1536364 * t ^ 5 + 24701515 * t ^ 4 + 208515708 * t ^ 3 +
-          1066412399 * t ^ 2 + 3479538488 * t + 5766559017) /
-          (7500 * (t + 9) ^ 4 * (t + 11) ^ 2) := by
-      simp only [R4]
-      field_simp
-      ring
-    rw [hid]
-    positivity
-  have hmul : (314 / 100 : ℝ) ^ 2 * R4 ≤ Real.pi ^ 2 * R4 := by gcongr
-  have h1 : (8 * (t + 7) / (t + 11)) ^ 2 ≤ (314 / 100 : ℝ) ^ 2 * R4 := sub_nonneg.mp hdiff
-  simpa [t, R4, show (t + 5) + 2 = t + 7 by ring, show (t + 5) + 6 = t + 11 by ring,
-    show (t + 5) + 4 = t + 9 by ring] using h1.trans hmul
-
-private lemma pow_le_volume_real_euclideanUnitBall_sq :
-    ∀ D : ℕ, 1 ≤ D →
-      ((16 : ℝ) / ((D : ℝ) + 4)) ^ D ≤
-        (volume.real (ConvexBody.euclideanUnitBall D : Set (EuclideanSpace ℝ (Fin D)))) ^ 2 := by
-  intro D
-  induction D using Nat.strong_induction_on with
-  | ind D ih =>
-    intro hD1
-    rcases Nat.lt_or_ge D 7 with hlt | hge
-    · have hpi3 : (3 : ℝ) < Real.pi := Real.pi_gt_three
-      interval_cases D
-      · rw [vol_euclideanUnitBall_one]; norm_num
-      · rw [vol_euclideanUnitBall_two]; nlinarith
-      · rw [vol_euclideanUnitBall_add_two 1, vol_euclideanUnitBall_one]
-        norm_num
-        nlinarith
-      · rw [vol_euclideanUnitBall_add_two 2, vol_euclideanUnitBall_two]
-        have hpi9 : (9 : ℝ) < Real.pi ^ 2 := by nlinarith
-        norm_num
-        nlinarith
-      · rw [vol_euclideanUnitBall_add_two 3, vol_euclideanUnitBall_add_two 1,
-          vol_euclideanUnitBall_one]
-        have hpi9 : (9 : ℝ) < Real.pi ^ 2 := by nlinarith
-        norm_num
-        nlinarith
-      · rw [vol_euclideanUnitBall_add_two 4, vol_euclideanUnitBall_add_two 2,
-          vol_euclideanUnitBall_two]
-        have hpi27 : (27 : ℝ) < Real.pi ^ 3 := by nlinarith [sq_nonneg Real.pi]
-        norm_num
-        nlinarith
-    · have hDeq : D = (D - 2) + 2 := by omega
-      let d : ℕ := D - 2
-      have hd5 : 5 ≤ d := by omega
-      let m : ℕ := d - 5
-      have hdm : d = m + 5 := by omega
-      have hdmR : (d : ℝ) = (m : ℝ) + 5 := by exact_mod_cast hdm
-      have hih := ih d (by omega) (by omega)
-      rw [hDeq, vol_euclideanUnitBall_add_two d]
-      change ((16 : ℝ) / (((d + 2 : ℕ) : ℝ) + 4)) ^ (d + 2) ≤
-        ((2 * Real.pi / ((d : ℝ) + 2)) *
-          volume.real (ConvexBody.euclideanUnitBall d : Set (EuclideanSpace ℝ (Fin d)))) ^ 2
-      have hx : 0 ≤ (2 : ℝ) / (((m : ℝ) + 5) + 4) := by positivity
-      have hpow_ge := one_add_pow_ge_four_terms m hx
-      have hpoly := step_minkowski_poly m
-      set R4 : ℝ :=
-        1 + ((m : ℝ) + 5) * (2 / (((m : ℝ) + 5) + 4)) +
-          (((m : ℝ) + 5) * ((m : ℝ) + 4) / 2) * (2 / (((m : ℝ) + 5) + 4)) ^ 2 +
-          (((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) / 6) *
-            (2 / (((m : ℝ) + 5) + 4)) ^ 3 +
-          (((m : ℝ) + 5) * ((m : ℝ) + 4) * ((m : ℝ) + 3) * ((m : ℝ) + 2) / 24) *
-            (2 / (((m : ℝ) + 5) + 4)) ^ 4
-      have hR4_pos : 0 < R4 := by positivity
-      have hpoly' : (8 * ((d : ℝ) + 2) / ((d : ℝ) + 6)) ^ 2 ≤ Real.pi ^ 2 * R4 := by
-        simpa [hdmR] using hpoly
-      have hpow_ge' : R4 ≤ (1 + 2 / ((d : ℝ) + 4)) ^ d := by
-        simpa [hdm, hdmR] using hpow_ge
-      have h1x_eq : 1 + 2 / ((d : ℝ) + 4) = ((d : ℝ) + 6) / ((d : ℝ) + 4) := by
-        have hd4 : (d : ℝ) + 4 ≠ 0 := by positivity
-        field_simp
-        ring
-      have hratio_le : (((d : ℝ) + 4) / ((d : ℝ) + 6)) ^ d ≤ R4⁻¹ := by
-        rw [← inv_inv (((d : ℝ) + 4) / ((d : ℝ) + 6)), inv_div, inv_pow, ← h1x_eq]
-        exact inv_anti₀ hR4_pos hpow_ge'
-      have hmain_step :
-          ((16 : ℝ) / ((d : ℝ) + 6)) ^ 2 * (((d : ℝ) + 4) / ((d : ℝ) + 6)) ^ d ≤
-            (2 * Real.pi / ((d : ℝ) + 2)) ^ 2 := by
-        have hstep1 :
-            ((16 : ℝ) / ((d : ℝ) + 6)) ^ 2 * (((d : ℝ) + 4) / ((d : ℝ) + 6)) ^ d ≤
-              ((16 : ℝ) / ((d : ℝ) + 6)) ^ 2 * R4⁻¹ := by gcongr
-        have hstep2 :
-            ((16 : ℝ) / ((d : ℝ) + 6)) ^ 2 * R4⁻¹ ≤ (2 * Real.pi / ((d : ℝ) + 2)) ^ 2 := by
-          have hd2 : (d : ℝ) + 2 ≠ 0 := by positivity
-          have hd6 : (d : ℝ) + 6 ≠ 0 := by positivity
-          rw [mul_inv_le_iff₀ hR4_pos, div_pow, div_pow]
-          have h4 := mul_le_mul_of_nonneg_left hpoly'
-            (by positivity : (0 : ℝ) ≤ 4 / ((d : ℝ) + 2) ^ 2)
-          have hLHS : 4 / ((d : ℝ) + 2) ^ 2 * (8 * ((d : ℝ) + 2) / ((d : ℝ) + 6)) ^ 2 =
-              (16 : ℝ) ^ 2 / ((d : ℝ) + 6) ^ 2 := by
-            field_simp [hd2, hd6]
-            ring
-          have hRHS : 4 / ((d : ℝ) + 2) ^ 2 * (Real.pi ^ 2 * R4) =
-              (2 * Real.pi) ^ 2 / ((d : ℝ) + 2) ^ 2 * R4 := by ring
-          linarith
-        exact hstep1.trans hstep2
-      have hsplit : ((16 : ℝ) / (((d + 2 : ℕ) : ℝ) + 4)) ^ (d + 2) =
-          (((16 : ℝ) / ((d : ℝ) + 6)) ^ 2 * (((d : ℝ) + 4) / ((d : ℝ) + 6)) ^ d) *
-            ((16 : ℝ) / ((d : ℝ) + 4)) ^ d := by
-        have hd4 : (d : ℝ) + 4 ≠ 0 := by positivity
-        have hd6 : (d : ℝ) + 6 ≠ 0 := by positivity
-        push_cast
-        rw [show (d : ℝ) + 2 + 4 = (d : ℝ) + 6 by ring, mul_assoc, ← mul_pow]
-        have hcancel : (((d : ℝ) + 4) / ((d : ℝ) + 6)) * ((16 : ℝ) / ((d : ℝ) + 4)) =
-            (16 : ℝ) / ((d : ℝ) + 6) := by
-          field_simp [hd4, hd6]
-        rw [hcancel, ← pow_add, add_comm 2 d]
-      rw [hsplit, mul_pow]
-      exact mul_le_mul hmain_step hih (by positivity) (by positivity)
-
-/-- **Minkowski's linear Hermite bound**: for every full discrete lattice `L` in `E`,
-$\gamma_D(L) \le 1 + D / 4$ where $D = \dim_{\mathbb{R}} E$. -/
-theorem hermiteInvariant_le_one_add_div_four (L : Submodule ℤ E) [DiscreteTopology L]
-    [IsZLattice ℝ L] : hermiteInvariant L ≤ 1 + (Module.finrank ℝ E : ℝ) / 4 := by
+/-- Every full discrete lattice `L` in a finite-dimensional real inner product space `E` satisfies
+`hermiteInvariant L ≤ hermiteConstant (Module.finrank ℝ E)`. -/
+theorem hermiteInvariant_le_hermiteConstant (L : Submodule ℤ E) [DiscreteTopology L]
+    [IsZLattice ℝ L] :
+    hermiteInvariant L ≤ hermiteConstant (Module.finrank ℝ E) := by
   set D : ℕ := Module.finrank ℝ E
   rcases Nat.eq_zero_or_pos D with hD0 | hD
-  · have hEmpty : {(‖x‖ / (covolume L volume) ^ ((1 : ℝ) / Module.finrank ℝ E)) ^ 2 |
-        (x : E) (_ : x ∈ L) (_ : x ≠ 0)} = ∅ := by
-      ext t
-      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_exists]
-      rintro x _ hx0 -
-      have hE0 : Subsingleton E := Module.finrank_zero_iff.mp hD0
-      exact hx0 (Subsingleton.elim x 0)
-    rw [hermiteInvariant_def, hEmpty, Real.sInf_empty]
-    positivity
+  · rw [hermiteInvariant_eq_zero_of_finrank_zero L hD0]
+    exact (hermiteConstant_pos D).le
   · let b0 := stdOrthonormalBasis ℝ E
     let iso : EuclideanSpace ℝ (Fin D) ≃ₗᵢ[ℝ] E := b0.repr.symm
     let L' : Submodule ℤ (EuclideanSpace ℝ (Fin D)) :=
       ZLattice.comap ℝ L iso.toLinearEquiv.toLinearMap
     have hHerm : hermiteInvariant L' = hermiteInvariant L := hermiteInvariant_comap L iso
     rw [← hHerm]
-    obtain ⟨v, hvL', hv0, hv_le⟩ := ZLattice.exists_nonzero_mem_norm_le_two_mul_gh L' hD
-    set V : ℝ := volume.real (ConvexBody.euclideanUnitBall D : Set (EuclideanSpace ℝ (Fin D)))
-    have hV : 0 < V := ConvexBody.volume_real_euclideanUnitBall_pos D
+    set B := ConvexBody.euclideanUnitBall D
+    set lam := successiveMin L' B ⟨0, by simpa using hD⟩
     set C : ℝ := covolume L' volume
     have hC : 0 < C := covolume_pos L' volume
-    have hD_pos : (0 : ℝ) < (D : ℝ) := Nat.cast_pos.mpr hD
-    have hD_ne : (D : ℝ) ≠ 0 := hD_pos.ne'
-    have h_inv_le : hermiteInvariant L' ≤
-        (‖v‖ / C ^ ((1 : ℝ) / (Module.finrank ℝ (EuclideanSpace ℝ (Fin D)) : ℝ))) ^ 2 := by
+    have hC2 : 0 < C ^ ((2 : ℝ) / D) := Real.rpow_pos_of_pos hC _
+    obtain ⟨v, hvL', hv0, hvnorm⟩ := exists_norm_eq_successiveMin_zero_euclideanUnitBall L' hD
+    have hle : hermiteInvariant L' ≤
+        (‖v‖ / C ^ ((1 : ℝ) / Module.finrank ℝ (EuclideanSpace ℝ (Fin D)))) ^ 2 := by
       rw [hermiteInvariant_def]
       exact csInf_le ⟨0, by rintro _ ⟨_, _, _, rfl⟩; exact sq_nonneg _⟩ ⟨v, hvL', hv0, rfl⟩
-    simp only [finrank_euclideanSpace_fin] at h_inv_le
-    have h_div_le : ‖v‖ / C ^ ((1 : ℝ) / (D : ℝ)) ≤ 2 * V ^ (-(1 : ℝ) / (D : ℝ)) := by
-      rw [div_le_iff₀ (Real.rpow_pos_of_pos hC _)]
-      exact hv_le
-    have h_sq_le : hermiteInvariant L' ≤ 4 * V ^ (-(2 : ℝ) / (D : ℝ)) := by
-      calc hermiteInvariant L'
-          ≤ (‖v‖ / C ^ ((1 : ℝ) / (D : ℝ))) ^ 2 := h_inv_le
-        _ ≤ (2 * V ^ (-(1 : ℝ) / (D : ℝ))) ^ 2 := by
-            have h0 : 0 ≤ ‖v‖ / C ^ ((1 : ℝ) / (D : ℝ)) := by positivity
-            exact pow_le_pow_left₀ h0 h_div_le 2
-        _ = 4 * V ^ (-(2 : ℝ) / (D : ℝ)) := by
-            rw [mul_pow, show (2 : ℝ) ^ 2 = 4 by norm_num, ← Real.rpow_natCast (V ^ _),
-              ← Real.rpow_mul hV.le]
-            congr 2
-            ring
-    have h_pow := pow_le_volume_real_euclideanUnitBall_sq D hD
-    change ((16 : ℝ) / ((D : ℝ) + 4)) ^ D ≤ V ^ 2 at h_pow
-    have h_rpow := Real.rpow_le_rpow (by positivity) h_pow (by positivity : (0 : ℝ) ≤ 1 / (D : ℝ))
-    have hLHS : (((16 : ℝ) / ((D : ℝ) + 4)) ^ D) ^ ((1 : ℝ) / (D : ℝ)) =
-        (16 : ℝ) / ((D : ℝ) + 4) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), mul_one_div_cancel hD_ne,
-        Real.rpow_one]
-    have hRHS : (V ^ 2) ^ ((1 : ℝ) / (D : ℝ)) = V ^ ((2 : ℝ) / (D : ℝ)) := by
-      rw [← Real.rpow_natCast V 2, ← Real.rpow_mul hV.le, mul_one_div]
-      simp only [Nat.cast_ofNat]
-    rw [hLHS, hRHS] at h_rpow
-    have hV2 : 0 < V ^ ((2 : ℝ) / (D : ℝ)) := Real.rpow_pos_of_pos hV _
-    have h4 : 4 * V ^ (-(2 : ℝ) / (D : ℝ)) ≤ 1 + (D : ℝ) / 4 := by
-      rw [show -(2 : ℝ) / (D : ℝ) = -((2 : ℝ) / (D : ℝ)) by ring, Real.rpow_neg hV.le,
-        ← div_eq_mul_inv, div_le_iff₀ hV2]
-      have h4' := mul_le_mul_of_nonneg_left h_rpow (by positivity : (0 : ℝ) ≤ ((D : ℝ) + 4) / 4)
-      have hlin : ((D : ℝ) + 4) / 4 * (16 / ((D : ℝ) + 4)) = 4 := by
-        have hne : (D : ℝ) + 4 ≠ 0 := by positivity
-        field_simp
-        ring
-      have hrhs_eq : ((D : ℝ) + 4) / 4 * V ^ ((2 : ℝ) / (D : ℝ)) =
-          (1 + (D : ℝ) / 4) * V ^ ((2 : ℝ) / (D : ℝ)) := by ring
-      linarith
-    exact h_sq_le.trans h4
+    have hpow : (C ^ ((1 : ℝ) / D)) ^ 2 = C ^ ((2 : ℝ) / D) := by
+      rw [← Real.rpow_natCast (C ^ ((1 : ℝ) / D)) 2, ← Real.rpow_mul hC.le]
+      congr 1
+      ring
+    have hle' : hermiteInvariant L' ≤ lam ^ 2 / C ^ ((2 : ℝ) / D) := by
+      refine hle.trans_eq ?_
+      simp only [finrank_euclideanSpace_fin, hvnorm, div_pow, hpow]
+      rfl
+    exact hle'.trans ((div_le_iff₀ hC2).mpr
+      (successiveMin_zero_sq_le_hermiteConstant_mul_covolume hD L'))
+
+/-- **Minkowski's linear Hermite bound**: for every full discrete lattice `L` in `E`,
+$\gamma_D(L) \le 1 + D / 4$ where $D = \dim_{\mathbb{R}} E$. -/
+theorem hermiteInvariant_le_one_add_div_four (L : Submodule ℤ E) [DiscreteTopology L]
+    [IsZLattice ℝ L] : hermiteInvariant L ≤ 1 + (Module.finrank ℝ E : ℝ) / 4 := by
+  set D : ℕ := Module.finrank ℝ E
+  rcases Nat.lt_trichotomy D 1 with hD0 | hD1 | hD2
+  · have h0 : D = 0 := by omega
+    rw [hermiteInvariant_eq_zero_of_finrank_zero L h0, h0]
+    norm_num
+  · have h1 : D = 1 := hD1
+    calc hermiteInvariant L ≤ hermiteConstant D := hermiteInvariant_le_hermiteConstant L
+      _ = 1 := by rw [h1, hermiteConstant_one]
+      _ ≤ 1 + (D : ℝ) / 4 := by rw [h1]; norm_num
+  · have h2 : (2 : ℝ) ≤ D := by exact_mod_cast hD2
+    calc hermiteInvariant L ≤ hermiteConstant D := hermiteInvariant_le_hermiteConstant L
+      _ ≤ (D : ℝ) / 8 + 6 / 5 := hermiteConstant_le_div_eight_add_six_fifths D
+      _ ≤ 1 + (D : ℝ) / 4 := by linarith
 
 end HermiteInvariant
 
-/-- The dimension-$D$ Hermite constant
-$\gamma_D = \sup \{\gamma_D(L) \mid L \le \mathbb{R}^D \text{ full discrete lattice}\}$. -/
+/-- For a full discrete lattice `L` in `EuclideanSpace ℝ (Fin D)` with `0 < D`,
+`hermiteInvariant L` equals the normalized squared first successive minimum
+$\lambda_0(L, B_D)^2 / \mathrm{covol}(L)^{2/D}$. -/
+theorem hermiteInvariant_eq_successiveMin_zero_sq_div_covolume {D : ℕ} (hD : 0 < D)
+    (L : Submodule ℤ (EuclideanSpace ℝ (Fin D))) [DiscreteTopology L] [IsZLattice ℝ L] :
+    hermiteInvariant L =
+      successiveMin L (ConvexBody.euclideanUnitBall D) ⟨0, by simpa using hD⟩ ^ 2 /
+        covolume L volume ^ ((2 : ℝ) / D) := by
+  set B := ConvexBody.euclideanUnitBall D
+  set lam := successiveMin L B ⟨0, by simpa using hD⟩
+  set C : ℝ := covolume L volume
+  have hC : 0 < C := covolume_pos L volume
+  have hC2 : 0 < C ^ ((2 : ℝ) / D) := Real.rpow_pos_of_pos hC _
+  have hD_fin : 0 < Module.finrank ℝ (EuclideanSpace ℝ (Fin D)) := by
+    simpa [finrank_euclideanSpace_fin] using hD
+  apply le_antisymm
+  · obtain ⟨v, hvL, hv0, hvnorm⟩ := exists_norm_eq_successiveMin_zero_euclideanUnitBall L hD
+    have hle : hermiteInvariant L ≤
+        (‖v‖ / C ^ ((1 : ℝ) / Module.finrank ℝ (EuclideanSpace ℝ (Fin D)))) ^ 2 := by
+      rw [hermiteInvariant_def]
+      exact csInf_le ⟨0, by rintro _ ⟨_, _, _, rfl⟩; exact sq_nonneg _⟩ ⟨v, hvL, hv0, rfl⟩
+    have hpow : (C ^ ((1 : ℝ) / D)) ^ 2 = C ^ ((2 : ℝ) / D) := by
+      rw [← Real.rpow_natCast (C ^ ((1 : ℝ) / D)) 2, ← Real.rpow_mul hC.le]
+      congr 1
+      ring
+    refine hle.trans_eq ?_
+    simp only [finrank_euclideanSpace_fin, hvnorm, div_pow, hpow]
+    rfl
+  · obtain ⟨x₀, hx₀L, hx₀0, hx₀eq⟩ := exists_mem_norm_sq_eq_hermiteInvariant_mul L hD_fin
+    have hlam_le : lam ≤ ‖x₀‖ := successiveMin_zero_euclideanUnitBall_le_norm L hD hx₀L hx₀0
+    have hsq_le : lam ^ 2 ≤ ‖x₀‖ ^ 2 :=
+      pow_le_pow_left₀ (successiveMin_nonneg L B _) hlam_le 2
+    simp only [finrank_euclideanSpace_fin] at hx₀eq
+    rw [hx₀eq] at hsq_le
+    exact (div_le_iff₀ hC2).mpr hsq_le
+
+/-- The dimension-$D$ Hermite constant, factored onto `ZLattice.hermiteConstant` (with the
+convention `latticeHermite 0 = 0` for the trivial zero-dimensional space, matching
+`sSup {hermiteInvariant L}`). -/
 def latticeHermite (D : ℕ) : ℝ :=
-  sSup {hermiteInvariant L | (L : Submodule ℤ (EuclideanSpace ℝ (Fin D)))
-    (_ : DiscreteTopology L) (_ : IsZLattice ℝ L)}
+  if 0 < D then hermiteConstant D else 0
+
+/-- In dimension `0`, `latticeHermite 0 = 0`. -/
+@[simp]
+theorem latticeHermite_zero : latticeHermite 0 = 0 := by
+  simp [latticeHermite]
+
+/-- For every positive dimension `0 < D`, `latticeHermite D` coincides with the canonical
+`ZLattice.hermiteConstant D`. -/
+theorem latticeHermite_eq_hermiteConstant {D : ℕ} (hD : 0 < D) :
+    latticeHermite D = hermiteConstant D := by
+  simp [latticeHermite, hD]
 
 theorem latticeHermite_def (D : ℕ) :
     latticeHermite D =
       sSup {hermiteInvariant L | (L : Submodule ℤ (EuclideanSpace ℝ (Fin D)))
-        (_ : DiscreteTopology L) (_ : IsZLattice ℝ L)} := (rfl)
-
-private lemma bddAbove_hermiteInvariant (D : ℕ) :
-    BddAbove {hermiteInvariant L | (L : Submodule ℤ (EuclideanSpace ℝ (Fin D)))
-      (_ : DiscreteTopology L) (_ : IsZLattice ℝ L)} := by
-  refine ⟨1 + (D : ℝ) / 4, ?_⟩
-  rintro _ ⟨L, hD, hL, rfl⟩
-  simpa [finrank_euclideanSpace_fin] using hermiteInvariant_le_one_add_div_four L
+        (_ : DiscreteTopology L) (_ : IsZLattice ℝ L)} := by
+  rcases Nat.eq_zero_or_pos D with rfl | hD
+  · rw [latticeHermite_zero]
+    let o := EuclideanSpace.basisFun (Fin 0) ℝ
+    let L₀ : Submodule ℤ (EuclideanSpace ℝ (Fin 0)) := Submodule.span ℤ (Set.range o)
+    have h0_mem : (0 : ℝ) ∈ {hermiteInvariant L |
+        (L : Submodule ℤ (EuclideanSpace ℝ (Fin 0)))
+          (_ : DiscreteTopology L) (_ : IsZLattice ℝ L)} :=
+      ⟨L₀, inferInstance, inferInstance,
+        hermiteInvariant_eq_zero_of_finrank_zero L₀ finrank_euclideanSpace_fin⟩
+    have hall_zero : ∀ r ∈ {hermiteInvariant L |
+        (L : Submodule ℤ (EuclideanSpace ℝ (Fin 0)))
+          (_ : DiscreteTopology L) (_ : IsZLattice ℝ L)}, r = 0 := by
+      rintro _ ⟨L, _, _, rfl⟩
+      exact hermiteInvariant_eq_zero_of_finrank_zero L finrank_euclideanSpace_fin
+    refine le_antisymm (le_csSup ⟨0, fun r hr ↦ (hall_zero r hr).le⟩ h0_mem)
+      (csSup_le ⟨0, h0_mem⟩ fun r hr ↦ (hall_zero r hr).le)
+  · rw [latticeHermite_eq_hermiteConstant hD, hermiteConstant_def, dite_eq_left hD]
+    congr 1
+    ext r
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨L, hdisc, hlat, rfl⟩
+      exact ⟨L, hdisc, hlat,
+        @hermiteInvariant_eq_successiveMin_zero_sq_div_covolume D hD L hdisc hlat⟩
+    · rintro ⟨L, hdisc, hlat, rfl⟩
+      exact ⟨L, hdisc, hlat,
+        @hermiteInvariant_eq_successiveMin_zero_sq_div_covolume D hD L hdisc hlat⟩
 
 /-- Every full discrete lattice in any real inner product space `E` of dimension `D` satisfies
 `hermiteInvariant L ≤ latticeHermite D`. -/
@@ -839,36 +682,29 @@ theorem hermiteInvariant_le_latticeHermite {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L] :
     hermiteInvariant L ≤ latticeHermite (Module.finrank ℝ E) := by
-  let D : ℕ := Module.finrank ℝ E
-  let b0 := stdOrthonormalBasis ℝ E
-  let iso : EuclideanSpace ℝ (Fin D) ≃ₗᵢ[ℝ] E := b0.repr.symm
-  let L' : Submodule ℤ (EuclideanSpace ℝ (Fin D)) :=
-    ZLattice.comap ℝ L iso.toLinearEquiv.toLinearMap
-  have hHerm : hermiteInvariant L' = hermiteInvariant L := hermiteInvariant_comap L iso
-  rw [← hHerm, latticeHermite_def]
-  exact le_csSup (bddAbove_hermiteInvariant D) ⟨L', inferInstance, inferInstance, rfl⟩
+  rcases Nat.eq_zero_or_pos (Module.finrank ℝ E) with hD0 | hD
+  · rw [hermiteInvariant_eq_zero_of_finrank_zero L hD0, hD0, latticeHermite_zero]
+  · rw [latticeHermite_eq_hermiteConstant hD]
+    exact hermiteInvariant_le_hermiteConstant L
 
 /-- The dimension-$D$ Hermite constant is strictly positive for `0 < D`. -/
 theorem latticeHermite_pos {D : ℕ} (hD : 0 < D) : 0 < latticeHermite D := by
-  let o := EuclideanSpace.basisFun (Fin D) ℝ
-  let L₀ : Submodule ℤ (EuclideanSpace ℝ (Fin D)) := Submodule.span ℤ (Set.range o)
-  have hpos : 0 < hermiteInvariant L₀ := by
-    apply hermiteInvariant_pos L₀
-    simpa using hD
-  have hle : hermiteInvariant L₀ ≤ latticeHermite D := by
-    simpa [finrank_euclideanSpace_fin] using hermiteInvariant_le_latticeHermite L₀
-  exact hpos.trans_le hle
+  rw [latticeHermite_eq_hermiteConstant hD]
+  exact hermiteConstant_pos D
 
 /-- **Minkowski's linear upper bound on Hermite's constant**: $\gamma_D \le 1 + D / 4$ for every
 `D : ℕ`. -/
 theorem latticeHermite_le_one_add_div_four (D : ℕ) : latticeHermite D ≤ 1 + (D : ℝ) / 4 := by
-  rw [latticeHermite_def]
-  refine csSup_le ?_ ?_
-  · let o := EuclideanSpace.basisFun (Fin D) ℝ
-    let L₀ : Submodule ℤ (EuclideanSpace ℝ (Fin D)) := Submodule.span ℤ (Set.range o)
-    exact ⟨hermiteInvariant L₀, L₀, inferInstance, inferInstance, rfl⟩
-  · rintro _ ⟨L, _, _, rfl⟩
-    simpa [finrank_euclideanSpace_fin] using hermiteInvariant_le_one_add_div_four L
+  rcases Nat.lt_trichotomy D 1 with hD0 | rfl | hD2
+  · have h0 : D = 0 := by omega
+    subst h0
+    simp
+  · rw [latticeHermite_eq_hermiteConstant Nat.one_pos, hermiteConstant_one]
+    norm_num
+  · have hD_pos : 0 < D := by omega
+    have h2 : (2 : ℝ) ≤ D := by exact_mod_cast hD2
+    rw [latticeHermite_eq_hermiteConstant hD_pos]
+    exact (hermiteConstant_le_div_eight_add_six_fifths D).trans (by linarith)
 
 end HermiteAndMinkowski
 

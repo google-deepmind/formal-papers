@@ -62,6 +62,15 @@ logic $\mathrm{GLP}$ over $\mathbb{N}$-indexed provability modalities:
   `ModalLogic.PolymodalFormula.DerivesGLP.box_conjList_imp`,
   `ModalLogic.PolymodalFormula.not_derivesGLP_bot`,
   `ModalLogic.PolymodalFormula.exists_glp_mcs`.
+
+## References
+
+* Dick de Jongh & Frank Veltman (1990), Provability logics for relative interpretability,
+  Mathematical Logic (PP '88), pp. 31–42 — classical source for ILM and Veltman completeness.
+* Alessandro Berarducci (1990), The interpretability logic of Peano arithmetic, J. Symbolic
+  Logic 55(3):1059–1089 — classical source for ILM / Berarducci completeness.
+* Mojtaba Mojtahedi, Borja Sierra Miranda, *Provability Models*, arXiv:2510.06696 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

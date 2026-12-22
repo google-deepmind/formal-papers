@@ -218,7 +218,8 @@ lemma halfUnitInterval_lt_one : halfUnitInterval < 1 :=
 
 /-- The quadratic fuzzy negation $N_{\mathrm{quad}}(x) = 1 - x^2$ on $[0, 1]$. -/
 def quadFuzzyNegation (x : I) : I :=
-  ⟨1 - (x : ℝ) ^ 2, by nlinarith [x.2.1, x.2.2], by nlinarith [x.2.1, x.2.2]⟩
+  ⟨1 - (x : ℝ) ^ 2, by nlinarith [x.property.1, x.property.2], by nlinarith [x.property.1,
+      x.property.2]⟩
 
 /-- Real coercion of `quadFuzzyNegation x` equals $1 - x^2$. -/
 @[simp, grind =] lemma coe_quadFuzzyNegation (x : I) :
@@ -227,9 +228,10 @@ def quadFuzzyNegation (x : I) : I :=
 /-- The quadratic map $x \mapsto 1 - x^2$ on $[0, 1]$ is a strict fuzzy negation. -/
 theorem isStrictFuzzyNegation_quadFuzzyNegation : IsStrictFuzzyNegation quadFuzzyNegation := by
   have hstrict : StrictAnti quadFuzzyNegation := fun x y (hxy : (x : ℝ) < y) ↦ by
-    rw [← Subtype.coe_lt_coe, coe_quadFuzzyNegation, coe_quadFuzzyNegation]; nlinarith [x.2.1]
+    rw [← Subtype.coe_lt_coe, coe_quadFuzzyNegation, coe_quadFuzzyNegation]; nlinarith
+        [x.property.1]
   exact ⟨⟨Subtype.ext (by simp [quadFuzzyNegation]), Subtype.ext (by simp [quadFuzzyNegation]),
-    hstrict.antitone⟩, Continuous.subtype_mk (continuous_const.sub (continuous_subtype_val.pow 2))
+    hstrict.antitone⟩, Continuous.subtype_mk (continuous_const.sub (continuous_subtypeVal.pow 2))
     _, hstrict⟩
 
 /-- The quadratic map $x \mapsto 1 - x^2$ on $[0, 1]$ is not a strong fuzzy negation. -/
@@ -426,8 +428,8 @@ instance instNontrivial [Nonempty ι] : Nontrivial (Aggregation ι) := by
 /-- The $n$-ary arithmetic mean $x \mapsto \frac{1}{n}\sum_i x_i$ on `Fin n` ($n \ne 0$). -/
 noncomputable def arithMean (n : ℕ) [NeZero n] : Aggregation (Fin n) where
   toFun x := ⟨(∑ i : Fin n, (x i : ℝ)) / n,
-    unitInterval.div_mem (Finset.sum_nonneg fun i _ ↦ (x i).2.1) (Nat.cast_nonneg n)
-      ((Finset.sum_le_sum fun i _ ↦ (x i).2.2).trans_eq (by simp))⟩
+    unitInterval.div_mem (Finset.sum_nonneg fun i _ ↦ (x i).property.1) (Nat.cast_nonneg n)
+      ((Finset.sum_le_sum fun i _ ↦ (x i).property.2).trans_eq (by simp))⟩
   map_zero' := Subtype.ext (by simp)
   map_one' := Subtype.ext (by simp [NeZero.ne n])
   monotone' _ _ hxy := Subtype.coe_le_coe.mp <|

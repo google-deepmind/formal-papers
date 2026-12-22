@@ -41,6 +41,11 @@ system for $\int_{(j-1)/6}^{j/6} \log\Gamma(t)\,dt$.
 * `Real.log_barnesG_one_third_eq_gieseking`, `Real.log_barnesG_one_third`,
   `Real.log_barnesG_five_sixths_eq_gieseking`, `Real.log_barnesG_five_sixths`: exact values of
   $\log G(1/3)$ and $\log G(5/6)$ in terms of Gieseking's constant and $\psi^{(1)}$.
+
+## References
+
+* Vincent Nguyen, *On Some Series Involving Harmonic and Skew-Harmonic Numbers*,
+  arXiv:2304.11614 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -154,7 +159,7 @@ private lemma hasSum_sin_pi_div_three_div_sq :
   have hzpow : z ^ (n + 1) =
       Complex.exp ((((n : ℝ) + 1) * (Real.pi / 3) : ℝ) * Complex.I) := by
     dsimp only [z]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring

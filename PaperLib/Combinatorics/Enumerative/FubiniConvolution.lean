@@ -37,6 +37,11 @@ proved under standard Lean axioms.
   `Nat.tsum_pow_div_two_pow_eq_shiftedOrderedBell`:
   Dil–Kurt dyadic series $\sum_{k=0}^\infty \frac{(k + r)^n}{2^{k + 1}} = w_{n, r}$ for shifted
   ordered Bell numbers.
+
+## References
+
+* Yahia Djemmada, Levent Kargın, Mümün Can, *Partial Deranged Bell Numbers and Their
+  Combinatorial Properties*, arXiv:2507.21643 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

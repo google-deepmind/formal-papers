@@ -43,6 +43,11 @@ counterexample demonstrating the necessity of finiteness.
   `SimpleGraph.intParityMinGraph_connected`, `SimpleGraph.intParityMinGraph_compl_connected`,
   `SimpleGraph.isCograph_cycleGraph_four`, `SimpleGraph.not_isCograph_pathGraph_four`,
   `SimpleGraph.not_isCograph_cycleGraph_five`: infinite sharpness and finite nontrivial witnesses.
+
+## References
+
+* Santanu Mandal, Pallabi Manna, *The Distance Laplacian and Distance Signless Laplacian Spectra
+  of $\mathcal{C}$-Graphs*, arXiv:2610.08599 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -479,15 +484,15 @@ theorem clopenSumIso_apply_of_notMem {s : Set V}
 @[simp]
 theorem clopenSumIso_symm_apply_inl {s : Set V}
     (hno : ∀ ⦃u v : V⦄, u ∈ s → v ∉ s → ¬ G.Adj u v) (u : s) :
-    (clopenSumIso G s hno).symm (Sum.inl u) = u.1 := by
-  classical change Equiv.Set.sumCompl s (Sum.inl u) = u.1; simp
+    (clopenSumIso G s hno).symm (Sum.inl u) = u.val := by
+  classical change Equiv.Set.sumCompl s (Sum.inl u) = u.val; simp
 
 /-- The inverse of `clopenSumIso G s hno` sends right-summand vertices to their underlying value. -/
 @[simp]
 theorem clopenSumIso_symm_apply_inr {s : Set V}
     (hno : ∀ ⦃u v : V⦄, u ∈ s → v ∉ s → ¬ G.Adj u v) (u : ↑sᶜ) :
-    (clopenSumIso G s hno).symm (Sum.inr u) = u.1 := by
-  classical change Equiv.Set.sumCompl s (Sum.inr u) = u.1; simp
+    (clopenSumIso G s hno).symm (Sum.inr u) = u.val := by
+  classical change Equiv.Set.sumCompl s (Sum.inr u) = u.val; simp
 
 /-- Every non-preconnected graph admits a proper nonempty clopen split `s` with no edges crossing
 between `s` and `sᶜ`. -/
@@ -520,7 +525,7 @@ theorem isCograph_iff_forall_induce_not_preconnected [Finite V] :
   · intro hG s hs
     have h : ¬ (G.induce s).Preconnected ∨ ¬ (G.induce s)ᶜ.Preconnected :=
       (hG.induce s).not_preconnected_or_not_preconnected_compl
-    rwa [compl_induce] at h
+    rwa [← induce_compl] at h
   · intro h
     rw [isCograph_iff_forall_not_isInducedP4]
     intro a b c d hp

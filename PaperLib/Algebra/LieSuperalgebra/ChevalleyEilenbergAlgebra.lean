@@ -60,6 +60,11 @@ axioms:
   `ChevalleyEilenberg.diff_eq_zero_iff_isLieAbelian`,
   `ChevalleyEilenberg.diff_ne_zero_of_not_isLieAbelian`,
   `ChevalleyEilenberg.exists_rank_two_lieAlgebra_diff_ne_zero`.
+
+## References
+
+* Kentaro Mikami, Tadayoshi Mizutani, Hajime Sato, *Poisson-like cohomologies associated with
+  some Lie superalgebras*, arXiv:2306.17409 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -464,7 +469,7 @@ theorem diff_unique [Fintype ι] [LinearOrder ι] (b : Module.Basis ι R 𝔪)
       (TauCeti.ExteriorAlgebra.integerGrading R (Module.Dual R 𝔪)) with
     | zero => simp
     | @homogeneous p x =>
-      rw [hLeib x.2 y, TauCeti.ExteriorAlgebra.involute_of_mem_integerGrading x.2,
+      rw [hLeib x.property y, TauCeti.ExteriorAlgebra.involute_of_mem_integerGrading x.property,
         Units.smul_def, smul_mul_assoc, ← Units.smul_def]
     | add x₁ x₂ hx₁ hx₂ =>
       simp only [add_mul, map_add, hx₁, hx₂]
@@ -841,7 +846,7 @@ theorem oneDiff_eq_zero_iff_isLieAbelian [Fintype ι] [LinearOrder ι]
     (LinearMap.congr_fun h (b.coord i))
   simp only [oneDiff_pairing, LinearMap.zero_apply, map_zero, neg_eq_zero,
     Module.Basis.coord_apply] at hpair
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   exact hpair
 
 /-- **Abelian vanishing characterization**: the Chevalley–Eilenberg differential `diff b` vanishes

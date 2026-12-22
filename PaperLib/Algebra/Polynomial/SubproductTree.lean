@@ -60,6 +60,9 @@ nontrivial. In particular, all main algebraic identities apply directly to compo
   Symposium on Switching and Automata Theory (1972), 90–96, doi:10.1109/SWAT.1972.5.
 * Joachim von zur Gathen and Jürgen Gerhard, *Modern Computer Algebra*, 3rd edition, Cambridge
   University Press, 2013, ISBN 978-1-107-03903-2, Chapter 10.
+* Chris Umans, Siki Wang, *A number-theoretic conjecture implying faster algorithms for
+  polynomial factorization and integer factorization*, arXiv:2511.10851 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

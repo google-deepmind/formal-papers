@@ -72,6 +72,12 @@ evaluation, and compact-set universal approximation.
   `NeuralNetwork.SeparableANN.gridMatrix2D_eq_mulTranspose`,
   `NeuralNetwork.exists_separableANN_sigmoid_approx_compact`,
   `NeuralNetwork.not_exists_separableANN_zero_approx_neg_one`.
+
+## References
+
+* Vasiliy A. Es'kin, Alexey O. Malkhanov, Mikhail E. Smorkalov, *Are Two Hidden Layers Still
+  Enough for the Physics-Informed Neural Networks?*, arXiv:2412.19235 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -732,7 +738,7 @@ private lemma exists_approx_compact_of_span_gens {E : Type*} [TopologicalSpace E
     (G : Set C(K, ℝ)) (hone : (1 : C(K, ℝ)) ∈ Submodule.span ℝ G)
     (hmul : ∀ g₁ ∈ G, ∀ g₂ ∈ G, g₁ * g₂ ∈ Submodule.span ℝ G)
     (hsep : ∀ x y : K, x ≠ y → ∃ g ∈ Submodule.span ℝ G, g x ≠ g y)
-    (hgen : ∀ g ∈ G, ∀ δ > 0, ∃ u ∈ F, ∀ x : K, |u x.1 - g x| < δ)
+    (hgen : ∀ g ∈ G, ∀ δ > 0, ∃ u ∈ F, ∀ x : K, |u x.val - g x| < δ)
     {f : E → ℝ} (hf : ContinuousOn f K) {ε : ℝ} (hε : 0 < ε) :
     ∃ u ∈ F, ∀ x ∈ K, |u x - f x| < ε := by
   rcases K.eq_empty_or_nonempty with rfl | _
@@ -743,7 +749,7 @@ private lemma exists_approx_compact_of_span_gens {E : Type*} [TopologicalSpace E
     have hA_sep : A.SeparatesPoints := fun x y hxy ↦ by
       obtain ⟨g, hg, hne⟩ := hsep x y hxy
       exact ⟨g, ⟨g, hg, rfl⟩, hne⟩
-    let approx : C(K, ℝ) → Prop := fun g ↦ ∀ δ > 0, ∃ u ∈ F, ∀ x : K, |u x.1 - g x| < δ
+    let approx : C(K, ℝ) → Prop := fun g ↦ ∀ δ > 0, ∃ u ∈ F, ∀ x : K, |u x.val - g x| < δ
     have hspan : ∀ p ∈ Submodule.span ℝ G, approx p := fun p hp ↦ by
       induction hp using Submodule.span_induction with
       | mem g hg => exact hgen g hg
@@ -753,10 +759,10 @@ private lemma exists_approx_compact_of_span_gens {E : Type*} [TopologicalSpace E
         obtain ⟨u₁, hu₁, h₁⟩ := ih₁ (δ / 2) (half_pos hδ)
         obtain ⟨u₂, hu₂, h₂⟩ := ih₂ (δ / 2) (half_pos hδ)
         refine ⟨u₁ + u₂, hF_add hu₁ hu₂, fun x ↦ ?_⟩
-        simp only [Pi.add_apply, ContinuousMap.add_apply]
+        simp only [Pi.add_apply, add_apply]
         calc
-          |(u₁ x.1 + u₂ x.1) - (_ + _)| ≤ |u₁ x.1 - _| + |u₂ x.1 - _| := by
-            simpa [add_sub_add_comm] using abs_add_le (u₁ x.1 - _) (u₂ x.1 - _)
+          |(u₁ x.val + u₂ x.val) - (_ + _)| ≤ |u₁ x.val - _| + |u₂ x.val - _| := by
+            simpa [add_sub_add_comm] using abs_add_le (u₁ x.val - _) (u₂ x.val - _)
           _ < δ / 2 + δ / 2 := add_lt_add (h₁ x) (h₂ x)
           _ = δ := add_halves δ
       | smul c g _ ih =>
@@ -766,7 +772,7 @@ private lemma exists_approx_compact_of_span_gens {E : Type*} [TopologicalSpace E
         · have hc_abs : 0 < |c| := abs_pos.mpr hc
           obtain ⟨u, hu, h⟩ := ih (δ / |c|) (div_pos hδ hc_abs)
           refine ⟨c • u, hF_smul c hu, fun x ↦ ?_⟩
-          simp only [Pi.smul_apply, ContinuousMap.smul_apply, smul_eq_mul, ← mul_sub, abs_mul]
+          simp only [Pi.smul_apply, smul_apply, smul_eq_mul, ← mul_sub, abs_mul]
           exact (mul_lt_mul_of_pos_left (h x) hc_abs).trans_eq (mul_div_cancel₀ δ hc_abs.ne')
     let fK : C(K, ℝ) := ⟨K.domRestrict f, continuousOn_iff_continuous_domRestrict.mp hf⟩
     obtain ⟨⟨p, hp⟩, hpf⟩ :=
@@ -776,7 +782,7 @@ private lemma exists_approx_compact_of_span_gens {E : Type*} [TopologicalSpace E
     refine ⟨u, hu, fun x hx ↦ ?_⟩
     have hp_pt : |p ⟨x, hx⟩ - f x| < ε / 2 := by
       have hle := ContinuousMap.norm_coe_le_norm (p - fK) ⟨x, hx⟩
-      rw [ContinuousMap.sub_apply, Real.norm_eq_abs] at hle
+      rw [sub_apply, Real.norm_eq_abs] at hle
       exact lt_of_le_of_lt hle hpf
     calc
       |u x - f x| ≤ |u x - p ⟨x, hx⟩| + |p ⟨x, hx⟩ - f x| := by
@@ -788,7 +794,7 @@ private lemma exists_approx_compact_of_span_gens {E : Type*} [TopologicalSpace E
 
 private noncomputable def cosRidgeGen {d : ℕ} (K : Set (EuclideanSpace ℝ (Fin d)))
     (u : EuclideanSpace ℝ (Fin d)) (c : ℝ) : C(K, ℝ) :=
-  ⟨fun x ↦ Real.cos (@inner ℝ _ _ u x.1 + c), by fun_prop⟩
+  ⟨fun x ↦ Real.cos (@inner ℝ _ _ u x.val + c), by fun_prop⟩
 
 private lemma cos_mul_cos_eq (α β : ℝ) :
     Real.cos α * Real.cos β = 2⁻¹ * Real.cos (α + β) + 2⁻¹ * Real.cos (α - β) := by
@@ -841,7 +847,7 @@ theorem exists_singleHiddenLayer_sigmoid_approx_compact {d : ℕ}
         (2⁻¹ : ℝ) • cosRidgeGen K (u₁ + u₂) (c₁ + c₂) +
           (2⁻¹ : ℝ) • cosRidgeGen K (u₁ - u₂) (c₁ - c₂) := by
       ext x
-      simp only [ContinuousMap.mul_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
+      simp only [mul_apply, add_apply, smul_apply,
         smul_eq_mul, cosRidgeGen, ContinuousMap.coe_mk]
       rw [cos_mul_cos_eq, inner_add_left, inner_sub_left]
       congr 2 <;> congr 1 <;> ring
@@ -850,25 +856,25 @@ theorem exists_singleHiddenLayer_sigmoid_approx_compact {d : ℕ}
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨u₁ + u₂, c₁ + c₂, rfl⟩))
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨u₁ - u₂, c₁ - c₂, rfl⟩))
   have hsep : ∀ x y : K, x ≠ y → ∃ g ∈ Submodule.span ℝ G, g x ≠ g y := fun x y hxy ↦ by
-    have hnorm : 0 < ‖x.1 - y.1‖ ^ 2 :=
+    have hnorm : 0 < ‖x.val - y.val‖ ^ 2 :=
       sq_pos_of_pos (norm_pos_iff.mpr (sub_ne_zero.mpr (Subtype.coe_ne_coe.mpr hxy)))
-    let u : EuclideanSpace ℝ (Fin d) := (Real.pi / ‖x.1 - y.1‖ ^ 2) • (x.1 - y.1)
-    let c : ℝ := -@inner ℝ _ _ u y.1
+    let u : EuclideanSpace ℝ (Fin d) := (Real.pi / ‖x.val - y.val‖ ^ 2) • (x.val - y.val)
+    let c : ℝ := -@inner ℝ _ _ u y.val
     refine ⟨cosRidgeGen K u c, Submodule.subset_span ⟨u, c, rfl⟩, ?_⟩
-    have hin : @inner ℝ _ _ u x.1 + c = Real.pi := by
+    have hin : @inner ℝ _ _ u x.val + c = Real.pi := by
       dsimp [c]; rw [← sub_eq_add_neg, ← inner_sub_right]
       simp only [u, inner_smul_left, RCLike.conj_to_real, real_inner_self_eq_norm_sq]
       exact div_mul_cancel₀ Real.pi hnorm.ne'
     simp only [cosRidgeGen, ContinuousMap.coe_mk, hin, Real.cos_pi, c, add_neg_cancel,
       Real.cos_zero]
     norm_num
-  have hgen : ∀ g ∈ G, ∀ δ > 0, ∃ v ∈ F, ∀ x : K, |v x.1 - g x| < δ := by
+  have hgen : ∀ g ∈ G, ∀ δ > 0, ∃ v ∈ F, ∀ x : K, |v x.val - g x| < δ := by
     rintro _ ⟨u, c, rfl⟩ δ hδ
     have hu_cont : Continuous (fun z : EuclideanSpace ℝ (Fin d) ↦ @inner ℝ _ _ u z) :=
       continuous_const.inner (𝕜 := ℝ) continuous_id
     obtain ⟨M, hM⟩ := (hK.image hu_cont).isBounded.subset_closedBall 0
-    have hmem_Icc : ∀ x : K, @inner ℝ _ _ u x.1 ∈ Set.Icc (-M) M := fun x ↦ by
-      have hx_ball := hM ⟨x.1, x.2, rfl⟩
+    have hmem_Icc : ∀ x : K, @inner ℝ _ _ u x.val ∈ Set.Icc (-M) M := fun x ↦ by
+      have hx_ball := hM ⟨x.val, x.property, rfl⟩
       rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs] at hx_ball
       exact abs_le.mp hx_ball
     obtain ⟨N, w₁, b₁, w₂, b₂, h1D⟩ :=
@@ -876,17 +882,19 @@ theorem exists_singleHiddenLayer_sigmoid_approx_compact {d : ℕ}
         (f := fun t : ℝ ↦ Real.cos (t + c)) (by fun_prop) hδ
     let W₁ : Matrix (Fin N) (Fin d) ℝ := Matrix.of fun k j ↦ w₁ k * u.ofLp j
     refine ⟨_, ⟨N, W₁, b₁, w₂, b₂, rfl⟩, fun x ↦ ?_⟩
-    have hmul_vec : ∀ k : Fin N, (W₁.mulVec x.1.ofLp) k = w₁ k * @inner ℝ _ _ u x.1 := fun k ↦ by
+    have hmul_vec : ∀ k : Fin N, (W₁.mulVec x.val.ofLp) k = w₁ k * @inner ℝ _ _ u x.val :=
+      fun k ↦ by
       simp only [W₁, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_assoc, ← Finset.mul_sum,
         EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
       congr 1; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-    have heval : (ANN.singleHiddenLayer W₁ b₁ w₂ b₂).realizeEuclidScalar Real.sigmoid rfl rfl x.1 =
+    have heval :
+      (ANN.singleHiddenLayer W₁ b₁ w₂ b₂).realizeEuclidScalar Real.sigmoid rfl rfl x.val =
         (ANN.singleHiddenLayer1D w₁ b₁ w₂ b₂).realize Real.sigmoid
-          (fun _ ↦ @inner ℝ _ _ u x.1) 0 := by
+          (fun _ ↦ @inner ℝ _ _ u x.val) 0 := by
       rw [ANN.realizeEuclidScalar_singleHiddenLayer, ANN.realize_singleHiddenLayer1D]
       simp only [hmul_vec]
     rw [heval]
-    exact h1D (@inner ℝ _ _ u x.1) (hmem_Icc x)
+    exact h1D (@inner ℝ _ _ u x.val) (hmem_Icc x)
   obtain ⟨_, ⟨N, W₁, b₁, w₂, b₂, rfl⟩, happrox⟩ :=
     exists_approx_compact_of_span_gens hK hF_zero hF_add hF_smul G hone hmul hsep hgen hf hε
   exact ⟨N, W₁, b₁, w₂, b₂, happrox⟩
@@ -1230,7 +1238,7 @@ private lemma realize_stackBodyDepthTwo_right {r₁ r₂ k₁ k₂ : ℕ}
 
 private noncomputable def monomialGen {d : ℕ} (K : Set (EuclideanSpace ℝ (Fin d)))
     (α : Fin d → ℕ) : C(K, ℝ) :=
-  ⟨fun x ↦ ∏ i : Fin d, (x.1 i) ^ (α i), by fun_prop⟩
+  ⟨fun x ↦ ∏ i : Fin d, (x.val i) ^ (α i), by fun_prop⟩
 
 private lemma exists_add_separableDepthTwo {d r₁ r₂ : ℕ}
     (S₁ : SeparableANN d r₁) (hlen₁ : ∀ i, (S₁.body i).length = 2)
@@ -1325,27 +1333,27 @@ theorem exists_separableANN_sigmoid_approx_compact {d : ℕ}
       ext x; simp [monomialGen, ← Finset.prod_mul_distrib, pow_add]
     rw [hprod]; exact Submodule.subset_span ⟨α + β, rfl⟩
   have hsep : ∀ x y : K, x ≠ y → ∃ g ∈ Submodule.span ℝ G, g x ≠ g y := fun x y hxy ↦ by
-    have hex : ∃ i : Fin d, x.1 i ≠ y.1 i := by
+    have hex : ∃ i : Fin d, x.val i ≠ y.val i := by
       by_contra! hall; exact Subtype.coe_ne_coe.mpr hxy (PiLp.ext hall)
     obtain ⟨i₀, hi₀⟩ := hex
     let α : Fin d → ℕ := fun i ↦ if i = i₀ then 1 else 0
     refine ⟨monomialGen K α, Submodule.subset_span ⟨α, rfl⟩, ?_⟩
-    have heval : ∀ z : K, monomialGen K α z = z.1 i₀ := fun z ↦ by
+    have heval : ∀ z : K, monomialGen K α z = z.val i₀ := fun z ↦ by
       simp only [monomialGen, ContinuousMap.coe_mk, α]
       rw [Finset.prod_eq_single i₀]
       · simp
       · intro i _ hi; simp [hi]
       · intro hmem; exact False.elim (hmem (Finset.mem_univ i₀))
     rwa [heval x, heval y]
-  have hgen : ∀ g ∈ G, ∀ δ > 0, ∃ v ∈ F, ∀ x : K, |v x.1 - g x| < δ := by
+  have hgen : ∀ g ∈ G, ∀ δ > 0, ∃ v ∈ F, ∀ x : K, |v x.val - g x| < δ := by
     rintro _ ⟨α, rfl⟩ δ hδ
     obtain ⟨B, hB⟩ := hK.isBounded.subset_closedBall 0
     let R : ℝ := max B 1
     have hR_pos : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right B 1)
-    have hx_coord : ∀ (x : K) (i : Fin d), x.1 i ∈ Set.Icc (-R) R := fun x i ↦ by
-      have hxB := hB x.2
+    have hx_coord : ∀ (x : K) (i : Fin d), x.val i ∈ Set.Icc (-R) R := fun x i ↦ by
+      have hxB := hB x.property
       rw [Metric.mem_closedBall, dist_zero_right] at hxB
-      exact abs_le.mp ((PiLp.norm_apply_le x.1 i).trans (hxB.trans (le_max_left B 1)))
+      exact abs_le.mp ((PiLp.norm_apply_le x.val i).trans (hxB.trans (le_max_left B 1)))
     let C : ℝ := 1 + ∏ i : Fin d, (R ^ (α i) + 1)
     have hprod_ge_one : 1 ≤ ∏ i : Fin d, (R ^ (α i) + 1) :=
       one_le_prod_real Finset.univ fun i _ ↦ by linarith [pow_nonneg hR_pos.le (α i)]
@@ -1365,9 +1373,9 @@ theorem exists_separableANN_sigmoid_approx_compact {d : ℕ}
         body_inDim := fun _ ↦ rfl
         body_outDim := fun _ ↦ rfl }
     refine ⟨_, ⟨1, S, fun _ ↦ rfl, rfl⟩, fun x ↦ ?_⟩
-    have hpow_le : ∀ i : Fin d, |(x.1 i) ^ (α i)| ≤ C - 1 := fun i ↦ by
+    have hpow_le : ∀ i : Fin d, |(x.val i) ^ (α i)| ≤ C - 1 := fun i ↦ by
       rw [abs_pow]
-      have h1 : |x.1 i| ^ (α i) ≤ R ^ (α i) :=
+      have h1 : |x.val i| ^ (α i) ≤ R ^ (α i) :=
         pow_le_pow_left₀ (abs_nonneg _) (abs_le.mpr (hx_coord x i)) (α i)
       have h2 : R ^ (α i) + 1 ≤ ∏ j : Fin d, (R ^ (α j) + 1) := by
         rw [← Finset.prod_erase_mul Finset.univ _ (Finset.mem_univ i)]
@@ -1376,15 +1384,15 @@ theorem exists_separableANN_sigmoid_approx_compact {d : ℕ}
         nlinarith [pow_nonneg hR_pos.le (α i)]
       dsimp [C]; linarith
     have hcoord_err : ∀ i : Fin d,
-        |S.coordEval Real.sigmoid i 0 (x.1 i) - (x.1 i) ^ (α i)| ≤ η := fun i ↦
-      (h1D i (x.1 i) (hx_coord x i)).le
-    have hcoord_abs : ∀ i : Fin d, |S.coordEval Real.sigmoid i 0 (x.1 i)| ≤ C := fun i ↦ by
+        |S.coordEval Real.sigmoid i 0 (x.val i) - (x.val i) ^ (α i)| ≤ η := fun i ↦
+      (h1D i (x.val i) (hx_coord x i)).le
+    have hcoord_abs : ∀ i : Fin d, |S.coordEval Real.sigmoid i 0 (x.val i)| ≤ C := fun i ↦ by
       have hη1 : η ≤ 1 := min_le_left _ _
       calc
-        |S.coordEval Real.sigmoid i 0 (x.1 i)|
-        _ ≤ |S.coordEval Real.sigmoid i 0 (x.1 i) - (x.1 i) ^ (α i)| + |(x.1 i) ^ (α i)| := by
+        |S.coordEval Real.sigmoid i 0 (x.val i)|
+        _ ≤ |S.coordEval Real.sigmoid i 0 (x.val i) - (x.val i) ^ (α i)| + |(x.val i) ^ (α i)| := by
           simpa [sub_add_cancel] using abs_add_le
-            (S.coordEval Real.sigmoid i 0 (x.1 i) - (x.1 i) ^ (α i)) ((x.1 i) ^ (α i))
+            (S.coordEval Real.sigmoid i 0 (x.val i) - (x.val i) ^ (α i)) ((x.val i) ^ (α i))
         _ ≤ η + (C - 1) := add_le_add (hcoord_err i) (hpow_le i)
         _ ≤ C := by linarith
     have hprod_bound := abs_prod_sub_prod_le Finset.univ hC_ge_one hη_pos.le
@@ -1395,7 +1403,7 @@ theorem exists_separableANN_sigmoid_approx_compact {d : ℕ}
       monomialGen, ContinuousMap.coe_mk]
     have hne : (d : ℝ) * C ^ d ≠ 0 := by positivity
     calc
-      |(∏ i : Fin d, S.coordEval Real.sigmoid i 0 (x.1.ofLp i)) - ∏ i : Fin d, (x.1 i) ^ (α i)|
+      |(∏ i : Fin d, S.coordEval Real.sigmoid i 0 (x.val.ofLp i)) - ∏ i : Fin d, (x.val i) ^ (α i)|
       _ ≤ (d : ℝ) * C ^ d * η := hprod_bound
       _ ≤ (d : ℝ) * C ^ d * (δ / (2 * (d : ℝ) * C ^ d)) :=
         mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)

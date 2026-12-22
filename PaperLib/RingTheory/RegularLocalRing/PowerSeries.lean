@@ -2,7 +2,9 @@ module
 
 public import PaperLib.RingTheory.KrullDimension.PowerSeries
 public import PaperLib.RingTheory.RegularLocalRing.UniqueFactorization
-public import TauCeti.RingTheory.MvPowerSeries.Ideal
+public import TauCeti.RingTheory.MvPowerSeries.Ideal.Basic
+public import TauCeti.RingTheory.MvPowerSeries.Ideal.Derivative
+public import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 public import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 
 import Mathlib.RingTheory.MvPowerSeries.Equiv
@@ -62,6 +64,11 @@ over Noetherian and regular local rings, building on
   `MvPowerSeries.mem_span_X_X_pow_iff`, `MvPowerSeries.mem_span_X_X_pow_of_X_mul_mem`,
   `MvPowerSeries.exists_mem_span_X_ne_sub_mem_span_X`,
   `MvPowerSeries.exists_mem_span_X_X_sub_mem_span_X`
+
+## References
+
+* Gerhard Pfister, Dorin Popescu, *Construction of Neron Desingularization for Two Dimensional
+  Rings*, arXiv:1612.01827 (2016) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -397,9 +404,9 @@ private lemma eq_zero_of_add_eq_single_one_of_apply_eq_zero {σ : Type*} {a b : 
     (hsum : a + b = Finsupp.single i 1) (ha : a i = 0) : a = 0 := by
   classical
   ext j
-  rw [Finsupp.coe_zero, Pi.zero_apply]
+  rw [FunLike.coe_zero, Pi.zero_apply]
   have hj := DFunLike.congr_fun hsum j
-  rw [Finsupp.add_apply] at hj
+  rw [add_apply] at hj
   by_cases hji : j = i
   · exact hji ▸ ha
   · rw [Finsupp.single_eq_of_ne hji] at hj
@@ -438,7 +445,7 @@ theorem MvPowerSeries.coeff_single_eq_zero_of_mem_maximalIdeal_sq {k σ : Type*}
   · rw [eq_zero_of_add_eq_single_one_of_apply_eq_zero hsum h1, hf0, zero_mul]
   · have h2 : ab.2 i = 0 := by
       have hi := DFunLike.congr_fun hsum i
-      rw [Finsupp.add_apply, Finsupp.single_eq_same] at hi
+      rw [add_apply, Finsupp.single_eq_same] at hi
       omega
     rw [eq_zero_of_add_eq_single_one_of_apply_eq_zero ((add_comm ab.2 ab.1).trans hsum) h2, hg0,
       mul_zero]
@@ -503,7 +510,7 @@ theorem MvPowerSeries.X_notMem_span_X_of_ne {R σ : Type*} [CommRing R] [Nontriv
     have hsum : ab.1 + ab.2 = Finsupp.single i 1 := Finset.mem_antidiagonal.mp hab
     have hneq : ab.1 ≠ Finsupp.single j 1 := fun hEq ↦ by
       have hj := DFunLike.congr_fun hsum j
-      rw [hEq, Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij.symm] at hj
+      rw [hEq, add_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne hij.symm] at hj
       omega
     simp [MvPowerSeries.coeff_X, hneq]
   rw [h0] at hc
@@ -599,9 +606,9 @@ theorem MvPowerSeries.mem_span_X_X_pow_of_X_mul_mem {R σ : Type*} [CommRing R] 
   rw [MvPowerSeries.mem_span_X_X_pow_iff h02] at h ⊢
   intro d hd0 hdm
   have hd'0 : ((Finsupp.single i₁ 1 : σ →₀ ℕ) + d) i₀ = 0 := by
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne h01, hd0, zero_add]
+    rw [add_apply, Finsupp.single_eq_of_ne h01, hd0, zero_add]
   have hd'm : ((Finsupp.single i₁ 1 : σ →₀ ℕ) + d) i₂ < m := by
-    rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (Ne.symm h12), zero_add]
+    rw [add_apply, Finsupp.single_eq_of_ne (Ne.symm h12), zero_add]
     exact hdm
   have h0 := h (Finsupp.single i₁ 1 + d) hd'0 hd'm
   rwa [MvPowerSeries.X, MvPowerSeries.coeff_add_monomial_mul, one_mul] at h0

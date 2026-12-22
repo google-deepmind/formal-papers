@@ -40,6 +40,11 @@ positive constant $A(a) > 0$.
   every perfect square $q = m^2$.
 - `Nat.ArtinPrimitiveRootConjecture.at_prime`: specialization of `ArtinPrimitiveRootConjecture`
   to any prime base $p$.
+
+## References
+
+* Karin Halupczok, Marvin Ohst, *Density properties of fractions with Euler's totient function*,
+  arXiv:2411.11065 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -7,6 +7,7 @@ public import TauCeti.Analysis.Sobolev.Circle.Lp
 public import TauCeti.Analysis.Sobolev.Circle.OfContinuousMap
 
 import Mathlib.Analysis.Normed.Group.Tannery
+import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.Monomial
@@ -31,6 +32,12 @@ Sobolev $C^m$ embeddings and smooth liftings, the Banach algebra (`s > 1 / 2`), 
 * `PeriodicBessel.derivCLM`, `PeriodicBessel.iterDerivCLM`, `PeriodicBessel.toContinuousMap`,
   `PeriodicBessel.toPeriodicFun`, `PeriodicBessel.ofContDiffPeriodic`,
   `PeriodicBessel.ofSmoothPeriodic`, `PeriodicBessel.mulCLM`
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -332,9 +339,7 @@ instance CircleBesselSobolev.instModule : Module ℝ (CircleBesselSobolev T s) :
 @[expose] def toWeightedℓ2 : CircleBesselSobolev T s →ₗ[ℝ] lp (fun _ : ℤ ↦ ℂ) 2 where
   toFun u := ⟨fun n ↦ besselWeight T s n • u.coeff n, by exact memℓp_besselWeight_smul_coeff u⟩
   map_add' u v := by ext n; exact smul_add (besselWeight T s n) (u.coeff n) (v.coeff n)
-  map_smul' c u := by
-    ext n; simp only [coeff_smul, RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, Complex.real_smul]
-    ring
+  map_smul' c u := by ext n; exact smul_comm (besselWeight T s n) c (u.coeff n)
 @[simp] theorem toWeightedℓ2_apply (u : CircleBesselSobolev T s) (n : ℤ) :
     toWeightedℓ2 u n = besselWeight T s n • u.coeff n := rfl
 private lemma toWeightedℓ2_injective : Function.Injective (toWeightedℓ2 (T := T) (s := s)) := by
@@ -718,7 +723,8 @@ private lemma norm_ofRealLp (f : Lp ℝ 2 (AddCircle.haarAddCircle (T := T))) :
   filter_upwards [Complex.ofRealCLM.coeFn_compLpL f] with x hx
   rw [hx, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]; simp
 private lemma fourierCoeff_ofRealLp_neg (f : Lp ℝ 2 (AddCircle.haarAddCircle (T := T))) (n : ℤ) :
-    fourierCoeff (ofRealLp T f) (-n) = star (fourierCoeff (ofRealLp T f) n) := by
+    AddCircle.fourierCoeff (ofRealLp T f) (-n) =
+      star (AddCircle.fourierCoeff (ofRealLp T f) n) := by
   have hst : star (ofRealLp T f) = ofRealLp T f := by
     apply Lp.ext
     filter_upwards [Lp.coeFn_star (ofRealLp T f), Complex.ofRealCLM.coeFn_compLpL f] with x hs hx
@@ -729,8 +735,8 @@ private lemma ofRealLp_reLp_toLp (u : CircleBesselSobolev T 0) :
     ofRealLp T (reLp T (TauCeti.CircleSobolev.toLpₗᵢ T (toCircleSobolevCLM T 0 u))) =
       TauCeti.CircleSobolev.toLpₗᵢ T (toCircleSobolevCLM T 0 u) := by
   set F := TauCeti.CircleSobolev.toLpₗᵢ T (toCircleSobolevCLM T 0 u)
-  have hstar : star F = F := fourierBasis.repr.injective <| lp.ext <| funext fun n ↦ by
-    rw [fourierBasis_repr, fourierBasis_repr, Lp.fourierCoeff_star,
+  have hstar : star F = F := AddCircle.fourierBasis.repr.injective <| lp.ext <| funext fun n ↦ by
+    rw [AddCircle.fourierBasis_repr, AddCircle.fourierBasis_repr, Lp.fourierCoeff_star,
       TauCeti.CircleSobolev.fourierCoeff_toLpₗᵢ, TauCeti.CircleSobolev.fourierCoeff_toLpₗᵢ,
       coeff_toCircleSobolevCLM, coeff_toCircleSobolevCLM, u.coeff_neg n, star_star]
   apply Lp.ext
@@ -755,9 +761,18 @@ def toRealLpₗᵢ : CircleBesselSobolev T 0 ≃ₗᵢ[ℝ] Lp ℝ 2 (AddCircle.
     rw [(toCircleSobolevCLM T 0).map_smul, ← Complex.coe_smul,
       (TauCeti.CircleSobolev.toLpₗᵢ T).map_smul, coe_smul_lp T, (reLp T).map_smul]; rfl
   invFun f := ofHermitianCircleSobolev T 0 ((TauCeti.CircleSobolev.toLpₗᵢ T).symm (ofRealLp T f))
-    fun n ↦ by simp [TauCeti.CircleSobolev.coeff_toLpₗᵢ_symm, fourierCoeff_ofRealLp_neg T f n]
-  left_inv u := by ext n; simp [ofRealLp_reLp_toLp T u]
-  right_inv f := by simp [reLp_ofRealLp T f]
+    fun n ↦ by
+      simp only [TauCeti.CircleSobolev.coeff_toLpₗᵢ_symm]
+      exact fourierCoeff_ofRealLp_neg T f n
+  left_inv u := by
+    ext n
+    dsimp only
+    rw [coeff_ofHermitianCircleSobolev, ofRealLp_reLp_toLp T u,
+      LinearIsometryEquiv.symm_apply_apply, coeff_toCircleSobolevCLM]
+  right_inv f := by
+    dsimp only
+    rw [toCircleSobolevCLM_ofHermitianCircleSobolev, LinearIsometryEquiv.apply_symm_apply,
+      reLp_ofRealLp T f]
   norm_map' u := by
     dsimp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk]
     rw [← norm_ofRealLp T, ofRealLp_reLp_toLp T u, LinearIsometryEquiv.norm_map]
@@ -771,11 +786,12 @@ theorem ofReal_toRealLp_ae (u : CircleBesselSobolev T 0) :
   filter_upwards [Complex.ofRealCLM.coeFn_compLpL (toRealLpₗᵢ T u)] with x hx
   exact hx.symm.trans (congrArg (fun g : Lp ℂ 2 _ ↦ g x) heq)
 @[simp] theorem fourierCoeff_toRealLpₗᵢ (u : CircleBesselSobolev T 0) (n : ℤ) :
-    fourierCoeff (fun x : AddCircle T ↦ ((toRealLpₗᵢ T u x : ℝ) : ℂ)) n = u.coeff n := by
-  rw [fourierCoeff_congr_ae (ofReal_toRealLp_ae T u),
+    AddCircle.fourierCoeff (fun x : AddCircle T ↦ ((toRealLpₗᵢ T u x : ℝ) : ℂ)) n = u.coeff n := by
+  rw [AddCircle.fourierCoeff_congr_ae (ofReal_toRealLp_ae T u),
     TauCeti.CircleSobolev.fourierCoeff_toLpₗᵢ, coeff_toCircleSobolevCLM]
 @[simp] theorem coeff_toRealLpₗᵢ_symm (f : Lp ℝ 2 (AddCircle.haarAddCircle (T := T))) (n : ℤ) :
-    ((toRealLpₗᵢ T).symm f).coeff n = fourierCoeff (fun x : AddCircle T ↦ (f x : ℂ)) n := by
+    ((toRealLpₗᵢ T).symm f).coeff n =
+      AddCircle.fourierCoeff (fun x : AddCircle T ↦ (f x : ℂ)) n := by
   rw [← fourierCoeff_toRealLpₗᵢ T ((toRealLpₗᵢ T).symm f) n, LinearIsometryEquiv.apply_symm_apply]
 /-- Compatibility of the real `H⁰` inner product with the normalized Haar integral. -/
 theorem inner_eq_integral_toRealLp (u v : CircleBesselSobolev T 0) :
@@ -789,11 +805,12 @@ theorem inner_eq_intervalIntegral_toRealLp (u v : CircleBesselSobolev T 0) :
       toRealLpₗᵢ T u (x : AddCircle T) * toRealLpₗᵢ T v (x : AddCircle T) := by
   rw [inner_eq_integral_toRealLp T u v]
   set h : AddCircle T → ℝ := fun x ↦ toRealLpₗᵢ T u x * toRealLpₗᵢ T v x
-  have h1 : fourierCoeff (fun x : AddCircle T ↦ (h x : ℂ)) 0 =
+  have h1 : AddCircle.fourierCoeff (fun x : AddCircle T ↦ (h x : ℂ)) 0 =
       ((∫ x : AddCircle T, h x ∂AddCircle.haarAddCircle : ℝ) : ℂ) := by
-    simp only [fourierCoeff, neg_zero, fourier_zero, one_smul]; exact integral_ofReal
-  have h2 := fourierCoeff_eq_intervalIntegral (fun x : AddCircle T ↦ (h x : ℂ)) 0 0
-  simp only [neg_zero, fourier_zero, one_smul, zero_add, one_div, Complex.real_smul,
+    simp only [AddCircle.fourierCoeff, neg_zero, AddCircle.fourier_zero, one_smul]
+    exact integral_ofReal (𝕜 := ℂ)
+  have h2 := AddCircle.fourierCoeff_eq_intervalIntegral (fun x : AddCircle T ↦ (h x : ℂ)) 0 0
+  simp only [neg_zero, AddCircle.fourier_zero, one_smul, zero_add, one_div, Complex.real_smul,
     intervalIntegral.integral_ofReal] at h2
   exact Complex.ofReal_injective (by simpa using h1.symm.trans h2)
 end RealLp
@@ -929,9 +946,10 @@ private lemma im_toContinuousMap_eq_zero {s : ℝ} (hs : 1 / 2 < s)
   rw [TauCeti.CircleSobolev.toContinuousMap_apply]
   refine tsum_im_eq_zero_of_neg_eq_star
     ((TauCeti.CircleSobolev.summable_norm_coeff hs (toCircleSobolevCLM T s u)).of_norm_bounded
-      fun n ↦ by simp [fourier_apply])
+      fun n ↦ by simp)
     fun n ↦ by
-      simp only [smul_eq_mul, fourier_neg, coeff_toCircleSobolevCLM, u.coeff_neg n, star_mul',
+      simp only [smul_eq_mul, AddCircle.fourier_neg, coeff_toCircleSobolevCLM, u.coeff_neg n,
+        star_mul',
         Complex.star_def, mul_comm]
 /-- Continuous representative `CircleBesselSobolev T s →L[ℝ] C(AddCircle T, ℝ)` for `s > 1 / 2`. -/
 def toContinuousMap {s : ℝ} (hs : 1 / 2 < s) : CircleBesselSobolev T s →L[ℝ] C(AddCircle T, ℝ) :=
@@ -947,7 +965,8 @@ def toContinuousMap {s : ℝ} (hs : 1 / 2 < s) : CircleBesselSobolev T s →L[�
 /-- Fourier coefficients of `toContinuousMap T hs u` recover `u.coeff`. -/
 theorem fourierCoeff_toContinuousMap {s : ℝ} (hs : 1 / 2 < s)
     (u : CircleBesselSobolev T s) (n : ℤ) :
-    fourierCoeff (fun x : AddCircle T ↦ ((toContinuousMap T hs u x : ℝ) : ℂ)) n = u.coeff n := by
+    AddCircle.fourierCoeff (fun x : AddCircle T ↦ ((toContinuousMap T hs u x : ℝ) : ℂ)) n =
+      u.coeff n := by
   simp
 /-- `toContinuousMap T hs` is injective for `s > 1 / 2`. -/
 theorem toContinuousMap_injective {s : ℝ} (hs : 1 / 2 < s) :
@@ -1070,9 +1089,10 @@ theorem iteratedDeriv_toPeriodicFun_of_le {m k : ℕ} {s : ℝ} (hm : (m : ℝ) 
         (iterDerivCLM T k (by linarith) u) := iteratedDeriv_toPeriodicFun T k _ _ u
 
 private lemma fourierCoeff_ofReal_continuousMap_neg (fc : C(AddCircle T, ℝ)) (n : ℤ) :
-    fourierCoeff (⟨fun x ↦ (fc x : ℂ), Complex.continuous_ofReal.comp fc.continuous⟩ :
+    AddCircle.fourierCoeff (⟨fun x ↦ (fc x : ℂ), Complex.continuous_ofReal.comp fc.continuous⟩ :
       C(AddCircle T, ℂ)) (-n) =
-      star (fourierCoeff (⟨fun x ↦ (fc x : ℂ), Complex.continuous_ofReal.comp fc.continuous⟩ :
+      star (AddCircle.fourierCoeff (⟨fun x ↦ (fc x : ℂ),
+        Complex.continuous_ofReal.comp fc.continuous⟩ :
         C(AddCircle T, ℂ)) n) := by
   let μ := AddCircle.haarAddCircle (T := T)
   let fC : C(AddCircle T, ℂ) := ⟨fun x ↦ (fc x : ℂ), Complex.continuous_ofReal.comp fc.continuous⟩
@@ -1082,7 +1102,7 @@ private lemma fourierCoeff_ofReal_continuousMap_neg (fc : C(AddCircle T, ℝ)) (
       Complex.ofRealCLM.coeFn_compLpL (ContinuousMap.toLp 2 μ ℝ fc),
       ContinuousMap.coeFn_toLp (p := 2) (μ := μ) (𝕜 := ℝ) fc] with x hx1 hx2 hx3
     rw [hx1, hx2, hx3]; rfl
-  rw [← fourierCoeff_toLp (f := fC), ← fourierCoeff_toLp (f := fC), hLp]
+  rw [← AddCircle.fourierCoeff_toLp (f := fC), ← AddCircle.fourierCoeff_toLp (f := fC), hLp]
   exact fourierCoeff_ofRealLp_neg T _ n
 private def ofContDiffPeriodicSuccAux (m : ℕ) {f : ℝ → ℝ} (hper : Function.Periodic f T)
     (hf : ContDiff ℝ (m + 1 : ℕ) f) : CircleBesselSobolev T ((m + 1 : ℕ) : ℝ) := by
@@ -1093,32 +1113,32 @@ private def ofContDiffPeriodicSuccAux (m : ℕ) {f : ℝ → ℝ} (hper : Functi
   have hF : ContDiff ℝ (m + 1 : ℕ) F := Complex.ofRealCLM.contDiff.comp hf
   have hperG := periodic_iteratedDeriv hperF (m + 1)
   let Gc := liftPeriodic hperG (hF.continuous_iteratedDeriv (m + 1) le_rfl)
-  refine ⟨fun n ↦ fourierCoeff fC n, fourierCoeff_ofReal_continuousMap_neg T fc, ?_⟩
-  have hs0 := (hasSum_sq_fourierCoeff
+  refine ⟨fun n ↦ AddCircle.fourierCoeff fC n, fourierCoeff_ofReal_continuousMap_neg T fc, ?_⟩
+  have hs0 := (AddCircle.hasSum_sq_fourierCoeff
     (ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := T)) ℂ fC)).summable
-  have hsG := (hasSum_sq_fourierCoeff
+  have hsG := (AddCircle.hasSum_sq_fourierCoeff
     (ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := T)) ℂ Gc)).summable
-  simp only [fourierCoeff_toLp] at hs0 hsG
+  simp only [AddCircle.fourierCoeff_toLp] at hs0 hsG
   refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun n ↦ ?_)
     ((hs0.add hsG).mul_left ((2 : ℝ) ^ (m + 1)))
-  have hGc_coeff : fourierCoeff Gc n =
-      (2 * π * Complex.I * n / T : ℂ) ^ (m + 1) * fourierCoeff fC n := by
+  have hGc_coeff : AddCircle.fourierCoeff Gc n =
+      (2 * π * Complex.I * n / T : ℂ) ^ (m + 1) * AddCircle.fourierCoeff fC n := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn 0 Gc n,
       TauCeti.fourierCoeff_eq_fourierCoeffOn 0 fC n,
       show (fun x : ℝ ↦ Gc x) = iteratedDeriv (m + 1) F from funext hperG.lift_coe,
       show (fun x : ℝ ↦ fC x) = F from funext fun x ↦ congrArg Complex.ofReal (hper.lift_coe x)]
     exact TauCeti.fourierCoeffOn_iteratedDeriv hF hperF 0 n le_rfl
-  have hGc_norm : ‖fourierCoeff Gc n‖ ^ 2 =
-      (besselFreq T n ^ 2) ^ (m + 1) * ‖fourierCoeff fC n‖ ^ 2 := by
+  have hGc_norm : ‖AddCircle.fourierCoeff Gc n‖ ^ 2 =
+      (besselFreq T n ^ 2) ^ (m + 1) * ‖AddCircle.fourierCoeff fC n‖ ^ 2 := by
     rw [hGc_coeff, norm_mul, norm_pow, norm_derivMultiplier_eq_abs_besselFreq hT.out, mul_pow,
       ← pow_mul, mul_comm (m + 1) 2, pow_mul, sq_abs]
   rw [Real.rpow_natCast, hGc_norm]
-  calc (1 + besselFreq T n ^ 2) ^ (m + 1) * ‖fourierCoeff fC n‖ ^ 2
-      ≤ 2 ^ (m + 1) * (1 + (besselFreq T n ^ 2) ^ (m + 1)) * ‖fourierCoeff fC n‖ ^ 2 :=
+  calc (1 + besselFreq T n ^ 2) ^ (m + 1) * ‖AddCircle.fourierCoeff fC n‖ ^ 2
+      ≤ 2 ^ (m + 1) * (1 + (besselFreq T n ^ 2) ^ (m + 1)) * ‖AddCircle.fourierCoeff fC n‖ ^ 2 :=
         mul_le_mul_of_nonneg_right
           (one_add_pow_le_two_pow_mul_one_add_pow (sq_nonneg _) (m + 1)) (sq_nonneg _)
-    _ = 2 ^ (m + 1) * (‖fourierCoeff fC n‖ ^ 2 +
-          (besselFreq T n ^ 2) ^ (m + 1) * ‖fourierCoeff fC n‖ ^ 2) := by ring
+    _ = 2 ^ (m + 1) * (‖AddCircle.fourierCoeff fC n‖ ^ 2 +
+          (besselFreq T n ^ 2) ^ (m + 1) * ‖AddCircle.fourierCoeff fC n‖ ^ 2) := by ring
 private lemma toPeriodicFun_ofContDiffPeriodicSuccAux (m : ℕ) {f : ℝ → ℝ}
     (hper : Function.Periodic f T) (hf : ContDiff ℝ (m + 1 : ℕ) f) :
     toPeriodicFun T (by push_cast; linarith : 1 / 2 < ((m + 1 : ℕ) : ℝ))
@@ -1233,7 +1253,7 @@ theorem coeff_mulCLM {s : ℝ} (hs : 1 / 2 < s) (u v : CircleBesselSobolev T s) 
   rw [ofReal_toContinuousMap_apply, show toCircleSobolevCLM T s (mulCLM T hs u v) = _ from
     toCircleSobolevCLM_mulAux T hs u v, TauCeti.CircleSobolev.toContinuousMap_convolution_apply,
     ContinuousLinearMap.mul_apply', ← ofReal_toContinuousMap_apply,
-    ← ofReal_toContinuousMap_apply, ContinuousMap.mul_apply, Complex.ofReal_mul]
+    ← ofReal_toContinuousMap_apply, mul_apply, Complex.ofReal_mul]
 @[simp] theorem toPeriodicFun_mulCLM {s : ℝ} (hs : 1 / 2 < s)
     (u v : CircleBesselSobolev T s) (x : ℝ) :
     toPeriodicFun T hs (mulCLM T hs u v) x =
@@ -1321,7 +1341,8 @@ theorem toPeriodicFun_cosMode_zero (T : ℝ) [Fact (0 < T)] {s : ℝ} (hs : 1 / 
     toPeriodicFun T hs (cosMode T s k) 0 = 1 := by
   apply Complex.ofReal_injective
   rw [toPeriodicFun_def, ofReal_toContinuousMap_apply, TauCeti.CircleSobolev.toContinuousMap_apply]
-  simp only [QuotientAddGroup.mk_zero, fourier_eval_zero, one_smul, coeff_toCircleSobolevCLM,
+  simp only [QuotientAddGroup.mk_zero, AddCircle.fourier_eval_zero, one_smul,
+    coeff_toCircleSobolevCLM,
     coeff_cosMode]
   by_cases hk : k = 0
   · subst hk; rw [tsum_eq_single 0 fun n hn ↦ by simp [hn]]; norm_num

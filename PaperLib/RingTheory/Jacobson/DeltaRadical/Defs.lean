@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.RingTheory.Idempotents.CleanExchange
+public import PaperLib.RingTheory.Idempotents.UniquelyClean
 public import PaperLib.RingTheory.NonUnitalSubring.Idealizer
 
 import PaperLib.RingTheory.Jacobson.Quotient
@@ -90,6 +91,11 @@ This module establishes:
   `PaperLib.Ring.IsDeltaQuasipolarElem`, `PaperLib.Ring.IsDeltaQuasipolarRing`,
   `PaperLib.Ring.IsSpectralIdempotent`, `PaperLib.Ring.IsQuasipolarElem`,
   `PaperLib.Ring.IsQuasipolarRing`.
+
+## References
+
+* Tugce Pekacar Calci, Serhat Emirhan Soycan, *Rings with $Δ$-quasipolarity Property*,
+  arXiv:2509.13885 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -652,7 +658,7 @@ theorem mul_comm_of_mem_doubleCommutant {a y₁ y₂ : R} (h₁ : y₁ ∈ doubl
 /-- The double commutant `doubleCommutant a` is a commutative unital ring. -/
 instance instCommRingDoubleCommutant (a : R) : CommRing (doubleCommutant a) where
   __ := (doubleCommutant a).toRing
-  mul_comm x y := Subtype.ext (mul_comm_of_mem_doubleCommutant x.2 y.2)
+  mul_comm x y := Subtype.ext (mul_comm_of_mem_doubleCommutant x.property y.property)
 
 /-- Negating `a` leaves `commutant a` unchanged. -/
 @[simp]
@@ -855,7 +861,7 @@ class IsJCleanRing : Prop where
 
 /-- Characterization of `Ring.IsJCleanRing`. -/
 @[grind =] theorem isJCleanRing_iff : IsJCleanRing R ↔ ∀ a : R, IsJCleanElem a :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isJCleanElem, fun h ↦ ⟨h⟩⟩
 
 /-- An element `a` of a ring `R` is *strongly $J$-clean* if `a = e + j` for some commuting
 idempotent `e : R` and `j ∈ Ring.jacobson R`. -/
@@ -881,7 +887,8 @@ class IsStronglyJCleanRing : Prop where
 
 /-- Characterization of `Ring.IsStronglyJCleanRing`. -/
 @[grind =] theorem isStronglyJCleanRing_iff :
-    IsStronglyJCleanRing R ↔ ∀ a : R, IsStronglyJCleanElem a := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    IsStronglyJCleanRing R ↔ ∀ a : R, IsStronglyJCleanElem a :=
+        ⟨fun h ↦ h.isStronglyJCleanElem, fun h ↦ ⟨h⟩⟩
 
 /-- An element `a` of a ring `R` is *$\Delta$-clean* if `a = e + d` for some idempotent `e : R` and
 `d ∈ deltaRadical R`. -/
@@ -904,7 +911,7 @@ class IsDeltaCleanRing : Prop where
 
 /-- Characterization of `Ring.IsDeltaCleanRing`. -/
 @[grind =] theorem isDeltaCleanRing_iff : IsDeltaCleanRing R ↔ ∀ a : R, IsDeltaCleanElem a :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isDeltaCleanElem, fun h ↦ ⟨h⟩⟩
 
 /-- An element `a` of a ring `R` is *strongly $\Delta$-clean* if `a = e + d` for some commuting
 idempotent `e : R` and `d ∈ deltaRadical R`. -/
@@ -930,29 +937,39 @@ class IsStronglyDeltaCleanRing : Prop where
 
 /-- Characterization of `Ring.IsStronglyDeltaCleanRing`. -/
 @[grind =] theorem isStronglyDeltaCleanRing_iff :
-    IsStronglyDeltaCleanRing R ↔ ∀ a : R, IsStronglyDeltaCleanElem a := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    IsStronglyDeltaCleanRing R ↔ ∀ a : R, IsStronglyDeltaCleanElem a :=
+        ⟨fun h ↦ h.isStronglyDeltaCleanElem, fun h ↦ ⟨h⟩⟩
 
 /-- An element `a` of a ring `R` is *uniquely clean* (Nicholson–Zhou) if there exists a unique
-idempotent `e : R` such that `a - e` is a unit of `R`. -/
-@[expose] def IsUniqueCleanElem (a : R) : Prop := ∃! e : R, IsIdempotentElem e ∧ IsUnit (a - e)
+idempotent `e : R` such that `a - e` is a unit of `R`. Canonical alias for
+`Ring.IsUniquelyCleanElem`. -/
+abbrev IsUniqueCleanElem (a : R) : Prop := _root_.Ring.IsUniquelyCleanElem a
 
-/-- Definitional equality for `Ring.IsUniqueCleanElem`. -/
+/-- Definitional equality for `PaperLib.Ring.IsUniqueCleanElem`. -/
 theorem isUniqueCleanElem_def (a : R) :
-    IsUniqueCleanElem a = (∃! e : R, IsIdempotentElem e ∧ IsUnit (a - e)) := rfl
+    IsUniqueCleanElem a = (∃! e : R, IsIdempotentElem e ∧ IsUnit (a - e)) :=
+  _root_.Ring.isUniquelyCleanElem_def a
 
-/-- Unfolding equivalence for `Ring.IsUniqueCleanElem`. -/
+/-- Unfolding equivalence for `PaperLib.Ring.IsUniqueCleanElem`. -/
 @[grind =] theorem isUniqueCleanElem_iff {a : R} :
-    IsUniqueCleanElem a ↔ ∃! e : R, IsIdempotentElem e ∧ IsUnit (a - e) := Iff.rfl
+    IsUniqueCleanElem a ↔ ∃! e : R, IsIdempotentElem e ∧ IsUnit (a - e) :=
+  _root_.Ring.isUniquelyCleanElem_iff
 
 variable (R) in
-/-- A ring `R` is *uniquely clean* (Nicholson–Zhou) if every element of `R` is uniquely clean. -/
-class IsUniqueCleanRing : Prop where
-  /-- Every element `a : R` admits a unique idempotent `e : R` with `IsUnit (a - e)`. -/
-  isUniqueCleanElem : ∀ a : R, IsUniqueCleanElem a
+/-- A ring `R` is *uniquely clean* (Nicholson–Zhou) if every element of `R` is uniquely clean.
+Canonical alias for `Ring.IsUniquelyCleanRing`. -/
+abbrev IsUniqueCleanRing : Prop := _root_.Ring.IsUniquelyCleanRing R
 
-/-- Characterization of `Ring.IsUniqueCleanRing`. -/
+/-- Every element `a : R` of a uniquely clean ring admits a unique idempotent `e : R` with
+`IsUnit (a - e)`. -/
+theorem IsUniqueCleanRing.isUniqueCleanElem [IsUniqueCleanRing R] (a : R) :
+    IsUniqueCleanElem a :=
+  _root_.Ring.IsUniquelyCleanRing.isUniquelyCleanElem a
+
+/-- Characterization of `PaperLib.Ring.IsUniqueCleanRing`. -/
 @[grind =] theorem isUniqueCleanRing_iff :
-    IsUniqueCleanRing R ↔ ∀ a : R, IsUniqueCleanElem a := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    IsUniqueCleanRing R ↔ ∀ a : R, IsUniqueCleanElem a :=
+  _root_.Ring.isUniquelyCleanRing_iff
 
 /-- An element `a` of a ring `R` is *uniquely $\Delta$-clean* if there exists a unique idempotent
 `e : R` such that `a - e ∈ deltaRadical R`. -/
@@ -975,7 +992,8 @@ class IsUniquelyDeltaCleanRing : Prop where
 
 /-- Characterization of `Ring.IsUniquelyDeltaCleanRing`. -/
 @[grind =] theorem isUniquelyDeltaCleanRing_iff :
-    IsUniquelyDeltaCleanRing R ↔ ∀ a : R, IsUniquelyDeltaCleanElem a := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    IsUniquelyDeltaCleanRing R ↔ ∀ a : R, IsUniquelyDeltaCleanElem a :=
+        ⟨fun h ↦ h.isUniquelyDeltaCleanElem, fun h ↦ ⟨h⟩⟩
 
 /-- An element `p : R` is a *$J$-spectral idempotent* of `a : R` if `p` is an idempotent in
 `doubleCommutant a` satisfying `a + p ∈ Ring.jacobson R`. -/
@@ -1012,7 +1030,7 @@ class IsJQuasipolarRing : Prop where
 
 /-- Characterization of `Ring.IsJQuasipolarRing`. -/
 @[grind =] theorem isJQuasipolarRing_iff : IsJQuasipolarRing R ↔ ∀ a : R, IsJQuasipolarElem a :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isJQuasipolarElem, fun h ↦ ⟨h⟩⟩
 
 /-- An element `p : R` is a *$\Delta$-spectral idempotent* of `a : R` if `p` is an idempotent in
 `doubleCommutant a` satisfying `a + p ∈ deltaRadical R`. -/
@@ -1049,7 +1067,8 @@ class IsDeltaQuasipolarRing : Prop where
 
 /-- Characterization of `Ring.IsDeltaQuasipolarRing`. -/
 @[grind =] theorem isDeltaQuasipolarRing_iff :
-    IsDeltaQuasipolarRing R ↔ ∀ a : R, IsDeltaQuasipolarElem a := ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+    IsDeltaQuasipolarRing R ↔ ∀ a : R, IsDeltaQuasipolarElem a :=
+        ⟨fun h ↦ h.isDeltaQuasipolarElem, fun h ↦ ⟨h⟩⟩
 
 /-- An element `p : R` is a *spectral idempotent* of `a : R` (Koliha–Patrício) if `p` is an
 idempotent in `doubleCommutant a` satisfying `IsUnit (a + p)` and `IsQuasinilpotent (a * p)`. -/
@@ -1088,7 +1107,7 @@ class IsQuasipolarRing : Prop where
 
 /-- Characterization of `Ring.IsQuasipolarRing`. -/
 @[grind =] theorem isQuasipolarRing_iff : IsQuasipolarRing R ↔ ∀ a : R, IsQuasipolarElem a :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.isQuasipolarElem, fun h ↦ ⟨h⟩⟩
 
 end CleanQuasipolarDefs
 

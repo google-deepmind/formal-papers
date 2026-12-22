@@ -41,6 +41,11 @@ the generalized Schwarz lemma rather than normal families:
    to `z ↦ z / 2` (`tendstoLocallyUniformlyOn_leftIFS_witness`), and the elliptic automorphism
    `id` illustrating failure of constant-limit convergence when `IsEllipticAut f` holds
    (`not_tendstoLocallyUniformlyOn_leftIFS_id`).
+
+## References
+
+* Argyrios Christodoulou, *A note on the boundary dynamics of holomorphic iterated function
+  systems*, arXiv:2507.16358 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

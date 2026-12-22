@@ -7,7 +7,6 @@ public import Mathlib.Topology.EMetricSpace.VariationOnFromTo
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.LocalIntegral.Stopping
 import Mathlib.Order.SuccPred.IntervalSucc
-import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation
 import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 
@@ -45,6 +44,11 @@ product martingales of Brownian Itô integrals:
 * `TauCeti.Probability.IsFilteredPreBrownianReal.martingale_sq_itoIntegral_sub_itoQuadVar`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.isPredictableQuadVar_itoIntegral`,
   `TauCeti.Probability.IsFilteredPreBrownianReal.martingale_itoIntegral_mul_sub_itoCovariation`.
+
+## References
+
+* Xi Wang, Victor Solo, *Geometry-preserving Numerical Scheme for Riemannian Stochastic
+  Differential Equations*, arXiv:2504.12631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,16 +326,7 @@ theorem eVariationOn_integral_Ioc_nnvolume {f : ℝ≥0 → ℝ} {s t : ℝ≥0}
         show r ∈ Ioc 0 t from ⟨zero_le.trans_lt hr.1, hr.2.trans hx.2⟩]
   have hvar := congrArg (fun μ : VectorMeasure ℝ≥0 ℝ ↦ μ.variation (Ioc s t)) hν_eq
   rw [Measure.variation_withDensityᵥ hg_st, withDensity_apply _ measurableSet_Ioc,
-    hG_bv.vectorMeasureIcc_def hst, VectorMeasure.variation_restrict measurableSet_Ioc,
-    Measure.restrict_apply measurableSet_Ioc, Set.inter_self,
-    (hG_bv.IccExtend hst).variation_vectorMeasure_Ioc] at hvar
-  have hG_ext_cont : Continuous (Set.IccExtend hst (G ∘ Subtype.val)) :=
-    hG_cont.comp (continuous_subtype_val.comp (continuous_projIcc (h := hst)))
-  rw [show Function.rightLim (Set.IccExtend hst (G ∘ Subtype.val)) =
-      Set.IccExtend hst (G ∘ Subtype.val) from funext fun _ ↦
-        hG_ext_cont.continuousWithinAt.rightLim_eq,
-    eVariationOn.eVariationOn_Ioc_eq_Icc_of_continuousWithinAt hG_ext_cont.continuousWithinAt,
-    eVariationOn.congr (g := G) (fun x hx ↦ IccExtend_of_mem hst (G ∘ Subtype.val) hx),
+    hG_bv.variation_vectorMeasureIcc_Ioc hst (fun _ _ ↦ hG_cont.continuousWithinAt) le_rfl le_rfl,
     eVariationOn.congr (g := fun u ↦ ∫ r in Ioc 0 u, f r ∂nnvolume)
       (fun u (hu : u ∈ Icc s t) ↦ setIntegral_congr_fun measurableSet_Ioc fun r (hr : r ∈ Ioc 0 u) ↦
         indicator_of_mem (⟨hr.1, hr.2.trans hu.2⟩ : r ∈ Ioc 0 t) _)] at hvar
@@ -371,7 +366,7 @@ theorem itoCovariation_eq_polarization_indist
       fun t ω ↦ (1 / 4 : ℝ) * (itoQuadVar (H + K) t ω - itoQuadVar (H - K) t ω) := by
   filter_upwards [hH.ae_memLp, hK.ae_memLp] with ω hmH hmK t
   have h1 := hmH t; have h2 := hmK t
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at h1 h2
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at h1 h2
   exact itoCovariation_eq_polarization h1 h2
 
 private lemma sq_setIntegral_abs_mul_le {f g : ℝ≥0 → ℝ} {s t : ℝ≥0}
@@ -420,7 +415,7 @@ theorem ae_sq_integral_abs_mul_le_itoQuadVar
     with ω hmH hmK hiH hiK s t hst
   have hsub : Ioc s t ⊆ Ioc 0 t := Ioc_subset_Ioc_left zero_le
   have hmH_t := hmH t; have hmK_t := hmK t
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hmH_t hmK_t
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hmH_t hmK_t
   have hdiff (G : ℝ≥0 → Ω → ℝ) (hi : ∀ T, IntegrableOn (fun r ↦ (G r ω) ^ 2) (Ioc 0 T) nnvolume) :
       ∫ u in Ioc s t, (G u ω) ^ 2 ∂nnvolume = itoQuadVar G t ω - itoQuadVar G s ω := by
     simp only [itoQuadVar_apply]
@@ -460,7 +455,7 @@ private lemma integrable_itoCovariation_of_brownianIntegrable [SFinite P]
     (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K) (t : ℝ≥0) :
     Integrable (itoCovariation H K t) P := by
   have hmH := hH.memLp t; have hmK := hK.memLp t
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] at hmH hmK
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] at hmH hmK
   exact (hmH.integrable_mul hmK).integral_prod_right
 
 private lemma setIntegral_sq_itoIntegral_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
@@ -494,7 +489,8 @@ private lemma setIntegral_sq_itoIntegral_sub_eq (hW : IsFilteredPreBrownianReal 
     rw [integral_congr_ae (hito_ae.mono fun _ hω ↦ congrArg (· ^ 2) hω), ← integral_indicator hBm]
     congr 1 with ω; by_cases hω : ω ∈ B <;> simp [hω]
   have hdiff_lp : MemLp (Function.uncurry (H - Hτ)) 2 ((timeMeasure t).prod P) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using hdiff_bi.memLp t
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def] using
+      hdiff_bi.memLp t
   have hdiff_sq_int : Integrable (fun p : ℝ≥0 × Ω ↦ ((H - Hτ) p.1 p.2) ^ 2)
       ((timeMeasure t).prod P) := hdiff_lp.integrable_sq
   have hrhs : ∫ p, ((H - Hτ) p.1 p.2) ^ 2 ∂((timeMeasure t).prod P) =
@@ -540,7 +536,7 @@ theorem martingale_sq_itoIntegral_sub_itoQuadVar (hW : IsFilteredPreBrownianReal
   have hQ_sa := (isStronglyPredictable_itoQuadVar hH.isStronglyPredictable).stronglyAdapted
   have hQ_int (u : ℝ≥0) : Integrable (itoQuadVar H u) P := by
     simpa only [itoCovariation_self] using integrable_itoCovariation_of_brownianIntegrable hH hH u
-  refine ⟨fun t ↦ ((hI_mart.stronglyAdapted t).pow 2).sub (hQ_sa t), fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ ((hI_mart.stronglyAdapted t).pow 2).sub (hQ_sa t), fun {s t} hst ↦ ?_⟩
   have hD_int : Integrable (fun ω ↦ (I t ω - I s ω) ^ 2) P :=
     ((hW.memLp_itoIntegral hc hH t).sub (hW.memLp_itoIntegral hc hH s)).integrable_sq
   have hcond_eq : P[itoQuadVar H t - itoQuadVar H s | ℱ s] =ᵐ[P]

@@ -108,7 +108,7 @@ private lemma log_five_ge : (8 / 5 : ℝ) ≤ Real.log 5 := by
             pow_le_pow_left₀ (Real.exp_pos 1).le h1 8
         _ ≤ (5 : ℝ) ^ 5 := by norm_num
     have h5 : Real.exp (8 / 5 : ℝ) ^ 5 = Real.exp 1 ^ 8 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]
       congr 1; norm_num
     have hle5 : Real.exp (8 / 5 : ℝ) ^ 5 ≤ (5 : ℝ) ^ 5 := h5.symm ▸ hpow
     by_contra hlt
@@ -402,7 +402,7 @@ theorem chebyshev_psi_ge {x : ℝ} (hx : 30 ≤ x) :
   exact (cheb_U_real_bounds hx).1.trans (cheb_U_bounds ⌊x⌋₊).2
 
 private lemma lcmUpto_base_bound :
-    ∀ n : Fin 30, (Nat.lcmUpto n.1) ^ 2 ≤ 2 ^ (3 * n.1) * (n.1 + 1) ^ 5 := by
+    ∀ n : Fin 30, (Nat.lcmUpto n.val) ^ 2 ≤ 2 ^ (3 * n.val) * (n.val + 1) ^ 5 := by
   decide
 
 private lemma chebyshev_psi_le_nat (N : ℕ) :
@@ -561,7 +561,7 @@ private lemma log_mul_u_sq_le {C u : ℝ} (hC : Real.exp 2 ≤ C) (hu : 1 ≤ u)
 
 private lemma exp_two_le_eight : Real.exp 2 ≤ 8 := by
   have h1 : Real.exp 1 ≤ 272 / 100 := by linarith [Real.exp_one_lt_d9]
-  have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_nat_mul]; norm_num
+  have h2 : Real.exp 2 = Real.exp 1 ^ 2 := by rw [← Real.exp_natCast_mul]; norm_num
   rw [h2]
   calc Real.exp 1 ^ 2 ≤ (272 / 100 : ℝ) ^ 2 := pow_le_pow_left₀ (Real.exp_pos 1).le h1 2
     _ ≤ 8 := by norm_num
@@ -708,14 +708,15 @@ private def dQ (j : ℕ) : ℚ := (5 * (36 - j : ℚ)) / 336
 
 private lemma rQ_0_le : rQ 0 ≤ 82 / 10000 := by norm_num [rQ]
 
-private lemma dQ_lt_one (j : Fin 37) : dQ j.1 < 1 := by
-  have hj : (0 : ℚ) ≤ (j.1 : ℚ) := Nat.cast_nonneg j.1
+private lemma dQ_lt_one (j : Fin 37) : dQ j.val < 1 := by
+  have hj : (0 : ℚ) ≤ (j.val : ℚ) := Nat.cast_nonneg j.val
   unfold dQ
   linarith
 
 private lemma wQ_nonpos (j : Fin 36) :
-    1 ≤ j.1 →
-      (rQ j.1 - rQ (j.1 + 1)) + rQ j.1 * (1 / (1 - dQ (j.1 - 1)) - 1 / (1 - dQ j.1)) ≤ 0 := by
+    1 ≤ j.val →
+      (rQ j.val - rQ (j.val + 1)) + rQ j.val * (1 / (1 - dQ (j.val - 1)) - 1 / (1 - dQ j.val)) ≤
+        0 := by
   fin_cases j <;> norm_num [rQ, dQ]
 
 private lemma C_k_rat_le :

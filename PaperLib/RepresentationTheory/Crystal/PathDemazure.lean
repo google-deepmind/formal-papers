@@ -4,6 +4,7 @@ public import PaperLib.RepresentationTheory.Crystal.Demazure
 public import PaperLib.RepresentationTheory.Crystal.PathCrystal
 public import TauCeti.GroupTheory.Coxeter.DemazureProduct
 
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 import TauCeti.RepresentationTheory.LSPath.Integrality
 
@@ -61,24 +62,24 @@ variable {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base} {lam : X}
 paths `π : LSPath P b lam` whose initial minimal coset direction `(π.dir 0).1` lies Bruhat-below
 the minimal coset representative of `w` modulo `P.wallIndices b lam`. -/
 def crystalDemazureSet (lam : X) (w : P.weylGroup) : Set (LSPath P b lam) :=
-  {π | (weylCoxeterSystem P b).BruhatLE (π.dir 0).1
+  {π | (weylCoxeterSystem P b).BruhatLE (π.dir 0).val
     ((weylCoxeterSystem P b).minimalCosetRep (P.wallIndices b lam) w)}
 
 /-- Definitional set-builder formula for `TauCeti.LSPath.crystalDemazureSet`. -/
 theorem crystalDemazureSet_def (lam : X) (w : P.weylGroup) :
-    crystalDemazureSet (P := P) (b := b) lam w = {π | (weylCoxeterSystem P b).BruhatLE (π.dir 0).1
+    crystalDemazureSet (P := P) (b := b) lam w = {π | (weylCoxeterSystem P b).BruhatLE (π.dir 0).val
       ((weylCoxeterSystem P b).minimalCosetRep (P.wallIndices b lam) w)} := (rfl)
 
 /-- Membership in `crystalDemazureSet lam w` is equivalent to `(π.dir 0).1 ≤ w` in the Bruhat
 order. -/
 @[simp, grind =] theorem mem_crystalDemazureSet_iff {w : P.weylGroup} {π : LSPath P b lam} :
     π ∈ crystalDemazureSet (P := P) (b := b) lam w ↔
-      (weylCoxeterSystem P b).BruhatLE (π.dir 0).1 w := by
-  change (weylCoxeterSystem P b).BruhatLE (π.dir 0).1
+      (weylCoxeterSystem P b).BruhatLE (π.dir 0).val w := by
+  change (weylCoxeterSystem P b).BruhatLE (π.dir 0).val
       ((weylCoxeterSystem P b).minimalCosetRep (P.wallIndices b lam) w) ↔ _
   refine ⟨fun h ↦ h.trans ((weylCoxeterSystem P b).minimalCosetRep_bruhatLE _ w), fun h ↦ ?_⟩
   have hm := h.minimalCosetRep (P.wallIndices b lam)
-  rwa [(π.dir 0).2.minimalCosetRep_eq (weylCoxeterSystem P b)] at hm
+  rwa [(π.dir 0).property.minimalCosetRep_eq (weylCoxeterSystem P b)] at hm
 
 /-- `crystalDemazureSet lam` is monotone with respect to the Bruhat order on `P.weylGroup`. -/
 theorem crystalDemazureSet_mono {u v : P.weylGroup}
@@ -111,11 +112,11 @@ private theorem dir_zero_eq_of_sameRay_head_segments (hlam : lam ∈ P.dominantC
     (hd : 0 < d) {l : List (ℚ ⊗[ℤ] X)}
     (hseg : η.toPLPath ℚ (ratWeightMap P) =
       PLPath.ofSegments ℚ (d • ratWeightMap P (σ • lam) :: l)) :
-    (η.dir 0).1 = σ := by
+    (η.dir 0).val = σ := by
   have := P.flip_isReduced
   by_cases h0 : lam = 0
   · subst h0
-    exact (eq_of_isMinimalCosetRep_of_smul_eq hlam (η.dir 0).2
+    exact (eq_of_isMinimalCosetRep_of_smul_eq hlam (η.dir 0).property
       ((weylCoxeterSystem P b).isMinimalCosetRep_one _) (by simp)).trans
       (eq_of_isMinimalCosetRep_of_smul_eq hlam hσ
         ((weylCoxeterSystem P b).isMinimalCosetRep_one _) (by simp)).symm
@@ -138,24 +139,24 @@ private theorem dir_zero_eq_of_sameRay_head_segments (hlam : lam ∈ P.dominantC
       · rw [PLPath.consMerge_cons_of_sameRay hvw]; exact ⟨_, rfl, SameRay.rfl.add_right hvw⟩
       · rw [PLPath.consMerge_cons_of_not_sameRay hvw]; exact ⟨_, rfl, SameRay.rfl⟩
   have hhead : ((η.timed ℚ (ratWeightMap P)).map Prod.snd).head? =
-      some ((η.duration 0 : ℚ) • ratWeightMap P ((η.dir 0).1 • lam)) := by
+      some ((η.duration 0 : ℚ) • ratWeightMap P ((η.dir 0).val • lam)) := by
     simp [timed_def, List.ofFn_succ]
   rw [show (η.timed ℚ (ratWeightMap P)).map Prod.snd = (η.toPLPath ℚ (ratWeightMap P)).segments by
       rw [toPLPath_def, PLPath.segments_ofSegments, hηred.normalize_eq],
     hseg, PLPath.segments_ofSegments, hu, Option.some.injEq] at hhead; subst hhead
-  have hray' : SameRay ℚ (ratWeightMap P (σ • lam)) (ratWeightMap P ((η.dir 0).1 • lam)) := by
+  have hray' : SameRay ℚ (ratWeightMap P (σ • lam)) (ratWeightMap P ((η.dir 0).val • lam)) := by
     simpa [inv_smul_smul₀ hd.ne', inv_smul_smul₀ (η.duration_pos 0).ne'] using
       (hray.pos_smul_left (inv_pos.mpr hd)).pos_smul_right (inv_pos.mpr (η.duration_pos 0))
-  exact (eq_of_isMinimalCosetRep_of_smul_eq hlam hσ (η.dir 0).2 (ratWeightMap_injective P
-    (by by_contra hne; exact hSray ⟨σ, rfl⟩ ⟨(η.dir 0).1, rfl⟩ hne hray'))).symm
+  exact (eq_of_isMinimalCosetRep_of_smul_eq hlam hσ (η.dir 0).property (ratWeightMap_injective P
+    (by by_contra hne; exact hSray ⟨σ, rfl⟩ ⟨(η.dir 0).val, rfl⟩ hne hray'))).symm
 
 private theorem dir_zero_of_crystal_f_eq_some (hlam : lam ∈ P.dominantChamber b)
     {i : b.support} {π η : LSPath P b lam} (hf : (crystal hlam).f i π = some η) :
-    (1 ≤ (crystal hlam).ε i π → (η.dir 0).1 = (π.dir 0).1) ∧
-      ((η.dir 0).1 = (π.dir 0).1 ∨ 0 < P.coroot' i ((π.dir 0).1 • lam) ∧
-        (weylCoxeterSystem P b).MinimalCosetRepCovBy (P.wallIndices b lam) (π.dir 0).1
-          ((weylCoxeterSystem P b).simple i * (π.dir 0).1) ∧
-        (η.dir 0).1 = (weylCoxeterSystem P b).simple i * (π.dir 0).1) := by
+    (1 ≤ (crystal hlam).ε i π → (η.dir 0).val = (π.dir 0).val) ∧
+      ((η.dir 0).val = (π.dir 0).val ∨ 0 < P.coroot' i ((π.dir 0).val • lam) ∧
+        (weylCoxeterSystem P b).MinimalCosetRepCovBy (P.wallIndices b lam) (π.dir 0).val
+          ((weylCoxeterSystem P b).simple i * (π.dir 0).val) ∧
+        (η.dir 0).val = (weylCoxeterSystem P b).simple i * (π.dir 0).val) := by
   have := P.flip_isReduced; have hlow := (crystal_f_eq_some_iff hlam).mp hf
   have hφpos : 1 ≤ (crystal hlam).φ i π := by
     by_contra hlt
@@ -171,13 +172,13 @@ private theorem dir_zero_of_crystal_f_eq_some (hlam : lam ∈ P.dominantChamber 
         d • ratWeightMap P (((weylCoxeterSystem P b).simple i * w) • lam) := by
     rw [map_smul, ← P.map_reflection_eq_preReflection i (ratCorootForm_apply_ratWeightMap P i),
       simple_mul_smul_eq_reflection]
-  have hk₀_pos_imp (hk₀ : 1 ≤ k₀) : (η.dir 0).1 = (π.dir 0).1 := by
+  have hk₀_pos_imp (hk₀ : 1 ≤ k₀) : (η.dir 0).val = (π.dir 0).val := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k₀ ≠ 0)
     rw [show (((π.timed ℚ (ratWeightMap P)).map Prod.snd).take (k + 1)) =
-        (π.duration 0 : ℚ) • ratWeightMap P ((π.dir 0).1 • lam) ::
+        (π.duration 0 : ℚ) • ratWeightMap P ((π.dir 0).val • lam) ::
           (((π.timed ℚ (ratWeightMap P)).map Prod.snd).tail.take k) by
       simp [timed_def, List.ofFn_succ], List.cons_append, List.cons_append] at hηseg
-    exact dir_zero_eq_of_sameRay_head_segments hlam η (π.dir 0).2 (π.duration_pos 0) hηseg
+    exact dir_zero_eq_of_sameRay_head_segments hlam η (π.dir 0).property (π.duration_pos 0) hηseg
   refine ⟨fun hε ↦ hk₀_pos_imp ?_, ?_⟩
   · by_contra hk0
     rw [show k₀ = 0 by omega, List.take_zero, List.sum_nil, map_zero] at hmin
@@ -191,9 +192,9 @@ private theorem dir_zero_of_crystal_f_eq_some (hlam : lam ∈ P.dominantChamber 
       simp only [List.take_zero, List.sum_nil, map_zero, timed_def, List.ofFn_succ, List.map_cons,
         List.take_succ_cons, List.sum_cons, add_zero, map_smul, ratCorootForm_apply_ratWeightMap,
         smul_eq_mul] at hr0
-      have hpos0 : 0 < P.coroot' i ((π.dir 0).1 • lam) :=
+      have hpos0 : 0 < P.coroot' i ((π.dir 0).val • lam) :=
         by exact_mod_cast pos_of_mul_pos_right hr0 (Rat.cast_nonneg.mpr (π.duration_pos 0).le)
-      have hcov := minimalCosetRepCovBy_simple_mul_of_coroot'_pos hlam (π.dir 0).2 hpos0
+      have hcov := minimalCosetRepCovBy_simple_mul_of_coroot'_pos hlam (π.dir 0).property hpos0
       refine Or.inr ⟨hpos0, hcov, ?_⟩
       rcases Nat.eq_zero_or_pos (j₁ : ℕ) with hj0' | hjpos
       · obtain rfl : j₁ = 0 := Fin.ext hj0'
@@ -204,7 +205,7 @@ private theorem dir_zero_of_crystal_f_eq_some (hlam : lam ∈ P.dominantChamber 
       · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hjpos.ne'
         rw [List.take_zero, List.drop_zero, List.nil_append, hm, show
           ((π.timed ℚ (ratWeightMap P)).map Prod.snd).take (m + 1) =
-            (π.duration 0 : ℚ) • ratWeightMap P ((π.dir 0).1 • lam) ::
+            (π.duration 0 : ℚ) • ratWeightMap P ((π.dir 0).val • lam) ::
               (((π.timed ℚ (ratWeightMap P)).map Prod.snd).tail.take m) by
             simp [timed_def, List.ofFn_succ],
           List.cons_append, List.map_cons, hrefl, List.cons_append] at hηseg
@@ -218,16 +219,16 @@ minimal-coset poset, and `(u_k.dir 0).1 = sᵢ * (u.dir 0).1` for all `1 ≤ k �
 theorem dir_zero_fIter_dichotomy (hlam : lam ∈ P.dominantChamber b) {i : b.support}
     {u : LSPath P b lam} (hu : (crystal hlam).e i u = none) :
     (∀ k ≤ (crystal hlam).φ i u, ∀ u_k,
-        (crystal hlam).fIter i k u = some u_k → (u_k.dir 0).1 = (u.dir 0).1) ∨
-      (1 ≤ (crystal hlam).φ i u ∧ 0 < P.coroot' i ((u.dir 0).1 • lam) ∧
-        (weylCoxeterSystem P b).MinimalCosetRepCovBy (P.wallIndices b lam) (u.dir 0).1
-          ((weylCoxeterSystem P b).simple i * (u.dir 0).1) ∧
+        (crystal hlam).fIter i k u = some u_k → (u_k.dir 0).val = (u.dir 0).val) ∨
+      (1 ≤ (crystal hlam).φ i u ∧ 0 < P.coroot' i ((u.dir 0).val • lam) ∧
+        (weylCoxeterSystem P b).MinimalCosetRepCovBy (P.wallIndices b lam) (u.dir 0).val
+          ((weylCoxeterSystem P b).simple i * (u.dir 0).val) ∧
         ∀ k, 1 ≤ k → k ≤ (crystal hlam).φ i u → ∀ u_k,
           (crystal hlam).fIter i k u = some u_k →
-          (u_k.dir 0).1 = (weylCoxeterSystem P b).simple i * (u.dir 0).1) := by
+          (u_k.dir 0).val = (weylCoxeterSystem P b).simple i * (u.dir 0).val) := by
   have htail (u₁ : LSPath P b lam) (hu₁ : (crystal hlam).f i u = some u₁) {m : ℕ} :
       ∀ {v : LSPath P b lam}, (crystal hlam).fIter i m u₁ = some v →
-        (v.dir 0).1 = (u₁.dir 0).1 := by
+        (v.dir 0).val = (u₁.dir 0).val := by
     induction m with
     | zero => intro v hv; rw [NormalCrystal.fIter_zero, Option.some.injEq] at hv; rw [← hv]
     | succ m ih =>
@@ -257,7 +258,7 @@ theorem dir_zero_fIter_dichotomy (hlam : lam ∈ P.dominantChamber b) {i : b.sup
 private theorem not_isLeftDescent_dir_zero_of_crystal_e_eq_none
     (hlam : lam ∈ P.dominantChamber b) {i : b.support} {u : LSPath P b lam}
     (hu : (crystal hlam).e i u = none) :
-    ¬(weylCoxeterSystem P b).IsLeftDescent (u.dir 0).1 i := by
+    ¬(weylCoxeterSystem P b).IsLeftDescent (u.dir 0).val i := by
   have := P.flip_isReduced; intro hdesc
   have hc := crystal_ε_cast hlam i u; rw [(crystal hlam).ε_eq_zero_iff.mpr hu, Nat.cast_zero] at hc
   have hle := (show 0 ≤ (u.toPLPath ℚ (ratWeightMap P)).minHeight (ratCorootForm P i) by
@@ -266,7 +267,8 @@ private theorem not_isLeftDescent_dir_zero_of_crystal_e_eq_none
   have hzero := le_antisymm (coroot'_smul_nonpos_of_isLeftDescent hlam hdesc)
     (by exact_mod_cast nonneg_of_mul_nonneg_right hle (Rat.cast_pos.mpr (u.duration_pos 0)))
   have heq := eq_of_isMinimalCosetRep_of_smul_eq hlam
-    ((u.dir 0).2.simple_mul_of_isLeftDescent (weylCoxeterSystem P b) hdesc) (u.dir 0).2
+    ((u.dir 0).property.simple_mul_of_isLeftDescent (weylCoxeterSystem P b) hdesc)
+      (u.dir 0).property
     (by rw [simple_mul_smul_eq_reflection, P.reflection_apply, hzero, zero_smul, sub_zero])
   have hlen := (weylCoxeterSystem P b).isLeftDescent_iff.mp hdesc; rw [heq] at hlen; omega
 
@@ -334,7 +336,7 @@ theorem stringSaturate_demazureSet_of_not_isLeftDescent (hlam : lam ∈ P.domina
   · intro y hy
     obtain ⟨x, hx, n, hxy⟩ := c.mem_stringSaturate_iff.mp hy
     set u := c.stringHead i x
-    have hu_mem : cs.BruhatLE (u.dir 0).1 w := mem_crystalDemazureSet_iff.mp
+    have hu_mem : cs.BruhatLE (u.dir 0).val w := mem_crystalDemazureSet_iff.mp
       (c.stringHead_mem_of_e_closed (fun _ _ ↦ mem_demazureSet_of_crystal_e_eq_some hlam) hx)
     have huy : c.fIter i (c.ε i x + n) u = some y := by
       rw [c.fIter_add_demazure i, c.fIter_ε_stringHead i x, Option.bind_some]; exact hxy
@@ -349,7 +351,7 @@ theorem stringSaturate_demazureSet_of_not_isLeftDescent (hlam : lam ∈ P.domina
       · rw [hjump _ (by omega) hle_phi y huy]; exact hu_mem.simple_mul_of_not_isLeftDescent i hw
   · intro y hy
     set u := c.stringHead i y
-    have hu_sw : cs.BruhatLE (u.dir 0).1 (cs.simple i * w) := mem_crystalDemazureSet_iff.mp
+    have hu_sw : cs.BruhatLE (u.dir 0).val (cs.simple i * w) := mem_crystalDemazureSet_iff.mp
       (c.stringHead_mem_of_e_closed (fun _ _ ↦ mem_demazureSet_of_crystal_e_eq_some hlam) hy)
     have h1 := hu_sw.bruhatLE_simple_mul
       (not_isLeftDescent_dir_zero_of_crystal_e_eq_none hlam (c.e_stringHead i y))
@@ -414,8 +416,9 @@ private theorem wordProd_eq_longestWeyl_of_forall_isLeftDescent {ω : List b.sup
     inversions_eq_posRoots_of_support_subset fun i hi ↦ (mem_inversions P b _ i).mpr
       ⟨b.isPos_of_mem_support hi, (isRightDescent_weylCoxeterSystem_iff P b _ ⟨i, hi⟩).mp
         ((weylCoxeterSystem P b).isRightDescent_inv_iff.mpr (hdesc ⟨i, hi⟩))⟩
-  have heq := (eq_longestWeyl_iff P b).mpr hinv
-  rwa [inv_eq_iff_eq_inv, longestWeyl_inv] at heq
+  have heq := (eq_longestElement_iff (P := P) (b := b)).mpr hinv
+  rw [inv_eq_iff_eq_inv, longestElement_inv] at heq
+  exact heq.trans ((P.isLongest_longestElement b).unique (isLongest_longestWeyl P b))
 
 /-- For any reduced word `ω` of `longestWeyl P b`, the formal character of `crystal hlam` equals the
 product of Demazure operators along `ω` applied to `single lam 1`. -/

@@ -53,6 +53,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   University Press, 2002, ISBN 978-0-521-78451-1, doi:10.1017/CBO9780511809088.
 * W. W. Comfort and S. Negrepontis, *The Theory of Ultrafilters*, Springer, 1974,
   ISBN 3-540-06604-7, doi:10.1007/978-3-642-65780-1.
+* Ram S. Dubey, Giorgio Laguzzi, *Equitable preference relations on infinite utility streams*,
+  arXiv:2012.06481 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 

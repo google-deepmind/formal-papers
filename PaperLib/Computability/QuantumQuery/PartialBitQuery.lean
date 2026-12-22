@@ -36,6 +36,11 @@ monotonicity, and coordinate-or-constant simulation reductions (`coordOrConstEmb
   under coordinate-or-constant oracle embeddings.
 - `QuantumQuery.partialQueryComplexity_const`, `QuantumQuery.bitQueryComplexity_const`: $0$-query
   sharpness witnesses for constant partial functions.
+
+## References
+
+* Nikhil S. Mande, Swagato Sanyal, Viktor Zamaraev, *Complexity of learning matchings and half
+  graphs via edge queries*, arXiv:2507.03151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,31 +203,31 @@ threshold `θ`, over arbitrary finite-precision quantum queries on `D → R`. -/
 noncomputable def partialQueryComplexity {D R O : Type*}
     (θ : ℝ) (S : Set (D → R)) (f : S → O) : ℕ :=
   sInf {t : ℕ | ∃ A : QuantumAlgorithm D R O,
-    (∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) ∧ A.numQueries ≤ t}
+    (∀ x : S, 1 - θ ≤ A.prob x.val {f x}) ∧ A.numQueries ≤ t}
 
 theorem partialQueryComplexity_def {D R O : Type*}
     (θ : ℝ) (S : Set (D → R)) (f : S → O) :
     partialQueryComplexity θ S f =
       sInf {t : ℕ | ∃ A : QuantumAlgorithm D R O,
-        (∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) ∧ A.numQueries ≤ t} := by rfl
+        (∀ x : S, 1 - θ ≤ A.prob x.val {f x}) ∧ A.numQueries ≤ t} := by rfl
 
 /-- Bounded-error bit-query complexity of a Boolean partial function `f : S → O` with error
 threshold `θ`, restricted to standard $1$-bit queries satisfying `IsBitQuery`. -/
 noncomputable def bitQueryComplexity {D O : Type*}
     (θ : ℝ) (S : Set (D → Bool)) (f : S → O) : ℕ :=
   sInf {t : ℕ | ∃ A : QuantumAlgorithm D Bool O,
-    IsBitQuery A.query ∧ (∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) ∧ A.numQueries ≤ t}
+    IsBitQuery A.query ∧ (∀ x : S, 1 - θ ≤ A.prob x.val {f x}) ∧ A.numQueries ≤ t}
 
 theorem bitQueryComplexity_def {D O : Type*}
     (θ : ℝ) (S : Set (D → Bool)) (f : S → O) :
     bitQueryComplexity θ S f =
       sInf {t : ℕ | ∃ A : QuantumAlgorithm D Bool O,
-        IsBitQuery A.query ∧ (∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) ∧ A.numQueries ≤ t} := by rfl
+        IsBitQuery A.query ∧ (∀ x : S, 1 - θ ≤ A.prob x.val {f x}) ∧ A.numQueries ≤ t} := by rfl
 
 /-- Any valid quantum algorithm for `f : S → O` upper-bounds `partialQueryComplexity`. -/
 theorem partialQueryComplexity_le_of_alg {D R O : Type*}
     {θ : ℝ} {S : Set (D → R)} {f : S → O}
-    (A : QuantumAlgorithm D R O) (hprob : ∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) :
+    (A : QuantumAlgorithm D R O) (hprob : ∀ x : S, 1 - θ ≤ A.prob x.val {f x}) :
     partialQueryComplexity θ S f ≤ A.numQueries :=
   Nat.sInf_le ⟨A, hprob, le_rfl⟩
 
@@ -230,7 +235,7 @@ theorem partialQueryComplexity_le_of_alg {D R O : Type*}
 theorem bitQueryComplexity_le_of_alg {D O : Type*}
     {θ : ℝ} {S : Set (D → Bool)} {f : S → O}
     (A : QuantumAlgorithm D Bool O) (hbit : IsBitQuery A.query)
-    (hprob : ∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) :
+    (hprob : ∀ x : S, 1 - θ ≤ A.prob x.val {f x}) :
     bitQueryComplexity θ S f ≤ A.numQueries :=
   Nat.sInf_le ⟨A, hbit, hprob, le_rfl⟩
 
@@ -243,10 +248,10 @@ theorem QuantumAlgorithm.isBitQuery_mapOutput {D G G' : Type*}
 
 private lemma exists_full_query_alg {D R O : Type*} [Fintype D] [Nonempty D] [Nonempty O]
     (m'' : ℕ) (β : R → Fin (2 ^ m'')) (S : Set (D → R)) (f : S → O)
-    (hinj : ∀ x y : S, (∀ d : D, β (x.1 d) = β (y.1 d)) → f x = f y) :
+    (hinj : ∀ x y : S, (∀ d : D, β (x.val d) = β (y.val d)) → f x = f y) :
     ∃ A : QuantumAlgorithm D R O,
       A.query.m'' = m'' ∧ (∀ r : R, (A.query.β r).val = (β r).val) ∧
-        A.numQueries = Fintype.card D ∧ ∀ x : S, A.prob x.1 {f x} = 1 := by
+        A.numQueries = Fintype.card D ∧ ∀ x : S, A.prob x.val {f x} = 1 := by
   classical
   let N := Fintype.card D
   have hN : 0 < N := Fintype.card_pos
@@ -284,7 +289,7 @@ private lemma exists_full_query_alg {D R O : Type*} [Fintype D] [Nonempty D] [No
   let initA : Fin N → Fin (2 ^ m'') := fun _ ↦ zOut
   let emb (a : Fin N → Fin (2 ^ m'')) : Fin (2 ^ Tot) := eState (zIdx, zOut, a)
   let decode (k : Fin (2 ^ Tot)) : O :=
-    if h : ∃ x : S, (eState.symm k).2.2 = fun r ↦ β (x.1 (eD r)) then f h.choose else o₀
+    if h : ∃ x : S, (eState.symm k).2.2 = fun r ↦ β (x.val (eD r)) then f h.choose else o₀
   let A : QuantumAlgorithm D R O := {
     query := Q, numQueries := N
     unitaries := fun i ↦ concatUnitariesAux N (fun _ ↦ 1)
@@ -292,29 +297,29 @@ private lemma exists_full_query_alg {D R O : Type*} [Fintype D] [Nonempty D] [No
     initState := emb initA, output := decode
   }
   refine ⟨A, rfl, fun _ ↦ rfl, rfl, fun x ↦ ?_⟩
-  let stepPerm (r : Fin N) := ((routePerm r).trans (Q.queryPerm x.1)).trans (routePerm r).symm
+  let stepPerm (r : Fin N) := ((routePerm r).trans (Q.queryPerm x.val)).trans (routePerm r).symm
   have hstep : ∀ (r : Fin N) (a : Fin N → Fin (2 ^ m'')),
-      a r = initA r → stepPerm r (emb a) = emb (Function.update a r (β (x.1 (eD r)))) := by
+      a r = initA r → stepPerm r (emb a) = emb (Function.update a r (β (x.val (eD r)))) := by
     intro r a har
     simp only [stepPerm, Equiv.trans_apply, routePerm, Equiv.symm_trans_apply, Equiv.symm_symm,
       Equiv.symm_apply_apply, emb]
     dsimp only [routeReg, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk]
     rw [addMod_zero_left]
-    have hq : Q.queryPerm x.1 (eState (rPad r, a r, Function.update a r zOut)) =
-        eState (rPad r, β (x.1 (eD r)), Function.update a r zOut) := by
-      change Q.queryPerm x.1 ((registerEquiv Q.hm).symm _) = (registerEquiv Q.hm).symm _
-      rw [Q.queryPerm_apply_register_mem x.1 (show rPad r ∈ Q.Z from r.isLt), har,
+    have hq : Q.queryPerm x.val (eState (rPad r, a r, Function.update a r zOut)) =
+        eState (rPad r, β (x.val (eD r)), Function.update a r zOut) := by
+      change Q.queryPerm x.val ((registerEquiv Q.hm).symm _) = (registerEquiv Q.hm).symm _
+      rw [Q.queryPerm_apply_register_mem x.val (show rPad r ∈ Q.Z from r.isLt), har,
         addMod_zero_left]
     rw [hq, Equiv.symm_apply_apply]
     simp only [subMod_self, Function.update_self, Function.update_idem]
     rfl
-  let kFinal := emb (fun r ↦ β (x.1 (eD r)))
-  have hfinal : A.finalState x.1 = EuclideanSpace.single kFinal 1 := by
+  let kFinal := emb (fun r ↦ β (x.val (eD r)))
+  have hfinal : A.finalState x.val = EuclideanSpace.single kFinal 1 := by
     rw [QuantumAlgorithm.finalState_def, QuantumAlgorithm.evalOp_def]
-    change evalOpAux Q x.1 N
+    change evalOpAux Q x.val N
       (fun i ↦ concatUnitariesAux N (fun _ ↦ 1) _ (i.cast (by rw [hsum1]))) _ = _
-    rw [evalOpAux_cast Q x.1 hsum1.symm, evalOpAux_concatUnitariesAux,
-      show (fun r : Fin N ↦ evalOpAux Q x.1 1 (singleQueryUnitaries (routeU r) (routeU r).symm)) =
+    rw [evalOpAux_cast Q x.val hsum1.symm, evalOpAux_concatUnitariesAux,
+      show (fun r : Fin N ↦ evalOpAux Q x.val 1 (singleQueryUnitaries (routeU r) (routeU r).symm)) =
         fun r ↦ LinearIsometryEquiv.piLpCongrLeft 2 ℂ ℂ (stepPerm r) from funext fun r ↦ by
           rw [evalOpAux_singleQueryUnitaries]
           simp only [routeU, Q.unitary_def, LinearIsometryEquiv.piLpCongrLeft_symm,
@@ -322,9 +327,9 @@ private lemma exists_full_query_alg {D R O : Type*} [Fintype D] [Nonempty D] [No
       composeFin_piLpCongrLeft, EuclideanSpace.piLpCongrLeft_single]
     congr 1
     simpa only [Fin.is_lt, ↓reduceIte] using
-      composePerm_update_fin emb stepPerm initA (fun r ↦ β (x.1 (eD r))) hstep N le_rfl
+      composePerm_update_fin emb stepPerm initA (fun r ↦ β (x.val (eD r))) hstep N le_rfl
   have hout : decode kFinal = f x := by
-    have hex : ∃ y : S, (eState.symm kFinal).2.2 = fun r ↦ β (y.1 (eD r)) :=
+    have hex : ∃ y : S, (eState.symm kFinal).2.2 = fun r ↦ β (y.val (eD r)) :=
       ⟨x, by simp [kFinal, emb]⟩
     dsimp only [decode]
     rw [dite_eq_left_of_eq_true (eq_true hex)]
@@ -346,12 +351,12 @@ theorem exists_bitQuery_alg_of_fintype {D O : Type*} [Fintype D] [Nonempty D] [N
     (S : Set (D → Bool)) (f : S → O) :
     ∃ A : QuantumAlgorithm D Bool O,
       IsBitQuery A.query ∧ A.numQueries = Fintype.card D ∧
-        ∀ x : S, A.prob x.1 {f x} = 1 := by
-  have hinj : ∀ x y : S, (∀ d : D, boolBit (x.1 d) = boolBit (y.1 d)) → f x = f y := by
+        ∀ x : S, A.prob x.val {f x} = 1 := by
+  have hinj : ∀ x y : S, (∀ d : D, boolBit (x.val d) = boolBit (y.val d)) → f x = f y := by
     intro x y h
     congr 1; apply Subtype.ext; funext d
     have hd := h d
-    cases hxd : x.1 d <;> cases hyd : y.1 d <;> simp_all [boolBit]
+    cases hxd : x.val d <;> cases hyd : y.val d <;> simp_all [boolBit]
   rcases exists_full_query_alg 1 boolBit S f hinj with ⟨A, hm'', hβ, hnum, hprob⟩
   refine ⟨A, ?_, hnum, hprob⟩
   rw [isBitQuery_iff]
@@ -369,22 +374,22 @@ every `f : S → O` admits an exact `Fintype.card D`-query quantum algorithm. -/
 theorem exists_alg_of_finite_set {D R O : Type*} [Fintype D] [Nonempty D] [Nonempty O]
     (S : Set (D → R)) [Finite S] (f : S → O) :
     ∃ A : QuantumAlgorithm D R O,
-      A.numQueries = Fintype.card D ∧ ∀ x : S, A.prob x.1 {f x} = 1 := by
+      A.numQueries = Fintype.card D ∧ ∀ x : S, A.prob x.val {f x} = 1 := by
   classical
   let _ : Fintype S := Fintype.ofFinite S
   let vals : Finset R :=
-    Finset.univ.biUnion fun d : D ↦ Finset.univ.image fun x : S ↦ x.1 d
+    Finset.univ.biUnion fun d : D ↦ Finset.univ.image fun x : S ↦ x.val d
   let m'' := Fintype.card vals
   let eV : vals ≃ Fin m'' := Fintype.equivFin vals
   let β (r : R) : Fin (2 ^ m'') :=
     if hr : r ∈ vals then ⟨(eV ⟨r, hr⟩).val, (eV ⟨r, hr⟩).isLt.trans Nat.lt_two_pow_self⟩
     else ⟨0, by positivity⟩
-  have hinj : ∀ x y : S, (∀ d : D, β (x.1 d) = β (y.1 d)) → f x = f y := by
+  have hinj : ∀ x y : S, (∀ d : D, β (x.val d) = β (y.val d)) → f x = f y := by
     intro x y h
     congr 1; apply Subtype.ext; funext d
-    have hx : x.1 d ∈ vals :=
+    have hx : x.val d ∈ vals :=
       Finset.mem_biUnion.mpr ⟨d, Finset.mem_univ d, Finset.mem_image_of_mem _ (Finset.mem_univ x)⟩
-    have hy : y.1 d ∈ vals :=
+    have hy : y.val d ∈ vals :=
       Finset.mem_biUnion.mpr ⟨d, Finset.mem_univ d, Finset.mem_image_of_mem _ (Finset.mem_univ y)⟩
     have hd := congrArg Fin.val (h d)
     simp only [β, hx, hy, ↓reduceDIte] at hd
@@ -405,7 +410,7 @@ theorem partialQueryComplexity_le_card {D R O : Type*} [Fintype D] [Nonempty D] 
 theorem partialQueryComplexity_le_bitQueryComplexity_of_exists {D O : Type*}
     {θ : ℝ} {S : Set (D → Bool)} {f : S → O}
     (hfeas : ∃ A : QuantumAlgorithm D Bool O,
-      IsBitQuery A.query ∧ ∀ x : S, 1 - θ ≤ A.prob x.1 {f x}) :
+      IsBitQuery A.query ∧ ∀ x : S, 1 - θ ≤ A.prob x.val {f x}) :
     partialQueryComplexity θ S f ≤ bitQueryComplexity θ S f := by
   rw [partialQueryComplexity_def, bitQueryComplexity_def]
   rcases hfeas with ⟨A₀, hbit₀, hp₀⟩
@@ -433,9 +438,9 @@ private lemma queryComplexity_congr_set {D₁ D₂ R O₁ O₂ : Type*}
     (f₁ : S₁ → O₁) (f₂ : S₂ → O₂)
     (hf : ∀ (y : D₂ → R) (hy : y ∈ S₂), f₂ ⟨y, hy⟩ = eO (f₁ ⟨y ∘ eD, (hS y).mp hy⟩)) :
     {t : ℕ | ∃ A : QuantumAlgorithm D₁ R O₁, P₁ A.query ∧
-        (∀ x : S₁, 1 - θ ≤ A.prob x.1 {f₁ x}) ∧ A.numQueries ≤ t} =
+        (∀ x : S₁, 1 - θ ≤ A.prob x.val {f₁ x}) ∧ A.numQueries ≤ t} =
       {t : ℕ | ∃ B : QuantumAlgorithm D₂ R O₂, P₂ B.query ∧
-        (∀ y : S₂, 1 - θ ≤ B.prob y.1 {f₂ y}) ∧ B.numQueries ≤ t} := by
+        (∀ y : S₂, 1 - θ ≤ B.prob y.val {f₂ y}) ∧ B.numQueries ≤ t} := by
   ext t; constructor
   · rintro ⟨A, hP, hp, ht⟩
     refine ⟨(A.comapDomain eD).mapOutput eO, hP₁₂ A.query hP, fun ⟨y, hy⟩ ↦ ?_, by simpa using ht⟩
@@ -489,28 +494,28 @@ finite promise set `S₂` for `0 ≤ θ`. -/
 theorem partialQueryComplexity_mono_subset {D R O : Type*}
     [Finite D] [Nonempty D] [Nonempty O] {θ : ℝ} (hθ : 0 ≤ θ)
     {S₁ S₂ : Set (D → R)} [Finite S₂] (hsub : S₁ ⊆ S₂) (f : S₂ → O) :
-    partialQueryComplexity θ S₁ (fun x ↦ f ⟨x.1, hsub x.2⟩) ≤
+    partialQueryComplexity θ S₁ (fun x ↦ f ⟨x.val, hsub x.property⟩) ≤
       partialQueryComplexity θ S₂ f := by
   let _ : Fintype D := Fintype.ofFinite D
   rw [partialQueryComplexity_def, partialQueryComplexity_def]
   rcases exists_alg_of_finite_set S₂ f with ⟨A₀, _, hp₀⟩
   exact csInf_le_csInf ⟨0, fun _ _ ↦ Nat.zero_le _⟩
     ⟨A₀.numQueries, A₀, fun x ↦ by linarith [hp₀ x], le_rfl⟩
-    fun t ⟨A, hp, ht⟩ ↦ ⟨A, fun x ↦ hp ⟨x.1, hsub x.2⟩, ht⟩
+    fun t ⟨A, hp, ht⟩ ↦ ⟨A, fun x ↦ hp ⟨x.val, hsub x.property⟩, ht⟩
 
 /-- Restricting `S₁ ⊆ S₂` does not increase `bitQueryComplexity` on a finite domain for
 `0 ≤ θ`. -/
 theorem bitQueryComplexity_mono_subset {D O : Type*}
     [Finite D] [Nonempty D] [Nonempty O] {θ : ℝ} (hθ : 0 ≤ θ)
     {S₁ S₂ : Set (D → Bool)} (hsub : S₁ ⊆ S₂) (f : S₂ → O) :
-    bitQueryComplexity θ S₁ (fun x ↦ f ⟨x.1, hsub x.2⟩) ≤
+    bitQueryComplexity θ S₁ (fun x ↦ f ⟨x.val, hsub x.property⟩) ≤
       bitQueryComplexity θ S₂ f := by
   let _ : Fintype D := Fintype.ofFinite D
   rw [bitQueryComplexity_def, bitQueryComplexity_def]
   rcases exists_bitQuery_alg_of_fintype S₂ f with ⟨A₀, hbit₀, _, hp₀⟩
   exact csInf_le_csInf ⟨0, fun _ _ ↦ Nat.zero_le _⟩
     ⟨A₀.numQueries, A₀, hbit₀, fun x ↦ by linarith [hp₀ x], le_rfl⟩
-    fun t ⟨A, hbit, hp, ht⟩ ↦ ⟨A, hbit, fun x ↦ hp ⟨x.1, hsub x.2⟩, ht⟩
+    fun t ⟨A, hbit, hp, ht⟩ ↦ ⟨A, hbit, fun x ↦ hp ⟨x.val, hsub x.property⟩, ht⟩
 
 /-- Coordinate-or-constant oracle embedding induced by `enc : D₂ → D₁ ⊕ Bool`: each coordinate
 `d₂ : D₂` either reads a coordinate `d₁ : D₁` or takes a fixed Boolean constant. -/
@@ -680,21 +685,21 @@ algorithm exists, without finiteness restrictions on `D₁` or `D₂`). -/
 theorem le_bitQueryComplexity_of_simulation_of_exists {D₁ D₂ O₁ O₂ : Type*} [Nonempty D₁]
     {θ : ℝ} {S₁ : Set (D₁ → Bool)} {S₂ : Set (D₂ → Bool)}
     {f₁ : S₁ → O₁} {f₂ : S₂ → O₂} (proj : O₂ → O₁) (enc : D₂ → D₁ ⊕ Bool)
-    (hx : ∀ x : S₁, coordOrConstEmbed enc x.1 ∈ S₂)
-    (hf : ∀ x : S₁, proj (f₂ ⟨coordOrConstEmbed enc x.1, hx x⟩) = f₁ x)
+    (hx : ∀ x : S₁, coordOrConstEmbed enc x.val ∈ S₂)
+    (hf : ∀ x : S₁, proj (f₂ ⟨coordOrConstEmbed enc x.val, hx x⟩) = f₁ x)
     (hfeas : ∃ A : QuantumAlgorithm D₂ Bool O₂,
-      IsBitQuery A.query ∧ ∀ y : S₂, 1 - θ ≤ A.prob y.1 {f₂ y}) :
+      IsBitQuery A.query ∧ ∀ y : S₂, 1 - θ ≤ A.prob y.val {f₂ y}) :
     bitQueryComplexity θ S₁ f₁ ≤ bitQueryComplexity θ S₂ f₂ := by
   rw [bitQueryComplexity_def]
   let T₂ := {t : ℕ | ∃ A : QuantumAlgorithm D₂ Bool O₂,
-    IsBitQuery A.query ∧ (∀ y : S₂, 1 - θ ≤ A.prob y.1 {f₂ y}) ∧ A.numQueries ≤ t}
+    IsBitQuery A.query ∧ (∀ y : S₂, 1 - θ ≤ A.prob y.val {f₂ y}) ∧ A.numQueries ≤ t}
   change bitQueryComplexity θ S₁ f₁ ≤ sInf T₂
   rcases hfeas with ⟨A₀, hbit₀, hp₀⟩
   rcases Nat.sInf_mem (s := T₂) ⟨A₀.numQueries, A₀, hbit₀, hp₀, le_rfl⟩ with ⟨A, hbit, hp, ht⟩
   rcases exists_bitQuery_coordOrConst_sim enc proj A hbit with ⟨B, hbitB, hnumB, hprobB⟩
   refine (bitQueryComplexity_le_of_alg B hbitB fun x ↦ ?_).trans (hnumB.trans ht)
   rw [hprobB, QuantumAlgorithm.prob_postcomp, ← hf x]
-  exact (hp ⟨coordOrConstEmbed enc x.1, hx x⟩).trans
+  exact (hp ⟨coordOrConstEmbed enc x.val, hx x⟩).trans
     (A.prob_mono _ (Set.singleton_subset_iff.mpr rfl))
 
 /-- Simulation under coordinate-or-constant embeddings on a finite target domain `D₂` for
@@ -704,8 +709,8 @@ theorem le_bitQueryComplexity_of_simulation {D₁ D₂ O₁ O₂ : Type*}
     [Nonempty D₁] [Finite D₂] [Nonempty D₂] [Nonempty O₂]
     {θ : ℝ} (hθ : 0 ≤ θ) {S₁ : Set (D₁ → Bool)} {S₂ : Set (D₂ → Bool)}
     {f₁ : S₁ → O₁} {f₂ : S₂ → O₂} (proj : O₂ → O₁) (enc : D₂ → D₁ ⊕ Bool)
-    (hx : ∀ x : S₁, coordOrConstEmbed enc x.1 ∈ S₂)
-    (hf : ∀ x : S₁, proj (f₂ ⟨coordOrConstEmbed enc x.1, hx x⟩) = f₁ x) :
+    (hx : ∀ x : S₁, coordOrConstEmbed enc x.val ∈ S₂)
+    (hf : ∀ x : S₁, proj (f₂ ⟨coordOrConstEmbed enc x.val, hx x⟩) = f₁ x) :
     bitQueryComplexity θ S₁ f₁ ≤ bitQueryComplexity θ S₂ f₂ := by
   let _ : Fintype D₂ := Fintype.ofFinite D₂
   rcases exists_bitQuery_alg_of_fintype S₂ f₂ with ⟨A₀, hbit₀, _, hp₀⟩
@@ -721,7 +726,7 @@ theorem partialQueryComplexity_const {D O : Type*} [Nonempty D] {θ : ℝ} (hθ 
   refine Nat.eq_zero_of_le_zero ((partialQueryComplexity_le_of_alg
     (constBitQuantumAlgorithm d₀ o₀) fun x ↦ ?_).trans
       (numQueries_constBitQuantumAlgorithm d₀ o₀).le)
-  rw [prob_constBitQuantumAlgorithm_of_mem d₀ x.1 rfl]; linarith
+  rw [prob_constBitQuantumAlgorithm_of_mem d₀ x.val rfl]; linarith
 
 /-- Constant partial functions require $0$ bit-queries at any error threshold $\theta \ge 0$. -/
 theorem bitQueryComplexity_const {D O : Type*} [Nonempty D] {θ : ℝ} (hθ : 0 ≤ θ)
@@ -731,7 +736,7 @@ theorem bitQueryComplexity_const {D O : Type*} [Nonempty D] {θ : ℝ} (hθ : 0 
   refine Nat.eq_zero_of_le_zero ((bitQueryComplexity_le_of_alg
     (constBitQuantumAlgorithm d₀ o₀) (isBitQuery_constBitQuantumAlgorithm d₀ o₀) fun x ↦ ?_).trans
       (numQueries_constBitQuantumAlgorithm d₀ o₀).le)
-  rw [prob_constBitQuantumAlgorithm_of_mem d₀ x.1 rfl]; linarith
+  rw [prob_constBitQuantumAlgorithm_of_mem d₀ x.val rfl]; linarith
 
 end QuantumQuery
 

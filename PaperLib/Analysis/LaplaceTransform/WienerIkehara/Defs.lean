@@ -32,6 +32,20 @@ underlying the Wiener–Ikehara and Ikehara–Delange Tauberian theorems.
 - `LaplaceTransform.tendsto_intervalIntegral_fourier_atTop`,
   `LaplaceTransform.tendsto_boundary_strip_integral`: compact-interval Riemann–Lebesgue vanishing
   and boundary strip continuity passage.
+
+## References
+
+* N. Wiener (1932), Tauberian theorems, Annals of Mathematics 33(1), 1-100 (classical foundation
+  for Tauberian kernels)
+* S. Ikehara (1931), An extension of Landau's theorem in the analytical theory of numbers, J.
+  Math. Phys. 10, 1-12 (Wiener-Ikehara Tauberian theorem)
+* H. Delange (1954), Généralisation du théorème de Ikehara, Ann. Sci. Éc. Norm. Supér. 71(3),
+  213-242 (Ikehara-Delange theorem cited in module docstring)
+* J. Korevaar (2004), Tauberian Theory: A Century of Developments, Springer (standard textbook
+  presentation of smooth bandlimited kernel proofs)
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

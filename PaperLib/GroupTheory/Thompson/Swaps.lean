@@ -43,6 +43,11 @@ topological support and finite-order theory in `PaperLib.GroupTheory.Thompson.Su
   `ThompsonGroupV.closure_setOf_isConeSwap_eq_top`,
   `ThompsonGroupV.exists_even_list_isConeSwap_prod_eq`,
   `ThompsonGroupV.monoidHom_eq_one_of_isConeSwap_eq_const`.
+
+## References
+
+* James Belk, Collin Bleak, Martyn Quick, Rachel Skipper, *The Maximality of $T$ in Thompson's
+  group $V$*, arXiv:2409.12621 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -796,55 +801,55 @@ private lemma rightShiftHomeomorph_mem (g : ThompsonGroupV) :
   have hr_eq : (.nil △ R).numLeaves = 1 + R.numLeaves := rfl
   let m := (.nil △ D).numLeaves
   let α : Fin m → List Bool := (.nil △ D).leafAddr
-  let β : Fin m → List Bool := fun i ↦ if hi : i.1 < 1 then [false] else
-    true :: R.leafAddr (σ ⟨i.1 - 1, by have := i.2; omega⟩)
+  let β : Fin m → List Bool := fun i ↦ if hi : i.val < 1 then [false] else
+    true :: R.leafAddr (σ ⟨i.val - 1, by have := i.isLt; omega⟩)
   refine ⟨m, α, β, (.nil △ D).iUnion_wordCylinder_leafAddr,
     (.nil △ D).pairwise_disjoint_wordCylinder_leafAddr, ?_, ?_, fun i w ↦ ?_⟩
   · refine Set.eq_univ_of_forall fun y ↦ ?_
     rw [← (.nil △ R).prependWord_leafAddr_leafTail y]
     generalize (.nil △ R).leafIdx y = j; generalize (.nil △ R).leafTail y = w
-    by_cases hj : j.1 < 1
+    by_cases hj : j.val < 1
     · refine Set.mem_iUnion.mpr ⟨⟨0, by omega⟩, ?_⟩
       have hj_eq : j = Fin.castAdd R.numLeaves ⟨0, by decide⟩ := Fin.ext (by simp; omega)
       rw [hj_eq, BinaryTree.leafAddr_node_castAdd, BinaryTree.leafAddr_nil]
       have hβ0 : β ⟨0, by omega⟩ = [false] := by simp [β]
       rw [hβ0]; exact PiNat.prependWord_mem_wordCylinder _ _
-    · let r' : Fin R.numLeaves := ⟨j.1 - 1, by have := j.2; omega⟩
-      let i' : Fin m := ⟨(σ.symm r').1 + 1, by omega⟩
+    · let r' : Fin R.numLeaves := ⟨j.val - 1, by have := j.isLt; omega⟩
+      let i' : Fin m := ⟨(σ.symm r').val + 1, by omega⟩
       refine Set.mem_iUnion.mpr ⟨i', ?_⟩
       have hj_eq : j = Fin.natAdd (.nil : BinaryTree Unit).numLeaves r' :=
-        Fin.ext (by change j.1 = 1 + (j.1 - 1); omega)
+        Fin.ext (by change j.val = 1 + (j.val - 1); omega)
       rw [hj_eq, BinaryTree.leafAddr_node_natAdd]
       have hβ : β i' = true :: R.leafAddr r' := by
-        have hnot : ¬ i'.1 < 1 := by dsimp [i']; omega
-        change (if hi : i'.1 < 1 then [false] else _) = _
+        have hnot : ¬ i'.val < 1 := by dsimp [i']; omega
+        change (if hi : i'.val < 1 then [false] else _) = _
         rw [dite_eq_right hnot]; congr 2; exact σ.apply_symm_apply r'
       rw [hβ]; exact PiNat.prependWord_mem_wordCylinder _ _
   · intro i₁ i₂ hne
     rw [PiNat.disjoint_wordCylinder_iff_incomparable]
-    by_cases h1 : i₁.1 < 1 <;> by_cases h2 : i₂.1 < 1
+    by_cases h1 : i₁.val < 1 <;> by_cases h2 : i₂.val < 1
     · exact absurd (Fin.ext (by omega)) hne
     · simp only [β, dite_eq_left h1, dite_eq_right h2]
       exact PiNat.incomparable_false_cons_true_cons _ _
     · simp only [β, dite_eq_right h1, dite_eq_left h2]
       exact (PiNat.incomparable_false_cons_true_cons _ _).symm
-    · have hne' : (⟨i₁.1 - 1, by have := i₁.2; omega⟩ : Fin D.numLeaves) ≠
-          ⟨i₂.1 - 1, by have := i₂.2; omega⟩ := by
+    · have hne' : (⟨i₁.val - 1, by have := i₁.isLt; omega⟩ : Fin D.numLeaves) ≠
+          ⟨i₂.val - 1, by have := i₂.isLt; omega⟩ := by
         intro heq; apply hne; apply Fin.ext; have := congrArg Fin.val heq; dsimp at this; omega
       dsimp [β]; rw [dite_eq_right h1, dite_eq_right h2]
       exact PiNat.incomparable_append_left (w := [true]).mpr
         (R.incomparable_leafAddr_of_ne (σ.injective.ne hne'))
-  · by_cases hi : i.1 < 1
+  · by_cases hi : i.val < 1
     · have hα0 : α i = [false] := by
         dsimp [α]
-        rw [BinaryTree.leafAddr_node_left (by change i.1 < 1; exact hi), BinaryTree.leafAddr_nil]
+        rw [BinaryTree.leafAddr_node_left (by change i.val < 1; exact hi), BinaryTree.leafAddr_nil]
       have hβ0 : β i = [false] := dite_eq_left hi
       rw [hα0, hβ0]; exact rightShiftFun_false _ _
-    · let j : Fin D.numLeaves := ⟨i.1 - 1, by have := i.2; omega⟩
+    · let j : Fin D.numLeaves := ⟨i.val - 1, by have := i.isLt; omega⟩
       have hαj : α i = true :: D.leafAddr j := by
         dsimp [α]
         have h := BinaryTree.leafAddr_node_right (l := .nil) (r := D) (i := i)
-          (by change 1 ≤ i.1; omega)
+          (by change 1 ≤ i.val; omega)
         simpa [j] using h
       have hβj : β i = true :: R.leafAddr (σ j) := by
         dsimp [β]; rw [dite_eq_right hi]
@@ -949,7 +954,7 @@ private lemma rightShiftHom_mem_closure_isConeSwap {g : ThompsonGroupV}
   exact hle hg
 
 private lemma leafAddr_rightVine_of_eq {n m : ℕ} (h : n = m)
-    {i : Fin (rightVine n).numLeaves} {j : Fin (rightVine m).numLeaves} (hij : i.1 = j.1) :
+    {i : Fin (rightVine n).numLeaves} {j : Fin (rightVine m).numLeaves} (hij : i.val = j.val) :
     (rightVine n).leafAddr i = (rightVine m).leafAddr j := by
   subst h; exact congrArg (rightVine n).leafAddr (Fin.ext hij)
 
@@ -966,7 +971,7 @@ private lemma mkTreePair_rightVine_nil_node (r : BinaryTree Unit) :
   apply ext_smul; intro x
   rw [← (.nil △ r).prependWord_leafAddr_leafTail x]
   generalize (.nil △ r).leafIdx x = i; generalize (.nil △ r).leafTail x = w
-  by_cases hi : i.1 < 1
+  by_cases hi : i.val < 1
   · have hi_eq : i = Fin.castAdd r.numLeaves ⟨0, by decide⟩ := Fin.ext (by simp; omega)
     have haddr : (rightVine ((.nil △ r).numLeaves - 1)).leafAddr
         (finCongr (by rw [numLeaves_rightVine]; have := (.nil △ r).numLeaves_pos; omega) i) =
@@ -985,18 +990,18 @@ private lemma mkTreePair_rightVine_nil_node (r : BinaryTree Unit) :
             PiNat.prependWord [false] w := (rightShiftHom_smul_false _ w).symm
       _ = rightShiftHom (mkTreePair r (rightVine (r.numLeaves - 1)) _) •
             PiNat.prependWord ((.nil △ r).leafAddr i) w := by rw [hl]
-  · let j : Fin r.numLeaves := ⟨i.1 - 1, by
-      have hi2 := i.2
-      change i.1 < 1 + r.numLeaves at hi2
+  · let j : Fin r.numLeaves := ⟨i.val - 1, by
+      have hi2 := i.isLt
+      change i.val < 1 + r.numLeaves at hi2
       omega⟩
     have hij : i = Fin.natAdd (.nil : BinaryTree Unit).numLeaves j :=
-      Fin.ext (by change i.1 = 1 + (i.1 - 1); omega)
+      Fin.ext (by change i.val = 1 + (i.val - 1); omega)
     have haddr : (rightVine ((.nil △ r).numLeaves - 1)).leafAddr
         (finCongr (by rw [numLeaves_rightVine]; have := (.nil △ r).numLeaves_pos; omega) i) =
         (.nil △ rightVine (r.numLeaves - 1)).leafAddr
           (Fin.natAdd (.nil : BinaryTree Unit).numLeaves
             (finCongr (by rw [numLeaves_rightVine]; omega) j)) :=
-      leafAddr_rightVine_of_eq hrv (by change i.1 = 1 + j.1; simp [j]; omega)
+      leafAddr_rightVine_of_eq hrv (by change i.val = 1 + j.val; simp [j]; omega)
     have hl : (.nil △ r).leafAddr i = [true] ++ r.leafAddr j := by
       rw [hij, BinaryTree.leafAddr_node_natAdd]; rfl
     calc mkTreePair (.nil △ r) (rightVine ((.nil △ r).numLeaves - 1)) _ •
@@ -1022,15 +1027,15 @@ private lemma mkTreePair_node_assoc_eq_treeRotation (l₀ l₁ r : BinaryTree Un
   apply ext_smul; intro x
   rw [← T.prependWord_leafAddr_leafTail x]
   generalize T.leafIdx x = i; generalize T.leafTail x = w
-  by_cases hi₀ : i.1 < l₀.numLeaves
-  · let j : Fin l₀.numLeaves := ⟨i.1, hi₀⟩
+  by_cases hi₀ : i.val < l₀.numLeaves
+  · let j : Fin l₀.numLeaves := ⟨i.val, hi₀⟩
     have hfin : finCongr hnum i = Fin.castAdd (l₁ △ r).numLeaves j := Fin.ext rfl
     have hl : T.leafAddr i = ([] ++ [false, false]) ++ l₀.leafAddr j := by
-      have h1 : T.leafAddr i = false :: (l₀ △ l₁).leafAddr ⟨i.1, by
-          change i.1 < l₀.numLeaves + l₁.numLeaves; omega⟩ :=
+      have h1 : T.leafAddr i = false :: (l₀ △ l₁).leafAddr ⟨i.val, by
+          change i.val < l₀.numLeaves + l₁.numLeaves; omega⟩ :=
         BinaryTree.leafAddr_node_left (l := l₀ △ l₁) (r := r) (by
-          change i.1 < l₀.numLeaves + l₁.numLeaves; omega)
-      have h2 : (l₀ △ l₁).leafAddr ⟨i.1, by change i.1 < l₀.numLeaves + l₁.numLeaves; omega⟩ =
+          change i.val < l₀.numLeaves + l₁.numLeaves; omega)
+      have h2 : (l₀ △ l₁).leafAddr ⟨i.val, by change i.val < l₀.numLeaves + l₁.numLeaves; omega⟩ =
           false :: l₀.leafAddr j := BinaryTree.leafAddr_node_left (l := l₀) (r := l₁) hi₀
       rw [h1, h2]; rfl
     have hr : T'.leafAddr (finCongr hnum i) = ([] ++ [false]) ++ l₀.leafAddr j := by
@@ -1046,19 +1051,19 @@ private lemma mkTreePair_node_assoc_eq_treeRotation (l₀ l₁ r : BinaryTree Un
             (treeRotation_smul_prependWord_left_left [] _).symm
       _ = treeRotation [] • PiNat.prependWord (T.leafAddr i) w := by
             rw [hl, List.nil_append, PiNat.prependWord_append]
-  · by_cases hi₁ : i.1 < l₀.numLeaves + l₁.numLeaves
-    · let j : Fin l₁.numLeaves := ⟨i.1 - l₀.numLeaves, by omega⟩
+  · by_cases hi₁ : i.val < l₀.numLeaves + l₁.numLeaves
+    · let j : Fin l₁.numLeaves := ⟨i.val - l₀.numLeaves, by omega⟩
       have hfin : finCongr hnum i = Fin.natAdd l₀.numLeaves (Fin.castAdd r.numLeaves j) :=
-        Fin.ext (by change i.1 = l₀.numLeaves + (i.1 - l₀.numLeaves); omega)
+        Fin.ext (by change i.val = l₀.numLeaves + (i.val - l₀.numLeaves); omega)
       have hl : T.leafAddr i = ([] ++ [false, true]) ++ l₁.leafAddr j := by
-        have h1 : T.leafAddr i = false :: (l₀ △ l₁).leafAddr ⟨i.1, by
-            change i.1 < l₀.numLeaves + l₁.numLeaves; exact hi₁⟩ :=
+        have h1 : T.leafAddr i = false :: (l₀ △ l₁).leafAddr ⟨i.val, by
+            change i.val < l₀.numLeaves + l₁.numLeaves; exact hi₁⟩ :=
           BinaryTree.leafAddr_node_left (l := l₀ △ l₁) (r := r) (by
-            change i.1 < l₀.numLeaves + l₁.numLeaves; exact hi₁)
-        have h2 : (l₀ △ l₁).leafAddr ⟨i.1, by
-            change i.1 < l₀.numLeaves + l₁.numLeaves; exact hi₁⟩ = true :: l₁.leafAddr j :=
+            change i.val < l₀.numLeaves + l₁.numLeaves; exact hi₁)
+        have h2 : (l₀ △ l₁).leafAddr ⟨i.val, by
+            change i.val < l₀.numLeaves + l₁.numLeaves; exact hi₁⟩ = true :: l₁.leafAddr j :=
           BinaryTree.leafAddr_node_right (l := l₀) (r := l₁) (by
-            change l₀.numLeaves ≤ i.1; omega)
+            change l₀.numLeaves ≤ i.val; omega)
         rw [h1, h2]; rfl
       have hr : T'.leafAddr (finCongr hnum i) = ([] ++ [true, false]) ++ l₁.leafAddr j := by
         rw [hfin]
@@ -1079,16 +1084,16 @@ private lemma mkTreePair_node_assoc_eq_treeRotation (l₀ l₁ r : BinaryTree Un
               (treeRotation_smul_prependWord_left_right [] _).symm
         _ = treeRotation [] • PiNat.prependWord (T.leafAddr i) w := by
               rw [hl, List.nil_append, PiNat.prependWord_append]
-    · let j : Fin r.numLeaves := ⟨i.1 - (l₀.numLeaves + l₁.numLeaves), by
-        have hi2 := i.2
-        change i.1 < (l₀.numLeaves + l₁.numLeaves) + r.numLeaves at hi2
+    · let j : Fin r.numLeaves := ⟨i.val - (l₀.numLeaves + l₁.numLeaves), by
+        have hi2 := i.isLt
+        change i.val < (l₀.numLeaves + l₁.numLeaves) + r.numLeaves at hi2
         omega⟩
       have hij : i = Fin.natAdd (l₀ △ l₁).numLeaves j := Fin.ext (by
-        change i.1 = (l₀.numLeaves + l₁.numLeaves) + (i.1 - (l₀.numLeaves + l₁.numLeaves))
+        change i.val = (l₀.numLeaves + l₁.numLeaves) + (i.val - (l₀.numLeaves + l₁.numLeaves))
         omega)
       have hfin : finCongr hnum i = Fin.natAdd l₀.numLeaves (Fin.natAdd l₁.numLeaves j) :=
         Fin.ext (by
-          change i.1 = l₀.numLeaves + (l₁.numLeaves + (i.1 - (l₀.numLeaves + l₁.numLeaves)))
+          change i.val = l₀.numLeaves + (l₁.numLeaves + (i.val - (l₀.numLeaves + l₁.numLeaves)))
           omega)
       have hl : T.leafAddr i = ([] ++ [true]) ++ r.leafAddr j := by
         rw [hij]
@@ -1172,8 +1177,8 @@ private lemma smul_tree_to_rightVine_mem_closure (T : BinaryTree Unit) :
               generalize ((l₀ △ l₁) △ r).leafIdx x = i
               generalize ((l₀ △ l₁) △ r).leafTail x = w
               rw [mkTreePair_smul_prependWord, mkTreePair_smul_prependWord]
-              have hidx_lt : i.1 < T'.numLeaves := by rw [hT'_num]; exact i.2
-              have hidx : (⟨i.1, hidx_lt⟩ : Fin T'.numLeaves) = finCongr hT'_num.symm i :=
+              have hidx_lt : i.val < T'.numLeaves := by rw [hT'_num]; exact i.isLt
+              have hidx : (⟨i.val, hidx_lt⟩ : Fin T'.numLeaves) = finCongr hT'_num.symm i :=
                 Fin.ext rfl
               rw [← hidx, mkTreePair_smul_prependWord]
               congr 1; apply leafAddr_rightVine_of_eq (by rw [hT'_num]); rfl
@@ -1207,9 +1212,9 @@ theorem thompsonF_le_closure_isConeSwap :
     generalize D.leafIdx x = i; generalize D.leafTail x = w
     rw [mkTreePair_smul_prependWord, mkTreePair_smul_prependWord]
     have hD_eq : D.numLeaves - 1 = R.numLeaves - 1 := by omega
-    have hidx_lt : i.1 < (rightVine (R.numLeaves - 1)).numLeaves := by
-      rw [numLeaves_rightVine]; have := i.2; omega
-    rw [leafAddr_rightVine_of_eq hD_eq (j := ⟨i.1, hidx_lt⟩) rfl, mkTreePair_smul_prependWord]
+    have hidx_lt : i.val < (rightVine (R.numLeaves - 1)).numLeaves := by
+      rw [numLeaves_rightVine]; have := i.isLt; omega
+    rw [leafAddr_rightVine_of_eq hD_eq (j := ⟨i.val, hidx_lt⟩) rfl, mkTreePair_smul_prependWord]
     rfl
   rw [hfac]
   exact mul_mem hinv hD

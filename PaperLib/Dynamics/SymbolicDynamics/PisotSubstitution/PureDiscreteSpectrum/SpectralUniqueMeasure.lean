@@ -29,7 +29,7 @@ private def window {σ : Substitution} (k : ℤ) (N : ℕ) (x : Subshift σ) (j 
 
 private theorem window_measurable {σ : Substitution} (k : ℤ) (N : ℕ) :
     Measurable (window (σ := σ) k N) :=
-  Measurable.of_eval fun _ ↦ (measurable_pi_apply _).comp measurable_subtype_coe
+  Measurable.of_eval fun _ ↦ (measurable_pi_apply _).comp measurable_subtypeVal
 
 private theorem block_eq_window {σ : Substitution} (x : Subshift σ) (k : ℤ) (N : ℕ) :
     block x.val k N = List.ofFn (window k N x) := by
@@ -117,7 +117,7 @@ private theorem eq_of_wordEvent_eq {σ : Substitution} (μ ν : Measure (Subshif
     rw [he, h]
   let inc : Subshift σ → ℤ → Letter := Subtype.val
   have hinc : MeasurableEmbedding inc :=
-    MeasurableEmbedding.subtype_coe (nativeSubshift_isClosed σ).measurableSet
+    MeasurableEmbedding.subtypeVal (nativeSubshift_isClosed σ).measurableSet
   apply hinc.map_injective
   let P (I : Finset ℤ) : Measure (I → Letter) := ((μ.map inc).map I.restrict)
   have hP (I : Finset ℤ) : IsFiniteMeasure (P I) := by dsimp [P]; infer_instance

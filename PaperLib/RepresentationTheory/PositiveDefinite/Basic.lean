@@ -2,6 +2,8 @@ module
 
 public import PaperLib.RepresentationTheory.PositiveDefinite.Defs
 
+import Mathlib.Analysis.Matrix.Order
+
 /-!
 # Krein's Inequality, Schur Product Theorem, and Positive-Type Domination
 
@@ -233,8 +235,8 @@ theorem eq_zero_of_pairwise_orthog (hφ : IsPositiveType φ) (x : ℕ → Γ)
     have hM_eq (n : ℕ) : Complex.normSq (φ (x n)) = M := by
       rw [Complex.normSq_eq_norm_sq, hnorm n, ← Complex.normSq_eq_norm_sq]
     have hbound (N : ℕ) : (N : ℝ) * M ≤ r ^ 2 := by
-      let g : Fin (N + 1) → Γ := Fin.cases 1 (fun k ↦ x k.1)
-      let c : Fin (N + 1) → ℂ := Fin.cases (-(N : ℝ) * M / r : ℝ) (fun k ↦ star (φ (x k.1)))
+      let g : Fin (N + 1) → Γ := Fin.cases 1 (fun k ↦ x k.val)
+      let c : Fin (N + 1) → ℂ := Fin.cases (-(N : ℝ) * M / r : ℝ) (fun k ↦ star (φ (x k.val)))
       have hq := ((isPositiveType_iff φ).mp hφ (N + 1) g c).2
       have h_inner_zero :
           (∑ j : Fin (N + 1), c 0 * star (c j) * φ ((g j)⁻¹ * g 0)) = 0 := by
@@ -247,7 +249,7 @@ theorem eq_zero_of_pairwise_orthog (hφ : IsPositiveType φ) (x : ℕ → Γ)
         have h0k (k : Fin N) :
             c 0 * star (c k.succ) * φ ((g k.succ)⁻¹ * g 0) = (-(N : ℝ) * M ^ 2 / r : ℝ) := by
           simp only [c, g, Fin.cases_zero, Fin.cases_succ, mul_one, hφ.map_inv_eq_star, star_star]
-          rw [mul_assoc, Complex.star_def, Complex.mul_conj, hM_eq k.1, ← Complex.ofReal_mul]
+          rw [mul_assoc, Complex.star_def, Complex.mul_conj, hM_eq k.val, ← Complex.ofReal_mul]
           congr 1
           ring
         rw [h00, Finset.sum_congr rfl fun k _ ↦ h0k k, Finset.sum_const, Finset.card_fin,
@@ -264,10 +266,10 @@ theorem eq_zero_of_pairwise_orthog (hφ : IsPositiveType φ) (x : ℕ → Γ)
           simp only [c, g, Fin.cases_zero, Fin.cases_succ, inv_one, one_mul, Complex.star_def,
             Complex.conj_ofReal]
           have hmul :
-              (starRingEnd ℂ) (φ (x i.1)) * ((-(N : ℝ) * M / r : ℝ) : ℂ) * φ (x i.1) =
-                ((-(N : ℝ) * M / r : ℝ) : ℂ) * (φ (x i.1) * (starRingEnd ℂ) (φ (x i.1))) := by
+              (starRingEnd ℂ) (φ (x i.val)) * ((-(N : ℝ) * M / r : ℝ) : ℂ) * φ (x i.val) =
+                ((-(N : ℝ) * M / r : ℝ) : ℂ) * (φ (x i.val) * (starRingEnd ℂ) (φ (x i.val))) := by
             ring
-          rw [hmul, Complex.mul_conj, hM_eq i.1, ← Complex.ofReal_mul]
+          rw [hmul, Complex.mul_conj, hM_eq i.val, ← Complex.ofReal_mul]
           congr 1
           ring
         have hsum_diag :
@@ -275,11 +277,11 @@ theorem eq_zero_of_pairwise_orthog (hφ : IsPositiveType φ) (x : ℕ → Γ)
               (M * r : ℝ) := by
           rw [Finset.sum_eq_single i]
           · simp only [c, g, Fin.cases_succ, inv_mul_cancel, star_star, hφ1]
-            rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self, hM_eq i.1,
+            rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self, hM_eq i.val,
               ← Complex.ofReal_mul]
           · intro k _ hki
-            have hne : i.1 ≠ k.1 := Fin.val_ne_of_ne hki.symm
-            simp only [g, Fin.cases_succ, horth i.1 k.1 hne, mul_zero]
+            have hne : i.val ≠ k.val := Fin.val_ne_of_ne hki.symm
+            simp only [g, Fin.cases_succ, horth i.val k.val hne, mul_zero]
           · intro hi_abs
             exact absurd (Finset.mem_univ i) hi_abs
         rw [hi0, hsum_diag, ← Complex.ofReal_add]

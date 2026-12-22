@@ -126,9 +126,9 @@ private lemma exists_null_frontier_partition {X : Type*} [MetricSpace X] [Compac
     (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, Metric.mem_ball_self (hrad_pos x)⟩)
   let m : ℕ := F.card
   let enum : Fin m ≃ F := (Fintype.equivFinOfCardEq (Fintype.card_coe F)).symm
-  let V : Fin m → Set X := fun i ↦ Metric.ball (enum i).1 (rad (enum i).1)
+  let V : Fin m → Set X := fun i ↦ Metric.ball (enum i).val (rad (enum i).val)
   have hV_open : ∀ i : Fin m, IsOpen (V i) := fun _ ↦ Metric.isOpen_ball
-  have hV_fr : ∀ i : Fin m, ν (frontier (V i)) = 0 := fun i ↦ hrad_fr (enum i).1
+  have hV_fr : ∀ i : Fin m, ν (frontier (V i)) = 0 := fun i ↦ hrad_fr (enum i).val
   have hV_cov : ∀ x : X, ∃ i : Fin m, x ∈ V i := fun x ↦ by
     obtain ⟨c, hcF, hxc⟩ := Set.mem_iUnion₂.mp (hFcov (Set.mem_univ x))
     exact ⟨enum.symm ⟨c, hcF⟩, by simpa [V] using hxc⟩
@@ -159,10 +159,10 @@ private lemma exists_null_frontier_partition {X : Type*} [MetricSpace X] [Compac
           exact add_le_add le_rfl (measure_biUnion_finset_le _ _)
       _ = 0 := by simp [hV_fr]
   have hA_diam : ∀ i : Fin m, ∀ x ∈ A i, ∀ y ∈ A i, dist x y < δ := fun i x hx y hy ↦ by
-    have hxV : dist x (enum i).1 < rad (enum i).1 := Metric.mem_ball.mp hx.1
-    have hyV : dist y (enum i).1 < rad (enum i).1 := Metric.mem_ball.mp hy.1
+    have hxV : dist x (enum i).val < rad (enum i).val := Metric.mem_ball.mp hx.1
+    have hyV : dist y (enum i).val < rad (enum i).val := Metric.mem_ball.mp hy.1
     rw [dist_comm] at hyV
-    linarith [dist_triangle x (enum i).1 y, hrad_lt (enum i).1]
+    linarith [dist_triangle x (enum i).val y, hrad_lt (enum i).val]
   have hA_disj : ∀ i j : Fin m, i ≠ j → Disjoint (A i) (A j) := fun i j hij ↦ by
     rcases lt_or_gt_of_ne hij with hlt | hgt
     · exact Set.disjoint_left.mpr fun x hxi hxj ↦
@@ -515,18 +515,18 @@ theorem exists_measurePreserving_freeEnergy_ge_sub
       _ ≤ Real.log (W n) := Real.log_le_log (Real.exp_pos _) hW_ge
   let nsAux : ℕ → {n : ℕ // 1 ≤ n} := fun i ↦
     Nat.rec ⟨(hfreq_step 1 0).choose, (hfreq_step 1 0).choose_spec.2.1⟩
-      (fun k prev ↦ ⟨(hfreq_step (prev.1 + 1) (k + 1)).choose,
-        (hfreq_step (prev.1 + 1) (k + 1)).choose_spec.2.1⟩) i
-  let ns : ℕ → ℕ := fun i ↦ (nsAux i).1
-  have hns_ge1 : ∀ i, 1 ≤ ns i := fun i ↦ (nsAux i).2
+      (fun k prev ↦ ⟨(hfreq_step (prev.val + 1) (k + 1)).choose,
+        (hfreq_step (prev.val + 1) (k + 1)).choose_spec.2.1⟩) i
+  let ns : ℕ → ℕ := fun i ↦ (nsAux i).val
+  have hns_ge1 : ∀ i, 1 ≤ ns i := fun i ↦ (nsAux i).property
   have hns_strict : StrictMono ns := strictMono_nat_of_lt_succ fun k ↦
-    Nat.lt_of_succ_le (hfreq_step ((nsAux k).1 + 1) (k + 1)).choose_spec.1
+    Nat.lt_of_succ_le (hfreq_step ((nsAux k).val + 1) (k + 1)).choose_spec.1
   have hns_tendsto : Tendsto ns atTop atTop := hns_strict.tendsto_atTop
   have hns_lb : ∀ i : ℕ, α - 1 / ((i : ℝ) + 1) ≤ Real.log (W (ns i)) / (ns i : ℝ) := by
     intro i
     cases i with
     | zero => exact (hfreq_step 1 0).choose_spec.2.2
-    | succ k => exact (hfreq_step ((nsAux k).1 + 1) (k + 1)).choose_spec.2.2
+    | succ k => exact (hfreq_step ((nsAux k).val + 1) (k + 1)).choose_spec.2.2
   -- Step 5: Extract weak cluster point `νP` of `i ↦ νProb (ns i)` and prove `f`-invariance.
   obtain ⟨νP, _, hcluster⟩ := isCompact_univ.exists_mapClusterPt
     (u := fun i ↦ νProb (ns i)) (f := atTop) (by simp)

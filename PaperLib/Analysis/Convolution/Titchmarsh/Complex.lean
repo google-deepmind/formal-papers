@@ -64,6 +64,11 @@ complex convolution `f ⋆[ContinuousLinearMap.mul ℂ ℂ, volume] g`:
   `half_horizon_indicator_complex_self_posConvolution_witness`,
   `initialZeroLen_norm_exp_I_mul_ofReal`, `posConvolution_exp_I_mul_ofReal_self`,
   `posConvolution_exp_I_mul_ofReal_ae_eq_zero_Ioo_iff`
+
+## References
+
+* Ceren Özden, Arran Fernandez, *Unique axiomatisation of fractional integral operators on the
+  real line*, arXiv:2608.00021 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -282,8 +287,10 @@ theorem eLpNorm_posConvolution_mul_complex_Icc_le {T : ℝ} {p : ℝ≥0∞} (hp
 theorem memLp_posConvolution_mul_complex_Icc {T : ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) {f g : ℝ → ℂ}
     (hf : MemLp f p (volume.restrict (Icc 0 T))) (hg : IntegrableOn g (Icc 0 T) volume) :
     MemLp (posConvolution f g (mul ℝ ℂ) volume) p (volume.restrict (Icc 0 T)) :=
-  (eLpNorm_posConvolution_mul_complex_Icc_le hp hf.aestronglyMeasurable
-    hg.aestronglyMeasurable).trans_lt (ENNReal.mul_lt_top hf (memLp_one_iff_integrable.mpr hg))
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
+    ((eLpNorm_posConvolution_mul_complex_Icc_le hp hf.aestronglyMeasurable
+      hg.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top hf.eLpNorm_lt_top (memLp_one_iff_integrable.mpr hg).eLpNorm_lt_top))
 
 private lemma posConv_three_left_eq_ind {T : ℝ} (f g h : ℝ → ℂ) {x : ℝ}
     (hx0 : 0 ≤ x) (hxT : x ≤ T) :
@@ -582,11 +589,11 @@ private lemma conv_four_reassoc_complex {F G F₁ G₁ : ℝ → ℂ} {MG MG₁ 
   rw [mul_complex_eq_lsmul, convolution_assoc_of_integrable_of_ae_norm_le
       (lsmul ℂ ℂ) (lsmul ℂ ℂ) (lsmul ℂ ℂ) (lsmul ℂ ℂ) (fun a b c ↦ mul_assoc a b c) hF₁ hG
       (hF.integrable_convolution (lsmul ℂ ℂ) hG₁).aestronglyMeasurable
-      (.of_forall fun x ↦ TauCeti.norm_integral_kernel_smul_sub_le hF hbG₁ x),
+      (.of_forall fun _ ↦ TauCeti.norm_integral_kernel_smul_sub_le hF (.of_forall fun _ ↦ hbG₁ _)),
     convolution_assoc_of_integrable_of_ae_norm_le
       (lsmul ℂ ℂ) (lsmul ℂ ℂ) (lsmul ℂ ℂ) (lsmul ℂ ℂ) (fun a b c ↦ mul_assoc a b c) hF₁ hG₁
       (hF.integrable_convolution (lsmul ℂ ℂ) hG).aestronglyMeasurable
-      (.of_forall fun x ↦ TauCeti.norm_integral_kernel_smul_sub_le hF hbG x),
+      (.of_forall fun _ ↦ TauCeti.norm_integral_kernel_smul_sub_le hF (.of_forall fun _ ↦ hbG _)),
     ← convolution_assoc_of_integrable_of_ae_norm_le
       (lsmul ℂ ℂ) (lsmul ℂ ℂ) (lsmul ℂ ℂ) (lsmul ℂ ℂ) (fun a b c ↦ mul_assoc a b c) hG hF
       hG₁.aestronglyMeasurable (.of_forall hbG₁),
@@ -950,7 +957,7 @@ private lemma continuousOn_and_posConv_primitives_complex {T : ℝ} {f g : ℝ �
       hJB (t - s) ⟨sub_nonneg.mpr hs_u.2, (sub_le_self t hs_u.1).trans ht.2⟩]
   have hJB_bdd : ∀ x, ‖(J ⋆[lsmul ℂ ℂ, volume] B) x‖ ≤ (∫ u, ‖B u‖) * 1 := fun x ↦ by
     rw [← mul_complex_eq_lsmul, convolution_symm (mul ℂ ℂ) flip_mul, mul_complex_eq_lsmul]
-    exact TauCeti.norm_integral_kernel_smul_sub_le hB_int hJ_bdd x
+    exact TauCeti.norm_integral_kernel_smul_sub_le hB_int (.of_forall fun _ ↦ hJ_bdd _)
   have h_assoc : (J ⋆[mul ℂ ℂ, volume] A) ⋆[mul ℂ ℂ, volume] (J ⋆[mul ℂ ℂ, volume] B) =
       J ⋆[mul ℂ ℂ, volume] (J ⋆[mul ℂ ℂ, volume] (A ⋆[mul ℂ ℂ, volume] B)) := by
     rw [mul_complex_eq_lsmul, convolution_assoc_of_integrable_of_ae_norm_le

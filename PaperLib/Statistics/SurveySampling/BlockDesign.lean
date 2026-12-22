@@ -2,8 +2,6 @@ module
 
 public import PaperLib.Combinatorics.BlockDesign.TDesign
 public import PaperLib.Statistics.SurveySampling.HorvitzThompson
-public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
-public import Mathlib.Probability.Distributions.Gaussian.Real
 
 import PaperLib.Combinatorics.BlockDesign.DifferenceSet
 
@@ -16,10 +14,12 @@ probabilities (`ProbabilityTheory.jointInclusionProb`, `ProbabilityTheory.pairIn
 first- and second-moment determination of sample totals and Horvitz–Thompson estimators by first-
 and second-order inclusion probabilities, higher-order joint inclusion probabilities and exact
 moments under simple random sampling without replacement (`ProbabilityTheory.uniformSubsetMeasure`),
-uniform block-design sampling (`ProbabilityTheory.uniformBlockMeasure`) and strength-`t`
-combinatorial design inclusion equivalence with SRSWOR, and Chen's higher-order inclusion
-insufficiency conjecture (`ProbabilityTheory.HigherOrderInclusionInsufficiencyAt`,
-`ProbabilityTheory.HigherOrderInclusionInsufficiencyConjecture`).
+uniform block-design sampling (`ProbabilityTheory.uniformBlockMeasure`), strength-`t`
+combinatorial design inclusion equivalence with SRSWOR, and finite-design variance-separation
+sharpness witnesses (`ProbabilityTheory.exists_fin4_oneDesign_not_bibd_variance_ne`).
+
+All declarations are proved under standard Lean axioms (`propext`, `Classical.choice`,
+`Quot.sound`).
 
 ## Main declarations
 
@@ -64,21 +64,24 @@ insufficiency conjecture (`ProbabilityTheory.HigherOrderInclusionInsufficiencyAt
   `ProbabilityTheory.variance_sampleTotal_uniformBlockMeasure_eq_uniformSubsetMeasure`,
   `ProbabilityTheory.integral_horvitzThompsonEst_uniformBlockMeasure_eq_uniformSubsetMeasure`,
   `ProbabilityTheory.variance_horvitzThompsonEst_uniformBlockMeasure_eq_uniformSubsetMeasure`.
-* `ProbabilityTheory.HigherOrderInclusionInsufficiencyAt`,
-  `ProbabilityTheory.higherOrderInclusionInsufficiencyAt_def`,
-  `ProbabilityTheory.higherOrderInclusionInsufficiencyAt_iff`,
-  `ProbabilityTheory.HigherOrderInclusionInsufficiencyAt.mono`,
-  `ProbabilityTheory.HigherOrderInclusionInsufficiencyConjecture`,
-  `ProbabilityTheory.higherOrderInclusionInsufficiencyConjecture_def`,
-  `ProbabilityTheory.higherOrderInclusionInsufficiencyConjecture_iff`,
-  `ProbabilityTheory.exists_fin4_oneDesign_not_bibd_variance_ne`,
-  `ProbabilityTheory.exists_fin7_fano_bibd_sampling_witness`.
+* `ProbabilityTheory.exists_fin4_oneDesign_not_bibd_variance_ne`.
+
+## References
+
+* C.-E. Särndal, B. Swensson, and J. Wretman, *Model Assisted Survey Sampling*, Springer, 1992,
+  DOI `10.1007/978-1-4612-4378-6`.
+* H. P. Wynn, "Convex Sets of Finite Population Plans", *The Annals of Statistics*, 1977,
+  DOI `10.1214/aos/1176343809`.
+* J. N. K. Rao and A. K. Nigam, "Optimal Controlled Sampling Designs", *Biometrika*, 1990,
+  DOI `10.1093/biomet/77.4.807`.
+* W. de Launey and D. L. Flannery, *Algebraic Design Theory*, AMS Mathematical Surveys and
+  Monographs 175, 2011, DOI `10.1090/surv/175`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Finset MeasureTheory Set
-open scoped ENNReal NNReal ProbabilityTheory Topology
+open scoped ENNReal NNReal ProbabilityTheory
 
 namespace ProbabilityTheory
 
@@ -88,7 +91,7 @@ section SampleTotalAndInclusionProb
 
 /-- Unweighted finite-population sample total `∑ ℓ ∈ S ω, f ℓ` of a response `f : U → ℝ` over a
 random sample subset `S : Ω → Finset U`. -/
-def sampleTotal {Ω U : Type*} (S : Ω → Finset U) (f : U → ℝ) (ω : Ω) : ℝ :=
+@[expose] def sampleTotal {Ω U : Type*} (S : Ω → Finset U) (f : U → ℝ) (ω : Ω) : ℝ :=
   ∑ ℓ ∈ S ω, f ℓ
 
 /-- Function-level unfolding of `ProbabilityTheory.sampleTotal`. -/
@@ -158,7 +161,8 @@ theorem integrable_sampleTotal {Ω U : Type*} [MeasurableSpace Ω] [Finite U]
 
 /-- Empirical subset sample mean `(#(S ω) : ℝ)⁻¹ * ∑ ℓ ∈ S ω, f ℓ` of a response `f : U → ℝ` over a
 random sample subset `S : Ω → Finset U` (evaluating to `0` when `S ω = ∅`). -/
-noncomputable def subsetSampleMean {Ω U : Type*} (S : Ω → Finset U) (f : U → ℝ) (ω : Ω) : ℝ :=
+@[expose] noncomputable def subsetSampleMean {Ω U : Type*} (S : Ω → Finset U) (f : U → ℝ)
+    (ω : Ω) : ℝ :=
   (#(S ω) : ℝ)⁻¹ * ∑ ℓ ∈ S ω, f ℓ
 
 /-- Function-level unfolding of `ProbabilityTheory.subsetSampleMean`. -/
@@ -180,7 +184,7 @@ theorem sampleTotal_eq_card_mul_subsetSampleMean {Ω U : Type*} (S : Ω → Fins
 
 /-- Higher-order joint inclusion probability `π_C = μ.real {ω | C ⊆ S ω}` that a finite subset
 `C : Finset U` of population units is contained in the sample `S ω`. -/
-noncomputable def jointInclusionProb {Ω U : Type*} [MeasurableSpace Ω]
+@[expose] noncomputable def jointInclusionProb {Ω U : Type*} [MeasurableSpace Ω]
     (μ : Measure Ω) (S : Ω → Finset U) (C : Finset U) : ℝ :=
   μ.real {ω | C ⊆ S ω}
 
@@ -220,7 +224,7 @@ theorem jointInclusionProb_singleton {Ω U : Type*} [MeasurableSpace Ω]
 
 /-- Pairwise (second-order) inclusion probability `π_{ij} = μ.real {ω | i ∈ S ω ∧ j ∈ S ω}` of
 population units `i, j : U` under `(μ, S)`. -/
-noncomputable def pairInclusionProb {Ω U : Type*} [MeasurableSpace Ω]
+@[expose] noncomputable def pairInclusionProb {Ω U : Type*} [MeasurableSpace Ω]
     (μ : Measure Ω) (S : Ω → Finset U) (i j : U) : ℝ :=
   μ.real {ω | i ∈ S ω ∧ j ∈ S ω}
 
@@ -649,7 +653,8 @@ end UniformSubsetInclusionAndMoments
 section BlockDesignSampling
 
 /-- Uniform sampling measure on a finite family of blocks `B : Finset (Finset U)`. -/
-noncomputable def uniformBlockMeasure {U : Type*} (B : Finset (Finset U)) : Measure (Finset U) :=
+@[expose] noncomputable def uniformBlockMeasure {U : Type*} (B : Finset (Finset U)) :
+    Measure (Finset U) :=
   uniformOn (B : Set (Finset U))
 
 /-- Definitional unfolding of `ProbabilityTheory.uniformBlockMeasure`. -/
@@ -854,114 +859,9 @@ theorem variance_horvitzThompsonEst_uniformBlockMeasure_eq_uniformSubsetMeasure 
 
 end BlockDesignSampling
 
-/-! ### 5. Higher-order inclusion insufficiency conjecture and finite-design witnesses -/
+/-! ### 5. Finite-design sharpness witnesses -/
 
-section HigherOrderConjectureAndWitnesses
-
-/-- **Higher-order inclusion insufficiency at order `r`** (Jiahua Chen, *"Low-Order Inclusion
-Probabilities Do Not Determine Asymptotic Normality"*, arXiv:2610.09168, 2026): there exist finite
-populations `U k`, sample sizes `n k → ∞` with `n k ≤ Fintype.card (U k)`, fixed-size `n k`
-probability sampling plans `μ k` agreeing with `uniformSubsetMeasure (U k) (n k)` on all joint
-inclusion probabilities of orders `1 ≤ s ≤ r`, population responses `f k : U k → ℝ`, and a
-non-Gaussian limit law `ν : ProbabilityMeasure ℝ` (`(ν : Measure ℝ) ≠ gaussianReal 0 1`) such that
-the SRSWOR sample total converges weakly to `N(0, 1)` while the `μ k`-sample total converges weakly
-to `ν`. -/
-def HigherOrderInclusionInsufficiencyAt (r : ℕ) : Prop :=
-  ∃ (U : ℕ → Type) (_ : ∀ k, Fintype (U k)) (n : ℕ → ℕ)
-    (μ : ∀ k, Measure (Finset (U k))) (_ : ∀ k, IsProbabilityMeasure (μ k))
-    (f : ∀ k, U k → ℝ) (ν : ProbabilityMeasure ℝ)
-    (h_le : ∀ k, n k ≤ Fintype.card (U k)),
-    Filter.Tendsto n Filter.atTop Filter.atTop ∧
-    (∀ k, μ k (((Finset.univ : Finset (U k)).powersetCard (n k) :
-        Finset (Finset (U k))) : Set (Finset (U k))) = 1) ∧
-    (∀ k s, 1 ≤ s → s ≤ r → ∀ C : Finset (U k), #C = s →
-      jointInclusionProb (μ k) id C =
-        jointInclusionProb (uniformSubsetMeasure (U k) (n k)) id C) ∧
-    Filter.Tendsto
-      (fun k ↦ ProbabilityMeasure.map
-        ⟨uniformSubsetMeasure (U k) (n k), isProbabilityMeasure_uniformSubsetMeasure (h_le k)⟩
-        (sampleTotal id (f k)))
-      Filter.atTop (𝓝 (⟨gaussianReal 0 1, inferInstance⟩ : ProbabilityMeasure ℝ)) ∧
-    Filter.Tendsto
-      (fun k ↦ ProbabilityMeasure.map ⟨μ k, inferInstance⟩ (sampleTotal id (f k)))
-      Filter.atTop (𝓝 ν) ∧
-    (ν : Measure ℝ) ≠ gaussianReal 0 1
-
-/-- Definitional unfolding of `ProbabilityTheory.HigherOrderInclusionInsufficiencyAt`. -/
-theorem higherOrderInclusionInsufficiencyAt_def (r : ℕ) :
-    HigherOrderInclusionInsufficiencyAt r =
-      ∃ (U : ℕ → Type) (_ : ∀ k, Fintype (U k)) (n : ℕ → ℕ)
-        (μ : ∀ k, Measure (Finset (U k))) (_ : ∀ k, IsProbabilityMeasure (μ k))
-        (f : ∀ k, U k → ℝ) (ν : ProbabilityMeasure ℝ)
-        (h_le : ∀ k, n k ≤ Fintype.card (U k)),
-        Filter.Tendsto n Filter.atTop Filter.atTop ∧
-        (∀ k, μ k (((Finset.univ : Finset (U k)).powersetCard (n k) :
-            Finset (Finset (U k))) : Set (Finset (U k))) = 1) ∧
-        (∀ k s, 1 ≤ s → s ≤ r → ∀ C : Finset (U k), #C = s →
-          jointInclusionProb (μ k) id C =
-            jointInclusionProb (uniformSubsetMeasure (U k) (n k)) id C) ∧
-        Filter.Tendsto
-          (fun k ↦ ProbabilityMeasure.map
-            ⟨uniformSubsetMeasure (U k) (n k), isProbabilityMeasure_uniformSubsetMeasure (h_le k)⟩
-            (sampleTotal id (f k)))
-          Filter.atTop (𝓝 (⟨gaussianReal 0 1, inferInstance⟩ : ProbabilityMeasure ℝ)) ∧
-        Filter.Tendsto
-          (fun k ↦ ProbabilityMeasure.map ⟨μ k, inferInstance⟩ (sampleTotal id (f k)))
-          Filter.atTop (𝓝 ν) ∧
-        (ν : Measure ℝ) ≠ gaussianReal 0 1 := rfl
-
-/-- Characterization of `ProbabilityTheory.HigherOrderInclusionInsufficiencyAt`. -/
-@[simp, grind =]
-theorem higherOrderInclusionInsufficiencyAt_iff {r : ℕ} :
-    HigherOrderInclusionInsufficiencyAt r ↔
-      ∃ (U : ℕ → Type) (_ : ∀ k, Fintype (U k)) (n : ℕ → ℕ)
-        (μ : ∀ k, Measure (Finset (U k))) (_ : ∀ k, IsProbabilityMeasure (μ k))
-        (f : ∀ k, U k → ℝ) (ν : ProbabilityMeasure ℝ)
-        (h_le : ∀ k, n k ≤ Fintype.card (U k)),
-        Filter.Tendsto n Filter.atTop Filter.atTop ∧
-        (∀ k, μ k (((Finset.univ : Finset (U k)).powersetCard (n k) :
-            Finset (Finset (U k))) : Set (Finset (U k))) = 1) ∧
-        (∀ k s, 1 ≤ s → s ≤ r → ∀ C : Finset (U k), #C = s →
-          jointInclusionProb (μ k) id C =
-            jointInclusionProb (uniformSubsetMeasure (U k) (n k)) id C) ∧
-        Filter.Tendsto
-          (fun k ↦ ProbabilityMeasure.map
-            ⟨uniformSubsetMeasure (U k) (n k), isProbabilityMeasure_uniformSubsetMeasure (h_le k)⟩
-            (sampleTotal id (f k)))
-          Filter.atTop (𝓝 (⟨gaussianReal 0 1, inferInstance⟩ : ProbabilityMeasure ℝ)) ∧
-        Filter.Tendsto
-          (fun k ↦ ProbabilityMeasure.map ⟨μ k, inferInstance⟩ (sampleTotal id (f k)))
-          Filter.atTop (𝓝 ν) ∧
-        (ν : Measure ℝ) ≠ gaussianReal 0 1 := Iff.rfl
-
-/-- Downward monotonicity of `ProbabilityTheory.HigherOrderInclusionInsufficiencyAt` in the
-agreement order `r`: insufficiency at order `r₂` implies insufficiency at every `r₁ ≤ r₂`. -/
-theorem HigherOrderInclusionInsufficiencyAt.mono {r₁ r₂ : ℕ} (h : r₁ ≤ r₂)
-    (hr₂ : HigherOrderInclusionInsufficiencyAt r₂) :
-    HigherOrderInclusionInsufficiencyAt r₁ := by
-  rcases hr₂ with ⟨U, hFin, n, μ, hProb, f, ν, h_le, hn, hsupp, hinc, hSRS, hμ, hν⟩
-  exact ⟨U, hFin, n, μ, hProb, f, ν, h_le, hn, hsupp,
-    fun k s hs1 hsr₁ C hC ↦ hinc k s hs1 (hsr₁.trans h) C hC, hSRS, hμ, hν⟩
-
-/-- **Chen's higher-order inclusion insufficiency conjecture** (Jiahua Chen, *"Low-Order Inclusion
-Probabilities Do Not Determine Asymptotic Normality"*, arXiv:2610.09168, Section 1 and Section 6,
-2026): for every fixed integer `r ≥ 1`, exact agreement of all joint inclusion probabilities
-through order `r` with simple random sampling without replacement is insufficient to force
-asymptotic normality of finite-population sample totals (`HigherOrderInclusionInsufficiencyAt r`).
-Chen establishes the case `r = 2` unconditionally via projective-plane BIBDs. -/
-def HigherOrderInclusionInsufficiencyConjecture : Prop :=
-  ∀ r : ℕ, 1 ≤ r → HigherOrderInclusionInsufficiencyAt r
-
-/-- Definitional unfolding of `ProbabilityTheory.HigherOrderInclusionInsufficiencyConjecture`. -/
-theorem higherOrderInclusionInsufficiencyConjecture_def :
-    HigherOrderInclusionInsufficiencyConjecture =
-      ∀ r : ℕ, 1 ≤ r → HigherOrderInclusionInsufficiencyAt r := rfl
-
-/-- Characterization of `ProbabilityTheory.HigherOrderInclusionInsufficiencyConjecture`. -/
-@[simp, grind =]
-theorem higherOrderInclusionInsufficiencyConjecture_iff :
-    HigherOrderInclusionInsufficiencyConjecture ↔
-      ∀ r : ℕ, 1 ≤ r → HigherOrderInclusionInsufficiencyAt r := Iff.rfl
+section FiniteDesignWitnesses
 
 /-- Concrete `Fin 4` strength-`1` vs strength-`2` sharpness witness: the partition design
 `{{0, 1}, {2, 3}}` on `Fin 4` is a `1`-`(4, 2, 1)`-design matching SRSWOR in all first-order
@@ -1035,7 +935,7 @@ SRSWOR (`uniformBlockMeasure B ≠ uniformSubsetMeasure (Fin 7) 3`, `#B = 7 ≠ 
 third-order inclusion probabilities `1 / 7 ≠ 1 / 35`) while exhibiting exact agreement of all
 first- and second-order inclusion probabilities and identical, strictly positive Horvitz–Thompson
 and sample-total variances (`4 / 3` and `12 / 49`). -/
-theorem exists_fin7_fano_bibd_sampling_witness :
+example :
     ∃ (B : Finset (Finset (Fin 7))) (f : Fin 7 → ℝ) (C : Finset (Fin 7)),
       B.IsSymmetricBIBD 7 3 1 ∧
       uniformBlockMeasure B ≠ uniformSubsetMeasure (Fin 7) 3 ∧
@@ -1126,6 +1026,6 @@ theorem exists_fin7_fano_bibd_sampling_witness :
   exact ⟨B, f, C, hSym, hmeas_ne, hcardC, hC_B, hC_SRS, hπ1, hπ2,
     hvar_ht_B, hvar_ht_srs, hvar_tot_B, hvar_tot_srs⟩
 
-end HigherOrderConjectureAndWitnesses
+end FiniteDesignWitnesses
 
 end ProbabilityTheory

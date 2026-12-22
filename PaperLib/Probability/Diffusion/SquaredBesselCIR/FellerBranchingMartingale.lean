@@ -47,6 +47,12 @@ under standard Lean axioms.
 * `ProbabilityTheory.isL2ItoProcess_zero_feller`,
   `ProbabilityTheory.fellerExpIdentity_zero_process`,
   and `ProbabilityTheory.not_fellerExpIdentity_zero_of_pos_drift`: base and sharpness witnesses.
+
+## References
+
+* Miguel González, Pedro Martín-Chávez, Inés del Puerto, *Diffusion approximation of controlled
+  branching processes using limit theorems for random step processes*, arXiv:2112.09887 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

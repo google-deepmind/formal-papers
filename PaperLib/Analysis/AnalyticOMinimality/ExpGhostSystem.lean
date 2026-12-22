@@ -139,21 +139,6 @@ private lemma eval₂Hom_pderiv_prod_X_pow_of_ne {σ R : Type*} [CommRing R] {r 
   rw [pderiv_X_pow]
   simp [hv i]
 
-private lemma pderiv_rename_of_injective {α β : Type*}
-    (ρ : α → β) (hρ : Function.Injective ρ) (x : α) (Q : MvPolynomial α ℝ) :
-    MvPolynomial.pderiv (ρ x) (MvPolynomial.rename ρ Q) =
-      MvPolynomial.rename ρ (MvPolynomial.pderiv x Q) := by
-  classical
-  induction Q using MvPolynomial.induction_on with
-  | C c => simp
-  | add P₁ P₂ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
-  | mul_X P y ih =>
-    simp only [map_mul, MvPolynomial.rename_X, Derivation.leibniz, smul_eq_mul, ih,
-      pderiv_X_eq_ite]
-    by_cases h : y = x
-    · subst h; simp
-    · simp [h, hρ.ne h]
-
 private lemma exists_col_basis_extending {F : Type*} [Field F] {E V : Type*}
     [Fintype E] [Finite V]
     (M : Matrix E V F) (s : ℕ) (ι₀ : Fin s ↪ V)
@@ -162,13 +147,13 @@ private lemma exists_col_basis_extending {F : Type*} [Field F] {E V : Type*}
     ∃ B : Finset V,
       (∀ j : Fin s, ι₀ j ∈ B) ∧
       B.card = Fintype.card E ∧
-      LinearIndependent F (fun b : B ↦ fun e : E ↦ M e b.1) := by
+      LinearIndependent F (fun b : B ↦ fun e : E ↦ M e b.val) := by
   classical
   cases nonempty_fintype V
   let col : V → (E → F) := fun v e ↦ M e v
   let 𝒞 : Finset (Finset V) :=
     Finset.univ.filter fun B : Finset V ↦
-      (∀ j : Fin s, ι₀ j ∈ B) ∧ LinearIndependent F (fun b : B ↦ col b.1)
+      (∀ j : Fin s, ι₀ j ∈ B) ∧ LinearIndependent F (fun b : B ↦ col b.val)
   have hB₀_mem : Finset.univ.image ι₀ ∈ 𝒞 := by
     rw [Finset.mem_filter]
     refine ⟨Finset.mem_univ _, fun j ↦ Finset.mem_image_of_mem _ (Finset.mem_univ j), ?_⟩
@@ -180,7 +165,7 @@ private lemma exists_col_basis_extending {F : Type*} [Field F] {E V : Type*}
         ⟨fun _ _ h ↦ ι₀.injective (congrArg Subtype.val h), fun ⟨v, hv⟩ ↦ by
           obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hv
           exact ⟨j, rfl⟩⟩).symm
-    have hcomp : (fun b : (Finset.univ.image ι₀ : Finset V) ↦ col b.1) =
+    have hcomp : (fun b : (Finset.univ.image ι₀ : Finset V) ↦ col b.val) =
         (fun j : Fin s ↦ col (ι₀ j)) ∘ eqv := by
       ext ⟨v, hv⟩ e
       obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hv
@@ -194,18 +179,18 @@ private lemma exists_col_basis_extending {F : Type*} [Field F] {E V : Type*}
   obtain ⟨B, hB_mem, hB_max⟩ := 𝒞.exists_max_image Finset.card ⟨_, hB₀_mem⟩
   rw [Finset.mem_filter] at hB_mem
   obtain ⟨_, hB_sub, hB_ind⟩ := hB_mem
-  let S : Submodule F (E → F) := Submodule.span F (Set.range fun b : B ↦ col b.1)
+  let S : Submodule F (E → F) := Submodule.span F (Set.range fun b : B ↦ col b.val)
   have hcol_mem : ∀ v : V, col v ∈ S := fun v ↦ by
     by_cases hvB : v ∈ B
     · exact Submodule.subset_span ⟨⟨v, hvB⟩, rfl⟩
     · by_contra hnot
-      have hB'_ind : LinearIndependent F (fun b : (insert v B : Finset V) ↦ col b.1) := by
+      have hB'_ind : LinearIndependent F (fun b : (insert v B : Finset V) ↦ col b.val) := by
         rw [Fintype.linearIndependent_iff]
         intro c hc
         have hsum_split : c ⟨v, Finset.mem_insert_self v B⟩ • col v +
-            ∑ b : B, c ⟨b.1, Finset.mem_insert_of_mem b.2⟩ • col b.1 = 0 := by
+            ∑ b : B, c ⟨b.val, Finset.mem_insert_of_mem b.property⟩ • col b.val = 0 := by
           rw [← hc]
-          have h1 : (∑ b : (insert v B : Finset V), c b • col b.1) =
+          have h1 : (∑ b : (insert v B : Finset V), c b • col b.val) =
               ∑ x ∈ insert v B,
                 (if hx : x ∈ insert v B then c ⟨x, hx⟩ • col x else 0) := by
             rw [← Finset.sum_attach (insert v B)]
@@ -215,21 +200,21 @@ private lemma exists_col_basis_extending {F : Type*} [Field F] {E V : Type*}
           congr 1
           rw [← Finset.sum_attach B]
           refine Finset.sum_congr rfl fun b _ ↦ by
-            simp [Finset.mem_insert_of_mem b.2]
+            simp [Finset.mem_insert_of_mem b.property]
         have hcv : c ⟨v, Finset.mem_insert_self v B⟩ = 0 := by
           by_contra hcv_ne
           have hmem : col v ∈ S := by
             have heq : col v = -(c ⟨v, Finset.mem_insert_self v B⟩)⁻¹ •
-                ∑ b : B, c ⟨b.1, Finset.mem_insert_of_mem b.2⟩ • col b.1 := by
+                ∑ b : B, c ⟨b.val, Finset.mem_insert_of_mem b.property⟩ • col b.val := by
               have h2 : c ⟨v, Finset.mem_insert_self v B⟩ • col v =
-                  -∑ b : B, c ⟨b.1, Finset.mem_insert_of_mem b.2⟩ • col b.1 :=
+                  -∑ b : B, c ⟨b.val, Finset.mem_insert_of_mem b.property⟩ • col b.val :=
                 eq_neg_of_add_eq_zero_left hsum_split
               calc
                 col v = (c ⟨v, Finset.mem_insert_self v B⟩)⁻¹ •
                     (c ⟨v, Finset.mem_insert_self v B⟩ • col v) := by
                   rw [inv_smul_smul₀ hcv_ne]
                 _ = -(c ⟨v, Finset.mem_insert_self v B⟩)⁻¹ •
-                    ∑ b : B, c ⟨b.1, Finset.mem_insert_of_mem b.2⟩ • col b.1 := by
+                    ∑ b : B, c ⟨b.val, Finset.mem_insert_of_mem b.property⟩ • col b.val := by
                   rw [h2, smul_neg, neg_smul]
             rw [heq]
             exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun b _ ↦
@@ -237,12 +222,12 @@ private lemma exists_col_basis_extending {F : Type*} [Field F] {E V : Type*}
           exact hnot hmem
         rw [hcv, zero_smul, zero_add] at hsum_split
         have hcb := Fintype.linearIndependent_iff.mp hB_ind
-          (fun b : B ↦ c ⟨b.1, Finset.mem_insert_of_mem b.2⟩) hsum_split
+          (fun b : B ↦ c ⟨b.val, Finset.mem_insert_of_mem b.property⟩) hsum_split
         intro b
-        rcases Finset.mem_insert.mp b.2 with hbv | hbB
+        rcases Finset.mem_insert.mp b.property with hbv | hbB
         · have hbv' : b = ⟨v, Finset.mem_insert_self v B⟩ := Subtype.ext hbv
           exact hbv' ▸ hcv
-        · exact hcb ⟨b.1, hbB⟩
+        · exact hcb ⟨b.val, hbB⟩
       have hB'_mem : insert v B ∈ 𝒞 := by
         rw [Finset.mem_filter]
         exact ⟨Finset.mem_univ _, fun j ↦ Finset.mem_insert_of_mem (hB_sub j), hB'_ind⟩
@@ -361,7 +346,7 @@ public theorem exists_preimage_of_rank_zero {M N : Type*}
     MvPolynomial.X (Sum.inl (eP (Sum.inr (Sum.inr j))))
   let φ₀ : MvPolynomial (Fin (k + m) ⊕ Fin (k + m)) ℝ →ₐ[ℝ]
       MvPolynomial (Fin p ⊕ Fin m ⊕ Fin m) ℝ :=
-    MvPolynomial.bind₁ (Sum.elim
+    MvPolynomial.aeval (Sum.elim
       (Fin.addCases (motive := fun _ ↦ MvPolynomial (Fin p ⊕ Fin m ⊕ Fin m) ℝ)
         (fun i ↦ xA i)
         (fun j ↦ xC j + MvPolynomial.X (Sum.inr (Sum.inl j))))
@@ -378,7 +363,7 @@ public theorem exists_preimage_of_rank_zero {M N : Type*}
       Sum.elim (fun idx ↦ ι (param idx))
         (Sum.elim ε (fun j : Fin m ↦ rexpOp (ε (Fin.castLE le_rfl j))))
     change (MvPolynomial.eval₂Hom (rexpRealHom (ExpToRexp N)) g_eval) (φ₀ Q) = _
-    simp only [φ₀, MvPolynomial.bind₁, MvPolynomial.aeval_def, MvPolynomial.hom_eval₂]
+    simp only [φ₀, MvPolynomial.aeval_def, MvPolynomial.hom_eval₂]
     have hcomp_hom : (MvPolynomial.eval₂Hom (rexpRealHom (ExpToRexp N)) g_eval).comp
         (algebraMap ℝ (MvPolynomial (Fin p ⊕ Fin m ⊕ Fin m) ℝ)) =
         rexpRealHom (ExpToRexp N) := by
@@ -416,7 +401,7 @@ public theorem exists_preimage_of_rank_zero {M N : Type*}
     | add P₁ P₂ ih₁ ih₂ =>
       have hadd : partialExpPoly (Fin.natAdd k j) (P₁ + P₂) =
           partialExpPoly (Fin.natAdd k j) P₁ + partialExpPoly (Fin.natAdd k j) P₂ := by
-        simp only [partialExpPoly_def, (Fin.natAdd k j).2, ↓reduceDIte, map_add, mul_add]; ring
+        simp only [partialExpPoly_def, (Fin.natAdd k j).isLt, ↓reduceDIte, map_add, mul_add]; ring
       rw [hadd]
       simp only [map_add, mul_add]
       rw [← ih₁, ← ih₂]; ring
@@ -441,7 +426,7 @@ public theorem exists_preimage_of_rank_zero {M N : Type*}
             MvPolynomial.X (Sum.inr (Sum.inr j)) *
               MvPolynomial.pderiv (Sum.inr (Sum.inr j)) (φ₀ (MvPolynomial.X idx)) =
             φ₀ (partialExpPoly (Fin.natAdd k j) (MvPolynomial.X idx)) := by
-        simp only [partialExpPoly_def, (Fin.natAdd k j).2, ↓reduceDIte, Fin.eta]
+        simp only [partialExpPoly_def, (Fin.natAdd k j).isLt, ↓reduceDIte, Fin.eta]
         rcases idx with idx | idx
         · cases idx using Fin.addCases with
           | left i =>
@@ -451,26 +436,26 @@ public theorem exists_preimage_of_rank_zero {M N : Type*}
             · subst hlj; simp [φ₀, xC]
             · have hne : Fin.natAdd k l ≠ Fin.natAdd k j := fun h ↦
                 hlj (Fin.ext (by have hv := congrArg Fin.val h; simp at hv; omega))
-              simp [φ₀, xC, hlj, hne]
+              simp [φ₀, xC, hne, hlj]
         · cases idx using Fin.addCases with
           | left i =>
-            simp only [φ₀, xEA, MvPolynomial.bind₁_X_right, Sum.elim_inr, Fin.addCases_left,
+            simp only [φ₀, xEA, MvPolynomial.aeval_X, Sum.elim_inr, Fin.addCases_left,
               pderiv_X_eq_ite, Sum.inr.injEq, reduceCtorEq, ↓reduceIte,
               fin_castAdd_ne_natAdd i j, mul_zero, add_zero, map_zero]
           | right l =>
             by_cases hlj : l = j
             · subst hlj
-              simp only [φ₀, xEC, MvPolynomial.bind₁_X_right, Sum.elim_inr, Fin.addCases_right,
+              simp only [φ₀, xEC, MvPolynomial.aeval_X, Sum.elim_inr, Fin.addCases_right,
                 Derivation.leibniz, smul_eq_mul, pderiv_X_eq_ite, Sum.inr.injEq, reduceCtorEq,
                 ↓reduceIte, mul_zero, zero_add, add_zero, mul_one]
               ring
             · have hne : Fin.natAdd k l ≠ Fin.natAdd k j := fun h ↦
                 hlj (Fin.ext (by have hv := congrArg Fin.val h; simp at hv; omega))
-              simp only [φ₀, xEC, MvPolynomial.bind₁_X_right, Sum.elim_inr, Fin.addCases_right,
+              simp only [φ₀, xEC, MvPolynomial.aeval_X, Sum.elim_inr, Fin.addCases_right,
                 Derivation.leibniz, smul_eq_mul, pderiv_X_eq_ite, Sum.inr.injEq, reduceCtorEq,
                 ↓reduceIte, hlj, hne, mul_zero, add_zero, map_zero]
       rw [hgen]
-      simp only [partialExpPoly_def, (Fin.natAdd k j).2, ↓reduceDIte, Derivation.leibniz,
+      simp only [partialExpPoly_def, (Fin.natAdd k j).isLt, ↓reduceDIte, Derivation.leibniz,
         smul_eq_mul, map_add, map_mul]
       ring
   have hjac_det : (rexpPolyJac le_rfl (fun i ↦ φ₀ (H i))).det =
@@ -482,7 +467,7 @@ public theorem exists_preimage_of_rank_zero {M N : Type*}
     rw [RingHom.map_det]
     congr 1; funext i j
     rw [RingHom.mapMatrix_apply, Matrix.map_apply, rexpPolyJac_apply]
-    simp only [M₀, Matrix.of_apply, j.2, ↓reduceDIte, Fin.eta]
+    simp only [M₀, Matrix.of_apply, j.isLt, ↓reduceDIte, Fin.eta]
     have hu : uIdx k m 0 j = Fin.natAdd k j := Fin.ext rfl
     rw [hu]
     exact hφ₀_deriv j (H i)
@@ -604,7 +589,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
     | Sum.inl i => vY1 i
     | Sum.inr j => vE2 j
   let ψH : MvPolynomial (Fin (k + m) ⊕ Fin (k + m)) ℝ →ₐ[ℝ] MvPolynomial S_var ℝ :=
-    MvPolynomial.bind₁ (Sum.elim
+    MvPolynomial.aeval (Sum.elim
       (Fin.addCases (motive := fun _ ↦ MvPolynomial S_var ℝ)
         (fun i ↦ MvPolynomial.X (vPA i)) (fun l ↦ MvPolynomial.X (vB l)))
       (Fin.addCases (motive := fun _ ↦ MvPolynomial S_var ℝ)
@@ -653,7 +638,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
           (MvPolynomial.map (rexpRealHom (ExpToRexp N)) Q) := fun Q ↦ by
     rw [MvPolynomial.eval_map]
     dsimp only [ev, ψH]
-    rw [MvPolynomial.bind₁, MvPolynomial.aeval_def, MvPolynomial.hom_eval₂]
+    rw [MvPolynomial.aeval_def, MvPolynomial.hom_eval₂]
     have hcomp_hom : (MvPolynomial.eval₂Hom (rexpRealHom (ExpToRexp N)) envFull).comp
         (algebraMap ℝ (MvPolynomial S_var ℝ)) = rexpRealHom (ExpToRexp N) := by
       ext r; simp
@@ -710,7 +695,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
               simp [ψH, vPA, vB, S_var, V, P0, fin_castAdd_ne_natAdd i t]
             | right l =>
               have hne : (Fin.natAdd k l = Fin.natAdd k t) ↔ l = t := by simp [Fin.ext_iff]
-              simp only [ψH, MvPolynomial.bind₁_X_right, Sum.elim_inl, Fin.addCases_right,
+              simp only [ψH, MvPolynomial.aeval_X, Sum.elim_inl, Fin.addCases_right,
                 pderiv_X_eq_ite, vB, S_var, V, Sum.inr.injEq, Sum.inl.injEq, hne]
               split_ifs <;> simp
           · cases idx using Fin.addCases with
@@ -768,7 +753,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
             simp [ψH, hne, fin_castAdd_ne_natAdd i t]
           | right l =>
             have hne : (Fin.natAdd k l = Fin.natAdd k t) ↔ l = t := by simp [Fin.ext_iff]
-            simp only [ψH, MvPolynomial.bind₁_X_right, Sum.elim_inr, Fin.addCases_right,
+            simp only [ψH, MvPolynomial.aeval_X, Sum.elim_inr, Fin.addCases_right,
               pderiv_X_eq_ite, hvExp_inj.eq_iff, Sum.inr.injEq, hne]
             split_ifs <;> simp
       rw [hgen, map_add, map_mul, map_mul]
@@ -1155,7 +1140,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
               simp [hne]
             · intro h; exact (h (Finset.mem_univ j₀)).elim
         rw [← add_assoc, add_comm _ (∑ t' : Fin m, _), add_assoc, hsum_x, hsum_exp]
-        simp only [J, Matrix.of_apply, partialExpPoly_def, (Fin.natAdd k t).2, ↓reduceDIte,
+        simp only [J, Matrix.of_apply, partialExpPoly_def, (Fin.natAdd k t).isLt, ↓reduceDIte,
           Fin.eta, map_add, map_mul, MvPolynomial.eval_X, MvPolynomial.map_X, Sum.elim_inr,
           Fin.append_right]
         rw [hψH_ev, hψH_ev]
@@ -1171,7 +1156,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
         dsimp only [E] at h1
         simp only [Fintype.sum_sum_type, hMT, mul_zero, Finset.sum_const_zero, zero_add] at h1
         exact h1
-      exact (Matrix.nondegenerate_of_det_ne_zero hJ_det).separatingLeft.eq_zero_of_vecMul_eq_zero
+      exact (Matrix.Nondegenerate.of_det_ne_zero hJ_det).separatingLeft.eq_zero_of_vecMul_eq_zero
         hwJ
     have hwQ : ∀ j : Fin d, w (Sum.inr (Sum.inl j)) = 0 := fun j ↦ by
       have h1 := congrFun hw (Sum.inr (Sum.inl j))
@@ -1247,10 +1232,10 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
       (Equiv.subtypeEquivRight fun v ↦ by simp [B₀])
   let eB₁ : Fin (d + m) ≃ B₁ := (Fintype.equivFinOfCardEq (by simp [hB₁_card])).symm
   let eB_sum : B₀ ⊕ B₁ ≃ B :=
-    { toFun := Sum.elim (fun x ↦ ⟨x.1, hB₀_sub x.2⟩)
-        (fun x ↦ ⟨x.1, (Finset.mem_sdiff.mp x.2).1⟩)
-      invFun := fun x ↦ if hx : x.1 ∈ B₀ then Sum.inl ⟨x.1, hx⟩
-        else Sum.inr ⟨x.1, Finset.mem_sdiff.mpr ⟨x.2, hx⟩⟩
+    { toFun := Sum.elim (fun x ↦ ⟨x.val, hB₀_sub x.property⟩)
+        (fun x ↦ ⟨x.val, (Finset.mem_sdiff.mp x.property).1⟩)
+      invFun := fun x ↦ if hx : x.val ∈ B₀ then Sum.inl ⟨x.val, hx⟩
+        else Sum.inr ⟨x.val, Finset.mem_sdiff.mpr ⟨x.property, hx⟩⟩
       left_inv := fun x ↦ by
         rcases x with ⟨v, hv⟩ | ⟨v, hv⟩
         · simp [hv]
@@ -1258,7 +1243,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
       right_inv := fun ⟨v, hv⟩ ↦ by by_cases h : v ∈ B₀ <;> simp [h] }
   let eB : Fin n_tot ≃ B :=
     finSumFinEquiv.symm.trans ((eB₀.sumCongr eB₁).trans eB_sum)
-  have heB_u : ∀ j : Fin d, (eB (Fin.castLE hs_le j)).1 = Sum.inl j := fun j ↦ by
+  have heB_u : ∀ j : Fin d, (eB (Fin.castLE hs_le j)).val = Sum.inl j := fun j ↦ by
     have hcast : Fin.castLE hs_le j = Fin.castAdd (d + m) j := Fin.ext rfl
     have hsymm : (finSumFinEquiv (m := d) (n := d + m)).symm (Fin.castAdd (d + m) j) =
         Sum.inl j := by
@@ -1284,8 +1269,8 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
         | Sum.inl p =>
             match eP p with
             | Sum.inl p0 => Sum.inl p0
-            | Sum.inr c => Sum.inr (Sum.inl c.1)
-        | Sum.inr (Sum.inl idx) => Sum.inr (Sum.inl (eB idx).1)
+            | Sum.inr c => Sum.inr (Sum.inl c.val)
+        | Sum.inr (Sum.inl idx) => Sum.inr (Sum.inl (eB idx).val)
         | Sum.inr (Sum.inr j) => Sum.inr (Sum.inr j)
       left_inv := fun s ↦ by
         rcases s with p | (v | j)
@@ -1299,10 +1284,10 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
             simp only [hp]
             exact congrArg Sum.inl (by rw [← hp, Equiv.symm_apply_apply])
           | inr c =>
-            have hnot : c.1 ∉ B := Finset.mem_compl.mp c.2
+            have hnot : c.val ∉ B := Finset.mem_compl.mp c.property
             simp only [hp, hnot, ↓reduceDIte]
             exact congrArg Sum.inl (by rw [← hp, Equiv.symm_apply_apply])
-        · simp [(eB idx).2]
+        · simp [(eB idx).property]
         · rfl }
   -- Form finset `T = C_rem.image valV` (`T.card ≤ r`) and `K = rexpDclSub A`.
   let T : Finset RC := C_rem.image valV
@@ -1312,13 +1297,13 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
   have hvalP0_mem : ∀ p : P0, ι (valP0 p) ∈ Set.range (rexpCarrierHom embK) := fun p ↦ by
     rw [range_rexpCarrierHom_rexpDclSubEmb]
     exact subset_rexpDcl A (Or.inl ⟨valP0 p, rfl⟩)
-  have hvalC_mem : ∀ c : C_rem, valV c.1 ∈ Set.range (rexpCarrierHom embK) := fun c ↦ by
+  have hvalC_mem : ∀ c : C_rem, valV c.val ∈ Set.range (rexpCarrierHom embK) := fun c ↦ by
     rw [range_rexpCarrierHom_rexpDclSubEmb]
-    exact subset_rexpDcl A (Or.inr (Finset.mem_coe.mpr (Finset.mem_image_of_mem valV c.2)))
+    exact subset_rexpDcl A (Or.inr (Finset.mem_coe.mpr (Finset.mem_image_of_mem valV c.property)))
   let paramK_rc : Fin (p_base + r) → RC := fun p ↦
     match eP p with
     | Sum.inl p0 => ι (valP0 p0)
-    | Sum.inr c => valV c.1
+    | Sum.inr c => valV c.val
   have hparam_mem : ∀ p : Fin (p_base + r), paramK_rc p ∈ Set.range (rexpCarrierHom embK) :=
     fun p ↦ by
       dsimp only [paramK_rc]
@@ -1326,7 +1311,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
       | inl p0 => exact hvalP0_mem p0
       | inr c => exact hvalC_mem c
   choose paramK hparamK using hparam_mem
-  let zB : Fin n_tot → RC := fun idx ↦ valV (eB idx).1
+  let zB : Fin n_tot → RC := fun idx ↦ valV (eB idx).val
   let P_fin : Fin n_tot → MvPolynomial (Fin (p_base + r) ⊕ Fin n_tot ⊕ Fin d) ℝ :=
     fun i ↦ MvPolynomial.rename ρ (F_sys (eE i))
   have hopen_zB : ∀ j : Fin d, -1 < zB (Fin.castLE hs_le j) ∧ zB (Fin.castLE hs_le j) < 1 :=
@@ -1352,39 +1337,39 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
     fun i ↦ by rw [hrename_eval]; exact hF_zero (eE i)
   have hjac_fin : evalParamRexpPoly hs_le (rexpPolyJac hs_le P_fin).det
       (fun p ↦ rexpCarrierHom embK (paramK p)) zB ≠ 0 := by
-    let M_sub : Matrix (Fin n_tot) (Fin n_tot) RC := Matrix.of fun i c ↦ M_big (eE i) (eB c).1
+    let M_sub : Matrix (Fin n_tot) (Fin n_tot) RC := Matrix.of fun i c ↦ M_big (eE i) (eB c).val
     have hdet_eq : evalParamRexpPoly hs_le (rexpPolyJac hs_le P_fin).det
         (fun p ↦ rexpCarrierHom embK (paramK p)) zB = M_sub.det := by
       rw [evalParamRexpPoly_def, RingHom.map_det, RingHom.map_det]
       congr 1; funext i c
       simp only [RingHom.mapMatrix_apply, Matrix.map_apply, M_sub, Matrix.of_apply,
         ← evalParamRexpPoly_def, rexpPolyJac_apply, P_fin]
-      have hρ_c : ρ (Sum.inr (Sum.inl (eB c).1)) = Sum.inr (Sum.inl c) := by
-        simp [ρ, (eB c).2]
-      rw [← hρ_c, pderiv_rename_of_injective ρ ρ.injective]
+      have hρ_c : ρ (Sum.inr (Sum.inl (eB c).val)) = Sum.inr (Sum.inl c) := by
+        simp [ρ, (eB c).property]
+      rw [← hρ_c, MvPolynomial.pderiv_rename ρ.injective]
       have hsec :
-          (if hc : c.1 < d then
-            MvPolynomial.X (Sum.inr (Sum.inr ⟨c.1, hc⟩)) *
-              MvPolynomial.pderiv (Sum.inr (Sum.inr ⟨c.1, hc⟩))
+          (if hc : c.val < d then
+            MvPolynomial.X (Sum.inr (Sum.inr ⟨c.val, hc⟩)) *
+              MvPolynomial.pderiv (Sum.inr (Sum.inr ⟨c.val, hc⟩))
                 (MvPolynomial.rename ρ (F_sys (eE i)))
           else 0) =
           MvPolynomial.rename ρ
-            (match (eB c).1 with
+            (match (eB c).val with
             | Sum.inl j => MvPolynomial.X (vRU j) * MvPolynomial.pderiv (vRU j) (F_sys (eE i))
             | Sum.inr _ => 0) := by
         split_ifs with hc
-        · have hc_eq : c = Fin.castLE hs_le ⟨c.1, hc⟩ := Fin.ext rfl
-          have heBc : (eB c).1 = Sum.inl ⟨c.1, hc⟩ := by
-            simpa only [← hc_eq] using heB_u ⟨c.1, hc⟩
+        · have hc_eq : c = Fin.castLE hs_le ⟨c.val, hc⟩ := Fin.ext rfl
+          have heBc : (eB c).val = Sum.inl ⟨c.val, hc⟩ := by
+            simpa only [← hc_eq] using heB_u ⟨c.val, hc⟩
           rw [heBc]
-          have hρ_ru : ρ (vRU ⟨c.1, hc⟩) = Sum.inr (Sum.inr ⟨c.1, hc⟩) := rfl
-          rw [← hρ_ru, pderiv_rename_of_injective ρ ρ.injective,
+          have hρ_ru : ρ (vRU ⟨c.val, hc⟩) = Sum.inr (Sum.inr ⟨c.val, hc⟩) := rfl
+          rw [← hρ_ru, MvPolynomial.pderiv_rename ρ.injective,
             map_mul, MvPolynomial.rename_X]
-        · have hnot : ∀ j : Fin d, (eB c).1 ≠ Sum.inl j := fun j hj ↦ by
-            have h1 : (eB c).1 = (eB (Fin.castLE hs_le j)).1 := by rw [hj, heB_u j]
+        · have hnot : ∀ j : Fin d, (eB c).val ≠ Sum.inl j := fun j hj ↦ by
+            have h1 : (eB c).val = (eB (Fin.castLE hs_le j)).val := by rw [hj, heB_u j]
             have h2 : c = Fin.castLE hs_le j := eB.injective (Subtype.ext h1)
-            exact hc (h2 ▸ j.2)
-          cases hv : (eB c).1 with
+            exact hc (h2 ▸ j.isLt)
+          cases hv : (eB c).val with
           | inl j => exact (hnot j hv).elim
           | inr _ => simp
       rw [hsec, ← map_add, hrename_eval]
@@ -1393,7 +1378,7 @@ public theorem exists_finset_rexpDcl_of_linear_deps {M N : Type*}
     apply det_ne_zero_of_linearIndependent_cols
     rw [Fintype.linearIndependent_iff]
     intro g hg c₀
-    have hg' : ∑ b : B, g (eB.symm b) • (fun row : E ↦ M_big row b.1) = 0 := by
+    have hg' : ∑ b : B, g (eB.symm b) • (fun row : E ↦ M_big row b.val) = 0 := by
       funext row
       have h1 := congrFun hg (eE.symm row)
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply,

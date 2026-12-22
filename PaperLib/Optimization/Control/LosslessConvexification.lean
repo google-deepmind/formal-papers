@@ -63,6 +63,12 @@ optimal control over $\mathbb{R}$:
   `Dynamics.losslessConvexification_bolza_equivalence`,
   `Dynamics.losslessConvexification_pontryagin_optimal_of_pos`.
 - `Dynamics.pdgDoubleIntegrator_lossless_witness`, `Dynamics.adjoint_zero_sharpness_witness`.
+
+## References
+
+* Danylo Malyuta, Yue Yu, Purnanand Elango, Behçet Açıkmeşe, *Advances in Trajectory
+  Optimization for Space Vehicle Control*, arXiv:2108.02335 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

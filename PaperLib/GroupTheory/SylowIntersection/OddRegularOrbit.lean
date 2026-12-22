@@ -43,6 +43,11 @@ acting on `Fin 2 → ZMod 3`.
   `Group.c3ZMod7Action`, `DistribMulAction.stabilizer_eq_bot_c3_zmod_seven`,
   `DistribMulAction.forall_stabilizer_ne_bot_dihedral_four_f3_sq`: `[Nontrivial]` positive and
   sharpness witnesses.
+
+## References
+
+* Francesca Lisi, Luca Sabatini, *Sylow subgroups for distinct primes and intersection of
+  nilpotent subgroups*, arXiv:2505.21222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -205,7 +210,7 @@ private lemma isMulCommutative_sup_zpowers_of_commute {G : Type*} [Group G] {a b
   have hsup_cent : Subgroup.zpowers a ⊔ Subgroup.zpowers b ≤
       Subgroup.centralizer ((Subgroup.zpowers a ⊔ Subgroup.zpowers b : Subgroup G) : Set G) :=
     sup_le (fun x hx _ hy ↦ (ha_cent hy x hx).symm) fun x hx _ hy ↦ (hb_cent hy x hx).symm
-  exact ⟨⟨fun u v ↦ Subtype.ext (hsup_cent v.2 u.1 u.2)⟩⟩
+  exact ⟨⟨fun u v ↦ Subtype.ext (hsup_cent v.property u.val u.property)⟩⟩
 
 private lemma not_isCyclic_ohm_of_cyclic_normal_step {P : Type*} [Group P] [Finite P]
     {p k : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) (hk2 : 2 ≤ k)
@@ -237,7 +242,7 @@ private lemma not_isCyclic_ohm_of_cyclic_normal_step {P : Type*} [Group P] [Fini
     have hconj_p : (MulAut.conjNormal (H := A) y) ^ p = 1 := by
       rw [← map_pow]; ext a
       rw [MulAut.conjNormal_apply, MulAut.one_apply,
-        ← Subgroup.le_centralizer A hyp_A a.1 a.2, mul_inv_cancel_right]
+        ← Subgroup.le_centralizer A hyp_A a.val a.property, mul_inv_cancel_right]
     let ψ_aut : MulAut A →* (ZMod (p ^ k))ˣ :=
       ((ZMod.AddAutEquivUnits (p ^ k)).toMultiplicative.toMonoidHom.comp
         (MulAutMultiplicative (ZMod (p ^ k))).toMonoidHom).comp (MulAut.congr eA).toMonoidHom
@@ -267,7 +272,7 @@ private lemma not_isCyclic_ohm_of_cyclic_normal_step {P : Type*} [Group P] [Fini
     simpa [x₀, δ] using congrArg (fun a : A ↦ Multiplicative.toAdd (eA a)) h2.symm
   obtain ⟨w₀, hw₀⟩ := exists_neg_nsmul_of_fix hp hk2 hcδ_ne hx₀_fix
   let u_elem : P := (eA.symm (Multiplicative.ofAdd w₀) : P)
-  have hu_elem_A : u_elem ∈ A := (eA.symm (Multiplicative.ofAdd w₀)).2
+  have hu_elem_A : u_elem ∈ A := (eA.symm (Multiplicative.ofAdd w₀)).property
   have hu_elem_pow : u_elem ^ p = (y ^ p)⁻¹ := by
     have h1 : (⟨u_elem, hu_elem_A⟩ : A) ^ p = (⟨y ^ p, hyp_A⟩ : A)⁻¹ := eA.injective <| by
       rw [map_pow, map_inv, show (⟨u_elem, hu_elem_A⟩ : A) = eA.symm (Multiplicative.ofAdd w₀)
@@ -289,7 +294,7 @@ private lemma not_isCyclic_ohm_of_cyclic_normal_step {P : Type*} [Group P] [Fini
         (eA.symm (Multiplicative.ofAdd ((1 + c * δ) * x)) : P) := fun x ↦ by
     let ax : P := (eA.symm (Multiplicative.ofAdd x) : P)
     have hcomm_u : u_elem * (y * ax * y⁻¹) * u_elem⁻¹ = y * ax * y⁻¹ := by
-      rw [← Subgroup.le_centralizer A hu_elem_A _ (hAnorm.conj_mem ax (eA.symm _).2 y),
+      rw [← Subgroup.le_centralizer A hu_elem_A _ (hAnorm.conj_mem ax (eA.symm _).property y),
         mul_inv_cancel_right]
     calc z * ax * z⁻¹ = u_elem * (y * ax * y⁻¹) * u_elem⁻¹ := by simp [z, mul_assoc]
       _ = (eA.symm (Multiplicative.ofAdd ((1 + c * δ) * x)) : P) := hcomm_u.trans (hy_conj' x)
@@ -312,7 +317,7 @@ private lemma not_isCyclic_ohm_of_cyclic_normal_step {P : Type*} [Group P] [Fini
               congr 3; push_cast
               linear_combination (m : ZMod (p ^ k)) * c ^ 2 * x * hδ2
   let a₁ : P := (eA.symm (Multiplicative.ofAdd δ) : P)
-  have ha₁A : a₁ ∈ A := (eA.symm (Multiplicative.ofAdd δ)).2
+  have ha₁A : a₁ ∈ A := (eA.symm (Multiplicative.ofAdd δ)).property
   have ha₁_pow : a₁ ^ p = 1 := by
     have ha₁_sub : (⟨a₁, ha₁A⟩ : A) ^ p = 1 := eA.injective <| by
       rw [map_pow, map_one, show (⟨a₁, ha₁A⟩ : A) = eA.symm (Multiplicative.ofAdd δ) from rfl,
@@ -392,7 +397,7 @@ private lemma not_isCyclic_ohm_of_cyclic_normal_step {P : Type*} [Group P] [Fini
     have hE_le : E ≤ K_exp := by
       rw [Subgroup.ohm_le_iff]
       exact fun x hx hxp ↦ ⟨Subgroup.mem_ohm_of_pow_eq_one hx hxp, pow_one p ▸ hxp⟩
-    exact Subtype.ext (hE_le u.2).2
+    exact Subtype.ext (hE_le u.property).2
   have hE_card_dvd : Nat.card ↥E ∣ p := IsCyclic.exponent_eq_card (α := ↥E) ▸ hE_exp
   have ha₁E : Subgroup.zpowers a₁ ≤ E := hE_eq.symm ▸ le_sup_left
   have ha₁_eq_E : Subgroup.zpowers a₁ = E := Subgroup.eq_of_le_of_card_ge ha₁E
@@ -591,7 +596,7 @@ private lemma isMaximal_of_isSimpleModule_quotient {R : Type*} [CommRing R] (I :
     have hsub : Subsingleton (R ⧸ (⊤ : Ideal R)) := Submodule.Quotient.subsingleton_iff.mpr rfl
     have hnt : Nontrivial (R ⧸ (⊤ : Ideal R)) := IsSimpleModule.nontrivial R (R ⧸ (⊤ : Ideal R))
     exact @false_of_nontrivial_of_subsingleton _ hnt hsub
-  · obtain ⟨x, hxJ, hxI⟩ := IsConcreteLE.exists_of_lt hIJ
+  · obtain ⟨x, hxJ, hxI⟩ := exists_mem_notMem_of_lt hIJ
     let K : Submodule R (R ⧸ I) := Submodule.map (Submodule.mkQ I) (J : Submodule R R)
     have hKne : K ≠ ⊥ := fun hbot ↦ hxI <| (Submodule.Quotient.mk_eq_zero I).mp <| by
       have hm : Submodule.mkQ I x ∈ (⊥ : Submodule R (R ⧸ I)) :=
@@ -611,7 +616,7 @@ private lemma isMaximal_map_ringEquiv {R S : Type*} [CommRing R] [CommRing S] (e
   · obtain ⟨r, hr, hr1⟩ := (Ideal.mem_map_iff_of_surjective _ e.surjective).mp
       (htop.symm ▸ Submodule.mem_top (x := (1 : S)))
     exact Ideal.eq_top_of_isUnit_mem I (e.injective (hr1.trans (map_one e).symm) ▸ hr) isUnit_one
-  · obtain ⟨y, hyJ, hyI⟩ := IsConcreteLE.exists_of_lt hJ
+  · obtain ⟨y, hyJ, hyI⟩ := exists_mem_notMem_of_lt hJ
     obtain ⟨x, rfl⟩ := e.surjective y
     have hIJ' : I < J.comap e.toRingHom := lt_of_le_of_ne
       (fun a ha ↦ hJ.le (Ideal.mem_map_of_mem _ ha))
@@ -683,13 +688,13 @@ private lemma exists_sSupIndep_perm_of_normal_not_isCyclic {q : ℕ} [Fact q.Pri
       have : IsSimpleModule R_A (R_A ⧸ I) :=
         IsSimpleModule.congr (LinearMap.quotKerEquivOfSurjective ev hev_surj)
       have hI_max : I.IsMaximal := isMaximal_of_isSimpleModule_quotient I
-      have hN_le_ann : ∀ y : N, ρ_A.asModuleEquiv y.1 ∈ annSubmodule I := fun y ↦ by
+      have hN_le_ann : ∀ y : N, ρ_A.asModuleEquiv y.val ∈ annSubmodule I := fun y ↦ by
         rw [mem_ann]; intro r hr; obtain ⟨t, ht⟩ := hev_surj y
         have hrs : r • y = 0 := by
           rw [← ht]; change r • (t • s₀) = 0; rw [← mul_smul, mul_comm r t, mul_smul]
           change t • ev r = 0; rw [LinearMap.mem_ker.mp hr, smul_zero]
-        have hrs_val : r • y.1 = 0 := congrArg Subtype.val hrs
-        have hrs_eq : ρ_A.asModuleEquiv (r • y.1) = 0 := by rw [hrs_val, map_zero]
+        have hrs_val : r • y.val = 0 := congrArg Subtype.val hrs
+        have hrs_eq : ρ_A.asModuleEquiv (r • y.val) = 0 := by rw [hrs_val, map_zero]
         rwa [Representation.asModuleEquiv_map_smul] at hrs_eq
       have hI_mem : I ∈ 𝓜 := ⟨hI_max, fun hbot ↦ hs₀_ne <| Subtype.ext <|
         ρ_A.asModuleEquiv.injective <| (Submodule.mem_bot (ZMod q)).mp (hbot ▸ hN_le_ann s₀)⟩
@@ -786,7 +791,7 @@ private lemma natCard_prod_of_isCompl {R W : Type*} [Ring R] [AddCommGroup W] [M
       have hdiff : (x₁ : W) - y₁ = (y₂ : W) - x₂ :=
         sub_eq_sub_iff_add_eq_add.mpr (by rw [add_comm (y₂ : W), ← hxy])
       have hz : (x₁ : W) - y₁ = 0 := Submodule.disjoint_def.mp hc.disjoint _
-        (U₁.sub_mem x₁.2 y₁.2) (hdiff ▸ U₂.sub_mem y₂.2 x₂.2)
+        (U₁.sub_mem x₁.property y₁.property) (hdiff ▸ U₂.sub_mem y₂.property x₂.property)
       exact Prod.ext (Subtype.ext (sub_eq_zero.mp hz))
         (Subtype.ext (sub_eq_zero.mp (hdiff.symm.trans hz)).symm)
     · obtain ⟨u₁, hu₁, u₂, hu₂, rfl⟩ :=
@@ -838,8 +843,8 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
       intro G₀ _ U₀ hinv hlt
       let ρ₀ : G₀ →* (U₀ →ₗ[ZMod q] U₀) :=
         { toFun := fun g ↦ (ρ (g : G)).restrict (hinv g)
-          map_one' := by ext u; exact one_smul G u.1
-          map_mul' := fun g₁ g₂ ↦ by ext u; exact mul_smul g₁.1 g₂.1 u.1 }
+          map_one' := by ext u; exact one_smul G u.val
+          map_mul' := fun g₁ g₂ ↦ by ext u; exact mul_smul g₁.val g₂.val u.val }
       let K₀ : Subgroup G₀ := ρ₀.ker
       let actQ : (G₀ ⧸ K₀) →* (U₀ →ₗ[ZMod q] U₀) := QuotientGroup.lift K₀ ρ₀ fun _ hg ↦ hg
       let instAct : DistribMulAction (G₀ ⧸ K₀) U₀ :=
@@ -872,7 +877,7 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
         rw [← hmeas]; rcases hlt with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
       obtain ⟨u₀, hu₀⟩ := ih (Nat.card (G₀ ⧸ K₀) + Nat.card U₀) hmeas_lt
         (Odd.of_dvd_nat hoddG hdvd_G) (hcopG.coprime_dvd_left hdvd_G) rfl
-      refine ⟨u₀.1, u₀.2, fun g hg w hw ↦ ?_⟩
+      refine ⟨u₀.val, u₀.property, fun g hg w hw ↦ ?_⟩
       have hmem : QuotientGroup.mk' K₀ g ∈ MulAction.stabilizer (G₀ ⧸ K₀) u₀ := Subtype.ext hg
       have hker : g ∈ K₀ := by
         rw [← QuotientGroup.ker_mk' K₀, MonoidHom.mem_ker]; exact Subgroup.mem_bot.mp (hu₀ ▸ hmem)
@@ -893,10 +898,10 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
       have hcard_top : Nat.card ↥(⊤ : Subgroup G) ≤ Nat.card G :=
         (Nat.card_congr (Subgroup.topEquiv (G := G)).toEquiv).le
       obtain ⟨w₁, hw₁, hstab₁⟩ := apply_sub ⊤ S₁.toSubmodule
-        (fun g _ hu ↦ S₁.apply_mem_toSubmodule g.1 hu)
+        (fun g _ hu ↦ S₁.apply_mem_toSubmodule g.val hu)
         (.inl ⟨hcard_top, hprod_card ▸ lt_mul_of_one_lt_right Nat.card_pos Finite.one_lt_card⟩)
       obtain ⟨w₂, hw₂, hstab₂⟩ := apply_sub ⊤ S₂.toSubmodule
-        (fun g _ hu ↦ S₂.apply_mem_toSubmodule g.1 hu)
+        (fun g _ hu ↦ S₂.apply_mem_toSubmodule g.val hu)
         (.inl ⟨hcard_top, hprod_card ▸ lt_mul_of_one_lt_left Nat.card_pos Finite.one_lt_card⟩)
       refine ⟨w₁ + w₂, eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr ?_⟩
       change g • (w₁ + w₂) = w₁ + w₂ at hg; rw [smul_add] at hg
@@ -1028,7 +1033,7 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
                 show ((m₁ : G)⁻¹ * (x ^ i.val)⁻¹) * (x ^ i.val * (m₁ : G)) = 1 by group,
                 map_one, Module.End.one_eq_id, Submodule.map_id]
             have hxdiff_M : x ^ (j.val - i.val) ∈ M := by
-              have h1 := M.mul_mem (M.mul_mem m₁.2 (hSM hstab_mem)) (M.inv_mem m₂.2)
+              have h1 := M.mul_mem (M.mul_mem m₁.property (hSM hstab_mem)) (M.inv_mem m₂.property)
               have heq_pow : (m₁ : G) * ((m₁ : G)⁻¹ * (x ^ i.val)⁻¹ * (x ^ j.val * (m₂ : G))) *
                   (m₂ : G)⁻¹ = x ^ (j.val - i.val) := by
                 calc (m₁ : G) * ((m₁ : G)⁻¹ * (x ^ i.val)⁻¹ * (x ^ j.val * (m₂ : G))) * (m₂ : G)⁻¹
@@ -1062,8 +1067,8 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
             (sSupIndep_iff 𝒲).mp hindep_W
           have : Finite 𝒲 := Finite.of_injective Subtype.val Subtype.coe_injective
           intro k
-          let s_k : Set 𝒲 := {w : 𝒲 | w.1 ∈ 𝒪 k}
-          let t_k : Set 𝒲 := {w : 𝒲 | ∃ j : Fin p, j ≠ k ∧ w.1 ∈ 𝒪 j}
+          let s_k : Set 𝒲 := {w : 𝒲 | w.val ∈ 𝒪 k}
+          let t_k : Set 𝒲 := {w : 𝒲 | ∃ j : Fin p, j ≠ k ∧ w.val ∈ 𝒪 j}
           have hdisj_st : Disjoint s_k t_k := Set.disjoint_left.mpr fun w hws ⟨j, hjk, hwj⟩ ↦
             Set.disjoint_left.mp (h𝒪_disj hjk.symm) hws hwj
           have hUk_eq : U k = ⨆ w ∈ s_k, (w : Submodule (ZMod q) W) := by
@@ -1094,7 +1099,7 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
           intro r m k u hu
           let m₁ : G := (x ^ k.val)⁻¹ * (m : G) * x ^ k.val
           have hm₁ : m₁ ∈ M := by
-            simpa [m₁, mul_assoc] using hM_norm.conj_mem (m : G) m.2 (x ^ k.val)⁻¹
+            simpa [m₁, mul_assoc] using hM_norm.conj_mem (m : G) m.property (x ^ k.val)⁻¹
           let r_mod := (r + k.val) % p; let q_div := (r + k.val) / p
           let m₂ : G := (x ^ p) ^ q_div * m₁
           have hm₂ : m₂ ∈ M := M.mul_mem (M.pow_mem hxp_M _) hm₁
@@ -1136,7 +1141,7 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
             have hU₀_ne : U₀ ≠ ⊥ := fun hb ↦ hW₁_ne_bot (le_bot_iff.mp (hW₁_le_U₀.trans hb.le))
             have : Nontrivial U₀ := Submodule.nontrivial_iff_ne_bot.mpr hU₀_ne
             obtain ⟨u₀, hu₀_ne⟩ := exists_ne (0 : U₀)
-            exact ⟨u₀.1, u₀.2, fun h ↦ hu₀_ne (Subtype.ext h),
+            exact ⟨u₀.val, u₀.property, fun h ↦ hu₀_ne (Subtype.ext h),
               fun m _ ↦ hstab_u' m (smul_zero (m : G))⟩
           · exact ⟨u', hu'U₀, hu'0, hstab_u'⟩
         let v_comp : Fin p → W :=
@@ -1168,7 +1173,7 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
               · exact hk_eq
             let mk : G := (x ^ k.val)⁻¹ * (m : G) * x ^ k.val
             have hmk_M : mk ∈ M := by
-              simpa [mk, mul_assoc] using hM_norm.conj_mem (m : G) m.2 (x ^ k.val)⁻¹
+              simpa [mk, mul_assoc] using hM_norm.conj_mem (m : G) m.property (x ^ k.val)⁻¹
             have hmk_u₀ : mk • u₀ = u₀ := by
               simpa [mk, mul_smul] using congrArg ((x ^ k.val)⁻¹ • ·) hxk_eq
             obtain ⟨u, hu, rfl⟩ := hw
@@ -1217,7 +1222,7 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
             at hj_eq
           let m' : G := (x ^ (p - 1 - r))⁻¹ * (m : G) * x ^ (p - 1 - r)
           have hm'_M : m' ∈ M := by
-            simpa [m', mul_assoc] using hM_norm.conj_mem (m : G) m.2 (x ^ (p - 1 - r))⁻¹
+            simpa [m', mul_assoc] using hM_norm.conj_mem (m : G) m.property (x ^ (p - 1 - r))⁻¹
           have hmul_last : x ^ r * (m : G) * x ^ (p - 1 - r) = x ^ (p - 1) * m' := by
             calc x ^ r * (m : G) * x ^ (p - 1 - r)
                 = x ^ r * x ^ (p - 1 - r) * m' := by simp [m', mul_assoc]
@@ -1229,11 +1234,11 @@ theorem DistribMulAction.exists_stabilizer_eq_bot_of_odd_isNilpotent
             rw [Subgroup.coe_pow, sq, mul_smul, hm'_u₀, smul_neg, hm'_u₀, neg_neg]
           let ρ_M : M →* (U₀ →ₗ[ZMod q] U₀) :=
             { toFun := fun s ↦ (ρ (s : G)).restrict (hU₀_inv s)
-              map_one' := by ext u; exact one_smul G u.1
-              map_mul' := fun s₁ s₂ ↦ by ext u; exact mul_smul s₁.1 s₂.1 u.1 }
+              map_one' := by ext u; exact one_smul G u.val
+              map_mul' := fun s₁ s₂ ↦ by ext u; exact mul_smul s₁.val s₂.val u.val }
           have hm'2_ker : (⟨m', hm'_M⟩ : M) ^ 2 ∈ ρ_M.ker :=
             MonoidHom.mem_ker.mpr <| LinearMap.ext fun u ↦
-              Subtype.ext (hstab_u₀ ((⟨m', hm'_M⟩ : M) ^ 2) hm'2_u₀ u.1 u.2)
+              Subtype.ext (hstab_u₀ ((⟨m', hm'_M⟩ : M) ^ 2) hm'2_u₀ u.val u.property)
           have hdvd_M : Nat.card (M ⧸ ρ_M.ker) ∣ Nat.card M :=
             ⟨Nat.card ρ_M.ker, by rw [Subgroup.card_eq_card_quotient_mul_card_subgroup ρ_M.ker]⟩
           have hdvd_QM : Nat.card (M ⧸ ρ_M.ker) ∣ Nat.card G :=
@@ -1310,20 +1315,20 @@ theorem Subgroup.exists_inf_centralizer_singleton_eq_inf_centralizer_of_odd_isNi
       MulEquiv.ext_iff, Subtype.ext_iff, MulAut.conjNormal_apply, MulAut.one_apply,
       Subgroup.mem_subgroupOf, Subgroup.mem_centralizer_iff]
     exact ⟨fun hh n hn ↦ eq_comm.mp (mul_inv_eq_iff_eq_mul.mp (hh ⟨n, hn⟩)),
-      fun hh n ↦ by rw [← hh n.1 n.2, mul_inv_cancel_right]⟩
+      fun hh n ↦ by rw [← hh n.val n.property, mul_inv_cancel_right]⟩
   let φ : (H ⧸ ψ.ker) →* MulAut N := ψ.range.subtype.comp (QuotientGroup.rangeKerLift ψ)
   have hφ_inj : Function.Injective φ :=
     ψ.range.subtype_injective.comp (QuotientGroup.rangeKerLift_injective ψ)
   have hdvd : Nat.card (H ⧸ ψ.ker) ∣ Nat.card H :=
     ⟨Nat.card ψ.ker, by rw [Subgroup.card_eq_card_quotient_mul_card_subgroup ψ.ker]⟩
   obtain ⟨v, hv⟩ := MulAut.exists_eq_of_odd_isNilpotent_elementaryAbelian hq hq2
-    (fun x ↦ Subtype.ext (hexp x.1 x.2)) (Odd.of_dvd_nat hodd hdvd)
+    (fun x ↦ Subtype.ext (hexp x.val x.property)) (Odd.of_dvd_nat hodd hdvd)
     (hcop.coprime_dvd_left hdvd) hφ_inj
-  refine ⟨v.1, v.2, le_antisymm (fun g ⟨hgH, hgC⟩ ↦ ⟨hgH, ?_⟩)
-    (inf_le_inf_left H (Subgroup.centralizer_le (Set.singleton_subset_iff.mpr v.2)))⟩
+  refine ⟨v.val, v.property, le_antisymm (fun g ⟨hgH, hgC⟩ ↦ ⟨hgH, ?_⟩)
+    (inf_le_inf_left H (Subgroup.centralizer_le (Set.singleton_subset_iff.mpr v.property)))⟩
   have hfix : φ (QuotientGroup.mk' ψ.ker ⟨g, hgH⟩) v = v := Subtype.ext <| by
-    change g * v.1 * g⁻¹ = v.1
-    rw [← Subgroup.mem_centralizer_iff.mp hgC v.1 rfl, mul_inv_cancel_right]
+    change g * v.val * g⁻¹ = v.val
+    rw [← Subgroup.mem_centralizer_iff.mp hgC v.val rfl, mul_inv_cancel_right]
   have h1 := hv (QuotientGroup.mk' ψ.ker ⟨g, hgH⟩) hfix
   have hmem_ker : (⟨g, hgH⟩ : H) ∈ ψ.ker := by
     rw [← QuotientGroup.ker_mk' ψ.ker, MonoidHom.mem_ker]; exact h1
@@ -1345,7 +1350,7 @@ end MultiplicativeBridge
 /-! ### 4. Domain-authentic `[Nontrivial]` positive and hypothesis-sharpness witnesses -/
 
 section Witnesses
-/-- **Sharpness witness for $p \neq 2$ (`\label{lem:si-odd-pgroup-cyclic}`)**: the quaternion group
+/-- **Sharpness witness for $p \neq 2$**: the quaternion group
 $Q_8 = \mathrm{QuaternionGroup}(2)$ of order $8 = 2^3$ is a nontrivial non-cyclic $2$-group in which
 every normal abelian subgroup (in fact every abelian subgroup) is cyclic. -/
 theorem QuaternionGroup.nontrivial_and_isPGroup_two_and_not_isCyclic_of_two :
@@ -1366,7 +1371,7 @@ theorem QuaternionGroup.nontrivial_and_isPGroup_two_and_not_isCyclic_of_two :
     exact isCyclic_of_subsingleton
   · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩; exact isCyclic_of_prime_card (p := 2) hj_eq
   · by_contra hA_ncyc
-    have hexp2 : ∀ x : A, x.1 ^ 2 = 1 := fun x ↦ by
+    have hexp2 : ∀ x : A, x.val ^ 2 = 1 := fun x ↦ by
       obtain ⟨r, hr_le, hr⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp
         (show orderOf x ∣ 2 ^ 2 from hj_eq ▸ orderOf_dvd_natCard x)
       interval_cases r
@@ -1376,10 +1381,10 @@ theorem QuaternionGroup.nontrivial_and_isPGroup_two_and_not_isCyclic_of_two :
     have hsub_two : ∀ g : QuaternionGroup 2, g ^ 2 = 1 →
         g = QuaternionGroup.a 0 ∨ g = QuaternionGroup.a 2 := by decide
     let injMap : A → Fin 2 :=
-      fun x ↦ if x.1 = (QuaternionGroup.a 0 : QuaternionGroup 2) then 0 else 1
+      fun x ↦ if x.val = (QuaternionGroup.a 0 : QuaternionGroup 2) then 0 else 1
     have hinj : Function.Injective injMap := fun x y hxy ↦ Subtype.ext <| by
       dsimp only [injMap] at hxy
-      rcases hsub_two x.1 (hexp2 x) with hx | hx <;> rcases hsub_two y.1 (hexp2 y) with hy | hy
+      rcases hsub_two x.val (hexp2 x) with hx | hx <;> rcases hsub_two y.val (hexp2 y) with hy | hy
       · exact hx.trans hy.symm
       · exfalso; rw [hx, hy] at hxy; revert hxy; decide
       · exfalso; rw [hx, hy] at hxy; revert hxy; decide
@@ -1389,7 +1394,7 @@ theorem QuaternionGroup.nontrivial_and_isPGroup_two_and_not_isCyclic_of_two :
     exact hnot_comm ⟨⟨fun x y ↦ congrArg Subtype.val
       (mul_comm' (⟨x, hA_top.symm ▸ trivial⟩ : A) ⟨y, hA_top.symm ▸ trivial⟩)⟩⟩
 
-/-- **Positive `[Nontrivial]` witness for `\label{lem:si-odd-pgroup-cyclic}`**:
+/-- **Positive `[Nontrivial]` witness for **:
 `Multiplicative (ZMod 9)` is a nontrivial finite odd $3$-group in which every normal abelian
 subgroup is cyclic and the group itself is cyclic. -/
 theorem IsPGroup.isCyclic_witness_multiplicative_zmod_nine :
@@ -1433,7 +1438,7 @@ theorem c3ZMod7Action_apply (c : Multiplicative (ZMod 3)) (v : Multiplicative (Z
 
 end Group
 
-/-- **Positive `[Nontrivial]` witness for `\label{thm:si-odd-nilpotent-regular-orbit}`**: the
+/-- **Positive `[Nontrivial]` witness for **: the
 faithful action `Group.c3ZMod7Action` of $C_3$ (odd order $3$, nilpotent, coprime to $7$) on
 $\mathrm{Multiplicative}(\mathbb{Z}/7\mathbb{Z})$ has trivial stabilizer at $1 \in \mathbb{Z}/7
 \mathbb{Z}$ (`Multiplicative.ofAdd 1`). -/
@@ -1453,7 +1458,7 @@ theorem DistribMulAction.stabilizer_eq_bot_c3_zmod_seven :
     by rw [hcard]; exact ⟨1, rfl⟩, (MonoidHom.ker_eq_bot_iff _).mp (eq_bot_iff.mpr fun c hc ↦
       Subgroup.mem_bot.mpr (hstab c (by rw [MonoidHom.mem_ker.mp hc]; rfl))), hstab⟩
 
-/-- **Sharpness witness for `Odd (Nat.card H)` in `\label{thm:si-odd-nilpotent-regular-orbit}`**:
+/-- **Sharpness witness for `Odd (Nat.card H)` in **:
 `DihedralGroup 4` ($D_8$, a finite nilpotent $2$-group of even order $8$ coprime to the odd prime
 $q = 3$) acts faithfully and `(ZMod 3)`-linearly on `Fin 2 → ZMod 3` via `Group.f3SqD8Fun`, yet
 every vector $v \in (\mathrm{Fin}\, 2 \to \mathbb{Z}/3\mathbb{Z})$ has a nontrivial stabilizer

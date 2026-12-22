@@ -9,6 +9,10 @@ public import PaperLib.NumberTheory.DiophantineApproximation.YuPadicRing
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.RingTheory.Derivation.Basic
 
+import TauCeti.RingTheory.Derivation.Algebraic
+import TauCeti.RingTheory.Derivation.IntermediateField
+import TauCeti.RingTheory.Derivation.Localization
+
 /-!
 # Invariant Derivations, Graded Translations, and Jacobian Rank for Yu's Multiplicity Estimate
 
@@ -98,7 +102,7 @@ noncomputable def coordDerivWeight (w : Λ₀ →+ k) :
           Finsupp.sum_add_index' (fun _ ↦ by simp) (fun x a b ↦ by
             ext y
             simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-              Finsupp.add_apply, Finsupp.single_apply]
+              _root_.add_apply, Finsupp.single_apply]
             split_ifs
             · exact mul_add (w x) a b
             · exact (add_zero (0 : k)).symm)]
@@ -126,7 +130,7 @@ noncomputable def coordDerivWeight (w : Λ₀ →+ k) :
           map_add, mul_one, one_mul]
         ext z
         simp only [AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_single,
-          Finsupp.add_apply, Finsupp.single_apply, add_comm]
+          _root_.add_apply, Finsupp.single_apply, add_comm]
         split_ifs
         · ring
         · exact (add_zero (0 : k)).symm
@@ -142,7 +146,7 @@ noncomputable def coordDerivWeight (w : Λ₀ →+ k) :
       (f.sum fun ℓ p ↦ Polynomial.monomial ℓ (D₀ p)).coeff m = D₀ (f.coeff m) := by
     intro f m
     simp only [Polynomial.sum_def, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-    rw [Finset.sum_ite_eq' f.support m]
+    rw [Finset.sum_ite_eq f.support m]
     by_cases hm : m ∈ f.support
     · simp [hm]
     · simp [hm, Polynomial.notMem_support_iff.mp hm]
@@ -197,7 +201,7 @@ theorem coordDerivWeight_coordMon (w : Λ₀ →+ k) (ℓ : ℕ) (x : Λ₀) :
     (w x • coordMon ℓ x).coeff m
   simp only [Polynomial.sum_def, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply,
     AddMonoidAlgebra.coeff_smul_apply, coordMon_eq]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   by_cases hm : m = ℓ
   · subst hm
     have hmem : m ∈ (Polynomial.monomial m (AddMonoidAlgebra.single x (1 : k))).support := by
@@ -206,7 +210,7 @@ theorem coordDerivWeight_coordMon (w : Λ₀ →+ k) (ℓ : ℕ) (x : Λ₀) :
     simp only [hmem, ↓reduceIte, AddMonoidAlgebra.coeff_single]
     rw [Finsupp.sum_single_index (by simp), mul_one, AddMonoidAlgebra.smul_single, smul_eq_mul,
       mul_one]
-  · simp [Ne.symm hm]
+  · simp [hm]
 
 @[simp]
 theorem coordDerivWeight_coordX (w : Λ₀ →+ k) :
@@ -291,27 +295,27 @@ noncomputable def liftGradedDeriv {L₀ : ℕ} {Ω : Set (Fin n → ℤ)}
       (p.sum fun j b ↦ Polynomial.monomial j (D b)).coeff m = D (p.coeff m) := by
     intro p m
     simp only [Polynomial.sum_def, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-    rw [Finset.sum_ite_eq' p.support m]
+    rw [Finset.sum_ite_eq p.support m]
     by_cases hm : m ∈ p.support
-    · simp [hm]
-    · simp [hm, Polynomial.notMem_support_iff.mp hm]
+    · rw [ite_eq_left hm]
+    · rw [ite_eq_right hm, Polynomial.notMem_support_iff.mp hm, map_zero]
   exact
     { toFun := fun f ↦
-        ⟨f.1.sum fun j b ↦ Polynomial.monomial j (D b),
+        ⟨f.val.sum fun j b ↦ Polynomial.monomial j (D b),
           TauCeti.mem_coeffSubalgebra_iff.mpr fun m ↦ by
             rw [hcoeff]
             exact deriv_mapsTo_pow (yuDegOneSubmodule k Λ₀ L₀ Ω) D hD m _
-              (TauCeti.mem_coeffSubalgebra_iff.mp f.2 m)⟩
+              (TauCeti.mem_coeffSubalgebra_iff.mp f.property m)⟩
       map_add' := fun f g ↦ by
         refine Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun m ↦ ?_))
-        change ((f.1 + g.1).sum fun j b ↦ Polynomial.monomial j (D b)).coeff m =
-          ((f.1.sum fun j b ↦ Polynomial.monomial j (D b)) +
-            (g.1.sum fun j b ↦ Polynomial.monomial j (D b))).coeff m
+        change ((f.val + g.val).sum fun j b ↦ Polynomial.monomial j (D b)).coeff m =
+          ((f.val.sum fun j b ↦ Polynomial.monomial j (D b)) +
+            (g.val.sum fun j b ↦ Polynomial.monomial j (D b))).coeff m
         simp [hcoeff]
       map_smul' := fun c f ↦ by
         refine Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun m ↦ ?_))
-        change ((c • f.1).sum fun j b ↦ Polynomial.monomial j (D b)).coeff m =
-          (c • (f.1.sum fun j b ↦ Polynomial.monomial j (D b))).coeff m
+        change ((c • f.val).sum fun j b ↦ Polynomial.monomial j (D b)).coeff m =
+          (c • (f.val.sum fun j b ↦ Polynomial.monomial j (D b))).coeff m
         simp [hcoeff, Derivation.map_smul]
       map_one_eq_zero' := by
         refine Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun m ↦ ?_))
@@ -321,9 +325,9 @@ noncomputable def liftGradedDeriv {L₀ : ℕ} {Ω : Set (Fin n → ℤ)}
         split_ifs <;> simp [D.map_one_eq_zero]
       leibniz' := fun f g ↦ by
         refine Subtype.ext (AddMonoidAlgebra.ext (Finsupp.ext fun m ↦ ?_))
-        change ((f.1 * g.1).sum fun j b ↦ Polynomial.monomial j (D b)).coeff m =
-          (f.1 * (g.1.sum fun j b ↦ Polynomial.monomial j (D b)) +
-            g.1 * (f.1.sum fun j b ↦ Polynomial.monomial j (D b))).coeff m
+        change ((f.val * g.val).sum fun j b ↦ Polynomial.monomial j (D b)).coeff m =
+          (f.val * (g.val.sum fun j b ↦ Polynomial.monomial j (D b)) +
+            g.val * (f.val.sum fun j b ↦ Polynomial.monomial j (D b))).coeff m
         simp only [hcoeff, Polynomial.coeff_add, Polynomial.coeff_mul, map_sum,
           Derivation.leibniz, smul_eq_mul, Finset.sum_add_distrib]
         congr 1
@@ -341,7 +345,7 @@ theorem coe_liftGradedDeriv_coeff {L₀ : ℕ} {Ω : Set (Fin n → ℤ)}
   change ((f : Polynomial (YuCoordRing k Λ₀)).sum fun j b ↦
     Polynomial.monomial j (D b)).coeff m = _
   simp only [Polynomial.sum_def, Polynomial.finsetSum_coeff, Polynomial.coeff_monomial_apply]
-  rw [Finset.sum_ite_eq' (f : Polynomial (YuCoordRing k Λ₀)).support m]
+  rw [Finset.sum_ite_eq (f : Polynomial (YuCoordRing k Λ₀)).support m]
   by_cases hm : m ∈ (f : Polynomial (YuCoordRing k Λ₀)).support
   · simp [hm]
   · simp [hm, Polynomial.notMem_support_iff.mp hm]
@@ -546,7 +550,7 @@ noncomputable def gradedTranslate (χ : Multiplicative Λ₀ →* kˣ) (s : ℤ)
         ⟨(f : Polynomial (YuCoordRing k Λ₀)).map (coordTranslate χ t).toRingHom,
           TauCeti.mem_coeffSubalgebra_iff.mpr fun m ↦ by
             rw [Polynomial.coeff_map]
-            exact hpow t m _ (TauCeti.mem_coeffSubalgebra_iff.mp f.2 m)⟩
+            exact hpow t m _ (TauCeti.mem_coeffSubalgebra_iff.mp f.property m)⟩
       map_one' := by apply Subtype.ext; simp
       map_mul' := fun f g ↦ by apply Subtype.ext; simp [Polynomial.map_mul]
       map_zero' := by apply Subtype.ext; simp
@@ -602,7 +606,7 @@ theorem gradedTranslate_mem_grade (χ : Multiplicative Λ₀ →* kˣ) (s : ℤ)
   rw [Polynomial.coeff_monomial_apply]
   split_ifs with hj
   · subst hj; rfl
-  · have h0 := TauCeti.coeffSubalgebra.coeff_eq_zero_of_mem_grade hf (Ne.symm hj)
+  · have h0 := TauCeti.coeffSubalgebra.coeff_eq_zero_of_mem_grade hf hj
     rw [coe_gradedTranslate_coeff, h0, map_zero]
 
 theorem gradedTranslate_homogenizeIdeal (χ : Multiplicative Λ₀ →* kˣ) (s : ℤ)
@@ -659,194 +663,12 @@ then any `k`-derivation `D : Derivation k κ κ` vanishing on `z` is identically
 theorem derivation_eq_zero_of_transcendenceBasis {κ : Type*} [Field κ] [Algebra k κ]
     {d : ℕ} {z : Fin d → κ} (hz : IsTranscendenceBasis k z)
     {D : Derivation k κ κ} (hDz : ∀ i, D (z i) = 0) : D = 0 := by
-  let F := IntermediateField.adjoin k (Set.range z)
-  have hDF : ∀ a ∈ F, D a = 0 := by
-    intro a ha
-    let S : IntermediateField k κ :=
-      { carrier := { x : κ | D x = 0 }
-        add_mem' := fun {x y} hx hy ↦ by change D (x + y) = 0; rw [map_add, hx, hy, add_zero]
-        zero_mem' := by change D 0 = 0; exact map_zero D
-        mul_mem' := fun {x y} hx hy ↦ by
-          change D (x * y) = 0; rw [D.leibniz, hx, hy, smul_zero, smul_zero, add_zero]
-        inv_mem' := fun {x} hx ↦ by
-          change D x⁻¹ = 0
-          by_cases hx0 : x = 0
-          · subst hx0; simp
-          · have h0 : D (x * x⁻¹) = 0 := by rw [mul_inv_cancel₀ hx0, D.map_one_eq_zero]
-            rw [D.leibniz, hx, smul_zero, add_zero, smul_eq_mul] at h0
-            exact (mul_eq_zero.mp h0).resolve_left hx0
-        algebraMap_mem' := fun c ↦ by change D (algebraMap k κ c) = 0; exact D.map_algebraMap c }
-    have hle : F ≤ S := IntermediateField.adjoin_le_iff.mpr (by rintro _ ⟨i, rfl⟩; exact hDz i)
-    exact hle ha
-  have hchar0_F : CharZero F := by
-    have hinj : Function.Injective (algebraMap k F) := (algebraMap k F).injective
-    exact ⟨fun a b hab ↦ Nat.cast_injective (R := k) (hinj (by simpa [map_natCast] using hab))⟩
-  let DF : Derivation F κ κ :=
-    { toFun := D
-      map_add' := D.map_add
-      map_smul' := fun a x ↦ by
-        change D (a.1 * x) = a.1 * D x
-        rw [D.leibniz, hDF a.1 a.2, smul_zero, add_zero, smul_eq_mul]
-      map_one_eq_zero' := D.map_one_eq_zero
-      leibniz' := D.leibniz }
-  have halg_F : Algebra.IsAlgebraic F κ := hz.isAlgebraic_field
+  have hDF : ∀ a ∈ (IntermediateField.adjoin k (Set.range z)).toSubalgebra, D a = 0 :=
+    fun _ ha ↦ D.map_mem_of_mem_adjoin (⊥ : Submodule κ κ)
+      (fun c ↦ D.map_algebraMap c) (by rintro _ ⟨i, rfl⟩; exact hDz i) ha
+  have _ : CharZero κ := charZero_of_injective_algebraMap (algebraMap k κ).injective
   ext x
-  have hint : IsIntegral F x := (halg_F.isAlgebraic x).isIntegral
-  set q := minpoly F x
-  have hq0 : Polynomial.aeval x q = 0 := minpoly.aeval F x
-  have hderiv :
-      DF (Polynomial.aeval x q) = Polynomial.aeval x (Polynomial.derivative q) * DF x := by
-    have h := DF.map_aeval q x
-    simp only [smul_eq_mul] at h
-    exact h
-  rw [hq0, map_zero] at hderiv
-  have hq'_ne : Polynomial.aeval x (Polynomial.derivative q) ≠ 0 := by
-    intro h0
-    have hdvd : q ∣ Polynomial.derivative q := minpoly.dvd F x h0
-    have hdeg_pos : 0 < q.natDegree := minpoly.natDegree_pos hint
-    have hq'_ne0 : Polynomial.derivative q ≠ 0 := by
-      intro hder0
-      have hc := congrArg (fun p : F[X] ↦ p.coeff (q.natDegree - 1)) hder0
-      rw [Polynomial.coeff_derivative, Polynomial.coeff_zero, Nat.sub_add_cancel hdeg_pos,
-        (minpoly.monic hint).coeff_natDegree, one_mul] at hc
-      have hc' : ((q.natDegree : ℕ) : F) = 0 := by
-        rw [← Nat.sub_add_cancel hdeg_pos, Nat.cast_add, Nat.cast_one]
-        exact hc
-      exact absurd (Nat.cast_eq_zero.mp hc') hdeg_pos.ne'
-    have hle := Polynomial.natDegree_le_of_dvd hdvd hq'_ne0
-    have hlt := Polynomial.natDegree_derivative_lt hdeg_pos.ne'
-    omega
-  exact (mul_eq_zero.mp hderiv.symm).resolve_left hq'_ne
-
-omit [CharZero k] in
-private noncomputable def liftFracDeriv {A K : Type*} [CommRing A] [IsDomain A] [Field K]
-    [Algebra k A] [Algebra k K] [Algebra A K] [IsScalarTower k A K] [IsFractionRing A K]
-    (dQ : A →ₗ[k] K)
-    (hdQ : ∀ a b : A, dQ (a * b) = algebraMap A K a * dQ b + algebraMap A K b * dQ a)
-    (hd1 : dQ 1 = 0) : Derivation k K K := by
-  let rawFrac : K → K := fun x ↦
-    let ab := IsFractionRing.div_surjective (A := A) x
-    let a := ab.choose
-    let b := ab.choose_spec.choose
-    (dQ a * algebraMap A K b - algebraMap A K a * dQ b) / (algebraMap A K b) ^ 2
-  have hne : ∀ b : A, b ∈ nonZeroDivisors A → algebraMap A K b ≠ 0 := fun b hb h0 ↦
-    nonZeroDivisors.ne_zero hb ((map_eq_zero_iff _ (IsFractionRing.injective A K)).mp h0)
-  have hraw_eq : ∀ (a b : A) (hb : b ∈ nonZeroDivisors A) (x : K),
-      x = algebraMap A K a / algebraMap A K b →
-      rawFrac x = (dQ a * algebraMap A K b - algebraMap A K a * dQ b) /
-        (algebraMap A K b) ^ 2 := by
-    intro a b hb x hx
-    dsimp only [rawFrac]
-    set a' := (IsFractionRing.div_surjective (A := A) x).choose
-    set b' := (IsFractionRing.div_surjective (A := A) x).choose_spec.choose
-    change (dQ a' * algebraMap A K b' - algebraMap A K a' * dQ b') /
-      (algebraMap A K b') ^ 2 = _
-    have hb' : b' ∈ nonZeroDivisors A :=
-      (IsFractionRing.div_surjective (A := A) x).choose_spec.choose_spec.1
-    have hx' : algebraMap A K a' / algebraMap A K b' = x :=
-      (IsFractionRing.div_surjective (A := A) x).choose_spec.choose_spec.2
-    have hbi := hne b hb
-    have hb'i := hne b' hb'
-    have hcross : a' * b = a * b' := by
-      apply IsFractionRing.injective A K
-      rw [map_mul, map_mul]
-      exact (div_eq_div_iff hb'i hbi).mp (hx'.trans hx)
-    have hd_eq := congrArg dQ hcross
-    rw [hdQ, hdQ] at hd_eq
-    have hcross' : algebraMap A K a' * algebraMap A K b =
-        algebraMap A K a * algebraMap A K b' := by
-      simpa only [map_mul] using congrArg (algebraMap A K) hcross
-    rw [div_eq_div_iff (pow_ne_zero 2 hb'i) (pow_ne_zero 2 hbi)]
-    linear_combination (algebraMap A K b * algebraMap A K b') * hd_eq -
-      (dQ b * algebraMap A K b' + algebraMap A K b * dQ b') * hcross'
-  exact
-    { toFun := rawFrac
-      map_add' := fun x y ↦ by
-        obtain ⟨a₁, b₁, hb₁, rfl⟩ := IsFractionRing.div_surjective (A := A) x
-        obtain ⟨a₂, b₂, hb₂, rfl⟩ := IsFractionRing.div_surjective (A := A) y
-        have hb₁i := hne b₁ hb₁
-        have hb₂i := hne b₂ hb₂
-        have hsum : algebraMap A K a₁ / algebraMap A K b₁ +
-            algebraMap A K a₂ / algebraMap A K b₂ =
-            algebraMap A K (a₁ * b₂ + a₂ * b₁) / algebraMap A K (b₁ * b₂) := by
-          rw [div_add_div _ _ hb₁i hb₂i, map_add, map_mul, map_mul, map_mul]
-          ring
-        rw [hraw_eq (a₁ * b₂ + a₂ * b₁) (b₁ * b₂) (Submonoid.mul_mem _ hb₁ hb₂) _ hsum,
-          hraw_eq a₁ b₁ hb₁ _ rfl, hraw_eq a₂ b₂ hb₂ _ rfl,
-          div_add_div _ _ (pow_ne_zero 2 hb₁i) (pow_ne_zero 2 hb₂i),
-          div_eq_div_iff (pow_ne_zero 2 (by rw [map_mul]; exact mul_ne_zero hb₁i hb₂i))
-            (mul_ne_zero (pow_ne_zero 2 hb₁i) (pow_ne_zero 2 hb₂i))]
-        simp only [map_add, hdQ, map_mul]
-        ring
-      map_smul' := fun c x ↦ by
-        obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := A) x
-        have hsmul : c • (algebraMap A K a / algebraMap A K b) =
-            algebraMap A K (c • a) / algebraMap A K b := by
-          rw [Algebra.smul_def, Algebra.smul_def, map_mul, mul_div_assoc,
-            ← IsScalarTower.algebraMap_apply k A K]
-        rw [hraw_eq (c • a) b hb _ hsmul, hraw_eq a b hb _ rfl, map_smul, RingHom.id_apply,
-          Algebra.smul_def, Algebra.smul_def, Algebra.smul_def, map_mul,
-          ← IsScalarTower.algebraMap_apply k A K, ← mul_div_assoc]
-        congr 1; ring
-      map_one_eq_zero' := by
-        change rawFrac 1 = 0
-        rw [hraw_eq 1 1 (Submonoid.one_mem _) 1 (by simp)]
-        simp [hd1]
-      leibniz' := fun x y ↦ by
-        obtain ⟨a₁, b₁, hb₁, rfl⟩ := IsFractionRing.div_surjective (A := A) x
-        obtain ⟨a₂, b₂, hb₂, rfl⟩ := IsFractionRing.div_surjective (A := A) y
-        have hb₁i := hne b₁ hb₁
-        have hb₂i := hne b₂ hb₂
-        have hmul : (algebraMap A K a₁ / algebraMap A K b₁) *
-            (algebraMap A K a₂ / algebraMap A K b₂) =
-            algebraMap A K (a₁ * a₂) / algebraMap A K (b₁ * b₂) := by
-          rw [map_mul, map_mul, div_mul_div_comm]
-        change rawFrac ((algebraMap A K a₁ / algebraMap A K b₁) *
-            (algebraMap A K a₂ / algebraMap A K b₂)) =
-          (algebraMap A K a₁ / algebraMap A K b₁) •
-              rawFrac (algebraMap A K a₂ / algebraMap A K b₂) +
-            (algebraMap A K a₂ / algebraMap A K b₂) •
-              rawFrac (algebraMap A K a₁ / algebraMap A K b₁)
-        rw [hraw_eq (a₁ * a₂) (b₁ * b₂) (Submonoid.mul_mem _ hb₁ hb₂) _ hmul,
-          hraw_eq a₁ b₁ hb₁ _ rfl, hraw_eq a₂ b₂ hb₂ _ rfl]
-        simp only [smul_eq_mul, div_mul_div_comm]
-        rw [div_add_div _ _ (mul_ne_zero hb₁i (pow_ne_zero 2 hb₂i))
-            (mul_ne_zero hb₂i (pow_ne_zero 2 hb₁i)),
-          div_eq_div_iff (pow_ne_zero 2 (by rw [map_mul]; exact mul_ne_zero hb₁i hb₂i))
-            (mul_ne_zero (mul_ne_zero hb₁i (pow_ne_zero 2 hb₂i))
-              (mul_ne_zero hb₂i (pow_ne_zero 2 hb₁i)))]
-        simp only [hdQ, map_mul]
-        ring }
-
-omit [CharZero k] in
-private theorem liftFracDeriv_algebraMap {A K : Type*} [CommRing A] [IsDomain A] [Field K]
-    [Algebra k A] [Algebra k K] [Algebra A K] [IsScalarTower k A K] [IsFractionRing A K]
-    (dQ : A →ₗ[k] K)
-    (hdQ : ∀ a b : A, dQ (a * b) = algebraMap A K a * dQ b + algebraMap A K b * dQ a)
-    (hd1 : dQ 1 = 0) (a : A) :
-    liftFracDeriv dQ hdQ hd1 (algebraMap A K a) = dQ a := by
-  have hne : ∀ b : A, b ∈ nonZeroDivisors A → algebraMap A K b ≠ 0 := fun b hb h0 ↦
-    nonZeroDivisors.ne_zero hb ((map_eq_zero_iff _ (IsFractionRing.injective A K)).mp h0)
-  change (let ab := IsFractionRing.div_surjective (A := A) (algebraMap A K a)
-    let a' := ab.choose; let b' := ab.choose_spec.choose
-    (dQ a' * algebraMap A K b' - algebraMap A K a' * dQ b') / (algebraMap A K b') ^ 2) = dQ a
-  dsimp only
-  set a' := (IsFractionRing.div_surjective (A := A) (algebraMap A K a)).choose
-  set b' := (IsFractionRing.div_surjective (A := A) (algebraMap A K a)).choose_spec.choose
-  change (dQ a' * algebraMap A K b' - algebraMap A K a' * dQ b') /
-    (algebraMap A K b') ^ 2 = dQ a
-  have hb' : b' ∈ nonZeroDivisors A :=
-    (IsFractionRing.div_surjective (A := A) (algebraMap A K a)).choose_spec.choose_spec.1
-  have hx' : algebraMap A K a' / algebraMap A K b' = algebraMap A K a :=
-    (IsFractionRing.div_surjective (A := A) (algebraMap A K a)).choose_spec.choose_spec.2
-  have hb'i := hne b' hb'
-  have hcross : a' = a * b' := by
-    apply IsFractionRing.injective A K
-    rw [map_mul, ← hx', div_mul_cancel₀ _ hb'i]
-  have hd_eq := congrArg dQ hcross
-  rw [hdQ] at hd_eq
-  rw [div_eq_iff (pow_ne_zero 2 hb'i), hd_eq, hcross, map_mul]
-  ring
+  exact D.apply_eq_zero_of_isAlgebraic hDF (hz.isAlgebraic_field.isAlgebraic x)
 
 /-- **Jacobian rank theorem** for a prime `P ⊂ YuCoordRing k Λ₀` and `m` derivations
 `D : Fin m → Derivation k B B` whose images in `Der_k(B, κ(P))` are `κ(P)`-linearly independent,
@@ -867,7 +689,7 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
     let d₀ := (Algebra.trdeg k κ).toNat
     let π : B →+* κ := (algebraMap (B ⧸ P) κ).comp (Ideal.Quotient.mk P)
     let Ψ : Submodule κ (Fin m → κ) :=
-      Submodule.span κ (Set.range fun f : P ↦ fun i : Fin m ↦ π (D i f.1))
+      Submodule.span κ (Set.range fun f : P ↦ fun i : Fin m ↦ π (D i f.val))
     m - (d₀ - δ) ≤ Module.finrank κ Ψ := by
   classical
   let B := YuCoordRing k Λ₀
@@ -875,7 +697,7 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
   let d₀ := (Algebra.trdeg k κ).toNat
   let π : B →+* κ := (algebraMap (B ⧸ P) κ).comp (Ideal.Quotient.mk P)
   let Ψ : Submodule κ (Fin m → κ) :=
-    Submodule.span κ (Set.range fun f : P ↦ fun i : Fin m ↦ π (D i f.1))
+    Submodule.span κ (Set.range fun f : P ↦ fun i : Fin m ↦ π (D i f.val))
   let K_P : Submodule κ (Fin m → κ) :=
     { carrier := { v | ∀ f ∈ P, ∑ i : Fin m, v i * π (D i f) = 0 }
       add_mem' := fun {v₁ v₂} h1 h2 f hf ↦ by
@@ -957,17 +779,18 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
       simp only [dB, LinearMap.coe_mk, AddHom.coe_mk, Derivation.leibniz, smul_eq_mul, map_add,
         map_mul, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
       congr 1 <;> refine Finset.sum_congr rfl fun i _ ↦ by ring
-    let dQ : (B ⧸ P) →ₗ[k] κ := Submodule.liftQ (P.restrictScalars k) dB (fun f hf ↦ hv f hf)
-    have hdQ_leib : ∀ a b : B ⧸ P,
-        dQ (a * b) = algebraMap (B ⧸ P) κ a * dQ b + algebraMap (B ⧸ P) κ b * dQ a := by
-      intro a b
-      induction a using Quotient.inductionOn' with | h f =>
-      induction b using Quotient.inductionOn' with | h g =>
-      exact hdB_leib f g
-    have hd1 : dQ 1 = 0 := by change dB 1 = 0; simp [dB, Derivation.map_one_eq_zero]
-    exact ⟨liftFracDeriv dQ hdQ_leib hd1, fun f ↦ by
-      change liftFracDeriv dQ hdQ_leib hd1 (algebraMap (B ⧸ P) κ (Ideal.Quotient.mk P f)) = _
-      rw [liftFracDeriv_algebraMap]; rfl⟩
+    let dQ : Derivation k (B ⧸ P) κ :=
+      { Submodule.liftQ (P.restrictScalars k) dB (fun f hf ↦ hv f hf) with
+        map_one_eq_zero' := by change dB 1 = 0; simp [dB, Derivation.map_one_eq_zero]
+        leibniz' := fun a b ↦ by
+          obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective a
+          obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective b
+          rw [← map_mul, Algebra.smul_def, Algebra.smul_def]
+          exact hdB_leib f g }
+    exact ⟨dQ.extendOfIsLocalization (nonZeroDivisors (B ⧸ P)), fun f ↦ by
+      change dQ.extendOfIsLocalization (nonZeroDivisors (B ⧸ P))
+        (algebraMap (B ⧸ P) κ (Ideal.Quotient.mk P f)) = _
+      rw [Derivation.extendOfIsLocalization_algebraMap]; rfl⟩
   -- Step 3: `trdeg k κ < ℵ₀` via finite type of `B ⧸ P` and algebraic fraction field.
   have _ : FaithfulSMul k κ :=
     (faithfulSMul_iff_algebraMap_injective _ _).2 (algebraMap k κ).injective
@@ -992,7 +815,7 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
     intro t ht_tb
     have hcard_t : #t = Algebra.trdeg k κ := ht_tb.cardinalMk_eq_trdeg
     have ht_fin : t.Finite := by
-      rw [← Cardinal.lt_aleph0_iff_set_finite, hcard_t]; exact htr_fin
+      rw [← Cardinal.mk_set_lt_aleph0_iff, hcard_t]; exact htr_fin
     let eqv : (ht_fin.toFinset : Type _) ≃ t :=
       Equiv.subtypeEquivRight fun x ↦ ht_fin.mem_toFinset
     have hcard_nat : ht_fin.toFinset.card = d₀ := by
@@ -1012,7 +835,7 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
   have hbasis_exists : ∃ (s : Finset κ) (s' : Finset κ),
       s' ⊆ s ∧ s'.card = d₀ - δ ∧ IsTranscendenceBasis k (fun x : s ↦ (x : κ)) ∧
       ∀ (v : K_P) (Dv : Derivation k κ κ),
-        (∀ f : B, Dv (π f) = ∑ i : Fin m, v.1 i * π (D i f)) →
+        (∀ f : B, Dv (π f) = ∑ i : Fin m, v.val i * π (D i f)) →
         (∀ x ∈ s', Dv x = 0) → ∀ x ∈ s, Dv x = 0 := by
     by_cases hδ1 : δ = 1
     · obtain ⟨u, hDu0, hutr⟩ := hu hδ1
@@ -1040,25 +863,25 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
     intro Δ hΔ
     ext y
     obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective (A := B ⧸ P) y
-    induction a using Quotient.inductionOn' with | h fa =>
-    induction b using Quotient.inductionOn' with | h fb =>
+    induction a using Quotient.inductionOn with | h fa =>
+    induction b using Quotient.inductionOn with | h fb =>
     have hfb0 : π fb ≠ 0 := fun h0 ↦ nonZeroDivisors.ne_zero hb
       ((map_eq_zero_iff _ (IsFractionRing.injective (B ⧸ P) κ)).mp h0)
     have h0 := hΔ fa
     have h1 : π fa = (π fa / π fb) * π fb := (div_mul_cancel₀ _ hfb0).symm
     rw [h1, Δ.leibniz, hΔ fb, smul_zero, zero_add, smul_eq_mul] at h0
     exact (mul_eq_zero.mp h0).resolve_left hfb0
-  choose Dv hDv using fun v : K_P ↦ hderiv_map v.1 v.2
+  choose Dv hDv using fun v : K_P ↦ hderiv_map v.val v.property
   let ev : K_P →ₗ[κ] (s' → κ) :=
-    { toFun := fun v x ↦ Dv v x.1
+    { toFun := fun v x ↦ Dv v x.val
       map_add' := fun v₁ v₂ ↦ by
         ext x
         have h0 := hderiv_zero_of_pi (Dv (v₁ + v₂) - (Dv v₁ + Dv v₂)) fun f ↦ by
           change Dv (v₁ + v₂) (π f) - (Dv v₁ (π f) + Dv v₂ (π f)) = 0
           simp only [hDv, Submodule.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib,
             sub_self]
-        have hx := congrArg (fun d : Derivation k κ κ ↦ d x.1) h0
-        change Dv (v₁ + v₂) x.1 - (Dv v₁ x.1 + Dv v₂ x.1) = 0 at hx
+        have hx := congrArg (fun d : Derivation k κ κ ↦ d x.val) h0
+        change Dv (v₁ + v₂) x.val - (Dv v₁ x.val + Dv v₂ x.val) = 0 at hx
         exact sub_eq_zero.mp hx
       map_smul' := fun c v ↦ by
         ext x
@@ -1066,8 +889,8 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
           change Dv (c • v) (π f) - c * Dv v (π f) = 0
           simp only [hDv, Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_assoc,
             ← Finset.mul_sum, sub_self]
-        have hx := congrArg (fun d : Derivation k κ κ ↦ d x.1) h0
-        change Dv (c • v) x.1 - c * Dv v x.1 = 0 at hx
+        have hx := congrArg (fun d : Derivation k κ κ ↦ d x.val) h0
+        change Dv (c • v) x.val - c * Dv v x.val = 0 at hx
         exact sub_eq_zero.mp hx }
   have hev_inj : Function.Injective ev := by
     rw [injective_iff_map_eq_zero]
@@ -1081,13 +904,13 @@ theorem jacobian_rank_ge_of_derivs {P : Ideal (YuCoordRing k Λ₀)} [P.IsPrime]
       exact hs_tb.2 u hu hsub
     have hDv_zero : Dv v = 0 :=
       derivation_eq_zero_of_transcendenceBasis htb_fin fun j ↦
-        hs_ext v (Dv v) (hDv v) (fun x hx ↦ congrFun hv ⟨x, hx⟩) (eqvS j).1 (eqvS j).2
+        hs_ext v (Dv v) (hDv v) (fun x hx ↦ congrFun hv ⟨x, hx⟩) (eqvS j).val (eqvS j).property
     apply Subtype.ext
-    have hlin : ∑ i : Fin m, v.1 i • (fun f : B ↦ π (D i f)) = 0 := by
+    have hlin : ∑ i : Fin m, v.val i • (fun f : B ↦ π (D i f)) = 0 := by
       ext f
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
       rw [← hDv v f, hDv_zero]; rfl
-    exact funext ((Fintype.linearIndependent_iff.mp hD_indep) v.1 hlin)
+    exact funext ((Fintype.linearIndependent_iff.mp hD_indep) v.val hlin)
   have hK_le : Module.finrank κ K_P ≤ d₀ - δ := by
     have hle := LinearMap.finrank_le_finrank_of_injective hev_inj
     rwa [Module.finrank_fintype_fun_eq_card, Fintype.card_coe, hs'_card] at hle

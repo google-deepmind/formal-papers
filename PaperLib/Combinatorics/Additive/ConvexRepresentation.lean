@@ -43,6 +43,11 @@ representation functions and high-multiplicity difference sets:
 * `Finset.exists_convexRepresentation_witness`: nontrivial witness on `{1, 2, 4} ⊆ ℝ`.
 * `Finset.exists_nonconvex_addSumCount_counterexample`: sharpness counterexample on
   `{1, 2, ..., 30000} ⊆ ℝ` showing that additive convexity is essential.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *A convex set with a rich difference*, arXiv:2208.03258
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

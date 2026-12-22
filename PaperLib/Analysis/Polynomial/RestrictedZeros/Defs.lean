@@ -41,6 +41,11 @@ positivity lemmas.
   `MeasureTheory.lpNorm_restrict_Icc_pos_of_exists_pos`,
   `Polynomial.lpNorm_eval_Icc_pos`,
   `Polynomial.lpNorm_derivative_mul_one_sub_sq_rpow_pos`.
+
+## References
+
+* Mikhail A. Komarov, *On reverse Markov-Nikol'skii inequalities for polynomials with restricted
+  zeros*, arXiv:2405.19158 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

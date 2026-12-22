@@ -4,6 +4,8 @@ public import PaperLib.MeasureTheory.Function.BoundedLowerOscillation.Basic
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Coifman--Rochberg Embeddings and Logarithmic Separation for $\mathrm{BLO}$
@@ -48,6 +50,11 @@ $\mathrm{BMO}$:
   `MeasureTheory.bloSeminorm_max_zero_neg_log_abs_le_two`,
   `MeasureTheory.memBLO_max_zero_neg_log_abs`,
   `MeasureTheory.not_memLp_top_max_zero_neg_log_abs`.
+
+## References
+
+* Chao Zhang, *Sharp constants in the one-sided John-Nirenberg inequality for functions of
+  bounded lower oscillation*, arXiv:2608.10892 (2026) (source licensed under CC0 1.0).
 -/
 
 open Filter Function intervalIntegral MeasureTheory Metric Set

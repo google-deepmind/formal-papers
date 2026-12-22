@@ -32,6 +32,12 @@ $\mathrm{Re}\,s > 0$ and $\mathrm{Re}\,w > 0$.
 - `LaplaceTransform.integral_cpow_mul_exp_neg_mul_Ioi_complex`: complex Laplace–Gamma identity
   $\int_0^\infty x^{s - 1} \mathrm{e}^{-w x}\,\mathrm{d}x = w^{-s} \Gamma(s)$ for
   $\mathrm{Re}\,s > 0$ and $\mathrm{Re}\,w > 0$.
+
+## References
+
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

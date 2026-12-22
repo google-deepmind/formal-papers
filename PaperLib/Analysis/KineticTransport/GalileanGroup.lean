@@ -59,6 +59,11 @@ Banach space $W$.
   `KineticTransport.KolmogorovGroup.inv_expYB_sub_mul_ξ`,
   `KineticTransport.galileanShearCLM`,
   `KineticTransport.GalileanGroup.mulEquivKolmogorovGroup`.
+
+## References
+
+* Maria Manfredini, Stefano Pagliarani, Sergio Polidoro, *Intrinsic H\"older spaces for
+  fractional kinetic operators*, arXiv:2309.16350 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

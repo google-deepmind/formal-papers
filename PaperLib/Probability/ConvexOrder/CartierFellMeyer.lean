@@ -87,6 +87,11 @@ locally convex real topological vector spaces:
   `ProbabilityTheory.convexOrder_iff_exists_markovKernel_barycenter`.
 * `ProbabilityTheory.exists_ne_markovKernel_barycenter_unitInterval`,
   `ProbabilityTheory.not_exists_markovKernel_barycenter_dirac_zero_one`.
+
+## References
+
+* Hridoyananda Saikia, *Choquet-Type Relations and a State Space Level Amendment of Arveson's
+  Hyperrigidity Conjecture*, arXiv:2608.17868 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ section EpigraphApproximation
 private lemma convex_subtype_epigraph {E : Type*} [AddCommGroup E] [Module ℝ E]
     {K : Set E} (hK_conv : Convex ℝ K) {F : K → ℝ}
     (hF_conv : ∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) :
+      F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y) :
     Convex ℝ { p : E × ℝ | ∃ hx : p.1 ∈ K, F ⟨p.1, hx⟩ ≤ p.2 } := by
   rintro ⟨x₁, r₁⟩ ⟨hx₁, hr₁⟩ ⟨x₂, r₂⟩ ⟨hx₂, hr₂⟩ a b ha hb hab
   refine ⟨hK_conv hx₁ hx₂ ha hb hab, ?_⟩
@@ -146,14 +151,14 @@ private lemma exists_strongDual_strict_sep_at {E : Type*} [AddCommGroup E] [Modu
     [LocallyConvexSpace ℝ E] {K : Set E} (hK_comp : IsCompact K) (hK_conv : Convex ℝ K)
     {F : K → ℝ} (hF_cont : Continuous F)
     (hF_conv : ∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y)
+      F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y)
     {ε : ℝ} (hε : 0 < ε) (y : K) :
     ∃ (l : StrongDual ℝ E) (c : ℝ),
-      F y - ε < l y.1 + c ∧ ∀ x : K, l x.1 + c < F x := by
+      F y - ε < l y.val + c ∧ ∀ x : K, l x.val + c < F x := by
   let epi : Set (E × ℝ) := { p : E × ℝ | ∃ hx : p.1 ∈ K, F ⟨p.1, hx⟩ ≤ p.2 }
-  have hp_not : (y.1, F y - ε) ∉ epi := by
+  have hp_not : (y.val, F y - ε) ∉ epi := by
     rintro ⟨hy, hle⟩
-    have hy_eq : (⟨y.1, hy⟩ : K) = y := Subtype.ext rfl
+    have hy_eq : (⟨y.val, hy⟩ : K) = y := Subtype.ext rfl
     rw [hy_eq] at hle
     linarith
   obtain ⟨Λ, u, hΛ_lt, hu_lt⟩ := geometric_hahn_banach_point_closed
@@ -164,22 +169,22 @@ private lemma exists_strongDual_strict_sep_at {E : Type*} [AddCommGroup E] [Modu
     have hdecomp : ((x, r) : E × ℝ) = (x, 0) + r • ((0 : E), (1 : ℝ)) := by simp
     rw [hdecomp, map_add, map_smul, smul_eq_mul, mul_comm r (Λ (0, 1))]
     simp only [Λ₁, α, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply]
-  have hy_epi : (y.1, F y) ∈ epi := ⟨y.2, le_rfl⟩
-  have hu_y : u < Λ (y.1, F y) := hu_lt _ hy_epi
+  have hy_epi : (y.val, F y) ∈ epi := ⟨y.property, le_rfl⟩
+  have hu_y : u < Λ (y.val, F y) := hu_lt _ hy_epi
   rw [hΛ_eq] at hΛ_lt hu_y
   have hα_pos : 0 < α := by
     have hmul : 0 < α * ε := by linarith
     exact pos_of_mul_pos_left hmul hε.le
   refine ⟨(-α⁻¹) • Λ₁, α⁻¹ * u, ?_, fun x ↦ ?_⟩
   · simp only [smul_apply, smul_eq_mul]
-    have h1 : α * (F y - ε) < -Λ₁ y.1 + u := by linarith
+    have h1 : α * (F y - ε) < -Λ₁ y.val + u := by linarith
     have h2 := mul_lt_mul_of_pos_left h1 (inv_pos.mpr hα_pos)
     have hinv : α⁻¹ * (α * (F y - ε)) = F y - ε := inv_mul_cancel_left₀ hα_pos.ne' _
     linarith
-  · have hu_x : u < Λ (x.1, F x) := hu_lt _ ⟨x.2, le_rfl⟩
+  · have hu_x : u < Λ (x.val, F x) := hu_lt _ ⟨x.property, le_rfl⟩
     rw [hΛ_eq] at hu_x
     simp only [smul_apply, smul_eq_mul]
-    have h1 : -Λ₁ x.1 + u < α * F x := by linarith
+    have h1 : -Λ₁ x.val + u < α * F x := by linarith
     have h2 := mul_lt_mul_of_pos_left h1 (inv_pos.mpr hα_pos)
     have hinv : α⁻¹ * (α * F x) = F x := inv_mul_cancel_left₀ hα_pos.ne' _
     linarith
@@ -194,23 +199,23 @@ theorem exists_finset_strongDual_sup_sub_lt
     {K : Set E} (hK_comp : IsCompact K) (hK_conv : Convex ℝ K)
     {F : K → ℝ} (hF_cont : Continuous F)
     (hF_conv : ∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y)
+      F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ (ι : Type) (s : Finset ι) (hs : s.Nonempty) (l : ι → StrongDual ℝ E) (c : ι → ℝ),
-      ∀ x : K, F x - ε < s.sup' hs (fun i ↦ l i x.1 + c i) ∧
-        s.sup' hs (fun i ↦ l i x.1 + c i) < F x := by
+      ∀ x : K, F x - ε < s.sup' hs (fun i ↦ l i x.val + c i) ∧
+        s.sup' hs (fun i ↦ l i x.val + c i) < F x := by
   rcases K.eq_empty_or_nonempty with rfl | hK_ne
   · refine ⟨Fin 1, Finset.univ, ⟨0, Finset.mem_univ _⟩, fun _ ↦ 0, fun _ ↦ 0, fun x ↦ ?_⟩
-    exact False.elim (notMem_empty x.1 x.2)
+    exact False.elim (notMem_empty x.val x.property)
   have hpoint : ∀ y : K, ∃ (l : StrongDual ℝ E) (c : ℝ),
-      F y - ε < l y.1 + c ∧ ∀ x : K, l x.1 + c < F x :=
+      F y - ε < l y.val + c ∧ ∀ x : K, l x.val + c < F x :=
     fun y ↦ exists_strongDual_strict_sep_at hK_comp hK_conv hF_cont hF_conv hε y
   choose l₀ c₀ hy_gt hx_lt using hpoint
-  let U : K → Set K := fun y ↦ { x : K | F x - ε < l₀ y x.1 + c₀ y }
+  let U : K → Set K := fun y ↦ { x : K | F x - ε < l₀ y x.val + c₀ y }
   have hU_open : ∀ y : K, IsOpen (U y) := fun y ↦ by
     have hcont₁ : Continuous (fun x : K ↦ F x - ε) := hF_cont.sub continuous_const
-    have hcont₂ : Continuous (fun x : K ↦ l₀ y x.1 + c₀ y) :=
-      ((l₀ y).continuous.comp continuous_subtype_val).add continuous_const
+    have hcont₂ : Continuous (fun x : K ↦ l₀ y x.val + c₀ y) :=
+      ((l₀ y).continuous.comp continuous_subtypeVal).add continuous_const
     exact isOpen_lt hcont₁ hcont₂
   have hU_cover : (Set.univ : Set K) ⊆ ⋃ y : K, U y := fun y _ ↦
     Set.mem_iUnion.mpr ⟨y, hy_gt y⟩
@@ -227,17 +232,17 @@ theorem exists_finset_strongDual_sup_sub_lt
   let e : t ≃ Fin n := t.equivFin
   let s : Finset (Fin n) := Finset.univ
   have hs : s.Nonempty := ⟨⟨0, hn_pos⟩, Finset.mem_univ _⟩
-  let l : Fin n → StrongDual ℝ E := fun i ↦ l₀ (e.symm i).1
-  let c : Fin n → ℝ := fun i ↦ c₀ (e.symm i).1
+  let l : Fin n → StrongDual ℝ E := fun i ↦ l₀ (e.symm i).val
+  let c : Fin n → ℝ := fun i ↦ c₀ (e.symm i).val
   refine ⟨Fin n, s, hs, l, c, fun x ↦ ⟨?_, ?_⟩⟩
   · have hmem := ht_cover (Set.mem_univ x)
     rw [Set.mem_iUnion₂] at hmem
     obtain ⟨y, hy, hxy⟩ := hmem
     let i : Fin n := e ⟨y, hy⟩
-    have hxy_mem : F x - ε < l₀ y x.1 + c₀ y := hxy
-    have hxy' : F x - ε < l i x.1 + c i := by simpa [l, c, i, e] using hxy_mem
-    exact hxy'.trans_le (Finset.le_sup' (fun j ↦ l j x.1 + c j) (Finset.mem_univ i))
-  · exact (Finset.sup'_lt_iff hs).mpr fun j _ ↦ hx_lt (e.symm j).1 x
+    have hxy_mem : F x - ε < l₀ y x.val + c₀ y := hxy
+    have hxy' : F x - ε < l i x.val + c i := by simpa [l, c, i, e] using hxy_mem
+    exact hxy'.trans_le (Finset.le_sup' (fun j ↦ l j x.val + c j) (Finset.mem_univ i))
+  · exact (Finset.sup'_lt_iff hs).mpr fun j _ ↦ hx_lt (e.symm j).val x
 
 /-- Uniform epigraph Hahn–Banach approximation for `ConvexOn ℝ K F` on a compact convex subset `K`
 of a Hausdorff locally convex real topological vector space `E`. -/
@@ -250,10 +255,10 @@ theorem exists_finset_strongDual_sup_sub_lt_of_convexOn
     ∃ (ι : Type) (s : Finset ι) (hs : s.Nonempty) (l : ι → StrongDual ℝ E) (c : ι → ℝ),
       ∀ x ∈ K, F x - ε < s.sup' hs (fun i ↦ l i x + c i) ∧
         s.sup' hs (fun i ↦ l i x + c i) < F x := by
-  have hF_sub : Continuous (fun x : K ↦ F x.1) :=
+  have hF_sub : Continuous (fun x : K ↦ F x.val) :=
     continuousOn_iff_continuous_domRestrict.mp hF_cont
   obtain ⟨ι, s, hs, l, c, hlc⟩ := exists_finset_strongDual_sup_sub_lt hK_comp hK_conv hF_sub
-    (fun x y _ _ ha hb hab ↦ hF_conv.2 x.2 y.2 ha hb hab) hε
+    (fun x y _ _ ha hb hab ↦ hF_conv.2 x.property y.property ha hb hab) hε
   exact ⟨ι, s, hs, l, c, fun x hx ↦ hlc ⟨x, hx⟩⟩
 
 end EpigraphApproximation
@@ -337,20 +342,20 @@ private lemma exists_finset_open_cover_strongDual {E : Type*} [AddCommGroup E] [
     [TopologicalSpace E] (K : Set E) [CompactSpace K] (S : Finset (StrongDual ℝ E))
     {δ : ℝ} (hδ : 0 < δ) :
     ∃ (m : ℕ) (c : Fin m → K),
-      ∀ z : K, ∃ k : Fin m, ∀ l ∈ S, |l z.1 - l (c k).1| < δ := by
-  let U : K → Set K := fun y ↦ { z : K | ∀ l ∈ S, |l z.1 - l y.1| < δ }
+      ∀ z : K, ∃ k : Fin m, ∀ l ∈ S, |l z.val - l (c k).val| < δ := by
+  let U : K → Set K := fun y ↦ { z : K | ∀ l ∈ S, |l z.val - l y.val| < δ }
   have hU_open : ∀ y : K, IsOpen (U y) := fun y ↦ by
-    have heq : U y = ⋂ l ∈ S, { z : K | |l z.1 - l y.1| < δ } := by
+    have heq : U y = ⋂ l ∈ S, { z : K | |l z.val - l y.val| < δ } := by
       ext z; simp [U]
     rw [heq]
     refine isOpen_biInter_finset fun l _ ↦ ?_
     exact isOpen_lt (continuous_abs.comp
-      ((l.continuous.comp continuous_subtype_val).sub continuous_const)) continuous_const
+      ((l.continuous.comp continuous_subtypeVal).sub continuous_const)) continuous_const
   have hU_cover : (Set.univ : Set K) ⊆ ⋃ y : K, U y := fun y _ ↦
     Set.mem_iUnion.mpr ⟨y, fun l _ ↦ by simpa using hδ⟩
   obtain ⟨t, ht_cover⟩ := isCompact_univ.elim_finite_subcover U hU_open hU_cover
   let e : t ≃ Fin t.card := t.equivFin
-  refine ⟨t.card, fun k ↦ (e.symm k).1, fun z ↦ ?_⟩
+  refine ⟨t.card, fun k ↦ (e.symm k).val, fun z ↦ ?_⟩
   have hmem := ht_cover (Set.mem_univ z)
   rw [Set.mem_iUnion₂] at hmem
   obtain ⟨y, hy, hzy⟩ := hmem
@@ -364,17 +369,17 @@ private lemma exists_measurable_partition_strongDual {E : Type*} [AddCommGroup E
       (Pairwise fun i j ↦ Disjoint (B i) (B j)) ∧
       (⋃ k : Fin m, B k) = Set.univ ∧
       ∀ (k : Fin m) (y₁ y₂ : K), y₁ ∈ B k → y₂ ∈ B k →
-        ∀ l ∈ S, |l y₁.1 - l y₂.1| < 2 * δ := by
+        ∀ l ∈ S, |l y₁.val - l y₂.val| < 2 * δ := by
   classical
   obtain ⟨m, c, hcov⟩ := exists_finset_open_cover_strongDual K S hδ
-  let U : Fin m → Set K := fun k ↦ { z : K | ∀ l ∈ S, |l z.1 - l (c k).1| < δ }
+  let U : Fin m → Set K := fun k ↦ { z : K | ∀ l ∈ S, |l z.val - l (c k).val| < δ }
   have hU_open : ∀ k : Fin m, IsOpen (U k) := fun k ↦ by
-    have heq : U k = ⋂ l ∈ S, { z : K | |l z.1 - l (c k).1| < δ } := by
+    have heq : U k = ⋂ l ∈ S, { z : K | |l z.val - l (c k).val| < δ } := by
       ext z; simp [U]
     rw [heq]
     refine isOpen_biInter_finset fun l _ ↦ ?_
     exact isOpen_lt (continuous_abs.comp
-      ((l.continuous.comp continuous_subtype_val).sub continuous_const)) continuous_const
+      ((l.continuous.comp continuous_subtypeVal).sub continuous_const)) continuous_const
   let B : Fin m → Set K := fun k ↦ U k ∩ ⋂ j : Fin m, ⋂ (_ : j < k), (U j)ᶜ
   refine ⟨m, B, fun k ↦ ?_, fun j k hjk ↦ ?_, ?_, fun k y₁ y₂ hy₁ hy₂ l hl ↦ ?_⟩
   · exact (hU_open k).measurableSet.inter
@@ -399,9 +404,10 @@ private lemma exists_measurable_partition_strongDual {E : Type*} [AddCommGroup E
     exact hj_not_lt hj
   · have h1 := hy₁.1 l hl
     have h2 := hy₂.1 l hl
-    calc |l y₁.1 - l y₂.1| = |(l y₁.1 - l (c k).1) + (l (c k).1 - l y₂.1)| := by ring_nf
-      _ ≤ |l y₁.1 - l (c k).1| + |l (c k).1 - l y₂.1| := abs_add_le _ _
-      _ = |l y₁.1 - l (c k).1| + |l y₂.1 - l (c k).1| := by rw [abs_sub_comm (l (c k).1) (l y₂.1)]
+    calc |l y₁.val - l y₂.val| = |(l y₁.val - l (c k).val) + (l (c k).val - l y₂.val)| := by ring_nf
+      _ ≤ |l y₁.val - l (c k).val| + |l (c k).val - l y₂.val| := abs_add_le _ _
+      _ = |l y₁.val - l (c k).val| + |l y₂.val - l (c k).val| := by
+        rw [abs_sub_comm (l (c k).val) (l y₂.val)]
       _ < δ + δ := add_lt_add h1 h2
       _ = 2 * δ := by ring
 
@@ -413,12 +419,12 @@ private lemma integral_sub_sum_partition_le {E : Type*} [AddCommGroup E] [Module
     (hB_univ : (⋃ k : Fin m, B k) = Set.univ)
     (y_rep : Fin m → K) (hy_rep : ∀ k : Fin m, (B k).Nonempty → y_rep k ∈ B k)
     (l : StrongDual ℝ E) {η : ℝ} (_hη : 0 ≤ η)
-    (hdiam : ∀ (k : Fin m) (y₁ y₂ : K), y₁ ∈ B k → y₂ ∈ B k → |l y₁.1 - l y₂.1| ≤ η) :
-    |∫ y : K, l y.1 ∂μ - l (∑ k : Fin m, (μ.real (B k)) • (y_rep k).1)| ≤ η := by
-  let g : K → ℝ := fun y ↦ l y.1
-  have hg_cont : Continuous g := l.continuous.comp continuous_subtype_val
+    (hdiam : ∀ (k : Fin m) (y₁ y₂ : K), y₁ ∈ B k → y₂ ∈ B k → |l y₁.val - l y₂.val| ≤ η) :
+    |∫ y : K, l y.val ∂μ - l (∑ k : Fin m, (μ.real (B k)) • (y_rep k).val)| ≤ η := by
+  let g : K → ℝ := fun y ↦ l y.val
+  have hg_cont : Continuous g := l.continuous.comp continuous_subtypeVal
   have hg_int : Integrable g μ := integrable_of_continuous_compactSpace μ hg_cont
-  have hl_sum : l (∑ k : Fin m, (μ.real (B k)) • (y_rep k).1) =
+  have hl_sum : l (∑ k : Fin m, (μ.real (B k)) • (y_rep k).val) =
       ∑ k : Fin m, μ.real (B k) * g (y_rep k) := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -459,13 +465,13 @@ private lemma integral_sub_sum_partition_le {E : Type*} [AddCommGroup E] [Module
 
 /-- Existence of barycenters for Borel probability measures on compact convex subsets `K` of a
 locally convex real topological vector space `E`: there exists `b : K` such that
-`∫ y : K, l y.1 ∂μ = l b.1` for every continuous linear functional `l : StrongDual ℝ E`. -/
+`∫ y : K, l y.val ∂μ = l b.val` for every continuous linear functional `l : StrongDual ℝ E`. -/
 theorem exists_mem_convex_integral_strongDual_eq
     {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
     {K : Set E} (hK_comp : IsCompact K) (hK_conv : Convex ℝ K)
     [MeasurableSpace K] [BorelSpace K]
     (μ : Measure K) [IsProbabilityMeasure μ] :
-    ∃ b : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ = l b.1 := by
+    ∃ b : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ = l b.val := by
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have : Nonempty K := nonempty_of_isProbabilityMeasure μ
@@ -476,7 +482,7 @@ theorem exists_mem_convex_integral_strongDual_eq
         (Pairwise fun i j ↦ Disjoint (B i) (B j)) ∧
         (⋃ k : Fin m, B k) = Set.univ ∧
         ∀ (k : Fin m) (y₁ y₂ : K), y₁ ∈ B k → y₂ ∈ B k →
-          ∀ l ∈ idx.1, |l y₁.1 - l y₂.1| < 2 * (1 / ((idx.2 : ℝ) + 1)) :=
+          ∀ l ∈ idx.1, |l y₁.val - l y₂.val| < 2 * (1 / ((idx.2 : ℝ) + 1)) :=
     fun idx ↦ exists_measurable_partition_strongDual K idx.1 (by positivity)
   choose m B hB_meas hB_disj hB_univ hB_diam using h_part
   let y_rep : ∀ idx : ι, Fin (m idx) → K := fun idx k ↦
@@ -486,9 +492,9 @@ theorem exists_mem_convex_integral_strongDual_eq
       change (if hk' : (B idx k).Nonempty then hk'.some else Classical.arbitrary K) ∈ B idx k
       rw [dite_eq_left hk]
       exact hk.some_mem
-  let z_pt : ι → E := fun idx ↦ ∑ k : Fin (m idx), (μ.real (B idx k)) • (y_rep idx k).1
+  let z_pt : ι → E := fun idx ↦ ∑ k : Fin (m idx), (μ.real (B idx k)) • (y_rep idx k).val
   have hz_mem : ∀ idx : ι, z_pt idx ∈ K := fun idx ↦ by
-    refine hK_conv.sum_mem (fun k _ ↦ measureReal_nonneg) ?_ (fun k _ ↦ (y_rep idx k).2)
+    refine hK_conv.sum_mem (fun k _ ↦ measureReal_nonneg) ?_ (fun k _ ↦ (y_rep idx k).property)
     simp_rw [measureReal_def]
     have hmeas : μ (⋃ k, B idx k) = ∑ k, μ (B idx k) :=
       (measure_iUnion (hB_disj idx) (hB_meas idx)).trans (tsum_fintype _)
@@ -500,7 +506,7 @@ theorem exists_mem_convex_integral_strongDual_eq
   obtain ⟨b_val, hb_mem, hb_clust⟩ := hK_comp.exists_clusterPt (f := Filter.map z_pt atTop)
     (Filter.le_principal_iff.mpr (Filter.eventually_map.mpr (Eventually.of_forall hz_mem)))
   refine ⟨⟨b_val, hb_mem⟩, fun l ↦ ?_⟩
-  have htend : Tendsto (fun idx : ι ↦ l (z_pt idx)) atTop (𝓝 (∫ y : K, l y.1 ∂μ)) := by
+  have htend : Tendsto (fun idx : ι ↦ l (z_pt idx)) atTop (𝓝 (∫ y : K, l y.val ∂μ)) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt (half_pos hε)
@@ -528,36 +534,36 @@ theorem integral_le_of_continuous_convexOn
     {K : Set E} (hK_comp : IsCompact K) (hK_conv : Convex ℝ K)
     [MeasurableSpace K] [BorelSpace K]
     (μ : Measure K) [IsProbabilityMeasure μ]
-    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ = l b.1)
+    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ = l b.val)
     {F : K → ℝ} (hF_cont : Continuous F)
     (hF_conv : ∀ ⦃x y : K⦄ ⦃a b' : ℝ⦄ (ha : 0 ≤ a) (hb' : 0 ≤ b') (hab : a + b' = 1),
-      F ⟨a • x.1 + b' • y.1, hK_conv x.2 y.2 ha hb' hab⟩ ≤ a * F x + b' * F y) :
+      F ⟨a • x.val + b' • y.val, hK_conv x.property y.property ha hb' hab⟩ ≤ a * F x + b' * F y) :
     F b ≤ ∫ y : K, F y ∂μ := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have hF_int : Integrable F μ := integrable_of_continuous_compactSpace μ hF_cont
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   obtain ⟨ι, s, hs, l, c, hlc⟩ :=
     exists_finset_strongDual_sup_sub_lt hK_comp hK_conv hF_cont hF_conv hε
-  let g : K → ℝ := fun y ↦ s.sup' hs (fun i ↦ l i y.1 + c i)
+  let g : K → ℝ := fun y ↦ s.sup' hs (fun i ↦ l i y.val + c i)
   have hg_cont : Continuous g :=
     Continuous.finset_sup'_apply hs fun i _ ↦
-      ((l i).continuous.comp continuous_subtype_val).add continuous_const
+      ((l i).continuous.comp continuous_subtypeVal).add continuous_const
   have hg_int : Integrable g μ := integrable_of_continuous_compactSpace μ hg_cont
   have hg_le_F : ∫ y : K, g y ∂μ ≤ ∫ y : K, F y ∂μ :=
     integral_mono hg_int hF_int fun y ↦ (hlc y).2.le
   have hb_le_g : g b ≤ ∫ y : K, g y ∂μ := by
-    refine (Finset.sup'_le_iff hs (fun i ↦ l i b.1 + c i)).mpr fun i hi ↦ ?_
-    have hi_cont : Continuous (fun y : K ↦ l i y.1 + c i) :=
-      ((l i).continuous.comp continuous_subtype_val).add continuous_const
-    have hi_int : Integrable (fun y : K ↦ l i y.1 + c i) μ :=
+    refine (Finset.sup'_le_iff hs (fun i ↦ l i b.val + c i)).mpr fun i hi ↦ ?_
+    have hi_cont : Continuous (fun y : K ↦ l i y.val + c i) :=
+      ((l i).continuous.comp continuous_subtypeVal).add continuous_const
+    have hi_int : Integrable (fun y : K ↦ l i y.val + c i) μ :=
       integrable_of_continuous_compactSpace μ hi_cont
-    have hl_int : Integrable (fun y : K ↦ l i y.1) μ :=
-      integrable_of_continuous_compactSpace μ ((l i).continuous.comp continuous_subtype_val)
-    have hint_eq : ∫ y : K, (l i y.1 + c i) ∂μ = l i b.1 + c i := by
+    have hl_int : Integrable (fun y : K ↦ l i y.val) μ :=
+      integrable_of_continuous_compactSpace μ ((l i).continuous.comp continuous_subtypeVal)
+    have hint_eq : ∫ y : K, (l i y.val + c i) ∂μ = l i b.val + c i := by
       rw [integral_add hl_int (integrable_const (c i)), hb (l i), integral_const, probReal_univ,
         one_smul]
     rw [← hint_eq]
-    exact integral_mono hi_int hg_int fun y ↦ Finset.le_sup' (fun j ↦ l j y.1 + c j) hi
+    exact integral_mono hi_int hg_int fun y ↦ Finset.le_sup' (fun j ↦ l j y.val + c j) hi
   linarith [(hlc b).1]
 
 /-- Jensen's inequality for `ConvexOn ℝ K F` on a compact convex subset `K` of a Hausdorff locally
@@ -568,12 +574,12 @@ theorem integral_le_of_continuousOn_convexOn
     {K : Set E} (hK_comp : IsCompact K) (hK_conv : Convex ℝ K)
     [MeasurableSpace K] [BorelSpace K]
     (μ : Measure K) [IsProbabilityMeasure μ]
-    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ = l b.1)
+    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ = l b.val)
     {F : E → ℝ} (hF_cont : ContinuousOn F K) (hF_conv : ConvexOn ℝ K F) :
-    F b.1 ≤ ∫ y : K, F y.1 ∂μ :=
+    F b.val ≤ ∫ y : K, F y.val ∂μ :=
   integral_le_of_continuous_convexOn hK_comp hK_conv μ hb
     (continuousOn_iff_continuous_domRestrict.mp hF_cont)
-    (fun x y _ _ ha hb' hab ↦ hF_conv.2 x.2 y.2 ha hb' hab)
+    (fun x y _ _ ha hb' hab ↦ hF_conv.2 x.property y.property ha hb' hab)
 
 /-- Barycentric equality for continuous affine functions on a compact convex subset `K` of a
 Hausdorff locally convex real topological vector space `E`. -/
@@ -583,10 +589,10 @@ theorem integral_eq_of_continuous_affine
     {K : Set E} (hK_comp : IsCompact K) (hK_conv : Convex ℝ K)
     [MeasurableSpace K] [BorelSpace K]
     (μ : Measure K) [IsProbabilityMeasure μ]
-    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ = l b.1)
+    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ = l b.val)
     {f : K → ℝ} (hf_cont : Continuous f)
     (hf_aff : ∀ ⦃x y : K⦄ ⦃a b' : ℝ⦄ (ha : 0 ≤ a) (hb' : 0 ≤ b') (hab : a + b' = 1),
-      f ⟨a • x.1 + b' • y.1, hK_conv x.2 y.2 ha hb' hab⟩ = a * f x + b' * f y) :
+      f ⟨a • x.val + b' • y.val, hK_conv x.property y.property ha hb' hab⟩ = a * f x + b' * f y) :
     ∫ y : K, f y ∂μ = f b := by
   have hle₁ : f b ≤ ∫ y : K, f y ∂μ :=
     integral_le_of_continuous_convexOn hK_comp hK_conv μ hb hf_cont
@@ -594,7 +600,7 @@ theorem integral_eq_of_continuous_affine
   have hle₂ : (-f) b ≤ ∫ y : K, (-f) y ∂μ :=
     integral_le_of_continuous_convexOn hK_comp hK_conv μ hb hf_cont.neg
       (fun x y a b' ha hb' hab ↦ by
-        change -(f ⟨a • x.1 + b' • y.1, hK_conv x.2 y.2 ha hb' hab⟩) ≤
+        change -(f ⟨a • x.val + b' • y.val, hK_conv x.property y.property ha hb' hab⟩) ≤
           a * (-(f x)) + b' * (-(f y))
         rw [hf_aff ha hb' hab]
         linarith)
@@ -609,18 +615,19 @@ theorem integral_eq_of_continuous_convex_concave
     {K : Set E} (hK_comp : IsCompact K) (hK_conv : Convex ℝ K)
     [MeasurableSpace K] [BorelSpace K]
     (μ : Measure K) [IsProbabilityMeasure μ]
-    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂μ = l b.1)
+    {b : K} (hb : ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂μ = l b.val)
     {f : K → ℝ} (hf_cont : Continuous f)
     (hf_conv : ∀ ⦃x y : K⦄ ⦃a b' : ℝ⦄ (ha : 0 ≤ a) (hb' : 0 ≤ b') (hab : a + b' = 1),
-      f ⟨a • x.1 + b' • y.1, hK_conv x.2 y.2 ha hb' hab⟩ ≤ a * f x + b' * f y)
+      f ⟨a • x.val + b' • y.val, hK_conv x.property y.property ha hb' hab⟩ ≤ a * f x + b' * f y)
     (hf_conc : ∀ ⦃x y : K⦄ ⦃a b' : ℝ⦄ (ha : 0 ≤ a) (hb' : 0 ≤ b') (hab : a + b' = 1),
-      (-f) ⟨a • x.1 + b' • y.1, hK_conv x.2 y.2 ha hb' hab⟩ ≤ a * (-f) x + b' * (-f) y) :
+      (-f) ⟨a • x.val + b' • y.val, hK_conv x.property y.property ha hb' hab⟩ ≤
+        a * (-f) x + b' * (-f) y) :
     ∫ y : K, f y ∂μ = f b :=
   integral_eq_of_continuous_affine hK_comp hK_conv μ hb hf_cont
     (fun x y a b' ha hb' hab ↦ le_antisymm (hf_conv ha hb' hab)
       (by
         have h := @hf_conc x y a b' ha hb' hab
-        change -(f ⟨a • x.1 + b' • y.1, hK_conv x.2 y.2 ha hb' hab⟩) ≤
+        change -(f ⟨a • x.val + b' • y.val, hK_conv x.property y.property ha hb' hab⟩) ≤
           a * (-(f x)) + b' * (-(f y)) at h
         linarith))
 
@@ -642,14 +649,14 @@ private lemma convexOrder_map_dualProj {E : Type*} [AddCommGroup E] [Module ℝ 
     (μ ν : Measure K) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hcx : ∀ F : K → ℝ, Continuous F →
       (∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-        F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) →
+        F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y) →
       ∫ x : K, F x ∂μ ≤ ∫ x : K, F x ∂ν)
     (u : ℕ → StrongDual ℝ E) (N : ℕ) :
-    let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.1
+    let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.val
     ConvexOrder (μ.map πN) (ν.map πN) := by
   dsimp only
-  let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.1
-  have hπN_cont : Continuous πN := (dualProjCLM u N).continuous.comp continuous_subtype_val
+  let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.val
+  have hπN_cont : Continuous πN := (dualProjCLM u N).continuous.comp continuous_subtypeVal
   have hπN_meas : Measurable πN := hπN_cont.measurable
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have hint_id : ∀ η : Measure K, IsProbabilityMeasure η →
@@ -664,11 +671,13 @@ private lemma convexOrder_map_dualProj {E : Type*} [AddCommGroup E] [Module ℝ 
   let F : K → ℝ := fun x ↦ f (πN x)
   have hF_cont : Continuous F := hf_cont.comp hπN_cont
   have hF_conv : ∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y := by
+      F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y := by
     intro x y a b ha hb hab
-    have hlin : πN ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ = a • πN x + b • πN y := by
+    have hlin : πN ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ =
+        a • πN x + b • πN y := by
       simp [πN, map_add, map_smul]
-    change f (πN ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩) ≤ a * f (πN x) + b * f (πN y)
+    change f (πN ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩) ≤
+      a * f (πN x) + b * f (πN y)
     rw [hlin]
     exact hf_conv.2 (Set.mem_univ _) (Set.mem_univ _) ha hb hab
   rw [integral_map hπN_meas.aemeasurable hf_cont.aestronglyMeasurable,
@@ -723,9 +732,9 @@ private noncomputable def liftedMarkovKernel {E : Type*} [AddCommGroup E] [Modul
     [IsProbabilityMeasure ν] (u : ℕ → StrongDual ℝ E) (N : ℕ)
     (γ : Measure (EuclideanSpace ℝ (Fin N) × EuclideanSpace ℝ (Fin N)))
     (hγ : IsMartingaleCouplingMeasure γ
-      (μ.map fun x : K ↦ dualProjCLM u N x.1)
-      (ν.map fun y : K ↦ dualProjCLM u N y.1)) : Kernel K K :=
-  let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.1
+      (μ.map fun x : K ↦ dualProjCLM u N x.val)
+      (ν.map fun y : K ↦ dualProjCLM u N y.val)) : Kernel K K :=
+  let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.val
   let α : Measure (K × EuclideanSpace ℝ (Fin N)) := μ.map fun x ↦ (x, πN x)
   let β : Measure (EuclideanSpace ℝ (Fin N) × K) := ν.map fun y ↦ (πN y, y)
   have : IsProbabilityMeasure γ := hγ.isCoupling.isProbabilityMeasure
@@ -737,15 +746,15 @@ private lemma isMarkovKernel_and_coupling_liftedMarkovKernel {E : Type*} [AddCom
     [IsProbabilityMeasure ν] (u : ℕ → StrongDual ℝ E) (N : ℕ)
     {γ : Measure (EuclideanSpace ℝ (Fin N) × EuclideanSpace ℝ (Fin N))}
     (hγ : IsMartingaleCouplingMeasure γ
-      (μ.map fun x : K ↦ dualProjCLM u N x.1)
-      (ν.map fun y : K ↦ dualProjCLM u N y.1)) :
+      (μ.map fun x : K ↦ dualProjCLM u N x.val)
+      (ν.map fun y : K ↦ dualProjCLM u N y.val)) :
     IsMarkovKernel (liftedMarkovKernel μ ν u N γ hγ) ∧
       TauCeti.IsCoupling (μ ⊗ₘ liftedMarkovKernel μ ν u N γ hγ) μ ν := by
-  let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.1
+  let πN : K → EuclideanSpace ℝ (Fin N) := fun x ↦ dualProjCLM u N x.val
   let α : Measure (K × EuclideanSpace ℝ (Fin N)) := μ.map fun x ↦ (x, πN x)
   let β : Measure (EuclideanSpace ℝ (Fin N) × K) := ν.map fun y ↦ (πN y, y)
   have hπN_meas : Measurable πN :=
-    ((dualProjCLM u N).continuous.comp continuous_subtype_val).measurable
+    ((dualProjCLM u N).continuous.comp continuous_subtypeVal).measurable
   have hα : TauCeti.IsCoupling α μ (μ.map πN) :=
     TauCeti.isCoupling_map_prodMk_of_measurePreserving (MeasurePreserving.id μ)
       (hπN_meas.measurePreserving μ)
@@ -774,15 +783,15 @@ private lemma ae_integral_lifted_kernel_eq {E : Type*} [AddCommGroup E] [Module 
     (u : ℕ → StrongDual ℝ E) (N : ℕ)
     {γ : Measure (EuclideanSpace ℝ (Fin N) × EuclideanSpace ℝ (Fin N))}
     (hγ : IsMartingaleCouplingMeasure γ
-      (μ.map fun x : K ↦ dualProjCLM u N x.1)
-      (ν.map fun y : K ↦ dualProjCLM u N y.1))
+      (μ.map fun x : K ↦ dualProjCLM u N x.val)
+      (ν.map fun y : K ↦ dualProjCLM u N y.val))
     {j : ℕ} (hj : j < N) :
-    ∀ᵐ x ∂μ, ∫ y : K, u j y.1 ∂(liftedMarkovKernel μ ν u N γ hγ x) = u j x.1 := by
+    ∀ᵐ x ∂μ, ∫ y : K, u j y.val ∂(liftedMarkovKernel μ ν u N γ hγ x) = u j x.val := by
   let EN := EuclideanSpace ℝ (Fin N)
-  let πN : K → EN := fun x ↦ dualProjCLM u N x.1
+  let πN : K → EN := fun x ↦ dualProjCLM u N x.val
   let α : Measure (K × EN) := μ.map fun x ↦ (x, πN x)
   let β : Measure (EN × K) := ν.map fun y ↦ (πN y, y)
-  have hπN_cont : Continuous πN := (dualProjCLM u N).continuous.comp continuous_subtype_val
+  have hπN_cont : Continuous πN := (dualProjCLM u N).continuous.comp continuous_subtypeVal
   have hπN_meas : Measurable πN := hπN_cont.measurable
   have hα : TauCeti.IsCoupling α μ (μ.map πN) :=
     TauCeti.isCoupling_map_prodMk_of_measurePreserving (MeasurePreserving.id μ)
@@ -817,8 +826,8 @@ private lemma ae_integral_lifted_kernel_eq {E : Type*} [AddCommGroup E] [Module 
     rw [← hα.condKernel_comp] at hint
     exact Measure.ae_ae_of_ae_comp hint
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
-  let fj : K → ℝ := fun y ↦ u j y.1
-  have hfj_cont : Continuous fj := (u j).continuous.comp continuous_subtype_val
+  let fj : K → ℝ := fun y ↦ u j y.val
+  have hfj_cont : Continuous fj := (u j).continuous.comp continuous_subtypeVal
   let jN : Fin N := ⟨j, hj⟩
   let pj : EN →L[ℝ] ℝ := PiLp.proj 2 (fun _ : Fin N ↦ ℝ) jN
   filter_upwards [hae_α, hae_β'', hae_γ_mean, hae_γ_int] with x hxα hxβ hxγm hxγi
@@ -839,7 +848,7 @@ private lemma ae_integral_lifted_kernel_eq {E : Type*} [AddCommGroup E] [Module 
       filter_upwards [hzw] with w hwy
       have heq_w : ∀ᵐ y ∂(β.condKernel w), fj y = pj w := by
         filter_upwards [hwy] with y hy
-        change u j y.1 = w jN
+        change u j y.val = w jN
         rw [hy]
         rfl
       have hprob_β : IsProbabilityMeasure (β.condKernel w) :=
@@ -855,8 +864,8 @@ private lemma ae_integral_lifted_kernel_eq {E : Type*} [AddCommGroup E] [Module 
 private noncomputable def projBCF {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] (K : Set E) (u : ℕ → StrongDual ℝ E) (M : ℕ)
     (ψ : EuclideanSpace ℝ (Fin M) →ᵇ ℝ) : C(K, ℝ) where
-  toFun x := ψ (dualProjCLM u M x.1)
-  continuous_toFun := ψ.continuous.comp ((dualProjCLM u M).continuous.comp continuous_subtype_val)
+  toFun x := ψ (dualProjCLM u M x.val)
+  continuous_toFun := ψ.continuous.comp ((dualProjCLM u M).continuous.comp continuous_subtypeVal)
 
 private noncomputable def restrictEuclideanPiLp (M N : ℕ) (h : M ≤ N) :
     EuclideanSpace ℝ (Fin N) → EuclideanSpace ℝ (Fin M) :=
@@ -900,11 +909,11 @@ private noncomputable def projSubalgebra {E : Type*} [AddCommGroup E] [Module �
     · rw [abs_mul]
       exact mul_le_mul (ψ₁.norm_coe_le_norm _) (ψ₂.norm_coe_le_norm _)
         (abs_nonneg _) (norm_nonneg _)
-    · change ψ₁ (dualProjCLM u M₁ x.1) * ψ₂ (dualProjCLM u M₂ x.1) =
+    · change ψ₁ (dualProjCLM u M₁ x.val) * ψ₂ (dualProjCLM u M₂ x.val) =
         ψ₁ (restrictEuclideanPiLp M₁ (max M₁ M₂) (le_max_left M₁ M₂)
-          (dualProjCLM u (max M₁ M₂) x.1)) *
+          (dualProjCLM u (max M₁ M₂) x.val)) *
           ψ₂ (restrictEuclideanPiLp M₂ (max M₁ M₂) (le_max_right M₁ M₂)
-            (dualProjCLM u (max M₁ M₂) x.1))
+            (dualProjCLM u (max M₁ M₂) x.val))
       rw [restrictEuclideanPiLp_dualProjCLM, restrictEuclideanPiLp_dualProjCLM]
   one_mem' := ⟨0, 1, ContinuousMap.ext fun _ ↦ rfl⟩
   add_mem' := by
@@ -912,11 +921,11 @@ private noncomputable def projSubalgebra {E : Type*} [AddCommGroup E] [Module �
     refine ⟨max M₁ M₂, bcfCombine (· + ·) continuous_add (‖ψ₁‖ + ‖ψ₂‖)
       ψ₁ ψ₂ (fun v ↦ ?_), ContinuousMap.ext fun x ↦ ?_⟩
     · exact (abs_add_le _ _).trans (add_le_add (ψ₁.norm_coe_le_norm _) (ψ₂.norm_coe_le_norm _))
-    · change ψ₁ (dualProjCLM u M₁ x.1) + ψ₂ (dualProjCLM u M₂ x.1) =
+    · change ψ₁ (dualProjCLM u M₁ x.val) + ψ₂ (dualProjCLM u M₂ x.val) =
         ψ₁ (restrictEuclideanPiLp M₁ (max M₁ M₂) (le_max_left M₁ M₂)
-          (dualProjCLM u (max M₁ M₂) x.1)) +
+          (dualProjCLM u (max M₁ M₂) x.val)) +
           ψ₂ (restrictEuclideanPiLp M₂ (max M₁ M₂) (le_max_right M₁ M₂)
-            (dualProjCLM u (max M₁ M₂) x.1))
+            (dualProjCLM u (max M₁ M₂) x.val))
       rw [restrictEuclideanPiLp_dualProjCLM, restrictEuclideanPiLp_dualProjCLM]
   zero_mem' := ⟨0, 0, ContinuousMap.ext fun _ ↦ rfl⟩
   algebraMap_mem' r := ⟨0, BoundedContinuousFunction.const _ r, ContinuousMap.ext fun _ ↦ rfl⟩
@@ -927,7 +936,7 @@ private lemma separatesPoints_projSubalgebra {E : Type*} [AddCommGroup E] [Modul
     (hu_sep : ∀ x ∈ K, ∀ y ∈ K, x ≠ y → ∃ n : ℕ, u n x ≠ u n y) :
     (projSubalgebra K u).SeparatesPoints := by
   intro x y hxy
-  obtain ⟨k, hk⟩ := hu_sep x.1 x.2 y.1 y.2 (Subtype.coe_ne_coe.mpr hxy)
+  obtain ⟨k, hk⟩ := hu_sep x.val x.property y.val y.property (Subtype.coe_ne_coe.mpr hxy)
   let kM : Fin (k + 1) := ⟨k, Nat.lt_succ_self k⟩
   let ψ : EuclideanSpace ℝ (Fin (k + 1)) →ᵇ ℝ :=
     { toFun := fun z ↦ max (-1 : ℝ) (min (1 : ℝ) (z kM))
@@ -940,10 +949,10 @@ private lemma separatesPoints_projSubalgebra {E : Type*} [AddCommGroup E] [Modul
         rw [Real.dist_eq]
         exact (abs_sub _ _).trans (by linarith [hbd z, hbd w])⟩ }
   refine ⟨projBCF K u (k + 1) ψ, ⟨projBCF K u (k + 1) ψ, ⟨k + 1, ψ, rfl⟩, rfl⟩, ?_⟩
-  have hclamp : ∀ z : K, projBCF K u (k + 1) ψ z = u k z.1 := fun z ↦ by
-    have hz_bd : |u k z.1| ≤ 1 := hu_bound k z.1 z.2
+  have hclamp : ∀ z : K, projBCF K u (k + 1) ψ z = u k z.val := fun z ↦ by
+    have hz_bd : |u k z.val| ≤ 1 := hu_bound k z.val z.property
     rw [abs_le] at hz_bd
-    change max (-1 : ℝ) (min (1 : ℝ) (u k z.1)) = u k z.1
+    change max (-1 : ℝ) (min (1 : ℝ) (u k z.val)) = u k z.val
     rw [min_eq_right hz_bd.2, max_eq_right hz_bd.1]
   rw [hclamp x, hclamp y]
   exact hk
@@ -1032,7 +1041,7 @@ topological vector space `E`, and let `μ, ν : Measure K` be Borel probability 
 `∫ x : K, F x ∂μ ≤ ∫ x : K, F x ∂ν` for every continuous convex function `F : K → ℝ`.
 Then there exists a Markov kernel `κ : Kernel K K` (`IsMarkovKernel κ`) such that:
 1. `κ ∘ₘ μ = ν`, and
-2. `∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂(κ x) = l x.1`. -/
+2. `∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂(κ x) = l x.val`. -/
 theorem exists_markovKernel_barycenter_of_convexOrder
     {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [T2Space E]
     [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
@@ -1041,12 +1050,12 @@ theorem exists_markovKernel_barycenter_of_convexOrder
     (μ ν : Measure K) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hcx : ∀ F : K → ℝ, Continuous F →
       (∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-        F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) →
+        F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y) →
       ∫ x : K, F x ∂μ ≤ ∫ x : K, F x ∂ν) :
     ∃ κ : Kernel K K,
       IsMarkovKernel κ ∧
       κ ∘ₘ μ = ν ∧
-      ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂(κ x) = l x.1 := by
+      ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂(κ x) = l x.val := by
   classical
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have : Nonempty K := nonempty_of_isProbabilityMeasure μ
@@ -1058,12 +1067,12 @@ theorem exists_markovKernel_barycenter_of_convexOrder
   obtain ⟨u, hu_bound, hu_sep⟩ := Convex.exists_separating_strongDual_seq hK_comp
   have hγ_exists : ∀ N : ℕ, ∃ γ : Measure (EuclideanSpace ℝ (Fin N) × EuclideanSpace ℝ (Fin N)),
       IsMartingaleCouplingMeasure γ
-        (μ.map fun x : K ↦ dualProjCLM u N x.1)
-        (ν.map fun y : K ↦ dualProjCLM u N y.1) := fun N ↦
+        (μ.map fun x : K ↦ dualProjCLM u N x.val)
+        (ν.map fun y : K ↦ dualProjCLM u N y.val) := fun N ↦
     exists_isMartingaleCouplingMeasure_of_convexOrder
       (convexOrder_map_dualProj hK_comp hK_conv μ ν hcx u N)
   choose γ hγ using hγ_exists
-  let πN : ∀ N : ℕ, K → EuclideanSpace ℝ (Fin N) := fun N x ↦ dualProjCLM u N x.1
+  let πN : ∀ N : ℕ, K → EuclideanSpace ℝ (Fin N) := fun N x ↦ dualProjCLM u N x.val
   let κN : ℕ → Kernel K K := fun N ↦ liftedMarkovKernel μ ν u N (γ N) (hγ N)
   have hκN_prop : ∀ N : ℕ, IsMarkovKernel (κN N) ∧ TauCeti.IsCoupling (μ ⊗ₘ κN N) μ ν :=
     fun N ↦ isMarkovKernel_and_coupling_liftedMarkovKernel μ ν u N (hγ N)
@@ -1079,20 +1088,19 @@ theorem exists_markovKernel_barycenter_of_convexOrder
   obtain ⟨πLim, hπLimC, hπLim_clust⟩ := hC_comp.exists_mapClusterPt_of_frequently hmem.frequently
   obtain ⟨U, hUle, hUtend⟩ := mapClusterPt_iff_ultrafilter.mp hπLim_clust
   have hπLim_proj : ∀ (j M : ℕ) (ψ : EuclideanSpace ℝ (Fin M) →ᵇ ℝ),
-      ∫ p : K × K, ψ (πN M p.1) * (u j p.2.1 - u j p.1.1) ∂πLim.toMeasure = 0 := by
+      ∫ p : K × K, ψ (πN M p.1) * (u j p.2.val - u j p.1.val) ∂πLim.toMeasure = 0 := by
     intro j M ψ
     let G_cont : C(K × K, ℝ) :=
-      { toFun := fun p ↦ ψ (πN M p.1) * (u j p.2.1 - u j p.1.1)
+      { toFun := fun p ↦ ψ (πN M p.1) * (u j p.2.val - u j p.1.val)
         continuous_toFun :=
-          (ψ.continuous.comp (((dualProjCLM u M).continuous.comp continuous_subtype_val).comp
+          (ψ.continuous.comp (((dualProjCLM u M).continuous.comp continuous_subtypeVal).comp
             continuous_fst)).mul
-            (((u j).continuous.comp (continuous_subtype_val.comp continuous_snd)).sub
-              ((u j).continuous.comp (continuous_subtype_val.comp continuous_fst))) }
+            (((u j).continuous.comp (continuous_subtypeVal.comp continuous_snd)).sub
+              ((u j).continuous.comp (continuous_subtypeVal.comp continuous_fst))) }
     let G : (K × K) →ᵇ ℝ := BoundedContinuousFunction.mkOfCompact G_cont
     have htend_G : Tendsto (fun N : ℕ ↦ ∫ p : K × K, G p ∂(π_prob N).toMeasure) U
         (𝓝 (∫ p : K × K, G p ∂πLim.toMeasure)) :=
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction
-        G).continuousAt.tendsto.comp hUtend
+      (ProbabilityMeasure.continuous_integral G).continuousAt.tendsto.comp hUtend
     have hev_zero : ∀ᶠ N in U, ∫ p : K × K, G p ∂(π_prob N).toMeasure = 0 := by
       refine hUle (eventually_atTop.mpr ⟨j + 1, fun N hN ↦ ?_⟩)
       have : IsMarkovKernel (κN N) := (hκN_prop N).1
@@ -1100,29 +1108,29 @@ theorem exists_markovKernel_barycenter_of_convexOrder
       have hG_int : Integrable G (π_meas N) := G.integrable (π_meas N)
       change ∫ p : K × K, G p ∂(μ ⊗ₘ κN N) = 0
       rw [Measure.integral_compProd hG_int]
-      have hae_j : ∀ᵐ x ∂μ, ∫ y : K, u j y.1 ∂(κN N x) = u j x.1 :=
+      have hae_j : ∀ᵐ x ∂μ, ∫ y : K, u j y.val ∂(κN N x) = u j x.val :=
         ae_integral_lifted_kernel_eq hK_comp μ ν u N (hγ N) (Nat.succ_le_iff.mp hN)
       refine integral_eq_zero_of_ae ?_
       filter_upwards [hae_j] with x hx
       have hprob_x : IsProbabilityMeasure (κN N x) := IsMarkovKernel.isProbabilityMeasure x
-      have huj_int : Integrable (fun y : K ↦ u j y.1) (κN N x) :=
+      have huj_int : Integrable (fun y : K ↦ u j y.val) (κN N x) :=
         integrable_of_continuous_compactSpace (κN N x)
-          ((u j).continuous.comp continuous_subtype_val)
-      have hG_eq : ∀ p : K × K, G p = ψ (πN M p.1) * (u j p.2.1 - u j p.1.1) := fun _ ↦ rfl
+          ((u j).continuous.comp continuous_subtypeVal)
+      have hG_eq : ∀ p : K × K, G p = ψ (πN M p.1) * (u j p.2.val - u j p.1.val) := fun _ ↦ rfl
       simp_rw [hG_eq]
-      rw [integral_const_mul, integral_sub huj_int (integrable_const (u j x.1)), hx,
+      rw [integral_const_mul, integral_sub huj_int (integrable_const (u j x.val)), hx,
         integral_const, probReal_univ, one_smul, sub_self, mul_zero]
       rfl
     exact tendsto_nhds_unique htend_G
       (tendsto_const_nhds.congr' (hev_zero.mono fun _ h ↦ h.symm))
   have hπLim_cont : ∀ (j : ℕ) (f : C(K, ℝ)),
-      ∫ p : K × K, f p.1 * (u j p.2.1 - u j p.1.1) ∂πLim.toMeasure = 0 := by
+      ∫ p : K × K, f p.1 * (u j p.2.val - u j p.1.val) ∂πLim.toMeasure = 0 := by
     intro j f
     let H_cont : C(K × K, ℝ) :=
-      { toFun := fun p ↦ f p.1 * (u j p.2.1 - u j p.1.1)
+      { toFun := fun p ↦ f p.1 * (u j p.2.val - u j p.1.val)
         continuous_toFun := (f.continuous.comp continuous_fst).mul
-          (((u j).continuous.comp (continuous_subtype_val.comp continuous_snd)).sub
-            ((u j).continuous.comp (continuous_subtype_val.comp continuous_fst))) }
+          (((u j).continuous.comp (continuous_subtypeVal.comp continuous_snd)).sub
+            ((u j).continuous.comp (continuous_subtypeVal.comp continuous_fst))) }
     have : IsProbabilityMeasure πLim.toMeasure := πLim.prop
     have hH_int : Integrable H_cont πLim.toMeasure :=
       integrable_of_continuous_compactSpace πLim.toMeasure H_cont.continuous
@@ -1133,10 +1141,10 @@ theorem exists_markovKernel_barycenter_of_convexOrder
       ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints
         (projSubalgebra K u) hsep f (ε / 3) (by positivity)
     let G_cont : C(K × K, ℝ) :=
-      { toFun := fun p ↦ projBCF K u M ψ p.1 * (u j p.2.1 - u j p.1.1)
+      { toFun := fun p ↦ projBCF K u M ψ p.1 * (u j p.2.val - u j p.1.val)
         continuous_toFun := ((projBCF K u M ψ).continuous.comp continuous_fst).mul
-          (((u j).continuous.comp (continuous_subtype_val.comp continuous_snd)).sub
-            ((u j).continuous.comp (continuous_subtype_val.comp continuous_fst))) }
+          (((u j).continuous.comp (continuous_subtypeVal.comp continuous_snd)).sub
+            ((u j).continuous.comp (continuous_subtypeVal.comp continuous_fst))) }
     have hG_int : Integrable G_cont πLim.toMeasure :=
       integrable_of_continuous_compactSpace πLim.toMeasure G_cont.continuous
     have hG_zero : ∫ p : K × K, G_cont p ∂πLim.toMeasure = 0 := hπLim_proj j M ψ
@@ -1146,14 +1154,15 @@ theorem exists_markovKernel_barycenter_of_convexOrder
     refine abs_integral_le_integral_abs.trans ?_
     have hpt : ∀ p : K × K, |H_cont p - G_cont p| ≤ (ε / 3) * 2 := fun p ↦ by
       have hdiff : H_cont p - G_cont p =
-          (f p.1 - projBCF K u M ψ p.1) * (u j p.2.1 - u j p.1.1) := by
+          (f p.1 - projBCF K u M ψ p.1) * (u j p.2.val - u j p.1.val) := by
         dsimp only [H_cont, G_cont, ContinuousMap.coe_mk]
         ring
       have h1 : |f p.1 - projBCF K u M ψ p.1| ≤ ε / 3 := by
         rw [abs_sub_comm]
         exact (ContinuousMap.norm_coe_le_norm (projBCF K u M ψ - f) p.1).trans hgf.le
-      have h2 : |u j p.2.1 - u j p.1.1| ≤ 2 :=
-        (abs_sub _ _).trans (by linarith [hu_bound j p.1.1 p.1.2, hu_bound j p.2.1 p.2.2])
+      have h2 : |u j p.2.val - u j p.1.val| ≤ 2 :=
+        (abs_sub _ _).trans (by
+          linarith [hu_bound j p.1.val p.1.property, hu_bound j p.2.val p.2.property])
       rw [hdiff, abs_mul]
       exact mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
     have hmono : ∫ p : K × K, |H_cont p - G_cont p| ∂πLim.toMeasure ≤
@@ -1166,30 +1175,30 @@ theorem exists_markovKernel_barycenter_of_convexOrder
   have : IsProbabilityMeasure πLim.toMeasure := πLim.prop
   have hκ₀_markov : IsMarkovKernel κ₀ := inferInstance
   have hκ₀_comp : κ₀ ∘ₘ μ = ν := hπLimC.condKernel_comp
-  have hae_κ₀ : ∀ᵐ x ∂μ, ∀ j : ℕ, ∫ y : K, u j y.1 ∂(κ₀ x) = u j x.1 := by
+  have hae_κ₀ : ∀ᵐ x ∂μ, ∀ j : ℕ, ∫ y : K, u j y.val ∂(κ₀ x) = u j x.val := by
     rw [ae_all_iff]
     intro j
-    let φ : K → ℝ := fun x ↦ (∫ y : K, u j y.1 ∂(κ₀ x)) - u j x.1
-    have huj_cont : Continuous (fun y : K ↦ u j y.1) :=
-      (u j).continuous.comp continuous_subtype_val
+    let φ : K → ℝ := fun x ↦ (∫ y : K, u j y.val ∂(κ₀ x)) - u j x.val
+    have huj_cont : Continuous (fun y : K ↦ u j y.val) :=
+      (u j).continuous.comp continuous_subtypeVal
     have hφ_meas : Measurable φ :=
       (huj_cont.stronglyMeasurable.integral_kernel.measurable).sub huj_cont.measurable
     have hφ_int : Integrable φ μ := by
       refine Integrable.mono' (integrable_const (2 : ℝ)) hφ_meas.aestronglyMeasurable
         (ae_of_all μ fun x ↦ ?_)
       have hprob_x : IsProbabilityMeasure (κ₀ x) := IsMarkovKernel.isProbabilityMeasure x
-      have hint_x : Integrable (fun y : K ↦ u j y.1) (κ₀ x) :=
+      have hint_x : Integrable (fun y : K ↦ u j y.val) (κ₀ x) :=
         integrable_of_continuous_compactSpace (κ₀ x) huj_cont
-      have hbd1 : |∫ y : K, u j y.1 ∂(κ₀ x)| ≤ 1 := by
+      have hbd1 : |∫ y : K, u j y.val ∂(κ₀ x)| ≤ 1 := by
         refine abs_integral_le_integral_abs.trans ?_
-        have hle : ∫ y : K, |u j y.1| ∂(κ₀ x) ≤ ∫ _ : K, (1 : ℝ) ∂(κ₀ x) :=
-          integral_mono hint_x.abs (integrable_const 1) fun y ↦ hu_bound j y.1 y.2
+        have hle : ∫ y : K, |u j y.val| ∂(κ₀ x) ≤ ∫ _ : K, (1 : ℝ) ∂(κ₀ x) :=
+          integral_mono hint_x.abs (integrable_const 1) fun y ↦ hu_bound j y.val y.property
         simpa [integral_const, probReal_univ] using hle
       rw [Real.norm_eq_abs]
-      exact (abs_sub _ _).trans (by linarith [hu_bound j x.1 x.2])
+      exact (abs_sub _ _).trans (by linarith [hu_bound j x.val x.property])
     have hφ_zero : φ =ᵐ[μ] 0 := by
       refine ae_zero_of_forall_continuousMap_integral_mul_eq_zero μ hφ_meas hφ_int fun f ↦ ?_
-      let H : (K × K) → ℝ := fun p ↦ f p.1 * (u j p.2.1 - u j p.1.1)
+      let H : (K × K) → ℝ := fun p ↦ f p.1 * (u j p.2.val - u j p.1.val)
       have hH_cont : Continuous H := (f.continuous.comp continuous_fst).mul
         ((huj_cont.comp continuous_snd).sub (huj_cont.comp continuous_fst))
       have hH_int : Integrable H (μ ⊗ₘ κ₀) := by
@@ -1200,21 +1209,21 @@ theorem exists_markovKernel_barycenter_of_convexOrder
       rw [← h0]
       refine integral_congr_ae (ae_of_all μ fun x ↦ ?_)
       have hprob_x : IsProbabilityMeasure (κ₀ x) := IsMarkovKernel.isProbabilityMeasure x
-      have hint_x : Integrable (fun y : K ↦ u j y.1) (κ₀ x) :=
+      have hint_x : Integrable (fun y : K ↦ u j y.val) (κ₀ x) :=
         integrable_of_continuous_compactSpace (κ₀ x) huj_cont
       dsimp only [H, φ]
-      rw [integral_const_mul, integral_sub hint_x (integrable_const (u j x.1)),
+      rw [integral_const_mul, integral_sub hint_x (integrable_const (u j x.val)),
         integral_const, probReal_univ, one_smul]
     filter_upwards [hφ_zero] with x hx
     exact sub_eq_zero.mp hx
-  let G : Set K := { x : K | ∀ j : ℕ, ∫ y : K, u j y.1 ∂(κ₀ x) = u j x.1 }
+  let G : Set K := { x : K | ∀ j : ℕ, ∫ y : K, u j y.val ∂(κ₀ x) = u j x.val }
   have hG_meas : MeasurableSet G := by
-    have heq : G = ⋂ j : ℕ, { x : K | ∫ y : K, u j y.1 ∂(κ₀ x) = u j x.1 } := by
+    have heq : G = ⋂ j : ℕ, { x : K | ∫ y : K, u j y.val ∂(κ₀ x) = u j x.val } := by
       ext x; simp [G]
     rw [heq]
     refine MeasurableSet.iInter fun j ↦ ?_
-    have huj_cont : Continuous (fun y : K ↦ u j y.1) :=
-      (u j).continuous.comp continuous_subtype_val
+    have huj_cont : Continuous (fun y : K ↦ u j y.val) :=
+      (u j).continuous.comp continuous_subtypeVal
     exact measurableSet_eq_fun huj_cont.stronglyMeasurable.integral_kernel.measurable
       huj_cont.measurable
   let κ : Kernel K K := Kernel.piecewise hG_meas κ₀ Kernel.id
@@ -1232,7 +1241,7 @@ theorem exists_markovKernel_barycenter_of_convexOrder
       obtain ⟨b, hb⟩ := exists_mem_convex_integral_strongDual_eq hK_comp hK_conv (κ₀ x)
       have hbx : b = x := by
         by_contra hne
-        obtain ⟨j, hj⟩ := hu_sep b.1 b.2 x.1 x.2 (Subtype.coe_ne_coe.mpr hne)
+        obtain ⟨j, hj⟩ := hu_sep b.val b.property x.val x.property (Subtype.coe_ne_coe.mpr hne)
         exact hj ((hb (u j)).symm.trans (hx j))
       rw [hb l, hbx]
     · rw [Kernel.id_apply, integral_dirac]
@@ -1260,15 +1269,16 @@ theorem exists_markovKernel_affine_barycenter_of_convexOrder
     (μ ν : Measure K) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hcx : ∀ F : K → ℝ, Continuous F →
       (∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-        F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) →
+        F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y) →
       ∫ x : K, F x ∂μ ≤ ∫ x : K, F x ∂ν) :
     ∃ κ : Kernel K K,
       IsMarkovKernel κ ∧
       κ ∘ₘ μ = ν ∧
-      (∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂(κ x) = l x.1) ∧
+      (∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂(κ x) = l x.val) ∧
       (∀ x : K, ∀ f : K → ℝ, Continuous f →
         (∀ ⦃y₁ y₂ : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-          f ⟨a • y₁.1 + b • y₂.1, hK_conv y₁.2 y₂.2 ha hb hab⟩ = a * f y₁ + b * f y₂) →
+          f ⟨a • y₁.val + b • y₂.val, hK_conv y₁.property y₂.property ha hb hab⟩ =
+            a * f y₁ + b * f y₂) →
         ∫ y : K, f y ∂(κ x) = f x) := by
   obtain ⟨κ, hκ_markov, hκ_comp, hκ_bary⟩ :=
     exists_markovKernel_barycenter_of_convexOrder hK_comp hK_conv μ ν hcx
@@ -1285,16 +1295,16 @@ theorem exists_markovKernel_barycenter_of_convexOn
     [SecondCountableTopology K] [MeasurableSpace K] [BorelSpace K]
     (μ ν : Measure K) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hcx : ∀ F : E → ℝ, ContinuousOn F K → ConvexOn ℝ K F →
-      ∫ x : K, F x.1 ∂μ ≤ ∫ x : K, F x.1 ∂ν) :
+      ∫ x : K, F x.val ∂μ ≤ ∫ x : K, F x.val ∂ν) :
     ∃ κ : Kernel K K,
       IsMarkovKernel κ ∧
       κ ∘ₘ μ = ν ∧
-      ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂(κ x) = l x.1 := by
+      ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂(κ x) = l x.val := by
   classical
   refine exists_markovKernel_barycenter_of_convexOrder hK_comp hK_conv μ ν
     fun F hF_cont hF_conv ↦ ?_
   let F_amb : E → ℝ := fun x ↦ if hx : x ∈ K then F ⟨x, hx⟩ else 0
-  have hF_eq : ∀ x : K, F_amb x.1 = F x := fun x ↦ dite_eq_left x.2
+  have hF_eq : ∀ x : K, F_amb x.val = F x := fun x ↦ dite_eq_left x.property
   have hF_cont_amb : ContinuousOn F_amb K :=
     continuousOn_iff_continuous_domRestrict.mpr (hF_cont.congr fun x ↦ (hF_eq x).symm)
   have hF_conv_amb : ConvexOn ℝ K F_amb := by
@@ -1304,7 +1314,8 @@ theorem exists_markovKernel_barycenter_of_convexOn
   simpa only [hF_eq] using hcx F_amb hF_cont_amb hF_conv_amb
 
 /-- **Converse of Cartier–Fell–Meyer**: if `κ : Kernel K K` is a Markov kernel with `κ ∘ₘ μ = ν`
-and pointwise barycenter `∫ y : K, l y.1 ∂(κ x) = l x.1` for all `x : K` and `l : StrongDual ℝ E`,
+and pointwise barycenter `∫ y : K, l y.val ∂(κ x) = l x.val` for all `x : K` and
+`l : StrongDual ℝ E`,
 then `∫ x : K, F x ∂μ ≤ ∫ x : K, F x ∂ν` for every continuous convex `F : K → ℝ`. -/
 theorem convexOrder_of_markovKernel_barycenter
     {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [T2Space E]
@@ -1314,10 +1325,10 @@ theorem convexOrder_of_markovKernel_barycenter
     {μ ν : Measure K} [IsProbabilityMeasure μ]
     (κ : Kernel K K) [IsMarkovKernel κ]
     (hκ_comp : κ ∘ₘ μ = ν)
-    (hκ_bary : ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂(κ x) = l x.1)
+    (hκ_bary : ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂(κ x) = l x.val)
     {F : K → ℝ} (hF_cont : Continuous F)
     (hF_conv : ∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-      F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) :
+      F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y) :
     ∫ x : K, F x ∂μ ≤ ∫ x : K, F x ∂ν := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have hFμ : Integrable F μ := integrable_of_continuous_compactSpace μ hF_cont
@@ -1342,12 +1353,12 @@ theorem convexOrder_iff_exists_markovKernel_barycenter
     (μ ν : Measure K) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
     (∀ F : K → ℝ, Continuous F →
       (∀ ⦃x y : K⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-        F ⟨a • x.1 + b • y.1, hK_conv x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) →
+        F ⟨a • x.val + b • y.val, hK_conv x.property y.property ha hb hab⟩ ≤ a * F x + b * F y) →
       ∫ x : K, F x ∂μ ≤ ∫ x : K, F x ∂ν) ↔
     ∃ κ : Kernel K K,
       IsMarkovKernel κ ∧
       κ ∘ₘ μ = ν ∧
-      ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.1 ∂(κ x) = l x.1 :=
+      ∀ x : K, ∀ l : StrongDual ℝ E, ∫ y : K, l y.val ∂(κ x) = l x.val :=
   ⟨exists_markovKernel_barycenter_of_convexOrder hK_comp hK_conv μ ν,
    fun ⟨κ, _, hκ_comp, hκ_bary⟩ _ hF_cont hF_conv ↦
      convexOrder_of_markovKernel_barycenter hK_comp hK_conv κ hκ_comp hκ_bary hF_cont hF_conv⟩
@@ -1371,7 +1382,7 @@ theorem exists_ne_markovKernel_barycenter_unitInterval :
       ∃ κ : Kernel (Set.Icc (0 : ℝ) 1) (Set.Icc (0 : ℝ) 1),
         IsMarkovKernel κ ∧ κ ≠ Kernel.id ∧ κ ∘ₘ μ = ν ∧
         ∀ x : Set.Icc (0 : ℝ) 1, ∀ l : StrongDual ℝ ℝ,
-          ∫ y : Set.Icc (0 : ℝ) 1, l y.1 ∂(κ x) = l x.1 := by
+          ∫ y : Set.Icc (0 : ℝ) 1, l y.val ∂(κ x) = l x.val := by
   dsimp only
   let x₀ : Set.Icc (0 : ℝ) 1 := ⟨1 / 2, by norm_num⟩
   let a₀ : Set.Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
@@ -1389,7 +1400,8 @@ theorem exists_ne_markovKernel_barycenter_unitInterval :
     simp [μ, ν, Measure.dirac_apply' _ (measurableSet_singleton _), hxa, hxb] at hval
   have hcx : ∀ F : Set.Icc (0 : ℝ) 1 → ℝ, Continuous F →
       (∀ ⦃x y : Set.Icc (0 : ℝ) 1⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-        F ⟨a • x.1 + b • y.1, (convex_Icc (0 : ℝ) 1) x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) →
+        F ⟨a • x.val + b • y.val, (convex_Icc (0 : ℝ) 1) x.property y.property ha hb hab⟩ ≤
+          a * F x + b * F y) →
       ∫ x : Set.Icc (0 : ℝ) 1, F x ∂μ ≤ ∫ x : Set.Icc (0 : ℝ) 1, F x ∂ν := by
     intro F _ hF_conv
     have ha_int : Integrable F ((2 : ℝ≥0∞)⁻¹ • Measure.dirac a₀) :=
@@ -1400,8 +1412,8 @@ theorem exists_ne_markovKernel_barycenter_unitInterval :
       integral_smul_measure, integral_dirac, integral_dirac, smul_eq_mul, smul_eq_mul]
     have hhalf_toReal : ((2 : ℝ≥0∞)⁻¹).toReal = (1 / 2 : ℝ) := by norm_num
     rw [hhalf_toReal]
-    have hmid : (⟨(1 / 2 : ℝ) • a₀.1 + (1 / 2 : ℝ) • b₀.1,
-        (convex_Icc (0 : ℝ) 1) a₀.2 b₀.2 (by norm_num) (by norm_num) (by norm_num)⟩ :
+    have hmid : (⟨(1 / 2 : ℝ) • a₀.val + (1 / 2 : ℝ) • b₀.val,
+        (convex_Icc (0 : ℝ) 1) a₀.property b₀.property (by norm_num) (by norm_num) (by norm_num)⟩ :
         Set.Icc (0 : ℝ) 1) = x₀ := Subtype.ext (by norm_num [a₀, b₀, x₀])
     have hle := hF_conv (x := a₀) (y := b₀) (a := 1 / 2) (b := 1 / 2)
       (by norm_num) (by norm_num) (by norm_num)
@@ -1423,12 +1435,13 @@ theorem not_exists_markovKernel_barycenter_dirac_zero_one :
     let ν : Measure (Set.Icc (0 : ℝ) 1) := Measure.dirac ⟨1, by norm_num⟩
     ¬ (∀ F : Set.Icc (0 : ℝ) 1 → ℝ, Continuous F →
         (∀ ⦃x y : Set.Icc (0 : ℝ) 1⦄ ⦃a b : ℝ⦄ (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-          F ⟨a • x.1 + b • y.1, (convex_Icc (0 : ℝ) 1) x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y) →
+          F ⟨a • x.val + b • y.val, (convex_Icc (0 : ℝ) 1) x.property y.property ha hb hab⟩ ≤
+            a * F x + b * F y) →
         ∫ x : Set.Icc (0 : ℝ) 1, F x ∂μ ≤ ∫ x : Set.Icc (0 : ℝ) 1, F x ∂ν) ∧
       ¬ ∃ κ : Kernel (Set.Icc (0 : ℝ) 1) (Set.Icc (0 : ℝ) 1),
         IsMarkovKernel κ ∧ κ ∘ₘ μ = ν ∧
         ∀ x : Set.Icc (0 : ℝ) 1, ∀ l : StrongDual ℝ ℝ,
-          ∫ y : Set.Icc (0 : ℝ) 1, l y.1 ∂(κ x) = l x.1 := by
+          ∫ y : Set.Icc (0 : ℝ) 1, l y.val ∂(κ x) = l x.val := by
   dsimp only
   let a₀ : Set.Icc (0 : ℝ) 1 := ⟨0, by norm_num⟩
   let b₀ : Set.Icc (0 : ℝ) 1 := ⟨1, by norm_num⟩
@@ -1436,22 +1449,23 @@ theorem not_exists_markovKernel_barycenter_dirac_zero_one :
   let ν : Measure (Set.Icc (0 : ℝ) 1) := Measure.dirac b₀
   refine ⟨?_, ?_⟩
   · intro hcx
-    let F : Set.Icc (0 : ℝ) 1 → ℝ := fun x ↦ -x.1
+    let F : Set.Icc (0 : ℝ) 1 → ℝ := fun x ↦ -x.val
     have hF_conv : ∀ ⦃x y : Set.Icc (0 : ℝ) 1⦄ ⦃a b : ℝ⦄
         (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
-        F ⟨a • x.1 + b • y.1, (convex_Icc (0 : ℝ) 1) x.2 y.2 ha hb hab⟩ ≤ a * F x + b * F y := by
+        F ⟨a • x.val + b • y.val, (convex_Icc (0 : ℝ) 1) x.property y.property ha hb hab⟩ ≤
+          a * F x + b * F y := by
       intro x y a b _ _ _
-      change -(a * x.1 + b * y.1) ≤ a * (-x.1) + b * (-y.1)
+      change -(a * x.val + b * y.val) ≤ a * (-x.val) + b * (-y.val)
       linarith
-    have hle := hcx F continuous_subtype_val.neg hF_conv
+    have hle := hcx F continuous_subtypeVal.neg hF_conv
     have hle' : (0 : ℝ) ≤ -1 := by simpa [μ, ν, F, a₀, b₀] using hle
     linarith
   · rintro ⟨κ, _, hκ_comp, hκ_bary⟩
     let l : StrongDual ℝ ℝ := ContinuousLinearMap.id ℝ ℝ
-    have h1 : ∫ y : Set.Icc (0 : ℝ) 1, l y.1 ∂ν = (1 : ℝ) := by simp [ν, l, b₀]
+    have h1 : ∫ y : Set.Icc (0 : ℝ) 1, l y.val ∂ν = (1 : ℝ) := by simp [ν, l, b₀]
     have hcomp := integral_comp_continuous_of_markovKernel κ hκ_comp
-      (f := fun y : Set.Icc (0 : ℝ) 1 ↦ l y.1) (l.continuous.comp continuous_subtype_val)
-    have h2 : ∫ y : Set.Icc (0 : ℝ) 1, l y.1 ∂ν = (0 : ℝ) := by
+      (f := fun y : Set.Icc (0 : ℝ) 1 ↦ l y.val) (l.continuous.comp continuous_subtypeVal)
+    have h2 : ∫ y : Set.Icc (0 : ℝ) 1, l y.val ∂ν = (0 : ℝ) := by
       rw [hcomp]
       simp_rw [hκ_bary]
       simp [l]

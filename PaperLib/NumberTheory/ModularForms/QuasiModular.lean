@@ -2,7 +2,7 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 public import TauCeti.NumberTheory.ModularForms.FiniteDimensional
-public import TauCeti.NumberTheory.ModularForms.LevelOne.GradedRing
+public import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
 
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
@@ -248,11 +248,12 @@ def quasiModularDepthZeroEquiv (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :
     fun γ hγ τ ↦ by
       have hsl : (g : ℍ → ℂ) ∣[k] γ = g := g.slash_action_eq' _ ⟨γ, hγ, rfl⟩; simp [hsl]⟩
   invFun f :=
-    { toFun := f.1, holo' := by obtain ⟨F, hF⟩ := f.2; have h0 := hF.1 0; rwa [hF.apply_zero] at h0
+    { toFun := f.val, holo' := by
+        obtain ⟨F, hF⟩ := f.property; have h0 := hF.1 0; rwa [hF.apply_zero] at h0
       slash_action_eq' := by
-        rintro _ ⟨γ, hγ, rfl⟩; obtain ⟨F, hF⟩ := f.2; ext τ; have hτ := hF.2.2 γ hγ τ
+        rintro _ ⟨γ, hγ, rfl⟩; obtain ⟨F, hF⟩ := f.property; ext τ; have hτ := hF.2.2 γ hγ τ
         rwa [Fin.sum_univ_one, Fin.val_zero, pow_zero, mul_one, hF.apply_zero] at hτ
-      bdd_at_cusps' hc := by obtain ⟨F, hF⟩ := f.2; simpa [hF.apply_zero] using hF.2.1 0 hc }
+      bdd_at_cusps' hc := by obtain ⟨F, hF⟩ := f.property; simpa [hF.apply_zero] using hF.2.1 0 hc }
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_add' _ _ := by ext; rfl
@@ -266,13 +267,13 @@ def quasiModularDepthZeroEquiv (Γ : Subgroup SL(2, ℤ)) (k : ℤ) :
 /-- Underlying function of the inverse of `ModularForm.quasiModularDepthZeroEquiv`. -/
 @[simp] theorem quasiModularDepthZeroEquiv_symm_apply (Γ : Subgroup SL(2, ℤ)) (k : ℤ)
     (f : quasiModularSubmodule Γ k 0) :
-    ((quasiModularDepthZeroEquiv Γ k).symm f : ℍ → ℂ) = f.1 := (rfl)
+    ((quasiModularDepthZeroEquiv Γ k).symm f : ℍ → ℂ) = f.val := (rfl)
 
 /-- Depth-$0$ quasimodular forms coincide with modular forms in $M_k(\Gamma_{\mathbb{R}})$. -/
 theorem mem_quasiModularSubmodule_zero_iff {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ} :
     f ∈ quasiModularSubmodule Γ k 0 ↔ ∃ g : ModularForm (Γ.map (mapGL ℝ)) k, ⇑g = f :=
   ⟨fun hf ↦ ⟨(quasiModularDepthZeroEquiv Γ k).symm ⟨f, hf⟩, rfl⟩,
-    fun ⟨g, hg⟩ ↦ hg ▸ (quasiModularDepthZeroEquiv Γ k g).2⟩
+    fun ⟨g, hg⟩ ↦ hg ▸ (quasiModularDepthZeroEquiv Γ k g).property⟩
 
 private lemma sum_dite_lt_eq {α : Type*} [AddCommMonoid α] {r s : ℕ} (hrs : r ≤ s)
     (g : Fin (r + 1) → α) :
@@ -471,13 +472,13 @@ theorem lowerUpperProduct_mem {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
 /-- On any finite-index subgroup $\Gamma \le \mathrm{SL}_2(\mathbb{Z})$ and $\tau \in \mathbb{H}$,
 $\{\Lambda_\gamma(\tau) : \gamma \in \Gamma\}$ is infinite. -/
 theorem infinite_range_slAutomorphicDefect (Γ : Subgroup SL(2, ℤ)) [Γ.FiniteIndex] (τ : ℍ) :
-    (Set.range fun γ : Γ ↦ slAutomorphicDefect γ.1 τ).Infinite := by
+    (Set.range fun γ : Γ ↦ slAutomorphicDefect γ.val τ).Infinite := by
   obtain ⟨N, hN, hu, hl⟩ := exists_transvection_mem_of_finiteIndex Γ
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.pos_iff_ne_zero.mp hN)
   have hpi : (2 * (π : ℂ) * I)⁻¹ ≠ 0 := inv_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero
     (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) I_ne_zero)
   let φ : ℕ → Γ := fun n ↦ ⟨lowerUpperProduct N (n + 1 : ℤ) 0, lowerUpperProduct_mem hu hl _ _⟩
-  refine (Set.infinite_range_of_injective (f := fun n ↦ slAutomorphicDefect (φ n).1 τ) ?_).mono
+  refine (Set.infinite_range_of_injective (f := fun n ↦ slAutomorphicDefect (φ n).val τ) ?_).mono
     (by rintro _ ⟨n, rfl⟩; exact ⟨φ n, rfl⟩)
   intro m n hmn
   simp only [φ, slAutomorphicDefect_apply, mul_eq_mul_left_iff, hpi, or_false] at hmn
@@ -549,7 +550,7 @@ theorem mvPolynomial_eq_zero_of_forall_mem_eval_denom (Γ : Subgroup SL(2, ℤ))
     (by simpa using congrArg (fun p : ℂ[X] ↦ p.coeff j) (hQm m))
 
 private lemma polynomial_eq_zero_of_forall_defect {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
-    (τ : ℍ) (P : ℂ[X]) (hP : ∀ γ : Γ, P.eval (slAutomorphicDefect γ.1 τ) = 0) : P = 0 :=
+    (τ : ℍ) (P : ℂ[X]) (hP : ∀ γ : Γ, P.eval (slAutomorphicDefect γ.val τ) = 0) : P = 0 :=
   Polynomial.eq_zero_of_infinite_isRoot P
     ((infinite_range_slAutomorphicDefect Γ τ).mono (by rintro _ ⟨γ, rfl⟩; exact hP γ))
 
@@ -564,7 +565,8 @@ theorem IsQuasiModularWitness.unique {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex]
     (polynomial_eq_zero_of_forall_defect (Γ := Γ) τ P fun γ ↦ by
       rw [Polynomial.eval_finsetSum]
       simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
-        sub_mul, Finset.sum_sub_distrib, ← hF.2.2 γ.1 γ.2 τ, ← hG.2.2 γ.1 γ.2 τ, sub_self])
+        sub_mul, Finset.sum_sub_distrib, ← hF.2.2 γ.val γ.property τ, ← hG.2.2 γ.val γ.property τ,
+            sub_self])
   simp only [P, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
     mul_boole, Polynomial.coeff_zero] at hm
   rw [Finset.sum_eq_single m
@@ -587,18 +589,19 @@ theorem IsQuasiModularWitness.top_slash_invariant {Γ : Subgroup SL(2, ℤ)} [Γ
     (Polynomial.C (F m τ) * (Polynomial.C a * Polynomial.X + Polynomial.C b) ^ (m : ℕ) -
       Polynomial.C ((F m ∣[k - 2 * (m : ℤ)] γ₂) τ) * (Polynomial.C a * Polynomial.X) ^ (m : ℕ))
   have hP0 : P = 0 := polynomial_eq_zero_of_forall_defect (Γ := Γ) (γ₂ • τ) P fun γ₁ ↦ by
-    set x := slAutomorphicDefect γ₁.1 (γ₂ • τ) with hx_def; change P.eval x = 0
+    set x := slAutomorphicDefect γ₁.val (γ₂ • τ) with hx_def; change P.eval x = 0
     simp only [P, Polynomial.eval_finsetSum, Polynomial.eval_sub, Polynomial.eval_mul,
       Polynomial.eval_pow, Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_X,
       Finset.sum_sub_distrib]
-    have hlhs : ∑ m : Fin (p + 1), F m τ * (a * x + b) ^ (m : ℕ) = (f ∣[k] (γ₁.1 * γ₂)) τ := by
-      rw [hF.2.2 (γ₁.1 * γ₂) (Γ.mul_mem γ₁.2 hγ₂) τ]; refine Finset.sum_congr rfl fun m _ ↦ ?_
+    have hlhs : ∑ m : Fin (p + 1), F m τ * (a * x + b) ^ (m : ℕ) = (f ∣[k] (γ₁.val * γ₂)) τ := by
+      rw [hF.2.2 (γ₁.val * γ₂)
+          (Γ.mul_mem γ₁.property hγ₂) τ]; refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [slAutomorphicDefect_mul, Pi.add_apply, SL_slash_apply, ← ha_def, ← hb_def, ← hx_def,
         mul_comm x a]
     have hrhs : ∑ m : Fin (p + 1), (F m ∣[k - 2 * (m : ℤ)] γ₂) τ * (a * x) ^ (m : ℕ) =
-        ((f ∣[k] γ₁.1) ∣[k] γ₂) τ := by
-      rw [show f ∣[k] γ₁.1 = ∑ m : Fin (p + 1), F m * slAutomorphicDefect γ₁.1 ^ (m : ℕ) by
-        ext z; simpa using hF.2.2 γ₁.1 γ₁.2 z, SlashAction.sum_slash, Finset.sum_apply]
+        ((f ∣[k] γ₁.val) ∣[k] γ₂) τ := by
+      rw [show f ∣[k] γ₁.val = ∑ m : Fin (p + 1), F m * slAutomorphicDefect γ₁.val ^ (m : ℕ) by
+        ext z; simpa using hF.2.2 γ₁.val γ₁.property z, SlashAction.sum_slash, Finset.sum_apply]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       conv_rhs => rw [show k = (k - 2 * (m : ℤ)) + (m : ℕ) * (2 : ℤ) by ring,
         mul_slash_SL2, pow_slash_SL2]
@@ -834,11 +837,11 @@ theorem eq_zero_of_sum_mem_quasiModularSubmodule {Γ : Subgroup SL(2, ℤ)} [Γ.
     · simp only [Fin.val_zero, Nat.sub_zero, kFin, c_km, pow_zero, mul_one, ite_true] at hc
       simpa [kFin, (hF kFin).apply_zero] using hc
     · exact fun m _ hm0 ↦ ite_eq_right fun heq ↦ hm0 (Fin.ext ((he0 _ _).symm.trans
-        ((Finsupp.ext_iff.mp heq 0).trans (he0 _ _))))
+        ((Finsupp.ext_iff.mp heq.symm 0).trans (he0 _ _))))
     · simp
   · intro k _ hk_ne; refine Finset.sum_eq_zero fun m _ ↦ ite_eq_right fun heq ↦ hk_ne ?_
-    have h0 := (he0 _ _).symm.trans ((Finsupp.ext_iff.mp heq 0).trans (he0 _ _))
-    have h1 := (he1 _ _).symm.trans ((Finsupp.ext_iff.mp heq 1).trans (he1 _ _))
+    have h0 := (he0 _ _).symm.trans ((Finsupp.ext_iff.mp heq.symm 0).trans (he0 _ _))
+    have h1 := (he1 _ _).symm.trans ((Finsupp.ext_iff.mp heq.symm 1).trans (he1 _ _))
     rw [h0, Nat.sub_zero] at h1; exact Fin.ext (Nat.add_right_cancel h1)
   · simp
 
@@ -930,13 +933,13 @@ theorem evalE₂E₄E₆_injective : Function.Injective evalE₂E₄E₆ := by
     rw [Finset.sum_subset hsub (fun n _ hn ↦ by rw [DFinsupp.notMem_support_iff.mp hn]; rfl),
       Finset.sum_image fun _ _ _ _ hk ↦ Nat.cast_injective (sub_left_inj.mp hk)]; rfl
   have hf_zero := eq_zero_of_sum_mem_quasiModularSubmodule
-    (fun k _ ↦ (kanekoZagierEquiv ⊤ (k : ℤ) p (g k)).2) hsum_f
+    (fun k _ ↦ (kanekoZagierEquiv ⊤ (k : ℤ) p (g k)).property) hsum_f
   have hg_zero (k : ℕ) (hk : k ≤ K) : g k = 0 :=
     (kanekoZagierEquiv ⊤ (k : ℤ) p).injective (Subtype.ext (by simpa [f] using hf_zero k hk))
   refine AddMonoidAlgebra.ext_iff.mpr (DFunLike.ext _ _ fun j ↦ ?_); rw [Polynomial.coeff_zero]
   by_cases hj : j < p + 1
   · let jFin : Fin (p + 1) := ⟨j, hj⟩
-    apply TauCeti.ModularForm.evalE₄E₆_injective; rw [map_zero]; change x jFin = 0
+    apply evalE₄E₆_injective; rw [map_zero]; change x jFin = 0
     refine DFinsupp.ext fun n ↦ ?_; rw [DirectSum.zero_apply]
     by_cases hn : n ∈ (x jFin).support
     · have := hxj_nonneg jFin n hn

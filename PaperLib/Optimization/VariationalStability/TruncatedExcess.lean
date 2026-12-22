@@ -28,6 +28,11 @@ $\mathrm{exs}(C; \emptyset) = \infty$ for $C \neq \emptyset$.
 - `Metric.exists_edistExcess_ne_hausdorffEDist_witness`,
   `Metric.exists_truncHausdorffEDist_lt_top_hausdorffEDist_eq_top_witness`: `[Nontrivial]`
   asymmetry and unbounded-ray truncation witnesses on real normed spaces.
+
+## References
+
+* Johannes O. Royset, *Consistent approximations in composite optimization*, arXiv:2201.05250
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -73,11 +78,11 @@ theorem edistExcess_empty_right_of_nonempty {C : Set α} (hC : C.Nonempty) : edi
 /-- The excess of `C` over the empty set equals `⊤` if and only if `C` is nonempty. -/
 @[simp] theorem edistExcess_empty_right_eq_top_iff {C : Set α} :
     edistExcess C ∅ = ⊤ ↔ C.Nonempty :=
-  ⟨fun h ↦ nonempty_iff_ne_empty.2 fun hC ↦ by simp [hC] at h, edistExcess_empty_right_of_nonempty⟩
+  ⟨fun h ↦ ne_empty_iff_nonempty.1 fun hC ↦ by simp [hC] at h, edistExcess_empty_right_of_nonempty⟩
 
 /-- `edistExcess C D` equals the subtype supremum-infimum of pairwise extended distances. -/
 theorem edistExcess_eq_iSup_subtype (C D : Set α) :
-    edistExcess C D = ⨆ x : C, ⨅ y : D, edist x.1 y.1 := by
+    edistExcess C D = ⨆ x : C, ⨅ y : D, edist x.val y.val := by
   simp_rw [edistExcess_def, infEDist, iSup_subtype', iInf_subtype']
 
 /-- Upper-bound universal property of `Metric.edistExcess`. -/
@@ -181,7 +186,7 @@ theorem edistExcess_eq_iSup_ofReal_infDist (C : Set α) {D : Set α} (hD : D.Non
 theorem edistExcess_trichotomy (C D : Set α) :
     (C = ∅ ∧ edistExcess C D = 0) ∨ (C.Nonempty ∧ D = ∅ ∧ edistExcess C D = ⊤) ∨
       (C.Nonempty ∧ D.Nonempty ∧
-        edistExcess C D = ⨆ x : C, ENNReal.ofReal (infDist x.1 D)) := by
+        edistExcess C D = ⨆ x : C, ENNReal.ofReal (infDist x.val D)) := by
   rcases C.eq_empty_or_nonempty with rfl | hC
   · exact Or.inl ⟨rfl, edistExcess_empty_left D⟩
   · rcases D.eq_empty_or_nonempty with rfl | hD
@@ -199,7 +204,7 @@ theorem exists_edist_le_edistExcess [ProperSpace α] {C D : Set α} (hD : IsClos
     {x : α} (hx : x ∈ C) (hfin : edistExcess C D < ⊤) : ∃ y ∈ D, edist x y ≤ edistExcess C D := by
   have hx_lt : infEDist x D < ⊤ := (infEDist_le_edistExcess hx).trans_lt hfin
   obtain ⟨y, hyD, hyeq⟩ := exists_infEDist_eq_edist_of_isClosed hD
-    (nonempty_iff_ne_empty.2 (infEDist_eq_top_iff.not.1 hx_lt.ne)) x
+    (ne_empty_iff_nonempty.1 (infEDist_eq_top_iff.not.1 hx_lt.ne)) x
   exact ⟨y, hyD, hyeq ▸ infEDist_le_edistExcess hx⟩
 
 /-- Real-distance form of `exists_edist_le_edistExcess` in a proper pseudometric space. -/

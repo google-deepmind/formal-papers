@@ -8,7 +8,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecificLimits.Normed
 import TauCeti.RepresentationTheory.ClassicalGroups.Rational
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.Symmetric.TensorAction.GeneralLinear
 
 /-!
@@ -42,6 +42,12 @@ duality.
   `k`-fold Haar unitary Weingarten twirling and trace formulas.
 * `Matrix.weingarten_fin_three_two_witness`: concrete `d = Fin 3, k = 2` witness
   (`Wg(1) = 1 / 8`, `Wg(swap 0 1) = -1 / 24`, `IsUnit det`).
+
+## References
+
+* Wai-Keong Mok, Tobias Haug, Wen Wei Ho, John Preskill, *Nature is stingy: Universality of
+  Scrooge ensembles in quantum many-body systems*, arXiv:2601.00266 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -554,9 +560,9 @@ private lemma toMatrixAlgEquiv_permTensorAction {D k : ℕ} (σ : Equiv.Perm (Fi
   ext I J
   rw [LinearMap.toMatrixAlgEquiv_apply, TauCeti.permTensorAction_tensorPowerBasis,
     (TauCeti.tensorPowerBasis ℂ D k).repr_self, Finsupp.single_apply, replicaPerm_apply]
-  have hiff : ((fun r ↦ J (σ.symm r)) = I) ↔ ((fun r ↦ I (σ r)) = J) :=
-    ⟨fun h ↦ funext fun r ↦ by rw [← h]; simp, fun h ↦ funext fun r ↦ by rw [← h]; simp⟩
-  simp [hiff]
+  have hiff : (I = fun r ↦ J (σ.symm r)) ↔ ((fun r ↦ I (σ r)) = J) :=
+    ⟨fun h ↦ funext fun r ↦ by rw [h]; simp, fun h ↦ funext fun r ↦ by rw [← h]; simp⟩
+  exact if_congr hiff rfl rfl
 
 private lemma toMatrixAlgEquiv_tensorPowerRep {D k : ℕ} (g : GL (Fin D) ℂ) :
     LinearMap.toMatrixAlgEquiv (TauCeti.tensorPowerBasis ℂ D k)
@@ -625,7 +631,8 @@ theorem commute_forall_unitaryGroup_piKronecker_iff {k : ℕ} {X : Matrix (Fin k
       have hVm : Vm ∈ Matrix.unitaryGroup d ℂ := by
         rw [Matrix.mem_unitaryGroup_iff, star_eq_conjTranspose,
           show Vmᴴ = (U : Matrix _ _ ℂ)ᴴ.submatrix e e by ext i j; rfl,
-          submatrix_mul_equiv _ _ _ e, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem U.2]
+          submatrix_mul_equiv _ _ _ e, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem
+              U.property]
         ext i j; simp [Matrix.one_apply]
       let V : Matrix.unitaryGroup d ℂ := ⟨Vm, hVm⟩
       have hpi : (piKronecker (fun _ : Fin k ↦ (V : Matrix d d ℂ))).submatrix eK.symm eK.symm =
@@ -653,7 +660,7 @@ private lemma piKronecker_conjTranspose_mul_self_unitary (k : ℕ) (V : Matrix.u
         piKronecker (fun _ : Fin k ↦ (V : Matrix d d ℂ)) = 1 := by
   rw [piKronecker_conjTranspose, piKronecker_mul]
   have h1 : (fun _ : Fin k ↦ (V : Matrix d d ℂ)ᴴ * (V : Matrix d d ℂ)) = fun _ ↦ 1 := by
-    funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem V.2]
+    funext _; rw [← star_eq_conjTranspose, Unitary.star_mul_self_of_mem V.property]
   rw [h1, piKronecker_one]
 
 /-- For every `k`, `A`, and `V ∈ unitaryGroup d ℂ`, `haarTensorTwirl k A` commutes with `V^{⊗k}`. -/

@@ -46,6 +46,12 @@ leading large-argument asymptotics for `J_0`, `Y_0`, `H_0^{(1)}`, and `H_0^{(2)}
   `Complex.exists_norm_quarter_I_mul_hankelH2_zero_sub_le`.
 * `Complex.exists_norm_quarter_I_mul_hankelH2Int_zero_norm_sub_le`,
   `Complex.exists_norm_quarter_I_mul_hankelH2_zero_norm_sub_le`.
+
+## References
+
+* Won-Kwang Park, *Application and analysis of MUSIC algorithm for anomaly detection in
+  microwave imaging without a switching device*, arXiv:2306.14555 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

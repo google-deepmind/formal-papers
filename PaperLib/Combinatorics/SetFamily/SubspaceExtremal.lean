@@ -94,6 +94,8 @@ All public declarations live in `namespace PaperLib.Combinatorics.SetFamily`:
   Cambridge University Press (2015), doi:10.1017/cbo9781316414958.
 - F. Ihringer, *The chromatic number of the $q$-Kneser graph for large $q$*,
   Electron. J. Combin. **26** (2019), no. 1, Paper No. 1.15, doi:10.37236/7907.
+* Philipp Heering, *Cocliques in the Kneser graph on $(n-1,n)$-flags of PG$(2n,q)$*,
+  arXiv:2603.09769 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

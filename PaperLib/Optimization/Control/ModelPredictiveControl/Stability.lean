@@ -113,6 +113,9 @@ witnesses under standard Lean axioms:
   doi:10.1007/978-0-85729-501-9.
 - S. P. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   doi:10.1017/cbo9780511804441.
+* Candy Sonveaux, Morgane Dumont, Mirko Fiacchini, Mohamad Ajami, *An Age-Structured Vaccination
+  Strategy for Epidemic Containment: A Model Predictive Control Approach*, arXiv:2602.14758
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,7 +190,7 @@ theorem mpcRollout_one_of_pos (f : E → F → E) (x : E) {N : ℕ} (u : Fin N �
 /-- **Strict causality** of `PaperLib.Dynamics.mpcRollout`: step `k` depends only on `f` and
 controls `u i` at indices `i.1 < k`. -/
 theorem mpcRollout_congr {f₁ f₂ : E → F → E} {x : E} {N : ℕ} {u₁ u₂ : Fin N → F} {k : ℕ}
-    (hf : f₁ = f₂) (hu : ∀ i : Fin N, i.1 < k → u₁ i = u₂ i) :
+    (hf : f₁ = f₂) (hu : ∀ i : Fin N, i.val < k → u₁ i = u₂ i) :
     mpcRollout f₁ x u₁ k = mpcRollout f₂ x u₂ k := by
   subst hf
   induction k with
@@ -223,7 +226,7 @@ and step `k ≤ N`, `PaperLib.Dynamics.mpcRollout` on the `Fin N` truncation agr
 `PaperLib.Dynamics.stateRollout`. -/
 theorem mpcRollout_eq_stateRollout (f : E → F → E) (x : E) (N : ℕ) (u : ℕ → F) {k : ℕ}
     (hk : k ≤ N) :
-    mpcRollout f x (fun i : Fin N ↦ u i.1) k = stateRollout (fun _ ↦ f) x u k := by
+    mpcRollout f x (fun i : Fin N ↦ u i.val) k = stateRollout (fun _ ↦ f) x u k := by
   induction k with
   | zero => rfl
   | succ k ih =>
@@ -233,13 +236,13 @@ theorem mpcRollout_eq_stateRollout (f : E → F → E) (x : E) (N : ℕ) (u : �
 /-- Finite-horizon MPC objective functional
 `V_N(x, u) = (∑ k : Fin N, ℓ (mpcRollout f x u k.1) (u k)) + Vf (mpcRollout f x u N)`. -/
 def mpcCost (f : E → F → E) (ℓ : E → F → ℝ) (Vf : E → ℝ) (N : ℕ) (x : E) (u : Fin N → F) : ℝ :=
-  (∑ k : Fin N, ℓ (mpcRollout f x u k.1) (u k)) + Vf (mpcRollout f x u N)
+  (∑ k : Fin N, ℓ (mpcRollout f x u k.val) (u k)) + Vf (mpcRollout f x u N)
 
 /-- Definitional equality for `PaperLib.Dynamics.mpcCost`. -/
 theorem mpcCost_def (f : E → F → E) (ℓ : E → F → ℝ) (Vf : E → ℝ) (N : ℕ) (x : E)
     (u : Fin N → F) :
     mpcCost f ℓ Vf N x u =
-      (∑ k : Fin N, ℓ (mpcRollout f x u k.1) (u k)) + Vf (mpcRollout f x u N) := by rfl
+      (∑ k : Fin N, ℓ (mpcRollout f x u k.val) (u k)) + Vf (mpcRollout f x u N) := by rfl
 
 /-- On horizon `N = 0`, `PaperLib.Dynamics.mpcCost` reduces to the terminal penalty `Vf x`. -/
 @[simp, grind =]
@@ -266,19 +269,19 @@ theorem mpcCost_one (f : E → F → E) (ℓ : E → F → ℝ) (Vf : E → ℝ)
 satisfying `(mpcRollout f x u k.1, u k) ∈ Z` for all `k : Fin N` and `mpcRollout f x u N ∈ Xf`. -/
 def mpcFeasibleControls (f : E → F → E) (Z : Set (E × F)) (Xf : Set E) (N : ℕ) (x : E) :
     Set (Fin N → F) :=
-  {u | (∀ k : Fin N, (mpcRollout f x u k.1, u k) ∈ Z) ∧ mpcRollout f x u N ∈ Xf}
+  {u | (∀ k : Fin N, (mpcRollout f x u k.val, u k) ∈ Z) ∧ mpcRollout f x u N ∈ Xf}
 
 /-- Definitional equality for `PaperLib.Dynamics.mpcFeasibleControls`. -/
 theorem mpcFeasibleControls_def (f : E → F → E) (Z : Set (E × F)) (Xf : Set E) (N : ℕ) (x : E) :
     mpcFeasibleControls f Z Xf N x =
-      {u | (∀ k : Fin N, (mpcRollout f x u k.1, u k) ∈ Z) ∧ mpcRollout f x u N ∈ Xf} := by rfl
+      {u | (∀ k : Fin N, (mpcRollout f x u k.val, u k) ∈ Z) ∧ mpcRollout f x u N ∈ Xf} := by rfl
 
 /-- Membership characterization for `PaperLib.Dynamics.mpcFeasibleControls`. -/
 @[grind =]
 theorem mem_mpcFeasibleControls_iff {f : E → F → E} {Z : Set (E × F)} {Xf : Set E} {N : ℕ}
     {x : E} {u : Fin N → F} :
     u ∈ mpcFeasibleControls f Z Xf N x ↔
-      (∀ k : Fin N, (mpcRollout f x u k.1, u k) ∈ Z) ∧ mpcRollout f x u N ∈ Xf := Iff.rfl
+      (∀ k : Fin N, (mpcRollout f x u k.val, u k) ∈ Z) ∧ mpcRollout f x u N ∈ Xf := Iff.rfl
 
 /-- Nonnegativity of `PaperLib.Dynamics.mpcCost` on `PaperLib.Dynamics.mpcFeasibleControls` when
 `ℓ ≥ 0` on `Z` and `Vf ≥ 0` on `Xf`. -/
@@ -296,8 +299,8 @@ theorem stage_zero_le_mpcCost_of_mem {f : E → F → E} {ℓ : E → F → ℝ}
     (hN : 1 ≤ N) (hℓ : ∀ p ∈ Z, 0 ≤ ℓ p.1 p.2) (hVf : ∀ z ∈ Xf, 0 ≤ Vf z)
     (hu : u ∈ mpcFeasibleControls f Z Xf N x) :
     ℓ x (u ⟨0, hN⟩) ≤ mpcCost f ℓ Vf N x u := by
-  have h0 : ℓ (mpcRollout f x u (⟨0, hN⟩ : Fin N).1) (u ⟨0, hN⟩) ≤
-      ∑ k : Fin N, ℓ (mpcRollout f x u k.1) (u k) :=
+  have h0 : ℓ (mpcRollout f x u (⟨0, hN⟩ : Fin N).val) (u ⟨0, hN⟩) ≤
+      ∑ k : Fin N, ℓ (mpcRollout f x u k.val) (u k) :=
     Finset.single_le_sum (fun k _ ↦ hℓ _ (hu.1 k)) (Finset.mem_univ ⟨0, hN⟩)
   have hterm : 0 ≤ Vf (mpcRollout f x u N) := hVf _ hu.2
   simp only [mpcRollout_zero] at h0
@@ -486,7 +489,7 @@ private lemma isCompact_inter_preimage_of_continuousOn {α β : Type*} [Topologi
 
 private def mpcTruncFeasible {E F : Type*} (f : E → F → E) (U : Set F) (Z : Set (E × F))
     (N : ℕ) (x : E) (m : ℕ) : Set (Fin N → F) :=
-  {u | (∀ i : Fin N, u i ∈ U) ∧ ∀ k : Fin N, k.1 < m → (mpcRollout f x u k.1, u k) ∈ Z}
+  {u | (∀ i : Fin N, u i ∈ U) ∧ ∀ k : Fin N, k.val < m → (mpcRollout f x u k.val, u k) ∈ Z}
 
 private lemma isCompact_and_continuousOn_mpcTruncFeasible {E F : Type*} [TopologicalSpace E]
     [TopologicalSpace F] {f : E → F → E} {U : Set F} {Z : Set (E × F)}
@@ -588,15 +591,15 @@ theorem continuousOn_mpcCost {f : E → F → E} {ℓ : E → F → ℝ} {Vf : E
     (hℓ : ContinuousOn (Function.uncurry ℓ) Z) (hVf : ContinuousOn Vf Xf) (N : ℕ) (x : E) :
     ContinuousOn (mpcCost f ℓ Vf N x) (mpcFeasibleControls f Z Xf N x) := by
   classical
-  have hstage : ∀ k : Fin N, ContinuousOn (fun u : Fin N → F ↦ ℓ (mpcRollout f x u k.1) (u k))
+  have hstage : ∀ k : Fin N, ContinuousOn (fun u : Fin N → F ↦ ℓ (mpcRollout f x u k.val) (u k))
       (mpcFeasibleControls f Z Xf N x) := fun k ↦ by
-    have hpair : ContinuousOn (fun u : Fin N → F ↦ (mpcRollout f x u k.1, u k))
+    have hpair : ContinuousOn (fun u : Fin N → F ↦ (mpcRollout f x u k.val, u k))
         (mpcFeasibleControls f Z Xf N x) :=
-      (continuousOn_mpcRollout hU hZ_closed hZU hf N x k.1).prodMk
+      (continuousOn_mpcRollout hU hZ_closed hZU hf N x k.val).prodMk
         (continuous_apply k).continuousOn
     exact hℓ.comp hpair fun u hu ↦ hu.1 k
   have hsum : ∀ s : Finset (Fin N),
-      ContinuousOn (fun u : Fin N → F ↦ ∑ k ∈ s, ℓ (mpcRollout f x u k.1) (u k))
+      ContinuousOn (fun u : Fin N → F ↦ ∑ k ∈ s, ℓ (mpcRollout f x u k.val) (u k))
         (mpcFeasibleControls f Z Xf N x) := fun s ↦ by
     induction s using Finset.induction_on with
     | empty => simpa using continuousOn_const
@@ -657,23 +660,23 @@ variable {E F : Type*}
 `u : Fin N → F` left by one step (`k ↦ u ⟨k.1 + 1, hk⟩` for `k.1 + 1 < N`) and appending terminal
 control `uf : F` at the final stage `N - 1`. -/
 def mpcShiftSeq {N : ℕ} (u : Fin N → F) (uf : F) (k : Fin N) : F :=
-  if hk : k.1 + 1 < N then u ⟨k.1 + 1, hk⟩ else uf
+  if hk : k.val + 1 < N then u ⟨k.val + 1, hk⟩ else uf
 
 /-- Definitional equality for `PaperLib.Dynamics.mpcShiftSeq`. -/
 theorem mpcShiftSeq_def {N : ℕ} (u : Fin N → F) (uf : F) (k : Fin N) :
-    mpcShiftSeq u uf k = if hk : k.1 + 1 < N then u ⟨k.1 + 1, hk⟩ else uf := by rfl
+    mpcShiftSeq u uf k = if hk : k.val + 1 < N then u ⟨k.val + 1, hk⟩ else uf := by rfl
 
 /-- On interior stages `k.1 + 1 < N`, `PaperLib.Dynamics.mpcShiftSeq u uf k` equals
 `u ⟨k.1 + 1, hk⟩`. -/
 theorem mpcShiftSeq_of_succ_lt {N : ℕ} (u : Fin N → F) (uf : F) {k : Fin N}
-    (hk : k.1 + 1 < N) :
-    mpcShiftSeq u uf k = u ⟨k.1 + 1, hk⟩ := by
+    (hk : k.val + 1 < N) :
+    mpcShiftSeq u uf k = u ⟨k.val + 1, hk⟩ := by
   simp [mpcShiftSeq, hk]
 
 /-- When `N ≤ k.1 + 1` (i.e. `k.1 = N - 1`), `PaperLib.Dynamics.mpcShiftSeq u uf k` equals `uf`. -/
-theorem mpcShiftSeq_of_ge {N : ℕ} (u : Fin N → F) (uf : F) {k : Fin N} (hk : N ≤ k.1 + 1) :
+theorem mpcShiftSeq_of_ge {N : ℕ} (u : Fin N → F) (uf : F) {k : Fin N} (hk : N ≤ k.val + 1) :
     mpcShiftSeq u uf k = uf := by
-  have hnot : ¬ k.1 + 1 < N := not_lt.mpr hk
+  have hnot : ¬ k.val + 1 < N := not_lt.mpr hk
   simp [mpcShiftSeq, hnot]
 
 /-- At the final stage `Fin.last M`, `PaperLib.Dynamics.mpcShiftSeq u uf (Fin.last M) = uf`. -/
@@ -724,11 +727,11 @@ theorem mpcCost_mpcShiftSeq_sub (f : E → F → E) (ℓ : E → F → ℝ) (Vf 
         mpcRollout f (f x (u₀ ⟨0, hN⟩)) (mpcShiftSeq u₀ uf) M = mpcRollout f x u₀ (M + 1) :=
       mpcRollout_mpcShiftSeq_eq f x hN u₀ uf le_rfl
     have hsum_eq :
-        (∑ i : Fin M, ℓ (mpcRollout f (f x (u₀ ⟨0, hN⟩)) (mpcShiftSeq u₀ uf) i.castSucc.1)
+        (∑ i : Fin M, ℓ (mpcRollout f (f x (u₀ ⟨0, hN⟩)) (mpcShiftSeq u₀ uf) i.castSucc.val)
           (mpcShiftSeq u₀ uf i.castSucc)) =
-        ∑ i : Fin M, ℓ (mpcRollout f x u₀ i.succ.1) (u₀ i.succ) := by
+        ∑ i : Fin M, ℓ (mpcRollout f x u₀ i.succ.val) (u₀ i.succ) := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      have hi_succ : i.castSucc.1 + 1 < M + 1 := by
+      have hi_succ : i.castSucc.val + 1 < M + 1 := by
         rw [Fin.val_castSucc]
         exact Nat.succ_lt_succ i.isLt
       rw [Fin.val_castSucc, Fin.val_succ,
@@ -751,10 +754,10 @@ theorem mpcShiftSeq_mem_mpcFeasibleControls {f : E → F → E} {Z : Set (E × F
     mpcShiftSeq u₀ uf ∈ mpcFeasibleControls f Z Xf N (f x (u₀ ⟨0, hN⟩)) := by
   refine ⟨fun k ↦ ?_, ?_⟩
   · rw [mpcRollout_mpcShiftSeq_eq f x hN u₀ uf k.isLt]
-    by_cases hk : k.1 + 1 < N
+    by_cases hk : k.val + 1 < N
     · rw [mpcShiftSeq_of_succ_lt u₀ uf hk]
-      exact hu₀.1 ⟨k.1 + 1, hk⟩
-    · have heq : k.1 + 1 = N := by omega
+      exact hu₀.1 ⟨k.val + 1, hk⟩
+    · have heq : k.val + 1 = N := by omega
       rw [mpcShiftSeq_of_ge u₀ uf (not_lt.mp hk), heq]
       exact hZ_uf
   · rw [mpcRollout_mpcShiftSeq_horizon f x hN u₀ uf]

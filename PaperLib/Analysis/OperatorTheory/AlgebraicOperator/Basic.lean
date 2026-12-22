@@ -49,6 +49,8 @@ All results are proved under standard Lean axioms.
 
 - W. Rudin, *Functional Analysis*, 2nd ed., McGraw-Hill, New York, 1991.
 - J. B. Conway, *A Course in Functional Analysis*, 2nd ed., Springer-Verlag, New York, 1990.
+* Zenon Jan Jablonski, Il Bong Jung, Jan Stochel, *Criteria for algebraic operators to be
+  unitary*, arXiv:2404.08386 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -109,7 +111,7 @@ theorem symm_mapsTo_of_isInternal (hM : DirectSum.IsInternal ℳ) (e : M ≃ₗ[
   have hsymm : e.symm x = (y : M) := by
     rw [← hy', LinearEquiv.symm_apply_apply]
   rw [hsymm]
-  exact y.2
+  exact y.property
 
 /-- If a linear automorphism `e` preserves every summand of an internal direct sum, then
 `Submodule.map e.symm.toLinearMap (ℳ i) = ℳ i` for every summand `i`. -/
@@ -379,7 +381,7 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
     let S := (minpoly ℂ T).roots.toFinset
     let mult := fun z : ℂ ↦ (minpoly ℂ T).rootMultiplicity z
     let H_sub : S → Submodule ℂ E :=
-      fun z ↦ _root_.LinearMap.ker (((T : Module.End ℂ E) - z.1 • 1) ^ (mult z.1))
+      fun z ↦ _root_.LinearMap.ker (((T : Module.End ℂ E) - z.val • 1) ^ (mult z.val))
     0 < (minpoly ℂ T).natDegree ∧
       S.Nonempty ∧
       ∑ z ∈ S, mult z = (minpoly ℂ T).natDegree ∧
@@ -387,9 +389,9 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
       (∀ z : S, IsClosed (H_sub z : Set E) ∧ H_sub z ≠ ⊥) ∧
       DirectSum.IsInternal H_sub ∧
       ∃ (hinv : ∀ z : S, ∀ x ∈ H_sub z, T x ∈ H_sub z),
-        (∀ z : S, (T.restrict (hinv z) - z.1 • 1) ^ (mult z.1) = 0) ∧
+        (∀ z : S, (T.restrict (hinv z) - z.val • 1) ^ (mult z.val) = 0) ∧
         spectrum ℂ T = (S : Set ℂ) ∧
-        (∀ z : S, spectrum ℂ (T.restrict (hinv z)) = {z.1}) ∧
+        (∀ z : S, spectrum ℂ (T.restrict (hinv z)) = {z.val}) ∧
         ∃ c : ℝ, 0 < c ∧ ∀ (h : ∀ z : S, H_sub z) (z : S),
           ‖(h z : E)‖ ≤ c * ‖∑ w : S, (h w : E)‖ := by
   classical
@@ -398,7 +400,7 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
   set S : Finset ℂ := p.roots.toFinset
   set mult : ℂ → ℕ := fun z ↦ p.rootMultiplicity z
   set H_sub : S → Submodule ℂ E :=
-    fun z ↦ _root_.LinearMap.ker (((T : Module.End ℂ E) - z.1 • 1) ^ (mult z.1))
+    fun z ↦ _root_.LinearMap.ker (((T : Module.End ℂ E) - z.val • 1) ^ (mult z.val))
   have hint : IsIntegral ℂ T := isAlgebraic_iff_isIntegral.mp hT
   have hp_monic : p.Monic := minpoly.monic hint
   have hp_ne : p ≠ 0 := hp_monic.ne_zero
@@ -420,7 +422,7 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
   have hmult_pos : ∀ z ∈ S, 1 ≤ mult z := fun z hz ↦ by
     rw [Multiset.mem_toFinset] at hz
     exact (Polynomial.rootMultiplicity_pos hp_ne).mpr (Polynomial.mem_roots'.mp hz).2
-  have hp_prod : p = ∏ z : S, (X - C z.1) ^ (mult z.1) := by
+  have hp_prod : p = ∏ z : S, (X - C z.val) ^ (mult z.val) := by
     have heq := hp_splits.eq_prod_roots_of_monic hp_monic
     rw [Finset.prod_multiset_map_count] at heq
     have hcount : ∏ m ∈ S, (X - C m) ^ p.roots.count m =
@@ -428,9 +430,9 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
       Finset.prod_congr rfl fun m _ ↦ by rw [Polynomial.count_roots]
     rw [hcount, ← Finset.prod_coe_sort S] at heq
     exact heq
-  let q : S → ℂ[X] := fun z ↦ (X - C z.1) ^ (mult z.1)
+  let q : S → ℂ[X] := fun z ↦ (X - C z.val) ^ (mult z.val)
   have hcop : (Set.univ : Set S).Pairwise (IsCoprime on q) := fun z₁ _ z₂ _ hne ↦ by
-    have hz_ne : z₁.1 ≠ z₂.1 := fun h ↦ hne (Subtype.ext h)
+    have hz_ne : z₁.val ≠ z₂.val := fun h ↦ hne (Subtype.ext h)
     exact (Polynomial.isCoprime_X_sub_C_of_isUnit_sub (sub_ne_zero.mpr hz_ne).isUnit).pow
   let TEnd : Module.End ℂ E := T.toLinearMap
   have htor_all : Module.IsTorsionBy ℂ[X] (Module.AEval' TEnd) (∏ z ∈ Finset.univ, q z) := by
@@ -444,12 +446,12 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
     (S := (Finset.univ : Finset S)) (q := q) (by simpa using hcop) htor_all
   let eAlg : E ≃ₗ[ℂ] Module.AEval' TEnd := Module.AEval'.of TEnd
   have hpow_aeval : ∀ z : S,
-      Polynomial.aeval TEnd (q z) = (TEnd - z.1 • 1) ^ (mult z.1) := fun z ↦ by
+      Polynomial.aeval TEnd (q z) = (TEnd - z.val • 1) ^ (mult z.val) := fun z ↦ by
     simp [q, Algebra.algebraMap_eq_smul_one]
   have hmem_iff : ∀ z : S, ∀ x : E,
       x ∈ H_sub z ↔ eAlg x ∈ Submodule.torsionBy ℂ[X] (Module.AEval' TEnd) (q z) := by
     intro z x
-    change ((TEnd - z.1 • 1) ^ (mult z.1)) x = 0 ↔ q z • eAlg x = 0
+    change ((TEnd - z.val • 1) ^ (mult z.val)) x = 0 ↔ q z • eAlg x = 0
     rw [← hpow_aeval z, ← Module.AEval.of_aeval_smul]
     exact ⟨fun h ↦ by simp [h], fun h ↦ by
       simpa [eAlg] using congrArg eAlg.symm h⟩
@@ -466,29 +468,29 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
     intro z
     constructor
     · have hker : (H_sub z : Set E) =
-          (((T - z.1 • (1 : E →L[ℂ] E)) ^ (mult z.1)).ker : Set E) := by
+          (((T - z.val • (1 : E →L[ℂ] E)) ^ (mult z.val)).ker : Set E) := by
         ext x
-        change (((T : Module.End ℂ E) - z.1 • 1) ^ (mult z.1)) x = 0 ↔ _
-        have hlin : (((T - z.1 • (1 : E →L[ℂ] E)) ^ (mult z.1) : E →L[ℂ] E) : Module.End ℂ E) =
-            ((T : Module.End ℂ E) - z.1 • 1) ^ (mult z.1) := by
+        change (((T : Module.End ℂ E) - z.val • 1) ^ (mult z.val)) x = 0 ↔ _
+        have hlin : (((T - z.val • (1 : E →L[ℂ] E)) ^ (mult z.val) : E →L[ℂ] E) : Module.End ℂ E) =
+            ((T : Module.End ℂ E) - z.val • 1) ^ (mult z.val) := by
           ext y
-          induction mult z.1 generalizing y with
+          induction mult z.val generalizing y with
           | zero => simp
           | succ k ih =>
             simp only [pow_succ']
-            change (T - z.1 • (1 : E →L[ℂ] E))
-                ((((T - z.1 • (1 : E →L[ℂ] E)) ^ k : E →L[ℂ] E) : Module.End ℂ E) y) =
-              ((T : Module.End ℂ E) - z.1 • 1) (((((T : Module.End ℂ E) - z.1 • 1) ^ k) y))
+            change (T - z.val • (1 : E →L[ℂ] E))
+                ((((T - z.val • (1 : E →L[ℂ] E)) ^ k : E →L[ℂ] E) : Module.End ℂ E) y) =
+              ((T : Module.End ℂ E) - z.val • 1) (((((T : Module.End ℂ E) - z.val • 1) ^ k) y))
             rw [ih]
             simp
         rw [← hlin]
         rfl
       rw [hker]
-      exact ((T - z.1 • (1 : E →L[ℂ] E)) ^ (mult z.1)).isClosed_ker
+      exact ((T - z.val • (1 : E →L[ℂ] E)) ^ (mult z.val)).isClosed_ker
     · intro hbot
       let p' : ℂ[X] := ∏ w ∈ Finset.univ.erase z, q w
       have hp'_monic : p'.Monic :=
-        Polynomial.monic_prod_of_monic _ _ fun w _ ↦ (Polynomial.monic_X_sub_C w.1).pow _
+        Polynomial.monic_prod_of_monic _ _ fun w _ ↦ (Polynomial.monic_X_sub_C w.val).pow _
       have hp'_ne : p' ≠ 0 := hp'_monic.ne_zero
       have hmul_p : q z * p' = p := by
         rw [hp_prod]
@@ -500,7 +502,7 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
           rw [← map_mul, hmul_p, ← aeval_toLinearMap, hp_aeval]
           rfl
         have hmem : Polynomial.aeval TEnd p' x ∈ H_sub z := by
-          change ((TEnd - z.1 • 1) ^ (mult z.1)) (Polynomial.aeval TEnd p' x) = 0
+          change ((TEnd - z.val • 1) ^ (mult z.val)) (Polynomial.aeval TEnd p' x) = 0
           rwa [← hpow_aeval z]
         rw [hbot, Submodule.mem_bot] at hmem
         have hmem' : (Polynomial.aeval T p').toLinearMap x = 0 := by
@@ -510,9 +512,9 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
       have hp'_nat : p'.natDegree < p.natDegree := by
         have heq : p.natDegree = (q z).natDegree + p'.natDegree := by
           rw [← hmul_p, Polynomial.natDegree_mul
-            ((Polynomial.monic_X_sub_C z.1).pow _).ne_zero hp'_ne]
-        have hqz_deg : (q z).natDegree = mult z.1 := by simp [q]
-        have hmpos : 0 < mult z.1 := hmult_pos z.1 z.2
+            ((Polynomial.monic_X_sub_C z.val).pow _).ne_zero hp'_ne]
+        have hqz_deg : (q z).natDegree = mult z.val := by simp [q]
+        have hmpos : 0 < mult z.val := hmult_pos z.val z.property
         omega
       have hdeg_lt : p'.degree < p.degree := by
         rw [Polynomial.degree_eq_natDegree hp_ne]
@@ -520,37 +522,38 @@ theorem IsAlgebraic.minpoly_decomposition [Nontrivial E] {T : E →L[ℂ] E}
       exact absurd (minpoly.min ℂ T hp'_monic hp'_aeval) (not_le_of_gt hdeg_lt)
   have hinv : ∀ z : S, ∀ x ∈ H_sub z, T x ∈ H_sub z := by
     intro z x hx
-    have hcomm : Commute TEnd (((TEnd - z.1 • (1 : Module.End ℂ E)) ^ (mult z.1))) :=
-      ((Commute.refl TEnd).sub_right (Algebra.commute_algebraMap_right z.1 TEnd)).pow_right _
-    change ((TEnd - z.1 • 1) ^ (mult z.1)) (TEnd x) = 0
-    change ((((TEnd - z.1 • 1) ^ (mult z.1)) * TEnd) x) = 0
+    have hcomm : Commute TEnd (((TEnd - z.val • (1 : Module.End ℂ E)) ^ (mult z.val))) :=
+      ((Commute.refl TEnd).sub_right (Algebra.commute_algebraMap_right z.val TEnd)).pow_right _
+    change ((TEnd - z.val • 1) ^ (mult z.val)) (TEnd x) = 0
+    change ((((TEnd - z.val • 1) ^ (mult z.val)) * TEnd) x) = 0
     rw [← hcomm.eq]
-    change TEnd (((TEnd - z.1 • 1) ^ (mult z.1)) x) = 0
+    change TEnd (((TEnd - z.val • 1) ^ (mult z.val)) x) = 0
     rw [_root_.LinearMap.mem_ker.mp hx, map_zero]
-  have hnilp : ∀ z : S, (T.restrict (hinv z) - z.1 • 1) ^ (mult z.1) = 0 := by
+  have hnilp : ∀ z : S, (T.restrict (hinv z) - z.val • 1) ^ (mult z.val) = 0 := by
     intro z
     ext x
-    have hcoe : (((T.restrict (hinv z) - z.1 • (1 : H_sub z →L[ℂ] H_sub z)) ^ (mult z.1) :
+    have hcoe : (((T.restrict (hinv z) - z.val • (1 : H_sub z →L[ℂ] H_sub z)) ^ (mult z.val) :
           H_sub z →L[ℂ] H_sub z) x : E) =
-        (((T : Module.End ℂ E) - z.1 • 1) ^ (mult z.1)) (x : E) := by
-      induction (mult z.1) generalizing x with
+        (((T : Module.End ℂ E) - z.val • 1) ^ (mult z.val)) (x : E) := by
+      induction (mult z.val) generalizing x with
       | zero => simp
       | succ k ih =>
         simp only [pow_succ']
-        change (((T.restrict (hinv z) - z.1 • (1 : H_sub z →L[ℂ] H_sub z))
-            (((T.restrict (hinv z) - z.1 • (1 : H_sub z →L[ℂ] H_sub z)) ^ k) x) : H_sub z) : E) =
-          ((T : Module.End ℂ E) - z.1 • 1) ((((T : Module.End ℂ E) - z.1 • 1) ^ k) (x : E))
+        change (((T.restrict (hinv z) - z.val • (1 : H_sub z →L[ℂ] H_sub z))
+            (((T.restrict (hinv z) - z.val • (1 : H_sub z →L[ℂ] H_sub z)) ^ k) x) : H_sub z) : E) =
+          ((T : Module.End ℂ E) - z.val • 1) ((((T : Module.End ℂ E) - z.val • 1) ^ k) (x : E))
         rw [← ih]
         simp
-    change (((T.restrict (hinv z) - z.1 • 1) ^ (mult z.1)) x : E) = 0
+    change (((T.restrict (hinv z) - z.val • 1) ^ (mult z.val)) x : E) = 0
     rw [hcoe]
-    exact _root_.LinearMap.mem_ker.mp x.2
-  have hspec_z : ∀ z : S, spectrum ℂ (T.restrict (hinv z)) = {z.1} := by
+    exact _root_.LinearMap.mem_ker.mp x.property
+  have hspec_z : ∀ z : S, spectrum ℂ (T.restrict (hinv z)) = {z.val} := by
     intro z
     have : CompleteSpace (H_sub z) := (hcl_ne z).1.completeSpace_coe
     have : Nontrivial (H_sub z) := Submodule.nontrivial_iff_ne_bot.mpr (hcl_ne z).2
     exact spectrum_eq_singleton_of_sub_algebraMap_pow_eq_zero (a := T.restrict (hinv z))
-      (z := z.1) (hmult_pos z.1 z.2) (by rw [Algebra.algebraMap_eq_smul_one]; exact hnilp z)
+      (z := z.val) (hmult_pos z.val z.property)
+          (by rw [Algebra.algebraMap_eq_smul_one]; exact hnilp z)
   have hspec : spectrum ℂ T = (S : Set ℂ) := by
     rw [spectrum_eq_iUnion_spectrum_restrict_of_isInternal (fun z ↦ (hcl_ne z).1) hInt T hinv]
     ext w
@@ -579,11 +582,11 @@ theorem isAlgebraic_iff_exists_directSum [Nontrivial E] (T : E →L[ℂ] E) :
     let mult := (minpoly ℂ T).rootMultiplicity
     let eFin : Fin S.card ≃ S := S.equivFin.symm
     have hm : 1 ≤ S.card := Finset.card_pos.mpr hSne
-    let i : Fin S.card → ℕ := fun k ↦ mult (eFin k).1
-    let z : Fin S.card → ℂ := fun k ↦ (eFin k).1
+    let i : Fin S.card → ℕ := fun k ↦ mult (eFin k).val
+    let z : Fin S.card → ℂ := fun k ↦ (eFin k).val
     let H_sub : Fin S.card → Submodule ℂ E :=
       fun k ↦ _root_.LinearMap.ker (((T : Module.End ℂ E) - (z k) • 1) ^ (i k))
-    have hi : ∀ k, 1 ≤ i k := fun k ↦ hmult (eFin k).1 (eFin k).2
+    have hi : ∀ k, 1 ≤ i k := fun k ↦ hmult (eFin k).val (eFin k).property
     have hz_inj : Function.Injective z := Subtype.coe_injective.comp eFin.injective
     have hcl : ∀ k, IsClosed (H_sub k : Set E) := fun k ↦ (hcl_ne (eFin k)).1
     have hne : ∀ k, H_sub k ≠ ⊥ := fun k ↦ (hcl_ne (eFin k)).2
@@ -595,14 +598,14 @@ theorem isAlgebraic_iff_exists_directSum [Nontrivial E] (T : E →L[ℂ] E) :
     · rw [hspec]
       ext w
       simp only [SetLike.mem_coe, Set.mem_range, z]
-      exact ⟨fun hw ↦ ⟨eFin.symm ⟨w, hw⟩, by simp⟩, fun ⟨k, hk⟩ ↦ hk ▸ (eFin k).2⟩
+      exact ⟨fun hw ↦ ⟨eFin.symm ⟨w, hw⟩, by simp⟩, fun ⟨k, hk⟩ ↦ hk ▸ (eFin k).property⟩
     · intro k
       exact hspec_z (eFin k)
     · intro h k
       let h' : ∀ s : S,
-          ↥(_root_.LinearMap.ker (((T : Module.End ℂ E) - s.1 • 1) ^ (mult s.1))) :=
+          ↥(_root_.LinearMap.ker (((T : Module.End ℂ E) - s.val • 1) ^ (mult s.val))) :=
         fun s ↦ ⟨(h (eFin.symm s) : E), by
-          have hs : (h (eFin.symm s) : E) ∈ H_sub (eFin.symm s) := (h (eFin.symm s)).2
+          have hs : (h (eFin.symm s) : E) ∈ H_sub (eFin.symm s) := (h (eFin.symm s)).property
           simpa [H_sub, z, i] using hs⟩
       have h_val : ∀ {a b : Fin S.card}, a = b → (h a : E) = (h b : E) := fun hab ↦ by
         subst hab; rfl

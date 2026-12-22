@@ -35,6 +35,8 @@ and exchange Coulomb integrands and admissibility criteria for finite-rank densi
   457–459.
 * E. H. Lieb and R. Seiringer, *The Stability of Matter in Quantum Mechanics*, Cambridge University
   Press (2010), Chapter 3.
+* Heinz Siedentop, *On Csanyi's and Arias' Functional for Ground States Energy of Multi-Particle
+  Fermion Systems: Asymptotics*, arXiv:2603.15301 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -360,7 +362,7 @@ theorem isAdmissibleDensityMatrix_sum_rankOne {M q : ℕ}
         simp [μ, show ¬ n < M by simpa using hn]
     convert hfin using 1
     rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.2]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.isLt]
   rw [← integral_spinOneBodyDensity_eq_nuclearENorm hγ_pos hγ_tr]
   have hrho_ae : spinOneBodyDensity γ =ᵐ[volume]
       fun x : R3 ↦ ∑ k : Fin M, lam k * ∑ σ : Fin q, ‖φ k (x, σ)‖ ^ 2 := by
@@ -368,7 +370,7 @@ theorem isAdmissibleDensityMatrix_sum_rankOne {M q : ℕ}
       hξ_orth hquad] with x hx
     rw [hx, tsum_eq_sum (s := Finset.range M) fun n hn ↦ by
       simp [μ, show ¬ n < M by simpa using hn], ← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.2, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.isLt, Finset.mul_sum]
   have hint_k (k : Fin M) : Integrable (fun x : R3 ↦ ∑ σ : Fin q, ‖φ k (x, σ)‖ ^ 2) volume :=
     integrable_finsetSum _ fun σ _ ↦ by
       have hae : (fun x : R3 ↦ ‖φ k (x, σ)‖ ^ 2) =ᵐ[volume]
@@ -622,12 +624,12 @@ private lemma spinOneBodyDensity_sum_rankOne {M q : ℕ}
         simp [μ, show ¬ n < M by simpa using hn]
     convert hfin using 1
     rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.2]
+    exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.isLt]
   filter_upwards [spinOneBodyDensity_ae_eq_tsum_of_spectral hγ_pos hγ_tr hμ_nn hξ_norm
     hξ_orth hquad] with x hx
   rw [hx, tsum_eq_sum (s := Finset.range M) fun n hn ↦ by
     simp [μ, show ¬ n < M by simpa using hn], ← Fin.sum_univ_eq_sum_range]
-  exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.2, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun k _ ↦ by simp [μ, ξ, k.isLt, Finset.mul_sum]
 
 private lemma spinNuclearAttraction_of_density_ae {M q : ℕ} (Z : ℝ)
     {φ : Fin M → Lp ℂ 2 (spinMeasure R3 q)}

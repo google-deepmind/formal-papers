@@ -429,7 +429,7 @@ private lemma primrec_substVar0 (t : QFArithTerm) : Primrec fun e ↦ substVar0 
 
 private lemma exists_pos_neg_qfArithTerm {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ Fin m) ℤ) :
     ∃ posT negT : QFArithTerm, ∀ u : ℕ → ℕ,
-      MvPolynomial.eval (Sum.elim ![(u 0 : ℤ)] (fun j : Fin m ↦ (u (j.1 + 1) : ℤ))) P =
+      MvPolynomial.eval (Sum.elim ![(u 0 : ℤ)] (fun j : Fin m ↦ (u (j.val + 1) : ℤ))) P =
         (posT.eval u : ℤ) - (negT.eval u : ℤ) := by
   induction P using MvPolynomial.induction_on with
   | C c =>
@@ -450,10 +450,10 @@ private lemma exists_pos_neg_qfArithTerm {m : ℕ} (P : MvPolynomial (Fin 1 ⊕ 
     obtain ⟨p₁, p₂, hp⟩ := ih
     let v : QFArithTerm := match s with
       | .inl _ => .var 0
-      | .inr j => .var (j.1 + 1)
+      | .inr j => .var (j.val + 1)
     refine ⟨p₁.mul v, p₂.mul v, fun u ↦ ?_⟩
     simp only [map_mul, MvPolynomial.eval_X, hp u, QFArithTerm.eval_mul, Nat.cast_mul]
-    have hv : (v.eval u : ℤ) = Sum.elim ![(u 0 : ℤ)] (fun j : Fin m ↦ (u (j.1 + 1) : ℤ)) s := by
+    have hv : (v.eval u : ℤ) = Sum.elim ![(u 0 : ℤ)] (fun j : Fin m ↦ (u (j.val + 1) : ℤ)) s := by
       rcases s with i | j
       · fin_cases i; rfl
       · rfl
@@ -479,7 +479,7 @@ theorem QFArithTerm.not_computablePred_exists_eval_eq :
     have hEq := hPN (consNat e u)
     have hCast :
         (Sum.elim ![((consNat e u 0 : ℕ) : ℤ)]
-          (fun j : Fin m ↦ ((consNat e u (j.1 + 1) : ℕ) : ℤ))) =
+          (fun j : Fin m ↦ ((consNat e u (j.val + 1) : ℕ) : ℤ))) =
         Sum.elim ![(e : ℤ)] (fun j : Fin m ↦ (w j : ℤ)) := by
       ext s; rcases s with i | j
       · fin_cases i; rfl
@@ -488,12 +488,12 @@ theorem QFArithTerm.not_computablePred_exists_eval_eq :
     rw [eval_substVar0, eval_substVar0]
     exact Int.ofNat.inj (sub_eq_zero.mp hEq.symm)
   · rintro ⟨w, hw⟩
-    refine ⟨fun j : Fin m ↦ w j.1, ?_⟩
+    refine ⟨fun j : Fin m ↦ w j.val, ?_⟩
     have hEq := hPN (consNat e w)
     have hCast :
         (Sum.elim ![((consNat e w 0 : ℕ) : ℤ)]
-          (fun j : Fin m ↦ ((consNat e w (j.1 + 1) : ℕ) : ℤ))) =
-        Sum.elim ![(e : ℤ)] (fun j : Fin m ↦ (w j.1 : ℤ)) := by
+          (fun j : Fin m ↦ ((consNat e w (j.val + 1) : ℕ) : ℤ))) =
+        Sum.elim ![(e : ℤ)] (fun j : Fin m ↦ (w j.val : ℤ)) := by
       ext s; rcases s with i | j
       · fin_cases i; rfl
       · rfl

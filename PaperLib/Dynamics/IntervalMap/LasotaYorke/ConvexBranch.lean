@@ -48,6 +48,11 @@ the sense of Lasota and Yorke (1982, Theorem 4):
   `Dynamics.IsLasotaYorkeMap.lyPerronFrobeniusOp_zero_le_of_antitone`,
   `Dynamics.IsLasotaYorkeMap.isMarkovOp_lyPerronFrobeniusIco`,
   `Dynamics.IsLasotaYorkeMap.setIntegral_lyPerronFrobeniusIco`.
+
+## References
+
+* Émilie Charlier, Célia Cisternino, Karma Dajani, *Dynamical behavior of alternate base
+  expansions*, arXiv:2102.08627 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -72,7 +77,7 @@ def IsLasotaYorkeMap (T : ℝ → ℝ) {K : ℕ} (a : Fin (K + 1) → ℝ) : Pro
     (∀ k : Fin K, ConvexOn ℝ (Set.Ico (a k.castSucc) (a k.succ)) T) ∧
     (∀ k : Fin K, T (a k.castSucc) = 0) ∧
     (∀ k : Fin K, 0 < derivWithin T (Set.Ico (a k.castSucc) (a k.succ)) (a k.castSucc)) ∧
-    (∀ k : Fin K, k.1 = 0 →
+    (∀ k : Fin K, k.val = 0 →
       1 < derivWithin T (Set.Ico (a k.castSucc) (a k.succ)) (a k.castSucc))
 
 /-- Definitional equality unfolding `Dynamics.IsLasotaYorkeMap`. -/
@@ -83,7 +88,7 @@ lemma isLasotaYorkeMap_def (T : ℝ → ℝ) {K : ℕ} (a : Fin (K + 1) → ℝ)
         (∀ k : Fin K, ConvexOn ℝ (Set.Ico (a k.castSucc) (a k.succ)) T) ∧
         (∀ k : Fin K, T (a k.castSucc) = 0) ∧
         (∀ k : Fin K, 0 < derivWithin T (Set.Ico (a k.castSucc) (a k.succ)) (a k.castSucc)) ∧
-        (∀ k : Fin K, k.1 = 0 →
+        (∀ k : Fin K, k.val = 0 →
           1 < derivWithin T (Set.Ico (a k.castSucc) (a k.succ)) (a k.castSucc))) := rfl
 
 /-- Logical characterization of `Dynamics.IsLasotaYorkeMap`. -/
@@ -95,7 +100,7 @@ lemma isLasotaYorkeMap_iff {T : ℝ → ℝ} {K : ℕ} {a : Fin (K + 1) → ℝ}
         (∀ k : Fin K, ConvexOn ℝ (Set.Ico (a k.castSucc) (a k.succ)) T) ∧
         (∀ k : Fin K, T (a k.castSucc) = 0) ∧
         (∀ k : Fin K, 0 < derivWithin T (Set.Ico (a k.castSucc) (a k.succ)) (a k.castSucc)) ∧
-        (∀ k : Fin K, k.1 = 0 →
+        (∀ k : Fin K, k.val = 0 →
           1 < derivWithin T (Set.Ico (a k.castSucc) (a k.succ)) (a k.castSucc)) := Iff.rfl
 
 end Definition
@@ -124,7 +129,7 @@ lemma derivWithin_pos (h : IsLasotaYorkeMap T a) (k : Fin K) :
     0 < derivWithin T (Ico (a k.castSucc) (a k.succ)) (a k.castSucc) :=
   h.2.2.2.2.2.2.2.1 k
 
-lemma derivWithin_zero_gt_one (h : IsLasotaYorkeMap T a) {k : Fin K} (hk : k.1 = 0) :
+lemma derivWithin_zero_gt_one (h : IsLasotaYorkeMap T a) {k : Fin K} (hk : k.val = 0) :
     1 < derivWithin T (Ico (a k.castSucc) (a k.succ)) (a k.castSucc) :=
   h.2.2.2.2.2.2.2.2 k hk
 
@@ -161,18 +166,18 @@ lemma iUnion_branch_eq_Ico (h : IsLasotaYorkeMap T a) :
   have hS : S.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h.a_zero.symm ▸ hx.1⟩⟩
   let i₀ : Fin (K + 1) := S.max' hS
   have hi₀_le : a i₀ ≤ x := (Finset.mem_filter.mp (Finset.max'_mem S hS)).2
-  have hi₀_lt : i₀.1 < K := by
+  have hi₀_lt : i₀.val < K := by
     by_contra hge
     have heq : i₀ = Fin.last K := Fin.ext (by simp only [Fin.val_last]; omega)
     rw [heq, h.a_last] at hi₀_le
     exact not_lt_of_ge hi₀_le hx.2
-  let k : Fin K := ⟨i₀.1, hi₀_lt⟩
+  let k : Fin K := ⟨i₀.val, hi₀_lt⟩
   have hk_cast : k.castSucc = i₀ := Fin.ext rfl
   refine mem_iUnion.mpr ⟨k, hk_cast.symm ▸ hi₀_le, ?_⟩
   by_contra hge; push Not at hge
   have hle_max : k.succ ≤ i₀ :=
     Finset.le_max' S k.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩)
-  have hval : k.succ.1 ≤ i₀.1 := hle_max
+  have hval : k.succ.val ≤ i₀.val := hle_max
   simp only [Fin.val_succ, k] at hval; omega
 
 /-- Because `derivWithin T [a_k, a_{k+1}) (a_k) > 0`, `T` is right-differentiable at `a_k` with that
@@ -875,18 +880,18 @@ lemma lyPerronFrobeniusOp_smul (T : ℝ → ℝ) {K : ℕ} (a : Fin (K + 1) → 
 /-- Subtype wrapper of `lyPerronFrobeniusOp` acting on real functions on `Set.Ico (0 : ℝ) 1`. -/
 noncomputable def lyPerronFrobeniusIco (T : ℝ → ℝ) {K : ℕ} (a : Fin (K + 1) → ℝ)
     (f : Set.Ico (0 : ℝ) 1 → ℝ) (x : Set.Ico (0 : ℝ) 1) : ℝ :=
-  lyPerronFrobeniusOp T a (fun y ↦ if hy : y ∈ Set.Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0) x.1
+  lyPerronFrobeniusOp T a (fun y ↦ if hy : y ∈ Set.Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0) x.val
 
 lemma lyPerronFrobeniusIco_def (T : ℝ → ℝ) {K : ℕ} (a : Fin (K + 1) → ℝ) :
     lyPerronFrobeniusIco T a = fun f x ↦
-      lyPerronFrobeniusOp T a (fun y ↦ if hy : y ∈ Set.Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0) x.1 :=
+      lyPerronFrobeniusOp T a (fun y ↦ if hy : y ∈ Set.Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0) x.val :=
   rfl
 
 @[simp, grind =]
 lemma lyPerronFrobeniusIco_apply (T : ℝ → ℝ) {K : ℕ} (a : Fin (K + 1) → ℝ)
     (f : Set.Ico (0 : ℝ) 1 → ℝ) (x : Set.Ico (0 : ℝ) 1) :
     lyPerronFrobeniusIco T a f x =
-      lyPerronFrobeniusOp T a (fun y ↦ if hy : y ∈ Set.Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0) x.1 :=
+      lyPerronFrobeniusOp T a (fun y ↦ if hy : y ∈ Set.Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0) x.val :=
   rfl
 
 end PerronFrobeniusOp
@@ -1020,7 +1025,7 @@ theorem lyPerronFrobeniusOp_zero_le_of_antitone (h : IsLasotaYorkeMap T a) {f : 
   refine add_le_add le_rfl ?_
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun k hk ↦ ?_
-  have hk_pos : 1 ≤ k.1 := Nat.one_le_iff_ne_zero.mpr fun h0 ↦
+  have hk_pos : 1 ≤ k.val := Nat.one_le_iff_ne_zero.mpr fun h0 ↦
     (Finset.mem_erase.mp hk).1 (Fin.ext h0)
   have ha1_le : a1 ≤ a k.castSucc :=
     h.strictMono_a.monotone (Fin.le_iff_val_le_val.mpr hk_pos)
@@ -1052,12 +1057,12 @@ lemma iterate_lyPerronFrobeniusIco_apply (h : IsLasotaYorkeMap T a) (n : ℕ)
     (f : Ico (0 : ℝ) 1 → ℝ) (x : Ico (0 : ℝ) 1) :
     ((lyPerronFrobeniusIco T a)^[n] f) x =
       ((lyPerronFrobeniusOp T a)^[n] (fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0))
-        x.1 := by
+        x.val := by
   induction n generalizing x with
-  | zero => simp only [Function.iterate_zero, id_eq, dite_eq_left x.2]
+  | zero => simp only [Function.iterate_zero, id_eq, dite_eq_left x.property]
   | succ n ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply', lyPerronFrobeniusIco_apply]
-    refine h.lyPerronFrobeniusOp_congr_Ico (fun y hy ↦ ?_) x.1
+    refine h.lyPerronFrobeniusOp_congr_Ico (fun y hy ↦ ?_) x.val
     rw [dite_eq_left hy, ih ⟨y, hy⟩]
 
 private lemma liftIcoMeasure_restrictIcoMeasure_volume :
@@ -1065,7 +1070,7 @@ private lemma liftIcoMeasure_restrictIcoMeasure_volume :
       volume.restrict (Ico (0 : ℝ) 1) := by
   ext A hA
   rw [liftIcoMeasure_apply _ hA,
-    restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+    restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
     Subtype.image_preimage_coe, Measure.restrict_apply hA, inter_comm]
 
 /-- **Perron–Frobenius duality on `Set.Ico (0 : ℝ) 1`**: for any `f` integrable with respect to
@@ -1077,13 +1082,13 @@ theorem setIntegral_lyPerronFrobeniusIco (h : IsLasotaYorkeMap T a)
     ∫ x in B, lyPerronFrobeniusIco T a f x ∂(restrictIcoMeasure volume) =
       ∫ x in (restrictIcoMap T) ⁻¹' B, f x ∂(restrictIcoMeasure volume) := by
   let emb : MeasurableEmbedding (Subtype.val : Ico (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ico
+    MeasurableEmbedding.subtypeVal measurableSet_Ico
   let extF : ℝ → ℝ := fun y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0
   have hf_ext : IntegrableOn extF (Ico (0 : ℝ) 1) volume := by
     rw [IntegrableOn, ← liftIcoMeasure_restrictIcoMeasure_volume, liftIcoMeasure_def,
       emb.integrable_map_iff]
     exact hf.congr (Eventually.of_forall fun x ↦ by simp only [Function.comp_apply, extF,
-      dite_eq_left x.2])
+      dite_eq_left x.property])
   have hB_img : MeasurableSet (Subtype.val '' B) := emb.measurableSet_image.mpr hB
   have hLHS : ∫ x in B, lyPerronFrobeniusIco T a f x ∂(restrictIcoMeasure volume) =
       ∫ y in (Subtype.val '' B) ∩ Ico (0 : ℝ) 1, lyPerronFrobeniusOp T a extF y := by
@@ -1099,18 +1104,18 @@ theorem setIntegral_lyPerronFrobeniusIco (h : IsLasotaYorkeMap T a)
         Subtype.ext ((coe_restrictIcoMap_of_mapsTo h.mapsTo ⟨y, hy⟩).trans hzval.symm)
       simpa only [mem_preimage, hEq] using hzB
     · rintro ⟨x, hx, rfl⟩
-      exact ⟨⟨restrictIcoMap T x, hx, coe_restrictIcoMap_of_mapsTo h.mapsTo x⟩, x.2⟩
+      exact ⟨⟨restrictIcoMap T x, hx, coe_restrictIcoMap_of_mapsTo h.mapsTo x⟩, x.property⟩
   have hpre_meas : MeasurableSet (Subtype.val '' ((restrictIcoMap T) ⁻¹' B)) :=
     emb.measurableSet_image.mpr (hB.preimage h.measurable_restrictIcoMap)
   have hRHS : ∫ x in (restrictIcoMap T) ⁻¹' B, f x ∂(restrictIcoMeasure volume) =
       ∫ y in (T ⁻¹' (Subtype.val '' B)) ∩ Ico (0 : ℝ) 1, extF y := by
     rw [hpre_img, show Subtype.val '' ((restrictIcoMap T) ⁻¹' B) =
         (Subtype.val '' ((restrictIcoMap T) ⁻¹' B)) ∩ Ico (0 : ℝ) 1 from
-      (inter_eq_left.mpr (by rintro _ ⟨x, _, rfl⟩; exact x.2)).symm,
+      (inter_eq_left.mpr (by rintro _ ⟨x, _, rfl⟩; exact x.property)).symm,
       ← Measure.restrict_restrict hpre_meas, ← liftIcoMeasure_restrictIcoMeasure_volume,
       liftIcoMeasure_def, emb.setIntegral_map, Set.preimage_image_eq _ Subtype.val_injective]
     exact setIntegral_congr_fun (hB.preimage h.measurable_restrictIcoMap) fun x _ ↦ by
-      simp only [extF, dite_eq_left x.2]
+      simp only [extF, dite_eq_left x.property]
   rw [hLHS, hRHS]; exact h.setIntegral_lyPerronFrobeniusOp hf_ext hB_img
 
 /-- `lyPerronFrobeniusIco T a` is an $L^1$ Markov operator with respect to
@@ -1118,7 +1123,7 @@ theorem setIntegral_lyPerronFrobeniusIco (h : IsLasotaYorkeMap T a)
 theorem isMarkovOp_lyPerronFrobeniusIco (h : IsLasotaYorkeMap T a) :
     IsMarkovOp (restrictIcoMeasure (volume : Measure ℝ)) (lyPerronFrobeniusIco T a) := by
   let emb : MeasurableEmbedding (Subtype.val : Ico (0 : ℝ) 1 → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ico
+    MeasurableEmbedding.subtypeVal measurableSet_Ico
   let extF : (Ico (0 : ℝ) 1 → ℝ) → (ℝ → ℝ) :=
     fun f y ↦ if hy : y ∈ Ico (0 : ℝ) 1 then f ⟨y, hy⟩ else 0
   have hP := h.isMarkovOp_lyPerronFrobeniusOp
@@ -1127,7 +1132,7 @@ theorem isMarkovOp_lyPerronFrobeniusIco (h : IsLasotaYorkeMap T a) :
         Integrable (extF f) (volume.restrict (Ico (0 : ℝ) 1)) := fun f ↦ by
     rw [← liftIcoMeasure_restrictIcoMeasure_volume, liftIcoMeasure_def, emb.integrable_map_iff]
     exact integrable_congr (Eventually.of_forall fun x ↦ by
-      simp only [Function.comp_apply, extF, dite_eq_left x.2])
+      simp only [Function.comp_apply, extF, dite_eq_left x.property])
   have hint_P : ∀ f : Ico (0 : ℝ) 1 → ℝ, Integrable f (restrictIcoMeasure volume) →
       Integrable (lyPerronFrobeniusIco T a f) (restrictIcoMeasure volume) := fun f hf ↦ by
     rw [hint_iff]
@@ -1141,8 +1146,8 @@ theorem isMarkovOp_lyPerronFrobeniusIco (h : IsLasotaYorkeMap T a) :
       ext y; by_cases hy : y ∈ Ico (0 : ℝ) 1
       · simp only [extF, dite_eq_left hy, Pi.add_apply]
       · simp only [extF, dite_eq_right hy, Pi.add_apply, add_zero]
-    change lyPerronFrobeniusOp T a (extF (f + g)) x.1 =
-      lyPerronFrobeniusOp T a (extF f) x.1 + lyPerronFrobeniusOp T a (extF g) x.1
+    change lyPerronFrobeniusOp T a (extF (f + g)) x.val =
+      lyPerronFrobeniusOp T a (extF f) x.val + lyPerronFrobeniusOp T a (extF g) x.val
     rw [hsum, lyPerronFrobeniusOp_add]
   · intro c f _
     refine Eventually.of_forall fun x ↦ ?_
@@ -1150,7 +1155,7 @@ theorem isMarkovOp_lyPerronFrobeniusIco (h : IsLasotaYorkeMap T a) :
       ext y; by_cases hy : y ∈ Ico (0 : ℝ) 1
       · simp only [extF, dite_eq_left hy, Pi.smul_apply, smul_eq_mul]
       · simp only [extF, dite_eq_right hy, Pi.smul_apply, smul_eq_mul, mul_zero]
-    change lyPerronFrobeniusOp T a (extF (c • f)) x.1 = c * lyPerronFrobeniusOp T a (extF f) x.1
+    change lyPerronFrobeniusOp T a (extF (c • f)) x.val = c * lyPerronFrobeniusOp T a (extF f) x.val
     rw [hsm, lyPerronFrobeniusOp_smul]
   · intro f hf hnn
     exact ae_nonneg_of_forall_setIntegral_nonneg (hint_P f hf) fun B hB _ ↦ by

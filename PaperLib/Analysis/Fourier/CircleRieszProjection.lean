@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.RieszThorin
 
 /-!
@@ -37,6 +38,11 @@ partial-sum operator theory on the additive circle `AddCircle T` (`[Fact (0 < T)
   `AddCircle.realConjugateLp`, `AddCircle.ofReal_realConjugateLp`,
   `AddCircle.circlePartialSumLpCLM`, `AddCircle.exists_norm_circlePartialSumLpCLM_le`,
   `AddCircle.realFourierPartialSumLp`, `AddCircle.exists_norm_realFourierPartialSumLp_le`
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -73,13 +79,13 @@ private lemma fourierCoeff_ofReal_add {f g : AddCircle T → ℝ} (hf : Integrab
       fourierCoeff (fun x ↦ (f x : ℂ)) k + fourierCoeff (fun x ↦ (g x : ℂ)) k := by
   rw [show (fun x : AddCircle T ↦ ((f + g) x : ℂ)) = (fun x ↦ (f x : ℂ)) + fun x ↦ (g x : ℂ) by
     ext; simp]
-  exact congr_fun (fourierCoeff.add hf.ofReal hg.ofReal) k
+  exact congr_fun (fourierCoeff_add hf.ofReal hg.ofReal) k
 
 private lemma fourierCoeff_ofReal_smul (c : ℝ) (f : AddCircle T → ℝ) (k : ℤ) :
     fourierCoeff (fun x : AddCircle T ↦ ((c • f) x : ℂ)) k =
       (c : ℂ) * fourierCoeff (fun x ↦ (f x : ℂ)) k := by
   simpa [Pi.smul_apply, smul_eq_mul] using
-    fourierCoeff.const_mul (fun x : AddCircle T ↦ (f x : ℂ)) (c : ℂ) k
+    fourierCoeff_const_mul (fun x : AddCircle T ↦ (f x : ℂ)) (c : ℂ) k
 
 /-- The `k`-th real cosine Fourier coefficient `2 * Re (f̂(k))` of `f : AddCircle T → ℝ`. -/
 def realCosCoeff (f : AddCircle T → ℝ) (k : ℕ) : ℝ :=
@@ -221,11 +227,11 @@ private lemma fourierCoeff_finset_sum_z {ι : Type*} (s : Finset ι) (c : ι →
   let F : ι → AddCircle T → ℂ := fun i y ↦ c i • fourier (g i) y
   rw [show (fun y : AddCircle T ↦ ∑ i ∈ s, c i • fourier (g i) y) = ∑ i ∈ s, F i by
       ext; simp [F],
-    congr_fun (fourierCoeff.sum s F fun i _ ↦ integrable_of_continuous (by fun_prop)) k,
+    congr_fun (fourierCoeff_sum s F fun i _ ↦ integrable_of_continuous (by fun_prop)) k,
     Finset.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [show F i = c i • (fourier (g i) : AddCircle T → ℂ) from rfl,
-    fourierCoeff.const_smul, fourierCoeff_fourier, smul_eq_mul]
+    fourierCoeff_const_smul, fourierCoeff_fourier, smul_eq_mul]
   by_cases h : k = g i <;> simp [h]
 
 private lemma fourierCoeff_finset_Icc_sum (N : ℕ) (c : ℤ → ℂ) (k : ℤ) :
@@ -246,8 +252,8 @@ private lemma ae_eq_of_forall_fourierCoeff_eq {f g : AddCircle T → ℂ}
     (h : ∀ k : ℤ, fourierCoeff f k = fourierCoeff g k) : f =ᵐ[haarAddCircle] g := by
   have hfc (k : ℤ) : fourierCoeff (f - g) k = 0 := by
     rw [show f - g = f + (-1 : ℂ) • g by ext; simp [sub_eq_add_neg],
-      congr_fun (fourierCoeff.add hf (hg.smul (-1))) k, Pi.add_apply,
-      fourierCoeff.const_smul, smul_eq_mul, h k]; ring
+      congr_fun (fourierCoeff_add hf (hg.smul (-1))) k, Pi.add_apply,
+      fourierCoeff_const_smul, smul_eq_mul, h k]; ring
   have htend := tendsto_eLpNorm_circleCesaroMean_sub (T := T) le_rfl ENNReal.one_ne_top
     (memLp_one_iff_integrable.mpr (hf.sub hg))
   have hsimp (N : ℕ) : eLpNorm (circleCesaroMean N (f - g) - (f - g)) 1 haarAddCircle =
@@ -490,7 +496,7 @@ private lemma fourierCoeff_lp_add {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     (f g : Lp ℂ p (haarAddCircle (T := T))) (k : ℤ) :
     fourierCoeff (f + g) k = fourierCoeff f k + fourierCoeff g k := by
   rw [fourierCoeff_congr_ae (Lp.coeFn_add f g)]
-  exact congr_fun (fourierCoeff.add ((Lp.memLp f).integrable hp.out)
+  exact congr_fun (fourierCoeff_add ((Lp.memLp f).integrable hp.out)
     ((Lp.memLp g).integrable hp.out)) k
 
 private lemma fourierCoeff_lp_sub {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
@@ -498,14 +504,14 @@ private lemma fourierCoeff_lp_sub {p : ℝ≥0∞} [hp : Fact (1 ≤ p)]
     fourierCoeff (f - g) k = fourierCoeff f k - fourierCoeff g k := by
   rw [fourierCoeff_congr_ae (Lp.coeFn_sub f g),
     show ⇑f - ⇑g = ⇑f + (-1 : ℂ) • ⇑g by ext; simp [sub_eq_add_neg],
-    congr_fun (fourierCoeff.add ((Lp.memLp f).integrable hp.out)
+    congr_fun (fourierCoeff_add ((Lp.memLp f).integrable hp.out)
       (((Lp.memLp g).integrable hp.out).smul (-1 : ℂ))) k,
-    Pi.add_apply, fourierCoeff.const_smul, smul_eq_mul]; ring
+    Pi.add_apply, fourierCoeff_const_smul, smul_eq_mul]; ring
 
 private lemma fourierCoeff_lp_smul {p : ℝ≥0∞} (c : ℂ)
     (f : Lp ℂ p (haarAddCircle (T := T))) (k : ℤ) :
     fourierCoeff (c • f) k = c * fourierCoeff f k := by
-  rw [fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff.const_smul, smul_eq_mul]
+  rw [fourierCoeff_congr_ae (Lp.coeFn_smul c f), fourierCoeff_const_smul, smul_eq_mul]
 
 private def fourierCoeffCLM (p : ℝ≥0∞) [hp : Fact (1 ≤ p)] (k : ℤ) :
     Lp ℂ p (haarAddCircle (T := T)) →L[ℂ] ℂ :=
@@ -531,7 +537,7 @@ private def fourierCoeffCLM (p : ℝ≥0∞) [hp : Fact (1 ≤ p)] (k : ℤ) :
 private lemma memℓp_mul_of_norm_le_one (m : ℤ → ℂ) (hm : ∀ k, ‖m k‖ ≤ 1)
     (x : lp (fun _ : ℤ ↦ ℂ) 2) : Memℓp (fun k ↦ m k * x k) 2 := by
   have h2pos : (0 : ℝ) < (2 : ℝ≥0∞).toReal := by norm_num
-  exact memℓp_gen <| (x.2.summable h2pos).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦
+  exact memℓp_gen <| (x.memℓp.summable h2pos).of_nonneg_of_le (fun _ ↦ by positivity) fun k ↦
     Real.rpow_le_rpow (norm_nonneg _)
       (by rw [norm_mul]; exact mul_le_of_le_one_left (norm_nonneg _) (hm k)) h2pos.le
 
@@ -546,7 +552,7 @@ private def lpDiagCLM (m : ℤ → ℂ) (hm : ∀ k, ‖m k‖ ≤ 1) :
       refine lp.norm_le_of_tsum_le h2pos (norm_nonneg x) ?_
       rw [lp.norm_rpow_eq_tsum h2pos x]
       refine Summable.tsum_le_tsum (fun k ↦ Real.rpow_le_rpow (norm_nonneg _) ?_ h2pos.le)
-        ((memℓp_mul_of_norm_le_one m hm x).summable h2pos) (x.2.summable h2pos)
+        ((memℓp_mul_of_norm_le_one m hm x).summable h2pos) (x.memℓp.summable h2pos)
       change ‖m k * x k‖ ≤ ‖x k‖; rw [norm_mul]
       exact mul_le_of_le_one_left (norm_nonneg _) (hm k)
 
@@ -806,7 +812,7 @@ private lemma exists_eLpNorm_posProjL2_le_of_two_le {p : ℝ≥0∞} (hp2 : 2 �
         have hfl := Nat.lt_floor_add_one (p.toReal / 2); push_cast [m]; linarith
     obtain ⟨θ, hθ, hp_inv⟩ := TauCeti.exists_inv_eq_of_mem_Ioo two_ne_zero ⟨hp2_lt, hpm⟩
     set M₁ : ℝ≥0 := ((2 * (1 + 4 ^ m) : ℕ) : ℝ≥0)
-    refine ⟨M₁ ^ θ, fun f hf ↦ ?_⟩
+    refine ⟨M₁ ^ θ, fun f _ ↦ ?_⟩
     have hsimple (s : SimpleFunc (AddCircle T) ℂ) (hs2 : MemLp s 2 haarAddCircle) :
         eLpNorm (posProjL2 (hs2.toLp s)) p haarAddCircle ≤
           ((M₁ ^ θ : ℝ≥0) : ℝ≥0∞) * eLpNorm s p haarAddCircle := by
@@ -815,13 +821,15 @@ private lemma exists_eLpNorm_posProjL2_le_of_two_le {p : ℝ≥0∞} (hp2 : 2 �
           add_mem' := fun ha hb ↦ ha.add hb
           zero_mem' := MemLp.zero
           smul_mem' := fun c _ hg ↦ hg.const_smul c }
-      let toL2 (g : S) : Lp ℂ 2 (haarAddCircle (T := T)) := g.2.toLp (g.1 : AddCircle T → ℂ)
+      let toL2 (g : S) : Lp ℂ 2 (haarAddCircle (T := T)) :=
+          g.property.toLp (g.val : AddCircle T → ℂ)
       let T₀ : S →ₗ[ℂ] (AddCircle T →ₘ[haarAddCircle] ℂ) :=
         { toFun := fun g ↦ (posProjL2 (toL2 g) : AddCircle T →ₘ[haarAddCircle] ℂ)
           map_add' := fun a b ↦ by
             have h : toL2 (a + b) = toL2 a + toL2 b := Lp.ext <| by
-              filter_upwards [(a.2.add b.2).coeFn_toLp, Lp.coeFn_add (toL2 a) (toL2 b),
-                a.2.coeFn_toLp, b.2.coeFn_toLp] with x h1 h2 h3 h4
+              filter_upwards [(a.property.add b.property).coeFn_toLp, Lp.coeFn_add (toL2 a)
+                  (toL2 b),
+                a.property.coeFn_toLp, b.property.coeFn_toLp] with x h1 h2 h3 h4
               rw [h2, Pi.add_apply, h3, h4]; exact h1
             change (posProjL2 (toL2 (a + b)) : AddCircle T →ₘ[haarAddCircle] ℂ) =
               (posProjL2 (toL2 a) : AddCircle T →ₘ[haarAddCircle] ℂ) +
@@ -829,8 +837,8 @@ private lemma exists_eLpNorm_posProjL2_le_of_two_le {p : ℝ≥0∞} (hp2 : 2 �
             rw [h, map_add]; rfl
           map_smul' := fun c a ↦ by
             have h : toL2 (c • a) = c • toL2 a := Lp.ext <| by
-              filter_upwards [(a.2.const_smul c).coeFn_toLp, Lp.coeFn_smul c (toL2 a),
-                a.2.coeFn_toLp] with x h1 h2 h3
+              filter_upwards [(a.property.const_smul c).coeFn_toLp, Lp.coeFn_smul c (toL2 a),
+                a.property.coeFn_toLp] with x h1 h2 h3
               rw [h2, Pi.smul_apply, h3]; exact h1
             change (posProjL2 (toL2 (c • a)) : AddCircle T →ₘ[haarAddCircle] ℂ) =
               c • (posProjL2 (toL2 a) : AddCircle T →ₘ[haarAddCircle] ℂ)
@@ -850,7 +858,9 @@ private lemma exists_eLpNorm_posProjL2_le_of_two_le {p : ℝ≥0∞} (hp2 : 2 �
             rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hg2.coeFn_toLp] at h1
             exact (ENNReal.toReal_le_toReal (Lp.eLpNorm_ne_top _) hg2.eLpNorm_ne_top).mp h1
           · rw [show eLpNorm (g : AddCircle T → ℂ) 2 haarAddCircle = ⊤ by
-              by_contra h; exact hg2 (lt_top_iff_ne_top.mpr h), ENNReal.coe_one, one_mul]
+              by_contra h
+              exact hg2 ((inhmgELpNorm_eq_eLpNorm one_le_two).trans_lt (lt_top_iff_ne_top.mpr h)),
+              ENNReal.coe_one, one_mul]
             exact le_top)
         (fun g ↦ by
           by_cases hg2m : MemLp g ((2 * m : ℕ) : ℝ≥0∞) haarAddCircle
@@ -860,13 +870,14 @@ private lemma exists_eLpNorm_posProjL2_le_of_two_le {p : ℝ≥0∞} (hp2 : 2 �
             exact (eLpNorm_posProjL2_le_of_even (T := T) (by omega) (hg2.toLp g)
               (hg2m.ae_eq hg2.coeFn_toLp.symm)).trans_eq (by rw [eLpNorm_congr_ae hg2.coeFn_toLp])
           · rw [show eLpNorm (g : AddCircle T → ℂ) ((2 * m : ℕ) : ℝ≥0∞) haarAddCircle = ⊤ by
-              by_contra h; exact hg2m (lt_top_iff_ne_top.mpr h),
+              by_contra h
+              exact hg2m ((inhmgELpNorm_eq_eLpNorm
+                (by exact_mod_cast (by omega : 1 ≤ 2 * m))).trans_lt (lt_top_iff_ne_top.mpr h)),
               ENNReal.mul_top (ENNReal.coe_ne_zero.mpr (by positivity : M₁ ≠ 0))]
             exact le_top) s
       rwa [hUs s hs2, NNReal.one_rpow, one_mul] at hint
-    exact ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc
-      ENNReal.ofNat_ne_top (posProjL2 (T := T)) (one_le_two.trans hp2) hp_top
-      hsimple f hf
+    exact (posProjL2 (T := T)).continuous.eLpNorm_apply_le_of_forall_simpleFunc
+      ENNReal.ofNat_ne_top hsimple f
 
 private lemma inner_posProjL2_self_adjoint (u v : Lp ℂ 2 (haarAddCircle (T := T))) :
     @inner ℂ _ _ (posProjL2 u) v = @inner ℂ _ _ u (posProjL2 v) := by
@@ -947,46 +958,8 @@ private lemma exists_rieszProjLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp1 : 1 < p)
       ∀ (f : Lp ℂ 2 (haarAddCircle (T := T))) (hf : MemLp f p haarAddCircle),
         (P (hf.toLp f) : AddCircle T → ℂ) =ᵐ[haarAddCircle] posProjL2 f := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_posProjL2_le_of_one_lt (T := T) hp1 hp_top
-  let P_R := ContinuousLinearMap.strongTypeExtension
-    ((posProjL2 (T := T)).restrictScalars ℝ) C hC hp_top
-  have hspec (f : Lp ℂ 2 (haarAddCircle (T := T))) (hf : MemLp f p haarAddCircle) :
-      (P_R (hf.toLp f) : AddCircle T → ℂ) =ᵐ[haarAddCircle] posProjL2 f :=
-    ContinuousLinearMap.strongTypeExtension_apply_of_memLp
-      ((posProjL2 (T := T)).restrictScalars ℝ) C hC hp_top f hf
-  have hC_lin (c : ℂ) (f : Lp ℂ p (haarAddCircle (T := T))) : P_R (c • f) = c • P_R f := by
-    have hd := MeasureTheory.dense_lpTwoSubmodule (E := ℂ) (p := p)
-      (μ := haarAddCircle (T := T)) hp_top
-    refine congrFun (hd.denseRange_val.equalizer (P_R.continuous.comp (continuous_const_smul c))
-      ((continuous_const_smul c).comp P_R.continuous) (funext fun u ↦ ?_)) f
-    let up : Lp ℂ p (haarAddCircle (T := T)) := u.1
-    have hu2 : MemLp (up : AddCircle T → ℂ) 2 haarAddCircle :=
-      (MeasureTheory.mem_lpTwoSubmodule _).mp u.2
-    let u₂ : Lp ℂ 2 (haarAddCircle (T := T)) := hu2.toLp (up : AddCircle T → ℂ)
-    have hu₂_p : MemLp (u₂ : AddCircle T → ℂ) p haarAddCircle :=
-      (Lp.memLp up).ae_eq hu2.coeFn_toLp.symm
-    have hcu2 : MemLp (fun x : AddCircle T ↦ c • (up : AddCircle T → ℂ) x) 2 haarAddCircle :=
-      hu2.const_smul c
-    let v₂ : Lp ℂ 2 (haarAddCircle (T := T)) :=
-      hcu2.toLp (fun x : AddCircle T ↦ c • (up : AddCircle T → ℂ) x)
-    have hv₂_p : MemLp (v₂ : AddCircle T → ℂ) p haarAddCircle :=
-      ((Lp.memLp up).const_smul c).ae_eq hcu2.coeFn_toLp.symm
-    have hv₂_eq : v₂ = c • u₂ := Lp.ext <| by
-      filter_upwards [hcu2.coeFn_toLp, Lp.coeFn_smul c u₂, hu2.coeFn_toLp] with x a1 a2 a3
-      rw [a1, a2, Pi.smul_apply, a3]
-    have h1 : (P_R up : AddCircle T → ℂ) =ᵐ[haarAddCircle] posProjL2 u₂ := by
-      rw [← show hu₂_p.toLp u₂ = up from Lp.ext (hu₂_p.coeFn_toLp.trans hu2.coeFn_toLp)]
-      exact hspec u₂ hu₂_p
-    have h2 : (P_R (c • up) : AddCircle T → ℂ) =ᵐ[haarAddCircle] posProjL2 v₂ := by
-      rw [← show hv₂_p.toLp v₂ = c • up from Lp.ext <| by
-        filter_upwards [hv₂_p.coeFn_toLp, hcu2.coeFn_toLp, Lp.coeFn_smul c up] with x a1 a2 a3
-        rw [a1, a2, a3, Pi.smul_apply]]
-      exact hspec v₂ hv₂_p
-    change P_R (c • up) = c • P_R up; apply Lp.ext
-    filter_upwards [h2, Lp.coeFn_smul c (P_R up), Lp.coeFn_smul c (posProjL2 u₂), h1] with
-      x b1 b2 b3 b4
-    rw [b1, hv₂_eq, map_smul, b3, Pi.smul_apply, b2, Pi.smul_apply, b4]
-  exact ⟨{ toFun := P_R, map_add' := P_R.map_add, map_smul' := hC_lin, cont := P_R.continuous },
-    hspec⟩
+  exact ⟨LinearMap.strongTypeExtension (posProjL2 (T := T)).toLinearMap C hC,
+    LinearMap.strongTypeExtension_apply_of_memLp (posProjL2 (T := T)).toLinearMap C hC hp_top⟩
 
 /-- **M. Riesz projection** `P_+ : Lp ℂ p haarAddCircle →L[ℂ] Lp ℂ p haarAddCircle` (`1 < p < ∞`),
 acting as the bounded Fourier multiplier `k ↦ 1_{k > 0}`. -/
@@ -1003,8 +976,7 @@ variable {T : ℝ} [Fact (0 < T)]
 @[simp] theorem fourierCoeff_rieszProjLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp1 : 1 < p)
     (hp_top : p ≠ ∞) (f : Lp ℂ p (haarAddCircle (T := T))) (k : ℤ) :
     fourierCoeff (rieszProjLp T p hp1 hp_top f) k = if 0 < k then fourierCoeff f k else 0 := by
-  have hd := MeasureTheory.dense_lpTwoSubmodule (E := ℂ) (p := p)
-    (μ := haarAddCircle (T := T)) hp_top
+  have hd := Lp.dense_setOf_memLp (E := ℂ) (p := p) (μ := haarAddCircle (T := T)) hp_top 2
   have hc1 : Continuous fun u : Lp ℂ p (haarAddCircle (T := T)) ↦
       fourierCoeffCLM (T := T) p k (rieszProjLp T p hp1 hp_top u) :=
     (fourierCoeffCLM (T := T) p k).continuous.comp (rieszProjLp T p hp1 hp_top).continuous
@@ -1014,10 +986,9 @@ variable {T : ℝ} [Fact (0 < T)]
     · simpa [hk] using (fourierCoeffCLM (T := T) p k).continuous
     · simpa [hk] using
         (continuous_const : Continuous fun _ : Lp ℂ p (haarAddCircle (T := T)) ↦ (0 : ℂ))
-  refine congrFun (hd.denseRange_val.equalizer hc1 hc2 (funext fun u ↦ ?_)) f
-  let up : Lp ℂ p (haarAddCircle (T := T)) := u.1
-  have hu2 : MemLp (up : AddCircle T → ℂ) 2 haarAddCircle :=
-    (MeasureTheory.mem_lpTwoSubmodule _).mp u.2
+  refine congrFun (hd.denseRange_subtypeVal.equalizer hc1 hc2 (funext fun u ↦ ?_)) f
+  let up : Lp ℂ p (haarAddCircle (T := T)) := u.val
+  have hu2 : MemLp (up : AddCircle T → ℂ) 2 haarAddCircle := u.property
   have hup : MemLp (hu2.toLp (up : AddCircle T → ℂ) : AddCircle T → ℂ) p haarAddCircle :=
     (Lp.memLp up).ae_eq hu2.coeFn_toLp.symm
   have hae := (exists_rieszProjLp T p hp1 hp_top).choose_spec
@@ -1157,7 +1128,11 @@ theorem ofReal_realConjugateLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (hp1 : 1 < p) (
   apply Lp.ext
   filter_upwards [Complex.ofRealCLM.coeFn_compLpL (realConjugateLp T p hp1 hp_top f),
     Complex.reCLM.coeFn_compLpL g, hg_im] with x h1 h2 h3
-  rw [h1]; dsimp [realConjugateLp, g, fℂ]; rw [h2]; exact Complex.ext rfl h3.symm
+  rw [h1]
+  change ((Complex.reCLM.compLpL p (haarAddCircle (T := T)) g : AddCircle T → ℝ) x : ℂ) =
+    (g : AddCircle T → ℂ) x
+  rw [h2]
+  exact Complex.ext rfl h3.symm
 
 private def modOpCLM (p : ℝ≥0∞) [Fact (1 ≤ p)] (n : ℤ) :
     Lp ℂ p (haarAddCircle (T := T)) →L[ℂ] Lp ℂ p (haarAddCircle (T := T)) :=

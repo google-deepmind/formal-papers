@@ -12,7 +12,11 @@ import PaperLib.GroupTheory.Finite.PCriterion
 import PaperLib.RepresentationTheory.CharacterTable.PGroupExtension
 import PaperLib.RepresentationTheory.CharacterTable.Thompson
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
+import TauCeti.GroupTheory.Solvable.Composition.Length
+import TauCeti.GroupTheory.Solvable.Composition.Series
+import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Solvable.Radical
 import TauCeti.RepresentationTheory.CharacterTable.Solvable
 
 /-!
@@ -75,6 +79,11 @@ conjugacy class of $G$:
   `alternatingGroup.not_forall_mem_isConj_mul_top_fin_five`,
   `alternatingGroup.three_cycle_conjClass_closure_fin_five_sharpness`,
   `Equiv.Perm.not_forall_mem_isConj_mul_alternating_fin_four_swap`.
+
+## References
+
+* Antonio Beltrán, María José Felipe, Carmen Melchor, *An Arad and Fisman's theorem on products
+  of conjugacy classes revisited*, arXiv:2410.02393 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -674,7 +683,7 @@ theorem Equiv.Perm.not_forall_mem_isConj_mul_alternating_fin_four_swap :
           u ^ 2 ≠ 1 ∧ u ^ 2 ≠ u := by decide
     obtain ⟨hc1, hcu, hcu2, hu2_1, hu2_u⟩ := hfour (z : alternatingGroup (Fin 4)) hy3 hy1
     let w : K := ⟨g * (z : alternatingGroup (Fin 4)) * g⁻¹,
-      (inferInstance : K.Normal).conj_mem z.1 z.2 g⟩
+      (inferInstance : K.Normal).conj_mem z.val z.property g⟩
     let f : Fin 4 → K := fun
       | 0 => 1
       | 1 => z

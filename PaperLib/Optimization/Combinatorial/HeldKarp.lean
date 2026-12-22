@@ -64,6 +64,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 - D. L. Applegate, R. E. Bixby, V. Chvátal, and W. J. Cook, *The Traveling Salesman Problem: A
   Computational Study*, Princeton Series in Applied Mathematics, Princeton University Press,
   Princeton, NJ, 2006, ISBN 978-0-691-12993-8.
+* Bart van Rossum, Rui Chen, Andrea Lodi, *Enforcing TSP-Optimality in Fair Vehicle Routing by
+  Cutting Planes*, arXiv:2604.23748 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -411,11 +413,11 @@ to `t` whose interior vertex list `Digraph.pathInterior P` has no duplicates and
 @[expose] def heldKarpDP (w : V → V → α) (s : V) (M : Finset V) (t : V) : α :=
   if hM : M.Nonempty then
     M.attach.inf' (Finset.attach_nonempty_iff.mpr hM) fun y ↦
-      heldKarpDP w s (M.erase y.1) y.1 + w y.1 t
+      heldKarpDP w s (M.erase y.val) y.val + w y.val t
   else
     w s t
 termination_by M.card
-decreasing_by exact Finset.card_erase_lt_of_mem y.2
+decreasing_by exact Finset.card_erase_lt_of_mem y.property
 
 /-- Base case of `heldKarpDP` for an empty interior vertex set. -/
 @[simp] theorem heldKarpDP_empty (w : V → V → α) (s t : V) :
@@ -429,9 +431,9 @@ theorem heldKarpDP_nonempty (w : V → V → α) (s : V) {M : Finset V} (hM : M.
   split_ifs
   refine le_antisymm (Finset.le_inf' hM _ fun y hy ↦ ?_)
     (Finset.le_inf' (Finset.attach_nonempty_iff.mpr hM) _ fun y _ ↦ ?_)
-  · exact Finset.inf'_le (fun z : M ↦ heldKarpDP w s (M.erase z.1) z.1 + w z.1 t)
+  · exact Finset.inf'_le (fun z : M ↦ heldKarpDP w s (M.erase z.val) z.val + w z.val t)
       (Finset.mem_attach M ⟨y, hy⟩)
-  · exact Finset.inf'_le (fun z ↦ heldKarpDP w s (M.erase z) z + w z t) y.2
+  · exact Finset.inf'_le (fun z ↦ heldKarpDP w s (M.erase z) z + w z t) y.property
 
 /-- Evaluation of `heldKarpDP` on a singleton interior vertex set `{y}`. -/
 @[simp] theorem heldKarpDP_singleton (w : V → V → α) (s y t : V) :

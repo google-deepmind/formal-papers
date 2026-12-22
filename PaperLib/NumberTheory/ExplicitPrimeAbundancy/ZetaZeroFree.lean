@@ -428,7 +428,7 @@ private lemma norm_riemannZeta_le_vinogradov_pos {T_v : ℝ} {s' : ℂ}
           push_cast; nlinarith
         calc 2 * t ^ 2 = Real.exp (Real.log (2 * t ^ 2)) := (Real.exp_log (by positivity)).symm
           _ ≤ Real.exp ((k : ℝ) * Real.log 2) := Real.exp_le_exp.mpr h1
-          _ = (2 : ℝ) ^ k := by rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
+          _ = (2 : ℝ) ^ k := by rw [Real.exp_natCast_mul, Real.exp_log (by norm_num)]
       have hcast : (N_tot : ℝ) ≤ ((2 ^ k * N₁ : ℕ) : ℝ) := by
         push_cast; nlinarith [show (1 : ℝ) ≤ N₁ by exact_mod_cast hN₁_1]
       exact_mod_cast hcast

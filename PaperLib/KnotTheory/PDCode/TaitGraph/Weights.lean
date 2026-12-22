@@ -42,6 +42,11 @@ standard Lean axioms.
   `KnotTheory.TaitGraph.Oriented.relabelWhiteTaitGraphIso`,
   `KnotTheory.TaitGraph.Oriented.rotateCrossingBlackTaitGraphIso`,
   `KnotTheory.TaitGraph.Oriented.rotateCrossingWhiteTaitGraphIso`.
+
+## References
+
+* Michal Jablonowski, *Squarefree Matrix Formulas for the CWR Invariant of Alternating Knots and
+  Links*, arXiv:2608.06372 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

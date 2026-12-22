@@ -73,9 +73,9 @@ theorem minimalPrimeSpectrum_eq_setOf_isMin :
 instance instT1SpaceMinimalPrimeSpectrum : T1Space (minimalPrimeSpectrum R) := by
   rw [t1Space_iff_specializes_imp_eq]; intro p q hpq
   have hle : (p : PrimeSpectrum R) ≤ q :=
-    (PrimeSpectrum.le_iff_specializes p.1 q.1).mpr (hpq.map continuous_subtype_val)
+    (PrimeSpectrum.le_iff_specializes p.val q.val).mpr (hpq.map continuous_subtypeVal)
   exact Subtype.ext (le_antisymm hle
-    (((Set.ext_iff.mp minimalPrimeSpectrum_eq_setOf_isMin q.1).mp q.2) hle))
+    (((Set.ext_iff.mp minimalPrimeSpectrum_eq_setOf_isMin q.val).mp q.property) hle))
 
 /-- The zero locus of a positive ideal power $I^n$ ($n \neq 0$) equals $\mathcal{V}(I)$. -/
 theorem zeroLocus_ideal_pow_eq (I : Ideal R) {n : ℕ} (hn : n ≠ 0) :
@@ -119,7 +119,7 @@ theorem stableUnderSpecialization_preimage_subtype_iff_exists_inter {X : Type*}
       Set.Subset.antisymm
         (Set.subset_inter hZ PaperLib.TopologicalSpace.subset_specializationClosure)
         fun y ⟨hyΔ, hy⟩ ↦ ?_⟩,
-    fun ⟨_, hW, h⟩ ↦ h ▸ by simpa [Set.preimage_inter] using hW.preimage continuous_subtype_val⟩
+    fun ⟨_, hW, h⟩ ↦ h ▸ by simpa [Set.preimage_inter] using hW.preimage continuous_subtypeVal⟩
   obtain ⟨x, hxZ, hxy⟩ := PaperLib.TopologicalSpace.mem_specializationClosure_iff.mp hy
   exact h ((Topology.IsInducing.subtypeVal.specializes_iff (x := ⟨x, hZ hxZ⟩)
     (y := ⟨y, hyΔ⟩)).mp hxy) hxZ
@@ -345,7 +345,7 @@ theorem isSupportTorsionfree_quotient_supportTorsion (W : Set (PrimeSpectrum R))
   let φ : S →ₗ[R] M ⧸ supportTorsion W M := (supportTorsion W M).mkQ.comp S.subtype
   have hker : Module.support R (LinearMap.ker φ) ⊆ W := (Module.support_subset_of_injective
     ((S.subtype.comp (LinearMap.ker φ).subtype).codRestrict (supportTorsion W M)
-      fun y ↦ (Submodule.Quotient.mk_eq_zero _).mp y.2)
+      fun y ↦ (Submodule.Quotient.mk_eq_zero _).mp y.property)
     fun _ _ h ↦ Subtype.ext <| Subtype.ext <|
       congrArg (Subtype.val : supportTorsion W M → M) h).trans
     (isSupportTorsion_iff_support_subset.mp (isSupportTorsion_supportTorsion W M))
@@ -363,7 +363,7 @@ variable {R L M N : Type*} [CommRing R] [AddCommGroup L] [Module R L]
 
 private lemma exact_subtype_mkQ (K : Submodule R M) : Function.Exact K.subtype K.mkQ :=
   fun x ↦ (Submodule.Quotient.mk_eq_zero K).trans
-    ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+    ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
 
 /-- Corestriction of $f : L \to_R M$ to $\Gamma_W(M)$ when $L$ is $W$-support-torsion. -/
 def supportTorsionCodRestrict (f : L →ₗ[R] M) (hL : IsSupportTorsion W L) :
@@ -484,11 +484,15 @@ theorem associatedPrimeSpectrum_quotient_supportTorsion {W : Set (PrimeSpectrum 
         hdisj hp (isSupportTorsion_iff_support_subset.mp (isSupportTorsion_supportTorsion W M)
           hp_in)) ⟨(t : R) • m, htm⟩
       rw [← LocalizedModule.zero_mk 1, LocalizedModule.mk_eq]
-      exact ⟨⟨u * t, S.mul_mem hu t.2⟩, by simpa [mul_smul] using congrArg Subtype.val hum⟩
+      exact ⟨⟨u * t, S.mul_mem hu t.property⟩, by simpa [mul_smul] using congrArg Subtype.val hum⟩
   rw [mem_associatedPrimeSpectrum_iff,
-    ← TauCeti.maximalIdeal_mem_associatedPrimes_localizedModule_iff,
+    ← LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule
+      (Rₚ := Localization.AtPrime p.asIdeal)
+      (LocalizedModule.mkLinearMap S M) (IsNoetherian.noetherian p.asIdeal),
     LinearEquiv.AssociatedPrimes.eq (LinearEquiv.ofBijective f ⟨hinj, hsurj⟩)]
-  exact TauCeti.maximalIdeal_mem_associatedPrimes_localizedModule_iff.mpr hp
+  exact (LinearMap.maximalIdeal_mem_associatedPrimes_iff_of_isLocalizedModule
+    (Rₚ := Localization.AtPrime p.asIdeal)
+    (LocalizedModule.mkLinearMap S (M ⧸ N)) (IsNoetherian.noetherian p.asIdeal)).mpr hp
 
 end SupportTorsionNoetherian
 end Module
@@ -513,7 +517,7 @@ def supportTorsionFunctor (W : Set (PrimeSpectrum R)) : ModuleCat.{v} R ⥤ Modu
 
 theorem supportTorsionFunctor_map_apply (W : Set (PrimeSpectrum R)) {M N : ModuleCat.{v} R}
     (f : M ⟶ N) (x : (supportTorsionFunctor W).obj M) :
-    (((supportTorsionFunctor W).map f).hom x).1 = f.hom x.1 := rfl
+    (((supportTorsionFunctor W).map f).hom x).val = f.hom x.val := rfl
 
 /-- `ModuleCat.supportTorsionFunctor W` is additive. -/
 instance instAdditiveSupportTorsionFunctor (W : Set (PrimeSpectrum R)) :
@@ -532,14 +536,15 @@ noncomputable instance instPreservesFiniteLimitsSupportTorsionFunctor (W : Set (
     let i : ModuleCat.of R (LinearMap.ker f.hom) ⟶ _ :=
       ModuleCat.ofHom (LinearMap.ker f.hom).subtype
     have : Mono (F.map i) := (ModuleCat.mono_iff_injective _).mpr fun _ _ h ↦
-      Subtype.ext (Subtype.ext (congrArg (fun z : F.obj _ ↦ z.1) h))
-    refine (isLimitMapConeForkEquiv F (by ext x; exact x.2)).invFun
-      (KernelFork.IsLimit.ofι' (F.map i) (by ext x; exact Subtype.ext x.1.2) fun {A} k hk ↦ ?_)
+      Subtype.ext (Subtype.ext (congrArg (fun z : F.obj _ ↦ z.val) h))
+    refine (isLimitMapConeForkEquiv F (by ext x; exact x.property)).invFun
+      (KernelFork.IsLimit.ofι' (F.map i) (by ext x; exact Subtype.ext x.val.property)
+        fun {A} k hk ↦ ?_)
     exact ⟨ModuleCat.ofHom ((((Module.supportTorsion W _).subtype.comp k.hom).codRestrict
-      (LinearMap.ker f.hom) fun a ↦ congrArg (fun φ : A ⟶ F.obj _ ↦ (φ.hom a).1) hk).codRestrict
+      (LinearMap.ker f.hom) fun a ↦ congrArg (fun φ : A ⟶ F.obj _ ↦ (φ.hom a).val) hk).codRestrict
       (Module.supportTorsion W (LinearMap.ker f.hom)) fun a ↦ by
         rw [← Module.supportTorsion_comap_eq_of_injective W (LinearMap.ker f.hom).injective_subtype]
-        exact (k.hom a).2), by ext a; rfl⟩
+        exact (k.hom a).property), by ext a; rfl⟩
   exact Functor.preservesFiniteLimits_of_preservesKernels F
 
 end ModuleCat
@@ -672,7 +677,7 @@ def supportTorsionSubtype (W : Set (PrimeSpectrum R)) (M : FGModuleCat.{v} R) :
 def supportTorsionShortComplex (W : Set (PrimeSpectrum R)) (M : FGModuleCat.{v} R) :
     ShortComplex (FGModuleCat.{v} R) :=
   ShortComplex.mk (supportTorsionSubtype W M) (supportTorsionMkQ W M) <| by
-    ext x; exact (Submodule.Quotient.mk_eq_zero _).mpr x.2
+    ext x; exact (Submodule.Quotient.mk_eq_zero _).mpr x.property
 
 /-- The canonical short complex `FGModuleCat.supportTorsionShortComplex W M` is short exact. -/
 theorem shortExact_supportTorsionShortComplex (W : Set (PrimeSpectrum R)) (M : FGModuleCat.{v} R) :

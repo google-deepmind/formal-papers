@@ -42,6 +42,12 @@ Vandermonde system.
   the `4 × 4` cubic Hermite linear system, determinant `-(x₁ - x₀) ^ 4`, and coefficient
   bijection, together with exact cubic reproduction and quartic `1 / 16 = 24 / 384` sharpness
   witnesses.
+
+## References
+
+* J. S. C. Prentice, *Determining the Rolle function in Hermite interpolatory approximation by
+  solving an appropriate differential equation*, arXiv:2303.04882 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

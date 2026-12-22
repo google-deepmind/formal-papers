@@ -67,6 +67,8 @@ and `MeasureTheory.innerMeasure`.
   doi:10.1017/cbo9780511755149, ISBN 0-521-85386-9.
 * P. R. Halmos, *Measure Theory*, Springer-Verlag, New York, 1950,
   doi:10.1007/978-1-4684-9440-2, ISBN 978-1-4684-9440-2.
+* Yuchen Ding, Huixi Li, Zihan Zhang, *Note on a conjecture of Sárközy on special sequences*,
+  arXiv:2509.25025 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -553,7 +555,7 @@ private lemma min_sub_two_eps_le_volume_real_add_eps {𝒜 ℬ : Set UnitAddCirc
   obtain ⟨M, J, hWV, hJreal⟩ := exists_dyadic_subset_open hVo hε
   have hJ_pos : 0 < (#J : ℝ) / (2 : ℝ) ^ M := by linarith
   have hJ_ne : J.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h0
     simp [h0] at hJ_pos
   have hWKU : (⋃ j ∈ J, ((↑) : ℝ → UnitAddCircle) '' dyadicCell M j) + K ⊆ U :=

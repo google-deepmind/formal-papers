@@ -38,6 +38,11 @@ real root `α(k) ∈ [1 + √2, φ²)` (`Int.kPellRoot`), and the exponential up
   `Int.one_add_sqrt_two_le_kPellRoot`, `Int.kPellRoot_lt_goldenRatio_sq`,
   `Int.IsKPellSequence.le_kPellRoot_zpow_sub_one`: unique positive real root `α(k)` of `Ψ_k(X)`,
   its enclosure `[1 + √2, φ²)`, and the exponential growth bound `P_n ≤ α(k)^{n - 1}`.
+
+## References
+
+* Cristina Flaut, Diana Savin, *Some remarks regarding l elements defined in algebras obtained
+  by the Cayley-Dickson process*, arXiv:1807.05601 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,10 +198,10 @@ def kPellStdAux (k : ℕ) : ℕ → ℤ
   | m + 2 =>
     2 * kPellStdAux k (m + 1) +
       ∑ j ∈ (Icc 2 k).attach,
-        if m + 2 < j.1 then 0
+        if m + 2 < j.val then 0
         else
-          have : m + 2 - j.1 < m + 2 := by have := (mem_Icc.mp j.2).1; omega
-          kPellStdAux k (m + 2 - j.1)
+          have : m + 2 - j.val < m + 2 := by have := (mem_Icc.mp j.property).1; omega
+          kPellStdAux k (m + 2 - j.val)
 termination_by m => m
 
 /-- Base value $A_0^{(k)} = 0$ of `Int.kPellStdAux`. -/
@@ -246,12 +251,12 @@ theorem isKPellSequence_kPellStdSeq (k : ℕ) : IsKPellSequence k (kPellStdSeq k
   congr 1
   rw [← sum_attach (Icc 2 k)]
   refine sum_congr rfl fun j _ ↦ ?_
-  have hj2 : 2 ≤ j.1 := (mem_Icc.mp j.2).1
-  by_cases hlt : m + 2 < j.1
-  · simp [hlt, show (m : ℤ) + 2 - (j.1 : ℤ) ≤ 0 by omega]
-  · by_cases hle : m + 2 = j.1
-    · simp [hle, show (m : ℤ) + 2 - (j.1 : ℤ) ≤ 0 by omega, kPellStdAux_zero]
-    · simp only [hlt, show ¬((m : ℤ) + 2 - (j.1 : ℤ) ≤ 0) by omega, ↓reduceIte]
+  have hj2 : 2 ≤ j.val := (mem_Icc.mp j.property).1
+  by_cases hlt : m + 2 < j.val
+  · simp [hlt, show (m : ℤ) + 2 - (j.val : ℤ) ≤ 0 by omega]
+  · by_cases hle : m + 2 = j.val
+    · simp [hle, show (m : ℤ) + 2 - (j.val : ℤ) ≤ 0 by omega, kPellStdAux_zero]
+    · simp only [hlt, show ¬((m : ℤ) + 2 - (j.val : ℤ) ≤ 0) by omega, ↓reduceIte]
       congr 1
       omega
 
@@ -320,20 +325,20 @@ theorem kPellStateVec_apply (k : ℕ) (P : ℤ → ℤ) (n : ℤ) (i : Fin k) :
 $(2, 1, 1, \dots, 1)$ and subdiagonal entries $M_k(i, i - 1) = 1$. -/
 def kPellCompanionMatrix (k : ℕ) : Matrix (Fin k) (Fin k) ℤ :=
   Matrix.of fun i j ↦
-    if i.1 = 0 then if j.1 = 0 then 2 else 1 else if j.1 + 1 = i.1 then 1 else 0
+    if i.val = 0 then if j.val = 0 then 2 else 1 else if j.val + 1 = i.val then 1 else 0
 
 /-- Definitional formula for `Int.kPellCompanionMatrix` via `Matrix.of`. -/
 theorem kPellCompanionMatrix_def (k : ℕ) :
     kPellCompanionMatrix k =
       Matrix.of fun i j ↦
-        if i.1 = 0 then if j.1 = 0 then 2 else 1 else if j.1 + 1 = i.1 then 1 else 0 :=
+        if i.val = 0 then if j.val = 0 then 2 else 1 else if j.val + 1 = i.val then 1 else 0 :=
   rfl
 
 /-- Entry formula for the $k \times k$ companion matrix $M_k$ (`Int.kPellCompanionMatrix`). -/
 @[simp, grind =]
 theorem kPellCompanionMatrix_apply (k : ℕ) (i j : Fin k) :
     kPellCompanionMatrix k i j =
-      if i.1 = 0 then if j.1 = 0 then 2 else 1 else if j.1 + 1 = i.1 then 1 else 0 :=
+      if i.val = 0 then if j.val = 0 then 2 else 1 else if j.val + 1 = i.val then 1 else 0 :=
   rfl
 
 /-- Coordinatewise companion matrix transition for a $k$-generalized Pell sequence $P$: for every
@@ -344,36 +349,36 @@ theorem IsKPellSequence.sum_kPellCompanionMatrix_mul_kPellStateVec {k : ℕ} {P 
     (∑ j : Fin k, kPellCompanionMatrix k i j * kPellStateVec k P n j) =
       kPellStateVec k P (n + 1) i := by
   simp only [kPellCompanionMatrix_apply, kPellStateVec_apply]
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp only [hi, ↓reduceIte, Nat.cast_zero, sub_zero]
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]
     simp only [hi, ↓reduceIte, Nat.cast_zero, sub_zero]
     rw [hP.apply_of_two_le (by omega : 2 ≤ n + 1), show n + 1 - 1 = n by ring]
     congr 1
-    refine sum_bij (fun j _ ↦ j.1 + 1) ?_ (fun _ _ _ _ hEq ↦ Fin.ext (by omega)) ?_ ?_
+    refine sum_bij (fun j _ ↦ j.val + 1) ?_ (fun _ _ _ _ hEq ↦ Fin.ext (by omega)) ?_ ?_
     · intro j hj
-      have hj0 : j.1 ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hj).1 (Fin.ext (h0.trans hi.symm))
+      have hj0 : j.val ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hj).1 (Fin.ext (h0.trans hi.symm))
       exact mem_Icc.mpr ⟨by omega, by omega⟩
     · intro m hm
       have hmIcc := mem_Icc.mp hm
       refine ⟨⟨m - 1, by omega⟩, Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩, by dsimp; omega⟩
       intro h0
-      have : m - 1 = i.1 := congr_arg Fin.val h0
+      have : m - 1 = i.val := congr_arg Fin.val h0
       omega
     · intro j hj
-      have hj0 : j.1 ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hj).1 (Fin.ext (h0.trans hi.symm))
+      have hj0 : j.val ≠ 0 := fun h0 ↦ (Finset.mem_erase.mp hj).1 (Fin.ext (h0.trans hi.symm))
       simp only [hj0, ↓reduceIte, one_mul]
       congr 1
       omega
   · simp only [hi, ↓reduceIte]
-    let j₀ : Fin k := ⟨i.1 - 1, by omega⟩
+    let j₀ : Fin k := ⟨i.val - 1, by omega⟩
     rw [Fintype.sum_eq_single j₀]
-    · simp only [show j₀.1 + 1 = i.1 by dsimp [j₀]; omega, ↓reduceIte, one_mul]
+    · simp only [show j₀.val + 1 = i.val by dsimp [j₀]; omega, ↓reduceIte, one_mul]
       congr 1
       dsimp [j₀]
       omega
     · intro j hj
-      simp [show j.1 + 1 ≠ i.1 from fun hEq ↦ hj (Fin.ext (by dsimp [j₀]; omega))]
+      simp [show j.val + 1 ≠ i.val from fun hEq ↦ hj (Fin.ext (by dsimp [j₀]; omega))]
 
 /-- Matrix-vector transition identity for `Int.kPellCompanionMatrix`: for $n \ge 1$,
 $M_k *_{\mathrm{v}} v_n^{(k)}(P) = v_{n+1}^{(k)}(P)$. -/

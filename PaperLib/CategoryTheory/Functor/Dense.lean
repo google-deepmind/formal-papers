@@ -38,6 +38,11 @@ positive and negative witnesses on `Bool`.
   `CategoryTheory.Functor.not_full_discreteBoolToBool`,
   `CategoryTheory.Functor.not_isDense_punitFalseToBool`: non-full dense witness and non-dense
   witness on `Bool`.
+
+## References
+
+* Calin Tataru, *Partial orders are the free conservative cocompletion of total orders*,
+  arXiv:2404.12924 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

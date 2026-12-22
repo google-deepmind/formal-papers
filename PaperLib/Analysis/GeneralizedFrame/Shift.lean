@@ -93,10 +93,10 @@ private noncomputable def lpRightShiftLinearIsometry :
     lp (fun _ : ℕ ↦ E) 2 →ₗᵢ[𝕜] lp (fun _ : ℕ ↦ E) 2 where
   toFun := lpRightShiftVec
   map_add' c d := lp.ext <| funext fun n ↦ by
-    rw [lp.coeFn_add, Pi.add_apply]
+    rw [FunLike.coe_add, Pi.add_apply]
     cases n <;> simp [lpRightShiftVec, lpRightShiftFun]
   map_smul' a c := lp.ext <| funext fun n ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply]
     cases n <;> simp [lpRightShiftVec, lpRightShiftFun]
   norm_map' c :=
     (Real.rpow_left_inj (norm_nonneg _) (norm_nonneg _)
@@ -343,7 +343,7 @@ theorem not_injective_lpLeftShift [Nontrivial E] :
   obtain ⟨x, hx⟩ := exists_ne (0 : E)
   have heq : lpLeftShift 𝕜 E (lp.single 2 0 x) = lpLeftShift 𝕜 E 0 := by simp
   have hsingle := congrArg (fun f : lp (fun _ : ℕ ↦ E) 2 ↦ f 0) (hinj heq)
-  simp only [lp.single_apply_self, lp.coeFn_zero, Pi.zero_apply] at hsingle
+  simp only [lp.single_apply_self, FunLike.coe_zero, Pi.zero_apply] at hsingle
   exact hx hsingle
 
 /-- A sequence lies in the kernel of `InnerProductSpace.lpLeftShift` if and only if all of its
@@ -389,13 +389,8 @@ theorem isClosed_range_lpRightShift : IsClosed (Set.range (lpRightShift 𝕜 E))
     ext c
     simpa using mem_range_lpRightShift_iff (𝕜 := 𝕜) c
   rw [hset]
-  let ev0 : lp (fun _ : ℕ ↦ E) 2 →+ E :=
-    (Pi.evalAddMonoidHom (fun _ : ℕ ↦ E) 0).comp (lp.coeFnAddMonoidHom (fun _ : ℕ ↦ E) 2)
-  have hcont : Continuous (fun c : lp (fun _ : ℕ ↦ E) 2 ↦ c 0) := by
-    refine AddMonoidHomClass.continuous_of_bound ev0 1 ?_
-    intro c
-    simpa [ev0] using lp.norm_apply_le_norm (by norm_num : (2 : ℝ≥0∞) ≠ 0) c 0
-  exact isClosed_eq hcont continuous_const
+  exact isClosed_eq (lp.lipschitzWith_one_eval (E := fun _ : ℕ ↦ E) (p := 2) 0).continuous
+    continuous_const
 
 end NormedShift
 

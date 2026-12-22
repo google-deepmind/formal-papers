@@ -4,7 +4,8 @@ public import PaperLib.Analysis.Matrix.PencilInertia
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 
 import Mathlib.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.SingularValues
 
 /-!
@@ -55,6 +56,11 @@ between the squared extremal singular values of `S` times the corresponding eige
 - **Concrete `Fin 2` non-vacuity and sharpness witnesses**:
   `Matrix.exists_ostrowski_and_inertia_fin_two_witness`,
   `Matrix.exists_singular_congruence_inertia_drop_fin_two`.
+
+## References
+
+* Santanu Mandal, Ranjit Mehatari, *Spectral properties of $\mathcal{C}$-graphs*,
+  arXiv:2212.07319 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MulVolume
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.RingTheory.RootsOfUnity.Complex
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.IsOpenUnits
 
@@ -237,7 +238,7 @@ private theorem lintegral_normAtComplexPlaces_eq_two_pi_pow
     ∫⁻ x in B, g (normAtComplexPlaces x) ∂volume =
       ENNReal.ofReal (2 * π) ^ nrComplexPlaces K *
         ∫⁻ y in normAtComplexPlaces '' B,
-          (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.1)) * g y := by
+          (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.val)) * g y := by
   classical
   have hB' : ∀ x : mixedSpace K,
       B.indicator (fun z ↦ g (normAtComplexPlaces z)) x =
@@ -249,10 +250,10 @@ private theorem lintegral_normAtComplexPlaces_eq_two_pi_pow
   · simp_rw [hB', normAtComplexPlaces_polarSpaceCoord_symm]
     have hconst : ∀ y : realSpace K,
         ∫⁻ _ in Set.univ.pi (fun _ : {w : InfinitePlace K // IsComplex w} ↦ Set.Ioo (-π) π),
-          (∏ w : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (y w.1)) *
+          (∏ w : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (y w.val)) *
             (normAtComplexPlaces '' B).indicator g
               (normAtComplexPlaces (mixedSpaceOfRealSpace y)) =
-          ((∏ w : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (y w.1)) *
+          ((∏ w : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (y w.val)) *
             (normAtComplexPlaces '' B).indicator g
               (normAtComplexPlaces (mixedSpaceOfRealSpace y))) *
             ENNReal.ofReal (2 * π) ^ nrComplexPlaces K := by
@@ -273,10 +274,10 @@ private theorem lintegral_normAtComplexPlaces_eq_two_pi_pow
     have hpre_meas : MeasurableSet (mixedSpaceOfRealSpace ⁻¹' B) :=
       hm.preimage mixedSpaceOfRealSpace.continuous.measurable
     have hcongr :
-        ∫⁻ y in T, (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.1)) *
+        ∫⁻ y in T, (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.val)) *
           (normAtComplexPlaces '' B).indicator g (normAtComplexPlaces (mixedSpaceOfRealSpace y)) =
         ∫⁻ y in T, (mixedSpaceOfRealSpace ⁻¹' B).indicator
-          (fun y ↦ (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.1)) * g y) y := by
+          (fun y ↦ (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.val)) * g y) y := by
       refine setLIntegral_congr_fun hT_meas fun y hy ↦ ?_
       have hy_nonneg : ∀ w, IsComplex w → 0 ≤ y w := fun w hw ↦ by
         have hmem := hy w (Set.mem_univ w)
@@ -299,7 +300,7 @@ private theorem lintegral_normAtComplexPlaces_eq_two_pi_pow
     exacts [.rfl, Ioi_ae_eq_Ici]
   · refine (Measurable.mul ?_ ?_).aemeasurable
     · refine Finset.measurable_prod _ fun w _ ↦ ?_
-      exact ((measurable_pi_apply w.1).comp measurable_fst).ennreal_ofReal
+      exact ((measurable_pi_apply w.val).comp measurable_fst).ennreal_ofReal
     · exact ((hg.comp measurable_normAtComplexPlaces).indicator hm).comp
         (measurable_polarSpaceCoord_symm K)
 
@@ -314,7 +315,7 @@ theorem lintegral_normAtAllPlaces_eq_two_pow_mul_two_pi_pow
     ∫⁻ x in A, f (normAtAllPlaces x) ∂volume =
       2 ^ nrRealPlaces K * ENNReal.ofReal (2 * π) ^ nrComplexPlaces K *
         ∫⁻ y in normAtAllPlaces '' A,
-          (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.1)) * f y := by
+          (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.val)) * f y := by
   classical
   have hA₁ : ∀ x : mixedSpace K, x ∈ A ↔ (fun w ↦ ‖x.1 w‖, x.2) ∈ A := fun x ↦ by
     rw [← hA]
@@ -323,7 +324,7 @@ theorem lintegral_normAtAllPlaces_eq_two_pow_mul_two_pi_pow
     refine subset_antisymm (fun x ⟨a, ha₁, ha₂⟩ ↦ ⟨?_, fun w ↦ ?_⟩) (Set.subset_preimage_image _ _)
     · rw [← hA, Set.mem_preimage, ← normAtAllPlaces_eq_of_normAtComplexPlaces_eq ha₂]
       exact Set.mem_image_of_mem normAtAllPlaces (Set.inter_subset_left ha₁)
-    · have := congrFun ha₂ w.1
+    · have := congrFun ha₂ w.val
       rw [normAtComplexPlaces_apply_isReal, normAtComplexPlaces_apply_isReal] at this
       rw [← this]
       exact ha₁.2 w
@@ -358,7 +359,7 @@ theorem lintegral_normAtAllPlaces_eq_two_pow_mul_two_pi_pow
     · rw [normAtAllPlaces_apply, normAtPlace_apply_of_isComplex hw,
         normAtComplexPlaces_apply_isComplex ⟨w, hw⟩]
   have hae_img : normAtComplexPlaces '' plusPart A =ᵐ[volume] normAtAllPlaces '' A := by
-    have haux : normAtAllPlaces '' A ∩ (⋂ w : {w // IsReal w}, {x | x w.1 ≠ 0}) =
+    have haux : normAtAllPlaces '' A ∩ (⋂ w : {w // IsReal w}, {x | x w.val ≠ 0}) =
         normAtComplexPlaces '' plusPart A := by
       ext x
       refine ⟨?_, ?_⟩
@@ -380,8 +381,8 @@ theorem lintegral_normAtAllPlaces_eq_two_pow_mul_two_pi_pow
     rw [← haux]
     refine inter_ae_eq_left_of_ae_eq_univ <| ae_eq_univ.mpr <|
       Set.compl_iInter _ ▸ measure_iUnion_null_iff.mpr fun w ↦ ?_
-    rw [show {x : realSpace K | x w.1 ≠ 0}ᶜ = {x | x w.1 = 0} by ext; simp]
-    exact realSpace.volume_eq_zero w.1
+    rw [show {x : realSpace K | x w.val ≠ 0}ᶜ = {x | x w.val = 0} by ext; simp]
+    exact realSpace.volume_eq_zero w.val
   rw [hsplit, hplus_eq, lintegral_normAtComplexPlaces_eq_two_pi_pow hf hA₃
     (measurableSet_plusPart hm), ← mul_assoc, setLIntegral_congr hae_img]
 
@@ -421,7 +422,7 @@ private theorem normAtAllPlaces_fundamentalCone_shell_eq_image {a b : ℝ} (ha :
         mixedEmbedding.norm (mixedSpaceOfRealSpace (expMapBasis z)) ∈ Set.Ioc a b ↔
           z dirichletUnitTheorem.w₀ ∈
             Set.Ioc (Real.log a / Module.finrank ℚ K) (Real.log b / Module.finrank ℚ K) := by
-      rw [norm_expMapBasis, ← Real.exp_nat_mul, mul_comm (Module.finrank ℚ K : ℝ), Set.mem_Ioc,
+      rw [norm_expMapBasis, ← Real.exp_natCast_mul, mul_comm (Module.finrank ℚ K : ℝ), Set.mem_Ioc,
         Set.mem_Ioc, ← Real.log_lt_iff_lt_exp ha, ← Real.le_log_iff_exp_le hb, div_lt_iff₀ hn,
         le_div_iff₀ hn]
     have hmem_iff :
@@ -496,37 +497,37 @@ theorem mixedMulTamagawa_fundamentalCone_shell {a b : ℝ} (ha : 0 < a) (hab : a
         (2 : ℝ≥0∞) ^ nrComplexPlaces K *
           (2 ^ nrRealPlaces K * ENNReal.ofReal (2 * Real.pi) ^ nrComplexPlaces K *
             ∫⁻ y in normAtAllPlaces '' A,
-              (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.1)) * f y) := by
+              (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.val)) * f y) := by
     rw [mixedMulTamagawa_apply hmA]
     congr 1
     simp_rw [← hf_norm]
     exact lintegral_normAtAllPlaces_eq_two_pow_mul_two_pi_pow hf_meas hA_stable hmA
   rw [hstep1, normAtAllPlaces_fundamentalCone_shell_eq_image K ha hab]
   have hg_meas : Measurable fun y : realSpace K ↦
-      (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.1)) * f y :=
-    (Finset.measurable_prod _ fun w _ ↦ (measurable_pi_apply w.1).ennreal_ofReal).mul hf_meas
+      (∏ w : {w // IsComplex w}, ENNReal.ofReal (y w.val)) * f y :=
+    (Finset.measurable_prod _ fun w _ ↦ (measurable_pi_apply w.val).ennreal_ofReal).mul hf_meas
   rw [setLIntegral_expMapBasis_image (measurableSet_paramShell K a b) hg_meas]
   have hint_one :
       ∫⁻ z in paramShell K a b,
         ENNReal.ofReal (Real.exp (z dirichletUnitTheorem.w₀ * Module.finrank ℚ K)) *
           (∏ i : {w : InfinitePlace K // IsComplex w},
-            ENNReal.ofReal (expMapBasis (fun w ↦ z w) i.1))⁻¹ *
-          ((∏ i : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (expMapBasis z i.1)) *
+            ENNReal.ofReal (expMapBasis (fun w ↦ z w) i.val))⁻¹ *
+          ((∏ i : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (expMapBasis z i.val)) *
             f (expMapBasis z)) =
         volume (paramShell K a b) := by
     rw [← setLIntegral_one]
     refine setLIntegral_congr_fun (measurableSet_paramShell K a b) fun z _ ↦ ?_
     have hprod_ne_zero :
-        (∏ i : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (expMapBasis z i.1)) ≠ 0 :=
+        (∏ i : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (expMapBasis z i.val)) ≠ 0 :=
       Finset.prod_ne_zero_iff.mpr fun _ _ ↦ ENNReal.ofReal_ne_zero_iff.mpr (expMapBasis_pos _ _)
     have hprod_ne_top :
-        (∏ i : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (expMapBasis z i.1)) ≠ ⊤ :=
+        (∏ i : {w : InfinitePlace K // IsComplex w}, ENNReal.ofReal (expMapBasis z i.val)) ≠ ⊤ :=
       ENNReal.prod_ne_top fun _ _ ↦ ENNReal.ofReal_ne_top
     have hf_val :
         f (expMapBasis z) =
           (ENNReal.ofReal (Real.exp (z dirichletUnitTheorem.w₀ * Module.finrank ℚ K)))⁻¹ := by
       dsimp only [f]
-      rw [prod_expMapBasis_pow, ← Real.exp_nat_mul, mul_comm (Module.finrank ℚ K : ℝ),
+      rw [prod_expMapBasis_pow, ← Real.exp_natCast_mul, mul_comm (Module.finrank ℚ K : ℝ),
         ENNReal.ofReal_inv_of_pos (Real.exp_pos _)]
     have hexp_ne_zero :
         ENNReal.ofReal (Real.exp (z dirichletUnitTheorem.w₀ * Module.finrank ℚ K)) ≠ 0 :=
@@ -617,7 +618,7 @@ private theorem existsUnique_fin_arg_mul_exp_mem_Ioc {m : ℕ} (hm : 0 < m) {z :
       simp only [L, θ, Complex.ofReal_add, Complex.ofReal_mul, Complex.ofReal_div,
         Complex.ofReal_natCast, Complex.ofReal_ofNat]
       ring
-    rw [hz_eq, Complex.arg_real_mul _ (norm_pos_iff.mpr hz), Complex.arg_exp_mul_I]
+    rw [hz_eq, Complex.arg_ofReal_mul (norm_pos_iff.mpr hz) _, Complex.arg_exp_mul_I]
   set n : ℤ := ⌈(θ + Real.pi) / L⌉ - 1
   have hmem_iff : ∀ k : ℕ,
       Complex.arg (Complex.exp (2 * Real.pi * Complex.I * ((k : ℝ) / m)) * z) ∈
@@ -682,19 +683,19 @@ private theorem existsUnique_fin_arg_mul_exp_mem_Ioc {m : ℕ} (hm : 0 < m) {z :
   have hk0_nonneg : 0 ≤ k0_int := Int.emod_nonneg (-n) hm_int_pos.ne'
   have hk0_lt : k0_int < m := Int.emod_lt_of_pos (-n) hm_int_pos
   let k0 : Fin m := ⟨k0_int.toNat, by omega⟩
-  have hk0_spec : -((-n) / (m : ℤ)) * (m : ℤ) - (k0.1 : ℤ) = n := by
-    have hcoe : (k0.1 : ℤ) = k0_int := Int.toNat_of_nonneg hk0_nonneg
+  have hk0_spec : -((-n) / (m : ℤ)) * (m : ℤ) - (k0.val : ℤ) = n := by
+    have hcoe : (k0.val : ℤ) = k0_int := Int.toNat_of_nonneg hk0_nonneg
     have hdiv := Int.mul_ediv_add_emod (-n) (m : ℤ)
     rw [hcoe]
     dsimp only [k0_int]
     linarith
-  refine ⟨k0, (hmem_iff k0.1).mpr ⟨-((-n) / (m : ℤ)), hk0_spec⟩, ?_⟩
+  refine ⟨k0, (hmem_iff k0.val).mpr ⟨-((-n) / (m : ℤ)), hk0_spec⟩, ?_⟩
   intro k hk
-  obtain ⟨q, hq⟩ := (hmem_iff k.1).mp hk
+  obtain ⟨q, hq⟩ := (hmem_iff k.val).mp hk
   set q0 : ℤ := -((-n) / (m : ℤ))
-  have hdiff : (q - q0) * (m : ℤ) = (k.1 : ℤ) - (k0.1 : ℤ) := by linarith
-  have hlt1 : (k.1 : ℤ) < m := Int.ofNat_lt.mpr k.2
-  have hlt2 : (k0.1 : ℤ) < m := Int.ofNat_lt.mpr k0.2
+  have hdiff : (q - q0) * (m : ℤ) = (k.val : ℤ) - (k0.val : ℤ) := by linarith
+  have hlt1 : (k.val : ℤ) < m := Int.ofNat_lt.mpr k.isLt
+  have hlt2 : (k0.val : ℤ) < m := Int.ofNat_lt.mpr k0.isLt
   have hq_eq : q - q0 = 0 := by
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -702,7 +703,7 @@ private theorem existsUnique_fin_arg_mul_exp_mem_Ioc {m : ℕ} (hm : 0 < m) {z :
       nlinarith
     · have : 1 ≤ q - q0 := by omega
       nlinarith
-  have hk_eq : (k.1 : ℤ) = (k0.1 : ℤ) := by
+  have hk_eq : (k.val : ℤ) = (k0.val : ℤ) := by
     rw [hq_eq, zero_mul] at hdiff
     omega
   exact Fin.ext (Int.ofNat.inj hk_eq)
@@ -749,7 +750,7 @@ theorem smul_mem_unitFundamentalDomainMixed_iff {c : ℝ} (hc : 0 < c) {x : mixe
   · simp only [Set.mem_sep_iff, fundamentalCone.smul_mem_iff_mem hc.ne', Prod.smul_fst,
       Pi.smul_apply, smul_eq_mul, mul_pos_iff_of_pos_left hc]
   · simp only [Set.mem_sep_iff, fundamentalCone.smul_mem_iff_mem hc.ne', Prod.smul_snd,
-      Pi.smul_apply, Complex.real_smul, Complex.arg_real_mul _ hc]
+      Pi.smul_apply, Complex.real_smul, Complex.arg_ofReal_mul hc]
 
 /-- Every element of `fundamentalCone K` has a unique translate under `torsion K` in
 `unitFundamentalDomainMixed K`. -/
@@ -770,7 +771,7 @@ theorem existsUnique_torsion_smul_mem_unitFundamentalDomainMixed {x : mixedSpace
       intro ζ
       have habs : |(mixedEmbedding K ((ζ : (𝓞 K)ˣ) : K)).1 ⟨w₀, hw⟩| = 1 := by
         rw [← Real.norm_eq_abs, ← normAtPlace_apply_of_isReal hw, normAtPlace_apply,
-          (mem_torsion K).mp ζ.2 w₀]
+          (mem_torsion K).mp ζ.property w₀]
       exact eq_or_eq_neg_of_abs_eq habs
     have hreal_inj : ∀ ζ₁ ζ₂ : torsion K,
         (mixedEmbedding K ((ζ₁ : (𝓞 K)ˣ) : K)).1 ⟨w₀, hw⟩ =
@@ -796,7 +797,7 @@ theorem existsUnique_torsion_smul_mem_unitFundamentalDomainMixed {x : mixedSpace
       change embedding_of_isReal hw ((1 : (𝓞 K)ˣ) : K) = 1
       rw [NumberField.Units.coe_one, map_one]
     rcases lt_or_gt_of_ne hcoord_ne with hneg | hpos
-    · refine ⟨negOne, ⟨fundamentalCone.torsion_smul_mem_of_mem hx negOne.2, ?_⟩, ?_⟩
+    · refine ⟨negOne, ⟨fundamentalCone.torsion_smul_mem_of_mem hx negOne.property, ?_⟩, ?_⟩
       · change 0 < ((negOne : (𝓞 K)ˣ) • x).1 ⟨w₀, hw⟩
         rw [hsmul_coord, hneg_one_coord, neg_mul, one_mul, neg_pos]
         exact hneg
@@ -840,7 +841,7 @@ theorem existsUnique_torsion_smul_mem_unitFundamentalDomainMixed {x : mixedSpace
       let uC : ℂˣ := _root_.Units.mk0 _ hne0
       have huC_mem : uC ∈ rootsOfUnity m ℂ := by
         rw [Complex.mem_rootsOfUnity m uC]
-        exact ⟨k.1, k.2, rfl⟩
+        exact ⟨k.val, k.isLt, rfl⟩
       rw [← hmap_tors] at huC_mem
       obtain ⟨ζ, hζ_tors, hζ_eq⟩ := huC_mem
       refine ⟨⟨ζ, hζ_tors⟩, ?_, ?_⟩
@@ -857,14 +858,14 @@ theorem existsUnique_torsion_smul_mem_unitFundamentalDomainMixed {x : mixedSpace
         ((ζ : (𝓞 K)ˣ) • x).2 ⟨w₀, hwc⟩ =
           w₀.embedding ((ζ : (𝓞 K)ˣ) : K) * x.2 ⟨w₀, hwc⟩ := fun ζ ↦ by
       simp [unitSMul_smul, mixedEmbedding_apply_isComplex]
-    refine ⟨ζ0, ⟨fundamentalCone.torsion_smul_mem_of_mem hx ζ0.2, ?_⟩, ?_⟩
+    refine ⟨ζ0, ⟨fundamentalCone.torsion_smul_mem_of_mem hx ζ0.property, ?_⟩, ?_⟩
     · rw [hsmul_coord, hζ0_eq]
       exact hk0_mem
     · intro ζ hζ
       have hu_mem : NumberField.Units.complexEmbedding w₀.embedding (ζ : (𝓞 K)ˣ) ∈
           rootsOfUnity m ℂ := by
         rw [← hmap_tors]
-        exact ⟨ζ.1, ζ.2, rfl⟩
+        exact ⟨ζ.val, ζ.property, rfl⟩
       rw [Complex.mem_rootsOfUnity m] at hu_mem
       obtain ⟨k, hk_lt, hk_eq⟩ := hu_mem
       have harg_k : Complex.arg (Complex.exp (2 * Real.pi * Complex.I * ((k : ℝ) / m)) *
@@ -877,7 +878,7 @@ theorem existsUnique_torsion_smul_mem_unitFundamentalDomainMixed {x : mixedSpace
       have hk_eq_k0 : (⟨k, hk_lt⟩ : Fin m) = k0 := hk0_uniq ⟨k, hk_lt⟩ harg_k
       have hζ_val : w₀.embedding ((ζ : (𝓞 K)ˣ) : K) =
           Complex.exp (2 * Real.pi * Complex.I * ((k0 : ℝ) / m)) := by
-        have : k = k0.1 := congrArg Fin.val hk_eq_k0
+        have : k = k0.val := congrArg Fin.val hk_eq_k0
         subst this
         simpa using hk_eq.symm
       exact (hexp_mem k0).unique hζ_val hζ0_eq
@@ -919,7 +920,7 @@ theorem pairwise_disjoint_torsion_smul_unitFundamentalDomainMixed :
   rw [Set.mem_smul_set_iff_inv_smul_mem] at hy₁ hy₂
   have hy_cone : y ∈ fundamentalCone K := by
     have h1 := fundamentalCone.torsion_smul_mem_of_mem
-      (unitFundamentalDomainMixed_subset_fundamentalCone K hy₁) ζ₁.2
+      (unitFundamentalDomainMixed_subset_fundamentalCone K hy₁) ζ₁.property
     rwa [smul_inv_smul] at h1
   have huniq := existsUnique_torsion_smul_mem_unitFundamentalDomainMixed hy_cone
   have heq : ζ₁⁻¹ = ζ₂⁻¹ := huniq.unique hy₁ hy₂
@@ -933,7 +934,7 @@ theorem iUnion_torsion_smul_unitFundamentalDomainMixed :
   constructor
   · rintro ⟨ζ, hζ⟩
     have h1 := fundamentalCone.torsion_smul_mem_of_mem
-      (unitFundamentalDomainMixed_subset_fundamentalCone K hζ) ζ.2
+      (unitFundamentalDomainMixed_subset_fundamentalCone K hζ) ζ.property
     rwa [smul_inv_smul] at h1
   · intro hx
     obtain ⟨ζ, hζ, _⟩ := existsUnique_torsion_smul_mem_unitFundamentalDomainMixed hx

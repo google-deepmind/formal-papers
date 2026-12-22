@@ -170,11 +170,11 @@ private lemma eq_of_strictMono_of_image_eq {α : Type*} [LinearOrder α] {k : �
 private lemma cardOrd_cell_subset {β : Type*} {Q : Finset β → Prop}
     [Finite { s : Finset β // Q s }] {k : ℕ}
     (c : AbstractSimplicialComplex.RealizationCell
-      (cardOrdComplex (fun s : { s : Finset β // Q s } ↦ s.1.card)
+      (cardOrdComplex (fun s : { s : Finset β // Q s } ↦ s.val.card)
         (AbstractSimplicialComplex.orderComplex { s : Finset β // Q s })) k)
     {i j : Fin (k + 1)} (hij : i ≤ j) :
-    (c.vertexEmbedding i).val.1 ⊆ (c.vertexEmbedding j).val.1 := by
-  obtain ⟨τ, hτ, hiff⟩ := c.1.2
+    (c.vertexEmbedding i).val.val ⊆ (c.vertexEmbedding j).val.val := by
+  obtain ⟨τ, hτ, hiff⟩ := c.val.property
   have hchain := (AbstractSimplicialComplex.mem_orderComplex_iff'.mp hτ).2
   rcases hchain _ ((hiff _).mpr ⟨c.vertexEmbedding i, c.vertexEmbedding_mem i, rfl⟩)
       _ ((hiff _).mpr ⟨c.vertexEmbedding j, c.vertexEmbedding_mem j, rfl⟩) with h1 | h2
@@ -203,13 +203,14 @@ private lemma orderedSimplicialCohomology_isZero_iff_singularCohomology
     Topology.CWComplex.skeletonLT_zero_eq_empty (C := (Set.univ : Set K.Realization))
   let fPair : TauCeti.complexBasePair (Set.univ : Set K.Realization) ⟶
       TopPair.ofSubset (X := TopCat.of K.Realization) (∅ : Set K.Realization) :=
-    TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.1, continuous_subtype_val⟩)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, hbase.subset x.2⟩, continuous_subtype_val.subtype_mk _⟩)
+    TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ x.val, continuous_subtypeVal⟩)
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, hbase.subset x.property⟩, continuous_subtypeVal.subtype_mk _⟩)
       (by ext; rfl)
   let gPair : TopPair.ofSubset (X := TopCat.of K.Realization) (∅ : Set K.Realization) ⟶
       TauCeti.complexBasePair (Set.univ : Set K.Realization) :=
     TopPair.ofHom (TopCat.ofHom ⟨fun x ↦ ⟨x, Set.mem_univ _⟩, continuous_id.subtype_mk _⟩)
-      (TopCat.ofHom ⟨fun x ↦ ⟨x.1, hbase.symm.subset x.2⟩, continuous_subtype_val.subtype_mk _⟩)
+      (TopCat.ofHom ⟨fun x ↦ ⟨x.val, hbase.symm.subset x.property⟩,
+          continuous_subtypeVal.subtype_mk _⟩)
       (by ext; rfl)
   let ePair : TauCeti.complexBasePair (Set.univ : Set K.Realization) ≅
       TopPair.ofSubset (X := TopCat.of K.Realization) (∅ : Set K.Realization) :=
@@ -227,15 +228,15 @@ private def cellEquivOfCardOrd {α : Type*} [DecidableEq α] {f : α → ℕ} [F
     (K : _root_.AbstractSimplicialComplex α) (k : ℕ) :
     AbstractSimplicialComplex.RealizationCell (cardOrdComplex f K) k ≃
       AbstractSimplicialComplex.RealizationCell K k where
-  toFun c := ⟨⟨c.1.1.image CardOrd.val, by
-    obtain ⟨τ, hτ, hiff⟩ := c.1.2
+  toFun c := ⟨⟨c.val.val.image CardOrd.val, by
+    obtain ⟨τ, hτ, hiff⟩ := c.val.property
     exact (by ext x; exact Finset.mem_image.trans (hiff x).symm :
-      c.1.1.image CardOrd.val = τ) ▸ hτ⟩, by
-    rw [Finset.card_image_of_injective _ cardOrd_val_inj, c.2]⟩
-  invFun d := ⟨⟨d.1.1.image CardOrd.mk, ⟨d.1.1, d.1.2, fun x ↦ by
+      c.val.val.image CardOrd.val = τ) ▸ hτ⟩, by
+    rw [Finset.card_image_of_injective _ cardOrd_val_inj, c.property]⟩
+  invFun d := ⟨⟨d.val.val.image CardOrd.mk, ⟨d.val.val, d.val.property, fun x ↦ by
     simp only [Finset.mem_image]
     exact ⟨fun hx ↦ ⟨⟨x⟩, ⟨x, hx, rfl⟩, rfl⟩, by rintro ⟨_, ⟨y, hy, rfl⟩, h⟩; exact h ▸ hy⟩⟩⟩, by
-    rw [Finset.card_image_of_injective _ (fun _ _ h ↦ congrArg CardOrd.val h), d.2]⟩
+    rw [Finset.card_image_of_injective _ (fun _ _ h ↦ congrArg CardOrd.val h), d.property]⟩
   left_inv _ := AbstractSimplicialComplex.RealizationCell.ext (by
     ext ⟨x⟩; simp only [Finset.mem_image]
     exact ⟨by rintro ⟨_, ⟨a, ha, rfl⟩, h⟩; exact h ▸ ha, fun hx ↦ ⟨x, ⟨⟨x⟩, hx, rfl⟩, rfl⟩⟩)
@@ -331,7 +332,7 @@ private def qCube (q : Γ.DavisQuotientVertex Λ) (S : Finset V) (hS : Γ.IsCliq
 
 private lemma qCube_eq_of_proj {w : Γ.RightAngledCoxeterGroup} {q : Γ.DavisQuotientVertex Λ}
     (hw : Γ.davisQuotientProj Λ w = q) (S : Finset V) (hS : Γ.IsClique (S : Set V)) :
-    (qCube Γ q S hS).1 =
+    (qCube Γ q S hS).val =
       by classical exact (Γ.davisCube w S hS).image (Γ.davisQuotientProj Λ) := by
   classical
   obtain ⟨g, hg, hgw⟩ := (Γ.davisQuotientProj_eq_iff Λ).mp
@@ -345,7 +346,7 @@ private lemma qCube_eq_of_proj {w : Γ.RightAngledCoxeterGroup} {q : Γ.DavisQuo
 
 private lemma card_qCube (htf : IsMulTorsionFree Λ)
     (q : Γ.DavisQuotientVertex Λ) (S : Finset V) (hS : Γ.IsClique (S : Set V)) :
-    (qCube Γ q S hS).1.card = 2 ^ S.card := by
+    (qCube Γ q S hS).val.card = 2 ^ S.card := by
   classical
   dsimp [qCube]
   rw [Finset.card_image_of_injOn (Γ.injOn_davisQuotientProj_davisCube htf
@@ -365,7 +366,7 @@ private lemma qCube_quotientRightMul {s : V} {S : Finset V} (hs : s ∈ S)
 
 private lemma singleton_subset_qCube (q : Γ.DavisQuotientVertex Λ) (S : Finset V)
     (hS : Γ.IsClique (S : Set V)) :
-    ({q} : Finset (Γ.DavisQuotientVertex Λ)) ⊆ (qCube Γ q S hS).1 := by
+    ({q} : Finset (Γ.DavisQuotientVertex Λ)) ⊆ (qCube Γ q S hS).val := by
   classical
   rw [Finset.singleton_subset_iff]
   exact Finset.mem_image.mpr
@@ -373,14 +374,14 @@ private lemma singleton_subset_qCube (q : Γ.DavisQuotientVertex Λ) (S : Finset
 
 private lemma qCube_mono (q : Γ.DavisQuotientVertex Λ) {S₁ S₂ : Finset V}
     (hS₁ : Γ.IsClique (S₁ : Set V)) (hS₂ : Γ.IsClique (S₂ : Set V)) (hsub : S₁ ⊆ S₂) :
-    (qCube Γ q S₁ hS₁).1 ⊆ (qCube Γ q S₂ hS₂).1 := by
+    (qCube Γ q S₁ hS₁).val ⊆ (qCube Γ q S₂ hS₂).val := by
   classical exact Finset.image_subset_image ((Γ.davisCube_subset_davisCube_iff hS₁ hS₂).mpr hsub)
 
 private lemma subset_of_qCube_subset [Finite V] (hnorm : Λ.Normal)
     (hr : ∀ g ∈ Λ, g ≠ 1 → 2 * Nat.card V < Γ.rightAngledCoxeterSystem.length g)
     {A B : Finset V} (hA : Γ.IsClique (A : Set V)) (hB : Γ.IsClique (B : Set V))
-    (hsub : (qCube Γ (Γ.davisQuotientProj Λ 1) A hA).1 ⊆
-      (qCube Γ (Γ.davisQuotientProj Λ 1) B hB).1) : A ⊆ B := by
+    (hsub : (qCube Γ (Γ.davisQuotientProj Λ 1) A hA).val ⊆
+      (qCube Γ (Γ.davisQuotientProj Λ 1) B hB).val) : A ⊆ B := by
   classical
   rw [qCube_eq_of_proj Γ (w := 1) rfl, qCube_eq_of_proj Γ (w := 1) rfl] at hsub
   obtain ⟨g, hg, hgsub⟩ := Γ.exists_smul_subset_of_image_subset hnorm hr
@@ -403,7 +404,7 @@ private def qLinkIso [Finite V] (hnorm : Λ.Normal) (htf : IsMulTorsionFree Λ)
   let q₀ := Γ.davisQuotientProj Λ 1
   have hlhs : ∀ τ : {τ // τ ∈ Γ.davisQuotientCubes Λ ∧ {q₀} ⊂ τ},
       ∃ S : {S : Finset V // S ∈ Γ.cliqueComplex},
-        (qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).1 = τ.1 := by
+        (qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).val = τ.val := by
     rintro ⟨τ, ⟨σ₀, hσ₀, rfl⟩, hss⟩
     have hsub : ({1} : Finset _).image (Γ.davisQuotientProj Λ) ⊆
         σ₀.image (Γ.davisQuotientProj Λ) := by rw [Finset.image_singleton]; exact hss.subset
@@ -421,48 +422,50 @@ private def qLinkIso [Finite V] (hnorm : Λ.Normal) (htf : IsMulTorsionFree Λ)
           rwa [Γ.davisQuotientProj_mul_mem Λ (Subgroup.inv_mem _ hg)]⟩⟩
     have hSne : S.Nonempty := by
       by_contra hne; rw [Finset.not_nonempty_iff_eq_empty] at hne
-      have hqeq : (qCube Γ q₀ S hS).1 = σ₀.image (Γ.davisQuotientProj Λ) := by
+      have hqeq : (qCube Γ q₀ S hS).val = σ₀.image (Γ.davisQuotientProj Λ) := by
         rw [qCube_eq_of_proj Γ (w := 1) rfl S hS, ← hσeq, hτeq]
       have := Finset.card_lt_card hss
       rw [Finset.card_singleton, ← hqeq, card_qCube Γ htf, hne] at this; simp at this
     exact ⟨⟨S, SimpleGraph.mem_cliqueComplex_iff.mpr ⟨hSne, hS⟩⟩,
       by rw [qCube_eq_of_proj Γ (w := 1) rfl S hS, ← hσeq, hτeq]⟩
   have hinv_mem : ∀ S : {S : Finset V // S ∈ Γ.cliqueComplex},
-      (qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).1 ∈ Γ.davisQuotientCubes Λ ∧
-        {q₀} ⊂ (qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).1 :=
-    fun S ↦ ⟨(qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).2,
+      (qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).val ∈
+          Γ.davisQuotientCubes Λ ∧
+        {q₀} ⊂ (qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).val :=
+    fun S ↦ ⟨(qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).property,
       Finset.ssubset_iff_subset_ne.mpr
-        ⟨singleton_subset_qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2, fun heq ↦ by
+        ⟨singleton_subset_qCube Γ q₀ S.val
+            (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2, fun heq ↦ by
         have hcard := congrArg Finset.card heq
         rw [Finset.card_singleton, card_qCube Γ htf] at hcard
         have := Nat.pow_le_pow_right (by decide : 1 ≤ 2)
-          (Finset.card_pos.mpr (SimpleGraph.mem_cliqueComplex_iff.mp S.2).1)
+          (Finset.card_pos.mpr (SimpleGraph.mem_cliqueComplex_iff.mp S.property).1)
         omega⟩⟩
   exact
     { toFun := fun τ ↦ (hlhs τ).choose
-      invFun := fun S ↦ ⟨(qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).1,
+      invFun := fun S ↦ ⟨(qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).val,
         hinv_mem S⟩
       left_inv := fun τ ↦ Subtype.ext (hlhs τ).choose_spec
       right_inv := fun S ↦ Subtype.ext (by
-        let S' := (hlhs ⟨(qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).1,
+        let S' := (hlhs ⟨(qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).val,
           hinv_mem S⟩).choose
-        have hqeq : (qCube Γ q₀ S'.1 (SimpleGraph.mem_cliqueComplex_iff.mp S'.2).2).1 =
-            (qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).1 :=
-          (hlhs ⟨(qCube Γ q₀ S.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2).1,
+        have hqeq : (qCube Γ q₀ S'.val (SimpleGraph.mem_cliqueComplex_iff.mp S'.property).2).val =
+            (qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).val :=
+          (hlhs ⟨(qCube Γ q₀ S.val (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2).val,
             hinv_mem S⟩).choose_spec
         exact Finset.Subset.antisymm
-          (subset_of_qCube_subset Γ hnorm hr (SimpleGraph.mem_cliqueComplex_iff.mp S'.2).2
-            (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2 hqeq.subset)
-          (subset_of_qCube_subset Γ hnorm hr (SimpleGraph.mem_cliqueComplex_iff.mp S.2).2
-            (SimpleGraph.mem_cliqueComplex_iff.mp S'.2).2 hqeq.symm.subset))
+          (subset_of_qCube_subset Γ hnorm hr (SimpleGraph.mem_cliqueComplex_iff.mp S'.property).2
+            (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2 hqeq.subset)
+          (subset_of_qCube_subset Γ hnorm hr (SimpleGraph.mem_cliqueComplex_iff.mp S.property).2
+            (SimpleGraph.mem_cliqueComplex_iff.mp S'.property).2 hqeq.symm.subset))
       map_rel_iff' := fun {τ₁ τ₂} ↦ ⟨fun h ↦ by
-          change τ₁.1 ⊆ τ₂.1
+          change τ₁.val ⊆ τ₂.val
           rw [← (hlhs τ₁).choose_spec, ← (hlhs τ₂).choose_spec]; exact qCube_mono Γ q₀ _ _ h,
         fun h ↦ subset_of_qCube_subset Γ hnorm hr _ _ (by
-          change (qCube Γ q₀ (hlhs τ₁).choose.1
-              (SimpleGraph.mem_cliqueComplex_iff.mp (hlhs τ₁).choose.2).2).1 ⊆
-            (qCube Γ q₀ (hlhs τ₂).choose.1
-              (SimpleGraph.mem_cliqueComplex_iff.mp (hlhs τ₂).choose.2).2).1
+          change (qCube Γ q₀ (hlhs τ₁).choose.val
+              (SimpleGraph.mem_cliqueComplex_iff.mp (hlhs τ₁).choose.property).2).val ⊆
+            (qCube Γ q₀ (hlhs τ₂).choose.val
+              (SimpleGraph.mem_cliqueComplex_iff.mp (hlhs τ₂).choose.property).2).val
           rw [(hlhs τ₁).choose_spec, (hlhs τ₂).choose_spec]; exact h)⟩ }
 
 end QuotientOps
@@ -478,31 +481,31 @@ section LiftingChain
 variable {V : Type} (Γ : SimpleGraph V) [Finite V]
 variable {Λ : Subgroup Γ.RightAngledCoxeterGroup} [Λ.FiniteIndex]
 
-private def qNode (q : Γ.DavisQuotientVertex Λ) : CardOrd (fun τ : PQuot Γ Λ ↦ τ.1.card) :=
+private def qNode (q : Γ.DavisQuotientVertex Λ) : CardOrd (fun τ : PQuot Γ Λ ↦ τ.val.card) :=
   ⟨⟨{q}, Γ.singleton_mem_davisQuotientCubes Λ q⟩⟩
 
-private def qCubeW (q : Γ.DavisQuotientVertex Λ) (S : CardOrd (fun S : PClique Γ ↦ S.1.card)) :
-    CardOrd (fun τ : PQuot Γ Λ ↦ τ.1.card) :=
-  ⟨qCube Γ q S.val.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.val.2).2⟩
+private def qCubeW (q : Γ.DavisQuotientVertex Λ) (S : CardOrd (fun S : PClique Γ ↦ S.val.card)) :
+    CardOrd (fun τ : PQuot Γ Λ ↦ τ.val.card) :=
+  ⟨qCube Γ q S.val.val (SimpleGraph.mem_cliqueComplex_iff.mp S.val.property).2⟩
 
 omit [Finite V] in
 private lemma qNode_lt_qCubeW (htf : IsMulTorsionFree Λ)
-    (q : Γ.DavisQuotientVertex Λ) (S : CardOrd (fun S : PClique Γ ↦ S.1.card)) :
+    (q : Γ.DavisQuotientVertex Λ) (S : CardOrd (fun S : PClique Γ ↦ S.val.card)) :
     let : Finite (PQuot Γ Λ) := (Γ.finite_davisQuotientCubes Λ).to_subtype
     qNode Γ q < qCubeW Γ q S := by
   let : Finite (PQuot Γ Λ) := (Γ.finite_davisQuotientCubes Λ).to_subtype
   apply cardOrd_lt
   change ({q} : Finset _).card <
-    (qCube Γ q S.val.1 (SimpleGraph.mem_cliqueComplex_iff.mp S.val.2).2).1.card
+    (qCube Γ q S.val.val (SimpleGraph.mem_cliqueComplex_iff.mp S.val.property).2).val.card
   rw [Finset.card_singleton, card_qCube Γ htf]
   have := Nat.pow_le_pow_right (by decide : 1 ≤ 2)
-    (Finset.card_pos.mpr (SimpleGraph.mem_cliqueComplex_iff.mp S.val.2).1)
+    (Finset.card_pos.mpr (SimpleGraph.mem_cliqueComplex_iff.mp S.val.property).1)
   omega
 
 private lemma qCubeW_strictMono (htf : IsMulTorsionFree Λ)
     (q : Γ.DavisQuotientVertex Λ) {k : ℕ}
     (c : AbstractSimplicialComplex.RealizationCell
-      (cardOrdComplex (fun S : PClique Γ ↦ S.1.card)
+      (cardOrdComplex (fun S : PClique Γ ↦ S.val.card)
         (AbstractSimplicialComplex.orderComplex (PClique Γ))) k) :
     let : Finite (PQuot Γ Λ) := (Γ.finite_davisQuotientCubes Λ).to_subtype
     StrictMono (fun i : Fin (k + 1) ↦ qCubeW Γ q (c.vertexEmbedding i)) := by
@@ -512,17 +515,17 @@ private lemma qCubeW_strictMono (htf : IsMulTorsionFree Λ)
     fun h ↦ (c.strictMono_vertexEmbedding hij).ne (cardOrd_val_inj h)
   have hcard_lt := Finset.card_lt_card
     (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun h ↦ hne (Subtype.ext h)⟩)
-  apply cardOrd_lt; change (qCube Γ q _ _).1.card < (qCube Γ q _ _).1.card
+  apply cardOrd_lt; change (qCube Γ q _ _).val.card < (qCube Γ q _ _).val.card
   rw [card_qCube Γ htf, card_qCube Γ htf]
   exact Nat.pow_lt_pow_right (by decide : 1 < 2) hcard_lt
 
 private def cubeChainCell (htf : IsMulTorsionFree Λ)
     (q : Γ.DavisQuotientVertex Λ) {k : ℕ}
     (c : AbstractSimplicialComplex.RealizationCell
-      (cardOrdComplex (fun S : PClique Γ ↦ S.1.card)
+      (cardOrdComplex (fun S : PClique Γ ↦ S.val.card)
         (AbstractSimplicialComplex.orderComplex (PClique Γ))) k) :
     AbstractSimplicialComplex.RealizationCell
-      (cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.1.card)
+      (cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.val.card)
         (AbstractSimplicialComplex.orderComplex (PQuot Γ Λ))) k :=
   have : Finite (PQuot Γ Λ) := (Γ.finite_davisQuotientCubes Λ).to_subtype
   ⟨⟨Finset.univ.image (fun i : Fin (k + 1) ↦ qCubeW Γ q (c.vertexEmbedding i)), by
@@ -542,15 +545,15 @@ private def cubeChainCell (htf : IsMulTorsionFree Λ)
 private def liftCell (htf : IsMulTorsionFree Λ)
     (q : Γ.DavisQuotientVertex Λ) {k : ℕ}
     (c : AbstractSimplicialComplex.RealizationCell
-      (cardOrdComplex (fun S : PClique Γ ↦ S.1.card)
+      (cardOrdComplex (fun S : PClique Γ ↦ S.val.card)
         (AbstractSimplicialComplex.orderComplex (PClique Γ))) k) :
     AbstractSimplicialComplex.RealizationCell
-      (cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.1.card)
+      (cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.val.card)
         (AbstractSimplicialComplex.orderComplex (PQuot Γ Λ))) (k + 1) :=
   have : Finite (PQuot Γ Λ) := (Γ.finite_davisQuotientCubes Λ).to_subtype
-  ⟨⟨insert (qNode Γ q) (cubeChainCell Γ htf q c).1.1, by
+  ⟨⟨insert (qNode Γ q) (cubeChainCell Γ htf q c).val.val, by
     classical
-    obtain ⟨τ, hτ, hiff⟩ := (cubeChainCell Γ htf q c).1.2
+    obtain ⟨τ, hτ, hiff⟩ := (cubeChainCell Γ htf q c).val.property
     have hcube := (AbstractSimplicialComplex.mem_orderComplex_iff'.mp hτ).2
     refine ⟨insert (qNode Γ q).val τ, ?_, fun x ↦ by simp [hiff, eq_comm]⟩
     rw [AbstractSimplicialComplex.mem_orderComplex_iff']
@@ -563,15 +566,15 @@ private def liftCell (htf : IsMulTorsionFree Λ)
     · obtain ⟨w, hw, rfl⟩ := (hiff _).mp ha; obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hw
       exact Or.inr (singleton_subset_qCube Γ q _ _)
     · exact hcube a ha b hb⟩, by
-    have hnot : qNode Γ q ∉ (cubeChainCell Γ htf q c).1.1 := by
+    have hnot : qNode Γ q ∉ (cubeChainCell Γ htf q c).val.val := by
       intro hmem; obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hmem
       exact (qNode_lt_qCubeW Γ htf q (c.vertexEmbedding i)).ne hi.symm
-    rw [Finset.card_insert_of_notMem hnot, (cubeChainCell Γ htf q c).2]⟩
+    rw [Finset.card_insert_of_notMem hnot, (cubeChainCell Γ htf q c).property]⟩
 
 private lemma liftCell_emb (htf : IsMulTorsionFree Λ)
     (q : Γ.DavisQuotientVertex Λ) {k : ℕ}
     (c : AbstractSimplicialComplex.RealizationCell
-      (cardOrdComplex (fun S : PClique Γ ↦ S.1.card)
+      (cardOrdComplex (fun S : PClique Γ ↦ S.val.card)
         (AbstractSimplicialComplex.orderComplex (PClique Γ))) k) :
     let : Finite (PQuot Γ Λ) := (Γ.finite_davisQuotientCubes Λ).to_subtype
     ⇑(liftCell Γ htf q c).vertexEmbedding =
@@ -595,7 +598,7 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
     [Finite (PQuot Γ Λ)] {m : ℕ}
     (hCl : ¬ Limits.IsZero ((TopCat.of Γ.cliqueComplex.Realization).singularCohomology
       (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (m + 1))) :
-    let K_Q := cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.1.card)
+    let K_Q := cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.val.card)
       (AbstractSimplicialComplex.orderComplex (PQuot Γ Λ))
     ¬ Limits.IsZero
       (((orderedSimplicialChainComplex K_Q ℤ).linearYonedaObj ℤ (ModuleCat.of ℤ ℤ)).homology
@@ -605,19 +608,19 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
     fun _ _ h ↦ Finset.singleton_injective (congrArg Subtype.val h)
   let : Fintype (Γ.DavisQuotientVertex Λ) := Fintype.ofFinite _
   let K_Cl0 := AbstractSimplicialComplex.orderComplex (PClique Γ)
-  let K_Cl := cardOrdComplex (fun S : PClique Γ ↦ S.1.card) K_Cl0
-  let K_Q := cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.1.card)
+  let K_Cl := cardOrdComplex (fun S : PClique Γ ↦ S.val.card) K_Cl0
+  let K_Q := cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.val.card)
     (AbstractSimplicialComplex.orderComplex (PQuot Γ Λ))
-  have : Finite (CardOrd (fun S : PClique Γ ↦ S.1.card)) :=
+  have : Finite (CardOrd (fun S : PClique Γ ↦ S.val.card)) :=
     Finite.of_injective CardOrd.val cardOrd_val_inj
-  have : Finite (CardOrd (fun τ : PQuot Γ Λ ↦ τ.1.card)) :=
+  have : Finite (CardOrd (fun τ : PQuot Γ Λ ↦ τ.val.card)) :=
     Finite.of_injective CardOrd.val cardOrd_val_inj
   let C_Cl := orderedSimplicialChainComplex K_Cl ℤ
   let KC_Cl := C_Cl.linearYonedaObj ℤ (ModuleCat.of ℤ ℤ)
   let C_Q := orderedSimplicialChainComplex K_Q ℤ
   let KC_Q := C_Q.linearYonedaObj ℤ (ModuleCat.of ℤ ℤ)
   have hKC_Cl_nz : ¬ Limits.IsZero (KC_Cl.homology (m + 1)) := by
-    obtain ⟨e₁⟩ := cardOrdComplex_realizationHomeo (fun S : PClique Γ ↦ S.1.card) K_Cl0
+    obtain ⟨e₁⟩ := cardOrdComplex_realizationHomeo (fun S : PClique Γ ↦ S.val.card) K_Cl0
     let isoHomeo := (TauCeti.singularCohomologyFunctor (ModuleCat.of ℤ ℤ) ℤ
       (ModuleCat.of ℤ ℤ) (m + 1)).mapIso (TopCat.isoOfHomeo (X := TopCat.of K_Cl.Realization)
         (Y := TopCat.of Γ.cliqueComplex.Realization)
@@ -641,7 +644,7 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
       apply AbstractSimplicialComplex.RealizationCell.ext
       rw [AbstractSimplicialComplex.RealizationCell.face_val,
         congrFun (liftCell_emb Γ htf q c) j.succ, Fin.cons_succ]
-      change (insert (qNode Γ q) (cubeChainCell Γ htf q c).1.1).erase
+      change (insert (qNode Γ q) (cubeChainCell Γ htf q c).val.val).erase
           (qCubeW Γ q (c.vertexEmbedding j)) =
         insert (qNode Γ q) (Finset.univ.image fun i ↦ qCubeW Γ q ((c.face j).vertexEmbedding i))
       rw [Finset.erase_insert_of_ne (qNode_lt_qCubeW Γ htf q (c.vertexEmbedding j)).ne]
@@ -683,7 +686,7 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
     have hterm : ∀ c : AbstractSimplicialComplex.RealizationCell K_Cl (m + 1),
         (∑ q : Γ.DavisQuotientVertex Λ, (quotientParity Γ q : ℤ) •
           Finsupp.single (cubeChainCell Γ htf q c) (1 : ℤ)) = 0 := by
-      intro c; obtain ⟨s₀, hs₀⟩ := (c.vertexEmbedding 0).val.2.1
+      intro c; obtain ⟨s₀, hs₀⟩ := (c.vertexEmbedding 0).val.property.1
       let S_sum := ∑ q : Γ.DavisQuotientVertex Λ, (quotientParity Γ q : ℤ) •
         Finsupp.single (cubeChainCell Γ htf q c) (1 : ℤ)
       have hinv : ∀ q : Γ.DavisQuotientVertex Λ,
@@ -693,7 +696,7 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
         change Finset.univ.image _ = Finset.univ.image _
         refine Finset.image_congr fun i _ ↦ congrArg CardOrd.mk (Subtype.ext (congrArg Subtype.val
           (qCube_quotientRightMul Γ (cardOrd_cell_subset c (Fin.zero_le i) hs₀)
-            (SimpleGraph.mem_cliqueComplex_iff.mp (c.vertexEmbedding i).val.2).2 q)))
+            (SimpleGraph.mem_cliqueComplex_iff.mp (c.vertexEmbedding i).val.property).2 q)))
       have hneg : S_sum = -S_sum := calc
         S_sum = ∑ q, (quotientParity Γ (quotientRightMul Γ s₀ q) : ℤ) •
             Finsupp.single (cubeChainCell Γ htf (quotientRightMul Γ s₀ q) c) (1 : ℤ) :=
@@ -707,7 +710,7 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
         rw [two_smul]; conv_rhs => rw [← add_neg_cancel S_sum]; rw [← hneg]
       ext d
       have hd := congrArg (fun f : OrderedSimplicialChain K_Q ℤ (m + 1) ↦ f d) h2
-      rw [Finsupp.smul_apply, smul_eq_mul, Finsupp.zero_apply] at hd
+      rw [smul_apply, smul_eq_mul, zero_apply] at hd
       exact (mul_eq_zero.mp hd).resolve_left (by decide)
     have hcube_zero : (∑ q : Γ.DavisQuotientVertex Λ, (quotientParity Γ q : ℤ) •
         Finsupp.linearCombination ℤ
@@ -728,19 +731,19 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, hq_lin, smul_sub,
       Finset.sum_sub_distrib, hcube_zero, zero_sub]
   let q₀ := Γ.davisQuotientProj Λ 1
-  let v₀ : CardOrd (fun τ : PQuot Γ Λ ↦ τ.1.card) := qNode Γ q₀
+  let v₀ : CardOrd (fun τ : PQuot Γ Λ ↦ τ.val.card) := qNode Γ q₀
   let isoLink := qLinkIso Γ hnorm htf hr
   have hlink_verts : ∀ {k : ℕ} (d : AbstractSimplicialComplex.RealizationCell K_Q (k + 1)),
       d.vertexEmbedding 0 = v₀ →
-      ∀ j : Fin (k + 1), {q₀} ⊂ (d.vertexEmbedding j.succ).val.1 := fun {k} d hd0 j ↦ by
+      ∀ j : Fin (k + 1), {q₀} ⊂ (d.vertexEmbedding j.succ).val.val := fun {k} d hd0 j ↦ by
     have hlt := d.strictMono_vertexEmbedding (Fin.succ_pos j)
     have hsub := cardOrd_cell_subset d (Fin.zero_le j.succ)
     rw [hd0] at hsub hlt
     exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun h ↦ hlt.ne (cardOrd_val_inj (Subtype.ext h))⟩
   let toClLink {k : ℕ} (d : AbstractSimplicialComplex.RealizationCell K_Q (k + 1))
       (hd0 : d.vertexEmbedding 0 = v₀) (j : Fin (k + 1)) :
-      CardOrd (fun S : PClique Γ ↦ S.1.card) :=
-    ⟨isoLink ⟨(d.vertexEmbedding j.succ).val.1, (d.vertexEmbedding j.succ).val.2,
+      CardOrd (fun S : PClique Γ ↦ S.val.card) :=
+    ⟨isoLink ⟨(d.vertexEmbedding j.succ).val.val, (d.vertexEmbedding j.succ).val.property,
       hlink_verts d hd0 j⟩⟩
   have htoClLink_sm : ∀ {k : ℕ} (d : AbstractSimplicialComplex.RealizationCell K_Q (k + 1))
       (hd0 : d.vertexEmbedding 0 = v₀), StrictMono (toClLink d hd0) := fun {k} d hd0 i j hij ↦ by
@@ -795,20 +798,21 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
       simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply,
         LinearMap.zero_apply, OrderedSimplicialChain.boundary_single, map_sum, map_smul,
         smul_eq_mul]
-      have hW1_ne : (W.vertexEmbedding 1).val.1.card ≥ 2 := by
+      have hW1_ne : (W.vertexEmbedding 1).val.val.card ≥ 2 := by
         have hlt := W.strictMono_vertexEmbedding (Fin.mk_lt_mk.mpr (by decide : (0 : ℕ) < 1) :
           (0 : Fin (m + 4)) < 1)
         have hne : (W.vertexEmbedding 0).val ≠ (W.vertexEmbedding 1).val :=
           fun h ↦ hlt.ne (cardOrd_val_inj h)
         have hss := Finset.ssubset_iff_subset_ne.mpr
           ⟨cardOrd_cell_subset W (Fin.zero_le 1), fun h ↦ hne (Subtype.ext h)⟩
-        have h0pos : 1 ≤ (W.vertexEmbedding 0).val.1.card :=
-          Finset.card_pos.mpr (Γ.nonempty_of_mem_davisQuotientCubes (W.vertexEmbedding 0).val.2)
+        have h0pos : 1 ≤ (W.vertexEmbedding 0).val.val.card :=
+          Finset.card_pos.mpr (Γ.nonempty_of_mem_davisQuotientCubes
+              (W.vertexEmbedding 0).val.property)
         have := Finset.card_lt_card hss; omega
       have hWf0_ne : (W.face 0).vertexEmbedding 0 ≠ v₀ := fun h ↦ by
         rw [congrFun (W.vertexEmbedding_face 0) 0] at h
-        have hc := congrArg (fun x : CardOrd (fun τ : PQuot Γ Λ ↦ τ.1.card) ↦ x.val.1.card) h
-        change (W.vertexEmbedding 1).val.1.card = ({q₀} : Finset _).card at hc
+        have hc := congrArg (fun x : CardOrd (fun τ : PQuot Γ Λ ↦ τ.val.card) ↦ x.val.val.card) h
+        change (W.vertexEmbedding 1).val.val.card = ({q₀} : Finset _).card at hc
         rw [Finset.card_singleton] at hc; omega
       by_cases hW0 : W.vertexEmbedding 0 = v₀
       · rw [Fin.sum_univ_succ]
@@ -830,7 +834,7 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
             apply cardOrd_val_inj; dsimp [toClLink]; congr 1; apply Subtype.ext
             have hve := congrFun (W.vertexEmbedding_face j.succ) i.succ
             simp only [Function.comp_apply, Fin.succ_succAbove_succ] at hve
-            exact congrArg (fun x : CardOrd _ ↦ x.val.1) hve
+            exact congrArg (fun x : CardOrd _ ↦ x.val.val) hve
           change Finset.univ.image (toClLink (W.face j.succ) hj0) =
             (Finset.univ.image (toClLink W hW0)).erase (toClLink W hW0 j)
           ext x; simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_erase, h_toCl]
@@ -874,16 +878,16 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
             intro j; apply cardOrd_val_inj; change isoLink _ = (c.vertexEmbedding j).val
             have hve' := congrArg CardOrd.val (congrFun (liftCell_emb Γ htf q₀ c) j.succ)
             rw [Fin.cons_succ] at hve'
-            have hiso : (⟨((liftCell Γ htf q₀ c).vertexEmbedding j.succ).val.1,
-                ((liftCell Γ htf q₀ c).vertexEmbedding j.succ).val.2,
+            have hiso : (⟨((liftCell Γ htf q₀ c).vertexEmbedding j.succ).val.val,
+                ((liftCell Γ htf q₀ c).vertexEmbedding j.succ).val.property,
                 hlink_verts (liftCell Γ htf q₀ c) hc0 j⟩ :
                 {τ // τ ∈ Γ.davisQuotientCubes Λ ∧ {q₀} ⊂ τ}) =
                 isoLink.symm (c.vertexEmbedding j).val :=
-              Subtype.ext (congrArg (fun x : PQuot Γ Λ ↦ x.1) hve')
+              Subtype.ext (congrArg (fun x : PQuot Γ Λ ↦ x.val) hve')
             rw [hiso, isoLink.apply_symm_apply]
           dsimp [Ψ]; rw [Finsupp.linearCombination_single, one_smul, dite_eq_left hc0]
           congr 2; apply AbstractSimplicialComplex.RealizationCell.ext
-          change Finset.univ.image (toClLink (liftCell Γ htf q₀ c) hc0) = c.1.1
+          change Finset.univ.image (toClLink (liftCell Γ htf q₀ c) hc0) = c.val.val
           rw [Finset.image_congr (fun j _ ↦ hwrap j), c.image_vertexEmbedding]
         induction x using Finsupp.induction_linear with
         | zero => rw [map_zero, map_zero, map_zero]
@@ -902,7 +906,7 @@ private lemma not_isZero_orderedCohomology_davisQuotient_int
             have hne : (liftCell Γ htf q c).vertexEmbedding 0 ≠ v₀ := by
               rw [congrFun (liftCell_emb Γ htf q c) 0, Fin.cons_zero]
               exact fun heq ↦ hq (Finset.singleton_injective
-                (congrArg (fun x : CardOrd (fun τ : PQuot Γ Λ ↦ τ.1.card) ↦ x.val.1) heq))
+                (congrArg (fun x : CardOrd (fun τ : PQuot Γ Λ ↦ τ.val.card) ↦ x.val.val) heq))
             dsimp [Ψ, liftChain]
             rw [Finsupp.linearCombination_single, one_smul, Finsupp.linearCombination_single,
               one_smul, dite_eq_right, mul_zero]; intro h; exact absurd h hne
@@ -1015,14 +1019,14 @@ theorem not_isZero_singularCohomology_davisQuotient_int
       (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (n + 1)) := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   have : Finite (PQuot Γ Λ) := (Γ.finite_davisQuotientCubes Λ).to_subtype
-  have : Finite (CardOrd (fun τ : PQuot Γ Λ ↦ τ.1.card)) :=
+  have : Finite (CardOrd (fun τ : PQuot Γ Λ ↦ τ.val.card)) :=
     Finite.of_injective CardOrd.val cardOrd_val_inj
-  let K_Q := cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.1.card)
+  let K_Q := cardOrdComplex (fun τ : PQuot Γ Λ ↦ τ.val.card)
     (AbstractSimplicialComplex.orderComplex (PQuot Γ Λ))
   have hnot := not_isZero_orderedCohomology_davisQuotient_int Γ hnorm htf hker hr hCl
   dsimp only at hnot
   rw [orderedSimplicialCohomology_isZero_iff_singularCohomology] at hnot
-  obtain ⟨e⟩ := cardOrdComplex_realizationHomeo (fun τ : PQuot Γ Λ ↦ τ.1.card)
+  obtain ⟨e⟩ := cardOrdComplex_realizationHomeo (fun τ : PQuot Γ Λ ↦ τ.val.card)
     (AbstractSimplicialComplex.orderComplex (PQuot Γ Λ))
   let isoHomeo := (TauCeti.singularCohomologyFunctor (ModuleCat.of ℤ ℤ) ℤ
     (ModuleCat.of ℤ ℤ) (m + 2)).mapIso (TopCat.isoOfHomeo (X := TopCat.of K_Q.Realization)
@@ -1079,7 +1083,7 @@ theorem cycleCubeComplex.not_isZero_singularCohomology_one_int {k : ℕ} (hk : 3
 
 private lemma cycleCubeComplex_vertexLink_eq_bot (k : ℕ) (v : ZMod k) :
     (cycleCubeComplex k).vertexLink v = ⊥ := by
-  apply _root_.AbstractSimplicialComplex.eq_bot_of_surjective_singleton
+  rw [_root_.AbstractSimplicialComplex.eq_bot_iff_surjective_singleton]
   rintro ⟨τ, hτ⟩
   have hno_edge : ∀ a b : { w : ZMod k // (cycleCubeComplex k).oneSkeleton.Adj v w },
       ¬ ((cycleCubeComplex k).vertexLink v).oneSkeleton.Adj a b := fun a b hadj ↦ by
@@ -1089,7 +1093,7 @@ private lemma cycleCubeComplex_vertexLink_eq_bot (k : ℕ) (v : ZMod k) :
     have hle2 : σ.card ≤ 2 := by
       rcases hσ with ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> [simp; exact Finset.card_le_two]
     have hnv : v ∉ ({a, b} : Finset _).image Subtype.val := fun hv ↦ by
-      obtain ⟨w, _, hw⟩ := Finset.mem_image.mp hv; exact w.2.ne hw.symm
+      obtain ⟨w, _, hw⟩ := Finset.mem_image.mp hv; exact w.property.ne hw.symm
     have hc : (insert v (({a, b} : Finset _).image Subtype.val)).card = 3 := by
       rw [Finset.card_insert_of_notMem hnv, Finset.card_image_of_injective _ Subtype.val_injective,
         Finset.card_pair hadj.ne]
@@ -1115,7 +1119,7 @@ private noncomputable def sphereZeroEquivFinTwo : TopCat.sphere.{0} 0 ≃ Fin 2 
   have hsph_eq : Metric.sphere (0 : E) 1 = {p, -p} :=
     TauCeti.sphere_eq_pair_of_finrank_eq_one finrank_euclideanSpace_fin hp_mem
   exact
-    { toFun := fun x ↦ by classical exact if x.1.1 = p then 0 else 1
+    { toFun := fun x ↦ by classical exact if x.down.val = p then 0 else 1
       invFun := fun i ↦ ⟨if i = 0 then ⟨p, hp_mem⟩ else ⟨-p, by simpa using hp_mem⟩⟩
       left_inv := fun ⟨⟨x, hx⟩⟩ ↦ by
         classical
@@ -1231,25 +1235,25 @@ theorem witness_not_isZero_singularCohomology_davisQuotient_cycleGraph_five :
         (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) 2) := by
   have : Nontrivial (Fin 5) := inferInstance
   let e5 : Fin 5 ≃ ZMod 5 :=
-    { toFun := fun i ↦ (i.1 : ZMod 5), invFun := fun i ↦ ⟨i.val, ZMod.val_lt i⟩,
-      left_inv := fun i ↦ Fin.ext (by simp [ZMod.val_natCast_of_lt i.2]),
+    { toFun := fun i ↦ (i.val : ZMod 5), invFun := fun i ↦ ⟨i.val, ZMod.val_lt i⟩,
+      left_inv := fun i ↦ Fin.ext (by simp [ZMod.val_natCast_of_lt i.isLt]),
       right_inv := fun i ↦ by simp }
   let eqvOrder : { S : Finset (Fin 5) // S ∈ (cycleGraph 5).cliqueComplex } ≃o
       { σ : Finset (ZMod 5) // σ ∈ AbstractCubeComplex.cycleCubeComplex 5 } :=
-    { toFun := fun S ↦ ⟨S.1.image e5, by
+    { toFun := fun S ↦ ⟨S.val.image e5, by
         rw [AbstractCubeComplex.mem_cycleCubeComplex_iff]
-        rcases (cliqueComplex_cycleGraph_five_iff S.1).mp S.2 with ⟨i, hi⟩ | ⟨i, hi⟩
+        rcases (cliqueComplex_cycleGraph_five_iff S.val).mp S.property with ⟨i, hi⟩ | ⟨i, hi⟩
         · exact .inl ⟨i, by rw [hi, Finset.image_singleton]; simp [e5]⟩
         · exact .inr ⟨i, by rw [hi]; simp [e5]⟩⟩
-      invFun := fun σ ↦ ⟨σ.1.image e5.symm, by
+      invFun := fun σ ↦ ⟨σ.val.image e5.symm, by
         rw [cliqueComplex_cycleGraph_five_iff]
-        rcases (AbstractCubeComplex.mem_cycleCubeComplex_iff.mp σ.2) with ⟨i, hi⟩ | ⟨i, hi⟩
+        rcases (AbstractCubeComplex.mem_cycleCubeComplex_iff.mp σ.property) with ⟨i, hi⟩ | ⟨i, hi⟩
         · exact .inl ⟨i, by rw [hi, Finset.image_singleton]; rfl⟩
         · exact .inr ⟨i, by rw [hi]; simp [e5]⟩⟩
       left_inv := fun S ↦ Subtype.ext (by simp [Finset.image_image])
       right_inv := fun σ ↦ Subtype.ext (by simp [Finset.image_image])
       map_rel_iff' := fun {S₁ S₂} ↦ by
-        change S₁.1.image e5 ⊆ S₂.1.image e5 ↔ S₁.1 ⊆ S₂.1
+        change S₁.val.image e5 ⊆ S₂.val.image e5 ↔ S₁.val ⊆ S₂.val
         exact ⟨fun h x hx ↦ by
           obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (h (Finset.mem_image_of_mem _ hx))
           exact (e5.injective hyx) ▸ hy, Finset.image_subset_image⟩ }
@@ -1288,7 +1292,7 @@ theorem witness_isZero_singularCohomology_bot_and_infiniteIndex :
   have : Nontrivial (Fin 2) := inferInstance
   constructor
   · have hbot : (⊥ : SimpleGraph (Fin 2)).cliqueComplex = ⊥ := by
-      apply _root_.AbstractSimplicialComplex.eq_bot_of_surjective_singleton
+      rw [_root_.AbstractSimplicialComplex.eq_bot_iff_surjective_singleton]
       rintro ⟨S, hS⟩
       obtain ⟨hSne, hScl⟩ := SimpleGraph.mem_cliqueComplex_iff.mp hS
       have hcard : S.card ≤ 1 := Finset.card_le_one.mpr fun a ha b hb ↦ by
@@ -1320,15 +1324,15 @@ theorem witness_isZero_singularCohomology_bot_and_infiniteIndex :
           obtain ⟨g, hg, hga⟩ := ((cycleGraph 5).davisQuotientProj_eq_iff _).mp hab
           rw [Subgroup.mem_bot.mp hg, one_mul] at hga; exact hga
         exact
-          { toFun := fun σ ↦ ⟨σ.1.image _, ⟨σ.1, σ.2, rfl⟩⟩
-            invFun := fun τ ↦ ⟨τ.2.choose, τ.2.choose_spec.1⟩
+          { toFun := fun σ ↦ ⟨σ.val.image _, ⟨σ.val, σ.property, rfl⟩⟩
+            invFun := fun τ ↦ ⟨τ.property.choose, τ.property.choose_spec.1⟩
             left_inv := fun σ ↦ by
-              have hmem : σ.1.image ((cycleGraph 5).davisQuotientProj (⊥ : Subgroup _)) ∈
-                  (cycleGraph 5).davisQuotientCubes (⊥ : Subgroup _) := ⟨σ.1, σ.2, rfl⟩
+              have hmem : σ.val.image ((cycleGraph 5).davisQuotientProj (⊥ : Subgroup _)) ∈
+                  (cycleGraph 5).davisQuotientCubes (⊥ : Subgroup _) := ⟨σ.val, σ.property, rfl⟩
               exact Subtype.ext (Finset.image_injective hinj hmem.choose_spec.2.symm)
-            right_inv := fun τ ↦ Subtype.ext τ.2.choose_spec.2.symm
+            right_inv := fun τ ↦ Subtype.ext τ.property.choose_spec.2.symm
             map_rel_iff' := fun {σ₁ σ₂} ↦ by
-              change σ₁.1.image _ ⊆ σ₂.1.image _ ↔ σ₁.1 ⊆ σ₂.1
+              change σ₁.val.image _ ⊆ σ₂.val.image _ ↔ σ₁.val ⊆ σ₂.val
               exact ⟨fun h x hx ↦ by
                 obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (h (Finset.mem_image_of_mem _ hx))
                 exact (hinj hyx) ▸ hy, Finset.image_subset_image⟩ }

@@ -58,6 +58,12 @@ Hessian.
   `DirectionalCaccioppoli.abs_le_log_of_hessian_pos_of_le_log_div`: linear and log-linear radial
   growth bounds on `EuclideanSpace ℝ (Fin m)` (`m ≠ 1`) via two-dimensional spherical-mean angular
   integration by parts.
+
+## References
+
+* Michael Bildhauer, Martin Fuchs, *Variants of Bernstein's theorem for variational integrals
+  with linear and nearly linear growth*, arXiv:2402.11225 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -1105,7 +1111,7 @@ theorem abs_le_log_of_hessian_pos_of_le_log_div {m : ℕ}
             have h1 : (2.7 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
             calc (6 : ℝ) ≤ 2.7 ^ 2 := by norm_num
               _ ≤ (Real.exp 1) ^ 2 := by gcongr
-              _ = Real.exp 2 := by rw [← Real.exp_nat_mul]; norm_num
+              _ = Real.exp 2 := by rw [← Real.exp_natCast_mul]; norm_num
           exact (Real.log_le_log (by positivity)
             ((by linarith : 2 + 2 * r ≤ 6).trans hexp2)).trans_eq (Real.log_exp 2)
         nlinarith [mul_nonneg hr0 hlog1]

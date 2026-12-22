@@ -46,6 +46,11 @@ for set systems of bounded Vapnik–Chervonenkis dimension:
 - `Finset.exists_nontrivial_transversal_witness_fin_three`,
   `Finset.exists_counterexample_transversal_vcDim_zero`,
   `Finset.exists_transversalENum_empty_mem`.
+
+## References
+
+* Jiangdong Ai, Hong Liu, Zixiang Xu, Qiang Zhou, *Piercing Independent Sets in Graphs without
+  Large Induced Matching*, arXiv:2403.19737 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,8 +136,8 @@ private lemma sum_prod_symm_coord {α : Type*} [Fintype α] [DecidableEq α]
           · simp [hi]
           · simp [mem_compl.mp hi]
         right_inv := fun i ↦ by by_cases hi : i ∈ I <;> simp [hi] }
-  have he_inl : ∀ a : Fin m, e (Sum.inl a) ∈ I := fun a ↦ (e1.symm a).2
-  have he_inr : ∀ b : Fin k, e (Sum.inr b) ∈ Iᶜ := fun b ↦ (e2.symm b).2
+  have he_inl : ∀ a : Fin m, e (Sum.inl a) ∈ I := fun a ↦ (e1.symm a).property
+  have he_inr : ∀ b : Fin k, e (Sum.inr b) ∈ Iᶜ := fun b ↦ (e2.symm b).property
   let Φ : (Fin m → α) × (Fin k → α) ≃ (Fin (m + k) → α) :=
     { toFun := fun xy i ↦ Sum.elim xy.1 xy.2 (e.symm i)
       invFun := fun z ↦ (fun a ↦ z (e (Sum.inl a)), fun b ↦ z (e (Sum.inr b)))
@@ -480,7 +485,7 @@ theorem transversalNatNum_le_two_mul_vcDim_mul_fracTransversalNum_log
       2 * (d : ℝ) * ℋ.fracTransversalNum * Real.log (11 * ℋ.fracTransversalNum) := by
   by_cases hℋ : ℋ = ∅
   · subst hℋ; simp
-  · have hℋne : ℋ.Nonempty := nonempty_iff_ne_empty.mpr hℋ
+  · have hℋne : ℋ.Nonempty := ne_empty_iff_nonempty.mp hℋ
     obtain ⟨g, hg, hg_sum⟩ := IsFracTransversal.exists_min hne
     obtain ⟨hg1, hg2⟩ := isFracTransversal_iff.mp hg
     have htau_ge1 : 1 ≤ ℋ.fracTransversalNum := one_le_fracTransversalNum hℋne hne

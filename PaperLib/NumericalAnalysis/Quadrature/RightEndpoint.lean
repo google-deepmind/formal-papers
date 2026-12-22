@@ -96,18 +96,18 @@ theorem natCast_mul_rightEndpointStep {a b : ℝ} {J : ℕ} (hJ : 0 < J) :
 /-- The $j$-th right-endpoint quadrature node $a + (j + 1)(b - a)/J$ for $j \in \mathrm{Fin}\,J$
 on $[a, b]$. -/
 def rightEndpointNode (a b : ℝ) (J : ℕ) (j : Fin J) : ℝ :=
-  a + ((j.1 + 1 : ℕ) : ℝ) * rightEndpointStep a b J
+  a + ((j.val + 1 : ℕ) : ℝ) * rightEndpointStep a b J
 
 theorem rightEndpointNode_def (a b : ℝ) (J : ℕ) (j : Fin J) :
-    rightEndpointNode a b J j = a + ((j.1 + 1 : ℕ) : ℝ) * rightEndpointStep a b J := rfl
+    rightEndpointNode a b J j = a + ((j.val + 1 : ℕ) : ℝ) * rightEndpointStep a b J := rfl
 
 /-- For $a < b$, every right-endpoint node lies in $(a, b]$. -/
 theorem rightEndpointNode_mem_Ioc {a b : ℝ} {J : ℕ} (hab : a < b) (j : Fin J) :
     rightEndpointNode a b J j ∈ Ioc a b := by
-  have hJ : 0 < J := Nat.zero_lt_of_lt j.2
+  have hJ : 0 < J := Nat.zero_lt_of_lt j.isLt
   have hh : 0 < rightEndpointStep a b J := rightEndpointStep_pos hab hJ
-  have hj_pos : (0 : ℝ) < ((j.1 + 1 : ℕ) : ℝ) := by positivity
-  have hj_le : ((j.1 + 1 : ℕ) : ℝ) ≤ (J : ℝ) := by exact_mod_cast j.2
+  have hj_pos : (0 : ℝ) < ((j.val + 1 : ℕ) : ℝ) := by positivity
+  have hj_le : ((j.val + 1 : ℕ) : ℝ) ≤ (J : ℝ) := by exact_mod_cast j.isLt
   rw [rightEndpointNode_def]
   have hmul := mul_le_mul_of_nonneg_right hj_le hh.le
   rw [natCast_mul_rightEndpointStep hJ] at hmul
@@ -123,16 +123,16 @@ theorem rightEndpointNode_mem_Icc {a b : ℝ} {J : ℕ} (hab : a ≤ b) (j : Fin
 theorem rightEndpointNode_mono {a b : ℝ} {J : ℕ} (hab : a ≤ b) :
     Monotone (rightEndpointNode a b J) := fun i j hij ↦ by
   rw [rightEndpointNode_def, rightEndpointNode_def]
-  have hle : ((i.1 + 1 : ℕ) : ℝ) ≤ ((j.1 + 1 : ℕ) : ℝ) := by
+  have hle : ((i.val + 1 : ℕ) : ℝ) ≤ ((j.val + 1 : ℕ) : ℝ) := by
     exact_mod_cast Nat.add_le_add_right hij 1
   gcongr; exact rightEndpointStep_nonneg hab
 
 theorem rightEndpointNode_strictMono {a b : ℝ} {J : ℕ} (hab : a < b) :
     StrictMono (rightEndpointNode a b J) := fun i j hij ↦ by
   rw [rightEndpointNode_def, rightEndpointNode_def]
-  have hlt : ((i.1 + 1 : ℕ) : ℝ) < ((j.1 + 1 : ℕ) : ℝ) := by
+  have hlt : ((i.val + 1 : ℕ) : ℝ) < ((j.val + 1 : ℕ) : ℝ) := by
     exact_mod_cast Nat.add_lt_add_right hij 1
-  linarith [mul_lt_mul_of_pos_right hlt (rightEndpointStep_pos hab (Nat.zero_lt_of_lt j.2))]
+  linarith [mul_lt_mul_of_pos_right hlt (rightEndpointStep_pos hab (Nat.zero_lt_of_lt j.isLt))]
 
 theorem rightEndpointNode_last {a b : ℝ} {J : ℕ} (hJ : 0 < J) :
     rightEndpointNode a b J ⟨J - 1, Nat.sub_lt hJ Nat.one_pos⟩ = b := by
@@ -204,11 +204,11 @@ theorem snapshotTime_def (T : ℝ) (J : ℕ) (j : Fin J) :
     snapshotTime T J j = rightEndpointNode 0 T J j := rfl
 
 @[simp, grind =] theorem snapshotTime_eq (T : ℝ) (J : ℕ) (j : Fin J) :
-    snapshotTime T J j = ((j.1 + 1 : ℕ) : ℝ) * uniformTimeStep T J := by
+    snapshotTime T J j = ((j.val + 1 : ℕ) : ℝ) * uniformTimeStep T J := by
   simp [snapshotTime_def, rightEndpointNode_def]
 
 theorem snapshotTime_eq_uniformGridPoint (T : ℝ) (J : ℕ) (j : Fin J) :
-    snapshotTime T J j = uniformGridPoint T J (j.1 + 1) := by
+    snapshotTime T J j = uniformGridPoint T J (j.val + 1) := by
   rw [snapshotTime_eq, uniformGridPoint_def]
 
 theorem snapshotTime_mem_Ioc {T : ℝ} {J : ℕ} (hT : 0 < T) (j : Fin J) :
@@ -486,30 +486,30 @@ theorem rightEndpointQuadratureResidual_smul (T : ℝ) (J : ℕ) (c : ℝ) (f : 
 /-! ### Panel Decomposition Helpers -/
 
 private lemma rightPanel_bounds {a b : ℝ} {J : ℕ} (hab : a ≤ b) (j : Fin J) :
-    a ≤ a + (j.1 : ℝ) * rightEndpointStep a b J ∧
-      a + (j.1 : ℝ) * rightEndpointStep a b J ≤ rightEndpointNode a b J j ∧
+    a ≤ a + (j.val : ℝ) * rightEndpointStep a b J ∧
+      a + (j.val : ℝ) * rightEndpointStep a b J ≤ rightEndpointNode a b J j ∧
       rightEndpointNode a b J j ≤ b := by
   have hh := rightEndpointStep_nonneg (J := J) hab
-  refine ⟨by nlinarith [Nat.cast_nonneg (α := ℝ) j.1], ?_, (rightEndpointNode_mem_Icc hab j).2⟩
+  refine ⟨by nlinarith [Nat.cast_nonneg (α := ℝ) j.val], ?_, (rightEndpointNode_mem_Icc hab j).2⟩
   rw [rightEndpointNode_def]; push_cast; nlinarith
 
 private lemma rightPanel_Icc_subset {a b : ℝ} {J : ℕ} (hab : a ≤ b) (j : Fin J) :
-    Icc (a + (j.1 : ℝ) * rightEndpointStep a b J) (rightEndpointNode a b J j) ⊆ Icc a b :=
+    Icc (a + (j.val : ℝ) * rightEndpointStep a b J) (rightEndpointNode a b J j) ⊆ Icc a b :=
   let ⟨h1, _, h3⟩ := rightPanel_bounds hab j; Icc_subset_Icc h1 h3
 
 private lemma rightPanel_Ioo_subset {a b : ℝ} {J : ℕ} (hab : a ≤ b) (j : Fin J) :
-    Ioo (a + (j.1 : ℝ) * rightEndpointStep a b J) (rightEndpointNode a b J j) ⊆ Ioo a b :=
+    Ioo (a + (j.val : ℝ) * rightEndpointStep a b J) (rightEndpointNode a b J j) ⊆ Ioo a b :=
   let ⟨h1, _, h3⟩ := rightPanel_bounds hab j; Ioo_subset_Ioo h1 h3
 
 private lemma rightPanel_width (a b : ℝ) (J : ℕ) (j : Fin J) :
-    rightEndpointNode a b J j - (a + (j.1 : ℝ) * rightEndpointStep a b J) =
+    rightEndpointNode a b J j - (a + (j.val : ℝ) * rightEndpointStep a b J) =
       rightEndpointStep a b J := by rw [rightEndpointNode_def]; push_cast; ring
 
 private lemma compositeRightEndpointResidual_eq_sum_panel {a b : ℝ} {J : ℕ} {f : ℝ → ℝ}
     (hab : a ≤ b) (hJ : 0 < J) (hcont : ContinuousOn f (Icc a b)) :
     compositeRightEndpointResidual a b J f =
       ∑ j : Fin J,
-        ((∫ t in (a + (j.1 : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j), f t) -
+        ((∫ t in (a + (j.val : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j), f t) -
           rightEndpointStep a b J * f (rightEndpointNode a b J j)) := by
   let x : ℕ → ℝ := fun k ↦ a + (k : ℝ) * rightEndpointStep a b J
   have hsum := intervalIntegral.sum_integral_adjacent_intervals (μ := volume) (a := x) (n := J)
@@ -527,8 +527,8 @@ private lemma compositeRightEndpointResidual_eq_sum_panel {a b : ℝ} {J : ℕ} 
 private lemma abs_compositeRightEndpointResidual_le_of_panel {a b C : ℝ} {J : ℕ} {f : ℝ → ℝ}
     (hab : a ≤ b) (hJ : 0 < J) (hcont : ContinuousOn f (Icc a b))
     (hpanel : ∀ j : Fin J,
-      |(∫ t in (a + (j.1 : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j), f t) -
-        (rightEndpointNode a b J j - (a + (j.1 : ℝ) * rightEndpointStep a b J)) *
+      |(∫ t in (a + (j.val : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j), f t) -
+        (rightEndpointNode a b J j - (a + (j.val : ℝ) * rightEndpointStep a b J)) *
           f (rightEndpointNode a b J j)| ≤ C * rightEndpointStep a b J ^ 2 / 2) :
     |compositeRightEndpointResidual a b J f| ≤ C * ((b - a) * rightEndpointStep a b J / 2) := by
   rw [compositeRightEndpointResidual_eq_sum_panel hab hJ hcont]
@@ -545,8 +545,8 @@ private lemma integral_sub_left_panel {u v : ℝ} : ∫ t in u..v, (t - u) = (v 
 
 private lemma sum_panel_weight_eq {a b : ℝ} {J : ℕ} (hJ : 0 < J) :
     ∑ j : Fin J,
-      ∫ t in (a + (j.1 : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j),
-        (t - (a + (j.1 : ℝ) * rightEndpointStep a b J)) =
+      ∫ t in (a + (j.val : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j),
+        (t - (a + (j.val : ℝ) * rightEndpointStep a b J)) =
       (b - a) * rightEndpointStep a b J / 2 := by
   simp_rw [integral_sub_left_panel, rightPanel_width]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
@@ -583,8 +583,8 @@ theorem compositeRightEndpointResidual_eq_neg_sum_integral {a b : ℝ} {J : ℕ}
     (hderiv : ∀ t ∈ Icc a b, HasDerivAt f (f' t) t) (hcont' : ContinuousOn f' (Icc a b)) :
     compositeRightEndpointResidual a b J f =
       -∑ j : Fin J,
-        ∫ t in (a + (j.1 : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j),
-          (t - (a + (j.1 : ℝ) * rightEndpointStep a b J)) * f' t := by
+        ∫ t in (a + (j.val : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j),
+          (t - (a + (j.val : ℝ) * rightEndpointStep a b J)) * f' t := by
   rw [compositeRightEndpointResidual_eq_sum_panel hab hJ
     (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt), ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -622,7 +622,7 @@ private lemma integral_mul_sub_left_pos {u v : ℝ} {w : ℝ → ℝ} (huv : u <
 private lemma exists_panel_mem {a b : ℝ} {J : ℕ} (hab : a < b) (hJ : 0 < J)
     {x : ℝ} (hx : x ∈ Icc a b) :
     ∃ j : Fin J,
-      x ∈ Icc (a + (j.1 : ℝ) * rightEndpointStep a b J) (rightEndpointNode a b J j) := by
+      x ∈ Icc (a + (j.val : ℝ) * rightEndpointStep a b J) (rightEndpointNode a b J j) := by
   have hh : 0 < rightEndpointStep a b J := rightEndpointStep_pos hab hJ
   by_cases hxb : x = b
   · refine ⟨⟨J - 1, Nat.sub_lt hJ Nat.one_pos⟩, ?_⟩
@@ -648,8 +648,8 @@ private lemma sum_panel_weighted_pos {a b : ℝ} {J : ℕ} {w : ℝ → ℝ} (ha
     (hw_cont : ContinuousOn w (Icc a b)) (hw_nonneg : ∀ t ∈ Icc a b, 0 ≤ w t)
     {x₀ : ℝ} (hx₀ : x₀ ∈ Icc a b) (hw_pos : 0 < w x₀) :
     0 < ∑ j : Fin J,
-      ∫ t in (a + (j.1 : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j),
-        (t - (a + (j.1 : ℝ) * rightEndpointStep a b J)) * w t := by
+      ∫ t in (a + (j.val : ℝ) * rightEndpointStep a b J)..(rightEndpointNode a b J j),
+        (t - (a + (j.val : ℝ) * rightEndpointStep a b J)) * w t := by
   obtain ⟨j₀, hj₀⟩ := exists_panel_mem hab hJ hx₀
   refine Finset.sum_pos' (fun j _ ↦ intervalIntegral.integral_nonneg
     (rightPanel_bounds hab.le j).2.1 fun t ht ↦
@@ -673,12 +673,12 @@ theorem exists_compositeRightEndpointResidual_eq {a b : ℝ} {J : ℕ} {f f' : �
   set h : ℝ := rightEndpointStep a b J
   set W : ℝ := (b - a) * h / 2
   set I : ℝ := ∑ j : Fin J,
-    ∫ t in (a + (j.1 : ℝ) * h)..(rightEndpointNode a b J j), (t - (a + (j.1 : ℝ) * h)) * f' t
+    ∫ t in (a + (j.val : ℝ) * h)..(rightEndpointNode a b J j), (t - (a + (j.val : ℝ) * h)) * f' t
   have hW_pos : 0 < W := mul_pos (sub_pos.mpr hab) (rightEndpointStep_pos hab hJ) |> half_pos
   have hres : compositeRightEndpointResidual a b J f = -I :=
     compositeRightEndpointResidual_eq_neg_sum_integral hab.le hJ hderiv hcont'
   have hW_sum : W = ∑ j : Fin J,
-      ∫ t in (a + (j.1 : ℝ) * h)..(rightEndpointNode a b J j), (t - (a + (j.1 : ℝ) * h)) :=
+      ∫ t in (a + (j.val : ℝ) * h)..(rightEndpointNode a b J j), (t - (a + (j.val : ℝ) * h)) :=
     (sum_panel_weight_eq hJ).symm
   obtain ⟨xmin, hxmin_mem, hxmin⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.mpr hab.le) hcont'
   obtain ⟨xmax, hxmax_mem, hxmax⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr hab.le) hcont'
@@ -699,19 +699,19 @@ theorem exists_compositeRightEndpointResidual_eq {a b : ℝ} {J : ℕ} {f f' : �
   · set A : ℝ := I / W
     have hI_sub_mul : ∀ c : ℝ,
         I - W * c = ∑ j : Fin J,
-          ∫ t in (a + (j.1 : ℝ) * h)..(rightEndpointNode a b J j),
-            (t - (a + (j.1 : ℝ) * h)) * (f' t - c) := fun c ↦ by
+          ∫ t in (a + (j.val : ℝ) * h)..(rightEndpointNode a b J j),
+            (t - (a + (j.val : ℝ) * h)) * (f' t - c) := fun c ↦ by
       rw [hW_sum, Finset.sum_mul, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hint1 : IntervalIntegrable (fun t ↦ (t - (a + (j.1 : ℝ) * h)) * f' t) volume
-          (a + (j.1 : ℝ) * h) (rightEndpointNode a b J j) :=
-        (show ContinuousOn (fun t ↦ (t - (a + (j.1 : ℝ) * h)) * f' t)
-            (uIcc (a + (j.1 : ℝ) * h) (rightEndpointNode a b J j)) by
+      have hint1 : IntervalIntegrable (fun t ↦ (t - (a + (j.val : ℝ) * h)) * f' t) volume
+          (a + (j.val : ℝ) * h) (rightEndpointNode a b J j) :=
+        (show ContinuousOn (fun t ↦ (t - (a + (j.val : ℝ) * h)) * f' t)
+            (uIcc (a + (j.val : ℝ) * h) (rightEndpointNode a b J j)) by
           rw [uIcc_of_le (rightPanel_bounds hab.le j).2.1]
           exact ((continuous_id.sub continuous_const).continuousOn).mul
             (hcont'.mono (rightPanel_Icc_subset hab.le j))).intervalIntegrable
-      have hint2 : IntervalIntegrable (fun t ↦ (t - (a + (j.1 : ℝ) * h)) * c) volume
-          (a + (j.1 : ℝ) * h) (rightEndpointNode a b J j) :=
+      have hint2 : IntervalIntegrable (fun t ↦ (t - (a + (j.val : ℝ) * h)) * c) volume
+          (a + (j.val : ℝ) * h) (rightEndpointNode a b J j) :=
         ((continuous_id.sub continuous_const).mul continuous_const).intervalIntegrable _ _
       rw [← intervalIntegral.integral_mul_const, ← intervalIntegral.integral_sub hint1 hint2]
       exact intervalIntegral.integral_congr fun t _ ↦ by ring
@@ -727,8 +727,8 @@ theorem exists_compositeRightEndpointResidual_eq {a b : ℝ} {J : ℕ} {f f' : �
       rw [div_lt_iff₀ hW_pos]
       have hpos : 0 < W * f' xmax - I := by
         have hneg : W * f' xmax - I = ∑ j : Fin J,
-            ∫ t in (a + (j.1 : ℝ) * h)..(rightEndpointNode a b J j),
-              (t - (a + (j.1 : ℝ) * h)) * (f' xmax - f' t) := by
+            ∫ t in (a + (j.val : ℝ) * h)..(rightEndpointNode a b J j),
+              (t - (a + (j.val : ℝ) * h)) * (f' xmax - f' t) := by
           rw [show W * f' xmax - I = -(I - W * f' xmax) by ring, hI_sub_mul (f' xmax),
             ← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun j _ ↦ ?_

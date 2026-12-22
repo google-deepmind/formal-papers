@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Combinatorics.ExtremalGraphTheory.BookGraph
 public import PaperLib.Combinatorics.Ramsey.DiagonalBounds
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
+public import Mathlib.Combinatorics.SimpleGraph.Prod
 
 import PaperLib.Combinatorics.ExtremalGraphTheory.TriangleStability
 import PaperLib.Combinatorics.Ramsey.StahlMatching
@@ -28,10 +30,11 @@ This module develops two-color book Ramsey theory for the $n$-page book $B_n = K
    (`SimpleGraph.edgeRamseyNumber₂_bookGraph_le_of_quad_pos`), and specializations
    $r(B_n, B_n) \le 4n + 2$, $r(B_{n-1}, B_n) \le 4n$, and
    $r(B_{n-a}, B_{n-b}) + a + b \le 4n + 1$ ($a, b < n$, $1 \le a + b$).
-3. **Explicit critical graphs and exact small book Ramsey numbers**: $2$-regular `paleyFive`,
-   $4$-regular `rooksGraphThree`, $6$-regular `paleyThirteen`, $8$-regular `paleySeventeen`,
-   $9$-regular `bookFiveCritical`, exact evaluations $r(B_1, B_1) = 6$, $r(B_1, B_2) = 7$,
-   $r(B_2, B_2) = 10$, $r(B_2, B_3) = 11$, and $4n + 1 \le r(B_n, B_n)$ for $2 \le n \le 5$.
+3. **Explicit critical graphs and exact small book Ramsey numbers**: $2$-regular `cycleGraph 5`,
+   $4$-regular `(⊤ : SimpleGraph (Fin 3)) □ ⊤`, $6$-regular `paleyThirteen`, $8$-regular
+   `paleySeventeen`, $9$-regular `bookFiveCritical`, exact evaluations $r(B_1, B_1) = 6$,
+   $r(B_1, B_2) = 7$, $r(B_2, B_2) = 10$, $r(B_2, B_3) = 11$, and $4n + 1 \le r(B_n, B_n)$ for
+   $2 \le n \le 5$.
 
 ## Main declarations
 
@@ -47,15 +50,20 @@ This module develops two-color book Ramsey theory for the $n$-page book $B_n = K
   `SimpleGraph.edgeRamseyNumber₂_bookGraph_pred_le_four_mul`,
   `SimpleGraph.edgeRamseyNumber₂_bookGraph_sub_add_le_four_mul_add_one`: Goodman and
   Rousseau–Sheehan book Ramsey upper bounds.
-- `SimpleGraph.paleyFive`, `SimpleGraph.rooksGraphThree`, `SimpleGraph.paleyThirteen`,
-  `SimpleGraph.paleySeventeen`, `SimpleGraph.bookFiveCritical`: explicit regular critical graphs.
+- `SimpleGraph.bookFree_cycleGraph_five`, `SimpleGraph.bookFree_top_boxProd_top_fin_three`,
+  `SimpleGraph.paleyThirteen`, `SimpleGraph.paleySeventeen`, `SimpleGraph.bookFiveCritical`:
+  regular critical graphs and book-freeness bounds.
 - `SimpleGraph.edgeRamseyNumber₂_bookGraph_one_one`,
   `SimpleGraph.edgeRamseyNumber₂_bookGraph_one_two`,
   `SimpleGraph.edgeRamseyNumber₂_bookGraph_two_two`,
   `SimpleGraph.edgeRamseyNumber₂_bookGraph_two_three`,
   `SimpleGraph.four_mul_add_one_le_edgeRamseyNumber₂_bookGraph`,
   `SimpleGraph.edgeRamseyNumber₂_bookGraph_eq_four_mul_add_two`: exact small book Ramsey numbers.
--/
+
+## References
+
+* Mark Budden, Adam Gregory, *Weakened Gallai-Ramsey Numbers for Books*, arXiv:2608.12673 (2026)
+  (CC BY 4.0). -/
 
 @[expose] public section
 
@@ -147,24 +155,25 @@ noncomputable def Copy.bookGraphOfCommonNeighbors {V : Type*} (G : SimpleGraph V
     (hn : n ≤ S.card) : Copy (bookGraph n) G :=
   let e : Fin n ↪ S := Classical.choice
     (Function.Embedding.nonempty_of_card_le (by simpa only [Fintype.card_fin, Fintype.card_coe]))
-  ⟨⟨fun | .inl 0 => u | .inl 1 => v | .inr j => (e j).1, by
+  ⟨⟨fun | .inl 0 => u | .inl 1 => v | .inr j => (e j).val, by
     rintro (i₁ | j₁) (i₂ | j₂) hadj
     · fin_cases i₁ <;> fin_cases i₂ <;> first | exact (hadj rfl).elim | exact huv | exact huv.symm
-    · fin_cases i₁; exacts [(hS (e j₂).1 (e j₂).2).1, (hS (e j₂).1 (e j₂).2).2]
-    · fin_cases i₂; exacts [(hS (e j₁).1 (e j₁).2).1.symm, (hS (e j₁).1 (e j₁).2).2.symm]
+    · fin_cases i₁; exacts [(hS (e j₂).val (e j₂).property).1, (hS (e j₂).val (e j₂).property).2]
+    · fin_cases i₂; exacts [(hS (e j₁).val (e j₁).property).1.symm, (hS (e j₁).val
+        (e j₁).property).2.symm]
     · exact False.elim hadj⟩, by
     rintro (i₁ | j₁) (i₂ | j₂) hEq
     · fin_cases i₁ <;> fin_cases i₂; exacts [rfl, (huv.ne hEq).elim, (huv.ne hEq.symm).elim, rfl]
     · fin_cases i₁
-      · change u = (e j₂).1 at hEq
-        exact (G.loopless.irrefl u (hEq ▸ (hS (e j₂).1 (e j₂).2).1)).elim
-      · change v = (e j₂).1 at hEq
-        exact (G.loopless.irrefl v (hEq ▸ (hS (e j₂).1 (e j₂).2).2)).elim
+      · change u = (e j₂).val at hEq
+        exact (G.loopless.irrefl u (hEq ▸ (hS (e j₂).val (e j₂).property).1)).elim
+      · change v = (e j₂).val at hEq
+        exact (G.loopless.irrefl v (hEq ▸ (hS (e j₂).val (e j₂).property).2)).elim
     · fin_cases i₂
-      · change (e j₁).1 = u at hEq
-        exact (G.loopless.irrefl u (hEq.symm ▸ (hS (e j₁).1 (e j₁).2).1)).elim
-      · change (e j₁).1 = v at hEq
-        exact (G.loopless.irrefl v (hEq.symm ▸ (hS (e j₁).1 (e j₁).2).2)).elim
+      · change (e j₁).val = u at hEq
+        exact (G.loopless.irrefl u (hEq.symm ▸ (hS (e j₁).val (e j₁).property).1)).elim
+      · change (e j₁).val = v at hEq
+        exact (G.loopless.irrefl v (hEq.symm ▸ (hS (e j₁).val (e j₁).property).2)).elim
     · exact congrArg Sum.inr (e.injective (Subtype.ext hEq))⟩
 
 @[simp, grind =] theorem Copy.bookGraphOfCommonNeighbors_apply_inl_zero {V : Type*}
@@ -190,20 +199,21 @@ noncomputable def Copy.completeBipartiteGraphTwoOfCommonNeighbors {V : Type*} (G
     Copy (_root_.completeBipartiteGraph (Fin 2) (Fin n)) G :=
   let e : Fin n ↪ S := Classical.choice
     (Function.Embedding.nonempty_of_card_le (by simpa only [Fintype.card_fin, Fintype.card_coe]))
-  ⟨⟨fun | .inl 0 => u | .inl 1 => v | .inr j => (e j).1, by
+  ⟨⟨fun | .inl 0 => u | .inl 1 => v | .inr j => (e j).val, by
     rintro (i₁ | j₁) (i₂ | j₂) hadj
     · simp [completeBipartiteGraph_adj] at hadj
-    · fin_cases i₁; exacts [(hS (e j₂).1 (e j₂).2).1, (hS (e j₂).1 (e j₂).2).2]
-    · fin_cases i₂; exacts [(hS (e j₁).1 (e j₁).2).1.symm, (hS (e j₁).1 (e j₁).2).2.symm]
+    · fin_cases i₁; exacts [(hS (e j₂).val (e j₂).property).1, (hS (e j₂).val (e j₂).property).2]
+    · fin_cases i₂; exacts [(hS (e j₁).val (e j₁).property).1.symm, (hS (e j₁).val
+        (e j₁).property).2.symm]
     · simp [completeBipartiteGraph_adj] at hadj⟩, by
     rintro (i₁ | j₁) (i₂ | j₂) hEq
     · fin_cases i₁ <;> fin_cases i₂; exacts [rfl, (huv hEq).elim, (huv hEq.symm).elim, rfl]
     · fin_cases i₁
-      · change u = (e j₂).1 at hEq; exact (huS (hEq ▸ (e j₂).2)).elim
-      · change v = (e j₂).1 at hEq; exact (hvS (hEq ▸ (e j₂).2)).elim
+      · change u = (e j₂).val at hEq; exact (huS (hEq ▸ (e j₂).property)).elim
+      · change v = (e j₂).val at hEq; exact (hvS (hEq ▸ (e j₂).property)).elim
     · fin_cases i₂
-      · change (e j₁).1 = u at hEq; exact (huS (hEq.symm ▸ (e j₁).2)).elim
-      · change (e j₁).1 = v at hEq; exact (hvS (hEq.symm ▸ (e j₁).2)).elim
+      · change (e j₁).val = u at hEq; exact (huS (hEq.symm ▸ (e j₁).property)).elim
+      · change (e j₁).val = v at hEq; exact (hvS (hEq.symm ▸ (e j₁).property)).elim
     · exact congrArg Sum.inr (e.injective (Subtype.ext hEq))⟩
 
 @[simp, grind =] theorem Copy.completeBipartiteGraphTwoOfCommonNeighbors_apply_inl_zero
@@ -539,7 +549,7 @@ theorem edgeRamseyNumber₂_bookGraph_pred_le_four_mul (n : ℕ) (hn : 1 ≤ n) 
         fun a b h ↦ by rcases a with a | a <;> rcases b with b | b <;>
           fin_cases a <;> fin_cases b <;> first | rfl | cases h⟩⟩
     · left; obtain ⟨e, he⟩ := edgeSet_nonempty.mpr hempty
-      induction e using Sym2.inductionOn with | hf u v =>
+      induction e using Sym2.inductionOn with | mk u v =>
       exact ⟨Copy.bookGraphOfCommonNeighbors G (S := ∅) he (by simp) (Nat.zero_le _)⟩
   · refine edgeRamseyNumber₂_bookGraph_le_of_quad_pos (by omega) hn (by omega) fun d _ _ ↦ ?_
     rw [Nat.cast_sub hn]; push_cast
@@ -604,64 +614,33 @@ private lemma degree_translate {V : Type*} [Fintype V]
     (fun _ _ _ _ h ↦ e.symm.injective h) (fun w hw ↦ ⟨e w, by
       rw [mem_coe, mem_neighborFinset] at hw ⊢; exact (he u w).mpr hw, e.symm_apply_apply w⟩)
 
-/-- The $5$-vertex Paley graph (`C₅`), defined as the circulant graph on `Fin 5` with jump set
-`{1, 4}`. -/
-def paleyFive : SimpleGraph (Fin 5) where
-  Adj u v := u ≠ v ∧ u - v ∈ ({1, 4} : Finset (Fin 5))
-  symm.symm u v := by revert u v; decide
-  loopless.irrefl u h := h.1 rfl
-
-/-- Definitional unfolding of adjacency in `SimpleGraph.paleyFive`. -/
-theorem paleyFive_def (u v : Fin 5) :
-    paleyFive.Adj u v = (u ≠ v ∧ u - v ∈ ({1, 4} : Finset (Fin 5))) := rfl
-
-/-- Decidable adjacency for `SimpleGraph.paleyFive`. -/
-instance instDecidableRelPaleyFiveAdj : DecidableRel paleyFive.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ u - v ∈ ({1, 4} : Finset (Fin 5))))
-
-@[simp, grind =] theorem paleyFive_adj {u v : Fin 5} :
-    paleyFive.Adj u v ↔ u ≠ v ∧ u - v ∈ ({1, 4} : Finset (Fin 5)) := Iff.rfl
-
-/-- `paleyFive` is `2`-regular. -/
-theorem isRegularOfDegree_paleyFive : paleyFive.IsRegularOfDegree 2 := by intro v; revert v; decide
-
-/-- `paleyFive` is `bookGraph 1`-free. -/
-theorem bookFree_paleyFive : (bookGraph 1).Free paleyFive :=
+/-- `cycleGraph 5` (`C₅`, the $5$-vertex Paley graph) is `bookGraph 1`-free. -/
+theorem bookFree_cycleGraph_five : (bookGraph 1).Free (cycleGraph 5) :=
   bookFree_iff_forall_commonNeighbors_lt.mpr (by decide)
 
-/-- The complement `paleyFiveᶜ` is `bookGraph 1`-free. -/
-theorem bookFree_compl_paleyFive : (bookGraph 1).Free paleyFiveᶜ :=
+/-- The complement `(cycleGraph 5)ᶜ` is `bookGraph 1`-free. -/
+theorem bookFree_compl_cycleGraph_five : (bookGraph 1).Free (cycleGraph 5)ᶜ :=
   bookFree_iff_forall_commonNeighbors_lt.mpr (by decide)
 
-/-- The $3 \times 3$ rook's graph $K_3 \square K_3$ on `Fin 3 × Fin 3`, where two distinct vertices
-are adjacent if and only if they share a row or column. -/
-def rooksGraphThree : SimpleGraph (Fin 3 × Fin 3) where
-  Adj u v := u ≠ v ∧ (u.1 = v.1 ∨ u.2 = v.2)
-  symm.symm _ _ h := ⟨h.1.symm, h.2.imp Eq.symm Eq.symm⟩
-  loopless.irrefl _ h := h.1 rfl
+/-- The $3 \times 3$ rook's graph `(⊤ : SimpleGraph (Fin 3)) □ ⊤` is `4`-regular. -/
+theorem isRegularOfDegree_top_boxProd_top_fin_three :
+    ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).IsRegularOfDegree 4 := fun v ↦ by
+  rw [degree_boxProd]
+  revert v; decide
 
-/-- Definitional unfolding of adjacency in `SimpleGraph.rooksGraphThree`. -/
-theorem rooksGraphThree_def (u v : Fin 3 × Fin 3) :
-    rooksGraphThree.Adj u v = (u ≠ v ∧ (u.1 = v.1 ∨ u.2 = v.2)) := rfl
+/-- The $3 \times 3$ rook's graph `(⊤ : SimpleGraph (Fin 3)) □ ⊤` is `bookGraph 2`-free. -/
+theorem bookFree_top_boxProd_top_fin_three :
+    (bookGraph 2).Free ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))) := by
+  let _ : DecidableRel ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).Adj :=
+    fun u v ↦ inferInstanceAs (Decidable (u.1 ≠ v.1 ∧ u.2 = v.2 ∨ u.2 ≠ v.2 ∧ u.1 = v.1))
+  exact bookFree_iff_forall_commonNeighbors_lt.mpr (by decide)
 
-/-- Decidable adjacency for `SimpleGraph.rooksGraphThree`. -/
-instance instDecidableRelRooksGraphThreeAdj : DecidableRel rooksGraphThree.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u ≠ v ∧ (u.1 = v.1 ∨ u.2 = v.2)))
-
-@[simp, grind =] theorem rooksGraphThree_adj {u v : Fin 3 × Fin 3} :
-    rooksGraphThree.Adj u v ↔ u ≠ v ∧ (u.1 = v.1 ∨ u.2 = v.2) := Iff.rfl
-
-/-- `rooksGraphThree` is `4`-regular. -/
-theorem isRegularOfDegree_rooksGraphThree : rooksGraphThree.IsRegularOfDegree 4 := by
-  intro v; revert v; decide
-
-/-- `rooksGraphThree` is `bookGraph 2`-free. -/
-theorem bookFree_rooksGraphThree : (bookGraph 2).Free rooksGraphThree :=
-  bookFree_iff_forall_commonNeighbors_lt.mpr (by decide)
-
-/-- The complement `rooksGraphThreeᶜ` is `bookGraph 2`-free. -/
-theorem bookFree_compl_rooksGraphThree : (bookGraph 2).Free rooksGraphThreeᶜ :=
-  bookFree_iff_forall_commonNeighbors_lt.mpr (by decide)
+/-- The complement `((⊤ : SimpleGraph (Fin 3)) □ ⊤)ᶜ` is `bookGraph 2`-free. -/
+theorem bookFree_compl_top_boxProd_top_fin_three :
+    (bookGraph 2).Free ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3)))ᶜ := by
+  let _ : DecidableRel ((⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3))).Adj :=
+    fun u v ↦ inferInstanceAs (Decidable (u.1 ≠ v.1 ∧ u.2 = v.2 ∨ u.2 ≠ v.2 ∧ u.1 = v.1))
+  exact bookFree_iff_forall_commonNeighbors_lt.mpr (by decide)
 
 /-- The $13$-vertex Paley graph on `ZMod 13` with quadratic-residue jump set
 `{1, 3, 4, 9, 10, 12}`. -/
@@ -887,9 +866,10 @@ private lemma card_neighborFinset_induce_le {V : Type*} [Fintype V] [DecidableEq
     (G : SimpleGraph V) [DecidableRel G.Adj] {S : Finset V} {v : V} (hSN : S ⊆ G.neighborFinset v)
     (x : S) :
     ((G.induce (S : Set V)).neighborFinset x).card ≤
-      (G.neighborFinset v ∩ G.neighborFinset x.1).card :=
-  Finset.card_le_card_of_injOn Subtype.val (fun y hy ↦ mem_coe.mpr (mem_inter.mpr ⟨hSN y.2,
-    (G.mem_neighborFinset x.1 y.1).mpr (((G.induce (S : Set V)).mem_neighborFinset x y).mp hy)⟩))
+      (G.neighborFinset v ∩ G.neighborFinset x.val).card :=
+  Finset.card_le_card_of_injOn Subtype.val (fun y hy ↦ mem_coe.mpr (mem_inter.mpr ⟨hSN y.property,
+    (G.mem_neighborFinset x.val y.val).mpr (((G.induce
+        (S : Set V)).mem_neighborFinset x y).mp hy)⟩))
     (fun _ _ _ _ hEq ↦ Subtype.ext hEq)
 
 private lemma sum_neighborFinset_add_eq {V : Type*} [Fintype V]
@@ -1001,8 +981,9 @@ theorem edgeRamseyNumber₂_bookGraph_one_two :
 theorem edgeRamseyNumber₂_bookGraph_two_two :
     edgeRamseyNumber₂ (bookGraph 2) (bookGraph 2) = 10 := by
   apply le_antisymm (edgeRamseyNumber₂_bookGraph_le_four_mul_add_two 2 (by decide))
-  have hlt := lt_edgeRamseyNumber₂_of_avoid (G := rooksGraphThree)
-    bookFree_rooksGraphThree bookFree_compl_rooksGraphThree
+  have hlt := lt_edgeRamseyNumber₂_of_avoid
+    (G := (⊤ : SimpleGraph (Fin 3)) □ (⊤ : SimpleGraph (Fin 3)))
+    bookFree_top_boxProd_top_fin_three bookFree_compl_top_boxProd_top_fin_three
   rw [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin] at hlt; omega
 
 private lemma not_forall_degree_le_two_of_compl_bookTwo_free {V : Type*} [Fintype V]
@@ -1065,7 +1046,8 @@ private lemma degree_le_five_of_bookTwo_bookThree_free {V : Type*} [Fintype V]
   have hH_deg : ∀ x : S, H.degree x ≤ 1 := fun x ↦ by
     rw [← card_neighborFinset_eq_degree]
     exact Nat.lt_succ_iff.mp ((card_neighborFinset_induce_le G hSN x).trans_lt
-      (bookFree_iff_forall_commonNeighbors_lt.mp hG ((G.mem_neighborFinset v x.1).mp (hSN x.2))))
+      (bookFree_iff_forall_commonNeighbors_lt.mp hG ((G.mem_neighborFinset v x.val).mp
+          (hSN x.property))))
   have hHc_free : (bookGraph 3).Free Hᶜ :=
     fun ⟨f⟩ ↦ hGc (f.isContained.trans (compl_induce_isContained_compl G S))
   have hreg1 : H.IsRegularOfDegree 1 := fun x ↦ by
@@ -1088,7 +1070,7 @@ private lemma degree_le_five_of_bookTwo_bookThree_free {V : Type*} [Fintype V]
       (bookFree_iff_forall_commonNeighbors_lt.mp hHc_free hxy).not_ge
   have hS_ne : ∀ w ∈ Finset.univ \ insert v S, 4 ≤ (G.neighborFinset w ∩ S).card := fun w hw ↦ by
     have hw_not_S : w ∉ S := fun h ↦ (mem_sdiff.mp hw).2 (mem_insert_of_mem h)
-    let Bad : Finset S := Finset.univ.filter fun x ↦ ¬ G.Adj w x.1
+    let Bad : Finset S := Finset.univ.filter fun x ↦ ¬ G.Adj w x.val
     have hBad_clique : ∀ x ∈ Bad, ∀ y ∈ Bad, x ≠ y → H.Adj x y := fun x hx y hy hxy ↦ by
       by_contra hnotH
       have hcn_S : 2 ≤ (Hᶜ.neighborFinset x ∩ Hᶜ.neighborFinset y).card := by
@@ -1102,13 +1084,13 @@ private lemma degree_le_five_of_bookTwo_bookThree_free {V : Type*} [Fintype V]
         ⟨Subtype.val, Subtype.val_injective⟩)
       have hw_not : w ∉ (Hᶜ.neighborFinset x ∩ Hᶜ.neighborFinset y).map
           ⟨Subtype.val, Subtype.val_injective⟩ := fun hm ↦ by
-        obtain ⟨k, -, hk⟩ := mem_map.mp hm; exact hw_not_S (hk ▸ k.2)
-      have hT_sub : T ⊆ Gᶜ.neighborFinset x.1 ∩ Gᶜ.neighborFinset y.1 := fun z hz ↦ by
+        obtain ⟨k, -, hk⟩ := mem_map.mp hm; exact hw_not_S (hk ▸ k.property)
+      have hT_sub : T ⊆ Gᶜ.neighborFinset x.val ∩ Gᶜ.neighborFinset y.val := fun z hz ↦ by
         rcases mem_insert.mp hz with rfl | hz'
         · exact mem_inter.mpr ⟨(Gᶜ.mem_neighborFinset _ _).mpr (mem_compl_neighbor_of_not_adj
-              (fun h ↦ hw_not_S (h ▸ x.2)) fun h ↦ (mem_filter.mp hx).2 h.symm),
+              (fun h ↦ hw_not_S (h ▸ x.property)) fun h ↦ (mem_filter.mp hx).2 h.symm),
             (Gᶜ.mem_neighborFinset _ _).mpr (mem_compl_neighbor_of_not_adj
-              (fun h ↦ hw_not_S (h ▸ y.2)) fun h ↦ (mem_filter.mp hy).2 h.symm)⟩
+              (fun h ↦ hw_not_S (h ▸ y.property)) fun h ↦ (mem_filter.mp hy).2 h.symm)⟩
         · obtain ⟨k, hk, hkz⟩ := mem_map.mp hz'; rw [← hkz]
           obtain ⟨h1, n1⟩ := (compl_adj H x k).mp
             ((Hᶜ.mem_neighborFinset x k).mp (mem_inter.mp hk).1)
@@ -1125,13 +1107,13 @@ private lemma degree_le_five_of_bookTwo_bookThree_free {V : Type*} [Fintype V]
       have hle := card_le_card (fun y hy ↦ (H.mem_neighborFinset x y).mpr (hBad_clique x hx y
         (mem_of_mem_erase hy) (mem_erase.mp hy).1.symm) : Bad.erase x ⊆ H.neighborFinset x)
       have her := card_erase_add_one hx; rw [card_neighborFinset_eq_degree, hreg1 x] at hle; omega
-    have hGood : (Finset.univ.filter fun x : S ↦ G.Adj w x.1).card + Bad.card = 6 := by
+    have hGood : (Finset.univ.filter fun x : S ↦ G.Adj w x.val).card + Bad.card = 6 := by
       dsimp only [Bad]; simpa [Fintype.card_coe, hScard] using
-        Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun x : S ↦ G.Adj w x.1)
-    have hmap : (Finset.univ.filter fun x : S ↦ G.Adj w x.1).card ≤
+        Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun x : S ↦ G.Adj w x.val)
+    have hmap : (Finset.univ.filter fun x : S ↦ G.Adj w x.val).card ≤
         (G.neighborFinset w ∩ S).card := Finset.card_le_card_of_injOn Subtype.val
       (fun x hx ↦ mem_coe.mpr (mem_inter.mpr
-        ⟨(G.mem_neighborFinset w x.1).mpr (mem_filter.mp hx).2, x.2⟩))
+        ⟨(G.mem_neighborFinset w x.val).mpr (mem_filter.mp hx).2, x.property⟩))
       (fun _ _ _ _ hEq ↦ Subtype.ext hEq)
     omega
   obtain ⟨w, hw⟩ := Finset.card_pos.mp (by
@@ -1140,11 +1122,13 @@ private lemma degree_le_five_of_bookTwo_bookThree_free {V : Type*} [Fintype V]
     0 < (Finset.univ \ insert v S).card)
   have hw4 := hS_ne w hw
   have hw_ne_v : w ≠ v := fun h ↦ (mem_sdiff.mp hw).2 (h ▸ mem_insert_self v S)
-  let Gw : Finset S := Finset.univ.filter fun x ↦ G.Adj w x.1
+  let Gw : Finset S := Finset.univ.filter fun x ↦ G.Adj w x.val
   have hGw_card : 4 ≤ Gw.card := by
     have hle := Fintype.card_le_of_embedding (⟨fun z : ↥(G.neighborFinset w ∩ S) ↦
-      ⟨⟨z.1, (mem_inter.mp z.2).2⟩, mem_filter.mpr ⟨mem_univ _, (G.mem_neighborFinset w z.1).mp
-        (mem_inter.mp z.2).1⟩⟩, fun _ _ h ↦ Subtype.ext (congrArg (fun x : ↥Gw ↦ x.1.1) h)⟩ :
+      ⟨⟨z.val, (mem_inter.mp z.property).2⟩, mem_filter.mpr ⟨mem_univ _,
+          (G.mem_neighborFinset w z.val).mp
+        (mem_inter.mp z.property).1⟩⟩, fun _ _ h ↦ Subtype.ext (congrArg
+            (fun x : ↥Gw ↦ x.val.val) h)⟩ :
       ↥(G.neighborFinset w ∩ S) ↪ ↥Gw)
     rw [Fintype.card_coe, Fintype.card_coe] at hle; omega
   have hex_edge : ∃ x ∈ Gw, ∃ y ∈ Gw, H.Adj x y := by
@@ -1170,8 +1154,8 @@ private lemma degree_le_five_of_bookTwo_bookThree_free {V : Type*} [Fintype V]
     (card_le_card fun z hz ↦ by
       rcases mem_insert.mp hz with hzv | hzw
       · rw [hzv]; exact mem_inter.mpr
-          ⟨(G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset v x.1).mp (hSN x.2)).symm,
-           (G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset v y.1).mp (hSN y.2)).symm⟩
+          ⟨(G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset v x.val).mp (hSN x.property)).symm,
+           (G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset v y.val).mp (hSN y.property)).symm⟩
       · rw [mem_singleton.mp hzw]; exact mem_inter.mpr
           ⟨(G.mem_neighborFinset _ _).mpr ((mem_filter.mp hx).2).symm,
            (G.mem_neighborFinset _ _).mpr ((mem_filter.mp hy).2).symm⟩))
@@ -1188,7 +1172,8 @@ private lemma compl_degree_le_six_of_bookTwo_bookThree_free {V : Type*} [Fintype
   have hHc_deg : ∀ x : S, Hc.degree x ≤ 2 := fun x ↦ by
     rw [← card_neighborFinset_eq_degree]
     exact Nat.lt_succ_iff.mp ((card_neighborFinset_induce_le Gᶜ hSN x).trans_lt
-      (bookFree_iff_forall_commonNeighbors_lt.mp hGc ((Gᶜ.mem_neighborFinset v x.1).mp (hSN x.2))))
+      (bookFree_iff_forall_commonNeighbors_lt.mp hGc ((Gᶜ.mem_neighborFinset v x.val).mp
+          (hSN x.property))))
   have hH_free : (bookGraph 2).Free Hcᶜ := fun ⟨f⟩ ↦ hG <| by
     have hsub := compl_induce_isContained_compl Gᶜ S; rw [compl_compl] at hsub
     exact f.isContained.trans hsub
@@ -1337,20 +1322,22 @@ theorem edgeRamseyNumber₂_bookGraph_two_three :
     have hH_deg : ∀ x : B, H.degree x ≤ 2 := fun x ↦ by
       rw [← card_neighborFinset_eq_degree]
       exact Nat.lt_succ_iff.mp ((card_neighborFinset_induce_le Gᶜ (subset_refl _) x).trans_lt
-        (bookFree_iff_forall_commonNeighbors_lt.mp hnot.2 ((Gᶜ.mem_neighborFinset v x.1).mp x.2)))
-    have hHc_free : (bookGraph 2).Free Hᶜ :=
-      fun ⟨f⟩ ↦ hnot.1 (f.isContained.trans (by simpa using compl_induce_isContained_compl Gᶜ B))
+        (bookFree_iff_forall_commonNeighbors_lt.mp hnot.2
+            ((Gᶜ.mem_neighborFinset v x.val).mp x.property)))
+    have hHc_free : (bookGraph 2).Free Hᶜ := fun ⟨f⟩ ↦ hnot.1 <| by
+      have hsub := compl_induce_isContained_compl Gᶜ B; rw [compl_compl] at hsub
+      exact f.isContained.trans hsub
     have hH_reg : H.IsRegularOfDegree 2 := fun x ↦ by
       have := hH_deg x; by_contra! hne2
       have hcardB : Fintype.card B = 6 := by rw [Fintype.card_coe, hB_card]
       exact not_forall_degree_le_two_of_compl_bookTwo_free hH_deg hHc_free
         (by rw [H.degree_compl (v := x), hcardB]; omega) (by rw [hcardB])
-    have hx_notA : ∀ x : B, x.1 ∉ A ∧ x.1 ≠ v := fun x ↦ by
-      obtain ⟨hne, hna⟩ := (compl_adj G v x.1).mp ((Gᶜ.mem_neighborFinset v x.1).mp x.2)
+    have hx_notA : ∀ x : B, x.val ∉ A ∧ x.val ≠ v := fun x ↦ by
+      obtain ⟨hne, hna⟩ := (compl_adj G v x.val).mp ((Gᶜ.mem_neighborFinset v x.val).mp x.property)
       exact ⟨fun hA ↦ hna ((G.mem_neighborFinset v _).mp hA), hne.symm⟩
     rcases two_regular_six_tri_or_split (by rw [Fintype.card_coe, hB_card]) hH_reg with
       ⟨i, j, k, hij, hjk, hik⟩ | ⟨T, hT3, hUT3, hT1, hT2⟩
-    · have hGc_in_A : ∀ m : B, 2 ≤ (Gᶜ.neighborFinset m.1 ∩ A).card := fun m ↦ by
+    · have hGc_in_A : ∀ m : B, 2 ≤ (Gᶜ.neighborFinset m.val ∩ A).card := fun m ↦ by
         have := (card_le_card (fun w hw ↦ by
           by_cases hwv : w = v
           · exact mem_insert.mpr (Or.inl hwv)
@@ -1359,58 +1346,60 @@ theorem edgeRamseyNumber₂_bookGraph_two_three :
             · have hwB : w ∈ B := (Gᶜ.mem_neighborFinset v w).mpr (mem_compl_neighbor_of_not_adj
                 (Ne.symm hwv) fun hvw ↦ hwA ((G.mem_neighborFinset v w).mpr hvw))
               exact mem_insert_of_mem (mem_union_left _ (mem_map.mpr ⟨⟨w, hwB⟩,
-                (H.mem_neighborFinset m ⟨w, hwB⟩).mpr ((Gᶜ.mem_neighborFinset m.1 w).mp hw),
+                (H.mem_neighborFinset m ⟨w, hwB⟩).mpr ((Gᶜ.mem_neighborFinset m.val w).mp hw),
                 rfl⟩)) :
-          Gᶜ.neighborFinset m.1 ⊆ insert v ((H.neighborFinset m).map
-            ⟨Subtype.val, Subtype.val_injective⟩ ∪ (Gᶜ.neighborFinset m.1 ∩ A)))).trans
+          Gᶜ.neighborFinset m.val ⊆ insert v ((H.neighborFinset m).map
+            ⟨Subtype.val, Subtype.val_injective⟩ ∪ (Gᶜ.neighborFinset m.val ∩ A)))).trans
           (card_insert_le _ _)
         have hu := card_union_le ((H.neighborFinset m).map ⟨Subtype.val, Subtype.val_injective⟩)
-          (Gᶜ.neighborFinset m.1 ∩ A)
+          (Gᶜ.neighborFinset m.val ∩ A)
         rw [Finset.card_map, card_neighborFinset_eq_degree, hH_reg m] at hu
-        have : 5 ≤ (Gᶜ.neighborFinset m.1).card := by
+        have : 5 ≤ (Gᶜ.neighborFinset m.val).card := by
           rw [card_neighborFinset_eq_degree, degree_compl, Fintype.card_fin]
-          have := hdeg_le m.1; omega
+          have := hdeg_le m.val; omega
         omega
       have hdisj_tri : ∀ (m₁ m₂ m₃ : B), H.Adj m₁ m₂ → H.Adj m₁ m₃ → H.Adj m₂ m₃ →
-          Disjoint (Gᶜ.neighborFinset m₁.1 ∩ A) (Gᶜ.neighborFinset m₂.1 ∩ A) :=
+          Disjoint (Gᶜ.neighborFinset m₁.val ∩ A) (Gᶜ.neighborFinset m₂.val ∩ A) :=
         fun m₁ m₂ m₃ h12 h13 h23 ↦ Finset.disjoint_left.mpr fun a ha1 ha2 ↦ by
           have haA := (mem_inter.mp ha1).2
           have ha_ne_v : a ≠ v := ((G.mem_neighborFinset v a).mp haA).ne.symm
-          have ha_ne_m3 : a ≠ m₃.1 := fun h ↦ (hx_notA m₃).1 (h ▸ haA)
+          have ha_ne_m3 : a ≠ m₃.val := fun h ↦ (hx_notA m₃).1 (h ▸ haA)
           exact absurd ((by rw [card_insert_of_notMem (by simp [ha_ne_v, ha_ne_m3]),
-            card_pair (hx_notA m₃).2.symm] : 3 ≤ ({a, v, m₃.1} : Finset (Fin 11)).card).trans
+            card_pair (hx_notA m₃).2.symm] : 3 ≤ ({a, v, m₃.val} : Finset (Fin 11)).card).trans
             (card_le_card fun z hz ↦ by
               rcases mem_insert.mp hz with hza | hz'
               · rw [hza]; exact mem_inter.mpr ⟨(mem_inter.mp ha1).1, (mem_inter.mp ha2).1⟩
               · rcases mem_insert.mp hz' with hzv | hz''
                 · rw [hzv]; exact mem_inter.mpr
-                    ⟨(Gᶜ.mem_neighborFinset _ _).mpr ((Gᶜ.mem_neighborFinset v _).mp m₁.2).symm,
-                     (Gᶜ.mem_neighborFinset _ _).mpr ((Gᶜ.mem_neighborFinset v _).mp m₂.2).symm⟩
+                    ⟨(Gᶜ.mem_neighborFinset _ _).mpr
+                        ((Gᶜ.mem_neighborFinset v _).mp m₁.property).symm,
+                     (Gᶜ.mem_neighborFinset _ _).mpr
+                         ((Gᶜ.mem_neighborFinset v _).mp m₂.property).symm⟩
                 · rw [mem_singleton.mp hz'']; exact mem_inter.mpr
                     ⟨(Gᶜ.mem_neighborFinset _ _).mpr h13, (Gᶜ.mem_neighborFinset _ _).mpr h23⟩))
             (bookFree_iff_forall_commonNeighbors_lt.mp hnot.2 h12).not_ge
       have hcu := card_le_card (union_subset (union_subset inter_subset_right inter_subset_right)
-        inter_subset_right : (Gᶜ.neighborFinset i.1 ∩ A) ∪ (Gᶜ.neighborFinset j.1 ∩ A) ∪
-          (Gᶜ.neighborFinset k.1 ∩ A) ⊆ A)
+        inter_subset_right : (Gᶜ.neighborFinset i.val ∩ A) ∪ (Gᶜ.neighborFinset j.val ∩ A) ∪
+          (Gᶜ.neighborFinset k.val ∩ A) ⊆ A)
       rw [card_union_of_disjoint (disjoint_union_left.mpr
         ⟨hdisj_tri i k j hik hij hjk.symm, hdisj_tri j k i hjk hij.symm hik.symm⟩),
         card_union_of_disjoint (hdisj_tri i j k hij hik hjk), hA_card] at hcu
       have := hGc_in_A i; have := hGc_in_A j; have := hGc_in_A k; omega
     · have hK_sum_le : ∀ K : Finset B, (∀ x ∈ K, ∀ y ∈ K, x ≠ y → Hᶜ.Adj x y) → K.card = 3 →
-          ∑ m ∈ K, (G.neighborFinset m.1 ∩ A).card ≤ 4 := fun K hK hKcard ↦ by
-        have hdisjK : (K : Set B).PairwiseDisjoint (fun m ↦ G.neighborFinset m.1 ∩ A) :=
+          ∑ m ∈ K, (G.neighborFinset m.val ∩ A).card ≤ 4 := fun K hK hKcard ↦ by
+        have hdisjK : (K : Set B).PairwiseDisjoint (fun m ↦ G.neighborFinset m.val ∩ A) :=
           fun m₁ hm₁ m₂ hm₂ hne ↦ Finset.disjoint_left.mpr fun a ha1 ha2 ↦ by
             obtain ⟨m₃, hm₃⟩ := card_pos.mp (by
               rw [card_erase_of_mem (mem_erase.mpr ⟨hne.symm, hm₂⟩), card_erase_of_mem hm₁,
                 hKcard]; decide : 0 < ((K.erase m₁).erase m₂).card)
             have h32 := (mem_erase.mp hm₃).1; have h31 := (mem_erase.mp (mem_erase.mp hm₃).2).1
             have h3K := mem_of_mem_erase (mem_erase.mp hm₃).2
-            have hG : ∀ x y : B, Hᶜ.Adj x y → G.Adj x.1 y.1 := fun x y hxy ↦ by
+            have hG : ∀ x y : B, Hᶜ.Adj x y → G.Adj x.val y.val := fun x y hxy ↦ by
               obtain ⟨hx, hn⟩ := (compl_adj H x y).mp hxy
               by_contra hg
               exact hn (mem_compl_neighbor_of_not_adj (Subtype.val_injective.ne hx) hg)
             exact absurd ((by rw [card_pair (fun h ↦ (hx_notA m₃).1 (h ▸ (mem_inter.mp ha1).2) :
-                a ≠ m₃.1)] : 2 ≤ ({a, m₃.1} : Finset (Fin 11)).card).trans (card_le_card
+                a ≠ m₃.val)] : 2 ≤ ({a, m₃.val} : Finset (Fin 11)).card).trans (card_le_card
               fun z hz ↦ by
                 rcases mem_insert.mp hz with rfl | hzm
                 · exact mem_inter.mpr ⟨(mem_inter.mp ha1).1, (mem_inter.mp ha2).1⟩
@@ -1421,13 +1410,15 @@ theorem edgeRamseyNumber₂_bookGraph_two_three :
                 (hG m₁ m₂ (hK m₁ hm₁ m₂ hm₂ hne))).not_ge
         rw [← Finset.card_biUnion hdisjK, ← hA_card]
         exact card_le_card (Finset.biUnion_subset.mpr fun _ _ ↦ inter_subset_right)
-      have hsum_all_le : ∑ m : B, (G.neighborFinset m.1 ∩ A).card ≤ 8 := by
+      have hsum_all_le : ∑ m : B, (G.neighborFinset m.val ∩ A).card ≤ 8 := by
         rw [show (Finset.univ : Finset B) = T ∪ (Finset.univ \ T) from by ext x; simp,
           Finset.sum_union Finset.disjoint_sdiff]
         exact Nat.add_le_add (hK_sum_le T hT1 hT3) (hK_sum_le (Finset.univ \ T) hT2 hUT3)
       have hedge_ge3 : ∀ x y : B, H.Adj x y →
-          3 ≤ (G.neighborFinset x.1 ∩ A).card + (G.neighborFinset y.1 ∩ A).card := fun x y hxy ↦ by
-        have hcn_A_le1 : ((Gᶜ.neighborFinset x.1 ∩ A) ∩ (Gᶜ.neighborFinset y.1 ∩ A)).card ≤ 1 := by
+          3 ≤ (G.neighborFinset x.val ∩ A).card + (G.neighborFinset y.val ∩ A).card :=
+              fun x y hxy ↦ by
+        have hcn_A_le1 : ((Gᶜ.neighborFinset x.val ∩ A) ∩ (Gᶜ.neighborFinset y.val ∩ A)).card ≤
+            1 := by
           by_contra! hge2; obtain ⟨P, hPsub, hPcard⟩ := Finset.exists_subset_card_eq hge2
           have hv_not_P : v ∉ P := fun hvP ↦ G.loopless.irrefl v
             ((G.mem_neighborFinset v v).mp (mem_inter.mp (mem_inter.mp (hPsub hvP)).1).2)
@@ -1435,19 +1426,21 @@ theorem edgeRamseyNumber₂_bookGraph_two_three :
               3 ≤ (insert v P).card).trans (card_le_card fun z hz ↦ by
                 rcases mem_insert.mp hz with hzv | hzP
                 · rw [hzv]; exact mem_inter.mpr
-                    ⟨(Gᶜ.mem_neighborFinset _ _).mpr ((Gᶜ.mem_neighborFinset v _).mp x.2).symm,
-                     (Gᶜ.mem_neighborFinset _ _).mpr ((Gᶜ.mem_neighborFinset v _).mp y.2).symm⟩
+                    ⟨(Gᶜ.mem_neighborFinset _ _).mpr
+                        ((Gᶜ.mem_neighborFinset v _).mp x.property).symm,
+                     (Gᶜ.mem_neighborFinset _ _).mpr
+                         ((Gᶜ.mem_neighborFinset v _).mp y.property).symm⟩
                 · have hm := mem_inter.mp (hPsub hzP)
                   exact mem_inter.mpr ⟨(mem_inter.mp hm.1).1, (mem_inter.mp hm.2).1⟩))
             (bookFree_iff_forall_commonNeighbors_lt.mp hnot.2 hxy).not_ge
         have := card_inter_add_card_inter_compl G (hx_notA x).1 (S := A)
         have := card_inter_add_card_inter_compl G (hx_notA y).1 (S := A)
         have := (card_le_card (union_subset inter_subset_right inter_subset_right :
-          (Gᶜ.neighborFinset x.1 ∩ A) ∪ (Gᶜ.neighborFinset y.1 ∩ A) ⊆ A)).trans_eq hA_card
+          (Gᶜ.neighborFinset x.val ∩ A) ∪ (Gᶜ.neighborFinset y.val ∩ A) ⊆ A)).trans_eq hA_card
         have := Finset.card_union_add_card_inter
-          (Gᶜ.neighborFinset x.1 ∩ A) (Gᶜ.neighborFinset y.1 ∩ A)
+          (Gᶜ.neighborFinset x.val ∩ A) (Gᶜ.neighborFinset y.val ∩ A)
         omega
-      let f : B → ℕ := fun m ↦ (G.neighborFinset m.1 ∩ A).card
+      let f : B → ℕ := fun m ↦ (G.neighborFinset m.val ∩ A).card
       have h36 : 36 ≤ ∑ x : B, ∑ y ∈ H.neighborFinset x, (f x + f y) :=
         (by rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, hB_card]; rfl :
           36 ≤ ∑ _x : B, 6).trans (Finset.sum_le_sum fun x _ ↦
@@ -1478,9 +1471,9 @@ theorem edgeRamseyNumber₂_bookGraph_eq_four_mul_add_two {n : ℕ} (hn1 : 1 ≤
       bookFree_paleySeventeen bookFree_compl_paleySeventeen
     rw [Nat.card_eq_fintype_card, ZMod.card 17] at hlt; omega
 
-/-- **Diagonal book Ramsey lower bound for $2 \le n \le 5$.** Witnessed by `rooksGraphThree`
-($n = 2$), `paleyThirteen` ($n = 3$), `paleySeventeen` ($n = 4$), and `bookFiveCritical`
-($n = 5$), one has $4n + 1 \le r(B_n, B_n)$. -/
+/-- **Diagonal book Ramsey lower bound for $2 \le n \le 5$.** Witnessed by
+`(⊤ : SimpleGraph (Fin 3)) □ ⊤` ($n = 2$), `paleyThirteen` ($n = 3$), `paleySeventeen` ($n = 4$),
+and `bookFiveCritical` ($n = 5$), one has $4n + 1 \le r(B_n, B_n)$. -/
 theorem four_mul_add_one_le_edgeRamseyNumber₂_bookGraph {n : ℕ} (hn2 : 2 ≤ n) (hn5 : n ≤ 5) :
     4 * n + 1 ≤ edgeRamseyNumber₂ (bookGraph n) (bookGraph n) := by
   by_cases hn5' : n = 5

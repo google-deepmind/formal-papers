@@ -517,14 +517,14 @@ variable {G : Type*} [AddCommGroup G]
 /-- The uniform subgroup average
 $(A_H f)(x) = |H|^{-1} \sum_{h \in H} f(x + h)$ over an additive subgroup $H \le G$. -/
 noncomputable def subgroupAvg (f : G → ℂ) (H : AddSubgroup G) (x : G) : ℂ :=
-  (Nat.card H : ℂ)⁻¹ * ∑ᶠ h : H, f (x + h.1)
+  (Nat.card H : ℂ)⁻¹ * ∑ᶠ h : H, f (x + h.val)
 
 theorem subgroupAvg_def (f : G → ℂ) (H : AddSubgroup G) :
-    subgroupAvg f H = fun x : G ↦ (Nat.card H : ℂ)⁻¹ * ∑ᶠ h : H, f (x + h.1) := by rfl
+    subgroupAvg f H = fun x : G ↦ (Nat.card H : ℂ)⁻¹ * ∑ᶠ h : H, f (x + h.val) := by rfl
 
 @[simp, grind =]
 theorem subgroupAvg_apply (f : G → ℂ) (H : AddSubgroup G) (x : G) :
-    subgroupAvg f H x = (Nat.card H : ℂ)⁻¹ * ∑ᶠ h : H, f (x + h.1) := by rfl
+    subgroupAvg f H x = (Nat.card H : ℂ)⁻¹ * ∑ᶠ h : H, f (x + h.val) := by rfl
 
 /-- Bridge from `AddChar.subgroupAvg` to `AddChar.subsetAvg` for any `Finset` with carrier `H`. -/
 theorem subgroupAvg_eq_subsetAvg (f : G → ℂ) {H : AddSubgroup G} {S : Finset G}
@@ -538,7 +538,7 @@ theorem subgroupAvg_eq_subsetAvg (f : G → ℂ) {H : AddSubgroup G} {S : Finset
   rw [subgroupAvg_apply, subsetAvg_apply, Finset.expect_eq_sum_div_card, div_eq_inv_mul,
     finsum_eq_sum_of_fintype, hcard]
   congr 1
-  refine Finset.sum_bij (fun (h : H) _ ↦ h.1) (fun h _ ↦ Finset.mem_coe.mp (hS.symm ▸ h.2))
+  refine Finset.sum_bij (fun (h : H) _ ↦ h.val) (fun h _ ↦ Finset.mem_coe.mp (hS.symm ▸ h.property))
     (fun _ _ _ _ heq ↦ Subtype.ext heq)
     (fun s hs ↦ ⟨⟨s, by change s ∈ (H : Set G); rw [← hS]; exact hs⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -586,9 +586,9 @@ theorem subgroupAvg_add_mem (f : G → ℂ) (H : AddSubgroup G) (x : G) {h : G} 
     subgroupAvg f H (x + h) = subgroupAvg f H x := by
   rw [subgroupAvg_apply, subgroupAvg_apply]
   congr 1
-  have hcomp := finsum_comp_equiv (Equiv.addLeft (⟨h, hh⟩ : H)) (f := fun k : H ↦ f (x + k.1))
+  have hcomp := finsum_comp_equiv (Equiv.addLeft (⟨h, hh⟩ : H)) (f := fun k : H ↦ f (x + k.val))
   refine (finsum_congr fun k ↦ ?_).trans hcomp
-  change f (x + h + k.1) = f (x + (h + k.1)); rw [add_assoc]
+  change f (x + h + k.val) = f (x + (h + k.val)); rw [add_assoc]
 
 /-- Coset constancy of `AddChar.subgroupAvg`: if $x - y \in H$, then $(A_H f)(x) = (A_H f)(y)$. -/
 theorem subgroupAvg_eq_of_sub_mem (f : G → ℂ) (H : AddSubgroup G) {x y : G} (hxy : x - y ∈ H) :
@@ -604,7 +604,7 @@ theorem subgroupAvg_translate_left (f : G → ℂ) (H : AddSubgroup G) (a x : G)
 theorem subgroupAvg_subgroupAvg (f : G → ℂ) (H : AddSubgroup G) [Finite H] :
     subgroupAvg (subgroupAvg f H) H = subgroupAvg f H := by
   ext x
-  rw [subgroupAvg_apply, finsum_congr fun h : H ↦ subgroupAvg_add_mem f H x h.2]
+  rw [subgroupAvg_apply, finsum_congr fun h : H ↦ subgroupAvg_add_mem f H x h.property]
   simpa only [subgroupAvg_apply] using congrFun (subgroupAvg_const (subgroupAvg f H x) H) x
 
 end SubgroupAvg

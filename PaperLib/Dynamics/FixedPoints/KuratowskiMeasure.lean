@@ -1,27 +1,32 @@
 module
 
+public import PaperLib.Analysis.Noncompactness.Kuratowski
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # Kuratowski Measure of Noncompactness and Condensing Operators
 
-This module develops the Kuratowski measure of noncompactness `Dynamics.kuratowskiMeasure` on
-pseudometric, metric, and real seminormed spaces, the calculus of compact maps
-(`Dynamics.IsCompactMapOn`), Kuratowski $k$-set-contractions (`Dynamics.IsAlphaContraction`), and
-Sadovskii condensing operators (`Dynamics.IsCondensingOn`), the properness, compact fixed-point
-locus, and closed-range theorem for condensing perturbations $I - f$ on closed bounded subsets of
-complete normed additive commutative groups, and concrete finite- and infinite-dimensional witnesses
-on Euclidean space and $\ell^\infty(\mathbb{N}) = (\mathbb{N} \to_b \mathbb{R})$.
+This module bridges the finite-cover characterization `Dynamics.IsFiniteDiamCover` (factored onto
+`Metric.HasDiamCover`) to the canonical Kuratowski measure of noncompactness
+`Dynamics.kuratowskiMeasure` (an abbreviation for `Metric.kuratowskiMeasure` from
+`PaperLib.Analysis.Noncompactness.Kuratowski`) on pseudometric, metric, and real seminormed spaces,
+develops the calculus of compact maps (`Dynamics.IsCompactMapOn`), Kuratowski $k$-set-contractions
+(`Dynamics.IsAlphaContraction`), and Sadovskii condensing operators (`Dynamics.IsCondensingOn`),
+proves the straight-line homotopy bound, properness, compact fixed-point locus, and closed-range
+theorem for condensing perturbations $I - f$ on closed bounded subsets of complete normed additive
+commutative groups, and gives concrete witnesses on Euclidean space and
+$\ell^\infty(\mathbb{N}) = (\mathbb{N} \to_b \mathbb{R})$.
 
 ## Main declarations
 
-- `Dynamics.IsFiniteDiamCover`, `Dynamics.kuratowskiMeasure`: finite bounded diameter-$d$ covers and
-  the Kuratowski measure of noncompactness $\alpha(s)$ on pseudometric spaces.
+- `Dynamics.IsFiniteDiamCover`, `Dynamics.kuratowskiMeasure`: finite bounded diameter-$d$ covers
+  (factored onto `Metric.HasDiamCover`) and compatibility abbreviation for
+  `Metric.kuratowskiMeasure` on pseudometric spaces.
 - `Dynamics.kuratowskiMeasure_mono`, `Dynamics.kuratowskiMeasure_closure`,
   `Dynamics.kuratowskiMeasure_union`, `Dynamics.kuratowskiMeasure_eq_zero_iff_totallyBounded`,
-  `Dynamics.kuratowskiMeasure_eq_zero_iff_isCompact_closure`: monotonicity, closure invariance,
-  binary union maximum law, and total-boundedness / relative-compactness characterizations.
+  `Dynamics.kuratowskiMeasure_eq_zero_iff_isCompact_closure`: compatibility lemmas factored onto
+  `Metric.kuratowskiMeasure`.
 - `LipschitzOnWith.kuratowskiMeasure_image_le`, `Dynamics.kuratowskiMeasure_add_le`,
   `Dynamics.kuratowskiMeasure_smul`, `Dynamics.kuratowskiMeasure_straightLineHomotopy_image_le`:
   Lipschitz image bound, Minkowski sum subadditivity, scalar homogeneity, and straight-line homotopy
@@ -35,9 +40,14 @@ on Euclidean space and $\ell^\infty(\mathbb{N}) = (\mathbb{N} \to_b \mathbb{R})$
 - `Dynamics.unitIndicator`, `Dynamics.kuratowskiMeasure_range_unitIndicator`,
   `Dynamics.isCondensingOn_half_smul_bcf`, `Dynamics.not_isCompactMapOn_half_smul_bcf`: exact
   $\alpha(\{e_n\}) = 1$ evaluation on `ℕ →ᵇ ℝ` separating condensing operators from compact maps.
+
+## References
+
+* Yoël Perreau, *On the embeddability of countably branching bundle graphs into dual spaces*,
+  arXiv:2104.10494 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -45,39 +55,53 @@ section KuratowskiMeasureBasic
 variable {X : Type*} [PseudoMetricSpace X]
 
 /-- Let `X` be a pseudometric space. A subset `s : Set X` admits a finite bounded cover of diameter
-at most `d : ℝ` if `0 ≤ d` and `s` is covered by finitely many bounded subsets of `X` each having
-metric diameter at most `d`. -/
+at most `d : ℝ` if `0 ≤ d` and `s` admits a finite diameter-`d` covering
+(`Metric.HasDiamCover`). -/
+@[expose]
 def IsFiniteDiamCover (s : Set X) (d : ℝ) : Prop :=
-  0 ≤ d ∧ ∃ t : Finset (Set X), s ⊆ ⋃ u ∈ t, u ∧
-    ∀ u ∈ t, Bornology.IsBounded u ∧ Metric.diam u ≤ d
+  0 ≤ d ∧ ∃ n : ℕ, Metric.HasDiamCover d s n
+
+/-- Characterization of `Dynamics.IsFiniteDiamCover` via a finite bounded cover of diameter at most
+`d`. -/
+@[grind =]
+theorem isFiniteDiamCover_iff (s : Set X) (d : ℝ) :
+    IsFiniteDiamCover s d ↔ 0 ≤ d ∧ ∃ t : Finset (Set X), s ⊆ ⋃ u ∈ t, u ∧
+      ∀ u ∈ t, Bornology.IsBounded u ∧ Metric.diam u ≤ d := by
+  classical
+  constructor
+  · rintro ⟨hd, n, U, hcov, hU⟩
+    refine ⟨hd, Finset.univ.image U, ?_, ?_⟩
+    · intro x hx
+      obtain ⟨i, hi⟩ := Set.mem_iUnion.mp (hcov hx)
+      exact Set.mem_iUnion₂.mpr ⟨U i, Finset.mem_image_of_mem U (Finset.mem_univ i), hi⟩
+    · intro u hu
+      obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hu
+      exact hU i
+  · rintro ⟨hd, t, hcov, ht⟩
+    let e := t.equivFin
+    refine ⟨hd, t.card, fun i ↦ (e.symm i).val, ?_, fun i ↦ ht _ (e.symm i).property⟩
+    intro x hx
+    obtain ⟨u, hut, hxu⟩ := Set.mem_iUnion₂.mp (hcov hx)
+    refine Set.mem_iUnion.mpr ⟨e ⟨u, hut⟩, ?_⟩
+    simpa using hxu
 
 /-- Definitional equality for `Dynamics.IsFiniteDiamCover`. -/
 theorem isFiniteDiamCover_def (s : Set X) (d : ℝ) :
     IsFiniteDiamCover s d = (0 ≤ d ∧ ∃ t : Finset (Set X), s ⊆ ⋃ u ∈ t, u ∧
-      ∀ u ∈ t, Bornology.IsBounded u ∧ Metric.diam u ≤ d) := rfl
-
-/-- Characterization of `Dynamics.IsFiniteDiamCover` via a finite bounded cover of diameter at most
-`d`. -/
-@[simp, grind =]
-theorem isFiniteDiamCover_iff (s : Set X) (d : ℝ) :
-    IsFiniteDiamCover s d ↔ 0 ≤ d ∧ ∃ t : Finset (Set X), s ⊆ ⋃ u ∈ t, u ∧
-      ∀ u ∈ t, Bornology.IsBounded u ∧ Metric.diam u ≤ d := Iff.rfl
+      ∀ u ∈ t, Bornology.IsBounded u ∧ Metric.diam u ≤ d) :=
+  propext (isFiniteDiamCover_iff s d)
 
 /-- Kuratowski measure of noncompactness $\alpha(s)$ of a subset `s : Set X` in a pseudometric
-space, defined as the infimum of all `d ≥ 0` such that `s` admits a finite cover by bounded sets of
-metric diameter at most `d`. -/
-noncomputable def kuratowskiMeasure (s : Set X) : ℝ :=
-  sInf {d : ℝ | IsFiniteDiamCover s d}
-
-/-- Definitional equality for `Dynamics.kuratowskiMeasure`. -/
-theorem kuratowskiMeasure_def (s : Set X) :
-    kuratowskiMeasure s = sInf {d : ℝ | IsFiniteDiamCover s d} := rfl
+space, consolidated onto `Metric.kuratowskiMeasure`. -/
+noncomputable abbrev kuratowskiMeasure (s : Set X) : ℝ :=
+  Metric.kuratowskiMeasure s
 
 /-- Every bounded subset `s : Set X` admits the singleton cover `{s}` of diameter `Metric.diam s`.
 -/
 theorem isFiniteDiamCover_diam {s : Set X} (hs : Bornology.IsBounded s) :
     IsFiniteDiamCover s (Metric.diam s) :=
-  ⟨Metric.diam_nonneg, {s}, by simp, fun u hu ↦ (Finset.mem_singleton.mp hu).symm ▸ ⟨hs, le_rfl⟩⟩
+  ⟨Metric.diam_nonneg, 1, fun _ ↦ s, fun _ hx ↦ Set.mem_iUnion.mpr ⟨0, hx⟩,
+    fun _ ↦ ⟨hs, le_rfl⟩⟩
 
 /-- For any bounded subset `s : Set X`, the set of admissible cover diameters is nonempty. -/
 theorem nonempty_isFiniteDiamCover {s : Set X} (hs : Bornology.IsBounded s) :
@@ -91,114 +115,95 @@ theorem bddBelow_isFiniteDiamCover (s : Set X) : BddBelow {d : ℝ | IsFiniteDia
 /-- Any subset admitting a finite bounded diameter cover is itself bounded. -/
 theorem isBounded_of_isFiniteDiamCover {s : Set X} {d : ℝ} (h : IsFiniteDiamCover s d) :
     Bornology.IsBounded s := by
-  rcases h with ⟨_, t, hsub, ht⟩
-  exact ((Bornology.isBounded_biUnion_finset t).mpr fun u hu ↦ (ht u hu).1).subset hsub
+  rcases h with ⟨_, _, U, hcov, hU⟩
+  exact (Bornology.isBounded_iUnion.mpr fun i ↦ (hU i).1).subset hcov
 
 /-- Finite bounded diameter covers restrict to subsets. -/
 theorem isFiniteDiamCover_mono {s₁ s₂ : Set X} {d : ℝ} (hsub : s₁ ⊆ s₂)
     (h : IsFiniteDiamCover s₂ d) : IsFiniteDiamCover s₁ d :=
-  let ⟨hd, t, ht_cov, ht⟩ := h; ⟨hd, t, hsub.trans ht_cov, ht⟩
+  ⟨h.1, h.2.choose, h.2.choose_spec.mono_set hsub⟩
 
 /-- Finite bounded diameter covers persist when increasing the diameter threshold. -/
 theorem isFiniteDiamCover_of_le {s : Set X} {d₁ d₂ : ℝ} (hd : d₁ ≤ d₂)
     (h : IsFiniteDiamCover s d₁) : IsFiniteDiamCover s d₂ :=
-  let ⟨hd₁, t, ht_cov, ht⟩ := h
-  ⟨hd₁.trans hd, t, ht_cov, fun u hu ↦ ⟨(ht u hu).1, (ht u hu).2.trans hd⟩⟩
-
-/-- The Kuratowski measure of noncompactness of any bounded subset is nonnegative. -/
-theorem kuratowskiMeasure_nonneg {s : Set X} (hs : Bornology.IsBounded s) :
-    0 ≤ kuratowskiMeasure s :=
-  le_csInf (nonempty_isFiniteDiamCover hs) fun _ hd ↦ hd.1
-
-/-- The Kuratowski measure of noncompactness of a bounded subset never exceeds its diameter. -/
-theorem kuratowskiMeasure_le_diam {s : Set X} (hs : Bornology.IsBounded s) :
-    kuratowskiMeasure s ≤ Metric.diam s :=
-  csInf_le (bddBelow_isFiniteDiamCover s) (isFiniteDiamCover_diam hs)
+  ⟨h.1.trans hd, h.2.choose, h.2.choose_spec.mono_scale hd⟩
 
 /-- Any admissible finite bounded cover diameter bounds `kuratowskiMeasure s` from above. -/
 theorem kuratowskiMeasure_le_of_isFiniteDiamCover {s : Set X} {d : ℝ} (h : IsFiniteDiamCover s d) :
     kuratowskiMeasure s ≤ d :=
-  csInf_le (bddBelow_isFiniteDiamCover s) h
+  Metric.kuratowskiMeasure_le_of_hasDiamCover h.1 h.2.choose_spec
+
+/-- Characterization of `Dynamics.kuratowskiMeasure` as the infimum of admissible finite bounded
+cover diameters. -/
+theorem kuratowskiMeasure_def (s : Set X) :
+    kuratowskiMeasure s = sInf {d : ℝ | IsFiniteDiamCover s d} := by
+  by_cases hs : Bornology.IsBounded s
+  · refine le_antisymm (le_csInf (nonempty_isFiniteDiamCover hs) fun _ hd ↦
+      kuratowskiMeasure_le_of_isFiniteDiamCover hd) (le_of_forall_pos_le_add fun ε hε ↦ ?_)
+    obtain ⟨n, hcov⟩ := Metric.exists_hasDiamCover_of_kuratowskiMeasure_lt hs
+      (lt_add_of_pos_right _ hε)
+    have hnn : 0 ≤ kuratowskiMeasure s + ε :=
+      add_nonneg (Metric.kuratowskiMeasure_nonneg s) hε.le
+    exact csInf_le (bddBelow_isFiniteDiamCover s) ⟨hnn, n, hcov⟩
+  · have hemp : {d : ℝ | IsFiniteDiamCover s d} = ∅ :=
+      Set.eq_empty_iff_forall_notMem.mpr fun _ hd ↦ hs (isBounded_of_isFiniteDiamCover hd)
+    have htop : Metric.eKuratowskiMeasure s = ⊤ :=
+      not_lt_top_iff.mp (mt Metric.eKuratowskiMeasure_lt_top_iff_isBounded.mp hs)
+    rw [hemp, Real.sInf_empty]
+    dsimp [kuratowskiMeasure]
+    rw [Metric.kuratowskiMeasure_def, htop, ENNReal.toReal_top]
+
+/-- The Kuratowski measure of noncompactness of any bounded subset is nonnegative. -/
+theorem kuratowskiMeasure_nonneg {s : Set X} (hs : Bornology.IsBounded s) :
+    0 ≤ kuratowskiMeasure s := by
+  rw [kuratowskiMeasure_def]
+  exact le_csInf (nonempty_isFiniteDiamCover hs) fun _ hd ↦ hd.1
+
+/-- The Kuratowski measure of noncompactness of a bounded subset never exceeds its diameter. -/
+theorem kuratowskiMeasure_le_diam {s : Set X} (hs : Bornology.IsBounded s) :
+    kuratowskiMeasure s ≤ Metric.diam s := by
+  rw [kuratowskiMeasure_def]
+  exact csInf_le (bddBelow_isFiniteDiamCover s) (isFiniteDiamCover_diam hs)
 
 /-- Every bounded subset admits a finite bounded diameter cover within any `ε > 0` of
 `kuratowskiMeasure s`. -/
 theorem exists_isFiniteDiamCover_lt {s : Set X} (hs : Bornology.IsBounded s) {ε : ℝ} (hε : 0 < ε) :
-    ∃ d, IsFiniteDiamCover s d ∧ d < kuratowskiMeasure s + ε :=
-  (csInf_lt_iff (bddBelow_isFiniteDiamCover s) (nonempty_isFiniteDiamCover hs)).mp
-    (lt_add_of_pos_right (kuratowskiMeasure s) hε)
+    ∃ d, IsFiniteDiamCover s d ∧ d < kuratowskiMeasure s + ε := by
+  rw [kuratowskiMeasure_def]
+  exact (csInf_lt_iff (bddBelow_isFiniteDiamCover s) (nonempty_isFiniteDiamCover hs)).mp
+    (lt_add_of_pos_right _ hε)
 
 /-- Monotonicity of the Kuratowski measure of noncompactness on bounded subsets. -/
 theorem kuratowskiMeasure_mono {s t : Set X} (hst : s ⊆ t) (ht : Bornology.IsBounded t) :
     kuratowskiMeasure s ≤ kuratowskiMeasure t :=
-  le_csInf (nonempty_isFiniteDiamCover ht) fun _ hd ↦
-    kuratowskiMeasure_le_of_isFiniteDiamCover (isFiniteDiamCover_mono hst hd)
+  Metric.kuratowskiMeasure_mono hst ht
 
 /-- The Kuratowski measure of noncompactness of the empty set is `0`. -/
-@[simp]
 theorem kuratowskiMeasure_empty : kuratowskiMeasure (∅ : Set X) = 0 :=
-  le_antisymm (kuratowskiMeasure_le_of_isFiniteDiamCover ⟨le_rfl, ∅, by simp, by simp⟩)
-    (kuratowskiMeasure_nonneg Bornology.isBounded_empty)
+  Metric.kuratowskiMeasure_empty
 
 /-- Any subsingleton subset of a pseudometric space has Kuratowski measure of noncompactness `0`. -/
 theorem _root_.Set.Subsingleton.kuratowskiMeasure_eq_zero {s : Set X} (hs : s.Subsingleton) :
     kuratowskiMeasure s = 0 :=
-  have hbdd : Bornology.IsBounded s := hs.finite.isBounded
-  le_antisymm ((kuratowskiMeasure_le_diam hbdd).trans
-    (Metric.diam_le_of_forall_dist_le le_rfl fun x hx y hy ↦ by rw [hs hx hy, dist_self]))
-    (kuratowskiMeasure_nonneg hbdd)
+  hs.finite.kuratowskiMeasure_eq_zero
 
 /-- Every singleton subset of a pseudometric space has Kuratowski measure of noncompactness `0`. -/
-@[simp]
 theorem kuratowskiMeasure_singleton (x : X) : kuratowskiMeasure ({x} : Set X) = 0 :=
-  Set.subsingleton_singleton.kuratowskiMeasure_eq_zero
+  Metric.kuratowskiMeasure_singleton x
 
 /-- Closure invariance of the Kuratowski measure of noncompactness on bounded subsets:
 `kuratowskiMeasure (closure s) = kuratowskiMeasure s`. -/
 theorem kuratowskiMeasure_closure {s : Set X} (hs : Bornology.IsBounded s) :
-    kuratowskiMeasure (closure s) = kuratowskiMeasure s := by
-  have hs_cl : Bornology.IsBounded (closure s) := Metric.isBounded_closure_iff.mpr hs
-  refine le_antisymm ?_ (kuratowskiMeasure_mono subset_closure hs_cl)
-  refine le_csInf (nonempty_isFiniteDiamCover hs) fun d hd ↦ ?_
-  classical
-  rcases hd with ⟨hd0, t, hcov, ht⟩
-  refine kuratowskiMeasure_le_of_isFiniteDiamCover ⟨hd0, t.image closure, ?_, ?_⟩
-  · have hclosed : IsClosed (⋃ v ∈ t.image closure, v) := by
-      simpa using isClosed_biUnion_finset (f := closure) (s := t) fun _ _ ↦ isClosed_closure
-    refine closure_minimal (hcov.trans ?_) hclosed
-    intro x hx
-    rcases Set.mem_iUnion₂.mp hx with ⟨u, hu, hxu⟩
-    exact Set.mem_iUnion₂.mpr ⟨closure u, Finset.mem_image_of_mem closure hu, subset_closure hxu⟩
-  · intro v hv
-    rcases Finset.mem_image.mp hv with ⟨u, hu, rfl⟩
-    exact ⟨Metric.isBounded_closure_iff.mpr (ht u hu).1,
-      (Metric.diam_closure u).le.trans (ht u hu).2⟩
+    kuratowskiMeasure (closure s) = kuratowskiMeasure s :=
+  le_antisymm (Metric.kuratowskiMeasure_closure s).le
+    (Metric.kuratowskiMeasure_mono subset_closure (Metric.isBounded_closure_iff.mpr hs))
 
 /-- Binary union law for the Kuratowski measure of noncompactness on bounded subsets:
 `kuratowskiMeasure (s₁ ∪ s₂) = max (kuratowskiMeasure s₁) (kuratowskiMeasure s₂)`. -/
 theorem kuratowskiMeasure_union {s₁ s₂ : Set X} (hs₁ : Bornology.IsBounded s₁)
     (hs₂ : Bornology.IsBounded s₂) :
-    kuratowskiMeasure (s₁ ∪ s₂) = max (kuratowskiMeasure s₁) (kuratowskiMeasure s₂) := by
-  have hu : Bornology.IsBounded (s₁ ∪ s₂) := hs₁.union hs₂
-  refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_)
-    (max_le (kuratowskiMeasure_mono Set.subset_union_left hu)
-      (kuratowskiMeasure_mono Set.subset_union_right hu))
-  classical
-  rcases exists_isFiniteDiamCover_lt hs₁ hε with ⟨d₁, ⟨hd₁, t₁, hcov₁, ht₁⟩, hlt₁⟩
-  rcases exists_isFiniteDiamCover_lt hs₂ hε with ⟨d₂, ⟨hd₂, t₂, hcov₂, ht₂⟩, hlt₂⟩
-  set m := max (kuratowskiMeasure s₁) (kuratowskiMeasure s₂) + ε
-  have hm₁ : d₁ ≤ m := hlt₁.le.trans (add_le_add_left (le_max_left _ _) ε)
-  have hm₂ : d₂ ≤ m := hlt₂.le.trans (add_le_add_left (le_max_right _ _) ε)
-  refine kuratowskiMeasure_le_of_isFiniteDiamCover ⟨hd₁.trans hm₁, t₁ ∪ t₂, ?_, ?_⟩
-  · intro x hx
-    rcases hx with hx₁ | hx₂
-    · rcases Set.mem_iUnion₂.mp (hcov₁ hx₁) with ⟨u, hu, hxu⟩
-      exact Set.mem_iUnion₂.mpr ⟨u, Finset.mem_union_left t₂ hu, hxu⟩
-    · rcases Set.mem_iUnion₂.mp (hcov₂ hx₂) with ⟨u, hu, hxu⟩
-      exact Set.mem_iUnion₂.mpr ⟨u, Finset.mem_union_right t₁ hu, hxu⟩
-  · intro u hu
-    rcases Finset.mem_union.mp hu with hu₁ | hu₂
-    · exact ⟨(ht₁ u hu₁).1, (ht₁ u hu₁).2.trans hm₁⟩
-    · exact ⟨(ht₂ u hu₂).1, (ht₂ u hu₂).2.trans hm₂⟩
+    kuratowskiMeasure (s₁ ∪ s₂) = max (kuratowskiMeasure s₁) (kuratowskiMeasure s₂) :=
+  Metric.kuratowskiMeasure_union hs₁ hs₂
 
 /-- Finite indexed union bound for the Kuratowski measure of noncompactness on bounded subsets. -/
 theorem kuratowskiMeasure_biUnion_le {ι : Type*} (t : Finset ι) {F : ι → Set X} {m : ℝ}
@@ -216,10 +221,8 @@ theorem kuratowskiMeasure_biUnion_le {ι : Type*} (t : Finset ι) {F : ι → Se
 
 /-- Every finite subset of a pseudometric space has Kuratowski measure of noncompactness `0`. -/
 theorem kuratowskiMeasure_eq_zero_of_finite {s : Set X} (hs : s.Finite) :
-    kuratowskiMeasure s = 0 := by
-  refine Set.Finite.induction_on s hs kuratowskiMeasure_empty fun {a t} _ ht ih ↦ ?_
-  rw [Set.insert_eq, kuratowskiMeasure_union (Set.finite_singleton a).isBounded ht.isBounded,
-    kuratowskiMeasure_singleton, ih, max_self]
+    kuratowskiMeasure s = 0 :=
+  hs.kuratowskiMeasure_eq_zero
 
 end KuratowskiMeasureBasic
 
@@ -229,57 +232,22 @@ section KuratowskiMeasurePrecompact
 `0`. -/
 theorem kuratowskiMeasure_eq_zero_of_totallyBounded {X : Type*} [PseudoMetricSpace X]
     {s : Set X} (hs : TotallyBounded s) :
-    kuratowskiMeasure s = 0 := by
-  refine le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_)
-    (kuratowskiMeasure_nonneg hs.isBounded)
-  rw [zero_add]
-  classical
-  have hε2 : 0 < ε / 2 := half_pos hε
-  rcases Metric.totallyBounded_iff.mp hs (ε / 2) hε2 with ⟨t, htf, hcov⟩
-  refine kuratowskiMeasure_le_of_isFiniteDiamCover
-    ⟨hε.le, htf.toFinset.image fun x ↦ Metric.ball x (ε / 2), ?_, ?_⟩
-  · intro y hy
-    rcases Set.mem_iUnion₂.mp (hcov hy) with ⟨x, hxt, hyx⟩
-    exact Set.mem_iUnion₂.mpr
-      ⟨Metric.ball x (ε / 2), Finset.mem_image_of_mem _ (htf.mem_toFinset.mpr hxt), hyx⟩
-  · intro u hu
-    rcases Finset.mem_image.mp hu with ⟨x, _, rfl⟩
-    refine ⟨Metric.isBounded_ball, Metric.diam_le_of_forall_dist_le hε.le fun y hy z hz ↦ ?_⟩
-    have hyx : dist y x < ε / 2 := Metric.mem_ball.mp hy
-    have hzx : dist z x < ε / 2 := Metric.mem_ball.mp hz
-    calc dist y z ≤ dist y x + dist z x := dist_triangle_right y z x
-      _ ≤ ε / 2 + ε / 2 := add_le_add hyx.le hzx.le
-      _ = ε := add_halves ε
+    kuratowskiMeasure s = 0 :=
+  (Metric.kuratowskiMeasure_eq_zero_iff_of_isBounded hs.isBounded).mpr hs
 
 /-- Any bounded subset of a pseudometric space with Kuratowski measure of noncompactness `0` is
 totally bounded. -/
 theorem totallyBounded_of_kuratowskiMeasure_eq_zero {X : Type*} [PseudoMetricSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) (hα : kuratowskiMeasure s = 0) :
-    TotallyBounded s := by
-  refine Metric.totallyBounded_iff.mpr fun ε hε ↦ ?_
-  classical
-  have hε2 : 0 < ε / 2 := half_pos hε
-  rcases exists_isFiniteDiamCover_lt hs hε2 with ⟨d, hd, hlt⟩
-  rw [hα, zero_add] at hlt
-  rcases isFiniteDiamCover_of_le hlt.le hd with ⟨_, t, hcov, ht⟩
-  let t' : Finset (Set X) := t.filter fun u ↦ (u ∩ s).Nonempty
-  let center : {u // u ∈ t'} → X := fun u ↦ ((Finset.mem_filter.mp u.2).2).choose
-  refine ⟨Set.range center, Set.finite_range center, fun y hys ↦ ?_⟩
-  rcases Set.mem_iUnion₂.mp (hcov hys) with ⟨u, hut, hyu⟩
-  have hu' : u ∈ t' := Finset.mem_filter.mpr ⟨hut, ⟨y, hyu, hys⟩⟩
-  have hc_mem : center ⟨u, hu'⟩ ∈ u ∩ s := ((Finset.mem_filter.mp hu').2).choose_spec
-  refine Set.mem_iUnion₂.mpr ⟨center ⟨u, hu'⟩, ⟨⟨u, hu'⟩, rfl⟩, Metric.mem_ball.mpr ?_⟩
-  have hdist : dist y (center ⟨u, hu'⟩) ≤ Metric.diam u :=
-    Metric.dist_le_diam_of_mem (ht u hut).1 hyu hc_mem.1
-  calc dist y (center ⟨u, hu'⟩) ≤ ε / 2 := hdist.trans (ht u hut).2
-    _ < ε := half_lt_self hε
+    TotallyBounded s :=
+  (Metric.kuratowskiMeasure_eq_zero_iff_of_isBounded hs).mp hα
 
 /-- On bounded subsets of a pseudometric space, vanishing Kuratowski measure of noncompactness is
 equivalent to total boundedness. -/
 theorem kuratowskiMeasure_eq_zero_iff_totallyBounded {X : Type*} [PseudoMetricSpace X]
     {s : Set X} (hs : Bornology.IsBounded s) :
     kuratowskiMeasure s = 0 ↔ TotallyBounded s :=
-  ⟨totallyBounded_of_kuratowskiMeasure_eq_zero hs, kuratowskiMeasure_eq_zero_of_totallyBounded⟩
+  Metric.kuratowskiMeasure_eq_zero_iff_of_isBounded hs
 
 /-- A subset of a pseudometric space is totally bounded if and only if it is bounded and has
 Kuratowski measure of noncompactness `0`. -/
@@ -293,10 +261,8 @@ theorem totallyBounded_iff_isBounded_and_kuratowskiMeasure_eq_zero {X : Type*}
 and only if its closure is compact. -/
 theorem kuratowskiMeasure_eq_zero_iff_isCompact_closure {X : Type*} [MetricSpace X]
     [CompleteSpace X] {s : Set X} (hs : Bornology.IsBounded s) :
-    kuratowskiMeasure s = 0 ↔ IsCompact (closure s) := by
-  rw [kuratowskiMeasure_eq_zero_iff_totallyBounded hs, ← totallyBounded_closure,
-    isCompact_iff_totallyBounded_isComplete]
-  exact ⟨fun h ↦ ⟨h, isClosed_closure.isComplete⟩, fun h ↦ h.1⟩
+    kuratowskiMeasure s = 0 ↔ IsCompact (closure s) :=
+  Metric.kuratowskiMeasure_eq_zero_iff_isCompact_closure_of_isBounded hs
 
 /-- Every compact subset of a pseudometric space has Kuratowski measure of noncompactness `0`. -/
 theorem _root_.IsCompact.kuratowskiMeasure_eq_zero {X : Type*} [PseudoMetricSpace X]
@@ -347,99 +313,51 @@ theorem _root_.LipschitzOnWith.kuratowskiMeasure_image_le {X Y : Type*} [PseudoM
     [PseudoMetricSpace Y] {k : NNReal} {f : X → Y} {s : Set X}
     (hf : LipschitzOnWith k f s) (hs : Bornology.IsBounded s) :
     kuratowskiMeasure (f '' s) ≤ (k : ℝ) * kuratowskiMeasure s := by
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  classical
-  have hεk : 0 < ε / ((k : ℝ) + 1) :=
-    div_pos hε (add_pos_of_nonneg_of_pos k.coe_nonneg zero_lt_one)
-  rcases exists_isFiniteDiamCover_lt hs hεk with ⟨d, ⟨hd0, t, hcov, ht⟩, hlt⟩
-  refine (kuratowskiMeasure_le_of_isFiniteDiamCover
-    ⟨mul_nonneg k.coe_nonneg hd0, t.image fun u ↦ f '' (u ∩ s), ?_, ?_⟩).trans ?_
-  · rintro _ ⟨x, hxs, rfl⟩
-    rcases Set.mem_iUnion₂.mp (hcov hxs) with ⟨u, hut, hxu⟩
-    exact Set.mem_iUnion₂.mpr
-      ⟨f '' (u ∩ s), Finset.mem_image_of_mem _ hut, ⟨x, ⟨hxu, hxs⟩, rfl⟩⟩
-  · intro v hv
-    rcases Finset.mem_image.mp hv with ⟨u, hut, rfl⟩
-    have hus_bdd : Bornology.IsBounded (u ∩ s) := (ht u hut).1.subset Set.inter_subset_left
-    have hf_u : LipschitzOnWith k f (u ∩ s) := hf.mono Set.inter_subset_right
-    refine ⟨hf_u.isBounded_image hus_bdd, (hf_u.diam_image_le_mul hus_bdd).trans ?_⟩
-    exact mul_le_mul_of_nonneg_left
-      ((Metric.diam_mono Set.inter_subset_left (ht u hut).1).trans (ht u hut).2) k.coe_nonneg
-  · have hk1 : 0 < (k : ℝ) + 1 := add_pos_of_nonneg_of_pos k.coe_nonneg zero_lt_one
-    have hk_lt : (k : ℝ) * (ε / ((k : ℝ) + 1)) ≤ ε := by
-      rw [← mul_div_assoc]
-      exact (div_le_iff₀ hk1).mpr (by nlinarith [k.coe_nonneg])
-    calc (k : ℝ) * d ≤ (k : ℝ) * (kuratowskiMeasure s + ε / ((k : ℝ) + 1)) :=
-          mul_le_mul_of_nonneg_left hlt.le k.coe_nonneg
-      _ = (k : ℝ) * kuratowskiMeasure s + (k : ℝ) * (ε / ((k : ℝ) + 1)) := mul_add _ _ _
-      _ ≤ (k : ℝ) * kuratowskiMeasure s + ε := add_le_add_right hk_lt _
+  let g : s → Y := fun x ↦ f x.val
+  have h_img_eq : g '' Set.univ = f '' s := by
+    ext y; simp [g]
+  have h_coe_eq : (Subtype.val : s → X) '' Set.univ = s := Subtype.coe_image_univ s
+  have h_univ_bdd : Bornology.IsBounded (Set.univ : Set s) := by
+    rcases Metric.isBounded_iff.mp hs with ⟨C, hC⟩
+    exact Metric.isBounded_iff.mpr ⟨C, fun x _ y _ ↦ hC x.property y.property⟩
+  have h_lip : LipschitzWith k g :=
+    LipschitzWith.of_dist_le_mul fun x y ↦ hf.dist_le_mul x.val x.property y.val y.property
+  calc kuratowskiMeasure (f '' s)
+    _ = Metric.kuratowskiMeasure (g '' Set.univ) := by rw [h_img_eq]
+    _ ≤ (k : ℝ) * Metric.kuratowskiMeasure (Set.univ : Set s) :=
+      h_lip.kuratowskiMeasure_image_le h_univ_bdd
+    _ = (k : ℝ) * Metric.kuratowskiMeasure ((Subtype.val : s → X) '' Set.univ) := by
+      rw [isometry_subtypeVal.kuratowskiMeasure_image]
+    _ = (k : ℝ) * kuratowskiMeasure s := by rw [h_coe_eq]
 
 /-- Minkowski sum subadditivity of the Kuratowski measure of noncompactness on seminormed additive
 commutative groups: `kuratowskiMeasure (s₁ + s₂) ≤ kuratowskiMeasure s₁ + kuratowskiMeasure s₂`. -/
 theorem kuratowskiMeasure_add_le {E : Type*} [SeminormedAddCommGroup E] {s₁ s₂ : Set E}
     (hs₁ : Bornology.IsBounded s₁) (hs₂ : Bornology.IsBounded s₂) :
-    kuratowskiMeasure (s₁ + s₂) ≤ kuratowskiMeasure s₁ + kuratowskiMeasure s₂ := by
-  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-  classical
-  have hε2 : 0 < ε / 2 := half_pos hε
-  rcases exists_isFiniteDiamCover_lt hs₁ hε2 with ⟨d₁, ⟨hd₁, t₁, hcov₁, ht₁⟩, hlt₁⟩
-  rcases exists_isFiniteDiamCover_lt hs₂ hε2 with ⟨d₂, ⟨hd₂, t₂, hcov₂, ht₂⟩, hlt₂⟩
-  refine (kuratowskiMeasure_le_of_isFiniteDiamCover
-    ⟨add_nonneg hd₁ hd₂, (t₁ ×ˢ t₂).image fun p ↦ p.1 + p.2, ?_, ?_⟩).trans (by linarith)
-  · rintro _ ⟨x₁, hx₁, x₂, hx₂, rfl⟩
-    rcases Set.mem_iUnion₂.mp (hcov₁ hx₁) with ⟨u₁, hu₁, hxu₁⟩
-    rcases Set.mem_iUnion₂.mp (hcov₂ hx₂) with ⟨u₂, hu₂, hxu₂⟩
-    exact Set.mem_iUnion₂.mpr ⟨u₁ + u₂,
-      Finset.mem_image.mpr ⟨(u₁, u₂), Finset.mem_product.mpr ⟨hu₁, hu₂⟩, rfl⟩,
-      Set.add_mem_add hxu₁ hxu₂⟩
-  · intro w hw
-    rcases Finset.mem_image.mp hw with ⟨⟨u₁, u₂⟩, hp, rfl⟩
-    rcases Finset.mem_product.mp hp with ⟨hu₁, hu₂⟩
-    refine ⟨(ht₁ u₁ hu₁).1.add (ht₂ u₂ hu₂).1,
-      Metric.diam_le_of_forall_dist_le (add_nonneg hd₁ hd₂) ?_⟩
-    rintro _ ⟨a₁, ha₁, a₂, ha₂, rfl⟩ _ ⟨b₁, hb₁, b₂, hb₂, rfl⟩
-    calc dist (a₁ + a₂) (b₁ + b₂) ≤ dist a₁ b₁ + dist a₂ b₂ := dist_add_add_le a₁ a₂ b₁ b₂
-      _ ≤ Metric.diam u₁ + Metric.diam u₂ :=
-        add_le_add (Metric.dist_le_diam_of_mem (ht₁ u₁ hu₁).1 ha₁ hb₁)
-          (Metric.dist_le_diam_of_mem (ht₂ u₂ hu₂).1 ha₂ hb₂)
-      _ ≤ d₁ + d₂ := add_le_add (ht₁ u₁ hu₁).2 (ht₂ u₂ hu₂).2
-
-private lemma lipschitzOnWith_const_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    (r : ℝ) (t : Set E) : LipschitzOnWith ‖r‖₊ (fun x : E ↦ r • x) t :=
-  LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ by
-    rw [dist_eq_norm, ← smul_sub, norm_smul, coe_nnNorm, ← dist_eq_norm]
+    kuratowskiMeasure (s₁ + s₂) ≤ kuratowskiMeasure s₁ + kuratowskiMeasure s₂ :=
+  Metric.kuratowskiMeasure_add_le hs₁ hs₂
 
 /-- Scalar multiples of bounded subsets in a real seminormed space are bounded. -/
 theorem isBounded_smul_set {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (c : ℝ) {s : Set E} (hs : Bornology.IsBounded s) :
-    Bornology.IsBounded (c • s) := by
-  simpa [Set.image_smul] using (lipschitzOnWith_const_smul c s).isBounded_image hs
+    Bornology.IsBounded (c • s) :=
+  Metric.eKuratowskiMeasure_lt_top_iff_isBounded.mp <| by
+    rw [Metric.eKuratowskiMeasure_smul]
+    exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (Metric.eKuratowskiMeasure_lt_top_iff_isBounded.mpr hs)
 
 /-- Homogeneous scaling of the Kuratowski measure of noncompactness on real seminormed spaces:
 `kuratowskiMeasure (c • s) = |c| * kuratowskiMeasure s`. -/
 theorem kuratowskiMeasure_smul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
     (c : ℝ) {s : Set E} (hs : Bornology.IsBounded s) :
     kuratowskiMeasure (c • s) = |c| * kuratowskiMeasure s := by
-  by_cases hc : c = 0
-  · subst hc
-    rw [abs_zero, zero_mul]
-    rcases s.eq_empty_or_nonempty with rfl | hne
-    · simp
-    · rw [Set.zero_smul_set hne]
-      exact kuratowskiMeasure_singleton (0 : E)
-  · have hle1 : kuratowskiMeasure (c • s) ≤ |c| * kuratowskiMeasure s := by
-      simpa [Set.image_smul, coe_nnNorm, Real.norm_eq_abs] using
-        (lipschitzOnWith_const_smul c s).kuratowskiMeasure_image_le hs
-    have hcs_bdd : Bornology.IsBounded (c • s) := isBounded_smul_set c hs
-    have hle2 : kuratowskiMeasure s ≤ |c|⁻¹ * kuratowskiMeasure (c • s) := by
-      have heq : c⁻¹ • (c • s) = s := inv_smul_smul₀ hc s
-      simpa [Set.image_smul, heq, coe_nnNorm, Real.norm_eq_abs] using
-        (lipschitzOnWith_const_smul c⁻¹ (c • s)).kuratowskiMeasure_image_le hcs_bdd
-    have hpos : 0 < |c| := abs_pos.mpr hc
-    refine le_antisymm hle1 ?_
-    calc |c| * kuratowskiMeasure s
-      _ ≤ |c| * (|c|⁻¹ * kuratowskiMeasure (c • s)) := mul_le_mul_of_nonneg_left hle2 hpos.le
-      _ = kuratowskiMeasure (c • s) := mul_inv_cancel_left₀ hpos.ne' _
+  have h : ENNReal.ofReal (kuratowskiMeasure (c • s)) =
+      ENNReal.ofReal (|c| * kuratowskiMeasure s) := by
+    rw [Metric.ofReal_kuratowskiMeasure (isBounded_smul_set c hs),
+      Metric.eKuratowskiMeasure_smul, ← Metric.ofReal_kuratowskiMeasure hs,
+      ENNReal.ofReal_mul (abs_nonneg c)]
+  exact (ENNReal.ofReal_eq_ofReal_iff (Metric.kuratowskiMeasure_nonneg _)
+    (mul_nonneg (abs_nonneg c) (Metric.kuratowskiMeasure_nonneg _))).mp h
 
 /-- Collective boundedness of the straight-line homotopy `(t, x) ↦ (1 - t) • f x + t • g x` over
 `Set.Icc 0 1 ×ˢ b` when `f '' b` and `g '' b` are bounded in a real seminormed space. -/
@@ -568,6 +486,7 @@ open scoped Pointwise
 
 /-- Let `X` and `Y` be pseudometric spaces. A map `f : X → Y` is a compact map on `s : Set X` if
 for every bounded subset `b ⊆ s`, the closure `closure (f '' b)` is compact in `Y`. -/
+@[expose]
 def IsCompactMapOn {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     (f : X → Y) (s : Set X) : Prop :=
   ∀ b ⊆ s, Bornology.IsBounded b → IsCompact (closure (f '' b))
@@ -579,7 +498,7 @@ theorem isCompactMapOn_def {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpac
 
 /-- Characterization of `Dynamics.IsCompactMapOn` via compact closures of images of bounded subsets.
 -/
-@[simp, grind =]
+@[grind =]
 theorem isCompactMapOn_iff {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     (f : X → Y) (s : Set X) :
     IsCompactMapOn f s ↔ ∀ b ⊆ s, Bornology.IsBounded b → IsCompact (closure (f '' b)) := Iff.rfl
@@ -588,6 +507,7 @@ theorem isCompactMapOn_iff {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpac
 (`IsAlphaContraction`) on `s : Set X` with modulus `k : ℝ` if `0 ≤ k`, `f` maps bounded subsets of
 `s` to bounded subsets of `Y`, and `kuratowskiMeasure (f '' b) ≤ k * kuratowskiMeasure b` for every
 bounded `b ⊆ s`. -/
+@[expose]
 def IsAlphaContraction {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     (k : ℝ) (f : X → Y) (s : Set X) : Prop :=
   0 ≤ k ∧ ∀ b ⊆ s, Bornology.IsBounded b →
@@ -601,7 +521,7 @@ theorem isAlphaContraction_def {X Y : Type*} [PseudoMetricSpace X] [PseudoMetric
 
 /-- Characterization of `Dynamics.IsAlphaContraction` via contraction of `kuratowskiMeasure` by
 factor `k ≥ 0`. -/
-@[simp, grind =]
+@[grind =]
 theorem isAlphaContraction_iff {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     (k : ℝ) (f : X → Y) (s : Set X) :
     IsAlphaContraction k f s ↔ 0 ≤ k ∧ ∀ b ⊆ s, Bornology.IsBounded b →
@@ -611,6 +531,7 @@ theorem isAlphaContraction_iff {X Y : Type*} [PseudoMetricSpace X] [PseudoMetric
 `s : Set X` in the sense of Sadovskii if `f` maps bounded subsets `b ⊆ s` to bounded subsets of `Y`
 and strictly decreases positive Kuratowski measure of noncompactness:
 `0 < kuratowskiMeasure b → kuratowskiMeasure (f '' b) < kuratowskiMeasure b`. -/
+@[expose]
 def IsCondensingOn {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     (f : X → Y) (s : Set X) : Prop :=
   ∀ b ⊆ s, Bornology.IsBounded b → Bornology.IsBounded (f '' b) ∧
@@ -624,7 +545,7 @@ theorem isCondensingOn_def {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpac
 
 /-- Characterization of `Dynamics.IsCondensingOn` via strict decrease of positive
 `kuratowskiMeasure`. -/
-@[simp, grind =]
+@[grind =]
 theorem isCondensingOn_iff {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y]
     (f : X → Y) (s : Set X) :
     IsCondensingOn f s ↔ ∀ b ⊆ s, Bornology.IsBounded b → Bornology.IsBounded (f '' b) ∧
@@ -855,7 +776,7 @@ theorem kuratowskiMeasure_ball_euclideanSpace_eq_zero (n : ℕ) (x : EuclideanSp
 
 /-- The `n`-th coordinate unit indicator function in the infinite-dimensional real Banach space
 `ℕ →ᵇ ℝ` of bounded real sequences, taking value `1` at `n` and `0` elsewhere. -/
-noncomputable def unitIndicator (n : ℕ) : ℕ →ᵇ ℝ :=
+@[expose] noncomputable def unitIndicator (n : ℕ) : ℕ →ᵇ ℝ :=
   ofNormedAddCommGroupDiscrete (fun k ↦ if k = n then 1 else 0) 1
     (fun k ↦ by split_ifs <;> norm_num)
 
@@ -902,21 +823,17 @@ theorem kuratowskiMeasure_range_unitIndicator :
     rcases eq_or_ne m n with rfl | hmn
     · simp
     · rw [dist_unitIndicator_of_ne hmn]
-  · refine le_csInf (nonempty_isFiniteDiamCover isBounded_range_unitIndicator) ?_
-    rintro d ⟨_, t, hcov, ht⟩
-    classical
+  · rw [kuratowskiMeasure_def]
+    refine le_csInf (nonempty_isFiniteDiamCover isBounded_range_unitIndicator) ?_
+    rintro d ⟨_, n, U, hcov, hU⟩
     by_contra! hd
-    have hmap : ∀ i : Fin (t.card + 1), ∃ u, u ∈ t ∧ unitIndicator i.1 ∈ u := fun i ↦ by
-      rcases Set.mem_iUnion₂.mp (hcov ⟨i.1, rfl⟩) with ⟨u, hut, hiu⟩
-      exact ⟨u, hut, hiu⟩
-    choose f hf_mem hf_in using hmap
-    let g : Fin (t.card + 1) → t := fun i ↦ ⟨f i, hf_mem i⟩
-    rcases Fintype.exists_ne_map_eq_of_card_lt g (by simp) with ⟨i, j, hij, hfg⟩
-    have hfj : unitIndicator j.1 ∈ f i := by
-      rw [show f i = f j from congrArg Subtype.val hfg]; exact hf_in j
-    have hdist : dist (unitIndicator i.1) (unitIndicator j.1) ≤ d :=
-      (Metric.dist_le_diam_of_mem (ht (f i) (hf_mem i)).1 (hf_in i) hfj).trans
-        (ht (f i) (hf_mem i)).2
+    have hmap : ∀ i : Fin (n + 1), ∃ j : Fin n, unitIndicator i.val ∈ U j := fun i ↦
+      Set.mem_iUnion.mp (hcov ⟨i.val, rfl⟩)
+    choose f hf using hmap
+    rcases Fintype.exists_ne_map_eq_of_card_lt f (by simp) with ⟨i, j, hij, hfg⟩
+    have hfj : unitIndicator j.val ∈ U (f i) := hfg ▸ hf j
+    have hdist : dist (unitIndicator i.val) (unitIndicator j.val) ≤ d :=
+      (Metric.dist_le_diam_of_mem (hU (f i)).1 (hf i) hfj).trans (hU (f i)).2
     rw [dist_unitIndicator_of_ne (Fin.val_ne_of_ne hij)] at hdist
     linarith
 

@@ -7,6 +7,8 @@ module
 public import PaperLib.Combinatorics.StructuralDecomposition.GraphicSum
 
 import Mathlib.Tactic.TautoSet
+import TauCeti.Data.Finset.Basic
+import TauCeti.Data.ZMod.Two
 
 /-!
 # Matroid Cycles, Binary Cycle Indicators, and Binary Cycle Algebra
@@ -16,8 +18,7 @@ This module develops indexed finite symmetric differences (`Set.finsetSymmDiff`)
 indicator vectors (`Matroid.cycleIndicator`), the exact characterization of cycles in finite binary
 matroids via `Matroid.binaryCycleSpace` (`Matroid.isCycle_iff_mem_binaryCycleSpace`), binary cycle
 closure and minor permanence, non-circuit cycle splitting, two-circuit restriction classification,
-closure-circuit extraction (`Matroid.exists_isCircuit_mem_union_singleton`), and sharpness witnesses
-in $U_{2,4}$ (`Matroid.not_isCycle_symmDiff_unif_two_four`), $U_{1,3}$
+and sharpness witnesses in $U_{2,4}$ (`Matroid.not_isCycle_symmDiff_unif_two_four`), $U_{1,3}$
 (`Matroid.isCycle_symmDiff_unif_one_three`), and an infinite finitary matroid
 (`Matroid.exists_finitary_isCycle_infinite`).
 
@@ -39,11 +40,15 @@ in $U_{2,4}$ (`Matroid.not_isCycle_symmDiff_unif_two_four`), $U_{1,3}$
   `Matroid.IsCycle.finsetSymmDiff`, `Matroid.IsCycle.contract_sdiff`, `Matroid.IsCycle.delete`,
   `Matroid.IsCycle.exists_disjoint_isCycle_of_not_isCircuit`,
   `Matroid.IsCycle.exists_disjoint_symmDiff_of_not_isCircuit`,
-  `Matroid.isCycle_subset_two_disjoint_circuits_iff`,
-  `Matroid.exists_isCircuit_mem_union_singleton`.
+  `Matroid.isCycle_subset_two_disjoint_circuits_iff`.
 - Sharpness & positive witnesses: `Matroid.not_isCycle_symmDiff_unif_two_four`,
   `Matroid.isBinary_unif_one_three`, `Matroid.isCycle_symmDiff_unif_one_three`,
   `Matroid.exists_finitary_isCycle_infinite`.
+
+## References
+
+* Sean McGuinness, *Skew circuits and circumference in a binary matroid*, arXiv:2406.13861
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,17 +113,6 @@ theorem finsetSymmDiff_singleton (i : ι) (f : ι → Set α) :
       exact hx
     simpa [hfilt] using hx
 
-private lemma card_add_card_eq_card_symmDiff_add_two_mul_inter [DecidableEq ι]
-    (A B : Finset ι) :
-    A.card + B.card = (symmDiff A B).card + 2 * (A ∩ B).card := by
-  have hA := Finset.card_sdiff_add_card_inter A B
-  have hB := Finset.card_sdiff_add_card_inter B A
-  have hsd : (symmDiff A B).card = (A \ B).card + (B \ A).card := by
-    rw [symmDiff_def]
-    exact Finset.card_union_of_disjoint disjoint_sdiff_sdiff
-  rw [Finset.inter_comm] at hB
-  omega
-
 /-- Indexed finite symmetric difference distributes over symmetric difference of index `Finset`s. -/
 theorem finsetSymmDiff_symmDiff [DecidableEq ι] (s t : Finset ι) (f : ι → Set α) :
     finsetSymmDiff (symmDiff s t) f = symmDiff (finsetSymmDiff s f) (finsetSymmDiff t f) := by
@@ -130,7 +124,7 @@ theorem finsetSymmDiff_symmDiff [DecidableEq ι] (s t : Finset ι) (f : ι → S
     ext i
     simp only [Finset.mem_filter, Finset.mem_symmDiff]
     tauto
-  have hcard := card_add_card_eq_card_symmDiff_add_two_mul_inter
+  have hcard := Finset.card_symmDiff_add_two_mul_card_inter
     (s.filter fun i ↦ x ∈ f i) (t.filter fun i ↦ x ∈ f i)
   rw [← hfilt] at hcard
   simp only [Nat.odd_iff]
@@ -316,11 +310,6 @@ section BinaryCycleSpace
 
 variable {α : Type*}
 
-private lemma zmod_two_eq_one_of_ne_zero {x : ZMod 2} (hx : x ≠ 0) : x = 1 := by
-  fin_cases x
-  · exact (hx rfl).elim
-  · rfl
-
 /-- The binary cycle indicator of any circuit in a finite binary matroid belongs to
 `M.binaryCycleSpace`. -/
 theorem IsCircuit.cycleIndicator_mem_binaryCycleSpace {M : Matroid α} [M.Finite]
@@ -344,7 +333,7 @@ theorem IsCircuit.cycleIndicator_mem_binaryCycleSpace {M : Matroid α} [M.Finite
           exact hK.sdiff_singleton_indep heK
         exact (ofBinaryCycleSpace_indep_iff.mp hind).2 t ht_mem fun x hx ↦
           ⟨htsupp x hx, fun hxe ↦ hx (by rwa [show x = e from Subtype.ext hxe])⟩
-      simp [heK, zmod_two_eq_one_of_ne_zero hne]
+      simp [heK, ZMod.ne_zero_iff_eq_one.mp hne]
     · have h0 : t e = 0 := by_contra fun hne ↦ heK (htsupp e hne)
       simp [heK, h0]
   exact ht_eq ▸ ht_mem
@@ -435,7 +424,7 @@ theorem IsCycle.contract_sdiff {M : Matroid α} [M.Finite] {C : Set α} (hC : M.
   rw [mem_contract_binaryCycleSpace_iff hbin X]
   refine ⟨cycleIndicator M.E C, ((isCycle_iff_mem_binaryCycleSpace hbin).mp hC).2, fun e ↦ ?_⟩
   classical
-  have heX : (e : α) ∉ X := e.2.2
+  have heX : (e : α) ∉ X := e.property.2
   rw [cycleIndicator_apply_of_decidable, cycleIndicator_apply_of_decidable]
   by_cases heC : (e : α) ∈ C
   · simp [heC, heX]
@@ -452,16 +441,17 @@ theorem IsCycle.delete {M : Matroid α} [M.Finite] {C : Set α} (hC : M.IsCycle 
   rw [mem_delete_binaryCycleSpace_iff hbin D]
   have heq :
       (fun e : M.E ↦ by
-        classical exact if h : e.1 ∈ (M ＼ D).E then cycleIndicator (M ＼ D).E C ⟨e.1, h⟩ else 0) =
+        classical
+        exact if h : e.val ∈ (M ＼ D).E then cycleIndicator (M ＼ D).E C ⟨e.val, h⟩ else 0) =
       cycleIndicator M.E C := by
     classical
     ext e
     rw [cycleIndicator_apply_of_decidable]
-    by_cases h : e.1 ∈ (M ＼ D).E
+    by_cases h : e.val ∈ (M ＼ D).E
     · simp only [h, ↓reduceDIte, cycleIndicator_apply_of_decidable]
-    · have heD : e.1 ∈ D := by
+    · have heD : e.val ∈ D := by
         rw [delete_ground] at h
-        exact by_contra fun hnD ↦ h ⟨e.2, hnD⟩
+        exact by_contra fun hnD ↦ h ⟨e.property, hnD⟩
       have heC : (e : α) ∉ C := disjoint_right.mp hdisj heD
       simp [heC]
   rw [heq]
@@ -538,16 +528,6 @@ theorem isCycle_subset_two_disjoint_circuits_iff {M : Matroid α} {C₁ C₂ H :
           (mem_singleton_iff.mp h) ▸ hdisj
       · rintro K (rfl | rfl) <;> assumption
 
-/-- Closure-circuit extraction: if `X ⊆ M.E` and `x ∈ M.closure X \ X`, then there exists a
-circuit `D` of `M` satisfying `x ∈ D` and `D ⊆ insert x X`. -/
-theorem exists_isCircuit_mem_union_singleton {M : Matroid α} {X : Set α} {x : α}
-    (hX : X ⊆ M.E) (hx : x ∈ M.closure X \ X) :
-    ∃ D, M.IsCircuit D ∧ x ∈ D ∧ D ⊆ insert x X := by
-  obtain ⟨I, hI⟩ := M.exists_isBasis X hX
-  exact ⟨M.fundCircuit x I,
-    hI.indep.fundCircuit_isCircuit (hI.closure_eq_closure ▸ hx.1) (notMem_subset hI.subset hx.2),
-    M.mem_fundCircuit x I, (M.fundCircuit_subset_insert x I).trans (insert_subset_insert hI.subset)⟩
-
 end BinaryCycleSpace
 
 /-! ### 4. Sharpness Counterexamples and Concrete Binary Witness -/
@@ -598,7 +578,7 @@ theorem isBinary_unif_one_three : (unif 1 3).IsBinary := by
     rw [linearIndependent_iff']
     intro s g hsum x hx
     have hcard : s.card ≤ 1 := Finset.card_le_one.mpr fun a ha b hb ↦
-      Subtype.ext (hI a.1 b.1 a.2 b.2)
+      Subtype.ext (hI a.val b.val a.property b.property)
     have hx_eq : s = {x} := Finset.eq_singleton_iff_unique_mem.mpr ⟨hx, fun y hy ↦
       Finset.card_le_one.mp hcard y hy x hx⟩
     rw [hx_eq, Finset.sum_singleton, smul_eq_mul, mul_one] at hsum

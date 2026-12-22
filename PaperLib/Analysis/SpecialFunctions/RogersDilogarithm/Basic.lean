@@ -31,6 +31,11 @@ monotonicity on $[0, 1]$, and positivity bounds.
   `Real.rogersDilogarithm_nonneg`, `Real.rogersDilogarithm_pos`,
   `Real.rogersDilogarithm_lt_pi_sq_div_six`: reflection, calculus, positivity, and strict
   monotonicity on $[0, 1]$.
+
+## References
+
+* Chance Sanford, *A Dilogarithm Series and a Generalization of a Theorem of Bridgeman*,
+  arXiv:2410.21619 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Filter MeasureTheory Set

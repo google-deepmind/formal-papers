@@ -452,8 +452,8 @@ theorem IsSubspaceEmbedding.posDef_sketchedGram {Θ : Matrix s m 𝕜} {Q : Matr
   have hx : x ≠ 0 := fun h ↦ hv (by simpa [x] using congrArg WithLp.ofLp h)
   have hdot : star v ⬝ᵥ ((Θ * Q)ᴴ * (Θ * Q)) *ᵥ v =
       ⟪x, ((Θ * Q)ᴴ * (Θ * Q)).toEuclideanLin x⟫_𝕜 := by
-    simp only [x, PiLp.inner_apply, toEuclideanLin, toLpLin_toLp, toLin'_apply,
-      RCLike.inner_apply', dotProduct, Pi.star_apply, RCLike.star_def]
+    simp only [x, PiLp.inner_apply, toEuclideanLin, toLpLin_toLp, RCLike.inner_apply', dotProduct,
+      Pi.star_apply, RCLike.star_def]
   have hre : 0 < RCLike.re (star v ⬝ᵥ ((Θ * Q)ᴴ * (Θ * Q)) *ᵥ v) := by
     rw [hdot]
     exact lt_of_lt_of_le (mul_pos hΘ.one_sub_pos (sq_pos_of_pos (norm_pos_iff.mpr hx)))

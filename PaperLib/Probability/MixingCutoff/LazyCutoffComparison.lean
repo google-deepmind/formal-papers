@@ -35,6 +35,11 @@ $\exp(t(Q - I))$ and its $\delta$-lazy discrete-time walk $P = \delta I + (1 - \
   `ProbabilityTheory.tendsto_mixingTime_deltaLazyMatrix_div_ctmcMixingTime`,
   `ProbabilityTheory.tendsto_ctmcMixingTime_div_mixingTime_of_eq_deltaLazyMatrix`:
   continuous-to-lazy-discrete cutoff transfer and asymptotic $(1 - \delta)$ mixing-time ratio.
+
+## References
+
+* Kazuki Okamura, *Cutoff on non-negatively curved chains without symmetric support condition*,
+  arXiv:2609.28518 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

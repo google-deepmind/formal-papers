@@ -56,6 +56,11 @@ $n = 2$), and Tokareva's bent-sum decomposition conjecture:
   `BooleanFunction.not_tokarevaBentSumConjecture_of_odd`,
   `BooleanFunction.two_pow_sum_choose_le_sq_card_bent_of_tokareva`: Tokareva's bent-sum
   conjecture, base-case verification, odd-dimension separation, and conditional lower bound.
+
+## References
+
+* Vladimir N. Potapov, *An Upper Bound on the Number of Bent Functions*, arXiv:2107.14583 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,7 +260,7 @@ private lemma indicatorFinsupp_apply {σ : Type*} [DecidableEq σ] (S : Finset �
   induction S using Finset.induction_on with
   | empty => simp
   | insert a S ha ih =>
-    rw [Finset.sum_insert ha, Finsupp.add_apply, ih]
+    rw [Finset.sum_insert ha, add_apply, ih]
     by_cases hia : i = a
     · subst hia; simp [ha]
     · simp [hia]
@@ -300,6 +305,7 @@ private lemma coeff_anfPoly_eq (g : (σ → ZMod 2) → ZMod 2) (m : σ →₀ �
   refine Finset.sum_congr rfl fun S _ ↦ ?_
   rw [prod_X_eq_monomial_indicator, MvPolynomial.C_mul_monomial, mul_one,
     MvPolynomial.coeff_monomial]
+  exact if_congr eq_comm rfl rfl
 
 private lemma coeff_anfPoly_indicatorFinsupp (g : (σ → ZMod 2) → ZMod 2) (S : Finset σ) :
     (anfPoly g).coeff (indicatorFinsupp S) = anfCoeff g S := by
@@ -373,6 +379,7 @@ private lemma anfCoeff_eval_sum_eq (c : Finset σ → ZMod 2) (S : Finset σ) :
       refine Finset.sum_congr rfl fun T _ ↦ ?_
       rw [prod_X_eq_monomial_indicator, MvPolynomial.C_mul_monomial, mul_one,
         MvPolynomial.coeff_monomial]
+      exact if_congr eq_comm rfl rfl
     rw [hcoeff] at hm
     have hex : ∃ T : Finset σ, indicatorFinsupp T = m := by
       by_contra hall
@@ -394,6 +401,7 @@ private lemma anfCoeff_eval_sum_eq (c : Finset σ → ZMod 2) (S : Finset σ) :
         refine Finset.sum_congr rfl fun T _ ↦ ?_
         rw [prod_X_eq_monomial_indicator, MvPolynomial.C_mul_monomial, mul_one,
           MvPolynomial.coeff_monomial]
+        exact if_congr eq_comm rfl rfl
     _ = c S := by
         rw [Finset.sum_eq_single S]
         · simp
@@ -439,7 +447,7 @@ theorem card_filter_algebraicDegree_le (σ : Type*) [Fintype σ] [DecidableEq σ
   have hcard_fun : Fintype.card (B → ZMod 2) = 2 ^ B.card := by
     rw [Fintype.card_fun, ZMod.card, Fintype.card_coe]
   rw [← hB_card, ← hcard_fun, ← Finset.card_univ]
-  refine Finset.card_bij (fun g _ (S : B) ↦ anfCoeff g S.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun g _ (S : B) ↦ anfCoeff g S.val) ?_ ?_ ?_
   · intro _ _; exact Finset.mem_univ _
   · intro g₁ hg₁ g₂ hg₂ hEq
     have hdeg₁ : algebraicDegree g₁ ≤ d := (Finset.mem_filter.mp hg₁).2

@@ -56,6 +56,8 @@ of $G$ whose union $\mu_1 \cup \mu_2$ is Hamiltonian.
   `10.1016/s0012-365x(98)00216-7`.
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Graduate Texts in Mathematics, Vol. 244, Springer,
   London, 2008, DOI `10.1007/978-1-84628-970-5`.
+* Francesco Colangelo, Federico Romaniello, *The Perfect Matching Hamiltonian property in Prism
+  and Crossed Prism graphs*, arXiv:2411.09724 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -471,7 +473,7 @@ theorem isPMH_iff_subgraph [Fintype V] [DecidableEq V] {G : SimpleGraph V} :
     refine ⟨hμ₂.toSubgraph, hμ₂.isPerfectMatching_toSubgraph, ?_, ?_⟩
     · rw [Set.disjoint_left]
       intro e he1 he2
-      induction e with | h u v
+      induction e with | mk u v
       simp only [Subgraph.mem_edgeSet, IsOneFactor.toSubgraph_adj] at he1 he2
       exact hdisj u (he1.trans he2.symm)
     · convert hham using 1

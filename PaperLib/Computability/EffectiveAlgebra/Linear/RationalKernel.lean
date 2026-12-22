@@ -40,6 +40,11 @@ search and kernel basis extraction via `Nat.find`, and dot-product orthogonal co
 - Orthogonal complement helpers & row-span duality: `Matrix.dotOrthogonal_eq_ker_rows`,
   `Matrix.dotOrthogonal_inf_eq_bot`, `Matrix.dotOrthogonal_isCompl`,
   `Matrix.isUnit_mul_transpose_of_linearIndependent_rows`, `Matrix.span_rows_orthogonal`.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,15 +58,15 @@ namespace Matrix
 section Encodings
 
 /-- Decode a rational list `v : List ℚ` as a vector in `Fin n → ℚ` by zero-padding. -/
-def vecOfList (n : ℕ) (v : List ℚ) : Fin n → ℚ := fun i ↦ v.getD i.1 0
+def vecOfList (n : ℕ) (v : List ℚ) : Fin n → ℚ := fun i ↦ v.getD i.val 0
 
 /-- Definitional unfolding of `Matrix.vecOfList`. -/
 theorem vecOfList_def (n : ℕ) (v : List ℚ) :
-    vecOfList n v = fun i ↦ v.getD i.1 0 := by rfl
+    vecOfList n v = fun i ↦ v.getD i.val 0 := by rfl
 
 /-- Coordinate evaluation of `Matrix.vecOfList`. -/
 @[simp, grind =] theorem vecOfList_apply (n : ℕ) (v : List ℚ) (i : Fin n) :
-    vecOfList n v i = v.getD i.1 0 := by rfl
+    vecOfList n v i = v.getD i.val 0 := by rfl
 
 /-- Encode a rational vector `v : Fin n → ℚ` as a `List ℚ` of length `n`. -/
 def listOfVec {n : ℕ} (v : Fin n → ℚ) : List ℚ := List.ofFn v
@@ -75,7 +80,7 @@ theorem listOfVec_def {n : ℕ} (v : Fin n → ℚ) : listOfVec v = List.ofFn v 
 
 /-- Zero-padded indexing into `Matrix.listOfVec v` recovers `v i`. -/
 theorem getD_listOfVec {n : ℕ} (v : Fin n → ℚ) (i : Fin n) :
-    (listOfVec v).getD i.1 0 = v i := by
+    (listOfVec v).getD i.val 0 = v i := by
   rw [listOfVec_def, List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp),
     Option.getD_some, List.getElem_ofFn]
 
@@ -87,19 +92,19 @@ theorem getD_listOfVec {n : ℕ} (v : Fin n → ℚ) (i : Fin n) :
 /-- Decode a list of rational row lists `M : List (List ℚ)` as a matrix in
 `Matrix (Fin m) (Fin n) ℚ` by zero-padding missing rows and entries. -/
 def matOfLists (m n : ℕ) (M : List (List ℚ)) : Matrix (Fin m) (Fin n) ℚ :=
-  Matrix.of fun i j ↦ (M.getD i.1 []).getD j.1 0
+  Matrix.of fun i j ↦ (M.getD i.val []).getD j.val 0
 
 /-- Definitional unfolding of `Matrix.matOfLists`. -/
 theorem matOfLists_def (m n : ℕ) (M : List (List ℚ)) :
-    matOfLists m n M = Matrix.of fun i j ↦ (M.getD i.1 []).getD j.1 0 := by rfl
+    matOfLists m n M = Matrix.of fun i j ↦ (M.getD i.val []).getD j.val 0 := by rfl
 
 /-- Entry evaluation of `Matrix.matOfLists`. -/
 @[simp, grind =] theorem matOfLists_apply (m n : ℕ) (M : List (List ℚ)) (i : Fin m) (j : Fin n) :
-    matOfLists m n M i j = (M.getD i.1 []).getD j.1 0 := by rfl
+    matOfLists m n M i j = (M.getD i.val []).getD j.val 0 := by rfl
 
 /-- Row evaluation of `Matrix.matOfLists`. -/
 @[simp, grind =] theorem matOfLists_row (m n : ℕ) (M : List (List ℚ)) (i : Fin m) :
-    matOfLists m n M i = vecOfList n (M.getD i.1 []) := by rfl
+    matOfLists m n M i = vecOfList n (M.getD i.val []) := by rfl
 
 /-- Encode a matrix `M : Matrix (Fin m) (Fin n) ℚ` as a `List (List ℚ)` of `m` rows of
 length `n`. -/
@@ -159,7 +164,7 @@ private def listIdMat (n : ℕ) : RatMat :=
 
 
 private lemma list_sum_map_range {A : Type*} [AddCommMonoid A] (n : ℕ) (f : ℕ → A) :
-    ((List.range n).map f).sum = ∑ i : Fin n, f i.1 := by
+    ((List.range n).map f).sum = ∑ i : Fin n, f i.val := by
   induction n with
   | zero => simp
   | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih,
@@ -261,7 +266,7 @@ private lemma computablePred_matOfLists_eq_aux :
     Computable.snd.comp (Computable.fst.comp Computable.fst)
   refine (computablePred_forall_lt (Computable.fst.comp Computable.fst)
     (computablePred_forall_lt hcol he)).of_eq fun q ↦
-    ⟨fun h ↦ by ext i j; exact h i.1 i.2 j.1 j.2,
+    ⟨fun h ↦ by ext i j; exact h i.val i.isLt j.val j.isLt,
       fun h i hi j hj ↦ congrFun (congrFun h ⟨i, hi⟩) ⟨j, hj⟩⟩
 
 private lemma computablePred_matOfLists_eq {α : Type*} [Primcodable α] {m n : α → ℕ}
@@ -291,10 +296,10 @@ def IsRatKernelCert (d N : ℕ) (M : List (List ℚ))
   let Vm := matOfLists N N V
   let Wm := matOfLists (N - r) d W
   let U₂ : Matrix (Fin N) (Fin (N - r)) ℚ :=
-    Matrix.of fun i j ↦ Um i ⟨r + j.1, by omega⟩
+    Matrix.of fun i j ↦ Um i ⟨r + j.val, by omega⟩
   r ≤ N ∧
   Um * Vm = 1 ∧
-  (∀ j : Fin N, j.1 < r → Mm.mulVec (fun i ↦ Um i j) = 0) ∧
+  (∀ j : Fin N, j.val < r → Mm.mulVec (fun i ↦ Um i j) = 0) ∧
   Wm * (Mm * U₂) = 1
 
 /-- Definitional characterization of `Matrix.IsRatKernelCert`. -/
@@ -303,11 +308,11 @@ theorem isRatKernelCert_def (d N : ℕ) (M : List (List ℚ))
     IsRatKernelCert d N M cert ↔
       cert.1 ≤ N ∧
       matOfLists N N cert.2.1 * matOfLists N N cert.2.2.1 = 1 ∧
-      (∀ j : Fin N, j.1 < cert.1 →
+      (∀ j : Fin N, j.val < cert.1 →
         (matOfLists d N M).mulVec (fun i ↦ matOfLists N N cert.2.1 i j) = 0) ∧
       matOfLists (N - cert.1) d cert.2.2.2 *
         (matOfLists d N M * Matrix.of fun (i : Fin N) (j : Fin (N - cert.1)) ↦
-          matOfLists N N cert.2.1 i ⟨cert.1 + j.1, by omega⟩) = 1 :=
+          matOfLists N N cert.2.1 i ⟨cert.1 + j.val, by omega⟩) = 1 :=
   Iff.rfl
 
 /-- Tuple-unpacked characterization of `Matrix.IsRatKernelCert`. -/
@@ -316,11 +321,11 @@ theorem isRatKernelCert_def (d N : ℕ) (M : List (List ℚ))
     IsRatKernelCert d N M (r, U, V, W) ↔
       r ≤ N ∧
       matOfLists N N U * matOfLists N N V = 1 ∧
-      (∀ j : Fin N, j.1 < r →
+      (∀ j : Fin N, j.val < r →
         (matOfLists d N M).mulVec (fun i ↦ matOfLists N N U i j) = 0) ∧
       matOfLists (N - r) d W *
         (matOfLists d N M * Matrix.of fun (i : Fin N) (j : Fin (N - r)) ↦
-          matOfLists N N U i ⟨r + j.1, by omega⟩) = 1 :=
+          matOfLists N N U i ⟨r + j.val, by omega⟩) = 1 :=
   Iff.rfl
 
 /-- Specification of `Matrix.IsRatKernelCert`: for any valid certificate `(r, U, V, W)`, the first
@@ -330,7 +335,7 @@ theorem isRatKernelCert_def (d N : ℕ) (M : List (List ℚ))
 theorem isRatKernelCert_spec {d N : ℕ} {M : List (List ℚ)}
     {r : ℕ} {U V W : List (List ℚ)} (h : IsRatKernelCert d N M (r, U, V, W)) :
     let cols : Fin r → (Fin N → ℚ) := fun j i ↦
-      matOfLists N N U i ⟨j.1, lt_of_lt_of_le j.2 ((isRatKernelCert_iff _ _ _ _ _ _ _).mp h).1⟩
+      matOfLists N N U i ⟨j.val, lt_of_lt_of_le j.isLt ((isRatKernelCert_iff _ _ _ _ _ _ _).mp h).1⟩
     LinearIndependent ℚ cols ∧
       Submodule.span ℚ (Set.range cols) = LinearMap.ker (matOfLists d N M).mulVecLin ∧
       Module.finrank ℚ (LinearMap.ker (matOfLists d N M).mulVecLin) = r := by
@@ -341,19 +346,19 @@ theorem isRatKernelCert_spec {d N : ℕ} {M : List (List ℚ)}
   set Vm := matOfLists N N V
   set Wm := matOfLists (N - r) d W
   let U₂ : Matrix (Fin N) (Fin (N - r)) ℚ :=
-    Matrix.of fun i j ↦ Um i ⟨r + j.1, by omega⟩
-  let cols : Fin r → (Fin N → ℚ) := fun j i ↦ Um i ⟨j.1, lt_of_lt_of_le j.2 hr⟩
+    Matrix.of fun i j ↦ Um i ⟨r + j.val, by omega⟩
+  let cols : Fin r → (Fin N → ℚ) := fun j i ↦ Um i ⟨j.val, lt_of_lt_of_le j.isLt hr⟩
   have hVU : Vm * Um = 1 := (Matrix.mul_eq_one_comm_of_equiv (Equiv.refl (Fin N))).mp hUV
   have hli : LinearIndependent ℚ cols := by
     refine Fintype.linearIndependent_iff.mpr fun c hc k ↦ ?_
     have hVm : Vm.mulVec (∑ j : Fin r, c j • cols j) = 0 := by rw [hc, Matrix.mulVec_zero]
     have hcols_mul : ∀ j : Fin r, Vm.mulVec (cols j) =
-        Pi.single (⟨j.1, lt_of_lt_of_le j.2 hr⟩ : Fin N) (1 : ℚ) := fun j ↦ by
+        Pi.single (⟨j.val, lt_of_lt_of_le j.isLt hr⟩ : Fin N) (1 : ℚ) := fun j ↦ by
       ext l
-      have hhl := congrFun (congrFun hVU l) ⟨j.1, lt_of_lt_of_le j.2 hr⟩
+      have hhl := congrFun (congrFun hVU l) ⟨j.val, lt_of_lt_of_le j.isLt hr⟩
       rw [Matrix.mul_apply, Matrix.one_apply] at hhl
       simpa [Matrix.mulVec, dotProduct, cols, Pi.single_apply, Fin.ext_iff, eq_comm] using hhl
-    have hsum_eval := congrFun hVm ⟨k.1, lt_of_lt_of_le k.2 hr⟩
+    have hsum_eval := congrFun hVm ⟨k.val, lt_of_lt_of_le k.isLt hr⟩
     simp only [Matrix.mulVec_sum, Matrix.mulVec_smul, hcols_mul, Finset.sum_apply, Pi.smul_apply,
       smul_eq_mul, Pi.single_apply, Pi.zero_apply] at hsum_eval
     simpa [Fin.val_inj, eq_comm] using hsum_eval.symm
@@ -361,7 +366,7 @@ theorem isRatKernelCert_spec {d N : ℕ} {M : List (List ℚ)}
     refine le_antisymm ?_ ?_
     · refine Submodule.span_le.mpr ?_
       rintro _ ⟨j, rfl⟩
-      exact hker ⟨j.1, lt_of_lt_of_le j.2 hr⟩ j.2
+      exact hker ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ j.isLt
     · intro x hx
       rw [LinearMap.mem_ker, Matrix.mulVecLin_apply] at hx
       let y : Fin N → ℚ := Vm.mulVec x
@@ -370,8 +375,8 @@ theorem isRatKernelCert_spec {d N : ℕ} {M : List (List ℚ)}
           _ = (Um * Vm).mulVec x := by rw [hUV]
           _ = Um.mulVec y := by rw [Matrix.mulVec_mulVec]
       let e : Fin (r + (N - r)) ≃ Fin N := finCongr (Nat.add_sub_of_le hr)
-      let x₁ : Fin N → ℚ := ∑ j : Fin r, y ⟨j.1, lt_of_lt_of_le j.2 hr⟩ • cols j
-      let y₂ : Fin (N - r) → ℚ := fun j ↦ y ⟨r + j.1, by omega⟩
+      let x₁ : Fin N → ℚ := ∑ j : Fin r, y ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ • cols j
+      let y₂ : Fin (N - r) → ℚ := fun j ↦ y ⟨r + j.val, by omega⟩
       have hUm_split : Um.mulVec y = x₁ + U₂.mulVec y₂ := by
         ext i
         simp only [Matrix.mulVec, dotProduct, Pi.add_apply, Finset.sum_apply, Pi.smul_apply,
@@ -379,7 +384,7 @@ theorem isRatKernelCert_spec {d N : ℕ} {M : List (List ℚ)}
         rw [← Equiv.sum_comp e (fun k ↦ Um i k * y k), Fin.sum_univ_add]
         congr 1
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hj : e (Fin.castAdd (N - r) j) = ⟨j.1, lt_of_lt_of_le j.2 hr⟩ := by
+        have hj : e (Fin.castAdd (N - r) j) = ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ := by
           ext; simp [e]
         rw [hj, mul_comm]
       have hx₁_mem : x₁ ∈ Submodule.span ℚ (Set.range cols) :=
@@ -387,7 +392,7 @@ theorem isRatKernelCert_spec {d N : ℕ} {M : List (List ℚ)}
       have hx₁_ker : Mm.mulVec x₁ = 0 := by
         simp only [x₁, Matrix.mulVec_sum, Matrix.mulVec_smul]
         refine Finset.sum_eq_zero fun j _ ↦ ?_
-        rw [hker ⟨j.1, lt_of_lt_of_le j.2 hr⟩ j.2, smul_zero]
+        rw [hker ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ j.isLt, smul_zero]
       have hy₂_zero : y₂ = 0 := by
         have h1 : (Mm * U₂).mulVec y₂ = 0 := by
           rw [← Matrix.mulVec_mulVec]
@@ -428,52 +433,52 @@ theorem exists_isRatKernelCert (d N : ℕ) (M : List (List ℚ)) :
   let bK : Module.Basis (Fin r) ℚ K := Module.finBasis ℚ K
   let bL : Module.Basis (Fin (N - r)) ℚ L := Module.finBasisOfFinrankEq ℚ L hL_dim
   let col : Fin N → (Fin N → ℚ) := fun j ↦
-    if hj : j.1 < r then (bK ⟨j.1, hj⟩ : Fin N → ℚ)
-    else (bL ⟨j.1 - r, by omega⟩ : Fin N → ℚ)
+    if hj : j.val < r then (bK ⟨j.val, hj⟩ : Fin N → ℚ)
+    else (bL ⟨j.val - r, by omega⟩ : Fin N → ℚ)
   let Um : Matrix (Fin N) (Fin N) ℚ := Matrix.of fun i j ↦ col j i
   let e : Fin (r + (N - r)) ≃ Fin N := finCongr (Nat.add_sub_of_le hr)
   have hcol_li : LinearIndependent ℚ col := by
     refine Fintype.linearIndependent_iff.mpr fun c hc ↦ ?_
     have hsum_split :
-        (∑ j : Fin r, c ⟨j.1, lt_of_lt_of_le j.2 hr⟩ • (bK j : Fin N → ℚ)) +
-          (∑ j : Fin (N - r), c ⟨r + j.1, by omega⟩ • (bL j : Fin N → ℚ)) = 0 := by
+        (∑ j : Fin r, c ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ • (bK j : Fin N → ℚ)) +
+          (∑ j : Fin (N - r), c ⟨r + j.val, by omega⟩ • (bL j : Fin N → ℚ)) = 0 := by
       rw [← hc, ← Equiv.sum_comp e (fun k ↦ c k • col k), Fin.sum_univ_add]
       congr 1
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hidx : e (Fin.castAdd (N - r) j) = ⟨j.1, lt_of_lt_of_le j.2 hr⟩ := by
+        have hidx : e (Fin.castAdd (N - r) j) = ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ := by
           ext; simp [e]
         rw [hidx]; simp [col]
       · refine Finset.sum_congr rfl fun j _ ↦ ?_
-        have hidx : e (Fin.natAdd r j) = ⟨r + j.1, by omega⟩ := by ext; simp [e]
+        have hidx : e (Fin.natAdd r j) = ⟨r + j.val, by omega⟩ := by ext; simp [e]
         rw [hidx]; simp [col]
-    set kSum : Fin N → ℚ := ∑ j : Fin r, c ⟨j.1, lt_of_lt_of_le j.2 hr⟩ • (bK j : Fin N → ℚ)
-    set lSum : Fin N → ℚ := ∑ j : Fin (N - r), c ⟨r + j.1, by omega⟩ • (bL j : Fin N → ℚ)
+    set kSum : Fin N → ℚ := ∑ j : Fin r, c ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ • (bK j : Fin N → ℚ)
+    set lSum : Fin N → ℚ := ∑ j : Fin (N - r), c ⟨r + j.val, by omega⟩ • (bL j : Fin N → ℚ)
     have hk_mem : kSum ∈ K :=
-      Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bK j).2
+      Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bK j).property
     have hl_mem : lSum ∈ L :=
-      Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bL j).2
+      Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (bL j).property
     have hk_eq_neg : kSum = -lSum := eq_neg_of_add_eq_zero_left hsum_split
     have hk_in_L : kSum ∈ L := hk_eq_neg ▸ L.neg_mem hl_mem
     have hk0 : kSum = 0 := (Submodule.eq_bot_iff _).mp hKL.disjoint.eq_bot kSum ⟨hk_mem, hk_in_L⟩
     have hl0 : lSum = 0 := by simpa [hk0] using hsum_split
-    have hK_c : ∀ j : Fin r, c ⟨j.1, lt_of_lt_of_le j.2 hr⟩ = 0 := by
-      have hk0' : (∑ j : Fin r, c ⟨j.1, lt_of_lt_of_le j.2 hr⟩ • bK j) = 0 := by
+    have hK_c : ∀ j : Fin r, c ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ = 0 := by
+      have hk0' : (∑ j : Fin r, c ⟨j.val, lt_of_lt_of_le j.isLt hr⟩ • bK j) = 0 := by
         apply Subtype.ext
         simpa [kSum, Submodule.coe_sum, Submodule.coe_smul_of_tower] using hk0
       exact Fintype.linearIndependent_iff.mp bK.linearIndependent _ hk0'
-    have hL_c : ∀ j : Fin (N - r), c ⟨r + j.1, by omega⟩ = 0 := by
-      have hl0' : (∑ j : Fin (N - r), c ⟨r + j.1, by omega⟩ • bL j) = 0 := by
+    have hL_c : ∀ j : Fin (N - r), c ⟨r + j.val, by omega⟩ = 0 := by
+      have hl0' : (∑ j : Fin (N - r), c ⟨r + j.val, by omega⟩ • bL j) = 0 := by
         apply Subtype.ext
         simpa [lSum, Submodule.coe_sum, Submodule.coe_smul_of_tower] using hl0
       exact Fintype.linearIndependent_iff.mp bL.linearIndependent _ hl0'
     intro j
-    by_cases hj : j.1 < r
-    · exact hK_c ⟨j.1, hj⟩
-    · have hsub : j.1 - r < N - r := by omega
-      have hfin : (⟨r + (⟨j.1 - r, hsub⟩ : Fin (N - r)).1, by omega⟩ : Fin N) = j :=
+    by_cases hj : j.val < r
+    · exact hK_c ⟨j.val, hj⟩
+    · have hsub : j.val - r < N - r := by omega
+      have hfin : (⟨r + (⟨j.val - r, hsub⟩ : Fin (N - r)).val, by omega⟩ : Fin N) = j :=
         Fin.ext (by dsimp only; omega)
       rw [← hfin]
-      exact hL_c ⟨j.1 - r, hsub⟩
+      exact hL_c ⟨j.val - r, hsub⟩
   have hUm_inj : Function.Injective Um.mulVecLin := by
     rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
     intro x hx
@@ -502,11 +507,11 @@ theorem exists_isRatKernelCert (d N : ℕ) (M : List (List ℚ)) :
     change (Um.mulVecLin (eUm.symm (Pi.single j 1))) i = _
     rw [show Um.mulVecLin (eUm.symm (Pi.single j 1)) = eUm (eUm.symm (Pi.single j 1)) from rfl,
       eUm.apply_symm_apply, Pi.single_apply]
-  have hker : ∀ j : Fin N, j.1 < r → Mm.mulVec (fun i ↦ Um i j) = 0 := fun j hj ↦ by
+  have hker : ∀ j : Fin N, j.val < r → Mm.mulVec (fun i ↦ Um i j) = 0 := fun j hj ↦ by
     have hcol_mem : (fun i ↦ Um i j) ∈ K := by
-      have heq : (fun i ↦ Um i j) = (bK ⟨j.1, hj⟩ : Fin N → ℚ) := by
+      have heq : (fun i ↦ Um i j) = (bK ⟨j.val, hj⟩ : Fin N → ℚ) := by
         ext i; simp [Um, col, hj]
-      rw [heq]; exact (bK ⟨j.1, hj⟩).2
+      rw [heq]; exact (bK ⟨j.val, hj⟩).property
     simpa [K, LinearMap.mem_ker] using hcol_mem
   let fL : L →ₗ[ℚ] (Fin d → ℚ) := Mm.mulVecLin.comp L.subtype
   have hfL_ker : LinearMap.ker fL = ⊥ := by
@@ -514,11 +519,11 @@ theorem exists_isRatKernelCert (d N : ℕ) (M : List (List ℚ)) :
     intro x hx
     rw [LinearMap.mem_ker] at hx
     have hxK : (x : Fin N → ℚ) ∈ K := hx
-    exact Subtype.ext ((Submodule.eq_bot_iff _).mp hKL.disjoint.eq_bot x ⟨hxK, x.2⟩)
+    exact Subtype.ext ((Submodule.eq_bot_iff _).mp hKL.disjoint.eq_bot x ⟨hxK, x.property⟩)
   obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective fL hfL_ker
   let Wm : Matrix (Fin (N - r)) (Fin d) ℚ := LinearMap.toMatrix (Pi.basisFun ℚ (Fin d)) bL g
   let U₂ : Matrix (Fin N) (Fin (N - r)) ℚ :=
-    Matrix.of fun i j ↦ Um i ⟨r + j.1, by omega⟩
+    Matrix.of fun i j ↦ Um i ⟨r + j.val, by omega⟩
   have hMU₂ : Mm * U₂ = LinearMap.toMatrix bL (Pi.basisFun ℚ (Fin d)) fL := by
     ext i j
     have hU₂col : (fun k ↦ U₂ k j) = (bL j : Fin N → ℚ) := by
@@ -621,13 +626,13 @@ theorem computablePred_isRatKernelCert :
     matOfLists_listMatMul, matOfLists_listMatMul, matOfLists_listIdMat]
   have hU₂_eq : matOfLists N (N - r) ((List.range N).map fun i ↦
       (List.range (N - r)).map fun j ↦ listMatEntry U i (r + j)) =
-      Matrix.of fun (i : Fin N) (j : Fin (N - r)) ↦ matOfLists N N U i ⟨r + j.1, by omega⟩ := by
+      Matrix.of fun (i : Fin N) (j : Fin (N - r)) ↦ matOfLists N N U i ⟨r + j.val, by omega⟩ := by
     ext i j; simp [List.getD_eq_getElem?_getD, listMatEntry]
   rw [hU₂_eq]
   refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr ?_ Iff.rfl
   refine ⟨fun h j hj ↦ by
     ext i; simpa [Matrix.mulVec, dotProduct, list_sum_map_range, listMatEntry] using
-      h j.1 (lt_min j.2 hj) i.1 i.2, fun h j hj i hi ↦ ?_⟩
+      h j.val (lt_min j.isLt hj) i.val i.isLt, fun h j hj i hi ↦ ?_⟩
   simpa [Matrix.mulVec, dotProduct, list_sum_map_range, listMatEntry] using
     congrFun (h ⟨j, lt_of_lt_of_le hj (min_le_left _ _)⟩ (lt_of_lt_of_le hj (min_le_right _ _)))
       ⟨i, hi⟩
@@ -735,13 +740,13 @@ theorem mem_length_computeRatKernelBasis (d N : ℕ) (M : List (List ℚ)) {v : 
 private lemma vecOfList_computeRatKernelBasis_eq (d N : ℕ) (M : List (List ℚ))
     (j : Fin (computeRatKernelBasis ((d, N), M)).length) :
     let cert := computeRatKernelCert ((d, N), M)
-    vecOfList N (computeRatKernelBasis ((d, N), M))[j.1] = fun i ↦
-      matOfLists N N cert.2.1 i ⟨j.1, by
-        have hlt := j.2
+    vecOfList N (computeRatKernelBasis ((d, N), M))[j.val] = fun i ↦
+      matOfLists N N cert.2.1 i ⟨j.val, by
+        have hlt := j.isLt
         simp only [computeRatKernelBasis, certKernelBasis, List.length_map,
           List.length_range] at hlt
         exact lt_of_lt_of_le hlt (min_le_left _ _)⟩ := by
-  have hlt := j.2
+  have hlt := j.isLt
   simp only [computeRatKernelBasis, certKernelBasis, List.length_map, List.length_range] at hlt
   ext i; simp [computeRatKernelBasis, certKernelBasis, List.getD_eq_getElem?_getD, listMatEntry]
 
@@ -749,7 +754,7 @@ private lemma vecOfList_computeRatKernelBasis_eq (d N : ℕ) (M : List (List ℚ
 over `ℚ`. -/
 theorem linearIndependent_computeRatKernelBasis (d N : ℕ) (M : List (List ℚ)) :
     LinearIndependent ℚ (fun j : Fin (computeRatKernelBasis ((d, N), M)).length ↦
-      vecOfList N (computeRatKernelBasis ((d, N), M))[j.1]) := by
+      vecOfList N (computeRatKernelBasis ((d, N), M))[j.val]) := by
   have hcert := computeRatKernelCert_spec ((d, N), M)
   rcases heq : computeRatKernelCert ((d, N), M) with ⟨r, U, V, W⟩
   rw [heq] at hcert
@@ -758,8 +763,9 @@ theorem linearIndependent_computeRatKernelBasis (d N : ℕ) (M : List (List ℚ)
     simp [computeRatKernelBasis, certKernelBasis, heq, hr]
   let e : Fin (computeRatKernelBasis ((d, N), M)).length ≃ Fin r := finCongr hlen
   have hfn : (fun j : Fin (computeRatKernelBasis ((d, N), M)).length ↦
-      vecOfList N (computeRatKernelBasis ((d, N), M))[j.1]) =
-      (fun j : Fin r ↦ fun i : Fin N ↦ matOfLists N N U i ⟨j.1, lt_of_lt_of_le j.2 hr⟩) ∘ e := by
+      vecOfList N (computeRatKernelBasis ((d, N), M))[j.val]) =
+      (fun j : Fin r ↦ fun i : Fin N ↦
+        matOfLists N N U i ⟨j.val, lt_of_lt_of_le j.isLt hr⟩) ∘ e := by
     ext j i; simpa [heq, e] using congrFun (vecOfList_computeRatKernelBasis_eq d N M j) i
   rw [hfn]; exact (isRatKernelCert_spec hcert).1.comp e e.injective
 
@@ -767,7 +773,7 @@ theorem linearIndependent_computeRatKernelBasis (d N : ℕ) (M : List (List ℚ)
 `LinearMap.ker (matOfLists d N M).mulVecLin`. -/
 theorem span_computeRatKernelBasis (d N : ℕ) (M : List (List ℚ)) :
     Submodule.span ℚ (Set.range fun j : Fin (computeRatKernelBasis ((d, N), M)).length ↦
-      vecOfList N (computeRatKernelBasis ((d, N), M))[j.1]) =
+      vecOfList N (computeRatKernelBasis ((d, N), M))[j.val]) =
       LinearMap.ker (matOfLists d N M).mulVecLin := by
   have hcert := computeRatKernelCert_spec ((d, N), M)
   rcases heq : computeRatKernelCert ((d, N), M) with ⟨r, U, V, W⟩
@@ -777,9 +783,9 @@ theorem span_computeRatKernelBasis (d N : ℕ) (M : List (List ℚ)) :
     simp [computeRatKernelBasis, certKernelBasis, heq, hr]
   let e : Fin (computeRatKernelBasis ((d, N), M)).length ≃ Fin r := finCongr hlen
   have hrange : Set.range (fun j : Fin (computeRatKernelBasis ((d, N), M)).length ↦
-      vecOfList N (computeRatKernelBasis ((d, N), M))[j.1]) =
+      vecOfList N (computeRatKernelBasis ((d, N), M))[j.val]) =
       Set.range (fun j : Fin r ↦ fun i : Fin N ↦
-        matOfLists N N U i ⟨j.1, lt_of_lt_of_le j.2 hr⟩) := by
+        matOfLists N N U i ⟨j.val, lt_of_lt_of_le j.isLt hr⟩) := by
     ext x; simp only [Set.mem_range]
     refine ⟨fun ⟨j, hj⟩ ↦ ⟨e j, hj ▸ by
         ext i; simpa [heq, e] using (congrFun (vecOfList_computeRatKernelBasis_eq d N M j) i).symm⟩,
@@ -796,7 +802,7 @@ theorem span_image_computeRatKernelBasis (d N : ℕ) (M : List (List ℚ)) :
   congr 1; ext x
   simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_range]
   exact ⟨fun ⟨v, hv, hx⟩ ↦ let ⟨i, hi, hiv⟩ := List.mem_iff_getElem.mp hv
-    ⟨⟨i, hi⟩, by rw [← hx, hiv]⟩, fun ⟨j, hj⟩ ↦ ⟨_, List.getElem_mem j.2, hj⟩⟩
+    ⟨⟨i, hi⟩, by rw [← hx, hiv]⟩, fun ⟨j, hj⟩ ↦ ⟨_, List.getElem_mem j.isLt, hj⟩⟩
 
 /-- Every vector returned by `Matrix.computeRatKernelBasis ((d, N), M)` lies in
 `ker (matOfLists d N M)`. -/
@@ -909,7 +915,7 @@ theorem span_rows_orthogonal (d : ℕ) (L : List (List ℚ)) :
   set P := computeRatKernelBasis ((L.length, d), L)
   set Pm := matOfLists P.length d P
   set W := Submodule.span ℚ (vecOfList d '' {v | v ∈ L})
-  have hrow_eq : (fun i : Fin P.length ↦ Pm i) = fun i : Fin P.length ↦ vecOfList d P[i.1] := by
+  have hrow_eq : (fun i : Fin P.length ↦ Pm i) = fun i : Fin P.length ↦ vecOfList d P[i.val] := by
     ext i j; simp [Pm, List.getD_eq_getElem?_getD]
   have hli : LinearIndependent ℚ (fun i : Fin P.length ↦ Pm i) := by
     rw [hrow_eq]; exact linearIndependent_computeRatKernelBasis L.length d L
@@ -919,7 +925,7 @@ theorem span_rows_orthogonal (d : ℕ) (L : List (List ℚ)) :
     simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨i, rfl⟩
-      refine ⟨L[i.1], List.getElem_mem i.2, ?_⟩
+      refine ⟨L[i.val], List.getElem_mem i.isLt, ?_⟩
       ext j; simp [List.getD_eq_getElem?_getD]
     · rintro ⟨v, hv, rfl⟩
       obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp hv

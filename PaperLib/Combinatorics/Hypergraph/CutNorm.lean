@@ -30,6 +30,11 @@ the `(k - 1)`-cut-to-octahedral norm bound).
 - `TauCeti.UniformHypergraph.squashedOctEdge`, `TauCeti.UniformHypergraph.squashedOctahedron`,
   `Hypergraph.SymUniform.deviation`: the squashed octahedron hypergraph with `2 ^ d` edges and its
   homomorphism-density identity for `d`-deviation.
+
+## References
+
+* Davi Castro-Silva, *Quasirandom additive sets and Cayley hypergraphs*, arXiv:2305.03012 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -304,10 +309,10 @@ theorem edgeCount_toSymUniform [Finite V] (H : UniformHypergraph k V) :
       rw [← card_eq_iff_eq_univ, Fintype.card_fin]; exact mem_edges_complete.mp he
     rwa [he']
   exact Nat.card_congr
-    { toFun := fun x ↦ ⟨⟨x.1, (mem_edgeSet_toSymUniform_iff.mp x.2).1⟩,
-        (hcomplete _).mpr (mem_edgeSet_toSymUniform_iff.mp x.2).2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, (mem_edgeSet_toSymUniform_iff.mp x.property).1⟩,
+        (hcomplete _).mpr (mem_edgeSet_toSymUniform_iff.mp x.property).2⟩
       invFun := fun f ↦
-        ⟨f.1, mem_edgeSet_toSymUniform_iff.mpr ⟨f.1.injective, (hcomplete f.1).mp f.2⟩⟩
+        ⟨f.val, mem_edgeSet_toSymUniform_iff.mpr ⟨f.val.injective, (hcomplete f.val).mp f.property⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 end ToSymUniform
 end TauCeti.UniformHypergraph
@@ -354,7 +359,7 @@ theorem evalOnFinset_indicator_toSymUniform [DecidableEq V] {G : TauCeti.Uniform
   rw [evalOnFinset_eq_of_equiv G.toSymUniform.isSymmetricTupleFun_indicator α ϕ]
   have himg : Finset.univ.image (fun i : Fin k ↦ ϕ (α i)) = e.image ϕ := by
     ext v; simp only [mem_image, mem_univ, true_and]
-    exact ⟨fun ⟨i, hi⟩ ↦ ⟨(α i).1, (α i).2, hi⟩,
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨(α i).val, (α i).property, hi⟩,
       fun ⟨u, hu, hvu⟩ ↦ ⟨α.symm ⟨u, hu⟩, by simpa using hvu⟩⟩
   by_cases hmem : e.image ϕ ∈ G.edges <;> simp only [hmem, ↓reduceIte]
   · exact SymUniform.indicator_of_mem
@@ -406,11 +411,11 @@ theorem weightedHomDensity_mapEquiv [Fintype U] [Fintype U'] [Fintype V] (e : U 
   refine Finset.prod_congr rfl fun s hs ↦ ?_
   obtain ⟨α⟩ := nonempty_equiv_of_card_eq (F.edge_card s hs)
   let β : Fin k ≃ ↥(s.map e.toEmbedding) := α.trans
-    { toFun := fun u ↦ ⟨e u.1, Finset.mem_map.mpr ⟨u.1, u.2, rfl⟩⟩
-      invFun := fun v ↦ ⟨e.symm v.1, by
-        rcases Finset.mem_map.mp v.2 with ⟨u, hu, huv⟩; simpa [← huv] using hu⟩
-      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.1) }
+    { toFun := fun u ↦ ⟨e u.val, Finset.mem_map.mpr ⟨u.val, u.property, rfl⟩⟩
+      invFun := fun v ↦ ⟨e.symm v.val, by
+        rcases Finset.mem_map.mp v.property with ⟨u, hu, huv⟩; simpa [← huv] using hu⟩
+      left_inv := fun u ↦ Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun v ↦ Subtype.ext (e.apply_symm_apply v.val) }
   change evalOnFinset w (s.map e.toEmbedding) ϕ' = _
   rw [evalOnFinset_eq_of_equiv hw β ϕ', evalOnFinset_eq_of_equiv hw α]; rfl
 
@@ -537,27 +542,27 @@ section CutNorm
 variable {k : ℕ} {V : Type*} [Fintype V]
 
 private noncomputable def cutCyl (d : ℕ)
-    (S : ∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.1 → V)) (x : Fin k → V) : ℝ :=
+    (S : ∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.val → V)) (x : Fin k → V) : ℝ :=
   ∏ B : {B : Finset (Fin k) // B.card = d},
-    by classical exact if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0
+    by classical exact if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0
 
 /-- The `d`-cut norm `‖f‖_{□^k_d}` of `f : (Fin k → V) → ℝ`: the maximum over all families
 `(S_B)_{B ∈ ([k] choose d)}` of `|𝔼 x : Fin k → V, f x * ∏ B, 1_{S_B}(x|_B)|`. -/
 noncomputable def cutNorm (d : ℕ) (f : (Fin k → V) → ℝ) : ℝ :=
-  sSup (Set.range fun S : (∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.1 → V)) ↦
+  sSup (Set.range fun S : (∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.val → V)) ↦
     |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
-      by classical exact if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0|)
+      by classical exact if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0|)
 
 lemma cutNorm_def (d : ℕ) (f : (Fin k → V) → ℝ) :
     cutNorm d f = sSup (Set.range fun S : (∀ B : {B : Finset (Fin k) // B.card = d},
-      Set (↥B.1 → V)) ↦ |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
-        by classical exact if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0|) := by rfl
+      Set (↥B.val → V)) ↦ |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
+        by classical exact if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0|) := by rfl
 
 /-- Every `{0, 1}`-indicator cylinder expectation is bounded above by `cutNorm d f`. -/
 theorem le_cutNorm (d : ℕ) (f : (Fin k → V) → ℝ)
-    (S : ∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.1 → V)) :
+    (S : ∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.val → V)) :
     |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
-        by classical exact if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0| ≤
+        by classical exact if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0| ≤
       cutNorm d f := le_csSup (Set.finite_range _).bddAbove ⟨S, rfl⟩
 
 /-- The `d`-cut norm is nonnegative. -/
@@ -566,16 +571,16 @@ theorem cutNorm_nonneg (d : ℕ) (f : (Fin k → V) → ℝ) : 0 ≤ cutNorm d f
 
 /-- Upper-bound characterization of `cutNorm d f`. -/
 @[grind =] theorem cutNorm_le_iff (d : ℕ) (f : (Fin k → V) → ℝ) {M : ℝ} :
-    cutNorm d f ≤ M ↔ ∀ S : (∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.1 → V)),
+    cutNorm d f ≤ M ↔ ∀ S : (∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.val → V)),
       |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
-          by classical exact if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0| ≤ M :=
+          by classical exact if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0| ≤ M :=
   (csSup_le_iff (Set.finite_range _).bddAbove (Set.range_nonempty _)).trans Set.forall_mem_range
 
 /-- Attainment of `cutNorm d f` on a finite vertex type `V`. -/
 theorem exists_eq_cutNorm (d : ℕ) (f : (Fin k → V) → ℝ) :
-    ∃ S : (∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.1 → V)),
+    ∃ S : (∀ B : {B : Finset (Fin k) // B.card = d}, Set (↥B.val → V)),
       |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
-          by classical exact if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0| =
+          by classical exact if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0| =
         cutNorm d f := (Set.range_nonempty _).csSup_mem (Set.finite_range _)
 
 @[simp] theorem cutNorm_zero (d : ℕ) : cutNorm d (0 : (Fin k → V) → ℝ) = 0 :=
@@ -630,50 +635,51 @@ private lemma indicator_bounding_sum {ι : Type*} [Fintype ι] (u c : ι → ℝ
 /-- Multilinear `[0, 1]`-rounding bound: testing `f` against any `[0, 1]`-valued family
 `(u_B)_{B ∈ ([k] choose d)}` never exceeds `cutNorm d f`. -/
 theorem abs_expect_mul_prod_Icc_zero_one_le_cutNorm (d : ℕ) (f : (Fin k → V) → ℝ)
-    (u : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.1 → V) → ℝ)
+    (u : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.val → V) → ℝ)
     (hu : ∀ B z, u B z ∈ Set.Icc 0 1) :
-    |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, u B (fun j ↦ x j.1)| ≤
+    |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, u B (fun j ↦ x j.val)| ≤
       cutNorm d f := by
   classical
   suffices hmain : ∀ (𝒜 : Finset {B : Finset (Fin k) // B.card = d})
-      (v : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.1 → V) → ℝ),
+      (v : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.val → V) → ℝ),
       (∀ B z, v B z ∈ Set.Icc 0 1) →
-      (∀ B ∉ 𝒜, ∃ T : Set (↥B.1 → V), ∀ z, v B z = if z ∈ T then 1 else 0) →
-      |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, v B (fun j ↦ x j.1)| ≤
+      (∀ B ∉ 𝒜, ∃ T : Set (↥B.val → V), ∀ z, v B z = if z ∈ T then 1 else 0) →
+      |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, v B (fun j ↦ x j.val)| ≤
         cutNorm d f from
     hmain Finset.univ u hu fun B hB ↦ (hB (Finset.mem_univ B)).elim
   intro 𝒜; refine Finset.induction_on 𝒜 ?_ ?_
   · intro v _ hv_ind; choose S hS using fun B ↦ hv_ind B (Finset.notMem_empty B)
     have hprod (x : Fin k → V) :
-        (∏ B : {B : Finset (Fin k) // B.card = d}, v B (fun j ↦ x j.1)) = cutCyl d S x := by
+        (∏ B : {B : Finset (Fin k) // B.card = d}, v B (fun j ↦ x j.val)) = cutCyl d S x := by
       simp only [cutCyl]; exact Finset.prod_congr rfl fun B _ ↦ by rw [hS B]
     simp_rw [hprod]; exact le_cutNorm d f S
   · intro B₀ 𝒜 _ ih v hv01 hv_ind
-    let c : (↥B₀.1 → V) → ℝ := fun z ↦ 𝔼 x : Fin k → V, if (fun j : ↥B₀.1 ↦ x j.1) = z then
-      f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.1) else 0
-    have hlin (g : (↥B₀.1 → V) → ℝ) :
+    let c : (↥B₀.val → V) → ℝ := fun z ↦ 𝔼 x : Fin k → V, if (fun j : ↥B₀.val ↦ x j.val) = z then
+      f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.val) else 0
+    have hlin (g : (↥B₀.val → V) → ℝ) :
         (𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
-            (Function.update v B₀ g) B (fun j ↦ x j.1)) = ∑ z : ↥B₀.1 → V, g z * c z := by
+            (Function.update v B₀ g) B (fun j ↦ x j.val)) = ∑ z : ↥B₀.val → V, g z * c z := by
       have hterm (x : Fin k → V) :
           f x * (∏ B : {B : Finset (Fin k) // B.card = d},
-              (Function.update v B₀ g) B (fun j ↦ x j.1)) =
-            ∑ z : ↥B₀.1 → V, g z * (if (fun j : ↥B₀.1 ↦ x j.1) = z then
-              f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.1) else 0) := by
+              (Function.update v B₀ g) B (fun j ↦ x j.val)) =
+            ∑ z : ↥B₀.val → V, g z * (if (fun j : ↥B₀.val ↦ x j.val) = z then
+              f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.val) else 0) := by
         rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ B₀), Function.update_self]
-        have herase : (∏ B ∈ Finset.univ.erase B₀, (Function.update v B₀ g) B (fun j ↦ x j.1)) =
-            ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.1) :=
+        have herase :
+            (∏ B ∈ Finset.univ.erase B₀, (Function.update v B₀ g) B (fun j ↦ x j.val)) =
+            ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.val) :=
           Finset.prod_congr rfl fun B hB ↦ by
             rw [Function.update_of_ne (Finset.ne_of_mem_erase hB)]
         rw [herase]
-        have hsum_z : (∑ z : ↥B₀.1 → V, g z * (if (fun j : ↥B₀.1 ↦ x j.1) = z then
-            f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.1) else 0)) =
-            g (fun j ↦ x j.1) * (f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.1)) := by
+        have hsum_z : (∑ z : ↥B₀.val → V, g z * (if (fun j : ↥B₀.val ↦ x j.val) = z then
+            f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.val) else 0)) =
+            g (fun j ↦ x j.val) * (f x * ∏ B ∈ Finset.univ.erase B₀, v B (fun j ↦ x j.val)) := by
           simp_rw [mul_ite, mul_zero]; simp
         rw [hsum_z]; ring
       simp_rw [hterm]; rw [Finset.expect_sum_comm]
       exact Finset.sum_congr rfl fun z _ ↦ (Finset.mul_expect _ _ _).symm
-    have hupd (T : Set (↥B₀.1 → V)) :
-        |∑ z : ↥B₀.1 → V, (if z ∈ T then (1 : ℝ) else 0) * c z| ≤ cutNorm d f := by
+    have hupd (T : Set (↥B₀.val → V)) :
+        |∑ z : ↥B₀.val → V, (if z ∈ T then (1 : ℝ) else 0) * c z| ≤ cutNorm d f := by
       rw [← hlin]; refine ih _ (fun B z ↦ ?_) (fun B hB ↦ ?_)
       · by_cases hBB₀ : B = B₀
         · subst hBB₀; rw [Function.update_self]; split_ifs <;> constructor <;> norm_num
@@ -683,17 +689,17 @@ theorem abs_expect_mul_prod_Icc_zero_one_le_cutNorm (d : ℕ) (f : (Fin k → V)
         · obtain ⟨S, hS⟩ := hv_ind B fun hm ↦ (Finset.mem_insert.mp hm).elim hBB₀ hB
           exact ⟨S, fun z ↦ by rw [Function.update_of_ne hBB₀, hS z]⟩
     have hcur : (𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d},
-        v B (fun j ↦ x j.1)) = ∑ z : ↥B₀.1 → V, v B₀ z * c z := by
+        v B (fun j ↦ x j.val)) = ∑ z : ↥B₀.val → V, v B₀ z * c z := by
       simpa [Function.update_eq_self] using hlin (v B₀)
     rw [hcur]; exact indicator_bounding_sum (v B₀) c (hv01 B₀) (hupd _) (hupd _)
 
 /-- `[-1, 1]`-decomposition bound: testing `f` against any `[-1, 1]`-valued family
 `(h_B)_{B ∈ ([k] choose d)}` is bounded by `2 ^ (k.choose d) * cutNorm d f`. -/
 theorem abs_expect_mul_prod_abs_le_one_le_two_pow_mul_cutNorm (d : ℕ) (f : (Fin k → V) → ℝ)
-    (h : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.1 → V) → ℝ) (hh : ∀ B z, |h B z| ≤ 1) :
-    |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, h B (fun j ↦ x j.1)| ≤
+    (h : ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.val → V) → ℝ) (hh : ∀ B z, |h B z| ≤ 1) :
+    |𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, h B (fun j ↦ x j.val)| ≤
       (2 : ℝ) ^ (k.choose d) * cutNorm d f := by
-  let uPart : Bool → ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.1 → V) → ℝ :=
+  let uPart : Bool → ∀ B : {B : Finset (Fin k) // B.card = d}, (↥B.val → V) → ℝ :=
     fun b B z ↦ if b then max (h B z) 0 else max (-h B z) 0
   have huPart (b : Bool) (B) (z) : uPart b B z ∈ Set.Icc 0 1 := by
     cases b <;> simp only [uPart, ↓reduceIte, Bool.false_eq_true]
@@ -705,14 +711,14 @@ theorem abs_expect_mul_prod_abs_le_one_le_two_pow_mul_cutNorm (d : ℕ) (f : (Fi
     · rw [max_eq_left hpos, max_eq_right (by linarith)]; ring
     · rw [max_eq_right hneg, max_eq_left (by linarith)]; ring
   have hexpand :
-      (𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, h B (fun j ↦ x j.1)) =
+      (𝔼 x : Fin k → V, f x * ∏ B : {B : Finset (Fin k) // B.card = d}, h B (fun j ↦ x j.val)) =
         ∑ σ : ({B : Finset (Fin k) // B.card = d} → Bool), (∏ B, if σ B then (1 : ℝ) else -1) *
-          𝔼 x : Fin k → V, f x * ∏ B, uPart (σ B) B (fun j ↦ x j.1) := by
+          𝔼 x : Fin k → V, f x * ∏ B, uPart (σ B) B (fun j ↦ x j.val) := by
     have hprod (x : Fin k → V) :
-        f x * (∏ B : {B : Finset (Fin k) // B.card = d}, h B (fun j ↦ x j.1)) =
+        f x * (∏ B : {B : Finset (Fin k) // B.card = d}, h B (fun j ↦ x j.val)) =
           ∑ σ : ({B : Finset (Fin k) // B.card = d} → Bool), (∏ B, if σ B then (1 : ℝ) else -1) *
-            (f x * ∏ B, uPart (σ B) B (fun j ↦ x j.1)) := by
-      conv_lhs => arg 2; arg 2; ext B; rw [hdecomp B (fun j ↦ x j.1)]
+            (f x * ∏ B, uPart (σ B) B (fun j ↦ x j.val)) := by
+      conv_lhs => arg 2; arg 2; ext B; rw [hdecomp B (fun j ↦ x j.val)]
       rw [Fintype.prod_sum, Finset.mul_sum]
       exact Finset.sum_congr rfl fun σ _ ↦ by rw [Finset.prod_mul_distrib]; ring
     simp_rw [hprod]; rw [Finset.expect_sum_comm]
@@ -720,14 +726,14 @@ theorem abs_expect_mul_prod_abs_le_one_le_two_pow_mul_cutNorm (d : ℕ) (f : (Fi
   have hcardB : Fintype.card {B : Finset (Fin k) // B.card = d} = k.choose d := by
     have heqv : {B : Finset (Fin k) // B.card = d} ≃
         ↥((Finset.univ : Finset (Fin k)).powersetCard d) :=
-      ⟨fun B ↦ ⟨B.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ B.1, B.2⟩⟩,
-       fun B ↦ ⟨B.1, (Finset.mem_powersetCard.mp B.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun B ↦ ⟨B.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ B.val, B.property⟩⟩,
+       fun B ↦ ⟨B.val, (Finset.mem_powersetCard.mp B.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     rw [Fintype.card_congr heqv, Fintype.card_coe, Finset.card_powersetCard, Finset.card_univ,
       Fintype.card_fin]
   rw [hexpand]; refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   have hterm (σ : {B : Finset (Fin k) // B.card = d} → Bool) :
       |(∏ B, if σ B then (1 : ℝ) else -1) *
-          𝔼 x : Fin k → V, f x * ∏ B, uPart (σ B) B (fun j ↦ x j.1)| ≤ cutNorm d f := by
+          𝔼 x : Fin k → V, f x * ∏ B, uPart (σ B) B (fun j ↦ x j.val)| ≤ cutNorm d f := by
     rw [abs_mul, Finset.abs_prod, Finset.prod_eq_one fun B _ ↦ by split_ifs <;> norm_num, one_mul]
     exact abs_expect_mul_prod_Icc_zero_one_le_cutNorm d f (fun B ↦ uPart (σ B) B)
       fun B z ↦ huPart (σ B) B z
@@ -741,33 +747,33 @@ theorem cutNorm_mono {d d' : ℕ} (hdd' : d ≤ d') (hd'k : d' ≤ k) (f : (Fin 
   classical
   rw [cutNorm_le_iff]; intro S
   have hexists (B : {B : Finset (Fin k) // B.card = d}) :
-      ∃ B' : {B' : Finset (Fin k) // B'.card = d'}, B.1 ⊆ B'.1 := by
-    obtain ⟨t, hsub, _, hcard⟩ := Finset.exists_subsuperset_card_eq (s := B.1)
-      (t := Finset.univ) (n := d') (Finset.subset_univ B.1) (by rw [B.2]; exact hdd')
+      ∃ B' : {B' : Finset (Fin k) // B'.card = d'}, B.val ⊆ B'.val := by
+    obtain ⟨t, hsub, _, hcard⟩ := Finset.exists_subsuperset_card_eq (s := B.val)
+      (t := Finset.univ) (n := d') (Finset.subset_univ B.val) (by rw [B.property]; exact hdd')
       (by simpa using hd'k)
     exact ⟨⟨t, hcard⟩, hsub⟩
   choose φ hφ using hexists
-  let T : ∀ B' : {B' : Finset (Fin k) // B'.card = d'}, Set (↥B'.1 → V) := fun B' ↦
-    {z | ∀ (B : {B : Finset (Fin k) // B.card = d}) (h : B.1 ⊆ B'.1),
-      φ B = B' → (fun j : ↥B.1 ↦ z ⟨j.1, h j.2⟩) ∈ S B}
+  let T : ∀ B' : {B' : Finset (Fin k) // B'.card = d'}, Set (↥B'.val → V) := fun B' ↦
+    {z | ∀ (B : {B : Finset (Fin k) // B.card = d}) (h : B.val ⊆ B'.val),
+      φ B = B' → (fun j : ↥B.val ↦ z ⟨j.val, h j.property⟩) ∈ S B}
   have hprod (x : Fin k → V) : cutCyl d S x = cutCyl d' T x := by
     simp only [cutCyl]
-    by_cases hall : ∀ B : {B : Finset (Fin k) // B.card = d}, (fun j : ↥B.1 ↦ x j.1) ∈ S B
+    by_cases hall : ∀ B : {B : Finset (Fin k) // B.card = d}, (fun j : ↥B.val ↦ x j.val) ∈ S B
     · have h1 : (∏ B : {B : Finset (Fin k) // B.card = d},
-          if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0) = 1 :=
+          if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0) = 1 :=
         Finset.prod_eq_one fun B _ ↦ by simp [hall B]
       have h2 : (∏ B' : {B' : Finset (Fin k) // B'.card = d'},
-          if (fun j : ↥B'.1 ↦ x j.1) ∈ T B' then (1 : ℝ) else 0) = 1 :=
+          if (fun j : ↥B'.val ↦ x j.val) ∈ T B' then (1 : ℝ) else 0) = 1 :=
         Finset.prod_eq_one fun B' _ ↦ by
-          have hm : (fun j : ↥B'.1 ↦ x j.1) ∈ T B' := fun B _ _ ↦ hall B; simp [hm]
+          have hm : (fun j : ↥B'.val ↦ x j.val) ∈ T B' := fun B _ _ ↦ hall B; simp [hm]
       convert h1.trans h2.symm
     · push Not at hall; rcases hall with ⟨B₀, hB₀⟩
       have h1 : (∏ B : {B : Finset (Fin k) // B.card = d},
-          if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0) = 0 :=
+          if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ B₀) (by simp [hB₀])
-      have hnotT : (fun j : ↥(φ B₀).1 ↦ x j.1) ∉ T (φ B₀) := fun hT ↦ hB₀ (hT B₀ (hφ B₀) rfl)
+      have hnotT : (fun j : ↥(φ B₀).val ↦ x j.val) ∉ T (φ B₀) := fun hT ↦ hB₀ (hT B₀ (hφ B₀) rfl)
       have h2 : (∏ B' : {B' : Finset (Fin k) // B'.card = d'},
-          if (fun j : ↥B'.1 ↦ x j.1) ∈ T B' then (1 : ℝ) else 0) = 0 :=
+          if (fun j : ↥B'.val ↦ x j.val) ∈ T B' then (1 : ℝ) else 0) = 0 :=
         Finset.prod_eq_zero (Finset.mem_univ (φ B₀)) (by simp [hnotT])
       convert h1.trans h2.symm
   change |𝔼 x : Fin k → V, f x * cutCyl d S x| ≤ cutNorm d' f
@@ -837,10 +843,11 @@ end CutNorm
 
 private def splitFun {n : ℕ} (j : Fin n) (α : Type*) :
     (Fin n → α) ≃ α × ({i : Fin n // i ≠ j} → α) where
-  toFun f := (f j, fun i ↦ f i.1)
+  toFun f := (f j, fun i ↦ f i.val)
   invFun p i := if h : i = j then p.1 else p.2 ⟨i, h⟩
   left_inv f := by funext i; by_cases h : i = j <;> simp [h]
-  right_inv p := by rcases p with ⟨a, g⟩; refine Prod.ext (by simp) (funext fun i ↦ by simp [i.2])
+  right_inv p := by
+    rcases p with ⟨a, g⟩; refine Prod.ext (by simp) (funext fun i ↦ by simp [i.property])
 
 section Octahedral
 variable {k : ℕ} {V : Type*}
@@ -1182,11 +1189,11 @@ theorem cutNorm_pred_le_octNorm (hk : 2 ≤ k) (f : (Fin k → V) → ℝ) :
     let trueSet : (Fin k → Bool) → Finset (Fin k) := fun ω ↦ Finset.univ.filter fun j ↦ ω j = true
     let g : (Fin k → Bool) → (Fin k → V) → ℝ := fun ω x ↦
       if ω = ω₁ then f x else if hcard : #(trueSet ω) = k - 1 then
-        if (fun j : ↥(trueSet ω) ↦ x j.1) ∈ S ⟨trueSet ω, hcard⟩ then 1 else 0 else 1
+        if (fun j : ↥(trueSet ω) ↦ x j.val) ∈ S ⟨trueSet ω, hcard⟩ then 1 else 0 else 1
     have hcard_ω₁ : #(trueSet ω₁) = k := by simp [trueSet, ω₁]
     have hprod (x₀ x₁ : Fin k → V) : (∏ ω : Fin k → Bool, g ω (octTuple x₀ x₁ ω)) =
         f x₁ * ∏ B : {B : Finset (Fin k) // B.card = k - 1},
-          if (fun j : ↥B.1 ↦ x₁ j.1) ∈ S B then (1 : ℝ) else 0 := by
+          if (fun j : ↥B.val ↦ x₁ j.val) ∈ S B then (1 : ℝ) else 0 := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ ω₁)]
       have hhead : g ω₁ (octTuple x₀ x₁ ω₁) = f x₁ := by simp [g, ω₁]
       rw [hhead]; congr 1
@@ -1204,21 +1211,21 @@ theorem cutNorm_pred_le_octNorm (hk : 2 ≤ k) (f : (Fin k → V) → ℝ) :
         funext j; have hmem_iff := Finset.ext_iff.mp hset j
         simp only [trueSet, Finset.mem_filter, Finset.mem_univ, true_and] at hmem_iff
         cases hja : ω_a j <;> cases hjb : ω_b j <;> simp_all
-      · let ωB : Fin k → Bool := fun j ↦ decide (j ∈ B.1)
-        have hts : trueSet ωB = B.1 := by ext j; simp [trueSet, ωB]
-        have hcardB : #(trueSet ωB) = k - 1 := by rw [hts, B.2]
+      · let ωB : Fin k → Bool := fun j ↦ decide (j ∈ B.val)
+        have hts : trueSet ωB = B.val := by ext j; simp [trueSet, ωB]
+        have hcardB : #(trueSet ωB) = k - 1 := by rw [hts, B.property]
         have hneB : ωB ≠ ω₁ := fun heq ↦ by rw [heq, hcard_ω₁] at hcardB; omega
         exact ⟨ωB, Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hneB, Finset.mem_univ ωB⟩, hcardB⟩,
           Subtype.ext hts⟩
       · have hne : ω ≠ ω₁ := Finset.ne_of_mem_erase (Finset.mem_filter.mp hω).1
         have hc : #(trueSet ω) = k - 1 := (Finset.mem_filter.mp hω).2
-        have hrestr : (fun j : ↥(trueSet ω) ↦ octTuple x₀ x₁ ω j.1) =
-            fun j : ↥(trueSet ω) ↦ x₁ j.1 := funext fun j ↦ by
-          simp [octTuple, (Finset.mem_filter.mp j.2).2]
+        have hrestr : (fun j : ↥(trueSet ω) ↦ octTuple x₀ x₁ ω j.val) =
+            fun j : ↥(trueSet ω) ↦ x₁ j.val := funext fun j ↦ by
+          simp [octTuple, (Finset.mem_filter.mp j.property).2]
         simp only [g, toBlock, hne, ↓reduceIte, hc, ↓reduceDIte, hrestr]
     have hinner : octInner g = 𝔼 x₁ : Fin k → V, f x₁ *
         ∏ B : {B : Finset (Fin k) // B.card = k - 1},
-          if (fun j : ↥B.1 ↦ x₁ j.1) ∈ S B then (1 : ℝ) else 0 := by
+          if (fun j : ↥B.val ↦ x₁ j.val) ∈ S B then (1 : ℝ) else 0 := by
       rw [octInner_def]; simp_rw [hprod]; exact Fintype.expect_const _
     have hprod_norm : (∏ ω : Fin k → Bool, octNorm (g ω)) ≤ octNorm f := by
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ ω₁)]
@@ -1391,7 +1398,7 @@ theorem deviation_eq_weightedHomDensity_squashedOctahedron {d : ℕ} (hdk : d �
         TauCeti.UniformHypergraph.card_squashedOctEdge hdk ω]⟩)
   rw [evalOnFinset_eq_of_equiv H.isSymmetricTupleFun_indicator_sub_edgeDensity α
     (eMap (x₀, x₁, y))]
-  congr 2; funext i; change _ = eMap (x₀, x₁, y) (αFun i).1
+  congr 2; funext i; change _ = eMap (x₀, x₁, y) (αFun i).val
   by_cases hi : (i : ℕ) < d <;> simp [αFun, hi, eMap]
 end Deviation
 end Hypergraph.SymUniform
@@ -1430,26 +1437,26 @@ theorem complete_three_fin_three_discrepancy_and_octNorm_pos :
   have hdens : H.edgeDensity = 2 / 9 := by rw [SymUniform.edgeDensity_def, hcount]; norm_num
   have hdisc1 : 2 / 243 ≤ H.discrepancy 1 := by
     rw [SymUniform.discrepancy_def]
-    let S : ∀ B : {B : Finset (Fin 3) // B.card = 1}, Set (↥B.1 → Fin 3) :=
-      fun B ↦ {z | ∀ j : ↥B.1, z j = 0}
+    let S : ∀ B : {B : Finset (Fin 3) // B.card = 1}, Set (↥B.val → Fin 3) :=
+      fun B ↦ {z | ∀ j : ↥B.val, z j = 0}
     refine le_trans ?_ (le_cutNorm 1 (fun x ↦ H.indicator x - H.edgeDensity) S)
     change (2 / 243 : ℝ) ≤ |𝔼 x : Fin 3 → Fin 3, (H.indicator x - H.edgeDensity) * cutCyl 1 S x|
     have hprod (x : Fin 3 → Fin 3) : cutCyl 1 S x = if x = (fun _ ↦ 0) then 1 else 0 := by
       simp only [cutCyl]; by_cases hx : x = fun _ ↦ 0
       · subst hx; simp only [↓reduceIte]
         have h1 : (∏ B : {B : Finset (Fin 3) // B.card = 1},
-            if (fun _ : ↥B.1 ↦ (0 : Fin 3)) ∈ S B then (1 : ℝ) else 0) = 1 :=
+            if (fun _ : ↥B.val ↦ (0 : Fin 3)) ∈ S B then (1 : ℝ) else 0) = 1 :=
           Finset.prod_eq_one fun B _ ↦ by
-            have hm : (fun _ : ↥B.1 ↦ (0 : Fin 3)) ∈ S B := fun _ ↦ rfl; simp [hm]
+            have hm : (fun _ : ↥B.val ↦ (0 : Fin 3)) ∈ S B := fun _ ↦ rfl; simp [hm]
         convert h1
       · simp only [hx, ↓reduceIte]
         have hex : ∃ i : Fin 3, x i ≠ 0 := by contrapose! hx; exact funext hx
         rcases hex with ⟨i, hi⟩
         let Bᵢ : {B : Finset (Fin 3) // B.card = 1} := ⟨{i}, Finset.card_singleton i⟩
-        have hnot : (fun j : ↥Bᵢ.1 ↦ x j.1) ∉ S Bᵢ :=
+        have hnot : (fun j : ↥Bᵢ.val ↦ x j.val) ∉ S Bᵢ :=
           fun hS ↦ hi (hS ⟨i, Finset.mem_singleton_self i⟩)
         have h0 : (∏ B : {B : Finset (Fin 3) // B.card = 1},
-            if (fun j : ↥B.1 ↦ x j.1) ∈ S B then (1 : ℝ) else 0) = 0 :=
+            if (fun j : ↥B.val ↦ x j.val) ∈ S B then (1 : ℝ) else 0) = 0 :=
           Finset.prod_eq_zero (Finset.mem_univ Bᵢ) (by simp [hnot])
         convert h0
     simp_rw [hprod, mul_ite, mul_one, mul_zero]

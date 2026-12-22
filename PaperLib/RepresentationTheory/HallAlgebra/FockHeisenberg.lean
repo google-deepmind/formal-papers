@@ -6,6 +6,7 @@ public import Mathlib.Algebra.Module.Rat
 public import Mathlib.Order.Interval.Finset.Nat
 
 import Mathlib.Algebra.Lie.OfAssociative
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 
@@ -165,7 +166,7 @@ theorem fockWeight_def (α : ℕ →₀ ℕ) : fockWeight α = α.sum fun i c �
 theorem fockWeight_update_add_one (α : ℕ →₀ ℕ) (m : ℕ) :
     fockWeight (α.update m (α m + 1)) = fockWeight α + m := by
   have heq : α.update m (α m + 1) = α + Finsupp.single m 1 := by
-    ext i; simp only [Finsupp.coe_update, Finsupp.coe_add, Pi.add_apply]
+    ext i; simp only [Finsupp.coe_update, FunLike.coe_add, Pi.add_apply]
     by_cases h : i = m
     · subst h; simp
     · simp [h]

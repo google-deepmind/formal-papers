@@ -362,7 +362,7 @@ private lemma exists_set_encard_eq_externalCoveringNumber {ε : ℝ≥0} {A : Se
   have : Nonempty { s : Set X // IsCover ε A s } := ⟨C', hC'_cov⟩
   obtain ⟨C, hC⟩ :=
     ENat.exists_eq_iInf (fun C : { s : Set X // IsCover ε A s } ↦ (C : Set X).encard)
-  refine ⟨C, Set.encard_lt_top_iff.mp ?_, C.2, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
+  refine ⟨C, Set.encard_lt_top_iff.mp ?_, C.property, by rw [hC]; simp_rw [iInf_subtype]; rfl⟩
   simpa only [hC, iInf_lt_top, encard_lt_top_iff, Subtype.exists, exists_prop] using
     ⟨C', hC'_cov, hC'_fin⟩
 

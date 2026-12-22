@@ -38,6 +38,11 @@ local smooth cutoff extensions and germ congruence for the Laplace–Beltrami op
 * `PaperLib.ProbabilityTheory.laplaceBeltrami_congr_nhds`,
   `PaperLib.ProbabilityTheory.exists_smooth_cutoff_on_domain`,
   `PaperLib.ProbabilityTheory.cutoffMulExtend`.
+
+## References
+
+* Karen Habermann, Emmanuel Hartman, *Brownian motion on spaces of discrete regular curves*,
+  arXiv:2510.24593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +122,7 @@ instance (Ω : Opens M) : Module ℝ (DomainPreH10 I Ω) :=
 variable {I} {Ω : Opens M}
 
 instance : DFunLike (DomainTestFn I Ω) M (fun _ ↦ ℝ) where
-  coe u := (u.val.1 : M → ℝ)
+  coe u := (u.val.val : M → ℝ)
   coe_injective _ _ h :=
     DomainTestFn.val_injective (Subtype.ext (DFunLike.ext _ _ (congrFun h)))
 
@@ -127,7 +132,7 @@ def DomainTestFn.ofSmooth (f : C^∞⟮I, M; ℝ⟯) (hsupp : HasCompactSupport 
   ⟨⟨f, hsupp, htsupp⟩⟩
 
 /-- Underlying bundled `C^∞` map of a domain test function. -/
-def DomainTestFn.toSmoothMap (u : DomainTestFn I Ω) : C^∞⟮I, M; ℝ⟯ := u.val.1
+def DomainTestFn.toSmoothMap (u : DomainTestFn I Ω) : C^∞⟮I, M; ℝ⟯ := u.val.val
 
 @[simp] lemma DomainTestFn.coe_ofSmooth (f : C^∞⟮I, M; ℝ⟯) (hsupp : HasCompactSupport (f : M → ℝ))
     (htsupp : tsupport (f : M → ℝ) ⊆ (Ω : Set M)) :
@@ -145,16 +150,16 @@ def DomainTestFn.toSmoothMap (u : DomainTestFn I Ω) : C^∞⟮I, M; ℝ⟯ := u
 @[simp] lemma DomainTestFn.coe_smul (c : ℝ) (u : DomainTestFn I Ω) : ⇑(c • u) = c • ⇑u := (rfl)
 
 lemma DomainTestFn.contMDiff (u : DomainTestFn I Ω) : ContMDiff I 𝓘(ℝ) ∞ (u : M → ℝ) :=
-  u.val.1.contMDiff
+  u.val.val.contMDiff
 
 lemma DomainTestFn.continuous (u : DomainTestFn I Ω) : Continuous (u : M → ℝ) :=
   u.contMDiff.continuous
 
 lemma DomainTestFn.hasCompactSupport (u : DomainTestFn I Ω) : HasCompactSupport (u : M → ℝ) :=
-  u.val.2.1
+  u.val.property.1
 
 lemma DomainTestFn.tsupport_subset (u : DomainTestFn I Ω) : tsupport (u : M → ℝ) ⊆ (Ω : Set M) :=
-  u.val.2.2
+  u.val.property.2
 
 lemma mgradient_eq_zero_of_notMem_tsupport_domain [FiniteDimensional ℝ E] [IsManifold I 1 M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {f : M → ℝ} {x : M}

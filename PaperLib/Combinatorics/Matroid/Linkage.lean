@@ -72,6 +72,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - J. F. Geelen, B. Gerards, and G. Whittle, *Tangles, tree-decompositions and grids in matroids*,
   J. Combin. Theory Ser. B **99** (2009), 657–667, doi:10.1016/j.jctb.2007.10.008.
 - K. Truemper, *Matroid Decomposition*, Academic Press, 1992, doi:10.1016/c2013-0-11622-4.
+* Sean McGuinness, *Skew circuits and circumference in a binary matroid*, arXiv:2406.13861
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -646,7 +648,7 @@ lemma circumference_eq_zero_of_indep (h : M.Indep M.E) : circumference M = 0 := 
     ext m; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_exists, not_and]
     intro C hC _
     exact hC.not_indep (h.subset hC.subset_ground)
-  rw [circumference_def, hemp, csSup_empty, Nat.bot_eq_zero]
+  rw [circumference_def, hemp, sSup_empty, Nat.bot_eq_zero]
 
 /-- A finite matroid has circumference `0` if and only if its ground set `M.E` is independent. -/
 lemma circumference_eq_zero_iff [M.Finite] : circumference M = 0 ↔ M.Indep M.E := by

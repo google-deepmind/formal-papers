@@ -9,6 +9,8 @@ public import Mathlib.Topology.ContinuousMap.Compact
 
 import PaperLib.Dynamics.BirkhoffSum.IrregularSet
 import Mathlib.Analysis.Subadditive
+import Mathlib.Topology.Baire.CompleteMetrizable
+import Mathlib.Topology.Metrizable.CompletelyMetrizable
 
 /-!
 # Continuous Invertible Linear Cocycles, Scaling Actions, and Minimal Lyapunov Dichotomy
@@ -58,6 +60,11 @@ and the Hou–Lin–Tian minimal Lyapunov-irregularity dichotomy (`minimal_lyapu
   `Dynamics.cocycleLogNorm_scalarCocycle`: exponential scaling homeomorphisms and scalar cocycles.
 - `Dynamics.lyapunovIrregularSet`, `Dynamics.residualLyapunovIrregularCocycles`,
   `Dynamics.minimal_lyapunov_dichotomy`: Lyapunov-irregular locus and minimal dichotomy.
+
+## References
+
+* Wanshan Lin, Xueting Tian, *Uniqueness Of Ergodic Optimization Of Top Lyapunov Exponent For
+  Typical Matrix Cocycles*, arXiv:2112.12451 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -844,8 +851,7 @@ theorem cocycleScale_zpow (f : C(X, ℝ)) (k : ℤ) :
       have hcoe : (cocycleScale (R := R) f).toEquiv A = cocycleScale f A := rfl
       rw [hcoe, ← cocycleScale_add]
       ext x
-      simp only [cocycleScale_apply, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-        smul_eq_mul]
+      simp only [cocycleScale_apply, add_apply, smul_apply, smul_eq_mul]
       congr 3
       push_cast
       ring
@@ -855,8 +861,7 @@ theorem cocycleScale_zpow (f : C(X, ℝ)) (k : ℤ) :
       have hsymm : (cocycleScale (R := R) f).toEquiv⁻¹ A = cocycleScale (-f) A := rfl
       rw [hsymm, ← cocycleScale_add]
       ext x
-      simp only [cocycleScale_apply, ContinuousMap.add_apply, ContinuousMap.neg_apply,
-        ContinuousMap.smul_apply, smul_eq_mul]
+      simp only [cocycleScale_apply, add_apply, neg_apply, smul_apply, smul_eq_mul]
       congr 3
       push_cast
       ring
@@ -978,7 +983,7 @@ lemma scalarCocycle_apply (f : C(X, ℝ)) (x : X) :
 theorem cocycleLogNorm_scalarCocycle [NormOneClass R] (T : X → X) (hT : Continuous T)
     (f : C(X, ℝ)) (n : ℕ) (x : X) :
     cocycleLogNorm T hT (scalarCocycle (R := R) f) n x = birkhoffSum T f n x := by
-  rw [scalarCocycle, cocycleLogNorm_cocycleScale, cocycleLogNorm_one, ContinuousMap.zero_apply,
+  rw [scalarCocycle, cocycleLogNorm_cocycleScale, cocycleLogNorm_one, zero_apply,
     add_zero]
 
 end CocycleScale
@@ -1335,14 +1340,14 @@ theorem exists_nontrivial_cocycle_scale_and_iter_witnesses :
     intro h0
     have heq := cocycleDist_eq_zero_iff.mp h0
     have hval := DFunLike.congr_fun heq true
-    rw [ContinuousMap.one_apply, scalarCocycle_apply, ContinuousMap.const_apply] at hval
+    rw [one_apply, scalarCocycle_apply, ContinuousMap.const_apply] at hval
     have h1 : (1 : ℝ) = Real.exp 1 := by simpa using congrArg Units.val hval.symm
     linarith [Real.add_one_lt_exp (one_ne_zero)]
   · refine (cocycleDist_nonneg _ _).lt_of_ne' ?_
     intro h0
     have heq := cocycleDist_eq_zero_iff.mp h0
     have hval := DFunLike.congr_fun heq true
-    rw [ContinuousMap.one_apply, ContinuousMap.const_apply] at hval
+    rw [one_apply, ContinuousMap.const_apply] at hval
     have h01 := congrArg (fun M : Matrix (Fin 2) (Fin 2) ℝ ↦ M 0 1) (congrArg Units.val hval)
     simp [shearMatrixUnit] at h01
   · intro h1

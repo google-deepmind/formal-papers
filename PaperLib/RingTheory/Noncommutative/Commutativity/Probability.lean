@@ -127,6 +127,11 @@ bracket-range, and annihilator index dualities:
   `PaperLib.Matrix.not_isZeroRing_fin_two_zmod_two`,
   `PaperLib.Matrix.zeroProb_fin_two_zmod_two_mem_Ioo`,
   `PaperLib.Matrix.commProb_fin_two_zmod_two_mem_Ioo`.
+
+## References
+
+* Pavel Shumyatsky, Matteo Vannacci, *Commuting and product-zero probability in finite rings*,
+  arXiv:2307.12633 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,7 +332,7 @@ theorem lie_mem_bracketRange_of_mem_centralizer {a c z : L}
 
 private def centralizerBracketActionMap (a : L)
     (c : centralizer ({a} : Set L)) (v : bracketRange a) : bracketRange a :=
-  ⟨⁅(c : L), (v : L)⁆, lie_mem_bracketRange_of_mem_centralizer c.2 v.2⟩
+  ⟨⁅(c : L), (v : L)⁆, lie_mem_bracketRange_of_mem_centralizer c.property v.property⟩
 
 private def quotientCentralizerToBracketEndo (a : L) :
     (centralizer ({a} : Set L) ⧸
@@ -638,8 +643,8 @@ theorem commProb_prod (L₁ L₂ : Type*) [_root_.LieRing L₁] [_root_.LieRing 
     ← Nat.card_prod, LieAlgebra.Prod.bracket_apply, Prod.mk_eq_zero]
   congr 2
   exact Nat.card_congr
-    ⟨fun x ↦ ⟨⟨⟨x.1.1.1, x.1.2.1⟩, x.2.1⟩, ⟨⟨x.1.1.2, x.1.2.2⟩, x.2.2⟩⟩,
-      fun x ↦ ⟨⟨⟨x.1.1.1, x.2.1.1⟩, ⟨x.1.1.2, x.2.1.2⟩⟩, ⟨x.1.2, x.2.2⟩⟩,
+    ⟨fun x ↦ ⟨⟨⟨x.val.1.1, x.val.2.1⟩, x.property.1⟩, ⟨⟨x.val.1.2, x.val.2.2⟩, x.property.2⟩⟩,
+      fun x ↦ ⟨⟨⟨x.1.val.1, x.2.val.1⟩, ⟨x.1.val.2, x.2.val.2⟩⟩, ⟨x.1.property, x.2.property⟩⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 end CommProbLieRing
@@ -654,8 +659,8 @@ theorem card_commutingPairs_eq_sum_card_centralizer :
     Nat.card { p : L × L // ⁅p.1, p.2⁆ = 0 } =
       ∑ x : L, Nat.card (centralizer ({x} : Set L)) := by
   have heqv : { p : L × L // ⁅p.1, p.2⁆ = 0 } ≃ Σ x : L, centralizer ({x} : Set L) :=
-    { toFun := fun p ↦ ⟨p.1.1, ⟨p.1.2, mem_centralizer_singleton_iff.mpr p.2⟩⟩
-      invFun := fun q ↦ ⟨(q.1, q.2.1), mem_centralizer_singleton_iff.mp q.2.2⟩
+    { toFun := fun p ↦ ⟨p.val.1, ⟨p.val.2, mem_centralizer_singleton_iff.mpr p.property⟩⟩
+      invFun := fun q ↦ ⟨(q.1, q.2.val), mem_centralizer_singleton_iff.mp q.2.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr heqv, Nat.card_sigma]
@@ -783,8 +788,8 @@ theorem zeroProb_prod (R S : Type*) [Mul R] [Zero R] [Mul S] [Zero S] :
     ← Nat.card_prod, Prod.ext_iff, Prod.fst_mul, Prod.snd_mul, Prod.fst_zero, Prod.snd_zero]
   congr 2
   exact Nat.card_congr
-    ⟨fun x ↦ ⟨⟨⟨x.1.1.1, x.1.2.1⟩, x.2.1⟩, ⟨⟨x.1.1.2, x.1.2.2⟩, x.2.2⟩⟩,
-      fun x ↦ ⟨⟨⟨x.1.1.1, x.2.1.1⟩, ⟨x.1.1.2, x.2.1.2⟩⟩, ⟨x.1.2, x.2.2⟩⟩,
+    ⟨fun x ↦ ⟨⟨⟨x.val.1.1, x.val.2.1⟩, x.property.1⟩, ⟨⟨x.val.1.2, x.val.2.2⟩, x.property.2⟩⟩,
+      fun x ↦ ⟨⟨⟨x.1.val.1, x.2.val.1⟩, ⟨x.1.val.2, x.2.val.2⟩⟩, ⟨x.1.property, x.2.property⟩⟩,
       fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Passing to the opposite multiplication `Rᵐᵒᵖ` leaves `PaperLib.Ring.zeroProb` unchanged. -/
@@ -794,13 +799,13 @@ theorem zeroProb_mulOpposite (R : Type*) [Mul R] [Zero R] :
   have hnum : Nat.card { p : Rᵐᵒᵖ × Rᵐᵒᵖ // p.1 * p.2 = 0 } =
       Nat.card { q : R × R // q.1 * q.2 = 0 } := by
     refine Nat.card_congr
-      { toFun := fun p ↦ ⟨(p.1.2.unop, p.1.1.unop), ?_⟩
-        invFun := fun q ↦ ⟨(MulOpposite.op q.1.2, MulOpposite.op q.1.1), ?_⟩
+      { toFun := fun p ↦ ⟨(p.val.2.unop, p.val.1.unop), ?_⟩
+        invFun := fun q ↦ ⟨(MulOpposite.op q.val.2, MulOpposite.op q.val.1), ?_⟩
         left_inv := fun _ ↦ Subtype.ext (Prod.ext (MulOpposite.op_unop _) (MulOpposite.op_unop _))
         right_inv := fun _ ↦
           Subtype.ext (Prod.ext (MulOpposite.unop_op _) (MulOpposite.unop_op _)) }
-    · rw [← MulOpposite.unop_mul, p.2, MulOpposite.unop_zero]
-    · rw [← MulOpposite.op_mul, q.2, MulOpposite.op_zero]
+    · rw [← MulOpposite.unop_mul, p.property, MulOpposite.unop_zero]
+    · rw [← MulOpposite.op_mul, q.property, MulOpposite.op_zero]
   rw [zeroProb_def, zeroProb_def, hnum, Nat.card_congr MulOpposite.opEquiv.symm]
 
 end ZeroProbBasic
@@ -817,11 +822,11 @@ theorem card_mulEqZeroPairs_eq_sum_card_rightAnnihilator :
       ∑ x : R, Nat.card (NonUnitalSubring.rightAnnihilator ({x} : Set R)) := by
   have heqv : { p : R × R // p.1 * p.2 = 0 } ≃
       Σ x : R, NonUnitalSubring.rightAnnihilator ({x} : Set R) :=
-    { toFun := fun p ↦ ⟨p.1.1, ⟨p.1.2,
+    { toFun := fun p ↦ ⟨p.val.1, ⟨p.val.2,
         NonUnitalSubring.mem_rightAnnihilator_iff.mpr fun _ hz ↦
-          (Set.mem_singleton_iff.mp hz) ▸ p.2⟩⟩
-      invFun := fun q ↦ ⟨(q.1, q.2.1),
-        NonUnitalSubring.mem_rightAnnihilator_iff.mp q.2.2 q.1 (Set.mem_singleton q.1)⟩
+          (Set.mem_singleton_iff.mp hz) ▸ p.property⟩⟩
+      invFun := fun q ↦ ⟨(q.1, q.2.val),
+        NonUnitalSubring.mem_rightAnnihilator_iff.mp q.2.property q.1 (Set.mem_singleton q.1)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr heqv, Nat.card_sigma]
@@ -845,11 +850,11 @@ theorem card_mulEqZeroPairs_eq_sum_card_leftAnnihilator :
       ∑ y : R, Nat.card (NonUnitalSubring.leftAnnihilator ({y} : Set R)) := by
   have heqv : { p : R × R // p.1 * p.2 = 0 } ≃
       Σ y : R, NonUnitalSubring.leftAnnihilator ({y} : Set R) :=
-    { toFun := fun p ↦ ⟨p.1.2, ⟨p.1.1,
+    { toFun := fun p ↦ ⟨p.val.2, ⟨p.val.1,
         NonUnitalSubring.mem_leftAnnihilator_iff.mpr fun _ hz ↦
-          (Set.mem_singleton_iff.mp hz) ▸ p.2⟩⟩
-      invFun := fun q ↦ ⟨(q.2.1, q.1),
-        NonUnitalSubring.mem_leftAnnihilator_iff.mp q.2.2 q.1 (Set.mem_singleton q.1)⟩
+          (Set.mem_singleton_iff.mp hz) ▸ p.property⟩⟩
+      invFun := fun q ↦ ⟨(q.2.val, q.1),
+        NonUnitalSubring.mem_leftAnnihilator_iff.mp q.2.property q.1 (Set.mem_singleton q.1)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr heqv, Nat.card_sigma]
@@ -1005,19 +1010,19 @@ theorem finite_strictlyUpperTriangular2ZMod2 : Finite strictlyUpperTriangular2ZM
   mul_eq_zero M N := by
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [_root_.Matrix.mul_apply, Fin.sum_univ_two, M.2.1, M.2.2.1, M.2.2.2,
-        N.2.1, N.2.2.1, N.2.2.2]
+      simp [_root_.Matrix.mul_apply, Fin.sum_univ_two, M.property.1, M.property.2.1, M.property.2.2,
+        N.property.1, N.property.2.1, N.property.2.2]
 
 /-- `PaperLib.Matrix.strictlyUpperTriangular2ZMod2` has cardinality `2` (isomorphic to `ZMod 2` via
 the `(0, 1)` entry). -/
 theorem card_strictlyUpperTriangular2ZMod2 :
     Nat.card strictlyUpperTriangular2ZMod2 = 2 := by
   have heqv : strictlyUpperTriangular2ZMod2 ≃ _root_.ZMod 2 :=
-    { toFun := fun M ↦ M.1 0 1
+    { toFun := fun M ↦ M.val 0 1
       invFun := fun b ↦ ⟨_root_.Matrix.single 0 1 b, by
         rw [mem_strictlyUpperTriangular2ZMod2_iff]; refine ⟨?_, ?_, ?_⟩ <;> simp⟩
       left_inv := fun M ↦ by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [M.2.1, M.2.2.1, M.2.2.2]
+        ext i j; fin_cases i <;> fin_cases j <;> simp [M.property.1, M.property.2.1, M.property.2.2]
       right_inv := fun b ↦ by simp }
   rw [Nat.card_congr heqv, Nat.card_zmod]
 

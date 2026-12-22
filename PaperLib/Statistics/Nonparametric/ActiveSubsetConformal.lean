@@ -32,6 +32,11 @@ finite-sample coverage `≥ ENNReal.ofReal (1 - α₀)` for both full and conser
   coverage when `P.map Z_test = (μ_cal.restrict {a | sel a}).withDensity w`.
 * `ProbabilityTheory.exists_activeSubsetSplit_coverage_witness`: concrete non-degenerate witness of
   active-subset weighted conformal coverage.
+
+## References
+
+* Yurui Zheng, Ying Jin, *Prediction Sets for Counterfactual Decisions: Coverage, Optimality,
+  and Conformal Prediction*, arXiv:2607.02206 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,9 +146,9 @@ private lemma calibratedThreshold_compressedTuple_eq {m : ℕ} (sel : α → Pro
     calc (∑ i : Fin m, if sel (Z_cal i) then f (Z_cal i) else 0)
         = ∑ i ∈ I, f (Z_cal i) := by
           rw [← Finset.sum_filter]
-      _ = ∑ i : I, f (Z_cal i.1) := (Finset.sum_coe_sort I fun i ↦ f (Z_cal i)).symm
+      _ = ∑ i : I, f (Z_cal i.val) := (Finset.sum_coe_sort I fun i ↦ f (Z_cal i)).symm
       _ = ∑ j : Fin I.card, f (compressedTuple I Z_cal Z_test j.castSucc) := by
-          rw [← Equiv.sum_comp e fun i : I ↦ f (Z_cal i.1)]
+          rw [← Equiv.sum_comp e fun i : I ↦ f (Z_cal i.val)]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           simp [compressedTuple, e]
   have htot :
@@ -412,7 +417,7 @@ private lemma isWeightedExchangeable_compressedTuple_cond {m : ℕ}
               rw [← Finset.prod_coe_sort I fun i ↦
                 if hi : i ∈ I then P₀ (B (e.symm ⟨i, hi⟩).castSucc) else 1]
               refine Finset.prod_congr rfl fun i _ ↦ ?_
-              simp [i.2]
+              simp [i.property]
         _ = ∏ j : Fin I.card, P₀ (B j.castSucc) := by
               rw [← Equiv.prod_comp e.symm fun j : Fin I.card ↦ P₀ (B j.castSucc)]
     have hlast_eq :
@@ -501,7 +506,7 @@ private lemma isWeightedExchangeable_compressedTuple_cond {m : ℕ}
           have hk : Fin.last I.card ≠ (k.castSucc : Fin (I.card + 1)) :=
             (Fin.castSucc_ne_last k).symm
           have hprob_w : IsProbabilityMeasure (P₀.weighted w) :=
-            Measure.isProbabilityMeasure_weighted hpos hfin
+            Measure.isProbabilityMeasure_weighted_iff.mpr ⟨hpos, hfin⟩
           simp [B', hk, measure_univ]
         have hcal_prod : (∏ k' : Fin I.card, P₀ (B' k'.castSucc)) = P₀ (B k.castSucc) := by
           calc (∏ k' : Fin I.card, P₀ (B' k'.castSucc))
@@ -545,7 +550,7 @@ private lemma isWeightedExchangeable_compressedTuple_cond {m : ℕ}
       have hk : Fin.last I.card ≠ (j.castSucc : Fin (I.card + 1)) :=
         (Fin.castSucc_ne_last j).symm
       have hprob_w : IsProbabilityMeasure (P₀.weighted w) :=
-        Measure.isProbabilityMeasure_weighted hpos hfin
+        Measure.isProbabilityMeasure_weighted_iff.mpr ⟨hpos, hfin⟩
       simp [B, hk, measure_univ]
     have hcal_prod : (∏ k' : Fin I.card, P₀ (B k'.castSucc)) = P₀ E := by
       calc (∏ k' : Fin I.card, P₀ (B k'.castSucc))

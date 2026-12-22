@@ -62,6 +62,11 @@ Jr.–Oliveira–Costa's (2024) degree-based lower bounds and star-graph equalit
   `SimpleGraph.convexAdjSpectralRadius_star_fin_three_eq`,
   `SimpleGraph.completeGraph_fin_three_eq_bounds_at_one_and_not_star`,
   `SimpleGraph.completeGraph_fin_one_lt_nikiforovAlphaBound_one`.
+
+## References
+
+* Giovanni Barbarino, *A short note on $A_α$-eigenvalues for simple graphs*, arXiv:2601.18365
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

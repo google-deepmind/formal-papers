@@ -877,7 +877,7 @@ theorem IsCondSubgaussianVec.measureReal_selfNormalized_spectralNorm_gt_le
   have h5_exp : (5 : ℝ) ^ dy ≤ Real.exp (2 * (dy : ℝ)) := by
     rw [show (5 : ℝ) ^ dy = Real.exp ((dy : ℝ) * Real.log 5) by
       conv_lhs => rw [show (5 : ℝ) = Real.exp (Real.log 5) from
-        (Real.exp_log (by norm_num)).symm, ← Real.exp_nat_mul]]
+        (Real.exp_log (by norm_num)).symm, ← exp_natCast_mul]]
     exact Real.exp_le_exp.mpr (by nlinarith [log_five_le_two, Nat.cast_nonneg (α := ℝ) dy])
   calc μ.real {ω | V ≤ G ω ∧ G ω ≤ V_max ∧ τ < Matrix.spectralNorm (S ω * (CFC.sqrt (G ω))⁻¹)}
       ≤ μ.real (⋃ u ∈ Ny, bad u) := measureReal_mono hsub (measure_ne_top μ _)

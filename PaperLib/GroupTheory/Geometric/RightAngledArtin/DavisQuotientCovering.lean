@@ -399,12 +399,12 @@ private def davisCubeMulOrderIso (g : Γ.RightAngledCoxeterGroup) :
     · rintro ⟨p, hp, rfl⟩
       exact ⟨w * p, ⟨p, hp, rfl⟩, by group⟩
   exact
-    { toFun := fun σ ↦ ⟨σ.1.image (g * ·), hmem g σ.2⟩
-      invFun := fun σ ↦ ⟨σ.1.image (g⁻¹ * ·), hmem g⁻¹ σ.2⟩
+    { toFun := fun σ ↦ ⟨σ.val.image (g * ·), hmem g σ.property⟩
+      invFun := fun σ ↦ ⟨σ.val.image (g⁻¹ * ·), hmem g⁻¹ σ.property⟩
       left_inv := fun σ ↦ Subtype.ext (by ext x; simp)
       right_inv := fun σ ↦ Subtype.ext (by ext x; simp)
       map_rel_iff' := fun {σ₁ σ₂} ↦ by
-        change σ₁.1.image (g * ·) ⊆ σ₂.1.image (g * ·) ↔ σ₁.1 ⊆ σ₂.1
+        change σ₁.val.image (g * ·) ⊆ σ₂.val.image (g * ·) ↔ σ₁.val ⊆ σ₂.val
         exact ⟨fun h x hx ↦ by
           obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp (h (Finset.mem_image_of_mem _ hx))
           exact (mul_left_cancel hyx) ▸ hy, Finset.image_subset_image⟩ }
@@ -419,7 +419,7 @@ def davisComplexTranslate (g : Γ.RightAngledCoxeterGroup) :
 private lemma davisComplexTranslate_val (g : Γ.RightAngledCoxeterGroup)
     (x : Γ.DavisComplexSpace)
     (σ : {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes}) :
-    (Γ.davisComplexTranslate g x).1 σ = x.1 ((Γ.davisCubeMulOrderIso g).symm σ) := by
+    (Γ.davisComplexTranslate g x).val σ = x.val ((Γ.davisCubeMulOrderIso g).symm σ) := by
   classical
   let f : {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes} →o
       {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes} :=
@@ -432,28 +432,28 @@ private lemma davisComplexTranslate_val (g : Γ.RightAngledCoxeterGroup)
       ((Γ.davisCubeMulOrderIso g).symm σ) = σ := by
     rw [AbstractSimplicialComplex.orderComplexMap_apply]
     exact (Γ.davisCubeMulOrderIso g).apply_symm_apply σ
-  calc (Finsupp.mapDomain (AbstractSimplicialComplex.orderComplexMap f) x.1) σ
-      = (Finsupp.mapDomain (AbstractSimplicialComplex.orderComplexMap f) x.1)
+  calc (Finsupp.mapDomain (AbstractSimplicialComplex.orderComplexMap f) x.val) σ
+      = (Finsupp.mapDomain (AbstractSimplicialComplex.orderComplexMap f) x.val)
           ((AbstractSimplicialComplex.orderComplexMap f)
             ((Γ.davisCubeMulOrderIso g).symm σ)) := by rw [hsymm]
-    _ = x.1 ((Γ.davisCubeMulOrderIso g).symm σ) :=
-        Finsupp.mapDomain_apply_of_injective hinj x.1 ((Γ.davisCubeMulOrderIso g).symm σ)
+    _ = x.val ((Γ.davisCubeMulOrderIso g).symm σ) :=
+        Finsupp.mapDomain_apply_of_injective hinj x.val ((Γ.davisCubeMulOrderIso g).symm σ)
 
 /-- Left-multiplication action of a subgroup `Λ ≤ W(Γ)` on the Davis complex realization `|D_Γ|`.
 -/
 scoped instance instMulActionDavisComplexSpace (Λ : Subgroup Γ.RightAngledCoxeterGroup) :
     MulAction Λ Γ.DavisComplexSpace where
-  smul g x := Γ.davisComplexTranslate g.1 x
+  smul g x := Γ.davisComplexTranslate g.val x
   one_smul x := by
     apply Subtype.ext; ext σ
-    change (Γ.davisComplexTranslate 1 x).1 σ = x.1 σ
+    change (Γ.davisComplexTranslate 1 x).val σ = x.val σ
     rw [davisComplexTranslate_val]
     congr 1
     apply Subtype.ext; ext w; simp [davisCubeMulOrderIso]
   mul_smul g h x := by
     apply Subtype.ext; ext σ
-    change (Γ.davisComplexTranslate (g.1 * h.1) x).1 σ =
-      (Γ.davisComplexTranslate g.1 (Γ.davisComplexTranslate h.1 x)).1 σ
+    change (Γ.davisComplexTranslate (g.val * h.val) x).val σ =
+      (Γ.davisComplexTranslate g.val (Γ.davisComplexTranslate h.val x)).val σ
     rw [davisComplexTranslate_val, davisComplexTranslate_val, davisComplexTranslate_val]
     congr 1
     apply Subtype.ext; ext w; simp [davisCubeMulOrderIso, inv_mul_eq_iff_eq_mul, mul_assoc]
@@ -463,15 +463,15 @@ scoped instance instContinuousConstSMulDavisComplexSpace
     (Λ : Subgroup Γ.RightAngledCoxeterGroup) :
     ContinuousConstSMul Λ Γ.DavisComplexSpace where
   continuous_const_smul g := by
-    change Continuous fun x ↦ Γ.davisComplexTranslate g.1 x
-    exact (Γ.davisComplexTranslate g.1).continuous
+    change Continuous fun x ↦ Γ.davisComplexTranslate g.val x
+    exact (Γ.davisComplexTranslate g.val).continuous
 
 private def davisQuotientOrderHom (Λ : Subgroup Γ.RightAngledCoxeterGroup) :
     {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes} →o
       {τ : Finset (Γ.DavisQuotientVertex Λ) // τ ∈ Γ.davisQuotientCubes Λ} := by
   classical
   exact
-    { toFun := fun σ ↦ ⟨σ.1.image (Γ.davisQuotientProj Λ), ⟨σ.1, σ.2, rfl⟩⟩
+    { toFun := fun σ ↦ ⟨σ.val.image (Γ.davisQuotientProj Λ), ⟨σ.val, σ.property, rfl⟩⟩
       monotone' := fun _ _ h ↦ Finset.image_subset_image h }
 
 private def davisQuotientSimplicialMap (Λ : Subgroup Γ.RightAngledCoxeterGroup) := by
@@ -499,11 +499,11 @@ private lemma exists_standardSimplex_map_eq {α β : Type*} [DecidableEq β]
     (himg : s.image f = c)
     (y : AbstractSimplicialComplex.StandardSimplex c) :
     ∃ x : AbstractSimplicialComplex.StandardSimplex s,
-      (AbstractSimplicialComplex.StandardSimplex.map x f).1 = y.1 := by
+      (AbstractSimplicialComplex.StandardSimplex.map x f).val = y.val := by
   classical
-  let x₀ : α →₀ ℝ := Finsupp.onFinset s (fun a ↦ if a ∈ s then y.1 (f a) else 0) (fun a ha ↦ by
+  let x₀ : α →₀ ℝ := Finsupp.onFinset s (fun a ↦ if a ∈ s then y.val (f a) else 0) (fun a ha ↦ by
     by_contra hna; simp [hna] at ha)
-  have hx₀_apply : ∀ a, x₀ a = if a ∈ s then y.1 (f a) else 0 := fun a ↦ rfl
+  have hx₀_apply : ∀ a, x₀ a = if a ∈ s then y.val (f a) else 0 := fun a ↦ rfl
   have hx₀_supp : x₀.support ⊆ s := Finsupp.support_onFinset_subset
   have hx₀_mem : x₀ ∈ convexHull ℝ
       ((s.image (fun a ↦ Finsupp.single a (1 : ℝ)) : Finset (α →₀ ℝ)) : Set (α →₀ ℝ)) := by
@@ -515,10 +515,10 @@ private lemma exists_standardSimplex_map_eq {α β : Type*} [DecidableEq β]
       · exact le_rfl
     · rw [Finsupp.sum_of_support_subset x₀ hx₀_supp _ (fun _ _ ↦ rfl)]
       calc ∑ a ∈ s, x₀ a
-          = ∑ a ∈ s, y.1 (f a) := Finset.sum_congr rfl fun a ha ↦ by simp [hx₀_apply, ha]
-        _ = ∑ b ∈ s.image f, y.1 b := (Finset.sum_image (fun a ha b hb hab ↦ hf ha hb hab)).symm
-        _ = y.1.sum (fun _ r ↦ r) := by
-            rw [himg, Finsupp.sum_of_support_subset y.1
+          = ∑ a ∈ s, y.val (f a) := Finset.sum_congr rfl fun a ha ↦ by simp [hx₀_apply, ha]
+        _ = ∑ b ∈ s.image f, y.val b := (Finset.sum_image (fun a ha b hb hab ↦ hf ha hb hab)).symm
+        _ = y.val.sum (fun _ r ↦ r) := by
+            rw [himg, Finsupp.sum_of_support_subset y.val
               (AbstractSimplicialComplex.StandardSimplex.support_subset y) _ (fun _ _ ↦ rfl)]
         _ = 1 := AbstractSimplicialComplex.StandardSimplex.sum_eq_one y
   refine ⟨⟨x₀, by convert hx₀_mem⟩, ?_⟩
@@ -526,13 +526,13 @@ private lemma exists_standardSimplex_map_eq {α β : Type*} [DecidableEq β]
   ext b
   rw [Finsupp.mapDomain_apply, Finsupp.sum_of_support_subset x₀ hx₀_supp _ (fun _ _ ↦ by simp)]
   calc ∑ a ∈ s, Finsupp.single (f a) (x₀ a) b
-      = ∑ a ∈ s, (if f a = b then y.1 (f a) else 0) := by
+      = ∑ a ∈ s, (if f a = b then y.val (f a) else 0) := by
           refine Finset.sum_congr rfl fun a ha ↦ ?_
           simp only [hx₀_apply a, ha, ↓reduceIte, Finsupp.single_apply, eq_comm]
-    _ = ∑ a ∈ s, (if f a = b then y.1 b else 0) := by
+    _ = ∑ a ∈ s, (if f a = b then y.val b else 0) := by
           refine Finset.sum_congr rfl fun a _ ↦ ?_
           split_ifs with h <;> simp [h]
-    _ = if b ∈ s.image f then y.1 b else 0 := by
+    _ = if b ∈ s.image f then y.val b else 0 := by
           by_cases hb : b ∈ s.image f
           · obtain ⟨a₀, ha₀, rfl⟩ := Finset.mem_image.mp hb
             simp only [Finset.mem_image_of_mem _ ha₀, ↓reduceIte]
@@ -546,7 +546,7 @@ private lemma exists_standardSimplex_map_eq {α β : Type*} [DecidableEq β]
             exact Finset.sum_eq_zero fun a ha ↦ by
               have hne : f a ≠ b := fun h ↦ hb (h ▸ Finset.mem_image_of_mem _ ha)
               simp [hne]
-    _ = y.1 b := by
+    _ = y.val b := by
           split_ifs with hb
           · rfl
           · exact (Finsupp.notMem_support_iff.mp fun h ↦
@@ -565,11 +565,11 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
   let Q := AbstractSimplicialComplex.orderComplex
     {τ : Finset (Γ.DavisQuotientVertex Λ) // τ ∈ Γ.davisQuotientCubes Λ}
   let sf := Γ.davisQuotientSimplicialMap Λ
-  have hsf_val : ∀ σ, (sf σ).1 = σ.1.image (Γ.davisQuotientProj Λ) := fun σ ↦ by
+  have hsf_val : ∀ σ, (sf σ).val = σ.val.image (Γ.davisQuotientProj Λ) := fun σ ↦ by
     dsimp [sf, davisQuotientSimplicialMap]
     rw [AbstractSimplicialComplex.orderComplexMap_apply]
-    change (by classical exact σ.1.image (Γ.davisQuotientProj Λ)) =
-      σ.1.image (Γ.davisQuotientProj Λ)
+    change (by classical exact σ.val.image (Γ.davisQuotientProj Λ)) =
+      σ.val.image (Γ.davisQuotientProj Λ)
     ext q; simp
   have hsub_of_image_sub : ∀ {σ₁ σ₂ σmax : Finset Γ.RightAngledCoxeterGroup},
       σmax ∈ Γ.davisCubes → σ₁ ⊆ σmax → σ₂ ⊆ σmax →
@@ -579,36 +579,36 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
     have heq := Γ.injOn_davisQuotientProj_davisCube htf hσmax (h1 hx₁) (h2 hy₂) hxy.symm
     exact heq ▸ hy₂
   have hlift_face : ∀ c : SetLike.Face Q,
-      ∃ s : SetLike.Face K, s.1.image sf = c.1 ∧
-        Set.InjOn sf (s.1 : Set _) := by
+      ∃ s : SetLike.Face K, s.val.image sf = c.val ∧
+        Set.InjOn sf (s.val : Set _) := by
     intro c
-    have hc := (AbstractSimplicialComplex.mem_orderComplex_iff).mp c.2
-    obtain ⟨τmax, hτmax, hmax⟩ := c.1.exists_max_image (fun τ ↦ τ.1.card) hc.1
-    have hτmax_le : ∀ τ ∈ c.1, τ ≤ τmax := fun τ hτ ↦
+    have hc := (AbstractSimplicialComplex.mem_orderComplex_iff).mp c.property
+    obtain ⟨τmax, hτmax, hmax⟩ := c.val.exists_max_image (fun τ ↦ τ.val.card) hc.1
+    have hτmax_le : ∀ τ ∈ c.val, τ ≤ τmax := fun τ hτ ↦
       (hc.2.total hτ hτmax).elim id fun hle ↦
         le_of_eq (Subtype.ext (Finset.eq_of_subset_of_card_le hle (hmax τ hτ))).symm
-    obtain ⟨σmax, hσmax, hτmax_eq⟩ := τmax.2
-    have h_lift_elem : ∀ τ ∈ c.1,
-        ∃ σ ∈ Γ.davisCubes, σ ⊆ σmax ∧ σ.image (Γ.davisQuotientProj Λ) = τ.1 := by
+    obtain ⟨σmax, hσmax, hτmax_eq⟩ := τmax.property
+    have h_lift_elem : ∀ τ ∈ c.val,
+        ∃ σ ∈ Γ.davisCubes, σ ⊆ σmax ∧ σ.image (Γ.davisQuotientProj Λ) = τ.val := by
       intro τ hτ
-      obtain ⟨σ₀, hσ₀, hτ_eq⟩ := τ.2
+      obtain ⟨σ₀, hσ₀, hτ_eq⟩ := τ.property
       have hsub : σ₀.image (Γ.davisQuotientProj Λ) ⊆ σmax.image (Γ.davisQuotientProj Λ) := by
-        have h1 : σ₀.image (Γ.davisQuotientProj Λ) = τ.1 := by rw [hτ_eq]
-        have h2 : σmax.image (Γ.davisQuotientProj Λ) = τmax.1 := by rw [hτmax_eq]
+        have h1 : σ₀.image (Γ.davisQuotientProj Λ) = τ.val := by rw [hτ_eq]
+        have h2 : σmax.image (Γ.davisQuotientProj Λ) = τmax.val := by rw [hτmax_eq]
         rw [h1, h2]
         exact hτmax_le τ hτ
       obtain ⟨g, hg, hgsub⟩ := Γ.exists_smul_subset_of_image_subset hnorm hr hσ₀ hσmax hsub
-      refine ⟨σ₀.image (g * ·), (Γ.davisCubeMulOrderIso g ⟨σ₀, hσ₀⟩).2, hgsub, ?_⟩
+      refine ⟨σ₀.image (g * ·), (Γ.davisCubeMulOrderIso g ⟨σ₀, hσ₀⟩).property, hgsub, ?_⟩
       rw [hτ_eq]
       ext q
       simp only [Finset.mem_image]
       exact ⟨fun ⟨_, ⟨x, hx, rfl⟩, hq⟩ ↦ ⟨x, hx, by rw [← hq, Γ.davisQuotientProj_mul_mem Λ hg]⟩,
         fun ⟨x, hx, hq⟩ ↦ ⟨g * x, ⟨x, hx, rfl⟩, by rw [Γ.davisQuotientProj_mul_mem Λ hg, hq]⟩⟩
-    choose lift_σ hlift_mem hlift_sub hlift_img using fun τ : {τ // τ ∈ c.1} ↦
-      h_lift_elem τ.1 τ.2
+    choose lift_σ hlift_mem hlift_sub hlift_img using fun τ : {τ // τ ∈ c.val} ↦
+      h_lift_elem τ.val τ.property
     let sfin : Finset {σ : Finset Γ.RightAngledCoxeterGroup // σ ∈ Γ.davisCubes} :=
-      c.1.attach.image fun τ ↦ ⟨lift_σ τ, hlift_mem τ⟩
-    have hsf_lift : ∀ τ : {τ // τ ∈ c.1}, sf ⟨lift_σ τ, hlift_mem τ⟩ = τ.1 := fun τ ↦
+      c.val.attach.image fun τ ↦ ⟨lift_σ τ, hlift_mem τ⟩
+    have hsf_lift : ∀ τ : {τ // τ ∈ c.val}, sf ⟨lift_σ τ, hlift_mem τ⟩ = τ.val := fun τ ↦
       Subtype.ext ((hsf_val _).trans (hlift_img τ))
     have hsfin_mem : sfin ∈ K := by
       rw [AbstractSimplicialComplex.mem_orderComplex_iff]
@@ -616,7 +616,7 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
       simp only [sfin, Finset.mem_coe, Finset.mem_image, Finset.mem_attach, true_and] at ha hb
       rcases ha with ⟨τ₁, rfl⟩
       rcases hb with ⟨τ₂, rfl⟩
-      rcases hc.2.total τ₁.2 τ₂.2 with h12 | h21
+      rcases hc.2.total τ₁.property τ₂.property with h12 | h21
       · refine Or.inl (hsub_of_image_sub hσmax (hlift_sub τ₁) (hlift_sub τ₂) ?_)
         rw [hlift_img τ₁, hlift_img τ₂]
         exact h12
@@ -629,7 +629,7 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
       constructor
       · rintro ⟨σ, ⟨τ₀, rfl⟩, rfl⟩
         rw [hsf_lift τ₀]
-        exact τ₀.2
+        exact τ₀.property
       · intro hτ
         exact ⟨⟨lift_σ ⟨τ, hτ⟩, hlift_mem ⟨τ, hτ⟩⟩, ⟨⟨τ, hτ⟩, rfl⟩, hsf_lift ⟨τ, hτ⟩⟩
     · intro a ha b hb hab
@@ -645,12 +645,12 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
     intro y
     obtain ⟨s, hs_img, hs_inj⟩ := hlift_face (Q.carrier y)
     obtain ⟨x_std, hx_std⟩ := exists_standardSimplex_map_eq hs_inj hs_img
-      ⟨y.1, AbstractSimplicialComplex.mem_convexHull_carrier Q y⟩
+      ⟨y.val, AbstractSimplicialComplex.mem_convexHull_carrier Q y⟩
     refine ⟨AbstractSimplicialComplex.faceInclusion K s x_std, ?_⟩
     apply Subtype.ext
     rw [davisQuotientRealizationMap, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val]
     have hmap : Finsupp.mapDomain sf (AbstractSimplicialComplex.faceInclusion K s x_std : _ →₀ ℝ) =
-        (AbstractSimplicialComplex.StandardSimplex.map x_std sf).1 := by
+        (AbstractSimplicialComplex.StandardSimplex.map x_std sf).val := by
       rw [AbstractSimplicialComplex.faceInclusion_val,
         AbstractSimplicialComplex.StandardSimplex.map_val]
     exact hmap.trans hx_std
@@ -661,12 +661,12 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
     rw [AbstractSimplicialComplex.isClosed_iff_faceInclusion]
     intro c
     obtain ⟨σ, hσ_img, hσ_inj⟩ := hlift_face c
-    let toFun : AbstractSimplicialComplex.StandardSimplex σ.1 →
-        AbstractSimplicialComplex.StandardSimplex c.1 := fun x ↦
-      ⟨(AbstractSimplicialComplex.StandardSimplex.map x sf).1,
-        hσ_img ▸ (AbstractSimplicialComplex.StandardSimplex.map x sf).2⟩
+    let toFun : AbstractSimplicialComplex.StandardSimplex σ.val →
+        AbstractSimplicialComplex.StandardSimplex c.val := fun x ↦
+      ⟨(AbstractSimplicialComplex.StandardSimplex.map x sf).val,
+        hσ_img ▸ (AbstractSimplicialComplex.StandardSimplex.map x sf).property⟩
     have hcont_val : Continuous
-        (fun y : AbstractSimplicialComplex.StandardSimplex (σ.1.image sf) ↦ (y.1 : _ → ℝ)) :=
+        (fun y : AbstractSimplicialComplex.StandardSimplex (σ.val.image sf) ↦ (y.val : _ → ℝ)) :=
       continuous_induced_dom
     have hcont : Continuous toFun := continuous_induced_rng.mpr
       (hcont_val.comp (AbstractSimplicialComplex.StandardSimplex.continuous_map sf))
@@ -674,32 +674,32 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
       intro x₁ x₂ h
       apply Subtype.ext
       ext a
-      have hv : Finsupp.mapDomain sf x₁.1 = Finsupp.mapDomain sf x₂.1 := by
+      have hv : Finsupp.mapDomain sf x₁.val = Finsupp.mapDomain sf x₂.val := by
         simpa [toFun, AbstractSimplicialComplex.StandardSimplex.map_val] using
           congrArg Subtype.val h
-      by_cases ha : a ∈ σ.1
-      · have h1 := Finsupp.mapDomain_apply' (σ.1 : Set _) x₁.1
+      by_cases ha : a ∈ σ.val
+      · have h1 := Finsupp.mapDomain_apply' (σ.val : Set _) x₁.val
           (AbstractSimplicialComplex.StandardSimplex.support_subset x₁) hσ_inj ha
-        have h2 := Finsupp.mapDomain_apply' (σ.1 : Set _) x₂.1
+        have h2 := Finsupp.mapDomain_apply' (σ.val : Set _) x₂.val
           (AbstractSimplicialComplex.StandardSimplex.support_subset x₂) hσ_inj ha
         rw [← h1, ← h2, hv]
-      · have h1 : a ∉ x₁.1.support := fun hs ↦
+      · have h1 : a ∉ x₁.val.support := fun hs ↦
           ha (AbstractSimplicialComplex.StandardSimplex.support_subset x₁ hs)
-        have h2 : a ∉ x₂.1.support := fun hs ↦
+        have h2 : a ∉ x₂.val.support := fun hs ↦
           ha (AbstractSimplicialComplex.StandardSimplex.support_subset x₂ hs)
         rw [Finsupp.notMem_support_iff.mp h1, Finsupp.notMem_support_iff.mp h2]
     have hsurj_simp : Function.Surjective toFun := fun y ↦ by
       obtain ⟨x, hx⟩ := exists_standardSimplex_map_eq hσ_inj hσ_img y
       exact ⟨x, Subtype.ext hx⟩
-    let e_simp : AbstractSimplicialComplex.StandardSimplex σ.1 ≃ₜ
-        AbstractSimplicialComplex.StandardSimplex c.1 :=
+    let e_simp : AbstractSimplicialComplex.StandardSimplex σ.val ≃ₜ
+        AbstractSimplicialComplex.StandardSimplex c.val :=
       hcont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective toFun ⟨hinj, hsurj_simp⟩)
     have hcomp : (AbstractSimplicialComplex.faceInclusion Q c) ∘ e_simp =
         (Γ.davisQuotientRealizationMap Λ) ∘ (AbstractSimplicialComplex.faceInclusion K σ) := by
       ext x v
       simp only [Function.comp_apply, AbstractSimplicialComplex.faceInclusion_val,
         davisQuotientRealizationMap, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val]
-      change (toFun x).1 v = (Finsupp.mapDomain (Γ.davisQuotientSimplicialMap Λ) x.1) v
+      change (toFun x).val v = (Finsupp.mapDomain (Γ.davisQuotientSimplicialMap Λ) x.val) v
       rw [AbstractSimplicialComplex.StandardSimplex.map_val]
     have hclosed_pre : IsClosed ((AbstractSimplicialComplex.faceInclusion K σ) ⁻¹'
         ((Γ.davisQuotientRealizationMap Λ) ⁻¹' s)) :=
@@ -710,7 +710,7 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
       sf (Γ.davisCubeMulOrderIso g σ) = sf σ := fun g hg σ ↦ by
     apply Subtype.ext
     rw [hsf_val, hsf_val]
-    have hmem : ∀ w, w ∈ (Γ.davisCubeMulOrderIso g σ).1 ↔ ∃ x ∈ σ.1, g * x = w := fun _ ↦
+    have hmem : ∀ w, w ∈ (Γ.davisCubeMulOrderIso g σ).val ↔ ∃ x ∈ σ.val, g * x = w := fun _ ↦
       Finset.mem_image
     ext q
     simp only [Finset.mem_image, hmem]
@@ -723,8 +723,8 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
     apply Subtype.ext
     rw [davisQuotientRealizationMap, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
       PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val]
-    have htrans_val : (Γ.davisComplexTranslate g e).1 =
-        Finsupp.mapDomain (Γ.davisCubeMulOrderIso g) e.1 := by
+    have htrans_val : (Γ.davisComplexTranslate g e).val =
+        Finsupp.mapDomain (Γ.davisCubeMulOrderIso g) e.val := by
       rw [davisComplexTranslate, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
         AbstractSimplicialComplex.coe_orderComplexMap]
       rfl
@@ -738,28 +738,28 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
     intro e₁ e₂
     constructor
     · intro heq
-      have hsup : (e₁.1.support : Finset _).image sf = (e₂.1.support : Finset _).image sf := by
+      have hsup : (e₁.val.support : Finset _).image sf = (e₂.val.support : Finset _).image sf := by
         have h1 := PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap (f := sf) e₁
         have h2 := PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap (f := sf) e₂
-        have hval := congrArg (fun z : Γ.DavisQuotientSpace Λ ↦ z.1.support) heq
-        change ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₁).1.support =
-          ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₂).1.support at hval
+        have hval := congrArg (fun z : Γ.DavisQuotientSpace Λ ↦ z.val.support) heq
+        change ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₁).val.support =
+          ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₂).val.support at hval
         simpa [sf, h1, h2] using hval
       have hs₁ := K.support_mem e₁
       have hs₂ := K.support_mem e₂
       rw [AbstractSimplicialComplex.mem_orderComplex_iff] at hs₁ hs₂
-      obtain ⟨σ₁_max, hσ₁_max, hmax1⟩ := e₁.1.support.exists_max_image (fun σ ↦ σ.1.card) hs₁.1
-      obtain ⟨σ₂_max, hσ₂_max, hmax2⟩ := e₂.1.support.exists_max_image (fun σ ↦ σ.1.card) hs₂.1
-      have hle1 : ∀ σ ∈ e₁.1.support, σ ≤ σ₁_max := fun σ hσ ↦
+      obtain ⟨σ₁_max, hσ₁_max, hmax1⟩ := e₁.val.support.exists_max_image (fun σ ↦ σ.val.card) hs₁.1
+      obtain ⟨σ₂_max, hσ₂_max, hmax2⟩ := e₂.val.support.exists_max_image (fun σ ↦ σ.val.card) hs₂.1
+      have hle1 : ∀ σ ∈ e₁.val.support, σ ≤ σ₁_max := fun σ hσ ↦
         (hs₁.2.total hσ hσ₁_max).elim id fun h ↦
           le_of_eq (Subtype.ext (Finset.eq_of_subset_of_card_le h (hmax1 σ hσ))).symm
-      have hle2 : ∀ σ ∈ e₂.1.support, σ ≤ σ₂_max := fun σ hσ ↦
+      have hle2 : ∀ σ ∈ e₂.val.support, σ ≤ σ₂_max := fun σ hσ ↦
         (hs₂.2.total hσ hσ₂_max).elim id fun h ↦
           le_of_eq (Subtype.ext (Finset.eq_of_subset_of_card_le h (hmax2 σ hσ))).symm
       have hq_eq : sf σ₁_max = sf σ₂_max := by
-        have hmem2 : sf σ₁_max ∈ (e₂.1.support : Finset _).image sf := by
+        have hmem2 : sf σ₁_max ∈ (e₂.val.support : Finset _).image sf := by
           rw [← hsup]; exact Finset.mem_image_of_mem _ hσ₁_max
-        have hmem1 : sf σ₂_max ∈ (e₁.1.support : Finset _).image sf := by
+        have hmem1 : sf σ₂_max ∈ (e₁.val.support : Finset _).image sf := by
           rw [hsup]; exact Finset.mem_image_of_mem _ hσ₂_max
         obtain ⟨σ₂', hσ₂', h2eq⟩ := Finset.mem_image.mp hmem2
         obtain ⟨σ₁', hσ₁', h1eq⟩ := Finset.mem_image.mp hmem1
@@ -769,32 +769,32 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
         have h1le : sf σ₁_max ≤ sf σ₂_max := h2eq ▸ hsf_mono (hle2 σ₂' hσ₂')
         have h2le : sf σ₂_max ≤ sf σ₁_max := h1eq ▸ hsf_mono (hle1 σ₁' hσ₁')
         exact le_antisymm h1le h2le
-      have him_eq : σ₁_max.1.image (Γ.davisQuotientProj Λ) =
-          σ₂_max.1.image (Γ.davisQuotientProj Λ) := by
+      have him_eq : σ₁_max.val.image (Γ.davisQuotientProj Λ) =
+          σ₂_max.val.image (Γ.davisQuotientProj Λ) := by
         rw [← hsf_val σ₁_max, ← hsf_val σ₂_max, hq_eq]
       obtain ⟨g, hg, hgsub⟩ := Γ.exists_smul_subset_of_image_subset hnorm hr
-        σ₂_max.2 σ₁_max.2 him_eq.symm.subset
-      have hcard : σ₂_max.1.card = σ₁_max.1.card := by
+        σ₂_max.property σ₁_max.property him_eq.symm.subset
+      have hcard : σ₂_max.val.card = σ₁_max.val.card := by
         have h1 := Finset.card_image_of_injOn
-          (Γ.injOn_davisQuotientProj_davisCube htf σ₁_max.2)
+          (Γ.injOn_davisQuotientProj_davisCube htf σ₁_max.property)
         have h2 := Finset.card_image_of_injOn
-          (Γ.injOn_davisQuotientProj_davisCube htf σ₂_max.2)
+          (Γ.injOn_davisQuotientProj_davisCube htf σ₂_max.property)
         rw [← h1, ← h2, him_eq]
-      have hgsub_eq : σ₂_max.1.image (fun x ↦ g * x) = σ₁_max.1 :=
+      have hgsub_eq : σ₂_max.val.image (fun x ↦ g * x) = σ₁_max.val :=
         Finset.eq_of_subset_of_card_le hgsub
           (by rw [Finset.card_image_of_injective _ (mul_right_injective g), hcard])
       have hmax_iso : Γ.davisCubeMulOrderIso g σ₂_max = σ₁_max := Subtype.ext hgsub_eq
       let e₂' : Γ.DavisComplexSpace := Γ.davisComplexTranslate g e₂
       have he₂'_eq : Γ.davisQuotientRealizationMap Λ e₁ = Γ.davisQuotientRealizationMap Λ e₂' :=
         heq.trans (hmap_smul g hg e₂).symm
-      have he₂'_sub : ∀ σ ∈ e₂'.1.support, σ ≤ σ₁_max := by
+      have he₂'_sub : ∀ σ ∈ e₂'.val.support, σ ≤ σ₁_max := by
         intro σ hσ
-        have htrans_val : e₂'.1 = Finsupp.mapDomain (Γ.davisCubeMulOrderIso g) e₂.1 := by
-          change (Γ.davisComplexTranslate g e₂).1 = _
+        have htrans_val : e₂'.val = Finsupp.mapDomain (Γ.davisCubeMulOrderIso g) e₂.val := by
+          change (Γ.davisComplexTranslate g e₂).val = _
           rw [davisComplexTranslate, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val,
             AbstractSimplicialComplex.coe_orderComplexMap]
           rfl
-        have hσ_supp : σ ∈ (Finsupp.mapDomain (Γ.davisCubeMulOrderIso g) e₂.1).support :=
+        have hσ_supp : σ ∈ (Finsupp.mapDomain (Γ.davisCubeMulOrderIso g) e₂.val).support :=
           htrans_val ▸ hσ
         have him_supp := Finsupp.mapDomain_support hσ_supp
         rw [Finset.mem_image] at him_supp
@@ -804,25 +804,25 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
         {σ | σ ≤ σ₁_max}
       have hsf_injOn : Set.InjOn sf S_sub := by
         intro a ha b hb hab
-        have him : a.1.image (Γ.davisQuotientProj Λ) = b.1.image (Γ.davisQuotientProj Λ) := by
+        have him : a.val.image (Γ.davisQuotientProj Λ) = b.val.image (Γ.davisQuotientProj Λ) := by
           rw [← hsf_val a, ← hsf_val b, hab]
         exact Subtype.ext (Finset.Subset.antisymm
-          (hsub_of_image_sub σ₁_max.2 ha hb him.subset)
-          (hsub_of_image_sub σ₁_max.2 hb ha him.symm.subset))
+          (hsub_of_image_sub σ₁_max.property ha hb him.subset)
+          (hsub_of_image_sub σ₁_max.property hb ha him.symm.subset))
       refine ⟨⟨g, hg⟩, Subtype.ext ?_⟩
       ext σ
-      change e₂'.1 σ = e₁.1 σ
+      change e₂'.val σ = e₁.val σ
       by_cases hσ : σ ∈ S_sub
-      · have hval : Finsupp.mapDomain sf e₁.1 (sf σ) = Finsupp.mapDomain sf e₂'.1 (sf σ) := by
-          have := congrArg (fun z : Γ.DavisQuotientSpace Λ ↦ z.1 (sf σ)) he₂'_eq
-          change ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₁).1 (sf σ) =
-            ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₂').1 (sf σ) at this
+      · have hval : Finsupp.mapDomain sf e₁.val (sf σ) = Finsupp.mapDomain sf e₂'.val (sf σ) := by
+          have := congrArg (fun z : Γ.DavisQuotientSpace Λ ↦ z.val (sf σ)) he₂'_eq
+          change ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₁).val (sf σ) =
+            ((Γ.davisQuotientSimplicialMap Λ).realizationMap e₂').val (sf σ) at this
           simpa only [sf, PreAbstractSimplicialComplex.SimplicialMap.realizationMap_val] using this
-        rw [Finsupp.mapDomain_apply' S_sub e₁.1 hle1 hsf_injOn hσ,
-          Finsupp.mapDomain_apply' S_sub e₂'.1 he₂'_sub hsf_injOn hσ] at hval
+        rw [Finsupp.mapDomain_apply' S_sub e₁.val hle1 hsf_injOn hσ,
+          Finsupp.mapDomain_apply' S_sub e₂'.val he₂'_sub hsf_injOn hσ] at hval
         exact hval.symm
-      · have h1 : σ ∉ e₁.1.support := fun hs ↦ hσ (hle1 σ hs)
-        have h2 : σ ∉ e₂'.1.support := fun hs ↦ hσ (he₂'_sub σ hs)
+      · have h1 : σ ∉ e₁.val.support := fun hs ↦ hσ (hle1 σ hs)
+        have h2 : σ ∉ e₂'.val.support := fun hs ↦ hσ (he₂'_sub σ hs)
         rw [Finsupp.notMem_support_iff.mp h2, Finsupp.notMem_support_iff.mp h1]
     · rintro ⟨⟨g, hg⟩, rfl⟩
       change Γ.davisQuotientRealizationMap Λ (Γ.davisComplexTranslate g e₂) =
@@ -831,35 +831,35 @@ theorem isQuotientCoveringMap_davisQuotient [Finite V] {Λ : Subgroup Γ.RightAn
   refine ⟨hquot, ?_, hfib, fun e ↦ ?_⟩
   · infer_instance
   · obtain ⟨σ₀, hσ₀⟩ := ((AbstractSimplicialComplex.mem_orderComplex_iff).mp (K.support_mem e)).1
-    have hσ₀_pos : 0 < e.1 σ₀ := by
+    have hσ₀_pos : 0 < e.val σ₀ := by
       simpa only [Finsupp.mem_support_iff, lt_iff_le_and_ne] using
         ⟨AbstractSimplicialComplex.Realization.nonneg K e σ₀,
           ne_comm.mp (Finsupp.mem_support_iff.mp hσ₀)⟩
-    let U : Set Γ.DavisComplexSpace := {y | 0 < y.1 σ₀}
+    let U : Set Γ.DavisComplexSpace := {y | 0 < y.val σ₀}
     have hUopen : IsOpen U := isOpen_Ioi.preimage
       ((continuous_apply σ₀).comp (AbstractSimplicialComplex.continuous_realization_coe K))
     refine ⟨U, hUopen.mem_nhds hσ₀_pos, fun ⟨g, hg⟩ ⟨_, ⟨y, hy, rfl⟩, hgy⟩ ↦ ?_⟩
-    have hgy_pos : 0 < ((⟨g, hg⟩ : Λ) • y).1 σ₀ := hgy
-    have hy_sup : (Γ.davisCubeMulOrderIso g).symm σ₀ ∈ y.1.support := by
+    have hgy_pos : 0 < ((⟨g, hg⟩ : Λ) • y).val σ₀ := hgy
+    have hy_sup : (Γ.davisCubeMulOrderIso g).symm σ₀ ∈ y.val.support := by
       rw [Finsupp.mem_support_iff]
       intro h0
-      change 0 < (Γ.davisComplexTranslate g y).1 σ₀ at hgy_pos
+      change 0 < (Γ.davisComplexTranslate g y).val σ₀ at hgy_pos
       rw [davisComplexTranslate_val, h0] at hgy_pos
       exact lt_irrefl 0 hgy_pos
-    have hσ₀_sup : σ₀ ∈ y.1.support := Finsupp.mem_support_iff.mpr (ne_of_gt hy)
+    have hσ₀_sup : σ₀ ∈ y.val.support := Finsupp.mem_support_iff.mpr (ne_of_gt hy)
     have hchain := (AbstractSimplicialComplex.mem_orderComplex_iff.mp (K.support_mem y)).2
-    have hcard : ((Γ.davisCubeMulOrderIso g).symm σ₀).1.card = σ₀.1.card :=
-      Finset.card_image_of_injective σ₀.1 (mul_right_injective g⁻¹)
+    have hcard : ((Γ.davisCubeMulOrderIso g).symm σ₀).val.card = σ₀.val.card :=
+      Finset.card_image_of_injective σ₀.val (mul_right_injective g⁻¹)
     have hsub_eq : (Γ.davisCubeMulOrderIso g).symm σ₀ = σ₀ := by
       rcases hchain.total hy_sup hσ₀_sup with hle | hle
       · exact Subtype.ext (Finset.eq_of_subset_of_card_le hle hcard.ge)
       · exact Subtype.ext (Finset.eq_of_subset_of_card_le hle hcard.le).symm
-    obtain ⟨w, hw⟩ := Γ.nonempty_of_mem_davisCubes σ₀.2
-    have hw_mem : g⁻¹ * w ∈ σ₀.1 := by
+    obtain ⟨w, hw⟩ := Γ.nonempty_of_mem_davisCubes σ₀.property
+    have hw_mem : g⁻¹ * w ∈ σ₀.val := by
       rw [← hsub_eq]
       exact Finset.mem_image_of_mem _ hw
     have hg1 : g = 1 := by
-      have := Γ.injOn_davisQuotientProj_davisCube htf σ₀.2 hw_mem hw
+      have := Γ.injOn_davisQuotientProj_davisCube htf σ₀.property hw_mem hw
         (Γ.davisQuotientProj_mul_mem Λ (Subgroup.inv_mem _ hg) w)
       exact inv_eq_one.mp (mul_right_cancel (this.trans (one_mul w).symm))
     exact Subtype.ext hg1

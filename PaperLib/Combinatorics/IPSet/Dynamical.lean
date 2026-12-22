@@ -53,6 +53,11 @@ self-shift property of dynamical `IP*`-sets:
   `Set.IsDynamicalIPStar.isInjMulIPStar`, `Set.not_isDynamicalIPStar_empty`.
 - `Set.IsDynamicalIPStar.exists_subset_forall_leftPreimageSet`,
   `Set.IsDynamicalIPStar.isDynamicalIPStar_setOf_leftPreimageSet`.
+
+## References
+
+* Pintu Debnath, Sayan Goswami, *Combined exponential patterns in multiplicative $IP^{\star}$
+  sets*, arXiv:2310.18873 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -15,7 +15,7 @@ For fractional order `s ∈ (0, 1)`, this module defines the one-dimensional Mar
 `FractionalHeat.marchaudTail` and the Beta-normalized Abel tail weight `FractionalHeat.abelWeight`
 and proves the exact one-dimensional Marchaud--Abel representation identity
 `FractionalHeat.marchaud_abel_representation`: for every bounded globally Lipschitz function
-`g : ℝ → ℝ` on `[0, ∞)` and any truncation horizon `R > 0`,
+`g: ℝ → ℝ` on `[0, ∞)` and any truncation horizon `R > 0`,
 \[
   g(0)
   = \int_R^\infty w_{s, R}(\tau) g(\tau)\,d\tau
@@ -50,15 +50,20 @@ bounds for `abelWeight`, linearity/difference preservation, and global uniform b
   L. Caffarelli & L. Silvestre, in *Advances in Analysis: The Legacy of Elias M. Stein*,
   Princeton Mathematical Series, vol. 50, Princeton University Press, Princeton, NJ, 2014,
   63--83.
-* `\label{def:marchaud-abel-operators}`: `FractionalHeat.marchaudTail`,
+* `FractionalHeat.marchaudTail`,
   `FractionalHeat.abelWeight`.
-* `\label{prop:marchaud-abel-weight}`: `FractionalHeat.abelWeight_pos`,
+* `FractionalHeat.abelWeight_pos`,
   `FractionalHeat.abelWeight_nonneg`, `FractionalHeat.abelWeight_antitone`,
   `FractionalHeat.integrableOn_abelWeight`, `FractionalHeat.integral_abelWeight_eq_one`,
   `FractionalHeat.integral_abelWeight_Ioo_le`.
-* `\label{lem:marchaud-tail-bounds}`: `FractionalHeat.marchaudTail_sub`,
+* `FractionalHeat.marchaudTail_sub`,
   `FractionalHeat.abs_marchaudTail_le`.
-* `\label{thm:marchaud-abel-representation}`: `FractionalHeat.marchaud_abel_representation`.
+* `FractionalHeat.marchaud_abel_representation`.
+
+## References
+
+* Wenxiong Chen, Lingwei Ma, *Gibbons' conjecture for entire solutions of master equations*,
+  arXiv:2304.07888 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

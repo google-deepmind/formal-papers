@@ -45,6 +45,11 @@ Rising Sun Lemma:
   integrability for $\alpha \|f\|_{\mathrm{BLO}(I_0), \mathbb{R}} < \log 2$.
 * `MeasureTheory.indicator_Ioo_zero_half_blo_johnNirenberg_witness`: concrete non-constant witness
   on $(0, 1)$ simultaneously instantiating the decay and exponential-integrability bounds.
+
+## References
+
+* Chao Zhang, *Sharp constants in the one-sided John-Nirenberg inequality for functions of
+  bounded lower oscillation*, arXiv:2608.10892 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -121,18 +126,19 @@ private lemma exists_stopping_subintervals_step {I₀ J : Set ℝ}
   have hvol_le : volume (⋃₀ S) ≤ (2⁻¹ : ℝ≥0∞) * volume J := by
     have : Countable ↥S := hS_count.to_subtype
     have hdisj_sub : Pairwise (Disjoint on (Subtype.val : ↥S → Set ℝ)) :=
-      fun j₁ j₂ hne ↦ hS_disj j₁.2 j₂.2 (Subtype.coe_ne_coe.mpr hne)
+      fun j₁ j₂ hne ↦ hS_disj j₁.property j₂.property (Subtype.coe_ne_coe.mpr hne)
     obtain ⟨_, htsum_le⟩ := summable_and_mul_tsum_volumeReal_le_of_disjoint_setAverage
       hJ hg_int (ae_of_all _ fun _ ↦ le_max_left 0 _) (by linarith : 0 < 2 * B) hdisj_sub
-      (fun j ↦ ⟨(hS_props j.1 j.2).1, (hS_props j.1 j.2).2.1, (hS_props j.1 j.2).2.2.2⟩)
+      (fun j ↦ ⟨(hS_props j.val j.property).1, (hS_props j.val j.property).2.1,
+        (hS_props j.val j.property).2.2.2⟩)
     have hint_g_le : ∫ x in J, g x ≤ B * volume.real J := by
       rw [setIntegral_eq_volumeReal_mul_setAverage' hJ g, mul_comm]
       exact mul_le_mul_of_nonneg_right hg_avg_le hJ.volumeReal_pos.le
     have hU_sub_J : ⋃₀ S ⊆ J := sUnion_subset fun L hL ↦ (hS_props L hL).2.1
     have hU_lt_top : volume (⋃₀ S) < ∞ := (measure_mono hU_sub_J).trans_lt hJ.volume_lt_top
-    have hvol_real_eq : volume.real (⋃₀ S) = ∑' j : ↥S, volume.real j.1 := by
+    have hvol_real_eq : volume.real (⋃₀ S) = ∑' j : ↥S, volume.real j.val := by
       rw [sUnion_eq_iUnion]
-      exact volumeReal_iUnion_eq_tsum' (fun j ↦ (hS_props j.1 j.2).2.2.1.measurableSet)
+      exact volumeReal_iUnion_eq_tsum' (fun j ↦ (hS_props j.val j.property).2.2.1.measurableSet)
         hdisj_sub (sUnion_eq_iUnion ▸ hU_lt_top)
     have hreal_le : volume.real (⋃₀ S) ≤ 2⁻¹ * volume.real J := by
       have hmul : (2 * B) * volume.real (⋃₀ S) ≤ B * volume.real J := by
@@ -177,19 +183,19 @@ private lemma exists_iterated_risingSun_family {I₀ : Set ℝ} (hI₀ : IsBound
     let c : ℝ := m₀ + ((m : ℝ) + 1) * B
     have hstep : ∀ j : ↥F, ∃ S : Set (Set ℝ),
         S.Countable ∧ S.PairwiseDisjoint id ∧
-        (∀ L ∈ S, IsBoundedInterval L ∧ L ⊆ j.1 ∧ IsOpen L ∧
+        (∀ L ∈ S, IsBoundedInterval L ∧ L ⊆ j.val ∧ IsOpen L ∧
           (⨍ x in L, f x) = c + 2 * B ∧
           c + B ≤ essInf f (volume.restrict L)) ∧
-        volume (⋃₀ S) ≤ (2⁻¹ : ℝ≥0∞) * volume j.1 ∧
-        (∀ᵐ x ∂volume.restrict (j.1 \ ⋃₀ S), f x ≤ c + 2 * B) :=
-      fun j ↦ exists_stopping_subintervals_step hf hpos (hF_props j.1 j.2).2.1
-        (hF_props j.1 j.2).1 (hF_props j.1 j.2).2.2.2.2
-        (by dsimp only [c]; linarith [(hF_props j.1 j.2).2.2.2.1])
+        volume (⋃₀ S) ≤ (2⁻¹ : ℝ≥0∞) * volume j.val ∧
+        (∀ᵐ x ∂volume.restrict (j.val \ ⋃₀ S), f x ≤ c + 2 * B) :=
+      fun j ↦ exists_stopping_subintervals_step hf hpos (hF_props j.val j.property).2.1
+        (hF_props j.val j.property).1 (hF_props j.val j.property).2.2.2.2
+        (by dsimp only [c]; linarith [(hF_props j.val j.property).2.2.2.1])
     choose S hS using hstep
     let F' : Set (Set ℝ) := ⋃ j : ↥F, S j
     have hF'_count : F'.Countable := Set.countable_iUnion fun j ↦ (hS j).1
     have hdisj_F_sub : Pairwise (Disjoint on (Subtype.val : ↥F → Set ℝ)) :=
-      fun j₁ j₂ hne ↦ hF_disj j₁.2 j₂.2 (Subtype.coe_ne_coe.mpr hne)
+      fun j₁ j₂ hne ↦ hF_disj j₁.property j₂.property (Subtype.coe_ne_coe.mpr hne)
     have hF'_disj : F'.PairwiseDisjoint id := by
       rintro L₁ hL₁ L₂ hL₂ hne
       obtain ⟨j₁, hj₁⟩ := mem_iUnion.mp hL₁
@@ -205,7 +211,7 @@ private lemma exists_iterated_risingSun_family {I₀ : Set ℝ} (hI₀ : IsBound
       intro L hL
       obtain ⟨j, hj⟩ := mem_iUnion.mp hL
       obtain ⟨hLI, hLsub_j, hLopen, hLavg, hLess⟩ := (hS j).2.2.1 L hj
-      refine ⟨hLI, hLsub_j.trans (hF_props j.1 j.2).2.1, hLopen, ?_, ?_⟩
+      refine ⟨hLI, hLsub_j.trans (hF_props j.val j.property).2.1, hLopen, ?_, ?_⟩
       · dsimp only [c] at hLavg
         push_cast
         linarith
@@ -216,27 +222,27 @@ private lemma exists_iterated_risingSun_family {I₀ : Set ℝ} (hI₀ : IsBound
       ext x
       simp only [mem_sUnion, F', mem_iUnion]
       exact ⟨fun ⟨t, ⟨j, ht⟩, hx⟩ ↦ ⟨j, t, ht, hx⟩, fun ⟨j, t, ht, hx⟩ ↦ ⟨t, ⟨j, ht⟩, hx⟩⟩
-    have hUS_sub : ∀ j : ↥F, ⋃₀ (S j) ⊆ j.1 :=
+    have hUS_sub : ∀ j : ↥F, ⋃₀ (S j) ⊆ j.val :=
       fun j ↦ sUnion_subset fun L hL ↦ ((hS j).2.2.1 L hL).2.1
     have hUS_meas : ∀ j : ↥F, MeasurableSet (⋃₀ (S j)) :=
       fun j ↦ (isOpen_sUnion fun L hL ↦ ((hS j).2.2.1 L hL).2.2.1).measurableSet
     have hUS_disj : Pairwise (Disjoint on fun j : ↥F ↦ ⋃₀ (S j)) :=
       fun j₁ j₂ hne ↦ Disjoint.mono (hUS_sub j₁) (hUS_sub j₂) (hdisj_F_sub hne)
-    have hF_meas : ∀ j : ↥F, MeasurableSet j.1 :=
-      fun j ↦ (hF_props j.1 j.2).2.2.1.measurableSet
+    have hF_meas : ∀ j : ↥F, MeasurableSet j.val :=
+      fun j ↦ (hF_props j.val j.property).2.2.1.measurableSet
     have hF'_vol : volume (⋃₀ F') ≤ (2⁻¹ : ℝ≥0∞) ^ (m + 1 + 1) * volume I₀ := by
       calc volume (⋃₀ F')
         _ = volume (⋃ j : ↥F, ⋃₀ (S j)) := by rw [hsUnion_F']
         _ = ∑' j : ↥F, volume (⋃₀ (S j)) := measure_iUnion hUS_disj hUS_meas
-        _ ≤ ∑' j : ↥F, (2⁻¹ : ℝ≥0∞) * volume j.1 := tsum_le_tsum fun j ↦ (hS j).2.2.2.1
-        _ = (2⁻¹ : ℝ≥0∞) * ∑' j : ↥F, volume j.1 := ENNReal.tsum_mul_left
+        _ ≤ ∑' j : ↥F, (2⁻¹ : ℝ≥0∞) * volume j.val := tsum_le_tsum fun j ↦ (hS j).2.2.2.1
+        _ = (2⁻¹ : ℝ≥0∞) * ∑' j : ↥F, volume j.val := ENNReal.tsum_mul_left
         _ = (2⁻¹ : ℝ≥0∞) * volume (⋃₀ F) := by
             rw [sUnion_eq_iUnion, measure_iUnion hdisj_F_sub hF_meas]
         _ ≤ (2⁻¹ : ℝ≥0∞) * ((2⁻¹ : ℝ≥0∞) ^ (m + 1) * volume I₀) :=
             mul_le_mul_of_nonneg_left hF_vol bot_le
         _ = (2⁻¹ : ℝ≥0∞) ^ (m + 1 + 1) * volume I₀ := by
             rw [pow_succ' (2⁻¹ : ℝ≥0∞) (m + 1), mul_assoc]
-    let D : Option ↥F → Set ℝ := fun o ↦ Option.casesOn o (I₀ \ ⋃₀ F) fun j ↦ j.1 \ ⋃₀ (S j)
+    let D : Option ↥F → Set ℝ := fun o ↦ Option.casesOn o (I₀ \ ⋃₀ F) fun j ↦ j.val \ ⋃₀ (S j)
     have hdiff_sub : I₀ \ ⋃₀ F' ⊆ ⋃ o : Option ↥F, D o := by
       intro x hx
       by_cases hxF : x ∈ ⋃₀ F
@@ -364,7 +370,7 @@ theorem volumeReal_gt_blo_le_four_mul_exp {I₀ : Set ℝ} (hI₀ : IsBoundedInt
     have hpow_le_exp : (2 : ℝ)⁻¹ ^ (m + 2) ≤ Real.exp (-(Real.log 2 / B) * t) := by
       have hinv2 : (2 : ℝ)⁻¹ = Real.exp (-Real.log 2) := by
         rw [Real.exp_neg, Real.exp_log zero_lt_two]
-      rw [hinv2, ← Real.exp_nat_mul]
+      rw [hinv2, ← Real.exp_natCast_mul]
       refine Real.exp_le_exp.mpr ?_
       have hrew : -(Real.log 2 / B) * t = -(t / B) * Real.log 2 := by
         field_simp [hpos.ne']

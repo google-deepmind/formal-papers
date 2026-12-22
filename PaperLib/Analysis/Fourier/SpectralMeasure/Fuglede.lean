@@ -45,6 +45,11 @@ Foundations for Fuglede's spectral-set conjecture on `EuclideanSpace ℝ (Fin d)
   `fugledeConjecture_iff_isSpectralSet`, `fugledeConjecture_iff_isSpectralMeasure`,
   `fugledeConjecture_zero`, `isSpectralSet_iff_isTranslationalTile_of_fugledeConjecture`,
   `isSpectralMeasure_iff_isTranslationalTile_of_fugledeConjecture`
+
+## References
+
+* Tao Zhang, *Fuglede's conjecture holds in $\mathbb{Z}_{p}\times\mathbb{Z}_{p^{n}}$*,
+  arXiv:2109.08400 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,13 +126,13 @@ theorem isTranslationalTile_iff_exists_ae_unique {Ω : Set (EuclideanSpace ℝ (
       measure_mono_null (t := {x | ¬ ∃! t, t ∈ T ∧ x ∈ t +ᵥ Ω})
         (fun x ⟨_, hnot⟩ ⟨t, ⟨ht, hxt⟩, _⟩ ↦ hnot (Set.mem_iUnion₂.mpr ⟨t, ht, hxt⟩)) hbad
     have hpa : Pairwise (AEDisjoint (volume : Measure (EuclideanSpace ℝ (Fin d))) on
-        fun t : T ↦ t.1 +ᵥ Ω) :=
-      fun t₁ t₂ hne ↦ hdisj t₁.1 t₁.2 t₂.1 t₂.2 fun hv ↦ hne (Subtype.ext hv)
+        fun t : T ↦ t.val +ᵥ Ω) :=
+      fun t₁ t₂ hne ↦ hdisj t₁.val t₁.property t₂.val t₂.property fun hv ↦ hne (Subtype.ext hv)
     have : Countable T := Set.countable_univ_iff.mp <| by
-      rw [show (Set.univ : Set T) = {t : T | 0 < volume (t.1 +ᵥ Ω)} by
+      rw [show (Set.univ : Set T) = {t : T | 0 < volume (t.val +ᵥ Ω)} by
         ext t; simp [measure_vadd, hpos]]
       exact Measure.countable_meas_pos_of_disjoint_iUnion₀
-        (fun t : T ↦ (hmeas.const_vadd t.1).nullMeasurableSet) hpa
+        (fun t : T ↦ (hmeas.const_vadd t.val).nullMeasurableSet) hpa
     exact ⟨T, Set.to_countable T, hdisj, hcov⟩
 
 private lemma vadd_ae_eq_vadd {Ω Ω' : Set (EuclideanSpace ℝ (Fin d))}
@@ -197,7 +202,7 @@ theorem isTranslationalTile_of_isAddFundamentalDomain
       fun t₁ ht₁ t₂ ht₂ hne ↦ hfund.aedisjoint (show (⟨t₁, ht₁⟩ : G) ≠ ⟨t₂, ht₂⟩ from
         fun heq ↦ hne (congrArg Subtype.val heq)), ?_⟩
   refine measure_mono_null ?_ (mem_ae_iff.mp hfund.ae_covers)
-  rintro x ⟨_, hnot⟩ ⟨g, hgx⟩; apply hnot; refine Set.mem_iUnion₂.mpr ⟨(-g : G), (-g).2, ?_⟩
+  rintro x ⟨_, hnot⟩ ⟨g, hgx⟩; apply hnot; refine Set.mem_iUnion₂.mpr ⟨(-g : G), (-g).property, ?_⟩
   change (g : EuclideanSpace ℝ (Fin d)) + x ∈ Ω at hgx
   simpa [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add] using hgx
 
@@ -341,14 +346,14 @@ private lemma tsum_norm_boxInt_unit_sq (a ξ : ℝ) :
   let f : ℝ → ℂ := fun t ↦ Complex.exp (-(2 * Real.pi * ξ * t : ℝ) * Complex.I)
   have hfn : ∀ t : ℝ, ‖f t‖ = 1 := fun t ↦ by
     dsimp only [f]; rw [← Complex.ofReal_neg, Complex.norm_exp_ofReal_mul_I]
-  have htsum := tsum_sq_fourierCoeffOn hab (MemLp.of_bound
+  have htsum := AddCircle.tsum_sq_fourierCoeffOn hab (MemLp.of_bound
     (Continuous.aestronglyMeasurable (by fun_prop)) 1 (Eventually.of_forall fun t ↦ (hfn t).le))
   rw [show (a + 1 - a)⁻¹ • ∫ t in a..a + 1, ‖f t‖ ^ 2 = 1 by simp [hfn]] at htsum
   conv_rhs => rw [← htsum]
   refine tsum_congr fun n ↦ congrArg (‖·‖ ^ 2) ?_
-  rw [boxInt, fourierCoeffOn_eq_integral, show a + 1 - a = 1 by ring, div_one, one_smul]
+  rw [boxInt, AddCircle.fourierCoeffOn_eq_integral, show a + 1 - a = 1 by ring, div_one, one_smul]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  rw [fourier_coe_apply, smul_eq_mul]; dsimp only [f]
+  rw [AddCircle.fourier_coe_apply, smul_eq_mul]; dsimp only [f]
   rw [← Complex.exp_add]; congr 1; push_cast; ring
 
 private lemma ennreal_tsum_pi_prod {n : ℕ} (f : Fin n → ℤ → ℝ≥0∞) :
@@ -376,7 +381,7 @@ theorem isSpectralPair_restrict_pi_unit_Ico (a : Fin d → ℝ) :
   let e := Equiv.ofInjective _ (zLatticeVec_injective d)
   rw [← e.tsum_eq]
   let g : Fin d → ℤ → ℝ := fun i n ↦ ‖boxInt (a i) (a i + 1) (ξ i + n)‖ ^ 2
-  rw [tsum_congr fun k : Fin d → ℤ ↦ show ‖fourierMeasure (volume.restrict S) (ξ + (e k).1)‖ ^ 2 =
+  rw [tsum_congr fun k : Fin d → ℤ ↦ show ‖fourierMeasure (volume.restrict S) (ξ + (e k).val)‖ ^ 2 =
       ∏ i : Fin d, g i (k i) by
     change ‖fourierMeasure (volume.restrict S) (ξ + zLatticeVec k)‖ ^ 2 = _
     rw [fourierMeasure_restrict_pi_Ico a (fun i ↦ a i + 1) (fun i ↦ by linarith),
@@ -622,7 +627,7 @@ private lemma add_boxInt_ne_zero {u : ℝ} (hu : ∀ k : ℤ, u ≠ k) :
   let z : ℂ := Complex.exp c
   have hpow : ∀ n : ℕ, Complex.exp (-(2 * Real.pi * u * (n : ℝ) : ℝ) * Complex.I) = z ^ n :=
     fun n ↦ by rw [show (-(2 * Real.pi * u * (n : ℝ) : ℝ) * Complex.I) = (n : ℂ) * c by
-      dsimp only [c]; push_cast; ring, Complex.exp_nat_mul]
+      dsimp only [c]; push_cast; ring, Complex.exp_natCast_mul]
   rw [show (Complex.exp (-(2 * Real.pi * u * 1 : ℝ) * Complex.I) -
       Complex.exp (-(2 * Real.pi * u * 0 : ℝ) * Complex.I)) +
       (Complex.exp (-(2 * Real.pi * u * 4 : ℝ) * Complex.I) -
@@ -700,7 +705,7 @@ private lemma not_isSpectralSet_gappedSlab (d : ℕ) [NeZero d] :
       exact boxInt_eq_zero_of_mul_int h2k
         ⟨1 + 2 * k, by push_cast; ring⟩ ⟨2 + 4 * k, by push_cast; ring⟩
     dsimp only [μ]; rw [fourierMeasure_normalized_gappedSlab, hν_f, hint24, add_zero, mul_assoc]
-  have horth_ν : Orthonormal ℂ (fun l : Λ' ↦ expCharLp ν l.1) := by
+  have horth_ν : Orthonormal ℂ (fun l : Λ' ↦ expCharLp ν l.val) := by
     rw [orthonormal_expCharLp_iff]; intro l₁ hl₁ l₂ hl₂ hne
     obtain ⟨k₁, hk₁⟩ := hΛ'_int l₁ hl₁; obtain ⟨k₂, hk₂⟩ := hΛ'_int l₂ hl₂
     by_cases hk : k₁ = k₂
@@ -721,12 +726,13 @@ private lemma not_isSpectralSet_gappedSlab (d : ℕ) [NeZero d] :
   have hsum_eq : spectralSum μ Λ ξ₀ = spectralSum μ Λ' ξ₀ := by
     rw [spectralSum_def, spectralSum_def]
     exact (Function.Injective.tsum_eq (Set.inclusion_injective hsub)
-      (f := fun l : Λ ↦ ‖fourierMeasure μ (ξ₀ + l.1)‖ ^ 2) fun l hsupp ↦
-        ⟨⟨l.1, l.2, fun h0 ↦ hsupp (by dsimp only; rw [h0, norm_zero]; norm_num)⟩, rfl⟩).symm
+      (f := fun l : Λ ↦ ‖fourierMeasure μ (ξ₀ + l.val)‖ ^ 2) fun l hsupp ↦
+        ⟨⟨l.val, l.property, fun h0 ↦ hsupp
+            (by dsimp only; rw [h0, norm_zero]; norm_num)⟩, rfl⟩).symm
   have hscale : spectralSum μ Λ' ξ₀ = (1 / 9 : ℝ) * spectralSum ν Λ' ξ₀ := by
     rw [spectralSum_def, spectralSum_def, ← tsum_mul_left]
     exact tsum_congr fun l ↦ by
-      rw [hμ_eq_third_ν l.1 l.2, norm_mul, show ‖(3 : ℂ)⁻¹‖ = (3 : ℝ)⁻¹ by norm_num]; ring
+      rw [hμ_eq_third_ν l.val l.property, norm_mul, show ‖(3 : ℂ)⁻¹‖ = (3 : ℝ)⁻¹ by norm_num]; ring
   linarith [spectralSum_le_one_of_orthonormal horth_ν ξ₀]
 
 /-- Combined negative witness: in every positive dimension $d \ge 1$, there exists a Borel set
@@ -812,7 +818,7 @@ the only subset of positive volume is the full singleton space `unitCubeIcc 0`. 
 @[simp] theorem fugledeConjecture_zero : FugledeConjecture 0 := by
   intro Ω _ hpos _
   have huniv : Ω = unitCubeIcc 0 := by
-    obtain ⟨x, hx⟩ := (Set.nonempty_iff_ne_empty (s := Ω)).mpr fun h ↦ by
+    obtain ⟨x, hx⟩ := (Set.ne_empty_iff_nonempty (s := Ω)).mp fun h ↦ by
       rw [h, measure_empty] at hpos; exact lt_irrefl _ hpos
     ext y; simp only [mem_unitCubeIcc_iff, IsEmpty.forall_iff, iff_true]
     exact Subsingleton.elim x y ▸ hx

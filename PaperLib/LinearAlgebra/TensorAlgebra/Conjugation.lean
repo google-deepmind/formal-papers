@@ -402,7 +402,7 @@ theorem algebraMapInv_reverse (x : TensorAlgebra R M) :
 /-- `TensorAlgebra.reverse` is an involution on `TensorAlgebra R M`. -/
 theorem reverse_involutive :
     Function.Involutive (reverse : TensorAlgebra R M → TensorAlgebra R M) :=
-  AlgHom.congr_fun reverseOpEquiv.symm_comp
+  reverseOpEquiv.left_inv
 
 /-- Composing `TensorAlgebra.reverse` with itself yields `LinearMap.id`. -/
 @[simp]
@@ -468,7 +468,7 @@ theorem tensorPowerProjection_reverse (n : ℕ) (x : TensorAlgebra R M) :
         (PiTensorProduct.reindex R (fun _ ↦ M) Fin.revPerm).toLinearMap ∘ₗ
           tensorPowerProjection n := by
     refine linearMap_ext_tprod fun d m ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, reverse_tprod,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, reverse_tprod,
       tensorPowerProjection_tprod]
     split_ifs with h
     · subst d
@@ -786,7 +786,7 @@ theorem algebraMapInv_antipode (x : TensorAlgebra R M) :
 /-- `TensorAlgebra.antipode` is an involution on `TensorAlgebra R M`. -/
 theorem antipode_involutive :
     Function.Involutive (antipode : TensorAlgebra R M → TensorAlgebra R M) :=
-  AlgHom.congr_fun antipodeOpEquiv.symm_comp
+  antipodeOpEquiv.left_inv
 
 /-- Composing `TensorAlgebra.antipode` with itself yields `LinearMap.id`. -/
 @[simp]

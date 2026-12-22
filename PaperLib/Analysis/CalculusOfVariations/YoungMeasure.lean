@@ -24,30 +24,26 @@ This module develops parameterized probability Young measures, Carathéodory int
 Jensen relaxation inequalities, and oscillating Rademacher square-wave Young-measure generation in
 the calculus of variations:
 
-1. **Young measures and Markov kernels (`\label{def:cov-young-measure}`,
-   `\label{prop:cov-young-pairing-caratheodory}`)**: defines `MeasureTheory.IsYoungMeasure`,
-   packages Markov kernels (`IsYoungMeasure.toKernel`, `IsYoungMeasure.isMarkovKernel_toKernel`),
-   and proves closure under constants, Dirac families, and convex combinations
+1. **Young measures and Markov kernels**: defines `MeasureTheory.IsYoungMeasure`, packages Markov
+   kernels (`IsYoungMeasure.toKernel`, `IsYoungMeasure.isMarkovKernel_toKernel`), and proves
+   closure under constants, Dirac families, and convex combinations
    (`IsYoungMeasure.smul_add_smul`, `isYoungMeasure_convexComb` via
    `TauCeti.MeasureTheory.isProbabilityMeasure_smul_add_smul` and
    `MeasureTheory.ProbabilityMeasure.convexComb`), plus `not_isYoungMeasure_zero`.
-2. **Duality pairing and Carathéodory integrands (`\label{def:cov-young-measure}`,
-   `\label{prop:cov-young-pairing-caratheodory}`)**: defines `MeasureTheory.youngPairing`
+2. **Duality pairing and Carathéodory integrands**: defines `MeasureTheory.youngPairing`
    (bilinearity, `youngPairing_convexComb`, bounds on `E →ᵇ ℝ` and `C₀(E, ℝ)`,
    `IsYoungMeasure.stronglyMeasurable_youngPairing`) and `MeasureTheory.IsCaratheodoryIntegrand`
    (algebraic closure, general Nemytskii measurability
    `IsCaratheodoryIntegrand.aestronglyMeasurable_comp_of_forall` via
    `MeasureTheory.AEStronglyMeasurable.apply_of_forall_of_continuousAt`, and metrizable uncurrying
    and pairing measurability `IsYoungMeasure.stronglyMeasurable_youngPairing_caratheodory`).
-3. **Barycenters and Jensen relaxation (`\label{def:cov-barycenter}`,
-   `\label{thm:cov-barycenter-jensen-relaxation}`)**: defines `MeasureTheory.measureBarycenter`,
-   proves `measureBarycenter_convexComb`, `eq_dirac_iff_youngPairing_norm_sub_eq_zero`,
+3. **Barycenters and Jensen relaxation**: defines `MeasureTheory.measureBarycenter`, proves
+   `measureBarycenter_convexComb`, `eq_dirac_iff_youngPairing_norm_sub_eq_zero`,
    `ConvexOn.apply_measureBarycenter_le_youngPairing`, and
    `integral_apply_measureBarycenter_le_integral_youngPairing`.
-4. **Rademacher oscillation and two-point Young measure
-   (`\label{thm:cov-rademacher-young-measure}`)**: constructs `MeasureTheory.symTwoPointMeasure`
-   and `MeasureTheory.rademacherWave`, proving strict Jensen gap,
-   `rademacherWave_add_half_period`, `tendsto_integral_mul_rademacherWave_zero` (via
+4. **Rademacher oscillation and two-point Young measure**: constructs
+   `MeasureTheory.symTwoPointMeasure` and `MeasureTheory.rademacherWave`, proving strict Jensen
+   gap, `rademacherWave_add_half_period`, `tendsto_integral_mul_rademacherWave_zero` (via
    `MeasureTheory.Integrable.tendsto_integral_norm_translate_sub`), and
    `tendsto_integral_mul_comp_rademacherWave`.
 
@@ -73,9 +69,14 @@ the calculus of variations:
   `MeasureTheory.rademacherWave_add_half_period`,
   `MeasureTheory.tendsto_integral_mul_rademacherWave_zero`,
   `MeasureTheory.tendsto_integral_mul_comp_rademacherWave`
+
+## References
+
+* Athanasios E. Tzavaras, *Sustained Oscillations in Hyperbolic–Parabolic Systems*,
+  arXiv:2404.18457 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Function Set
 open scoped BoundedContinuousFunction ENNReal NNReal Topology ZeroAtInfty
@@ -91,7 +92,7 @@ variable {α E : Type*} [MeasurableSpace α] [MeasurableSpace E]
 /-- A parameterized family of measures `ν : α → Measure E` is a **Young measure** if every fiber
 `ν x` is a probability measure on `E` and every measurable-set evaluation `x ↦ ν x s` is measurable
 on `α`. -/
-def IsYoungMeasure (ν : α → Measure E) : Prop :=
+@[expose] def IsYoungMeasure (ν : α → Measure E) : Prop :=
   (∀ x : α, IsProbabilityMeasure (ν x)) ∧
     ∀ s : Set E, MeasurableSet s → Measurable (fun x ↦ ν x s)
 
@@ -125,7 +126,7 @@ theorem IsYoungMeasure.ne_zero {ν : α → Measure E} (hν : IsYoungMeasure ν)
 
 /-- Packages a Young measure `ν : α → Measure E` as a measurable transition kernel
 `ProbabilityTheory.Kernel α E`. -/
-noncomputable def IsYoungMeasure.toKernel {ν : α → Measure E} (hν : IsYoungMeasure ν) :
+@[expose] noncomputable def IsYoungMeasure.toKernel {ν : α → Measure E} (hν : IsYoungMeasure ν) :
     ProbabilityTheory.Kernel α E := ⟨ν, hν.measurable⟩
 
 /-- Definitional equality for `IsYoungMeasure.toKernel`. -/
@@ -204,7 +205,7 @@ variable {α E : Type*} [MeasurableSpace α] [MeasurableSpace E]
 
 /-- The **Young duality pairing** `⟨μ, φ⟩ = ∫ z, φ z ∂μ` of a measure `μ` on `E` with a scalar test
 function `φ : E → ℝ`. -/
-noncomputable def youngPairing (μ : Measure E) (φ : E → ℝ) : ℝ := ∫ z, φ z ∂μ
+@[expose] noncomputable def youngPairing (μ : Measure E) (φ : E → ℝ) : ℝ := ∫ z, φ z ∂μ
 
 /-- Definitional integral formula for `youngPairing`. -/
 @[grind =] theorem youngPairing_apply (μ : Measure E) (φ : E → ℝ) :
@@ -337,7 +338,7 @@ variable {α E : Type*} [MeasurableSpace α] [TopologicalSpace E]
 
 /-- A two-variable function `f : α → E → ℝ` is a **Carathéodory integrand** if every spatial
 section `x ↦ f x z` is measurable on `α` and every state fiber `z ↦ f x z` is continuous on `E`. -/
-def IsCaratheodoryIntegrand (f : α → E → ℝ) : Prop :=
+@[expose] def IsCaratheodoryIntegrand (f : α → E → ℝ) : Prop :=
   (∀ z : E, Measurable (fun x ↦ f x z)) ∧ ∀ x : α, Continuous (f x)
 
 /-- Characterization of `IsCaratheodoryIntegrand` by spatial measurability and state-fiber
@@ -567,7 +568,7 @@ section Barycenter
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The **barycenter** (center of mass) `∫ z, z ∂μ` of a measure `μ` on a real normed space `E`. -/
-noncomputable def measureBarycenter (μ : Measure E) : E := ∫ z, z ∂μ
+@[expose] noncomputable def measureBarycenter (μ : Measure E) : E := ∫ z, z ∂μ
 
 /-- Definitional Bochner-integral formula for `measureBarycenter`. -/
 theorem measureBarycenter_def (μ : Measure E) : measureBarycenter μ = ∫ z, z ∂μ := rfl
@@ -724,7 +725,7 @@ end JensenAndRelaxation
 section RademacherYoungMeasure
 
 /-- The **symmetric two-point probability measure** `(1 / 2) • δ_{-1} + (1 / 2) • δ_1` on `ℝ`. -/
-noncomputable def symTwoPointMeasure : Measure ℝ :=
+@[expose] noncomputable def symTwoPointMeasure : Measure ℝ :=
   (1 / 2 : ℝ≥0∞) • Measure.dirac (-1 : ℝ) + (1 / 2 : ℝ≥0∞) • Measure.dirac (1 : ℝ)
 
 /-- Definitional formula for `symTwoPointMeasure`. -/
@@ -796,7 +797,7 @@ theorem isYoungMeasure_const_symTwoPointMeasure (α : Type*) [MeasurableSpace α
 
 /-- The oscillating **Rademacher square-wave sequence** of frequency `n + 1` on `ℝ`, equal to `-1`
 when `Int.fract (((n : ℝ) + 1) * x) < 1 / 2` and `1` otherwise. -/
-noncomputable def rademacherWave (n : ℕ) (x : ℝ) : ℝ :=
+@[expose] noncomputable def rademacherWave (n : ℕ) (x : ℝ) : ℝ :=
   if Int.fract (((n : ℝ) + 1) * x) < 1 / 2 then -1 else 1
 
 /-- Pointwise evaluation formula for `rademacherWave`. -/

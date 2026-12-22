@@ -342,16 +342,16 @@ theorem det_multichoose_eq_det_chebyshev {M q c₀ : ℕ} {B : ℝ} (hB : B ≠ 
     (x : Fin (LaurentZero.liftedTriSet M q c₀).card → ℝ)
     (f : ℕ → Fin (LaurentZero.liftedTriSet M q c₀).card → ℂ) :
     (Matrix.of fun i j ↦
-      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).1.1).map (algebraMap ℚ ℂ)).eval
-          (x j : ℂ) * f (idx i).1.2 j).det =
+      ((Ring.multichoose (Polynomial.X + 1 : ℚ[X]) (idx i).val.1).map (algebraMap ℚ ℂ)).eval
+          (x j : ℂ) * f (idx i).val.2 j).det =
     (Matrix.of fun i j ↦
-      ((chebyshevScaled B (idx i).1.1).map (algebraMap ℝ ℂ)).eval
-          (x j : ℂ) * f (idx i).1.2 j).det := by
-  let idx' : Fin (LaurentZero.liftedTriSet M q c₀).card → ℕ × ℕ := fun i ↦ (idx i).1
+      ((chebyshevScaled B (idx i).val.1).map (algebraMap ℝ ℂ)).eval
+          (x j : ℂ) * f (idx i).val.2 j).det := by
+  let idx' : Fin (LaurentZero.liftedTriSet M q c₀).card → ℕ × ℕ := fun i ↦ (idx i).val
   have hidx_inj : Function.Injective idx' := fun i₁ i₂ h ↦ idx.injective (Subtype.ext h)
   have hidx_down : ∀ i k', k' ≤ (idx' i).1 → ∃ i', idx' i' = (k', (idx' i).2) := by
     intro i k' hk'
-    have hmem_i := LaurentZero.mem_liftedTriSet.mp (idx i).2
+    have hmem_i := LaurentZero.mem_liftedTriSet.mp (idx i).property
     have hmem' : (k', (idx' i).2) ∈ LaurentZero.liftedTriSet M q c₀ :=
       LaurentZero.mem_liftedTriSet.mpr ⟨hmem_i.1, le_trans hk' hmem_i.2⟩
     refine ⟨idx.symm ⟨(k', (idx' i).2), hmem'⟩, ?_⟩
@@ -399,7 +399,7 @@ private theorem two_mul_sum_fin_val (n : ℕ) :
     | succ k => simp only [Nat.add_sub_cancel]; ring
 
 private theorem fin_val_le_of_strictMono {n : ℕ} {f : Fin n → ℕ} (hf : StrictMono f) :
-    ∀ i : Fin n, i.1 ≤ f i := by
+    ∀ i : Fin n, i.val ≤ f i := by
   intro ⟨k, hk⟩
   induction k with
   | zero => exact Nat.zero_le _
@@ -416,7 +416,7 @@ private theorem sum_natDegree_ge_of_inj {n : ℕ} {d : Fin n → ℕ}
   let e : Equiv.Perm (Fin n) := Tuple.sort d
   have hmono : Monotone (d ∘ e) := Tuple.monotone_sort d
   have hstrict : StrictMono (d ∘ e) := hmono.strictMono_of_injective (hinj.comp e.injective)
-  have hge : ∀ i : Fin n, i.1 ≤ (d ∘ e) i := fin_val_le_of_strictMono hstrict
+  have hge : ∀ i : Fin n, i.val ≤ (d ∘ e) i := fin_val_le_of_strictMono hstrict
   have hsum_eq : ∑ i : Fin n, d i = ∑ i : Fin n, (d ∘ e) i :=
     (Equiv.sum_comp e d).symm
   rw [hsum_eq, ← two_mul_sum_fin_val n]
@@ -737,7 +737,7 @@ private theorem det_vanish_of_small_order {N : ℕ} {P : Fin N → ℂ[X]} {k : 
     intro t _
     set G : Finset (Fin N) := Finset.univ.filter fun i : Fin N ↦ n_vec i = t
     let eG : Fin G.card ≃ ↥G := (Fintype.equivFinOfCardEq (Fintype.card_coe G)).symm
-    let pG : Fin G.card → ℂ[X] := fun u ↦ P (eG u).1 * Polynomial.X ^ m_vec (eG u).1
+    let pG : Fin G.card → ℂ[X] := fun u ↦ P (eG u).val * Polynomial.X ^ m_vec (eG u).val
     have hpG_li : LinearIndependent ℂ pG := by
       rw [Fintype.linearIndependent_iff]
       intro coeff hcoeff
@@ -759,10 +759,10 @@ private theorem det_vanish_of_small_order {N : ℕ} {P : Fin N → ℂ[X]} {k : 
             δ j ^ t))]
           rw [← Equiv.sum_comp eG]
           refine Finset.sum_congr rfl fun u _ ↦ ?_
-          have hmem : (eG u).1 ∈ G := (eG u).2
-          have hvu : v (eG u).1 = coeff u := by
+          have hmem : (eG u).val ∈ G := (eG u).property
+          have hvu : v (eG u).val = coeff u := by
             simp only [v, dite_eq_left hmem]
-            have : (⟨(eG u).1, hmem⟩ : ↥G) = eG u := Subtype.eta _ _
+            have : (⟨(eG u).val, hmem⟩ : ↥G) = eG u := Subtype.eta _ _
             rw [this, Equiv.symm_apply_apply]
           rw [hvu]
           simp only [pG, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X]
@@ -776,23 +776,23 @@ private theorem det_vanish_of_small_order {N : ℕ} {P : Fin N → ℂ[X]} {k : 
         rw [heval0, mul_zero]
       have hv0 := Fintype.linearIndependent_iff.mp hli_rows v hv_sum
       intro u
-      have hmem : (eG u).1 ∈ G := (eG u).2
-      have := hv0 (eG u).1
+      have hmem : (eG u).val ∈ G := (eG u).property
+      have := hv0 (eG u).val
       simp only [v, dite_eq_left hmem] at this
-      have hsub : (⟨(eG u).1, hmem⟩ : ↥G) = eG u := Subtype.eta _ _
+      have hsub : (⟨(eG u).val, hmem⟩ : ↥G) = eG u := Subtype.eta _ _
       rwa [hsub, Equiv.symm_apply_apply] at this
     have hdeg_sum := sum_natDegree_ge_choose_two_of_linearIndependent hpG_li
     refine le_trans hdeg_sum (Nat.mul_le_mul_left 2 ?_)
     have hsum_le : ∑ u : Fin G.card, (pG u).natDegree ≤
-        ∑ u : Fin G.card, (k (eG u).1 + m_vec (eG u).1) := by
+        ∑ u : Fin G.card, (k (eG u).val + m_vec (eG u).val) := by
       refine Finset.sum_le_sum fun u _ ↦ ?_
-      calc (P (eG u).1 * Polynomial.X ^ m_vec (eG u).1).natDegree
-          ≤ (P (eG u).1).natDegree + (Polynomial.X ^ m_vec (eG u).1 : ℂ[X]).natDegree :=
+      calc (P (eG u).val * Polynomial.X ^ m_vec (eG u).val).natDegree
+          ≤ (P (eG u).val).natDegree + (Polynomial.X ^ m_vec (eG u).val : ℂ[X]).natDegree :=
             Polynomial.natDegree_mul_le
-        _ ≤ k (eG u).1 + m_vec (eG u).1 :=
-            add_le_add (hk (eG u).1) (Polynomial.natDegree_X_pow_le _)
+        _ ≤ k (eG u).val + m_vec (eG u).val :=
+            add_le_add (hk (eG u).val) (Polynomial.natDegree_X_pow_le _)
     refine hsum_le.trans_eq ?_
-    rw [Equiv.sum_comp eG (fun i : ↥G ↦ k i.1 + m_vec i.1)]
+    rw [Equiv.sum_comp eG (fun i : ↥G ↦ k i.val + m_vec i.val)]
     exact Finset.sum_coe_sort G (fun i ↦ k i + m_vec i)
   have hsum_groups : ∑ t ∈ Finset.univ.image n_vec,
       ((Finset.univ.filter fun i : Fin N ↦ n_vec i = t).card : ℝ) *

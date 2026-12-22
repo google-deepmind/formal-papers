@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Indecomposable
 import PaperLib.RingTheory.Artinian.QuasiFrobenius
 import Mathlib.RingTheory.Morita.Matrix
 import TauCeti.Algebra.Category.ModuleCat.Equivalence
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.CategoryTheory.Functor.RingEquivEnd
 import TauCeti.RingTheory.Jacobson.Basic
 
@@ -16,13 +17,14 @@ import TauCeti.RingTheory.Jacobson.Basic
 # Categorical Centers, Commutative Rigidity, and Ring-Theoretic Morita Invariants
 
 For any `R`-linear preadditive category `C` over a commutative semiring `R`, the categorical center
-`CategoryTheory.CatCenter C` (`End (𝟭 C)`) carries a canonical commutative `R`-algebra structure
-(`CategoryTheory.CatCenter.instAlgebra`) preserved by `R`-linear equivalences of categories
-(`CategoryTheory.Equivalence.catCenterAlgEquiv`). When `A` is a `v`-small `R`-algebra, central
-scalar multiplication and evaluation at `1` on `Shrink.{v} A` identify `Subalgebra.center R A`
-with `CatCenter (ModuleCat.{v} A)` as `R`-algebras (`ModuleCat.subalgebraCenterAlgEquiv`), yielding
-canonical center isomorphisms (`MoritaEquivalence.subalgebraCenterAlgEquiv`) and commutative Morita
-rigidity (`MoritaEquivalence.commAlgEquiv`, `isMoritaEquivalent_iff_nonempty_algEquiv_of_commRing`).
+`CategoryTheory.CatCenter C` (`End (𝟭 C)`) inherits a canonical commutative `R`-algebra structure
+from Mathlib (`CategoryTheory.Linear.Basic` + `CategoryTheory.Linear.FunctorCategory`), preserved
+by `R`-linear equivalences of categories (`CategoryTheory.Equivalence.catCenterAlgEquiv`). When `A`
+is a `v`-small `R`-algebra, central scalar multiplication and evaluation at `1` on `Shrink.{v} A`
+identify `Subalgebra.center R A` with `CatCenter (ModuleCat.{v} A)` as `R`-algebras
+(`ModuleCat.subalgebraCenterAlgEquiv`), yielding canonical center isomorphisms
+(`MoritaEquivalence.subalgebraCenterAlgEquiv`) and commutative Morita rigidity
+(`MoritaEquivalence.commAlgEquiv`, `isMoritaEquivalent_iff_nonempty_algEquiv_of_commRing`).
 
 Equivalences `E : ModuleCat.{v} A ≌ ModuleCat.{v'} B` preserve and reflect simple, semisimple,
 Noetherian, Artinian, indecomposable, local-endomorphism, and (in a joint universe) faithful
@@ -34,7 +36,7 @@ demonstrate the sharpness of these invariants.
 
 ## Main declarations
 
-* `CategoryTheory.CatCenter.instAlgebra`, `CategoryTheory.CatCenter.algebraMap_app`,
+* `CategoryTheory.CatCenter.algebraMap_app`, `CategoryTheory.CatCenter.app_smul`,
   `CategoryTheory.Equivalence.catCenterAlgEquiv`.
 * `ModuleCat.subringCenterRingEquiv`, `ModuleCat.subalgebraCenterAlgEquiv`,
   `CategoryTheory.Equivalence.subringCenterRingEquiv`,
@@ -46,7 +48,6 @@ demonstrate the sharpness of these invariants.
   `CategoryTheory.Equivalence.isSemisimpleModule_functor_obj_iff`,
   `CategoryTheory.Equivalence.isNoetherian_functor_obj_iff`,
   `CategoryTheory.Equivalence.isArtinian_functor_obj_iff`,
-  `CategoryTheory.Equivalence.indecomposable_functor_obj_iff_invariants`,
   `CategoryTheory.Equivalence.isIndecomposableModule_functor_obj_iff`,
   `CategoryTheory.Equivalence.moduleEndRingEquiv`,
   `CategoryTheory.Equivalence.isLocalRing_moduleEnd_functor_obj_iff`,
@@ -78,11 +79,6 @@ section LinearAlgebra
 
 variable {R : Type w} [CommSemiring R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
 
-/-- For any `R`-linear preadditive category `C` over a commutative semiring `R`, scalar action
-`r ↦ (r • 𝟙 X)_X` equips `CatCenter C` with a canonical commutative `R`-algebra structure. -/
-instance instAlgebra : Algebra R (CatCenter C) :=
-  inferInstanceAs (Algebra R (End (𝟭 C)))
-
 /-- The `X`-component of `algebraMap R (CatCenter C) r` is `r • 𝟙 X`. -/
 @[simp, grind =] theorem algebraMap_app (r : R) (X : C) :
     (algebraMap R (CatCenter C) r).app X = r • 𝟙 X := (rfl)
@@ -113,7 +109,7 @@ forward functor induces a canonical `R`-algebra isomorphism `CatCenter C ≃ₐ[
 def catCenterAlgEquiv (E : C ≌ D) [E.functor.Additive] [E.functor.Linear R] :
     CatCenter C ≃ₐ[R] CatCenter D where
   __ := E.catCenterRingEquiv
-  commutes' _ := CatCenter.ext_of_essSurj E.functor fun _ ↦ by simp
+  map_smul' _ _ := CatCenter.ext_of_essSurj E.functor fun _ ↦ by simp
 
 /-- Definitional equation for `Equivalence.catCenterAlgEquiv`. -/
 theorem catCenterAlgEquiv_def (E : C ≌ D) [E.functor.Additive] [E.functor.Linear R]
@@ -182,10 +178,6 @@ end CategoryTheory.Equivalence
 private def commSubringCenterRingEquiv {A : Type u} [CommRing A] : Subring.center A ≃+* A :=
   (RingEquiv.subringCongr (Subring.center_eq_top A)).trans Subring.topEquiv
 
-private def commSubalgebraCenterAlgEquiv {R : Type u₀} [CommSemiring R]
-    {A : Type u} [CommRing A] [Algebra R A] : Subalgebra.center R A ≃ₐ[R] A :=
-  (Subalgebra.equivOfEq _ _ (Subalgebra.center_eq_top R A)).trans Subalgebra.topEquiv
-
 namespace ModuleCat
 
 section UniversePolymorphicCenter
@@ -197,12 +189,12 @@ noncomputable def subringCenterRingEquiv (A : Type u) [Ring A] [Small.{v} A] :
     Subring.center A ≃+* CatCenter (ModuleCat.{v} A) where
   toFun c := .of
     { app := fun M ↦ ModuleCat.ofHom
-        { toFun := fun m ↦ c.1 • m
-          map_add' := fun m₁ m₂ ↦ smul_add c.1 m₁ m₂
+        { toFun := fun m ↦ c.val • m
+          map_add' := fun m₁ m₂ ↦ smul_add c.val m₁ m₂
           map_smul' := fun a m ↦ by
-            dsimp; rw [smul_smul, smul_smul, Subring.mem_center_iff.mp c.2 a] }
+            dsimp; rw [smul_smul, smul_smul, Subring.mem_center_iff.mp c.property a] }
       naturality := fun _ _ f ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦
-        (f.hom.map_smul c.1 m).symm }
+        (f.hom.map_smul c.val m).symm }
   invFun z :=
     ⟨(equivShrink.{v} A).symm
         ((z.app (ModuleCat.of A (Shrink.{v} A))).hom (equivShrink.{v} A 1)), by
@@ -222,7 +214,7 @@ noncomputable def subringCenterRingEquiv (A : Type u) [Ring A] [Small.{v} A] :
       simpa [ρ, LinearMap.toSpanSingleton_apply, smul_eq_mul, h1] using hnat⟩
   left_inv c := Subtype.ext <| by
     let α := Shrink.linearEquiv.{v} A A
-    change α (c.1 • α.symm 1) = c.1
+    change α (c.val • α.symm 1) = c.val
     rw [map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
   right_inv z := CatCenter.ext _ _ fun M ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦ by
     let α := Shrink.linearEquiv.{v} A A
@@ -232,15 +224,15 @@ noncomputable def subringCenterRingEquiv (A : Type u) [Ring A] [Small.{v} A] :
     have hnat := LinearMap.congr_fun (ModuleCat.hom_ext_iff.mp (z.naturality μ)) (α.symm 1)
     simpa [μ, LinearMap.toSpanSingleton_apply] using hnat.symm
   map_mul' c₁ c₂ := CatCenter.ext _ _ fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦
-    mul_smul c₁.1 c₂.1 m
+    mul_smul c₁.val c₂.val m
   map_add' c₁ c₂ := CatCenter.ext _ _ fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦
-    add_smul c₁.1 c₂.1 m
+    add_smul c₁.val c₂.val m
 
 /-- Evaluation of `ModuleCat.subringCenterRingEquiv A c` on `m : M` is central multiplication
 `c.1 • m`. -/
 @[simp, grind =] theorem subringCenterRingEquiv_apply_app_hom_apply {A : Type u} [Ring A]
     [Small.{v} A] (c : Subring.center A) (M : ModuleCat.{v} A) (m : M) :
-    ((subringCenterRingEquiv.{v} A c).app M).hom m = c.1 • m := (rfl)
+    ((subringCenterRingEquiv.{v} A c).app M).hom m = c.val • m := (rfl)
 
 /-- Coercion of `(ModuleCat.subringCenterRingEquiv A).symm z` evaluates `z` at
 `equivShrink A 1`. -/
@@ -265,7 +257,7 @@ theorem subringCenterRingEquiv_symm_eq_catCenterRingEquiv (A : Type u) [Ring A] 
 noncomputable def subalgebraCenterAlgEquiv (R : Type u₀) [CommSemiring R] (A : Type u) [Ring A]
     [Algebra R A] [Small.{v} A] :
     Subalgebra.center R A ≃ₐ[R] CatCenter (ModuleCat.{v} A) :=
-  AlgEquiv.ofRingEquiv (f := subringCenterRingEquiv.{v} A) fun r ↦
+  AlgEquiv.ofCommutes (e := subringCenterRingEquiv.{v} A) fun r ↦
     CatCenter.ext _ _ fun _ ↦ ModuleCat.hom_ext <| LinearMap.ext fun m ↦ algebraMap_smul A r m
 
 /-- Evaluation of `ModuleCat.subalgebraCenterAlgEquiv R A c` on `m : M` is central multiplication
@@ -273,7 +265,7 @@ noncomputable def subalgebraCenterAlgEquiv (R : Type u₀) [CommSemiring R] (A :
 @[simp, grind =] theorem subalgebraCenterAlgEquiv_apply_app_hom_apply {R : Type u₀} [CommSemiring R]
     {A : Type u} [Ring A] [Algebra R A] [Small.{v} A]
     (c : Subalgebra.center R A) (M : ModuleCat.{v} A) (m : M) :
-    ((subalgebraCenterAlgEquiv.{v} R A c).app M).hom m = c.1 • m := (rfl)
+    ((subalgebraCenterAlgEquiv.{v} R A c).app M).hom m = c.val • m := (rfl)
 
 /-- Coercion of `(ModuleCat.subalgebraCenterAlgEquiv R A).symm z` evaluates `z` at
 `equivShrink A 1`. -/
@@ -354,8 +346,8 @@ noncomputable def subringCenterRingEquiv (e : MoritaEquivalence R A B) :
 @[simp, grind =] theorem coe_subalgebraCenterAlgEquiv (e : MoritaEquivalence R A B)
     (c : Subalgebra.center R A) :
     (e.subalgebraCenterAlgEquiv c : B) =
-      (e.subringCenterRingEquiv ⟨c.1, Subring.mem_center_iff.mpr
-        (Subalgebra.mem_center_iff.mp c.2)⟩ : B) := (rfl)
+      (e.subringCenterRingEquiv ⟨c.val, Subring.mem_center_iff.mpr
+        (Subalgebra.mem_center_iff.mp c.property)⟩ : B) := (rfl)
 
 end CenterAndRigidity
 
@@ -367,15 +359,19 @@ variable {R : Type u₀} [CommSemiring R]
 commutative `R`-algebras `A` and `B` induces a canonical `R`-algebra isomorphism `A ≃ₐ[R] B`. -/
 noncomputable def commAlgEquiv {A : Type u₁} [CommRing A] [Algebra R A]
     {B : Type u₂} [CommRing B] [Algebra R B] (e : MoritaEquivalence R A B) : A ≃ₐ[R] B :=
-  commSubalgebraCenterAlgEquiv.symm.trans
-    (e.subalgebraCenterAlgEquiv.trans commSubalgebraCenterAlgEquiv)
+  (Subalgebra.centerEquivSelf R A).symm.trans
+    (e.subalgebraCenterAlgEquiv.trans (Subalgebra.centerEquivSelf R B))
 
 /-- Definitional equation for `MoritaEquivalence.commAlgEquiv`. -/
 theorem commAlgEquiv_def {A : Type u₁} [CommRing A] [Algebra R A]
     {B : Type u₂} [CommRing B] [Algebra R B] (e : MoritaEquivalence R A B) (a : A) :
     e.commAlgEquiv a =
       (e.subalgebraCenterAlgEquiv
-        ⟨a, Subalgebra.mem_center_iff.mpr fun x ↦ mul_comm x a⟩ : B) := (rfl)
+        ⟨a, Subalgebra.mem_center_iff.mpr fun x ↦ mul_comm x a⟩ : B) := by
+  have h : (Subalgebra.centerEquivSelf R A).symm a =
+      ⟨a, Subalgebra.mem_center_iff.mpr fun x ↦ mul_comm x a⟩ :=
+    Subtype.ext (Subalgebra.coe_centerEquivSelf_symm_apply R A a)
+  simp [commAlgEquiv, h]
 
 end CommRigidity
 
@@ -456,24 +452,13 @@ theorem isArtinian_functor_obj_iff :
   ⟨fun _ ↦ (E.submoduleOrderIso M).toOrderEmbedding.wellFoundedLT,
     fun _ ↦ (E.submoduleOrderIso M).symm.toOrderEmbedding.wellFoundedLT⟩
 
-/-- Equivalences of module categories preserve and reflect categorical indecomposability. -/
-@[simp, grind =]
-theorem indecomposable_functor_obj_iff_invariants :
-    Indecomposable (E.functor.obj M) ↔ Indecomposable M := by
-  have : E.functor.Additive := E.functor.additive_of_preserves_binary_products
-  exact ⟨fun h ↦ Indecomposable.of_iso
-      (E.inverse.indecomposable_obj_of_map_bijective h (E.fullyFaithfulInverse.map_bijective _ _))
-      (E.unitIso.app M).symm,
-    fun h ↦ E.functor.indecomposable_obj_of_map_bijective h
-      (E.fullyFaithfulFunctor.map_bijective _ _)⟩
-
 /-- Equivalences of module categories preserve and reflect module indecomposability
 (`TauCeti.IsIndecomposableModule`). -/
 theorem isIndecomposableModule_functor_obj_iff :
     TauCeti.IsIndecomposableModule B (E.functor.obj M) ↔ TauCeti.IsIndecomposableModule A M := by
   rw [← TauCeti.indecomposable_iff_isIndecomposableModule,
     ← TauCeti.indecomposable_iff_isIndecomposableModule]
-  exact E.indecomposable_functor_obj_iff_invariants M
+  exact E.indecomposable_functor_obj_iff M
 
 /-- Canonical ring isomorphism `Module.End A M ≃+* Module.End B (E.functor.obj M)` induced by any
 equivalence `E : ModuleCat.{v} A ≌ ModuleCat.{v'} B` of module categories. -/
@@ -867,12 +852,12 @@ end Matrix
 
 private lemma mem_center_upperTriangularTwoRat_entries {M : upperTriangularTwoRat}
     (hM : M ∈ Subalgebra.center ℚ upperTriangularTwoRat) :
-    M.1 0 1 = 0 ∧ M.1 1 1 = M.1 0 0 := by
+    M.val 0 1 = 0 ∧ M.val 1 1 = M.val 0 0 := by
   let E00 : upperTriangularTwoRat := ⟨Matrix.single 0 0 1, rfl⟩
   let E01 : upperTriangularTwoRat := ⟨Matrix.single 0 1 1, rfl⟩
-  have h1 := congrArg (fun X : upperTriangularTwoRat ↦ X.1 0 1)
+  have h1 := congrArg (fun X : upperTriangularTwoRat ↦ X.val 0 1)
     (Subalgebra.mem_center_iff.mp hM E00)
-  have h2 := congrArg (fun X : upperTriangularTwoRat ↦ X.1 0 1)
+  have h2 := congrArg (fun X : upperTriangularTwoRat ↦ X.val 0 1)
     (Subalgebra.mem_center_iff.mp hM E01)
   refine ⟨?_, ?_⟩
   · simpa [E00, Matrix.mul_apply, Fin.sum_univ_two, Matrix.single] using h1
@@ -882,30 +867,28 @@ private lemma mem_center_upperTriangularTwoRat_entries {M : upperTriangularTwoRa
 evaluating the `(0, 0)` diagonal entry. -/
 def centerUpperTriangularTwoRatAlgEquiv :
     Subalgebra.center ℚ upperTriangularTwoRat ≃ₐ[ℚ] ℚ where
-  toFun z := z.1.1 0 0
+  toFun z := z.val.val 0 0
   invFun q := ⟨algebraMap ℚ upperTriangularTwoRat q, Subalgebra.algebraMap_mem _ q⟩
   left_inv z := by
-    obtain ⟨h01, h11⟩ := mem_center_upperTriangularTwoRat_entries z.2
-    have h10 : z.1.1 1 0 = 0 := mem_upperTriangularTwoRat_iff.mp z.1.2
+    obtain ⟨h01, h11⟩ := mem_center_upperTriangularTwoRat_entries z.property
+    have h10 : z.val.val 1 0 = 0 := mem_upperTriangularTwoRat_iff.mp z.val.property
     apply Subtype.ext; apply Subtype.ext; ext i j
-    change (algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) (z.1.1 0 0)) i j = z.1.1 i j
+    change (algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) (z.val.val 0 0)) i j = z.val.val i j
     fin_cases i <;> fin_cases j <;> simp [Matrix.algebraMap_matrix_apply, h01, h10, h11]
   right_inv q := by
     change (algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) q) 0 0 = q
     simp [Matrix.algebraMap_matrix_apply]
   map_mul' z₁ z₂ := by
-    change (z₁.1.1 * z₂.1.1) 0 0 = z₁.1.1 0 0 * z₂.1.1 0 0
-    rw [Matrix.mul_apply, Fin.sum_univ_two, mem_upperTriangularTwoRat_iff.mp z₂.1.2,
+    change (z₁.val.val * z₂.val.val) 0 0 = z₁.val.val 0 0 * z₂.val.val 0 0
+    rw [Matrix.mul_apply, Fin.sum_univ_two, mem_upperTriangularTwoRat_iff.mp z₂.val.property,
       mul_zero, add_zero]
   map_add' _ _ := rfl
-  commutes' q := by
-    change (algebraMap ℚ (Matrix (Fin 2) (Fin 2) ℚ) q) 0 0 = q
-    simp [Matrix.algebraMap_matrix_apply]
+  map_smul' _ _ := rfl
 
 /-- Evaluation of `centerUpperTriangularTwoRatAlgEquiv` extracts the `(0, 0)` entry. -/
 @[simp, grind =] theorem centerUpperTriangularTwoRatAlgEquiv_apply
     (z : Subalgebra.center ℚ upperTriangularTwoRat) :
-    centerUpperTriangularTwoRatAlgEquiv z = z.1.1 0 0 := (rfl)
+    centerUpperTriangularTwoRatAlgEquiv z = z.val.val 0 0 := (rfl)
 
 /-- Coercion of `centerUpperTriangularTwoRatAlgEquiv.symm q` is `algebraMap ℚ _ q`. -/
 @[simp, grind =] theorem centerUpperTriangularTwoRatAlgEquiv_symm_apply (q : ℚ) :
@@ -921,12 +904,12 @@ theorem jacobson_upperTriangularTwoRat_ne_bot :
   have hmem : E01 ∈ Ring.jacobson upperTriangularTwoRat := by
     apply TauCeti.Ring.mem_jacobson_of_forall_isNilpotent_mul
     intro Y; refine ⟨2, ?_⟩; rw [sq]; apply Subtype.ext; ext i j
-    have hY10 : Y.1 1 0 = 0 := mem_upperTriangularTwoRat_iff.mp Y.2
+    have hY10 : Y.val 1 0 = 0 := mem_upperTriangularTwoRat_iff.mp Y.property
     simp only [Subalgebra.coe_mul, Subalgebra.coe_zero, Matrix.zero_apply]
     rw [Matrix.mul_apply, Fin.sum_univ_two]
     simp [E01, Matrix.mul_apply, Fin.sum_univ_two, Matrix.single, hY10]
   rw [hbot, Submodule.mem_bot] at hmem
-  have h01 : E01.1 0 1 = 0 := congrArg (fun X : upperTriangularTwoRat ↦ X.1 0 1) hmem
+  have h01 : E01.val 0 1 = 0 := congrArg (fun X : upperTriangularTwoRat ↦ X.val 0 1) hmem
   simp [E01] at h01
 
 /-- `upperTriangularTwoRat` is not a semisimple ring because its Jacobson radical is nonzero. -/

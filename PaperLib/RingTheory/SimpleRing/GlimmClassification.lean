@@ -37,6 +37,11 @@ All results are proved under standard Lean axioms.
 * `Algebra.IsLocallyMatrix.exists_ascendingChain_of_countable_rank`
 * `Algebra.IsLocallyMatrix.exists_antiAlgEquiv_of_countable_rank`
 * `Algebra.isLocallyMatrix_algEquiv_of_countable_rank`
+
+## References
+
+* Oksana Bezushchak, *Normalized Rank- and Determinant-Preserving Mappings of Locally Matrix
+  Algebras*, arXiv:2601.06950 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,10 +185,11 @@ theorem exists_algHom_extend_of_dvd {n₁ n₂ m₁ m₂ : ℕ}
   have h1 : ι₁ M = eC₂ (g₀ ⟨x, hB hx⟩) := by
     simp only [ι₁, AlgHom.coe_comp, Function.comp_apply, AlgEquiv.coe_toAlgHom, hxB]
     rfl
-  have h2 : ι₂ M = eC₂ ⟨(f ⟨x, hx⟩ : R), hC (f ⟨x, hx⟩).2⟩ := by
+  have h2 : ι₂ M = eC₂ ⟨(f ⟨x, hx⟩ : R), hC (f ⟨x, hx⟩).property⟩ := by
     simp only [ι₂, AlgHom.coe_comp, Function.comp_apply, AlgEquiv.coe_toAlgHom, hxB]
     rfl
-  have hconj : eC₂ (conjAlgHom u g₀ ⟨x, hB hx⟩) = eC₂ ⟨(f ⟨x, hx⟩ : R), hC (f ⟨x, hx⟩).2⟩ := by
+  have hconj : eC₂ (conjAlgHom u g₀ ⟨x, hB hx⟩) =
+      eC₂ ⟨(f ⟨x, hx⟩ : R), hC (f ⟨x, hx⟩).property⟩ := by
     have hu_val : eC₂ (u : C₂) = (U : Matrix (Fin m₂) (Fin m₂) F) := eC₂.apply_symm_apply _
     have hu_inv : eC₂ (↑u⁻¹ : C₂) = (↑U⁻¹ : Matrix (Fin m₂) (Fin m₂) F) :=
       eC₂.apply_symm_apply _
@@ -342,7 +348,7 @@ private theorem exists_algEquiv_of_chains {R : Type*} [Ring R] [Algebra F R]
       (hB_mono (Nat.le_succ k)) (eB k) (eB (k + 1))
       (hC_mono (Nat.le_succ k)) (eC k) (eC (k + 1)) (dvd_refl (d (k + 1) : ℕ)) fk
     exact ⟨Classical.choose hex, Classical.choose_spec hex⟩
-  let f : ∀ k, B k →ₐ[F] C k := Nat.rec f₀ (fun k fk ↦ (hstep k fk).1)
+  let f : ∀ k, B k →ₐ[F] C k := Nat.rec f₀ (fun k fk ↦ (hstep k fk).val)
   have hf_compat : ∀ {k j : ℕ} (hkj : k ≤ j) (x : A) (hx : x ∈ B k),
       (f j ⟨x, hB_mono hkj hx⟩ : R) = (f k ⟨x, hx⟩ : R) := by
     intro k j hkj
@@ -350,7 +356,7 @@ private theorem exists_algEquiv_of_chains {R : Type*} [Ring R] [Algebra F R]
     | refl => intro x hx; rfl
     | @step m hkm ih =>
         intro x hx
-        exact ((hstep m (f m)).2 x (hB_mono hkm hx)).trans (ih x hx)
+        exact ((hstep m (f m)).property x (hB_mono hkm hx)).trans (ih x hx)
   let idx : A → ℕ := fun x ↦ Classical.choose (hB_cov x)
   have hidx : ∀ x : A, x ∈ B (idx x) := fun x ↦ Classical.choose_spec (hB_cov x)
   let Φ_fun : A → R := fun x ↦ (f (idx x) ⟨x, hidx x⟩ : R)
@@ -399,8 +405,8 @@ private theorem exists_algEquiv_of_chains {R : Type*} [Ring R] [Algebra F R]
     let eq_m := algEquivOfSameDegreeMatrixAlgHom (d m).pos (eB m) (eC m) (f m)
     let z : B m := eq_m.symm ⟨y, hy⟩
     refine ⟨z.val, ?_⟩
-    rw [show Φ z.val = Φ_fun z.val from rfl, hΦ_eval m z.val z.2]
-    have hz : f m ⟨z.val, z.2⟩ = ⟨y, hy⟩ := eq_m.apply_symm_apply ⟨y, hy⟩
+    rw [show Φ z.val = Φ_fun z.val from rfl, hΦ_eval m z.val z.property]
+    have hz : f m ⟨z.val, z.property⟩ = ⟨y, hy⟩ := eq_m.apply_symm_apply ⟨y, hy⟩
     exact congrArg Subtype.val hz
   exact ⟨AlgEquiv.ofBijective Φ ⟨hΦ_inj, hΦ_surj⟩⟩
 
@@ -422,32 +428,30 @@ private def opSubalgebra (S : Subalgebra F A) : Subalgebra F Aᵐᵒᵖ where
 private def opMatrixAlgEquiv {n : ℕ} {S : Subalgebra F A}
     (e : S ≃ₐ[F] Matrix (Fin n) (Fin n) F) :
     opSubalgebra S ≃ₐ[F] Matrix (Fin n) (Fin n) F where
-  toFun y := (e ⟨y.val.unop, y.2⟩)ᵀ
+  toFun y := (e ⟨y.val.unop, y.property⟩)ᵀ
   invFun M := ⟨MulOpposite.op (e.symm Mᵀ : A), by
     change (e.symm Mᵀ : A) ∈ S
-    exact (e.symm Mᵀ).2⟩
+    exact (e.symm Mᵀ).property⟩
   left_inv y := by
     ext
-    have h1 : (⟨y.val.unop, y.2⟩ : S) = e.symm (e ⟨y.val.unop, y.2⟩) :=
+    have h1 : (⟨y.val.unop, y.property⟩ : S) = e.symm (e ⟨y.val.unop, y.property⟩) :=
       (e.symm_apply_apply _).symm
     have h2 := congrArg Subtype.val h1
     simp [Matrix.transpose_transpose] at h2 ⊢
   right_inv M := by
-    have h1 : e ⟨(e.symm Mᵀ : A), (e.symm Mᵀ).2⟩ = Mᵀ := e.apply_symm_apply Mᵀ
+    have h1 : e ⟨(e.symm Mᵀ : A), (e.symm Mᵀ).property⟩ = Mᵀ := e.apply_symm_apply Mᵀ
     simp [h1, Matrix.transpose_transpose]
   map_mul' x y := by
-    have hmul : (⟨(x * y).val.unop, (x * y).2⟩ : S) =
-        ⟨y.val.unop, y.2⟩ * ⟨x.val.unop, x.2⟩ := rfl
+    have hmul : (⟨(x * y).val.unop, (x * y).property⟩ : S) =
+        ⟨y.val.unop, y.property⟩ * ⟨x.val.unop, x.property⟩ := rfl
     rw [hmul, map_mul, Matrix.transpose_mul]
   map_add' x y := by
-    have hadd : (⟨(x + y).val.unop, (x + y).2⟩ : S) =
-        ⟨x.val.unop, x.2⟩ + ⟨y.val.unop, y.2⟩ := rfl
+    have hadd : (⟨(x + y).val.unop, (x + y).property⟩ : S) =
+        ⟨x.val.unop, x.property⟩ + ⟨y.val.unop, y.property⟩ := rfl
     rw [hadd, map_add, Matrix.transpose_add]
-  commutes' c := by
-    have hcomm : (⟨(algebraMap F (opSubalgebra S) c).val.unop,
-        (algebraMap F (opSubalgebra S) c).2⟩ : S) = algebraMap F S c := rfl
-    rw [hcomm, AlgEquiv.commutes, Algebra.algebraMap_eq_smul_one, Matrix.transpose_smul,
-      Matrix.transpose_one]
+  map_smul' c x := by
+    have hsmul : (⟨(c • x).val.unop, (c • x).property⟩ : S) = c • ⟨x.val.unop, x.property⟩ := rfl
+    rw [hsmul, map_smul, Matrix.transpose_smul]
 
 /-- Every locally matrix `F`-algebra `A` of countable dimension (`Module.rank F A = ℵ₀`) admits
 an `F`-algebra anti-automorphism `A ≃ₐ[F] Aᵐᵒᵖ`. -/
@@ -608,7 +612,7 @@ private theorem exists_super_matrixSubalgebra_of_dvd (hA : IsLocallyMatrix F A)
     have h1 : ι₂ X = eZ ⟨w, hWZ hw⟩ := congrArg eZ (Subtype.ext hw_eq)
     rw [h1, eZ.symm_apply_apply]
   have hι₁_val : (eZ.symm (ι₁ X) : A) = (eU.symm (κ X) : A) := by
-    have h1 : ι₁ X = eZ ⟨(eU.symm (κ X) : A), hUZ (eU.symm (κ X)).2⟩ := rfl
+    have h1 : ι₁ X = eZ ⟨(eU.symm (κ X) : A), hUZ (eU.symm (κ X)).property⟩ := rfl
     rw [h1, eZ.symm_apply_apply]
   have hconj_eq : IsLocallyMatrix.conjAlgHom u (AlgHom.id F A) (eU.symm (κ X) : A) = w := by
     have hP_eq : eZ.symm (P.val * ι₁ X * (↑P⁻¹ : Matrix (Fin M_A) (Fin M_A) F)) = eZ.symm (ι₂ X) :=
@@ -618,7 +622,7 @@ private theorem exists_super_matrixSubalgebra_of_dvd (hA : IsLocallyMatrix F A)
     change ((uZ : Z) : A) * (eZ.symm (ι₁ X) : A) * ((↑uZ⁻¹ : Z) : A) = w at hval
     rw [hι₁_val] at hval
     exact hval
-  exact ⟨(eU.symm (κ X) : A), (eU.symm (κ X)).2, hconj_eq⟩
+  exact ⟨(eU.symm (κ X) : A), (eU.symm (κ X)).property, hconj_eq⟩
 
 /-- **Glimm's classification theorem (1960)**: Two associative unital locally matrix `F`-algebras
 `A` and `B` of countable dimension (`Module.rank F A = ℵ₀` and `Module.rank F B = ℵ₀`) with

@@ -300,7 +300,7 @@ theorem isLUB_posPart_apply (T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 �
 /-- **Kantorovich positive-part formula**: for `0 ≤ x` in `E`, `T⁺ x = sSup (T '' Set.Icc 0 x)`. -/
 theorem posPart_apply_of_nonneg (T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 ≤ x) :
     T⁺ x = sSup (T '' Set.Icc 0 x) :=
-  ((isLUB_posPart_apply T hx).csSup_eq (nonempty_Icc0 T hx)).symm
+  (isLUB_posPart_apply T hx).sSup_eq.symm
 
 /-- Least-upper-bound characterization of `T⁻ x` over `(fun y ↦ -T y) '' Set.Icc 0 x` for
 `0 ≤ x`. -/
@@ -349,7 +349,7 @@ theorem isLUB_abs_apply (T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 ≤ x)
 /-- **Kantorovich modulus formula**: `|T| x = sSup ((fun y ↦ |T y|) '' {y : E | |y| ≤ x})`. -/
 theorem abs_apply_of_nonneg (T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 ≤ x) :
     |T| x = sSup ((fun y ↦ |T y|) '' {y : E | |y| ≤ x}) :=
-  ((isLUB_abs_apply T hx).csSup_eq ⟨|T 0|, 0, by simpa using hx, rfl⟩).symm
+  (isLUB_abs_apply T hx).sSup_eq.symm
 
 /-- Least-upper-bound characterization of `(S ⊔ T) x` over additive decompositions `y + z = x`
 (`0 ≤ y, z`). -/
@@ -371,7 +371,7 @@ theorem isLUB_sup_apply (S T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 ≤ 
 `(S ⊔ T) x = sSup {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w}`. -/
 theorem sup_apply_of_nonneg (S T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 ≤ x) :
     (S ⊔ T) x = sSup {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w} :=
-  ((isLUB_sup_apply S T hx).csSup_eq ⟨S x + T 0, x, 0, hx, le_rfl, add_zero x, rfl⟩).symm
+  (isLUB_sup_apply S T hx).sSup_eq.symm
 
 /-- Greatest-lower-bound characterization of `(S ⊓ T) x` over additive decompositions `y + z = x`
 (`0 ≤ y, z`). -/
@@ -390,7 +390,7 @@ theorem isGLB_inf_apply (S T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 ≤ 
 `(S ⊓ T) x = sInf {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w}`. -/
 theorem inf_apply_of_nonneg (S T : OrderBoundedLinearMap K E F) {x : E} (hx : 0 ≤ x) :
     (S ⊓ T) x = sInf {w : F | ∃ y z : E, 0 ≤ y ∧ 0 ≤ z ∧ y + z = x ∧ S y + T z = w} :=
-  ((isGLB_inf_apply S T hx).csInf_eq ⟨S x + T 0, x, 0, hx, le_rfl, add_zero x, rfl⟩).symm
+  (isGLB_inf_apply S T hx).sInf_eq.symm
 
 /-- **Modulus domination**: `|T x| ≤ |T| |x|` for all `T : OrderBoundedLinearMap K E F`, `x : E`. -/
 theorem abs_apply_le_abs_abs (T : OrderBoundedLinearMap K E F) (x : E) : |T x| ≤ |T| |x| :=
@@ -532,11 +532,32 @@ lemma isLUB_kantorovichSupSet {𝒜 : Set (OrderBoundedLinearMap K E F)}
 @[expose, instance_reducible]
 noncomputable def kantorovichConditionallyCompleteLattice :
     ConditionallyCompleteLattice (OrderBoundedLinearMap K E F) where
-  isLUB_csSup _ hne hbdd := isLUB_kantorovichSupSet hne hbdd
-  isGLB_csInf 𝒜 hne := fun ⟨L, hL⟩ ↦
+  isLUB_sSup_of_isLUB 𝒜 a h := by
+    rcases 𝒜.eq_empty_or_nonempty with rfl | hne
+    · have ha0 : a = 0 :=
+        le_antisymm (h.2 (by simp)) ((le_add_iff_nonneg_left a).mp (h.2 (by simp)))
+      have hs0 : sSup (∅ : Set (OrderBoundedLinearMap K E F)) = 0 := dite_eq_right (by simp)
+      rwa [hs0, ← ha0]
+    · exact isLUB_kantorovichSupSet hne h.bddAbove
+  isGLB_sInf_of_isGLB 𝒜 a h := by
+    rcases 𝒜.eq_empty_or_nonempty with rfl | hne
+    · have ha0 : a = 0 :=
+        le_antisymm (add_le_iff_nonpos_left.mp (h.2 (by simp))) (h.2 (by simp))
+      have hs0 : sInf (∅ : Set (OrderBoundedLinearMap K E F)) = 0 := by
+        change -sSup (-(∅ : Set (OrderBoundedLinearMap K E F))) = 0
+        rw [Set.neg_empty, show sSup (∅ : Set (OrderBoundedLinearMap K E F)) = 0 from
+          dite_eq_right (by simp), neg_zero]
+      rwa [hs0, ← ha0]
+    · obtain ⟨L, hL⟩ := h.bddBelow
+      let hLUB := isLUB_kantorovichSupSet hne.neg ⟨-L, fun _ hT ↦ by
+        rw [Set.mem_neg] at hT; simpa only [neg_neg] using neg_le_neg (hL hT)⟩
+      exact ⟨fun _ hT ↦ neg_le.mp (hLUB.1 (Set.neg_mem_neg.mpr hT)), fun _ hW ↦ le_neg.mpr <|
+        hLUB.2 fun _ hT ↦ by rw [Set.mem_neg] at hT; simpa only [neg_neg] using neg_le_neg (hW hT)⟩
+  exists_isLUB_of_nonempty_bddAbove _ hne hbdd := ⟨_, isLUB_kantorovichSupSet hne hbdd⟩
+  exists_isGLB_of_nonempty_bddBelow _ hne := fun ⟨L, hL⟩ ↦
     let hLUB := isLUB_kantorovichSupSet hne.neg ⟨-L, fun _ hT ↦ by
       rw [Set.mem_neg] at hT; simpa only [neg_neg] using neg_le_neg (hL hT)⟩
-    ⟨fun _ hT ↦ neg_le.mp (hLUB.1 (Set.neg_mem_neg.mpr hT)), fun _ hW ↦ le_neg.mpr <|
+    ⟨_, fun _ hT ↦ neg_le.mp (hLUB.1 (Set.neg_mem_neg.mpr hT)), fun _ hW ↦ le_neg.mpr <|
       hLUB.2 fun _ hT ↦ by rw [Set.mem_neg] at hT; simpa only [neg_neg] using neg_le_neg (hW hT)⟩
 
 /-- Canonical `ConditionallyCompleteLattice` instance on `OrderBoundedLinearMap K E F`. -/
@@ -557,7 +578,7 @@ for `0 ≤ x` when `𝒜` is nonempty, bounded above, and directed upward. -/
 theorem csSup_apply_of_directed {𝒜 : Set (OrderBoundedLinearMap K E F)}
     (hne : 𝒜.Nonempty) (hbdd : BddAbove 𝒜) (hdir : DirectedOn (· ≤ ·) 𝒜) {x : E} (hx : 0 ≤ x) :
     (sSup 𝒜) x = sSup ((fun T : OrderBoundedLinearMap K E F ↦ T x) '' 𝒜) :=
-  ((isLUB_csSup_apply_directed hne hbdd hdir hx).csSup_eq (hne.image _)).symm
+  (isLUB_csSup_apply_directed hne hbdd hdir hx).sSup_eq.symm
 end Kantorovich
 end OrderBoundedLinearMap
 

@@ -47,6 +47,11 @@ realization on $\ell^1(\mathbb{N}, \mathbb{C})$.
   `Dynamics.exists_nontrivial_banach_isDevaneyChaotic`,
   `Dynamics.exists_nontrivial_banach_not_isDevaneyChaotic`: concrete `[Nontrivial]` realizations on
   $\ell^1(\mathbb{N}, \mathbb{C})$.
+
+## References
+
+* Zhen Rong, *The dynamic behavior of conjugate multipliers on some reflexive Banach spaces of
+  analytic functions*, arXiv:2209.12187 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -300,7 +305,7 @@ $n > 0$. -/
 theorem exp_rat_mul_pi_mul_I_pow_eq_one (α : ℚ) :
     ∃ n : ℕ, 0 < n ∧ Complex.exp ((α : ℂ) * Real.pi * Complex.I) ^ n = 1 := by
   refine ⟨2 * α.den, Nat.mul_pos zero_lt_two α.den_pos, ?_⟩
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   have hden_ne : (α.den : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr α.den_nz
   have harg : ((2 * α.den : ℕ) : ℂ) * ((α : ℂ) * Real.pi * Complex.I) =
       (α.num : ℂ) * (2 * Real.pi * Complex.I) := by
@@ -363,7 +368,7 @@ theorem opNorm_lpOneBackwardShift_le_one : ‖lpOneBackwardShift‖ ≤ 1 :=
     rw [one_mul, lp.norm_eq_tsum_rpow (by norm_num), lp.norm_eq_tsum_rpow (by norm_num)]
     simp only [ENNReal.toReal_one, Real.rpow_one, one_div, inv_one, lpOneBackwardShift_apply]
     have hx : Summable fun n : ℕ ↦ ‖x n‖ := by
-      simpa using (memℓp_gen_iff (by norm_num)).mp x.2
+      simpa using (memℓp_gen_iff (by norm_num)).mp x.memℓp
     rw [← hx.sum_add_tsum_nat_add 1, Finset.sum_range_one]
     exact le_add_of_nonneg_left (norm_nonneg _)
 
@@ -389,8 +394,7 @@ theorem not_isDevaneyChaotic_lpOneBackwardShift :
 private noncomputable def geomEigenvec (μ : ℂ) : lp (fun _ : ℕ ↦ ℂ) 1 := by
   classical
   exact if hμ : ‖μ‖ < 2 then
-    ⟨show PreLp (fun _ : ℕ ↦ ℂ) from fun n : ℕ ↦ (μ / 2) ^ n, by
-      change Memℓp (fun n : ℕ ↦ (μ / 2) ^ n) 1
+    ⟨fun n : ℕ ↦ (μ / 2) ^ n, by
       rw [memℓp_gen_iff (by norm_num)]
       simp only [ENNReal.toReal_one, Real.rpow_one, norm_pow, norm_div, Complex.norm_ofNat]
       exact summable_geometric_of_lt_one (by positivity) ((div_lt_one zero_lt_two).mpr hμ)⟩
@@ -403,8 +407,8 @@ private lemma geomEigenvec_apply_of_norm_lt_two {μ : ℂ} (hμ : ‖μ‖ < 2) 
 private lemma two_smul_lpOneBackwardShift_geomEigenvec {μ : ℂ} (hμ : ‖μ‖ < 2) :
     ((2 : ℂ) • lpOneBackwardShift) (geomEigenvec μ) = μ • geomEigenvec μ := by
   ext n
-  simp only [smul_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
-    lpOneBackwardShift_apply, geomEigenvec_apply_of_norm_lt_two hμ, pow_succ']
+  simp only [smul_apply, smul_eq_mul, lpOneBackwardShift_apply,
+    geomEigenvec_apply_of_norm_lt_two hμ, pow_succ']
   ring
 
 private lemma dual_apply_geomEigenvec (φ : StrongDual ℂ (lp (fun _ : ℕ ↦ ℂ) 1)) {μ : ℂ}
@@ -567,7 +571,7 @@ private lemma dense_span_rot_two_smul_lpOneBackwardShift :
     have hpow1 : a k ^ (2 ^ k) = 1 := by rw [hk, one_pow]
     have hpow2 : a k ^ (2 ^ k) = -1 := by
       dsimp only [a]
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have h2 : (2 : ℂ) ^ k * (2⁻¹ : ℂ) ^ k = 1 := by
         rw [← mul_pow, mul_inv_cancel₀ two_ne_zero, one_pow]
       have harg : ((2 ^ k : ℕ) : ℂ) * ((((2⁻¹ : ℚ) ^ k : ℚ) : ℂ) * Real.pi * Complex.I) =

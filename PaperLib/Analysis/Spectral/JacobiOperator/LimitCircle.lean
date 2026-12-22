@@ -37,7 +37,7 @@ sharpness witnesses.
   `selfAdjointExtensionsEquivCircleOfBerezanskii`: ratio and Berezanskii growth criteria.
 * `phaseUnitary`, `phaseUnitary_mem_finiteSupportSubmodule_iff`,
   `unitaryConj_phaseUnitary_minimalHalfLineJacobi_domain`,
-  `unitaryConj_phaseUnitary_minimalHalfLineJacobi_apply_single`, `adjoint_unitaryConj`,
+  `unitaryConj_phaseUnitary_minimalHalfLineJacobi_apply_single`,
   `deficiencySubspace_unitaryConj`, `finrank_deficiencySubspace_unitaryConj`,
   `rank_deficiencySubspace_unitaryConj`, `hasDeficiencyIndices_unitaryConj_iff`,
   `hasDeficiencyIndicesOneOne_unitaryConj_iff`,
@@ -57,6 +57,9 @@ sharpness witnesses.
 * G. Teschl, *Jacobi Operators and Completely Integrable Nonlinear Lattices*, AMS (2000), Ch. 2.
 * B. Simon, *The Classical Moment Problem as a Self-Adjoint Finite Difference Operator*,
   Adv. Math. 137 (1998), 82–203.
+* M. N. Hounkonnou, D. Ousmane Samary, E. Baloïtcha, S. Arjika,
+  *${\theta}(\hat{x},\hat{p})-$deformation of the harmonic oscillator in a $2D-$phase space*,
+  arXiv:1211.0308 (2012) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -165,8 +168,11 @@ theorem eq_smul_formalEigenSeq {a b : ℕ → ℝ} (ha : ∀ n, a n ≠ 0) {u : 
 private lemma deficiencySubspace_closure_eq_of_isClosable {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] {T : H →ₗ.[ℂ] H} (hd : Dense (T.domain : Set H))
     (hc : T.IsClosable) (z : ℂ) : T.closure.deficiencySubspace z = T.deficiencySubspace z := by
+  have hd_cl : Dense (T.closure.domain : Set H) := LinearPMap.dense_closure_domain hd
   have hadj := hc.adjoint_closure hd
-  ext u; rw [LinearPMap.mem_deficiencySubspace_iff, LinearPMap.mem_deficiencySubspace_iff]
+  ext u
+  rw [LinearPMap.mem_deficiencySubspace_iff_adjoint hd_cl,
+    LinearPMap.mem_deficiencySubspace_iff_adjoint hd]
   exact ⟨fun ⟨hu, heq⟩ ↦
       have hu' : u ∈ T†.domain := hadj ▸ hu
       ⟨hu', (pmap_congr_fun hadj hu hu').symm.trans heq⟩,
@@ -182,6 +188,8 @@ theorem deficiencySubspace_minimalHalfLineJacobi_eq {a b : ℕ → ℝ} (ha : �
     (minimalHalfLineJacobi a b).deficiencySubspace z =
       Submodule.span ℂ {⟨formalEigenSeq a b z, hmem⟩} := by
   let v : lp (fun _ : ℕ ↦ ℂ) 2 := ⟨formalEigenSeq a b z, hmem⟩
+  have hd : Dense ((minimalHalfLineJacobi a b).domain : Set (lp (fun _ : ℕ ↦ ℂ) 2)) := by
+    rw [minimalHalfLineJacobi_domain]; exact dense_finiteSupportSubmodule
   have hadj := adjoint_minimalHalfLineJacobi a b
   have hv_max : v ∈ (maximalHalfLineJacobi a b).domain := by
     rw [mem_maximalHalfLineJacobi_domain_iff]
@@ -189,18 +197,18 @@ theorem deficiencySubspace_minimalHalfLineJacobi_eq {a b : ℕ → ℝ} (ha : �
       funext (halfLineFormalDiff_formalEigenSeq ha z)
     exact hdiff ▸ hmem.const_smul z
   have hv_def : v ∈ (minimalHalfLineJacobi a b).deficiencySubspace z := by
-    rw [LinearPMap.mem_deficiencySubspace_iff]
+    rw [LinearPMap.mem_deficiencySubspace_iff_adjoint hd]
     have hv_adj : v ∈ (minimalHalfLineJacobi a b)†.domain := hadj ▸ hv_max
     refine ⟨hv_adj, ?_⟩
     rw [pmap_congr_fun hadj hv_adj hv_max]
-    ext n; rw [maximalHalfLineJacobi_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    ext n; rw [maximalHalfLineJacobi_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     exact halfLineFormalDiff_formalEigenSeq ha z n
   refine le_antisymm (fun u hu ↦ ?_) (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hv_def))
-  obtain ⟨hu_adj, hu_eq⟩ := (LinearPMap.mem_deficiencySubspace_iff _ _ _).mp hu
+  obtain ⟨hu_adj, hu_eq⟩ := (LinearPMap.mem_deficiencySubspace_iff_adjoint hd).mp hu
   have hu_max : u ∈ (maximalHalfLineJacobi a b).domain := hadj ▸ hu_adj
   have hsol : ∀ n, halfLineFormalDiff a b (u : ℕ → ℂ) n = z * u n := fun n ↦ by
     have h := congrArg (fun g : lp (fun _ : ℕ ↦ ℂ) 2 ↦ g n) hu_eq
-    rwa [pmap_congr_fun hadj hu_adj hu_max, maximalHalfLineJacobi_apply, lp.coeFn_smul,
+    rwa [pmap_congr_fun hadj hu_adj hu_max, maximalHalfLineJacobi_apply, FunLike.coe_smul,
       Pi.smul_apply, smul_eq_mul] at h
   exact Submodule.mem_span_singleton.mpr ⟨u 0, lp.ext (funext fun n ↦
     (eq_smul_formalEigenSeq ha hsol n).symm)⟩
@@ -577,9 +585,9 @@ theorem selfAdjointExtensionsEquivCircleOfBerezanskii_def (a b : ℕ → ℝ) (h
 /-- The unitary diagonal phase operator on $\ell^2(\mathbb{N}; \mathbb{C})$ defined by
 $(U_{\mathrm{ph}} f)_n = i^n f_n$, with inverse $(U_{\mathrm{ph}}^{-1} f)_n = (-i)^n f_n$. -/
 def phaseUnitary : lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : ℕ ↦ ℂ) 2 where
-  toFun f := ⟨fun n ↦ Complex.I ^ n * f n, Memℓp.mono' (g := ⇑f) f.2 fun n ↦ by
+  toFun f := ⟨fun n ↦ Complex.I ^ n * f n, Memℓp.mono' (g := ⇑f) f.memℓp fun n ↦ by
     rw [norm_mul, norm_pow, Complex.norm_I, one_pow, one_mul]⟩
-  invFun f := ⟨fun n ↦ (-Complex.I) ^ n * f n, Memℓp.mono' (g := ⇑f) f.2 fun n ↦ by
+  invFun f := ⟨fun n ↦ (-Complex.I) ^ n * f n, Memℓp.mono' (g := ⇑f) f.memℓp fun n ↦ by
     rw [norm_mul, norm_pow, norm_neg, Complex.norm_I, one_pow, one_mul]⟩
   left_inv f := by
     ext n; change (-Complex.I) ^ n * (Complex.I ^ n * f n) = f n
@@ -592,7 +600,7 @@ def phaseUnitary : lp (fun _ : ℕ ↦ ℂ) 2 ≃ₗᵢ[ℂ] lp (fun _ : ℕ ↦
     simp [mul_add]
   map_smul' c f := by
     ext n; change Complex.I ^ n * (c • f) n = c * (Complex.I ^ n * f n)
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]; ring
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
   norm_map' f := by
     rw [lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal),
       lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
@@ -638,20 +646,24 @@ theorem phaseUnitary_symm_mem_finiteSupportSubmodule_iff (f : lp (fun _ : ℕ �
 
 @[simp]
 theorem unitaryConj_phaseUnitary_minimalHalfLineJacobi_domain (a b : ℕ → ℝ) :
-    (LinearPMap.unitaryConj phaseUnitary (minimalHalfLineJacobi a b)).domain =
+    ((minimalHalfLineJacobi a b).conj
+      phaseUnitary.toContinuousLinearEquiv.toLinearEquiv).domain =
       finiteSupportSubmodule := by
-  ext f; rw [LinearPMap.mem_unitaryConj_domain_iff, minimalHalfLineJacobi_domain,
-    phaseUnitary_symm_mem_finiteSupportSubmodule_iff]
+  ext f
+  rw [LinearPMap.mem_conj_domain_iff, minimalHalfLineJacobi_domain]
+  exact phaseUnitary_symm_mem_finiteSupportSubmodule_iff f
 
 /-- Explicit action of the phase-conjugated operator
-`unitaryConj phaseUnitary (minimalHalfLineJacobi a b)` on canonical basis vectors
-`lp.single 2 n 1`. -/
+`(minimalHalfLineJacobi a b).conj phaseUnitary.toContinuousLinearEquiv.toLinearEquiv` on canonical
+basis vectors `lp.single 2 n 1`. -/
 theorem unitaryConj_phaseUnitary_minimalHalfLineJacobi_apply_single (a b : ℕ → ℝ) (n : ℕ)
     (hn : lp.single 2 n (1 : ℂ) ∈
-        (LinearPMap.unitaryConj phaseUnitary (minimalHalfLineJacobi a b)).domain := by
+        ((minimalHalfLineJacobi a b).conj
+          phaseUnitary.toContinuousLinearEquiv.toLinearEquiv).domain := by
       rw [unitaryConj_phaseUnitary_minimalHalfLineJacobi_domain]
       exact single_mem_finiteSupportSubmodule n) :
-    LinearPMap.unitaryConj phaseUnitary (minimalHalfLineJacobi a b) ⟨lp.single 2 n (1 : ℂ), hn⟩ =
+    ((minimalHalfLineJacobi a b).conj phaseUnitary.toContinuousLinearEquiv.toLinearEquiv)
+        ⟨lp.single 2 n (1 : ℂ), hn⟩ =
       match n with
       | 0 =>
           (Complex.I * (a 0 : ℂ)) • lp.single 2 1 (1 : ℂ) +
@@ -665,32 +677,33 @@ theorem unitaryConj_phaseUnitary_minimalHalfLineJacobi_apply_single (a b : ℕ �
     intro m c; ext r; simp [lp.single_apply, Pi.single_apply]
   have hpow : ∀ k : ℕ, (-Complex.I) ^ k * Complex.I ^ k = 1 := fun k ↦ by
     rw [← mul_pow, neg_mul, Complex.I_mul_I, neg_neg, one_pow]
-  rw [LinearPMap.unitaryConj_apply]
+  rw [LinearPMap.conj_apply]
   have hn_min : lp.single 2 n (1 : ℂ) ∈ (minimalHalfLineJacobi a b).domain :=
     (minimalHalfLineJacobi_domain a b).symm ▸ single_mem_finiteSupportSubmodule n
   cases n with
   | zero =>
     have harg :
-        (⟨phaseUnitary.symm (lp.single 2 0 (1 : ℂ)),
-          (LinearPMap.mem_unitaryConj_domain_iff (U := phaseUnitary)
-            (A := minimalHalfLineJacobi a b)).mp hn⟩ : (minimalHalfLineJacobi a b).domain) =
+        (⟨phaseUnitary.toContinuousLinearEquiv.toLinearEquiv.symm (lp.single 2 0 (1 : ℂ)),
+          LinearPMap.mem_conj_domain_iff.mp hn⟩ : (minimalHalfLineJacobi a b).domain) =
           ⟨lp.single 2 0 (1 : ℂ), hn_min⟩ := by ext m; simp
     rw [harg, minimalHalfLineJacobi_apply_single a b 0 hn_min]
+    change phaseUnitary _ = _
     simp only [map_add, map_smul, phaseUnitary_single, mul_one, pow_zero, pow_one]
     rw [hsingle_smul 1 Complex.I, smul_smul, mul_comm (a 0 : ℂ) Complex.I]
   | succ k =>
     have harg :
-        (⟨phaseUnitary.symm (lp.single 2 (k + 1) (1 : ℂ)),
-          (LinearPMap.mem_unitaryConj_domain_iff (U := phaseUnitary)
-            (A := minimalHalfLineJacobi a b)).mp hn⟩ : (minimalHalfLineJacobi a b).domain) =
+        (⟨phaseUnitary.toContinuousLinearEquiv.toLinearEquiv.symm (lp.single 2 (k + 1) (1 : ℂ)),
+          LinearPMap.mem_conj_domain_iff.mp hn⟩ : (minimalHalfLineJacobi a b).domain) =
           ((-Complex.I) ^ (k + 1)) • ⟨lp.single 2 (k + 1) (1 : ℂ), hn_min⟩ := Subtype.ext (by
       change phaseUnitary.symm (lp.single 2 (k + 1) (1 : ℂ)) =
         (-Complex.I) ^ (k + 1) • lp.single 2 (k + 1) (1 : ℂ)
       rw [phaseUnitary_symm_single, mul_one, hsingle_smul (k + 1)])
     rw [harg, (minimalHalfLineJacobi a b).map_smul,
-      minimalHalfLineJacobi_apply_single a b (k + 1) hn_min, map_smul, map_add, map_add,
-      map_smul, map_smul, map_smul, phaseUnitary_single, phaseUnitary_single, phaseUnitary_single,
-      mul_one, mul_one, mul_one, hsingle_smul (k + 2), hsingle_smul (k + 1), hsingle_smul k]
+      minimalHalfLineJacobi_apply_single a b (k + 1) hn_min]
+    change phaseUnitary _ = _
+    rw [map_smul, map_add, map_add, map_smul, map_smul, map_smul, phaseUnitary_single,
+      phaseUnitary_single, phaseUnitary_single, mul_one, mul_one, mul_one, hsingle_smul (k + 2),
+      hsingle_smul (k + 1), hsingle_smul k]
     have h1 : (-Complex.I) ^ (k + 1) * ((a (k + 1) : ℂ) * Complex.I ^ (k + 2)) =
         Complex.I * (a (k + 1) : ℂ) := by
       rw [show k + 2 = (k + 1) + 1 by ring, pow_succ]
@@ -708,143 +721,97 @@ variable {𝕜 H H' : Type*} [RCLike 𝕜]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
   [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H'] [CompleteSpace H']
 
-/-- Unitary conjugation commutes with taking Hilbert-space adjoints. -/
-theorem adjoint_unitaryConj (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
-    (LinearPMap.unitaryConj U T)† = LinearPMap.unitaryConj U T† := by
-  let UT := LinearPMap.unitaryConj U T
-  have hdom : UT†.domain = (LinearPMap.unitaryConj U T†).domain := by
-    ext y
-    rw [LinearPMap.mem_adjoint_domain_iff, LinearPMap.mem_unitaryConj_domain_iff,
-      LinearPMap.mem_adjoint_domain_iff]
-    let φ : T.domain → UT.domain := fun x ↦ ⟨U (x : H), LinearPMap.map_mem_unitaryConj_domain U T x⟩
-    let ψ : UT.domain → T.domain := fun x' ↦
-      ⟨U.symm (x' : H'), (LinearPMap.mem_unitaryConj_domain_iff (U := U) (A := T)).mp x'.2⟩
-    constructor
-    · intro hcont
-      have heq : ((innerₛₗ 𝕜 (U.symm y)).comp T.toFun : T.domain → 𝕜) =
-          ((innerₛₗ 𝕜 y).comp UT.toFun) ∘ φ := by
-        ext x
-        simp only [Function.comp_apply, LinearMap.comp_apply, LinearPMap.toFun_eq_coe,
-          innerₛₗ_apply_apply]
-        change ⟪U.symm y, T x⟫_𝕜 =
-          ⟪y, UT ⟨U (x : H), LinearPMap.map_mem_unitaryConj_domain U T x⟩⟫_𝕜
-        rw [LinearPMap.unitaryConj_apply_map, ← U.inner_map_map, U.apply_symm_apply]
-      rw [heq]
-      exact hcont.comp (Continuous.subtype_mk (U.continuous.comp continuous_subtype_val) _)
-    · intro hcont
-      have heq : ((innerₛₗ 𝕜 y).comp UT.toFun : UT.domain → 𝕜) =
-          ((innerₛₗ 𝕜 (U.symm y)).comp T.toFun) ∘ ψ := by
-        ext x'
-        simp only [Function.comp_apply, LinearMap.comp_apply, LinearPMap.toFun_eq_coe,
-          innerₛₗ_apply_apply]
-        rw [LinearPMap.unitaryConj_apply, ← U.inner_map_map, U.apply_symm_apply]
-      rw [heq]
-      exact hcont.comp (Continuous.subtype_mk (U.symm.continuous.comp continuous_subtype_val) _)
-  refine LinearPMap.ext hdom fun y hy1 hy2 ↦ ?_
-  have hyT : U.symm y ∈ T†.domain :=
-    (LinearPMap.mem_unitaryConj_domain_iff (U := U) (A := T†)).mp hy2
-  rw [LinearPMap.unitaryConj_apply]
-  by_cases hT : Dense (T.domain : Set H)
-  · have hUT : Dense (UT.domain : Set H') := (LinearPMap.dense_unitaryConj_domain_iff U T).mpr hT
-    refine LinearPMap.adjoint_apply_eq hUT ⟨y, hy1⟩ fun x' ↦ ?_
-    have hx' : U.symm (x' : H') ∈ T.domain :=
-      (LinearPMap.mem_unitaryConj_domain_iff (U := U) (A := T)).mp x'.2
-    calc ⟪U (T† ⟨U.symm y, hyT⟩), (x' : H')⟫_𝕜
-        = ⟪U (T† ⟨U.symm y, hyT⟩), U (U.symm (x' : H'))⟫_𝕜 := by rw [U.apply_symm_apply]
-      _ = ⟪T† ⟨U.symm y, hyT⟩, U.symm (x' : H')⟫_𝕜 := U.inner_map_map _ _
-      _ = ⟪U.symm y, T ⟨U.symm (x' : H'), hx'⟩⟫_𝕜 :=
-          LinearPMap.adjoint_isFormalAdjoint hT ⟨U.symm y, hyT⟩ ⟨U.symm (x' : H'), hx'⟩
-      _ = ⟪U (U.symm y), U (T ⟨U.symm (x' : H'), hx'⟩)⟫_𝕜 := (U.inner_map_map _ _).symm
-      _ = ⟪y, UT x'⟫_𝕜 := by rw [U.apply_symm_apply, LinearPMap.unitaryConj_apply]
-  · have hUT : ¬ Dense (UT.domain : Set H') := by rwa [LinearPMap.dense_unitaryConj_domain_iff]
-    rw [LinearPMap.adjoint_apply_of_not_dense hUT, LinearPMap.adjoint_apply_of_not_dense hT,
-      map_zero]
-
 /-- Canonical bijection between self-adjoint extensions of `T` and self-adjoint extensions of
-`LinearPMap.unitaryConj U T`. -/
+`T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')`. -/
 def selfAdjointExtensionsEquivOfUnitaryConj (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H) :
     {A : H →ₗ.[𝕜] H // T ≤ A ∧ IsSelfAdjoint A} ≃
-      {B : H' →ₗ.[𝕜] H' // LinearPMap.unitaryConj U T ≤ B ∧ IsSelfAdjoint B} where
+      {B : H' →ₗ.[𝕜] H' //
+        T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H') ≤ B ∧ IsSelfAdjoint B} where
   toFun A :=
-    ⟨LinearPMap.unitaryConj U A.1, LinearPMap.unitaryConj_le_unitaryConj A.2.1,
-      LinearPMap.isSelfAdjoint_unitaryConj A.2.2⟩
+    ⟨A.val.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H'),
+      LinearPMap.conj_le_conj_iff.mpr A.property.1, A.property.2.conj U⟩
   invFun B :=
-    ⟨LinearPMap.unitaryConj U.symm B.1, by
-      simpa only [LinearPMap.unitaryConj_symm_unitaryConj] using
-        LinearPMap.unitaryConj_le_unitaryConj (U := U.symm) B.2.1,
-      LinearPMap.isSelfAdjoint_unitaryConj B.2.2⟩
-  left_inv A := by ext1; exact LinearPMap.unitaryConj_symm_unitaryConj U A.1
-  right_inv B := by ext1; exact LinearPMap.unitaryConj_unitaryConj_symm U B.1
+    ⟨B.val.conj ((U.symm : H' ≃L[𝕜] H) : H' ≃ₗ[𝕜] H), by
+      simpa using
+        LinearPMap.conj_le_conj_iff
+          (e := ((U.symm : H' ≃L[𝕜] H) : H' ≃ₗ[𝕜] H)).mpr B.property.1,
+      B.property.2.conj U.symm⟩
+  left_inv A := by ext1; simp
+  right_inv B := by ext1; simp
 
 @[simp, grind =]
 theorem selfAdjointExtensionsEquivOfUnitaryConj_apply (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H)
     (A : {A : H →ₗ.[𝕜] H // T ≤ A ∧ IsSelfAdjoint A}) :
     (selfAdjointExtensionsEquivOfUnitaryConj U T A : H' →ₗ.[𝕜] H') =
-      LinearPMap.unitaryConj U A.1 := rfl
+      A.val.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H') := rfl
 
 @[simp, grind =]
 theorem selfAdjointExtensionsEquivOfUnitaryConj_symm_apply (U : H ≃ₗᵢ[𝕜] H') (T : H →ₗ.[𝕜] H)
-    (B : {B : H' →ₗ.[𝕜] H' // LinearPMap.unitaryConj U T ≤ B ∧ IsSelfAdjoint B}) :
+    (B : {B : H' →ₗ.[𝕜] H' //
+      T.conj ((U : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H') ≤ B ∧ IsSelfAdjoint B}) :
     ((selfAdjointExtensionsEquivOfUnitaryConj U T).symm B : H →ₗ.[𝕜] H) =
-      LinearPMap.unitaryConj U.symm B.1 := rfl
+      B.val.conj ((U.symm : H' ≃L[𝕜] H) : H' ≃ₗ[𝕜] H) := rfl
 
 end UnitaryTransferRCLike
 
 section UnitaryTransferComplex
 
 variable {H H' : Type*}
-  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [CompleteSpace H']
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
 
 /-- Unitary conjugation maps each deficiency subspace $K_z(T)$ to $K_z(U T U^{-1})$. -/
 theorem deficiencySubspace_unitaryConj (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) (z : ℂ) :
-    (LinearPMap.unitaryConj U T).deficiencySubspace z =
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).deficiencySubspace z =
       (T.deficiencySubspace z).map U.toLinearMap := by
-  have hadj := adjoint_unitaryConj U T
+  let e : H ≃ₗ[ℂ] H' := ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')
   ext u'
   rw [LinearPMap.mem_deficiencySubspace_iff, Submodule.mem_map]
   constructor
-  · rintro ⟨hu', heq⟩
-    have hu'c : u' ∈ (LinearPMap.unitaryConj U T†).domain := by rw [← hadj]; exact hu'
-    have hu : U.symm u' ∈ T†.domain :=
-      (LinearPMap.mem_unitaryConj_domain_iff (U := U) (A := T†)).mp hu'c
+  · intro hu'
     refine ⟨U.symm u', ?_, U.apply_symm_apply u'⟩
     rw [LinearPMap.mem_deficiencySubspace_iff]
-    refine ⟨hu, ?_⟩
-    have hval : U (T† ⟨U.symm u', hu⟩) = z • u' := by
-      rw [← LinearPMap.unitaryConj_apply U T† ⟨u', hu'c⟩,
-        ← pmap_congr_fun hadj hu' hu'c, heq]
-    simpa only [U.symm_apply_apply, map_smul] using congrArg U.symm hval
-  · rintro ⟨u, hu, hu_eq_u'⟩
-    subst hu_eq_u'
+    intro x
+    have h := hu' ⟨U (x : H), LinearPMap.map_mem_conj_domain (e := e) x⟩
+    have h1 : (T.conj e) ⟨U (x : H), LinearPMap.map_mem_conj_domain (e := e) x⟩ = U (T x) :=
+      LinearPMap.conj_apply_map (e := e) x
+    rw [h1, ← map_smul, ← map_sub] at h
+    simpa only [← U.inner_map_map, U.apply_symm_apply] using h
+  · rintro ⟨u, hu, rfl⟩
     rw [LinearPMap.mem_deficiencySubspace_iff] at hu
-    obtain ⟨hu_dom, hu_eq⟩ := hu
-    have hu'c : U u ∈ (LinearPMap.unitaryConj U T†).domain :=
-      LinearPMap.map_mem_unitaryConj_domain U T† ⟨u, hu_dom⟩
-    have hu' : U u ∈ (LinearPMap.unitaryConj U T)†.domain := by rw [hadj]; exact hu'c
-    refine ⟨hu', ?_⟩
-    change (LinearPMap.unitaryConj U T)† ⟨U u, hu'⟩ = z • U u
-    rw [pmap_congr_fun hadj hu' hu'c, LinearPMap.unitaryConj_apply_map U T† ⟨u, hu_dom⟩, hu_eq,
-      map_smul]
+    intro x'
+    let x : T.domain := ⟨U.symm (x' : H'), LinearPMap.mem_conj_domain_iff.mp x'.property⟩
+    have h1 : (T.conj e) x' = U (T x) := by
+      rw [LinearPMap.conj_apply]; rfl
+    have h2 : (x' : H') = U (x : H) := (U.apply_symm_apply (x' : H')).symm
+    rw [h1, h2, ← map_smul, ← map_sub]
+    exact (U.inner_map_map u _).trans (hu x)
 
 /-- Unitary conjugation preserves the complex `Module.finrank` of every deficiency subspace. -/
 theorem finrank_deficiencySubspace_unitaryConj (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) (z : ℂ) :
-    Module.finrank ℂ ((LinearPMap.unitaryConj U T).deficiencySubspace z) =
+    Module.finrank ℂ ((T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).deficiencySubspace z) =
       Module.finrank ℂ (T.deficiencySubspace z) := by
   rw [deficiencySubspace_unitaryConj]
   exact U.toLinearEquiv.finrank_map_eq (T.deficiencySubspace z)
 
+section Complete
+
+variable [CompleteSpace H] [CompleteSpace H']
+
 /-- Unitary conjugation preserves and reflects deficiency indices $(1, 1)$. -/
 theorem hasDeficiencyIndicesOneOne_unitaryConj_iff (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) :
-    (LinearPMap.unitaryConj U T).HasDeficiencyIndicesOneOne ↔ T.HasDeficiencyIndicesOneOne := by
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).HasDeficiencyIndicesOneOne ↔
+      T.HasDeficiencyIndicesOneOne := by
   simp only [LinearPMap.hasDeficiencyIndicesOneOne_iff_finrank,
     finrank_deficiencySubspace_unitaryConj]
 
 /-- Unitary conjugation preserves and reflects deficiency indices $(1, 1)$ of operator closures. -/
 theorem hasDeficiencyIndicesOneOne_closure_unitaryConj_iff (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) :
-    (LinearPMap.unitaryConj U T).closure.HasDeficiencyIndicesOneOne ↔
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).closure.HasDeficiencyIndicesOneOne ↔
       T.closure.HasDeficiencyIndicesOneOne := by
-  rw [LinearPMap.closure_unitaryConj, hasDeficiencyIndicesOneOne_unitaryConj_iff]
+  rw [LinearPMap.closure_conj (U : H ≃L[ℂ] H'), hasDeficiencyIndicesOneOne_unitaryConj_iff]
+
+end Complete
 
 end UnitaryTransferComplex
 
@@ -853,22 +820,22 @@ section UnitaryTransferSameUniv
 universe u
 
 variable {H H' : Type u}
-  [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-  [NormedAddCommGroup H'] [InnerProductSpace ℂ H'] [CompleteSpace H']
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  [NormedAddCommGroup H'] [InnerProductSpace ℂ H']
 
 /-- Unitary conjugation preserves the complex `Module.rank` of every deficiency subspace within the
 same universe. -/
 theorem rank_deficiencySubspace_unitaryConj (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) (z : ℂ) :
-    Module.rank ℂ ((LinearPMap.unitaryConj U T).deficiencySubspace z) =
+    Module.rank ℂ ((T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).deficiencySubspace z) =
       Module.rank ℂ (T.deficiencySubspace z) := by
   rw [deficiencySubspace_unitaryConj]
   exact ((T.deficiencySubspace z).equivMapOfInjective U.toLinearMap U.injective).rank_eq.symm
 
 /-- Unitary conjugation preserves and reflects paired deficiency indices $(n_+, n_-)$ within the
 same universe. -/
-theorem hasDeficiencyIndices_unitaryConj_iff (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H)
-    (nPos nNeg : Cardinal) :
-    (LinearPMap.unitaryConj U T).HasDeficiencyIndices nPos nNeg ↔
+theorem hasDeficiencyIndices_unitaryConj_iff [CompleteSpace H] [CompleteSpace H']
+    (U : H ≃ₗᵢ[ℂ] H') (T : H →ₗ.[ℂ] H) (nPos nNeg : Cardinal) :
+    (T.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).HasDeficiencyIndices nPos nNeg ↔
       T.HasDeficiencyIndices nPos nNeg := by
   simp only [LinearPMap.hasDeficiencyIndices_iff, rank_deficiencySubspace_unitaryConj]
 
@@ -910,15 +877,15 @@ theorem exists_distinct_selfAdjoint_extensions_pow_two :
   let e := selfAdjointExtensionsEquivCircleOfBerezanskii (fun n : ℕ ↦ (2 : ℝ) ^ n) 0
     berezanskii_pow_two_hypotheses.1 berezanskii_pow_two_hypotheses.2.1
     berezanskii_pow_two_hypotheses.2.2.1 berezanskii_pow_two_hypotheses.2.2.2
-  exact ⟨(e.symm 1).1, (e.symm (-1)).1, (e.symm 1).2.1, (e.symm 1).2.2,
-    (e.symm (-1)).2.1, (e.symm (-1)).2.2,
+  exact ⟨(e.symm 1).val, (e.symm (-1)).val, (e.symm 1).property.1, (e.symm 1).property.2,
+    (e.symm (-1)).property.1, (e.symm (-1)).property.2,
     fun hEq ↦ (Circle.neg_ne_self (1 : Circle)).symm (e.symm.injective (Subtype.ext hEq))⟩
 
 /-- Conjugating the $a_n = 2^n, b = 0$ witness by `phaseUnitary` preserves deficiency indices
 $(1, 1)$ of its closure. -/
 theorem hasDeficiencyIndicesOneOne_closure_unitaryConj_phaseUnitary_pow_two :
-    (LinearPMap.unitaryConj phaseUnitary
-      (minimalHalfLineJacobi (fun n : ℕ ↦ (2 : ℝ) ^ n) 0)).closure.HasDeficiencyIndicesOneOne :=
+    ((minimalHalfLineJacobi (fun n : ℕ ↦ (2 : ℝ) ^ n) 0).conj
+      phaseUnitary.toContinuousLinearEquiv.toLinearEquiv).closure.HasDeficiencyIndicesOneOne :=
   (hasDeficiencyIndicesOneOne_closure_unitaryConj_iff phaseUnitary
     (minimalHalfLineJacobi (fun n : ℕ ↦ (2 : ℝ) ^ n) 0)).mpr
     hasDeficiencyIndicesOneOne_closure_minimalHalfLineJacobi_pow_two

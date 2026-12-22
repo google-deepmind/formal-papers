@@ -61,6 +61,11 @@ This module develops the coarm and coleg statistics of a cell in a `YoungDiagram
 - `YoungDiagram.coarmLength_colegLength_fiveFourFourThreeTwo_witness`,
   `YoungDiagram.coarmLength_ne_snd_of_notMem_witness`:
   concrete positive and negative witnesses on `ofRowLensFin ![5, 4, 4, 3, 2]`.
+
+## References
+
+* Gypsy Akhyar, Yifan Guo, Lihexuan Yuan, *From boxes to polynomials: a story of
+  generalisation*, arXiv:2203.00223 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

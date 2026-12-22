@@ -46,6 +46,9 @@ fixed-point system (`ProbabilityTheory.detEquivResolvent` and
   in Correlated MISO Broadcast Channels Under Limited Feedback*, IEEE Transactions on Information
   Theory 58(7) (2012), 4509--4537.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press (2013).
+* Anastasios Papazafeiropoulos, Cunhua Pan, Ahmet Elbir, Van Nguyen, Pandelis Kourtessis, et
+  al., *Asymptotic Analysis of Max-Min Weighted SINR for IRS-Assisted MISO Systems with Hardware
+  Impairments*, arXiv:2107.02626 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

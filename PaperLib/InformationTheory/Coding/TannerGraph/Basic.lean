@@ -59,6 +59,12 @@ iterative erasure peeling decoder, and greedy hitting-set algorithm for finite T
   `CodingTheory.greedyHittingSet_empty`, `CodingTheory.greedyHittingSet_subset`,
   `CodingTheory.isHittingSet_greedyHittingSet`, `CodingTheory.card_greedyHittingSet_le`,
   `CodingTheory.card_greedyHittingSet_le_one_of_forall_mem`.
+
+## References
+
+* Debarnab Mitra, Lev Tauz, Lara Dolecek, *Communication-Efficient LDPC Code Design for Data
+  Availability Oracle in Side Blockchains*, arXiv:2105.06004 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -798,7 +804,7 @@ theorem peel_eq_empty_iff (G : TannerGraph V C) [DecidableEq V] (E : Finset V) :
     obtain ⟨v, hv⟩ := hSne
     exact Finset.notMem_empty v (hSub hv)
   · by_contra hNe
-    have hNonempty : (G.peel E).Nonempty := Finset.nonempty_iff_ne_empty.mpr hNe
+    have hNonempty : (G.peel E).Nonempty := Finset.ne_empty_iff_nonempty.mp hNe
     exact hNoStop (G.peel E) (G.peel_subset E) hNonempty (G.isStoppingSet_peel E)
 
 /-- Threshold recovery theorem: if `E.card < d` and no nonempty stopping set of size `< d`
@@ -974,7 +980,7 @@ theorem card_greedyHittingSet_le_one_of_forall_mem {α : Type*} [Fintype α] [De
   by_cases hEmpty : F = ∅
   · rw [hEmpty, greedyHittingSet_empty]
     simp
-  · obtain ⟨S₀, hS₀⟩ := Finset.nonempty_iff_ne_empty.mpr hEmpty
+  · obtain ⟨S₀, hS₀⟩ := Finset.ne_empty_iff_nonempty.mp hEmpty
     have hAllow : allowed.Nonempty := ⟨v, hv⟩
     rw [greedyHittingSet_def]
     dsimp only

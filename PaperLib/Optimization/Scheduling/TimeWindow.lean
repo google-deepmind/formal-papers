@@ -56,6 +56,12 @@ extraction and triangle-subadditive equivalence, and global uniform time-grid di
   `Fin 2`, and `Fin 3` for all predicates, explicit LP relaxation gap witnesses, the
   `ows m = ows m'` zero-width tie-breaking counterexample, the 3-task non-triangle sharpness
   counterexample, and a nonempty window missing every unit-grid point.
+
+## References
+
+* R.N. van Lieshout, D.T.J. van der Schaft, *Dynamic Discretization Discovery for the
+  Multi-Depot Vehicle Scheduling Problem with Trip Shifting*, arXiv:2304.05665 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -903,8 +909,8 @@ theorem equal_start_temporal_order_sharpness_witness :
 /-- Positive witness for `IsTriangleTransition` on `Fin 3` with unit-length windows and unit
 constant transition times. -/
 theorem isTriangleTransition_positive_witness :
-    let ows : Fin 3 → ℝ := fun i ↦ 2 * (i.1 : ℝ)
-    let owe : Fin 3 → ℝ := fun i ↦ 2 * (i.1 : ℝ) + 1
+    let ows : Fin 3 → ℝ := fun i ↦ 2 * (i.val : ℝ)
+    let owe : Fin 3 → ℝ := fun i ↦ 2 * (i.val : ℝ) + 1
     let trans : Fin 3 → Fin 3 → ℝ := fun _ _ ↦ 1
     IsTriangleTransition ows owe trans := by
   intro ows owe trans a b c
@@ -916,8 +922,8 @@ positive window widths and strictly positive transition times, the sorted chain 
 satisfies consecutive `IsCompatibleOrder`, yet `(0, 2)` is neither `IsCompatibleOrder` nor
 `IsPairwiseTransitionFeasible`. -/
 theorem non_triangle_chain_sharpness_witness :
-    let ows : Fin 3 → ℝ := fun i ↦ 2 * (i.1 : ℝ)
-    let owe : Fin 3 → ℝ := fun i ↦ 2 * (i.1 : ℝ) + 1
+    let ows : Fin 3 → ℝ := fun i ↦ 2 * (i.val : ℝ)
+    let owe : Fin 3 → ℝ := fun i ↦ 2 * (i.val : ℝ) + 1
     let trans : Fin 3 → Fin 3 → ℝ := fun i j ↦ if i = 0 ∧ j = 2 then 4 else 1
     (∀ i, ows i < owe i) ∧
       (∀ i j, 0 < trans i j) ∧

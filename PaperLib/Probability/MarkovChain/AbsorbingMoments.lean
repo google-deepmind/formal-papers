@@ -21,7 +21,7 @@ This module extends `PaperLib.Probability.MarkovChain.AbsorbingMarkovChain.Basic
    satisfying `IsProbDist π`, eventual absorption probability formulas
    `markovChainLaw_eventually_eq_inr`, `markovChainLaw_eventually_eq_inr_real`, and
    `markovChainLaw_eventually_eq_inr_real_of_probDist`, and real moments/variance of
-   `hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0` both from deterministic transient starts
+   `Function.hittingAfter ω (Set.range Sum.inr) 0` both from deterministic transient starts
    and under `transientInitMeasure π hπ`.
 3. **Relabeling equivariance, Cramer ratios, and four-state witnesses**: state-space equivalence
    formulas `Matrix.inv_one_sub_equiv` and `Matrix.inv_one_sub_mul_equiv`, adjugate-determinant
@@ -62,6 +62,11 @@ This module extends `PaperLib.Probability.MarkovChain.AbsorbingMarkovChain.Basic
   `Matrix.isAbsorbingBlock_gamblerRuin`, `Matrix.gamblerRuin_absorption_variance`,
   `Matrix.fromBlocks_trapped_eq_one`, `Matrix.isStochasticMatrix_fromBlocks_trapped`,
   `Matrix.not_isAbsorbingBlock_trapped`.
+
+## References
+
+* Daryl R. DeFord, Stewart N. Ethier, *Does the first-serving team have a structural advantage
+  in pickleball?*, arXiv:2303.02942 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,7 +230,7 @@ theorem setOf_isAbsorbingState_toKernel :
 of `Set.range Sum.inr`. -/
 theorem absorptionTimeReal_eq_hittingAfter_inr (ω : ℕ → τ ⊕ α) :
     PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal (toKernel h) ω =
-      (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal := by
+      (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal := by
   rw [PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal_def,
     setOf_isAbsorbingState_toKernel h]
 
@@ -241,7 +246,7 @@ private lemma measurableSet_inr_range {τ α : Type*} [Countable τ] [Countable 
 private lemma measurable_hitting_toENNReal {τ α : Type*} [Countable τ] [Countable α]
     [MeasurableSpace (τ ⊕ α)] [MeasurableSingletonClass (τ ⊕ α)] :
     Measurable fun ω : ℕ → τ ⊕ α ↦
-      ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω) :=
+      ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0) :=
   (measurable_of_countable (fun t : WithTop ℕ ↦ ENat.toENNReal t)).comp
     (Filtration.adapted_piLE.isStoppingTime_hittingAfter (n := 0)
       measurableSet_inr_range).measurable'
@@ -249,7 +254,7 @@ private lemma measurable_hitting_toENNReal {τ α : Type*} [Countable τ] [Count
 private lemma measurable_hitting_toReal {τ α : Type*} [Countable τ] [Countable α]
     [MeasurableSpace (τ ⊕ α)] [MeasurableSingletonClass (τ ⊕ α)] :
     Measurable fun ω : ℕ → τ ⊕ α ↦
-      (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal :=
+      (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal :=
   ENNReal.measurable_toReal.comp measurable_hitting_toENNReal
 
 private lemma inv_one_sub_mulVec_nonneg {τ α : Type*} [Fintype τ] [DecidableEq τ]
@@ -306,15 +311,15 @@ theorem markovChainLaw_eventually_eq_inr (i : τ) (a : α) :
     toKernel_inr h a
   have hae :
       {ω : ℕ → τ ⊕ α | ∃ N : ℕ, ∀ n ≥ N, ω n = Sum.inr a} =ᵐ[μ]
-        {ω : ℕ → τ ⊕ α | hittingAfter (fun k ω ↦ ω k) {Sum.inr a} 0 ω ≠ ⊤} := by
+        {ω : ℕ → τ ⊕ α | Function.hittingAfter ω {Sum.inr a} 0 ≠ ⊤} := by
     filter_upwards [(toKernel h).ae_forall_reaches (Measure.dirac (Sum.inl i))] with ω hreach
     constructor
     · rintro ⟨N, hN⟩ htop
-      exact absurd (hN N le_rfl) (hittingAfter_eq_top_iff.mp htop N (Nat.zero_le N))
+      exact absurd (hN N le_rfl) (Function.hittingAfter_eq_top_iff.mp htop N (Nat.zero_le N))
     · intro hne
       have hex : ∃ N : ℕ, ω N = Sum.inr a := by
-        simpa only [ne_eq, hittingAfter_eq_top_iff, zero_le, forall_const, Set.mem_singleton_iff,
-          not_forall, not_not] using hne
+        simpa only [ne_eq, Function.hittingAfter_eq_top_iff, zero_le, forall_const,
+          Set.mem_singleton_iff, not_forall, not_not] using hne
       obtain ⟨N, hN⟩ := hex
       refine ⟨N, fun n hn ↦ ?_⟩
       have hr : (toKernel h).Reaches (Sum.inr a) (ω n) := by
@@ -367,11 +372,11 @@ theorem meanSetHittingTime_inl (i : τ) :
 /-- `L^2` integrability of the absorption time starting from any transient state `i`. -/
 theorem memLp_hittingAfter_toReal_two (i : τ) :
     MemLp (fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal) 2
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal) 2
       (markovChainLaw (Measure.dirac (Sum.inl i)) (toKernel h)) := by
   have hfn :
       (fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal) =
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal) =
         PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal (toKernel h) :=
     funext fun ω ↦ (absorptionTimeReal_eq_hittingAfter_inr h ω).symm
   rw [hfn]
@@ -379,12 +384,12 @@ theorem memLp_hittingAfter_toReal_two (i : τ) :
 
 /-- **Mean absorption time**: `E_i[T] = ((1 - Q)⁻¹ *ᵥ 1) i`. -/
 theorem integral_hittingAfter_toReal (i : τ) :
-    ∫ ω, (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal
+    ∫ ω, (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal
         ∂markovChainLaw (Measure.dirac (Sum.inl i)) (toKernel h) =
       ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ)) i := by
   have hfn :
       (fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal) =
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal) =
         PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal (toKernel h) :=
     funext fun ω ↦ (absorptionTimeReal_eq_hittingAfter_inr h ω).symm
   rw [hfn]
@@ -394,12 +399,12 @@ theorem integral_hittingAfter_toReal (i : τ) :
 /-- **Second moment of absorption time**:
 `E_i[T ^ 2] = ((2 • (1 - Q)⁻¹ - 1) *ᵥ ((1 - Q)⁻¹ *ᵥ 1)) i`. -/
 theorem integral_hittingAfter_toReal_sq (i : τ) :
-    ∫ ω, (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal ^ 2
+    ∫ ω, (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal ^ 2
         ∂markovChainLaw (Measure.dirac (Sum.inl i)) (toKernel h) =
       (((2 : ℝ) • (1 - Q)⁻¹ - 1) *ᵥ ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ))) i := by
   have hfn2 :
       (fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal ^ 2) =
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal ^ 2) =
         fun ω ↦ PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal (toKernel h) ω ^ 2 :=
     funext fun ω ↦ congrArg (· ^ 2) (absorptionTimeReal_eq_hittingAfter_inr h ω).symm
   rw [hfn2]
@@ -409,13 +414,13 @@ theorem integral_hittingAfter_toReal_sq (i : τ) :
 /-- **Variance of absorption time**: `Var_i(T) = E_i[T ^ 2] - E_i[T] ^ 2`. -/
 theorem variance_hittingAfter_toReal (i : τ) :
     Var[fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal;
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal;
         markovChainLaw (Measure.dirac (Sum.inl i)) (toKernel h)] =
       (((2 : ℝ) • (1 - Q)⁻¹ - 1) *ᵥ ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ))) i -
         (((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ)) i) ^ 2 := by
   have hfn :
       (fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal) =
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal) =
         PaperLib.ProbabilityTheory.Kernel.absorptionTimeReal (toKernel h) :=
     funext fun ω ↦ (absorptionTimeReal_eq_hittingAfter_inr h ω).symm
   rw [hfn]
@@ -425,7 +430,7 @@ theorem variance_hittingAfter_toReal (i : τ) :
 /-- Almost-sure absorption from any initial distribution `π` supported on transient states. -/
 theorem ae_hittingAfter_ne_top_of_probDist (π : τ → ℝ) (hπ : IsProbDist π) :
     ∀ᵐ ω ∂markovChainLaw (transientInitMeasure π hπ) (toKernel h),
-      hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω ≠ ⊤ := by
+      Function.hittingAfter ω (Set.range Sum.inr) 0 ≠ ⊤ := by
   rw [← setOf_isAbsorbingState_toKernel h]
   exact PaperLib.ProbabilityTheory.Kernel.ae_hittingAfter_ne_top_of_isAbsorbingChain
     h.isAbsorbingChain.isAbsorbingChain_toKernel (transientInitMeasure π hπ)
@@ -433,10 +438,10 @@ theorem ae_hittingAfter_ne_top_of_probDist (π : τ → ℝ) (hπ : IsProbDist �
 /-- `L^2` integrability of the absorption time under an initial transient distribution `π`. -/
 theorem memLp_hittingAfter_toReal_two_of_probDist (π : τ → ℝ) (hπ : IsProbDist π) :
     MemLp (fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal) 2
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal) 2
       (markovChainLaw (transientInitMeasure π hπ) (toKernel h)) := by
   let X : (ℕ → τ ⊕ α) → ℝ :=
-    fun ω ↦ (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal
+    fun ω ↦ (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal
   have hX_meas : Measurable X := measurable_hitting_toReal
   rw [memLp_two_iff_integrable_sq hX_meas.aestronglyMeasurable,
     markovChainLaw_transientInit_decomp h π hπ]
@@ -446,11 +451,11 @@ theorem memLp_hittingAfter_toReal_two_of_probDist (π : τ → ℝ) (hπ : IsPro
 
 /-- Mean absorption time under an initial transient distribution `π`. -/
 theorem integral_hittingAfter_toReal_of_probDist (π : τ → ℝ) (hπ : IsProbDist π) :
-    ∫ ω, (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal
+    ∫ ω, (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal
         ∂markovChainLaw (transientInitMeasure π hπ) (toKernel h) =
       ∑ i : τ, π i * ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ)) i := by
   let X : (ℕ → τ ⊕ α) → ℝ :=
-    fun ω ↦ (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal
+    fun ω ↦ (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal
   have hint : Integrable X (markovChainLaw (transientInitMeasure π hπ) (toKernel h)) :=
     (memLp_hittingAfter_toReal_two_of_probDist h π hπ).integrable one_le_two
   rw [markovChainLaw_transientInit_decomp h π hπ] at hint ⊢
@@ -461,11 +466,11 @@ theorem integral_hittingAfter_toReal_of_probDist (π : τ → ℝ) (hπ : IsProb
 
 /-- Second moment of absorption time under an initial transient distribution `π`. -/
 theorem integral_hittingAfter_toReal_sq_of_probDist (π : τ → ℝ) (hπ : IsProbDist π) :
-    ∫ ω, (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal ^ 2
+    ∫ ω, (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal ^ 2
         ∂markovChainLaw (transientInitMeasure π hπ) (toKernel h) =
       ∑ i : τ, π i * (((2 : ℝ) • (1 - Q)⁻¹ - 1) *ᵥ ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ))) i := by
   let X2 : (ℕ → τ ⊕ α) → ℝ :=
-    fun ω ↦ (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal ^ 2
+    fun ω ↦ (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal ^ 2
   have hint : Integrable X2 (markovChainLaw (transientInitMeasure π hπ) (toKernel h)) :=
     (memLp_hittingAfter_toReal_two_of_probDist h π hπ).integrable_sq
   rw [markovChainLaw_transientInit_decomp h π hπ] at hint ⊢
@@ -477,12 +482,12 @@ theorem integral_hittingAfter_toReal_sq_of_probDist (π : τ → ℝ) (hπ : IsP
 /-- Variance of absorption time under an initial transient distribution `π`. -/
 theorem variance_hittingAfter_toReal_of_probDist (π : τ → ℝ) (hπ : IsProbDist π) :
     Var[fun ω : ℕ → τ ⊕ α ↦
-        (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal;
+        (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal;
         markovChainLaw (transientInitMeasure π hπ) (toKernel h)] =
       (∑ i : τ, π i * (((2 : ℝ) • (1 - Q)⁻¹ - 1) *ᵥ ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ))) i) -
         (∑ i : τ, π i * ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ)) i) ^ 2 := by
   let X : (ℕ → τ ⊕ α) → ℝ :=
-    fun ω ↦ (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal
+    fun ω ↦ (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal
   let μ := markovChainLaw (transientInitMeasure π hπ) (toKernel h)
   have hmem : MemLp X 2 μ := memLp_hittingAfter_toReal_two_of_probDist h π hπ
   have h1 : ∫ ω, X ω ∂μ = ∑ i : τ, π i * ((1 - Q)⁻¹ *ᵥ (1 : τ → ℝ)) i :=
@@ -621,11 +626,11 @@ theorem gamblerRuin_absorption_variance :
     (markovChainLaw (transientInitMeasure π hπ)
         (IsAbsorbingBlock.toKernel isAbsorbingBlock_gamblerRuin)).real
         {ω : ℕ → Fin 2 ⊕ Fin 2 | ∃ N : ℕ, ∀ n ≥ N, ω n = Sum.inr 0} = 1 / 2 ∧
-      (∫ ω, (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal
+      (∫ ω, (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal
           ∂markovChainLaw (transientInitMeasure π hπ)
             (IsAbsorbingBlock.toKernel isAbsorbingBlock_gamblerRuin)) = 2 ∧
       Var[fun ω : ℕ → Fin 2 ⊕ Fin 2 ↦
-          (ENat.toENNReal (hittingAfter (fun n ω ↦ ω n) (Set.range Sum.inr) 0 ω)).toReal;
+          (ENat.toENNReal (Function.hittingAfter ω (Set.range Sum.inr) 0)).toReal;
           markovChainLaw (transientInitMeasure π hπ)
             (IsAbsorbingBlock.toKernel isAbsorbingBlock_gamblerRuin)] = 2 := by
   intro π hπ

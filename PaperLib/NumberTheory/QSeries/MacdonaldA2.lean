@@ -36,6 +36,11 @@ cylindric partition generating function `PaperLib.CylindricPartition.gkBounded`
   `QSeries.tendsto_gkBounded_rank3_zeros`: infinite-limit rank-$3$ Gessel--Krattenthaler matrix,
   evaluation of its lattice determinant sum, and the $N \to \infty$ limit of
   `PaperLib.CylindricPartition.gkBounded (![c₀, c₁, c₂] : Fin 3 → ℕ) N q`.
+
+## References
+
+* Kenny Lau, Ken Ono, *Modularity of Point Counts for the Curves $X^a=Y^b$: New
+  Rogers--Ramanujan Identities*, arXiv:2608.05480 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -686,8 +691,8 @@ private def macdonaldOrbitEquiv :
     Equiv.Perm (Fin 3) × (ℤ × ℤ) ≃ {p : ℤ × ℤ // (p.1 + p.2) % 3 ≠ 2} where
   toFun q := ⟨orbitPair q.1 q.2, orbitPair_emod_ne_two q.1 q.2⟩
   invFun p :=
-    let a := p.1.1
-    let b := p.1.2
+    let a := p.val.1
+    let b := p.val.2
     let σ := permOfMod (a % 3) (b % 3)
     (σ, ((-1 - nCoord a b (σ 0)) / 3, (-nCoord a b (σ 1)) / 3))
   left_inv := by
@@ -877,7 +882,7 @@ theorem tsum_macdonaldA2_det {Q x y : 𝕜} (hQ : ‖Q‖ < 1) (hx : x ≠ 0) (h
     intro p hp h2
     exact hp (macdonaldA2Term_of_emod_eq_two Q x y h2)
   have hsub_norm : Summable fun q : {p : ℤ × ℤ // (p.1 + p.2) % 3 ≠ 2} ↦
-      ‖macdonaldA2Term Q x y q.1‖ :=
+      ‖macdonaldA2Term Q x y q.val‖ :=
     (summable_norm_macdonaldA2Term hQ hx hy).subtype _
   have horb_norm : Summable fun r : (ℤ × ℤ) × Equiv.Perm (Fin 3) ↦
       ‖macdonaldA2Term Q x y (orbitPair r.2 r.1)‖ := by
@@ -899,8 +904,8 @@ theorem tsum_macdonaldA2_det {Q x y : 𝕜} (hQ : ‖Q‖ < 1) (hx : x ≠ 0) (h
         (Equiv.prodComm (ℤ × ℤ) (Equiv.Perm (Fin 3))).tsum_eq
           (fun r : Equiv.Perm (Fin 3) × (ℤ × ℤ) ↦
             macdonaldA2Term Q x y (orbitPair r.1 r.2))
-    _ = ∑' q : {p : ℤ × ℤ // (p.1 + p.2) % 3 ≠ 2}, macdonaldA2Term Q x y q.1 :=
-        macdonaldOrbitEquiv.tsum_eq (fun q ↦ macdonaldA2Term Q x y q.1)
+    _ = ∑' q : {p : ℤ × ℤ // (p.1 + p.2) % 3 ≠ 2}, macdonaldA2Term Q x y q.val :=
+        macdonaldOrbitEquiv.tsum_eq (fun q ↦ macdonaldA2Term Q x y q.val)
     _ = ∑' p : ℤ × ℤ, macdonaldA2Term Q x y p :=
         tsum_subtype_eq_of_support_subset hsupp
 

@@ -314,7 +314,7 @@ theorem laplacian_zero_frontier_boundary_lipschitz {m : ℕ} {α : ℝ≥0}
       have hΔb : Δ b x = 4 * ‖x - y₀‖ ^ 2 * deriv (deriv ρ) (‖x - y₀‖ ^ 2) +
           2 * (m + 1 : ℝ) * deriv ρ (‖x - y₀‖ ^ 2) := by
         rw [hb_eq, congrFun (laplacian_comp_add_right (fun y ↦ ρ (‖y‖ ^ 2)) (-y₀)) x,
-          hρ_cd.laplacian_comp_norm_sq, finrank_euclideanSpace_fin]
+          hρ_cd.contDiffAt.laplacian_comp_norm_sq, finrank_euclideanSpace_fin]
         simp [sub_eq_add_neg]
       rw [hρ_d1, hρ_d2] at hΔb
       have hfac : Δ b x = c_k * Real.exp ((-c_k) * (‖x - y₀‖ ^ 2 - r₀ ^ 2)) *

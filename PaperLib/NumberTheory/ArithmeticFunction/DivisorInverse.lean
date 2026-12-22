@@ -20,9 +20,9 @@ series:
    $r \ge 3$), shows vanishing on cube-divisible integers, and evaluates $\sigma_k^{-1}$ on
    squarefree integers and $ab^2$ decompositions.
 2. **Jordan totient product and decomposition formulas**: establishes the prime-factor product
-   $J_k(n) = \prod_{p \in \mathcal{P}(n)} p^{k(v_p(n) - 1)}(p^k - 1)$, the characteristic-zero field
-   Euler product $J_k(n) = n^k \prod_{p \in \mathcal{P}(n)} (1 - p^{-k})$, and closed forms on
-   squarefree integers and $ab^2$ products.
+   $J_k(n) = \prod_{p \in \mathcal{P}(n)} p^{k(v_p(n) - 1)}(p^k - 1)$ in $\mathbb{Z}$ and closed
+   forms on squarefree integers and $ab^2$ products (supplementing the characteristic-zero field
+   Euler product `ArithmeticFunction.jordanTotient_eq_prod` from `TauCeti`).
 3. **Cube-free numbers and canonical $a b^2$ decompositions**: defines `Nat.Cubefree` with a
    decidable predicate, prime-factorization characterization, concrete witnesses ($18 = 2 \cdot 9$
    cubefree non-squarefree, $8$ non-cubefree), the prime-exponent trichotomy
@@ -61,7 +61,6 @@ series:
   `ArithmeticFunction.sigmaInverse_apply_of_squarefree_mul_sq`: Bell series, prime-power closed
   forms, cube-divisible vanishing, and squarefree / $ab^2$ evaluations.
 * `ArithmeticFunction.jordanTotient_eq_prod_primeFactors`,
-  `ArithmeticFunction.jordanTotient_cast_eq_mul_prod`,
   `ArithmeticFunction.jordanTotient_apply_of_squarefree`,
   `ArithmeticFunction.jordanTotient_apply_of_squarefree_mul_sq`: product and $ab^2$ formulas for
   Jordan's totient $J_k$.
@@ -76,6 +75,11 @@ series:
 * `PowerSeries.hasSum_lambertTerm_pow`, `PowerSeries.lambertSeries_moebius`,
   `PowerSeries.lambertSeries_jordanTotient`, `PowerSeries.lambertSeries_sigmaInverse`: geometric
   expansion of Lambert terms and classical Lambert series identities.
+
+## References
+
+* Zhichen Liu, *Prime-Detecting Identities from Dirichlet Inversion*, arXiv:2609.33278 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -371,70 +375,46 @@ section JordanTotientProduct
 
 /-- Prime-factorization product formula for Jordan's totient: for every `k : ℕ` and nonzero
 `n : ℕ`,
-`jordanTotient k n = ∏ p ∈ n.primeFactors, p ^ (k * (n.factorization p - 1)) * (p ^ k - 1)`. -/
+`jordanTotient k n =`
+`∏ p ∈ n.primeFactors, (p : ℤ) ^ (k * (n.factorization p - 1)) * ((p : ℤ) ^ k - 1)`. -/
 theorem jordanTotient_eq_prod_primeFactors (k : ℕ) {n : ℕ} (hn : n ≠ 0) :
     jordanTotient k n =
-      ∏ p ∈ n.primeFactors, p ^ (k * (n.factorization p - 1)) * (p ^ k - 1) := by
+      ∏ p ∈ n.primeFactors, (p : ℤ) ^ (k * (n.factorization p - 1)) * ((p : ℤ) ^ k - 1) := by
   rw [(isMultiplicative_jordanTotient k).multiplicative_factorization _ hn, Finsupp.prod]
   refine Finset.prod_congr rfl fun p hp ↦ ?_
   have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
   have hv_ne : n.factorization p ≠ 0 := Finsupp.mem_support_iff.mp hp
   exact jordanTotient_apply_prime_pow hp_prime hv_ne
 
-/-- Euler-product formula for Jordan's totient over any characteristic-zero field `R`: for `n ≠ 0`,
-`(jordanTotient k n : R) = (n : R) ^ k * ∏ p ∈ n.primeFactors, (1 - ((p : R) ^ k)⁻¹)`. -/
-theorem jordanTotient_cast_eq_mul_prod {R : Type*} [Field R] [CharZero R] (k : ℕ)
-    {n : ℕ} (hn : n ≠ 0) :
-    (jordanTotient k n : R) =
-      (n : R) ^ k * ∏ p ∈ n.primeFactors, (1 - ((p : R) ^ k)⁻¹) := by
-  rw [jordanTotient_eq_prod_primeFactors k hn, Nat.cast_prod]
-  have hfactor : ∀ p ∈ n.primeFactors,
-      ((p ^ (k * (n.factorization p - 1)) * (p ^ k - 1) : ℕ) : R) =
-        ((p ^ n.factorization p : ℕ) : R) ^ k * (1 - ((p : R) ^ k)⁻¹) := by
-    intro p hp
-    have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hv_pos : 1 ≤ n.factorization p :=
-      Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hp)
-    have hpk_pos : 1 ≤ p ^ k := Nat.one_le_pow k p hp_prime.pos
-    have hpR_ne : (p : R) ≠ 0 := Nat.cast_ne_zero.mpr hp_prime.ne_zero
-    have hpkR_ne : (p : R) ^ k ≠ 0 := pow_ne_zero k hpR_ne
-    have hexp : k * (n.factorization p - 1) + k = n.factorization p * k := by
-      calc
-        k * (n.factorization p - 1) + k = k * ((n.factorization p - 1) + 1) := by ring
-        _ = k * n.factorization p := by rw [Nat.sub_add_cancel hv_pos]
-        _ = n.factorization p * k := mul_comm _ _
-    have hsub : (p : R) ^ k - 1 = (p : R) ^ k * (1 - ((p : R) ^ k)⁻¹) := by
-      rw [mul_sub, mul_one, mul_inv_cancel₀ hpkR_ne]
-    rw [Nat.cast_mul, Nat.cast_sub hpk_pos, Nat.cast_pow, Nat.cast_pow, Nat.cast_one,
-      Nat.cast_pow, ← _root_.pow_mul, hsub, ← mul_assoc, ← _root_.pow_add, hexp]
-  rw [Finset.prod_congr rfl hfactor, Finset.prod_mul_distrib, Finset.prod_pow, ← Nat.cast_prod,
-    ← Nat.prod_primeFactors_pow_factorization hn]
-
 /-- Product evaluation of Jordan's totient at a squarefree integer `n`:
-`jordanTotient k n = ∏ p ∈ n.primeFactors, (p ^ k - 1)`. -/
+`jordanTotient k n = ∏ p ∈ n.primeFactors, ((p : ℤ) ^ k - 1)`. -/
 theorem jordanTotient_apply_of_squarefree {k n : ℕ} (hn : Squarefree n) :
-    jordanTotient k n = ∏ p ∈ n.primeFactors, (p ^ k - 1) := by
+    jordanTotient k n = ∏ p ∈ n.primeFactors, ((p : ℤ) ^ k - 1) := by
   rw [← (isMultiplicative_jordanTotient k).prod_primeFactors hn]
   exact Finset.prod_congr rfl fun p hp ↦
-    jordanTotient_apply_prime (Nat.prime_of_mem_primeFactors hp)
+    jordanTotient_apply_prime k (Nat.prime_of_mem_primeFactors hp)
 
 /-- Product evaluation of Jordan's totient at `a * b ^ 2` where `a` and `b` are coprime squarefree
-integers: `jordanTotient k (a * b ^ 2) = b ^ k * ∏ p ∈ (a * b).primeFactors, (p ^ k - 1)`. -/
+integers:
+`jordanTotient k (a * b ^ 2) = (b : ℤ) ^ k * ∏ p ∈ (a * b).primeFactors, ((p : ℤ) ^ k - 1)`. -/
 theorem jordanTotient_apply_of_squarefree_mul_sq {k a b : ℕ}
     (ha : Squarefree a) (hb : Squarefree b) (hab : a.Coprime b) :
-    jordanTotient k (a * b ^ 2) = b ^ k * ∏ p ∈ (a * b).primeFactors, (p ^ k - 1) := by
+    jordanTotient k (a * b ^ 2) =
+      (b : ℤ) ^ k * ∏ p ∈ (a * b).primeFactors, ((p : ℤ) ^ k - 1) := by
   rw [(isMultiplicative_jordanTotient k).map_mul_of_coprime (hab.pow_right 2),
     jordanTotient_apply_of_squarefree ha]
   have hb_prod : b ^ 2 = ∏ p ∈ b.primeFactors, p ^ 2 := by
     rw [Finset.prod_pow, Nat.prod_primeFactors_of_squarefree hb]
-  have hb_eval : jordanTotient k (b ^ 2) = b ^ k * ∏ p ∈ b.primeFactors, (p ^ k - 1) := by
+  have hb_eval :
+      jordanTotient k (b ^ 2) = (b : ℤ) ^ k * ∏ p ∈ b.primeFactors, ((p : ℤ) ^ k - 1) := by
     rw [hb_prod, (isMultiplicative_jordanTotient k).map_prod (fun p ↦ p ^ 2) b.primeFactors]
-    · have hp_eval : ∀ p ∈ b.primeFactors, jordanTotient k (p ^ 2) = p ^ k * (p ^ k - 1) := by
+    · have hp_eval : ∀ p ∈ b.primeFactors,
+          jordanTotient k (p ^ 2) = (p : ℤ) ^ k * ((p : ℤ) ^ k - 1) := by
         intro p hp
         have hp' : p.Prime := Nat.prime_of_mem_primeFactors hp
         rw [jordanTotient_apply_prime_pow hp' (by decide), show 2 - 1 = 1 from rfl, mul_one]
       rw [Finset.prod_congr rfl hp_eval, Finset.prod_mul_distrib, Finset.prod_pow,
-        Nat.prod_primeFactors_of_squarefree hb]
+        ← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree hb]
     · intro p hp q hq hpq
       exact ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors hp)
         (Nat.prime_of_mem_primeFactors hq)).mpr hpq).pow 2 2
@@ -643,7 +623,7 @@ theorem existsUnique_squarefree_mul_sq_of_cubefree {n : ℕ} (hn : n.Cubefree) :
   have hfac_eq : ∀ p : ℕ, n.factorization p = a'.factorization p + 2 * b'.factorization p := by
     intro p
     rw [hn', Nat.factorization_mul ha'.ne_zero (pow_ne_zero 2 hb'.ne_zero),
-      Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+      Nat.factorization_pow, add_apply, smul_apply, smul_eq_mul]
   have hnotboth : ∀ p : ℕ, ¬ (a'.factorization p ≠ 0 ∧ b'.factorization p ≠ 0) := by
     intro p ⟨hpa, hpb⟩
     exact Finset.disjoint_left.mp hab'.disjoint_primeFactors
@@ -773,12 +753,15 @@ theorem lambertSeries_moebius (R : Type*) [Ring R] :
 
 /-- Jordan totient Lambert series identity:
 `∑_{r ≥ 1} J_k(r) X^r / (1 - X^r) = ∑_{n ≥ 1} n^k X^n`. -/
-theorem lambertSeries_jordanTotient (R : Type*) [Semiring R] (k : ℕ) :
+theorem lambertSeries_jordanTotient (R : Type*) [Ring R] (k : ℕ) :
     PaperLib.PowerSeries.lambertSeries (fun r ↦ (ArithmeticFunction.jordanTotient k r : R)) =
       PowerSeries.mk fun n ↦ (ArithmeticFunction.pow k n : R) := by
   ext n
-  rw [PaperLib.PowerSeries.coeff_lambertSeries, PowerSeries.coeff_mk, ← Nat.cast_sum,
-    ArithmeticFunction.sum_divisors_jordanTotient]
+  rw [PaperLib.PowerSeries.coeff_lambertSeries, PowerSeries.coeff_mk, ← Int.cast_sum]
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [ArithmeticFunction.sum_divisors_jordanTotient k hn, ArithmeticFunction.pow_apply,
+      ite_eq_right (fun h ↦ hn h.2), Int.cast_pow, Int.cast_natCast, Nat.cast_pow]
 
 /-- Divisor-inverse Lambert series identity:
 `∑_{r ≥ 1} σ_k^{-1}(r) X^r / (1 - X^r) = ∑_{n ≥ 1} μ(n) n^k X^n`. -/

@@ -36,6 +36,11 @@ sphere-crossing walk lemmas, and bounded-degree rooted walk enumeration
 - `SimpleGraph.finsetRootedWalkLength`, `SimpleGraph.card_finsetRootedWalkLength_le`,
   `SimpleGraph.card_finsetRootedWalkLength_intLatticeGraph_le`: rooted length-$n$ walk finsets and
   the $\Delta^n$ and $(2d)^n$ walk-count bounds.
+
+## References
+
+* Yacine Aoun, *Short proof of the sharpness of the phase transition for the random-cluster
+  model with $q=2$*, arXiv:2012.03276 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -978,7 +983,7 @@ def finsetRootedWalkLength {V : Type*} [DecidableEq V] (G : SimpleGraph V) [G.Lo
   | 0, u => {⟨u, Walk.nil⟩}
   | n + 1, u =>
     Finset.univ.biUnion fun w : G.neighborSet u ↦
-      (finsetRootedWalkLength G n w.1).map (Walk.consSigmaEmbedding w.2)
+      (finsetRootedWalkLength G n w.val).map (Walk.consSigmaEmbedding w.property)
 
 /-- The only rooted walk of length $0$ starting at $u$ is `SimpleGraph.Walk.nil`. -/
 @[simp, grind =]
@@ -991,7 +996,7 @@ lemma finsetRootedWalkLength_succ {V : Type*} [DecidableEq V] (G : SimpleGraph V
     [G.LocallyFinite] (n : ℕ) (u : V) :
     G.finsetRootedWalkLength (n + 1) u =
       Finset.univ.biUnion fun w : G.neighborSet u ↦
-        (G.finsetRootedWalkLength n w.1).map (Walk.consSigmaEmbedding w.2) := rfl
+        (G.finsetRootedWalkLength n w.val).map (Walk.consSigmaEmbedding w.property) := rfl
 
 /-- Definitional pattern-matching unfolding of `SimpleGraph.finsetRootedWalkLength`. -/
 lemma finsetRootedWalkLength_def {V : Type*} [DecidableEq V] (G : SimpleGraph V)
@@ -1001,7 +1006,7 @@ lemma finsetRootedWalkLength_def {V : Type*} [DecidableEq V] (G : SimpleGraph V)
       | 0 => {⟨u, Walk.nil⟩}
       | m + 1 =>
         Finset.univ.biUnion fun w : G.neighborSet u ↦
-          (G.finsetRootedWalkLength m w.1).map (Walk.consSigmaEmbedding w.2) := by
+          (G.finsetRootedWalkLength m w.val).map (Walk.consSigmaEmbedding w.property) := by
   cases n <;> rfl
 
 /-- An endpoint-bundled walk starting at $u$ belongs to `G.finsetRootedWalkLength n u` if and only
@@ -1053,11 +1058,11 @@ theorem card_finsetRootedWalkLength_le {V : Type*} [DecidableEq V] (G : SimpleGr
     rw [finsetRootedWalkLength_succ]
     calc
       (Finset.univ.biUnion fun w : G.neighborSet u ↦
-          (G.finsetRootedWalkLength n w.1).map _).card
-        ≤ ∑ w : G.neighborSet u, ((G.finsetRootedWalkLength n w.1).map _).card :=
+          (G.finsetRootedWalkLength n w.val).map _).card
+        ≤ ∑ w : G.neighborSet u, ((G.finsetRootedWalkLength n w.val).map _).card :=
           Finset.card_biUnion_le
-      _ = ∑ w : G.neighborSet u, (G.finsetRootedWalkLength n w.1).card := by simp
-      _ ≤ ∑ _w : G.neighborSet u, Δ ^ n := Finset.sum_le_sum fun w _ ↦ ih w.1
+      _ = ∑ w : G.neighborSet u, (G.finsetRootedWalkLength n w.val).card := by simp
+      _ ≤ ∑ _w : G.neighborSet u, Δ ^ n := Finset.sum_le_sum fun w _ ↦ ih w.val
       _ = Fintype.card (G.neighborSet u) * Δ ^ n := by simp
       _ = (G.neighborFinset u).card * Δ ^ n := by
           rw [card_neighborSet_eq_degree, card_neighborFinset_eq_degree]

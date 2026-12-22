@@ -123,7 +123,7 @@ theorem cylinderGTree_smul_inr [Nonempty T.E] {𝒜 : Set (Subgroup G)}
 theorem cylinderGTree_stabilizer_inl [Nonempty T.E] {𝒜 : Set (Subgroup G)}
     (h𝒜 : Subgroup.IsAdmissibleCylinderFamily 𝒜)
     (hT : ∀ e : T.E, stabilizer G e ∈ 𝒜) (v : JunctionVertex T) :
-    stabilizer G (T.inlCylinderGTree h𝒜 hT v) = stabilizer G v.1 := by
+    stabilizer G (T.inlCylinderGTree h𝒜 hT v) = stabilizer G v.val := by
   ext g
   rw [mem_stabilizer_iff, mem_stabilizer_iff, cylinderGTree_smul_inl]
   exact ⟨fun h ↦ congrArg Subtype.val (Sum.inl.inj h),
@@ -145,17 +145,19 @@ intersection `G_v ⊓ G_Y` of the vertex stabilizer in `T` and the cylinder stab
 theorem cylinderGTree_stabilizer_dart [Nonempty T.E] {𝒜 : Set (Subgroup G)}
     (h𝒜 : Subgroup.IsAdmissibleCylinderFamily 𝒜)
     (hT : ∀ e : T.E, stabilizer G e ∈ 𝒜) (d : (T.cylinderGTree h𝒜 hT).E) :
-    stabilizer G d = stabilizer G d.1.1 ⊓ stabilizer G d.2.1.1 := by
+    stabilizer G d = stabilizer G d.1.val ⊓ stabilizer G d.2.1.val := by
   let d' : (cylinderSerreGraph T).E := d
   ext g
   rw [mem_stabilizer_iff, Subgroup.mem_inf, mem_stabilizer_iff, mem_stabilizer_iff,
     smul_dart_def, Aut.smul_dart_def]
-  change (T.cylinderGraphAut g).equivE d' = d' ↔ g • d'.1.1 = d'.1.1 ∧ g • d'.2.1.1 = d'.2.1.1
+  change (T.cylinderGraphAut g).equivE d' = d' ↔
+      g • d'.1.val = d'.1.val ∧ g • d'.2.1.val = d'.2.1.val
   rw [cylinderGraphAut_equivE, cylinderDartEquiv_apply]
   constructor
   · intro h
     have hv' : g • d'.1 = d'.1 := congrArg Sigma.fst h
-    have hY' : g • d'.2.1.1 = d'.2.1.1 := congrArg (fun x : (cylinderSerreGraph T).E ↦ x.2.1.1) h
+    have hY' : g • d'.2.1.val = d'.2.1.val :=
+        congrArg (fun x : (cylinderSerreGraph T).E ↦ x.2.1.val) h
     exact ⟨congrArg Subtype.val hv', hY'⟩
   · rintro ⟨hv', hY'⟩
     exact cylinderDart_ext (Subtype.ext hv') hY' rfl
@@ -188,10 +190,10 @@ theorem finite_stabilizer_cylinder_inf_of_ne {𝒜 : Set (Subgroup G)}
     rw [not_finite_iff_infinite] at hinf
     exact hY (toCylinder_eq_iff.mpr
       (h𝒜.commensurable_of_infinite_inf (hT e₁) (hT e₂) hinf))
-  let ι : ↥((A₁ ⊓ A₂).subgroupOf K) → ↥(A₁ ⊓ A₂) := fun x ↦ ⟨x.1.1, x.2⟩
+  let ι : ↥((A₁ ⊓ A₂).subgroupOf K) → ↥(A₁ ⊓ A₂) := fun x ↦ ⟨x.val.val, x.property⟩
   have hfinSub : Finite ↥((A₁ ⊓ A₂).subgroupOf K) :=
     Finite.of_injective ι fun x y hxy ↦ by
-      have hval : x.1.1 = y.1.1 := congrArg (fun z : ↥(A₁ ⊓ A₂) ↦ z.1) hxy
+      have hval : x.val.val = y.val.val := congrArg (fun z : ↥(A₁ ⊓ A₂) ↦ z.val) hxy
       exact Subtype.ext (Subtype.ext hval)
   exact (Subgroup.finite_iff_finite_and_finiteIndex ((A₁ ⊓ A₂).subgroupOf K)).mpr ⟨hfinSub, hfi⟩
 
@@ -201,7 +203,7 @@ theorem exists_ne_cylinder_of_three_le_length {a b : (cylinderSerreGraph T).V}
     {p : (cylinderSerreGraph T).Path a b}
     (hp : Path.IsReduced (cylinderSerreGraph T) p) (hlen : 3 ≤ p.length) :
     ∃ d₁ ∈ Path.darts (cylinderSerreGraph T) p,
-      ∃ d₂ ∈ Path.darts (cylinderSerreGraph T) p, d₁.2.1.1 ≠ d₂.2.1.1 := by
+      ∃ d₂ ∈ Path.darts (cylinderSerreGraph T) p, d₁.2.1.val ≠ d₂.2.1.val := by
   cases p with
   | nil => simp at hlen
   | @cons x₃ _ p₁ d₃ =>
@@ -213,53 +215,56 @@ theorem exists_ne_cylinder_of_three_le_length {a b : (cylinderSerreGraph T).V}
       | @cons x₁ _ p₃ d₁ =>
         have hp₁ : Path.IsReduced (cylinderSerreGraph T) ((p₃.cons d₁).cons d₂) :=
           hp.of_cons (cylinderSerreGraph T)
-        have hne₂₃ : d₃.1 ≠ (cylinderSerreGraph T).rev d₂.1 :=
+        have hne₂₃ : d₃.val ≠ (cylinderSerreGraph T).rev d₂.val :=
           ((Path.isReduced_cons_cons (cylinderSerreGraph T) (p₃.cons d₁) d₂ d₃).mp hp).2
-        have hne₁₂ : d₂.1 ≠ (cylinderSerreGraph T).rev d₁.1 :=
+        have hne₁₂ : d₂.val ≠ (cylinderSerreGraph T).rev d₁.val :=
           ((Path.isReduced_cons_cons (cylinderSerreGraph T) p₃ d₁ d₂).mp hp₁).2
-        have hd₁_mem : d₁.1 ∈ Path.darts (cylinderSerreGraph T) (((p₃.cons d₁).cons d₂).cons d₃) :=
+        have hd₁_mem : d₁.val ∈ Path.darts (cylinderSerreGraph T)
+            (((p₃.cons d₁).cons d₂).cons d₃) :=
           by simp [Path.darts_cons]
-        have hd₂_mem : d₂.1 ∈ Path.darts (cylinderSerreGraph T) (((p₃.cons d₁).cons d₂).cons d₃) :=
+        have hd₂_mem : d₂.val ∈ Path.darts (cylinderSerreGraph T)
+            (((p₃.cons d₁).cons d₂).cons d₃) :=
           by simp [Path.darts_cons]
-        have hd₃_mem : d₃.1 ∈ Path.darts (cylinderSerreGraph T) (((p₃.cons d₁).cons d₂).cons d₃) :=
+        have hd₃_mem : d₃.val ∈ Path.darts (cylinderSerreGraph T)
+            (((p₃.cons d₁).cons d₂).cons d₃) :=
           by simp [Path.darts_cons]
-        cases hdir₂ : d₂.1.2.2 with
+        cases hdir₂ : d₂.val.2.2 with
         | false =>
-          have hsrc₂' : x₂ = (Sum.inl d₂.1.1 : (cylinderSerreGraph T).V) := by
-            simpa [cylinderSerreGraph_src, hdir₂] using d₂.2.1.symm
-          have htgt₁' : (cylinderSerreGraph T).tgt d₁.1 = Sum.inl d₂.1.1 :=
-            d₁.2.2.trans hsrc₂'
-          cases hdir₁ : d₁.1.2.2 with
+          have hsrc₂' : x₂ = (Sum.inl d₂.val.1 : (cylinderSerreGraph T).V) := by
+            simpa [cylinderSerreGraph_src, hdir₂] using d₂.property.1.symm
+          have htgt₁' : (cylinderSerreGraph T).tgt d₁.val = Sum.inl d₂.val.1 :=
+            d₁.property.2.trans hsrc₂'
+          cases hdir₁ : d₁.val.2.2 with
           | false =>
             simp only [cylinderSerreGraph_tgt, hdir₁, Bool.false_eq_true, ↓reduceIte] at htgt₁'
             cases htgt₁'
           | true =>
             rw [cylinderSerreGraph_tgt, hdir₁] at htgt₁'
-            have hv₁₂ : d₁.1.1 = d₂.1.1 := Sum.inl.inj htgt₁'
-            have hYne : d₁.1.2.1.1 ≠ d₂.1.2.1.1 := by
+            have hv₁₂ : d₁.val.1 = d₂.val.1 := Sum.inl.inj htgt₁'
+            have hYne : d₁.val.2.1.val ≠ d₂.val.2.1.val := by
               intro hYeq
               apply hne₁₂
               exact cylinderDart_ext hv₁₂.symm hYeq.symm
                 (by rw [cylinderSerreGraph_rev, hdir₁, hdir₂]; rfl)
-            exact ⟨d₁.1, hd₁_mem, d₂.1, hd₂_mem, hYne⟩
+            exact ⟨d₁.val, hd₁_mem, d₂.val, hd₂_mem, hYne⟩
         | true =>
-          have htgt₂' : x₃ = (Sum.inl d₂.1.1 : (cylinderSerreGraph T).V) := by
-            simpa [cylinderSerreGraph_tgt, hdir₂] using d₂.2.2.symm
-          have hsrc₃' : (cylinderSerreGraph T).src d₃.1 = Sum.inl d₂.1.1 :=
-            d₃.2.1.trans htgt₂'
-          cases hdir₃ : d₃.1.2.2 with
+          have htgt₂' : x₃ = (Sum.inl d₂.val.1 : (cylinderSerreGraph T).V) := by
+            simpa [cylinderSerreGraph_tgt, hdir₂] using d₂.property.2.symm
+          have hsrc₃' : (cylinderSerreGraph T).src d₃.val = Sum.inl d₂.val.1 :=
+            d₃.property.1.trans htgt₂'
+          cases hdir₃ : d₃.val.2.2 with
           | true =>
             simp only [cylinderSerreGraph_src, hdir₃, ↓reduceIte] at hsrc₃'
             cases hsrc₃'
           | false =>
             rw [cylinderSerreGraph_src, hdir₃] at hsrc₃'
-            have hv₃₂ : d₃.1.1 = d₂.1.1 := Sum.inl.inj hsrc₃'
-            have hYne : d₂.1.2.1.1 ≠ d₃.1.2.1.1 := by
+            have hv₃₂ : d₃.val.1 = d₂.val.1 := Sum.inl.inj hsrc₃'
+            have hYne : d₂.val.2.1.val ≠ d₃.val.2.1.val := by
               intro hYeq
               apply hne₂₃
               exact cylinderDart_ext hv₃₂ hYeq.symm
                 (by rw [cylinderSerreGraph_rev, hdir₂, hdir₃]; rfl)
-            exact ⟨d₂.1, hd₂_mem, d₃.1, hd₃_mem, hYne⟩
+            exact ⟨d₂.val, hd₂_mem, d₃.val, hd₃_mem, hYne⟩
 
 /-- **Two-Acylindricity (Finite Stabilizers)**: when every `A ∈ 𝒜` has finite relative index in its
 commensurator, the pointwise dart stabilizer in `G` of every reduced path of length at least `3` in
@@ -274,20 +279,20 @@ theorem finite_iInf_stabilizer_darts_of_three_le_length [Nonempty T.E] {𝒜 : S
       ↥(sInf (stabilizer G '' {d | d ∈ Path.darts (T.cylinderGTree h𝒜 hT).toSerreGraph p})) := by
   let L : List (T.cylinderGTree h𝒜 hT).E := Path.darts (T.cylinderGTree h𝒜 hT).toSerreGraph p
   obtain ⟨d₁, hd₁, d₂, hd₂, hYne⟩ :
-      ∃ d₁ ∈ L, ∃ d₂ ∈ L, d₁.2.1.1 ≠ d₂.2.1.1 :=
+      ∃ d₁ ∈ L, ∃ d₂ ∈ L, d₁.2.1.val ≠ d₂.2.1.val :=
     exists_ne_cylinder_of_three_le_length (T := T) hp hlen
-  have : Finite ↥(stabilizer G d₁.2.1.1 ⊓ stabilizer G d₂.2.1.1) :=
+  have : Finite ↥(stabilizer G d₁.2.1.val ⊓ stabilizer G d₂.2.1.val) :=
     finite_stabilizer_cylinder_inf_of_ne h𝒜 hT hcomm hYne
-  refine Subgroup.finite_of_le_finite (L := stabilizer G d₁.2.1.1 ⊓ stabilizer G d₂.2.1.1) ?_
+  refine Subgroup.finite_of_le_finite (L := stabilizer G d₁.2.1.val ⊓ stabilizer G d₂.2.1.val) ?_
   intro g hg
   rw [Subgroup.mem_sInf] at hg
   refine ⟨?_, ?_⟩
   · have hg₁ : g ∈ stabilizer G d₁ := hg (stabilizer G d₁) ⟨d₁, hd₁, rfl⟩
     exact ((cylinderGTree_stabilizer_dart h𝒜 hT d₁ ▸ hg₁ :
-      g ∈ stabilizer G d₁.1.1 ⊓ stabilizer G d₁.2.1.1)).2
+      g ∈ stabilizer G d₁.1.val ⊓ stabilizer G d₁.2.1.val)).2
   · have hg₂ : g ∈ stabilizer G d₂ := hg (stabilizer G d₂) ⟨d₂, hd₂, rfl⟩
     exact ((cylinderGTree_stabilizer_dart h𝒜 hT d₂ ▸ hg₂ :
-      g ∈ stabilizer G d₂.1.1 ⊓ stabilizer G d₂.2.1.1)).2
+      g ∈ stabilizer G d₂.1.val ⊓ stabilizer G d₂.2.1.val)).2
 
 /-- **Two-Acylindricity (Torsion-Free Case)**: when `G` is torsion-free and every `A ∈ 𝒜` has finite
 relative index in its commensurator, the pointwise dart stabilizer in `G` of every reduced path of
@@ -390,7 +395,7 @@ private lemma finiteIndex_and_infinite_of_ne_bot_multiplicative_int
   refine ⟨?_, ?_⟩
   · have : NeZero n := ⟨hn0⟩
     have hsurj : Function.Surjective
-        (fun r : Fin n ↦ QuotientGroup.mk (s := A) (Multiplicative.ofAdd (r.1 : ℤ))) := by
+        (fun r : Fin n ↦ QuotientGroup.mk (s := A) (Multiplicative.ofAdd (r.val : ℤ))) := by
       intro q
       obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
       let rem : ℤ := y.toAdd % (n : ℤ)
@@ -417,7 +422,7 @@ private lemma finiteIndex_and_infinite_of_ne_bot_multiplicative_int
       (fun k : ℕ ↦ (⟨Multiplicative.ofAdd ((n : ℤ) * (k : ℤ)), hmul_mem k⟩ : A)) ?_
     intro k₁ k₂ hk
     have hval : (n : ℤ) * (k₁ : ℤ) = (n : ℤ) * (k₂ : ℤ) := by
-      have hk' := congrArg (fun a : A ↦ Multiplicative.toAdd a.1) hk
+      have hk' := congrArg (fun a : A ↦ Multiplicative.toAdd a.val) hk
       simpa only [toAdd_ofAdd] using hk'
     exact Nat.cast_injective (mul_left_cancel₀ (ne_of_gt hn_pos) hval)
 
@@ -462,13 +467,13 @@ theorem not_isAdmissibleCylinderFamily_infinite_prod_multiplicative_int :
     Infinite.of_injective
       (fun k : ℤ ↦ (⟨(Multiplicative.ofAdd k, 1), by simp [A₁, mem_prod]⟩ : A₁))
       fun k₁ k₂ hk ↦ by
-        have hp := congrArg (fun a : A₁ ↦ a.1.1) hk
+        have hp := congrArg (fun a : A₁ ↦ a.val.1) hk
         exact Multiplicative.ofAdd.injective hp
   have h₂ : Infinite A₂ :=
     Infinite.of_injective
       (fun k : ℤ ↦ (⟨(Multiplicative.ofAdd k, 1), mem_top _⟩ : A₂))
       fun k₁ k₂ hk ↦ by
-        have hp := congrArg (fun a : A₂ ↦ a.1.1) hk
+        have hp := congrArg (fun a : A₂ ↦ a.val.1) hk
         exact Multiplicative.ofAdd.injective hp
   have hinf : Infinite ↥(A₁ ⊓ A₂) := by
     rw [show A₁ ⊓ A₂ = A₁ from inf_top_eq A₁]

@@ -1,10 +1,13 @@
 module
 
 public import PaperLib.RepresentationTheory.Character.GroupFourier
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
+public import TauCeti.RepresentationTheory.Symmetric.SignCharacter
 
 import Mathlib.Analysis.Matrix.Spectrum
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.GroupTheory.Perm.FinThree.Basic
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.RepresentationTheory.Compact.Finite
 
 /-!
@@ -32,8 +35,7 @@ integer-weight spectra, and concrete non-symmetric (`ZMod 3`) and symmetric
   `RepresentationTheory.spectrum_realRightWalkMatrix`,
   `RepresentationTheory.exists_real_orthonormal_eigenbasis_realRightWalkMatrix`,
   `RepresentationTheory.exists_real_eigenbasis_realRightWalkMatrix`
-- `RepresentationTheory.isIntegral_of_hasEigenvalue_matrix_int`,
-  `RepresentationTheory.exists_int_eq_of_hasEigenvalue_matrix_int`,
+- `RepresentationTheory.exists_int_eq_of_hasEigenvalue_matrix_int`,
   `RepresentationTheory.isIntegral_cayleyEigenvalue_int`,
   `RepresentationTheory.exists_int_eq_cayleyEigenvalue_int_of_rat`,
   `RepresentationTheory.exists_int_eq_of_mem_spectrum_realRightWalkMatrix_int`,
@@ -47,6 +49,11 @@ integer-weight spectra, and concrete non-symmetric (`ZMod 3`) and symmetric
   `RepresentationTheory.spectrum_realRightWalkMatrix_transposition`,
   `RepresentationTheory.permFinThreeNonOneWeight`,
   `RepresentationTheory.spectrum_and_multiplicities_realRightWalkMatrix_nonOne`
+
+## References
+
+* Bernat Bassols-Cornudella, Francesco Viganò, *Binomial Cayley Graphs and Applications to
+  Dynamics on Finite Spaces*, arXiv:2305.11249 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -169,7 +176,7 @@ theorem regularWalkOp_eq_toLin'_rightWalkMatrix [DecidableEq G] {ω : G → ℂ}
     (hinv : ∀ s : G, ω s⁻¹ = ω s) :
     regularWalkOp ω = Matrix.toLin' (rightWalkMatrix ω) := by
   apply LinearMap.ext; intro f; funext g
-  rw [regularWalkOp_apply, Matrix.toLin'_apply, rightWalkMatrix_mulVec]
+  rw [regularWalkOp_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply, rightWalkMatrix_mulVec]
   refine Fintype.sum_equiv (Equiv.inv G) _ _ fun s ↦ ?_
   simp only [Equiv.inv_apply, hinv]
 
@@ -308,7 +315,8 @@ theorem star_matrixCoeff_mem_eigenspace_rightWalkMatrix [DecidableEq G]
     (fun g ↦ star ⟪π g u, v⟫_ℂ) ∈
       Module.End.eigenspace (Matrix.toLin' (rightWalkMatrix ω)) (cayleyEigenvalue ω π) := by
   rw [Module.End.mem_eigenspace_iff]; funext g
-  rw [Matrix.toLin'_apply, rightWalkMatrix_mulVec, Pi.smul_apply, smul_eq_mul]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, rightWalkMatrix_mulVec, Pi.smul_apply,
+    smul_eq_mul]
   have hsum : ∑ r : G, ω r * star ⟪π (r * g) u, v⟫_ℂ = ⟪v, fourierTransform ω π (π g u)⟫_ℂ := by
     rw [fourierTransform_apply, inner_sum]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -415,53 +423,12 @@ private noncomputable def rockmorePeterWeylBasis [DecidableEq G]
   rw [Module.End.mem_eigenspace_iff, ← cayleyEigenvalue_eq_of_equiv ω (hσ_equiv i).some] at heig
   exact heig
 
-private theorem finrank_eigenspace_of_basis_eigenvectors {K E κ : Type*} [Field K]
-    [DecidableEq K] [AddCommGroup E] [Module K E] [Fintype κ]
-    (T : Module.End K E) (b : Module.Basis κ K E) (ev : κ → K)
-    (hb : ∀ x : κ, T (b x) = ev x • b x) (μ : K) :
-    Module.finrank K (Module.End.eigenspace T μ) = Fintype.card {x : κ // ev x = μ} := by
-  have hmem : ∀ x : {x : κ // ev x = μ}, b x.1 ∈ Module.End.eigenspace T μ := fun x ↦ by
-    rw [Module.End.mem_eigenspace_iff, hb x.1, x.2]
-  let bSub (x : {x : κ // ev x = μ}) : Module.End.eigenspace T μ := ⟨b x.1, hmem x⟩
-  have hli : LinearIndependent K bSub :=
-    (b.linearIndependent.comp (Subtype.val : {x : κ // ev x = μ} → κ)
-      Subtype.coe_injective).of_comp (Module.End.eigenspace T μ).subtype
-  have hsp : ⊤ ≤ Submodule.span K (Set.range bSub) := by
-    intro v _
-    have hv : T v.1 = μ • v.1 := Module.End.mem_eigenspace_iff.mp v.2
-    have hcoeff : ∀ x : κ, b.repr v.1 x * ev x = b.repr v.1 x * μ := by
-      have hT : T v.1 = ∑ x : κ, (b.repr v.1 x * ev x) • b x := by
-        conv_lhs => rw [← b.sum_repr v.1]
-        simp_rw [map_sum, map_smul, hb, smul_smul]
-      have hμ : μ • v.1 = ∑ x : κ, (b.repr v.1 x * μ) • b x := by
-        conv_lhs => rw [← b.sum_repr v.1]
-        simp_rw [Finset.smul_sum, smul_smul, mul_comm μ]
-      have hdiff : ∑ x : κ, (b.repr v.1 x * ev x - b.repr v.1 x * μ) • b x = 0 := by
-        simp_rw [sub_smul, Finset.sum_sub_distrib, ← hT, ← hμ, hv, sub_self]
-      exact fun x ↦ sub_eq_zero.mp (Fintype.linearIndependent_iff.mp b.linearIndependent _ hdiff x)
-    have hzero : ∀ x : κ, ev x ≠ μ → b.repr v.1 x = 0 := fun x hx ↦
-      (mul_eq_zero.mp (by linear_combination hcoeff x)).resolve_right (sub_ne_zero.mpr hx)
-    have hv_sum : v = ∑ x : {x : κ // ev x = μ}, b.repr v.1 x.1 • bSub x := by
-      apply Subtype.ext; simp only [Submodule.coe_sum, SetLike.val_smul, bSub]
-      calc v.1 = ∑ x : κ, b.repr v.1 x • b x := (b.sum_repr v.1).symm
-        _ = ∑ x ∈ Finset.univ.filter (fun x : κ ↦ ev x = μ), b.repr v.1 x • b x := by
-          rw [Finset.sum_filter]
-          refine Finset.sum_congr rfl fun x _ ↦ ?_
-          split_ifs with hx <;> [rfl; simp [hzero x hx]]
-        _ = ∑ x : {x : κ // ev x = μ}, b.repr v.1 x.1 • b x.1 :=
-          Finset.sum_subtype (Finset.univ.filter (fun x : κ ↦ ev x = μ))
-            (fun x ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ x)))
-            (fun x ↦ b.repr v.1 x • b x)
-    rw [hv_sum]
-    exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨x, rfl⟩)
-  exact Module.finrank_eq_card_basis (Module.Basis.mk hli hsp)
-
 private lemma card_sigma_fiber_eq_sum_sq {ι : Type*} [Fintype ι] {d : ι → ℕ}
     {α : Type*} [DecidableEq α] (f : ι → α) (μ : α) :
     Fintype.card {x : Σ i : ι, Fin (d i) × Fin (d i) // f x.1 = μ} =
       ∑ i ∈ Finset.univ.filter (fun i : ι ↦ f i = μ), d i ^ 2 := by
   have hcard_sub : Fintype.card {x : Σ i : ι, Fin (d i) × Fin (d i) // f x.1 = μ} =
-      Fintype.card (Σ i : {i : ι // f i = μ}, Fin (d i.1) × Fin (d i.1)) :=
+      Fintype.card (Σ i : {i : ι // f i = μ}, Fin (d i.val) × Fin (d i.val)) :=
     Fintype.card_congr ⟨fun ⟨⟨i, ac⟩, hi⟩ ↦ ⟨⟨i, hi⟩, ac⟩, fun ⟨⟨i, hi⟩, ac⟩ ↦ ⟨⟨i, ac⟩, hi⟩,
       fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨⟨_, _⟩, _⟩ ↦ rfl⟩
   rw [hcard_sub, Fintype.card_sigma,
@@ -496,10 +463,12 @@ theorem finrank_eigenspace_rightWalkMatrix [DecidableEq G]
     Module.finrank ℂ (Module.End.eigenspace (Matrix.toLin' (rightWalkMatrix ω)) μ) =
       ∑ i ∈ Finset.univ.filter (fun i ↦ cayleyEigenvalue ω (ρ i) = μ),
         (Module.finrank ℂ (V i)) ^ 2 := by
+  obtain ⟨b, hb⟩ := rockmorePeterWeylBasis ρ hind hcard hconj
+  have hfe : ∀ x : Σ i : ι, Fin (Module.finrank ℂ (V i)) × Fin (Module.finrank ℂ (V i)),
+      Matrix.toLin' (rightWalkMatrix ω) (b x) = cayleyEigenvalue ω (ρ x.1) • b x :=
+    fun ⟨i, a, c⟩ ↦ hb i a c
   classical
-  let fam := rockmorePeterWeylBasis ρ hind hcard hconj
-  rw [finrank_eigenspace_of_basis_eigenvectors (Matrix.toLin' (rightWalkMatrix ω)) fam.1
-    (fun x ↦ cayleyEigenvalue ω (ρ x.1)) (fun ⟨i, a, c⟩ ↦ fam.2 i a c) μ]
+  rw [b.finrank_eigenspace_eq_card hfe μ, Nat.card_eq_fintype_card]
   exact card_sigma_fiber_eq_sum_sq (fun i ↦ cayleyEigenvalue ω (ρ i)) μ
 
 /-- **Exact eigenvalue characterization for normal Cayley operators**: for conjugation-invariant
@@ -536,7 +505,8 @@ theorem spectrum_rightWalkMatrix_of_isConjInvariant [DecidableEq G]
     {ω : G → ℂ} (hconj : ∀ s t : G, ω (t * s * t⁻¹) = ω s) :
     spectrum ℂ (rightWalkMatrix ω) = Set.range (fun i : ι ↦ cayleyEigenvalue ω (ρ i)) := by
   ext μ
-  rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum,
+  rw [← Matrix.spectrum_mulVecLin, ← Matrix.toLin'_apply',
+    ← Module.End.hasEigenvalue_iff_mem_spectrum,
     hasEigenvalue_rightWalkMatrix_iff_of_isConjInvariant ρ hind hcard hconj μ]
   rfl
 
@@ -557,8 +527,8 @@ theorem exists_complex_eigenbasis_rightWalkMatrix [DecidableEq G]
         cayleyEigenvalue ω (ρ i) • b ⟨i, a, c⟩ := by
   have hfin : Finite ι := Nat.finite_of_card_ne_zero (by rw [hcard]; exact Nat.card_pos.ne')
   let _ : Fintype ι := Fintype.ofFinite ι
-  exact ⟨(rockmorePeterWeylBasis ρ hind hcard hconj).1,
-    (rockmorePeterWeylBasis ρ hind hcard hconj).2⟩
+  exact ⟨(rockmorePeterWeylBasis ρ hind hcard hconj).val,
+    (rockmorePeterWeylBasis ρ hind hcard hconj).property⟩
 
 end RockmorePeterWeyl
 
@@ -581,13 +551,14 @@ theorem finrank_eigenspace_realMatrix_map_ofReal {G : Type*} [Fintype G] [Decida
     funext g
     have hmul : (Matrix.toLin' (M.map Complex.ofReal) (liftVec v)) g =
         ((Matrix.toLin' M v g : ℝ) : ℂ) := by
-      simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, liftVec]
+      simp [Matrix.mulVec, dotProduct, liftVec]
     rw [hmul, congrFun hv g]; simp [liftVec]
   let b := Module.finBasis ℝ Eℝ
-  let bℂ (k : Fin (Module.finrank ℝ Eℝ)) : Eℂ := ⟨liftVec (b k).1, hmem_lift (b k).1 (b k).2⟩
+  let bℂ (k : Fin (Module.finrank ℝ Eℝ)) : Eℂ :=
+    ⟨liftVec (b k).val, hmem_lift (b k).val (b k).property⟩
   have hli : LinearIndependent ℂ bℂ := by
     rw [Fintype.linearIndependent_iff]; intro c hc k
-    have hc_val : ∑ j : Fin (Module.finrank ℝ Eℝ), c j • liftVec (b j).1 = 0 := by
+    have hc_val : ∑ j : Fin (Module.finrank ℝ Eℝ), c j • liftVec (b j).val = 0 := by
       simpa [bℂ] using congrArg Subtype.val hc
     have hre_sum : ∑ j : Fin (Module.finrank ℝ Eℝ), (c j).re • b j = 0 := by
       apply Subtype.ext; funext g
@@ -600,42 +571,44 @@ theorem finrank_eigenspace_realMatrix_map_ofReal {G : Type*} [Fintype G] [Decida
     exact Complex.ext (Fintype.linearIndependent_iff.mp b.linearIndependent _ hre_sum k)
       (Fintype.linearIndependent_iff.mp b.linearIndependent _ him_sum k)
   have hsp : ⊤ ≤ Submodule.span ℂ (Set.range bℂ) := fun w _ ↦ by
-    have hw : (M.map Complex.ofReal) *ᵥ w.1 = (μ : ℂ) • w.1 := by
-      simpa [Matrix.toLin'_apply] using Module.End.mem_eigenspace_iff.mp w.2
-    let wRe : G → ℝ := fun g ↦ (w.1 g).re
-    let wIm : G → ℝ := fun g ↦ (w.1 g).im
+    have hw : (M.map Complex.ofReal) *ᵥ w.val = (μ : ℂ) • w.val := by
+      simpa using Module.End.mem_eigenspace_iff.mp w.property
+    let wRe : G → ℝ := fun g ↦ (w.val g).re
+    let wIm : G → ℝ := fun g ↦ (w.val g).im
     have hwRe_mem : wRe ∈ Eℝ := by
       rw [Module.End.mem_eigenspace_iff]; funext g
-      simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, wRe] using
+      simpa [Matrix.mulVec, dotProduct, wRe] using
         congrArg Complex.re (congrFun hw g)
     have hwIm_mem : wIm ∈ Eℝ := by
       rw [Module.End.mem_eigenspace_iff]; funext g
-      simpa [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, wIm] using
+      simpa [Matrix.mulVec, dotProduct, wIm] using
         congrArg Complex.im (congrFun hw g)
     let wReSub : Eℝ := ⟨wRe, hwRe_mem⟩
     let wImSub : Eℝ := ⟨wIm, hwIm_mem⟩
     have hw_eq : w = ∑ k : Fin (Module.finrank ℝ Eℝ),
         ((b.repr wReSub k : ℂ) + Complex.I * (b.repr wImSub k : ℂ)) • bℂ k := by
       apply Subtype.ext; funext g
-      have hre_sum : wRe = ∑ k, b.repr wReSub k • (b k).1 := by
+      have hre_sum : wRe = ∑ k, b.repr wReSub k • (b k).val := by
         have hsr := congrArg Subtype.val (b.sum_repr wReSub).symm; rwa [Submodule.coe_sum] at hsr
-      have him_sum : wIm = ∑ k, b.repr wImSub k • (b k).1 := by
+      have him_sum : wIm = ∑ k, b.repr wImSub k • (b k).val := by
         have hsr := congrArg Subtype.val (b.sum_repr wImSub).symm; rwa [Submodule.coe_sum] at hsr
-      have hre_g : wRe g = ∑ k, b.repr wReSub k * (b k).1 g := by
+      have hre_g : wRe g = ∑ k, b.repr wReSub k * (b k).val g := by
         simpa [Finset.sum_apply] using congrFun hre_sum g
-      have him_g : wIm g = ∑ k, b.repr wImSub k * (b k).1 g := by
+      have him_g : wIm g = ∑ k, b.repr wImSub k * (b k).val g := by
         simpa [Finset.sum_apply] using congrFun him_sum g
-      calc w.1 g = (wRe g : ℂ) + Complex.I * (wIm g : ℂ) := by apply Complex.ext <;> simp [wRe, wIm]
+      calc w.val g = (wRe g : ℂ) + Complex.I * (wIm g : ℂ) := by
+            apply Complex.ext <;> simp [wRe, wIm]
         _ = (∑ k, ((b.repr wReSub k : ℂ) + Complex.I * (b.repr wImSub k : ℂ)) *
-              liftVec (b k).1 g) := by
+              liftVec (b k).val g) := by
             rw [hre_g, him_g, Complex.ofReal_sum, Complex.ofReal_sum, Finset.mul_sum,
               ← Finset.sum_add_distrib]
             refine Finset.sum_congr rfl fun k _ ↦ ?_; simp [liftVec, add_mul]; ring
-        _ = (∑ k, ((b.repr wReSub k : ℂ) + Complex.I * (b.repr wImSub k : ℂ)) • bℂ k).1 g := by
+        _ = (∑ k, ((b.repr wReSub k : ℂ) + Complex.I * (b.repr wImSub k : ℂ)) • bℂ k).val g := by
             simp [bℂ, Finset.sum_apply]
     rw [hw_eq]
     exact Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
-  simpa [Eℂ, Eℝ] using Module.finrank_eq_card_basis (Module.Basis.mk hli hsp)
+  simpa [Eℂ, Eℝ] using (Module.finrank_eq_card_basis (Module.Basis.mk hli hsp)).trans
+    (Fintype.card_fin _)
 
 variable {G : Type*} [Group G] [Fintype G] [DecidableEq G]
 
@@ -699,8 +672,11 @@ theorem spectrum_realRightWalkMatrix
     (hconj : ∀ s t : G, ω (t * s * t⁻¹) = ω s) :
     spectrum ℝ (realRightWalkMatrix ω) =
       Set.range (fun i : ι ↦ (cayleyEigenvalue (fun g ↦ (ω g : ℂ)) (ρ i)).re) := by
-  ext μ; rw [← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum,
-    hasEigenvalue_realRightWalkMatrix_iff ρ hind hcard hinv hconj μ]; rfl
+  ext μ
+  rw [← Matrix.spectrum_mulVecLin, ← Matrix.toLin'_apply',
+    ← Module.End.hasEigenvalue_iff_mem_spectrum,
+    hasEigenvalue_realRightWalkMatrix_iff ρ hind hcard hinv hconj μ]
+  rfl
 
 /-- **Real orthonormal eigenbasis of a symmetric normal Cayley operator**: for symmetric
 conjugation-invariant $\omega : G \to \mathbb{R}$, `EuclideanSpace ℝ G` admits a real
@@ -725,14 +701,15 @@ theorem exists_real_orthonormal_eigenbasis_realRightWalkMatrix
   let eb := hA.eigenvectorBasis; let ev := hA.eigenvalues
   let B : Module.Basis G ℝ (G → ℝ) := eb.toBasis.map (WithLp.linearEquiv 2 ℝ (G → ℝ))
   have hB_eig : ∀ k : G, Matrix.toLin' (realRightWalkMatrix ω) (B k) = ev k • B k := fun k ↦ by
-    simpa [B, Matrix.toLin'_apply] using hA.mulVec_eigenvectorBasis k
+    simpa [B] using hA.mulVec_eigenvectorBasis k
   let evCay (x : Σ i : ι, Fin (Module.finrank ℂ (V i)) × Fin (Module.finrank ℂ (V i))) : ℝ :=
     (cayleyEigenvalue (fun g ↦ (ω g : ℂ)) (ρ x.1)).re
   have hcard_fiber : ∀ μ : ℝ, Fintype.card
       {x : Σ i : ι, Fin (Module.finrank ℂ (V i)) × Fin (Module.finrank ℂ (V i)) // evCay x = μ} =
       Fintype.card {k : G // ev k = μ} := fun μ ↦ by
-    rw [← finrank_eigenspace_of_basis_eigenvectors (Matrix.toLin' (realRightWalkMatrix ω)) B ev
-        hB_eig μ, finrank_eigenspace_realRightWalkMatrix ρ hind hcard hinv hconj μ]
+    have hB_card := B.finrank_eigenspace_eq_card hB_eig μ
+    rw [Nat.card_eq_fintype_card] at hB_card
+    rw [← hB_card, finrank_eigenspace_realRightWalkMatrix ρ hind hcard hinv hconj μ]
     exact card_sigma_fiber_eq_sum_sq (fun i ↦ (cayleyEigenvalue (fun g ↦ (ω g : ℂ)) (ρ i)).re) μ
   let e_fiber (μ : ℝ) :
       {x : Σ i : ι, Fin (Module.finrank ℂ (V i)) × Fin (Module.finrank ℂ (V i)) // evCay x = μ} ≃
@@ -740,11 +717,12 @@ theorem exists_real_orthonormal_eigenbasis_realRightWalkMatrix
   let e : (Σ i : ι, Fin (Module.finrank ℂ (V i)) × Fin (Module.finrank ℂ (V i))) ≃ G :=
     (Equiv.sigmaFiberEquiv evCay).symm.trans
       ((Equiv.sigmaCongrRight e_fiber).trans (Equiv.sigmaFiberEquiv ev))
-  have he_ev : ∀ x, hA.eigenvalues (e x) = evCay x := fun x ↦ (e_fiber (evCay x) ⟨x, rfl⟩).2
+  have he_ev : ∀ x, hA.eigenvalues (e x) = evCay x := fun x ↦ (e_fiber (evCay x) ⟨x, rfl⟩).property
   refine ⟨eb.reindex e.symm, fun i a c ↦ ?_⟩
   have hre : ⇑((eb.reindex e.symm) ⟨i, a, c⟩) = ⇑(eb (e ⟨i, a, c⟩)) := by
     simp [OrthonormalBasis.reindex_apply]
-  rw [hre, Matrix.toLin'_apply, hA.mulVec_eigenvectorBasis, he_ev ⟨i, a, c⟩]
+  rw [hre, Matrix.toLin'_apply', Matrix.mulVecLin_apply, hA.mulVec_eigenvectorBasis,
+    he_ev ⟨i, a, c⟩]
 
 /-- **Real function-space eigenbasis of a symmetric normal Cayley operator**: for symmetric
 conjugation-invariant $\omega : G \to \mathbb{R}$, $G \to \mathbb{R}$ admits an $\mathbb{R}$-basis
@@ -779,41 +757,6 @@ end RealSpectral
 
 section Integrality
 
-/-- Every eigenvalue (in any field $K$) of an integer matrix `A.map (Int.castRingHom K)` is
-an algebraic integer (`IsIntegral ℤ`). -/
-theorem isIntegral_of_hasEigenvalue_matrix_int {G K : Type*} [Fintype G] [DecidableEq G] [Field K]
-    (A : Matrix G G ℤ) {μ : K}
-    (hμ : Module.End.HasEigenvalue (Matrix.toLin' (A.map (Int.castRingHom K))) μ) :
-    IsIntegral ℤ μ := by
-  obtain ⟨p, hp_monic, hp_aeval⟩ := Matrix.isIntegral A
-  let F : Matrix G G ℤ →+* Matrix G G K :=
-    { toFun := fun M ↦ M.map (Int.castRingHom K)
-      map_one' := by ext i j; simp [Matrix.one_apply, apply_ite]
-      map_mul' X Y := by ext i j; simp [Matrix.mul_apply]
-      map_zero' := by ext i j; simp
-      map_add' X Y := by ext i j; simp }
-  let ψ : Matrix G G K →+* Module.End K (G → K) :=
-    (Matrix.toLinAlgEquiv' : Matrix G G K ≃ₐ[K] _).toRingHom
-  let Φ : Matrix G G ℤ →+* Module.End K (G → K) := ψ.comp F
-  have hΦ_alg : Φ.comp (algebraMap ℤ (Matrix G G ℤ)) = algebraMap ℤ (Module.End K (G → K)) := by
-    ext n; simp [Φ, ψ, F, Int.castRingHom]
-  have hT_eval : Polynomial.eval₂ (algebraMap ℤ (Module.End K (G → K)))
-      (Matrix.toLin' (A.map (Int.castRingHom K))) p = 0 := by
-    have heq := Polynomial.hom_eval₂ p (algebraMap ℤ (Matrix G G ℤ)) Φ A
-    rw [hΦ_alg, hp_aeval, map_zero] at heq; exact heq.symm
-  have hT_map : Polynomial.aeval (Matrix.toLin' (A.map (Int.castRingHom K)))
-      (p.map (Int.castRingHom K)) = 0 := by
-    rw [Polynomial.aeval_def, Polynomial.eval₂_map]
-    have hcomp : (algebraMap K (Module.End K (G → K))).comp (Int.castRingHom K) =
-        algebraMap ℤ (Module.End K (G → K)) := by ext n; simp [Int.castRingHom]
-    rw [hcomp]; exact hT_eval
-  obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
-  have hv_eval := Module.End.aeval_apply_of_hasEigenvector hv (p := p.map (Int.castRingHom K))
-  rw [hT_map, LinearMap.zero_apply, eq_comm, smul_eq_zero] at hv_eval
-  refine ⟨p, hp_monic, ?_⟩
-  have halg : algebraMap ℤ K = Int.castRingHom K := by ext n; simp
-  rw [halg, ← Polynomial.eval_map]; exact hv_eval.resolve_right hv.2
-
 /-- If a real eigenvalue $\mu \in \mathbb{R}$ of an integer matrix `A.map Int.cast` is rational,
 then $\mu$ is an integer. -/
 theorem exists_int_eq_of_hasEigenvalue_matrix_int {G : Type*} [Fintype G] [DecidableEq G]
@@ -821,7 +764,7 @@ theorem exists_int_eq_of_hasEigenvalue_matrix_int {G : Type*} [Fintype G] [Decid
     (hμ : Module.End.HasEigenvalue (Matrix.toLin' (A.map Int.cast)) μ)
     (hq : μ ∈ Set.range ((↑) : ℚ → ℝ)) : ∃ m : ℤ, (m : ℝ) = μ := by
   obtain ⟨q, rfl⟩ := hq
-  have hIntℝ : IsIntegral ℤ (q : ℝ) := isIntegral_of_hasEigenvalue_matrix_int A hμ
+  have hIntℝ : IsIntegral ℤ (q : ℝ) := Matrix.isIntegral_of_hasEigenvalue_map hμ
   have hIntℚ : IsIntegral ℤ q := (isIntegral_algebraMap_iff (B := ℝ)).mp hIntℝ
   obtain ⟨m, hm⟩ := IsIntegrallyClosed.algebraMap_eq_of_integral hIntℚ
   exact ⟨m, by simpa using congrArg ((↑) : ℚ → ℝ) hm⟩
@@ -836,7 +779,7 @@ theorem isIntegral_cayleyEigenvalue_int {G V : Type*} [Group G] [Fintype G]
     IsIntegral ℤ (cayleyEigenvalue (fun g ↦ (ω g : ℂ)) ρ) := by
   classical
   let A : Matrix G G ℤ := Matrix.of fun s t ↦ ω (t * s⁻¹)
-  have hA : A.map (Int.castRingHom ℂ) = rightWalkMatrix (fun g ↦ (ω g : ℂ)) := by
+  have hA : A.map (algebraMap ℤ ℂ) = rightWalkMatrix (fun g ↦ (ω g : ℂ)) := by
     ext s t; simp [A, rightWalkMatrix_apply]
   have hFT := fourierTransform_of_isConjInvariant_eq_cayleyEigenvalue
     (f := fun g ↦ (ω g : ℂ)) (fun s t ↦ congrArg (Int.cast : ℤ → ℂ) (hconj s t)) ρ
@@ -846,7 +789,7 @@ theorem isIntegral_cayleyEigenvalue_int {G V : Type*} [Group G] [Fintype G]
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     exact Module.End.hasEigenvalue_of_hasEigenvector ⟨by rw [hFT]; simp, hv⟩
   have heigW := hasEigenvalue_rightWalkMatrix_of_fourierTransform (fun g ↦ (ω g : ℂ)) ρ heigF
-  rw [← hA] at heigW; exact isIntegral_of_hasEigenvalue_matrix_int A heigW
+  rw [← hA] at heigW; exact Matrix.isIntegral_of_hasEigenvalue_map heigW
 
 /-- If the Cayley eigenvalue of an integer-valued conjugation-invariant weight
 $\omega : G \to \mathbb{Z}$ at an irreducible $\rho$ is rational, then it is an integer. -/
@@ -872,7 +815,8 @@ theorem exists_int_eq_of_mem_spectrum_realRightWalkMatrix_int {G : Type*} [Group
   let A : Matrix G G ℤ := Matrix.of fun s t ↦ ω (t * s⁻¹)
   have hA : A.map Int.cast = realRightWalkMatrix (fun g ↦ (ω g : ℝ)) := by
     ext s t; simp [A, realRightWalkMatrix_apply]
-  rw [← hA, ← Matrix.spectrum_toLin', ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
+  rw [← hA, ← Matrix.spectrum_mulVecLin, ← Matrix.toLin'_apply',
+    ← Module.End.hasEigenvalue_iff_mem_spectrum] at hμ
   exact exists_int_eq_of_hasEigenvalue_matrix_int A hμ hq
 
 /-- If a finite-dimensional irreducible complex representation $\rho$ has rational-valued character,
@@ -998,11 +942,11 @@ $S_3 = \mathrm{Equiv.Perm (Fin 3)}$ acting by coordinate permutation on
 def permFinThreeStdRep :
     Representation ℂ (Equiv.Perm (Fin 3)) permFinThreeZeroSumSubmodule where
   toFun σ :=
-    { toFun v := ⟨WithLp.toLp 2 fun i ↦ v.1.ofLp (σ⁻¹ i), by
+    { toFun v := ⟨WithLp.toLp 2 fun i ↦ v.val.ofLp (σ⁻¹ i), by
         rw [mem_permFinThreeZeroSumSubmodule_iff]
-        have hsum : ∑ i : Fin 3, v.1.ofLp (σ⁻¹ i) = ∑ i : Fin 3, v.1.ofLp i :=
-          Equiv.sum_comp σ⁻¹ v.1.ofLp
-        have hv2 : v.1.ofLp 0 + v.1.ofLp 1 + v.1.ofLp 2 = 0 := v.2
+        have hsum : ∑ i : Fin 3, v.val.ofLp (σ⁻¹ i) = ∑ i : Fin 3, v.val.ofLp i :=
+          Equiv.sum_comp σ⁻¹ v.val.ofLp
+        have hv2 : v.val.ofLp 0 + v.val.ofLp 1 + v.val.ofLp 2 = 0 := v.property
         rw [Fin.sum_univ_three, Fin.sum_univ_three] at hsum; exact hsum.trans hv2⟩
       map_add' u v := by ext i; simp
       map_smul' c v := by ext i; simp }
@@ -1013,14 +957,14 @@ def permFinThreeStdRep :
 @[simp, grind =]
 theorem permFinThreeStdRep_apply (σ : Equiv.Perm (Fin 3))
     (v : permFinThreeZeroSumSubmodule) (i : Fin 3) :
-    (permFinThreeStdRep σ v).1.ofLp i = v.1.ofLp (σ⁻¹ i) := (rfl)
+    (permFinThreeStdRep σ v).val.ofLp i = v.val.ofLp (σ⁻¹ i) := (rfl)
 
 /-- `permFinThreeStdRep` preserves the Euclidean inner product on `permFinThreeZeroSumSubmodule`. -/
 theorem isUnitary_permFinThreeStdRep (σ : Equiv.Perm (Fin 3))
     (u v : permFinThreeZeroSumSubmodule) :
     ⟪permFinThreeStdRep σ u, permFinThreeStdRep σ v⟫_ℂ = ⟪u, v⟫_ℂ := by
   simp only [Submodule.coe_inner, PiLp.inner_apply, permFinThreeStdRep_apply]
-  exact Equiv.sum_comp σ⁻¹ fun i ↦ ⟪u.1.ofLp i, v.1.ofLp i⟫_ℂ
+  exact Equiv.sum_comp σ⁻¹ fun i ↦ ⟪u.val.ofLp i, v.val.ofLp i⟫_ℂ
 
 private def stdRepVec0 : permFinThreeZeroSumSubmodule := ⟨WithLp.toLp 2 ![1, -1, 0], by simp⟩
 
@@ -1031,15 +975,16 @@ private noncomputable def permFinThreeStdBasis :
   let vec : Fin 2 → permFinThreeZeroSumSubmodule := ![stdRepVec0, stdRepVec1]
   have hli : LinearIndependent ℂ vec := by
     rw [Fintype.linearIndependent_iff]; intro c hc i
-    have h0 := congrArg (fun x : permFinThreeZeroSumSubmodule ↦ x.1.ofLp 0) hc
-    have h2 := congrArg (fun x : permFinThreeZeroSumSubmodule ↦ x.1.ofLp 2) hc
+    have h0 := congrArg (fun x : permFinThreeZeroSumSubmodule ↦ x.val.ofLp 0) hc
+    have h2 := congrArg (fun x : permFinThreeZeroSumSubmodule ↦ x.val.ofLp 2) hc
     simp only [Fin.sum_univ_two, Submodule.coe_add, SetLike.val_smul, PiLp.add_apply,
       PiLp.smul_apply, smul_eq_mul, Submodule.coe_zero, PiLp.zero_apply, vec,
       Matrix.cons_val_zero, Matrix.cons_val_one, stdRepVec0, stdRepVec1] at h0 h2
     fin_cases i <;> [simpa using h0; simpa using neg_eq_zero.mp (by simpa using h2)]
   have hsp : ⊤ ≤ Submodule.span ℂ (Set.range vec) := fun v _ ↦ by
-    have hv_eq : v = v.1.ofLp 0 • stdRepVec0 + (-v.1.ofLp 2) • stdRepVec1 := by
-      apply Subtype.ext; ext i; have hvsum : v.1.ofLp 0 + v.1.ofLp 1 + v.1.ofLp 2 = 0 := v.2
+    have hv_eq : v = v.val.ofLp 0 • stdRepVec0 + (-v.val.ofLp 2) • stdRepVec1 := by
+      apply Subtype.ext; ext i
+      have hvsum : v.val.ofLp 0 + v.val.ofLp 1 + v.val.ofLp 2 = 0 := v.property
       fin_cases i <;> simp [stdRepVec0, stdRepVec1]; linear_combination hvsum
     rw [hv_eq]
     exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
@@ -1053,10 +998,12 @@ theorem finrank_permFinThreeZeroSumSubmodule :
   simpa using Module.finrank_eq_card_basis permFinThreeStdBasis
 
 private lemma repr_permFinThreeStdBasis (v : permFinThreeZeroSumSubmodule) :
-    permFinThreeStdBasis.repr v 0 = v.1.ofLp 0 ∧ permFinThreeStdBasis.repr v 1 = -v.1.ofLp 2 := by
+    permFinThreeStdBasis.repr v 0 = v.val.ofLp 0 ∧
+      permFinThreeStdBasis.repr v 1 = -v.val.ofLp 2 := by
   have hv_eq : v =
-      v.1.ofLp 0 • permFinThreeStdBasis 0 + (-v.1.ofLp 2) • permFinThreeStdBasis 1 := by
-    apply Subtype.ext; ext i; have hvsum : v.1.ofLp 0 + v.1.ofLp 1 + v.1.ofLp 2 = 0 := v.2
+      v.val.ofLp 0 • permFinThreeStdBasis 0 + (-v.val.ofLp 2) • permFinThreeStdBasis 1 := by
+    apply Subtype.ext; ext i
+    have hvsum : v.val.ofLp 0 + v.val.ofLp 1 + v.val.ofLp 2 = 0 := v.property
     fin_cases i <;> simp [permFinThreeStdBasis, stdRepVec0, stdRepVec1]; linear_combination hvsum
   have hr := congrArg permFinThreeStdBasis.repr hv_eq
   rw [map_add, map_smul, map_smul, permFinThreeStdBasis.repr_self,
@@ -1077,11 +1024,11 @@ theorem character_permFinThreeStdRep_eq (σ : Equiv.Perm (Fin 3)) :
   rw [(repr_permFinThreeStdBasis _).1, (repr_permFinThreeStdBasis _).2, h0, h1,
     permFinThreeStdRep_apply, permFinThreeStdRep_apply]
   have hcases : ∀ k : Fin 3, k = 0 ∨ k = 1 ∨ k = 2 := fun k ↦ by fin_cases k <;> simp
-  have ha : stdRepVec0.1.ofLp (σ⁻¹ 0) =
+  have ha : stdRepVec0.val.ofLp (σ⁻¹ 0) =
       if σ⁻¹ 0 = 0 then (1 : ℂ) else if σ⁻¹ 0 = 1 then -1 else 0 := by
     simp only [stdRepVec0, WithLp.ofLp_toLp]; change ![1, -1, 0] (σ⁻¹ 0) = _
     rcases hcases (σ⁻¹ 0) with h | h | h <;> rw [h] <;> norm_num
-  have hb : stdRepVec1.1.ofLp (σ⁻¹ 2) =
+  have hb : stdRepVec1.val.ofLp (σ⁻¹ 2) =
       if σ⁻¹ 2 = 1 then (1 : ℂ) else if σ⁻¹ 2 = 2 then -1 else 0 := by
     simp only [stdRepVec1, WithLp.ofLp_toLp]; change ![0, 1, -1] (σ⁻¹ 2) = _
     rcases hcases (σ⁻¹ 2) with h | h | h <;> rw [h] <;> norm_num
@@ -1107,7 +1054,7 @@ theorem isIrreducible_permFinThreeStdRep : permFinThreeStdRep.IsIrreducible := b
     have hmem : stdRepVec0 ∈ (⊥ : Subrepresentation permFinThreeStdRep).toSubmodule := by
       rw [hbot]; trivial
     rw [Subrepresentation.toSubmodule_bot, Submodule.mem_bot] at hmem
-    have h0 := congrArg (fun x : permFinThreeZeroSumSubmodule ↦ x.1.ofLp 0) hmem
+    have h0 := congrArg (fun x : permFinThreeZeroSumSubmodule ↦ x.val.ofLp 0) hmem
     simp [stdRepVec0] at h0⟩⟩
   refine ⟨fun U ↦ ?_⟩
   by_cases hU : U = ⊥
@@ -1126,18 +1073,18 @@ theorem isIrreducible_permFinThreeStdRep : permFinThreeStdRep.IsIrreducible := b
       apply Subtype.ext; ext i
       fin_cases i <;> simp [permFinThreeStdRep_apply, stdRepVec0, stdRepVec1]
     have hvec01 : v - permFinThreeStdRep (Equiv.swap 0 1) v =
-        (v.1.ofLp 0 - v.1.ofLp 1) • stdRepVec0 := by
+        (v.val.ofLp 0 - v.val.ofLp 1) • stdRepVec0 := by
       apply Subtype.ext; ext i
       fin_cases i <;> simp [stdRepVec0, show Equiv.swap (0 : Fin 3) 1 2 = 2 by decide]
     have hvec12 : v - permFinThreeStdRep (Equiv.swap 1 2) v =
-        (v.1.ofLp 1 - v.1.ofLp 2) • stdRepVec1 := by
+        (v.val.ofLp 1 - v.val.ofLp 2) • stdRepVec1 := by
       apply Subtype.ext; ext i
       fin_cases i <;> simp [stdRepVec1, show Equiv.swap (1 : Fin 3) 2 0 = 0 by decide]
     have hmem0 : stdRepVec0 ∈ U.toSubmodule := by
-      by_cases h01 : v.1.ofLp 0 - v.1.ofLp 1 ≠ 0
+      by_cases h01 : v.val.ofLp 0 - v.val.ofLp 1 ≠ 0
       · exact (U.toSubmodule.smul_mem_iff h01).mp
           (hvec01 ▸ U.toSubmodule.sub_mem hvU (U.apply_mem_toSubmodule _ hvU))
-      · by_cases h12 : v.1.ofLp 1 - v.1.ofLp 2 ≠ 0
+      · by_cases h12 : v.val.ofLp 1 - v.val.ofLp 2 ≠ 0
         · have hmem1 : stdRepVec1 ∈ U.toSubmodule := (U.toSubmodule.smul_mem_iff h12).mp
             (hvec12 ▸ U.toSubmodule.sub_mem hvU (U.apply_mem_toSubmodule _ hvU))
           have hmem01 : stdRepVec0 + stdRepVec1 ∈ U.toSubmodule := U.toSubmodule.neg_mem_iff.mp
@@ -1146,25 +1093,20 @@ theorem isIrreducible_permFinThreeStdRep : permFinThreeStdRep.IsIrreducible := b
             (by simpa [hrot01] using U.apply_mem_toSubmodule (finRotate 3) hmem01)
         · exfalso; apply hv0; apply Subtype.ext; ext i
           rw [not_not, sub_eq_zero] at h01 h12
-          have hv0z : v.1.ofLp 0 = 0 := by
-            have hvsum : v.1.ofLp 0 + v.1.ofLp 1 + v.1.ofLp 2 = 0 := v.2
+          have hv0z : v.val.ofLp 0 = 0 := by
+            have hvsum : v.val.ofLp 0 + v.val.ofLp 1 + v.val.ofLp 2 = 0 := v.property
             rw [← h12, ← h01] at hvsum; linear_combination hvsum / 3
           fin_cases i <;> simp [hv0z, ← h01, ← h12]
     have hmem1 : stdRepVec1 ∈ U.toSubmodule := by
       simpa [hrot0] using U.apply_mem_toSubmodule (finRotate 3) hmem0
     have htop : (⊤ : Submodule ℂ permFinThreeZeroSumSubmodule) ≤ U.toSubmodule := fun w _ ↦ by
-      have hw_eq : w = w.1.ofLp 0 • stdRepVec0 + (-w.1.ofLp 2) • stdRepVec1 := by
-        apply Subtype.ext; ext i; have hwsum : w.1.ofLp 0 + w.1.ofLp 1 + w.1.ofLp 2 = 0 := w.2
+      have hw_eq : w = w.val.ofLp 0 • stdRepVec0 + (-w.val.ofLp 2) • stdRepVec1 := by
+        apply Subtype.ext; ext i
+        have hwsum : w.val.ofLp 0 + w.val.ofLp 1 + w.val.ofLp 2 = 0 := w.property
         fin_cases i <;> simp [stdRepVec0, stdRepVec1]; linear_combination hwsum
       rw [hw_eq]
       exact U.toSubmodule.add_mem (U.toSubmodule.smul_mem _ hmem0) (U.toSubmodule.smul_mem _ hmem1)
     exact Subrepresentation.toSubmodule_injective (top_unique htop)
-
-/-- The $1$-dimensional sign representation of `Equiv.Perm (Fin 3)` on `ℂ`. -/
-def permFinThreeSignRep : Representation ℂ (Equiv.Perm (Fin 3)) ℂ where
-  toFun σ := ((Equiv.Perm.sign σ : ℤ) : ℂ) • LinearMap.id
-  map_one' := by ext; simp
-  map_mul' σ τ := by ext; simp [map_mul, mul_comm]
 
 /-- Carrier spaces for the $3$ irreducible complex representations of `Equiv.Perm (Fin 3)`. -/
 abbrev permFinThreeIrrepSpace : Fin 3 → Type
@@ -1192,7 +1134,7 @@ $S_3 = \mathrm{Equiv.Perm (Fin 3)}$: trivial ($d = 1$), sign ($d = 1$), and stan
 def permFinThreeIrreps :
     ∀ i : Fin 3, Representation ℂ (Equiv.Perm (Fin 3)) (permFinThreeIrrepSpace i)
   | ⟨0, _⟩ => Representation.trivial ℂ (Equiv.Perm (Fin 3)) ℂ
-  | ⟨1, _⟩ => permFinThreeSignRep
+  | ⟨1, _⟩ => Representation.ofLinearCharacter (TauCeti.signLinearCharacter ℂ (Fin 3))
   | ⟨2, _⟩ => permFinThreeStdRep
 
 /-- Irreducibility of each representation in `permFinThreeIrreps`. -/
@@ -1200,7 +1142,7 @@ instance instIsIrreduciblePermFinThreeIrreps (i : Fin 3) :
     (permFinThreeIrreps i).IsIrreducible := by
   rcases i with ⟨_ | _ | _ | k, hk⟩ <;>
     [exact Representation.isIrreducible_of_finrank_eq_one _ (Module.finrank_self ℂ);
-     exact Representation.isIrreducible_of_finrank_eq_one _ (Module.finrank_self ℂ);
+     exact Representation.isIrreducible_ofLinearCharacter _;
      exact isIrreducible_permFinThreeStdRep; omega]
 
 /-- The $3$ irreducible representations in `permFinThreeIrreps` are pairwise inequivalent. -/
@@ -1217,10 +1159,10 @@ theorem pairwise_isEmpty_equiv_permFinThreeIrreps :
     simp [permFinThreeIrreps, Representation.character,
       show Representation.trivial ℂ (Equiv.Perm (Fin 3)) ℂ (Equiv.swap 0 1) = LinearMap.id from rfl]
   have hs1 : (permFinThreeIrreps 1).character 1 = 1 := by
-    simp [permFinThreeIrreps, permFinThreeSignRep, Representation.character]
+    simp [permFinThreeIrreps]
   have hss : (permFinThreeIrreps 1).character (Equiv.swap 0 1) = -1 := by
-    simp [permFinThreeIrreps, permFinThreeSignRep, Representation.character,
-      Equiv.Perm.sign_swap (by decide : (0 : Fin 3) ≠ 1)]
+    simp [permFinThreeIrreps, Representation.char_ofLinearCharacter,
+      TauCeti.signLinearCharacter_swap (by decide : (0 : Fin 3) ≠ 1)]
   have h21 : (permFinThreeIrreps 2).character 1 = 2 := character_permFinThreeStdRep_one
   rcases hi3 i with rfl | rfl | rfl <;> rcases hi3 j with rfl | rfl | rfl
   all_goals first
@@ -1334,7 +1276,9 @@ theorem cayleyEigenvalue_permFinThreeIrreps {ω : Equiv.Perm (Fin 3) → ℝ}
     rw [cayleyEigenvalue_def, sum_permFinThree_of_isConjInvariant hconj _ (hconj_char 0)]
     simp only [htriv, mul_one, Module.finrank_self, Nat.cast_one, div_one]; simp
   · have hsign : ∀ g, (permFinThreeIrreps 1).character g = ((Equiv.Perm.sign g : ℤ) : ℂ) :=
-      fun g ↦ by simp [permFinThreeIrreps, permFinThreeSignRep, Representation.character]
+      fun g ↦ by
+        simp [permFinThreeIrreps, Representation.char_ofLinearCharacter,
+          TauCeti.coe_signLinearCharacter_apply]
     rw [cayleyEigenvalue_def, sum_permFinThree_of_isConjInvariant hconj _ (hconj_char 1)]
     simp only [hsign, Equiv.Perm.sign_one, Equiv.Perm.sign_swap (by decide : (0 : Fin 3) ≠ 1),
       show Equiv.Perm.sign (finRotate 3) = 1 by decide, Units.val_one, Units.val_neg,

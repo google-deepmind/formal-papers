@@ -39,6 +39,11 @@ relative to raw filtrations `ℱ` (without right-continuity or null-completion a
   `locallyBrownianIntegrable_gradient_euclidean_mul`,
   `locallyBrownianIntegrable_gradient_euclidean_mul_Iic`,
   `locallyBrownianIntegrable_gradient_euclidean_mul_on`.
+
+## References
+
+* Tim Johnston, Sotirios Sabanis, *A Tamed Euler Scheme for SDEs with Non-Locally Integrable
+  Drift Coefficient*, arXiv:2408.08118 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -396,20 +401,12 @@ theorem locallyBrownianIntegrable_indicator_Iic {Ω : Type*} {mΩ : MeasurableSp
     {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ} {H : ℝ≥0 → Ω → ℝ}
     (hH : LocallyBrownianIntegrable ℱ P H) (T : ℝ≥0) :
     LocallyBrownianIntegrable ℱ P (fun s ω ↦ (Iic T).indicator (fun _ ↦ H s ω) s) := by
-  have hpred : IsStronglyPredictable ℱ (fun s ω ↦ (Iic T).indicator (fun _ ↦ H s ω) s) := by
-    let : MeasurableSpace (ℝ≥0 × Ω) := ℱ.predictable
-    have heq : Function.uncurry (fun s ω ↦ (Iic T).indicator (fun _ ↦ H s ω) s) =
-        (Iic T ×ˢ (Set.univ : Set Ω)).indicator (Function.uncurry H) := by
-      ext ⟨s, ω⟩; by_cases hs : s ≤ T <;> simp [Function.uncurry, hs]
-    change StronglyMeasurable[ℱ.predictable] (Function.uncurry _)
-    rw [heq]; exact hH.isStronglyPredictable.indicator (measurableSet_predictable_Iic_prod ℱ T)
-  refine ⟨hpred, hH.ae_memLp.mono fun ω hlp S ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
-  have hlp' : MemLp (fun s ↦ H s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hlp S
-  have heq : (fun s ↦ (Iic T).indicator (fun _ ↦ H s ω) s) =
-      (Iic T).indicator (fun s ↦ H s ω) := by ext s; by_cases hs : s ≤ T <;> simp [hs]
-  rw [heq]; exact hlp'.indicator measurableSet_Iic.nullMeasurableSet
+  have heq : (fun s ω ↦ (Iic T).indicator (fun _ ↦ H s ω) s) =
+      fun t ω ↦ ((Iic T : Set ℝ≥0) ×ˢ (Set.univ : Set Ω)).indicator
+        (Function.uncurry H) (t, ω) := by
+    ext s ω; by_cases hs : s ≤ T <;> simp [hs]
+  rw [heq]
+  exact hH.indicator (measurableSet_predictable_Iic_prod ℱ T)
 
 /-- Chain-rule local Brownian integrability for `(∇ F (predictableLeftSample X s ω) i) * σ s ω`
 on `EuclideanSpace ℝ (Fin d)` for a global `C²` function `F` on a raw filtration `ℱ`. -/
@@ -486,13 +483,10 @@ theorem locallyBrownianIntegrable_gradient_euclidean_mul_on {d : ℕ} {Ω : Type
   obtain ⟨C, hC⟩ := (isCompact_Icc (a := (0 : ℝ≥0)) (b := T)).exists_bound_of_continuousOn
     (hgi_cont.comp hcX.continuousOn fun s hs ↦ hmemω s hs.2)
   have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨le_rfl, zero_le⟩)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
-  have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 S)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp S
-  refine (hmem'.const_mul C).mono
+  refine ((hσlp S).const_mul C).mono
     (((hG_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable
-    ((ae_restrict_mem measurableSet_Ioc).mono fun s _ ↦ ?_)
+    (Filter.Eventually.of_forall fun s ↦ ?_)
   rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hC0]
   refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
   dsimp only [G]; by_cases hs : s ≤ T

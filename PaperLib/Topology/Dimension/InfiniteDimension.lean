@@ -11,6 +11,7 @@ import PaperLib.Topology.Dimension.ZeroDimensional
 import PaperLib.Topology.FixedPoint.KyFanEquilibrium
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.NumberTheory.Real.Irrational
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.MetricSpace.Polish
 import Mathlib.Topology.UrysohnsLemma
 
@@ -55,6 +56,11 @@ Foundational theory of transfinite / infinite-dimensional topological spaces:
   `EventuallyIrrationalCube`, `isWeaklyInfiniteDim_eventuallyIrrationalCube`,
   `not_isStronglyCountableDim_eventuallyIrrationalCube`,
   `HilbertCube`, `not_isWeaklyInfiniteDim_hilbertCube`.
+
+## References
+
+* Arkady Leiderman, Vesko Valov, *On densely defined linear continuous operators between
+  function spaces*, arXiv:2609.37271 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,9 +118,9 @@ theorem Topology.IsClosedEmbedding.isStronglyCountableDim {f : Y → X} (hf : Is
   rcases hX with ⟨F, hF, hcov⟩
   refine ⟨fun n ↦ f ⁻¹' F n, fun n ↦ ⟨(hF n).1.preimage hf.continuous, ?_⟩, ?_⟩
   · rcases (hF n).2 with ⟨d, hd⟩
-    let g : (f ⁻¹' F n) → F n := fun y ↦ ⟨f y.1, y.2⟩
+    let g : (f ⁻¹' F n) → F n := fun y ↦ ⟨f y.val, y.property⟩
     have hg_cont : Continuous g :=
-      Continuous.subtype_mk (hf.continuous.comp continuous_subtype_val) _
+      Continuous.subtype_mk (hf.continuous.comp continuous_subtypeVal) _
     have hg_inj : Function.Injective g := fun y₁ y₂ h ↦
       Subtype.ext (hf.injective (congr_arg Subtype.val h))
     have hg_closed : IsClosedEmbedding g := by
@@ -132,7 +138,7 @@ theorem Topology.IsClosedEmbedding.isStronglyCountableDim {f : Y → X} (hf : Is
           exact ⟨y, ⟨⟨y, hy⟩, hys, rfl⟩, congr_arg Subtype.val h⟩
         · rintro ⟨y, ⟨⟨y', hy'⟩, hys, rfl⟩, rfl⟩
           exact ⟨⟨y', hy'⟩, hys, rfl⟩
-      exact heq ▸ hsX.preimage continuous_subtype_val
+      exact heq ▸ hsX.preimage continuous_subtypeVal
     exact ⟨d, hg_closed.hasCoveringDimLE (n := d) hd⟩
   · rw [← preimage_iUnion, hcov, preimage_univ]
 
@@ -173,14 +179,14 @@ theorem isStronglyCountableDim_of_countable_isClosed_cover {ι : Type*} [Countab
     refine ⟨Fn, fun n ↦ ⟨hFn_closed n, ?_⟩, ?_⟩
     · rcases (hF_prop (e n).1 (e n).2).2 with ⟨d, hd⟩
       let inv : Fn n → F (e n).1 (e n).2 :=
-        fun x ↦ ⟨x.2.choose, x.2.choose_spec.1⟩
-      have hcont1 : Continuous (fun x : Fn n ↦ x.2.choose) :=
+        fun x ↦ ⟨x.property.choose, x.property.choose_spec.1⟩
+      have hcont1 : Continuous (fun x : Fn n ↦ x.property.choose) :=
         IsInducing.subtypeVal.continuous_iff.mpr
-          (continuous_subtype_val.congr fun x ↦ x.2.choose_spec.2.symm)
+          (continuous_subtypeVal.congr fun x ↦ x.property.choose_spec.2.symm)
       have hinv_cont : Continuous inv := hcont1.subtype_mk _
       have hinv_inj : Function.Injective inv := fun x₁ x₂ h ↦
-        Subtype.ext (x₁.2.choose_spec.2.symm.trans
-          ((congr_arg (fun y : F (e n).1 (e n).2 ↦ y.1.1) h).trans x₂.2.choose_spec.2))
+        Subtype.ext (x₁.property.choose_spec.2.symm.trans
+          ((congr_arg (fun y : F (e n).1 (e n).2 ↦ y.val.val) h).trans x₂.property.choose_spec.2))
       have hinv_closed : IsClosedEmbedding inv := by
         refine IsClosedEmbedding.of_continuous_injective_isClosedMap hinv_cont hinv_inj
           fun s hs ↦ ?_
@@ -194,10 +200,11 @@ theorem isStronglyCountableDim_of_countable_isClosed_cover {ι : Type*} [Countab
           constructor
           · rintro ⟨x, hxs, h⟩
             exact ⟨x, hxs,
-              x.2.choose_spec.2.symm.trans (congr_arg (fun y : F (e n).1 (e n).2 ↦ y.1.1) h)⟩
+              x.property.choose_spec.2.symm.trans (congr_arg (fun y : F (e n).1
+                  (e n).2 ↦ y.val.val) h)⟩
           · rintro ⟨x, hxs, hxz⟩
-            refine ⟨x, hxs, Subtype.ext (Subtype.ext (x.2.choose_spec.2.trans hxz))⟩
-        exact heq ▸ (hsX.preimage continuous_subtype_val).preimage continuous_subtype_val
+            refine ⟨x, hxs, Subtype.ext (Subtype.ext (x.property.choose_spec.2.trans hxz))⟩
+        exact heq ▸ (hsX.preimage continuous_subtypeVal).preimage continuous_subtypeVal
       exact ⟨d, hinv_closed.hasCoveringDimLE (n := d) hd⟩
     · refine eq_univ_of_forall fun x ↦ ?_
       rcases mem_iUnion.mp (hK_cov ▸ mem_univ x) with ⟨i, hi⟩
@@ -266,7 +273,7 @@ theorem isWeaklyInfiniteDim_iff_exists_fin_iInter_eq_empty [CompactSpace X] :
           (∀ n, IsOpen (U n) ∧ IsOpen (V n) ∧ IsClosed (W n) ∧ A n ⊆ U n ∧ B n ⊆ V n ∧
             Disjoint (U n) (V n) ∧ Disjoint (U n) (W n) ∧ Disjoint (V n) (W n) ∧
             U n ∪ V n ∪ W n = univ) ∧
-          ∃ N : ℕ, (⋂ n : Fin N, W n.1) = ∅ := by
+          ∃ N : ℕ, (⋂ n : Fin N, W n.val) = ∅ := by
   refine ⟨fun h A B hAB ↦ ?_, fun h A B hAB ↦ ?_⟩
   · obtain ⟨U, V, W, hpart, hinter⟩ := h A B hAB
     obtain ⟨t, ht⟩ := IsCompact.elim_finite_subfamily_closed isCompact_univ W
@@ -281,7 +288,7 @@ theorem isWeaklyInfiniteDim_iff_exists_fin_iInter_eq_empty [CompactSpace X] :
         mem_iInter.mp hx ⟨i, Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)⟩⟩
   · obtain ⟨U, V, W, hpart, N, hN⟩ := h A B hAB
     refine ⟨U, V, W, hpart, eq_empty_of_subset_empty fun x hx ↦ ?_⟩
-    have hxN : x ∈ ⋂ n : Fin N, W n.1 := mem_iInter.mpr fun n ↦ mem_iInter.mp hx n.1
+    have hxN : x ∈ ⋂ n : Fin N, W n.val := mem_iInter.mpr fun n ↦ mem_iInter.mp hx n.val
     rw [hN] at hxN
     exact hxN
 
@@ -358,8 +365,8 @@ theorem HasCoveringDimLE.exists_isOpen_partition_iUnion_superset_of_isClosed [No
   let _ : NormalSpace F := hF.isClosedEmbedding_subtypeVal.normalSpace
   let AF : Fin (d + 1) → Set F := fun i ↦ (Subtype.val : F → X) ⁻¹' A i
   let BF : Fin (d + 1) → Set F := fun i ↦ (Subtype.val : F → X) ⁻¹' B i
-  have hAF : ∀ i, IsClosed (AF i) := fun i ↦ (hAB i).1.preimage continuous_subtype_val
-  have hBF : ∀ i, IsClosed (BF i) := fun i ↦ (hAB i).2.1.preimage continuous_subtype_val
+  have hAF : ∀ i, IsClosed (AF i) := fun i ↦ (hAB i).1.preimage continuous_subtypeVal
+  have hBF : ∀ i, IsClosed (BF i) := fun i ↦ (hAB i).2.1.preimage continuous_subtypeVal
   have hABF : ∀ i, Disjoint (AF i) (BF i) := fun i ↦ (hAB i).2.2.preimage Subtype.val
   have hex_g : ∀ i : Fin (d + 1), ∃ g : C(F, ℝ), EqOn g 0 (AF i) ∧ EqOn g 1 (BF i) ∧
       ∀ y, g y ∈ Icc (0 : ℝ) 1 :=
@@ -384,51 +391,52 @@ theorem HasCoveringDimLE.exists_isOpen_partition_iUnion_superset_of_isClosed [No
       simp only [h, hgi, PiLp.zero_apply] at hci
       norm_num at hci
   let φ : C → Metric.sphere (0 : E) 1 := fun y ↦
-    ⟨‖h y.1‖⁻¹ • h y.1, mem_sphere_zero_iff_norm.mpr <| by
-      rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr (hh_ne y.1 y.2))]⟩
+    ⟨‖h y.val‖⁻¹ • h y.val, mem_sphere_zero_iff_norm.mpr <| by
+      rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr
+          (hh_ne y.val y.property))]⟩
   have hφ_cont : Continuous φ := Continuous.subtype_mk
-    (((hh_cont.comp continuous_subtype_val).norm.inv₀ fun y ↦
-      norm_ne_zero_iff.mpr (hh_ne y.1 y.2)).smul (hh_cont.comp continuous_subtype_val)) _
+    (((hh_cont.comp continuous_subtypeVal).norm.inv₀ fun y ↦
+      norm_ne_zero_iff.mpr (hh_ne y.val y.property)).smul (hh_cont.comp continuous_subtypeVal)) _
   obtain ⟨Φ, hΦ_cont, hΦ_eq⟩ := hF_dim.exists_continuous_sphere_extension hC_closed hφ_cont
-  let UF : Fin (d + 1) → Set F := fun i ↦ {y : F | (Φ y).1 i < 0}
-  let VF : Fin (d + 1) → Set F := fun i ↦ {y : F | 0 < (Φ y).1 i}
+  let UF : Fin (d + 1) → Set F := fun i ↦ {y : F | (Φ y).val i < 0}
+  let VF : Fin (d + 1) → Set F := fun i ↦ {y : F | 0 < (Φ y).val i}
   have hUF_open : ∀ i, IsOpen (UF i) := fun i ↦
-    isOpen_lt ((PiLp.continuous_apply 2 _ i).comp continuous_subtype_val |>.comp hΦ_cont)
+    isOpen_lt ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal |>.comp hΦ_cont)
       continuous_const
   have hVF_open : ∀ i, IsOpen (VF i) := fun i ↦
     isOpen_lt continuous_const
-      ((PiLp.continuous_apply 2 _ i).comp continuous_subtype_val |>.comp hΦ_cont)
+      ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal |>.comp hΦ_cont)
   have hUVF_disj : ∀ i, Disjoint (UF i) (VF i) := fun i ↦
-    Set.disjoint_left.mpr fun y (hyU : (Φ y).1 i < 0) (hyV : 0 < (Φ y).1 i) ↦ lt_asymm hyU hyV
+    Set.disjoint_left.mpr fun y (hyU : (Φ y).val i < 0) (hyV : 0 < (Φ y).val i) ↦ lt_asymm hyU hyV
   have hAUF : ∀ i, AF i ⊆ UF i := fun i y hy ↦ by
     have hyC : y ∈ C := mem_iUnion.mpr ⟨i, Or.inl hy⟩
-    have h1 : (Φ y).1 i = ‖h y‖⁻¹ * (2 * g i y - 1) :=
-      congr_arg (fun p : Metric.sphere (0 : E) 1 ↦ p.1 i) (hΦ_eq ⟨y, hyC⟩)
+    have h1 : (Φ y).val i = ‖h y‖⁻¹ * (2 * g i y - 1) :=
+      congr_arg (fun p : Metric.sphere (0 : E) 1 ↦ p.val i) (hΦ_eq ⟨y, hyC⟩)
     have hgi : g i y = 0 := hgA i hy
-    have h2 : (Φ y).1 i = -‖h y‖⁻¹ := by
+    have h2 : (Φ y).val i = -‖h y‖⁻¹ := by
       rw [h1, hgi]
       ring
     have hpos : 0 < ‖h y‖⁻¹ := inv_pos.mpr (norm_pos_iff.mpr (hh_ne y hyC))
-    change (Φ y).1 i < 0
+    change (Φ y).val i < 0
     linarith
   have hBVF : ∀ i, BF i ⊆ VF i := fun i y hy ↦ by
     have hyC : y ∈ C := mem_iUnion.mpr ⟨i, Or.inr hy⟩
-    have h1 : (Φ y).1 i = ‖h y‖⁻¹ * (2 * g i y - 1) :=
-      congr_arg (fun p : Metric.sphere (0 : E) 1 ↦ p.1 i) (hΦ_eq ⟨y, hyC⟩)
+    have h1 : (Φ y).val i = ‖h y‖⁻¹ * (2 * g i y - 1) :=
+      congr_arg (fun p : Metric.sphere (0 : E) 1 ↦ p.val i) (hΦ_eq ⟨y, hyC⟩)
     have hgi : g i y = 1 := hgB i hy
-    have h2 : (Φ y).1 i = ‖h y‖⁻¹ := by
+    have h2 : (Φ y).val i = ‖h y‖⁻¹ := by
       rw [h1, hgi]
       ring
     have hpos : 0 < ‖h y‖⁻¹ := inv_pos.mpr (norm_pos_iff.mpr (hh_ne y hyC))
-    change 0 < (Φ y).1 i
+    change 0 < (Φ y).val i
     linarith
   have hUVF_cov : (⋃ i, UF i ∪ VF i) = univ := eq_univ_of_forall fun y ↦ by
-    have hne : (Φ y).1 ≠ 0 := by
+    have hne : (Φ y).val ≠ 0 := by
       intro h0
-      have hn : ‖(Φ y).1‖ = 1 := mem_sphere_zero_iff_norm.mp (Φ y).2
+      have hn : ‖(Φ y).val‖ = 1 := mem_sphere_zero_iff_norm.mp (Φ y).property
       rw [h0, norm_zero] at hn
       norm_num at hn
-    obtain ⟨i, hi⟩ : ∃ i, (Φ y).1 i ≠ 0 := by
+    obtain ⟨i, hi⟩ : ∃ i, (Φ y).val i ≠ 0 := by
       by_contra hall
       apply hne
       ext i
@@ -493,7 +501,7 @@ private lemma natBlockStart_mono (d : ℕ → ℕ) {m₁ m₂ : ℕ} (h : m₁ �
     · exact le_rfl
 
 private noncomputable def natBlock (d : ℕ → ℕ) (p : Σ m : ℕ, Fin (d m + 1)) : ℕ :=
-  natBlockStart d p.1 + p.2.1
+  natBlockStart d p.1 + p.2.val
 
 private lemma natBlock_injective (d : ℕ → ℕ) : Function.Injective (natBlock d) := by
   rintro ⟨m₁, k₁⟩ ⟨m₂, k₂⟩ h
@@ -501,13 +509,13 @@ private lemma natBlock_injective (d : ℕ → ℕ) : Function.Injective (natBloc
   rcases lt_trichotomy m₁ m₂ with hlt | rfl | hgt
   · have hle : natBlockStart d m₁ + (d m₁ + 1) ≤ natBlockStart d m₂ :=
       natBlockStart_mono d (Nat.succ_le_of_lt hlt)
-    have h1 : k₁.1 ≤ d m₁ := Nat.lt_succ_iff.mp k₁.2
+    have h1 : k₁.val ≤ d m₁ := Nat.lt_succ_iff.mp k₁.isLt
     omega
-  · have hk : k₁.1 = k₂.1 := by omega
+  · have hk : k₁.val = k₂.val := by omega
     exact Sigma.ext rfl (heq_of_eq (Fin.ext hk))
   · have hle : natBlockStart d m₂ + (d m₂ + 1) ≤ natBlockStart d m₁ :=
       natBlockStart_mono d (Nat.succ_le_of_lt hgt)
-    have h1 : k₂.1 ≤ d m₂ := Nat.lt_succ_iff.mp k₂.2
+    have h1 : k₂.val ≤ d m₂ := Nat.lt_succ_iff.mp k₂.isLt
     omega
 
 private lemma exists_natBlock_eq (d : ℕ → ℕ) (n : ℕ) :
@@ -607,8 +615,8 @@ private lemma exists_isOpen_partition_superset_of_hasCoveringDimLE_zero [Complet
     ![BFᶜ, AFᶜ]
     (fun i ↦ by
       fin_cases i
-      · exact (isClosed_closure.preimage continuous_subtype_val).isOpen_compl
-      · exact (isClosed_closure.preimage continuous_subtype_val).isOpen_compl)
+      · exact (isClosed_closure.preimage continuous_subtypeVal).isOpen_compl
+      · exact (isClosed_closure.preimage continuous_subtypeVal).isOpen_compl)
     (eq_univ_of_forall fun y ↦ by
       by_cases hy : y ∈ BF
       · exact mem_iUnion.mpr ⟨1, fun hyA ↦ hAFBF.le_bot ⟨hyA, hy⟩⟩
@@ -709,14 +717,14 @@ abbrev CompactDisjointUnitCubeSum : Type := OnePoint DisjointUnitCubeUnion
 
 private def cubePieceHomeomorph (m : ℕ) :
     (Fin m → Icc (0 : ℝ) 1) ≃ₜ Icc (0 : Fin m → ℝ) 1 where
-  toFun x := ⟨fun i ↦ (x i).1, fun i ↦ (x i).2.1, fun i ↦ (x i).2.2⟩
-  invFun y := fun i ↦ ⟨y.1 i, y.2.1 i, y.2.2 i⟩
+  toFun x := ⟨fun i ↦ (x i).val, fun i ↦ (x i).property.1, fun i ↦ (x i).property.2⟩
+  invFun y := fun i ↦ ⟨y.val i, y.property.1 i, y.property.2 i⟩
   left_inv x := by ext i; rfl
   right_inv y := by ext i; rfl
   continuous_toFun :=
-    (continuous_pi fun i ↦ continuous_subtype_val.comp (continuous_apply i)).subtype_mk _
+    (continuous_pi fun i ↦ continuous_subtypeVal.comp (continuous_apply i)).subtype_mk _
   continuous_invFun :=
-    continuous_pi fun i ↦ ((continuous_apply i).comp continuous_subtype_val).subtype_mk _
+    continuous_pi fun i ↦ ((continuous_apply i).comp continuous_subtypeVal).subtype_mk _
 
 private lemma locallyCompactSpace_disjointUnitCubeUnion :
     LocallyCompactSpace DisjointUnitCubeUnion := by
@@ -805,7 +813,7 @@ theorem not_hasFiniteCoveringDim_compactDisjointUnitCubeSum :
 sequences that are eventually irrational. -/
 abbrev EventuallyIrrationalCube : Type :=
   {x : ℕ → Icc (0 : ℝ) 1 //
-    ∃ m : ℕ, ∀ k ≥ m, (x k).1 ∉ Set.range ((↑) : ℚ → ℝ)}
+    ∃ m : ℕ, ∀ k ≥ m, (x k).val ∉ Set.range ((↑) : ℚ → ℝ)}
 
 instance instCompletelyNormalSpaceEventuallyIrrationalCube :
     CompletelyNormalSpace EventuallyIrrationalCube :=
@@ -828,8 +836,8 @@ private lemma rat_add_rat_mul_sqrt_two_notMem_rat_range (q : ℚ) {δ : ℚ} (h�
 
 private def eventuallyIrrationalStratum (m : ℕ) (S : Finset (Fin m)) :
     Set EventuallyIrrationalCube :=
-  {x | (∀ j : Fin m, (x.1 j.1).1 ∈ Set.range ((↑) : ℚ → ℝ) ↔ j ∈ S) ∧
-    ∀ k ≥ m, (x.1 k).1 ∉ Set.range ((↑) : ℚ → ℝ)}
+  {x | (∀ j : Fin m, (x.val j.val).val ∈ Set.range ((↑) : ℚ → ℝ) ↔ j ∈ S) ∧
+    ∀ k ≥ m, (x.val k).val ∉ Set.range ((↑) : ℚ → ℝ)}
 
 private lemma zeroDimensionalSpace_eventuallyIrrationalStratum (m : ℕ) (S : Finset (Fin m)) :
     ZeroDimensionalSpace (eventuallyIrrationalStratum m S) := by
@@ -838,22 +846,22 @@ private lemma zeroDimensionalSpace_eventuallyIrrationalStratum (m : ℕ) (S : Fi
   rw [isOpen_induced_iff] at hUo
   obtain ⟨U₀, hU₀o, hU₀eq⟩ := hUo
   obtain ⟨U₁, hU₁o, hU₁eq⟩ := isOpen_induced_iff.mp hU₀o
-  have hxU₁ : x.1 ∈ U₁ := by
+  have hxU₁ : x.val ∈ U₁ := by
     have : (⟨x, hx⟩ : eventuallyIrrationalStratum m S) ∈ U := hxU
     rw [← hU₀eq, mem_preimage, ← hU₁eq, mem_preimage] at this
     exact this
   rw [isOpen_pi_iff] at hU₁o
-  obtain ⟨I, t, ht, hxIt⟩ := hU₁o x.1 hxU₁
+  obtain ⟨I, t, ht, hxIt⟩ := hU₁o x.val hxU₁
   have h_interval : ∀ k ∈ I, ∃ a b : ℝ,
-      (∀ z : eventuallyIrrationalStratum m S, (z.1.1 k).1 ≠ a ∧ (z.1.1 k).1 ≠ b) ∧
-      a < (x.1 k).1 ∧ (x.1 k).1 < b ∧
-      ∀ z : Icc (0 : ℝ) 1, a < z.1 → z.1 < b → z ∈ t k := by
+      (∀ z : eventuallyIrrationalStratum m S, (z.val.val k).val ≠ a ∧ (z.val.val k).val ≠ b) ∧
+      a < (x.val k).val ∧ (x.val k).val < b ∧
+      ∀ z : Icc (0 : ℝ) 1, a < z.val → z.val < b → z ∈ t k := by
     intro k hkI
     have htk_open : IsOpen (t k) := (ht k hkI).1
-    have hxk_mem : x.1 k ∈ t k := (ht k hkI).2
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp htk_open (x.1 k) hxk_mem
+    have hxk_mem : x.val k ∈ t k := (ht k hkI).2
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp htk_open (x.val k) hxk_mem
     obtain ⟨δ, hδ_pos, hδ_lt⟩ := exists_rat_btwn (show (0 : ℝ) < ε / 2 by positivity)
-    by_cases hk_rat : (x.1 k).1 ∈ Set.range ((↑) : ℚ → ℝ)
+    by_cases hk_rat : (x.val k).val ∈ Set.range ((↑) : ℚ → ℝ)
     · obtain ⟨q, hq⟩ := hk_rat
       have hδne : δ ≠ 0 := fun h ↦ by simp [h] at hδ_pos
       refine ⟨(q : ℝ) - (δ : ℝ) * Real.sqrt 2, (q : ℝ) + (δ : ℝ) * Real.sqrt 2,
@@ -863,7 +871,7 @@ private lemma zeroDimensionalSpace_eventuallyIrrationalStratum (m : ℕ) (S : Fi
             rat_add_rat_mul_sqrt_two_notMem_rat_range q (neg_ne_zero.mpr hδne)
         have hzb' : (q : ℝ) + (δ : ℝ) * Real.sqrt 2 ∉ Set.range ((↑) : ℚ → ℝ) :=
           rat_add_rat_mul_sqrt_two_notMem_rat_range q hδne
-        have hz_rat : (z.1 k).1 ∈ Set.range ((↑) : ℚ → ℝ) := by
+        have hz_rat : (z.val k).val ∈ Set.range ((↑) : ℚ → ℝ) := by
           by_cases hkm : k < m
           · exact (hz.1 ⟨k, hkm⟩).mpr ((hx.1 ⟨k, hkm⟩).mp ⟨q, hq⟩)
           · exact False.elim (hx.2 k (not_lt.mp hkm) ⟨q, hq⟩)
@@ -875,10 +883,10 @@ private lemma zeroDimensionalSpace_eventuallyIrrationalStratum (m : ℕ) (S : Fi
       · rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt, ← hq]
         have hs2 : Real.sqrt 2 < 2 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
         constructor <;> nlinarith
-    · obtain ⟨a, ha₁, ha₂⟩ := exists_rat_btwn (sub_lt_self (x.1 k).1 hε)
-      obtain ⟨b, hb₁, hb₂⟩ := exists_rat_btwn (lt_add_of_pos_right (x.1 k).1 hε)
+    · obtain ⟨a, ha₁, ha₂⟩ := exists_rat_btwn (sub_lt_self (x.val k).val hε)
+      obtain ⟨b, hb₁, hb₂⟩ := exists_rat_btwn (lt_add_of_pos_right (x.val k).val hε)
       refine ⟨(a : ℝ), (b : ℝ), fun ⟨z, hz⟩ ↦ ?_, ha₂, hb₁, fun z haz hzb ↦ hball ?_⟩
-      · have hz_nrat : (z.1 k).1 ∉ Set.range ((↑) : ℚ → ℝ) := by
+      · have hz_nrat : (z.val k).val ∉ Set.range ((↑) : ℚ → ℝ) := by
           by_cases hkm : k < m
           · exact fun h ↦ hk_rat ((hx.1 ⟨k, hkm⟩).mpr ((hz.1 ⟨k, hkm⟩).mp h))
           · exact hz.2 k (not_lt.mp hkm)
@@ -886,29 +894,32 @@ private lemma zeroDimensionalSpace_eventuallyIrrationalStratum (m : ℕ) (S : Fi
       · rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq, abs_lt]
         constructor <;> linarith
   choose a b hab_ne ha_lt hb_lt hab_sub using h_interval
-  have hpi_cont : Continuous (fun z : eventuallyIrrationalStratum m S ↦ z.1.1) :=
-    continuous_subtype_val.comp continuous_subtype_val
+  have hpi_cont : Continuous (fun z : eventuallyIrrationalStratum m S ↦ z.val.val) :=
+    continuous_subtypeVal.comp continuous_subtypeVal
   have hcoord_cont : ∀ k : ℕ, Continuous
-      (fun z : eventuallyIrrationalStratum m S ↦ (z.1.1 k).1) := fun k ↦
-    continuous_subtype_val.comp ((continuous_apply k).comp hpi_cont)
+      (fun z : eventuallyIrrationalStratum m S ↦ (z.val.val k).val) := fun k ↦
+    continuous_subtypeVal.comp ((continuous_apply k).comp hpi_cont)
   let Vo : Set (eventuallyIrrationalStratum m S) :=
-    ⋂ k : I, {z | a k.1 k.2 < (z.1.1 k.1).1} ∩ {z | (z.1.1 k.1).1 < b k.1 k.2}
+    ⋂ k : I, {z | a k.val k.property < (z.val.val k.val).val} ∩ {z |
+        (z.val.val k.val).val < b k.val k.property}
   let Vc : Set (eventuallyIrrationalStratum m S) :=
-    ⋂ k : I, {z | a k.1 k.2 ≤ (z.1.1 k.1).1} ∩ {z | (z.1.1 k.1).1 ≤ b k.1 k.2}
+    ⋂ k : I, {z | a k.val k.property ≤ (z.val.val k.val).val} ∩ {z | (z.val.val k.val).val ≤
+        b k.val k.property}
   have hVo_open : IsOpen Vo := isOpen_iInter_of_finite fun k : I ↦
-    (isOpen_lt continuous_const (hcoord_cont k.1)).inter
-      (isOpen_lt (hcoord_cont k.1) continuous_const)
+    (isOpen_lt continuous_const (hcoord_cont k.val)).inter
+      (isOpen_lt (hcoord_cont k.val) continuous_const)
   have hVc_closed : IsClosed Vc := isClosed_iInter fun k : I ↦
-    (isClosed_le continuous_const (hcoord_cont k.1)).inter
-      (isClosed_le (hcoord_cont k.1) continuous_const)
+    (isClosed_le continuous_const (hcoord_cont k.val)).inter
+      (isClosed_le (hcoord_cont k.val) continuous_const)
   have hVeq : Vo = Vc := Set.ext fun z ↦ by
     simp only [Vo, Vc, mem_iInter, mem_inter_iff, mem_ofPred_eq]
     exact forall_congr' fun k ↦ ⟨fun ⟨h₁, h₂⟩ ↦ ⟨h₁.le, h₂.le⟩, fun ⟨h₁, h₂⟩ ↦
-      ⟨lt_of_le_of_ne h₁ (hab_ne k.1 k.2 z).1.symm, lt_of_le_of_ne h₂ (hab_ne k.1 k.2 z).2⟩⟩
+      ⟨lt_of_le_of_ne h₁ (hab_ne k.val k.property z).1.symm, lt_of_le_of_ne h₂
+          (hab_ne k.val k.property z).2⟩⟩
   refine ⟨Vo, ⟨hVeq ▸ hVc_closed, hVo_open⟩,
-    mem_iInter.mpr fun k ↦ ⟨ha_lt k.1 k.2, hb_lt k.1 k.2⟩, fun z hz ↦ ?_⟩
+    mem_iInter.mpr fun k ↦ ⟨ha_lt k.val k.property, hb_lt k.val k.property⟩, fun z hz ↦ ?_⟩
   rw [← hU₀eq, mem_preimage, ← hU₁eq, mem_preimage]
-  exact hxIt (mem_pi.mpr fun k hk ↦ hab_sub k hk (z.1.1 k)
+  exact hxIt (mem_pi.mpr fun k hk ↦ hab_sub k hk (z.val.val k)
     (mem_iInter.mp hz ⟨k, hk⟩).1 (mem_iInter.mp hz ⟨k, hk⟩).2)
 
 /-- `EventuallyIrrationalCube` is weakly infinite-dimensional. -/
@@ -919,7 +930,7 @@ theorem isWeaklyInfiniteDim_eventuallyIrrationalCube :
   have hE_cov : (⋃ p : Idx, E p) = univ := eq_univ_of_forall fun ⟨x, m, hm⟩ ↦ by
     classical
     let S : Finset (Fin m) :=
-      Finset.univ.filter fun j : Fin m ↦ (x j.1).1 ∈ Set.range ((↑) : ℚ → ℝ)
+      Finset.univ.filter fun j : Fin m ↦ (x j.val).val ∈ Set.range ((↑) : ℚ → ℝ)
     refine mem_iUnion.mpr ⟨⟨m, S⟩, ⟨fun j ↦ ?_, hm⟩⟩
     simp [S]
   refine IsWeaklyInfiniteDim.of_countable_iUnion_hasCoveringDimLE_zero hE_cov fun ⟨m, S⟩ ↦ ?_
@@ -933,30 +944,30 @@ private noncomputable def sqrtTwoHalfIcc : Icc (0 : ℝ) 1 :=
     constructor <;> linarith⟩
 
 private lemma sqrtTwoHalfIcc_notMem_rat :
-    sqrtTwoHalfIcc.1 ∉ Set.range ((↑) : ℚ → ℝ) := by
+    sqrtTwoHalfIcc.val ∉ Set.range ((↑) : ℚ → ℝ) := by
   rintro ⟨q, hq⟩
   apply sqrt_two_notMem_rat_range
   refine ⟨2 * q, ?_⟩
   push_cast
-  linarith [show sqrtTwoHalfIcc.1 = Real.sqrt 2 / 2 from rfl]
+  linarith [show sqrtTwoHalfIcc.val = Real.sqrt 2 / 2 from rfl]
 
 /-- `EventuallyIrrationalCube` is not strongly countable-dimensional. -/
 theorem not_isStronglyCountableDim_eventuallyIrrationalCube :
     ¬ IsStronglyCountableDim EventuallyIrrationalCube := by
   rintro ⟨F, hF, hcov⟩
-  let P : Type := {t : Icc (0 : ℝ) 1 // t.1 ∉ Set.range ((↑) : ℚ → ℝ)}
-  have hP_gdelta : IsGδ {t : Icc (0 : ℝ) 1 | t.1 ∉ Set.range ((↑) : ℚ → ℝ)} := by
-    rw [show {t : Icc (0 : ℝ) 1 | t.1 ∉ Set.range ((↑) : ℚ → ℝ)} =
-        ⋂ q : ℚ, {t : Icc (0 : ℝ) 1 | t.1 ≠ (q : ℝ)} from by
+  let P : Type := {t : Icc (0 : ℝ) 1 // t.val ∉ Set.range ((↑) : ℚ → ℝ)}
+  have hP_gdelta : IsGδ {t : Icc (0 : ℝ) 1 | t.val ∉ Set.range ((↑) : ℚ → ℝ)} := by
+    rw [show {t : Icc (0 : ℝ) 1 | t.val ∉ Set.range ((↑) : ℚ → ℝ)} =
+        ⋂ q : ℚ, {t : Icc (0 : ℝ) 1 | t.val ≠ (q : ℝ)} from by
       ext t; simp [Set.mem_range, eq_comm]]
     exact IsGδ.iInter_of_isOpen fun q ↦
-      (isClosed_eq continuous_subtype_val continuous_const).isOpen_compl
+      (isClosed_eq continuous_subtypeVal continuous_const).isOpen_compl
   have hP_polish : PolishSpace P := hP_gdelta.polishSpace
   have hNP_polish : PolishSpace (ℕ → P) := inferInstance
   let ι : (ℕ → P) → EventuallyIrrationalCube := fun y ↦
-    ⟨fun k ↦ (y k).1, 0, fun k _ ↦ (y k).2⟩
+    ⟨fun k ↦ (y k).val, 0, fun k _ ↦ (y k).property⟩
   have hι_cont : Continuous ι :=
-    (continuous_pi fun k ↦ continuous_subtype_val.comp (continuous_apply k)).subtype_mk _
+    (continuous_pi fun k ↦ continuous_subtypeVal.comp (continuous_apply k)).subtype_mk _
   have hd_nrat : Dense {t : ℝ | t ∉ Set.range ((↑) : ℚ → ℝ)} := by
     rw [dense_iff_inter_open]
     rintro V hVo ⟨v, hvV⟩
@@ -982,7 +993,7 @@ theorem not_isStronglyCountableDim_eventuallyIrrationalCube :
     obtain ⟨I, t, ht, hyIt⟩ := hUo y hyU
     let N : ℕ := I.sup id + 1
     let emb : (Fin (d + 1) → Icc (0 : ℝ) 1) → EventuallyIrrationalCube := fun z ↦
-      ⟨fun k ↦ if hkN : k < N then (y k).1
+      ⟨fun k ↦ if hkN : k < N then (y k).val
         else if hkd : k - N < d + 1 then z ⟨k - N, hkd⟩
         else sqrtTwoHalfIcc,
       N + d + 1, fun k hk ↦ by
@@ -1010,13 +1021,13 @@ theorem not_isStronglyCountableDim_eventuallyIrrationalCube :
     have hemb_sub : range emb ⊆ F n := by
       rintro _ ⟨z, rfl⟩
       have hex_r : ∀ (j : Fin (d + 1)) (r : ℕ),
-          ∃ p : P, |(p.1 : ℝ) - (z j).1| < ((r : ℝ) + 1)⁻¹ := by
+          ∃ p : P, |(p.val : ℝ) - (z j).val| < ((r : ℝ) + 1)⁻¹ := by
         intro j r
-        let lo := max (0 : ℝ) ((z j).1 - ((r : ℝ) + 1)⁻¹)
-        let hi := min (1 : ℝ) ((z j).1 + ((r : ℝ) + 1)⁻¹)
+        let lo := max (0 : ℝ) ((z j).val - ((r : ℝ) + 1)⁻¹)
+        let hi := min (1 : ℝ) ((z j).val + ((r : ℝ) + 1)⁻¹)
         have hinv : (0 : ℝ) < ((r : ℝ) + 1)⁻¹ := by positivity
-        have hz0 : (0 : ℝ) ≤ (z j).1 := (z j).2.1
-        have hz1 : (z j).1 ≤ 1 := (z j).2.2
+        have hz0 : (0 : ℝ) ≤ (z j).val := (z j).property.1
+        have hz1 : (z j).val ≤ 1 := (z j).property.2
         have hlohi : lo < hi := by
           simp only [lo, hi, lt_min_iff, max_lt_iff]
           exact ⟨⟨zero_lt_one, by linarith⟩, ⟨by linarith, by linarith⟩⟩
@@ -1025,8 +1036,8 @@ theorem not_isStronglyCountableDim_eventuallyIrrationalCube :
         have ht'01 : t' ∈ Icc (0 : ℝ) 1 := ⟨(le_max_left 0 _).trans ht'_ball.1.le,
           ht'_ball.2.le.trans (min_le_left 1 _)⟩
         refine ⟨⟨⟨t', ht'01⟩, ht'_nrat⟩, abs_lt.mpr ⟨?_, ?_⟩⟩
-        · linarith [ht'_ball.1, le_max_right (0 : ℝ) ((z j).1 - ((r : ℝ) + 1)⁻¹)]
-        · linarith [ht'_ball.2, min_le_right (1 : ℝ) ((z j).1 + ((r : ℝ) + 1)⁻¹)]
+        · linarith [ht'_ball.1, le_max_right (0 : ℝ) ((z j).val - ((r : ℝ) + 1)⁻¹)]
+        · linarith [ht'_ball.2, min_le_right (1 : ℝ) ((z j).val + ((r : ℝ) + 1)⁻¹)]
       choose seq hseq using hex_r
       let tailP : P := ⟨sqrtTwoHalfIcc, sqrtTwoHalfIcc_notMem_rat⟩
       let w : ℕ → (ℕ → P) := fun r k ↦
@@ -1079,18 +1090,18 @@ abbrev HilbertCube : Type := ℕ → Icc (0 : ℝ) 1
 theorem not_isWeaklyInfiniteDim_hilbertCube : ¬ IsWeaklyInfiniteDim HilbertCube := by
   rw [isWeaklyInfiniteDim_iff_exists_fin_iInter_eq_empty]
   intro hwid
-  let A : ℕ → Set HilbertCube := fun n ↦ {x | (x n).1 = 0}
-  let B : ℕ → Set HilbertCube := fun n ↦ {x | (x n).1 = 1}
+  let A : ℕ → Set HilbertCube := fun n ↦ {x | (x n).val = 0}
+  let B : ℕ → Set HilbertCube := fun n ↦ {x | (x n).val = 1}
   have hAB : ∀ n, IsClosed (A n) ∧ IsClosed (B n) ∧ Disjoint (A n) (B n) := fun n ↦
-    ⟨isClosed_eq (continuous_subtype_val.comp (continuous_apply n)) continuous_const,
-      isClosed_eq (continuous_subtype_val.comp (continuous_apply n)) continuous_const,
+    ⟨isClosed_eq (continuous_subtypeVal.comp (continuous_apply n)) continuous_const,
+      isClosed_eq (continuous_subtypeVal.comp (continuous_apply n)) continuous_const,
       Set.disjoint_left.mpr fun x hxA hxB ↦ by
-        have h01 : (0 : ℝ) = 1 := (hxA : (x n).1 = 0).symm.trans hxB
+        have h01 : (0 : ℝ) = 1 := (hxA : (x n).val = 0).symm.trans hxB
         norm_num at h01⟩
   obtain ⟨U, V, W, hpart, N, hN⟩ := hwid A B hAB
   rcases Nat.eq_zero_or_pos N with rfl | hNpos
   · have hx0 : (fun _ : ℕ ↦ (⟨0, le_rfl, zero_le_one⟩ : Icc (0 : ℝ) 1)) ∈
-        ⋂ n : Fin 0, W n.1 := mem_iInter.mpr fun n ↦ n.elim0
+        ⋂ n : Fin 0, W n.val := mem_iInter.mpr fun n ↦ n.elim0
     rw [hN] at hx0
     exact hx0
   · let Δ := kkmSimplex (Fin (N + 1))
@@ -1107,7 +1118,7 @@ theorem not_isWeaklyInfiniteDim_hilbertCube : ¬ IsWeaklyInfiniteDim HilbertCube
       ⟨min 1 (max 0 r), le_min zero_le_one (le_max_left 0 r), min_le_left 1 _⟩
     have hclamp_cont : Continuous clamp01 :=
       (continuous_const.min (continuous_const.max continuous_id)).subtype_mk _
-    have hclamp_eq : ∀ r : ℝ, 0 ≤ r → r ≤ 1 → (clamp01 r).1 = r := fun r h0 h1 ↦ by
+    have hclamp_eq : ∀ r : ℝ, 0 ≤ r → r ≤ 1 → (clamp01 r).val = r := fun r h0 h1 ↦ by
       simp [clamp01, max_eq_right h0, min_eq_right h1]
     let denom : (Fin (N + 1) → ℝ) → ℝ := fun w ↦ max (m w) ((N : ℝ) + 1)⁻¹
     have hdenom_cont : Continuous denom := hm_cont.max continuous_const
@@ -1136,27 +1147,27 @@ theorem not_isWeaklyInfiniteDim_hilbertCube : ¬ IsWeaklyInfiniteDim HilbertCube
       · exact hclamp_cont.comp ((continuous_apply _).div hdenom_cont fun w ↦ (hdenom_pos w).ne')
       · exact continuous_const
     have hemb_val : ∀ w ∈ Δ, ∀ k (hk : k < N),
-        (emb w k).1 = w ⟨k + 1, Nat.succ_lt_succ hk⟩ / m w := by
+        (emb w k).val = w ⟨k + 1, Nat.succ_lt_succ hk⟩ / m w := by
       intro w hw k hk
       simp only [emb, hk, ↓reduceDIte, hdenom_eq w hw]
       refine hclamp_eq _ (div_nonneg (hw.1 _) (hm_pos w hw).le) ?_
       exact (div_le_one (hm_pos w hw)).mpr (Finset.le_sup' w (Finset.mem_univ _))
     let C : Fin (N + 1) → Set (Fin (N + 1) → ℝ) := fun j ↦
-      if h0 : j.1 = 0 then {w | ∀ i : Fin N, emb w ∉ V i.1}
-      else {w | emb w ∉ U (j.1 - 1)}
+      if h0 : j.val = 0 then {w | ∀ i : Fin N, emb w ∉ V i.val}
+      else {w | emb w ∉ U (j.val - 1)}
     have hC_closed : ∀ j : Fin (N + 1), IsClosed (C j) := by
       intro j
-      by_cases h0 : j.1 = 0
-      · have hCeq : C j = ⋂ i : Fin N, emb ⁻¹' (V i.1)ᶜ := by
+      by_cases h0 : j.val = 0
+      · have hCeq : C j = ⋂ i : Fin N, emb ⁻¹' (V i.val)ᶜ := by
           ext w
           simp only [C, h0, ↓reduceDIte, mem_ofPred_eq, mem_iInter, mem_preimage, mem_compl_iff]
         rw [hCeq]
-        exact isClosed_iInter fun i : Fin N ↦ (hpart i.1).2.1.isClosed_compl.preimage hemb_cont
-      · have hCeq : C j = emb ⁻¹' (U (j.1 - 1))ᶜ := by
+        exact isClosed_iInter fun i : Fin N ↦ (hpart i.val).2.1.isClosed_compl.preimage hemb_cont
+      · have hCeq : C j = emb ⁻¹' (U (j.val - 1))ᶜ := by
           ext w
           simp only [C, h0, ↓reduceDIte, mem_ofPred_eq, mem_preimage, mem_compl_iff]
         rw [hCeq]
-        exact (hpart (j.1 - 1)).1.isClosed_compl.preimage hemb_cont
+        exact (hpart (j.val - 1)).1.isClosed_compl.preimage hemb_cont
     have hC_ne : ∀ j : Fin (N + 1), (C j).Nonempty := by
       intro j
       refine ⟨Pi.single j 1, ?_⟩
@@ -1166,31 +1177,31 @@ theorem not_isWeaklyInfiniteDim_hilbertCube : ¬ IsWeaklyInfiniteDim HilbertCube
         refine le_antisymm (Finset.sup'_le Finset.univ_nonempty _ fun r _ ↦ ?_) ?_
         · by_cases h : r = j <;> simp [h]
         · exact le_trans (by simp) (Finset.le_sup' (Pi.single j (1 : ℝ)) (Finset.mem_univ j))
-      by_cases h0 : j.1 = 0
+      by_cases h0 : j.val = 0
       · have hj0 : (j : ℕ) = 0 := h0
         simp only [C, h0, ↓reduceDIte, mem_ofPred_eq]
         intro i
-        have hAi : emb (Pi.single j 1) ∈ A i.1 := by
-          change (emb (Pi.single j 1) i.1).1 = 0
-          rw [hemb_val _ hmemΔ i.1 i.2, hm1, div_one]
-          have hne : (⟨i.1 + 1, Nat.succ_lt_succ i.2⟩ : Fin (N + 1)) ≠ j := by
+        have hAi : emb (Pi.single j 1) ∈ A i.val := by
+          change (emb (Pi.single j 1) i.val).val = 0
+          rw [hemb_val _ hmemΔ i.val i.isLt, hm1, div_one]
+          have hne : (⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ : Fin (N + 1)) ≠ j := by
             intro h
-            have hval : i.1 + 1 = (j : ℕ) := congr_arg Fin.val h
+            have hval : i.val + 1 = (j : ℕ) := congr_arg Fin.val h
             omega
           simp [Pi.single_eq_of_ne hne]
-        exact fun hxV ↦ (hpart i.1).2.2.2.2.2.1.le_bot ⟨(hpart i.1).2.2.2.1 hAi, hxV⟩
+        exact fun hxV ↦ (hpart i.val).2.2.2.2.2.1.le_bot ⟨(hpart i.val).2.2.2.1 hAi, hxV⟩
       · simp only [C, h0, ↓reduceDIte, mem_ofPred_eq]
-        have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero h0
-        have hj1 : j.1 - 1 < N :=
-          Nat.lt_of_lt_of_le (Nat.sub_lt hj_pos zero_lt_one) (Nat.le_of_lt_succ j.2)
-        have hBk : emb (Pi.single j 1) ∈ B (j.1 - 1) := by
-          change (emb (Pi.single j 1) (j.1 - 1)).1 = 1
-          rw [hemb_val _ hmemΔ (j.1 - 1) hj1, hm1, div_one]
-          have heq : (⟨(j.1 - 1) + 1, Nat.succ_lt_succ hj1⟩ : Fin (N + 1)) = j :=
+        have hj_pos : 0 < j.val := Nat.pos_of_ne_zero h0
+        have hj1 : j.val - 1 < N :=
+          Nat.lt_of_lt_of_le (Nat.sub_lt hj_pos zero_lt_one) (Nat.le_of_lt_succ j.isLt)
+        have hBk : emb (Pi.single j 1) ∈ B (j.val - 1) := by
+          change (emb (Pi.single j 1) (j.val - 1)).val = 1
+          rw [hemb_val _ hmemΔ (j.val - 1) hj1, hm1, div_one]
+          have heq : (⟨(j.val - 1) + 1, Nat.succ_lt_succ hj1⟩ : Fin (N + 1)) = j :=
             Fin.ext (Nat.sub_add_cancel hj_pos)
           rw [heq, Pi.single_eq_same]
         exact fun hxU ↦
-          (hpart (j.1 - 1)).2.2.2.2.2.1.le_bot ⟨hxU, (hpart (j.1 - 1)).2.2.2.2.1 hBk⟩
+          (hpart (j.val - 1)).2.2.2.2.2.1.le_bot ⟨hxU, (hpart (j.val - 1)).2.2.2.2.1 hBk⟩
     have hcov : ∀ w ∈ Δ, ∃ j : Fin (N + 1), 0 < w j ∧ w ∈ C j := by
       intro w hw
       by_contra hnone
@@ -1198,23 +1209,23 @@ theorem not_isWeaklyInfiniteDim_hilbertCube : ¬ IsWeaklyInfiniteDim HilbertCube
       by_cases hw0 : 0 < w ⟨0, Nat.zero_lt_succ N⟩
       · have hw0' : ¬ (w ∈ C ⟨0, Nat.zero_lt_succ N⟩) :=
           hnone ⟨0, Nat.zero_lt_succ N⟩ hw0
-        change ¬ (∀ i : Fin N, emb w ∉ V i.1) at hw0'
+        change ¬ (∀ i : Fin N, emb w ∉ V i.val) at hw0'
         push Not at hw0'
         rcases hw0' with ⟨i, hiV⟩
-        have hwi_ne : w ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩ ≠ 0 := by
+        have hwi_ne : w ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ ≠ 0 := by
           intro hzero
-          have hAi : emb w ∈ A i.1 := by
-            change (emb w i.1).1 = 0
-            rw [hemb_val w hw i.1 i.2, hzero, zero_div]
-          exact (hpart i.1).2.2.2.2.2.1.le_bot ⟨(hpart i.1).2.2.2.1 hAi, hiV⟩
-        have hwi_pos : 0 < w ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩ :=
+          have hAi : emb w ∈ A i.val := by
+            change (emb w i.val).val = 0
+            rw [hemb_val w hw i.val i.isLt, hzero, zero_div]
+          exact (hpart i.val).2.2.2.2.2.1.le_bot ⟨(hpart i.val).2.2.2.1 hAi, hiV⟩
+        have hwi_pos : 0 < w ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ :=
           lt_of_le_of_ne (hw.1 _) hwi_ne.symm
-        have hwi' : ¬ (w ∈ C ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩) :=
-          hnone ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩ hwi_pos
-        change ¬ (emb w ∉ U (i.1 + 1 - 1)) at hwi'
+        have hwi' : ¬ (w ∈ C ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩) :=
+          hnone ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩ hwi_pos
+        change ¬ (emb w ∉ U (i.val + 1 - 1)) at hwi'
         push Not at hwi'
         rw [Nat.add_sub_cancel] at hwi'
-        exact (hpart i.1).2.2.2.2.2.1.le_bot ⟨hwi', hiV⟩
+        exact (hpart i.val).2.2.2.2.2.1.le_bot ⟨hwi', hiV⟩
       · have hw0_eq : w ⟨0, Nat.zero_lt_succ N⟩ = 0 :=
           le_antisymm (not_lt.mp hw0) (hw.1 _)
         obtain ⟨jmax, _, hjmax⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty w
@@ -1224,7 +1235,7 @@ theorem not_isWeaklyInfiniteDim_hilbertCube : ¬ IsWeaklyInfiniteDim HilbertCube
           linarith [hw0_eq ▸ hjmax_pos]
         · have hiN : i < N := Nat.lt_of_succ_lt_succ hij
           have hBi : emb w ∈ B i := by
-            change (emb w i).1 = 1
+            change (emb w i).val = 1
             rw [hemb_val w hw i hiN, ← hjmax]
             exact div_self (hm_pos w hw).ne'
           have hiV : emb w ∈ V i := (hpart i).2.2.2.2.1 hBi
@@ -1234,16 +1245,16 @@ theorem not_isWeaklyInfiniteDim_hilbertCube : ¬ IsWeaklyInfiniteDim HilbertCube
           rw [Nat.add_sub_cancel] at hwi'
           exact (hpart i).2.2.2.2.2.1.le_bot ⟨hwi', hiV⟩
     obtain ⟨w, hwΔ, hall⟩ := exists_mem_kkmSimplex_forall_mem_of_isClosed hC_closed hC_ne hcov
-    have hmemW : emb w ∈ ⋂ n : Fin N, W n.1 := mem_iInter.mpr fun i ↦ by
-      have hnV : emb w ∉ V i.1 := by
+    have hmemW : emb w ∈ ⋂ n : Fin N, W n.val := mem_iInter.mpr fun i ↦ by
+      have hnV : emb w ∉ V i.val := by
         have h0 := hall ⟨0, Nat.zero_lt_succ N⟩
-        change ∀ j : Fin N, emb w ∉ V j.1 at h0
+        change ∀ j : Fin N, emb w ∉ V j.val at h0
         exact h0 i
-      have hnU : emb w ∉ U i.1 := by
-        have hi := hall ⟨i.1 + 1, Nat.succ_lt_succ i.2⟩
-        change emb w ∉ U (i.1 + 1 - 1) at hi
+      have hnU : emb w ∉ U i.val := by
+        have hi := hall ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩
+        change emb w ∉ U (i.val + 1 - 1) at hi
         rwa [Nat.add_sub_cancel] at hi
-      have huniv : emb w ∈ U i.1 ∪ V i.1 ∪ W i.1 := (hpart i.1).2.2.2.2.2.2.2.2 ▸ mem_univ _
+      have huniv : emb w ∈ U i.val ∪ V i.val ∪ W i.val := (hpart i.val).2.2.2.2.2.2.2.2 ▸ mem_univ _
       rcases huniv with (hU | hV) | hW
       · exact False.elim (hnU hU)
       · exact False.elim (hnV hV)

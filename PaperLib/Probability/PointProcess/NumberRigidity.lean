@@ -50,6 +50,11 @@ Poisson random measure) witnesses.
 - `ProbabilityTheory.exists_nontrivial_numberRigidAbove_witness`,
   `ProbabilityTheory.not_isNumberRigidAt_poisson_Icc`,
   `ProbabilityTheory.exists_nontrivial_nonRigid_poisson_witness`.
+
+## References
+
+* Pierre Yves Gaudreau Lamarre, Promit Ghosal, Wenxuan Li, Yuchen Liao, *Rigidity of the
+  Stochastic Airy Operator*, arXiv:2112.10607 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -276,8 +281,8 @@ private lemma exists_next_small_cov {P : Measure Ω} {X : ℕ → Ω → ℝ}
     (prev : ℕ → ℕ) (n : ℕ) :
     ∃ m : ℕ, prev n < m ∧ ∀ k ≤ n, |∫ ω, X (prev k) ω * X m ω ∂P| ≤ 1 / ((n + 1 : ℕ) : ℝ) := by
   have hfin : ∀ k : Fin (n + 1), ∃ N_k : ℕ, ∀ m ≥ N_k,
-      |∫ ω, X (prev k.1) ω * X m ω ∂P| ≤ 1 / ((n + 1 : ℕ) : ℝ) := fun k ↦ by
-    obtain ⟨N_k, hNk⟩ := Metric.tendsto_atTop.mp (hcov (prev k.1))
+      |∫ ω, X (prev k.val) ω * X m ω ∂P| ≤ 1 / ((n + 1 : ℕ) : ℝ) := fun k ↦ by
+    obtain ⟨N_k, hNk⟩ := Metric.tendsto_atTop.mp (hcov (prev k.val))
       (1 / ((n + 1 : ℕ) : ℝ)) (by positivity)
     exact ⟨N_k, fun m hm ↦ by simpa only [Real.dist_eq, sub_zero] using (hNk m hm).le⟩
   choose N hN using hfin

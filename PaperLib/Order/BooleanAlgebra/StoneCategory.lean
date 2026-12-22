@@ -27,7 +27,7 @@ nontrivial object witnesses.
 - `Profinite.clopensFunctor`: contravariant clopen Boolean algebra functor
   `Profinite.{u} ⥤ BoolAlg.{u}ᵒᵖ` sending
   `X ↦ Opposite.op (BoolAlg.of (TopologicalSpace.Clopens X))` and
-  `g ↦ (BoolAlg.ofHom (TopologicalSpace.Clopens.comap g.hom.hom)).op`.
+  `g ↦ (BoolAlg.ofHom (TopologicalSpace.Clopens.comapHom g.hom.hom)).op`.
 - `BoolAlg.stoneDualityUnitIso`: unit natural isomorphism
   `𝟭 BoolAlg.{u}ᵒᵖ ≅ BoolAlg.stoneSpecFunctor.{u} ⋙ Profinite.clopensFunctor.{u}` induced
   pointwise by `(BoolAlg.Iso.mk (StoneSpectrum.clopensOrderIso B.unop)).symm.op`.
@@ -44,6 +44,11 @@ nontrivial object witnesses.
 - `BoolAlg.stoneDualityUnitIso_twoElem_nontrivial`,
   `BoolAlg.stoneDualityCounitIso_uliftBool_nontrivial`: concrete nontrivial object witnesses on
   `BoolAlg.of (PUnit.{u + 1} → Bool)` and `Profinite.of (ULift.{u} Bool)`.
+
+## References
+
+* Richard Garner, Alyssa Renata, Nicolas Wu, *Stone Duality for Monads*, arXiv:2603.25710 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -93,29 +98,30 @@ namespace Profinite
 /-- The contravariant clopen Boolean algebra functor `Profinite.{u} ⥤ BoolAlg.{u}ᵒᵖ` sending a
 profinite space `X` to the opposite of its Boolean algebra of clopen subsets
 `TopologicalSpace.Clopens X` and a continuous map `g` to the opposite of its clopen pullback
-`TopologicalSpace.Clopens.comap g.hom.hom`. -/
+`TopologicalSpace.Clopens.comapHom g.hom.hom`. -/
 def clopensFunctor : Profinite.{u} ⥤ BoolAlg.{u}ᵒᵖ where
   obj X := Opposite.op (BoolAlg.of (TopologicalSpace.Clopens X))
-  map g := (BoolAlg.ofHom (TopologicalSpace.Clopens.comap g.hom.hom)).op
+  map g := (BoolAlg.ofHom (TopologicalSpace.Clopens.comapHom g.hom.hom)).op
   map_id X := by
     apply Quiver.Hom.unop_inj
-    change BoolAlg.ofHom (TopologicalSpace.Clopens.comap (ContinuousMap.id X)) =
+    change BoolAlg.ofHom (TopologicalSpace.Clopens.comapHom (ContinuousMap.id X)) =
       𝟙 (BoolAlg.of (TopologicalSpace.Clopens X))
-    rw [TopologicalSpace.Clopens.comap_id]
+    rw [TopologicalSpace.Clopens.comapHom_id]
     rfl
   map_comp g h := by
     apply Quiver.Hom.unop_inj
-    change BoolAlg.ofHom (TopologicalSpace.Clopens.comap (h.hom.hom.comp g.hom.hom)) =
-      BoolAlg.ofHom (TopologicalSpace.Clopens.comap h.hom.hom) ≫
-        BoolAlg.ofHom (TopologicalSpace.Clopens.comap g.hom.hom)
-    rw [TopologicalSpace.Clopens.comap_comp]
+    change BoolAlg.ofHom (TopologicalSpace.Clopens.comapHom (h.hom.hom.comp g.hom.hom)) =
+      BoolAlg.ofHom (TopologicalSpace.Clopens.comapHom h.hom.hom) ≫
+        BoolAlg.ofHom (TopologicalSpace.Clopens.comapHom g.hom.hom)
+    rw [TopologicalSpace.Clopens.comapHom_comp]
     rfl
 
 @[simp, grind =] lemma clopensFunctor_obj (X : Profinite.{u}) :
     clopensFunctor.obj X = Opposite.op (BoolAlg.of (TopologicalSpace.Clopens X)) := rfl
 
 @[simp, grind =] lemma clopensFunctor_map {X Y : Profinite.{u}} (g : X ⟶ Y) :
-    clopensFunctor.map g = (BoolAlg.ofHom (TopologicalSpace.Clopens.comap g.hom.hom)).op := rfl
+    clopensFunctor.map g =
+      (BoolAlg.ofHom (TopologicalSpace.Clopens.comapHom g.hom.hom)).op := rfl
 
 /-- Pointwise evaluation of `Profinite.clopensFunctor` on a morphism. -/
 lemma clopensFunctor_map_unop_apply {X Y : Profinite.{u}} (g : X ⟶ Y)
@@ -159,13 +165,11 @@ lemma stoneDualityUnitIso_app_def (B : BoolAlg.{u}ᵒᵖ) :
 
 @[simp, grind =] lemma stoneDualityUnitIso_hom_app (B : BoolAlg.{u}ᵒᵖ) :
     stoneDualityUnitIso.hom.app B =
-      (BoolAlg.ofHom ((StoneSpectrum.clopensOrderIso B.unop).symm :
-        BoundedLatticeHom (TopologicalSpace.Clopens (StoneSpectrum B.unop)) B.unop)).op := rfl
+      (BoolAlg.ofHom (StoneSpectrum.clopensOrderIso B.unop).symm.toBoundedLatticeHom).op := rfl
 
 @[simp, grind =] lemma stoneDualityUnitIso_inv_app (B : BoolAlg.{u}ᵒᵖ) :
     stoneDualityUnitIso.inv.app B =
-      (BoolAlg.ofHom (StoneSpectrum.clopensOrderIso B.unop :
-        BoundedLatticeHom B.unop (TopologicalSpace.Clopens (StoneSpectrum B.unop)))).op := rfl
+      (BoolAlg.ofHom (StoneSpectrum.clopensOrderIso B.unop).toBoundedLatticeHom).op := rfl
 
 /-- Pointwise evaluation of `(BoolAlg.stoneDualityUnitIso.hom.app B).unop`. -/
 lemma stoneDualityUnitIso_hom_app_unop_apply (B : BoolAlg.{u}ᵒᵖ)
@@ -189,7 +193,7 @@ noncomputable def stoneDualityCounitIso :
       apply (StoneSpectrum.evalHomeomorph Y).injective
       change StoneSpectrum.evalHomeomorph Y
           ((StoneSpectrum.evalHomeomorph Y).symm
-            (StoneSpectrum.comap (TopologicalSpace.Clopens.comap g.hom.hom) U')) =
+            (StoneSpectrum.comap (TopologicalSpace.Clopens.comapHom g.hom.hom) U')) =
         StoneSpectrum.evalHomeomorph Y (g ((StoneSpectrum.evalHomeomorph X).symm U'))
       rw [Homeomorph.apply_symm_apply]
       apply SetLike.ext
@@ -199,7 +203,8 @@ noncomputable def stoneDualityCounitIso :
       have hmem :
           TopologicalSpace.Clopens.comap g.hom.hom V ∈
               StoneSpectrum.evalPoint X ((StoneSpectrum.evalHomeomorph X).symm U') ↔
-            g ((StoneSpectrum.evalHomeomorph X).symm U') ∈ V := Iff.rfl
+            g ((StoneSpectrum.evalHomeomorph X).symm U') ∈ V :=
+        TopologicalSpace.Clopens.mem_comap
       rwa [StoneSpectrum.evalPoint_evalHomeomorph_symm] at hmem)
 
 /-- Definitional component formula for `BoolAlg.stoneDualityCounitIso`. -/
@@ -239,8 +244,7 @@ noncomputable def stoneDualityEquivalence : BoolAlg.{u}ᵒᵖ ≌ Profinite.{u} 
     change StoneSpectrum.evalHomeomorph (StoneSpectrum B.unop)
         ((StoneSpectrum.evalHomeomorph (StoneSpectrum B.unop)).symm
           (StoneSpectrum.comap
-            ((StoneSpectrum.clopensOrderIso B.unop).symm :
-              BoundedLatticeHom (TopologicalSpace.Clopens (StoneSpectrum B.unop)) B.unop) U')) =
+            (StoneSpectrum.clopensOrderIso B.unop).symm.toBoundedLatticeHom U')) =
       StoneSpectrum.evalHomeomorph (StoneSpectrum B.unop) U'
     rw [Homeomorph.apply_symm_apply]
     apply SetLike.ext

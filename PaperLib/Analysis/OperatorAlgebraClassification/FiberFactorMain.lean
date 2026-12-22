@@ -440,7 +440,7 @@ lemma globalCentralOp_mem_N (sk : CountableSkeleton H N)
       have hK_all : ∃ K : ℕ, ∀ m < k, ∀ n < k,
           ∫ x in E \ ⋃ a ∈ Finset.range K, D a, ‖σ x m n‖ ∂skMeasure sk <
             (k + 1 : ℝ)⁻¹ := by
-        choose Kf hKf using fun p : Fin k × Fin k ↦ h_tail p.1.1 p.1.2 p.2.1 p.2.2
+        choose Kf hKf using fun p : Fin k × Fin k ↦ h_tail p.1.val p.1.isLt p.2.val p.2.isLt
         let K := (Finset.univ : Finset (Fin k × Fin k)).sup Kf
         refine ⟨K, fun m hm n hn ↦ ?_⟩
         have hle : Kf ⟨⟨m, hm⟩, ⟨n, hn⟩⟩ ≤ K := Finset.le_sup (Finset.mem_univ _)

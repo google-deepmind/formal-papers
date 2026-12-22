@@ -136,7 +136,7 @@ theorem basis_apply [DecidableEq ι] (b : ∀ i, Module.Basis (η i) R (M i)) (p
   · cases p
     subst h
     simp [Finsupp.single_apply_left sigma_mk_injective]
-  · rw [lof_eq_of, of_eq_of_ne _ _ _ (Ne.symm h), map_zero, Finsupp.zero_apply,
+  · rw [lof_eq_of, of_eq_of_ne _ _ _ (Ne.symm h), map_zero, _root_.zero_apply,
       Finsupp.single_eq_of_ne (fun hp ↦ h (congrArg Sigma.fst hp.symm))]
 
 /-- Evaluating the coordinate representation of `DirectSum.basis b` on a summand element
@@ -151,7 +151,7 @@ theorem basis_repr_lof_same [DecidableEq ι] (b : ∀ i, Module.Basis (η i) R (
 theorem basis_repr_lof_of_ne [DecidableEq ι] (b : ∀ i, Module.Basis (η i) R (M i))
     {i j : ι} (hij : j ≠ i) (m : M j) (k : η i) :
     (DirectSum.basis b).repr (lof R ι M j m) ⟨i, k⟩ = 0 := by
-  rw [basis_repr_apply, lof_eq_of, of_eq_of_ne _ _ _ hij.symm, map_zero, Finsupp.zero_apply]
+  rw [basis_repr_apply, lof_eq_of, of_eq_of_ne _ _ _ hij.symm, map_zero, _root_.zero_apply]
 
 /-- Over a semiring `R`, the combined family `(i, k) ↦ DirectSum.lof R ι M i (v i k)` in
 `⨁ i, M i` is `R`-linearly independent if and only if `v i` is `R`-linearly independent in `M i`
@@ -470,8 +470,8 @@ theorem finrank_piece_eq_finrank_inf_add_finrank_quotient (i : ι) :
     Module.finrank K (𝒱 i) =
       Module.finrank K ↥(U ⊓ 𝒱 i) + Module.finrank K (𝒱 i ⧸ U.comap (𝒱 i).subtype) := by
   let e : ↥(U.comap (𝒱 i).subtype) ≃ₗ[K] ↥(U ⊓ 𝒱 i) :=
-    { toFun := fun x ↦ ⟨x.1.1, ⟨x.2, x.1.2⟩⟩
-      invFun := fun x ↦ ⟨⟨x.1, x.2.2⟩, x.2.1⟩
+    { toFun := fun x ↦ ⟨x.val.val, ⟨x.property, x.val.property⟩⟩
+      invFun := fun x ↦ ⟨⟨x.val, x.property.2⟩, x.property.1⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun _ ↦ rfl
@@ -686,7 +686,7 @@ theorem nonvacuous_stratified_free_intProd :
   let eFalse : ℤ ≃ₗ[ℤ] ↥(U ⊓ intProdCoordPiece false) :=
     { toFun := fun k ↦ ⟨(2 * k, 0), ⟨⟨(hmem2 (2 * k)).mpr ⟨k, rfl⟩, Submodule.zero_mem _⟩,
         ⟨Submodule.mem_top, rfl⟩⟩⟩
-      invFun := fun x ↦ x.1.1 / 2
+      invFun := fun x ↦ x.val.1 / 2
       map_add' := fun a b ↦ Subtype.ext (Prod.ext (mul_add 2 a b) (add_zero 0).symm)
       map_smul' := fun c a ↦ Subtype.ext (Prod.ext (by dsimp; ring) (smul_zero c).symm)
       left_inv := fun k ↦ by dsimp; omega
@@ -702,7 +702,7 @@ theorem nonvacuous_stratified_free_intProd :
   let eTrue : ℤ ≃ₗ[ℤ] ↥(U ⊓ intProdCoordPiece true) :=
     { toFun := fun k ↦ ⟨(0, 3 * k), ⟨⟨Submodule.zero_mem _, (hmem3 (3 * k)).mpr ⟨k, rfl⟩⟩,
         ⟨rfl, Submodule.mem_top⟩⟩⟩
-      invFun := fun x ↦ x.1.2 / 3
+      invFun := fun x ↦ x.val.2 / 3
       map_add' := fun a b ↦ Subtype.ext (Prod.ext (add_zero 0).symm (mul_add 3 a b))
       map_smul' := fun c a ↦ Subtype.ext (Prod.ext (smul_zero c).symm (by dsimp; ring))
       left_inv := fun k ↦ by dsimp; omega

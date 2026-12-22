@@ -3,32 +3,45 @@ module
 public import PaperLib.Combinatorics.Matroid.Rank
 public import Mathlib.Data.Finset.Union
 
+import PaperLib.Combinatorics.Matroid.BasisExchange
+import PaperLib.Combinatorics.Matroid.Intersection
+import PaperLib.Combinatorics.Matroid.RotaBasis
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Matroid.Constructions
+import Mathlib.Data.Set.Card.Arithmetic
 
 /-!
 # Rado's Matroid Transversal Theorem and Avoidance Dual
 
-This module proves Rado's theorem characterizing when a finite indexed family of finite sets
-admits a system of distinct representatives whose image is independent in a matroid `M : Matroid α`,
-together with its dual co-nullity avoidance form and the recovery of Hall's marriage theorem on
-the free matroid.
+This module proves Rado's matroid transversal theorem in full generality (without finiteness,
+finite-rank, or ground-inclusion assumptions) via Edmonds' matroid intersection theorem, and
+derives its finite-rank `Matroid.rk` and `Finset` specializations, its dual co-nullity avoidance
+form, and Hall's marriage theorem on the free matroid.
 
 ## Main declarations
 
-- `Matroid.exists_injective_indep_range_of_all_card_le_rk`,
-  `Matroid.exists_injective_indep_range_iff`: Rado's theorem for finite families of finsets in
-  any matroid `M : Matroid α`.
+- `Matroid.exists_inj_indep_iff_eRk`, `Matroid.exists_inj_indep_iff_eRk'`: full-generality
+  `ℕ∞`-rank formulations of Rado's matroid transversal theorem for arbitrary matroids.
+- `Matroid.exists_inj_indep_iff_rk`, `Matroid.exists_inj_indep_iff_rk'`: `[M.RankFinite]`-guarded
+  natural-number rank versions of Rado's theorem.
+- `Matroid.exists_injective_indep_range_iff`,
+  `Matroid.exists_injective_indep_range_of_all_card_le_rk`: Rado's theorem for finite families of
+  finsets under `M.IsRkFinite`.
 - `Matroid.exists_injective_indep_range_notMem_iff`: Rado's avoidance theorem on a finite ground
   set in terms of the dual matroid's nullity (`M✶.nullity`).
 - `Matroid.exists_injective_mem_iff_of_rado`,
   `Matroid.exists_injective_notMem_iff`: recovery of Hall's marriage theorem and its complement
   avoidance form from Rado's theorem on the free matroid.
+
+## References
+
+* Mark Saaltink, *A theory of $q$-transversals*, arXiv:2503.12201 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
-open Set Finset Function
+open Set Function
 
 namespace Matroid
 
@@ -36,248 +49,255 @@ namespace Matroid
 
 section Rado
 
-variable {α ι : Type*}
-
-private lemma exists_injective_indep_range_aux [Fintype ι]
-    (M : Matroid α) (m : ℕ) :
-    ∀ (A : ι → Finset α),
-      (∑ i : ι, (A i).card) ≤ m →
-      M.IsRkFinite (⋃ i : ι, (A i : Set α)) →
-      (∀ J : Finset ι, J.card ≤ M.rk (⋃ i ∈ J, (A i : Set α))) →
-      ∃ f : ι → α, Function.Injective f ∧ (∀ i, f i ∈ A i) ∧ M.Indep (Set.range f) := by
+/-- **Rado's Matroid Transversal Theorem (`eRk` form, arbitrary matroids)**: for any matroid
+`M : Matroid α`, finite index subset `S : Finset ι`, and family `E : ι → Set α` (with no
+finiteness, finite-rank, or `E i ⊆ M.E` assumption), `E` admits an injective `M`-independent
+transversal on `S` if and only if `(I.card : ℕ∞) ≤ M.eRk (⋃ i ∈ I, E i)` for every `I ⊆ S`. -/
+theorem exists_inj_indep_iff_eRk {α ι : Type*} (M : Matroid α) (S : Finset ι)
+    (E : ι → Set α) :
+    (∃ f : S → α, Function.Injective f ∧ (∀ i : S, f i ∈ E i) ∧
+      M.Indep (Set.range f)) ↔
+      ∀ I ⊆ S, (I.card : ℕ∞) ≤ M.eRk (⋃ i ∈ I, E i) := by
   classical
-  induction m with
-  | zero =>
-    intro A hm _ hrado
-    have hemp : IsEmpty ι := by
-      refine ⟨fun i ↦ ?_⟩
-      have h1 : 1 ≤ (A i).card := by
-        have := hrado {i}
-        simp only [Finset.card_singleton, Finset.mem_singleton, Set.iUnion_iUnion_eq_left] at this
-        exact this.trans ((M.rk_le_ncard (A i).finite_toSet).trans_eq (Set.ncard_coe_finset _))
-      have hle : (A i).card ≤ ∑ j : ι, (A j).card :=
-        Finset.single_le_sum (f := fun j ↦ (A j).card)
-          (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
+  constructor
+  · rintro ⟨f, hf_inj, hf_mem, hf_ind⟩ I hIS
+    let J : Set α := f '' {i : S | i.val ∈ I}
+    have hJ_sub_rng : J ⊆ Set.range f := image_subset_range _ _
+    have hJ_ind : M.Indep J := hf_ind.subset hJ_sub_rng
+    have hJ_sub_U : J ⊆ ⋃ i ∈ I, E i := by
+      rintro _ ⟨i, hiI, rfl⟩
+      exact mem_biUnion hiI (hf_mem i)
+    have hJ_card : J.encard = (I.card : ℕ∞) := by
+      rw [hf_inj.injOn.encard_image]
+      have himg : Subtype.val '' ({i : S | i.val ∈ I} : Set S) = (I : Set ι) := by
+        ext j
+        simp only [mem_image, mem_ofPred_eq, Subtype.exists, exists_and_right, exists_eq_right,
+          Finset.mem_coe]
+        exact ⟨fun ⟨_, hj⟩ ↦ hj, fun hj ↦ ⟨hIS hj, hj⟩⟩
+      rw [← Subtype.val_injective.injOn.encard_image, himg, encard_coe_eq_coe_finsetCard]
+    rw [← hJ_card, ← hJ_ind.eRk_eq_encard]
+    exact M.eRk_mono hJ_sub_U
+  · intro hRado
+    have hexJ : ∀ I : S.powerset,
+        ∃ J : Set α, J ⊆ (⋃ i ∈ I.val, E i) ∧ M.Indep J ∧ J.encard = I.val.card := fun I ↦
+      le_eRk_iff.mp (hRado I.val (Finset.mem_powerset.mp I.property))
+    choose J hJ_sub hJ_ind hJ_card using hexJ
+    have hJ_fin : ∀ I : S.powerset, (J I).Finite :=
+      fun I ↦ finite_of_encard_eq_coe (hJ_card I)
+    have hJ_ncard : ∀ I : S.powerset, (J I).ncard = I.val.card := fun I ↦ by
+      rw [← Nat.cast_inj (R := ℕ∞), (hJ_fin I).cast_ncard_eq, hJ_card I]
+    let F : S → Set α := fun i ↦
+      ⋃ (I : S.powerset) (_ : i.val ∈ I.val), J I ∩ E i.val
+    have hF_fin : ∀ i : S, (F i).Finite := fun i ↦
+      finite_iUnion fun I ↦ finite_iUnion fun _ ↦ (hJ_fin I).inter_of_left _
+    have hF_sub : ∀ i : S, F i ⊆ E i.val := fun i x hx ↦ by
+      simp only [F, mem_iUnion] at hx
+      obtain ⟨_, _, _, hxE⟩ := hx
+      exact hxE
+    let D : Set (α × S) := colouredUniv F
+    have hD_fin : D.Finite := finite_colouredUniv hF_fin
+    let M₁ : Matroid (α × S) := M.comapOn D Prod.fst
+    have hM₁_fin : M₁.Finite := ⟨hD_fin⟩
+    let M₂ : Matroid (α × S) :=
+      partitionMatroid D (colouredSlice F) (fun _ ↦ 1) (pairwise_disjoint_colouredSlice F)
+    have hM₂_fin : M₂.Finite := ⟨hD_fin⟩
+    have hcov : D ⊆ ⋃ i : S, colouredSlice F i := by
+      rw [iUnion_colouredSlice]
+    have hinter : ∀ X ⊆ M₁.E, S.card ≤ M₁.rk X + M₂.rk (M₁.E \ X) := by
+      intro X hXD
+      rw [comapOn_ground_eq] at hXD
+      let IS : Finset S := Finset.univ.filter fun i : S ↦ ∀ x ∈ F i, (x, i) ∈ X
+      let I : Finset ι := IS.image Subtype.val
+      have hIS_card : I.card = IS.card :=
+        Finset.card_image_of_injective IS Subtype.val_injective
+      have hI_mem : I ∈ S.powerset := Finset.mem_powerset.mpr fun j hj ↦ by
+        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hj
+        exact i.property
+      let Ip : S.powerset := ⟨I, hI_mem⟩
+      have hJ_col : ∀ x : J Ip, ∃ i ∈ IS, x.val ∈ E i.val := fun x ↦ by
+        have hmem := hJ_sub Ip x.property
+        simp only [mem_iUnion, exists_prop] at hmem
+        obtain ⟨j, hjI, hxj⟩ := hmem
+        obtain ⟨i, hiIS, rfl⟩ := Finset.mem_image.mp hjI
+        exact ⟨i, hiIS, hxj⟩
+      choose g hgIS hgE using hJ_col
+      let K : Set (α × S) := Set.range fun x : J Ip ↦ (x.val, g x)
+      have hK_X : K ⊆ X := by
+        rintro _ ⟨x, rfl⟩
+        refine (Finset.mem_filter.mp (hgIS x)).2 x.val ?_
+        simp only [F, mem_iUnion]
+        exact ⟨Ip, Finset.mem_image_of_mem _ (hgIS x), x.property, hgE x⟩
+      have hK_fst : Prod.fst '' K = J Ip := by
+        ext z
+        refine ⟨?_, ?_⟩
+        · rintro ⟨_, ⟨⟨x, hx⟩, rfl⟩, rfl⟩; exact hx
+        · intro hz; exact ⟨(z, g ⟨z, hz⟩), ⟨⟨z, hz⟩, rfl⟩, rfl⟩
+      have hK_inj : K.InjOn Prod.fst := by
+        rintro _ ⟨x₁, rfl⟩ _ ⟨x₂, rfl⟩ heq
+        dsimp only at heq
+        have : x₁ = x₂ := Subtype.ext heq
+        subst this; rfl
+      have hK_ind : M₁.Indep K :=
+        comapOn_indep_iff.mpr ⟨by rw [hK_fst]; exact hJ_ind Ip, hK_inj, hK_X.trans hXD⟩
+      have hK_ncard : K.ncard = IS.card := by
+        have hinj : Function.Injective (fun x : J Ip ↦ (x.val, g x)) :=
+          fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1
+        have hJ_card_eq : (J Ip).ncard = IS.card := (hJ_ncard Ip).trans hIS_card
+        rw [ncard_range_of_injective hinj, Nat.card_coe_set_eq, hJ_card_eq]
+      have hrk₁ : IS.card ≤ M₁.rk X := by
+        rw [← hK_ncard, ← hK_ind.rk_eq_ncard]
+        exact M₁.rk_mono_of_isRkFinite (M₁.isRkFinite_set X) hK_X
+      let ISc : Finset S := Finset.univ \ IS
+      have hexY : ∀ i : ISc, ∃ y ∈ F i.val, (y, i.val) ∉ X := fun i ↦ by
+        have hnot : ¬ ∀ x ∈ F i.val, (x, i.val) ∈ X := fun hall ↦
+          (Finset.mem_sdiff.mp i.property).2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hall⟩)
+        push Not at hnot
+        exact hnot
+      choose y hyF hyX using hexY
+      let L : Set (α × S) := Set.range fun i : ISc ↦ (y i, i.val)
+      have hL_compl : L ⊆ D \ X := by
+        rintro _ ⟨i, rfl⟩
+        exact ⟨mem_colouredUniv_iff.mpr (hyF i), hyX i⟩
+      have hL_ind : M₂.Indep L := by
+        rw [partitionMatroid_indep_iff_of_subset hcov]
+        refine ⟨hL_compl.trans sdiff_subset, fun j ↦ ?_⟩
+        rw [Nat.cast_one, encard_le_one_iff]
+        rintro _ _ ⟨⟨i₁, rfl⟩, hp₁⟩ ⟨⟨i₂, rfl⟩, hp₂⟩
+        have h₁ := (mem_colouredSlice_iff.mp hp₁).2
+        have h₂ := (mem_colouredSlice_iff.mp hp₂).2
+        have hi : i₁ = i₂ := Subtype.ext (h₁.trans h₂.symm)
+        subst hi; rfl
+      have hL_ncard : L.ncard = S.card - IS.card := by
+        have hinj : Function.Injective (fun i : ISc ↦ (y i, i.val)) :=
+          fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).2
+        rw [ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_coe,
+          Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, Fintype.card_coe]
+      have hrk₂ : S.card - IS.card ≤ M₂.rk (M₁.E \ X) := by
+        rw [comapOn_ground_eq, ← hL_ncard, ← hL_ind.rk_eq_ncard]
+        exact M₂.rk_mono_of_isRkFinite (M₂.isRkFinite_set _) hL_compl
       omega
-    exact ⟨isEmptyElim, isEmptyElim, isEmptyElim, by
-      rw [Set.range_eq_empty]
-      exact M.empty_indep⟩
-  | succ m ih =>
-    intro A hm hfin hrado
-    by_cases hsmall : ∀ i : ι, (A i).card ≤ 1
-    · have hsingleton : ∀ i : ι, ∃ x, A i = {x} := by
-        intro i
-        have h1 : 1 ≤ (A i).card := by
-          have := hrado {i}
-          simp only [Finset.card_singleton, Finset.mem_singleton, Set.iUnion_iUnion_eq_left]
-            at this
-          exact this.trans ((M.rk_le_ncard (A i).finite_toSet).trans_eq (Set.ncard_coe_finset _))
-        exact Finset.card_eq_one.mp (le_antisymm (hsmall i) h1)
-      choose f hf using hsingleton
-      have hsub_union : ∀ J : Finset ι, (⋃ i ∈ J, (A i : Set α)) = (J.image f : Set α) := by
-        intro J
-        ext x
-        simp only [hf, Finset.coe_singleton, Set.mem_iUnion, Set.mem_singleton_iff, exists_prop,
-          Finset.coe_image, Set.mem_image, Finset.mem_coe]
-        exact ⟨fun ⟨i, hi, hx⟩ ↦ ⟨i, hi, hx.symm⟩, fun ⟨i, hi, hx⟩ ↦ ⟨i, hi, hx.symm⟩⟩
-      have hcard_range : ∀ J : Finset ι, J.card ≤ (J.image f).card := by
-        intro J
-        calc
-          J.card ≤ M.rk (⋃ i ∈ J, (A i : Set α)) := hrado J
-          _ = M.rk (J.image f : Set α) := by rw [hsub_union]
-          _ ≤ ((J.image f : Set α)).ncard := M.rk_le_ncard (J.image f).finite_toSet
-          _ = (J.image f).card := Set.ncard_coe_finset _
-      have hinj : Function.Injective f := by
-        intro i j hij
-        by_contra hne
-        have h2 := hcard_range {i, j}
-        have hpair : ({i, j} : Finset ι).card = 2 := Finset.card_pair hne
-        have himg : (({i, j} : Finset ι).image f).card ≤ 1 := by
-          rw [Finset.image_insert, Finset.image_singleton, hij, Finset.insert_eq_of_mem
-            (Finset.mem_singleton_self _), Finset.card_singleton]
-        omega
-      have hind : M.Indep (Set.range f) := by
-        have hrange_eq : Set.range f = (Finset.univ.image f : Set α) := by
-          ext x
-          simp
-        have hfin_range : (Set.range f).Finite := by
-          rw [hrange_eq]
-          exact (Finset.univ.image f).finite_toSet
-        have hsub_ground : Set.range f ⊆ M.E := by
-          rintro _ ⟨i, rfl⟩
-          have hrk1 : 1 ≤ M.rk {f i} := by
-            have := hrado {i}
-            simpa [hf i] using this
-          by_contra hnotE
-          have hzero : M.rk {f i} = 0 := by
-            rw [← rk_inter_ground, Set.singleton_inter_of_notMem hnotE, rk_empty]
-          omega
-        rw [← nullity_eq_zero_iff_indep hsub_ground hfin_range]
-        have hrk_add := M.rk_add_nullity (X := Set.range f)
-          (by rwa [Set.inter_eq_self_of_subset_left hsub_ground])
-        rw [Set.inter_eq_self_of_subset_left hsub_ground] at hrk_add
-        have hncard : (Set.range f).ncard = Fintype.card ι := by
-          rw [hrange_eq, Set.ncard_coe_finset, Finset.card_image_of_injective _ hinj,
-            Finset.card_univ]
-        have hrk_ge : Fintype.card ι ≤ M.rk (Set.range f) := by
-          have := hrado Finset.univ
-          rw [hsub_union, ← hrange_eq, Finset.card_univ] at this
-          exact this
-        omega
-      exact ⟨f, hinj, fun i ↦ by simp [hf i], hind⟩
-    · push Not at hsmall
-      obtain ⟨i₀, hi₀⟩ := hsmall
-      obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp hi₀
-      let A₁ : ι → Finset α := Function.update A i₀ ((A i₀).erase a)
-      let A₂ : ι → Finset α := Function.update A i₀ ((A i₀).erase b)
-      have hA₁_sub : ∀ i, A₁ i ⊆ A i := by
-        intro i
-        by_cases h : i = i₀
-        · subst h; simp [A₁, Finset.erase_subset]
-        · simp [A₁, h]
-      have hA₂_sub : ∀ i, A₂ i ⊆ A i := by
-        intro i
-        by_cases h : i = i₀
-        · subst h; simp [A₂, Finset.erase_subset]
-        · simp [A₂, h]
-      have hsum₁ : (∑ i : ι, (A₁ i).card) ≤ m := by
-        have hlt : (∑ i : ι, (A₁ i).card) < ∑ i : ι, (A i).card := by
-          apply Finset.sum_lt_sum (fun i _ ↦ Finset.card_le_card (hA₁_sub i))
-          refine ⟨i₀, Finset.mem_univ i₀, ?_⟩
-          simp only [A₁, Function.update_self, Finset.card_erase_of_mem ha]
-          omega
-        omega
-      have hsum₂ : (∑ i : ι, (A₂ i).card) ≤ m := by
-        have hlt : (∑ i : ι, (A₂ i).card) < ∑ i : ι, (A i).card := by
-          apply Finset.sum_lt_sum (fun i _ ↦ Finset.card_le_card (hA₂_sub i))
-          refine ⟨i₀, Finset.mem_univ i₀, ?_⟩
-          simp only [A₂, Function.update_self, Finset.card_erase_of_mem hb]
-          omega
-        omega
-      have hfin₁ : M.IsRkFinite (⋃ i : ι, (A₁ i : Set α)) :=
-        hfin.subset (Set.iUnion_mono fun i ↦ Finset.coe_subset.mpr (hA₁_sub i))
-      have hfin₂ : M.IsRkFinite (⋃ i : ι, (A₂ i : Set α)) :=
-        hfin.subset (Set.iUnion_mono fun i ↦ Finset.coe_subset.mpr (hA₂_sub i))
-      by_cases hrado₁ : ∀ J : Finset ι, J.card ≤ M.rk (⋃ i ∈ J, (A₁ i : Set α))
-      · obtain ⟨f, hinj, hmem, hind⟩ := ih A₁ hsum₁ hfin₁ hrado₁
-        exact ⟨f, hinj, fun i ↦ hA₁_sub i (hmem i), hind⟩
-      · by_cases hrado₂ : ∀ J : Finset ι, J.card ≤ M.rk (⋃ i ∈ J, (A₂ i : Set α))
-        · obtain ⟨f, hinj, hmem, hind⟩ := ih A₂ hsum₂ hfin₂ hrado₂
-          exact ⟨f, hinj, fun i ↦ hA₂_sub i (hmem i), hind⟩
-        · push Not at hrado₁ hrado₂
-          obtain ⟨J₁, hJ₁⟩ := hrado₁
-          obtain ⟨J₂, hJ₂⟩ := hrado₂
-          have hi₀J₁ : i₀ ∈ J₁ := by
-            by_contra hnot
-            have heq : (⋃ i ∈ J₁, (A₁ i : Set α)) = ⋃ i ∈ J₁, (A i : Set α) := by
-              refine Set.iUnion₂_congr fun i hi ↦ ?_
-              have hne : i ≠ i₀ := fun h ↦ hnot (h ▸ hi)
-              simp [A₁, hne]
-            have := hrado J₁
-            rw [← heq] at this
-            omega
-          have hi₀J₂ : i₀ ∈ J₂ := by
-            by_contra hnot
-            have heq : (⋃ i ∈ J₂, (A₂ i : Set α)) = ⋃ i ∈ J₂, (A i : Set α) := by
-              refine Set.iUnion₂_congr fun i hi ↦ ?_
-              have hne : i ≠ i₀ := fun h ↦ hnot (h ▸ hi)
-              simp [A₂, hne]
-            have := hrado J₂
-            rw [← heq] at this
-            omega
-          let U₁ : Set α := ⋃ i ∈ J₁, (A₁ i : Set α)
-          let U₂ : Set α := ⋃ i ∈ J₂, (A₂ i : Set α)
-          change M.rk U₁ < J₁.card at hJ₁
-          change M.rk U₂ < J₂.card at hJ₂
-          have hfinU₁ : M.IsRkFinite U₁ :=
-            hfin₁.subset (Set.iUnion₂_subset fun i _ ↦ Set.subset_iUnion (fun j ↦ (A₁ j : Set α)) i)
-          have hfinU₂ : M.IsRkFinite U₂ :=
-            hfin₂.subset (Set.iUnion₂_subset fun i _ ↦ Set.subset_iUnion (fun j ↦ (A₂ j : Set α)) i)
-          have hunion_eq : (⋃ i ∈ J₁ ∪ J₂, (A i : Set α)) = U₁ ∪ U₂ := by
-            ext x
-            simp only [Finset.mem_union, Set.mem_iUnion, exists_prop, Finset.mem_coe,
-              Set.mem_union, U₁, U₂]
-            constructor
-            · rintro ⟨i, hi | hi, hxi⟩
-              · by_cases h : i = i₀
-                · subst h
-                  by_cases hxa : x = a
-                  · right
-                    refine ⟨i, hi₀J₂, ?_⟩
-                    rw [hxa]
-                    simp only [A₂, Function.update_self]
-                    exact Finset.mem_erase.mpr ⟨hab, ha⟩
-                  · left
-                    refine ⟨i, hi, ?_⟩
-                    simp only [A₁, Function.update_self]
-                    exact Finset.mem_erase.mpr ⟨hxa, hxi⟩
-                · left
-                  exact ⟨i, hi, by simp [A₁, h, hxi]⟩
-              · by_cases h : i = i₀
-                · subst h
-                  by_cases hxb : x = b
-                  · left
-                    refine ⟨i, hi₀J₁, ?_⟩
-                    rw [hxb]
-                    simp only [A₁, Function.update_self]
-                    exact Finset.mem_erase.mpr ⟨hab.symm, hb⟩
-                  · right
-                    refine ⟨i, hi, ?_⟩
-                    simp only [A₂, Function.update_self]
-                    exact Finset.mem_erase.mpr ⟨hxb, hxi⟩
-                · right
-                  exact ⟨i, hi, by simp [A₂, h, hxi]⟩
-            · rintro (⟨i, hi, hxi⟩ | ⟨i, hi, hxi⟩)
-              · exact ⟨i, Or.inl hi, hA₁_sub i hxi⟩
-              · exact ⟨i, Or.inr hi, hA₂_sub i hxi⟩
-          have hinter_sub : (⋃ i ∈ (J₁ ∩ J₂).erase i₀, (A i : Set α)) ⊆ U₁ ∩ U₂ := by
-            rintro x ⟨_, ⟨i, rfl⟩, _, ⟨hi, rfl⟩, hxi⟩
-            obtain ⟨hne, hi12⟩ := Finset.mem_erase.mp hi
-            obtain ⟨hi1, hi2⟩ := Finset.mem_inter.mp hi12
-            refine ⟨Set.mem_iUnion₂.mpr ⟨i, hi1, ?_⟩, Set.mem_iUnion₂.mpr ⟨i, hi2, ?_⟩⟩
-            · simpa [A₁, hne] using hxi
-            · simpa [A₂, hne] using hxi
-          have hsubmod := rk_inter_add_rk_union_le hfinU₁ hfinU₂
-          have hrk_union : (J₁ ∪ J₂).card ≤ M.rk (U₁ ∪ U₂) := by
-            rw [← hunion_eq]
-            exact hrado (J₁ ∪ J₂)
-          have hrk_inter : ((J₁ ∩ J₂).erase i₀).card ≤ M.rk (U₁ ∩ U₂) :=
-            (hrado ((J₁ ∩ J₂).erase i₀)).trans
-              (rk_mono_of_isRkFinite (hfinU₁.inter_right) hinter_sub)
-          have hcards : ((J₁ ∩ J₂).erase i₀).card + (J₁ ∪ J₂).card + 1 = J₁.card + J₂.card := by
-            have hi12 : i₀ ∈ J₁ ∩ J₂ := Finset.mem_inter.mpr ⟨hi₀J₁, hi₀J₂⟩
-            have h1 := Finset.card_erase_add_one hi12
-            have h2 := Finset.card_union_add_card_inter J₁ J₂
-            omega
-          omega
+    obtain ⟨T, hT₁, hT₂, hTcard⟩ := (exists_common_indep_ncard_eq_iff M₁ M₂ S.card).mpr hinter
+    obtain ⟨hT_fst_ind, hT_fst_inj, hT_D⟩ := comapOn_indep_iff.mp hT₁
+    obtain ⟨-, hT_cov, hT_cap⟩ := partitionMatroid_indep_iff.mp hT₂
+    have hT_fin : T.Finite := hD_fin.subset hT_D
+    have hT_slices_eq : ∀ i : S, (T ∩ colouredSlice F i).ncard = 1 := by
+      have hdisj : Pairwise (Disjoint on fun i : S ↦ T ∩ colouredSlice F i) :=
+        fun _ _ hne ↦ (pairwise_disjoint_colouredSlice F hne).mono inter_subset_right
+          inter_subset_right
+      have hunion : (⋃ i : S, T ∩ colouredSlice F i) = T := by
+        ext p
+        simp only [mem_iUnion, mem_inter_iff]
+        exact ⟨fun ⟨_, hpT, _⟩ ↦ hpT, fun hpT ↦
+          let ⟨i, hi⟩ := mem_iUnion.mp (hT_cov hpT); ⟨i, hpT, hi⟩⟩
+      have hsum : (∑ i : S, (T ∩ colouredSlice F i).ncard) = S.card := by
+        rw [← finsum_eq_sum_of_fintype,
+          ← Set.ncard_iUnion_of_finite (fun i ↦ hT_fin.inter_of_left _) hdisj, hunion, hTcard]
+      have hle1 : ∀ i : S, (T ∩ colouredSlice F i).ncard ≤ 1 := fun i ↦ by
+        rw [← Nat.cast_le (α := ℕ∞), (hT_fin.inter_of_left _).cast_ncard_eq]
+        simpa using hT_cap i
+      by_contra! hex
+      obtain ⟨i₀, hi₀⟩ := hex
+      have hlt : (T ∩ colouredSlice F i₀).ncard = 0 := by have := hle1 i₀; omega
+      have hle_sum : ∑ i : S, (T ∩ colouredSlice F i).ncard ≤
+          ∑ i ∈ Finset.univ.erase i₀, 1 := by
+        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i₀), hlt, zero_add]
+        exact Finset.sum_le_sum fun i _ ↦ hle1 i
+      rw [Finset.sum_const, smul_eq_mul, mul_one,
+        Finset.card_erase_of_mem (Finset.mem_univ i₀), Finset.card_univ,
+        Fintype.card_coe] at hle_sum
+      have hpos : 0 < S.card := Finset.card_pos.mpr ⟨i₀.val, i₀.property⟩
+      omega
+    have hex_f : ∀ i : S, ∃ x : α, (x, i) ∈ T ∧ x ∈ F i := fun i ↦ by
+      have hne : (T ∩ colouredSlice F i).Nonempty :=
+        (ncard_pos (hT_fin.inter_of_left _)).mp (by rw [hT_slices_eq i]; omega)
+      obtain ⟨⟨x, j⟩, hpT, hpS⟩ := hne
+      obtain ⟨hxF, hj⟩ := mem_colouredSlice_iff.mp hpS
+      dsimp only at hj; subst hj
+      exact ⟨x, hpT, hxF⟩
+    choose f hfT hfF using hex_f
+    have hT_range : Set.range (fun i : S ↦ (f i, i)) = T := by
+      ext p
+      refine ⟨?_, ?_⟩
+      · rintro ⟨i, rfl⟩; exact hfT i
+      · intro hpT
+        obtain ⟨i, hiS⟩ := mem_iUnion.mp (hT_cov hpT)
+        have hsub : (T ∩ colouredSlice F i).Subsingleton :=
+          encard_le_one_iff_subsingleton.mp (by simpa using hT_cap i)
+        have hp_eq : p = (f i, i) :=
+          hsub ⟨hpT, hiS⟩ ⟨hfT i, mem_colouredSlice_iff.mpr ⟨hfF i, rfl⟩⟩
+        exact ⟨i, hp_eq.symm⟩
+    have hf_rng : Set.range f = Prod.fst '' T := by
+      rw [← hT_range]
+      ext x; simp
+    refine ⟨f, fun i₁ i₂ heq ↦ ?_, fun i ↦ hF_sub i (hfF i), by rw [hf_rng]; exact hT_fst_ind⟩
+    exact (Prod.mk.inj (hT_fst_inj (hfT i₁) (hfT i₂) heq)).2
+
+/-- **Rado's Matroid Transversal Theorem (`[Finite ι]`, `eRk` form)**: a finite-indexed family
+`E : ι → Set α` admits an injective `M`-independent transversal on `ι` if and only if
+`(I.card : ℕ∞) ≤ M.eRk (⋃ i ∈ I, E i)` for every `I : Finset ι`. -/
+theorem exists_inj_indep_iff_eRk' {α ι : Type*} [Finite ι] (M : Matroid α) (E : ι → Set α) :
+    (∃ f : ι → α, Function.Injective f ∧ (∀ i, f i ∈ E i) ∧ M.Indep (Set.range f)) ↔
+      ∀ I : Finset ι, (I.card : ℕ∞) ≤ M.eRk (⋃ i ∈ I, E i) := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  have hrhs : (∀ I : Finset ι, (I.card : ℕ∞) ≤ M.eRk (⋃ i ∈ I, E i)) ↔
+      ∀ I : Finset ι, I ⊆ (Finset.univ : Finset ι) →
+        (I.card : ℕ∞) ≤ M.eRk (⋃ i ∈ I, E i) :=
+    ⟨fun h I _ ↦ h I, fun h I ↦ h I (Finset.subset_univ I)⟩
+  rw [hrhs, ← exists_inj_indep_iff_eRk M Finset.univ E]
+  constructor
+  · rintro ⟨f, hf_inj, hf_mem, hf_ind⟩
+    let f' : ↥(Finset.univ : Finset ι) → α := fun i ↦ f i.val
+    have hf'_rng : Set.range f' = Set.range f := by
+      ext x; exact ⟨fun ⟨i, hi⟩ ↦ ⟨i.val, hi⟩, fun ⟨i, hi⟩ ↦ ⟨⟨i, Finset.mem_univ i⟩, hi⟩⟩
+    exact ⟨f', fun _ _ h ↦ Subtype.ext (hf_inj h), fun i ↦ hf_mem i.val,
+      by rw [hf'_rng]; exact hf_ind⟩
+  · rintro ⟨f, hf_inj, hf_mem, hf_ind⟩
+    let f' : ι → α := fun i ↦ f ⟨i, Finset.mem_univ i⟩
+    have hf'_rng : Set.range f' = Set.range f := by
+      ext x; exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨i, Finset.mem_univ i⟩, hi⟩, fun ⟨i, hi⟩ ↦ ⟨i.val, hi⟩⟩
+    exact ⟨f', fun _ _ h ↦ congrArg Subtype.val (hf_inj h),
+      fun i ↦ hf_mem ⟨i, Finset.mem_univ i⟩, by rw [hf'_rng]; exact hf_ind⟩
+
+/-- **Rado's Matroid Transversal Theorem (`rk` form for finite-rank matroids)**: when
+`M.RankFinite`, `E` admits an injective `M`-independent transversal on `S` iff
+`I.card ≤ M.rk (⋃ i ∈ I, E i)` for every `I ⊆ S`. -/
+theorem exists_inj_indep_iff_rk {α ι : Type*} (M : Matroid α) [M.RankFinite] (S : Finset ι)
+    (E : ι → Set α) :
+    (∃ f : S → α, Function.Injective f ∧ (∀ i : S, f i ∈ E i) ∧
+      M.Indep (Set.range f)) ↔
+      ∀ I ⊆ S, I.card ≤ M.rk (⋃ i ∈ I, E i) := by
+  rw [exists_inj_indep_iff_eRk]
+  refine forall_congr' fun I ↦ forall_congr' fun _ ↦ ?_
+  rw [← M.cast_rk_eq (M.isRkFinite_set (⋃ i ∈ I, E i)), Nat.cast_le]
+
+/-- **Rado's Matroid Transversal Theorem (`[Finite ι]`, `rk` form for finite-rank matroids)**. -/
+theorem exists_inj_indep_iff_rk' {α ι : Type*} [Finite ι] (M : Matroid α) [M.RankFinite]
+    (E : ι → Set α) :
+    (∃ f : ι → α, Function.Injective f ∧ (∀ i, f i ∈ E i) ∧ M.Indep (Set.range f)) ↔
+      ∀ I : Finset ι, I.card ≤ M.rk (⋃ i ∈ I, E i) := by
+  rw [exists_inj_indep_iff_eRk']
+  refine forall_congr' fun I ↦ ?_
+  rw [← M.cast_rk_eq (M.isRkFinite_set (⋃ i ∈ I, E i)), Nat.cast_le]
 
 /-- **Rado's Matroid Transversal Theorem**: a finite indexed family `A : ι → Finset α` admits an
 injective system of representatives `f : ι → α` (`f i ∈ A i`) whose range is independent in a
 matroid `M` if and only if `M.rk (⋃ i ∈ J, A i) ≥ J.card` for every `J : Finset ι`. -/
-theorem exists_injective_indep_range_iff [Finite ι]
+theorem exists_injective_indep_range_iff {α ι : Type*} [Finite ι]
     (M : Matroid α) (A : ι → Finset α)
     (hfin : M.IsRkFinite (⋃ i : ι, (A i : Set α))) :
     (∃ f : ι → α, Function.Injective f ∧ (∀ i, f i ∈ A i) ∧ M.Indep (Set.range f)) ↔
       ∀ J : Finset ι, J.card ≤ M.rk (⋃ i ∈ J, (A i : Set α)) := by
-  let : Fintype ι := Fintype.ofFinite ι
-  refine ⟨?_, exists_injective_indep_range_aux M (∑ i : ι, (A i).card) A le_rfl hfin⟩
-  rintro ⟨f, hinj, hmem, hind⟩ J
-  have hsub : f '' (J : Set ι) ⊆ ⋃ i ∈ J, (A i : Set α) := by
-    rintro _ ⟨i, hi, rfl⟩
-    exact Set.mem_iUnion₂.mpr ⟨i, hi, Finset.mem_coe.mpr (hmem i)⟩
-  have hindJ : M.Indep (f '' (J : Set ι)) := hind.subset (Set.image_subset_range f J)
-  have hcard : (f '' (J : Set ι)).ncard = J.card := by
-    rw [Set.ncard_image_of_injective _ hinj, Set.ncard_coe_finset]
-  calc
-    J.card = M.rk (f '' (J : Set ι)) := by rw [hindJ.rk_eq_ncard, hcard]
-    _ ≤ M.rk (⋃ i ∈ J, (A i : Set α)) :=
-      rk_mono_of_isRkFinite
-        (hfin.subset (Set.iUnion₂_subset fun i _ ↦ Set.subset_iUnion (fun j ↦ (A j : Set α)) i))
-        hsub
+  have hiff := exists_inj_indep_iff_eRk' M (fun i ↦ (A i : Set α))
+  simp only [Finset.mem_coe] at hiff
+  rw [hiff]
+  refine forall_congr' fun J ↦ ?_
+  have hJfin : M.IsRkFinite (⋃ i ∈ J, (A i : Set α)) :=
+    hfin.subset (Set.iUnion₂_subset fun i _ ↦ Set.subset_iUnion (fun j ↦ (A j : Set α)) i)
+  rw [← M.cast_rk_eq hJfin, Nat.cast_le]
 
 /-- Sufficient direction of Rado's theorem: if `J.card ≤ M.rk (⋃ i ∈ J, A i)` for every
 `J : Finset ι`, then `A` has an `M`-independent injective system of representatives. -/
-theorem exists_injective_indep_range_of_all_card_le_rk [Finite ι]
+theorem exists_injective_indep_range_of_all_card_le_rk {α ι : Type*} [Finite ι]
     (M : Matroid α) (A : ι → Finset α)
     (hfin : M.IsRkFinite (⋃ i : ι, (A i : Set α)))
     (hrado : ∀ J : Finset ι, J.card ≤ M.rk (⋃ i ∈ J, (A i : Set α))) :
@@ -289,6 +309,8 @@ end Rado
 /-! ### 2. Avoidance Dual and Hall's Marriage Theorem -/
 
 section AvoidanceAndHall
+
+open Finset
 
 variable {α ι : Type*}
 
@@ -343,7 +365,7 @@ theorem exists_injective_indep_range_notMem_iff [Finite ι]
   · rintro ⟨f, hinj, hmem, hind⟩
     refine ⟨fun i ↦ (f i : α), Subtype.val_injective.comp hinj, fun i ↦ ?_, hind⟩
     simp only [A, Finset.mem_filter]
-    exact ⟨M.ground_finite.mem_toFinset.mpr (f i).2, hmem i⟩
+    exact ⟨M.ground_finite.mem_toFinset.mpr (f i).property, hmem i⟩
   · rintro ⟨f, hinj, hmem, hind⟩
     have hfE : ∀ i, f i ∈ M.E := fun i ↦ by
       have hm := hmem i
@@ -388,8 +410,8 @@ theorem exists_injective_notMem_iff [Finite ι]
   rw [hmem_iff, hhall]
   refine forall_congr' fun J ↦ ?_
   have hcompl :
-      (J.biUnion A).card + (Finset.univ.filter (fun s : S ↦ ∀ i ∈ J, (s : α) ∈ X i)).card =
-        S.card := by
+      (J.biUnion A).card +
+        (Finset.univ.filter (fun s : S ↦ ∀ i ∈ J, (s : α) ∈ X i)).card = S.card := by
     have hdisj : Disjoint (J.biUnion A)
         (Finset.univ.filter (fun s : S ↦ ∀ i ∈ J, (s : α) ∈ X i)) := by
       rw [Finset.disjoint_left]

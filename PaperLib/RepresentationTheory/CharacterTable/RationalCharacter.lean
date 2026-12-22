@@ -5,6 +5,7 @@ public import PaperLib.RepresentationTheory.CharacterTable.Determinant
 import Mathlib.NumberTheory.Cyclotomic.Basic
 import TauCeti.RepresentationTheory.CharacterTable.Galois
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
+import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
 # Commuting Probability via Irreducible Characters and Rational Cyclic Class Functions
@@ -74,6 +75,12 @@ not cyclic-subgroup invariant.
 * `exists_irreducibleCharacter_not_isZPowersInvariant_multiplicative_zmod_three`:
   negative separation witness showing that an irreducible complex character of
   $\mathrm{Multiplicative}(\mathbb{Z}/3\mathbb{Z})$ fails `IsZPowersInvariant`.
+
+## References
+
+* Ahmad M. A. Alghamdi, Francesco G. Russo, *A generalization of the probability that the
+  commutator of two group elements is equal to a given element*, arXiv:1004.0934 (2010) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -105,19 +112,19 @@ variable {k : Type u} {G : Type v} [Semiring k] [Group G]
 /-- A class function is **cyclic-subgroup invariant** if it takes the same value on any two group
 elements generating the same cyclic subgroup. -/
 def IsZPowersInvariant (f : ClassFunction k G) : Prop :=
-  ∀ x y : G, Subgroup.zpowers x = Subgroup.zpowers y → f.1 x = f.1 y
+  ∀ x y : G, Subgroup.zpowers x = Subgroup.zpowers y → f.val x = f.val y
 
 /-- Characterization of `TauCeti.ClassFunction.IsZPowersInvariant`. -/
 @[simp, grind =]
 theorem isZPowersInvariant_iff (f : ClassFunction k G) :
-    IsZPowersInvariant f ↔ ∀ x y : G, Subgroup.zpowers x = Subgroup.zpowers y → f.1 x = f.1 y :=
+    IsZPowersInvariant f ↔ ∀ x y : G, Subgroup.zpowers x = Subgroup.zpowers y → f.val x = f.val y :=
   Iff.rfl
 
 /-- A cyclic-subgroup invariant class function is unchanged by raising a finite-order element to
 any power coprime to a period of that element. -/
 theorem IsZPowersInvariant.apply_pow_of_coprime {f : ClassFunction k G}
     (hf : IsZPowersInvariant f) {g : G} {n j : ℕ} (hg : g ^ n = 1) (hn : Nat.Coprime j n) :
-    f.1 (g ^ j) = f.1 g := by
+    f.val (g ^ j) = f.val g := by
   rcases eq_or_ne n 0 with rfl | hn0
   · rw [Nat.coprime_zero_right] at hn
     rw [hn, pow_one]
@@ -170,11 +177,11 @@ in $\mathbb{Q} \subseteq \mathbb{C}$ for every finite-dimensional complex repres
 $G$. -/
 theorem finsum_mul_character_inv_mem_range_algebraMap_rat_of_isZPowersInvariant
     {G : Type v} [Group G] [Finite G] {f : ClassFunction ℂ G}
-    (hf_rat : ∀ g : G, f.1 g ∈ Set.range (algebraMap ℚ ℂ))
+    (hf_rat : ∀ g : G, f.val g ∈ Set.range (algebraMap ℚ ℂ))
     (hf_zp : IsZPowersInvariant f)
     {V : Type w} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
     (ρ : Representation ℂ G V) :
-    (∑ᶠ g : G, f.1 g * ρ.character g⁻¹) ∈ Set.range (algebraMap ℚ ℂ) := by
+    (∑ᶠ g : G, f.val g * ρ.character g⁻¹) ∈ Set.range (algebraMap ℚ ℂ) := by
   classical
   let _ : Fintype G := Fintype.ofFinite G
   rw [finsum_eq_sum_of_fintype]
@@ -191,7 +198,7 @@ theorem finsum_mul_character_inv_mem_range_algebraMap_rat_of_isZPowersInvariant
   have _ : IsGalois ℚ L := IsCyclotomicExtension.isGalois {n} ℚ L
   let ζL : L := ⟨ζ, IntermediateField.subset_adjoin ℚ {ζ} (Set.mem_singleton ζ)⟩
   have hζL : IsPrimitiveRoot ζL n := IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ
-  have hfL : ∀ g : G, f.1 g ∈ L := fun g ↦ by
+  have hfL : ∀ g : G, f.val g ∈ L := fun g ↦ by
     obtain ⟨q, hq⟩ := hf_rat g
     rw [← hq]
     exact algebraMap_mem L q
@@ -199,18 +206,18 @@ theorem finsum_mul_character_inv_mem_range_algebraMap_rat_of_isZPowersInvariant
     Representation.char_mem_of_forall_pow_eq_one_mem ρ (IsAlgClosed.splits _)
       (Monoid.pow_exponent_eq_one g) (A := L.toSubring)
       (fun μ hμ ↦ hζ.mem_adjoin_of_pow_eq_one hμ)
-  let s : L := ∑ g : G, (⟨f.1 g, hfL g⟩ : L) * ⟨ρ.character g⁻¹, hχL g⁻¹⟩
-  have hs_coe : (s : ℂ) = ∑ g : G, f.1 g * ρ.character g⁻¹ := by
+  let s : L := ∑ g : G, (⟨f.val g, hfL g⟩ : L) * ⟨ρ.character g⁻¹, hχL g⁻¹⟩
+  have hs_coe : (s : ℂ) = ∑ g : G, f.val g * ρ.character g⁻¹ := by
     simp [s]
   have hfix : ∀ σ : L ≃ₐ[ℚ] L, σ s = s := by
     intro σ
     let j : ℕ := (hζL.autToPow ℚ σ : ZMod n).val
     have hσζL : σ ζL = ζL ^ j := (hζL.autToPow_spec ℚ σ).symm
     have hj_cop : Nat.Coprime j n := ZMod.val_coe_unit_coprime (hζL.autToPow ℚ σ)
-    have hσ_f : ∀ g : G, σ ⟨f.1 g, hfL g⟩ = ⟨f.1 g, hfL g⟩ := by
+    have hσ_f : ∀ g : G, σ ⟨f.val g, hfL g⟩ = ⟨f.val g, hfL g⟩ := by
       intro g
       obtain ⟨q, hq⟩ := hf_rat g
-      have hfg : (⟨f.1 g, hfL g⟩ : L) = algebraMap ℚ L q := Subtype.ext hq.symm
+      have hfg : (⟨f.val g, hfL g⟩ : L) = algebraMap ℚ L q := Subtype.ext hq.symm
       rw [hfg, σ.commutes]
     have hσ_char : ∀ g : G, σ ⟨ρ.character g, hχL g⟩ = ⟨ρ.character (g ^ j), hχL (g ^ j)⟩ := by
       intro g
@@ -223,7 +230,8 @@ theorem finsum_mul_character_inv_mem_range_algebraMap_rat_of_isZPowersInvariant
       have hμL : ∀ μ ∈ E, μ ∈ L := fun μ hμ ↦ hζ.mem_adjoin_of_pow_eq_one (hμ_pow μ hμ)
       have hsumL : (⟨ρ.character g, hχL g⟩ : L) =
           ∑ μ ∈ E.attach,
-            (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.1) : L) * ⟨μ.1, hμL μ.1 μ.2⟩ := by
+            (Module.finrank ℂ (Module.End.eigenspace
+                (ρ g) μ.val) : L) * ⟨μ.val, hμL μ.val μ.property⟩ := by
         apply Subtype.ext
         have htr := Module.End.trace_pow_eq_sum_eigenvalue_pow hnC hρgn 1
         simp only [pow_one] at htr
@@ -233,21 +241,22 @@ theorem finsum_mul_character_inv_mem_range_algebraMap_rat_of_isZPowersInvariant
         exact (Finset.sum_attach E fun μ ↦
           (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ) : ℂ) * μ).symm
       have hσ_eig : ∀ μ : {x // x ∈ E},
-          σ ⟨μ.1, hμL μ.1 μ.2⟩ = (⟨μ.1, hμL μ.1 μ.2⟩ : L) ^ j := by
+          σ ⟨μ.val, hμL μ.val μ.property⟩ = (⟨μ.val, hμL μ.val μ.property⟩ : L) ^ j := by
         intro μ
-        have hpowL : (⟨μ.1, hμL μ.1 μ.2⟩ : L) ^ n = 1 := by
+        have hpowL : (⟨μ.val, hμL μ.val μ.property⟩ : L) ^ n = 1 := by
           apply Subtype.ext
           push_cast
-          exact hμ_pow μ.1 μ.2
+          exact hμ_pow μ.val μ.property
         exact hζL.map_eq_pow σ hσζL hpowL
       apply Subtype.ext
       rw [hsumL, map_sum]
       have htrj := Module.End.trace_pow_eq_sum_eigenvalue_pow hnC hρgn j
       have hterm : ∑ μ ∈ E.attach,
-          σ ((Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.1) : L) * ⟨μ.1, hμL μ.1 μ.2⟩) =
+          σ ((Module.finrank ℂ (Module.End.eigenspace
+              (ρ g) μ.val) : L) * ⟨μ.val, hμL μ.val μ.property⟩) =
           ∑ μ ∈ E.attach,
-            (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.1) : L) *
-              (⟨μ.1, hμL μ.1 μ.2⟩ : L) ^ j := by
+            (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ.val) : L) *
+              (⟨μ.val, hμL μ.val μ.property⟩ : L) ^ j := by
         refine Finset.sum_congr rfl fun μ _ ↦ ?_
         rw [map_mul, map_natCast, hσ_eig μ]
       rw [hterm]
@@ -256,11 +265,11 @@ theorem finsum_mul_character_inv_mem_range_algebraMap_rat_of_isZPowersInvariant
         (Module.finrank ℂ (Module.End.eigenspace (ρ g) μ) : ℂ) * μ ^ j, ← htrj, ← map_pow]
       rfl
     have hσs : σ s = ∑ g : G,
-        (⟨f.1 (g ^ j), hfL (g ^ j)⟩ : L) * ⟨ρ.character ((g ^ j)⁻¹), hχL ((g ^ j)⁻¹)⟩ := by
+        (⟨f.val (g ^ j), hfL (g ^ j)⟩ : L) * ⟨ρ.character ((g ^ j)⁻¹), hχL ((g ^ j)⁻¹)⟩ := by
       simp only [s, map_sum, map_mul]
       refine Finset.sum_congr rfl fun g _ ↦ ?_
       rw [hσ_f g, hσ_char g⁻¹]
-      have hfpow : (⟨f.1 g, hfL g⟩ : L) = ⟨f.1 (g ^ j), hfL (g ^ j)⟩ :=
+      have hfpow : (⟨f.val g, hfL g⟩ : L) = ⟨f.val (g ^ j), hfL (g ^ j)⟩ :=
         Subtype.ext (hf_zp.apply_pow_of_coprime (Monoid.pow_exponent_eq_one g) hj_cop).symm
       have hinvpow : (g⁻¹) ^ j = (g ^ j)⁻¹ := inv_pow g j
       rw [hfpow]
@@ -282,7 +291,7 @@ finite group $G$, the normalized pairing $\langle \chi_\rho, f \rangle_G$ lies i
 $\mathbb{Q} \subseteq \mathbb{C}$. -/
 theorem characterPairing_ofCharacter_mem_rat_of_isZPowersInvariant
     {G : Type v} [Group G] [Fintype G] {f : ClassFunction ℂ G}
-    (hf_rat : ∀ g : G, f.1 g ∈ Set.range (algebraMap ℚ ℂ))
+    (hf_rat : ∀ g : G, f.val g ∈ Set.range (algebraMap ℚ ℂ))
     (hf_zp : IsZPowersInvariant f)
     {V : Type w} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
     (ρ : Representation ℂ G V) :
@@ -299,7 +308,7 @@ cyclic-subgroup invariant complex class function on a finite group $G$ lies in t
 $\mathbb{Q}$-span of the complex irreducible characters of $G$. -/
 theorem mem_span_rat_irreducibleCharacters_of_isZPowersInvariant
     {G : Type v} [Group G] [Finite G] {f : ClassFunction ℂ G}
-    (hf_rat : ∀ g : G, f.1 g ∈ Set.range (algebraMap ℚ ℂ))
+    (hf_rat : ∀ g : G, f.val g ∈ Set.range (algebraMap ℚ ℂ))
     (hf_zp : IsZPowersInvariant f) :
     f ∈ Submodule.span ℚ
       (Set.range fun i : Fin (Nat.card (ConjClasses G)) ↦
@@ -319,20 +328,20 @@ integer-valued and cyclic-subgroup invariant, then $\sum_{g \in G} f(g)\,\chi_\r
 integer for every finite-dimensional complex representation $\rho$ of $G$. -/
 theorem exists_int_finsum_mul_character_inv_of_isZPowersInvariant
     {G : Type v} [Group G] [Finite G] {f : ClassFunction ℂ G}
-    (hf_int : ∀ g : G, f.1 g ∈ Set.range (algebraMap ℤ ℂ))
+    (hf_int : ∀ g : G, f.val g ∈ Set.range (algebraMap ℤ ℂ))
     (hf_zp : IsZPowersInvariant f)
     {V : Type w} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
     (ρ : Representation ℂ G V) :
-    ∃ z : ℤ, ∑ᶠ g : G, f.1 g * ρ.character g⁻¹ = (z : ℂ) := by
+    ∃ z : ℤ, ∑ᶠ g : G, f.val g * ρ.character g⁻¹ = (z : ℂ) := by
   let _ : Fintype G := Fintype.ofFinite G
-  have hf_rat : ∀ g : G, f.1 g ∈ Set.range (algebraMap ℚ ℂ) := fun g ↦ by
+  have hf_rat : ∀ g : G, f.val g ∈ Set.range (algebraMap ℚ ℂ) := fun g ↦ by
     obtain ⟨z, hz⟩ := hf_int g
     exact ⟨(z : ℚ), by simpa using hz⟩
   obtain ⟨q, hq⟩ :=
     finsum_mul_character_inv_mem_range_algebraMap_rat_of_isZPowersInvariant hf_rat hf_zp ρ
-  have hint_sum : IsIntegral ℤ (∑ᶠ g : G, f.1 g * ρ.character g⁻¹) := by
+  have hint_sum : IsIntegral ℤ (∑ᶠ g : G, f.val g * ρ.character g⁻¹) := by
     rw [finsum_eq_sum_of_fintype]
-    refine IsIntegral.sum (fun g : G ↦ f.1 g * ρ.character g⁻¹) fun g _ ↦ ?_
+    refine IsIntegral.sum (fun g : G ↦ f.val g * ρ.character g⁻¹) fun g _ ↦ ?_
     refine IsIntegral.mul ?_ ?_
     · obtain ⟨z, hz⟩ := hf_int g
       rw [← hz]
@@ -351,7 +360,7 @@ $f \in \mathrm{Cl}_{\mathbb{C}}(G)$ is integer-valued and cyclic-subgroup invari
 $|G|\,\langle \chi_\rho, f \rangle_G \in \mathrm{range}(\mathbb{Z} \to \mathbb{C})$. -/
 theorem card_mul_characterPairing_ofCharacter_mem_int_of_isZPowersInvariant
     {G : Type v} [Group G] [Fintype G] {f : ClassFunction ℂ G}
-    (hf_int : ∀ g : G, f.1 g ∈ Set.range (algebraMap ℤ ℂ))
+    (hf_int : ∀ g : G, f.val g ∈ Set.range (algebraMap ℤ ℂ))
     (hf_zp : IsZPowersInvariant f)
     {V : Type w} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
     (ρ : Representation ℂ G V) :
@@ -368,7 +377,7 @@ $f \in \mathrm{Cl}_{\mathbb{C}}(G)$ is integer-valued and cyclic-subgroup invari
 exists $z \in \mathbb{Z}$ with $|G|\,\langle \chi_\rho, f \rangle_G = z$. -/
 theorem exists_int_card_mul_characterPairing_of_isZPowersInvariant
     {G : Type v} [Group G] [Fintype G] {f : ClassFunction ℂ G}
-    (hf_int : ∀ g : G, f.1 g ∈ Set.range (algebraMap ℤ ℂ))
+    (hf_int : ∀ g : G, f.val g ∈ Set.range (algebraMap ℤ ℂ))
     (hf_zp : IsZPowersInvariant f)
     {V : Type w} [AddCommGroup V] [Module ℂ V] [FiniteDimensional ℂ V]
     (ρ : Representation ℂ G V) :
@@ -399,7 +408,7 @@ theorem orderClassFunc_def (G : Type v) [Group G] :
 /-- Pointwise evaluation of `TauCeti.ClassFunction.orderClassFunc`. -/
 @[simp, grind =]
 theorem orderClassFunc_apply {G : Type v} [Group G] (g : G) :
-    (orderClassFunc G).1 g = (orderOf g : ℂ) :=
+    (orderClassFunc G).val g = (orderOf g : ℂ) :=
   (rfl)
 
 /-- The element-order class function is cyclic-subgroup invariant, since $\mathrm{ord}(x) =
@@ -412,13 +421,13 @@ theorem orderClassFunc_isZPowersInvariant (G : Type v) [Group G] :
 /-- Every value of `TauCeti.ClassFunction.orderClassFunc` lies in $\mathbb{Z} \subseteq
 \mathbb{C}$. -/
 theorem orderClassFunc_mem_range_algebraMap_int (G : Type v) [Group G] (g : G) :
-    (orderClassFunc G).1 g ∈ Set.range (algebraMap ℤ ℂ) :=
+    (orderClassFunc G).val g ∈ Set.range (algebraMap ℤ ℂ) :=
   ⟨(orderOf g : ℤ), by simp⟩
 
 /-- Every value of `TauCeti.ClassFunction.orderClassFunc` lies in $\mathbb{Q} \subseteq
 \mathbb{C}$. -/
 theorem orderClassFunc_mem_range_algebraMap_rat (G : Type v) [Group G] (g : G) :
-    (orderClassFunc G).1 g ∈ Set.range (algebraMap ℚ ℂ) :=
+    (orderClassFunc G).val g ∈ Set.range (algebraMap ℚ ℂ) :=
   ⟨(orderOf g : ℚ), by simp⟩
 
 /-- Positive witness on $D_3$: the non-constant element-order class function on `DihedralGroup 3`
@@ -434,8 +443,8 @@ theorem orderClassFunc_dihedral_three_mem_span_rat :
 /-- The element-order class function on $D_3$ is non-constant, separating the identity from the
 order-$3$ rotation $r_1$. -/
 theorem orderClassFunc_dihedral_three_r_one_ne_one :
-    (orderClassFunc (DihedralGroup 3)).1 (DihedralGroup.r 1) ≠
-      (orderClassFunc (DihedralGroup 3)).1 1 := by
+    (orderClassFunc (DihedralGroup 3)).val (DihedralGroup.r 1) ≠
+      (orderClassFunc (DihedralGroup 3)).val 1 := by
   have hr : orderOf (DihedralGroup.r (1 : ZMod 3)) = 3 := by
     rw [DihedralGroup.orderOf_r_one]
   rw [orderClassFunc_apply, orderClassFunc_apply, hr, orderOf_one]

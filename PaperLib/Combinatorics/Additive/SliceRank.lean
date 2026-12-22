@@ -1,12 +1,14 @@
 module
 
 public import PaperLib.Combinatorics.Additive.CapSet
+public import PaperLib.Combinatorics.Additive.PartitionRank.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Slice Rank of Three-Tensors, Cap-Set Exponents, and Tricolored Sum-Free Upper Bounds
@@ -24,10 +26,12 @@ bound over $\mathbb{F}_p^n$:
    $0 < c_p < 1$, $2 < C_p$, $p^{1 - c_p} = \alpha_p$, and the Chernoff bound
    $M_p(d) \le \alpha_p^d = p^{(1 - c_p) d}$.
 2. **Three-tensor slice rank and semi-diagonal slice-rank bound**:
-   `Matrix3.SliceRankLe K T r` asserts that a three-tensor $T : \alpha \to \beta \to \gamma \to K$
-   decomposes into at most $r$ rank-one slices across the three coordinate splits (bridged to
-   `HasSliceRankLe T r` when $\alpha = \beta = \gamma = I$ via
-   `Matrix3.sliceRankLe_iff_hasSliceRankLe`), and `Matrix3.sliceRank K T` is the minimum such $r$.
+   `Matrix3.SliceRankLe K T r` and `Matrix3.sliceRank K T` specialize
+   `PaperLib.Function.HasSliceRankLe` and `PaperLib.Function.sliceRank` to three-tensors
+   $T : \alpha \to \beta \to \gamma \to K$ (bridged to `_root_.HasSliceRankLe T r` via
+   `Matrix3.sliceRankLe_iff_hasSliceRankLe` and to `PaperLib.Function.HasSliceRankLe` /
+   `PaperLib.Function.sliceRank` on homogeneous `Fin 3 → I` tensors via
+   `Matrix3.sliceRankLe_iff_function_hasSliceRankLe` and `Matrix3.sliceRank_eq_function_sliceRank`).
    Over any field $K$ and linearly ordered finite index type $I$,
    `Matrix3.SliceRankLe.card_le_of_semiDiag` proves that if $T(k, k, k) \neq 0$,
    $T(i, j, k) \neq 0 \implies k \le j$, and $T(i, k, k) \neq 0 \implies i = k$, then $|I| \le r$
@@ -50,11 +54,13 @@ bound over $\mathbb{F}_p^n$:
   `ZMod.rpow_one_sub_capSetExponent`, `ZMod.lowDegMonomialCount_le_alphaCapSet_pow`,
   `ZMod.lowDegMonomialCount_le_rpow`: strict bounds on $\alpha_p, c_p, C_p$ and exponential
   monomial count estimates.
-* `Matrix3.SliceRankLe`, `Matrix3.sliceRankLe_iff_hasSliceRankLe`, `Matrix3.sliceRank`,
-  `Matrix3.SliceRankLe.mono`, `Matrix3.SliceRankLe.card_le_of_semiDiag`,
-  `Matrix3.SliceRankLe.fin_card_le_of_semiDiag`, `Matrix3.sliceRank_eq_of_semiDiag`:
-  three-tensor slice rank, equivalence with `HasSliceRankLe`, and the semi-diagonal slice-rank
-  lemma over an arbitrary field.
+* `Matrix3.SliceRankLe`, `Matrix3.sliceRankLe_iff_hasSliceRankLe`,
+  `Matrix3.sliceRankLe_iff_function_hasSliceRankLe`, `Matrix3.sliceRank`,
+  `Matrix3.sliceRank_eq_function_sliceRank`, `Matrix3.SliceRankLe.mono`,
+  `Matrix3.SliceRankLe.card_le_of_semiDiag`, `Matrix3.SliceRankLe.fin_card_le_of_semiDiag`,
+  `Matrix3.sliceRank_eq_of_semiDiag`: three-tensor slice rank, bridges to
+  `PaperLib.Function.{HasSliceRankLe, sliceRank}` and `_root_.HasSliceRankLe`, and the
+  semi-diagonal slice-rank lemma over an arbitrary field.
 * `ZMod.zeroSumIndicator_sliceRankLe`, `ZMod.card_semiDiag_triples_le_three_mul`,
   `ZMod.card_semiDiag_triples_le_rpow`, `ZMod.card_tricolored_sumFree_le`: slice rank of the
   zero-sum indicator in `Fin n → ZMod p`, semi-diagonal bound, and the Kleinberg–Sawin–Speyer
@@ -62,9 +68,14 @@ bound over $\mathbb{F}_p^n$:
 * `ZMod.lowDegMonomialCount_zero`, `Matrix3.sliceRank_lowerTri_fin`,
   `ZMod.tricolored_sumFree_singleton_zero`, `ZMod.not_exists_tricolored_sumFree_ge_rpow_add`:
   base-case, non-diagonal triangular slice-rank, and exponent-sharpness witnesses.
+
+## References
+
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 
@@ -139,6 +150,7 @@ private lemma nonempty_image_capSetObj (p : ℕ) :
   ⟨capSetObj p (1 / 2), 1 / 2, by constructor <;> norm_num, rfl⟩
 
 /-- Prime cap-set base $\alpha_p = \inf_{0 < x < 1} x^{-(p - 1) / 3} \sum_{j = 0}^{p - 1} x^j$. -/
+@[expose]
 noncomputable def alphaCapSet (p : ℕ) : ℝ :=
   sInf ((fun x : ℝ ↦ x ^ (-((p : ℝ) - 1) / 3) * ∑ j ∈ Finset.range p, x ^ j) '' Set.Ioo 0 1)
 
@@ -150,6 +162,7 @@ theorem alphaCapSet_def (p : ℕ) :
   rfl
 
 /-- Prime cap-set saving exponent $c_p = 1 - \log \alpha_p / \log p$. -/
+@[expose]
 noncomputable def capSetExponent (p : ℕ) : ℝ :=
   1 - Real.log (alphaCapSet p) / Real.log p
 
@@ -159,6 +172,7 @@ theorem capSetExponent_def (p : ℕ) :
   rfl
 
 /-- Fox–Lovász arithmetic triangle removal exponent $C_p = 1 + 1 / c_p$. -/
+@[expose]
 noncomputable def arithmeticRemovalExponent (p : ℕ) : ℝ :=
   1 + 1 / capSetExponent p
 
@@ -169,6 +183,7 @@ theorem arithmeticRemovalExponent_def (p : ℕ) :
 
 /-- Number of low-degree monomials $M_p(d)$ in $\{0, \dots, p - 1\}^d$ of total degree at most
 $(p - 1) d / 3$, written without division as $3 \sum_{i = 1}^d \alpha_i \le (p - 1) d$. -/
+@[expose]
 def lowDegMonomialCount (p d : ℕ) : ℕ :=
   (Finset.univ.filter fun α : Fin d → Fin p ↦
     3 * (∑ i : Fin d, (α i : ℕ)) ≤ (p - 1) * d).card
@@ -411,18 +426,184 @@ end ZMod
 
 namespace Matrix3
 
+private def ThreeModes.{u₁, u₂, u₃} (α : Type u₁) (β : Type u₂) (γ : Type u₃) :
+    Fin 3 → Type (max u₁ u₂ u₃)
+  | 0 => ULift.{max u₂ u₃} α
+  | 1 => ULift.{max u₁ u₃} β
+  | 2 => ULift.{max u₁ u₂} γ
+
+private def toArrayTensor.{u₁, u₂, u₃}
+    {α : Type u₁} {β : Type u₂} {γ : Type u₃} {K : Type*}
+    (T : α → β → γ → K) (x : (i : Fin 3) → ThreeModes α β γ i) : K :=
+  T (x 0).down (x 1).down (x 2).down
+
 /-- A three-tensor `T : α → β → γ → K` over a commutative semiring `K` has *slice rank at most `r`*
-if it decomposes into `r₁ + r₂ + r₃ ≤ r` rank-one slices across the three coordinate splits. -/
+if the corresponding `Fin 3`-indexed array tensor has slice rank at most `r` in
+`PaperLib.Function.HasSliceRankLe` (equivalently, it decomposes into `r₁ + r₂ + r₃ ≤ r`
+rank-one slices across the three coordinate splits). -/
 def SliceRankLe {α β γ : Type*} (K : Type*) [CommSemiring K]
     (T : α → β → γ → K) (r : ℕ) : Prop :=
-  ∃ r₁ r₂ r₃ : ℕ, r₁ + r₂ + r₃ ≤ r ∧
-    ∃ (f₁ : Fin r₁ → α → K) (g₁ : Fin r₁ → β → γ → K)
-      (f₂ : Fin r₂ → β → K) (g₂ : Fin r₂ → α → γ → K)
-      (f₃ : Fin r₃ → γ → K) (g₃ : Fin r₃ → α → β → K),
-      ∀ i j k, T i j k =
-        (∑ a : Fin r₁, f₁ a i * g₁ a j k) +
-        (∑ b : Fin r₂, f₂ b j * g₂ b i k) +
-        (∑ c : Fin r₃, f₃ c k * g₃ c i j)
+  PaperLib.Function.HasSliceRankLe (toArrayTensor T) r
+
+private lemma exists_factor0_of_isModeSlice.{u₁, u₂, u₃}
+    {α : Type u₁} {β : Type u₂} {γ : Type u₃}
+    {K : Type*} [CommSemiring K] {S : ((t : Fin 3) → ThreeModes α β γ t) → K}
+    (h : PaperLib.Function.IsModeSlice 0 S) :
+    ∃ (f : α → K) (g : β → γ → K),
+      ∀ x, S x = f (x 0).down * g (x 1).down (x 2).down := by
+  rcases h with ⟨f, g, hfg⟩
+  refine ⟨fun i ↦ f (ULift.up i), fun j k ↦ g fun t ↦ match t with
+    | ⟨0, ht⟩ => absurd rfl ht
+    | ⟨1, _⟩ => ULift.up j
+    | ⟨2, _⟩ => ULift.up k, fun x ↦ ?_⟩
+  rw [hfg x]
+  congr 1
+  congr 1
+  ext ⟨t, ht⟩
+  fin_cases t
+  · exact absurd rfl ht
+  · rfl
+  · rfl
+
+private lemma exists_factor1_of_isModeSlice.{u₁, u₂, u₃}
+    {α : Type u₁} {β : Type u₂} {γ : Type u₃}
+    {K : Type*} [CommSemiring K] {S : ((t : Fin 3) → ThreeModes α β γ t) → K}
+    (h : PaperLib.Function.IsModeSlice 1 S) :
+    ∃ (f : β → K) (g : α → γ → K),
+      ∀ x, S x = f (x 1).down * g (x 0).down (x 2).down := by
+  rcases h with ⟨f, g, hfg⟩
+  refine ⟨fun j ↦ f (ULift.up j), fun i k ↦ g fun t ↦ match t with
+    | ⟨0, _⟩ => ULift.up i
+    | ⟨1, ht⟩ => absurd rfl ht
+    | ⟨2, _⟩ => ULift.up k, fun x ↦ ?_⟩
+  rw [hfg x]
+  congr 1
+  congr 1
+  ext ⟨t, ht⟩
+  fin_cases t
+  · rfl
+  · exact absurd rfl ht
+  · rfl
+
+private lemma exists_factor2_of_isModeSlice.{u₁, u₂, u₃}
+    {α : Type u₁} {β : Type u₂} {γ : Type u₃}
+    {K : Type*} [CommSemiring K] {S : ((t : Fin 3) → ThreeModes α β γ t) → K}
+    (h : PaperLib.Function.IsModeSlice 2 S) :
+    ∃ (f : γ → K) (g : α → β → K),
+      ∀ x, S x = f (x 2).down * g (x 0).down (x 1).down := by
+  rcases h with ⟨f, g, hfg⟩
+  refine ⟨fun k ↦ f (ULift.up k), fun i j ↦ g fun t ↦ match t with
+    | ⟨0, _⟩ => ULift.up i
+    | ⟨1, _⟩ => ULift.up j
+    | ⟨2, ht⟩ => absurd rfl ht, fun x ↦ ?_⟩
+  rw [hfg x]
+  congr 1
+  congr 1
+  ext ⟨t, ht⟩
+  fin_cases t
+  · rfl
+  · rfl
+  · exact absurd rfl ht
+
+@[grind =]
+theorem sliceRankLe_iff {α β γ : Type*} {K : Type*} [CommSemiring K]
+    {T : α → β → γ → K} {r : ℕ} :
+    SliceRankLe K T r ↔
+      ∃ r₁ r₂ r₃ : ℕ, r₁ + r₂ + r₃ ≤ r ∧
+        ∃ (f₁ : Fin r₁ → α → K) (g₁ : Fin r₁ → β → γ → K)
+          (f₂ : Fin r₂ → β → K) (g₂ : Fin r₂ → α → γ → K)
+          (f₃ : Fin r₃ → γ → K) (g₃ : Fin r₃ → α → β → K),
+          ∀ i j k, T i j k =
+            (∑ a : Fin r₁, f₁ a i * g₁ a j k) +
+            (∑ b : Fin r₂, f₂ b j * g₂ b i k) +
+            (∑ c : Fin r₃, f₃ c k * g₃ c i j) := by
+  classical
+  constructor
+  · rintro ⟨m, S, hm, hS, hsum⟩
+    choose mode hmode using hS
+    let A0 : Finset (Fin m) := Finset.univ.filter fun s ↦ mode s = 0
+    let A1 : Finset (Fin m) := Finset.univ.filter fun s ↦ mode s = 1
+    let A2 : Finset (Fin m) := Finset.univ.filter fun s ↦ mode s = 2
+    have hdisj01 : Disjoint A0 A1 := Finset.disjoint_left.mpr fun s h0 h1 ↦ by
+      have e0 := (Finset.mem_filter.mp h0).2
+      have e1 := (Finset.mem_filter.mp h1).2
+      rw [e0] at e1; revert e1; decide
+    have hdisj012 : Disjoint (A0 ∪ A1) A2 := Finset.disjoint_left.mpr fun s h01 h2 ↦ by
+      have e2 := (Finset.mem_filter.mp h2).2
+      rcases Finset.mem_union.mp h01 with h0 | h1
+      · have e0 := (Finset.mem_filter.mp h0).2; rw [e0] at e2; revert e2; decide
+      · have e1 := (Finset.mem_filter.mp h1).2; rw [e1] at e2; revert e2; decide
+    have huniv : (Finset.univ : Finset (Fin m)) = (A0 ∪ A1) ∪ A2 := by
+      ext s
+      simp only [A0, A1, A2, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
+        true_iff]
+      have hs : mode s = 0 ∨ mode s = 1 ∨ mode s = 2 := by
+        generalize mode s = t
+        fin_cases t <;> simp
+      rcases hs with h | h | h <;> simp [h]
+    have hcard_sum : A0.card + A1.card + A2.card = m := by
+      calc A0.card + A1.card + A2.card
+          = (A0 ∪ A1).card + A2.card := by rw [Finset.card_union_of_disjoint hdisj01]
+        _ = ((A0 ∪ A1) ∪ A2).card := (Finset.card_union_of_disjoint hdisj012).symm
+        _ = (Finset.univ : Finset (Fin m)).card := by rw [← huniv]
+        _ = m := by simp
+    let e0 : Fin A0.card ≃ A0 := (Fintype.equivFinOfCardEq (Fintype.card_coe A0)).symm
+    let e1 : Fin A1.card ≃ A1 := (Fintype.equivFinOfCardEq (Fintype.card_coe A1)).symm
+    let e2 : Fin A2.card ≃ A2 := (Fintype.equivFinOfCardEq (Fintype.card_coe A2)).symm
+    have hex0 : ∀ a : Fin A0.card, ∃ (f : α → K) (g : β → γ → K),
+        ∀ x, S (e0 a).val x = f (x 0).down * g (x 1).down (x 2).down := fun a ↦
+      exists_factor0_of_isModeSlice ((Finset.mem_filter.mp (e0 a).property).2 ▸ hmode (e0 a).val)
+    have hex1 : ∀ b : Fin A1.card, ∃ (f : β → K) (g : α → γ → K),
+        ∀ x, S (e1 b).val x = f (x 1).down * g (x 0).down (x 2).down := fun b ↦
+      exists_factor1_of_isModeSlice ((Finset.mem_filter.mp (e1 b).property).2 ▸ hmode (e1 b).val)
+    have hex2 : ∀ c : Fin A2.card, ∃ (f : γ → K) (g : α → β → K),
+        ∀ x, S (e2 c).val x = f (x 2).down * g (x 0).down (x 1).down := fun c ↦
+      exists_factor2_of_isModeSlice ((Finset.mem_filter.mp (e2 c).property).2 ▸ hmode (e2 c).val)
+    choose f₁ g₁ hfg₁ using hex0
+    choose f₂ g₂ hfg₂ using hex1
+    choose f₃ g₃ hfg₃ using hex2
+    refine ⟨A0.card, A1.card, A2.card, hcard_sum.symm ▸ hm,
+      f₁, g₁, f₂, g₂, f₃, g₃, ?_⟩
+    intro i j k
+    let x : (t : Fin 3) → ThreeModes α β γ t
+      | 0 => ULift.up i
+      | 1 => ULift.up j
+      | 2 => ULift.up k
+    have hx_val : toArrayTensor T x = T i j k := rfl
+    rw [← hx_val, hsum]
+    rw [Finset.sum_apply, Finset.sum_congr huniv (fun _ _ ↦ rfl),
+      Finset.sum_union hdisj012, Finset.sum_union hdisj01]
+    congr 1
+    · congr 1
+      · rw [← Finset.sum_coe_sort A0, ← Equiv.sum_comp e0]
+        exact Finset.sum_congr rfl fun a _ ↦ hfg₁ a x
+      · rw [← Finset.sum_coe_sort A1, ← Equiv.sum_comp e1]
+        exact Finset.sum_congr rfl fun b _ ↦ hfg₂ b x
+    · rw [← Finset.sum_coe_sort A2, ← Equiv.sum_comp e2]
+      exact Finset.sum_congr rfl fun c _ ↦ hfg₃ c x
+  · rintro ⟨r₁, r₂, r₃, hle, f₁, g₁, f₂, g₂, f₃, g₃, hT⟩
+    let S₁ : Fin r₁ → ((t : Fin 3) → ThreeModes α β γ t) → K :=
+      fun a x ↦ f₁ a (x 0).down * g₁ a (x 1).down (x 2).down
+    let S₂ : Fin r₂ → ((t : Fin 3) → ThreeModes α β γ t) → K :=
+      fun b x ↦ f₂ b (x 1).down * g₂ b (x 0).down (x 2).down
+    let S₃ : Fin r₃ → ((t : Fin 3) → ThreeModes α β γ t) → K :=
+      fun c x ↦ f₃ c (x 2).down * g₃ c (x 0).down (x 1).down
+    have hS₁ : ∀ a, PaperLib.Function.IsSlice (S₁ a) := fun a ↦
+      ⟨0, fun u ↦ f₁ a u.down,
+        fun w ↦ g₁ a (w ⟨1, by decide⟩).down (w ⟨2, by decide⟩).down, fun _ ↦ rfl⟩
+    have hS₂ : ∀ b, PaperLib.Function.IsSlice (S₂ b) := fun b ↦
+      ⟨1, fun u ↦ f₂ b u.down,
+        fun w ↦ g₂ b (w ⟨0, by decide⟩).down (w ⟨2, by decide⟩).down, fun _ ↦ rfl⟩
+    have hS₃ : ∀ c, PaperLib.Function.IsSlice (S₃ c) := fun c ↦
+      ⟨2, fun u ↦ f₃ c u.down,
+        fun w ↦ g₃ c (w ⟨0, by decide⟩).down (w ⟨1, by decide⟩).down, fun _ ↦ rfl⟩
+    refine ⟨r₁ + (r₂ + r₃), Fin.addCases S₁ (Fin.addCases S₂ S₃), by omega, ?_, ?_⟩
+    · intro s
+      refine Fin.addCases (fun a ↦ by simpa using hS₁ a)
+        (Fin.addCases (fun b ↦ by simpa using hS₂ b) (fun c ↦ by simpa using hS₃ c)) s
+    · ext x
+      simp only [toArrayTensor, hT, Finset.sum_apply, Fin.sum_univ_add, Fin.addCases_left,
+        Fin.addCases_right, S₁, S₂, S₃, add_assoc]
 
 /-- Definitional unfolding of `Matrix3.SliceRankLe`. -/
 theorem sliceRankLe_def {α β γ : Type*} (K : Type*) [CommSemiring K]
@@ -436,40 +617,45 @@ theorem sliceRankLe_def {α β γ : Type*} (K : Type*) [CommSemiring K]
             (∑ a : Fin r₁, f₁ a i * g₁ a j k) +
             (∑ b : Fin r₂, f₂ b j * g₂ b i k) +
             (∑ c : Fin r₃, f₃ c k * g₃ c i j)) :=
-  rfl
-
-@[simp, grind =]
-theorem sliceRankLe_iff {α β γ : Type*} {K : Type*} [CommSemiring K]
-    {T : α → β → γ → K} {r : ℕ} :
-    SliceRankLe K T r ↔
-      ∃ r₁ r₂ r₃ : ℕ, r₁ + r₂ + r₃ ≤ r ∧
-        ∃ (f₁ : Fin r₁ → α → K) (g₁ : Fin r₁ → β → γ → K)
-          (f₂ : Fin r₂ → β → K) (g₂ : Fin r₂ → α → γ → K)
-          (f₃ : Fin r₃ → γ → K) (g₃ : Fin r₃ → α → β → K),
-          ∀ i j k, T i j k =
-            (∑ a : Fin r₁, f₁ a i * g₁ a j k) +
-            (∑ b : Fin r₂, f₂ b j * g₂ b i k) +
-            (∑ c : Fin r₃, f₃ c k * g₃ c i j) :=
-  Iff.rfl
+  propext sliceRankLe_iff
 
 /-- Equivalence between `Matrix3.SliceRankLe K T r` on a diagonal-type tensor
 `T : I → I → I → K` and `HasSliceRankLe T r`. -/
 theorem sliceRankLe_iff_hasSliceRankLe {I K : Type*} [CommSemiring K]
     (T : I → I → I → K) (r : ℕ) :
     SliceRankLe K T r ↔ HasSliceRankLe T r :=
-  Iff.rfl
+  sliceRankLe_iff
+
+/-- Equivalence between `Matrix3.SliceRankLe K T r` on a homogeneous three-tensor
+`T : I → I → I → K` and
+`PaperLib.Function.HasSliceRankLe (fun x : Fin 3 → I ↦ T (x 0) (x 1) (x 2)) r`. -/
+theorem sliceRankLe_iff_function_hasSliceRankLe {I K : Type*} [CommSemiring K]
+    (T : I → I → I → K) (r : ℕ) :
+    SliceRankLe K T r ↔
+      PaperLib.Function.HasSliceRankLe (fun x : Fin 3 → I ↦ T (x 0) (x 1) (x 2)) r := by
+  constructor
+  · intro h
+    exact PaperLib.Function.HasSliceRankLe.comp h
+      (Y := fun _ : Fin 3 ↦ I) fun j ↦ match j with
+        | 0 => ULift.up
+        | 1 => ULift.up
+        | 2 => ULift.up
+  · intro h
+    exact PaperLib.Function.HasSliceRankLe.comp h
+      (Y := ThreeModes I I I) fun j ↦ match j with
+        | 0 => ULift.down
+        | 1 => ULift.down
+        | 2 => ULift.down
 
 /-- Slice rank bounds are monotone in `r`. -/
 theorem SliceRankLe.mono {α β γ K : Type*} [CommSemiring K] {T : α → β → γ → K} {r s : ℕ}
-    (h : SliceRankLe K T r) (hrs : r ≤ s) : SliceRankLe K T s := by
-  rcases h with ⟨r₁, r₂, r₃, hle, rest⟩
-  exact ⟨r₁, r₂, r₃, hle.trans hrs, rest⟩
+    (h : SliceRankLe K T r) (hrs : r ≤ s) : SliceRankLe K T s :=
+  PaperLib.Function.HasSliceRankLe.mono h hrs
 
 /-- The zero three-tensor has slice rank at most `0`. -/
 theorem sliceRankLe_zero {α β γ : Type*} (K : Type*) [CommSemiring K] :
     SliceRankLe K (0 : α → β → γ → K) 0 :=
-  ⟨0, 0, 0, le_rfl, Fin.elim0, Fin.elim0, Fin.elim0, Fin.elim0, Fin.elim0, Fin.elim0,
-    fun _ _ _ ↦ by simp⟩
+  PaperLib.Function.hasSliceRankLe_zero_iff.mpr rfl
 
 /-- Every three-tensor on a finite first coordinate type `α` has slice rank at most
 `Fintype.card α`. -/
@@ -477,79 +663,68 @@ theorem sliceRankLe_card_left {α β γ : Type*} [Fintype α] (K : Type*) [CommS
     (T : α → β → γ → K) :
     SliceRankLe K T (Fintype.card α) := by
   classical
-  let e : Fin (Fintype.card α) ≃ α := (Fintype.equivFin α).symm
-  refine ⟨Fintype.card α, 0, 0, by omega,
-    (fun a i ↦ if i = e a then 1 else 0),
-    (fun a j k ↦ T (e a) j k),
-    Fin.elim0, Fin.elim0, Fin.elim0, Fin.elim0, fun i j k ↦ ?_⟩
-  simp only [Finset.univ_eq_empty, Finset.sum_empty, add_zero]
-  rw [Finset.sum_eq_single (e.symm i)]
-  · simp
-  · intro a _ ha
-    have hne : i ≠ e a := fun heq ↦ ha (by simpa using congrArg e.symm heq.symm)
-    simp [hne]
-  · intro hmem
-    exact absurd (Finset.mem_univ _) hmem
+  let S : α → ((t : Fin 3) → ThreeModes α β γ t) → K :=
+    fun a x ↦ (if a = (x 0).down then (1 : K) else 0) * T a (x 1).down (x 2).down
+  have hS : ∀ a ∈ (Finset.univ : Finset α),
+      PaperLib.Function.HasSliceRankLe (S a) 1 := fun a _ ↦
+    PaperLib.Function.IsModeSlice.hasSliceRankLe_one (i := (0 : Fin 3))
+      ⟨fun u ↦ if a = u.down then 1 else 0,
+       fun w ↦ T a (w ⟨1, by decide⟩).down (w ⟨2, by decide⟩).down,
+       fun _ ↦ rfl⟩
+  have hsum : toArrayTensor T = ∑ a : α, S a := by
+    ext x
+    simp only [toArrayTensor, S, Finset.sum_apply, ite_mul, one_mul, zero_mul,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  simpa [SliceRankLe, hsum] using PaperLib.Function.hasSliceRankLe_sum Finset.univ hS
 
-/-- The *slice rank* of a three-tensor `T : α → β → γ → K` is the minimum `r : ℕ` for which
-`Matrix3.SliceRankLe K T r` holds. When `α` is finite, `{r | SliceRankLe K T r}` is nonempty via
+/-- The *slice rank* of a three-tensor `T : α → β → γ → K` is the specialization of
+`PaperLib.Function.sliceRank` (equivalently, the minimum `r : ℕ` for which
+`Matrix3.SliceRankLe K T r` holds). When `α` is finite, `{r | SliceRankLe K T r}` is nonempty via
 `Matrix3.sliceRankLe_card_left`. -/
 noncomputable def sliceRank {α β γ : Type*} (K : Type*) [CommSemiring K]
     (T : α → β → γ → K) : ℕ :=
-  sInf {r : ℕ | SliceRankLe K T r}
+  PaperLib.Function.sliceRank (toArrayTensor T)
 
 /-- Definitional unfolding of `Matrix3.sliceRank`. -/
 theorem sliceRank_def {α β γ : Type*} (K : Type*) [CommSemiring K] (T : α → β → γ → K) :
     sliceRank K T = sInf {r : ℕ | SliceRankLe K T r} :=
-  rfl
+  PaperLib.Function.sliceRank_def (toArrayTensor T)
+
+/-- On a homogeneous three-tensor `T : I → I → I → K`, `Matrix3.sliceRank K T` equals
+`PaperLib.Function.sliceRank (fun x : Fin 3 → I ↦ T (x 0) (x 1) (x 2))`. -/
+theorem sliceRank_eq_function_sliceRank {I K : Type*} [CommSemiring K]
+    (T : I → I → I → K) :
+    sliceRank K T =
+      PaperLib.Function.sliceRank (fun x : Fin 3 → I ↦ T (x 0) (x 1) (x 2)) := by
+  simp only [sliceRank_def, PaperLib.Function.sliceRank_def,
+    sliceRankLe_iff_function_hasSliceRankLe]
 
 @[simp, grind =]
 theorem sliceRank_zero {α β γ : Type*} (K : Type*) [CommSemiring K] :
     sliceRank K (0 : α → β → γ → K) = 0 :=
-  Nat.eq_zero_of_le_zero (Nat.sInf_le (sliceRankLe_zero K))
+  PaperLib.Function.sliceRank_zero
 
 /-- When `α` is finite, `T` achieves its slice rank `Matrix3.sliceRank K T`. -/
 theorem sliceRankLe_sliceRank {α β γ : Type*} [Finite α] (K : Type*) [CommSemiring K]
     (T : α → β → γ → K) :
     SliceRankLe K T (sliceRank K T) := by
   let _ := Fintype.ofFinite α
-  have hmem : sInf {r : ℕ | SliceRankLe K T r} ∈ {r : ℕ | SliceRankLe K T r} :=
-    Nat.sInf_mem ⟨Fintype.card α, sliceRankLe_card_left K T⟩
-  exact hmem
+  rw [sliceRank_def]
+  exact Nat.sInf_mem (s := {r : ℕ | SliceRankLe K T r})
+    ⟨Fintype.card α, sliceRankLe_card_left K T⟩
 
 @[simp, grind =]
 theorem sliceRank_le_iff {α β γ : Type*} [Finite α] {K : Type*} [CommSemiring K]
     {T : α → β → γ → K} {r : ℕ} :
     sliceRank K T ≤ r ↔ SliceRankLe K T r :=
-  ⟨fun h ↦ (sliceRankLe_sliceRank K T).mono h, fun h ↦ Nat.sInf_le h⟩
+  ⟨fun h ↦ (sliceRankLe_sliceRank K T).mono h,
+   fun h ↦ by rw [sliceRank_def]; exact Nat.sInf_le h⟩
 
 /-- When `α` is finite, `Matrix3.sliceRank K T ≤ Fintype.card α`. -/
 theorem sliceRank_le_card_left {α β γ : Type*} [Fintype α] (K : Type*) [CommSemiring K]
     (T : α → β → γ → K) :
     sliceRank K T ≤ Fintype.card α :=
   sliceRank_le_iff.mpr (sliceRankLe_card_left K T)
-
-private lemma matrix_rank_add_le {I K : Type*} [Field K] [Fintype I]
-    (A B : Matrix I I K) : (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
-  have hle : LinearMap.range (A.mulVecLin + B.mulVecLin) ≤
-      LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin := by
-    rintro _ ⟨v, rfl⟩
-    exact Submodule.add_mem_sup ⟨v, rfl⟩ ⟨v, rfl⟩
-  have hsup := Submodule.finrank_sup_add_finrank_inf_eq
-    (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
-  have hmono := Submodule.finrank_mono hle
-  omega
-
-private lemma matrix_rank_sum_le {I K α : Type*} [Field K] [Fintype I]
-    (s : Finset α) (F : α → Matrix I I K) :
-    (∑ a ∈ s, F a).rank ≤ ∑ a ∈ s, (F a).rank := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact (matrix_rank_add_le (F a) (∑ b ∈ s, F b)).trans (Nat.add_le_add_left ih _)
 
 private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintype I]
     [DecidableEq K] (V : Submodule K (I → K)) :
@@ -568,7 +743,7 @@ private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintyp
   by_contra hlt
   push Not at hlt
   let ρ : V →ₗ[K] ({i // i ∈ S} → K) :=
-    { toFun := fun v s ↦ v.1 s.1
+    { toFun := fun v s ↦ v.val s.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hker_pos : 0 < Module.finrank K (LinearMap.ker ρ) := by
@@ -579,8 +754,8 @@ private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintyp
     omega
   have hker_ne : LinearMap.ker ρ ≠ ⊥ := fun hbot ↦ by rw [hbot, finrank_bot] at hker_pos; omega
   obtain ⟨v, hv_ker, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hker_ne
-  have hv_zero_on_S : ∀ i ∈ S, v.1 i = 0 := fun i hi ↦ congrFun hv_ker ⟨i, hi⟩
-  obtain ⟨i₀, hi₀⟩ : ∃ i₀ : I, v.1 i₀ ≠ 0 := by
+  have hv_zero_on_S : ∀ i ∈ S, v.val i = 0 := fun i hi ↦ congrFun hv_ker ⟨i, hi⟩
+  obtain ⟨i₀, hi₀⟩ : ∃ i₀ : I, v.val i₀ ≠ 0 := by
     by_contra hall
     push Not at hall
     exact hv_ne (Subtype.ext (funext hall))
@@ -588,7 +763,7 @@ private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintyp
   have hu_i₀ : u i₀ = 0 := by
     by_contra hne
     exact hi₀_notMem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne⟩)
-  let S' : Finset I := Finset.univ.filter fun i : I ↦ (u + v.1) i ≠ 0
+  let S' : Finset I := Finset.univ.filter fun i : I ↦ (u + v.val) i ≠ 0
   have hsub : S ⊂ S' := by
     rw [Finset.ssubset_iff_of_subset]
     · refine ⟨i₀, ?_, hi₀_notMem⟩
@@ -599,7 +774,7 @@ private lemma exists_mem_support_card_ge_finrank {I K : Type*} [Field K] [Fintyp
         hv_zero_on_S i hi, add_zero]
       exact (Finset.mem_filter.mp hi).2
   have hcard_lt : S.card < S'.card := Finset.card_lt_card hsub
-  have hcard_le : S'.card ≤ S.card := hu_card.symm ▸ hu_max (u + v.1) (V.add_mem huV v.2)
+  have hcard_le : S'.card ≤ S.card := hu_card.symm ▸ hu_max (u + v.val) (V.add_mem huV v.property)
   omega
 
 /-- **Semi-Diagonal Slice-Rank Bound**: over any field `K` and linearly ordered finite index type
@@ -613,6 +788,7 @@ theorem SliceRankLe.card_le_of_semiDiag {I K : Type*} [Field K] [Fintype I] [Lin
     (hr : SliceRankLe K T r) :
     Fintype.card I ≤ r := by
   classical
+  rw [sliceRankLe_iff] at hr
   rcases hr with ⟨r₁, r₂, r₃, hsum, f₁, g₁, f₂, g₂, f₃, g₃, hT⟩
   let Φ : (I → K) →ₗ[K] (Fin r₁ → K) :=
     { toFun := fun u a ↦ ∑ i : I, u i * f₁ a i
@@ -633,22 +809,22 @@ theorem SliceRankLe.card_le_of_semiDiag {I K : Type*} [Field K] [Fintype I] [Lin
     intro j k hjk
     simp only [MS, Matrix.submatrix_apply, M, Matrix.of_apply]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hT0 : T i j.1 k.1 = 0 := by
+    have hT0 : T i j.val k.val = 0 := by
       by_contra hne
-      exact not_le_of_gt (Subtype.coe_lt_coe.mpr hjk) (htri i j.1 k.1 hne)
+      exact not_le_of_gt (Subtype.coe_lt_coe.mpr hjk) (htri i j.val k.val hne)
     rw [hT0, mul_zero]
   have hMS_diag : ∀ k : {i // i ∈ S}, MS.diag k ≠ 0 := by
     intro k
     simp only [Matrix.diag_apply, MS, Matrix.submatrix_apply, M, Matrix.of_apply]
-    have hsum_single : ∑ i : I, u i * T i k.1 k.1 = u k.1 * T k.1 k.1 k.1 := by
-      refine Finset.sum_eq_single k.1 (fun i _ hik ↦ ?_)
-        (fun hk ↦ absurd (Finset.mem_univ k.1) hk)
-      have hT0 : T i k.1 k.1 = 0 := by
+    have hsum_single : ∑ i : I, u i * T i k.val k.val = u k.val * T k.val k.val k.val := by
+      refine Finset.sum_eq_single k.val (fun i _ hik ↦ ?_)
+        (fun hk ↦ absurd (Finset.mem_univ k.val) hk)
+      have hT0 : T i k.val k.val = 0 := by
         by_contra hne
-        exact hik (hcol i k.1 hne)
+        exact hik (hcol i k.val hne)
       rw [hT0, mul_zero]
     rw [hsum_single]
-    exact mul_ne_zero (Finset.mem_filter.mp k.2).2 (hdiag k.1)
+    exact mul_ne_zero (Finset.mem_filter.mp k.property).2 (hdiag k.val)
   have hMS_rank : MS.rank = S.card := by
     have hmul := Matrix.rank_mul_eq_right_of_isLowerTriangular MS
       (1 : Matrix {i // i ∈ S} {i // i ∈ S} K) hMS_tri hMS_diag
@@ -691,11 +867,11 @@ theorem SliceRankLe.card_le_of_semiDiag {I K : Type*} [Field K] [Fintype I] [Lin
     rw [h1, zero_add, h2, h3]
   have hM_rank_le : M.rank ≤ r₂ + r₃ := by
     rw [hM_decomp]
-    refine (matrix_rank_add_le _ _).trans (Nat.add_le_add ?_ ?_)
-    · exact (matrix_rank_sum_le _ _).trans <|
-        (Finset.sum_le_sum fun _ _ ↦ Matrix.rank_vecMulVec_le _ _).trans_eq (by simp)
-    · exact (matrix_rank_sum_le _ _).trans <|
-        (Finset.sum_le_sum fun _ _ ↦ Matrix.rank_vecMulVec_le _ _).trans_eq (by simp)
+    refine (Matrix.rank_add_le _ _).trans (Nat.add_le_add ?_ ?_)
+    · exact (Cardinal.toNat_le_toNat (Matrix.cRank_sum_vecMulVec_le _ _ _)
+        Cardinal.natCast_lt_aleph0).trans_eq (by simp)
+    · exact (Cardinal.toNat_le_toNat (Matrix.cRank_sum_vecMulVec_le _ _ _)
+        Cardinal.natCast_lt_aleph0).trans_eq (by simp)
   change Module.finrank K (LinearMap.ker Φ) ≤ S.card at hfinrank_le_S
   omega
 
@@ -894,21 +1070,22 @@ theorem zeroSumIndicator_sliceRankLe {α β γ : Type*} {p n : ℕ} (hp : 1 ≤ 
       (_ : ∀ φ ∈ S, pr φ ∈ Mlow) (v : Fin n → ZMod p) (rem : (Fin n → WordIdx p) → ZMod p),
       ∑ φ ∈ S, mon (pr φ) v * rem φ =
         ∑ a : Fin (lowDegMonomialCount p n),
-          mon (eM a).1 v * ∑ φ ∈ S.filter (fun φ ↦ pr φ = (eM a).1), rem φ := by
+          mon (eM a).val v * ∑ φ ∈ S.filter (fun φ ↦ pr φ = (eM a).val), rem φ := by
     intro S pr hpr v rem
     rw [← Finset.sum_fiberwise_of_maps_to hpr, ← Finset.sum_coe_sort Mlow, ← Equiv.sum_comp eM]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun φ hφ ↦ by rw [(Finset.mem_filter.mp hφ).2]
+  rw [Matrix3.sliceRankLe_iff]
   refine ⟨lowDegMonomialCount p n, lowDegMonomialCount p n, lowDegMonomialCount p n, by omega,
-    (fun a i ↦ mon (eM a).1 (x i)),
-    (fun a j k ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).1),
+    (fun a i ↦ mon (eM a).val (x i)),
+    (fun a j k ↦ ∑ φ ∈ Ω₁.filter (fun φ ↦ proj₁ φ = (eM a).val),
       cProd φ * mon (proj₂ φ) (y j) * mon (proj₃ φ) (z k)),
-    (fun b j ↦ mon (eM b).1 (y j)),
-    (fun b i k ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).1),
+    (fun b j ↦ mon (eM b).val (y j)),
+    (fun b i k ↦ ∑ φ ∈ Ω₂.filter (fun φ ↦ proj₂ φ = (eM b).val),
       cProd φ * mon (proj₁ φ) (x i) * mon (proj₃ φ) (z k)),
-    (fun c k ↦ mon (eM c).1 (z k)),
-    (fun c i j ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).1),
+    (fun c k ↦ mon (eM c).val (z k)),
+    (fun c i j ↦ ∑ φ ∈ Ω₃.filter (fun φ ↦ proj₃ φ = (eM c).val),
       cProd φ * mon (proj₁ φ) (x i) * mon (proj₂ φ) (y j)), ?_⟩
   intro i j k
   dsimp only

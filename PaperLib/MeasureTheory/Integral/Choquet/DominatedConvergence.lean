@@ -43,6 +43,11 @@ We establish:
   `MeasureTheory.isChoquetIntegrable_of_dominated_tendsto`,
   `MeasureTheory.tendsto_choquetIntegral_of_dominated`: vanishing along decreasing sets and
   dominated convergence for monotone and subadditive capacities.
+
+## References
+
+* Youcef Askoura, *The Dunford-Choquet integral*, arXiv:2606.15170 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -444,27 +449,28 @@ theorem tendsto_choquetIntegral_of_dominated (hν : SetCapacity.IsMonotone ν)
     isChoquetIntegrable_of_dominated_tendsto hν hsub hmeas htend hg hle
   have hseq_int : ∀ n, IsChoquetIntegrable ν (h_seq n) := fun n ↦
     IsChoquetIntegrable.of_abs_le hν hsub (hmeas n) hg (hle n)
-  let u : ℕ → Ω → ℝ := fun n ω ↦ ⨆ k : {k : ℕ // n ≤ k}, h_seq k.1 ω
-  let l : ℕ → Ω → ℝ := fun n ω ↦ ⨅ k : {k : ℕ // n ≤ k}, h_seq k.1 ω
-  have hu_bdd : ∀ n ω, BddAbove (Set.range fun k : {k : ℕ // n ≤ k} ↦ h_seq k.1 ω) :=
-    fun _ ω ↦ ⟨g ω, by rintro _ ⟨k, rfl⟩; exact (abs_le.mp (hle k.1 ω)).2⟩
-  have hl_bdd : ∀ n ω, BddBelow (Set.range fun k : {k : ℕ // n ≤ k} ↦ h_seq k.1 ω) :=
-    fun _ ω ↦ ⟨-g ω, by rintro _ ⟨k, rfl⟩; exact (abs_le.mp (hle k.1 ω)).1⟩
-  have hu_meas : ∀ n, Measurable (u n) := fun n ↦ Measurable.iSup fun k ↦ hmeas k.1
-  have hl_meas : ∀ n, Measurable (l n) := fun n ↦ Measurable.iInf fun k ↦ hmeas k.1
+  let u : ℕ → Ω → ℝ := fun n ω ↦ ⨆ k : {k : ℕ // n ≤ k}, h_seq k.val ω
+  let l : ℕ → Ω → ℝ := fun n ω ↦ ⨅ k : {k : ℕ // n ≤ k}, h_seq k.val ω
+  have hu_bdd : ∀ n ω, BddAbove (Set.range fun k : {k : ℕ // n ≤ k} ↦ h_seq k.val ω) :=
+    fun _ ω ↦ ⟨g ω, by rintro _ ⟨k, rfl⟩; exact (abs_le.mp (hle k.val ω)).2⟩
+  have hl_bdd : ∀ n ω, BddBelow (Set.range fun k : {k : ℕ // n ≤ k} ↦ h_seq k.val ω) :=
+    fun _ ω ↦ ⟨-g ω, by rintro _ ⟨k, rfl⟩; exact (abs_le.mp (hle k.val ω)).1⟩
+  have hu_meas : ∀ n, Measurable (u n) := fun n ↦ Measurable.iSup fun k ↦ hmeas k.val
+  have hl_meas : ∀ n, Measurable (l n) := fun n ↦ Measurable.iInf fun k ↦ hmeas k.val
+  have : ∀ n : ℕ, Nonempty {k : ℕ // n ≤ k} := fun n ↦ ⟨⟨n, le_rfl⟩⟩
   have hu_anti : ∀ ω, Antitone (fun n ↦ u n ω) := fun ω _ _ hmn ↦
-    ciSup_le fun k ↦ le_ciSup (hu_bdd _ ω) ⟨k.1, hmn.trans k.2⟩
+    ciSup_le fun k ↦ le_ciSup (hu_bdd _ ω) ⟨k.val, hmn.trans k.property⟩
   have hl_mono : ∀ ω, Monotone (fun n ↦ l n ω) := fun ω _ _ hmn ↦
-    le_ciInf fun k ↦ ciInf_le (hl_bdd _ ω) ⟨k.1, hmn.trans k.2⟩
+    le_ciInf fun k ↦ ciInf_le (hl_bdd _ ω) ⟨k.val, hmn.trans k.property⟩
   have h_le_u : ∀ n ω, h_seq n ω ≤ u n ω := fun n ω ↦
     le_ciSup (hu_bdd n ω) ⟨n, le_rfl⟩
   have hl_le : ∀ n ω, l n ω ≤ h_seq n ω := fun n ω ↦
     ciInf_le (hl_bdd n ω) ⟨n, le_rfl⟩
   have hu_abs : ∀ n ω, |u n ω| ≤ g ω := fun n ω ↦ abs_le.mpr
     ⟨((abs_le.mp (hle n ω)).1).trans (h_le_u n ω),
-      ciSup_le fun k ↦ (abs_le.mp (hle k.1 ω)).2⟩
+      ciSup_le fun k ↦ (abs_le.mp (hle k.val ω)).2⟩
   have hl_abs : ∀ n ω, |l n ω| ≤ g ω := fun n ω ↦ abs_le.mpr
-    ⟨le_ciInf fun k ↦ (abs_le.mp (hle k.1 ω)).1,
+    ⟨le_ciInf fun k ↦ (abs_le.mp (hle k.val ω)).1,
       (hl_le n ω).trans (abs_le.mp (hle n ω)).2⟩
   have hu_int : ∀ n, IsChoquetIntegrable ν (u n) := fun n ↦
     IsChoquetIntegrable.of_abs_le hν hsub (hu_meas n) hg (hu_abs n)
@@ -479,7 +485,7 @@ theorem tendsto_choquetIntegral_of_dominated (hν : SetCapacity.IsMonotone ν)
       linarith [h_le_u n ω]
     have hup : u n ω ≤ h ω + ε / 2 := ciSup_le fun k ↦ by
       have h1 := (abs_sub_lt_iff.mp
-        (by simpa only [Real.dist_eq] using hN k.1 (hn.trans k.2))).1
+        (by simpa only [Real.dist_eq] using hN k.val (hn.trans k.property))).1
       linarith
     rw [Real.dist_eq, abs_sub_lt_iff]; constructor <;> linarith
   have hl_tend : ∀ ω, Tendsto (fun n ↦ l n ω) atTop (𝓝 (h ω)) := fun ω ↦ by
@@ -488,7 +494,7 @@ theorem tendsto_choquetIntegral_of_dominated (hν : SetCapacity.IsMonotone ν)
     refine ⟨N, fun n hn ↦ ?_⟩
     have hlow : h ω - ε / 2 ≤ l n ω := le_ciInf fun k ↦ by
       have h1 := (abs_sub_lt_iff.mp
-        (by simpa only [Real.dist_eq] using hN k.1 (hn.trans k.2))).2
+        (by simpa only [Real.dist_eq] using hN k.val (hn.trans k.property))).2
       linarith
     have hup : l n ω < h ω + ε / 2 := by
       have h1 := (abs_sub_lt_iff.mp (by simpa only [Real.dist_eq] using hN n hn)).1

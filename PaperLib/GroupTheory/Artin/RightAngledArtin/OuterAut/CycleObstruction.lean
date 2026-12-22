@@ -56,35 +56,33 @@ private lemma toFinsuppInt_eq_zero_of_notMem_support {Γ : SimpleGraph V}
   | cons s W ih =>
     have hs : s.1 ≠ v := hne s List.mem_cons_self
     rw [evalSyllableWord_cons, map_mul, map_zpow, toAdd_mul, toAdd_zpow,
-      SimpleGraph.toFinsuppInt_raagGen, toAdd_ofAdd, Finsupp.add_apply, Finsupp.smul_apply,
+      SimpleGraph.toFinsuppInt_raagGen, toAdd_ofAdd, add_apply, smul_apply,
       Finsupp.single_eq_of_ne hs.symm, smul_zero, zero_add]
     exact ih fun t ht ↦ hne t (List.mem_cons_of_mem s ht)
 
 private lemma toFinsuppInt_retractHom_apply {Γ : SimpleGraph V} (U : Set V)
     (g : Γ.RightAngledArtinGroup) (u : U) :
-    ((Γ.induce U).toFinsuppInt (retractHom Γ U g)).toAdd u = (Γ.toFinsuppInt g).toAdd u.1 := by
+    ((Γ.induce U).toFinsuppInt (retractHom Γ U g)).toAdd u = (Γ.toFinsuppInt g).toAdd u.val := by
   let φ₁ : Γ.RightAngledArtinGroup →* Multiplicative ℤ :=
     { toFun := fun x ↦ Multiplicative.ofAdd (((Γ.induce U).toFinsuppInt (retractHom Γ U x)).toAdd u)
       map_one' := by simp
       map_mul' := fun _ _ ↦ by simp }
   let φ₂ : Γ.RightAngledArtinGroup →* Multiplicative ℤ :=
-    { toFun := fun x ↦ Multiplicative.ofAdd ((Γ.toFinsuppInt x).toAdd u.1)
+    { toFun := fun x ↦ Multiplicative.ofAdd ((Γ.toFinsuppInt x).toAdd u.val)
       map_one' := by simp
       map_mul' := fun _ _ ↦ by simp }
   have hφ : φ₁ = φ₂ := Γ.raag_hom_ext fun w ↦ by
     classical
     apply Multiplicative.toAdd.injective
     change (((Γ.induce U).toFinsuppInt (retractHom Γ U (Γ.raagGen w))).toAdd u) =
-      (Γ.toFinsuppInt (Γ.raagGen w)).toAdd u.1
+      (Γ.toFinsuppInt (Γ.raagGen w)).toAdd u.val
     by_cases hw : w ∈ U
     · rw [retractHom_raagGen_of_mem Γ U hw, SimpleGraph.toFinsuppInt_raagGen,
         SimpleGraph.toFinsuppInt_raagGen, toAdd_ofAdd, toAdd_ofAdd,
         Finsupp.single_apply, Finsupp.single_apply]
-      by_cases hwu : w = u.1
-      · simp [hwu]
-      · simp [hwu, show (⟨w, hw⟩ : U) ≠ u from fun h ↦ hwu (congrArg Subtype.val h)]
+      simp [Subtype.ext_iff]
     · rw [retractHom_raagGen_of_notMem Γ U hw, SimpleGraph.toFinsuppInt_raagGen]
-      simp [show w ≠ u.1 from fun h ↦ hw (h ▸ u.2)]
+      simp [show w ≠ u.val from fun h ↦ hw (h ▸ u.property)]
   exact congrArg Multiplicative.toAdd (DFunLike.congr_fun hφ g)
 
 private lemma toFinsuppInt_pureSymmetricAut {Γ : SimpleGraph V}
@@ -119,7 +117,7 @@ private lemma eq_raagGen_zpow_of_support_subset_singleton {Γ : SimpleGraph V} {
   · exact ⟨0, by simp⟩
   · have hsv : s.1 = v := Set.mem_singleton_iff.mp <| hsub <|
       (mem_support_evalSyllableWord_of_isReducedSyllableWord hW).mpr ⟨s, List.mem_cons_self, rfl⟩
-    exact ⟨s.2.1, by simp [hsv]⟩
+    exact ⟨s.2.val, by simp [hsv]⟩
   · exfalso
     have hsv : s.1 = v := Set.mem_singleton_iff.mp <| hsub <|
       (mem_support_evalSyllableWord_of_isReducedSyllableWord hW).mpr ⟨s, List.mem_cons_self, rfl⟩
@@ -128,7 +126,7 @@ private lemma eq_raagGen_zpow_of_support_subset_singleton {Γ : SimpleGraph V} {
         ⟨t, List.mem_cons_of_mem s List.mem_cons_self, rfl⟩
     obtain ⟨k, hk0, hk1, _⟩ := (isReducedSyllableWord_iff.mp hW)
       ⟨0, by simp⟩ ⟨1, by simp⟩ (Fin.mk_lt_mk.mpr (by decide)) (by simp [hsv, htv])
-    change 0 < k.1 at hk0; change k.1 < 1 at hk1; omega
+    change 0 < k.val at hk0; change k.val < 1 at hk1; omega
 
 private lemma toFinsuppInt_injective_of_eq_top {Γ : SimpleGraph V} (hΓ : Γ = ⊤) :
     Function.Injective Γ.toFinsuppInt := by
@@ -146,20 +144,20 @@ section ConjExpFunctional
 variable {V : Type*}
 
 private def conjExp (Γ : SimpleGraph V) (v : V) (ψ : pureSymmetricAutSubgroup Γ) (u : V) : ℤ :=
-  (Γ.toFinsuppInt (Classical.choose (ψ.2 u))).toAdd v
+  (Γ.toFinsuppInt (Classical.choose (ψ.property u))).toAdd v
 
 private lemma conjExp_eq_of_conj {Γ : SimpleGraph V} {v u : V} (hu : u ∉ closedStar Γ v)
     {ψ : pureSymmetricAutSubgroup Γ} {g : Γ.RightAngledArtinGroup}
-    (hg : ψ.1 (Γ.raagGen u) = g * Γ.raagGen u * g⁻¹) :
+    (hg : ψ.val (Γ.raagGen u) = g * Γ.raagGen u * g⁻¹) :
     conjExp Γ v ψ u = (Γ.toFinsuppInt g).toAdd v := by
-  set g₀ := Classical.choose (ψ.2 u)
-  have hcomm := commute_of_conj_eq ((Classical.choose_spec (ψ.2 u)).symm.trans hg)
+  set g₀ := Classical.choose (ψ.property u)
+  have hcomm := commute_of_conj_eq ((Classical.choose_spec (ψ.property u)).symm.trans hg)
   have hv_not : v ∉ support (g⁻¹ * g₀) := fun hv ↦ by
     rcases Set.mem_insert_iff.mp (commute_raagGen_right_iff.mp hcomm hv) with rfl | huv
     · exact hu (self_mem_closedStar Γ v)
     · exact hu (mem_closedStar_iff.mpr (Or.inr huv.symm))
   have hzero := toFinsuppInt_eq_zero_of_notMem_support hv_not
-  simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, Finsupp.add_apply, Finsupp.neg_apply] at hzero
+  simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, add_apply, neg_apply] at hzero
   change (Γ.toFinsuppInt g₀).toAdd v = (Γ.toFinsuppInt g).toAdd v
   omega
 
@@ -170,13 +168,13 @@ private lemma conjExp_one {Γ : SimpleGraph V} {v u : V} (hu : u ∉ closedStar 
 private lemma conjExp_mul {Γ : SimpleGraph V} {v u : V} (hu : u ∉ closedStar Γ v)
     (ψ₁ ψ₂ : pureSymmetricAutSubgroup Γ) :
     conjExp Γ v (ψ₁ * ψ₂) u = conjExp Γ v ψ₁ u + conjExp Γ v ψ₂ u := by
-  obtain ⟨g₁, hg₁⟩ := ψ₁.2 u
-  obtain ⟨g₂, hg₂⟩ := ψ₂.2 u
-  have h12 : (ψ₁ * ψ₂).1 (Γ.raagGen u) = (ψ₁.1 g₂ * g₁) * Γ.raagGen u * (ψ₁.1 g₂ * g₁)⁻¹ := by
-    change ψ₁.1 (ψ₂.1 (Γ.raagGen u)) = _
+  obtain ⟨g₁, hg₁⟩ := ψ₁.property u
+  obtain ⟨g₂, hg₂⟩ := ψ₂.property u
+  have h12 : (ψ₁ * ψ₂).val (Γ.raagGen u) = (ψ₁.val g₂ * g₁) * Γ.raagGen u * (ψ₁.val g₂ * g₁)⁻¹ := by
+    change ψ₁.val (ψ₂.val (Γ.raagGen u)) = _
     rw [hg₂, map_mul, map_mul, map_inv, hg₁]; simp only [mul_inv_rev, mul_assoc]
   rw [conjExp_eq_of_conj hu h12, conjExp_eq_of_conj hu hg₁, conjExp_eq_of_conj hu hg₂,
-    map_mul, toAdd_mul, Finsupp.add_apply, toFinsuppInt_pureSymmetricAut ψ₁.2 g₂]
+    map_mul, toAdd_mul, add_apply, toFinsuppInt_pureSymmetricAut ψ₁.property g₂]
   omega
 
 private lemma conjExp_conj_mul {Γ : SimpleGraph V} {v u : V} (hu : u ∉ closedStar Γ v)
@@ -189,8 +187,8 @@ private lemma conjExp_eq_of_adj {Γ : SimpleGraph V} {v u₁ u₂ : V}
     (hu₁ : u₁ ∉ closedStar Γ v) (hu₂ : u₂ ∉ closedStar Γ v) (hadj : Γ.Adj u₁ u₂)
     (ψ : pureSymmetricAutSubgroup Γ) :
     conjExp Γ v ψ u₁ = conjExp Γ v ψ u₂ := by
-  obtain ⟨g₁, hg₁⟩ := ψ.2 u₁
-  obtain ⟨g₂, hg₂⟩ := ψ.2 u₂
+  obtain ⟨g₁, hg₁⟩ := ψ.property u₁
+  obtain ⟨g₂, hg₂⟩ := ψ.property u₂
   let U : Set V := {v, u₁, u₂}
   let Δ := Γ.induce U
   let v' : U := ⟨v, by simp [U]⟩
@@ -199,7 +197,7 @@ private lemma conjExp_eq_of_adj {Γ : SimpleGraph V} {v u₁ u₂ : V}
   let ρ := retractHom Γ U
   let x : Δ.RightAngledArtinGroup := ρ (g₂⁻¹ * g₁)
   have hcomm12 : Commute (g₁ * Γ.raagGen u₁ * g₁⁻¹) (g₂ * Γ.raagGen u₂ * g₂⁻¹) := by
-    rw [← hg₁, ← hg₂]; exact (Γ.commute_raagGen_of_adj hadj).map ψ.1.toMonoidHom
+    rw [← hg₁, ← hg₂]; exact (Γ.commute_raagGen_of_adj hadj).map ψ.val.toMonoidHom
   have hcomm_conj : Commute ((g₂⁻¹ * g₁) * Γ.raagGen u₁ * (g₂⁻¹ * g₁)⁻¹) (Γ.raagGen u₂) := by
     simpa [mul_assoc, mul_inv_rev] using hcomm12.conj g₂⁻¹
   have hcomm_Δ : Commute (x * Δ.raagGen u₁' * x⁻¹) (Δ.raagGen u₂') := by
@@ -239,7 +237,7 @@ private lemma conjExp_eq_of_adj {Γ : SimpleGraph V} {v u₁ u₂ : V}
       toAdd_ofAdd, add_neg_cancel_comm]
     by_cases h : u₁'' = a
     · subst h; simp [u₁'']
-    · simp [h, show u₁' ≠ a.1 from fun heq ↦ h (Subtype.ext heq)]
+    · simp [h, show u₁' ≠ a.val from fun heq ↦ h (Subtype.ext heq)]
   have hfix : x * Δ.raagGen u₁' * x⁻¹ = Δ.raagGen u₁' := by rw [← hy, hy_eq, induceHom_raagGen]
   have hcomm_x : Commute x (Δ.raagGen u₁') := by
     rw [Commute, SemiconjBy]
@@ -253,15 +251,16 @@ private lemma conjExp_eq_of_adj {Γ : SimpleGraph V} {v u₁ u₂ : V}
   have hzero := toFinsuppInt_eq_zero_of_notMem_support hv'_not
   rw [show x = retractHom Γ U (g₂⁻¹ * g₁) from rfl, toFinsuppInt_retractHom_apply] at hzero
   dsimp only [v'] at hzero
-  simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, Finsupp.add_apply, Finsupp.neg_apply] at hzero
+  simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, add_apply, neg_apply] at hzero
   rw [conjExp_eq_of_conj hu₁ hg₁, conjExp_eq_of_conj hu₂ hg₂]; omega
 
 private lemma conjExp_eq_of_walk {Γ : SimpleGraph V} {v : V} {a b : ((closedStar Γ v)ᶜ : Set V)}
     (w : (deletedStar Γ v).Walk a b) (ψ : pureSymmetricAutSubgroup Γ) :
-    conjExp Γ v ψ a.1 = conjExp Γ v ψ b.1 := by
+    conjExp Γ v ψ a.val = conjExp Γ v ψ b.val := by
   induction w with
   | nil => rfl
-  | @cons a b _ hab _ ih => exact (conjExp_eq_of_adj a.2 b.2 (deletedStar_adj.mp hab) ψ).trans ih
+  | @cons a b _ hab _ ih => exact (conjExp_eq_of_adj a.property b.property
+      (deletedStar_adj.mp hab) ψ).trans ih
 
 private lemma conjExp_eq_of_mem_deletedStarComponentSet {Γ : SimpleGraph V} {v : V}
     {C : (deletedStar Γ v).ConnectedComponent} {u₁ u₂ : V}
@@ -274,8 +273,8 @@ private lemma conjExp_eq_of_mem_deletedStarComponentSet {Γ : SimpleGraph V} {v 
 private lemma conjExp_sub_eq_of_outAutMk_eq {Γ : SimpleGraph V} {v a b : V}
     (ha : a ∉ closedStar Γ v) (hb : b ∉ closedStar Γ v)
     {ψ₁ ψ₂ : pureSymmetricAutSubgroup Γ}
-    (heq : MulAut.outAutMk Γ.RightAngledArtinGroup ψ₁.1 =
-      MulAut.outAutMk Γ.RightAngledArtinGroup ψ₂.1) :
+    (heq : MulAut.outAutMk Γ.RightAngledArtinGroup ψ₁.val =
+      MulAut.outAutMk Γ.RightAngledArtinGroup ψ₂.val) :
     conjExp Γ v ψ₁ b - conjExp Γ v ψ₁ a = conjExp Γ v ψ₂ b - conjExp Γ v ψ₂ a := by
   obtain ⟨y, hy⟩ := MulAut.outAutMk_eq_iff.mp heq
   have hψ₂ : ψ₂ = ⟨MulAut.conj y, innerAut_le_pureSymmetricAutSubgroup Γ ⟨y, rfl⟩⟩ * ψ₁ :=
@@ -287,31 +286,33 @@ private def conjExpDiff (Γ : SimpleGraph V) (v : V)
     pureSymmetricOuterSubgroup Γ →* Multiplicative ℤ where
   toFun z :=
     Multiplicative.ofAdd
-      (conjExp Γ v ⟨Classical.choose z.2, (Classical.choose_spec z.2).1⟩
+      (conjExp Γ v ⟨Classical.choose z.property, (Classical.choose_spec z.property).1⟩
           (Classical.choose (deletedStarComponentSet_nonempty Γ v B)) -
-        conjExp Γ v ⟨Classical.choose z.2, (Classical.choose_spec z.2).1⟩
+        conjExp Γ v ⟨Classical.choose z.property, (Classical.choose_spec z.property).1⟩
           (Classical.choose (deletedStarComponentSet_nonempty Γ v A)))
   map_one' := by
     apply Multiplicative.toAdd.injective; simp only [toAdd_ofAdd, toAdd_one]
     have ha := (Classical.choose_spec (deletedStarComponentSet_nonempty Γ v A)).1
     have hb := (Classical.choose_spec (deletedStarComponentSet_nonempty Γ v B)).1
     have h1 : MulAut.outAutMk Γ.RightAngledArtinGroup
-        (Classical.choose (1 : pureSymmetricOuterSubgroup Γ).2) =
-        MulAut.outAutMk Γ.RightAngledArtinGroup (1 : pureSymmetricAutSubgroup Γ).1 := by
-      simpa using (Classical.choose_spec (1 : pureSymmetricOuterSubgroup Γ).2).2
+        (Classical.choose (1 : pureSymmetricOuterSubgroup Γ).property) =
+        MulAut.outAutMk Γ.RightAngledArtinGroup (1 : pureSymmetricAutSubgroup Γ).val := by
+      simpa using (Classical.choose_spec (1 : pureSymmetricOuterSubgroup Γ).property).2
     rw [conjExp_sub_eq_of_outAutMk_eq ha hb h1, conjExp_one hb, conjExp_one ha, sub_self]
   map_mul' z₁ z₂ := by
     apply Multiplicative.toAdd.injective; simp only [toAdd_ofAdd, toAdd_mul]
     have ha := (Classical.choose_spec (deletedStarComponentSet_nonempty Γ v A)).1
     have hb := (Classical.choose_spec (deletedStarComponentSet_nonempty Γ v B)).1
-    let ψ₁ : pureSymmetricAutSubgroup Γ := ⟨Classical.choose z₁.2, (Classical.choose_spec z₁.2).1⟩
-    let ψ₂ : pureSymmetricAutSubgroup Γ := ⟨Classical.choose z₂.2, (Classical.choose_spec z₂.2).1⟩
+    let ψ₁ : pureSymmetricAutSubgroup Γ :=
+        ⟨Classical.choose z₁.property, (Classical.choose_spec z₁.property).1⟩
+    let ψ₂ : pureSymmetricAutSubgroup Γ :=
+        ⟨Classical.choose z₂.property, (Classical.choose_spec z₂.property).1⟩
     let ψ₁₂ : pureSymmetricAutSubgroup Γ :=
-      ⟨Classical.choose (z₁ * z₂).2, (Classical.choose_spec (z₁ * z₂).2).1⟩
-    have heq : MulAut.outAutMk Γ.RightAngledArtinGroup ψ₁₂.1 =
-        MulAut.outAutMk Γ.RightAngledArtinGroup (ψ₁ * ψ₂).1 := by
-      rw [Subgroup.coe_mul, map_mul, (Classical.choose_spec z₁.2).2,
-        (Classical.choose_spec z₂.2).2, (Classical.choose_spec (z₁ * z₂).2).2]; rfl
+      ⟨Classical.choose (z₁ * z₂).property, (Classical.choose_spec (z₁ * z₂).property).1⟩
+    have heq : MulAut.outAutMk Γ.RightAngledArtinGroup ψ₁₂.val =
+        MulAut.outAutMk Γ.RightAngledArtinGroup (ψ₁ * ψ₂).val := by
+      rw [Subgroup.coe_mul, map_mul, (Classical.choose_spec z₁.property).2,
+        (Classical.choose_spec z₂.property).2, (Classical.choose_spec (z₁ * z₂).property).2]; rfl
     change conjExp Γ v ψ₁₂ _ - conjExp Γ v ψ₁₂ _ =
       (conjExp Γ v ψ₁ _ - conjExp Γ v ψ₁ _) + (conjExp Γ v ψ₂ _ - conjExp Γ v ψ₂ _)
     rw [conjExp_sub_eq_of_outAutMk_eq ha hb heq, conjExp_mul hb, conjExp_mul ha]; omega
@@ -342,7 +343,7 @@ private lemma toAdd_conjExpDiff_mk {Γ : SimpleGraph V} {v : V}
 private lemma toAdd_conjExpDiff_symm {Γ : SimpleGraph V} {v : V}
     (A B : (deletedStar Γ v).ConnectedComponent) (z : pureSymmetricOuterSubgroup Γ) :
     (conjExpDiff Γ v B A z).toAdd = -(conjExpDiff Γ v A B z).toAdd := by
-  obtain ⟨ψ, hψ, hψz⟩ := z.2
+  obtain ⟨ψ, hψ, hψz⟩ := z.property
   have hz : z = ⟨MulAut.outAutMk Γ.RightAngledArtinGroup ψ,
       outAutMk_mem_pureSymmetricOuterSubgroup_iff.mpr hψ⟩ := Subtype.ext hψz.symm
   obtain ⟨a, ha⟩ := deletedStarComponentSet_nonempty Γ v A
@@ -364,7 +365,7 @@ private lemma conjExpDiff_eq_zero_of_commute_partialConj {Γ : SimpleGraph V} {v
     (hcomm : Commute z ⟨MulAut.outAutMk Γ.RightAngledArtinGroup (partialConj Γ w C),
       outAutMk_partialConj_mem_pureSymmetricOuterSubgroup Γ w C⟩) :
     (conjExpDiff Γ v A B z).toAdd = 0 := by
-  obtain ⟨ψ₀, hψ₀, hψ₀z⟩ := z.2
+  obtain ⟨ψ₀, hψ₀, hψ₀z⟩ := z.property
   obtain ⟨g_v, hgv⟩ := hψ₀ v
   let ψ : MulAut Γ.RightAngledArtinGroup := MulAut.conj g_v⁻¹ * ψ₀
   have hψ : ψ ∈ pureSymmetricAutSubgroup Γ :=
@@ -372,7 +373,7 @@ private lemma conjExpDiff_eq_zero_of_commute_partialConj {Γ : SimpleGraph V} {v
       (innerAut_le_pureSymmetricAutSubgroup Γ ⟨g_v⁻¹, rfl⟩) hψ₀
   have hψz : z = ⟨MulAut.outAutMk Γ.RightAngledArtinGroup ψ,
       outAutMk_mem_pureSymmetricOuterSubgroup_iff.mpr hψ⟩ := Subtype.ext (by
-    change z.1 = MulAut.outAutMk Γ.RightAngledArtinGroup (MulAut.conj g_v⁻¹ * ψ₀)
+    change z.val = MulAut.outAutMk Γ.RightAngledArtinGroup (MulAut.conj g_v⁻¹ * ψ₀)
     rw [map_mul, MulAut.outAutMk_conj, one_mul, hψ₀z])
   have hψv : ψ (Γ.raagGen v) = Γ.raagGen v := by
     change g_v⁻¹ * ψ₀ (Γ.raagGen v) * (g_v⁻¹)⁻¹ = Γ.raagGen v; rw [hgv]; simp [mul_assoc]
@@ -490,7 +491,7 @@ private lemma conjExpDiff_eq_zero_of_commute_partialConj {Γ : SimpleGraph V} {v
   rw [show (ρ g_u)⁻¹ * ρ g_w = retractHom Γ U (g_u⁻¹ * g_w) by simp [ρ, map_mul, map_inv],
     toFinsuppInt_retractHom_apply] at hzero
   dsimp only [v'] at hzero
-  simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, Finsupp.add_apply, Finsupp.neg_apply] at hzero
+  simp only [map_mul, map_inv, toAdd_mul, toAdd_inv, add_apply, neg_apply] at hzero
   rw [hψz, toAdd_conjExpDiff_mk hψ huA hw, conjExp_eq_of_conj hw.1 hgw,
     conjExp_eq_of_conj huA.1 hgu]
   omega
@@ -671,10 +672,10 @@ private def cyclePartialConjHom (Γ : SimpleGraph V) (v : V) {k : ℕ}
 
 private lemma coe_cyclePartialConjHom_ofAdd (Γ : SimpleGraph V) (v : V) {k : ℕ}
     (A : Fin k → (deletedStar Γ v).ConnectedComponent) (c : Fin k → ℤ) :
-    (cyclePartialConjHom Γ v A (Multiplicative.ofAdd c)).1 =
+    (cyclePartialConjHom Γ v A (Multiplicative.ofAdd c)).val =
       MulAut.outAutMk Γ.RightAngledArtinGroup
         ((List.finRange k).map fun s ↦ partialConj Γ v (A s) ^ c s).prod := by
-  change (((List.finRange k).map fun s ↦ cyclePGen Γ v A s ^ c s).prod).1 = _
+  change (((List.finRange k).map fun s ↦ cyclePGen Γ v A s ^ c s).prod).val = _
   rw [map_list_prod, List.map_map]
   suffices h : ∀ L : List (Fin k),
       (((L.map fun s ↦ cyclePGen Γ v A s ^ c s).prod) : MulAut.OutAut Γ.RightAngledArtinGroup) =
@@ -728,7 +729,7 @@ private lemma toAdd_conjExpDiff_cyclePartialConjHom {Γ : SimpleGraph V} {v : V}
 private lemma sum_conjExpDiff_cycle_eq_zero {Γ : SimpleGraph V} {v : V} {k : ℕ} [NeZero k]
     (A : Fin k → (deletedStar Γ v).ConnectedComponent) (z : pureSymmetricOuterSubgroup Γ) :
     ∑ r : Fin k, (conjExpDiff Γ v (A r) (A (r + 1)) z).toAdd = 0 := by
-  obtain ⟨ψ, hψ, hψz⟩ := z.2
+  obtain ⟨ψ, hψ, hψz⟩ := z.property
   let a : Fin k → V := fun s ↦ Classical.choose (deletedStarComponentSet_nonempty Γ v (A s))
   have ha := fun s ↦ Classical.choose_spec (deletedStarComponentSet_nonempty Γ v (A s))
   have hterm : ∀ r : Fin k, (conjExpDiff Γ v (A r) (A (r + 1)) z).toAdd =
@@ -756,10 +757,10 @@ private lemma exists_edge_witness_of_adj {Γ : SimpleGraph V} {v : V} {k : ℕ}
         ⟨MulAut.outAutMk _ (partialConj Γ w C),
           outAutMk_partialConj_mem_pureSymmetricOuterSubgroup Γ w C⟩ := fun i₁ i₂ w hw C hC c heq ↦
     Subtype.ext (by
-      change (cyclePartialConjHom Γ v A (Multiplicative.ofAdd c)).1 *
+      change (cyclePartialConjHom Γ v A (Multiplicative.ofAdd c)).val *
           MulAut.outAutMk _ (partialConj Γ w C) =
         MulAut.outAutMk _ (partialConj Γ w C) *
-          (cyclePartialConjHom Γ v A (Multiplicative.ofAdd c)).1
+          (cyclePartialConjHom Γ v A (Multiplicative.ofAdd c)).val
       rw [coe_cyclePartialConjHom_ofAdd Γ v A c, ← map_mul, ← map_mul,
         (commute_partialConj_list_prod_of_eq hA hw hC c heq).eq])
   rcases (supportGraph_adj.mp hadj).2 with ⟨w, hw, C, hC⟩ | ⟨w, hw, C, hC⟩
@@ -820,37 +821,41 @@ private lemma false_of_cycle_data {G : Type*} [Group G] {W : Type*} [Finite W]
   obtain ⟨h₀, d, u, c, _, hM_eq, hcent⟩ := exists_simultaneous_block_decomp Λ M_Λ hM_Λ_comm
   let z : Fin d → G := fun i ↦ e.symm (h₀ * u i * h₀⁻¹)
   let c' : M →* Multiplicative (Fin d → ℤ) :=
-    { toFun := fun x ↦ c ⟨e x.1, Subgroup.mem_map_of_mem e.toMonoidHom x.2⟩
+    { toFun := fun x ↦ c ⟨e x.val, Subgroup.mem_map_of_mem e.toMonoidHom x.property⟩
       map_one' := by
-        have h1 : (⟨e (1 : M).1, Subgroup.mem_map_of_mem e.toMonoidHom (1 : M).2⟩ : M_Λ) = 1 :=
+        have h1 : (⟨e (1 : M).val, Subgroup.mem_map_of_mem e.toMonoidHom
+            (1 : M).property⟩ : M_Λ) = 1 :=
           Subtype.ext (map_one e)
         rw [h1, map_one]
       map_mul' := fun x y ↦ by
-        have hmul : (⟨e (x * y).1, Subgroup.mem_map_of_mem e.toMonoidHom (x * y).2⟩ : M_Λ) =
-            ⟨e x.1, Subgroup.mem_map_of_mem e.toMonoidHom x.2⟩ *
-              ⟨e y.1, Subgroup.mem_map_of_mem e.toMonoidHom y.2⟩ := Subtype.ext (map_mul e x.1 y.1)
+        have hmul : (⟨e (x * y).val, Subgroup.mem_map_of_mem e.toMonoidHom
+            (x * y).property⟩ : M_Λ) =
+            ⟨e x.val, Subgroup.mem_map_of_mem e.toMonoidHom x.property⟩ *
+              ⟨e y.val, Subgroup.mem_map_of_mem e.toMonoidHom y.property⟩ :=
+                  Subtype.ext (map_mul e x.val y.val)
         rw [hmul, map_mul] }
-  have hx_decomp : ∀ x : M, x.1 = ((List.finRange d).map fun i ↦ z i ^ (c' x).toAdd i).prod := by
+  have hx_decomp : ∀ x : M, x.val = ((List.finRange d).map fun i ↦ z i ^ (c' x).toAdd i).prod := by
     intro x
     have hxΛ := congrArg (fun t ↦ h₀ * t * h₀⁻¹)
-      (hM_eq ⟨e x.1, Subgroup.mem_map_of_mem e.toMonoidHom x.2⟩)
-    have hlhs : h₀ * (h₀⁻¹ * e x.1 * h₀) * h₀⁻¹ = e x.1 := by simp [mul_assoc]
+      (hM_eq ⟨e x.val, Subgroup.mem_map_of_mem e.toMonoidHom x.property⟩)
+    have hlhs : h₀ * (h₀⁻¹ * e x.val * h₀) * h₀⁻¹ = e x.val := by simp [mul_assoc]
     rw [hlhs] at hxΛ
-    have heq : e x.1 = ((List.finRange d).map fun i ↦ (h₀ * u i * h₀⁻¹) ^ (c' x).toAdd i).prod := by
+    have heq : e x.val =
+        ((List.finRange d).map fun i ↦ (h₀ * u i * h₀⁻¹) ^ (c' x).toAdd i).prod := by
       rw [hxΛ]
       change (MulAut.conj h₀) ((List.finRange d).map fun i ↦ u i ^ (c' x).toAdd i).prod = _
       rw [map_list_prod, List.map_map]
       exact congrArg List.prod (List.map_congr_left fun i _ ↦ by simp [map_zpow, MulAut.conj_apply])
-    rw [← e.symm_apply_apply x.1, heq, map_list_prod, List.map_map]
+    rw [← e.symm_apply_apply x.val, heq, map_list_prod, List.map_map]
     exact congrArg List.prod (List.map_congr_left fun i _ ↦ by simp [z, map_zpow])
   have hcomm_iff : ∀ (x : M) (w : G),
-      Commute x.1 w ↔ ∀ i : Fin d, (c' x).toAdd i ≠ 0 → Commute (z i) w := fun x w ↦ by
-    have h1 : Commute x.1 w ↔ Commute (h₀⁻¹ * e x.1 * h₀) (h₀⁻¹ * e w * h₀) :=
+      Commute x.val w ↔ ∀ i : Fin d, (c' x).toAdd i ≠ 0 → Commute (z i) w := fun x w ↦ by
+    have h1 : Commute x.val w ↔ Commute (h₀⁻¹ * e x.val * h₀) (h₀⁻¹ * e w * h₀) :=
       ⟨fun h ↦ by simpa [mul_assoc] using (h.map e.toMonoidHom).conj h₀⁻¹,
        fun h ↦ by
-         have h' : Commute (e x.1) (e w) := by simpa [mul_assoc] using h.conj h₀
+         have h' : Commute (e x.val) (e w) := by simpa [mul_assoc] using h.conj h₀
          simpa using h'.map e.symm.toMonoidHom⟩
-    rw [h1, hcent ⟨e x.1, Subgroup.mem_map_of_mem e.toMonoidHom x.2⟩ (h₀⁻¹ * e w * h₀)]
+    rw [h1, hcent ⟨e x.val, Subgroup.mem_map_of_mem e.toMonoidHom x.property⟩ (h₀⁻¹ * e w * h₀)]
     refine forall_congr' fun i ↦ imp_congr_right fun _ ↦
       ⟨fun h ↦ by
         have h' : Commute (h₀ * u i * h₀⁻¹) (e w) := by simpa [mul_assoc] using h.conj h₀
@@ -866,9 +871,10 @@ private lemma false_of_cycle_data {G : Type*} [Group G] {W : Type*} [Finite W]
       exact hi hsum_i
     obtain ⟨r₂, hr20, hi2⟩ := hex_r2
     have hvanish : ∀ r : Fin k, (χ r (z i)).toAdd ≠ 0 →
-        ∀ x : M, (χ r x.1).toAdd = 0 → (c' x).toAdd i = 0 := fun r hir x hχx ↦ by
+        ∀ x : M, (χ r x.val).toAdd = 0 → (c' x).toAdd i = 0 := fun r hir x hχx ↦ by
       by_contra hcx
-      exact hir (hEdge_fwd r (z i) ((hcomm_iff x (hEdge r)).mp (hEdge_bwd r x.1 x.2 hχx) i hcx))
+      exact hir (hEdge_fwd r (z i) ((hcomm_iff x (hEdge r)).mp
+          (hEdge_bwd r x.val x.property hχx) i hcx))
     intro s
     by_cases hs1 : s = 0 ∨ s = 1
     · by_cases hs2 : s = r₂ ∨ s = r₂ + 1
@@ -894,8 +900,8 @@ private lemma false_of_cycle_data {G : Type*} [Group G] {W : Type*} [Finite W]
     · push Not at hs1
       exact hvanish 0 hi ⟨p s, hp_mem s⟩ (by rw [hχ_p]; simp [hs1.1, hs1.2])
   let x₀ : M := ⟨p 1, hp_mem 1⟩
-  have h1 : (χ 0 x₀.1).toAdd = 1 := by rw [show x₀.1 = p 1 from rfl, hχ_p]; simp [h1_ne]
-  have h0 : (χ 0 x₀.1).toAdd = 0 := by
+  have h1 : (χ 0 x₀.val).toAdd = 1 := by rw [show x₀.val = p 1 from rfl, hχ_p]; simp [h1_ne]
+  have h0 : (χ 0 x₀.val).toAdd = 0 := by
     rw [hx_decomp x₀, list_prod_toAdd_eq_sum]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     by_cases hi : (χ 0 (z i)).toAdd = 0
@@ -918,22 +924,22 @@ theorem isAcyclic_supportGraph_of_raag_equiv {V W : Type*} [Finite W]
   set k : ℕ := p.length
   have hk : 3 ≤ k := hp.isCircuit.three_le_length
   have : NeZero k := ⟨by omega⟩
-  let A : Fin k → (deletedStar Γ v).ConnectedComponent := fun r ↦ p.getVert (r.1 + 1)
+  let A : Fin k → (deletedStar Γ v).ConnectedComponent := fun r ↦ p.getVert (r.val + 1)
   have hA_inj : Function.Injective A := fun r₁ r₂ heq ↦ by
     have hnodup := List.nodup_iff_injective_getElem.mp hp.support_nodup
     have hlen : p.support.tail.length = k := by simp [k]
-    have hget : ∀ r : Fin k, p.support.tail[r.1]'(by omega) = A r := fun r ↦ by
+    have hget : ∀ r : Fin k, p.support.tail[r.val]'(by omega) = A r := fun r ↦ by
       rw [List.getElem_tail, ← p.getVert_eq_support_getElem (by omega)]
-    have hfin : (⟨r₁.1, by omega⟩ : Fin p.support.tail.length) = ⟨r₂.1, by omega⟩ :=
+    have hfin : (⟨r₁.val, by omega⟩ : Fin p.support.tail.length) = ⟨r₂.val, by omega⟩ :=
       hnodup (by dsimp only; rw [hget r₁, hget r₂]; exact heq)
     exact Fin.ext (by simpa using congrArg Fin.val hfin)
   have hA_adj : ∀ r : Fin k, (supportGraph Γ v).Adj (A r) (A (r + 1)) := fun r ↦ by
-    have hval : (r + 1 : Fin k).1 = (r.1 + 1) % k := by
+    have hval : (r + 1 : Fin k).val = (r.val + 1) % k := by
       simp [Fin.val_add, Nat.mod_eq_of_lt (by omega : 1 < k)]
     dsimp only [A]; rw [hval]
-    by_cases hr : r.1 + 1 < k
+    by_cases hr : r.val + 1 < k
     · rw [Nat.mod_eq_of_lt hr]; exact p.adj_getVert_succ hr
-    · have hrk : r.1 + 1 = k := by omega
+    · have hrk : r.val + 1 = k := by omega
       rw [hrk, Nat.mod_self, zero_add, p.getVert_length]
       have h0 := p.adj_getVert_succ (by omega : 0 < p.length)
       rwa [p.getVert_zero] at h0

@@ -41,6 +41,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   1999. DOI: `10.1007/978-1-4757-6568-7`.
 - F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland,
   1977. DOI: `10.1016/s0924-6509(08)x7030-8`.
+* Huck Bennett, Minki Hhan, Zihan Li, Noah Stephens-Davidowitz, *Lattices with Large Kissing
+  Number from Local Density*, arXiv:2610.14380 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

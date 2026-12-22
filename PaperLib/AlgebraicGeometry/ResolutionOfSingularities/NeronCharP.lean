@@ -14,7 +14,8 @@ import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.NeronKunz
 import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.NeronMacLane
 import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.NeronPowerSeries
 import TauCeti.RingTheory.AdicCompletion.LocalRing
-import TauCeti.RingTheory.MvPowerSeries.Evaluation
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.Basic
+import TauCeti.RingTheory.MvPowerSeries.Evaluation.IdealBounds
 
 /-!
 # Characteristic `p` Case II Completion and Full Néron–Popescu Assembly
@@ -72,7 +73,7 @@ private lemma exists_pMonomial_repr_of_mem_subring_closure_pow_union
     (f : ι → B) {b : B}
     (hb : b ∈ Subring.closure (Set.range (fun z : B ↦ z ^ p) ∪ Set.range f)) :
     ∃ (I : Finset ι) (c : (I → Fin p) → B),
-      b = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.1 ^ (α i).1 := by
+      b = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.val ^ (α i).val := by
   have hp : p.Prime := Fact.out
   have hneg_pow (x : B) : (-x) ^ p = -(x ^ p) := by
     have h0 : (x + -x) ^ p = x ^ p + (-x) ^ p := add_pow_char x (-x) p
@@ -80,45 +81,45 @@ private lemma exists_pMonomial_repr_of_mem_subring_closure_pow_union
     exact eq_neg_of_add_eq_zero_right h0.symm
   have hweaken : ∀ {I₁ I₂ : Finset ι} (_ : I₁ ⊆ I₂) (c : (I₁ → Fin p) → B),
       ∃ c' : (I₂ → Fin p) → B,
-        (∑ α : I₁ → Fin p, (c α) ^ p * ∏ i : I₁, f i.1 ^ (α i).1) =
-        ∑ α : I₂ → Fin p, (c' α) ^ p * ∏ i : I₂, f i.1 ^ (α i).1 := by
+        (∑ α : I₁ → Fin p, (c α) ^ p * ∏ i : I₁, f i.val ^ (α i).val) =
+        ∑ α : I₂ → Fin p, (c' α) ^ p * ∏ i : I₂, f i.val ^ (α i).val := by
     intro I₁ I₂ hsub c
     let ext0 : (I₁ → Fin p) → (I₂ → Fin p) :=
-      fun α i ↦ if hi : i.1 ∈ I₁ then α ⟨i.1, hi⟩ else ⟨0, hp.pos⟩
-    let res : (I₂ → Fin p) → (I₁ → Fin p) := fun α i ↦ α ⟨i.1, hsub i.2⟩
+      fun α i ↦ if hi : i.val ∈ I₁ then α ⟨i.val, hi⟩ else ⟨0, hp.pos⟩
+    let res : (I₂ → Fin p) → (I₁ → Fin p) := fun α i ↦ α ⟨i.val, hsub i.property⟩
     let c' : (I₂ → Fin p) → B :=
-      fun α ↦ if ∀ i : I₂, i.1 ∉ I₁ → (α i).1 = 0 then c (res α) else 0
+      fun α ↦ if ∀ i : I₂, i.val ∉ I₁ → (α i).val = 0 then c (res α) else 0
     refine ⟨c', ?_⟩
     have hext_inj : Function.Injective ext0 := fun α₁ α₂ h ↦ funext fun i ↦ by
-      have hi := congrFun h ⟨i.1, hsub i.2⟩
-      simpa only [ext0, i.2, ↓reduceDIte] using hi
+      have hi := congrFun h ⟨i.val, hsub i.property⟩
+      simpa only [ext0, i.property, ↓reduceDIte] using hi
     symm
     rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image ext0))]
     · rw [Finset.sum_image (fun _ _ _ _ h ↦ hext_inj h)]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
       have hc'_eq : c' (ext0 α) = c α := by
-        have hzero : ∀ i : I₂, i.1 ∉ I₁ → (ext0 α i).1 = 0 := fun i hi ↦ by simp [ext0, hi]
-        have hres : res (ext0 α) = α := funext fun i ↦ by simp [res, ext0, i.2]
+        have hzero : ∀ i : I₂, i.val ∉ I₁ → (ext0 α i).val = 0 := fun i hi ↦ by simp [ext0, hi]
+        have hres : res (ext0 α) = α := funext fun i ↦ by simp [res, ext0, i.property]
         dsimp only [c']
         split_ifs
         exact congrArg c hres
-      have hprod_eq : ∏ i : I₂, f i.1 ^ (ext0 α i).1 = ∏ i : I₁, f i.1 ^ (α i).1 := by
+      have hprod_eq : ∏ i : I₂, f i.val ^ (ext0 α i).val = ∏ i : I₁, f i.val ^ (α i).val := by
         rw [← Finset.prod_subset (Finset.subset_univ
-          (Finset.univ.image (fun i : I₁ ↦ (⟨i.1, hsub i.2⟩ : I₂))))]
-        · rw [Finset.prod_image (f := fun i : I₂ ↦ f i.1 ^ (ext0 α i).1)
-            (g := fun i : I₁ ↦ (⟨i.1, hsub i.2⟩ : I₂))
+          (Finset.univ.image (fun i : I₁ ↦ (⟨i.val, hsub i.property⟩ : I₂))))]
+        · rw [Finset.prod_image (f := fun i : I₂ ↦ f i.val ^ (ext0 α i).val)
+            (g := fun i : I₁ ↦ (⟨i.val, hsub i.property⟩ : I₂))
             (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : I₂ → ι) h))]
-          refine Finset.prod_congr rfl fun i _ ↦ by simp [ext0, i.2]
+          refine Finset.prod_congr rfl fun i _ ↦ by simp [ext0, i.property]
         · intro i _ hi_not
-          have hnot : i.1 ∉ I₁ := fun h ↦ hi_not
-            (Finset.mem_image.mpr ⟨⟨i.1, h⟩, Finset.mem_univ _, rfl⟩)
+          have hnot : i.val ∉ I₁ := fun h ↦ hi_not
+            (Finset.mem_image.mpr ⟨⟨i.val, h⟩, Finset.mem_univ _, rfl⟩)
           simp [ext0, hnot]
       rw [hc'_eq, hprod_eq]
     · intro α _ hα_not
-      have hnot : ¬ ∀ i : I₂, i.1 ∉ I₁ → (α i).1 = 0 := by
+      have hnot : ¬ ∀ i : I₂, i.val ∉ I₁ → (α i).val = 0 := by
         intro hall
         refine hα_not (Finset.mem_image.mpr ⟨res α, Finset.mem_univ _, funext fun i ↦ ?_⟩)
-        by_cases hi : i.1 ∈ I₁
+        by_cases hi : i.val ∈ I₁
         · simp [ext0, res, hi]
         · exact Fin.ext (by simp [ext0, hi, hall i hi])
       dsimp only [c']
@@ -126,31 +127,31 @@ private lemma exists_pMonomial_repr_of_mem_subring_closure_pow_union
       rw [zero_pow hp.ne_zero, zero_mul]
   let P (y : B) : Prop :=
     ∃ (I : Finset ι) (c : (I → Fin p) → B),
-      y = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.1 ^ (α i).1
+      y = ∑ α : I → Fin p, (c α) ^ p * ∏ i : I, f i.val ^ (α i).val
   refine Subring.closure_induction (p := fun y _ ↦ P y) ?_ ?_ ?_ ?_ ?_ ?_ hb
   · rintro y (⟨z, rfl⟩ | ⟨i₀, rfl⟩)
     · refine ⟨∅, fun _ ↦ z, ?_⟩
       have : Unique (↥(∅ : Finset ι) → Fin p) :=
-        ⟨⟨fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩,
-          fun α ↦ funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+        ⟨⟨fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩,
+          fun α ↦ funext fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩
       rw [Fintype.sum_unique]
       simp
-    · refine ⟨{i₀}, fun α ↦ if (α ⟨i₀, Finset.mem_singleton_self i₀⟩).1 = 1 then 1 else 0, ?_⟩
+    · refine ⟨{i₀}, fun α ↦ if (α ⟨i₀, Finset.mem_singleton_self i₀⟩).val = 1 then 1 else 0, ?_⟩
       let α₁ : ↥({i₀} : Finset ι) → Fin p := fun _ ↦ ⟨1, hp.one_lt⟩
       rw [Finset.sum_eq_single α₁]
       · rw [Finset.prod_eq_single ⟨i₀, Finset.mem_singleton_self i₀⟩]
         · simp [α₁]
         · intro i _ hne
-          exact absurd (Subtype.ext (Finset.mem_singleton.mp i.2)) hne
+          exact absurd (Subtype.ext (Finset.mem_singleton.mp i.property)) hne
         · intro h
           exact absurd (Finset.mem_univ _) h
       · intro α _ hne
-        have hne1 : (α ⟨i₀, Finset.mem_singleton_self i₀⟩).1 ≠ 1 := by
+        have hne1 : (α ⟨i₀, Finset.mem_singleton_self i₀⟩).val ≠ 1 := by
           intro h1
           apply hne
           funext i
           have hi : i = ⟨i₀, Finset.mem_singleton_self i₀⟩ :=
-            Subtype.ext (Finset.mem_singleton.mp i.2)
+            Subtype.ext (Finset.mem_singleton.mp i.property)
           rw [hi]
           exact Fin.ext h1
         simp [hne1, zero_pow hp.ne_zero]
@@ -160,8 +161,8 @@ private lemma exists_pMonomial_repr_of_mem_subring_closure_pow_union
     simp [zero_pow hp.ne_zero]
   · refine ⟨∅, fun _ ↦ 1, ?_⟩
     have : Unique (↥(∅ : Finset ι) → Fin p) :=
-      ⟨⟨fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩,
-        fun α ↦ funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+      ⟨⟨fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩,
+        fun α ↦ funext fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩
     rw [Fintype.sum_unique]
     simp
   · rintro x y _ _ ⟨I₁, c₁, rfl⟩ ⟨I₂, c₂, rfl⟩
@@ -180,35 +181,35 @@ private lemma exists_pMonomial_repr_of_mem_subring_closure_pow_union
     obtain ⟨c₁', hc₁'⟩ := hweaken (Finset.subset_union_left (s₂ := I₂)) c₁
     obtain ⟨c₂', hc₂'⟩ := hweaken (Finset.subset_union_right (s₁ := I₁)) c₂
     let I := I₁ ∪ I₂
-    let q (α β : I → Fin p) (i : I) : ℕ := ((α i).1 + (β i).1) / p
+    let q (α β : I → Fin p) (i : I) : ℕ := ((α i).val + (β i).val) / p
     let r (α β : I → Fin p) : I → Fin p :=
-      fun i ↦ ⟨((α i).1 + (β i).1) % p, Nat.mod_lt _ hp.pos⟩
+      fun i ↦ ⟨((α i).val + (β i).val) % p, Nat.mod_lt _ hp.pos⟩
     let c₃ (γ : I → Fin p) : B :=
       ∑ z ∈ Finset.univ.filter (fun z : (I → Fin p) × (I → Fin p) ↦ r z.1 z.2 = γ),
-        c₁' z.1 * c₂' z.2 * ∏ i : I, f i.1 ^ q z.1 z.2 i
+        c₁' z.1 * c₂' z.2 * ∏ i : I, f i.val ^ q z.1 z.2 i
     refine ⟨I, c₃, ?_⟩
     rw [hc₁', hc₂', Finset.sum_mul_sum, ← Fintype.sum_prod_type']
     have hterm : ∀ z : (I → Fin p) × (I → Fin p),
-        (c₁' z.1 ^ p * ∏ i : I, f i.1 ^ (z.1 i).1) *
-          (c₂' z.2 ^ p * ∏ i : I, f i.1 ^ (z.2 i).1) =
-        (c₁' z.1 * c₂' z.2 * ∏ i : I, f i.1 ^ q z.1 z.2 i) ^ p *
-          ∏ i : I, f i.1 ^ (r z.1 z.2 i).1 := fun z ↦ by
+        (c₁' z.1 ^ p * ∏ i : I, f i.val ^ (z.1 i).val) *
+          (c₂' z.2 ^ p * ∏ i : I, f i.val ^ (z.2 i).val) =
+        (c₁' z.1 * c₂' z.2 * ∏ i : I, f i.val ^ q z.1 z.2 i) ^ p *
+          ∏ i : I, f i.val ^ (r z.1 z.2 i).val := fun z ↦ by
       rw [mul_pow, mul_pow, ← Finset.prod_pow]
-      have hprod : (∏ i : I, f i.1 ^ (z.1 i).1) * (∏ i : I, f i.1 ^ (z.2 i).1) =
-          (∏ i : I, (f i.1 ^ q z.1 z.2 i) ^ p) * ∏ i : I, f i.1 ^ (r z.1 z.2 i).1 := by
+      have hprod : (∏ i : I, f i.val ^ (z.1 i).val) * (∏ i : I, f i.val ^ (z.2 i).val) =
+          (∏ i : I, (f i.val ^ q z.1 z.2 i) ^ p) * ∏ i : I, f i.val ^ (r z.1 z.2 i).val := by
         rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
         refine Finset.prod_congr rfl fun i _ ↦ ?_
         rw [← pow_add, ← pow_mul, ← pow_add, mul_comm (q z.1 z.2 i) p]
-        exact congrArg (f i.1 ^ ·) (Nat.div_add_mod ((z.1 i).1 + (z.2 i).1) p).symm
-      calc (c₁' z.1 ^ p * ∏ i : I, f i.1 ^ (z.1 i).1) *
-              (c₂' z.2 ^ p * ∏ i : I, f i.1 ^ (z.2 i).1)
+        exact congrArg (f i.val ^ ·) (Nat.div_add_mod ((z.1 i).val + (z.2 i).val) p).symm
+      calc (c₁' z.1 ^ p * ∏ i : I, f i.val ^ (z.1 i).val) *
+              (c₂' z.2 ^ p * ∏ i : I, f i.val ^ (z.2 i).val)
           = (c₁' z.1 ^ p * c₂' z.2 ^ p) *
-              ((∏ i : I, f i.1 ^ (z.1 i).1) * (∏ i : I, f i.1 ^ (z.2 i).1)) := by ring
+              ((∏ i : I, f i.val ^ (z.1 i).val) * (∏ i : I, f i.val ^ (z.2 i).val)) := by ring
         _ = (c₁' z.1 ^ p * c₂' z.2 ^ p) *
-              ((∏ i : I, (f i.1 ^ q z.1 z.2 i) ^ p) * ∏ i : I, f i.1 ^ (r z.1 z.2 i).1) := by
+              ((∏ i : I, (f i.val ^ q z.1 z.2 i) ^ p) * ∏ i : I, f i.val ^ (r z.1 z.2 i).val) := by
             rw [hprod]
-        _ = c₁' z.1 ^ p * c₂' z.2 ^ p * (∏ i : I, (f i.1 ^ q z.1 z.2 i) ^ p) *
-              ∏ i : I, f i.1 ^ (r z.1 z.2 i).1 := by ring
+        _ = c₁' z.1 ^ p * c₂' z.2 ^ p * (∏ i : I, (f i.val ^ q z.1 z.2 i) ^ p) *
+              ∏ i : I, f i.val ^ (r z.1 z.2 i).val := by ring
     refine (Finset.sum_congr rfl fun z _ ↦ hterm z).trans ?_
     rw [← Finset.sum_fiberwise_of_maps_to (t := (Finset.univ : Finset (I → Fin p)))
       (g := fun z : (I → Fin p) × (I → Fin p) ↦ r z.1 z.2) (fun _ _ ↦ Finset.mem_univ _)]
@@ -260,7 +261,7 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
       e.symm (algebraMap k R (ctx.t j)) =
         MvPowerSeries.C (algebraMap k κ (ctx.t j)) + MvPowerSeries.X j := by
     rw [ctx.ht_eq j, map_add, he_C, he_X]
-  have he_xW (w : Winf) : e.symm (algebraMap Ainf R (xW w)) = MvPowerSeries.C w.1 := by
+  have he_xW (w : Winf) : e.symm (algebraMap Ainf R (xW w)) = MvPowerSeries.C w.val := by
     rw [hxW_map w, he_C]
   -- Step 1: Identify `Set.range Φ`.
   have hΦ_range : Set.range Φ =
@@ -343,7 +344,7 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
             exact Subring.subset_closure (Or.inl (Or.inr ⟨_, rfl⟩))
           · rw [he_xW w]
             exact Subring.subset_closure
-              (Or.inl (Or.inl ⟨w.1, subset_adjoinPow _ (Or.inr w.2), rfl⟩))
+              (Or.inl (Or.inl ⟨w.val, subset_adjoinPow _ (Or.inr w.property), rfl⟩))
         · rw [map_zero, map_zero]; exact zero_mem Tsub
         · rw [map_one, map_one]; exact one_mem Tsub
         · intro x y _ _ hx hy; rw [map_add, map_add]; exact add_mem hx hy
@@ -397,7 +398,7 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
     intro z hz
     let ι := ↥ctx.Λ₀ ⊕ ↥Winf ⊕ Fin (d + 1)
     let gen : ι → Ainf :=
-      Sum.elim (fun u ↦ algebraMap k Ainf u.1) (Sum.elim xW (fun j ↦ algebraMap k Ainf (ctx.t j)))
+      Sum.elim (fun u ↦ algebraMap k Ainf u.val) (Sum.elim xW (fun j ↦ algebraMap k Ainf (ctx.t j)))
     have hgen_top : Subring.closure (Set.range (fun a : Ainf ↦ a ^ p) ∪ Set.range gen) = ⊤ := by
       let Tgen := Subring.closure (Set.range (fun a : Ainf ↦ a ^ p) ∪ Set.range gen)
       refine le_antisymm le_top ?_
@@ -431,14 +432,15 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
       rw [h1, TensorProduct.smul_tmul, Algebra.smul_def]
     have hweaken_ten : ∀ {I₁ I₂ : Finset ι} (_ : I₁ ⊆ I₂) (g : (I₁ → Fin p) → R),
         ∃ g' : (I₂ → Fin p) → R,
-          (∑ α : I₁ → Fin p, (⟨∏ i : I₁, gen i.1 ^ (α i).1⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g α) =
-          ∑ α : I₂ → Fin p, (⟨∏ i : I₂, gen i.1 ^ (α i).1⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g' α := by
+          (∑ α : I₁ → Fin p, (⟨∏ i : I₁, gen i.val ^ (α i).val⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g α) =
+          ∑ α : I₂ → Fin p, (⟨∏ i : I₂, gen i.val ^
+              (α i).val⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g' α := by
       intro I₁ I₂ hsub g
       let ext0 : (I₁ → Fin p) → (I₂ → Fin p) :=
-        fun α i ↦ if hi : i.1 ∈ I₁ then α ⟨i.1, hi⟩ else ⟨0, hp.pos⟩
+        fun α i ↦ if hi : i.val ∈ I₁ then α ⟨i.val, hi⟩ else ⟨0, hp.pos⟩
       have hext_inj : Function.Injective ext0 := fun α₁ α₂ h ↦ funext fun i ↦ by
-        have hi := congrFun h ⟨i.1, hsub i.2⟩
-        simpa only [ext0, i.2, ↓reduceDIte] using hi
+        have hi := congrFun h ⟨i.val, hsub i.property⟩
+        simpa only [ext0, i.property, ↓reduceDIte] using hi
       refine ⟨fun α ↦ if hα : ∃ α₀, ext0 α₀ = α then g hα.choose else 0, ?_⟩
       symm
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image ext0))]
@@ -446,16 +448,16 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
         refine Finset.sum_congr rfl fun α _ ↦ ?_
         have hex : ∃ α₀, ext0 α₀ = ext0 α := ⟨α, rfl⟩
         simp only [hex, ↓reduceDIte, hext_inj hex.choose_spec]
-        have hprod_eq : ∏ i : I₂, gen i.1 ^ (ext0 α i).1 = ∏ i : I₁, gen i.1 ^ (α i).1 := by
+        have hprod_eq : ∏ i : I₂, gen i.val ^ (ext0 α i).val = ∏ i : I₁, gen i.val ^ (α i).val := by
           rw [← Finset.prod_subset (Finset.subset_univ
-            (Finset.univ.image (fun i : I₁ ↦ (⟨i.1, hsub i.2⟩ : I₂))))]
-          · rw [Finset.prod_image (f := fun i : I₂ ↦ gen i.1 ^ (ext0 α i).1)
-              (g := fun i : I₁ ↦ (⟨i.1, hsub i.2⟩ : I₂))
+            (Finset.univ.image (fun i : I₁ ↦ (⟨i.val, hsub i.property⟩ : I₂))))]
+          · rw [Finset.prod_image (f := fun i : I₂ ↦ gen i.val ^ (ext0 α i).val)
+              (g := fun i : I₁ ↦ (⟨i.val, hsub i.property⟩ : I₂))
               (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : I₂ → ι) h))]
-            refine Finset.prod_congr rfl fun i _ ↦ by simp [ext0, i.2]
+            refine Finset.prod_congr rfl fun i _ ↦ by simp [ext0, i.property]
           · intro i _ hi_not
-            have hnot : i.1 ∉ I₁ := fun h ↦ hi_not
-              (Finset.mem_image.mpr ⟨⟨i.1, h⟩, Finset.mem_univ _, rfl⟩)
+            have hnot : i.val ∉ I₁ := fun h ↦ hi_not
+              (Finset.mem_image.mpr ⟨⟨i.val, h⟩, Finset.mem_univ _, rfl⟩)
             simp [ext0, hnot]
         rw [hprod_eq]
       · intro α _ hα_not
@@ -464,7 +466,7 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
           exact hα_not (Finset.mem_image.mpr ⟨α₀, Finset.mem_univ _, rfl⟩)
         simp [hnot]
     have hrep_z : ∃ (I : Finset ι) (g : (I → Fin p) → R),
-        z = ∑ α : I → Fin p, (⟨∏ i : I, gen i.1 ^ (α i).1⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g α := by
+        z = ∑ α : I → Fin p, (⟨∏ i : I, gen i.val ^ (α i).val⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g α := by
       clear hz
       induction z using TensorProduct.inductionOn with
       | tmul fa r =>
@@ -473,8 +475,9 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
           (show a ∈ Subring.closure _ from hgen_top.symm ▸ trivial)
         refine ⟨I, fun α ↦ algebraMap Ainf R (c α) * r, ?_⟩
         rw [ha_eq]
-        have hfe : (⟨∑ α : I → Fin p, (c α) ^ p * ∏ i : I, gen i.1 ^ (α i).1⟩ : FrobBase Ainf p) =
-            ∑ α : I → Fin p, ⟨(c α) ^ p * ∏ i : I, gen i.1 ^ (α i).1⟩ :=
+        have hfe : (⟨∑ α : I →
+            Fin p, (c α) ^ p * ∏ i : I, gen i.val ^ (α i).val⟩ : FrobBase Ainf p) =
+            ∑ α : I → Fin p, ⟨(c α) ^ p * ∏ i : I, gen i.val ^ (α i).val⟩ :=
           (frobBaseEquiv Ainf p).injective (by rw [map_sum]; rfl)
         rw [hfe, TensorProduct.sum_tmul]
         refine Finset.sum_congr rfl fun α _ ↦ ?_
@@ -492,21 +495,21 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
     let I : Finset ι := I₀ ∪ T_ι
     obtain ⟨g, hg_eq⟩ := hweaken_ten (Finset.subset_union_left (s₂ := T_ι)) g₀
     have hz_eq : z = ∑ α : I → Fin p,
-        (⟨∏ i : I, gen i.1 ^ (α i).1⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g α := hz_eq0.trans hg_eq
+        (⟨∏ i : I, gen i.val ^ (α i).val⟩ : FrobBase Ainf p) ⊗ₜ[Ainf] g α := hz_eq0.trans hg_eq
     rw [hz_eq] at hz ⊢
     -- Partition `I` into `U : Finset κ` (images of `Λ₀` and `Winf`) and `S := Finset.univ`.
-    let resVal : (↥ctx.Λ₀ ⊕ ↥Winf) → κ := Sum.elim (fun u ↦ algebraMap k κ u.1) (fun w ↦ w.1)
+    let resVal : (↥ctx.Λ₀ ⊕ ↥Winf) → κ := Sum.elim (fun u ↦ algebraMap k κ u.val) (fun w ↦ w.val)
     have hresVal_inj : Function.Injective resVal := by
       rintro (u₁ | w₁) (u₂ | w₂) h
       · exact congrArg Sum.inl (Subtype.ext ((algebraMap k κ).injective h))
       · dsimp only [resVal, Sum.elim] at h
-        exact (Set.disjoint_left.mp hW_disj ⟨u₁.1, u₁.2, rfl⟩ (h ▸ w₂.2)).elim
+        exact (Set.disjoint_left.mp hW_disj ⟨u₁.val, u₁.property, rfl⟩ (h ▸ w₂.property)).elim
       · dsimp only [resVal, Sum.elim] at h
-        exact (Set.disjoint_left.mp hW_disj ⟨u₂.1, u₂.2, rfl⟩ (h.symm ▸ w₁.2)).elim
+        exact (Set.disjoint_left.mp hW_disj ⟨u₂.val, u₂.property, rfl⟩ (h.symm ▸ w₁.property)).elim
       · exact congrArg Sum.inr (Subtype.ext h)
     let toκ : ι → Option κ := fun x ↦ match x with
-      | Sum.inl u => some (algebraMap k κ u.1)
-      | Sum.inr (Sum.inl w) => some w.1
+      | Sum.inl u => some (algebraMap k κ u.val)
+      | Sum.inr (Sum.inl w) => some w.val
       | Sum.inr (Sum.inr _) => none
     let U : Finset κ := I.filterMap toκ (fun x₁ x₂ y h₁ h₂ ↦ by
       cases x₁ with
@@ -545,50 +548,51 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
       intro y hy
       obtain ⟨x, -, hx⟩ := hmemU.mp (Finset.mem_coe.mp hy)
       rcases x with u | (w | j)
-      · exact Or.inl ⟨u.1, u.2, Option.some_injective _ hx⟩
-      · exact Or.inr ((Option.some_injective _ hx) ▸ w.2)
+      · exact Or.inl ⟨u.val, u.property, Option.some_injective _ hx⟩
+      · exact Or.inr ((Option.some_injective _ hx) ▸ w.property)
       · simp [toκ] at hx
     have hU_pi : PIndep p κ (U : Set κ) := hW_pi.mono hU_sub
     let S : Finset (Fin (d + 1)) := Finset.univ
-    let toFunI : ↥I → ↥U ⊕ ↥S := fun i ↦ match h : i.1 with
-      | Sum.inl u => Sum.inl ⟨algebraMap k κ u.1,
-          hmemU.mpr ⟨i.1, i.2, by simp [toκ, h]⟩⟩
-      | Sum.inr (Sum.inl w) => Sum.inl ⟨w.1,
-          hmemU.mpr ⟨i.1, i.2, by simp [toκ, h]⟩⟩
+    let toFunI : ↥I → ↥U ⊕ ↥S := fun i ↦ match h : i.val with
+      | Sum.inl u => Sum.inl ⟨algebraMap k κ u.val,
+          hmemU.mpr ⟨i.val, i.property, by simp [toκ, h]⟩⟩
+      | Sum.inr (Sum.inl w) => Sum.inl ⟨w.val,
+          hmemU.mpr ⟨i.val, i.property, by simp [toκ, h]⟩⟩
       | Sum.inr (Sum.inr j) => Sum.inr ⟨j, Finset.mem_univ j⟩
     let eI : ↥I ≃ ↥U ⊕ ↥S :=
       { toFun := toFunI
         invFun := fun s ↦ match s with
-          | Sum.inl y => ⟨(hmemU.mp y.2).choose,
-              (hmemU.mp y.2).choose_spec.1⟩
-          | Sum.inr j => ⟨Sum.inr (Sum.inr j.1),
-              Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j.1, Finset.mem_univ _, rfl⟩)⟩
+          | Sum.inl y => ⟨(hmemU.mp y.property).choose,
+              (hmemU.mp y.property).choose_spec.1⟩
+          | Sum.inr j => ⟨Sum.inr (Sum.inr j.val),
+              Finset.mem_union_right _ (Finset.mem_image.mpr ⟨j.val, Finset.mem_univ _, rfl⟩)⟩
         left_inv := fun i ↦ by
           rcases i with ⟨u | (w | j), hi⟩
           · apply Subtype.ext
             dsimp only [toFunI]
             have hspec := (hmemU.mp
-              (hmemU.mpr ⟨Sum.inl u, hi, rfl⟩ : algebraMap k κ u.1 ∈ U)).choose_spec
+              (hmemU.mpr ⟨Sum.inl u, hi, rfl⟩ : algebraMap k κ u.val ∈ U)).choose_spec
             rcases hch : (hmemU.mp
-              (hmemU.mpr ⟨Sum.inl u, hi, rfl⟩ : algebraMap k κ u.1 ∈ U)).choose with
+              (hmemU.mpr ⟨Sum.inl u, hi, rfl⟩ : algebraMap k κ u.val ∈ U)).choose with
               u' | (w' | j')
             · rw [hch] at hspec
               exact congrArg Sum.inl
                 (Subtype.ext ((algebraMap k κ).injective (Option.some_injective _ hspec.2)))
             · rw [hch] at hspec
-              exact (Set.disjoint_left.mp hW_disj ⟨u.1, u.2, rfl⟩
-                ((Option.some_injective _ hspec.2) ▸ w'.2)).elim
+              exact (Set.disjoint_left.mp hW_disj ⟨u.val, u.property, rfl⟩
+                ((Option.some_injective _ hspec.2) ▸ w'.property)).elim
             · rw [hch] at hspec; simp [toκ] at hspec
           · apply Subtype.ext
             dsimp only [toFunI]
             have hspec := (hmemU.mp
-              (hmemU.mpr ⟨Sum.inr (Sum.inl w), hi, rfl⟩ : w.1 ∈ U)).choose_spec
+              (hmemU.mpr ⟨Sum.inr (Sum.inl w), hi, rfl⟩ : w.val ∈ U)).choose_spec
             rcases hch : (hmemU.mp
-              (hmemU.mpr ⟨Sum.inr (Sum.inl w), hi, rfl⟩ : w.1 ∈ U)).choose with
+              (hmemU.mpr ⟨Sum.inr (Sum.inl w), hi, rfl⟩ : w.val ∈ U)).choose with
               u' | (w' | j')
             · rw [hch] at hspec
-              exact (Set.disjoint_left.mp hW_disj ⟨u'.1, u'.2, Option.some_injective _ hspec.2⟩
-                w.2).elim
+              exact (Set.disjoint_left.mp hW_disj ⟨u'.val, u'.property, Option.some_injective _
+                  hspec.2⟩
+                w.property).elim
             · rw [hch] at hspec
               exact congrArg (fun z ↦ Sum.inr (Sum.inl z))
                 (Subtype.ext (Option.some_injective _ hspec.2))
@@ -596,29 +600,29 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
           · rfl
         right_inv := fun s ↦ by
           rcases s with y | j
-          · have hto : ∀ (x : ↥I), toκ x.1 = some y.1 → toFunI x = Sum.inl y := by
+          · have hto : ∀ (x : ↥I), toκ x.val = some y.val → toFunI x = Sum.inl y := by
               rintro ⟨u' | (w' | j'), hmem⟩ hx
               · exact congrArg Sum.inl (Subtype.ext (Option.some_injective _ hx))
               · exact congrArg Sum.inl (Subtype.ext (Option.some_injective _ hx))
               · simp [toκ] at hx
-            exact hto ⟨(hmemU.mp y.2).choose, (hmemU.mp y.2).choose_spec.1⟩
-              (hmemU.mp y.2).choose_spec.2
+            exact hto ⟨(hmemU.mp y.property).choose, (hmemU.mp y.property).choose_spec.1⟩
+              (hmemU.mp y.property).choose_spec.2
           · rfl }
     let ePair : (↥I → Fin p) ≃ (↥U → Fin p) × (↥S → Fin p) :=
       (Equiv.arrowCongr eI (Equiv.refl _)).trans (Equiv.sumArrowEquivProdArrow _ _ _)
-    let aS : ↥S → κ := fun j ↦ algebraMap k κ (ctx.t j.1)
+    let aS : ↥S → κ := fun j ↦ algebraMap k κ (ctx.t j.val)
     let hS : (↥U → Fin p) → (↥S → Fin p) → MvPowerSeries (Fin (d + 1)) κ :=
       fun α β ↦ e.symm (g (ePair.symm (α, β)))
     have hsum_zero : ∑ α : ↥U → Fin p, ∑ β : ↥S → Fin p,
-        (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).1)) *
-        (∏ j : S, (MvPowerSeries.C (aS j) + MvPowerSeries.X j.1) ^ (β j).1) *
+        (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).val)) *
+        (∏ j : S, (MvPowerSeries.C (aS j) + MvPowerSeries.X j.val) ^ (β j).val) *
         (hS α β) ^ p = 0 := by
       rw [← hz, map_sum, ← Equiv.sum_comp ePair.symm, Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun α _ ↦ Finset.sum_congr rfl fun β _ ↦ ?_
       rw [hΦ_tmul]
-      have hprod_map : e.symm (algebraMap Ainf R (∏ i : I, gen i.1 ^ (ePair.symm (α, β) i).1)) =
-          MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).1) *
-            ∏ j : S, (MvPowerSeries.C (aS j) + MvPowerSeries.X j.1) ^ (β j).1 := by
+      have hprod_map : e.symm (algebraMap Ainf R (∏ i : I, gen i.val ^ (ePair.symm (α, β) i).val)) =
+          MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).val) *
+            ∏ j : S, (MvPowerSeries.C (aS j) + MvPowerSeries.X j.val) ^ (β j).val := by
         rw [map_prod, map_prod, ← Equiv.prod_comp eI.symm, Fintype.prod_sum_type]
         congr 1
         · rw [map_prod]
@@ -626,26 +630,26 @@ theorem hasSmoothFactorization_charP_caseII (d : ℕ)
           have hexp : ePair.symm (α, β) (eI.symm (Sum.inl u)) = α u := by simp [ePair]
           rw [hexp, map_pow, map_pow, map_pow]
           congr 1
-          have hspec := (hmemU.mp u.2).choose_spec
-          change e.symm (algebraMap Ainf R (gen (hmemU.mp u.2).choose)) =
-            MvPowerSeries.C u.1
-          rcases hch : (hmemU.mp u.2).choose with u' | (w' | j')
+          have hspec := (hmemU.mp u.property).choose_spec
+          change e.symm (algebraMap Ainf R (gen (hmemU.mp u.property).choose)) =
+            MvPowerSeries.C u.val
+          rcases hch : (hmemU.mp u.property).choose with u' | (w' | j')
           · rw [hch] at hspec
-            have hval : algebraMap k κ u'.1 = u.1 := Option.some_injective _ hspec.2
-            change e.symm (algebraMap Ainf R (algebraMap k Ainf u'.1)) = MvPowerSeries.C u.1
-            rw [← IsScalarTower.algebraMap_apply k Ainf R, he_Λ₀ u'.1 u'.2, hval]
+            have hval : algebraMap k κ u'.val = u.val := Option.some_injective _ hspec.2
+            change e.symm (algebraMap Ainf R (algebraMap k Ainf u'.val)) = MvPowerSeries.C u.val
+            rw [← IsScalarTower.algebraMap_apply k Ainf R, he_Λ₀ u'.val u'.property, hval]
           · rw [hch] at hspec
-            have hval : w'.1 = u.1 := Option.some_injective _ hspec.2
-            change e.symm (algebraMap Ainf R (xW w')) = MvPowerSeries.C u.1
+            have hval : w'.val = u.val := Option.some_injective _ hspec.2
+            change e.symm (algebraMap Ainf R (xW w')) = MvPowerSeries.C u.val
             rw [he_xW w', hval]
           · rw [hch] at hspec; simp [toκ] at hspec
         · refine Finset.prod_congr rfl fun j _ ↦ ?_
           have hexp : ePair.symm (α, β) (eI.symm (Sum.inr j)) = β j := by simp [ePair]
           rw [hexp, map_pow, map_pow]
           congr 1
-          change e.symm (algebraMap Ainf R (algebraMap k Ainf (ctx.t j.1))) =
-            MvPowerSeries.C (aS j) + MvPowerSeries.X j.1
-          rw [← IsScalarTower.algebraMap_apply k Ainf R, he_t j.1]
+          change e.symm (algebraMap Ainf R (algebraMap k Ainf (ctx.t j.val))) =
+            MvPowerSeries.C (aS j) + MvPowerSeries.X j.val
+          rw [← IsScalarTower.algebraMap_apply k Ainf R, he_t j.val]
       rw [hprod_map]
     have hall0 := mvPowerSeries_pMonomial_eq_zero_of_sum_eq_zero p (d + 1) hU_pi aS hS hsum_zero
     refine Finset.sum_eq_zero fun γ _ ↦ ?_
@@ -723,7 +727,7 @@ theorem hasSmoothFactorization_charP_step (d : ℕ)
     have : TauCeti.Excellence.RegularAlgebraMap k Rhat :=
       (TauCeti.Excellence.regularAlgebraMap_iff_geometricallyRegular k Rhat).mpr inferInstance
     have hdim_hat : ringKrullDim Rhat ≤ ((d + 1 : ℕ) : WithBot ℕ∞) := by
-      rw [TauCeti.AdicCompletion.ringKrullDim_eq]
+      rw [TauCeti.AdicCompletion.ringKrullDim_eq le_rfl]
       exact hdim_q
     by_cases hle_d : ringKrullDim Rhat ≤ (d : WithBot ℕ∞)
     · exact hIH k Rhat (hFiberDim_k Rhat hle_d)

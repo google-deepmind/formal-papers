@@ -38,6 +38,12 @@ Left-trivialized Riemannian calculus along curves in finite-dimensional real met
   `dist_sq_potential_diag_left_invariant`, `dist_sq_potential_symm`.
 * Witnesses: `LieAlgebra.Milnor3.so3_lieInvariant_inner` through
   `not_lieInvariant_inner_two_one_one`.
+
+## References
+
+* Efstratios Stratoglou, Leonardo Colombo, Tomoki Ohsawa, *Optimal Control with Broken Symmetry
+  of Multi-Agent Systems on Lie Groups*, arXiv:2204.06050 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

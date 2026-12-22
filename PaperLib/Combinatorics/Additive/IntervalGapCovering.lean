@@ -38,6 +38,8 @@ This module provides two reusable additive-combinatorial covering results in pri
   **70** (1995), no. 1, 85–91.
 * G. A. Freiman, *Foundations of a Structural Theory of Set Addition*, Translations of Mathematical
   Monographs, vol. 37, American Mathematical Society, Providence, RI, 1973.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,28 +267,28 @@ private lemma greedy_covering_bound {S U_nat : Finset ℕ} {M L_U : ℕ}
   have hcover : range M ⊆ B.biUnion (fun b ↦ Icc b (b + L_U)) := by
     intro x hx
     have hxM : x < M := mem_range.mp hx
-    set J : Finset (Fin r) := univ.filter fun i : Fin r ↦ L[i.1] ≤ x
+    set J : Finset (Fin r) := univ.filter fun i : Fin r ↦ L[i.val] ≤ x
     have hJne : J.Nonempty := ⟨⟨0, by omega⟩, mem_filter.mpr ⟨mem_univ _, by rw [hL0]; omega⟩⟩
     set i₀ : Fin r := J.max' hJne
-    have hi₀_le : L[i₀.1] ≤ x := (mem_filter.mp (max'_mem J hJne)).2
-    have hx_le : x ≤ L[i₀.1] + L_U := by
-      by_cases hlast : i₀.1 + 1 < r
-      · have hi₁_not : (⟨i₀.1 + 1, hlast⟩ : Fin r) ∉ J := by
+    have hi₀_le : L[i₀.val] ≤ x := (mem_filter.mp (max'_mem J hJne)).2
+    have hx_le : x ≤ L[i₀.val] + L_U := by
+      by_cases hlast : i₀.val + 1 < r
+      · have hi₁_not : (⟨i₀.val + 1, hlast⟩ : Fin r) ∉ J := by
           intro hi₁J
-          have hle := le_max' J ⟨i₀.1 + 1, hlast⟩ hi₁J
-          have hval : i₀.1 + 1 ≤ i₀.1 := hle
+          have hle := le_max' J ⟨i₀.val + 1, hlast⟩ hi₁J
+          have hval : i₀.val + 1 ≤ i₀.val := hle
           omega
-        have hgt : x < L[i₀.1 + 1]'hlast := by
-          have hnot : ¬ (L[i₀.1 + 1]'hlast ≤ x) :=
+        have hgt : x < L[i₀.val + 1]'hlast := by
+          have hnot : ¬ (L[i₀.val + 1]'hlast ≤ x) :=
             fun h ↦ hi₁_not (mem_filter.mpr ⟨mem_univ _, h⟩)
           omega
-        have hstepi := hstepL i₀.1 hlast
+        have hstepi := hstepL i₀.val hlast
         omega
-      · have heq : i₀.1 = r - 1 := by omega
-        have hLx : L[i₀.1] = L[r - 1]'(by omega) := by congr 1
+      · have heq : i₀.val = r - 1 := by omega
+        have hLx : L[i₀.val] = L[r - 1]'(by omega) := by congr 1
         omega
-    refine mem_biUnion.mpr ⟨L[i₀.1], ?_, mem_Icc.mpr ⟨hi₀_le, hx_le⟩⟩
-    exact List.mem_toFinset.mpr (List.getElem_mem i₀.2)
+    refine mem_biUnion.mpr ⟨L[i₀.val], ?_, mem_Icc.mpr ⟨hi₀_le, hx_le⟩⟩
+    exact List.mem_toFinset.mpr (List.getElem_mem i₀.isLt)
   set covered : Finset ℕ := B.biUnion (fun b ↦ U_nat.image (b + ·))
   have hsdiff_sub : range M \ covered ⊆
       B.biUnion (fun b ↦ Icc b (b + L_U) \ U_nat.image (b + ·)) := by

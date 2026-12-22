@@ -54,6 +54,11 @@ bridging holomorphic null curves in $\mathbb{C}^4$ directly to `TauCeti.meanCurv
 - `MinimalSurface.todaGulerSeedCurve`, `MinimalSurface.hasDerivAt_todaGulerSeedCurve`,
   `MinimalSurface.isMinimalAt_todaGulerSeedCurve`, `MinimalSurface.todaGulerSeed_recovery`,
   `MinimalSurface.todaGulerSeedCurve_zero_three`.
+
+## References
+
+* Erhan Güler, Magdalena Toda, *Henneberg-Type Minimal Immersions in $\mathbb{R}^4$*,
+  arXiv:2512.07852 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

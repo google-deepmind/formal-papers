@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 
 /-!
 # Dougall's Non-Terminating Very-Well-Poised `₅F₄(1)` Summation
@@ -41,6 +42,11 @@ under standard Lean axioms.
   standard unregularized Dougall `₅F₄(1)` summation formulas.
 - `Hypergeometric.tsum_dougall_five_four_odd_sq_witness`:
   concrete non-terminating witness at `(1, 1/2, 1/2, 1/2)` recovering `∑' k, ((2k + 1)²)⁻¹ = π²/8`.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -653,13 +659,12 @@ private lemma abs_log_norm_Gamma_sub_stirling_halfPlane {s : ℂ} (hs : 1 ≤ s.
     |Real.log ‖Complex.Gamma s‖ - ((s.re - 1 / 2) * Real.log ‖s‖ - s.im * s.arg - s.re +
       Real.log (2 * Real.pi) / 2)| ≤ 2 := by
   have hs0 : s ≠ 0 := fun h ↦ by simp [h] at hs; linarith
-  have harg : |s.arg| ≤ Real.pi - Real.pi / 2 := by
-    rw [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring, Complex.abs_arg_le_pi_div_two_iff]
-    linarith
-  have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos]) harg hs0
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hst
-  exact le_trans hst (div_le_self (by norm_num) (le_trans hs (Complex.re_le_norm s)))
+  have hnorm : 1 ≤ ‖s‖ := le_trans hs (Complex.re_le_norm s)
+  rw [← TauCeti.stirlingRemainder_re (Or.inl (by linarith))]
+  calc |(TauCeti.stirlingRemainder s).re|
+      ≤ ‖TauCeti.stirlingRemainder s‖ := Complex.abs_re_le_norm _
+    _ ≤ 1 / (6 * ‖s‖) := (TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (by linarith) hs0).le
+    _ ≤ 2 := by rw [div_le_iff₀ (by positivity)]; linarith
 private lemma abs_log_norm_Gamma_add_nat_le (R : ℝ) (hR : 0 ≤ R) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ u : ℂ, ‖u‖ ≤ R → ∀ k : ℕ, 2 * R + 2 ≤ (k : ℝ) →
       |Real.log ‖Complex.Gamma (u + (k : ℂ))‖ -

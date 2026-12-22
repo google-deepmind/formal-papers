@@ -51,6 +51,11 @@ infinite-product credal witnesses and finite sharpness counterexamples:
   `ProbabilityTheory.exists_isENDWith_two_not_isUpperENDWith_one`,
   `ProbabilityTheory.exists_not_isUpperENDWith`: infinite-product credal END witness, `K = 2`
   sharpness witness, and positive-correlation counterexample.
+
+## References
+
+* Yi Wu, Xuejun Wang, *The von Bahr-Esseen type inequality under sub-linear expectations and
+  applications*, arXiv:2312.08781 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -843,20 +848,20 @@ private lemma extendedIntegral_infinitePi_prod (a : ℝ) (s : Finset ℕ+) (f : 
     have hmeas : Measurable (fun ω : ℕ+ → ℝ ↦ ∏ i ∈ s, f i (pnatCoord i ω)) :=
       Finset.measurable_prod s fun i hi ↦
         (hf i hi).continuous.measurable.comp (measurable_pi_apply i)
-    choose C _ hbdd _ using fun i : s ↦ isPengBoundedLip_iff.mp (hf i.1 i.2)
+    choose C _ hbdd _ using fun i : s ↦ isPengBoundedLip_iff.mp (hf i.val i.property)
     refine (integrable_const (∏ i : s, C i)).mono' hmeas.aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω ↦ ?_)
     rw [Real.norm_eq_abs, Finset.abs_prod, ← Finset.prod_coe_sort s fun i ↦ |f i (pnatCoord i ω)|]
-    exact Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ hbdd i (pnatCoord i.1 ω)
+    exact Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun i _ ↦ hbdd i (pnatCoord i.val ω)
   rw [extendedIntegral_coe_of_integrable hint_prod]
-  have hind : iIndepFun (fun (i : s) (ω : ℕ+ → ℝ) ↦ ω i.1) μ :=
+  have hind : iIndepFun (fun (i : s) (ω : ℕ+ → ℝ) ↦ ω i.val) μ :=
     (iIndepFun_infinitePi (X := fun _ x ↦ x) fun _ ↦ measurable_id).precomp Subtype.val_injective
   have hfactor : ∫ ω, (∏ i ∈ s, f i (pnatCoord i ω)) ∂μ = ∏ i ∈ s, ∫ ω, f i (pnatCoord i ω) ∂μ := by
     have h1 : (fun ω : ℕ+ → ℝ ↦ ∏ i ∈ s, f i (pnatCoord i ω)) =
-        fun ω ↦ ∏ i : s, f i.1 (ω i.1) := by
+        fun ω ↦ ∏ i : s, f i.val (ω i.val) := by
       ext ω; exact (Finset.prod_coe_sort s (fun i ↦ f i (ω i))).symm
-    rw [h1, hind.integral_fun_prod_comp (fun i ↦ (measurable_pi_apply i.1).aemeasurable)
-      (fun i ↦ (hf i.1 i.2).continuous.aestronglyMeasurable),
+    rw [h1, hind.integral_fun_prod_comp (fun i ↦ (measurable_pi_apply i.val).aemeasurable)
+      (fun i ↦ (hf i.val i.property).continuous.aestronglyMeasurable),
       Finset.prod_coe_sort s (fun i ↦ ∫ ω, f i (ω i) ∂μ)]; rfl
   rw [hfactor, ereal_coe_prod]
   exact Finset.prod_congr rfl fun i hi ↦

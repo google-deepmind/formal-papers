@@ -1,7 +1,7 @@
 module
 
+public import PaperLib.Analysis.OrthogonalPolynomials.AskeyWilson.Basic
 public import PaperLib.Analysis.OrthogonalPolynomials.AskeyWilson.Operator
-public import PaperLib.RingTheory.HabiroRing.QAnalogue
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
@@ -10,37 +10,43 @@ import Mathlib.Tactic.Positivity
 # Askey–Wilson Polynomials and Homogeneous Second-Order Operator
 
 Algebraic theory of the four-parameter Askey–Wilson polynomials `Polynomial.awPoly` and
-`Polynomial.monicAWPoly` together with the homogeneous five-parameter second-order operator
-`Polynomial.awDiffOp` over a field `K` of characteristic `0`, parameterized by `r : K` representing
-`q^{1/2}` (`q = r ^ 2`).
+`Polynomial.monicAWPoly` (bridged to `Polynomial.askeyWilsonPoly`) together with the homogeneous
+five-parameter second-order operator `Polynomial.awDiffOp` over a field `K` of characteristic `0`,
+parameterized by `r : K` representing `q^{1/2}` (`q = r ^ 2`).
 
-We establish the Laurent evaluation of the Askey–Wilson product basis `Polynomial.awBasis`, the
-degree and monic normalization formulas for `awPoly` and `monicAWPoly`, the linear isomorphism
-`Polynomial.awDiffOpQuinticEquiv` between `Polynomial.AWQuintic K` and pairs `(f, g)` of
-polynomials with `deg f ≤ 2` and `deg g ≤ 1`, the cleared-denominator Laurent `z`-shift identity,
-base-inversion symmetry `r ↔ r⁻¹`, upper-triangular action on `K[X]`, and the exact intertwining
-identities for `awDeriv r` and `(awDeriv r)^[k]` acting on `awDiffOp r A`.
+We bridge `Polynomial.awBasis` and `Polynomial.awPoly` to `Polynomial.askeyWilsonMonomial` and
+`Polynomial.askeyWilsonPoly`, derive the degree and monic normalization formulas for `awPoly` and
+`monicAWPoly`, establish the linear isomorphism `Polynomial.awDiffOpQuinticEquiv` between
+`Polynomial.AWQuintic K` and pairs `(f, g)` of polynomials with `deg f ≤ 2` and `deg g ≤ 1`, and
+prove base-inversion symmetry `r ↔ r⁻¹`, upper-triangular action on `K[X]`, and the exact
+intertwining identities for `awDeriv r` and `(awDeriv r)^[k]` acting on `awDiffOp r A`.
 
 ## Main declarations
 
-* Basis & polynomials: `Polynomial.awBasis`, `Polynomial.awPoly`, `Polynomial.monicAWPoly`,
-  `awBasis_zero`, `awBasis_one`, `awBasis_succ_right`, `awBasis_succ_left`, `map_awBasis`,
-  `eval_awBasis_awCoord`, `eval_awBasis_awCoord_self`, `natDegree_awBasis`, `leadingCoeff_awBasis`,
-  `awPoly_zero`, `monicAWPoly_zero`, `coeff_awPoly_natDegree`, `natDegree_awPoly`,
-  `leadingCoeff_awPoly`, `monic_monicAWPoly`, `natDegree_monicAWPoly`.
+* Basis & polynomials: `Polynomial.awBasis`, `awBasis_eq_askeyWilsonMonomial`, `Polynomial.awPoly`,
+  `awPoly_eq_askeyWilsonPoly`, `Polynomial.monicAWPoly`, `awBasis_zero`, `awBasis_one`,
+  `awBasis_succ_right`, `awBasis_succ_left`, `map_awBasis`, `eval_awBasis_awCoord`,
+  `eval_awBasis_awCoord_self`, `natDegree_awBasis`, `leadingCoeff_awBasis`, `awPoly_zero`,
+  `monicAWPoly_zero`, `coeff_awPoly_natDegree`, `natDegree_awPoly`, `leadingCoeff_awPoly`,
+  `monic_monicAWPoly`, `natDegree_monicAWPoly`.
 * Five-parameter operator & intertwining: `Polynomial.AWQuintic`, `AWQuintic.rev`,
   `AWQuintic.shift`, `AWQuintic.quartic`, `AWQuintic.phiPoly`, `AWQuintic.eigenval`,
   `AWQuintic.ofRoots`, `Polynomial.awDiffOpPolyF`, `Polynomial.awDiffOpPolyG`,
-  `Polynomial.awDiffOp`, `Polynomial.awDiffOpQuinticEquiv`,
-  `awDiffOp_rev_inv`, `eigenval_rev_inv`, `natDegree_awDiffOp_le`, `coeff_awDiffOp_natDegree`,
-  `eigenval_sub`, `awDeriv_awDiffOp`, `awDeriv_iterate_awDiffOp`.
+  `Polynomial.awDiffOp`, `Polynomial.awDiffOpQuinticEquiv`, `awDiffOp_rev_inv`, `eigenval_rev_inv`,
+  `natDegree_awDiffOp_le`, `coeff_awDiffOp_natDegree`, `eigenval_sub`, `awDeriv_awDiffOp`,
+  `awDeriv_iterate_awDiffOp`.
 
 ## Formalization notes
 
 None.
+
+## References
+
+* K. Castillo, D. Mbouna, *Proof of two conjectures on Askey-Wilson polynomials*,
+  arXiv:2202.02637 (2022) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Polynomial
 
@@ -54,98 +60,108 @@ section FieldSection
 
 variable {K : Type*} [Field K]
 
-/-- The Askey–Wilson product basis `φ_k(x; a, q) = ∏_{j=0}^{k-1} (1 - 2 a q^j x + a^2 q^{2j})`. -/
+/-- The Askey–Wilson product basis `φ_k(x; a, q) = ∏_{j=0}^{k-1} (1 - 2 a q^j x + a^2 q^{2j})`.
+Definitional alias of `Polynomial.askeyWilsonMonomial`. -/
 noncomputable def awBasis (a q : K) (k : ℕ) : K[X] :=
-  ∏ j ∈ Finset.range k, (1 - C (2 * a * q ^ j) * X + C (a ^ 2 * q ^ (2 * j)))
+  askeyWilsonMonomial a q k
+
+/-- Identification of `Polynomial.awBasis` with `Polynomial.askeyWilsonMonomial`. -/
+theorem awBasis_eq_askeyWilsonMonomial (a q : K) (k : ℕ) :
+    awBasis a q k = askeyWilsonMonomial a q k := by rfl
 
 theorem awBasis_def (a q : K) (k : ℕ) :
-    awBasis a q k = ∏ j ∈ Finset.range k, (1 - C (2 * a * q ^ j) * X + C (a ^ 2 * q ^ (2 * j))) :=
-  rfl
+    awBasis a q k =
+      ∏ j ∈ Finset.range k, (1 - C (2 * a * q ^ j) * X + C (a ^ 2 * q ^ (2 * j))) := by
+  rw [awBasis_eq_askeyWilsonMonomial, askeyWilsonMonomial_def]
+  refine Finset.prod_congr rfl fun j _ ↦ ?_
+  rw [map_add, map_one]
+  ring
 
-@[simp, grind =] theorem awBasis_zero (a q : K) : awBasis a q 0 = 1 := by simp [awBasis_def]
+@[simp, grind =] theorem awBasis_zero (a q : K) : awBasis a q 0 = 1 :=
+  askeyWilsonMonomial_zero a q
 
 @[simp, grind =] theorem awBasis_one (a q : K) :
-    awBasis a q 1 = 1 - C (2 * a) * X + C (a ^ 2) := by simp [awBasis_def]
+    awBasis a q 1 = 1 - C (2 * a) * X + C (a ^ 2) := by
+  rw [awBasis_eq_askeyWilsonMonomial, askeyWilsonMonomial_one, map_add, map_one]
+  ring
 
 @[grind =] theorem awBasis_succ_right (a q : K) (k : ℕ) :
     awBasis a q (k + 1) =
-      awBasis a q k * (1 - C (2 * a * q ^ k) * X + C (a ^ 2 * q ^ (2 * k))) :=
-  Finset.prod_range_succ _ k
+      awBasis a q k * (1 - C (2 * a * q ^ k) * X + C (a ^ 2 * q ^ (2 * k))) := by
+  rw [awBasis_eq_askeyWilsonMonomial, askeyWilsonMonomial_succ]
+  congr 1
+  rw [map_add, map_one]
+  ring
 
 /-- Left-step recurrence `φ_{k+1}(x; a, q) = (1 - 2 a x + a^2) φ_k(x; a q, q)`. -/
 theorem awBasis_succ_left (a q : K) (k : ℕ) :
     awBasis a q (k + 1) = (1 - C (2 * a) * X + C (a ^ 2)) * awBasis (a * q) q k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [awBasis_succ_right, ih, awBasis_succ_right, mul_assoc]
-    congr 2
-    have h1 : 2 * (a * q) * q ^ k = 2 * a * q ^ (k + 1) := by rw [pow_succ]; ring
-    have h2 : (a * q) ^ 2 * q ^ (2 * k) = a ^ 2 * q ^ (2 * (k + 1)) := by
-      rw [mul_pow, show 2 * (k + 1) = 2 + 2 * k by omega, pow_add]; ring
-    rw [h1, h2]
+  rw [awBasis_eq_askeyWilsonMonomial, askeyWilsonMonomial_succ_left]
+  congr 1
+  rw [map_add, map_one]
+  ring
 
 /-- Ring homomorphisms commute with `awBasis`. -/
 theorem map_awBasis {L : Type*} [Field L] (φ : K →+* L) (a q : K) (k : ℕ) :
-    (awBasis a q k).map φ = awBasis (φ a) (φ q) k := by
-  simp only [awBasis_def, Polynomial.map_prod, Polynomial.map_add, Polynomial.map_sub,
-    Polynomial.map_one, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_C,
-    Polynomial.map_X, Polynomial.map_ofNat, map_mul, map_pow, map_ofNat]
+    (awBasis a q k).map φ = awBasis (φ a) (φ q) k :=
+  map_askeyWilsonMonomial φ a q k
 
 /-- Laurent coordinate evaluation `(awBasis a q k).eval (awCoord z) = (a z; q)_k (a z⁻¹; q)_k`. -/
 theorem eval_awBasis_awCoord [CharZero K] {a q z : K} (hz : z ≠ 0) (k : ℕ) :
     (awBasis a q k).eval (awCoord z) =
-      QAnalogue.qPochhammer (a * z) q k * QAnalogue.qPochhammer (a * z⁻¹) q k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [awBasis_succ_right, eval_mul, ih, QAnalogue.qPochhammer_succ_right,
-      QAnalogue.qPochhammer_succ_right]
-    have hfac :
-        (1 - C (2 * a * q ^ k) * X + C (a ^ 2 * q ^ (2 * k))).eval (awCoord z) =
-          (1 - a * z * q ^ k) * (1 - a * z⁻¹ * q ^ k) := by
-      simp only [eval_add, eval_sub, eval_one, eval_mul, eval_C, eval_X, awCoord_def]
-      field_simp [hz, (two_ne_zero : (2 : K) ≠ 0)]; ring
-    rw [hfac]; ring
+      TauCeti.qPochhammer (a * z) q k * TauCeti.qPochhammer (a * z⁻¹) q k := by
+  simpa [awBasis_eq_askeyWilsonMonomial, awCoord_def] using
+    eval_askeyWilsonMonomial_joukowsky a q k hz
 
 /-- Vanishing of `awBasis a q k` at `awCoord a` for `a ≠ 0` and `1 ≤ k`. -/
 theorem eval_awBasis_awCoord_self [CharZero K] {a q : K} (ha : a ≠ 0) {k : ℕ} (hk : 1 ≤ k) :
     (awBasis a q k).eval (awCoord a) = 0 := by
-  have h0 : QAnalogue.qPochhammer 1 q k = 0 := by
-    rw [show k = (k - 1) + 1 by omega, QAnalogue.qPochhammer_succ_left, sub_self, zero_mul]
-  rw [eval_awBasis_awCoord ha k, mul_inv_cancel₀ ha, h0, mul_zero]
+  simpa [awBasis_eq_askeyWilsonMonomial, awCoord_def, Nat.ne_of_gt hk] using
+    eval_askeyWilsonMonomial_anchor ha q k
 
 /-- The four-parameter Askey–Wilson polynomial `p_n(x; a, b, c, d | q)` defined via the
-pole-free terminating balanced `₄φ₃` expansion in `awBasis a q k`. -/
+pole-free terminating balanced `₄φ₃` expansion in `awBasis a q k`.
+Definitional alias of `Polynomial.askeyWilsonPoly`. -/
 noncomputable def awPoly (a b c d q : K) (n : ℕ) : K[X] :=
-  C (a⁻¹ ^ n) * ∑ k ∈ Finset.range (n + 1),
-    C ((QAnalogue.qPochhammer (q⁻¹ ^ n) q k *
-      QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q k /
-      QAnalogue.qPochhammer q q k) *
-      QAnalogue.qPochhammer (a * b * q ^ k) q (n - k) *
-      QAnalogue.qPochhammer (a * c * q ^ k) q (n - k) *
-      QAnalogue.qPochhammer (a * d * q ^ k) q (n - k) * q ^ k) * awBasis a q k
+  askeyWilsonPoly a b c d q n
+
+/-- Identification of `Polynomial.awPoly` with `Polynomial.askeyWilsonPoly`. -/
+theorem awPoly_eq_askeyWilsonPoly (a b c d q : K) (n : ℕ) :
+    awPoly a b c d q n = askeyWilsonPoly a b c d q n := by rfl
 
 theorem awPoly_def (a b c d q : K) (n : ℕ) :
     awPoly a b c d q n = C (a⁻¹ ^ n) * ∑ k ∈ Finset.range (n + 1),
-      C ((QAnalogue.qPochhammer (q⁻¹ ^ n) q k *
-        QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q k / QAnalogue.qPochhammer q q k) *
-        QAnalogue.qPochhammer (a * b * q ^ k) q (n - k) *
-        QAnalogue.qPochhammer (a * c * q ^ k) q (n - k) *
-        QAnalogue.qPochhammer (a * d * q ^ k) q (n - k) * q ^ k) * awBasis a q k := rfl
+      C ((TauCeti.qPochhammer (q⁻¹ ^ n) q k *
+        TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q k / TauCeti.qPochhammer q q k) *
+        TauCeti.qPochhammer (a * b * q ^ k) q (n - k) *
+        TauCeti.qPochhammer (a * c * q ^ k) q (n - k) *
+        TauCeti.qPochhammer (a * d * q ^ k) q (n - k) * q ^ k) * awBasis a q k := by
+  rw [awPoly_eq_askeyWilsonPoly, askeyWilsonPoly_def, smul_eq_C_mul, zpow_neg, zpow_natCast,
+    inv_pow]
+  congr 1
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [awBasis_eq_askeyWilsonMonomial]
+  congr 2
+  rw [zpow_neg, zpow_natCast, inv_pow]
+  rcases n with _ | m
+  · have hk0 : k = 0 := by simpa using hk
+    subst hk0
+    simp
+  · rw [Nat.add_sub_cancel, show ((m + 1 : ℕ) : ℤ) - 1 = (m : ℤ) by push_cast; ring, zpow_natCast]
+    ring
 
 /-- Monic normalization of the Askey–Wilson polynomial `awPoly a b c d q n`. -/
 noncomputable def monicAWPoly (a b c d q : K) (n : ℕ) : K[X] :=
-  C ((2 : K) ^ n * QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n)⁻¹ *
+  C ((2 : K) ^ n * TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n)⁻¹ *
     awPoly a b c d q n
 
 theorem monicAWPoly_def (a b c d q : K) (n : ℕ) :
     monicAWPoly a b c d q n =
-      C ((2 : K) ^ n * QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n)⁻¹ *
-        awPoly a b c d q n := rfl
+      C ((2 : K) ^ n * TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n)⁻¹ *
+        awPoly a b c d q n := by rfl
 
-@[simp, grind =] theorem awPoly_zero (a b c d q : K) : awPoly a b c d q 0 = 1 := by
-  simp [awPoly_def]
+@[simp, grind =] theorem awPoly_zero (a b c d q : K) : awPoly a b c d q 0 = 1 :=
+  askeyWilsonPoly_zero a b c d q
 
 @[simp, grind =] theorem monicAWPoly_zero (a b c d q : K) : monicAWPoly a b c d q 0 = 1 := by
   simp [monicAWPoly_def]
@@ -156,184 +172,62 @@ section CharZeroPoly
 
 variable {K : Type*} [Field K] [CharZero K]
 
-private lemma awBasis_factor_spec {a q : K} (ha : a ≠ 0) (hq : q ≠ 0) (j : ℕ) :
-    (1 - C (2 * a * q ^ j) * X + C (a ^ 2 * q ^ (2 * j))).natDegree = 1 ∧
-      (1 - C (2 * a * q ^ j) * X + C (a ^ 2 * q ^ (2 * j))).leadingCoeff = -(2 * a * q ^ j) := by
-  have hc0 : -(2 * a * q ^ j) ≠ 0 := neg_ne_zero.mpr
-    (mul_ne_zero (mul_ne_zero two_ne_zero ha) (pow_ne_zero j hq))
-  set p : K[X] := 1 - C (2 * a * q ^ j) * X + C (a ^ 2 * q ^ (2 * j))
-  have hle : p.natDegree ≤ 1 :=
-    (natDegree_add_le _ _).trans (max_le ((natDegree_sub_le _ _).trans (max_le (by simp)
-      ((natDegree_C_mul_le _ _).trans (by simp)))) ((natDegree_C _).trans_le (Nat.zero_le 1)))
-  have hc1 : p.coeff 1 = -(2 * a * q ^ j) := by
-    simp only [p, coeff_add, coeff_sub, coeff_one, coeff_C_mul, coeff_X_one, coeff_C,
-      one_ne_zero, ↓reduceIte, mul_one, zero_sub, add_zero]
-  have hdeg : p.natDegree = 1 := le_antisymm hle (le_natDegree_of_ne_zero (hc1 ▸ hc0))
-  exact ⟨hdeg, by rw [leadingCoeff, hdeg, hc1]⟩
-
-private lemma nat_choose2_step (k : ℕ) : k * (k - 1) / 2 + k = (k + 1) * k / 2 := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simp only [Nat.add_sub_cancel] at ih ⊢
-    have h2 : (k + 1 + 1) * (k + 1) = (k + 1) * k + 2 * (k + 1) := by ring
-    rw [h2, Nat.add_mul_div_left _ _ (by omega : 0 < 2)]
-
-private lemma awBasis_spec {a q : K} (ha : a ≠ 0) (hq : q ≠ 0) (k : ℕ) :
-    awBasis a q k ≠ 0 ∧ (awBasis a q k).natDegree = k ∧
-      (awBasis a q k).leadingCoeff = (-2 * a) ^ k * q ^ (k * (k - 1) / 2) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    obtain ⟨hne, hdeg, hlc⟩ := ih
-    obtain ⟨hf_deg, hf_lc⟩ := awBasis_factor_spec ha hq k
-    have hf_ne : (1 : K[X]) - C (2 * a * q ^ k) * X + C (a ^ 2 * q ^ (2 * k)) ≠ 0 := by
-      intro h0; rw [h0, natDegree_zero] at hf_deg; omega
-    rw [awBasis_succ_right]
-    refine ⟨mul_ne_zero hne hf_ne, by rw [natDegree_mul hne hf_ne, hdeg, hf_deg], ?_⟩
-    rw [leadingCoeff_mul, hlc, hf_lc]
-    calc (-2 * a) ^ k * q ^ (k * (k - 1) / 2) * -(2 * a * q ^ k)
-        = ((-2 * a) ^ k * (-2 * a)) * (q ^ (k * (k - 1) / 2) * q ^ k) := by ring
-      _ = (-2 * a) ^ (k + 1) * q ^ ((k + 1) * k / 2) := by
-          rw [← pow_succ, ← pow_add, nat_choose2_step k]
-
 /-- Natural degree `(awBasis a q k).natDegree = k` when `a ≠ 0` and `q ≠ 0`. -/
 theorem natDegree_awBasis {a q : K} (ha : a ≠ 0) (hq : q ≠ 0) (k : ℕ) :
-    (awBasis a q k).natDegree = k := (awBasis_spec ha hq k).2.1
+    (awBasis a q k).natDegree = k :=
+  natDegree_askeyWilsonMonomial ha hq k
 
 /-- Leading coefficient of `awBasis a q k` when `a ≠ 0` and `q ≠ 0`. -/
 theorem leadingCoeff_awBasis {a q : K} (ha : a ≠ 0) (hq : q ≠ 0) (k : ℕ) :
-    (awBasis a q k).leadingCoeff = (-2 * a) ^ k * q ^ (k * (k - 1) / 2) :=
-  (awBasis_spec ha hq k).2.2
-
-private lemma qPochhammer_inv_pow {q : K} (hq : q ≠ 0) (n : ℕ) :
-    QAnalogue.qPochhammer (q⁻¹ ^ n) q n =
-      (-1 : K) ^ n * q⁻¹ ^ (n * (n + 1) / 2) * QAnalogue.qPochhammer q q n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [QAnalogue.qPochhammer_succ_left]
-    have hshift : q⁻¹ ^ (n + 1) * q = q⁻¹ ^ n := by
-      rw [pow_succ, mul_assoc, inv_mul_cancel₀ hq, mul_one]
-    have hfront : 1 - q⁻¹ ^ (n + 1) = -q⁻¹ ^ (n + 1) * (1 - q ^ (n + 1)) := by
-      have h1 : q⁻¹ ^ (n + 1) * q ^ (n + 1) = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ hq, one_pow]
-      linear_combination -h1
-    rw [hshift, hfront, ih, QAnalogue.qPochhammer_self_eq_prod_range,
-      QAnalogue.qPochhammer_self_eq_prod_range, Finset.prod_range_succ]
-    have hexp : (n + 1) + n * (n + 1) / 2 = (n + 1) * (n + 2) / 2 := by
-      have h := nat_choose2_step (n + 1)
-      simp only [Nat.add_sub_cancel] at h
-      rw [show n + 1 + 1 = n + 2 from rfl, mul_comm (n + 2) (n + 1), mul_comm (n + 1) n] at h
-      omega
-    calc (-q⁻¹ ^ (n + 1) * (1 - q ^ (n + 1))) *
-          ((-1 : K) ^ n * q⁻¹ ^ (n * (n + 1) / 2) * ∏ k ∈ Finset.range n, (1 - q ^ (k + 1)))
-        = ((-1 : K) ^ n * (-1)) * (q⁻¹ ^ (n + 1) * q⁻¹ ^ (n * (n + 1) / 2)) *
-            ((∏ k ∈ Finset.range n, (1 - q ^ (k + 1))) * (1 - q ^ (n + 1))) := by ring
-      _ = (-1 : K) ^ (n + 1) * q⁻¹ ^ ((n + 1) * (n + 2) / 2) *
-            ((∏ k ∈ Finset.range n, (1 - q ^ (k + 1))) * (1 - q ^ (n + 1))) := by
-          rw [← pow_succ, ← pow_add, hexp]
-
-omit [CharZero K] in
-private lemma coeff_sum_eq {ι : Type*} (s : Finset ι) (f : ι → K[X]) (m : ℕ) :
-    (∑ i ∈ s, f i).coeff m = ∑ i ∈ s, (f i).coeff m := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert _ _ h _ => simp [Finset.sum_insert h]
+    (awBasis a q k).leadingCoeff = (-2 * a) ^ k * q ^ (k * (k - 1) / 2) := by
+  rw [awBasis_eq_askeyWilsonMonomial]
+  simpa [Nat.choose_two_right] using leadingCoeff_askeyWilsonMonomial ha hq k
 
 /-- Coefficient of `X ^ n` in `awPoly a b c d q n` whenever `a ≠ 0`, `q ≠ 0`, and `(q; q)_n ≠ 0`. -/
 theorem coeff_awPoly_natDegree {a b c d q : K} (ha : a ≠ 0) (hq : q ≠ 0) (n : ℕ)
-    (hqn : QAnalogue.qPochhammer q q n ≠ 0) :
+    (hqn : TauCeti.qPochhammer q q n ≠ 0) :
     (awPoly a b c d q n).coeff n =
-      (2 : K) ^ n * QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n := by
-  rw [awPoly_def, coeff_C_mul, Finset.sum_range_succ, coeff_add]
-  have hlower : (∑ k ∈ Finset.range n,
-      C ((QAnalogue.qPochhammer (q⁻¹ ^ n) q k *
-        QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q k / QAnalogue.qPochhammer q q k) *
-        QAnalogue.qPochhammer (a * b * q ^ k) q (n - k) *
-        QAnalogue.qPochhammer (a * c * q ^ k) q (n - k) *
-        QAnalogue.qPochhammer (a * d * q ^ k) q (n - k) * q ^ k) * awBasis a q k).coeff n = 0 := by
-    rw [coeff_sum_eq]
-    refine Finset.sum_eq_zero fun k hk ↦ coeff_eq_zero_of_natDegree_lt ?_
-    have hklt := Finset.mem_range.mp hk
-    exact (natDegree_C_mul_le _ _).trans_lt ((natDegree_awBasis ha hq k).symm ▸ hklt)
-  have hc_top : (awBasis a q n).coeff n = (-2 * a) ^ n * q ^ (n * (n - 1) / 2) := by
-    rw [← leadingCoeff_awBasis ha hq n, leadingCoeff, natDegree_awBasis ha hq n]
-  rw [hlower, zero_add, coeff_C_mul, Nat.sub_self, QAnalogue.qPochhammer_zero,
-    QAnalogue.qPochhammer_zero, QAnalogue.qPochhammer_zero, mul_one, mul_one, mul_one,
-    hc_top, qPochhammer_inv_pow hq n]
-  have hdiv : (-1 : K) ^ n * q⁻¹ ^ (n * (n + 1) / 2) * QAnalogue.qPochhammer q q n *
-      QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n / QAnalogue.qPochhammer q q n =
-      (-1 : K) ^ n * q⁻¹ ^ (n * (n + 1) / 2) *
-        QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n := by
-    field_simp [hqn]
-  rw [hdiv]
-  have hexp : n * (n - 1) / 2 + n = n * (n + 1) / 2 := by
-    simpa [mul_comm n (n + 1)] using nat_choose2_step n
-  have hq_cancel : q ^ (n * (n + 1) / 2) * q⁻¹ ^ (n * (n + 1) / 2) = 1 := by
-    rw [← mul_pow, mul_inv_cancel₀ hq, one_pow]
-  have ha_cancel : a⁻¹ ^ n * a ^ n = 1 := by rw [← mul_pow, inv_mul_cancel₀ ha, one_pow]
-  calc a⁻¹ ^ n * ((-1 : K) ^ n * q⁻¹ ^ (n * (n + 1) / 2) *
-        QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n * q ^ n *
-        ((-2 * a) ^ n * q ^ (n * (n - 1) / 2)))
-      = (a⁻¹ ^ n * a ^ n) * (q ^ (n * (n + 1) / 2) * q⁻¹ ^ (n * (n + 1) / 2)) *
-          ((-1 : K) ^ n * (-2 : K) ^ n) *
-          QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n := by
-        rw [show (-2 * a : K) ^ n = (-2 : K) ^ n * a ^ n by rw [mul_pow], ← hexp, pow_add]
-        ring
-    _ = (2 : K) ^ n * QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n := by
-        rw [ha_cancel, hq_cancel, ← mul_pow, show (-1 : K) * -2 = 2 by ring]; ring
-
-omit [CharZero K] in
-private lemma natDegree_awPoly_le (a b c d q : K) (n : ℕ) :
-    (awPoly a b c d q n).natDegree ≤ n := by
-  rw [awPoly_def]
-  refine (natDegree_C_mul_le _ _).trans ((natDegree_sum_le _ _).trans ?_)
-  rw [Finset.fold_max_le]; refine ⟨Nat.zero_le n, fun k hk ↦ ?_⟩
-  dsimp only [Function.comp_apply]
-  have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  refine (natDegree_C_mul_le _ _).trans ?_
-  rw [awBasis_def]
-  refine (natDegree_prod_le _ _).trans ((Finset.sum_le_card_nsmul _ _ 1 fun j _ ↦ ?_).trans ?_)
-  · exact (natDegree_add_le _ _).trans (max_le ((natDegree_sub_le _ _).trans (max_le (by simp)
-      ((natDegree_C_mul_le _ _).trans (by simp)))) ((natDegree_C _).trans_le (Nat.zero_le 1)))
-  · simpa using hkn
+      (2 : K) ^ n * TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n := by
+  have _ : (2 : K) ≠ 0 := two_ne_zero
+  rw [awPoly_eq_askeyWilsonPoly, coeff_askeyWilsonPoly_self ha b c d hq n hqn]
+  rcases n with _ | m
+  · simp
+  · rw [Nat.add_sub_cancel, show ((m + 1 : ℕ) : ℤ) - 1 = (m : ℤ) by push_cast; ring, zpow_natCast]
 
 /-- Natural degree `(awPoly a b c d q n).natDegree = n` under nondegeneracy. -/
 theorem natDegree_awPoly {a b c d q : K} (ha : a ≠ 0) (hq : q ≠ 0) (n : ℕ)
-    (hqn : QAnalogue.qPochhammer q q n ≠ 0)
-    (habcd : QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
+    (hqn : TauCeti.qPochhammer q q n ≠ 0)
+    (habcd : TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
     (awPoly a b c d q n).natDegree = n := by
-  have hc : (awPoly a b c d q n).coeff n ≠ 0 := by
-    rw [coeff_awPoly_natDegree ha hq n hqn]
-    exact mul_ne_zero (pow_ne_zero n two_ne_zero) habcd
-  exact le_antisymm (natDegree_awPoly_le a b c d q n) (le_natDegree_of_ne_zero hc)
+  refine natDegree_askeyWilsonPoly ha b c d hq n hqn ?_
+  rcases n with _ | m
+  · simp
+  · simpa [show ((m + 1 : ℕ) : ℤ) - 1 = (m : ℤ) by push_cast; ring] using habcd
 
 /-- Leading coefficient of `awPoly a b c d q n` under nondegeneracy. -/
 theorem leadingCoeff_awPoly {a b c d q : K} (ha : a ≠ 0) (hq : q ≠ 0) (n : ℕ)
-    (hqn : QAnalogue.qPochhammer q q n ≠ 0)
-    (habcd : QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
+    (hqn : TauCeti.qPochhammer q q n ≠ 0)
+    (habcd : TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
     (awPoly a b c d q n).leadingCoeff =
-      (2 : K) ^ n * QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n := by
+      (2 : K) ^ n * TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n := by
   rw [leadingCoeff, natDegree_awPoly ha hq n hqn habcd, coeff_awPoly_natDegree ha hq n hqn]
 
 /-- Monicness of `monicAWPoly a b c d q n` under nondegeneracy. -/
 theorem monic_monicAWPoly {a b c d q : K} (ha : a ≠ 0) (hq : q ≠ 0) (n : ℕ)
-    (hqn : QAnalogue.qPochhammer q q n ≠ 0)
-    (habcd : QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
+    (hqn : TauCeti.qPochhammer q q n ≠ 0)
+    (habcd : TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
     (monicAWPoly a b c d q n).Monic := by
-  have hlc : (2 : K) ^ n * QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0 :=
+  have hlc : (2 : K) ^ n * TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0 :=
     mul_ne_zero (pow_ne_zero n two_ne_zero) habcd
   rw [monicAWPoly_def, Monic, leadingCoeff_mul, leadingCoeff_C,
     leadingCoeff_awPoly ha hq n hqn habcd, inv_mul_cancel₀ hlc]
 
 /-- Natural degree `(monicAWPoly a b c d q n).natDegree = n` under nondegeneracy. -/
 theorem natDegree_monicAWPoly {a b c d q : K} (ha : a ≠ 0) (hq : q ≠ 0) (n : ℕ)
-    (hqn : QAnalogue.qPochhammer q q n ≠ 0)
-    (habcd : QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
+    (hqn : TauCeti.qPochhammer q q n ≠ 0)
+    (habcd : TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0) :
     (monicAWPoly a b c d q n).natDegree = n := by
-  have hlc : (2 : K) ^ n * QAnalogue.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0 :=
+  have hlc : (2 : K) ^ n * TauCeti.qPochhammer (a * b * c * d * q ^ (n - 1)) q n ≠ 0 :=
     mul_ne_zero (pow_ne_zero n two_ne_zero) habcd
   rw [monicAWPoly_def, natDegree_C_mul (inv_ne_zero hlc), natDegree_awPoly ha hq n hqn habcd]
 
@@ -365,10 +259,10 @@ variable {K : Type*} [Field K]
 
 omit [Field K] in
 /-- Reversed quintuple `A^{rev} = (A_4, A_3, A_2, A_1, A_0)` for `q ↔ q⁻¹` duality. -/
-def AWQuintic.rev (A : AWQuintic K) : AWQuintic K := ⟨A.a4, A.a3, A.a2, A.a1, A.a0⟩
+@[expose] def AWQuintic.rev (A : AWQuintic K) : AWQuintic K := ⟨A.a4, A.a3, A.a2, A.a1, A.a0⟩
 
 omit [Field K] in
-@[simp, grind =] theorem AWQuintic.rev_rev (A : AWQuintic K) : A.rev.rev = A := rfl
+@[simp, grind =] theorem AWQuintic.rev_rev (A : AWQuintic K) : A.rev.rev = A := by rfl
 
 instance : Zero (AWQuintic K) := ⟨⟨0, 0, 0, 0, 0⟩⟩
 
@@ -402,19 +296,19 @@ instance : Module K (AWQuintic K) where
   zero_smul _ := by ext <;> exact zero_mul _
 
 /-- Parameter shift `shift(A, s) = (A_0, r^s A_1, r^{2s} A_2, r^{3s} A_3, r^{4s} A_4)`. -/
-def AWQuintic.shift (r : K) (A : AWQuintic K) (s : ℤ) : AWQuintic K :=
+@[expose] def AWQuintic.shift (r : K) (A : AWQuintic K) (s : ℤ) : AWQuintic K :=
   ⟨A.a0, r ^ s * A.a1, r ^ (2 * s) * A.a2, r ^ (3 * s) * A.a3, r ^ (4 * s) * A.a4⟩
 
 theorem AWQuintic.shift_def (r : K) (A : AWQuintic K) (s : ℤ) :
     A.shift r s =
-      ⟨A.a0, r ^ s * A.a1, r ^ (2 * s) * A.a2, r ^ (3 * s) * A.a3, r ^ (4 * s) * A.a4⟩ := rfl
+      ⟨A.a0, r ^ s * A.a1, r ^ (2 * s) * A.a2, r ^ (3 * s) * A.a3, r ^ (4 * s) * A.a4⟩ := by rfl
 
 /-- Characteristic quartic `P_A(z) = A_0 - A_1 z + A_2 z^2 - A_3 z^3 + A_4 z^4`. -/
-def AWQuintic.quartic (A : AWQuintic K) (z : K) : K :=
+@[expose] def AWQuintic.quartic (A : AWQuintic K) (z : K) : K :=
   A.a0 - A.a1 * z + A.a2 * z ^ 2 - A.a3 * z ^ 3 + A.a4 * z ^ 4
 
 /-- Symmetric degree-`6` discriminant polynomial `Φ(A; t)`. -/
-def AWQuintic.phiPoly (A : AWQuintic K) (t : K) : K :=
+@[expose] def AWQuintic.phiPoly (A : AWQuintic K) (t : K) : K :=
   A.a0 ^ 3 - A.a0 ^ 2 * A.a2 * t + A.a0 * (A.a1 * A.a3 - A.a0 * A.a4) * t ^ 2 -
     (A.a1 ^ 2 * A.a4 + A.a0 * A.a3 ^ 2 - 2 * A.a0 * A.a2 * A.a4) * t ^ 3 +
     A.a4 * (A.a1 * A.a3 - A.a0 * A.a4) * t ^ 4 - A.a2 * A.a4 ^ 2 * t ^ 5 + A.a4 ^ 3 * t ^ 6
@@ -426,16 +320,17 @@ theorem AWQuintic.phiPoly_def (A : AWQuintic K) (t : K) :
   rfl
 
 /-- Homogeneous eigenvalue `μ_n(A) = (4 q / (1 - q)^2) (1 - q^{-n}) (A_0 - A_4 q^{n-1})`. -/
-def AWQuintic.eigenval (r : K) (A : AWQuintic K) (n : ℕ) : K :=
+@[expose] def AWQuintic.eigenval (r : K) (A : AWQuintic K) (n : ℕ) : K :=
   let q := r ^ 2
   4 * q / (1 - q) ^ 2 * (1 - q⁻¹ ^ n) * (A.a0 - A.a4 * q ^ (n - 1))
 
 theorem AWQuintic.eigenval_def (r : K) (A : AWQuintic K) (n : ℕ) :
     A.eigenval r n =
-      4 * r ^ 2 / (1 - r ^ 2) ^ 2 * (1 - (r ^ 2)⁻¹ ^ n) * (A.a0 - A.a4 * (r ^ 2) ^ (n - 1)) := rfl
+      4 * r ^ 2 / (1 - r ^ 2) ^ 2 * (1 - (r ^ 2)⁻¹ ^ n) *
+        (A.a0 - A.a4 * (r ^ 2) ^ (n - 1)) := by rfl
 
 /-- Quintuple `a0 * (1, e_1, e_2, e_3, e_4)` associated to roots `(a, b, c, d)`. -/
-def AWQuintic.ofRoots (a0 a b c d : K) : AWQuintic K :=
+@[expose] def AWQuintic.ofRoots (a0 a b c d : K) : AWQuintic K :=
   ⟨a0,
    a0 * (a + b + c + d),
    a0 * (a * b + a * c + a * d + b * c + b * d + c * d),
@@ -448,7 +343,7 @@ theorem AWQuintic.ofRoots_def (a0 a b c d : K) :
        a0 * (a + b + c + d),
        a0 * (a * b + a * c + a * d + b * c + b * d + c * d),
        a0 * (a * b * c + a * b * d + a * c * d + b * c * d),
-       a0 * (a * b * c * d)⟩ := rfl
+       a0 * (a * b * c * d)⟩ := by rfl
 
 @[simp, grind =] theorem AWQuintic.eigenval_zero (r : K) (A : AWQuintic K) :
     A.eigenval r 0 = 0 := by simp [AWQuintic.eigenval]
@@ -460,7 +355,7 @@ noncomputable def awDiffOpPolyF (r : K) (A : AWQuintic K) : K[X] :=
 
 theorem awDiffOpPolyF_def (r : K) (A : AWQuintic K) :
     awDiffOpPolyF r A = C (r⁻¹ * (-2 * (A.a0 + A.a4))) * X ^ 2 + C (r⁻¹ * (A.a1 + A.a3)) * X +
-      C (r⁻¹ * (A.a0 - A.a2 + A.a4)) := rfl
+      C (r⁻¹ * (A.a0 - A.a2 + A.a4)) := by rfl
 
 /-- Linear first-order coefficient polynomial `g_A(x)` of the second-order Askey–Wilson operator. -/
 noncomputable def awDiffOpPolyG (r : K) (A : AWQuintic K) : K[X] :=
@@ -468,7 +363,7 @@ noncomputable def awDiffOpPolyG (r : K) (A : AWQuintic K) : K[X] :=
 
 theorem awDiffOpPolyG_def (r : K) (A : AWQuintic K) :
     awDiffOpPolyG r A =
-      C (2 / (1 - r ^ 2) * (2 * (A.a4 - A.a0))) * X + C (2 / (1 - r ^ 2) * (A.a1 - A.a3)) := rfl
+      C (2 / (1 - r ^ 2) * (2 * (A.a4 - A.a0))) * X + C (2 / (1 - r ^ 2) * (A.a1 - A.a3)) := by rfl
 
 theorem natDegree_awDiffOpPolyF_le (r : K) (A : AWQuintic K) :
     (awDiffOpPolyF r A).natDegree ≤ 2 := by
@@ -483,25 +378,25 @@ theorem natDegree_awDiffOpPolyG_le (r : K) (A : AWQuintic K) :
   exact (natDegree_add_le _ _).trans (max_le ((natDegree_C_mul_le _ _).trans (by simp))
     ((natDegree_C _).trans_le (Nat.zero_le 1)))
 
-@[simp] theorem AWQuintic.add_a0 (A B : AWQuintic K) : (A + B).a0 = A.a0 + B.a0 := rfl
+@[simp] theorem AWQuintic.add_a0 (A B : AWQuintic K) : (A + B).a0 = A.a0 + B.a0 := by rfl
 
-@[simp] theorem AWQuintic.add_a1 (A B : AWQuintic K) : (A + B).a1 = A.a1 + B.a1 := rfl
+@[simp] theorem AWQuintic.add_a1 (A B : AWQuintic K) : (A + B).a1 = A.a1 + B.a1 := by rfl
 
-@[simp] theorem AWQuintic.add_a2 (A B : AWQuintic K) : (A + B).a2 = A.a2 + B.a2 := rfl
+@[simp] theorem AWQuintic.add_a2 (A B : AWQuintic K) : (A + B).a2 = A.a2 + B.a2 := by rfl
 
-@[simp] theorem AWQuintic.add_a3 (A B : AWQuintic K) : (A + B).a3 = A.a3 + B.a3 := rfl
+@[simp] theorem AWQuintic.add_a3 (A B : AWQuintic K) : (A + B).a3 = A.a3 + B.a3 := by rfl
 
-@[simp] theorem AWQuintic.add_a4 (A B : AWQuintic K) : (A + B).a4 = A.a4 + B.a4 := rfl
+@[simp] theorem AWQuintic.add_a4 (A B : AWQuintic K) : (A + B).a4 = A.a4 + B.a4 := by rfl
 
-@[simp] theorem AWQuintic.smul_a0 (c : K) (A : AWQuintic K) : (c • A).a0 = c * A.a0 := rfl
+@[simp] theorem AWQuintic.smul_a0 (c : K) (A : AWQuintic K) : (c • A).a0 = c * A.a0 := by rfl
 
-@[simp] theorem AWQuintic.smul_a1 (c : K) (A : AWQuintic K) : (c • A).a1 = c * A.a1 := rfl
+@[simp] theorem AWQuintic.smul_a1 (c : K) (A : AWQuintic K) : (c • A).a1 = c * A.a1 := by rfl
 
-@[simp] theorem AWQuintic.smul_a2 (c : K) (A : AWQuintic K) : (c • A).a2 = c * A.a2 := rfl
+@[simp] theorem AWQuintic.smul_a2 (c : K) (A : AWQuintic K) : (c • A).a2 = c * A.a2 := by rfl
 
-@[simp] theorem AWQuintic.smul_a3 (c : K) (A : AWQuintic K) : (c • A).a3 = c * A.a3 := rfl
+@[simp] theorem AWQuintic.smul_a3 (c : K) (A : AWQuintic K) : (c • A).a3 = c * A.a3 := by rfl
 
-@[simp] theorem AWQuintic.smul_a4 (c : K) (A : AWQuintic K) : (c • A).a4 = c * A.a4 := rfl
+@[simp] theorem AWQuintic.smul_a4 (c : K) (A : AWQuintic K) : (c • A).a4 = c * A.a4 := by rfl
 
 end DiffOpBase
 
@@ -516,7 +411,8 @@ noncomputable def awDiffOp (r : K) (A : AWQuintic K) : K[X] →ₗ[K] K[X] :=
 
 theorem awDiffOp_apply (r : K) (A : AWQuintic K) (y : K[X]) :
     awDiffOp r A y =
-      awDiffOpPolyF r A * awDeriv r (awDeriv r y) + awDiffOpPolyG r A * awAvg r (awDeriv r y) := rfl
+      awDiffOpPolyF r A * awDeriv r (awDeriv r y) +
+        awDiffOpPolyG r A * awAvg r (awDeriv r y) := by rfl
 
 @[simp] theorem awDiffOp_add (r : K) (A B : AWQuintic K) (y : K[X]) :
     awDiffOp r (A + B) y = awDiffOp r A y + awDiffOp r B y := by
@@ -548,12 +444,12 @@ theorem awDiffOp_apply (r : K) (A : AWQuintic K) (y : K[X]) :
 
 /-- Canonical bijection between `AWQuintic K` and pairs `(f, g)` with `deg f ≤ 2` and
 `deg g ≤ 1`. -/
-noncomputable def awDiffOpQuinticEquiv (r : K) (hr0 : r ≠ 0) (hr2 : r ^ 2 ≠ 1) :
+@[expose] noncomputable def awDiffOpQuinticEquiv (r : K) (hr0 : r ≠ 0) (hr2 : r ^ 2 ≠ 1) :
     AWQuintic K ≃ {fg : K[X] × K[X] // fg.1.natDegree ≤ 2 ∧ fg.2.natDegree ≤ 1} where
   toFun A := ⟨(awDiffOpPolyF r A, awDiffOpPolyG r A),
     natDegree_awDiffOpPolyF_le r A, natDegree_awDiffOpPolyG_le r A⟩
   invFun fg :=
-    let f := fg.1.1; let g := fg.1.2; let q := r ^ 2
+    let f := fg.val.1; let g := fg.val.2; let q := r ^ 2
     ⟨-(r / 4) * f.coeff 2 - (1 - q) / 8 * g.coeff 1,
      (r / 2) * f.coeff 1 + (1 - q) / 4 * g.coeff 0,
      -(r / 2) * f.coeff 2 - r * f.coeff 0,
@@ -592,28 +488,28 @@ noncomputable def awDiffOpQuinticEquiv (r : K) (hr0 : r ≠ 0) (hr2 : r ^ 2 ≠ 
       rcases eq_or_ne i 2 with rfl | hi2; · simp; field_simp [hr0]; ring
       rcases eq_or_ne i 1 with rfl | hi1; · simp [hi2]; field_simp [hr0]; ring
       rcases eq_or_ne i 0 with rfl | hi0; · simp [hi2]; field_simp [hr0]; ring
-      simp [hi2, hi1.symm, hi0]
+      simp [hi2, hi1, hi0]
     · dsimp only
       ext i
       conv_rhs => rw [eq_C_of_natDegree_le_one hg]
       simp only [awDiffOpPolyG_def, coeff_add, coeff_C_mul, coeff_X, coeff_C]
       rcases eq_or_ne i 1 with rfl | hi1; · simp; field_simp [hq1]; ring
       rcases eq_or_ne i 0 with rfl | hi0; · simp; field_simp [hq1]; ring
-      simp [hi1.symm, hi0]
+      simp [hi1, hi0]
 where
   eq_C_of_natDegree_le_one {p : K[X]} (hp : p.natDegree ≤ 1) :
       p = C (p.coeff 1) * X + C (p.coeff 0) := by
     ext i; rcases eq_or_ne i 1 with rfl | hi1; · simp
     rcases eq_or_ne i 0 with rfl | hi0; · simp
     simp [coeff_eq_zero_of_natDegree_lt (by omega : p.natDegree < i), coeff_X, coeff_C,
-      hi1.symm, hi0]
+      hi1, hi0]
   eq_C_of_natDegree_le_two {p : K[X]} (hp : p.natDegree ≤ 2) :
       p = C (p.coeff 2) * X ^ 2 + C (p.coeff 1) * X + C (p.coeff 0) := by
     ext i; rcases eq_or_ne i 2 with rfl | hi2; · simp
     rcases eq_or_ne i 1 with rfl | hi1; · simp
     rcases eq_or_ne i 0 with rfl | hi0; · simp
     simp [coeff_eq_zero_of_natDegree_lt (by omega : p.natDegree < i), coeff_X_pow, coeff_X,
-      coeff_C, hi2, hi1.symm, hi0]
+      coeff_C, hi2, hi1, hi0]
 
 /-- Base-inversion symmetry `awDiffOp r⁻¹ A.rev = (r ^ 2) • awDiffOp r A`. -/
 theorem awDiffOp_rev_inv {r : K} (hr0 : r ≠ 0) (hr2 : r ^ 2 ≠ 1) (A : AWQuintic K) (y : K[X]) :
@@ -704,7 +600,7 @@ theorem coeff_awDiffOp_natDegree {r : K} (hr0 : r ≠ 0)
       ext i; rcases eq_or_ne i 1 with rfl | hi1; · simp
       rcases eq_or_ne i 0 with rfl | hi0; · simp
       simp [coeff_eq_zero_of_natDegree_lt (by omega : y.natDegree < i), coeff_X, coeff_C,
-        hi1.symm, hi0]
+        hi1, hi0]
     have hD : awDeriv r y = C (y.coeff 1) := by
       conv_lhs => rw [hy1]
       simp [awDeriv_X hr0 hr2]

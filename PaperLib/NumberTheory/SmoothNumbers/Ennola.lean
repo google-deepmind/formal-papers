@@ -8,7 +8,11 @@ public import PaperLib.NumberTheory.SmoothNumbers.Rankin
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.NumberTheory.PrimeCounting
-import TauCeti.NumberTheory.SmoothNumbers
+import TauCeti.NumberTheory.SmoothNumbers.Basic
+import TauCeti.NumberTheory.SmoothNumbers.Count
+import TauCeti.NumberTheory.SmoothNumbers.FactoredNumbers
+import TauCeti.NumberTheory.SmoothNumbers.MaxPrimeFac
+import TauCeti.NumberTheory.SmoothNumbers.Rankin
 
 /-!
 # Weighted Lattice Simplices and Ennola's Smooth-Number Asymptotic
@@ -71,6 +75,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 - H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical Theory*,
   Cambridge Stud. Adv. Math. **97**, Cambridge Univ. Press, 2006,
   `doi:10.1017/cbo9780511618314`.
+* C. L. Stewart, *On sequences of integers with small prime factors*, arXiv:2308.02444 (2023)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -487,10 +493,10 @@ theorem card_smoothUpToReal_eq_card_weightedSimplex {x y : ℝ} (hx : 1 ≤ x) (
     ext i
     dsimp [expVec, prodPow]
     rw [Nat.factorization_prod fun j _ ↦ pow_ne_zero (a j) (Nat.prime_nth_prime j).ne_zero]
-    change (Finsupp.applyAddHom (Nat.nth Nat.Prime i))
+    change (FunLike.evalAddMonoidHom (ℕ →₀ ℕ) (Nat.nth Nat.Prime i))
       (∑ j : Fin r, ((Nat.nth Nat.Prime j) ^ (a j)).factorization) = a i
     rw [map_sum]
-    simp only [Finsupp.applyAddHom_apply, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
+    simp only [FunLike.evalAddMonoidHom_apply, Nat.factorization_pow, smul_apply, smul_eq_mul]
     have hterm : ∀ j ∈ (Finset.univ : Finset (Fin r)),
         a j * (Nat.nth Nat.Prime j).factorization (Nat.nth Nat.Prime i) =
           if j = i then a i else 0 := by
@@ -542,7 +548,7 @@ theorem card_smoothUpToReal_eq_card_weightedSimplex {x y : ℝ} (hx : 1 ≤ x) (
       (Nat.prime_dvd_prime_iff_eq hp_prime (Nat.prime_nth_prime i)).mp
         (hp_prime.dvd_of_dvd_pow hpi)
     rw [hp_eq, Nat.primesLE_eq_image_nth]
-    exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr i.2, rfl⟩
+    exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr i.isLt, rfl⟩
   · rw [Nat.mem_factoredNumbersIcc_iff_mem_factoredNumbers] at hn
     exact hprod_exp n hn.1
 
@@ -704,14 +710,14 @@ private lemma exp_le_two_thousand_of_le {t : ℝ} (ht : t ≤ 15 / 2) :
     Real.exp t ≤ 2000 := by
   have hexp_half : Real.exp (1 / 2 : ℝ) ≤ 33 / 20 := by
     have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 ≤ (33 / 20 : ℝ) ^ 2 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
       linarith [Real.exp_one_lt_d9]
     nlinarith [Real.exp_pos (1 / 2 : ℝ)]
   calc
     Real.exp t ≤ Real.exp (15 / 2 : ℝ) := Real.exp_le_exp.mpr ht
     _ = (Real.exp (1 / 2 : ℝ)) ^ 15 := by
-      rw [← Real.exp_nat_mul]; congr 1; norm_num
+      rw [← Real.exp_natCast_mul]; congr 1; norm_num
     _ ≤ (33 / 20 : ℝ) ^ 15 := pow_le_pow_left₀ (Real.exp_pos _).le hexp_half 15
     _ ≤ 2000 := by norm_num
 
@@ -754,7 +760,7 @@ theorem abs_card_smoothUpToReal_sub_ennolaMainTerm_le {x y : ℝ}
     calc
       (1 + u) ^ r ≤ (Real.exp u) ^ r :=
         pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp u]) r
-      _ = Real.exp t := by rw [← Real.exp_nat_mul]
+      _ = Real.exp t := by rw [← Real.exp_natCast_mul]
   have htheta_bd : Chebyshev.theta y ≤ (7 / 5 : ℝ) * y :=
     (Chebyshev.theta_le_log4_mul_x hy0).trans
       (mul_le_mul_of_nonneg_right log_four_le_seven_fifths hy0)

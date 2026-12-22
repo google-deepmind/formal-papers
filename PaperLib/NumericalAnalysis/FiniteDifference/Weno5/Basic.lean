@@ -47,6 +47,12 @@ extending `PaperLib.NumericalAnalysis.FiniteDifference.Weno5`:
 * `PaperLib.NumericalAnalysis.weno5JSWeight_revStep_gt_and_lt`,
   `weno5ReconPos_step_lt_one_div_1000`, `weno5LinearFlux_quartic_vs_quintic_cellAvg`,
   `weno5LinearFlux_diff_quintic_vs_sextic`.
+
+## References
+
+* Youngjun Lee, Dongwook Lee, Adam Reyes, *A recursive system-free single-step temporal
+  discretization method for finite difference methods*, arXiv:2103.00414 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -297,14 +303,14 @@ private lemma gridShift_add_single {d : ℕ} (h : ℝ) (k : Fin d) (m : ℤ) (P 
   simp only [gridShift_apply]; rw [add_right_comm]
 
 private def finPrevEquiv5 (n : ℕ) : Fin n ≃ Fin n where
-  toFun i := ⟨if i.1 = 0 then n - 1 else i.1 - 1, by have := i.2; split_ifs <;> omega⟩
-  invFun i := ⟨if i.1 + 1 = n then 0 else i.1 + 1, by have := i.2; split_ifs <;> omega⟩
+  toFun i := ⟨if i.val = 0 then n - 1 else i.val - 1, by have := i.isLt; split_ifs <;> omega⟩
+  invFun i := ⟨if i.val + 1 = n then 0 else i.val + 1, by have := i.isLt; split_ifs <;> omega⟩
   left_inv i := Fin.ext (by
-    dsimp only; have := i.2
-    by_cases h : i.1 = 0 <;> simp only [h, ↓reduceIte] <;> split_ifs <;> omega)
+    dsimp only; have := i.isLt
+    by_cases h : i.val = 0 <;> simp only [h, ↓reduceIte] <;> split_ifs <;> omega)
   right_inv i := Fin.ext (by
-    dsimp only; have := i.2
-    by_cases h : i.1 + 1 = n
+    dsimp only; have := i.isLt
+    by_cases h : i.val + 1 = n
     · simp only [h, ↓reduceIte]; omega
     · simp only [h, ↓reduceIte, Nat.add_eq_zero_iff, one_ne_zero, and_false, Nat.add_sub_cancel])
 
@@ -328,20 +334,20 @@ private lemma xGrid_gridShiftPrevEquiv5 {d : ℕ} (dx : Fin d → ℝ) (N : Fin 
       fun q ↦ x₀ + ∑ j : Fin d, EuclideanSpace.single j (((q j : ℕ) : ℝ) * dx j)
     xGrid (gridShiftPrevEquiv5 N k p) =
       gridShift (dx k) k (-1) (xGrid p) +
-        if (p k).1 = 0 then EuclideanSpace.single k ((N k : ℝ) * dx k) else 0 := by
+        if (p k).val = 0 then EuclideanSpace.single k ((N k : ℝ) * dx k) else 0 := by
   intro xGrid
-  have hpos : 0 < N k := Nat.pos_of_ne_zero (by have := (p k).2; omega)
+  have hpos : 0 < N k := Nat.pos_of_ne_zero (by have := (p k).isLt; omega)
   ext j
   simp only [xGrid, gridShift_apply, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
     sum_single_apply5, PiLp.single_apply, gridShiftPrevEquiv5_apply]
   by_cases hjk : j = k
   · subst hjk
-    by_cases hp0 : (p j).1 = 0
+    by_cases hp0 : (p j).val = 0
     · simp only [↓reduceIte, finPrevEquiv5, Equiv.coe_fn_mk, hp0, Nat.cast_zero, zero_mul,
         PiLp.single_apply, Int.cast_neg, Int.cast_one, Nat.cast_sub (Nat.succ_le_of_lt hpos),
         Nat.cast_one]
       ring
-    · have hp1 : 1 ≤ (p j).1 := Nat.one_le_iff_ne_zero.mpr hp0
+    · have hp1 : 1 ≤ (p j).val := Nat.one_le_iff_ne_zero.mpr hp0
       simp only [↓reduceIte, finPrevEquiv5, Equiv.coe_fn_mk, hp0, PiLp.zero_apply, Int.cast_neg,
         Int.cast_one, Nat.cast_sub hp1, Nat.cast_one]
       ring
@@ -489,9 +495,9 @@ theorem weno5LFDivOp_sum_periodic_eq_zero (ε : ℝ) (dx α : Fin d → ℝ)
       weno5LFFlux ε (dx k) (α k) (F k) u k (gridShift (dx k) k (-1) (xGrid p)) =
         weno5LFFlux ε (dx k) (α k) (F k) u k (xGrid (gridShiftPrevEquiv5 N k p)) := fun p ↦ by
     have hx : xGrid (gridShiftPrevEquiv5 N k p) = gridShift (dx k) k (-1) (xGrid p) +
-        if (p k).1 = 0 then EuclideanSpace.single k ((N k : ℝ) * dx k) else 0 :=
+        if (p k).val = 0 then EuclideanSpace.single k ((N k : ℝ) * dx k) else 0 :=
       xGrid_gridShiftPrevEquiv5 dx N k x₀ p
-    by_cases hp0 : (p k).1 = 0
+    by_cases hp0 : (p k).val = 0
     · simp only [hp0, ↓reduceIte] at hx
       rw [hx, weno5LFFlux_periodic ε (dx k) (α k) ((N k : ℝ) * dx k) (hu k) (hF k)]
     · simp only [hp0, ↓reduceIte, add_zero] at hx

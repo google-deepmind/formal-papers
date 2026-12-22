@@ -48,6 +48,11 @@ boundary-component, and wandering-component predicates bridged to `TauCeti.fille
   `Dynamics.isHollow_of_subset_sphere_of_notMem_ball`,
   `Dynamics.isBoundaryComponent_of_subset_frontier_of_connectedComponentIn`: hollowness, filled-hull
   equivalence, spherical separation, boundary components, and wandering domains.
+
+## References
+
+* Jack Burkart, Alastair N. Fletcher, Daniel A. Nicks, *Interpolating quasiregular power
+  mappings*, arXiv:2411.10190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

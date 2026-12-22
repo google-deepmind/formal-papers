@@ -38,6 +38,11 @@ sharpness and strict-inequality witnesses on `(0, 1)` and `(0, 1)²`.
   where equality holds (`π² / (4 ρ((0, 1))²) = π² = λ₁((0, 1))`).
 * `DirichletLaplacian.hersch_protter_unitSquare_lt`: strict-inequality non-vacuity witness on the
   open unit square `(0, 1)²`, where `π² / (4 ρ((0, 1)²)²) = π² < 2π² = λ₁((0, 1)²)`.
+
+## References
+
+* Kei Funano, *Some universal inequalities for Dirichlet eigenvalues of the Laplacian on a
+  Euclidean convex domain*, arXiv:2604.11114 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -258,7 +263,8 @@ private theorem polytope_sector_slice_bound {m N : ℕ}
       (fun _ : Fin (m + 1) ↦ ν i)) := by
     rw [orthonormal_iff_ite]
     intro a b
-    obtain rfl := Subtype.ext ((mem_singleton_iff.1 a.2).trans (mem_singleton_iff.1 b.2).symm)
+    obtain rfl := Subtype.ext ((mem_singleton_iff.1 a.property).trans
+        (mem_singleton_iff.1 b.property).symm)
     simp [hν i]
   obtain ⟨b, hb0⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq
     ((finrank_euclideanSpace_fin (𝕜 := ℝ) (n := m + 1)).trans (Fintype.card_fin (m + 1)).symm)
@@ -497,12 +503,11 @@ private theorem w1p0_poincare_of_testFunction {d : ℕ}
     (u : W1p0 volume P 2) :
     C * dirichletL2NormSq u ≤ dirichletEnergy u := by
   have hclosed : IsClosed {v : W1p volume P 2 |
-      C * ‖W1p.valueL v‖ ^ 2 ≤ ‖W1p.gradientL v‖ ^ 2} :=
-    isClosed_le (continuous_const.mul (W1p.valueL.continuous.norm.pow 2))
-      (W1p.gradientL.continuous.norm.pow 2)
-  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.2
-  · rw [mem_ofPred_eq, W1p.valueL_apply, W1p.gradientL_apply, ← dirichletL2NormSq_def,
-      ← dirichletEnergy_def] at hmem
+      C * ‖W1p.value v‖ ^ 2 ≤ ‖W1p.gradient v‖ ^ 2} :=
+    isClosed_le (continuous_const.mul (W1p.value.continuous.norm.pow 2))
+      (W1p.gradient.continuous.norm.pow 2)
+  have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) u.property
+  · rw [mem_ofPred_eq, ← dirichletL2NormSq_def, ← dirichletEnergy_def] at hmem
     exact hmem
   have hval_eq : ∫ x in (P : Set _), (W1p.value (W1p.ofTestFunctionₗ volume P 2 φ) x) ^ 2 =
       ∫ x, (φ x) ^ 2 :=
@@ -527,7 +532,7 @@ private theorem w1p0_poincare_of_testFunction {d : ℕ}
   have hv_sq := W1p.integral_value_sq_eq_norm_value_sq (W1p.ofTestFunctionₗ volume P 2 φ)
   have hg_sq := W1p.integral_norm_gradient_sq_eq_norm_gradient_sq
     (W1p.ofTestFunctionₗ volume P 2 φ)
-  rw [mem_ofPred_eq, W1p.valueL_apply, W1p.gradientL_apply, ← hv_sq, ← hg_sq, hval_eq, hgrad_eq]
+  rw [mem_ofPred_eq, ← hv_sq, ← hg_sq, hval_eq, hgrad_eq]
   exact htest φ
 
 private theorem polytope_poincare {m N : ℕ} (hN : 0 < N)
@@ -757,7 +762,7 @@ private theorem exists_polytope_sandwich {d : ℕ} [NeZero d]
       linarith
   choose ν_pt c_pt hν_pt_norm hν_pt_lt hν_pt_gt using hcover
   let U : Kbad → Set (EuclideanSpace ℝ (Fin d)) :=
-    fun z ↦ {x | c_pt z.1 z.2 < ⟪ν_pt z.1 z.2, x⟫_ℝ}
+    fun z ↦ {x | c_pt z.val z.property < ⟪ν_pt z.val z.property, x⟫_ℝ}
   have hU_open : ∀ z : Kbad, IsOpen (U z) := fun z ↦
     isOpen_lt continuous_const (continuous_const.inner continuous_id)
   have hcov2 : Kbad ⊆ ⋃ z : Kbad, U z := fun z hz ↦
@@ -770,9 +775,9 @@ private theorem exists_polytope_sandwich {d : ℕ} [NeZero d]
       (fun j ↦ -EuclideanSpace.single j (1 : ℝ))
   let cBox : Fin (d + d) → ℝ := fun _ ↦ M + 1
   let ν : Fin (m + (d + d)) → EuclideanSpace ℝ (Fin d) :=
-    Fin.addCases (fun k ↦ ν_pt (eF k).1.1 (eF k).1.2) eBox
+    Fin.addCases (fun k ↦ ν_pt (eF k).val.val (eF k).val.property) eBox
   let c : Fin (m + (d + d)) → ℝ :=
-    Fin.addCases (fun k ↦ c_pt (eF k).1.1 (eF k).1.2) cBox
+    Fin.addCases (fun k ↦ c_pt (eF k).val.val (eF k).val.property) cBox
   have hN_pos : 0 < m + (d + d) := by
     have hd : 0 < d := Nat.pos_of_ne_zero (NeZero.ne d)
     omega
@@ -780,7 +785,7 @@ private theorem exists_polytope_sandwich {d : ℕ} [NeZero d]
     refine Fin.addCases (fun k ↦ ?_) (fun l ↦ ?_) i
     · dsimp only [ν]
       rw [Fin.addCases_left]
-      exact hν_pt_norm (eF k).1.1 (eF k).1.2
+      exact hν_pt_norm (eF k).val.val (eF k).val.property
     · dsimp only [ν]
       rw [Fin.addCases_right]
       refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) l
@@ -793,7 +798,7 @@ private theorem exists_polytope_sandwich {d : ℕ} [NeZero d]
     refine Fin.addCases (fun k ↦ ?_) (fun l ↦ ?_)
     · dsimp only [ν, c]
       rw [Fin.addCases_left, Fin.addCases_left]
-      exact hν_pt_lt (eF k).1.1 (eF k).1.2 w hwΩ
+      exact hν_pt_lt (eF k).val.val (eF k).val.property w hwΩ
     · dsimp only [ν, c]
       rw [Fin.addCases_right, Fin.addCases_right]
       refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) l

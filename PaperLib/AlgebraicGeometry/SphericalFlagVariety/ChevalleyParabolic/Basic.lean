@@ -412,7 +412,7 @@ theorem standardParabolic_le_iff {J : Set (Fin t.rank)} {P : Subgroup (D.points 
       D.borelSubgroup A ≤ P ∧
         ∀ i ∈ J, ∀ u : Multiplicative A, D.rootSubgroupPoints (t.negSimpleIndex ht i) A u ∈ P := by
   rw [standardParabolic_def, sup_le_iff, iSup₂_le_iff]
-  simp only [IsConcreteLE.le_iff, MonoidHom.mem_range, forall_exists_index, forall_apply_eq_imp_iff]
+  simp only [le_iff_mem_imp_mem, MonoidHom.mem_range, forall_exists_index, forall_apply_eq_imp_iff]
 
 end Parabolic
 
@@ -647,7 +647,8 @@ theorem isOpenMap_multipleFlagQuotient {m : ℕ} (J : Fin m → Set (Fin t.rank)
     · refine ⟨fun a ↦ ⟨(g a)⁻¹ * h a, QuotientGroup.eq.mp (congrFun heq a).symm⟩, ?_⟩
       simpa [show (fun a ↦ g a * ((g a)⁻¹ * h a)) = h from
         funext fun a ↦ mul_inv_cancel_left (g a) (h a)] using hU'
-    · ext a; exact QuotientGroup.eq.mpr (by simp [(D.standardParabolic K (J a)).inv_mem (p a).2])
+    · ext a; exact QuotientGroup.eq.mpr (by simp [(D.standardParabolic K (J a)).inv_mem
+        (p a).property])
   rw [hpre]
   exact isOpen_iUnion fun p ↦
     hU.preimage (D.continuous_pointsTuple_rightMul K (fun a ↦ (p a : D.points K)))

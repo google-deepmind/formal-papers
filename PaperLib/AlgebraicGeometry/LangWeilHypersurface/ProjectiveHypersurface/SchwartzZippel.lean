@@ -53,7 +53,7 @@ private lemma natCard_affineZero_fin_le {L : Type*} [CommRing L] [IsDomain L] [F
     rw [g.eq_C_of_isEmpty] at hg ⊢
     have hc : g.coeff 0 ≠ 0 := fun hc0 ↦ hg (by rw [hc0, map_zero])
     have hempty : IsEmpty {w : Fin m → L // eval w (C (g.coeff 0)) = 0} :=
-      ⟨fun w ↦ hc (by simpa using w.2)⟩
+      ⟨fun w ↦ hc (by simpa using w.property)⟩
     rw [Nat.card_eq_zero.mpr (Or.inl hempty)]; exact Nat.zero_le _
   · have hq_pos : 0 < Fintype.card L := Fintype.card_pos
     have hpi : (Fintype.piFinset fun _ : Fin m ↦ (Finset.univ : Finset L)) = Finset.univ := by
@@ -92,9 +92,10 @@ theorem natCard_affineZero_le_totalDegree_mul_pow {L σ : Type*} [CommRing L] [I
   have hcard_eq : Nat.card {v : σ → L // eval v f = 0} =
       Nat.card {w : Fin (Fintype.card σ) → L // eval w g = 0} :=
     Nat.card_congr
-      { toFun := fun v ↦ ⟨v.1 ∘ e.symm, by simp [g, eval_rename, Function.comp_def, v.2]⟩
-        invFun := fun w ↦ ⟨w.1 ∘ e, by
-          have hw := w.2; simp only [g, eval_rename] at hw; simpa [Function.comp_def] using hw⟩
+      { toFun := fun v ↦ ⟨v.val ∘ e.symm, by simp [g, eval_rename, Function.comp_def, v.property]⟩
+        invFun := fun w ↦ ⟨w.val ∘ e, by
+          have hw := w.property; simp only [g, eval_rename] at hw; simpa [Function.comp_def] using
+              hw⟩
         left_inv := fun v ↦ Subtype.ext (_root_.funext fun i ↦ by simp)
         right_inv := fun w ↦ Subtype.ext (_root_.funext fun i ↦ by simp) }
   rw [hcard_eq, ← hdeg, ← Fintype.card_eq_nat_card (α := L), ← Fintype.card_eq_nat_card (α := σ)]
@@ -315,9 +316,9 @@ theorem natCard_projectiveZeroSet_splitBinaryForm {L : Type*} [Field L] (S : Fin
     rw [hρ]; infer_instance
   let eChart : S ≃ {a : Fin 1 → L //
       _root_.MvPolynomial.aeval a (TauCeti.dehomogenize 0 (splitBinaryForm S)) = 0} :=
-    { toFun := fun c ↦ ⟨fun _ ↦ c.1, by
+    { toFun := fun c ↦ ⟨fun _ ↦ c.val, by
         rw [TauCeti.aeval_dehomogenize, aeval_eq_eval, splitBinaryForm_def, map_prod]
-        exact Finset.prod_eq_zero c.2 (by simp)⟩
+        exact Finset.prod_eq_zero c.property (by simp)⟩
       invFun := fun ⟨a, ha⟩ ↦ ⟨a 0, by
         rw [TauCeti.aeval_dehomogenize, aeval_eq_eval, splitBinaryForm_def, map_prod] at ha
         obtain ⟨c, hcS, hc0⟩ := Finset.prod_eq_zero_iff.mp ha

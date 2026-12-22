@@ -142,8 +142,9 @@ private lemma summable_exp_neg_mul_norm_intVec_sq {n : ℕ} {c : ℝ} (hc : 0 < 
   set d : ℕ := n + 1
   obtain ⟨M, _, hM⟩ := exists_rpow_mul_exp_neg_le (a := (d : ℝ) / 2) (b := c) (by positivity) hc
   refine Summable.of_nonneg_of_le (fun _ ↦ (Real.exp_pos _).le) (fun m ↦ ?_)
-    ((TauCeti.summable_pi_int_inv_one_add_norm_pow (d := Fin n)).mul_left (2 ^ d * max 1 M))
-  rw [Fintype.card_fin, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    ((TauCeti.summable_pi_int_one_add_norm_pow_inv (d := Fin n) (r := d)
+      (by simp [d])).mul_left (2 ^ d * max 1 M))
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
   rcases eq_or_ne m 0 with rfl | hm
   · simp only [norm_zero, zero_pow two_ne_zero, mul_zero, Real.exp_zero, add_zero, one_pow,
       mul_one, show intVec (0 : Fin n → ℤ) = 0 by ext i; simp]
@@ -759,7 +760,8 @@ theorem exists_bound_torusHeatKernelGrad_ge_one (n : ℕ) :
     set g : UnitAddTorus (Fin n) → ℂ := lineDeriv fC (Pi.single j 1)
     have hcoeff (k : Fin n → ℤ) :
         mFourierCoeff g k = (2 * π * I * (k j : ℂ)) * mFourierCoeff fC k := by
-      rw [mFourierCoeff_lineDeriv hfC_sm (Pi.single j 1) k,
+      rw [mFourierCoeff_lineDeriv ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 hfC_sm).of_le
+          (by simp)) (Pi.single j 1) k,
         Finset.sum_eq_single j (fun i _ hij ↦ by simp [Pi.single_eq_of_ne hij])
           (fun hj ↦ (hj (Finset.mem_univ j)).elim)]
       simp
@@ -996,7 +998,7 @@ private lemma integral_eq_zero_of_mFourierCoeff_zero {n : ℕ} {g : UnitAddTorus
   have hint : Integrable g := hg.integrable_of_hasCompactSupport (.of_compactSpace _)
   have hre : Complex.reCLM (∫ z : UnitAddTorus (Fin n), Complex.ofRealCLM (g z)) = 0 := by
     rw [show ∫ z : UnitAddTorus (Fin n), Complex.ofRealCLM (g z) = 0 by
-      simpa [ContinuousMap.one_apply] using h0, map_zero]
+      simpa [one_apply] using h0, map_zero]
   rw [← Complex.reCLM.integral_comp_comm (Complex.ofRealCLM.integrable_comp hint)] at hre
   simpa using hre
 
@@ -1023,7 +1025,8 @@ private lemma exists_descend_fderiv {n : ℕ} {u : UnitAddTorus (Fin n) → ℝ}
   refine ⟨g, hlift, hg_cd, hg_C, integral_eq_zero_of_mFourierCoeff_zero
     (continuous_of_contDiff_projTorus hg_cd) ?_⟩
   rw [show (fun z ↦ (g z : ℂ)) = lineDeriv (fun w ↦ (u w : ℂ)) v.ofLp from funext hg_C,
-    mFourierCoeff_lineDeriv (mem_smoothFunctions_ofReal hu) v.ofLp 0]
+    mFourierCoeff_lineDeriv ((TauCeti.UnitAddTorus.mem_smoothFunctions.1
+      (mem_smoothFunctions_ofReal hu)).of_le (by simp)) v.ofLp 0]
   simp
 
 private lemma exists_bound_iteratedFDeriv_periodic {n : ℕ} {E : Type*} [NormedAddCommGroup E]
@@ -1138,8 +1141,10 @@ private lemma mFourierCoeff_neg_laplacian {n : ℕ} {u F : UnitAddTorus (Fin n) 
         -(4 * π ^ 2 * (k i : ℂ) ^ 2) *
           mFourierCoeff (fun w : UnitAddTorus (Fin n) ↦ (u w : ℂ)) k := by
     change mFourierCoeff (lineDeriv (lineDeriv _ _) _) k = _
-    rw [mFourierCoeff_lineDeriv (lineDeriv_mem_smoothFunctions huC _) _ k,
-      mFourierCoeff_lineDeriv huC _ k,
+    rw [mFourierCoeff_lineDeriv ((TauCeti.UnitAddTorus.mem_smoothFunctions.1
+          (lineDeriv_mem_smoothFunctions huC _)).of_le (by simp)) _ k,
+      mFourierCoeff_lineDeriv ((TauCeti.UnitAddTorus.mem_smoothFunctions.1 huC).of_le
+          (by simp)) _ k,
       Finset.sum_eq_single i (fun j _ hji ↦ by simp [Pi.single_eq_of_ne hji])
         (fun hi ↦ (hi (Finset.mem_univ i)).elim)]
     simp only [Pi.single_eq_same, Complex.ofReal_one, mul_one, ← mul_assoc]
@@ -1413,15 +1418,26 @@ theorem gradient_eq_integral_torusHeatKernelGrad {n : ℕ} {u F : UnitAddTorus (
       hG_eq y.ofLp
     have hG_cd : ContDiff ℝ ∞ (fun y : EuclideanSpace ℝ (Fin n) ↦ G (projTorus y)) := by
       simpa only [hG_lift] using hΔuv_cd
-    have heqC : (fun z : UnitAddTorus (Fin n) ↦ (FvT z : ℂ)) = fun z ↦ (G z : ℂ) := by
-      refine TauCeti.UnitAddTorus.eq_of_mFourierCoeff_eq
-        (mem_smoothFunctions_ofReal hFvT_cd) (mem_smoothFunctions_ofReal hG_cd) fun k ↦ ?_
+    have hcoeff_eq (k : Fin n → ℤ) :
+        mFourierCoeff (fun z : UnitAddTorus (Fin n) ↦ (FvT z : ℂ)) k =
+          mFourierCoeff (fun z : UnitAddTorus (Fin n) ↦ (G z : ℂ)) k := by
       rw [show (fun z ↦ (FvT z : ℂ)) = lineDeriv (fun z ↦ (F z : ℂ)) v.ofLp from funext hFvT_C,
-        mFourierCoeff_lineDeriv (mem_smoothFunctions_ofReal hF_cd) v.ofLp k,
+        mFourierCoeff_lineDeriv ((TauCeti.UnitAddTorus.mem_smoothFunctions.1
+          (mem_smoothFunctions_ofReal hF_cd)).of_le (by simp)) v.ofLp k,
         mFourierCoeff_neg_laplacian hu hF k, mFourierCoeff_neg_laplacian huvT_cd hG_lift k,
         show (fun z ↦ (uvT z : ℂ)) = lineDeriv (fun z ↦ (u z : ℂ)) v.ofLp from funext huvT_C,
-        mFourierCoeff_lineDeriv (mem_smoothFunctions_ofReal hu) v.ofLp k]
+        mFourierCoeff_lineDeriv ((TauCeti.UnitAddTorus.mem_smoothFunctions.1
+          (mem_smoothFunctions_ofReal hu)).of_le (by simp)) v.ofLp k]
       ring
+    have heqC : (fun z : UnitAddTorus (Fin n) ↦ (FvT z : ℂ)) = fun z ↦ (G z : ℂ) := by
+      ext z
+      have h1 := (Pi.hasSum.1 (TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier
+        (mem_smoothFunctions_ofReal hFvT_cd)) z).tsum_eq.symm
+      have h2 := (Pi.hasSum.1 (TauCeti.UnitAddTorus.hasSum_mFourierCoeff_smul_mFourier
+        (mem_smoothFunctions_ofReal hG_cd)) z).tsum_eq.symm
+      rw [h1, h2]
+      refine tsum_congr fun k ↦ ?_
+      simp only [Pi.smul_apply, hcoeff_eq k]
     simpa [hG_lift] using congrArg Complex.re (congrFun heqC (projTorus w))
   have hrep := sub_integral_eq_integral_torusHeatKernel huvT_cd hFvT_lap (projTorus x)
   rw [huvT_mean, sub_zero, huvT_lift] at hrep

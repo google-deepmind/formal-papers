@@ -38,6 +38,11 @@ parts (`\overline{q}(n)`) directly on Mathlib's canonical `Nat.Partition n`.
   `Nat.Partition.distinctBipartitions`, `Nat.Partition.distinctBipartitionCount`,
   `Nat.Partition.distinctBipartitionCount_eq_sum_range`,
   `Nat.Partition.distinctBipartitionCount_eq_sum_antidiagonal`, `Nat.Partition.card_partition_five`
+
+## References
+
+* Hartosh Singh Bal, Gaurav Bhatnagar, *Stanley--Elder--Fine theorems for colored partitions*,
+  arXiv:2102.03486 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,18 +90,18 @@ private theorem sum_map_div_two_of_even {s : Multiset ℕ} (h : ∀ a ∈ s, Eve
   rw [Multiset.map_id', map_two_mul_div_two_of_even h] at h1; omega
 
 private theorem sum_subtype_even_eq_antidiagonal (n : ℕ) (f g : ℕ → ℕ) :
-    ∑ k : {k : Fin (n + 1) // Even (n - k.1)}, f k.1.1 * g ((n - k.1.1) / 2) =
+    ∑ k : {k : Fin (n + 1) // Even (n - k.val)}, f k.val.val * g ((n - k.val.val) / 2) =
       ∑ x ∈ Finset.antidiagonal n, f x.1 * (if Even x.2 then g (x.2 / 2) else 0) := by
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
     (fun a b ↦ f a * (if Even b then g (b / 2) else 0)),
     ← Fin.sum_univ_eq_sum_range (fun k ↦ f k * (if Even (n - k) then g ((n - k) / 2) else 0))]
   have hite :
-      ∑ k : Fin (n + 1), f k.1 * (if Even (n - k.1) then g ((n - k.1) / 2) else 0) =
-        ∑ k : Fin (n + 1), if Even (n - k.1) then f k.1 * g ((n - k.1) / 2) else 0 :=
+      ∑ k : Fin (n + 1), f k.val * (if Even (n - k.val) then g ((n - k.val) / 2) else 0) =
+        ∑ k : Fin (n + 1), if Even (n - k.val) then f k.val * g ((n - k.val) / 2) else 0 :=
     Finset.sum_congr rfl fun k _ ↦ by split_ifs <;> simp
   rw [hite, ← Finset.sum_filter]
-  exact (Finset.sum_subtype (Finset.univ.filter fun k : Fin (n + 1) ↦ Even (n - k.1))
-    (fun _ ↦ by simp) (fun k ↦ f k.1 * g ((n - k.1) / 2))).symm
+  exact (Finset.sum_subtype (Finset.univ.filter fun k : Fin (n + 1) ↦ Even (n - k.val))
+    (fun _ ↦ by simp) (fun k ↦ f k.val * g ((n - k.val) / 2))).symm
 
 private theorem filter_not_even_add_two_mul {d q : Multiset ℕ} (hd : ∀ a ∈ d, ¬ Even a) :
     (d + q.map (2 * ·)).filter (¬ Even ·) = d := by
@@ -115,7 +120,7 @@ private theorem map_div_two_map_two_mul (q : Multiset ℕ) : (q.map (2 * ·)).ma
 private theorem sigma_sub_left_ext {α : Type*} {f g : α → ℕ}
     {P : ∀ a, Nat.Partition (f a) → Prop}
     {x y : Σ a : α, {p : Nat.Partition (f a) // P a p} × Nat.Partition (g a)}
-    (h1 : x.1 = y.1) (h2 : x.2.1.1.parts = y.2.1.1.parts) (h3 : x.2.2.parts = y.2.2.parts) :
+    (h1 : x.1 = y.1) (h2 : x.2.1.val.parts = y.2.1.val.parts) (h3 : x.2.2.parts = y.2.2.parts) :
     x = y := by
   obtain ⟨a₁, ⟨p₁, _⟩, q₁⟩ := x; obtain ⟨a₂, ⟨p₂, _⟩, q₂⟩ := y
   dsimp at h1 h2 h3; subst h1
@@ -124,7 +129,8 @@ private theorem sigma_sub_left_ext {α : Type*} {f g : α → ℕ}
 private theorem sigma_sub_both_ext {α : Type*} {f g : α → ℕ}
     {P : ∀ a, Nat.Partition (f a) → Prop} {Q : ∀ a, Nat.Partition (g a) → Prop}
     {x y : Σ a : α, {p : Nat.Partition (f a) // P a p} × {q : Nat.Partition (g a) // Q a q}}
-    (h1 : x.1 = y.1) (h2 : x.2.1.1.parts = y.2.1.1.parts) (h3 : x.2.2.1.parts = y.2.2.1.parts) :
+    (h1 : x.1 = y.1) (h2 : x.2.1.val.parts = y.2.1.val.parts) (h3 : x.2.2.val.parts =
+      y.2.2.val.parts) :
     x = y := by
   obtain ⟨a₁, ⟨p₁, _⟩, ⟨q₁, _⟩⟩ := x; obtain ⟨a₂, ⟨p₂, _⟩, ⟨q₂, _⟩⟩ := y
   dsimp at h1 h2 h3; subst h1
@@ -133,13 +139,13 @@ private theorem sigma_sub_both_ext {α : Type*} {f g : α → ℕ}
 
 private def paritySplitEquiv (n : ℕ) :
     Nat.Partition n ≃
-      Σ k : {k : Fin (n + 1) // Even (n - k.1)},
-        {o // o ∈ odds k.1.1} × Nat.Partition ((n - k.1.1) / 2) where
+      Σ k : {k : Fin (n + 1) // Even (n - k.val)},
+        {o // o ∈ odds k.val.val} × Nat.Partition ((n - k.val.val) / 2) where
   toFun p :=
     let oParts := p.parts.filter (¬ Even ·); let eParts := p.parts.filter Even
     have hsum : oParts.sum + eParts.sum = n := by
       rw [← Multiset.sum_add, add_comm, Multiset.filter_add_not, p.parts_sum]
-    let k : {k : Fin (n + 1) // Even (n - k.1)} :=
+    let k : {k : Fin (n + 1) // Even (n - k.val)} :=
       ⟨⟨oParts.sum, Nat.lt_succ_of_le (by omega)⟩, by
         have : n - oParts.sum = eParts.sum := by omega
         rw [this]; exact even_sum_filter_even p.parts⟩
@@ -151,20 +157,21 @@ private def paritySplitEquiv (n : ℕ) :
         have hbpos := p.parts_pos (Multiset.mem_of_mem_filter hb)
         obtain ⟨m, rfl⟩ := (Multiset.mem_filter.mp hb).2; omega,
         by
-          have hsub : n - k.1.1 = eParts.sum := by change n - oParts.sum = eParts.sum; omega
+          have hsub : n - k.val.val = eParts.sum := by change n - oParts.sum = eParts.sum; omega
           rw [hsub]; exact sum_map_div_two_of_even fun a ha ↦ (Multiset.mem_filter.mp ha).2⟩⟩
   invFun y :=
-    have hk_le : y.1.1.1 ≤ n := Nat.lt_succ_iff.mp y.1.1.2
-    have hmul_div : 2 * ((n - y.1.1.1) / 2) = n - y.1.1.1 := by obtain ⟨m, hm⟩ := y.1.2; omega
-    ⟨y.2.1.1.parts + y.2.2.parts.map (2 * ·), fun ha ↦ by
+    have hk_le : y.1.val.val ≤ n := Nat.lt_succ_iff.mp y.1.val.isLt
+    have hmul_div : 2 * ((n - y.1.val.val) / 2) = n - y.1.val.val := by
+      obtain ⟨m, hm⟩ := y.1.property; omega
+    ⟨y.2.1.val.parts + y.2.2.parts.map (2 * ·), fun ha ↦ by
       rcases Multiset.mem_add.mp ha with ha | ha
-      · exact y.2.1.1.parts_pos ha
+      · exact y.2.1.val.parts_pos ha
       · obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha; have := y.2.2.parts_pos hb; omega,
       by
         have h1 : (Multiset.map (fun i ↦ 2 * i) y.2.2.parts).sum =
             2 * (Multiset.map (fun i ↦ i) y.2.2.parts).sum := Multiset.sum_map_mul_left
         rw [Multiset.map_id'] at h1
-        rw [Multiset.sum_add, y.2.1.1.parts_sum, h1, y.2.2.parts_sum, hmul_div,
+        rw [Multiset.sum_add, y.2.1.val.parts_sum, h1, y.2.2.parts_sum, hmul_div,
           Nat.add_sub_of_le hk_le]⟩
   left_inv p := Partition.ext (by
     dsimp; rw [map_two_mul_div_two_of_even fun a ha ↦ (Multiset.mem_filter.mp ha).2,
@@ -247,27 +254,28 @@ theorem overpartitionCount_def (n : ℕ) : overpartitionCount n = (overpartition
 formed by `S` (summing to `k ≤ n`) and the remaining unrestricted partition `p.parts - S.val`. -/
 def overpartitionsEquiv (n : ℕ) :
     {x // x ∈ overpartitions n} ≃
-      Σ k : Fin (n + 1), {p // p ∈ distincts k.1} × Nat.Partition (n - k.1) where
+      Σ k : Fin (n + 1), {p // p ∈ distincts k.val} × Nat.Partition (n - k.val) where
   toFun x :=
-    have hS : x.1.2 ⊆ x.1.1.parts.toFinset := mem_overpartitions.mp x.2
-    have hle : x.1.2.val ≤ x.1.1.parts := val_le_parts_of_subset hS
+    have hS : x.val.2 ⊆ x.val.1.parts.toFinset := mem_overpartitions.mp x.property
+    have hle : x.val.2.val ≤ x.val.1.parts := val_le_parts_of_subset hS
     have hadd := sum_sub_add_of_le hle
-    let k : Fin (n + 1) := ⟨x.1.2.val.sum, Nat.lt_succ_of_le (by have := x.1.1.parts_sum; omega)⟩
-    let d : Nat.Partition k.1 :=
-      ⟨x.1.2.val, fun hi ↦ x.1.1.parts_pos (Multiset.mem_toFinset.mp (hS hi)), rfl⟩
-    let q : Nat.Partition (n - k.1) :=
-      ⟨x.1.1.parts - x.1.2.val,
-        fun hi ↦ x.1.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi),
-        by change (x.1.1.parts - x.1.2.val).sum = n - x.1.2.val.sum
-           have := x.1.1.parts_sum; omega⟩
-    ⟨k, ⟨d, by simp [distincts, d, x.1.2.nodup]⟩, q⟩
+    let k : Fin (n + 1) := ⟨x.val.2.val.sum, Nat.lt_succ_of_le (by
+      have := x.val.1.parts_sum; omega)⟩
+    let d : Nat.Partition k.val :=
+      ⟨x.val.2.val, fun hi ↦ x.val.1.parts_pos (Multiset.mem_toFinset.mp (hS hi)), rfl⟩
+    let q : Nat.Partition (n - k.val) :=
+      ⟨x.val.1.parts - x.val.2.val,
+        fun hi ↦ x.val.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi),
+        by change (x.val.1.parts - x.val.2.val).sum = n - x.val.2.val.sum
+           have := x.val.1.parts_sum; omega⟩
+    ⟨k, ⟨d, by simp [distincts, d, x.val.2.nodup]⟩, q⟩
   invFun y :=
-    have hk : y.1.1 ≤ n := Nat.lt_succ_iff.mp y.1.2
+    have hk : y.1.val ≤ n := Nat.lt_succ_iff.mp y.1.isLt
     let p : Nat.Partition n :=
-      ⟨y.2.1.1.parts + y.2.2.parts,
-        fun hi ↦ (Multiset.mem_add.mp hi).elim y.2.1.1.parts_pos y.2.2.parts_pos,
-        by rw [Multiset.sum_add, y.2.1.1.parts_sum, y.2.2.parts_sum, Nat.add_sub_of_le hk]⟩
-    ⟨(p, y.2.1.1.parts.toFinset), by
+      ⟨y.2.1.val.parts + y.2.2.parts,
+        fun hi ↦ (Multiset.mem_add.mp hi).elim y.2.1.val.parts_pos y.2.2.parts_pos,
+        by rw [Multiset.sum_add, y.2.1.val.parts_sum, y.2.2.parts_sum, Nat.add_sub_of_le hk]⟩
+    ⟨(p, y.2.1.val.parts.toFinset), by
       rw [mem_overpartitions, isOverpartition_iff]
       intro a ha; rw [Multiset.mem_toFinset] at ha ⊢; exact Multiset.mem_add.mpr (Or.inl ha)⟩
   left_inv x := by
@@ -288,27 +296,30 @@ def overpartitionsEquiv (n : ℕ) :
 
 @[simp]
 theorem overpartitionsEquiv_apply_fst_val (n : ℕ) (x : {x // x ∈ overpartitions n}) :
-    (overpartitionsEquiv n x).1.1 = x.1.2.sum id := by
-  dsimp [overpartitionsEquiv]; change x.1.2.val.sum = (x.1.2.val.map id).sum; rw [Multiset.map_id]
+    (overpartitionsEquiv n x).1.val = x.val.2.sum id := by
+  dsimp [overpartitionsEquiv]; change x.val.2.val.sum =
+    (x.val.2.val.map id).sum; rw [Multiset.map_id]
 
 @[simp]
 theorem overpartitionsEquiv_apply_snd_fst_parts (n : ℕ) (x : {x // x ∈ overpartitions n}) :
-    (overpartitionsEquiv n x).2.1.1.parts = x.1.2.val := by dsimp [overpartitionsEquiv]
+    (overpartitionsEquiv n x).2.1.val.parts = x.val.2.val := by dsimp [overpartitionsEquiv]
 
 @[simp]
 theorem overpartitionsEquiv_apply_snd_snd_parts (n : ℕ) (x : {x // x ∈ overpartitions n}) :
-    (overpartitionsEquiv n x).2.2.parts = x.1.1.parts - x.1.2.val := by dsimp [overpartitionsEquiv]
+    (overpartitionsEquiv n x).2.2.parts = x.val.1.parts - x.val.2.val := by
+      dsimp [overpartitionsEquiv]
 
 @[simp]
 theorem overpartitionsEquiv_symm_apply_fst_parts (n : ℕ)
-    (y : Σ k : Fin (n + 1), {p // p ∈ distincts k.1} × Nat.Partition (n - k.1)) :
-    ((overpartitionsEquiv n).symm y).1.1.parts = y.2.1.1.parts + y.2.2.parts := by
+    (y : Σ k : Fin (n + 1), {p // p ∈ distincts k.val} × Nat.Partition (n - k.val)) :
+    ((overpartitionsEquiv n).symm y).val.1.parts = y.2.1.val.parts + y.2.2.parts := by
   dsimp [overpartitionsEquiv]
 
 @[simp]
 theorem overpartitionsEquiv_symm_apply_snd (n : ℕ)
-    (y : Σ k : Fin (n + 1), {p // p ∈ distincts k.1} × Nat.Partition (n - k.1)) :
-    ((overpartitionsEquiv n).symm y).1.2 = y.2.1.1.parts.toFinset := by dsimp [overpartitionsEquiv]
+    (y : Σ k : Fin (n + 1), {p // p ∈ distincts k.val} × Nat.Partition (n - k.val)) :
+    ((overpartitionsEquiv n).symm y).val.2 = y.2.1.val.parts.toFinset := by
+      dsimp [overpartitionsEquiv]
 
 /-- Cauchy convolution formula for `\overline{p}(n)` over `Finset.range (n + 1)`. -/
 theorem overpartitionCount_eq_sum_distincts_mul_partition (n : ℕ) :
@@ -388,37 +399,39 @@ theorem oddOverpartitionCount_def (n : ℕ) :
 distinct odd parts and a partition of `n - k` into odd parts. -/
 def oddOverpartitionsEquiv (n : ℕ) :
     {x // x ∈ oddOverpartitions n} ≃
-      Σ k : Fin (n + 1), {p // p ∈ oddDistincts k.1} × {q // q ∈ odds (n - k.1)} where
+      Σ k : Fin (n + 1), {p // p ∈ oddDistincts k.val} × {q // q ∈ odds (n - k.val)} where
   toFun x :=
-    have hx := mem_oddOverpartitions.mp x.2
-    have hodd : ∀ a ∈ x.1.1.parts, ¬ Even a := by simpa [odds, restricted] using hx.1
-    have hle : x.1.2.val ≤ x.1.1.parts := val_le_parts_of_subset hx.2
+    have hx := mem_oddOverpartitions.mp x.property
+    have hodd : ∀ a ∈ x.val.1.parts, ¬ Even a := by simpa [odds, restricted] using hx.1
+    have hle : x.val.2.val ≤ x.val.1.parts := val_le_parts_of_subset hx.2
     have hadd := sum_sub_add_of_le hle
-    let k : Fin (n + 1) := ⟨x.1.2.val.sum, Nat.lt_succ_of_le (by have := x.1.1.parts_sum; omega)⟩
-    let d : Nat.Partition k.1 :=
-      ⟨x.1.2.val, fun hi ↦ x.1.1.parts_pos (Multiset.mem_toFinset.mp (hx.2 hi)), rfl⟩
-    let q : Nat.Partition (n - k.1) :=
-      ⟨x.1.1.parts - x.1.2.val,
-        fun hi ↦ x.1.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi),
-        by change (x.1.1.parts - x.1.2.val).sum = n - x.1.2.val.sum
-           have := x.1.1.parts_sum; omega⟩
+    let k : Fin (n + 1) := ⟨x.val.2.val.sum, Nat.lt_succ_of_le (by
+      have := x.val.1.parts_sum; omega)⟩
+    let d : Nat.Partition k.val :=
+      ⟨x.val.2.val, fun hi ↦ x.val.1.parts_pos (Multiset.mem_toFinset.mp (hx.2 hi)), rfl⟩
+    let q : Nat.Partition (n - k.val) :=
+      ⟨x.val.1.parts - x.val.2.val,
+        fun hi ↦ x.val.1.parts_pos (Multiset.mem_of_le (Multiset.sub_le_self _ _) hi),
+        by change (x.val.1.parts - x.val.2.val).sum = n - x.val.2.val.sum
+           have := x.val.1.parts_sum; omega⟩
     ⟨k, ⟨d, Finset.mem_inter.mpr ⟨by
         simp only [odds, restricted, Finset.mem_filter, Finset.mem_univ, true_and]
         exact fun a ha ↦ hodd a (Multiset.mem_toFinset.mp (hx.2 ha)),
-        by simp [distincts, d, x.1.2.nodup]⟩⟩,
+        by simp [distincts, d, x.val.2.nodup]⟩⟩,
       ⟨q, by
         simp only [odds, restricted, Finset.mem_filter, Finset.mem_univ, true_and]
         exact fun a ha ↦ hodd a (Multiset.mem_of_le (Multiset.sub_le_self _ _) ha)⟩⟩
   invFun y :=
-    have hk : y.1.1 ≤ n := Nat.lt_succ_iff.mp y.1.2
-    have hd_odd : ∀ a ∈ y.2.1.1.parts, ¬ Even a := by
-      simpa [odds, restricted] using (Finset.mem_inter.mp y.2.1.2).1
-    have hq_odd : ∀ a ∈ y.2.2.1.parts, ¬ Even a := by simpa [odds, restricted] using y.2.2.2
+    have hk : y.1.val ≤ n := Nat.lt_succ_iff.mp y.1.isLt
+    have hd_odd : ∀ a ∈ y.2.1.val.parts, ¬ Even a := by
+      simpa [odds, restricted] using (Finset.mem_inter.mp y.2.1.property).1
+    have hq_odd : ∀ a ∈ y.2.2.val.parts, ¬ Even a := by
+      simpa [odds, restricted] using y.2.2.property
     let p : Nat.Partition n :=
-      ⟨y.2.1.1.parts + y.2.2.1.parts,
-        fun hi ↦ (Multiset.mem_add.mp hi).elim y.2.1.1.parts_pos y.2.2.1.parts_pos,
-        by rw [Multiset.sum_add, y.2.1.1.parts_sum, y.2.2.1.parts_sum, Nat.add_sub_of_le hk]⟩
-    ⟨(p, y.2.1.1.parts.toFinset), mem_oddOverpartitions.mpr ⟨by
+      ⟨y.2.1.val.parts + y.2.2.val.parts,
+        fun hi ↦ (Multiset.mem_add.mp hi).elim y.2.1.val.parts_pos y.2.2.val.parts_pos,
+        by rw [Multiset.sum_add, y.2.1.val.parts_sum, y.2.2.val.parts_sum, Nat.add_sub_of_le hk]⟩
+    ⟨(p, y.2.1.val.parts.toFinset), mem_oddOverpartitions.mpr ⟨by
       simp only [odds, restricted, Finset.mem_filter, Finset.mem_univ, true_and]
       exact fun a ha ↦ (Multiset.mem_add.mp ha).elim (hd_odd a) (hq_odd a),
       fun a ha ↦ Multiset.mem_toFinset.mpr
@@ -442,29 +455,29 @@ def oddOverpartitionsEquiv (n : ℕ) :
 
 @[simp]
 theorem oddOverpartitionsEquiv_apply_fst_val (n : ℕ) (x : {x // x ∈ oddOverpartitions n}) :
-    (oddOverpartitionsEquiv n x).1.1 = x.1.2.sum id := by
+    (oddOverpartitionsEquiv n x).1.val = x.val.2.sum id := by
   dsimp [oddOverpartitionsEquiv]
-  change x.1.2.val.sum = (x.1.2.val.map id).sum; rw [Multiset.map_id]
+  change x.val.2.val.sum = (x.val.2.val.map id).sum; rw [Multiset.map_id]
 
 @[simp]
 theorem oddOverpartitionsEquiv_apply_snd_fst_parts (n : ℕ) (x : {x // x ∈ oddOverpartitions n}) :
-    (oddOverpartitionsEquiv n x).2.1.1.parts = x.1.2.val := by dsimp [oddOverpartitionsEquiv]
+    (oddOverpartitionsEquiv n x).2.1.val.parts = x.val.2.val := by dsimp [oddOverpartitionsEquiv]
 
 @[simp]
 theorem oddOverpartitionsEquiv_apply_snd_snd_parts (n : ℕ) (x : {x // x ∈ oddOverpartitions n}) :
-    (oddOverpartitionsEquiv n x).2.2.1.parts = x.1.1.parts - x.1.2.val := by
+    (oddOverpartitionsEquiv n x).2.2.val.parts = x.val.1.parts - x.val.2.val := by
   dsimp [oddOverpartitionsEquiv]
 
 @[simp]
 theorem oddOverpartitionsEquiv_symm_apply_fst_parts (n : ℕ)
-    (y : Σ k : Fin (n + 1), {p // p ∈ oddDistincts k.1} × {q // q ∈ odds (n - k.1)}) :
-    ((oddOverpartitionsEquiv n).symm y).1.1.parts = y.2.1.1.parts + y.2.2.1.parts := by
+    (y : Σ k : Fin (n + 1), {p // p ∈ oddDistincts k.val} × {q // q ∈ odds (n - k.val)}) :
+    ((oddOverpartitionsEquiv n).symm y).val.1.parts = y.2.1.val.parts + y.2.2.val.parts := by
   dsimp [oddOverpartitionsEquiv]
 
 @[simp]
 theorem oddOverpartitionsEquiv_symm_apply_snd (n : ℕ)
-    (y : Σ k : Fin (n + 1), {p // p ∈ oddDistincts k.1} × {q // q ∈ odds (n - k.1)}) :
-    ((oddOverpartitionsEquiv n).symm y).1.2 = y.2.1.1.parts.toFinset := by
+    (y : Σ k : Fin (n + 1), {p // p ∈ oddDistincts k.val} × {q // q ∈ odds (n - k.val)}) :
+    ((oddOverpartitionsEquiv n).symm y).val.2 = y.2.1.val.parts.toFinset := by
   dsimp [oddOverpartitionsEquiv]
 
 /-- Cauchy convolution formula expressing `\overline{p}_o(n)` via `oddDistincts` and `odds`. -/
@@ -557,34 +570,34 @@ theorem podCount_def (n : ℕ) : podCount n = (oddDistinctParts n).card := rfl
 parts (summing to `k` with `n - k` even) and the halving of its even parts. -/
 def oddDistinctPartsEquiv (n : ℕ) :
     {p // p ∈ oddDistinctParts n} ≃
-      Σ k : {k : Fin (n + 1) // Even (n - k.1)},
-        {d // d ∈ oddDistincts k.1.1} × Nat.Partition ((n - k.1.1) / 2) where
+      Σ k : {k : Fin (n + 1) // Even (n - k.val)},
+        {d // d ∈ oddDistincts k.val.val} × Nat.Partition ((n - k.val.val) / 2) where
   toFun x :=
-    let y := paritySplitEquiv n x.1
-    have hp := mem_oddDistinctParts.mp x.2
-    ⟨y.1, ⟨y.2.1.1, Finset.mem_inter.mpr ⟨y.2.1.2, by
+    let y := paritySplitEquiv n x.val
+    have hp := mem_oddDistinctParts.mp x.property
+    ⟨y.1, ⟨y.2.1.val, Finset.mem_inter.mpr ⟨y.2.1.property, by
       simp only [distincts, Finset.mem_filter, Finset.mem_univ, true_and,
         Multiset.nodup_iff_count_le_one]
       intro a
-      by_cases ha : a ∈ x.1.parts.filter (¬ Even ·)
-      · exact (Multiset.count_le_of_le a (Multiset.filter_le _ x.1.parts)).trans
+      by_cases ha : a ∈ x.val.parts.filter (¬ Even ·)
+      · exact (Multiset.count_le_of_le a (Multiset.filter_le _ x.val.parts)).trans
           (hp a (Multiset.mem_of_mem_filter ha)
             (Nat.not_even_iff_odd.mp (Multiset.mem_filter.mp ha).2))
       · exact (Multiset.count_eq_zero_of_notMem ha).trans_le (Nat.zero_le 1)⟩⟩, y.2.2⟩
   invFun y :=
-    have hd_nodup : y.2.1.1.parts.Nodup := by
-      have h := (Finset.mem_inter.mp y.2.1.2).2
+    have hd_nodup : y.2.1.val.parts.Nodup := by
+      have h := (Finset.mem_inter.mp y.2.1.property).2
       simp only [distincts, Finset.mem_filter, Finset.mem_univ, true_and] at h; exact h
-    ⟨(paritySplitEquiv n).symm ⟨y.1, ⟨y.2.1.1, (Finset.mem_inter.mp y.2.1.2).1⟩, y.2.2⟩, by
+    ⟨(paritySplitEquiv n).symm ⟨y.1, ⟨y.2.1.val, (Finset.mem_inter.mp y.2.1.property).1⟩, y.2.2⟩, by
       rw [mem_oddDistinctParts, isOddDistinctPart_iff]
       intro a _ ha_odd
       have hnot : a ∉ y.2.2.parts.map (2 * ·) := by
         rw [Multiset.mem_map]; rintro ⟨b, _, rfl⟩
         exact (Nat.not_even_iff_odd.mpr ha_odd) (even_two_mul b)
-      change (y.2.1.1.parts + y.2.2.parts.map (2 * ·)).count a ≤ 1
+      change (y.2.1.val.parts + y.2.2.parts.map (2 * ·)).count a ≤ 1
       rw [Multiset.count_add, Multiset.count_eq_zero_of_notMem hnot, add_zero]
       exact Multiset.nodup_iff_count_le_one.mp hd_nodup a⟩
-  left_inv x := Subtype.ext ((paritySplitEquiv n).left_inv x.1)
+  left_inv x := Subtype.ext ((paritySplitEquiv n).left_inv x.val)
   right_inv y := by
     obtain ⟨⟨k, hk⟩, ⟨d, hd⟩, q⟩ := y
     have hd_odd : ∀ a ∈ d.parts, ¬ Even a := by
@@ -592,31 +605,31 @@ def oddDistinctPartsEquiv (n : ℕ) :
     have hfilt_odd := filter_not_even_add_two_mul (q := q.parts) hd_odd
     have hfilt_even := filter_even_add_two_mul (q := q.parts) hd_odd
     refine sigma_sub_left_ext (Subtype.ext (Fin.ext ?_)) hfilt_odd ?_
-    · change ((d.parts + q.parts.map (2 * ·)).filter (¬ Even ·)).sum = k.1
+    · change ((d.parts + q.parts.map (2 * ·)).filter (¬ Even ·)).sum = k.val
       rw [hfilt_odd, d.parts_sum]
     · change ((d.parts + q.parts.map (2 * ·)).filter Even).map (· / 2) = q.parts
       rw [hfilt_even, map_div_two_map_two_mul]
 
 @[simp]
 theorem oddDistinctPartsEquiv_apply_fst_val (n : ℕ) (x : {p // p ∈ oddDistinctParts n}) :
-    (oddDistinctPartsEquiv n x).1.1.1 = (x.1.parts.filter (¬ Even ·)).sum := by
+    (oddDistinctPartsEquiv n x).1.val.val = (x.val.parts.filter (¬ Even ·)).sum := by
   dsimp [oddDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 @[simp]
 theorem oddDistinctPartsEquiv_apply_snd_fst_parts (n : ℕ) (x : {p // p ∈ oddDistinctParts n}) :
-    (oddDistinctPartsEquiv n x).2.1.1.parts = x.1.parts.filter (¬ Even ·) := by
+    (oddDistinctPartsEquiv n x).2.1.val.parts = x.val.parts.filter (¬ Even ·) := by
   dsimp [oddDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 @[simp]
 theorem oddDistinctPartsEquiv_apply_snd_snd_parts (n : ℕ) (x : {p // p ∈ oddDistinctParts n}) :
-    (oddDistinctPartsEquiv n x).2.2.parts = (x.1.parts.filter Even).map (· / 2) := by
+    (oddDistinctPartsEquiv n x).2.2.parts = (x.val.parts.filter Even).map (· / 2) := by
   dsimp [oddDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 @[simp]
 theorem oddDistinctPartsEquiv_symm_apply_parts (n : ℕ)
-    (y : Σ k : {k : Fin (n + 1) // Even (n - k.1)},
-      {d // d ∈ oddDistincts k.1.1} × Nat.Partition ((n - k.1.1) / 2)) :
-    ((oddDistinctPartsEquiv n).symm y).1.parts = y.2.1.1.parts + y.2.2.parts.map (2 * ·) := by
+    (y : Σ k : {k : Fin (n + 1) // Even (n - k.val)},
+      {d // d ∈ oddDistincts k.val.val} × Nat.Partition ((n - k.val.val) / 2)) :
+    ((oddDistinctPartsEquiv n).symm y).val.parts = y.2.1.val.parts + y.2.2.parts.map (2 * ·) := by
   dsimp [oddDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 /-- Antidiagonal convolution formula for `\mathrm{pod}(n)`. -/
@@ -669,15 +682,15 @@ theorem pedCount_def (n : ℕ) : pedCount n = (evenDistinctParts n).card := rfl
 (summing to `k` with `n - k` even) and the halving of its distinct even parts. -/
 def evenDistinctPartsEquiv (n : ℕ) :
     {p // p ∈ evenDistinctParts n} ≃
-      Σ k : {k : Fin (n + 1) // Even (n - k.1)},
-        {o // o ∈ odds k.1.1} × {d // d ∈ distincts ((n - k.1.1) / 2)} where
+      Σ k : {k : Fin (n + 1) // Even (n - k.val)},
+        {o // o ∈ odds k.val.val} × {d // d ∈ distincts ((n - k.val.val) / 2)} where
   toFun x :=
-    let y := paritySplitEquiv n x.1
-    have hp := mem_evenDistinctParts.mp x.2
-    have heParts_nodup : (x.1.parts.filter Even).Nodup := by
+    let y := paritySplitEquiv n x.val
+    have hp := mem_evenDistinctParts.mp x.property
+    have heParts_nodup : (x.val.parts.filter Even).Nodup := by
       rw [Multiset.nodup_iff_count_le_one]; intro a
-      by_cases ha : a ∈ x.1.parts.filter Even
-      · exact (Multiset.count_le_of_le a (Multiset.filter_le Even x.1.parts)).trans
+      by_cases ha : a ∈ x.val.parts.filter Even
+      · exact (Multiset.count_le_of_le a (Multiset.filter_le Even x.val.parts)).trans
           (hp a (Multiset.mem_of_mem_filter ha) (Multiset.mem_filter.mp ha).2)
       · exact (Multiset.count_eq_zero_of_notMem ha).trans_le (Nat.zero_le 1)
     ⟨y.1, y.2.1, ⟨y.2.2, by
@@ -686,49 +699,51 @@ def evenDistinctPartsEquiv (n : ℕ) :
       obtain ⟨m₁, rfl⟩ := (Multiset.mem_filter.mp ha).2
       obtain ⟨m₂, rfl⟩ := (Multiset.mem_filter.mp hb).2; omega⟩⟩
   invFun y :=
-    have ho_odd : ∀ a ∈ y.2.1.1.parts, ¬ Even a := by simpa [odds, restricted] using y.2.1.2
-    have hd_nodup : y.2.2.1.parts.Nodup := by
-      have h := y.2.2.2
+    have ho_odd : ∀ a ∈ y.2.1.val.parts, ¬ Even a := by
+      simpa [odds, restricted] using y.2.1.property
+    have hd_nodup : y.2.2.val.parts.Nodup := by
+      have h := y.2.2.property
       simp only [distincts, Finset.mem_filter, Finset.mem_univ, true_and] at h; exact h
-    ⟨(paritySplitEquiv n).symm ⟨y.1, y.2.1, y.2.2.1⟩, by
+    ⟨(paritySplitEquiv n).symm ⟨y.1, y.2.1, y.2.2.val⟩, by
       rw [mem_evenDistinctParts, isEvenDistinctPart_iff]
       intro a _ ha_even
-      have hnot : a ∉ y.2.1.1.parts := fun ha ↦ ho_odd a ha ha_even
-      change (y.2.1.1.parts + y.2.2.1.parts.map (2 * ·)).count a ≤ 1
+      have hnot : a ∉ y.2.1.val.parts := fun ha ↦ ho_odd a ha ha_even
+      change (y.2.1.val.parts + y.2.2.val.parts.map (2 * ·)).count a ≤ 1
       rw [Multiset.count_add, Multiset.count_eq_zero_of_notMem hnot, zero_add]
       exact Multiset.nodup_iff_count_le_one.mp (hd_nodup.map fun _ _ h ↦ by omega) a⟩
-  left_inv x := Subtype.ext ((paritySplitEquiv n).left_inv x.1)
+  left_inv x := Subtype.ext ((paritySplitEquiv n).left_inv x.val)
   right_inv y := by
     obtain ⟨⟨k, hk⟩, ⟨o, ho⟩, ⟨d, hd⟩⟩ := y
     have ho_odd : ∀ a ∈ o.parts, ¬ Even a := by simpa [odds, restricted] using ho
     have hfilt_odd := filter_not_even_add_two_mul (q := d.parts) ho_odd
     have hfilt_even := filter_even_add_two_mul (q := d.parts) ho_odd
     refine sigma_sub_both_ext (Subtype.ext (Fin.ext ?_)) hfilt_odd ?_
-    · change ((o.parts + d.parts.map (2 * ·)).filter (¬ Even ·)).sum = k.1
+    · change ((o.parts + d.parts.map (2 * ·)).filter (¬ Even ·)).sum = k.val
       rw [hfilt_odd, o.parts_sum]
     · change ((o.parts + d.parts.map (2 * ·)).filter Even).map (· / 2) = d.parts
       rw [hfilt_even, map_div_two_map_two_mul]
 
 @[simp]
 theorem evenDistinctPartsEquiv_apply_fst_val (n : ℕ) (x : {p // p ∈ evenDistinctParts n}) :
-    (evenDistinctPartsEquiv n x).1.1.1 = (x.1.parts.filter (¬ Even ·)).sum := by
+    (evenDistinctPartsEquiv n x).1.val.val = (x.val.parts.filter (¬ Even ·)).sum := by
   dsimp [evenDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 @[simp]
 theorem evenDistinctPartsEquiv_apply_snd_fst_parts (n : ℕ) (x : {p // p ∈ evenDistinctParts n}) :
-    (evenDistinctPartsEquiv n x).2.1.1.parts = x.1.parts.filter (¬ Even ·) := by
+    (evenDistinctPartsEquiv n x).2.1.val.parts = x.val.parts.filter (¬ Even ·) := by
   dsimp [evenDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 @[simp]
 theorem evenDistinctPartsEquiv_apply_snd_snd_parts (n : ℕ) (x : {p // p ∈ evenDistinctParts n}) :
-    (evenDistinctPartsEquiv n x).2.2.1.parts = (x.1.parts.filter Even).map (· / 2) := by
+    (evenDistinctPartsEquiv n x).2.2.val.parts = (x.val.parts.filter Even).map (· / 2) := by
   dsimp [evenDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 @[simp]
 theorem evenDistinctPartsEquiv_symm_apply_parts (n : ℕ)
-    (y : Σ k : {k : Fin (n + 1) // Even (n - k.1)},
-      {o // o ∈ odds k.1.1} × {d // d ∈ distincts ((n - k.1.1) / 2)}) :
-    ((evenDistinctPartsEquiv n).symm y).1.parts = y.2.1.1.parts + y.2.2.1.parts.map (2 * ·) := by
+    (y : Σ k : {k : Fin (n + 1) // Even (n - k.val)},
+      {o // o ∈ odds k.val.val} × {d // d ∈ distincts ((n - k.val.val) / 2)}) :
+    ((evenDistinctPartsEquiv n).symm y).val.parts =
+      y.2.1.val.parts + y.2.2.val.parts.map (2 * ·) := by
   dsimp [evenDistinctPartsEquiv, paritySplitEquiv]; rfl
 
 /-- Antidiagonal convolution formula for `\mathrm{ped}(n)`. -/
@@ -760,18 +775,18 @@ theorem notTwoModFourCount_def (n : ℕ) : notTwoModFourCount n = (notTwoModFour
 
 /-- The finite set of bipartitions of `n` into distinct parts. -/
 @[expose] def distinctBipartitions (n : ℕ) :
-    Finset ((k : Fin (n + 1)) × Nat.Partition k.1 × Nat.Partition (n - k.1)) :=
-  (Finset.univ : Finset (Fin (n + 1))).sigma fun k ↦ distincts k.1 ×ˢ distincts (n - k.1)
+    Finset ((k : Fin (n + 1)) × Nat.Partition k.val × Nat.Partition (n - k.val)) :=
+  (Finset.univ : Finset (Fin (n + 1))).sigma fun k ↦ distincts k.val ×ˢ distincts (n - k.val)
 
 theorem distinctBipartitions_def (n : ℕ) :
     distinctBipartitions n =
-      (Finset.univ : Finset (Fin (n + 1))).sigma fun k ↦ distincts k.1 ×ˢ distincts (n - k.1) :=
+      (Finset.univ : Finset (Fin (n + 1))).sigma fun k ↦ distincts k.val ×ˢ distincts (n - k.val) :=
   rfl
 
 @[simp, grind =]
 theorem mem_distinctBipartitions {n : ℕ}
-    {x : (k : Fin (n + 1)) × Nat.Partition k.1 × Nat.Partition (n - k.1)} :
-    x ∈ distinctBipartitions n ↔ x.2.1 ∈ distincts x.1.1 ∧ x.2.2 ∈ distincts (n - x.1.1) := by
+    {x : (k : Fin (n + 1)) × Nat.Partition k.val × Nat.Partition (n - k.val)} :
+    x ∈ distinctBipartitions n ↔ x.2.1 ∈ distincts x.1.val ∧ x.2.2 ∈ distincts (n - x.1.val) := by
   simp [distinctBipartitions_def]
 
 /-- The counting function `\overline{q}(n)` of bipartitions of `n` into distinct parts. -/

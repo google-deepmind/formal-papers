@@ -85,6 +85,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Springer, 1976, `doi:10.1007/978-3-662-28579-4`.
 - K. Zsigmondy, "Zur Theorie der Potenzreste", *Monatshefte für Mathematik* **3** (1892),
   265–284, `doi:10.1007/bf01692444`.
+* Jorge Guccione, Juan José Guccione, Christian Valqui, *Cohomology of Trivial Linear Cycle
+  Sets*, arXiv:2606.05520 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

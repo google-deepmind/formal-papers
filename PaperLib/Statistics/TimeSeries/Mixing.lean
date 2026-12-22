@@ -27,6 +27,11 @@ and nontrivial sharpness and strict-separation witnesses.
 - `ProbabilityTheory.alphaMixing_top_bool`, `ProbabilityTheory.phiMixing_top_bool`,
   `ProbabilityTheory.exists_nontrivial_mixing_sharp_and_separated`: sharp attainment and strict
   separation witnesses on `[Nontrivial]` probability spaces.
+
+## References
+
+* Henryk Zähle, *A definition of qualitative robustness for general point estimators, and
+  examples*, arXiv:1406.7711 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

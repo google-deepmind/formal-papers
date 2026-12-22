@@ -37,6 +37,12 @@ almost-sure base cases, and exact exponent sharpness on `TauCeti.Probability.uni
   `ProbabilityTheory.exists_not_abs_cdf_sub_cdf_le_rpow_uniform`,
   `ProbabilityTheory.exists_not_abs_cdf_sub_cdf_le_rpow_uniform_l2`: exact sharpness of the
   exponent `p / (p + 1)` (and `2 / 3` at `p = 2`) on `TauCeti.Probability.uniformMeasure 0 1`.
+
+## References
+
+* Stjepan Salatovic, Sebastian Krumscheid, Florian Wittemann, Luise Kärger, *Reliable
+  Uncertainty Quantification for Fiber Orientation in Composite Molding Processes using
+  Multilevel Polynomial Surrogates*, arXiv:2412.08459 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

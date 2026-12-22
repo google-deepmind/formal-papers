@@ -133,14 +133,14 @@ theorem Equiv.Perm.exists_perm_subtype_extending {Ω : Type*} (e : Equiv.Perm Ω
     [Finite X] :
     ∃ σ : Equiv.Perm X, ∀ x y : X, e (x : Ω) = (y : Ω) → σ x = y := by
   let D := { x : X // e (x : Ω) ∈ X }
-  let f : D → X := fun a ↦ a.1
-  let g : D → X := fun a ↦ ⟨e (a.1 : Ω), a.2⟩
+  let f : D → X := fun a ↦ a.val
+  let g : D → X := fun a ↦ ⟨e (a.val : Ω), a.property⟩
   have hf : Function.Injective f := fun _ _ h ↦ Subtype.ext h
   have hg : Function.Injective g := fun _ _ h ↦
     Subtype.ext (Subtype.ext (e.injective (congrArg Subtype.val h)))
   obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair f g hf hg
   refine ⟨σ, fun x y hxy ↦ ?_⟩
-  have hx : e (x : Ω) ∈ X := hxy.symm ▸ y.2
+  have hx : e (x : Ω) ∈ X := hxy.symm ▸ y.property
   exact (hσ ⟨x, hx⟩).trans (Subtype.ext hxy)
 
 /-- If `σ : Equiv.Perm X` extends the partial transitions of `e : Equiv.Perm Ω` within `X`, then

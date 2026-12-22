@@ -34,6 +34,11 @@ structure for which `N` is a `FilippovHom` into `L`.
   `Algebra.FilippovAlgebra.NijenhuisDeformed`, `Algebra.FilippovAlgebra.nijenhuisDeformedHom`,
   `Algebra.FilippovAlgebra.detProdProjNijenhuis`,
   `Algebra.FilippovAlgebra.exists_nijenhuisDeformed_bracket_ne_zero`
+
+## References
+
+* Shuai Hou, Yunhe Sheng, *Reynolds $n$-Lie algebras and NS-$n$-Lie algebras*, arXiv:2108.04407
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -403,10 +408,10 @@ private noncomputable def truncCoeff (R : Type*) [CommRing R] {M : ℕ} (k : ℕ
     rw [Polynomial.coeff_sub, sub_eq_zero] at hsub
     exact hsub
   map_add' q₁ q₂ := by
-    refine Quotient.inductionOn₂' q₁ q₂ fun a b ↦ ?_
+    refine Quotient.inductionOn₂ q₁ q₂ fun a b ↦ ?_
     exact Polynomial.coeff_add a b k
   map_smul' r q := by
-    refine Quotient.inductionOn' q fun a ↦ ?_
+    refine Quotient.inductionOn q fun a ↦ ?_
     exact AddMonoidAlgebra.coeff_smul_apply r a k
 
 private theorem truncCoeff_pow (R : Type*) [CommRing R] {M : ℕ} (k : ℕ) (hk : k < M) (j : ℕ) :
@@ -426,7 +431,7 @@ private theorem truncProj_pow_tmul {R L : Type*} [CommRing R] [AddCommGroup L] [
     {M : ℕ} (k : ℕ) (hk : k < M) (j : ℕ) (v : L) :
     truncProj k hk ((truncGen R M ^ j) ⊗ₜ[R] v) = if j = k then v else 0 := by
   simp only [truncProj, LinearMap.comp_apply, LinearMap.rTensor_tmul,
-    LinearEquiv.coe_coe, _root_.TensorProduct.lid_tmul, truncCoeff_pow]
+    LinearEquiv.coe_toLinearMap, _root_.TensorProduct.lid_tmul, truncCoeff_pow]
   split_ifs <;> simp
 
 private theorem one_add_mul_geom_neg {A : Type*} [Ring A] (a : A) (M : ℕ) (ha : a ^ M = 0) :

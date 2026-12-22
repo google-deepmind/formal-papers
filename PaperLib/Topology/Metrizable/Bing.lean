@@ -48,6 +48,11 @@ counterexamples on `TopologicalSpace.FirstUncountableOrdinal` and
   `TopologicalSpace.not_exists_isSigmaDiscreteCollection_isTopologicalBasis_cocountableSetNat`,
   `TopologicalSpace.not_exists_isStrongDevelopment_cocountableSetNat`: positive and negative
   witnesses.
+
+## References
+
+* Meng Bao, Xiaoyuan Zhang, Xiaoquan Xu, *Topological gyrogroups with Frechet-Urysohn property
+  and omega^{omega}-base*, arXiv:2104.11875 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,10 +124,10 @@ lemma IsDiscreteCollection.pairwiseDisjoint {ℬ : Set (Set X)} (hℬ : IsDiscre
 
 /-- Every discrete collection induces a locally finite indexed family on its subtype. -/
 lemma IsDiscreteCollection.locallyFinite_subtype {ℬ : Set (Set X)}
-    (hℬ : IsDiscreteCollection ℬ) : LocallyFinite (fun B : ↥ℬ ↦ B.1) := fun x ↦ by
+    (hℬ : IsDiscreteCollection ℬ) : LocallyFinite (fun B : ↥ℬ ↦ B.val) := fun x ↦ by
   obtain ⟨U, hxU, hsub⟩ := hℬ x
   refine ⟨U, hxU, Subsingleton.finite fun B₁ hB₁ B₂ hB₂ ↦ Subtype.ext ?_⟩
-  exact hsub ⟨B₁.2, hB₁.imp fun _ h ↦ ⟨h.2, h.1⟩⟩ ⟨B₂.2, hB₂.imp fun _ h ↦ ⟨h.2, h.1⟩⟩
+  exact hsub ⟨B₁.property, hB₁.imp fun _ h ↦ ⟨h.2, h.1⟩⟩ ⟨B₂.property, hB₂.imp fun _ h ↦ ⟨h.2, h.1⟩⟩
 
 /-- Taking closures of members of a discrete collection preserves discreteness. -/
 lemma IsDiscreteCollection.closure_image {ℬ : Set (Set X)} (hℬ : IsDiscreteCollection ℬ) :
@@ -345,14 +350,14 @@ private lemma exists_layer_pseudometric_of_normal_discrete {X : Type*} [Topologi
         (∃ V ∈ ℱ m, x ∈ V ∧ closure V ⊆ B) → ∀ y ∉ B, 1 ≤ d x y) := by
   classical
   have hlayer : ∀ B : ↥(ℱ n), ∃ g : C(X, ℝ),
-      EqOn g 1 (⋃ V ∈ {V ∈ ℱ m | closure V ⊆ B.1}, closure V) ∧
-      EqOn g 0 B.1ᶜ ∧ ∀ x, g x ∈ Icc (0 : ℝ) 1 := by
+      EqOn g 1 (⋃ V ∈ {V ∈ ℱ m | closure V ⊆ B.val}, closure V) ∧
+      EqOn g 0 B.valᶜ ∧ ∀ x, g x ∈ Icc (0 : ℝ) 1 := by
     intro B
-    let 𝒮 : Set (Set X) := {V ∈ ℱ m | closure V ⊆ B.1}
+    let 𝒮 : Set (Set X) := {V ∈ ℱ m | closure V ⊆ B.val}
     let A : Set X := ⋃ V ∈ 𝒮, closure V
     have hA_closed : IsClosed A := ((hℱ_disc m).mono (sep_subset _ _)).isClosed_biUnion_closure
-    have hBc_closed : IsClosed (B.1ᶜ) := (hℬ.isOpen (hℱ_sub n B.2)).isClosed_compl
-    have hdisj : Disjoint (B.1ᶜ) A := by
+    have hBc_closed : IsClosed (B.valᶜ) := (hℬ.isOpen (hℱ_sub n B.property)).isClosed_compl
+    have hdisj : Disjoint (B.valᶜ) A := by
       rw [disjoint_compl_left_iff_subset, iUnion₂_subset_iff]
       exact fun V hV ↦ hV.2
     obtain ⟨f, hf0, hf1, hf01⟩ := exists_continuous_zero_one_of_isClosed hBc_closed hA_closed hdisj
@@ -389,17 +394,17 @@ private lemma exists_layer_pseudometric_of_normal_discrete {X : Type*} [Topologi
     rintro ⟨x₀, y₀⟩
     obtain ⟨Ux, hxUx, hsubx⟩ := hℱ_disc n x₀
     obtain ⟨Uy, hyUy, hsuby⟩ := hℱ_disc n y₀
-    have hSx_fin : {B : ↥(ℱ n) | (Ux ∩ B.1).Nonempty}.Finite :=
-      Subsingleton.finite fun B₁ h₁ B₂ h₂ ↦ Subtype.ext (hsubx ⟨B₁.2, h₁⟩ ⟨B₂.2, h₂⟩)
-    have hSy_fin : {B : ↥(ℱ n) | (Uy ∩ B.1).Nonempty}.Finite :=
-      Subsingleton.finite fun B₁ h₁ B₂ h₂ ↦ Subtype.ext (hsuby ⟨B₁.2, h₁⟩ ⟨B₂.2, h₂⟩)
+    have hSx_fin : {B : ↥(ℱ n) | (Ux ∩ B.val).Nonempty}.Finite :=
+      Subsingleton.finite fun B₁ h₁ B₂ h₂ ↦ Subtype.ext (hsubx ⟨B₁.property, h₁⟩ ⟨B₂.property, h₂⟩)
+    have hSy_fin : {B : ↥(ℱ n) | (Uy ∩ B.val).Nonempty}.Finite :=
+      Subsingleton.finite fun B₁ h₁ B₂ h₂ ↦ Subtype.ext (hsuby ⟨B₁.property, h₁⟩ ⟨B₂.property, h₂⟩)
     let S : Finset ↥(ℱ n) := (hSx_fin.union hSy_fin).toFinset
     have hagree : ∀ p ∈ Ux ×ˢ Uy, d p.1 p.2 =
         if hS : S.Nonempty then S.sup' hS fun B ↦ |g B p.1 - g B p.2| else 0 := by
       rintro ⟨x, y⟩ ⟨hxU, hyU⟩
       have hzero : ∀ B : ↥(ℱ n), B ∉ S → |g B x - g B y| = 0 := fun B hBS ↦ by
-        have hBS' : B ∉ {B : ↥(ℱ n) | (Ux ∩ B.1).Nonempty} ∪
-            {B : ↥(ℱ n) | (Uy ∩ B.1).Nonempty} := by simpa [S] using hBS
+        have hBS' : B ∉ {B : ↥(ℱ n) | (Ux ∩ B.val).Nonempty} ∪
+            {B : ↥(ℱ n) | (Uy ∩ B.val).Nonempty} := by simpa [S] using hBS
         rw [hg0 B fun hxB ↦ hBS' (Or.inl ⟨x, hxU, hxB⟩),
           hg0 B fun hyB ↦ hBS' (Or.inr ⟨y, hyU, hyB⟩)]
         simp
@@ -624,15 +629,15 @@ theorem exists_isSigmaDiscreteCollection_isTopologicalBasis_of_isStrongDevelopme
   let 𝒱 := nestedCover 𝒰
   have h𝒱 : IsStrongDevelopment 𝒱 := isStrongDevelopment_nestedCover h𝒰
   let core : ∀ n k : ℕ, ↥(𝒱 n) → Set X := fun n k U ↦
-    {x ∈ U.1 | (∀ U' : ↥(𝒱 n), WellOrderingRel U' U → x ∉ U'.1) ∧
-      devStar (𝒱 k) (devStar (𝒱 k) (devStar (𝒱 k) {x})) ⊆ U.1}
+    {x ∈ U.val | (∀ U' : ↥(𝒱 n), WellOrderingRel U' U → x ∉ U'.val) ∧
+      devStar (𝒱 k) (devStar (𝒱 k) (devStar (𝒱 k) {x})) ⊆ U.val}
   let h1 : ∀ n k : ℕ, ↥(𝒱 n) → Set X := fun n k U ↦ devStar (𝒱 k) (core n k U)
   let h2 : ∀ n k : ℕ, ↥(𝒱 n) → Set X := fun n k U ↦ devStar (𝒱 k) (h1 n k U)
   let cell : ∀ n k : ℕ, ↥(𝒱 n) → Set X := fun n k U ↦
     h1 n k U \ closure (⋃ (U' : ↥(𝒱 n)) (_ : WellOrderingRel U' U), h2 n k U')
   have hcell_open : ∀ n k (U : ↥(𝒱 n)), IsOpen (cell n k U) := fun n k U ↦
     (isOpen_devStar (h𝒱.1 k) _).sdiff isClosed_closure
-  have hcell_sub : ∀ n k (U : ↥(𝒱 n)), cell n k U ⊆ U.1 := fun n k U y hy ↦ by
+  have hcell_sub : ∀ n k (U : ↥(𝒱 n)), cell n k U ⊆ U.val := fun n k U y hy ↦ by
     rcases hy.1 with ⟨M, ⟨hMk, x, hxcore, hxM⟩, hyM⟩
     have hM1 : M ⊆ devStar (𝒱 k) {x} := fun z hz ↦ ⟨M, ⟨hMk, x, rfl, hxM⟩, hz⟩
     exact hxcore.2.2 (subset_devStar (h𝒱.1 k) _ (subset_devStar (h𝒱.1 k) _ (hM1 hyM)))
@@ -672,14 +677,14 @@ theorem exists_isSigmaDiscreteCollection_isTopologicalBasis_of_isStrongDevelopme
   · intro B hB; rcases mem_iUnion.mp hB with ⟨m, U, rfl⟩; exact hcell_open _ _ U
   · intro x W hxW hWopen
     obtain ⟨V₀, hxV₀, n, hsub₀⟩ := h𝒱.2 x W (hWopen.mem_nhds hxW)
-    let T : Set ↥(𝒱 n) := {U | x ∈ U.1}
+    let T : Set ↥(𝒱 n) := {U | x ∈ U.val}
     have hT : T.Nonempty := by
       obtain ⟨U, hU, hxU⟩ := (h𝒱.1 n).exists_mem x; exact ⟨⟨U, hU⟩, hxU⟩
     let U₀ : ↥(𝒱 n) := WellOrderingRel.isWellOrder.wf.min T hT
-    have hxU₀ : x ∈ U₀.1 := WellOrderingRel.isWellOrder.wf.min_mem T hT
-    have hU₀W : U₀.1 ⊆ W := fun _ hy ↦
-      hsub₀ (mem_sUnion.mpr ⟨U₀.1, ⟨U₀.2, x, mem_of_mem_nhds hxV₀, hxU₀⟩, hy⟩)
-    obtain ⟨V₁, hxV₁, k₁, hsub₁⟩ := h𝒱.2 x U₀.1 (((h𝒱.1 n).isOpen U₀.2).mem_nhds hxU₀)
+    have hxU₀ : x ∈ U₀.val := WellOrderingRel.isWellOrder.wf.min_mem T hT
+    have hU₀W : U₀.val ⊆ W := fun _ hy ↦
+      hsub₀ (mem_sUnion.mpr ⟨U₀.val, ⟨U₀.property, x, mem_of_mem_nhds hxV₀, hxU₀⟩, hy⟩)
+    obtain ⟨V₁, hxV₁, k₁, hsub₁⟩ := h𝒱.2 x U₀.val (((h𝒱.1 n).isOpen U₀.property).mem_nhds hxU₀)
     obtain ⟨V₂, hxV₂, k₂, hsub₂⟩ := h𝒱.2 x V₁ hxV₁
     obtain ⟨V₃, hxV₃, k₃, hsub₃⟩ := h𝒱.2 x V₂ hxV₂
     let k : ℕ := max k₁ (max k₂ k₃)
@@ -690,7 +695,7 @@ theorem exists_isSigmaDiscreteCollection_isTopologicalBasis_of_isStrongDevelopme
     have hs2 : devStar (𝒱 k) (devStar (𝒱 k) {x}) ⊆ V₁ :=
       (devStar_mono hs1).trans ((devStar_subset_of_refines (nestedCover_refines_self 𝒰 k₂ k
         ((le_max_left _ _).trans (le_max_right _ _))) V₂).trans hsub₂)
-    have hs3 : devStar (𝒱 k) (devStar (𝒱 k) (devStar (𝒱 k) {x})) ⊆ U₀.1 :=
+    have hs3 : devStar (𝒱 k) (devStar (𝒱 k) (devStar (𝒱 k) {x})) ⊆ U₀.val :=
       (devStar_mono hs2).trans ((devStar_subset_of_refines (nestedCover_refines_self 𝒰 k₁ k
         (le_max_left _ _)) V₁).trans hsub₁)
     have hx_core : x ∈ core n k U₀ :=
@@ -718,13 +723,13 @@ open Filter Set Topology
 
 private noncomputable def diagAvoidSeq {X : Type*} (U : Set (X × X))
     (hstep : ∀ n : ℕ, ∀ f : Fin n → X, ∃ y : X, ∀ i : Fin n, (f i, y) ∉ U) : ℕ → X
-  | n => (hstep n fun i : Fin n ↦ diagAvoidSeq U hstep i.1).choose
+  | n => (hstep n fun i : Fin n ↦ diagAvoidSeq U hstep i.val).choose
 
 private lemma diagAvoidSeq_notMem {X : Type*} (U : Set (X × X))
     (hstep : ∀ n : ℕ, ∀ f : Fin n → X, ∃ y : X, ∀ i : Fin n, (f i, y) ∉ U)
     {j k : ℕ} (hjk : j < k) : (diagAvoidSeq U hstep j, diagAvoidSeq U hstep k) ∉ U := by
   nth_rw 2 [diagAvoidSeq]
-  exact (hstep k fun i : Fin k ↦ diagAvoidSeq U hstep i.1).choose_spec ⟨j, hjk⟩
+  exact (hstep k fun i : Fin k ↦ diagAvoidSeq U hstep i.val).choose_spec ⟨j, hjk⟩
 
 private lemma exists_finset_open_diagonal_cover {X : Type*} [TopologicalSpace X]
     [CountablyCompactSpace X] {U : Set (X × X)} (hUo : IsOpen U) (hUd : Set.diagonal X ⊆ U) :

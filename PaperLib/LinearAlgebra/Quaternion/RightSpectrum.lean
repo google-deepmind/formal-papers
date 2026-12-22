@@ -63,6 +63,11 @@ $\rho_{\mathrm{R}}(\mathrm{fromBlocks}(A_{11}, A_{12}, A_{21}, A_{22}))$.
   `Matrix.quatSpectralNorm_fromBlocks_le`, `Matrix.quatRightSpectralRadius_fromBlocks_le`,
   `Matrix.quatRightSpectralRadius_fromBlocks_le_blockTwoByTwo`: $2 \times 2$ nonnegative matrix
   spectral radius and block matrix spectral-norm and right-spectral-radius bounds.
+
+## References
+
+* Ovaisa Jan, Idrees Qasim, Nusrat Ahmed Dar, *Bounds for the Zeros of Quaternionic Polynomials
+  via Matrix Methods*, arXiv:2604.11222 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,7 +334,8 @@ theorem mem_leftEigenvalues_conj_of_map {n S R : Type*} [Fintype n] [DecidableEq
 matrix `W`. -/
 theorem leftEigenvalues_conj_real {n : Type*} [Fintype n] [DecidableEq n]
     (B : Matrix n n ℍ[ℝ]) {W : Matrix n n ℝ} (hW : IsUnit W) :
-    leftEigenvalues (W.map Quaternion.coe * B * W⁻¹.map Quaternion.coe) = leftEigenvalues B :=
+    leftEigenvalues (W.map ((↑) : ℝ → ℍ[ℝ]) * B * W⁻¹.map ((↑) : ℝ → ℍ[ℝ])) =
+      leftEigenvalues B :=
   have hdet : IsUnit W.det := (Matrix.isUnit_iff_isUnit_det W).mp hW
   mem_leftEigenvalues_conj_of_map B (Matrix.mul_nonsing_inv W hdet) (Matrix.nonsing_inv_mul W hdet)
 
@@ -337,7 +343,8 @@ theorem leftEigenvalues_conj_real {n : Type*} [Fintype n] [DecidableEq n]
 `W⁻¹ * B * W` by an invertible real matrix `W`. -/
 theorem leftEigenvalues_inv_conj_real {n : Type*} [Fintype n] [DecidableEq n]
     (B : Matrix n n ℍ[ℝ]) {W : Matrix n n ℝ} (hW : IsUnit W) :
-    leftEigenvalues (W⁻¹.map Quaternion.coe * B * W.map Quaternion.coe) = leftEigenvalues B :=
+    leftEigenvalues (W⁻¹.map ((↑) : ℝ → ℍ[ℝ]) * B * W.map ((↑) : ℝ → ℍ[ℝ])) =
+      leftEigenvalues B :=
   have hdet : IsUnit W.det := (Matrix.isUnit_iff_isUnit_det W).mp hW
   mem_leftEigenvalues_conj_of_map B (Matrix.nonsing_inv_mul W hdet) (Matrix.mul_nonsing_inv W hdet)
 
@@ -470,12 +477,12 @@ theorem mem_rightEigenvalues_coeComplex_iff_hasEigenvalue_quatToComplex
   refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hμ ↦ ?_⟩
   · obtain ⟨hw0, hw⟩ := (isRightEigenpair_coeComplex_iff_quatToComplex A x μ).mp hx
     refine Module.End.hasEigenvalue_of_hasEigenvector ⟨?_, hw0⟩
-    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply]
+    rw [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
     exact hw
   · obtain ⟨w, hw⟩ := hμ.exists_hasEigenvector
     refine ⟨(Quaternion.vecToComplex n).symm w, ?_⟩
     rw [isRightEigenpair_coeComplex_iff_quatToComplex]
-    simpa [Matrix.toLin'_apply] using ⟨hw.2, hw.apply_eq_smul⟩
+    simpa [Matrix.mulVecLin_apply] using ⟨hw.2, hw.apply_eq_smul⟩
 
 /-- An embedded complex scalar `(μ : ℍ[ℝ])` is a right eigenvalue of `A` if and only if `μ` is a
 root of the characteristic polynomial `A.quatToComplex.charpoly`. -/
@@ -483,7 +490,7 @@ theorem mem_rightEigenvalues_coeComplex_iff_isRoot_charpoly
     {n : Type*} [Fintype n] [DecidableEq n] (A : Matrix n n ℍ[ℝ]) (μ : ℂ) :
     ((μ : ℂ) : ℍ[ℝ]) ∈ A.rightEigenvalues ↔ A.quatToComplex.charpoly.IsRoot μ := by
   rw [mem_rightEigenvalues_coeComplex_iff_hasEigenvalue_quatToComplex,
-    Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.charpoly_toLin']
+    Module.End.hasEigenvalue_iff_isRoot_charpoly, Matrix.toLin'_apply', Matrix.charpoly_mulVecLin]
 
 /-- Similar quaternions share membership in `A.rightEigenvalues`. -/
 theorem mem_rightEigenvalues_iff_of_isQuatSimilar {n : Type*} [Fintype n] (A : Matrix n n ℍ[ℝ])
@@ -643,12 +650,12 @@ theorem quatRightSpectralRadius_conj_of_mul_eq_one [DecidableEq n] (A : Matrix n
 when `W * WInv = 1` and `WInv * W = 1`. -/
 theorem quatRightSpectralRadius_conj_real [DecidableEq n] (A : Matrix n n ℍ[ℝ])
     {W WInv : Matrix n n ℝ} (hR : W * WInv = 1) (hL : WInv * W = 1) :
-    (W.map Quaternion.coe * A * WInv.map Quaternion.coe).quatRightSpectralRadius =
+    (W.map ((↑) : ℝ → ℍ[ℝ]) * A * WInv.map ((↑) : ℝ → ℍ[ℝ])).quatRightSpectralRadius =
       A.quatRightSpectralRadius := by
-  have hcoe : (Quaternion.coe : ℝ → ℍ[ℝ]) = algebraMap ℝ ℍ[ℝ] := rfl
-  have h1 : W.map Quaternion.coe * WInv.map Quaternion.coe = 1 := by
+  have hcoe : (((↑) : ℝ → ℍ[ℝ])) = algebraMap ℝ ℍ[ℝ] := rfl
+  have h1 : W.map ((↑) : ℝ → ℍ[ℝ]) * WInv.map ((↑) : ℝ → ℍ[ℝ]) = 1 := by
     simp only [hcoe, ← RingHom.mapMatrix_apply, ← map_mul, hR, map_one]
-  have h2 : WInv.map Quaternion.coe * W.map Quaternion.coe = 1 := by
+  have h2 : WInv.map ((↑) : ℝ → ℍ[ℝ]) * W.map ((↑) : ℝ → ℍ[ℝ]) = 1 := by
     simp only [hcoe, ← RingHom.mapMatrix_apply, ← map_mul, hL, map_one]
   exact quatRightSpectralRadius_conj_of_mul_eq_one A h1 h2
 
@@ -944,12 +951,12 @@ private theorem le_nonnegTwoByTwoSpectralRadius_of_system
       (le_of_mul_le_mul_right hprod (mul_pos hu₁_pos hu₂_pos))
 
 /-- For nonnegative `a, b, c, d`, the quaternionic right spectral radius of
-`(blockTwoByTwo a b c d).map Quaternion.coe` equals `nonnegTwoByTwoSpectralRadius a b c d`. -/
+`(blockTwoByTwo a b c d).map ((↑) : ℝ → ℍ[ℝ])` equals `nonnegTwoByTwoSpectralRadius a b c d`. -/
 theorem quatRightSpectralRadius_blockTwoByTwo_of_nonneg {a b c d : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) :
-    ((blockTwoByTwo a b c d).map Quaternion.coe).quatRightSpectralRadius =
+    ((blockTwoByTwo a b c d).map ((↑) : ℝ → ℍ[ℝ])).quatRightSpectralRadius =
       nonnegTwoByTwoSpectralRadius a b c d := by
-  let M : Matrix (Fin 2) (Fin 2) ℍ[ℝ] := (blockTwoByTwo a b c d).map Quaternion.coe
+  let M : Matrix (Fin 2) (Fin 2) ℍ[ℝ] := (blockTwoByTwo a b c d).map ((↑) : ℝ → ℍ[ℝ])
   let ρ : ℝ := nonnegTwoByTwoSpectralRadius a b c d
   have hρ_nonneg : 0 ≤ ρ := nonnegTwoByTwoSpectralRadius_nonneg ha hd
   refine le_antisymm ?_ ?_
@@ -1049,10 +1056,10 @@ theorem quatSpectralNorm_fromBlocks_le {m₁ m₂ n₁ n₂ : Type*}
     (A₂₁ : Matrix m₂ n₁ ℍ[ℝ]) (A₂₂ : Matrix m₂ n₂ ℍ[ℝ]) :
     (Matrix.fromBlocks A₁₁ A₁₂ A₂₁ A₂₂).quatSpectralNorm ≤
       ((blockTwoByTwo A₁₁.quatSpectralNorm A₁₂.quatSpectralNorm
-        A₂₁.quatSpectralNorm A₂₂.quatSpectralNorm).map Quaternion.coe).quatSpectralNorm := by
+        A₂₁.quatSpectralNorm A₂₂.quatSpectralNorm).map ((↑) : ℝ → ℍ[ℝ])).quatSpectralNorm := by
   let Nq : Matrix (Fin 2) (Fin 2) ℍ[ℝ] :=
     (blockTwoByTwo A₁₁.quatSpectralNorm A₁₂.quatSpectralNorm
-      A₂₁.quatSpectralNorm A₂₂.quatSpectralNorm).map Quaternion.coe
+      A₂₁.quatSpectralNorm A₂₂.quatSpectralNorm).map ((↑) : ℝ → ℍ[ℝ])
   rw [quatSpectralNorm_le_iff _ (quatSpectralNorm_nonneg Nq)]
   intro x
   let x₁ : n₁ → ℍ[ℝ] := x ∘ Sum.inl; let x₂ : n₂ → ℍ[ℝ] := x ∘ Sum.inr
@@ -1131,7 +1138,8 @@ theorem quatRightSpectralRadius_fromBlocks_le_blockTwoByTwo {m₁ m₂ : Type*}
     (A₂₁ : Matrix m₂ m₁ ℍ[ℝ]) (A₂₂ : Matrix m₂ m₂ ℍ[ℝ]) :
     (Matrix.fromBlocks A₁₁ A₁₂ A₂₁ A₂₂).quatRightSpectralRadius ≤
       ((blockTwoByTwo A₁₁.quatSpectralNorm A₁₂.quatSpectralNorm
-        A₂₁.quatSpectralNorm A₂₂.quatSpectralNorm).map Quaternion.coe).quatRightSpectralRadius := by
+        A₂₁.quatSpectralNorm A₂₂.quatSpectralNorm).map
+          ((↑) : ℝ → ℍ[ℝ])).quatRightSpectralRadius := by
   rw [quatRightSpectralRadius_blockTwoByTwo_of_nonneg (quatSpectralNorm_nonneg _)
     (quatSpectralNorm_nonneg _) (quatSpectralNorm_nonneg _) (quatSpectralNorm_nonneg _)]
   exact quatRightSpectralRadius_fromBlocks_le A₁₁ A₁₂ A₂₁ A₂₂

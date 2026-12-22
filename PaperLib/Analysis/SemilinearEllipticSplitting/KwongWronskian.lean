@@ -166,7 +166,7 @@ lemma exists_first_zero_radPhi_of_mem_shootGround {N : ℕ} (hN : 1 ≤ N) {p α
       have h1 : (radU N hN hp α r) ^ 2 ≤ C ^ 2 * Real.exp (-r) := by
         have hu1 := (hdecay r hr).1
         have hsq := pow_le_pow_left₀ (hu_pos r (by linarith)).le hu1 2
-        rw [mul_pow, ← Real.exp_nat_mul] at hsq
+        rw [mul_pow, ← Real.exp_natCast_mul] at hsq
         have heq : (2 : ℕ) * (-r / 2) = -r := by push_cast; ring
         rwa [heq] at hsq
       have h2 := mul_le_mul_of_nonneg_left h1 (pow_nonneg (by linarith : 0 ≤ r) (N - 1))

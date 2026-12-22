@@ -137,16 +137,16 @@ theorem norm_d1p0_rpow_eq_integral {n : ℕ} {p : ℝ} (hp : 1 < p) [Fact (1 ≤
     (u : D1p0 (volume : Measure (EuclideanSpace ℝ (Fin n))) ⊤ (ENNReal.ofReal p)) :
     ‖u‖ ^ p =
       ∫ y : EuclideanSpace ℝ (Fin n),
-        ‖(u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p := by
+        ‖(u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hmem : MemLp (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+  have hmem : MemLp (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
       (ENNReal.ofReal p) volume :=
-    memLp_volume_of_restrict_top (Lp.memLp u.1)
+    memLp_volume_of_restrict_top (Lp.memLp u.val)
   have hnorm_eq : ‖u‖ =
       (∫ y : EuclideanSpace ℝ (Fin n),
-        ‖(u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p) ^ (1 / p) := by
+        ‖(u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) y‖ ^ p) ^ (1 / p) := by
     rw [← Submodule.norm_coe, Lp.norm_def,
-      congrArg (fun μ ↦ eLpNorm (u.1 : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) _ μ)
+      congrArg (fun μ ↦ eLpNorm (u.val : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)) _ μ)
         (by rw [Opens.coe_top, Measure.restrict_univ]),
       hmem.eLpNorm_eq_integral_rpow_norm (ENNReal.ofReal_pos.mpr hp0).ne' ENNReal.ofReal_ne_top,
       ENNReal.toReal_ofReal hp0.le,
@@ -529,7 +529,7 @@ private theorem exists_testFunction_seq_d1p0_ae_and_eLpNorm {n : ℕ} {p : ℝ}
     (D1p0.denseRange_ofTestFunctionₗ (mu := volume) (Omega := ⊤) (p := pE) u)
   choose φ_raw hφ_raw using huSeq_mem
   have hgradLp_lim : Tendsto (fun k ↦ gradientTestFunctionLp (mu := volume) pE (φ_raw k))
-      atTop (𝓝 u.1) := by
+      atTop (𝓝 u.val) := by
     refine (tendsto_subtype_rng.mp huSeq_lim).congr fun k ↦ ?_
     rw [← hφ_raw k, D1p0.coe_ofTestFunctionₗ]
   have hvalLp_lim : Tendsto (fun k ↦ testFunctionLp (mu := volume) pStarE (φ_raw k))
@@ -562,7 +562,7 @@ private theorem exists_testFunction_seq_d1p0_ae_and_eLpNorm {n : ℕ} {p : ℝ}
     exact hx.congr fun k ↦ hφx k
   have huFn_mem : MemLp uFn pStarE volume :=
     memLp_volume_of_restrict_top (Lp.memLp (D1p0.sobolevEmbeddingL hexp u))
-  have hDuFn_mem : MemLp DuFn pE volume := memLp_volume_of_restrict_top (Lp.memLp u.1)
+  have hDuFn_mem : MemLp DuFn pE volume := memLp_volume_of_restrict_top (Lp.memLp u.val)
   have hφ_mem_star : ∀ k, MemLp (φ k : EuclideanSpace ℝ (Fin n) → ℝ) pStarE volume := fun k ↦
     (memLp_volume_of_restrict_top
       (Lp.memLp (testFunctionLp (mu := volume) pStarE (φ k)))).ae_eq (hφ_val_ae_all k)
@@ -640,8 +640,9 @@ private theorem tendsto_eLpNorm_max_zero_rpow {n : ℕ} {pStar α : ℝ}
     exact ENNReal.ofReal_le_ofReal
       (Real.rpow_le_rpow (le_max_right _ _) (max_le (le_abs_self _) (abs_nonneg _)) hpStar0.le)
   have hv_mem : MemLp (fun x ↦ max (u x) 0 ^ α) rE volume :=
-    (heLp_le hu_mem.aestronglyMeasurable).trans_lt
-      (ENNReal.rpow_lt_top_of_nonneg hα0.le hu_mem.eLpNorm_ne_top)
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hr0)).mpr <|
+      (heLp_le hu_mem.aestronglyMeasurable).trans_lt
+        (ENNReal.rpow_lt_top_of_nonneg hα0.le hu_mem.eLpNorm_ne_top)
   have hvitali := (tendstoInMeasure_iff_tendsto_Lp (ENNReal.one_le_ofReal.mpr hpStar1.le)
     ENNReal.ofReal_ne_top hφ_mem hu_mem).mpr heLp
   have hui : UnifIntegrable (fun k x ↦ max (φ k x) 0 ^ α) rE volume := by
@@ -1004,7 +1005,8 @@ private theorem memLp_of_integrable_norm_rpow {α E : Type*} [MeasurableSpace α
     [NormedAddCommGroup E] {μ : Measure α} {f : α → E} {q : ℝ} (hq : 0 < q)
     (hf_meas : AEStronglyMeasurable f μ) (hf_int : Integrable (fun x ↦ ‖f x‖ ^ q) μ) :
     MemLp f (ENNReal.ofReal q) μ := by
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hq).ne'
+  rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hq),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.mpr hq).ne'
     ENNReal.ofReal_ne_top hf_meas, ENNReal.toReal_ofReal hq.le]
   refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
   have hcongr : (fun x ↦ ‖f x‖ₑ ^ q) = fun x ↦ ‖‖f x‖ ^ q‖ₑ := by

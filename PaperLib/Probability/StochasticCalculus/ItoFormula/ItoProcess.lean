@@ -28,6 +28,12 @@ domain-authentic `[Nontrivial]` witnesses on Wiener space.
   `ProbabilityTheory.IsItoProcess.stoppedProcess_comp_contDiffOn`.
 * `ProbabilityTheory.exists_isItoProcess_brownian_sq`,
   `ProbabilityTheory.exists_not_isItoProcess_wrong_drift`.
+
+## References
+
+* Dominic Phillips, Charles Matthews, Benedict Leimkuhler, *Numerical Methods with Coordinate
+  Transforms for Efficient Brownian Dynamics Simulations*, arXiv:2307.02913 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,9 +74,13 @@ private lemma locallyBrownianIntegrable_mul_of_ae_bdd {Ω : Type*} {mΩ : Measur
   refine ⟨hg_pred.mul hσ.isStronglyPredictable, ?_⟩
   filter_upwards [hg_bdd, hσ.ae_memLp] with ω hgb hm T
   obtain ⟨C, hC⟩ := hgb T
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  have hcomap : Measure.comap NNReal.toReal (volume.restrict (Ioc (0 : ℝ) T)) =
+      nnvolume.restrict (Ioc 0 T) := by
+    simpa only [NNReal.coe_zero, ← nnvolume_def] using
+      Measure.comap_coe_nnreal_restrict_Ioc volume 0 T
+  rw [hcomap]
   have hm' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 T)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hm T
+    simpa only [hcomap] using hm T
   refine (hm'.const_mul (max C 0)).mono
     ((((hg_pred.mul hσ.isStronglyPredictable).mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable)

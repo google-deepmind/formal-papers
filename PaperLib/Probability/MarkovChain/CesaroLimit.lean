@@ -72,6 +72,12 @@ row-stochastic idempotent projection matrix `hP.cesaroLimit : Matrix S S ℝ`:
   `ProbabilityTheory.cesaroLimit_one_fin_two`,
   `ProbabilityTheory.cesaroLimit_swapMatrixFinTwo`,
   `ProbabilityTheory.not_exists_tendsto_pow_swapMatrixFinTwo`.
+
+## References
+
+* Yige Hong, Qiaomin Xie, Yudong Chen, Weina Wang, *Unichain and Aperiodicity are Sufficient for
+  Asymptotic Optimality of Average-Reward Restless Bandits*, arXiv:2402.05689 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

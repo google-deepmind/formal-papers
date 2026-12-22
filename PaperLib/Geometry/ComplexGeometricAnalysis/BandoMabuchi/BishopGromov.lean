@@ -795,16 +795,18 @@ theorem antitoneOn_radialAreaDensity_div_modelSine_pow (hdim : 2 ≤ Module.finr
     have h3 := TauCeti.finrank_tangentSpace (I := I) (γ 0); omega
   let bOrth : OrthonormalBasis (Fin m) ℝ (Submodule.span ℝ {v₀})ᗮ :=
     (stdOrthonormalBasis ℝ (Submodule.span ℝ {v₀})ᗮ).reindex (finCongr hfin_orth)
-  let e_vec : Option (Fin m) → TangentSpace I (γ 0) := Option.elim' v₀ (fun i ↦ (bOrth i).1)
+  let e_vec : Option (Fin m) → TangentSpace I (γ 0) := Option.elim' v₀ (fun i ↦ (bOrth i).val)
   have horth_e : Orthonormal ℝ e_vec := ⟨fun k ↦ by
     cases k with | none => exact hv₀_norm | some i => exact bOrth.orthonormal.1 i,
     fun k l hkl ↦ by
       cases k with
       | none => cases l with
         | none => exact absurd rfl hkl
-        | some j => exact (bOrth j).2 v₀ (Submodule.mem_span_singleton_self v₀)
+        | some j => exact (bOrth j).property v₀ (Submodule.mem_span_singleton_self v₀)
       | some i => cases l with
-        | none => rw [real_inner_comm]; exact (bOrth i).2 v₀ (Submodule.mem_span_singleton_self v₀)
+        | none =>
+          rw [real_inner_comm]
+          exact (bOrth i).property v₀ (Submodule.mem_span_singleton_self v₀)
         | some j => exact bOrth.orthonormal.2 (fun h ↦ hkl (congrArg some h))⟩
   let bFull_raw := basisOfLinearIndependentOfCardEqFinrank horth_e.linearIndependent (by
     rw [Fintype.card_option, Fintype.card_fin, TauCeti.finrank_tangentSpace (I := I) (γ 0)]; omega)
@@ -814,9 +816,10 @@ theorem antitoneOn_radialAreaDensity_div_modelSine_pow (hdim : 2 ≤ Module.finr
   have hbFull_eq : ∀ k, bFull k = e_vec k := fun k ↦ by
     rw [show bFull k = bFull_raw k from congrFun (Basis.coe_toOrthonormalBasis _ _) k]
     simp [bFull_raw]
-  let w : Fin m → TangentSpace I p := fun j ↦ e0 (bOrth j).1
+  let w : Fin m → TangentSpace I p := fun j ↦ e0 (bOrth j).val
   have hvw : ∀ j, ⟪v, w j⟫_ℝ = 0 := fun j ↦ by
-    rw [← hv₀_eq, e0.inner_map_map]; exact (bOrth j).2 v₀ (Submodule.mem_span_singleton_self v₀)
+    rw [← hv₀_eq, e0.inner_map_map]
+    exact (bOrth j).property v₀ (Submodule.mem_span_singleton_self v₀)
   let J : Fin m → ∀ r, TangentSpace I (γ r) := fun j r ↦
     mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (r • v) (r • w j)
   have hJ_univ : ∀ j, IsJacobiFieldOn I γ (J j) univ := fun j ↦ by
@@ -849,13 +852,14 @@ theorem antitoneOn_radialAreaDensity_div_modelSine_pow (hdim : 2 ≤ Module.finr
   have hA0 : A 0 = 0 := by ext i j; simp [A, frameCoord_apply, hJ0 j]
   have hB0 : B 0 = 1 := by
     ext i j; simp only [B, Matrix.of_apply, frameCoord_apply, geodesicParallelSection_apply_left]
-    have hDJ0 : alongCurveWithin (leviCivitaConnection I M) γ (J j) (Icc 0 r') 0 = (bOrth j).1 := by
+    have hDJ0 :
+        alongCurveWithin (leviCivitaConnection I M) γ (J j) (Icc 0 r') 0 = (bOrth j).val := by
       have h1 : alongCurveWithin (leviCivitaConnection I M) γ (J j) (Icc 0 r') 0 = w j := by
         rw [(hJ_univ j).alongCurveWithin_subset
           (uniqueDiffOn_Icc hr'_pos 0 (left_mem_Icc.mpr hr'_pos.le)) (subset_univ _)
           (left_mem_Icc.mpr hr'_pos.le), ← hgeo_univ]
         exact alongCurveWithin_mfderiv_riemannianExp_zero_bishop_gromov_polar p v (w j)
-      exact h1.trans (tangentCastEquiv_eq hγ0 (bOrth j).1)
+      exact h1.trans (tangentCastEquiv_eq hγ0 (bOrth j).val)
     rw [hDJ0, hbFull_eq (some i)]; simp only [e_vec, Option.elim'_some]
     by_cases hij : i = j
     · subst hij
@@ -1017,17 +1021,17 @@ private theorem integrableOn_cutRadialAreaDensity (hdim : 2 ≤ Module.finrank �
         (leviCivitaConnection I M).ricciTensor x w w)
     (p : M) (v : sphere (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1) {R : ℝ} (hR : 0 ≤ R) :
     IntegrableOn (fun r : ℝ ↦
-      if ENNReal.ofReal r < cutTime I M p (tangentEquivEuclidean (I := I) p v.1)
-      then radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.1) r else 0)
+      if ENNReal.ofReal r < cutTime I M p (tangentEquivEuclidean (I := I) p v.val)
+      then radialAreaDensity I M p (tangentEquivEuclidean (I := I) p v.val) r else 0)
       (Ioc 0 R) volume := by
   let e := tangentEquivEuclidean (I := I) p
-  have hv : ‖e v.1‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.2]
-  have hmeas_c : MeasurableSet {r : ℝ | ENNReal.ofReal r < cutTime I M p (e v.1)} :=
+  have hv : ‖e v.val‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.property]
+  have hmeas_c : MeasurableSet {r : ℝ | ENNReal.ofReal r < cutTime I M p (e v.val)} :=
     isOpen_lt ENNReal.continuous_ofReal continuous_const |>.measurableSet
-  have hcont_A : Continuous (fun r : ℝ ↦ radialAreaDensity I M p (e v.1) r) := by
-    have heq : (fun r : ℝ ↦ radialAreaDensity I M p (e v.1) r) = fun r ↦
+  have hcont_A : Continuous (fun r : ℝ ↦ radialAreaDensity I M p (e v.val) r) := by
+    have heq : (fun r : ℝ ↦ radialAreaDensity I M p (e v.val) r) = fun r ↦
         r ^ (Module.finrank ℝ E - 1) * LinearMap.normDet
-          (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (e (r • v.1))).toLinearMap :=
+          (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) (e (r • v.val))).toLinearMap :=
       funext fun r ↦ by rw [radialAreaDensity_def, map_smul]
     rw [heq]
     exact (continuous_pow _).mul ((continuous_normDet_mfderiv_riemannianExp (I := I) p).comp
@@ -1039,7 +1043,7 @@ private theorem integrableOn_cutRadialAreaDensity (hdim : 2 ≤ Module.finrank �
       simp [Set.indicator, e])) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
   split_ifs with hcut
-  · rw [Real.norm_of_nonneg (radialAreaDensity_nonneg p (e v.1) hr.1.le)]
+  · rw [Real.norm_of_nonneg (radialAreaDensity_nonneg p (e v.val) hr.1.le)]
     exact (radialAreaDensity_le_modelSine_pow hdim hRic p hv hr.1 hcut).trans
       (pow_le_pow_left₀ (modelSine_pos hr.1 fun hK ↦
         (ENNReal.ofReal_lt_ofReal_iff (div_pos Real.pi_pos (Real.sqrt_pos.mpr hK))).mp
@@ -1062,7 +1066,7 @@ private theorem riemannianVolume_ball_le_ofReal_modelBallVolume (hdim : 2 ≤ Mo
   refine (lintegral_mono fun v ↦ ?_).trans (by
     rw [lintegral_const, modelBallVolume, ENNReal.ofReal_mul (unitSphereVolume_pos (by omega)).le,
       mul_comm, ← toSphere_univ_toReal (by omega), ENNReal.ofReal_toReal (measure_ne_top _ _)])
-  have hv : ‖e v.1‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+  have hv : ‖e v.val‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.property]
   have hs_int : IntegrableOn (fun r : ℝ ↦ (modelSine K r) ^ (Module.finrank ℝ E - 1))
       (Ioc 0 (modelBallRadius K R)) volume :=
     ((continuous_pow _ |>.comp (continuous_modelSine K)).continuousOn.intervalIntegrable_of_Icc
@@ -1123,7 +1127,7 @@ theorem riemannianVolume_ball_div_modelBallVolume_antitoneOn (hdim : 2 ≤ Modul
   rw [div_le_div_iff₀ hVR hVr]
   let F := EuclideanSpace ℝ (Fin (Module.finrank ℝ E)); set e := tangentEquivEuclidean (I := I) p
   let A_v : sphere (0 : F) 1 → ℝ → ℝ := fun v x ↦
-    if ENNReal.ofReal x < cutTime I M p (e v.1) then radialAreaDensity I M p (e v.1) x else 0
+    if ENNReal.ofReal x < cutTime I M p (e v.val) then radialAreaDensity I M p (e v.val) x else 0
   let s_pow : ℝ → ℝ := fun x ↦ (modelSine K x) ^ (Module.finrank ℝ E - 1)
   have hrad_r : 0 < modelBallRadius K r := modelBallRadius_pos hr
   have hrad_R : 0 < modelBallRadius K R := modelBallRadius_pos hR
@@ -1132,24 +1136,24 @@ theorem riemannianVolume_ball_div_modelBallVolume_antitoneOn (hdim : 2 ≤ Modul
     · exact min_le_min_right _ (max_le_max_left 0 hrR)
     · exact max_le_max_left 0 hrR
   have hA_eq : ∀ (ρ : ℝ) (_ : 0 < ρ) (v : sphere (0 : F) 1),
-      ∫⁻ x in Ioo (0 : ℝ) ρ, (if ENNReal.ofReal x < cutTime I M p (e v.1)
-          then ENNReal.ofReal (radialAreaDensity I M p (e v.1) x) else 0) ∂volume =
+      ∫⁻ x in Ioo (0 : ℝ) ρ, (if ENNReal.ofReal x < cutTime I M p (e v.val)
+          then ENNReal.ofReal (radialAreaDensity I M p (e v.val) x) else 0) ∂volume =
         ENNReal.ofReal (∫ x in (0 : ℝ)..(modelBallRadius K ρ), A_v v x) := fun ρ hρ v ↦ by
     have hρ_rad := modelBallRadius_pos (K := K) hρ
     rw [intervalIntegral.integral_of_le hρ_rad.le, ofReal_integral_eq_lintegral_ofReal
       (integrableOn_cutRadialAreaDensity hdim hRic p v hρ_rad.le)
       (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx ↦ by
         dsimp only [A_v]; split_ifs
-        · exact radialAreaDensity_nonneg p (e v.1) hx.1.le
+        · exact radialAreaDensity_nonneg p (e v.val) hx.1.le
         · exact le_rfl),
       ← restrict_Ioo_eq_restrict_Ioc, ← lintegral_indicator measurableSet_Ioo,
       ← lintegral_indicator measurableSet_Ioo]
     refine lintegral_congr fun x ↦ ?_
-    change (Ioo 0 ρ).indicator (fun x ↦ if ENNReal.ofReal x < cutTime I M p (e v.1)
-        then ENNReal.ofReal (radialAreaDensity I M p (e v.1) x) else 0) x =
+    change (Ioo 0 ρ).indicator (fun x ↦ if ENNReal.ofReal x < cutTime I M p (e v.val)
+        then ENNReal.ofReal (radialAreaDensity I M p (e v.val) x) else 0) x =
       (Ioo 0 (modelBallRadius K ρ)).indicator (fun x ↦ ENNReal.ofReal (A_v v x)) x
     by_cases hx0 : 0 < x
-    · by_cases hcut : ENNReal.ofReal x < cutTime I M p (e v.1)
+    · by_cases hcut : ENNReal.ofReal x < cutTime I M p (e v.val)
       · have hx_lt_iff : x < ρ ↔ x < modelBallRadius K ρ := by
           unfold modelBallRadius; split_ifs with hK
           · have hpi := (ENNReal.ofReal_lt_ofReal_iff (div_pos Real.pi_pos
@@ -1173,7 +1177,7 @@ theorem riemannianVolume_ball_div_modelBallVolume_antitoneOn (hdim : 2 ≤ Modul
       0 ≤ ∫ x in (0 : ℝ)..(modelBallRadius K ρ), A_v v x := fun ρ hρ v ↦
     intervalIntegral.integral_nonneg (modelBallRadius_pos hρ).le fun x hx ↦ by
       dsimp only [A_v]; split_ifs
-      · exact radialAreaDensity_nonneg p (e v.1) hx.1
+      · exact radialAreaDensity_nonneg p (e v.val) hx.1
       · exact le_rfl
   have henn : TauCeti.riemannianVolume I M (Metric.ball p R) *
       ENNReal.ofReal (∫ x in (0 : ℝ)..(modelBallRadius K r), s_pow x) ≤
@@ -1181,15 +1185,15 @@ theorem riemannianVolume_ball_div_modelBallVolume_antitoneOn (hdim : 2 ≤ Modul
       ENNReal.ofReal (∫ y in (0 : ℝ)..(modelBallRadius K R), s_pow y) := by
     rw [riemannianVolume_ball_eq_lintegral_radialAreaDensity (I := I) (by omega) p R,
       riemannianVolume_ball_eq_lintegral_radialAreaDensity (I := I) (by omega) p r]
-    change (∫⁻ v, ∫⁻ r in Ioo 0 R, (if ENNReal.ofReal r < cutTime I M p (e v.1) then
-        ENNReal.ofReal (radialAreaDensity I M p (e v.1) r) else 0) ∂volume ∂volume.toSphere) * _ ≤
-      (∫⁻ v, ∫⁻ x in Ioo 0 r, (if ENNReal.ofReal x < cutTime I M p (e v.1) then
-        ENNReal.ofReal (radialAreaDensity I M p (e v.1) x) else 0) ∂volume ∂volume.toSphere) * _
+    change (∫⁻ v, ∫⁻ r in Ioo 0 R, (if ENNReal.ofReal r < cutTime I M p (e v.val) then
+        ENNReal.ofReal (radialAreaDensity I M p (e v.val) r) else 0) ∂volume ∂volume.toSphere) * _ ≤
+      (∫⁻ v, ∫⁻ x in Ioo 0 r, (if ENNReal.ofReal x < cutTime I M p (e v.val) then
+        ENNReal.ofReal (radialAreaDensity I M p (e v.val) x) else 0) ∂volume ∂volume.toSphere) * _
     simp_rw [hA_eq R hR, hA_eq r hr, ← lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_mono fun v ↦ ?_
     rw [← ENNReal.ofReal_mul (hA_nn R hR v), ← ENNReal.ofReal_mul (hA_nn r hr v)]
     refine ENNReal.ofReal_le_ofReal ?_
-    have hv : ‖e v.1‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.2]
+    have hv : ‖e v.val‖ = 1 := by rw [e.norm_map, mem_sphere_zero_iff_norm.mp v.property]
     refine integral_mul_le_of_mul_le hrad_r.le hrad_le
       (intervalIntegrable_iff_integrableOn_Ioc_of_le hrad_R.le |>.mpr
         (integrableOn_cutRadialAreaDensity hdim hRic p v hrad_R.le))
@@ -1208,7 +1212,7 @@ theorem riemannianVolume_ball_div_modelBallVolume_antitoneOn (hdim : 2 ≤ Modul
           ⟨hx.1.trans_le hxy, hyc⟩ hxy)
     · exact absurd ((ENNReal.ofReal_le_ofReal hxy).trans_lt hyc) hxc
     · rw [zero_mul]
-      exact mul_nonneg (radialAreaDensity_nonneg p (e v.1) hx.1.le)
+      exact mul_nonneg (radialAreaDensity_nonneg p (e v.val) hx.1.le)
         (pow_nonneg (modelSine_nonneg_of_le_modelBallRadius (hx.1.le.trans hxy) hy.2) _)
     · simp only [zero_mul, le_refl]
   have hfin_r : TauCeti.riemannianVolume I M (Metric.ball p r) ≠ ⊤ :=

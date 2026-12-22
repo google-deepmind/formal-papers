@@ -67,6 +67,8 @@ sequence families, and modular phase-coded sequences on `Fin L → ℂ` in names
 * S. W. Golomb and G. Gong, *Signal Design for Good Correlation: For Wireless Communication,
   Cryptography, and Radar*, Cambridge University Press, 2005, ISBN 978-0-521-82104-9,
   doi:10.1017/CBO9780511546907.
+* Abhishek Roy, Sudhan Majhi, *Direct Constructions of Multiple Shift Complementary Sets of
+  Flexible Lengths*, arXiv:2305.04698 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

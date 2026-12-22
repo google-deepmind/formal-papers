@@ -1,43 +1,44 @@
 module
 
-public import PaperLib.Topology.DomainTopology.Rudin
+public import PaperLib.Topology.DomainTopology.CoSober
 public import PaperLib.Topology.DomainTopology.UpperVietoris
+public import PaperLib.Topology.DomainTopology.WellFilterification
 public import Mathlib.Data.List.TFAE
 
+import PaperLib.Topology.DomainTopology.Rudin
 import Mathlib.Order.OrderIsoNat
 
 /-!
 # The Smyth Power Space and Order-Topological Well-Filteredness
 
 This module develops the *Smyth power space* `TopologicalSpace.SmythPower X`
-($P_S(X) := P_S(\mathcal{Q}^*(X))$) on the family
-`TopologicalSpace.SmythPower.nonemptyCompactSaturateds X`
-of nonempty compact saturated subsets of a topological space $X$ equipped with the upper Vietoris
+($P_S(X) := P_S(\mathcal{Q}^*(X))$)—reusing the canonical carrier
+`TopologicalSpace.SmythPowerSpace X` on `TopologicalSpace.nonemptyCompactSaturateds X`—for
+nonempty compact saturated subsets of a topological space $X$ equipped with the upper Vietoris
 topology, establishes its order-topological completeness and sobriety theorems, and proves three
 fundamental theorems on order-defined topologies of partially ordered sets:
 
-1. **Smyth power space, Smyth order, and principal embedding** (`\label{def:dt-smyth-power-space}`):
+1. **Smyth power space, Smyth order, and principal embedding**:
    `TopologicalSpace.SmythPower.nonemptyCompactSaturateds`, `TopologicalSpace.SmythPower`,
    unconditional $T_0$ separation (`SmythPower.instT0Space`), reverse-inclusion
    specialization order (`SmythPower.specializes_iff_subset`,
    `SmythPower.specialization_le_iff_subset`), and the canonical principal upper-set map
    `SmythPower.principalUpper` ($x \mapsto \mathrm{nhdsKer}\{x\}$), which is always continuous
    and topologically inducing and is an embedding if and only if $X$ is $T_0$.
-2. **Smyth suprema, compact saturated unions, and the $d$-space criterion**
-   (`\label{prop:dt-smyth-sups-unions-dspace}`): least upper bounds in `Specialization
-   (SmythPower X)` exist if and only if the carrier intersection belongs to
-   `SmythPower.nonemptyCompactSaturateds X` (set and indexed forms), unions over nonempty
-   compact saturated families in `SmythPower X` belong to
+2. **Smyth suprema, compact saturated unions, and the $d$-space criterion**:
+   least upper bounds in `Specialization (SmythPower X)` exist if and only if the carrier
+   intersection belongs to `SmythPower.nonemptyCompactSaturateds X` (set and indexed forms), unions
+   over nonempty compact saturated families in `SmythPower X` belong to
    `SmythPower.nonemptyCompactSaturateds X` and compute greatest lower bounds in the Smyth
    order, and $X$ is well-filtered if and only if `SmythPower X` is a $d$-space
    (`TopologicalSpace.isWellFilteredSpace_iff_isDSpace_smythPower`), yielding nonempty compact
    saturated intersections for filtered families in $\mathcal{Q}^*(X)$.
-3. **Heckmann--Keimel--Schalk sobriety theorem** (`\label{thm:dt-heckmann-keimel-schalk}`):
+3. **Heckmann--Keimel--Schalk sobriety theorem**:
    three-way equivalence (`TopologicalSpace.quasiSober_smythPower_tfae`,
    `TopologicalSpace.quasiSober_smythPower_iff`) between `QuasiSober X`, the irreducible
    hyperspace intersection property on `SmythPower X`, and `QuasiSober (SmythPower X)`.
 4. **Sobriety of the upper topology, the Xi--Lawson theorem, and the Alexandrov--Noetherian
-   equivalence** (`\label{thm:dt-order-topologies-sobriety-wf}`):
+   equivalence**:
    - Upper topology sobriety criterion
      (`Topology.IsUpper.quasiSober_iff_forall_isIrreducible_exists_isLUB`,
      `Topology.WithUpper.quasiSober_of_completeLattice` on complete lattices);
@@ -98,9 +99,14 @@ fundamental theorems on order-defined topologies of partially ordered sets:
   `TopologicalSpace.isWellFilteredSpace_withScott_set_nat`,
   `TopologicalSpace.not_isDSpace_withUpperSet_nat`,
   `TopologicalSpace.quasiSober_withUpperSet_orderDual_nat`.
+
+## References
+
+* Xiaoquan Xu, *Some new results on well-filteredness of $T_0$-spaces*, arXiv:2606.18796 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Set Filter Topology
 
@@ -113,28 +119,27 @@ namespace SmythPower
 section NonemptyCompactSaturateds
 
 /-- The family $\mathcal{Q}^*(X)$ of all nonempty compact saturated subsets of a topological
-space $X$. -/
-def nonemptyCompactSaturateds (X : Type*) [TopologicalSpace X] : Set (Set X) :=
-  {K : Set X | K.Nonempty ∧ IsCompactSaturated K}
+space $X$, reusing `TopologicalSpace.nonemptyCompactSaturateds`. -/
+abbrev nonemptyCompactSaturateds (X : Type*) [TopologicalSpace X] : Set (Set X) :=
+  TopologicalSpace.nonemptyCompactSaturateds X
 
 /-- Explicit set-builder formula for
 `TopologicalSpace.SmythPower.nonemptyCompactSaturateds`. -/
 theorem nonemptyCompactSaturateds_def (X : Type*) [TopologicalSpace X] :
     nonemptyCompactSaturateds X = {K : Set X | K.Nonempty ∧ IsCompactSaturated K} :=
-  rfl
+  TopologicalSpace.nonemptyCompactSaturateds_def X
 
 /-- Membership characterization for
 `TopologicalSpace.SmythPower.nonemptyCompactSaturateds`. -/
-@[simp, grind =]
 theorem mem_nonemptyCompactSaturateds_iff {X : Type*} [TopologicalSpace X] {K : Set X} :
     K ∈ nonemptyCompactSaturateds X ↔ K.Nonempty ∧ IsCompactSaturated K :=
-  Iff.rfl
+  TopologicalSpace.mem_nonemptyCompactSaturateds_iff
 
 /-- The empty set never belongs to
 `TopologicalSpace.SmythPower.nonemptyCompactSaturateds X`. -/
 theorem empty_notMem_nonemptyCompactSaturateds (X : Type*) [TopologicalSpace X] :
     (∅ : Set X) ∉ nonemptyCompactSaturateds X :=
-  fun h ↦ not_nonempty_empty h.1
+  TopologicalSpace.empty_notMem_nonemptyCompactSaturateds X
 
 variable {X : Type*} [TopologicalSpace X]
 
@@ -142,29 +147,28 @@ variable {X : Type*} [TopologicalSpace X]
 `SmythPower.nonemptyCompactSaturateds X`. -/
 theorem nhdsKer_mem_nonemptyCompactSaturateds {K : Set X} (hKne : K.Nonempty) (hK : IsCompact K) :
     nhdsKer K ∈ nonemptyCompactSaturateds X :=
-  ⟨hKne.mono subset_nhdsKer, hK.isCompactSaturated_nhdsKer⟩
+  TopologicalSpace.nhdsKer_mem_nonemptyCompactSaturateds hKne hK
 
 /-- For every point $x \in X$, `nhdsKer {x}` ($\mathrm{sat}(\{x\}) = \uparrow x$) belongs to
 `SmythPower.nonemptyCompactSaturateds X`. -/
 theorem nhdsKer_singleton_mem_nonemptyCompactSaturateds (x : X) :
     nhdsKer ({x} : Set X) ∈ nonemptyCompactSaturateds X :=
-  nhdsKer_mem_nonemptyCompactSaturateds (singleton_nonempty x) isCompact_singleton
+  TopologicalSpace.nhdsKer_singleton_mem_nonemptyCompactSaturateds x
 
 /-- Binary unions preserve `TopologicalSpace.SmythPower.nonemptyCompactSaturateds`. -/
 theorem union_mem_nonemptyCompactSaturateds {K₁ K₂ : Set X}
     (h₁ : K₁ ∈ nonemptyCompactSaturateds X) (h₂ : K₂ ∈ nonemptyCompactSaturateds X) :
     K₁ ∪ K₂ ∈ nonemptyCompactSaturateds X :=
-  ⟨h₁.1.mono subset_union_left, h₁.2.union h₂.2⟩
+  TopologicalSpace.union_mem_nonemptyCompactSaturateds h₁ h₂
 
 end NonemptyCompactSaturateds
 
 end SmythPower
 
 /-- The *Smyth power space* (or *upper power space*) $P_S(X) := P_S(\mathcal{Q}^*(X))$ of a
-topological space $X$, defined as the upper Vietoris space on
-`TopologicalSpace.SmythPower.nonemptyCompactSaturateds X`. -/
+topological space $X$, reusing `TopologicalSpace.SmythPowerSpace`. -/
 abbrev SmythPower (X : Type*) [TopologicalSpace X] : Type _ :=
-  UpperVietorisSpace (SmythPower.nonemptyCompactSaturateds X)
+  SmythPowerSpace X
 
 namespace SmythPower
 
@@ -194,9 +198,8 @@ theorem upperBox_empty :
   UpperVietorisSpace.upperBox_empty_of_notMem (empty_notMem_nonemptyCompactSaturateds X)
 
 /-- `SmythPower X` is unconditionally a $T_0$ space, even when $X$ is not $T_0$. -/
-instance instT0Space : T0Space (SmythPower X) :=
-  UpperVietorisSpace.t0Space_of_forall_stableUnderGeneralization fun _ hK ↦
-    (mem_nonemptyCompactSaturateds_iff.mp hK).2.stableUnderGeneralization
+theorem instT0Space : T0Space (SmythPower X) :=
+  instT0SpaceSmythPowerSpace X
 
 /-- Specialization in `SmythPower X` is characterized by subset inclusion:
 `K₂ ⤳ K₁ ↔ K₂.carrier ⊆ K₁.carrier`. -/
@@ -214,6 +217,7 @@ theorem specialization_le_iff_subset {K₁ K₂ : SmythPower X} :
 
 /-- The canonical principal upper-set map $\xi_X : X \to P_S(X)$ sending $x \in X$ to
 $\mathrm{sat}(\{x\}) = \mathrm{nhdsKer}\{x\}$. -/
+@[expose]
 def principalUpper (x : X) : SmythPower X :=
   UpperVietorisSpace.principalUpper nhdsKer_singleton_mem_nonemptyCompactSaturateds x
 
@@ -411,7 +415,7 @@ theorem isWellFilteredSpace_iff_nonemptyCompactSaturateds :
   by_cases hempty : (∅ : Set X) ∈ ℱ
   · exact ⟨∅, hempty, empty_subset U⟩
   · have hsub : ℱ ⊆ SmythPower.nonemptyCompactSaturateds X := fun K hKℱ ↦
-      ⟨nonempty_iff_ne_empty.mpr fun hKe ↦ hempty (hKe ▸ hKℱ), hK K hKℱ⟩
+      ⟨ne_empty_iff_nonempty.mp fun hKe ↦ hempty (hKe ▸ hKℱ), hK K hKℱ⟩
     exact h hℱ hsub hU hsI
 
 /-- In a well-filtered space $X$, the intersection `⋂₀ ℱ` of any filtered family
@@ -854,15 +858,15 @@ theorem isWellFilteredSpace_of_semilatticeSup (P : Type*) [SemilatticeSup P] [To
       refine ⟨fun y₁ y₂ hy₁₂ ⟨x, hxK₁, hxFy₂⟩ ↦ ⟨x, hxK₁, hFanti hy₁₂ hxFy₂⟩,
         fun Y hYD hYne hYdir y_inf hy_lub ↦ ?_⟩
       have : Nonempty Y := hYne.to_subtype
-      have hex : (K₁ ∩ ⋂ y : Y, F y.1).Nonempty := by
+      have hex : (K₁ ∩ ⋂ y : Y, F y.val).Nonempty := by
         by_contra hdisj
         rw [not_nonempty_iff_eq_empty, ← disjoint_iff_inter_eq_empty] at hdisj
-        have hdirF : Directed (· ⊇ ·) (fun y : Y ↦ F y.1) := fun y₁ y₂ ↦ by
-          obtain ⟨y₃, hy₃Y, hy₁₃, hy₂₃⟩ := hYdir y₁.1 y₁.2 y₂.1 y₂.2
+        have hdirF : Directed (· ⊇ ·) (fun y : Y ↦ F y.val) := fun y₁ y₂ ↦ by
+          obtain ⟨y₃, hy₃Y, hy₁₃, hy₂₃⟩ := hYdir y₁.val y₁.property y₂.val y₂.property
           exact ⟨⟨y₃, hy₃Y⟩, hFanti hy₁₃, hFanti hy₂₃⟩
         obtain ⟨y, hydisj⟩ := (hK K₁ hK₁).isCompact.elim_directed_family_closed
-          (fun y : Y ↦ F y.1) (fun y ↦ hFcl y.1) hdisj hdirF
-        exact not_disjoint_iff_nonempty_inter.mpr (hYD y.2) hydisj
+          (fun y : Y ↦ F y.val) (fun y ↦ hFcl y.val) hdisj hdirF
+        exact not_disjoint_iff_nonempty_inter.mpr (hYD y.property) hydisj
       obtain ⟨x_star, hxK₁, hxF⟩ := hex
       have himgA : (x_star ⊔ ·) '' Y ⊆ A := by
         rintro _ ⟨y, hyY, rfl⟩
@@ -970,16 +974,16 @@ theorem mem_nonemptyCompactSaturateds_iff {P : Type*} [Preorder P] [TopologicalS
       hKcs.stableUnderGeneralization (IsUpperSet.specializes_iff_le.mpr hxy) hx
     have hcov : K ⊆ ⋃ x : K, Ici (x : P) := fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, le_rfl⟩
     obtain ⟨t, ht⟩ := hKcs.isCompact.elim_finite_subcover (fun x : K ↦ Ici (x : P))
-      (fun x ↦ IsUpperSet.isOpen_iff_isUpperSet.mpr (_root_.IsUpperSet.Ici x.1)) hcov
+      (fun x ↦ IsUpperSet.isOpen_iff_isUpperSet.mpr (_root_.IsUpperSet.Ici x.val)) hcov
     let F : Set P := Subtype.val '' (t : Set K)
     have hFfin : F.Finite := t.finite_toSet.image Subtype.val
     have hFK : F ⊆ K := by
       rintro _ ⟨x, -, rfl⟩
-      exact x.2
+      exact x.property
     have hKeq : K = upperClosure F := by
       refine Subset.antisymm (fun y hyK ↦ ?_) (upperClosure_min hFK hKup)
       obtain ⟨x, hxt, hxy⟩ := mem_iUnion₂.mp (ht hyK)
-      exact mem_upperClosure.mpr ⟨x.1, ⟨x, hxt, rfl⟩, hxy⟩
+      exact mem_upperClosure.mpr ⟨x.val, ⟨x, hxt, rfl⟩, hxy⟩
     obtain ⟨y₀, hy₀⟩ := hKne
     obtain ⟨x₀, hx₀F, -⟩ := mem_upperClosure.mp (hKeq ▸ hy₀)
     exact ⟨F, ⟨x₀, hx₀F⟩, hFfin, hKeq⟩

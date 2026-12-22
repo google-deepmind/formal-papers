@@ -32,6 +32,12 @@ for $n \ge 3$ with explicit separation witnesses:
 - `Matrix.orthonormalZeroFrame`, `Matrix.orthonormalZeroFrame_def`,
   `Matrix.orthonormalZeroFrame_mem_stiefelMatrixSet`,
   `Matrix.gramAbsSum_orthonormalZeroFrame_le_one`.
+
+## References
+
+* Hitesh Kumar, Bojan Mohar, Seyed Ahmad Mojallal, Shivaramakrishna Pragada, *Stability of
+  maximal relative projection constants*, arXiv:2609.03200 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -1014,11 +1020,11 @@ theorem NormedSpace.maxProjConst_two : maxProjConst 2 = 4 / 3 := by
 
 /-- The standard orthonormal-plus-zero frame `[e₀, e₁, 0]ᵀ ∈ ℝ^{3 × 2}`. -/
 def Matrix.orthonormalZeroFrame : Matrix (Fin 3) (Fin 2) ℝ :=
-  Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0
+  Matrix.of fun i j ↦ if i.val = j.val then 1 else 0
 
 /-- Definitional expansion of `Matrix.orthonormalZeroFrame`. -/
 theorem Matrix.orthonormalZeroFrame_def :
-    Matrix.orthonormalZeroFrame = Matrix.of fun i j ↦ if i.1 = j.1 then 1 else 0 :=
+    Matrix.orthonormalZeroFrame = Matrix.of fun i j ↦ if i.val = j.val then 1 else 0 :=
   rfl
 
 /-- `Matrix.orthonormalZeroFrame` lies in `stiefelMatrixSet (Fin 3) (Fin 2)`. -/

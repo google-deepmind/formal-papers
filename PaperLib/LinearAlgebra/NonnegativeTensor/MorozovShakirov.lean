@@ -9,7 +9,9 @@ import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import Mathlib.RingTheory.MvPowerSeries.Derivative
 import Mathlib.RingTheory.MvPowerSeries.Rename
+import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Finset.NoncommProd
+import TauCeti.RingTheory.MvPolynomial.Dehomogenization
 import TauCeti.RingTheory.MvPowerSeries.Rename
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 
@@ -34,6 +36,11 @@ nonempty index types under standard Lean axioms.
   `A.spectralMoment d = ((r - 1 : ℂ) ^ (n - 1)) * A.shaoQiHuTraceSum d`.
 - `Hypermatrix.spectralMoment_eq_shaoQiHuTraceSum_proved`: the same identity for any finite
   nonempty index type `V`.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 namespace Hypermatrix
@@ -419,10 +426,10 @@ private lemma coeff_genericLogDet_snoc_zero {m : ℕ} {K : Type*} [Field K] [Cha
             induction s using Finset.induction with
             | empty => simp
             | insert a s ha ih =>
-              rw [Finset.sum_insert ha, Finsupp.add_apply, ih, Finsupp.single_apply]
+              rw [Finset.sum_insert ha, add_apply, ih, Finsupp.single_apply]
               by_cases hja : j = a
               · subst hja; simp [ha]
-              · simp [hja, Ne.symm hja]
+              · simp [hja]
           exact congrArg (fun e ↦ MvPowerSeries.monomial e (1 : R))
             (Finsupp.ext fun j ↦ by rw [hsum]; simp)
         rw [hX, MvPowerSeries.coeff_monomial]
@@ -665,7 +672,8 @@ private lemma pderiv_ιSq_last {m : ℕ} {K : Type*} [CommSemiring K]
 
 private lemma sqRowDiffOp_castSucc_ιSq {m : ℕ} {K : Type*} [CommSemiring K]
     (i : Fin m) (P : MvPolynomial (Fin (m + 1)) K) (q : MvPolynomial (Fin m × Fin m) K) :
-    sqRowDiffOp i.castSucc P (ιSq q) = ιSq (sqRowDiffOp i (MvPolynomial.restrictLastZero P) q) := by
+    sqRowDiffOp i.castSucc P (ιSq q) =
+      ιSq (sqRowDiffOp i (MvPolynomial.killCompl (Fin.castSucc_injective m) P) q) := by
   induction P using MvPolynomial.induction_on' with
   | monomial α c =>
     rw [sqRowDiffOp_monomial, LinearMap.smul_apply]
@@ -677,13 +685,18 @@ private lemma sqRowDiffOp_castSucc_ιSq {m : ℕ} {K : Type*} [CommSemiring K]
       mul_apply_eq_comp]
     by_cases hlast : α (Fin.last m) = 0
     · rw [hlast, pow_zero, one_apply_eq_self]
-      have hres : MvPolynomial.restrictLastZero (MvPolynomial.monomial α c) =
+      have hres : MvPolynomial.killCompl (Fin.castSucc_injective m) (MvPolynomial.monomial α c) =
           MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm fun j ↦ α j.castSucc) c := by
-        rw [MvPolynomial.restrictLastZero_def, MvPolynomial.aeval_monomial,
-          MvPolynomial.algebraMap_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-          Fin.prod_univ_castSucc, Fin.lastCases_last, hlast, pow_zero, mul_one]
-        simp only [Fin.lastCases_castSucc]
-        rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _)]; simp
+        have hα : α = Finsupp.mapDomain Fin.castSucc
+            (Finsupp.equivFunOnFinite.symm fun j : Fin m ↦ α j.castSucc) := by
+          ext j
+          refine Fin.lastCases ?_ (fun l ↦ ?_) j
+          · rw [hlast, Finsupp.mapDomain_of_notMem_range]
+            rintro ⟨l, hl⟩; exact Fin.castSucc_ne_last l hl
+          · rw [Finsupp.mapDomain_apply' Set.univ _ (Set.subset_univ _)
+              (Fin.castSucc_injective m).injOn (Set.mem_univ l)]; simp
+        conv_lhs => rw [hα]
+        exact MvPolynomial.killCompl_monomial_mapDomain (Fin.castSucc_injective m)
       rw [hres, sqRowDiffOp_monomial, LinearMap.smul_apply, map_smul]
       congr 1
       have hpair' : (↑(Finset.univ : Finset (Fin m)) : Set (Fin m)).Pairwise
@@ -700,10 +713,11 @@ private lemma sqRowDiffOp_castSucc_ιSq {m : ℕ} {K : Type*} [CommSemiring K]
     · obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_le' (Nat.pos_of_ne_zero hlast)
       rw [hr, pow_succ, mul_apply_eq_comp, Derivation.coeFn_coe, pderiv_ιSq_last, map_zero,
         map_zero, smul_zero]
-      have hres : MvPolynomial.restrictLastZero (MvPolynomial.monomial α c) = 0 := by
-        rw [MvPolynomial.restrictLastZero_def, MvPolynomial.aeval_monomial,
-          Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), Fin.prod_univ_castSucc,
-          Fin.lastCases_last, zero_pow hlast, mul_zero, mul_zero]
+      have hres :
+          MvPolynomial.killCompl (Fin.castSucc_injective m) (MvPolynomial.monomial α c) = 0 :=
+        MvPolynomial.killCompl_monomial_eq_zero_of_notMem_range (Fin.castSucc_injective m) c
+          (Finsupp.mem_support_iff.mpr hlast)
+          (by rintro ⟨j, hj⟩; exact Fin.castSucc_ne_last j hj)
       rw [hres, sqRowDiffOp_zero, LinearMap.zero_apply, map_zero]
   | add P₁ P₂ hP₁ hP₂ => simp only [sqRowDiffOp_add, LinearMap.add_apply, map_add, hP₁, hP₂]
 
@@ -711,7 +725,7 @@ private lemma sqRowDiffOp_pow_castSucc_ιSq {m : ℕ} {K : Type*} [CommSemiring 
     (i : Fin m) (P : MvPolynomial (Fin (m + 1)) K) (r : ℕ)
     (q : MvPolynomial (Fin m × Fin m) K) :
     (sqRowDiffOp i.castSucc P ^ r) (ιSq q) =
-      ιSq ((sqRowDiffOp i (MvPolynomial.restrictLastZero P) ^ r) q) := by
+      ιSq ((sqRowDiffOp i (MvPolynomial.killCompl (Fin.castSucc_injective m) P) ^ r) q) := by
   rw [sqRowDiffOp_pow, sqRowDiffOp_pow, sqRowDiffOp_castSucc_ιSq, map_pow]
 
 private def varSplitEquiv (m : ℕ) :
@@ -970,18 +984,6 @@ private lemma eval_zero_coeff_swapHom.{u} {m : ℕ} {K : Type u} [CommRing K]
         mul_zero, mul_zero, map_zero]
   | add q₁ q₂ h₁ h₂ => simp only [map_add, h₁, h₂]
 
-private lemma aeval_snoc_one_eq_aeval_dehomogLast {m : ℕ} {K A : Type*}
-    [CommSemiring K] [CommSemiring A] [Algebra K A] (y : Fin m → A)
-    (Q : MvPolynomial (Fin (m + 1)) K) :
-    MvPolynomial.aeval (Fin.snoc (α := fun _ ↦ A) y 1) Q =
-      MvPolynomial.aeval y (MvPolynomial.dehomogLast Q) := by
-  induction Q using MvPolynomial.induction_on with
-  | C c => simp [MvPolynomial.dehomogLast_def]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p l hp =>
-    rw [map_mul, map_mul, map_mul, hp]; congr 1
-    refine Fin.lastCases (by simp) (fun j ↦ by simp) l
-
 private lemma evalLastZero_sqRowDiffOp_last_pow_schurLinForm
     {m k N : ℕ} {K : Type*} [Field K]
     {P : MvPolynomial (Fin (m + 1)) K} (hP : P.IsHomogeneous k) (α' : Fin m →₀ ℕ) :
@@ -989,7 +991,7 @@ private lemma evalLastZero_sqRowDiffOp_last_pow_schurLinForm
         (MvPowerSeries.coeff α' ((schurLinForm m K) ^ (k * N)))) =
       ((k * N).factorial : K) •
         MvPowerSeries.coeff α'
-          (MvPolynomial.aeval (topY m K) ((MvPolynomial.dehomogLast P) ^ N)) := by
+          (MvPolynomial.aeval (topY m K) ((TauCeti.dehomogenize (Fin.last m) P) ^ N)) := by
   let R_top := MvPolynomial (Fin m × Fin (m + 1)) K
   let A := MvPowerSeries (Fin m) R_top
   let y_full : Fin (m + 1) → A := Fin.snoc (α := fun _ ↦ A) (topY m K) 1
@@ -1014,8 +1016,8 @@ private lemma evalLastZero_sqRowDiffOp_last_pow_schurLinForm
     rw [map_pow (swapHom m K), hswapL, ← map_pow, MvPowerSeries.coeff_map]; rfl
   have hPpow : (P ^ N).IsHomogeneous (k * N) := by simpa [Nat.mul_comm] using hP.pow N
   have haeval : MvPolynomial.aeval y_full (P ^ N) =
-      MvPolynomial.aeval (topY m K) ((MvPolynomial.dehomogLast P) ^ N) := by
-    rw [map_pow, map_pow, aeval_snoc_one_eq_aeval_dehomogLast]
+      MvPolynomial.aeval (topY m K) ((TauCeti.dehomogenize (Fin.last m) P) ^ N) := by
+    rw [map_pow, map_pow, TauCeti.aeval_dehomogenize, Fin.insertNth_last]; rfl
   rw [evalLastZero_eq_eval_splitEquiv, sqRowDiffOp_pow, splitEquiv_sqRowDiffOp_last,
     hcoeff_split, ← coeff_swapHom_polyDiffOp, eval_zero_coeff_swapHom,
     eval_zero_polyDiffOp_linear_pow hPpow y_full, haeval,
@@ -1041,8 +1043,8 @@ private lemma rowDiffOp_affineLagrange_poly {K : Type*} [Field K] [CharZero K]
     PowerSeries.coeff r
       (MvPowerSeries.powerSeriesLaurentConstCoeff
         (PowerSeries.C (MvPowerSeries.mvPolyToLaurent P) *
-          MvPolynomial.normalizedJacobianDet k (fun i ↦ MvPolynomial.dehomogLast (F i)) *
-          MvPolynomial.deformDenomProd k (fun i ↦ MvPolynomial.dehomogLast (F i)))) =
+          MvPolynomial.normalizedJacobianDet k (fun i ↦ TauCeti.dehomogenize (Fin.last m) (F i)) *
+          MvPolynomial.deformDenomProd k (fun i ↦ TauCeti.dehomogenize (Fin.last m) (F i)))) =
     ∑ ν ∈ Finset.Nat.antidiagonalTuple m r,
       (∏ i : Fin m, ((ν i * k).factorial : K)⁻¹) *
         MvPolynomial.eval (0 : Fin m × Fin (m + 1) → K)
@@ -1051,7 +1053,7 @@ private lemma rowDiffOp_affineLagrange_poly {K : Type*} [Field K] [CharZero K]
             (fun _ _ _ _ _ ↦ (MvPowerSeries.rowDiffOp_comm _ _ _ _).pow_pow _ _))
             (MvPowerSeries.coeff (Finsupp.equivFunOnFinite.symm fun i ↦ ν i * k)
               (MvPolynomial.aeval (topY m K) P))) := by
-  let G : Fin m → MvPolynomial (Fin m) K := fun i ↦ MvPolynomial.dehomogLast (F i)
+  let G : Fin m → MvPolynomial (Fin m) K := fun i ↦ TauCeti.dehomogenize (Fin.last m) (F i)
   induction P using MvPolynomial.induction_on' with
   | monomial a c =>
     have hml : MvPowerSeries.mvPolyToLaurent (MvPolynomial.monomial a c) =
@@ -1085,7 +1087,7 @@ private lemma rowDiffOp_affineLagrange_poly {K : Type*} [Field K] [CharZero K]
           c • (1 : AddMonoidAlgebra K (Fin m → ℤ)) by
             rw [AddMonoidAlgebra.one_def, AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one],
         smul_mul_assoc, one_mul, ← mul_assoc]
-      exact Finsupp.smul_apply c _ 0
+      exact AddMonoidAlgebra.coeff_smul_apply c _ 0
     have hrhs_aeval : MvPolynomial.aeval (topY m K) (MvPolynomial.monomial a c) =
         MvPowerSeries.C (MvPolynomial.C c) * ∏ j : Fin m, (topY m K j) ^ a j := by
       rw [MvPolynomial.aeval_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
@@ -1096,7 +1098,9 @@ private lemma rowDiffOp_affineLagrange_poly {K : Type*} [Field K] [CharZero K]
     rw [← MvPolynomial.normalizedJacobianDet_def, ← MvPolynomial.deformDenomProd_def] at hrl
     have hGeq : (fun i ↦ MvPolynomial.aeval (Fin.lastCases (1 : MvPolynomial (Fin m) K)
         MvPolynomial.X) (F i)) = G := funext fun i ↦ by
-      dsimp only [G]; rw [MvPolynomial.dehomogLast_def]
+      dsimp only [G, TauCeti.dehomogenize]
+      congr 1; ext j
+      refine Fin.lastCases (by simp) (fun l ↦ by simp) j
     rw [hGeq] at hrl
     have htopY : (1 - Matrix.of (fun (i j : Fin m) ↦
         (MvPowerSeries.X i : MvPowerSeries (Fin m) (MvPolynomial (Fin m × Fin (m + 1)) K)) *
@@ -1125,7 +1129,7 @@ private lemma rowDiffOp_affineLagrange_poly {K : Type*} [Field K] [CharZero K]
           MvPolynomial.normalizedJacobianDet k G * MvPolynomial.deformDenomProd k G)).coeff 0 +
         (PowerSeries.coeff r (PowerSeries.C (MvPowerSeries.mvPolyToLaurent P₂) *
           MvPolynomial.normalizedJacobianDet k G * MvPolynomial.deformDenomProd k G)).coeff 0 :=
-      Finsupp.add_apply _ _ 0
+      add_apply _ _ 0
     rw [hadd, ← MvPowerSeries.coeff_powerSeriesLaurentConstCoeff,
       ← MvPowerSeries.coeff_powerSeriesLaurentConstCoeff, h₁, h₂, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun ν _ ↦ ?_
@@ -1135,8 +1139,8 @@ private lemma lhs_deformResultant_step {K : Type*} [Field K] [CharZero K]
     {m k d : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k) (hd : 1 ≤ d)
     {F : Fin (m + 1) → MvPolynomial (Fin (m + 1)) K} (hF : ∀ i, (F i).IsHomogeneous k) :
     let fbar : Fin m → MvPolynomial (Fin m) K :=
-      fun i ↦ MvPolynomial.restrictLastZero (F i.castSucc)
-    let H : MvPolynomial (Fin m) K := MvPolynomial.dehomogLast (F (Fin.last m))
+      fun i ↦ MvPolynomial.killCompl (Fin.castSucc_injective m) (F i.castSucc)
+    let H : MvPolynomial (Fin m) K := TauCeti.dehomogenize (Fin.last m) (F (Fin.last m))
     PowerSeries.coeff d (-PowerSeries.logOf (deformResultant (by omega) hk F)) =
       (k : K) * PowerSeries.coeff d (-PowerSeries.logOf (deformResultant hm hk fbar)) +
         ∑ N ∈ Finset.Icc 1 d, (N : K)⁻¹ * (k : K) ^ m *
@@ -1149,11 +1153,13 @@ private lemma lhs_deformResultant_step {K : Type*} [Field K] [CharZero K]
                   (MvPowerSeries.coeff (Finsupp.equivFunOnFinite.symm fun i ↦ ν i * k)
                     (MvPolynomial.aeval (topY m K) (H ^ N)))) := by
   intro fbar H
-  let G : Fin m → MvPolynomial (Fin m) K := fun i ↦ MvPolynomial.dehomogLast (F i.castSucc)
+  let G : Fin m → MvPolynomial (Fin m) K :=
+    fun i ↦ TauCeti.dehomogenize (Fin.last m) (F i.castSucc)
   let gm : MvPolynomial (Fin m) (PowerSeries K) :=
     1 - MvPolynomial.C PowerSeries.X * MvPolynomial.map PowerSeries.C H
   have hG : ∀ i, (G i).totalDegree ≤ k := fun i ↦
-    MvPolynomial.totalDegree_dehomogLast_le (hF i.castSucc)
+    (TauCeti.totalDegree_dehomogenize_le (Fin.last m) (F i.castSucc)).trans
+      (hF i.castSucc).totalDegree_le
   have hpois := MvPolynomial.multivariateResultant_deform_eq_mul_det_formalQuotMulMatrix hm hk hF
   dsimp only at hpois
   have hres_eq : deformResultant (by omega) hk F =
@@ -1161,9 +1167,8 @@ private lemma lhs_deformResultant_step {K : Type*} [Field K] [CharZero K]
     rw [deformResultant_def, deformResultant_def]
     convert hpois using 3
     ext i
-    simp only [fbar, map_sub, map_pow, map_mul, MvPolynomial.restrictLastZero_apply_X_castSucc,
-      MvPolynomial.map_restrictLastZero]
-    rw [MvPolynomial.restrictLastZero_def, MvPolynomial.aeval_C, MvPolynomial.algebraMap_eq]
+    simp only [fbar, map_sub, map_pow, map_mul, MvPolynomial.killCompl_X,
+      MvPolynomial.killCompl_C, MvPolynomial.killCompl_map]
   have hcc1 : PowerSeries.constantCoeff (deformResultant hm hk fbar) = 1 :=
     constantCoeff_deformResultant hm hk fbar
   have hcc2 : PowerSeries.constantCoeff (MvPolynomial.formalQuotMulMatrix k G gm).det = 1 :=
@@ -1198,8 +1203,8 @@ private lemma morozovShakirovTrace_succ {K : Type*} [Field K] [CharZero K]
     {m k d : ℕ} (hk : 1 ≤ k)
     {F : Fin (m + 1) → MvPolynomial (Fin (m + 1)) K} (hF : ∀ i, (F i).IsHomogeneous k) :
     let fbar : Fin m → MvPolynomial (Fin m) K :=
-      fun i ↦ MvPolynomial.restrictLastZero (F i.castSucc)
-    let H : MvPolynomial (Fin m) K := MvPolynomial.dehomogLast (F (Fin.last m))
+      fun i ↦ MvPolynomial.killCompl (Fin.castSucc_injective m) (F i.castSucc)
+    let H : MvPolynomial (Fin m) K := TauCeti.dehomogenize (Fin.last m) (F (Fin.last m))
     (k : K) ^ (m + 1) * morozovShakirovTrace k F d =
       (k : K) * ((k : K) ^ m * morozovShakirovTrace k fbar d) +
         ∑ N ∈ Finset.Icc 1 d, (N : K)⁻¹ * (k : K) ^ m *
@@ -1322,8 +1327,9 @@ theorem coeff_neg_logOf_deformResultant_eq_morozovShakirovTrace
     | succ m' =>
       have hm : 1 ≤ m' + 1 := Nat.succ_pos m'
       have hfbar : ∀ i : Fin (m' + 1),
-          (MvPolynomial.restrictLastZero (F i.castSucc)).IsHomogeneous k :=
-        fun i ↦ MvPolynomial.isHomogeneous_restrictLastZero (hF i.castSucc)
+          (MvPolynomial.killCompl (Fin.castSucc_injective (m' + 1))
+            (F i.castSucc)).IsHomogeneous k :=
+        fun i ↦ (hF i.castSucc).killCompl (Fin.castSucc_injective (m' + 1))
       rw [lhs_deformResultant_step hm hk hd hF, ih hm hfbar, ← morozovShakirovTrace_succ hk hF]
 
 /-! ### Section 5: Shao–Qi–Hu Spectral Moment Trace Formula for Complex Hypermatrices -/

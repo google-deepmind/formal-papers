@@ -94,6 +94,11 @@ develops its foundational structural, symmetry, and metric theory:
   `SimpleGraph.dist_generalizedPetersenGraph_inr_add_inr`,
   `SimpleGraph.diam_generalizedPetersenGraph_five_two`,
   `SimpleGraph.diam_generalizedPetersenGraph_six_two`
+
+## References
+
+* Gang Ma, Jianfeng Wang, Sandi Klavžar, *On $\{1,2\}$-distance-balancedness of generalized
+  Petersen graphs*, arXiv:2407.02635 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

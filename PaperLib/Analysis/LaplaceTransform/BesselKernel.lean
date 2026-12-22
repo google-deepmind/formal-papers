@@ -53,6 +53,12 @@ Laplace transform `LaplaceTransform.complexLaplace`:
   `LaplaceTransform.complexLaplace_besselJOneDiv`,
   `LaplaceTransform.complexLaplace_besselJ_one_div`,
   `LaplaceTransform.integral_cexp_neg_I_mul_besselJ_one_div`
+
+## References
+
+* Mashrab E. Akramov, Jambul R. Yusupov, Matthias Ehrhardt, Davron U. Matrasulov, *Transparent
+  boundary conditions for the spatially discrete Schrödinger equation: Reflectionless quantum
+  transport in 1D lattices*, arXiv:2608.05338 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,11 @@ witnesses.
 - Witnesses: `MeasureTheory.one_le_anisoDyadicContent_volume`,
   `MeasureTheory.anisoDyadicContent_halfOpenUnitCube_pos`,
   `MeasureTheory.anisoDyadicContent_singleton_eq_zero`.
+
+## References
+
+* Peter Kern, Leonard Pleschberger, *Parabolic Fractal Geometry of Stable L\'evy Processes with
+  Drift*, arXiv:2312.13800 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,7 +353,7 @@ theorem AnisoDyadicBox.exists_pairwiseDisjoint_subcover {d : ℕ} {a b : ℕ →
     ∃ ℳ : Set (AnisoDyadicBox d a b), ℳ ⊆ 𝒰 ∧ (⋃ Q ∈ 𝒰, Q.toSet) ⊆ (⋃ Q ∈ ℳ, Q.toSet) ∧
       ℳ.Pairwise (fun Q R ↦ Disjoint Q.toSet R.toSet) ∧
       (∀ M ∈ ℳ, ∀ R ∈ 𝒰, M.toSet ⊆ R.toSet → R.toSet = M.toSet) ∧
-      (∑' Q : ℳ, w Q.1.level) ≤ ∑' Q : 𝒰, w Q.1.level := by
+      (∑' Q : ℳ, w Q.val.level) ≤ ∑' Q : 𝒰, w Q.val.level := by
   classical
   let ℳ : Set (AnisoDyadicBox d a b) :=
     {Q ∈ 𝒰 | (∀ R ∈ 𝒰, Q.toSet ⊆ R.toSet → R.toSet = Q.toSet) ∧
@@ -376,8 +381,9 @@ theorem AnisoDyadicBox.exists_pairwiseDisjoint_subcover {d : ℕ} {a b : ℕ →
     · have hEq := hR.2.1 Q hQ.1 hRQ'; obtain ⟨p, hpQ⟩ := Q.toSet_nonempty
       exact absurd (AnisoDyadicBox.eq_of_level_eq_of_inter_nonempty
         (le_antisymm (hQ.2.2 R hR.1 hEq.symm) (hR.2.2 Q hQ.1 hEq)) ⟨p, hpQ, hEq ▸ hpQ⟩) hQR
-  · exact tsum_comp_le_tsum_of_injective (f := fun Q : ℳ ↦ (⟨Q.1, Q.2.1⟩ : 𝒰))
-      (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val (p := (· ∈ 𝒰))) h)) (fun Q : 𝒰 ↦ w Q.1.level)
+  · exact tsum_comp_le_tsum_of_injective (f := fun Q : ℳ ↦ (⟨Q.val, Q.property.1⟩ : 𝒰))
+      (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val (p :=
+        (· ∈ 𝒰))) h)) (fun Q : 𝒰 ↦ w Q.val.level)
 
 end AnisoDyadicBoxes
 
@@ -389,13 +395,13 @@ section AnisoDyadicContent
 defined as the infimum of `∑' Q : 𝒰, w Q.1.level` over covers `𝒰` by `AnisoDyadicBox d a b`. -/
 noncomputable def anisoDyadicContent (d : ℕ) (a b : ℕ → ℕ) (w : ℕ → ℝ≥0∞)
     (E : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin d)))) : ℝ≥0∞ :=
-  ⨅ (𝒰 : Set (AnisoDyadicBox d a b)) (_ : E ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, w Q.1.level
+  ⨅ (𝒰 : Set (AnisoDyadicBox d a b)) (_ : E ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, w Q.val.level
 
 /-- Definitional unfolding of `MeasureTheory.anisoDyadicContent`. -/
 lemma anisoDyadicContent_def (d : ℕ) (a b : ℕ → ℕ) (w : ℕ → ℝ≥0∞)
     (E : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin d)))) :
     anisoDyadicContent d a b w E =
-      ⨅ (𝒰 : Set (AnisoDyadicBox d a b)) (_ : E ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, w Q.1.level :=
+      ⨅ (𝒰 : Set (AnisoDyadicBox d a b)) (_ : E ⊆ ⋃ Q ∈ 𝒰, Q.toSet), ∑' Q : 𝒰, w Q.val.level :=
   rfl
 
 /-- `MeasureTheory.anisoDyadicContent` is monotone in the set. -/
@@ -441,14 +447,14 @@ theorem anisoDyadicContent_union_le {d : ℕ} {a b : ℕ → ℕ} {w : ℕ → �
     rintro p (hpE | hpF)
     · obtain ⟨Q, hQ, hpQ⟩ := mem_iUnion₂.mp (hcovE hpE); exact mem_iUnion₂.mpr ⟨Q, Or.inl hQ, hpQ⟩
     · obtain ⟨Q, hQ, hpQ⟩ := mem_iUnion₂.mp (hcovF hpF); exact mem_iUnion₂.mpr ⟨Q, Or.inr hQ, hpQ⟩
-  have htsum_u : ∑' Q : (𝒰E ∪ 𝒰F : Set (AnisoDyadicBox d a b)), w Q.1.level ≤
-      (∑' Q : 𝒰E, w Q.1.level) + ∑' Q : 𝒰F, w Q.1.level := by
+  have htsum_u : ∑' Q : (𝒰E ∪ 𝒰F : Set (AnisoDyadicBox d a b)), w Q.val.level ≤
+      (∑' Q : 𝒰E, w Q.val.level) + ∑' Q : 𝒰F, w Q.val.level := by
     rw [tsum_subtype (𝒰E ∪ 𝒰F) (fun Q ↦ w Q.level), tsum_subtype 𝒰E (fun Q ↦ w Q.level),
       tsum_subtype 𝒰F (fun Q ↦ w Q.level), ← tsum_add]
     exact tsum_le_tsum fun Q ↦ by by_cases hE : Q ∈ 𝒰E <;> by_cases hF : Q ∈ 𝒰F <;> simp [hE, hF]
   calc anisoDyadicContent d a b w (E ∪ F)
-      ≤ ∑' Q : (𝒰E ∪ 𝒰F : Set (AnisoDyadicBox d a b)), w Q.1.level := iInf₂_le (𝒰E ∪ 𝒰F) hcovEF
-    _ ≤ (∑' Q : 𝒰E, w Q.1.level) + ∑' Q : 𝒰F, w Q.1.level := htsum_u
+      ≤ ∑' Q : (𝒰E ∪ 𝒰F : Set (AnisoDyadicBox d a b)), w Q.val.level := iInf₂_le (𝒰E ∪ 𝒰F) hcovEF
+    _ ≤ (∑' Q : 𝒰E, w Q.val.level) + ∑' Q : 𝒰F, w Q.val.level := htsum_u
     _ ≤ (anisoDyadicContent d a b w E + (ε : ℝ≥0∞) / 2) +
           (anisoDyadicContent d a b w F + (ε : ℝ≥0∞) / 2) := add_le_add hsumE.le hsumF.le
     _ = anisoDyadicContent d a b w E + anisoDyadicContent d a b w F + (ε : ℝ≥0∞) := by
@@ -476,7 +482,7 @@ theorem anisoDyadicContent_iUnion_of_monotone {d : ℕ} {a b : ℕ → ℕ}
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   have hpick : ∀ k : ℕ, ∃ 𝒰 : Set (AnisoDyadicBox d a b),
       E k ⊆ ⋃ Q ∈ 𝒰, Q.toSet ∧ 𝒰.Pairwise (fun Q R ↦ Disjoint Q.toSet R.toSet) ∧
-      (∑' Q : 𝒰, w Q.1.level) ≤
+      (∑' Q : 𝒰, w Q.val.level) ≤
         anisoDyadicContent d a b w (E k) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := fun k ↦ by
     have hη_pos : (0 : ℝ≥0∞) < (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) :=
       ENNReal.mul_pos (ENNReal.coe_pos.mpr hε).ne'
@@ -494,13 +500,14 @@ theorem anisoDyadicContent_iUnion_of_monotone {d : ℕ} {a b : ℕ → ℕ}
     (biUnion_subset_biUnion_left (subset_iUnion 𝒰 k))).trans hℳcov)).trans ?_
   rw [tsum_eq_iSup_sum]
   refine iSup_le fun F ↦ ?_
-  let idx : ℳ → ℕ := fun Q ↦ Nat.find (mem_iUnion.mp (hℳsub Q.2))
-  have hidx_mem : ∀ Q : ℳ, Q.1 ∈ 𝒰 (idx Q) := fun Q ↦ Nat.find_spec (mem_iUnion.mp (hℳsub Q.2))
+  let idx : ℳ → ℕ := fun Q ↦ Nat.find (mem_iUnion.mp (hℳsub Q.property))
+  have hidx_mem : ∀ Q : ℳ, Q.val ∈ 𝒰 (idx Q) :=
+    fun Q ↦ Nat.find_spec (mem_iUnion.mp (hℳsub Q.property))
   let N : ℕ := F.sup idx
   let Fk : ℕ → Finset ℳ := fun k ↦ F.filter fun Q ↦ idx Q = k
-  let subN : ℳ → Set (AnisoDyadicBox d a b) := fun Q ↦ {R ∈ 𝒰 N | R.toSet ⊆ Q.1.toSet}
-  have hFk_bound : ∀ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, w Q.1.level ≤
-      (∑ Q ∈ Fk k, ∑' R : subN Q, w R.1.level) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := by
+  let subN : ℳ → Set (AnisoDyadicBox d a b) := fun Q ↦ {R ∈ 𝒰 N | R.toSet ⊆ Q.val.toSet}
+  have hFk_bound : ∀ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, w Q.val.level ≤
+      (∑ Q ∈ Fk k, ∑' R : subN Q, w R.val.level) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := by
     intro k hk; have hkN : k ≤ N := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
     let Fk_set : Set (AnisoDyadicBox d a b) := Subtype.val '' (Fk k : Set ℳ)
     let keep : Set (AnisoDyadicBox d a b) := 𝒰 k \ Fk_set
@@ -510,14 +517,14 @@ theorem anisoDyadicContent_iUnion_of_monotone {d : ℕ} {a b : ℕ → ℕ}
       by_cases hQ₀F : Q₀ ∈ Fk_set
       · obtain ⟨Q, hQFk, rfl⟩ := hQ₀F
         obtain ⟨R, hRN, hpR⟩ := mem_iUnion₂.mp (h𝒰cov N (hmono hkN hpEk))
-        have hRQ : R.toSet ⊆ Q.1.toSet := by
-          rcases AnisoDyadicBox.dichotomy ha hb R Q.1 with hdisj | hRQ | hQR
+        have hRQ : R.toSet ⊆ Q.val.toSet := by
+          rcases AnisoDyadicBox.dichotomy ha hb R Q.val with hdisj | hRQ | hQR
           · exact (Set.disjoint_left.mp hdisj hpR hpQ₀).elim
           · exact hRQ
-          · rw [hℳmax Q.1 Q.2 R (mem_iUnion.mpr ⟨N, hRN⟩) hQR]
+          · rw [hℳmax Q.val Q.property R (mem_iUnion.mpr ⟨N, hRN⟩) hQR]
         exact mem_iUnion₂.mpr ⟨R, Or.inr (mem_iUnion₂.mpr ⟨Q, hQFk, hRN, hRQ⟩), hpR⟩
       · exact mem_iUnion₂.mpr ⟨Q₀, Or.inl ⟨hQ₀k, hQ₀F⟩, hpQ₀⟩
-    have hrepl_le : (∑' R : repl, w R.1.level) ≤ ∑ Q ∈ Fk k, ∑' R : subN Q, w R.1.level := by
+    have hrepl_le : (∑' R : repl, w R.val.level) ≤ ∑ Q ∈ Fk k, ∑' R : subN Q, w R.val.level := by
       rw [tsum_subtype repl (fun R ↦ w R.level)]
       simp_rw [tsum_subtype (subN _) (fun R ↦ w R.level)]
       rw [← tsum_finset_sum_ennreal]; refine tsum_le_tsum fun R ↦ ?_
@@ -527,15 +534,15 @@ theorem anisoDyadicContent_iUnion_of_monotone {d : ℕ} {a b : ℕ → ℕ}
           (Finset.single_le_sum (f := fun Q' ↦ (subN Q').indicator (fun R ↦ w R.level) R)
             (fun _ _ ↦ zero_le) hQFk)
       · rw [indicator_of_notMem hR]; exact zero_le
-    have hunion_le : (∑' R : (keep ∪ repl : Set (AnisoDyadicBox d a b)), w R.1.level) ≤
-        (∑' R : keep, w R.1.level) + ∑' R : repl, w R.1.level := by
+    have hunion_le : (∑' R : (keep ∪ repl : Set (AnisoDyadicBox d a b)), w R.val.level) ≤
+        (∑' R : keep, w R.val.level) + ∑' R : repl, w R.val.level := by
       rw [tsum_subtype (keep ∪ repl) (fun R ↦ w R.level), tsum_subtype keep (fun R ↦ w R.level),
         tsum_subtype repl (fun R ↦ w R.level), ← tsum_add]
       refine tsum_le_tsum fun R ↦ ?_
       by_cases h1 : R ∈ keep <;> by_cases h2 : R ∈ repl <;> simp [h1, h2]
-    have hsplit_Uk : (∑' R : 𝒰 k, w R.1.level) =
-        (∑ Q ∈ Fk k, w Q.1.level) + ∑' R : keep, w R.1.level := by
-      have h3 : ∑ Q ∈ Fk k, w Q.1.level =
+    have hsplit_Uk : (∑' R : 𝒰 k, w R.val.level) =
+        (∑ Q ∈ Fk k, w Q.val.level) + ∑' R : keep, w R.val.level := by
+      have h3 : ∑ Q ∈ Fk k, w Q.val.level =
           ∑' R : AnisoDyadicBox d a b, Fk_set.indicator (fun R ↦ w R.level) R := by
         rw [← Finset.sum_image (f := fun R : AnisoDyadicBox d a b ↦ w R.level)
           (fun _ _ _ _ h ↦ Subtype.ext h), tsum_eq_sum (s := (Fk k).image Subtype.val)
@@ -547,34 +554,35 @@ theorem anisoDyadicContent_iUnion_of_monotone {d : ℕ} {a b : ℕ → ℕ}
       refine tsum_congr fun R ↦ ?_
       by_cases hR : R ∈ Fk_set
       · obtain ⟨Q, hQ, rfl⟩ := hR
-        have hmem : Q.1 ∈ 𝒰 k := by simpa [(Finset.mem_filter.mp hQ).2] using hidx_mem Q
-        have hRFk : Q.1 ∈ Fk_set := ⟨Q, hQ, rfl⟩
+        have hmem : Q.val ∈ 𝒰 k := by simpa [(Finset.mem_filter.mp hQ).2] using hidx_mem Q
+        have hRFk : Q.val ∈ Fk_set := ⟨Q, hQ, rfl⟩
         rw [indicator_of_mem hmem, indicator_of_mem hRFk,
-          indicator_of_notMem (fun hk' : Q.1 ∈ keep ↦ hk'.2 hRFk), add_zero]
+          indicator_of_notMem (fun hk' : Q.val ∈ keep ↦ hk'.2 hRFk), add_zero]
       · by_cases hRU : R ∈ 𝒰 k
         · rw [indicator_of_mem hRU, indicator_of_notMem hR, indicator_of_mem (⟨hRU, hR⟩ : R ∈ keep),
             zero_add]
         · rw [indicator_of_notMem hRU, indicator_of_notMem hR,
             indicator_of_notMem (fun hk' : R ∈ keep ↦ hRU hk'.1), zero_add]
-    have hkeep_fin : ∑' R : keep, w R.1.level ≠ ⊤ := ((le_add_self.trans_eq hsplit_Uk.symm).trans_lt
+    have hkeep_fin : ∑' R : keep, w R.val.level ≠ ⊤ :=
+      ((le_add_self.trans_eq hsplit_Uk.symm).trans_lt
       ((h𝒰sum k).trans_lt (ENNReal.add_lt_top.mpr
         ⟨(anisoDyadicContent_le_of_subset ha0 hb0 w (hsub k)).trans_lt hw0,
           ENNReal.mul_lt_top ENNReal.coe_lt_top
             (ENNReal.pow_lt_top (ENNReal.inv_ne_top.mpr two_ne_zero).lt_top)⟩))).ne
-    have hcomb : (∑ Q ∈ Fk k, w Q.1.level) + ∑' R : keep, w R.1.level ≤
-        ((∑ Q ∈ Fk k, ∑' R : subN Q, w R.1.level) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) +
-          ∑' R : keep, w R.1.level := by
-      calc (∑ Q ∈ Fk k, w Q.1.level) + ∑' R : keep, w R.1.level
-          = ∑' R : 𝒰 k, w R.1.level := hsplit_Uk.symm
+    have hcomb : (∑ Q ∈ Fk k, w Q.val.level) + ∑' R : keep, w R.val.level ≤
+        ((∑ Q ∈ Fk k, ∑' R : subN Q, w R.val.level) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) +
+          ∑' R : keep, w R.val.level := by
+      calc (∑ Q ∈ Fk k, w Q.val.level) + ∑' R : keep, w R.val.level
+          = ∑' R : 𝒰 k, w R.val.level := hsplit_Uk.symm
         _ ≤ anisoDyadicContent d a b w (E k) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := h𝒰sum k
-        _ ≤ ((∑' R : keep, w R.1.level) + ∑ Q ∈ Fk k, ∑' R : subN Q, w R.1.level) +
+        _ ≤ ((∑' R : keep, w R.val.level) + ∑ Q ∈ Fk k, ∑' R : subN Q, w R.val.level) +
               (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := add_le_add_left
             ((iInf₂_le (keep ∪ repl) hcov_k).trans
               (hunion_le.trans (add_le_add_right hrepl_le _))) _
-        _ = ((∑ Q ∈ Fk k, ∑' R : subN Q, w R.1.level) +
-              (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) + ∑' R : keep, w R.1.level := by ac_rfl
+        _ = ((∑ Q ∈ Fk k, ∑' R : subN Q, w R.val.level) +
+              (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) + ∑' R : keep, w R.val.level := by ac_rfl
     exact (ENNReal.add_le_add_iff_right hkeep_fin).mp hcomb
-  have hsubN_sum : ∑ Q ∈ F, ∑' R : subN Q, w R.1.level ≤ ∑' R : 𝒰 N, w R.1.level := by
+  have hsubN_sum : ∑ Q ∈ F, ∑' R : subN Q, w R.val.level ≤ ∑' R : 𝒰 N, w R.val.level := by
     simp_rw [tsum_subtype (subN _) (fun R ↦ w R.level)]
     rw [tsum_subtype (𝒰 N) (fun R ↦ w R.level), ← tsum_finset_sum_ennreal]
     refine tsum_le_tsum fun R ↦ ?_
@@ -583,7 +591,7 @@ theorem anisoDyadicContent_iUnion_of_monotone {d : ℕ} {a b : ℕ → ℕ}
       have hsum_eq : (∑ Q ∈ F, (subN Q).indicator (fun R ↦ w R.level) R) = w R.level := by
         rw [Finset.sum_eq_single Q₀ (fun Q _ hne ↦ indicator_of_notMem (fun hRQ ↦ by
           obtain ⟨p, hpR⟩ := R.toSet_nonempty
-          exact Set.disjoint_left.mp (hℳdisj Q.2 Q₀.2 (fun h ↦ hne (Subtype.ext h)))
+          exact Set.disjoint_left.mp (hℳdisj Q.property Q₀.property (fun h ↦ hne (Subtype.ext h)))
             (hRQ.2 hpR) (hRQ₀.2 hpR)) _) (fun hnot ↦ (hnot hQ₀F).elim)]
         exact indicator_of_mem hRQ₀ _
       rw [hsum_eq, indicator_of_mem hRQ₀.1]
@@ -601,17 +609,17 @@ theorem anisoDyadicContent_iUnion_of_monotone {d : ℕ} {a b : ℕ → ℕ}
           ((2 : ℝ≥0∞)⁻¹) ^ (m + 1) by rw [pow_succ, ← mul_add, ENNReal.inv_two_add_inv_two,
             mul_one]]
     rw [← Finset.mul_sum, ← mul_add]; exact (mul_le_mul_right (hpow (N + 1)) _).trans_eq (mul_one _)
-  calc ∑ Q ∈ F, w Q.1.level
-      = ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, w Q.1.level := by
+  calc ∑ Q ∈ F, w Q.val.level
+      = ∑ k ∈ Finset.range (N + 1), ∑ Q ∈ Fk k, w Q.val.level := by
         rw [← Finset.sum_fiberwise_of_maps_to (g := idx) (t := Finset.range (N + 1))
           (fun Q hQ ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup hQ)))]
-    _ ≤ ∑ k ∈ Finset.range (N + 1), ((∑ Q ∈ Fk k, ∑' R : subN Q, w R.1.level) +
+    _ ≤ ∑ k ∈ Finset.range (N + 1), ((∑ Q ∈ Fk k, ∑' R : subN Q, w R.val.level) +
           (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2)) := Finset.sum_le_sum hFk_bound
-    _ = (∑ Q ∈ F, ∑' R : subN Q, w R.1.level) +
+    _ = (∑ Q ∈ F, ∑' R : subN Q, w R.val.level) +
           ∑ k ∈ Finset.range (N + 1), (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) := by
         rw [Finset.sum_add_distrib, Finset.sum_fiberwise_of_maps_to (g := idx)
           (t := Finset.range (N + 1)) (fun Q hQ ↦ Finset.mem_range.mpr
-            (Nat.lt_succ_of_le (Finset.le_sup hQ))) fun Q ↦ ∑' R : subN Q, w R.1.level]
+            (Nat.lt_succ_of_le (Finset.le_sup hQ))) fun Q ↦ ∑' R : subN Q, w R.val.level]
     _ ≤ (anisoDyadicContent d a b w (E N) + (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (N + 2)) +
           ∑ k ∈ Finset.range (N + 1), (ε : ℝ≥0∞) * ((2 : ℝ≥0∞)⁻¹) ^ (k + 2) :=
         (add_le_add_left hsubN_sum _).trans (add_le_add_left (h𝒰sum N) _)
@@ -922,9 +930,9 @@ private lemma anisoDyadicContent_le_approxMeasure_univ {d : ℕ} {a b : ℕ → 
     exact (Finset.finite_toSet _).biUnion fun _ _ ↦ finite_range _
   have hfin : ℳ.Finite := hS0.subset fun Q hQ ↦ (hℳ𝒰 hQ).1
   lift ℳ to Finset (AnisoDyadicBox d a b) using hfin
-  have hcoe : ∑' Q : (ℳ : Set (AnisoDyadicBox d a b)), w Q.1.level = ∑ Q ∈ ℳ, w Q.level := by
+  have hcoe : ∑' Q : (ℳ : Set (AnisoDyadicBox d a b)), w Q.val.level = ∑ Q ∈ ℳ, w Q.level := by
     rw [tsum_fintype]; exact Finset.sum_coe_sort ℳ (fun Q ↦ w Q.level)
-  calc ∑' Q : (ℳ : Set (AnisoDyadicBox d a b)), w Q.1.level
+  calc ∑' Q : (ℳ : Set (AnisoDyadicBox d a b)), w Q.val.level
       = ∑ Q ∈ ℳ, w Q.level := hcoe
     _ = ∑ Q ∈ ℳ, anisoApproxMeasure ha hb w K m Q.toSet :=
         Finset.sum_congr rfl fun Q hQ ↦ (hℳ𝒰 hQ).2.symm
@@ -1439,9 +1447,10 @@ theorem one_le_anisoDyadicContent_volume (d : ℕ) (a b : ℕ → ℕ) :
       mul_comm d]
   refine le_iInf₂ fun 𝒰 h𝒰 ↦ ?_
   calc (1 : ℝ≥0∞) = μ₀ (anisoHalfOpenUnitCube d) := hμ₀_unit.symm
-    _ ≤ ∑' Q : 𝒰, μ₀ Q.1.toSet := (measure_mono h𝒰).trans (measure_biUnion_le _ (to_countable 𝒰) _)
-    _ = ∑' Q : 𝒰, ((2 : ℝ≥0∞)⁻¹) ^ (a Q.1.level + d * b Q.1.level) :=
-        tsum_congr fun Q ↦ hμ₀_box Q.1
+    _ ≤ ∑' Q : 𝒰, μ₀ Q.val.toSet :=
+      (measure_mono h𝒰).trans (measure_biUnion_le _ (to_countable 𝒰) _)
+    _ = ∑' Q : 𝒰, ((2 : ℝ≥0∞)⁻¹) ^ (a Q.val.level + d * b Q.val.level) :=
+        tsum_congr fun Q ↦ hμ₀_box Q.val
 
 /-- Positive witness: whenever `∀ k, k ≤ a k + d * b k` (e.g. `a = id`, `b = id`),
 `0 < anisoDyadicContent d a b (fun k ↦ (2⁻¹) ^ k) (anisoHalfOpenUnitCube d)`. -/
@@ -1450,8 +1459,8 @@ theorem anisoDyadicContent_halfOpenUnitCube_pos {d : ℕ} {a b : ℕ → ℕ}
     0 < anisoDyadicContent d a b (fun k ↦ ((2 : ℝ≥0∞)⁻¹) ^ k) (anisoHalfOpenUnitCube d) := by
   refine zero_lt_one.trans_le ((one_le_anisoDyadicContent_volume d a b).trans ?_)
   refine le_iInf₂ fun 𝒰 h𝒰 ↦ (iInf₂_le 𝒰 h𝒰).trans (tsum_le_tsum fun Q ↦ ?_)
-  dsimp only; rw [← Nat.add_sub_of_le (hab Q.1.level), pow_add]
-  exact mul_le_of_le_one_right' (pow_le_one' (ENNReal.inv_le_one.mpr (by norm_num)) _)
+  dsimp only; rw [← Nat.add_sub_of_le (hab Q.val.level), pow_add]
+  exact mul_le_of_le_one_right' (pow_le_one (ENNReal.inv_le_one.mpr (by norm_num)) _)
 
 /-- Negative witness: every singleton `{p}` inside `anisoHalfOpenUnitCube d` has zero content
 whenever `Tendsto w atTop (𝓝 0)` (in particular for `w k = (2⁻¹) ^ k`). -/
@@ -1466,7 +1475,7 @@ theorem anisoDyadicContent_singleton_eq_zero {d : ℕ} (a b : ℕ → ℕ)
   have hcov : ({p} : Set _) ⊆ ⋃ R ∈ ({Q} : Set (AnisoDyadicBox d a b)), R.toSet := by
     simpa [singleton_subset_iff] using AnisoDyadicBox.mem_ofPoint k hp
   refine (iInf₂_le ({Q} : Set (AnisoDyadicBox d a b)) hcov).trans ?_
-  have hsum : ∑' R : ({Q} : Set (AnisoDyadicBox d a b)), w R.1.level = w k := by
+  have hsum : ∑' R : ({Q} : Set (AnisoDyadicBox d a b)), w R.val.level = w k := by
     rw [tsum_fintype, Fintype.sum_unique]; rfl
   exact hsum.le.trans hk.le
 

@@ -544,26 +544,32 @@ noncomputable def AlbertiRepresentation.pushforwardMap {X Y : Type*}
       absolutelyContinuous_slice := fun η E hE0 ↦ ?_
       measurable_slice_apply := fun B hB ↦ ?_
       lintegral_slice_eq := fun B hB ↦ ?_ }
-  · split_ifs with hη0
-    · let E₁ : Set Y := toMeasurable ((μH[1]).restrict η.image) E
+  · by_cases hη0 : ρ.condKernel η {γ | Φ γ ≠ η} = 0
+    · rw [ite_eq_left hη0]
+      let E₁ : Set Y := toMeasurable ((μH[1]).restrict η.image) E
       have hE₁_meas : MeasurableSet E₁ := measurableSet_toMeasurable _ _
       have hE₁_null : (μH[1]).restrict η.image E₁ = 0 := by rwa [measure_toMeasurable]
       refine nonpos_iff_eq_zero.mp ((measure_mono (μ := (ρ.condKernel η).bind ν)
         (subset_toMeasurable ((μH[1]).restrict η.image) E)).trans ?_)
       rw [Measure.bind_apply hE₁_meas hν_meas.aemeasurable,
         nonpos_iff_eq_zero, lintegral_eq_zero_iff (hν_coe E₁ hE₁_meas)]
-      filter_upwards [ae_iff (p := fun γ ↦ Φ γ = η).mpr (by simpa using hη0)] with γ hγ_eq
-      dsimp only [ν]; split_ifs with hγN
-      · simp
-      · have hac_γ : (𝒜.slice γ).map φ ≪ (μH[1]).restrict (Φ γ).image :=
+      filter_upwards [ae_iff (p := fun γ ↦ Φ γ = η).mpr hη0] with γ hγ_eq
+      dsimp only [ν]
+      by_cases hγN : γ ∈ N
+      · rw [ite_eq_left hγN, zero_apply, Pi.zero_apply]
+      · rw [ite_eq_right hγN]
+        have hac_γ : (𝒜.slice γ).map φ ≪ (μH[1]).restrict (Φ γ).image :=
           not_not.mp fun hc ↦ hγN (subset_toMeasurable _ _ hc)
         rw [hγ_eq] at hac_γ; exact hac_γ hE₁_null
-    · simp
+    · rw [ite_eq_right hη0, zero_apply]
   · have heq : (fun η ↦
         (if ρ.condKernel η {γ | Φ γ ≠ η} = 0 then (ρ.condKernel η).bind ν else 0) B) =
         fun η ↦
           if ρ.condKernel η {γ | Φ γ ≠ η} = 0 then (ρ.condKernel η).bind ν B else 0 := by
-      ext η; split_ifs <;> rfl
+      ext η
+      by_cases h : ρ.condKernel η {γ | Φ γ ≠ η} = 0
+      · rw [ite_eq_left h, ite_eq_left h]
+      · rw [ite_eq_right h, ite_eq_right h, zero_apply]
     rw [heq]
     refine Measurable.ite hgood_meas ?_ measurable_const
     have hbind : (fun η ↦ (ρ.condKernel η).bind ν B) =
@@ -574,15 +580,16 @@ noncomputable def AlbertiRepresentation.pushforwardMap {X Y : Type*}
   · have hdiag_null : ρ {q : CurveFragment Y × CurveFragment X | Φ q.2 ≠ q.1} = 0 := by
       change (𝒜.prob.map (fun γ ↦ (Φ γ, γ))) {q | Φ q.2 ≠ q.1} = 0
       rw [Measure.map_apply hΦid hneq_meas]
-      have hpre : (fun γ ↦ (Φ γ, γ)) ⁻¹' {q | Φ q.2 ≠ q.1} = ∅ := by ext; simp
-      simp [hpre]
+      have hpre : (fun γ ↦ (Φ γ, γ)) ⁻¹' {q | Φ q.2 ≠ q.1} = ∅ :=
+        Set.eq_empty_iff_forall_notMem.mpr fun _ h ↦ h rfl
+      rw [hpre, measure_empty]
     have hae_good : ∀ᵐ η ∂ρ.fst, ρ.condKernel η {γ | Φ γ ≠ η} = 0 := by
       have hdis : (ρ.fst.compProd ρ.condKernel) {q | Φ q.2 ≠ q.1} = 0 := by
-        simpa [Measure.disintegrate ρ ρ.condKernel] using hdiag_null
-      have hdis_ae : ∀ᵐ q ∂(ρ.fst.compProd ρ.condKernel), ¬(Φ q.2 ≠ q.1) :=
-        ae_iff.mpr (by simpa using hdis)
+        rw [Measure.disintegrate ρ ρ.condKernel]; exact hdiag_null
+      have hdis_ae : ∀ᵐ q ∂(ρ.fst.compProd ρ.condKernel), Φ q.2 = q.1 :=
+        ae_iff.mpr hdis
       have hae2 := Measure.ae_ae_of_ae_compProd hdis_ae
-      exact hae2.mono fun η hη ↦ ae_iff.mp (by simpa using hη)
+      exact hae2.mono fun η hη ↦ ae_iff.mp hη
     rw [← hρ_fst]
     have hcongr : ∫⁻ η,
         (if ρ.condKernel η {γ | Φ γ ≠ η} = 0 then (ρ.condKernel η).bind ν else 0) B ∂ρ.fst =
@@ -596,9 +603,10 @@ noncomputable def AlbertiRepresentation.pushforwardMap {X Y : Type*}
         ∂(𝒜.prob.map (fun γ ↦ (Φ γ, γ))) = _
     rw [lintegral_map ((hν_coe B hB).comp measurable_snd) hΦid]
     have hν_ae : ∀ᵐ γ ∂𝒜.prob, ν γ B = 𝒜.slice γ (φ ⁻¹' B) := by
-      filter_upwards [ae_iff (p := fun γ ↦ γ ∉ N).mpr (by simpa using hN_null)] with γ hγN
-      simp [ν, hγN, Measure.map_apply hφ hB]
-    simp only [Function.comp_apply]
+      filter_upwards [ae_iff (p := fun γ ↦ γ ∉ N).mpr (by
+        rw [show {γ | ¬γ ∉ N} = N from by ext; exact not_not]; exact hN_null)] with γ hγN
+      dsimp only [ν]; rw [ite_eq_right hγN, Measure.map_apply hφ hB]
+    change ∫⁻ γ, ν γ B ∂𝒜.prob = _
     rw [lintegral_congr_ae hν_ae, 𝒜.lintegral_slice_eq (φ ⁻¹' B) (hφ hB),
       Set.univ_inter, Measure.map_apply hφ hB, Measure.restrict_apply (hφ hB), Set.inter_comm]
 
@@ -732,14 +740,20 @@ noncomputable def volumeIccZeroOneAlbertiRepresentation :
         (if γ = unitIntervalCurveFragment then volume.restrict (Set.Icc 0 1) else 0) B) =
         fun γ ↦
           if γ = unitIntervalCurveFragment then volume.restrict (Set.Icc 0 1) B else 0 := by
-      ext γ; split_ifs <;> rfl
+      ext γ
+      by_cases h : γ = unitIntervalCurveFragment
+      · rw [ite_eq_left h, ite_eq_left h]
+      · rw [ite_eq_right h, ite_eq_right h, zero_apply]
     rw [heq]
     exact Measurable.ite isClosed_singleton.measurableSet measurable_const measurable_const
   · have heq : (fun γ : CurveFragment ℝ ↦
         (if γ = unitIntervalCurveFragment then volume.restrict (Set.Icc 0 1) else 0) B) =
         fun γ ↦
           if γ = unitIntervalCurveFragment then volume.restrict (Set.Icc 0 1) B else 0 := by
-      ext γ; split_ifs <;> rfl
+      ext γ
+      by_cases h : γ = unitIntervalCurveFragment
+      · rw [ite_eq_left h, ite_eq_left h]
+      · rw [ite_eq_right h, ite_eq_right h, zero_apply]
     rw [heq]
     have hmeas : Measurable (fun γ : CurveFragment ℝ ↦
         if γ = unitIntervalCurveFragment then volume.restrict (Set.Icc 0 1) B else 0) :=

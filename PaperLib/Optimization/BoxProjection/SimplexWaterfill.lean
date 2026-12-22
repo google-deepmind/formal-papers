@@ -55,6 +55,11 @@ Foundational theory for strictly convex quadratic projection onto the finite pro
   `Optimization.BoxProjection.knnSimplexWeights_spec`
 - `Optimization.BoxProjection.fin3_knnSimplexWeights_witness`,
   `Optimization.BoxProjection.fin3_simplexWaterfill_witness`
+
+## References
+
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *A low-rank non-convex norm method for
+  multiview graph clustering*, arXiv:2312.11157 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -242,24 +247,24 @@ section KNNWeights
 /-- Regularization parameter `γ = (k / 2) * e k - (1 / 2) * ∑ j < k, e j` inducing exact
 `k`-sparse simplex weights for a monotone distance vector `e : Fin n → ℝ`. -/
 noncomputable def knnRowParam {n : ℕ} (e : Fin n → ℝ) (k : ℕ) (_hk1 : 1 ≤ k) (hkn : k < n) : ℝ :=
-  (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ j : Fin k, e ⟨j.1, lt_trans j.2 hkn⟩
+  (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ j : Fin k, e ⟨j.val, lt_trans j.isLt hkn⟩
 
 /-- Definitional unfolding of `Optimization.BoxProjection.knnRowParam`. -/
 theorem knnRowParam_def {n : ℕ} (e : Fin n → ℝ) (k : ℕ) (hk1 : 1 ≤ k) (hkn : k < n) :
     knnRowParam e k hk1 hkn =
-      (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ j : Fin k, e ⟨j.1, lt_trans j.2 hkn⟩ :=
+      (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ j : Fin k, e ⟨j.val, lt_trans j.isLt hkn⟩ :=
   rfl
 
 /-- Water-filling Lagrange multiplier `η = 1 / k + (1 / (2 * k * γ)) * ∑ j < k, e j` for the
 closed-form `k`-nearest-neighbor simplex projection. -/
 noncomputable def knnMultiplier {n : ℕ} (e : Fin n → ℝ) (k : ℕ) (_hk1 : 1 ≤ k) (hkn : k < n)
     (γ : ℝ) : ℝ :=
-  1 / (k : ℝ) + (1 / (2 * (k : ℝ) * γ)) * ∑ j : Fin k, e ⟨j.1, lt_trans j.2 hkn⟩
+  1 / (k : ℝ) + (1 / (2 * (k : ℝ) * γ)) * ∑ j : Fin k, e ⟨j.val, lt_trans j.isLt hkn⟩
 
 /-- Definitional unfolding of `Optimization.BoxProjection.knnMultiplier`. -/
 theorem knnMultiplier_def {n : ℕ} (e : Fin n → ℝ) (k : ℕ) (hk1 : 1 ≤ k) (hkn : k < n) (γ : ℝ) :
     knnMultiplier e k hk1 hkn γ =
-      1 / (k : ℝ) + (1 / (2 * (k : ℝ) * γ)) * ∑ j : Fin k, e ⟨j.1, lt_trans j.2 hkn⟩ :=
+      1 / (k : ℝ) + (1 / (2 * (k : ℝ) * γ)) * ∑ j : Fin k, e ⟨j.val, lt_trans j.isLt hkn⟩ :=
   rfl
 
 /-- Closed-form `k`-nearest-neighbor simplex weight vector
@@ -289,10 +294,10 @@ theorem knnSimplexWeights_apply {n : ℕ} (e : Fin n → ℝ) (k : ℕ) (hk1 : 1
 theorem knnRowParam_nonneg {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {e : Fin n → ℝ}
     (he : Monotone e) : 0 ≤ knnRowParam e k hk1 hkn := by
   rw [knnRowParam_def]
-  have hsum : ∑ j : Fin k, e ⟨j.1, lt_trans j.2 hkn⟩ ≤ (k : ℝ) * e ⟨k, hkn⟩ := by
-    calc ∑ j : Fin k, e ⟨j.1, lt_trans j.2 hkn⟩
+  have hsum : ∑ j : Fin k, e ⟨j.val, lt_trans j.isLt hkn⟩ ≤ (k : ℝ) * e ⟨k, hkn⟩ := by
+    calc ∑ j : Fin k, e ⟨j.val, lt_trans j.isLt hkn⟩
         ≤ ∑ _j : Fin k, e ⟨k, hkn⟩ :=
-          Finset.sum_le_sum fun j _ ↦ he (Fin.mk_le_mk.mpr j.2.le)
+          Finset.sum_le_sum fun j _ ↦ he (Fin.mk_le_mk.mpr j.isLt.le)
       _ = (k : ℝ) * e ⟨k, hkn⟩ := by simp
   linarith
 
@@ -303,19 +308,19 @@ theorem knnRowParam_pos_iff {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {e : Fin n
     0 < knnRowParam e k hk1 hkn ↔ e ⟨0, lt_of_lt_of_le hk1 hkn.le⟩ < e ⟨k, hkn⟩ := by
   rw [knnRowParam_def]
   have hrewrite : (k : ℝ) / 2 * e ⟨k, hkn⟩ -
-      (1 / 2 : ℝ) * ∑ j : Fin k, e ⟨j.1, lt_trans j.2 hkn⟩ =
-      (1 / 2 : ℝ) * ∑ j : Fin k, (e ⟨k, hkn⟩ - e ⟨j.1, lt_trans j.2 hkn⟩) := by
+      (1 / 2 : ℝ) * ∑ j : Fin k, e ⟨j.val, lt_trans j.isLt hkn⟩ =
+      (1 / 2 : ℝ) * ∑ j : Fin k, (e ⟨k, hkn⟩ - e ⟨j.val, lt_trans j.isLt hkn⟩) := by
     simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin, nsmul_eq_mul]
     ring
   rw [hrewrite, mul_pos_iff_of_pos_left (by norm_num)]
-  have hterm : ∀ j : Fin k, 0 ≤ e ⟨k, hkn⟩ - e ⟨j.1, lt_trans j.2 hkn⟩ :=
-    fun j ↦ sub_nonneg.mpr (he (Fin.mk_le_mk.mpr j.2.le))
+  have hterm : ∀ j : Fin k, 0 ≤ e ⟨k, hkn⟩ - e ⟨j.val, lt_trans j.isLt hkn⟩ :=
+    fun j ↦ sub_nonneg.mpr (he (Fin.mk_le_mk.mpr j.isLt.le))
   refine ⟨fun hpos ↦ ?_, fun hlt ↦ ?_⟩
   · by_contra! hle
-    have h0 : ∑ j : Fin k, (e ⟨k, hkn⟩ - e ⟨j.1, lt_trans j.2 hkn⟩) = 0 :=
+    have h0 : ∑ j : Fin k, (e ⟨k, hkn⟩ - e ⟨j.val, lt_trans j.isLt hkn⟩) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
-        have hj0 : e ⟨0, lt_of_lt_of_le hk1 hkn.le⟩ ≤ e ⟨j.1, lt_trans j.2 hkn⟩ :=
-          he (Fin.mk_le_mk.mpr (Nat.zero_le j.1))
+        have hj0 : e ⟨0, lt_of_lt_of_le hk1 hkn.le⟩ ≤ e ⟨j.val, lt_trans j.isLt hkn⟩ :=
+          he (Fin.mk_le_mk.mpr (Nat.zero_le j.val))
         linarith [hterm j]
     linarith
   · exact Finset.sum_pos' (fun j _ ↦ hterm j)
@@ -332,7 +337,7 @@ private lemma neg_div_two_mul_knnRowParam_add_knnMultiplier {n k : ℕ}
   have hγ_ne : γ ≠ 0 := hγ.ne'
   rw [knnMultiplier_def]
   field_simp
-  rw [show γ = (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ i : Fin k, e ⟨i.1, lt_trans i.2 hkn⟩
+  rw [show γ = (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ i : Fin k, e ⟨i.val, lt_trans i.isLt hkn⟩
     from rfl]
   ring
 
@@ -342,7 +347,7 @@ private lemma neg_div_two_mul_knnRowParam_add_knnMultiplier {n k : ℕ}
 theorem knnSimplexWeights_eq_ite {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {e : Fin n → ℝ}
     (he : Monotone e) (hγ : 0 < knnRowParam e k hk1 hkn) (j : Fin n) :
     knnSimplexWeights e k hk1 hkn j =
-      if j.1 < k then (e ⟨k, hkn⟩ - e j) / (2 * knnRowParam e k hk1 hkn) else 0 := by
+      if j.val < k then (e ⟨k, hkn⟩ - e j) / (2 * knnRowParam e k hk1 hkn) else 0 := by
   rw [knnSimplexWeights_apply, simplexWaterfill_apply,
     neg_div_two_mul_knnRowParam_add_knnMultiplier hk1 hkn e hγ j]
   split_ifs with hjk
@@ -355,7 +360,7 @@ theorem knnSimplexWeights_eq_ite {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {e : 
 /-- Exact `k`-sparsity of `knnSimplexWeights`: all entries at indices `j` with `k ≤ j.1`
 vanish. -/
 theorem knnSimplexWeights_eq_zero_of_le {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {e : Fin n → ℝ}
-    (he : Monotone e) (hγ : 0 < knnRowParam e k hk1 hkn) {j : Fin n} (hj : k ≤ j.1) :
+    (he : Monotone e) (hγ : 0 < knnRowParam e k hk1 hkn) {j : Fin n} (hj : k ≤ j.val) :
     knnSimplexWeights e k hk1 hkn j = 0 := by
   rw [knnSimplexWeights_eq_ite hk1 hkn he hγ j,
     ite_eq_right_iff.mpr fun h ↦ absurd h (not_lt.mpr hj)]
@@ -368,30 +373,31 @@ theorem sum_knnSimplexWeights_eq_one {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {
   have hk_ne : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hγ_ne : γ ≠ 0 := hγ.ne'
   have hfilt : ∑ j : Fin n, knnSimplexWeights e k hk1 hkn j =
-      ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k),
+      ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k),
         knnSimplexWeights e k hk1 hkn j := by
     symm
     refine Finset.sum_filter_of_ne fun j _ hne ↦ by_contra fun hlt ↦
       hne (knnSimplexWeights_eq_zero_of_le hk1 hkn he hγ (not_lt.mp hlt))
-  let eFin : {j : Fin n // j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k)} ≃ Fin k :=
-    { toFun := fun j ↦ ⟨j.1.1, (Finset.mem_filter.mp j.2).2⟩
-      invFun := fun i ↦ ⟨⟨i.1, lt_trans i.2 hkn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩⟩
+  let eFin : {j : Fin n // j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k)} ≃ Fin k :=
+    { toFun := fun j ↦ ⟨j.val.val, (Finset.mem_filter.mp j.property).2⟩
+      invFun := fun i ↦ ⟨⟨i.val, lt_trans i.isLt hkn⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          i.isLt⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [hfilt, ← Finset.sum_coe_sort]
-  have hsub : (∑ j : {j : Fin n // j ∈ Finset.univ.filter (fun j : Fin n ↦ j.1 < k)},
-      knnSimplexWeights e k hk1 hkn j.1) =
-      ∑ i : Fin k, knnSimplexWeights e k hk1 hkn ⟨i.1, lt_trans i.2 hkn⟩ :=
+  have hsub : (∑ j : {j : Fin n // j ∈ Finset.univ.filter (fun j : Fin n ↦ j.val < k)},
+      knnSimplexWeights e k hk1 hkn j.val) =
+      ∑ i : Fin k, knnSimplexWeights e k hk1 hkn ⟨i.val, lt_trans i.isLt hkn⟩ :=
     Fintype.sum_equiv eFin _ _ fun _ ↦ rfl
   rw [hsub]
   have hterm : ∀ i : Fin k,
-      knnSimplexWeights e k hk1 hkn ⟨i.1, lt_trans i.2 hkn⟩ =
-        (e ⟨k, hkn⟩ - e ⟨i.1, lt_trans i.2 hkn⟩) / (2 * γ) := fun i ↦ by
-    rw [knnSimplexWeights_eq_ite hk1 hkn he hγ, ite_eq_left_iff.mpr fun h ↦ absurd i.2 h]
+      knnSimplexWeights e k hk1 hkn ⟨i.val, lt_trans i.isLt hkn⟩ =
+        (e ⟨k, hkn⟩ - e ⟨i.val, lt_trans i.isLt hkn⟩) / (2 * γ) := fun i ↦ by
+    rw [knnSimplexWeights_eq_ite hk1 hkn he hγ, ite_eq_left_iff.mpr fun h ↦ absurd i.isLt h]
   simp_rw [hterm, ← Finset.sum_div, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_fin,
     nsmul_eq_mul]
   field_simp
-  rw [show γ = (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ i : Fin k, e ⟨i.1, lt_trans i.2 hkn⟩
+  rw [show γ = (k : ℝ) / 2 * e ⟨k, hkn⟩ - (1 / 2 : ℝ) * ∑ i : Fin k, e ⟨i.val, lt_trans i.isLt hkn⟩
     from rfl]
   ring
 
@@ -432,7 +438,7 @@ theorem knnSimplexWeights_spec {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k < n) {e : Fi
     let γ := knnRowParam e k hk1 hkn
     let s := simplexWaterfill e γ (knnMultiplier e k hk1 hkn γ)
     IsProbDist s ∧
-      (∀ j : Fin n, k ≤ j.1 → s j = 0) ∧
+      (∀ j : Fin n, k ≤ j.val → s j = 0) ∧
       ∀ u : Fin n → ℝ, IsProbDist u →
         ∑ j : Fin n, (e j * s j + γ * s j ^ 2) ≤ ∑ j : Fin n, (e j * u j + γ * u j ^ 2) ∧
         (∑ j : Fin n, (e j * s j + γ * s j ^ 2) = ∑ j : Fin n, (e j * u j + γ * u j ^ 2) ↔

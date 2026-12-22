@@ -5,7 +5,10 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.JacobiSum.Basic
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Discriminant
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
+public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.ZMod
 
 import PaperLib.FieldTheory.Finite.SubfieldLattice
 import Mathlib.Data.Finsupp.Multiset

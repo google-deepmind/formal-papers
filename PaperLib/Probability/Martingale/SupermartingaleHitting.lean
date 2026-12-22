@@ -24,6 +24,12 @@ before a stopping time `τ`, then for every `u > 4 * B ^ 2 / (3 * σ ^ 2)`,
   `MeasureTheory.Supermartingale.measureReal_stoppingTime_gt_le_of_condExp_sq_diff`,
   `MeasureTheory.Supermartingale.measureReal_stoppingTime_gt_le_of_condVar`,
   `MeasureTheory.Supermartingale.measureReal_stoppingTime_gt_nat_le`.
+
+## References
+
+* Heejune Kim, *Cutoff phenomenon of the Glauber dynamics for the Ising model on complete
+  multipartite graphs in the high temperature regime*, arXiv:2102.05279 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -302,7 +308,7 @@ private lemma stoppedProcess_ae_le_two_mul_of_hittingAfter
     {k B h : ℝ} (hinit : W 0 =ᵐ[μ] fun _ ↦ k)
     (hinc : ∀ t, ∀ᵐ ω ∂μ, W (t + 1) ω - W t ω ≤ B)
     (hkh : k < h) (hBh : B < h) (hh_pos : 0 < h)
-    {ρ : Ω → WithTop ℕ} (hρ_le : ρ ≤ hittingAfter W (Ici h) 0) (t : ℕ) :
+    {ρ : Ω → WithTop ℕ} (hρ_le : ρ ≤ fun ω ↦ Function.hittingAfter (W · ω) (Ici h) 0) (t : ℕ) :
     ∀ᵐ ω ∂μ, stoppedProcess W ρ t ω ≤ 2 * h := by
   have hall_inc : ∀ᵐ ω ∂μ, ∀ j, W (j + 1) ω - W j ω ≤ B := ae_all_iff.mpr hinc
   filter_upwards [hinit, hall_inc] with ω h0 hincω
@@ -315,8 +321,9 @@ private lemma stoppedProcess_ae_le_two_mul_of_hittingAfter
     by_cases hlt : (t : WithTop ℕ) < ρ ω
     · have hle1 : ((t + 1 : ℕ) : WithTop ℕ) ≤ ρ ω := (stoppingTime_lt_eq_succ_le ρ t ω).mp hlt
       rw [stoppedProcess_eq_of_le (u := W) (i := t + 1) hle1]
-      have ht_h : (t : WithTop ℕ) < hittingAfter W (Ici h) 0 ω := lt_of_lt_of_le hlt (hρ_le ω)
-      have hWt : W t ω < h := not_le.mp (notMem_of_lt_hittingAfter ht_h (Nat.zero_le t))
+      have ht_h : (t : WithTop ℕ) < Function.hittingAfter (W · ω) (Ici h) 0 :=
+        lt_of_lt_of_le hlt (hρ_le ω)
+      have hWt : W t ω < h := not_le.mp (Function.notMem_of_lt_hittingAfter (Nat.zero_le t) ht_h)
       linarith [hincω t]
     · have hge0 : ρ ω ≤ (t : WithTop ℕ) := not_lt.mp hlt
       have hge1 : ρ ω ≤ ((t + 1 : ℕ) : WithTop ℕ) :=
@@ -328,7 +335,7 @@ private lemma stoppedProcess_ae_le_two_mul_of_hittingAfter
 private lemma stoppedProcess_step_sq_bound [IsFiniteMeasure μ]
     (hW : Supermartingale W ℱ μ) (hWL2 : ∀ t, MemLp (W t) 2 μ)
     {ρ : Ω → WithTop ℕ} (hρ : IsStoppingTime ℱ ρ) (hρ_le_τ : ρ ≤ τ)
-    {h σ : ℝ} (hρ_le_h : ρ ≤ hittingAfter W (Ici h) 0)
+    {h σ : ℝ} (hρ_le_h : ρ ≤ fun ω ↦ Function.hittingAfter (W · ω) (Ici h) 0)
     (hvar : ∀ t : ℕ, ∀ A : Set Ω, MeasurableSet[ℱ t] A →
       A ⊆ {ω | (t : WithTop ℕ) < τ ω} →
       σ ^ 2 * μ.real A ≤ ∫ ω in A, (W (t + 1) ω - W t ω) ^ 2 ∂μ) (t : ℕ) :
@@ -376,9 +383,9 @@ private lemma stoppedProcess_step_sq_bound [IsFiniteMeasure μ]
       dsimp only [g]
       by_cases hω : ω ∈ A
       · rw [Set.indicator_of_mem hω]
-        have ht_h : (t : WithTop ℕ) < hittingAfter W (Ici h) 0 ω :=
+        have ht_h : (t : WithTop ℕ) < Function.hittingAfter (W · ω) (Ici h) 0 :=
           lt_of_lt_of_le hω (hρ_le_h ω)
-        have hlt : W t ω < h := not_le.mp (notMem_of_lt_hittingAfter ht_h (Nat.zero_le t))
+        have hlt : W t ω < h := not_le.mp (Function.notMem_of_lt_hittingAfter (Nat.zero_le t) ht_h)
         linarith
       · rw [Set.indicator_of_notMem hω]
     have hprod_int : Integrable (fun ω ↦ g ω * (W (t + 1) ω - W t ω)) μ :=
@@ -475,7 +482,7 @@ theorem measureReal_stoppingTime_gt_le_of_setIntegral_sq_diff
   have hum : u < (m : ℝ) := by dsimp [m]; push_cast; exact Nat.lt_floor_add_one u
   rw [show {ω | (⌊u⌋₊ : WithTop ℕ) < τ ω} = {ω | (m : WithTop ℕ) ≤ τ ω} by
     ext ω; exact stoppingTime_lt_eq_succ_le τ ⌊u⌋₊ ω]
-  let τh : Ω → WithTop ℕ := hittingAfter W (Ici h) 0
+  let τh : Ω → WithTop ℕ := fun ω ↦ Function.hittingAfter (W · ω) (Ici h) 0
   let ρ : Ω → WithTop ℕ := τ ⊓ τh
   have hρ : IsStoppingTime ℱ ρ :=
     hτ.min (hW.stronglyAdapted.adapted.isStoppingTime_hittingAfter measurableSet_Ici)
@@ -538,7 +545,7 @@ theorem measureReal_stoppingTime_gt_le_of_setIntegral_sq_diff
     have hρ_eq : ρ ω = τh ω := min_eq_right (hτh_lt.le.trans hτ_ge)
     rw [Set.mem_ofPred_eq, show M m ω = stoppedValue W ρ ω from
       stoppedProcess_eq_of_ge (u := W) (i := m) hρ_lt.le, stoppedValue, hρ_eq]
-    exact hittingAfter_mem_set_of_ne_top (ne_top_of_lt hτh_lt)
+    exact Function.hittingAfter_mem_of_ne_top (ne_top_of_lt hτh_lt)
   have hMm_markov : μ.real {ω | h ≤ M m ω} ≤ k / h := by
     have hEMm : ∫ ω, M m ω ∂μ ≤ k := by
       have hset := hM_sup.setIntegral_le (Nat.zero_le m) MeasurableSet.univ

@@ -4,6 +4,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import Mathlib.LinearAlgebra.Vandermonde
+import Mathlib.Topology.Baire.CompleteMetrizable
 
 /-!
 # The Euclidean Moment Curve and Point Configurations in General Position
@@ -60,6 +61,11 @@ at most $k + 1$ in `EuclideanSpace ℝ (Fin (2 * k + 1))`.
   `EuclideanSpace.InGeneralPosition.exists_pos_forall_le_norm_sub_convexHull`:
   disjointness and uniform positive Euclidean separation of $(k + 1)$-simplices in
   `EuclideanSpace ℝ (Fin (2 * k + 1))`.
+
+## References
+
+* Olga Frolkina, *Most Cantor sets in $\mathbb R^N$ are in general position with respect to all
+  projections*, arXiv:2104.10495 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -201,12 +207,12 @@ section GeneralPosition
 *general position* if every finite subset $s \subseteq \iota$ of cardinality at most $d + 1$ is
 affinely independent over $\mathbb{R}$. -/
 def InGeneralPosition {d : ℕ} {ι : Type*} (p : ι → EuclideanSpace ℝ (Fin d)) : Prop :=
-  ∀ s : Finset ι, s.card ≤ d + 1 → AffineIndependent ℝ (fun i : s ↦ p i.1)
+  ∀ s : Finset ι, s.card ≤ d + 1 → AffineIndependent ℝ (fun i : s ↦ p i.val)
 
 /-- Unfolding identity for `EuclideanSpace.InGeneralPosition p`. -/
 lemma inGeneralPosition_def {d : ℕ} {ι : Type*} (p : ι → EuclideanSpace ℝ (Fin d)) :
     InGeneralPosition p =
-      (∀ s : Finset ι, s.card ≤ d + 1 → AffineIndependent ℝ (fun i : s ↦ p i.1)) :=
+      (∀ s : Finset ι, s.card ≤ d + 1 → AffineIndependent ℝ (fun i : s ↦ p i.val)) :=
   rfl
 
 /-- Characterization of `EuclideanSpace.InGeneralPosition p` in terms of affine independence of
@@ -214,7 +220,7 @@ restrictions to finite subsets of cardinality at most $d + 1$. -/
 @[simp, grind =]
 theorem inGeneralPosition_iff {d : ℕ} {ι : Type*} {p : ι → EuclideanSpace ℝ (Fin d)} :
     InGeneralPosition p ↔
-      ∀ s : Finset ι, s.card ≤ d + 1 → AffineIndependent ℝ (fun i : s ↦ p i.1) :=
+      ∀ s : Finset ι, s.card ≤ d + 1 → AffineIndependent ℝ (fun i : s ↦ p i.val) :=
   Iff.rfl
 
 /-- Any finite subset $s \subseteq \iota$ of cardinality at most $d + 1$ of a point family in
@@ -222,7 +228,7 @@ general position in `EuclideanSpace ℝ (Fin d)` is affinely independent over $\
 theorem InGeneralPosition.affineIndependent {d : ℕ} {ι : Type*}
     {p : ι → EuclideanSpace ℝ (Fin d)} (hp : InGeneralPosition p) {s : Finset ι}
     (hs : s.card ≤ d + 1) :
-    AffineIndependent ℝ (fun i : s ↦ p i.1) :=
+    AffineIndependent ℝ (fun i : s ↦ p i.val) :=
   hp s hs
 
 /-- Any finite family of at most $d + 1$ points in general position in `EuclideanSpace ℝ (Fin d)` is
@@ -245,7 +251,7 @@ theorem InGeneralPosition.comp_injective {d : ℕ} {ι ι' : Type*}
   let s' : Finset ι := s.map ⟨f, hf⟩
   have hs' : s'.card ≤ d + 1 := by simpa [s'] using hs
   let emb : s ↪ s' :=
-    ⟨fun i ↦ ⟨f i.1, Finset.mem_map.mpr ⟨i.1, i.2, rfl⟩⟩,
+    ⟨fun i ↦ ⟨f i.val, Finset.mem_map.mpr ⟨i.val, i.property, rfl⟩⟩,
       fun i₁ i₂ h ↦ Subtype.ext (hf (Subtype.mk.inj h))⟩
   exact (hp s' hs').comp_embedding emb
 
@@ -281,7 +287,7 @@ theorem InGeneralPosition.add_smul {d : ℕ} {ι : Type*}
     (v₀ : EuclideanSpace ℝ (Fin d)) {c : ℝ} (hc : c ≠ 0) :
     InGeneralPosition (fun i ↦ v₀ + c • p i) := by
   intro s hs
-  have hsmul : AffineIndependent ℝ (Units.mk0 c hc • fun i : s ↦ p i.1) := (hp s hs).smul
+  have hsmul : AffineIndependent ℝ (Units.mk0 c hc • fun i : s ↦ p i.val) := (hp s hs).smul
   exact hsmul.vadd
 
 /-- General position in `EuclideanSpace ℝ (Fin d)` is preserved under subtracting a constant vector
@@ -334,7 +340,7 @@ private lemma dense_compl_affineSubspace {d : ℕ}
     Dense ((s : Set (EuclideanSpace ℝ (Fin d)))ᶜ) := by
   rw [← interior_eq_empty_iff_dense_compl]
   by_contra hne
-  obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
   have hxs : x ∈ s := interior_subset hx
   obtain ⟨r, hr_pos, hball⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hx)
   have htop : s.direction = ⊤ := by
@@ -387,44 +393,44 @@ private lemma inGeneralPosition_snoc_of_notMem_affineSpan {d m : ℕ}
         simp
       omega
     have hy_notMem : y ∉ affineSpan ℝ (q₀ '' (s₀ : Set (Fin m))) := hy s₀ hs₀_card
-    have hq₀_aff : AffineIndependent ℝ (fun i : s₀ ↦ q₀ i.1) :=
+    have hq₀_aff : AffineIndependent ℝ (fun i : s₀ ↦ q₀ i.val) :=
       hq₀ s₀ (hs₀_card.trans (Nat.le_succ d))
     let f_sub : {x : s // x ≠ ⟨Fin.last m, hlast⟩} ≃ s₀ :=
       { toFun := fun x ↦
-          ⟨x.1.1.castPred (fun h ↦ x.2 (Subtype.ext h)), by
+          ⟨x.val.val.castPred (fun h ↦ x.property (Subtype.ext h)), by
             rw [hmem_s₀, Fin.castSucc_castPred]
-            exact x.1.2⟩
+            exact x.val.property⟩
         invFun := fun i ↦
-          ⟨⟨i.1.castSucc, (hmem_s₀ i.1).mp i.2⟩,
-            fun h ↦ Fin.castSucc_ne_last i.1 (Subtype.mk.inj h)⟩
+          ⟨⟨i.val.castSucc, (hmem_s₀ i.val).mp i.property⟩,
+            fun h ↦ Fin.castSucc_ne_last i.val (Subtype.mk.inj h)⟩
         left_inv := fun x ↦ by
           ext1
           ext1
-          exact Fin.castSucc_castPred x.1.1 (fun h ↦ x.2 (Subtype.ext h))
+          exact Fin.castSucc_castPred x.val.val (fun h ↦ x.property (Subtype.ext h))
         right_inv := fun i ↦ by
           ext1
           exact Fin.castPred_castSucc }
-    have hcomp : (fun x : {x : s // x ≠ ⟨Fin.last m, hlast⟩} ↦ q x.1.1) =
-        (fun i : s₀ ↦ q₀ i.1) ∘ f_sub := by
+    have hcomp : (fun x : {x : s // x ≠ ⟨Fin.last m, hlast⟩} ↦ q x.val.val) =
+        (fun i : s₀ ↦ q₀ i.val) ∘ f_sub := by
       funext x
-      exact hq_castPred x.1.1 (fun h ↦ x.2 (Subtype.ext h))
+      exact hq_castPred x.val.val (fun h ↦ x.property (Subtype.ext h))
     have hsub_aff : AffineIndependent ℝ
-        (fun x : {x : s // x ≠ ⟨Fin.last m, hlast⟩} ↦ q x.1.1) := by
+        (fun x : {x : s // x ≠ ⟨Fin.last m, hlast⟩} ↦ q x.val.val) := by
       rw [hcomp, affineIndependent_equiv f_sub]
       exact hq₀_aff
     have hspan_eq :
-        (fun i : s ↦ q i.1) '' {x : s | x ≠ ⟨Fin.last m, hlast⟩} =
+        (fun i : s ↦ q i.val) '' {x : s | x ≠ ⟨Fin.last m, hlast⟩} =
           q₀ '' (s₀ : Set (Fin m)) := by
       ext z
       simp only [mem_image, mem_ofPred_eq]
       constructor
       · rintro ⟨x, hx, rfl⟩
-        exact ⟨(f_sub ⟨x, hx⟩).1, (f_sub ⟨x, hx⟩).2,
-          (hq_castPred x.1 (fun h ↦ hx (Subtype.ext h))).symm⟩
+        exact ⟨(f_sub ⟨x, hx⟩).val, (f_sub ⟨x, hx⟩).property,
+          (hq_castPred x.val (fun h ↦ hx (Subtype.ext h))).symm⟩
       · rintro ⟨i, hi, rfl⟩
-        exact ⟨(f_sub.symm ⟨i, hi⟩).1, (f_sub.symm ⟨i, hi⟩).2, hq_castSucc i⟩
-    have hy_notMem' : q (⟨Fin.last m, hlast⟩ : s).1 ∉
-        affineSpan ℝ ((fun i : s ↦ q i.1) '' {x : s | x ≠ ⟨Fin.last m, hlast⟩}) := by
+        exact ⟨(f_sub.symm ⟨i, hi⟩).val, (f_sub.symm ⟨i, hi⟩).property, hq_castSucc i⟩
+    have hy_notMem' : q (⟨Fin.last m, hlast⟩ : s).val ∉
+        affineSpan ℝ ((fun i : s ↦ q i.val) '' {x : s | x ≠ ⟨Fin.last m, hlast⟩}) := by
       rw [hspan_eq]
       simpa only [hq_last] using hy_notMem
     exact AffineIndependent.affineIndependent_of_notMem_span
@@ -438,13 +444,13 @@ private lemma inGeneralPosition_snoc_of_notMem_affineSpan {d m : ℕ}
       rw [← hsub, Finset.card_map] at hs
       exact hs
     let emb : s ↪ s₀ :=
-      ⟨fun j ↦ ⟨j.1.castPred (fun h ↦ hlast (h ▸ j.2)), by
+      ⟨fun j ↦ ⟨j.val.castPred (fun h ↦ hlast (h ▸ j.property)), by
           rw [hmem_s₀, Fin.castSucc_castPred]
-          exact j.2⟩,
+          exact j.property⟩,
         fun j₁ j₂ h ↦ Subtype.ext (Fin.castPred_inj.mp (Subtype.mk.inj h))⟩
-    have hcomp : ((fun i : s₀ ↦ q₀ i.1) ∘ emb) = fun j : s ↦ q j.1 := by
+    have hcomp : ((fun i : s₀ ↦ q₀ i.val) ∘ emb) = fun j : s ↦ q j.val := by
       funext j
-      exact (hq_castPred j.1 (fun h ↦ hlast (h ▸ j.2))).symm
+      exact (hq_castPred j.val (fun h ↦ hlast (h ▸ j.property))).symm
     simpa only [hcomp] using (hq₀ s₀ hs₀_card).comp_embedding emb
 
 private lemma exists_inGeneralPosition_fin_dist_lt {d m : ℕ} (hd : 0 < d)
@@ -454,7 +460,7 @@ private lemma exists_inGeneralPosition_fin_dist_lt {d m : ℕ} (hd : 0 < d)
   induction m with
   | zero =>
     refine ⟨Fin.elim0, fun s _ ↦ ?_, fun i ↦ Fin.elim0 i⟩
-    have hs : Subsingleton s := ⟨fun i ↦ Fin.elim0 i.1⟩
+    have hs : Subsingleton s := ⟨fun i ↦ Fin.elim0 i.val⟩
     exact affineIndependent_of_subsingleton ℝ _
   | succ m ih =>
     obtain ⟨q₀, hq₀_gp, hq₀_dist⟩ := ih (fun i : Fin m ↦ p₀ i.castSucc)
@@ -464,7 +470,7 @@ private lemma exists_inGeneralPosition_fin_dist_lt {d m : ℕ} (hd : 0 < d)
           Set (EuclideanSpace ℝ (Fin d)))ᶜ) := by
       intro s _
       have : FiniteDimensional ℝ (affineSpan ℝ (q₀ '' (s : Set (Fin m)))).direction :=
-        finiteDimensional_direction_affineSpan_of_finite ℝ (s.finite_toSet.image q₀)
+        finite_direction_affineSpan_of_finite ℝ (s.finite_toSet.image q₀)
       exact (affineSpan ℝ (q₀ '' (s : Set (Fin m)))).isClosed_of_finiteDimensional.isOpen_compl
     have h_dense : ∀ s ∈ T,
         Dense ((affineSpan ℝ (q₀ '' (s : Set (Fin m))) :
@@ -477,9 +483,9 @@ private lemma exists_inGeneralPosition_fin_dist_lt {d m : ℕ} (hd : 0 < d)
       · rw [Finset.coe_empty, image_empty, vectorSpan_empty, finrank_bot]
         exact hd
       · have hpos : 0 < s.card := Finset.card_pos.mpr ⟨i₀, hi₀⟩
-        have hle := finrank_vectorSpan_range_le ℝ (fun i : s ↦ q₀ i.1) (n := s.card - 1)
+        have hle := finrank_vectorSpan_range_le ℝ (fun i : s ↦ q₀ i.val) (n := s.card - 1)
           (by rw [Fintype.card_coe]; omega)
-        have hrange : range (fun i : s ↦ q₀ i.1) = q₀ '' (s : Set (Fin m)) := by
+        have hrange : range (fun i : s ↦ q₀ i.val) = q₀ '' (s : Set (Fin m)) := by
           ext y
           simp
         rw [← hrange]
@@ -528,14 +534,14 @@ theorem InGeneralPosition.disjoint_affineSpan_of_disjoint {k : ℕ} {ι : Type*}
     calc u.card ≤ s.card + t.card := Finset.card_union_le s t
       _ ≤ (k + 1) + (k + 1) := Nat.add_le_add hs ht
       _ = (2 * k + 1) + 1 := by omega
-  have haff : AffineIndependent ℝ (fun i : u ↦ p i.1) := hp u hu
+  have haff : AffineIndependent ℝ (fun i : u ↦ p i.val) := hp u hu
   have himg : ∀ {w : Finset ι}, w ⊆ u →
-      (fun i : u ↦ p i.1) '' {i : u | i.1 ∈ w} = p '' (w : Set ι) := by
+      (fun i : u ↦ p i.val) '' {i : u | i.val ∈ w} = p '' (w : Set ι) := by
     intro w hwu
     ext x
     simp only [mem_image, Subtype.exists, mem_ofPred_eq, Finset.mem_coe]
     exact ⟨fun ⟨i, _, hiw, hpi⟩ ↦ ⟨i, hiw, hpi⟩, fun ⟨i, hiw, hpi⟩ ↦ ⟨i, hwu hiw, hiw, hpi⟩⟩
-  have hdisj' : Disjoint {i : u | i.1 ∈ s} {i : u | i.1 ∈ t} :=
+  have hdisj' : Disjoint {i : u | i.val ∈ s} {i : u | i.val ∈ t} :=
     Set.disjoint_left.mpr fun i his hit ↦ Finset.disjoint_left.mp hst his hit
   have hspan := haff.affineSpan_disjoint_of_disjoint hdisj'
   rwa [himg Finset.subset_union_left, himg Finset.subset_union_right] at hspan

@@ -72,6 +72,8 @@ exact evaluations on empty, complete, path, and cycle graphs.
   Theory, 2001. DOI: `10.1002/jgt.1028`
 - M. R. Salavatipour, *Large Induced Forests in Triangle-Free Planar Graphs*, Graphs and
   Combinatorics, 2006. DOI: `10.1007/s00373-006-0642-7`
+* Heejae Jung, *A 15/31 Counterexample Family to the Albertson-Berman Conjecture*,
+  arXiv:2608.17350 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -92,7 +94,8 @@ variable {V W : Type*} {G G' : SimpleGraph V} {H : SimpleGraph W}
 
 private def induceCommIso (G : SimpleGraph V) (S T : Set V) :
     (G.induce S).induce (Subtype.val ⁻¹' T) ≃g (G.induce T).induce (Subtype.val ⁻¹' S) :=
-  ⟨⟨fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩, fun x ↦ ⟨⟨x.1.1, x.2⟩, x.1.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
+  ⟨⟨fun x ↦ ⟨⟨x.val.val, x.property⟩, x.val.property⟩, fun x ↦ ⟨⟨x.val.val, x.property⟩,
+      x.val.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩,
     Iff.rfl⟩
 
 /-- A vertex subset `S` of a simple graph `G` is an **induced forest** if the induced subgraph
@@ -399,16 +402,16 @@ theorem IsInducedForest.ncard_sub_ncard_edgeSet_le_indepNum {S : Set V}
   classical
   have := Fintype.ofFinite (G.induce S).ConnectedComponent
   let rep : (G.induce S).ConnectedComponent → S := fun c ↦
-    ⟨c.nonempty_supp.some.1, c.nonempty_supp.some.2⟩
+    ⟨c.nonempty_supp.some.val, c.nonempty_supp.some.property⟩
   have hrep_mem : ∀ c : (G.induce S).ConnectedComponent, rep c ∈ c.supp :=
     fun c ↦ c.nonempty_supp.some_mem
-  have hrep_inj : Function.Injective (fun c ↦ (rep c).1) := by
+  have hrep_inj : Function.Injective (fun c ↦ (rep c).val) := by
     intro c₁ c₂ heq
     have hsub : rep c₁ = rep c₂ := Subtype.ext heq
     by_contra hne
     exact Set.disjoint_left.mp ((G.induce S).pairwise_disjoint_supp_connectedComponent hne)
       (hrep_mem c₁) (hsub ▸ hrep_mem c₂)
-  let T : Finset V := Finset.univ.map ⟨fun c ↦ (rep c).1, hrep_inj⟩
+  let T : Finset V := Finset.univ.map ⟨fun c ↦ (rep c).val, hrep_inj⟩
   have hT_indep : G.IsIndepSet (T : Set V) := by
     intro u hu v hv huv hadj
     simp only [T, Finset.coe_map, Function.Embedding.coeFn_mk, Set.mem_image, Finset.mem_coe,
@@ -421,7 +424,7 @@ theorem IsInducedForest.ncard_sub_ncard_edgeSet_le_indepNum {S : Set V}
       by_contra hne
       exact Set.disjoint_left.mp ((G.induce S).pairwise_disjoint_supp_connectedComponent hne)
         hmem₂ (hrep_mem c₂)
-    exact huv (congrArg (fun c ↦ (rep c).1) hc_eq)
+    exact huv (congrArg (fun c ↦ (rep c).val) hc_eq)
   have hT_card : T.card = Nat.card (G.induce S).ConnectedComponent := by
     rw [Finset.card_map, Finset.card_univ, Fintype.card_eq_nat_card]
   have heuler := hS.ncard_eq_ncard_edgeSet_add_components
@@ -474,8 +477,8 @@ theorem inducedForestNum_completeGraph [Finite V] :
       push Not at hgt
       obtain ⟨t, hts, ht_card⟩ := Finset.exists_subset_card_eq (n := 3) hgt
       let emb : {x // x ∈ t} ↪ (S : Set V) :=
-        ⟨fun x ↦ ⟨x.1, hts x.2⟩,
-          fun _ _ h ↦ Subtype.ext (congrArg (fun z : (S : Set V) ↦ z.1) h)⟩
+        ⟨fun x ↦ ⟨x.val, hts x.property⟩,
+          fun _ _ h ↦ Subtype.ext (congrArg (fun z : (S : Set V) ↦ z.val) h)⟩
       let u : Finset (S : Set V) := t.attach.map emb
       exact hS.cliqueFree_three u
         ⟨fun _ _ _ _ hab ↦ Subtype.coe_ne_coe.mpr hab, by simp [u, ht_card]⟩
@@ -518,16 +521,16 @@ theorem inducedForestNum_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
       rw [Finset.card_compl, Finset.card_singleton, Fintype.card_fin]
     have hS : IsInducedForest (cycleGraph n) (S : Set (Fin n)) := by
       rw [isInducedForest_iff]
-      refine isAcyclic_of_forall_adj_le_eq (fun v : (S : Set (Fin n)) ↦ v.1.val) ?_
+      refine isAcyclic_of_forall_adj_le_eq (fun v : (S : Set (Fin n)) ↦ v.val.val) ?_
       intro v u w hvu hvw hu hw
-      have : v.1.val ≠ 0 := fun h ↦ (by simpa [S] using v.2 : v.1 ≠ 0) (Fin.ext h)
-      have hu0 : u.1.val ≠ 0 := fun h ↦ (by simpa [S] using u.2 : u.1 ≠ 0) (Fin.ext h)
-      have hw0 : w.1.val ≠ 0 := fun h ↦ (by simpa [S] using w.2 : w.1 ≠ 0) (Fin.ext h)
-      have step : ∀ a : Fin n, a.val ≠ 0 → (cycleGraph n).Adj v.1 a → a.val ≤ v.1.val →
-          v.1.val = a.val + 1 := by
+      have : v.val.val ≠ 0 := fun h ↦ (by simpa [S] using v.property : v.val ≠ 0) (Fin.ext h)
+      have hu0 : u.val.val ≠ 0 := fun h ↦ (by simpa [S] using u.property : u.val ≠ 0) (Fin.ext h)
+      have hw0 : w.val.val ≠ 0 := fun h ↦ (by simpa [S] using w.property : w.val ≠ 0) (Fin.ext h)
+      have step : ∀ a : Fin n, a.val ≠ 0 → (cycleGraph n).Adj v.val a → a.val ≤ v.val.val →
+          v.val.val = a.val + 1 := by
         intro a ha0 hadj hale
         have := a.isLt
-        have := v.1.isLt
+        have := v.val.isLt
         rcases TauCeti.eq_add_one_or_eq_add_one_of_cycleGraph_adj hadj with hva | hav
         · have hval := congrArg Fin.val hva
           rw [Fin.val_add_eq_ite, h1_val] at hval
@@ -535,8 +538,8 @@ theorem inducedForestNum_cycleGraph {n : ℕ} (hn : 3 ≤ n) :
         · have hval := congrArg Fin.val hav
           rw [Fin.val_add_eq_ite, h1_val] at hval
           split_ifs at hval <;> omega
-      have h1 := step u.1 hu0 hvu hu
-      have h2 := step w.1 hw0 hvw hw
+      have h1 := step u.val hu0 hvu hu
+      have h2 := step w.val hw0 hvw hw
       exact Subtype.ext (Fin.ext (by omega))
     exact hcard ▸ hS.card_le_inducedForestNum
 

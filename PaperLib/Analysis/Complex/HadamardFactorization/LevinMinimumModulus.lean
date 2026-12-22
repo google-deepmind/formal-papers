@@ -35,6 +35,11 @@ polynomial product lower bound from which the avoiding circle is extracted.
   `f 0 = 1` and bounded by `M ≥ 1`: there exists `r ∈ ((1 - δ) R, R)` such that
   `‖f z‖ ≥ exp (-(2 + 2 log (8 e / δ)) log M)` for all `‖z‖ = r`.
 * `Complex.exists_radius_norm_ge_exp_neg_of_entire`: specialization to entire functions.
+
+## References
+
+* Maksim V. Kukushkin, *Schatten-von Neumann classes with more subtle asymptotics than one of
+  the power type*, arXiv:2303.11627 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,7 +156,7 @@ theorem exists_radius_prod_norm_sub_ge {d : ℕ} (a : Fin d → ℂ) {R₁ R₂ 
   refine ⟨r, hr_Ioo, hr_avoid, fun w hw ↦ ?_⟩
   have hexp_lhs : Real.exp c = (L / (2 * Real.exp 1)) ^ d := by
     simp only [c]
-    rw [Real.exp_nat_mul, Real.exp_log (by positivity)]
+    rw [Real.exp_natCast_mul, Real.exp_log (by positivity)]
   have hexp_rhs : Real.exp (g r) = ∏ i : Fin d, |r - ‖a i‖| := by
     simp only [g]
     rw [Real.exp_sum]
@@ -448,12 +453,12 @@ theorem exists_radius_norm_ge_exp_neg_of_holomorphic {f : ℂ → ℂ} {R M δ :
   set I : Finset (Σ _ : ℂ, ℕ) := S.sigma fun u ↦ Finset.range (D₁ u).toNat
   have hI_card : I.card = d := by simp [I, d, Finset.card_sigma, Finset.card_range]
   let e : Fin d ≃ I := (I.equivFinOfCardEq hI_card).symm
-  let a : Fin d → ℂ := fun i ↦ (e i).1.1
+  let a : Fin d → ℂ := fun i ↦ (e i).val.1
   have hprod_expand : ∀ φ : ℂ → ℝ, ∏ i : Fin d, φ (a i) = ∏ u ∈ S, φ u ^ (D₁ u).toNat := by
     intro φ
     calc
-      ∏ i : Fin d, φ (a i) = ∏ x : I, φ x.1.1 :=
-        Fintype.prod_equiv e (fun i ↦ φ (a i)) (fun x ↦ φ x.1.1) fun _ ↦ rfl
+      ∏ i : Fin d, φ (a i) = ∏ x : I, φ x.val.1 :=
+        Fintype.prod_equiv e (fun i ↦ φ (a i)) (fun x ↦ φ x.val.1) fun _ ↦ rfl
       _ = ∏ x ∈ I, φ x.1 := Finset.prod_coe_sort I fun x ↦ φ x.1
       _ = ∏ u ∈ S, ∏ _k ∈ Finset.range (D₁ u).toNat, φ u := by
         simpa [I] using Finset.prod_sigma S (fun u ↦ Finset.range (D₁ u).toNat) (fun x ↦ φ x.1)

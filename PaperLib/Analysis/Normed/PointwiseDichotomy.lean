@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
 
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Nat.Nth
 import Mathlib.Data.Rat.Denumerable
 import Mathlib.Topology.Sequences
@@ -79,8 +80,8 @@ private lemma exists_pair_split {α ι : Type*} [Finite ι] {A B : ℕ → Set �
   -- index `n ∈ S` and an infinite tail `S' ⊆ S ∩ (n, ∞)` on which some `T j ∩ C` is convergent.
   have hstep_ex : ∀ (S : {S : Set ℕ // S ⊆ M ∧ S.Infinite}),
       ∃ (n : ℕ) (S' : {S : Set ℕ // S ⊆ M ∧ S.Infinite}) (j : ι) (c : Bool),
-        n ∈ S.1 ∧ (∀ m ∈ S'.1, n < m) ∧ S'.1 ⊆ S.1 ∧
-          IsPairConvOn A B (T j ∩ (if c then A n else B n)) S'.1 := by
+        n ∈ S.val ∧ (∀ m ∈ S'.val, n < m) ∧ S'.val ⊆ S.val ∧
+          IsPairConvOn A B (T j ∩ (if c then A n else B n)) S'.val := by
     intro ⟨S, hSM, hSinf⟩
     obtain ⟨n, hnS⟩ := hSinf.nonempty
     let S₁ : Set ℕ := S ∩ Set.Ioi n
@@ -103,12 +104,12 @@ private lemma exists_pair_split {α ι : Type*} [Finite ι] {A B : ℕ → Set �
   let nSeq : ℕ → ℕ := fun r ↦ (hstep_ex (Sseq r)).choose
   let jSeq : ℕ → ι := fun r ↦ (hstep_ex (Sseq r)).choose_spec.choose_spec.choose
   let cSeq : ℕ → Bool := fun r ↦ (hstep_ex (Sseq r)).choose_spec.choose_spec.choose_spec.choose
-  have hspec (r : ℕ) : nSeq r ∈ (Sseq r).1 ∧ (∀ m ∈ (Sseq (r + 1)).1, nSeq r < m) ∧
-      (Sseq (r + 1)).1 ⊆ (Sseq r).1 ∧
+  have hspec (r : ℕ) : nSeq r ∈ (Sseq r).val ∧ (∀ m ∈ (Sseq (r + 1)).val, nSeq r < m) ∧
+      (Sseq (r + 1)).val ⊆ (Sseq r).val ∧
       IsPairConvOn A B (T (jSeq r) ∩ (if cSeq r then A (nSeq r) else B (nSeq r)))
-        (Sseq (r + 1)).1 :=
+        (Sseq (r + 1)).val :=
     (hstep_ex (Sseq r)).choose_spec.choose_spec.choose_spec.choose_spec
-  have hS_anti : ∀ {r₁ r₂}, r₁ ≤ r₂ → (Sseq r₂).1 ⊆ (Sseq r₁).1 := by
+  have hS_anti : ∀ {r₁ r₂}, r₁ ≤ r₂ → (Sseq r₂).val ⊆ (Sseq r₁).val := by
     intro r₁ r₂ hle
     induction hle with
     | refl => exact Set.Subset.rfl
@@ -122,7 +123,7 @@ private lemma exists_pair_split {α ι : Type*} [Finite ι] {A B : ℕ → Set �
   let N : Set ℕ := nSeq '' I
   have hN_sub : N ⊆ M := by
     rintro _ ⟨r, -, rfl⟩
-    exact (Sseq r).2.1 (hspec r).1
+    exact (Sseq r).property.1 (hspec r).1
   have hN_inf : N.Infinite := (Set.infinite_coe_iff.mp hfib_inf).image hn_mono.injective.injOn
   refine hbad j₀ N hN_sub hN_inf fun x hxT ⟨hAinf, hBinf⟩ ↦ ?_
   have hCinf : {m ∈ N | x ∈ (if c₀ then A m else B m)}.Infinite := by
@@ -134,7 +135,7 @@ private lemma exists_pair_split {α ι : Type*} [Finite ι] {A B : ℕ → Set �
   have hx_in : x ∈ T (jSeq r₀) ∩ (if cSeq r₀ then A (nSeq r₀) else B (nSeq r₀)) := by
     rw [hr₀_eq.1, hr₀_eq.2]; exact ⟨hxT, hxm₀⟩
   have htail_sub : ∀ {P : ℕ → Prop}, {m ∈ N | P m}.Infinite →
-      {m ∈ (Sseq (r₀ + 1)).1 | P m}.Infinite := by
+      {m ∈ (Sseq (r₀ + 1)).val | P m}.Infinite := by
     intro P hPinf
     have hdiff : ({m ∈ N | P m} \ (nSeq '' Set.Iic r₀)).Infinite :=
       hPinf.sdiff ((Set.finite_le_nat r₀).image nSeq)
@@ -181,7 +182,7 @@ private noncomputable def PairTree.step {α : Type*} {A B : ℕ → Set α} {k :
     · refine Fin.lastCases (fun hlt ↦ (lt_irrefl _ hlt).elim) (fun a' _ ↦ ?_) a
       simpa [φ'] using t.idx_lt_tail n hnM a'
     · refine Fin.lastCases (fun hlt ↦ ?_) (fun a' hab' ↦ ?_) a
-      · have hb' : (b' : ℕ) < k := b'.2
+      · have hb' : (b' : ℕ) < k := b'.isLt
         have hlt' : k < (b' : ℕ) := hlt
         omega
       · simpa [φ'] using t.strictMono (Fin.castSucc_lt_castSucc_iff.mp hab')
@@ -248,7 +249,7 @@ private lemma exists_subseq_pairIndep_or_pairConv {α : Type*} (A B : ℕ → Se
       rwa [heq_φ (k + 2) k (by omega), heq_φ (k + 2) (k + 1) (by omega)] at hlt
     refine ⟨φ, hφ_mono, Or.inl fun I J hIJ ↦ ?_⟩
     let K : ℕ := (I ∪ J).sup id + 1
-    let ε : Fin K → Bool := fun i ↦ decide (i.1 ∈ I)
+    let ε : Fin K → Bool := fun i ↦ decide (i.val ∈ I)
     obtain ⟨x, hx⟩ := ((tree K).bad ε).nonempty (tree K).infinite_tail
     refine ⟨x, ?_, ?_⟩
     · simp only [Set.mem_iInter, Function.comp_apply]
@@ -270,9 +271,9 @@ private lemma exists_subseq_pairIndep_or_pairConv {α : Type*} (A B : ℕ → Se
     simp only [PairBadOn, not_forall, not_not] at hbad0
     obtain ⟨N, -, hNinf, hNconv⟩ := hbad0
     have : Infinite N := hNinf.to_subtype
-    let φ : ℕ → ℕ := fun k ↦ (Nat.Subtype.orderIsoOfNat N k).1
+    let φ : ℕ → ℕ := fun k ↦ (Nat.Subtype.orderIsoOfNat N k).val
     have hφ_mono : StrictMono φ := fun _ _ h ↦ (Nat.Subtype.orderIsoOfNat N).strictMono h
-    have hφ_mem (k : ℕ) : φ k ∈ N := (Nat.Subtype.orderIsoOfNat N k).2
+    have hφ_mem (k : ℕ) : φ k ∈ N := (Nat.Subtype.orderIsoOfNat N k).property
     refine ⟨φ, hφ_mono, Or.inr fun x ↦ ?_⟩
     have hnotboth := hNconv x trivial
     have hfin_to_ev : ∀ {C : ℕ → Set α}, ¬ {n ∈ N | x ∈ C n}.Infinite →
@@ -313,7 +314,7 @@ private noncomputable def diagSubseqRec
   | 0 => ⟨id, strictMono_id⟩
   | k + 1 =>
     let p := diagSubseqRec hstep k
-    ⟨p.1 ∘ (hstep k p.1 p.2).1, p.2.comp (hstep k p.1 p.2).2⟩
+    ⟨p.val ∘ (hstep k p.val p.property).val, p.property.comp (hstep k p.val p.property).property⟩
 
 private lemma exists_diag_subseq {P : ℕ → (ℕ → ℕ) → Prop}
     (hP_sub : ∀ k {φ ψ : ℕ → ℕ}, P k φ → StrictMono ψ → P k (φ ∘ ψ))
@@ -323,43 +324,44 @@ private lemma exists_diag_subseq {P : ℕ → (ℕ → ℕ) → Prop}
   let stepFn (k : ℕ) (φ : ℕ → ℕ) (hφ : StrictMono φ) : { ψ : ℕ → ℕ // StrictMono ψ } :=
     ⟨(hstep k φ hφ).choose, (hstep k φ hφ).choose_spec.1⟩
   let recPair := diagSubseqRec stepFn
-  have hrec (k : ℕ) : (recPair (k + 1)).1 =
-      (recPair k).1 ∘ (stepFn k (recPair k).1 (recPair k).2).1 := rfl
-  have hP_rec (k : ℕ) : P k (recPair (k + 1)).1 :=
-    (hstep k (recPair k).1 (recPair k).2).choose_spec.2
-  have hcomp (k d : ℕ) : ∃ g : ℕ → ℕ, StrictMono g ∧ (recPair (k + d)).1 = (recPair k).1 ∘ g := by
+  have hrec (k : ℕ) : (recPair (k + 1)).val =
+      (recPair k).val ∘ (stepFn k (recPair k).val (recPair k).property).val := rfl
+  have hP_rec (k : ℕ) : P k (recPair (k + 1)).val :=
+    (hstep k (recPair k).val (recPair k).property).choose_spec.2
+  have hcomp (k d : ℕ) : ∃ g : ℕ →
+    ℕ, StrictMono g ∧ (recPair (k + d)).val = (recPair k).val ∘ g := by
     induction d with
     | zero => exact ⟨id, strictMono_id, rfl⟩
     | succ d ih =>
       obtain ⟨g, hg, hgd⟩ := ih
-      let ψ := (stepFn (k + d) (recPair (k + d)).1 (recPair (k + d)).2).1
-      let hψ := (stepFn (k + d) (recPair (k + d)).1 (recPair (k + d)).2).2
+      let ψ := (stepFn (k + d) (recPair (k + d)).val (recPair (k + d)).property).val
+      let hψ := (stepFn (k + d) (recPair (k + d)).val (recPair (k + d)).property).property
       exact ⟨g ∘ ψ, hg.comp hψ, (hrec (k + d)).trans (congrArg (· ∘ ψ) hgd)⟩
-  let σ : ℕ → ℕ := fun k ↦ (recPair (k + 1)).1 k
+  let σ : ℕ → ℕ := fun k ↦ (recPair (k + 1)).val k
   have hσ_mono : StrictMono σ := strictMono_nat_of_lt_succ fun k ↦ by
-    change (recPair (k + 1)).1 k < (recPair (k + 2)).1 (k + 1)
+    change (recPair (k + 1)).val k < (recPair (k + 2)).val (k + 1)
     rw [hrec (k + 1), Function.comp_apply]
-    exact (recPair (k + 1)).2 (lt_of_lt_of_le (Nat.lt_succ_self k)
-      ((stepFn (k + 1) (recPair (k + 1)).1 (recPair (k + 1)).2).2.id_le (k + 1)))
+    exact (recPair (k + 1)).property (lt_of_lt_of_le (Nat.lt_succ_self k)
+      ((stepFn (k + 1) (recPair (k + 1)).val (recPair (k + 1)).property).property.id_le (k + 1)))
   refine ⟨σ, hσ_mono, fun k ↦ ?_⟩
-  have hmem (n : ℕ) : ∃ m : ℕ, σ (n + k) = (recPair (k + 1)).1 m := by
+  have hmem (n : ℕ) : ∃ m : ℕ, σ (n + k) = (recPair (k + 1)).val m := by
     obtain ⟨g, -, hgd⟩ := hcomp (k + 1) n
     refine ⟨g (n + k), ?_⟩
-    change (recPair (n + k + 1)).1 (n + k) = _
+    change (recPair (n + k + 1)).val (n + k) = _
     rw [show n + k + 1 = k + 1 + n by omega, hgd]
     rfl
   choose g hg using hmem
   have hg_mono : StrictMono g := strictMono_nat_of_lt_succ fun n ↦ by
     have hlt : σ (n + k) < σ (n + 1 + k) := hσ_mono (by omega)
     rw [hg n, hg (n + 1)] at hlt
-    exact (recPair (k + 1)).2.lt_iff_lt.1 hlt
-  exact hP_shift k σ ((funext hg : (fun n ↦ σ (n + k)) = (recPair (k + 1)).1 ∘ g) ▸
+    exact (recPair (k + 1)).property.lt_iff_lt.1 hlt
+  exact hP_shift k σ ((funext hg : (fun n ↦ σ (n + k)) = (recPair (k + 1)).val ∘ g) ▸
     hP_sub k (hP_rec k) hg_mono)
 
 private lemma not_pairConv_of_two_limits {α : Type*} {g : ℕ → α → ℝ} {x : α}
     {enum : ℕ → {p : ℚ × ℚ // p.1 < p.2}} (henum : Function.Surjective enum)
-    (hconv : ∀ j : ℕ, IsPairConv (fun n ↦ {y : α | g n y ≤ ((enum j).1.1 : ℝ)})
-      (fun n ↦ {y : α | ((enum j).1.2 : ℝ) ≤ g n y}))
+    (hconv : ∀ j : ℕ, IsPairConv (fun n ↦ {y : α | g n y ≤ ((enum j).val.1 : ℝ)})
+      (fun n ↦ {y : α | ((enum j).val.2 : ℝ) ≤ g n y}))
     {a b : ℝ} {φ₁ φ₂ : ℕ → ℕ} (hφ₁ : StrictMono φ₁) (hφ₂ : StrictMono φ₂)
     (hab : a < b) (hlim₁ : Tendsto (fun k ↦ g (φ₁ k) x) atTop (𝓝 a))
     (hlim₂ : Tendsto (fun k ↦ g (φ₂ k) x) atTop (𝓝 b)) : False := by
@@ -373,11 +375,11 @@ private lemma not_pairConv_of_two_limits {α : Type*} {g : ℕ → α → ℝ} {
     exact hk1 hk2
   rcases hconv j x with hA | hB
   · refine hnot_both hφ₁ hA ((hlim₁.eventually (Iio_mem_nhds hap)).mono fun k hk ↦ ?_)
-    change g (φ₁ k) x ≤ ((enum j).1.1 : ℝ)
+    change g (φ₁ k) x ≤ ((enum j).val.1 : ℝ)
     rw [hj]
     exact hk.le
   · refine hnot_both hφ₂ hB ((hlim₂.eventually (Ioi_mem_nhds hqb)).mono fun k hk ↦ ?_)
-    change ((enum j).1.2 : ℝ) ≤ g (φ₂ k) x
+    change ((enum j).val.2 : ℝ) ≤ g (φ₂ k) x
     rw [hj]
     exact hk.le
 
@@ -397,13 +399,14 @@ theorem exists_subseq_cauchySeq_or_pairIndependent
   let Q := {p : ℚ × ℚ // p.1 < p.2}
   have : Nonempty Q := ⟨⟨(0, 1), by norm_num⟩⟩
   obtain ⟨enum, henum⟩ := exists_surjective_nat Q
-  let A : ℕ → ℕ → Set α := fun j n ↦ {x : α | g n x ≤ ((enum j).1.1 : ℝ)}
-  let B : ℕ → ℕ → Set α := fun j n ↦ {x : α | ((enum j).1.2 : ℝ) ≤ g n x}
+  let A : ℕ → ℕ → Set α := fun j n ↦ {x : α | g n x ≤ ((enum j).val.1 : ℝ)}
+  let B : ℕ → ℕ → Set α := fun j n ↦ {x : α | ((enum j).val.2 : ℝ) ≤ g n x}
   -- Step 2: If any rational pair yields an independent subsequence, return the second branch;
   -- otherwise extract a diagonal subsequence `σ` pair-convergent for every rational pair.
   by_cases hInd : ∃ (j : ℕ) (ψ : ℕ → ℕ), StrictMono ψ ∧ IsPairIndep (A j ∘ ψ) (B j ∘ ψ)
   · obtain ⟨j, ψ, hψ, hind⟩ := hInd
-    exact Or.inr ⟨ψ, ((enum j).1.1 : ℝ), ((enum j).1.2 : ℝ), hψ, Rat.cast_lt.mpr (enum j).2, hind⟩
+    exact Or.inr ⟨ψ, ((enum j).val.1 : ℝ), ((enum j).val.2 : ℝ), hψ,
+      Rat.cast_lt.mpr (enum j).property, hind⟩
   · push Not at hInd
     have hstep : ∀ (j : ℕ) (φ : ℕ → ℕ), StrictMono φ →
         ∃ ψ : ℕ → ℕ, StrictMono ψ ∧ IsPairConv (A j ∘ (φ ∘ ψ)) (B j ∘ (φ ∘ ψ)) := by
@@ -436,8 +439,8 @@ theorem exists_subseq_cauchySeq_or_pairIndependent
       rw [dist_self] at hdist_lim
       have hε_le : ε ≤ 0 := ge_of_tendsto' hdist_lim (fun k ↦ hψ_ge (η₂ k))
       linarith
-    have hσ_conv' : ∀ j : ℕ, IsPairConv (fun k ↦ {y : α | g (σ k) y ≤ ((enum j).1.1 : ℝ)})
-        (fun k ↦ {y : α | ((enum j).1.2 : ℝ) ≤ g (σ k) y}) := hσ_conv
+    have hσ_conv' : ∀ j : ℕ, IsPairConv (fun k ↦ {y : α | g (σ k) y ≤ ((enum j).val.1 : ℝ)})
+        (fun k ↦ {y : α | ((enum j).val.2 : ℝ) ≤ g (σ k) y}) := hσ_conv
     rcases lt_or_gt_of_ne hL_ne with hlt | hgt
     · exact not_pairConv_of_two_limits henum hσ_conv' hη₁_mono (hψ_mono.comp hη₂_mono)
         hlt hη₁_lim hη₂_lim

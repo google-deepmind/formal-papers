@@ -19,14 +19,28 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.GraphFlattening
+import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
 import TauCeti.Analysis.Sobolev.LipschitzDomain.PartitionOfUnity
 import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.IntegrationByParts
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.LaplacianLeibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Real
+import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -54,6 +68,12 @@ is a finite-dimensional real inner product space, and let `1 ≤ p < ∞`. This 
   (`BoundedVariation.totalVariationOn_indicator_w1p_lipschitz_le`).
 * An explicit sharpness witness for the constant function `1` on the unit disc in `WithLp 2 (ℝ × ℝ)`
   (`BoundedVariation.exists_memBV_w1p_lipschitz_zero_extension_unitBall_witness`).
+
+## References
+
+* Vincenzo Amato, Andrea Gentile, Alba Lia Masiello, *Comparison results for solutions to
+  p-Laplace equations with Robin boundary conditions*, arXiv:2101.08099 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -239,8 +259,8 @@ private lemma divergenceCLM_shear_exists {φ : E → ℝ} (hφ : ContDiff ℝ �
     have harg : WithLp.toLp 2 (fderiv ℝ φ z.snd (bE i), bE i) =
         WithLp.toLp 2 ((0 : ℝ), bE i) + fderiv ℝ φ z.snd (bE i) • WithLp.toLp 2 ((1 : ℝ), 0) :=
       (WithLp.ext_iff 2).2 (by simp)
-    rw [harg, map_add, map_smul, WithLp.add_snd, WithLp.smul_snd, map_add, Finsupp.coe_add,
-      Pi.add_apply, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, prodBasis_repr_inr]
+    rw [harg, map_add, map_smul, WithLp.add_snd, WithLp.smul_snd, map_add, FunLike.coe_add,
+      Pi.add_apply, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, prodBasis_repr_inr]
   rw [h_inl]
   simp_rw [h_inr, Finset.sum_add_distrib]
   have hcancel : ∑ i : Fin (finrank ℝ E),
@@ -308,13 +328,13 @@ private lemma norm_integral_normalEpigraph_divergenceCLM_le_of_contDiff {φ : E 
         (by simp)
     have hcs_inl : HasCompactSupport (fun y ↦ b.repr (W y) (Sum.inl ())) :=
       W.hasCompactSupport.comp_left (g := fun y : WithLp 2 (ℝ × E) ↦ b.repr y (Sum.inl ()))
-        (by rw [map_zero, Finsupp.coe_zero, Pi.zero_apply])
+        (by rw [map_zero, FunLike.coe_zero, Pi.zero_apply])
     have hcd_inr (i : Fin (finrank ℝ E)) : ContDiff ℝ 1 (fun y ↦ b.repr (W y) (Sum.inr i)) :=
       ((LinearMap.toContinuousLinearMap (b.coord (Sum.inr i))).contDiff.comp W.contDiff).of_le
         (by simp)
     have hcs_inr (i : Fin (finrank ℝ E)) : HasCompactSupport (fun y ↦ b.repr (W y) (Sum.inr i)) :=
       W.hasCompactSupport.comp_left (g := fun y : WithLp 2 (ℝ × E) ↦ b.repr y (Sum.inr i))
-        (by rw [map_zero, Finsupp.coe_zero, Pi.zero_apply])
+        (by rw [map_zero, FunLike.coe_zero, Pi.zero_apply])
     rw [integral_congr_ae (ae_of_all _ fun z ↦ congrFun hsum z),
       integral_add (hcomp_int _ hcd_inl hcs_inl _)
         (integrable_finsetSum _ fun i _ ↦ hcomp_int _ (hcd_inr i) (hcs_inr i) _),
@@ -900,10 +920,9 @@ theorem norm_integral_value_mul_divergenceCLM_add_inner_gradient_le
       simp only [ContinuousLinearMap.mul_apply', h1, h2]
       rw [innerSL_apply_apply (𝕜 := ℝ), mul_comm, real_inner_comm]
     simp_rw [hL]
-    exact ((D.comp (W1p.valueL (p := p))) + (G.comp (W1p.gradientL (p := p)))).continuous.norm
+    exact ((D.comp (W1p.value (p := p))) + (G.comp (W1p.gradient (p := p)))).continuous.norm
       |>.congr fun w ↦ by
-        rw [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-          W1p.valueL_apply, W1p.gradientL_apply]
+        rw [add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
   have hσfin : IsFiniteMeasure σ := isFiniteMeasure_restrict.2
     (euclideanHausdorffMeasure_frontier_lt_top_of_lipschitz hΩ hb).ne
   obtain ⟨M, hM⟩ := V.hasCompactSupport.norm.exists_bound_of_continuous V.continuous.norm
@@ -974,75 +993,84 @@ theorem totalVariationOn_indicator_w1p_lipschitz_le (hp : p ≠ (∞ : ℝ≥0�
       (∫⁻ x in (Ω : Set (WithLp 2 (ℝ × E))), ‖W1p.gradient u x‖ₑ) +
         ∫⁻ x in frontier (Ω : Set (WithLp 2 (ℝ × E))),
           ‖W1p.frontierTrace hp hΩ hb u x‖ₑ ∂μHE[finrank ℝ E] := by
+  let val := W1p.value u
+  let grad := W1p.gradient u
+  let tr := W1p.frontierTrace hp hΩ hb u
   have hΩfin : IsFiniteMeasure ((volume : Measure (WithLp 2 (ℝ × E))).restrict (Ω : Set _)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   have hσfin : IsFiniteMeasure ((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))) :=
     isFiniteMeasure_restrict.2
       (euclideanHausdorffMeasure_frontier_lt_top_of_lipschitz hΩ hb).ne
-  have hgrad_int : Integrable (fun x ↦ ‖W1p.gradient u x‖)
+  have hgrad_int : Integrable (fun x ↦ ‖grad x‖)
       ((volume : Measure (WithLp 2 (ℝ × E))).restrict (Ω : Set _)) :=
-    ((Lp.memLp (W1p.gradient u)).integrable Fact.out).norm
-  have htr_int : Integrable (fun x ↦ |W1p.frontierTrace hp hΩ hb u x|)
+    ((Lp.memLp grad).integrable Fact.out).norm
+  have htr_int : Integrable (fun x ↦ |tr x|)
       ((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
         (frontier (Ω : Set (WithLp 2 (ℝ × E))))) :=
-    ((Lp.memLp (W1p.frontierTrace hp hΩ hb u)).integrable Fact.out).norm
+    ((Lp.memLp tr).integrable Fact.out).norm
   refine totalVariationOn_le_iff.2 fun V hV ↦ ?_
-  have hGG := norm_integral_value_mul_divergenceCLM_add_inner_gradient_le hp hΩ hb u V
-  have hbulk1 : Integrable (fun x ↦ W1p.value u x * divergenceCLM V x)
+  have hGG : ‖∫ x in (Ω : Set (WithLp 2 (ℝ × E))),
+        (val x * divergenceCLM V x + ⟪grad x, V x⟫_ℝ)‖ ≤
+      ∫ x in frontier (Ω : Set (WithLp 2 (ℝ × E))), |tr x| * ‖V x‖ ∂μHE[finrank ℝ E] :=
+    norm_integral_value_mul_divergenceCLM_add_inner_gradient_le hp hΩ hb u V
+  have hbulk1 : Integrable (fun x ↦ val x * divergenceCLM V x)
       ((volume : Measure (WithLp 2 (ℝ × E))).restrict (Ω : Set _)) := by
     obtain ⟨M, hM⟩ := (divergenceCLM V).hasCompactSupport.exists_bound_of_continuous
       (divergenceCLM V).continuous
-    simpa only [mul_comm] using ((Lp.memLp (W1p.value u)).integrable Fact.out).bdd_mul
-      (divergenceCLM V).continuous.aestronglyMeasurable (Eventually.of_forall hM)
-  have hbulk2 : Integrable (fun x ↦ ⟪W1p.gradient u x, V x⟫_ℝ)
+    exact (((Lp.memLp val).integrable Fact.out).bdd_mul
+      (divergenceCLM V).continuous.aestronglyMeasurable
+      (Eventually.of_forall hM)).congr (Eventually.of_forall fun _ ↦ mul_comm _ _)
+  have hbulk2 : Integrable (fun x ↦ ⟪grad x, V x⟫_ℝ)
       ((volume : Measure (WithLp 2 (ℝ × E))).restrict (Ω : Set _)) :=
     hgrad_int.mono' ((Lp.aestronglyMeasurable _).inner V.continuous.aestronglyMeasurable)
       (Eventually.of_forall fun x ↦ by
         rw [Real.norm_eq_abs]
         exact (abs_real_inner_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (hV x)))
-  have hpair : ∫ x, divergenceCLM V x * (Ω : Set _).indicator (W1p.value u) x =
-      ∫ x in (Ω : Set _), W1p.value u x * divergenceCLM V x := by
+  have hpair : ∫ x, divergenceCLM V x * (Ω : Set _).indicator val x =
+      ∫ x in (Ω : Set _), val x * divergenceCLM V x := by
     rw [← integral_indicator Ω.isOpen.measurableSet]
-    exact integral_congr_ae (ae_of_all _ fun x ↦ by
-      by_cases hx : x ∈ (Ω : Set _) <;> simp [hx, mul_comm])
-  have hnorm_inner : ‖∫ x in (Ω : Set _), ⟪W1p.gradient u x, V x⟫_ℝ‖ ≤
-      ∫ x in (Ω : Set _), ‖W1p.gradient u x‖ := by
+    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+    dsimp only
+    by_cases hx : x ∈ (Ω : Set _)
+    · rw [Set.indicator_of_mem hx, Set.indicator_of_mem hx, mul_comm]
+    · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx, mul_zero]
+  have hnorm_inner : ‖∫ x in (Ω : Set _), ⟪grad x, V x⟫_ℝ‖ ≤
+      ∫ x in (Ω : Set _), ‖grad x‖ := by
     refine (norm_integral_le_integral_norm _).trans (integral_mono hbulk2.norm hgrad_int fun x ↦ ?_)
     rw [Real.norm_eq_abs]
     exact (abs_real_inner_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) (hV x))
   have hnorm_tr : ∫ x in frontier (Ω : Set _),
-        |W1p.frontierTrace hp hΩ hb u x| * ‖V x‖ ∂μHE[finrank ℝ E] ≤
-      ∫ x in frontier (Ω : Set _), |W1p.frontierTrace hp hΩ hb u x| ∂μHE[finrank ℝ E] :=
+        |tr x| * ‖V x‖ ∂μHE[finrank ℝ E] ≤
+      ∫ x in frontier (Ω : Set _), |tr x| ∂μHE[finrank ℝ E] :=
     integral_mono (htr_int.mono'
       (htr_int.aestronglyMeasurable.mul V.continuous.norm.aestronglyMeasurable)
       (Eventually.of_forall fun x ↦ by
         rw [Real.norm_eq_abs, abs_mul, abs_abs, abs_norm]
         exact mul_le_of_le_one_right (abs_nonneg _) (hV x)))
       htr_int fun x ↦ mul_le_of_le_one_right (abs_nonneg _) (hV x)
-  have hreal_le : ∫ x, divergenceCLM V x * (Ω : Set _).indicator (W1p.value u) x ≤
-      (∫ x in (Ω : Set _), ‖W1p.gradient u x‖) +
-        ∫ x in frontier (Ω : Set _), |W1p.frontierTrace hp hΩ hb u x| ∂μHE[finrank ℝ E] := by
+  have hreal_le : ∫ x, divergenceCLM V x * (Ω : Set _).indicator val x ≤
+      (∫ x in (Ω : Set _), ‖grad x‖) +
+        ∫ x in frontier (Ω : Set _), |tr x| ∂μHE[finrank ℝ E] := by
     rw [hpair]
-    have h1 := norm_le_norm_add_norm_sub' (∫ x in (Ω : Set _), W1p.value u x * divergenceCLM V x)
-      (-(∫ x in (Ω : Set _), ⟪W1p.gradient u x, V x⟫_ℝ))
-    have h2 : ∫ x in (Ω : Set _), W1p.value u x * divergenceCLM V x ≤
-        ‖∫ x in (Ω : Set _), W1p.value u x * divergenceCLM V x‖ := Real.le_norm_self _
-    have hsub : (∫ x in (Ω : Set _), W1p.value u x * divergenceCLM V x) -
-        (-(∫ x in (Ω : Set _), ⟪W1p.gradient u x, V x⟫_ℝ)) =
-        ∫ x in (Ω : Set _), (W1p.value u x * divergenceCLM V x + ⟪W1p.gradient u x, V x⟫_ℝ) := by
+    have h1 := norm_le_norm_add_norm_sub' (∫ x in (Ω : Set _), val x * divergenceCLM V x)
+      (-(∫ x in (Ω : Set _), ⟪grad x, V x⟫_ℝ))
+    have h2 : ∫ x in (Ω : Set _), val x * divergenceCLM V x ≤
+        ‖∫ x in (Ω : Set _), val x * divergenceCLM V x‖ := Real.le_norm_self _
+    have hsub : (∫ x in (Ω : Set _), val x * divergenceCLM V x) -
+        (-(∫ x in (Ω : Set _), ⟪grad x, V x⟫_ℝ)) =
+        ∫ x in (Ω : Set _), (val x * divergenceCLM V x + ⟪grad x, V x⟫_ℝ) := by
       rw [sub_neg_eq_add, integral_add hbulk1 hbulk2]
     rw [hsub, norm_neg] at h1
     linarith [hGG]
   refine (ENNReal.ofReal_le_ofReal hreal_le).trans_eq ?_
-  have hL2 : ENNReal.ofReal (∫ x in frontier (Ω : Set _),
-        |W1p.frontierTrace hp hΩ hb u x| ∂μHE[finrank ℝ E]) =
-      ∫⁻ x in frontier (Ω : Set _), ‖W1p.frontierTrace hp hΩ hb u x‖ₑ ∂μHE[finrank ℝ E] := by
+  have hL2 : ENNReal.ofReal (∫ x in frontier (Ω : Set _), |tr x| ∂μHE[finrank ℝ E]) =
+      ∫⁻ x in frontier (Ω : Set _), ‖tr x‖ₑ ∂μHE[finrank ℝ E] := by
     simpa only [Real.norm_eq_abs] using ofReal_integral_norm_eq_lintegral_eNorm
-      ((Lp.memLp (W1p.frontierTrace hp hΩ hb u)).integrable Fact.out)
+      ((Lp.memLp tr).integrable Fact.out)
   rw [ENNReal.ofReal_add (integral_nonneg fun _ ↦ norm_nonneg _)
       (integral_nonneg fun _ ↦ abs_nonneg _),
-    ofReal_integral_norm_eq_lintegral_eNorm ((Lp.memLp (W1p.gradient u)).integrable Fact.out), hL2]
+    ofReal_integral_norm_eq_lintegral_eNorm ((Lp.memLp grad).integrable Fact.out), hL2]
 
 /-- **BV zero-extension theorem for `W^{1,p}(Ω)`.** Extending `u ∈ W^{1,p}(Ω)` by zero outside a
 bounded Lipschitz domain `Ω` yields a function in `BV(ℝ × E)`. -/

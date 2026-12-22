@@ -54,6 +54,11 @@ Karamzadeh and Keshtkar:
 - `TopologicalSpace.IsFixedIdeal`, `TopologicalSpace.IsCRealcompact`,
   `TopologicalSpace.IsCRealcompact.of_homeomorph`,
   `TopologicalSpace.isCRealcompact_nat`: $c$-realcompact topological spaces and witnesses.
+
+## References
+
+* Sudip Kumar Acharyya, Rakesh Bharati, Atasi Deb Ray, *Intrinsic characterizations of
+  $C$-realcompact spaces*, arXiv:2007.05210 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -160,7 +165,7 @@ theorem countableRange_isUnit_iff_zeroSet_eq_empty (f : countableRangeSubring X)
       exact this
     let finv : C(X, ℝ) := ⟨fun x ↦ ((f : C(X, ℝ)) x)⁻¹, (f : C(X, ℝ)).continuous.inv₀ hne⟩
     have hcnt : finv ∈ countableRangeSubring X := by
-      refine (f.2.image Inv.inv).mono ?_
+      refine (f.property.image Inv.inv).mono ?_
       rintro _ ⟨x, rfl⟩
       exact ⟨(f : C(X, ℝ)) x, ⟨x, rfl⟩, rfl⟩
     refine ⟨⟨f, ⟨finv, hcnt⟩, ?_, ?_⟩, rfl⟩
@@ -181,7 +186,7 @@ theorem countableRange_isZIdeal_of_isMaximal {M : Ideal (countableRangeSubring X
     (hM : M.IsMaximal) {f g : countableRangeSubring X} (hg : g ∈ M)
     (hsub : (g : C(X, ℝ)).zeroSet ⊆ (f : C(X, ℝ)).zeroSet) : f ∈ M := by
   by_contra hf
-  have htop : M ⊔ Ideal.span {f} = ⊤ := hM.1.2 (M ⊔ Ideal.span {f})
+  have htop : M ⊔ Ideal.span {f} = ⊤ := hM.out.2 (M ⊔ Ideal.span {f})
     (lt_of_le_of_ne le_sup_left fun h ↦ hf (h ▸ Ideal.mem_sup_right (Ideal.subset_span rfl)))
   rw [Ideal.eq_top_iff_one, Submodule.mem_sup] at htop
   obtain ⟨m, hm, s, hs, hms⟩ := htop
@@ -201,7 +206,7 @@ theorem countableRange_isZIdeal_of_isMaximal {M : Ideal (countableRangeSubring X
 /-- Pointwise positive part $f^+ = \max(f, 0)$ in $C_c(X)$. -/
 def posPartCountableRange (f : countableRangeSubring X) : countableRangeSubring X :=
   ⟨⟨fun x ↦ max ((f : C(X, ℝ)) x) 0, (f : C(X, ℝ)).continuous.max continuous_const⟩, by
-    refine (f.2.image (fun r : ℝ ↦ max r 0)).mono ?_
+    refine (f.property.image (fun r : ℝ ↦ max r 0)).mono ?_
     rintro _ ⟨x, rfl⟩
     exact ⟨(f : C(X, ℝ)) x, ⟨x, rfl⟩, rfl⟩⟩
 
@@ -224,7 +229,7 @@ theorem coe_negPartCountableRange_apply (f : countableRangeSubring X) (x : X) :
 theorem posPart_sub_negPart (f : countableRangeSubring X) :
     posPartCountableRange f - negPartCountableRange f = f := by
   ext x
-  simp only [AddSubgroupClass.coe_sub, ContinuousMap.sub_apply,
+  simp only [AddSubgroupClass.coe_sub, sub_apply,
     coe_posPartCountableRange_apply, coe_negPartCountableRange_apply]
   rcases le_total ((f : C(X, ℝ)) x) 0 with h | h
   · simp [max_eq_right h, max_eq_left (neg_nonneg.mpr h)]
@@ -233,8 +238,8 @@ theorem posPart_sub_negPart (f : countableRangeSubring X) :
 theorem posPart_mul_negPart (f : countableRangeSubring X) :
     posPartCountableRange f * negPartCountableRange f = 0 := by
   ext x
-  simp only [Subring.coe_mul, ContinuousMap.mul_apply, ZeroMemClass.coe_zero,
-    ContinuousMap.zero_apply, coe_posPartCountableRange_apply, coe_negPartCountableRange_apply]
+  simp only [Subring.coe_mul, mul_apply, ZeroMemClass.coe_zero,
+    zero_apply, coe_posPartCountableRange_apply, coe_negPartCountableRange_apply]
   rcases le_total ((f : C(X, ℝ)) x) 0 with h | h
   · simp [max_eq_right h]
   · simp [max_eq_right (neg_nonpos.mpr h)]
@@ -304,7 +309,7 @@ theorem exists_isClopen_sep_zeroSet_of_disjoint {f₁ f₂ : countableRangeSubri
   have hex : ∃ r ∈ Set.Ioo (0 : ℝ) 1, r ∉ Set.range (u : C(X, ℝ)) := by
     by_contra hall
     push Not at hall
-    exact huncnt (u.2.mono hall)
+    exact huncnt (u.property.mono hall)
   obtain ⟨r, ⟨hr0, hr1⟩, hrnot⟩ := hex
   let D : Set X := (u : C(X, ℝ)) ⁻¹' Set.Iio r
   have hDeq : D = (u : C(X, ℝ)) ⁻¹' Set.Iic r := by
@@ -318,8 +323,8 @@ theorem exists_isClopen_sep_zeroSet_of_disjoint {f₁ f₂ : countableRangeSubri
   have hu_denom : ∀ x : X, (u : C(X, ℝ)) x * (denom : C(X, ℝ)) x = ((f₁ : C(X, ℝ)) x) ^ 2 := by
     intro x
     have h1 := congrArg (fun g : countableRangeSubring X ↦ (g : C(X, ℝ)) x) uinv.inv_mul
-    simp only [Subring.coe_mul, OneMemClass.coe_one, ContinuousMap.mul_apply,
-      ContinuousMap.one_apply] at h1
+    simp only [Subring.coe_mul, OneMemClass.coe_one, mul_apply,
+      one_apply] at h1
     change ((f₁ : C(X, ℝ)) x * (f₁ : C(X, ℝ)) x) * (↑(uinv⁻¹) : C(X, ℝ)) x *
       (denom : C(X, ℝ)) x = ((f₁ : C(X, ℝ)) x) ^ 2
     calc ((f₁ : C(X, ℝ)) x * (f₁ : C(X, ℝ)) x) * (↑(uinv⁻¹) : C(X, ℝ)) x * (denom : C(X, ℝ)) x
@@ -431,7 +436,7 @@ theorem quotientNonneg_antisymm {M : Ideal (countableRangeSubring X)} (hM : M.Is
     have ha := hnn₁ x hx₁
     have hb := hnn₂ x hx₂
     change (f : C(X, ℝ)) x = 0
-    simp only [NegMemClass.coe_neg, ContinuousMap.neg_apply] at hb
+    simp only [NegMemClass.coe_neg, neg_apply] at hb
     linarith
   exact Ideal.Quotient.eq_zero_iff_mem.mpr hfM
 
@@ -635,7 +640,7 @@ theorem isRealMaximalIdeal_iff_not_exists_infinitelyLarge
       let s : countableRangeSubring X :=
         ⟨⟨fun x ↦ Real.sqrt (max ((f : C(X, ℝ)) x) 0),
           ((f : C(X, ℝ)).continuous.max continuous_const).sqrt⟩, by
-          refine (f.2.image (fun r : ℝ ↦ Real.sqrt (max r 0))).mono ?_
+          refine (f.property.image (fun r : ℝ ↦ Real.sqrt (max r 0))).mono ?_
           rintro _ ⟨x, rfl⟩
           exact ⟨(f : C(X, ℝ)) x, ⟨x, rfl⟩, rfl⟩⟩
       have heq : Ideal.Quotient.mk M f = Ideal.Quotient.mk M (s * s) := by
@@ -830,8 +835,8 @@ def banaschewskiMaximalIdeal (p : Banaschewski X) : Ideal (countableRangeSubring
     let f₂ : countableRangeSubring X := g * g + eCc
     have hz₁ : (f₁ : C(X, ℝ)).zeroSet = (f : C(X, ℝ)).zeroSet ∩ C := by
       ext x
-      simp only [mem_zeroSet_iff, Subring.coe_add, Subring.coe_mul, ContinuousMap.add_apply,
-        ContinuousMap.mul_apply, coe_clopenIndicatorCountableRange_apply, eCc, f₁,
+      simp only [mem_zeroSet_iff, Subring.coe_add, Subring.coe_mul, add_apply,
+        mul_apply, coe_clopenIndicatorCountableRange_apply, eCc, f₁,
         Set.mem_inter_iff, C, Set.mem_preimage]
       by_cases hxW : banaschewskiUnit X x ∈ W
       · simp [hxW]
@@ -840,8 +845,8 @@ def banaschewskiMaximalIdeal (p : Banaschewski X) : Ideal (countableRangeSubring
         linarith
     have hz₂ : (f₂ : C(X, ℝ)).zeroSet = (g : C(X, ℝ)).zeroSet ∩ C := by
       ext x
-      simp only [mem_zeroSet_iff, Subring.coe_add, Subring.coe_mul, ContinuousMap.add_apply,
-        ContinuousMap.mul_apply, coe_clopenIndicatorCountableRange_apply, eCc, f₂,
+      simp only [mem_zeroSet_iff, Subring.coe_add, Subring.coe_mul, add_apply,
+        mul_apply, coe_clopenIndicatorCountableRange_apply, eCc, f₂,
         Set.mem_inter_iff, C, Set.mem_preimage]
       by_cases hxW : banaschewskiUnit X x ∈ W
       · simp [hxW]
@@ -918,7 +923,7 @@ theorem banaschewskiMaximalIdeal_isMaximal (p : Banaschewski X) :
     have hu_z : (u : C(X, ℝ)).zeroSet = ∅ := by
       ext x
       simp only [mem_zeroSet_iff, Set.mem_empty_iff_false, iff_false, Subring.coe_add,
-        Subring.coe_mul, ContinuousMap.add_apply, ContinuousMap.mul_apply,
+        Subring.coe_mul, add_apply, mul_apply,
         coe_clopenIndicatorCountableRange_apply, eCc, u]
       by_cases hxW : banaschewskiUnit X x ∈ W
       · have hxCc : x ∉ Cᶜ := by simp [C, hxW]
@@ -964,7 +969,7 @@ theorem existsUnique_banaschewskiMaximalIdeal_eq {M : Ideal (countableRangeSubri
         (by
           simp only [Finset.coe_image]
           rintro _ ⟨a, _, rfl⟩
-          exact a.2)
+          exact a.property)
       refine ⟨p, Set.mem_univ p, Set.mem_iInter₂.mpr
         fun (a : {f : countableRangeSubring X // f ∈ M}) ha ↦ ?_⟩
       exact Set.mem_iInter₂.mp hp (a : countableRangeSubring X) (Finset.mem_image_of_mem _ ha)
@@ -1112,7 +1117,7 @@ theorem isRealMaximalIdeal_banaschewskiMaximalIdeal_tfae (p : Banaschewski X) :
       have hsub : Set.Ioo (0 : ℝ) 1 ⊆ (fun y : ℝ ↦ y - (n : ℝ)) '' Set.range (h : C(X, ℝ)) := by
         intro t ht
         refine ⟨t + (n : ℝ), hall (t + (n : ℝ)) ⟨by linarith [ht.1], by linarith [ht.2]⟩, by ring⟩
-      have hcnt : (Set.Ioo (0 : ℝ) 1).Countable := (h.2.image _).mono hsub
+      have hcnt : (Set.Ioo (0 : ℝ) 1).Countable := (h.property.image _).mono hsub
       let φ : ℝ → ℝ := fun y ↦ 1 / 2 + y / (2 * (1 + |y|))
       have hφ_mem : ∀ y : ℝ, φ y ∈ Set.Ioo (0 : ℝ) 1 := by
         intro y
@@ -1283,11 +1288,11 @@ theorem IsCRealcompact.of_homeomorph {X Y : Type*} [TopologicalSpace X] [Topolog
   let eSymmMap : C(Y, X) := ⟨e.symm, e.symm.continuous⟩
   let φ : ContinuousMap.countableRangeSubring Y ≃+* ContinuousMap.countableRangeSubring X :=
     { toFun := fun g ↦ ⟨(g : C(Y, ℝ)).comp eMap, by
-        refine g.2.mono ?_
+        refine g.property.mono ?_
         rintro _ ⟨x, rfl⟩
         exact ⟨e x, rfl⟩⟩
       invFun := fun f ↦ ⟨(f : C(X, ℝ)).comp eSymmMap, by
-        refine f.2.mono ?_
+        refine f.property.mono ?_
         rintro _ ⟨y, rfl⟩
         exact ⟨e.symm y, rfl⟩⟩
       left_inv := fun g ↦ by ext y; simp [eMap, eSymmMap]

@@ -58,6 +58,11 @@ Specifically:
 - `CStarAlgebra.matrixFin2Real_simple_witness`
 - `CStarAlgebra.matrixFin2Complex_simple_witness`
 - `CStarAlgebra.matrixFin2Quaternion_simple_witness`
+
+## References
+
+* Bojan Kuzma, Sushil Singla, *Non-linear classification of finite-dimensional simple
+  C^*-algebras*, arXiv:2407.21582 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,53 +207,53 @@ noncomputable def RealCStarAlgebra.cornerRealCStarAlgebra {A : Type*} [RealCStar
     rw [hset]
     exact (isClosed_eq (continuous_const.mul continuous_id) continuous_id).inter
       (isClosed_eq (continuous_id.mul continuous_const) continuous_id)
-  let hstar_mem : ∀ x : he.Corner, star x.1 ∈ Subsemigroup.corner p := fun x ↦ by
+  let hstar_mem : ∀ x : he.Corner, star x.val ∈ Subsemigroup.corner p := fun x ↦ by
     rw [Subsemigroup.mem_corner_iff he]
-    have hx := (Subsemigroup.mem_corner_iff he).mp x.2
+    have hx := (Subsemigroup.mem_corner_iff he).mp x.property
     refine ⟨?_, ?_⟩
-    · calc p * star x.1 = star p * star x.1 := by rw [hp.isSelfAdjoint.star_eq]
-        _ = star (x.1 * p) := (star_mul x.1 p).symm
-        _ = star x.1 := by rw [hx.2]
-    · calc star x.1 * p = star x.1 * star p := by rw [hp.isSelfAdjoint.star_eq]
-        _ = star (p * x.1) := (star_mul p x.1).symm
-        _ = star x.1 := by rw [hx.1]
+    · calc p * star x.val = star p * star x.val := by rw [hp.isSelfAdjoint.star_eq]
+        _ = star (x.val * p) := (star_mul x.val p).symm
+        _ = star x.val := by rw [hx.2]
+    · calc star x.val * p = star x.val * star p := by rw [hp.isSelfAdjoint.star_eq]
+        _ = star (p * x.val) := (star_mul p x.val).symm
+        _ = star x.val := by rw [hx.1]
   let hNR : NormedRing he.Corner :=
     { (inferInstance : Ring he.Corner) with
-      norm := fun x ↦ ‖x.1‖
-      dist := fun x y ↦ dist x.1 y.1
-      dist_self := fun x ↦ dist_self x.1
-      dist_comm := fun x y ↦ dist_comm x.1 y.1
-      dist_triangle := fun x y z ↦ dist_triangle x.1 y.1 z.1
-      edist_dist := fun x y ↦ edist_dist x.1 y.1
+      norm := fun x ↦ ‖x.val‖
+      dist := fun x y ↦ dist x.val y.val
+      dist_self := fun x ↦ dist_self x.val
+      dist_comm := fun x y ↦ dist_comm x.val y.val
+      dist_triangle := fun x y z ↦ dist_triangle x.val y.val z.val
+      edist_dist := fun x y ↦ edist_dist x.val y.val
       eq_of_dist_eq_zero := fun h ↦ Subtype.ext (eq_of_dist_eq_zero h)
       dist_eq := fun x y ↦ by
         rw [dist_comm, dist_eq_norm, sub_eq_add_neg, add_comm]
         rfl
-      norm_mul_le := fun x y ↦ norm_mul_le x.1 y.1 }
+      norm_mul_le := fun x y ↦ norm_mul_le x.val y.val }
   let hSR : StarRing he.Corner :=
-    { star := fun x ↦ ⟨star x.1, hstar_mem x⟩
-      star_involutive := fun x ↦ Subtype.ext (star_star x.1)
-      star_mul := fun x y ↦ Subtype.ext (star_mul x.1 y.1)
-      star_add := fun x y ↦ Subtype.ext (star_add x.1 y.1) }
+    { star := fun x ↦ ⟨star x.val, hstar_mem x⟩
+      star_involutive := fun x ↦ Subtype.ext (star_star x.val)
+      star_mul := fun x y ↦ Subtype.ext (star_mul x.val y.val)
+      star_add := fun x y ↦ Subtype.ext (star_add x.val y.val) }
   let hCS : CompleteSpace he.Corner := by
     refine Metric.complete_of_cauchySeq_tendsto fun u hu ↦ ?_
-    have huA : CauchySeq (fun n ↦ (u n).1) := by
+    have huA : CauchySeq (fun n ↦ (u n).val) := by
       rw [Metric.cauchySeq_iff] at hu ⊢
       exact hu
     obtain ⟨a, ha⟩ := cauchySeq_tendsto_of_complete huA
     have ha_mem : a ∈ Subsemigroup.corner p :=
-      hclosed.mem_of_tendsto ha (Filter.Eventually.of_forall fun n ↦ (u n).2)
+      hclosed.mem_of_tendsto ha (Filter.Eventually.of_forall fun n ↦ (u n).property)
     let lim : he.Corner := ⟨a, ha_mem⟩
     refine ⟨lim, ?_⟩
     rw [Metric.tendsto_atTop] at ha ⊢
     exact ha
   let hCSR : CStarRing he.Corner :=
-    { norm_mul_self_le := fun x ↦ (CStarRing.norm_star_mul_self (x := x.1)).symm.le }
+    { norm_mul_self_le := fun x ↦ (CStarRing.norm_star_mul_self (x := x.val)).symm.le }
   let hNA : NormedAlgebra ℝ he.Corner :=
     { (inferInstance : Algebra ℝ he.Corner) with
-      norm_smul_le := fun r x ↦ norm_smul_le r x.1 }
+      norm_smul_le := fun r x ↦ norm_smul_le r x.val }
   let hSM : StarModule ℝ he.Corner :=
-    { star_smul := fun r x ↦ Subtype.ext (star_smul r x.1) }
+    { star_smul := fun r x ↦ Subtype.ext (star_smul r x.val) }
   { toNormedRing := hNR
     toStarRing := hSR
     toCompleteSpace := hCS
@@ -256,7 +261,7 @@ noncomputable def RealCStarAlgebra.cornerRealCStarAlgebra {A : Type*} [RealCStar
     toNormedAlgebra := hNA
     toStarModule := hSM
     norm_sq_le_norm_star_mul_self_add := fun a b ↦
-      RealCStarAlgebra.norm_sq_le_norm_star_mul_self_add a.1 b.1 }
+      RealCStarAlgebra.norm_sq_le_norm_star_mul_self_add a.val b.val }
 
 private lemma star_mul_self_ne_zero {A : Type*} [RealCStarAlgebra A] {a : A} (ha : a ≠ 0) :
     star a * a ≠ 0 := by
@@ -356,27 +361,30 @@ theorem RealCStarAlgebra.exists_nonzero_starProjection_division_corner
   have : Nontrivial hp.isIdempotentElem.Corner :=
     ⟨⟨1, 0, fun h ↦ hp0 (congrArg Subtype.val h)⟩⟩
   refine ⟨p, hp, hp0, forall_isUnit_of_left_inv fun y hy ↦ ?_⟩
-  have hy0 : y.1 ≠ 0 := fun h0 ↦ hy (Subtype.ext h0)
-  have hyL : y.1 ∈ L := by
-    have hyp : y.1 * p = y.1 := ((Subsemigroup.mem_corner_iff hp.isIdempotentElem).mp y.2).2
+  have hy0 : y.val ≠ 0 := fun h0 ↦ hy (Subtype.ext h0)
+  have hyL : y.val ∈ L := by
+    have hyp : y.val * p = y.val :=
+      ((Subsemigroup.mem_corner_iff hp.isIdempotentElem).mp y.property).2
     rw [← hyp]
-    exact L.mul_mem_left y.1 hpL
-  let Iy : Ideal A := Submodule.span A {y.1}
+    exact L.mul_mem_left y.val hpL
+  let Iy : Ideal A := Submodule.span A {y.val}
   have hIyL : Iy ≤ L := Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hyL)
   have hIy_ne : Iy ≠ ⊥ := fun h0 ↦ hy0 <| by
-    have hmem : y.1 ∈ Iy := Submodule.subset_span (Set.mem_singleton y.1)
+    have hmem : y.val ∈ Iy := Submodule.subset_span (Set.mem_singleton y.val)
     rw [h0] at hmem
     exact hmem
   have hIy_eq : Iy = L := (hL_atom Iy hIyL).resolve_left hIy_ne
   have hpIy : p ∈ Iy := hIy_eq ▸ hpL
   obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp hpIy
-  change r * y.1 = p at hr
+  change r * y.val = p at hr
   refine ⟨hp.isIdempotentElem.compress r, Subtype.ext ?_⟩
-  have hpy : p * y.1 = y.1 := ((Subsemigroup.mem_corner_iff hp.isIdempotentElem).mp y.2).1
-  calc (hp.isIdempotentElem.compress r * y).1
-      = (p * r * p) * y.1 := by rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress]
-    _ = p * (r * (p * y.1)) := by simp only [mul_assoc]
-    _ = p * (r * y.1) := by rw [hpy]
+  have hpy : p * y.val = y.val :=
+    ((Subsemigroup.mem_corner_iff hp.isIdempotentElem).mp y.property).1
+  calc (hp.isIdempotentElem.compress r * y).val
+      = (p * r * p) * y.val := by
+        rw [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress]
+    _ = p * (r * (p * y.val)) := by simp only [mul_assoc]
+    _ = p * (r * y.val) := by rw [hpy]
     _ = p * p := by rw [hr]
     _ = p := hp.isIdempotentElem.eq
 
@@ -539,33 +547,33 @@ private lemma exists_complete_orthogonal_division_aux :
         Nat.lt_succ_iff.mp (lt_of_lt_of_le (finrank_corner_one_sub_lt hp₀ hp₀_ne) hd)
       obtain ⟨m, r, hr, hr_ne, hr_orth, hr_sum, hr_div⟩ :=
         exists_complete_orthogonal_division_aux d hq.isIdempotentElem.Corner hlt
-      let p : Fin (m + 1) → A := Fin.cons p₀ (fun j ↦ (r j).1)
+      let p : Fin (m + 1) → A := Fin.cons p₀ (fun j ↦ (r j).val)
       have hp : ∀ i, IsStarProjection (p i) := fun i ↦
         Fin.cases hp₀ (fun j ↦ ⟨congrArg Subtype.val (hr j).isIdempotentElem.eq,
           congrArg Subtype.val (hr j).isSelfAdjoint.star_eq⟩) i
       have hp_ne : ∀ i, p i ≠ 0 := fun i ↦
         Fin.cases hp₀_ne (fun j h0 ↦ hr_ne j (Subtype.ext h0)) i
-      have hqp : ∀ j : Fin m, q * (r j).1 = (r j).1 ∧ (r j).1 * q = (r j).1 := fun j ↦
-        (Subsemigroup.mem_corner_iff hq.isIdempotentElem).mp (r j).2
+      have hqp : ∀ j : Fin m, q * (r j).val = (r j).val ∧ (r j).val * q = (r j).val := fun j ↦
+        (Subsemigroup.mem_corner_iff hq.isIdempotentElem).mp (r j).property
       have hp_orth : ∀ i j, i ≠ j → p i * p j = 0 := fun i j hij ↦ by
         rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨i', rfl⟩ <;>
           rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨j', rfl⟩
         · exact absurd rfl hij
         · simp only [p, Fin.cons_zero, Fin.cons_succ]
-          calc p₀ * (r j').1 = p₀ * (q * (r j').1) := by rw [(hqp j').1]
-            _ = (p₀ * (1 - p₀)) * (r j').1 := by rw [← mul_assoc]
+          calc p₀ * (r j').val = p₀ * (q * (r j').val) := by rw [(hqp j').1]
+            _ = (p₀ * (1 - p₀)) * (r j').val := by rw [← mul_assoc]
             _ = 0 := by rw [hp₀.mul_one_sub_self, zero_mul]
         · simp only [p, Fin.cons_zero, Fin.cons_succ]
-          calc (r i').1 * p₀ = ((r i').1 * q) * p₀ := by rw [(hqp i').2]
-            _ = (r i').1 * ((1 - p₀) * p₀) := by rw [mul_assoc]
+          calc (r i').val * p₀ = ((r i').val * q) * p₀ := by rw [(hqp i').2]
+            _ = (r i').val * ((1 - p₀) * p₀) := by rw [mul_assoc]
             _ = 0 := by rw [hp₀.one_sub_mul_self, mul_zero]
         · have hne : i' ≠ j' := fun h ↦ hij (congrArg Fin.succ h)
           simpa [p] using congrArg Subtype.val (hr_orth i' j' hne)
       have hp_sum : ∑ i, p i = 1 := by
         rw [Fin.sum_univ_succ]
         simp only [p, Fin.cons_zero, Fin.cons_succ]
-        have hsum_r : ∑ j : Fin m, (r j).1 = q := by
-          have hval : (∑ j : Fin m, r j).1 = ∑ j : Fin m, (r j).1 := by
+        have hsum_r : ∑ j : Fin m, (r j).val = q := by
+          have hval : (∑ j : Fin m, r j).val = ∑ j : Fin m, (r j).val := by
             let f : hq.isIdempotentElem.Corner →+ A :=
               { toFun := Subtype.val
                 map_zero' := rfl
@@ -579,42 +587,42 @@ private lemma exists_complete_orthogonal_division_aux :
         rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
         · exact hdiv₀
         · intro x hx
-          have hpj : p j.succ = (r j).1 := rfl
-          have hx_lr : (r j).1 * x.1 = x.1 ∧ x.1 * (r j).1 = x.1 := by
-            have h := (Subsemigroup.mem_corner_iff (hp j.succ).isIdempotentElem).mp x.2
+          have hpj : p j.succ = (r j).val := rfl
+          have hx_lr : (r j).val * x.val = x.val ∧ x.val * (r j).val = x.val := by
+            have h := (Subsemigroup.mem_corner_iff (hp j.succ).isIdempotentElem).mp x.property
             exact ⟨hpj ▸ h.1, hpj ▸ h.2⟩
-          have hx_q : x.1 ∈ Subsemigroup.corner q := by
+          have hx_q : x.val ∈ Subsemigroup.corner q := by
             rw [Subsemigroup.mem_corner_iff hq.isIdempotentElem]
             refine ⟨?_, ?_⟩
-            · calc q * x.1 = q * ((r j).1 * x.1) := by rw [hx_lr.1]
-                _ = (q * (r j).1) * x.1 := (mul_assoc _ _ _).symm
-                _ = (r j).1 * x.1 := by rw [(hqp j).1]
-                _ = x.1 := hx_lr.1
-            · calc x.1 * q = (x.1 * (r j).1) * q := by rw [hx_lr.2]
-                _ = x.1 * ((r j).1 * q) := mul_assoc _ _ _
-                _ = x.1 * (r j).1 := by rw [(hqp j).2]
-                _ = x.1 := hx_lr.2
-          let xB : hq.isIdempotentElem.Corner := ⟨x.1, hx_q⟩
+            · calc q * x.val = q * ((r j).val * x.val) := by rw [hx_lr.1]
+                _ = (q * (r j).val) * x.val := (mul_assoc _ _ _).symm
+                _ = (r j).val * x.val := by rw [(hqp j).1]
+                _ = x.val := hx_lr.1
+            · calc x.val * q = (x.val * (r j).val) * q := by rw [hx_lr.2]
+                _ = x.val * ((r j).val * q) := mul_assoc _ _ _
+                _ = x.val * (r j).val := by rw [(hqp j).2]
+                _ = x.val := hx_lr.2
+          let xB : hq.isIdempotentElem.Corner := ⟨x.val, hx_q⟩
           have hxB_mem : xB ∈ Subsemigroup.corner (r j) := by
             rw [Subsemigroup.mem_corner_iff (hr j).isIdempotentElem]
             exact ⟨Subtype.ext hx_lr.1, Subtype.ext hx_lr.2⟩
           let xC : (hr j).isIdempotentElem.Corner := ⟨xB, hxB_mem⟩
-          have hxC_ne : xC ≠ 0 := fun h0 ↦ hx (Subtype.ext (congrArg (fun z ↦ z.1.1) h0))
+          have hxC_ne : xC ≠ 0 := fun h0 ↦ hx (Subtype.ext (congrArg (fun z ↦ z.val.val) h0))
           obtain ⟨u, hu⟩ := hr_div j xC hxC_ne
           let invC : (hr j).isIdempotentElem.Corner := (u⁻¹ : _ˣ)
-          have hinv_mem : invC.1.1 ∈ Subsemigroup.corner (p j.succ) := by
+          have hinv_mem : invC.val.val ∈ Subsemigroup.corner (p j.succ) := by
             rw [Subsemigroup.mem_corner_iff (hp j.succ).isIdempotentElem]
-            have hlr := (Subsemigroup.mem_corner_iff (hr j).isIdempotentElem).mp invC.2
+            have hlr := (Subsemigroup.mem_corner_iff (hr j).isIdempotentElem).mp invC.property
             exact ⟨congrArg Subtype.val hlr.1, congrArg Subtype.val hlr.2⟩
-          let y : (hp j.succ).isIdempotentElem.Corner := ⟨invC.1.1, hinv_mem⟩
+          let y : (hp j.succ).isIdempotentElem.Corner := ⟨invC.val.val, hinv_mem⟩
           have hxy : x * y = 1 := Subtype.ext <| by
-            have h1 : (xC * invC).1.1 = (r j).1 := by
-              have h := congrArg (fun z : (hr j).isIdempotentElem.Corner ↦ z.1.1) u.mul_inv
+            have h1 : (xC * invC).val.val = (r j).val := by
+              have h := congrArg (fun z : (hr j).isIdempotentElem.Corner ↦ z.val.val) u.mul_inv
               simpa [invC, hu] using h
             exact h1.trans hpj.symm
           have hyx : y * x = 1 := Subtype.ext <| by
-            have h1 : (invC * xC).1.1 = (r j).1 := by
-              have h := congrArg (fun z : (hr j).isIdempotentElem.Corner ↦ z.1.1) u.inv_mul
+            have h1 : (invC * xC).val.val = (r j).val := by
+              have h := congrArg (fun z : (hr j).isIdempotentElem.Corner ↦ z.val.val) u.inv_mul
               simpa [invC, hu] using h
             exact h1.trans hpj.symm
           exact ⟨⟨x, y, hxy, hyx⟩, rfl⟩
@@ -770,38 +778,40 @@ private noncomputable def starAlgEquivMatrixOfStarMatrixUnits
   have he_p0_right : ∀ j, e j 0 * p 0 = e j 0 := fun j ↦ by
     rw [← he_diag 0, he_mul j 0 0 0]; simp
   have hcomp_val : ∀ (i j : Fin n) (x : A),
-      ((hp 0).isIdempotentElem.compress (e 0 i * x * e j 0)).1 = e 0 i * x * e j 0 :=
+      ((hp 0).isIdempotentElem.compress (e 0 i * x * e j 0)).val = e 0 i * x * e j 0 :=
     fun i j x ↦ by
       rw [IsIdempotentElem.val_compress]
       calc p 0 * (e 0 i * x * e j 0) * p 0
           = (p 0 * e 0 i) * x * (e j 0 * p 0) := by simp only [mul_assoc]
         _ = e 0 i * x * e j 0 := by rw [he_p0_left, he_p0_right]
   let toA : Matrix (Fin n) (Fin n) 𝕂 → A :=
-    fun M ↦ ∑ i : Fin n, ∑ j : Fin n, e i 0 * (θ.symm (M i j)).1 * e 0 j
+    fun M ↦ ∑ i : Fin n, ∑ j : Fin n, e i 0 * (θ.symm (M i j)).val * e 0 j
   let toM : A → Matrix (Fin n) (Fin n) 𝕂 :=
     fun x ↦ Matrix.of fun i j ↦ θ ((hp 0).isIdempotentElem.compress (e 0 i * x * e j 0))
   have hleft : ∀ M, toM (toA M) = M := fun M ↦ by
     ext a b
     simp only [toM, Matrix.of_apply]
-    have hmid : e 0 a * toA M * e b 0 = (θ.symm (M a b)).1 := by
+    have hmid : e 0 a * toA M * e b 0 = (θ.symm (M a b)).val := by
       simp only [toA, Finset.mul_sum, Finset.sum_mul]
       rw [Finset.sum_eq_single a]
       · rw [Finset.sum_eq_single b]
-        · calc e 0 a * (e a 0 * (θ.symm (M a b)).1 * e 0 b) * e b 0
-              = (e 0 a * e a 0) * (θ.symm (M a b)).1 * (e 0 b * e b 0) := by simp only [mul_assoc]
-            _ = p 0 * (θ.symm (M a b)).1 * p 0 := by
+        · calc e 0 a * (e a 0 * (θ.symm (M a b)).val * e 0 b) * e b 0
+              = (e 0 a * e a 0) * (θ.symm (M a b)).val * (e 0 b * e b 0) := by
+                simp only [mul_assoc]
+            _ = p 0 * (θ.symm (M a b)).val * p 0 := by
                 rw [he_mul 0 a a 0, he_mul 0 b b 0]; simp [he_diag 0]
-            _ = (θ.symm (M a b)).1 := by
+            _ = (θ.symm (M a b)).val := by
                 rw [IsIdempotentElem.mul_corner_val, IsIdempotentElem.corner_val_mul]
         · intro j _ hjb
-          calc e 0 a * (e a 0 * (θ.symm (M a j)).1 * e 0 j) * e b 0
-              = e 0 a * e a 0 * (θ.symm (M a j)).1 * (e 0 j * e b 0) := by simp only [mul_assoc]
+          calc e 0 a * (e a 0 * (θ.symm (M a j)).val * e 0 j) * e b 0
+              = e 0 a * e a 0 * (θ.symm (M a j)).val * (e 0 j * e b 0) := by
+                simp only [mul_assoc]
             _ = 0 := by rw [he_mul 0 j b 0, ite_eq_right_iff.mpr fun h ↦ absurd h hjb, mul_zero]
         · intro hb; exact absurd (Finset.mem_univ b) hb
       · intro i _ hia
         refine Finset.sum_eq_zero fun j _ ↦ ?_
-        calc e 0 a * (e i 0 * (θ.symm (M i j)).1 * e 0 j) * e b 0
-            = (e 0 a * e i 0) * (θ.symm (M i j)).1 * e 0 j * e b 0 := by simp only [mul_assoc]
+        calc e 0 a * (e i 0 * (θ.symm (M i j)).val * e 0 j) * e b 0
+            = (e 0 a * e i 0) * (θ.symm (M i j)).val * e 0 j * e b 0 := by simp only [mul_assoc]
           _ = 0 := by
               rw [he_mul 0 a i 0, ite_eq_right_iff.mpr fun h ↦ absurd h (Ne.symm hia),
                 zero_mul, zero_mul, zero_mul]
@@ -812,7 +822,7 @@ private noncomputable def starAlgEquivMatrixOfStarMatrixUnits
         = ∑ i : Fin n, ∑ j : Fin n, e i 0 * (e 0 i * x * e j 0) * e 0 j := by
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
           change e i 0 * (θ.symm (θ ((hp 0).isIdempotentElem.compress
-            (e 0 i * x * e j 0)))).1 * e 0 j = _
+            (e 0 i * x * e j 0)))).val * e 0 j = _
           rw [θ.symm_apply_apply, hcomp_val]
       _ = ∑ i : Fin n, ∑ j : Fin n, (e i 0 * e 0 i) * x * (e j 0 * e 0 j) := by
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
@@ -833,42 +843,42 @@ private noncomputable def starAlgEquivMatrixOfStarMatrixUnits
         map_zero' := rfl
         map_add' := fun _ _ ↦ rfl }
     have hval_sum : ∀ (f : Fin n → (hp 0).isIdempotentElem.Corner),
-        (∑ j : Fin n, f j).1 = ∑ j : Fin n, (f j).1 := fun f ↦
+        (∑ j : Fin n, f j).val = ∑ j : Fin n, (f j).val := fun f ↦
       map_sum valHom f Finset.univ
-    calc ∑ l : Fin n, e i 0 * (θ.symm ((M * N) i l)).1 * e 0 l
-        = ∑ l : Fin n, ∑ j : Fin n, e i 0 * (θ.symm (M i j * N j l)).1 * e 0 l := by
+    calc ∑ l : Fin n, e i 0 * (θ.symm ((M * N) i l)).val * e 0 l
+        = ∑ l : Fin n, ∑ j : Fin n, e i 0 * (θ.symm (M i j * N j l)).val * e 0 l := by
           refine Finset.sum_congr rfl fun l _ ↦ ?_
           simp only [Matrix.mul_apply, map_sum, hval_sum, Finset.mul_sum, Finset.sum_mul]
-      _ = ∑ j : Fin n, ∑ l : Fin n, e i 0 * (θ.symm (M i j * N j l)).1 * e 0 l :=
+      _ = ∑ j : Fin n, ∑ l : Fin n, e i 0 * (θ.symm (M i j * N j l)).val * e 0 l :=
           Finset.sum_comm
       _ = ∑ j : Fin n, ∑ k : Fin n, ∑ l : Fin n,
-            (e i 0 * (θ.symm (M i j)).1 * e 0 j) * (e k 0 * (θ.symm (N k l)).1 * e 0 l) := by
+            (e i 0 * (θ.symm (M i j)).val * e 0 j) * (e k 0 * (θ.symm (N k l)).val * e 0 l) := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           symm
           rw [Finset.sum_eq_single j]
           · refine Finset.sum_congr rfl fun l _ ↦ ?_
-            calc (e i 0 * (θ.symm (M i j)).1 * e 0 j) *
-                  (e j 0 * (θ.symm (N j l)).1 * e 0 l)
-                = e i 0 * (θ.symm (M i j)).1 * (e 0 j * e j 0) *
-                    (θ.symm (N j l)).1 * e 0 l := by simp only [mul_assoc]
-              _ = e i 0 * ((θ.symm (M i j)).1 * p 0) * (θ.symm (N j l)).1 * e 0 l := by
+            calc (e i 0 * (θ.symm (M i j)).val * e 0 j) *
+                  (e j 0 * (θ.symm (N j l)).val * e 0 l)
+                = e i 0 * (θ.symm (M i j)).val * (e 0 j * e j 0) *
+                    (θ.symm (N j l)).val * e 0 l := by simp only [mul_assoc]
+              _ = e i 0 * ((θ.symm (M i j)).val * p 0) * (θ.symm (N j l)).val * e 0 l := by
                   rw [he_mul 0 j j 0]; simp [he_diag 0, mul_assoc]
-              _ = e i 0 * ((θ.symm (M i j)).1 * (θ.symm (N j l)).1) * e 0 l := by
+              _ = e i 0 * ((θ.symm (M i j)).val * (θ.symm (N j l)).val) * e 0 l := by
                   rw [IsIdempotentElem.corner_val_mul, mul_assoc (e i 0)]
-              _ = e i 0 * (θ.symm (M i j * N j l)).1 * e 0 l := by
+              _ = e i 0 * (θ.symm (M i j * N j l)).val * e 0 l := by
                   rw [map_mul, IsIdempotentElem.Corner.val_mul]
           · intro k _ hkj
             refine Finset.sum_eq_zero fun l _ ↦ ?_
-            calc (e i 0 * (θ.symm (M i j)).1 * e 0 j) *
-                  (e k 0 * (θ.symm (N k l)).1 * e 0 l)
-                = e i 0 * (θ.symm (M i j)).1 * (e 0 j * e k 0) *
-                    (θ.symm (N k l)).1 * e 0 l := by simp only [mul_assoc]
+            calc (e i 0 * (θ.symm (M i j)).val * e 0 j) *
+                  (e k 0 * (θ.symm (N k l)).val * e 0 l)
+                = e i 0 * (θ.symm (M i j)).val * (e 0 j * e k 0) *
+                    (θ.symm (N k l)).val * e 0 l := by simp only [mul_assoc]
               _ = 0 := by
                   rw [he_mul 0 j k 0, ite_eq_right_iff.mpr fun h ↦ absurd h (Ne.symm hkj),
                     mul_zero, zero_mul, zero_mul]
           · intro hj; exact absurd (Finset.mem_univ j) hj
-      _ = (∑ j : Fin n, e i 0 * (θ.symm (M i j)).1 * e 0 j) *
-            ∑ k : Fin n, ∑ l : Fin n, e k 0 * (θ.symm (N k l)).1 * e 0 l := by
+      _ = (∑ j : Fin n, e i 0 * (θ.symm (M i j)).val * e 0 j) *
+            ∑ k : Fin n, ∑ l : Fin n, e k 0 * (θ.symm (N k l)).val * e 0 l := by
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           simp only [Finset.mul_sum]
@@ -882,7 +892,7 @@ private noncomputable def starAlgEquivMatrixOfStarMatrixUnits
     simp only [toA, star_sum]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    have hst : (θ.symm ((star M) j i)).1 = star (θ.symm (M i j)).1 := by
+    have hst : (θ.symm ((star M) j i)).val = star (θ.symm (M i j)).val := by
       rw [Matrix.star_apply, map_star]
       rfl
     rw [hst]

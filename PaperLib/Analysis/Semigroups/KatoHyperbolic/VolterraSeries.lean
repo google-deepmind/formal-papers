@@ -4,11 +4,13 @@ public import PaperLib.Analysis.Semigroups.EvolutionFamily
 
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.Analysis.Normed.Order.Lattice
+import Mathlib.Analysis.ODE.DiscreteGronwall
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.UniformSpace.Compact
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
 
 /-!
 # Discrete Kato Chain Perturbation, Volterra Operator Series, and Uniform L¹ Convergence
@@ -30,6 +32,12 @@ and existence of the Picard–Neumann Volterra series `V` solving
   `PaperLib.LinearEvolution.integrableOn_evolution_perturb_apply`,
   `PaperLib.LinearEvolution.exists_volterraSeries`,
   `PaperLib.LinearEvolution.tendsto_integral_norm_op_sub_uniform`.
+
+## References
+
+* Roberto de A. Capistrano-Filho, Boumediène Chentouf, Victor H. Gonzalez Martinez, Juan Ricardo
+  Muñoz, *On the boundary stabilization of the KdV-KdV system with time-dependent delay*,
+  arXiv:2305.15532 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -44,38 +52,43 @@ universe u
 
 /-! ### 1. Discrete Gronwall and Perturbed Operator Chains -/
 
-private lemma one_add_sum_mul_prod_eq_prod (w : ℕ → ℝ) (k : ℕ) :
-    1 + ∑ i ∈ Finset.range k, w i * ∏ j ∈ Finset.range i, (1 + w j) =
-      ∏ j ∈ Finset.range k, (1 + w j) := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [Finset.sum_range_succ, Finset.prod_range_succ, ← add_assoc, ih]; ring
-
-private lemma discrete_gronwall_weighted {u w : ℕ → ℝ} {δ : ℝ} {N : ℕ}
+private lemma discrete_gronwall_sum_exp {u w : ℕ → ℝ} {δ : ℝ} {N : ℕ} (hδ : 0 ≤ δ)
     (hw : ∀ i, 0 ≤ w i) (hrec : ∀ k < N, u k ≤ δ + ∑ i ∈ Finset.range k, w i * u i) :
-    ∀ k < N, u k ≤ δ * ∏ i ∈ Finset.range k, (1 + w i) := fun k ↦ by
-  induction k using Nat.strong_induction_on with
-  | ind k ih =>
-    intro hkN
-    have hsum : ∑ i ∈ Finset.range k, w i * u i ≤
-        ∑ i ∈ Finset.range k, w i * (δ * ∏ j ∈ Finset.range i, (1 + w j)) :=
-      Finset.sum_le_sum fun i hi ↦ mul_le_mul_of_nonneg_left
-        (ih i (Finset.mem_range.mp hi) ((Finset.mem_range.mp hi).trans hkN)) (hw i)
-    exact ((hrec k hkN).trans (add_le_add le_rfl hsum)).trans_eq <| by
-      rw [← one_add_sum_mul_prod_eq_prod, mul_add, mul_one, Finset.mul_sum]
-      exact congrArg (δ + ·) (Finset.sum_congr rfl fun _ _ ↦ by ring)
+    ∀ k < N, u k ≤ δ * Real.exp (∑ i ∈ Finset.range k, w i) := fun k hkN ↦ by
+  let w' : ℕ → ℝ := fun i ↦ if i < N then w i else 0
+  let s : ℕ → ℝ := fun j ↦ δ + ∑ i ∈ Finset.range j, w' i * u i
+  have hstep : ∀ j ≥ 0, s (j + 1) ≤ (1 + w' j) * s j + 0 := fun j _ ↦ by
+    dsimp [s]
+    rw [Finset.sum_range_succ, add_zero]
+    by_cases hj : j < N
+    · have hrec' : u j ≤ δ + ∑ i ∈ Finset.range j, w' i * u i := by
+        refine (hrec j hj).trans_eq <| congrArg (δ + ·) <| Finset.sum_congr rfl fun i hi ↦ ?_
+        simp [w', (Finset.mem_range.mp hi).trans hj]
+      simp only [w', hj, ↓reduceIte]
+      nlinarith [hw j, hrec']
+    · simp [w', hj]
+  have hs := discrete_gronwall (u := s) (b := fun _ ↦ 0) (c := w') (n₀ := 0)
+    (by simpa [s] using hδ) hstep
+    (fun j _ ↦ by dsimp [w']; split_ifs <;> [exact hw j; exact le_rfl])
+    (fun _ _ ↦ le_rfl) (Nat.zero_le k)
+  simp only [s, Finset.range_zero, Finset.sum_empty, add_zero, Finset.sum_const_zero,
+    Nat.Ico_zero_eq_range] at hs
+  have hsum_eq : ∑ i ∈ Finset.range k, w' i = ∑ i ∈ Finset.range k, w i :=
+    Finset.sum_congr rfl fun i hi ↦ by simp [w', (Finset.mem_range.mp hi).trans hkN]
+  have hrec' : u k ≤ δ + ∑ i ∈ Finset.range k, w' i * u i := by
+    refine (hrec k hkN).trans_eq <| congrArg (δ + ·) <| Finset.sum_congr rfl fun i hi ↦ ?_
+    simp [w', (Finset.mem_range.mp hi).trans hkN]
+  rw [hsum_eq] at hs
+  exact hrec'.trans hs
 
 /-- Discrete Gronwall inequality on `ℕ` in exponential form: if `a k ≤ δ + α ∑_{i < k} a i` for
 all `k < N` with `δ ≥ 0` and `α ≥ 0`, then `a k ≤ δ exp(k α)` for all `k < N`. -/
 theorem discrete_gronwall_exp {a : ℕ → ℝ} {δ α : ℝ} {N : ℕ} (hδ : 0 ≤ δ) (hα : 0 ≤ α)
     (hrec : ∀ k < N, a k ≤ δ + α * ∑ i ∈ Finset.range k, a i) :
     ∀ k < N, a k ≤ δ * Real.exp (k * α) := fun k hkN ↦ by
-  have hprod := discrete_gronwall_weighted (fun _ ↦ hα)
+  have h := discrete_gronwall_sum_exp hδ (fun _ ↦ hα)
     (fun j hj ↦ by simpa only [Finset.mul_sum] using hrec j hj) k hkN
-  simp only [Finset.prod_const, Finset.card_range] at hprod
-  exact hprod.trans <| mul_le_mul_of_nonneg_left
-    ((pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp α]) k).trans_eq
-      (Real.exp_nat_mul α k).symm) hδ
+  simpa [Finset.sum_const, Finset.card_range, nsmul_eq_mul] using h
 
 section OperatorChains
 
@@ -230,19 +243,12 @@ theorem norm_perturbedChain_le (S D : ℕ → E →L[ℝ] E) (Δ : ℕ → ℝ) 
     exact (show ‖perturbedChain S D a (a + k)‖ ≤
       C * Efac a (a + k) + Efac a (a + k) * ∑ i ∈ Finset.range k, w i * u i by linarith).trans_eq
       (by ring)
-  have hgron := discrete_gronwall_weighted hw0 hrec (b - a) (Nat.lt_succ_self _)
-  have hprod_exp : ∏ i ∈ Finset.range (b - a), (1 + w i) ≤
-      Real.exp (∑ i ∈ Finset.range (b - a), w i) := by
-    rw [Real.exp_sum]
-    exact Finset.prod_le_prod₀ (fun i _ ↦ by linarith [hw0 i]) fun i _ ↦ by
-      linarith [Real.add_one_le_exp (w i)]
+  have hgron := discrete_gronwall_sum_exp hC0 hw0 hrec (b - a) (Nat.lt_succ_self _)
   have hsum_w : ∑ i ∈ Finset.range (b - a), w i = C * ∑ j ∈ Finset.Ico a b, ‖D j‖ := by
     rw [Finset.sum_Ico_eq_sum_range, Finset.mul_sum]
   have hu_le : ‖perturbedChain S D a b‖ / Efac a b ≤
       C * Real.exp (C * ∑ j ∈ Finset.Ico a b, ‖D j‖) := by
-    have h1 := hgron.trans (mul_le_mul_of_nonneg_left hprod_exp hC0)
-    rw [hsum_w] at h1
-    simpa only [u, Nat.add_sub_of_le hab] using h1
+    simpa only [u, Nat.add_sub_of_le hab, hsum_w] using hgron
   rw [div_le_iff₀ (hEpos a b)] at hu_le
   exact hu_le.trans_eq (by simp only [Efac]; ring)
 
@@ -274,33 +280,16 @@ theorem isCompact_evolutionSimplex (T : ℝ) : IsCompact (evolutionSimplex T) :=
     rw [mem_evolutionSimplex_iff] at hp
     exact ⟨⟨hp.1.trans hp.2.1, hp.2.2⟩, ⟨hp.1, hp.2.1.trans hp.2.2⟩⟩
 
-private lemma aestronglyMeasurable_op_apply {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {K : α → E →L[ℝ] E} (hK : ∀ y : E, AEStronglyMeasurable (fun r ↦ K r y) μ)
-    {g : α → E} (hg : AEStronglyMeasurable g μ) : AEStronglyMeasurable (fun r ↦ K r (g r)) μ := by
-  obtain ⟨fs, hfs_tend⟩ := hg.stronglyMeasurable_mk
-  have hfs_meas : ∀ n : ℕ, AEStronglyMeasurable (fun r ↦ K r (fs n r)) μ := fun n ↦ by
-    classical
-    rw [show (fun r ↦ K r (fs n r)) =
-        ∑ y ∈ (fs n).range, (fs n ⁻¹' {y}).indicator (fun r ↦ K r y) by
-      ext r; rw [Finset.sum_apply, Finset.sum_eq_single (fs n r)]
-      · simp
-      · intro y _ hy; simp [Set.indicator, hy.symm]
-      · intro hnot; exact absurd (SimpleFunc.mem_range_self (fs n) r) hnot]
-    exact Finset.aestronglyMeasurable_sum _ fun y _ ↦
-      (hK y).indicator ((fs n).measurableSet_preimage {y})
-  exact (aestronglyMeasurable_of_tendsto_ae atTop hfs_meas (ae_of_all _ fun r ↦
-    ((K r).continuous.tendsto (hg.mk g r)).comp (hfs_tend r))).congr
-    (hg.ae_eq_mk.mono fun r hr ↦ congrArg (K r) hr.symm)
-
 private lemma aestronglyMeasurable_evolution_right_apply {T : ℝ} {W : ℝ → ℝ → E →L[ℝ] E}
     (hW_cont : ∀ x : E, ContinuousOn (fun p : ℝ × ℝ ↦ W p.1 p.2 x) (evolutionSimplex T))
     {t s : ℝ} (hs : 0 ≤ s) (ht : t ≤ T)
     {f : ℝ → E} (hf : AEStronglyMeasurable f (volume.restrict (Ioc s t))) :
     AEStronglyMeasurable (fun r ↦ W t r (f r)) (volume.restrict (Ioc s t)) :=
-  aestronglyMeasurable_op_apply (fun y ↦
-    ((hW_cont y).comp (continuous_const.prodMk continuous_id).continuousOn
+  hf.apply_of_forall_of_continuousAt
+    (fun y ↦ ((hW_cont y).comp (continuous_const.prodMk continuous_id).continuousOn
       fun _ (hr : _ ∈ Icc s t) ↦ ⟨hs.trans hr.1, hr.2, ht⟩).aestronglyMeasurable_of_subset_isCompact
-      isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self) hf
+      isCompact_Icc measurableSet_Ioc Ioc_subset_Icc_self)
+    (.of_forall fun r ↦ (W t r).continuous.continuousAt)
 
 /-- Bochner integrability of the perturbed evolution integrand `r ↦ W t r (B₀ r (g r))` on
 `Ioc s t`, given uniform operator bounds, joint strong continuity of `W`, strong Bochner
@@ -315,8 +304,10 @@ theorem integrableOn_evolution_perturb_apply {T MW MB : ℝ} (hMW : 0 ≤ MW)
     IntegrableOn (fun r ↦ W t r (B₀ r (g r))) (Ioc s t) volume := by
   have hsub : Ioc s t ⊆ Icc (0 : ℝ) T := Ioc_subset_Icc_self.trans (Icc_subset_Icc hs ht)
   refine (hg.norm.const_mul (MW * MB)).mono'
-    (aestronglyMeasurable_evolution_right_apply hW_cont hs ht <| aestronglyMeasurable_op_apply
-      (fun y ↦ ((hB_int y).mono_set hsub).aestronglyMeasurable) hg.aestronglyMeasurable) ?_
+    (aestronglyMeasurable_evolution_right_apply hW_cont hs ht <|
+      hg.aestronglyMeasurable.apply_of_forall_of_continuousAt
+        (fun y ↦ ((hB_int y).mono_set hsub).aestronglyMeasurable)
+        (.of_forall fun r ↦ (B₀ r).continuous.continuousAt)) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
   have hr0 : 0 ≤ r := hs.trans hr.1.le
   exact ((((W t r).le_opNorm _).trans <|

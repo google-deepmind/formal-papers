@@ -45,6 +45,11 @@ and clique bounds, and exact values on complete bipartite graphs.
   `SimpleGraph.fractionalChromaticNumber_completeBipartiteGraph_fin_two_three`,
   `SimpleGraph.fractionalChromaticNumber_top_fin_two_sum_top_fin_three`, and
   `SimpleGraph.exists_isMeasurableFractionalColoring_and_not_top_fin_two`.
+
+## References
+
+* Peter Bradshaw, *Fractional colorings of partial $t$-trees with no large clique*,
+  arXiv:2302.09028 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -459,32 +464,32 @@ theorem IsFractionalColoring.exists_isMeasurableFractionalColoring_subset_Ioo
   classical
   let n : ℕ := Fintype.card G.indepSets
   let e : Fin n ≃ G.indepSets := (Fintype.equivFin G.indepSets).symm
-  let w : Fin n → ℝ := fun i ↦ γ (e i).1
-  have hw_nn : ∀ i, 0 ≤ w i := fun i ↦ hγ.nonneg (e i).2
-  let a : Fin n → ℝ := fun i ↦ ∑ j : Fin n, if j.1 < i.1 then w j else 0
+  let w : Fin n → ℝ := fun i ↦ γ (e i).val
+  have hw_nn : ∀ i, 0 ≤ w i := fun i ↦ hγ.nonneg (e i).property
+  let a : Fin n → ℝ := fun i ↦ ∑ j : Fin n, if j.val < i.val then w j else 0
   let J : Fin n → Set ℝ := fun i ↦ Set.Ioo (a i) (a i + w i)
   have ha_nonneg : ∀ i, 0 ≤ a i := fun i ↦
     Finset.sum_nonneg fun j _ ↦ by
       split_ifs
       · exact hw_nn j
       · exact le_rfl
-  have hsplit : ∀ i : Fin n, a i + w i = ∑ j : Fin n, if j.1 ≤ i.1 then w j else 0 := fun i ↦ by
+  have hsplit : ∀ i : Fin n, a i + w i = ∑ j : Fin n, if j.val ≤ i.val then w j else 0 := fun i ↦ by
     dsimp [a]
     rw [show w i = ∑ j : Fin n, if j = i then w j else 0 by simp, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rcases lt_trichotomy j.1 i.1 with hlt | heq | hgt
+    rcases lt_trichotomy j.val i.val with hlt | heq | hgt
     · have hne : j ≠ i := fun h ↦ hlt.ne (congrArg Fin.val h)
       simp [hlt, hne, hlt.le]
     · have hEq : j = i := Fin.ext heq
       subst hEq
       simp
     · have hne : j ≠ i := fun h ↦ hgt.ne' (congrArg Fin.val h)
-      have hnotlt : ¬ (j.1 < i.1) := not_lt_of_gt hgt
-      have hnotle : ¬ (j.1 ≤ i.1) := not_le_of_gt hgt
+      have hnotlt : ¬ (j.val < i.val) := not_lt_of_gt hgt
+      have hnotle : ¬ (j.val ≤ i.val) := not_le_of_gt hgt
       simp [hne, hnotlt, hnotle]
   have hsum_w : ∑ j : Fin n, w j = G.totalWeight γ := by
     rw [totalWeight_def, ← Finset.sum_coe_sort G.indepSets]
-    exact Fintype.sum_equiv e w (fun S : G.indepSets ↦ γ S.1) fun _ ↦ rfl
+    exact Fintype.sum_equiv e w (fun S : G.indepSets ↦ γ S.val) fun _ ↦ rfl
   have hb_le : ∀ i, a i + w i ≤ G.totalWeight γ := fun i ↦ by
     rw [← hsum_w, hsplit i]
     exact Finset.sum_le_sum fun j _ ↦ by
@@ -507,7 +512,7 @@ theorem IsFractionalColoring.exists_isMeasurableFractionalColoring_subset_Ioo
     · linarith [hlt_le hlt, hxi.2, hxj.1]
     · linarith [hlt_le hgt, hxj.2, hxi.1]
   let φ₀ : V → Set ℝ := fun v ↦
-    ⋃ i ∈ Finset.univ.filter (fun i : Fin n ↦ v ∈ (e i).1), J i
+    ⋃ i ∈ Finset.univ.filter (fun i : Fin n ↦ v ∈ (e i).val), J i
   have hφ₀_meas : ∀ v : V, MeasurableSet (φ₀ v) := fun v ↦
     Finset.measurableSet_biUnion _ fun _ _ ↦ measurableSet_Ioo
   have hφ₀_sub : ∀ v : V, φ₀ v ⊆ Set.Ioo 0 (G.totalWeight γ) := fun v x hx ↦ by
@@ -525,10 +530,10 @@ theorem IsFractionalColoring.exists_isMeasurableFractionalColoring_subset_Ioo
       by_contra hne
       exact (Set.disjoint_left.mp (hJ_disj hne)) hxi hxj
     subst hij
-    exact (mem_indepSets_iff.mp (e i).2) hui hvj hadj.ne hadj
+    exact (mem_indepSets_iff.mp (e i).property) hui hvj hadj.ne hadj
   have hφ₀_vol : ∀ v : V, 1 ≤ volume (φ₀ v) := fun v ↦ by
     have hvol : volume (φ₀ v) =
-        ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ v ∈ (e i).1), volume (J i) :=
+        ∑ i ∈ Finset.univ.filter (fun i : Fin n ↦ v ∈ (e i).val), volume (J i) :=
       measure_biUnion_finset (hJ_disj.set_pairwise _) fun _ _ ↦ measurableSet_Ioo
     have hvol_real : volume (φ₀ v) = ENNReal.ofReal (G.vertexWeight γ v) := by
       rw [hvol]
@@ -538,10 +543,10 @@ theorem IsFractionalColoring.exists_isMeasurableFractionalColoring_subset_Ioo
       rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hw_nn i)]
       congr 1
       rw [vertexWeight_def]
-      refine Finset.sum_bij (fun i _ ↦ (e i).1) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+      refine Finset.sum_bij (fun i _ ↦ (e i).val) ?_ ?_ ?_ (fun _ _ ↦ rfl)
       · intro i hi
         rw [Finset.mem_filter] at hi
-        exact (Set.Finite.mem_toFinset _).mpr ⟨mem_indepSets_iff.mp (e i).2, hi.2⟩
+        exact (Set.Finite.mem_toFinset _).mpr ⟨mem_indepSets_iff.mp (e i).property, hi.2⟩
       · intro i₁ _ i₂ _ h
         exact e.injective (Subtype.ext h)
       · intro S hS
@@ -690,7 +695,7 @@ theorem fractionalChromaticNumber_top_fin_two_sum_top_fin_three :
 theorem exists_isMeasurableFractionalColoring_and_not_top_fin_two :
     (∃ φ : Fin 2 → Set ℝ, (⊤ : SimpleGraph (Fin 2)).IsMeasurableFractionalColoring φ) ∧
     (∃ φ : Fin 2 → Set ℝ, ¬ (⊤ : SimpleGraph (Fin 2)).IsMeasurableFractionalColoring φ) := by
-  refine ⟨⟨fun i ↦ Set.Ioo (i.1 : ℝ) ((i.1 : ℝ) + 1), ?_⟩,
+  refine ⟨⟨fun i ↦ Set.Ioo (i.val : ℝ) ((i.val : ℝ) + 1), ?_⟩,
     ⟨fun _ ↦ Set.Ioo 0 1, fun h ↦ ?_⟩⟩
   · refine ⟨fun i ↦ ⟨measurableSet_Ioo, by simp [Real.volume_Ioo]⟩, fun i j hij ↦ ?_⟩
     rw [Set.disjoint_left]

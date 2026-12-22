@@ -61,6 +61,9 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   **164**, Springer, 1996, `doi:10.1007/978-1-4757-3845-2`.
 - A. Selberg, *Lectures on sieves*, in *Collected Papers*, Vol. II, World Scientific, 2002,
   `doi:10.1142/9789812776600_0013`.
+* Alex Kontorovich, Xin Zhang, *On the Local-Global Conjecture for Combinatorial Period Lengths
+  of Closed Billiards on the Regular Pentagon*, arXiv:2409.10682 (2024) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -94,7 +97,7 @@ private lemma squarefree_lcm {a b : ℕ} (ha : Squarefree a) (hb : Squarefree b)
 
 private lemma prime_dvd_prod_attach_ite_iff {S : _root_.Finset ℕ} (hS : ∀ p ∈ S, p.Prime)
     (P : ∀ p ∈ S, Bool) {q : ℕ} (hq : q ∈ S) :
-    q ∣ (∏ p ∈ S.attach, if P p.1 p.2 then p.1 else 1) ↔ P q hq = true := by
+    q ∣ (∏ p ∈ S.attach, if P p.val p.property then p.val else 1) ↔ P q hq = true := by
   have hq_pr : q.Prime := hS q hq
   refine ⟨fun hdvd ↦ ?_, fun htrue ↦ ?_⟩
   · rcases (hq_pr.prime.dvd_finsetProd_iff _).mp hdvd with ⟨⟨p, hp⟩, _, hqp⟩
@@ -106,18 +109,18 @@ private lemma prime_dvd_prod_attach_ite_iff {S : _root_.Finset ℕ} (hS : ∀ p 
       subst hpq; exact hP
   · have hmem : (⟨q, hq⟩ : {p // p ∈ S}) ∈ S.attach := _root_.Finset.mem_attach S ⟨q, hq⟩
     have hdvd := _root_.Finset.dvd_prod_of_mem
-      (fun p : {p // p ∈ S} ↦ if P p.1 p.2 then p.1 else 1) hmem
+      (fun p : {p // p ∈ S} ↦ if P p.val p.property then p.val else 1) hmem
     simpa [htrue] using hdvd
 
 private lemma prod_attach_ite_dvd_prod {S : _root_.Finset ℕ} (P : ∀ p ∈ S, Bool) :
-    (∏ p ∈ S.attach, if P p.1 p.2 then p.1 else 1) ∣ ∏ p ∈ S, p := by
+    (∏ p ∈ S.attach, if P p.val p.property then p.val else 1) ∣ ∏ p ∈ S, p := by
   rw [← _root_.Finset.prod_attach S (fun p ↦ p)]
   refine _root_.Finset.prod_dvd_prod_of_dvd _ _ fun p _ ↦ ?_
-  by_cases h : P p.1 p.2 = true <;> simp [h]
+  by_cases h : P p.val p.property = true <;> simp [h]
 
 private def maskProd (S : _root_.Finset ℕ) (sel : Bool × Bool × Bool → Bool)
     (f : ∀ p ∈ S, Bool × Bool × Bool) : ℕ :=
-  ∏ p ∈ S.attach, if sel (f p.1 p.2) then p.1 else 1
+  ∏ p ∈ S.attach, if sel (f p.val p.property) then p.val else 1
 
 private lemma maskProd_dvd {m : ℕ} (hm_sq : Squarefree m) (sel : Bool × Bool × Bool → Bool)
     (f : ∀ p ∈ m.primeFactors, Bool × Bool × Bool) :
@@ -142,12 +145,12 @@ private lemma mem_primeFactors_maskProd_iff {m : ℕ} (hm_sq : Squarefree m)
 private lemma prod_primeFactors_maskProd {m : ℕ} (hm_sq : Squarefree m) (x : ℕ → ℝ)
     (sel : Bool × Bool × Bool → Bool) (f : ∀ p ∈ m.primeFactors, Bool × Bool × Bool) :
     (∏ q ∈ (maskProd m.primeFactors sel f).primeFactors, x q) =
-      ∏ p ∈ m.primeFactors.attach, if sel (f p.1 p.2) then x p.1 else 1 := by
+      ∏ p ∈ m.primeFactors.attach, if sel (f p.val p.property) then x p.val else 1 := by
   rw [← _root_.Finset.prod_filter
-    (p := fun p : {p // p ∈ m.primeFactors} ↦ sel (f p.1 p.2) = true)]
-  refine (_root_.Finset.prod_bij (fun p _ ↦ p.1)
-    (fun p hp ↦ (mem_primeFactors_maskProd_iff hm_sq sel f p.1).mpr
-      ⟨p.2, (_root_.Finset.mem_filter.mp hp).2⟩)
+    (p := fun p : {p // p ∈ m.primeFactors} ↦ sel (f p.val p.property) = true)]
+  refine (_root_.Finset.prod_bij (fun p _ ↦ p.val)
+    (fun p hp ↦ (mem_primeFactors_maskProd_iff hm_sq sel f p.val).mpr
+      ⟨p.property, (_root_.Finset.mem_filter.mp hp).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun q hq ↦ by
       rcases (mem_primeFactors_maskProd_iff hm_sq sel f q).mp hq with ⟨hqS, ht⟩

@@ -63,6 +63,12 @@ this module provides:
   `BanachLocalTheory.qsCotypeConst_le_of_linearIsometry`,
   `BanachLocalTheory.one_le_qsCotypeConst`, `BanachLocalTheory.qsCotypeConst_top_eq_one`:
   $(q, s)$-cotype predicate and constant API.
+
+## References
+
+* Nicolás Caro-Montoya, Daniel Núñez-Alarcón, Diana Serrano-Rodríguez, *The sharp constants in
+  the real anisotropic Littlewood's $\boldsymbol{4 / 3}$ inequality and applications*,
+  arXiv:2407.06804 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,7 +178,7 @@ theorem steinhausMoment_fin_eq_iteratedTwoPiIntegral {E : Type*} [SeminormedAddC
   have hcont : Continuous (fun z : Fin n → Circle ↦ ‖∑ i : Fin n, (z i : ℂ) • y i‖ ^ p) := by
     have hsum : Continuous (fun z : Fin n → Circle ↦ ∑ i : Fin n, (z i : ℂ) • y i) :=
       continuous_finsetSum Finset.univ fun i _ ↦
-        (continuous_subtype_val.comp (continuous_apply i)).smul continuous_const
+        (continuous_subtypeVal.comp (continuous_apply i)).smul continuous_const
     exact hsum.norm.rpow_const fun _ ↦ Or.inr hp
   exact integral_pi_haarProb_circle_eq_iteratedTwoPiIntegral n _ hcont
 
@@ -197,40 +203,40 @@ private lemma sum_binary_digits_aux (m a : ℕ) :
     omega
 
 private def dyadicSignMap (N : ℕ) (k : Fin (2 ^ N)) (i : Fin N) : ℤˣ :=
-  if (k.1 / 2 ^ (N - 1 - i.1)) % 2 = 0 then 1 else -1
+  if (k.val / 2 ^ (N - 1 - i.val)) % 2 = 0 then 1 else -1
 
 private def dyadicSignEquiv (N : ℕ) : Fin (2 ^ N) ≃ (Fin N → ℤˣ) := by
   refine Equiv.ofBijective (dyadicSignMap N) ?_
   rw [Fintype.bijective_iff_injective_and_card]
   refine ⟨fun k₁ k₂ h12 ↦ ?_, by simp⟩
   ext
-  have hmod : ∀ j ∈ Finset.range N, (k₁.1 / 2 ^ j) % 2 = (k₂.1 / 2 ^ j) % 2 := by
+  have hmod : ∀ j ∈ Finset.range N, (k₁.val / 2 ^ j) % 2 = (k₂.val / 2 ^ j) % 2 := by
     intro j hj
     rw [Finset.mem_range] at hj
     let i : Fin N := ⟨N - 1 - j, by omega⟩
-    have hi : N - 1 - i.1 = j := by dsimp [i]; omega
+    have hi : N - 1 - i.val = j := by dsimp [i]; omega
     have heq := congrFun h12 i
     dsimp [dyadicSignMap] at heq
     rw [hi] at heq
-    have hm1 : (k₁.1 / 2 ^ j) % 2 < 2 := Nat.mod_lt _ (by omega)
-    have hm2 : (k₂.1 / 2 ^ j) % 2 < 2 := Nat.mod_lt _ (by omega)
+    have hm1 : (k₁.val / 2 ^ j) % 2 < 2 := Nat.mod_lt _ (by omega)
+    have hm2 : (k₂.val / 2 ^ j) % 2 < 2 := Nat.mod_lt _ (by omega)
     have hne_units : (1 : ℤˣ) ≠ -1 := by decide
-    interval_cases (k₁.1 / 2 ^ j) % 2 <;> interval_cases (k₂.1 / 2 ^ j) % 2
+    interval_cases (k₁.val / 2 ^ j) % 2 <;> interval_cases (k₂.val / 2 ^ j) % 2
     · rfl
     · simp only [↓reduceIte, Nat.one_ne_zero] at heq; exact absurd heq hne_units
     · simp only [↓reduceIte, Nat.one_ne_zero] at heq; exact absurd heq.symm hne_units
     · rfl
-  rw [← Nat.mod_eq_of_lt k₁.2, ← sum_binary_digits_aux, ← Nat.mod_eq_of_lt k₂.2,
+  rw [← Nat.mod_eq_of_lt k₁.isLt, ← sum_binary_digits_aux, ← Nat.mod_eq_of_lt k₂.isLt,
     ← sum_binary_digits_aux]
   exact Finset.sum_congr rfl fun j hj ↦ by rw [hmod j hj]
 
 private lemma dyadicSignEquiv_cast (N : ℕ) (k : Fin (2 ^ N)) (i : Fin N) :
-    ((dyadicSignEquiv N k i : ℤ) : ℝ) = (-1 : ℝ) ^ (k.1 / 2 ^ (N - 1 - i.1)) := by
+    ((dyadicSignEquiv N k i : ℤ) : ℝ) = (-1 : ℝ) ^ (k.val / 2 ^ (N - 1 - i.val)) := by
   change ((dyadicSignMap N k i : ℤ) : ℝ) = _
   dsimp [dyadicSignMap]
-  rw [← Nat.div_add_mod (k.1 / 2 ^ (N - 1 - i.1)) 2, pow_add, pow_mul]
-  have hm : (k.1 / 2 ^ (N - 1 - i.1)) % 2 < 2 := Nat.mod_lt _ (by omega)
-  interval_cases (k.1 / 2 ^ (N - 1 - i.1)) % 2 <;> norm_num
+  rw [← Nat.div_add_mod (k.val / 2 ^ (N - 1 - i.val)) 2, pow_add, pow_mul]
+  have hm : (k.val / 2 ^ (N - 1 - i.val)) % 2 < 2 := Nat.mod_lt _ (by omega)
+  interval_cases (k.val / 2 ^ (N - 1 - i.val)) % 2 <;> norm_num
 
 /-- **Integral bridge for Rademacher moments**: for every `n : ℕ`, `s : ℝ`, and `y : Fin n → E`,
 `rademacherMomentKhintchine s y` equals the `unitIntervalVolume` integral of
@@ -251,13 +257,13 @@ theorem rademacherMoment_eq_integral_rademacherFun {E : Type*} [SeminormedAddCom
     rw [dite_eq_left_of_eq_true (eq_true hk)]
     congr 2
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [MeasureTheory.rademacherFun_on_dyadicIco ht i.2, ← dyadicSignEquiv_cast n ⟨k, hk⟩ i,
+    rw [MeasureTheory.rademacherFun_on_dyadicIco ht i.isLt, ← dyadicSignEquiv_cast n ⟨k, hk⟩ i,
       Int.cast_smul_eq_zsmul ℝ, Units.smul_def]
   rw [MeasureTheory.integral_dyadicStep_unitIntervalVolume n g A hstep]
   have hsum_fin : ∑ k ∈ Finset.range (2 ^ n), A k =
       ∑ k : Fin (2 ^ n), ‖∑ i : Fin n, dyadicSignEquiv n k i • y i‖ ^ s := by
     rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun k _ ↦ by dsimp [A]; simp [k.2]
+    exact Finset.sum_congr rfl fun k _ ↦ by dsimp [A]; simp [k.isLt]
   rw [hsum_fin, (dyadicSignEquiv n).sum_comp (fun ε : Fin n → ℤˣ ↦ ‖∑ i, ε i • y i‖ ^ s),
     Fintype.expect_eq_sum_div_card]
   simp
@@ -359,13 +365,13 @@ def zalduendoFunctional : StrongDual 𝕜 (ZeroAtInftyContinuousMap ℕ 𝕜) :=
 /-- Defining evaluation formula `zalduendoFunctional 𝕜 f = ∑' n, (zalduendoSeq n : 𝕜) * f n`. -/
 theorem zalduendoFunctional_apply (f : ZeroAtInftyContinuousMap ℕ 𝕜) :
     zalduendoFunctional 𝕜 f = ∑' n : ℕ, (zalduendoSeq n : 𝕜) * f n := by
-  rw [zalduendoFunctional, ZeroAtInftyContinuousMap.dualEquiv_apply]
+  rw [zalduendoFunctional, ZeroAtInftyContinuousMap.dualEquiv_apply, lp.coe_mk]
 
 /-- Evaluation on the unit coordinate vector `single n 1` equals `(zalduendoSeq n : 𝕜)`. -/
 @[simp, grind =]
 theorem zalduendoFunctional_apply_single_one (n : ℕ) :
     zalduendoFunctional 𝕜 (ZeroAtInftyContinuousMap.single n (1 : 𝕜)) = (zalduendoSeq n : 𝕜) := by
-  rw [zalduendoFunctional, ZeroAtInftyContinuousMap.dualEquiv_apply_single, mul_one]
+  rw [zalduendoFunctional, ZeroAtInftyContinuousMap.dualEquiv_apply_single, mul_one, lp.coe_mk]
 
 /-- The dual norm of `zalduendoFunctional 𝕜` equals `∑' n, zalduendoSeq n`. -/
 theorem norm_zalduendoFunctional :
@@ -539,7 +545,7 @@ theorem HasQSCotype.mono_exponent {q q' : ℝ≥0∞} {s : ℝ} {C : ℝ≥0}
 constant (`0 < s`). -/
 theorem HasQSCotype.mono_moment {q : ℝ≥0∞} {s s' : ℝ} {C : ℝ≥0}
     (h : HasQSCotype E q s C) (hs : 0 < s) (hss' : s ≤ s') : HasQSCotype E q s' C := fun n y ↦
-  (h n y).trans (mul_le_mul_of_nonneg_left (rademacherMoment_mono hs hss' y) C.2)
+  (h n y).trans (mul_le_mul_of_nonneg_left (rademacherMoment_mono hs hss' y) C.val_nonneg)
 
 /-- $(q, s)$-cotype passes along linear isometries with the same constant. -/
 theorem HasQSCotype.of_linearIsometry {R : Type*} [Semiring R] [Module R E] [Module R F]

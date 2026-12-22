@@ -73,6 +73,12 @@ bounded Lipschitz domains `Ω : Opens (EuclideanSpace ℝ (Fin m))`:
 5. **Unit-ball sharpness and sign-changing boundary witnesses**:
    - `SobolevTrace.exists_unitBall_euclideanLipTraceLp_bv_sharp` and
      `SobolevTrace.exists_planarDisc_signChanging_and_dirichlet_witnesses`.
+
+## References
+
+* Vincenzo Amato, Andrea Gentile, Alba Lia Masiello, *Comparison results for solutions to
+  p-Laplace equations with Robin boundary conditions*, arXiv:2101.08099 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -483,14 +489,14 @@ theorem dense_setOf_exists_continuous_value_ae_eq_lp (hp : p ≠ ∞)
 theorem isCompactOperator_valueL_of_isBoundedLipschitzDomain_lp
     {Ω : Opens (EuclideanSpace ℝ (Fin m))}
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin m)))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := p)) := by
   obtain ⟨T, hT⟩ := exists_extensionL_of_isBoundedLipschitzDomain (p := p) hΩ
   have hK : IsCompactOperator
-      ((W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)) :=
-    W1p.isCompactOperator_valueL_restrictL
+      ((W1p.value (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)) :=
+    W1p.isCompactOperator_value_restrictL
       (isBoundedLipschitzDomain_iff.mp hΩ).1.isCompact_closure (subset_univ _)
-  have heq : W1p.valueL (mu := volume) (Omega := Ω) (p := p) =
-      ((W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)).comp T := by
+  have heq : W1p.value (mu := volume) (Omega := Ω) (p := p) =
+      ((W1p.value (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)).comp T := by
     rw [ContinuousLinearMap.comp_assoc, hT, ContinuousLinearMap.comp_id]
   rw [heq]; exact hK.comp_clm T
 
@@ -511,8 +517,8 @@ theorem exists_isCompactOperator_of_isBoundedLipschitzDomain_lp {q : ℝ≥0∞}
   have hpq' : p⁻¹ < q⁻¹ +
       (finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1)))) : ℝ≥0∞)⁻¹ := by
     rwa [hdim]
-  obtain ⟨S₀, hS₀_cpt, hS₀_ae⟩ := W1p.exists_isCompactOperator_of_isLipschitzDomainWith
-    (Ω := euclideanSplitOpens hm Ω) (p := p) hq hpq' hLD hb'
+  obtain ⟨S₀, hS₀_cpt, hS₀_ae⟩ := W1p.exists_isCompactOperator_of_isLipschitzDomain
+    (mu := volume) (U := euclideanSplitOpens hm Ω) (p := p) hq hpq' hLD.isLipschitzDomain hb'
   let e := (euclideanSplitEquiv hm).toAffineIsometryEquiv
   let pushΩ : W1p volume Ω p →L[ℝ] W1p volume (euclideanSplitOpens hm Ω) p :=
     W1p.compAffineIsometryEquivL e.symm (euclideanSplitOpens_eq_preimage hm Ω)
@@ -993,7 +999,7 @@ private lemma totalVariationOn_indicator_comp_euclideanSplitEquiv
   let hm := dim_pos_of_isBoundedLipschitzDomain hΩ
   rw [← totalVariationOn_congr_ae (ae_restrict_of_ae (indicator_comp_euclideanSplitEquiv_ae hm u))]
   exact (euclideanSplitEquiv hm).totalVariationOn_comp (measurePreserving_euclideanSplitEquiv hm)
-    (fun _ _ ↦ trivial) (fun _ _ ↦ trivial)
+    (euclideanSplitEquiv hm).symm.continuous.measurable (fun _ _ ↦ trivial) (fun _ _ ↦ trivial)
 
 private lemma lintegral_enorm_gradient_comp_euclideanSplitEquiv
     {Ω : Opens (EuclideanSpace ℝ (Fin m))}
@@ -1015,8 +1021,7 @@ private lemma lintegral_enorm_gradient_comp_euclideanSplitEquiv
     filter_upwards [W1p.gradient_compAffineIsometryEquivL_ae e.symm
       (euclideanSplitOpens_eq_preimage hm Ω) u] with z hz
     change ‖W1p.gradient u' z‖ₑ = ‖W1p.gradient u (e.symm z)‖ₑ
-    rw [hz, eNorm_eq_nnNorm, eNorm_eq_nnNorm]
-    exact congrArg ENNReal.ofNNReal (Subtype.ext (e.symm.linearIsometryEquiv.symm.norm_map _))
+    rw [hz, eNorm_eq_nnNorm, eNorm_eq_nnNorm, SemilinearIsometryClass.nnNorm_map]
   change ∫⁻ z in (Ω' : Set _), ‖W1p.gradient u' z‖ₑ =
     ∫⁻ x in (Ω : Set (EuclideanSpace ℝ (Fin m))), ‖W1p.gradient u x‖ₑ
   rw [lintegral_congr_ae hgrad_ae]
@@ -1141,7 +1146,8 @@ theorem memBV_indicator_w1p_euclidean (hp : p ≠ ∞) {Ω : Opens (EuclideanSpa
   · rw [(euclideanSplitEquiv hm).totalVariationOn_comp
       (Ω := (⊤ : Opens (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (m - 1))))))
       (V := (⊤ : Opens (EuclideanSpace ℝ (Fin m))))
-      (measurePreserving_euclideanSplitEquiv hm) (fun _ _ ↦ trivial) (fun _ _ ↦ trivial)]
+      (measurePreserving_euclideanSplitEquiv hm)
+      (euclideanSplitEquiv hm).symm.continuous.measurable (fun _ _ ↦ trivial) (fun _ _ ↦ trivial)]
     exact hbv'.totalVariationOn_lt_top
 
 end BVZeroExtension
@@ -1385,7 +1391,7 @@ theorem exists_planarDisc_signChanging_and_dirichlet_witnesses
       exact htr_psi.trans (hv0_fr.trans (Lp.coeFn_zero ℝ p σ).symm)
     have hv_ne : v ≠ 0 := fun hv0 ↦ by
       have hv0_ae : W1p.value v =ᵐ[volume.restrict (B : Set (EuclideanSpace ℝ (Fin 2)))] 0 := by
-        rw [hv0, ← W1p.valueL_apply, map_zero]; exact Lp.coeFn_zero ℝ p _
+        rw [hv0, map_zero]; exact Lp.coeFn_zero ℝ p _
       have hpos : 0 < (volume.restrict (B : Set (EuclideanSpace ℝ (Fin 2))))
           (ball (0 : EuclideanSpace ℝ (Fin 2)) (1 / 2)) := by
         rw [Measure.restrict_apply isOpen_ball.measurableSet]

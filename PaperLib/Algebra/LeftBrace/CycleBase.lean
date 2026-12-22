@@ -42,6 +42,8 @@ into its permutation group left brace.
   (2014), 101–116.
 - M. Castelli, M. Mazzotta, P. Stefanelli, *Indecomposable involutive set-theoretic solutions of
   the Yang–Baxter equation and left nilpotent left braces*, J. Algebra 604 (2022), 205–231.
+* Marco Castelli, *A characterization of finite simple set-theoretic solutions of the
+  Yang-Baxter equation*, arXiv:2203.16693 (2023) (source licensed under CC BY 4.0).
 -/
 
 /-! ### Cycle Bases and Sub-Cycle-Sets of Left Braces -/
@@ -67,40 +69,40 @@ theorem isLambdaInvariant_iff {X : Set A} :
 
 /-- Restriction of $\lambda_a$ to a $\lambda$-invariant subset $X$ as a permutation of $X$. -/
 def lambdaRestrictPerm (X : Set A) [IsLambdaInvariant X] (a : A) : Equiv.Perm X where
-  toFun x := ⟨lambda a x.1, IsLambdaInvariant.lambda_mem a x.2⟩
-  invFun x := ⟨lambda a⁻¹ x.1, IsLambdaInvariant.lambda_mem a⁻¹ x.2⟩
-  left_inv x := Subtype.ext (lambda_inv_self_apply a x.1)
-  right_inv x := Subtype.ext (apply_lambda_inv_self a x.1)
+  toFun x := ⟨lambda a x.val, IsLambdaInvariant.lambda_mem a x.property⟩
+  invFun x := ⟨lambda a⁻¹ x.val, IsLambdaInvariant.lambda_mem a⁻¹ x.property⟩
+  left_inv x := Subtype.ext (lambda_inv_self_apply a x.val)
+  right_inv x := Subtype.ext (apply_lambda_inv_self a x.val)
 
 /-- Evaluation of `lambdaRestrictPerm`. -/
 @[simp]
 theorem lambdaRestrictPerm_apply (X : Set A) [IsLambdaInvariant X] (a : A) (x : X) :
-    (lambdaRestrictPerm X a x).1 = lambda a x.1 := by rfl
+    (lambdaRestrictPerm X a x).val = lambda a x.val := by rfl
 
 /-- Evaluation of the inverse of `lambdaRestrictPerm`. -/
 @[simp]
 theorem lambdaRestrictPerm_symm_apply (X : Set A) [IsLambdaInvariant X] (a : A) (x : X) :
-    ((lambdaRestrictPerm X a).symm x).1 = lambda a⁻¹ x.1 := by rfl
+    ((lambdaRestrictPerm X a).symm x).val = lambda a⁻¹ x.val := by rfl
 
 /-- The canonical cycle set structure on a $\lambda$-invariant subset $X \subseteq A$, given by
 $x \cdot y = \lambda_x^{-1}(y)$. -/
 instance instCycleSetLambdaInvariant (X : Set A) [IsLambdaInvariant X] :
     YangBaxter.CycleSet X where
-  sigma x := lambdaRestrictPerm X x.1⁻¹
+  sigma x := lambdaRestrictPerm X x.val⁻¹
   cycle_eq x y z := by
     apply Subtype.ext
-    simpa [lambdaRestrictPerm_apply] using LeftBrace.cycle_eq_sigmaPerm x.1 y.1 z.1
+    simpa [lambdaRestrictPerm_apply] using LeftBrace.cycle_eq_sigmaPerm x.val y.val z.val
 
 /-- Explicit formula for `sigma` on a $\lambda$-invariant subset $X \subseteq A$. -/
 @[simp]
 theorem sub_sigma_apply (X : Set A) [IsLambdaInvariant X] (x y : X) :
-    (YangBaxter.CycleSet.sigma x y).1 = lambda x.1⁻¹ y.1 := by rfl
+    (YangBaxter.CycleSet.sigma x y).val = lambda x.val⁻¹ y.val := by rfl
 
 /-- Explicit formula for `(sigma x).symm` on a $\lambda$-invariant subset $X \subseteq A$. -/
 @[simp]
 theorem sub_sigma_symm_apply (X : Set A) [IsLambdaInvariant X] (x y : X) :
-    ((YangBaxter.CycleSet.sigma x).symm y).1 = lambda x.1 y.1 := by
-  change ((lambdaRestrictPerm X x.1⁻¹).symm y).1 = lambda x.1 y.1
+    ((YangBaxter.CycleSet.sigma x).symm y).val = lambda x.val y.val := by
+  change ((lambdaRestrictPerm X x.val⁻¹).symm y).val = lambda x.val y.val
   rw [lambdaRestrictPerm_symm_apply, inv_inv]
 
 /-- The inclusion $X \hookrightarrow A$ of a $\lambda$-invariant subset is a cycle set
@@ -113,7 +115,7 @@ def subtypeCycleSetHom (X : Set A) [IsLambdaInvariant X] : YangBaxter.CycleSetHo
 /-- Evaluation of `subtypeCycleSetHom`. -/
 @[simp]
 theorem subtypeCycleSetHom_apply (X : Set A) [IsLambdaInvariant X] (x : X) :
-    subtypeCycleSetHom X x = x.1 := by rfl
+    subtypeCycleSetHom X x = x.val := by rfl
 
 /-- Every finite $\lambda$-invariant subset of a left brace is a non-degenerate cycle set. -/
 instance instIsNondegenerateLambdaInvariant (X : Set A) [IsLambdaInvariant X] [Finite X] :
@@ -121,7 +123,7 @@ instance instIsNondegenerateLambdaInvariant (X : Set A) [IsLambdaInvariant X] [F
   refine ⟨Finite.injective_iff_bijective.mp ?_⟩
   intro x y hxy
   apply Subtype.ext
-  have h1 : YangBaxter.CycleSet.sqMap A x.1 = YangBaxter.CycleSet.sqMap A y.1 := by
+  have h1 : YangBaxter.CycleSet.sqMap A x.val = YangBaxter.CycleSet.sqMap A y.val := by
     have hval := congrArg Subtype.val hxy
     simpa [YangBaxter.CycleSet.sqMap_apply, LeftBrace.sigma_apply] using hval
   exact (LeftBrace.isNondegenerate_cycleSet (A := A)).bijective_sqMap.injective h1
@@ -216,7 +218,7 @@ theorem IsTransitiveCycleBase.isIndecomposable [Finite A] {X : Set A} [IsLambdaI
     (hX : IsTransitiveCycleBase X) : YangBaxter.CycleSet.IsIndecomposable X := by
   rw [YangBaxter.CycleSet.isIndecomposable_iff]
   refine ⟨⟨⟨hX.2.1.choose, hX.2.1.choose_spec⟩⟩, ⟨fun x y ↦ ?_⟩⟩
-  rcases hX.2.2 x.1 x.2 y.1 y.2 with ⟨a, ha⟩
+  rcases hX.2.2 x.val x.property y.val y.property with ⟨a, ha⟩
   have hmem : a ∈ Subgroup.closure X := by
     rw [hX.1.subgroup_closure_eq_top]
     exact True.intro
@@ -308,9 +310,9 @@ theorem idealActsTransitively_iff {I : Subgroup A} {X : Set A} :
 /-- The orbit equivalence relation on a subset $X \subseteq A$ induced by the $\lambda$-action of
 a subgroup $I \le (A, \cdot)$. -/
 def idealOrbitSetoid (I : Subgroup A) (X : Set A) : Setoid X where
-  r x y := ∃ u ∈ I, lambda u x.1 = y.1
+  r x y := ∃ u ∈ I, lambda u x.val = y.val
   iseqv :=
-    { refl := fun x ↦ ⟨1, I.one_mem, lambda_one_apply x.1⟩
+    { refl := fun x ↦ ⟨1, I.one_mem, lambda_one_apply x.val⟩
       symm := fun ⟨u, hu, hux⟩ ↦
         ⟨u⁻¹, I.inv_mem hu, by rw [← hux, lambda_inv_self_apply]⟩
       trans := fun ⟨u, hu, hux⟩ ⟨v, hv, hvy⟩ ↦
@@ -319,7 +321,7 @@ def idealOrbitSetoid (I : Subgroup A) (X : Set A) : Setoid X where
 /-- Unfolding the relation of `LeftBrace.idealOrbitSetoid`. -/
 @[simp]
 theorem idealOrbitSetoid_rel (I : Subgroup A) (X : Set A) (x y : X) :
-    idealOrbitSetoid I X x y ↔ ∃ u ∈ I, lambda u x.1 = y.1 := Iff.rfl
+    idealOrbitSetoid I X x y ↔ ∃ u ∈ I, lambda u x.val = y.val := Iff.rfl
 
 /-- `idealOrbitSetoid I X = ⊤` if and only if $I$ acts transitively on $X$. -/
 theorem idealOrbitSetoid_eq_top_iff (I : Subgroup A) (X : Set A) :
@@ -333,7 +335,7 @@ theorem idealOrbitSetoid_eq_top_iff (I : Subgroup A) (X : Set A) :
   · intro h
     ext x y
     simp only [Setoid.top_def]
-    exact iff_true_intro (h x.1 x.2 y.1 y.2)
+    exact iff_true_intro (h x.val x.property y.val y.property)
 
 /-- If `idealOrbitSetoid I X = ⊥` for a cycle base $X$, then $I \subseteq \mathrm{Soc}(A)$. -/
 theorem le_socle_of_idealOrbitSetoid_eq_bot {I : Subgroup A} {X : Set A}
@@ -363,47 +365,47 @@ theorem isCongruence_idealOrbitSetoid (I : Subgroup A) [hI : IsIdeal I]
     YangBaxter.CycleSet.IsCongruence X (idealOrbitSetoid I X) := by
   refine ⟨fun x y x' y' ⟨u, hu, hxy⟩ ⟨v, hv, hx'y'⟩ ↦ ?_,
     fun x y x' y' ⟨u, hu, hxy⟩ ⟨v, hv, hx'y'⟩ ↦ ?_⟩
-  · have hsub : y.1 - x.1 ∈ I := by
+  · have hsub : y.val - x.val ∈ I := by
       rw [← hxy]
-      exact (IsLeftIdeal.isIdeal_iff_lambda_sub_mem I).mp hI u hu x.1
-    have hw : x.1⁻¹ * y.1 ∈ I := by
+      exact (IsLeftIdeal.isIdeal_iff_lambda_sub_mem I).mp hI u hu x.val
+    have hw : x.val⁻¹ * y.val ∈ I := by
       rw [inv_mul_mem_iff_neg_add_mem, neg_add_eq_sub]
       exact hsub
-    set w := x.1⁻¹ * y.1
-    have hy_eq : y.1 = x.1 * w := by simp [w]
-    have hconj : x.1⁻¹ * v * x.1 ∈ I := by
-      have h1 := hI.toNormal.conj_mem v hv x.1⁻¹
+    set w := x.val⁻¹ * y.val
+    have hy_eq : y.val = x.val * w := by simp [w]
+    have hconj : x.val⁻¹ * v * x.val ∈ I := by
+      have h1 := hI.toNormal.conj_mem v hv x.val⁻¹
       simpa [inv_inv] using h1
-    refine ⟨w⁻¹ * (x.1⁻¹ * v * x.1), I.mul_mem (I.inv_mem hw) hconj, ?_⟩
+    refine ⟨w⁻¹ * (x.val⁻¹ * v * x.val), I.mul_mem (I.inv_mem hw) hconj, ?_⟩
     rw [sub_sigma_apply, sub_sigma_apply, ← hx'y', hy_eq]
-    have hmul : w⁻¹ * (x.1⁻¹ * v * x.1) * x.1⁻¹ = (x.1 * w)⁻¹ * v := by
+    have hmul : w⁻¹ * (x.val⁻¹ * v * x.val) * x.val⁻¹ = (x.val * w)⁻¹ * v := by
       simp [mul_assoc]
     rw [← lambda_mul_apply, hmul, lambda_mul_apply]
-  · have hsub : y.1 - x.1 ∈ I := by
+  · have hsub : y.val - x.val ∈ I := by
       rw [← hxy]
-      exact (IsLeftIdeal.isIdeal_iff_lambda_sub_mem I).mp hI u hu x.1
-    have hw : x.1⁻¹ * y.1 ∈ I := by
+      exact (IsLeftIdeal.isIdeal_iff_lambda_sub_mem I).mp hI u hu x.val
+    have hw : x.val⁻¹ * y.val ∈ I := by
       rw [inv_mul_mem_iff_neg_add_mem, neg_add_eq_sub]
       exact hsub
-    set w := x.1⁻¹ * y.1
-    have hy_eq : y.1 = x.1 * w := by simp [w]
-    have hconj : x.1 * (w * v) * x.1⁻¹ ∈ I :=
-      hI.toNormal.conj_mem (w * v) (I.mul_mem hw hv) x.1
-    refine ⟨x.1 * (w * v) * x.1⁻¹, hconj, ?_⟩
+    set w := x.val⁻¹ * y.val
+    have hy_eq : y.val = x.val * w := by simp [w]
+    have hconj : x.val * (w * v) * x.val⁻¹ ∈ I :=
+      hI.toNormal.conj_mem (w * v) (I.mul_mem hw hv) x.val
+    refine ⟨x.val * (w * v) * x.val⁻¹, hconj, ?_⟩
     rw [sub_sigma_symm_apply, sub_sigma_symm_apply, ← hx'y', hy_eq]
-    have hmul : x.1 * (w * v) * x.1⁻¹ * x.1 = x.1 * w * v := by
+    have hmul : x.val * (w * v) * x.val⁻¹ * x.val = x.val * w * v := by
       simp [mul_assoc]
     rw [← lambda_mul_apply, hmul, lambda_mul_apply]
 
 /-- The additive subgroup of $A$ generated by $\{x - y \mid x, y \in X,\; x \sim_c y\}$ for a
 setoid $c$ on $X \subseteq A$. -/
 def congruenceAddSubgroup (X : Set A) (c : Setoid X) : AddSubgroup A :=
-  AddSubgroup.closure {a : A | ∃ x y : X, c x y ∧ a = x.1 - y.1}
+  AddSubgroup.closure {a : A | ∃ x y : X, c x y ∧ a = x.val - y.val}
 
 /-- Definitional equality for `LeftBrace.congruenceAddSubgroup`. -/
 theorem congruenceAddSubgroup_def (X : Set A) (c : Setoid X) :
     congruenceAddSubgroup X c =
-      AddSubgroup.closure {a : A | ∃ x y : X, c x y ∧ a = x.1 - y.1} := by rfl
+      AddSubgroup.closure {a : A | ∃ x y : X, c x y ∧ a = x.val - y.val} := by rfl
 
 private lemma congruence_lambda_rel [Finite A] {X : Set A} [IsLambdaInvariant X]
     (hX : IsCycleBase X) (c : Setoid X) [hc : YangBaxter.CycleSet.IsCongruence X c]
@@ -425,16 +427,16 @@ private lemma congruence_lambda_rel [Finite A] {X : Set A} [IsLambdaInvariant X]
     rw [h1, h2]
     exact hc.sigma_symm_rel (c.refl ⟨z, hz⟩) huv
   · intro u v huv
-    have h1 : lambdaRestrictPerm X (1 : A) u = u := Subtype.ext (lambda_one_apply u.1)
-    have h2 : lambdaRestrictPerm X (1 : A) v = v := Subtype.ext (lambda_one_apply v.1)
+    have h1 : lambdaRestrictPerm X (1 : A) u = u := Subtype.ext (lambda_one_apply u.val)
+    have h2 : lambdaRestrictPerm X (1 : A) v = v := Subtype.ext (lambda_one_apply v.val)
     rwa [h1, h2]
   · intro b d _ _ ihb ihd u v huv
     have h1 : lambdaRestrictPerm X (b * d) u =
         lambdaRestrictPerm X b (lambdaRestrictPerm X d u) :=
-      Subtype.ext (lambda_mul_apply b d u.1)
+      Subtype.ext (lambda_mul_apply b d u.val)
     have h2 : lambdaRestrictPerm X (b * d) v =
         lambdaRestrictPerm X b (lambdaRestrictPerm X d v) :=
-      Subtype.ext (lambda_mul_apply b d v.1)
+      Subtype.ext (lambda_mul_apply b d v.val)
     rw [h1, h2]
     exact ihb (ihd huv)
   · intro b _ ihb u v huv
@@ -448,7 +450,7 @@ private lemma congruence_lambda_rel [Finite A] {X : Set A} [IsLambdaInvariant X]
       refine ⟨_root_.Quotient.mk c (lambdaRestrictPerm X b⁻¹ w), ?_⟩
       change _root_.Quotient.mk c (lambdaRestrictPerm X b (lambdaRestrictPerm X b⁻¹ w)) = _
       have heq : lambdaRestrictPerm X b (lambdaRestrictPerm X b⁻¹ w) = w :=
-        Subtype.ext (apply_lambda_inv_self b w.1)
+        Subtype.ext (apply_lambda_inv_self b w.val)
       rw [heq]
     have hg_inj : Function.Injective g := Finite.injective_iff_surjective.mpr hg_surj
     apply _root_.Quotient.exact
@@ -456,9 +458,9 @@ private lemma congruence_lambda_rel [Finite A] {X : Set A} [IsLambdaInvariant X]
     change _root_.Quotient.mk c (lambdaRestrictPerm X b (lambdaRestrictPerm X b⁻¹ u)) =
       _root_.Quotient.mk c (lambdaRestrictPerm X b (lambdaRestrictPerm X b⁻¹ v))
     have hu : lambdaRestrictPerm X b (lambdaRestrictPerm X b⁻¹ u) = u :=
-      Subtype.ext (apply_lambda_inv_self b u.1)
+      Subtype.ext (apply_lambda_inv_self b u.val)
     have hv : lambdaRestrictPerm X b (lambdaRestrictPerm X b⁻¹ v) = v :=
-      Subtype.ext (apply_lambda_inv_self b v.1)
+      Subtype.ext (apply_lambda_inv_self b v.val)
     rw [hu, hv]
     exact _root_.Quotient.sound huv
 
@@ -504,42 +506,42 @@ private lemma congruenceIdeal_action_rel [Finite A] (X : Set A) [IsLambdaInvaria
   have : Finite X := Subtype.finite
   let K : Set A := {v : A | ∀ w : X, c (lambdaRestrictPerm X v w) w}
   have hK_one : (1 : A) ∈ K := fun w ↦ by
-    have h1 : lambdaRestrictPerm X (1 : A) w = w := Subtype.ext (lambda_one_apply w.1)
+    have h1 : lambdaRestrictPerm X (1 : A) w = w := Subtype.ext (lambda_one_apply w.val)
     rw [h1]
   have hK_mul : ∀ {v₁ v₂ : A}, v₁ ∈ K → v₂ ∈ K → v₁ * v₂ ∈ K := fun {v₁ v₂} hv₁ hv₂ w ↦ by
     have h1 : lambdaRestrictPerm X (v₁ * v₂) w =
         lambdaRestrictPerm X v₁ (lambdaRestrictPerm X v₂ w) :=
-      Subtype.ext (lambda_mul_apply v₁ v₂ w.1)
+      Subtype.ext (lambda_mul_apply v₁ v₂ w.val)
     rw [h1]
     exact c.trans (hv₁ (lambdaRestrictPerm X v₂ w)) (hv₂ w)
-  have hK_inv_mul : ∀ {x y : X}, c x y → x.1⁻¹ * y.1 ∈ K := by
+  have hK_inv_mul : ∀ {x y : X}, c x y → x.val⁻¹ * y.val ∈ K := by
     intro x y hxy w
-    let w' : X := lambdaRestrictPerm X y.1 w
+    let w' : X := lambdaRestrictPerm X y.val w
     have hstep : c (YangBaxter.CycleSet.sigma x w') (YangBaxter.CycleSet.sigma y w') :=
       hc.sigma_rel hxy (c.refl w')
-    have hlhs : YangBaxter.CycleSet.sigma x w' = lambdaRestrictPerm X (x.1⁻¹ * y.1) w := by
+    have hlhs : YangBaxter.CycleSet.sigma x w' = lambdaRestrictPerm X (x.val⁻¹ * y.val) w := by
       apply Subtype.ext
       rw [sub_sigma_apply, lambdaRestrictPerm_apply, lambdaRestrictPerm_apply, lambda_mul_apply]
     have hrhs : YangBaxter.CycleSet.sigma y w' = w := by
       apply Subtype.ext
       rw [sub_sigma_apply]
-      exact lambda_inv_self_apply y.1 w.1
+      exact lambda_inv_self_apply y.val w.val
     rwa [hlhs, hrhs] at hstep
-  have hS_mem : ∀ {x y : X}, c x y → x.1 - y.1 ∈ K := by
+  have hS_mem : ∀ {x y : X}, c x y → x.val - y.val ∈ K := by
     intro x y hxy
     rcases (YangBaxter.CycleSet.IsNondegenerate.bijective_sqMap (X := X)).surjective y with
       ⟨a, ha⟩
-    have h_y : lambda a.1⁻¹ a.1 = y.1 := congrArg Subtype.val ha
-    have ha_lam : lambdaRestrictPerm X a.1 y = a := by
+    have h_y : lambda a.val⁻¹ a.val = y.val := congrArg Subtype.val ha
+    have ha_lam : lambdaRestrictPerm X a.val y = a := by
       apply Subtype.ext
       rw [lambdaRestrictPerm_apply, ← h_y, apply_lambda_inv_self]
-    let b : X := lambdaRestrictPerm X a.1 x
+    let b : X := lambdaRestrictPerm X a.val x
     have hab : c a b := by
       rw [← ha_lam]
-      exact congruence_lambda_rel hX c a.1 (c.symm hxy)
-    have heq : a.1⁻¹ * b.1 = x.1 - y.1 := by
+      exact congruence_lambda_rel hX c a.val (c.symm hxy)
+    have heq : a.val⁻¹ * b.val = x.val - y.val := by
       rw [inv_mul_eq_lambda_inv_neg_add, neg_add_eq_sub]
-      change lambda a.1⁻¹ (lambda a.1 x.1 - a.1) = x.1 - y.1
+      change lambda a.val⁻¹ (lambda a.val x.val - a.val) = x.val - y.val
       rw [map_sub, lambda_inv_self_apply, h_y]
     rw [← heq]
     exact hK_inv_mul hab
@@ -549,14 +551,14 @@ private lemma congruenceIdeal_action_rel [Finite A] (X : Set A) [IsLambdaInvaria
       (p := fun w _ ↦ ∀ u' ∈ K, u' + w ∈ K ∧ u' + (-w) ∈ K) ?_ ?_ ?_ ?_ hw
     · rintro _ ⟨x, y, hxy, rfl⟩ u' hu'
       refine ⟨?_, ?_⟩
-      · have hstep : u' + (x.1 - y.1) =
-            u' * ((lambdaRestrictPerm X u'⁻¹ x).1 - (lambdaRestrictPerm X u'⁻¹ y).1) := by
+      · have hstep : u' + (x.val - y.val) =
+            u' * ((lambdaRestrictPerm X u'⁻¹ x).val - (lambdaRestrictPerm X u'⁻¹ y).val) := by
           rw [add_eq_mul_lambda_inv, map_sub]
           rfl
         rw [hstep]
         exact hK_mul hu' (hS_mem (congruence_lambda_rel hX c u'⁻¹ hxy))
-      · have hstep : u' + -(x.1 - y.1) =
-            u' * ((lambdaRestrictPerm X u'⁻¹ y).1 - (lambdaRestrictPerm X u'⁻¹ x).1) := by
+      · have hstep : u' + -(x.val - y.val) =
+            u' * ((lambdaRestrictPerm X u'⁻¹ y).val - (lambdaRestrictPerm X u'⁻¹ x).val) := by
           rw [neg_sub, add_eq_mul_lambda_inv, map_sub]
           rfl
         rw [hstep]
@@ -727,7 +729,7 @@ noncomputable def equivRangeOfSigmaInv
 @[simp]
 theorem equivRangeOfSigmaInv_apply (hirr : PaperLib.YangBaxter.CycleSet.IsIrretractable X)
     (x : X) :
-    (equivRangeOfSigmaInv hirr x).1 = PermGroupBrace.ofSigmaInv x := by rfl
+    (equivRangeOfSigmaInv hirr x).val = PermGroupBrace.ofSigmaInv x := by rfl
 
 end EmbeddingIntoPermGroupBrace
 

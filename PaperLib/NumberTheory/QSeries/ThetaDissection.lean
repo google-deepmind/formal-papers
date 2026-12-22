@@ -40,6 +40,11 @@ rescalings, $2$-dissections, and $3$-dissections of Euler's pentagonal series
   `PowerSeries.ramanujanPsi_three_dissect`,
   `PowerSeries.expand_two_sq_mul_expand_three_dissect`,
   `PowerSeries.ramanujanPsi_eq_invOfUnit_three_dissect`, and their `dissect 3` corollaries.
+
+## References
+
+* Robson da Silva, James A. Sellers, *Arithmetic Properties Satisfied by a Recent Integer
+  Partition Function of Dombos*, arXiv:2606.17440 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

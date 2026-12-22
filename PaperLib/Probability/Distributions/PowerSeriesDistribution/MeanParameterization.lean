@@ -93,6 +93,8 @@ all raw moments, central moments, and classical cumulants.
   **10** (1982), no. 1, 65–80, DOI `10.1214/aos/1176345690`.
 - G. P. Patil, *Certain properties of the generalized power series distribution II*,
   Ann. Inst. Statist. Math. **14** (1962), 179–182, DOI `10.1007/bf02868639`.
+* Oleksandr Volkov, Nataliia Voinalovych, *On a power series distribution with mean
+  parameterization*, arXiv:2511.00069 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

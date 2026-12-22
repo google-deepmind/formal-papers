@@ -40,6 +40,11 @@ This module develops noncommutative `m`-systems (`Ring.IsMSystem`) and the Baer�
 * `Ring.isMSystem_singleton_single_zero_one_matrix_int`,
   `Ring.not_isMSystem_singleton_two_matrix_int`,
   `TwoSidedIdeal.primeRadical_matrix_span_four_int`.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Formal Matrix Rings: Isomorphism Problem*, arXiv:2301.03219
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -270,36 +275,36 @@ private noncomputable def semiprimeEscapeSeq {I : TwoSidedIdeal R} (hI : I.IsSem
   | 0 => ⟨x₀, hx₀⟩
   | m + 1 =>
     let xm := semiprimeEscapeSeq hI x₀ hx₀ m
-    have hex : ∃ r : R, xm.1 * r * xm.1 ∉ I := by
+    have hex : ∃ r : R, xm.val * r * xm.val ∉ I := by
       by_contra! hall
-      exact xm.2 ((isSemiprime_iff_forall_mul_mul_mem.mp hI) xm.1 hall)
-    ⟨xm.1 * Classical.choose hex * xm.1, Classical.choose_spec hex⟩
+      exact xm.property ((isSemiprime_iff_forall_mul_mul_mem.mp hI) xm.val hall)
+    ⟨xm.val * Classical.choose hex * xm.val, Classical.choose_spec hex⟩
 
 private lemma semiprimeEscapeSeq_step {I : TwoSidedIdeal R} (hI : I.IsSemiprime)
     (x₀ : R) (hx₀ : x₀ ∉ I) (m : ℕ) :
-    ∃ r : R, (semiprimeEscapeSeq hI x₀ hx₀ (m + 1)).1 =
-      (semiprimeEscapeSeq hI x₀ hx₀ m).1 * r * (semiprimeEscapeSeq hI x₀ hx₀ m).1 := by
+    ∃ r : R, (semiprimeEscapeSeq hI x₀ hx₀ (m + 1)).val =
+      (semiprimeEscapeSeq hI x₀ hx₀ m).val * r * (semiprimeEscapeSeq hI x₀ hx₀ m).val := by
   dsimp only [semiprimeEscapeSeq]
   exact ⟨_, rfl⟩
 
 private lemma semiprimeEscapeSeq_factor {I : TwoSidedIdeal R} (hI : I.IsSemiprime)
     (x₀ : R) (hx₀ : x₀ ∉ I) {m : ℕ} :
     ∀ {t : ℕ}, m ≤ t →
-      (∃ w : R, (semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).1 =
-        (semiprimeEscapeSeq hI x₀ hx₀ m).1 * w) ∧
-      (∃ u : R, (semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).1 =
-        u * (semiprimeEscapeSeq hI x₀ hx₀ m).1) := by
+      (∃ w : R, (semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).val =
+        (semiprimeEscapeSeq hI x₀ hx₀ m).val * w) ∧
+      (∃ u : R, (semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).val =
+        u * (semiprimeEscapeSeq hI x₀ hx₀ m).val) := by
   intro t hmt
   induction t, hmt using Nat.le_induction with
   | base =>
     obtain ⟨r, hr⟩ := semiprimeEscapeSeq_step hI x₀ hx₀ m
-    exact ⟨⟨r * (semiprimeEscapeSeq hI x₀ hx₀ m).1, by rw [hr, _root_.mul_assoc]⟩,
-      ⟨(semiprimeEscapeSeq hI x₀ hx₀ m).1 * r, hr⟩⟩
+    exact ⟨⟨r * (semiprimeEscapeSeq hI x₀ hx₀ m).val, by rw [hr, _root_.mul_assoc]⟩,
+      ⟨(semiprimeEscapeSeq hI x₀ hx₀ m).val * r, hr⟩⟩
   | succ t _ ih =>
     obtain ⟨⟨w, hw⟩, ⟨u, hu⟩⟩ := ih
     obtain ⟨r, hr⟩ := semiprimeEscapeSeq_step hI x₀ hx₀ (t + 1)
-    refine ⟨⟨w * r * (semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).1, ?_⟩,
-      ⟨(semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).1 * r * u, ?_⟩⟩
+    refine ⟨⟨w * r * (semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).val, ?_⟩,
+      ⟨(semiprimeEscapeSeq hI x₀ hx₀ (t + 1)).val * r * u, ?_⟩⟩
     · nth_rw 1 [hr, hw]
       simp only [_root_.mul_assoc]
     · rw [hr]; nth_rw 2 [hu]; simp only [_root_.mul_assoc]
@@ -311,7 +316,7 @@ theorem isSemiprime_iff_primeRadical_eq_self {I : TwoSidedIdeal R} :
   refine ⟨fun hI ↦ le_antisymm (fun x₀ hx₀ ↦ ?_) (le_primeRadical I),
     fun hEq ↦ hEq ▸ inferInstance⟩
   by_contra hx₀I
-  let seq := fun m : ℕ ↦ (semiprimeEscapeSeq hI x₀ hx₀I m).1
+  let seq := fun m : ℕ ↦ (semiprimeEscapeSeq hI x₀ hx₀I m).val
   let S : Set R := Set.range seq
   have hS : Ring.IsMSystem S := by
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
@@ -323,19 +328,19 @@ theorem isSemiprime_iff_primeRadical_eq_self {I : TwoSidedIdeal R} :
     dsimp only [seq]
     symm
     calc
-      (semiprimeEscapeSeq hI x₀ hx₀I i).1 * (w * r * u) *
-          (semiprimeEscapeSeq hI x₀ hx₀I j).1
-        = ((semiprimeEscapeSeq hI x₀ hx₀I i).1 * w) * r *
-            (u * (semiprimeEscapeSeq hI x₀ hx₀I j).1) := by
+      (semiprimeEscapeSeq hI x₀ hx₀I i).val * (w * r * u) *
+          (semiprimeEscapeSeq hI x₀ hx₀I j).val
+        = ((semiprimeEscapeSeq hI x₀ hx₀I i).val * w) * r *
+            (u * (semiprimeEscapeSeq hI x₀ hx₀I j).val) := by
           simp only [_root_.mul_assoc]
-      _ = (semiprimeEscapeSeq hI x₀ hx₀I (k + 1)).1 * r *
-            (semiprimeEscapeSeq hI x₀ hx₀I (k + 1)).1 := by
+      _ = (semiprimeEscapeSeq hI x₀ hx₀I (k + 1)).val * r *
+            (semiprimeEscapeSeq hI x₀ hx₀I (k + 1)).val := by
           rw [← hw, ← hu]
-      _ = (semiprimeEscapeSeq hI x₀ hx₀I (k + 2)).1 := hr.symm
+      _ = (semiprimeEscapeSeq hI x₀ hx₀I (k + 2)).val := hr.symm
   have hx₀S : x₀ ∈ S := ⟨0, rfl⟩
   obtain ⟨_, ⟨m, rfl⟩, hmI⟩ :=
     (mem_primeRadical_iff_forall_isMSystem.mp hx₀) S hS hx₀S
-  exact (semiprimeEscapeSeq hI x₀ hx₀I m).2 hmI
+  exact (semiprimeEscapeSeq hI x₀ hx₀I m).property hmI
 
 /-- A unital ring `R` is semiprime if and only if `(⊥ : TwoSidedIdeal R).primeRadical = ⊥`. -/
 theorem _root_.isSemiprimeRing_iff_primeRadical_bot_eq_bot :

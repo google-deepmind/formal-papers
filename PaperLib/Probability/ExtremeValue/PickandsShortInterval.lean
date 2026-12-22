@@ -37,6 +37,9 @@ axioms:
   Sequences and Processes*, Springer, 1983.
 * V. I. Piterbarg, *Asymptotic Methods in the Theory of Gaussian Processes and Fields*,
   Amer. Math. Soc., 1996.
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -746,7 +749,7 @@ private lemma tendsto_two_pow_mul_exp_neg_rpow_pow {α c : ℝ} (hα0 : 0 < α) 
   calc (2 : ℝ) ^ m * exp (-c * r ^ m)
       ≤ (2 : ℝ) ^ m * exp (-(2 * (m : ℝ))) :=
           mul_le_mul_of_nonneg_left (exp_le_exp.mpr (by linarith)) (by positivity)
-    _ = (2 * exp (-2)) ^ m := by rw [mul_pow, ← Real.exp_nat_mul]; congr 2; ring
+    _ = (2 * exp (-2)) ^ m := by rw [mul_pow, ← exp_natCast_mul]; congr 2; ring
 
 private lemma subinterval_discretization_tail_bound {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {Y : ℝ → Ω → ℝ} {ρ : ℝ → ℝ} {α S : ℝ}
@@ -760,9 +763,9 @@ private lemma subinterval_discretization_tail_bound {Ω : Type*} [MeasurableSpac
       {ω | ε ≤ sSup ((fun t : ℝ ↦
         |u * stationaryResidual Y ρ (u ^ (-(2 / α)) * t) ω -
           u * stationaryResidual Y ρ (u ^ (-(2 / α)) *
-            dyadicGridPoint 0 S m ⟨k.1, by omega⟩) ω|) ''
-        Icc (dyadicGridPoint 0 S m ⟨k.1, by omega⟩)
-          (dyadicGridPoint 0 S m ⟨k.1 + 1, by omega⟩))}) ≤
+            dyadicGridPoint 0 S m ⟨k.val, by omega⟩) ω|) ''
+        Icc (dyadicGridPoint 0 S m ⟨k.val, by omega⟩)
+          (dyadicGridPoint 0 S m ⟨k.val + 1, by omega⟩))}) ≤
       (2 : ℝ) ^ m * max 4 (exp (4 / α)) *
         exp (-(dyadicChainingRate α * ε ^ 2 / (4 * S ^ α)) * ((2 : ℝ) ^ α) ^ m) := by
   have : IsProbabilityMeasure P := hY.isProbabilityMeasure
@@ -776,8 +779,8 @@ private lemma subinterval_discretization_tail_bound {Ω : Type*} [MeasurableSpac
     continuous_const.mul ((hω.comp (continuous_const.mul continuous_id)).sub
       ((hcont_ρ.comp (continuous_const.mul continuous_id)).mul continuous_const))
   let Ev (k : Fin (2 ^ m)) : Set Ω := {ω | ε ≤ sSup ((fun t : ℝ ↦
-    |Xu t ω - Xu (dyadicGridPoint 0 S m ⟨k.1, by omega⟩) ω|) ''
-    Icc (dyadicGridPoint 0 S m ⟨k.1, by omega⟩) (dyadicGridPoint 0 S m ⟨k.1 + 1, by omega⟩))}
+    |Xu t ω - Xu (dyadicGridPoint 0 S m ⟨k.val, by omega⟩) ω|) ''
+    Icc (dyadicGridPoint 0 S m ⟨k.val, by omega⟩) (dyadicGridPoint 0 S m ⟨k.val + 1, by omega⟩))}
   have hunion : P.real (⋃ k : Fin (2 ^ m), Ev k) ≤ ∑ k : Fin (2 ^ m), P.real (Ev k) := by
     simp_rw [Measure.real]
     rw [← ENNReal.toReal_sum (fun k _ ↦ measure_ne_top P _)]
@@ -786,14 +789,14 @@ private lemma subinterval_discretization_tail_bound {Ω : Type*} [MeasurableSpac
   refine hunion.trans ?_
   have hterm (k : Fin (2 ^ m)) : P.real (Ev k) ≤ max 4 (exp (4 / α)) *
       exp (-(dyadicChainingRate α * ε ^ 2 / (4 * S ^ α)) * ((2 : ℝ) ^ α) ^ m) := by
-    set a : ℝ := dyadicGridPoint 0 S m ⟨k.1, by omega⟩
-    set b : ℝ := dyadicGridPoint 0 S m ⟨k.1 + 1, by omega⟩
+    set a : ℝ := dyadicGridPoint 0 S m ⟨k.val, by omega⟩
+    set b : ℝ := dyadicGridPoint 0 S m ⟨k.val + 1, by omega⟩
     have hba : b - a = S / (2 : ℝ) ^ m := by
       simp only [a, b, dyadicGridPoint_apply, zero_add, sub_zero, Nat.cast_add, Nat.cast_one]
       ring
     have hsub_Icc : Icc a b ⊆ Icc 0 S := Icc_subset_Icc
-      (dyadicGridPoint_mem_Icc hS.le m ⟨k.1, by omega⟩).1
-      (dyadicGridPoint_mem_Icc hS.le m ⟨k.1 + 1, by omega⟩).2
+      (dyadicGridPoint_mem_Icc hS.le m ⟨k.val, by omega⟩).1
+      (dyadicGridPoint_mem_Icc hS.le m ⟨k.val + 1, by omega⟩).2
     have htail := gaussian_sup_sub_left_tail hXu_gp (by rw [← sub_pos, hba]; positivity)
       (by norm_num : (0 : ℝ) < 4) hα0
       (fun t _ ↦ by dsimp [Xu]; rw [integral_const_mul, integral_residual_eq_zero hY, mul_zero])
@@ -1009,9 +1012,9 @@ theorem pickands_short_interval_asymp
         {ω | ε ≤ sSup ((fun t : ℝ ↦
           |u * stationaryResidual Y ρ (u ^ (-(2 / α)) * t) ω -
             u * stationaryResidual Y ρ (u ^ (-(2 / α)) *
-              dyadicGridPoint 0 S m₂ ⟨k.1, by omega⟩) ω|) ''
-          Icc (dyadicGridPoint 0 S m₂ ⟨k.1, by omega⟩)
-            (dyadicGridPoint 0 S m₂ ⟨k.1 + 1, by omega⟩))}
+              dyadicGridPoint 0 S m₂ ⟨k.val, by omega⟩) ω|) ''
+          Icc (dyadicGridPoint 0 S m₂ ⟨k.val, by omega⟩)
+            (dyadicGridPoint 0 S m₂ ⟨k.val + 1, by omega⟩))}
       have hbad_le : P.real Bad ≤ η :=
         (subinterval_discretization_tail_bound hY hρ0 hα0 hloc hS
           (hdom_all u hu_ge).2.1 m₂ hε).trans hm₂_tail.le
@@ -1032,9 +1035,9 @@ theorem pickands_short_interval_asymp
                 rescaledDrift Y ρ α u w (dyadicGridPoint 0 S m₂ j) ω) + 2 * ε := by
             refine csSup_le ((nonempty_Icc.mpr hS.le).image _) fun _ ⟨t, ht, h⟩ ↦ h ▸ ?_
             obtain ⟨k, hk_mem⟩ := exists_dyadic_subinterval hS ht m₂
-            set tk : ℝ := dyadicGridPoint 0 S m₂ ⟨k.1, by omega⟩
-            set tk1 : ℝ := dyadicGridPoint 0 S m₂ ⟨k.1 + 1, by omega⟩
-            have htk_mem : tk ∈ Icc 0 S := dyadicGridPoint_mem_Icc hS.le m₂ ⟨k.1, by omega⟩
+            set tk : ℝ := dyadicGridPoint 0 S m₂ ⟨k.val, by omega⟩
+            set tk1 : ℝ := dyadicGridPoint 0 S m₂ ⟨k.val + 1, by omega⟩
+            have htk_mem : tk ∈ Icc 0 S := dyadicGridPoint_mem_Icc hS.le m₂ ⟨k.val, by omega⟩
             have hdist_tk : dist t tk < δd := by
               rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hk_mem.1)]
               have hgap : tk1 - tk = S / (2 : ℝ) ^ m₂ := by
@@ -1064,7 +1067,7 @@ theorem pickands_short_interval_asymp
                 u * stationaryResidual Y ρ (u ^ (-(2 / α)) * tk) ω), hbad k]
             have hgrid_k := Finset.le_sup' (f := fun j : Fin (2 ^ m₂ + 1) ↦
               rescaledDrift Y ρ α u w (dyadicGridPoint 0 S m₂ j) ω)
-              (Finset.mem_univ ⟨k.1, by omega⟩)
+              (Finset.mem_univ ⟨k.val, by omega⟩)
             dsimp only [rescaledDrift] at hgrid_k ⊢; linarith
           linarith
       have hgrid_B_le : PB.real {ω | w - 2 * ε ≤ pickandsDriftGridMax α S m₂ B ω} ≤

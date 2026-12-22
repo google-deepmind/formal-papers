@@ -33,6 +33,8 @@ and invoking `PaperLib.SimpleGraph.odd_cycle_decomp_completeGraph_of_pool_lifts`
   Ser. B **81** (2001), no. 1, 77–99.
 * A. Rosa, *On cyclic decompositions of the complete graph into `(4m + 2)`-gons*, Mat.-Fyz.
   Časopis Sloven. Akad. Vied **16** (1966), 349–353.
+* Jehyun Lee, Melissa Keranen, *Uniformly resolvable decompositions of $K_v$ into $1$-factors
+  and odd $n$-star factors*, arXiv:2504.15148 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,18 +75,18 @@ private lemma sum_toList_map {α : Type*} (s : Finset α) (f : α → ℤ) :
   rw [← Multiset.sum_coe, ← Multiset.map_coe, Finset.coe_toList]; rfl
 
 private lemma oddBaseSign_eq (a : ℕ) (i : Fin a) :
-    oddBaseSign a i = if i.1 = a - 1 then 1 else if Even i.1 then 1 else -1 := rfl
+    oddBaseSign a i = if i.val = a - 1 then 1 else if Even i.val then 1 else -1 := rfl
 
 private lemma oddBaseSeqA_eq (a : ℕ) (i : Fin a) :
-    oddBaseSeqA a i = if i.1 = a - 1 then 2 * (a / 4) + 2
-      else if i.1 < 2 * (a / 4) + 1 then i.1 + 1 else i.1 + 2 := rfl
+    oddBaseSeqA a i = if i.val = a - 1 then 2 * (a / 4) + 2
+      else if i.val < 2 * (a / 4) + 1 then i.val + 1 else i.val + 2 := rfl
 
 private lemma oddBaseSeqB_eq (a : ℕ) (i : Fin a) :
-    oddBaseSeqB a i = if i.1 = a - 1 then 2 * (a / 4) + 2 else if i.1 = a - 2 then a + 1
-      else if i.1 < 2 * (a / 4) + 1 then i.1 + 1 else i.1 + 2 := rfl
+    oddBaseSeqB a i = if i.val = a - 1 then 2 * (a / 4) + 2 else if i.val = a - 2 then a + 1
+      else if i.val < 2 * (a / 4) + 1 then i.val + 1 else i.val + 2 := rfl
 
 private lemma oddBaseSeqC_eq (a : ℕ) (i : Fin a) :
-    oddBaseSeqC a i = if i.1 = a - 1 then 2 * (a / 4) else i.1 + 1 := rfl
+    oddBaseSeqC a i = if i.val = a - 1 then 2 * (a / 4) else i.val + 1 := rfl
 
 private lemma oddBaseSeqA_bounds {a : ℕ} (ha3 : 3 ≤ a) (hmod : a % 4 = 3) (i : Fin a) :
     1 ≤ oddBaseSeqA a i ∧ oddBaseSeqA a i ≤ a := by
@@ -169,40 +171,40 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
   set p₂ := p - p₁
   have hp_cap : p₁ + 2 * p₂ ≤ b := odd_base_case1_cap hb_odd ha5 hb3 hmod hs_eq hrel
   let x : Fin p → Fin a → ℕ := fun j i ↦
-    if j.1 < p₁ then oddBaseSeqB a i else oddBaseSeqC a i
+    if j.val < p₁ then oddBaseSeqB a i else oddBaseSeqC a i
   let σ : Fin p → Fin a → ℤ := fun _ i ↦ oddBaseSign a i
   let w : Fin p → Fin a → ℤ := fun j i ↦
-    if j.1 < p₁ then
-      if i.1 = a - 2 then (j.1 : ℤ)
-      else if i.1 = 0 then balRep b (2 * (j.1 : ZMod b) + 1)
-      else if i.1 = 2 then balRep b (-(j.1 : ZMod b))
-      else balRep b (j.1 : ZMod b)
+    if j.val < p₁ then
+      if i.val = a - 2 then (j.val : ℤ)
+      else if i.val = 0 then balRep b (2 * (j.val : ZMod b) + 1)
+      else if i.val = 2 then balRep b (-(j.val : ZMod b))
+      else balRep b (j.val : ZMod b)
     else
-      if i.1 = 0 then balRep b (2 * (j.1 : ZMod b) + 1)
-      else if i.1 = 2 then balRep b (-(j.1 : ZMod b))
-      else if i.1 = a - 1 then balRep b ((p₁ + 2 * (j.1 - p₁) + 1 : ℕ) : ZMod b)
-      else if i.1 = 2 * u - 1 then balRep b ((p₁ + 2 * (j.1 - p₁) : ℕ) : ZMod b)
-      else balRep b (j.1 : ZMod b)
+      if i.val = 0 then balRep b (2 * (j.val : ZMod b) + 1)
+      else if i.val = 2 then balRep b (-(j.val : ZMod b))
+      else if i.val = a - 1 then balRep b ((p₁ + 2 * (j.val - p₁) + 1 : ℕ) : ZMod b)
+      else if i.val = 2 * u - 1 then balRep b ((p₁ + 2 * (j.val - p₁) : ℕ) : ZMod b)
+      else balRep b (j.val : ZMod b)
   have hx_le_s : ∀ j i, x j i ≤ s := fun j i ↦ by
     dsimp only [x]; split_ifs
     · have := (oddBaseSeqB_bounds ha5 hmod i).2.1; omega
     · have := (oddBaseSeqC_bounds ha5 hmod i).2; omega
   have hpool_eq : ∀ j i, min (x j i) (2 * s - x j i) = x j i := fun j i ↦ by
     have := hx_le_s j i; omega
-  have hw_cast_lt : ∀ (j : Fin p) (_ : j.1 < p₁) (i : Fin a),
+  have hw_cast_lt : ∀ (j : Fin p) (_ : j.val < p₁) (i : Fin a),
       (w j i : ZMod b) =
-        if i.1 = 0 then 2 * (j.1 : ZMod b) + 1
-        else if i.1 = 2 then -(j.1 : ZMod b)
-        else (j.1 : ZMod b) := by
+        if i.val = 0 then 2 * (j.val : ZMod b) + 1
+        else if i.val = 2 then -(j.val : ZMod b)
+        else (j.val : ZMod b) := by
     intro j hj i; dsimp only [w]; simp only [hj, ↓reduceIte]
     split_ifs <;> first | omega | simp | exact balRep_cast hb_pos _
-  have hw_cast_ge : ∀ (j : Fin p) (_ : ¬ j.1 < p₁) (i : Fin a),
+  have hw_cast_ge : ∀ (j : Fin p) (_ : ¬ j.val < p₁) (i : Fin a),
       (w j i : ZMod b) =
-        if i.1 = 0 then 2 * (j.1 : ZMod b) + 1
-        else if i.1 = 2 then -(j.1 : ZMod b)
-        else if i.1 = a - 1 then ((p₁ + 2 * (j.1 - p₁) + 1 : ℕ) : ZMod b)
-        else if i.1 = 2 * u - 1 then ((p₁ + 2 * (j.1 - p₁) : ℕ) : ZMod b)
-        else (j.1 : ZMod b) := by
+        if i.val = 0 then 2 * (j.val : ZMod b) + 1
+        else if i.val = 2 then -(j.val : ZMod b)
+        else if i.val = a - 1 then ((p₁ + 2 * (j.val - p₁) + 1 : ℕ) : ZMod b)
+        else if i.val = 2 * u - 1 then ((p₁ + 2 * (j.val - p₁) : ℕ) : ZMod b)
+        else (j.val : ZMod b) := by
     intro j hj i; dsimp only [w]; simp only [hj, ↓reduceIte]
     split_ifs <;> exact balRep_cast hb_pos _
   apply odd_cycle_decomp_completeGraph_of_pool_lifts hm_odd hb_odd hh (by omega) hb3 (by omega)
@@ -215,7 +217,7 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
     · exact oddBaseSeqB_sum_zero ha5 hmod
     · exact oddBaseSeqC_sum_zero ha5 hmod
   · intro j; dsimp only [x, σ]
-    by_cases hj : j.1 < p₁
+    by_cases hj : j.val < p₁
     · simp only [hj, ↓reduceIte]
       exact oddBase_partialSums_inj (by omega) (oddBaseSeqB a)
         (fun i ↦ (oddBaseSeqB_bounds ha5 hmod i).1)
@@ -227,8 +229,8 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
         (fun i ↦ by have := (oddBaseSeqC_bounds ha5 hmod i).2; omega)
         (oddBaseSeqC_mono ha5 hmod)
   · intro j i; rw [hpool_eq]
-    by_cases hj : j.1 < p₁
-    · by_cases hi : i.1 = a - 2
+    by_cases hj : j.val < p₁
+    · by_cases hi : i.val = a - 2
       · have hxs : x j i = s := by
           dsimp only [x]; simp only [hj, ↓reduceIte]; rw [oddBaseSeqB_eq]
           simp only [hi, show ¬ a - 2 = a - 1 by omega, ↓reduceIte]; omega
@@ -249,59 +251,60 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
       have h1 := congrArg Prod.fst heq; rwa [hpool_eq, hpool_eq] at h1
     have hwz : (w j₁ i₁ : ZMod b) = (w j₂ i₂ : ZMod b) :=
       congrArg (Int.cast (R := ZMod b)) (congrArg Prod.snd heq)
-    have hx_eq_1 : ∀ j i, x j i = 1 ↔ i.1 = 0 := fun j i ↦ by
-      have := i.isLt; dsimp only [x]; by_cases hj : j.1 < p₁
+    have hx_eq_1 : ∀ j i, x j i = 1 ↔ i.val = 0 := fun j i ↦ by
+      have := i.isLt; dsimp only [x]; by_cases hj : j.val < p₁
       · simp only [hj, ↓reduceIte]; rw [oddBaseSeqB_eq]; split_ifs <;> omega
       · simp only [hj, ↓reduceIte]; rw [oddBaseSeqC_eq]; split_ifs <;> omega
-    have hx_eq_3 : ∀ j i, x j i = 3 ↔ i.1 = 2 := fun j i ↦ by
-      have := i.isLt; dsimp only [x]; by_cases hj : j.1 < p₁
+    have hx_eq_3 : ∀ j i, x j i = 3 ↔ i.val = 2 := fun j i ↦ by
+      have := i.isLt; dsimp only [x]; by_cases hj : j.val < p₁
       · simp only [hj, ↓reduceIte]; rw [oddBaseSeqB_eq]; split_ifs <;> omega
       · simp only [hj, ↓reduceIte]; rw [oddBaseSeqC_eq]; split_ifs <;> omega
     have hx_eq_2u : ∀ j i, x j i = 2 * u ↔
-        (j.1 < p₁ ∧ i.1 = 2 * u - 1) ∨ (¬ j.1 < p₁ ∧ (i.1 = 2 * u - 1 ∨ i.1 = a - 1)) := by
-      intro j i; have := i.isLt; dsimp only [x]; by_cases hj : j.1 < p₁
+        (j.val < p₁ ∧ i.val = 2 * u - 1) ∨ (¬ j.val < p₁ ∧
+            (i.val = 2 * u - 1 ∨ i.val = a - 1)) := by
+      intro j i; have := i.isLt; dsimp only [x]; by_cases hj : j.val < p₁
       · simp only [hj, ↓reduceIte, true_and, not_true_eq_false, false_and, or_false]
         rw [oddBaseSeqB_eq]; split_ifs <;> omega
       · simp only [hj, ↓reduceIte, false_and, not_false_eq_true, true_and, false_or]
         rw [oddBaseSeqC_eq]; split_ifs <;> omega
     by_cases hr1 : x j₁ i₁ = 1
-    · have hi1 : i₁.1 = 0 := (hx_eq_1 j₁ i₁).1 hr1
-      have hi2 : i₂.1 = 0 := (hx_eq_1 j₂ i₂).1 (hxeq ▸ hr1)
-      have hw1 : (w j₁ i₁ : ZMod b) = 2 * (j₁.1 : ZMod b) + 1 := by
-        by_cases hj : j₁.1 < p₁
+    · have hi1 : i₁.val = 0 := (hx_eq_1 j₁ i₁).1 hr1
+      have hi2 : i₂.val = 0 := (hx_eq_1 j₂ i₂).1 (hxeq ▸ hr1)
+      have hw1 : (w j₁ i₁ : ZMod b) = 2 * (j₁.val : ZMod b) + 1 := by
+        by_cases hj : j₁.val < p₁
         · simp only [hw_cast_lt j₁ hj, hi1, ↓reduceIte]
         · simp only [hw_cast_ge j₁ hj, hi1, ↓reduceIte]
-      have hw2 : (w j₂ i₂ : ZMod b) = 2 * (j₂.1 : ZMod b) + 1 := by
-        by_cases hj : j₂.1 < p₁
+      have hw2 : (w j₂ i₂ : ZMod b) = 2 * (j₂.val : ZMod b) + 1 := by
+        by_cases hj : j₂.val < p₁
         · simp only [hw_cast_lt j₂ hj, hi2, ↓reduceIte]
         · simp only [hw_cast_ge j₂ hj, hi2, ↓reduceIte]
       rw [hw1, hw2] at hwz
       have hjz := h2u.mul_left_cancel (by linear_combination hwz :
-        (2 : ZMod b) * (j₁.1 : ZMod b) = 2 * (j₂.1 : ZMod b))
+        (2 : ZMod b) * (j₁.val : ZMod b) = 2 * (j₂.val : ZMod b))
       have hj : j₁ = j₂ := Fin.ext (zmod_natCast_inj_of_lt (by omega) (by omega) hjz)
       have hi : i₁ = i₂ := Fin.ext (by omega)
       exact Prod.ext hj hi
     · by_cases hr3 : x j₁ i₁ = 3
-      · have hi1 : i₁.1 = 2 := (hx_eq_3 j₁ i₁).1 hr3
-        have hi2 : i₂.1 = 2 := (hx_eq_3 j₂ i₂).1 (hxeq ▸ hr3)
-        have hw1 : (w j₁ i₁ : ZMod b) = -(j₁.1 : ZMod b) := by
-          by_cases hj : j₁.1 < p₁
+      · have hi1 : i₁.val = 2 := (hx_eq_3 j₁ i₁).1 hr3
+        have hi2 : i₂.val = 2 := (hx_eq_3 j₂ i₂).1 (hxeq ▸ hr3)
+        have hw1 : (w j₁ i₁ : ZMod b) = -(j₁.val : ZMod b) := by
+          by_cases hj : j₁.val < p₁
           · simp only [hw_cast_lt j₁ hj, hi1, show ¬ (2 : ℕ) = 0 by omega, ↓reduceIte]
           · simp only [hw_cast_ge j₁ hj, hi1, show ¬ (2 : ℕ) = 0 by omega, ↓reduceIte]
-        have hw2 : (w j₂ i₂ : ZMod b) = -(j₂.1 : ZMod b) := by
-          by_cases hj : j₂.1 < p₁
+        have hw2 : (w j₂ i₂ : ZMod b) = -(j₂.val : ZMod b) := by
+          by_cases hj : j₂.val < p₁
           · simp only [hw_cast_lt j₂ hj, hi2, show ¬ (2 : ℕ) = 0 by omega, ↓reduceIte]
           · simp only [hw_cast_ge j₂ hj, hi2, show ¬ (2 : ℕ) = 0 by omega, ↓reduceIte]
         rw [hw1, hw2] at hwz
-        have hjz : (j₁.1 : ZMod b) = (j₂.1 : ZMod b) := by linear_combination -hwz
+        have hjz : (j₁.val : ZMod b) = (j₂.val : ZMod b) := by linear_combination -hwz
         have hj : j₁ = j₂ := Fin.ext (zmod_natCast_inj_of_lt (by omega) (by omega) hjz)
         have hi : i₁ = i₂ := Fin.ext (by omega)
         exact Prod.ext hj hi
       · by_cases hr2u : x j₁ i₁ = 2 * u
         · let k : Fin p → Fin a → ℕ := fun j i ↦
-            if j.1 < p₁ then j.1
-            else if i.1 = a - 1 then p₁ + 2 * (j.1 - p₁) + 1
-            else p₁ + 2 * (j.1 - p₁)
+            if j.val < p₁ then j.val
+            else if i.val = a - 1 then p₁ + 2 * (j.val - p₁) + 1
+            else p₁ + 2 * (j.val - p₁)
           have hk_lt : ∀ j i, k j i < b := fun j i ↦ by
             have := j.isLt; dsimp only [k]; split_ifs <;> omega
           have hk_cast : ∀ j i, x j i = 2 * u → (w j i : ZMod b) = (k j i : ZMod b) := by
@@ -328,23 +331,23 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
             exact Prod.ext (show j₁ = j₂ from Fin.ext (by omega))
               (show i₁ = i₂ from Fin.ext (by omega))
         · have hw_plain : ∀ j i, x j i ≠ 1 → x j i ≠ 3 → x j i ≠ 2 * u →
-              (w j i : ZMod b) = (j.1 : ZMod b) := by
+              (w j i : ZMod b) = (j.val : ZMod b) := by
             intro j i h1 h3 h2u'
-            have hi0 : i.1 ≠ 0 := fun h ↦ h1 ((hx_eq_1 j i).2 h)
-            have hi2 : i.1 ≠ 2 := fun h ↦ h3 ((hx_eq_3 j i).2 h)
-            by_cases hj : j.1 < p₁
+            have hi0 : i.val ≠ 0 := fun h ↦ h1 ((hx_eq_1 j i).2 h)
+            have hi2 : i.val ≠ 2 := fun h ↦ h3 ((hx_eq_3 j i).2 h)
+            by_cases hj : j.val < p₁
             · simp only [hw_cast_lt j hj, hi0, hi2, ↓reduceIte]
-            · have hne : ¬ (i.1 = 2 * u - 1 ∨ i.1 = a - 1) := fun h ↦
+            · have hne : ¬ (i.val = 2 * u - 1 ∨ i.val = a - 1) := fun h ↦
                 h2u' ((hx_eq_2u j i).2 (Or.inr ⟨hj, h⟩))
-              simp only [hw_cast_ge j hj, hi0, hi2, show i.1 ≠ a - 1 from fun h ↦ hne (Or.inr h),
-                show i.1 ≠ 2 * u - 1 from fun h ↦ hne (Or.inl h), ↓reduceIte]
+              simp only [hw_cast_ge j hj, hi0, hi2, show i.val ≠ a - 1 from fun h ↦ hne (Or.inr h),
+                show i.val ≠ 2 * u - 1 from fun h ↦ hne (Or.inl h), ↓reduceIte]
           rw [hw_plain j₁ i₁ hr1 hr3 hr2u,
             hw_plain j₂ i₂ (hxeq ▸ hr1) (hxeq ▸ hr3) (hxeq ▸ hr2u)] at hwz
           have hj : j₁ = j₂ := Fin.ext (zmod_natCast_inj_of_lt (by omega) (by omega) hwz)
           subst hj
           have hi : i₁ = i₂ := by
             dsimp only [x] at hxeq hr2u
-            by_cases hj1 : j₁.1 < p₁
+            by_cases hj1 : j₁.val < p₁
             · simp only [hj1, ↓reduceIte] at hxeq; exact oddBaseSeqB_inj ha5 hmod hxeq
             · simp only [hj1, ↓reduceIte] at hxeq hr2u
               apply Fin.ext; have h1 := i₁.isLt; have h2 := i₂.isLt
@@ -368,16 +371,16 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
       rw [oddBaseSign_eq]; simp [show ¬ (2 : ℕ) = a - 1 by omega, hev2]
     let i0 : Fin a := ⟨0, by omega⟩
     let i2 : Fin a := ⟨2, by omega⟩
-    by_cases hj : j.1 < p₁
+    by_cases hj : j.val < p₁
     · have hdiff : (Finset.univ.sum fun i : Fin a ↦
           (oddBaseSign a i : ZMod b) * (w j i : ZMod b)) -
-          (Finset.univ.sum fun i : Fin a ↦ (oddBaseSign a i : ZMod b) * (j.1 : ZMod b)) =
-          ((j.1 : ZMod b) + 1) + (-2 * (j.1 : ZMod b)) := by
+          (Finset.univ.sum fun i : Fin a ↦ (oddBaseSign a i : ZMod b) * (j.val : ZMod b)) =
+          ((j.val : ZMod b) + 1) + (-2 * (j.val : ZMod b)) := by
         rw [← Finset.sum_sub_distrib]
         have hsub : ∀ i : Fin a, (oddBaseSign a i : ZMod b) * (w j i : ZMod b) -
-            (oddBaseSign a i : ZMod b) * (j.1 : ZMod b) =
-            (if i = i0 then (j.1 : ZMod b) + 1 else 0) +
-            (if i = i2 then -2 * (j.1 : ZMod b) else 0) := by
+            (oddBaseSign a i : ZMod b) * (j.val : ZMod b) =
+            (if i = i0 then (j.val : ZMod b) + 1 else 0) +
+            (if i = i2 then -2 * (j.val : ZMod b) else 0) := by
           intro i; rw [hw_cast_lt j hj i]
           by_cases h0 : i = i0
           · subst h0
@@ -385,8 +388,8 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
           · by_cases h2 : i = i2
             · subst h2
               simp only [i0, i2, Fin.mk.injEq, show ¬ (2 : ℕ) = 0 by omega, ↓reduceIte, hσ2]; ring
-            · simp only [show i.1 ≠ 0 from fun h ↦ h0 (Fin.ext h),
-                show i.1 ≠ 2 from fun h ↦ h2 (Fin.ext h), h0, h2, ↓reduceIte]; ring
+            · simp only [show i.val ≠ 0 from fun h ↦ h0 (Fin.ext h),
+                show i.val ≠ 2 from fun h ↦ h2 (Fin.ext h), h0, h2, ↓reduceIte]; ring
         simp only [hsub, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       rw [← Finset.sum_mul, hsign_sum, one_mul] at hdiff
       rw [show (Finset.univ.sum fun i : Fin a ↦
@@ -401,17 +404,18 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
       let iM : Fin a := ⟨2 * u - 1, by omega⟩
       have hdiff : (Finset.univ.sum fun i : Fin a ↦
           (oddBaseSign a i : ZMod b) * (w j i : ZMod b)) -
-          (Finset.univ.sum fun i : Fin a ↦ (oddBaseSign a i : ZMod b) * (j.1 : ZMod b)) =
-          ((j.1 : ZMod b) + 1) + (-2 * (j.1 : ZMod b)) +
-          (((p₁ + 2 * (j.1 - p₁) + 1 : ℕ) : ZMod b) - (j.1 : ZMod b)) +
-          -(((p₁ + 2 * (j.1 - p₁) : ℕ) : ZMod b) - (j.1 : ZMod b)) := by
+          (Finset.univ.sum fun i : Fin a ↦ (oddBaseSign a i : ZMod b) * (j.val : ZMod b)) =
+          ((j.val : ZMod b) + 1) + (-2 * (j.val : ZMod b)) +
+          (((p₁ + 2 * (j.val - p₁) + 1 : ℕ) : ZMod b) - (j.val : ZMod b)) +
+          -(((p₁ + 2 * (j.val - p₁) : ℕ) : ZMod b) - (j.val : ZMod b)) := by
         rw [← Finset.sum_sub_distrib]
         have hsub : ∀ i : Fin a, (oddBaseSign a i : ZMod b) * (w j i : ZMod b) -
-            (oddBaseSign a i : ZMod b) * (j.1 : ZMod b) =
-            (if i = i0 then (j.1 : ZMod b) + 1 else 0) +
-            (if i = i2 then -2 * (j.1 : ZMod b) else 0) +
-            (if i = iL then ((p₁ + 2 * (j.1 - p₁) + 1 : ℕ) : ZMod b) - (j.1 : ZMod b) else 0) +
-            (if i = iM then -(((p₁ + 2 * (j.1 - p₁) : ℕ) : ZMod b) - (j.1 : ZMod b)) else 0) := by
+            (oddBaseSign a i : ZMod b) * (j.val : ZMod b) =
+            (if i = i0 then (j.val : ZMod b) + 1 else 0) +
+            (if i = i2 then -2 * (j.val : ZMod b) else 0) +
+            (if i = iL then ((p₁ + 2 * (j.val - p₁) + 1 : ℕ) : ZMod b) - (j.val : ZMod b) else 0) +
+            (if i = iM then -(((p₁ +
+                2 * (j.val - p₁) : ℕ) : ZMod b) - (j.val : ZMod b)) else 0) := by
           intro i; rw [hw_cast_ge j hj i]
           by_cases h0 : i = i0
           · subst h0
@@ -433,10 +437,10 @@ private lemma odd_base_case1 {m h a b s p : ℕ}
                   simp only [i0, i2, iL, iM, Fin.mk.injEq, show ¬ 2 * u - 1 = 0 by omega,
                     show ¬ 2 * u - 1 = 2 by omega, show ¬ 2 * u - 1 = a - 1 by omega,
                     ↓reduceIte, hσ_2u]; ring
-                · simp only [show i.1 ≠ 0 from fun h ↦ h0 (Fin.ext h),
-                    show i.1 ≠ 2 from fun h ↦ h2 (Fin.ext h),
-                    show i.1 ≠ a - 1 from fun h ↦ hL (Fin.ext h),
-                    show i.1 ≠ 2 * u - 1 from fun h ↦ hM (Fin.ext h),
+                · simp only [show i.val ≠ 0 from fun h ↦ h0 (Fin.ext h),
+                    show i.val ≠ 2 from fun h ↦ h2 (Fin.ext h),
+                    show i.val ≠ a - 1 from fun h ↦ hL (Fin.ext h),
+                    show i.val ≠ 2 * u - 1 from fun h ↦ hM (Fin.ext h),
                     h0, h2, hL, hM, ↓reduceIte]; ring
         simp only [hsub, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
       rw [← Finset.sum_mul, hsign_sum, one_mul] at hdiff; push_cast at hdiff
@@ -464,15 +468,15 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
   let inv2 : ZMod b := ↑(h2u.unit⁻¹)
   let δ : ZMod b := inv2 * (1 - (K - C))
   let w : Fin p → Fin a → ℤ := fun j i ↦
-    if i.1 = a - 1 then (j.1 : ℤ)
-    else if i.1 = 0 then balRep b (-(halvingShiftF p j.1 : ZMod b) + δ)
-    else if i.1 = a - 2 then balRep b (-(halvingShiftG p j.1 : ZMod b) + δ)
-    else if i.1 < 2 * u + 1 then balRep b (j.1 : ZMod b)
-    else balRep b ((j.1 + p : ℕ) : ZMod b)
+    if i.val = a - 1 then (j.val : ℤ)
+    else if i.val = 0 then balRep b (-(halvingShiftF p j.val : ZMod b) + δ)
+    else if i.val = a - 2 then balRep b (-(halvingShiftG p j.val : ZMod b) + δ)
+    else if i.val < 2 * u + 1 then balRep b (j.val : ZMod b)
+    else balRep b ((j.val + p : ℕ) : ZMod b)
   have hpool : ∀ i : Fin a, min (x i) (2 * s - x i) =
-      if i.1 = a - 1 then s
-      else if i.1 < 2 * u + 1 then i.1 + 1
-      else 4 * u + 2 - i.1 := fun i ↦ by
+      if i.val = a - 1 then s
+      else if i.val < 2 * u + 1 then i.val + 1
+      else 4 * u + 2 - i.val := fun i ↦ by
     have := i.isLt; dsimp only [x]; rw [oddBaseSeqA_eq]; split_ifs <;> omega
   apply odd_cycle_decomp_completeGraph_of_pool_lifts hm_odd hb_odd hh ha3 hb3 (by omega)
     hab hbs hap hm3 hmlt (fun _ ↦ x) (fun _ ↦ σ) w
@@ -485,11 +489,11 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
       (fun i ↦ by dsimp only [x]; have := (oddBaseSeqA_bounds ha3 hmod i).2; omega)
       (oddBaseSeqA_mono ha3 hmod)
   · intro j i; rw [hpool i]
-    by_cases hi : i.1 = a - 1
+    by_cases hi : i.val = a - 1
     · simp only [hi, ↓reduceIte, lt_irrefl]; dsimp only [w]; simp only [hi, ↓reduceIte]
       have := j.isLt; omega
-    · have hlt : (if i.1 = a - 1 then s else if i.1 < 2 * u + 1 then i.1 + 1
-          else 4 * u + 2 - i.1) < s := by have := i.isLt; split_ifs <;> omega
+    · have hlt : (if i.val = a - 1 then s else if i.val < 2 * u + 1 then i.val + 1
+          else 4 * u + 2 - i.val) < s := by have := i.isLt; split_ifs <;> omega
       simp only [hlt, ↓reduceIte]; dsimp only [w]; simp only [hi, ↓reduceIte]
       split_ifs <;> exact balRep_bounds hb_odd _
   · rintro ⟨j₁, i₁⟩ ⟨j₂, i₂⟩ heq; dsimp only at heq
@@ -498,20 +502,22 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
     have hwz : (w j₁ i₁ : ZMod b) = (w j₂ i₂ : ZMod b) := congrArg (Int.cast (R := ZMod b)) hweq
     rw [hpool i₁, hpool i₂] at hpeq
     have h1 := i₁.isLt; have h2 := i₂.isLt
-    by_cases hs1 : i₁.1 = a - 1
-    · have hs2 : i₂.1 = a - 1 := by simp only [hs1, ↓reduceIte] at hpeq; split_ifs at hpeq <;> omega
+    by_cases hs1 : i₁.val = a - 1
+    · have hs2 : i₂.val = a - 1 := by
+        simp only [hs1, ↓reduceIte] at hpeq; split_ifs at hpeq <;> omega
       dsimp only [w] at hweq; simp only [hs1, hs2, ↓reduceIte] at hweq
       exact Prod.ext (show j₁ = j₂ from Fin.ext (by omega)) (show i₁ = i₂ from Fin.ext (by omega))
-    · have hs2 : i₂.1 ≠ a - 1 := fun h ↦ by
+    · have hs2 : i₂.val ≠ a - 1 := fun h ↦ by
         simp only [hs1, h, ↓reduceIte] at hpeq; split_ifs at hpeq <;> omega
-      by_cases h01 : i₁.1 = 0 ∨ i₁.1 = a - 2
-      · have h02 : i₂.1 = 0 ∨ i₂.1 = a - 2 := by
+      by_cases h01 : i₁.val = 0 ∨ i₁.val = a - 2
+      · have h02 : i₂.val = 0 ∨ i₂.val = a - 2 := by
           rcases h01 with h | h <;> simp only [hs2, h, ↓reduceIte] at hpeq <;>
             split_ifs at hpeq <;> omega
         let fg : Fin p → Fin a → ℕ := fun j i ↦
-          Sum.elim (fun t : Fin p ↦ halvingShiftF p t.1) (fun t : Fin p ↦ halvingShiftG p t.1)
-            (if i.1 = 0 then Sum.inl j else Sum.inr j)
-        have hfg : ∀ j i, (i.1 = 0 ∨ i.1 = a - 2) → (w j i : ZMod b) = -(fg j i : ZMod b) + δ := by
+          Sum.elim (fun t : Fin p ↦ halvingShiftF p t.val) (fun t : Fin p ↦ halvingShiftG p t.val)
+            (if i.val = 0 then Sum.inl j else Sum.inr j)
+        have hfg : ∀ j i, (i.val = 0 ∨ i.val = a - 2) →
+            (w j i : ZMod b) = -(fg j i : ZMod b) + δ := by
           intro j i hi; dsimp only [w, fg]
           rcases hi with h | h
           · simp only [h, show ¬ (0 : ℕ) = a - 1 by omega, ↓reduceIte, Sum.elim_inl]
@@ -527,7 +533,7 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
           · have := (hdisj.2 j).1; simp only [Sum.elim_inl]; omega
           · have := (hdisj.2 j).2; simp only [Sum.elim_inr]; omega
         have hsum_eq := hdisj.1 (zmod_natCast_inj_of_lt (hfg_lt j₁ i₁) (hfg_lt j₂ i₂) hfg_eq)
-        by_cases c1 : i₁.1 = 0 <;> by_cases c2 : i₂.1 = 0
+        by_cases c1 : i₁.val = 0 <;> by_cases c2 : i₂.val = 0
         all_goals simp only [c1, c2, ↓reduceIte] at hsum_eq
         · obtain rfl := Sum.inl.inj hsum_eq
           exact Prod.ext rfl (show i₁ = i₂ from Fin.ext (by omega))
@@ -535,14 +541,14 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
         · cases hsum_eq
         · obtain rfl := Sum.inr.inj hsum_eq
           exact Prod.ext rfl (show i₁ = i₂ from Fin.ext (by omega))
-      · have h02 : ¬ (i₂.1 = 0 ∨ i₂.1 = a - 2) := fun h ↦ by
+      · have h02 : ¬ (i₂.val = 0 ∨ i₂.val = a - 2) := fun h ↦ by
           rcases h with h | h <;> simp only [hs1, h, ↓reduceIte] at hpeq <;>
             split_ifs at hpeq <;> omega
-        let k : Fin p → Fin a → ℕ := fun j i ↦ if i.1 < 2 * u + 1 then j.1 else j.1 + p
-        have hk_cast : ∀ j i, i.1 ≠ a - 1 → ¬ (i.1 = 0 ∨ i.1 = a - 2) →
+        let k : Fin p → Fin a → ℕ := fun j i ↦ if i.val < 2 * u + 1 then j.val else j.val + p
+        have hk_cast : ∀ j i, i.val ≠ a - 1 → ¬ (i.val = 0 ∨ i.val = a - 2) →
             (w j i : ZMod b) = (k j i : ZMod b) := by
           intro j i hne hnot; dsimp only [w, k]
-          simp only [hne, show i.1 ≠ 0 by omega, show i.1 ≠ a - 2 by omega, ↓reduceIte]
+          simp only [hne, show i.val ≠ 0 by omega, show i.val ≠ a - 2 by omega, ↓reduceIte]
           split_ifs <;> exact balRep_cast hb_pos _
         rw [hk_cast j₁ i₁ hs1 h01, hk_cast j₂ i₂ hs2 h02] at hwz
         have hkeq := zmod_natCast_inj_of_lt
@@ -560,9 +566,9 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
       rw [Finset.sum_add_distrib]; push_cast; rfl
     rw [hsplit]
     have heps_val : ∀ i : Fin a, eps i =
-        if i.1 = a - 1 then 1
-        else if i.1 < 2 * u + 1 then (if Even i.1 then 1 else -1)
-        else -(if Even i.1 then 1 else -1) := fun i ↦ by
+        if i.val = a - 1 then 1
+        else if i.val < 2 * u + 1 then (if Even i.val then 1 else -1)
+        else -(if Even i.val then 1 else -1) := fun i ↦ by
       have := i.isLt; dsimp only [eps, x, σ]; simp only [oddBaseSeqA_eq, oddBaseSign_eq]
       split_ifs <;> omega
     have hsum_eps_w : (Finset.univ.sum fun i : Fin a ↦ (eps i : ZMod b) * (w j i : ZMod b)) =
@@ -581,12 +587,12 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
         rw [show 2 * u + 1 = 1 + 2 * u by omega]
         have hcongr : (Finset.Ico 1 (1 + 2 * u)).sum g =
             ((Finset.Ico 1 (1 + 2 * u)).sum fun i ↦ if Even i then (1 : ZMod b) else -1) *
-            (j.1 : ZMod b) := by
+            (j.val : ZMod b) := by
           rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i hi ↦ ?_
           rw [Finset.mem_Ico] at hi
           simp only [g, show i < a by omega, ↓reduceDIte, heps_val,
             show ¬ i = a - 1 by omega, show i < 2 * u + 1 by omega, ↓reduceIte]
-          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = (j.1 : ZMod b) := by
+          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = (j.val : ZMod b) := by
             dsimp only [w]
             simp only [show ¬ i = a - 1 by omega, show ¬ i = 0 by omega,
               show ¬ i = a - 2 by omega, show i < 2 * u + 1 by omega, ↓reduceIte]
@@ -597,26 +603,26 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
         rw [show 4 * u + 1 = (2 * u + 1) + 2 * u by omega]
         have hcongr : (Finset.Ico (2 * u + 1) ((2 * u + 1) + 2 * u)).sum g =
             -((Finset.Ico (2 * u + 1) ((2 * u + 1) + 2 * u)).sum
-              fun i ↦ if Even i then (1 : ZMod b) else -1) * ((j.1 + p : ℕ) : ZMod b) := by
+              fun i ↦ if Even i then (1 : ZMod b) else -1) * ((j.val + p : ℕ) : ZMod b) := by
           rw [← Finset.sum_neg_distrib, Finset.sum_mul]; refine Finset.sum_congr rfl fun i hi ↦ ?_
           rw [Finset.mem_Ico] at hi
           simp only [g, show i < a by omega, ↓reduceDIte, heps_val,
             show ¬ i = a - 1 by omega, show ¬ i < 2 * u + 1 by omega, ↓reduceIte, Int.cast_neg]
-          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = ((j.1 + p : ℕ) : ZMod b) := by
+          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = ((j.val + p : ℕ) : ZMod b) := by
             dsimp only [w]
             simp only [show ¬ i = a - 1 by omega, show ¬ i = 0 by omega,
               show ¬ i = a - 2 by omega, show ¬ i < 2 * u + 1 by omega, ↓reduceIte]
             exact balRep_cast hb_pos _
           rw [hw_i]; split_ifs <;> simp
         rw [hcongr, sum_Ico_alt_zmod, neg_zero, zero_mul]
-      have h0 : (Finset.Ico 0 1).sum g = -(halvingShiftF p j.1 : ZMod b) + δ := by
+      have h0 : (Finset.Ico 0 1).sum g = -(halvingShiftF p j.val : ZMod b) + δ := by
         rw [show Finset.Ico 0 1 = {0} by rfl, Finset.sum_singleton]
         simp only [show 0 < a by omega, ↓reduceDIte, heps_val, show ¬ (0 : ℕ) = a - 1 by omega,
           show 0 < 2 * u + 1 by omega, Even.zero, ↓reduceIte, Int.cast_one, one_mul]
         dsimp only [w]; simp only [show ¬ (0 : ℕ) = a - 1 by omega, ↓reduceIte]
         exact balRep_cast hb_pos _
       have hmid : (Finset.Ico (4 * u + 1) (4 * u + 2)).sum g =
-          -(halvingShiftG p j.1 : ZMod b) + δ := by
+          -(halvingShiftG p j.val : ZMod b) + δ := by
         rw [show Finset.Ico (4 * u + 1) (4 * u + 2) = {4 * u + 1} by
           ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega, Finset.sum_singleton]
         have hodd : ¬ Even (4 * u + 1) := by rw [Nat.even_iff]; omega
@@ -627,7 +633,7 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
         simp only [show ¬ 4 * u + 1 = a - 1 by omega, show ¬ 4 * u + 1 = 0 by omega, ↓reduceIte]
         simp only [show 4 * u + 1 = a - 2 by omega, ↓reduceIte]
         exact balRep_cast hb_pos _
-      have hlast : (Finset.Ico (4 * u + 2) a).sum g = (j.1 : ZMod b) := by
+      have hlast : (Finset.Ico (4 * u + 2) a).sum g = (j.val : ZMod b) := by
         rw [show Finset.Ico (4 * u + 2) a = {4 * u + 2} by
           ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega, Finset.sum_singleton]
         simp only [show 4 * u + 2 < a by omega, ↓reduceDIte]
@@ -636,9 +642,9 @@ private lemma odd_base_case2 {m h a b s p : ℕ}
         dsimp only [w]
         simp only [↓reduceIte, Int.cast_natCast]
       rw [hI1, hI2, h0, hmid, hlast]
-      have hfg_sum : ((halvingShiftF p j.1 : ZMod b) + (halvingShiftG p j.1 : ZMod b)) =
-          (j.1 : ZMod b) + C := by
-        have h := congrArg (Nat.cast (R := ZMod b)) (halvingShift_sum p j.1)
+      have hfg_sum : ((halvingShiftF p j.val : ZMod b) + (halvingShiftG p j.val : ZMod b)) =
+          (j.val : ZMod b) + C := by
+        have h := congrArg (Nat.cast (R := ZMod b)) (halvingShift_sum p j.val)
         push_cast at h; exact h
       linear_combination -hfg_sum
     rw [hsum_eps_w]
@@ -665,15 +671,15 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
   let K : ZMod b := Finset.univ.sum fun i : Fin a ↦ (c0 i : ZMod b)
   let δ : ZMod b := 1 - (3 * (p : ZMod b) + K)
   let w : Fin p → Fin a → ℤ := fun j i ↦
-    if i.1 = 2 * u then (j.1 : ℤ)
-    else if i.1 = 0 then balRep b (-2 * (j.1 : ZMod b) + δ)
-    else if i.1 < 2 * u then balRep b (j.1 : ZMod b)
-    else if i.1 < a - 1 then balRep b ((j.1 + p : ℕ) : ZMod b)
-    else balRep b ((j.1 + 2 * p : ℕ) : ZMod b)
+    if i.val = 2 * u then (j.val : ℤ)
+    else if i.val = 0 then balRep b (-2 * (j.val : ZMod b) + δ)
+    else if i.val < 2 * u then balRep b (j.val : ZMod b)
+    else if i.val < a - 1 then balRep b ((j.val + p : ℕ) : ZMod b)
+    else balRep b ((j.val + 2 * p : ℕ) : ZMod b)
   have hpool : ∀ i : Fin a, min (x i) (2 * s - x i) =
-      if i.1 = a - 1 then 2 * u
-      else if i.1 ≤ 2 * u then i.1 + 1
-      else 4 * u + 1 - i.1 := fun i ↦ by
+      if i.val = a - 1 then 2 * u
+      else if i.val ≤ 2 * u then i.val + 1
+      else 4 * u + 1 - i.val := fun i ↦ by
     have := i.isLt; dsimp only [x]; rw [oddBaseSeqC_eq]; split_ifs <;> omega
   apply odd_cycle_decomp_completeGraph_of_pool_lifts hm_odd hb_odd hh (by omega) hb3 (by omega)
     hab hbs hap hm3 hmlt (fun _ ↦ x) (fun _ ↦ σ) w
@@ -686,12 +692,12 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
       (fun i ↦ by dsimp only [x]; have := (oddBaseSeqC_bounds ha5 hmod i).2; omega)
       (oddBaseSeqC_mono ha5 hmod)
   · intro j i; rw [hpool i]
-    by_cases hi : i.1 = 2 * u
+    by_cases hi : i.val = 2 * u
     · simp only [hi, show ¬ 2 * u = a - 1 by omega, le_rfl, ↓reduceIte]
       rw [show 2 * u + 1 = s by omega]; simp only [lt_irrefl, ↓reduceIte]
       dsimp only [w]; simp only [hi, ↓reduceIte]; have := j.isLt; omega
-    · have hlt : (if i.1 = a - 1 then 2 * u else if i.1 ≤ 2 * u then i.1 + 1
-          else 4 * u + 1 - i.1) < s := by have := i.isLt; split_ifs <;> omega
+    · have hlt : (if i.val = a - 1 then 2 * u else if i.val ≤ 2 * u then i.val + 1
+          else 4 * u + 1 - i.val) < s := by have := i.isLt; split_ifs <;> omega
       simp only [hlt, ↓reduceIte]; dsimp only [w]; simp only [hi, ↓reduceIte]
       split_ifs <;> exact balRep_bounds hb_odd _
   · rintro ⟨j₁, i₁⟩ ⟨j₂, i₂⟩ heq; dsimp only at heq
@@ -700,37 +706,37 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
     have hwz : (w j₁ i₁ : ZMod b) = (w j₂ i₂ : ZMod b) := congrArg (Int.cast (R := ZMod b)) hweq
     rw [hpool i₁, hpool i₂] at hpeq
     have h1 := i₁.isLt; have h2 := i₂.isLt
-    by_cases hs1 : i₁.1 = 2 * u
-    · have hs2 : i₂.1 = 2 * u := by
+    by_cases hs1 : i₁.val = 2 * u
+    · have hs2 : i₂.val = 2 * u := by
         simp only [hs1, show ¬ 2 * u = a - 1 by omega, le_rfl, ↓reduceIte] at hpeq
         split_ifs at hpeq <;> omega
       dsimp only [w] at hweq; simp only [hs1, hs2, ↓reduceIte] at hweq
       exact Prod.ext (show j₁ = j₂ from Fin.ext (by omega)) (show i₁ = i₂ from Fin.ext (by omega))
-    · have hs2 : i₂.1 ≠ 2 * u := fun h ↦ by
+    · have hs2 : i₂.val ≠ 2 * u := fun h ↦ by
         simp only [h, show ¬ 2 * u = a - 1 by omega, le_rfl, ↓reduceIte] at hpeq
         split_ifs at hpeq <;> omega
-      by_cases h01 : i₁.1 = 0
-      · have h02 : i₂.1 = 0 := by
+      by_cases h01 : i₁.val = 0
+      · have h02 : i₂.val = 0 := by
           simp only [h01, show ¬ (0 : ℕ) = a - 1 by omega, Nat.zero_le, ↓reduceIte] at hpeq
           split_ifs at hpeq <;> omega
-        have hw1 : (w j₁ i₁ : ZMod b) = -2 * (j₁.1 : ZMod b) + δ := by
+        have hw1 : (w j₁ i₁ : ZMod b) = -2 * (j₁.val : ZMod b) + δ := by
           dsimp only [w]; simp only [h01, show ¬ (0 : ℕ) = 2 * u by omega, ↓reduceIte]
           exact balRep_cast hb_pos _
-        have hw2 : (w j₂ i₂ : ZMod b) = -2 * (j₂.1 : ZMod b) + δ := by
+        have hw2 : (w j₂ i₂ : ZMod b) = -2 * (j₂.val : ZMod b) + δ := by
           dsimp only [w]; simp only [h02, show ¬ (0 : ℕ) = 2 * u by omega, ↓reduceIte]
           exact balRep_cast hb_pos _
         rw [hw1, hw2] at hwz
         have hjz := h2u.mul_left_cancel (by linear_combination -hwz :
-          (2 : ZMod b) * (j₁.1 : ZMod b) = 2 * (j₂.1 : ZMod b))
+          (2 : ZMod b) * (j₁.val : ZMod b) = 2 * (j₂.val : ZMod b))
         exact Prod.ext (show j₁ =
           j₂ from Fin.ext (zmod_natCast_inj_of_lt (by omega) (by omega) hjz))
           (show i₁ = i₂ from Fin.ext (by omega))
-      · have h02 : i₂.1 ≠ 0 := fun h ↦ by
+      · have h02 : i₂.val ≠ 0 := fun h ↦ by
           simp only [h, show ¬ (0 : ℕ) = a - 1 by omega, Nat.zero_le, ↓reduceIte] at hpeq
           split_ifs at hpeq <;> omega
         let k : Fin p → Fin a → ℕ := fun j i ↦
-          if i.1 < 2 * u then j.1 else if i.1 < a - 1 then j.1 + p else j.1 + 2 * p
-        have hk_cast : ∀ j i, i.1 ≠ 2 * u → i.1 ≠ 0 → (w j i : ZMod b) = (k j i : ZMod b) := by
+          if i.val < 2 * u then j.val else if i.val < a - 1 then j.val + p else j.val + 2 * p
+        have hk_cast : ∀ j i, i.val ≠ 2 * u → i.val ≠ 0 → (w j i : ZMod b) = (k j i : ZMod b) := by
           intro j i h2u' h0'; dsimp only [w, k]; simp only [h2u', h0', ↓reduceIte]
           split_ifs <;> exact balRep_cast hb_pos _
         rw [hk_cast j₁ i₁ hs1 h01, hk_cast j₂ i₂ hs2 h02] at hwz
@@ -748,11 +754,11 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
       rw [Finset.sum_add_distrib]; push_cast; rfl
     rw [hsplit]
     have heps_val : ∀ i : Fin a, eps i =
-        if i.1 = a - 1 then 1
-        else if i.1 ≤ 2 * u then (if Even i.1 then 1 else -1)
-        else -(if Even i.1 then 1 else -1) := fun i ↦ by
+        if i.val = a - 1 then 1
+        else if i.val ≤ 2 * u then (if Even i.val then 1 else -1)
+        else -(if Even i.val then 1 else -1) := fun i ↦ by
       have := i.isLt
-      have hx_le : x i ≤ s ↔ i.1 = a - 1 ∨ i.1 ≤ 2 * u := by
+      have hx_le : x i ≤ s ↔ i.val = a - 1 ∨ i.val ≤ 2 * u := by
         dsimp only [x]; rw [oddBaseSeqC_eq]; split_ifs <;> omega
       dsimp only [eps, σ]; rw [oddBaseSign_eq]; split_ifs <;> omega
     have hsum_eps_w : (Finset.univ.sum fun i : Fin a ↦ (eps i : ZMod b) * (w j i : ZMod b)) =
@@ -773,12 +779,12 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
         rw [show 2 * u - 1 = 1 + 2 * (u - 1) by omega]
         have hcongr : (Finset.Ico 1 (1 + 2 * (u - 1))).sum g =
             ((Finset.Ico 1 (1 + 2 * (u - 1))).sum fun i ↦ if Even i then (1 : ZMod b) else -1) *
-            (j.1 : ZMod b) := by
+            (j.val : ZMod b) := by
           rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun i hi ↦ ?_
           rw [Finset.mem_Ico] at hi
           simp only [g, show i < a by omega, ↓reduceDIte, heps_val,
             show ¬ i = a - 1 by omega, show i ≤ 2 * u by omega, ↓reduceIte]
-          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = (j.1 : ZMod b) := by
+          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = (j.val : ZMod b) := by
             dsimp only [w]
             simp only [show ¬ i = 2 * u by omega, show ¬ i = 0 by omega,
               show i < 2 * u by omega, ↓reduceIte]
@@ -789,25 +795,25 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
         rw [show 4 * u = (2 * u + 2) + 2 * (u - 1) by omega]
         have hcongr : (Finset.Ico (2 * u + 2) ((2 * u + 2) + 2 * (u - 1))).sum g =
             -((Finset.Ico (2 * u + 2) ((2 * u + 2) + 2 * (u - 1))).sum
-              fun i ↦ if Even i then (1 : ZMod b) else -1) * ((j.1 + p : ℕ) : ZMod b) := by
+              fun i ↦ if Even i then (1 : ZMod b) else -1) * ((j.val + p : ℕ) : ZMod b) := by
           rw [← Finset.sum_neg_distrib, Finset.sum_mul]; refine Finset.sum_congr rfl fun i hi ↦ ?_
           rw [Finset.mem_Ico] at hi
           simp only [g, show i < a by omega, ↓reduceDIte, heps_val,
             show ¬ i = a - 1 by omega, show ¬ i ≤ 2 * u by omega, ↓reduceIte, Int.cast_neg]
-          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = ((j.1 + p : ℕ) : ZMod b) := by
+          have hw_i : (w j ⟨i, by omega⟩ : ZMod b) = ((j.val + p : ℕ) : ZMod b) := by
             dsimp only [w]
             simp only [show ¬ i = 2 * u by omega, show ¬ i = 0 by omega,
               show ¬ i < 2 * u by omega, show i < a - 1 by omega, ↓reduceIte]
             exact balRep_cast hb_pos _
           rw [hw_i]; split_ifs <;> simp
         rw [hcongr, sum_Ico_alt_zmod, neg_zero, zero_mul]
-      have h0 : (Finset.Ico 0 1).sum g = -2 * (j.1 : ZMod b) + δ := by
+      have h0 : (Finset.Ico 0 1).sum g = -2 * (j.val : ZMod b) + δ := by
         rw [show Finset.Ico 0 1 = {0} by rfl, Finset.sum_singleton]
         simp only [show 0 < a by omega, ↓reduceDIte, heps_val, show ¬ (0 : ℕ) = a - 1 by omega,
           Nat.zero_le, Even.zero, ↓reduceIte, Int.cast_one, one_mul]
         dsimp only [w]; simp only [show ¬ (0 : ℕ) = 2 * u by omega, ↓reduceIte]
         exact balRep_cast hb_pos _
-      have hm1 : (Finset.Ico (2 * u - 1) (2 * u)).sum g = -(j.1 : ZMod b) := by
+      have hm1 : (Finset.Ico (2 * u - 1) (2 * u)).sum g = -(j.val : ZMod b) := by
         rw [show Finset.Ico (2 * u - 1) (2 * u) = {2 * u - 1} by
           ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega, Finset.sum_singleton]
         have hodd : ¬ Even (2 * u - 1) := by rw [Nat.even_iff]; omega
@@ -818,14 +824,14 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
         simp only [show ¬ 2 * u - 1 = 2 * u by omega, show ¬ 2 * u - 1 = 0 by omega,
           show 2 * u - 1 < 2 * u by omega, ↓reduceIte]
         exact balRep_cast hb_pos _
-      have hmid : (Finset.Ico (2 * u) (2 * u + 1)).sum g = (j.1 : ZMod b) := by
+      have hmid : (Finset.Ico (2 * u) (2 * u + 1)).sum g = (j.val : ZMod b) := by
         rw [show Finset.Ico (2 * u) (2 * u + 1) = {2 * u} by
           ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega, Finset.sum_singleton]
         have hev : Even (2 * u) := ⟨u, by omega⟩
         simp only [show 2 * u < a by omega, ↓reduceDIte, heps_val,
           show ¬ 2 * u = a - 1 by omega, le_rfl, hev, ↓reduceIte, Int.cast_one, one_mul]
         dsimp only [w]; simp only [↓reduceIte]; simp
-      have hp1g : (Finset.Ico (2 * u + 1) (2 * u + 2)).sum g = ((j.1 + p : ℕ) : ZMod b) := by
+      have hp1g : (Finset.Ico (2 * u + 1) (2 * u + 2)).sum g = ((j.val + p : ℕ) : ZMod b) := by
         rw [show Finset.Ico (2 * u + 1) (2 * u + 2) = {2 * u + 1} by
           ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega, Finset.sum_singleton]
         have hodd : ¬ Even (2 * u + 1) := by rw [Nat.even_iff]; omega
@@ -836,7 +842,7 @@ private lemma odd_base_case3 {m h a b s p : ℕ}
         simp only [show ¬ 2 * u + 1 = 2 * u by omega, show ¬ 2 * u + 1 = 0 by omega,
           show ¬ 2 * u + 1 < 2 * u by omega, show 2 * u + 1 < a - 1 by omega, ↓reduceIte]
         exact balRep_cast hb_pos _
-      have hlast : (Finset.Ico (4 * u) a).sum g = ((j.1 + 2 * p : ℕ) : ZMod b) := by
+      have hlast : (Finset.Ico (4 * u) a).sum g = ((j.val + 2 * p : ℕ) : ZMod b) := by
         rw [show Finset.Ico (4 * u) a = {4 * u} by
           ext z; simp only [Finset.mem_Ico, Finset.mem_singleton]; omega, Finset.sum_singleton]
         simp only [show 4 * u < a by omega, ↓reduceDIte]
@@ -1132,11 +1138,11 @@ private lemma odd_base_case4 {m h a b s p : ℕ}
     (eps i : ZMod b) * (if x i ≤ s then 0 else (p : ZMod b)) + (c0 i : ZMod b)
   let δ : ZMod b := (E r₀ : ZMod b) * (1 - K)
   let w : Fin p → Fin a → ℤ := fun j i ↦
-    if x i = s then (j.1 : ℤ)
-    else balRep b ((lam (pool i) : ZMod b) * (j.1 : ZMod b) +
+    if x i = s then (j.val : ℤ)
+    else balRep b ((lam (pool i) : ZMod b) * (j.val : ZMod b) +
       (if x i ≤ s then 0 else (p : ZMod b)) + (if pool i = r₀ then δ else 0))
   have hw_cast : ∀ j i, (w j i : ZMod b) =
-      (lam (pool i) : ZMod b) * (j.1 : ZMod b) +
+      (lam (pool i) : ZMod b) * (j.val : ZMod b) +
       (if x i ≤ s then 0 else (p : ZMod b)) + (if pool i = r₀ then δ else 0) := fun j i ↦ by
     dsimp only [w]; by_cases hxs : x i = s
     · have hps : pool i = s := by dsimp only [pool]; rw [hxs]; omega
@@ -1178,14 +1184,14 @@ private lemma odd_base_case4 {m h a b s p : ℕ}
       dsimp only [w] at hweq; simp only [hxs1, hxs2, ↓reduceIte] at hweq
       exact Prod.ext (show j₁ = j₂ from Fin.ext (by omega)) (hx_inj (hxs1.trans hxs2.symm))
     · rw [hw_cast j₁ i₁, hw_cast j₂ i₂, ← hpeq] at hwz
-      have hsimp : (lam (pool i₁) : ZMod b) * (j₁.1 : ZMod b) +
+      have hsimp : (lam (pool i₁) : ZMod b) * (j₁.val : ZMod b) +
           (if x i₁ ≤ s then 0 else (p : ZMod b)) =
-          (lam (pool i₁) : ZMod b) * (j₂.1 : ZMod b) +
+          (lam (pool i₁) : ZMod b) * (j₂.val : ZMod b) +
           (if x i₂ ≤ s then 0 else (p : ZMod b)) := by linear_combination hwz
       have hcross : ∀ (ja jb : Fin p) (ia ib : Fin a), pool ia = pool ib → pool ia ≠ s →
           x ia ≤ s → ¬ x ib ≤ s →
-          (lam (pool ia) : ZMod b) * (ja.1 : ZMod b) =
-            (lam (pool ia) : ZMod b) * (jb.1 : ZMod b) + (p : ZMod b) → False := by
+          (lam (pool ia) : ZMod b) * (ja.val : ZMod b) =
+            (lam (pool ia) : ZMod b) * (jb.val : ZMod b) + (p : ZMod b) → False := by
         intro ja jb ia ib hpab hpa hle hgt heq'
         have h2p := hs_small (hx_ge_s_imp ib (by omega))
         have hne_r0 : pool ia ≠ r₀ := fun hr ↦ by
@@ -1209,11 +1215,12 @@ private lemma odd_base_case4 {m h a b s p : ℕ}
         rcases hlam_ne (pool ia) hne_r0 with hl | hl
         · rw [hl, Int.cast_one, one_mul, one_mul] at heq'
           have := zmod_natCast_inj_of_lt (by omega) (by have := jb.isLt; omega)
-            (by push_cast; exact heq' : (ja.1 : ZMod b) = ((jb.1 + p : ℕ) : ZMod b))
+            (by push_cast; exact heq' : (ja.val : ZMod b) = ((jb.val + p : ℕ) : ZMod b))
           have := ja.isLt; omega
         · rw [hl, Int.cast_neg, Int.cast_one, neg_one_mul, neg_one_mul] at heq'
           have := zmod_natCast_inj_of_lt (by omega) (by have := ja.isLt; omega)
-            (by push_cast; linear_combination heq' : (jb.1 : ZMod b) = ((ja.1 + p : ℕ) : ZMod b))
+            (by push_cast; linear_combination heq' : (jb.val : ZMod b) =
+                ((ja.val + p : ℕ) : ZMod b))
           have := jb.isLt; omega
       have hxb1 := hx_bounds i₁; have hxb2 := hx_bounds i₂
       by_cases h1 : x i₁ ≤ s <;> by_cases h2 : x i₂ ≤ s
@@ -1231,15 +1238,15 @@ private lemma odd_base_case4 {m h a b s p : ℕ}
       · simp only [h1, h2, ↓reduceIte] at hsimp
         have hjz := (hlam_unit (pool i₁)).mul_left_cancel
           (by linear_combination hsimp :
-            (lam (pool i₁) : ZMod b) * (j₁.1 : ZMod b) =
-            (lam (pool i₁) : ZMod b) * (j₂.1 : ZMod b))
+            (lam (pool i₁) : ZMod b) * (j₁.val : ZMod b) =
+            (lam (pool i₁) : ZMod b) * (j₂.val : ZMod b))
         have hxeq : x i₁ = x i₂ := by dsimp only [pool] at hpeq; omega
         exact Prod.ext (show j₁ =
           j₂ from Fin.ext (zmod_natCast_inj_of_lt (by omega) (by omega) hjz))
           (hx_inj hxeq)
   · intro j
     have hrew : ((Finset.univ.sum fun i : Fin a ↦ eps i * w j i + c0 i : ℤ) : ZMod b) =
-        ((Finset.univ.sum fun i : Fin a ↦ eps i * lam (pool i) : ℤ) : ZMod b) * (j.1 : ZMod b) +
+        ((Finset.univ.sum fun i : Fin a ↦ eps i * lam (pool i) : ℤ) : ZMod b) * (j.val : ZMod b) +
         (Finset.univ.sum fun i : Fin a ↦
           (eps i : ZMod b) * (if pool i = r₀ then δ else 0)) + K := by
       push_cast; rw [Finset.sum_mul, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]

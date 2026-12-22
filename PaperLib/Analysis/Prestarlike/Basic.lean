@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.UnivalentFunctions.Subordination
 public import Mathlib.Analysis.Analytic.Binomial
 
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Analytic.OfScalars
@@ -25,6 +26,11 @@ $\mathbb{\Lambda} = \mathbb{C} \setminus [1, \infty)$: `Complex.slitPlaneOne`,
   `Complex.ruscheweyhOp_integral_geometric`.
 - `Complex.logDerivNormalized`, `Complex.IsStarlikeOfOrder`, `Complex.IsPrestarlikeOfOrder`,
   `Complex.universalMoebius`, `Complex.IsUniversallyPrestarlikeOfOrder`.
+
+## References
+
+* Rahim Kargar, Hesam Mahzoon, *Notes on the starlike log--harmonic mappings of order alpha*,
+  arXiv:1711.00896 (2017) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,7 +57,7 @@ theorem slitPlaneOne_def : slitPlaneOne = {z : ℂ | z.im ≠ 0 ∨ z.re < 1} :=
     z ∈ slitPlaneOne ↔ z.im ≠ 0 ∨ z.re < 1 := Iff.rfl
 
 /-- `1 - z` lies in `Complex.slitPlane` if and only if `z ∈ Complex.slitPlaneOne`. -/
-@[simp, grind =] theorem one_sub_mem_slitPlane_iff {z : ℂ} :
+@[simp, grind =] theorem one_sub_mem_slitPlane_iff_slitPlaneOne {z : ℂ} :
     1 - z ∈ slitPlane ↔ z ∈ slitPlaneOne := by
   rw [mem_slitPlane_iff, mem_slitPlaneOne_iff]
   simp only [sub_re, one_re, sub_im, one_im, zero_sub, neg_ne_zero, sub_pos, or_comm]
@@ -69,7 +75,7 @@ theorem slitPlaneOne_eq_compl_Ici :
 /-- `Complex.slitPlaneOne` is an open subset of `ℂ`. -/
 theorem isOpen_slitPlaneOne : IsOpen slitPlaneOne := by
   rw [show slitPlaneOne = (fun z : ℂ ↦ 1 - z) ⁻¹' slitPlane from
-    Set.ext fun _ ↦ one_sub_mem_slitPlane_iff.symm]
+    Set.ext fun _ ↦ one_sub_mem_slitPlane_iff_slitPlaneOne.symm]
   exact isOpen_slitPlane.preimage (continuous_const.sub continuous_id)
 
 /-- The origin `0` belongs to `Complex.slitPlaneOne`. -/
@@ -301,7 +307,7 @@ theorem isNormalizedHolomorphicOn_slitPlaneOne_ruscheweyhKernel (a : ℝ) :
     have hsub : HasDerivAt (fun w : ℂ ↦ 1 - w) (-1) z := by
       simpa using (hasDerivAt_id' z).const_sub (1 : ℂ)
     exact ((hasDerivAt_id' z).fun_mul
-      (hsub.cpow_const (one_sub_mem_slitPlane_iff.mpr hz))).congr_deriv (by ring)
+      (hsub.cpow_const (one_sub_mem_slitPlane_iff_slitPlaneOne.mpr hz))).congr_deriv (by ring)
   exact ⟨fun _ hz ↦ (hd _ hz).differentiableAt.differentiableWithinAt, ruscheweyhKernel_zero a,
     by simpa using (hd 0 zero_mem_slitPlaneOne).deriv⟩
 
@@ -815,7 +821,7 @@ private lemma isPrestarlikeOfOrder_div_one_sub_mul {α : ℝ} (hα : α < 1) {w 
     rw [norm_mul]
     exact (mul_le_of_le_one_left (norm_nonneg z) hw).trans_lt (mem_ball_zero_iff.mp hz)
   have hslit : ∀ z ∈ Metric.ball (0 : ℂ) 1, 1 - w * z ∈ slitPlane := fun z hz ↦
-    one_sub_mem_slitPlane_iff.mpr
+    one_sub_mem_slitPlane_iff_slitPlaneOne.mpr
       (ball_zero_one_subset_slitPlaneOne (mem_ball_zero_iff.mpr (hwz z hz)))
   have hne : ∀ z ∈ Metric.ball (0 : ℂ) 1, 1 - w * z ≠ 0 := fun z hz ↦ slitPlane_ne_zero (hslit z hz)
   have hsub : ∀ z : ℂ, HasDerivAt (fun u : ℂ ↦ 1 - w * u) (-w) z := fun z ↦ by

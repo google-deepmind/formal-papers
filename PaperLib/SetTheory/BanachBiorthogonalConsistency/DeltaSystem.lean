@@ -388,9 +388,9 @@ theorem exists_uncountable_pairwise_inter_eq {ι α : Type*} [DecidableEq α] {s
     change F i ∩ F j = r
     rw [hi.2, hj.2, inter_self]
   · obtain ⟨r, 𝒯, h𝒯_sub, h𝒯_unc, h𝒯_sun⟩ := exists_uncountable_isSunflowerWithCore himg
-    let φ : 𝒯 → ι := fun B ↦ (h𝒯_sub B.2).choose
-    have hφ_mem : ∀ B : 𝒯, φ B ∈ s := fun B ↦ (h𝒯_sub B.2).choose_spec.1
-    have hφ_eq : ∀ B : 𝒯, F (φ B) = B.1 := fun B ↦ (h𝒯_sub B.2).choose_spec.2
+    let φ : 𝒯 → ι := fun B ↦ (h𝒯_sub B.property).choose
+    have hφ_mem : ∀ B : 𝒯, φ B ∈ s := fun B ↦ (h𝒯_sub B.property).choose_spec.1
+    have hφ_eq : ∀ B : 𝒯, F (φ B) = B.val := fun B ↦ (h𝒯_sub B.property).choose_spec.2
     refine ⟨r, Set.range φ, ?_, ?_, ?_⟩
     · rintro _ ⟨B, rfl⟩
       exact hφ_mem B
@@ -399,9 +399,9 @@ theorem exists_uncountable_pairwise_inter_eq {ι α : Type*} [DecidableEq α] {s
       let B : 𝒯 := ⟨A, hA⟩
       exact ⟨φ B, Set.mem_range_self B, hφ_eq B⟩
     · rintro _ ⟨B₁, rfl⟩ _ ⟨B₂, rfl⟩ hne
-      have hB_ne : B₁.1 ≠ B₂.1 := fun hB ↦ hne (congrArg φ (Subtype.ext hB))
-      have hcap : B₁.1 ⊓ B₂.1 = r :=
-        Sunflower.isSunflowerWithCore_iff.mp h𝒯_sun B₁.2 B₂.2 hB_ne
+      have hB_ne : B₁.val ≠ B₂.val := fun hB ↦ hne (congrArg φ (Subtype.ext hB))
+      have hcap : B₁.val ⊓ B₂.val = r :=
+        Sunflower.isSunflowerWithCore_iff.mp h𝒯_sun B₁.property B₂.property hB_ne
       rw [hφ_eq B₁, hφ_eq B₂]
       exact hcap
 
@@ -643,7 +643,7 @@ theorem not_countable_omegaOneSunflower : ¬ omegaOneSunflower.Countable := by
     Set.countable_of_injective_of_countable_image omegaOnePetal_injective.injOn
       (huniv_img.symm ▸ hcnt)
   obtain ⟨β, hβ, hall⟩ :=
-    huniv_cnt.exists_lt_omega_one_forall_lt (r := Subtype.val) fun x _ ↦ x.2
+    huniv_cnt.exists_lt_omega_one_forall_lt (r := Subtype.val) fun x _ ↦ x.property
   exact lt_irrefl β (hall ⟨β, hβ⟩ (Set.mem_univ _))
 
 /-- The explicit petal family `Finset.omegaOneSunflower` has exact cardinality `ℵ₁`, established via
@@ -655,7 +655,7 @@ theorem mk_omegaOneSunflower : Cardinal.mk omegaOneSunflower = Cardinal.aleph 1 
     exact not_countable_omegaOneSunflower
       (omegaOneSunflower_def ▸ Set.image_univ (f := omegaOnePetal) ▸ huniv_cnt.image omegaOnePetal)
   have hmk_Iio : Cardinal.mk (Set.Iio (Ordinal.omega 1 : Ordinal.{0})) = Cardinal.aleph 1 := by
-    refine TauCeti.mk_eq_aleph_one_of_countable_preimage (r := Subtype.val) (fun x ↦ x.2) ?_
+    refine TauCeti.mk_eq_aleph_one_of_countable_preimage (r := Subtype.val) (fun x ↦ x.property) ?_
     intro o _
     refine Set.Subsingleton.countable fun x hx y hy ↦ ?_
     exact Subtype.ext (hx.trans hy.symm)

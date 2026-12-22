@@ -54,6 +54,11 @@ hypothesis-sharpness results, all under standard Lean axioms:
 * `QDifference.not_isQGqSummable_zero_op_witness`,
   `QDifference.not_isQGqSummable_halfSlope_op_witness`: sharpness witnesses under standard Lean
   axioms.
+
+## References
+
+* Changgui Zhang, *On the positive powers of $q$-analogs of Euler series*, arXiv:2107.03536
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,7 +181,7 @@ private lemma exists_pureSlope_coeff_bound {q : ℝ} (hq : 1 < q) (ℓ : ℕ+)
   have hex : ∀ j ∈ Finset.range (P.natDegree + 1),
       ∃ p : ℝ × ℝ, 0 ≤ p.1 ∧ 0 < p.2 ∧
         ∀ s : ℕ, ‖PowerSeries.coeff s (P.coeff j : ℂ⟦X⟧)‖ ≤ p.1 * p.2 ^ s := fun j _ ↦ by
-    obtain ⟨C, A, hC, hA, hbd⟩ := (P.coeff j).2.exists_bound
+    obtain ⟨C, A, hC, hA, hbd⟩ := (P.coeff j).property.exists_bound
     exact ⟨⟨C, A⟩, hC, hA, hbd⟩
   choose f hf using hex
   have hne : (Finset.range (P.natDegree + 1)).Nonempty := ⟨0, Finset.mem_range.mpr (Nat.succ_pos _)⟩
@@ -866,7 +871,7 @@ theorem isQGqSummable_of_natDegree_eq_zero {q : ℝ} (hq : 1 < q)
     exact Subtype.ext hps
   have ha_conv : a.IsConvergent :=
     (LaurentSeries.isConvergent_coe_iff _).mpr
-      ((PowerSeries.mem_convergentSubalgebra_iff _).mp (L.coeff 0).2)
+      ((PowerSeries.mem_convergentSubalgebra_iff _).mp (L.coeff 0).property)
   rw [htoL, apply_C] at hLf
   have hf_laurent : LaurentSeries.IsConvergent (f : ℂ⸨X⸩) := by
     have heq : (f : ℂ⸨X⸩) = a⁻¹ * (a * (f : ℂ⸨X⸩)) := (inv_mul_cancel_left₀ ha_ne _).symm

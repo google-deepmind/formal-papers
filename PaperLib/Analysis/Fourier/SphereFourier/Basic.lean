@@ -221,7 +221,7 @@ private lemma memLp_id_map_uniformSphereMeasure (d k : ℕ) :
       ((TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))).map Subtype.val) := by
   have hmeas : Measurable (Subtype.val :
       Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 → EuclideanSpace ℝ (Fin d)) :=
-    measurable_subtype_coe
+    measurable_subtypeVal
   have : IsFiniteMeasure
       ((TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))).map Subtype.val) :=
     Measure.isFiniteMeasure_map _ _
@@ -234,7 +234,7 @@ private lemma sphereMeasureFourier_eq_charFun (d : ℕ) (ξ : EuclideanSpace ℝ
       charFun
         ((TauCeti.Probability.uniformSphereMeasure (EuclideanSpace ℝ (Fin d))).map Subtype.val)
         ((-2 * Real.pi) • ξ) := by
-  rw [charFun_apply, integral_map measurable_subtype_coe.aemeasurable (by fun_prop),
+  rw [charFun_apply, integral_map measurable_subtypeVal.aemeasurable (by fun_prop),
     sphereMeasureFourier_def]
   refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
   dsimp only
@@ -295,7 +295,7 @@ theorem iteratedFDeriv_sphereMeasureFourier_apply (d k : ℕ)
     congrFun (iteratedFDeriv_comp_const_smul (i := k) (-2 * Real.pi) hchar) ξ
   rw [hfun, hsmul, smul_apply, Complex.real_smul,
     iteratedFDeriv_charFun (memLp_id_map_uniformSphereMeasure d k) v,
-    integral_map measurable_subtype_coe.aemeasurable (by fun_prop), ← mul_assoc,
+    integral_map measurable_subtypeVal.aemeasurable (by fun_prop), ← mul_assoc,
     show (((-2 * Real.pi) ^ k : ℝ) : ℂ) * Complex.I ^ k = (-2 * Real.pi * Complex.I) ^ k by
       push_cast; ring]
   congr 1

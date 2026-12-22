@@ -88,7 +88,7 @@ theorem Ideal.length_quotient_eq_iff_eq {J K : Ideal R}
 Module.length R (R ⧸ J)` whenever `Module.length R (R ⧸ J) ≠ ⊤`). -/
 theorem Ideal.length_quotient_add_one_le_of_lt {J K : Ideal R} (hJK : J < K) :
     Module.length R (R ⧸ K) + 1 ≤ Module.length R (R ⧸ J) := by
-  obtain ⟨x, hxK, hxJ⟩ := IsConcreteLE.exists_of_lt hJK
+  obtain ⟨x, hxK, hxJ⟩ := exists_mem_notMem_of_lt hJK
   have hne : Ideal.Quotient.mk J x ≠ 0 := by rwa [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
   have : Nontrivial ↥(Ideal.map (Ideal.Quotient.mk J) K) :=
     ⟨⟨⟨Ideal.Quotient.mk J x, Ideal.mem_map_of_mem _ hxK⟩, 0, fun h ↦ hne (congrArg Subtype.val h)⟩⟩
@@ -378,12 +378,14 @@ theorem IsLocalRing.isGorensteinArtin_iff_injective [IsLocalRing S] [IsArtinianR
 private theorem baer_op_of_baer (h : Module.Baer R R) : Module.Baer Rᵐᵒᵖ R := fun I g ↦ by
   let e := RingEquiv.toOpposite R
   let g' : I.comap e.toRingHom →ₗ[R] R :=
-    { toFun := fun x ↦ g ⟨e x.1, x.2⟩
+    { toFun := fun x ↦ g ⟨e x.val, x.property⟩
       map_add' := fun x y ↦
-        (congrArg g (Subtype.ext (map_add e x.1 y.1))).trans (g.map_add ⟨e x.1, x.2⟩ ⟨e y.1, y.2⟩)
+        (congrArg g (Subtype.ext (map_add e x.val y.val))).trans
+            (g.map_add ⟨e x.val, x.property⟩ ⟨e y.val, y.property⟩)
       map_smul' := fun r x ↦ by
-        have h : g ⟨e (r • x).1, (r • x).2⟩ = e r • g ⟨e x.1, x.2⟩ :=
-          (congrArg g (Subtype.ext (map_mul e r x.1))).trans (g.map_smul (e r) ⟨e x.1, x.2⟩)
+        have h : g ⟨e (r • x).val, (r • x).property⟩ = e r • g ⟨e x.val, x.property⟩ :=
+          (congrArg g (Subtype.ext (map_mul e r x.val))).trans (g.map_smul
+              (e r) ⟨e x.val, x.property⟩)
         rw [h]
         simp [e, MulOpposite.smul_eq_mul_unop, mul_comm] }
   obtain ⟨h', hh'⟩ := h (I.comap e.toRingHom) g'
@@ -467,7 +469,7 @@ private lemma maximalIdeal_mul_span_singleton_covBy [IsLocalRing A] {u : A} (hu 
     (Submodule.eq_bot_of_le_smul_of_le_jacobson mA U (Submodule.fg_span_singleton u)
       (by rw [smul_eq_mul, heq]) hjac) ▸ Ideal.subset_span rfl
   refine ⟨lt_of_le_of_ne Ideal.mul_le_right hne, fun L h1L hLU ↦ ?_⟩
-  obtain ⟨x, hxL, hx_not⟩ := IsConcreteLE.exists_of_lt h1L
+  obtain ⟨x, hxL, hx_not⟩ := exists_mem_notMem_of_lt h1L
   rcases Ideal.mem_span_singleton.mp (hLU.le hxL) with ⟨r, rfl⟩
   have hr_unit : IsUnit r := by_contra fun hr_not ↦
     hx_not (mul_comm r u ▸ Submodule.mul_mem_mul
@@ -541,7 +543,7 @@ theorem IsLocalRing.IsGorensteinArtin.quotient_iff_exists_bot_colon_span_singlet
     set K : Ideal A := (⊥ : Ideal A).colon J
     set mA : Ideal A := IsLocalRing.maximalIdeal A
     have hcov_K : mA * K ⋖ K := (isGorensteinArtin_quotient_iff_covBy_mul_bot_colon hGA).mp hGJ
-    obtain ⟨u, huK, hu_not⟩ := IsConcreteLE.exists_of_lt hcov_K.lt
+    obtain ⟨u, huK, hu_not⟩ := exists_mem_notMem_of_lt hcov_K.lt
     have hle_sup : mA * K ⊔ Ideal.span ({u} : Set A) ≤ K :=
       sup_le Ideal.mul_le_right (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr huK))
     have hsup_eq : mA * K ⊔ Ideal.span ({u} : Set A) = K :=

@@ -35,6 +35,11 @@ exact proportionality `rvSimplexLebesgue 𝒜 = |𝒜|⁻¹ • rvSimplexCoordMe
   `Dynamics.rvSimplexMeasure_ac_rvSimplexLebesgue`,
   `Dynamics.rvSimplexLebesgue_ac_rvSimplexMeasure`: simplex Lebesgue measures and mutual absolute
   continuity with `rvSimplexMeasure 𝒜`.
+
+## References
+
+* Przemysław Berk, Frank Trujillo, *On the ergodicity of infinite antisymmetric extensions of
+  symmetric IETs*, arXiv:2304.01868 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -661,10 +666,10 @@ theorem rvSimplexLebesgue_eq_smul_rvSimplexCoordMeasure [DecidableEq 𝒜] (α�
     rw [Measure.map_apply hΨ_meas (MeasurableSet.univ_pi hs)]
     have hpre : Ψ ⁻¹' (Set.univ.pi s) =
         {q : ℝ × (𝒜' → ℝ) | q.1 - ∑ β : 𝒜', q.2 β ∈ s α₀ ∧
-          q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.1} := by
+          q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.val} := by
       ext ⟨t, z⟩; simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_const,
         Set.mem_ofPred_eq]
-      exact ⟨fun h ↦ ⟨by simpa [Ψ] using h α₀, fun β ↦ by simpa [Ψ, β.2] using h β.1⟩,
+      exact ⟨fun h ↦ ⟨by simpa [Ψ] using h α₀, fun β ↦ by simpa [Ψ, β.property] using h β.val⟩,
         fun ⟨h0, h1⟩ α ↦ by
           by_cases hα : α = α₀
           · subst hα; simpa [Ψ] using h0
@@ -672,26 +677,26 @@ theorem rvSimplexLebesgue_eq_smul_rvSimplexCoordMeasure [DecidableEq 𝒜] (α�
     rw [Measure.prod_apply_symm ((MeasurableSet.univ_pi hs).preimage hΨ_meas), hpre]
     have hfiber : ∀ z : 𝒜' → ℝ,
         volume ((·, z) ⁻¹' {q : ℝ × (𝒜' → ℝ) | q.1 - ∑ β : 𝒜', q.2 β ∈ s α₀ ∧
-            q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.1}) =
-          (Set.univ.pi fun β : 𝒜' ↦ s β.1).indicator (fun _ ↦ volume (s α₀)) z := fun z ↦ by
-      by_cases hz : z ∈ Set.univ.pi fun β : 𝒜' ↦ s β.1
-      · have hz' : ∀ β : 𝒜', z β ∈ s β.1 := fun β ↦ hz β (Set.mem_univ β)
+            q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.val}) =
+          (Set.univ.pi fun β : 𝒜' ↦ s β.val).indicator (fun _ ↦ volume (s α₀)) z := fun z ↦ by
+      by_cases hz : z ∈ Set.univ.pi fun β : 𝒜' ↦ s β.val
+      · have hz' : ∀ β : 𝒜', z β ∈ s β.val := fun β ↦ hz β (Set.mem_univ β)
         rw [show (·, z) ⁻¹' {q : ℝ × (𝒜' → ℝ) | q.1 - ∑ β : 𝒜', q.2 β ∈ s α₀ ∧
-            q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.1} = (· + (-∑ β : 𝒜', z β)) ⁻¹' s α₀ from by
+            q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.val} = (· + (-∑ β : 𝒜', z β)) ⁻¹' s α₀ from by
           ext t; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_pi, Set.mem_univ,
             forall_const, sub_eq_add_neg]; exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hz'⟩⟩,
           Set.indicator_of_mem hz, measure_preimage_add_right]
       · rw [show (·, z) ⁻¹' {q : ℝ × (𝒜' → ℝ) | q.1 - ∑ β : 𝒜', q.2 β ∈ s α₀ ∧
-            q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.1} = ∅ from by
+            q.2 ∈ Set.univ.pi fun β : 𝒜' ↦ s β.val} = ∅ from by
           ext t; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_empty_iff_false,
             iff_false, not_and]; intro _; exact hz, measure_empty, Set.indicator_of_notMem hz]
-    simp_rw [hfiber, lintegral_indicator (MeasurableSet.univ_pi fun β : 𝒜' ↦ hs β.1),
+    simp_rw [hfiber, lintegral_indicator (MeasurableSet.univ_pi fun β : 𝒜' ↦ hs β.val),
       setLIntegral_const, volume_pi_pi]
     rw [← Finset.mul_prod_erase Finset.univ (fun α ↦ volume (s α)) (Finset.mem_univ α₀)]
     congr 1
-    have hprod_erase : ∏ α ∈ Finset.univ.erase α₀, volume (s α) = ∏ β : 𝒜', volume (s β.1) := by
-      refine (Finset.prod_bij (fun (β : 𝒜') _ ↦ β.1)
-        (fun (β : 𝒜') _ ↦ Finset.mem_erase.mpr ⟨β.2, Finset.mem_univ _⟩)
+    have hprod_erase : ∏ α ∈ Finset.univ.erase α₀, volume (s α) = ∏ β : 𝒜', volume (s β.val) := by
+      refine (Finset.prod_bij (fun (β : 𝒜') _ ↦ β.val)
+        (fun (β : 𝒜') _ ↦ Finset.mem_erase.mpr ⟨β.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun α hα ↦ ⟨⟨α, (Finset.mem_erase.mp hα).1⟩, Finset.mem_univ _, rfl⟩)
         fun _ _ ↦ rfl).symm
@@ -699,11 +704,11 @@ theorem rvSimplexLebesgue_eq_smul_rvSimplexCoordMeasure [DecidableEq 𝒜] (α�
   have htot_Ψ : ∀ t : ℝ, ∀ z : 𝒜' → ℝ, ietTotalLength (Ψ (t, z)) = t := fun t z ↦ by
     rw [ietTotalLength_apply, ← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ α₀)]
     have h2 : ∑ α ∈ Finset.univ.erase α₀, Ψ (t, z) α = ∑ β : 𝒜', z β :=
-      (Finset.sum_bij (fun (β : 𝒜') _ ↦ β.1)
-        (fun (β : 𝒜') _ ↦ Finset.mem_erase.mpr ⟨β.2, Finset.mem_univ _⟩)
+      (Finset.sum_bij (fun (β : 𝒜') _ ↦ β.val)
+        (fun (β : 𝒜') _ ↦ Finset.mem_erase.mpr ⟨β.property, Finset.mem_univ _⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun α hα ↦ ⟨⟨α, (Finset.mem_erase.mp hα).1⟩, Finset.mem_univ _, rfl⟩)
-        fun β _ ↦ by simp [Ψ, β.2]).symm
+        fun β _ ↦ by simp [Ψ, β.property]).symm
     rw [show Ψ (t, z) α₀ = t - ∑ β : 𝒜', z β by simp [Ψ], h2]; ring
   have hproj_Ψ : ∀ {t : ℝ} (_ : 0 < t) (z : 𝒜' → ℝ),
       rvProj (Ψ (t, z)) = rvSimplexCoordEmbed α₀ (t⁻¹ • z) := fun {t} ht z ↦ by
@@ -729,7 +734,7 @@ theorem rvSimplexLebesgue_eq_smul_rvSimplexCoordMeasure [DecidableEq 𝒜] (α�
         have hpos' : IsPosLengthVec (Ψ (t, z)) := hpos
         rw [← htot_Ψ t z]; have : Nonempty 𝒜 := ⟨α₀⟩; exact ietTotalLength_pos_of_pos hpos'
       refine ⟨⟨ht_pos, ht1⟩, ⟨fun β ↦ mul_pos (inv_pos.mpr ht_pos)
-        (by simpa [Ψ, β.2] using hpos β.1), ?_⟩, by rwa [← hproj_Ψ ht_pos z]⟩
+        (by simpa [Ψ, β.property] using hpos β.val), ?_⟩, by rwa [← hproj_Ψ ht_pos z]⟩
       have ha₀ : 0 < t - ∑ β : 𝒜', z β := by simpa [Ψ] using hpos α₀
       simp only [Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum, inv_mul_lt_iff₀ ht_pos, mul_one]
       linarith

@@ -33,6 +33,11 @@ intersection inequalities for `5` hyperedges with pairwise disjoint projections 
   `Hypergraph.IsPartiteWith.pairwise_tail_eq_five`,
   `Hypergraph.IsPartiteWith.three_le_add_fiveTupleFiber_card_five`: tail and base intersection
   bounds for `5`-partite intersecting hypergraphs.
+
+## References
+
+* Patrick White, *Tuza's Ryser-conjecture claim for four-partite hypergraphs with matching
+  number two*, arXiv:2609.14281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

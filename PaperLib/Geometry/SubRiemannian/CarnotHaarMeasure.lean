@@ -26,6 +26,12 @@ difference-quotient blow-ups (`CarnotGroup.pansuBlowup`), under standard Lean ax
   `CarnotGroup.continuous_pansuBlowup_left`, `CarnotGroup.continuousOn_dilation_prod`,
   `CarnotGroup.continuousOn_pansuBlowup_scale`,
   `CarnotGroup.hasPansuDerivWithinAt_of_blowup_unif`
+
+## References
+
+* Gareth Speight, Scott Zimmerman, *Directional Pliability, Whitney Extension, and Lusin
+  Approximation for Curves in Carnot Groups*, arXiv:2505.14678 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

@@ -42,6 +42,12 @@ assuming second-countability or local compactness of the acting monoid `G`:
   `ProbabilityTheory.cocycle_lln_ae_tendsto`,
   `ProbabilityTheory.cocycle_lln_tendsto_iSup_L1`: Benoist–Quint Law of Large Numbers for
   continuous additive cocycles.
+
+## References
+
+* Constantin Kogler, Tassilo Schwarz, Samuel Kittle, *Optimal Initialization in Depth: Lyapunov
+  Initialization and Limit Theorems for Deep Leaky ReLU Networks*, arXiv:2602.10949 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -728,7 +734,7 @@ theorem breiman_ergodic_ae_and_iSup_L1 {G X : Type*} [Monoid G] [TopologicalSpac
         (l : ℝ)⁻¹ * ∑ k ∈ Finset.range l, φ (walkTrajectory ω x k) := by
       have hsub : ∑ k ∈ Finset.range l, φ (walkTrajectory ω x k) =
           (∑ k ∈ Finset.range l, f (walkTrajectory ω x k)) - (l : ℝ) * ∫ y, f y ∂ν := by
-        simp only [φ, ContinuousMap.coe_sub, Pi.sub_apply, ContinuousMap.const_apply,
+        simp only [φ, FunLike.coe_sub, Pi.sub_apply, ContinuousMap.const_apply,
           Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
       rw [hsub, mul_sub, ← mul_assoc, inv_mul_cancel₀ hlR.ne', one_mul]
     rw [hsum_phi]

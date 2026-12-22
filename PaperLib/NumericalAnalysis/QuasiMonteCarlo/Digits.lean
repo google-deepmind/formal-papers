@@ -31,6 +31,12 @@ constancy on `b`-adic intervals and exact recovery of finite `b`-adic expansions
   digit reconstruction for natural numbers.
 - `QMC.realDigit_of_mem_cell`, `QMC.realDigit_sum_b_adic`, `QMC.sum_b_adic_mem_Ico`: cell
   constancy and exact recovery of finite `b`-adic expansions in `[0, 1)`.
+
+## References
+
+* Fabian Rohner, Christoph Schwab, *Higher-Order QMC $hp$-FEM UQ for Singular Perturbation:
+  Reaction-Diffusion with Gevrey-Parametric Reaction Coefficient*, arXiv:2610.39738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

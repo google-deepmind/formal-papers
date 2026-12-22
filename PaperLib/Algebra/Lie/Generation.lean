@@ -43,6 +43,11 @@ descent principles for `sl n`.
   `LieAlgebra.SpecialLinear.isTwoGenerated_sl_of_subsingleton`,
   `LieAlgebra.not_isTwoGenerated_of_isLieAbelian_of_two_lt_finrank`,
   `LieAlgebra.not_isTwoGenerated_fin_three_fun`: positive and negative generation witnesses.
+
+## References
+
+* Omer Cantor, Urban Jezernik, Andoni Zozaya, *Two-generation of traceless matrices over finite
+  fields*, arXiv:2404.11240 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -397,7 +402,7 @@ theorem finrank_lieSubalgebra_le_finrank_map_mkPsl_add_one (H : LieSubalgebra F 
     Submodule.ext fun _ ↦ ⟨fun ⟨⟨x, hx⟩, hxy⟩ ↦ ⟨x, hx, hxy⟩, fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩⟩
   have hker_le : Module.finrank F (LinearMap.ker f) ≤ Module.finrank F (scalarCenter n F) := by
     let g : LinearMap.ker f →ₗ[F] scalarCenter n F :=
-      { toFun := fun x ↦ ⟨x.1.1, mkPsl_eq_zero_iff.mp x.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, mkPsl_eq_zero_iff.mp x.property⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hginj : Function.Injective g := fun _ _ hxy ↦
@@ -550,25 +555,28 @@ theorem lieSpan_slDiag_slOnesSubOne_eq_top {n F : Type*} [DecidableEq n] [Fintyp
   let P := {p : n × n // p.1 ≠ p.2}
   let m := Fintype.card P
   let e : Fin m ≃ P := (Fintype.equivFin P).symm
-  let v : Fin m → F := fun r ↦ d (e r).1.2 - d (e r).1.1
+  let v : Fin m → F := fun r ↦ d (e r).val.2 - d (e r).val.1
   have hv : Function.Injective v := fun r₁ r₂ hr ↦ by
-    have heq := hdiff (e r₁).1.2 (e r₁).1.1 (e r₂).1.2 (e r₂).1.1 (e r₁).2.symm (e r₂).2.symm hr
+    have heq :=
+      hdiff (e r₁).val.2 (e r₁).val.1 (e r₂).val.2 (e r₂).val.1 (e r₁).property.symm
+      (e r₂).property.symm hr
     exact e.injective (Subtype.ext (Prod.ext heq.2 heq.1))
   let V : Matrix (Fin m) (Fin m) F := Matrix.vandermonde v
   have hdet : IsUnit V.det := isUnit_iff_ne_zero.mpr (Matrix.det_vandermonde_ne_zero_iff.mpr hv)
   let r₀ : Fin m := e.symm ⟨(i₀, j₀), hij₀⟩
   let c : Fin m → F := fun k ↦ V⁻¹ k r₀
   have hsum_mem :
-      ∑ k : Fin m, c k • LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.1 ∈ L :=
-    sum_mem fun k _ ↦ L.smul_mem (c k) (LieAlgebra.iteratedComm_mem_lieSpan hE hD k.1)
+      ∑ k : Fin m, c k • LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.val ∈ L :=
+    sum_mem fun k _ ↦ L.smul_mem (c k) (LieAlgebra.iteratedComm_mem_lieSpan hE hD k.val)
   suffices hEq :
-      ∑ k : Fin m, c k • LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.1 =
+      ∑ k : Fin m, c k • LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.val =
         single i₀ j₀ hij₀ (1 : F) by rwa [← hEq]
   apply Subtype.ext; ext i j
   have hcoe :
-      ((∑ k : Fin m, c k • LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.1 :
+      ((∑ k : Fin m, c k • LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.val :
           sl n F) : Matrix n n F) =
-        ∑ k : Fin m, c k • (LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.1).val := by
+        ∑ k : Fin m, c k • (LieAlgebra.iteratedComm (slOnesSubOne n F) (slDiag d hd) k.val).val :=
+          by
     change (sl n F).toSubmodule.subtype _ = _; simp [map_sum]
   rw [hcoe, Matrix.sum_apply, val_single, Finset.sum_congr rfl fun k _ ↦ by
     rw [Matrix.smul_apply, smul_eq_mul, iteratedComm_slOnesSubOne_slDiag]]
@@ -577,7 +585,7 @@ theorem lieSpan_slDiag_slOnesSubOne_eq_top {n F : Type*} [DecidableEq n] [Fintyp
   · simp only [hij, ↓reduceIte]
     let r : Fin m := e.symm ⟨(i, j), hij⟩
     have hr_val : d j - d i = v r := by simp [v, r]
-    have hmul : ∑ k : Fin m, c k * (d j - d i) ^ k.1 = (V * V⁻¹) r r₀ := by
+    have hmul : ∑ k : Fin m, c k * (d j - d i) ^ k.val = (V * V⁻¹) r r₀ := by
       rw [Matrix.mul_apply]; exact Finset.sum_congr rfl fun k _ ↦ by rw [hr_val, mul_comm]; rfl
     rw [hmul, Matrix.mul_nonsing_inv V hdet, Matrix.one_apply, Matrix.single_apply]
     have hiff : (r = r₀) ↔ (i₀ = i ∧ j₀ = j) :=
@@ -746,29 +754,29 @@ theorem lieSpan_eq_top_of_mapAlgebraMap_eq_top {n F E : Type*} [DecidableEq n] [
     rintro _ ⟨x, hx, rfl⟩; exact Submodule.subset_span ⟨x, LieSubalgebra.subset_lieSpan hx, rfl⟩
   have hU_top : U = ⊤ := congrArg LieSubalgebra.toSubmodule hL_top
   let b := Module.finBasis F H
-  have hU_le : U ≤ Submodule.span E (Set.range fun i ↦ f (b i).1) := by
+  have hU_le : U ≤ Submodule.span E (Set.range fun i ↦ f (b i).val) := by
     rw [Submodule.span_le]
     rintro _ ⟨x, hx, rfl⟩
-    have hrepr : ∑ i, b.repr ⟨x, hx⟩ i • (b i).1 = x := by
+    have hrepr : ∑ i, b.repr ⟨x, hx⟩ i • (b i).val = x := by
       have h2 := congrArg H.toSubmodule.subtype (b.sum_repr ⟨x, hx⟩)
       simpa only [map_sum, map_smul, Submodule.coe_subtype] using h2
     rw [← hrepr, map_sum]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    have hsmul : f (b.repr ⟨x, hx⟩ i • (b i).1) =
-        (algebraMap F E (b.repr ⟨x, hx⟩ i)) • f (b i).1 :=
+    have hsmul : f (b.repr ⟨x, hx⟩ i • (b i).val) =
+        (algebraMap F E (b.repr ⟨x, hx⟩ i)) • f (b i).val :=
       Subtype.ext <| by
         ext p q
-        change algebraMap F E (b.repr ⟨x, hx⟩ i * (b i).1.val p q) =
-          algebraMap F E (b.repr ⟨x, hx⟩ i) * algebraMap F E ((b i).1.val p q)
+        change algebraMap F E (b.repr ⟨x, hx⟩ i * (b i).val.val p q) =
+          algebraMap F E (b.repr ⟨x, hx⟩ i) * algebraMap F E ((b i).val.val p q)
         rw [map_mul]
     exact hsmul ▸ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   have hfinE : Module.finrank E (sl n E) ≤ Module.finrank F H := by
     have h1 : Module.finrank E (sl n E) ≤
-        Module.finrank E (Submodule.span E (Set.range fun i ↦ f (b i).1)) := by
+        Module.finrank E (Submodule.span E (Set.range fun i ↦ f (b i).val)) := by
       rw [← finrank_top E (sl n E)]; exact Submodule.finrank_mono (hU_top ▸ hU_le)
-    have h2 : Module.finrank E (Submodule.span E (Set.range fun i ↦ f (b i).1)) ≤
+    have h2 : Module.finrank E (Submodule.span E (Set.range fun i ↦ f (b i).val)) ≤
         Fintype.card (Fin (Module.finrank F H)) := by
-      refine (finrank_span_le_card (Set.range fun i ↦ f (b i).1)).trans ?_
+      refine (finrank_span_le_card (Set.range fun i ↦ f (b i).val)).trans ?_
       rw [Set.toFinset_range]; exact Finset.card_image_le
     simpa using h1.trans h2
   have hfinEq : Module.finrank F H.toSubmodule = Module.finrank F (sl n F) :=

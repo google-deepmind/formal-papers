@@ -52,6 +52,11 @@ superalgebra (Brundan--Kujawa, *J. Algebraic Combin.* **18** (2003), Lemma 5.1):
 - `SchurSuperalgebra.tensorRep`, `SchurSuperalgebra.tensorRep_xi`,
   `SchurSuperalgebra.tensorRep_xi_apply_basis`, `SchurSuperalgebra.tensorRep_injective`: faithful
   tensor-space representation of the Schur superalgebra.
+
+## References
+
+* Di Wang, *Levi-type Schur-Sergeev duality for general linear super groups*, arXiv:2206.15213
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -493,7 +498,7 @@ $\{\xi_{\mathrm{rep}(o)}\}$ of orbit representatives of odd-square-free $\Sigma_
 theorem xi_mul_xi [Fintype α] [LinearOrder α] (R : Type*) [CommRing R] (isOdd : α → Bool)
     [Fintype (OddSquareFreeOrbit r isOdd)]
     (rep : OddSquareFreeOrbit r isOdd → (Fin r → α) × (Fin r → α))
-    (hrep : ∀ o, bimultiindexOrbitMk (rep o).1 (rep o).2 = o.1)
+    (hrep : ∀ o, bimultiindexOrbitMk (rep o).1 (rep o).2 = o.val)
     (i j k l : Fin r → α) :
     xi R isOdd i j * xi R isOdd k l =
       ∑ o : OddSquareFreeOrbit r isOdd,
@@ -511,7 +516,7 @@ theorem xi_mul_xi [Fintype α] [LinearOrder α] (R : Type*) [CommRing R] (isOdd 
         Quotient.exact (hrep o₀)
       rcases heq with ⟨w, hs, ht⟩
       have hosf_rep : IsOddSquareFree isOdd (rep o₀).1 (rep o₀).2 :=
-        (isOddSquareFreeOrbit_iff.mp o₀.2) _ _ (hrep o₀)
+        (isOddSquareFreeOrbit_iff.mp o₀.property) _ _ (hrep o₀)
       rw [← hs, ← ht, orbitSign_comp_perm hosf_rep w]
       have hcoeff : (xiMulCoeff isOdd i j k l ((rep o₀).1 ∘ w) ((rep o₀).2 ∘ w) : R) =
           (xiMulCoeff isOdd i j k l (rep o₀).1 (rep o₀).2 : R) *
@@ -538,7 +543,7 @@ theorem xi_mul_xi [Fintype α] [LinearOrder α] (R : Type*) [CommRing R] (isOdd 
     have hnot : ¬ BimultiindexEquiv (rep o).1 (rep o).2 s t := by
       rintro ⟨w, rfl, rfl⟩
       have hosf_rep : IsOddSquareFree isOdd (rep o).1 (rep o).2 :=
-        (isOddSquareFreeOrbit_iff.mp o.2) _ _ (hrep o)
+        (isOddSquareFreeOrbit_iff.mp o.property) _ _ (hrep o)
       exact hosf ((isOddSquareFree_comp_perm w).mpr hosf_rep)
     rw [orbitSign_eq_zero_of_not_equiv hnot, Int.cast_zero, mul_zero]
 
@@ -900,22 +905,22 @@ theorem tensorRep_injective [Fintype α] [LinearOrder α] (R : Type*) [CommRing 
   have hL : (∑ x : Fin r → α,
       φ.ofConv (chi R isOdd x j) *
         (alphaSign (fun t ↦ pairIsOdd isOdd (x t, j t)) (fun t ↦ isOdd (j t)) : R) *
-        if x = i then 1 else 0) =
+        if i = x then 1 else 0) =
       φ.ofConv (chi R isOdd i j) *
         (alphaSign (fun t ↦ pairIsOdd isOdd (i t, j t)) (fun t ↦ isOdd (j t)) : R) := by
     rw [Finset.sum_eq_single i]
     · simp
-    · intro x _ hxi; simp [hxi]
+    · intro x _ hxi; simp [hxi.symm]
     · intro hi; exact False.elim (hi (mem_univ i))
   have hR : (∑ x : Fin r → α,
       ψ.ofConv (chi R isOdd x j) *
         (alphaSign (fun t ↦ pairIsOdd isOdd (x t, j t)) (fun t ↦ isOdd (j t)) : R) *
-        if x = i then 1 else 0) =
+        if i = x then 1 else 0) =
       ψ.ofConv (chi R isOdd i j) *
         (alphaSign (fun t ↦ pairIsOdd isOdd (i t, j t)) (fun t ↦ isOdd (j t)) : R) := by
     rw [Finset.sum_eq_single i]
     · simp
-    · intro x _ hxi; simp [hxi]
+    · intro x _ hxi; simp [hxi.symm]
     · intro hi; exact False.elim (hi (mem_univ i))
   rw [hL, hR] at hcoord
   let s : ℤ := alphaSign (fun t ↦ pairIsOdd isOdd (i t, j t)) (fun t ↦ isOdd (j t))

@@ -68,6 +68,8 @@ order-divisibility obstructions for group embeddings $\mathbb{Z}/m\mathbb{Z} \ti
   Graduate Texts in Mathematics, vol. 106, Springer, 2009.
 - N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*,
   Princeton University Press, 1985.
+* Maarten Derickx, Filip Najman, *Classification of torsion of elliptic curves over quartic
+  fields*, arXiv:2412.16016 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Polynomial TauCeti.Isogeny _root_.WeierstrassCurve
@@ -652,7 +654,7 @@ private lemma not_isSupersingular_of_sq_eq_neg_one_end_of_mod_four_eq_one
         _ = (1 : Hom W.toAffine W.toAffine) - (-1) := (sub_neg_eq_add _ _).symm
         _ = 0 := hsub
     exact two_ne_zero_hom W h2
-  have hC_ne : C.1 ≠ 1 ∧ C.1 ≠ W.negVariableChange := by
+  have hC_ne : C.val ≠ 1 ∧ C.val ≠ W.negVariableChange := by
     have hneg : (⟨W.negVariableChange, W.negVariableChange_smul_self⟩ : W.autGroup) ^ 2 = 1 :=
       Subtype.ext (by rw [sq, Subgroup.coe_mul, W.negVariableChange_mul_self]; rfl)
     have hC2 : C ^ 2 ≠ 1 := by
@@ -670,7 +672,7 @@ private lemma not_isSupersingular_of_sq_eq_neg_one_end_of_mod_four_eq_one
     by_contra h
     push Not at h
     rcases W.eq_one_or_eq_negVariableChange_of_c₄_ne_zero_of_c₆_ne_zero_of_smul_eq
-        h.1 h.2 (MulAction.mem_stabilizer_iff.mp C.2) with h1 | h2
+        h.1 h.2 (MulAction.mem_stabilizer_iff.mp C.property) with h1 | h2
     · exact hC_ne.1 h1
     · exact hC_ne.2 h2
   have hC4 : orderOf C = 4 := by
@@ -744,8 +746,8 @@ private lemma not_isSupersingular_of_sq_eq_neg_one_end_of_mod_four_eq_one
       let eAut := MulAction.stabilizerEquivStabilizer hW_eq
       let C' : (shortCurve (0 : F) W₁.a₆).autGroup := eAut C
       have hC'4 : orderOf C' = 4 := (eAut.orderOf_eq C).trans hC4
-      have hu6 : (C'.1.u : F) ^ 6 = 1 :=
-        ((mem_autGroup_shortCurve_zero_left_iff h2 h3 ha6 C'.1).mp C'.2).2.2.2
+      have hu6 : (C'.val.u : F) ^ 6 = 1 :=
+        ((mem_autGroup_shortCurve_zero_left_iff h2 h3 ha6 C'.val).mp C'.property).2.2.2
       have hC'6 : C' ^ 6 = 1 := by
         apply (autGroupShortCurveZeroLeftMulEquiv h2 h3 ha6).injective
         rw [map_pow, map_one]
@@ -805,7 +807,7 @@ private lemma not_isSupersingular_of_cubic_unit_end_of_mod_three_eq_one
     have hU3 : U ^ 3 = 1 := Units.ext (by simpa [U] using hu3)
     have hord : orderOf U = 3 := orderOf_eq_prime hU3 hU_ne_one
     rw [← (Hom.autGroupEquivUnits W.toAffine).orderOf_eq C, MulEquiv.apply_symm_apply, hord]
-  have hC_ne : C.1 ≠ 1 ∧ C.1 ≠ W.negVariableChange := by
+  have hC_ne : C.val ≠ 1 ∧ C.val ≠ W.negVariableChange := by
     have hneg : (⟨W.negVariableChange, W.negVariableChange_smul_self⟩ : W.autGroup) ^ 2 = 1 :=
       Subtype.ext (by rw [sq, Subgroup.coe_mul, W.negVariableChange_mul_self]; rfl)
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
@@ -821,7 +823,7 @@ private lemma not_isSupersingular_of_cubic_unit_end_of_mod_three_eq_one
     by_contra h
     push Not at h
     rcases W.eq_one_or_eq_negVariableChange_of_c₄_ne_zero_of_c₆_ne_zero_of_smul_eq
-        h.1 h.2 (MulAction.mem_stabilizer_iff.mp C.2) with h1 | h2
+        h.1 h.2 (MulAction.mem_stabilizer_iff.mp C.property) with h1 | h2
     · exact hC_ne.1 h1
     · exact hC_ne.2 h2
   have hc4 : W.c₄ = 0 := by
@@ -854,8 +856,8 @@ private lemma not_isSupersingular_of_cubic_unit_end_of_mod_three_eq_one
       let eAut := MulAction.stabilizerEquivStabilizer hW_eq
       let C' : (shortCurve W₁.a₄ (0 : F)).autGroup := eAut C
       have hC'3 : orderOf C' = 3 := (eAut.orderOf_eq C).trans hC3
-      have hu4 : (C'.1.u : F) ^ 4 = 1 :=
-        ((mem_autGroup_shortCurve_zero_right_iff h2 h3 ha4 C'.1).mp C'.2).2.2.2
+      have hu4 : (C'.val.u : F) ^ 4 = 1 :=
+        ((mem_autGroup_shortCurve_zero_right_iff h2 h3 ha4 C'.val).mp C'.property).2.2.2
       have hC'4 : C' ^ 4 = 1 := by
         apply (autGroupShortCurveZeroRightMulEquiv h2 h3 ha4).injective
         rw [map_pow, map_one]
@@ -1130,8 +1132,8 @@ public theorem frobeniusTrace_waterhouse_cases {F : Type*} [Field F] [Finite F] 
         simpa [hm_div] using hβ_pm
     · right; right; left
       have hfact := congrArg (fun n : ℕ ↦ n.factorization p) hdeg_eq
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
-        Nat.factorization_mul hd0 (expChar_pow_pos F p a).ne', Finsupp.add_apply,
+      rw [Nat.factorization_pow, smul_apply, smul_eq_mul,
+        Nat.factorization_mul hd0 (expChar_pow_pos F p a).ne', add_apply,
         hp_prime.factorization_pow] at hfact
       simp only [Finsupp.single_eq_same] at hfact
       have hvd_odd : Odd (d.factorization p) := by

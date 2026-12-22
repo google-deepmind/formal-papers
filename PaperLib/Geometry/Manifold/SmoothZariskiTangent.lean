@@ -69,6 +69,8 @@ annihilated by the differentials `mfderiv I 𝓘(ℝ, ℝ) f x` of every global 
   `doi:10.1007/b98871`.
 - H. Whitney, *Differentiable manifolds*, *Ann. of Math.* 37 (1936), 645–680,
   `doi:10.2307/1968482`.
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,8 +248,8 @@ theorem smoothZariskiTangentSubspace_eq_bot_of_notMem_closure [FiniteDimensional
     by_contra hfy
     exact hsupp (subset_closure hfy) (subset_closure hy)
   have hdv : mvfderiv I f x v = 0 := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
-    exact hv fMap hf_zero
+    have hfv : mfderiv I 𝓘(ℝ, ℝ) f x v = 0 := hv fMap hf_zero
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hfv, map_zero]
   rw [hfL] at hdv
   exact norm_ne_zero_iff.2 hvE (hLv.symm.trans hdv)
 
@@ -468,12 +470,11 @@ theorem smoothZariskiTangentSubspace_eq_submanifoldTangentSubspace [FiniteDimens
   have hdg : MDifferentiableAt I 𝓘(ℝ, Fin (Module.finrank ℝ E - d) → ℝ) g x :=
     (hg.contMDiffAt (hU.mem_nhds hxU)).mdifferentiableAt (by simp)
   have h0 : mvfderiv I h x v = 0 := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
-    exact hv h hh_vanish
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hv h hh_vanish, map_zero]
   rw [hh_germ.mvfderiv_eq] at h0
   change mvfderiv I (proj ∘ g) x v = 0 at h0
   rw [proj.mvfderiv_comp_apply hdg v, ContinuousLinearMap.proj_apply,
-    mvfderiv_apply_eq_mfderiv_apply] at h0
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h0
   exact h0
 
 /-- At every point `x ∈ Z` of a `d`-dimensional `C^∞` embedded submanifold `Z`, the smooth Zariski
@@ -576,20 +577,22 @@ theorem exists_isEmbeddedSubmanifold_superset_tangent_eq {S : Set M} {x : M} (hx
       smul_mem' := fun c {f} hf y hy ↦ by
         simp [hf y hy] }
   let D : IS →ₗ[ℝ] (V →L[ℝ] ℝ) :=
-    { toFun := fun f ↦ mfderiv I 𝓘(ℝ, ℝ) f.1 x
+    { toFun := fun f ↦ mfderiv I 𝓘(ℝ, ℝ) f.val x
       map_add' := fun f₁ f₂ ↦ by
-        have hd₁ : MDifferentiableAt I 𝓘(ℝ, ℝ) f₁.1 x :=
-          (f₁.1.contMDiff.mdifferentiable (by simp)) x
-        have hd₂ : MDifferentiableAt I 𝓘(ℝ, ℝ) f₂.1 x :=
-          (f₂.1.contMDiff.mdifferentiable (by simp)) x
+        have hd₁ : MDifferentiableAt I 𝓘(ℝ, ℝ) f₁.val x :=
+          (f₁.val.contMDiff.mdifferentiable (by simp)) x
+        have hd₂ : MDifferentiableAt I 𝓘(ℝ, ℝ) f₂.val x :=
+          (f₂.val.contMDiff.mdifferentiable (by simp)) x
         exact mfderiv_add hd₁ hd₂
       map_smul' := fun c f ↦ by
         ext v
-        rw [RingHom.id_apply, ← mvfderiv_apply_eq_mfderiv_apply]
-        change mvfderiv I (c • (f.1 : M → ℝ)) x v = c • mfderiv I 𝓘(ℝ, ℝ) f.1 x v
-        rw [TauCeti.mvfderiv_const_smul_field (f.1 : M → ℝ) x c, smul_apply,
-          mvfderiv_apply_eq_mfderiv_apply]
-        rfl }
+        rw [RingHom.id_apply]
+        have h1 : mvfderiv I (c • (f.val : M → ℝ)) x v = c • mvfderiv I (f.val : M → ℝ) x v := by
+          rw [TauCeti.mvfderiv_const_smul_field (f.val : M → ℝ) x c, smul_apply]
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          NormedSpace.fromTangentSpace_apply, NormedSpace.fromTangentSpace_apply] at h1
+        exact h1 }
   let R : Submodule ℝ (V →L[ℝ] ℝ) := LinearMap.range D
   let toDual : (V →L[ℝ] ℝ) ≃ₗ[ℝ] Module.Dual ℝ V :=
     { toFun := ContinuousLinearMap.toLinearMap
@@ -603,7 +606,7 @@ theorem exists_isEmbeddedSubmanifold_superset_tangent_eq {S : Set M} {x : M} (hx
     ext v
     rw [Submodule.mem_dualCoannihilator]
     dsimp only [W, R]
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearMap.mem_range]
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearMap.mem_range]
     refine ⟨fun h f hf ↦ h (toDual (mfderiv I 𝓘(ℝ, ℝ) f x))
       ⟨mfderiv I 𝓘(ℝ, ℝ) f x, ⟨⟨f, hf⟩, rfl⟩, rfl⟩, ?_⟩
     rintro h _ ⟨L, ⟨⟨f, hf⟩, rfl⟩, rfl⟩
@@ -618,26 +621,28 @@ theorem exists_isEmbeddedSubmanifold_superset_tangent_eq {S : Set M} {x : M} (hx
   -- Step 2: Lift a basis of `R` to global smooth functions `f : Fin r → IS` and assemble
   -- `g : M → (Fin r → ℝ)`.
   let b : Module.Basis (Fin r) ℝ R := Module.finBasisOfFinrankEq ℝ R hfinR
-  have hex_f : ∀ i : Fin r, ∃ f : IS, mfderiv I 𝓘(ℝ, ℝ) f.1 x = (b i).1 := fun i ↦ (b i).2
+  have hex_f : ∀ i : Fin r, ∃ f : IS, mfderiv I 𝓘(ℝ, ℝ) f.val x = (b i).val :=
+      fun i ↦ (b i).property
   let f : Fin r → IS := fun i ↦ Classical.choose (hex_f i)
-  have hf_spec : ∀ i : Fin r, mfderiv I 𝓘(ℝ, ℝ) (f i).1 x = (b i).1 :=
+  have hf_spec : ∀ i : Fin r, mfderiv I 𝓘(ℝ, ℝ) (f i).val x = (b i).val :=
     fun i ↦ Classical.choose_spec (hex_f i)
-  let g : M → (Fin r → ℝ) := fun y i ↦ (f i).1 y
+  let g : M → (Fin r → ℝ) := fun y i ↦ (f i).val y
   have hg_smooth : ContMDiff I 𝓘(ℝ, Fin r → ℝ) ∞ g :=
-    contMDiff_pi_module_iff.2 fun i ↦ (f i).1.contMDiff
+    contMDiff_pi_module_iff.2 fun i ↦ (f i).val.contMDiff
   have hg_mfderiv : ∀ (v : V) (i : Fin r),
-      (mfderiv I 𝓘(ℝ, Fin r → ℝ) g x v) i = (b i).1 v := by
+      (mfderiv I 𝓘(ℝ, Fin r → ℝ) g x v) i = (b i).val v := by
     intro v i
     have hgd : MDifferentiableAt I 𝓘(ℝ, Fin r → ℝ) g x :=
       (hg_smooth.mdifferentiable (by simp)) x
     let proj : (Fin r → ℝ) →L[ℝ] ℝ :=
       ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin r ↦ ℝ) i
-    have h1 : mvfderiv I (proj ∘ g) x v = (b i).1 v := by
-      change mvfderiv I (f i).1 x v = (b i).1 v
-      rw [mvfderiv_apply_eq_mfderiv_apply, hf_spec i]
+    have h1 : mvfderiv I (proj ∘ g) x v = (b i).val v := by
+      change mvfderiv I (f i).val x v = (b i).val v
+      rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+        hf_spec i]
       rfl
     rw [proj.mvfderiv_comp_apply hgd v, ContinuousLinearMap.proj_apply,
-      mvfderiv_apply_eq_mfderiv_apply] at h1
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h1
     exact h1
   -- Step 3: Show `ker (mfderiv g x) = T` and `mfderiv g x` is surjective.
   have hker : LinearMap.ker (mfderiv I 𝓘(ℝ, Fin r → ℝ) g x).toLinearMap = T := by
@@ -650,19 +655,19 @@ theorem exists_isEmbeddedSubmanifold_superset_tangent_eq {S : Set M} {x : M} (hx
     · rw [← hW_coann, Submodule.mem_dualCoannihilator]
       rintro _ ⟨L, hLR, rfl⟩
       let u : R := ⟨L, hLR⟩
-      have hu_eq : L = (∑ i : Fin r, b.repr u i • b i).1 :=
+      have hu_eq : L = (∑ i : Fin r, b.repr u i • b i).val :=
         congrArg Subtype.val (b.sum_repr u).symm
       rw [hu_eq, Submodule.coe_sum, map_sum, LinearMap.sum_apply]
       exact Finset.sum_eq_zero fun i _ ↦ by
         rw [Submodule.coe_smul, map_smul, LinearMap.smul_apply, smul_eq_mul]
-        change b.repr u i * (b i).1 v = 0
+        change b.repr u i * (b i).val v = 0
         rw [hv i, mul_zero]
     · rw [← hf_spec i]
-      exact hv (f i).1 (f i).2
+      exact hv (f i).val (f i).property
   have hsurj : Surjective (mfderiv I 𝓘(ℝ, Fin r → ℝ) g x) := by
-    let φ : Fin r → (V →ₗ[ℝ] ℝ) := fun i ↦ (b i).1.toLinearMap
+    let φ : Fin r → (V →ₗ[ℝ] ℝ) := fun i ↦ (b i).val.toLinearMap
     have hli : LinearIndependent ℝ φ := by
-      have h1 : LinearIndependent ℝ (fun i : Fin r ↦ (b i).1) :=
+      have h1 : LinearIndependent ℝ (fun i : Fin r ↦ (b i).val) :=
         (R.subtype).linearIndependent_iff_of_injOn
           (Subtype.coe_injective.injOn) |>.2 b.linearIndependent
       exact (toDual.toLinearMap).linearIndependent_iff_of_injOn
@@ -684,7 +689,7 @@ theorem exists_isEmbeddedSubmanifold_superset_tangent_eq {S : Set M} {x : M} (hx
   have hSUF : S ∩ U ⊆ F := by
     intro y ⟨hyS, hyU⟩
     refine ⟨hyU, funext fun i ↦ ?_⟩
-    exact (f i).2 y hyS
+    exact (f i).property y hyS
   have hF_emb : IsEmbeddedSubmanifold I ∞ d F := by
     refine isEmbeddedSubmanifold_of_local_submersion (by simp : (1 : ℕ∞ω) ≤ ∞)
       (Submodule.finrank_le T) fun y hyF ↦ ?_
@@ -744,9 +749,13 @@ theorem smoothZariskiTangentSubspace_Ici_zero_real :
   have hderiv0 : deriv (f : ℝ → ℝ) 0 = 0 := by
     simpa only [ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, one_mul, mul_zero] using
       congrArg (fun L : ℝ →L[ℝ] ℝ ↦ L 1) huniq
-  rw [← mvfderiv_apply_eq_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply,
-    hf_diff.hasDerivAt.hasFDerivAt.fderiv, hderiv0, ContinuousLinearMap.toSpanSingleton_zero]
-  rfl
+  have h1 : mvfderiv 𝓘(ℝ) f 0 v = 0 := by
+    rw [TauCeti.mvfderiv_eq_fderiv_apply, hf_diff.hasDerivAt.hasFDerivAt.fderiv, hderiv0,
+      ContinuousLinearMap.toSpanSingleton_zero]
+    rfl
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply] at h1
+  exact h1
 
 end Witnesses
 

@@ -35,6 +35,11 @@ the Lettington–Schmidt alternating multinomial formula (Lettington and Schmidt
 - `SimpleGraph.cast_pathProfileColoringCount_eq_alternating_sum`
 - `SimpleGraph.pathProfileColoringCount_pair_two_two`
 - `SimpleGraph.pathProfileColoringCount_triple_two_one_one`
+
+## References
+
+* Harry Hylock, Matthew C. Lettington, Karl Michael Schmidt, *On c-polynomial factorisations*,
+  arXiv:2609.38567 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,7 +67,7 @@ private lemma card_words_split_zero {n m : ℕ} (r : Fin (m + 1) → ℕ) :
       have hS : #S = r 0 := (Finset.mem_filter.1 hw).2 0
       have hSc : #Sᶜ = n - r 0 := by rw [Finset.card_compl, Fintype.card_fin, hS]
       let emb := Sᶜ.orderIsoOfFin hSc
-      (S, fun k ↦ (w (emb k).1).pred (by simpa [S] using (emb k).2)))
+      (S, fun k ↦ (w (emb k).val).pred (by simpa [S] using (emb k).property)))
     (fun w hw ↦ ?_) (fun w₁ hw₁ w₂ hw₂ hEq ↦ ?_) (fun sg hsg ↦ ?_)
   · have hw' := (Finset.mem_filter.1 hw).2
     let S : Finset (Fin n) := Finset.univ.filter (fun i : Fin n ↦ w i = 0)
@@ -72,16 +77,16 @@ private lemma card_words_split_zero {n m : ℕ} (r : Fin (m + 1) → ℕ) :
     refine Finset.mem_product.2 ⟨Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, hS⟩,
       Finset.mem_filter.2 ⟨Finset.mem_univ _, fun j ↦ ?_⟩⟩
     rw [← hw' j.succ]
-    refine Finset.card_bij (fun k _ ↦ (emb k).1) (fun k hk ↦ ?_)
+    refine Finset.card_bij (fun k _ ↦ (emb k).val) (fun k hk ↦ ?_)
       (fun _ _ _ _ h ↦ emb.injective (Subtype.ext h)) (fun i hi ↦ ?_)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢
-      have hne : w (emb k).1 ≠ 0 := by simpa [S] using (emb k).2
-      rw [← Fin.succ_pred (w (emb k).1) hne, hk]
+      have hne : w (emb k).val ≠ 0 := by simpa [S] using (emb k).property
+      rw [← Fin.succ_pred (w (emb k).val) hne, hk]
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
       have hiSc : i ∈ Sᶜ := by simp [S, hi]
       refine ⟨emb.symm ⟨i, hiSc⟩, ?_, congrArg Subtype.val (emb.apply_symm_apply ⟨i, hiSc⟩)⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      have happ : (emb (emb.symm ⟨i, hiSc⟩)).1 = i :=
+      have happ : (emb (emb.symm ⟨i, hiSc⟩)).val = i :=
         congrArg Subtype.val (emb.apply_symm_apply ⟨i, hiSc⟩)
       exact Fin.succ_injective _ (by rw [Fin.succ_pred]; exact happ.symm ▸ hi)
   · have hS12 : Finset.univ.filter (fun i : Fin n ↦ w₁ i = 0) =
@@ -100,13 +105,14 @@ private lemma card_words_split_zero {n m : ℕ} (r : Fin (m + 1) → ℕ) :
       let k : Fin (n - r 0) :=
         (S₁ᶜ.orderIsoOfFin hSc₁).symm ⟨i, Finset.mem_compl.2 (by simp [S₁, hi1])⟩
       have hg := congrFun (Prod.mk.inj hEq).2 k
-      have hk1 : ((S₁ᶜ.orderIsoOfFin hSc₁) k).1 = i := by simp [k]
-      have hk2 : ((S₂ᶜ.orderIsoOfFin hSc₂) k).1 = i := by
+      have hk1 : ((S₁ᶜ.orderIsoOfFin hSc₁) k).val = i := by simp [k]
+      have hk2 : ((S₂ᶜ.orderIsoOfFin hSc₂) k).val = i := by
         have hcoe : ∀ (A B : Finset (Fin n)) (hAB : A = B) (hAc : #Aᶜ = n - r 0)
-            (hBc : #Bᶜ = n - r 0), ((Aᶜ.orderIsoOfFin hAc) k).1 = ((Bᶜ.orderIsoOfFin hBc) k).1 := by
+            (hBc : #Bᶜ = n - r 0), ((Aᶜ.orderIsoOfFin hAc) k).val =
+                ((Bᶜ.orderIsoOfFin hBc) k).val := by
           rintro A _ rfl _ _; rfl
         exact (hcoe S₂ S₁ hS12.symm hSc₂ hSc₁).trans hk1
-      have hg' : w₁ ((S₁ᶜ.orderIsoOfFin hSc₁) k).1 = w₂ ((S₂ᶜ.orderIsoOfFin hSc₂) k).1 := by
+      have hg' : w₁ ((S₁ᶜ.orderIsoOfFin hSc₁) k).val = w₂ ((S₂ᶜ.orderIsoOfFin hSc₂) k).val := by
         simpa only [Fin.succ_pred] using congrArg Fin.succ hg
       rwa [hk1, hk2] at hg'
   · rcases sg with ⟨S, g⟩
@@ -134,14 +140,14 @@ private lemma card_words_split_zero {n m : ℕ} (r : Fin (m + 1) → ℕ) :
           · exfalso; simp only [hmem, ↓reduceDIte] at hi
             exact Fin.succ_ne_zero j' hi.symm
           · simp only [hmem, ↓reduceDIte, Fin.succ_inj] at hi; exact hi
-        · simpa using congrArg (fun x ↦ (emb x).1) h
+        · simpa using congrArg (fun x ↦ (emb x).val) h
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk
-          have hnot : (emb k).1 ∉ S := Finset.mem_compl.1 (emb k).2
-          exact ⟨(emb k).1, by simp [w, hnot, hk], by simp⟩
+          have hnot : (emb k).val ∉ S := Finset.mem_compl.1 (emb k).property
+          exact ⟨(emb k).val, by simp [w, hnot, hk], by simp⟩
     · refine Prod.ext hwS (funext fun k ↦ ?_)
       have hcoe : ∀ (T : Finset (Fin n)) (hT : T = S) (hTc : #Tᶜ = n - r 0),
-          ((Tᶜ.orderIsoOfFin hTc) k).1 = (emb k).1 := by rintro T rfl _; rfl
-      have hnot : (emb k).1 ∉ S := Finset.mem_compl.1 (emb k).2
+          ((Tᶜ.orderIsoOfFin hTc) k).val = (emb k).val := by rintro T rfl _; rfl
+      have hnot : (emb k).val ∉ S := Finset.mem_compl.1 (emb k).property
       dsimp only; simp [hcoe _ hwS _, w, hnot]
 
 /-- The number of unrestricted words `w : Fin n → Fin m` with exact letter-multiplicity profile
@@ -465,8 +471,8 @@ theorem multinomial_eq_sum_pathProfileColoringCount_mul_prod_choose (m : ℕ) (r
       have hlen : (runDecode (inflateRuns (List.ofFn p.1) (fun j ↦ (p.2 j).blocks))).length = N :=
         length_runDecode_inflateRuns (List.ofFn p.1) hc_prof p.2 hcp_len
       fun i : Fin N ↦
-        (runDecode (inflateRuns (List.ofFn p.1) (fun j ↦ (p.2 j).blocks)))[i.1]'(by
-          rw [hlen]; exact i.2))
+        (runDecode (inflateRuns (List.ofFn p.1) (fun j ↦ (p.2 j).blocks)))[i.val]'(by
+          rw [hlen]; exact i.isLt))
     (fun p hp ↦ ?_) (fun p₁ hp₁ p₂ hp₂ hEq ↦ ?_) (fun w hw ↦ ?_)
   · obtain ⟨hcC, hcpB⟩ := Finset.mem_product.1 hp
     have hc_prof : ∀ j, (List.ofFn p.1).count j = s j := fun j ↦ by
@@ -484,8 +490,8 @@ theorem multinomial_eq_sum_pathProfileColoringCount_mul_prod_choose (m : ℕ) (r
       (fun j _ hk ↦ Nat.succ_le_of_lt ((p.2 j).blocks_pos hk))
     have hlen_dec : (runDecode runs).length = N :=
       length_runDecode_inflateRuns (List.ofFn p.1) hc_prof p.2 hcp_len
-    have hofFn_dec : List.ofFn (fun i : Fin N ↦ (runDecode runs)[i.1]'(by
-          rw [hlen_dec]; exact i.2)) = runDecode runs :=
+    have hofFn_dec : List.ofFn (fun i : Fin N ↦ (runDecode runs)[i.val]'(by
+          rw [hlen_dec]; exact i.isLt)) = runDecode runs :=
       List.ext_getElem (by rw [List.length_ofFn, hlen_dec]) fun _ _ _ ↦ by simp
     refine Finset.mem_filter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, fun j ↦ ?_⟩, ?_⟩
     · rw [← List.count_ofFn, hofFn_dec, count_runDecode,
@@ -546,14 +552,14 @@ theorem multinomial_eq_sum_pathProfileColoringCount_mul_prod_choose (m : ℕ) (r
       _ = ∑ j : Fin m, s j := Finset.sum_congr rfl fun j _ ↦ hws_j j
     have hchain := isChain_map_fst_runEncode (List.ofFn w)
     let c : (pathGraph (∑ j, s j)).Coloring (Fin m) :=
-      Coloring.mk (fun i ↦ (runs[i.1]'(by omega)).1) fun {u v} hadj ↦ by
+      Coloring.mk (fun i ↦ (runs[i.val]'(by omega)).1) fun {u v} hadj ↦ by
         rw [pathGraph_adj] at hadj
         have hch := List.isChain_iff_getElem.1 hchain
         rcases hadj with huv | hvu
-        · have hu : u.1 + 1 < (runs.map Prod.fst).length := by simp [hruns_len]; omega
-          simpa [← huv] using hch u.1 hu
-        · have hv : v.1 + 1 < (runs.map Prod.fst).length := by simp [hruns_len]; omega
-          exact Ne.symm (by simpa [← hvu] using hch v.1 hv)
+        · have hu : u.val + 1 < (runs.map Prod.fst).length := by simp [hruns_len]; omega
+          simpa [← huv] using hch u.val hu
+        · have hv : v.val + 1 < (runs.map Prod.fst).length := by simp [hruns_len]; omega
+          exact Ne.symm (by simpa [← hvu] using hch v.val hv)
     have hof_c : List.ofFn c = runs.map Prod.fst :=
       List.ext_getElem (by simp [hruns_len]) fun _ _ _ ↦ by simp [c, Coloring.mk]
     have hc_prof : ∀ j : Fin m, #{i : Fin (∑ j, s j) | c i = j} = s j := fun j ↦ by
@@ -575,7 +581,7 @@ theorem multinomial_eq_sum_pathProfileColoringCount_mul_prod_choose (m : ℕ) (r
       rw [hof_c, inflateRuns_of_runs, runDecode_runEncode]
     have hget : ∀ (l₁ l₂ : List (Fin m)) (hl : l₁ = l₂) (k : ℕ) (hk₁ : k < l₁.length)
         (hk₂ : k < l₂.length), l₁[k]'hk₁ = l₂[k]'hk₂ := by rintro l₁ _ rfl _ _ _; rfl
-    exact (hget _ (List.ofFn w) hdec i.1 _ (by simp)).trans (List.getElem_ofFn _)
+    exact (hget _ (List.ofFn w) hdec i.val _ (by simp)).trans (List.getElem_ofFn _)
 
 private lemma alternating_sum_choose_orthog {a b : ℕ} (hba : b ≤ a) :
     ∑ t ∈ Finset.range (a + 1), (-1 : ℤ) ^ (a - t) * (a.choose t : ℤ) * (t.choose b : ℤ) =

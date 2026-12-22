@@ -44,6 +44,11 @@ Combinatorial encoding and bit-vector layer building on `Computability.encodeBin
   `length_le_length_encodeBinaryIntList`.
 - Concrete witnesses: `encodeBinaryInt_five`, `encodeBinaryInt_neg_six`,
   `encodeFramedBoolLists_example`, `encodeBinaryIntList_example`.
+
+## References
+
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

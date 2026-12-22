@@ -50,6 +50,11 @@ top of `PaperLib.Combinatorics.SpectralGraph.NormalizedAdjacency`, reusing
 - `SimpleGraph.cheegerConstant_bot_fin_one`, `SimpleGraph.cheegerConstant_top_fin_two`,
   `SimpleGraph.cheegerConstant_top_fin_three`, `SimpleGraph.cheegerConstant_cycleGraph_four`,
   `SimpleGraph.cheegerConstant_k2_disjoint_k1`.
+
+## References
+
+* Wenbo Li, Shiping Liu, *On the nontrivial extremal eigenvalues of graphs*, arXiv:2310.17520
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -457,13 +462,13 @@ theorem cheegerConstant_induce_posDegree :
     (G.induce {v : V | 0 < G.degree v}).cheegerConstant = G.cheegerConstant := by
   let U : Set V := {v : V | 0 < G.degree v}
   let H := G.induce U
-  let ρ : Finset V → Finset ↑U := fun S ↦ Finset.univ.filter fun u : ↑U ↦ u.1 ∈ S
+  let ρ : Finset V → Finset ↑U := fun S ↦ Finset.univ.filter fun u : ↑U ↦ u.val ∈ S
   let ι : Finset ↑U → Finset V := fun T ↦ T.map ⟨Subtype.val, Subtype.val_injective⟩
   have hρι : ∀ T : Finset ↑U, ρ (ι T) = T := fun T ↦ by
     ext u; simp [ρ, ι]
   have hcompl : ∀ S : Finset V, ρ Sᶜ = (ρ S)ᶜ := fun S ↦ by
     ext u; simp [ρ]
-  have hdeg_u : ∀ u : ↑U, H.degree u = G.degree u.1 := G.degree_induce_posDegree
+  have hdeg_u : ∀ u : ↑U, H.degree u = G.degree u.val := G.degree_induce_posDegree
   have hd_adj : ∀ {a b : V}, G.Adj a b → 0 < G.degree a := fun {a b} hadj ↦ by
     rw [← G.card_neighborFinset_eq_degree]
     exact Finset.card_pos.mpr ⟨b, (G.mem_neighborFinset a b).mpr hadj⟩
@@ -479,7 +484,7 @@ theorem cheegerConstant_induce_posDegree :
         ⟨⟨v, Nat.pos_of_ne_zero hne⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩, rfl⟩)
   have hcut : ∀ S : Finset V, H.edgeCutCount (ρ S) = G.edgeCutCount S := fun S ↦ by
     rw [H.edgeCutCount_eq_card_filter, G.edgeCutCount_eq_card_filter]
-    refine Finset.card_bij (fun p _ ↦ (p.1.1, p.2.1)) (fun p hp ↦ ?_)
+    refine Finset.card_bij (fun p _ ↦ (p.1.val, p.2.val)) (fun p hp ↦ ?_)
       (fun _ _ _ _ h ↦ Prod.ext (Subtype.ext (Prod.mk.inj h).1) (Subtype.ext (Prod.mk.inj h).2))
       (fun q hq ↦ ?_)
     · obtain ⟨hu, hw, hadj⟩ := (Finset.mem_filter.mp hp).2
@@ -702,7 +707,7 @@ theorem cheegerConstant_mul_degInner_le_sum_edgeFinset_abs_sub_of_nonneg
     let hx := (hmem_L (ϕ u)).mpr
       (Finset.mem_insert_of_mem (Finset.mem_image_of_mem ϕ (Finset.mem_univ u)))
     ⟨(List.mem_iff_getElem.mp hx).choose, (List.mem_iff_getElem.mp hx).choose_spec.choose⟩
-  have hidx_eq : ∀ u : V, L[(idx u).1]'(idx u).2 = ϕ u := fun u ↦ by
+  have hidx_eq : ∀ u : V, L[(idx u).val]'(idx u).property = ϕ u := fun u ↦ by
     let hx := (hmem_L (ϕ u)).mpr
       (Finset.mem_insert_of_mem (Finset.mem_image_of_mem ϕ (Finset.mem_univ u)))
     exact (List.mem_iff_getElem.mp hx).choose_spec.choose_spec
@@ -735,14 +740,14 @@ theorem cheegerConstant_mul_degInner_le_sum_edgeFinset_abs_sub_of_nonneg
     Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hAk_step k) (hΔ_pos k).le
   have hvert : ∀ u : V, (∑ k : Fin (L.length - 1), if u ∈ Ak k then Δ k else 0) = ϕ u := by
     intro u
-    have hiff : ∀ k : Fin (L.length - 1), u ∈ Ak k ↔ k.val < (idx u).1 := fun k ↦ by
+    have hiff : ∀ k : Fin (L.length - 1), u ∈ Ak k ↔ k.val < (idx u).val := fun k ↦ by
       simp only [Ak, Finset.mem_filter, Finset.mem_univ, true_and, ← hidx_eq u,
         list_mem_strict_getElem_lt hpair]
       omega
     have hcongr : (∑ k : Fin (L.length - 1), if u ∈ Ak k then Δ k else 0) =
-        ∑ k : Fin (L.length - 1), if k.val < (idx u).1 then Δ k else 0 :=
+        ∑ k : Fin (L.length - 1), if k.val < (idx u).val then Δ k else 0 :=
       Finset.sum_congr rfl fun k _ ↦ by rw [if_congr (hiff k) rfl rfl]
-    rw [hcongr, list_telescope_prefix_sum L (idx u).1 (idx u).2, hidx_eq u, hL0, sub_zero]
+    rw [hcongr, list_telescope_prefix_sum L (idx u).val (idx u).property, hidx_eq u, hL0, sub_zero]
   have hLHS :
       (∑ k : Fin (L.length - 1), Δ k * (G.cheegerConstant * (pvol G (Ak k) : ℝ))) =
         G.cheegerConstant * G.degInner ϕ 1 := by

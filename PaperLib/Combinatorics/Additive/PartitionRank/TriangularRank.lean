@@ -38,6 +38,12 @@ coordinatewise product order, the Tao–Sawin slice-rank cover lemma, and the sl
 - Non-vacuity and sharpness witnesses (`PaperLib.Function.triWitness32`,
   `PaperLib.Function.constOneWitness12`, `PaperLib.Function.triSingleDiagWitness32`,
   `PaperLib.Function.triConstOneWitness32`).
+
+## References
+
+* Omran Ahmadi, Hassan Norouzi, *A Polynomial Improvement of Naslund--Sawin Bound for
+  Sunflower-Free Families Using Triangular Tensors*, arXiv:2606.30593 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -193,9 +199,9 @@ private theorem card_minimalSupportPivots_eq_finrank
     (minimalSupportPivots U).card = Module.finrank F U := by
   classical
   let P : Finset B := minimalSupportPivots U
-  have hEx : ∀ p : P, ∃ c : U, (c : B → F) p.1 ≠ 0 ∧ ∀ v < p.1, (c : B → F) v = 0 := by
+  have hEx : ∀ p : P, ∃ c : U, (c : B → F) p.val ≠ 0 ∧ ∀ v < p.val, (c : B → F) v = 0 := by
     intro p
-    obtain ⟨c, hcU, hcpu, hclt⟩ := mem_minimalSupportPivots.mp p.2
+    obtain ⟨c, hcU, hcpu, hclt⟩ := mem_minimalSupportPivots.mp p.property
     exact ⟨⟨c, hcU⟩, hcpu, hclt⟩
   choose e he_ne he_lt using hEx
   have hli : LinearIndependent F e := by
@@ -204,7 +210,7 @@ private theorem card_minimalSupportPivots_eq_finrank
     by_contra! hne
     rcases hne with ⟨p_any, hp_any⟩
     let S : Finset B := (Finset.univ.filter fun p : P ↦ g p ≠ 0).image Subtype.val
-    have hSne : S.Nonempty := ⟨p_any.1,
+    have hSne : S.Nonempty := ⟨p_any.val,
       Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp_any⟩)⟩
     let u₀ : B := S.min' hSne
     obtain ⟨p₀, hp₀_filt, hp₀_val⟩ := Finset.mem_image.mp (Finset.min'_mem S hSne)
@@ -218,15 +224,15 @@ private theorem card_minimalSupportPivots_eq_finrank
         (fun hp₀ ↦ False.elim (hp₀ (Finset.mem_univ p₀)))
       by_cases hgp : g p = 0
       · simp [hgp]
-      · have hpS : p.1 ∈ S :=
+      · have hpS : p.val ∈ S :=
           Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgp⟩)
-        have hle : u₀ ≤ p.1 := Finset.min'_le S p.1 hpS
-        have hne_u : u₀ ≠ p.1 := fun hEq ↦ hpne (Subtype.ext (hp₀_val.trans hEq).symm)
-        have hlt : u₀ < p.1 := lt_of_le_of_ne hle hne_u
+        have hle : u₀ ≤ p.val := Finset.min'_le S p.val hpS
+        have hne_u : u₀ ≠ p.val := fun hEq ↦ hpne (Subtype.ext (hp₀_val.trans hEq).symm)
+        have hlt : u₀ < p.val := lt_of_le_of_ne hle hne_u
         simp [he_lt p u₀ hlt]
     rw [hsingle] at hsum0
     have he0 : (e p₀ : B → F) u₀ ≠ 0 := by
-      have hu₀_eq : u₀ = p₀.1 := hp₀_val.symm
+      have hu₀_eq : u₀ = p₀.val := hp₀_val.symm
       rw [hu₀_eq]
       exact he_ne p₀
     exact mul_ne_zero hgp₀ he0 hsum0
@@ -253,7 +259,7 @@ private theorem card_minimalSupportPivots_eq_finrank
           have hv_mem : v ∈ Finset.univ.filter fun b : B ↦ (w : B → F) b ≠ 0 :=
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv0⟩
           exact (not_le_of_gt hv) (Finset.min'_le _ v hv_mem)
-        have hu₀P : u₀ ∈ P := mem_minimalSupportPivots.mpr ⟨(w : B → F), w.2, hwu₀, hwlt⟩
+        have hu₀P : u₀ ∈ P := mem_minimalSupportPivots.mpr ⟨(w : B → F), w.property, hwu₀, hwlt⟩
         let p₀ : P := ⟨u₀, hu₀P⟩
         let α : F := (w : B → F) u₀ / (e p₀ : B → F) u₀
         let w' : U := w - α • e p₀
@@ -298,14 +304,14 @@ end MinimalSupportPivots
 section TaoSawinCover
 
 private noncomputable def splitCoordEquiv {ι : Type*} (j : ι) (A : ι → Type*) :
-    (A j × ((k : {k : ι // k ≠ j}) → A k.1)) ≃ ((i : ι) → A i) where
+    (A j × ((k : {k : ι // k ≠ j}) → A k.val)) ≃ ((i : ι) → A i) where
   toFun p := insertCoord j p.1 p.2
-  invFun y := (y j, fun k ↦ y k.1)
+  invFun y := (y j, fun k ↦ y k.val)
   left_inv p := Prod.ext (insertCoord_self j p.1 p.2) (restrict_insertCoord j p.1 p.2)
   right_inv y := insertCoord_restrict_self j y
 
 private theorem splitCoordEquiv_apply {ι : Type*} (j : ι) (A : ι → Type*)
-    (p : A j × ((k : {k : ι // k ≠ j}) → A k.1)) :
+    (p : A j × ((k : {k : ι // k ≠ j}) → A k.val)) :
     splitCoordEquiv j A p = insertCoord j p.1 p.2 :=
   rfl
 
@@ -313,18 +319,18 @@ private theorem sum_contract_modeSlice
     {ι : Type*} [Fintype ι] {A : ι → Type*} [∀ i, Fintype (A i)]
     [Fintype ((i : ι) → A i)]
     {F : Type*} [Field F] (j : ι) (c : (i : ι) → A i → F)
-    (fj : A j → F) (gj : ((k : {k : ι // k ≠ j}) → A k.1) → F)
+    (fj : A j → F) (gj : ((k : {k : ι // k ≠ j}) → A k.val) → F)
     (hker : ∑ u : A j, c j u * fj u = 0) :
     ∑ y : ((i : ι) → A i),
-      (∏ i : ι, c i (y i)) * (fj (y j) * gj (fun k ↦ y k.1)) = 0 := by
+      (∏ i : ι, c i (y i)) * (fj (y j) * gj (fun k ↦ y k.val)) = 0 := by
   classical
-  let _ : Fintype ((k : {k : ι // k ≠ j}) → A k.1) := Fintype.ofFinite _
+  let _ : Fintype ((k : {k : ι // k ≠ j}) → A k.val) := Fintype.ofFinite _
   rw [← Equiv.sum_comp (splitCoordEquiv j A)]
   simp only [splitCoordEquiv_apply, insertCoord_self, restrict_insertCoord]
   rw [Fintype.sum_prod_type]
-  have hprod : ∀ (u : A j) (w : (k : {k : ι // k ≠ j}) → A k.1),
+  have hprod : ∀ (u : A j) (w : (k : {k : ι // k ≠ j}) → A k.val),
       ∏ i : ι, c i (insertCoord j u w i) =
-        c j u * ∏ k : {k : ι // k ≠ j}, c k.1 (w k) := by
+        c j u * ∏ k : {k : ι // k ≠ j}, c k.val (w k) := by
     intro u w
     rw [← Finset.mul_prod_erase Finset.univ (fun i : ι ↦ c i (insertCoord j u w i))
       (Finset.mem_univ j), insertCoord_self]
@@ -332,14 +338,14 @@ private theorem sum_contract_modeSlice
     rw [Finset.prod_subtype (p := fun k : ι ↦ k ≠ j) (F := inferInstance)
       (Finset.univ.erase j) (by simp)]
     refine Finset.prod_congr rfl fun k _ ↦ ?_
-    rw [insertCoord_of_ne j u w k.2]
+    rw [insertCoord_of_ne j u w k.property]
   simp_rw [hprod]
   have hfactor :
-      ∑ u : A j, ∑ w : (k : {k : ι // k ≠ j}) → A k.1,
-        (c j u * ∏ k : {k : ι // k ≠ j}, c k.1 (w k)) * (fj u * gj w) =
+      ∑ u : A j, ∑ w : (k : {k : ι // k ≠ j}) → A k.val,
+        (c j u * ∏ k : {k : ι // k ≠ j}, c k.val (w k)) * (fj u * gj w) =
       (∑ u : A j, c j u * fj u) *
-        (∑ w : (k : {k : ι // k ≠ j}) → A k.1,
-          (∏ k : {k : ι // k ≠ j}, c k.1 (w k)) * gj w) := by
+        (∑ w : (k : {k : ι // k ≠ j}) → A k.val,
+          (∏ k : {k : ι // k ≠ j}, c k.val (w k)) * gj w) := by
     rw [Finset.sum_mul]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [Finset.mul_sum]
@@ -347,9 +353,9 @@ private theorem sum_contract_modeSlice
     ring
   rw [hfactor, hker, zero_mul]
 
-/-- **Tao–Sawin cover lemma (Finset form, `\label{lem:pr-tao-cover}`)**: for every multi-way
-tensor `T : ((i : ι) → A i) → F` over a field with `ι` finite nonempty and each `A i` finite
-linearly ordered, there exists a covering `Γ : ι → Finset ((i : ι) → A i)` of `maximalSupport T`
+/-- **Tao–Sawin cover lemma (Finset form, )**: for every multi-way
+tensor `T: ((i: ι) → A i) → F` over a field with `ι` finite nonempty and each `A i` finite
+linearly ordered, there exists a covering `Γ: ι → Finset ((i: ι) → A i)` of `maximalSupport T`
 whose mode-wise projection sizes sum to at most `sliceRank T`. -/
 theorem exists_cover_sum_card_image_le_sliceRank
     {ι : Type*} [Fintype ι] [Nonempty ι]
@@ -369,11 +375,11 @@ theorem exists_cover_sum_card_image_le_sliceRank
       (Finset.univ : Finset (Fin m)) (Finset.univ : Finset ι) mode
     simpa [M] using hfib
   have hexMode : ∀ j : ι, ∀ a : M j,
-      ∃ (f : A j → F) (g : ((k : {k : ι // k ≠ j}) → A k.1) → F),
-        ∀ x, S a.1 x = f (x j) * g (fun k ↦ x k.1) := by
+      ∃ (f : A j → F) (g : ((k : {k : ι // k ≠ j}) → A k.val) → F),
+        ∀ x, S a.val x = f (x j) * g (fun k ↦ x k.val) := by
     intro j a
-    have hmj : mode a.1 = j := (Finset.mem_filter.mp a.2).2
-    exact isModeSlice_iff.mp (by simpa [hmj] using hMode a.1)
+    have hmj : mode a.val = j := (Finset.mem_filter.mp a.property).2
+    exact isModeSlice_iff.mp (by simpa [hmj] using hMode a.val)
   choose fj gj hSj using fun j (a : M j) ↦ hexMode j a
   let L : ∀ j : ι, (A j → F) →ₗ[F] (M j → F) := fun j ↦
     { toFun := fun c a ↦ ∑ u : A j, c u * fj j a u
@@ -429,7 +435,7 @@ theorem exists_cover_sum_card_image_le_sliceRank
       let a' : M j₀ := ⟨a, haM⟩
       have hker : ∑ u : A j₀, c j₀ u * fj j₀ a' u = 0 :=
         congr_fun (LinearMap.mem_ker.mp (hcU j₀)) a'
-      have hSa : ∀ y, S a y = fj j₀ a' (y j₀) * gj j₀ a' (fun k ↦ y k.1) := hSj j₀ a'
+      have hSa : ∀ y, S a y = fj j₀ a' (y j₀) * gj j₀ a' (fun k ↦ y k.val) := hSj j₀ a'
       simp_rw [hSa]
       exact sum_contract_modeSlice j₀ c (fj j₀ a') (gj j₀ a') hker
     have hK_single : K = (∏ j : ι, c j (x j)) * T x := by
@@ -473,7 +479,7 @@ theorem le_sliceRank_of_forall_cover
   obtain ⟨Γ, hcov, hle⟩ := exists_cover_sum_card_image_le_sliceRank T
   exact (hk Γ hcov).trans hle
 
-/-- **Tao–Sawin cover lemma (`sInf` set form, `\label{lem:pr-tao-cover}`)**: the infimum over all
+/-- **Tao–Sawin cover lemma (`sInf` set form, )**: the infimum over all
 `Set` coverings `maximalSupport T = ⋃ j, Γ j` of `∑ j, Set.ncard ((fun x ↦ x j) '' Γ j)` is at
 most `sliceRank T`. -/
 theorem sInf_cover_card_le_sliceRank
@@ -542,7 +548,7 @@ private theorem triCoord_le_iff_of_ne {ι : Type*} [DecidableEq ι] {i j : ι}
   exact Iff.rfl
 
 /-- **Lower bound of the `i`-triangular slice-rank theorem
-(`\label{thm:pr-triangular-slice-rank}`)**: every `i`-triangular tensor `T : (ι → A) → F` over a
+**: every `i`-triangular tensor `T: (ι → A) → F` over a
 field with `2 ≤ Fintype.card ι`, finite linearly ordered `A`, and nonzero diagonal satisfies
 `Fintype.card A ≤ sliceRank T`. -/
 theorem IsTriangularAt.card_le_sliceRank
@@ -593,8 +599,8 @@ theorem IsTriangularAt.card_le_sliceRank
     _ ≤ ∑ j : ι, ((Γ j).image (fun y ↦ y j)).card :=
           Finset.sum_le_sum fun j _ ↦ Finset.card_image_le
 
-/-- **`i`-triangular slice-rank theorem (`\label{thm:pr-triangular-slice-rank}`)**: every
-`i`-triangular tensor `T : (ι → A) → F` over a field with `2 ≤ Fintype.card ι`, finite linearly
+/-- **`i`-triangular slice-rank theorem**: every
+`i`-triangular tensor `T: (ι → A) → F` over a field with `2 ≤ Fintype.card ι`, finite linearly
 ordered `A`, and nonzero diagonal has slice rank `sliceRank T = Fintype.card A`. -/
 theorem IsTriangularAt.sliceRank_eq_card
     {ι A F : Type*} [Fintype ι] (hι : 2 ≤ Fintype.card ι) [Fintype A] [LinearOrder A]
@@ -673,7 +679,7 @@ theorem sliceRank_triWitness32 : sliceRank triWitness32 = 2 := by
       one_ne_zero, not_false_eq_true]
   simpa using isTriangularAt_triWitness32.sliceRank_eq_card (by decide) 0 hdiag
 
-/-- Non-vacuity witness (`\label{ex:pr-tri-witnesses}(a)`): `triWitness32` is `0`-triangular,
+/-- Non-vacuity witness (`(a)`): `triWitness32` is `0`-triangular,
 non-diagonal, and has `sliceRank triWitness32 = 2 = Fintype.card (Fin 2)`. -/
 theorem triWitness32_non_diagonal_triangular_sliceRank :
     IsTriangularAt (0 : Fin 3) triWitness32 ∧
@@ -704,7 +710,7 @@ theorem sliceRank_constOneWitness12 : sliceRank constOneWitness12 = 1 := by
     simp only [constOneWitness12_apply, Pi.zero_apply, one_ne_zero] at hval
   omega
 
-/-- Sharpness witness for `2 ≤ Fintype.card ι` (`\label{ex:pr-tri-witnesses}(b)`):
+/-- Sharpness witness for `2 ≤ Fintype.card ι` (`(b)`):
 `constOneWitness12` on `Fin 1 → Fin 2 → ℚ` is `0`-triangular with nonzero diagonal, yet
 `sliceRank constOneWitness12 < Fintype.card (Fin 2)`. -/
 private theorem card_lt_two_triangular_sliceRank_lt_card_witness :
@@ -760,7 +766,7 @@ theorem sliceRank_triSingleDiagWitness32 : sliceRank triSingleDiagWitness32 = 1 
       one_ne_zero] at hval
   omega
 
-/-- Sharpness witness for the nonzero-diagonal hypothesis (`\label{ex:pr-tri-witnesses}(c)`):
+/-- Sharpness witness for the nonzero-diagonal hypothesis (`(c)`):
 `triSingleDiagWitness32` is `0`-triangular yet
 `sliceRank triSingleDiagWitness32 < Fintype.card (Fin 2)`. -/
 private theorem triSingleDiagWitness32_sliceRank_lt_card_witness :
@@ -807,7 +813,7 @@ theorem sliceRank_triConstOneWitness32 : sliceRank triConstOneWitness32 = 1 := b
     simp only [triConstOneWitness32_apply, Pi.zero_apply, one_ne_zero] at hval
   omega
 
-/-- Sharpness witness for `IsTriangularAt` (`\label{ex:pr-tri-witnesses}(d)`):
+/-- Sharpness witness for `IsTriangularAt` (`(d)`):
 `triConstOneWitness32` has nonzero diagonal yet fails `IsTriangularAt 0` and satisfies
 `sliceRank triConstOneWitness32 < Fintype.card (Fin 2)`. -/
 private theorem triConstOneWitness32_nonzero_diag_sliceRank_lt_card_witness :

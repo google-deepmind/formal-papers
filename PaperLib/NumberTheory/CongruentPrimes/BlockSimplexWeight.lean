@@ -84,7 +84,7 @@ theorem log_blockSize_le_pow_two (j : ℕ) :
   have hexp4 : (16 : ℝ) ≤ Real.exp x := by
     calc (16 : ℝ) = (2 : ℝ) ^ (4 : ℕ) := by norm_num
       _ ≤ (Real.exp 1) ^ (4 : ℕ) := pow_le_pow_left₀ (by norm_num) hexp1.le 4
-      _ = Real.exp (4 : ℝ) := by rw [← Real.exp_nat_mul]; norm_num
+      _ = Real.exp (4 : ℝ) := by rw [← Real.exp_natCast_mul]; norm_num
       _ ≤ Real.exp x := Real.exp_le_exp.mpr hx4
   have hceil_ge : 8 ≤ ⌈Real.exp x⌉₊ + 1 := by
     have h8 : (8 : ℝ) ≤ ⌈Real.exp x⌉₊ := by linarith [Nat.le_ceil (Real.exp x)]
@@ -112,7 +112,7 @@ theorem log_blockSize_le_pow_two (j : ℕ) :
 
 /-- Cumulative block start equals the finite sum of block sizes over `Fin M`. -/
 theorem factorialBlockStart_eq_sum_range (k : ℕ → ℕ) (M : ℕ) :
-    factorialBlockStart k M = ∑ b : Fin M, k b.1 := by
+    factorialBlockStart k M = ∑ b : Fin M, k b.val := by
   induction M with
   | zero => simp
   | succ M ih =>
@@ -124,7 +124,7 @@ theorem eight_le_factorialBlockStart_blockSize {M : ℕ} (hM : 1 ≤ M) :
     8 ≤ factorialBlockStart blockSize M := by
   rw [factorialBlockStart_eq_sum_range]
   have h0 : (⟨0, hM⟩ : Fin M) ∈ Finset.univ := Finset.mem_univ _
-  have hsingle := Finset.single_le_sum (f := fun b : Fin M ↦ blockSize b.1)
+  have hsingle := Finset.single_le_sum (f := fun b : Fin M ↦ blockSize b.val)
     (fun _ _ ↦ Nat.zero_le _) h0
   exact (eight_le_blockSize 0).trans hsingle
 
@@ -159,46 +159,46 @@ private lemma factorialBlockStart_mono (k : ℕ → ℕ) : Monotone (factorialBl
   exact Nat.le_add_right _ _
 
 /-- Flattened coordinate index in `Fin (Nat.blockDim M + 1)` for `(b, i)`. -/
-noncomputable def blockCoordIndex (M : ℕ) (b : Fin M) (i : Fin (blockSize b.1)) :
+noncomputable def blockCoordIndex (M : ℕ) (b : Fin M) (i : Fin (blockSize b.val)) :
     Fin (blockDim M + 1) :=
-  ⟨factorialBlockStart blockSize b.1 + i.1, by
+  ⟨factorialBlockStart blockSize b.val + i.val, by
     have hM : 1 ≤ M := Nat.pos_of_ne_zero (by rintro rfl; exact b.elim0)
-    have hle : factorialBlockStart blockSize (b.1 + 1) ≤ factorialBlockStart blockSize M :=
+    have hle : factorialBlockStart blockSize (b.val + 1) ≤ factorialBlockStart blockSize M :=
       factorialBlockStart_mono blockSize b.isLt
     rw [factorialBlockStart_succ] at hle
     rw [blockDim_add_one hM]
     omega⟩
 
 /-- Coordinate value unfolding for `Nat.blockCoordIndex`. -/
-theorem blockCoordIndex_val (M : ℕ) (b : Fin M) (i : Fin (blockSize b.1)) :
-    (blockCoordIndex M b i).1 = factorialBlockStart blockSize b.1 + i.1 := by
+theorem blockCoordIndex_val (M : ℕ) (b : Fin M) (i : Fin (blockSize b.val)) :
+    (blockCoordIndex M b i).val = factorialBlockStart blockSize b.val + i.val := by
   rfl
 
 /-- Injectivity of `Nat.blockCoordIndex` on `Σ b : Fin M, Fin (blockSize b.1)`. -/
 theorem blockCoordIndex_injective (M : ℕ) :
-    Function.Injective (fun p : (Σ b : Fin M, Fin (blockSize b.1)) ↦
+    Function.Injective (fun p : (Σ b : Fin M, Fin (blockSize b.val)) ↦
       blockCoordIndex M p.1 p.2) := by
   rintro ⟨b₁, i₁⟩ ⟨b₂, i₂⟩ heq
-  have hval : factorialBlockStart blockSize b₁.1 + i₁.1 =
-      factorialBlockStart blockSize b₂.1 + i₂.1 := congrArg Fin.val heq
-  have hi₁ : i₁.1 < blockSize b₁.1 := i₁.isLt
-  have hi₂ : i₂.1 < blockSize b₂.1 := i₂.isLt
-  rcases lt_trichotomy b₁.1 b₂.1 with hlt | heqb | hgt
-  · have hle : factorialBlockStart blockSize (b₁.1 + 1) ≤ factorialBlockStart blockSize b₂.1 :=
+  have hval : factorialBlockStart blockSize b₁.val + i₁.val =
+      factorialBlockStart blockSize b₂.val + i₂.val := congrArg Fin.val heq
+  have hi₁ : i₁.val < blockSize b₁.val := i₁.isLt
+  have hi₂ : i₂.val < blockSize b₂.val := i₂.isLt
+  rcases lt_trichotomy b₁.val b₂.val with hlt | heqb | hgt
+  · have hle : factorialBlockStart blockSize (b₁.val + 1) ≤ factorialBlockStart blockSize b₂.val :=
       factorialBlockStart_mono blockSize hlt
     rw [factorialBlockStart_succ] at hle
     omega
   · obtain rfl : b₁ = b₂ := Fin.ext heqb
     obtain rfl : i₁ = i₂ := Fin.ext (by omega)
     rfl
-  · have hle : factorialBlockStart blockSize (b₂.1 + 1) ≤ factorialBlockStart blockSize b₁.1 :=
+  · have hle : factorialBlockStart blockSize (b₂.val + 1) ≤ factorialBlockStart blockSize b₁.val :=
       factorialBlockStart_mono blockSize hgt
     rw [factorialBlockStart_succ] at hle
     omega
 
 /-- Bijectivity of `Nat.blockCoordIndex` whenever `1 ≤ M`. -/
 theorem blockCoordIndex_bijective {M : ℕ} (hM : 1 ≤ M) :
-    Function.Bijective (fun p : (Σ b : Fin M, Fin (blockSize b.1)) ↦
+    Function.Bijective (fun p : (Σ b : Fin M, Fin (blockSize b.val)) ↦
       blockCoordIndex M p.1 p.2) := by
   refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨blockCoordIndex_injective M, ?_⟩
   rw [Fintype.card_sigma, Fintype.card_fin, blockDim_add_one hM,
@@ -207,20 +207,20 @@ theorem blockCoordIndex_bijective {M : ℕ} (hM : 1 ≤ M) :
 
 /-- Equivalence flattening `(b : Fin M, i : Fin (blockSize b.1))` to `Fin (Nat.blockDim M + 1)`. -/
 noncomputable def blockCoordEquiv {M : ℕ} (hM : 1 ≤ M) :
-    (Σ b : Fin M, Fin (blockSize b.1)) ≃ Fin (blockDim M + 1) :=
+    (Σ b : Fin M, Fin (blockSize b.val)) ≃ Fin (blockDim M + 1) :=
   Equiv.ofBijective _ (blockCoordIndex_bijective hM)
 
 /-- Application of `Nat.blockCoordEquiv` recovers `Nat.blockCoordIndex`. -/
 @[simp]
 theorem blockCoordEquiv_apply {M : ℕ} (hM : 1 ≤ M)
-    (p : Σ b : Fin M, Fin (blockSize b.1)) :
+    (p : Σ b : Fin M, Fin (blockSize b.val)) :
     blockCoordEquiv hM p = blockCoordIndex M p.1 p.2 := by
   rfl
 
 /-- Inverse of `Nat.blockCoordEquiv` at `Nat.blockCoordIndex M b i` recovers `⟨b, i⟩`. -/
 @[simp]
 theorem blockCoordEquiv_symm_apply {M : ℕ} (hM : 1 ≤ M) (b : Fin M)
-    (i : Fin (blockSize b.1)) :
+    (i : Fin (blockSize b.val)) :
     (blockCoordEquiv hM).symm (blockCoordIndex M b i) = ⟨b, i⟩ := by
   exact (blockCoordEquiv hM).symm_apply_apply ⟨b, i⟩
 
@@ -809,7 +809,7 @@ theorem simplex_moment_bounds {k W : ℕ} (hk : 8 ≤ k) (hW : 1 ≤ W) :
 noncomputable def blockSimplexWeight (M W : ℕ) (R_b : Fin M → ℕ)
     (u : Fin (blockDim M + 1) → ℕ) : ℝ :=
   if 1 ≤ M ∧ Squarefree (∏ l, u l) ∧ primeInvTotientSum (∏ l, u l) ≤ 1 / 16 then
-    ∏ b : Fin M, maynardSimplexTuple (blockSize b.1) W (R_b b)
+    ∏ b : Fin M, maynardSimplexTuple (blockSize b.val) W (R_b b)
       (fun i ↦ u (blockCoordIndex M b i))
   else 0
 
@@ -818,7 +818,7 @@ theorem blockSimplexWeight_def (M W : ℕ) (R_b : Fin M → ℕ)
     (u : Fin (blockDim M + 1) → ℕ) :
     blockSimplexWeight M W R_b u =
       if 1 ≤ M ∧ Squarefree (∏ l, u l) ∧ primeInvTotientSum (∏ l, u l) ≤ 1 / 16 then
-        ∏ b : Fin M, maynardSimplexTuple (blockSize b.1) W (R_b b)
+        ∏ b : Fin M, maynardSimplexTuple (blockSize b.val) W (R_b b)
           (fun i ↦ u (blockCoordIndex M b i))
       else 0 := by
   rfl
@@ -837,22 +837,22 @@ theorem blockSimplexWeight_support {M W : ℕ} {R_b : Fin M → ℕ}
     {u : Fin (blockDim M + 1) → ℕ} (hne : blockSimplexWeight M W R_b u ≠ 0) :
     1 ≤ M ∧ (∏ l, u l) < (∏ b : Fin M, R_b b) ∧ Squarefree (∏ l, u l) ∧
       (∏ l, u l).Coprime W ∧ primeInvTotientSum (∏ l, u l) ≤ 1 / 16 ∧
-      ∀ b : Fin M, (∏ i : Fin (blockSize b.1), u (blockCoordIndex M b i)) < R_b b := by
+      ∀ b : Fin M, (∏ i : Fin (blockSize b.val), u (blockCoordIndex M b i)) < R_b b := by
   rw [blockSimplexWeight_def] at hne
   by_cases hc : 1 ≤ M ∧ Squarefree (∏ l, u l) ∧ primeInvTotientSum (∏ l, u l) ≤ 1 / 16
   · rw [ite_eq_left hc] at hne
     rcases hc with ⟨hM, hsq, hpit⟩
     have hblock : ∀ b : Fin M,
-        (∏ i : Fin (blockSize b.1), u (blockCoordIndex M b i)) < R_b b ∧
-          Squarefree (∏ i : Fin (blockSize b.1), u (blockCoordIndex M b i)) ∧
-          (∏ i : Fin (blockSize b.1), u (blockCoordIndex M b i)).Coprime W := by
+        (∏ i : Fin (blockSize b.val), u (blockCoordIndex M b i)) < R_b b ∧
+          Squarefree (∏ i : Fin (blockSize b.val), u (blockCoordIndex M b i)) ∧
+          (∏ i : Fin (blockSize b.val), u (blockCoordIndex M b i)).Coprime W := by
       intro b
       apply maynardSimplexTuple_support
       intro hbz
       exact hne (Finset.prod_eq_zero (Finset.mem_univ b) hbz)
     have hprod_eq :
         (∏ l : Fin (blockDim M + 1), u l) =
-          ∏ b : Fin M, ∏ i : Fin (blockSize b.1), u (blockCoordIndex M b i) := by
+          ∏ b : Fin M, ∏ i : Fin (blockSize b.val), u (blockCoordIndex M b i) := by
       rw [← Fintype.prod_equiv (blockCoordEquiv hM) _ u (fun _ ↦ rfl), Fintype.prod_sigma]
       rfl
     have hprod_lt : (∏ l, u l) < ∏ b : Fin M, R_b b := by
@@ -862,14 +862,14 @@ theorem blockSimplexWeight_support {M W : ℕ} {R_b : Fin M → ℕ}
       rw [← Finset.mul_prod_erase Finset.univ _ hb₀_mem,
         ← Finset.mul_prod_erase Finset.univ R_b hb₀_mem]
       have hrest_le :
-          (∏ b ∈ Finset.univ.erase b₀, ∏ i : Fin (blockSize b.1), u (blockCoordIndex M b i)) ≤
+          (∏ b ∈ Finset.univ.erase b₀, ∏ i : Fin (blockSize b.val), u (blockCoordIndex M b i)) ≤
             ∏ b ∈ Finset.univ.erase b₀, R_b b :=
         Finset.prod_le_prod₀ (fun _ _ ↦ Nat.zero_le _) fun b _ ↦ Nat.le_of_lt (hblock b).1
       have hrest_pos : 0 < ∏ b ∈ Finset.univ.erase b₀, R_b b :=
         Finset.prod_pos fun b _ ↦ Nat.lt_of_le_of_lt (Nat.zero_le _) (hblock b).1
-      calc (∏ i : Fin (blockSize b₀.1), u (blockCoordIndex M b₀ i)) *
-              (∏ b ∈ Finset.univ.erase b₀, ∏ i : Fin (blockSize b.1), u (blockCoordIndex M b i))
-          ≤ (∏ i : Fin (blockSize b₀.1), u (blockCoordIndex M b₀ i)) *
+      calc (∏ i : Fin (blockSize b₀.val), u (blockCoordIndex M b₀ i)) *
+              (∏ b ∈ Finset.univ.erase b₀, ∏ i : Fin (blockSize b.val), u (blockCoordIndex M b i))
+          ≤ (∏ i : Fin (blockSize b₀.val), u (blockCoordIndex M b₀ i)) *
               (∏ b ∈ Finset.univ.erase b₀, R_b b) := Nat.mul_le_mul_left _ hrest_le
         _ < R_b b₀ * (∏ b ∈ Finset.univ.erase b₀, R_b b) :=
             Nat.mul_lt_mul_of_pos_right (hblock b₀).1 hrest_pos
@@ -898,10 +898,10 @@ theorem blockSimplexWeight_le_one (M W : ℕ) (R_b : Fin M → ℕ)
 theorem blockSimplexWeight_le_prod_step (M W : ℕ) (R_b : Fin M → ℕ)
     (u : Fin (blockDim M + 1) → ℕ) :
     blockSimplexWeight M W R_b u ≤
-      ∏ b : Fin M, ∏ i : Fin (blockSize b.1),
-        simplexStepWeight (blockSize b.1) (R_b b) (u (blockCoordIndex M b i)) := by
-  have hprod_nn : 0 ≤ ∏ b : Fin M, ∏ i : Fin (blockSize b.1),
-      simplexStepWeight (blockSize b.1) (R_b b) (u (blockCoordIndex M b i)) :=
+      ∏ b : Fin M, ∏ i : Fin (blockSize b.val),
+        simplexStepWeight (blockSize b.val) (R_b b) (u (blockCoordIndex M b i)) := by
+  have hprod_nn : 0 ≤ ∏ b : Fin M, ∏ i : Fin (blockSize b.val),
+      simplexStepWeight (blockSize b.val) (R_b b) (u (blockCoordIndex M b i)) :=
     Finset.prod_nonneg fun b _ ↦ Finset.prod_nonneg fun i _ ↦ simplexStepWeight_nonneg _ _ _
   rw [blockSimplexWeight_def]
   split_ifs

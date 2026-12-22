@@ -59,6 +59,8 @@ witnesses on infinite and finite partial orders.
   University Press, 1997, `doi:10.1017/cbo9780511574719`.
 - B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, New York, 2002, `doi:10.1017/cbo9780511809088`, ISBN 0-521-78451-4.
+* Talia Fernós, *Le Conte de la Mesure sur les Complexes Cubiques CAT(0)*, arXiv:2403.16360
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -204,14 +206,14 @@ theorem exists_chain_coloring_of_hasBoundedAntichainWidth {P : Type*} [PartialOr
   · exact ⟨isEmptyElim, fun a ↦ isEmptyElim a⟩
   have hw_pos : 0 < w := pos_of_hasBoundedAntichainWidth_of_nonempty hw
   let ι : Type _ := { p : P × P // ¬ (p.1 ≤ p.2 ∨ p.2 ≤ p.1) }
-  let K : ι → Set (P → Fin w) := fun p ↦ { c : P → Fin w | c p.1.1 ≠ c p.1.2 }
+  let K : ι → Set (P → Fin w) := fun p ↦ { c : P → Fin w | c p.val.1 ≠ c p.val.2 }
   have hK_closed : ∀ p : ι, IsClosed (K p) := fun p ↦
     (isClosed_discrete { q : Fin w × Fin w | q.1 ≠ q.2 }).preimage
-      (f := fun c : P → Fin w ↦ (c p.1.1, c p.1.2))
-      ((continuous_apply p.1.1).prodMk (continuous_apply p.1.2))
+      (f := fun c : P → Fin w ↦ (c p.val.1, c p.val.2))
+      ((continuous_apply p.val.1).prodMk (continuous_apply p.val.2))
   -- Step 2: verify the finite intersection property via finite Dilworth on touched vertices.
   have hK_fin : ∀ t : Finset ι, (⋂ p ∈ t, K p).Nonempty := fun t ↦ by
-    let s : Finset P := t.biUnion fun p ↦ {p.1.1, p.1.2}
+    let s : Finset P := t.biUnion fun p ↦ {p.val.1, p.val.2}
     obtain ⟨𝒞, hcard, hmem, -, hunion⟩ :=
       Finset.exists_chain_partition_of_forall_antichain_le s (fun A _ hA ↦ hw A hA)
     let e : { C : Finset P // C ∈ 𝒞 } ≃ Fin 𝒞.card :=
@@ -226,15 +228,15 @@ theorem exists_chain_coloring_of_hasBoundedAntichainWidth {P : Type*} [PartialOr
       if hx : x ∈ s then Fin.castLE hcard (e ⟨chainOf x hx, chainOf_mem x hx⟩)
       else ⟨0, hw_pos⟩
     refine ⟨c₀, Set.mem_iInter₂.mpr fun p hp ↦ ?_⟩
-    have ha_s : p.1.1 ∈ s := Finset.mem_biUnion.mpr ⟨p, hp, by simp⟩
-    have hb_s : p.1.2 ∈ s := Finset.mem_biUnion.mpr ⟨p, hp, by simp⟩
-    have hne : p.1.1 ≠ p.1.2 := fun heq ↦ p.2 (Or.inl heq.le)
+    have ha_s : p.val.1 ∈ s := Finset.mem_biUnion.mpr ⟨p, hp, by simp⟩
+    have hb_s : p.val.2 ∈ s := Finset.mem_biUnion.mpr ⟨p, hp, by simp⟩
+    have hne : p.val.1 ≠ p.val.2 := fun heq ↦ p.property (Or.inl heq.le)
     intro hceq
     simp only [c₀, dite_eq_left ha_s, dite_eq_left hb_s] at hceq
-    have hC_eq : chainOf p.1.1 ha_s = chainOf p.1.2 hb_s :=
+    have hC_eq : chainOf p.val.1 ha_s = chainOf p.val.2 hb_s :=
       congrArg Subtype.val (e.injective (Fin.castLE_injective hcard hceq))
-    have hC_chain := (hmem _ (chainOf_mem p.1.1 ha_s)).2.2
-    exact p.2 (hC_chain (mem_chainOf p.1.1 ha_s) (hC_eq ▸ mem_chainOf p.1.2 hb_s) hne)
+    have hC_chain := (hmem _ (chainOf_mem p.val.1 ha_s)).2.2
+    exact p.property (hC_chain (mem_chainOf p.val.1 ha_s) (hC_eq ▸ mem_chainOf p.val.2 hb_s) hne)
   -- Step 3: apply Tychonoff compactness to extract a global chain coloring.
   obtain ⟨c, hc⟩ := CompactSpace.iInter_nonempty hK_closed hK_fin
   refine ⟨c, fun a b hcab ↦ ?_⟩
@@ -382,7 +384,7 @@ theorem not_exists_chain_coloring_bool_prod_one :
 theorem not_hasBoundedAntichainWidth_nat_prod_dual (w : ℕ) :
     ¬ HasBoundedAntichainWidth (ℕ × ℕᵒᵈ) w := by
   intro hw
-  let f : Fin (w + 1) → ℕ × ℕᵒᵈ := fun i ↦ (i.1, OrderDual.toDual i.1)
+  let f : Fin (w + 1) → ℕ × ℕᵒᵈ := fun i ↦ (i.val, OrderDual.toDual i.val)
   have hf : Function.Injective f := fun i j hij ↦
     Fin.ext (congrArg Prod.fst hij)
   have hanti :

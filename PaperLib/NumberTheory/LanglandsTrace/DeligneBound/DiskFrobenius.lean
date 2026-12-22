@@ -52,30 +52,30 @@ section DiskVecAndFrob
 
 variable {p N : ℕ} [Fact p.Prime] {r : PosReal}
 
-lemma posReal_le_pow {r : PosReal} (hr : 1 < r.1) {q : ℕ} (hq : 1 ≤ q) :
-    r.1 ≤ (PosReal.pow r q).1 := by
+lemma posReal_le_pow {r : PosReal} (hr : 1 < r.val) {q : ℕ} (hq : 1 ≤ q) :
+    r.val ≤ (PosReal.pow r q).val := by
   simpa only [PosReal.pow_val, pow_one] using pow_le_pow_right₀ hr.le hq
 
 lemma diskVec_coord_tendsto_zero (v : DiskVec p N r) (i : Fin N) :
-    Tendsto (fun k : ℕ => ‖v (i, k)‖ * r.1 ^ k) atTop (nhds 0) := by
+    Tendsto (fun k : ℕ => ‖v (i, k)‖ * r.val ^ k) atTop (nhds 0) := by
   have hinj : Function.Injective (fun k : ℕ => (i, k)) := fun _ _ h => (Prod.mk.inj h).2
   have hcomp : Tendsto (fun k : ℕ => (i, k)) cofinite cofinite := hinj.tendsto_cofinite
   simpa only [Nat.cofinite_eq_atTop, PosReal.pow_val, WeightedC0.toFun_eq_coe,
     Function.comp_def] using v.tendsto_zero.comp hcomp
 
 lemma diskVec_of_tateDisk_tendsto_zero (f : Fin N → TateDisk p r) :
-    Tendsto (fun ik : Fin N × ℕ => ‖(f ik.1).coeff ik.2‖ * (PosReal.pow r ik.2).1)
+    Tendsto (fun ik : Fin N × ℕ => ‖(f ik.1).coeff ik.2‖ * (PosReal.pow r ik.2).val)
       cofinite (nhds 0) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
   let S : Set (Fin N × ℕ) :=
-    ⋃ i : Fin N, ({i} : Set (Fin N)) ×ˢ { k : ℕ | ε ≤ ‖(f i).coeff k‖ * r.1 ^ k }
+    ⋃ i : Fin N, ({i} : Set (Fin N)) ×ˢ { k : ℕ | ε ≤ ‖(f i).coeff k‖ * r.val ^ k }
   have hS_fin : S.Finite := Set.finite_iUnion fun i =>
     (Set.finite_singleton i).prod
       (WeightedC0.finite_ge_of_tendsto_zero (f i).toWeighted hε)
   filter_upwards [hS_fin.compl_mem_cofinite] with ik hik
   rw [Real.dist_eq, sub_zero, PosReal.pow_val,
-    abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.2.le _))]
+    abs_of_nonneg (mul_nonneg (norm_nonneg _) (pow_nonneg r.property.le _))]
   exact lt_of_not_ge fun hge => hik (Set.mem_iUnion.mpr ⟨ik.1, rfl, hge⟩)
 
 /-- Canonical `ℂ_[p]`-linear equivalence between `DiskVec p N r` and `Fin N → TateDisk p r`. -/
@@ -144,22 +144,22 @@ def diskFrobPreCLM (q : ℕ) (hq : 2 ≤ q) (M : Matrix (Fin N) (Fin N) (TateDis
   congrFun (diskVecEquiv.apply_symm_apply _) i
 
 /-- Compact weight-decay restriction inclusion `DiskVec p N (r^q) →L DiskVec p N r`. -/
-def diskRestrictCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1) :
+def diskRestrictCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val) :
     DiskVec p N (PosReal.pow r q) →L[ℂ_[p]] DiskVec p N r :=
   weightInclusionCLM zero_le_one fun ik => by
     simp only [PosReal.pow_val, one_mul]
-    exact pow_le_pow_left₀ r.2.le (posReal_le_pow hr (by omega)) ik.2
+    exact pow_le_pow_left₀ r.property.le (posReal_le_pow hr (by omega)) ik.2
 
-@[simp] lemma diskRestrictCLM_apply (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+@[simp] lemma diskRestrictCLM_apply (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (v : DiskVec p N (PosReal.pow r q)) (ik : Fin N × ℕ) :
     diskRestrictCLM q hq hr v ik = v ik := rfl
 
-lemma isNuclear_diskRestrictCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1) :
+lemma isNuclear_diskRestrictCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val) :
     IsNuclear (diskRestrictCLM (p := p) (N := N) q hq hr) := by
   refine isNuclear_weightInclusionCLM zero_le_one _ ?_
-  set ρ : ℝ := r.1 / r.1 ^ q
-  have hρ_nn : 0 ≤ ρ := div_nonneg r.2.le (pow_nonneg r.2.le q)
-  have hρ_lt : ρ < 1 := (div_lt_one (pow_pos r.2 q)).mpr
+  set ρ : ℝ := r.val / r.val ^ q
+  have hρ_nn : 0 ≤ ρ := div_nonneg r.property.le (pow_nonneg r.property.le q)
+  have hρ_lt : ρ < 1 := (div_lt_one (pow_pos r.property q)).mpr
     (by simpa only [pow_one] using pow_lt_pow_right₀ hr (by omega : 1 < q))
   have hpow : Tendsto (fun k : ℕ => ρ ^ k) atTop (nhds 0) :=
     tendsto_pow_atTop_nhds_zero_of_lt_one hρ_nn hρ_lt
@@ -170,18 +170,18 @@ lemma isNuclear_diskRestrictCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1) :
   have hB_fin : B.Finite := Set.finite_univ.prod (Set.finite_lt_nat K)
   filter_upwards [hB_fin.compl_mem_cofinite] with ik hik
   have hge : K ≤ ik.2 := le_of_not_gt fun hlt => hik ⟨Set.mem_univ _, hlt⟩
-  have hval : (PosReal.pow r ik.2).1 / (PosReal.pow (PosReal.pow r q) ik.2).1 = ρ ^ ik.2 := by
+  have hval : (PosReal.pow r ik.2).val / (PosReal.pow (PosReal.pow r q) ik.2).val = ρ ^ ik.2 := by
     simp only [PosReal.pow_val, ρ, div_pow]
   rw [hval]
   exact hK ik.2 hge
 
 /-- Dwork's nuclear Frobenius operator `Ψ_M = restrict ∘ U_q ∘ M` on `DiskVec p N r`. -/
-def diskFrobCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+def diskFrobCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) :
     DiskVec p N r →L[ℂ_[p]] DiskVec p N r :=
   (diskRestrictCLM q hq hr).comp (diskFrobPreCLM q hq M)
 
-@[simp] lemma diskVecEquiv_diskFrobCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+@[simp] lemma diskVecEquiv_diskFrobCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (v : DiskVec p N r) (i : Fin N) :
     diskVecEquiv (diskFrobCLM q hq hr M v) i =
       TateDisk.restrict (posReal_le_pow hr (by omega))
@@ -189,7 +189,7 @@ def diskFrobCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
   TateDisk.ext fun _ => rfl
 
 /-- Dwork's Frobenius operator `diskFrobCLM q hq hr M` is nuclear on `DiskVec p N r`. -/
-theorem isNuclear_diskFrobCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+theorem isNuclear_diskFrobCLM (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) :
     IsNuclear (diskFrobCLM q hq hr M) :=
   (isNuclear_diskRestrictCLM q hq hr).comp_right (diskFrobPreCLM q hq M)
@@ -203,7 +203,7 @@ section IteratedMatrixAndTrace
 variable {p N : ℕ} [Fact p.Prime]
 
 /-- Frobenius-twisted matrix product `M(z^{q^{m-1}}) * ... * M(z)` at `z : ℂ_[p]` (`‖z‖ ≤ 1`). -/
-def frobMatIter {r : PosReal} (hr : 1 < r.1) (q : ℕ)
+def frobMatIter {r : PosReal} (hr : 1 < r.val) (q : ℕ)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) :
     ℕ → (z : ℂ_[p]) → ‖z‖ ≤ 1 → Matrix (Fin N) (Fin N) ℂ_[p]
   | 0, _, _ => 1
@@ -212,22 +212,22 @@ def frobMatIter {r : PosReal} (hr : 1 < r.1) (q : ℕ)
         calc ‖z ^ (q ^ m)‖ = ‖z‖ ^ (q ^ m) := norm_pow _ _
           _ ≤ 1 ^ (q ^ m) := pow_le_pow_left₀ (norm_nonneg _) hz _
           _ = 1 := one_pow _
-          _ ≤ r.1 := hr.le)) * frobMatIter hr q M m z hz
+          _ ≤ r.val := hr.le)) * frobMatIter hr q M m z hz
 
-@[simp] lemma frobMatIter_zero {r : PosReal} (hr : 1 < r.1) (q : ℕ)
+@[simp] lemma frobMatIter_zero {r : PosReal} (hr : 1 < r.val) (q : ℕ)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (z : ℂ_[p]) (hz : ‖z‖ ≤ 1) :
     frobMatIter hr q M 0 z hz = 1 := rfl
 
-@[simp] lemma frobMatIter_succ {r : PosReal} (hr : 1 < r.1) (q : ℕ)
+@[simp] lemma frobMatIter_succ {r : PosReal} (hr : 1 < r.val) (q : ℕ)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (m : ℕ) (z : ℂ_[p]) (hz : ‖z‖ ≤ 1) :
     frobMatIter hr q M (m + 1) z hz =
       M.map (TateDisk.eval (z ^ (q ^ m)) (by
         calc ‖z ^ (q ^ m)‖ = ‖z‖ ^ (q ^ m) := norm_pow _ _
           _ ≤ 1 ^ (q ^ m) := pow_le_pow_left₀ (norm_nonneg _) hz _
           _ = 1 := one_pow _
-          _ ≤ r.1 := hr.le)) * frobMatIter hr q M m z hz := rfl
+          _ ≤ r.val := hr.le)) * frobMatIter hr q M m z hz := rfl
 
-lemma frobMatIter_succ_right {r : PosReal} (hr : 1 < r.1) (q : ℕ)
+lemma frobMatIter_succ_right {r : PosReal} (hr : 1 < r.val) (q : ℕ)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (m : ℕ) (z : ℂ_[p]) (hz : ‖z‖ ≤ 1) :
     frobMatIter hr q M (m + 1) z hz =
       frobMatIter hr q M m (z ^ q)
@@ -248,25 +248,25 @@ lemma frobMatIter_succ_right {r : PosReal} (hr : 1 < r.1) (q : ℕ)
 
 /-- Shrunk disk radius `r_m = r ^ (q ^ (m - 1))⁻¹` hosting the `m`-th holomorphic iterate. -/
 def iterRadius (r : PosReal) (q m : ℕ) : PosReal :=
-  ⟨r.1 ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹), Real.rpow_pos_of_pos r.2 _⟩
+  ⟨r.val ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹), Real.rpow_pos_of_pos r.property _⟩
 
 @[simp] lemma iterRadius_val (r : PosReal) (q m : ℕ) :
-    (iterRadius r q m).1 = r.1 ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹) := rfl
+    (iterRadius r q m).val = r.val ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹) := rfl
 
-lemma one_lt_iterRadius {r : PosReal} (hr : 1 < r.1) {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
-    1 < (iterRadius r q m).1 :=
+lemma one_lt_iterRadius {r : PosReal} (hr : 1 < r.val) {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
+    1 < (iterRadius r q m).val :=
   Real.one_lt_rpow hr (inv_pos.mpr (Nat.cast_pos.mpr (Nat.pow_pos (by omega))))
 
-lemma iterRadius_le {r : PosReal} (hr : 1 < r.1) {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
-    (iterRadius r q m).1 ≤ r.1 := by
+lemma iterRadius_le {r : PosReal} (hr : 1 < r.val) {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
+    (iterRadius r q m).val ≤ r.val := by
   have h1 : (1 : ℝ) ≤ ((q ^ (m - 1) : ℕ) : ℝ) := by
     exact_mod_cast Nat.one_le_pow (m - 1) q (by omega)
-  calc (iterRadius r q m).1 = r.1 ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹) := rfl
-    _ ≤ r.1 ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hr.le (inv_le_one_of_one_le₀ h1)
-    _ = r.1 := Real.rpow_one r.1
+  calc (iterRadius r q m).val = r.val ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹) := rfl
+    _ ≤ r.val ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hr.le (inv_le_one_of_one_le₀ h1)
+    _ = r.val := Real.rpow_one r.val
 
-lemma iterRadius_succ_le {r : PosReal} (hr : 1 < r.1) {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
-    (iterRadius r q (m + 1)).1 ≤ (iterRadius r q m).1 := by
+lemma iterRadius_succ_le {r : PosReal} (hr : 1 < r.val) {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
+    (iterRadius r q (m + 1)).val ≤ (iterRadius r q m).val := by
   have hpos : (0 : ℝ) < ((q ^ (m - 1) : ℕ) : ℝ) :=
     Nat.cast_pos.mpr (Nat.pow_pos (by omega))
   have hle : ((q ^ (m - 1) : ℕ) : ℝ) ≤ ((q ^ m : ℕ) : ℝ) := by
@@ -275,15 +275,15 @@ lemma iterRadius_succ_le {r : PosReal} (hr : 1 < r.1) {q : ℕ} (hq : 1 ≤ q) (
     Real.rpow_le_rpow_of_exponent_le hr.le (inv_anti₀ hpos hle)
 
 lemma iterRadius_succ_pow_le {r : PosReal} {q : ℕ} (hq : 1 ≤ q) (m : ℕ) :
-    (PosReal.pow (iterRadius r q (m + 1)) (q ^ m)).1 ≤ r.1 := by
+    (PosReal.pow (iterRadius r q (m + 1)) (q ^ m)).val ≤ r.val := by
   have hqm : ((q ^ m : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (pow_ne_zero m (by omega))
-  have heq : (PosReal.pow (iterRadius r q (m + 1)) (q ^ m)).1 = r.1 := by
+  have heq : (PosReal.pow (iterRadius r q (m + 1)) (q ^ m)).val = r.val := by
     simp only [PosReal.pow_val, iterRadius_val, Nat.add_sub_cancel, ← Real.rpow_natCast,
-      ← Real.rpow_mul r.2.le, inv_mul_cancel₀ hqm, Real.rpow_one]
+      ← Real.rpow_mul r.property.le, inv_mul_cancel₀ hqm, Real.rpow_one]
   exact heq.le
 
-lemma iterRadius_pow_le {r : PosReal} (hr : 1 < r.1) {q : ℕ} (hq : 1 ≤ q) {m j : ℕ}
-    (hj : j < m) : (PosReal.pow (iterRadius r q m) (q ^ j)).1 ≤ r.1 := by
+lemma iterRadius_pow_le {r : PosReal} (hr : 1 < r.val) {q : ℕ} (hq : 1 ≤ q) {m j : ℕ}
+    (hj : j < m) : (PosReal.pow (iterRadius r q m) (q ^ j)).val ≤ r.val := by
   have hqm_pos : (0 : ℝ) < ((q ^ (m - 1) : ℕ) : ℝ) :=
     Nat.cast_pos.mpr (Nat.pow_pos (by omega))
   have hle : ((q ^ j : ℕ) : ℝ) ≤ ((q ^ (m - 1) : ℕ) : ℝ) := by
@@ -291,14 +291,14 @@ lemma iterRadius_pow_le {r : PosReal} (hr : 1 < r.1) {q : ℕ} (hq : 1 ≤ q) {m
   have hexp : ((q ^ (m - 1) : ℕ) : ℝ)⁻¹ * ((q ^ j : ℕ) : ℝ) ≤ 1 := by
     rw [inv_mul_eq_div, div_le_one hqm_pos]
     exact hle
-  simp only [PosReal.pow_val, iterRadius_val, ← Real.rpow_natCast, ← Real.rpow_mul r.2.le]
-  calc r.1 ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹ * ((q ^ j : ℕ) : ℝ))
-      ≤ r.1 ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hr.le hexp
-    _ = r.1 := Real.rpow_one r.1
+  simp only [PosReal.pow_val, iterRadius_val, ← Real.rpow_natCast, ← Real.rpow_mul r.property.le]
+  calc r.val ^ (((q ^ (m - 1) : ℕ) : ℝ)⁻¹ * ((q ^ j : ℕ) : ℝ))
+      ≤ r.val ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hr.le hexp
+    _ = r.val := Real.rpow_one r.val
 
 /-- Holomorphic `m`-fold Frobenius iterate `M^{(m)}(T) = M(T^{q^{m-1}}) * ... * M(T)` over
 `TateDisk p (iterRadius r q m)`. -/
-def frobMatDisk {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+def frobMatDisk {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) :
     (m : ℕ) → Matrix (Fin N) (Fin N) (TateDisk p (iterRadius r q m))
   | 0 => 1
@@ -307,11 +307,11 @@ def frobMatDisk {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
         (TateDisk.restrict (iterRadius_succ_pow_le (by omega) m))) *
         (frobMatDisk q hq hr M m).map (TateDisk.restrict (iterRadius_succ_le hr (by omega) m))
 
-@[simp] lemma frobMatDisk_zero {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+@[simp] lemma frobMatDisk_zero {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) :
     frobMatDisk q hq hr M 0 = 1 := rfl
 
-lemma frobMatDisk_succ {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+lemma frobMatDisk_succ {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (m : ℕ) :
     frobMatDisk q hq hr M (m + 1) =
       M.map ((TateDisk.frob (q ^ m) (Nat.pow_pos (by omega))).comp
@@ -320,7 +320,7 @@ lemma frobMatDisk_succ {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
   rfl
 
 private lemma eval_frob {r₁ : PosReal} (k : ℕ) (hk : 0 < k)
-    (z : ℂ_[p]) (hz : ‖z‖ ≤ r₁.1) (f : TateDisk p (PosReal.pow r₁ k)) :
+    (z : ℂ_[p]) (hz : ‖z‖ ≤ r₁.val) (f : TateDisk p (PosReal.pow r₁ k)) :
     TateDisk.eval z hz (TateDisk.frob k hk f) =
       TateDisk.eval (z ^ k) (by
         rw [norm_pow, PosReal.pow_val]
@@ -336,11 +336,11 @@ private lemma eval_frob {r₁ : PosReal} (k : ℕ) (hk : 0 < k)
     · obtain ⟨m, rfl⟩ := hd; exact ⟨m, rfl⟩
     · simp [TateDisk.coeff_frob, hd] at hn
 
-private lemma eval_restrict {r₁ r₂ : PosReal} (h : r₁.1 ≤ r₂.1)
-    (z : ℂ_[p]) (hz : ‖z‖ ≤ r₁.1) (f : TateDisk p r₂) :
+private lemma eval_restrict {r₁ r₂ : PosReal} (h : r₁.val ≤ r₂.val)
+    (z : ℂ_[p]) (hz : ‖z‖ ≤ r₁.val) (f : TateDisk p r₂) :
     TateDisk.eval z hz (TateDisk.restrict h f) = TateDisk.eval z (hz.trans h) f := rfl
 
-lemma eval_frobMatDisk {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+lemma eval_frobMatDisk {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (m : ℕ) (z : ℂ_[p]) (hz : ‖z‖ ≤ 1)
     (i j : Fin N) :
     TateDisk.eval z (hz.trans (one_lt_iterRadius hr (by omega) m).le)
@@ -357,7 +357,7 @@ lemma eval_frobMatDisk {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
       AlgHom.comp_apply, eval_frob, eval_restrict, eval_restrict, ih l j]
 
 /-- Coefficient formula for `m`-th iterate of `diskFrobCLM` in terms of `frobMatDisk`. -/
-theorem coeff_diskFrobCLM_pow {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+theorem coeff_diskFrobCLM_pow {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (m : ℕ) (v : DiskVec p N r) (i : Fin N)
     (k : ℕ) :
     (diskVecEquiv (((diskFrobCLM q hq hr M) ^ m) v) i).coeff k =
@@ -418,7 +418,7 @@ theorem coeff_diskFrobCLM_pow {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r
 
 /-- Diagonal matrix entry of `(diskFrobCLM q hq hr M) ^ m` equals the `((q^m - 1) * k)`-th
 Taylor coefficient of `(frobMatDisk q hq hr M m) i i`. -/
-theorem matrixEntry_diskFrobCLM_pow_diag {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+theorem matrixEntry_diskFrobCLM_pow_diag {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) (m : ℕ) (i : Fin N) (k : ℕ) :
     matrixEntry ((diskFrobCLM q hq hr M) ^ m) (i, k) (i, k) =
       (frobMatDisk q hq hr M m i i).coeff ((q ^ m - 1) * k) := by
@@ -475,23 +475,24 @@ lemma one_le_pow_sub_one {q m : ℕ} (hq : 2 ≤ q) (hm : 1 ≤ m) : 1 ≤ q ^ m
       _ ≤ q ^ m := Nat.pow_le_pow_right (by omega) hm
   omega
 
-private lemma sum_eval_primitiveRoot {r₁ : PosReal} (hr₁ : 1 < r₁.1) {K : ℕ} (hK : 1 ≤ K)
+private lemma sum_eval_primitiveRoot {r₁ : PosReal} (hr₁ : 1 < r₁.val) {K : ℕ} (hK : 1 ≤ K)
     {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ K) (f : TateDisk p r₁) :
-    ∑ t : Fin K, TateDisk.eval (ζ ^ t.1)
-        ((norm_pow_le_one_of_isPrimitiveRoot hK hζ t.1).trans hr₁.le) f =
+    ∑ t : Fin K, TateDisk.eval (ζ ^ t.val)
+        ((norm_pow_le_one_of_isPrimitiveRoot hK hζ t.val).trans hr₁.le) f =
       (K : ℂ_[p]) * ∑' k : ℕ, f.coeff (K * k) := by
-  have hsum : ∀ t : Fin K, Summable fun n : ℕ => f.coeff n * (ζ ^ t.1) ^ n := fun t =>
-    TateDisk.summable_eval (ζ ^ t.1) ((norm_pow_le_one_of_isPrimitiveRoot hK hζ t.1).trans hr₁.le) f
-  have hswap : (∑ t : Fin K, ∑' n : ℕ, f.coeff n * (ζ ^ t.1) ^ n) =
-      ∑' n : ℕ, ∑ t : Fin K, f.coeff n * (ζ ^ t.1) ^ n :=
+  have hsum : ∀ t : Fin K, Summable fun n : ℕ => f.coeff n * (ζ ^ t.val) ^ n := fun t =>
+    TateDisk.summable_eval (ζ ^ t.val)
+        ((norm_pow_le_one_of_isPrimitiveRoot hK hζ t.val).trans hr₁.le) f
+  have hswap : (∑ t : Fin K, ∑' n : ℕ, f.coeff n * (ζ ^ t.val) ^ n) =
+      ∑' n : ℕ, ∑ t : Fin K, f.coeff n * (ζ ^ t.val) ^ n :=
     (Summable.tsum_finsetSum fun t _ => hsum t).symm
-  change (∑ t : Fin K, ∑' n : ℕ, f.coeff n * (ζ ^ t.1) ^ n) = _
+  change (∑ t : Fin K, ∑' n : ℕ, f.coeff n * (ζ ^ t.val) ^ n) = _
   rw [hswap]
-  have hgeom : ∀ n : ℕ, (∑ t : Fin K, f.coeff n * (ζ ^ t.1) ^ n) =
+  have hgeom : ∀ n : ℕ, (∑ t : Fin K, f.coeff n * (ζ ^ t.val) ^ n) =
       if K ∣ n then (K : ℂ_[p]) * f.coeff n else 0 := by
     intro n
     rw [← Finset.mul_sum]
-    have hpow : (∑ t : Fin K, (ζ ^ t.1) ^ n) = ∑ j ∈ Finset.range K, (ζ ^ n) ^ j := by
+    have hpow : (∑ t : Fin K, (ζ ^ t.val) ^ n) = ∑ j ∈ Finset.range K, (ζ ^ n) ^ j := by
       rw [Fin.sum_univ_eq_sum_range (fun j => (ζ ^ j) ^ n)]
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [← pow_mul, mul_comm, pow_mul]
@@ -519,27 +520,27 @@ private lemma sum_eval_primitiveRoot {r₁ : PosReal} (hr₁ : 1 < r₁.1) {K : 
 
 /-- Finite Fourier inversion trace formula: the sum of traces of `frobMatIter` over all
 `(q^m - 1)`-th roots of unity equals `(q^m - 1) * nuclearTrace ((diskFrobCLM q hq hr M) ^ m)`. -/
-theorem sum_trace_frobMatIter_eq {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+theorem sum_trace_frobMatIter_eq {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) {m : ℕ} (hm : 1 ≤ m) {ζ : ℂ_[p]}
     (hζ : IsPrimitiveRoot ζ (q ^ m - 1)) :
     ∑ t : Fin (q ^ m - 1), Matrix.trace
-        (frobMatIter hr q M m (ζ ^ t.1)
-          (norm_pow_le_one_of_isPrimitiveRoot (one_le_pow_sub_one hq hm) hζ t.1)) =
+        (frobMatIter hr q M m (ζ ^ t.val)
+          (norm_pow_le_one_of_isPrimitiveRoot (one_le_pow_sub_one hq hm) hζ t.val)) =
       ((q ^ m - 1 : ℕ) : ℂ_[p]) * nuclearTrace ((diskFrobCLM q hq hr M) ^ m) := by
   have hK : 1 ≤ q ^ m - 1 := one_le_pow_sub_one hq hm
-  have hrm : 1 < (iterRadius r q m).1 := one_lt_iterRadius hr (by omega) m
+  have hrm : 1 < (iterRadius r q m).val := one_lt_iterRadius hr (by omega) m
   have htr_eval :
       (∑ t : Fin (q ^ m - 1), Matrix.trace
-        (frobMatIter hr q M m (ζ ^ t.1) (norm_pow_le_one_of_isPrimitiveRoot hK hζ t.1))) =
+        (frobMatIter hr q M m (ζ ^ t.val) (norm_pow_le_one_of_isPrimitiveRoot hK hζ t.val))) =
       ∑ i : Fin N, ∑ t : Fin (q ^ m - 1),
-        TateDisk.eval (ζ ^ t.1)
-          ((norm_pow_le_one_of_isPrimitiveRoot hK hζ t.1).trans hrm.le)
+        TateDisk.eval (ζ ^ t.val)
+          ((norm_pow_le_one_of_isPrimitiveRoot hK hζ t.val).trans hrm.le)
           (frobMatDisk q hq hr M m i i) := by
     simp_rw [Matrix.trace, Matrix.diag_apply]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun t _ => ?_
-    exact (eval_frobMatDisk q hq hr M m (ζ ^ t.1)
-      (norm_pow_le_one_of_isPrimitiveRoot hK hζ t.1) i i).symm
+    exact (eval_frobMatDisk q hq hr M m (ζ ^ t.val)
+      (norm_pow_le_one_of_isPrimitiveRoot hK hζ t.val) i i).symm
   rw [htr_eval]
   simp_rw [sum_eval_primitiveRoot hrm hK hζ, ← Finset.mul_sum]
   congr 1
@@ -553,12 +554,12 @@ theorem sum_trace_frobMatIter_eq {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 
 
 /-- Difference-of-traces form of the finite Fourier trace formula:
 `∑_t Tr(M^{(m)}(ζ^t)) = Tr((q • Ψ_M)^m) - Tr(Ψ_M^m)`. -/
-theorem sum_trace_frobMatIter_eq_sub {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+theorem sum_trace_frobMatIter_eq_sub {r : PosReal} (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) {m : ℕ} (hm : 1 ≤ m) {ζ : ℂ_[p]}
     (hζ : IsPrimitiveRoot ζ (q ^ m - 1)) :
     ∑ t : Fin (q ^ m - 1), Matrix.trace
-        (frobMatIter hr q M m (ζ ^ t.1)
-          (norm_pow_le_one_of_isPrimitiveRoot (one_le_pow_sub_one hq hm) hζ t.1)) =
+        (frobMatIter hr q M m (ζ ^ t.val)
+          (norm_pow_le_one_of_isPrimitiveRoot (one_le_pow_sub_one hq hm) hζ t.val)) =
       nuclearTrace (((q : ℂ_[p]) • diskFrobCLM q hq hr M) ^ m) -
         nuclearTrace ((diskFrobCLM q hq hr M) ^ m) := by
   rw [sum_trace_frobMatIter_eq q hq hr M hm hζ, smul_pow, nuclearTrace_smul,
@@ -609,15 +610,15 @@ theorem mul_fredholmDet_smul_eq_fredholmDet {I : Type*} [DecidableEq I] {w : I �
 /-- Dwork Fredholm quotient identity for a moment generating series `F` whose logarithmic
 derivative coefficients equal the finite root-of-unity trace sums of `frobMatIter`. -/
 theorem momentSeries_mul_fredholmDet_eq {N q : ℕ} {r : PosReal}
-    (hq : 2 ≤ q) (hr : 1 < r.1) (M : Matrix (Fin N) (Fin N) (TateDisk p r))
+    (hq : 2 ≤ q) (hr : 1 < r.val) (M : Matrix (Fin N) (Fin N) (TateDisk p r))
     {F : PowerSeries ℂ_[p]} {a : ℕ → ℂ_[p]}
     (hF0 : PowerSeries.constantCoeff F = 1)
     (hFode : PowerSeries.X * PowerSeries.derivative F =
       PowerSeries.mk (fun m => if m = 0 then 0 else a m) * F)
     (ha : ∀ (m : ℕ) (hm : 1 ≤ m), ∃ (ζ : ℂ_[p]) (hζ : IsPrimitiveRoot ζ (q ^ m - 1)),
       a m = ∑ t : Fin (q ^ m - 1), Matrix.trace
-        (frobMatIter hr q M m (ζ ^ t.1)
-          (norm_pow_le_one_of_isPrimitiveRoot (one_le_pow_sub_one hq hm) hζ t.1))) :
+        (frobMatIter hr q M m (ζ ^ t.val)
+          (norm_pow_le_one_of_isPrimitiveRoot (one_le_pow_sub_one hq hm) hζ t.val))) :
     F * fredholmDet ((q : ℂ_[p]) • diskFrobCLM q hq hr M) =
       fredholmDet (diskFrobCLM q hq hr M) := by
   refine mul_fredholmDet_smul_eq_fredholmDet (isNuclear_diskFrobCLM q hq hr M) (q : ℂ_[p]) hF0 ?_
@@ -658,12 +659,12 @@ def diffOpDisk (A : Matrix (Fin N) (Fin N) (TateDisk p r)) :
       TateDisk.D (diskVecEquiv v i) + ∑ j : Fin N, A i j * diskVecEquiv v j :=
   congrFun (diskVecEquiv.apply_symm_apply _) i
 
-private lemma D_restrict {r₁ r₂ : PosReal} (h : r₁.1 ≤ r₂.1) (f : TateDisk p r₂) :
+private lemma D_restrict {r₁ r₂ : PosReal} (h : r₁.val ≤ r₂.val) (f : TateDisk p r₂) :
     TateDisk.D (TateDisk.restrict h f) = TateDisk.restrict h (TateDisk.D f) :=
   TateDisk.ext fun _ => rfl
 
 /-- Exact intertwining `Ψ_M (L_{G_r} v) = q • L_{G_r} (Ψ_M v)` under the Frobenius ODE. -/
-theorem diskFrobCLM_intertwine (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+theorem diskFrobCLM_intertwine (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r))
     (G : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r q)))
     (hode : ∀ i j : Fin N,
@@ -732,7 +733,7 @@ theorem diskFrobCLM_intertwine (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
   rw [hode i j]
 
 /-- Evaluating a `diskFrobCLM` eigenvector equation at `T = 0` yields an eigenvector of `M(0)`. -/
-lemma evalZero_mulVec_of_frob_eigen (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+lemma evalZero_mulVec_of_frob_eigen (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r)) {v : Fin N → TateDisk p r} {μ : ℂ_[p]}
     (heig : ∀ i : Fin N,
       TateDisk.restrict (posReal_le_pow hr (by omega))
@@ -750,7 +751,7 @@ lemma evalZero_mulVec_of_frob_eigen (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
 quotient identity produces a nonzero horizontal section `v : Fin N → TateDisk p r` which is an
 eigenvector of `Ψ_M` with eigenvalue `(q * z₀)⁻¹`, and whose value at `T = 0` satisfies the
 corresponding finite-dimensional eigenvector equation for `M(0)`. -/
-theorem exists_tateDisk_horizontal_frob_eigenvector (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.1)
+theorem exists_tateDisk_horizontal_frob_eigenvector (q : ℕ) (hq : 2 ≤ q) (hr : 1 < r.val)
     (M : Matrix (Fin N) (Fin N) (TateDisk p r))
     (G : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r q)))
     (hode : ∀ i j : Fin N,

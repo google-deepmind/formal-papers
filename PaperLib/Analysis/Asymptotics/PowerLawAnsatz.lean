@@ -61,6 +61,12 @@ and general power-law potentials $V(r) = \sum_{k=1}^n a_k r^{-k}$ on $(0, \infty
   `Real.exists_uniform_bound_hypAnsatzPotential`:
   global $L^\infty((0, \infty))$ uniform bounds of order $O(\lambda^k)$ termwise and uniform
   convergence to $0$ as $\lambda \to 0^+$ for general power-law potentials ($n \le 6$).
+
+## References
+
+* A. J. Sous, Ibsal Assi, Nasser Saad, *An Accurate Zeroth-Order Perturbation Theory for Solving
+  Power-Law Potentials within the Framework of the Asymptotic Iteration Method*,
+  arXiv:2610.24805 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -534,10 +540,10 @@ private lemma exp_sub_one_ne_zero {z : ℝ} (hz : z ≠ 0) : Real.exp z - 1 ≠ 
   exact hz (Real.exp_injective this)
 
 private lemma exp_mul_nat (n : ℕ) (z : ℝ) : Real.exp ((n : ℝ) * z) = Real.exp z ^ n := by
-  rw [← Real.exp_nat_mul]
+  rw [← exp_natCast_mul]
 
 private lemma exp_neg_mul_nat (n : ℕ) (z : ℝ) : Real.exp (-(n : ℝ) * z) = (Real.exp z ^ n)⁻¹ := by
-  rw [neg_mul, Real.exp_neg, Real.exp_nat_mul]
+  rw [neg_mul, Real.exp_neg, exp_natCast_mul]
 
 private lemma isBigO_div_pow_exp_sub_one_within {F : ℝ → ℝ} {k r : ℕ}
     (hF : F =O[𝓝 0] (fun z : ℝ ↦ z ^ (2 * k + r))) :

@@ -31,6 +31,11 @@ in $(-\pi, \pi]$ under standard Lean axioms:
 4. Multidimensional torus step approximations (`torusGridCell`, `torusStepApprox`), dominated
    Riemann-sum convergence `tendsto_angularFourierGrid_riemannSum`, and $O(T^{-1})$ discretization
    bounds (`setIntegral_Ioc_mul_sub_sum_le`, `setIntegral_Ioc_eq_setIntegral_Icc`).
+
+## References
+
+* Dhrubajyoti Ghosh, Tucker McElroy, Soumendra Lahiri, *Polyspectral Mean Estimation of General
+  Nonlinear Processes*, arXiv:2410.15187 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,15 +147,15 @@ private lemma fourierGrid_int_eq_of_dvd {T : ℕ} {a b : ℤ}
 
 /-- Modular bijection $\ell \mapsto (\ell \bmod T)$ between `fourierGridIdx T` and `ZMod T`. -/
 noncomputable def fourierGridIdxEquivZMod {T : ℕ} [NeZero T] : fourierGridIdx T ≃ ZMod T :=
-  have hinj : Function.Injective (fun ℓ : fourierGridIdx T ↦ (ℓ.1 : ZMod T)) := fun a b hab ↦ by
+  have hinj : Function.Injective (fun ℓ : fourierGridIdx T ↦ (ℓ.val : ZMod T)) := fun a b hab ↦ by
     have hT : 1 ≤ T := Nat.pos_of_ne_zero (NeZero.ne T)
-    exact Subtype.ext <| fourierGrid_int_eq_of_dvd ((mem_fourierGridIdx_iff hT).1 a.2)
-      ((mem_fourierGridIdx_iff hT).1 b.2)
+    exact Subtype.ext <| fourierGrid_int_eq_of_dvd ((mem_fourierGridIdx_iff hT).1 a.property)
+      ((mem_fourierGridIdx_iff hT).1 b.property)
       ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 (by rw [Int.cast_sub]; exact sub_eq_zero.mpr hab))
   Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).2 ⟨hinj, by simp [ZMod.card]⟩)
 
 @[simp] theorem fourierGridIdxEquivZMod_apply {T : ℕ} [NeZero T] (ℓ : fourierGridIdx T) :
-    fourierGridIdxEquivZMod ℓ = (ℓ.1 : ZMod T) := by simp [fourierGridIdxEquivZMod]
+    fourierGridIdxEquivZMod ℓ = (ℓ.val : ZMod T) := by simp [fourierGridIdxEquivZMod]
 
 /-- Canonical modular representative in $(-\pi, \pi]$ modulo $2\pi$. -/
 noncomputable def torusMod2Pi (x : ℝ) : ℝ := toIocMod Real.two_pi_pos (-Real.pi) x
@@ -249,7 +254,7 @@ private lemma oneSidedDirichlet_eq_geom_sum (T : ℕ) (θ : ℝ) :
       (by have := Finset.mem_range.mp hj; omega)), by simp⟩)
     (fun t ht ↦ by
       rw [Finset.mem_Icc] at ht; rw [← pow_succ', show t - 1 + 1 = t by omega]
-      dsimp only [w]; rw [← Complex.exp_nat_mul]; congr 1; ring)
+      dsimp only [w]; rw [← Complex.exp_natCast_mul]; congr 1; ring)
 
 private lemma one_sub_exp_neg_I_mul_eq (u : ℝ) :
     1 - Complex.exp (-Complex.I * ((2 * u : ℝ) : ℂ)) =
@@ -286,7 +291,7 @@ theorem oneSidedDirichlet_of_notMem_two_pi_int (T : ℕ) {θ : ℝ}
       simp only [Complex.mul_I_im, Complex.ofReal_re] at him; exact hθ ⟨-m, by push_cast; linarith⟩
     rw [oneSidedDirichlet_eq_geom_sum, geom_sum_eq hw_ne, ← neg_div_neg_eq, neg_sub, neg_sub,
       show w ^ T = Complex.exp (-Complex.I * ((2 * ((T : ℝ) * θ / 2) : ℝ) : ℂ)) by
-        dsimp only [w]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring,
+        dsimp only [w]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring,
       show w = Complex.exp (-Complex.I * ((2 * (θ / 2) : ℝ) : ℂ)) by
         dsimp only [w]; congr 1; push_cast; ring,
       one_sub_exp_neg_I_mul_eq (θ / 2), one_sub_exp_neg_I_mul_eq ((T : ℝ) * θ / 2),
@@ -598,7 +603,7 @@ private lemma card_grid_slice_le {k T : ℕ} (s : Finset (Fin k → ℝ)) (j₀ 
     (hs : s ⊆ Fintype.piFinset fun _ : Fin k ↦ angularFourierGrid T)
     (hdet : ∀ x ∈ s, ∀ y ∈ s, (∀ j : Fin k, j ≠ j₀ → x j = y j) → x j₀ = y j₀) :
     s.card ≤ T ^ (k - 1) := by
-  let f : (Fin k → ℝ) → ({j : Fin k // j ≠ j₀} → ℝ) := fun x j ↦ x j.1
+  let f : (Fin k → ℝ) → ({j : Fin k // j ≠ j₀} → ℝ) := fun x j ↦ x j.val
   have hinj : Set.InjOn f (s : Set (Fin k → ℝ)) := fun x hx y hy hf ↦ by
     ext j; by_cases hj : j = j₀
     · subst hj; exact hdet x hx y hy fun i hi ↦ congr_fun hf ⟨i, hi⟩
@@ -606,7 +611,7 @@ private lemma card_grid_slice_le {k T : ℕ} (s : Finset (Fin k → ℝ)) (j₀ 
   have himg : s.image f ⊆
       Fintype.piFinset fun _ : {j : Fin k // j ≠ j₀} ↦ angularFourierGrid T := fun y hy ↦ by
     rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
-    exact Fintype.mem_piFinset.mpr fun j ↦ Fintype.mem_piFinset.mp (hs hx) j.1
+    exact Fintype.mem_piFinset.mpr fun j ↦ Fintype.mem_piFinset.mp (hs hx) j.val
   refine (Finset.card_image_of_injOn hinj).symm.trans_le ((Finset.card_le_card himg).trans_eq ?_)
   rw [Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, card_angularFourierGrid,
     Fintype.card_subtype_compl, Fintype.card_fin]; simp
@@ -626,7 +631,7 @@ theorem card_filter_not_isNonResonantFreq_le {T k : ℕ} (hT : 1 ≤ T) : by
     exact Finset.mem_biUnion.mpr ⟨J, Finset.mem_erase.mpr ⟨hJ.ne_empty, Finset.mem_univ J⟩,
       Finset.mem_filter.mpr ⟨hθ.1, hm⟩⟩
   have hcard_J : ∀ J ∈ nonEmpty, (bad J).card ≤ T ^ (k - 1) := fun J hJ ↦ by
-    obtain ⟨j₀, hj₀⟩ := Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hJ).1
+    obtain ⟨j₀, hj₀⟩ := Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hJ).1
     refine card_grid_slice_le (bad J) j₀ (Finset.filter_subset _ _) fun θ₁ hθ₁ θ₂ hθ₂ hcoord ↦ ?_
     rcases Finset.mem_filter.mp hθ₁ with ⟨hθ₁G, m₁, hm₁⟩
     rcases Finset.mem_filter.mp hθ₂ with ⟨hθ₂G, m₂, hm₂⟩
@@ -652,18 +657,18 @@ theorem volume_pi_Icc_not_isNonResonantFreq_zero (k : ℕ) :
         rw [hp₁, hp₂, hp₃]; ring }
   have hS_sub : {θ | (∀ j : Fin k, θ j ∈ Set.Icc (-Real.pi) Real.pi) ∧ ¬ isNonResonantFreq θ} ⊆
       ⋃ (J : {J : Finset (Fin k) // J.Nonempty}) (m : ℤ),
-        (H J.1 m : Set (Fin k → ℝ)) := fun θ hθ ↦ by
+        (H J.val m : Set (Fin k → ℝ)) := fun θ hθ ↦ by
     rw [Set.mem_ofPred_eq, isNonResonantFreq_def] at hθ; push Not at hθ
     rcases hθ.2 with ⟨J, hJ, m, hm⟩
     exact Set.mem_iUnion.mpr ⟨⟨J, hJ⟩, Set.mem_iUnion.mpr ⟨m, hm⟩⟩
   refine measure_mono_null hS_sub <| measure_iUnion_null fun J ↦ measure_iUnion_null fun m ↦
-    Measure.addHaar_affineSubspace (volume : Measure (Fin k → ℝ)) (H J.1 m) fun htop ↦ ?_
-  obtain ⟨j₀, hj₀⟩ := J.2
+    Measure.addHaar_affineSubspace (volume : Measure (Fin k → ℝ)) (H J.val m) fun htop ↦ ?_
+  obtain ⟨j₀, hj₀⟩ := J.property
   let x₁ : Fin k → ℝ := fun j ↦ if j = j₀ then 2 * Real.pi * (m : ℝ) + 1 else 0
-  have hx₁ : ∑ j ∈ J.1, x₁ j = 2 * Real.pi * (m : ℝ) := by
-    change x₁ ∈ (H J.1 m : Set (Fin k → ℝ)); rw [htop]; trivial
-  have hx₁_val : ∑ j ∈ J.1, x₁ j = 2 * Real.pi * (m : ℝ) + 1 := by
-    rw [← Finset.add_sum_erase J.1 x₁ hj₀, Finset.sum_eq_zero fun j hj ↦
+  have hx₁ : ∑ j ∈ J.val, x₁ j = 2 * Real.pi * (m : ℝ) := by
+    change x₁ ∈ (H J.val m : Set (Fin k → ℝ)); rw [htop]; trivial
+  have hx₁_val : ∑ j ∈ J.val, x₁ j = 2 * Real.pi * (m : ℝ) + 1 := by
+    rw [← Finset.add_sum_erase J.val x₁ hj₀, Finset.sum_eq_zero fun j hj ↦
       ite_eq_right_iff.mpr fun h ↦ absurd h (Finset.ne_of_mem_erase hj), add_zero]
     exact ite_eq_left_iff.mpr fun h ↦ absurd rfl h
   linarith

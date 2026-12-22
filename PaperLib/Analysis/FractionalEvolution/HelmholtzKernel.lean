@@ -31,6 +31,12 @@ Kato–Balakrishnan resolvent integral.
   `neumannHelmholtzKernel`, `integral_neumannHelmholtzKernel`: bounded-domain 1D Helmholtz kernels.
 * `integral_mul_nonneg_of_kernel_nonneg`, `intervalIntegral_mul_nonneg_of_kernel_nonneg`:
   positivity transfer for integral operators with nonnegative kernels.
+
+## References
+
+* Chien-Hong Cho, Hisashi Okamoto, *A discretization for the nonlinear parabolic evolution
+  equation of fractional order in space*, arXiv:2603.28155 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

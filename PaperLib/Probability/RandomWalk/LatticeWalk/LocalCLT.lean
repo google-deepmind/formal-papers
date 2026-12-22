@@ -36,6 +36,11 @@ the parity hypothesis, and a planar diagonal witness.
   `ProbabilityTheory.not_exists_latticeWalk_local_clt_without_even`,
   `ProbabilityTheory.latticeWalk_two_local_clt_diag_witness`: Euclidean anisotropy refutation for
   `2 ≤ d`, parity sharpness, and planar diagonal witness.
+
+## References
+
+* Siva Athreya, Nitya Gadhiwala, Ritvik R. Radhakrishnan, *Elliptic Harnack Inequality for
+  ${\mathbb{Z}}^d$*, arXiv:2201.11947 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -460,7 +465,7 @@ private lemma spectralGap_remainder_bound (d : ℕ) [NeZero d] :
     exact mul_le_mul_of_nonneg_right hvol_real_le (by positivity)
   have hρ_le : ρ ≤ Real.exp (-α) := by dsimp only [ρ]; linarith [Real.add_one_le_exp (-α)]
   have hρ_exp : ρ ^ n ≤ Real.exp (-α * (n : ℝ)) :=
-    (pow_le_pow_left₀ hρ_nonneg hρ_le n).trans_eq (by rw [← Real.exp_nat_mul]; congr 1; ring)
+    (pow_le_pow_left₀ hρ_nonneg hρ_le n).trans_eq (by rw [← Real.exp_natCast_mul]; congr 1; ring)
   rw [abs_mul, abs_of_pos (pow_pos (inv_pos.mpr Real.two_pi_pos) d)]
   refine (mul_le_mul_of_nonneg_left hint_le (by positivity)).trans ?_
   rw [inv_pow, mul_comm (ρ ^ n), ← mul_assoc,
@@ -618,7 +623,7 @@ private lemma gaussian_comparison_unitCube_bound (d : ℕ) [NeZero d] :
         linarith [show -S / (2 * (d : ℝ)) = -(1 / 2) * (S / (d : ℝ)) by ring,
           show -S / (4 * (d : ℝ)) = -(1 / 4) * (S / (d : ℝ)) by ring])
     have hpow := abs_pow_sub_pow_le hφ0 hφM (Real.exp_pos _).le hexpM n
-    rw [← Real.exp_nat_mul, ← Real.exp_nat_mul,
+    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
       show (n : ℝ) * (-S / (2 * (d : ℝ))) = -(n : ℝ) * S / (2 * (d : ℝ)) by ring] at hpow
     have hn_sub : (n : ℝ) / 2 ≤ ((n - 1 : ℕ) : ℝ) := by
       have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast hn

@@ -65,6 +65,11 @@ without isolated vertices, and `(k, l)`-kernels and `k`-kernels (`Digraph.IsKLKe
   `Digraph.symCycleFinFour`, `Digraph.isKKernel_three_symCycleFinFour_singleton_zero`,
   `Digraph.not_isKKernel_two_symCycleFinFour_singleton_zero`,
   `Digraph.exists_fin_four_arcInduce_isPathKernel`
+
+## References
+
+* Hortensia Galeana-Sánchez, Miguel Tecpa-Galván, *On $(k,l,H)$-kernels by walks and the H-class
+  digraph*, arXiv:2105.00044 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,16 +121,16 @@ theorem Hom.isPath_mapArrowWalk_of_injective {D : Digraph V} {E : Digraph W} (φ
 theorem not_isIsolatedVertex_induce_nonIsolatedSet {D : Digraph V} (x : D.nonIsolatedSet) :
     ¬ (D.induce D.nonIsolatedSet).IsIsolatedVertex x := by
   intro hx
-  have hx_noniso : ¬ D.IsIsolatedVertex x.1 := mem_nonIsolatedSet_iff.mp x.2
+  have hx_noniso : ¬ D.IsIsolatedVertex x.val := mem_nonIsolatedSet_iff.mp x.property
   rw [isIsolatedVertex_iff] at hx hx_noniso; push Not at hx_noniso
   obtain ⟨w, hxw⟩ := hx_noniso
-  by_cases h1 : D.Adj x.1 w
+  by_cases h1 : D.Adj x.val w
   · have hw : w ∈ D.nonIsolatedSet :=
-      mem_nonIsolatedSet_iff.mpr fun hw_iso ↦ (isIsolatedVertex_iff.mp hw_iso x.1).2 h1
+      mem_nonIsolatedSet_iff.mpr fun hw_iso ↦ (isIsolatedVertex_iff.mp hw_iso x.val).2 h1
     exact (hx ⟨w, hw⟩).1 (induce_adj.mpr h1)
-  · have h2 : D.Adj w x.1 := hxw h1
+  · have h2 : D.Adj w x.val := hxw h1
     have hw : w ∈ D.nonIsolatedSet :=
-      mem_nonIsolatedSet_iff.mpr fun hw_iso ↦ (isIsolatedVertex_iff.mp hw_iso x.1).1 h2
+      mem_nonIsolatedSet_iff.mpr fun hw_iso ↦ (isIsolatedVertex_iff.mp hw_iso x.val).1 h2
     exact (hx ⟨w, hw⟩).2 (induce_adj.mpr h2)
 
 /-- A vertex `v` is a looped sink of `D` if no directed arc leaves `v` to any vertex distinct from
@@ -253,18 +258,18 @@ theorem nonempty_arcSpanVerts_of_nonempty {D : Digraph V} {F : Set (V × V)}
 /-- The subdigraph of `D` arc-induced by `F : Set (V × V)` on the spanned vertex set
 `D.arcSpanVerts F`. -/
 def arcInduce (D : Digraph V) (F : Set (V × V)) : Digraph (D.arcSpanVerts F) where
-  Adj x y := D.Adj x.1 y.1 ∧ (x.1, y.1) ∈ F
+  Adj x y := D.Adj x.val y.val ∧ (x.val, y.val) ∈ F
 
 lemma arcInduce_def (D : Digraph V) (F : Set (V × V)) :
-    D.arcInduce F = ⟨fun x y ↦ D.Adj x.1 y.1 ∧ (x.1, y.1) ∈ F⟩ := rfl
+    D.arcInduce F = ⟨fun x y ↦ D.Adj x.val y.val ∧ (x.val, y.val) ∈ F⟩ := rfl
 
 @[simp, grind =] theorem arcInduce_adj {D : Digraph V} {F : Set (V × V)}
     {x y : D.arcSpanVerts F} :
-    (D.arcInduce F).Adj x y ↔ D.Adj x.1 y.1 ∧ (x.1, y.1) ∈ F := .rfl
+    (D.arcInduce F).Adj x y ↔ D.Adj x.val y.val ∧ (x.val, y.val) ∈ F := .rfl
 
 /-- Arc-induced subdigraphs of a loopless digraph are loopless. -/
 theorem IsLoopless.arcInduce {D : Digraph V} (hD : D.IsLoopless) (F : Set (V × V)) :
-    (D.arcInduce F).IsLoopless := fun x hx ↦ isLoopless_iff.mp hD x.1 hx.1
+    (D.arcInduce F).IsLoopless := fun x hx ↦ isLoopless_iff.mp hD x.val hx.1
 
 /-- Arc-induced subdigraphs of an oriented digraph are oriented. -/
 theorem IsOriented.arcInduce {D : Digraph V} (hD : D.IsOriented) (F : Set (V × V)) :
@@ -274,27 +279,27 @@ theorem IsOriented.arcInduce {D : Digraph V} (hD : D.IsOriented) (F : Set (V × 
 theorem not_isIsolatedVertex_arcInduce {D : Digraph V} {F : Set (V × V)}
     (x : D.arcSpanVerts F) : ¬ (D.arcInduce F).IsIsolatedVertex x := by
   intro hx
-  obtain ⟨w, ⟨hadj, hF⟩ | ⟨hadj, hF⟩⟩ := mem_arcSpanVerts_iff.mp x.2
+  obtain ⟨w, ⟨hadj, hF⟩ | ⟨hadj, hF⟩⟩ := mem_arcSpanVerts_iff.mp x.property
   · exact (isIsolatedVertex_iff.mp hx ⟨w, mem_arcSpanVerts_right hadj hF⟩).1 ⟨hadj, hF⟩
   · exact (isIsolatedVertex_iff.mp hx ⟨w, mem_arcSpanVerts_left hadj hF⟩).2 ⟨hadj, hF⟩
 
 /-- Monotone inclusion homomorphism `(D.arcInduce F₁).Hom (D.arcInduce F₂)` along `F₁ ⊆ F₂`. -/
 def arcInduceMonoInclusion {D : Digraph V} {F₁ F₂ : Set (V × V)} (h : F₁ ⊆ F₂) :
     (D.arcInduce F₁).Hom (D.arcInduce F₂) where
-  toFun x := ⟨x.1, arcSpanVerts_mono h x.2⟩
+  toFun x := ⟨x.val, arcSpanVerts_mono h x.property⟩
   map_rel' hadj := ⟨hadj.1, h hadj.2⟩
 
 lemma arcInduceMonoInclusion_def {D : Digraph V} {F₁ F₂ : Set (V × V)} (h : F₁ ⊆ F₂) :
     arcInduceMonoInclusion (D := D) h =
-      ⟨fun x ↦ ⟨x.1, arcSpanVerts_mono h x.2⟩, fun hadj ↦ ⟨hadj.1, h hadj.2⟩⟩ := rfl
+      ⟨fun x ↦ ⟨x.val, arcSpanVerts_mono h x.property⟩, fun hadj ↦ ⟨hadj.1, h hadj.2⟩⟩ := rfl
 
 @[simp, grind =] theorem arcInduceMonoInclusion_coe {D : Digraph V} {F₁ F₂ : Set (V × V)}
-    (h : F₁ ⊆ F₂) (x : D.arcSpanVerts F₁) : (arcInduceMonoInclusion h x : V) = x.1 := rfl
+    (h : F₁ ⊆ F₂) (x : D.arcSpanVerts F₁) : (arcInduceMonoInclusion h x : V) = x.val := rfl
 
 /-- The inclusion map `arcInduceMonoInclusion h` is injective on vertices. -/
 theorem arcInduceMonoInclusion_injective {D : Digraph V} {F₁ F₂ : Set (V × V)} (h : F₁ ⊆ F₂) :
     Injective (arcInduceMonoInclusion (D := D) h) :=
-  fun _ _ heq ↦ Subtype.ext (congrArg (fun z : D.arcSpanVerts F₂ ↦ z.1) heq)
+  fun _ _ heq ↦ Subtype.ext (congrArg (fun z : D.arcSpanVerts F₂ ↦ z.val) heq)
 
 /-- Canonical inclusion homomorphism from `D.arcInduce F` into the ambient digraph `D`. -/
 def arcInduceHom (D : Digraph V) (F : Set (V × V)) : (D.arcInduce F).Hom D where
@@ -305,7 +310,7 @@ lemma arcInduceHom_def (D : Digraph V) (F : Set (V × V)) :
     D.arcInduceHom F = ⟨Subtype.val, fun hadj ↦ hadj.1⟩ := rfl
 
 @[simp, grind =] theorem arcInduceHom_apply (D : Digraph V) (F : Set (V × V))
-    (x : D.arcSpanVerts F) : D.arcInduceHom F x = x.1 := rfl
+    (x : D.arcSpanVerts F) : D.arcInduceHom F x = x.val := rfl
 
 /-- The inclusion homomorphism `D.arcInduceHom F` is injective on vertices. -/
 theorem arcInduceHom_injective (D : Digraph V) (F : Set (V × V)) :
@@ -320,7 +325,7 @@ lemma Copy.arcInduce_def (D : Digraph V) (F : Set (V × V)) :
     Copy.arcInduce D F = ⟨D.arcInduceHom F, D.arcInduceHom_injective F⟩ := rfl
 
 @[simp, grind =] theorem Copy.arcInduce_apply (D : Digraph V) (F : Set (V × V))
-    (x : D.arcSpanVerts F) : Copy.arcInduce D F x = x.1 := rfl
+    (x : D.arcSpanVerts F) : Copy.arcInduce D F x = x.val := rfl
 
 /-- Directed reachability lifts monotonically along `arcInduceMonoInclusion`. -/
 theorem reflTransGen_arcInduce_mono {D : Digraph V} {F₁ F₂ : Set (V × V)} (h : F₁ ⊆ F₂)
@@ -333,7 +338,7 @@ theorem reflTransGen_arcInduce_mono {D : Digraph V} {F₁ F₂ : Set (V × V)} (
 
 /-- Directed reachability in `D.arcInduce F` lifts to directed reachability in `D`. -/
 theorem reflTransGen_of_arcInduce {D : Digraph V} {F : Set (V × V)} {x y : D.arcSpanVerts F}
-    (hxy : ReflTransGen (D.arcInduce F).Adj x y) : ReflTransGen D.Adj x.1 y.1 := by
+    (hxy : ReflTransGen (D.arcInduce F).Adj x y) : ReflTransGen D.Adj x.val y.val := by
   induction hxy with
   | refl => exact .refl
   | tail _ hadj ih => exact ih.tail hadj.1
@@ -347,7 +352,7 @@ theorem edist_arcInduce_mono {D : Digraph V} {F₁ F₂ : Set (V × V)} (h : F�
 /-- Extended directed distance in `D` is bounded above by extended directed distance in
 `D.arcInduce F`. -/
 theorem edist_le_edist_arcInduce (D : Digraph V) (F : Set (V × V)) (x y : D.arcSpanVerts F) :
-    D.edist x.1 y.1 ≤ (D.arcInduce F).edist x y := (D.arcInduceHom F).edist_le x y
+    D.edist x.val y.val ≤ (D.arcInduce F).edist x y := (D.arcInduceHom F).edist_le x y
 
 /-- Digraph isomorphisms commute with `Digraph.arcSpanVerts` under product image of arc sets. -/
 theorem Iso.arcSpanVerts_image {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (F : Set (V × V)) :
@@ -367,25 +372,25 @@ theorem Iso.arcSpanVerts_image {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (F
 `φ : D.Iso E`. -/
 def Iso.arcInduce {D : Digraph V} {E : Digraph W} (φ : D.Iso E) (F : Set (V × V)) :
     (D.arcInduce F).Iso (E.arcInduce (Prod.map φ φ '' F)) where
-  toFun x := ⟨φ x.1, by rw [φ.arcSpanVerts_image F]; exact Set.mem_image_of_mem φ x.2⟩
-  invFun y := ⟨φ.symm y.1, by
-    obtain ⟨u, hu, huy⟩ : y.1 ∈ φ '' D.arcSpanVerts F := φ.arcSpanVerts_image F ▸ y.2
+  toFun x := ⟨φ x.val, by rw [φ.arcSpanVerts_image F]; exact Set.mem_image_of_mem φ x.property⟩
+  invFun y := ⟨φ.symm y.val, by
+    obtain ⟨u, hu, huy⟩ : y.val ∈ φ '' D.arcSpanVerts F := φ.arcSpanVerts_image F ▸ y.property
     rw [← huy, φ.symm_apply_apply]; exact hu⟩
-  left_inv x := Subtype.ext (φ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (φ.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (φ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (φ.apply_symm_apply y.val)
   map_rel_iff' := by
     intro x y
     simp only [Equiv.coe_fn_mk, arcInduce_adj, Set.mem_image, Prod.exists, Prod.map_apply,
       Prod.mk.injEq, φ.injective.eq_iff, φ.map_rel_iff]
     exact ⟨fun ⟨hadj, a, b, hab, ha, hb⟩ ↦ ⟨hadj, ha ▸ hb ▸ hab⟩,
-      fun ⟨hadj, hF⟩ ↦ ⟨hadj, x.1, y.1, hF, rfl, rfl⟩⟩
+      fun ⟨hadj, hF⟩ ↦ ⟨hadj, x.val, y.val, hF, rfl, rfl⟩⟩
 
 @[simp, grind =] theorem Iso.arcInduce_apply_coe {D : Digraph V} {E : Digraph W} (φ : D.Iso E)
-    (F : Set (V × V)) (x : D.arcSpanVerts F) : (φ.arcInduce F x : W) = φ x.1 := rfl
+    (F : Set (V × V)) (x : D.arcSpanVerts F) : (φ.arcInduce F x : W) = φ x.val := rfl
 
 @[simp, grind =] theorem Iso.arcInduce_symm_apply_coe {D : Digraph V} {E : Digraph W} (φ : D.Iso E)
     (F : Set (V × V)) (y : E.arcSpanVerts (Prod.map φ φ '' F)) :
-    ((φ.arcInduce F).symm y : V) = φ.symm y.1 := rfl
+    ((φ.arcInduce F).symm y : V) = φ.symm y.val := rfl
 
 end LoopedSinksAndArcInduce
 
@@ -502,7 +507,7 @@ theorem isAbsorbent_iff_closedInNeighborSet_eq_univ {D : Digraph V} {S : Set V} 
 /-- Every incoming absorbent set of a digraph on a nonempty vertex type is nonempty. -/
 theorem IsAbsorbent.nonempty [Nonempty V] {D : Digraph V} {S : Set V} (h : D.IsAbsorbent S) :
     S.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]; rintro rfl
+  rw [← Set.ne_empty_iff_nonempty]; rintro rfl
   exact not_isEmpty_of_nonempty V (isAbsorbent_empty_iff.mp h)
 
 /-- Incoming absorbency is upward closed under superset inclusion. -/
@@ -769,7 +774,7 @@ theorem IsAbsorbentByPaths.mono_digraph {D₁ D₂ : Digraph V} {S : Set V} (hle
 /-- Every set absorbent by directed paths on a nonempty vertex type is nonempty. -/
 theorem IsAbsorbentByPaths.nonempty [Nonempty V] {D : Digraph V} {S : Set V}
     (h : D.IsAbsorbentByPaths S) : S.Nonempty := by
-  rw [Set.nonempty_iff_ne_empty]; rintro rfl
+  rw [← Set.ne_empty_iff_nonempty]; rintro rfl
   exact not_isEmpty_of_nonempty V (isAbsorbentByPaths_empty_iff.mp h)
 
 /-- Every looped sink of `D` belongs to every set absorbent by directed paths in `D`. -/
@@ -847,13 +852,13 @@ theorem Iso.isPathKernel_image_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E
 directed paths, obtained by selecting one representative vertex from each sink strongly connected
 component of `D`. -/
 theorem exists_isPathKernel [Finite V] (D : Digraph V) : ∃ K : Set V, D.IsPathKernel K := by
-  let rep : {S : D.SCC // S.IsSink} → V := fun S ↦ Classical.choose S.1.carrier_nonempty
-  have hrep_scc : ∀ S : {S : D.SCC // S.IsSink}, D.toSCC (rep S) = S.1 :=
-    fun S ↦ Classical.choose_spec S.1.carrier_nonempty
+  let rep : {S : D.SCC // S.IsSink} → V := fun S ↦ Classical.choose S.val.carrier_nonempty
+  have hrep_scc : ∀ S : {S : D.SCC // S.IsSink}, D.toSCC (rep S) = S.val :=
+    fun S ↦ Classical.choose_spec S.val.carrier_nonempty
   refine ⟨Set.range rep, ?_, isAbsorbentByPaths_iff_forall.mpr fun u ↦ ?_⟩
   · rintro _ ⟨S₁, rfl⟩ _ ⟨S₂, rfl⟩ hne hrt
-    have hle : S₁.1 ≤ S₂.1 := by rw [← hrep_scc S₁, ← hrep_scc S₂, toSCC_le_iff]; exact hrt
-    exact hne (congrArg rep (Subtype.ext (S₁.2.eq_of_le hle).symm))
+    have hle : S₁.val ≤ S₂.val := by rw [← hrep_scc S₁, ← hrep_scc S₂, toSCC_le_iff]; exact hrt
+    exact hne (congrArg rep (Subtype.ext (S₁.property.eq_of_le hle).symm))
   · obtain ⟨S, hS, hle⟩ := D.exists_isSink_le (D.toSCC u)
     refine ⟨rep ⟨S, hS⟩, ⟨⟨S, hS⟩, rfl⟩, toSCC_le_iff.mp ?_⟩
     rw [hrep_scc ⟨S, hS⟩]; exact hle

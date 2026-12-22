@@ -81,6 +81,11 @@ computes exact values for classical group families:
   `QuaternionGroup.maxIrredundantCoverSize_two_pow_sub`.
 - `DihedralGroup.maxIrredundantCoverSize_three`, `QuaternionGroup.maxIrredundantCoverSize_two`,
   `DihedralGroup.maxIrredundantCoverSize_one`.
+
+## References
+
+* Lifang Wang, Lijian An, *Finite groups which have maximal covers*, arXiv:2103.10598 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -299,7 +304,7 @@ theorem ncard_le_ncard_maximalCyclicSubgroups_of_isIrredundantUnrestrictedSubgro
   have : Finite (Subgroup G) := Finite.of_injective _ SetLike.coe_injective
   obtain ⟨hcov, huniq⟩ := isIrredundantUnrestrictedSubgroupCover_iff_exists_unique.mp hC
   have hex : ∀ H : ↥C, ∃ M ∈ maximalCyclicSubgroups G,
-      (∃ g ∈ H.1, (∀ K ∈ C, K ≠ H.1 → g ∉ K) ∧ g ∈ M) ∧ M ≤ H.1 := by
+      (∃ g ∈ H.val, (∀ K ∈ C, K ≠ H.val → g ∉ K) ∧ g ∈ M) ∧ M ≤ H.val := by
     rintro ⟨H, hHC⟩
     obtain ⟨g, hgH, hg⟩ := huniq H hHC
     obtain ⟨z, hzM, hgz⟩ := exists_isMaximalCyclicSubgroup_mem_zpowers g
@@ -316,10 +321,10 @@ theorem ncard_le_ncard_maximalCyclicSubgroups_of_isIrredundantUnrestrictedSubgro
     have hspec₂ := (hex H₂).choose_spec.2
     obtain ⟨g₁, _, hg₁uniq, hg₁M⟩ := hspec₁.1
     have hMeq : (hex H₁).choose = (hex H₂).choose := congrArg Subtype.val hEq
-    have hg₁H₂ : g₁ ∈ H₂.1 := hspec₂.2 (hMeq ▸ hg₁M)
+    have hg₁H₂ : g₁ ∈ H₂.val := hspec₂.2 (hMeq ▸ hg₁M)
     apply Subtype.ext
     by_contra hne
-    exact hg₁uniq H₂.1 H₂.2 (fun h ↦ hne h.symm) hg₁H₂
+    exact hg₁uniq H₂.val H₂.property (fun h ↦ hne h.symm) hg₁H₂
   have hcard : Nat.card ↥C ≤ Nat.card ↥(maximalCyclicSubgroups G) :=
     Nat.card_le_card_of_injective f hfinj
   rwa [Nat.card_coe_set_eq, Nat.card_coe_set_eq] at hcard
@@ -365,12 +370,13 @@ theorem maxIrredundantCoverSize_le_natCard [Finite G] :
   have : Finite (Subgroup G) := Finite.of_injective _ SetLike.coe_injective
   have : Finite ↥(maximalCyclicSubgroups G) := Set.toFinite _
   rw [maxIrredundantCoverSize_eq_ncard_maximalCyclicSubgroups]
-  have hgen : ∀ M : ↥(maximalCyclicSubgroups G), ∃ z : G, Subgroup.zpowers z = M.1 :=
-    fun M ↦ M.1.isCyclic_iff_exists_zpowers_eq.mp (mem_maximalCyclicSubgroups_iff.mp M.2).isCyclic
+  have hgen : ∀ M : ↥(maximalCyclicSubgroups G), ∃ z : G, Subgroup.zpowers z = M.val :=
+    fun M ↦ M.val.isCyclic_iff_exists_zpowers_eq.mp
+        (mem_maximalCyclicSubgroups_iff.mp M.property).isCyclic
   let f : ↥(maximalCyclicSubgroups G) → G := fun M ↦ (hgen M).choose
   have hfinj : Function.Injective f := fun M₁ M₂ hEq ↦ Subtype.ext <| by
-    have h₁ : Subgroup.zpowers (f M₁) = M₁.1 := (hgen M₁).choose_spec
-    have h₂ : Subgroup.zpowers (f M₂) = M₂.1 := (hgen M₂).choose_spec
+    have h₁ : Subgroup.zpowers (f M₁) = M₁.val := (hgen M₁).choose_spec
+    have h₂ : Subgroup.zpowers (f M₂) = M₂.val := (hgen M₂).choose_spec
     rw [← h₁, ← h₂, hEq]
   calc (maximalCyclicSubgroups G).ncard
       = Nat.card ↥(maximalCyclicSubgroups G) := (Nat.card_coe_set_eq _).symm
@@ -383,17 +389,18 @@ theorem maxIrredundantCoverSize_lt_natCard_of_nontrivial [Finite G] [Nontrivial 
   have : Finite (Subgroup G) := Finite.of_injective _ SetLike.coe_injective
   have : Finite ↥(maximalCyclicSubgroups G) := Set.toFinite _
   rw [maxIrredundantCoverSize_eq_ncard_maximalCyclicSubgroups]
-  have hgen : ∀ M : ↥(maximalCyclicSubgroups G), ∃ z : G, Subgroup.zpowers z = M.1 :=
-    fun M ↦ M.1.isCyclic_iff_exists_zpowers_eq.mp (mem_maximalCyclicSubgroups_iff.mp M.2).isCyclic
+  have hgen : ∀ M : ↥(maximalCyclicSubgroups G), ∃ z : G, Subgroup.zpowers z = M.val :=
+    fun M ↦ M.val.isCyclic_iff_exists_zpowers_eq.mp
+        (mem_maximalCyclicSubgroups_iff.mp M.property).isCyclic
   have hne1 : ∀ M : ↥(maximalCyclicSubgroups G), (hgen M).choose ≠ 1 := fun M h1 ↦ by
-    have hbot : M.1 = ⊥ := by
+    have hbot : M.val = ⊥ := by
       rw [← (hgen M).choose_spec, h1, Subgroup.zpowers_one_eq_bot]
-    exact not_isMaximalCyclicSubgroup_bot (hbot ▸ mem_maximalCyclicSubgroups_iff.mp M.2)
+    exact not_isMaximalCyclicSubgroup_bot (hbot ▸ mem_maximalCyclicSubgroups_iff.mp M.property)
   let f : ↥(maximalCyclicSubgroups G) → {g : G // g ≠ 1} :=
     fun M ↦ ⟨(hgen M).choose, hne1 M⟩
   have hfinj : Function.Injective f := fun M₁ M₂ hEq ↦ Subtype.ext <| by
-    have h₁ : Subgroup.zpowers ((f M₁).1) = M₁.1 := (hgen M₁).choose_spec
-    have h₂ : Subgroup.zpowers ((f M₂).1) = M₂.1 := (hgen M₂).choose_spec
+    have h₁ : Subgroup.zpowers ((f M₁).val) = M₁.val := (hgen M₁).choose_spec
+    have h₂ : Subgroup.zpowers ((f M₂).val) = M₂.val := (hgen M₂).choose_spec
     rw [← h₁, ← h₂, congrArg Subtype.val hEq]
   have : Fintype G := Fintype.ofFinite G
   have hcard_lt : Nat.card {g : G // g ≠ 1} < Nat.card G := by
@@ -436,9 +443,9 @@ theorem maxIrredundantCoverSize_subgroup_le [Finite G] (H : Subgroup G) :
   rw [maxIrredundantCoverSize_eq_ncard_maximalCyclicSubgroups,
     maxIrredundantCoverSize_eq_ncard_maximalCyclicSubgroups]
   have hex : ∀ K : ↥(maximalCyclicSubgroups H),
-      ∃ M ∈ maximalCyclicSubgroups G, K.1.map H.subtype ≤ M := fun K ↦
+      ∃ M ∈ maximalCyclicSubgroups G, K.val.map H.subtype ≤ M := fun K ↦
     exists_isMaximalCyclicSubgroup_le
-      (isCyclic_map_subtype (mem_maximalCyclicSubgroups_iff.mp K.2).isCyclic)
+      (isCyclic_map_subtype (mem_maximalCyclicSubgroups_iff.mp K.property).isCyclic)
   let f : ↥(maximalCyclicSubgroups H) → ↥(maximalCyclicSubgroups G) :=
     fun K ↦ ⟨(hex K).choose, (hex K).choose_spec.1⟩
   have hfinj : Function.Injective f := fun K₁ K₂ hEq ↦ Subtype.ext <| by
@@ -446,16 +453,16 @@ theorem maxIrredundantCoverSize_subgroup_le [Finite G] (H : Subgroup G) :
     have hMcyc : IsCyclic ((hex K₂).choose) :=
       (mem_maximalCyclicSubgroups_iff.mp (hex K₂).choose_spec.1).isCyclic
     have hsubcyc : IsCyclic (((hex K₂).choose).subgroupOf H) := isCyclic_subgroupOf hMcyc
-    have hle₁ : K₁.1 ≤ ((hex K₂).choose).subgroupOf H := fun x hx ↦ by
+    have hle₁ : K₁.val ≤ ((hex K₂).choose).subgroupOf H := fun x hx ↦ by
       change (x : G) ∈ (hex K₂).choose
       exact hMeq ▸ (hex K₁).choose_spec.2 ⟨x, hx, rfl⟩
-    have hle₂ : K₂.1 ≤ ((hex K₂).choose).subgroupOf H := fun x hx ↦ by
+    have hle₂ : K₂.val ≤ ((hex K₂).choose).subgroupOf H := fun x hx ↦ by
       change (x : G) ∈ (hex K₂).choose
       exact (hex K₂).choose_spec.2 ⟨x, hx, rfl⟩
-    have h1 : K₁.1 = ((hex K₂).choose).subgroupOf H :=
-      (mem_maximalCyclicSubgroups_iff.mp K₁.2).eq_of_le hsubcyc hle₁
-    have h2 : K₂.1 = ((hex K₂).choose).subgroupOf H :=
-      (mem_maximalCyclicSubgroups_iff.mp K₂.2).eq_of_le hsubcyc hle₂
+    have h1 : K₁.val = ((hex K₂).choose).subgroupOf H :=
+      (mem_maximalCyclicSubgroups_iff.mp K₁.property).eq_of_le hsubcyc hle₁
+    have h2 : K₂.val = ((hex K₂).choose).subgroupOf H :=
+      (mem_maximalCyclicSubgroups_iff.mp K₂.property).eq_of_le hsubcyc hle₂
     exact h1.trans h2.symm
   calc (maximalCyclicSubgroups H).ncard
       = Nat.card ↥(maximalCyclicSubgroups H) := (Nat.card_coe_set_eq _).symm
@@ -478,9 +485,9 @@ theorem maxIrredundantCoverSize_quotient_le [Finite G] (N : Subgroup G) [N.Norma
     maxIrredundantCoverSize_eq_ncard_maximalCyclicSubgroups]
   let q : G →* G ⧸ N := QuotientGroup.mk' N
   have hex : ∀ K : ↥(maximalCyclicSubgroups (G ⧸ N)),
-      ∃ M ∈ maximalCyclicSubgroups G, K.1 ≤ M.map q := fun K ↦ by
-    obtain ⟨k, hk⟩ := K.1.isCyclic_iff_exists_zpowers_eq.mp
-      (mem_maximalCyclicSubgroups_iff.mp K.2).isCyclic
+      ∃ M ∈ maximalCyclicSubgroups G, K.val ≤ M.map q := fun K ↦ by
+    obtain ⟨k, hk⟩ := K.val.isCyclic_iff_exists_zpowers_eq.mp
+      (mem_maximalCyclicSubgroups_iff.mp K.property).isCyclic
     obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective k
     obtain ⟨z, hzM, hxz⟩ := exists_isMaximalCyclicSubgroup_mem_zpowers x
     refine ⟨Subgroup.zpowers z, hzM, ?_⟩
@@ -492,10 +499,10 @@ theorem maxIrredundantCoverSize_quotient_le [Finite G] (N : Subgroup G) [N.Norma
     have hMeq : (hex K₁).choose = (hex K₂).choose := congrArg Subtype.val hEq
     have hMcyc : IsCyclic (((hex K₂).choose).map q) :=
       isCyclic_map_hom q (mem_maximalCyclicSubgroups_iff.mp (hex K₂).choose_spec.1).isCyclic
-    have h1 : K₁.1 = ((hex K₂).choose).map q :=
-      (mem_maximalCyclicSubgroups_iff.mp K₁.2).eq_of_le hMcyc (hMeq ▸ (hex K₁).choose_spec.2)
-    have h2 : K₂.1 = ((hex K₂).choose).map q :=
-      (mem_maximalCyclicSubgroups_iff.mp K₂.2).eq_of_le hMcyc (hex K₂).choose_spec.2
+    have h1 : K₁.val = ((hex K₂).choose).map q :=
+      (mem_maximalCyclicSubgroups_iff.mp K₁.property).eq_of_le hMcyc (hMeq ▸ (hex K₁).choose_spec.2)
+    have h2 : K₂.val = ((hex K₂).choose).map q :=
+      (mem_maximalCyclicSubgroups_iff.mp K₂.property).eq_of_le hMcyc (hex K₂).choose_spec.2
     exact h1.trans h2.symm
   calc (maximalCyclicSubgroups (G ⧸ N)).ncard
       = Nat.card ↥(maximalCyclicSubgroups (G ⧸ N)) := (Nat.card_coe_set_eq _).symm
@@ -589,20 +596,20 @@ theorem maxIrredundantCoverSize_quotient_maximalCyclicCore [Finite G] :
       (mem_maximalCyclicSubgroups_iff.mp hM).eq_of_le (Subgroup.isCyclic_zpowers z) hMM'
     exact le_antisymm hMK (hMeq ▸ hKM')
   let f : ↥(maximalCyclicSubgroups G) → ↥(maximalCyclicSubgroups (G ⧸ N)) :=
-    fun M ↦ ⟨M.1.map q, hmap_max M.1 M.2⟩
+    fun M ↦ ⟨M.val.map q, hmap_max M.val M.property⟩
   have hfbij : Function.Bijective f := by
     refine ⟨fun M₁ M₂ hEq ↦ Subtype.ext ?_, fun K ↦ ?_⟩
-    · exact eq_of_map_mk'_eq_of_core_le (maximalCyclicCore_le_of_mem M₁.2)
-        (maximalCyclicCore_le_of_mem M₂.2) (congrArg Subtype.val hEq)
-    · obtain ⟨k, hk⟩ := K.1.isCyclic_iff_exists_zpowers_eq.mp
-        (mem_maximalCyclicSubgroups_iff.mp K.2).isCyclic
+    · exact eq_of_map_mk'_eq_of_core_le (maximalCyclicCore_le_of_mem M₁.property)
+        (maximalCyclicCore_le_of_mem M₂.property) (congrArg Subtype.val hEq)
+    · obtain ⟨k, hk⟩ := K.val.isCyclic_iff_exists_zpowers_eq.mp
+        (mem_maximalCyclicSubgroups_iff.mp K.property).isCyclic
       obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective k
       obtain ⟨z, hzM, hxz⟩ := exists_isMaximalCyclicSubgroup_mem_zpowers x
-      have hKM : K.1 ≤ (Subgroup.zpowers z).map q := by
+      have hKM : K.val ≤ (Subgroup.zpowers z).map q := by
         rw [← hk, Subgroup.zpowers_le]
         exact ⟨x, hxz, rfl⟩
       refine ⟨⟨Subgroup.zpowers z, hzM⟩, Subtype.ext ?_⟩
-      exact ((mem_maximalCyclicSubgroups_iff.mp K.2).eq_of_le
+      exact ((mem_maximalCyclicSubgroups_iff.mp K.property).eq_of_le
         (isCyclic_map_hom q (Subgroup.isCyclic_zpowers z)) hKM).symm
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact (Nat.card_congr (Equiv.ofBijective f hfbij)).symm
@@ -707,7 +714,7 @@ private def zmodProdGen (p k : ℕ) :
     ZModProdIdx p k → Multiplicative (ZMod p) × Multiplicative (ZMod (p ^ k))
   | .inl i => (Multiplicative.ofAdd (i : ZMod p), Multiplicative.ofAdd 1)
   | .inr (.inl (j, a)) =>
-      (Multiplicative.ofAdd a.1, Multiplicative.ofAdd ((p ^ (j.1 + 1) : ℕ) : ZMod (p ^ k)))
+      (Multiplicative.ofAdd a.val, Multiplicative.ofAdd ((p ^ (j.val + 1) : ℕ) : ZMod (p ^ k)))
   | .inr (.inr ()) => (Multiplicative.ofAdd 1, 1)
 
 private lemma zmodProdGen_isMaximalCyclic {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k)
@@ -715,34 +722,34 @@ private lemma zmodProdGen_isMaximalCyclic {p k : ℕ} (hp : p.Prime) (hk : 1 ≤
   have : NeZero p := ⟨hp.ne_zero⟩
   have : Fact p.Prime := ⟨hp⟩
   rcases t with i | ⟨j, a⟩ | ⟨⟩
-  · by_cases hi : i.1 = 0
+  · by_cases hi : i.val = 0
     · have hi0 : (i : ZMod p) = 0 := by simp [hi]
       simp only [zmodProdGen, hi0, ofAdd_zero]
       exact isMaximalCyclicSubgroup_zpowers_one_ofAdd_one hp hk
     · refine isMaximalCyclicSubgroup_zpowers_of_fst_ne_one hp hk fun h1 ↦ hi ?_
-      have h0 : ((i.1 : ℕ) : ZMod p) = 0 := Multiplicative.ofAdd.injective h1
+      have h0 : ((i.val : ℕ) : ZMod p) = 0 := Multiplicative.ofAdd.injective h1
       rw [ZMod.natCast_eq_zero_iff] at h0
-      exact Nat.eq_zero_of_dvd_of_lt h0 i.2
+      exact Nat.eq_zero_of_dvd_of_lt h0 i.isLt
   · refine isMaximalCyclicSubgroup_zpowers_of_fst_ne_one hp hk fun h1 ↦ ?_
-    exact a.2 (Multiplicative.ofAdd.injective h1)
+    exact a.property (Multiplicative.ofAdd.injective h1)
   · refine isMaximalCyclicSubgroup_zpowers_of_fst_ne_one hp hk fun h1 ↦ ?_
     exact one_ne_zero (Multiplicative.ofAdd.injective h1)
 
 private lemma zmodProdGen_orderOf_mid {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k)
     (j : Fin (k - 1)) (a : {a : ZMod p // a ≠ 0}) :
-    orderOf (zmodProdGen p k (.inr (.inl (j, a)))) = p ^ (k - (j.1 + 1)) := by
+    orderOf (zmodProdGen p k (.inr (.inl (j, a)))) = p ^ (k - (j.val + 1)) := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
-  have hj_lt : j.1 + 1 < k := by omega
-  have h1le : 1 ≤ k - (j.1 + 1) := by omega
+  have hj_lt : j.val + 1 < k := by omega
+  have h1le : 1 ≤ k - (j.val + 1) := by omega
   have hpow2 : (zmodProdGen p k (.inr (.inl (j, a)))).2 =
-      (Multiplicative.ofAdd (1 : ZMod (p ^ k))) ^ (p ^ (j.1 + 1)) := by
-    change Multiplicative.ofAdd ((p ^ (j.1 + 1) : ℕ) : ZMod (p ^ k)) =
-      Multiplicative.ofAdd ((p ^ (j.1 + 1) : ℕ) • (1 : ZMod (p ^ k)))
+      (Multiplicative.ofAdd (1 : ZMod (p ^ k))) ^ (p ^ (j.val + 1)) := by
+    change Multiplicative.ofAdd ((p ^ (j.val + 1) : ℕ) : ZMod (p ^ k)) =
+      Multiplicative.ofAdd ((p ^ (j.val + 1) : ℕ) • (1 : ZMod (p ^ k)))
     rw [nsmul_eq_mul, mul_one]
-  rw [zmodProdGen, Prod.orderOf_mk, orderOf_ofAdd_ne_zero_prime hp a.2,
-    show Multiplicative.ofAdd ((p ^ (j.1 + 1) : ℕ) : ZMod (p ^ k)) =
-      (Multiplicative.ofAdd (1 : ZMod (p ^ k))) ^ (p ^ (j.1 + 1)) from hpow2,
+  rw [zmodProdGen, Prod.orderOf_mk, orderOf_ofAdd_ne_zero_prime hp a.property,
+    show Multiplicative.ofAdd ((p ^ (j.val + 1) : ℕ) : ZMod (p ^ k)) =
+      (Multiplicative.ofAdd (1 : ZMod (p ^ k))) ^ (p ^ (j.val + 1)) from hpow2,
     orderOf_pow, orderOf_ofAdd_one_zmod,
     Nat.gcd_eq_right (Nat.pow_dvd_pow p hj_lt.le),
     Nat.pow_div hj_lt.le hp.pos]
@@ -762,7 +769,7 @@ private lemma zmodProd_phi_injective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
       π (Multiplicative.toAdd x.2) = 0 := by
     intro j a x hx
     obtain ⟨m, rfl⟩ := mem_powers_iff_mem_zpowers.mpr hx
-    change π ((m : ℕ) • ((p ^ (j.1 + 1) : ℕ) : ZMod (p ^ k))) = 0
+    change π ((m : ℕ) • ((p ^ (j.val + 1) : ℕ) : ZMod (p ^ k))) = 0
     rw [nsmul_eq_mul, ← Nat.cast_mul, map_natCast, mul_comm, pow_succ', mul_assoc, Nat.cast_mul,
       ZMod.natCast_self, zero_mul]
   have hnot_snd_one_inl : ∀ i : Fin p, (zmodProdGen p k (.inl i)).2 ≠ 1 := by
@@ -774,10 +781,10 @@ private lemma zmodProd_phi_injective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
     omega
   have hnot_snd_one_mid : ∀ j a, (zmodProdGen p k (.inr (.inl (j, a)))).2 ≠ 1 := by
     intro j a h1
-    have h0 : ((p ^ (j.1 + 1) : ℕ) : ZMod (p ^ k)) = 0 := Multiplicative.ofAdd.injective h1
-    have hdvd : p ^ k ∣ p ^ (j.1 + 1) := (ZMod.natCast_eq_zero_iff _ _).mp h0
-    have hle : p ^ k ≤ p ^ (j.1 + 1) := Nat.le_of_dvd (pow_pos hp.pos _) hdvd
-    have hlt : p ^ (j.1 + 1) < p ^ k := Nat.pow_lt_pow_right hp.one_lt (by omega)
+    have h0 : ((p ^ (j.val + 1) : ℕ) : ZMod (p ^ k)) = 0 := Multiplicative.ofAdd.injective h1
+    have hdvd : p ^ k ∣ p ^ (j.val + 1) := (ZMod.natCast_eq_zero_iff _ _).mp h0
+    have hle : p ^ k ≤ p ^ (j.val + 1) := Nat.le_of_dvd (pow_pos hp.pos _) hdvd
+    have hlt : p ^ (j.val + 1) < p ^ k := Nat.pow_lt_pow_right hp.one_lt (by omega)
     omega
   have hnot_pi_zero_inl :
       ∀ i : Fin p, π (Multiplicative.toAdd (zmodProdGen p k (.inl i)).2) ≠ 0 := by
@@ -803,7 +810,7 @@ private lemma zmodProd_phi_injective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
       simpa [π, map_one] using this
     rw [hmp, one_mul] at hm1
     have hval := congrArg ZMod.val hm1
-    rw [ZMod.val_natCast_of_lt i₂.2, ZMod.val_natCast_of_lt i₁.2] at hval
+    rw [ZMod.val_natCast_of_lt i₂.isLt, ZMod.val_natCast_of_lt i₁.isLt] at hval
     exact congrArg Sum.inl (Fin.ext hval.symm)
   · exfalso
     have hmem : zmodProdGen p k (.inl i₁) ∈
@@ -832,7 +839,7 @@ private lemma zmodProd_phi_injective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
         Nat.card ↥S) hEq
     rw [Nat.card_zpowers, Nat.card_zpowers, zmodProdGen_orderOf_mid hp hk,
       zmodProdGen_orderOf_mid hp hk] at hcard
-    have hexp : k - (j₁.1 + 1) = k - (j₂.1 + 1) := Nat.pow_right_injective hp.two_le hcard
+    have hexp : k - (j₁.val + 1) = k - (j₂.val + 1) := Nat.pow_right_injective hp.two_le hcard
     have hj_eq : j₁ = j₂ := Fin.ext (by omega)
     subst hj_eq
     have hmem : zmodProdGen p k (.inr (.inl (j₁, a₁))) ∈
@@ -841,25 +848,25 @@ private lemma zmodProd_phi_injective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
         Subgroup.zpowers (zmodProdGen p k (.inr (.inl (j₁, a₂)))) at hEq
       rw [← hEq]; exact Subgroup.mem_zpowers _
     obtain ⟨m, hm⟩ := mem_powers_iff_mem_zpowers.mpr hmem
-    have hm1 : ((m : ℕ) : ZMod p) * a₂.1 = a₁.1 := by
+    have hm1 : ((m : ℕ) : ZMod p) * a₂.val = a₁.val := by
       have := congrArg (Multiplicative.toAdd ∘ Prod.fst) hm
       simpa [zmodProdGen, nsmul_eq_mul] using this
-    have hm2 : ((m : ℕ) : ZMod (p ^ k)) * ((p ^ (j₁.1 + 1) : ℕ) : ZMod (p ^ k)) =
-        ((p ^ (j₁.1 + 1) : ℕ) : ZMod (p ^ k)) := by
+    have hm2 : ((m : ℕ) : ZMod (p ^ k)) * ((p ^ (j₁.val + 1) : ℕ) : ZMod (p ^ k)) =
+        ((p ^ (j₁.val + 1) : ℕ) : ZMod (p ^ k)) := by
       have := congrArg (Multiplicative.toAdd ∘ Prod.snd) hm
       simpa [zmodProdGen, nsmul_eq_mul] using this
     have hm0 : m ≠ 0 := by
       rintro rfl
       rw [Nat.cast_zero, zero_mul] at hm1
-      exact a₁.2 hm1.symm
-    have hsub : (((m - 1) * p ^ (j₁.1 + 1) : ℕ) : ZMod (p ^ k)) = 0 := by
+      exact a₁.property hm1.symm
+    have hsub : (((m - 1) * p ^ (j₁.val + 1) : ℕ) : ZMod (p ^ k)) = 0 := by
       rw [Nat.cast_mul, Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hm0), Nat.cast_one, sub_mul,
         one_mul, hm2, sub_self]
-    have hdvd : p ^ k ∣ (m - 1) * p ^ (j₁.1 + 1) := (ZMod.natCast_eq_zero_iff _ _).mp hsub
-    have hpow_eq : p ^ k = p ^ (k - (j₁.1 + 1)) * p ^ (j₁.1 + 1) := by
+    have hdvd : p ^ k ∣ (m - 1) * p ^ (j₁.val + 1) := (ZMod.natCast_eq_zero_iff _ _).mp hsub
+    have hpow_eq : p ^ k = p ^ (k - (j₁.val + 1)) * p ^ (j₁.val + 1) := by
       rw [← pow_add, Nat.sub_add_cancel (by omega)]
     rw [hpow_eq] at hdvd
-    have hdvd' : p ^ (k - (j₁.1 + 1)) ∣ m - 1 :=
+    have hdvd' : p ^ (k - (j₁.val + 1)) ∣ m - 1 :=
       (Nat.mul_dvd_mul_iff_right (pow_pos hp.pos _)).mp hdvd
     have hpdvd : p ∣ m - 1 := dvd_trans (dvd_pow_self p (by omega)) hdvd'
     have hmp : ((m : ℕ) : ZMod p) = 1 := by
@@ -893,17 +900,17 @@ private lemma zmodProd_phi_injective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k) :
 
 private lemma zmodProd_phi_surjective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k)
     (M : ↥(maximalCyclicSubgroups (Multiplicative (ZMod p) × Multiplicative (ZMod (p ^ k))))) :
-    ∃ t : ZModProdIdx p k, Subgroup.zpowers (zmodProdGen p k t) = M.1 := by
+    ∃ t : ZModProdIdx p k, Subgroup.zpowers (zmodProdGen p k t) = M.val := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
-  have hM : IsMaximalCyclicSubgroup M.1 := mem_maximalCyclicSubgroups_iff.mp M.2
-  obtain ⟨g, hg⟩ := M.1.isCyclic_iff_exists_zpowers_eq.mp hM.isCyclic
+  have hM : IsMaximalCyclicSubgroup M.val := mem_maximalCyclicSubgroups_iff.mp M.property
+  obtain ⟨g, hg⟩ := M.val.isCyclic_iff_exists_zpowers_eq.mp hM.isCyclic
   rcases g with ⟨a, b⟩
   let a' : ZMod p := Multiplicative.toAdd a
   let b' : ZMod (p ^ k) := Multiplicative.toAdd b
   by_cases ha : a' = 0
   · have ha1 : a = 1 := Multiplicative.toAdd.injective ha
-    have hle : M.1 ≤ Subgroup.zpowers (zmodProdGen p k (.inl 0)) := by
+    have hle : M.val ≤ Subgroup.zpowers (zmodProdGen p k (.inl 0)) := by
       rw [← hg, Subgroup.zpowers_le, ha1]
       rw [Subgroup.mem_zpowers_iff]
       refine ⟨(b'.val : ℤ), ?_⟩
@@ -914,7 +921,7 @@ private lemma zmodProd_phi_surjective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k)
     exact ⟨.inl 0, (hM.eq_of_le (Subgroup.isCyclic_zpowers _) hle).symm⟩
   · by_cases hb : b' = 0
     · have hb1 : b = 1 := Multiplicative.toAdd.injective hb
-      have hle : M.1 ≤ Subgroup.zpowers (zmodProdGen p k (.inr (.inr ()))) := by
+      have hle : M.val ≤ Subgroup.zpowers (zmodProdGen p k (.inr (.inr ()))) := by
         rw [← hg, Subgroup.zpowers_le, hb1]
         rw [Subgroup.mem_zpowers_iff]
         refine ⟨(a'.val : ℤ), ?_⟩
@@ -993,7 +1000,7 @@ private lemma zmodProd_phi_surjective {p k : ℕ} (hp : p.Prime) (hk : 1 ≤ k)
           exact hpa
       have hord_dvd : orderOf (a, b) ∣ p ^ k :=
         orderOf_dvd_of_pow_eq_one (zmod_prod_pow_eq_one hk (a, b))
-      have hpow_eq : Subgroup.zpowers ((a, b) ^ r) = M.1 := by
+      have hpow_eq : Subgroup.zpowers ((a, b) ^ r) = M.val := by
         rw [← hg]
         exact zpowers_pow_eq_self_of_coprime (hcop_rk.coprime_dvd_right hord_dvd)
       rcases eq_or_lt_of_le (Nat.zero_le j) with hj0 | hj_pos
@@ -1105,24 +1112,24 @@ theorem maxIrredundantCoverSize_eq {n : ℕ} (hn : 2 ≤ n) :
       · rfl
       · exfalso
         have hmem : sr i₂ ∈ TauCeti.dihedralRotations n := by
-          have hsub : (f none).1 = (f (some i₂)).1 := congrArg Subtype.val hEq
-          rw [show (f none).1 = TauCeti.dihedralRotations n from rfl,
-            show (f (some i₂)).1 = Subgroup.zpowers (sr i₂) from rfl] at hsub
+          have hsub : (f none).val = (f (some i₂)).val := congrArg Subtype.val hEq
+          rw [show (f none).val = TauCeti.dihedralRotations n from rfl,
+            show (f (some i₂)).val = Subgroup.zpowers (sr i₂) from rfl] at hsub
           rw [hsub]
           exact Subgroup.mem_zpowers (sr i₂)
         exact TauCeti.sr_notMem_dihedralRotations i₂ hmem
       · exfalso
         have hmem : sr i₁ ∈ TauCeti.dihedralRotations n := by
-          have hsub : (f (some i₁)).1 = (f none).1 := congrArg Subtype.val hEq
-          rw [show (f none).1 = TauCeti.dihedralRotations n from rfl,
-            show (f (some i₁)).1 = Subgroup.zpowers (sr i₁) from rfl] at hsub
+          have hsub : (f (some i₁)).val = (f none).val := congrArg Subtype.val hEq
+          rw [show (f none).val = TauCeti.dihedralRotations n from rfl,
+            show (f (some i₁)).val = Subgroup.zpowers (sr i₁) from rfl] at hsub
           rw [← hsub]
           exact Subgroup.mem_zpowers (sr i₁)
         exact TauCeti.sr_notMem_dihedralRotations i₁ hmem
       · have hmem : sr i₁ ∈ Subgroup.zpowers (sr i₂) := by
-          have hsub : (f (some i₁)).1 = (f (some i₂)).1 := congrArg Subtype.val hEq
-          rw [show (f (some i₁)).1 = Subgroup.zpowers (sr i₁) from rfl,
-            show (f (some i₂)).1 = Subgroup.zpowers (sr i₂) from rfl] at hsub
+          have hsub : (f (some i₁)).val = (f (some i₂)).val := congrArg Subtype.val hEq
+          rw [show (f (some i₁)).val = Subgroup.zpowers (sr i₁) from rfl,
+            show (f (some i₂)).val = Subgroup.zpowers (sr i₂) from rfl] at hsub
           rw [← hsub]
           exact Subgroup.mem_zpowers (sr i₁)
         rcases TauCeti.mem_zpowers_dihedralSr_iff.mp hmem with h1 | hsr
@@ -1244,25 +1251,25 @@ theorem maxIrredundantCoverSize_eq {n : ℕ} (hn : 2 ≤ n) :
       · rfl
       · exfalso
         have hmem : xa (i₂.val : ZMod (2 * n)) ∈ TauCeti.quaternionRotations n := by
-          have hsub : (f none).1 = (f (some i₂)).1 := congrArg Subtype.val hEq
-          rw [show (f none).1 = TauCeti.quaternionRotations n from rfl,
-            show (f (some i₂)).1 = Subgroup.zpowers (xa (i₂.val : ZMod (2 * n))) from rfl] at hsub
+          have hsub : (f none).val = (f (some i₂)).val := congrArg Subtype.val hEq
+          rw [show (f none).val = TauCeti.quaternionRotations n from rfl,
+            show (f (some i₂)).val = Subgroup.zpowers (xa (i₂.val : ZMod (2 * n))) from rfl] at hsub
           rw [hsub]
           exact Subgroup.mem_zpowers _
         exact TauCeti.xa_notMem_quaternionRotations _ hmem
       · exfalso
         have hmem : xa (i₁.val : ZMod (2 * n)) ∈ TauCeti.quaternionRotations n := by
-          have hsub : (f (some i₁)).1 = (f none).1 := congrArg Subtype.val hEq
-          rw [show (f none).1 = TauCeti.quaternionRotations n from rfl,
-            show (f (some i₁)).1 = Subgroup.zpowers (xa (i₁.val : ZMod (2 * n))) from rfl] at hsub
+          have hsub : (f (some i₁)).val = (f none).val := congrArg Subtype.val hEq
+          rw [show (f none).val = TauCeti.quaternionRotations n from rfl,
+            show (f (some i₁)).val = Subgroup.zpowers (xa (i₁.val : ZMod (2 * n))) from rfl] at hsub
           rw [← hsub]
           exact Subgroup.mem_zpowers _
         exact TauCeti.xa_notMem_quaternionRotations _ hmem
       · have hmem : xa (i₁.val : ZMod (2 * n)) ∈
             Subgroup.zpowers (xa (i₂.val : ZMod (2 * n))) := by
-          have hsub : (f (some i₁)).1 = (f (some i₂)).1 := congrArg Subtype.val hEq
-          rw [show (f (some i₁)).1 = Subgroup.zpowers (xa (i₁.val : ZMod (2 * n))) from rfl,
-            show (f (some i₂)).1 = Subgroup.zpowers (xa (i₂.val : ZMod (2 * n))) from rfl] at hsub
+          have hsub : (f (some i₁)).val = (f (some i₂)).val := congrArg Subtype.val hEq
+          rw [show (f (some i₁)).val = Subgroup.zpowers (xa (i₁.val : ZMod (2 * n))) from rfl,
+            show (f (some i₂)).val = Subgroup.zpowers (xa (i₂.val : ZMod (2 * n))) from rfl] at hsub
           rw [← hsub]
           exact Subgroup.mem_zpowers _
         rcases (xa_mem_zpowers_xa_iff hn _ _).mp hmem with heq | heq

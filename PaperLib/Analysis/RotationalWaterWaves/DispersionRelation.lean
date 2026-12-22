@@ -315,7 +315,7 @@ theorem capillaryGravityFreqSq_nonneg
   have hnonneg : ∀ {x : ℝ}, 0 ≤ x → 0 ≤ capillaryGravityFreqSq g d σ x := by
     intro x hx
     rw [capillaryGravityFreqSq_apply]
-    have ht : 0 ≤ Real.tanh (x * d) := Real.tanh_nonneg (mul_nonneg hx hd)
+    have ht : 0 ≤ Real.tanh (x * d) := Real.tanh_nonneg_iff.mpr (mul_nonneg hx hd)
     positivity
   rcases le_total 0 k with hk | hk
   · exact hnonneg hk
@@ -672,7 +672,7 @@ theorem mul_abs_mul_tanh_le_capillaryGravityPhaseSpeedSq
     σ * |k| * Real.tanh (|k| * d) ≤ capillaryGravityPhaseSpeedSq g d σ k := by
   have hka : 0 < |k| := abs_pos.mpr hk
   rw [← capillaryGravityPhaseSpeedSq_abs, capillaryGravityPhaseSpeedSq_of_ne_zero hka.ne']
-  have ht : 0 ≤ Real.tanh (|k| * d) := Real.tanh_nonneg (mul_nonneg hka.le hd)
+  have ht : 0 ≤ Real.tanh (|k| * d) := Real.tanh_nonneg_iff.mpr (mul_nonneg hka.le hd)
   have hgrav : 0 ≤ g * (Real.tanh (|k| * d) / |k|) := mul_nonneg hg (div_nonneg ht hka.le)
   have hcap : σ * |k| ^ 2 * (Real.tanh (|k| * d) / |k|) = σ * |k| * Real.tanh (|k| * d) := by
     have hkne : |k| ≠ 0 := hka.ne'

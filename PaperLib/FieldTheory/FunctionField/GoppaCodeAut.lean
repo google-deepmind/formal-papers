@@ -44,32 +44,38 @@ rigidity theorem for rational algebraic-geometry codes on `RatFunc k` (Stichteno
   affine Reed–Solomon specialization.
 
 -
-  (`\label{sec:ff-goppa-code-aut}`):
-  - `\label{def:ff-code-perm-subgroup}`: `LinearCode.permutationGroupEquivPerm`,
+:
+  - `LinearCode.permutationGroupEquivPerm`,
     `LinearCode.coe_permutationGroupEquivPerm_symm`,
     `LinearCode.permutationGroupEquivPerm_apply_fun`, `LinearCode.codePermSubgroup`,
     `LinearCode.codePermSubgroup_def`, `LinearCode.mem_codePermSubgroup_iff`,
     `LinearCode.mem_codePermSubgroup_iff_forall`, `LinearCode.mem_codePermSubgroup_of_forall_mem`,
     `LinearCode.permutationAutEquivPerm`, `LinearCode.coe_permutationAutEquivPerm_apply`,
     `LinearCode.coe_permutationAutEquivPerm_symm`, `LinearCode.permutationAutEquivPerm_apply_fun`.
-  - `\label{prop:ff-trivial-code-aut}`: `LinearCode.permutationAut_bot`,
+  - `LinearCode.permutationAut_bot`,
     `LinearCode.permutationAut_top`, `LinearCode.permutationAut_span_const`,
     `LinearCode.permutationAutBotEquivPerm`, `LinearCode.permutationAutTopEquivPerm`,
     `LinearCode.permutationAutSpanConstEquivPerm`, `LinearCode.codePermSubgroup_euclideanDual`.
-  - `\label{def:ff-goppa-aut-stabilizer}`: `TauCeti.Place.evalAtRational_congr`,
+  - `TauCeti.Place.evalAtRational_congr`,
     `TauCeti.Place.evalAtRational_smul`, `TauCeti.Divisor.autStabilizer`,
     `TauCeti.Divisor.autStabilizer_def`, `TauCeti.Divisor.mem_autStabilizer_iff`,
     `TauCeti.Divisor.goppaCodeAutHom`, `TauCeti.Divisor.goppaCodeAutHom_apply_eval`,
     `TauCeti.Divisor.goppaCodeAutHom_apply_place`.
-  - `\label{prop:ff-goppa-code-aut-injective}`: `TauCeti.Divisor.goppaCodeAutHom_injective`
+  - `TauCeti.Divisor.goppaCodeAutHom_injective`
     (H. Stichtenoth, *Algebraic Function Fields and Codes*, 2nd ed., Springer, 2009,
     Proposition 8.2.3).
-  - `\label{thm:ff-stichtenoth-rational-code}`: `TauCeti.Divisor.goppaEvalCode_comp_symm`,
+  - `TauCeti.Divisor.goppaEvalCode_comp_symm`,
     `TauCeti.Divisor.exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq`,
     `TauCeti.Divisor.exists_affine_of_ratFunc_goppaEvalCode_eq`,
     `TauCeti.Divisor.exists_affine_of_ratFuncReedSolomonCode_eq`
     (H. Stichtenoth, *On automorphisms of geometric Goppa codes*, J. Algebra 130 (1990), 113–121,
     Lemma 3.5).
+
+## References
+
+* Xubin Hu, Liming Ma, *The automorphism groups of a maximal function field with the second
+  largest genus and its algebraic geometry codes*, arXiv:2511.21292 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +111,7 @@ private lemma permToPermutationGroup_bijective [Nontrivial R] :
       intro heq
       exact hne (by rw [← Equiv.apply_symm_apply e₂ (e₁ i), heq])
     exact one_ne_zero (h0 ▸ heval)
-  · obtain ⟨e, he⟩ := TauCeti.mem_permutationGroup.mp f.2
+  · obtain ⟨e, he⟩ := TauCeti.mem_permutationGroup.mp f.property
     exact ⟨e, Subtype.ext he⟩
 
 /-- Canonical group isomorphism between `TauCeti.permutationGroup R ι` and `Equiv.Perm ι` over
@@ -131,7 +137,7 @@ theorem coe_permutationGroupEquivPerm_symm [Nontrivial R] (e : Equiv.Perm ι) :
 theorem permutationGroupEquivPerm_apply_fun [Nontrivial R] (f : TauCeti.permutationGroup R ι)
     (x : ι → R) (j : ι) :
     (f : (ι → R) ≃ₗ[R] (ι → R)) x j = x ((permutationGroupEquivPerm R ι f).symm j) := by
-  obtain ⟨e, he⟩ := TauCeti.mem_permutationGroup.mp f.2
+  obtain ⟨e, he⟩ := TauCeti.mem_permutationGroup.mp f.property
   have hsymm : f = (permutationGroupEquivPerm R ι).symm e :=
     Subtype.ext (by rw [coe_permutationGroupEquivPerm_symm, he])
   rw [hsymm, MulEquiv.apply_symm_apply, coe_permutationGroupEquivPerm_symm]; rfl
@@ -164,7 +170,8 @@ theorem mem_codePermSubgroup_iff_forall (C : Submodule R (ι → R)) (e : Equiv.
         (LinearEquiv.funCongrLeft R R e.symm : (ι → R) →ₗ[R] (ι → R)) = C :=
       Submodule.comap_map_eq_of_injective (LinearEquiv.injective _) C
     rw [← h', h, Submodule.mem_comap]; exact hx
-  · ext y; simp only [Submodule.mem_map, LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply]
+  · ext y; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.funCongrLeft_apply]
     refine ⟨fun ⟨x, hx, heq⟩ ↦ heq ▸ (h x).mpr hx, fun hy ↦ ⟨y ∘ e, ?_, by ext i; simp⟩⟩
     exact (h (y ∘ e)).mp (by simpa [Function.comp_def] using hy)
 
@@ -189,32 +196,36 @@ theorem mem_codePermSubgroup_of_forall_mem [Finite ι] (C : Submodule R (ι → 
 nontrivial semiring `R`. -/
 noncomputable def permutationAutEquivPerm [Nontrivial R] (C : Submodule R (ι → R)) :
     TauCeti.permutationAut C ≃* codePermSubgroup C where
-  toFun f := ⟨permutationGroupEquivPerm R ι ⟨f.1, (TauCeti.mem_permutationAut.mp f.2).1⟩, by
+  toFun f := ⟨permutationGroupEquivPerm R ι ⟨f.val,
+      (TauCeti.mem_permutationAut.mp f.property).1⟩, by
     rw [mem_codePermSubgroup_iff]
     have hcoe : (LinearEquiv.funCongrLeft R R
-        (permutationGroupEquivPerm R ι ⟨f.1, (TauCeti.mem_permutationAut.mp f.2).1⟩).symm :
-        (ι → R) →ₗ[R] (ι → R)) = (f.1 : (ι → R) →ₗ[R] (ι → R)) := by
+        (permutationGroupEquivPerm R ι ⟨f.val, (TauCeti.mem_permutationAut.mp f.property).1⟩).symm :
+        (ι → R) →ₗ[R] (ι → R)) = (f.val : (ι → R) →ₗ[R] (ι → R)) := by
       ext x i
       exact
-        (permutationGroupEquivPerm_apply_fun ⟨f.1, (TauCeti.mem_permutationAut.mp f.2).1⟩ x i).symm
-    rw [hcoe]; exact (TauCeti.mem_permutationAut.mp f.2).2⟩
-  invFun e := ⟨((permutationGroupEquivPerm R ι).symm e.1).1,
-    TauCeti.mem_permutationAut.mpr ⟨((permutationGroupEquivPerm R ι).symm e.1).2, by
-      rw [coe_permutationGroupEquivPerm_symm]; exact (mem_codePermSubgroup_iff C e.1).mp e.2⟩⟩
+        (permutationGroupEquivPerm_apply_fun ⟨f.val,
+            (TauCeti.mem_permutationAut.mp f.property).1⟩ x i).symm
+    rw [hcoe]; exact (TauCeti.mem_permutationAut.mp f.property).2⟩
+  invFun e := ⟨((permutationGroupEquivPerm R ι).symm e.val).val,
+    TauCeti.mem_permutationAut.mpr ⟨((permutationGroupEquivPerm R ι).symm e.val).property, by
+      rw [coe_permutationGroupEquivPerm_symm]; exact
+          (mem_codePermSubgroup_iff C e.val).mp e.property⟩⟩
   left_inv f := Subtype.ext <|
     congrArg (fun g : TauCeti.permutationGroup R ι ↦ (g : (ι → R) ≃ₗ[R] (ι → R)))
       ((permutationGroupEquivPerm R ι).symm_apply_apply
-        ⟨f.1, (TauCeti.mem_permutationAut.mp f.2).1⟩)
-  right_inv e := Subtype.ext <| (permutationGroupEquivPerm R ι).apply_symm_apply e.1
+        ⟨f.val, (TauCeti.mem_permutationAut.mp f.property).1⟩)
+  right_inv e := Subtype.ext <| (permutationGroupEquivPerm R ι).apply_symm_apply e.val
   map_mul' f g := Subtype.ext <| (permutationGroupEquivPerm R ι).map_mul
-    ⟨f.1, (TauCeti.mem_permutationAut.mp f.2).1⟩ ⟨g.1, (TauCeti.mem_permutationAut.mp g.2).1⟩
+    ⟨f.val, (TauCeti.mem_permutationAut.mp f.property).1⟩ ⟨g.val,
+        (TauCeti.mem_permutationAut.mp g.property).1⟩
 
 /-- Underlying permutation of `permutationAutEquivPerm C f` in `Equiv.Perm ι`. -/
 @[simp]
 theorem coe_permutationAutEquivPerm_apply [Nontrivial R] (C : Submodule R (ι → R))
     (f : TauCeti.permutationAut C) :
     ((permutationAutEquivPerm C f : codePermSubgroup C) : Equiv.Perm ι) =
-      permutationGroupEquivPerm R ι ⟨f.1, (TauCeti.mem_permutationAut.mp f.2).1⟩ := by rfl
+      permutationGroupEquivPerm R ι ⟨f.val, (TauCeti.mem_permutationAut.mp f.property).1⟩ := by rfl
 
 /-- Inverse of `permutationAutEquivPerm` acts via `LinearEquiv.funCongrLeft R R (e : Perm ι).symm`.
 -/
@@ -224,17 +235,17 @@ theorem coe_permutationAutEquivPerm_symm [Nontrivial R] (C : Submodule R (ι →
     (((permutationAutEquivPerm C).symm e : TauCeti.permutationAut C) : (ι → R) ≃ₗ[R] (ι → R)) =
       LinearEquiv.funCongrLeft R R (e : Equiv.Perm ι).symm := by
   have h : (permutationAutEquivPerm C).symm e =
-      ⟨((permutationGroupEquivPerm R ι).symm e.1).1,
-        TauCeti.mem_permutationAut.mpr ⟨((permutationGroupEquivPerm R ι).symm e.1).2, by
+      ⟨((permutationGroupEquivPerm R ι).symm e.val).val,
+        TauCeti.mem_permutationAut.mpr ⟨((permutationGroupEquivPerm R ι).symm e.val).property, by
           rw [coe_permutationGroupEquivPerm_symm]
-          exact (mem_codePermSubgroup_iff C e.1).mp e.2⟩⟩ := rfl
+          exact (mem_codePermSubgroup_iff C e.val).mp e.property⟩⟩ := rfl
   rw [h, coe_permutationGroupEquivPerm_symm]
 
 /-- Coordinatewise action of `f : TauCeti.permutationAut C` via `permutationAutEquivPerm C f`. -/
 theorem permutationAutEquivPerm_apply_fun [Nontrivial R] (C : Submodule R (ι → R))
     (f : TauCeti.permutationAut C) (x : ι → R) (j : ι) :
     (f : (ι → R) ≃ₗ[R] (ι → R)) x j = x ((permutationAutEquivPerm C f : Equiv.Perm ι).symm j) :=
-  permutationGroupEquivPerm_apply_fun ⟨f.1, (TauCeti.mem_permutationAut.mp f.2).1⟩ x j
+  permutationGroupEquivPerm_apply_fun ⟨f.val, (TauCeti.mem_permutationAut.mp f.property).1⟩ x j
 
 end PermutationEquiv
 
@@ -350,7 +361,7 @@ private lemma exists_smul_eq_of_smul_goppaEvalDivisor {P : ι → Place k F}
       _ = (goppaEvalDivisor P).coeff (σ⁻¹ • (σ • P i)) := WeilDivisor.coeff_smul _ _ _
       _ = (goppaEvalDivisor P).coeff (P i) := by rw [inv_smul_smul]
   have hpos : 1 ≤ (goppaEvalDivisor P).coeff (P i) := by
-    rw [goppaEvalDivisor_def, WeilDivisor.coeff, Finsupp.finsetSum_apply,
+    rw [goppaEvalDivisor_def, WeilDivisor.coeff, sum_apply,
       ← WeilDivisor.coeff_ofPoint_self (P i)]
     exact Finset.single_le_sum (f := fun j : ι ↦ (WeilDivisor.ofPoint (P j)).coeff (P i))
       (fun j _ ↦ WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg (P j)) (P i))
@@ -393,32 +404,34 @@ private noncomputable def goppaCodeAutPermHom {P : ι → Place k F} (hPinj : Fu
     (hP : ∀ i, (P i).degree = 1) {G : Divisor k F} (hG : ∀ i, G.coeff (P i) = 0) :
     autStabilizer (goppaEvalDivisor P) G →*
       LinearCode.codePermSubgroup (goppaEvalCode hP hG) where
-  toFun σ := ⟨permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ.2).1, by
+  toFun σ := ⟨permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ.property).1, by
     refine LinearCode.mem_codePermSubgroup_of_forall_mem _ _ fun v hv ↦ ?_
     obtain ⟨f, rfl⟩ := (mem_goppaEvalCode_iff).mp hv
-    have hσD := (mem_autStabilizer_iff.mp σ.2).1
-    have hσG := (mem_autStabilizer_iff.mp σ.2).2
-    refine (mem_goppaEvalCode_iff).mpr ⟨⟨σ.1.symm f.1,
-      mem_riemannRochSpace_symm_of_smul_eq hσG f.2⟩, funext fun i ↦ ?_⟩
+    have hσD := (mem_autStabilizer_iff.mp σ.property).1
+    have hσG := (mem_autStabilizer_iff.mp σ.property).2
+    refine (mem_goppaEvalCode_iff).mpr ⟨⟨σ.val.symm f.val,
+      mem_riemannRochSpace_symm_of_smul_eq hσG f.property⟩, funext fun i ↦ ?_⟩
     rw [goppaEvalLinearMap_apply, Function.comp_apply, goppaEvalLinearMap_apply]
     have hPi := (apply_permOfSmulGoppaEvalDivisor hPinj hσD i).symm
-    have hz : σ.1.symm f.1 ∈ (P i).integers :=
-      mem_integers_of_mem_riemannRochSpace (hG i) (mem_riemannRochSpace_symm_of_smul_eq hσG f.2)
-    have hσz : σ.1 (σ.1.symm f.1) ∈ (σ.1 • P i).integers := by
-      rw [σ.1.apply_symm_apply, hPi]; exact mem_integers_of_mem_riemannRochSpace (hG _) f.2
-    rw [← Place.evalAtRational_smul σ.1 (hP i) (by rw [hPi]; exact hP _) hz hσz]
-    have hmem' : σ.1 (σ.1.symm f.1) ∈ (P (permOfSmulGoppaEvalDivisor hPinj hσD i)).integers := by
-      rw [σ.1.apply_symm_apply]; exact mem_integers_of_mem_riemannRochSpace (hG _) f.2
+    have hz : σ.val.symm f.val ∈ (P i).integers :=
+      mem_integers_of_mem_riemannRochSpace (hG i)
+          (mem_riemannRochSpace_symm_of_smul_eq hσG f.property)
+    have hσz : σ.val (σ.val.symm f.val) ∈ (σ.val • P i).integers := by
+      rw [σ.val.apply_symm_apply, hPi]; exact mem_integers_of_mem_riemannRochSpace (hG _) f.property
+    rw [← Place.evalAtRational_smul σ.val (hP i) (by rw [hPi]; exact hP _) hz hσz]
+    have hmem' : σ.val (σ.val.symm f.val) ∈ (P
+        (permOfSmulGoppaEvalDivisor hPinj hσD i)).integers := by
+      rw [σ.val.apply_symm_apply]; exact mem_integers_of_mem_riemannRochSpace (hG _) f.property
     exact (Place.evalAtRational_congr hPi (by rw [hPi]; exact hP _) (hP _) hσz hmem').trans
       (congrArg ((P (permOfSmulGoppaEvalDivisor hPinj hσD i)).evalAtRational (hP _))
-        (Subtype.ext (σ.1.apply_symm_apply f.1)))⟩
+        (Subtype.ext (σ.val.apply_symm_apply f.val)))⟩
   map_one' := Subtype.ext <| Equiv.ext fun i ↦ hPinj <| by
     simpa using apply_permOfSmulGoppaEvalDivisor hPinj (one_smul _ _) i
   map_mul' σ₁ σ₂ := Subtype.ext <| Equiv.ext fun i ↦ hPinj <| by
-    rw [apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp (σ₁ * σ₂).2).1,
+    rw [apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp (σ₁ * σ₂).property).1,
       Subgroup.coe_mul, mul_smul,
-      ← apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ₂.2).1,
-      ← apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ₁.2).1]; rfl
+      ← apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ₂.property).1,
+      ← apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ₁.property).1]; rfl
 
 /-- Canonical group homomorphism from the divisor stabilizer `Aut_{D_P, G}(F / k)` into the
 coordinate-permutation automorphism group `TauCeti.permutationAut (goppaEvalCode hP hG)`. -/
@@ -434,18 +447,18 @@ theorem goppaCodeAutHom_apply_place {P : ι → Place k F} (hPinj : Function.Inj
     (hP : ∀ i, (P i).degree = 1) {G : Divisor k F} (hG : ∀ i, G.coeff (P i) = 0)
     (σ : autStabilizer (goppaEvalDivisor P) G) (i : ι) :
     P ((LinearCode.permutationAutEquivPerm (goppaEvalCode hP hG)
-        (goppaCodeAutHom hPinj hP hG σ) : Equiv.Perm ι) i) = σ.1 • P i := by
+        (goppaCodeAutHom hPinj hP hG σ) : Equiv.Perm ι) i) = σ.val • P i := by
   rw [goppaCodeAutHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply]
-  exact apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ.2).1 i
+  exact apply_permOfSmulGoppaEvalDivisor hPinj (mem_autStabilizer_iff.mp σ.property).1 i
 
 /-- On evaluated codewords `ev_{P, G}(f)`, `goppaCodeAutHom` acts via `f ↦ σ f`. -/
 theorem goppaCodeAutHom_apply_eval {P : ι → Place k F} (hPinj : Function.Injective P)
     (hP : ∀ i, (P i).degree = 1) {G : Divisor k F} (hG : ∀ i, G.coeff (P i) = 0)
     (σ : autStabilizer (goppaEvalDivisor P) G) (f : riemannRochSpace G) :
     (goppaCodeAutHom hPinj hP hG σ : (ι → k) ≃ₗ[k] (ι → k)) (goppaEvalLinearMap hP hG f) =
-      goppaEvalLinearMap hP hG ⟨σ.1 f.1, by
-        have hmem := (mem_riemannRochSpace_smul_iff σ.1 G).mpr f.2
-        rwa [(mem_autStabilizer_iff.mp σ.2).2] at hmem⟩ := by
+      goppaEvalLinearMap hP hG ⟨σ.val f.val, by
+        have hmem := (mem_riemannRochSpace_smul_iff σ.val G).mpr f.property
+        rwa [(mem_autStabilizer_iff.mp σ.property).2] at hmem⟩ := by
   ext i
   rw [goppaCodeAutHom, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   have hcoe : ((((LinearCode.permutationAutEquivPerm (goppaEvalCode hP hG)).symm
@@ -455,19 +468,20 @@ theorem goppaCodeAutHom_apply_eval {P : ι → Place k F} (hPinj : Function.Inje
       goppaEvalLinearMap hP hG f ((goppaCodeAutPermHom hPinj hP hG σ : Equiv.Perm ι).symm i) := by
     rw [LinearCode.coe_permutationAutEquivPerm_symm]; rfl
   rw [hcoe, goppaEvalLinearMap_apply, goppaEvalLinearMap_apply]
-  have hσD := (mem_autStabilizer_iff.mp σ.2).1
+  have hσD := (mem_autStabilizer_iff.mp σ.property).1
   have hevalPerm : (goppaCodeAutPermHom hPinj hP hG σ : Equiv.Perm ι) =
       permOfSmulGoppaEvalDivisor hPinj hσD := rfl
   rw [hevalPerm]
   set e := permOfSmulGoppaEvalDivisor hPinj hσD
-  have hPi : σ.1 • P (e.symm i) = P i := by
+  have hPi : σ.val • P (e.symm i) = P i := by
     rw [← apply_permOfSmulGoppaEvalDivisor hPinj hσD (e.symm i), Equiv.apply_symm_apply]
-  have hz : f.1 ∈ (P (e.symm i)).integers := mem_integers_of_mem_riemannRochSpace (hG _) f.2
-  have hσz : σ.1 f.1 ∈ (σ.1 • P (e.symm i)).integers := by
+  have hz : f.val ∈ (P (e.symm i)).integers :=
+      mem_integers_of_mem_riemannRochSpace (hG _) f.property
+  have hσz : σ.val f.val ∈ (σ.val • P (e.symm i)).integers := by
     rw [hPi]; exact mem_integers_of_mem_riemannRochSpace (hG i) (by
-      have hmem := (mem_riemannRochSpace_smul_iff σ.1 G).mpr f.2
-      rwa [(mem_autStabilizer_iff.mp σ.2).2] at hmem)
-  rw [← Place.evalAtRational_smul σ.1 (hP (e.symm i)) (by rw [hPi]; exact hP i) hz hσz]
+      have hmem := (mem_riemannRochSpace_smul_iff σ.val G).mpr f.property
+      rwa [(mem_autStabilizer_iff.mp σ.property).2] at hmem)
+  rw [← Place.evalAtRational_smul σ.val (hP (e.symm i)) (by rw [hPi]; exact hP i) hz hσz]
   exact Place.evalAtRational_congr hPi (by rw [hPi]; exact hP i) (hP i) hσz _
 
 /-- **Injectivity of `goppaCodeAutHom`** (Stichtenoth, *Algebraic Function Fields and Codes*,
@@ -499,7 +513,7 @@ theorem goppaEvalCode_comp_symm {k F ι : Type*} [Field k] [Field F] [Algebra k 
       (goppaEvalCode hP hG).map
         (LinearEquiv.funCongrLeft k k e.symm : (ι → k) →ₗ[k] (ι → k)) := by
   ext c
-  simp only [mem_goppaEvalCode_iff, Submodule.mem_map, LinearEquiv.coe_coe]
+  simp only [mem_goppaEvalCode_iff, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
   refine ⟨fun ⟨f, hf⟩ ↦ ⟨goppaEvalLinearMap hP hG f, ⟨f, rfl⟩, ?_⟩,
     fun ⟨_, ⟨f, rfl⟩, hc⟩ ↦ ⟨f, ?_⟩⟩
   · ext i
@@ -516,48 +530,48 @@ section RationalCodes
 private lemma mem_goppaEvalCode_sub_ofPoint_iff {k F ι : Type*} [Field k] [Field F] [Algebra k F]
     {Q : ι → Place k F} (hQ : ∀ i, (Q i).degree = 1)
     {D : Divisor k F} (hD : ∀ i, D.coeff (Q i) = 0) (i₀ : ι)
-    (hD₀ : ∀ j : {i : ι // i ≠ i₀}, (D - WeilDivisor.ofPoint (Q i₀)).coeff (Q j.1) = 0)
+    (hD₀ : ∀ j : {i : ι // i ≠ i₀}, (D - WeilDivisor.ofPoint (Q i₀)).coeff (Q j.val) = 0)
     (c₀ : {i : ι // i ≠ i₀} → k) :
-    c₀ ∈ goppaEvalCode (fun j : {i : ι // i ≠ i₀} ↦ hQ j.1) hD₀ ↔
-      ∃ c ∈ goppaEvalCode hQ hD, c i₀ = 0 ∧ ∀ j : {i : ι // i ≠ i₀}, c j.1 = c₀ j := by
+    c₀ ∈ goppaEvalCode (fun j : {i : ι // i ≠ i₀} ↦ hQ j.val) hD₀ ↔
+      ∃ c ∈ goppaEvalCode hQ hD, c i₀ = 0 ∧ ∀ j : {i : ι // i ≠ i₀}, c j.val = c₀ j := by
   let D₀ := D - WeilDivisor.ofPoint (Q i₀)
   constructor
   · intro hc₀; obtain ⟨f, rfl⟩ := (mem_goppaEvalCode_iff).mp hc₀
-    have hfD := riemannRochSpace_mono (sub_le_self D (WeilDivisor.ofPoint_nonneg _)) f.2
-    refine ⟨goppaEvalLinearMap hQ hD ⟨f.1, hfD⟩, (mem_goppaEvalCode_iff).mpr ⟨⟨f.1, hfD⟩, rfl⟩,
+    have hfD := riemannRochSpace_mono (sub_le_self D (WeilDivisor.ofPoint_nonneg _)) f.property
+    refine ⟨goppaEvalLinearMap hQ hD ⟨f.val, hfD⟩, (mem_goppaEvalCode_iff).mpr ⟨⟨f.val, hfD⟩, rfl⟩,
       ?_, fun j ↦ by simp only [goppaEvalLinearMap_apply]⟩
     rw [goppaEvalLinearMap_apply, (Q i₀).evalAtRational_eq_zero_iff_valuation_lt_one (hQ i₀)]
-    have hv := mem_riemannRochSpace_iff.mp f.2 (Q i₀)
+    have hv := mem_riemannRochSpace_iff.mp f.property (Q i₀)
     rw [show D₀.coeff (Q i₀) = -1 by simp [D₀, WeilDivisor.coeff_sub, hD i₀]] at hv
     exact hv.trans_lt (WithZero.exp_lt_exp.mpr (by omega))
   · rintro ⟨c, hc, hci₀, hcj⟩; obtain ⟨f, rfl⟩ := (mem_goppaEvalCode_iff).mp hc
     rw [goppaEvalLinearMap_apply] at hci₀
-    have hfD₀ : f.1 ∈ riemannRochSpace D₀ := mem_riemannRochSpace_iff.mpr fun R ↦ by
+    have hfD₀ : f.val ∈ riemannRochSpace D₀ := mem_riemannRochSpace_iff.mpr fun R ↦ by
       rcases eq_or_ne R (Q i₀) with rfl | hR
       · have hlt := ((Q i₀).evalAtRational_eq_zero_iff_valuation_lt_one (hQ i₀) _).mp hci₀
         rw [show D₀.coeff (Q i₀) = -1 by simp [D₀, WeilDivisor.coeff_sub, hD i₀]]
-        rcases eq_or_ne f.1 0 with hf0 | hf0
+        rcases eq_or_ne f.val 0 with hf0 | hf0
         · simp [hf0]
         · have := ((Q i₀).valuation_lt_one_iff_ord_pos hf0).mp hlt
           rw [(Q i₀).valuation_eq_exp_neg_ord hf0, WithZero.exp_le_exp]; omega
       · rw [show D₀.coeff R = D.coeff R by simp [D₀, WeilDivisor.coeff_sub, hR]]
-        exact mem_riemannRochSpace_iff.mp f.2 R
-    exact (mem_goppaEvalCode_iff).mpr ⟨⟨f.1, hfD₀⟩, funext fun j ↦ by
+        exact mem_riemannRochSpace_iff.mp f.property R
+    exact (mem_goppaEvalCode_iff).mpr ⟨⟨f.val, hfD₀⟩, funext fun j ↦ by
       rw [goppaEvalLinearMap_apply, ← hcj j, goppaEvalLinearMap_apply]⟩
 
 private lemma exists_ofPoint_add_eq_and_ord_eq_neg {k : Type*} [Field k]
     {E : Divisor k (RatFunc k)} (hEdeg : Divisor.degree E = 1)
-    {f₀ f₁ : riemannRochSpace E} (hf₀ : f₀.1 ≠ 0) (hf₁ : f₁.1 ≠ 0)
-    (hli : ∀ c : k, f₁.1 ≠ algebraMap k (RatFunc k) c * f₀.1) :
+    {f₀ f₁ : riemannRochSpace E} (hf₀ : f₀.val ≠ 0) (hf₁ : f₁.val ≠ 0)
+    (hli : ∀ c : k, f₁.val ≠ algebraMap k (RatFunc k) c * f₀.val) :
     ∃ Q₀ Q₁ : Place k (RatFunc k), Q₀.degree = 1 ∧ Q₁.degree = 1 ∧ Q₀ ≠ Q₁ ∧
-      Divisor.principal (IsFunctionField.ratFunc k) (Units.mk0 f₀.1 hf₀) + E =
+      Divisor.principal (IsFunctionField.ratFunc k) (Units.mk0 f₀.val hf₀) + E =
         WeilDivisor.ofPoint Q₀ ∧
-      Divisor.principal (IsFunctionField.ratFunc k) (Units.mk0 f₁.1 hf₁) + E =
+      Divisor.principal (IsFunctionField.ratFunc k) (Units.mk0 f₁.val hf₁) + E =
         WeilDivisor.ofPoint Q₁ := by
   have hF := IsFunctionField.ratFunc k
-  let u₀ := Units.mk0 f₀.1 hf₀; let u₁ := Units.mk0 f₁.1 hf₁
-  have hnn₀ : 0 ≤ Divisor.principal hF u₀ + E := (mem_riemannRochSpace_units_iff hF).mp f₀.2
-  have hnn₁ : 0 ≤ Divisor.principal hF u₁ + E := (mem_riemannRochSpace_units_iff hF).mp f₁.2
+  let u₀ := Units.mk0 f₀.val hf₀; let u₁ := Units.mk0 f₁.val hf₁
+  have hnn₀ : 0 ≤ Divisor.principal hF u₀ + E := (mem_riemannRochSpace_units_iff hF).mp f₀.property
+  have hnn₁ : 0 ≤ Divisor.principal hF u₁ + E := (mem_riemannRochSpace_units_iff hF).mp f₁.property
   obtain ⟨Q₀, hQ₀deg, hQ₀⟩ := Divisor.exists_eq_ofPoint_of_degree_eq_one hF hnn₀
     (by rw [Divisor.degree_add, Divisor.degree_principal, zero_add, hEdeg])
   obtain ⟨Q₁, hQ₁deg, hQ₁⟩ := Divisor.exists_eq_ofPoint_of_degree_eq_one hF hnn₁
@@ -566,7 +580,8 @@ private lemma exists_ofPoint_add_eq_and_ord_eq_neg {k : Type*} [Field k]
   subst heq
   obtain ⟨c, hc⟩ := (Divisor.principal_eq_zero_iff hF isIntegrallyClosedIn_ratFunc (u₁ / u₀)).mp
     (by rw [Divisor.principal_div, eq_sub_of_add_eq hQ₀, eq_sub_of_add_eq hQ₁, sub_self])
-  exact hli c (by rw [show f₁.1 = (u₁ : RatFunc k) from rfl, show f₀.1 = (u₀ : RatFunc k) from rfl,
+  exact hli c (by rw [show f₁.val = (u₁ : RatFunc k) from rfl, show f₀.val =
+      (u₀ : RatFunc k) from rfl,
     hc, Units.val_div_eq_div_val, div_mul_cancel₀ _ (Units.ne_zero u₀)])
 
 private lemma adjoin_div_eq_top_of_principal_sub {k : Type*} [Field k]
@@ -590,22 +605,24 @@ private lemma adjoin_div_eq_top_of_principal_sub {k : Type*} [Field k]
 
 private lemma valuation_div_sub_lt_one_of_eval {k : Type*} [Field k]
     {P : Place k (RatFunc k)} (hP : P.degree = 1) {E : Divisor k (RatFunc k)}
-    (hEP : E.coeff P = 0) (f₀ f₁ : riemannRochSpace E) (hf₀ : f₀.1 ≠ 0) (hord0 : P.ord f₀.1 = 0)
-    (c : k) (hc : c = P.evalAtRational hP ⟨f₁.1, mem_integers_of_mem_riemannRochSpace hEP f₁.2⟩ /
-      P.evalAtRational hP ⟨f₀.1, mem_integers_of_mem_riemannRochSpace hEP f₀.2⟩)
-    (hne : P.evalAtRational hP ⟨f₀.1, mem_integers_of_mem_riemannRochSpace hEP f₀.2⟩ ≠ 0) :
-    P.valuation (f₁.1 / f₀.1 - algebraMap k (RatFunc k) c) < 1 := by
-  have hf₀val : P.valuation f₀.1 = 1 := by
+    (hEP : E.coeff P = 0) (f₀ f₁ : riemannRochSpace E) (hf₀ : f₀.val ≠ 0) (hord0 : P.ord f₀.val = 0)
+    (c : k) (hc : c =
+        P.evalAtRational hP ⟨f₁.val, mem_integers_of_mem_riemannRochSpace hEP f₁.property⟩ /
+      P.evalAtRational hP ⟨f₀.val, mem_integers_of_mem_riemannRochSpace hEP f₀.property⟩)
+    (hne : P.evalAtRational hP ⟨f₀.val, mem_integers_of_mem_riemannRochSpace hEP f₀.property⟩ ≠ 0) :
+    P.valuation (f₁.val / f₀.val - algebraMap k (RatFunc k) c) < 1 := by
+  have hf₀val : P.valuation f₀.val = 1 := by
     rw [P.valuation_eq_exp_neg_ord hf₀, hord0, neg_zero, WithZero.exp_zero]
-  have hdiff : P.valuation (f₁.1 - algebraMap k (RatFunc k) c * f₀.1) < 1 := by
-    have hres : P.evalAtRational hP (⟨f₁.1, mem_integers_of_mem_riemannRochSpace hEP f₁.2⟩ -
-        c • ⟨f₀.1, mem_integers_of_mem_riemannRochSpace hEP f₀.2⟩) = 0 := by
+  have hdiff : P.valuation (f₁.val - algebraMap k (RatFunc k) c * f₀.val) < 1 := by
+    have hres : P.evalAtRational hP
+        (⟨f₁.val, mem_integers_of_mem_riemannRochSpace hEP f₁.property⟩ -
+        c • ⟨f₀.val, mem_integers_of_mem_riemannRochSpace hEP f₀.property⟩) = 0 := by
       simp only [map_sub, AlgHom.map_smul_of_tower, smul_eq_mul, hc, div_mul_cancel₀ _ hne,
         sub_self]
     rw [P.evalAtRational_eq_zero_iff_valuation_lt_one hP] at hres
     simpa [Algebra.smul_def] using hres
-  rw [show f₁.1 / f₀.1 - algebraMap k (RatFunc k) c =
-      (f₁.1 - algebraMap k (RatFunc k) c * f₀.1) / f₀.1 by field_simp [hf₀],
+  rw [show f₁.val / f₀.val - algebraMap k (RatFunc k) c =
+      (f₁.val - algebraMap k (RatFunc k) c * f₀.val) / f₀.val by field_simp [hf₀],
     map_div₀, hf₀val, div_one]
   exact hdiff
 
@@ -634,17 +651,17 @@ private lemma exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq_one {k ι : Ty
     rw [← Divisor.dim_def, Divisor.dim_ratFunc, hEdeg]; rfl
   let b : Module.Basis (Fin 2) k (riemannRochSpace E) := Module.finBasisOfFinrankEq k _ hdimE
   let f₀ := b 0; let f₁ := b 1; let g₀ := Φ f₀; let g₁ := Φ f₁
-  have hf₀ : f₀.1 ≠ 0 := fun h ↦ b.ne_zero 0 (Subtype.ext h)
-  have hf₁ : f₁.1 ≠ 0 := fun h ↦ b.ne_zero 1 (Subtype.ext h)
-  have hg₀ : g₀.1 ≠ 0 :=
+  have hf₀ : f₀.val ≠ 0 := fun h ↦ b.ne_zero 0 (Subtype.ext h)
+  have hf₁ : f₁.val ≠ 0 := fun h ↦ b.ne_zero 1 (Subtype.ext h)
+  have hg₀ : g₀.val ≠ 0 :=
     fun h ↦ b.ne_zero 0 (Φ.injective ((Subtype.ext h).trans (map_zero Φ).symm))
-  have hg₁ : g₁.1 ≠ 0 :=
+  have hg₁ : g₁.val ≠ 0 :=
     fun h ↦ b.ne_zero 1 (Φ.injective ((Subtype.ext h).trans (map_zero Φ).symm))
-  have hli_f : ∀ c : k, f₁.1 ≠ algebraMap k (RatFunc k) c * f₀.1 := fun c hc ↦ by
+  have hli_f : ∀ c : k, f₁.val ≠ algebraMap k (RatFunc k) c * f₀.val := fun c hc ↦ by
     have hrel : ∑ j : Fin 2, (![c, -1] j) • b j = 0 := by
       rw [Fin.sum_univ_two]; exact Subtype.ext (by simp [f₀, f₁, hc, Algebra.smul_def])
     simpa using (Fintype.linearIndependent_iff.mp b.linearIndependent ![c, -1] hrel) 1
-  have hli_g : ∀ c : k, g₁.1 ≠ algebraMap k (RatFunc k) c * g₀.1 := fun c hc ↦ by
+  have hli_g : ∀ c : k, g₁.val ≠ algebraMap k (RatFunc k) c * g₀.val := fun c hc ↦ by
     have hrel : ∑ j : Fin 2, (![c, -1] j) • b j = 0 := Φ.injective <| by
       rw [map_sum, Fin.sum_univ_two]
       exact Subtype.ext (by simp [g₀, g₁, f₀, f₁, hc, Algebra.smul_def])
@@ -653,10 +670,10 @@ private lemma exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq_one {k ι : Ty
     exists_ofPoint_add_eq_and_ord_eq_neg hEdeg hf₀ hf₁ hli_f
   obtain ⟨Q₀', Q₁', hQ₀'deg, -, hQ'ne, hQ₀', hQ₁'⟩ :=
     exists_ofPoint_add_eq_and_ord_eq_neg hE'deg hg₀ hg₁ hli_g
-  let u₀ := Units.mk0 f₀.1 hf₀; let u₁ := Units.mk0 f₁.1 hf₁
-  let v₀ := Units.mk0 g₀.1 hg₀; let v₁ := Units.mk0 g₁.1 hg₁
-  have hu_val : ((u₁ / u₀ : (RatFunc k)ˣ) : RatFunc k) = f₁.1 / f₀.1 := by simp [u₀, u₁]
-  have hv_val : ((v₁ / v₀ : (RatFunc k)ˣ) : RatFunc k) = g₁.1 / g₀.1 := by simp [v₀, v₁]
+  let u₀ := Units.mk0 f₀.val hf₀; let u₁ := Units.mk0 f₁.val hf₁
+  let v₀ := Units.mk0 g₀.val hg₀; let v₁ := Units.mk0 g₁.val hg₁
+  have hu_val : ((u₁ / u₀ : (RatFunc k)ˣ) : RatFunc k) = f₁.val / f₀.val := by simp [u₀, u₁]
+  have hv_val : ((v₁ / v₀ : (RatFunc k)ˣ) : RatFunc k) = g₁.val / g₀.val := by simp [v₀, v₁]
   have hu_princ : Divisor.principal hF (u₁ / u₀) =
       WeilDivisor.ofPoint Q₁ - WeilDivisor.ofPoint Q₀ := by
     have h0 : Divisor.principal hF u₀ = WeilDivisor.ofPoint Q₀ - E := eq_sub_of_add_eq hQ₀
@@ -672,8 +689,8 @@ private lemma exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq_one {k ι : Ty
   let e₁ := RatFunc.algEquivOfAdjoinEqTop hψ_top
   let e₂ := RatFunc.algEquivOfAdjoinEqTop hψ'_top
   let σ : RatFunc k ≃ₐ[k] RatFunc k := e₁.symm.trans e₂
-  have hσ_psi : σ (f₁.1 / f₀.1) = g₁.1 / g₀.1 := by
-    change e₂ (e₁.symm (f₁.1 / f₀.1)) = g₁.1 / g₀.1
+  have hσ_psi : σ (f₁.val / f₀.val) = g₁.val / g₀.val := by
+    change e₂ (e₁.symm (f₁.val / f₀.val)) = g₁.val / g₀.val
     rw [← (RatFunc.algEquivOfAdjoinEqTop_X hψ_top).trans hu_val, e₁.symm_apply_apply,
       (RatFunc.algEquivOfAdjoinEqTop_X hψ'_top).trans hv_val]
   have hσQ₀ : σ • Q₀ = Q₀' := by
@@ -693,10 +710,10 @@ private lemma exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq_one {k ι : Ty
       WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg Q₁') _
     rw [WeilDivisor.coeff_ofPoint_of_ne hneQ] at hcoeff; omega
   refine ⟨σ, fun i ↦ ?_⟩
-  have hord_f₀ : (P i).ord f₀.1 = (WeilDivisor.ofPoint Q₀).coeff (P i) := by
+  have hord_f₀ : (P i).ord f₀.val = (WeilDivisor.ofPoint Q₀).coeff (P i) := by
     have h := congrArg (fun D : Divisor k (RatFunc k) ↦ D.coeff (P i)) hQ₀
     rwa [WeilDivisor.coeff_add, Divisor.coeff_principal, hE i, add_zero] at h
-  have hord_g₀ : (P' i).ord g₀.1 = (WeilDivisor.ofPoint Q₀').coeff (P' i) := by
+  have hord_g₀ : (P' i).ord g₀.val = (WeilDivisor.ofPoint Q₀').coeff (P' i) := by
     have h := congrArg (fun D : Divisor k (RatFunc k) ↦ D.coeff (P' i)) hQ₀'
     rwa [WeilDivisor.coeff_add, Divisor.coeff_principal, hE' i, add_zero] at h
   by_cases hiQ₀ : P i = Q₀
@@ -734,24 +751,24 @@ private lemma exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq_one {k ι : Ty
       (by rw [← goppaEvalLinearMap_apply (hP := hP') (hG := hE'),
         ← goppaEvalLinearMap_apply (hP := hP') (hG := hE'), hΦ f₁ i, hΦ f₀ i])
       (by rw [← goppaEvalLinearMap_apply]; exact hev_ne')
-    have hne_g : g₁.1 / g₀.1 - algebraMap k (RatFunc k) c ≠ 0 := fun h0 ↦
+    have hne_g : g₁.val / g₀.val - algebraMap k (RatFunc k) c ≠ 0 := fun h0 ↦
       hli_g c (by rw [← sub_eq_zero.mp h0, div_mul_cancel₀ _ hg₀])
     have hord_g_pos := ((P' i).valuation_lt_one_iff_ord_pos hne_g).mp hval_g
-    have hord_σ_pos : 0 < (σ • P i).ord (g₁.1 / g₀.1 - algebraMap k (RatFunc k) c) := by
-      have heq : g₁.1 / g₀.1 - algebraMap k (RatFunc k) c =
-          σ (f₁.1 / f₀.1 - algebraMap k (RatFunc k) c) := by rw [map_sub, hσ_psi, σ.commutes]
+    have hord_σ_pos : 0 < (σ • P i).ord (g₁.val / g₀.val - algebraMap k (RatFunc k) c) := by
+      have heq : g₁.val / g₀.val - algebraMap k (RatFunc k) c =
+          σ (f₁.val / f₀.val - algebraMap k (RatFunc k) c) := by rw [map_sub, hσ_psi, σ.commutes]
       rw [heq, Place.ord_smul_apply]
-      have hne_f : f₁.1 / f₀.1 - algebraMap k (RatFunc k) c ≠ 0 := fun h0 ↦
+      have hne_f : f₁.val / f₀.val - algebraMap k (RatFunc k) c ≠ 0 := fun h0 ↦
         hne_g (by rw [heq, h0, map_zero])
       exact ((P i).valuation_lt_one_iff_ord_pos hne_f).mp hval_f
-    let w := Units.mk0 (g₁.1 / g₀.1 - algebraMap k (RatFunc k) c) hne_g
+    let w := Units.mk0 (g₁.val / g₀.val - algebraMap k (RatFunc k) c) hne_g
     have hwQ₀' : Q₀'.ord (w : RatFunc k) = -1 := by
-      have hordQ₀' : Q₀'.ord (g₁.1 / g₀.1) = -1 := by
+      have hordQ₀' : Q₀'.ord (g₁.val / g₀.val) = -1 := by
         rw [← hv_val, ← Divisor.coeff_principal hF (v₁ / v₀) Q₀', hv_princ, WeilDivisor.coeff_sub,
           WeilDivisor.coeff_ofPoint_self, WeilDivisor.coeff_ofPoint_of_ne hQ'ne]; ring
       by_cases hc0 : c = 0
       · simp [w, hc0, hordQ₀']
-      · rw [show (w : RatFunc k) = g₁.1 / g₀.1 + (-algebraMap k (RatFunc k) c) by
+      · rw [show (w : RatFunc k) = g₁.val / g₀.val + (-algebraMap k (RatFunc k) c) by
             simp [w, sub_eq_add_neg], Q₀'.ord_add_eq_min_of_ord_ne (div_ne_zero hg₁ hg₀)
             (neg_ne_zero.mpr ((map_ne_zero _).mpr hc0))
             (by rw [hordQ₀', Place.ord_neg, Place.ord_algebraMap]; omega),
@@ -759,7 +776,7 @@ private lemma exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq_one {k ι : Ty
         norm_num
     have hw_poles : Divisor.poles hF w = WeilDivisor.ofPoint Q₀' := by
       simpa using Divisor.poles_eq_natCast_zsmul_ofPoint_of_ord_eq_neg hF hwQ₀' fun Q hQ ↦ by
-        have hordQ : 0 ≤ Q.ord (g₁.1 / g₀.1) := by
+        have hordQ : 0 ≤ Q.ord (g₁.val / g₀.val) := by
           rw [← hv_val, ← Divisor.coeff_principal hF (v₁ / v₀) Q, hv_princ, WeilDivisor.coeff_sub,
             WeilDivisor.coeff_ofPoint_of_ne hQ, sub_zero]
           exact WeilDivisor.coeff_nonneg (WeilDivisor.ofPoint_nonneg Q₁') Q
@@ -808,10 +825,12 @@ theorem exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq {k ι : Type*} [Fiel
       let ι₀ := {i : ι // i ≠ i₀}
       let E₀ := E - WeilDivisor.ofPoint (P i₀)
       let E₀' := E' - WeilDivisor.ofPoint (P' i₀)
-      have hE₀ : ∀ j : ι₀, E₀.coeff (P j.1) = 0 := fun j ↦ by
-        rw [WeilDivisor.coeff_sub, hE j.1, WeilDivisor.coeff_ofPoint_of_ne (hPinj.ne j.2), sub_zero]
-      have hE₀' : ∀ j : ι₀, E₀'.coeff (P' j.1) = 0 := fun j ↦ by
-        rw [WeilDivisor.coeff_sub, hE' j.1, WeilDivisor.coeff_ofPoint_of_ne (hP'inj.ne j.2),
+      have hE₀ : ∀ j : ι₀, E₀.coeff (P j.val) = 0 := fun j ↦ by
+        rw [WeilDivisor.coeff_sub, hE j.val, WeilDivisor.coeff_ofPoint_of_ne
+            (hPinj.ne j.property), sub_zero]
+      have hE₀' : ∀ j : ι₀, E₀'.coeff (P' j.val) = 0 := fun j ↦ by
+        rw [WeilDivisor.coeff_sub, hE' j.val, WeilDivisor.coeff_ofPoint_of_ne
+            (hP'inj.ne j.property),
           sub_zero]
       have hE₀deg : Divisor.degree E₀ = (m : ℤ) + 1 := by
         rw [Divisor.degree_sub, Divisor.degree_ofPoint, hP i₀, hn]; push_cast; ring
@@ -820,12 +839,12 @@ theorem exists_algEquiv_smul_eq_of_ratFunc_goppaEvalCode_eq {k ι : Type*} [Fiel
       have hcard₀ : (Fintype.card {i : ι // i ≠ i₀} : ℤ) = (Fintype.card ι : ℤ) - 1 := by
         have h : Fintype.card {i : ι // i ≠ i₀} = Fintype.card ι - 1 := by simp
         omega
-      have hcode₀ : goppaEvalCode (fun j : ι₀ ↦ hP j.1) hE₀ =
-          goppaEvalCode (fun j : ι₀ ↦ hP' j.1) hE₀' := by
+      have hcode₀ : goppaEvalCode (fun j : ι₀ ↦ hP j.val) hE₀ =
+          goppaEvalCode (fun j : ι₀ ↦ hP' j.val) hE₀' := by
         ext c₀; rw [mem_goppaEvalCode_sub_ofPoint_iff hP hE i₀ hE₀ c₀,
           mem_goppaEvalCode_sub_ofPoint_iff hP' hE' i₀ hE₀' c₀, hcode]
       ih (fun a b hab ↦ Subtype.ext (hPinj hab)) (fun a b hab ↦ Subtype.ext (hP'inj hab))
-        (fun j ↦ hP j.1) (fun j ↦ hP' j.1) hE₀ hE₀' (by omega)
+        (fun j ↦ hP j.val) (fun j ↦ hP' j.val) hE₀ hE₀' (by omega)
         (hE₀deg.trans hE₀'deg.symm) (by omega) hcode₀ hE₀deg
     obtain ⟨σ₁, hσ₁⟩ := apply_ih i₁; obtain ⟨σ₂, hσ₂⟩ := apply_ih i₂
     let T : Finset ι := Finset.univ.filter fun i ↦ i ≠ i₁ ∧ i ≠ i₂

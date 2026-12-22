@@ -43,6 +43,8 @@ are proved unconditionally under standard Lean axioms.
   DOI: 10.1007/978-3-662-03983-0.
 * E. Hecke, *Vorlesungen über die Theorie der algebraischen Zahlen*, Akademische
   Verlagsgesellschaft, Leipzig, 1923, Chapter VIII.
+* Diksha Rani Bansal, Bibekananda Maji, *A Number Field Analogue of Ramanujan's identity for
+  $ζ(2m+1)$*, arXiv:2407.03660 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,7 +65,7 @@ variable (K : Type*) [Field K] [NumberField K] [NumberField.IsTotallyReal K]
 omit [NumberField K] in
 theorem isEmpty_complexPlace : IsEmpty {w : InfinitePlace K // w.IsComplex} := by
   refine ⟨fun w ↦ ?_⟩
-  exact (not_isReal_iff_isComplex.mpr w.2) (NumberField.IsTotallyReal.isReal w.1)
+  exact (not_isReal_iff_isComplex.mpr w.property) (NumberField.IsTotallyReal.isReal w.val)
 
 /-- Coordinate extraction `mixedSpace K → ℝ` at an archimedean place `w` of a totally real field. -/
 def mixedRealCoord (w : InfinitePlace K) (x : mixedSpace K) : ℝ :=
@@ -86,7 +88,7 @@ real field. -/
 def infinitePlaceEquivRealSubtype :
     InfinitePlace K ≃ {w : InfinitePlace K // w.IsReal} where
   toFun w := ⟨w, NumberField.IsTotallyReal.isReal w⟩
-  invFun w := w.1
+  invFun w := w.val
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -208,7 +210,7 @@ omit [IsTotallyReal K] in
 theorem coe_dualUnit (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     ((dualUnit K I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) =
       FractionalIdeal.dual ℤ ℚ (I : FractionalIdeal (𝓞 K)⁰ K) := by
-  change ((I * differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ).1 = _
+  change ((I * differentUnit K)⁻¹ : (FractionalIdeal (𝓞 K)⁰ K)ˣ).val = _
   rw [Units.val_inv_eq_inv_val, Units.val_mul, differentUnit, Units.val_mk0,
     FractionalIdeal.dual_eq_mul_inv ℤ ℚ (I := (I : FractionalIdeal (𝓞 K)⁰ K)),
     coeIdeal_differentIdeal ℤ ℚ K (𝓞 K), mul_inv, inv_inv, mul_comm]
@@ -240,13 +242,13 @@ private lemma exists_pos_mul_rpow_le_normAtPlace_fundamentalCone :
     fun v ↦ fundamentalCone.normAtPlace_pos_of_mem hx v
   let w₀ : InfinitePlace K := Units.dirichletUnitTheorem.w₀
   have hlog_bound : ∀ v : {v : InfinitePlace K // v ≠ w₀},
-      |Real.log (normAtPlace v.1 x) - Real.log (mixedEmbedding.norm x) / d| ≤ M' := by
+      |Real.log (normAtPlace v.val x) - Real.log (mixedEmbedding.norm x) / d| ≤ M' := by
     intro v
     have hmem : mixedEmbedding.logMap x ∈ Metric.closedBall 0 M := hM hx.1
     rw [Metric.mem_closedBall, dist_zero_right] at hmem
     have hcoord : ‖mixedEmbedding.logMap x v‖ ≤ M := (norm_le_pi_norm _ v).trans hmem
     rw [Real.norm_eq_abs, mixedEmbedding.logMap_apply,
-      NumberField.IsTotallyReal.mult_eq v.1, Nat.cast_one, one_mul] at hcoord
+      NumberField.IsTotallyReal.mult_eq v.val, Nat.cast_one, one_mul] at hcoord
     rw [div_eq_mul_inv]
     exact hcoord.trans (le_max_left _ _)
   have hsum_zero : ∑ v : InfinitePlace K,
@@ -321,7 +323,7 @@ theorem exists_pos_forall_ne_zero_exists_unit_mul_ge :
     ∃ c : ℝ, 0 < c ∧ ∀ x : K, x ≠ 0 →
       ∃ u : (𝓞 K)ˣ, ∀ w : InfinitePlace K,
         c * |(Algebra.norm ℚ x : ℝ)| ^ ((Module.finrank ℚ K : ℝ)⁻¹) ≤
-          |realPlaceHom K w ((u.1 : K) * x)| := by
+          |realPlaceHom K w ((u.val : K) * x)| := by
   obtain ⟨c, hc, hcone⟩ := exists_pos_mul_rpow_le_normAtPlace_fundamentalCone K
   refine ⟨c, hc, fun x hx ↦ ?_⟩
   have hnorm_ne : mixedEmbedding.norm (mixedEmbedding K x) ≠ 0 := by
@@ -329,7 +331,7 @@ theorem exists_pos_forall_ne_zero_exists_unit_mul_ge :
     exact Rat.cast_ne_zero.mpr (abs_ne_zero.mpr ((Algebra.norm_eq_zero_iff (R := ℚ)).not.mpr hx))
   obtain ⟨u, hu⟩ := fundamentalCone.exists_unit_smul_mem hnorm_ne
   refine ⟨u, fun w ↦ ?_⟩
-  have hux : u • mixedEmbedding K x = mixedEmbedding K ((u.1 : K) * x) := by
+  have hux : u • mixedEmbedding K x = mixedEmbedding K ((u.val : K) * x) := by
     rw [mixedEmbedding.unitSMul_smul, ← map_mul]
   have h1 := hcone (u • mixedEmbedding K x) hu w
   rw [mixedEmbedding.norm_unit_smul, NumberField.mixedEmbedding.norm_eq_norm, hux,
@@ -340,7 +342,7 @@ theorem exists_pos_forall_ne_zero_exists_unit_mul_ge :
 
 private def mixedToRealPi : mixedSpace K ≃L[ℝ] (InfinitePlace K → ℝ) where
   toFun x w := mixedRealCoord K w x
-  invFun y := (fun w ↦ y w.1, fun w ↦ IsEmpty.elim' (isEmpty_complexPlace K) w)
+  invFun y := (fun w ↦ y w.val, fun w ↦ IsEmpty.elim' (isEmpty_complexPlace K) w)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv x := by
@@ -352,7 +354,7 @@ private def mixedToRealPi : mixedSpace K ≃L[ℝ] (InfinitePlace K → ℝ) whe
     (continuous_apply (⟨w, NumberField.IsTotallyReal.isReal w⟩ :
       {v : InfinitePlace K // v.IsReal})).comp continuous_fst
   continuous_invFun := Continuous.prodMk
-    (continuous_pi fun w ↦ continuous_apply w.1)
+    (continuous_pi fun w ↦ continuous_apply w.val)
     (continuous_pi fun w ↦ IsEmpty.elim' (isEmpty_complexPlace K) w)
 
 private lemma measurePreserving_mixedToRealPi
@@ -445,8 +447,8 @@ private lemma integrable_mixedSpace_prod
 
 private lemma exists_pos_disjoint_boxes (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     ∃ ρ : ℝ, 0 < ρ ∧ Pairwise fun d₁ d₂ : ↥(I : FractionalIdeal (𝓞 K)⁰ K) ↦
-      Disjoint {y : InfinitePlace K → ℝ | ∀ w, |y w - realPlaceHom K w d₁.1| < ρ}
-        {y : InfinitePlace K → ℝ | ∀ w, |y w - realPlaceHom K w d₂.1| < ρ} := by
+      Disjoint {y : InfinitePlace K → ℝ | ∀ w, |y w - realPlaceHom K w d₁.val| < ρ}
+        {y : InfinitePlace K → ℝ | ∀ w, |y w - realPlaceHom K w d₂.val| < ρ} := by
   classical
   have hdisc : DiscreteTopology (idealLattice K I) := inferInstance
   rw [discreteTopology_iff_isOpen_singleton_zero] at hdisc
@@ -456,27 +458,29 @@ private lemma exists_pos_disjoint_boxes (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) 
   obtain ⟨r, hr, hball⟩ := hnhds
   refine ⟨r / 2, half_pos hr, fun d₁ d₂ hne ↦ Set.disjoint_left.mpr fun y hy1 hy2 ↦ hne ?_⟩
   let z : idealLattice K I :=
-    ⟨mixedEmbedding K (d₁.1 - d₂.1), (mem_idealLattice K I).mpr
-      ⟨d₁.1 - d₂.1, Submodule.sub_mem (I : FractionalIdeal (𝓞 K)⁰ K).1 d₁.2 d₂.2, rfl⟩⟩
+    ⟨mixedEmbedding K (d₁.val - d₂.val), (mem_idealLattice K I).mpr
+      ⟨d₁.val - d₂.val, Submodule.sub_mem (I : FractionalIdeal
+          (𝓞 K)⁰ K).val d₁.property d₂.property, rfl⟩⟩
   have hz_norm : ‖z‖ < r := by
-    change ‖mixedEmbedding K (d₁.1 - d₂.1)‖ < r
-    have hle : ∀ w : InfinitePlace K, normAtPlace w (mixedEmbedding K (d₁.1 - d₂.1)) < r := by
+    change ‖mixedEmbedding K (d₁.val - d₂.val)‖ < r
+    have hle : ∀ w : InfinitePlace K, normAtPlace w (mixedEmbedding K (d₁.val - d₂.val)) < r := by
       intro w
       rw [normAtPlace_mixedEmbedding_eq_abs, map_sub]
       have h1 := hy1 w
       have h2 := hy2 w
       calc
-        |realPlaceHom K w d₁.1 - realPlaceHom K w d₂.1|
-            = |(realPlaceHom K w d₁.1 - y w) + (y w - realPlaceHom K w d₂.1)| := by ring_nf
-        _ ≤ |realPlaceHom K w d₁.1 - y w| + |y w - realPlaceHom K w d₂.1| := abs_add_le _ _
-        _ = |y w - realPlaceHom K w d₁.1| + |y w - realPlaceHom K w d₂.1| := by rw [abs_sub_comm]
+        |realPlaceHom K w d₁.val - realPlaceHom K w d₂.val|
+            = |(realPlaceHom K w d₁.val - y w) + (y w - realPlaceHom K w d₂.val)| := by ring_nf
+        _ ≤ |realPlaceHom K w d₁.val - y w| + |y w - realPlaceHom K w d₂.val| := abs_add_le _ _
+        _ = |y w - realPlaceHom K w d₁.val| + |y w - realPlaceHom K w d₂.val| := by
+            rw [abs_sub_comm]
         _ < r / 2 + r / 2 := add_lt_add h1 h2
         _ = r := add_halves r
     rw [norm_eq_sup'_normAtPlace]
     exact (Finset.sup'_lt_iff Finset.univ_nonempty).mpr fun w _ ↦ hle w
   have hz0 : z = 0 := hball (by simpa [Metric.mem_ball, dist_zero_right] using hz_norm)
-  have hsub0 : mixedEmbedding K (d₁.1 - d₂.1) = 0 := congr_arg Subtype.val hz0
-  have h12 : d₁.1 - d₂.1 = 0 :=
+  have hsub0 : mixedEmbedding K (d₁.val - d₂.val) = 0 := congr_arg Subtype.val hz0
+  have h12 : d₁.val - d₂.val = 0 :=
     (map_eq_zero_iff (mixedEmbedding K) (mixedEmbedding_injective K)).mp hsub0
   exact Subtype.ext (sub_eq_zero.mp h12)
 
@@ -546,10 +550,10 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     {b₀ : ℝ} (hb₀ : 0 < b₀) :
     ∃ C : ℝ, 0 < C ∧ ∀ c : K, (∀ w : InfinitePlace K, b₀ ≤ |realPlaceHom K w c| * y) →
       Summable (fun d : ↥(I : FractionalIdeal (𝓞 K)⁰ K) ↦ ∏ w : InfinitePlace K,
-        ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+        ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
           (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s)) ∧
       ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), (∏ w : InfinitePlace K,
-        ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+        ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
           (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s)) ≤
         C * |(Algebra.norm ℚ c : ℝ)| ^ (1 - 2 * (m : ℝ) - 2 * s) := by
   classical
@@ -604,11 +608,11 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
       (μ := fun _ : InfinitePlace K ↦ (volume : Measure ℝ)) h1d
     simpa [MeasureTheory.volume_pi, g] using hpi
   let Q : ↥(I : FractionalIdeal (𝓞 K)⁰ K) → Set (InfinitePlace K → ℝ) := fun d ↦
-    {t : InfinitePlace K → ℝ | ∀ w : InfinitePlace K, |t w - realPlaceHom K w d.1| < ρ}
+    {t : InfinitePlace K → ℝ | ∀ w : InfinitePlace K, |t w - realPlaceHom K w d.val| < ρ}
   have hQ_meas : ∀ d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), MeasurableSet (Q d) := by
     intro d
     have hEq : Q d = Set.univ.pi fun w : InfinitePlace K ↦
-        Set.Ioo (realPlaceHom K w d.1 - ρ) (realPlaceHom K w d.1 + ρ) := by
+        Set.Ioo (realPlaceHom K w d.val - ρ) (realPlaceHom K w d.val + ρ) := by
       ext t
       simp [Q, abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt, add_comm]
     rw [hEq]
@@ -616,50 +620,51 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
   have hQ_vol : ∀ d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), (volume (Q d)).toReal = (2 * ρ) ^ dK := by
     intro d
     have hEq : Q d = Set.univ.pi fun w : InfinitePlace K ↦
-        Set.Ioo (realPlaceHom K w d.1 - ρ) (realPlaceHom K w d.1 + ρ) := by
+        Set.Ioo (realPlaceHom K w d.val - ρ) (realPlaceHom K w d.val + ρ) := by
       ext t
       simp [Q, abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt, add_comm]
     rw [hEq, MeasureTheory.volume_pi_pi]
     simp only [Real.volume_Ioo, ENNReal.toReal_prod]
     have hdiff : ∀ w : InfinitePlace K,
-        realPlaceHom K w d.1 + ρ - (realPlaceHom K w d.1 - ρ) = 2 * ρ := fun _ ↦ by ring
+        realPlaceHom K w d.val + ρ - (realPlaceHom K w d.val - ρ) = 2 * ρ := fun _ ↦ by ring
     simp_rw [hdiff]
     rw [Finset.prod_const, Finset.card_univ, card_infinitePlace,
       ENNReal.toReal_ofReal (by linarith)]
   have hbox_le : ∀ d : ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-      (2 * ρ) ^ dK * g (fun w ↦ realPlaceHom K w d.1) ≤
+      (2 * ρ) ^ dK * g (fun w ↦ realPlaceHom K w d.val) ≤
         C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) * ∫ t in Q d, g t := by
     intro d
-    have hpt : ∀ t ∈ Q d, g (fun w ↦ realPlaceHom K w d.1) ≤
+    have hpt : ∀ t ∈ Q d, g (fun w ↦ realPlaceHom K w d.val) ≤
         C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) * g t := by
       intro t ht
       have hcoord : ∀ w : InfinitePlace K,
-          ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+          ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
             (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s) ≤
           C₀ ^ ((m : ℝ) + s) *
             ((realPlaceHom K w c * x + t w) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s) := by
         intro w
-        have hdiff : |t w - realPlaceHom K w d.1| < ρ := ht w
+        have hdiff : |t w - realPlaceHom K w d.val| < ρ := ht w
         have hbw_ge : b₀ ≤ |realPlaceHom K w c * y| := by
           rw [abs_mul, abs_of_pos hy]
           exact hc w
         have hbw_ne : realPlaceHom K w c * y ≠ 0 := abs_pos.mp (hcw_pos w)
         have hbw_sq_pos : 0 < (realPlaceHom K w c * y) ^ 2 := sq_pos_of_ne_zero hbw_ne
         have hsq : (realPlaceHom K w c * x + t w) ^ 2 + (realPlaceHom K w c * y) ^ 2 ≤
-            C₀ * ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+            C₀ * ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) := by
           have h1 : (realPlaceHom K w c * x + t w) ^ 2 ≤
-              2 * (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 + 2 * ρ ^ 2 := by
+              2 * (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 + 2 * ρ ^ 2 := by
             have htri : (realPlaceHom K w c * x + t w) =
-                (realPlaceHom K w c * x + realPlaceHom K w d.1) + (t w - realPlaceHom K w d.1) := by
+                (realPlaceHom K w c * x + realPlaceHom K w d.val) +
+                    (t w - realPlaceHom K w d.val) := by
               ring
             rw [htri]
-            have h2 : (t w - realPlaceHom K w d.1) ^ 2 ≤ ρ ^ 2 := by
+            have h2 : (t w - realPlaceHom K w d.val) ^ 2 ≤ ρ ^ 2 := by
               rw [← sq_abs]
-              exact sq_le_sq' (by linarith [abs_nonneg (t w - realPlaceHom K w d.1)]) hdiff.le
-            nlinarith [sq_nonneg ((realPlaceHom K w c * x + realPlaceHom K w d.1) -
-              (t w - realPlaceHom K w d.1))]
+              exact sq_le_sq' (by linarith [abs_nonneg (t w - realPlaceHom K w d.val)]) hdiff.le
+            nlinarith [sq_nonneg ((realPlaceHom K w c * x + realPlaceHom K w d.val) -
+              (t w - realPlaceHom K w d.val))]
           have h2 : 2 * ρ ^ 2 ≤ (2 * ρ ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * y) ^ 2 := by
             have hb2 : b₀ ^ 2 ≤ (realPlaceHom K w c * y) ^ 2 := by
               rw [← sq_abs (realPlaceHom K w c * y)]
@@ -667,17 +672,17 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
             rw [div_mul_eq_mul_div, le_div_iff₀ (sq_pos_of_pos hb₀)]
             nlinarith [sq_nonneg ρ]
           have h3 : 0 ≤ (2 * ρ ^ 2 / b₀ ^ 2) *
-              (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 := by positivity
-          have hC₀_eq : C₀ * ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+              (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 := by positivity
+          have hC₀_eq : C₀ * ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
                 (realPlaceHom K w c * y) ^ 2) =
-              2 * (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
-                (2 * ρ ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+              2 * (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
+                (2 * ρ ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
                 2 * (realPlaceHom K w c * y) ^ 2 +
                 (2 * ρ ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * y) ^ 2 := by
             dsimp only [C₀]; ring
           rw [hC₀_eq]
           linarith [sq_nonneg (realPlaceHom K w c * y)]
-        have hA_pos : 0 < (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+        have hA_pos : 0 < (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
             (realPlaceHom K w c * y) ^ 2 := by positivity
         have hB_pos : 0 < (realPlaceHom K w c * x + t w) ^ 2 +
             (realPlaceHom K w c * y) ^ 2 := by positivity
@@ -688,23 +693,23 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
           linarith
         have hpow := Real.rpow_le_rpow hB_pos.le hsq hpos.le
         rw [Real.mul_rpow hC₀_pos.le hA_pos.le] at hpow
-        have hAp : 0 < ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+        have hAp : 0 < ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
             (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s) := Real.rpow_pos_of_pos hA_pos _
         have hBp : 0 < ((realPlaceHom K w c * x + t w) ^ 2 +
             (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s) := Real.rpow_pos_of_pos hB_pos _
         calc
-          (((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+          (((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹
-              = (((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+              = (((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
                   (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹ *
                 (((realPlaceHom K w c * x + t w) ^ 2 +
                   (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s) *
                 (((realPlaceHom K w c * x + t w) ^ 2 +
                   (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹) := by
                 rw [mul_inv_cancel₀ hBp.ne', mul_one]
-          _ ≤ (((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+          _ ≤ (((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
                   (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹ *
-                ((C₀ ^ ((m : ℝ) + s) * ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+                ((C₀ ^ ((m : ℝ) + s) * ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
                   (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s)) *
                 (((realPlaceHom K w c * x + t w) ^ 2 +
                   (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹) := by gcongr
@@ -713,7 +718,7 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
                 rw [← mul_assoc, mul_left_comm _ (C₀ ^ ((m : ℝ) + s)),
                   inv_mul_cancel₀ hAp.ne', mul_one]
       calc
-        g (fun w ↦ realPlaceHom K w d.1)
+        g (fun w ↦ realPlaceHom K w d.val)
             ≤ ∏ w : InfinitePlace K, (C₀ ^ ((m : ℝ) + s) *
                 ((realPlaceHom K w c * x + t w) ^ 2 +
                   (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s)) := by
@@ -726,30 +731,30 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
                 ← Real.rpow_mul hC₀_pos.le, mul_comm ((m : ℝ) + s) (dK : ℝ)]
     have hfin : volume (Q d) < ⊤ := by
       have hEq : Q d = Set.univ.pi fun w : InfinitePlace K ↦
-          Set.Ioo (realPlaceHom K w d.1 - ρ) (realPlaceHom K w d.1 + ρ) := by
+          Set.Ioo (realPlaceHom K w d.val - ρ) (realPlaceHom K w d.val + ρ) := by
         ext t
         simp [Q, abs_lt, sub_lt_iff_lt_add, lt_sub_iff_add_lt, add_comm]
       rw [hEq, MeasureTheory.volume_pi_pi]
       exact ENNReal.prod_lt_top fun _ _ ↦ by simp [Real.volume_Ioo]
-    have hconst : ∫ _t in Q d, g (fun w ↦ realPlaceHom K w d.1) =
-        (2 * ρ) ^ dK * g (fun w ↦ realPlaceHom K w d.1) := by
+    have hconst : ∫ _t in Q d, g (fun w ↦ realPlaceHom K w d.val) =
+        (2 * ρ) ^ dK * g (fun w ↦ realPlaceHom K w d.val) := by
       rw [setIntegral_const, smul_eq_mul, measureReal_def, hQ_vol d]
     rw [← hconst, ← integral_const_mul]
     exact setIntegral_mono_on (integrableOn_const hfin.ne)
       ((hg_int.integrableOn).const_mul _) (hQ_meas d) hpt
   have hfin_bound : ∀ S : Finset ↥(I : FractionalIdeal (𝓞 K)⁰ K),
-      ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.1) ≤
+      ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.val) ≤
         (2 * ρ)⁻¹ ^ dK * C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) * ∫ t : InfinitePlace K → ℝ, g t := by
     intro S
     have hsum_int : ∑ d ∈ S, ∫ t in Q d, g t ≤ ∫ t : InfinitePlace K → ℝ, g t := by
       rw [← integral_biUnion_finset S (fun d _ ↦ hQ_meas d)
         (fun d₁ _ d₂ _ hne ↦ hdisj hne) (fun d _ ↦ hg_int.integrableOn)]
       exact setIntegral_le_integral hg_int (Eventually.of_forall hg_nonneg)
-    have hmul : (2 * ρ) ^ dK * ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.1) ≤
+    have hmul : (2 * ρ) ^ dK * ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.val) ≤
         C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) * ∫ t : InfinitePlace K → ℝ, g t := by
       rw [Finset.mul_sum]
       calc
-        ∑ d ∈ S, (2 * ρ) ^ dK * g (fun w ↦ realPlaceHom K w d.1)
+        ∑ d ∈ S, (2 * ρ) ^ dK * g (fun w ↦ realPlaceHom K w d.val)
             ≤ ∑ d ∈ S, C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) * ∫ t in Q d, g t :=
               Finset.sum_le_sum fun d _ ↦ hbox_le d
         _ = C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) * ∑ d ∈ S, ∫ t in Q d, g t :=
@@ -759,18 +764,18 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     have hpos : 0 < (2 * ρ) ^ dK := by positivity
     rw [inv_pow]
     calc
-      ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.1)
-          = ((2 * ρ) ^ dK)⁻¹ * ((2 * ρ) ^ dK * ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.1)) := by
+      ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.val)
+          = ((2 * ρ) ^ dK)⁻¹ * ((2 * ρ) ^ dK * ∑ d ∈ S, g (fun w ↦ realPlaceHom K w d.val)) := by
             rw [← mul_assoc, inv_mul_cancel₀ hpos.ne', one_mul]
       _ ≤ ((2 * ρ) ^ dK)⁻¹ * (C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) *
             ∫ t : InfinitePlace K → ℝ, g t) := by
             gcongr
       _ = _ := by ring
   have hs_sum : Summable (fun d : ↥(I : FractionalIdeal (𝓞 K)⁰ K) ↦
-      g (fun w ↦ realPlaceHom K w d.1)) :=
+      g (fun w ↦ realPlaceHom K w d.val)) :=
     summable_of_sum_le (fun d ↦ hg_nonneg _) hfin_bound
   refine ⟨hs_sum, ?_⟩
-  have htsum_le : ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), g (fun w ↦ realPlaceHom K w d.1) ≤
+  have htsum_le : ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), g (fun w ↦ realPlaceHom K w d.val) ≤
       (2 * ρ)⁻¹ ^ dK * C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) * ∫ t : InfinitePlace K → ℝ, g t :=
     hs_sum.tsum_le_of_sum_le hfin_bound
   have hint_le : ∫ t : InfinitePlace K → ℝ, g t ≤
@@ -817,7 +822,7 @@ theorem tsum_prod_quad_rpow_le_mul_norm (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
             rw [hprod_rpow, prod_abs_realPlaceHom_eq_abs_norm]
             ring
   calc
-    ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), g (fun w ↦ realPlaceHom K w d.1)
+    ∑' d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), g (fun w ↦ realPlaceHom K w d.val)
         ≤ (2 * ρ)⁻¹ ^ dK * C₀ ^ ((dK : ℝ) * ((m : ℝ) + s)) *
             (π ^ dK * y ^ ((dK : ℝ) * (1 - 2 * (m : ℝ) - 2 * s)) *
               |(Algebra.norm ℚ c : ℝ)| ^ (1 - 2 * (m : ℝ) - 2 * s)) :=
@@ -833,7 +838,7 @@ theorem exists_summable_bound_ideal_translates (I : (FractionalIdeal (𝓞 K)⁰
     ∃ u : ↥(I : FractionalIdeal (𝓞 K)⁰ K) → ℝ, Summable u ∧
       ∀ d : ↥(I : FractionalIdeal (𝓞 K)⁰ K), ∀ v : InfinitePlace K → ℝ,
         (∀ w : InfinitePlace K, |v w| ≤ R) →
-        ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+        ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
           (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s) ≤ u d := by
   classical
   have hcw_pos : ∀ w : InfinitePlace K, 0 < |realPlaceHom K w c| * y := fun w ↦ by
@@ -853,14 +858,14 @@ theorem exists_summable_bound_ideal_translates (I : (FractionalIdeal (𝓞 K)⁰
   have hC₁_pos : 0 < C₁ := by positivity
   let dK : ℕ := Module.finrank ℚ K
   refine ⟨fun d ↦ C₁ ^ ((dK : ℝ) * ((m : ℝ) + s)) * ∏ w : InfinitePlace K,
-      ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+      ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
         (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s),
     hsum_I.mul_left _, fun d v hv ↦ ?_⟩
   have hcoord : ∀ w : InfinitePlace K,
-      ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+      ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
         (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s) ≤
       C₁ ^ ((m : ℝ) + s) *
-        ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+        ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
           (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s) := by
     intro w
     have hvw : |v w| ≤ R' := (hv w).trans (le_max_left _ _)
@@ -869,19 +874,19 @@ theorem exists_summable_bound_ideal_translates (I : (FractionalIdeal (𝓞 K)⁰
       exact hc_ge w
     have hbw_ne : realPlaceHom K w c * y ≠ 0 := abs_pos.mp (lt_of_lt_of_le hb₀ hbw_ge)
     have hbw_sq_pos : 0 < (realPlaceHom K w c * y) ^ 2 := sq_pos_of_ne_zero hbw_ne
-    have hsq : (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+    have hsq : (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
           (realPlaceHom K w c * y) ^ 2 ≤
-        C₁ * ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+        C₁ * ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
           (realPlaceHom K w c * y) ^ 2) := by
-      have h1 : (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 ≤
-          2 * (realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 + 2 * R' ^ 2 := by
-        have htri : realPlaceHom K w c * x + realPlaceHom K w d.1 =
-            (realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) + (-v w) := by ring
+      have h1 : (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 ≤
+          2 * (realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 + 2 * R' ^ 2 := by
+        have htri : realPlaceHom K w c * x + realPlaceHom K w d.val =
+            (realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) + (-v w) := by ring
         rw [htri]
         have h2 : (-v w) ^ 2 ≤ R' ^ 2 := by
           rw [neg_sq, ← sq_abs]
           exact sq_le_sq' (by linarith [abs_nonneg (v w)]) hvw
-        nlinarith [sq_nonneg ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) - (-v w))]
+        nlinarith [sq_nonneg ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) - (-v w))]
       have h2 : 2 * R' ^ 2 ≤ (2 * R' ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * y) ^ 2 := by
         have hb2 : b₀ ^ 2 ≤ (realPlaceHom K w c * y) ^ 2 := by
           rw [← sq_abs (realPlaceHom K w c * y)]
@@ -889,19 +894,19 @@ theorem exists_summable_bound_ideal_translates (I : (FractionalIdeal (𝓞 K)⁰
         rw [div_mul_eq_mul_div, le_div_iff₀ (sq_pos_of_pos hb₀)]
         nlinarith [sq_nonneg R']
       have h3 : 0 ≤ (2 * R' ^ 2 / b₀ ^ 2) *
-          (realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 := by positivity
-      have hC₁_eq : C₁ * ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+          (realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 := by positivity
+      have hC₁_eq : C₁ * ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
             (realPlaceHom K w c * y) ^ 2) =
-          2 * (realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
-            (2 * R' ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+          2 * (realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
+            (2 * R' ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
             2 * (realPlaceHom K w c * y) ^ 2 +
             (2 * R' ^ 2 / b₀ ^ 2) * (realPlaceHom K w c * y) ^ 2 := by
         dsimp only [C₁]; ring
       rw [hC₁_eq]
       linarith [sq_nonneg (realPlaceHom K w c * y)]
-    have hA_pos : 0 < (realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+    have hA_pos : 0 < (realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
         (realPlaceHom K w c * y) ^ 2 := by positivity
-    have hB_pos : 0 < (realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+    have hB_pos : 0 < (realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
         (realPlaceHom K w c * y) ^ 2 := by positivity
     have hneg : -(m : ℝ) - s = -((m : ℝ) + s) := by ring
     rw [hneg, Real.rpow_neg hA_pos.le, Real.rpow_neg hB_pos.le]
@@ -910,44 +915,44 @@ theorem exists_summable_bound_ideal_translates (I : (FractionalIdeal (𝓞 K)⁰
       linarith
     have hpow := Real.rpow_le_rpow hB_pos.le hsq hpos.le
     rw [Real.mul_rpow hC₁_pos.le hA_pos.le] at hpow
-    have hAp : 0 < ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+    have hAp : 0 < ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
         (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s) := Real.rpow_pos_of_pos hA_pos _
-    have hBp : 0 < ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+    have hBp : 0 < ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
         (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s) := Real.rpow_pos_of_pos hB_pos _
     calc
-      (((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+      (((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
           (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹
-          = (((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+          = (((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹ *
-            (((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+            (((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s) *
-            (((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+            (((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹) := by
             rw [mul_inv_cancel₀ hBp.ne', mul_one]
-      _ ≤ (((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+      _ ≤ (((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹ *
             ((C₁ ^ ((m : ℝ) + s) *
-              ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+              ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
                 (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s)) *
-            (((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+            (((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹) := by gcongr
-      _ = C₁ ^ ((m : ℝ) + s) * (((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+      _ = C₁ ^ ((m : ℝ) + s) * (((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
             (realPlaceHom K w c * y) ^ 2) ^ ((m : ℝ) + s))⁻¹ := by
             rw [← mul_assoc, mul_left_comm _ (C₁ ^ ((m : ℝ) + s)),
               inv_mul_cancel₀ hAp.ne', mul_one]
   calc
-    ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.1)) ^ 2 +
+    ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + (v w + realPlaceHom K w d.val)) ^ 2 +
           (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s)
         ≤ ∏ w : InfinitePlace K, (C₁ ^ ((m : ℝ) + s) *
-            ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+            ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
               (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s)) := by
           gcongr with w
           exact hcoord w
     _ = (∏ _w : InfinitePlace K, C₁ ^ ((m : ℝ) + s)) *
-          ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+          ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
             (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s) := Finset.prod_mul_distrib
     _ = C₁ ^ ((dK : ℝ) * ((m : ℝ) + s)) *
-          ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + realPlaceHom K w d.1) ^ 2 +
+          ∏ w : InfinitePlace K, ((realPlaceHom K w c * x + realPlaceHom K w d.val) ^ 2 +
             (realPlaceHom K w c * y) ^ 2) ^ (-(m : ℝ) - s) := by
           rw [Finset.prod_const, Finset.card_univ, card_infinitePlace, ← Real.rpow_natCast,
             ← Real.rpow_mul hC₁_pos.le, mul_comm ((m : ℝ) + s) (dK : ℝ)]
@@ -1033,8 +1038,8 @@ theorem finite_and_card_ideal_dvd_le_absNorm {𝔄 : Ideal (𝓞 K)} (h𝔄 : �
         ⟨Nat.succ_le_of_lt (Nat.pos_of_ne_zero (Ideal.absNorm_eq_zero_iff.not.mpr h𝔟_ne)),
           Nat.le_of_dvd hnorm_t ⟨Ideal.absNorm 𝔠, by rw [h𝔠, map_mul]⟩⟩, rfl⟩
     let f : Bool × {𝔟 : Ideal (𝓞 K) // 𝔟 ∣ t.prod} → {𝔟 : Ideal (𝓞 K) // 𝔟 ∣ 𝔄} := fun x ↦
-      if x.1 then ⟨𝔭 * x.2.1, h𝔄p.symm ▸ mul_dvd_mul_left 𝔭 x.2.2⟩
-      else ⟨x.2.1, h𝔄p.symm ▸ dvd_mul_of_dvd_right x.2.2 𝔭⟩
+      if x.1 then ⟨𝔭 * x.2.val, h𝔄p.symm ▸ mul_dvd_mul_left 𝔭 x.2.property⟩
+      else ⟨x.2.val, h𝔄p.symm ▸ dvd_mul_of_dvd_right x.2.property 𝔭⟩
     have hf_surj : Function.Surjective f := by
       rintro ⟨𝔟, h𝔟⟩
       rw [h𝔄p] at h𝔟
@@ -1074,7 +1079,7 @@ private lemma summable_exp_neg_mul_abs_int {β : ℝ} (hβ : 0 < β) :
     have hr : Real.exp (-β) < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hβ)
     have hgeom := summable_geometric_of_lt_one (Real.exp_pos _).le hr
     refine hgeom.congr fun n ↦ ?_
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     ring_nf
   rw [summable_int_iff_summable_nat_and_neg]
   constructor
@@ -1123,8 +1128,8 @@ private lemma summable_exp_neg_mul_sum_abs_int {ι : Type*} [Fintype ι] {β : �
 theorem summable_sum_abs_pow_mul_exp_fractionalIdeal (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     {α : ℝ} (hα : 0 < α) :
     Summable (fun ν : ↥(J : FractionalIdeal (𝓞 K)⁰ K) ↦
-      (∑ w : InfinitePlace K, |realPlaceHom K w ν.1|) ^ (Module.finrank ℚ K) *
-        Real.exp (-α * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1|)) := by
+      (∑ w : InfinitePlace K, |realPlaceHom K w ν.val|) ^ (Module.finrank ℚ K) *
+        Real.exp (-α * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val|)) := by
   classical
   let dK : ℕ := Module.finrank ℚ K
   have hpoly : ∀ t : ℝ, 0 ≤ t →
@@ -1188,16 +1193,16 @@ theorem summable_sum_abs_pow_mul_exp_fractionalIdeal (J : (FractionalIdeal (𝓞
   let β : ℝ := (α / 2) * (C * (Fintype.card ι : ℝ))⁻¹
   have hβ : 0 < β := by positivity
   have hcoords_int : ∀ ν : ↥(J : FractionalIdeal (𝓞 K)⁰ K),
-      ∃ n : ι → ℤ, ∀ i, (f_lin (mixedEmbedding K ν.1)) i = (n i : ℝ) := by
+      ∃ n : ι → ℤ, ∀ i, (f_lin (mixedEmbedding K ν.val)) i = (n i : ℝ) := by
     intro ν
-    have hmem : mixedEmbedding K ν.1 ∈ Submodule.span ℤ (Set.range B) :=
-      (mem_span_fractionalIdealLatticeBasis K (I := J)).mpr ⟨ν.1, ν.2, rfl⟩
+    have hmem : mixedEmbedding K ν.val ∈ Submodule.span ℤ (Set.range B) :=
+      (mem_span_fractionalIdealLatticeBasis K (I := J)).mpr ⟨ν.val, ν.property, rfl⟩
     rw [Finsupp.mem_span_range_iff_exists_finsupp] at hmem
     obtain ⟨c, hc⟩ := hmem
     refine ⟨fun i ↦ c i, fun i ↦ ?_⟩
     have hsmul : ∀ (a : ℤ) (v : mixedSpace K), a • v = (a : ℝ) • v :=
       fun a v ↦ (Int.cast_smul_eq_zsmul ℝ a v).symm
-    have h1 : B.repr (mixedEmbedding K ν.1) i = (c i : ℝ) := by
+    have h1 : B.repr (mixedEmbedding K ν.val) i = (c i : ℝ) := by
       rw [← hc, map_finsuppSum, Finsupp.sum_apply, Finsupp.sum_fintype _ _ (by simp)]
       simp [hsmul, B.repr_self, Finsupp.single_apply]
     simpa [f_lin, B] using h1
@@ -1216,16 +1221,16 @@ theorem summable_sum_abs_pow_mul_exp_fractionalIdeal (J : (FractionalIdeal (𝓞
     (hsum_int.comp_injective hcoords_inj).mul_left _
   refine Summable.of_nonneg_of_le (fun ν ↦ by positivity) (fun ν ↦ ?_) hdom
   refine (hpoly _ (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).trans ?_
-  have hge := hsum_ge (mixedEmbedding K ν.1)
-  have hceq : ∑ i : ι, |(f_lin (mixedEmbedding K ν.1)) i| = ∑ i : ι, |(coords ν i : ℝ)| :=
+  have hge := hsum_ge (mixedEmbedding K ν.val)
+  have hceq : ∑ i : ι, |(f_lin (mixedEmbedding K ν.val)) i| = ∑ i : ι, |(coords ν i : ℝ)| :=
     Finset.sum_congr rfl fun i _ ↦ by rw [hcoords ν i]
   rw [hceq] at hge
-  have hne : -(α / 2) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.1| ≤
+  have hne : -(α / 2) * ∑ w : InfinitePlace K, |realPlaceHom K w ν.val| ≤
       -β * ∑ i : ι, |(coords ν i : ℝ)| := by
     dsimp only [β]
     have hmul := mul_le_mul_of_nonneg_left hge (show 0 ≤ α / 2 by positivity)
-    have hsum_eq : ∑ w : InfinitePlace K, |mixedRealCoord K w (mixedEmbedding K ν.1)| =
-        ∑ w : InfinitePlace K, |realPlaceHom K w ν.1| :=
+    have hsum_eq : ∑ w : InfinitePlace K, |mixedRealCoord K w (mixedEmbedding K ν.val)| =
+        ∑ w : InfinitePlace K, |realPlaceHom K w ν.val| :=
       Finset.sum_congr rfl fun w _ ↦ by rw [realPlaceHom_apply]
     rw [hsum_eq] at hmul
     linarith
@@ -1245,16 +1250,16 @@ theorem tsum_ideal_prod_eq_tsum_dual (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     (hdom : ∀ R : ℝ, ∃ u : ↥(J : FractionalIdeal (𝓞 K)⁰ K) → ℝ, Summable u ∧
       ∀ d : ↥(J : FractionalIdeal (𝓞 K)⁰ K), ∀ v : InfinitePlace K → ℝ,
         (∀ w : InfinitePlace K, |v w| ≤ R) →
-        ‖∏ w : InfinitePlace K, g w (v w + realPlaceHom K w d.1)‖ ≤ u d)
+        ‖∏ w : InfinitePlace K, g w (v w + realPlaceHom K w d.val)‖ ≤ u d)
     (hdual : Summable fun μ : ↥(dualUnit K J : FractionalIdeal (𝓞 K)⁰ K) ↦
       ∏ w : InfinitePlace K, ∫ t : ℝ,
-        g w t * cexp (-(2 * π * I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ)))) :
-    ∑' d : ↥(J : FractionalIdeal (𝓞 K)⁰ K), (∏ w : InfinitePlace K, g w (realPlaceHom K w d.1)) =
+        g w t * cexp (-(2 * π * I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ)))) :
+    ∑' d : ↥(J : FractionalIdeal (𝓞 K)⁰ K), (∏ w : InfinitePlace K, g w (realPlaceHom K w d.val)) =
       (((FractionalIdeal.absNorm (J : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
           Real.sqrt ((NumberField.discr K).natAbs : ℝ) : ℝ) : ℂ)⁻¹ *
         ∑' μ : ↥(dualUnit K J : FractionalIdeal (𝓞 K)⁰ K),
           ∏ w : InfinitePlace K, ∫ t : ℝ,
-            g w t * cexp (-(2 * π * I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ))) := by
+            g w t * cexp (-(2 * π * I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ))) := by
   classical
   let f : mixedSpace K → ℂ := fun x ↦ ∏ w : InfinitePlace K, g w (mixedRealCoord K w x)
   let e := euclidean.toMixed K
@@ -1291,31 +1296,31 @@ theorem tsum_ideal_prod_eq_tsum_dual (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
       rw [← comap_mixedDual]
       exact ZLattice.mem_comap ℝ _ e.toLinearMap
   let eI : ↥(J : FractionalIdeal (𝓞 K)⁰ K) ≃ idealLattice K J :=
-    { toFun := fun d ↦ ⟨mixedEmbedding K d.1, (mem_idealLattice K J).mpr ⟨d.1, d.2, rfl⟩⟩
-      invFun := fun ℓ ↦ ⟨((mem_idealLattice K J).mp ℓ.2).choose,
-        ((mem_idealLattice K J).mp ℓ.2).choose_spec.1⟩
+    { toFun := fun d ↦ ⟨mixedEmbedding K d.val, (mem_idealLattice K J).mpr ⟨d.val, d.property, rfl⟩⟩
+      invFun := fun ℓ ↦ ⟨((mem_idealLattice K J).mp ℓ.property).choose,
+        ((mem_idealLattice K J).mp ℓ.property).choose_spec.1⟩
       left_inv := fun d ↦ Subtype.ext <| mixedEmbedding_injective K
         ((mem_idealLattice K J).mp
-          ((mem_idealLattice K J).mpr ⟨d.1, d.2, rfl⟩)).choose_spec.2
-      right_inv := fun ℓ ↦ Subtype.ext ((mem_idealLattice K J).mp ℓ.2).choose_spec.2 }
+          ((mem_idealLattice K J).mpr ⟨d.val, d.property, rfl⟩)).choose_spec.2
+      right_inv := fun ℓ ↦ Subtype.ext ((mem_idealLattice K J).mp ℓ.property).choose_spec.2 }
   let eIdual : ↥(dualUnit K J : FractionalIdeal (𝓞 K)⁰ K) ≃ mixedDual K (idealLattice K J) :=
-    { toFun := fun μ ↦ ⟨mixedEmbedding K μ.1, by
+    { toFun := fun μ ↦ ⟨mixedEmbedding K μ.val, by
         rw [mixedDual_idealLattice_eq]
-        exact (mem_idealLattice K (dualUnit K J)).mpr ⟨μ.1, μ.2, rfl⟩⟩
+        exact (mem_idealLattice K (dualUnit K J)).mpr ⟨μ.val, μ.property, rfl⟩⟩
       invFun := fun m ↦
         ⟨((mem_idealLattice K (dualUnit K J)).mp
-            (by rw [← mixedDual_idealLattice_eq]; exact m.2)).choose,
+            (by rw [← mixedDual_idealLattice_eq]; exact m.property)).choose,
           ((mem_idealLattice K (dualUnit K J)).mp
-            (by rw [← mixedDual_idealLattice_eq]; exact m.2)).choose_spec.1⟩
+            (by rw [← mixedDual_idealLattice_eq]; exact m.property)).choose_spec.1⟩
       left_inv := fun μ ↦ Subtype.ext <| mixedEmbedding_injective K
         ((mem_idealLattice K (dualUnit K J)).mp
-          ((mem_idealLattice K (dualUnit K J)).mpr ⟨μ.1, μ.2, rfl⟩)).choose_spec.2
+          ((mem_idealLattice K (dualUnit K J)).mpr ⟨μ.val, μ.property, rfl⟩)).choose_spec.2
       right_inv := fun m ↦ Subtype.ext <|
         ((mem_idealLattice K (dualUnit K J)).mp
-          (by rw [← mixedDual_idealLattice_eq]; exact m.2)).choose_spec.2 }
+          (by rw [← mixedDual_idealLattice_eq]; exact m.property)).choose_spec.2 }
   have hf'_dom : ∀ R : ℝ, ∃ u : L' → ℝ, Summable u ∧
       ∀ ℓ : L', ∀ x ∈ Metric.closedBall (0 : euclidean.mixedSpace K) R,
-        ‖f' (x + ℓ.1)‖ ≤ u ℓ := by
+        ‖f' (x + ℓ.val)‖ ≤ u ℓ := by
     intro R
     let R' : ℝ := ‖(e : euclidean.mixedSpace K →L[ℝ] mixedSpace K)‖ * max R 0
     obtain ⟨u, hu_sum, hu_le⟩ := hdom R'
@@ -1331,9 +1336,9 @@ theorem tsum_ideal_prod_eq_tsum_dual (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
         rw [norm_eq_sup'_normAtPlace]
         exact Finset.le_sup' (fun u ↦ normAtPlace u (e x)) (Finset.mem_univ w)
       exact h2.trans hex
-    have hmap : f' (x + ℓ.1) = ∏ w : InfinitePlace K,
-        g w (mixedRealCoord K w (e x) + realPlaceHom K w (eI.symm (eL ℓ)).1) := by
-      have hℓ : mixedEmbedding K (eI.symm (eL ℓ)).1 = e ℓ.1 :=
+    have hmap : f' (x + ℓ.val) = ∏ w : InfinitePlace K,
+        g w (mixedRealCoord K w (e x) + realPlaceHom K w (eI.symm (eL ℓ)).val) := by
+      have hℓ : mixedEmbedding K (eI.symm (eL ℓ)).val = e ℓ.val :=
         congr_arg Subtype.val (eI.apply_symm_apply (eL ℓ))
       simp only [f', f, Function.comp_apply, map_add]
       refine Finset.prod_congr rfl fun w _ ↦ ?_
@@ -1346,10 +1351,10 @@ theorem tsum_ideal_prod_eq_tsum_dual (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     rw [← eEq.summable_iff]
     refine hdual.congr fun μ ↦ ?_
     change _ = 𝓕 (fun x ↦ f (e x)) (eD.symm (eIdual μ))
-    have hsymm : e (eD.symm (eIdual μ) : euclidean.mixedSpace K) = mixedEmbedding K μ.1 := by
+    have hsymm : e (eD.symm (eIdual μ) : euclidean.mixedSpace K) = mixedEmbedding K μ.val := by
       simp [eD, eIdual]
     rw [← mixedFourier_toMixed K f, hsymm]
-    exact (mixedFourier_prod K g (mixedEmbedding K μ.1)).symm
+    exact (mixedFourier_prod K g (mixedEmbedding K μ.val)).symm
   have hpois := tsum_eq_tsum_dual_fourier_of_dominated L' hf'_cont hf'_int hf'_dom hf'_dual 0
   have hcov : ZLattice.covolume L' =
       (FractionalIdeal.absNorm (J : FractionalIdeal (𝓞 K)⁰ K) : ℝ) *
@@ -1361,23 +1366,23 @@ theorem tsum_ideal_prod_eq_tsum_dual (J : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
     rw [← Int.cast_natCast (R := ℝ), ← Int.abs_eq_natAbs, Int.cast_abs]
   rw [hcov] at hpois
   have hLHS : ∑' d : ↥(J : FractionalIdeal (𝓞 K)⁰ K),
-        (∏ w : InfinitePlace K, g w (realPlaceHom K w d.1)) =
-      ∑' ℓ : L', f' (0 + ℓ.1) := by
+        (∏ w : InfinitePlace K, g w (realPlaceHom K w d.val)) =
+      ∑' ℓ : L', f' (0 + ℓ.val) := by
     rw [← (eL.trans eI.symm).tsum_eq]
     congr 1 with ℓ
-    have h1 : mixedEmbedding K ((eL.trans eI.symm) ℓ).1 = e ℓ.1 :=
+    have h1 : mixedEmbedding K ((eL.trans eI.symm) ℓ).val = e ℓ.val :=
       congr_arg Subtype.val (eI.apply_symm_apply (eL ℓ))
     simp only [f', f, Function.comp_apply, zero_add]
     refine Finset.prod_congr rfl fun w _ ↦ ?_
     rw [realPlaceHom_apply, h1]
   have hRHS : ∑' m : ZLattice.dual L',
-        𝓕 f' m * cexp (2 * π * I * ⟪(0 : euclidean.mixedSpace K), m.1⟫) =
+        𝓕 f' m * cexp (2 * π * I * ⟪(0 : euclidean.mixedSpace K), m.val⟫) =
       ∑' μ : ↥(dualUnit K J : FractionalIdeal (𝓞 K)⁰ K), ∏ w : InfinitePlace K,
-        ∫ t : ℝ, g w t * cexp (-(2 * π * I * (realPlaceHom K w μ.1 : ℂ) * (t : ℂ))) := by
+        ∫ t : ℝ, g w t * cexp (-(2 * π * I * (realPlaceHom K w μ.val : ℂ) * (t : ℂ))) := by
     let eEq : ↥(dualUnit K J : FractionalIdeal (𝓞 K)⁰ K) ≃ ZLattice.dual L' := eIdual.trans eD.symm
     rw [← eEq.tsum_eq]
     congr 1 with μ
-    have hsymm : e (eEq μ : euclidean.mixedSpace K) = mixedEmbedding K μ.1 := by
+    have hsymm : e (eEq μ : euclidean.mixedSpace K) = mixedEmbedding K μ.val := by
       simp [eEq, eD, eIdual]
     simp only [inner_zero_left, Complex.ofReal_zero, mul_zero, Complex.exp_zero, mul_one]
     change 𝓕 (fun x ↦ f (e x)) (eEq μ) = _

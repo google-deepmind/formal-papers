@@ -466,8 +466,8 @@ private lemma IsJumpContinuous.dist_limits_le_of_Ioo {φ : ℝ → E} (hφ : IsJ
 private lemma countable_of_isolated_real {S : Set ℝ}
     (hS : ∀ x ∈ S, ∃ a < x, ∃ b > x, Ioo a b ∩ S ⊆ {x}) :
     S.Countable := by
-  have hrat : ∀ x : S, ∃ q : ℚ × ℚ, (q.1 : ℝ) < x.1 ∧ (x.1 : ℝ) < q.2 ∧
-      Ioo (q.1 : ℝ) q.2 ∩ S ⊆ {x.1} := by
+  have hrat : ∀ x : S, ∃ q : ℚ × ℚ, (q.1 : ℝ) < x.val ∧ (x.val : ℝ) < q.2 ∧
+      Ioo (q.1 : ℝ) q.2 ∩ S ⊆ {x.val} := by
     intro ⟨x, hx⟩
     obtain ⟨a, ha, b, hb, hsub⟩ := hS x hx
     obtain ⟨q₁, hq₁a, hq₁x⟩ := exists_rat_btwn ha
@@ -476,9 +476,9 @@ private lemma countable_of_isolated_real {S : Set ℝ}
   choose f hf using hrat
   have hinj : Function.Injective f := by
     intro x y hxy
-    have hy : y.1 ∈ Ioo ((f x).1 : ℝ) (f x).2 ∩ S := by
+    have hy : y.val ∈ Ioo ((f x).1 : ℝ) (f x).2 ∩ S := by
       rw [hxy]
-      exact ⟨⟨(hf y).1, (hf y).2.1⟩, y.2⟩
+      exact ⟨⟨(hf y).1, (hf y).2.1⟩, y.property⟩
     exact Subtype.ext ((hf x).2.2 hy).symm
   exact hinj.countable
 
@@ -844,8 +844,8 @@ private lemma exists_summable_weights_of_countable {D : Set ℝ} (hD : D.Countab
     · exact ⟨fun h ↦ (lt_irrefl 0 h).elim, fun h ↦ (hu h).elim⟩
   have hgeom : Summable (fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1)) :=
     summable_geometric_two.comp_injective Nat.succ_injective
-  have hsub : Summable (fun x : D ↦ w x.1) := by
-    have : (fun x : D ↦ w x.1) = (fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1)) ∘ e := by
+  have hsub : Summable (fun x : D ↦ w x.val) := by
+    have : (fun x : D ↦ w x.val) = (fun n : ℕ ↦ (1 / 2 : ℝ) ^ (n + 1)) ∘ e := by
       ext ⟨u, hu⟩; simp [w, hu]
     rw [this]
     exact hgeom.comp_injective he

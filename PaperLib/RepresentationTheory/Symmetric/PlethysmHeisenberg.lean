@@ -1,31 +1,36 @@
 module
 
-public import PaperLib.Combinatorics.SymmetricFunction.Bases
 public import PaperLib.RepresentationTheory.HallAlgebra.FockHeisenberg
+public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.MultiplicativeBasis
 public import Mathlib.Algebra.Lie.OfAssociative
-public import Mathlib.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Power-Sum Plethysm, Deformed Heisenberg Operators, and Cyclic Exterior Traces
 
-This module constructs the power-sum polynomial presentation
-`MvPolynomial ℕ+ R ≃ₐ[R] TauCeti.SymmetricFunction R` over any commutative $\mathbb{Q}$-algebra
-$R$, develops the classical and $(q_1, q_2)$-deformed Heisenberg operators together with the
-deformed Hall inner product and origin-pushforward intertwiner, proves the plethystic exponential
-vertex identity, and establishes the rational kernel $\zeta(x)$ together with the $d$-dimensional
-cyclic-shift exterior-power trace theorem.
+This module complements `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.{PowerSum,Skew.Basic}`
+and `TauCeti.RepresentationTheory.Symmetric.Stable.HallInner` with:
+
+- weighted-degree characterizations of `TauCeti.SymmetricFunction.psumAlgHom` and
+  `TauCeti.SymmetricFunction.psumAlgEquiv`;
+- $(q_1, q_2)$-deformed Heisenberg operators `deformedPsumAdjOp`, the origin-pushforward
+  intertwiner `originPushforwardAlgHom`, and the deformed Hall inner product `deformedHallInner`,
+  together with their commutation relations, intertwining identity, orthogonality, and adjointness;
+- additive plethystic shifts `plethysticShiftAlgHom` and the divided-power exponential vertex
+  identity `plethysticShiftAlgHom_eq_plethysticExpPoly`;
+- the rational vertex kernel $\zeta(x)$ and the $d$-dimensional cyclic-shift exterior-power trace
+  theorem `cycleShiftExteriorTrace_eq_prod`.
 
 ## Main declarations
 
-- `PaperLib.RepresentationTheory.Symmetric.psumAlgHom`,
-  `PaperLib.RepresentationTheory.Symmetric.psumAlgEquiv`,
-  `PaperLib.RepresentationTheory.Symmetric.psumAlgHom_weightedHomogeneousComponent`,
-  `TauCeti.SymmetricFunction.algHom_ext_psum`: power-sum polynomial freedom and weighted grading.
-- `TauCeti.SymmetricFunction.psumMulOp`, `TauCeti.SymmetricFunction.psumAdjOp`,
-  `TauCeti.SymmetricFunction.deformedPsumAdjOp`,
+- `TauCeti.SymmetricFunction.psumAlgHom_of_isWeightedHomogeneous`,
+  `TauCeti.SymmetricFunction.psumAlgEquiv_symm_of_stablePsumPart`,
+  `TauCeti.SymmetricFunction.weightedTotalDegree_psumAlgEquiv_symm_le_iff`: weighted-degree
+  properties of `TauCeti.SymmetricFunction.psumAlgEquiv`.
+- `TauCeti.SymmetricFunction.deformedPsumAdjOp`,
   `TauCeti.SymmetricFunction.originPushforwardAlgHom`,
-  `TauCeti.SymmetricFunction.deformedHallInner`: Heisenberg operators, origin pushforward,
-  deformed Hall inner product, commutation relations, and Hall adjointness.
+  `TauCeti.SymmetricFunction.deformedHallInner`: $(q_1, q_2)$-deformed Heisenberg operators,
+  origin pushforward, deformed Hall inner product, commutation relations, and Hall adjointness.
 - `TauCeti.SymmetricFunction.plethysticShiftAlgHom`, `TauCeti.SymmetricFunction.psumShiftDerivSeq`,
   `TauCeti.SymmetricFunction.plethysticExpCoeff`, `TauCeti.SymmetricFunction.plethysticExpPoly`,
   `TauCeti.SymmetricFunction.plethysticShiftAlgHom_eq_plethysticExpPoly`: additive plethystic
@@ -43,517 +48,190 @@ open DirectSum Finset MvPolynomial
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-/-! ### Power-sum polynomial ring and graded algebra isomorphism -/
-
-section PsumAlgHom
-
-variable (R : Type*) [CommSemiring R]
-
-namespace PaperLib.RepresentationTheory.Symmetric
-
-open TauCeti TauCeti.SymmetricFunction
-
-/-- The $R$-algebra homomorphism $R[X_1, X_2, \dots] \to \Lambda_R$ sending $X_k \mapsto p_k$. -/
-noncomputable def psumAlgHom : MvPolynomial ℕ+ R →ₐ[R] SymmetricFunction R :=
-  MvPolynomial.aeval fun k : ℕ+ ↦ DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)
-
-@[simp, grind =] theorem psumAlgHom_X (k : ℕ+) :
-    psumAlgHom R (MvPolynomial.X k) = DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) :=
-  MvPolynomial.aeval_X _ _
-
-/-- Specializing `psumAlgHom` to $d$ variables substitutes $p_k(x_0, \dots, x_{d-1})$. -/
-theorem specialization_psumAlgHom (d : ℕ) (p : MvPolynomial ℕ+ R) :
-    specialization R d (psumAlgHom R p) =
-      MvPolynomial.aeval (fun k : ℕ+ ↦ psum (Fin d) R (k : ℕ)) p :=
-  DFunLike.congr_fun (MvPolynomial.algHom_ext (f := (specialization R d).comp (psumAlgHom R))
-    (g := MvPolynomial.aeval fun k : ℕ+ ↦ psum (Fin d) R (k : ℕ)) fun _ ↦ by
-      simp [psumAlgHom_X]) p
-
-end PaperLib.RepresentationTheory.Symmetric
-
 namespace TauCeti.SymmetricFunction
 
-open PaperLib.RepresentationTheory.Symmetric
+/-! ### Weighted-degree properties of the power-sum presentation -/
 
-/-- Definitional expansion of `PaperLib.RepresentationTheory.Symmetric.psumAlgHom`. -/
-theorem psumAlgHom_def :
-    psumAlgHom R =
-      MvPolynomial.aeval fun k : ℕ+ ↦ DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) := rfl
+section PsumGrading
 
-private def weightFinsuppToPartition {n : ℕ} (s : ℕ+ →₀ ℕ)
-    (hs : Finsupp.weight PNat.val s = n) : n.Partition where
-  parts := s.sum fun k m ↦ Multiset.replicate m (k : ℕ)
-  parts_pos := by
-    intro i hi; rw [Finsupp.sum, Multiset.mem_sum] at hi
-    obtain ⟨k, _, hk⟩ := hi; exact Multiset.eq_of_mem_replicate hk ▸ k.pos
-  parts_sum := by
-    rw [Finsupp.sum, Multiset.sum_sum]
-    simpa [Finsupp.weight_apply, Finsupp.sum, smul_eq_mul, mul_comm] using hs
-
-/-- Convert a partition $\mu \vdash n$ into its part-multiplicity multi-index
-$\mathbb{N}_+ \to_0 \mathbb{N}$. -/
-noncomputable def partitionToFinsupp {n : ℕ} (μ : n.Partition) : ℕ+ →₀ ℕ :=
-  Finsupp.onFinset (μ.parts.toFinset.preimage PNat.val fun _ _ _ _ h ↦ PNat.coe_injective h)
-    (fun k ↦ μ.parts.count (k : ℕ)) (fun _ hk ↦ Finset.mem_preimage.mpr
-      (Multiset.mem_toFinset.mpr (Multiset.count_pos.mp (Nat.pos_of_ne_zero hk))))
-
-@[simp, grind =] theorem partitionToFinsupp_apply {n : ℕ} (μ : n.Partition) (k : ℕ+) :
-    partitionToFinsupp μ k = μ.parts.count (k : ℕ) := rfl
-
-@[simp, grind =] theorem weight_partitionToFinsupp {n : ℕ} (μ : n.Partition) :
-    Finsupp.weight PNat.val (partitionToFinsupp μ) = n := by
-  classical
-  rw [Finsupp.weight_apply, Finsupp.sum]
-  have hbij : (∑ k ∈ (partitionToFinsupp μ).support, (partitionToFinsupp μ k) • (k : ℕ)) =
-      ∑ i ∈ μ.parts.toFinset, μ.parts.count i * i :=
-    Finset.sum_bij (fun k _ ↦ (k : ℕ))
-      (fun k hk ↦ Multiset.mem_toFinset.mpr (Multiset.count_pos.mp
-        (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hk))))
-      (fun _ _ _ _ h ↦ PNat.coe_injective h)
-      (fun i hi ↦ ⟨⟨i, μ.parts_pos (Multiset.mem_toFinset.mp hi)⟩,
-        Finsupp.mem_support_iff.mpr (Multiset.count_pos.mpr (Multiset.mem_toFinset.mp hi)).ne',
-        rfl⟩)
-      (fun _ _ ↦ rfl)
-  rw [hbij]; simpa [Finset.sum_multiset_count, smul_eq_mul, mul_comm] using μ.parts_sum
-
-private theorem partitionToFinsupp_weightFinsuppToPartition {n : ℕ} (s : ℕ+ →₀ ℕ)
-    (hs : Finsupp.weight PNat.val s = n) :
-    partitionToFinsupp (weightFinsuppToPartition s hs) = s := by
-  classical
-  ext k
-  change Multiset.count (k : ℕ) (∑ j ∈ s.support, Multiset.replicate (s j) (j : ℕ)) = s k
-  rw [Multiset.count_sum', Finset.sum_eq_single k]
-  · simp
-  · intro j _ hjk
-    rw [Multiset.count_replicate, ite_eq_right fun h ↦ hjk (PNat.coe_injective h)]
-  · intro hk; rw [Finsupp.notMem_support_iff.mp hk, Multiset.replicate_zero, Multiset.count_zero]
-
-private theorem weightFinsuppToPartition_partitionToFinsupp {n : ℕ} (μ : n.Partition) :
-    weightFinsuppToPartition (partitionToFinsupp μ) (weight_partitionToFinsupp μ) = μ := by
-  classical
-  refine Nat.Partition.ext (Multiset.ext.mpr fun i ↦ ?_)
-  rcases Nat.eq_zero_or_pos i with rfl | hi
-  · rw [Multiset.count_eq_zero_of_notMem fun h ↦ Nat.lt_irrefl 0 (μ.parts_pos h),
-      Multiset.count_eq_zero_of_notMem fun h ↦ Nat.lt_irrefl 0
-        ((weightFinsuppToPartition _ _).parts_pos h)]
-  · exact DFunLike.congr_fun (partitionToFinsupp_weightFinsuppToPartition (partitionToFinsupp μ)
-      (weight_partitionToFinsupp μ)) (⟨i, hi⟩ : ℕ+)
-
-private theorem prod_map_sum_replicate {α M : Type*} [CommMonoid M] {ι : Type*}
-    (t : Finset ι) (g : ι → ℕ) (v : ι → α) (f : α → M) :
-    ((∑ k ∈ t, Multiset.replicate (g k) (v k)).map f).prod = ∏ k ∈ t, f (v k) ^ g k := by
-  classical
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Multiset.map_add, Multiset.prod_add, Multiset.map_replicate,
-      Multiset.prod_replicate, ih, Finset.prod_insert ha]
-
-private theorem psumAlgHom_monomial (s : ℕ+ →₀ ℕ) (a : R) :
-    psumAlgHom R (MvPolynomial.monomial s a) =
-      DirectSum.of _ (Finsupp.weight PNat.val s)
-        (a • stablePsumPartBases R (weightFinsuppToPartition s rfl)) :=
-  ext_specialization fun d ↦ by
-    rw [specialization_psumAlgHom, specialization_of, map_smul, Submodule.coe_smul,
-      coe_stableSymmetricProj_stablePsumPart_bases, MvPolynomial.aeval_monomial, psumPart,
-      Algebra.smul_def, Finsupp.prod]
-    exact congrArg (algebraMap R _ a * ·)
-      (prod_map_sum_replicate s.support (fun k ↦ s k) (fun k : ℕ+ ↦ (k : ℕ)) (psum (Fin d) R)).symm
-
-@[simp, grind =] theorem psumAlgHom_monomial_partitionToFinsupp {n : ℕ} (μ : n.Partition) :
-    psumAlgHom R (MvPolynomial.monomial (partitionToFinsupp μ) 1) =
-      DirectSum.of _ n (stablePsumPartBases R μ) :=
-  ext_specialization fun d ↦ by
-    rw [psumAlgHom_monomial, one_smul, specialization_of, specialization_of,
-      coe_stableSymmetricProj_stablePsumPart_bases, coe_stableSymmetricProj_stablePsumPart_bases]
-    have hp : (weightFinsuppToPartition (partitionToFinsupp μ) rfl).parts = μ.parts :=
-      congrArg Nat.Partition.parts (weightFinsuppToPartition_partitionToFinsupp μ)
-    simp [psumPart, hp]
-
-end TauCeti.SymmetricFunction
-
-namespace PaperLib.RepresentationTheory.Symmetric
-
-open TauCeti TauCeti.SymmetricFunction
-
-/-- `psumAlgHom` intertwines weight-$n$ components and degree-$n$ summands of $\Lambda_R$. -/
-theorem psumAlgHom_weightedHomogeneousComponent (p : MvPolynomial ℕ+ R) (n : ℕ) :
-    psumAlgHom R (MvPolynomial.weightedHomogeneousComponent PNat.val n p) =
-      DirectSum.of _ n (psumAlgHom R p n) := by
-  induction p using MvPolynomial.induction_on' with
-  | add _ _ hp hq => simp only [map_add, DirectSum.add_apply, hp, hq]
-  | monomial s a =>
-    rw [MvPolynomial.weightedHomogeneousComponent_of_mem
-      (MvPolynomial.isWeightedHomogeneous_monomial PNat.val s a rfl), psumAlgHom_monomial]
-    split_ifs with h
-    · subst h; rw [DirectSum.of_eq_same, psumAlgHom_monomial]
-    · rw [map_zero, DirectSum.of_eq_of_ne _ _ _ h, map_zero]
-
-end PaperLib.RepresentationTheory.Symmetric
-
-namespace TauCeti.SymmetricFunction
-
-open PaperLib.RepresentationTheory.Symmetric
-
-/-- A weighted-homogeneous polynomial of weight $n$ in the power sums maps into degree $n$. -/
-theorem psumAlgHom_of_isWeightedHomogeneous {p : MvPolynomial ℕ+ R} {n : ℕ}
-    (hp : p.IsWeightedHomogeneous PNat.val n) :
+/-- A weighted-homogeneous polynomial of weight $n$ (for `X r ↦ r + 1`) maps into degree $n$. -/
+theorem psumAlgHom_of_isWeightedHomogeneous (R : Type*) [CommSemiring R] {p : MvPolynomial ℕ R}
+    {n : ℕ} (hp : p.IsWeightedHomogeneous (· + 1) n) :
     psumAlgHom R p = DirectSum.of _ n (psumAlgHom R p n) := by
   conv_lhs => rw [← MvPolynomial.weightedHomogeneousComponent_eq_self hp]
-  exact psumAlgHom_weightedHomogeneousComponent R p n
-
-end TauCeti.SymmetricFunction
-
-end PsumAlgHom
-
-section PsumAlgEquiv
+  exact psumAlgHom_weightedHomogeneousComponent R n p
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
 
-namespace PaperLib.RepresentationTheory.Symmetric
-
-open TauCeti TauCeti.SymmetricFunction
-
-/-- Over any commutative $\mathbb{Q}$-algebra $R$, `psumAlgHom R` is injective. -/
-theorem psumAlgHom_injective : Function.Injective (psumAlgHom R) := by
-  classical
-  refine (injective_iff_map_eq_zero _).mpr fun p hp ↦ MvPolynomial.ext _ _ fun s ↦ ?_
-  set n := Finsupp.weight PNat.val s
-  set q := MvPolynomial.weightedHomogeneousComponent PNat.val n p
-  have hq0 : psumAlgHom R q = 0 := by
-    rw [psumAlgHom_weightedHomogeneousComponent, hp, DirectSum.zero_apply, map_zero]
-  have hq_hom := MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous (w := PNat.val) n p
-  have hq_exp : q = ∑ μ : n.Partition,
-      q.coeff (partitionToFinsupp μ) • MvPolynomial.monomial (partitionToFinsupp μ) 1 := by
-    ext t; rw [MvPolynomial.coeff_sum]
-    simp only [MvPolynomial.coeff_smul, MvPolynomial.coeff_monomial, smul_eq_mul, mul_ite, mul_one,
-      mul_zero]
-    by_cases ht : Finsupp.weight PNat.val t = n
-    · rw [Finset.sum_eq_single (weightFinsuppToPartition t ht)]
-      · rw [partitionToFinsupp_weightFinsuppToPartition, ite_eq_left rfl]
-      · intro μ _ hμ; refine ite_eq_right fun h ↦ hμ ?_
-        subst h; exact (weightFinsuppToPartition_partitionToFinsupp μ).symm
-      · intro h; exact absurd (Finset.mem_univ _) h
-    · rw [Finset.sum_eq_zero]
-      · exact Classical.byContradiction fun hne ↦ ht (hq_hom hne)
-      · intro μ _; refine ite_eq_right fun (h : partitionToFinsupp μ = t) ↦
-          ht (h ▸ weight_partitionToFinsupp μ)
-  have hlin : ∑ μ : n.Partition, q.coeff (partitionToFinsupp μ) • psumPart (Fin n) R μ = 0 := by
-    have hspec : specialization R n (psumAlgHom R q) = 0 := by rw [hq0, map_zero]
-    rw [hq_exp, map_sum, map_sum] at hspec
-    exact (Finset.sum_congr rfl fun μ _ ↦ by
-      rw [map_smul, map_smul, psumAlgHom_monomial_partitionToFinsupp, specialization_of,
-        coe_stableSymmetricProj_stablePsumPart_bases]).symm.trans hspec
-  have hqs := Fintype.linearIndependent_iff.mp
-    (linearIndependent_psumPart (Fin n) R (by simp : n ≤ Fintype.card (Fin n)))
-    (fun μ ↦ q.coeff (partitionToFinsupp μ)) hlin (weightFinsuppToPartition s rfl)
-  rw [partitionToFinsupp_weightFinsuppToPartition] at hqs
-  simpa [q, n, MvPolynomial.coeff_weightedHomogeneousComponent] using hqs
-
-/-- Over any commutative $\mathbb{Q}$-algebra $R$, `psumAlgHom R` is surjective. -/
-theorem psumAlgHom_surjective : Function.Surjective (psumAlgHom R) := fun x ↦ by
-  induction x using DirectSum.induction_on with
-  | zero => exact ⟨0, map_zero _⟩
-  | add _ _ hx hy => obtain ⟨p, rfl⟩ := hx; obtain ⟨q, rfl⟩ := hy; exact ⟨p + q, map_add _ _ _⟩
-  | of n f =>
-    refine ⟨∑ μ : n.Partition,
-        (stablePsumBasis R n).repr f μ • MvPolynomial.monomial (partitionToFinsupp μ) 1, ?_⟩
-    rw [map_sum, Finset.sum_congr rfl fun μ _ ↦ (by
-      rw [map_smul, psumAlgHom_monomial_partitionToFinsupp]
-      exact (map_smul (DirectSum.lof R ℕ (fun m ↦ stableSymmetricSubmodule R m) n) _ _).symm :
-        psumAlgHom R _ = DirectSum.lof R ℕ (fun m ↦ stableSymmetricSubmodule R m) n
-          ((stablePsumBasis R n).repr f μ • stablePsumPartBases R μ)), ← map_sum]
-    exact congrArg (DirectSum.lof R ℕ (fun m ↦ stableSymmetricSubmodule R m) n)
-      (by simpa only [stablePsumBasis_apply] using (stablePsumBasis R n).sum_repr f)
-
-end PaperLib.RepresentationTheory.Symmetric
-
-namespace TauCeti.SymmetricFunction
-
-open PaperLib.RepresentationTheory.Symmetric
-
-/-- Over any commutative $\mathbb{Q}$-algebra $R$, `psumAlgHom R` is bijective. -/
-theorem psumAlgHom_bijective : Function.Bijective (psumAlgHom R) :=
-  ⟨psumAlgHom_injective R, psumAlgHom_surjective R⟩
-
-end TauCeti.SymmetricFunction
-
-namespace PaperLib.RepresentationTheory.Symmetric
-
-open TauCeti TauCeti.SymmetricFunction
-
-/-- **Power-sum polynomial freedom**: over any commutative $\mathbb{Q}$-algebra $R$, $\Lambda_R$ is
-canonically isomorphic to $R[X_1, X_2, \dots]$ via $X_k \mapsto p_k$. -/
-noncomputable def psumAlgEquiv : MvPolynomial ℕ+ R ≃ₐ[R] SymmetricFunction R :=
-  AlgEquiv.ofBijective (psumAlgHom R) (psumAlgHom_bijective R)
-
-@[simp, grind =] theorem psumAlgEquiv_apply (p : MvPolynomial ℕ+ R) :
-    psumAlgEquiv R p = psumAlgHom R p := rfl
-
-@[simp, grind =] theorem psumAlgEquiv_symm_of_stablePsum (k : ℕ+) :
-    (psumAlgEquiv R).symm (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) = MvPolynomial.X k := by
-  rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_X]
-
-/-- Degree-$n$ symmetric functions map to weight-$n$ polynomials under `(psumAlgEquiv R).symm`. -/
-theorem isWeightedHomogeneous_psumAlgEquiv_symm_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
-    ((psumAlgEquiv R).symm (DirectSum.of _ n f)).IsWeightedHomogeneous PNat.val n := by
-  have heq : MvPolynomial.weightedHomogeneousComponent PNat.val n
-      ((psumAlgEquiv R).symm (DirectSum.of _ n f)) =
-      (psumAlgEquiv R).symm (DirectSum.of _ n f) :=
-    (psumAlgEquiv R).injective (by
-      rw [psumAlgEquiv_apply, psumAlgHom_weightedHomogeneousComponent, ← psumAlgEquiv_apply,
-        AlgEquiv.apply_symm_apply, DirectSum.of_eq_same])
-  exact heq ▸ MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous n _
-
-end PaperLib.RepresentationTheory.Symmetric
-
-namespace TauCeti.SymmetricFunction
-
-open PaperLib.RepresentationTheory.Symmetric
-
-/-- Definitional expansion of `PaperLib.RepresentationTheory.Symmetric.psumAlgEquiv`. -/
-theorem psumAlgEquiv_def :
-    psumAlgEquiv R = AlgEquiv.ofBijective (psumAlgHom R) (psumAlgHom_bijective R) := rfl
-
-theorem psumAlgEquiv_X (k : ℕ+) :
-    psumAlgEquiv R (MvPolynomial.X k) = DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) :=
-  psumAlgHom_X R k
-
+/-- `(psumAlgEquiv R).symm` sends the power-sum product $p_\mu$ to the multiplicity monomial. -/
 @[simp, grind =] theorem psumAlgEquiv_symm_of_stablePsumPart {n : ℕ} (μ : n.Partition) :
-    (psumAlgEquiv R).symm (DirectSum.of _ n (stablePsumPartBases R μ)) =
-      MvPolynomial.monomial (partitionToFinsupp μ) 1 := by
-  rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_monomial_partitionToFinsupp]
+    (psumAlgEquiv R).symm (DirectSum.of _ n (stablePsumPart R μ)) =
+      MvPolynomial.monomial (sigmaPartitionEquivFinsupp ⟨n, μ⟩) 1 := by
+  rw [AlgEquiv.symm_apply_eq, psumAlgEquiv_apply, psumAlgHom_monomial_sigmaPartitionEquivFinsupp]
 
 /-- An element $f \in \Lambda_R$ vanishes above degree $N$ iff `(psumAlgEquiv R).symm f` has
-weighted total degree at most $N$. -/
+weighted total degree at most $N$ for the weight `X r ↦ r + 1`. -/
 theorem weightedTotalDegree_psumAlgEquiv_symm_le_iff (f : SymmetricFunction R) (N : ℕ) :
-    ((psumAlgEquiv R).symm f).weightedTotalDegree PNat.val ≤ N ↔ ∀ n, N < n → f n = 0 := by
+    ((psumAlgEquiv R).symm f).weightedTotalDegree (· + 1) ≤ N ↔ ∀ n, N < n → f n = 0 := by
   classical
   refine ⟨fun hdeg n hn ↦ ?_, fun hvan ↦ ?_⟩
   · have h0 :
-        MvPolynomial.weightedHomogeneousComponent PNat.val n ((psumAlgEquiv R).symm f) = 0 :=
+        MvPolynomial.weightedHomogeneousComponent (· + 1) n ((psumAlgEquiv R).symm f) = 0 :=
       MvPolynomial.ext _ _ fun s ↦ by
         rw [MvPolynomial.coeff_weightedHomogeneousComponent]
         split_ifs with hs
         · by_contra hne
-          have := MvPolynomial.le_weightedTotalDegree PNat.val
+          have := MvPolynomial.le_weightedTotalDegree (· + 1)
             (MvPolynomial.mem_support_iff.mpr hne)
           omega
         · rfl
-    have hof := psumAlgHom_weightedHomogeneousComponent R ((psumAlgEquiv R).symm f) n
-    rw [h0, map_zero, ← psumAlgEquiv_apply, AlgEquiv.apply_symm_apply] at hof
+    have hof := psumAlgHom_weightedHomogeneousComponent R n ((psumAlgEquiv R).symm f)
+    rw [h0, map_zero, psumAlgHom_psumAlgEquiv_symm] at hof
     simpa [DirectSum.of_eq_same] using congrArg (fun x : SymmetricFunction R ↦ x n) hof.symm
   · rw [MvPolynomial.weightedTotalDegree, Finset.sup_le_iff]
     intro s hs; by_contra hgt; push Not at hgt
-    have hcomp := psumAlgHom_weightedHomogeneousComponent R ((psumAlgEquiv R).symm f)
-      (Finsupp.weight PNat.val s)
-    rw [show psumAlgHom R ((psumAlgEquiv R).symm f) = f from (psumAlgEquiv R).apply_symm_apply f,
-      hvan _ hgt, map_zero] at hcomp
-    have hcs := congrArg (fun q : MvPolynomial ℕ+ R ↦ q.coeff s)
+    have hcomp := psumAlgHom_weightedHomogeneousComponent R
+      (Finsupp.weight (· + 1) s) ((psumAlgEquiv R).symm f)
+    rw [psumAlgHom_psumAlgEquiv_symm, hvan _ hgt, map_zero] at hcomp
+    have hcs := congrArg (fun q : MvPolynomial ℕ R ↦ q.coeff s)
       (psumAlgHom_injective R (hcomp.trans (map_zero _).symm))
     rw [MvPolynomial.coeff_weightedHomogeneousComponent, ite_eq_left rfl] at hcs
     exact (MvPolynomial.mem_support_iff.mp hs) hcs
 
-variable {R} in
-/-- Algebra homomorphisms out of $\Lambda_R$ over a $\mathbb{Q}$-algebra $R$ are determined by
-their values on the power sums $p_k$. -/
-theorem algHom_ext_psum {A : Type*} [Semiring A] [Algebra R A]
-    {f g : SymmetricFunction R →ₐ[R] A}
-    (h : ∀ k : ℕ+, f (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
-      g (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))) : f = g :=
-  AlgHom.ext fun x ↦ by
-    obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective x
-    exact DFunLike.congr_fun (MvPolynomial.algHom_ext (f := f.comp (psumAlgEquiv R).toAlgHom)
-      (g := g.comp (psumAlgEquiv R).toAlgHom) fun k ↦ by simpa [psumAlgEquiv_X] using h k) p
+end PsumGrading
 
-end TauCeti.SymmetricFunction
-
-end PsumAlgEquiv
-
-namespace TauCeti.SymmetricFunction
-
-open PaperLib.RepresentationTheory.Symmetric
-
-/-! ### Classical and $(q_1, q_2)$-deformed Heisenberg operators and Hall inner product -/
+/-! ### $(q_1, q_2)$-deformed Heisenberg operators and Hall inner product -/
 
 section HeisenbergOperators
 
-/-- Multiplication by the $k$-th power-sum symmetric function $p_k$ on $\Lambda_R$. -/
-noncomputable def psumMulOp (R : Type*) [CommSemiring R] (k : ℕ+) :
-    Module.End R (SymmetricFunction R) :=
-  LinearMap.mulLeft R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
+section CommRing
 
-/-- Definitional expansion of `TauCeti.SymmetricFunction.psumMulOp`. -/
-theorem psumMulOp_def (R : Type*) [CommSemiring R] (k : ℕ+) :
-    psumMulOp R k = LinearMap.mulLeft R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) := rfl
+variable {R : Type*} [CommRing R]
 
-@[simp, grind =] theorem psumMulOp_apply (R : Type*) [CommSemiring R] (k : ℕ+)
-    (f : SymmetricFunction R) :
-    psumMulOp R k f = DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) * f := rfl
+/-- Skewing `1` by a positive power sum vanishes: $p_n^\perp(1) = 0$. -/
+@[simp] theorem skew_of_stablePsum_apply_one {n : ℕ} (hn : n ≠ 0) :
+    skew R (DirectSum.of _ n (stablePsum R hn)) 1 = 0 := by
+  simpa using skew_of_stablePsum_apply_mul (R := R) hn 1 1
 
-/-- Power-sum multiplication operators commute pairwise. -/
-theorem lie_psumMulOp_psumMulOp (R : Type*) [CommRing R] (k l : ℕ+) :
-    ⁅psumMulOp R k, psumMulOp R l⁆ = 0 :=
-  LinearMap.ext fun f ↦ by
-    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, psumMulOp_apply,
-      LinearMap.zero_apply]; ring
-
-variable (R : Type*) [CommRing R] [Algebra ℚ R]
-
-/-- The classical adjoint derivation $p_k^\dagger = k \partial / \partial p_k$ on $\Lambda_R$. -/
-noncomputable def psumAdjOp (k : ℕ+) : Module.End R (SymmetricFunction R) :=
-  (psumAlgEquiv R).toLinearEquiv.conj ((k : R) • (MvPolynomial.pderiv k).toLinearMap)
-
-/-- Definitional expansion of `TauCeti.SymmetricFunction.psumAdjOp`. -/
-theorem psumAdjOp_def (k : ℕ+) :
-    psumAdjOp R k =
-      (psumAlgEquiv R).toLinearEquiv.conj ((k : R) • (MvPolynomial.pderiv k).toLinearMap) := rfl
-
-@[simp, grind =] theorem psumAdjOp_apply (k : ℕ+) (f : SymmetricFunction R) :
-    psumAdjOp R k f =
-      psumAlgEquiv R ((k : R) • MvPolynomial.pderiv k ((psumAlgEquiv R).symm f)) := rfl
-
-theorem psumAdjOp_psumAlgEquiv (k : ℕ+) (p : MvPolynomial ℕ+ R) :
-    psumAdjOp R k (psumAlgEquiv R p) = psumAlgEquiv R ((k : R) • MvPolynomial.pderiv k p) := by
-  rw [psumAdjOp_apply, AlgEquiv.symm_apply_apply]
-
-theorem psumAdjOp_one (k : ℕ+) : psumAdjOp R k 1 = 0 := by
-  rw [psumAdjOp_apply, map_one, MvPolynomial.pderiv_one, smul_zero, map_zero]
-
-/-- `psumAdjOp R k` satisfies the Leibniz rule on $\Lambda_R$. -/
-theorem psumAdjOp_mul (k : ℕ+) (f g : SymmetricFunction R) :
-    psumAdjOp R k (f * g) = psumAdjOp R k f * g + f * psumAdjOp R k g := by
-  obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective f
-  obtain ⟨q, rfl⟩ := (psumAlgEquiv R).surjective g
-  rw [← map_mul, psumAdjOp_psumAlgEquiv, MvPolynomial.pderiv_mul, smul_add, map_add,
-    ← smul_mul_assoc, ← mul_smul_comm, map_mul, map_mul, psumAdjOp_psumAlgEquiv,
-    psumAdjOp_psumAlgEquiv]
-
-theorem psumAdjOp_of_stablePsum (k l : ℕ+) :
-    psumAdjOp R k (DirectSum.of _ (l : ℕ) (stablePsum R l.ne_zero)) =
-      if k = l then (k : R) • 1 else 0 := by
-  rw [psumAdjOp_apply, psumAlgEquiv_symm_of_stablePsum, MvPolynomial.pderiv_X, Pi.single_apply]
-  by_cases h : k = l
-  · subst h; simp
-  · simp [h, Ne.symm h]
-
-section
-
-variable {R}
+/-- Skewing a positive power sum by another: $p_m^\perp(p_n) = \delta_{m,n} m \cdot 1$. -/
+theorem skew_of_stablePsum_apply_of_stablePsum {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    skew R (DirectSum.of _ m (stablePsum R hm)) (DirectSum.of _ n (stablePsum R hn)) =
+      if m = n then (m : R) • 1 else 0 := by
+  rw [skew_apply_of_isPrimitiveElem _ (isPrimitiveElem_of_stablePsum R hn),
+    (isPrimitiveElem_of_stablePsum R hm).counit_eq_zero, zero_smul, zero_add,
+    hallInner_of_stablePsum_of_stablePsum hm hn]
+  split_ifs with h <;> simp [h]
 
 /-- The $(q_1, q_2)$-deformed affine-plane adjoint derivation
-$p_{k,q_1,q_2}^\dagger = (1 - q_1^k)(1 - q_2^k) p_k^\dagger$ on $\Lambda_R$. -/
+$p_{k,q_1,q_2}^\dagger = (1 - q_1^k)(1 - q_2^k) p_k^\perp$ on $\Lambda_R$. -/
 noncomputable def deformedPsumAdjOp (q₁ q₂ : R) (k : ℕ+) :
     Module.End R (SymmetricFunction R) :=
-  ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) • psumAdjOp R k
+  ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) •
+    skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))
 
 /-- Definitional expansion of `TauCeti.SymmetricFunction.deformedPsumAdjOp`. -/
 theorem deformedPsumAdjOp_def (q₁ q₂ : R) (k : ℕ+) :
-    deformedPsumAdjOp q₁ q₂ k = ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) • psumAdjOp R k := rfl
+    deformedPsumAdjOp q₁ q₂ k =
+      ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) •
+        skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) := rfl
 
 @[simp, grind =] theorem deformedPsumAdjOp_apply (q₁ q₂ : R) (k : ℕ+) (f : SymmetricFunction R) :
-    deformedPsumAdjOp q₁ q₂ k f = ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) • psumAdjOp R k f :=
-  rfl
+    deformedPsumAdjOp q₁ q₂ k f =
+      ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) •
+        skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) f := rfl
 
 /-- `deformedPsumAdjOp q₁ q₂ k` satisfies the Leibniz rule on $\Lambda_R$. -/
 theorem deformedPsumAdjOp_mul (q₁ q₂ : R) (k : ℕ+) (f g : SymmetricFunction R) :
     deformedPsumAdjOp q₁ q₂ k (f * g) =
       deformedPsumAdjOp q₁ q₂ k f * g + f * deformedPsumAdjOp q₁ q₂ k g := by
-  simp only [deformedPsumAdjOp_apply, psumAdjOp_mul, smul_add, smul_mul_assoc, mul_smul_comm]
-
-end
-
-/-- Classical power-sum adjoint derivations commute pairwise. -/
-theorem lie_psumAdjOp_psumAdjOp (k l : ℕ+) : ⁅psumAdjOp R k, psumAdjOp R l⁆ = 0 :=
-  LinearMap.ext fun f ↦ by
-    obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective f
-    simp only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, psumAdjOp_psumAlgEquiv,
-      LinearMap.zero_apply, map_smul, MvPolynomial.pderiv_comm k l p, smul_comm (k : R) (l : R),
-      sub_self]
-
-/-- **Classical Heisenberg commutation relation**:
-$[p_k^\dagger, p_l] = k \delta_{k,l} \cdot \mathrm{id}$. -/
-theorem lie_psumAdjOp_psumMulOp (k l : ℕ+) :
-    ⁅psumAdjOp R k, psumMulOp R l⁆ = if k = l then (k : R) • 1 else 0 :=
-  LinearMap.ext fun f ↦ by
-    rw [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, psumMulOp_apply,
-      psumMulOp_apply, psumAdjOp_mul, psumAdjOp_of_stablePsum, add_sub_cancel_right]
-    split_ifs <;> simp
-
-section
-
-variable {R}
+  simp only [deformedPsumAdjOp_apply, skew_of_stablePsum_apply_mul, smul_add, smul_mul_assoc,
+    mul_smul_comm]
 
 /-- $(q_1, q_2)$-deformed adjoint derivations commute pairwise. -/
 theorem lie_deformedPsumAdjOp_deformedPsumAdjOp (q₁ q₂ : R) (k l : ℕ+) :
     ⁅deformedPsumAdjOp q₁ q₂ k, deformedPsumAdjOp q₁ q₂ l⁆ = 0 := by
-  have h := lie_psumAdjOp_psumAdjOp R k l
-  rw [Ring.lie_def, sub_eq_zero] at h
+  have h : skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) *
+      skew R (DirectSum.of _ (l : ℕ) (stablePsum R l.ne_zero)) =
+      skew R (DirectSum.of _ (l : ℕ) (stablePsum R l.ne_zero)) *
+        skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) :=
+    commute_skew _ _
   rw [deformedPsumAdjOp_def, deformedPsumAdjOp_def, Ring.lie_def, smul_mul_assoc, mul_smul_comm,
     smul_mul_assoc, mul_smul_comm, smul_smul, smul_smul, mul_comm ((1 - q₁ ^ (k : ℕ)) * _), h,
     sub_self]
 
 /-- **$(q_1, q_2)$-deformed Heisenberg commutation relation**:
 $[p_{k,q_1,q_2}^\dagger, p_l] = \delta_{k,l} k (1 - q_1^k)(1 - q_2^k) \cdot \mathrm{id}$. -/
-theorem lie_deformedPsumAdjOp_psumMulOp (q₁ q₂ : R) (k l : ℕ+) :
-    ⁅deformedPsumAdjOp q₁ q₂ k, psumMulOp R l⁆ =
+theorem lie_deformedPsumAdjOp_mulLeft_of_stablePsum (q₁ q₂ : R) (k l : ℕ+) :
+    ⁅deformedPsumAdjOp q₁ q₂ k,
+      LinearMap.mulLeft R
+        (DirectSum.of _ (l : ℕ) (stablePsum R l.ne_zero) : SymmetricFunction R)⁆ =
       if k = l then ((k : R) * (1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) • 1 else 0 := by
-  rw [deformedPsumAdjOp_def, Ring.lie_def, smul_mul_assoc, mul_smul_comm, ← smul_sub,
-    ← Ring.lie_def, lie_psumAdjOp_psumMulOp]
-  split_ifs
-  · rw [smul_smul]; congr 1; ring
-  · simp
+  rw [deformedPsumAdjOp_def, Ring.lie_def, smul_mul_assoc, mul_smul_comm, ← smul_sub]
+  change ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) •
+      (skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) ∘ₗ
+          LinearMap.mulLeft R
+            (DirectSum.of _ (l : ℕ) (stablePsum R l.ne_zero) : SymmetricFunction R) -
+        LinearMap.mulLeft R
+            (DirectSum.of _ (l : ℕ) (stablePsum R l.ne_zero) : SymmetricFunction R) ∘ₗ
+          skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))) = _
+  rw [skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew k.ne_zero l.ne_zero]
+  by_cases hkl : k = l
+  · subst hkl
+    rw [ite_eq_left rfl, ite_eq_left rfl]
+    change ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) • ((k : R) • (1 : Module.End R _)) = _
+    rw [smul_smul]; congr 1; ring
+  · rw [ite_eq_right fun h ↦ hkl (PNat.coe_injective h), ite_eq_right hkl, zero_smul, smul_zero]
+
+end CommRing
+
+section Rat
+
+variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
 /-- The **origin-pushforward algebra endomorphism** $\Phi_{q_1, q_2} : \Lambda_R \to \Lambda_R$
 sending $p_k \mapsto (1 - q_1^k)(1 - q_2^k) p_k$. -/
 noncomputable def originPushforwardAlgHom (q₁ q₂ : R) :
     SymmetricFunction R →ₐ[R] SymmetricFunction R :=
-  (MvPolynomial.aeval fun k : ℕ+ ↦
-    ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) •
-      DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)).comp (psumAlgEquiv R).symm.toAlgHom
+  (MvPolynomial.aeval fun r : ℕ ↦
+    ((1 - q₁ ^ (r + 1)) * (1 - q₂ ^ (r + 1))) •
+      DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)).comp
+    (psumAlgEquiv R).symm.toAlgHom
 
 /-- Definitional expansion of `TauCeti.SymmetricFunction.originPushforwardAlgHom`. -/
 theorem originPushforwardAlgHom_def (q₁ q₂ : R) :
     originPushforwardAlgHom q₁ q₂ =
-      (MvPolynomial.aeval fun k : ℕ+ ↦
-        ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) •
-          DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)).comp
+      (MvPolynomial.aeval fun r : ℕ ↦
+        ((1 - q₁ ^ (r + 1)) * (1 - q₂ ^ (r + 1))) •
+          DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)).comp
         (psumAlgEquiv R).symm.toAlgHom := rfl
 
-@[simp, grind =] theorem originPushforwardAlgHom_of_stablePsum (q₁ q₂ : R) (k : ℕ+) :
-    originPushforwardAlgHom q₁ q₂ (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
-      ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) •
-        DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) := by
+@[simp, grind =] theorem originPushforwardAlgHom_of_stablePsum (q₁ q₂ : R) {n : ℕ} (hn : n ≠ 0) :
+    originPushforwardAlgHom q₁ q₂ (DirectSum.of _ n (stablePsum R hn)) =
+      ((1 - q₁ ^ n) * (1 - q₂ ^ n)) • DirectSum.of _ n (stablePsum R hn) := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
   simp [originPushforwardAlgHom_def]
-
-private theorem originPushforwardAlgHom_psumAlgEquiv_monomial (q₁ q₂ : R) (s : ℕ+ →₀ ℕ) :
-    originPushforwardAlgHom q₁ q₂ (psumAlgEquiv R (MvPolynomial.monomial s 1)) =
-      (s.prod fun k m ↦ ((1 - q₁ ^ (k : ℕ)) * (1 - q₂ ^ (k : ℕ))) ^ m) •
-        psumAlgEquiv R (MvPolynomial.monomial s 1) := by
-  rw [originPushforwardAlgHom_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    AlgEquiv.symm_apply_apply, MvPolynomial.aeval_monomial, map_one, one_mul, psumAlgEquiv_apply,
-    psumAlgHom_def, MvPolynomial.aeval_monomial, map_one, one_mul, Algebra.smul_def,
-    map_finsuppProd, Finsupp.prod, Finsupp.prod, Finsupp.prod, ← Finset.prod_mul_distrib]
-  exact Finset.prod_congr rfl fun k _ ↦ by rw [smul_pow, Algebra.smul_def]
 
 /-- Action of `originPushforwardAlgHom` on power-sum partition products $p_\lambda$. -/
 theorem originPushforwardAlgHom_of_stablePsumPart (q₁ q₂ : R) {n : ℕ} (lam : n.Partition) :
-    originPushforwardAlgHom q₁ q₂ (DirectSum.of _ n (stablePsumPartBases R lam)) =
+    originPushforwardAlgHom q₁ q₂ (DirectSum.of _ n (stablePsumPart R lam)) =
       (lam.parts.map fun i ↦ (1 - q₁ ^ i) * (1 - q₂ ^ i)).prod •
-        DirectSum.of _ n (stablePsumPartBases R lam) := by
-  rw [← psumAlgHom_monomial_partitionToFinsupp R lam, ← psumAlgEquiv_apply,
-    originPushforwardAlgHom_psumAlgEquiv_monomial]
-  congr 1
-  have hp : lam.parts = (weightFinsuppToPartition (partitionToFinsupp lam)
-      (weight_partitionToFinsupp lam)).parts :=
-    (congrArg Nat.Partition.parts (weightFinsuppToPartition_partitionToFinsupp lam)).symm
-  rw [hp]; exact (prod_map_sum_replicate (partitionToFinsupp lam).support
-    (fun k ↦ partitionToFinsupp lam k) (fun k : ℕ+ ↦ (k : ℕ))
-    (fun i ↦ (1 - q₁ ^ i) * (1 - q₂ ^ i))).symm
+        DirectSum.of _ n (stablePsumPart R lam) := by
+  have hmon (s : ℕ →₀ ℕ) :
+      psumAlgHom R (MvPolynomial.monomial s 1) =
+        s.prod fun r m ↦
+          (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero) : SymmetricFunction R) ^ m := by
+    rw [MvPolynomial.monomial_eq, map_mul, map_one, map_one, one_mul, map_finsuppProd]
+    exact Finsupp.prod_congr fun r _ ↦ by rw [map_pow, psumAlgHom_X]
+  rw [← psumAlgHom_monomial_sigmaPartitionEquivFinsupp R ⟨n, lam⟩, originPushforwardAlgHom_def,
+    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, psumAlgEquiv_symm_psumAlgHom,
+    MvPolynomial.aeval_monomial, map_one, one_mul, hmon, Algebra.smul_def,
+    ← prod_sigmaPartitionEquivFinsupp (fun i ↦ (1 - q₁ ^ i) * (1 - q₂ ^ i)) ⟨n, lam⟩,
+    map_finsuppProd, Finsupp.prod, Finsupp.prod, Finsupp.prod, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun r _ ↦ by rw [smul_pow, Algebra.smul_def]
 
-/-- `originPushforwardAlgHom` intertwines `psumAdjOp` and `deformedPsumAdjOp`. -/
-theorem psumAdjOp_originPushforwardAlgHom (q₁ q₂ : R) (k : ℕ+) (f : SymmetricFunction R) :
-    psumAdjOp R k (originPushforwardAlgHom q₁ q₂ f) =
+/-- `originPushforwardAlgHom` intertwines `skew` by $p_k$ and `deformedPsumAdjOp`. -/
+theorem skew_originPushforwardAlgHom (q₁ q₂ : R) (k : ℕ+) (f : SymmetricFunction R) :
+    skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) (originPushforwardAlgHom q₁ q₂ f) =
       originPushforwardAlgHom q₁ q₂ (deformedPsumAdjOp q₁ q₂ k f) := by
   obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective f
   induction p using MvPolynomial.induction_on with
@@ -562,141 +240,40 @@ theorem psumAdjOp_originPushforwardAlgHom (q₁ q₂ : R) (k : ℕ+) (f : Symmet
       rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, Algebra.algebraMap_eq_smul_one]
     simp [h1]
   | add _ _ hp hq => simp only [map_add, hp, hq]
-  | mul_X p l ih =>
-    rw [map_mul, psumAlgEquiv_X, map_mul, originPushforwardAlgHom_of_stablePsum, psumAdjOp_mul,
-      deformedPsumAdjOp_mul, map_add, map_mul, map_mul, ih, originPushforwardAlgHom_of_stablePsum]
-    simp only [deformedPsumAdjOp_apply, psumAdjOp_of_stablePsum, map_smul]
+  | mul_X p r ih =>
+    rw [map_mul, show psumAlgEquiv R (MvPolynomial.X r) =
+        DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero) from
+        (psumAlgEquiv_apply R (MvPolynomial.X r)).trans (psumAlgHom_X R r), map_mul,
+      originPushforwardAlgHom_of_stablePsum, skew_of_stablePsum_apply_mul,
+      deformedPsumAdjOp_mul, map_add, map_mul, map_mul, ih,
+      originPushforwardAlgHom_of_stablePsum]
+    simp only [deformedPsumAdjOp_apply, skew_of_stablePsum_apply_of_stablePsum, map_smul]
     split_ifs with hkl
-    · subst hkl; rw [map_smul, map_one]
+    · congr 1; rw [map_smul, map_one, hkl]
     · simp
-
-end
-
-private def zFinsupp (s : ℕ+ →₀ ℕ) : ℕ :=
-  s.prod fun k m ↦ (k : ℕ) ^ m * Nat.factorial m
-
-private theorem zFinsupp_eq_zPart (s : ℕ+ →₀ ℕ) :
-    zFinsupp s = zPart (weightFinsuppToPartition s rfl) := by
-  classical
-  set μ := weightFinsuppToPartition s rfl
-  have hcount : ∀ k : ℕ+, μ.parts.count (k : ℕ) = s k :=
-    DFunLike.congr_fun (partitionToFinsupp_weightFinsuppToPartition s rfl)
-  have hsupp : μ.parts.toFinset = s.support.image PNat.val := by
-    ext i; simp only [Multiset.mem_toFinset, Finset.mem_image, Finsupp.mem_support_iff]
-    refine ⟨fun hi ↦ ⟨(⟨i, μ.parts_pos hi⟩ : ℕ+), ?_, rfl⟩,
-      fun ⟨k, hk, hki⟩ ↦ hki ▸ Multiset.count_pos.mp (Nat.pos_of_ne_zero (hcount k ▸ hk))⟩
-    rw [← hcount (⟨i, μ.parts_pos hi⟩ : ℕ+)]; exact (Multiset.count_pos.mpr hi).ne'
-  rw [zPart_def, hsupp, Finset.prod_image fun _ _ _ _ h ↦ PNat.coe_injective h, zFinsupp,
-    Finsupp.prod]
-  exact Finset.prod_congr rfl fun k _ ↦ by rw [partMultiplicity_eq_count, hcount k]
-
-private theorem zFinsupp_add_single (s : ℕ+ →₀ ℕ) (k : ℕ+) :
-    zFinsupp (s + Finsupp.single k 1) = zFinsupp s * (k : ℕ) * (s k + 1) := by
-  classical
-  let t : ℕ+ →₀ ℕ := s + Finsupp.single k 1
-  have hprod : ∀ u : ℕ+ →₀ ℕ, u.support ⊆ insert k s.support →
-      zFinsupp u = ∏ j ∈ insert k (s.support.erase k), (j : ℕ) ^ u j * Nat.factorial (u j) := by
-    intro u hu
-    rw [show insert k (s.support.erase k) = insert k s.support by ext x; simp [or_iff_not_imp_left],
-      zFinsupp, Finsupp.prod, Finset.prod_subset hu]
-    intro j _ hj; rw [Finsupp.notMem_support_iff.mp hj]; simp
-  have ht_sub : t.support ⊆ insert k s.support := fun j hj ↦ by
-    by_cases hkj : k = j
-    · subst hkj; exact Finset.mem_insert_self _ _
-    · exact Finset.mem_insert_of_mem (Finsupp.mem_support_iff.mpr (by
-        simpa [t, hkj] using Finsupp.mem_support_iff.mp hj))
-  have hrest : ∏ j ∈ s.support.erase k, (j : ℕ) ^ t j * Nat.factorial (t j) =
-      ∏ j ∈ s.support.erase k, (j : ℕ) ^ s j * Nat.factorial (s j) :=
-    Finset.prod_congr rfl fun j hj ↦ by simp [t, (Finset.mem_erase.mp hj).1.symm]
-  change zFinsupp t = _
-  rw [hprod t ht_sub, hprod s (Finset.subset_insert _ _),
-    Finset.prod_insert (Finset.notMem_erase k _), Finset.prod_insert (Finset.notMem_erase k _),
-    hrest, show t k = s k + 1 by simp [t], pow_succ, Nat.factorial_succ]; ring
-
-omit [Algebra ℚ R] in
-private theorem hallInner_psumAlgHom_monomial (s t : ℕ+ →₀ ℕ) :
-    hallInner R (psumAlgHom R (MvPolynomial.monomial s 1))
-        (psumAlgHom R (MvPolynomial.monomial t 1)) =
-      if s = t then (zFinsupp s : R) else 0 := by
-  by_cases hst : s = t
-  · subst hst
-    rw [ite_eq_left rfl, psumAlgHom_monomial, one_smul, hallInner_of_same,
-      stableHallInner_stablePsumPart, ite_eq_left rfl, zFinsupp_eq_zPart]
-  · rw [ite_eq_right hst, psumAlgHom_monomial, psumAlgHom_monomial, one_smul, one_smul]
-    by_cases hdeg : Finsupp.weight PNat.val s = Finsupp.weight PNat.val t
-    · have hof : DirectSum.of (fun n ↦ stableSymmetricSubmodule R n) (Finsupp.weight PNat.val t)
-          (stablePsumPartBases R (weightFinsuppToPartition t rfl)) =
-          DirectSum.of (fun n ↦ stableSymmetricSubmodule R n) (Finsupp.weight PNat.val s)
-            (stablePsumPartBases R (weightFinsuppToPartition t hdeg.symm)) :=
-        ext_specialization fun d ↦ by
-          simp only [specialization_of, coe_stableSymmetricProj_stablePsumPart_bases, psumPart]; rfl
-      rw [hof, hallInner_of_same, stableHallInner_stablePsumPart]
-      refine ite_eq_right fun heq ↦ hst ?_
-      rw [← partitionToFinsupp_weightFinsuppToPartition s rfl,
-        ← partitionToFinsupp_weightFinsuppToPartition t hdeg.symm]
-      exact congrArg partitionToFinsupp heq
-    · exact hallInner_of_ne hdeg _ _
-
-/-- **Classical Hall adjointness**: `psumAdjOp R k` is adjoint to `psumMulOp R k` with respect to
-`TauCeti.SymmetricFunction.hallInner R`. -/
-theorem hallInner_psumMulOp (k : ℕ+) (f g : SymmetricFunction R) :
-    hallInner R (psumMulOp R k f) g = hallInner R f (psumAdjOp R k g) := by
-  obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective f
-  obtain ⟨q, rfl⟩ := (psumAlgEquiv R).surjective g
-  induction p using MvPolynomial.induction_on' with
-  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | monomial s a =>
-    induction q using MvPolynomial.induction_on' with
-    | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | monomial t b =>
-      have hsm : ∀ (u : ℕ+ →₀ ℕ) (r : R), MvPolynomial.monomial u r =
-          r • MvPolynomial.monomial u (1 : R) := fun u r ↦ by
-        rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
-      rw [psumMulOp_apply, ← psumAlgEquiv_X, ← map_mul, MvPolynomial.X,
-        MvPolynomial.monomial_mul_monomial, one_mul, add_comm (Finsupp.single k 1) s,
-        psumAdjOp_psumAlgEquiv, MvPolynomial.pderiv_monomial, MvPolynomial.smul_monomial,
-        hsm (s + Finsupp.single k 1) a, hsm t b, hsm s a,
-        hsm (t - Finsupp.single k 1) ((k : R) • (b * (t k : R)))]
-      simp only [map_smul, LinearMap.smul_apply, psumAlgEquiv_apply, hallInner_psumAlgHom_monomial,
-        smul_eq_mul]
-      split_ifs with h1 h2 h2
-      · subst h1; rw [zFinsupp_add_single, Finsupp.add_apply, Finsupp.single_eq_same]; push_cast
-        ring
-      · exact absurd (h1 ▸ (add_tsub_cancel_right s (Finsupp.single k 1)).symm) h2
-      · by_cases htk : t k = 0
-        · simp [htk]
-        · refine absurd (h2 ▸ Finsupp.ext fun j ↦ ?_) h1
-          simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply]
-          by_cases hkj : k = j
-          · subst hkj; simp only [↓reduceIte]; omega
-          · simp [hkj]
-      · simp
-
-section
-
-variable {R}
 
 /-- Self-adjointness of `originPushforwardAlgHom` with respect to `hallInner R`. -/
 theorem hallInner_originPushforwardAlgHom_comm (q₁ q₂ : R) (f g : SymmetricFunction R) :
     hallInner R (originPushforwardAlgHom q₁ q₂ f) g =
       hallInner R f (originPushforwardAlgHom q₁ q₂ g) := by
-  obtain ⟨p, rfl⟩ := (psumAlgEquiv R).surjective f
-  obtain ⟨q, rfl⟩ := (psumAlgEquiv R).surjective g
-  induction p using MvPolynomial.induction_on' with
-  | add _ _ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
-  | monomial s a =>
-    induction q using MvPolynomial.induction_on' with
-    | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
-    | monomial t b =>
-      have hsm : ∀ (u : ℕ+ →₀ ℕ) (r : R), MvPolynomial.monomial u r =
-          r • MvPolynomial.monomial u (1 : R) := fun u r ↦ by
-        rw [MvPolynomial.smul_monomial, smul_eq_mul, mul_one]
-      rw [hsm s a, hsm t b]
-      simp only [map_smul, LinearMap.smul_apply, originPushforwardAlgHom_psumAlgEquiv_monomial]
-      simp only [psumAlgEquiv_apply, hallInner_psumAlgHom_monomial, smul_eq_mul]
-      split_ifs with hst
-      · subst hst; ring
+  have heq :
+      (hallInner R).comp (originPushforwardAlgHom q₁ q₂).toLinearMap LinearMap.id =
+        (hallInner R).comp LinearMap.id (originPushforwardAlgHom q₁ q₂).toLinearMap := by
+    refine (psumPartBasis R).ext fun ⟨n, lam⟩ ↦ (psumPartBasis R).ext fun ⟨m, mu⟩ ↦ ?_
+    change hallInner R (originPushforwardAlgHom q₁ q₂ (psumPartBasis R ⟨n, lam⟩))
+        (psumPartBasis R ⟨m, mu⟩) =
+      hallInner R (psumPartBasis R ⟨n, lam⟩)
+        (originPushforwardAlgHom q₁ q₂ (psumPartBasis R ⟨m, mu⟩))
+    simp only [psumPartBasis_apply, originPushforwardAlgHom_of_stablePsumPart, map_smul,
+      LinearMap.smul_apply, smul_eq_mul]
+    by_cases hnm : n = m
+    · subst hnm
+      simp only [hallInner_of_of, stableHallInner_stablePsumPart]
+      split_ifs with hlm
+      · subst hlm; rfl
       · simp
+    · simp [hallInner_of_of_of_ne hnm]
+  exact congrArg (fun B : LinearMap.BilinForm R (SymmetricFunction R) ↦ B f g) heq
 
 /-- The **$(q_1, q_2)$-deformed Hall inner product** on $\Lambda_R$, defined by
 $\langle f, g \rangle_{q_1, q_2} = \langle \Phi_{q_1, q_2}(f), g \rangle$. -/
@@ -731,27 +308,27 @@ theorem isSymm_deformedHallInner (q₁ q₂ : R) :
 $\langle p_\lambda, p_\mu \rangle_{q_1, q_2} = \delta_{\lambda, \mu} z_\lambda
 \prod_{i \in \lambda} (1 - q_1^i)(1 - q_2^i)$. -/
 theorem deformedHallInner_of_stablePsumPart (q₁ q₂ : R) {n : ℕ} (lam mu : n.Partition) :
-    deformedHallInner q₁ q₂ (DirectSum.of _ n (stablePsumPartBases R lam))
-        (DirectSum.of _ n (stablePsumPartBases R mu)) =
+    deformedHallInner q₁ q₂ (DirectSum.of _ n (stablePsumPart R lam))
+        (DirectSum.of _ n (stablePsumPart R mu)) =
       if lam = mu then
         (zPart lam : R) * (lam.parts.map fun i ↦ (1 - q₁ ^ i) * (1 - q₂ ^ i)).prod
       else 0 := by
   rw [deformedHallInner_apply, originPushforwardAlgHom_of_stablePsumPart, map_smul,
-    LinearMap.smul_apply, hallInner_of_same, stableHallInner_stablePsumPart, smul_eq_mul]
+    LinearMap.smul_apply, hallInner_of_of, stableHallInner_stablePsumPart, smul_eq_mul]
   split_ifs
   · exact mul_comm _ _
   · exact mul_zero _
 
 /-- **$(q_1, q_2)$-deformed Hall adjointness**: `deformedPsumAdjOp q₁ q₂ k` is adjoint to
-`psumMulOp R k` with respect to `deformedHallInner q₁ q₂`. -/
-theorem deformedHallInner_psumMulOp (q₁ q₂ : R) (k : ℕ+) (f g : SymmetricFunction R) :
-    deformedHallInner q₁ q₂ (psumMulOp R k f) g =
+multiplication by $p_k$ with respect to `deformedHallInner q₁ q₂`. -/
+theorem deformedHallInner_mul_of_stablePsum (q₁ q₂ : R) (k : ℕ+) (f g : SymmetricFunction R) :
+    deformedHallInner q₁ q₂ (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) * f) g =
       deformedHallInner q₁ q₂ f (deformedPsumAdjOp q₁ q₂ k g) := by
-  rw [deformedHallInner_apply, psumMulOp_apply, map_mul, originPushforwardAlgHom_of_stablePsum,
-    smul_mul_assoc, map_smul, LinearMap.smul_apply, ← psumMulOp_apply, hallInner_psumMulOp,
+  rw [deformedHallInner_apply, map_mul, originPushforwardAlgHom_of_stablePsum, smul_mul_assoc,
+    map_smul, LinearMap.smul_apply, hallInner_comm, ← hallInner_skew, hallInner_comm,
     ← map_smul, ← deformedPsumAdjOp_apply, ← deformedHallInner_apply]
 
-end
+end Rat
 
 end HeisenbergOperators
 
@@ -759,50 +336,30 @@ end HeisenbergOperators
 
 section PlethysticExponential
 
-variable (R : Type*) [CommRing R] [Algebra ℚ R]
+section DerivSeq
 
-/-- The **additive plethystic shift homomorphism** $\Lambda_R \to \Lambda_R[z]$ sending
-$p_k \mapsto p_k + c_k z^k$. -/
-noncomputable def plethysticShiftAlgHom (c : ℕ+ → R) :
-    SymmetricFunction R →ₐ[R] Polynomial (SymmetricFunction R) :=
-  (MvPolynomial.aeval fun k : ℕ+ ↦
-    Polynomial.C (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) +
-      Polynomial.C (algebraMap R (SymmetricFunction R) (c k)) * Polynomial.X ^ (k : ℕ)).comp
-    (psumAlgEquiv R).symm.toAlgHom
+variable (R : Type*) [CommRing R]
 
-/-- Definitional expansion of `TauCeti.SymmetricFunction.plethysticShiftAlgHom`. -/
-theorem plethysticShiftAlgHom_def (c : ℕ+ → R) :
-    plethysticShiftAlgHom R c =
-      (MvPolynomial.aeval fun k : ℕ+ ↦
-        Polynomial.C (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) +
-          Polynomial.C (algebraMap R (SymmetricFunction R) (c k)) * Polynomial.X ^ (k : ℕ)).comp
-        (psumAlgEquiv R).symm.toAlgHom := rfl
-
-@[simp, grind =] theorem plethysticShiftAlgHom_of_stablePsum (c : ℕ+ → R) (k : ℕ+) :
-    plethysticShiftAlgHom R c (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
-      Polynomial.C (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) +
-        Polynomial.C (algebraMap R (SymmetricFunction R) (c k)) * Polynomial.X ^ (k : ℕ) := by
-  simp [plethysticShiftAlgHom_def]
-
-/-- The $\mathbb{N}$-indexed sequence of scaled adjoint derivations $D_k = c_k p_k^\dagger$ for
+/-- The $\mathbb{N}$-indexed sequence of scaled adjoint derivations $D_k = c_k p_k^\perp$ for
 $k \ge 1$ and $D_0 = 0$. -/
 noncomputable def psumShiftDerivSeq (c : ℕ+ → R) (k : ℕ) : Module.End R (SymmetricFunction R) :=
   if hk : k ≠ 0 then
-    c (⟨k, Nat.pos_of_ne_zero hk⟩ : ℕ+) • psumAdjOp R (⟨k, Nat.pos_of_ne_zero hk⟩ : ℕ+)
+    c ⟨k, Nat.pos_of_ne_zero hk⟩ • skew R (DirectSum.of _ k (stablePsum R hk))
   else 0
 
 /-- Definitional expansion of `TauCeti.SymmetricFunction.psumShiftDerivSeq`. -/
 theorem psumShiftDerivSeq_def (c : ℕ+ → R) (k : ℕ) :
     psumShiftDerivSeq R c k =
       if hk : k ≠ 0 then
-        c (⟨k, Nat.pos_of_ne_zero hk⟩ : ℕ+) • psumAdjOp R (⟨k, Nat.pos_of_ne_zero hk⟩ : ℕ+)
+        c ⟨k, Nat.pos_of_ne_zero hk⟩ • skew R (DirectSum.of _ k (stablePsum R hk))
       else 0 := rfl
 
 @[simp, grind =] theorem psumShiftDerivSeq_zero (c : ℕ+ → R) :
     psumShiftDerivSeq R c 0 = 0 := by simp [psumShiftDerivSeq_def]
 
 @[simp, grind =] theorem psumShiftDerivSeq_pnat (c : ℕ+ → R) (k : ℕ+) :
-    psumShiftDerivSeq R c (k : ℕ) = c k • psumAdjOp R k := by
+    psumShiftDerivSeq R c (k : ℕ) =
+      c k • skew R (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) := by
   rw [psumShiftDerivSeq_def, dite_eq_left k.ne_zero]; rfl
 
 private theorem psumShiftDerivSeq_mul (c : ℕ+ → R) (m : ℕ) (f g : SymmetricFunction R) :
@@ -812,8 +369,41 @@ private theorem psumShiftDerivSeq_mul (c : ℕ+ → R) (m : ℕ) (f g : Symmetri
   · subst hm; simp
   · let km : ℕ+ := ⟨m, Nat.pos_of_ne_zero hm⟩
     rw [show m = (km : ℕ) from rfl, psumShiftDerivSeq_pnat, LinearMap.smul_apply,
-      LinearMap.smul_apply, LinearMap.smul_apply, psumAdjOp_mul, smul_add, smul_mul_assoc,
-      mul_smul_comm]
+      LinearMap.smul_apply, LinearMap.smul_apply, skew_of_stablePsum_apply_mul, smul_add,
+      smul_mul_assoc, mul_smul_comm]
+
+end DerivSeq
+
+variable (R : Type*) [CommRing R] [Algebra ℚ R]
+
+/-- The **additive plethystic shift homomorphism** $\Lambda_R \to \Lambda_R[z]$ sending
+$p_k \mapsto p_k + c_k z^k$. -/
+noncomputable def plethysticShiftAlgHom (c : ℕ+ → R) :
+    SymmetricFunction R →ₐ[R] Polynomial (SymmetricFunction R) :=
+  (MvPolynomial.aeval fun r : ℕ ↦
+    Polynomial.C (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)) +
+      Polynomial.C (algebraMap R (SymmetricFunction R) (c ⟨r + 1, Nat.succ_pos r⟩)) *
+        Polynomial.X ^ (r + 1)).comp (psumAlgEquiv R).symm.toAlgHom
+
+/-- Definitional expansion of `TauCeti.SymmetricFunction.plethysticShiftAlgHom`. -/
+theorem plethysticShiftAlgHom_def (c : ℕ+ → R) :
+    plethysticShiftAlgHom R c =
+      (MvPolynomial.aeval fun r : ℕ ↦
+        Polynomial.C (DirectSum.of _ (r + 1) (stablePsum R r.succ_ne_zero)) +
+          Polynomial.C (algebraMap R (SymmetricFunction R) (c ⟨r + 1, Nat.succ_pos r⟩)) *
+            Polynomial.X ^ (r + 1)).comp (psumAlgEquiv R).symm.toAlgHom := rfl
+
+@[simp, grind =] theorem plethysticShiftAlgHom_of_stablePsum (c : ℕ+ → R) (k : ℕ+) :
+    plethysticShiftAlgHom R c (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) =
+      Polynomial.C (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero)) +
+        Polynomial.C (algebraMap R (SymmetricFunction R) (c k)) * Polynomial.X ^ (k : ℕ) := by
+  rw [plethysticShiftAlgHom_def, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    psumAlgEquiv_symm_of_stablePsum, MvPolynomial.aeval_X]
+  exact congrArg (fun x : ℕ+ ↦
+    Polynomial.C (DirectSum.of _ (x : ℕ) (stablePsum R x.ne_zero)) +
+      Polynomial.C (algebraMap R (SymmetricFunction R) (c x)) * Polynomial.X ^ (x : ℕ))
+    (PNat.eq (show ((⟨(k : ℕ) - 1 + 1, Nat.succ_pos _⟩ : ℕ+) : ℕ) = k from
+      Nat.sub_add_cancel k.pos))
 
 /-- Fuel-bounded recursion for the divided-power exponential endomorphism. -/
 noncomputable def plethysticExpCoeffAux (c : ℕ+ → R) :
@@ -839,7 +429,7 @@ private theorem plethysticExpCoeffAux_eq_of_le (c : ℕ+ → R) :
           (plethysticExpCoeffAux_eq_of_le c (d + 1 - m) f₁ f₂ (by omega) (by omega)))
 
 /-- The degree-$d$ divided-power exponential endomorphism $E_d(c) \in \mathrm{End}_R(\Lambda_R)$ of
-$\exp\bigl(\sum_{k \ge 1} c_k p_k^\dagger z^k / k\bigr)$. -/
+$\exp\bigl(\sum_{k \ge 1} c_k p_k^\perp z^k / k\bigr)$. -/
 noncomputable def plethysticExpCoeff (c : ℕ+ → R) (d : ℕ) :
     Module.End R (SymmetricFunction R) :=
   plethysticExpCoeffAux R c d d
@@ -891,11 +481,16 @@ private theorem coeff_plethysticShiftAlgHom_zero (c : ℕ+ → R) (f : Symmetric
     rw [← MvPolynomial.algebraMap_eq, AlgEquiv.commutes, AlgHom.commutes]
     exact Polynomial.coeff_C_zero
   | add _ _ hp hq => rw [map_add, map_add, Polynomial.coeff_add, hp, hq]
-  | mul_X p k ih =>
+  | mul_X p r ih =>
+    let k : ℕ+ := ⟨r + 1, Nat.succ_pos r⟩
     rw [map_mul, map_mul, Polynomial.coeff_zero_eq_eval_zero, Polynomial.eval_mul,
-      ← Polynomial.coeff_zero_eq_eval_zero, ih, psumAlgEquiv_X, plethysticShiftAlgHom_of_stablePsum,
-      Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_mul, Polynomial.eval_pow,
-      Polynomial.eval_X, zero_pow k.ne_zero, mul_zero, add_zero]
+      ← Polynomial.coeff_zero_eq_eval_zero, ih,
+      show psumAlgEquiv R (MvPolynomial.X r) =
+        DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) from
+        (psumAlgEquiv_apply R (MvPolynomial.X r)).trans (psumAlgHom_X R r),
+      plethysticShiftAlgHom_of_stablePsum, Polynomial.eval_add, Polynomial.eval_C,
+      Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, zero_pow k.ne_zero,
+      mul_zero, add_zero]
 
 private theorem coeff_plethysticShiftAlgHom_ode (c : ℕ+ → R) (f : SymmetricFunction R) (k : ℕ) :
     (k : R) • (plethysticShiftAlgHom R c f).coeff k =
@@ -919,17 +514,18 @@ private theorem coeff_plethysticShiftAlgHom_ode (c : ℕ+ → R) (f : SymmetricF
         let kp : ℕ+ := ⟨k + 1, Nat.succ_pos k⟩
         rw [Nat.sub_self, Polynomial.coeff_C_zero, Algebra.algebraMap_eq_smul_one,
           show k + 1 = (kp : ℕ) from rfl, psumShiftDerivSeq_pnat, LinearMap.smul_apply, map_smul,
-          psumAdjOp_one, smul_zero, smul_zero]
+          skew_of_stablePsum_apply_one, smul_zero, smul_zero]
       · rw [show k + 1 - m = (k - m) + 1 by omega, Polynomial.coeff_C_succ, map_zero]
   | add _ _ hp hq =>
     simp only [map_add, Polynomial.coeff_add, smul_add, Finset.sum_add_distrib, hp, hq]
-  | mul_X p l ih =>
+  | mul_X p r ih =>
+    let l : ℕ+ := ⟨r + 1, Nat.succ_pos r⟩
     set g := psumAlgEquiv R p
     set x : SymmetricFunction R := DirectSum.of _ (l : ℕ) (stablePsum R l.ne_zero)
-    have hcoeff : ∀ r : ℕ, (plethysticShiftAlgHom R c (g * x)).coeff r =
-        (plethysticShiftAlgHom R c g).coeff r * x +
-          if (l : ℕ) ≤ r then c l • (plethysticShiftAlgHom R c g).coeff (r - (l : ℕ)) else 0 :=
-      fun r ↦ by
+    have hcoeff : ∀ j : ℕ, (plethysticShiftAlgHom R c (g * x)).coeff j =
+        (plethysticShiftAlgHom R c g).coeff j * x +
+          if (l : ℕ) ≤ j then c l • (plethysticShiftAlgHom R c g).coeff (j - (l : ℕ)) else 0 :=
+      fun j ↦ by
         rw [map_mul, plethysticShiftAlgHom_of_stablePsum, mul_add, Polynomial.coeff_add,
           Polynomial.coeff_mul_C, ← mul_assoc, Polynomial.coeff_mul_X_pow',
           Polynomial.coeff_mul_C, Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one]
@@ -946,17 +542,18 @@ private theorem coeff_plethysticShiftAlgHom_ode (c : ℕ+ → R) (f : SymmetricF
       congr 1; congr 1
       · let km : ℕ+ := ⟨m, hm.1⟩
         rw [show m = (km : ℕ) from rfl, psumShiftDerivSeq_pnat, LinearMap.smul_apply,
-          psumAdjOp_of_stablePsum]
-        by_cases hkl : km = l
-        · subst hkl
-          rw [ite_eq_left rfl, ite_eq_left rfl, smul_smul, mul_smul_comm, mul_one, mul_comm]
-        · rw [ite_eq_right hkl, ite_eq_right fun h ↦ hkl (PNat.coe_injective h), smul_zero,
-            mul_zero]
+          skew_of_stablePsum_apply_of_stablePsum]
+        by_cases hkl : (km : ℕ) = (l : ℕ)
+        · have hkl' : km = l := PNat.coe_injective hkl
+          rw [ite_eq_left hkl, ite_eq_left hkl, hkl', smul_smul, mul_smul_comm, mul_one, mul_comm]
+        · rw [ite_eq_right hkl, ite_eq_right hkl, smul_zero, mul_zero]
       · split_ifs
         · rw [map_smul]
         · rw [map_zero]
-    rw [map_mul, psumAlgEquiv_X, hcoeff k, smul_add, Finset.sum_congr rfl hterm,
-      Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.sum_mul, ← ih k, smul_mul_assoc]
+    rw [map_mul, show psumAlgEquiv R (MvPolynomial.X r) = x from
+        (psumAlgEquiv_apply R (MvPolynomial.X r)).trans (psumAlgHom_X R r),
+      hcoeff k, smul_add, Finset.sum_congr rfl hterm, Finset.sum_add_distrib,
+      Finset.sum_add_distrib, ← Finset.sum_mul, ← ih k, smul_mul_assoc]
     congr 1
     by_cases hlk : (l : ℕ) ≤ k
     · have h1 : (∑ m ∈ Finset.Icc 1 k,
@@ -1015,36 +612,41 @@ theorem plethysticExpCoeff_mul (c : ℕ+ → R) (d : ℕ) (f g : SymmetricFuncti
       (fun u v ↦ (plethysticShiftAlgHom R c f).coeff u * (plethysticShiftAlgHom R c g).coeff v)]
   simp only [coeff_plethysticShiftAlgHom]
 
-private theorem natDegree_plethysticShiftAlgHom_le (c : ℕ+ → R) (p : MvPolynomial ℕ+ R) :
-    (plethysticShiftAlgHom R c (psumAlgEquiv R p)).natDegree ≤ p.weightedTotalDegree PNat.val := by
+private theorem natDegree_plethysticShiftAlgHom_le (c : ℕ+ → R) (p : MvPolynomial ℕ R) :
+    (plethysticShiftAlgHom R c (psumAlgEquiv R p)).natDegree ≤ p.weightedTotalDegree (· + 1) := by
   classical
-  have hmon : ∀ (s : ℕ+ →₀ ℕ) (a : R),
+  have hmon : ∀ (s : ℕ →₀ ℕ) (a : R),
       (plethysticShiftAlgHom R c (psumAlgEquiv R (MvPolynomial.monomial s a))).natDegree ≤
-        Finsupp.weight PNat.val s := fun s a ↦ by
+        Finsupp.weight (· + 1) s := fun s a ↦ by
     induction s using Finsupp.induction with
     | zero =>
       rw [MvPolynomial.monomial_zero', ← MvPolynomial.algebraMap_eq, AlgEquiv.commutes,
         AlgHom.commutes]
       exact (Polynomial.natDegree_C _).le
-    | single_add k m s _ _ ih =>
+    | single_add r m s _ _ ih =>
+      let k : ℕ+ := ⟨r + 1, Nat.succ_pos r⟩
       have hdegX : (plethysticShiftAlgHom R c
           (DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero))).natDegree ≤ (k : ℕ) := by
         rw [plethysticShiftAlgHom_of_stablePsum]
         refine (Polynomial.natDegree_add_le _ _).trans (max_le ?_ ?_)
         · rw [Polynomial.natDegree_C]; exact Nat.zero_le _
         · exact (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_X_pow_le _)
-      have hwt : Finsupp.weight PNat.val (Finsupp.single k m + s) =
-          m * (k : ℕ) + Finsupp.weight PNat.val s := by
+      have hwt : Finsupp.weight (· + 1) (Finsupp.single r m + s) =
+          m * (r + 1) + Finsupp.weight (· + 1) s := by
         rw [map_add, Finsupp.weight_apply, Finsupp.sum_single_index (by simp), smul_eq_mul]
-      rw [show MvPolynomial.monomial (Finsupp.single k m + s) a =
-          MvPolynomial.X k ^ m * MvPolynomial.monomial s a by
+      rw [show MvPolynomial.monomial (Finsupp.single r m + s) a =
+          MvPolynomial.X r ^ m * MvPolynomial.monomial s a by
           rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul_monomial, one_mul],
-        map_mul, map_pow, psumAlgEquiv_X, map_mul, map_pow, hwt]
+        map_mul, map_pow,
+        show psumAlgEquiv R (MvPolynomial.X r) =
+          DirectSum.of _ (k : ℕ) (stablePsum R k.ne_zero) from
+          (psumAlgEquiv_apply R (MvPolynomial.X r)).trans (psumAlgHom_X R r),
+        map_mul, map_pow, hwt]
       exact Polynomial.natDegree_mul_le.trans (Nat.add_le_add
         (Polynomial.natDegree_pow_le.trans (Nat.mul_le_mul_left m hdegX)) ih)
   conv_lhs => rw [MvPolynomial.as_sum p, map_sum, map_sum]
   exact Polynomial.natDegree_sum_le_of_forall_le _ _ fun s hs ↦
-    (hmon s (p.coeff s)).trans (MvPolynomial.le_weightedTotalDegree PNat.val hs)
+    (hmon s (p.coeff s)).trans (MvPolynomial.le_weightedTotalDegree (· + 1) hs)
 
 /-- The truncated divided-power exponential polynomial
 $\sum_{d = 0}^N E_d(c)(f)\, z^d \in \Lambda_R[z]$. -/
@@ -1069,7 +671,7 @@ theorem plethysticExpPoly_def (c : ℕ+ → R) (N : ℕ) (f : SymmetricFunction 
 has weighted total degree $\le N$, the additive plethystic shift equals `plethysticExpPoly R c N f`.
 -/
 theorem plethysticShiftAlgHom_eq_plethysticExpPoly_of_weightedTotalDegree (c : ℕ+ → R) {N : ℕ}
-    {f : SymmetricFunction R} (hf : ((psumAlgEquiv R).symm f).weightedTotalDegree PNat.val ≤ N) :
+    {f : SymmetricFunction R} (hf : ((psumAlgEquiv R).symm f).weightedTotalDegree (· + 1) ≤ N) :
     plethysticShiftAlgHom R c f = plethysticExpPoly R c N f :=
   AddMonoidAlgebra.ext <| DFunLike.ext _ _ fun d ↦ by
     rw [coeff_plethysticExpPoly]
@@ -1198,20 +800,21 @@ theorem eq_empty_or_univ_of_image_add_one {k : ℕ} [NeZero k] {S : Finset (ZMod
 $S \subseteq \mathbb{Z}/k\mathbb{Z}$. -/
 noncomputable def cycleShiftPerm {k : ℕ} {S : Finset (ZMod k)}
     (hS : S = S.image (· + 1)) : Equiv.Perm {x : ZMod k // x ∈ S} where
-  toFun x := ⟨x.1 + 1, (Finset.ext_iff.mp hS (x.1 + 1)).mpr (Finset.mem_image_of_mem (· + 1) x.2)⟩
-  invFun x := ⟨x.1 - 1, by
-    obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp ((Finset.ext_iff.mp hS x.1).mp x.2)
+  toFun x := ⟨x.val + 1, (Finset.ext_iff.mp hS (x.val + 1)).mpr (Finset.mem_image_of_mem (· +
+      1) x.property)⟩
+  invFun x := ⟨x.val - 1, by
+    obtain ⟨y, hy, hyx⟩ := Finset.mem_image.mp ((Finset.ext_iff.mp hS x.val).mp x.property)
     rwa [← hyx, add_sub_cancel_right]⟩
-  left_inv x := Subtype.ext (add_sub_cancel_right x.1 1)
-  right_inv x := Subtype.ext (sub_add_cancel x.1 1)
+  left_inv x := Subtype.ext (add_sub_cancel_right x.val 1)
+  right_inv x := Subtype.ext (sub_add_cancel x.val 1)
 
 @[simp, grind =] theorem coe_cycleShiftPerm_apply {k : ℕ} {S : Finset (ZMod k)}
     (hS : S = S.image (· + 1)) (x : {x : ZMod k // x ∈ S}) :
-    (cycleShiftPerm hS x : ZMod k) = x.1 + 1 := rfl
+    (cycleShiftPerm hS x : ZMod k) = x.val + 1 := rfl
 
 @[simp, grind =] theorem coe_cycleShiftPerm_symm_apply {k : ℕ} {S : Finset (ZMod k)}
     (hS : S = S.image (· + 1)) (x : {x : ZMod k // x ∈ S}) :
-    ((cycleShiftPerm hS).symm x : ZMod k) = x.1 - 1 := rfl
+    ((cycleShiftPerm hS).symm x : ZMod k) = x.val - 1 := rfl
 
 /-- The sign of the cyclic shift $x \mapsto x + 1$ on $\mathbb{Z}/k\mathbb{Z}$ ($k \ne 0$) equals
 $(-1)^{k - 1}$. -/
@@ -1352,20 +955,24 @@ end ZetaKernelAndCyclicTrace
 section Witnesses
 
 /-- Over any nontrivial commutative $\mathbb{Q}$-algebra $R$, the Heisenberg commutator
-$[p_k^\dagger, p_k]$ is nonzero for every $k \in \mathbb{N}_+$. -/
-theorem lie_psumAdjOp_psumMulOp_ne_zero (R : Type*) [CommRing R] [Algebra ℚ R] [Nontrivial R]
-    (k : ℕ+) : ⁅psumAdjOp R k, psumMulOp R k⁆ ≠ 0 := by
-  rw [lie_psumAdjOp_psumMulOp, ite_eq_left rfl]
+$[p_k^\perp, p_k]$ is nonzero for every $k \ne 0$. -/
+theorem lie_skew_of_stablePsum_mulLeft_ne_zero (R : Type*) [CommRing R] [Algebra ℚ R]
+    [Nontrivial R] {k : ℕ} (hk : k ≠ 0) :
+    ⁅skew R (DirectSum.of _ k (stablePsum R hk)),
+      LinearMap.mulLeft R (DirectSum.of _ k (stablePsum R hk) : SymmetricFunction R)⁆ ≠ 0 := by
   intro h
-  have h1 := congrArg (fun T : Module.End R (SymmetricFunction R) ↦ T 1) h
-  rw [LinearMap.smul_apply, one_apply_eq_self, LinearMap.zero_apply] at h1
-  have h0 : ((k : ℕ) : R) = 0 := by
+  have hcomm : (k : R) • (LinearMap.id : Module.End R (SymmetricFunction R)) = 0 := by
+    simpa [Ring.lie_def] using
+      (skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew (R := R) hk hk).symm.trans h
+  have h1 := congrArg (fun T : Module.End R (SymmetricFunction R) ↦ T 1) hcomm
+  rw [LinearMap.smul_apply, LinearMap.id_apply, LinearMap.zero_apply] at h1
+  have h0 : (k : R) = 0 := by
     simpa [map_smul, map_one, map_zero] using
       congrArg (fun x ↦ MvPolynomial.constantCoeff ((psumAlgEquiv R).symm x)) h1
-  have hk : ((k : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr k.ne_zero
+  have hkQ : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hk
   exact one_ne_zero (calc (1 : R)
-    _ = algebraMap ℚ R (((k : ℕ) : ℚ)⁻¹ * (k : ℕ)) := by rw [inv_mul_cancel₀ hk, map_one]
-    _ = algebraMap ℚ R ((k : ℕ) : ℚ)⁻¹ * ((k : ℕ) : R) := by rw [map_mul, map_natCast]
+    _ = algebraMap ℚ R ((k : ℚ)⁻¹ * k) := by rw [inv_mul_cancel₀ hkQ, map_one]
+    _ = algebraMap ℚ R (k : ℚ)⁻¹ * (k : R) := by rw [map_mul, map_natCast]
     _ = 0 := by rw [h0, mul_zero])
 
 /-- Non-vacuity witness for `deformedHallInner`: over $\mathbb{Q}$ with $q_1 = 2, q_2 = 3$,
@@ -1373,11 +980,11 @@ $\langle p_{(1)}, p_{(1)} \rangle_{2, 3} = 2 \ne 0$, while at $q_1 = 1$ the form
 $p_{(1)}$. -/
 theorem deformedHallInner_witness :
     deformedHallInner (2 : ℚ) 3
-        (DirectSum.of _ 1 (stablePsumPartBases ℚ (Nat.Partition.indiscrete 1)))
-        (DirectSum.of _ 1 (stablePsumPartBases ℚ (Nat.Partition.indiscrete 1))) = 2 ∧
+        (DirectSum.of _ 1 (stablePsumPart ℚ (Nat.Partition.indiscrete 1)))
+        (DirectSum.of _ 1 (stablePsumPart ℚ (Nat.Partition.indiscrete 1))) = 2 ∧
       deformedHallInner (1 : ℚ) 3
-        (DirectSum.of _ 1 (stablePsumPartBases ℚ (Nat.Partition.indiscrete 1)))
-        (DirectSum.of _ 1 (stablePsumPartBases ℚ (Nat.Partition.indiscrete 1))) = 0 := by
+        (DirectSum.of _ 1 (stablePsumPart ℚ (Nat.Partition.indiscrete 1)))
+        (DirectSum.of _ 1 (stablePsumPart ℚ (Nat.Partition.indiscrete 1))) = 0 := by
   rw [deformedHallInner_of_stablePsumPart, deformedHallInner_of_stablePsumPart,
     ite_eq_left rfl, ite_eq_left rfl]
   norm_num [Nat.Partition.indiscrete_parts]

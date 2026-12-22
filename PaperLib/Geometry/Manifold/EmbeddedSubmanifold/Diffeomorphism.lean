@@ -59,6 +59,11 @@ function theorems for embedded submanifolds `N, M ⊆ EuclideanSpace ℝ (Fin n)
   `Manifold.isSubmanifoldDiffeomorphOn_coordLine_two_smul`,
   `Manifold.not_isSubmanifoldDiffeomorphOn_coordLine_univ`,
   `Manifold.not_isSubmanifoldDiffeomorphOn_univ_const`.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,7 +183,7 @@ theorem contDiffOn_iff_contMDiff_comp_linearSliceChartedSpace {n d : ℕ} {r q :
   · intro hf x
     have hf_m : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, E') q f N :=
       contMDiffOn_iff_contDiffOn.2 hf
-    exact (hf_m x.1 x.2).comp x (hval x).contMDiffWithinAt (fun y _ ↦ y.2)
+    exact (hf_m x.val x.property).comp x (hval x).contMDiffWithinAt (fun y _ ↦ y.property)
   · intro hcomp
     refine contDiffOn_of_local_extension fun x hx ↦ ?_
     let x' : N := ⟨x, hx⟩
@@ -411,7 +416,7 @@ noncomputable def IsSubmanifoldDiffeomorphOn.submanifoldFDerivEquiv {n : ℕ} {q
     have hcomp := submanifoldFDeriv_comp_apply hInvd hhd hh.1.mapsTo u
     have hcongr := submanifoldFDeriv_congr (fun z hz ↦ hhInv.2.1.1 hz) hx
     change (submanifoldFDeriv M hInv (h x) ⟨submanifoldFDeriv N h x u, _⟩ :
-      EuclideanSpace ℝ (Fin n)) = u.1
+      EuclideanSpace ℝ (Fin n)) = u.val
     rw [← hcomp]
     exact (DFunLike.congr_fun hcongr u).trans (submanifoldFDeriv_id_apply N x u)
   · apply Subtype.ext
@@ -427,7 +432,7 @@ noncomputable def IsSubmanifoldDiffeomorphOn.submanifoldFDerivEquiv {n : ℕ} {q
       simp only [submanifoldFDeriv_apply, hhInv.2.1.1 hx]
     change (submanifoldFDeriv N h x ⟨submanifoldFDeriv M hInv (h x) v, by
       have hm := submanifoldFDeriv_mem_tangent hInvd hhInv.1 v
-      rwa [hhInv.2.1.1 hx] at hm⟩ : EuclideanSpace ℝ (Fin n)) = v.1
+      rwa [hhInv.2.1.1 hx] at hm⟩ : EuclideanSpace ℝ (Fin n)) = v.val
     rw [← h1, ← hcomp]
     exact (DFunLike.congr_fun hcongr v).trans (submanifoldFDeriv_id_apply M (h x) v)
 
@@ -487,7 +492,7 @@ private theorem contMDiff_subtypeMap_linearSliceChartedSpace {n d m : ℕ} {q rN
     let _ := TauCeti.linearSliceChartedSpace eN hsliceN hcoverN
     let _ := TauCeti.linearSliceChartedSpace eM hsliceM hcoverM
     ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin m → ℝ) q
-      (fun x : N ↦ (⟨h x.1, hmaps x.2⟩ : M)) := by
+      (fun x : N ↦ (⟨h x.val, hmaps x.property⟩ : M)) := by
   dsimp only
   let _ := TauCeti.linearSliceChartedSpace eN hsliceN hcoverN
   let _ := TauCeti.linearSliceChartedSpace eM hsliceM hcoverM
@@ -495,10 +500,10 @@ private theorem contMDiff_subtypeMap_linearSliceChartedSpace {n d m : ℕ} {q rN
     isManifold_and_subtypeVal_of_sliceCharts eN hsliceN hcoverN hsN hiN hqrN
   obtain ⟨hMMq, -⟩ :=
     isManifold_and_subtypeVal_of_sliceCharts eM hsliceM hcoverM hsM hiM hqrM
-  let toFun : N → M := fun x ↦ ⟨h x.1, hmaps x.2⟩
+  let toFun : N → M := fun x ↦ ⟨h x.val, hmaps x.property⟩
   have hcont_to : Continuous toFun := by
     rw [IsEmbedding.subtypeVal.continuous_iff]
-    exact hcd.continuousOn.comp_continuous continuous_subtype_val fun x ↦ x.2
+    exact hcd.continuousOn.comp_continuous continuous_subtypeVal fun x ↦ x.property
   change ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin m → ℝ) q toFun
   intro x
   rw [contMDiffAt_iff_target]
@@ -513,13 +518,13 @@ private theorem contMDiff_subtypeMap_linearSliceChartedSpace {n d m : ℕ} {q rN
   have hcomp : ContMDiffOn 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ, Fin m → ℝ) q
       (fun z ↦ (eM (toFun x) (h z)).1) (N ∩ h ⁻¹' (eM (toFun x)).source) :=
     heM_src.comp ((contMDiffOn_iff_contDiffOn.2 hcd).mono inter_subset_left) fun _ hz ↦ hz.2
-  have hmem : x.1 ∈ N ∩ h ⁻¹' (eM (toFun x)).source := ⟨x.2, hcoverM (toFun x)⟩
+  have hmem : x.val ∈ N ∩ h ⁻¹' (eM (toFun x)).source := ⟨x.property, hcoverM (toFun x)⟩
   have hopen : toFun ⁻¹' chartM.source ∈ 𝓝 x :=
     (chartM.open_source.preimage hcont_to).mem_nhds hx_src
   have hcoord : ContMDiffWithinAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin m → ℝ) q
-      (fun y : N ↦ (eM (toFun x) (h y.1)).1) (toFun ⁻¹' chartM.source) x :=
-    (hcomp x.1 hmem).comp x (hvalN x).contMDiffWithinAt fun y hy ↦
-      ⟨y.2, by simpa only [mem_preimage, TauCeti.linearSliceChart_source, chartM] using hy⟩
+      (fun y : N ↦ (eM (toFun x) (h y.val)).1) (toFun ⁻¹' chartM.source) x :=
+    (hcomp x.val hmem).comp x (hvalN x).contMDiffWithinAt fun y hy ↦
+      ⟨y.property, by simpa only [mem_preimage, TauCeti.linearSliceChart_source, chartM] using hy⟩
   refine (hcoord.contMDiffAt hopen).congr_of_eventuallyEq ?_
   filter_upwards [hopen] with y hy
   rw [mem_preimage, TauCeti.linearSliceChart_source] at hy
@@ -563,8 +568,8 @@ theorem isSubmanifoldDiffeomorphOn_iff_exists_diffeomorph {n d m : ℕ} {q rN rM
     isManifold_and_subtypeVal_of_sliceCharts eM hsliceM hcoverM hsM hiM hqrM
   constructor
   · rintro ⟨hbij, hcd, hInv, hmaps, hinv, hcdInv⟩
-    refine ⟨⟨⟨fun x ↦ ⟨h x.1, hbij.mapsTo x.2⟩, fun y ↦ ⟨hInv y.1, hmaps y.2⟩,
-      fun x ↦ Subtype.ext (hinv.1 x.2), fun y ↦ Subtype.ext (hinv.2 y.2)⟩,
+    refine ⟨⟨⟨fun x ↦ ⟨h x.val, hbij.mapsTo x.property⟩, fun y ↦ ⟨hInv y.val, hmaps y.property⟩,
+      fun x ↦ Subtype.ext (hinv.1 x.property), fun y ↦ Subtype.ext (hinv.2 y.property)⟩,
       contMDiff_subtypeMap_linearSliceChartedSpace eN hsliceN hcoverN hsN hiN
         eM hsliceM hcoverM hsM hiM hqrN hqrM hbij.mapsTo hcd,
       contMDiff_subtypeMap_linearSliceChartedSpace eM hsliceM hcoverM hsM hiM
@@ -573,9 +578,9 @@ theorem isSubmanifoldDiffeomorphOn_iff_exists_diffeomorph {n d m : ℕ} {q rN rM
     classical
     let hInv : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) :=
       fun y ↦ if hy : y ∈ M then (Φ.symm ⟨y, hy⟩ : EuclideanSpace ℝ (Fin n)) else y
-    have hmaps : Set.MapsTo h N M := fun x hx ↦ by rw [← hΦ ⟨x, hx⟩]; exact (Φ ⟨x, hx⟩).2
+    have hmaps : Set.MapsTo h N M := fun x hx ↦ by rw [← hΦ ⟨x, hx⟩]; exact (Φ ⟨x, hx⟩).property
     have hmapsInv : Set.MapsTo hInv M N := fun y hy ↦ by
-      simpa only [hInv, hy, ↓reduceDIte] using (Φ.symm ⟨y, hy⟩).2
+      simpa only [hInv, hy, ↓reduceDIte] using (Φ.symm ⟨y, hy⟩).property
     have hinv : Set.InvOn hInv h N M := by
       refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_⟩
       · have hxM : h x ∈ M := hmaps hx
@@ -601,7 +606,7 @@ theorem isSubmanifoldDiffeomorphOn_iff_exists_diffeomorph {n d m : ℕ} {q rN rM
         eM hsliceM hcoverM hsM hiM hqrM hInv
       dsimp only at hiff
       rw [hiff, show hInv ∘ (Subtype.val : M → EuclideanSpace ℝ (Fin n)) =
-        Subtype.val ∘ Φ.symm from funext fun y ↦ by simp [hInv, y.2]]
+        Subtype.val ∘ Φ.symm from funext fun y ↦ by simp [hInv, y.property]]
       exact hvalN.comp Φ.symm.contMDiff
     exact ⟨hbij, hcd, hInv, hmapsInv, hinv, hcdInv⟩
 
@@ -637,7 +642,7 @@ private theorem isLocalDiffeomorph_subtypeMap_of_injective_submanifoldFDeriv
     let _ := TauCeti.linearSliceChartedSpace eN hsliceN hcoverN
     let _ := TauCeti.linearSliceChartedSpace eM hsliceM hcoverM
     IsLocalDiffeomorph 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, Fin m → ℝ) q
-      (fun x : N ↦ (⟨f x.1, hf_maps x.2⟩ : M)) := by
+      (fun x : N ↦ (⟨f x.val, hf_maps x.property⟩ : M)) := by
   dsimp only
   let _ := TauCeti.linearSliceChartedSpace eN hsliceN hcoverN
   let _ := TauCeti.linearSliceChartedSpace eM hsliceM hcoverM
@@ -647,7 +652,7 @@ private theorem isLocalDiffeomorph_subtypeMap_of_injective_submanifoldFDeriv
     isManifold_and_subtypeVal_of_sliceCharts eM hsliceM hcoverM hsM hiM hqrM
   have hq0 : q ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hq
   have hrN1 : 1 ≤ rN := hq.trans hqrN
-  let φ : N → M := fun x ↦ ⟨f x.1, hf_maps x.2⟩
+  let φ : N → M := fun x ↦ ⟨f x.val, hf_maps x.property⟩
   have hφ_cd : ContMDiff 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, Fin m → ℝ) q φ :=
     contMDiff_subtypeMap_linearSliceChartedSpace eN hsliceN hcoverN hsN hiN
       eM hsliceM hcoverM hsM hiM hqrN hqrM hf_maps hf_cd
@@ -659,13 +664,13 @@ private theorem isLocalDiffeomorph_subtypeMap_of_injective_submanifoldFDeriv
   have hφ_md := (hφ_cd x).mdifferentiableAt hq0
   have hcomp_eq := mfderiv_comp x hvalM_md hφ_md
   let gN : (Fin m → ℝ) → EuclideanSpace ℝ (Fin n) := fun u ↦ (eN x).symm (u, 0)
-  let u₀ : Fin m → ℝ := (eN x x.1).1
+  let u₀ : Fin m → ℝ := (eN x x.val).1
   have hex_eq : (u₀, (0 : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) - m) → ℝ)) =
-      eN x x.1 := (hsliceN x).mk_fst_zero_eq (hcoverN x) x.2
+      eN x x.val := (hsliceN x).mk_fst_zero_eq (hcoverN x) x.property
   have hu₀_src : (u₀, (0 : _)) ∈ (eN x).target := hex_eq ▸ (eN x).map_source (hcoverN x)
   let chartN := TauCeti.linearSliceChart eN hsliceN x
   have hu₀_tgt : u₀ ∈ chartN.target := by rw [TauCeti.linearSliceChart_target]; exact hu₀_src
-  have hgu₀ : gN u₀ = x.1 := by dsimp only [gN, u₀]; rw [hex_eq, (eN x).left_inv (hcoverN x)]
+  have hgu₀ : gN u₀ = x.val := by dsimp only [gN, u₀]; rw [hex_eq, (eN x).left_inv (hcoverN x)]
   have hgN_diff : DifferentiableAt ℝ gN u₀ := by
     have heN_cd := (contMDiffOn_iff_contDiffOn.1 (hiN x)).contDiffAt
       ((eN x).open_target.mem_nhds hu₀_src)
@@ -674,21 +679,21 @@ private theorem isLocalDiffeomorph_subtypeMap_of_injective_submanifoldFDeriv
       (contDiff_id.prodMk contDiff_const).contDiffAt
     exact (heN_cd.comp u₀ hmk).differentiableAt (ENat.one_le_iff_ne_zero_withTop.mp hrN1)
   have hfg_has :
-      HasFDerivAt (f ∘ gN) ((fderivWithin ℝ f N x.1).comp (fderiv ℝ gN u₀)) u₀ := by
+      HasFDerivAt (f ∘ gN) ((fderivWithin ℝ f N x.val).comp (fderiv ℝ gN u₀)) u₀ := by
     have hmaps_gN : MapsTo gN chartN.target N := fun u hu ↦ by
       dsimp only [chartN] at hu
       rw [TauCeti.linearSliceChart_target] at hu
       exact (hsliceN x).symm_mk_zero_mem hu
-    have hf_has : HasFDerivWithinAt f (fderivWithin ℝ f N x.1) N (gN u₀) := by
+    have hf_has : HasFDerivWithinAt f (fderivWithin ℝ f N x.val) N (gN u₀) := by
       rw [hgu₀]
-      exact ((hf_cd x.1 x.2).differentiableWithinAt hq0).hasFDerivWithinAt
+      exact ((hf_cd x.val x.property).differentiableWithinAt hq0).hasFDerivWithinAt
     exact (hf_has.comp u₀ hgN_diff.hasFDerivAt.hasFDerivWithinAt hmaps_gN).hasFDerivAt
       (chartN.open_target.mem_nhds hu₀_tgt)
   have hcomp_mf : mfderiv 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
       ((Subtype.val : M → EuclideanSpace ℝ (Fin n)) ∘ φ) x =
       (tangentSpaceCastModel 𝓘(ℝ, EuclideanSpace ℝ (Fin n))
         (((Subtype.val : M → EuclideanSpace ℝ (Fin n)) ∘ φ) x)).symm.toContinuousLinearMap ∘L
-        ((fderivWithin ℝ f N x.1).comp (fderiv ℝ gN u₀)) ∘L
+        ((fderivWithin ℝ f N x.val).comp (fderiv ℝ gN u₀)) ∘L
         (tangentSpaceCastModel 𝓘(ℝ, Fin m → ℝ) x).toContinuousLinearMap := by
     rw [(hvalM_md.comp x hφ_md).mfderiv, ModelWithCorners.range_eq_univ, fderivWithin_univ]
     have hwritten : writtenInExtChartAt 𝓘(ℝ, Fin m → ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) x
@@ -711,16 +716,17 @@ private theorem isLocalDiffeomorph_subtypeMap_of_injective_submanifoldFDeriv
       ((Subtype.val : M → EuclideanSpace ℝ (Fin n)) ∘ φ) x (v₁ - v₂) = 0 := by
     rw [hcomp_eq, ContinuousLinearMap.comp_apply, map_sub, hv, map_zero]
   rw [hcomp_mf, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply] at hcomp_zero
-  have hfg_zero : ((fderivWithin ℝ f N x.1).comp (fderiv ℝ gN u₀)) w = 0 :=
+  have hfg_zero : ((fderivWithin ℝ f N x.val).comp (fderiv ℝ gN u₀)) w = 0 :=
     (tangentSpaceCastModel 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) _).symm.injective
       (hcomp_zero.trans (map_zero _).symm)
-  have hmem := fderiv_sliceParam_mem_euclideanTangentSubspace hrN1 (hcoverN x) x.2 (hsliceN x)
+  have hmem := fderiv_sliceParam_mem_euclideanTangentSubspace hrN1 (hcoverN x) x.property
+      (hsliceN x)
     (hsN x) (hiN x) w
-  have hfd_zero : submanifoldFDeriv N f x.1 ⟨fderiv ℝ gN u₀ w, hmem⟩ = 0 := by
+  have hfd_zero : submanifoldFDeriv N f x.val ⟨fderiv ℝ gN u₀ w, hmem⟩ = 0 := by
     simpa only [submanifoldFDeriv_apply, ContinuousLinearMap.comp_apply] using hfg_zero
   have hzero2 : fderiv ℝ gN u₀ w = 0 :=
-    congrArg Subtype.val (hf_inj x.1 x.2 (hfd_zero.trans (map_zero _).symm))
-  have hw0 := injective_fderiv_sliceParam hrN1 (hcoverN x) x.2 (hsliceN x) (hsN x) (hiN x)
+    congrArg Subtype.val (hf_inj x.val x.property (hfd_zero.trans (map_zero _).symm))
+  have hw0 := injective_fderiv_sliceParam hrN1 (hcoverN x) x.property (hsliceN x) (hsN x) (hiN x)
     (hzero2.trans (map_zero _).symm)
   exact (tangentSpaceCastModel 𝓘(ℝ, Fin m → ℝ) x).injective (hw0.trans (map_zero _).symm)
 
@@ -735,11 +741,11 @@ theorem isLocalHomeomorph_subtypeMap_of_injective_submanifoldFDeriv
     {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
     (hf_maps : Set.MapsTo f N M) (hf_cd : ContDiffOn ℝ q f N)
     (hf_inj : ∀ x ∈ N, Function.Injective (submanifoldFDeriv N f x)) :
-    IsLocalHomeomorph (fun x : N ↦ (⟨f x.1, hf_maps x.2⟩ : M)) := by
+    IsLocalHomeomorph (fun x : N ↦ (⟨f x.val, hf_maps x.property⟩ : M)) := by
   choose eN hcoverN hsliceN hsN hiN using
-    fun y : N ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hN).2 y y.2
+    fun y : N ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hN).2 y y.property
   choose eM hcoverM hsliceM hsM hiM using
-    fun y : M ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hM).2 y y.2
+    fun y : M ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hM).2 y y.property
   let _ := TauCeti.linearSliceChartedSpace eN hsliceN hcoverN
   let _ := TauCeti.linearSliceChartedSpace eM hsliceM hcoverM
   exact (isLocalDiffeomorph_subtypeMap_of_injective_submanifoldFDeriv
@@ -760,18 +766,19 @@ theorem isSubmanifoldDiffeomorphOn_of_bijOn_of_injective_submanifoldFDeriv
     (hf_inj : ∀ x ∈ N, Function.Injective (submanifoldFDeriv N f x)) :
     IsSubmanifoldDiffeomorphOn q N M f := by
   choose eN hcoverN hsliceN hsN hiN using
-    fun y : N ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hN).2 y y.2
+    fun y : N ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hN).2 y y.property
   choose eM hcoverM hsliceM hsM hiM using
-    fun y : M ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hM).2 y y.2
+    fun y : M ↦ ((isEmbeddedSubmanifold_def _ _ _ _).1 hM).2 y y.property
   let _ := TauCeti.linearSliceChartedSpace eN hsliceN hcoverN
   let _ := TauCeti.linearSliceChartedSpace eM hsliceM hcoverM
   have hloc := isLocalDiffeomorph_subtypeMap_of_injective_submanifoldFDeriv
     eN hcoverN hsliceN hsN hiN eM hcoverM hsliceM hsM hiM
     hq hqrN hqrM hf_bij.mapsTo hf_cd hf_inj
-  have hbij : Function.Bijective (fun x : N ↦ (⟨f x.1, hf_bij.mapsTo x.2⟩ : M)) := by
-    refine ⟨fun x₁ x₂ h ↦ Subtype.ext (hf_bij.injOn x₁.2 x₂.2 (congrArg Subtype.val h)),
+  have hbij : Function.Bijective (fun x : N ↦ (⟨f x.val, hf_bij.mapsTo x.property⟩ : M)) := by
+    refine ⟨fun x₁ x₂ h ↦ Subtype.ext (hf_bij.injOn x₁.property x₂.property
+        (congrArg Subtype.val h)),
       fun y ↦ ?_⟩
-    obtain ⟨x, hx, hfx⟩ := hf_bij.surjOn y.2
+    obtain ⟨x, hx, hfx⟩ := hf_bij.surjOn y.property
     exact ⟨⟨x, hx⟩, Subtype.ext hfx⟩
   refine (isSubmanifoldDiffeomorphOn_iff_exists_diffeomorph
     eN hsliceN hcoverN hsN hiN eM hsliceM hcoverM hsM hiM hqrN hqrM f).2 ?_

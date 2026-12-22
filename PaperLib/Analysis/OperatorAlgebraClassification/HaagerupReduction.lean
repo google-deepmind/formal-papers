@@ -4,7 +4,8 @@ public import PaperLib.Analysis.OperatorAlgebraClassification.HaagerupTower
 public import Mathlib.Analysis.Analytic.IsolatedZeros
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Range
 public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import TauCeti.MeasureTheory.Function.BoundedBorel.Exponential
 
 /-!
 # Haagerup's Reduction Theorem from Tomita–Takesaki Modular Data
@@ -112,7 +113,7 @@ private theorem exp_ofReal_smul_cfc {H : Type*} [NormedAddCommGroup H] [InnerPro
     [CompleteSpace H] {T : H →L[ℂ] H} (hT : IsSelfAdjoint T) (g : ℝ → ℝ) (hg : Continuous g)
     (c : ℝ) : NormedSpace.exp ((c : ℂ) • cfc g T) = cfc (fun s : ℝ ↦ Real.exp (c * g s)) T := by
   change NormedSpace.exp (c • cfc g T) = _
-  let gC : C(spectrum ℝ T, ℝ) := ⟨fun x ↦ g x.1, hg.comp continuous_subtype_val⟩
+  let gC : C(spectrum ℝ T, ℝ) := ⟨fun x ↦ g x.val, hg.comp continuous_subtypeVal⟩
   have h1 : c • cfc g T = cfcHom (R := ℝ) hT (c • gC) := by
     rw [map_smul, cfcHom_eq_cfc_extend (g := (0 : ℝ → ℝ))]; congr 1
     exact cfc_congr fun x hx ↦ (Subtype.val_injective.extend_apply gC (0 : ℝ → ℝ) ⟨x, hx⟩).symm
@@ -180,12 +181,15 @@ theorem crossedJ_star_omega_eq_of_mem_haagerupSubalg (n : ℕ)
       (NormedSpace.exp (((2⁻¹ : ℝ) : ℂ) • haagerupA (K := K) n) * x * haagerupH (K := K) n)
         (crossedOmega Ω) := by
   rcases (mem_haagerupSubalg_iff hU_zero hU_add n).mp hx with ⟨hxM, hxV⟩
-  set H' : HaagerupSpace K →L[ℂ] HaagerupSpace K := lpDiagConst H_mod
+  set H' : HaagerupSpace K →L[ℂ] HaagerupSpace K := lp.ampliation DyadicG 2 H_mod
   have hH'_sa : IsSelfAdjoint H' := by
-    change IsSelfAdjoint (lpDiagConstHom K H_mod); rw [IsSelfAdjoint, ← map_star, hH_sa.star_eq]
+    rw [IsSelfAdjoint, lp.star_ampliation, hH_sa.star_eq]
   have hspec_H' : ∀ s ∈ spectrum ℝ H', 0 ≤ s ∧ s ≤ 2 := fun s hs ↦ by
-    have hsH :=
-      AlgHom.spectrum_apply_subset ((lpDiagConstHom K).toAlgHom.restrictScalars ℝ) H_mod hs
+    have hsH : s ∈ spectrum ℝ H_mod :=
+      AlgHom.spectrum_apply_subset
+        ((lp.ampliationStarAlgHom DyadicG ℂ K).toAlgHom.restrictScalars ℝ) H_mod
+        (by change s ∈ spectrum ℝ (lp.ampliationStarAlgHom DyadicG ℂ K H_mod)
+            rwa [lp.ampliationStarAlgHom_apply])
     have h2mem : 2 - s ∈ spectrum ℝ ((2 : ℝ) • (1 : K →L[ℂ] K) - H_mod) := by
       rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one,
         show (2 - s) • (1 : K →L[ℂ] K) - ((2 : ℝ) • 1 - H_mod) = -(s • 1 - H_mod) by
@@ -194,7 +198,7 @@ theorem crossedJ_star_omega_eq_of_mem_haagerupSubalg (n : ℕ)
     exact ⟨spectrum_nonneg_of_nonneg hH_nn hsH,
       by linarith [spectrum_nonneg_of_nonneg (sub_nonneg.mpr hH_le) h2mem]⟩
   have hU_conj_x (t : ℝ) :
-      lpDiagConst (U_mod t) * x * lpDiagConst (U_mod (-t)) =
+      lp.ampliation DyadicG 2 (U_mod t) * x * lp.ampliation DyadicG 2 (U_mod (-t)) =
         NormedSpace.exp ((Complex.I * (t : ℂ)) • haagerupA (K := K) n) * x *
           NormedSpace.exp ((-Complex.I * (t : ℂ)) • haagerupA (K := K) n) := by
     set Epos := NormedSpace.exp ((Complex.I * (t : ℂ)) • haagerupA (K := K) n)
@@ -203,19 +207,22 @@ theorem crossedJ_star_omega_eq_of_mem_haagerupSubalg (n : ℕ)
       rw [← exp_add_comm_C (((Commute.refl _).smul_left _).smul_right _), ← add_smul,
         show Complex.I * (t : ℂ) + -Complex.I * (t : ℂ) = 0 by ring, zero_smul,
         NormedSpace.exp_zero]
-    have hVt : Eneg * lpDiagConst (U_mod t) * x * (Epos * lpDiagConst (U_mod (-t))) = x := by
+    have hVt : Eneg * lp.ampliation DyadicG 2 (U_mod t) * x *
+        (Epos * lp.ampliation DyadicG 2 (U_mod (-t))) = x := by
       have h0 := hxV t; rw [haagerupV_def, haagerupV_def] at h0
       rwa [show NormedSpace.exp ((-Complex.I * ((-t : ℝ) : ℂ)) • haagerupA (K := K) n) = Epos by
         congr 2; push_cast; ring] at h0
-    calc lpDiagConst (U_mod t) * x * lpDiagConst (U_mod (-t))
-        = (Epos * Eneg) * lpDiagConst (U_mod t) * x * lpDiagConst (U_mod (-t)) *
-            (Epos * Eneg) := by rw [hE1, one_mul, mul_one]
-      _ = Epos * (Eneg * lpDiagConst (U_mod t) * x *
-            (lpDiagConst (U_mod (-t)) * Epos)) * Eneg := by simp only [mul_assoc]
+    calc lp.ampliation DyadicG 2 (U_mod t) * x * lp.ampliation DyadicG 2 (U_mod (-t))
+        = (Epos * Eneg) * lp.ampliation DyadicG 2 (U_mod t) * x *
+            lp.ampliation DyadicG 2 (U_mod (-t)) * (Epos * Eneg) := by rw [hE1, one_mul, mul_one]
+      _ = Epos * (Eneg * lp.ampliation DyadicG 2 (U_mod t) * x *
+            (lp.ampliation DyadicG 2 (U_mod (-t)) * Epos)) * Eneg := by simp only [mul_assoc]
       _ = Epos * x * Eneg := by
-          rw [(exp_smul_comm (haagerupA_comm_lpDiagConst n (U_mod (-t))) _).eq, hVt]
-  have hU_omega (t : ℝ) : lpDiagConst (U_mod t) (crossedOmega Ω) = crossedOmega Ω := by
-    ext g; simp only [lpDiagConst_apply, crossedOmega_def, lp.single_apply, Pi.single_apply]
+          rw [(exp_smul_comm (haagerupA_comm_ampliation n (U_mod (-t))) _).eq, hVt]
+  have hU_omega (t : ℝ) :
+      lp.ampliation DyadicG 2 (U_mod t) (crossedOmega Ω) = crossedOmega Ω := by
+    ext g
+    simp only [lp.ampliation_apply_apply, crossedOmega_def, lp.single_apply, Pi.single_apply]
     split_ifs <;> simp [hU_Ω]
   have hcutoff (ε : ℝ) (hε0 : 0 < ε) (hε1 : ε < 1 / 2) :
       cfc (haagerupBump ε) H' (cfc Real.sqrt ((2 : ℝ) • 1 - H') (x (crossedOmega Ω))) =
@@ -226,16 +233,18 @@ theorem crossedJ_star_omega_eq_of_mem_haagerupSubalg (n : ℕ)
     have hP_sa : IsSelfAdjoint P_ε := cfc_predicate _ _
     have hsq_sa : IsSelfAdjoint (cfc Real.sqrt H') := cfc_predicate _ _
     have hUP (t : ℝ) :
-        lpDiagConst (U_mod t) * P_ε = NormedSpace.exp ((Complex.I * (t : ℂ)) • B_ε) * P_ε := by
-      have h1 := congrArg (lpDiagConstHom K) (hU_spec ε hε0 (by linarith) (haagerupBump ε)
-        (haagerupBump_continuous ε) (fun s hs ↦ haagerupBump_support hε0 hs) t)
-      have hcontL : Continuous (lpDiagConstHom K) :=
-        AddMonoidHomClass.continuous_of_bound (lpDiagConstHom K) 1 fun T ↦ by
-          rw [one_mul]; exact norm_lpDiagConst_le T
-      rw [map_mul, map_mul, map_exp_K ℂ (lpDiagConstHom K) hcontL, map_smul] at h1
-      simpa only [P_ε, B_ε, H',
-        lpDiagConst_cfc_real _ hH_sa (haagerupBump_continuous ε).continuousOn,
-        lpDiagConst_cfc_real _ hH_sa (clampedModLog_continuous hε0 (by linarith)).continuousOn]
+        lp.ampliation DyadicG 2 (U_mod t) * P_ε =
+          NormedSpace.exp ((Complex.I * (t : ℂ)) • B_ε) * P_ε := by
+      have h1 := congrArg (lp.ampliationStarAlgHom DyadicG ℂ K) (hU_spec ε hε0 (by linarith)
+        (haagerupBump ε) (haagerupBump_continuous ε) (fun s hs ↦ haagerupBump_support hε0 hs) t)
+      have hcontL : Continuous (lp.ampliationStarAlgHom DyadicG ℂ K) := by
+        simpa [funext (lp.ampliationStarAlgHom_apply (ι := DyadicG) (𝕜 := ℂ) (X := K))] using
+          (lp.ampliation DyadicG 2 (𝕜 := ℂ) (X := K) (Y := K)).continuous
+      rw [map_mul, map_mul, map_exp_K ℂ (lp.ampliationStarAlgHom DyadicG ℂ K) hcontL, map_smul]
+        at h1
+      simpa only [P_ε, B_ε, H', lp.ampliationStarAlgHom_apply,
+        ampliation_cfc_real _ hH_sa (haagerupBump_continuous ε).continuousOn,
+        ampliation_cfc_real _ hH_sa (clampedModLog_continuous hε0 (by linarith)).continuousOn]
         using h1
     have hhalf : cfc Real.sqrt H' * P_ε * NormedSpace.exp (((2⁻¹ : ℝ) : ℂ) • B_ε) =
         P_ε * cfc Real.sqrt ((2 : ℝ) • 1 - H') := by
@@ -314,22 +323,25 @@ theorem crossedJ_star_omega_eq_of_mem_haagerupSubalg (n : ℕ)
             (clampedModLog_continuous hε0 (by linarith)).continuousOn
             (haagerupBump_continuous ε).continuousOn]
           exact cfc_congr fun _ _ ↦ mul_comm _ _) _
-      have hcommP2 : Commute P_ε (lpDiagConst (U_mod t)) := by
-        have h1 := congrArg (lpDiagConstHom K) (Commute.cfc_real (hU_H t).symm (haagerupBump ε)).eq
+      have hcommP2 : Commute P_ε (lp.ampliation DyadicG 2 (U_mod t)) := by
+        have h1 := congrArg (lp.ampliationStarAlgHom DyadicG ℂ K)
+          (Commute.cfc_real (hU_H t).symm (haagerupBump ε)).eq
         rw [map_mul, map_mul] at h1
-        change lpDiagConst (cfc (haagerupBump ε) H_mod) * lpDiagConst (U_mod t) =
-          lpDiagConst (U_mod t) * lpDiagConst (cfc (haagerupBump ε) H_mod) at h1
-        rwa [lpDiagConst_cfc_real _ hH_sa (haagerupBump_continuous ε).continuousOn] at h1
+        simp only [lp.ampliationStarAlgHom_apply] at h1
+        rwa [ampliation_cfc_real _ hH_sa (haagerupBump_continuous ε).continuousOn] at h1
       have hL : ⟪ξ, (NormedSpace.exp ((Complex.I * (t : ℂ)) • B_ε) * x) (crossedOmega Ω)⟫_ℂ =
-          ⟪ξ, (lpDiagConst (U_mod t) * x * lpDiagConst (U_mod (-t))) (crossedOmega Ω)⟫_ℂ := by
+          ⟪ξ, (lp.ampliation DyadicG 2 (U_mod t) * x * lp.ampliation DyadicG 2 (U_mod (-t)))
+            (crossedOmega Ω)⟫_ℂ := by
         calc ⟪ξ, (NormedSpace.exp ((Complex.I * (t : ℂ)) • B_ε) * x) (crossedOmega Ω)⟫_ℂ
             = ⟪cfc Real.sqrt H' η,
                 (P_ε * NormedSpace.exp ((Complex.I * (t : ℂ)) • B_ε) * x) (crossedOmega Ω)⟫_ℂ := by
               dsimp only [ξ]; rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
                 ← ContinuousLinearMap.star_eq_adjoint, hP_sa.star_eq]; simp only [mul_apply_eq_comp]
-          _ = ⟪cfc Real.sqrt H' η, (P_ε * lpDiagConst (U_mod t) * x) (crossedOmega Ω)⟫_ℂ := by
+          _ = ⟪cfc Real.sqrt H' η,
+                (P_ε * lp.ampliation DyadicG 2 (U_mod t) * x) (crossedOmega Ω)⟫_ℂ := by
               rw [hcommP.eq, ← hUP t, hcommP2.eq]
-          _ = ⟪ξ, (lpDiagConst (U_mod t) * x * lpDiagConst (U_mod (-t))) (crossedOmega Ω)⟫_ℂ := by
+          _ = ⟪ξ, (lp.ampliation DyadicG 2 (U_mod t) * x * lp.ampliation DyadicG 2 (U_mod (-t)))
+                (crossedOmega Ω)⟫_ℂ := by
               dsimp only [ξ]; simp only [mul_apply_eq_comp, hU_omega]
               rw [← ContinuousLinearMap.adjoint_inner_left P_ε,
                 ← ContinuousLinearMap.star_eq_adjoint, hP_sa.star_eq]
@@ -430,12 +442,13 @@ theorem crossedJ_star_omega_eq_of_mem_haagerupSubalg (n : ℕ)
   have hHd : H' d = 0 := by
     ext g
     have hg := congrArg (fun v : HaagerupSpace K ↦ v g) h2HHd
-    simp only [H', sub_apply, smul_apply, one_apply_eq_self, lp.coeFn_sub, lp.coeFn_smul,
-      Pi.sub_apply, Pi.smul_apply, lpDiagConst_apply, lp.coeFn_zero, Pi.zero_apply] at hg
+    simp only [H', sub_apply, smul_apply, one_apply_eq_self, lp.ampliation_apply_apply,
+      FunLike.coe_zero, Pi.zero_apply] at hg
+    dsimp only [H']; rw [lp.ampliation_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     exact h2H_inj (H_mod (d g)) (by simpa [sub_apply, smul_apply] using hg)
   have hd0 : d = 0 := by
     ext g; exact hH_inj (d g) (by
-      simpa [H', lpDiagConst_apply] using congrArg (fun v : HaagerupSpace K ↦ v g) hHd)
+      simpa [H', lp.ampliation_apply_apply] using congrArg (fun v : HaagerupSpace K ↦ v g) hHd)
   exact sub_eq_zero.mp hd0
 
 /-- Normalized separating tracial vector $\Omega_n = \|h_n \tilde{\Omega}\|^{-1} h_n \tilde{\Omega}$
@@ -460,7 +473,7 @@ theorem haagerupH_crossedOmega_ne_zero (hΩ : Ω ≠ 0) (n : ℕ) :
       HaagerupSpace K →L[ℂ] HaagerupSpace K) h0
     rw [map_zero, ← mul_apply_eq_comp, haagerupH_left_inv, one_apply_eq_self] at this; exact this
   have h00 := congrArg (fun v : HaagerupSpace K ↦ v 0) hΩ0
-  simp only [crossedOmega_def, lp.single_apply, Pi.single_eq_same, lp.coeFn_zero,
+  simp only [crossedOmega_def, lp.single_apply, Pi.single_eq_same, FunLike.coe_zero,
     Pi.zero_apply] at h00
   exact hΩ h00
 
@@ -589,7 +602,7 @@ theorem lpShift_mem_haagerupSubalg_zero (hU_zero : U_mod 0 = 1)
   refine ⟨lpShift_mem_crossedVNA N U_mod hU_unitary hU_star g, fun t ↦ ?_⟩
   have hc : Commute (haagerupV U_mod 0 t) (lpShift (K := K) g) :=
     Commute.mul_left (exp_smul_comm (haagerupA_comm_lpShift 0 g) _).symm
-      (lpShift_commute_lpDiagConst g (U_mod t)).symm
+      (lpShift_commute_ampliation g (U_mod t)).symm
   rw [hc.eq, mul_assoc, ← haagerupV_add hU_add, add_neg_cancel, haagerupV_zero hU_zero, mul_one]
 
 private theorem tendsto_comm_unitaryRep_crossedRep_single
@@ -633,7 +646,7 @@ private theorem tendsto_comm_unitaryRep_crossedRep_single
         lp.single (E := fun _ : DyadicG ↦ K) 2 g ((xg -
           U_mod (-(k * (2 : ℝ)⁻¹ ^ n)) * xg * U_mod (k * (2 : ℝ)⁻¹ ^ n)) v) by
         ext h
-        rw [lp.coeFn_sub, Pi.sub_apply, crossedRep_apply, crossedRep_apply,
+        rw [FunLike.coe_sub, Pi.sub_apply, crossedRep_apply, crossedRep_apply,
           lp.single_apply, lp.single_apply, Pi.single_apply, Pi.single_apply]
         split_ifs with hh
         · subst hh
@@ -752,8 +765,8 @@ private theorem tendsto_comm_exp_haagerupB_crossedRep_single
   let fs : BoundedBorelFunction UnitCircle :=
     NormedSpace.exp ((-Complex.I * (s : ℂ)) • circleArgSym)
   have hfs_apply (z : UnitCircle) : fs z =
-      Complex.exp ((-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-z.1) : ℝ) : ℂ)) := by
-    simp [fs, boundedBorel_exp_apply]
+      Complex.exp ((-Complex.I * (s : ℂ)) * ((Real.pi + Complex.arg (-z.val) : ℝ) : ℂ)) := by
+    simp [fs]
   rw [Metric.tendsto_atTop]; intro ε hε
   set C : ℝ := ‖w‖ + ‖y‖ * ‖v‖ + 1
   have hC : 0 < C := by positivity
@@ -790,7 +803,7 @@ private theorem tendsto_comm_exp_haagerupB_crossedRep_single
       (lp.single (E := fun _ : DyadicG ↦ K) 2 g z0)
     rw [projValMeasure_diag_lpShift_single n g z0, integral_smul_measure,
       ENNReal.toReal_ofReal (sq_nonneg _), smul_eq_mul] at hsq
-    simp_rw [BoundedBorelFunction.sub_apply, BoundedBorelFunction.ofContinuousMap_apply] at hsq
+    simp_rw [sub_apply, BoundedBorelFunction.ofContinuousMap_apply] at hsq
     have hle : ‖P.integral (fs - BoundedBorelFunction.ofContinuousMap (approxExpCircle s m))
         (lp.single (E := fun _ : DyadicG ↦ K) 2 g z0)‖ ^ 2 ≤ (‖z0‖ * (ε / (4 * C))) ^ 2 := by
       rw [hsq, mul_pow]
@@ -851,10 +864,10 @@ theorem tendsto_haagerupExp_crossedRep_inner (hU_zero : U_mod 0 = 1)
         atTop (𝓝 ⟪ξ₀, y η⟫_ℂ) := by
       rw [tendsto_iff_norm_sub_tendsto_zero]
       have hcomm_U (n : ℕ) (t : ℝ) :
-          haagerupV U_mod n t = lpDiagConst (U_mod t) *
+          haagerupV U_mod n t = lp.ampliation DyadicG 2 (U_mod t) *
             NormedSpace.exp ((-Complex.I * (t : ℂ)) • haagerupA (K := K) n) := by
         rw [haagerupV_def]
-        exact (exp_smul_comm (haagerupA_comm_lpDiagConst n (U_mod t)) _).eq.symm
+        exact (exp_smul_comm (haagerupA_comm_ampliation n (U_mod t)) _).eq.symm
       have hEb (n : ℕ) (r : ℝ) :
           NormedSpace.exp ((-Complex.I * (((2 : ℝ)⁻¹ ^ n * r : ℝ) : ℂ)) • haagerupA (K := K) n) =
             NormedSpace.exp ((-Complex.I * (r : ℂ)) • haagerupB (K := K) n) := by
@@ -877,23 +890,23 @@ theorem tendsto_haagerupExp_crossedRep_inner (hU_zero : U_mod 0 = 1)
       have htn : Tendsto (fun n : ℕ ↦ (2 : ℝ)⁻¹ ^ n * s) atTop (𝓝 0) := by
         simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num)
           (by norm_num : (2 : ℝ)⁻¹ < 1)).mul tendsto_const_nhds
-      have hUξ : Tendsto (fun n : ℕ ↦ ‖lpDiagConst (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) ξ₀ - ξ₀‖)
+      have hUξ : Tendsto
+          (fun n : ℕ ↦ ‖lp.ampliation DyadicG 2 (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) ξ₀ - ξ₀‖)
           atTop (𝓝 0) := by
-        have h := ((lpDiagConst_U_cont hU_unitary hU_cont ξ₀).continuousAt.tendsto.comp
+        have h := ((ampliation_U_cont hU_unitary hU_cont ξ₀).continuousAt.tendsto.comp
           htn.neg).sub (tendsto_const_nhds (x := ξ₀))
-        simpa [neg_zero, hU_zero,
-          show lpDiagConst (1 : K →L[ℂ] K) = 1 from map_one (lpDiagConstHom K)] using h.norm
-      have hUη : Tendsto (fun n : ℕ ↦ ‖lpDiagConst (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) η - η‖)
+        simpa [neg_zero, hU_zero, lp.ampliation_one] using h.norm
+      have hUη : Tendsto
+          (fun n : ℕ ↦ ‖lp.ampliation DyadicG 2 (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) η - η‖)
           atTop (𝓝 0) := by
-        have h := ((lpDiagConst_U_cont hU_unitary hU_cont η).continuousAt.tendsto.comp
+        have h := ((ampliation_U_cont hU_unitary hU_cont η).continuousAt.tendsto.comp
           htn.neg).sub (tendsto_const_nhds (x := η))
-        simpa [neg_zero, hU_zero,
-          show lpDiagConst (1 : K →L[ℂ] K) = 1 from map_one (lpDiagConstHom K)] using h.norm
+        simpa [neg_zero, hU_zero, lp.ampliation_one] using h.norm
       have hcomm := tendsto_comm_exp_haagerupB_crossedRep_single (hU_unitary := hU_unitary)
         (hU_star := hU_star) hU_zero hU_add hU_cont (star x) (-s) g v
       have hbound_lim : Tendsto (fun n : ℕ ↦
-          ‖y‖ * ‖lpDiagConst (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) ξ₀ - ξ₀‖ * ‖η‖ +
-            ‖y‖ * ‖ξ₀‖ * ‖lpDiagConst (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) η - η‖ +
+          ‖y‖ * ‖lp.ampliation DyadicG 2 (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) ξ₀ - ξ₀‖ * ‖η‖ +
+            ‖y‖ * ‖ξ₀‖ * ‖lp.ampliation DyadicG 2 (U_mod (-((2 : ℝ)⁻¹ ^ n * s))) η - η‖ +
             ‖(NormedSpace.exp ((-Complex.I * ((-s : ℝ) : ℂ)) • haagerupB (K := K) n) *
                 crossedRep U_mod hU_unitary hU_star (star x) -
               crossedRep U_mod hU_unitary hU_star (star x) *
@@ -906,13 +919,12 @@ theorem tendsto_haagerupExp_crossedRep_inner (hU_zero : U_mod 0 = 1)
       set t := (2 : ℝ)⁻¹ ^ n * s
       set Ep := NormedSpace.exp ((-Complex.I * (s : ℂ)) • haagerupB (K := K) n)
       set Em := NormedSpace.exp ((-Complex.I * ((-s : ℝ) : ℂ)) • haagerupB (K := K) n)
-      set D := lpDiagConst (U_mod (-t))
+      set D := lp.ampliation DyadicG 2 (U_mod (-t))
       have hU_norm (z : HaagerupSpace K) : ‖D z‖ = ‖z‖ := by
         refine norm_eq_of_unitary_apply (hU := ?_) z
-        have hDstar : star D = lpDiagConst (U_mod t) := by
-          change star (lpDiagConstHom K _) = _; rw [← map_star, hU_star, neg_neg]
-        rw [hDstar]; change lpDiagConstHom K _ * lpDiagConstHom K _ = 1
-        rw [← map_mul, ← hU_star, (hU_unitary t).1, map_one]
+        have hDstar : star D = lp.ampliation DyadicG 2 (U_mod t) := by
+          rw [lp.star_ampliation, hU_star, neg_neg]
+        rw [hDstar, ← lp.ampliation_mul, ← hU_star, (hU_unitary t).1, lp.ampliation_one]
       have hEp_norm (z : HaagerupSpace K) : ‖Ep z‖ = ‖z‖ :=
         norm_eq_of_unitary_apply (hU := by
           dsimp only [Ep]
@@ -930,11 +942,12 @@ theorem tendsto_haagerupExp_crossedRep_inner (hU_zero : U_mod 0 = 1)
         have hVm : haagerupV U_mod n (-t) = Em * D := by
           rw [haagerupV_def]; dsimp only [Em, D]; rw [hneg_t, hEb n (-s), ← hneg_t]
         rw [hcomm_U n t, hEb n s, hVm]
-        have hDstar : star (lpDiagConst (U_mod t)) = D := by
-          change star (lpDiagConstHom K _) = _; rw [← map_star, hU_star]
-        calc ⟪ξ₀, (lpDiagConst (U_mod t) * Ep * y * (Em * D)) η⟫_ℂ
+        have hDstar : star (lp.ampliation DyadicG 2 (U_mod t)) = D := by
+          rw [lp.star_ampliation, hU_star]
+        calc ⟪ξ₀, (lp.ampliation DyadicG 2 (U_mod t) * Ep * y * (Em * D)) η⟫_ℂ
             = ⟪D ξ₀, (Ep * y * (Em * D)) η⟫_ℂ := by
-              rw [mul_assoc (lpDiagConst (U_mod t)), mul_assoc (lpDiagConst (U_mod t)),
+              rw [mul_assoc (lp.ampliation DyadicG 2 (U_mod t)),
+                mul_assoc (lp.ampliation DyadicG 2 (U_mod t)),
                 mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
                 ← ContinuousLinearMap.star_eq_adjoint, hDstar]
           _ = ⟪D ξ₀, (Ep * y * Em) (D η)⟫_ℂ := by simp only [mul_apply_eq_comp, mul_assoc]
@@ -1111,18 +1124,18 @@ variable (N : VonNeumannAlgebra K) (U_mod : ℝ → (K →L[ℂ] K))
 
 /-- Unital $*$-embedding $\iota : N \to \tilde{N}$ into the dyadic crossed product. -/
 noncomputable def crossedEmb : N →⋆ₐ[ℂ] crossedVNA N U_mod hU_unitary hU_star where
-  toFun x := ⟨crossedRep U_mod hU_unitary hU_star x.1,
-    crossedRep_mem_crossedVNA N U_mod hU_unitary hU_star x.2⟩
+  toFun x := ⟨crossedRep U_mod hU_unitary hU_star x.val,
+    crossedRep_mem_crossedVNA N U_mod hU_unitary hU_star x.property⟩
   map_one' := Subtype.ext (map_one _)
-  map_mul' x y := Subtype.ext (map_mul _ x.1 y.1)
+  map_mul' x y := Subtype.ext (map_mul _ x.val y.val)
   map_zero' := Subtype.ext (map_zero _)
-  map_add' x y := Subtype.ext (map_add _ x.1 y.1)
+  map_add' x y := Subtype.ext (map_add _ x.val y.val)
   commutes' c := Subtype.ext (AlgHom.commutes _ c)
-  map_star' x := Subtype.ext (map_star _ x.1)
+  map_star' x := Subtype.ext (map_star _ x.val)
 
 /-- Underlying operator of `crossedEmb ... x` is `crossedRep ... x.1`. -/
 @[simp] theorem crossedEmb_apply (x : N) :
-    (crossedEmb N U_mod hU_unitary hU_star x).1 = crossedRep U_mod hU_unitary hU_star x.1 := rfl
+    (crossedEmb N U_mod hU_unitary hU_star x).val = crossedRep U_mod hU_unitary hU_star x.val := rfl
 
 private theorem lpCompress₀_bimodule (hU_zero : U_mod 0 = 1) (a b : K →L[ℂ] K)
     (T : HaagerupSpace K →L[ℂ] HaagerupSpace K) :
@@ -1145,35 +1158,38 @@ noncomputable def crossedCompressCP (hU_zero : U_mod 0 = 1)
     (hU_N : ∀ (t : ℝ) (x : K →L[ℂ] K), x ∈ N → U_mod t * x * U_mod (-t) ∈ N) :
     crossedVNA N U_mod hU_unitary hU_star →CP N where
   toLinearMap :=
-    { toFun := fun T ↦ ⟨lpCompress₀ K T.1,
-        lpCompress₀_mem_of_mem_crossedVNA N U_mod hU_unitary hU_star hU_zero hU_add hU_N T.2⟩
-      map_add' := fun S T ↦ Subtype.ext (map_add (lpCompress₀ K) S.1 T.1)
-      map_smul' := fun c T ↦ Subtype.ext (map_smul (lpCompress₀ K) c T.1) }
+    { toFun := fun T ↦ ⟨lpCompress₀ K T.val,
+        lpCompress₀_mem_of_mem_crossedVNA N U_mod hU_unitary hU_star hU_zero hU_add hU_N T.property⟩
+      map_add' := fun S T ↦ Subtype.ext (map_add (lpCompress₀ K) S.val T.val)
+      map_smul' := fun c T ↦ Subtype.ext (map_smul (lpCompress₀ K) c T.val) }
   map_cstarMatrix_nonneg' k M hM := by
     rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]; intro x
     let ι := crossedEmb N U_mod hU_unitary hU_star
     have hM_nn : (0 : HaagerupSpace K →L[ℂ] HaagerupSpace K) ≤
-        ∑ i : Fin k, ∑ j : Fin k, star (ι (x i)).1 * (M i j).1 * (ι (x j)).1 := by
+        ∑ i : Fin k, ∑ j : Fin k, star (ι (x i)).val * (M i j).val * (ι (x j)).val := by
       have h0 := Subtype.coe_le_coe.mpr
         (CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hM fun i ↦ ι (x i))
       simpa only [ZeroMemClass.coe_zero,
         show ∀ (f : Fin k → crossedVNA N U_mod hU_unitary hU_star),
-          (∑ i : Fin k, f i).1 = ∑ i : Fin k, (f i).1 from fun f ↦
+          (∑ i : Fin k, f i).val = ∑ i : Fin k, (f i).val from fun f ↦
             map_sum (crossedVNA N U_mod hU_unitary hU_star).toStarSubalgebra.subtype f Finset.univ,
         MulMemClass.coe_mul, StarMemClass.coe_star] using h0
-    have hpull : (∑ i : Fin k, ∑ j : Fin k, star (x i).1 * lpCompress₀ K (M i j).1 * (x j).1) =
-        lpCompress₀ K (∑ i : Fin k, ∑ j : Fin k, star (ι (x i)).1 * (M i j).1 * (ι (x j)).1) := by
+    have hpull :
+        (∑ i : Fin k, ∑ j : Fin k, star (x i).val * lpCompress₀ K (M i j).val * (x j).val) =
+        lpCompress₀ K
+          (∑ i : Fin k, ∑ j : Fin k, star (ι (x i)).val * (M i j).val * (ι (x j)).val) := by
       rw [map_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [map_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
       dsimp only [ι]; rw [crossedEmb_apply, crossedEmb_apply, ← map_star]
       exact (lpCompress₀_bimodule U_mod hU_unitary hU_star hU_zero
-        (star (x i).1) (x j).1 (M i j).1).symm
+        (star (x i).val) (x j).val (M i j).val).symm
     rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero]
-    simp only [show ∀ (f : Fin k → N), (∑ i : Fin k, f i).1 = ∑ i : Fin k, (f i).1 from fun f ↦
+    simp only [
+      show ∀ (f : Fin k → N), (∑ i : Fin k, f i).val = ∑ i : Fin k, (f i).val from fun f ↦
         map_sum N.toStarSubalgebra.subtype f Finset.univ,
       MulMemClass.coe_mul, StarMemClass.coe_star, CStarMatrix.map_apply]
     change (0 : K →L[ℂ] K) ≤
-      ∑ i : Fin k, ∑ j : Fin k, star (x i).1 * lpCompress₀ K (M i j).1 * (x j).1
+      ∑ i : Fin k, ∑ j : Fin k, star (x i).val * lpCompress₀ K (M i j).val * (x j).val
     rw [hpull, ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff']
     rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff'] at hM_nn
     refine ⟨?_, fun v ↦ ?_⟩
@@ -1190,8 +1206,8 @@ noncomputable def crossedCompressCP (hU_zero : U_mod 0 = 1)
     (hU_add : ∀ s t : ℝ, U_mod (s + t) = U_mod s * U_mod t)
     (hU_N : ∀ (t : ℝ) (x : K →L[ℂ] K), x ∈ N → U_mod t * x * U_mod (-t) ∈ N)
     (T : crossedVNA N U_mod hU_unitary hU_star) :
-    (crossedCompressCP N U_mod hU_unitary hU_star hU_zero hU_add hU_N T).1 =
-      lpCompress₀ K T.1 := rfl
+    (crossedCompressCP N U_mod hU_unitary hU_star hU_zero hU_add hU_N T).val =
+      lpCompress₀ K T.val := rfl
 
 /-- `crossedCompressCP` is unital. -/
 theorem crossedCompressCP_one (hU_zero : U_mod 0 = 1)
@@ -1208,15 +1224,15 @@ theorem crossedCompressCP_crossedEmb (hU_zero : U_mod 0 = 1)
         (crossedEmb N U_mod hU_unitary hU_star x) = x :=
   Subtype.ext <| by
     rw [crossedCompressCP_apply, crossedEmb_apply]
-    exact lpCompress₀_crossedRep U_mod hU_unitary hU_star hU_zero x.1
+    exact lpCompress₀_crossedRep U_mod hU_unitary hU_star hU_zero x.val
 
 /-- Matrix-coefficient formula for `crossedCompressCP` in terms of `crossedOmega`. -/
 theorem crossedCompressCP_inner (hU_zero : U_mod 0 = 1)
     (hU_add : ∀ s t : ℝ, U_mod (s + t) = U_mod s * U_mod t)
     (hU_N : ∀ (t : ℝ) (x : K →L[ℂ] K), x ∈ N → U_mod t * x * U_mod (-t) ∈ N)
     (u v : K) (T : crossedVNA N U_mod hU_unitary hU_star) :
-    ⟪u, (crossedCompressCP N U_mod hU_unitary hU_star hU_zero hU_add hU_N T).1 v⟫_ℂ =
-      ⟪crossedOmega u, T.1 (crossedOmega v)⟫_ℂ := by
+    ⟪u, (crossedCompressCP N U_mod hU_unitary hU_star hU_zero hU_add hU_N T).val v⟫_ℂ =
+      ⟪crossedOmega u, T.val (crossedOmega v)⟫_ℂ := by
   rw [crossedCompressCP_apply, lpCompress₀_apply, crossedOmega_def, crossedOmega_def,
     lp.inner_single_left]
 
@@ -1265,12 +1281,12 @@ noncomputable def haagerupExpCP (hU_zero : U_mod 0 = 1)
     crossedVNA N U_mod hU_unitary hU_star →CP
       haagerupSubalg N U_mod hU_unitary hU_star n where
   toLinearMap :=
-    { toFun := fun T ↦ ⟨haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n T.1,
-        haagerupExp_mem_haagerupSubalg hU_N n T.2⟩
+    { toFun := fun T ↦ ⟨haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n T.val,
+        haagerupExp_mem_haagerupSubalg hU_N n T.property⟩
       map_add' := fun S T ↦ Subtype.ext (haagerupExp_add U_mod hU_unitary hU_star hU_zero hU_add
-        hU_cont n S.1 T.1)
+        hU_cont n S.val T.val)
       map_smul' := fun c T ↦ Subtype.ext (haagerupExp_smul U_mod hU_unitary hU_star hU_zero hU_add
-        hU_cont n c T.1) }
+        hU_cont n c T.val) }
   map_cstarMatrix_nonneg' k M hM := by
     rw [CStarMatrix.nonneg_iff_forall_sum_nonneg]; intro x
     let E := haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n
@@ -1283,28 +1299,28 @@ noncomputable def haagerupExpCP (hU_zero : U_mod 0 = 1)
         rw [Finset.sum_insert ha, Finset.sum_insert ha, ← ih]
         exact haagerupExp_add U_mod hU_unitary hU_star hU_zero hU_add hU_cont n _ _
     have hM_nn : (0 : HaagerupSpace K →L[ℂ] HaagerupSpace K) ≤
-        ∑ i : Fin k, ∑ j : Fin k, star (x i).1 * (M i j).1 * (x j).1 := by
+        ∑ i : Fin k, ∑ j : Fin k, star (x i).val * (M i j).val * (x j).val := by
       have h0 := Subtype.coe_le_coe.mpr (CStarMatrix.nonneg_iff_forall_sum_nonneg.mp hM fun i ↦
-        (⟨(x i).1, haagerupSubalg_le_crossedVNA n (x i).2⟩ :
+        (⟨(x i).val, haagerupSubalg_le_crossedVNA n (x i).property⟩ :
           crossedVNA N U_mod hU_unitary hU_star))
       simpa only [ZeroMemClass.coe_zero,
         show ∀ (f : Fin k → crossedVNA N U_mod hU_unitary hU_star),
-          (∑ i : Fin k, f i).1 = ∑ i : Fin k, (f i).1 from fun f ↦
+          (∑ i : Fin k, f i).val = ∑ i : Fin k, (f i).val from fun f ↦
             map_sum (crossedVNA N U_mod hU_unitary hU_star).toStarSubalgebra.subtype f Finset.univ,
         MulMemClass.coe_mul, StarMemClass.coe_star] using h0
-    have hpull : (∑ i : Fin k, ∑ j : Fin k, star (x i).1 * E (M i j).1 * (x j).1) =
-        E (∑ i : Fin k, ∑ j : Fin k, star (x i).1 * (M i j).1 * (x j).1) := by
+    have hpull : (∑ i : Fin k, ∑ j : Fin k, star (x i).val * E (M i j).val * (x j).val) =
+        E (∑ i : Fin k, ∑ j : Fin k, star (x i).val * (M i j).val * (x j).val) := by
       rw [hE_sum Finset.univ]; refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [hE_sum Finset.univ]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      exact (haagerupExp_bimodule (N := N) n (star_mem (x i).2) (x j).2 _).symm
+      exact (haagerupExp_bimodule (N := N) n (star_mem (x i).property) (x j).property _).symm
     rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero]
     simp only [show ∀ (f : Fin k → haagerupSubalg N U_mod hU_unitary hU_star n),
-        (∑ i : Fin k, f i).1 = ∑ i : Fin k, (f i).1 from fun f ↦
+        (∑ i : Fin k, f i).val = ∑ i : Fin k, (f i).val from fun f ↦
           map_sum (haagerupSubalg N U_mod hU_unitary hU_star n).toStarSubalgebra.subtype f
             Finset.univ,
       MulMemClass.coe_mul, StarMemClass.coe_star, CStarMatrix.map_apply]
     change (0 : HaagerupSpace K →L[ℂ] HaagerupSpace K) ≤
-      ∑ i : Fin k, ∑ j : Fin k, star (x i).1 * E (M i j).1 * (x j).1
+      ∑ i : Fin k, ∑ j : Fin k, star (x i).val * E (M i j).val * (x j).val
     rw [hpull]
     exact haagerupExp_nonneg n hM_nn
 
@@ -1314,8 +1330,8 @@ noncomputable def haagerupExpCP (hU_zero : U_mod 0 = 1)
     (hU_cont : ∀ v : K, Continuous (fun t : ℝ ↦ U_mod t v))
     (hU_N : ∀ (t : ℝ) (x : K →L[ℂ] K), x ∈ N → U_mod t * x * U_mod (-t) ∈ N) (n : ℕ)
     (T : crossedVNA N U_mod hU_unitary hU_star) :
-    (haagerupExpCP N U_mod hU_unitary hU_star hU_zero hU_add hU_cont hU_N n T).1 =
-      haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n T.1 := rfl
+    (haagerupExpCP N U_mod hU_unitary hU_star hU_zero hU_add hU_cont hU_N n T).val =
+      haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n T.val := rfl
 
 end BundledMaps
 
@@ -1369,27 +1385,27 @@ theorem haagerup_reduction_of_tomita_data [SeparableSpace K]
       E₀ 1 = 1 ∧
       (∀ x : N, E₀ (ι x) = x) ∧
       (∀ (u v : K) (T : N_tilde),
-        ⟪u, (E₀ T).1 v⟫_ℂ = ⟪crossedOmega u, T.1 (crossedOmega v)⟫_ℂ) ∧
+        ⟪u, (E₀ T).val v⟫_ℂ = ⟪crossedOmega u, T.val (crossedOmega v)⟫_ℂ) ∧
       Monotone N_seq ∧
       (∀ n, N_seq n ≤ N_tilde) ∧
       (⨆ n, N_seq n) = N_tilde ∧
       (∀ n, ‖haagerupTraceVec Ω n‖ = 1) ∧
       (∀ n, (N_seq n).IsSeparatingVector (haagerupTraceVec Ω n)) ∧
       (∀ (n : ℕ) (a b : N_seq n),
-        ⟪haagerupTraceVec Ω n, (a.1 * b.1) (haagerupTraceVec Ω n)⟫_ℂ =
-          ⟪haagerupTraceVec Ω n, (b.1 * a.1) (haagerupTraceVec Ω n)⟫_ℂ) ∧
+        ⟪haagerupTraceVec Ω n, (a.val * b.val) (haagerupTraceVec Ω n)⟫_ℂ =
+          ⟪haagerupTraceVec Ω n, (b.val * a.val) (haagerupTraceVec Ω n)⟫_ℂ) ∧
       (∀ n, E_seq n 1 = 1) ∧
-      (∀ (n : ℕ) (T : N_tilde), ‖(E_seq n T).1‖ ≤ ‖T.1‖) ∧
+      (∀ (n : ℕ) (T : N_tilde), ‖(E_seq n T).val‖ ≤ ‖T.val‖) ∧
       (∀ (n : ℕ) (a : N_seq n),
-        E_seq n ⟨a.1, haagerupSubalg_le_crossedVNA n a.2⟩ = a) ∧
+        E_seq n ⟨a.val, haagerupSubalg_le_crossedVNA n a.property⟩ = a) ∧
       (∀ (n : ℕ) (T : N_tilde), 0 ≤ T → E_seq n T = 0 → T = 0) ∧
       (∀ (x : N) (ξ η : HaagerupSpace K),
-        Tendsto (fun n ↦ ⟪ξ, (E_seq n (ι x)).1 η⟫_ℂ) atTop (𝓝 ⟪ξ, (ι x).1 η⟫_ℂ)) := by
+        Tendsto (fun n ↦ ⟪ξ, (E_seq n (ι x)).val η⟫_ℂ) atTop (𝓝 ⟪ξ, (ι x).val η⟫_ℂ)) := by
   have hΩ_ne : Ω ≠ 0 := by intro h0; rw [h0, norm_zero] at hΩ_norm; norm_num at hΩ_norm
   have hsep : (crossedVNA N U_mod hU_unitary hU_star).IsSeparatingVector (crossedOmega Ω) :=
     crossedOmega_isSeparating N Ω hΩ_cyc U_mod J hJ_add hJ_smul hJ_inner hJ_invol hJ_Ω
       hU_unitary hU_star hU_zero hU_add hU_J hJ_N hU_N
-  refine ⟨separableSpace_haagerupSpace,
+  refine ⟨lp.separableSpace (by norm_num),
     by rw [norm_crossedOmega, hΩ_norm],
     hsep,
     crossedCompressCP_one N U_mod hU_unitary hU_star hU_zero hU_add hU_N,
@@ -1404,17 +1420,17 @@ theorem haagerup_reduction_of_tomita_data [SeparableSpace K]
     fun n a b ↦ by
       rw [← haagerupTrace_eq_inner, ← haagerupTrace_eq_inner]
       exact haagerupTrace_mul_comm hH_sa hH_nn hH_le hH_inj h2H_inj hJ_smul hJ_inner hJ_invol
-        hU_zero hU_add hU_Ω hU_J hU_H hS_N hU_N hU_spec n a.2 b.2,
+        hU_zero hU_add hU_Ω hU_J hU_H hS_N hU_N hU_spec n a.property b.property,
     fun n ↦ Subtype.ext <| by rw [haagerupExpCP_apply]; exact haagerupExp_one n,
-    fun n T ↦ by rw [haagerupExpCP_apply]; exact norm_haagerupExp_le n T.1,
-    fun n a ↦ Subtype.ext <| by rw [haagerupExpCP_apply]; exact haagerupExp_id_of_mem n a.2,
+    fun n T ↦ by rw [haagerupExpCP_apply]; exact norm_haagerupExp_le n T.val,
+    fun n a ↦ Subtype.ext <| by rw [haagerupExpCP_apply]; exact haagerupExp_id_of_mem n a.property,
     fun n T hT h0 ↦ Subtype.ext <| by
-      have h0' : haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n T.1 = 0 := by
+      have h0' : haagerupExp U_mod hU_unitary hU_star hU_zero hU_add hU_cont n T.val = 0 := by
         simpa only [haagerupExpCP_apply, ZeroMemClass.coe_zero] using congrArg Subtype.val h0
       exact haagerupExp_faithful n hT h0',
     fun x ξ η ↦ by
       simpa only [haagerupExpCP_apply, crossedEmb_apply] using
-        tendsto_haagerupExp_crossedRep_inner hU_zero hU_add hU_cont x.1 ξ η⟩
+        tendsto_haagerupExp_crossedRep_inner hU_zero hU_add hU_cont x.val ξ η⟩
 
 end HaagerupMain
 

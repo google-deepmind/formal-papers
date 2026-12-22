@@ -27,6 +27,11 @@ distributive laws.
   `CategoryTheory.Monad.DistributiveLaw.compMonadAlgebraEquivCompositeAlgebra`,
   `CategoryTheory.Monad.DistributiveLaw.compositeAlgebraEquivLiftedAlgebra`,
   `CategoryTheory.Monad.DistributiveLaw.compMonadAlgebraEquivLiftedAlgebra`.
+
+## References
+
+* Chris Purdy, Stefania Damato, *Distributive Laws of Monadic Containers*, arXiv:2503.17191
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -39,6 +39,11 @@ axioms.
 * `NumericalAnalysis.catmullRomWindow` and `NumericalAnalysis.catmullRom_chain_C1`: sliding
   four-point control windows and global `C¹`-smoothness across multi-segment Catmull–Rom spline
   chains.
+
+## References
+
+* Soroosh Tayebi Arasteh, Adam Kalisz, *Conversion Between Cubic Bezier Curves and Catmull-Rom
+  Splines*, arXiv:2011.08232 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +154,7 @@ section Matrices
 
 /-- The `4 × 4` cubic Bézier monomial power-basis matrix over an arbitrary ring `R`. -/
 @[expose] def cubicBezierMatrix (R : Type*) [Ring R] : Matrix (Fin 4) (Fin 4) R :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => (1 : R)
     | 1, 0 => -3 | 1, 1 => 3
     | 2, 0 => 3  | 2, 1 => -6 | 2, 2 => 3
@@ -158,7 +163,7 @@ section Matrices
 
 /-- Definitional unfolding of `cubicBezierMatrix`. -/
 theorem cubicBezierMatrix_def (R : Type*) [Ring R] :
-    cubicBezierMatrix R = Matrix.of fun i j ↦ match i.1, j.1 with
+    cubicBezierMatrix R = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => (1 : R)
       | 1, 0 => -3 | 1, 1 => 3
       | 2, 0 => 3  | 2, 1 => -6 | 2, 2 => 3
@@ -168,7 +173,7 @@ theorem cubicBezierMatrix_def (R : Type*) [Ring R] :
 /-- Entrywise evaluation of `cubicBezierMatrix`. -/
 @[simp, grind =]
 theorem cubicBezierMatrix_apply (R : Type*) [Ring R] (i j : Fin 4) :
-    cubicBezierMatrix R i j = match i.1, j.1 with
+    cubicBezierMatrix R i j = match i.val, j.val with
       | 0, 0 => (1 : R)
       | 1, 0 => -3 | 1, 1 => 3
       | 2, 0 => 3  | 2, 1 => -6 | 2, 2 => 3
@@ -177,7 +182,7 @@ theorem cubicBezierMatrix_apply (R : Type*) [Ring R] (i j : Fin 4) :
 
 /-- Twice the cubic Catmull–Rom characteristic matrix with tension `τ` over a ring `R`. -/
 @[expose] def catmullRomDoubleMatrix (R : Type*) [Ring R] (τ : R) : Matrix (Fin 4) (Fin 4) R :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 1 => (2 : R)
     | 1, 0 => -τ    | 1, 2 => τ
     | 2, 0 => 2 * τ | 2, 1 => τ - 6 | 2, 2 => -2 * (τ - 3) | 2, 3 => -τ
@@ -186,7 +191,7 @@ theorem cubicBezierMatrix_apply (R : Type*) [Ring R] (i j : Fin 4) :
 
 /-- Definitional unfolding of `catmullRomDoubleMatrix`. -/
 theorem catmullRomDoubleMatrix_def (R : Type*) [Ring R] (τ : R) :
-    catmullRomDoubleMatrix R τ = Matrix.of fun i j ↦ match i.1, j.1 with
+    catmullRomDoubleMatrix R τ = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 1 => (2 : R)
       | 1, 0 => -τ    | 1, 2 => τ
       | 2, 0 => 2 * τ | 2, 1 => τ - 6 | 2, 2 => -2 * (τ - 3) | 2, 3 => -τ
@@ -196,7 +201,7 @@ theorem catmullRomDoubleMatrix_def (R : Type*) [Ring R] (τ : R) :
 /-- Entrywise evaluation of `catmullRomDoubleMatrix`. -/
 @[simp, grind =]
 theorem catmullRomDoubleMatrix_apply (R : Type*) [Ring R] (τ : R) (i j : Fin 4) :
-    catmullRomDoubleMatrix R τ i j = match i.1, j.1 with
+    catmullRomDoubleMatrix R τ i j = match i.val, j.val with
       | 0, 1 => (2 : R)
       | 1, 0 => -τ    | 1, 2 => τ
       | 2, 0 => 2 * τ | 2, 1 => τ - 6 | 2, 2 => -2 * (τ - 3) | 2, 3 => -τ
@@ -219,7 +224,7 @@ theorem catmullRomMatrix_apply (K : Type*) [Field K] (τ : K) (i j : Fin 4) :
 
 /-- Specialization of `catmullRomMatrix` at unit tension `τ = 1`. -/
 theorem catmullRomMatrix_one (K : Type*) [Field K] :
-    catmullRomMatrix K 1 = (2 : K)⁻¹ • Matrix.of (fun i j ↦ match i.1, j.1 with
+    catmullRomMatrix K 1 = (2 : K)⁻¹ • Matrix.of (fun i j ↦ match i.val, j.val with
       | 0, 1 => (2 : K)
       | 1, 0 => -1 | 1, 2 => 1
       | 2, 0 => 2  | 2, 1 => -5 | 2, 2 => 4  | 2, 3 => -1
@@ -477,17 +482,17 @@ section CatmullRomChain
 /-- Sliding four-point control window `i ↦ Q (k + i)` extracting the local stencil of segment `k`
 from a chain `Q : Fin (m + 3) → V` of `m + 3` control points. -/
 @[expose] def catmullRomWindow {V : Type*} {m : ℕ} (Q : Fin (m + 3) → V) (k : Fin m) : Fin 4 → V :=
-  fun i ↦ Q ⟨k.1 + i.1, by omega⟩
+  fun i ↦ Q ⟨k.val + i.val, by omega⟩
 
 /-- Definitional unfolding of `catmullRomWindow`. -/
 theorem catmullRomWindow_def {V : Type*} {m : ℕ} (Q : Fin (m + 3) → V) (k : Fin m) :
-    catmullRomWindow Q k = fun i : Fin 4 ↦ Q ⟨k.1 + i.1, by omega⟩ := rfl
+    catmullRomWindow Q k = fun i : Fin 4 ↦ Q ⟨k.val + i.val, by omega⟩ := rfl
 
 /-- Entrywise evaluation of `catmullRomWindow`. -/
 @[simp, grind =]
 theorem catmullRomWindow_apply {V : Type*} {m : ℕ} (Q : Fin (m + 3) → V) (k : Fin m)
     (i : Fin 4) :
-    catmullRomWindow Q k i = Q ⟨k.1 + i.1, by omega⟩ := rfl
+    catmullRomWindow Q k i = Q ⟨k.val + i.val, by omega⟩ := rfl
 
 /-- Global `C¹`-smoothness across a multi-segment Catmull–Rom spline chain: for any `m : ℕ`,
 `τ : ℝ`, `Q : Fin (m + 3) → V`, and `k : ℕ` with `k + 1 < m`, segment `k` at `t = 1` and segment

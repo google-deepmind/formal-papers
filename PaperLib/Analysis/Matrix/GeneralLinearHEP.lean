@@ -36,6 +36,8 @@ All results are proved under the standard Lean axioms.
 * A. Hatcher, *Algebraic Topology*, Cambridge University Press, 2002, Chapter 0.
 * R. S. Palais, *On the homotopy type of certain groups of operators*, Topology **3** (1965),
   271–279.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -351,8 +353,8 @@ private theorem opNorm_hepPert_le {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (t : I)
     opNorm (hepPert t M) ≤ (t : ℝ) *
       (opNorm ((M⁻¹ : GL (Fin (n + 1)) 𝕜) : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) *
         opNorm (borderRem (M : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜))) := by
-  rw [hepPert, opNorm_smul, abs_of_nonneg t.2.1]
-  exact mul_le_mul_of_nonneg_left (opNorm_mul_le _ _) t.2.1
+  rw [hepPert, opNorm_smul, abs_of_nonneg t.property.1]
+  exact mul_le_mul_of_nonneg_left (opNorm_mul_le _ _) t.property.1
 
 private theorem opNorm_hepPert_lt_one {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (t : I)
     {M : GL (Fin (n + 1)) 𝕜} (hM : hepControl n 𝕜 M < 1) : opNorm (hepPert t M) < 1 := by
@@ -364,7 +366,7 @@ private theorem opNorm_hepPert_lt_one {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (t 
         opNorm (borderRem (M : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜))) ≤
       1 * (opNorm ((M⁻¹ : GL (Fin (n + 1)) 𝕜) : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) *
         opNorm (borderRem (M : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜))) :=
-    mul_le_mul_of_nonneg_right t.2.2 (mul_nonneg (opNorm_nonneg _) (opNorm_nonneg _))
+    mul_le_mul_of_nonneg_right t.property.2 (mul_nonneg (opNorm_nonneg _) (opNorm_nonneg _))
   linarith [opNorm_hepPert_le t M]
 
 private noncomputable def hepRawD {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (t : I)
@@ -398,7 +400,7 @@ private theorem hepRawD_lt_one {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (t : I)
     linarith [opNorm_mul_borderRem_lt_half hM]
   have hδ_nn : 0 ≤ δ := mul_nonneg (opNorm_nonneg _) (opNorm_nonneg _)
   have htδ_lt : (t : ℝ) * δ < 1 := by
-    have h1 : (t : ℝ) * δ ≤ 1 * δ := mul_le_mul_of_nonneg_right t.2.2 hδ_nn
+    have h1 : (t : ℝ) * δ ≤ 1 * δ := mul_le_mul_of_nonneg_right t.property.2 hδ_nn
     linarith
   have honeSub_inv :
       opNorm (((oneSubGL (hepPert t M) (opNorm_hepPert_lt_one t hM))⁻¹ : GL (Fin (n + 1)) 𝕜) :
@@ -417,16 +419,16 @@ private theorem hepRawD_lt_one {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (t : I)
       opNorm (borderRem (hepRawD t hM : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)) =
         (1 - (t : ℝ)) * opNorm (borderRem (M : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)) := by
     rw [coe_hepRawD, borderRem_sub_smul_borderRem, opNorm_smul,
-      abs_of_nonneg (sub_nonneg.mpr t.2.2)]
+      abs_of_nonneg (sub_nonneg.mpr t.property.2)]
   have hfrac_le : (1 - (t : ℝ)) * (1 - (t : ℝ) * δ)⁻¹ ≤ 1 := by
     have hnum : 1 - (t : ℝ) ≤ 1 - (t : ℝ) * δ := by
       have htδ : (t : ℝ) * δ ≤ (t : ℝ) * 1 :=
-        mul_le_mul_of_nonneg_left (by linarith) t.2.1
+        mul_le_mul_of_nonneg_left (by linarith) t.property.1
       linarith
     exact mul_inv_le_one_of_le₀ hnum (sub_nonneg.mpr htδ_lt.le)
   have hrem_nn :
       0 ≤ (1 - (t : ℝ)) * opNorm (borderRem (M : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)) :=
-    mul_nonneg (sub_nonneg.mpr t.2.2) (opNorm_nonneg _)
+    mul_nonneg (sub_nonneg.mpr t.property.2) (opNorm_nonneg _)
   have hbound :
       2 * opNorm (((hepRawD t hM)⁻¹ : GL (Fin (n + 1)) 𝕜) :
           Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) *
@@ -466,34 +468,34 @@ theorem hasHomotopyExtensionProperty_stabilizeGL_succ (n : ℕ) (𝕜 : Type*) [
     change f M < 1
     rw [(hf M).2 hM]
     exact zero_lt_one
-  have hrawD_cont : Continuous fun p : I × U ↦ hepRawD p.1 p.2.2 := by
+  have hrawD_cont : Continuous fun p : I × U ↦ hepRawD p.1 p.2.property := by
     rw [(isOpenEmbedding_val_GL n 𝕜).isInducing.continuous_iff]
-    have heq : (Units.val ∘ fun p : I × U ↦ hepRawD p.1 p.2.2) = fun p : I × U ↦
-        ((p.2.1 : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) -
-          (p.1 : ℝ) • borderRem (p.2.1 : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)) := by
+    have heq : (Units.val ∘ fun p : I × U ↦ hepRawD p.1 p.2.property) = fun p : I × U ↦
+        ((p.2.val : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) -
+          (p.1 : ℝ) • borderRem (p.2.val : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜)) := by
       funext p
-      exact coe_hepRawD p.1 p.2.2
+      exact coe_hepRawD p.1 p.2.property
     rw [heq]
-    refine (Units.continuous_val.comp (continuous_subtype_val.comp continuous_snd)).sub ?_
-    exact (continuous_subtype_val.comp continuous_fst).smul
+    refine (Units.continuous_val.comp (continuous_subtypeVal.comp continuous_snd)).sub ?_
+    exact (continuous_subtypeVal.comp continuous_fst).smul
       ((continuous_borderRem n 𝕜).comp
-        (Units.continuous_val.comp (continuous_subtype_val.comp continuous_snd)))
-  have hrawD_mem_A (M : U) : hepRawD 1 M.2 ∈ A := by
+        (Units.continuous_val.comp (continuous_subtypeVal.comp continuous_snd)))
+  have hrawD_mem_A (M : U) : hepRawD 1 M.property ∈ A := by
     rw [mem_range_stabilizeGL_iff_borderRem_eq_zero, coe_hepRawD, Icc.coe_one,
       borderRem_sub_smul_borderRem, sub_self, zero_smul]
   let r : C(U, A) :=
-    ⟨fun M ↦ ⟨hepRawD 1 M.2, hrawD_mem_A M⟩,
+    ⟨fun M ↦ ⟨hepRawD 1 M.property, hrawD_mem_A M⟩,
       Continuous.subtype_mk (hrawD_cont.comp (continuous_const.prodMk continuous_id)) _⟩
   let D : (ContinuousMap.id U).HomotopyRel ((ContinuousMap.inclusion hAU).comp r)
       {M : U | ↑M ∈ A} :=
-    { toFun := fun p ↦ ⟨hepRawD p.1 p.2.2, hepRawD_lt_one p.1 p.2.2⟩
+    { toFun := fun p ↦ ⟨hepRawD p.1 p.2.property, hepRawD_lt_one p.1 p.2.property⟩
       continuous_toFun := hrawD_cont.subtype_mk _
       map_zero_left := fun M ↦ Subtype.ext <| Units.ext <| by
         simp [coe_hepRawD]
       map_one_left := fun _ ↦ rfl
       prop' := fun t M hM ↦ Subtype.ext <| Units.ext <| by
-        have hrem : borderRem (M.1 : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) = 0 :=
-          (mem_range_stabilizeGL_iff_borderRem_eq_zero M.1).1 hM
+        have hrem : borderRem (M.val : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) = 0 :=
+          (mem_range_stabilizeGL_iff_borderRem_eq_zero M.val).1 hM
         simp [coe_hepRawD, hrem] }
   exact (TauCeti.NDRPair.ofHomotopyRel hAU D f hf hfU).hasHomotopyExtensionProperty
 

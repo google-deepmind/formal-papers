@@ -37,7 +37,7 @@ theorem push_off_side {S : Type u} [TopologicalSpace S] (hS : IsSurface S) {ι :
   obtain ⟨T, _, j, K, hT, hj, hK, hu, hi⟩ := exists_capAll S hS
   obtain ⟨hTc, hTt, hTi⟩ := id hT
   obtain ⟨φ⟩ := id hF
-  have : Nonempty S := ⟨(φ 1).1⟩
+  have : Nonempty S := ⟨(φ 1).val⟩
   have := Fintype.ofFinite ι
   have hji := hj.injective
   obtain ⟨j', hjc, hjl⟩ := exists_inv_of_compactOn isCompact_univ hj.continuous.continuousOn
@@ -62,10 +62,10 @@ theorem push_off_side {S : Type u} [TopologicalSpace S] (hS : IsSurface S) {ι :
       have hLD : L i ⊆ D i := hLb.trans (discBd_subset _)
       have haL : a ∈ L i := by
         obtain ⟨f, h4, -⟩ := hLi
-        exact h4 ▸ (f 0).2
+        exact h4 ▸ (f 0).property
       have hbL : b ∈ L i := by
         obtain ⟨f, -, h4⟩ := hLi
-        exact h4 ▸ (f 1).2
+        exact h4 ▸ (f 1).property
       have haN : a ∈ D i ∩ N := hDN ▸ Or.inl rfl
       have hbN : b ∈ D i ∩ N := hDN ▸ Or.inr rfl
       have hN' : D i ∩ N ⊆ L i := by

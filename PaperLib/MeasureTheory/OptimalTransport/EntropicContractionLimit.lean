@@ -402,9 +402,9 @@ private def diagonalBuild {X : ℕ → Type*} [∀ m, TopologicalSpace (X m)]
     ⟨(h.choose, h.choose_spec.2.choose), h.choose_spec.1, h.choose_spec.2.choose_spec⟩
   | m + 1 =>
     let prev := diagonalBuild f hcomp m
-    let h := hcomp (m + 1) prev.1.1 prev.2.1
-    ⟨(prev.1.1 ∘ h.choose, h.choose_spec.2.choose),
-      prev.2.1.comp h.choose_spec.1, h.choose_spec.2.choose_spec⟩
+    let h := hcomp (m + 1) prev.val.1 prev.property.1
+    ⟨(prev.val.1 ∘ h.choose, h.choose_spec.2.choose),
+      prev.property.1.comp h.choose_spec.1, h.choose_spec.2.choose_spec⟩
 
 /-- Cantor diagonal subsequence extraction for a countable family of sequentially compact spaces. -/
 private lemma exists_diagonal_subseq {X : ℕ → Type*} [∀ m, TopologicalSpace (X m)]
@@ -412,11 +412,12 @@ private lemma exists_diagonal_subseq {X : ℕ → Type*} [∀ m, TopologicalSpac
     (hcomp : ∀ m (s : ℕ → ℕ), StrictMono s →
       ∃ t : ℕ → ℕ, StrictMono t ∧ ∃ y : X m, Tendsto (fun n ↦ f m (s (t n))) atTop (𝓝 y)) :
     ∃ σ : ℕ → ℕ, StrictMono σ ∧ ∀ m, ∃ y : X m, Tendsto (fun n ↦ f m (σ n)) atTop (𝓝 y) := by
-  let τ : ℕ → ℕ → ℕ := fun m ↦ (diagonalBuild f hcomp m).1.1
-  have hτ_mono : ∀ m, StrictMono (τ m) := fun m ↦ (diagonalBuild f hcomp m).2.1
+  let τ : ℕ → ℕ → ℕ := fun m ↦ (diagonalBuild f hcomp m).val.1
+  have hτ_mono : ∀ m, StrictMono (τ m) := fun m ↦ (diagonalBuild f hcomp m).property.1
   have hτ_step : ∀ m, ∃ t : ℕ → ℕ, StrictMono t ∧ τ (m + 1) = τ m ∘ t := fun m ↦
-    ⟨(hcomp (m + 1) (diagonalBuild f hcomp m).1.1 (diagonalBuild f hcomp m).2.1).choose,
-      (hcomp (m + 1) (diagonalBuild f hcomp m).1.1 (diagonalBuild f hcomp m).2.1).choose_spec.1,
+    ⟨(hcomp (m + 1) (diagonalBuild f hcomp m).val.1 (diagonalBuild f hcomp m).property.1).choose,
+      (hcomp (m + 1) (diagonalBuild f hcomp m).val.1
+          (diagonalBuild f hcomp m).property.1).choose_spec.1,
       rfl⟩
   have hτ_factor : ∀ m d k, ∃ j ≥ k, τ (m + d) k = τ m j := fun m d ↦ by
     induction d with
@@ -433,7 +434,7 @@ private lemma exists_diagonal_subseq {X : ℕ → Type*} [∀ m, TopologicalSpac
     change τ n n < τ (n + 1) (n + 1)
     rw [hEq, Function.comp_apply]
     exact hτ_mono n (lt_of_le_of_lt (ht.id_le n) (ht (Nat.lt_succ_self n)))
-  refine ⟨σ, hσ_mono, fun m ↦ ⟨(diagonalBuild f hcomp m).1.2, ?_⟩⟩
+  refine ⟨σ, hσ_mono, fun m ↦ ⟨(diagonalBuild f hcomp m).val.2, ?_⟩⟩
   rw [← tendsto_add_atTop_iff_nat m]
   let j : ℕ → ℕ := fun d ↦ (hτ_factor m d (d + m)).choose
   have hj_ge : ∀ d, d + m ≤ j d := fun d ↦ (hτ_factor m d (d + m)).choose_spec.1
@@ -444,8 +445,8 @@ private lemma exists_diagonal_subseq {X : ℕ → Type*} [∀ m, TopologicalSpac
     exact (congrFun (congrArg τ hcomm) (d + m)).trans h1
   have hj_top : Tendsto j atTop atTop :=
     tendsto_atTop_mono (fun d ↦ le_trans (Nat.le_add_right d m) (hj_ge d)) tendsto_id
-  have hlim : Tendsto (fun d ↦ f m (τ m (j d))) atTop (𝓝 (diagonalBuild f hcomp m).1.2) :=
-    (diagonalBuild f hcomp m).2.2.comp hj_top
+  have hlim : Tendsto (fun d ↦ f m (τ m (j d))) atTop (𝓝 (diagonalBuild f hcomp m).val.2) :=
+    (diagonalBuild f hcomp m).property.2.comp hj_top
   exact hlim.congr fun d ↦ by rw [hj_eq d]
 
 /-- From a sequence of `C^1` functions `u_n` with `u_n 0 = 0`, uniformly `L`-Lipschitz gradients
@@ -492,10 +493,10 @@ private lemma exists_c1_subseq_limit {u : ℕ → E → ℝ} {L₀ C₀ : ℝ}
   let F : ∀ m, ℕ → (K m →ᵇ (ℝ × E)) := fun m k ↦
     let _ := hK_comp m
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun x : K m ↦ (u k x.1, ∇ (u k) x.1),
-        ((hu_cd k).continuous.comp continuous_subtype_val).prodMk
+      ⟨fun x : K m ↦ (u k x.val, ∇ (u k) x.val),
+        ((hu_cd k).continuous.comp continuous_subtypeVal).prodMk
           (((InnerProductSpace.toDual ℝ E).symm.continuous.comp
-            ((hu_cd k).continuous_fderiv one_ne_zero)).comp continuous_subtype_val)⟩
+            ((hu_cd k).continuous_fderiv one_ne_zero)).comp continuous_subtypeVal)⟩
   have hcomp : ∀ m (s : ℕ → ℕ), StrictMono s →
       ∃ t : ℕ → ℕ, StrictMono t ∧
         ∃ y : K m →ᵇ (ℝ × E), Tendsto (fun n ↦ F m (s (t n))) atTop (𝓝 y) := fun m s _ ↦ by
@@ -542,13 +543,13 @@ private lemma exists_c1_subseq_limit {u : ℕ → E → ℝ} {L₀ C₀ : ℝ}
     have hmem : ∀ n, F m (s n) ∈ S := fun n ↦ by
       refine ⟨fun x ↦ ?_, fun x y ↦ ?_⟩
       · rw [Metric.mem_closedBall, dist_zero_right, Prod.norm_def]
-        exact max_le (le_trans (hu_bd m (s n) x.1 x.2) (le_max_left _ _))
-          (le_trans (hgrad_bd m (s n) x.1 x.2) (le_max_right _ _))
+        exact max_le (le_trans (hu_bd m (s n) x.val x.property) (le_max_left _ _))
+          (le_trans (hgrad_bd m (s n) x.val x.property) (le_max_right _ _))
       · rw [Prod.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm, dist_eq_norm]
         exact max_le
-          (le_trans (hu_lip_on m (s n) x.1 y.1 x.2 y.2)
+          (le_trans (hu_lip_on m (s n) x.val y.val x.property y.property)
             (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
-          (le_trans (hgrad_lip (s n) x.1 y.1)
+          (le_trans (hgrad_lip (s n) x.val y.val)
             (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _)))
     obtain ⟨y, _, t, ht, hlim⟩ := hS_comp.isSeqCompact hmem
     exact ⟨t, ht, y, hlim⟩
@@ -556,7 +557,7 @@ private lemma exists_c1_subseq_limit {u : ℕ → E → ℝ} {L₀ C₀ : ℝ}
   let G : ∀ m, K m →ᵇ (ℝ × E) := fun m ↦ (hlim_all m).choose
   have hG_lim : ∀ m, Tendsto (fun n ↦ F m (σ n)) atTop (𝓝 (G m)) :=
     fun m ↦ (hlim_all m).choose_spec
-  have hG_pt : ∀ m (x : K m), Tendsto (fun n ↦ (u (σ n) x.1, ∇ (u (σ n)) x.1))
+  have hG_pt : ∀ m (x : K m), Tendsto (fun n ↦ (u (σ n) x.val, ∇ (u (σ n)) x.val))
       atTop (𝓝 (G m x)) := fun m x ↦ by
     have hev : Continuous (fun g : K m →ᵇ (ℝ × E) ↦ g x) :=
       (LipschitzWith.of_dist_le_mul (K := 1) fun g₁ g₂ ↦ by
@@ -590,7 +591,7 @@ private lemma exists_c1_subseq_limit {u : ℕ → E → ℝ} {L₀ C₀ : ℝ}
     have hcont_on : ContinuousOn (fun z : E ↦ (φ₀ z, T₀ z)) (K m) := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hEq : (K m).domRestrict (fun z : E ↦ (φ₀ z, T₀ z)) = fun z : K m ↦ G m z :=
-        funext fun z ↦ (hG_eq m z.1 z.2).symm
+        funext fun z ↦ (hG_eq m z.val z.property).symm
       exact hEq ▸ (G m).continuous
     exact hcont_on.continuousAt (Filter.mem_of_superset hx_ball Metric.ball_subset_closedBall)
   have hφ₀_cont : Continuous φ₀ := continuous_fst.comp hpair_cont

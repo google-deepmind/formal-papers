@@ -3,8 +3,6 @@ module
 public import PaperLib.Probability.LevyProcess.SymmetricDynkin
 public import PaperLib.Probability.LevyProcess.LevyKhintchineDecomp
 
-import PaperLib.Probability.LevyProcess.AlphaStableProcess
-
 /-!
 # Open-Ball Exit Times and Quasi-Left-Continuity for Symmetric Lévy Processes
 
@@ -40,6 +38,11 @@ Develops open-ball exit potential theory for càdlàg Lévy processes on $\mathb
   `ProbabilityTheory.ae_openBallExitTime_lt_top`,
   `ProbabilityTheory.integrable_toReal_openBallExitTime`,
   `ProbabilityTheory.integral_toReal_openBallExitTime_eq`.
+
+## References
+
+* Michal Ryznar, *On the mean exit time from a ball for a symmetric stable process*,
+  arXiv:2503.12272 (2025) (source licensed under CC0 1.0).
 -/
 
 
@@ -197,7 +200,7 @@ private lemma grid_telescoping_sum {E : Type*} [AddCommGroup E] (f : ℝ≥0 →
         refine Finset.sum_congr rfl fun s _ ↦ ?_
         simp only [hg_mono.le_iff_le, Fin.le_iff_val_le_val, Fin.val_succ, Fin.val_castSucc,
           Fin.ext_iff]
-        by_cases hlt : s.1 < r.1 <;> by_cases heq : s.1 = r.1 <;> simp [hlt, heq] <;> omega
+        by_cases hlt : s.val < r.val <;> by_cases heq : s.val = r.val <;> simp [hlt, heq] <;> omega
       rw [hsplit, ← ih]; abel
   calc f (g ib) - f (g ia)
         = (f (g ib) - f (g 0)) - (f (g ia) - f (g 0)) := by abel
@@ -221,7 +224,7 @@ private lemma strictMono_sort_grid (S : Finset ℝ≥0) (hS0 : (0 : ℝ≥0) ∈
   have hG_sort : G.Pairwise (· ≤ ·) := Finset.pairwise_sort S (· ≤ ·)
   have hG0 : (0 : ℝ≥0) ∈ G := (Finset.mem_sort (· ≤ ·)).mpr hS0
   have hlen : 1 ≤ G.length := Nat.succ_le_of_lt (List.length_pos_of_mem hG0)
-  refine ⟨G.length - 1, fun i ↦ G[i.1]'(by omega), fun i j hij ↦ lt_of_le_of_ne
+  refine ⟨G.length - 1, fun i ↦ G[i.val]'(by omega), fun i j hij ↦ lt_of_le_of_ne
     (List.Pairwise.rel_get_of_lt hG_sort hij) fun heq ↦
     hij.ne (Fin.ext ((List.Nodup.getElem_inj_iff (Finset.sort_nodup S (· ≤ ·))).mp heq)), ?_, ?_⟩
   · obtain ⟨i0, _, hi0_eq⟩ := List.getElem_of_mem hG0
@@ -235,10 +238,10 @@ private lemma indepFun_and_map_future_of_isLevyProcess {Ω E : Type*} [Measurabl
     [NormedAddCommGroup E] [MeasurableSpace E] [MeasurableAdd₂ E]
     [MeasurableSub₂ E] {P : Measure Ω} {X : ℝ → Ω → E} (hX : IsLevyProcess P X)
     (t₀ : ℝ≥0) (A : Finset {s : ℝ≥0 // s ≤ t₀}) (B : Finset ℝ≥0) :
-    IndepFun (fun ω (a : A) ↦ X (a.1 : ℝ) ω)
-      (fun ω (b : B) ↦ X ((t₀ + b.1 : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω) P ∧
-    P.map (fun ω (b : B) ↦ X ((t₀ + b.1 : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω) =
-      P.map (fun ω (b : B) ↦ X (b.1 : ℝ) ω) := by
+    IndepFun (fun ω (a : A) ↦ X (a.val : ℝ) ω)
+      (fun ω (b : B) ↦ X ((t₀ + b.val : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω) P ∧
+    P.map (fun ω (b : B) ↦ X ((t₀ + b.val : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω) =
+      P.map (fun ω (b : B) ↦ X (b.val : ℝ) ω) := by
   let := hX.isProbabilityMeasure
   let S : Finset ℝ≥0 :=
     insert 0 (insert t₀ (A.image Subtype.val ∪ B.image (fun δ ↦ t₀ + δ)))
@@ -247,52 +250,52 @@ private lemma indepFun_and_map_future_of_isLevyProcess {Ω E : Type*} [Measurabl
   obtain ⟨it0, hit0⟩ := hg_mem t₀ (Finset.mem_insert_of_mem (Finset.mem_insert_self t₀ _))
   let Δ (r : Fin m) (ω : Ω) : E := X (g r.succ : ℝ) ω - X (g r.castSucc : ℝ) ω
   have hΔ_meas (r : Fin m) : Measurable (Δ r) :=
-    (hX.measurable_eval (g r.succ).2).sub (hX.measurable_eval (g r.castSucc).2)
+    (hX.measurable_eval (g r.succ).val_nonneg).sub (hX.measurable_eval (g r.castSucc).val_nonneg)
   have hind_all : iIndepFun Δ P := hX.hasIndepIncrements m g hg_smono.monotone
   let I : Finset (Fin m) := Finset.univ.filter fun r ↦ g r.succ ≤ t₀
   let J : Finset (Fin m) := Finset.univ.filter fun r ↦ t₀ < g r.succ
   have hIJ_disj : Disjoint I J := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ not_lt_of_ge h1 h2
   have hind_IJ := hind_all.indepFun_finset I J hIJ_disj hΔ_meas
   let φA (v : I → E) (a : A) : E :=
-    ∑ r : I, if g 0 < g r.1.succ ∧ g r.1.succ ≤ a.1 then v r else 0
+    ∑ r : I, if g 0 < g r.val.succ ∧ g r.val.succ ≤ a.val then v r else 0
   let φB (v : J → E) (b : B) : E :=
-    ∑ r : J, if t₀ < g r.1.succ ∧ g r.1.succ ≤ t₀ + b.1 then v r else 0
+    ∑ r : J, if t₀ < g r.val.succ ∧ g r.val.succ ≤ t₀ + b.val then v r else 0
   have hφA_meas : Measurable φA := Measurable.of_eval fun a ↦
     Finset.measurable_sum Finset.univ fun r _ ↦ by
-      by_cases hc : g 0 < g r.1.succ ∧ g r.1.succ ≤ a.1
+      by_cases hc : g 0 < g r.val.succ ∧ g r.val.succ ≤ a.val
       · simp_rw [ite_eq_left hc]; exact measurable_pi_apply r
       · simp_rw [ite_eq_right hc]; exact measurable_const
   have hφB_meas : Measurable φB := Measurable.of_eval fun b ↦
     Finset.measurable_sum Finset.univ fun r _ ↦ by
-      by_cases hc : t₀ < g r.1.succ ∧ g r.1.succ ≤ t₀ + b.1
+      by_cases hc : t₀ < g r.val.succ ∧ g r.val.succ ≤ t₀ + b.val
       · simp_rw [ite_eq_left hc]; exact measurable_pi_apply r
       · simp_rw [ite_eq_right hc]; exact measurable_const
-  have hA_eq (ω : Ω) (a : A) : φA (fun r : I ↦ Δ r.1 ω) a = X (a.1 : ℝ) ω := by
-    obtain ⟨ia, hia⟩ := hg_mem a.1 (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_union_left _ (Finset.mem_image_of_mem _ a.2))))
+  have hA_eq (ω : Ω) (a : A) : φA (fun r : I ↦ Δ r.val ω) a = X (a.val : ℝ) ω := by
+    obtain ⟨ia, hia⟩ := hg_mem a.val (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
+      (Finset.mem_union_left _ (Finset.mem_image_of_mem _ a.property))))
     have htel := grid_telescoping_sum (fun s : ℝ≥0 ↦ X (s : ℝ) ω) g hg_smono (Fin.zero_le ia)
     rw [hia, hg0, NNReal.coe_zero, hX.zero_apply ω, sub_zero] at htel
     rw [htel, ← Finset.sum_filter]; dsimp only [φA]; rw [hg0, ← Finset.sum_filter]
-    refine Finset.sum_bij (fun (r : I) _ ↦ r.1)
+    refine Finset.sum_bij (fun (r : I) _ ↦ r.val)
       (fun r hr ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
         exact hr)
       (fun _ _ _ _ h12 ↦ Subtype.ext h12)
       (fun r hr ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr
-        exact ⟨⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr.2.trans a.1.2⟩⟩,
+        exact ⟨⟨r, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr.2.trans a.val.property⟩⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   have hB_eq (ω : Ω) (b : B) :
-      φB (fun r : J ↦ Δ r.1 ω) b = X ((t₀ + b.1 : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω := by
-    obtain ⟨ib, hib⟩ := hg_mem (t₀ + b.1) (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
-      (Finset.mem_union_right _ (Finset.mem_image_of_mem _ b.2))))
+      φB (fun r : J ↦ Δ r.val ω) b = X ((t₀ + b.val : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω := by
+    obtain ⟨ib, hib⟩ := hg_mem (t₀ + b.val) (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
+      (Finset.mem_union_right _ (Finset.mem_image_of_mem _ b.property))))
     have hle_idx : it0 ≤ ib :=
-      hg_smono.le_iff_le.mp (hit0.symm ▸ hib.symm ▸ (le_self_add : t₀ ≤ t₀ + b.1))
+      hg_smono.le_iff_le.mp (hit0.symm ▸ hib.symm ▸ (le_self_add : t₀ ≤ t₀ + b.val))
     have htel := grid_telescoping_sum (fun s : ℝ≥0 ↦ X (s : ℝ) ω) g hg_smono hle_idx
     rw [hit0, hib] at htel
     rw [htel, ← Finset.sum_filter]; dsimp only [φB]; rw [← Finset.sum_filter]
-    refine Finset.sum_bij (fun (r : J) _ ↦ r.1)
+    refine Finset.sum_bij (fun (r : J) _ ↦ r.val)
       (fun r hr ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hr ⊢
         exact hr)
@@ -308,58 +311,61 @@ private lemma indepFun_and_map_future_of_isLevyProcess {Ω E : Type*} [Measurabl
   obtain ⟨m₀, g₀, hg₀_smono, hg₀0, hg₀_mem⟩ := strictMono_sort_grid S₀ (Finset.mem_insert_self 0 _)
   let Δ₀ (r : Fin m₀) (ω : Ω) : E := X (g₀ r.succ : ℝ) ω - X (g₀ r.castSucc : ℝ) ω
   have hΔ₀_meas (r : Fin m₀) : Measurable (Δ₀ r) :=
-    (hX.measurable_eval (g₀ r.succ).2).sub (hX.measurable_eval (g₀ r.castSucc).2)
+    (hX.measurable_eval (g₀ r.succ).val_nonneg).sub (hX.measurable_eval (g₀ r.castSucc).val_nonneg)
   have hind₀ : iIndepFun Δ₀ P := hX.hasIndepIncrements m₀ g₀ hg₀_smono.monotone
   let g_shift : Fin (m₀ + 1) → ℝ≥0 := fun i ↦ t₀ + g₀ i
   have hg_shift_smono : StrictMono g_shift := fun i j hij ↦ add_lt_add_right (hg₀_smono hij) t₀
   let Δ_shift (r : Fin m₀) (ω : Ω) : E :=
     X (g_shift r.succ : ℝ) ω - X (g_shift r.castSucc : ℝ) ω
   have hΔ_shift_meas (r : Fin m₀) : Measurable (Δ_shift r) :=
-    (hX.measurable_eval (g_shift r.succ).2).sub (hX.measurable_eval (g_shift r.castSucc).2)
+    (hX.measurable_eval (g_shift r.succ).val_nonneg).sub (hX.measurable_eval
+        (g_shift r.castSucc).val_nonneg)
   have hind_shift : iIndepFun Δ_shift P := hX.hasIndepIncrements m₀ g_shift hg_shift_smono.monotone
   have hmap_pi : P.map (fun ω r ↦ Δ_shift r ω) = P.map (fun ω r ↦ Δ₀ r ω) := by
     rw [(iIndepFun_iff_map_fun_eq_pi_map fun r ↦ (hΔ_shift_meas r).aemeasurable).mp hind_shift,
       (iIndepFun_iff_map_fun_eq_pi_map fun r ↦ (hΔ₀_meas r).aemeasurable).mp hind₀]
     congr 1; funext r
-    have h1 := hX.map_sub_eq (g_shift r.castSucc).2
+    have h1 := hX.map_sub_eq (g_shift r.castSucc).val_nonneg
       (NNReal.coe_le_coe.mpr (hg_shift_smono.monotone (Fin.castSucc_le_succ r)))
-    have h2 := hX.map_sub_eq (g₀ r.castSucc).2
+    have h2 := hX.map_sub_eq (g₀ r.castSucc).val_nonneg
       (NNReal.coe_le_coe.mpr (hg₀_smono.monotone (Fin.castSucc_le_succ r)))
     have hdiff : (g_shift r.succ : ℝ) - (g_shift r.castSucc : ℝ) =
         (g₀ r.succ : ℝ) - (g₀ r.castSucc : ℝ) := by
       simp only [g_shift, NNReal.coe_add]; ring
     exact h1.trans ((congrArg (fun u : ℝ ↦ P.map (X u)) hdiff).trans h2.symm)
   let ψ (v : Fin m₀ → E) (b : B) : E :=
-    ∑ r : Fin m₀, if g₀ 0 < g₀ r.succ ∧ g₀ r.succ ≤ b.1 then v r else 0
+    ∑ r : Fin m₀, if g₀ 0 < g₀ r.succ ∧ g₀ r.succ ≤ b.val then v r else 0
   have hψ_meas : Measurable ψ := Measurable.of_eval fun b ↦
     Finset.measurable_sum Finset.univ fun r _ ↦ by
-      by_cases hc : g₀ 0 < g₀ r.succ ∧ g₀ r.succ ≤ b.1
+      by_cases hc : g₀ 0 < g₀ r.succ ∧ g₀ r.succ ≤ b.val
       · simp_rw [ite_eq_left hc]; exact measurable_pi_apply r
       · simp_rw [ite_eq_right hc]; exact measurable_const
-  have hψ₀ (ω : Ω) : ψ (fun r ↦ Δ₀ r ω) = fun b : B ↦ X (b.1 : ℝ) ω := by
+  have hψ₀ (ω : Ω) : ψ (fun r ↦ Δ₀ r ω) = fun b : B ↦ X (b.val : ℝ) ω := by
     ext b
-    obtain ⟨ib, hib⟩ := hg₀_mem b.1 (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ b.2))
+    obtain ⟨ib, hib⟩ :=
+        hg₀_mem b.val (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ b.property))
     have htel := grid_telescoping_sum (fun s : ℝ≥0 ↦ X (s : ℝ) ω) g₀ hg₀_smono (Fin.zero_le ib)
     rw [hib, hg₀0, NNReal.coe_zero, hX.zero_apply ω, sub_zero] at htel
     dsimp only [ψ, Δ₀]; rw [hg₀0]; exact htel.symm
   have hψ_shift (ω : Ω) :
-      ψ (fun r ↦ Δ_shift r ω) = fun b : B ↦ X ((t₀ + b.1 : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω := by
+      ψ (fun r ↦ Δ_shift r ω) = fun b : B ↦ X ((t₀ + b.val : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω := by
     ext b
-    obtain ⟨ib, hib⟩ := hg₀_mem b.1 (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ b.2))
+    obtain ⟨ib, hib⟩ :=
+        hg₀_mem b.val (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ b.property))
     have htel := grid_telescoping_sum
       (fun s : ℝ≥0 ↦ X ((t₀ + s : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω) g₀ hg₀_smono (Fin.zero_le ib)
     rw [hib, hg₀0, add_zero, sub_self, sub_zero] at htel
     dsimp only [ψ, Δ_shift, g_shift]; rw [hg₀0]
     refine (Finset.sum_congr rfl fun r _ ↦ ?_).trans htel.symm
     split_ifs <;> abel
-  calc P.map (fun ω (b : B) ↦ X ((t₀ + b.1 : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω)
+  calc P.map (fun ω (b : B) ↦ X ((t₀ + b.val : ℝ≥0) : ℝ) ω - X (t₀ : ℝ) ω)
         = P.map (ψ ∘ fun ω r ↦ Δ_shift r ω) := by congr 1; funext ω; exact (hψ_shift ω).symm
     _ = (P.map (fun ω r ↦ Δ_shift r ω)).map ψ :=
         (Measure.map_map hψ_meas (Measurable.of_eval hΔ_shift_meas)).symm
     _ = (P.map (fun ω r ↦ Δ₀ r ω)).map ψ := by rw [hmap_pi]
     _ = P.map (ψ ∘ fun ω r ↦ Δ₀ r ω) :=
         Measure.map_map hψ_meas (Measurable.of_eval hΔ₀_meas)
-    _ = P.map (fun ω (b : B) ↦ X (b.1 : ℝ) ω) := by congr 1; funext ω; exact hψ₀ ω
+    _ = P.map (fun ω (b : B) ↦ X (b.val : ℝ) ω) := by congr 1; funext ω; exact hψ₀ ω
 
 end Helpers
 
@@ -406,10 +412,10 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
         nlinarith [sq_nonneg ‖X t ω‖]
       nlinarith [norm_nonneg (x + X t ω), hr]
     let Qn (n : ℕ) : Type := {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < ((n : ℝ) + 1)⁻¹}
-    let A (n : ℕ) : Set Ω := ⋃ q : Qn n, {ω | 0 ≤ Z (q.1 : ℝ) ω}
+    let A (n : ℕ) : Set Ω := ⋃ q : Qn n, {ω | 0 ≤ Z (q.val : ℝ) ω}
     let E : Set Ω := ⋂ n : ℕ, A n
     have hA_meas (n : ℕ) : MeasurableSet (A n) := MeasurableSet.iUnion fun q ↦
-      measurableSet_le measurable_const (hZ.measurable_eval q.2.1.le)
+      measurableSet_le measurable_const (hZ.measurable_eval q.property.1.le)
     have hE_meas : MeasurableSet E := MeasurableSet.iInter hA_meas
     have hhalf_pt : ∀ {t : ℝ}, 0 ≤ t → (1 / 2 : ℝ) ≤ P.real {ω | 0 ≤ Z t ω} := by
       intro t ht
@@ -436,9 +442,9 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
         dsimp [q₀]; push_cast
         exact inv_strictAnti₀ (by positivity) (by linarith)
       refine (hhalf_pt hq₀_pos.le).trans (measureReal_mono ?_)
-      exact subset_iUnion (fun q : Qn n ↦ {ω | 0 ≤ Z (q.1 : ℝ) ω}) ⟨q₀, hq₀_pos, hq₀_lt⟩
+      exact subset_iUnion (fun q : Qn n ↦ {ω | 0 ≤ Z (q.val : ℝ) ω}) ⟨q₀, hq₀_pos, hq₀_lt⟩
     have hA_anti : Antitone A := fun m n hmn ↦ iUnion_mono' fun q ↦
-      ⟨⟨q.1, q.2.1, q.2.2.trans_le (inv_anti₀ (by positivity) (by
+      ⟨⟨q.val, q.property.1, q.property.2.trans_le (inv_anti₀ (by positivity) (by
         have hmn1 : (m : ℝ) + 1 ≤ (n : ℝ) + 1 := by exact_mod_cast Nat.add_le_add_right hmn 1
         exact hmn1))⟩, Subset.rfl⟩
     have hE_half : (1 / 2 : ℝ) ≤ P.real E :=
@@ -502,25 +508,25 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
             nlinarith [(hramp_bd ℓ (y a)).1, (hramp_bd ℓ (y a)).2, ih.1, ih.2]
         exact ⟨by linarith [(hprod Finset.univ).2], by linarith [(hprod Finset.univ).1]⟩
       have hΦ_ind_step (ℓ : ℕ) :
-          ∫ ω in E, Φ ℓ (fun t : s ↦ Z t.1 ω) ∂P =
-            P.real E * ∫ ω, Φ ℓ (fun t : s ↦ Z t.1 ω) ∂P := by
+          ∫ ω in E, Φ ℓ (fun t : s ↦ Z t.val ω) ∂P =
+            P.real E * ∫ ω, Φ ℓ (fun t : s ↦ Z t.val ω) ∂P := by
         let εk (k : ℕ) : ℝ := ((k : ℝ) + 1)⁻¹
         let t₀ (k : ℕ) : ℝ≥0 := ⟨εk k, by positivity⟩
-        let Yk (k : ℕ) (ω : Ω) (t : s) : ℝ := Z (t.1 : ℝ) ω - Z (εk k) ω
+        let Yk (k : ℕ) (ω : Ω) (t : s) : ℝ := Z (t.val : ℝ) ω - Z (εk k) ω
         have hYk_eq : ∀ k (hk : k ≥ K) (ω : Ω) (t : s),
-            Yk k ω t = Z ((t₀ k + ⟨max 0 (t.1 - εk k), le_max_left _ _⟩ : ℝ≥0) : ℝ) ω -
+            Yk k ω t = Z ((t₀ k + ⟨max 0 (t.val - εk k), le_max_left _ _⟩ : ℝ≥0) : ℝ) ω -
               Z ((t₀ k : ℝ≥0) : ℝ) ω := by
           intro k hk ω t
-          have hε_lt : εk k < t.1 := by
+          have hε_lt : εk k < t.val := by
             have hk1 : εk k < tmin := by
               have hle : εk k ≤ ((K : ℝ) + 1)⁻¹ :=
                 inv_anti₀ (by positivity) (by exact_mod_cast Nat.add_le_add_right hk 1)
               linarith [show ((K : ℝ) + 1)⁻¹ < tmin by simpa [one_div] using hK]
-            exact hk1.trans_le (Finset.min'_le s t.1 t.2)
-          have hmax : εk k + max 0 (t.1 - εk k) = t.1 := by
+            exact hk1.trans_le (Finset.min'_le s t.val t.property)
+          have hmax : εk k + max 0 (t.val - εk k) = t.val := by
             rw [max_eq_right (sub_nonneg.mpr hε_lt.le)]; ring
-          have hsum_val : ((t₀ k + ⟨max 0 (t.1 - εk k), le_max_left _ _⟩ : ℝ≥0) : ℝ) = t.1 := by
-            change εk k + max 0 (t.1 - εk k) = t.1; exact hmax
+          have hsum_val : ((t₀ k + ⟨max 0 (t.val - εk k), le_max_left _ _⟩ : ℝ≥0) : ℝ) = t.val := by
+            change εk k + max 0 (t.val - εk k) = t.val; exact hmax
           dsimp only [Yk]; rw [hsum_val]; rfl
         have hind_k : ∀ k (hk : k ≥ K),
             ∫ ω in E, Φ ℓ (Yk k ω) ∂P = P.real E * ∫ ω, Φ ℓ (Yk k ω) ∂P := by
@@ -528,40 +534,40 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
           let t0k : ℝ≥0 := ⟨((k : ℝ) + 1)⁻¹, by positivity⟩
           let B : Finset ℝ≥0 := s.image fun t ↦ ⟨max 0 (t - ((k : ℝ) + 1)⁻¹), le_max_left _ _⟩
           let projB (v : B → ℝ) (t : s) : ℝ :=
-            v ⟨⟨max 0 (t.1 - ((k : ℝ) + 1)⁻¹), le_max_left _ _⟩, by
-              dsimp only [B]; exact Finset.mem_image_of_mem _ t.2⟩
+            v ⟨⟨max 0 (t.val - ((k : ℝ) + 1)⁻¹), le_max_left _ _⟩, by
+              dsimp only [B]; exact Finset.mem_image_of_mem _ t.property⟩
           have hW_meas : Measurable (fun ω (b : B) ↦
-              Z ((t0k + b.1 : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) := Measurable.of_eval fun b ↦
-            (hZ_meas (t0k + b.1).2).sub (hZ_meas t0k.2)
+              Z ((t0k + b.val : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) := Measurable.of_eval fun b ↦
+            (hZ_meas (t0k + b.val).val_nonneg).sub (hZ_meas t0k.val_nonneg)
           have hprojB_m : Measurable projB := Measurable.of_eval fun _ ↦ measurable_pi_apply _
           have hYk_m : Measurable (Yk k) := by
             have heq : Yk k = projB ∘ (fun ω (b : B) ↦
-                Z ((t0k + b.1 : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) :=
+                Z ((t0k + b.val : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) :=
               funext fun ω ↦ funext fun t ↦ hYk_eq k hk ω t
             rw [heq]; exact hprojB_m.comp hW_meas
           let Sk : Type := {q : ℚ // 0 < (q : ℝ) ∧ (q : ℝ) < ((k : ℝ) + 1)⁻¹}
           let mA (F₀ : Finset Sk) : MeasurableSpace Ω :=
-            MeasurableSpace.comap (fun ω (q : F₀) ↦ Z (q.1.1 : ℝ) ω) MeasurableSpace.pi
+            MeasurableSpace.comap (fun ω (q : F₀) ↦ Z (q.val.val : ℝ) ω) MeasurableSpace.pi
           have hmA_le (F₀ : Finset Sk) : mA F₀ ≤ mΩ := by
             dsimp only [mA]
-            exact (Measurable.of_eval fun q : F₀ ↦ hZ_meas q.1.2.1.le).comap_le
+            exact (Measurable.of_eval fun q : F₀ ↦ hZ_meas q.val.property.1.le).comap_le
           have hind_F₀ (F₀ : Finset Sk) : Indep (mA F₀) (MeasurableSpace.comap
-              (fun ω (b : B) ↦ Z ((t0k + b.1 : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω)
+              (fun ω (b : B) ↦ Z ((t0k + b.val : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω)
               MeasurableSpace.pi) P := by
             let F₀' : Finset {u : ℝ≥0 // u ≤ t0k} := F₀.image fun q ↦
-              ⟨⟨(q.1 : ℝ), q.2.1.le⟩, NNReal.coe_le_coe.mp q.2.2.le⟩
+              ⟨⟨(q.val : ℝ), q.property.1.le⟩, NNReal.coe_le_coe.mp q.property.2.le⟩
             have hraw : Indep
-                (MeasurableSpace.comap (fun ω (a : F₀') ↦ Z (a.1 : ℝ) ω) MeasurableSpace.pi)
+                (MeasurableSpace.comap (fun ω (a : F₀') ↦ Z (a.val : ℝ) ω) MeasurableSpace.pi)
                 (MeasurableSpace.comap
-                  (fun ω (b : B) ↦ Z ((t0k + b.1 : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω)
+                  (fun ω (b : B) ↦ Z ((t0k + b.val : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω)
                   MeasurableSpace.pi) P :=
               (indepFun_and_map_future_of_isLevyProcess (E := ℝ) hZ t0k F₀' B).1
             have hsub_le : mA F₀ ≤ MeasurableSpace.comap
-                (fun ω (a : F₀') ↦ Z (a.1 : ℝ) ω) MeasurableSpace.pi := by
-              let proj (v : F₀' → ℝ) (q : F₀) : ℝ := v ⟨⟨⟨(q.1.1 : ℝ), q.1.2.1.le⟩,
-                NNReal.coe_le_coe.mp q.1.2.2.le⟩, Finset.mem_image_of_mem _ q.2⟩
+                (fun ω (a : F₀') ↦ Z (a.val : ℝ) ω) MeasurableSpace.pi := by
+              let proj (v : F₀' → ℝ) (q : F₀) : ℝ := v ⟨⟨⟨(q.val.val : ℝ), q.val.property.1.le⟩,
+                NNReal.coe_le_coe.mp q.val.property.2.le⟩, Finset.mem_image_of_mem _ q.property⟩
               have hproj_m : Measurable proj := Measurable.of_eval fun _ ↦ measurable_pi_apply _
-              rw [show mA F₀ = MeasurableSpace.comap (proj ∘ (fun ω (a : F₀') ↦ Z (a.1 : ℝ) ω))
+              rw [show mA F₀ = MeasurableSpace.comap (proj ∘ (fun ω (a : F₀') ↦ Z (a.val : ℝ) ω))
                 MeasurableSpace.pi from rfl, ← MeasurableSpace.comap_comp]
               exact MeasurableSpace.comap_mono hproj_m.comap_le
             exact indep_of_indep_of_le_left hraw hsub_le
@@ -569,28 +575,30 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
             refine ⟨F₁ ∪ F₂, ?_, ?_⟩
             · dsimp only [mA]
               have hm1 : Measurable (fun (v : (F₁ ∪ F₂ : Finset Sk) → ℝ) (q : F₁) ↦
-                  v ⟨q.1, Finset.mem_union_left _ q.2⟩) :=
+                  v ⟨q.val, Finset.mem_union_left _ q.property⟩) :=
                 Measurable.of_eval fun q : F₁ ↦
-                  measurable_pi_apply (⟨q.1, Finset.mem_union_left _ q.2⟩ : (F₁ ∪ F₂ : Finset Sk))
-              rw [show (fun ω (q : F₁) ↦ Z (q.1.1 : ℝ) ω) =
+                  measurable_pi_apply (⟨q.val, Finset.mem_union_left _ q.property⟩ :
+                      (F₁ ∪ F₂ : Finset Sk))
+              rw [show (fun ω (q : F₁) ↦ Z (q.val.val : ℝ) ω) =
                 (fun (v : (F₁ ∪ F₂ : Finset Sk) → ℝ) (q : F₁) ↦
-                  v ⟨q.1, Finset.mem_union_left _ q.2⟩) ∘
-                (fun ω (q : (F₁ ∪ F₂ : Finset Sk)) ↦ Z (q.1.1 : ℝ) ω) from rfl,
+                  v ⟨q.val, Finset.mem_union_left _ q.property⟩) ∘
+                (fun ω (q : (F₁ ∪ F₂ : Finset Sk)) ↦ Z (q.val.val : ℝ) ω) from rfl,
                 ← MeasurableSpace.comap_comp]
               exact MeasurableSpace.comap_mono hm1.comap_le
             · dsimp only [mA]
               have hm2 : Measurable (fun (v : (F₁ ∪ F₂ : Finset Sk) → ℝ) (q : F₂) ↦
-                  v ⟨q.1, Finset.mem_union_right _ q.2⟩) :=
+                  v ⟨q.val, Finset.mem_union_right _ q.property⟩) :=
                 Measurable.of_eval fun q : F₂ ↦
-                  measurable_pi_apply (⟨q.1, Finset.mem_union_right _ q.2⟩ : (F₁ ∪ F₂ : Finset Sk))
-              rw [show (fun ω (q : F₂) ↦ Z (q.1.1 : ℝ) ω) =
+                  measurable_pi_apply (⟨q.val, Finset.mem_union_right _ q.property⟩ :
+                      (F₁ ∪ F₂ : Finset Sk))
+              rw [show (fun ω (q : F₂) ↦ Z (q.val.val : ℝ) ω) =
                 (fun (v : (F₁ ∪ F₂ : Finset Sk) → ℝ) (q : F₂) ↦
-                  v ⟨q.1, Finset.mem_union_right _ q.2⟩) ∘
-                (fun ω (q : (F₁ ∪ F₂ : Finset Sk)) ↦ Z (q.1.1 : ℝ) ω) from rfl,
+                  v ⟨q.val, Finset.mem_union_right _ q.property⟩) ∘
+                (fun ω (q : (F₁ ∪ F₂ : Finset Sk)) ↦ Z (q.val.val : ℝ) ω) from rfl,
                 ← MeasurableSpace.comap_comp]
               exact MeasurableSpace.comap_mono hm2.comap_le
           have hind_sup : Indep (⨆ F₀ : Finset Sk, mA F₀) (MeasurableSpace.comap
-              (fun ω (b : B) ↦ Z ((t0k + b.1 : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω)
+              (fun ω (b : B) ↦ Z ((t0k + b.val : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω)
               MeasurableSpace.pi) P :=
             indep_iSup_of_directed_le (_mΩ := mΩ) hind_F₀ hmA_le hW_meas.comap_le hdir
           have hE_meas_sup : MeasurableSet[⨆ F₀ : Finset Sk, mA F₀] E := by
@@ -603,20 +611,20 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
             rw [hE_eq]
             refine MeasurableSet.iInter fun m ↦ MeasurableSet.iInter fun hkm ↦ ?_
             refine MeasurableSet.iUnion fun q ↦ ?_
-            have hq_Sk : q.1 ∈ {r : ℚ | 0 < (r : ℝ) ∧ (r : ℝ) < ((k : ℝ) + 1)⁻¹} :=
-              ⟨q.2.1, q.2.2.trans_le (inv_anti₀ (by positivity) (by
+            have hq_Sk : q.val ∈ {r : ℚ | 0 < (r : ℝ) ∧ (r : ℝ) < ((k : ℝ) + 1)⁻¹} :=
+              ⟨q.property.1, q.property.2.trans_le (inv_anti₀ (by positivity) (by
                 have hkm1 : (k : ℝ) + 1 ≤ (m : ℝ) + 1 := by
                   exact_mod_cast Nat.add_le_add_right hkm 1
                 exact hkm1))⟩
-            let q' : Sk := ⟨q.1, hq_Sk⟩
+            let q' : Sk := ⟨q.val, hq_Sk⟩
             let elem : ({q'} : Finset Sk) := ⟨q', Finset.mem_singleton_self _⟩
-            have hq_mA : MeasurableSet[mA {q'}] {ω | 0 ≤ Z (q.1 : ℝ) ω} :=
+            have hq_mA : MeasurableSet[mA {q'}] {ω | 0 ≤ Z (q.val : ℝ) ω} :=
               ⟨{v : ({q'} : Finset Sk) → ℝ | 0 ≤ v elem},
                 measurableSet_le measurable_const (measurable_pi_apply elem), rfl⟩
             exact le_iSup mA {q'} _ hq_mA
           have hind_EW : IndepFun (E.indicator (fun _ ↦ (1 : ℝ))) (Yk k) P := by
             have hEW : IndepFun (E.indicator (fun _ ↦ (1 : ℝ)))
-                (fun ω (b : B) ↦ Z ((t0k + b.1 : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) P := by
+                (fun ω (b : B) ↦ Z ((t0k + b.val : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) P := by
               rw [IndepFun_iff_Indep]
               refine indep_of_indep_of_le_left hind_sup ?_
               rw [MeasurableSpace.comap_le_iff_le_map]
@@ -636,7 +644,7 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
                   ext ω; by_cases hω : ω ∈ E <;> simp [hω, h1U, h0U]
                 rw [hpre]; exact @MeasurableSet.empty _ (⨆ F₀ : Finset Sk, mA F₀)
             have heq : Yk k = projB ∘ (fun ω (b : B) ↦
-                Z ((t0k + b.1 : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) :=
+                Z ((t0k + b.val : ℝ≥0) : ℝ) ω - Z (t0k : ℝ) ω) :=
               funext fun ω ↦ funext fun t ↦ hYk_eq k hk ω t
             rw [heq]; exact hEW.comp measurable_id hprojB_m
           have hmul :=
@@ -654,10 +662,10 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
           rw [← hlhs, ← hrhs]; exact hmul
         have hlim_Yk (μ : Measure Ω) [IsFiniteMeasure μ] :
             Tendsto (fun k ↦ ∫ ω, Φ ℓ (Yk k ω) ∂μ) atTop
-              (𝓝 (∫ ω, Φ ℓ (fun t : s ↦ Z t.1 ω) ∂μ)) := by
+              (𝓝 (∫ ω, Φ ℓ (fun t : s ↦ Z t.val ω) ∂μ)) := by
           refine tendsto_integral_of_dominated_convergence (fun _ ↦ (1 : ℝ))
             (fun k ↦ ((hΦ_cont ℓ).measurable.comp (Measurable.of_eval fun t ↦
-              (hZ.measurable_eval (hs t.1 t.2).le).sub
+              (hZ.measurable_eval (hs t.val t.property).le).sub
                 (hZ.measurable_eval (by positivity)))).aestronglyMeasurable)
             (integrable_const 1)
             (fun k ↦ ae_of_all _ fun ω ↦ by
@@ -677,19 +685,19 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
           ((tendsto_const_nhds.mul (hlim_Yk P)).congr'
             (eventually_ge_atTop K |>.mono fun k hk ↦ (hind_k k hk).symm))
       have hΦ_pt_lim (ω : Ω) :
-          Tendsto (fun ℓ ↦ Φ ℓ (fun t : s ↦ Z t.1 ω)) atTop
+          Tendsto (fun ℓ ↦ Φ ℓ (fun t : s ↦ Z t.val ω)) atTop
             (𝓝 (F.indicator (fun _ ↦ (1 : ℝ)) ω)) := by
-        have hprod_lim : Tendsto (fun ℓ ↦ ∏ t : s, (1 - ramp ℓ (Z t.1 ω))) atTop
-            (𝓝 (∏ t : s, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.1 ω)))) := by
+        have hprod_lim : Tendsto (fun ℓ ↦ ∏ t : s, (1 - ramp ℓ (Z t.val ω))) atTop
+            (𝓝 (∏ t : s, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.val ω)))) := by
           have hind : ∀ S : Finset s,
-              Tendsto (fun ℓ ↦ ∏ t ∈ S, (1 - ramp ℓ (Z t.1 ω))) atTop
-                (𝓝 (∏ t ∈ S, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.1 ω)))) := by
+              Tendsto (fun ℓ ↦ ∏ t ∈ S, (1 - ramp ℓ (Z t.val ω))) atTop
+                (𝓝 (∏ t ∈ S, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.val ω)))) := by
             intro S
             induction S using Finset.induction_on with
             | empty => simp
             | @insert a S ha ih =>
               simp_rw [Finset.prod_insert ha]
-              exact (tendsto_const_nhds.sub (hramp_lim (Z a.1 ω))).mul ih
+              exact (tendsto_const_nhds.sub (hramp_lim (Z a.val ω))).mul ih
           exact hind Finset.univ
         have h1 := (tendsto_const_nhds (x := (1 : ℝ))).sub hprod_lim
         convert h1 using 2
@@ -697,29 +705,29 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
         · rw [Set.indicator_of_mem hω]
           simp only [F, mem_iUnion, mem_ofPred_eq] at hω
           obtain ⟨t₀, ht₀s, ht₀Z⟩ := hω
-          have hzero : ∏ t : s, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.1 ω)) = 0 :=
+          have hzero : ∏ t : s, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.val ω)) = 0 :=
             Finset.prod_eq_zero (Finset.mem_univ ⟨t₀, ht₀s⟩)
               (by simp [Set.indicator_of_mem (mem_Ici.mpr ht₀Z)])
           rw [hzero, sub_zero]
         · rw [Set.indicator_of_notMem hω]
           simp only [F, mem_iUnion, mem_ofPred_eq, not_exists, not_le] at hω
-          have hone : ∏ t : s, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.1 ω)) = 1 :=
+          have hone : ∏ t : s, (1 - (Ici (0 : ℝ)).indicator (fun _ ↦ (1 : ℝ)) (Z t.val ω)) = 1 :=
             Finset.prod_eq_one fun t _ ↦ by
-              rw [Set.indicator_of_notMem (notMem_Ici.mpr (hω t.1 t.2)), sub_zero]
+              rw [Set.indicator_of_notMem (notMem_Ici.mpr (hω t.val t.property)), sub_zero]
           rw [hone, sub_self]
       have hlim_Φ (μ : Measure Ω) [IsFiniteMeasure μ] :
-          Tendsto (fun ℓ ↦ ∫ ω, Φ ℓ (fun t : s ↦ Z t.1 ω) ∂μ) atTop
+          Tendsto (fun ℓ ↦ ∫ ω, Φ ℓ (fun t : s ↦ Z t.val ω) ∂μ) atTop
             (𝓝 (μ.real F)) := by
         have hdom := tendsto_integral_of_dominated_convergence (μ := μ) (fun _ ↦ (1 : ℝ))
           (fun ℓ ↦ ((hΦ_cont ℓ).measurable.comp (Measurable.of_eval fun t ↦
-            hZ.measurable_eval (hs t.1 t.2).le)).aestronglyMeasurable)
+            hZ.measurable_eval (hs t.val t.property).le)).aestronglyMeasurable)
           (integrable_const 1)
           (fun ℓ ↦ ae_of_all _ fun ω ↦ by
             dsimp only [Function.comp_def]
             rw [Real.norm_of_nonneg (hΦ_bd ℓ _).1]; exact (hΦ_bd ℓ _).2)
           (ae_of_all _ hΦ_pt_lim)
         rwa [integral_indicator_const (1 : ℝ) hF_meas, smul_eq_mul, mul_one] at hdom
-      have hlim_F_lhs : Tendsto (fun ℓ ↦ ∫ ω in E, Φ ℓ (fun t : s ↦ Z t.1 ω) ∂P) atTop
+      have hlim_F_lhs : Tendsto (fun ℓ ↦ ∫ ω in E, Φ ℓ (fun t : s ↦ Z t.val ω) ∂P) atTop
           (𝓝 (P.real (E ∩ F))) := by
         have h1 := hlim_Φ (P.restrict E)
         rwa [Measure.real, Measure.restrict_apply hF_meas, inter_comm] at h1
@@ -729,7 +737,7 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
       have hQn_ne : Nonempty (Qn n) := ⟨⟨((n + 2 : ℕ) : ℚ)⁻¹, by push_cast; positivity,
         by push_cast; exact inv_strictAnti₀ (by positivity) (by linarith)⟩⟩
       obtain ⟨e, he⟩ := exists_surjective_nat (Qn n)
-      let B (M : ℕ) : Set Ω := ⋃ m ∈ Finset.range (M + 1), {ω | 0 ≤ Z ((e m).1 : ℝ) ω}
+      let B (M : ℕ) : Set Ω := ⋃ m ∈ Finset.range (M + 1), {ω | 0 ≤ Z ((e m).val : ℝ) ω}
       have hB_mono : Monotone B := fun M₁ M₂ hM ↦ biUnion_subset_biUnion_left
         (Finset.range_mono (Nat.add_le_add_right hM 1))
       have hB_union : ⋃ M : ℕ, B M = A n := by
@@ -738,9 +746,9 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
         obtain ⟨m, rfl⟩ := he q
         exact ⟨m, m, Nat.lt_succ_self m, hq⟩
       have hB_ind (M : ℕ) : P.real (E ∩ B M) = P.real E * P.real (B M) := by
-        let s : Finset ℝ := (Finset.range (M + 1)).image fun m ↦ ((e m).1 : ℝ)
+        let s : Finset ℝ := (Finset.range (M + 1)).image fun m ↦ ((e m).val : ℝ)
         have hs : ∀ t ∈ s, 0 < t := by
-          intro t ht; obtain ⟨m, _, rfl⟩ := Finset.mem_image.mp ht; exact (e m).2.1
+          intro t ht; obtain ⟨m, _, rfl⟩ := Finset.mem_image.mp ht; exact (e m).property.1
         have hBs : B M = ⋃ t ∈ s, {ω | 0 ≤ Z t ω} := by
           ext ω
           simp only [B, s, mem_iUnion, Finset.mem_image, exists_prop, exists_exists_and_eq_and]
@@ -778,10 +786,11 @@ theorem ae_openBallExitTime_eq_zero_of_le_norm {Ω : Type*} [mΩ : MeasurableSpa
     obtain ⟨q, hqZ⟩ := hAn
     rw [zero_add, openBallExitTime_apply, ← ENNReal.ofReal_coe_nnreal]
     exact (sInf_le (mem_image_of_mem ENNReal.ofReal
-      (show (q.1 : ℝ) ∈ {t : ℝ | 0 < t ∧ r ≤ ‖x + X t ω‖} from ⟨q.2.1, hZ_exit hqZ⟩))).trans
+      (show (q.val : ℝ) ∈ {t : ℝ | 0 < t ∧
+          r ≤ ‖x + X t ω‖} from ⟨q.property.1, hZ_exit hqZ⟩))).trans
       (ENNReal.ofReal_le_ofReal (by
         have h1 : ((n : ℝ) + 1)⁻¹ < (ε : ℝ) := by simpa [one_div] using hn
-        linarith [q.2.2]))
+        linarith [q.property.2]))
   · refine ae_of_all _ fun ω ↦ le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_) bot_le
     obtain ⟨δ, hδ, hc⟩ := Metric.continuousWithinAt_iff.mp
       ((continuous_norm.comp (continuous_const_add x)).continuousAt.comp_continuousWithinAt
@@ -938,16 +947,16 @@ private lemma measure_dyadicClosedBallExitApprox_increment {Ω : Type*} [Measura
     (Finset.range (2 ^ k + 1)).filter fun j ↦ ρ' < ‖x + X ((j : ℝ) * h) ω‖
   let K (ω : Ω) : ℕ := if hs : (S ω).Nonempty then (S ω).min' hs else 2 ^ k
   let E (j : ℕ) : Set Ω :=
-    (⋂ i : Fin j, {ω | ‖x + X ((i.1 : ℝ) * h) ω‖ ≤ ρ'}) ∩
+    (⋂ i : Fin j, {ω | ‖x + X ((i.val : ℝ) * h) ω‖ ≤ ρ'}) ∩
       (if j < 2 ^ k then {ω | ρ' < ‖x + X ((j : ℝ) * h) ω‖} else univ)
   have hK_eq_E (j : ℕ) (hj : j ≤ 2 ^ k) : {ω | K ω = j} = E j := by
     ext ω; simp only [mem_ofPred_eq, E, mem_inter_iff, mem_iInter]
     refine ⟨fun hKj ↦ ⟨fun i ↦ ?_, ?_⟩, fun ⟨hall, hlast⟩ ↦ ?_⟩
     · by_contra hgt; push Not at hgt
-      have hiS : i.1 ∈ S ω := Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (i.2.le.trans hj)), hgt⟩
-      have hs : (S ω).Nonempty := ⟨i.1, hiS⟩
-      have hmin_le : K ω ≤ i.1 := by dsimp only [K]; split_ifs; exact Finset.min'_le _ i.1 hiS
+      have hiS : i.val ∈ S ω := Finset.mem_filter.mpr
+        ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le (i.isLt.le.trans hj)), hgt⟩
+      have hs : (S ω).Nonempty := ⟨i.val, hiS⟩
+      have hmin_le : K ω ≤ i.val := by dsimp only [K]; split_ifs; exact Finset.min'_le _ i.val hiS
       omega
     · split_ifs with hjlt
       · dsimp only [K] at hKj; split_ifs at hKj with hs
@@ -986,8 +995,8 @@ private lemma measure_dyadicClosedBallExitApprox_increment {Ω : Type*} [Measura
         P (E j) * P {ω | ∃ s ∈ F, ε < ‖X (s : ℝ) ω‖} := by
     let tj : ℝ≥0 := ⟨(j : ℝ) * h, by positivity⟩
     let a (i : Fin (j + 1)) : {u : ℝ≥0 // u ≤ tj} :=
-      ⟨⟨(i.1 : ℝ) * h, by positivity⟩, NNReal.coe_le_coe.mp
-        (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.2)) hh_pos.le)⟩
+      ⟨⟨(i.val : ℝ) * h, by positivity⟩, NNReal.coe_le_coe.mp
+        (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr (Nat.lt_succ_iff.mp i.isLt)) hh_pos.le)⟩
     let Aj : Finset {u : ℝ≥0 // u ≤ tj} := Finset.univ.image a
     let a' (i : Fin (j + 1)) : Aj := ⟨a i, Finset.mem_image_of_mem a (Finset.mem_univ i)⟩
     let Cj : Set (Aj → EuclideanSpace ℝ (Fin d)) :=
@@ -1001,19 +1010,20 @@ private lemma measure_dyadicClosedBallExitApprox_increment {Ω : Type*} [Measura
           · exact measurableSet_lt measurable_const
               (((measurable_const_add x).comp (measurable_pi_apply (a' (Fin.last j)))).norm)
           · exact MeasurableSet.univ)
-    have hEj_pre : E j = (fun ω (u : Aj) ↦ X (u.1 : ℝ) ω) ⁻¹' Cj := by
+    have hEj_pre : E j = (fun ω (u : Aj) ↦ X (u.val : ℝ) ω) ⁻¹' Cj := by
       ext ω; simp only [E, Cj, a', a, Fin.val_castSucc, Fin.val_last, mem_preimage, mem_inter_iff,
         mem_iInter, mem_ofPred_eq]; refine and_congr Iff.rfl ?_; split_ifs <;> rfl
     have hYj_pre : {ω | ∃ s ∈ F, ε < ‖X ((j : ℝ) * h + (s : ℝ)) ω - X ((j : ℝ) * h) ω‖} =
-        (fun ω (s : F) ↦ X ((tj + s.1 : ℝ≥0) : ℝ) ω - X (tj : ℝ) ω) ⁻¹' U := by
+        (fun ω (s : F) ↦ X ((tj + s.val : ℝ≥0) : ℝ) ω - X (tj : ℝ) ω) ⁻¹' U := by
       ext ω; simp only [U, tj, mem_preimage, mem_iUnion, mem_ofPred_eq, Subtype.exists, exists_prop]
       rfl
-    have h0_pre : {ω | ∃ s ∈ F, ε < ‖X (s : ℝ) ω‖} = (fun ω (s : F) ↦ X (s.1 : ℝ) ω) ⁻¹' U := by
+    have h0_pre : {ω | ∃ s ∈ F, ε < ‖X (s : ℝ) ω‖} = (fun ω (s : F) ↦ X (s.val : ℝ) ω) ⁻¹' U := by
       ext ω; simp only [U, mem_preimage, mem_iUnion, mem_ofPred_eq, Subtype.exists, exists_prop]
-    have hYj_m : Measurable (fun ω (s : F) ↦ X ((tj + s.1 : ℝ≥0) : ℝ) ω - X (tj : ℝ) ω) :=
-      Measurable.of_eval fun s ↦ (hX.measurable_eval (tj + s.1).2).sub (hX.measurable_eval tj.2)
-    have h0_m : Measurable (fun ω (s : F) ↦ X (s.1 : ℝ) ω) :=
-      Measurable.of_eval fun s ↦ hX.measurable_eval s.1.2
+    have hYj_m : Measurable (fun ω (s : F) ↦ X ((tj + s.val : ℝ≥0) : ℝ) ω - X (tj : ℝ) ω) :=
+      Measurable.of_eval fun s ↦ (hX.measurable_eval (tj +
+          s.val).val_nonneg).sub (hX.measurable_eval tj.val_nonneg)
+    have h0_m : Measurable (fun ω (s : F) ↦ X (s.val : ℝ) ω) :=
+      Measurable.of_eval fun s ↦ hX.measurable_eval s.val.val_nonneg
     obtain ⟨hind, hmap⟩ := indepFun_and_map_future_of_isLevyProcess hX tj Aj F
     rw [hEj_pre, hYj_pre, h0_pre, hind.measure_inter_preimage_eq_mul Cj U hCj_meas hU_meas,
       ← Measure.map_apply hYj_m hU_meas, hmap, Measure.map_apply h0_m hU_meas]
@@ -1047,7 +1057,7 @@ private lemma measure_dyadicClosedBallExitApprox_increment {Ω : Type*} [Measura
   have hB_meas (j : ℕ) :
       MeasurableSet {ω | ∃ s ∈ F, ε < ‖X ((j : ℝ) * h + (s : ℝ)) ω - X ((j : ℝ) * h) ω‖} := by
     have heq : {ω | ∃ s ∈ F, ε < ‖X ((j : ℝ) * h + (s : ℝ)) ω - X ((j : ℝ) * h) ω‖} =
-        (fun ω (s : F) ↦ X ((j : ℝ) * h + (s.1 : ℝ)) ω - X ((j : ℝ) * h) ω) ⁻¹' U := by
+        (fun ω (s : F) ↦ X ((j : ℝ) * h + (s.val : ℝ)) ω - X ((j : ℝ) * h) ω) ⁻¹' U := by
       ext ω; simp only [U, mem_preimage, mem_iUnion, mem_ofPred_eq, Subtype.exists, exists_prop]
     rw [heq]; exact hU_meas.preimage (Measurable.of_eval fun s ↦
       (hX.measurable_eval (by positivity)).sub (hX.measurable_eval (by positivity)))
@@ -1064,7 +1074,7 @@ private lemma measure_exists_increment_gt_le {Ω : Type*} [MeasurableSpace Ω] {
     (x : EuclideanSpace ℝ (Fin d)) {ρ' T δ ε : ℝ} (hxρ : ‖x‖ < ρ') (hT : 0 < T) (hδ : 0 < δ) :
     let σ : Ω → ℝ := fun ω ↦ (min (ENNReal.ofReal T) (closedBallExitTime ρ' X x ω)).toReal
     P {ω | ∃ u : ℝ, 0 ≤ u ∧ u < δ ∧ ε < ‖X (σ ω + u) ω - X (σ ω) ω‖} ≤
-      P (⋃ q : {q : ℚ // 0 ≤ (q : ℝ) ∧ (q : ℝ) < δ}, {ω | ε < ‖X (q.1 : ℝ) ω‖}) := by
+      P (⋃ q : {q : ℚ // 0 ≤ (q : ℝ) ∧ (q : ℝ) < δ}, {ω | ε < ‖X (q.val : ℝ) ω‖}) := by
   intro σ
   have hfinite_bound (F : Finset ℝ≥0) :
       P {ω | ∃ s ∈ F, ε < ‖X (σ ω + (s : ℝ)) ω - X (σ ω) ω‖} ≤
@@ -1075,7 +1085,7 @@ private lemma measure_exists_increment_gt_le {Ω : Type*} [MeasurableSpace Ω] {
       intro ω ⟨s, hsF, hgt⟩
       have hrc1 : ContinuousWithinAt (fun r : ℝ ↦ X (r + (s : ℝ)) ω) (Ici (σ ω)) (σ ω) :=
         (continuousWithinAt_Ici_of_isCadlag (g := fun y ↦ X y ω) (hX.isCadlag ω)
-          (add_nonneg ENNReal.toReal_nonneg s.2)).comp
+          (add_nonneg ENNReal.toReal_nonneg s.val_nonneg)).comp
           (f := fun r : ℝ ↦ r + (s : ℝ)) (continuous_id.add continuous_const).continuousWithinAt
           (fun _ hr ↦ by dsimp only [σ] at hr ⊢; exact add_le_add_left hr (s : ℝ))
       have hlim : Tendsto (fun k : ℕ ↦
@@ -1097,7 +1107,7 @@ private lemma measure_exists_increment_gt_le {Ω : Type*} [MeasurableSpace Ω] {
   let Qδ : Type := {q : ℚ // 0 ≤ (q : ℝ) ∧ (q : ℝ) < δ}
   have hQδ_ne : Nonempty Qδ := ⟨⟨0, by simp, by simp [hδ]⟩⟩
   obtain ⟨e, he⟩ := exists_surjective_nat Qδ
-  let Fm (m : ℕ) : Finset ℝ≥0 := (Finset.range (m + 1)).image fun i ↦ ⟨(e i).1, (e i).2.1⟩
+  let Fm (m : ℕ) : Finset ℝ≥0 := (Finset.range (m + 1)).image fun i ↦ ⟨(e i).val, (e i).property.1⟩
   let Gm (m : ℕ) : Set Ω := {ω | ∃ s ∈ Fm m, ε < ‖X (σ ω + (s : ℝ)) ω - X (σ ω) ω‖}
   have hGm_mono : Monotone Gm := fun m n hmn ω ⟨s, hs, hgt⟩ ↦ by
     obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hs
@@ -1116,8 +1126,8 @@ private lemma measure_exists_increment_gt_le {Ω : Type*} [MeasurableSpace Ω] {
     obtain ⟨q, huq, hqb⟩ := exists_rat_btwn (lt_min huδ (lt_add_of_pos_right u hη))
     have hq_nn : 0 ≤ (q : ℝ) := hu0.trans huq.le
     obtain ⟨m, hm⟩ := he ⟨q, ⟨hq_nn, hqb.trans_le (min_le_left _ _)⟩⟩
-    have heq_m : (⟨(e m).1, (e m).2.1⟩ : ℝ≥0) = ⟨(q : ℝ), hq_nn⟩ := by
-      ext; exact congrArg (fun x : Qδ ↦ (x.1 : ℝ)) hm
+    have heq_m : (⟨(e m).val, (e m).property.1⟩ : ℝ≥0) = ⟨(q : ℝ), hq_nn⟩ := by
+      ext; exact congrArg (fun x : Qδ ↦ (x.val : ℝ)) hm
     refine mem_iUnion.mpr ⟨m, ⟨(q : ℝ), hq_nn⟩,
       Finset.mem_image.mpr ⟨m, Finset.mem_range.mpr (Nat.lt_succ_self m), heq_m⟩, ?_⟩
     have hd := hc huq.le (by
@@ -1152,7 +1162,7 @@ private lemma ae_tendsto_eval_min_closedBallExitTime {Ω : Type*} [MeasurableSpa
   have hD_null : ∀ {ε : ℝ}, 0 < ε → P (D ε) = 0 := by
     intro ε hε
     let Qk (k : ℕ) : Type := {q : ℚ // 0 ≤ (q : ℝ) ∧ (q : ℝ) < ((k : ℝ) + 1)⁻¹}
-    let Bk (k : ℕ) : Set Ω := ⋃ q : Qk k, {ω | ε < ‖X (q.1 : ℝ) ω‖}
+    let Bk (k : ℕ) : Set Ω := ⋃ q : Qk k, {ω | ε < ‖X (q.val : ℝ) ω‖}
     have hBk_inter : ⋂ k : ℕ, Bk k = ∅ := by
       ext ω; simp only [Bk, mem_iInter, mem_iUnion, mem_ofPred_eq, mem_empty_iff_false, iff_false,
         not_forall, not_exists]
@@ -1160,9 +1170,9 @@ private lemma ae_tendsto_eval_min_closedBallExitTime {Ω : Type*} [MeasurableSpa
         (continuousWithinAt_Ici_of_isCadlag (g := fun t ↦ X t ω) (hX.isCadlag ω) le_rfl) ε hε
       obtain ⟨k, hk⟩ := exists_nat_one_div_lt hη
       refine ⟨k, fun q ↦ ?_⟩
-      have hd := hc0 q.2.1 (by
-        rw [Real.dist_eq, sub_zero, abs_of_nonneg q.2.1]
-        exact q.2.2.trans (by simpa [one_div] using hk))
+      have hd := hc0 q.property.1 (by
+        rw [Real.dist_eq, sub_zero, abs_of_nonneg q.property.1]
+        exact q.property.2.trans (by simpa [one_div] using hk))
       rw [hX.zero_apply ω, dist_zero_right] at hd; exact not_lt_of_ge hd.le
     have hD_le_Bk (k : ℕ) : P (D ε) ≤ P (Bk k) := by
       let δ : ℝ := ((k : ℝ) + 1)⁻¹
@@ -1184,8 +1194,9 @@ private lemma ae_tendsto_eval_min_closedBallExitTime {Ω : Type*} [MeasurableSpa
             (measure_exists_increment_gt_le hX x (hρ_gt N) hT hδ))
     have htend := tendsto_measure_iInter_atTop (s := Bk) (μ := P)
       (fun k ↦ (MeasurableSet.iUnion fun q : Qk k ↦
-        measurableSet_lt measurable_const (hX.measurable_eval q.2.1).norm).nullMeasurableSet)
-      (fun m n hmn ↦ iUnion_mono' fun q ↦ ⟨⟨q.1, q.2.1, q.2.2.trans_le (inv_anti₀ (by positivity)
+        measurableSet_lt measurable_const (hX.measurable_eval q.property.1).norm).nullMeasurableSet)
+      (fun m n hmn ↦ iUnion_mono' fun q ↦ ⟨⟨q.val, q.property.1, q.property.2.trans_le (inv_anti₀
+          (by positivity)
         (by exact_mod_cast Nat.add_le_add_right hmn 1))⟩, Subset.rfl⟩)
       ⟨0, measure_ne_top P _⟩
     rw [hBk_inter, measure_empty] at htend

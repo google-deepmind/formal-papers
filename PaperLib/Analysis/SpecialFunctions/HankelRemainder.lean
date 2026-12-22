@@ -38,6 +38,11 @@ the **first omitted term** of the asymptotic series:
 * `Real.abs_besselJ_sub_hankelCosApprox_le`.
 * `Real.abs_besselJ_one_half_sub_hankelCosApprox_one_eq_zero`,
   `Real.abs_besselJ_zero_sub_hankelCosApprox_one_le`.
+
+## References
+
+* Felipe Gonçalves, João Paulo Ferreira, *On a Sharp Fourier Extension Inequality on the Circle
+  with Lacunary Spectrum*, arXiv:2510.20934 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

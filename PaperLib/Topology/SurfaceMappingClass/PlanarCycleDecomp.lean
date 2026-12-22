@@ -2,8 +2,8 @@ module
 
 public import PaperLib.Topology.SurfaceMappingClass.PlanarDomainSplit
 
-import PaperLib.Topology.Path.Arc
 import TauCeti.Topology.JordanCurve.Path
+import TauCeti.Topology.Path.Basic
 
 /-!
 # Cycle Decomposition of 2-Regular Planar Graphs
@@ -19,8 +19,8 @@ provides the vertex-splitting lemma for cycles:
 
 public section
 
-open Bornology Function Metric Set Topology
-open scoped unitInterval Real
+open Function Set
+open scoped unitInterval
 
 namespace Homeomorph.MappingClassGroup
 
@@ -36,12 +36,8 @@ private theorem PlanarGraph.exists_oriented_edge (G : PlanarGraph) {e : Set ℂ}
   have hvab : v ∈ ({a, b} : Set ℂ) := hinter.subset ⟨hve, hv⟩
   rcases hvab with rfl | rfl
   · exact ⟨b, hbV, hab, γ, hγ, rfl, hinter⟩
-  · refine ⟨a, haV, hab.symm, γ.symm, ?_, ?_, by rw [hinter, pair_comm]⟩
-    · intro s t hEq
-      have h := hγ (by simpa [Path.symm_apply] using hEq)
-      exact (unitInterval.symm_symm s).symm.trans ((congrArg σ h).trans (unitInterval.symm_symm t))
-    · ext z; simp only [mem_range, Path.symm_apply]
-      exact ⟨fun ⟨t, ht⟩ ↦ ⟨σ t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨σ t, by simpa using ht⟩⟩
+  · refine ⟨a, haV, hab.symm, γ.symm, Path.injective_symm_iff.mpr hγ, γ.symm_range,
+      by rw [hinter, pair_comm]⟩
 
 /-- In a 2-regular `PlanarGraph`, given a vertex `v` and an incident edge `e`, there is a unique
 other incident edge `e' ≠ e` at `v`. -/
@@ -83,8 +79,8 @@ private theorem PlanarGraph.exists_one_cycle_of_deg_two (G : PlanarGraph)
   -- to `v (n + 1)` and `e (n + 1)` is the unique other edge incident to `v (n + 1)`.
   have hstep : ∀ (p : {p : ℂ × Set ℂ // p.1 ∈ G.verts ∧ p.2 ∈ G.edges ∧ p.1 ∈ p.2}),
       ∃ q : {p : ℂ × Set ℂ // p.1 ∈ G.verts ∧ p.2 ∈ G.edges ∧ p.1 ∈ p.2},
-        q.1.1 ≠ p.1.1 ∧ q.1.1 ∈ p.1.2 ∧ q.1.2 ≠ p.1.2 ∧
-        p.1.2 ∩ (G.verts : Set ℂ) = {p.1.1, q.1.1} := fun ⟨⟨v, e⟩, hv, he, hve⟩ ↦ by
+        q.val.1 ≠ p.val.1 ∧ q.val.1 ∈ p.val.2 ∧ q.val.2 ≠ p.val.2 ∧
+        p.val.2 ∩ (G.verts : Set ℂ) = {p.val.1, q.val.1} := fun ⟨⟨v, e⟩, hv, he, hve⟩ ↦ by
     obtain ⟨w, hwV, hvw, _, _, -, hinter⟩ := G.exists_oriented_edge he hv hve
     obtain ⟨e', ⟨he'G, hwe', hne'⟩, -⟩ := G.exists_unique_other_edge hdeg hwV he (by
       have : w ∈ ({v, w} : Set ℂ) := Or.inr rfl; exact (hinter.symm.subset this).1)
@@ -94,13 +90,13 @@ private theorem PlanarGraph.exists_one_cycle_of_deg_two (G : PlanarGraph)
     ⟨⟨v₀, e₀⟩, hv₀V, he₀, he₀_eq ▸ γ₀.source_mem_range⟩
   let seq : ℕ → {p : ℂ × Set ℂ // p.1 ∈ G.verts ∧ p.2 ∈ G.edges ∧ p.1 ∈ p.2} :=
     fun n ↦ next^[n] start
-  let vert : ℕ → ℂ := fun n ↦ (seq n).1.1
-  let edge : ℕ → Set ℂ := fun n ↦ (seq n).1.2
+  let vert : ℕ → ℂ := fun n ↦ (seq n).val.1
+  let edge : ℕ → Set ℂ := fun n ↦ (seq n).val.2
   have hseq_succ : ∀ n, seq (n + 1) = next (seq n) := fun n ↦
     Function.iterate_succ_apply' next n start
-  have hv_memV : ∀ n, vert n ∈ G.verts := fun n ↦ (seq n).2.1
-  have he_memE : ∀ n, edge n ∈ G.edges := fun n ↦ (seq n).2.2.1
-  have hv_on_e : ∀ n, vert n ∈ edge n := fun n ↦ (seq n).2.2.2
+  have hv_memV : ∀ n, vert n ∈ G.verts := fun n ↦ (seq n).property.1
+  have he_memE : ∀ n, edge n ∈ G.edges := fun n ↦ (seq n).property.2.1
+  have hv_on_e : ∀ n, vert n ∈ edge n := fun n ↦ (seq n).property.2.2
   have hnext_v_ne : ∀ n, vert (n + 1) ≠ vert n := fun n ↦ by
     simpa [vert, hseq_succ] using hnext_ne (seq n)
   have hnext_v_on_e : ∀ n, vert (n + 1) ∈ edge n := fun n ↦ by
@@ -206,7 +202,7 @@ private theorem PlanarGraph.exists_one_cycle_of_deg_two (G : PlanarGraph)
         exact (hnext_e_ne j (hij ▸ hEq)).elim
   have hpath_build : ∀ k : ℕ, 1 ≤ k → k ≤ L - 1 →
       ∃ α : Path (vert 0) (vert k), Injective α ∧
-        range α = ⋃ i : Fin k, edge i.1 := by
+        range α = ⋃ i : Fin k, edge i.val := by
     intro k hk1 hkL
     induction k with
     | zero => omega
@@ -254,7 +250,7 @@ private theorem PlanarGraph.exists_one_cycle_of_deg_two (G : PlanarGraph)
             · exact (by omega : m + 1 ≠ i) (hv_inj_lt (m + 1) (by omega) i (by omega) hEq)
             · exact (by omega : m + 1 ≠ i + 1)
                 (hv_inj_lt (m + 1) (by omega) (i + 1) (by omega) hEq)
-        refine ⟨α.trans γ', injective_trans_of_inter_eq_singleton hα_inj hγ hinter_single, ?_⟩
+        refine ⟨α.trans γ', Path.injective_trans hα_inj hγ hinter_single, ?_⟩
         rw [Path.trans_range, hα_range, hγ'_range]
         ext z; simp only [mem_union, mem_iUnion]
         constructor
@@ -273,13 +269,9 @@ private theorem PlanarGraph.exists_one_cycle_of_deg_two (G : PlanarGraph)
     rw [Nat.sub_add_cancel (by omega : 1 ≤ L), ← hvmL] at hpair
     exact (hpair.subset (Or.inr rfl)).resolve_left hvw.symm
   let β : Path (vert 0) (vert (L - 1)) := (γ_last.cast rfl hw0.symm).symm
-  have hβ_inj : Injective β := fun s t hEq ↦ by
-    have h := hγ_last (by simpa [β, Path.symm_apply] using hEq)
-    exact (unitInterval.symm_symm s).symm.trans ((congrArg σ h).trans (unitInterval.symm_symm t))
+  have hβ_inj : Injective β := Path.injective_symm_iff.mpr hγ_last
   have hβ_range : range β = edge (L - 1) := by
-    ext z; simp only [β, mem_range, Path.symm_apply, Path.cast_coe]
-    rw [← hlast_range]
-    exact ⟨fun ⟨t, ht⟩ ↦ ⟨σ t, ht⟩, fun ⟨t, ht⟩ ↦ ⟨σ t, by simpa using ht⟩⟩
+    simpa [β] using γ_last.symm_range.trans hlast_range
   have hmeet : range α ∩ range β = {vert 0, vert (L - 1)} := by
     refine Subset.antisymm ?_ (by
       rintro z (rfl | rfl)
@@ -297,11 +289,11 @@ private theorem PlanarGraph.exists_one_cycle_of_deg_two (G : PlanarGraph)
       rw [Nat.sub_add_cancel (by omega : 1 ≤ L), ← hvmL] at h1
       exact h1.subset ⟨hzβ, hzV⟩
     exact hz_last.elim Or.inr Or.inl
-  let E₀ : Finset (Set ℂ) := Finset.image (fun i : Fin L ↦ edge i.1) Finset.univ
+  let E₀ : Finset (Set ℂ) := Finset.image (fun i : Fin L ↦ edge i.val) Finset.univ
   have hE₀_ne : E₀.Nonempty :=
     ⟨edge 0, Finset.mem_image.mpr ⟨⟨0, by omega⟩, Finset.mem_univ _, rfl⟩⟩
   have hE₀_sub : E₀ ⊆ G.edges := fun e he ↦ by
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp he; exact he_memE i.1
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp he; exact he_memE i.val
   have hE₀_union : (⋃ e ∈ E₀, e) = range α ∪ range β := by
     rw [hα_range, hβ_range]
     ext z; simp only [E₀, mem_iUnion, Finset.mem_image, Finset.mem_univ, true_and, mem_union]
@@ -328,7 +320,7 @@ private theorem PlanarGraph.exists_one_cycle_of_deg_two (G : PlanarGraph)
     obtain ⟨⟨i, hi⟩, -, rfl⟩ := Finset.mem_image.mp he₁E₀
     have hz_pair : z ∈ ({vert i, vert (i + 1)} : Set ℂ) := (he_inter i).subset ⟨hze₁, hzV⟩
     -- Either way `z = vert k` for some `k < L`.
-    have hex_k : ∃ k : Fin L, z = vert k.1 := by
+    have hex_k : ∃ k : Fin L, z = vert k.val := by
       rcases hz_pair with rfl | rfl
       · exact ⟨⟨i, hi⟩, rfl⟩
       · by_cases hi1 : i + 1 = L
@@ -395,7 +387,7 @@ theorem exists_cycle_decomposition_of_deg_two (G : PlanarGraph)
       · refine ⟨0, Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0,
           fun i ↦ i.elim0, fun i ↦ i.elim0, fun e he ↦ by simp [hemp] at he, ?_⟩
         rw [PlanarGraph.locus_def, hemp]; simp
-      · have hne : H.edges.Nonempty := Finset.nonempty_iff_ne_empty.mpr hemp
+      · have hne : H.edges.Nonempty := Finset.ne_empty_iff_nonempty.mp hemp
         obtain ⟨E₀, hE₀_ne, hE₀_sub, hC₀, hverts₀, hdisj₀⟩ :=
           H.exists_one_cycle_of_deg_two hHdeg hne
         -- Build the residual 2-regular `PlanarGraph` on `H.edges \ E₀`.
@@ -480,51 +472,6 @@ theorem exists_cycle_decomposition_of_deg_two (G : PlanarGraph)
             exact ⟨e, hE_all_sub i hei, hze⟩
   exact hmain G.edges.card G rfl hdeg
 
-/-- Periodic `1`-periodic parametrization of a Jordan curve via `e : C ≃ₜ Circle`. -/
-private noncomputable def circleParam {C : Set ℂ} (e : C ≃ₜ Circle) (s : ℝ) : ℂ :=
-  (e.symm (Circle.exp (2 * π * s)) : ℂ)
-
-private theorem continuous_circleParam {C : Set ℂ} (e : C ≃ₜ Circle) :
-    Continuous (circleParam e) :=
-  continuous_subtype_val.comp (e.symm.continuous.comp
-    (Circle.exp.continuous.comp (continuous_const.mul continuous_id)))
-
-private theorem circleParam_mem {C : Set ℂ} (e : C ≃ₜ Circle) (s : ℝ) :
-    circleParam e s ∈ C := (e.symm _).2
-
-private theorem circleParam_add_one {C : Set ℂ} (e : C ≃ₜ Circle) (s : ℝ) :
-    circleParam e (s + 1) = circleParam e s := by
-  simp only [circleParam, mul_add, mul_one, Circle.exp_add, Circle.exp_two_pi, mul_one]
-
-private theorem circleParam_eq_iff {C : Set ℂ} (e : C ≃ₜ Circle) (s t : ℝ) :
-    circleParam e s = circleParam e t ↔ ∃ n : ℤ, s - t = n := by
-  simp only [circleParam, Subtype.val_inj, e.symm.injective.eq_iff, Circle.exp_eq_exp]
-  constructor
-  · rintro ⟨n, hn⟩
-    refine ⟨n, ?_⟩
-    have h2pi : (2 * π : ℝ) ≠ 0 := by positivity
-    exact mul_left_cancel₀ h2pi (by linarith)
-  · rintro ⟨n, hn⟩
-    refine ⟨n, ?_⟩
-    calc 2 * π * s = 2 * π * (t + n) := by congr 1; linarith
-      _ = 2 * π * t + n * (2 * π) := by ring
-
-private theorem circleParam_image_Ico {C : Set ℂ} (e : C ≃ₜ Circle) (a : ℝ) :
-    circleParam e '' Ico a (a + 1) = C := by
-  refine Subset.antisymm (by rintro _ ⟨s, -, rfl⟩; exact circleParam_mem e s) fun z hz ↦ ?_
-  obtain ⟨θ, hθ⟩ := Circle.exp_surjective (e ⟨z, hz⟩)
-  let t := θ / (2 * π)
-  let n : ℤ := ⌊t - a⌋
-  refine ⟨t - n, ⟨?_, ?_⟩, ?_⟩
-  · have : (n : ℝ) ≤ t - a := Int.floor_le (t - a); linarith
-  · have : t - a < (n : ℝ) + 1 := Int.lt_floor_add_one (t - a); linarith
-  · have hEq : circleParam e (t - n) = circleParam e t :=
-      (circleParam_eq_iff e (t - n) t).mpr ⟨-n, by push_cast; ring⟩
-    rw [hEq]
-    change (e.symm (Circle.exp (2 * π * (θ / (2 * π)))) : ℂ) = z
-    rw [mul_div_cancel₀ _ (by positivity), hθ]
-    exact congrArg Subtype.val (e.symm_apply_apply ⟨z, hz⟩)
-
 /-- Splitting a Jordan curve `C` composed of edges `E_c ⊆ G.edges` at two distinct vertices
 `p, q ∈ G.verts ∩ C` decomposes `C` into two injective paths `α₁, α₂ : Path p q` meeting solely
 at `{p, q}`, with each edge of `E_c` contained in `range α₁` or `range α₂`. -/
@@ -537,128 +484,14 @@ theorem exists_two_arcs_of_cycle_verts (G : PlanarGraph) {E_c : Finset (Set ℂ)
       range α₁ ∩ range α₂ = {p, q} ∧
       ∀ e ∈ E_c, e ⊆ range α₁ ∨ e ⊆ range α₂ := by
   let C : Set ℂ := ⋃ e ∈ E_c, e
-  obtain ⟨eC⟩ := TauCeti.isJordanCurve_iff.mp hC
-  let u := eC ⟨p, hpC⟩
-  obtain ⟨s₁, hs₁⟩ := Circle.exp_surjective u
-  let t₁ : ℝ := s₁ / (2 * π)
-  have hp_t₁ : circleParam eC t₁ = p := by
-    change (eC.symm (Circle.exp (2 * π * (s₁ / (2 * π)))) : ℂ) = p
-    rw [mul_div_cancel₀ _ (by positivity), hs₁]
-    exact congrArg Subtype.val (eC.symm_apply_apply ⟨p, hpC⟩)
-  obtain ⟨t₂, ⟨ht₁₂, ht₂_lt⟩, hq_t₂⟩ : ∃ t₂ ∈ Ioo t₁ (t₁ + 1), circleParam eC t₂ = q := by
-    obtain ⟨t, ⟨ht1, ht2⟩, htq⟩ := (circleParam_image_Ico eC t₁).symm.subset hqC
-    have hlt : t₁ < t := lt_of_le_of_ne ht1 fun hEq ↦ hpq (hp_t₁.symm.trans (hEq ▸ htq))
-    exact ⟨t, ⟨hlt, ht2⟩, htq⟩
-  have hp_t₁1 : circleParam eC (t₁ + 1) = p := by rw [circleParam_add_one, hp_t₁]
-  have hcont : Continuous (circleParam eC) := continuous_circleParam eC
-  let α₁ : Path p q :=
-    { toFun := fun t ↦ circleParam eC (t₁ + (t : ℝ) * (t₂ - t₁))
-      continuous_toFun := hcont.comp (continuous_const.add
-        (continuous_subtype_val.mul continuous_const))
-      source' := by simp [hp_t₁]
-      target' := by simp [hq_t₂] }
-  let α₂ : Path p q :=
-    { toFun := fun t ↦ circleParam eC ((t₁ + 1) - (t : ℝ) * ((t₁ + 1) - t₂))
-      continuous_toFun := hcont.comp (continuous_const.sub
-        (continuous_subtype_val.mul continuous_const))
-      source' := by simp [hp_t₁1]
-      target' := by simp [hq_t₂] }
-  have hα₁_inj : Injective α₁ := fun a b hEq ↦ by
-    obtain ⟨n, hn⟩ := (circleParam_eq_iff eC _ _).mp hEq
-    have hdiff : |(t₁ + (a : ℝ) * (t₂ - t₁)) - (t₁ + (b : ℝ) * (t₂ - t₁))| < 1 := by
-      have h1 : (t₁ + (a : ℝ) * (t₂ - t₁)) - (t₁ + (b : ℝ) * (t₂ - t₁)) =
-          ((a : ℝ) - (b : ℝ)) * (t₂ - t₁) := by ring
-      rw [h1, abs_mul, abs_of_pos (sub_pos.mpr ht₁₂)]
-      have hab_le : |(a : ℝ) - (b : ℝ)| ≤ 1 := by
-        rw [abs_le]; constructor <;> linarith [a.2.1, a.2.2, b.2.1, b.2.2]
-      nlinarith [sub_pos.mpr ht₁₂, sub_lt_iff_lt_add.mpr ht₂_lt]
-    rw [hn] at hdiff
-    have hn0 : n = 0 := by
-      by_contra hne
-      have h1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs (by exact_mod_cast hne)
-      linarith
-    rw [hn0, Int.cast_zero] at hn
-    exact Subtype.ext (mul_right_cancel₀ (sub_pos.mpr ht₁₂).ne' (by linarith))
-  have hα₂_inj : Injective α₂ := fun a b hEq ↦ by
-    obtain ⟨n, hn⟩ := (circleParam_eq_iff eC _ _).mp hEq
-    have hpos : 0 < (t₁ + 1) - t₂ := sub_pos.mpr ht₂_lt
-    have hlt1 : (t₁ + 1) - t₂ < 1 := by linarith
-    have hdiff : |((t₁ + 1) - (a : ℝ) * ((t₁ + 1) - t₂)) -
-        ((t₁ + 1) - (b : ℝ) * ((t₁ + 1) - t₂))| < 1 := by
-      have h1 : ((t₁ + 1) - (a : ℝ) * ((t₁ + 1) - t₂)) -
-          ((t₁ + 1) - (b : ℝ) * ((t₁ + 1) - t₂)) =
-          ((b : ℝ) - (a : ℝ)) * ((t₁ + 1) - t₂) := by ring
-      rw [h1, abs_mul, abs_of_pos hpos]
-      have hab_le : |(b : ℝ) - (a : ℝ)| ≤ 1 := by
-        rw [abs_le]; constructor <;> linarith [a.2.1, a.2.2, b.2.1, b.2.2]
-      nlinarith
-    rw [hn] at hdiff
-    have hn0 : n = 0 := by
-      by_contra hne
-      have h1 : (1 : ℝ) ≤ |(n : ℝ)| := by exact_mod_cast Int.one_le_abs (by exact_mod_cast hne)
-      linarith
-    rw [hn0, Int.cast_zero] at hn
-    exact Subtype.ext (mul_right_cancel₀ hpos.ne' (by linarith))
-  have hα₁_range : range α₁ = circleParam eC '' Icc t₁ t₂ := by
-    ext z; constructor
-    · rintro ⟨t, rfl⟩
-      exact ⟨t₁ + (t : ℝ) * (t₂ - t₁),
-        ⟨by nlinarith [t.2.1, ht₁₂], by nlinarith [t.2.2, ht₁₂]⟩, rfl⟩
-    · rintro ⟨s, ⟨h1, h2⟩, rfl⟩
-      have hpos : 0 < t₂ - t₁ := sub_pos.mpr ht₁₂
-      refine ⟨⟨(s - t₁) / (t₂ - t₁), div_nonneg (sub_nonneg.mpr h1) hpos.le,
-        (div_le_one hpos).mpr (by linarith)⟩, ?_⟩
-      change circleParam eC (t₁ + (s - t₁) / (t₂ - t₁) * (t₂ - t₁)) = circleParam eC s
-      rw [div_mul_cancel₀ _ hpos.ne', add_sub_cancel]
-  have hα₂_range : range α₂ = circleParam eC '' Icc t₂ (t₁ + 1) := by
-    ext z; constructor
-    · rintro ⟨t, rfl⟩
-      exact ⟨(t₁ + 1) - (t : ℝ) * ((t₁ + 1) - t₂),
-        ⟨by nlinarith [t.2.2, ht₂_lt], by nlinarith [t.2.1, ht₂_lt]⟩, rfl⟩
-    · rintro ⟨s, ⟨h1, h2⟩, rfl⟩
-      have hpos : 0 < (t₁ + 1) - t₂ := sub_pos.mpr ht₂_lt
-      refine ⟨⟨((t₁ + 1) - s) / ((t₁ + 1) - t₂), div_nonneg (sub_nonneg.mpr h2) hpos.le,
-        (div_le_one hpos).mpr (by linarith)⟩, ?_⟩
-      change circleParam eC ((t₁ + 1) - ((t₁ + 1) - s) / ((t₁ + 1) - t₂) * ((t₁ + 1) - t₂)) =
-        circleParam eC s
-      rw [div_mul_cancel₀ _ hpos.ne', sub_sub_cancel]
-  have hunion : range α₁ ∪ range α₂ = C := by
-    rw [hα₁_range, hα₂_range, ← image_union]
-    refine Subset.antisymm (by rintro _ ⟨s, -, rfl⟩; exact circleParam_mem eC s) ?_
-    intro z hz
-    obtain ⟨s, ⟨h1, h2⟩, rfl⟩ := (circleParam_image_Ico eC t₁).symm.subset hz
-    rcases le_total s t₂ with hle | hge
-    · exact ⟨s, Or.inl ⟨h1, hle⟩, rfl⟩
-    · exact ⟨s, Or.inr ⟨hge, h2.le⟩, rfl⟩
-  have hinter : range α₁ ∩ range α₂ = {p, q} := by
-    rw [hα₁_range, hα₂_range]
-    refine Subset.antisymm ?_ (by
-      rintro z (rfl | rfl)
-      · exact ⟨⟨t₁, ⟨le_rfl, ht₁₂.le⟩, hp_t₁⟩, ⟨t₁ + 1, ⟨ht₂_lt.le, le_rfl⟩, hp_t₁1⟩⟩
-      · exact ⟨⟨t₂, ⟨ht₁₂.le, le_rfl⟩, hq_t₂⟩, ⟨t₂, ⟨le_rfl, ht₂_lt.le⟩, hq_t₂⟩⟩)
-    rintro z ⟨⟨a, ha, rfl⟩, ⟨b, hb, hEq⟩⟩
-    obtain ⟨n, hn⟩ := (circleParam_eq_iff eC a b).mp hEq.symm
-    have h1 : (-1 : ℤ) ≤ n := by exact_mod_cast (by linarith [ha.1, hb.2] : (-1 : ℝ) ≤ n)
-    have h2 : n ≤ (0 : ℤ) := by exact_mod_cast (by linarith [ha.2, hb.1] : (n : ℝ) ≤ 0)
-    rcases (show n = 0 ∨ n = -1 by omega) with rfl | rfl
-    · have hab : a = b := by simp only [Int.cast_zero] at hn; linarith
-      exact Or.inr (mem_singleton_iff.mpr (by rw [le_antisymm ha.2 (hab ▸ hb.1), hq_t₂]))
-    · have ha1 : a = t₁ := by simp only [Int.cast_neg, Int.cast_one] at hn; linarith [ha.1, hb.2]
-      exact Or.inl (by rw [ha1, hp_t₁])
+  obtain ⟨α₁, α₂, hα₁_inj, hα₂_inj, hunion, hinter⟩ :=
+    hC.exists_injective_path_range_union_eq_and_inter_eq_pair hpC hqC hpq
   refine ⟨α₁, α₂, hα₁_inj, hα₂_inj, hunion, hinter, fun e he ↦ ?_⟩
   have he_sub_C : e ⊆ C := fun z hz ↦ mem_iUnion₂.mpr ⟨e, he, hz⟩
   have hopen_conn : IsConnected (e \ (G.verts : Set ℂ)) := by
-    obtain ⟨a, haV, b, hbV, _, γ, hγ, rfl, hγV⟩ := G.edge_arc e (hE_sub he)
+    obtain ⟨a, -, b, -, -, γ, hγ, rfl, hγV⟩ := G.edge_arc e (hE_sub he)
     have hEq : range γ \ (G.verts : Set ℂ) = γ '' Ioo (0 : I) 1 := by
-      ext z; constructor
-      · rintro ⟨⟨t, rfl⟩, hzV⟩
-        exact ⟨t, ⟨lt_of_le_of_ne t.2.1 fun h ↦ hzV (by rw [← h, γ.source]; exact haV),
-          lt_of_le_of_ne t.2.2 fun h ↦ hzV (by rw [h, γ.target]; exact hbV)⟩, rfl⟩
-      · rintro ⟨t, ⟨h0, h1⟩, rfl⟩
-        refine ⟨mem_range_self t, fun hzV ↦ ?_⟩
-        rcases hγV.subset ⟨mem_range_self t, hzV⟩ with h | h
-        · exact h0.ne' (hγ (h.trans γ.source.symm))
-        · exact h1.ne (hγ (h.trans γ.target.symm))
+      rw [← sdiff_self_inter, hγV, Path.image_Ioo_eq_range_sdiff_endpoints hγ]
     rw [hEq]; exact (isConnected_Ioo zero_lt_one).image γ γ.continuous.continuousOn
   have hdisj_int : Disjoint (e \ (G.verts : Set ℂ)) (range α₁ ∩ range α₂) := by
     rw [hinter, disjoint_left]; rintro z ⟨-, hzV⟩ (rfl | rfl)
@@ -682,6 +515,5 @@ theorem exists_two_arcs_of_cycle_verts (G : PlanarGraph) {E_c : Finset (Set ℂ)
     exact (isCompact_range α₁.continuous).isClosed.closure_subset_iff.mpr h1
   · right; rw [← G.closure_edge_sdiff_verts (hE_sub he)]
     exact (isCompact_range α₂.continuous).isClosed.closure_subset_iff.mpr h2
-
 
 end Homeomorph.MappingClassGroup

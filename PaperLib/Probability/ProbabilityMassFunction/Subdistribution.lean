@@ -37,6 +37,11 @@ negative witnesses on `Fin 2`.
 - `PMF.exists_nontrivial_isSubdistribution`, `PMF.exists_nontrivial_not_isSubdistribution`,
   `PMF.exists_isSubdistribution_half_not_quarter`, `PMF.exists_firstSome_two_witness`:
   nontrivial positive and negative separation witnesses on `Fin 2` and `Option (Fin 2)`.
+
+## References
+
+* Mohsen Ghaffari, Bernhard Haeupler, Goran Zuzic, *Hop-Constrained Oblivious Routing*,
+  arXiv:2011.10446 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,11 @@ of any triple of vertices in a tree `T`:
   `SimpleGraph.IsTree.median_self_left`, `SimpleGraph.IsTree.median_self_right`,
   `SimpleGraph.IsTree.median_eq_of_mem_uniquePath`, `SimpleGraph.IsTree.dist_add_dist_median`
 * `SimpleGraph.IsTree.median_pathGraph_three`
+
+## References
+
+* Eli Berger, Paul Seymour, *Bounded diameter tree-decompositions*, arXiv:2306.13282 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,7 +94,7 @@ theorem IsTreeDecomposition.restrict_subtree {G : SimpleGraph V} {T : SimpleGrap
     {X : I → Set V} (hTD : G.IsTreeDecomposition T X) {H : T.Subgraph} (hH : H.IsSubtree)
     (hvert : ∀ v : V, ∃ t ∈ H.verts, v ∈ X t)
     (hedge : ∀ ⦃u v : V⦄, G.Adj u v → ∃ t ∈ H.verts, u ∈ X t ∧ v ∈ X t) :
-    G.IsTreeDecomposition H.coe (fun t : H.verts ↦ X t.1) := by
+    G.IsTreeDecomposition H.coe (fun t : H.verts ↦ X t.val) := by
   refine ⟨hH.isTree, ?_, ?_, ?_⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true, Subtype.exists]
     obtain ⟨t, htH, hvt⟩ := hvert v; exact ⟨t, htH, hvt⟩
@@ -98,7 +103,7 @@ theorem IsTreeDecomposition.restrict_subtree {G : SimpleGraph V} {T : SimpleGrap
     intro r t hr ht p hp s hs
     rw [hH.isTree.uniquePath_eq_of_isPath hp] at hs
     have himg := hTD.isTree.image_val_verts_pathSubgraph_coe hH r t
-    have hs_val : s.1 ∈ (hTD.isTree.pathSubgraph r.1 t.1).verts :=
+    have hs_val : s.val ∈ (hTD.isTree.pathSubgraph r.val t.val).verts :=
       himg ▸ ⟨s, (hH.isTree.mem_verts_pathSubgraph_iff).mpr hs, rfl⟩
     exact hTD.mem_bag_of_mem_uniquePath hr ht ((hTD.isTree.mem_verts_pathSubgraph_iff).mp hs_val)
 
@@ -113,13 +118,14 @@ theorem IsTreeDecomposition.exists_small_subtree_of_map {G : SimpleGraph V} {T :
   classical
   by_cases hV : Nonempty V
   · let idxType : Type u := V ⊕ {p : V × V // G.Adj p.1 p.2}
-    let idxMap : idxType → I := Sum.elim τ (fun e ↦ Classical.choose (hTD.exists_bag_of_adj e.2))
+    let idxMap : idxType → I :=
+        Sum.elim τ (fun e ↦ Classical.choose (hTD.exists_bag_of_adj e.property))
     let A : Set I := Set.range idxMap
     obtain ⟨v₀⟩ := hV; let a₀ : I := τ v₀; have ha₀A : a₀ ∈ A := ⟨Sum.inl v₀, rfl⟩
     let H : T.Subgraph := T.subtreeHull A
     have hH : H.IsSubtree := hTD.isTree.isSubtree_subtreeHull ⟨a₀, ha₀A⟩
     have hA_sub : A ⊆ H.verts := T.subset_verts_subtreeHull A
-    have hTD_H : G.IsTreeDecomposition H.coe (fun t : H.verts ↦ X t.1) := by
+    have hTD_H : G.IsTreeDecomposition H.coe (fun t : H.verts ↦ X t.val) := by
       refine hTD.restrict_subtree hH (fun v ↦ ⟨τ v, hA_sub ⟨Sum.inl v, rfl⟩, hτ v⟩)
         (fun u v hadj ↦ ?_)
       have ht := Classical.choose_spec (hTD.exists_bag_of_adj hadj)
@@ -150,7 +156,7 @@ theorem IsTreeDecomposition.exists_small_subtree_of_map {G : SimpleGraph V} {T :
     let eJ : J ≃ H.verts := (equivShrink H.verts).symm
     let T' : SimpleGraph J := H.coe.comap eJ
     let iso : T' ≃g H.coe := { toEquiv := eJ, map_rel_iff' := Iff.rfl }
-    have hH_induce : ∀ x y : H.verts, H.coe.Adj x y ↔ T.Adj x.1 y.1 := fun x y ↦ by
+    have hH_induce : ∀ x y : H.verts, H.coe.Adj x y ↔ T.Adj x.val y.val := fun x y ↦ by
       refine ⟨fun hadj ↦ H.adj_sub hadj, fun hadj ↦ ?_⟩
       let q : H.coe.Walk x y := hH.isTree.uniquePath x y
       have hpeq : q.map H.hom = hadj.toWalk :=
@@ -162,11 +168,11 @@ theorem IsTreeDecomposition.exists_small_subtree_of_map {G : SimpleGraph V} {T :
         rwa [Walk.length_map] at h1
       exact q.adj_of_length_eq_one hlen
     let f : T' ↪g T :=
-      { toFun := fun j ↦ (eJ j).1, inj' := Subtype.coe_injective.comp eJ.injective
+      { toFun := fun j ↦ (eJ j).val, inj' := Subtype.coe_injective.comp eJ.injective
         map_rel_iff' := fun {j₁ j₂} ↦ (hH_induce (eJ j₁) (eJ j₂)).symm }
     let τ' : V → J := fun v ↦ eJ.symm ⟨τ v, hA_sub ⟨Sum.inl v, rfl⟩⟩
     refine ⟨J, T', f, τ', fun v ↦ ?_, hTD_H.comap_treeIso iso⟩
-    change (eJ (eJ.symm ⟨τ v, _⟩)).1 = τ v; rw [eJ.apply_symm_apply]
+    change (eJ (eJ.symm ⟨τ v, _⟩)).val = τ v; rw [eJ.apply_symm_apply]
   · have : IsEmpty V := not_nonempty_iff.mp hV
     obtain ⟨t₀⟩ := hTD.isTree.connected.nonempty
     let f : (⊥ : SimpleGraph PUnit.{u + 1}) ↪g T :=
@@ -195,8 +201,8 @@ theorem IsTreeDecomposition.exists_nonempty_bags {G : SimpleGraph V} (hconn : G.
     {T : SimpleGraph I} {X : I → Set V} (hTD : G.IsTreeDecomposition T X) :
     (T.induce {t : I | (X t).Nonempty}).IsTree ∧
       G.IsTreeDecomposition (T.induce {t : I | (X t).Nonempty})
-        (fun t : {t : I | (X t).Nonempty} ↦ X t.1) ∧
-      ∀ t : {t : I | (X t).Nonempty}, (X t.1).Nonempty := by
+        (fun t : {t : I | (X t).Nonempty} ↦ X t.val) ∧
+      ∀ t : {t : I | (X t).Nonempty}, (X t.val).Nonempty := by
   have heq : {t : I | (X t).Nonempty} = bagFiber X Set.univ := by ext t; simp [mem_bagFiber_iff]
   let isoUniv : G.induce (Set.univ : Set V) ≃g G :=
     { toEquiv := Equiv.Set.univ V, map_rel_iff' := Iff.rfl }
@@ -204,16 +210,16 @@ theorem IsTreeDecomposition.exists_nonempty_bags {G : SimpleGraph V} (hconn : G.
     (Iso.connected_iff isoUniv).mpr hconn
   have htree_ind : (T.induce {t : I | (X t).Nonempty}).IsTree := by
     rw [heq]; exact ⟨hTD.connected_bagFiber hconn_univ, hTD.isTree.isAcyclic.induce _⟩
-  refine ⟨htree_ind, ⟨htree_ind, ?_, ?_, ?_⟩, fun t ↦ t.2⟩
+  refine ⟨htree_ind, ⟨htree_ind, ?_, ?_, ?_⟩, fun t ↦ t.property⟩
   · ext v; simp only [Set.mem_iUnion, Set.mem_univ, iff_true, Subtype.exists]
     obtain ⟨t, ht⟩ := hTD.exists_mem_of_vertex v; exact ⟨t, ⟨v, ht⟩, ht⟩
   · intro u v hadj; obtain ⟨t, hu, hv⟩ := hTD.exists_bag_of_adj hadj; exact ⟨⟨t, ⟨u, hu⟩⟩, hu, hv⟩
   · intro v; rw [htree_ind.preconnected_induce_iff_forall_isPath_subset]
     intro r t hr ht p hp s hs
     let ι : T.induce {t : I | (X t).Nonempty} →g T := { toFun := Subtype.val, map_rel' := id }
-    have hpeq : p.map ι = hTD.isTree.uniquePath r.1 t.1 :=
+    have hpeq : p.map ι = hTD.isTree.uniquePath r.val t.val :=
       hTD.isTree.uniquePath_eq_of_isPath (hp.map Subtype.coe_injective)
-    have hsT : s.1 ∈ (hTD.isTree.uniquePath r.1 t.1).support := by
+    have hsT : s.val ∈ (hTD.isTree.uniquePath r.val t.val).support := by
       rw [← hpeq, Walk.support_map]; exact List.mem_map_of_mem hs
     exact hTD.mem_bag_of_mem_uniquePath hr ht hsT
 

@@ -85,6 +85,8 @@ factorizations:
   Birkhäuser, 2005, Chapter 12 (DOI `10.1007/b137517`).
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   Section 3.4 (DOI `10.1017/cbo9781139020411`, ISBN `978-0-521-54823-6`).
+* Andy Wathen, *On complex eigenvalues of a real nonsymmetric matrix*, arXiv:2503.18501 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,14 +537,14 @@ private def complexJordanFiberEquiv (l : ℕ) (k : Fin l) :
     Fin 2 ≃ {i : Fin (2 * l) // complexJordanBlockIndex l i = k} where
   toFun r :=
     ⟨⟨2 * (k : ℕ) + (r : ℕ), by omega⟩, Fin.ext (by simp [complexJordanBlockIndex]; omega)⟩
-  invFun i := ⟨(i.1 : ℕ) % 2, Nat.mod_lt _ (by decide)⟩
+  invFun i := ⟨(i.val : ℕ) % 2, Nat.mod_lt _ (by decide)⟩
   left_inv r := by
     ext
     simp
     omega
   right_inv i := by
     ext
-    have hi : (i.1 : ℕ) / 2 = (k : ℕ) := congrArg Fin.val i.2
+    have hi : (i.val : ℕ) / 2 = (k : ℕ) := congrArg Fin.val i.property
     simp
     omega
 
@@ -553,8 +555,8 @@ private theorem reindex_toSquareBlock_realComplexJordanBlock (l : ℕ) {R : Type
       realComplexBlock a b := by
   ext r s
   simp only [Matrix.reindex_apply, Matrix.submatrix_apply, Matrix.toSquareBlock_def,
-    Matrix.of_apply, Equiv.symm_symm, realComplexJordanBlock_apply, complexJordanFiberEquiv,
-    Equiv.coe_fn_mk, realComplexBlock_apply]
+    Equiv.symm_symm, realComplexJordanBlock_apply, complexJordanFiberEquiv, Equiv.coe_fn_mk,
+    realComplexBlock_apply]
   fin_cases r <;> fin_cases s <;> dsimp only
   · simp
   · have hne : (⟨2 * (k : ℕ) + 0, by omega⟩ : Fin (2 * l)) ≠
@@ -693,7 +695,7 @@ private def reversalSplitEquiv (n : ℕ) : Fin 2 ⊕ Fin n ≃ Fin (n + 2) where
   toFun
     | Sum.inl ⟨0, _⟩ => ⟨0, by omega⟩
     | Sum.inl ⟨1, _⟩ => ⟨n + 1, by omega⟩
-    | Sum.inr k => ⟨k.1 + 1, by omega⟩
+    | Sum.inr k => ⟨k.val + 1, by omega⟩
   invFun i :=
     if h0 : (i : ℕ) = 0 then Sum.inl ⟨0, by decide⟩
     else if hlast : (i : ℕ) = n + 1 then Sum.inl ⟨1, by decide⟩

@@ -38,6 +38,11 @@ where `p_r = 2r / (r + 1)` (`Interpolation.bleiExponent r`), by the geometric me
   `ℓ^{2d/(d+1)}` norm by the geometric mean of coordinatewise `(ℓ¹_j, ℓ²_{-j})` mixed norms.
 * `Interpolation.exists_blei_block_mixed_norm_equality`: nonconstant sharpness witness at
   `d = 2`, `m = 1`, and `I = Fin 3`.
+
+## References
+
+* Daniel M. Pellegrino, Anselmo Raposo Junior, *Subexponential Bohnenblust-Hille Inequalities on
+  Finite Cyclic Groups*, arXiv:2608.05366 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace Interpolation
@@ -184,10 +189,10 @@ theorem bleiBlockNorm_univ {d : ℕ} {I : Type*} [Fintype I]
     bleiBlockNorm d Finset.univ b =
       (∑ i : Fin d → I, ‖b i‖ ^ bleiExponent d) ^ (1 / bleiExponent d) := by
   have hEmpty : IsEmpty {k : Fin d // k ∉ (Finset.univ : Finset (Fin d))} :=
-    ⟨fun k ↦ k.2 (Finset.mem_univ k.1)⟩
+    ⟨fun k ↦ k.property (Finset.mem_univ k.val)⟩
   let e : ({k : Fin d // k ∈ (Finset.univ : Finset (Fin d))} → I) ≃ (Fin d → I) :=
     { toFun := fun iS k ↦ iS ⟨k, Finset.mem_univ k⟩
-      invFun := fun i k ↦ i k.1
+      invFun := fun i k ↦ i k.val
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [bleiBlockNorm_def]
@@ -220,8 +225,8 @@ theorem bleiBlockNorm_singleton {d : ℕ} {I : Type*} [Fintype I] (j : Fin d)
       right_inv := fun _ ↦ rfl }
   let eSc : ({k : Fin d // k ∉ ({j} : Finset (Fin d))} → I) ≃ ({k : Fin d // k ≠ j} → I) :=
     Equiv.piCongrLeft' (fun _ ↦ I)
-      { toFun := fun k ↦ ⟨k.1, Finset.notMem_singleton.mp k.2⟩
-        invFun := fun k ↦ ⟨k.1, Finset.notMem_singleton.mpr k.2⟩
+      { toFun := fun k ↦ ⟨k.val, Finset.notMem_singleton.mp k.property⟩
+        invFun := fun k ↦ ⟨k.val, Finset.notMem_singleton.mpr k.property⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rw [bleiBlockNorm_def, bleiExponent_one, one_div_one, Real.rpow_one]
@@ -280,10 +285,10 @@ private lemma holder_sum_of_nonneg {ι : Type*} (s : Finset ι) {f g : ι → �
 private noncomputable def succAboveSubtypeEquiv {n : ℕ} (j : Fin (n + 1)) :
     Fin n ≃ {k : Fin (n + 1) // k ≠ j} where
   toFun t := ⟨j.succAbove t, Fin.succAbove_ne j t⟩
-  invFun k := (Fin.exists_succAbove_eq k.2).choose
+  invFun k := (Fin.exists_succAbove_eq k.property).choose
   left_inv t := (Fin.succAboveEmb j).injective
     (Fin.exists_succAbove_eq (Fin.succAbove_ne j t)).choose_spec
-  right_inv k := Subtype.ext (Fin.exists_succAbove_eq k.2).choose_spec
+  right_inv k := Subtype.ext (Fin.exists_succAbove_eq k.property).choose_spec
 
 @[simp]
 private lemma succAboveSubtypeEquiv_apply {n : ℕ} (j : Fin (n + 1)) (t : Fin n) :
@@ -292,8 +297,8 @@ private lemma succAboveSubtypeEquiv_apply {n : ℕ} (j : Fin (n + 1)) (t : Fin n
 @[simp]
 private lemma succAbove_succAboveSubtypeEquiv_symm {n : ℕ} (j : Fin (n + 1))
     (k : {k : Fin (n + 1) // k ≠ j}) :
-    j.succAbove ((succAboveSubtypeEquiv j).symm k) = k.1 :=
-  (Fin.exists_succAbove_eq k.2).choose_spec
+    j.succAbove ((succAboveSubtypeEquiv j).symm k) = k.val :=
+  (Fin.exists_succAbove_eq k.property).choose_spec
 
 @[simp]
 private lemma succAboveSubtypeEquiv_symm_succAbove {n : ℕ} (j : Fin (n + 1)) (t : Fin n) :
@@ -303,7 +308,7 @@ private lemma succAboveSubtypeEquiv_symm_succAbove {n : ℕ} (j : Fin (n + 1)) (
 private def eraseEquiv {d : ℕ} {I : Type*} (j : Fin d) :
     ({k : Fin d // k ∈ Finset.univ.erase j} → I) × I ≃ (Fin d → I) where
   toFun p k := if h : k = j then p.2 else p.1 ⟨k, Finset.mem_erase.mpr ⟨h, Finset.mem_univ k⟩⟩
-  invFun i := (fun k ↦ i k.1, i j)
+  invFun i := (fun k ↦ i k.val, i j)
   left_inv p := by
     ext x
     · rcases x with ⟨k, hk⟩
@@ -477,7 +482,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
         exact (Real.rpow_pos_of_pos hp (1 / pn)).ne' hM0'
       have hb0 : ∀ i : Fin d → I, ‖b i‖ ^ pd = 0 := by
         intro i
-        let ui : {j : Fin d // j ∈ Finset.univ.erase k} → I := fun j ↦ i j.1
+        let ui : {j : Fin d // j ∈ Finset.univ.erase k} → I := fun j ↦ i j.val
         have hu0 := (Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ Real.rpow_nonneg
           (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) _).mp hsum0 ui (Finset.mem_univ _)
         have hxsum0 : ∑ x : I, ‖b (fun j ↦ if h : j = k then x else
@@ -505,7 +510,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
     intro k ψ
     let ek : (({j : Fin d // j ≠ k} → I) × I) ≃ (Fin d → I) :=
       { toFun := fun p j ↦ if h : j = k then p.2 else p.1 ⟨j, h⟩
-        invFun := fun i ↦ (fun j ↦ i j.1, i k)
+        invFun := fun i ↦ (fun j ↦ i j.val, i k)
         left_inv := fun p ↦ by
           ext x
           · rcases x with ⟨j, hj⟩; simp [hj]
@@ -541,8 +546,8 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
       congr 1
       let ej : ({j : Fin d // j ∈ Finset.univ.erase k} → I) ≃ ({j : Fin d // j ≠ k} → I) :=
         Equiv.piCongrLeft' (fun _ ↦ I)
-          { toFun := fun j ↦ ⟨j.1, (Finset.mem_erase.mp j.2).1⟩
-            invFun := fun j ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩⟩
+          { toFun := fun j ↦ ⟨j.val, (Finset.mem_erase.mp j.property).1⟩
+            invFun := fun j ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
       symm
@@ -608,13 +613,13 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
         let eA : ({j : Fin d // j ≠ (⟨0, by omega⟩ : Fin d)} → I) ≃
             ({j : Fin d // 1 ≤ j.val} → I) :=
           Equiv.piCongrLeft' (fun _ ↦ I)
-            { toFun := fun j ↦ ⟨j.1, by
-                have hne : j.1.val ≠ 0 := fun h ↦ j.2 (Fin.ext h)
+            { toFun := fun j ↦ ⟨j.val, by
+                have hne : j.val.val ≠ 0 := fun h ↦ j.property (Fin.ext h)
                 omega⟩
-              invFun := fun j ↦ ⟨j.1, by
+              invFun := fun j ↦ ⟨j.val, by
                 intro h
-                have hval : j.1.val = 0 := congrArg Fin.val h
-                have hj := j.2
+                have hval : j.val.val = 0 := congrArg Fin.val h
+                have hj := j.property
                 omega⟩
               left_inv := fun _ ↦ rfl
               right_inv := fun _ ↦ rfl }
@@ -659,7 +664,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
           else if h2 : j.val < m then b' ⟨j, h2⟩
           else c
         let split (i : Fin d → I) : A × B × C :=
-          (fun j ↦ i j.1, fun j ↦ i j.1, i km)
+          (fun j ↦ i j.val, fun j ↦ i j.val, i km)
         have hcomb_split : ∀ i, comb (split i).1 (split i).2.1 (split i).2.2 = i := by
           intro i; ext j; dsimp [comb, split, km]
           split_ifs with h1 h2
@@ -669,10 +674,10 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
             exact congrArg i (Fin.ext hjm.symm)
         have hsplit_comb : ∀ a b' c, split (comb a b' c) = (a, b', c) := by
           intro a b' c; ext x
-          · dsimp [comb, split]; exact dite_eq_left x.2
+          · dsimp [comb, split]; exact dite_eq_left x.property
           · dsimp [comb, split]
-            have hx2 := x.2
-            rw [dite_eq_right (by omega : ¬ m + 1 ≤ x.1.val), dite_eq_left hx2]
+            have hx2 := x.property
+            rw [dite_eq_right (by omega : ¬ m + 1 ≤ x.val.val), dite_eq_left hx2]
           · dsimp [comb, split, km]
             have hkm_val : km.val = m := rfl
             rw [dite_eq_right (by omega : ¬ m + 1 ≤ km.val),
@@ -730,7 +735,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
           rw [hφ_eq]
           refine (ih (by omega) (by omega) φ').trans (mul_le_mul_of_nonneg_left ?_ hK₀_pos.le)
           let eAC : ({j : Fin d // m ≤ j.val} → I) ≃ A × C :=
-            { toFun := fun u ↦ (fun j ↦ u ⟨j.1, by have := j.2; omega⟩, u ⟨km, le_rfl⟩)
+            { toFun := fun u ↦ (fun j ↦ u ⟨j.val, by have := j.property; omega⟩, u ⟨km, le_rfl⟩)
               invFun := fun p j ↦ if h : m + 1 ≤ j.val then p.1 ⟨j, h⟩ else p.2
               left_inv := fun u ↦ by
                 ext ⟨j, hj⟩; dsimp [km]
@@ -741,7 +746,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
                   exact congrArg u (Subtype.ext (Fin.ext hjm.symm))
               right_inv := fun ⟨a, c⟩ ↦ by
                 ext x
-                · exact dite_eq_left x.2
+                · exact dite_eq_left x.property
                 · have hkm_val : km.val = m := rfl
                   exact dite_eq_right (by omega : ¬ m + 1 ≤ km.val) }
           rw [← Equiv.sum_comp eAC.symm, Fintype.sum_prod_type]
@@ -815,17 +820,17 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
           refine (hM_dual km φ').trans_eq ?_
           congr 1
           let eAB : ({j : Fin d // j ≠ km} → I) ≃ A × B :=
-            { toFun := fun u ↦ (fun j ↦ u ⟨j.1, by
-                have := j.2; exact fun h ↦ by
-                  have hval : j.1.val = m := congrArg Fin.val h
+            { toFun := fun u ↦ (fun j ↦ u ⟨j.val, by
+                have := j.property; exact fun h ↦ by
+                  have hval : j.val.val = m := congrArg Fin.val h
                   omega⟩,
-                fun j ↦ u ⟨j.1, by
-                  have := j.2; exact fun h ↦ by
-                    have hval : j.1.val = m := congrArg Fin.val h
+                fun j ↦ u ⟨j.val, by
+                  have := j.property; exact fun h ↦ by
+                    have hval : j.val.val = m := congrArg Fin.val h
                     omega⟩)
               invFun := fun p j ↦ if h : m + 1 ≤ j.val then p.1 ⟨j, h⟩
                 else p.2 ⟨j, by
-                  have hne : j.1.val ≠ m := fun h ↦ j.2 (Fin.ext h)
+                  have hne : j.val.val ≠ m := fun h ↦ j.property (Fin.ext h)
                   omega⟩
               left_inv := fun u ↦ by
                 ext ⟨j, hj⟩; by_cases h1 : m + 1 ≤ j.val
@@ -833,8 +838,8 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
                 · exact dite_eq_right h1
               right_inv := fun ⟨a, b'⟩ ↦ by
                 ext x
-                · exact dite_eq_left x.2
-                · exact dite_eq_right (by have := x.2; omega : ¬ m + 1 ≤ x.1.val) }
+                · exact dite_eq_left x.property
+                · exact dite_eq_right (by have := x.property; omega : ¬ m + 1 ≤ x.val.val) }
           rw [← Equiv.sum_comp eAB.symm, Fintype.sum_prod_type]
           change (∑ a : A, ∑ b' : B, (∑ c : C,
             ‖φ' (fun j ↦ if h : j = km then c else eAB.symm (a, b') ⟨j, h⟩)‖ ^ 2) ^ (qn / 2)) ^
@@ -899,7 +904,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
           ring
         · let eBC : ({j : Fin d // j.val < m + 1} → I) ≃ B × C :=
             { toFun := fun v ↦
-                (fun j ↦ v ⟨j.1, by have hj_lt : j.1.val < m := j.2; omega⟩,
+                (fun j ↦ v ⟨j.val, by have hj_lt : j.val.val < m := j.property; omega⟩,
                   v ⟨km, by simp [km]⟩)
               invFun := fun p j ↦ if h : j.val < m then p.1 ⟨j, h⟩ else p.2
               left_inv := fun v ↦ by
@@ -911,7 +916,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
                   exact congrArg v (Subtype.ext (Fin.ext hjm.symm))
               right_inv := fun ⟨b', c⟩ ↦ by
                 ext x
-                · exact dite_eq_left x.2
+                · exact dite_eq_left x.property
                 · change (if h : km.val < m then b' ⟨km, h⟩ else c) = c
                   have hkm_val : km.val = m := rfl
                   exact dite_eq_right (by omega : ¬ km.val < m) }
@@ -998,12 +1003,12 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
   rw [hfilt_all]
   let eTop : ({j : Fin d // d ≤ j.val} → I) ≃ Unit :=
     { toFun := fun _ ↦ ()
-      invFun := fun _ j ↦ absurd j.2 (by have := j.1.2; omega)
-      left_inv := fun u ↦ by ext ⟨j, hj⟩; exact absurd hj (by have := j.2; omega)
+      invFun := fun _ j ↦ absurd j.property (by have := j.val.isLt; omega)
+      left_inv := fun u ↦ by ext ⟨j, hj⟩; exact absurd hj (by have := j.isLt; omega)
       right_inv := fun _ ↦ rfl }
   let eBot : (Fin d → I) ≃ ({j : Fin d // j.val < d} → I) :=
-    { toFun := fun i j ↦ i j.1
-      invFun := fun v j ↦ v ⟨j, j.2⟩
+    { toFun := fun i j ↦ i j.val
+      invFun := fun v j ↦ v ⟨j, j.isLt⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hrd : rSeq d = qd := by
@@ -1027,7 +1032,7 @@ private lemma blei_codim_one_hadamard {n : ℕ} (hn : 2 ≤ n) {I : Type*} [Fint
       have harg : (fun j : Fin d ↦
           if h : d ≤ j.val then (eTop.symm ()) ⟨j, h⟩ else (eBot i) ⟨j, by omega⟩) = i := by
         ext j
-        rw [dite_eq_right (by have := j.2; omega : ¬ d ≤ j.val)]
+        rw [dite_eq_right (by have := j.isLt; omega : ¬ d ≤ j.val)]
         rfl
       rw [harg]
     rw [hinner_eq, hrd,
@@ -1144,8 +1149,8 @@ theorem blei_block_mixed_norm {d m : ℕ} {I : Type*} [Fintype I]
       let emb : Fin n ↪ Fin (n + 1) := Fin.succAboveEmb j
       let e_j : Fin n ≃ {k : Fin (n + 1) // k ∈ Finset.univ.erase j} :=
         (succAboveSubtypeEquiv j).trans
-          { toFun := fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩
-            invFun := fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩
+          { toFun := fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩
+            invFun := fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
       let c : (Fin n → I) → ℂ := fun u ↦
@@ -1170,9 +1175,9 @@ theorem blei_block_mixed_norm {d m : ℕ} {I : Type*} [Fintype I]
         rw [bleiBlockNorm_def, bleiBlockNorm_def]
         congr 1
         let eT : (T → I) ≃ (T.map emb → I) :=
-          { toFun := fun iT s ↦ iT ⟨(Finset.mem_map.mp s.2).choose,
-              (Finset.mem_map.mp s.2).choose_spec.1⟩
-            invFun := fun iS t ↦ iS ⟨emb t.1, Finset.mem_map_of_mem emb t.2⟩
+          { toFun := fun iT s ↦ iT ⟨(Finset.mem_map.mp s.property).choose,
+              (Finset.mem_map.mp s.property).choose_spec.1⟩
+            invFun := fun iS t ↦ iS ⟨emb t.val, Finset.mem_map_of_mem emb t.property⟩
             left_inv := fun iT ↦ by
               ext ⟨t, ht⟩
               have hch : (Finset.mem_map.mp (Finset.mem_map_of_mem emb ht)).choose = t :=
@@ -1184,12 +1189,12 @@ theorem blei_block_mixed_norm {d m : ℕ} {I : Type*} [Fintype I]
         let eTc : (({k : Fin n // k ∉ T} → I) × I) ≃
             ({k : Fin (n + 1) // k ∉ T.map emb} → I) :=
           { toFun := fun p k ↦
-              if hk : k.1 = j then p.2
-              else p.1 ⟨(succAboveSubtypeEquiv j).symm ⟨k.1, hk⟩, fun hmem ↦ k.2
+              if hk : k.val = j then p.2
+              else p.1 ⟨(succAboveSubtypeEquiv j).symm ⟨k.val, hk⟩, fun hmem ↦ k.property
                 (Finset.mem_map.mpr ⟨_, hmem,
-                  succAbove_succAboveSubtypeEquiv_symm j ⟨k.1, hk⟩⟩)⟩
+                  succAbove_succAboveSubtypeEquiv_symm j ⟨k.val, hk⟩⟩)⟩
             invFun := fun iSc ↦
-              (fun t ↦ iSc ⟨emb t.1, fun hmem ↦ t.2 (by
+              (fun t ↦ iSc ⟨emb t.val, fun hmem ↦ t.property (by
                   rcases Finset.mem_map.mp hmem with ⟨t', ht', heq⟩
                   exact emb.injective heq ▸ ht')⟩,
                 iSc ⟨j, fun hmem ↦ by

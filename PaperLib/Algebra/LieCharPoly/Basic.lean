@@ -72,6 +72,12 @@ $\det(x_0 \cdot \mathrm{id}_V + \sum_{i \in \iota} x_i \cdot \rho_V(B_i))$.
   `LieModule.charPoly_compLieHom_aeval`, `LieModule.charPoly_restrict_sum`,
   `LieModule.map_charPoly_baseChange`: multiplicativity on exact sequences, binary products, finite
   direct sums and products, trivial-module powers, subalgebra restriction, and scalar base change.
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -685,26 +691,26 @@ noncomputable def projectiveSpectrumEquiv {ι : Type*} [Fintype ι] [DecidableEq
     (B₁ B₂ : Module.Basis ι R L) :
     MvPolynomial.projectiveSpectrum (charPoly R L V B₁) ≃
       MvPolynomial.projectiveSpectrum (charPoly R L V B₂) where
-  toFun w := ⟨charPolyBasisChangeLinearEquiv R L B₁ B₂ w.1,
-    (mem_projectiveSpectrum_charPolyBasisChangeLinearEquiv_iff B₁ B₂ w.1).mpr w.2⟩
-  invFun z := ⟨(charPolyBasisChangeLinearEquiv R L B₁ B₂).symm z.1, by
-    have hz := z.2
+  toFun w := ⟨charPolyBasisChangeLinearEquiv R L B₁ B₂ w.val,
+    (mem_projectiveSpectrum_charPolyBasisChangeLinearEquiv_iff B₁ B₂ w.val).mpr w.property⟩
+  invFun z := ⟨(charPolyBasisChangeLinearEquiv R L B₁ B₂).symm z.val, by
+    have hz := z.property
     rw [MvPolynomial.mem_projectiveSpectrum_iff, eval_charPoly_basisChange B₁ B₂] at hz
     exact hz⟩
-  left_inv w := Subtype.ext ((charPolyBasisChangeLinearEquiv R L B₁ B₂).left_inv w.1)
-  right_inv z := Subtype.ext ((charPolyBasisChangeLinearEquiv R L B₁ B₂).right_inv z.1)
+  left_inv w := Subtype.ext ((charPolyBasisChangeLinearEquiv R L B₁ B₂).left_inv w.val)
+  right_inv z := Subtype.ext ((charPolyBasisChangeLinearEquiv R L B₁ B₂).right_inv z.val)
 
 @[simp]
 theorem coe_projectiveSpectrumEquiv_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
     (B₁ B₂ : Module.Basis ι R L) (w : MvPolynomial.projectiveSpectrum (charPoly R L V B₁)) :
     (projectiveSpectrumEquiv R L V B₁ B₂ w : Option ι → R) =
-      charPolyBasisChangeLinearEquiv R L B₁ B₂ w.1 := (rfl)
+      charPolyBasisChangeLinearEquiv R L B₁ B₂ w.val := (rfl)
 
 @[simp]
 theorem coe_projectiveSpectrumEquiv_symm_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
     (B₁ B₂ : Module.Basis ι R L) (z : MvPolynomial.projectiveSpectrum (charPoly R L V B₂)) :
     ((projectiveSpectrumEquiv R L V B₁ B₂).symm z : Option ι → R) =
-      (charPolyBasisChangeLinearEquiv R L B₁ B₂).symm z.1 := (rfl)
+      (charPolyBasisChangeLinearEquiv R L B₁ B₂).symm z.val := (rfl)
 
 /-- Over a topological ring `R`, changing basis on `L` induces a homeomorphism between the
 projective spectra of `charPoly R L V B₁` and `charPoly R L V B₂`. -/
@@ -717,12 +723,12 @@ noncomputable def projectiveSpectrumHomeomorph [TopologicalSpace R] [IsTopologic
     refine Continuous.subtype_mk (continuous_pi fun j ↦ ?_) _
     simp only [charPolyBasisChangeLinearEquiv_apply, Matrix.vecMul, dotProduct]
     refine continuous_finsetSum _ fun i _ ↦ ?_
-    exact ((continuous_apply i).comp continuous_subtype_val).mul continuous_const
+    exact ((continuous_apply i).comp continuous_subtypeVal).mul continuous_const
   continuous_invFun := by
     refine Continuous.subtype_mk (continuous_pi fun j ↦ ?_) _
     simp only [charPolyBasisChangeLinearEquiv_symm_apply, Matrix.vecMul, dotProduct]
     refine continuous_finsetSum _ fun i _ ↦ ?_
-    exact ((continuous_apply i).comp continuous_subtype_val).mul continuous_const
+    exact ((continuous_apply i).comp continuous_subtypeVal).mul continuous_const
 
 end BasisChangeSpectrum
 
@@ -906,7 +912,7 @@ theorem charPoly_prod {W ι : Type*} [AddCommGroup W] [Module R W]
     have hend : toEnd R L (V × W) (B i) = (toEnd R L V (B i)).prodMap (toEnd R L W (B i)) :=
       rfl
     rw [hend]
-    exact LinearMap.toMatrix_prodMap c₁ c₂ (toEnd R L V (B i)) (toEnd R L W (B i))
+    exact LinearMap.toMatrix_prodMap c₁ c₂ c₁ c₂ (toEnd R L V (B i)) (toEnd R L W (B i))
   have hmat : genericCharMatrix R L (V × W) B c =
       Matrix.fromBlocks (genericCharMatrix R L V B c₁) 0 0 (genericCharMatrix R L W B c₂) := by
     refine Matrix.ext fun u v ↦ ?_
@@ -933,7 +939,7 @@ theorem charPoly_directSum {α ι : Type*} [Fintype α] [Fintype ι]
     have hconj : e.symm.toLinearMap ∘ₗ toEnd R L (⨁ a, M a) (B i) ∘ₗ e.toLinearMap =
         LinearMap.piMap (fun a ↦ toEnd R L (M a) (B i)) := by
       refine LinearMap.ext fun g ↦ funext fun a ↦ ?_
-      simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         toEnd_apply_apply, LinearMap.coe_piMap, Pi.map_apply, e, LinearEquiv.symm_symm]
       change (⁅B i, (DirectSum.linearEquivFunOnFintype R α M).symm g⁆ : ⨁ b, M b) a = _
       rw [DirectSum.lie_module_bracket_apply]

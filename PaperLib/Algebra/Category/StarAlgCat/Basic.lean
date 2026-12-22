@@ -254,7 +254,7 @@ theorem mono_iff_injective {A B : StarAlgCat.{v} R} (f : A ⟶ B) :
       star_mem' {p} hp := by simpa [map_star] using congrArg star hp }
   let p₁ : of R E ⟶ A := ofHom ((StarAlgHom.fst R A A).comp E.subtype)
   let p₂ : of R E ⟶ A := ofHom ((StarAlgHom.snd R A A).comp E.subtype)
-  have hp : p₁ = p₂ := (cancel_mono f).mp (hom_ext <| StarAlgHom.ext fun z ↦ z.2)
+  have hp : p₁ = p₂ := (cancel_mono f).mp (hom_ext <| StarAlgHom.ext fun z ↦ z.property)
   exact DFunLike.congr_fun (congrArg Hom.hom hp) ⟨(x, y), hxy⟩
 end Forget
 
@@ -303,19 +303,19 @@ instance instSmallSectionsStarSubalgebra : Small.{w} (sectionsStarSubalgebra F) 
             (sectionsStarSubalgebra F).toSubalgebra.val).comp
             (Shrink.algEquiv R (sectionsStarSubalgebra F)).toAlgHom
           map_star' x := by
-            change ((equivShrink (sectionsStarSubalgebra F)).symm (star x)).1 j =
-              star (((equivShrink (sectionsStarSubalgebra F)).symm x).1 j)
+            change ((equivShrink (sectionsStarSubalgebra F)).symm (star x)).val j =
+              star (((equivShrink (sectionsStarSubalgebra F)).symm x).val j)
             rw [Shrink.equivShrink_symm_star]
             rfl }
       naturality _ _ u := hom_ext <| StarAlgHom.ext fun x ↦
-        (((equivShrink (sectionsStarSubalgebra F)).symm x).2 u).symm }
+        (((equivShrink (sectionsStarSubalgebra F)).symm x).property u).symm }
 
 /-- Cone-point formula for `StarAlgCat.limitCone F`. -/
 theorem limitCone_def : (limitCone F).pt = of R (Shrink.{w} (sectionsStarSubalgebra F)) := rfl
 
 /-- Evaluation of the `j`-th projection of `limitCone F` at `x`. -/
 @[simp] theorem limitCone_π_apply (j : J) (x : Shrink.{w} (sectionsStarSubalgebra F)) :
-    dsimp% (limitCone F).π.app j x = ((equivShrink (sectionsStarSubalgebra F)).symm x).1 j := rfl
+    dsimp% (limitCone F).π.app j x = ((equivShrink (sectionsStarSubalgebra F)).symm x).val j := rfl
 
 private def liftToSections (s : Cone F) : s.pt →ₐ[R] sectionsStarSubalgebra F where
   toFun a := ⟨fun j ↦ s.π.app j a, fun {_ _} u ↦ DFunLike.congr_fun (congrArg Hom.hom (s.w u)) a⟩
@@ -337,7 +337,7 @@ def limitConeIsLimit : IsLimit (limitCone F) where
           Subtype.ext <| funext fun j ↦ map_star (s.π.app j).hom a).trans
           (congrArg star (Equiv.symm_apply_apply _ _)).symm }
   fac s j := hom_ext <| StarAlgHom.ext fun a ↦
-    congrArg (fun (u : sectionsStarSubalgebra F) ↦ u.1 j)
+    congrArg (fun (u : sectionsStarSubalgebra F) ↦ u.val j)
       (Equiv.symm_apply_apply (equivShrink (sectionsStarSubalgebra F)) (liftToSections F s a))
   uniq s m hm := hom_ext <| StarAlgHom.ext fun a ↦
     (equivShrink (sectionsStarSubalgebra F)).symm.injective <|
@@ -354,9 +354,10 @@ instance instPreservesLimitForget : PreservesLimit F (forget (StarAlgCat.{w} R))
     Nonempty.some <| (Types.isLimit_iff_bijective_sectionOfCone _).mpr
       ⟨fun _ _ hxy ↦ (equivShrink (sectionsStarSubalgebra F)).symm.injective <|
           Subtype.ext <| funext fun j ↦ congrFun (congrArg Subtype.val hxy) j,
-        fun s ↦ ⟨equivShrink (sectionsStarSubalgebra F) ⟨s.1, s.2⟩, Subtype.ext <| funext fun j ↦
-          congrArg (fun (u : sectionsStarSubalgebra F) ↦ u.1 j)
-            (Equiv.symm_apply_apply (equivShrink (sectionsStarSubalgebra F)) ⟨s.1, s.2⟩)⟩⟩
+        fun s ↦ ⟨equivShrink
+            (sectionsStarSubalgebra F) ⟨s.val, s.property⟩, Subtype.ext <| funext fun j ↦
+          congrArg (fun (u : sectionsStarSubalgebra F) ↦ u.val j)
+            (Equiv.symm_apply_apply (equivShrink (sectionsStarSubalgebra F)) ⟨s.val, s.property⟩)⟩⟩
 
 /-- `forget₂ (StarAlgCat R) (AlgCat R)` preserves the limit of `F`. -/
 instance instPreservesLimitForgetToAlgCat :

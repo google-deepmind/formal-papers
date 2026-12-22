@@ -6,20 +6,22 @@ public import PaperLib.Order.Lattice.ZeroOneCongruence
 /-!
 # Multiplicative $1$-Filters, Congruences, and Quotient Residuated Lattices
 
-This module develops the congruence and quotient theory of residuated lattices: multiplicative
-$1$-filters, normal filters, set-modelled lattice congruences bridged via an explicit order
-isomorphism `ResiduatedLattice.latticeConOrderIso` to Mathlib's `LatticeCon`, two-sided residuated
-lattice congruences, their complete lattice structures under inclusion, the canonical order
-isomorphism $\Theta : \mathrm{NFi}\,\mathbf{A} \simeq_o \mathrm{Con}\,\mathbf{A}$ between normal
-multiplicative $1$-filters and residuated lattice congruences, and quotient residuated lattices
-$A / \theta$ together with their canonical operation-preserving projection. It also re-exports
-`PaperLib.Order.Lattice.ResiduatedLattice` and `PaperLib.Order.Lattice.ZeroOneCongruence`.
+This module develops the congruence and quotient theory of residuated lattices under standard Lean
+axioms: multiplicative $1$-filters, normal filters, set-modelled lattice congruences factored onto
+Mathlib's `LatticeCon` (with order isomorphism `ResiduatedLattice.latticeConOrderIso`), two-sided
+residuated lattice congruences, their complete lattice structures under inclusion, the canonical
+order isomorphism $\Theta : \mathrm{NFi}\,\mathbf{A} \simeq_o \mathrm{Con}\,\mathbf{A}$ between
+normal multiplicative $1$-filters and residuated lattice congruences, and quotient residuated
+lattices $A / \theta$ together with their canonical operation-preserving projection. It also
+re-exports `PaperLib.Order.Lattice.ResiduatedLattice` and
+`PaperLib.Order.Lattice.ZeroOneCongruence`.
 
 ## Main declarations
 
 - `ResiduatedLattice.IsLatticeCongruence`, `ResiduatedLattice.IsLatticeCongruence.toLatticeCon`,
-  `ResiduatedLattice.latticeConOrderIso`: set-of-pairs lattice congruences and the canonical order
-  isomorphism `LatticeCon L ≃o {θ : Set (L × L) // IsLatticeCongruence θ}`.
+  `ResiduatedLattice.latticeConOrderIso`: set-of-pairs lattice congruences factored onto Mathlib's
+  `LatticeCon` and the canonical order isomorphism
+  `LatticeCon L ≃o {θ : Set (L × L) // IsLatticeCongruence θ}`.
 - `ResiduatedLattice.IsMultiplicativeOneFilter`, `ResiduatedLattice.IsNormalRLFilter`,
   `ResiduatedLattice.RLFilter`, `ResiduatedLattice.NormalRLFilter`: multiplicative $1$-filters and
   normal filters of a residuated lattice, equipped with complete lattice structures under inclusion.
@@ -35,25 +37,34 @@ $A / \theta$ together with their canonical operation-preserving projection. It a
   `ResiduatedLattice.QuotientRL.instResiduatedLattice`,
   `ResiduatedLattice.QuotientRL.mkPointedLatticeHom`: quotient residuated lattice modulo a
   two-sided congruence and operation-preserving quotient projection.
+
+## References
+
+- N. Galatos, P. Jipsen, T. Kowalski, and H. Ono, *Residuated Lattices: An Algebraic Glimpse at
+  Substructural Logics*, Studies in Logic and the Foundations of Mathematics, vol. 151, Elsevier,
+  2007 (DOI: `10.1016/s0049-237x(07)x8002-9`).
+- K. K. Blount and C. Tsinakis, "The Structure of Residuated Lattices", *International Journal of
+  Algebra and Computation* (2003), DOI: `10.1142/s0218196703001511`.
+- M. Ward and R. P. Dilworth, "Residuated Lattices", 1938, DOI: `10.1007/978-1-4899-3558-8_32`.
+- G. Grätzer, *Lattice Theory: Foundation*, Springer, 2011 (DOI: `10.1007/978-3-0348-0018-1`).
 -/
 
-@[expose] public section
+public section
 
 section LatticeCongruences
 
 namespace ResiduatedLattice
 
-/-- A subset $\theta \subseteq L \times L$ on a lattice `L` is a lattice congruence if it is an
-equivalence relation compatible with binary joins `⊔` and binary meets `⊓`. -/
+/-- A subset $\theta \subseteq L \times L$ on a lattice `L` is a lattice congruence if it is the
+relation of a Mathlib `LatticeCon L` (equivalently: an equivalence relation compatible with binary
+joins `⊔` and binary meets `⊓`). -/
+@[expose]
 def IsLatticeCongruence {L : Type*} [Lattice L] (θ : Set (L × L)) : Prop :=
-  (∀ x : L, (x, x) ∈ θ) ∧ (∀ ⦃x y : L⦄, (x, y) ∈ θ → (y, x) ∈ θ) ∧
-    (∀ ⦃x y z : L⦄, (x, y) ∈ θ → (y, z) ∈ θ → (x, z) ∈ θ) ∧
-    (∀ ⦃a b c d : L⦄, (a, b) ∈ θ → (c, d) ∈ θ → (a ⊔ c, b ⊔ d) ∈ θ) ∧
-    (∀ ⦃a b c d : L⦄, (a, b) ∈ θ → (c, d) ∈ θ → (a ⊓ c, b ⊓ d) ∈ θ)
+  ∃ c : LatticeCon L, {p : L × L | c p.1 p.2} = θ
 
 variable {L : Type*} [Lattice L]
 
-/-- Definitional unfolding of `ResiduatedLattice.IsLatticeCongruence`. -/
+/-- Axiomatic characterization of `ResiduatedLattice.IsLatticeCongruence`. -/
 @[simp, grind =]
 lemma isLatticeCongruence_iff {θ : Set (L × L)} :
     IsLatticeCongruence θ ↔
@@ -61,32 +72,41 @@ lemma isLatticeCongruence_iff {θ : Set (L × L)} :
         (∀ ⦃x y z : L⦄, (x, y) ∈ θ → (y, z) ∈ θ → (x, z) ∈ θ) ∧
         (∀ ⦃a b c d : L⦄, (a, b) ∈ θ → (c, d) ∈ θ → (a ⊔ c, b ⊔ d) ∈ θ) ∧
         (∀ ⦃a b c d : L⦄, (a, b) ∈ θ → (c, d) ∈ θ → (a ⊓ c, b ⊓ d) ∈ θ) :=
-  Iff.rfl
+  ⟨fun ⟨c, hc⟩ ↦ hc ▸ ⟨c.refl, fun _ _ h ↦ c.symm h, fun _ _ _ h₁ h₂ ↦ c.trans h₁ h₂,
+    fun _ _ _ _ h₁ h₂ ↦ c.sup h₁ h₂, fun _ _ _ _ h₁ h₂ ↦ c.inf h₁ h₂⟩,
+   fun ⟨hrefl, hsymm, htrans, hsup, hinf⟩ ↦
+     ⟨{ r := fun x y ↦ (x, y) ∈ θ, iseqv := ⟨hrefl, fun h ↦ hsymm h, fun h₁ h₂ ↦ htrans h₁ h₂⟩,
+        inf := fun h₁ h₂ ↦ hinf h₁ h₂, sup := fun h₁ h₂ ↦ hsup h₁ h₂ }, rfl⟩⟩
 
 namespace IsLatticeCongruence
 
 variable {θ : Set (L × L)}
 
 /-- Reflexivity of a lattice congruence. -/
-lemma refl (hθ : IsLatticeCongruence θ) (x : L) : (x, x) ∈ θ := hθ.1 x
+lemma refl (hθ : IsLatticeCongruence θ) (x : L) : (x, x) ∈ θ :=
+  let ⟨c, hc⟩ := hθ; hc ▸ c.refl x
 
 /-- Symmetry of a lattice congruence. -/
-lemma symm (hθ : IsLatticeCongruence θ) {x y : L} (h : (x, y) ∈ θ) : (y, x) ∈ θ := hθ.2.1 h
+lemma symm (hθ : IsLatticeCongruence θ) {x y : L} (h : (x, y) ∈ θ) : (y, x) ∈ θ := by
+  rcases hθ with ⟨c, rfl⟩; exact c.symm h
 
 /-- Transitivity of a lattice congruence. -/
 lemma trans (hθ : IsLatticeCongruence θ) {x y z : L} (h₁ : (x, y) ∈ θ) (h₂ : (y, z) ∈ θ) :
-    (x, z) ∈ θ := hθ.2.2.1 h₁ h₂
+    (x, z) ∈ θ := by
+  rcases hθ with ⟨c, rfl⟩; exact c.trans h₁ h₂
 
 /-- Compatibility of a lattice congruence with binary joins. -/
 lemma sup_compat (hθ : IsLatticeCongruence θ) {a b c d : L} (h₁ : (a, b) ∈ θ) (h₂ : (c, d) ∈ θ) :
-    (a ⊔ c, b ⊔ d) ∈ θ := hθ.2.2.2.1 h₁ h₂
+    (a ⊔ c, b ⊔ d) ∈ θ := by
+  rcases hθ with ⟨c', rfl⟩; exact c'.sup h₁ h₂
 
 /-- Compatibility of a lattice congruence with binary meets. -/
 lemma inf_compat (hθ : IsLatticeCongruence θ) {a b c d : L} (h₁ : (a, b) ∈ θ) (h₂ : (c, d) ∈ θ) :
-    (a ⊓ c, b ⊓ d) ∈ θ := hθ.2.2.2.2 h₁ h₂
+    (a ⊓ c, b ⊓ d) ∈ θ := by
+  rcases hθ with ⟨c', rfl⟩; exact c'.inf h₁ h₂
 
 /-- The `Setoid` induced by a lattice congruence `θ : Set (L × L)`. -/
-@[instance_reducible]
+@[instance_reducible, expose]
 def toSetoid (hθ : IsLatticeCongruence θ) : Setoid L where
   r x y := (x, y) ∈ θ
   iseqv := ⟨hθ.refl, fun h ↦ hθ.symm h, fun h₁ h₂ ↦ hθ.trans h₁ h₂⟩
@@ -100,6 +120,7 @@ lemma toSetoid_rel (hθ : IsLatticeCongruence θ) (x y : L) : hθ.toSetoid x y �
 
 /-- Bundle a set-of-pairs lattice congruence `hθ : IsLatticeCongruence θ` as a Mathlib
 `LatticeCon L`. -/
+@[expose]
 def toLatticeCon (hθ : IsLatticeCongruence θ) : LatticeCon L where
   toSetoid := hθ.toSetoid
   inf h₁ h₂ := hθ.inf_compat h₁ h₂
@@ -119,14 +140,14 @@ end IsLatticeCongruence
 /-- Every Mathlib `LatticeCon L` induces a set of pairs satisfying `IsLatticeCongruence`. -/
 lemma _root_.LatticeCon.isLatticeCongruence (c : LatticeCon L) :
     IsLatticeCongruence {p : L × L | c p.1 p.2} :=
-  ⟨fun x ↦ c.refl x, fun _ _ h ↦ c.symm h, fun _ _ _ h₁ h₂ ↦ c.trans h₁ h₂,
-    fun _ _ _ _ h₁ h₂ ↦ c.sup h₁ h₂, fun _ _ _ _ h₁ h₂ ↦ c.inf h₁ h₂⟩
+  ⟨c, rfl⟩
 
 /-- Canonical order isomorphism connecting Mathlib's `LatticeCon L` directly to the subtype
 `{θ : Set (L × L) // IsLatticeCongruence θ}` ordered by set inclusion. -/
+@[expose]
 def latticeConOrderIso : LatticeCon L ≃o {θ : Set (L × L) // IsLatticeCongruence θ} where
   toFun c := ⟨{p : L × L | c p.1 p.2}, c.isLatticeCongruence⟩
-  invFun θ := θ.2.toLatticeCon
+  invFun θ := θ.property.toLatticeCon
   left_inv _ := LatticeCon.ext fun _ _ ↦ Iff.rfl
   right_inv _ := Subtype.ext (Set.ext fun ⟨_, _⟩ ↦ Iff.rfl)
   map_rel_iff' := ⟨fun h x y hxy ↦ @h (x, y) hxy, fun h ⟨_, _⟩ hxy ↦ h hxy⟩
@@ -139,15 +160,16 @@ lemma latticeConOrderIso_def :
 /-- Underlying set of pairs of `ResiduatedLattice.latticeConOrderIso c`. -/
 @[simp, grind =]
 lemma latticeConOrderIso_apply_val (c : LatticeCon L) :
-    (latticeConOrderIso c).1 = {p : L × L | c p.1 p.2} := rfl
+    (latticeConOrderIso c).val = {p : L × L | c p.1 p.2} := rfl
 
 /-- Pointwise evaluation of the inverse of `ResiduatedLattice.latticeConOrderIso`. -/
 @[simp, grind =]
 lemma latticeConOrderIso_symm_apply (θ : {θ : Set (L × L) // IsLatticeCongruence θ}) :
-    latticeConOrderIso.symm θ = θ.2.toLatticeCon := rfl
+    latticeConOrderIso.symm θ = θ.property.toLatticeCon := rfl
 
 /-- The quotient order relation $x \le_\theta y$ induced by `θ : Set (L × L)`, defined by
 `(x ⊔ y, y) ∈ θ`. -/
+@[expose]
 def leModCon (θ : Set (L × L)) (x y : L) : Prop := (x ⊔ y, y) ∈ θ
 
 /-- Definitional expansion of `ResiduatedLattice.leModCon`. -/
@@ -207,6 +229,7 @@ variable {A : Type*} [ResiduatedLattice A]
 /-- A multiplicative $1$-filter on a residuated lattice `A` is a subset `F : Set A` containing `1`,
 upward-closed with respect to `≤`, closed under binary meets `⊓`, and closed under monoidal
 multiplication `*`. -/
+@[expose]
 def IsMultiplicativeOneFilter (F : Set A) : Prop :=
   (1 : A) ∈ F ∧ (∀ ⦃x y : A⦄, x ∈ F → x ≤ y → y ∈ F) ∧
     (∀ ⦃x y : A⦄, x ∈ F → y ∈ F → x ⊓ y ∈ F) ∧ (∀ ⦃x y : A⦄, x ∈ F → y ∈ F → x * y ∈ F)
@@ -221,6 +244,7 @@ lemma isMultiplicativeOneFilter_iff {F : Set A} :
 
 /-- A multiplicative $1$-filter `F` on a residuated lattice `A` is normal if for all `x, y : A`,
 `ldiv x y ∈ F ↔ rdiv y x ∈ F`. -/
+@[expose]
 def IsNormalRLFilter (F : Set A) : Prop :=
   IsMultiplicativeOneFilter F ∧ ∀ x y : A, ldiv x y ∈ F ↔ rdiv y x ∈ F
 
@@ -239,11 +263,13 @@ lemma IsComm.isNormalRLFilter_of_isMultiplicativeOneFilter (hcomm : IsComm A) {F
 variable (A) in
 /-- The type $\mathrm{Fi}\,\mathbf{A}$ of all multiplicative $1$-filters of a residuated lattice
 `A`, ordered by set inclusion. -/
+@[expose]
 def RLFilter : Type _ := {F : Set A // IsMultiplicativeOneFilter F}
 
 variable (A) in
 /-- The type $\mathrm{NFi}\,\mathbf{A}$ of all normal multiplicative $1$-filters of a residuated
 lattice `A`, ordered by set inclusion. -/
+@[expose]
 def NormalRLFilter : Type _ := {F : Set A // IsNormalRLFilter F}
 
 namespace RLFilter
@@ -260,16 +286,19 @@ instance instSetLike : SetLike (RLFilter A) A := ⟨Subtype.val, Subtype.val_inj
 lemma ext {F G : RLFilter A} (h : ∀ x : A, x ∈ F ↔ x ∈ G) : F = G := SetLike.ext h
 
 /-- The monoidal unit `1` belongs to every multiplicative $1$-filter. -/
-lemma one_mem (F : RLFilter A) : (1 : A) ∈ F := F.2.1
+lemma one_mem (F : RLFilter A) : (1 : A) ∈ F := F.property.1
 
 /-- Every multiplicative $1$-filter is upward-closed. -/
-lemma mem_of_le (F : RLFilter A) {x y : A} (hx : x ∈ F) (hxy : x ≤ y) : y ∈ F := F.2.2.1 hx hxy
+lemma mem_of_le (F : RLFilter A) {x y : A} (hx : x ∈ F) (hxy : x ≤ y) : y ∈ F :=
+    F.property.2.1 hx hxy
 
 /-- Every multiplicative $1$-filter is closed under binary meets. -/
-lemma inf_mem (F : RLFilter A) {x y : A} (hx : x ∈ F) (hy : y ∈ F) : x ⊓ y ∈ F := F.2.2.2.1 hx hy
+lemma inf_mem (F : RLFilter A) {x y : A} (hx : x ∈ F) (hy : y ∈ F) : x ⊓ y ∈ F :=
+    F.property.2.2.1 hx hy
 
 /-- Every multiplicative $1$-filter is closed under multiplication. -/
-lemma mul_mem (F : RLFilter A) {x y : A} (hx : x ∈ F) (hy : y ∈ F) : x * y ∈ F := F.2.2.2.2 hx hy
+lemma mul_mem (F : RLFilter A) {x y : A} (hx : x ∈ F) (hy : y ∈ F) : x * y ∈ F :=
+    F.property.2.2.2 hx hy
 
 /-- Any intersection of a family of multiplicative $1$-filters is a multiplicative $1$-filter. -/
 lemma isMultiplicativeOneFilter_sInf_pred (P : RLFilter A → Prop) :
@@ -334,7 +363,8 @@ instance instSetLike : SetLike (NormalRLFilter A) A := ⟨Subtype.val, Subtype.v
 lemma ext {F G : NormalRLFilter A} (h : ∀ x : A, x ∈ F ↔ x ∈ G) : F = G := SetLike.ext h
 
 /-- The underlying `RLFilter` of a normal filter `F`. -/
-def toRLFilter (F : NormalRLFilter A) : RLFilter A := ⟨F.1, F.2.1⟩
+@[expose]
+def toRLFilter (F : NormalRLFilter A) : RLFilter A := ⟨F.val, F.property.1⟩
 
 /-- The underlying carrier set of `F.toRLFilter` coincides with that of `F`. -/
 lemma toRLFilter_def (F : NormalRLFilter A) : (F.toRLFilter : Set A) = (F : Set A) := rfl
@@ -344,7 +374,7 @@ lemma toRLFilter_def (F : NormalRLFilter A) : (F.toRLFilter : Set A) = (F : Set 
 lemma mem_toRLFilter {F : NormalRLFilter A} {x : A} : x ∈ F.toRLFilter ↔ x ∈ F := Iff.rfl
 
 /-- Normality condition for a bundled `NormalRLFilter`: $x \backslash y \in F \iff y / x \in F$. -/
-lemma isNormal (F : NormalRLFilter A) (x y : A) : ldiv x y ∈ F ↔ rdiv y x ∈ F := F.2.2 x y
+lemma isNormal (F : NormalRLFilter A) (x y : A) : ldiv x y ∈ F ↔ rdiv y x ∈ F := F.property.2 x y
 
 /-- Complete lattice structure on `NormalRLFilter A` ordered by set inclusion. -/
 instance instCompleteLattice : CompleteLattice (NormalRLFilter A) where
@@ -416,6 +446,7 @@ end NormalRLFilter
 
 /-- A two-sided congruence of a residuated lattice `A` is a lattice congruence `θ` compatible with
 multiplication `*`, left division `ldiv`, and right division `rdiv` in both arguments. -/
+@[expose]
 def IsRLCongruence (θ : Set (A × A)) : Prop :=
   IsLatticeCongruence θ ∧
     (∀ ⦃x₁ y₁ x₂ y₂ : A⦄, (x₁, y₁) ∈ θ → (x₂, y₂) ∈ θ → (x₁ * x₂, y₁ * y₂) ∈ θ) ∧
@@ -435,6 +466,7 @@ lemma isRLCongruence_iff {θ : Set (A × A)} :
 variable (A) in
 /-- The type $\mathrm{Con}\,\mathbf{A}$ of all two-sided congruences of a residuated lattice `A`,
 ordered by set inclusion. -/
+@[expose]
 def RLCon : Type _ := {θ : Set (A × A) // IsRLCongruence θ}
 
 namespace RLCon
@@ -451,12 +483,13 @@ instance instSetLike : SetLike (RLCon A) (A × A) := ⟨Subtype.val, Subtype.val
 lemma ext {θ₁ θ₂ : RLCon A} (h : ∀ p : A × A, p ∈ θ₁ ↔ p ∈ θ₂) : θ₁ = θ₂ := SetLike.ext h
 
 /-- Every bundled `RLCon A` satisfies `ResiduatedLattice.IsRLCongruence`. -/
-lemma isRLCongruence (θ : RLCon A) : IsRLCongruence (θ : Set (A × A)) := θ.2
+lemma isRLCongruence (θ : RLCon A) : IsRLCongruence (θ : Set (A × A)) := θ.property
 
 /-- Every bundled `RLCon A` satisfies `ResiduatedLattice.IsLatticeCongruence`. -/
-lemma isLatticeCongruence (θ : RLCon A) : IsLatticeCongruence (θ : Set (A × A)) := θ.2.1
+lemma isLatticeCongruence (θ : RLCon A) : IsLatticeCongruence (θ : Set (A × A)) := θ.property.1
 
 /-- Underlying Mathlib `LatticeCon A` of a residuated lattice congruence `θ : RLCon A`. -/
+@[expose]
 def toLatticeCon (θ : RLCon A) : LatticeCon A := θ.isLatticeCongruence.toLatticeCon
 
 /-- Definitional expansion of the relation of `RLCon.toLatticeCon`. -/
@@ -470,11 +503,10 @@ lemma toLatticeCon_apply (θ : RLCon A) (x y : A) : θ.toLatticeCon x y ↔ (x, 
 congruence. -/
 lemma isRLCongruence_sInf_pred (P : RLCon A → Prop) :
     IsRLCongruence {p : A × A | ∀ θ : RLCon A, P θ → p ∈ θ} :=
-  ⟨⟨fun x θ _ ↦ θ.isLatticeCongruence.refl x,
-    fun _ _ h θ hP ↦ θ.isLatticeCongruence.symm (h θ hP),
-    fun _ _ _ h₁ h₂ θ hP ↦ θ.isLatticeCongruence.trans (h₁ θ hP) (h₂ θ hP),
-    fun _ _ _ _ h₁ h₂ θ hP ↦ θ.isLatticeCongruence.sup_compat (h₁ θ hP) (h₂ θ hP),
-    fun _ _ _ _ h₁ h₂ θ hP ↦ θ.isLatticeCongruence.inf_compat (h₁ θ hP) (h₂ θ hP)⟩,
+  ⟨⟨sInf {c : LatticeCon A | ∃ θ : RLCon A, P θ ∧ c = θ.toLatticeCon},
+    Set.ext fun ⟨_, _⟩ ↦ by
+      simp only [Set.mem_ofPred_eq, LatticeCon.sInf_rel]
+      exact ⟨fun h θ hP ↦ h _ ⟨θ, hP, rfl⟩, fun h _ ⟨θ, hP, hc⟩ ↦ hc ▸ h θ hP⟩⟩,
    fun _ _ _ _ h₁ h₂ θ hP ↦ θ.isRLCongruence.2.1 (h₁ θ hP) (h₂ θ hP),
    fun _ _ _ _ h₁ h₂ θ hP ↦ θ.isRLCongruence.2.2.1 (h₁ θ hP) (h₂ θ hP),
    fun _ _ _ _ h₁ h₂ θ hP ↦ θ.isRLCongruence.2.2.2 (h₁ θ hP) (h₂ θ hP)⟩
@@ -506,8 +538,7 @@ instance instCompleteLattice : CompleteLattice (RLCon A) where
     isRLCongruence_sInf_pred fun (φ : RLCon A) ↦
       ∀ θ ∈ 𝒮, (θ : Set (A × A)) ⊆ (φ : Set (A × A))⟩
   isLUB_sSup _ := ⟨fun _ hθ _ hp _ hφ ↦ hφ _ hθ hp, fun ψ hψ _ hp ↦ hp ψ hψ⟩
-  top := ⟨Set.univ, ⟨⟨fun _ ↦ trivial, fun _ _ _ ↦ trivial, fun _ _ _ _ _ ↦ trivial,
-    fun _ _ _ _ _ _ ↦ trivial, fun _ _ _ _ _ _ ↦ trivial⟩,
+  top := ⟨Set.univ, ⟨⟨⊤, Set.ext fun ⟨_, _⟩ ↦ by simp [LatticeCon.top_apply]⟩,
     fun _ _ _ _ _ _ ↦ trivial, fun _ _ _ _ _ _ ↦ trivial, fun _ _ _ _ _ _ ↦ trivial⟩⟩
   le_top _ _ _ := trivial
   bot := ⟨{p : A × A | ∀ θ : RLCon A, True → p ∈ θ},
@@ -539,6 +570,7 @@ variable {A : Type*} [ResiduatedLattice A]
 
 /-- The left filter relation $\mathrm{L}\Theta(F) = \{(x, y) \in A \times A \mid x \backslash y \in
 F \wedge y \backslash x \in F\}$ associated to a subset `F : Set A`. -/
+@[expose]
 def lThetaRel (F : Set A) : Set (A × A) := {p : A × A | ldiv p.1 p.2 ∈ F ∧ ldiv p.2 p.1 ∈ F}
 
 /-- Definitional expansion of `ResiduatedLattice.lThetaRel`. -/
@@ -552,6 +584,7 @@ lemma mem_lThetaRel {F : Set A} {x y : A} :
 
 /-- The right filter relation $\mathrm{R}\Theta(F) = \{(x, y) \in A \times A \mid x / y \in F
 \wedge y / x \in F\}$ associated to a subset `F : Set A`. -/
+@[expose]
 def rThetaRel (F : Set A) : Set (A × A) := {p : A × A | rdiv p.1 p.2 ∈ F ∧ rdiv p.2 p.1 ∈ F}
 
 /-- Definitional expansion of `ResiduatedLattice.rThetaRel`. -/
@@ -585,7 +618,7 @@ lemma leModCon_rThetaRel_iff (F : RLFilter A) (x y : A) :
 $\mathrm{L}\Theta(F) = \mathrm{R}\Theta(F)$. -/
 theorem isNormalRLFilter_iff_lThetaRel_eq_rThetaRel (F : RLFilter A) :
     IsNormalRLFilter (F : Set A) ↔ lThetaRel (F : Set A) = rThetaRel (F : Set A) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ⟨F.2, fun x y ↦ ?_⟩⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ ⟨F.property, fun x y ↦ ?_⟩⟩
   · ext ⟨x, y⟩
     simp only [mem_lThetaRel, mem_rThetaRel, SetLike.mem_coe]
     rw [show (ldiv x y ∈ F ↔ rdiv y x ∈ F) from h.2 x y,
@@ -596,25 +629,28 @@ theorem isNormalRLFilter_iff_lThetaRel_eq_rThetaRel (F : RLFilter A) :
 /-- The two-sided congruence $\Theta(F) = \mathrm{L}\Theta(F) = \mathrm{R}\Theta(F) \in
 \mathrm{Con}\,\mathbf{A}$ associated to a normal multiplicative $1$-filter
 $F \in \mathrm{NFi}\,\mathbf{A}$. -/
+@[expose]
 def cTheta (F : NormalRLFilter A) : RLCon A := ⟨lThetaRel (F : Set A), by
   let G := F.toRLFilter
   have hnorm : ∀ u v : A, ldiv u v ∈ F ↔ rdiv v u ∈ F := F.isNormal
-  have hlat : IsLatticeCongruence (lThetaRel (F : Set A)) := by
-    have hm : ∀ {x x' y y' : A}, ldiv x x' ∈ F → ldiv y y' ∈ F →
-        ldiv (x ⊔ y) (x' ⊔ y') ∈ F ∧ ldiv (x ⊓ y) (x' ⊓ y') ∈ F := fun hx hy ↦
-      ⟨by rw [sup_ldiv]
-          exact G.inf_mem (G.mem_of_le hx (ldiv_mono_right _ le_sup_left))
-            (G.mem_of_le hy (ldiv_mono_right _ le_sup_right)),
-       by rw [ldiv_inf]
-          exact G.inf_mem (G.mem_of_le hx (ldiv_anti_left inf_le_left _))
-            (G.mem_of_le hy (ldiv_anti_left inf_le_right _))⟩
-    refine ⟨fun x ↦ ⟨G.mem_of_le G.one_mem (one_le_ldiv_self x),
-      G.mem_of_le G.one_mem (one_le_ldiv_self x)⟩,
-      fun _ _ h ↦ ⟨h.2, h.1⟩,
-      fun x y z h₁ h₂ ↦ ⟨G.mem_of_le (G.mul_mem h₁.1 h₂.1) (ldiv_mul_ldiv_le x y z),
-        G.mem_of_le (G.mul_mem h₂.2 h₁.2) (ldiv_mul_ldiv_le z y x)⟩,
-      fun _ _ _ _ h₁ h₂ ↦ ⟨(hm h₁.1 h₂.1).1, (hm h₁.2 h₂.2).1⟩,
-      fun _ _ _ _ h₁ h₂ ↦ ⟨(hm h₁.1 h₂.1).2, (hm h₁.2 h₂.2).2⟩⟩
+  have hm : ∀ {x x' y y' : A}, ldiv x x' ∈ F → ldiv y y' ∈ F →
+      ldiv (x ⊔ y) (x' ⊔ y') ∈ F ∧ ldiv (x ⊓ y) (x' ⊓ y') ∈ F := fun hx hy ↦
+    ⟨by rw [sup_ldiv]
+        exact G.inf_mem (G.mem_of_le hx (ldiv_mono_right _ le_sup_left))
+          (G.mem_of_le hy (ldiv_mono_right _ le_sup_right)),
+     by rw [ldiv_inf]
+        exact G.inf_mem (G.mem_of_le hx (ldiv_anti_left inf_le_left _))
+          (G.mem_of_le hy (ldiv_anti_left inf_le_right _))⟩
+  let lc : LatticeCon A :=
+    { r := fun x y ↦ (x, y) ∈ lThetaRel (F : Set A)
+      iseqv := ⟨fun x ↦ ⟨G.mem_of_le G.one_mem (one_le_ldiv_self x),
+        G.mem_of_le G.one_mem (one_le_ldiv_self x)⟩,
+        fun h ↦ ⟨h.2, h.1⟩,
+        fun h₁ h₂ ↦ ⟨G.mem_of_le (G.mul_mem h₁.1 h₂.1) (ldiv_mul_ldiv_le _ _ _),
+          G.mem_of_le (G.mul_mem h₂.2 h₁.2) (ldiv_mul_ldiv_le _ _ _)⟩⟩
+      inf := fun h₁ h₂ ↦ ⟨(hm h₁.1 h₂.1).2, (hm h₁.2 h₂.2).2⟩
+      sup := fun h₁ h₂ ↦ ⟨(hm h₁.1 h₂.1).1, (hm h₁.2 h₂.2).1⟩ }
+  have hlat : IsLatticeCongruence (lThetaRel (F : Set A)) := ⟨lc, rfl⟩
   have hmul : ∀ {x₁ y₁ x₂ y₂ : A}, ldiv x₁ y₁ ∈ F → ldiv x₂ y₂ ∈ F →
       ldiv (x₁ * x₂) (y₁ * y₂) ∈ F := fun {x₁ y₁ x₂ y₂} h₁ h₂ ↦ by
     have hl : ldiv (y₁ * x₂) (y₁ * y₂) ∈ F := G.mem_of_le h₂ (le_ldiv_iff.mpr
@@ -688,6 +724,7 @@ lemma RLCon.ldiv_mem_upOne_iff (θ : RLCon A) (x y : A) :
 
 /-- Bundled normal filter $\uparrow_\theta 1 \in \mathrm{NFi}\,\mathbf{A}$ associated to a
 two-sided congruence $\theta \in \mathrm{Con}\,\mathbf{A}$. -/
+@[expose]
 def upOneOfRLCon (θ : RLCon A) : NormalRLFilter A where
   val := {a : A | leModCon (θ : Set (A × A)) 1 a}
   property := by
@@ -736,6 +773,7 @@ theorem cTheta_upOneOfRLCon (θ : RLCon A) : cTheta (upOneOfRLCon θ) = θ := by
 
 /-- Order isomorphism $\Theta : \mathrm{NFi}\,\mathbf{A} \simeq_o \mathrm{Con}\,\mathbf{A}$ with
 inverse $\theta \mapsto \uparrow_\theta 1$. -/
+@[expose]
 def cThetaOrderIso : NormalRLFilter A ≃o RLCon A where
   toFun := cTheta
   invFun := upOneOfRLCon
@@ -768,6 +806,7 @@ variable {A : Type*} [ResiduatedLattice A]
 
 /-- The quotient residuated lattice $A / \theta$ modulo a two-sided congruence
 $\theta \in \mathrm{Con}\,\mathbf{A}$. -/
+@[expose]
 def QuotientRL (θ : RLCon A) : Type _ := Quotient θ.isLatticeCongruence.toSetoid
 
 namespace QuotientRL
@@ -778,6 +817,7 @@ variable (θ : RLCon A)
 lemma quotientRL_def : QuotientRL θ = Quotient θ.isLatticeCongruence.toSetoid := rfl
 
 /-- Canonical quotient projection $x \mapsto [x]_\theta$ from `A` onto `QuotientRL θ`. -/
+@[expose]
 def mk (x : A) : QuotientRL θ := Quotient.mk θ.isLatticeCongruence.toSetoid x
 
 /-- Definitional expansion of `QuotientRL.mk`. -/
@@ -788,6 +828,7 @@ lemma mk_def (x : A) : mk θ x = Quotient.mk θ.isLatticeCongruence.toSetoid x :
 lemma mk_eq_mk_iff {x y : A} : mk θ x = mk θ y ↔ (x, y) ∈ θ := Quotient.eq
 
 /-- Quotient order relation on `QuotientRL θ`. -/
+@[expose]
 def quotLE (u v : QuotientRL θ) : Prop :=
   Quotient.lift₂ (fun x y ↦ leModCon (θ : Set (A × A)) x y)
     (fun _ _ _ _ hx hy ↦ propext
@@ -885,6 +926,7 @@ theorem mk_ldiv (x y : A) : mk θ (ldiv x y) = ldiv (mk θ x) (mk θ y) := rfl
 theorem mk_rdiv (x y : A) : mk θ (rdiv x y) = rdiv (mk θ x) (mk θ y) := rfl
 
 /-- The quotient projection `QuotientRL.mk θ` bundled as a `PointedLatticeHom`. -/
+@[expose]
 def mkPointedLatticeHom : PointedLatticeHom A (QuotientRL θ) :=
   PointedLatticeHom.mk (mk θ) ⟨mk_sup θ, mk_inf θ, mk_one θ⟩
 
@@ -907,6 +949,7 @@ namespace ResiduatedLattice
 
 /-- The non-negative cone $\{x \in \mathrm{IntRL} \mid 0 \le x\}$ of `IntRL`, forming a proper
 normal multiplicative $1$-filter. -/
+@[expose]
 def nonnegSetIntRL : Set IntRL := {x : IntRL | 0 ≤ x.val}
 
 /-- Definitional expansion of `ResiduatedLattice.nonnegSetIntRL`. -/

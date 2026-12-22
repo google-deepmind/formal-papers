@@ -800,12 +800,12 @@ theorem tendstoInDistribution_of_dist_tendsto_zero
     rcases eq_zero_or_pos L with rfl | hL
     · obtain ⟨c, hc⟩ : ∃ c : ℝ, ∀ x, F x = c :=
         ⟨F x₀, fun x ↦ dist_le_zero.mp (by simpa using hF_lip.dist_le_mul x x₀)⟩
-      simp_rw [ProbabilityMeasure.coe_mk, funext hc, integral_const, probReal_univ, one_smul]
+      simp_rw [Measure.coe_toProbabilityMeasure, funext hc, integral_const, probReal_univ, one_smul]
       exact tendsto_const_nhds
     · have hL_pos : 0 < (L : ℝ) := NNReal.coe_pos.mpr hL
       have hUZ_int : Tendsto (fun i ↦ ∫ x, F x ∂((μ i).map (Un i))) l
           (𝓝 (∫ x, F x ∂(μ'.map U))) := by
-        simpa only [ProbabilityMeasure.coe_mk] using
+        simpa only [Measure.coe_toProbabilityMeasure] using
           (tendsto_iff_forall_lipschitz_integral_tendsto.mp hU.tendsto) F ⟨M, hF_bdd⟩ ⟨L, hF_lip⟩
       rw [Metric.tendsto_nhds]
       intro ε hε
@@ -867,7 +867,7 @@ theorem tendstoInDistribution_of_dist_tendsto_zero
           |∫ x, F x ∂((μ i).map (Un i)) - ∫ x, F x ∂(μ'.map U)|) l (𝓝 0) := by
         simpa using (hdist_real.const_mul M).add (tendsto_iff_norm_sub_tendsto_zero.mp hUZ_int)
       filter_upwards [h_rem.eventually (gt_mem_nhds (half_pos hε))] with i hi
-      simp only [ProbabilityMeasure.coe_mk, Real.dist_eq]
+      simp only [Real.dist_eq, Measure.coe_toProbabilityMeasure]
       linarith [h_le i]
 
 /-- Helper: countable-product tightness from coordinatewise tightness on Hausdorff spaces. -/
@@ -1112,7 +1112,7 @@ theorem tendstoInDistribution_prodMk_of_integral_indicator_eq
       |g x| = |fc c x| * |p c x| := abs_mul _ _
       _ ≤ ‖fc c‖ * max Cp 0 := mul_le_mul h1 h2 (abs_nonneg _) (norm_nonneg _)
   have hg_dist : TendstoInDistribution (fun n ↦ g ∘ Xn n) atTop (g ∘ X) μ μ' :=
-    hX.comp_of_ae_continuousAt hg_meas hg_cont
+    hX.comp_of_ae_continuousAt (fun _ ↦ hg_meas.aemeasurable) hg_cont
   let clampMap : C(ℝ, ℝ) :=
     ⟨fun t ↦ max (-M) (min M t), continuous_const.max (continuous_const.min continuous_id)⟩
   let clamp : ℝ →ᵇ ℝ := BoundedContinuousFunction.mkOfBound clampMap (2 * M) fun s t ↦ by

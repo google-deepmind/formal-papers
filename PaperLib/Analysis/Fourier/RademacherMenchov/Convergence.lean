@@ -39,6 +39,11 @@ summable over `j : ℕ`, giving `μ`-almost-everywhere convergence of the partia
   `MeasureTheory.rademacherMenchov_ae_tendsto_of_summable_nat_mul_sq_of_memLp`,
   `MeasureTheory.rademacherMenchov_ae_tendsto_of_hasSum_Lp_of_summable_nat_mul_sq`:
   linear-weight corollaries under `Summable (fun k : ℕ ↦ (k : ℝ) * ‖c k‖ ^ 2)`.
+
+## References
+
+* Matthieu Dolbeault, David Krieg, Mario Ullrich, *A sharp upper bound for sampling numbers in
+  $L_{2}$*, arXiv:2204.12621 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

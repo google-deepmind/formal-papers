@@ -21,10 +21,9 @@ noncommutative Chinese Remainder Theorem, and the theory of maximal two-sided id
 
 * `TwoSidedIdeal.sup_inf_assoc_of_le`, `TwoSidedIdeal.instIsModularLattice`: Dedekind modularity
   of the lattice of two-sided ideals of a possibly non-unital, possibly non-associative ring.
-* `TwoSidedIdeal.coe_map_of_surjective`, `TwoSidedIdeal.map_comap_of_surjective`,
-  `TwoSidedIdeal.comap_map_of_surjective`, `TwoSidedIdeal.correspondenceOrderIsoOfSurjective`,
-  `TwoSidedIdeal.quotientOrderIsoIci`: surjective pushforward–pullback identities and lattice
-  correspondence theorems for two-sided ideals.
+* `TwoSidedIdeal.map_comap_of_surjective`, `TwoSidedIdeal.comap_map_of_surjective`,
+  `TwoSidedIdeal.correspondenceOrderIsoOfSurjective`: surjective pushforward–pullback identities
+  and lattice correspondence theorems for two-sided ideals.
 * `TwoSidedIdeal.quotientKerEquivRange`, `TwoSidedIdeal.quotientKerEquivOfSurjective`: the First
   Isomorphism Theorem for non-unital ring homomorphisms.
 * `TwoSidedIdeal.toNonUnitalSubring`, `TwoSidedIdeal.supNonUnitalSubring`,
@@ -42,6 +41,11 @@ noncommutative Chinese Remainder Theorem, and the theory of maximal two-sided id
   `TwoSidedIdeal.matrix_isMaximal_iff`, `TwoSidedIdeal.isMaximal_iff_asIdeal_isMaximal`: maximal
   two-sided ideals, compactness of `⊤` and coatomicity, simple quotients, Krull existence, Morita
   matrix invariance, commutative bridge to `Ideal.IsMaximal`, and nontrivial witnesses.
+
+## References
+
+* Simion Breaz, Cristian Rafiliu, *Decompositions of matrices by using commutators*,
+  arXiv:2209.03195 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,51 +117,17 @@ theorem comap_top : (⊤ : TwoSidedIdeal B).comap f = ⊤ := by
 theorem comap_inf (I J : TwoSidedIdeal B) : (I ⊓ J).comap f = I.comap f ⊓ J.comap f := by
   ext x; simp [mem_comap, mem_inf]
 
-private def imageTwoSidedIdeal (hf : Function.Surjective f) (I : TwoSidedIdeal A) :
-    TwoSidedIdeal B :=
-  mk' (f '' I) ⟨0, I.zero_mem, map_zero f⟩
-    (fun ⟨x, hx, hx'⟩ ⟨y, hy, hy'⟩ ↦
-      ⟨x + y, I.add_mem hx hy, by rw [map_add, hx', hy']⟩)
-    (fun ⟨x, hx, hx'⟩ ↦ ⟨-x, I.neg_mem hx, by rw [map_neg, hx']⟩)
-    (fun {b _} ⟨y, hy, hy'⟩ ↦
-      let ⟨a, ha⟩ := hf b; ⟨a * y, I.mul_mem_left a y hy, by rw [map_mul, ha, hy']⟩)
-    (fun {_ b} ⟨x, hx, hx'⟩ ↦
-      let ⟨a, ha⟩ := hf b; ⟨x * a, I.mul_mem_right x a hx, by rw [map_mul, ha, hx']⟩)
-
-private lemma mem_imageTwoSidedIdeal (hf : Function.Surjective f) (I : TwoSidedIdeal A) (y : B) :
-    y ∈ imageTwoSidedIdeal f hf I ↔ y ∈ f '' I := by
-  dsimp only [imageTwoSidedIdeal]
-  exact mem_mk' (f '' I) _ _ _ _ _ y
-
-private lemma map_eq_imageTwoSidedIdeal (hf : Function.Surjective f) (I : TwoSidedIdeal A) :
-    I.map f = imageTwoSidedIdeal f hf I := by
-  refine le_antisymm (span_le.mpr fun y hy ↦ ?_) (fun y hy ↦ subset_span ?_)
-  · exact (mem_imageTwoSidedIdeal f hf I y).mpr hy
-  · exact (mem_imageTwoSidedIdeal f hf I y).mp hy
-
-/-- Under a surjective non-unital ring homomorphism `f`, the pushforward two-sided ideal `I.map f`
-has underlying set equal to the set-theoretic image `f '' I`. -/
-theorem coe_map_of_surjective (hf : Function.Surjective f) (I : TwoSidedIdeal A) :
-    ((I.map f : TwoSidedIdeal B) : Set B) = f '' I := by
-  ext y; rw [map_eq_imageTwoSidedIdeal f hf I, SetLike.mem_coe, mem_imageTwoSidedIdeal]
-
-/-- Membership in `I.map f` when `f` is surjective reduces to membership in the image `f '' I`. -/
-theorem mem_map_iff_of_surjective (hf : Function.Surjective f) {I : TwoSidedIdeal A} {y : B} :
-    y ∈ I.map f ↔ ∃ x ∈ I, f x = y := by
-  rw [← SetLike.mem_coe, coe_map_of_surjective f hf I, Set.mem_image]
-  rfl
-
 /-- Pushforward of `⊤` along a surjective non-unital ring homomorphism is `⊤`. -/
 theorem map_top_of_surjective (hf : Function.Surjective f) :
     (⊤ : TwoSidedIdeal A).map f = ⊤ := by
-  ext y; rw [mem_map_iff_of_surjective f hf]
+  ext y; rw [mem_map_iff_of_surjective hf]
   simpa using hf y
 
 /-- Pushing forward the pullback of a two-sided ideal along a surjective non-unital ring
 homomorphism recovers the ideal. -/
 theorem map_comap_of_surjective (hf : Function.Surjective f) (L : TwoSidedIdeal B) :
     (L.comap f).map f = L := by
-  ext y; rw [mem_map_iff_of_surjective f hf]
+  ext y; rw [mem_map_iff_of_surjective hf]
   refine ⟨?_, fun hy ↦ ?_⟩
   · rintro ⟨x, hx, rfl⟩
     exact (mem_comap f).mp hx
@@ -169,7 +139,7 @@ theorem map_comap_of_surjective (hf : Function.Surjective f) (L : TwoSidedIdeal 
 theorem comap_map_of_surjective (hf : Function.Surjective f) (I : TwoSidedIdeal A) :
     (I.map f).comap f = I ⊔ ker f := by
   ext x
-  rw [mem_comap, mem_map_iff_of_surjective f hf, mem_sup]
+  rw [mem_comap, mem_map_iff_of_surjective hf, mem_sup]
   refine ⟨?_, ?_⟩
   · rintro ⟨y, hy, hyx⟩
     refine ⟨y, hy, x - y, (mem_ker f).mpr ?_, add_sub_cancel y x⟩
@@ -194,22 +164,23 @@ theorem comap_map_eq_self_iff (hf : Function.Surjective f) {I : TwoSidedIdeal A}
 `ker f` and two-sided ideals of `B`, for a surjective non-unital ring homomorphism `f : A → B`. -/
 def correspondenceOrderIsoOfSurjective (hf : Function.Surjective f) :
     {I : TwoSidedIdeal A // ker f ≤ I} ≃o TwoSidedIdeal B where
-  toFun I := I.1.map f
+  toFun I := I.val.map f
   invFun L := ⟨L.comap f, by
     rw [← comap_bot_eq_ker f]
     exact comap_le_comap f bot_le⟩
-  left_inv I := Subtype.ext (comap_map_eq_self_of_ker_le f hf I.2)
+  left_inv I := Subtype.ext (comap_map_eq_self_of_ker_le f hf I.property)
   right_inv L := map_comap_of_surjective f hf L
   map_rel_iff' {I J} := by
-    refine ⟨fun (h : I.1.map f ≤ J.1.map f) ↦ ?_, fun h ↦ map_mono f h⟩
+    refine ⟨fun (h : I.val.map f ≤ J.val.map f) ↦ ?_, fun h ↦ map_mono f h⟩
     have h' := comap_le_comap f h
-    rwa [comap_map_eq_self_of_ker_le f hf I.2, comap_map_eq_self_of_ker_le f hf J.2] at h'
+    rwa [comap_map_eq_self_of_ker_le f hf I.property, comap_map_eq_self_of_ker_le f hf J.property]
+        at h'
 
 /-- Evaluating `correspondenceOrderIsoOfSurjective f hf` at `I` pushes `I` forward along `f`. -/
 @[simp, grind =]
 theorem correspondenceOrderIsoOfSurjective_apply (hf : Function.Surjective f)
     (I : {I : TwoSidedIdeal A // ker f ≤ I}) :
-    correspondenceOrderIsoOfSurjective f hf I = I.1.map f := by rfl
+    correspondenceOrderIsoOfSurjective f hf I = I.val.map f := by rfl
 
 /-- Evaluating `(correspondenceOrderIsoOfSurjective f hf).symm` at `L` pulls `L` back along `f`. -/
 @[simp, grind =]
@@ -218,53 +189,6 @@ theorem coe_correspondenceOrderIsoOfSurjective_symm_apply (hf : Function.Surject
     ((correspondenceOrderIsoOfSurjective f hf).symm L : TwoSidedIdeal A) = L.comap f := by rfl
 
 end MapComap
-
-section QuotientCorrespondence
-
-variable {A : Type*} [NonUnitalRing A]
-
-/-- Pullback along `TwoSidedIdeal.Quotient.mk I` defines an order isomorphism between the lattice
-of two-sided ideals of `A ⧸ I` and the upper interval `Set.Ici I` of two-sided ideals of `A`
-containing `I`. -/
-def quotientOrderIsoIci (I : TwoSidedIdeal A) : TwoSidedIdeal (A ⧸ I) ≃o Set.Ici I where
-  toFun L := ⟨L.comap (Quotient.mk I), fun x hx ↦
-    (mem_comap (Quotient.mk I)).mpr ((Quotient.eq_zero_iff_mem.mpr hx).symm ▸ L.zero_mem)⟩
-  invFun J := J.1.map (Quotient.mk I)
-  left_inv L := map_comap_of_surjective (Quotient.mk I) (Quotient.mk_surjective I) L
-  right_inv J := Subtype.ext <|
-    comap_map_eq_self_of_ker_le (Quotient.mk I) (Quotient.mk_surjective I)
-      ((Quotient.ker_mk I).trans_le J.2)
-  map_rel_iff' {L₁ L₂} := by
-    refine ⟨fun (h : L₁.comap (Quotient.mk I) ≤ L₂.comap (Quotient.mk I)) ↦ ?_,
-      fun h ↦ comap_le_comap (Quotient.mk I) h⟩
-    rw [← map_comap_of_surjective (Quotient.mk I) (Quotient.mk_surjective I) L₁,
-      ← map_comap_of_surjective (Quotient.mk I) (Quotient.mk_surjective I) L₂]
-    exact map_mono (Quotient.mk I) h
-
-/-- Evaluating `quotientOrderIsoIci I` at `L` pulls `L` back along `Quotient.mk I`. -/
-@[simp, grind =]
-theorem coe_quotientOrderIsoIci_apply (I : TwoSidedIdeal A) (L : TwoSidedIdeal (A ⧸ I)) :
-    (quotientOrderIsoIci I L : TwoSidedIdeal A) = L.comap (Quotient.mk I) := by rfl
-
-/-- Evaluating `(quotientOrderIsoIci I).symm` at `J` pushes `J` forward along `Quotient.mk I`. -/
-@[simp, grind =]
-theorem quotientOrderIsoIci_symm_apply (I : TwoSidedIdeal A) (J : Set.Ici I) :
-    (quotientOrderIsoIci I).symm J = J.1.map (Quotient.mk I) := by rfl
-
-/-- The quotient `A ⧸ I` is a subsingleton if and only if `I = ⊤`. -/
-theorem subsingleton_quotient_iff {I : TwoSidedIdeal A} :
-    Subsingleton (A ⧸ I) ↔ I = ⊤ := by
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · rw [eq_top_iff]; intro x _; exact Quotient.eq_zero_iff_mem.mp (Subsingleton.elim _ _)
-  · rintro rfl
-    exact ⟨Quotient.forall.mpr fun x ↦ Quotient.forall.mpr fun y ↦ Quotient.eq.mpr (mem_top A)⟩
-
-/-- The quotient `A ⧸ I` is nontrivial if and only if `I ≠ ⊤`. -/
-theorem nontrivial_quotient_iff {I : TwoSidedIdeal A} :
-    Nontrivial (A ⧸ I) ↔ I ≠ ⊤ := by
-  rw [← not_subsingleton_iff_nontrivial, subsingleton_quotient_iff]
-
-end QuotientCorrespondence
 
 /-! ### 3. First, Second, and Third Isomorphism Theorems -/
 
@@ -496,7 +420,7 @@ private def subringQuotientCongr {S T : NonUnitalSubring A} (h : S = T) (J : Two
 private lemma subringQuotientCongr_mk {S T : NonUnitalSubring A} (h : S = T)
     (J : TwoSidedIdeal A) (s : S) :
     subringQuotientCongr h J (Quotient.mk (J.comap (NonUnitalSubringClass.subtype S)) s) =
-      Quotient.mk (J.comap (NonUnitalSubringClass.subtype T)) ⟨s.1, h ▸ s.2⟩ := by
+      Quotient.mk (J.comap (NonUnitalSubringClass.subtype T)) ⟨s.val, h ▸ s.property⟩ := by
   subst h
   rfl
 
@@ -516,7 +440,8 @@ theorem quotientInfEquivSupQuotient_mk (I J : TwoSidedIdeal A) (x : I.toNonUnita
     quotientInfEquivSupQuotient I J
       (Quotient.mk (J.comap (NonUnitalSubringClass.subtype I.toNonUnitalSubring)) x) =
       Quotient.mk (J.comap (NonUnitalSubringClass.subtype (I ⊔ J).toNonUnitalSubring))
-        ⟨x.1, mem_toNonUnitalSubring.mpr (mem_sup_left (mem_toNonUnitalSubring.mp x.2))⟩ := by
+        ⟨x.val, mem_toNonUnitalSubring.mpr (mem_sup_left
+            (mem_toNonUnitalSubring.mp x.property))⟩ := by
   rw [quotientInfEquivSupQuotient, RingEquiv.trans_apply, quotientComapEquivSupQuotient_mk,
     subringQuotientCongr_mk]
   rfl
@@ -535,7 +460,7 @@ def quotientQuotientEquivQuotient {I J : TwoSidedIdeal A} (h : I ≤ J) :
     (A ⧸ I) ⧸ (J.map (Quotient.mk I)) ≃+* A ⧸ J :=
   RingEquiv.ofNonUnitalRingHom
     (Quotient.lift (J.map (Quotient.mk I)) (Quotient.factor h) fun z hz ↦ by
-      rw [mem_map_iff_of_surjective (Quotient.mk I) (Quotient.mk_surjective I)] at hz
+      rw [mem_map_iff_of_surjective (Quotient.mk_surjective I)] at hz
       rcases hz with ⟨a, ha, rfl⟩
       rw [Quotient.factor_mk, Quotient.eq_zero_iff_mem]
       exact ha)
@@ -868,9 +793,10 @@ theorem isMaximal_iff_isSimpleRing_quotient {M : TwoSidedIdeal A} :
     M.IsMaximal ↔ IsSimpleRing (A ⧸ M) := by
   rw [isMaximal_def]
   refine ⟨fun hM ↦ ?_, fun hS ↦ ?_⟩
-  · have : Nontrivial (A ⧸ M) := nontrivial_quotient_iff.mpr hM.1
+  · have : Nontrivial (A ⧸ M) := Quotient.nontrivial_iff.mpr hM.1
     refine IsSimpleRing.of_eq_bot_or_eq_top fun L ↦ ?_
-    rcases eq_or_lt_of_le (show M ≤ L.comap (Quotient.mk M) from (quotientOrderIsoIci M L).2) with
+    rcases eq_or_lt_of_le (show M ≤ L.comap (Quotient.mk M) from
+        Quotient.comapMkRelIso_apply M L ▸ (Quotient.comapMkRelIso M L).property) with
       hEq | hLt
     · left
       rw [← map_comap_of_surjective (Quotient.mk M) (Quotient.mk_surjective M) L, ← hEq,
@@ -880,7 +806,7 @@ theorem isMaximal_iff_isSimpleRing_quotient {M : TwoSidedIdeal A} :
     · right
       rw [← map_comap_of_surjective (Quotient.mk M) (Quotient.mk_surjective M) L, hM.2 _ hLt]
       exact map_top_of_surjective (Quotient.mk M) (Quotient.mk_surjective M)
-  · refine ⟨nontrivial_quotient_iff.mp inferInstance, fun J hMJ ↦ ?_⟩
+  · refine ⟨Quotient.nontrivial_iff.mp inferInstance, fun J hMJ ↦ ?_⟩
     have hself := comap_map_eq_self_of_ker_le (Quotient.mk M) (Quotient.mk_surjective M)
       ((Quotient.ker_mk M).trans_le hMJ.le)
     rcases eq_bot_or_eq_top (J.map (Quotient.mk M)) with hbot | htop

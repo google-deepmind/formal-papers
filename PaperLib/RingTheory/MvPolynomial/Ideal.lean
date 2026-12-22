@@ -7,6 +7,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.MvPolynomial.Localization
+import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -15,24 +16,23 @@ import TauCeti.RingTheory.MvPolynomial.Ideal
 This module develops extended ideals, radical and Jacobson formulas, primary extension, and
 generic-fiber localization for `MvPolynomial σ R` along `MvPolynomial.C`:
 
-1. **Extended ideals** (`\label{prop:mvpoly-extended-ideal-lattice}`): coefficientwise and
-   content-ideal membership, `MvPolynomial.quotientMapCEquiv`,
-   `Ideal.mapMvPolynomialCOrderEmbedding`, and commutation with infima, suprema, products, powers,
-   and ideal colons.
-2. **Snapper & primary extension** (`\label{thm:mvpoly-snapper-primary}`): nilradical commutation
+1. **Extended ideals**: coefficientwise and
+   content-ideal membership, `Ideal.mapMvPolynomialCOrderEmbedding`, and commutation with infima,
+   suprema, products, powers, and ideal colons.
+2. **Snapper & primary extension**: nilradical commutation
    over commutative semirings, general radical commutation over commutative rings, Snapper's
    Jacobson theorem (`[Nonempty σ]`), and prime, primary, and `P`-primary extension via McCoy's
    theorem.
-3. **Uppers & generic fiber** (`\label{def:mvpoly-upper-to-prime}`,
-   `\label{thm:mvpoly-generic-fiber}`): `Ideal.IsMvUpperTo`,
+3. **Uppers & generic fiber** (
+ ): `Ideal.IsMvUpperTo`,
    `MvPolynomial.nonZeroConstantSubmonoid`,
    `MvPolynomial.genericFiberOrderIso`, and `MvPolynomial.mvUpperToBotEquivPrimeNeBot`.
-4. **Separation & sharpness witnesses** (`\label{rem:mvpoly-ideal-witnesses}`): witnesses on
+4. **Separation & sharpness witnesses**: witnesses on
    `MvPolynomial (Fin 2) ℤ`, `[IsEmpty σ]` Jacobson sharpness, and semiring radical sharpness.
 
 ## Main declarations
 
-* `Ideal.mem_map_mvPolynomial_C_iff`, `MvPolynomial.quotientMapCEquiv`,
+* `Ideal.mem_map_mvPolynomial_C_iff`,
   `Ideal.comap_mvPolynomial_C_map_C`, `Ideal.map_mvPolynomial_C_injective`,
   `Ideal.mapMvPolynomialCOrderEmbedding`,
   `Ideal.map_mvPolynomial_C_colon_set`, `Ideal.map_mvPolynomial_C_colon_ideal`
@@ -46,6 +46,11 @@ generic-fiber localization for `MvPolynomial σ R` along `MvPolynomial.C`:
   `Ideal.isPPrimary_map_C_span_four_span_two_fin_two_int`,
   `Ideal.jacobson_bot_mvPolynomial_empty_ne_localization_two`,
   `Ideal.exists_radical_map_mvPolynomial_C_ne_nat`
+
+## References
+
+* Violeta Leoreanu-Fotea, Ece Yetkin Celikel, Tarik Arabaci, Unsal Tekir, *Quasi sdf-absorbing
+  ideals in commutative rings*, arXiv:2605.05279 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +160,7 @@ theorem map_mvPolynomial_C_sInf (S : Set (Ideal R)) :
 /-- Multivariate polynomial ideal extension commutes with binary suprema. -/
 theorem map_mvPolynomial_C_sup (I I' : Ideal R) :
     (I ⊔ I').map (C : R →+* MvPolynomial σ R) = I.map C ⊔ I'.map C :=
-  map_sup (C : R →+* MvPolynomial σ R) I I'
+  map_sup I I' (C : R →+* MvPolynomial σ R)
 
 /-- Multivariate polynomial ideal extension commutes with arbitrary indexed suprema. -/
 theorem map_mvPolynomial_C_iSup {ι : Sort*} (I : ι → Ideal R) :
@@ -200,59 +205,6 @@ theorem map_mvPolynomial_C_colon_ideal (I K : Ideal R) :
   (map_mvPolynomial_C_colon_set I K).trans Submodule.colon_span.symm
 
 end CommSemiring
-end Ideal
-
-namespace MvPolynomial
-section QuotientMapCEquiv
-variable {R σ : Type*} [CommRing R]
-
-/-- The canonical ring isomorphism
-`(MvPolynomial σ R) ⧸ I.map MvPolynomial.C ≃+* MvPolynomial σ (R ⧸ I)`
-induced by coefficientwise reduction `MvPolynomial.map (Ideal.Quotient.mk I)`. -/
-@[expose] def quotientMapCEquiv (I : Ideal R) :
-    (MvPolynomial σ R ⧸ I.map (C : R →+* MvPolynomial σ R)) ≃+* MvPolynomial σ (R ⧸ I) :=
-  (Ideal.quotientEquiv (I.map C) (RingHom.ker (MvPolynomial.map (Ideal.Quotient.mk I)))
-    (RingEquiv.refl (MvPolynomial σ R))
-    (by rw [MvPolynomial.ker_map, Ideal.mk_ker]; exact (Ideal.map_id _).symm)).trans
-    (RingHom.quotientKerEquivOfSurjective
-      (MvPolynomial.map_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective))
-
-/-- Definitional characterization of `MvPolynomial.quotientMapCEquiv`. -/
-theorem quotientMapCEquiv_def (I : Ideal R) :
-    quotientMapCEquiv (σ := σ) I =
-      (Ideal.quotientEquiv (I.map C) (RingHom.ker (MvPolynomial.map (Ideal.Quotient.mk I)))
-        (RingEquiv.refl (MvPolynomial σ R))
-        (by rw [MvPolynomial.ker_map, Ideal.mk_ker]; exact (Ideal.map_id _).symm)).trans
-        (RingHom.quotientKerEquivOfSurjective
-          (MvPolynomial.map_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective)) := rfl
-
-/-- `MvPolynomial.quotientMapCEquiv I` sends the residue class of `f` to its coefficientwise
-reduction `f.map (Ideal.Quotient.mk I)`. -/
-@[simp, grind =] theorem quotientMapCEquiv_mk (I : Ideal R) (f : MvPolynomial σ R) :
-    quotientMapCEquiv (σ := σ) I (Ideal.Quotient.mk (I.map C) f) =
-      f.map (Ideal.Quotient.mk I) := rfl
-
-/-- The inverse of `MvPolynomial.quotientMapCEquiv I` maps `f.map (Ideal.Quotient.mk I)` back to
-the residue class of `f`. -/
-@[simp] theorem quotientMapCEquiv_symm_map_mk (I : Ideal R) (f : MvPolynomial σ R) :
-    (quotientMapCEquiv (σ := σ) I).symm (f.map (Ideal.Quotient.mk I)) =
-      Ideal.Quotient.mk (I.map C) f := (quotientMapCEquiv (σ := σ) I).injective (by simp)
-
-/-- The inverse of `MvPolynomial.quotientMapCEquiv I` maps `C (Ideal.Quotient.mk I r)` to the
-residue class of `C r`. -/
-@[simp, grind =] theorem quotientMapCEquiv_symm_C (I : Ideal R) (r : R) :
-    (quotientMapCEquiv (σ := σ) I).symm (C (Ideal.Quotient.mk I r)) =
-      Ideal.Quotient.mk (I.map C) (C r) := (quotientMapCEquiv (σ := σ) I).injective (by simp)
-
-/-- The inverse of `MvPolynomial.quotientMapCEquiv I` maps `X i` to the residue class of `X i`. -/
-@[simp, grind =] theorem quotientMapCEquiv_symm_X (I : Ideal R) (i : σ) :
-    (quotientMapCEquiv (σ := σ) I).symm (X i) = Ideal.Quotient.mk (I.map C) (X i) :=
-  (quotientMapCEquiv (σ := σ) I).injective (by simp)
-
-end QuotientMapCEquiv
-end MvPolynomial
-
-namespace Ideal
 
 /-! ### Multivariate Snapper radical, Jacobson, and primary extension theorems -/
 section SemiringRadical
@@ -404,8 +356,8 @@ theorem jacobson_map_mvPolynomial_C_eq_radical [Nonempty σ] (I : Ideal R) :
       have hcoeff :
           (1 + X i₀ * f.map (Ideal.Quotient.mk I)).coeff (m + Finsupp.single i₀ 1) =
             (f.map (Ideal.Quotient.mk I)).coeff m := by
-        rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_one,
-          ite_eq_right_iff.mpr fun h0 ↦ absurd h0.symm hm0, zero_add, add_comm m, coeff_X_mul]
+        rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_one,
+          ite_eq_right hm0, zero_add, add_comm m, coeff_X_mul]
       exact hcoeff ▸ (MvPolynomial.isUnit_iff.mp hu).2 _ hm0
   obtain ⟨k, hk⟩ := hnil
   exact ⟨k, by rwa [← Ideal.mk_ker (I := I), ← MvPolynomial.ker_map, RingHom.mem_ker, map_pow]⟩
@@ -437,7 +389,7 @@ theorem jacobson_map_mvPolynomial_C_eq_self_iff [Nonempty σ] {I : Ideal R} :
   refine ⟨fun hP ↦ comap_mvPolynomial_C_map_C (σ := σ) P ▸ hP.comap C, fun hP ↦ ?_⟩
   rw [← Ideal.Quotient.isDomain_iff_prime] at hP ⊢
   have : IsDomain (MvPolynomial σ (R ⧸ P)) := inferInstance
-  exact (MvPolynomial.quotientMapCEquiv (σ := σ) P).toMulEquiv.isDomain _
+  exact (MvPolynomial.quotientEquivQuotientMvPolynomial (σ := σ) P).symm.toMulEquiv.isDomain _
 
 /-- If `P` is prime in `R`, then `P.map MvPolynomial.C` is prime in `MvPolynomial σ R`. -/
 theorem IsPrime.map_mvPolynomial_C {P : Ideal R} (hP : P.IsPrime) :
@@ -467,8 +419,7 @@ primary iff `Q` is primary. -/
     have ham : a * g.coeff m ∈ Q := by
       rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul]
       have hm := congr_arg (fun p ↦ p.coeff m) hug
-      rwa [coeff_smul, smul_eq_mul, coeff_map, AddMonoidAlgebra.coeff_zero,
-        Finsupp.zero_apply] at hm
+      simpa [smul_eq_mul, coeff_map] using hm
     exact (hQ.2 ham).resolve_left haQ
 
 /-- If `Q` is primary in `R`, then `Q.map MvPolynomial.C` is primary in `MvPolynomial σ R`. -/
@@ -664,7 +615,7 @@ scoped instance instOrderBotGenericFiber (σ R : Type*) [CommRing R] [IsDomain R
     OrderBot {Q : PrimeSpectrum (MvPolynomial σ R) //
       Q.asIdeal.comap (C : R →+* MvPolynomial σ R) = ⊥} where
   bot := ⟨⊥, Ideal.comap_bot_of_injective (C : R →+* MvPolynomial σ R) (C_injective σ R)⟩
-  bot_le Q := bot_le (a := Q.1)
+  bot_le Q := bot_le (a := Q.val)
 
 /-- Coercion of `⊥` in the generic fiber `{Q ∈ Spec(MvPolynomial σ R) | Q ∩ R = ⊥}` to
 `PrimeSpectrum (MvPolynomial σ R)` is `⊥`. -/
@@ -716,13 +667,13 @@ isomorphism between `{Q ∈ Spec(MvPolynomial σ R) | Q ∩ R = ⊥}` and `Spec(
       Q.asIdeal.comap (C : R →+* MvPolynomial σ R) = ⊥} ≃o
       PrimeSpectrum (MvPolynomial σ K) where
   toFun Q :=
-    ⟨Q.1.asIdeal.map (MvPolynomial.map (algebraMap R K)),
-      isPrime_map_of_comap_C_eq_bot σ R K Q.1.isPrime Q.2⟩
+    ⟨Q.val.asIdeal.map (MvPolynomial.map (algebraMap R K)),
+      isPrime_map_of_comap_C_eq_bot σ R K Q.val.isPrime Q.property⟩
   invFun P :=
     ⟨PrimeSpectrum.comap (MvPolynomial.map (algebraMap R K)) P,
       comap_C_comap_map_eq_bot σ R K P.isPrime.ne_top⟩
   left_inv Q := Subtype.ext <| PrimeSpectrum.ext <|
-    comap_map_of_comap_C_eq_bot σ R K Q.1.isPrime Q.2
+    comap_map_of_comap_C_eq_bot σ R K Q.val.isPrime Q.property
   right_inv P := by
     let _ : Algebra (MvPolynomial σ R) (MvPolynomial σ K) := MvPolynomial.algebraMvPolynomial
     have _ : IsLocalization (nonZeroConstantSubmonoid σ R) (MvPolynomial σ K) :=
@@ -731,22 +682,22 @@ isomorphism between `{Q ∈ Spec(MvPolynomial σ R) | Q ∩ R = ⊥}` and `Spec(
       (IsLocalization.map_under (nonZeroConstantSubmonoid σ R) (MvPolynomial σ K) P.asIdeal)
   map_rel_iff' {Q₁ Q₂} :=
     ⟨fun h ↦ by
-      change Q₁.1.asIdeal ≤ Q₂.1.asIdeal
-      rw [← comap_map_of_comap_C_eq_bot σ R K Q₁.1.isPrime Q₁.2,
-        ← comap_map_of_comap_C_eq_bot σ R K Q₂.1.isPrime Q₂.2]
+      change Q₁.val.asIdeal ≤ Q₂.val.asIdeal
+      rw [← comap_map_of_comap_C_eq_bot σ R K Q₁.val.isPrime Q₁.property,
+        ← comap_map_of_comap_C_eq_bot σ R K Q₂.val.isPrime Q₂.property]
       exact Ideal.comap_mono h, fun h ↦ Ideal.map_mono h⟩
 
 /-- Definitional characterization of `MvPolynomial.genericFiberOrderIso`. -/
 theorem genericFiberOrderIso_def
     (Q : {Q : PrimeSpectrum (MvPolynomial σ R) // Q.asIdeal.comap C = ⊥}) :
-    genericFiberOrderIso σ R K Q = ⟨Q.1.asIdeal.map (MvPolynomial.map (algebraMap R K)),
-      isPrime_map_of_comap_C_eq_bot σ R K Q.1.isPrime Q.2⟩ := rfl
+    genericFiberOrderIso σ R K Q = ⟨Q.val.asIdeal.map (MvPolynomial.map (algebraMap R K)),
+      isPrime_map_of_comap_C_eq_bot σ R K Q.val.isPrime Q.property⟩ := rfl
 
 /-- Underlying ideal of `MvPolynomial.genericFiberOrderIso σ R K Q`. -/
 @[simp, grind =] theorem genericFiberOrderIso_apply_asIdeal
     (Q : {Q : PrimeSpectrum (MvPolynomial σ R) // Q.asIdeal.comap C = ⊥}) :
     (genericFiberOrderIso σ R K Q).asIdeal =
-      Q.1.asIdeal.map (MvPolynomial.map (algebraMap R K)) := rfl
+      Q.val.asIdeal.map (MvPolynomial.map (algebraMap R K)) := rfl
 
 /-- Underlying prime spectrum point of `(MvPolynomial.genericFiberOrderIso σ R K).symm P`. -/
 @[simp, grind =] theorem coe_genericFiberOrderIso_symm_apply
@@ -756,7 +707,7 @@ theorem genericFiberOrderIso_def
 
 /-- Contraction description of `(MvPolynomial.genericFiberOrderIso σ R K).symm` on ideals. -/
 theorem genericFiberOrderIso_symm_apply_asIdeal (P : PrimeSpectrum (MvPolynomial σ K)) :
-    ((genericFiberOrderIso σ R K).symm P).1.asIdeal =
+    ((genericFiberOrderIso σ R K).symm P).val.asIdeal =
       P.asIdeal.comap (MvPolynomial.map (algebraMap R K)) := rfl
 
 /-- `MvPolynomial.genericFiberOrderIso` maps `⊥` to `⊥`. -/
@@ -773,7 +724,7 @@ theorem map_ne_bot_of_isMvUpperTo_bot {Q : Ideal (MvPolynomial σ R)}
   obtain ⟨hPrime, hcomap, hne⟩ := Ideal.isMvUpperTo_bot_iff.mp hQ; intro hbot
   have heq : genericFiberOrderIso σ R K ⟨⟨Q, hPrime⟩, hcomap⟩ = genericFiberOrderIso σ R K ⊥ :=
     (genericFiberOrderIso_bot σ R K).symm ▸ PrimeSpectrum.ext hbot
-  exact hne (congr_arg (fun x ↦ x.1.asIdeal) ((genericFiberOrderIso σ R K).injective heq))
+  exact hne (congr_arg (fun x ↦ x.val.asIdeal) ((genericFiberOrderIso σ R K).injective heq))
 
 /-- Every nonzero prime `P` of `MvPolynomial σ K` contracts to an upper to `⊥` in
 `MvPolynomial σ R`. -/
@@ -791,28 +742,28 @@ of `MvPolynomial σ K`. -/
     {Q : Ideal (MvPolynomial σ R) // Q.IsMvUpperTo (⊥ : Ideal R)} ≃
       {P : PrimeSpectrum (MvPolynomial σ K) // P.asIdeal ≠ ⊥} where
   toFun Q :=
-    ⟨⟨Q.1.map (MvPolynomial.map (algebraMap R K)),
-        isPrime_map_of_comap_C_eq_bot σ R K Q.2.isPrime Q.2.comap_C_eq⟩,
-      map_ne_bot_of_isMvUpperTo_bot σ R K Q.2⟩
+    ⟨⟨Q.val.map (MvPolynomial.map (algebraMap R K)),
+        isPrime_map_of_comap_C_eq_bot σ R K Q.property.isPrime Q.property.comap_C_eq⟩,
+      map_ne_bot_of_isMvUpperTo_bot σ R K Q.property⟩
   invFun P :=
-    ⟨P.1.asIdeal.comap (MvPolynomial.map (algebraMap R K)),
-      isMvUpperTo_bot_comap_of_ne_bot σ R K P.1.isPrime P.2⟩
-  left_inv Q := Subtype.ext <| congr_arg (fun x ↦ x.1.asIdeal) <|
-    (genericFiberOrderIso σ R K).left_inv ⟨⟨Q.1, Q.2.isPrime⟩, Q.2.comap_C_eq⟩
+    ⟨P.val.asIdeal.comap (MvPolynomial.map (algebraMap R K)),
+      isMvUpperTo_bot_comap_of_ne_bot σ R K P.val.isPrime P.property⟩
+  left_inv Q := Subtype.ext <| congr_arg (fun x ↦ x.val.asIdeal) <|
+    (genericFiberOrderIso σ R K).left_inv ⟨⟨Q.val, Q.property.isPrime⟩, Q.property.comap_C_eq⟩
   right_inv P := Subtype.ext <| PrimeSpectrum.ext <| congr_arg PrimeSpectrum.asIdeal <|
-    (genericFiberOrderIso σ R K).right_inv P.1
+    (genericFiberOrderIso σ R K).right_inv P.val
 
 /-- Underlying ideal of `MvPolynomial.mvUpperToBotEquivPrimeNeBot σ R K Q`. -/
 @[simp, grind =] theorem mvUpperToBotEquivPrimeNeBot_apply_asIdeal
     (Q : {Q : Ideal (MvPolynomial σ R) // Q.IsMvUpperTo ⊥}) :
-    (mvUpperToBotEquivPrimeNeBot σ R K Q).1.asIdeal =
-      Q.1.map (MvPolynomial.map (algebraMap R K)) := rfl
+    (mvUpperToBotEquivPrimeNeBot σ R K Q).val.asIdeal =
+      Q.val.map (MvPolynomial.map (algebraMap R K)) := rfl
 
 /-- Underlying ideal of `(MvPolynomial.mvUpperToBotEquivPrimeNeBot σ R K).symm P`. -/
 @[simp, grind =] theorem mvUpperToBotEquivPrimeNeBot_symm_apply_coe
     (P : {P : PrimeSpectrum (MvPolynomial σ K) // P.asIdeal ≠ ⊥}) :
     ((mvUpperToBotEquivPrimeNeBot σ R K).symm P : Ideal (MvPolynomial σ R)) =
-      P.1.asIdeal.comap (MvPolynomial.map (algebraMap R K)) := rfl
+      P.val.asIdeal.comap (MvPolynomial.map (algebraMap R K)) := rfl
 
 end GenericFiber
 end MvPolynomial
@@ -969,13 +920,13 @@ theorem exists_radical_map_mvPolynomial_C_ne_nat :
       (Ideal.mul_mem_right _ _ (mem_map_of_mem _ h4)))
       (Ideal.mul_mem_right _ _ (mem_map_of_mem _ h4))⟩
   have h1 := (mem_map_mvPolynomial_C_iff.mp (hEq ▸ hf_rad)) (Finsupp.single () 1)
-  have hne0 : (0 : Unit →₀ ℕ) ≠ Finsupp.single () 1 := by simp [Finsupp.ext_iff]
-  have hne2 : Finsupp.single () 2 ≠ Finsupp.single () 1 := by simp [Finsupp.ext_iff]
+  have hne0 : Finsupp.single () 1 ≠ (0 : Unit →₀ ℕ) := by simp [Finsupp.ext_iff]
+  have hne2 : Finsupp.single () 1 ≠ Finsupp.single () 2 := by simp [Finsupp.ext_iff]
   have hcoeff1 : f.coeff (Finsupp.single () 1) = 1 := by
     change (C (2 : ℕ) + X () + C 2 * X () ^ 2 : MvPolynomial Unit ℕ).coeff (Finsupp.single () 1) = 1
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, coeff_C, ite_eq_right_iff.mpr fun h0 ↦ absurd h0 hne0, zero_add, coeff_X,
-      coeff_C_mul, X_pow_eq_monomial, coeff_monomial, ite_eq_right_iff.mpr fun h2 ↦ absurd h2 hne2,
+    rw [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_add,
+      add_apply, coeff_C, ite_eq_right hne0, zero_add, coeff_X,
+      coeff_C_mul, X_pow_eq_monomial, coeff_monomial, ite_eq_right hne2,
       mul_zero, add_zero]; exact ite_eq_left_iff.mpr fun h ↦ absurd rfl h
   obtain ⟨k, hk⟩ := hcoeff1 ▸ h1
   rw [one_pow] at hk; rcases hk with h0 | h2 <;> omega

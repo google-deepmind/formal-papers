@@ -56,6 +56,11 @@ generalized Dynkin diagrams (`NicholsAlgebra.GeneralizedDynkinDiagram.IsQuasiAff
 * I. Heckenberger, *The Weyl groupoid of a Nichols algebra of diagonal type*, Invent. Math. 164
   (2006), 175–188.
 * I. Heckenberger, *Classification of arithmetic root systems*, Adv. Math. 220 (2009), 59–124.
+
+## References
+
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -677,13 +682,13 @@ private def Iso.induceNe {D₁ : GeneralizedDynkinDiagram I Kˣ}
     (D₁.induce (Function.Embedding.subtype (· ≠ a))).Iso
       (D₂.induce (Function.Embedding.subtype (· ≠ f.equiv a))) where
   equiv :=
-    { toFun := fun x ↦ ⟨f.equiv x.1, fun hy ↦ x.2 (f.equiv.injective hy)⟩
-      invFun := fun y ↦ ⟨f.equiv.symm y.1,
-        fun hx ↦ y.2 ((f.equiv.apply_symm_apply y.1).symm.trans (congrArg f.equiv hx))⟩
-      left_inv := fun x ↦ Subtype.ext (f.equiv.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (f.equiv.apply_symm_apply y.1) }
-  vertexLabel_eq x := by simp [f.vertexLabel_eq x.1]
-  edgeLabel_eq x₁ x₂ := by simp [f.edgeLabel_eq x₁.1 x₂.1]
+    { toFun := fun x ↦ ⟨f.equiv x.val, fun hy ↦ x.property (f.equiv.injective hy)⟩
+      invFun := fun y ↦ ⟨f.equiv.symm y.val,
+        fun hx ↦ y.property ((f.equiv.apply_symm_apply y.val).symm.trans (congrArg f.equiv hx))⟩
+      left_inv := fun x ↦ Subtype.ext (f.equiv.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (f.equiv.apply_symm_apply y.val) }
+  vertexLabel_eq x := by simp [f.vertexLabel_eq x.val]
+  edgeLabel_eq x₁ x₂ := by simp [f.edgeLabel_eq x₁.val x₂.val]
 
 /-- `IsQuasiAffine` is invariant under generalized Dynkin diagram isomorphism (`Iso`). -/
 theorem Iso.isQuasiAffine_iff {D₁ : GeneralizedDynkinDiagram I Kˣ}
@@ -743,7 +748,7 @@ noncomputable def omitVertexIsoSubtype {n : ℕ} (D : GeneralizedDynkinDiagram (
     have hval : ((Equiv.ofBijective (fun a : Fin n ↦ (⟨k.succAbove a, Fin.succAbove_ne k a⟩ :
         {x : Fin (n + 1) // x ≠ k}))
       ⟨fun a b hab ↦ Fin.succAbove_right_injective (congrArg Subtype.val hab),
-        fun ⟨x, hx⟩ ↦ (Fin.exists_succAbove_eq hx).imp fun a ha ↦ Subtype.ext ha⟩) i).1 =
+        fun ⟨x, hx⟩ ↦ (Fin.exists_succAbove_eq hx).imp fun a ha ↦ Subtype.ext ha⟩) i).val =
         k.succAbove i := rfl
     simp [hval]
   edgeLabel_eq i₁ i₂ := by

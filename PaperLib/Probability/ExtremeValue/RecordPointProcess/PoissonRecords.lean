@@ -63,6 +63,11 @@ together with Slivnyak–Mecke tie-absence and first-exceedance exponential laws
   `ProbabilityTheory.firstExceedTime_ge_iff`, `ProbabilityTheory.firstExceedTime_pos_lt_top_ae`,
   `ProbabilityTheory.hasLaw_toReal_firstExceedTime`: first exceedance time above `a` and its
   exponential distribution `expMeasure (Real.exp (-a))`.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -91,20 +96,20 @@ theorem timeLebesgue_def :
 /-- Evaluation of `timeLebesgue` on any subset `s ⊆ (0, ∞)`. -/
 theorem timeLebesgue_apply (s : Set (Set.Ioi (0 : ℝ))) :
     timeLebesgue s = volume ((Subtype.val : Set.Ioi (0 : ℝ) → ℝ) '' s) :=
-  (MeasurableEmbedding.subtype_coe measurableSet_Ioi).comap_apply volume s
+  (MeasurableEmbedding.subtypeVal measurableSet_Ioi).comap_apply volume s
 
 /-- Pushing `timeLebesgue` forward to `ℝ` yields `volume.restrict (Ioi 0)`. -/
 @[simp]
 theorem map_coe_timeLebesgue :
     timeLebesgue.map (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) = volume.restrict (Ioi (0 : ℝ)) := by
-  rw [timeLebesgue_def, (MeasurableEmbedding.subtype_coe measurableSet_Ioi).map_comap,
+  rw [timeLebesgue_def, (MeasurableEmbedding.subtypeVal measurableSet_Ioi).map_comap,
     Subtype.range_coe]
 
 /-- `timeLebesgue` is finite on compact subsets of `(0, ∞)`. -/
 instance instIsFiniteMeasureOnCompactsTimeLebesgue : IsFiniteMeasureOnCompacts timeLebesgue := by
   refine ⟨fun K hK ↦ ?_⟩
   rw [timeLebesgue_apply]
-  exact (hK.image continuous_subtype_val).measure_lt_top
+  exact (hK.image continuous_subtypeVal).measure_lt_top
 
 /-- `timeLebesgue` is locally finite on `(0, ∞)`. -/
 instance instIsLocallyFiniteMeasureTimeLebesgue : IsLocallyFiniteMeasure timeLebesgue := by
@@ -151,7 +156,7 @@ theorem timeLebesgue_Ioc (a b : Set.Ioi (0 : ℝ)) :
     ext x
     simp only [mem_image, mem_Ioc, Subtype.exists]
     exact ⟨fun ⟨y, _, hy, hyx⟩ ↦ hyx ▸ hy,
-      fun hx ↦ ⟨x, lt_trans a.2 hx.1, hx, rfl⟩⟩
+      fun hx ↦ ⟨x, lt_trans a.property hx.1, hx, rfl⟩⟩
   rw [timeLebesgue_apply, himg, Real.volume_Ioc]
 
 /-- Canonical exponential-tail value intensity `e^{-z} dz` on `ℝ`. -/
@@ -259,10 +264,10 @@ theorem map_exp_neg_volume :
       (fun w : ℝ ↦ (⟨Real.exp (-w), Real.exp_pos (-w)⟩ : Set.Ioi (0 : ℝ))) = invTimeMeasure := by
   let ψ : ℝ → Set.Ioi (0 : ℝ) := fun w ↦ ⟨Real.exp (-w), Real.exp_pos (-w)⟩
   have hψ : Measurable ψ := (Real.continuous_exp.comp continuous_neg).measurable.subtype_mk
-  have hme := MeasurableEmbedding.subtype_coe (s := Ioi (0 : ℝ)) measurableSet_Ioi
+  have hme := MeasurableEmbedding.subtypeVal (s := Ioi (0 : ℝ)) measurableSet_Ioi
   have hval : (volume.map ψ).map (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) =
       invTimeMeasure.map (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) := by
-    rw [Measure.map_map measurable_subtype_coe hψ]
+    rw [Measure.map_map measurable_subtypeVal hψ]
     have hcomp : (Subtype.val ∘ ψ) = fun w : ℝ ↦ Real.exp (-w) := rfl
     rw [hcomp]
     have hlhs : (volume : Measure ℝ).map (fun w : ℝ ↦ Real.exp (-w)) =
@@ -288,15 +293,15 @@ theorem map_exp_neg_volume :
       exact hcov
     rw [hlhs]
     ext s hs
-    rw [Measure.map_apply measurable_subtype_coe hs, invTimeMeasure_def,
-      withDensity_apply _ (measurable_subtype_coe hs), withDensity_apply _ hs,
+    rw [Measure.map_apply measurable_subtypeVal hs, invTimeMeasure_def,
+      withDensity_apply _ (measurable_subtypeVal hs), withDensity_apply _ hs,
       ← map_coe_timeLebesgue,
       setLIntegral_map hs (by fun_prop : Measurable fun x : ℝ ↦ ENNReal.ofReal x⁻¹)
-        measurable_subtype_coe]
+        measurable_subtypeVal]
   ext s hs
   have h1 := congrArg (fun μ ↦ μ ((Subtype.val : Set.Ioi (0 : ℝ) → ℝ) '' s)) hval
-  rw [Measure.map_apply measurable_subtype_coe (hme.measurableSet_image.mpr hs),
-    Measure.map_apply measurable_subtype_coe (hme.measurableSet_image.mpr hs),
+  rw [Measure.map_apply measurable_subtypeVal (hme.measurableSet_image.mpr hs),
+    Measure.map_apply measurable_subtypeVal (hme.measurableSet_image.mpr hs),
     preimage_image_eq _ Subtype.val_injective] at h1
   exact h1
 
@@ -321,17 +326,20 @@ theorem invTimeMeasure_Ioc (a b : Set.Ioi (0 : ℝ)) :
     constructor
     · rintro ⟨h1, h2⟩
       have ha : Real.log (a : ℝ) < -w := by
-        simpa [Real.log_exp] using Real.log_lt_log a.2 h1
+        simpa [Real.log_exp] using Real.log_lt_log a.property h1
       have hb : -w ≤ Real.log (b : ℝ) := by
         simpa [Real.log_exp] using Real.log_le_log (Real.exp_pos (-w)) h2
       exact ⟨by linarith, by linarith⟩
     · rintro ⟨h1, h2⟩
       have ha : (a : ℝ) < Real.exp (-w) := by
-        simpa [Real.exp_log a.2] using Real.exp_lt_exp.mpr (show Real.log (a : ℝ) < -w by linarith)
+        simpa [Real.exp_log a.property] using Real.exp_lt_exp.mpr (show Real.log
+            (a : ℝ) < -w by linarith)
       have hb : Real.exp (-w) ≤ (b : ℝ) := by
-        simpa [Real.exp_log b.2] using Real.exp_le_exp.mpr (show -w ≤ Real.log (b : ℝ) by linarith)
+        simpa [Real.exp_log b.property] using Real.exp_le_exp.mpr (show -w ≤
+            Real.log (b : ℝ) by linarith)
       exact ⟨ha, hb⟩
-  rw [hpre, Real.volume_Ico, sub_neg_eq_add, neg_add_eq_sub, ← Real.log_div b.2.ne' a.2.ne']
+  rw [hpre, Real.volume_Ico, sub_neg_eq_add, neg_add_eq_sub, ← Real.log_div b.property.ne'
+      a.property.ne']
 
 /-- Pushing `expValueMeasure` forward along `z ↦ e^{-z}` gives `timeLebesgue` on `(0, ∞)`. -/
 theorem map_exp_neg_expValueMeasure :
@@ -339,10 +347,10 @@ theorem map_exp_neg_expValueMeasure :
       (fun z : ℝ ↦ (⟨Real.exp (-z), Real.exp_pos (-z)⟩ : Set.Ioi (0 : ℝ))) = timeLebesgue := by
   let ψ : ℝ → Set.Ioi (0 : ℝ) := fun z ↦ ⟨Real.exp (-z), Real.exp_pos (-z)⟩
   have hψ : Measurable ψ := (Real.continuous_exp.comp continuous_neg).measurable.subtype_mk
-  have hme := MeasurableEmbedding.subtype_coe (s := Ioi (0 : ℝ)) measurableSet_Ioi
+  have hme := MeasurableEmbedding.subtypeVal (s := Ioi (0 : ℝ)) measurableSet_Ioi
   have hval : (expValueMeasure.map ψ).map (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) =
       timeLebesgue.map (Subtype.val : Set.Ioi (0 : ℝ) → ℝ) := by
-    rw [Measure.map_map measurable_subtype_coe hψ, map_coe_timeLebesgue]
+    rw [Measure.map_map measurable_subtypeVal hψ, map_coe_timeLebesgue]
     have hcomp : (Subtype.val ∘ ψ) = fun z : ℝ ↦ Real.exp (-z) := rfl
     rw [hcomp, expValueMeasure_def]
     have hinj : InjOn (fun z : ℝ ↦ Real.exp (-z)) univ := fun x _ y _ h ↦
@@ -364,8 +372,8 @@ theorem map_exp_neg_expValueMeasure :
     exact hcov
   ext s hs
   have h1 := congrArg (fun μ ↦ μ ((Subtype.val : Set.Ioi (0 : ℝ) → ℝ) '' s)) hval
-  rw [Measure.map_apply measurable_subtype_coe (hme.measurableSet_image.mpr hs),
-    Measure.map_apply measurable_subtype_coe (hme.measurableSet_image.mpr hs),
+  rw [Measure.map_apply measurable_subtypeVal (hme.measurableSet_image.mpr hs),
+    Measure.map_apply measurable_subtypeVal (hme.measurableSet_image.mpr hs),
     preimage_image_eq _ Subtype.val_injective] at h1
   exact h1
 
@@ -398,10 +406,11 @@ theorem map_flipExpLog_canonicalRecordIntensity :
 
 /-- Scaling `(0, ∞)` by `c > 0` scales `timeLebesgue` by `c⁻¹`. -/
 theorem map_mul_timeLebesgue {c : ℝ} (hc : 0 < c) :
-    timeLebesgue.map (fun t : Set.Ioi (0 : ℝ) ↦ (⟨c * (t : ℝ), mul_pos hc t.2⟩ : Set.Ioi (0 : ℝ))) =
+    timeLebesgue.map (fun t : Set.Ioi (0 : ℝ) ↦ (⟨c * (t : ℝ), mul_pos hc t.property⟩ : Set.Ioi
+        (0 : ℝ))) =
       ENNReal.ofReal c⁻¹ • timeLebesgue := by
-  let g : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) := fun t ↦ ⟨c * (t : ℝ), mul_pos hc t.2⟩
-  have hg : Measurable g := (measurable_const.mul measurable_subtype_coe).subtype_mk
+  let g : Set.Ioi (0 : ℝ) → Set.Ioi (0 : ℝ) := fun t ↦ ⟨c * (t : ℝ), mul_pos hc t.property⟩
+  have hg : Measurable g := (measurable_const.mul measurable_subtypeVal).subtype_mk
   ext s hs
   rw [Measure.map_apply hg hs, smul_apply, smul_eq_mul, timeLebesgue_apply,
     timeLebesgue_apply]
@@ -424,10 +433,11 @@ theorem map_mul_timeLebesgue {c : ℝ} (hc : 0 < c) :
 /-- `invTimeMeasure` is invariant under positive multiplicative scaling `t ↦ c * t` on `(0, ∞)`. -/
 theorem map_mul_invTimeMeasure {c : ℝ} (hc : 0 < c) :
     invTimeMeasure.map
-      (fun t : Set.Ioi (0 : ℝ) ↦ (⟨c * (t : ℝ), mul_pos hc t.2⟩ : Set.Ioi (0 : ℝ))) =
+      (fun t : Set.Ioi (0 : ℝ) ↦ (⟨c * (t : ℝ), mul_pos hc t.property⟩ : Set.Ioi (0 : ℝ))) =
       invTimeMeasure := by
   rw [← map_exp_neg_volume, Measure.map_map (by fun_prop) (by fun_prop)]
-  have hcomp : ((fun t : Set.Ioi (0 : ℝ) ↦ (⟨c * (t : ℝ), mul_pos hc t.2⟩ : Set.Ioi (0 : ℝ))) ∘
+  have hcomp : ((fun t : Set.Ioi (0 : ℝ) ↦ (⟨c * (t : ℝ), mul_pos hc t.property⟩ : Set.Ioi
+      (0 : ℝ))) ∘
       fun w : ℝ ↦ (⟨Real.exp (-w), Real.exp_pos (-w)⟩ : Set.Ioi (0 : ℝ))) =
       (fun w : ℝ ↦ (⟨Real.exp (-w), Real.exp_pos (-w)⟩ : Set.Ioi (0 : ℝ))) ∘
       (fun w : ℝ ↦ w + (-Real.log c)) := by
@@ -671,7 +681,7 @@ theorem firstExceedTime_def (u : ℝ) (ξ : Measure (Set.Ioi (0 : ℝ) × ℝ)) 
 @[fun_prop]
 theorem measurable_firstExceedTime (u : ℝ) : Measurable (firstExceedTime u) := by
   let ratPos : {q : ℚ // 0 < q} → Set.Ioi (0 : ℝ) := fun q ↦
-    ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩
+    ⟨(q.val : ℝ), show (0 : ℝ) < (q.val : ℝ) by exact_mod_cast q.property⟩
   let S : Set (Measure (Set.Ioi (0 : ℝ) × ℝ) × Set.Ioi (0 : ℝ)) :=
     {p | p.1 (Iio p.2 ×ˢ Ioi u) = 0}
   have hS : MeasurableSet S := by
@@ -695,7 +705,7 @@ theorem measurable_firstExceedTime (u : ℝ) : Measurable (firstExceedTime u) :=
           · rintro ⟨hst, hzu⟩
             obtain ⟨q, hsq, hqt⟩ := exists_rat_btwn (show (s : ℝ) < t from hst)
             have hqpos : (0 : ℚ) < q := by
-              have : (0 : ℝ) < (q : ℝ) := lt_trans s.2 hsq
+              have : (0 : ℝ) < (q : ℝ) := lt_trans s.property hsq
               exact_mod_cast this
             exact ⟨⟨q, hqpos⟩, hqt, hsq, hzu⟩
           · rintro ⟨q, hqt, hsq, hzu⟩
@@ -748,15 +758,16 @@ theorem firstExceedTime_ge_iff (u : ℝ) (ξ : Measure (Set.Ioi (0 : ℝ) × ℝ
     by_contra hne
     have hcov_r : ∃ r : Set.Ioi (0 : ℝ), r < t ∧ 0 < ξ (Iio r ×ˢ Ioi u) := by
       have hcov : Iio t ×ˢ Ioi u =
-          ⋃ (q : {q : ℚ // 0 < q}) (_ : (q.1 : ℝ) < (t : ℝ)),
-            Iio ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩ ×ˢ Ioi u := by
+          ⋃ (q : {q : ℚ // 0 < q}) (_ : (q.val : ℝ) < (t : ℝ)),
+            Iio ⟨(q.val : ℝ), show (0 : ℝ) <
+                (q.val : ℝ) by exact_mod_cast q.property⟩ ×ˢ Ioi u := by
         ext ⟨s, z⟩
         simp only [mem_prod, mem_Iio, mem_Ioi, mem_iUnion]
         constructor
         · rintro ⟨hst, hzu⟩
           obtain ⟨q, hsq, hqt⟩ := exists_rat_btwn (show (s : ℝ) < t from hst)
           have hqpos : (0 : ℚ) < q := by
-            have : (0 : ℝ) < (q : ℝ) := lt_trans s.2 hsq
+            have : (0 : ℝ) < (q : ℝ) := lt_trans s.property hsq
             exact_mod_cast this
           exact ⟨⟨q, hqpos⟩, hqt, hsq, hzu⟩
         · rintro ⟨q, hqt, hsq, hzu⟩
@@ -768,7 +779,8 @@ theorem firstExceedTime_ge_iff (u : ℝ) (ξ : Measure (Set.Ioi (0 : ℝ) × ℝ
       intro q
       rw [measure_iUnion_null_iff]
       intro hqt
-      exact le_antisymm (hall ⟨(q.1 : ℝ), show (0 : ℝ) < (q.1 : ℝ) by exact_mod_cast q.2⟩ hqt)
+      exact le_antisymm (hall ⟨(q.val : ℝ), show (0 : ℝ) <
+          (q.val : ℝ) by exact_mod_cast q.property⟩ hqt)
         zero_le
     obtain ⟨r, hrt, hrpos⟩ := hcov_r
     have hsub_r : {s : Set.Ioi (0 : ℝ) | ξ (Iio s ×ˢ Ioi u) = 0} ⊆ Iio r := by
@@ -779,7 +791,7 @@ theorem firstExceedTime_ge_iff (u : ℝ) (ξ : Measure (Set.Ioi (0 : ℝ) × ℝ
       rw [firstExceedTime, lintegral_indicator_one hmeas_set, ← timeLebesgue_Iio r]
       exact measure_mono hsub_r
     have hlt : ENNReal.ofReal (r : ℝ) < ENNReal.ofReal (t : ℝ) :=
-      (ENNReal.ofReal_lt_ofReal_iff t.2).mpr hrt
+      (ENNReal.ofReal_lt_ofReal_iff t.property).mpr hrt
     exact (lt_of_le_of_lt (hge.trans hle) hlt).false
   · intro h0
     have hsub : Iic t ⊆ {s : Set.Ioi (0 : ℝ) | ξ (Iio s ×ˢ Ioi u) = 0} :=

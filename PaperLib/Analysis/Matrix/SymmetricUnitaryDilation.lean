@@ -54,6 +54,12 @@ All results are proved under standard Lean axioms.
 - **Sanity and sharpness checks**: `Matrix.exists_isSymm_unitary_dilation_witness_fin_two_one`,
   `Matrix.not_exists_unitary_dilation_two_smul_one_fin_two`,
   `Matrix.exists_unitary_mul_right_witness_fin_one_two`.
+
+## References
+
+* Ziang Liu, Zheyu Wu, Bruno Clerckx, *Microwave Linear Analog Computer (MiLAC)-Aided MIMO Radar
+  Sensing: Transmit Beamforming Design and DoA Estimation*, arXiv:2605.21020 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,8 +121,8 @@ theorem exists_unitary_rectangular_svd (F : Matrix ι μ 𝕜) :
   let bμ := (EuclideanSpace.basisFun μ 𝕜).reindex eμ
   let A : EuclideanSpace 𝕜 μ →ₗ[𝕜] EuclideanSpace 𝕜 ι := F.toEuclideanLin
   obtain ⟨U_lin, V_lin, hA⟩ := A.exists_linearIsometryEquiv_eq_comp_toLin_comp bμ bι
-  obtain ⟨U, hU⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective U_lin
-  obtain ⟨V', hV'⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective V_lin
+  obtain ⟨U, hU⟩ := UnitaryGroup.toLinearIsometryEquiv.surjective U_lin
+  obtain ⟨V', hV'⟩ := UnitaryGroup.toLinearIsometryEquiv.surjective V_lin
   let V : unitaryGroup μ 𝕜 := V'⁻¹
   have hVh : (V : Matrix μ μ 𝕜)ᴴ = (V' : Matrix μ μ 𝕜) := by
     change ((V'⁻¹ : unitaryGroup μ 𝕜) : Matrix μ μ 𝕜)ᴴ = (V' : Matrix μ μ 𝕜)
@@ -156,9 +162,9 @@ theorem svd_sigma_le_one_of_posSemidef_one_sub {F : Matrix ι μ 𝕜}
     Matrix.of fun i j ↦ if (eι i : ℕ) = (eμ j : ℕ) then (σ (eι i) : 𝕜) else 0
   have hF_eq : F = (U : Matrix ι ι 𝕜) * S * (V : Matrix μ μ 𝕜)ᴴ := hF
   have hU : (U : Matrix ι ι 𝕜)ᴴ * (U : Matrix ι ι 𝕜) = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hV : (V : Matrix μ μ 𝕜)ᴴ * (V : Matrix μ μ 𝕜) = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
   have hconj : (V : Matrix μ μ 𝕜)ᴴ * (1 - Fᴴ * F) * (V : Matrix μ μ 𝕜) = 1 - Sᴴ * S := by
     rw [hF_eq]
     simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_sub, Matrix.sub_mul,
@@ -254,14 +260,14 @@ private lemma transpose_mul_map_star_of_unitary {α : Type*} [Fintype α] [Decid
     (W : unitaryGroup α 𝕜) :
     (W : Matrix α α 𝕜)ᵀ * (W : Matrix α α 𝕜).map star = 1 := by
   have hW : (W : Matrix α α 𝕜)ᴴ * (W : Matrix α α 𝕜) = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.property
   rw [map_star_eq_conjTranspose_transpose, ← Matrix.transpose_mul, hW, Matrix.transpose_one]
 
 private lemma map_star_mul_transpose_of_unitary {α : Type*} [Fintype α] [DecidableEq α]
     (W : unitaryGroup α 𝕜) :
     (W : Matrix α α 𝕜).map star * (W : Matrix α α 𝕜)ᵀ = 1 := by
   have hW : (W : Matrix α α 𝕜) * (W : Matrix α α 𝕜)ᴴ = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp W.2
+    simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp W.property
   rw [map_star_eq_conjTranspose_transpose, ← Matrix.transpose_mul, hW, Matrix.transpose_one]
 
 /-- If `Θ : Matrix (μ ⊕ ι) (μ ⊕ ι) 𝕜` is unitary (`Θᴴ * Θ = 1`) and its lower-left block equals
@@ -291,8 +297,10 @@ theorem exists_isSymm_unitary_toBlocks₂₁_of_posSemidef_one_sub {F : Matrix �
     exists_unitary_rectangular_svd_of_posSemidef_one_sub hF
   let Um : Matrix ι ι 𝕜 := (U : Matrix ι ι 𝕜)
   let Vm : Matrix μ μ 𝕜 := (V : Matrix μ μ 𝕜)
-  have hUhU : Umᴴ * Um = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
-  have hVVh : Vm * Vmᴴ = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
+  have hUhU : Umᴴ * Um = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
+  have hVVh : Vm * Vmᴴ = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.property
   have hVtVs : Vmᵀ * Vm.map star = 1 := transpose_mul_map_star_of_unitary V
   have hUsUt : Um.map star * Umᵀ = 1 := map_star_mul_transpose_of_unitary U
   let S : Matrix ι μ 𝕜 :=
@@ -529,7 +537,7 @@ theorem exists_unitary_mul_right_of_mul_conjTranspose_eq {X Y : Matrix ι μ �
         starRingEnd_self_apply, Matrix.mul_apply, conjTranspose_apply, mul_comm]
     rw [hu, hv, hij]
   obtain ⟨e, he⟩ := TauCeti.exists_linearIsometryEquiv_of_inner_eq hinner
-  obtain ⟨P, hP⟩ := UnitaryGroup.toLinearIsometryEquiv_surjective e
+  obtain ⟨P, hP⟩ := UnitaryGroup.toLinearIsometryEquiv.surjective e
   refine ⟨P⁻¹, ?_⟩
   ext i k
   have hik : ((P : Matrix μ μ 𝕜) *ᵥ star (Y i)) k = star (X i k) := by
@@ -549,7 +557,7 @@ theorem mul_conjTranspose_eq_iff_exists_unitary_mul_right (X Y : Matrix ι μ �
   · exact exists_unitary_mul_right_of_mul_conjTranspose_eq
   · rintro ⟨Q, rfl⟩
     have hQ : (Q : Matrix μ μ 𝕜) * (Q : Matrix μ μ 𝕜)ᴴ = 1 := by
-      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Q.2
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp Q.property
     rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (Q : Matrix μ μ 𝕜),
       hQ, Matrix.one_mul]
 

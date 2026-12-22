@@ -39,6 +39,11 @@ hypothesis-sharpness witnesses on `Fin 2 → ℂ`.
   `Complex.not_exists_eq_zero_const_unitPolydisc_finTwo`,
   `Complex.not_exists_eq_zero_degenerate_unitPolydisc_finTwo`: nontrivial positive and
   hypothesis-sharpness witnesses on `Fin 2 → ℂ`.
+
+## References
+
+* Sebastian Eterović, Adele Padgett, *Some equations involving the gamma function*,
+  arXiv:2310.01658 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -93,7 +93,7 @@ lemma mem_orientPresAut_iff (M : RotationMap G) {f : G ≃g G} :
 /-- `orientPresAut M` acts isometrically on `G` (via its inherited subgroup `MulAction` on `V`). -/
 instance orientPresAut_isIsometricAction (M : RotationMap G) :
     G.IsIsometricAction (orientPresAut M) where
-  adj_smul_iff g := g.1.map_rel_iff
+  adj_smul_iff g := g.val.map_rel_iff
 
 /-- If `G` is quasi-transitive and every automorphism fixes or reverses `M`, then `orientPresAut M`
 acts quasi-transitively on `G` (index at most `2` in `G ≃g G`). -/
@@ -136,24 +136,26 @@ theorem orientPresAut_isQuasiTransitiveAction (M : RotationMap G)
     exact Finite.of_surjective φ hsurj
 
 lemma orientPresAut_isoDartEquiv_rot (M : RotationMap G) (g : orientPresAut M) (d : G.Dart) :
-    RotationMap.isoDartEquiv g.1 (M.rot d) = M.rot (RotationMap.isoDartEquiv g.1 d) := by
-  have hg := congrArg (fun M' : RotationMap G ↦ M'.rot (RotationMap.isoDartEquiv g.1 d)) g.2
-  change RotationMap.isoDartEquiv g.1
-      (M.rot ((RotationMap.isoDartEquiv g.1).symm (RotationMap.isoDartEquiv g.1 d))) =
-    M.rot (RotationMap.isoDartEquiv g.1 d) at hg
+    RotationMap.isoDartEquiv g.val (M.rot d) = M.rot (RotationMap.isoDartEquiv g.val d) := by
+  have hg := congrArg (fun M' : RotationMap G ↦ M'.rot
+      (RotationMap.isoDartEquiv g.val d)) g.property
+  change RotationMap.isoDartEquiv g.val
+      (M.rot ((RotationMap.isoDartEquiv g.val).symm (RotationMap.isoDartEquiv g.val d))) =
+    M.rot (RotationMap.isoDartEquiv g.val d) at hg
   rwa [Equiv.symm_apply_apply] at hg
 
 lemma orientPresAut_isoDartEquiv_facePerm (M : RotationMap G) (g : orientPresAut M) (d : G.Dart) :
-    RotationMap.isoDartEquiv g.1 (M.facePerm d) = M.facePerm (RotationMap.isoDartEquiv g.1 d) := by
-  change RotationMap.isoDartEquiv g.1 (M.rot d.symm) =
-    M.rot (RotationMap.isoDartEquiv g.1 d).symm
+    RotationMap.isoDartEquiv g.val (M.facePerm d) =
+        M.facePerm (RotationMap.isoDartEquiv g.val d) := by
+  change RotationMap.isoDartEquiv g.val (M.rot d.symm) =
+    M.rot (RotationMap.isoDartEquiv g.val d).symm
   rw [orientPresAut_isoDartEquiv_rot]
   rfl
 
 lemma orientPresAut_isoDartEquiv_facePerm_zpow (M : RotationMap G) (g : orientPresAut M)
     (k : ℤ) (d : G.Dart) :
-    RotationMap.isoDartEquiv g.1 ((M.facePerm ^ k) d) =
-      (M.facePerm ^ k) (RotationMap.isoDartEquiv g.1 d) := by
+    RotationMap.isoDartEquiv g.val ((M.facePerm ^ k) d) =
+      (M.facePerm ^ k) (RotationMap.isoDartEquiv g.val d) := by
   induction k using Int.induction_on with
   | zero => rfl
   | succ n ih =>
@@ -165,21 +167,21 @@ lemma orientPresAut_isoDartEquiv_facePerm_zpow (M : RotationMap G) (g : orientPr
       rw [← Equiv.Perm.mul_apply, ← zpow_one_add,
         show (1 : ℤ) + (-(n : ℤ) - 1) = -(n : ℤ) by ring]
     rw [h2, ih] at h1
-    have h3 : M.facePerm ((M.facePerm ^ (-(n : ℤ) - 1)) (RotationMap.isoDartEquiv g.1 d)) =
-        (M.facePerm ^ (-(n : ℤ))) (RotationMap.isoDartEquiv g.1 d) := by
+    have h3 : M.facePerm ((M.facePerm ^ (-(n : ℤ) - 1)) (RotationMap.isoDartEquiv g.val d)) =
+        (M.facePerm ^ (-(n : ℤ))) (RotationMap.isoDartEquiv g.val d) := by
       rw [← Equiv.Perm.mul_apply, ← zpow_one_add,
         show (1 : ℤ) + (-(n : ℤ) - 1) = -(n : ℤ) by ring]
     exact M.facePerm.injective (h1.symm.trans h3.symm)
 
 private lemma orientPresAut_isoDartEquiv_cancel (M : RotationMap G) (g : orientPresAut M)
     (d : G.Dart) :
-    RotationMap.isoDartEquiv g.1 (RotationMap.isoDartEquiv g⁻¹.1 d) = d := by
+    RotationMap.isoDartEquiv g.val (RotationMap.isoDartEquiv g⁻¹.val d) = d := by
   rw [← Equiv.trans_apply, ← isoDartEquiv_mul, ← Subgroup.coe_mul, mul_inv_cancel,
     Subgroup.coe_one, isoDartEquiv_one]; rfl
 
 /-- Induced action of `orientPresAut M` on the faces `M.Face`. -/
 instance orientPresAutActionFace (M : RotationMap G) : MulAction (orientPresAut M) M.Face where
-  smul g := Quotient.lift (fun d ↦ M.faceOf (RotationMap.isoDartEquiv g.1 d)) fun a b hab ↦ by
+  smul g := Quotient.lift (fun d ↦ M.faceOf (RotationMap.isoDartEquiv g.val d)) fun a b hab ↦ by
     obtain ⟨k, hk⟩ := hab
     apply Quotient.sound
     refine ⟨k, ?_⟩
@@ -190,13 +192,13 @@ instance orientPresAutActionFace (M : RotationMap G) : MulAction (orientPresAut 
     rw [isoDartEquiv_one]; rfl
   mul_smul g h f := by
     induction f using Quotient.inductionOn with | _ d =>
-    change M.faceOf (RotationMap.isoDartEquiv (g.1 * h.1) d) =
-      M.faceOf (RotationMap.isoDartEquiv g.1 (RotationMap.isoDartEquiv h.1 d))
+    change M.faceOf (RotationMap.isoDartEquiv (g.val * h.val) d) =
+      M.faceOf (RotationMap.isoDartEquiv g.val (RotationMap.isoDartEquiv h.val d))
     rw [isoDartEquiv_mul]; rfl
 
 @[simp]
 lemma orientPresAut_smul_faceOf (M : RotationMap G) (g : orientPresAut M) (d : G.Dart) :
-    g • M.faceOf d = M.faceOf (RotationMap.isoDartEquiv g.1 d) := rfl
+    g • M.faceOf d = M.faceOf (RotationMap.isoDartEquiv g.val d) := rfl
 
 /-- The simple dual graph `dualGraph M` on vertex set `M.Face`: two distinct faces are adjacent iff
 some primal dart has one face on its left and the other on its right. -/
@@ -215,18 +217,19 @@ instance dualGraph_isIsometricAction (M : RotationMap G) :
     simp only [dualGraph_adj_iff]
     constructor
     · rintro ⟨hne, d, h1, h2⟩
-      refine ⟨fun hEq ↦ hne (congrArg (g • ·) hEq), RotationMap.isoDartEquiv g⁻¹.1 d, ?_, ?_⟩
+      refine ⟨fun hEq ↦ hne (congrArg (g • ·) hEq), RotationMap.isoDartEquiv g⁻¹.val d, ?_, ?_⟩
       · apply MulAction.injective g; dsimp only
         rw [orientPresAut_smul_faceOf, orientPresAut_isoDartEquiv_cancel]; exact h1
       · apply MulAction.injective g; dsimp only
         rw [orientPresAut_smul_faceOf]
-        have hsym : (RotationMap.isoDartEquiv g⁻¹.1 d).symm =
-            RotationMap.isoDartEquiv g⁻¹.1 d.symm := rfl
+        have hsym : (RotationMap.isoDartEquiv g⁻¹.val d).symm =
+            RotationMap.isoDartEquiv g⁻¹.val d.symm := rfl
         rw [hsym, orientPresAut_isoDartEquiv_cancel]; exact h2
     · rintro ⟨hne, d, h1, h2⟩
-      refine ⟨fun hEq ↦ hne (MulAction.injective g hEq), RotationMap.isoDartEquiv g.1 d, ?_, ?_⟩
+      refine ⟨fun hEq ↦ hne (MulAction.injective g hEq), RotationMap.isoDartEquiv g.val d, ?_, ?_⟩
       · rw [← orientPresAut_smul_faceOf, h1]
-      · have hsym : (RotationMap.isoDartEquiv g.1 d).symm = RotationMap.isoDartEquiv g.1 d.symm :=
+      · have hsym : (RotationMap.isoDartEquiv g.val d).symm =
+          RotationMap.isoDartEquiv g.val d.symm :=
           rfl
         rw [hsym, ← orientPresAut_smul_faceOf, h2]
 
@@ -271,32 +274,33 @@ theorem finite_faceOrbits (M : RotationMap G) [G.LocallyFinite]
   let _ : Fintype (MulAction.orbitRel.Quotient (orientPresAut M) V) := Fintype.ofFinite _
   let φ : (Σ q : MulAction.orbitRel.Quotient (orientPresAut M) V, G.neighborFinset q.out) →
       MulAction.orbitRel.Quotient (orientPresAut M) M.Face := fun p ↦
-    Quotient.mk _ (M.faceOf ⟨(p.1.out, p.2.1), (mem_neighborFinset G p.1.out p.2.1).mp p.2.2⟩)
+    Quotient.mk _ (M.faceOf ⟨(p.1.out, p.2.val),
+        (mem_neighborFinset G p.1.out p.2.val).mp p.2.property⟩)
   have hsurj : Function.Surjective φ := by
     intro qf
     induction qf using Quotient.inductionOn with | _ f =>
     induction f using Quotient.inductionOn with | _ d =>
     let qv : MulAction.orbitRel.Quotient (orientPresAut M) V := Quotient.mk _ d.fst
     obtain ⟨g, hg⟩ := Quotient.exact (Quotient.out_eq qv)
-    change g.1 d.fst = qv.out at hg
-    have hadj : G.Adj qv.out (g.1 d.snd) := by
-      rw [← hg]; exact g.1.map_rel_iff.mpr d.adj
-    refine ⟨⟨qv, ⟨g.1 d.snd, (mem_neighborFinset G qv.out (g.1 d.snd)).mpr hadj⟩⟩, ?_⟩
-    have hdEq : (⟨(qv.out, g.1 d.snd), hadj⟩ : G.Dart) = RotationMap.isoDartEquiv g.1 d :=
+    change g.val d.fst = qv.out at hg
+    have hadj : G.Adj qv.out (g.val d.snd) := by
+      rw [← hg]; exact g.val.map_rel_iff.mpr d.adj
+    refine ⟨⟨qv, ⟨g.val d.snd, (mem_neighborFinset G qv.out (g.val d.snd)).mpr hadj⟩⟩, ?_⟩
+    have hdEq : (⟨(qv.out, g.val d.snd), hadj⟩ : G.Dart) = RotationMap.isoDartEquiv g.val d :=
       Dart.ext _ _ (Prod.ext hg.symm rfl)
     refine Quotient.sound ⟨g, ?_⟩
-    change g • M.faceOf d = M.faceOf ⟨(qv.out, g.1 d.snd), hadj⟩
+    change g • M.faceOf d = M.faceOf ⟨(qv.out, g.val d.snd), hadj⟩
     rw [orientPresAut_smul_faceOf, hdEq]
   exact Finite.of_surjective φ hsurj
 
 /-- Choose a dart representing a primal edge. -/
 noncomputable def chooseDart (e : G.edgeSet) : G.Dart :=
-  (show ∃ d : G.Dart, d.edge = e.1 by
+  (show ∃ d : G.Dart, d.edge = e.val by
     rcases e with ⟨e, he⟩
     induction e using Sym2.ind with | _ u v => exact ⟨⟨(u, v), he⟩, rfl⟩).choose
 
-lemma chooseDart_edge (e : G.edgeSet) : (chooseDart e).edge = e.1 :=
-  (show ∃ d : G.Dart, d.edge = e.1 by
+lemma chooseDart_edge (e : G.edgeSet) : (chooseDart e).edge = e.val :=
+  (show ∃ d : G.Dart, d.edge = e.val by
     rcases e with ⟨e, he⟩
     induction e using Sym2.ind with | _ u v => exact ⟨⟨(u, v), he⟩, rfl⟩).choose_spec
 
@@ -315,7 +319,7 @@ lemma dart_eq_or_eq_symm_of_edge_eq {d₁ d₂ : G.Dart} (h : d₁.edge = d₂.e
 
 lemma toDualEdgeVal_dart (M : RotationMap G)
     (hno_loop : ∀ d : G.Dart, M.faceOf d ≠ M.faceOf d.symm) (d : G.Dart) :
-    (toDualEdgeVal M hno_loop ⟨d.edge, d.adj⟩).1 = s(M.faceOf d, M.faceOf d.symm) := by
+    (toDualEdgeVal M hno_loop ⟨d.edge, d.adj⟩).val = s(M.faceOf d, M.faceOf d.symm) := by
   change s(M.faceOf (chooseDart ⟨d.edge, d.adj⟩), M.faceOf (chooseDart ⟨d.edge, d.adj⟩).symm) =
     s(M.faceOf d, M.faceOf d.symm)
   rcases dart_eq_or_eq_symm_of_edge_eq (chooseDart_edge ⟨d.edge, d.adj⟩) with h | h
@@ -336,8 +340,8 @@ noncomputable def dualEdgeEquiv (M : RotationMap G)
     let d₁ : G.Dart := ⟨(u₁, v₁), he₁⟩
     let d₂ : G.Dart := ⟨(u₂, v₂), he₂⟩
     have hval := congrArg Subtype.val hEq
-    change (toDualEdgeVal M hno_loop ⟨d₁.edge, d₁.adj⟩).1 =
-      (toDualEdgeVal M hno_loop ⟨d₂.edge, d₂.adj⟩).1 at hval
+    change (toDualEdgeVal M hno_loop ⟨d₁.edge, d₁.adj⟩).val =
+      (toDualEdgeVal M hno_loop ⟨d₂.edge, d₂.adj⟩).val at hval
     rw [toDualEdgeVal_dart, toDualEdgeVal_dart] at hval
     apply Subtype.ext
     change d₁.edge = d₂.edge
@@ -356,7 +360,7 @@ lemma dualEdgeEquiv_apply_dart (M : RotationMap G)
     (hno_multi : ∀ d₁ d₂ : G.Dart, M.faceOf d₁ = M.faceOf d₂ →
       M.faceOf d₁.symm = M.faceOf d₂.symm → d₁.edge = d₂.edge)
     (d : G.Dart) :
-    (dualEdgeEquiv M hno_loop hno_multi ⟨d.edge, d.adj⟩).1 =
+    (dualEdgeEquiv M hno_loop hno_multi ⟨d.edge, d.adj⟩).val =
       s(M.faceOf d, M.faceOf d.symm) :=
   toDualEdgeVal_dart M hno_loop d
 
@@ -366,17 +370,17 @@ lemma dualEdgeEquiv_smul (M : RotationMap G)
       M.faceOf d₁.symm = M.faceOf d₂.symm → d₁.edge = d₂.edge)
     (g : orientPresAut M) (e : G.edgeSet) :
     (dualEdgeEquiv M hno_loop hno_multi
-      (@HSMul.hSMul _ _ _ (@instHSMul _ _ (edgeMulAction G (orientPresAut M)).toSMul) g e)).1 =
-      Sym2.map (g • ·) (dualEdgeEquiv M hno_loop hno_multi e).1 := by
+      (@HSMul.hSMul _ _ _ (@instHSMul _ _ (edgeMulAction G (orientPresAut M)).toSMul) g e)).val =
+      Sym2.map (g • ·) (dualEdgeEquiv M hno_loop hno_multi e).val := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with | _ u v =>
   let d : G.Dart := ⟨(u, v), he⟩
-  let dg : G.Dart := RotationMap.isoDartEquiv g.1 d
+  let dg : G.Dart := RotationMap.isoDartEquiv g.val d
   have h1 : (⟨Sym2.map (g • ·) d.edge, (IsIsometricAction.adj_smul_iff g).mpr he⟩ : G.edgeSet) =
       ⟨dg.edge, dg.adj⟩ := Subtype.ext rfl
   change (dualEdgeEquiv M hno_loop hno_multi
-      ⟨Sym2.map (g • ·) d.edge, (IsIsometricAction.adj_smul_iff g).mpr he⟩).1 =
-    Sym2.map (g • ·) (dualEdgeEquiv M hno_loop hno_multi ⟨d.edge, d.adj⟩).1
+      ⟨Sym2.map (g • ·) d.edge, (IsIsometricAction.adj_smul_iff g).mpr he⟩).val =
+    Sym2.map (g • ·) (dualEdgeEquiv M hno_loop hno_multi ⟨d.edge, d.adj⟩).val
   rw [h1, dualEdgeEquiv_apply_dart, dualEdgeEquiv_apply_dart]
   change s(M.faceOf dg, M.faceOf dg.symm) = s(g • M.faceOf d, g • M.faceOf d.symm)
   rfl
@@ -413,7 +417,7 @@ noncomputable def incidentFacesFinset (M : RotationMap G) [G.LocallyFinite] (v :
     Finset M.Face := by
   classical
   exact (G.neighborFinset v).attach.image fun w ↦
-    M.faceOf ⟨(v, w.1), (mem_neighborFinset G v w.1).mp w.2⟩
+    M.faceOf ⟨(v, w.val), (mem_neighborFinset G v w.val).mp w.property⟩
 
 lemma mem_incidentFacesFinset_iff (M : RotationMap G) [G.LocallyFinite] (v : V) (f : M.Face) :
     f ∈ incidentFacesFinset M v ↔ ∃ d : G.Dart, d.fst = v ∧ M.faceOf d = f := by
@@ -449,11 +453,11 @@ lemma mem_incidentFacesFinset_smul_iff (M : RotationMap G) [G.LocallyFinite]
   simp only [mem_incidentFacesFinset_iff]
   constructor
   · rintro ⟨d, rfl, rfl⟩
-    exact ⟨RotationMap.isoDartEquiv g.1 d, rfl, rfl⟩
+    exact ⟨RotationMap.isoDartEquiv g.val d, rfl, rfl⟩
   · rintro ⟨d, hfst, hface⟩
-    refine ⟨RotationMap.isoDartEquiv g⁻¹.1 d, ?_, ?_⟩
-    · change g⁻¹.1 d.fst = v
-      rw [hfst]; exact g.1.symm_apply_apply v
+    refine ⟨RotationMap.isoDartEquiv g⁻¹.val d, ?_, ?_⟩
+    · change g⁻¹.val d.fst = v
+      rw [hfst]; exact g.val.symm_apply_apply v
     · apply MulAction.injective g; dsimp only
       rw [orientPresAut_smul_faceOf, orientPresAut_isoDartEquiv_cancel, hface]
 
@@ -503,12 +507,12 @@ lemma dualEdgeEquiv_mem_edgeBoundary_iff (M : RotationMap G)
     (hno_multi : ∀ d₁ d₂ : G.Dart, M.faceOf d₁ = M.faceOf d₂ →
       M.faceOf d₁.symm = M.faceOf d₂.symm → d₁.edge = d₂.edge)
     (A : Set M.Face) (e : G.edgeSet) :
-    (dualEdgeEquiv M hno_loop hno_multi e).1 ∈ (dualGraph M).paEdgeBdy A ↔
-      e.1 ∈ primalBoundary M A := by
+    (dualEdgeEquiv M hno_loop hno_multi e).val ∈ (dualGraph M).paEdgeBdy A ↔
+      e.val ∈ primalBoundary M A := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.ind with | _ u v =>
   let d : G.Dart := ⟨(u, v), he⟩
-  change (dualEdgeEquiv M hno_loop hno_multi ⟨d.edge, d.adj⟩).1 ∈ (dualGraph M).paEdgeBdy A ↔
+  change (dualEdgeEquiv M hno_loop hno_multi ⟨d.edge, d.adj⟩).val ∈ (dualGraph M).paEdgeBdy A ↔
     d.edge ∈ primalBoundary M A
   rw [dualEdgeEquiv_apply_dart, mem_edgeBoundary_pair, mem_primalBoundary_dart]
   have hadj : (dualGraph M).Adj (M.faceOf d) (M.faceOf d.symm) := ⟨hno_loop d, d, rfl, rfl⟩
@@ -521,7 +525,7 @@ lemma primalBoundary_image_dualEdgeEquiv (M : RotationMap G)
       M.faceOf d₁.symm = M.faceOf d₂.symm → d₁.edge = d₂.edge)
     (A : Set M.Face) :
     (Subtype.val ∘ dualEdgeEquiv M hno_loop hno_multi) ''
-        {e : G.edgeSet | e.1 ∈ primalBoundary M A} =
+        {e : G.edgeSet | e.val ∈ primalBoundary M A} =
       (dualGraph M).paEdgeBdy A := by
   ext f
   constructor
@@ -541,7 +545,7 @@ lemma primalBoundary_finite_iff (M : RotationMap G)
       M.faceOf d₁.symm = M.faceOf d₂.symm → d₁.edge = d₂.edge)
     (A : Set M.Face) :
     (primalBoundary M A).Finite ↔ ((dualGraph M).paEdgeBdy A).Finite := by
-  have hval : Subtype.val '' {e : G.edgeSet | e.1 ∈ primalBoundary M A} = primalBoundary M A := by
+  have hval : Subtype.val '' {e : G.edgeSet | e.val ∈ primalBoundary M A} = primalBoundary M A := by
     ext x
     constructor
     · rintro ⟨e, he, rfl⟩; exact he
@@ -558,7 +562,7 @@ lemma primalBoundary_ncard_eq (M : RotationMap G)
       M.faceOf d₁.symm = M.faceOf d₂.symm → d₁.edge = d₂.edge)
     (A : Set M.Face) :
     (primalBoundary M A).ncard = ((dualGraph M).paEdgeBdy A).ncard := by
-  have hval : Subtype.val '' {e : G.edgeSet | e.1 ∈ primalBoundary M A} = primalBoundary M A := by
+  have hval : Subtype.val '' {e : G.edgeSet | e.val ∈ primalBoundary M A} = primalBoundary M A := by
     ext x
     constructor
     · rintro ⟨e, he, rfl⟩; exact he
@@ -656,29 +660,29 @@ lemma primalBoundaryVec_smul (M : RotationMap G) (g : orientPresAut M) (A : Set 
   have hiff : e ∈ primalBoundary M ((g • ·) '' A) ↔ Sym2.map (g⁻¹ • ·) e ∈ primalBoundary M A := by
     constructor
     · rintro ⟨d, rfl, h1, h2⟩
-      refine ⟨RotationMap.isoDartEquiv g⁻¹.1 d, rfl, ?_, ?_⟩
+      refine ⟨RotationMap.isoDartEquiv g⁻¹.val d, rfl, ?_, ?_⟩
       · obtain ⟨f, hfA, hfEq⟩ := h1
-        have hEq : M.faceOf (RotationMap.isoDartEquiv g⁻¹.1 d) = f := by
+        have hEq : M.faceOf (RotationMap.isoDartEquiv g⁻¹.val d) = f := by
           apply MulAction.injective g; dsimp only
           rw [orientPresAut_smul_faceOf, orientPresAut_isoDartEquiv_cancel]; exact hfEq.symm
         rwa [hEq]
       · intro hmem
         apply h2
-        refine ⟨M.faceOf (RotationMap.isoDartEquiv g⁻¹.1 d).symm, hmem, ?_⟩
+        refine ⟨M.faceOf (RotationMap.isoDartEquiv g⁻¹.val d).symm, hmem, ?_⟩
         dsimp only
         rw [orientPresAut_smul_faceOf]
-        have hs : (RotationMap.isoDartEquiv g⁻¹.1 d).symm =
-            RotationMap.isoDartEquiv g⁻¹.1 d.symm := rfl
+        have hs : (RotationMap.isoDartEquiv g⁻¹.val d).symm =
+            RotationMap.isoDartEquiv g⁻¹.val d.symm := rfl
         rw [hs, orientPresAut_isoDartEquiv_cancel]
     · rintro ⟨d, hdEq, h1, h2⟩
-      have heEq : (RotationMap.isoDartEquiv g.1 d).edge = e := by
+      have heEq : (RotationMap.isoDartEquiv g.val d).edge = e := by
         change Sym2.map (g • ·) d.edge = e
         rw [hdEq, Sym2.map_map]
         have hcomp : ((g • ·) ∘ (g⁻¹ • ·) : V → V) = id := funext (smul_inv_smul g)
         rw [hcomp, Sym2.map_id]; rfl
-      refine ⟨RotationMap.isoDartEquiv g.1 d, heEq, ⟨M.faceOf d, h1, rfl⟩, ?_⟩
+      refine ⟨RotationMap.isoDartEquiv g.val d, heEq, ⟨M.faceOf d, h1, rfl⟩, ?_⟩
       rintro ⟨f, hfA, hfEq⟩
-      have hsym : M.faceOf (RotationMap.isoDartEquiv g.1 d).symm = g • M.faceOf d.symm := rfl
+      have hsym : M.faceOf (RotationMap.isoDartEquiv g.val d).symm = g • M.faceOf d.symm := rfl
       rw [hsym] at hfEq
       exact h2 (MulAction.injective g hfEq ▸ hfA)
   by_cases h : e ∈ primalBoundary M ((g • ·) '' A)
@@ -692,7 +696,7 @@ lemma sum_neighbor_primalBoundaryVec_eq_zero (M : RotationMap G) [G.LocallyFinit
     ∑ w ∈ G.neighborFinset v, primalBoundaryVec M A s(v, w) = 0 := by
   classical
   let Nv := {w : V // w ∈ G.neighborFinset v}
-  let dOf : Nv → G.Dart := fun x ↦ ⟨(v, x.1), (mem_neighborFinset G v x.1).mp x.2⟩
+  let dOf : Nv → G.Dart := fun x ↦ ⟨(v, x.val), (mem_neighborFinset G v x.val).mp x.property⟩
   have hrot_adj : ∀ x : Nv, G.Adj v (M.rot (dOf x)).snd := fun x ↦ by
     have hfst : (M.rot (dOf x)).fst = v := M.fst_rot (dOf x)
     exact hfst ▸ (M.rot (dOf x)).adj
@@ -706,19 +710,19 @@ lemma sum_neighbor_primalBoundaryVec_eq_zero (M : RotationMap G) [G.LocallyFinit
         apply Subtype.ext
         have h1 : dOf ⟨(M.rot (dOf x)).snd, (mem_neighborFinset G v _).mpr (hrot_adj x)⟩ =
             M.rot (dOf x) := Dart.ext _ _ (Prod.ext (M.fst_rot (dOf x)).symm rfl)
-        change (M.rot⁻¹ (dOf _)).snd = x.1
+        change (M.rot⁻¹ (dOf _)).snd = x.val
         rw [h1, ← Equiv.Perm.mul_apply, inv_mul_cancel, Equiv.Perm.one_apply]
       right_inv := fun x ↦ by
         apply Subtype.ext
         have h1 : dOf ⟨(M.rot⁻¹ (dOf x)).snd, (mem_neighborFinset G v _).mpr (hrot_inv_adj x)⟩ =
             M.rot⁻¹ (dOf x) := Dart.ext _ _ (Prod.ext (M.fst_rot_inv (dOf x)).symm rfl)
-        change (M.rot (dOf _)).snd = x.1
+        change (M.rot (dOf _)).snd = x.val
         rw [h1, ← Equiv.Perm.mul_apply, mul_inv_cancel, Equiv.Perm.one_apply] }
   have hdσ : ∀ x : Nv, dOf (σ x) = M.rot (dOf x) := fun x ↦
     Dart.ext _ _ (Prod.ext (M.fst_rot (dOf x)).symm rfl)
   let χ : M.Face → ZMod 2 := fun f ↦ @ite _ (f ∈ A) (Classical.propDecidable _) (1 : ZMod 2) 0
   rw [← Finset.sum_attach (G.neighborFinset v)]
-  have hterm : ∀ x : Nv, primalBoundaryVec M A s(v, x.1) =
+  have hterm : ∀ x : Nv, primalBoundaryVec M A s(v, x.val) =
       χ (M.faceOf (dOf x)) + χ (M.faceOf (dOf (σ x))) := by
     intro x
     change primalBoundaryVec M A (dOf x).edge = _
@@ -1238,7 +1242,7 @@ theorem dual_isBond_exists_closed_walk (M : RotationMap G) [G.LocallyFinite]
     obtain ⟨f, hf⟩ := paEdgeBdy_nonempty_of_conn hconn_d hA.1 hA.2.1
     rw [← primalBoundary_image_dualEdgeEquiv M hno_loop hno_multi A] at hf
     obtain ⟨e, he, _⟩ := hf
-    exact ⟨e.1, (Set.Finite.mem_toFinset hpfin).mpr he⟩
+    exact ⟨e.val, (Set.Finite.mem_toFinset hpfin).mpr he⟩
   have hEsub : ∀ e ∈ E, e ∈ G.edgeSet := fun e he ↦
     primalBoundary_subset_edgeSet M A ((Set.Finite.mem_toFinset hpfin).mp he)
   have hEeven : ∀ v : V,
@@ -1266,7 +1270,7 @@ theorem dual_isBond_exists_closed_walk (M : RotationMap G) [G.LocallyFinite]
       (S = A ∨ S = Aᶜ) → ∀ f₁ ∈ S, ∀ f₂ ∈ S, (f₁ ∈ U ↔ f₂ ∈ U) := by
     intro S hS hSA f₁ hf₁ f₂ hf₂
     obtain ⟨p⟩ := hS.preconnected ⟨f₁, hf₁⟩ ⟨f₂, hf₂⟩
-    have hwalk : ∀ {x y : S} (q : ((dualGraph M).induce S).Walk x y), (x.1 ∈ U ↔ y.1 ∈ U) := by
+    have hwalk : ∀ {x y : S} (q : ((dualGraph M).induce S).Walk x y), (x.val ∈ U ↔ y.val ∈ U) := by
       intro x y q
       induction q with
       | nil => exact Iff.rfl
@@ -1277,10 +1281,10 @@ theorem dual_isBond_exists_closed_walk (M : RotationMap G) [G.LocallyFinite]
           have hiff := (mem_primalBoundary_dart M A d).mp hbd
           rw [hd1, hd2] at hiff
           rcases hSA with rfl | rfl
-          · exact hiff.mp a.2 b.2
-          · exact a.2 (hiff.mpr b.2)
+          · exact hiff.mp a.property b.property
+          · exact a.property (hiff.mpr b.property)
         have hnot_c : d.edge ∉ c.edges := fun hm ↦ hnot_bd (hc_sub_bd d.edge hm)
-        have hstep : a.1 ∈ U ↔ b.1 ∈ U := by
+        have hstep : a.val ∈ U ↔ b.val ∈ U := by
           have h := hU_dart d
           rw [hd1, hd2] at h
           exact ⟨fun ha ↦ by by_contra hb; exact hnot_c (h.mpr ⟨fun _ ↦ hb, fun _ ↦ ha⟩),
@@ -1452,7 +1456,7 @@ theorem dual_emptyVertex_witness (M : RotationMap G) [G.LocallyFinite]
   rw [hCA] at hB_to_C
   have hcompl_empty : (Aᶜ ∪ Bᶜ)ᶜ = ∅ := by
     by_contra hne
-    have hne' : (Aᶜ ∪ Bᶜ)ᶜ.Nonempty := Set.nonempty_iff_ne_empty.mpr hne
+    have hne' : (Aᶜ ∪ Bᶜ)ᶜ.Nonempty := Set.ne_empty_iff_nonempty.mp hne
     obtain ⟨e, he⟩ := paEdgeBdy_nonempty_of_conn hconn_d ⟨f₀, Or.inl hf₀Ac⟩ hne'
     obtain ⟨hadj_e, x, y, rfl, hx, hy⟩ := he
     have hadj : (dualGraph M).Adj x y := hadj_e

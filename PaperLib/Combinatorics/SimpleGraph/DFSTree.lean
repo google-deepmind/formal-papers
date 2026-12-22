@@ -59,6 +59,11 @@ graphs `G : SimpleGraph V`, building on `PaperLib.Combinatorics.SimpleGraph.Root
 - `SimpleGraph.isDFSTreeAt_top_pathGraph_three`,
   `SimpleGraph.not_isDFSTreeAt_top_starGraph_three_zero`,
   `SimpleGraph.not_isDFSTree_top_starGraph_four`
+
+## References
+
+* Gregory Gutin, Anders Yeo, *Lower Bounds for Maximum Weighted Cut*, arXiv:2104.05536 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 namespace SimpleGraph
@@ -823,30 +828,30 @@ theorem IsDFSTreeAt.induce [Finite V] {G D : SimpleGraph V} {r : V}
     ⟨hconn, hD.isAcyclic.comap (Embedding.induce S).toHom Subtype.val_injective⟩
   have hDS_le : D.induce S ≤ G.induce S := fun _ _ hab ↦ hDG hab
   let f : D.induce S →g D := ⟨Subtype.val, fun h ↦ h⟩
-  have hpath_map : ∀ (a b : S), (hDS_tree.uniquePath a b).map f = hD.uniquePath a.1 b.1 := by
+  have hpath_map : ∀ (a b : S), (hDS_tree.uniquePath a b).map f = hD.uniquePath a.val b.val := by
     intro a b
     refine hD.uniquePath_eq_of_isPath ?_
     rw [Walk.isPath_def, Walk.support_map]
     exact (hDS_tree.uniquePath_isPath a b).support_nodup.map Subtype.val_injective
-  have hdist_eq : ∀ (a b : S), (D.induce S).dist a b = D.dist a.1 b.1 := by
+  have hdist_eq : ∀ (a b : S), (D.induce S).dist a b = D.dist a.val b.val := by
     intro a b
-    rw [← hDS_tree.uniquePath_length_eq_dist a b, ← hD.uniquePath_length_eq_dist a.1 b.1,
+    rw [← hDS_tree.uniquePath_length_eq_dist a b, ← hD.uniquePath_length_eq_dist a.val b.val,
       ← hpath_map a b, Walk.length_map]
   rw [isDFSTreeAt_iff_no_cross_edges]
   refine ⟨hDS_tree, hDS_le, fun u v huv ↦ ?_⟩
-  have huvG : G.Adj u.1 v.1 := huv
-  have hru := hD.isAncestor_iff_dist_add_dist_eq.mp (hanc u.1 u.2)
-  have hrv := hD.isAncestor_iff_dist_add_dist_eq.mp (hanc v.1 v.2)
-  rcases hnc u.1 v.1 huvG with huv_anc | hvu_anc
+  have huvG : G.Adj u.val v.val := huv
+  have hru := hD.isAncestor_iff_dist_add_dist_eq.mp (hanc u.val u.property)
+  have hrv := hD.isAncestor_iff_dist_add_dist_eq.mp (hanc v.val v.property)
+  rcases hnc u.val v.val huvG with huv_anc | hvu_anc
   · left
     rw [hDS_tree.isAncestor_iff_dist_add_dist_eq, hdist_eq, hdist_eq, hdist_eq]
     have hduv := hD.isAncestor_iff_dist_add_dist_eq.mp huv_anc
-    change D.dist x u.1 + D.dist u.1 v.1 = D.dist x v.1
+    change D.dist x u.val + D.dist u.val v.val = D.dist x v.val
     omega
   · right
     rw [hDS_tree.isAncestor_iff_dist_add_dist_eq, hdist_eq, hdist_eq, hdist_eq]
     have hdvu := hD.isAncestor_iff_dist_add_dist_eq.mp hvu_anc
-    change D.dist x v.1 + D.dist v.1 u.1 = D.dist x u.1
+    change D.dist x v.val + D.dist v.val u.val = D.dist x u.val
     omega
 
 end StructuralCorollaries

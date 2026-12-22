@@ -52,6 +52,11 @@ This module establishes:
   `Group.reidemeisterNumber_eq_mul_of_le_center_of_trivial_stab`.
 - `Group.reidemeisterNumber_int_zmultiples_div`,
   `Group.heisenberg_central_extension_reidemeisterNumber_eq_top`.
+
+## References
+
+* Charlotte Deconinck, Karel Dekimpe, *Nielsen numbers of affine n-valued maps on nilmanifolds*,
+  arXiv:2304.04438 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -180,7 +185,7 @@ theorem reidemeisterNumber_congr_mulEquiv {G₁ G₂ : Type*} [Group G₁] [Grou
 @[to_additive /-- Standard additive twisted conjugacy via `ψ : G →+ G` (`H = ⊤`). -/]
 theorem TwistedConj.rel_comp_topSubtype_iff {G : Type*} [Group G] (ψ : G →* G) (α β : G) :
     TwistedConj.Rel (ψ.comp (⊤ : Subgroup G).subtype) α β ↔ ∃ γ : G, α = γ * β * ψ γ⁻¹ :=
-  ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ.1, hγ⟩, fun ⟨γ, hγ⟩ ↦ ⟨⟨γ, Subgroup.mem_top γ⟩, hγ⟩⟩
+  ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ.val, hγ⟩, fun ⟨γ, hγ⟩ ↦ ⟨⟨γ, Subgroup.mem_top γ⟩, hγ⟩⟩
 
 /-- When `H = ⊤`, `reidemeisterNumber` agrees with standard twisted conjugacy for `ψ : G →* G`. -/
 @[to_additive /-- When `H = ⊤`, `AddGroup.reidemeisterNumber` agrees with standard twisted
@@ -189,14 +194,14 @@ theorem reidemeisterNumber_congr_eq_top {G : Type*} [Group G] {H : Subgroup G} (
     (φ : H →* G) (ψ : G →* G) (hψ : ∀ g : G, φ ⟨g, hH ▸ Subgroup.mem_top g⟩ = ψ g) :
     reidemeisterNumber φ = reidemeisterNumber (ψ.comp (⊤ : Subgroup G).subtype) :=
   reidemeisterNumber_congr_mulEquiv (MulEquiv.refl G) (MulEquiv.subgroupCongr hH)
-    (fun _ ↦ rfl) fun h ↦ by change ψ h.1 = φ h; rw [← hψ h.1]
+    (fun _ ↦ rfl) fun h ↦ by change ψ h.val = φ h; rw [← hψ h.val]
 
 /-- Transporting `Group.reidemeisterNumber` to `AddGroup.reidemeisterNumber` along
 `e : G ≃* Multiplicative A`. -/
 theorem reidemeisterNumber_congr_multiplicative {G A : Type*} [Group G] [AddGroup A]
     {H : Subgroup G} {L : AddSubgroup A} {φ : H →* G} {ψ : L →+ A}
     (e : G ≃* Multiplicative A) (eH : H ≃* Multiplicative L)
-    (heH : ∀ h : H, (eH h).toAdd.1 = (e h.1).toAdd)
+    (heH : ∀ h : H, (eH h).toAdd.val = (e h.val).toAdd)
     (hφ : ∀ h : H, (e (φ h)).toAdd = ψ (eH h).toAdd) :
     reidemeisterNumber φ = AddGroup.reidemeisterNumber ψ := by
   have hrel : ∀ α β : G, TwistedConj.Rel φ α β ↔
@@ -361,7 +366,7 @@ private lemma enatCard_le_mul_of_fibers_le {α β : Type*} (f : α → β) (C : 
         simpa using congrArg Fin.val hxy
       choose ιb hιb using hex
       have hcast : ∀ {b₁ b₂ : β} (hb : b₁ = b₂) {x : {a : α // f a = b₁}}
-          {y : {a : α // f a = b₂}}, ιb b₁ x = ιb b₂ y → x.1 = y.1 := by
+          {y : {a : α // f a = b₂}}, ιb b₁ x = ιb b₂ y → x.val = y.val := by
         rintro _ _ rfl x y h; exact congrArg Subtype.val (hιb _ h)
       refine (ENat.card_le_card_of_injective (f := fun a ↦ (f a, ιb (f a) ⟨a, rfl⟩))
         fun a₁ a₂ ha ↦ hcast (congrArg Prod.fst ha) (congrArg Prod.snd ha)).trans
@@ -395,14 +400,15 @@ private lemma enatCard_eq_mul_of_fibers_eq {α β : Type*} (f : α → β) (C : 
       have hsub : ∀ {b' : β} (x : α) (hb : f x = b'), eb (f x) ⟨x, rfl⟩ = eb b' ⟨x, hb⟩ := by
         rintro _ x rfl; rfl
       have hright : ∀ (p : β × Fin c),
-          (f ((eb p.1).symm p.2).1, eb (f ((eb p.1).symm p.2).1) ⟨_, rfl⟩) = p := fun ⟨b, j⟩ ↦ by
-        have hp : f ((eb b).symm j).1 = b := ((eb b).symm j).2
+          (f ((eb p.1).symm p.2).val, eb (f ((eb p.1).symm p.2).val) ⟨_, rfl⟩) = p :=
+            fun ⟨b, j⟩ ↦ by
+        have hp : f ((eb b).symm j).val = b := ((eb b).symm j).property
         refine Prod.ext hp ?_
-        rw [hsub ((eb b).symm j).1 hp]
+        rw [hsub ((eb b).symm j).val hp]
         exact (eb b).apply_symm_apply j
       let eα : α ≃ β × Fin c :=
         { toFun := fun a ↦ (f a, eb (f a) ⟨a, rfl⟩)
-          invFun := fun p ↦ ((eb p.1).symm p.2).1
+          invFun := fun p ↦ ((eb p.1).symm p.2).val
           left_inv := fun a ↦ by simp
           right_inv := hright }
       rw [ENat.card_congr eα, ENat.card_prod, mul_comm]; simp
@@ -419,14 +425,14 @@ variable {B₂ : Type*} [Group B₂] {A₂ : Subgroup B₂} {B₁ : Subgroup B�
 /-- The restricted homomorphism `B₁.subgroupOf A₂ →* A₂` induced by `φ : B₁ →* B₂` preserving
 `A₂`. -/
 def kerRestrictedHom : (B₁.subgroupOf A₂ : Subgroup ↥A₂) →* ↥A₂ where
-  toFun a := ⟨φ ⟨a.1.1, a.2⟩, hφ ⟨a.1.1, a.2⟩ a.1.2⟩
+  toFun a := ⟨φ ⟨a.val.val, a.property⟩, hφ ⟨a.val.val, a.property⟩ a.val.property⟩
   map_one' := Subtype.ext (map_one φ)
-  map_mul' a b := Subtype.ext (map_mul φ ⟨a.1.1, a.2⟩ ⟨b.1.1, b.2⟩)
+  map_mul' a b := Subtype.ext (map_mul φ ⟨a.val.val, a.property⟩ ⟨b.val.val, b.property⟩)
 
 /-- Evaluation formula for `kerRestrictedHom`. -/
 @[simp]
 theorem kerRestrictedHom_apply (a : (B₁.subgroupOf A₂ : Subgroup ↥A₂)) :
-    (kerRestrictedHom φ hφ a : B₂) = φ ⟨a.1.1, a.2⟩ := rfl
+    (kerRestrictedHom φ hφ a : B₂) = φ ⟨a.val.val, a.property⟩ := rfl
 
 variable [A₂.Normal]
 
@@ -439,7 +445,7 @@ noncomputable def quotientInducedHom :
     ((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂) : Subgroup (B₂ ⧸ A₂)) →* B₂ ⧸ A₂ :=
   let π : B₁ →* ↥((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂)) :=
     ((QuotientGroup.mk' A₂).comp B₁.subtype).codRestrict _ fun b ↦
-      Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left b.2)
+      Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left b.property)
   have hπ_surj : Function.Surjective π := by
     rintro ⟨q, x, hx, rfl⟩
     have hA₂_bot : A₂.map (QuotientGroup.mk' A₂) = ⊥ :=
@@ -459,13 +465,13 @@ noncomputable def quotientInducedHom :
 /-- Evaluating `quotientInducedHom` on `QuotientGroup.mk' A₂ b.1` (`b : B₁`) yields
 `QuotientGroup.mk' A₂ (φ b)`. -/
 theorem quotientInducedHom_mk (b : B₁) :
-    quotientInducedHom φ hφ ⟨QuotientGroup.mk' A₂ b.1,
-      Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left b.2)⟩ =
+    quotientInducedHom φ hφ ⟨QuotientGroup.mk' A₂ b.val,
+      Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left b.property)⟩ =
       QuotientGroup.mk' A₂ (φ b) := by
   dsimp [quotientInducedHom]
   let π : B₁ →* ↥((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂)) :=
     ((QuotientGroup.mk' A₂).comp B₁.subtype).codRestrict _ fun x ↦
-      Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left x.2)
+      Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left x.property)
   have hπ_surj : Function.Surjective π := by
     rintro ⟨q, x, hx, rfl⟩
     have hA₂_bot : A₂.map (QuotientGroup.mk' A₂) = ⊥ :=
@@ -488,12 +494,13 @@ private noncomputable def twistedConjProj :
     (fun g ↦ Quotient.mk (TwistedConj.setoid (quotientInducedHom φ hφ))
       (QuotientGroup.mk' A₂ g)) fun α β ⟨γ, hγ⟩ ↦ Quotient.sound <| by
     let γbar : ↥((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂)) :=
-      ⟨QuotientGroup.mk' A₂ γ.1, Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left γ.2)⟩
+      ⟨QuotientGroup.mk' A₂ γ.val, Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left γ.property)⟩
     refine ⟨γbar, ?_⟩
     have hinv : quotientInducedHom φ hφ γbar⁻¹ = QuotientGroup.mk' A₂ (φ γ⁻¹) := by
       rw [map_inv, map_inv, quotientInducedHom_mk φ hφ γ, map_inv]
-    change QuotientGroup.mk' A₂ α = γbar.1 * QuotientGroup.mk' A₂ β * quotientInducedHom φ hφ γbar⁻¹
-    rw [hinv, show γbar.1 = QuotientGroup.mk' A₂ γ.1 from rfl, ← map_mul, ← map_mul, ← hγ]
+    change QuotientGroup.mk' A₂ α =
+      γbar.val * QuotientGroup.mk' A₂ β * quotientInducedHom φ hφ γbar⁻¹
+    rw [hinv, show γbar.val = QuotientGroup.mk' A₂ γ.val from rfl, ← map_mul, ← map_mul, ← hγ]
 
 private lemma twistedConjProj_surjective : Function.Surjective (twistedConjProj φ hφ) := by
   intro q; refine Quotient.inductionOn q fun gbar ↦ ?_
@@ -519,8 +526,8 @@ theorem reidemeisterNumber_le_mul_fixedPoints_of_ker :
         quotientInducedHom φ hφ x = x} * reidemeisterNumber φ := by
   let ιbar : TwistedConj.Quotient (kerRestrictedHom φ hφ) → TwistedConj.Quotient φ :=
     Quotient.lift (s := TwistedConj.setoid (kerRestrictedHom φ hφ))
-      (fun a : A₂ ↦ Quotient.mk (TwistedConj.setoid φ) a.1) fun a₁ a₂ ⟨γ, hγ⟩ ↦
-        Quotient.sound ⟨⟨γ.1.1, Subgroup.mem_subgroupOf.mp γ.2⟩,
+      (fun a : A₂ ↦ Quotient.mk (TwistedConj.setoid φ) a.val) fun a₁ a₂ ⟨γ, hγ⟩ ↦
+        Quotient.sound ⟨⟨γ.val.val, Subgroup.mem_subgroupOf.mp γ.property⟩,
           by simpa [kerRestrictedHom_apply] using congrArg Subtype.val hγ⟩
   refine enatCard_le_mul_of_fibers_le ιbar _ fun q ↦ ?_
   by_cases hne : Nonempty {c : TwistedConj.Quotient (kerRestrictedHom φ hφ) // ιbar c = q}
@@ -528,36 +535,37 @@ theorem reidemeisterNumber_le_mul_fixedPoints_of_ker :
     refine Quotient.inductionOn c₀ (fun a₀ hc₀ ↦ ?_) hc₀
     have hex : ∀ c : {c : TwistedConj.Quotient (kerRestrictedHom φ hφ) // ιbar c = q},
         ∃ x : {x : ↥((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂)) // quotientInducedHom φ hφ x = x},
-          ∃ a : A₂, c.1 = Quotient.mk (TwistedConj.setoid (kerRestrictedHom φ hφ)) a ∧
-            ∃ γ : B₁, a.1 = γ.1 * a₀.1 * φ γ⁻¹ ∧
-              x.1 = ⟨QuotientGroup.mk' A₂ γ.1,
-                Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left γ.2)⟩ := fun ⟨c, hc⟩ ↦
+          ∃ a : A₂, c.val = Quotient.mk (TwistedConj.setoid (kerRestrictedHom φ hφ)) a ∧
+            ∃ γ : B₁, a.val = γ.val * a₀.val * φ γ⁻¹ ∧
+              x.val = ⟨QuotientGroup.mk' A₂ γ.val,
+                Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left γ.property)⟩ := fun ⟨c, hc⟩ ↦
       Quotient.inductionOn c (fun a hc ↦ by
         obtain ⟨γ, hγ⟩ := Quotient.exact (hc.trans hc₀.symm)
         let γbar : ↥((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂)) :=
-          ⟨QuotientGroup.mk' A₂ γ.1, Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left γ.2)⟩
-        have hfix : quotientInducedHom φ hφ γbar = γbar.1 := by
+          ⟨QuotientGroup.mk' A₂ γ.val, Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left γ.property)⟩
+        have hfix : quotientInducedHom φ hφ γbar = γbar.val := by
           rw [quotientInducedHom_mk φ hφ γ]
-          change QuotientGroup.mk' A₂ (φ γ) = QuotientGroup.mk' A₂ γ.1
+          change QuotientGroup.mk' A₂ (φ γ) = QuotientGroup.mk' A₂ γ.val
           have hmk := congrArg (QuotientGroup.mk' A₂) hγ
-          rw [map_mul, map_mul, mk'_eq_one_iff.mpr a.2,
-            mk'_eq_one_iff.mpr a₀.2, mul_one, map_inv] at hmk
+          rw [map_mul, map_mul, mk'_eq_one_iff.mpr a.property,
+            mk'_eq_one_iff.mpr a₀.property, mul_one, map_inv] at hmk
           exact (mul_inv_eq_one.mp hmk.symm).symm
         exact ⟨⟨γbar, hfix⟩, a, rfl, γ, hγ, rfl⟩) hc
     choose fx hfx using hex
     refine ENat.card_le_card_of_injective (f := fx) fun c₁ c₂ hfx_eq ↦ ?_
     obtain ⟨a₁, hc₁, γ₁, hγ₁, hx₁⟩ := hfx c₁; obtain ⟨a₂, hc₂, γ₂, hγ₂, hx₂⟩ := hfx c₂
     have hmk_eq : QuotientGroup.mk' A₂ (γ₁ : B₂) = QuotientGroup.mk' A₂ (γ₂ : B₂) := by
-      have := congrArg (fun p : {x : ↥((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂)) // _} ↦ p.1.1) hfx_eq
+      have :=
+        congrArg (fun p : {x : ↥((B₁ ⊔ A₂).map (QuotientGroup.mk' A₂)) // _} ↦ p.val.val) hfx_eq
       rwa [hx₁, hx₂] at this
-    have hdiff : (γ₁ * γ₂⁻¹ : B₁).1 ∈ A₂ := by
+    have hdiff : (γ₁ * γ₂⁻¹ : B₁).val ∈ A₂ := by
       rw [← mk'_eq_one_iff, Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, hmk_eq,
         mul_inv_cancel]
     have ha_rel : TwistedConj.Rel (kerRestrictedHom φ hφ) a₁ a₂ := by
-      refine ⟨⟨⟨(γ₁ * γ₂⁻¹ : B₁).1, hdiff⟩, Subgroup.mem_subgroupOf.mpr (γ₁ * γ₂⁻¹).2⟩,
+      refine ⟨⟨⟨(γ₁ * γ₂⁻¹ : B₁).val, hdiff⟩, Subgroup.mem_subgroupOf.mpr (γ₁ * γ₂⁻¹).property⟩,
         Subtype.ext ?_⟩
-      change a₁.1 = (γ₁.1 * γ₂.1⁻¹) * a₂.1 * φ (γ₁ * γ₂⁻¹)⁻¹
-      have h0 : a₀.1 = γ₂.1⁻¹ * a₂.1 * φ γ₂ := by
+      change a₁.val = (γ₁.val * γ₂.val⁻¹) * a₂.val * φ (γ₁ * γ₂⁻¹)⁻¹
+      have h0 : a₀.val = γ₂.val⁻¹ * a₂.val * φ γ₂ := by
         rw [hγ₂]; simp only [mul_assoc]
         rw [← map_mul, inv_mul_cancel, map_one, mul_one, inv_mul_cancel_left]
       rw [hγ₁, h0, mul_inv_rev, inv_inv, map_mul, map_inv]; group
@@ -580,7 +588,7 @@ theorem reidemeisterNumber_eq_top_of_ker_of_finite_fixedPoints
 
 omit [A₂.Normal] in
 private lemma mul_comm_of_le_center (hA₂ : A₂ ≤ Subgroup.center B₂) (x y : ↥A₂) : x * y = y * x :=
-  Subtype.ext (Subgroup.mem_center_iff.mp (hA₂ x.2) y.1).symm
+  Subtype.ext (Subgroup.mem_center_iff.mp (hA₂ x.property) y.val).symm
 
 omit [A₂.Normal] in
 private lemma normal_of_le_center (hA₂ : A₂ ≤ Subgroup.center B₂) (S : Subgroup ↥A₂) : S.Normal :=
@@ -590,15 +598,15 @@ private lemma normal_of_le_center (hA₂ : A₂ ≤ Subgroup.center B₂) (S : S
 private def centerFiberStab (A₂ : Subgroup B₂) [A₂.Normal] (φ : B₁ →* B₂) (g : B₂) :
     Subgroup B₁ where
   carrier := {γ : B₁ | QuotientGroup.mk' A₂ g =
-    QuotientGroup.mk' A₂ γ.1 * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ γ))⁻¹}
+    QuotientGroup.mk' A₂ γ.val * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ γ))⁻¹}
   one_mem' := by simp
   mul_mem' {γ₁ γ₂} h₁ h₂ := by
     change QuotientGroup.mk' A₂ g = _ at h₁ h₂ ⊢
     simp only [Subgroup.coe_mul, map_mul, mul_inv_rev]
     calc QuotientGroup.mk' A₂ g
-        = QuotientGroup.mk' A₂ γ₁.1 * QuotientGroup.mk' A₂ g *
+        = QuotientGroup.mk' A₂ γ₁.val * QuotientGroup.mk' A₂ g *
             (QuotientGroup.mk' A₂ (φ γ₁))⁻¹ := h₁
-      _ = QuotientGroup.mk' A₂ γ₁.1 * (QuotientGroup.mk' A₂ γ₂.1 * QuotientGroup.mk' A₂ g *
+      _ = QuotientGroup.mk' A₂ γ₁.val * (QuotientGroup.mk' A₂ γ₂.val * QuotientGroup.mk' A₂ g *
             (QuotientGroup.mk' A₂ (φ γ₂))⁻¹) * (QuotientGroup.mk' A₂ (φ γ₁))⁻¹ := by
           conv_lhs => rw [h₂]
       _ = _ := by group
@@ -606,22 +614,22 @@ private def centerFiberStab (A₂ : Subgroup B₂) [A₂.Normal] (φ : B₁ →*
     change QuotientGroup.mk' A₂ g = _ at hγ ⊢
     simp only [Subgroup.coe_inv, map_inv, inv_inv]
     calc QuotientGroup.mk' A₂ g
-        = (QuotientGroup.mk' A₂ γ.1)⁻¹ * (QuotientGroup.mk' A₂ γ.1 * QuotientGroup.mk' A₂ g *
+        = (QuotientGroup.mk' A₂ γ.val)⁻¹ * (QuotientGroup.mk' A₂ γ.val * QuotientGroup.mk' A₂ g *
             (QuotientGroup.mk' A₂ (φ γ))⁻¹) * QuotientGroup.mk' A₂ (φ γ) := by group
-      _ = (QuotientGroup.mk' A₂ γ.1)⁻¹ * QuotientGroup.mk' A₂ g *
+      _ = (QuotientGroup.mk' A₂ γ.val)⁻¹ * QuotientGroup.mk' A₂ g *
             QuotientGroup.mk' A₂ (φ γ) := by rw [← hγ]
 
 private lemma mem_A₂_of_centerFiberStab (A₂ : Subgroup B₂) [A₂.Normal] (φ : B₁ →* B₂) (g : B₂)
     {γ : B₁} (hγ : γ ∈ centerFiberStab A₂ φ g) :
-    g⁻¹ * γ.1 * g * (φ γ)⁻¹ ∈ A₂ := by
+    g⁻¹ * γ.val * g * (φ γ)⁻¹ ∈ A₂ := by
   rw [← QuotientGroup.eq_one_iff (N := A₂)]
-  change QuotientGroup.mk' A₂ (g⁻¹ * γ.1 * g * (φ γ)⁻¹) = 1
+  change QuotientGroup.mk' A₂ (g⁻¹ * γ.val * g * (φ γ)⁻¹) = 1
   rw [map_mul, map_mul, map_mul, map_inv, map_inv]
   change QuotientGroup.mk' A₂ g =
-    QuotientGroup.mk' A₂ γ.1 * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ γ))⁻¹ at hγ
-  calc (QuotientGroup.mk' A₂ g)⁻¹ * QuotientGroup.mk' A₂ γ.1 * QuotientGroup.mk' A₂ g *
+    QuotientGroup.mk' A₂ γ.val * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ γ))⁻¹ at hγ
+  calc (QuotientGroup.mk' A₂ g)⁻¹ * QuotientGroup.mk' A₂ γ.val * QuotientGroup.mk' A₂ g *
         (QuotientGroup.mk' A₂ (φ γ))⁻¹
-      = (QuotientGroup.mk' A₂ g)⁻¹ * (QuotientGroup.mk' A₂ γ.1 * QuotientGroup.mk' A₂ g *
+      = (QuotientGroup.mk' A₂ g)⁻¹ * (QuotientGroup.mk' A₂ γ.val * QuotientGroup.mk' A₂ g *
           (QuotientGroup.mk' A₂ (φ γ))⁻¹) := by group
     _ = (QuotientGroup.mk' A₂ g)⁻¹ * QuotientGroup.mk' A₂ g := by rw [← hγ]
     _ = 1 := inv_mul_cancel _
@@ -629,48 +637,50 @@ private lemma mem_A₂_of_centerFiberStab (A₂ : Subgroup B₂) [A₂.Normal] (
 private def centerFiberStabHom (A₂ : Subgroup B₂) [A₂.Normal] (φ : B₁ →* B₂)
     (hA₂ : A₂ ≤ Subgroup.center B₂) (g : B₂) :
     centerFiberStab A₂ φ g →* ↥A₂ where
-  toFun γ := ⟨g⁻¹ * γ.1.1 * g * (φ γ.1)⁻¹, mem_A₂_of_centerFiberStab A₂ φ g γ.2⟩
+  toFun γ := ⟨g⁻¹ * γ.val.val * g * (φ γ.val)⁻¹, mem_A₂_of_centerFiberStab A₂ φ g γ.property⟩
   map_one' := Subtype.ext (by simp)
   map_mul' γ₁ γ₂ := by
     apply Subtype.ext
-    have hcomm : (φ γ₁.1)⁻¹ * (g⁻¹ * γ₂.1.1 * g * (φ γ₂.1)⁻¹) =
-        (g⁻¹ * γ₂.1.1 * g * (φ γ₂.1)⁻¹) * (φ γ₁.1)⁻¹ :=
-      Subgroup.mem_center_iff.mp (hA₂ (mem_A₂_of_centerFiberStab A₂ φ g γ₂.2)) (φ γ₁.1)⁻¹
-    change g⁻¹ * (γ₁.1.1 * γ₂.1.1) * g * (φ (γ₁.1 * γ₂.1))⁻¹ =
-      (g⁻¹ * γ₁.1.1 * g * (φ γ₁.1)⁻¹) * (g⁻¹ * γ₂.1.1 * g * (φ γ₂.1)⁻¹)
+    have hcomm : (φ γ₁.val)⁻¹ * (g⁻¹ * γ₂.val.val * g * (φ γ₂.val)⁻¹) =
+        (g⁻¹ * γ₂.val.val * g * (φ γ₂.val)⁻¹) * (φ γ₁.val)⁻¹ :=
+      Subgroup.mem_center_iff.mp (hA₂ (mem_A₂_of_centerFiberStab A₂ φ g γ₂.property)) (φ γ₁.val)⁻¹
+    change g⁻¹ * (γ₁.val.val * γ₂.val.val) * g * (φ (γ₁.val * γ₂.val))⁻¹ =
+      (g⁻¹ * γ₁.val.val * g * (φ γ₁.val)⁻¹) * (g⁻¹ * γ₂.val.val * g * (φ γ₂.val)⁻¹)
     rw [map_mul, mul_inv_rev]
-    calc g⁻¹ * (γ₁.1.1 * γ₂.1.1) * g * ((φ γ₂.1)⁻¹ * (φ γ₁.1)⁻¹)
-        = g⁻¹ * γ₁.1.1 * g * ((g⁻¹ * γ₂.1.1 * g * (φ γ₂.1)⁻¹) * (φ γ₁.1)⁻¹) := by group
-      _ = g⁻¹ * γ₁.1.1 * g * ((φ γ₁.1)⁻¹ * (g⁻¹ * γ₂.1.1 * g * (φ γ₂.1)⁻¹)) := by rw [← hcomm]
+    calc g⁻¹ * (γ₁.val.val * γ₂.val.val) * g * ((φ γ₂.val)⁻¹ * (φ γ₁.val)⁻¹)
+        = g⁻¹ * γ₁.val.val * g * ((g⁻¹ * γ₂.val.val * g * (φ γ₂.val)⁻¹) * (φ γ₁.val)⁻¹) := by group
+      _ = g⁻¹ * γ₁.val.val * g * ((φ γ₁.val)⁻¹ * (g⁻¹ * γ₂.val.val * g * (φ γ₂.val)⁻¹)) := by
+        rw [← hcomm]
       _ = _ := by group
 
 omit [A₂.Normal] in
 private def kerDiffHom (hA₂ : A₂ ≤ Subgroup.center B₂) :
     (B₁.subgroupOf A₂ : Subgroup ↥A₂) →* ↥A₂ where
-  toFun a := a.1 * (kerRestrictedHom φ hφ a)⁻¹
+  toFun a := a.val * (kerRestrictedHom φ hφ a)⁻¹
   map_one' := by simp
   map_mul' a b := by
-    change a.1 * b.1 * (kerRestrictedHom φ hφ (a * b))⁻¹ =
-      a.1 * (kerRestrictedHom φ hφ a)⁻¹ * (b.1 * (kerRestrictedHom φ hφ b)⁻¹)
+    change a.val * b.val * (kerRestrictedHom φ hφ (a * b))⁻¹ =
+      a.val * (kerRestrictedHom φ hφ a)⁻¹ * (b.val * (kerRestrictedHom φ hφ b)⁻¹)
     rw [map_mul, mul_inv_rev, mul_comm_of_le_center hA₂ (kerRestrictedHom φ hφ b)⁻¹]
-    calc a.1 * b.1 * ((kerRestrictedHom φ hφ a)⁻¹ * (kerRestrictedHom φ hφ b)⁻¹)
-        = a.1 * (b.1 * (kerRestrictedHom φ hφ a)⁻¹) * (kerRestrictedHom φ hφ b)⁻¹ := by group
-      _ = a.1 * ((kerRestrictedHom φ hφ a)⁻¹ * b.1) * (kerRestrictedHom φ hφ b)⁻¹ := by
-          rw [mul_comm_of_le_center hA₂ b.1]
+    calc a.val * b.val * ((kerRestrictedHom φ hφ a)⁻¹ * (kerRestrictedHom φ hφ b)⁻¹)
+        = a.val * (b.val * (kerRestrictedHom φ hφ a)⁻¹) * (kerRestrictedHom φ hφ b)⁻¹ := by group
+      _ = a.val * ((kerRestrictedHom φ hφ a)⁻¹ * b.val) * (kerRestrictedHom φ hφ b)⁻¹ := by
+          rw [mul_comm_of_le_center hA₂ b.val]
       _ = _ := by group
 
 private lemma kerDiffHom_range_le_centerFiberStabHom (hA₂ : A₂ ≤ Subgroup.center B₂) (g : B₂) :
     (kerDiffHom φ hφ hA₂).range ≤ (centerFiberStabHom A₂ φ hA₂ g).range := by
   rintro x ⟨a, rfl⟩
-  let b : B₁ := ⟨a.1.1, Subgroup.mem_subgroupOf.mp a.2⟩
+  let b : B₁ := ⟨a.val.val, Subgroup.mem_subgroupOf.mp a.property⟩
   have ha_stab : b ∈ centerFiberStab A₂ φ g := by
     change QuotientGroup.mk' A₂ g =
-      QuotientGroup.mk' A₂ a.1.1 * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ b))⁻¹
-    rw [mk'_eq_one_iff.mpr a.1.2, mk'_eq_one_iff.mpr (hφ b a.1.2), inv_one, one_mul, mul_one]
+      QuotientGroup.mk' A₂ a.val.val * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ b))⁻¹
+    rw [mk'_eq_one_iff.mpr a.val.property, mk'_eq_one_iff.mpr (hφ b a.val.property), inv_one,
+      one_mul, mul_one]
   refine ⟨⟨b, ha_stab⟩, Subtype.ext ?_⟩
-  have hc : g⁻¹ * a.1.1 * g = a.1.1 := by
-    rw [mul_assoc, ← Subgroup.mem_center_iff.mp (hA₂ a.1.2) g]; group
-  change g⁻¹ * a.1.1 * g * (φ b)⁻¹ = a.1.1 * (φ b)⁻¹; rw [hc]
+  have hc : g⁻¹ * a.val.val * g = a.val.val := by
+    rw [mul_assoc, ← Subgroup.mem_center_iff.mp (hA₂ a.val.property) g]; group
+  change g⁻¹ * a.val.val * g * (φ b)⁻¹ = a.val.val * (φ b)⁻¹; rw [hc]
 
 omit [A₂.Normal] in
 private lemma card_quotient_kerDiffHom_eq (hA₂ : A₂ ≤ Subgroup.center B₂) :
@@ -682,25 +692,25 @@ private lemma card_quotient_kerDiffHom_eq (hA₂ : A₂ ≤ Subgroup.center B₂
       TwistedConj.Rel (kerRestrictedHom φ hφ) a₁ a₂ ↔
         a₁⁻¹ * a₂ ∈ (kerDiffHom φ hφ hA₂).range := fun a₁ a₂ ↦ by
     refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨γ⁻¹, ?_⟩, fun ⟨γ, hγ⟩ ↦ TwistedConj.rel_symm ⟨γ, ?_⟩⟩
-    · change γ.1⁻¹ * (kerRestrictedHom φ hφ γ⁻¹)⁻¹ = a₁⁻¹ * a₂
-      have h0 : a₁ * kerRestrictedHom φ hφ γ = γ.1 * a₂ := by
-        rw [hγ, mul_assoc (γ.1 * a₂), ← (kerRestrictedHom φ hφ).map_mul, inv_mul_cancel,
+    · change γ.val⁻¹ * (kerRestrictedHom φ hφ γ⁻¹)⁻¹ = a₁⁻¹ * a₂
+      have h0 : a₁ * kerRestrictedHom φ hφ γ = γ.val * a₂ := by
+        rw [hγ, mul_assoc (γ.val * a₂), ← (kerRestrictedHom φ hφ).map_mul, inv_mul_cancel,
           map_one, mul_one]
       rw [(kerRestrictedHom φ hφ).map_inv, inv_inv]
-      calc γ.1⁻¹ * kerRestrictedHom φ hφ γ
-          = (a₁⁻¹ * a₁) * (γ.1⁻¹ * kerRestrictedHom φ hφ γ) := by rw [inv_mul_cancel, one_mul]
-        _ = a₁⁻¹ * (a₁ * γ.1⁻¹) * kerRestrictedHom φ hφ γ := by group
-        _ = a₁⁻¹ * (γ.1⁻¹ * a₁) * kerRestrictedHom φ hφ γ := by
-          rw [mul_comm_of_le_center hA₂ a₁ γ.1⁻¹]
-        _ = a₁⁻¹ * γ.1⁻¹ * (a₁ * kerRestrictedHom φ hφ γ) := by group
+      calc γ.val⁻¹ * kerRestrictedHom φ hφ γ
+          = (a₁⁻¹ * a₁) * (γ.val⁻¹ * kerRestrictedHom φ hφ γ) := by rw [inv_mul_cancel, one_mul]
+        _ = a₁⁻¹ * (a₁ * γ.val⁻¹) * kerRestrictedHom φ hφ γ := by group
+        _ = a₁⁻¹ * (γ.val⁻¹ * a₁) * kerRestrictedHom φ hφ γ := by
+          rw [mul_comm_of_le_center hA₂ a₁ γ.val⁻¹]
+        _ = a₁⁻¹ * γ.val⁻¹ * (a₁ * kerRestrictedHom φ hφ γ) := by group
         _ = a₁⁻¹ * a₂ := by rw [h0]; group
     · calc a₂ = (a₂ * a₁⁻¹) * a₁ := by group
         _ = (a₁⁻¹ * a₂) * a₁ := by rw [mul_comm_of_le_center hA₂ a₂ a₁⁻¹]
-        _ = (γ.1 * (kerRestrictedHom φ hφ γ)⁻¹) * a₁ := by rw [← hγ]; rfl
-        _ = γ.1 * ((kerRestrictedHom φ hφ γ)⁻¹ * a₁) := by group
-        _ = γ.1 * (a₁ * (kerRestrictedHom φ hφ γ)⁻¹) := by
+        _ = (γ.val * (kerRestrictedHom φ hφ γ)⁻¹) * a₁ := by rw [← hγ]; rfl
+        _ = γ.val * ((kerRestrictedHom φ hφ γ)⁻¹ * a₁) := by group
+        _ = γ.val * (a₁ * (kerRestrictedHom φ hφ γ)⁻¹) := by
           rw [mul_comm_of_le_center hA₂ _ a₁]
-        _ = γ.1 * a₁ * kerRestrictedHom φ hφ γ⁻¹ := by rw [map_inv]; group
+        _ = γ.val * a₁ * kerRestrictedHom φ hφ γ⁻¹ := by rw [map_inv]; group
   exact (ENat.card_congr
     { toFun := Quotient.lift (s := TwistedConj.setoid (kerRestrictedHom φ hφ))
         (fun a ↦ QuotientGroup.mk' _ a) fun a₁ a₂ h ↦
@@ -719,52 +729,52 @@ private lemma fiber_equiv_quotient_centerFiberStabHom (hA₂ : A₂ ≤ Subgroup
       ↥A₂ ⧸ (centerFiberStabHom A₂ φ hA₂ g).range) := by
   let _ := normal_of_le_center hA₂ (centerFiberStabHom A₂ φ hA₂ g).range
   have hrel_a : ∀ a₁ a₂ : ↥A₂,
-      TwistedConj.Rel φ (g * a₁.1) (g * a₂.1) ↔
+      TwistedConj.Rel φ (g * a₁.val) (g * a₂.val) ↔
         a₁⁻¹ * a₂ ∈ (centerFiberStabHom A₂ φ hA₂ g).range := fun a₁ a₂ ↦ by
     refine ⟨fun ⟨γ, hγ⟩ ↦ ?_, fun ⟨⟨γ, _⟩, hmem⟩ ↦ TwistedConj.rel_symm ⟨γ, ?_⟩⟩
     · have hγ_stab : γ ∈ centerFiberStab A₂ φ g := by
         change QuotientGroup.mk' A₂ g = _
         have hmk := congrArg (QuotientGroup.mk' A₂) hγ
-        rw [map_mul, map_mul, map_mul, map_mul, map_inv, map_inv, mk'_eq_one_iff.mpr a₁.2,
-          mk'_eq_one_iff.mpr a₂.2, mul_one] at hmk
+        rw [map_mul, map_mul, map_mul, map_mul, map_inv, map_inv, mk'_eq_one_iff.mpr a₁.property,
+          mk'_eq_one_iff.mpr a₂.property, mul_one] at hmk
         exact hmk
       refine ⟨⟨γ⁻¹, (centerFiberStab A₂ φ g).inv_mem hγ_stab⟩, Subtype.ext ?_⟩
-      change g⁻¹ * γ.1⁻¹ * g * (φ γ⁻¹)⁻¹ = a₁.1⁻¹ * a₂.1
-      have hc1 : φ γ * a₁.1 = a₁.1 * φ γ := Subgroup.mem_center_iff.mp (hA₂ a₁.2) (φ γ)
-      have hc2 : a₂.1 * a₁.1⁻¹ = a₁.1⁻¹ * a₂.1 :=
-        Subgroup.mem_center_iff.mp (hA₂ (inv_mem a₁.2)) a₂.1
-      have hga : g * a₁.1 * φ γ = γ.1 * g * a₂.1 := by
+      change g⁻¹ * γ.val⁻¹ * g * (φ γ⁻¹)⁻¹ = a₁.val⁻¹ * a₂.val
+      have hc1 : φ γ * a₁.val = a₁.val * φ γ := Subgroup.mem_center_iff.mp (hA₂ a₁.property) (φ γ)
+      have hc2 : a₂.val * a₁.val⁻¹ = a₁.val⁻¹ * a₂.val :=
+        Subgroup.mem_center_iff.mp (hA₂ (inv_mem a₁.property)) a₂.val
+      have hga : g * a₁.val * φ γ = γ.val * g * a₂.val := by
         rw [map_inv] at hγ
-        calc g * a₁.1 * φ γ = (γ.1 * (g * a₂.1) * (φ γ)⁻¹) * φ γ := by rw [← hγ]
-          _ = γ.1 * g * a₂.1 := by group
-      have hstep : g⁻¹ * γ.1⁻¹ * g * φ γ * a₁.1 = a₂.1 := by
-        calc g⁻¹ * γ.1⁻¹ * g * φ γ * a₁.1 = g⁻¹ * γ.1⁻¹ * (g * (φ γ * a₁.1)) := by group
-          _ = g⁻¹ * γ.1⁻¹ * (g * a₁.1 * φ γ) := by rw [hc1]; group
-          _ = g⁻¹ * γ.1⁻¹ * (γ.1 * g * a₂.1) := by rw [hga]
-          _ = a₂.1 := by group
+        calc g * a₁.val * φ γ = (γ.val * (g * a₂.val) * (φ γ)⁻¹) * φ γ := by rw [← hγ]
+          _ = γ.val * g * a₂.val := by group
+      have hstep : g⁻¹ * γ.val⁻¹ * g * φ γ * a₁.val = a₂.val := by
+        calc g⁻¹ * γ.val⁻¹ * g * φ γ * a₁.val = g⁻¹ * γ.val⁻¹ * (g * (φ γ * a₁.val)) := by group
+          _ = g⁻¹ * γ.val⁻¹ * (g * a₁.val * φ γ) := by rw [hc1]; group
+          _ = g⁻¹ * γ.val⁻¹ * (γ.val * g * a₂.val) := by rw [hga]
+          _ = a₂.val := by group
       rw [map_inv, inv_inv]
-      calc g⁻¹ * γ.1⁻¹ * g * φ γ = (g⁻¹ * γ.1⁻¹ * g * φ γ * a₁.1) * a₁.1⁻¹ := by group
-        _ = a₁.1⁻¹ * a₂.1 := by rw [hstep, hc2]
-    · have hmem' : g⁻¹ * γ.1 * g * (φ γ)⁻¹ = a₁.1⁻¹ * a₂.1 := congrArg Subtype.val hmem
-      have hc1 : (φ γ)⁻¹ * a₁.1 = a₁.1 * (φ γ)⁻¹ :=
-        Subgroup.mem_center_iff.mp (hA₂ a₁.2) (φ γ)⁻¹
-      have hc2 : (a₁.1⁻¹ * a₂.1) * a₁.1 = a₁.1 * (a₁.1⁻¹ * a₂.1) :=
-        Subgroup.mem_center_iff.mp (hA₂ a₁.2) _
-      calc g * a₂.1 = g * (a₁.1 * (a₁.1⁻¹ * a₂.1)) := by group
-        _ = g * (a₁.1⁻¹ * a₂.1) * a₁.1 := by rw [← hc2]; group
-        _ = g * (g⁻¹ * γ.1 * g * (φ γ)⁻¹) * a₁.1 := by rw [← hmem']
-        _ = g * g⁻¹ * γ.1 * g * ((φ γ)⁻¹ * a₁.1) := by group
-        _ = γ.1 * (g * a₁.1) * φ γ⁻¹ := by rw [hc1, map_inv]; group
+      calc g⁻¹ * γ.val⁻¹ * g * φ γ = (g⁻¹ * γ.val⁻¹ * g * φ γ * a₁.val) * a₁.val⁻¹ := by group
+        _ = a₁.val⁻¹ * a₂.val := by rw [hstep, hc2]
+    · have hmem' : g⁻¹ * γ.val * g * (φ γ)⁻¹ = a₁.val⁻¹ * a₂.val := congrArg Subtype.val hmem
+      have hc1 : (φ γ)⁻¹ * a₁.val = a₁.val * (φ γ)⁻¹ :=
+        Subgroup.mem_center_iff.mp (hA₂ a₁.property) (φ γ)⁻¹
+      have hc2 : (a₁.val⁻¹ * a₂.val) * a₁.val = a₁.val * (a₁.val⁻¹ * a₂.val) :=
+        Subgroup.mem_center_iff.mp (hA₂ a₁.property) _
+      calc g * a₂.val = g * (a₁.val * (a₁.val⁻¹ * a₂.val)) := by group
+        _ = g * (a₁.val⁻¹ * a₂.val) * a₁.val := by rw [← hc2]; group
+        _ = g * (g⁻¹ * γ.val * g * (φ γ)⁻¹) * a₁.val := by rw [← hmem']
+        _ = g * g⁻¹ * γ.val * g * ((φ γ)⁻¹ * a₁.val) := by group
+        _ = γ.val * (g * a₁.val) * φ γ⁻¹ := by rw [hc1, map_inv]; group
   let f : ↥A₂ ⧸ (centerFiberStabHom A₂ φ hA₂ g).range →
       {c : TwistedConj.Quotient φ //
         twistedConjProj φ hφ c =
           Quotient.mk (TwistedConj.setoid (quotientInducedHom φ hφ)) (QuotientGroup.mk' A₂ g)} :=
     Quotient.lift (s := QuotientGroup.leftRel (centerFiberStabHom A₂ φ hA₂ g).range)
-      (fun a ↦ ⟨Quotient.mk (TwistedConj.setoid φ) (g * a.1), Quotient.sound <|
+      (fun a ↦ ⟨Quotient.mk (TwistedConj.setoid φ) (g * a.val), Quotient.sound <|
         ⟨1, by
-          change QuotientGroup.mk' A₂ (g * a.1) =
+          change QuotientGroup.mk' A₂ (g * a.val) =
             (1 : B₂ ⧸ A₂) * QuotientGroup.mk' A₂ g * quotientInducedHom φ hφ (1 : _)⁻¹
-          rw [map_mul, mk'_eq_one_iff.mpr a.2, inv_one, map_one,
+          rw [map_mul, mk'_eq_one_iff.mpr a.property, inv_one, map_one,
             mul_one, one_mul, mul_one]⟩⟩)
       fun a₁ a₂ h ↦ Subtype.ext <|
         Quotient.sound ((hrel_a a₁ a₂).mpr (QuotientGroup.leftRel_apply.mp h))
@@ -776,16 +786,16 @@ private lemma fiber_equiv_quotient_centerFiberStabHom (hA₂ : A₂ ≤ Subgroup
       obtain ⟨q, hq⟩ := Quotient.exact hc
       have hA₂_bot : A₂.map (QuotientGroup.mk' A₂) = ⊥ :=
         eq_bot_iff.mpr (by rintro _ ⟨a, ha, rfl⟩; exact mk'_eq_one_iff.mpr ha)
-      have hmap : q.1 ∈ B₁.map (QuotientGroup.mk' A₂) := by
-        let qval : B₂ ⧸ A₂ := q.1
-        have hq' : qval ∈ (B₁ ⊔ A₂).map (QuotientGroup.mk' A₂) := q.2
+      have hmap : q.val ∈ B₁.map (QuotientGroup.mk' A₂) := by
+        let qval : B₂ ⧸ A₂ := q.val
+        have hq' : qval ∈ (B₁ ⊔ A₂).map (QuotientGroup.mk' A₂) := q.property
         rwa [Subgroup.map_sup, hA₂_bot, sup_bot_eq] at hq'
       obtain ⟨b, hb, hbq⟩ := Subgroup.mem_map.mp hmap
       have hax : g⁻¹ * (b⁻¹ * x * φ ⟨b, hb⟩) ∈ A₂ := by
         rw [← mk'_eq_one_iff, map_mul, map_inv, map_mul, map_mul, map_inv]
         let b₁ : B₁ := ⟨b, hb⟩
-        have hqb : q = ⟨QuotientGroup.mk' A₂ b₁.1,
-            Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left b₁.2)⟩ :=
+        have hqb : q = ⟨QuotientGroup.mk' A₂ b₁.val,
+            Subgroup.mem_map_of_mem _ (Subgroup.mem_sup_left b₁.property)⟩ :=
           Subtype.ext hbq.symm
         have hq_ev : quotientInducedHom φ hφ q = QuotientGroup.mk' A₂ (φ b₁) := by
           rw [hqb, quotientInducedHom_mk φ hφ b₁]
@@ -795,7 +805,7 @@ private lemma fiber_equiv_quotient_centerFiberStabHom (hA₂ : A₂ ≤ Subgroup
         rw [hq]; group
       refine ⟨QuotientGroup.mk' _ ⟨g⁻¹ * (b⁻¹ * x * φ ⟨b, hb⟩), hax⟩, Subtype.ext <|
         Quotient.sound ⟨⟨b, hb⟩⁻¹, ?_⟩⟩
-      change g * (g⁻¹ * (b⁻¹ * x * φ ⟨b, hb⟩)) = (⟨b, hb⟩⁻¹ : B₁).1 * x * φ ⟨b, hb⟩⁻¹⁻¹
+      change g * (g⁻¹ * (b⁻¹ * x * φ ⟨b, hb⟩)) = (⟨b, hb⟩⁻¹ : B₁).val * x * φ ⟨b, hb⟩⁻¹⁻¹
       simp only [Subgroup.coe_inv, inv_inv]; group) hc
   exact ⟨(Equiv.ofBijective f ⟨hf_inj, hf_surj⟩).symm⟩
 
@@ -823,7 +833,7 @@ theorem reidemeisterNumber_le_mul_of_le_center (hA₂ : A₂ ≤ Subgroup.center
 theorem reidemeisterNumber_eq_mul_of_le_center_of_trivial_stab (hA₂ : A₂ ≤ Subgroup.center B₂)
     (hstab : ∀ (g : B₂) (γ : B₁),
       QuotientGroup.mk' A₂ g =
-        QuotientGroup.mk' A₂ γ.1 * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ γ))⁻¹ →
+        QuotientGroup.mk' A₂ γ.val * QuotientGroup.mk' A₂ g * (QuotientGroup.mk' A₂ (φ γ))⁻¹ →
       (γ : B₂) ∈ A₂) :
     reidemeisterNumber φ =
       reidemeisterNumber (kerRestrictedHom φ hφ) *
@@ -838,10 +848,10 @@ theorem reidemeisterNumber_eq_mul_of_le_center_of_trivial_stab (hA₂ : A₂ ≤
     refine le_antisymm ?_ (kerDiffHom_range_le_centerFiberStabHom φ hφ hA₂ g)
     rintro x ⟨⟨γ, hγ⟩, rfl⟩
     have hγA₂ := hstab g γ hγ
-    refine ⟨⟨⟨γ.1, hγA₂⟩, Subgroup.mem_subgroupOf.mpr γ.2⟩, Subtype.ext ?_⟩
-    have hc : g⁻¹ * γ.1 * g = γ.1 := by
+    refine ⟨⟨⟨γ.val, hγA₂⟩, Subgroup.mem_subgroupOf.mpr γ.property⟩, Subtype.ext ?_⟩
+    have hc : g⁻¹ * γ.val * g = γ.val := by
       rw [mul_assoc, ← Subgroup.mem_center_iff.mp (hA₂ hγA₂) g]; group
-    change γ.1 * (φ γ)⁻¹ = g⁻¹ * γ.1 * g * (φ γ)⁻¹; rw [hc]
+    change γ.val * (φ γ)⁻¹ = g⁻¹ * γ.val * g * (φ γ)⁻¹; rw [hc]
   rw [ENat.card_congr e, ← card_quotient_kerDiffHom_eq φ hφ hA₂,
     ENat.card_congr (QuotientGroup.quotientMulEquivOfEq hrange).toEquiv]
 
@@ -857,16 +867,16 @@ theorem reidemeisterNumber_int_zmultiples_div (d m : ℕ) (hd : 0 < d) (hm : 0 <
     let n : ℤ := (d * m : ℕ)
     let H : AddSubgroup ℤ := AddSubgroup.zmultiples n
     let φ : H →+ ℤ :=
-      { toFun := fun z ↦ z.1 / (m : ℤ)
+      { toFun := fun z ↦ z.val / (m : ℤ)
         map_zero' := Int.zero_ediv _
         map_add' := fun z₁ z₂ ↦ by
-          obtain ⟨k₁, hk₁⟩ := AddSubgroup.mem_zmultiples_iff.mp z₁.2
-          obtain ⟨k₂, hk₂⟩ := AddSubgroup.mem_zmultiples_iff.mp z₂.2
+          obtain ⟨k₁, hk₁⟩ := AddSubgroup.mem_zmultiples_iff.mp z₁.property
+          obtain ⟨k₂, hk₂⟩ := AddSubgroup.mem_zmultiples_iff.mp z₂.property
           have hm0 : (m : ℤ) ≠ 0 := Int.natCast_ne_zero.mpr hm.ne'
-          have h1 : z₁.1 = (m : ℤ) * (k₁ * d) := by rw [← hk₁]; push_cast [n]; ring
-          have h2 : z₂.1 = (m : ℤ) * (k₂ * d) := by rw [← hk₂]; push_cast [n]; ring
-          have h12 : (z₁ + z₂).1 = (m : ℤ) * ((k₁ + k₂) * d) := by
-            change z₁.1 + z₂.1 = _; rw [h1, h2]; ring
+          have h1 : z₁.val = (m : ℤ) * (k₁ * d) := by rw [← hk₁]; push_cast [n]; ring
+          have h2 : z₂.val = (m : ℤ) * (k₂ * d) := by rw [← hk₂]; push_cast [n]; ring
+          have h12 : (z₁ + z₂).val = (m : ℤ) * ((k₁ + k₂) * d) := by
+            change z₁.val + z₂.val = _; rw [h1, h2]; ring
           rw [h1, h2, h12, Int.mul_ediv_cancel_left _ hm0, Int.mul_ediv_cancel_left _ hm0,
             Int.mul_ediv_cancel_left _ hm0]; ring }
     AddGroup.reidemeisterNumber φ = if m = 1 then ⊤ else ((d * m - d : ℕ) : ℕ∞) := by
@@ -969,9 +979,9 @@ theorem heisenberg_central_extension_reidemeisterNumber_eq_top :
       have hval := congrArg Subtype.val hγ
       rw [Subgroup.coe_mul, Subgroup.coe_mul, kerRestrictedHom_apply] at hval
       simp only [Subgroup.coe_inv] at hval
-      obtain ⟨hγx, hγy⟩ := TauCeti.HeisenbergGroup.mem_zAxis_iff.mp γ.1.2
-      obtain ⟨hz₁x, hz₁y⟩ := TauCeti.HeisenbergGroup.mem_zAxis_iff.mp z₁.2
-      obtain ⟨hz₂x, hz₂y⟩ := TauCeti.HeisenbergGroup.mem_zAxis_iff.mp z₂.2
+      obtain ⟨hγx, hγy⟩ := TauCeti.HeisenbergGroup.mem_zAxis_iff.mp γ.val.property
+      obtain ⟨hz₁x, hz₁y⟩ := TauCeti.HeisenbergGroup.mem_zAxis_iff.mp z₁.property
+      obtain ⟨hz₂x, hz₂y⟩ := TauCeti.HeisenbergGroup.mem_zAxis_iff.mp z₂.property
       apply Subtype.ext
       ext
       · simp [hz₁x, hz₂x]
@@ -985,7 +995,7 @@ theorem heisenberg_central_extension_reidemeisterNumber_eq_top :
           (⟨⟨0, 0, n⟩, TauCeti.HeisenbergGroup.mem_zAxis_iff.mpr ⟨rfl, rfl⟩⟩ : ↥Z))
         fun n₁ n₂ hn ↦ by
           have heq := htriv _ _ (Quotient.exact hn)
-          exact congrArg (fun u : ↥Z ↦ u.1.z) heq
+          exact congrArg (fun u : ↥Z ↦ u.val.z) heq
     exact ENat.card_eq_top_of_infinite
 
 end Examples

@@ -42,6 +42,11 @@ properties, laws of large numbers, and functional central limit theorem in `Skor
   `ProbabilityTheory.measurable_stdPoissonScaledCadlag`,
   `ProbabilityTheory.tendstoInDistribution_stdPoissonScaledCadlag`,
   `ProbabilityTheory.exists_stdPoisson_fclt_and_lln_witness`
+
+## References
+
+* Nicolas Curien, *Erd\"os-R\'enyi Poissonized*, arXiv:2211.01828 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

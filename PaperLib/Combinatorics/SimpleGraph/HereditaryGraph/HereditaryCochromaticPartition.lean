@@ -174,14 +174,14 @@ theorem isInducedSubgraphFree_matching_two_emptyGraph (A B : Type*) :
   exact not_emptyGraph_adj (f.topEmbedding 0) (f.botEmbedding 0) (f.map_rel_iff.mpr rfl)
 
 private def padPartition {α : Type*} {M N : ℕ} (P : Fin M → Set α) (j : Fin N) : Set α :=
-  if hj : j.1 < M then P ⟨j.1, hj⟩ else ∅
+  if hj : j.val < M then P ⟨j.val, hj⟩ else ∅
 
 private lemma padPartition_of_lt {α : Type*} {M N : ℕ} (P : Fin M → Set α) {j : Fin N}
-    (hj : j.1 < M) : padPartition P j = P ⟨j.1, hj⟩ := by
+    (hj : j.val < M) : padPartition P j = P ⟨j.val, hj⟩ := by
   simp [padPartition, hj]
 
 private lemma padPartition_of_not_lt {α : Type*} {M N : ℕ} (P : Fin M → Set α) {j : Fin N}
-    (hj : ¬ j.1 < M) : padPartition P j = ∅ := by
+    (hj : ¬ j.val < M) : padPartition P j = ∅ := by
   simp [padPartition, hj]
 
 private lemma pairwise_disjoint_padPartition {α : Type*} {M N : ℕ} {P : Fin M → Set α}
@@ -233,15 +233,15 @@ private lemma betweenParts_eq_completeGraph_of_subset_isClique {V : Type*} {G : 
     {S A B : Set V} (hS : G.IsClique S) (hAS : A ⊆ S) (hBS : B ⊆ S) (hAB : Disjoint A B) :
     _root_.BipartiteGraph.betweenParts G A B = _root_.BipartiteGraph.completeGraph A B := by
   refine _root_.BipartiteGraph.ext_adj fun a b ↦ ?_
-  have hne : a.1 ≠ b.1 := fun heq ↦ Set.disjoint_left.mp hAB a.2 (heq ▸ b.2)
-  simpa using hS (hAS a.2) (hBS b.2) hne
+  have hne : a.val ≠ b.val := fun heq ↦ Set.disjoint_left.mp hAB a.property (heq ▸ b.property)
+  simpa using hS (hAS a.property) (hBS b.property) hne
 
 private lemma betweenParts_eq_emptyGraph_of_subset_isIndepSet {V : Type*} {G : SimpleGraph V}
     {S A B : Set V} (hS : G.IsIndepSet S) (hAS : A ⊆ S) (hBS : B ⊆ S) (hAB : Disjoint A B) :
     _root_.BipartiteGraph.betweenParts G A B = _root_.BipartiteGraph.emptyGraph A B := by
   refine _root_.BipartiteGraph.ext_adj fun a b ↦ ?_
-  have hne : a.1 ≠ b.1 := fun heq ↦ Set.disjoint_left.mp hAB a.2 (heq ▸ b.2)
-  simpa using hS (hAS a.2) (hBS b.2) hne
+  have hne : a.val ≠ b.val := fun heq ↦ Set.disjoint_left.mp hAB a.property (heq ▸ b.property)
+  simpa using hS (hAS a.property) (hBS b.property) hne
 
 /-- General cochromatic common-refinement partition theorem: if $G$ admits a $z$-part homogeneous
 cover, $1 \le M$, $\mathcal{Q}$ is a bipartite graph property preserved under part-preserving
@@ -509,12 +509,12 @@ theorem exists_partition_matching_two_of_nLambda_two_partition
     Nat.le_mul_of_pos_right M (Nat.pow_pos (chainRefinementBound_pos n s))
   refine ⟨PA, padPartition PB₀, hPA_d, hPA_u, pairwise_disjoint_padPartition hPB₀_d,
     iUnion_padPartition hle hPB₀_u, fun i j ↦ ?_⟩
-  by_cases hj : j.1 < M
+  by_cases hj : j.val < M
   · rw [padPartition_of_lt PB₀ hj]
-    exact hPA_m2 i ⟨j.1, hj⟩
+    exact hPA_m2 i ⟨j.val, hj⟩
   · rintro ⟨f⟩
     obtain ⟨b, hb⟩ : ∃ b : B, b ∈ padPartition PB₀ j :=
-      ⟨(f.botEmbedding 0).1, (f.botEmbedding 0).2⟩
+      ⟨(f.botEmbedding 0).val, (f.botEmbedding 0).property⟩
     rw [padPartition_of_not_lt PB₀ hj] at hb
     exact hb
 
@@ -537,29 +537,29 @@ private def starForestEmbeddingOfNLambda {V : Type*} {G : SimpleGraph V} {A B : 
     (f : H.Embedding (_root_.BipartiteGraph.betweenParts G A B))
     (hAA : ∀ i₁ i₂ : Fin n, i₁ ≠ i₂ →
       (T.Adj (i₁, none) (i₂, none) ↔
-        G.Adj (f.topEmbedding (i₁, ())).1 (f.topEmbedding (i₂, ())).1))
+        G.Adj (f.topEmbedding (i₁, ())).val (f.topEmbedding (i₂, ())).val))
     (hBB : ∀ (i₁ i₂ : Fin n) (j₁ j₂ : Fin k), (i₁, j₁) ≠ (i₂, j₂) →
       (T.Adj (i₁, some j₁) (i₂, some j₂) ↔
-        G.Adj (f.botEmbedding (i₁, j₁)).1 (f.botEmbedding (i₂, j₂)).1))
+        G.Adj (f.botEmbedding (i₁, j₁)).val (f.botEmbedding (i₂, j₂)).val))
     (hAB' : ∀ (i₁ i₂ : Fin n) (j : Fin k),
       T.Adj (i₁, none) (i₂, some j) ↔ H.Adj (i₁, ()) (i₂, j)) :
     T ↪g G where
   toFun u :=
     match u.2 with
-    | none => (f.topEmbedding (u.1, ())).1
-    | some j => (f.botEmbedding (u.1, j)).1
+    | none => (f.topEmbedding (u.1, ())).val
+    | some j => (f.botEmbedding (u.1, j)).val
   inj' := by
     rintro ⟨i₁, _ | j₁⟩ ⟨i₂, _ | j₂⟩ h
-    · change (f.topEmbedding (i₁, ())).1 = (f.topEmbedding (i₂, ())).1 at h
+    · change (f.topEmbedding (i₁, ())).val = (f.topEmbedding (i₂, ())).val at h
       rcases Prod.ext_iff.mp (f.topEmbedding.injective (Subtype.ext h)) with ⟨rfl, _⟩
       rfl
-    · change (f.topEmbedding (i₁, ())).1 = (f.botEmbedding (i₂, j₂)).1 at h
-      exact False.elim (Set.disjoint_left.mp hAB (f.topEmbedding (i₁, ())).2
-        (h ▸ (f.botEmbedding (i₂, j₂)).2))
-    · change (f.botEmbedding (i₁, j₁)).1 = (f.topEmbedding (i₂, ())).1 at h
-      exact False.elim (Set.disjoint_left.mp hAB (f.topEmbedding (i₂, ())).2
-        (h.symm ▸ (f.botEmbedding (i₁, j₁)).2))
-    · change (f.botEmbedding (i₁, j₁)).1 = (f.botEmbedding (i₂, j₂)).1 at h
+    · change (f.topEmbedding (i₁, ())).val = (f.botEmbedding (i₂, j₂)).val at h
+      exact False.elim (Set.disjoint_left.mp hAB (f.topEmbedding (i₁, ())).property
+        (h ▸ (f.botEmbedding (i₂, j₂)).property))
+    · change (f.botEmbedding (i₁, j₁)).val = (f.topEmbedding (i₂, ())).val at h
+      exact False.elim (Set.disjoint_left.mp hAB (f.topEmbedding (i₂, ())).property
+        (h.symm ▸ (f.botEmbedding (i₁, j₁)).property))
+    · change (f.botEmbedding (i₁, j₁)).val = (f.botEmbedding (i₂, j₂)).val at h
       rcases Prod.ext_iff.mp (f.botEmbedding.injective (Subtype.ext h)) with ⟨rfl, rfl⟩
       rfl
   map_rel_iff' {u v} := by
@@ -588,8 +588,8 @@ private lemma isInducedSubgraphFree_betweenParts_nLambda_of_templates {V : Type*
     (_root_.BipartiteGraph.betweenParts G A B).IsInducedSubgraphFree
       (_root_.BipartiteGraph.nLambda n p) := by
   have step : ∀ (cA cB : Bool),
-      (∀ {x y : A}, x ≠ y → (G.Adj x.1 y.1 ↔ cA = true)) →
-      (∀ {x y : B}, x ≠ y → (G.Adj x.1 y.1 ↔ cB = true)) →
+      (∀ {x y : A}, x ≠ y → (G.Adj x.val y.val ↔ cA = true)) →
+      (∀ {x y : B}, x ≠ y → (G.Adj x.val y.val ↔ cB = true)) →
       (_root_.BipartiteGraph.betweenParts G A B).IsInducedSubgraphFree
         (_root_.BipartiteGraph.nLambda n p) :=
     fun cA cB hA_adj hB_adj ⟨f⟩ ↦ (hfree cA cB).elim ⟨starForestEmbeddingOfNLambda hAB f
@@ -642,8 +642,8 @@ private lemma isInducedSubgraphFree_betweenParts_compl_nLambda_of_templates {V :
     (_root_.BipartiteGraph.betweenParts G A B).IsInducedSubgraphFree
       (_root_.BipartiteGraph.nLambda n p).compl := by
   have step : ∀ (cA cB : Bool),
-      (∀ {x y : A}, x ≠ y → (G.Adj x.1 y.1 ↔ cA = true)) →
-      (∀ {x y : B}, x ≠ y → (G.Adj x.1 y.1 ↔ cB = true)) →
+      (∀ {x y : A}, x ≠ y → (G.Adj x.val y.val ↔ cA = true)) →
+      (∀ {x y : B}, x ≠ y → (G.Adj x.val y.val ↔ cB = true)) →
       (_root_.BipartiteGraph.betweenParts G A B).IsInducedSubgraphFree
         (_root_.BipartiteGraph.nLambda n p).compl :=
     fun cA cB hA_adj hB_adj ⟨f⟩ ↦ (hfree (!cA) (!cB)).elim ⟨starForestEmbeddingOfNLambda hAB f

@@ -59,6 +59,11 @@ complete and `I` is discrete) preserve the Cauchy--Schwarz norm contractivity bo
   `NormedSpace.isPadicHilbertSpace_c0_of_space`,
   `NormedSpace.PadicInnerProductSpace.tendsto_norm_cofinite_int_iff`: discrete `c₀`-direct sum
   `C₀(I, X)` and two-sided decay characterization on `ℤ`.
+
+## References
+
+* K. Mahesh Krishna, *p-adic Magic Contractions, p-adic von Neumann Inequality and p-adic
+  Sz.-Nagy Dilation*, arXiv:2209.12012 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

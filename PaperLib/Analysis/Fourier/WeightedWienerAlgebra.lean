@@ -54,6 +54,12 @@ at most `M`.
   `DiscreteConvolution.WeightedAddLpOneAlgebra.witness_expAbsWeight_two_strict_submul`,
   `DiscreteConvolution.WeightedAddLpOneAlgebra.witness_expAbsWeight_half_not_submul`: exponential
   weight on `ℤ` and non-vacuity / sharpness witnesses.
+
+## References
+
+* Renato Calleja, Carlos García-Azpeitia, Olivier Hénot, Jean-Philippe Lessard, Jason D. Mireles
+  James, *From the Lagrange Triangle to the Figure Eight Choreography: Proof of Marchal's
+  Conjecture*, arXiv:2406.17564 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

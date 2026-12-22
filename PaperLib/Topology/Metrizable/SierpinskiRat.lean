@@ -42,6 +42,11 @@ isolated points (`PerfectSpace`).
   `TopologicalSpace.nonempty_ratInIooZeroOne_homeomorph_rat`,
   `TopologicalSpace.not_nonempty_nat_homeomorph_rat`,
   `TopologicalSpace.not_nonempty_real_homeomorph_rat`: concrete positive and negative witnesses.
+
+## References
+
+* Todd Eisworth, *Galvin's Conjecture and Weakly Precipitous Ideals*, arXiv:2307.07369 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +107,7 @@ theorem preperfect_iff_perfectSpace_subtype {s : Set X} :
     exact hyx (congrArg Subtype.val (mem_singleton_iff.mp hmem))
   · obtain ⟨V, hVU, hVo, hxV⟩ := mem_nhds_iff.mp hU
     have hne : (Subtype.val ⁻¹' V : Set s) ≠ {⟨x, hx⟩} :=
-      fun heq ↦ hs ⟨x, hx⟩ (heq ▸ hVo.preimage continuous_subtype_val)
+      fun heq ↦ hs ⟨x, hx⟩ (heq ▸ hVo.preimage continuous_subtypeVal)
     have hsub : ({⟨x, hx⟩} : Set s) ⊆ Subtype.val ⁻¹' V := singleton_subset_iff.mpr hxV
     obtain ⟨⟨y, hys⟩, hyV, hyne⟩ := exists_of_ssubset (ssubset_iff_subset_ne.mpr ⟨hsub, hne.symm⟩)
     exact ⟨y, ⟨hVU hyV, hys⟩, fun h ↦ hyne (Subtype.ext h)⟩
@@ -300,9 +305,9 @@ private lemma exists_sierpinskiSplit {X : Type*} [MetricSpace X] [Countable X] [
     refine disjoint_left.mpr fun x hx₁ hx₂ ↦ hne ?_
     have htri (p : SierpinskiStep) (hp0 : (ofLex p).1 ≠ 0) (hp1 : (ofLex p).1 ≠ 1) :
         (ofLex p).1 = 2 := by
-      have hp := (ofLex p).1.2
-      have h0 : (ofLex p).1.1 ≠ 0 := fun h ↦ hp0 (Fin.ext h)
-      have h1 : (ofLex p).1.1 ≠ 1 := fun h ↦ hp1 (Fin.ext h)
+      have hp := (ofLex p).1.isLt
+      have h0 : (ofLex p).1.val ≠ 0 := fun h ↦ hp0 (Fin.ext h)
+      have h1 : (ofLex p).1.val ≠ 1 := fun h ↦ hp1 (Fin.ext h)
       exact Fin.ext (by omega)
     dsimp only [P, sierpinskiPiece] at hx₁ hx₂
     by_cases h10 : (ofLex s₁).1 = 0
@@ -520,7 +525,7 @@ private noncomputable def sierpinskiCode {X : Type*} [MetricSpace X] [Countable 
 
 private lemma sierpinskiSeq_restrict_eq {X : Type*} [MetricSpace X] [Countable X]
     [PerfectSpace X] (e : ℕ → X) (he : Surjective e) (x : X) :
-    ∀ n : ℕ, (fun i : Fin n ↦ sierpinskiSeq e he x i.1) =
+    ∀ n : ℕ, (fun i : Fin n ↦ sierpinskiSeq e he x i.val) =
       (sierpinskiNode_existsUnique e he x n).choose
   | 0 => Subsingleton.elim _ _
   | n + 1 => by
@@ -533,14 +538,14 @@ private lemma sierpinskiSeq_restrict_eq {X : Type*} [MetricSpace X] [Countable X
         (sierpinskiNode_succ_subset e he n w₁ hw₁)
     ext i
     refine Fin.lastCases (n := n)
-      (motive := fun k ↦ sierpinskiSeq e he x k.1 = w₁ k) rfl (fun j ↦ ?_) i
-    have hj : (fun k : Fin n ↦ sierpinskiSeq e he x k.1) j = Fin.init w₁ j := by
+      (motive := fun k ↦ sierpinskiSeq e he x k.val = w₁ k) rfl (fun j ↦ ?_) i
+    have hj : (fun k : Fin n ↦ sierpinskiSeq e he x k.val) j = Fin.init w₁ j := by
       rw [ih, hinit]
     exact hj
 
 private lemma mem_sierpinskiNode_seq {X : Type*} [MetricSpace X] [Countable X] [PerfectSpace X]
     (e : ℕ → X) (he : Surjective e) (x : X) (n : ℕ) :
-    x ∈ sierpinskiNode e he n (fun i : Fin n ↦ sierpinskiSeq e he x i.1) := by
+    x ∈ sierpinskiNode e he n (fun i : Fin n ↦ sierpinskiSeq e he x i.val) := by
   rw [sierpinskiSeq_restrict_eq]
   exact (sierpinskiNode_existsUnique e he x n).choose_spec.1
 
@@ -548,7 +553,7 @@ private lemma mem_sierpinskiNode_iff_prefix_eq {X : Type*} [MetricSpace X] [Coun
     [PerfectSpace X] (e : ℕ → X) (he : Surjective e) (x : X) (n : ℕ)
     (w : Fin n → SierpinskiStep) :
     x ∈ sierpinskiNode e he n w ↔
-      (fun i : Fin n ↦ sierpinskiSeq e he x i.1) = w := by
+      (fun i : Fin n ↦ sierpinskiSeq e he x i.val) = w := by
   refine ⟨fun hx ↦ ?_, fun heq ↦ heq ▸ mem_sierpinskiNode_seq e he x n⟩
   rw [sierpinskiSeq_restrict_eq]
   exact ((sierpinskiNode_existsUnique e he x n).choose_spec.2 w hx).symm
@@ -559,9 +564,9 @@ private lemma sierpinskiCode_injective {X : Type*} [MetricSpace X] [Countable X]
   have hseq : sierpinskiSeq e he x = sierpinskiSeq e he y := toLex.injective hxy
   by_contra hne
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (dist_pos.mpr hne)
-  have hx : x ∈ sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ sierpinskiSeq e he x i.1) :=
+  have hx : x ∈ sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ sierpinskiSeq e he x i.val) :=
     mem_sierpinskiNode_seq e he x (n + 1)
-  have hy : y ∈ sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ sierpinskiSeq e he x i.1) := by
+  have hy : y ∈ sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ sierpinskiSeq e he x i.val) := by
     rw [hseq]
     exact mem_sierpinskiNode_seq e he y (n + 1)
   exact not_lt_of_ge (sierpinskiNode_diam_lt e he n _ hx hy).le hn
@@ -570,14 +575,14 @@ private lemma sierpinskiSeq_fst_two_imp_snd_zero {X : Type*} [MetricSpace X] [Co
     [PerfectSpace X] (e : ℕ → X) (he : Surjective e) (x : X) (n : ℕ)
     (h2 : (ofLex (sierpinskiSeq e he x n)).1 = 2) :
     sierpinskiSeq e he x n = toLex (2, 0) := by
-  let w : Fin n → SierpinskiStep := fun i ↦ sierpinskiSeq e he x i.1
+  let w : Fin n → SierpinskiStep := fun i ↦ sierpinskiSeq e he x i.val
   have hmem_n : x ∈ sierpinskiNode e he n w := mem_sierpinskiNode_seq e he x n
   let s := sierpinskiSeq e he x n
   have hmem_succ : x ∈ sierpinskiChildren e he (sierpinskiNode e he n w) n s := by
     rw [← sierpinskiNode_snoc, mem_sierpinskiNode_iff_prefix_eq]
     ext i
     refine Fin.lastCases (n := n)
-      (motive := fun k ↦ sierpinskiSeq e he x k.1 = Fin.snoc (α := fun _ ↦ SierpinskiStep) w s k)
+      (motive := fun k ↦ sierpinskiSeq e he x k.val = Fin.snoc (α := fun _ ↦ SierpinskiStep) w s k)
       ?_ (fun j ↦ ?_) i
     · simp only [Fin.val_last, Fin.snoc_last, s]
     · simp only [Fin.val_castSucc, Fin.snoc_castSucc, w]
@@ -610,9 +615,9 @@ private lemma sierpinskiSeq_le_toLex_two_zero {X : Type*} [MetricSpace X] [Count
     sierpinskiSeq e he x n ≤ toLex (2, 0) := by
   have htri : (ofLex (sierpinskiSeq e he x n)).1 < 2 ∨
       (ofLex (sierpinskiSeq e he x n)).1 = 2 := by
-    have hlt3 := (ofLex (sierpinskiSeq e he x n)).1.2
-    have hval : (ofLex (sierpinskiSeq e he x n)).1.1 < 2 ∨
-        (ofLex (sierpinskiSeq e he x n)).1.1 = 2 := by omega
+    have hlt3 := (ofLex (sierpinskiSeq e he x n)).1.isLt
+    have hval : (ofLex (sierpinskiSeq e he x n)).1.val < 2 ∨
+        (ofLex (sierpinskiSeq e he x n)).1.val = 2 := by omega
     rcases hval with hl | heq
     · exact Or.inl hl
     · exact Or.inr (Fin.ext heq)
@@ -667,15 +672,15 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
     exact ⟨z, hz_w, hlast⟩
   have hex_bounds_in_node (x : X) (N : ℕ) :
       ∃ l r : X,
-        l ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.1) ∧
-        r ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.1) ∧
+        l ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.val) ∧
+        r ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.val) ∧
         Pi.Lex (· < ·) (· < ·) (seq l) (seq x) ∧
         Pi.Lex (· < ·) (· < ·) (seq x) (seq r) := by
     obtain ⟨m₁, hm₁⟩ := he x
     let n : ℕ := max N m₁
     have hN_le : N ≤ n := le_max_left N m₁
     have hm₁_le : m₁ ≤ n := le_max_right N m₁
-    let wn : Fin n → SierpinskiStep := fun i ↦ seq x i.1
+    let wn : Fin n → SierpinskiStep := fun i ↦ seq x i.val
     have hxn : x ∈ sierpinskiNode e he n wn := mem_sierpinskiNode_seq e he x n
     have hspec := sierpinskiChildren_spec e he (isClopen_sierpinskiNode e he n wn) ⟨x, hxn⟩ n
     have hxF : x ∈ e '' Iic n := ⟨m₁, hm₁_le, hm₁⟩
@@ -683,7 +688,7 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
       rw [← sierpinskiNode_snoc, mem_sierpinskiNode_iff_prefix_eq]
       ext i
       refine Fin.lastCases (n := n)
-        (motive := fun k ↦ sierpinskiSeq e he x k.1 =
+        (motive := fun k ↦ sierpinskiSeq e he x k.val =
           Fin.snoc (α := fun _ ↦ SierpinskiStep) wn (seq x n) k) ?_ (fun j ↦ ?_) i
       · simp only [Fin.val_last, Fin.snoc_last, seq]
       · simp only [Fin.val_castSucc, Fin.snoc_castSucc, wn, seq]
@@ -697,14 +702,14 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
     obtain ⟨r, hrn, hr2⟩ := hex_right n wn ⟨x, hxn⟩
     have hl_pref := (mem_sierpinskiNode_iff_prefix_eq e he l n wn).mp hln
     have hr_pref := (mem_sierpinskiNode_iff_prefix_eq e he r n wn).mp hrn
-    have hlN : l ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.1) := by
+    have hlN : l ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.val) := by
       rw [mem_sierpinskiNode_iff_prefix_eq]
       ext i
-      exact congr_fun hl_pref ⟨i.1, i.2.trans_le hN_le⟩
-    have hrN : r ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.1) := by
+      exact congr_fun hl_pref ⟨i.val, i.isLt.trans_le hN_le⟩
+    have hrN : r ∈ sierpinskiNode e he N (fun i : Fin N ↦ seq x i.val) := by
       rw [mem_sierpinskiNode_iff_prefix_eq]
       ext i
-      exact congr_fun hr_pref ⟨i.1, i.2.trans_le hN_le⟩
+      exact congr_fun hr_pref ⟨i.val, i.isLt.trans_le hN_le⟩
     refine ⟨l, r, hlN, hrN, ?_, ?_⟩
     · refine ⟨n, fun j hj ↦ congr_fun hl_pref ⟨j, hj⟩, ?_⟩
       change seq l n < seq x n
@@ -725,7 +730,7 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
     rcases (hlt_iff x y).mp hxy with ⟨n, hpref, hlt_n⟩
     obtain ⟨_, z, _, hz_mem, _, hxz⟩ := hex_bounds_in_node x (n + 1)
     have hz_pref := (mem_sierpinskiNode_iff_prefix_eq e he z (n + 1)
-      (fun i : Fin (n + 1) ↦ seq x i.1)).mp hz_mem
+      (fun i : Fin (n + 1) ↦ seq x i.val)).mp hz_mem
     refine ⟨z, (hlt_iff x z).mpr hxz, (hlt_iff z y).mpr ⟨n, fun j hj ↦ ?_, ?_⟩⟩
     · have hj' : seq z j = seq x j := congr_fun hz_pref ⟨j, hj.trans (Nat.lt_succ_self n)⟩
       exact hj'.trans (hpref j hj)
@@ -738,7 +743,7 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
       refine le_iInf₂ fun s hs ↦ ?_
       rcases hs with ⟨hx_s, a, rfl | rfl⟩
       · rcases (hlt_iff a x).mp hx_s with ⟨n, hpref, hlt_n⟩
-        let U := sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ seq x i.1)
+        let U := sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ seq x i.val)
         have hUo : IsOpen U := (isClopen_sierpinskiNode e he (n + 1) _).isOpen
         have hxU : x ∈ U := mem_sierpinskiNode_seq e he x (n + 1)
         rw [le_principal_iff]
@@ -751,7 +756,7 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
           change seq a n < seq y n
           rwa [hn']
       · rcases (hlt_iff x a).mp hx_s with ⟨n, hpref, hlt_n⟩
-        let U := sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ seq x i.1)
+        let U := sierpinskiNode e he (n + 1) (fun i : Fin (n + 1) ↦ seq x i.val)
         have hUo : IsOpen U := (isClopen_sierpinskiNode e he (n + 1) _).isOpen
         have hxU : x ∈ U := mem_sierpinskiNode_seq e he x (n + 1)
         rw [le_principal_iff]
@@ -778,7 +783,7 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
           (@IsOpen.inter X (Preorder.topology X) _ _ hIoi_open hIio_open)
           ⟨(hlt_iff l x).mpr hlx, (hlt_iff x r).mpr hxr⟩
       refine Filter.mem_of_superset hIoo_mem fun y ⟨hly, hyr⟩ ↦ hball ?_
-      have hyN : y ∈ sierpinskiNode e he (N + 1) (fun i : Fin (N + 1) ↦ seq x i.1) := by
+      have hyN : y ∈ sierpinskiNode e he (N + 1) (fun i : Fin (N + 1) ↦ seq x i.val) := by
         rw [mem_sierpinskiNode_iff_prefix_eq]
         ext ⟨i, hi⟩
         induction i using Nat.strong_induction_on with
@@ -794,7 +799,7 @@ theorem exists_linearOrder_orderTopology_of_countable_metrizable
           have hl_eq : seq l i = seq x i := congr_fun hl_pref ⟨i, hi⟩
           have hr_eq : seq r i = seq x i := congr_fun hr_pref ⟨i, hi⟩
           exact le_antisymm (hle2.trans_eq hr_eq) (hl_eq ▸ hle1)
-      have hxN : x ∈ sierpinskiNode e he (N + 1) (fun i : Fin (N + 1) ↦ seq x i.1) :=
+      have hxN : x ∈ sierpinskiNode e he (N + 1) (fun i : Fin (N + 1) ↦ seq x i.val) :=
         mem_sierpinskiNode_seq e he x (N + 1)
       rw [Metric.mem_ball]
       exact (sierpinskiNode_diam_lt e he N _ hyN hxN).trans hN

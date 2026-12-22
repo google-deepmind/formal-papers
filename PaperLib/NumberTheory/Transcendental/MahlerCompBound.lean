@@ -32,6 +32,11 @@ hypothesis on `P₁` cannot be omitted.
   when `P₁.IsPrimitive` is dropped.
 - `Polynomial.mahlerMeasure_pow_le_of_dvd_comp_pow_witness`: concrete positive witness
   (`P₁ = X - 2`, `Q = X - 4`, `P₂ = X ^ 2 - 4`, `r = 2`).
+
+## References
+
+* Péter P. Varjú, Max Wenqiang Xu, *A random polynomial with multiplicative coefficients is
+  almost surely irreducible*, arXiv:2511.04240 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -327,7 +332,7 @@ private lemma not_isUnit_natCast_prime_integralClosure
     apply mul_left_cancel₀ hpalg
     rw [huK, ← map_mul, mul_inv_cancel₀ hpQ_ne, map_one]
   have hint_pinv : IsIntegral ℤ ((p : ℚ)⁻¹) :=
-    isIntegral_algebraMap_iff.mp (hu_eq ▸ (u⁻¹ : Aˣ).1.2)
+    isIntegral_algebraMap_iff.mp (hu_eq ▸ (u⁻¹ : Aˣ).val.property)
   obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint_pinv
   have hzp : z * (p : ℤ) = 1 := by
     have : ((z : ℚ) * (p : ℚ)) = 1 := by
@@ -533,7 +538,7 @@ private lemma exists_primitive_int_prod_comp_rootsOfUnity
     obtain ⟨q, hq⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (RK.coeff n)).mpr hfixed
     have hint_K : IsIntegral ℤ (algebraMap ℚ (CyclotomicField r ℚ) q) := by
       rw [hq, ← hRA_map, Polynomial.coeff_map]
-      exact (RA.coeff n).2
+      exact (RA.coeff n).property
     have hint_q : IsIntegral ℤ q := isIntegral_algebraMap_iff.mp hint_K
     obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint_q
     refine ⟨z, ?_⟩

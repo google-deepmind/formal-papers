@@ -78,6 +78,8 @@ All results in this module are proved under standard Lean axioms (`propext`, `Cl
 * G. Palatucci, A. Pisante, "Improved Sobolev embeddings, profile decomposition, and
   concentration-compactness for fractional Sobolev spaces", *Calculus of Variations and Partial
   Differential Equations* **50** (2014), 799–829, doi:10.1007/s00526-013-0656-y.
+* Gyula Csató, Prosenjit Roy, *A fractional Hardy-Sobolev inequality of Michael-Simon type on
+  convex hypersurfaces*, arXiv:2407.12439 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +339,7 @@ private lemma tsum_dyadic_ne_top {p : ℝ} (hp : 0 < p) (N : ℤ) :
   have htsum_eq :
       (∑' i : ℤ, if i < N then ENNReal.ofReal ((2 : ℝ) ^ (p * (i : ℝ))) else 0) =
         ∑' k : ℕ, (2 : ℝ≥0∞) ^ (p * ((f k : ℤ) : ℝ)) := by
-    refine tsum_eq_tsum_of_ne_zero_bij (fun k ↦ f k.1) ?_ ?_ ?_
+    refine tsum_eq_tsum_of_ne_zero_bij (fun k ↦ f k.val) ?_ ?_ ?_
     · intro k₁ k₂ h; exact Subtype.ext (hf_inj h)
     · intro i hi
       simp only [Function.mem_support, ne_eq, ite_eq_right_iff, Classical.not_imp] at hi
@@ -346,7 +348,7 @@ private lemma tsum_dyadic_ne_top {p : ℝ} (hp : 0 < p) (N : ℤ) :
         exact (ENNReal.rpow_pos (by positivity) ENNReal.ofNat_ne_top).ne'
       · dsimp only [f]; omega
     · intro k
-      have hlt : f k.1 < N := by dsimp only [f]; omega
+      have hlt : f k.val < N := by dsimp only [f]; omega
       simp [hlt, ofReal_two_rpow]
   rw [htsum_eq]
   have hterm : ∀ k : ℕ, (2 : ℝ≥0∞) ^ (p * ((f k : ℤ) : ℝ)) =
@@ -721,7 +723,7 @@ private theorem tsum_two_pow_mul_rpow_witness :
         (∑' i : ℤ, (2 : ℝ) ^ ((1 : ℝ) * (i : ℝ)) *
           a i ^ (((1 : ℕ) - (1 / 2 : ℝ) * 1) / (1 : ℕ))) =
         ∑' k : ℕ, ((2 : ℝ)⁻¹) ^ k := by
-      refine tsum_eq_tsum_of_ne_zero_bij (fun k ↦ -(k.1 : ℤ)) ?_ ?_ ?_
+      refine tsum_eq_tsum_of_ne_zero_bij (fun k ↦ -(k.val : ℤ)) ?_ ?_ ?_
       · intro k₁ k₂ h; dsimp only at h; exact Subtype.ext (by omega)
       · intro i hi
         simp only [Function.mem_support, ne_eq] at hi
@@ -733,7 +735,7 @@ private theorem tsum_two_pow_mul_rpow_witness :
         · simp only [Function.mem_support, ne_eq]; positivity
         · dsimp only; omega
       · intro k
-        have hk : -(k.1 : ℤ) ≤ 0 := by omega
+        have hk : -(k.val : ℤ) ≤ 0 := by omega
         simp only [a, hk, ↓reduceIte, one_mul, Real.one_rpow, mul_one, Int.cast_neg,
           Int.cast_natCast, Real.rpow_neg zero_le_two, Real.rpow_natCast, inv_pow]
     rw [hbij, hgeom]
@@ -749,7 +751,7 @@ private theorem tsum_two_pow_mul_rpow_witness :
             a i ^ (-((1 / 2 : ℝ) * 1) / (1 : ℕ)) * a (i + 1)
         else 0) = (2 : ℝ)⁻¹ * ∑' k : ℕ, ((2 : ℝ)⁻¹) ^ k := by
       rw [← tsum_mul_left]
-      refine tsum_eq_tsum_of_ne_zero_bij (fun k ↦ -(k.1 : ℤ) - 1) ?_ ?_ ?_
+      refine tsum_eq_tsum_of_ne_zero_bij (fun k ↦ -(k.val : ℤ) - 1) ?_ ?_ ?_
       · intro k₁ k₂ h; dsimp only at h; exact Subtype.ext (by omega)
       · intro i hi
         simp only [Function.mem_support, ne_eq] at hi
@@ -762,11 +764,11 @@ private theorem tsum_two_pow_mul_rpow_witness :
         · simp only [Function.mem_support, ne_eq]; positivity
         · dsimp only; omega
       · intro k
-        have hk0 : -(k.1 : ℤ) - 1 ≤ 0 := by omega
-        have hk1 : -(k.1 : ℤ) - 1 + 1 ≤ 0 := by omega
+        have hk0 : -(k.val : ℤ) - 1 ≤ 0 := by omega
+        have hk1 : -(k.val : ℤ) - 1 + 1 ≤ 0 := by omega
         simp only [a, hk0, hk1, ↓reduceIte, ne_eq, one_ne_zero, not_false_eq_true, one_mul,
           Real.one_rpow, mul_one]
-        have hexp' : ((-(k.1 : ℤ) - 1 : ℤ) : ℝ) = -1 + -(k.1 : ℝ) := by push_cast; ring
+        have hexp' : ((-(k.val : ℤ) - 1 : ℤ) : ℝ) = -1 + -(k.val : ℝ) := by push_cast; ring
         rw [hexp', Real.rpow_add two_pos, Real.rpow_neg_one, Real.rpow_neg zero_le_two,
           Real.rpow_natCast, inv_pow]
     rw [hexp, hbij, hgeom]; norm_num

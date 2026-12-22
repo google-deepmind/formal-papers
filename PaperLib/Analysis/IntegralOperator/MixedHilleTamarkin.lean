@@ -49,6 +49,11 @@ $L^4(\mathbb{R}) \to L^2(\mathbb{R})$.
   `mixedHilleTamarkinCLM_inv_sq_four_two_ne_zero`, `memLp_row_critical_four_two`,
   `not_isMixedHilleTamarkinKernel_critical_four_two`,
   `not_memLp_two_integral_critical_mul_indicator`.
+
+## References
+
+* Victor Polunin, Vladimir Vasilyev, Nelly Erygina, *Mapping properties of certain integral
+  operators*, arXiv:2305.08214 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -461,10 +466,11 @@ theorem ae_integrable_mixedHilleTamarkin_mul
   have hp₂0 : ENNReal.ofReal p₂ ≠ 0 :=
     (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hK.one_le_target)).ne'
   have hmem : MemLp (fun x ↦ ∫⁻ y, ‖K x y‖ₑ * ‖u y‖ₑ ∂ν) (ENNReal.ofReal p₂) μ :=
-    (eLpNorm_lintegral_mul_le_mixedHilleTamarkin hK
-      hu.aestronglyMeasurable.eNorm).trans_lt <| by
-        rw [eLpNorm_eNorm _ hu.aestronglyMeasurable]
-        exact ENNReal.mul_lt_top (mixedHilleTamarkin_const_lt_top hK) hu.eLpNorm_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero hp₂0).2 <|
+      (eLpNorm_lintegral_mul_le_mixedHilleTamarkin hK
+        hu.aestronglyMeasurable.eNorm).trans_lt <| by
+          rw [eLpNorm_eNorm _ hu.aestronglyMeasurable]
+          exact ENNReal.mul_lt_top (mixedHilleTamarkin_const_lt_top hK) hu.eLpNorm_lt_top
   filter_upwards [MemLp.ae_enorm_lt_top hmem hp₂0,
     (hK.aestronglyMeasurable.mul hu.aestronglyMeasurable.comp_snd).prodMk_left] with x hfin hmeas
   exact ⟨hmeas, by simpa only [hasFiniteIntegral_iff_eNorm, eNorm_mul, eNorm_eq_self] using hfin⟩
@@ -490,8 +496,9 @@ theorem memLp_integral_mul_mixedHilleTamarkin
     (hK : IsMixedHilleTamarkinKernel μ ν p₁ q₁ p₂ K) {u : β → 𝕜}
     (hu : MemLp u (ENNReal.ofReal p₁) ν) :
     MemLp (fun x ↦ ∫ y, K x y * u y ∂ν) (ENNReal.ofReal p₂) μ :=
-  (eLpNorm_integral_mul_le_mixedHilleTamarkin hK hu.aestronglyMeasurable).trans_lt
-    (ENNReal.mul_lt_top (mixedHilleTamarkin_const_lt_top hK) hu.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.2 (zero_lt_one.trans_le hK.one_le_target))).2 <|
+    (eLpNorm_integral_mul_le_mixedHilleTamarkin hK hu.aestronglyMeasurable).trans_lt
+      (ENNReal.mul_lt_top (mixedHilleTamarkin_const_lt_top hK) hu.eLpNorm_lt_top)
 
 /-- Off-diagonal continuous linear integral operator
 `Lp 𝕜 (ENNReal.ofReal p₁) ν →L[𝕜] Lp 𝕜 (ENNReal.ofReal p₂) μ` induced by an off-diagonal
@@ -627,18 +634,18 @@ theorem mixedHilleTamarkinCLM_sum {ι : Type*} (s : Finset ι)
     (hK : ∀ i ∈ s, IsMixedHilleTamarkinKernel μ ν p₁ q₁ p₂ (K i)) :
     mixedHilleTamarkinCLM (fun x y ↦ ∑ i ∈ s, K i x y)
         (IsMixedHilleTamarkinKernel.sum s hpq hp₂ hK) =
-      ∑ i ∈ s.attach, mixedHilleTamarkinCLM (K i.1) (hK i.1 i.2) := by
+      ∑ i ∈ s.attach, mixedHilleTamarkinCLM (K i.val) (hK i.val i.property) := by
   refine ContinuousLinearMap.ext fun u ↦
     (mixedHilleTamarkinCLM_eq_iff (IsMixedHilleTamarkinKernel.sum s hpq hp₂ hK)).2 ?_
   have hint : ∀ᵐ x ∂μ, ∀ i ∈ s, Integrable (fun y ↦ K i x y * u y) ν :=
     (ae_ball_iff s.countable_toSet).2 fun i hi ↦
       ae_integrable_mixedHilleTamarkin_mul (hK i hi) (Lp.memLp u)
-  have hcoe : ∀ᵐ x ∂μ, ∀ i : s, (mixedHilleTamarkinCLM (K i.1) (hK i.1 i.2) u) x =
-      ∫ y, K i.1 x y * u y ∂ν :=
-    ae_all_iff.2 fun i ↦ coeFn_mixedHilleTamarkinCLM (hK i.1 i.2) u
+  have hcoe : ∀ᵐ x ∂μ, ∀ i : s, (mixedHilleTamarkinCLM (K i.val) (hK i.val i.property) u) x =
+      ∫ y, K i.val x y * u y ∂ν :=
+    ae_all_iff.2 fun i ↦ coeFn_mixedHilleTamarkinCLM (hK i.val i.property) u
   filter_upwards [hint, hcoe,
     Lp.coeFn_finsetSum (μ := μ) (p := ENNReal.ofReal p₂) s.attach
-      (fun i ↦ mixedHilleTamarkinCLM (K i.1) (hK i.1 i.2) u)] with x hxint hxcoe hsum
+      (fun i ↦ mixedHilleTamarkinCLM (K i.val) (hK i.val i.property) u)] with x hxint hxcoe hsum
   rw [sum_apply, hsum, Finset.sum_apply]
   simp_rw [Finset.sum_mul, integral_finsetSum s (fun i hi ↦ hxint i hi), ← Finset.sum_attach s]
   exact Finset.sum_congr rfl fun i _ ↦ (hxcoe i).symm
@@ -943,8 +950,9 @@ theorem integrable_power_kernel_mul_of_le {𝕜 : Type*} [RCLike 𝕜]
       (C * Mx) ^ q₁ * (1 + |x| + |y|) ^ (-((κ + β) * q₁))) volume :=
     ((integrable_one_add_abs_add_abs_rpow_iff x).2 hr).const_mul _
   have hKw_mem : MemLp K_w (ENNReal.ofReal q₁) volume := by
-    rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq₁0).ne'
-      ENNReal.ofReal_ne_top hKw_meas, ENNReal.toReal_ofReal hq₁0.le]
+    rw [memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hq₁0).ne',
+      eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq₁0).ne'
+        ENNReal.ofReal_ne_top hKw_meas, ENNReal.toReal_ofReal hq₁0.le]
     refine ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
     have hle : ∀ y : ℝ, ‖K_w y‖ₑ ^ q₁ ≤
         ENNReal.ofReal ((C * Mx) ^ q₁ * (1 + |x| + |y|) ^ (-((κ + β) * q₁))) := fun y ↦ by
@@ -988,7 +996,7 @@ private theorem memLp_one_add_abs_rpow_iff {p s : ℝ} (hp : 0 < p) :
     MemLp (fun y : ℝ ↦ (1 + |y|) ^ s) (ENNReal.ofReal p) volume ↔ s * p < -1 := by
   have hcont := continuous_one_add_abs_rpow s
   have hpe0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.2 hp).ne'
-  rw [memLp_iff,
+  rw [memLp_iff_eLpNorm_of_ne_zero hpe0,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hpe0 ENNReal.ofReal_ne_top hcont.aestronglyMeasurable,
     ENNReal.toReal_ofReal hp.le, ENNReal.rpow_lt_top_iff_of_pos (one_div_pos.2 hp)]
   have heq : (fun y : ℝ ↦ ‖(1 + |y|) ^ s‖ₑ ^ p) =
@@ -1206,8 +1214,9 @@ every row `y ↦ (1 + |x| + |y|) ^ (-5 / 4)` still belongs to `L^{4/3}(ℝ, volu
 theorem memLp_row_critical_four_two (x : ℝ) :
     MemLp (fun y : ℝ ↦ (1 + |x| + |y|) ^ (-(5 / 4 : ℝ))) (ENNReal.ofReal (4 / 3)) volume := by
   have hcont := continuous_shifted_abs_rpow x (-(5 / 4 : ℝ))
-  rw [memLp_iff, eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top
-    hcont.aestronglyMeasurable, ENNReal.toReal_ofReal (by norm_num)]
+  rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num),
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) ENNReal.ofReal_ne_top
+      hcont.aestronglyMeasurable, ENNReal.toReal_ofReal (by norm_num)]
   refine ENNReal.rpow_lt_top_of_nonneg (by norm_num) ?_
   have hint : Integrable (fun y : ℝ ↦ (1 + |x| + |y|) ^ (-(5 / 3 : ℝ))) volume :=
     (integrable_one_add_abs_add_abs_rpow_iff x).2 (by norm_num)

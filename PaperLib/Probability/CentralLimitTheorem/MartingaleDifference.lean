@@ -37,6 +37,11 @@ witnesses.
   `ProbabilityTheory.isMartingaleDiffArray_id_rademacherMeasure`,
   `ProbabilityTheory.not_isMartingaleDiffArray_const_one_rademacherMeasure`: Rademacher filtration
   and non-vacuity / non-tautology witnesses.
+
+## References
+
+* Simone Baldassarri, Gianmarco Bet, *Asymptotic normality of degree counts in a general
+  preferential attachment model*, arXiv:2102.07570 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -63,6 +63,8 @@ and `TauCeti.IsNormCoercive`:
   doi:10.1017/cbo9780511804441.
 - Jorge Nocedal and Stephen J. Wright, *Numerical Optimization*, Springer Series in Operations
   Research and Financial Engineering, Springer, 2006, doi:10.1007/978-0-387-40065-5.
+* Assalé Adjé, *A Parametric Optimization Point-Of-View of Comparison Functions*,
+  arXiv:2408.14440 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

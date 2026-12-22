@@ -48,6 +48,11 @@ conjecture:
 * `SimpleGraph.TransitiveExpanderCutoffConjecture`,
   `SimpleGraph.TransitiveExpanderCutoffConjecture.exhibitsCutoff`,
   `ProbabilityTheory.not_exhibitsContChainCutoff_const_swapMatrixFinTwo`.
+
+## References
+
+* Justin Salez, *The varentropy criterion is sharp on expanders*, arXiv:2307.10066 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1148,10 +1153,8 @@ theorem TransitiveExpanderCutoffConjecture.exhibitsCutoff.{u}
       refine ⟨γ₀, hγ₀, fun n ↦ ?_⟩
       rw [Iso.poincareConst_randomWalkMatrix_eq (hiso n) (hexp'.1 n)]
       exact hγ n
-  have hvt_G' : ∀ n, (G' n).IsVertexTransitive := fun n u v ↦ by
-    obtain ⟨φ, hφ⟩ := hvt n ((hiso n).symm u) ((hiso n).symm v)
-    refine ⟨(hiso n).symm.trans (φ.trans (hiso n)), ?_⟩
-    simp [hφ]
+  have hvt_G' : ∀ n, (G' n).IsVertexTransitive := fun n ↦
+    (hiso n).isVertexTransitive_iff.mp (hvt n)
   have hcut_G' := (exhibitsContChainCutoff_iff _).mp
     (hconj (fun n ↦ Fin (Fintype.card (V n))) G' hexp_G' hvt_G')
   rw [exhibitsContChainCutoff_iff]
@@ -1318,15 +1321,15 @@ theorem exists_isExpanderSequence {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) :
     let m := (hfam N hN).choose
     let hm := (hfam N hN).choose_spec
     ⟨m, ⟨hm.2.choose, hm.1, hm.2.choose_spec⟩⟩
-  refine ⟨d, fun n ↦ Fin (pick n).1, fun _ ↦ inferInstance, fun n ↦ (pick n).2.1, hd, ?_,
-    fun n ↦ (pick n).2.2.2⟩
+  refine ⟨d, fun n ↦ Fin (pick n).1, fun _ ↦ inferInstance, fun n ↦ (pick n).2.val, hd, ?_,
+    fun n ↦ (pick n).2.property.2⟩
   rw [isExpanderSequence_iff]
-  refine ⟨fun n ↦ (pick n).2.2.2.connected, fun n ↦ ?_, ?_, ⟨d, fun n v ↦ ?_⟩,
+  refine ⟨fun n ↦ (pick n).2.property.2.connected, fun n ↦ ?_, ?_, ⟨d, fun n v ↦ ?_⟩,
     ⟨1 - ε, sub_pos.mpr hε1, fun n ↦ ?_⟩⟩
   · have hm_ge : (2 : ℝ) ≤ ((pick n).1 : ℝ) := by
       have h1 : (4 : ℝ) ≤ ((max 4 (max N₀ (2 * (n + 2))) : ℕ) : ℝ) := by
         exact_mod_cast le_max_left 4 (max N₀ (2 * (n + 2)))
-      linarith [(pick n).2.2.1.1]
+      linarith [(pick n).2.property.1.1]
     rw [Fintype.card_fin]
     exact_mod_cast hm_ge
   · rw [tendsto_atTop_atTop]
@@ -1335,11 +1338,11 @@ theorem exists_isExpanderSequence {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1) :
     have hm_ge : (n + 2 : ℝ) ≤ ((pick n).1 : ℝ) := by
       have h1 : (2 * (n + 2) : ℝ) ≤ ((max 4 (max N₀ (2 * (n + 2))) : ℕ) : ℝ) := by
         exact_mod_cast (le_max_right N₀ (2 * (n + 2))).trans (le_max_right 4 _)
-      linarith [(pick n).2.2.1.1]
+      linarith [(pick n).2.property.1.1]
     have hnat : n + 2 ≤ (pick n).1 := by exact_mod_cast hm_ge
     simpa [Fintype.card_fin] using hn.trans ((Nat.le_add_right n 2).trans hnat)
-  · exact ((pick n).2.2.2.isRegularOfDegree.degree_eq v).le
-  · have hbd := (pick n).2.2.2.one_sub_div_le_poincareConst hd
+  · exact ((pick n).2.property.2.isRegularOfDegree.degree_eq v).le
+  · have hbd := (pick n).2.property.2.one_sub_div_le_poincareConst hd
     have hd0 : (d : ℝ) ≠ 0 := (Nat.cast_pos.mpr hd).ne'
     simpa [mul_div_cancel_right₀ _ hd0] using hbd
 
@@ -1371,7 +1374,8 @@ theorem not_exhibitsContChainCutoff_const_swapMatrixFinTwo :
       (⊤ : SimpleGraph (Fin 2)).randomWalkMatrix.minPosEntry = 1 ∧
       ¬ ExhibitsContChainCutoff (fun _ : ℕ ↦ (⊤ : SimpleGraph (Fin 2)).randomWalkMatrix) := by
   classical
-  refine ⟨fun u v ↦ ⟨⟨Equiv.swap u v, fun {a b} ↦ by simp⟩, Equiv.swap_apply_left u v⟩,
+  refine ⟨SimpleGraph.isVertexTransitive_iff.mpr
+      fun u v ↦ ⟨⟨Equiv.swap u v, fun {a b} ↦ by simp⟩, Equiv.swap_apply_left u v⟩,
     ?_, fun hcut ↦ ?_⟩
   · rw [randomWalkMatrix_top_fin_two_eq]
     apply le_antisymm

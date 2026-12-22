@@ -41,6 +41,11 @@ $3$-$\mathrm{CNF}$ Tseitin formula compilation for `BooleanCircuit.Circuit`:
   `BooleanCircuit.Circuit.eval_tseitinFormula_tseitinEnv`,
   `BooleanCircuit.Circuit.exists_eval_tseitinFormula_iff`: Tseitin $3$-$\mathrm{CNF}$ translation
   and equisatisfiability.
+
+## References
+
+* Jan Krajíček, *A limitation on the KPT interpolation*, arXiv:2004.02448 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

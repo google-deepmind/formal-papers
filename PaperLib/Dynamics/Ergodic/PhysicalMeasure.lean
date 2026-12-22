@@ -103,6 +103,12 @@ exponents / hyperbolic invariant measures on `C¹` Riemannian manifolds:
   `MeasureTheory.witness_id_unitAddCircle_physicalMeasures_empty`, `Dynamics.arnoldCatMap`,
   `Dynamics.witness_arnoldCatMap_dirac_zero_isHyperbolicMeasure`,
   `Dynamics.witness_arnoldCatMap_volume_physical_and_hyperbolic`.
+
+## References
+
+* Hangyue Zhang, *Notes on any given number of non-hyperbolic physical measures of some
+  partially hyperbolic diffeomorphism*, arXiv:2310.19363 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -321,7 +327,7 @@ theorem ae_mem_ergodicBasin_of_ergodic
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr ((le_max_right N₀ 1).trans hN)
   have hpt (z : M) : |φ z - ψ z| ≤ ε / 3 := by
     have hle := ContinuousMap.norm_coe_le_norm (φ - ψ) z
-    rw [Real.norm_eq_abs, ContinuousMap.coe_sub, Pi.sub_apply] at hle
+    rw [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] at hle
     exact hle.trans (by rw [← dist_eq_norm]; exact hψ_dist.le)
   have havg : |birkhoffAverage ℝ f φ N x - birkhoffAverage ℝ f ψ N x| ≤ ε / 3 := by
     rw [birkhoffAverage, birkhoffAverage, smul_eq_mul, smul_eq_mul, ← mul_sub,

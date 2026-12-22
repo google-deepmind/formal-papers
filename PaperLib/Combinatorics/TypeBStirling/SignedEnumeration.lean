@@ -32,6 +32,11 @@ in terms of classical Stirling numbers of the second kind $S(i, k)$.
 - `Nat.stirlingSecondB_eq_sum_range_choose_stirlingSecond`,
   `Nat.stirlingSecondB_eq_sum_Icc_choose_stirlingSecond`: Zaslavsky's binomial expansion of
   $S_B(n, k)$ in terms of classical Stirling numbers of the second kind.
+
+## References
+
+* Hasan Arslan, Nazmiye Alemdar, Mariam Zaarour, Hüseyin Altındiş, *On Bell numbers of type
+  $D$*, arXiv:2504.16522 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -143,15 +148,17 @@ theorem card_isSigned_pairedBlockCount_eq (n k : ℕ) :
         omega
       have hsum :
           ∑ Q ∈ ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _).attach,
-            #{C ∈ Q.1.parts.attach |
-              (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).pairedBlockCount = 0} =
+            #{C ∈ Q.val.parts.attach |
+              (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                C.val C.property).pairedBlockCount = 0} =
             #{Q : Finpartition (Finset.signedIcc n) | Q.IsSigned ∧ Q.pairedBlockCount = 0} := by
         have hterm : ∀ Q : ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _),
-            #{C ∈ Q.1.parts.attach |
-              (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).pairedBlockCount = 0} =
-              if Q.1.pairedBlockCount = 0 then 1 else 0 := by
+            #{C ∈ Q.val.parts.attach |
+              (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                C.val C.property).pairedBlockCount = 0} =
+              if Q.val.pairedBlockCount = 0 then 1 else 0 := by
           intro Q
-          have hQsig := (Finset.mem_filter.mp Q.2).2
+          have hQsig := (Finset.mem_filter.mp Q.property).2
           simp_rw [pairedBlockCount_extendSignedBlock hQsig, Finset.filter_const]
           split_ifs with hk0
           · rw [Finset.card_attach, hQsig.card_parts_eq_two_mul_pairedBlockCount_add_one, hk0]
@@ -172,17 +179,17 @@ theorem card_isSigned_pairedBlockCount_eq (n k : ℕ) :
         exact and_congr_right fun hQ ↦ by rw [pairedBlockCount_extendSignedPair hQ]; omega
       have hsum :
           ∑ Q ∈ ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _).attach,
-            #{C ∈ Q.1.parts.attach |
-              (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).pairedBlockCount =
-                k + 1} =
+            #{C ∈ Q.val.parts.attach |
+              (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                C.val C.property).pairedBlockCount = k + 1} =
             (2 * (k + 1) + 1) * Nat.stirlingSecondB n (k + 1) := by
         have hterm : ∀ Q : ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _),
-            #{C ∈ Q.1.parts.attach |
-              (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).pairedBlockCount =
-                k + 1} =
-              if Q.1.pairedBlockCount = k + 1 then 2 * (k + 1) + 1 else 0 := by
+            #{C ∈ Q.val.parts.attach |
+              (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                C.val C.property).pairedBlockCount = k + 1} =
+              if Q.val.pairedBlockCount = k + 1 then 2 * (k + 1) + 1 else 0 := by
           intro Q
-          have hQsig := (Finset.mem_filter.mp Q.2).2
+          have hQsig := (Finset.mem_filter.mp Q.property).2
           simp_rw [pairedBlockCount_extendSignedBlock hQsig, Finset.filter_const]
           split_ifs with hk1
           · rw [Finset.card_attach, hQsig.card_parts_eq_two_mul_pairedBlockCount_add_one, hk1]
@@ -266,26 +273,28 @@ theorem card_isSigned_posZeroBlock_eq {n : ℕ} {I : Finset ℤ} (hI : I ⊆ Fin
         omega
       have hsum :
           ∑ Q ∈ ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _).attach,
-            #{C ∈ Q.1.parts.attach |
-              (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).posZeroBlock = I ∧
-                (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).pairedBlockCount =
-                  k} =
+            #{C ∈ Q.val.parts.attach |
+              (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                C.val C.property).posZeroBlock = I ∧
+                (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                  C.val C.property).pairedBlockCount = k} =
             #{Q : Finpartition (Finset.signedIcc n) |
               Q.IsSigned ∧ Q.posZeroBlock = I' ∧ Q.pairedBlockCount = k} := by
         have hterm : ∀ Q : ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _),
-            #{C ∈ Q.1.parts.attach |
-              (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).posZeroBlock = I ∧
-                (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).pairedBlockCount =
-                  k} =
-              if Q.1.posZeroBlock = I' ∧ Q.1.pairedBlockCount = k then 1 else 0 := by
+            #{C ∈ Q.val.parts.attach |
+              (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                C.val C.property).posZeroBlock = I ∧
+                (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                  C.val C.property).pairedBlockCount = k} =
+              if Q.val.posZeroBlock = I' ∧ Q.val.pairedBlockCount = k then 1 else 0 := by
           intro Q
-          have hQsig := (Finset.mem_filter.mp Q.2).2
-          have hm_not_Q : m ∉ Q.1.posZeroBlock := fun h ↦ by
-            have := (Finset.mem_Icc.mp (posZeroBlock_subset_Icc n Q.1 h)).2
+          have hQsig := (Finset.mem_filter.mp Q.property).2
+          have hm_not_Q : m ∉ Q.val.posZeroBlock := fun h ↦ by
+            have := (Finset.mem_Icc.mp (posZeroBlock_subset_Icc n Q.val h)).2
             omega
-          by_cases hcond : Q.1.posZeroBlock = I' ∧ Q.1.pairedBlockCount = k
+          by_cases hcond : Q.val.posZeroBlock = I' ∧ Q.val.pairedBlockCount = k
           · rw [ite_eq_left_iff.mpr fun h ↦ absurd hcond h, Finset.card_eq_one]
-            refine ⟨⟨Q.1.part 0, hQsig.part_zero_mem⟩, ?_⟩
+            refine ⟨⟨Q.val.part 0, hQsig.part_zero_mem⟩, ?_⟩
             ext ⟨C, hC⟩
             simp only [Finset.mem_filter, Finset.mem_attach, true_and, Finset.mem_singleton,
               Subtype.mk.injEq, pairedBlockCount_extendSignedBlock hQsig]
@@ -304,10 +313,10 @@ theorem card_isSigned_posZeroBlock_eq {n : ℕ} {I : Finset ℤ} (hI : I ⊆ Fin
               iff_false, pairedBlockCount_extendSignedBlock hQsig]
             rintro ⟨hposC, hkC⟩
             apply hcond
-            by_cases hC0 : C = Q.1.part 0
+            by_cases hC0 : C = Q.val.part 0
             · subst hC0
               rw [posZeroBlock_extendSignedBlock_part_zero hQsig] at hposC
-              have hQpos : Q.1.posZeroBlock = I' := by
+              have hQpos : Q.val.posZeroBlock = I' := by
                 rw [← Finset.erase_insert hm_not_Q, hposC]
               exact ⟨hQpos, hkC⟩
             · rw [posZeroBlock_extendSignedBlock_of_ne hQsig hC hC0] at hposC
@@ -329,25 +338,27 @@ theorem card_isSigned_posZeroBlock_eq {n : ℕ} {I : Finset ℤ} (hI : I ⊆ Fin
         omega
       have hsub_succ : n + 1 - #I = (n - #I) + 1 := by omega
       have hterm : ∀ Q : ({Q : Finpartition (Finset.signedIcc n) | Q.IsSigned} : Finset _),
-          #{C ∈ Q.1.parts.attach |
-            (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).posZeroBlock = I ∧
-              (extendSignedBlock Q.1 (Finset.mem_filter.mp Q.2).2 C.1 C.2).pairedBlockCount = k} =
-            if Q.1.posZeroBlock = I ∧ Q.1.pairedBlockCount = k then 2 * k else 0 := by
+          #{C ∈ Q.val.parts.attach |
+            (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+              C.val C.property).posZeroBlock = I ∧
+              (extendSignedBlock Q.val (Finset.mem_filter.mp Q.property).2
+                C.val C.property).pairedBlockCount = k} =
+            if Q.val.posZeroBlock = I ∧ Q.val.pairedBlockCount = k then 2 * k else 0 := by
         intro Q
-        have hQsig := (Finset.mem_filter.mp Q.2).2
-        by_cases hcond : Q.1.posZeroBlock = I ∧ Q.1.pairedBlockCount = k
+        have hQsig := (Finset.mem_filter.mp Q.property).2
+        by_cases hcond : Q.val.posZeroBlock = I ∧ Q.val.pairedBlockCount = k
         · rw [ite_eq_left_iff.mpr fun h ↦ absurd hcond h]
           have hfilt :
-              #{C ∈ Q.1.parts.attach |
-                (extendSignedBlock Q.1 hQsig C.1 C.2).posZeroBlock = I ∧
-                  (extendSignedBlock Q.1 hQsig C.1 C.2).pairedBlockCount = k} =
-              #(Q.1.parts.erase (Q.1.part 0)) := by
-            refine Finset.card_bij (fun C _ ↦ C.1) ?_ ?_ ?_
+              #{C ∈ Q.val.parts.attach |
+                (extendSignedBlock Q.val hQsig C.val C.property).posZeroBlock = I ∧
+                  (extendSignedBlock Q.val hQsig C.val C.property).pairedBlockCount = k} =
+              #(Q.val.parts.erase (Q.val.part 0)) := by
+            refine Finset.card_bij (fun C _ ↦ C.val) ?_ ?_ ?_
             · intro C hC
               rcases Finset.mem_filter.mp hC with ⟨_, hposC, _⟩
-              refine Finset.mem_erase.mpr ⟨?_, C.2⟩
+              refine Finset.mem_erase.mpr ⟨?_, C.property⟩
               intro hC0
-              have hm_in : m ∈ (extendSignedBlock Q.1 hQsig C.1 C.2).posZeroBlock := by
+              have hm_in : m ∈ (extendSignedBlock Q.val hQsig C.val C.property).posZeroBlock := by
                 rcases C with ⟨C, hCmem⟩
                 simp only at hC0
                 subst hC0
@@ -372,10 +383,10 @@ theorem card_isSigned_posZeroBlock_eq {n : ℕ} {I : Finset ℤ} (hI : I ⊆ Fin
             iff_false, pairedBlockCount_extendSignedBlock hQsig]
           rintro ⟨hposC, hkC⟩
           apply hcond
-          by_cases hC0 : C = Q.1.part 0
+          by_cases hC0 : C = Q.val.part 0
           · subst hC0
             rw [posZeroBlock_extendSignedBlock_part_zero hQsig] at hposC
-            exact absurd (hposC ▸ Finset.mem_insert_self m Q.1.posZeroBlock) hmI
+            exact absurd (hposC ▸ Finset.mem_insert_self m Q.val.posZeroBlock) hmI
           · rw [posZeroBlock_extendSignedBlock_of_ne hQsig hC hC0] at hposC
             exact ⟨hposC, hkC⟩
       simp_rw [hterm]

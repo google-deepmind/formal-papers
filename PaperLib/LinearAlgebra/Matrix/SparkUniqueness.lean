@@ -51,6 +51,8 @@ hypothesis sharpness. All results are proved unconditionally under standard Lean
   Numerical Harmonic Analysis, Birkhäuser, New York, 2013, `doi:10.1007/978-0-8176-4948-7`.
 - M. Elad, *Sparse and Redundant Representations: From Theory to Applications in Signal and Image
   Processing*, Springer, New York, 2010, `doi:10.1007/978-1-4419-7011-4`.
+* Yahia Shabara, C. Emre Koksal, Eylem Ekici, *How Long to Estimate Sparse MIMO Channels*,
+  arXiv:2101.07287 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -449,7 +451,7 @@ private lemma exists_finset_rows_mulVec_eq_zero_imp {m k : Type*} [Fintype k]
 
 private lemma linearIndependent_rat_zmodTwoLift {m n : Type*}
     (H : Matrix m n (ZMod 2)) (S : Finset n)
-    (hli2 : LinearIndependent (ZMod 2) (fun j : S ↦ H.col j.1)) :
+    (hli2 : LinearIndependent (ZMod 2) (fun j : S ↦ H.col j.val)) :
     LinearIndependent ℚ
       (fun j : S ↦ ((H.submatrix id Subtype.val).map fun b ↦ (b.val : ℚ)).col j) := by
   classical
@@ -480,8 +482,8 @@ private lemma linearIndependent_rat_zmodTwoLift {m n : Type*}
         ((((H.submatrix id Subtype.val).map fun b ↦ (b.val : ℤ)) *ᵥ v) i : ℚ) = 0 := by
       simp only [mulVec, dotProduct, map_apply, submatrix_apply, id_eq, Int.cast_sum,
         Int.cast_mul, Int.cast_natCast]
-      calc ∑ j : S, ((H i j.1).val : ℚ) * (v j : ℚ)
-          = ∑ j : S, ((H i j.1).val : ℚ) * (c j * (d : ℚ)) :=
+      calc ∑ j : S, ((H i j.val).val : ℚ) * (v j : ℚ)
+          = ∑ j : S, ((H i j.val).val : ℚ) * (c j * (d : ℚ)) :=
             Finset.sum_congr rfl fun j _ ↦ by simp [v, hcd j]
         _ = (∑ j : S, c j * Hrat i j) * (d : ℚ) := by
             rw [Finset.sum_mul]
@@ -494,9 +496,9 @@ private lemma linearIndependent_rat_zmodTwoLift {m n : Type*}
   let w2 : S → ZMod 2 := fun j ↦ (w j : ZMod 2)
   have hw2_0 : w2 j₁ ≠ 0 := fun h1 ↦
     hj₁ (even_iff_two_dvd.mpr ((ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp h1))
-  have hsum2 : ∑ j : S, w2 j • H.col j.1 = 0 := by
+  have hsum2 : ∑ j : S, w2 j • H.col j.val = 0 := by
     ext i
-    have hcast : ((∑ j : S, ((H i j.1).val : ℤ) * w j : ℤ) : ZMod 2) = 0 := by
+    have hcast : ((∑ j : S, ((H i j.val).val : ℤ) * w j : ℤ) : ZMod 2) = 0 := by
       simpa [mulVec, dotProduct] using congr_arg (Int.cast (R := ZMod 2)) (congr_fun hHw i)
     simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, col_apply, w2, mul_comm] using hcast
   exact hw2_0 (Fintype.linearIndependent_iff.mp hli2 w2 hsum2 j₁)
@@ -533,10 +535,10 @@ theorem lt_spark_zmodTwoLift {m n 𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] [Fi
   -- Step 3: Transport the left inverse `M` via `Rat.castHom 𝕜` to conclude over `𝕜`.
   let φ : ℚ →+* 𝕜 := Rat.castHom 𝕜
   refine Fintype.linearIndependent_iff.mpr fun c hc j ↦ ?_
-  have hφ_entry : ∀ (i : I) (u : S), φ (HratI i u) = ((H i.1 u.1).val : 𝕜) := fun _ _ ↦
+  have hφ_entry : ∀ (i : I) (u : S), φ (HratI i u) = ((H i.val u.val).val : 𝕜) := fun _ _ ↦
     Rat.cast_natCast _
   have hcoord : ∀ i : I, ∑ u : S, c u * φ (HratI i u) = 0 := fun i ↦ by
-    have hi := congr_fun hc i.1
+    have hi := congr_fun hc i.val
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, col_apply, map_apply,
       Pi.zero_apply] at hi
     simpa only [hφ_entry i] using hi

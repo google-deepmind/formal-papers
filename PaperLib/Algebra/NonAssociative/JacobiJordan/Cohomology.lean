@@ -27,6 +27,11 @@ Mansour for a Jacobi–Jordan `R`-algebra `A` with coefficients in a representat
   `JacobiJordan.isAntiderivation_innerAntiderivation`
 - `JacobiJordan.zigzagCocycleZero`, `JacobiJordan.zigzagCocycleOne`,
   `JacobiJordan.zigzagCoboundaryOne`, `JacobiJordan.ZigzagHZero`, `JacobiJordan.ZigzagHOne`
+
+## References
+
+* Jules Anitchéou, Sylvain Attan, *Representations of weighted Rota-Baxter Jacobi-Jordan
+  algebras*, arXiv:2508.09394 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

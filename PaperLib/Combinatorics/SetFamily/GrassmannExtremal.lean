@@ -41,6 +41,11 @@ extremal bounds for families of subspaces over finite division rings and fields:
 - `Submodule.exists_ekr_attained_fin_four_zmod_two`
 - `Submodule.exists_disjoint_planes_fin_four_zmod_two`
 - `Submodule.exists_cross_not_disjoint_gt_qBinom_fin_four_zmod_two`
+
+## References
+
+* Philipp Heering, *Cocliques in the Kneser graph on $(n-1,n)$-flags of PG$(2n,q)$*,
+  arXiv:2603.09769 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,16 +82,17 @@ variable {F V : Type*} [DivisionRing F] [Finite F] [AddCommGroup V] [Module F V]
   [FiniteDimensional F V]
 
 private noncomputable def indVec (k : ℕ) (𝒞 : Set (Submodule F V)) : Grassmann.Space F V k :=
-  WithLp.toLp 2 fun A ↦ @ite ℝ (A.1 ∈ 𝒞) (Classical.propDecidable _) 1 0
+  WithLp.toLp 2 fun A ↦ @ite ℝ (A.val ∈ 𝒞) (Classical.propDecidable _) 1 0
 
 private lemma indVec_sum {k : ℕ} {𝒞 : Set (Submodule F V)} (h𝒞 : ∀ A ∈ 𝒞, Module.finrank F A = k) :
     ∑ A : Grassmann.Slice F V k, indVec k 𝒞 A = (Nat.card 𝒞 : ℝ) := by
   classical
-  change ∑ A : Grassmann.Slice F V k, (if A.1 ∈ 𝒞 then (1 : ℝ) else 0) = _
+  change ∑ A : Grassmann.Slice F V k, (if A.val ∈ 𝒞 then (1 : ℝ) else 0) = _
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one, ← Fintype.card_subtype,
     ← Nat.card_eq_fintype_card]
   exact congr_arg Nat.cast (Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1.1, x.2⟩, invFun := fun y ↦ ⟨⟨y.1, h𝒞 y.1 y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩, invFun :=
+        fun y ↦ ⟨⟨y.val, h𝒞 y.val y.property⟩, y.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl), right_inv := fun _ ↦ Subtype.ext rfl })
 
 private lemma indVec_norm_sq {k : ℕ} {𝒞 : Set (Submodule F V)}
@@ -94,8 +100,9 @@ private lemma indVec_norm_sq {k : ℕ} {𝒞 : Set (Submodule F V)}
   classical
   rw [← real_inner_self_eq_norm_sq, Grassmann.inner_space_eq, ← indVec_sum h𝒞]
   refine Finset.sum_congr rfl fun A _ ↦ ?_
-  change (if A.1 ∈ 𝒞 then (1 : ℝ) else 0) * (if A.1 ∈ 𝒞 then 1 else 0) = if A.1 ∈ 𝒞 then 1 else 0
-  by_cases h : A.1 ∈ 𝒞 <;> simp [h]
+  change (if A.val ∈ 𝒞 then (1 : ℝ) else 0) * (if A.val ∈ 𝒞 then 1 else 0) =
+      if A.val ∈ 𝒞 then 1 else 0
+  by_cases h : A.val ∈ 𝒞 <;> simp [h]
 
 private lemma inner_indVec_disjOp_eq_zero {a b : ℕ} {𝒜 ℬ : Set (Submodule F V)}
     (hCross : ∀ A ∈ 𝒜, ∀ B ∈ ℬ, ¬ Disjoint A B) :
@@ -103,11 +110,12 @@ private lemma inner_indVec_disjOp_eq_zero {a b : ℕ} {𝒜 ℬ : Set (Submodule
   classical
   rw [Grassmann.inner_space_eq]; refine Finset.sum_eq_zero fun A _ ↦ ?_
   rw [Grassmann.disjOp_apply]
-  change (if A.1 ∈ 𝒜 then (1 : ℝ) else 0) *
-    (∑ B : Grassmann.Slice F V b, if Disjoint A.1 B.1 then if B.1 ∈ ℬ then 1 else 0 else 0) = 0
-  by_cases hA : A.1 ∈ 𝒜
+  change (if A.val ∈ 𝒜 then (1 : ℝ) else 0) *
+    (∑ B : Grassmann.Slice F V b, if Disjoint A.val B.val then if B.val ∈ ℬ then 1 else 0 else 0)
+        = 0
+  by_cases hA : A.val ∈ 𝒜
   · simp only [hA, ↓reduceIte, one_mul]; refine Finset.sum_eq_zero fun B _ ↦ ?_
-    by_cases hB : B.1 ∈ ℬ <;> [simp [hCross A.1 hA B.1 hB]; simp [hB]]
+    by_cases hB : B.val ∈ ℬ <;> [simp [hCross A.val hA B.val hB]; simp [hB]]
   · simp [hA]
 
 private lemma natCard_family_le_qBinom {k : ℕ} {𝒞 : Set (Submodule F V)}
@@ -117,7 +125,7 @@ private lemma natCard_family_le_qBinom {k : ℕ} {𝒞 : Set (Submodule F V)}
   have : Fintype ↥𝒞 := Fintype.ofFinite ↥𝒞
   rw [Nat.card_eq_fintype_card, ← Grassmann.card_slice F V k]
   exact Fintype.card_le_of_injective
-    (fun x : ↥𝒞 ↦ (⟨x.1, h𝒞 x.1 x.2⟩ : Grassmann.Slice F V k))
+    (fun x : ↥𝒞 ↦ (⟨x.val, h𝒞 x.val x.property⟩ : Grassmann.Slice F V k))
     (fun _ _ h ↦ Subtype.ext (congr_arg (Subtype.val : Grassmann.Slice F V k → Submodule F V) h))
 
 private lemma hoffman_kneserOp_lower {k : ℕ} (hk : 1 ≤ k) (hkV : 2 * k ≤ Module.finrank F V)
@@ -137,7 +145,7 @@ private lemma hoffman_kneserOp_lower {k : ℕ} (hk : 1 ≤ k) (hkV : 2 * k ≤ M
   have h0_norm : ‖h 0‖ ^ 2 = (M : ℝ) ^ 2 / (N : ℝ) := by
     rw [Grassmann.norm_sq_harmonic_zero (by omega) hh hg_eq, indVec_sum h𝒞, qBinom_natCast]
   have hquad : ⟪g, Grassmann.kneserOp F V k g⟫ =
-      ∑ i : Fin (k + 1), ((-1 : ℝ) ^ i.1 * (qEigenMag q v k k i.1 : ℝ)) * ‖h i‖ ^ 2 := by
+      ∑ i : Fin (k + 1), ((-1 : ℝ) ^ i.val * (qEigenMag q v k k i.val : ℝ)) * ‖h i‖ ^ 2 := by
     conv_lhs => rw [hg_eq]
     rw [map_sum, sum_inner]; refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [inner_sum, Finset.sum_eq_single i]
@@ -146,7 +154,8 @@ private lemma hoffman_kneserOp_lower {k : ℕ} (hk : 1 ≤ k) (hkV : 2 * k ≤ M
       simp only [qEigenMag, Nat.cast_mul, Nat.cast_pow, qBinom_natCast]; ring
     · intro j _ hji
       rw [Grassmann.kneserOp_apply_of_mem_harmonicSubspace (hh j), inner_smul_right,
-        Grassmann.harmonicSubspace_orthogonal (Nat.lt_succ_iff.mp i.2) (Nat.lt_succ_iff.mp j.2)
+        Grassmann.harmonicSubspace_orthogonal (Nat.lt_succ_iff.mp i.isLt)
+            (Nat.lt_succ_iff.mp j.isLt)
           (Fin.val_ne_of_ne hji.symm) (hh i) (hh j), mul_zero]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   set lam0N : ℕ := q ^ (k * k) * qBinom q (v - k) k
@@ -156,14 +165,15 @@ private lemma hoffman_kneserOp_lower {k : ℕ} (hk : 1 ≤ k) (hkV : 2 * k ≤ M
   have hmag1 : qEigenMag q v k k 1 = mu1N := by simp [qEigenMag, mu1N]
   have htail : -(mu1N : ℝ) * (∑ j : Fin k, ‖h j.succ‖ ^ 2) ≤
       ∑ j : Fin k,
-        ((-1 : ℝ) ^ (j.succ).1 * (qEigenMag q v k k (j.succ).1 : ℝ)) * ‖h j.succ‖ ^ 2 := by
+        ((-1 : ℝ) ^ (j.succ).val * (qEigenMag q v k k (j.succ).val : ℝ)) * ‖h j.succ‖ ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-    have hle_r : (qEigenMag q v k k (j.succ).1 : ℝ) ≤ (mu1N : ℝ) := by
+    have hle_r : (qEigenMag q v k k (j.succ).val : ℝ) ≤ (mu1N : ℝ) := by
       exact_mod_cast hmag1 ▸ qEigenMag_le_first (q := q) (v := v) (a := k) (b := k)
-        (by omega) (by simp) (Nat.lt_succ_iff.mp j.succ.2) (Nat.lt_succ_iff.mp j.succ.2) (by omega)
-    have hnn : (0 : ℝ) ≤ (qEigenMag q v k k (j.succ).1 : ℝ) := Nat.cast_nonneg _
-    rcases neg_one_pow_eq_or ℝ (j.succ).1 with hp | hn
+        (by omega) (by simp) (Nat.lt_succ_iff.mp j.succ.isLt) (Nat.lt_succ_iff.mp j.succ.isLt)
+            (by omega)
+    have hnn : (0 : ℝ) ≤ (qEigenMag q v k k (j.succ).val : ℝ) := Nat.cast_nonneg _
+    rcases neg_one_pow_eq_or ℝ (j.succ).val with hp | hn
     · rw [hp, one_mul]; linarith [(Nat.cast_nonneg mu1N : (0 : ℝ) ≤ mu1N)]
     · rw [hn, neg_one_mul]; linarith
   have htail_norm : ∑ j : Fin k, ‖h j.succ‖ ^ 2 = (M : ℝ) - ‖h 0‖ ^ 2 := by
@@ -197,7 +207,7 @@ private lemma hoffman_kneserOp_lower {k : ℕ} (hk : 1 ≤ k) (hkV : 2 * k ≤ M
 
 private lemma norm_sq_disjOp_perp_le {a b : ℕ} (hab : a + b ≤ Module.finrank F V)
     {hg : Fin (b + 1) → Grassmann.Space F V b}
-    (hhg : ∀ i : Fin (b + 1), hg i ∈ Grassmann.harmonicSubspace F V b i.1) :
+    (hhg : ∀ i : Fin (b + 1), hg i ∈ Grassmann.harmonicSubspace F V b i.val) :
     ‖Grassmann.disjOp F V a b (∑ j : Fin b, hg j.succ)‖ ^ 2 ≤
       (((Nat.card F ^ (a * (b - 1)) * qBinom (Nat.card F) (Module.finrank F V - a - 1) (b - 1)) *
         (Nat.card F ^ (b * (a - 1)) *
@@ -210,30 +220,32 @@ private lemma norm_sq_disjOp_perp_le {a b : ℕ} (hab : a + b ≤ Module.finrank
   rw [← real_inner_self_eq_norm_sq, Grassmann.inner_disjOp_eq, map_sum, map_sum, sum_inner,
     Finset.mul_sum]
   refine Finset.sum_le_sum fun j _ ↦ ?_
-  rcases le_or_gt (j.succ).1 a with hja | hgt
+  rcases le_or_gt (j.succ).val a with hja | hgt
   · rw [inner_sum, Finset.sum_eq_single j]
     · rw [Grassmann.disjOp_comp_disjOp_apply_of_mem_harmonicSubspace hja (hhg j.succ),
         inner_smul_right, real_inner_self_eq_norm_sq]
       refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-      have hle1 := qEigenMag_le_first (q := q) (v := v) (a := a) (b := b) (i := (j.succ).1)
-        hq1 (by simp) hja (Nat.lt_succ_iff.mp j.succ.2) hab
-      have hle2 := qEigenMag_le_first (q := q) (v := v) (a := b) (b := a) (i := (j.succ).1)
-        hq1 (by simp) (Nat.lt_succ_iff.mp j.succ.2) hja (by omega)
+      have hle1 := qEigenMag_le_first (q := q) (v := v) (a := a) (b := b) (i := (j.succ).val)
+        hq1 (by simp) hja (Nat.lt_succ_iff.mp j.succ.isLt) hab
+      have hle2 := qEigenMag_le_first (q := q) (v := v) (a := b) (b := a) (i := (j.succ).val)
+        hq1 (by simp) (Nat.lt_succ_iff.mp j.succ.isLt) hja (by omega)
       have hm1 : qEigenMag q v a b 1 * qEigenMag q v b a 1 = Lam1N := by simp [qEigenMag, Lam1N]
       have hprod_r :
-          ((qEigenMag q v a b (j.succ).1 * qEigenMag q v b a (j.succ).1 : ℕ) : ℝ) ≤ (Lam1N : ℝ) :=
+          ((qEigenMag q v a b (j.succ).val * qEigenMag q v b a (j.succ).val : ℕ) : ℝ) ≤
+              (Lam1N : ℝ) :=
         by exact_mod_cast hm1 ▸ Nat.mul_le_mul hle1 hle2
       refine le_trans (le_of_eq ?_) hprod_r
       simp only [qEigenMag, Nat.cast_mul, Nat.cast_pow, qBinom_natCast]
-      rw [show (q : ℝ) ^ (a * (b - (j.succ).1) + b * (a - (j.succ).1) + 2 * (j.succ).1.choose 2) =
-        (q : ℝ) ^ (a * (b - (j.succ).1) + (j.succ).1.choose 2) *
-          (q : ℝ) ^ (b * (a - (j.succ).1) + (j.succ).1.choose 2) by
+      rw [show (q : ℝ) ^ (a * (b - (j.succ).val) + b * (a - (j.succ).val) +
+          2 * (j.succ).val.choose 2) =
+        (q : ℝ) ^ (a * (b - (j.succ).val) + (j.succ).val.choose 2) *
+          (q : ℝ) ^ (b * (a - (j.succ).val) + (j.succ).val.choose 2) by
         rw [← pow_add]; congr 1; omega]; ring
     · intro l _ hlj
-      rcases le_or_gt (l.succ).1 a with hla | hgtl
+      rcases le_or_gt (l.succ).val a with hla | hgtl
       · rw [Grassmann.disjOp_comp_disjOp_apply_of_mem_harmonicSubspace hla (hhg l.succ),
           inner_smul_right, Grassmann.harmonicSubspace_orthogonal
-            (Nat.lt_succ_iff.mp j.succ.2) (Nat.lt_succ_iff.mp l.succ.2)
+            (Nat.lt_succ_iff.mp j.succ.isLt) (Nat.lt_succ_iff.mp l.succ.isLt)
             (Fin.val_ne_of_ne (Fin.succ_injective _ |>.ne hlj.symm)) (hhg j.succ) (hhg l.succ),
           mul_zero]
       · rw [Grassmann.disjOp_eq_zero_of_mem_harmonicSubspace_of_lt hgtl (hhg l.succ),
@@ -280,10 +292,10 @@ theorem mul_natCard_mul_natCard_le_of_cross_not_disjoint {a b : ℕ} (ha : 1 ≤
     have hg_split : g = hg 0 + g_perp := by rw [hg_eq, Fin.sum_univ_succ]
     have hf_perp_orth : f_perp ∈ (Grassmann.inclSubspace F V a 0)ᗮ :=
       Submodule.sum_mem _ fun i _ w hw ↦ Grassmann.harmonicSubspace_orthogonal (Nat.zero_le a)
-        (Nat.lt_succ_iff.mp i.succ.2) (Nat.succ_ne_zero _).symm hw (hhf i.succ)
+        (Nat.lt_succ_iff.mp i.succ.isLt) (Nat.succ_ne_zero _).symm hw (hhf i.succ)
     have hg_perp_orth : g_perp ∈ (Grassmann.inclSubspace F V b 0)ᗮ :=
       Submodule.sum_mem _ fun j _ w hw ↦ Grassmann.harmonicSubspace_orthogonal (Nat.zero_le b)
-        (Nat.lt_succ_iff.mp j.succ.2) (Nat.succ_ne_zero _).symm hw (hhg j.succ)
+        (Nat.lt_succ_iff.mp j.succ.isLt) (Nat.succ_ne_zero _).symm hw (hhg j.succ)
     have hKg0_mem : Grassmann.disjOp F V a b (hg 0) ∈ Grassmann.inclSubspace F V a 0 :=
       Grassmann.disjOp_mem_inclSubspace (Nat.zero_le a) (Nat.zero_le b) (hhg 0)
     have h01 : ⟪hf 0, Grassmann.disjOp F V a b g_perp⟫ = 0 :=
@@ -455,34 +467,35 @@ theorem natCard_le_qBinom_of_pairwise_not_disjoint {k : ℕ} (hk : 1 ≤ k)
 
 private lemma kneserOp_quadForm_eq_sum_degree {n : ℕ} {𝒞 : Set (Submodule F V)} [Fintype ↥𝒞]
     (h𝒞 : ∀ A ∈ 𝒞, Module.finrank F A = n) (G : SimpleGraph ↥𝒞)
-    (hAdj : ∀ x y : ↥𝒞, G.Adj x y ↔ Disjoint x.1 y.1) [DecidableRel G.Adj] :
+    (hAdj : ∀ x y : ↥𝒞, G.Adj x y ↔ Disjoint x.val y.val) [DecidableRel G.Adj] :
     ⟪indVec n 𝒞, Grassmann.kneserOp F V n (indVec n 𝒞)⟫ = ∑ x : ↥𝒞, (G.degree x : ℝ) := by
   classical
   rw [Grassmann.inner_space_eq]
   have hbij : ∀ f : Grassmann.Slice F V n → ℝ,
-      (∑ A : Grassmann.Slice F V n, if A.1 ∈ 𝒞 then f A else 0) =
-        ∑ x : ↥𝒞, f ⟨x.1, h𝒞 x.1 x.2⟩ := fun f ↦ by
+      (∑ A : Grassmann.Slice F V n, if A.val ∈ 𝒞 then f A else 0) =
+        ∑ x : ↥𝒞, f ⟨x.val, h𝒞 x.val x.property⟩ := fun f ↦ by
     rw [← Finset.sum_filter]
-    exact Finset.sum_bij (fun A hA ↦ ⟨A.1, (Finset.mem_filter.mp hA).2⟩)
+    exact Finset.sum_bij (fun A hA ↦ ⟨A.val, (Finset.mem_filter.mp hA).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congr_arg (Subtype.val : ↥𝒞 → Submodule F V) h))
-      (fun x _ ↦ ⟨⟨x.1, h𝒞 x.1 x.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩, rfl⟩)
+      (fun x _ ↦ ⟨⟨x.val, h𝒞 x.val x.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+          x.property⟩, rfl⟩)
       (fun _ _ ↦ rfl)
   have hlhs :
       (∑ A : Grassmann.Slice F V n, indVec n 𝒞 A * Grassmann.kneserOp F V n (indVec n 𝒞) A) =
       ∑ A : Grassmann.Slice F V n,
-        if A.1 ∈ 𝒞 then Grassmann.kneserOp F V n (indVec n 𝒞) A else 0 :=
+        if A.val ∈ 𝒞 then Grassmann.kneserOp F V n (indVec n 𝒞) A else 0 :=
     Finset.sum_congr rfl fun A _ ↦ by
-      change (if A.1 ∈ 𝒞 then (1 : ℝ) else 0) * _ = _
-      by_cases hA : A.1 ∈ 𝒞 <;> simp [hA]
+      change (if A.val ∈ 𝒞 then (1 : ℝ) else 0) * _ = _
+      by_cases hA : A.val ∈ 𝒞 <;> simp [hA]
   rw [hlhs, hbij]; refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [Grassmann.kneserOp_apply]
-  have hinner : (∑ B : Grassmann.Slice F V n, if Disjoint x.1 B.1 then indVec n 𝒞 B else 0) =
+  have hinner : (∑ B : Grassmann.Slice F V n, if Disjoint x.val B.val then indVec n 𝒞 B else 0) =
       ∑ B : Grassmann.Slice F V n,
-        if B.1 ∈ 𝒞 then (if Disjoint x.1 B.1 then (1 : ℝ) else 0) else 0 :=
+        if B.val ∈ 𝒞 then (if Disjoint x.val B.val then (1 : ℝ) else 0) else 0 :=
     Finset.sum_congr rfl fun B _ ↦ by
-      change (if Disjoint x.1 B.1 then if B.1 ∈ 𝒞 then (1 : ℝ) else 0 else 0) = _
-      by_cases hB : B.1 ∈ 𝒞 <;> by_cases hd : Disjoint x.1 B.1 <;> simp [hB, hd]
+      change (if Disjoint x.val B.val then if B.val ∈ 𝒞 then (1 : ℝ) else 0 else 0) = _
+      by_cases hB : B.val ∈ 𝒞 <;> by_cases hd : Disjoint x.val B.val <;> simp [hB, hd]
   rw [hinner, hbij, ← G.card_neighborFinset_eq_degree x, SimpleGraph.neighborFinset_eq_filter]
   simp only [← hAdj, Finset.sum_boole]
 
@@ -512,8 +525,8 @@ theorem exists_natCard_le_succ_mul_qBinom_of_not_exists_pairwise_disjoint.{u, v}
       have hcard_le : Nat.card 𝒞 ≤ 1 := by
         rw [Nat.card_eq_fintype_card]
         exact Fintype.card_le_one_iff.mpr fun x y ↦ Subtype.ext
-          ((Submodule.finrank_eq_zero.mp (h𝒞 x.1 x.2)).trans
-            (Submodule.finrank_eq_zero.mp (h𝒞 y.1 y.2)).symm)
+          ((Submodule.finrank_eq_zero.mp (h𝒞 x.val x.property)).trans
+            (Submodule.finrank_eq_zero.mp (h𝒞 y.val y.property)).symm)
       simp only [mul_zero, Nat.zero_sub, qBinom_zero_right, mul_one]; omega
     · have hn : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr hn0
       rcases eq_or_ne s 1 with rfl | hs1
@@ -545,14 +558,15 @@ theorem exists_natCard_le_succ_mul_qBinom_of_not_exists_pairwise_disjoint.{u, v}
           have : Fintype ↥𝒞 := Fintype.ofFinite ↥𝒞
           classical
           let G : SimpleGraph ↥𝒞 :=
-            { Adj := fun x y ↦ Disjoint x.1 y.1, symm := ⟨fun _ _ h ↦ Disjoint.symm h⟩
+            { Adj := fun x y ↦ Disjoint x.val y.val, symm := ⟨fun _ _ h ↦ Disjoint.symm h⟩
               loopless := ⟨fun x h ↦ by
-                have hd := h𝒞 x.1 x.2; rw [disjoint_self.mp h, finrank_bot] at hd; omega⟩ }
+                have hd := h𝒞 x.val x.property; rw [disjoint_self.mp h, finrank_bot] at hd; omega⟩ }
           have hcf : G.CliqueFree (s + 1) := fun S hS ↦ by
             let e : Fin (s + 1) ≃ S :=
-              (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hS.2])).symm
-            exact hno ⟨fun i ↦ (e i).1.1, fun i ↦ (e i).1.2, fun i j hij ↦
-              hS.1 (e i).2 (e j).2 (Subtype.val_injective.ne (e.injective.ne hij))⟩
+              (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hS.card_eq])).symm
+            exact hno ⟨fun i ↦ (e i).val.val, fun i ↦ (e i).val.property, fun i j hij ↦
+              hS.isClique (e i).property (e j).property (Subtype.val_injective.ne
+                  (e.injective.ne hij))⟩
           have hturan_nat : s * ∑ x : ↥𝒞, G.degree x ≤ (s - 1) * M ^ 2 := by
             have h1 := hcf.card_edgeFinset_le; rw [Fintype.card_eq_nat_card] at h1
             calc

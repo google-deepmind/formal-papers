@@ -9,7 +9,10 @@ public import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.MFDeriv.ContinuousLinearMap
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -52,6 +55,11 @@ hypersurfaces `PseudoRiemannian.LightlikeHypersurface`:
   `PseudoRiemannian.LightlikeHypersurface.ker_transversalOneForm_eq_screen`,
   `PseudoRiemannian.LightlikeHypersurface.mem_range_mfderiv_iff_apply_radical_eq_zero`,
   `PseudoRiemannian.LightlikeHypersurface.sub_smul_transversal_mem_range_mfderiv`
+
+## References
+
+* Burçin DOĞAN, *Parallel Radical and Screen Distributions on Lightlike Hypersurfaces of
+  Indefinite Statistical Manifolds*, arXiv:2609.17931 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -141,7 +149,7 @@ private theorem mvfderiv_extChartAt_comp_eq
   have hx : ι x ∈ (chartAt Hbar (ι x)).source := mem_chart_source Hbar (ι x)
   have hchart : MDifferentiableAt Ibar 𝓘(ℝ, Ebar) (extChartAt Ibar (ι x)) (ι x) :=
     mdifferentiableAt_extChartAt (by simp [hx])
-  rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp x hchart hι,
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_comp x hchart hι,
     ContinuousLinearMap.comp_apply, TangentBundle.continuousLinearMapAt_trivializationAt hx]
   rfl
 
@@ -236,23 +244,8 @@ theorem pullbackCovDeriv_const_smul
       christoffelMap (Module.finBasis ℝ Ebar) (covBar.isCovariantDerivativeOn (s := e.baseSet))
         (ι x) (e.continuousLinearMapAt ℝ (ι x) (Z x))
         (mvfderiv I (extChartAt Ibar (ι x) ∘ ι) x v))
-  rw [hsplit]
-  by_cases hc : c = 0
-  · subst hc
-    have hzero : (fun y : M ↦ (0 : ℝ) • g y) = fun _ : M ↦ (0 : Ebar) := by ext y; simp
-    rw [hzero, mvfderiv_const]
-    simp only [zero_smul, map_zero, zero_apply, add_zero]
-  · by_cases hg : MDifferentiableAt I 𝓘(ℝ, Ebar) g x
-    · rw [mvfderiv_const_smul hg]
-      simp only [smul_apply, map_smul, map_add, ← smul_add]
-    · have hcg : ¬ MDifferentiableAt I 𝓘(ℝ, Ebar) (fun y ↦ c • g y) x := by
-        intro h
-        have heq : g = fun y ↦ c⁻¹ • (c • g y) := by ext y; simp [hc]
-        rw [heq] at hg
-        exact hg (h.const_smul c⁻¹)
-      simp only [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hg,
-        mfderiv_zero_of_not_mdifferentiableAt hcg]
-      simp
+  rw [hsplit, mvfderiv_fun_const_smul c]
+  simp only [smul_apply, map_smul, map_add, ← smul_add]
 
 omit [IsManifold I 1 M] in
 /-- `pullbackCovDeriv` vanishes on the zero section along `ι`. -/
@@ -333,10 +326,8 @@ theorem pullbackCovDeriv_comp_eq
           mvfderiv Ibar (σ i) (ι x) (mfderiv I Ibar ι x v) • bBar i := by
       let L : ℝ →L[ℝ] Ebar := ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (bBar i)
       have hL : (fun y ↦ σ i (ι y) • bBar i) = L ∘ (σ i ∘ ι) := by ext y; simp [L]
-      rw [hL, L.mvfderiv_comp_apply ((hcoeff i).comp x hι), mvfderiv_apply_eq_mfderiv_apply,
-        mfderiv_comp x (hcoeff i) hι, ContinuousLinearMap.comp_apply,
-        mvfderiv_apply_eq_mfderiv_apply]
-      simp [L]; rfl
+      rw [hL, L.mvfderiv_comp_apply ((hcoeff i).comp x hι), mvfderiv_comp_apply x (hcoeff i) hι v]
+      simp [L]
     have hfin (s : Finset (Fin (Module.finrank ℝ Ebar))) :
         mvfderiv I (∑ i ∈ s, fun y ↦ σ i (ι y) • bBar i) x v =
           ∑ i ∈ s, mvfderiv I (fun y ↦ σ i (ι y) • bBar i) x v := by
@@ -353,7 +344,7 @@ theorem pullbackCovDeriv_comp_eq
   have h1 : e.symmL ℝ (ι x) (mvfderiv I (fun y ↦ e.continuousLinearMapAt ℝ (ι y) (W (ι y))) x v) =
       frameCovariantDerivative Ibar bBar e W (ι x) (mfderiv I Ibar ι x v) := by
     rw [heq.mvfderiv_eq, hsum_mvf, map_sum, frameCovariantDerivative_apply]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, symmL_basis_eq_localFrame bBar hx i]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, symmL_basis_eq_localFrame bBar i]
   have h2 : e.symmL ℝ (ι x) (christoffelMap bBar hcovBar (ι x)
       (e.continuousLinearMapAt ℝ (ι x) (W (ι x)))
       (mvfderiv I (extChartAt Ibar (ι x) ∘ ι) x v)) =
@@ -401,7 +392,7 @@ theorem pullbackCovDeriv_mfderiv_sub_swap_eq_mlieBracket
         (Filter.mem_of_superset (hv₀_open.mem_nhds hyv₀) hv₀u)
     have hchart : MDifferentiableAt Ibar 𝓘(ℝ, Ebar) (extChartAt Ibar (ι x)) (ι y) :=
       mdifferentiableAt_extChartAt (by simpa using hy)
-    rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp y hchart hιy,
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_comp y hchart hιy,
       ContinuousLinearMap.comp_apply, TangentBundle.continuousLinearMapAt_trivializationAt hy]
     rfl
   have hΓ : christoffelMap bBar hcovBarOn (ι x)
@@ -965,7 +956,7 @@ theorem nondegenerate_inducedMetric_on_screen (L : LightlikeHypersurface I Ibar 
       have h2 : L.inducedMetric x (u : TangentSpace I x) (v - L.screenProj x v) = 0 :=
         (L.mem_radicalSubspace_iff_right x _).mp (L.sub_screenProj_mem_radical x v) _
       rw [h1, h2, add_zero]
-    have hmem : (u : TangentSpace I x) ∈ L.screen x ⊓ L.radicalSubspace x := ⟨u.2, hurad⟩
+    have hmem : (u : TangentSpace I x) ∈ L.screen x ⊓ L.radicalSubspace x := ⟨u.property, hurad⟩
     rwa [(L.isCompl_screen_radicalSubspace x).inf_eq_bot, Submodule.mem_bot] at hmem
   refine ⟨hleft, fun u hu ↦ hleft u fun w ↦ ?_⟩
   rw [LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply,
@@ -983,7 +974,8 @@ theorem mem_radicalSubspace_iff_forall_screen_eq_zero
   have hp0 : p = 0 := (L.nondegenerate_inducedMetric_on_screen x).1 p fun w ↦ by
     have hr : L.inducedMetric x (v - L.screenProj x v) (w : TangentSpace I x) = 0 :=
       (L.mem_radicalSubspace_iff x _).mp (L.sub_screenProj_mem_radical x v) (w : TangentSpace I x)
-    have hv_w : L.inducedMetric x v (w : TangentSpace I x) = 0 := h (w : TangentSpace I x) w.2
+    have hv_w : L.inducedMetric x v (w : TangentSpace I x) = 0 :=
+        h (w : TangentSpace I x) w.property
     have hsub : L.inducedMetric x (v - L.screenProj x v) (w : TangentSpace I x) =
         L.inducedMetric x v (w : TangentSpace I x) -
           L.inducedMetric x (L.screenProj x v) (w : TangentSpace I x) := by

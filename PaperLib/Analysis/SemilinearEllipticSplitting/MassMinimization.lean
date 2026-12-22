@@ -7,7 +7,10 @@ import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import PaperLib.Analysis.Sobolev.Duality.Basic
 import PaperLib.MeasureTheory.Function.BrezisLieb
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Analysis.Normed.Operator.Compact.Basic
 
 /-!
@@ -267,7 +270,7 @@ private lemma norm_value_rescaled_mass {N : ℕ} {p k : ℝ} (hp : IsMassSubcrit
   have hval : W1p.value (rescaledGroundState p u k : H¹(⊤Ω[N])) =
       c • W1p.value (v : H¹(⊤Ω[N])) := by
     rw [rescaledGroundState_of_pos_m p u hk]
-    exact W1p.value_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2) c (v : H¹(⊤Ω[N]))
+    exact (W1p.value (mu := volume) (Omega := ⊤Ω[N]) (p := 2)).map_smul c (v : H¹(⊤Ω[N]))
   rw [hval, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg hk.le _)]
   calc c * ‖W1p.value (v : H¹(⊤Ω[N]))‖
       = c * (t ^ (-(N : ℝ) / 2) * ‖W1p.value (u : H¹(⊤Ω[N]))‖) :=
@@ -286,7 +289,7 @@ private lemma norm_gradient_rescaled_mass_sq {N : ℕ} {p k : ℝ} (hp : IsMassS
   have hgrad : W1p.gradient (rescaledGroundState p u k : H¹(⊤Ω[N])) =
       c • W1p.gradient (v : H¹(⊤Ω[N])) := by
     rw [rescaledGroundState_of_pos_m p u hk]
-    exact W1p.gradient_smul (mu := volume) (Omega := ⊤Ω[N]) (p := 2) c (v : H¹(⊤Ω[N]))
+    exact (W1p.gradient (mu := volume) (Omega := ⊤Ω[N]) (p := 2)).map_smul c (v : H¹(⊤Ω[N]))
   rw [hgrad, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg hk.le _)]
   have hng : ‖W1p.gradient (v : H¹(⊤Ω[N]))‖ =
       t ^ (1 - (N : ℝ) / 2) * ‖W1p.gradient (u : H¹(⊤Ω[N]))‖ :=
@@ -406,14 +409,14 @@ private lemma value_sub_ae {N : ℕ} (u v : H₀¹(⊤Ω[N])) :
   filter_upwards [h1] with x hx
   have hcoe : W1p.value (((u - v : H₀¹(⊤Ω[N])) : H¹(⊤Ω[N]))) =
       W1p.value (u : H¹(⊤Ω[N])) - W1p.value (v : H¹(⊤Ω[N])) := by
-    rw [Submodule.coe_sub, W1p.value_sub]
+    rw [Submodule.coe_sub, map_sub]
   rw [hcoe, hx, Pi.sub_apply]
 
 private def ballOpenM (N : ℕ) (R : ℝ) : Opens ℝ^[N] := ⟨ball (0 : ℝ^[N]) R, isOpen_ball⟩
 
 private def restrictBallValueL (N : ℕ) (R : ℝ) :
     H₀¹(⊤Ω[N]) →L[ℝ] Lp ℝ 2 (volume.restrict (ballOpenM N R : Set ℝ^[N])) :=
-  ((W1p.valueL (mu := volume) (Omega := ballOpenM N R) (p := 2)).comp
+  ((W1p.value (mu := volume) (Omega := ballOpenM N R) (p := 2)).comp
     (W1p.restrictL (le_top : ballOpenM N R ≤ ⊤Ω[N]))).comp
     (w1p0Submodule volume ⊤Ω[N] 2).toSubmodule.subtypeL
 
@@ -422,7 +425,7 @@ private lemma restrictBallValueL_isCompact (N : ℕ) (R : ℝ) :
   have hVc : IsCompact (closure (ballOpenM N R : Set ℝ^[N])) :=
     (isCompact_closedBall (0 : ℝ^[N]) R).of_isClosed_subset isClosed_closure
       closure_ball_subset_closedBall
-  exact (W1p.isCompactOperator_valueL_restrictL (mu := volume) (p := 2) hVc
+  exact (W1p.isCompactOperator_value_restrictL (mu := volume) (p := 2) hVc
     (subset_univ _)).comp_clm _
 
 private lemma norm_sq_restrictBallValueL (N : ℕ) (R : ℝ) (u : H₀¹(⊤Ω[N])) :
@@ -430,8 +433,7 @@ private lemma norm_sq_restrictBallValueL (N : ℕ) (R : ℝ) (u : H₀¹(⊤Ω[N
       ∫ x in ball (0 : ℝ^[N]) R, |W1p.value (u : H¹(⊤Ω[N])) x| ^ 2 := by
   have heval : restrictBallValueL N R u =
       W1p.value (W1p.restrictL (le_top : ballOpenM N R ≤ ⊤Ω[N]) (u : H¹(⊤Ω[N]))) := by
-    simp only [restrictBallValueL, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-      W1p.valueL_apply]
+    simp only [restrictBallValueL, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
   rw [heval, ← real_inner_self_eq_norm_sq, W1p.inner_value_eq_setIntegral]
   have hae := W1p.value_restrictL_ae (le_top : ballOpenM N R ≤ ⊤Ω[N]) (u : H¹(⊤Ω[N]))
   refine integral_congr_ae (hae.mono fun x hx ↦ ?_)

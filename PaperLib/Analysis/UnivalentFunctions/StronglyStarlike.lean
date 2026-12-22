@@ -40,6 +40,12 @@ $p \in \mathcal{P}$, and closed-form formulas for the initial Taylor coefficient
   `Complex.isStronglyStarlikeOfOrder_iff_exists_caratheodory_cpow`,
   `Complex.exists_isStronglyStarlikeOfOrder_eq_cpow`,
   `Complex.taylorCoeffZero_two_three_four_of_stronglyStarlike_cpow`
+
+## References
+
+* Vasudevarao Allu, Amal Shaji, *Second Hankel determinant for logarithmic inverse coefficients
+  of strongly convex and strongly starlike functions*, arXiv:2309.11760 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

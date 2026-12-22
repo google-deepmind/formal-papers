@@ -36,6 +36,11 @@ rational specializations at $a = 2/5$ and $a = 4/5$.
   `Real.yangTetragammaApprox_two_fifths_lt_polygamma_two`,
   `Real.polygamma_two_lt_yangTetragammaApprox_four_fifths`: sharp rational trigamma and tetragamma
   bounds on $(0, \infty)$ at $a = 2/5$ and $a = 4/5$ (and via $a_1, a_2, a_3$).
+
+## References
+
+* Tiehong Zhao, Miaokun Wang, *A lower bound for the beta function*, arXiv:2305.02754 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

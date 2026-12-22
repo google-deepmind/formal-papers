@@ -1,14 +1,19 @@
 module
 
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 
 import Mathlib.Analysis.InnerProductSpace.NormDet
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.RieszTransform.Basic
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.Product
@@ -60,6 +65,8 @@ estimate (`smooth_multiplier_lp_sum_le`, `smooth_affine_lp_sum_le`, `smooth_affi
 - C. Demeter, *Fourier Restriction, Decoupling, and Applications*,
   Cambridge Stud. Adv. Math. **184**, Cambridge Univ. Press, 2019,
   DOI:10.1017/9781108584401.
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,7 +195,7 @@ theorem coeFn_fourier_cubeFreqProj_toLp_schwartz (a : EuclideanSpace ℝ (Fin d)
       fun ξ ↦ (closedCube a r).indicator (fun _ ↦ (1 : ℂ)) ξ * 𝓕 (f : _ → ℂ) ξ := by
   rw [fourier_cubeFreqProj, SchwartzMap.toLp_fourier_eq]
   filter_upwards [Lp.coeFn_lpSMul (r := 2) (cubeIndicatorSymbol a r) ((𝓕 f).toLp 2 volume),
-    coeFn_cubeIndicatorSymbol a r, SchwartzMap.coeFn_toLp (𝓕 f) 2 volume] with ξ h₁ h₂ h₃
+    coeFn_cubeIndicatorSymbol a r, SchwartzMap.coeFn_toLp (𝓕 f) two_ne_zero volume] with ξ h₁ h₂ h₃
   rw [h₁, Pi.smul_apply', h₂, h₃, smul_eq_mul, SchwartzMap.fourier_coe]
 
 end Cubes
@@ -298,7 +305,7 @@ theorem cubeFreqProj_smoothCubeFreqProj {d : ℕ} (a : EuclideanSpace ℝ (Fin d
   congr 2; apply Lp.ext
   filter_upwards [Lp.coeFn_lpSMul (r := ∞) (cubeIndicatorSymbol a r)
       ((smoothCubeSymbol a hr).toLp ∞ volume), coeFn_cubeIndicatorSymbol a r,
-    SchwartzMap.coeFn_toLp (smoothCubeSymbol a hr) ∞ volume] with ξ hmul hχ hψ
+    SchwartzMap.coeFn_toLp (smoothCubeSymbol a hr) ENNReal.top_ne_zero volume] with ξ hmul hχ hψ
   rw [hmul, Pi.smul_apply', hχ, hψ, smul_eq_mul]
   by_cases h : ξ ∈ closedCube a r <;> simp [h, smoothCubeSymbol_eq_one_of_mem_closedCube hr]
 
@@ -331,7 +338,7 @@ private def halfLineFreqProj (a : ℝ) : L2R →L[ℂ] L2R :=
 
 private theorem memLp_modSymbolFun (a : ℝ) :
     MemLp (fun x : ℝ ↦ (𝐞 (x * a) : ℂ)) ∞ (volume : Measure ℝ) :=
-  memLp_top_of_bound ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+  memLp_top_of_bound ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
     (continuous_id.mul continuous_const))).aestronglyMeasurable) 1
     (Eventually.of_forall fun _ ↦ by simp)
 
@@ -366,14 +373,16 @@ private theorem fourier_modulationCLM (a : ℝ) (f : L2R) :
   have hg_int : Integrable g volume :=
     φ.integrable.norm.mono' hgm (Eventually.of_forall fun _ ↦ by simp [g])
   have hg_mem2 : MemLp g 2 volume :=
-    (φ.memLp 2 volume).norm.mono' hgm (Eventually.of_forall fun _ ↦ by simp [g])
+    (φ.memLp 2 two_ne_zero volume).norm.mono' hgm (Eventually.of_forall fun _ ↦ by simp [g])
   have hmod : modulationCLM a (φ.toLp 2 volume) = hg_mem2.toLp g := Lp.ext <| by
     filter_upwards [coeFn_modulationCLM a (φ.toLp 2 volume),
-      SchwartzMap.coeFn_toLp φ 2 volume, hg_mem2.coeFn_toLp] with x h₁ h₂ h₃; rw [h₁, h₂, h₃]
+      SchwartzMap.coeFn_toLp φ two_ne_zero volume, hg_mem2.coeFn_toLp] with x h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
   rw [hmod, Lp.compMeasurePreservingₗᵢ_apply]; apply Lp.ext
   filter_upwards [hg_int.coeFn_fourier_toLp hg_mem2,
     Lp.coeFn_compMeasurePreserving (𝓕 (φ.toLp 2 volume)) hmp,
-    hmp.quasiMeasurePreserving.ae_eq_comp (SchwartzMap.coeFn_toLp (𝓕 φ) 2 volume)] with ξ h₁ h₂ h₃
+    hmp.quasiMeasurePreserving.ae_eq_comp
+      (SchwartzMap.coeFn_toLp (𝓕 φ) two_ne_zero volume)] with ξ h₁ h₂ h₃
   rw [h₁, h₂, Function.comp_apply, SchwartzMap.toLp_fourier_eq]
   rw [Function.comp_apply] at h₃; rw [h₃, SchwartzMap.fourier_coe,
     show g = fun x : ℝ ↦ 𝐞 ⟪x, a⟫ • (φ : ℝ → ℂ) x from
@@ -572,7 +581,8 @@ private theorem fourier_tensorL2 {n : ℕ} (i : Fin (n + 1)) (v₁ : L2d n) (v�
   have hg_int : Integrable g volume := memLp_one_iff_integrable.1
     ((memLp_one_iff_integrable.2 (φ₁.integrable.mul_prod φ₂.integrable)).comp_measurePreserving hmp)
   have hg_mem2 : MemLp g 2 volume :=
-    ((φ₁.memLp 2 volume).mul_prod (φ₂.memLp 2 volume)).comp_measurePreserving hmp
+    ((φ₁.memLp 2 two_ne_zero volume).mul_prod
+      (φ₂.memLp 2 two_ne_zero volume)).comp_measurePreserving hmp
   have hq1 := Measure.quasiMeasurePreserving_fst.comp hmp.quasiMeasurePreserving
   have hq2 := Measure.quasiMeasurePreserving_snd.comp hmp.quasiMeasurePreserving
   have hten : tensorL2 i (φ₁.toLp 2 volume) (φ₂.toLp 2 volume) = hg_mem2.toLp g := Lp.ext <| by
@@ -581,16 +591,17 @@ private theorem fourier_tensorL2 {n : ℕ} (i : Fin (n + 1)) (v₁ : L2d n) (v�
         (Lp.prodMul (φ₁.toLp 2 volume) (φ₂.toLp 2 volume)) hmp,
       hmp.quasiMeasurePreserving.ae_eq_comp
         (Lp.coeFn_prodMul (φ₁.toLp 2 volume) (φ₂.toLp 2 volume)),
-      hq1.ae_eq_comp (SchwartzMap.coeFn_toLp φ₁ 2 volume),
-      hq2.ae_eq_comp (SchwartzMap.coeFn_toLp φ₂ 2 volume), hg_mem2.coeFn_toLp] with x h1 h2 h3 h4 h5
+      hq1.ae_eq_comp (SchwartzMap.coeFn_toLp φ₁ two_ne_zero volume),
+      hq2.ae_eq_comp (SchwartzMap.coeFn_toLp φ₂ two_ne_zero volume), hg_mem2.coeFn_toLp] with
+      x h1 h2 h3 h4 h5
     simp only [Function.comp_apply] at h1 h2 h3 h4; rw [h1, h2, h3, h4, h5]
   rw [hten, tensorL2, Lp.compMeasurePreservingₗᵢ_apply]; apply Lp.ext
   filter_upwards [hg_int.coeFn_fourier_toLp hg_mem2,
     Lp.coeFn_compMeasurePreserving (Lp.prodMul (𝓕 (φ₁.toLp 2 volume)) (𝓕 (φ₂.toLp 2 volume))) hmp,
     hmp.quasiMeasurePreserving.ae_eq_comp
       (Lp.coeFn_prodMul (𝓕 (φ₁.toLp 2 volume)) (𝓕 (φ₂.toLp 2 volume))),
-    hq1.ae_eq_comp (SchwartzMap.coeFn_toLp (𝓕 φ₁) 2 volume),
-    hq2.ae_eq_comp (SchwartzMap.coeFn_toLp (𝓕 φ₂) 2 volume)] with ξ h1 h2 h3 h4 h5
+    hq1.ae_eq_comp (SchwartzMap.coeFn_toLp (𝓕 φ₁) two_ne_zero volume),
+    hq2.ae_eq_comp (SchwartzMap.coeFn_toLp (𝓕 φ₂) two_ne_zero volume)] with ξ h1 h2 h3 h4 h5
   simp only [Function.comp_apply] at h2 h3 h4 h5
   rw [h1, h2, h3, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq, h4, h5,
     SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
@@ -598,11 +609,11 @@ private theorem fourier_tensorL2 {n : ℕ} (i : Fin (n + 1)) (v₁ : L2d n) (v�
   have hξ : ξ = (coordSplitEquiv i).symm (η, τ) := ((coordSplitEquiv i).symm_apply_apply ξ).symm
   rw [Real.fourier_eq, ← hmp.symm.integral_comp' (g := fun x ↦ 𝐞 (-⟪x, ξ⟫) • g x)]
   have hint1 : Integrable (fun y : Ed n ↦ (𝐞 (-⟪y, η⟫) : ℂ) * φ₁ y) volume :=
-    φ₁.integrable.norm.mono' ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    φ₁.integrable.norm.mono' ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_id.inner continuous_const).neg)).mul φ₁.continuous).aestronglyMeasurable
       (Eventually.of_forall fun _ ↦ by simp)
   have hint2 : Integrable (fun t : ℝ ↦ (𝐞 (-t * τ) : ℂ) * φ₂ t) volume :=
-    φ₂.integrable.norm.mono' ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    φ₂.integrable.norm.mono' ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_id.neg.mul continuous_const))).mul φ₂.continuous).aestronglyMeasurable
       (Eventually.of_forall fun _ ↦ by simp)
   rw [show (fun p : Ed n × ℝ ↦ 𝐞 (-⟪(coordSplitEquiv i).symm p, ξ⟫) •
@@ -798,7 +809,7 @@ theorem exists_eLpNorm_cubeFreqProj_le {d : ℕ} {p : ℝ≥0∞} (hp : 1 < p) (
     obtain ⟨C1, hC1⟩ := exists_eLpNorm_intervalFreqProj_le hp hp_top
     refine ⟨C1 ^ (n + 1), fun a r f ↦ ?_⟩
     let S (k : ℕ) : Set (Ed (n + 1)) :=
-      ⋂ (i : Fin (n + 1)) (_ : i.1 < k), (fun ξ ↦ ξ i) ⁻¹' Icc (a i - r) (a i + r)
+      ⋂ (i : Fin (n + 1)) (_ : i.val < k), (fun ξ ↦ ξ i) ⁻¹' Icc (a i - r) (a i + r)
     have hS_meas (k : ℕ) : MeasurableSet (S k) := MeasurableSet.iInter fun i ↦
       MeasurableSet.iInter fun _ ↦ measurableSet_coordInterval i (a i - r) (a i + r)
     have hpartial : ∀ (k : ℕ) (_ : k ≤ n + 1) (g : L2d (n + 1)),
@@ -818,7 +829,7 @@ theorem exists_eLpNorm_cubeFreqProj_le {d : ℕ} {p : ℝ≥0∞} (hp : 1 < p) (
           ext ξ; simp only [S, Set.mem_inter_iff, Set.mem_iInter, Set.mem_preimage]
           refine ⟨fun h ↦ ⟨h ik (Nat.lt_succ_self k), fun i hi ↦ h i (Nat.lt_succ_of_lt hi)⟩,
             fun ⟨hik, hlt⟩ i hi ↦ (Nat.lt_succ_iff_lt_or_eq.1 hi).elim (hlt i) fun h ↦
-              Fin.ext (show i.1 = ik.1 from h) ▸ hik⟩
+              Fin.ext (show i.val = ik.val from h) ▸ hik⟩
         rw [show Lp.fourierMultiplierCLM ℂ (indLp (hS_meas (k + 1))) g =
             coordIntervalProj ik (a ik - r) (a ik + r)
               (Lp.fourierMultiplierCLM ℂ (indLp (hS_meas k)) g) by
@@ -900,7 +911,7 @@ theorem eLpNorm_fourierInv_affineSchwartz (φ : 𝓢(E, ℂ)) (A : E ≃L[ℝ] E
     (fun y : E ↦ ‖(𝓕⁻ φ : 𝓢(E, ℂ)) y‖ₑ) B.toHomeomorph.toMeasurableEquiv
   have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure E)
     B.toLinearEquiv.isUnit_det'.ne_zero
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at hmap
   simp only [Homeomorph.toMeasurableEquiv_coe, ContinuousLinearEquiv.coe_toHomeomorph] at hcov
   rw [hmap, lintegral_smul_measure, smul_eq_mul] at hcov
   calc ∫⁻ x, ‖(𝓕⁻ (affineSchwartz φ A b) : 𝓢(E, ℂ)) x‖ₑ
@@ -993,7 +1004,7 @@ private theorem eLpNorm_two_fin_multiplier_vec_le {k : ℕ} (mf : Fin k → 𝓢
         ∫⁻ ξ : E, ‖mf j ξ‖ₑ ^ (2 : ℝ) * ‖(𝓕 g : Lp ℂ 2 (volume : Measure E)) ξ‖ₑ ^ (2 : ℝ) := by
     rw [hpl2, Lp.fourier_fourierMultiplierCLM]; refine lintegral_congr_ae ?_
     filter_upwards [Lp.coeFn_lpSMul (r := 2) ((mf j).toLp ∞ volume) (𝓕 g),
-      SchwartzMap.coeFn_toLp (mf j) ∞ volume] with ξ h1 h2
+      SchwartzMap.coeFn_toLp (mf j) ENNReal.top_ne_zero volume] with ξ h1 h2
     rw [h1, Pi.smul_apply', h2, eNorm_smul, ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
   simp_rw [hterm]
   rw [← tsum_fintype (L := SummationFilter.unconditional _),
@@ -1028,7 +1039,7 @@ private theorem eLpNorm_fin_multiplier_vec_le {k : ℕ} (mf : Fin k → 𝓢(E, 
   have hL2 := eLpNorm_two_fin_multiplier_vec_le mf hB
   let Tfun (g : Lp ℂ 2 (volume : Measure E)) (z : Fin k × E) : ℂ := (Mop z.1 g) z.2
   have hTmem (g : Lp ℂ 2 (volume : Measure E)) : MemLp (Tfun g) 2 ν :=
-    memLp_iff.2 ((hL2 g).trans_lt
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 ((hL2 g).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_ne_top.lt_top (Lp.memLp g).eLpNorm_lt_top))
   let T : Lp ℂ 2 (volume : Measure E) →L[ℂ] Lp ℂ 2 ν := LinearMap.mkContinuous
     { toFun := fun g ↦ (hTmem g).toLp (Tfun g)
@@ -1080,7 +1091,8 @@ private theorem eLpNorm_fin_multiplier_vec_le {k : ℕ} (mf : Fin k → 𝓢(E, 
     · rw [eLpNorm_congr_ae (hUT g hg), eLpNorm_congr_ae (hT_coe (hg.toLp g))]
       exact (hL2 (hg.toLp g)).trans_eq (by rw [eLpNorm_congr_ae hg.coeFn_toLp])
     · rw [show eLpNorm g 2 volume = ∞ from
-        by_contra fun hne ↦ hg (memLp_iff.2 (lt_top_iff_ne_top.2 hne)),
+        by_contra fun hne ↦ hg ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
+          (lt_top_iff_ne_top.2 hne)),
         ENNReal.mul_top (ENNReal.coe_ne_zero.2 hM₀_ne)]; exact le_top
   have hUtop (g : SimpleFunc E ℂ) : eLpNorm (U g) ∞ ν ≤ M * eLpNorm g ∞ volume := by
     change eLpNorm (AEEqFun.mk _ (hcm g)) ∞ ν ≤ _
@@ -1113,10 +1125,10 @@ private theorem eLpNorm_fin_multiplier_vec_le {k : ℕ} (mf : Fin k → 𝓢(E, 
       hp_top hU2 hUtop g
   rw [← eLpNorm_congr_ae (hT_coe f)]
   by_cases hf : MemLp f p volume
-  · exact ContinuousLinearMap.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top T
-      (one_le_two.trans hp2.le) hp_top hsimple f hf
+  · exact T.continuous.eLpNorm_apply_le_of_forall_simpleFunc ENNReal.ofNat_ne_top hsimple f
   · rw [show eLpNorm f p volume = ∞ from
-      by_contra fun hne ↦ hf (memLp_iff.2 (lt_top_iff_ne_top.2 hne)),
+      by_contra fun hne ↦ hf ((memLp_iff_eLpNorm_of_ne_zero (two_pos.trans hp2).ne').2
+        (lt_top_iff_ne_top.2 hne)),
       ENNReal.mul_top (ENNReal.coe_ne_zero.2 (mul_ne_zero
         (NNReal.rpow_pos (pos_iff_ne_zero.2 hB0)).ne'
         (NNReal.rpow_pos (pos_iff_ne_zero.2 hM0)).ne'))]; exact le_top
@@ -1141,7 +1153,8 @@ theorem smooth_multiplier_lp_sum_le {ι : Type*} (s : Finset ι) (m : ι → �
       ENNReal.zero_rpow_of_pos (by positivity)]; exact bot_le
   rcases eq_or_ne B 0 with rfl | hB0
   · refine hvanish _ fun i hi ↦ Lp.ext ?_
-    filter_upwards [SchwartzMap.coeFn_toLp (m i) ∞ volume, Lp.coeFn_zero ℂ ∞ volume] with ξ h1 h2
+    filter_upwards [SchwartzMap.coeFn_toLp (m i) ENNReal.top_ne_zero volume,
+      Lp.coeFn_zero ℂ ∞ volume] with ξ h1 h2
     rw [h1, h2, Pi.zero_apply]
     exact norm_eq_zero.1 (sq_eq_zero_iff.1 (le_antisymm
       ((Finset.single_le_sum (fun j _ ↦ sq_nonneg ‖m j ξ‖) hi).trans (by simpa using hB ξ))
@@ -1157,10 +1170,10 @@ theorem smooth_multiplier_lp_sum_le {ι : Type*} (s : Finset ι) (m : ι → �
         exact congrFun (((𝓕⁻ (m i)).continuous.ae_eq_iff_eq volume continuous_const).1 hK0) x)
     rw [hmi]; exact map_zero (SchwartzMap.toLpCLM ℂ ℂ ∞ volume)
   let e : Fin s.card ≃ ↥s := s.equivFin.symm
-  let mf : Fin s.card → 𝓢(E, ℂ) := fun j ↦ m (e j).1
+  let mf : Fin s.card → 𝓢(E, ℂ) := fun j ↦ m (e j).val
   have hBf (ξ : E) : ∑ j : Fin s.card, ‖mf j ξ‖ ^ 2 ≤ B := by
     rw [show ∑ j : Fin s.card, ‖mf j ξ‖ ^ 2 = ∑ i ∈ s, ‖m i ξ‖ ^ 2 by
-      rw [← Finset.sum_coe_sort s]; exact Equiv.sum_comp e fun i : ↥s ↦ ‖m i.1 ξ‖ ^ 2]; exact hB ξ
+      rw [← Finset.sum_coe_sort s]; exact Equiv.sum_comp e fun i : ↥s ↦ ‖m i.val ξ‖ ^ 2]; exact hB ξ
   rw [show (∑ i ∈ s, eLpNorm (Lp.fourierMultiplierCLM ℂ ((m i).toLp ∞ volume) f) p volume ^
         p.toReal) ^ (1 / p.toReal) = eLpNorm (fun z : Fin s.card × E ↦
         (Lp.fourierMultiplierCLM ℂ ((mf z.1).toLp ∞ volume) f) z.2) p
@@ -1169,7 +1182,7 @@ theorem smooth_multiplier_lp_sum_le {ι : Type*} (s : Finset ι) (m : ι → �
         (aestronglyMeasurable_fin_prod fun j ↦ by dsimp only; exact Lp.aestronglyMeasurable _),
       eLpNorm_count_fin _ hp0 hp_top, ← Finset.sum_coe_sort s]
     exact congrArg (· ^ (1 / p.toReal)) (Equiv.sum_comp e fun i : ↥s ↦
-      eLpNorm (Lp.fourierMultiplierCLM ℂ ((m i.1).toLp ∞ volume) f) p volume ^ p.toReal).symm]
+      eLpNorm (Lp.fourierMultiplierCLM ℂ ((m i.val).toLp ∞ volume) f) p volume ^ p.toReal).symm]
   rcases hp2.eq_or_lt with rfl | hp2_lt
   · rw [show (B ^ (1 / (2 : ℝ≥0∞).toReal) * M ^ (1 - 2 / (2 : ℝ≥0∞).toReal) : ℝ≥0) =
         (Real.sqrt B).toNNReal by
@@ -1177,7 +1190,8 @@ theorem smooth_multiplier_lp_sum_le {ι : Type*} (s : Finset ι) (m : ι → �
         div_self, sub_self, NNReal.rpow_zero, mul_one, NNReal.coe_rpow, Real.sqrt_eq_rpow]
       exact (Real.coe_toNNReal _ (by positivity)).symm]
     exact eLpNorm_two_fin_multiplier_vec_le mf hBf f
-  · exact eLpNorm_fin_multiplier_vec_le mf hB0 hM0 hBf (fun j ↦ hM (e j).1 (e j).2) hp2_lt hp_top f
+  · exact eLpNorm_fin_multiplier_vec_le mf hB0 hM0 hBf (fun j ↦ hM (e j).val
+      (e j).property) hp2_lt hp_top f
 
 /-- **Bounded-overlap smooth affine multiplier vector inequality (`2 ≤ p < ∞`)**: for a fixed
 Schwartz bump `φ : 𝓢(E, ℂ)` and invertible affine pullbacks `ξ ↦ A_i ξ + b_i`. -/
@@ -1191,7 +1205,8 @@ theorem smooth_affine_lp_sum_le {ι : Type*} (φ : 𝓢(E, ℂ)) (s : Finset ι)
           (eLpNorm (𝓕⁻ (φ : E → ℂ)) 1 volume).toNNReal ^ (1 - 2 / p.toReal) : ℝ≥0) : ℝ≥0∞) *
         eLpNorm f p volume := by
   have hK_fin : eLpNorm (𝓕⁻ (φ : E → ℂ)) 1 volume ≠ ∞ := by
-    rw [← SchwartzMap.fourierInv_coe]; exact ((𝓕⁻ φ).memLp 1 volume).eLpNorm_lt_top.ne
+    rw [← SchwartzMap.fourierInv_coe]
+    exact ((𝓕⁻ φ).memLp 1 one_ne_zero volume).eLpNorm_lt_top.ne
   exact smooth_multiplier_lp_sum_le s (fun i ↦ affineSchwartz φ (A i) (b i)) (B := B)
     (M := (eLpNorm (𝓕⁻ (φ : E → ℂ)) 1 volume).toNNReal)
     (fun ξ ↦ by simpa only [affineSchwartz_apply] using hB ξ)

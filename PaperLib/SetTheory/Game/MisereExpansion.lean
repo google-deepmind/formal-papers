@@ -36,6 +36,11 @@ universe `SetTheory.MisereUniverse`:
   additive closure of $\hat{\mathcal{U}}$.
 - `SetTheory.AugGame.hasExpansion_add_le_add`, `SetTheory.AugGame.hasExpansion_add_congr`:
   pomonoid monotonicity and additive congruence on $\hat{\mathcal{U}}$.
+
+## References
+
+* Alfie Davies, Vishal Yadav, *Invertibility in the Misère Multiverse*, arXiv:2410.06924 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

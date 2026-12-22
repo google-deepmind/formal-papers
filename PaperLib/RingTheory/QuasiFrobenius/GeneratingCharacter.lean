@@ -53,6 +53,11 @@ All results in this module are proved under the standard Lean axioms (`propext`,
   `Ring.isFrobeniusRing_matrix_fin_two_zmod_two`, `Ring.not_isFrobeniusRing_int`,
   `Ring.not_isFrobeniusRing_trivSqZeroExt`: nontrivial commutative, non-commutative, and negative
   witnesses.
+
+## References
+
+* Simeon Ball, Robin Simoens, *Large sets of mutually orthogonal quantum Latin squares*,
+  arXiv:2607.12933 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

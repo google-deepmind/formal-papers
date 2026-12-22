@@ -43,6 +43,12 @@ benchmarks:
 * `ODE.hasDerivWithinAt_state_and_adjoint_of_ae_continuousOn`.
 * `ODE.optimal_clamped_scalar_benchmark`,
   `ODE.inf_zero_and_pos_cost_chattering_counterexample`.
+
+## References
+
+* Alissen Peterson, Jhoana P. Romero-Leiton, Pablo Aguirre, Kamal R. Acharya, Bouchra Nasri,
+  *Assessing the Impact of Mutations and Horizontal Gene Transfer on the AMR Control: A
+  Mathematical Model*, arXiv:2302.02280 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

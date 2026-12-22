@@ -32,6 +32,11 @@ words (`List.IsPerfectlyClustering`) over linearly ordered alphabets under stand
   clustering.
 - `List.palindromicBWT_witness`: concrete binary and ternary witnesses verifying central
   decomposition, reversal conjugacy, Lyndonness, and perfect clustering.
+
+## References
+
+* Mélodie Lapointe, Nathan Plourde-Hébert, *Perfectly Clustering Words and Iterated Palindromes
+  over a Ternary Alphabet*, arXiv:2406.16410 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -28,6 +28,11 @@ axioms.
 * `CategoryTheory.TwoMonad`, `CategoryTheory.TwoMonad.obj`, `CategoryTheory.TwoMonad.map`,
   `CategoryTheory.TwoMonad.map₂`, `CategoryTheory.TwoMonad.id`: strict $2$-monads on a strict
   bicategory, functorial API lemmas, and the identity $2$-monad.
+
+## References
+
+* Joaquim Reizi Higuchi, *The Strict 2-Category Structure of Distorted Monoidal Categories*,
+  arXiv:2511.17544 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

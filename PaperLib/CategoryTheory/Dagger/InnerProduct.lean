@@ -24,6 +24,11 @@ inner products by involutive functors, and the strict 2-category `CategoryTheory
   `CategoryTheory.InnerProductCat.toUnitaryCat`,
   `CategoryTheory.UnitaryCat.toInnerProductCat`: functorial preservation and the strict 2-category
   `InnerProductCat`.
+
+## References
+
+* Robin Cockett, Durgesh Kumar, Priyaa Varshinee Srinivasan, *Unitary, Inner product, and Dagger
+  categories*, arXiv:2603.27614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

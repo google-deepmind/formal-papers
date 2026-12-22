@@ -73,6 +73,8 @@ This module develops the structural theory of rank-three string groups generated
 - B. Monson and E. Schulte, *Semiregular polytopes and amalgamated C-groups*, Adv. Math.
   229 (2012), 2767–2791 (DOI: `10.1016/j.aim.2011.12.027`).
 - A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer, 2005.
+* Dong-Dong Hou, Yan-Quan Feng, Dimitri Leemans, Hai-Peng Qu, *String C-groups of order $4p^m$*,
+  arXiv:2407.10388 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -350,7 +352,7 @@ theorem IsSGGI.isKleinFour_closure_zero_two {ρ : Fin 3 → G} (h : IsSGGI ρ) :
   obtain ⟨e⟩ := nonempty_dihedralGroup_mulEquiv_closure_pair_involutions
     (h.orderOf_eq_two 0) (h.orderOf_eq_two 2)
   rw [hord] at e
-  exact e.isKleinFour
+  exact e.isKleinFour_congr.mp inferInstance
 
 /-- In any rank-$3$ string C-group, $\langle \rho_0, \rho_2 \rangle$ is a Klein four-group
 (`IsKleinFour`). -/
@@ -398,16 +400,16 @@ private lemma nonempty_prod_mulEquiv_of_central_compl {H K : Subgroup G}
     (hcenter : H ≤ Subgroup.center G) (hinf : H ⊓ K = ⊥) (hsup : H ⊔ K = ⊤) :
     Nonempty ((↥H × ↥K) ≃* G) := by
   let μ : (↥H × ↥K) →* G :=
-    { toFun := fun p ↦ p.1.1 * p.2.1
+    { toFun := fun p ↦ p.1.val * p.2.val
       map_one' := one_mul 1
       map_mul' := fun p q ↦ by
-        have hcomm : q.1.1 * p.2.1 = p.2.1 * q.1.1 :=
-          (Subgroup.mem_center_iff.mp (hcenter q.1.2) p.2.1).symm
+        have hcomm : q.1.val * p.2.val = p.2.val * q.1.val :=
+          (Subgroup.mem_center_iff.mp (hcenter q.1.property) p.2.val).symm
         calc
-          (p.1.1 * q.1.1) * (p.2.1 * q.2.1) = p.1.1 * (q.1.1 * p.2.1) * q.2.1 := by
+          (p.1.val * q.1.val) * (p.2.val * q.2.val) = p.1.val * (q.1.val * p.2.val) * q.2.val := by
             simp only [mul_assoc]
-          _ = p.1.1 * (p.2.1 * q.1.1) * q.2.1 := by rw [hcomm]
-          _ = (p.1.1 * p.2.1) * (q.1.1 * q.2.1) := by simp only [mul_assoc] }
+          _ = p.1.val * (p.2.val * q.1.val) * q.2.val := by rw [hcomm]
+          _ = (p.1.val * p.2.val) * (q.1.val * q.2.val) := by simp only [mul_assoc] }
   have hinj : Function.Injective μ := by
     rw [injective_iff_map_eq_one]
     rintro ⟨⟨h, hh⟩, ⟨k, hk⟩⟩ hmul

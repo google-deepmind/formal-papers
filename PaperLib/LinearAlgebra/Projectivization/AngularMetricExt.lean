@@ -64,6 +64,12 @@ This module develops two closely linked metric-geometric pillars:
   `Projectivization.angleDist_mercedesLine_of_ne`,
   `Projectivization.Angular.minPairwiseDist_mercedesLine`,
   `Projectivization.Angular.isGreatest_isBallPacking_mercedesLine`.
+
+## References
+
+* Wedad Alharbi, Daniel Freeman, Dorsa Ghoreishi, Brody Johnson, N. Lovasoa Randrianarivony,
+  *Declipping and the recovery of vectors from saturated measurements*, arXiv:2402.03237 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

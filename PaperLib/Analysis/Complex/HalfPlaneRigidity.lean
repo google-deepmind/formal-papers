@@ -67,6 +67,11 @@ closed upper and lower half-planes `{z : ℂ | y₀ ≤ z.im}` and `{z : ℂ | z
 * `Complex.unitProduct_halfPlaneRigidity_witness`, `Complex.affine_halfPlaneRigidity_witness`,
   `Complex.blaschkeFactor_not_const_witness`, `Complex.exp_I_mul_not_const_witness`,
   `Complex.sq_not_real_affine_witness`
+
+## References
+
+* Soham Chanda, *Floer Cohomology and Higher Mutations*, arXiv:2301.08311 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

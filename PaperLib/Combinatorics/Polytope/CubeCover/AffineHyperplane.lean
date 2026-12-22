@@ -54,6 +54,11 @@ edge-slicing families of $[0, 1]^\iota$:
 - `PaperLib.BooleanCube.EdgeSlicingLinearConjectureFor`,
   `PaperLib.BooleanCube.EdgeSlicingLinearConjecture`,
   `PaperLib.BooleanCube.edgeSlicingLinearConjecture_iff_hasIntNormal`.
+
+## References
+
+* Lisa Sauermann, Zixuan Xu, *Nondegenerate hyperplane covers of the hypercube*,
+  arXiv:2507.00773 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ lemma not_isHyperplane_of_subsingleton [Subsingleton P] (H : AffineSubspace K P)
 private lemma isCoatom_iff_finrank_add_one_eq [FiniteDimensional K V] (W : Submodule K V) :
     IsCoatom W ↔ Module.finrank K W + 1 = Module.finrank K V := by
   refine ⟨fun hW ↦ ?_, fun hfin ↦ ?_⟩
-  · obtain ⟨v, _, hvW⟩ := IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr hW.1)
+  · obtain ⟨v, _, hvW⟩ := exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr hW.1)
     have hv0 : v ≠ 0 := fun h0 ↦ hvW (h0 ▸ W.zero_mem)
     have hsup_gt : W < W ⊔ Submodule.span K ({v} : Set V) :=
       lt_of_le_of_ne le_sup_left fun heq ↦
@@ -196,7 +201,7 @@ theorem isHyperplane_innerEqHyperplane {a : E} (ha : a ≠ 0) (b : ℝ) :
     have ha_zero : ⟪a, a⟫ = 0 := ha_mem
     rw [real_inner_self_eq_norm_sq] at ha_zero
     exact pow_ne_zero 2 (norm_ne_zero_iff.mpr ha) ha_zero
-  · obtain ⟨w, hwW, hw_ker⟩ := IsConcreteLE.exists_of_lt hW
+  · obtain ⟨w, hwW, hw_ker⟩ := exists_mem_notMem_of_lt hW
     have haw : ⟪a, w⟫ ≠ 0 := hw_ker
     rw [eq_top_iff]; intro x _
     have hx_ker : x - (⟪a, x⟫ / ⟪a, w⟫) • w ∈ LinearMap.ker (innerSL ℝ a).toLinearMap := by
@@ -551,7 +556,7 @@ theorem two_le_card_of_isAffineCubeCover
     2 ≤ ℋ.card := by
   obtain ⟨H₀, hH₀_mem, h0_in⟩ := h.2 0 zero_mem_hypercubeVertices
   obtain ⟨a, ha₀, b, hH₀_eq⟩ := (h.1 H₀ hH₀_mem).exists_isNormalVec
-  obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr (vecSupport_eq_empty_iff.not.mpr ha₀)
+  obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp (vecSupport_eq_empty_iff.not.mpr ha₀)
   have hact : HasNonzeroNormalCoord H₀ i := ⟨a, ⟨ha₀, b, hH₀_eq⟩, mem_vecSupport_iff.mp hi⟩
   have hnot_in : flipCoord (0 : EuclideanSpace ℝ ι) i ∉ H₀ :=
     (hasNonzeroNormalCoord_iff_flipCoord_notMem (h.1 H₀ hH₀_mem)
@@ -607,8 +612,8 @@ theorem card_le_of_affine_cover_sdiff_singleton
     (hmiss : ∀ H ∈ ℋ, v₀ ∉ H) : Fintype.card ι ≤ ℋ.card := by
   obtain ⟨x₀, rfl⟩ := mem_hypercubeVertices_iff_exists_euclidVertex.mp hv₀
   have hex : ∀ H : ℋ, ∃ (a : EuclideanSpace ℝ ι) (b : ℝ),
-      H.1 = innerEqHyperplane a b := fun H ↦
-    let ⟨a, _, b, hEq⟩ := (hH H.1 H.2).exists_isNormalVec; ⟨a, b, hEq⟩
+      H.val = innerEqHyperplane a b := fun H ↦
+    let ⟨a, _, b, hEq⟩ := (hH H.val H.property).exists_isNormalVec; ⟨a, b, hEq⟩
   choose aVec bVal hEq using hex
   let w : ℋ → ι → ℝ := fun H ↦ (aVec H).ofLp
   have hle := card_le_of_cover_sdiff_singleton w bVal x₀ (fun x hx ↦ ?_) (fun H ↦ ?_)
@@ -619,7 +624,7 @@ theorem card_le_of_affine_cover_sdiff_singleton
     have hx_inner : euclidVertex x ∈ innerEqHyperplane (aVec ⟨H, hH_mem⟩) (bVal ⟨H, hH_mem⟩) :=
       hEq ⟨H, hH_mem⟩ ▸ hx_mem
     rwa [mem_innerEqHyperplane_iff, inner_euclidVertex] at hx_inner
-  · intro hdot; apply hmiss H.1 H.2
+  · intro hdot; apply hmiss H.val H.property
     rwa [hEq H, mem_innerEqHyperplane_iff, inner_euclidVertex]
 
 /-- Specialization of `card_le_of_affine_cover_sdiff_singleton` to the origin `0`. -/
@@ -911,14 +916,15 @@ theorem card_le_card_of_hasNonnegNormal_slicesAllEdges
     Fintype.card ι ≤ ℋ.card := by
   let n : ℕ := Fintype.card ι; let e : Fin n ≃ ι := (Fintype.equivFin ι).symm
   let chainVert : Fin (n + 1) → EuclideanSpace ℝ ι :=
-    fun k ↦ euclidVertex (fun i ↦ decide ((e.symm i).1 < k.1))
+    fun k ↦ euclidVertex (fun i ↦ decide ((e.symm i).val < k.val))
   have hchain_edge : ∀ r : Fin n, IsHypercubeEdge (chainVert r.castSucc) (chainVert r.succ) := by
     intro r
     have hflip : chainVert r.succ = flipCoord (chainVert r.castSucc) (e r) := by
       ext i; by_cases hi : i = e r
       · subst hi; rw [flipCoord_apply_self]; simp [chainVert]
       · rw [flipCoord_apply_of_ne _ hi]
-        have hval : (e.symm i).1 ≠ r.1 := fun heq ↦ hi (by simpa using congr_arg e (Fin.ext heq))
+        have hval : (e.symm i).val ≠ r.val := fun heq ↦
+          hi (by simpa using congr_arg e (Fin.ext heq))
         simp [chainVert, le_iff_lt_or_eq, hval]
     rw [hflip]; exact isHypercubeEdge_flipCoord (euclidVertex_mem_hypercubeVertices _) (e r)
   have hchain_mono : ∀ {a : EuclideanSpace ℝ ι}, (∀ i : ι, 0 ≤ a i) →
@@ -927,22 +933,22 @@ theorem card_le_card_of_hasNonnegNormal_slicesAllEdges
     rw [EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
       star_trivial, dotProduct, dotProduct]
     refine Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_right ?_ (ha i)
-    change vertex (fun j ↦ decide ((e.symm j).1 < k₁.1)) i ≤
-      vertex (fun j ↦ decide ((e.symm j).1 < k₂.1)) i
-    have hk_val : k₁.1 ≤ k₂.1 := hk
-    by_cases h1 : (e.symm i).1 < k₁.1
+    change vertex (fun j ↦ decide ((e.symm j).val < k₁.val)) i ≤
+      vertex (fun j ↦ decide ((e.symm j).val < k₂.val)) i
+    have hk_val : k₁.val ≤ k₂.val := hk
+    by_cases h1 : (e.symm i).val < k₁.val
     · simp [h1, lt_of_lt_of_le h1 hk_val]
-    · by_cases h2 : (e.symm i).1 < k₂.1 <;> simp [h1, h2]
-  have hex : ∀ r : Fin n, ∃ H : ℋ, SlicesEdge H.1 (chainVert r.castSucc) (chainVert r.succ) :=
+    · by_cases h2 : (e.symm i).val < k₂.val <;> simp [h1, h2]
+  have hex : ∀ r : Fin n, ∃ H : ℋ, SlicesEdge H.val (chainVert r.castSucc) (chainVert r.succ) :=
     fun r ↦ let ⟨H, hH_mem, hs⟩ := hslices.2 _ _ (hchain_edge r); ⟨⟨H, hH_mem⟩, hs⟩
   choose f hf using hex
   have hinj : Function.Injective f := by
     intro r₁ r₂ hfr; by_contra hne
     wlog hlt : r₁ < r₂ generalizing r₁ r₂
     · exact this hfr.symm (Ne.symm hne) (lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm hne))
-    obtain ⟨a, ha_norm, ha_pos⟩ := hnonneg (f r₁).1 (f r₁).2
+    obtain ⟨a, ha_norm, ha_pos⟩ := hnonneg (f r₁).val (f r₁).property
     obtain ⟨b, hH_eq, hneg₁⟩ := (ha_norm.slicesEdge_iff (hchain_edge r₁).ne).mp (hf r₁)
-    have hf₂ : SlicesEdge (f r₁).1 (chainVert r₂.castSucc) (chainVert r₂.succ) := hfr ▸ hf r₂
+    have hf₂ : SlicesEdge (f r₁).val (chainVert r₂.castSucc) (chainVert r₂.succ) := hfr ▸ hf r₂
     rw [hH_eq, slicesEdge_innerEqHyperplane_iff (hchain_edge r₂).ne] at hf₂
     have hm₁ := hchain_mono ha_pos (Fin.castSucc_le_succ r₁)
     have hm₂ := hchain_mono ha_pos (Fin.castSucc_le_succ r₂)
@@ -974,7 +980,7 @@ private lemma exists_hasIntNormal_preserves_slicesEdge
         SlicesEdge H' v v' := by
   classical
   obtain ⟨a, ha₀, b, rfl⟩ := hH.exists_isNormalVec
-  obtain ⟨i₀, hi₀⟩ := Finset.nonempty_iff_ne_empty.mpr (vecSupport_eq_empty_iff.not.mpr ha₀)
+  obtain ⟨i₀, hi₀⟩ := Finset.ne_empty_iff_nonempty.mp (vecSupport_eq_empty_iff.not.mpr ha₀)
   have hai₀ : 0 < |a i₀| := abs_pos.mpr (mem_vecSupport_iff.mp hi₀)
   have hcard_pos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨i₀⟩)
   let T : Finset (ι → Bool) := Finset.univ.filter fun x ↦ ⟪a, euclidVertex x⟫ ≠ b
@@ -1064,8 +1070,9 @@ theorem exists_hasIntNormal_slicesAllEdges_card_le
   classical
   have hex : ∀ H : ℋ, ∃ H' : AffineSubspace ℝ (EuclideanSpace ℝ ι),
       IsHyperplane H' ∧ HasIntNormal H' ∧
-      ∀ v v' : EuclideanSpace ℝ ι, IsHypercubeEdge v v' → SlicesEdge H.1 v v' →
-        SlicesEdge H' v v' := fun H ↦ exists_hasIntNormal_preserves_slicesEdge (h.1 H.1 H.2)
+      ∀ v v' : EuclideanSpace ℝ ι, IsHypercubeEdge v v' → SlicesEdge H.val v v' →
+        SlicesEdge H' v v' := fun H ↦
+    exists_hasIntNormal_preserves_slicesEdge (h.1 H.val H.property)
   choose φ hφ_hyp hφ_int hφ_slice using hex
   refine ⟨ℋ.attach.image φ, fun H' hH' ↦ ?_, ⟨fun H' hH' ↦ ?_, fun v v' hedge ↦ ?_⟩,
     Finset.card_image_le.trans (by rw [Finset.card_attach])⟩

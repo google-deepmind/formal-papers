@@ -39,6 +39,11 @@ Hausdorff spaces.
   `EfremovicProximity.prod_toCechProximity_ofNormalSpace`: equivalence of continuity and proximal
   continuity between compact Hausdorff spaces, and agreement of the Leader binary product with the
   normal-space Efremovič proximity on $X \times Y$.
+
+## References
+
+* Maram Almahariq, *Proximal and Descriptive Topological Rings: Structure and Properties*,
+  arXiv:2509.01466 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +106,7 @@ def prod {X Y : Type*} (ζX : CechProximity X) (ζY : CechProximity Y) :
     · exact h.elim (fun hAB ↦ hAB s t hA (subset_union_left.trans hBC))
         fun hAC ↦ hAC s t hA (subset_union_right.trans hBC)
   nonempty_of_rel' A B h := by
-    rw [nonempty_iff_ne_empty, nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty, ← ne_empty_iff_nonempty]
     refine ⟨?_, ?_⟩
     · rintro rfl
       obtain ⟨_, hu, _⟩ := h ∅ {B} (by simp) (by simp)
@@ -184,7 +189,7 @@ def pi {J : Type*} {X : J → Type*} (ζ : ∀ j, CechProximity (X j)) :
     · exact h.elim (fun hAB ↦ hAB s t hA (subset_union_left.trans hBC))
         fun hAC ↦ hAC s t hA (subset_union_right.trans hBC)
   nonempty_of_rel' A B h := by
-    rw [nonempty_iff_ne_empty, nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty, ← ne_empty_iff_nonempty]
     refine ⟨?_, ?_⟩
     · rintro rfl
       obtain ⟨_, hu, _⟩ := h ∅ {B} (by simp) (by simp)

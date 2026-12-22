@@ -805,7 +805,8 @@ theorem fderiv_covForm_chart_comp [I.Boundaryless]
     have hcomp_diff : DifferentiableAt ℝ ((Tcomp σ ∘ extChartAt I x₀) ∘ (extChartAt I x₀).symm)
         (extChartAt I x₀ (y z)) := by
       rw [hz_eq]; exact hTcomp_diff.congr_of_eventuallyEq hloc_inv
-    rw [hphi_eq.mvfderiv_eq, mvfderiv_apply_eq_mfderiv_apply,
+    rw [hphi_eq.mvfderiv_eq, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply,
       TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt hy_src hcomp_diff]
     change fderiv ℝ ((Tcomp σ ∘ extChartAt I x₀) ∘ (extChartAt I x₀).symm)
       (extChartAt I x₀ (y z))

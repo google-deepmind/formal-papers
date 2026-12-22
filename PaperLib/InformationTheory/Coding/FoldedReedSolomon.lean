@@ -22,7 +22,8 @@ the exact dimension `k` for `k ≤ s * Fintype.card ι`, the canonical `s = 1` e
   `(i, j) ↦ γ ^ (j : ℕ) * α i` on `ι × Fin s`, together with `isAppropriateEvalPoints_def`,
   `isAppropriateEvalPoints_iff`, `IsAppropriateEvalPoints.injective_eval`,
   `IsAppropriateEvalPoints.apply_ne_zero`, `IsAppropriateEvalPoints.pow_mul_ne_zero`,
-  `IsAppropriateEvalPoints.card_le_card`, and `IsAppropriateEvalPoints.mul_card_lt_card`.
+  `IsAppropriateEvalPoints.card_le_card`, `IsAppropriateEvalPoints.mul_card_lt_card`, and
+  `isAppropriateEvalPoints_pow_mul_iff`.
 * `InformationTheory.frsEvalLinearMap`: the `F`-linear folded polynomial evaluation encoder
   `Polynomial.degreeLT F k →ₗ[F] (ι → Fin s → F)` sending `f` to
   `fun i j ↦ f.1.eval (γ ^ (j : ℕ) * α i)`.
@@ -32,16 +33,19 @@ the exact dimension `k` for `k ≤ s * Fintype.card ι`, the canonical `s = 1` e
   boundary cases `foldedReedSolomonCode_zero` and `foldedReedSolomonCode_eq_top_of_mul_card_le`.
 * `InformationTheory.injective_frsEvalLinearMap`,
   `InformationTheory.foldedReedSolomonEncodingEquiv`,
-  `InformationTheory.finrank_foldedReedSolomonCode`: injectivity of encoding, bundled linear
-  encoding equivalence `Polynomial.degreeLT F k ≃ₗ[F] foldedReedSolomonCode s γ α k`, and
-  exact `F`-dimension `k` for `k ≤ s * Fintype.card ι`.
+  `InformationTheory.finrank_foldedReedSolomonCode`,
+  `InformationTheory.natCard_foldedReedSolomonCode`: injectivity of encoding, bundled linear
+  encoding equivalence `Polynomial.degreeLT F k ≃ₗ[F] foldedReedSolomonCode s γ α k`, exact
+  `F`-dimension `k`, and cardinality `Nat.card F ^ k` for `k ≤ s * Fintype.card ι`.
 * `InformationTheory.foldedReedSolomonCode_one_iff_reedSolomonCode`: canonical `s = 1` bridge to
   `TauCeti.reedSolomonCode`.
 * `InformationTheory.card_zero_filter_frsEvalLinearMap_mul_lt`,
   `InformationTheory.card_zero_filter_frsEvalLinearMap_le`,
   `InformationTheory.card_sub_div_le_hammingNorm_frsEvalLinearMap`,
-  `InformationTheory.hammingMinDist_foldedReedSolomonCode`: folded Hamming weight bound and exact
-  minimum distance `Fintype.card ι - (k - 1) / s` for `1 ≤ s`, `1 ≤ k ≤ s * Fintype.card ι`.
+  `InformationTheory.sub_mul_lt_hammingDist_foldedReedSolomonCode`,
+  `InformationTheory.hammingMinDist_foldedReedSolomonCode`: folded Hamming weight and pairwise
+  block-agreement bounds and exact minimum distance `Fintype.card ι - (k - 1) / s` for `1 ≤ s`,
+  `1 ≤ k ≤ s * Fintype.card ι`.
 * `InformationTheory.isAppropriateEvalPoints_zmod_seven`,
   `InformationTheory.finrank_foldedReedSolomonCode_zmod_seven`,
   `InformationTheory.hammingMinDist_foldedReedSolomonCode_zmod_seven`: concrete non-vacuity witness
@@ -53,6 +57,8 @@ the exact dimension `k` for `k ≤ s * Fintype.card ι`, the canonical `s = 1` e
   Theory 49 (2003), 2975–2984.
 * V. Guruswami and A. Rudra, *Explicit codes achieving list decoding capacity: error-correction with
   optimal redundancy*, IEEE Trans. Inform. Theory 54 (2008), 135–150.
+* Yeyuan Chen, Zihan Zhang, *Explicit Folded Reed-Solomon and Multiplicity Codes Achieve Relaxed
+  Generalized Singleton Bounds*, arXiv:2408.15925 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,6 +158,21 @@ theorem IsAppropriateEvalPoints.mul_card_lt_card {ι F : Type*}
     have hpos : 0 < s * Fintype.card ι := Nat.mul_pos (by omega) Fintype.card_pos
     omega
 
+/-- The geometric block-start evaluation points `i ↦ γ ^ ((i : ℕ) * s)` on `Fin n` are
+appropriate for folding parameter `s` and shift `γ` if and only if the `s * n` consecutive
+powers `t ↦ γ ^ (t : ℕ)` on `Fin (s * n)` are pairwise distinct. -/
+theorem isAppropriateEvalPoints_pow_mul_iff {F : Type*} [Monoid F] {γ : F} {s n : ℕ} :
+    IsAppropriateEvalPoints s γ (fun i : Fin n ↦ γ ^ ((i : ℕ) * s)) ↔
+      Function.Injective (fun t : Fin (s * n) ↦ γ ^ (t : ℕ)) := by
+  let e : Fin n × Fin s ≃ Fin (s * n) := finProdFinEquiv.trans (finCongr (mul_comm n s))
+  have hcomp :
+      (fun p : Fin n × Fin s ↦ γ ^ (p.2 : ℕ) * γ ^ ((p.1 : ℕ) * s)) =
+        (fun t : Fin (s * n) ↦ γ ^ (t : ℕ)) ∘ e := by
+    funext ⟨i, j⟩
+    simp only [Function.comp_apply, e, Equiv.trans_apply, finCongr_apply, Fin.val_cast,
+      finProdFinEquiv_apply_val, ← pow_add, mul_comm]
+  rw [isAppropriateEvalPoints_def, hcomp, Equiv.injective_comp]
+
 end AppropriateEvalPoints
 
 /-! ### Folded Reed–Solomon encoder and code -/
@@ -165,14 +186,14 @@ degree-bounded polynomial `f ∈ Polynomial.degreeLT F k` to the `s`-folded eval
 `fun i j ↦ f.1.eval (γ ^ (j : ℕ) * α i)`. -/
 def frsEvalLinearMap (s : ℕ) (γ : F) (α : ι → F) (k : ℕ) :
     Polynomial.degreeLT F k →ₗ[F] (ι → Fin s → F) where
-  toFun f i j := f.1.eval (γ ^ (j : ℕ) * α i)
+  toFun f i j := f.val.eval (γ ^ (j : ℕ) * α i)
   map_add' f g := by ext i j; simp
   map_smul' c f := by ext i j; simp
 
 /-- Explicit linear-map constructor equation for `frsEvalLinearMap`. -/
 theorem frsEvalLinearMap_def (s : ℕ) (γ : F) (α : ι → F) (k : ℕ) :
     frsEvalLinearMap s γ α k =
-      { toFun := fun f i j ↦ f.1.eval (γ ^ (j : ℕ) * α i)
+      { toFun := fun f i j ↦ f.val.eval (γ ^ (j : ℕ) * α i)
         map_add' := fun f g ↦ by ext i j; simp
         map_smul' := fun c f ↦ by ext i j; simp } := (rfl)
 
@@ -181,7 +202,7 @@ block coordinate `i` and inner coordinate `j`. -/
 @[simp, grind =]
 theorem frsEvalLinearMap_apply (s : ℕ) (γ : F) (α : ι → F) (k : ℕ)
     (f : Polynomial.degreeLT F k) (i : ι) (j : Fin s) :
-    frsEvalLinearMap s γ α k f i j = f.1.eval (γ ^ (j : ℕ) * α i) := (rfl)
+    frsEvalLinearMap s γ α k f i j = f.val.eval (γ ^ (j : ℕ) * α i) := (rfl)
 
 /-- The **$s$-folded Reed–Solomon code** `foldedReedSolomonCode s γ α k ≤ (ι → Fin s → F)` of
 degree bound `k` associated to folding parameter `s`, shift `γ : F`, and evaluation locus
@@ -318,7 +339,7 @@ theorem coe_foldedReedSolomonEncodingEquiv_apply {s : ℕ} {γ : F} {α : ι →
 theorem frsEvalLinearMap_foldedReedSolomonEncodingEquiv_symm {s : ℕ} {γ : F} {α : ι → F}
     (hα : IsAppropriateEvalPoints s γ α) {k : ℕ} (hk : k ≤ s * Fintype.card ι)
     (x : foldedReedSolomonCode s γ α k) :
-    frsEvalLinearMap s γ α k ((foldedReedSolomonEncodingEquiv hα hk).symm x) = x.1 := by
+    frsEvalLinearMap s γ α k ((foldedReedSolomonEncodingEquiv hα hk).symm x) = x.val := by
   rw [← coe_foldedReedSolomonEncodingEquiv_apply hα hk, LinearEquiv.apply_symm_apply]
 
 /-- When `α` is appropriate for `(s, γ)` and `k ≤ s * Fintype.card ι`,
@@ -328,6 +349,15 @@ theorem finrank_foldedReedSolomonCode {s : ℕ} {γ : F} {α : ι → F}
     Module.finrank F (foldedReedSolomonCode s γ α k) = k := by
   rw [← (foldedReedSolomonEncodingEquiv hα hk).finrank_eq,
     (Polynomial.degreeLTEquiv F k).finrank_eq, Module.finrank_fin_fun]
+
+/-- When `α` is appropriate for `(s, γ)` and `k ≤ s * Fintype.card ι`,
+`foldedReedSolomonCode s γ α k` has cardinality `Nat.card F ^ k`. -/
+theorem natCard_foldedReedSolomonCode {s : ℕ} {γ : F} {α : ι → F}
+    (hα : IsAppropriateEvalPoints s γ α) {k : ℕ} (hk : k ≤ s * Fintype.card ι) :
+    Nat.card (foldedReedSolomonCode s γ α k) = Nat.card F ^ k := by
+  rw [Nat.card_congr ((foldedReedSolomonEncodingEquiv hα hk).toEquiv.symm.trans
+    (Polynomial.degreeLTEquiv F k).toEquiv), Nat.card_fun,
+    Nat.card_eq_fintype_card (α := Fin k), Fintype.card_fin]
 
 /-- For `1 ≤ k ≤ s * Fintype.card ι` and `α` appropriate for `(s, γ)`,
 `foldedReedSolomonCode s γ α k` is nonzero (`≠ ⊥`). -/
@@ -347,17 +377,17 @@ theorem card_zero_filter_frsEvalLinearMap_mul_lt [DecidableEq F]
     {f : Polynomial.degreeLT F k} (hf0 : f ≠ 0) :
     (Finset.univ.filter fun i ↦ frsEvalLinearMap s γ α k f i = 0).card * s < k := by
   classical
-  have hf_val : f.1 ≠ 0 := Subtype.coe_injective.ne hf0
-  have hdeg : f.1.natDegree < k :=
-    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.2)
+  have hf_val : f.val ≠ 0 := Subtype.coe_injective.ne hf0
+  have hdeg : f.val.natDegree < k :=
+    (Polynomial.natDegree_lt_iff_degree_lt hf_val).mpr (Polynomial.mem_degreeLT.mp f.property)
   let Z : Finset ι := Finset.univ.filter fun i ↦ frsEvalLinearMap s γ α k f i = 0
   let pts : ι × Fin s → F := fun p ↦ γ ^ (p.2 : ℕ) * α p.1
-  have hZ_img : Finset.image pts (Z ×ˢ (Finset.univ : Finset (Fin s))) ⊆ f.1.roots.toFinset := by
+  have hZ_img : Finset.image pts (Z ×ˢ (Finset.univ : Finset (Fin s))) ⊆ f.val.roots.toFinset := by
     intro a ha
     obtain ⟨⟨i, j⟩, hij, rfl⟩ := Finset.mem_image.mp ha
     have hi : i ∈ Z := (Finset.mem_product.mp hij).1
     have hzero : frsEvalLinearMap s γ α k f i = 0 := (Finset.mem_filter.mp hi).2
-    have hval : f.1.eval (γ ^ (j : ℕ) * α i) = 0 := congrFun hzero j
+    have hval : f.val.eval (γ ^ (j : ℕ) * α i) = 0 := congrFun hzero j
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hf_val, Polynomial.IsRoot.def]
     exact hval
   calc Z.card * s
@@ -365,9 +395,9 @@ theorem card_zero_filter_frsEvalLinearMap_mul_lt [DecidableEq F]
           rw [Finset.card_product, Finset.card_univ, Fintype.card_fin]
     _ = (Finset.image pts (Z ×ˢ (Finset.univ : Finset (Fin s)))).card :=
           (Finset.card_image_of_injective _ hα).symm
-    _ ≤ f.1.roots.toFinset.card := Finset.card_le_card hZ_img
-    _ ≤ Multiset.card f.1.roots := Multiset.toFinset_card_le _
-    _ ≤ f.1.natDegree := Polynomial.card_roots' f.1
+    _ ≤ f.val.roots.toFinset.card := Finset.card_le_card hZ_img
+    _ ≤ Multiset.card f.val.roots := Multiset.toFinset_card_le _
+    _ ≤ f.val.natDegree := Polynomial.card_roots' f.val
     _ < k := hdeg
 
 /-- When `1 ≤ s`, a nonzero polynomial `f ∈ Polynomial.degreeLT F k` evaluated under
@@ -396,6 +426,41 @@ theorem card_sub_div_le_hammingNorm_frsEvalLinearMap [DecidableEq F]
       (Finset.univ.filter fun i ↦ ¬ frsEvalLinearMap s γ α k f i = 0).card := (rfl)
   rw [← hwt] at hpart
   omega
+
+/-- Folded Reed–Solomon block-agreement bound: for any distinct codewords
+`x, y ∈ foldedReedSolomonCode s γ α k` when `α` is appropriate for `(s, γ)`, the number
+`Fintype.card ι - hammingDist x y` of agreeing blocks satisfies
+`(Fintype.card ι - hammingDist x y) * s < k`. -/
+theorem sub_mul_lt_hammingDist_foldedReedSolomonCode [DecidableEq F]
+    {s : ℕ} {γ : F} {α : ι → F} (hα : IsAppropriateEvalPoints s γ α) {k : ℕ}
+    {x y : ι → Fin s → F} (hx : x ∈ foldedReedSolomonCode s γ α k)
+    (hy : y ∈ foldedReedSolomonCode s γ α k) (hxy : x ≠ y) :
+    (Fintype.card ι - hammingDist x y) * s < k := by
+  have hsub : x - y ∈ foldedReedSolomonCode s γ α k := Submodule.sub_mem _ hx hy
+  rw [foldedReedSolomonCode_def, LinearMap.mem_range] at hsub
+  obtain ⟨f, hf⟩ := hsub
+  have hf0 : f ≠ 0 := by
+    rintro rfl
+    rw [map_zero] at hf
+    exact hxy (sub_eq_zero.mp hf.symm)
+  have hzero_eq :
+      (Finset.univ.filter fun i : ι ↦ frsEvalLinearMap s γ α k f i = 0) =
+        (Finset.univ.filter fun i : ι ↦ x i = y i) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    have hi : frsEvalLinearMap s γ α k f i = x i - y i := congr_fun hf i
+    rw [hi, sub_eq_zero]
+  have hpart := Finset.card_filter_add_card_filter_not
+    (s := (Finset.univ : Finset ι)) (fun i : ι ↦ x i = y i)
+  rw [Finset.card_univ] at hpart
+  have hdist : hammingDist x y = (Finset.univ.filter fun i : ι ↦ ¬ x i = y i).card := (rfl)
+  rw [← hdist] at hpart
+  have hcard : (Finset.univ.filter fun i : ι ↦ frsEvalLinearMap s γ α k f i = 0).card =
+      Fintype.card ι - hammingDist x y := by
+    rw [hzero_eq]
+    omega
+  have hlt := card_zero_filter_frsEvalLinearMap_mul_lt hα hf0
+  rwa [hcard] at hlt
 
 /-- When `1 ≤ s`, `1 ≤ k ≤ s * Fintype.card ι`, and `α` is appropriate for `(s, γ)`, the
 minimum folded Hamming distance of `foldedReedSolomonCode s γ α k` equals
@@ -475,7 +540,7 @@ section ConcreteWitness
 
 /-- Local primality fact for `7`, used to synthesize `Field (ZMod 7)` in the concrete witnesses
 below without leaking a global instance. -/
-local instance instFactPrimeSeven : Fact (Nat.Prime 7) := ⟨by decide⟩
+private local instance instFactPrimeSeven : Fact (Nat.Prime 7) := ⟨by decide⟩
 
 /-- The evaluation points `![1, 2, 4] : Fin 3 → ZMod 7` are appropriate for folding parameter
 `s = 2` and shift `γ = 3 : ZMod 7`, hitting all `6` nonzero elements of `ZMod 7`. -/

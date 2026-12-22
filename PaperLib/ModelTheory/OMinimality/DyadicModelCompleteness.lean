@@ -611,17 +611,17 @@ private lemma exists_dyadic_cut_and_congr_in_saturated {L_P : Language.{0, 0}}
   let Idx := Unit ⊕ LoIdx ⊕ HiIdx ⊕ CgIdx
   let mkForm : Idx → (unaryRingLang L_P).Formula (↥E ⊕ Unit)
     | .inl () => uPred predSym wVar
-    | .inr (.inl c) => uLt (pVar c.1) wVar
-    | .inr (.inr (.inl c)) => uLt wVar (pVar c.1)
+    | .inr (.inl c) => uLt (pVar c.val) wVar
+    | .inr (.inr (.inl c)) => uLt wVar (pVar c.val)
     | .inr (.inr (.inr mr)) =>
-      ∃' (uPred predSym bVar0 ⊓ wVar.bdEqual (uMul (uPow uTwo mr.1.2) (uPow bVar0 mr.1.1)))
+      ∃' (uPred predSym bVar0 ⊓ wVar.bdEqual (uMul (uPow uTwo mr.val.2) (uPow bVar0 mr.val.1)))
   have hrealize_mkForm : ∀ (idx : Idx) (x : R₂),
       (mkForm idx).Realize (Sum.elim (fun c : ↥E ↦ ι c) (fun _ : Unit ↦ x)) ↔
         match idx with
         | .inl () => x ∈ A₂
-        | .inr (.inl c) => ι c.1 < x
-        | .inr (.inr (.inl c)) => x < ι c.1
-        | .inr (.inr (.inr mr)) => ∃ g ∈ A₂, x = (2 : R₂) ^ mr.1.2 * g ^ mr.1.1 := by
+        | .inr (.inl c) => ι c.val < x
+        | .inr (.inr (.inl c)) => x < ι c.val
+        | .inr (.inr (.inr mr)) => ∃ g ∈ A₂, x = (2 : R₂) ^ mr.val.2 * g ^ mr.val.1 := by
     intro idx x; rcases idx with ⟨⟩ | c | c | mr
     · simp [mkForm, Formula.Realize, realize_uPred, wVar, A₂]
     · simp [mkForm, Formula.Realize, realize_uLt_of_sum hinst₂, pVar, wVar]
@@ -631,49 +631,49 @@ private lemma exists_dyadic_cut_and_congr_in_saturated {L_P : Language.{0, 0}}
   have hfin_sat : (unaryRingLang L_P).IsFinitelySatisfiableOver
       (fun c : ↥E ↦ ι c) (Set.range mkForm) := by
     intro s hs
-    have hpre : ∀ φ : s, ∃ idx : Idx, mkForm idx = φ.1 := fun φ ↦ hs φ.2
+    have hpre : ∀ φ : s, ∃ idx : Idx, mkForm idx = φ.val := fun φ ↦ hs φ.property
     let I₀ : Finset Idx := s.attach.image fun φ ↦ Classical.choose (hpre φ)
-    let L_set : Finset ↥E := I₀.biUnion fun | .inr (.inl c) => {c.1} | _ => ∅
-    let U_set : Finset ↥E := I₀.biUnion fun | .inr (.inr (.inl c)) => {c.1} | _ => ∅
+    let L_set : Finset ↥E := I₀.biUnion fun | .inr (.inl c) => {c.val} | _ => ∅
+    let U_set : Finset ↥E := I₀.biUnion fun | .inr (.inr (.inl c)) => {c.val} | _ => ∅
     let C_set : Finset CgIdx := I₀.biUnion fun | .inr (.inr (.inr mr)) => {mr} | _ => ∅
     have hL_mem : ∀ c ∈ L_set, (c : R₁) ∈ A₁ ∧ (c : R₁) < a₁ := fun c hc ↦ by
       rcases Finset.mem_biUnion.mp hc with ⟨_ | c₀ | _ | _, _, h⟩
       · exact False.elim (Finset.notMem_empty _ h)
-      · exact (Finset.mem_singleton.mp h) ▸ c₀.2
+      · exact (Finset.mem_singleton.mp h) ▸ c₀.property
       · exact False.elim (Finset.notMem_empty _ h)
       · exact False.elim (Finset.notMem_empty _ h)
     have hU_mem : ∀ c ∈ U_set, (c : R₁) ∈ A₁ ∧ a₁ < (c : R₁) := fun c hc ↦ by
       rcases Finset.mem_biUnion.mp hc with ⟨_ | _ | c₀ | _, _, h⟩
       · exact False.elim (Finset.notMem_empty _ h)
       · exact False.elim (Finset.notMem_empty _ h)
-      · exact (Finset.mem_singleton.mp h) ▸ c₀.2
+      · exact (Finset.mem_singleton.mp h) ▸ c₀.property
       · exact False.elim (Finset.notMem_empty _ h)
-    let M : ℕ := ∏ mr ∈ C_set, mr.1.1
-    have hM1 : 1 ≤ M := Finset.one_le_prod fun mr _ ↦ mr.2.1
+    let M : ℕ := ∏ mr ∈ C_set, mr.val.1
+    have hM1 : 1 ≤ M := Finset.one_le_prod fun mr _ ↦ mr.property.1
     obtain ⟨rM, hrM, g₁, hg₁_A₁, ha₁_M⟩ := hA₁.exists_eq_two_pow_mul_pow ha₁ hM1
     have hcongr_from_M : ∀ {h₂ : R₂}, h₂ ∈ A₂ → ∀ mr ∈ C_set,
-        ∃ g ∈ A₂, (2 : R₂) ^ rM * h₂ ^ M = (2 : R₂) ^ mr.1.2 * g ^ mr.1.1 := by
-      intro h₂ hh₂ mr hmr; obtain ⟨hm1, _, g, hg_A₁, ha₁_mr⟩ := mr.2
-      obtain ⟨k, hMk⟩ := Finset.dvd_prod_of_mem (fun x : CgIdx ↦ x.1.1) hmr
-      have hMk' : M = mr.1.1 * k := hMk
-      have hpow_two : (2 : R₁) ^ ((rM : ℤ) - (mr.1.2 : ℤ)) = (g * (g₁ ^ k)⁻¹) ^ mr.1.1 := by
-        have hg₁_ne : (g₁ ^ k) ^ mr.1.1 ≠ 0 :=
+        ∃ g ∈ A₂, (2 : R₂) ^ rM * h₂ ^ M = (2 : R₂) ^ mr.val.2 * g ^ mr.val.1 := by
+      intro h₂ hh₂ mr hmr; obtain ⟨hm1, _, g, hg_A₁, ha₁_mr⟩ := mr.property
+      obtain ⟨k, hMk⟩ := Finset.dvd_prod_of_mem (fun x : CgIdx ↦ x.val.1) hmr
+      have hMk' : M = mr.val.1 * k := hMk
+      have hpow_two : (2 : R₁) ^ ((rM : ℤ) - (mr.val.2 : ℤ)) = (g * (g₁ ^ k)⁻¹) ^ mr.val.1 := by
+        have hg₁_ne : (g₁ ^ k) ^ mr.val.1 ≠ 0 :=
           pow_ne_zero _ (pow_ne_zero _ (hA₁.pos hg₁_A₁).ne')
-        have h1 : (2 : R₁) ^ rM * (g₁ ^ k) ^ mr.1.1 = (2 : R₁) ^ mr.1.2 * g ^ mr.1.1 :=
-          calc (2 : R₁) ^ rM * (g₁ ^ k) ^ mr.1.1
+        have h1 : (2 : R₁) ^ rM * (g₁ ^ k) ^ mr.val.1 = (2 : R₁) ^ mr.val.2 * g ^ mr.val.1 :=
+          calc (2 : R₁) ^ rM * (g₁ ^ k) ^ mr.val.1
               = (2 : R₁) ^ rM * g₁ ^ M := by rw [← pow_mul, mul_comm k, ← hMk']
             _ = a₁ := ha₁_M.symm
-            _ = (2 : R₁) ^ mr.1.2 * g ^ mr.1.1 := ha₁_mr
+            _ = (2 : R₁) ^ mr.val.2 * g ^ mr.val.1 := ha₁_mr
         rw [zpow_sub₀ (by norm_num : (2 : R₁) ≠ 0), zpow_natCast, zpow_natCast, mul_pow, inv_pow]
-        field_simp [hg₁_ne, (pow_pos (by norm_num : (0 : R₁) < 2) mr.1.2).ne']; linarith
+        field_simp [hg₁_ne, (pow_pos (by norm_num : (0 : R₁) < 2) mr.val.2).ne']; linarith
       have hcomb_A₁ : g * (g₁ ^ k)⁻¹ ∈ A₁ :=
         hA₁.mul_mem hg_A₁ (hA₁.inv_mem (hA₁.pow_mem hg₁_A₁ k))
       obtain ⟨q, hq⟩ := hA₁.dvd_of_two_zpow_eq_pow hm1 hcomb_A₁ hpow_two
-      have hrM_eq : (rM : ℤ) = (mr.1.2 : ℤ) + (mr.1.1 : ℤ) * q := by linarith
+      have hrM_eq : (rM : ℤ) = (mr.val.2 : ℤ) + (mr.val.1 : ℤ) * q := by linarith
       refine ⟨(2 : R₂) ^ q * h₂ ^ k, hA₂.mul_mem (hA₂.zpow_two_mem q) (hA₂.pow_mem hh₂ k), ?_⟩
       rw [← zpow_natCast (2 : R₂) rM, hrM_eq, zpow_add₀ (by norm_num : (2 : R₂) ≠ 0),
-        zpow_natCast, hMk', mul_comm mr.1.1 k, pow_mul, mul_pow,
-        ← zpow_natCast ((2 : R₂) ^ q) mr.1.1, ← zpow_mul, mul_comm q, mul_assoc]
+        zpow_natCast, hMk', mul_comm mr.val.1 k, pow_mul, mul_pow,
+        ← zpow_natCast ((2 : R₂) ^ q) mr.val.1, ← zpow_mul, mul_comm q, mul_assoc]
     have hex_h₂ : ∃ h₂ ∈ A₂, (∀ c ∈ L_set, ι c < (2 : R₂) ^ rM * h₂ ^ M) ∧
         (∀ c ∈ U_set, (2 : R₂) ^ rM * h₂ ^ M < ι c) := by
       rcases L_set.eq_empty_or_nonempty with hLe | hLne
@@ -723,7 +723,7 @@ private lemma exists_dyadic_cut_and_congr_in_saturated {L_P : Language.{0, 0}}
               hA₁.eq_two_zpow_of_zpow_le_zpow (hA₁.div_mem ha₁ hL_in.1) (by omega) hlo hhi
             have ha₁_eq : a₁ = (2 : R₁) ^ z * (L : R₁) := (div_eq_iff hL_pos.ne').mp hqz
             have h2E : (2 : R₁) ∈ E := one_add_one_eq_two (R := R₁) ▸ E.add_mem E.one_mem E.one_mem
-            exact ha₁_notE (ha₁_eq ▸ E.mul_mem (E.zpow_mem h2E z) L.2)
+            exact ha₁_notE (ha₁_eq ▸ E.mul_mem (E.zpow_mem h2E z) L.property)
           have hgap₂ : (2 : R₂) ^ (2 * M) * ι L < ι U := by
             simpa [map_mul, map_pow, map_ofNat] using hι (show (2 : E) ^ (2 * M) * L < U from hgap₁)
           have hlt_U : (2 : R₂) ^ rM * (2 * b₂) ^ M < ι U := by
@@ -747,8 +747,8 @@ private lemma exists_dyadic_cut_and_congr_in_saturated {L_P : Language.{0, 0}}
     have hidx_I₀ : idx ∈ I₀ := Finset.mem_image.mpr ⟨⟨φ, hφ⟩, Finset.mem_attach _ _, rfl⟩
     rw [← hidx_eq, hrealize_mkForm]; rcases idx with ⟨⟩ | c | c | mr
     · exact hA₂.mul_mem (hA₂.pow_mem hA₂.two_mem rM) (hA₂.pow_mem hh₂_A₂ M)
-    · exact hh₂_lo c.1 (Finset.mem_biUnion.mpr ⟨.inr (.inl c), hidx_I₀, by simp⟩)
-    · exact hh₂_hi c.1 (Finset.mem_biUnion.mpr ⟨.inr (.inr (.inl c)), hidx_I₀, by simp⟩)
+    · exact hh₂_lo c.val (Finset.mem_biUnion.mpr ⟨.inr (.inl c), hidx_I₀, by simp⟩)
+    · exact hh₂_hi c.val (Finset.mem_biUnion.mpr ⟨.inr (.inr (.inl c)), hidx_I₀, by simp⟩)
     · exact hcongr_from_M hh₂_A₂ mr
         (Finset.mem_biUnion.mpr ⟨.inr (.inr (.inr mr)), hidx_I₀, by simp⟩)
   have hcard_lt : #(↥E) < Order.succ #R₁ :=
@@ -782,25 +782,25 @@ private lemma exists_field_cut_in_saturated {L_P : Language.{0, 0}} {R₁ R₂ :
   let wVar : (unaryRingLang L_P).Term ((↥E ⊕ Unit) ⊕ Fin 0) := Term.var (Sum.inl (Sum.inr ()))
   let Idx := {e : ↥E // (e : R₁) < x₁} ⊕ {e : ↥E // x₁ < (e : R₁)}
   let mkForm : Idx → (unaryRingLang L_P).Formula (↥E ⊕ Unit)
-    | .inl e => uLt (pVar e.1) wVar | .inr e => uLt wVar (pVar e.1)
+    | .inl e => uLt (pVar e.val) wVar | .inr e => uLt wVar (pVar e.val)
   have hrealize : ∀ (idx : Idx) (x : R₂),
       (mkForm idx).Realize (Sum.elim (fun e : ↥E ↦ ι e) (fun _ : Unit ↦ x)) ↔
-        match idx with | .inl e => ι e.1 < x | .inr e => x < ι e.1 := by
+        match idx with | .inl e => ι e.val < x | .inr e => x < ι e.val := by
     rintro (e | e) x <;> simp [mkForm, Formula.Realize, realize_uLt_of_sum hinst₂, pVar, wVar]
   have hfin_sat : (unaryRingLang L_P).IsFinitelySatisfiableOver
       (fun e : ↥E ↦ ι e) (Set.range mkForm) := by
-    intro s hs; have hpre : ∀ φ : s, ∃ idx : Idx, mkForm idx = φ.1 := fun φ ↦ hs φ.2
+    intro s hs; have hpre : ∀ φ : s, ∃ idx : Idx, mkForm idx = φ.val := fun φ ↦ hs φ.property
     let I₀ : Finset Idx := s.attach.image fun φ ↦ Classical.choose (hpre φ)
-    let L_set : Finset ↥E := I₀.biUnion fun | .inl e => {e.1} | .inr _ => ∅
-    let U_set : Finset ↥E := I₀.biUnion fun | .inl _ => ∅ | .inr e => {e.1}
+    let L_set : Finset ↥E := I₀.biUnion fun | .inl e => {e.val} | .inr _ => ∅
+    let U_set : Finset ↥E := I₀.biUnion fun | .inl _ => ∅ | .inr e => {e.val}
     have hL_lt : ∀ e ∈ L_set, (e : R₁) < x₁ := fun e he ↦ by
       rcases Finset.mem_biUnion.mp he with ⟨e₀ | _, _, h⟩
-      · exact (Finset.mem_singleton.mp h) ▸ e₀.2
+      · exact (Finset.mem_singleton.mp h) ▸ e₀.property
       · exact False.elim (Finset.notMem_empty _ h)
     have hU_gt : ∀ e ∈ U_set, x₁ < (e : R₁) := fun e he ↦ by
       rcases Finset.mem_biUnion.mp he with ⟨_ | e₀, _, h⟩
       · exact False.elim (Finset.notMem_empty _ h)
-      · exact (Finset.mem_singleton.mp h) ▸ e₀.2
+      · exact (Finset.mem_singleton.mp h) ▸ e₀.property
     have hex_x : ∃ x₀ : R₂, (∀ e ∈ L_set, ι e < x₀) ∧ (∀ e ∈ U_set, x₀ < ι e) := by
       rcases L_set.eq_empty_or_nonempty with hLe | hLne
       · rcases U_set.eq_empty_or_nonempty with hUe | hUne
@@ -820,8 +820,8 @@ private lemma exists_field_cut_in_saturated {L_P : Language.{0, 0}} {R₁ R₂ :
     have hidx_eq : mkForm idx = φ := Classical.choose_spec (hpre ⟨φ, hφ⟩)
     have hidx_I₀ : idx ∈ I₀ := Finset.mem_image.mpr ⟨⟨φ, hφ⟩, Finset.mem_attach _ _, rfl⟩
     rw [← hidx_eq, hrealize]; rcases idx with e | e
-    · exact hlo e.1 (Finset.mem_biUnion.mpr ⟨.inl e, hidx_I₀, by simp⟩)
-    · exact hhi e.1 (Finset.mem_biUnion.mpr ⟨.inr e, hidx_I₀, by simp⟩)
+    · exact hlo e.val (Finset.mem_biUnion.mpr ⟨.inl e, hidx_I₀, by simp⟩)
+    · exact hhi e.val (Finset.mem_biUnion.mpr ⟨.inr e, hidx_I₀, by simp⟩)
   have hcard_lt : #(↥E) < Order.succ #R₁ :=
     lt_of_le_of_lt (Cardinal.mk_subtype_le _) (Order.lt_succ #R₁)
   obtain ⟨x₂, hx₂_all⟩ := (isLambdaSaturated_iff_forall_isFinitelySatisfiableOver.mp hsat) hcard_lt
@@ -842,10 +842,10 @@ private structure DyadicPartialEmb (R₁ R₂ : Type) [Field R₁] [LinearOrder 
 private instance instPartialOrderDyadicPartialEmb {R₁ R₂ : Type} [Field R₁] [LinearOrder R₁]
     [Field R₂] [LinearOrder R₂] {A₁ : Set R₁} {A₂ : Set R₂} :
     PartialOrder (DyadicPartialEmb R₁ R₂ A₁ A₂) where
-  le p q := ∃ h : p.carrier ≤ q.carrier, ∀ x : p.carrier, q.hom ⟨x.1, h x.2⟩ = p.hom x
+  le p q := ∃ h : p.carrier ≤ q.carrier, ∀ x : p.carrier, q.hom ⟨x.val, h x.property⟩ = p.hom x
   le_refl p := ⟨le_rfl, fun _ ↦ rfl⟩
   le_trans p q r := fun ⟨hpq, hhom₁⟩ ⟨hqr, hhom₂⟩ ↦
-    ⟨hpq.trans hqr, fun x ↦ (hhom₂ ⟨x.1, hpq x.2⟩).trans (hhom₁ x)⟩
+    ⟨hpq.trans hqr, fun x ↦ (hhom₂ ⟨x.val, hpq x.property⟩).trans (hhom₁ x)⟩
   le_antisymm p q := by
     rintro ⟨hpq, hhom₁⟩ ⟨hqp, _⟩; have hcar : p.carrier = q.carrier := le_antisymm hpq hqp
     cases p; cases q; dsimp only at hcar hpq hhom₁; subst hcar; congr; ext x; exact (hhom₁ x).symm
@@ -886,7 +886,7 @@ theorem exists_orderedRingUnary_embedding_into_saturated {L_P : Language.{0, 0}}
         (Sum.inr predSym) ![(c : R₁)] →
       @Structure.RelMap ((Language.ring.sum Language.order).sum L_P) R₂ inst₂ 1
         (Sum.inr predSym) ![ι₀ c]) :
-    ∃ g : R₁ ↪[(Language.ring.sum Language.order).sum L_P] R₂, ∀ e : E₀, g e.1 = ι₀ e := by
+    ∃ g : R₁ ↪[(Language.ring.sum Language.order).sum L_P] R₂, ∀ e : E₀, g e.val = ι₀ e := by
   classical
   let A₁ := predSet L_P predSym R₁; let A₂ := predSet L_P predSym R₂
   let p₀ : DyadicPartialEmb R₁ R₂ A₁ A₂ := ⟨E₀, hrc₀, hE₀, ι₀, hι₀, hmem₀⟩
@@ -908,46 +908,48 @@ theorem exists_orderedRingUnary_embedding_into_saturated {L_P : Language.{0, 0}}
           zero_mem' := ⟨p_base, hp_base, p_base.carrier.zero_mem⟩
           neg_mem' := fun ⟨px, hpx, hx⟩ ↦ ⟨px, hpx, px.carrier.neg_mem hx⟩
           inv_mem' := fun _ ⟨px, hpx, hx⟩ ↦ ⟨px, hpx, px.carrier.inv_mem hx⟩ }
-      have hpick : ∀ x : E_sup, ∃ p ∈ c, x.1 ∈ p.carrier := fun x ↦ x.2
+      have hpick : ∀ x : E_sup, ∃ p ∈ c, x.val ∈ p.carrier := fun x ↦ x.property
       let hom_fun (x : E_sup) : R₂ :=
-        (Classical.choose (hpick x)).hom ⟨x.1, (Classical.choose_spec (hpick x)).2⟩
+        (Classical.choose (hpick x)).hom ⟨x.val, (Classical.choose_spec (hpick x)).2⟩
       have hhom_eq : ∀ (p : DyadicPartialEmb R₁ R₂ A₁ A₂) (hp : p ∈ c) (x : p.carrier),
-          hom_fun ⟨x.1, ⟨p, hp, x.2⟩⟩ = p.hom x := fun p hp x ↦ by
-        dsimp only [hom_fun]; set q := Classical.choose (hpick ⟨x.1, ⟨p, hp, x.2⟩⟩)
-        obtain ⟨hqc, hxq⟩ := Classical.choose_spec (hpick ⟨x.1, ⟨p, hp, x.2⟩⟩)
+          hom_fun ⟨x.val, ⟨p, hp, x.property⟩⟩ = p.hom x := fun p hp x ↦ by
+        dsimp only [hom_fun]; set q := Classical.choose (hpick ⟨x.val, ⟨p, hp, x.property⟩⟩)
+        obtain ⟨hqc, hxq⟩ := Classical.choose_spec (hpick ⟨x.val, ⟨p, hp, x.property⟩⟩)
         obtain ⟨r, _, hqr, hpr⟩ := hpair q hqc p hp
-        exact (hqr.2 ⟨x.1, hxq⟩).symm.trans (hpr.2 x)
+        exact (hqr.2 ⟨x.val, hxq⟩).symm.trans (hpr.2 x)
       let hom_sup : E_sup →+* R₂ :=
         { toFun := hom_fun, map_one' := (hhom_eq p_base hp_base 1).trans (map_one _),
           map_zero' := (hhom_eq p_base hp_base 0).trans (map_zero _),
           map_mul' := fun x y ↦ by
-            obtain ⟨r, hrc, hxr, hyr⟩ := hpair _ x.2.choose_spec.1 _ y.2.choose_spec.1
-            exact (hhom_eq r hrc ⟨x.1 * y.1, r.carrier.mul_mem (hxr.1 x.2.choose_spec.2)
-              (hyr.1 y.2.choose_spec.2)⟩).trans ((map_mul r.hom ⟨x.1, hxr.1 x.2.choose_spec.2⟩
-                ⟨y.1, hyr.1 y.2.choose_spec.2⟩).trans
+            obtain ⟨r, hrc, hxr, hyr⟩ := hpair _ x.property.choose_spec.1 _ y.property.choose_spec.1
+            exact (hhom_eq r hrc ⟨x.val * y.val, r.carrier.mul_mem (hxr.1 x.property.choose_spec.2)
+              (hyr.1 y.property.choose_spec.2)⟩).trans
+                  ((map_mul r.hom ⟨x.val, hxr.1 x.property.choose_spec.2⟩
+                ⟨y.val, hyr.1 y.property.choose_spec.2⟩).trans
                 (congrArg₂ (· * ·) (hhom_eq r hrc _).symm (hhom_eq r hrc _).symm))
           map_add' := fun x y ↦ by
-            obtain ⟨r, hrc, hxr, hyr⟩ := hpair _ x.2.choose_spec.1 _ y.2.choose_spec.1
-            exact (hhom_eq r hrc ⟨x.1 + y.1, r.carrier.add_mem (hxr.1 x.2.choose_spec.2)
-              (hyr.1 y.2.choose_spec.2)⟩).trans ((map_add r.hom ⟨x.1, hxr.1 x.2.choose_spec.2⟩
-                ⟨y.1, hyr.1 y.2.choose_spec.2⟩).trans
+            obtain ⟨r, hrc, hxr, hyr⟩ := hpair _ x.property.choose_spec.1 _ y.property.choose_spec.1
+            exact (hhom_eq r hrc ⟨x.val + y.val, r.carrier.add_mem (hxr.1 x.property.choose_spec.2)
+              (hyr.1 y.property.choose_spec.2)⟩).trans
+                  ((map_add r.hom ⟨x.val, hxr.1 x.property.choose_spec.2⟩
+                ⟨y.val, hyr.1 y.property.choose_spec.2⟩).trans
                 (congrArg₂ (· + ·) (hhom_eq r hrc _).symm (hhom_eq r hrc _).symm)) }
       have _ : IsStrictOrderedRing E_sup := E_sup.toSubring.toIsStrictOrderedRing
-      have hfin_mem : ∀ (d : ℕ) (g : ℕ → E_sup), ∃ r ∈ c, ∀ i ≤ d, (g i).1 ∈ r.carrier := by
+      have hfin_mem : ∀ (d : ℕ) (g : ℕ → E_sup), ∃ r ∈ c, ∀ i ≤ d, (g i).val ∈ r.carrier := by
         intro d g; induction d with
         | zero =>
-          obtain ⟨r, hrc, h0⟩ := (g 0).2; exact ⟨r, hrc, fun i hi ↦ (Nat.le_zero.mp hi) ▸ h0⟩
+          obtain ⟨r, hrc, h0⟩ := (g 0).property; exact ⟨r, hrc, fun i hi ↦ (Nat.le_zero.mp hi) ▸ h0⟩
         | succ d ih =>
-          obtain ⟨r₁, hr₁c, hr₁⟩ := ih; obtain ⟨r₂, hr₂c, hr₂⟩ := (g (d + 1)).2
+          obtain ⟨r₁, hr₁c, hr₁⟩ := ih; obtain ⟨r₂, hr₂c, hr₂⟩ := (g (d + 1)).property
           obtain ⟨r, hrc, h₁r, h₂r⟩ := hpair r₁ hr₁c r₂ hr₂c
           exact ⟨r, hrc, fun i hi ↦ (eq_or_lt_of_le hi).elim (fun h ↦ h ▸ h₂r.1 hr₂)
             (fun _ ↦ h₁r.1 (hr₁ i (by omega)))⟩
       have hrc_sup : IsRealClosed E_sup := by
         refine IsRealClosed.of_linearOrderedField (fun {x} hx ↦ ?_) (fun {f} hf_odd ↦ ?_)
-        · obtain ⟨p, hpc, hxp⟩ := x.2; have _ := p.isRealClosed
+        · obtain ⟨p, hpc, hxp⟩ := x.property; have _ := p.isRealClosed
           have _ : IsStrictOrderedRing p.carrier := p.carrier.toSubring.toIsStrictOrderedRing
-          obtain ⟨s, hs⟩ := IsSquare.of_nonneg (show (0 : p.carrier) ≤ ⟨x.1, hxp⟩ from hx)
-          exact ⟨⟨s.1, ⟨p, hpc, s.2⟩⟩, Subtype.ext (show x.1 = s.1 * s.1 from
+          obtain ⟨s, hs⟩ := IsSquare.of_nonneg (show (0 : p.carrier) ≤ ⟨x.val, hxp⟩ from hx)
+          exact ⟨⟨s.val, ⟨p, hpc, s.property⟩⟩, Subtype.ext (show x.val = s.val * s.val from
             congrArg Subtype.val hs)⟩
         · obtain ⟨r, hrc, hcoeffs⟩ := hfin_mem f.natDegree (fun i ↦ f.coeff i)
           have _ := r.isRealClosed
@@ -962,13 +964,13 @@ theorem exists_orderedRingUnary_embedding_into_saturated {L_P : Language.{0, 0}}
               · simp [hlt, hlt.trans (Nat.lt_succ_self n), hlt.ne']
               · simp
               · simp [not_lt.mpr hgt.le, not_lt.mpr (Nat.succ_le_of_lt hgt), hgt.ne]
-          let c_r (i : ℕ) : r.carrier := ⟨(f.coeff i).1, if hi : i ≤ f.natDegree then hcoeffs i hi
+          let c_r (i : ℕ) : r.carrier := ⟨(f.coeff i).val, if hi : i ≤ f.natDegree then hcoeffs i hi
             else (congrArg Subtype.val (show f.coeff i = 0 from
               Polynomial.coeff_eq_zero_of_natDegree_lt (by omega))) ▸ r.carrier.zero_mem⟩
           let f_r : r.carrier[X] :=
             ∑ i ∈ Finset.range (f.natDegree + 1), Polynomial.monomial i (c_r i)
           let ι_r : r.carrier →+* E_sup :=
-            { toFun := fun x ↦ ⟨x.1, ⟨r, hrc, x.2⟩⟩, map_one' := rfl, map_zero' := rfl,
+            { toFun := fun x ↦ ⟨x.val, ⟨r, hrc, x.property⟩⟩, map_one' := rfl, map_zero' := rfl,
               map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
           have hmap_fr : f_r.map ι_r = f := by
             ext i; rw [Polynomial.coeff_map, hsum_coeff]
@@ -987,13 +989,13 @@ theorem exists_orderedRingUnary_embedding_into_saturated {L_P : Language.{0, 0}}
         isDyadicClosedSubfield_iff.mpr fun _ ⟨p, hpc, hxp⟩ hx_pos ↦
           ⟨p, hpc, (isDyadicClosedSubfield_iff.mp p.dyadicClosed) hxp hx_pos⟩
       have hmono_sup : StrictMono hom_sup := fun x y hxy ↦ by
-        obtain ⟨r, hrc, hxr, hyr⟩ := hpair _ x.2.choose_spec.1 _ y.2.choose_spec.1
-        exact (hhom_eq r hrc ⟨x.1, hxr.1 x.2.choose_spec.2⟩).trans_lt
-          ((r.strictMono hxy).trans_eq (hhom_eq r hrc ⟨y.1, hyr.1 y.2.choose_spec.2⟩).symm)
+        obtain ⟨r, hrc, hxr, hyr⟩ := hpair _ x.property.choose_spec.1 _ y.property.choose_spec.1
+        exact (hhom_eq r hrc ⟨x.val, hxr.1 x.property.choose_spec.2⟩).trans_lt
+          ((r.strictMono hxy).trans_eq (hhom_eq r hrc ⟨y.val, hyr.1 y.property.choose_spec.2⟩).symm)
       have hmaps_sup : ∀ a : E_sup, (a : R₁) ∈ A₁ → hom_sup a ∈ A₂ := fun a ha ↦ by
-        obtain ⟨p, hpc, hap⟩ := a.2
-        have heq : hom_sup a = p.hom ⟨a.1, hap⟩ := hhom_eq p hpc ⟨a.1, hap⟩
-        exact heq ▸ p.maps_dyadic ⟨a.1, hap⟩ ha
+        obtain ⟨p, hpc, hap⟩ := a.property
+        have heq : hom_sup a = p.hom ⟨a.val, hap⟩ := hhom_eq p hpc ⟨a.val, hap⟩
+        exact heq ▸ p.maps_dyadic ⟨a.val, hap⟩ ha
       let ub : DyadicPartialEmb R₁ R₂ A₁ A₂ :=
         ⟨E_sup, hrc_sup, hdyad_sup, hom_sup, hmono_sup, hmaps_sup⟩
       have hub_le : ∀ p ∈ c, p ≤ ub := fun p hpc ↦
@@ -1075,7 +1077,7 @@ theorem dyadicRCFTheory_isModelComplete {L_P : Language.{0, 0}} {predSym : L_P.R
   have hι₀_mono : StrictMono ι₀ := fun u v huv ↦ by
     refine helem_mono ?_
     by_contra hge; push Not at hge
-    have h1 : (e_M_E₀ (e_M_E₀.symm v)).1 ≤ (e_M_E₀ (e_M_E₀.symm u)).1 := hf_mono.monotone hge
+    have h1 : (e_M_E₀ (e_M_E₀.symm v)).val ≤ (e_M_E₀ (e_M_E₀.symm u)).val := hf_mono.monotone hge
     rw [e_M_E₀.apply_symm_apply, e_M_E₀.apply_symm_apply] at h1
     exact not_le_of_gt huv h1
   have hmem₀ : ∀ c : E₀, (c : N) ∈ predSet L_P predSym N → ι₀ c ∈ predSet L_P predSym M_star := by
@@ -1091,7 +1093,7 @@ theorem dyadicRCFTheory_isModelComplete {L_P : Language.{0, 0}} {predSym : L_P.R
   have hgf : (g : N → M_star) ∘ (f : M → N) = (elem : M → M_star) := funext fun x ↦ by
     have h1 := hg_ext (e_M_E₀ x)
     have hsymm : e_M_E₀.symm (e_M_E₀ x) = x := e_M_E₀.symm_apply_apply x
-    have h2 : (e_M_E₀ x).1 = f x := hfg_eq x
+    have h2 : (e_M_E₀ x).val = f x := hfg_eq x
     rw [h2] at h1; simpa [ι₀, hsymm, helem_eq] using h1
   have hreal_S : Formula.Realize ψ (elem ∘ a) := by
     have h1 : BoundedFormula.Realize ψ (g ∘ f ∘ a) (g ∘ default) := hψ.realize_embedding g hreal_N
@@ -1131,11 +1133,11 @@ theorem dyadicRCFTheory_isComplete {L_P : Language.{0, 0}} {predSym : L_P.Relati
   let S_P_E₁ : L_P.Structure E₁ :=
     { funMap := fun {n} fn _ ↦ (hLP.isEmpty_functions n).elim fn
       RelMap := fun {n} r x ↦
-        match hLP.eq_predSym r with | ⟨hn, _⟩ => (x (hn ▸ 0)).1 ∈ predSet L_P predSym M₁ }
+        match hLP.eq_predSym r with | ⟨hn, _⟩ => (x (hn ▸ 0)).val ∈ predSet L_P predSym M₁ }
   let S_P_E₂ : L_P.Structure E₂ :=
     { funMap := fun {n} fn _ ↦ (hLP.isEmpty_functions n).elim fn
       RelMap := fun {n} r x ↦
-        match hLP.eq_predSym r with | ⟨hn, _⟩ => (x (hn ▸ 0)).1 ∈ predSet L_P predSym M₂ }
+        match hLP.eq_predSym r with | ⟨hn, _⟩ => (x (hn ▸ 0)).val ∈ predSet L_P predSym M₂ }
   let inst_E₁ := @Language.sumStructure oringLang L_P E₁
     (@Language.sumStructure Language.ring Language.order E₁ _ _) S_P_E₁
   let inst_E₂ := @Language.sumStructure oringLang L_P E₂
@@ -1351,16 +1353,12 @@ private lemma primrec_sumInlFormulaCode (L_P : Language.{0, 0}) [ComputableLangu
     (hstep.comp Primrec.snd).to₂ fun _ c ↦ ?_).comp (Primrec.const PUnit.unit) Primrec.id
   conv_rhs => rw [sumInlFormulaCode]
   simp only [List.length_map, List.length_range, Option.some.injEq]
-  rcases h : c.unpair.1 with _ | _ | _ | _ | _ | _
-  · simp
-  · simp
-  · simp
+  rcases h : c.unpair.1 with _ | _ | _ | _ | _ | _ <;> try solve | simp
   · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, Nat.reduceEqDiff, ↓reduceIte]
     by_cases hlt1 : c.unpair.2.unpair.1 < c <;> by_cases hlt2 : c.unpair.2.unpair.2 < c <;>
       simp [hlt1, hlt2, List.getD_eq_getElem?_getD]
   · simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, Nat.reduceEqDiff, ↓reduceIte]
     by_cases hlt : c.unpair.2 < c <;> simp [hlt, List.getD_eq_getElem?_getD]
-  · simp
 
 private lemma sumInlTermCode_encodeTerm (L_P : Language.{0, 0}) [ComputableLanguage L_P] {k : ℕ}
     (t : oringLang.Term (Empty ⊕ Fin k)) : sumInlTermCode L_P (encodeTerm t) =

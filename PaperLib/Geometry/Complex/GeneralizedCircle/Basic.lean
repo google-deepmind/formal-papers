@@ -36,6 +36,11 @@ for generalized circles (Euclidean circles and straight lines) in the complex pl
   `Complex.genCircle_translate_discriminant`, `Complex.genCircleQuad_add`,
   `Complex.image_sub_genCircle`, `Complex.IsGeneralizedCircle.image_sub`.
 - `Complex.IsGeneralizedCircle.finite_inter`.
+
+## References
+
+* Charlene Kalle, Fanni M. Sélley, Jörg M. Thuswaldner, *A finiteness condition for complex
+  continued fraction algorithms*, arXiv:2406.18689 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

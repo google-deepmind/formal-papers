@@ -40,6 +40,12 @@ difference operator, and algebraic bridge lemmas connecting to
   Hausdorff–Bernstein–Widder Laplace representation.
 - `NumericalAnalysis.CaputoL1.caputoL1Diff_eq_history`, `LinearMap.map_caputoL1Diff`,
   `ContinuousLinearMap.map_caputoL1Diff`: operator commutation and history decomposition.
+
+## References
+
+* Wenyuan Li, Anatoly Alikhanov, Yalchin Efendiev, Wing Tat Leung, *Partially Explicit Time
+  Discretization for Nonlinear Time Fractional Diffusion Equations*, arXiv:2110.13248 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

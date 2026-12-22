@@ -3,24 +3,28 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Topology.Instances.Matrix
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Pi
+import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # One-Dimensional Saint-Venant Shallow Water Equations
 
 Analytical, algebraic, and differential infrastructure for the one-dimensional Saint-Venant
 shallow-water balance laws over variable bottom topography $Z$ with Manning bed friction on
-canonical carriers (`Fin 2 → ℝ` for states, `ℝ → ℝ` for spatial profiles, and `ℝ → ℝ → ℝ` for
-time-space fields): conservative, primitive, and equilibrium state transformations, physical flux
-and topographic/Manning source terms, exact Fréchet derivatives of the flux and state maps,
-similarity between conservative and primitive quasilinear Jacobians, explicit hyperbolic
-eigendecomposition, Froude regime characterizations, pointwise chain-rule equivalences among
-conservative, primitive, and equilibrium PDE forms, smooth moving-water and lake-at-rest
-equilibria, the frictionless cubic depth-energy relation, and concrete subcritical, supercritical,
-equilibrium, and dry-bed degeneracy witnesses.
+canonical carriers (`Fin 2 → ℝ` for states, `ℝ → ℝ` for spatial profiles, and
+`ℝ → ℝ → ℝ` for time-space fields): conservative, primitive, and equilibrium state
+transformations, physical flux and topographic/Manning source terms, exact Fréchet derivatives
+of the flux and state maps, similarity between conservative and primitive quasilinear Jacobians,
+explicit hyperbolic eigendecomposition, Froude regime characterizations, pointwise chain-rule
+equivalences among conservative, primitive, and equilibrium PDE forms, smooth moving-water and
+lake-at-rest equilibria, and the frictionless cubic depth-energy relation.
 
 ## Main declarations
 
@@ -30,27 +34,31 @@ equilibrium, and dry-bed degeneracy witnesses.
   `swManningSource`, `swManningSource_zero_friction`, `swManningSource_prim`,
   `equilibriumTotalHead`, `equilibriumVars`.
 * Hyperbolicity & Froude regimes: `waveSpeed`, `waveSpeed_pos`, `waveSpeed_sq`, `swEigenvalues`,
-  `swFluxJacobian`, `hasFDerivAt_swFlux`, `swPrimJacobian`, `primToConsJacobian`,
+  `swFluxJacobian`, `det_swFluxJacobian`, `trace_swFluxJacobian`, `hasDerivAt_swFluxJacobian`,
+  `hasFDerivAt_swFlux`, `swPrimJacobian`, `primToConsJacobian`,
   `consToPrimJacobian`, `hasFDerivAt_primToCons`, `hasFDerivAt_consToPrim`,
   `swFluxJacobian_mul_primToConsJacobian`, `swFluxJacobian_eq_conj`, `swPrimJacobian_eq_conj`,
   `swEigenvectors`, `swEigenvectorsInv`, `swEigenvectors_mul_inv`, `swEigenvectorsInv_mul`,
   `swPrimJacobian_mulVec_swEigenvectors`, `swPrimJacobian_eq_diagonalization`,
   `swFluxJacobian_eq_diagonalization`, `linearIndependent_swEigenvectors`, `froudeNumber`,
   `froudeNumber_lt_one_iff`, `one_lt_froudeNumber_iff`, `froudeNumber_eq_one_iff`.
-* PDE equivalences, equilibria & witnesses: `mass_continuity_eq_prim`,
+* PDE equivalences & equilibria: `mass_continuity_eq_prim`,
   `momentum_flux_div_decomp`, `momentum_balance_eq_equilibrium`,
   `momentum_balance_eq_prim`, `steady_source_decomp`,
   `steady_momentum_balance_of_equilibrium`, `steady_manning_balance_of_equilibrium`,
   `steady_momentum_balance_iff_equilibrium`, `equilibriumVars_still_water`,
-  `cubic_depth_energy_iff`, `subcritical_hyperbolic_witness`,
-  `supercritical_hyperbolic_witness`, `lake_at_rest_cos_witness`,
-  `moving_water_exp_witness`, `dry_bed_degeneracy_witness`,
-  `not_steady_balance_sloping_flat_depth`.
+  `cubic_depth_energy_iff`, `not_steady_balance_sloping_flat_depth`.
+
+## References
+
+* Remi Abgrall, Yongle Liu, *A New Approach for Designing Well-Balanced Schemes for the Shallow
+  Water Equations: A Combination of Conservative and Primitive Formulations*, arXiv:2304.07809
+  (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 noncomputable section
-namespace PDE.ShallowWater
+namespace PaperLib.PDE.ShallowWater
 open Matrix
 
 /-! ### 1. Conservative and primitive states, accessors, and transformations -/
@@ -58,27 +66,27 @@ open Matrix
 section States
 
 /-- Water depth $h = W_0$ of a shallow-water state $W \in \mathbb{R}^2$. -/
-def depth (W : Fin 2 → ℝ) : ℝ := W 0
+@[expose] def depth (W : Fin 2 → ℝ) : ℝ := W 0
 
 /-- Discharge $q = U_1$ of a conservative shallow-water state $U = (h, q) \in \mathbb{R}^2$. -/
-def discharge (U : Fin 2 → ℝ) : ℝ := U 1
+@[expose] def discharge (U : Fin 2 → ℝ) : ℝ := U 1
 
 /-- Fluid velocity $u = V_1$ of a primitive shallow-water state $V = (h, u) \in \mathbb{R}^2$. -/
-def velocity (V : Fin 2 → ℝ) : ℝ := V 1
+@[expose] def velocity (V : Fin 2 → ℝ) : ℝ := V 1
 
 /-- Fluid velocity $u = U_1 / U_0$ extracted from a conservative state $U = (h, q)$. -/
-def consVelocity (U : Fin 2 → ℝ) : ℝ := U 1 / U 0
+@[expose] def consVelocity (U : Fin 2 → ℝ) : ℝ := U 1 / U 0
 
 /-- Free-surface elevation $w = W_0 + Z$ above bottom elevation $Z \in \mathbb{R}$. -/
-def surfaceElevation (Z : ℝ) (W : Fin 2 → ℝ) : ℝ := W 0 + Z
+@[expose] def surfaceElevation (Z : ℝ) (W : Fin 2 → ℝ) : ℝ := W 0 + Z
 
 /-- Transformation $\Phi(h, u) = (h, h u)$ from primitive to conservative variables on
 $\mathbb{R}^2$. -/
-def primToCons (V : Fin 2 → ℝ) : Fin 2 → ℝ := ![V 0, V 0 * V 1]
+@[expose] def primToCons (V : Fin 2 → ℝ) : Fin 2 → ℝ := ![V 0, V 0 * V 1]
 
 /-- Transformation $\Psi(h, q) = (h, q / h)$ from conservative to primitive variables on
 $\mathbb{R}^2$. -/
-def consToPrim (U : Fin 2 → ℝ) : Fin 2 → ℝ := ![U 0, U 1 / U 0]
+@[expose] def consToPrim (U : Fin 2 → ℝ) : Fin 2 → ℝ := ![U 0, U 1 / U 0]
 
 section
 variable (Z : ℝ) (W U V : Fin 2 → ℝ)
@@ -143,24 +151,24 @@ section FluxAndSources
 
 /-- Conservative 1D shallow-water physical flux
 $F_g(h, q) = \bigl(q, q^2 / h + \frac{g}{2} h^2\bigr)$. -/
-def swFlux (g : ℝ) (U : Fin 2 → ℝ) : Fin 2 → ℝ :=
+@[expose] def swFlux (g : ℝ) (U : Fin 2 → ℝ) : Fin 2 → ℝ :=
   ![U 1, U 1 ^ 2 / U 0 + g / 2 * U 0 ^ 2]
 
 /-- Topographic bed-slope source vector $(0, -g h Z_x)$ in conservative variables. -/
-def swTopographySource (g Zx : ℝ) (h : ℝ) : Fin 2 → ℝ :=
+@[expose] def swTopographySource (g Zx : ℝ) (h : ℝ) : Fin 2 → ℝ :=
   ![0, -g * h * Zx]
 
 /-- Scalar Manning bed-friction momentum source $-(g n^2 / h^{7/3}) |q| q$. -/
-def swManningSource (g n q h : ℝ) : ℝ :=
+@[expose] def swManningSource (g n q h : ℝ) : ℝ :=
   -(g * n ^ 2 / h ^ ((7 : ℝ) / 3)) * |q| * q
 
 /-- Equilibrium total head $E = \frac{1}{2} u^2 + g(h + Z) + Q$ of a primitive state $V = (h, u)$
 over bottom elevation $Z$ with friction head potential $Q$. -/
-def equilibriumTotalHead (g Z Q : ℝ) (V : Fin 2 → ℝ) : ℝ :=
+@[expose] def equilibriumTotalHead (g Z Q : ℝ) (V : Fin 2 → ℝ) : ℝ :=
   V 1 ^ 2 / 2 + g * (V 0 + Z) + Q
 
 /-- Equilibrium variable vector $(q, E) = (h u, E_{g, Z, Q}(V))$ of a primitive state $V$. -/
-def equilibriumVars (g Z Q : ℝ) (V : Fin 2 → ℝ) : Fin 2 → ℝ :=
+@[expose] def equilibriumVars (g Z Q : ℝ) (V : Fin 2 → ℝ) : Fin 2 → ℝ :=
   ![V 0 * V 1, equilibriumTotalHead g Z Q V]
 
 section
@@ -252,44 +260,44 @@ end FluxAndSources
 section Hyperbolicity
 
 /-- Gravity wave speed (shallow-water celerity) $c(g, h) = \sqrt{g h}$. -/
-def waveSpeed (g h : ℝ) : ℝ := Real.sqrt (g * h)
+@[expose] def waveSpeed (g h : ℝ) : ℝ := Real.sqrt (g * h)
 
 /-- Characteristic shallow-water speeds $(u - \sqrt{g h}, u + \sqrt{g h})$ at $V = (h, u)$. -/
-def swEigenvalues (g : ℝ) (V : Fin 2 → ℝ) : Fin 2 → ℝ :=
+@[expose] def swEigenvalues (g : ℝ) (V : Fin 2 → ℝ) : Fin 2 → ℝ :=
   ![V 1 - waveSpeed g (V 0), V 1 + waveSpeed g (V 0)]
 
 /-- Conservative shallow-water flux Jacobian $A_g(V) = \begin{pmatrix} 0 & 1 \\ g h - u^2 & 2 u
 \end{pmatrix}$ expressed in terms of the primitive state $V = (h, u)$. -/
-def swFluxJacobian (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def swFluxJacobian (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![0, 1], ![g * V 0 - V 1 ^ 2, 2 * V 1]]
 
 /-- Quasilinear primitive shallow-water Jacobian $J_g(V) = \begin{pmatrix} u & h \\ g & u
 \end{pmatrix}$ at $V = (h, u)$. -/
-def swPrimJacobian (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def swPrimJacobian (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![V 1, V 0], ![g, V 1]]
 
 /-- Jacobian matrix $P(V) = d\Phi(V) = \begin{pmatrix} 1 & 0 \\ u & h \end{pmatrix}$ of
 `primToCons` at $V = (h, u)$. -/
-def primToConsJacobian (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def primToConsJacobian (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![1, 0], ![V 1, V 0]]
 
 /-- Inverse Jacobian matrix $P^{-1}(V) = \begin{pmatrix} 1 & 0 \\ -u / h & 1 / h \end{pmatrix}$
 associated with `consToPrim` at $V = (h, u)$. -/
-def consToPrimJacobian (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def consToPrimJacobian (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![1, 0], ![-V 1 / V 0, 1 / V 0]]
 
 /-- Right eigenvector matrix $\Upsilon_g(V) = \begin{pmatrix} -\sqrt{h / g} & \sqrt{h / g} \\
 1 & 1 \end{pmatrix}$ of `swPrimJacobian g V`. -/
-def swEigenvectors (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def swEigenvectors (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![-Real.sqrt (V 0 / g), Real.sqrt (V 0 / g)], ![1, 1]]
 
 /-- Explicit inverse $\Upsilon_g^{-1}(V) = \begin{pmatrix} -\frac{1}{2}\sqrt{g / h} & \frac{1}{2} \\
 \frac{1}{2}\sqrt{g / h} & \frac{1}{2} \end{pmatrix}$ of `swEigenvectors g V`. -/
-def swEigenvectorsInv (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def swEigenvectorsInv (g : ℝ) (V : Fin 2 → ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![-Real.sqrt (g / V 0) / 2, 1 / 2], ![Real.sqrt (g / V 0) / 2, 1 / 2]]
 
 /-- Dimensionless Froude number $\mathrm{Fr}_g(V) = |u| / \sqrt{g h}$ of $V = (h, u)$. -/
-def froudeNumber (g : ℝ) (V : Fin 2 → ℝ) : ℝ := |V 1| / waveSpeed g (V 0)
+@[expose] def froudeNumber (g : ℝ) (V : Fin 2 → ℝ) : ℝ := |V 1| / waveSpeed g (V 0)
 
 section
 variable (g h : ℝ) (V : Fin 2 → ℝ)
@@ -408,13 +416,15 @@ theorem swEigenvalues_strict_lt {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 < g) (hh :
 private abbrev proj2 (i : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ :=
   ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) i
 
-private lemma hasFDerivAt_eq_of_apply {f : (Fin 2 → ℝ) → ℝ} {f' g' : (Fin 2 → ℝ) →L[ℝ] ℝ}
-    {W : Fin 2 → ℝ} (hf : HasFDerivAt f f' W) (h : ∀ v, f' v = g' v) :
+private lemma hasFDerivAt_eq_of_apply {f : (Fin 2 → ℝ) → ℝ}
+    {f' g' : (Fin 2 → ℝ) →L[ℝ] ℝ} {W : Fin 2 → ℝ}
+    (hf : HasFDerivAt f f' W) (h : ∀ v, f' v = g' v) :
     HasFDerivAt f g' W :=
   (ContinuousLinearMap.ext h) ▸ hf
 
-private lemma hasFDerivAt_pi2 {f : (Fin 2 → ℝ) → Fin 2 → ℝ} {M : Matrix (Fin 2) (Fin 2) ℝ}
-    {W : Fin 2 → ℝ} {f0' f1' : (Fin 2 → ℝ) →L[ℝ] ℝ}
+private lemma hasFDerivAt_pi2 {f : (Fin 2 → ℝ) → Fin 2 → ℝ}
+    {M : Matrix (Fin 2) (Fin 2) ℝ} {W : Fin 2 → ℝ}
+    {f0' f1' : (Fin 2 → ℝ) →L[ℝ] ℝ}
     (h0 : HasFDerivAt (fun w ↦ f w 0) f0' W) (h1 : HasFDerivAt (fun w ↦ f w 1) f1' W)
     (heq0 : ∀ v, f0' v = M 0 0 * v 0 + M 0 1 * v 1)
     (heq1 : ∀ v, f1' v = M 1 0 * v 0 + M 1 1 * v 1) :
@@ -431,13 +441,16 @@ private lemma hasFDerivAt_pi2 {f : (Fin 2 → ℝ) → Fin 2 → ℝ} {M : Matri
       (Matrix.toLin' M).toContinuousLinearMap := by ext v i; rfl
   rwa [hlin] at hpi
 
-private lemma hasFDerivAt_div_zero {f : (Fin 2 → ℝ) → ℝ} {f' : (Fin 2 → ℝ) →L[ℝ] ℝ}
-    {U : Fin 2 → ℝ} (hf : HasFDerivAt f f' U) (hU : U 0 ≠ 0) :
+private lemma hasFDerivAt_div_zero {f : (Fin 2 → ℝ) → ℝ}
+    {f' : (Fin 2 → ℝ) →L[ℝ] ℝ} {U : Fin 2 → ℝ}
+    (hf : HasFDerivAt f f' U) (hU : U 0 ≠ 0) :
     HasFDerivAt (fun w ↦ f w / w 0) ((U 0)⁻¹ • f' + (-(f U / (U 0) ^ 2)) • proj2 0) U := by
-  have hinv : HasFDerivAt (fun w : Fin 2 → ℝ ↦ (w 0)⁻¹) ((-(U 0 ^ 2)⁻¹) • proj2 0) U :=
+  have hinv : HasFDerivAt (fun w : Fin 2 → ℝ ↦ (w 0)⁻¹)
+      ((-(U 0 ^ 2)⁻¹) • proj2 0) U :=
     hasFDerivAt_eq_of_apply ((hasFDerivAt_inv hU).comp U ((proj2 0).hasFDerivAt (x := U)))
       fun v ↦ by simp [proj2]; ring
-  rw [show (fun w ↦ f w / w 0) = fun w ↦ f w * (w 0)⁻¹ from funext fun _ ↦ div_eq_mul_inv _ _]
+  rw [show (fun w ↦ f w / w 0) = fun w ↦ f w * (w 0)⁻¹ from
+    funext fun _ ↦ div_eq_mul_inv _ _]
   exact hasFDerivAt_eq_of_apply (hf.mul hinv) fun v ↦ by simp [proj2, smul_eq_mul]; ring
 
 /-- Exact Fréchet derivative of the conservative shallow-water flux $F_g$ at any state $U$ with
@@ -582,7 +595,8 @@ theorem swPrimJacobian_mulVec_swEigenvectors {g : ℝ} {V : Fin 2 → ℝ}
 
 /-- Matrix eigenrelation $J_g(V) \Upsilon_g(V) = \Upsilon_g(V)\, \mathrm{diag}(\lambda(g, V))$
 whenever $g > 0$ and $V_0 > 0$. -/
-theorem swPrimJacobian_mul_swEigenvectors {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 < g) (hh : 0 < V 0) :
+theorem swPrimJacobian_mul_swEigenvectors {g : ℝ} {V : Fin 2 → ℝ}
+    (hg : 0 < g) (hh : 0 < V 0) :
     swPrimJacobian g V * swEigenvectors g V =
       swEigenvectors g V * Matrix.diagonal (swEigenvalues g V) := by
   ext i k
@@ -591,7 +605,8 @@ theorem swPrimJacobian_mul_swEigenvectors {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 
 
 /-- Exact diagonalization $J_g(V) = \Upsilon_g(V)\, \mathrm{diag}(\lambda(g, V))\,
 \Upsilon_g^{-1}(V)$ of the primitive shallow-water Jacobian for $g > 0$ and $V_0 > 0$. -/
-theorem swPrimJacobian_eq_diagonalization {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 < g) (hh : 0 < V 0) :
+theorem swPrimJacobian_eq_diagonalization {g : ℝ} {V : Fin 2 → ℝ}
+    (hg : 0 < g) (hh : 0 < V 0) :
     swPrimJacobian g V =
       swEigenvectors g V * Matrix.diagonal (swEigenvalues g V) * swEigenvectorsInv g V := by
   rw [← swPrimJacobian_mul_swEigenvectors hg hh, Matrix.mul_assoc, swEigenvectors_mul_inv hg hh,
@@ -599,7 +614,8 @@ theorem swPrimJacobian_eq_diagonalization {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 
 
 /-- Exact diagonalization of the conservative shallow-water flux Jacobian $A_g(V)$ via
 $P(V) \Upsilon_g(V)$ for $g > 0$ and $V_0 > 0$. -/
-theorem swFluxJacobian_eq_diagonalization {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 < g) (hh : 0 < V 0) :
+theorem swFluxJacobian_eq_diagonalization {g : ℝ} {V : Fin 2 → ℝ}
+    (hg : 0 < g) (hh : 0 < V 0) :
     swFluxJacobian g V =
       (primToConsJacobian V * swEigenvectors g V) * Matrix.diagonal (swEigenvalues g V) *
         (swEigenvectorsInv g V * consToPrimJacobian V) := by
@@ -626,7 +642,8 @@ theorem froudeNumber_lt_one_iff {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 < g) (hh :
     froudeNumber g V < 1 ↔ swEigenvalues g V 0 < 0 ∧ 0 < swEigenvalues g V 1 := by
   have hc := waveSpeed_pos hg hh
   rw [froudeNumber_def, div_lt_one hc, abs_lt, swEigenvalues_zero, swEigenvalues_one]
-  exact ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩, fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩
+  exact ⟨fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩,
+    fun ⟨h1, h2⟩ ↦ ⟨by linarith, by linarith⟩⟩
 
 /-- Supercritical Froude regime characterization: for $g > 0$ and $V_0 > 0$,
 $1 < \mathrm{Fr}_g(V)$ iff both eigenvalues have the same strict sign. -/
@@ -658,6 +675,56 @@ theorem froudeNumber_eq_one_iff {g : ℝ} {V : Fin 2 → ℝ} (hg : 0 < g) (hh :
   · rintro (h0 | h1)
     · exact Or.inl (by linarith)
     · exact Or.inr (by linarith)
+
+private lemma hasDerivAt_matrix_of_entries {m n : Type*} [Finite m] [Finite n]
+    {A : ℝ → Matrix m n ℝ} {A' : Matrix m n ℝ} {μ₀ : ℝ}
+    (h : ∀ i j, HasDerivAt (fun μ ↦ A μ i j) (A' i j) μ₀) :
+    HasDerivAt A A' μ₀ := by
+  open scoped Matrix.Norms.Operator in
+  cases nonempty_fintype m
+  cases nonempty_fintype n
+  let ofCLM : (m → n → ℝ) →L[ℝ] Matrix m n ℝ :=
+    { toFun := Matrix.of
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl
+      cont := continuous_id }
+  have hpi : HasDerivAt (fun μ i j ↦ A μ i j) (fun i j ↦ A' i j) μ₀ :=
+    hasDerivAt_pi.mpr fun i ↦ hasDerivAt_pi.mpr fun j ↦ h i j
+  exact ofCLM.hasFDerivAt.comp_hasDerivAt μ₀ hpi
+
+/-- Determinant of `swFluxJacobian g ![h, u]`:
+`(swFluxJacobian g ![h, u]).det = u ^ 2 - g * h`. -/
+theorem det_swFluxJacobian (g h u : ℝ) :
+    (swFluxJacobian g ![h, u]).det = u ^ 2 - g * h := by
+  rw [Matrix.det_fin_two]
+  simp only [swFluxJacobian_zero_zero, swFluxJacobian_one_one, swFluxJacobian_zero_one,
+    swFluxJacobian_one_zero, Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
+
+/-- Trace of `swFluxJacobian g ![h, u]`:
+`(swFluxJacobian g ![h, u]).trace = 2 * u`. -/
+theorem trace_swFluxJacobian (g h u : ℝ) :
+    (swFluxJacobian g ![h, u]).trace = 2 * u := by
+  rw [Matrix.trace_fin_two]
+  simp only [swFluxJacobian_zero_zero, swFluxJacobian_one_one, Matrix.cons_val_one,
+    Matrix.cons_val_zero, zero_add]
+
+/-- Derivative of `s ↦ swFluxJacobian g ![h s, u s]` along differentiable
+scalar curves `h, u : ℝ → ℝ`. -/
+theorem hasDerivAt_swFluxJacobian (g : ℝ) {h u : ℝ → ℝ} {h' u' t : ℝ}
+    (hh : HasDerivAt h h' t) (hu : HasDerivAt u u' t) :
+    HasDerivAt (fun s ↦ swFluxJacobian g ![h s, u s])
+      (Matrix.of ![![0, 0], ![g * h' - 2 * u t * u', 2 * u']]) t := by
+  refine hasDerivAt_matrix_of_entries fun i j ↦ ?_
+  fin_cases i <;> fin_cases j
+  · simpa [swFluxJacobian_def] using hasDerivAt_const t (0 : ℝ)
+  · simpa [swFluxJacobian_def] using hasDerivAt_const t (1 : ℝ)
+  · have hsq : HasDerivAt (fun s ↦ u s ^ 2) (2 * u t * u') t := by
+      have hp := hu.pow 2
+      refine hp.congr_deriv ?_
+      simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+    simpa [swFluxJacobian_def] using (hh.const_mul g).fun_sub hsq
+  · simpa [swFluxJacobian_def] using hu.const_mul 2
 
 end Hyperbolicity
 
@@ -715,7 +782,8 @@ theorem momentum_flux_div_decomp {h u : ℝ → ℝ → ℝ} (g : ℝ) {t x : �
 $\partial_t h + \partial_x(h u) = 0$ holds at $(t, x)$, and
 $Q'(x) = (g n^2 / h^{10/3}) |h u|(h u)$, the conservative momentum residual equals
 $h \bigl(\partial_t u + \partial_x(\frac{1}{2} u^2 + g(h + Z) + Q)\bigr)$. -/
-theorem momentum_balance_eq_equilibrium {h u : ℝ → ℝ → ℝ} {Z Q : ℝ → ℝ} {g n t x : ℝ}
+theorem momentum_balance_eq_equilibrium
+    {h u : ℝ → ℝ → ℝ} {Z Q : ℝ → ℝ} {g n t x : ℝ}
     (hh_pos : 0 < h t x)
     (hh_t : DifferentiableAt ℝ (fun s ↦ h s x) t)
     (hu_t : DifferentiableAt ℝ (fun s ↦ u s x) t)
@@ -864,7 +932,7 @@ section Witnesses
 /-- Active subcritical hyperbolic witness: at $g = 9.812$ and $V = (2, 1)$, the flow is strictly
 subcritical ($\mathrm{Fr} < 1$, $\lambda_0 < 0 < \lambda_1$), `swEigenvectors` is linearly
 independent, and `swPrimJacobian` diagonalizes explicitly. -/
-theorem subcritical_hyperbolic_witness :
+private theorem subcritical_hyperbolic_witness :
     let g : ℝ := 9.812
     let V : Fin 2 → ℝ := ![2, 1]
     froudeNumber g V < 1 ∧
@@ -887,7 +955,7 @@ theorem subcritical_hyperbolic_witness :
 /-- Active supercritical hyperbolic witness: at $g = 9.812$ and $V = (2, 12)$, the flow is strictly
 supercritical ($1 < \mathrm{Fr}$, $0 < \lambda_0 < \lambda_1$), `swEigenvectors` is linearly
 independent, and `swPrimJacobian` diagonalizes explicitly. -/
-theorem supercritical_hyperbolic_witness :
+private theorem supercritical_hyperbolic_witness :
     let g : ℝ := 9.812
     let V : Fin 2 → ℝ := ![2, 12]
     1 < froudeNumber g V ∧
@@ -913,7 +981,7 @@ theorem supercritical_hyperbolic_witness :
 /-- Active lake-at-rest equilibrium witness over variable bathymetry $Z(x) = \cos x$ with
 $h(x) = 4 - \cos x > 0$ and $u(x) = 0$: equilibrium variables equal $(0, 4 g)$ and the conservative
 Manning steady balance holds for all $g, n, x \in \mathbb{R}$. -/
-theorem lake_at_rest_cos_witness (g n x : ℝ) :
+private theorem lake_at_rest_cos_witness (g n x : ℝ) :
     let h := fun y : ℝ ↦ 4 - Real.cos y
     let u := fun _ : ℝ ↦ (0 : ℝ)
     let Z := Real.cos
@@ -943,7 +1011,7 @@ theorem lake_at_rest_cos_witness (g n x : ℝ) :
 
 /-- Active smooth moving-water equilibrium witness ($g = 1, n = 0$) over non-flat bathymetry
 $Z(x) = 30 - e^{-2 x} - \frac{1}{2} e^{4 x}$ with $h(x) = e^{-2 x}$ and $u(x) = e^{2 x}$. -/
-theorem moving_water_exp_witness (x : ℝ) :
+private theorem moving_water_exp_witness (x : ℝ) :
     let h := fun y : ℝ ↦ Real.exp (-2 * y)
     let u := fun y : ℝ ↦ Real.exp (2 * y)
     let Z := fun y : ℝ ↦ 30 - Real.exp (-2 * y) - 1 / 2 * Real.exp (4 * y)
@@ -983,7 +1051,7 @@ theorem moving_water_exp_witness (x : ℝ) :
 /-- Negative dry-bed degeneracy witness at $V_{\mathrm{dry}} = (0, 1)$: wave speed vanishes,
 characteristic speeds coalesce, the columns of `swEigenvectors` are linearly dependent, and
 `consToPrim (primToCons ![0, 1]) ≠ ![0, 1]`. -/
-theorem dry_bed_degeneracy_witness (g : ℝ) :
+private theorem dry_bed_degeneracy_witness (g : ℝ) :
     let V : Fin 2 → ℝ := ![0, 1]
     waveSpeed g (V 0) = 0 ∧
       swEigenvalues g V 0 = swEigenvalues g V 1 ∧
@@ -992,8 +1060,9 @@ theorem dry_bed_degeneracy_witness (g : ℝ) :
   refine ⟨by simp, by simp, ?_, ?_⟩
   · intro hli
     rw [Fintype.linearIndependent_iff] at hli
-    have hzero : ∑ k : Fin 2, (![1, -1] : Fin 2 → ℝ) k • (fun i ↦ swEigenvectors g ![0, 1] i k) =
-        0 := by ext i; fin_cases i <;> simp [Fin.sum_univ_two]
+    have hzero :
+        ∑ k : Fin 2, (![1, -1] : Fin 2 → ℝ) k • (fun i ↦ swEigenvectors g ![0, 1] i k) =
+          0 := by ext i; fin_cases i <;> simp [Fin.sum_univ_two]
     have h0 := hli ![1, -1] hzero 0
     norm_num at h0
   · intro heq
@@ -1011,4 +1080,4 @@ theorem not_steady_balance_sloping_flat_depth {g : ℝ} (hg : g ≠ 0) (x : ℝ)
 
 end Witnesses
 
-end PDE.ShallowWater
+end PaperLib.PDE.ShallowWater

@@ -27,6 +27,11 @@ curves $\gamma : \mathbb{R} \to V$ in a two-dimensional real normed space $(V, \
   `Affine.isEquiaffineArcLengthOn_and_curvature_eq_sq_iff`,
   `Affine.isEquiaffineArcLengthOn_and_curvature_eq_neg_sq_iff`, `Affine.planarParabola`,
   `Affine.planarUnitCircle`, `Affine.planarUnitHyperbola`, `Affine.planarExpHyperbola`.
+
+## References
+
+* Muhittin Evren Aydın, Nursemin Çavdar, Mahmut Ergüt, *Constant curvature curves in dual affine
+  and dual Lorentz-Minkowski planes*, arXiv:2512.01593 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

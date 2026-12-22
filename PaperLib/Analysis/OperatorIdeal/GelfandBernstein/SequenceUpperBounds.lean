@@ -23,7 +23,7 @@ import PaperLib.Analysis.OperatorIdeal.GelfandBernstein.RademacherSection
 # Upper Bounds for Finite-Dimensional Banach Sequence-Space Gelfand Numbers
 
 This module proves all upper bounds in the Vybíral (2008) / Gluskin (1983) / Kashin (1977)
-characterization of Gelfand numbers `c_m(id : ℓ_p^N(𝕜) → ℓ_q^N(𝕜))` in the Banach range
+characterization of Gelfand numbers `c_m(id: ℓ_p^N(𝕜) → ℓ_q^N(𝕜))` in the Banach range
 `1 < p ≤ 2` over an arbitrary `RCLike 𝕜` field (`ℝ` or `ℂ`), completely under standard Lean
 axioms:
 
@@ -44,8 +44,8 @@ axioms:
 * `PaperLib.NormedSpace.lpFin_upper_ge_two`: sharp upper bound for `1 < p ≤ 2 ≤ q ≤ ∞`.
 
 *:
-  * `\label{thm:oi-gb-upper-lt-two}`: `lpFin_upper_lt_two`.
-  * `\label{thm:oi-gb-upper-ge-two}`: `lpFin_upper_ge_two`.
+  * `lpFin_upper_lt_two`.
+  * `lpFin_upper_ge_two`.
 
 ## References
 
@@ -136,6 +136,7 @@ private lemma lpFin_norm_le_of_le {𝕜 : Type u} [RCLike 𝕜] {N : ℕ} {p q :
     have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
     have hpq_r : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq_top hpq
     rw [lpFin_norm_eq_sum_rpow hq_pos, lpFin_norm_eq_sum_rpow hp_pos]
+    simp only [lp.coe_mk]
     set S := (∑ i : Fin N, ‖x i‖ ^ p.toReal) ^ (1 / p.toReal)
     by_cases hS : S = 0
     · have hsum0 : ∑ i : Fin N, ‖x i‖ ^ p.toReal = 0 := by
@@ -193,7 +194,7 @@ private lemma lpFin_norm_ofReal_eq (𝕜 : Type u) [RCLike 𝕜] {N : ℕ} {p : 
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
   by_cases hp_top : p = ⊤
   · subst hp_top
-    simp only [lp.norm_eq_ciSup, RCLike.norm_ofReal, Real.norm_eq_abs]
+    simp only [lp.norm_eq_ciSup, lp.coe_mk, RCLike.norm_ofReal, Real.norm_eq_abs]
   · have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
     rw [lpFin_norm_eq_sum_rpow hp_pos, lpFin_norm_eq_sum_rpow hp_pos]
     congr 1
@@ -230,14 +231,14 @@ private lemma exists_submodule_of_real_matrix_ker (𝕜 : Type u) [RCLike 𝕜] 
         C * ‖(⟨y, Memℓp.all y⟩ : lp (fun _ : Fin N ↦ ℝ) p)‖) :
     ∃ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p),
       Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p ⧸ M) ≤ m ∧
-      ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ (2 * C) * ‖x‖ := by
+      ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ (2 * C) * ‖x‖ := by
   have : Fact (1 ≤ q) := ⟨hq1⟩
   let L : lp (fun _ : Fin N ↦ 𝕜) p →ₗ[𝕜] (Fin m → 𝕜) :=
     { toFun := fun x s ↦ ∑ r : Fin N, (G (s, r) : 𝕜) * x r
       map_add' := fun x y ↦ by ext s; simp [mul_add, Finset.sum_add_distrib]
       map_smul' := fun c x ↦ by
         ext s
-        simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
         exact Finset.sum_congr rfl fun r _ ↦ by ring }
   refine ⟨LinearMap.ker L, ?_, ?_⟩
   · calc Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p ⧸ LinearMap.ker L)
@@ -258,7 +259,7 @@ private lemma exists_submodule_of_real_matrix_ker (𝕜 : Type u) [RCLike 𝕜] 
       have h := congrArg RCLike.im (hLx s)
       rw [map_sum, map_zero] at h
       simpa [xIm, RCLike.im_ofReal_mul] using h
-    let xq : lp (fun _ : Fin N ↦ 𝕜) q := ⟨x.1, Memℓp.all x.1⟩
+    let xq : lp (fun _ : Fin N ↦ 𝕜) q := ⟨⇑x, Memℓp.all ⇑x⟩
     let xReq : lp (fun _ : Fin N ↦ 𝕜) q := ⟨fun r ↦ (xRe r : 𝕜), Memℓp.all _⟩
     let xImq : lp (fun _ : Fin N ↦ 𝕜) q := ⟨fun r ↦ (xIm r : 𝕜), Memℓp.all _⟩
     have hdecomp : xq = xReq + (RCLike.I : 𝕜) • xImq := by
@@ -430,7 +431,7 @@ theorem lpFin_upper_lt_two {p q : ℝ} (hp1 : 1 < p) (hpq : p < q) (hq2 : q ≤ 
         ∃ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)),
           Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ M) ≤ m ∧
           ∀ x ∈ M,
-            ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
+            ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
               c₂ * (min 1 ((N : ℝ) ^ (1 - 1 / p) * (m : ℝ) ^ (-(1 / 2 : ℝ)))) ^
                 ((1 / p - 1 / q) / (1 / p - 1 / 2)) * ‖x‖ := by
   have hp0 : 0 < p := zero_lt_one.trans hp1
@@ -460,7 +461,7 @@ theorem lpFin_upper_lt_two {p q : ℝ} (hp1 : 1 < p) (hpq : p < q) (hq2 : q ≤ 
     intro y hy
     rw [lpFin_norm_eq_sum_rpow (by rw [hqtoReal]; exact hq0),
       lpFin_norm_eq_sum_rpow (by rw [hptoReal]; exact hp0), hqtoReal, hptoReal]
-    simp only [Real.norm_eq_abs]
+    simp only [lp.coe_mk, Real.norm_eq_abs]
     have h2 := hG y hy
     have hSp_nn : 0 ≤ (∑ i : Fin N, |y i| ^ p) ^ (1 / p) :=
       Real.rpow_nonneg (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) _
@@ -561,7 +562,7 @@ private lemma lpFin_upper_ge_two_easy_regime {p : ℝ} {q : ℝ≥0∞} (hp1 : 1
       ∀ (𝕜 : Type u) [RCLike 𝕜] (N m : ℕ), 1 ≤ m → m < N → N < K * (N - m) →
         ∃ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)),
           Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ M) ≤ m ∧
-          ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤
+          ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤
             C_easy * max ((N : ℝ) ^ ((if q = ⊤ then 0 else 1 / q.toReal) - 1 / p))
               (min 1 ((N : ℝ) ^ (1 - 1 / p) * (m : ℝ) ^ (-(1 / 2 : ℝ))) *
                 Real.sqrt (1 - (m : ℝ) / N)) * ‖x‖ := by
@@ -603,11 +604,11 @@ private lemma lpFin_upper_ge_two_easy_regime {p : ℝ} {q : ℝ≥0∞} (hp1 : 1
       rw [heq]
       have hgt : (1 : ℝ) ≤ (N : ℝ) / m := (one_le_div hm_pos).mpr (Nat.cast_le.mpr hmn.le)
       exact Real.sqrt_one.symm.trans_le (Real.sqrt_le_sqrt hgt)
-    have hnorm : ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ‖x‖ := by
+    have hnorm : ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ‖x‖ := by
       have h2_eq : ENNReal.ofReal (2 : ℝ) = 2 := by norm_num
       have h2_le : (1 : ℝ≥0∞) ≤ ENNReal.ofReal 2 := by rw [h2_eq]; norm_num
       have h2q : ENNReal.ofReal 2 ≤ q := by rw [h2_eq]; exact hq2
-      exact lpFin_norm_le_of_le h2_le h2q x.1
+      exact lpFin_norm_le_of_le h2_le h2q ⇑x
     have hrhs_ge : 1 ≤ Real.sqrt K *
         max ((N : ℝ) ^ ((if q = ⊤ then 0 else 1 / q.toReal) - 1 / 2))
           (min 1 ((N : ℝ) ^ (1 - 1 / (2 : ℝ)) * (m : ℝ) ^ (-(1 / 2 : ℝ))) *
@@ -624,9 +625,9 @@ private lemma lpFin_upper_ge_two_easy_regime {p : ℝ} {q : ℝ≥0∞} (hp1 : 1
     obtain ⟨M, hM_rank, hM_bound⟩ := hlt2 𝕜 N m hm hmn
     refine ⟨M, hM_rank, fun x hx ↦ ?_⟩
     have h2_eq : ENNReal.ofReal (2 : ℝ) = 2 := by norm_num
-    have hq_le_2 : ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤
-        ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal 2))‖ :=
-      lpFin_norm_le_of_le (by rw [h2_eq]; norm_num) (by rw [h2_eq]; exact hq2) x.1
+    have hq_le_2 : ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤
+        ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal 2))‖ :=
+      lpFin_norm_le_of_le (by rw [h2_eq]; norm_num) (by rw [h2_eq]; exact hq2) ⇑x
     have h2_bound := hM_bound x hx
     have hexp1 : (1 / p - 1 / 2) / (1 / p - 1 / 2) = 1 :=
       div_self (sub_pos.mpr (one_div_lt_one_div_of_lt (zero_lt_one.trans hp1) hp2_lt)).ne'
@@ -654,7 +655,7 @@ theorem lpFin_upper_ge_two {p : ℝ} {q : ℝ≥0∞} (hp1 : 1 < p) (hp2 : p ≤
       ∀ (𝕜 : Type u) [RCLike 𝕜] (N m : ℕ), 1 ≤ m → m < N →
         ∃ M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)),
           Module.rank 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) ⧸ M) ≤ m ∧
-          ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤
+          ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤
             c₂ * max ((N : ℝ) ^ ((if q = ⊤ then 0 else 1 / q.toReal) - 1 / p))
               (min 1 ((N : ℝ) ^ (1 - 1 / p) * (m : ℝ) ^ (-(1 / 2 : ℝ))) *
                 Real.sqrt (1 - (m : ℝ) / N)) * ‖x‖ := by

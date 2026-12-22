@@ -48,6 +48,11 @@ gradient continuity.
   `TauCeti.lipschitzWith_deriv_lasryLionsInfSup`: Hilbert $C^{1,1}$ regularization theorem.
 * `Real.cappedAbs`, `Real.not_convexOn_cappedAbs`, `Real.not_differentiableAt_cappedAbs_zero`,
   `Real.exists_lasryLions_cappedAbs_witness`: non-convex, non-smooth regularization witness.
+
+## References
+
+* H. Mete Soner, Valentin Tissot-Daguette, *Stopping Times of Boundaries: Relaxation and
+  Continuity*, arXiv:2305.09766 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

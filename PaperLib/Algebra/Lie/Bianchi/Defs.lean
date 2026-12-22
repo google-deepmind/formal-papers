@@ -37,6 +37,12 @@ exact structural invariants.
 * `LieAlgebra.BianchiTable2Type`, `LieAlgebra.BianchiTable2Algebra`: Bianchi's canonical Table 2
   structure constants (`I` through `IX`, including `VI_λ` for `λ ≠ 0, 1` and `VII_λ` for
   `λ^2 < 4`) with `LieRing`, `LieAlgebra ℝ`, canonical `basis`, and `finrank = 3`.
+
+## References
+
+* Robbert W. Scholtens, Marcello Seri, Holger Waalkens, Rien van de Weygaert, *Fundamental
+  Cosmic Anisotropy and its Ramifications I: Killing vector fields and constructing their
+  metric*, arXiv:2408.04938 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -588,8 +594,8 @@ private lemma finrank_derivedSeries_one_of_iff_x₁ (p : BianchiParams) (hp : p.
       x ∈ LieAlgebra.derivedSeries ℝ (BianchiLie p hp) 1 ↔ x.x₁ = 0) :
     Module.finrank ℝ (LieAlgebra.derivedSeries ℝ (BianchiLie p hp) 1) = 2 := by
   let e : (LieAlgebra.derivedSeries ℝ (BianchiLie p hp) 1) ≃ₗ[ℝ] (Fin 2 → ℝ) :=
-    { toFun := fun x ↦ ![x.1.x₂, x.1.x₃], invFun := fun v ↦ ⟨⟨0, v 0, v 1⟩, (hmem _).mpr rfl⟩,
-      left_inv := fun x ↦ Subtype.ext (by ext <;> simp [(hmem x.1).mp x.2]),
+    { toFun := fun x ↦ ![x.val.x₂, x.val.x₃], invFun := fun v ↦ ⟨⟨0, v 0, v 1⟩, (hmem _).mpr rfl⟩,
+      left_inv := fun x ↦ Subtype.ext (by ext <;> simp [(hmem x.val).mp x.property]),
       right_inv := fun v ↦ by ext i; fin_cases i <;> rfl,
       map_add' := fun _ _ ↦ by ext i; fin_cases i <;> rfl,
       map_smul' := fun _ _ ↦ by ext i; fin_cases i <;> rfl }
@@ -638,18 +644,18 @@ theorem finrank_derivedSeries_one (T : BianchiType) :
     have hmem :=
       mem_derivedSeries_one_II BianchiType.II.params BianchiType.II.jacobi rfl rfl rfl rfl
     let e : (LieAlgebra.derivedSeries ℝ (BianchiAlgebra .II) 1) ≃ₗ[ℝ] ℝ :=
-      { toFun := fun x ↦ x.1.x₁, invFun := fun r ↦ ⟨⟨r, 0, 0⟩, (hmem _).mpr ⟨rfl, rfl⟩⟩,
+      { toFun := fun x ↦ x.val.x₁, invFun := fun r ↦ ⟨⟨r, 0, 0⟩, (hmem _).mpr ⟨rfl, rfl⟩⟩,
         left_inv := fun x ↦ Subtype.ext (by
-          obtain ⟨h2, h3⟩ := (hmem x.1).mp x.2; ext <;> simp [h2, h3]),
+          obtain ⟨h2, h3⟩ := (hmem x.val).mp x.property; ext <;> simp [h2, h3]),
         right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     rw [e.finrank_eq, Module.finrank_self, derivedDim_II]
   | III =>
     have hmem :=
       mem_derivedSeries_one_III BianchiType.III.params BianchiType.III.jacobi rfl rfl rfl rfl
     let e : (LieAlgebra.derivedSeries ℝ (BianchiAlgebra .III) 1) ≃ₗ[ℝ] ℝ :=
-      { toFun := fun x ↦ x.1.x₂, invFun := fun r ↦ ⟨⟨0, r, r⟩, (hmem _).mpr ⟨rfl, rfl⟩⟩,
+      { toFun := fun x ↦ x.val.x₂, invFun := fun r ↦ ⟨⟨0, r, r⟩, (hmem _).mpr ⟨rfl, rfl⟩⟩,
         left_inv := fun x ↦ Subtype.ext (by
-          obtain ⟨h1, h23⟩ := (hmem x.1).mp x.2; ext <;> simp [h1, h23]),
+          obtain ⟨h1, h23⟩ := (hmem x.val).mp x.property; ext <;> simp [h1, h23]),
         right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     rw [e.finrank_eq, Module.finrank_self, derivedDim_III]
   | VI₀ | VII₀ | IV | V =>

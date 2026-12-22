@@ -28,6 +28,11 @@ equation for finite Laurent polynomials taking values in complex homogeneous bin
 - `Polynomial.evalHomog_eq_zero_iff`, `Polynomial.eq_zero_of_sum_add_sub_pow_eq_zero`,
   `Polynomial.eq_zero_of_sum_zpow_eq_zero`.
 - `Polynomial.eq_zero_of_homogFunctionalEq`, `Polynomial.exists_nonzero_homogFunctionalEq_zero`.
+
+## References
+
+* Tamás Erdélyi, *Improved results on the oscillation of the modulus of the Rudin-Shapiro
+  polynomials on the unit circle*, arXiv:1802.02906 (2018) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -38,11 +43,11 @@ namespace Polynomial
 `v : Fin (d + 1) → ℂ` at `(x, y) : ℂ × ℂ`, namely
 `∑ r : Fin (d + 1), v r * x ^ (d - r.1) * y ^ r.1`. -/
 def evalHomog (d : ℕ) (v : Fin (d + 1) → ℂ) (x y : ℂ) : ℂ :=
-  ∑ r : Fin (d + 1), v r * x ^ (d - r.1) * y ^ r.1
+  ∑ r : Fin (d + 1), v r * x ^ (d - r.val) * y ^ r.val
 
 /-- Definitional expansion of `Polynomial.evalHomog`. -/
 theorem evalHomog_def (d : ℕ) (v : Fin (d + 1) → ℂ) (x y : ℂ) :
-    evalHomog d v x y = ∑ r : Fin (d + 1), v r * x ^ (d - r.1) * y ^ r.1 := by rfl
+    evalHomog d v x y = ∑ r : Fin (d + 1), v r * x ^ (d - r.val) * y ^ r.val := by rfl
 
 @[simp, grind =]
 theorem evalHomog_zero (d : ℕ) (x y : ℂ) : evalHomog d 0 x y = 0 := by
@@ -67,8 +72,8 @@ private lemma evalHomog_scale (d : ℕ) (v : Fin (d + 1) → ℂ) (c x y : ℂ) 
     evalHomog d v (c * x) (c * y) = c ^ d * evalHomog d v x y := by
   rw [evalHomog_def, evalHomog_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
-  rw [mul_pow, mul_pow, show c ^ d = c ^ (d - r.1) * c ^ r.1 by
-    rw [← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp r.2)]]; ring
+  rw [mul_pow, mul_pow, show c ^ d = c ^ (d - r.val) * c ^ r.val by
+    rw [← pow_add, Nat.sub_add_cancel (Nat.lt_succ_iff.mp r.isLt)]]; ring
 
 private lemma neg_one_zpow_shift {ζ : ℂ} (hζ : ζ ≠ 0) (n : ℕ) (k : ℤ) :
     (-1 : ℂ) ^ n * ζ ^ (2 * (n : ℤ)) * (ζ ^ k * ((-ζ⁻¹) ^ n)) = ζ ^ (k + (n : ℤ)) := by
@@ -84,12 +89,12 @@ coefficient vector is zero. -/
 theorem evalHomog_eq_zero_iff {d : ℕ} {v : Fin (d + 1) → ℂ} :
     (∀ x y : ℂ, evalHomog d v x y = 0) ↔ v = 0 := by
   refine ⟨fun h ↦ ?_, fun h x y ↦ by rw [h, evalHomog_zero]⟩
-  let p : ℂ[X] := ∑ r : Fin (d + 1), C (v r) * X ^ r.1
+  let p : ℂ[X] := ∑ r : Fin (d + 1), C (v r) * X ^ r.val
   have hp : p = 0 := Polynomial.funext fun y ↦ by
     have hy := h 1 y; simp only [evalHomog_def, one_pow, mul_one] at hy
     simpa [p, eval_finsetSum] using hy
   ext r
-  have hc : p.coeff r.1 = 0 := by rw [hp, coeff_zero]
+  have hc : p.coeff r.val = 0 := by rw [hp, coeff_zero]
   simp only [p, finsetSum_coeff, coeff_C_mul_X_pow] at hc
   rw [Finset.sum_eq_single r (fun j _ hj ↦ by simp [Fin.ext_iff.not.mp hj.symm])
     (fun hr ↦ (hr (Finset.mem_univ r)).elim)] at hc
@@ -97,7 +102,7 @@ theorem evalHomog_eq_zero_iff {d : ℕ} {v : Fin (d + 1) → ℂ} :
 
 /-- Linear independence of the basis `(x + y) ^ (d - r) * (x - y) ^ r` (`0 ≤ r ≤ d`) over `ℂ`. -/
 theorem eq_zero_of_sum_add_sub_pow_eq_zero {d : ℕ} {c : Fin (d + 1) → ℂ}
-    (h : ∀ x y : ℂ, ∑ r : Fin (d + 1), c r * (x + y) ^ (d - r.1) * (x - y) ^ r.1 = 0) :
+    (h : ∀ x y : ℂ, ∑ r : Fin (d + 1), c r * (x + y) ^ (d - r.val) * (x - y) ^ r.val = 0) :
     c = 0 := by
   refine evalHomog_eq_zero_iff.mp fun u v ↦ ?_
   have huv := h ((u + v) / 2) ((u - v) / 2)
@@ -183,15 +188,15 @@ private lemma homogFunctionalEq_laurent_coeff {d : ℕ} {μ : ℂ} {t : Finset �
     (k₀ : ℤ) (x y : ℂ) :
     (∑ ℓ ∈ t, if 2 * ℓ = k₀ then μ * evalHomog d (f ℓ) x y else 0) =
       (√2 : ℂ)⁻¹ ^ d * ∑ r : Fin (d + 1),
-        (if k₀ - (r.1 : ℤ) ∈ t then f (k₀ - (r.1 : ℤ)) r else 0) *
-          (x + y) ^ (d - r.1) * (x - y) ^ r.1 := by
+        (if k₀ - (r.val : ℤ) ∈ t then f (k₀ - (r.val : ℤ)) r else 0) *
+          (x + y) ^ (d - r.val) * (x - y) ^ r.val := by
   classical
-  let b : Fin (d + 1) → ℂ := fun r ↦ (x + y) ^ (d - r.1) * (x - y) ^ r.1
+  let b : Fin (d + 1) → ℂ := fun r ↦ (x + y) ^ (d - r.val) * (x - y) ^ r.val
   let L : ℤ → ℂ := fun k ↦ ∑ ℓ ∈ t, if 2 * ℓ = k then μ * evalHomog d (f ℓ) x y else 0
   let R : ℤ → ℂ := fun k ↦ (√2 : ℂ)⁻¹ ^ d * ∑ r : Fin (d + 1),
-    (if k - (r.1 : ℤ) ∈ t then f (k - (r.1 : ℤ)) r else 0) * b r
+    (if k - (r.val : ℤ) ∈ t then f (k - (r.val : ℤ)) r else 0) * b r
   let U : Finset ℤ := insert k₀ ((t.image (fun ℓ ↦ 2 * ℓ)) ∪
-    (t.biUnion fun ℓ ↦ Finset.univ.image fun r : Fin (d + 1) ↦ ℓ + (r.1 : ℤ)))
+    (t.biUnion fun ℓ ↦ Finset.univ.image fun r : Fin (d + 1) ↦ ℓ + (r.val : ℤ)))
   have hsum : ∀ ζ : ℂ, ζ ≠ 0 → ∑ k ∈ U, (L k - R k) * ζ ^ k = 0 := fun ζ hζ ↦ by
     have hU_L : ∑ k ∈ U, L k * ζ ^ k = μ * ∑ ℓ ∈ t, ζ ^ (2 * ℓ) * evalHomog d (f ℓ) x y := by
       simp only [L, Finset.sum_mul, Finset.mul_sum]; rw [Finset.sum_comm]
@@ -202,17 +207,17 @@ private lemma homogFunctionalEq_laurent_coeff {d : ℕ} {μ : ℂ} {t : Finset �
     have hU_R : ∑ k ∈ U, R k * ζ ^ k =
         ∑ ℓ ∈ t, ζ ^ ℓ * evalHomog d (f ℓ) ((x + y) / (√2 : ℂ)) (ζ * ((x - y) / (√2 : ℂ))) := by
       have h1 : ∑ k ∈ U, R k * ζ ^ k = (√2 : ℂ)⁻¹ ^ d * ∑ r : Fin (d + 1),
-          ∑ ℓ ∈ t, f ℓ r * b r * ζ ^ (ℓ + (r.1 : ℤ)) := by
+          ∑ ℓ ∈ t, f ℓ r * b r * ζ ^ (ℓ + (r.val : ℤ)) := by
         rw [show ∑ k ∈ U, R k * ζ ^ k = (√2 : ℂ)⁻¹ ^ d * ∑ r : Fin (d + 1), ∑ k ∈ U,
-            (if k - (r.1 : ℤ) ∈ t then f (k - (r.1 : ℤ)) r else 0) * b r * ζ ^ k by
+            (if k - (r.val : ℤ) ∈ t then f (k - (r.val : ℤ)) r else 0) * b r * ζ ^ k by
           simp only [R, Finset.mul_sum, Finset.sum_mul]; rw [Finset.sum_comm]
           exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring]
         congr 1; refine Finset.sum_congr rfl fun r _ ↦ ?_
-        rw [show ∑ k ∈ U, (if k - (r.1 : ℤ) ∈ t then f (k - (r.1 : ℤ)) r else 0) * b r * ζ ^ k =
-            ∑ k ∈ U.filter (fun k ↦ k - (r.1 : ℤ) ∈ t), f (k - (r.1 : ℤ)) r * b r * ζ ^ k by
+        rw [show ∑ k ∈ U, (if k - (r.val : ℤ) ∈ t then f (k - (r.val : ℤ)) r else 0) * b r * ζ ^ k =
+            ∑ k ∈ U.filter (fun k ↦ k - (r.val : ℤ) ∈ t), f (k - (r.val : ℤ)) r * b r * ζ ^ k by
           rw [Finset.sum_filter]; exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring]
         symm
-        refine Finset.sum_nbij' (fun ℓ ↦ ℓ + (r.1 : ℤ)) (fun k ↦ k - (r.1 : ℤ))
+        refine Finset.sum_nbij' (fun ℓ ↦ ℓ + (r.val : ℤ)) (fun k ↦ k - (r.val : ℤ))
           (fun ℓ hℓ ↦ Finset.mem_filter.mpr ⟨Finset.mem_insert_of_mem (Finset.mem_union_right _
             (Finset.mem_biUnion.mpr ⟨ℓ, hℓ, Finset.mem_image_of_mem _ (Finset.mem_univ r)⟩)),
             by simpa using hℓ⟩)
@@ -252,23 +257,23 @@ private lemma homogFunctionalEq_min_spec {d : ℕ} (hd : 1 ≤ d) {μ : ℂ} (h�
         μ * evalHomog d (f p) x y := fun x y ↦ by
     rw [Finset.sum_eq_single p (fun ℓ _ hne ↦ by simp [show 2 * ℓ ≠ 2 * p by omega])
       (fun hn ↦ (hn hp_mem).elim)]; simp
-  have hfp_lt : ∀ r : Fin (d + 1), (r.1 : ℤ) < p → f p r = 0 := fun r hr ↦ by
+  have hfp_lt : ∀ r : Fin (d + 1), (r.val : ℤ) < p → f p r = 0 := fun r hr ↦ by
     have hsum0 : ∀ x y : ℂ, ∑ j : Fin (d + 1),
-        (if p + (r.1 : ℤ) - (j.1 : ℤ) ∈ t then f (p + (r.1 : ℤ) - (j.1 : ℤ)) j else 0) *
-          (x + y) ^ (d - j.1) * (x - y) ^ j.1 = 0 := fun x y ↦ by
-      have hL0 : (∑ ℓ ∈ t, if 2 * ℓ = p + (r.1 : ℤ) then μ * evalHomog d (f ℓ) x y else 0) = 0 :=
+        (if p + (r.val : ℤ) - (j.val : ℤ) ∈ t then f (p + (r.val : ℤ) - (j.val : ℤ)) j else 0) *
+          (x + y) ^ (d - j.val) * (x - y) ^ j.val = 0 := fun x y ↦ by
+      have hL0 : (∑ ℓ ∈ t, if 2 * ℓ = p + (r.val : ℤ) then μ * evalHomog d (f ℓ) x y else 0) = 0 :=
         Finset.sum_eq_zero fun ℓ hℓ ↦ by
-          have := hp_le ℓ hℓ; simp [show 2 * ℓ ≠ p + r.1 by omega]
-      exact (mul_eq_zero.mp ((hLR (p + (r.1 : ℤ)) x y).symm.trans hL0)).resolve_left hsqrt_ne
+          have := hp_le ℓ hℓ; simp [show 2 * ℓ ≠ p + r.val by omega]
+      exact (mul_eq_zero.mp ((hLR (p + (r.val : ℤ)) x y).symm.trans hL0)).resolve_left hsqrt_ne
     simpa [hp_mem] using congrFun (eq_zero_of_sum_add_sub_pow_eq_zero hsum0) r
   have hp_nonneg : 0 ≤ p := by
     by_contra hpneg; push Not at hpneg
     refine hp_ne (evalHomog_eq_zero_iff.mp fun x y ↦ ?_)
     have hR0 : (√2 : ℂ)⁻¹ ^ d * ∑ r : Fin (d + 1),
-        (if 2 * p - (r.1 : ℤ) ∈ t then f (2 * p - (r.1 : ℤ)) r else 0) *
-          (x + y) ^ (d - r.1) * (x - y) ^ r.1 = 0 := by
+        (if 2 * p - (r.val : ℤ) ∈ t then f (2 * p - (r.val : ℤ)) r else 0) *
+          (x + y) ^ (d - r.val) * (x - y) ^ r.val = 0 := by
       rw [Finset.sum_eq_zero (fun r _ ↦ by
-        simp [show 2 * p - (r.1 : ℤ) ∉ t from fun hm ↦ by have := hp_le _ hm; omega]), mul_zero]
+        simp [show 2 * p - (r.val : ℤ) ∉ t from fun hm ↦ by have := hp_le _ hm; omega]), mul_zero]
     exact (mul_eq_zero.mp
       ((hL_min x y).symm.trans ((hLR (2 * p) x y).trans hR0))).resolve_left hμ_ne
   have hp_le_d : p ≤ (d : ℤ) := by
@@ -278,10 +283,11 @@ private lemma homogFunctionalEq_min_spec {d : ℕ} (hd : 1 ≤ d) {μ : ℂ} (h�
   have hpNat_cast : (pNat : ℤ) = p := Int.toNat_of_nonneg hp_nonneg
   have hpNat_le : pNat ≤ d := by omega
   let rp : Fin (d + 1) := ⟨pNat, Nat.lt_succ_of_le hpNat_le⟩
-  let c : Fin (d + 1) → ℂ := fun r ↦ if 2 * p - (r.1 : ℤ) ∈ t then f (2 * p - (r.1 : ℤ)) r else 0
-  let Pp : ℂ[X] := ∑ r : Fin (d + 1), if pNat ≤ r.1 then C (f p r) * X ^ (d - r.1) else 0
+  let c : Fin (d + 1) → ℂ :=
+    fun r ↦ if 2 * p - (r.val : ℤ) ∈ t then f (2 * p - (r.val : ℤ)) r else 0
+  let Pp : ℂ[X] := ∑ r : Fin (d + 1), if pNat ≤ r.val then C (f p r) * X ^ (d - r.val) else 0
   let Qp : ℂ[X] := C ((√2 : ℂ)⁻¹ ^ d) * ∑ r : Fin (d + 1),
-    if r.1 ≤ pNat then C (c r) * (X + 1) ^ (pNat - r.1) * (X - 1) ^ r.1 else 0
+    if r.val ≤ pNat then C (c r) * (X + 1) ^ (pNat - r.val) * (X - 1) ^ r.val else 0
   have hPp_eval : ∀ x : ℂ, Pp.eval x = evalHomog d (f p) x 1 := fun x ↦ by
     simp only [Pp, evalHomog_def, eval_finsetSum, one_pow, mul_one]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -291,14 +297,14 @@ private lemma homogFunctionalEq_min_spec {d : ℕ} (hd : 1 ≤ d) {μ : ℂ} (h�
   have hPp_deg : Pp.natDegree ≤ d - pNat :=
     (natDegree_sum_le Finset.univ _).trans (Finset.sup_le fun r _ ↦ by
       dsimp only [Function.comp_apply]; split_ifs with hr
-      · exact (natDegree_C_mul_X_pow_le (f p r) (d - r.1)).trans (by omega)
+      · exact (natDegree_C_mul_X_pow_le (f p r) (d - r.val)).trans (by omega)
       · simp)
-  have hPp_coeff : ∀ r : Fin (d + 1), pNat ≤ r.1 → Pp.coeff (d - r.1) = f p r := fun r hr ↦ by
+  have hPp_coeff : ∀ r : Fin (d + 1), pNat ≤ r.val → Pp.coeff (d - r.val) = f p r := fun r hr ↦ by
     simp only [Pp, finsetSum_coeff]
     rw [Finset.sum_eq_single r (fun j _ hne ↦ by
       split_ifs with hj
-      · rw [coeff_C_mul_X_pow]; have := Nat.lt_succ_iff.mp r.2; have := Nat.lt_succ_iff.mp j.2
-        simp [show d - r.1 ≠ d - j.1 from fun heq ↦ hne (Fin.ext (by omega))]
+      · rw [coeff_C_mul_X_pow]; have := Nat.lt_succ_iff.mp r.isLt; have := Nat.lt_succ_iff.mp j.isLt
+        simp [show d - r.val ≠ d - j.val from fun heq ↦ hne (Fin.ext (by omega))]
       · simp) (fun hr' ↦ (hr' (Finset.mem_univ r)).elim)]
     simp [hr]
   have hQp_eq : C μ * Pp = (X + 1) ^ (d - pNat) * Qp := Polynomial.funext fun x ↦ by
@@ -306,32 +312,32 @@ private lemma homogFunctionalEq_min_spec {d : ℕ} (hd : 1 ≤ d) {μ : ℂ} (h�
     simp only [Qp, eval_mul, eval_pow, eval_add, eval_X, eval_one, eval_C, eval_finsetSum]
     rw [mul_left_comm]; congr 1; rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    by_cases hr : r.1 ≤ pNat
+    by_cases hr : r.val ≤ pNat
     · simp only [hr, ↓reduceIte, c, eval_mul, eval_C, eval_pow, eval_add, eval_sub, eval_X,
         eval_one]
-      rw [show (x + 1) ^ (d - r.1) = (x + 1) ^ (d - pNat) * (x + 1) ^ (pNat - r.1) by
+      rw [show (x + 1) ^ (d - r.val) = (x + 1) ^ (d - pNat) * (x + 1) ^ (pNat - r.val) by
         rw [← pow_add]; congr 1; omega]; ring
     · simp only [hr, ↓reduceIte, eval_zero, mul_zero]
-      simp [show 2 * p - (r.1 : ℤ) ∉ t from fun hm ↦ by have := hp_le _ hm; omega]
+      simp [show 2 * p - (r.val : ℤ) ∉ t from fun hm ↦ by have := hp_le _ hm; omega]
   obtain ⟨hQp_C, hPp_C⟩ := eq_C_mul_of_monic_mul_eq hμ_ne
     (by simpa [map_one] using (monic_X_add_C (1 : ℂ)).pow (d - pNat))
     (by rw [← map_one C, natDegree_pow_X_add_C]) hPp_deg hQp_eq
   rw [hPp_coeff rp le_rfl] at hQp_C hPp_C
   have hcp_ne : f p rp ≠ 0 := fun hc0 ↦ hp_ne <| by
     ext r
-    by_cases hr : pNat ≤ r.1
+    by_cases hr : pNat ≤ r.val
     · rw [← hPp_coeff r hr, hPp_C, hc0, map_zero, zero_mul, coeff_zero]; rfl
     · exact hfp_lt r (by omega)
   have hQp_neg_one : μ * f p rp = (√2 : ℂ)⁻¹ ^ d * f p rp * (-2 : ℂ) ^ pNat := by
     rw [← eval_C (a := μ * f p rp) (x := (-1 : ℂ)), ← hQp_C]
     simp only [Qp, eval_mul, eval_C, eval_finsetSum]; rw [mul_assoc]; congr 1
     rw [Finset.sum_eq_single rp (fun r _ hne ↦ by
-      by_cases hr : r.1 ≤ pNat
+      by_cases hr : r.val ≤ pNat
       · simp only [hr, ↓reduceIte, eval_mul, eval_C, eval_pow, eval_add, eval_sub, eval_X,
-          eval_one, neg_add_cancel, zero_pow (show pNat - r.1 ≠ 0 from fun h0 ↦ hne
+          eval_one, neg_add_cancel, zero_pow (show pNat - r.val ≠ 0 from fun h0 ↦ hne
             (Fin.ext (by simp [rp]; omega))), mul_zero, zero_mul]
       · simp only [hr, ↓reduceIte, eval_zero]) (fun hrp ↦ (hrp (Finset.mem_univ rp)).elim)]
-    simp [rp, c, show 2 * p - (rp.1 : ℤ) = p by simp [rp]; omega, hp_mem]; norm_num
+    simp [rp, c, show 2 * p - (rp.val : ℤ) = p by simp [rp]; omega, hp_mem]; norm_num
   have h2p_eq_d : 2 * pNat = d := by
     have hμ_eq : μ = (√2 : ℂ)⁻¹ ^ d * (-2 : ℂ) ^ pNat :=
       mul_right_cancel₀ hcp_ne (by linear_combination hQp_neg_one)
@@ -346,15 +352,15 @@ private lemma homogFunctionalEq_min_spec {d : ℕ} (hd : 1 ≤ d) {μ : ℂ} (h�
       zero_pow (show d - pNat ≠ 0 by omega), mul_zero]
 
 private def reflectHomogVec (d : ℕ) (v : Fin (d + 1) → ℂ) : Fin (d + 1) → ℂ :=
-  fun r ↦ (-1 : ℂ) ^ (d - r.1) * v r.rev
+  fun r ↦ (-1 : ℂ) ^ (d - r.val) * v r.rev
 
 private lemma evalHomog_reflectHomogVec (d : ℕ) (v : Fin (d + 1) → ℂ) (x y : ℂ) :
     evalHomog d (reflectHomogVec d v) x y = evalHomog d v y (-x) := by
   rw [evalHomog_def, evalHomog_def]
   refine (Equiv.sum_comp Fin.revPerm _).symm.trans (Finset.sum_congr rfl fun j _ ↦ ?_)
-  have hj : j.1 ≤ d := Nat.lt_succ_iff.mp j.2
+  have hj : j.val ≤ d := Nat.lt_succ_iff.mp j.isLt
   simp only [Fin.revPerm_apply, reflectHomogVec, Fin.rev_rev,
-    show (Fin.rev j).1 = d - j.1 by simp [Fin.val_rev], Nat.sub_sub_self hj]
+    show (Fin.rev j).val = d - j.val by simp [Fin.val_rev], Nat.sub_sub_self hj]
   rw [neg_eq_neg_one_mul x, mul_pow]; ring
 
 /-- Homogeneous functional equation rigidity: if `1 ≤ d` and `‖μ‖ = 1`, then any finite Laurent

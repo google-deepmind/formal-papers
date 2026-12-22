@@ -56,6 +56,11 @@ of `PaperLib.Algebra.Hyperstructure.Hyperideal`,
   `CommKrasnerHyperring.exists_unique_orthogonal_idempotent`,
   `CommKrasnerHyperring.idempotentSpanHyperring`, `CommKrasnerHyperring.peirceEquiv`:
   idempotent generation of finitely generated idempotent hyperideals and Peirce splitting.
+
+## References
+
+* Elif Kaya, Melis Bolat, Serkan Onar, Bayram Ali Ersoy, Kostaq Hila, *$\phi$-$\delta$-Primary
+  Hyperideals in Krasner Hyperrings*, arXiv:2111.02501 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -1008,7 +1013,7 @@ def quotientOrderIso (M : Hyperideal R) : Hyperideal (R ⧸ M) ≃o {I : Hyperid
   toFun K := ⟨K.comap (Hyperideal.mkQ M), fun x hx ↦ by
     rw [mem_comap, Hyperideal.mkQ_eq_zero_iff.mpr hx]
     exact K.zero_mem⟩
-  invFun I := Hyperideal.map (Hyperideal.mkQ M) I.1
+  invFun I := Hyperideal.map (Hyperideal.mkQ M) I.val
   left_inv K := by
     refine SetLike.ext fun y ↦ ?_
     rw [Hyperideal.mem_map_of_surjective (Hyperideal.mkQ_surjective M)]
@@ -1017,7 +1022,7 @@ def quotientOrderIso (M : Hyperideal R) : Hyperideal (R ⧸ M) ≃o {I : Hyperid
     exact ⟨x, hy, rfl⟩
   right_inv I :=
     Subtype.ext (Hyperideal.comap_map_of_ker_le (Hyperideal.mkQ_surjective M)
-      (by simpa [Hyperideal.ker_mkQ] using I.2))
+      (by simpa [Hyperideal.ker_mkQ] using I.property))
   map_rel_iff' {K₁ K₂} := by
     refine ⟨fun h y hy ↦ ?_, fun h x hx ↦ h hx⟩
     obtain ⟨x, rfl⟩ := Hyperideal.mkQ_surjective M y
@@ -1030,7 +1035,7 @@ def quotientOrderIso (M : Hyperideal R) : Hyperideal (R ⧸ M) ≃o {I : Hyperid
 /-- Inverse evaluation of `Hyperideal.quotientOrderIso`. -/
 @[simp, grind =] theorem quotientOrderIso_symm_apply (M : Hyperideal R)
     (I : {I : Hyperideal R // M ≤ I}) :
-    (quotientOrderIso M).symm I = Hyperideal.map (Hyperideal.mkQ M) I.1 := rfl
+    (quotientOrderIso M).symm I = Hyperideal.map (Hyperideal.mkQ M) I.val := rfl
 
 end QuotientOrderIso
 
@@ -1057,7 +1062,7 @@ instance instHyperAddSubtype (I : Hyperideal R) : HyperAdd I :=
 
 /-- Multiplication on `↥I` for `I : Hyperideal R`. -/
 instance instMulSubtype (I : Hyperideal R) : Mul I :=
-  ⟨fun a b ↦ ⟨a.1 * b.1, I.mul_left_mem a.1 b.2⟩⟩
+  ⟨fun a b ↦ ⟨a.val * b.val, I.mul_left_mem a.val b.property⟩⟩
 
 /-- Canonical hypergroup structure on `↥I` for `I : Hyperideal R`. -/
 instance instAddCanonicalHypergroupSubtype (I : Hyperideal R) : AddCanonicalHypergroup I :=
@@ -1072,10 +1077,10 @@ instance instNonUnitalKrasnerHyperringSubtype (I : Hyperideal R) :
 @[simp] theorem coe_zero (I : Hyperideal R) : ((0 : I) : R) = 0 := rfl
 
 /-- Underlying scalar of `-a` in `I`. -/
-@[simp] theorem coe_neg (I : Hyperideal R) (a : I) : ((-a : I) : R) = -a.1 := rfl
+@[simp] theorem coe_neg (I : Hyperideal R) (a : I) : ((-a : I) : R) = -a.val := rfl
 
 /-- Underlying scalar of `a * b` in `I`. -/
-@[simp] theorem coe_mul (I : Hyperideal R) (a b : I) : ((a * b : I) : R) = a.1 * b.1 := rfl
+@[simp] theorem coe_mul (I : Hyperideal R) (a b : I) : ((a * b : I) : R) = a.val * b.val := rfl
 
 end SubtypeInstances
 
@@ -1260,18 +1265,18 @@ identity `⟨e, _⟩`. -/
   __ := (inferInstance : NonUnitalKrasnerHyperring (Hyperideal.span ({e} : Set R)))
   one := ⟨e, Hyperideal.subset_span (Set.mem_singleton e)⟩
   one_mul x := Subtype.ext <| by
-    rcases Hyperideal.mem_span_singleton_iff.mp x.2 with ⟨r, hr⟩
-    change e * x.1 = x.1
+    rcases Hyperideal.mem_span_singleton_iff.mp x.property with ⟨r, hr⟩
+    change e * x.val = x.val
     rw [← hr, mul_comm e (r * e), mul_assoc, he]
   mul_one x := Subtype.ext <| by
-    rcases Hyperideal.mem_span_singleton_iff.mp x.2 with ⟨r, hr⟩
-    change x.1 * e = x.1
+    rcases Hyperideal.mem_span_singleton_iff.mp x.property with ⟨r, hr⟩
+    change x.val * e = x.val
     rw [← hr, mul_assoc, he]
   npow n x := Nat.rec ⟨e, Hyperideal.subset_span (Set.mem_singleton e)⟩
     (fun _ ih ↦ ih * x) n
   npow_zero _ := rfl
   npow_succ _ _ := rfl
-  mul_comm x y := Subtype.ext (mul_comm x.1 y.1)
+  mul_comm x y := Subtype.ext (mul_comm x.val y.val)
 
 /-- Peirce decomposition isomorphism `R ≃ KrasnerProd (span {m}) (span {e})` for an idempotent
 `m` with orthogonal complement `e ∈ HyperAdd.hadd 1 (-m)` (`m * e = 0`), whenever hyperaddition on
@@ -1285,7 +1290,7 @@ noncomputable def peirceEquiv {m e : R} (hm : m * m = m) (he : e ∈ HyperAdd.ha
   { toFun := fun x ↦
       ⟨⟨m * x, Hyperideal.mem_span_singleton_iff.mpr ⟨x, mul_comm x m⟩⟩,
        ⟨e * x, Hyperideal.mem_span_singleton_iff.mpr ⟨x, mul_comm x e⟩⟩⟩
-    invFun := fun p ↦ Classical.choose (Polygroup.hadd_nonempty p.fst.1 p.snd.1)
+    invFun := fun p ↦ Classical.choose (Polygroup.hadd_nonempty p.fst.val p.snd.val)
     left_inv := fun x ↦ by
       have hmem : Classical.choose (Polygroup.hadd_nonempty (m * x) (e * x)) ∈
           HyperAdd.hadd (m * x) (e * x) :=
@@ -1297,28 +1302,28 @@ noncomputable def peirceEquiv {m e : R} (hm : m * m = m) (he : e ∈ HyperAdd.ha
         exact hmul
       exact hsub (m * x) (e * x) hmem hxmem
     right_inv := fun p ↦ by
-      set w := Classical.choose (Polygroup.hadd_nonempty p.fst.1 p.snd.1)
-      have hw : w ∈ HyperAdd.hadd p.fst.1 p.snd.1 :=
-        Classical.choose_spec (Polygroup.hadd_nonempty p.fst.1 p.snd.1)
-      have hmw : m * w = p.fst.1 := by
-        have h1 : m * w ∈ HyperAdd.hadd (m * p.fst.1) (m * p.snd.1) :=
-          NonUnitalKrasnerHyperring.mul_hadd m p.fst.1 p.snd.1 ▸ ⟨w, hw, rfl⟩
-        rcases Hyperideal.mem_span_singleton_iff.mp p.fst.2 with ⟨r, hr⟩
-        rcases Hyperideal.mem_span_singleton_iff.mp p.snd.2 with ⟨s, hs⟩
-        have hm1 : m * p.fst.1 = p.fst.1 := by
+      set w := Classical.choose (Polygroup.hadd_nonempty p.fst.val p.snd.val)
+      have hw : w ∈ HyperAdd.hadd p.fst.val p.snd.val :=
+        Classical.choose_spec (Polygroup.hadd_nonempty p.fst.val p.snd.val)
+      have hmw : m * w = p.fst.val := by
+        have h1 : m * w ∈ HyperAdd.hadd (m * p.fst.val) (m * p.snd.val) :=
+          NonUnitalKrasnerHyperring.mul_hadd m p.fst.val p.snd.val ▸ ⟨w, hw, rfl⟩
+        rcases Hyperideal.mem_span_singleton_iff.mp p.fst.property with ⟨r, hr⟩
+        rcases Hyperideal.mem_span_singleton_iff.mp p.snd.property with ⟨s, hs⟩
+        have hm1 : m * p.fst.val = p.fst.val := by
           rw [← hr, mul_comm m (r * m), mul_assoc, hm]
-        have hm2 : m * p.snd.1 = 0 := by
+        have hm2 : m * p.snd.val = 0 := by
           rw [← hs, mul_comm s e, ← mul_assoc, hme, zero_mul]
         rw [hm1, hm2, Polygroup.hadd_zero, Set.mem_singleton_iff] at h1
         exact h1
-      have hew : e * w = p.snd.1 := by
-        have h1 : e * w ∈ HyperAdd.hadd (e * p.fst.1) (e * p.snd.1) :=
-          NonUnitalKrasnerHyperring.mul_hadd e p.fst.1 p.snd.1 ▸ ⟨w, hw, rfl⟩
-        rcases Hyperideal.mem_span_singleton_iff.mp p.fst.2 with ⟨r, hr⟩
-        rcases Hyperideal.mem_span_singleton_iff.mp p.snd.2 with ⟨s, hs⟩
-        have he1 : e * p.fst.1 = 0 := by
+      have hew : e * w = p.snd.val := by
+        have h1 : e * w ∈ HyperAdd.hadd (e * p.fst.val) (e * p.snd.val) :=
+          NonUnitalKrasnerHyperring.mul_hadd e p.fst.val p.snd.val ▸ ⟨w, hw, rfl⟩
+        rcases Hyperideal.mem_span_singleton_iff.mp p.fst.property with ⟨r, hr⟩
+        rcases Hyperideal.mem_span_singleton_iff.mp p.snd.property with ⟨s, hs⟩
+        have he1 : e * p.fst.val = 0 := by
           rw [← hr, mul_comm e (r * m), mul_assoc, hme, mul_zero]
-        have he2 : e * p.snd.1 = p.snd.1 := by
+        have he2 : e * p.snd.val = p.snd.val := by
           rw [← hs, mul_comm e (s * e), mul_assoc, he_idem]
         rw [he1, he2, Polygroup.zero_hadd, Set.mem_singleton_iff] at h1
         exact h1
@@ -1369,8 +1374,8 @@ theorem peirceEquiv_symm_mem_hadd {m e : R} (hm : m * m = m)
     (he : e ∈ HyperAdd.hadd 1 (-m)) (hme : m * e = 0)
     (hsub : ∀ x y : R, (HyperAdd.hadd x y).Subsingleton)
     (p : KrasnerProd (Hyperideal.span ({m} : Set R)) (Hyperideal.span ({e} : Set R))) :
-    (peirceEquiv hm he hme hsub).symm p ∈ HyperAdd.hadd p.fst.1 p.snd.1 :=
-  Classical.choose_spec (Polygroup.hadd_nonempty p.fst.1 p.snd.1)
+    (peirceEquiv hm he hme hsub).symm p ∈ HyperAdd.hadd p.fst.val p.snd.val :=
+  Classical.choose_spec (Polygroup.hadd_nonempty p.fst.val p.snd.val)
 
 /-- `CommKrasnerHyperring.peirceEquiv` maps `1` to the product identity `(⟨m, _⟩, ⟨e, _⟩)`. -/
 theorem peirceEquiv_one {m e : R} (hm : m * m = m)

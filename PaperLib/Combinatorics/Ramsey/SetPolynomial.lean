@@ -42,6 +42,11 @@ via Walters' color-focusing induction, and topological recurrence on compact met
 - `Combinatorics.cardSqSetPoly`, `Combinatorics.addSetPolynomialDegree_cardSqSetPoly`,
   `Combinatorics.not_exists_mono_addSetPolynomial_const_one`,
   `Combinatorics.not_exists_mono_addSetPolynomial_infinite_palette`.
+
+## References
+
+* Rongzhong Xiao, *Monochromatic quotients, products and polynomial sums in the rationals*,
+  arXiv:2212.09244 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,10 +384,10 @@ theorem isSetPolynomialOfDegLe_and_empty_iff_subset_prod {N d : ℕ} {G : Type*}
     · exact Finset.prod_eq_one fun j _ ↦
         surjSubsetProd_eq_one_of_lt_card (u j) (lt_of_le_of_lt (hdeg j) (by omega))
   · rintro ⟨coeff, hcoeff⟩; refine ⟨?_, ?_⟩
-    · let u : ∀ e : Fin d, (Fin (e.1 + 1) → Fin N) → G :=
+    · let u : ∀ e : Fin d, (Fin (e.val + 1) → Fin N) → G :=
         fun e s ↦ if StrictMono s then coeff (Finset.univ.image s) else 1
       have hmon : ∀ (e : Fin d) (α : Finset (Fin N)), setMonomialMap (u e) α =
-          ∏ B ∈ α.powerset.filter (fun B ↦ B.card = e.1 + 1), coeff B := by
+          ∏ B ∈ α.powerset.filter (fun B ↦ B.card = e.val + 1), coeff B := by
         intro e α; rw [setMonomialMap_apply, ← Finset.prod_filter]
         refine Finset.prod_bij (fun s _ ↦ Finset.univ.image s) ?_ ?_ ?_ (fun _ _ ↦ rfl)
         · intro s hs; rcases Finset.mem_filter.mp hs with ⟨hpi, hmono⟩
@@ -394,7 +399,7 @@ theorem isSetPolynomialOfDegLe_and_empty_iff_subset_prod {N d : ℕ} {G : Type*}
           have hm₁ : StrictMono s₁ := (Finset.mem_filter.mp hs₁).2
           have hm₂ : StrictMono s₂ := (Finset.mem_filter.mp hs₂).2
           let B := Finset.univ.image s₁
-          have hB : B.card = e.1 + 1 := by
+          have hB : B.card = e.val + 1 := by
             simpa [B] using Finset.card_image_of_injective Finset.univ hm₁.injective
           have hs₂B : ∀ i, s₂ i ∈ B := fun i ↦ by
             rw [show B = Finset.univ.image s₂ from himg]
@@ -404,7 +409,7 @@ theorem isSetPolynomialOfDegLe_and_empty_iff_subset_prod {N d : ℕ} {G : Type*}
             (Finset.orderEmbOfFin_unique hB hs₂B hm₂).symm
         · intro B hB; rcases Finset.mem_filter.mp hB with ⟨hBsub, hBcard⟩
           rw [Finset.mem_powerset] at hBsub
-          let s : Fin (e.1 + 1) → Fin N := ⇑(B.orderEmbOfFin hBcard)
+          let s : Fin (e.val + 1) → Fin N := ⇑(B.orderEmbOfFin hBcard)
           have hs_mono : StrictMono s := (B.orderEmbOfFin hBcard).strictMono
           have hs_mem : ∀ i, s i ∈ B := fun i ↦ Finset.orderEmbOfFin_mem B hBcard i
           have himg : Finset.univ.image s = B := by
@@ -414,7 +419,7 @@ theorem isSetPolynomialOfDegLe_and_empty_iff_subset_prod {N d : ℕ} {G : Type*}
           exact ⟨s, Finset.mem_filter.mpr
             ⟨Fintype.mem_piFinset.mpr fun i ↦ hBsub (hs_mem i), hs_mono⟩, himg⟩
       refine isSetPolynomialOfDegLe_iff.mpr
-        ⟨d, fun e ↦ e.1 + 1, u, fun e ↦ Nat.succ_le_of_lt e.2, fun α ↦ ?_⟩
+        ⟨d, fun e ↦ e.val + 1, u, fun e ↦ Nat.succ_le_of_lt e.isLt, fun α ↦ ?_⟩
       rw [hcoeff α]; simp_rw [hmon]
       rw [Fin.prod_univ_eq_prod_range
         (fun k ↦ ∏ B ∈ α.powerset.filter (fun B ↦ B.card = k + 1), coeff B) d]; symm
@@ -517,12 +522,12 @@ theorem isSetPolynomialOfDegLe_union_div_div {N₁ N₂ e : ℕ} {G : Type*} [Co
       exact Finset.mem_erase.mpr ⟨(Finset.card_pos.mp h1).ne_empty, hmem⟩
     symm; refine Finset.prod_subset hsub fun B₂ hB₂ hnot ↦ ?_
     rcases Finset.mem_erase.mp hB₂ with ⟨hB₂_ne, hB₂_pow⟩
-    have hB₂_pos : 1 ≤ B₂.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hB₂_ne)
+    have hB₂_pos : 1 ≤ B₂.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hB₂_ne)
     have hB₂_gt : e < B₂.card := by
       by_contra hle; exact hnot (Finset.mem_filter.mpr ⟨hB₂_pow, hB₂_pos, not_lt.mp hle⟩)
     refine Finset.prod_eq_one fun B₁ hB₁ ↦ ?_
     have hB₁_pos : 1 ≤ B₁.card :=
-      Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_erase.mp hB₁).1)
+      Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp (Finset.mem_erase.mp hB₁).1)
     have hcard : (B₂.map f₂ ∪ B₁.map f₁).card = B₂.card + B₁.card := by
       rw [Finset.card_union_of_disjoint (disjoint_map_natAddEmb_castAddEmb B₂ B₁),
         Finset.card_map, Finset.card_map]
@@ -590,7 +595,7 @@ private lemma finite_intBox {ι : Type} [Finite ι] (R : ℕ) :
   let _ : Fintype ι := Fintype.ofFinite ι
   refine Finite.of_injective
     (fun (z : {z : ι → ℤ // ∀ x, |z x| ≤ (R : ℤ)}) x ↦
-      (⟨z.1 x, Finset.mem_Icc.mpr (abs_le.mp (z.2 x))⟩ : Finset.Icc (-(R : ℤ)) (R : ℤ))) ?_
+      (⟨z.val x, Finset.mem_Icc.mpr (abs_le.mp (z.property x))⟩ : Finset.Icc (-(R : ℤ)) (R : ℤ))) ?_
   intro z₁ z₂ h; ext x; exact congrArg Subtype.val (congrFun h x)
 
 private lemma fin_snoc_injective {α : Type*} {t : ℕ} {f : Fin t → α} {x : α}
@@ -613,11 +618,11 @@ private lemma unitVec_ne_zero {α : Type*} [DecidableEq α] (p : α) : unitVec p
 private abbrev SymbTerm (d M : ℕ) : Type := Fin d × {v : Fin M → ℤ // v ≠ 0}
 
 private def symbWeight {d M r : ℕ} (sig : Fin r → SymbTerm d M) : Multiset ℕ :=
-  (Finset.univ.image sig).val.map (fun w ↦ w.1.1)
+  (Finset.univ.image sig).val.map (fun w ↦ w.1.val)
 
 private lemma symbWeight_count_eq_card_vecs {d M r : ℕ} (sig : Fin r → SymbTerm d M) (k : ℕ) :
     (symbWeight sig).count k =
-      (((Finset.univ.image sig).filter (fun w ↦ w.1.1 = k)).image (fun w ↦ w.2.1)).card := by
+      (((Finset.univ.image sig).filter (fun w ↦ w.1.val = k)).image (fun w ↦ w.2.val)).card := by
   rw [symbWeight, finset_map_count_eq_card, Finset.card_image_of_injOn]
   intro w₁ hw₁ w₂ hw₂ hEq
   exact Prod.ext (Fin.ext ((Finset.mem_filter.mp hw₁).2.trans (Finset.mem_filter.mp hw₂).2.symm))
@@ -633,15 +638,15 @@ private lemma extendVec_ne_zero {M R : ℕ} {v : Fin M → ℤ} (hv : v ≠ 0) :
 private structure SymbInst {d M r : ℕ} (sig : Fin r → SymbTerm d M) (N : ℕ)
     (G : Type*) [AddCommGroup G] where
   basis : Fin d → Fin M → Finset (Fin N) → G
-  basis_deg : ∀ e j, IsAddSetPolynomialOfDegLe (e.1 + 1) (basis e j)
+  basis_deg : ∀ e j, IsAddSetPolynomialOfDegLe (e.val + 1) (basis e j)
   basis_empty : ∀ e j, basis e j ∅ = 0
   tail : Fin r → Finset (Fin N) → G
-  tail_deg : ∀ i, IsAddSetPolynomialOfDegLe (sig i).1.1 (tail i)
+  tail_deg : ∀ i, IsAddSetPolynomialOfDegLe (sig i).1.val (tail i)
   tail_empty : ∀ i, tail i ∅ = 0
 
 private def SymbInst.eval {d M r N : ℕ} {sig : Fin r → SymbTerm d M} {G : Type*} [AddCommGroup G]
     (inst : SymbInst sig N G) (i : Fin r) (α : Finset (Fin N)) : G :=
-  (∑ j : Fin M, (sig i).2.1 j • inst.basis (sig i).1 j α) + inst.tail i α
+  (∑ j : Fin M, (sig i).2.val j • inst.basis (sig i).1 j α) + inst.tail i α
 
 private lemma SymbInst.eval_empty {d M r N : ℕ} {sig : Fin r → SymbTerm d M} {G : Type*}
     [AddCommGroup G] (inst : SymbInst sig N G) (i : Fin r) : inst.eval i ∅ = 0 := by
@@ -649,7 +654,7 @@ private lemma SymbInst.eval_empty {d M r N : ℕ} {sig : Fin r → SymbTerm d M}
 
 private lemma SymbInst.eval_deg {d M r N : ℕ} {sig : Fin r → SymbTerm d M} {G : Type*}
     [AddCommGroup G] (inst : SymbInst sig N G) (i : Fin r) :
-    IsAddSetPolynomialOfDegLe ((sig i).1.1 + 1) (inst.eval i) :=
+    IsAddSetPolynomialOfDegLe ((sig i).1.val + 1) (inst.eval i) :=
   (isAddSetPolynomialOfDegLe_finset_sum Finset.univ
     fun j _ ↦ (inst.basis_deg (sig i).1 j).zsmul _).add
     ((inst.tail_deg i).mono (Nat.le_succ _))
@@ -695,51 +700,52 @@ private lemma SymbInst.pullbackLeft_eval {d M r N₁ N₂ : ℕ} {sig : Fin r �
 
 private def activePairs {d M r : ℕ} (sig : Fin r → SymbTerm d M) (i₀ : Fin r)
     (N₁ : ℕ) : Finset (Fin r × Finset (Fin N₁)) :=
-  Finset.univ.filter (fun p ↦ ¬ ((sig i₀).1.1 = 0 ∧ sig p.1 = sig i₀))
+  Finset.univ.filter (fun p ↦ ¬ ((sig i₀).1.val = 0 ∧ sig p.1 = sig i₀))
 
 private noncomputable def shiftSig {d M r : ℕ} (sig : Fin r → SymbTerm d M) (i₀ : Fin r)
     (N₁ : ℕ) (idx : Fin (activePairs sig i₀ N₁).card) :
     SymbTerm d (M + (activePairs sig i₀ N₁).card) :=
   let A := activePairs sig i₀ N₁
-  let p := (A.equivFin.symm idx).1
+  let p := (A.equivFin.symm idx).val
   if hsig : sig p.1 = sig i₀ then
-    ⟨⟨(sig i₀).1.1 - 1, by have := (sig i₀).1.isLt; omega⟩,
+    ⟨⟨(sig i₀).1.val - 1, by have := (sig i₀).1.isLt; omega⟩,
       ⟨unitVec (Fin.natAdd M idx), unitVec_ne_zero _⟩⟩
   else if he : (sig p.1).1 = (sig i₀).1 then
-    ⟨(sig i₀).1, ⟨extendVec A.card ((sig p.1).2.1 - (sig i₀).2.1),
+    ⟨(sig i₀).1, ⟨extendVec A.card ((sig p.1).2.val - (sig i₀).2.val),
       extendVec_ne_zero fun hsub ↦
         hsig (Prod.ext he (Subtype.ext (sub_eq_zero.mp hsub)))⟩⟩
   else
-    ⟨(sig p.1).1, ⟨extendVec A.card (sig p.1).2.1, extendVec_ne_zero (sig p.1).2.2⟩⟩
+    ⟨(sig p.1).1, ⟨extendVec A.card (sig p.1).2.val, extendVec_ne_zero (sig p.1).2.property⟩⟩
 
 private lemma symbWeight_shiftSig_lt {d M r : ℕ} (sig : Fin r → SymbTerm d M) (i₀ : Fin r)
     (N₁ : ℕ) :
     Multiset.IsDershowitzMannaLT (symbWeight (shiftSig sig i₀ N₁)) (symbWeight sig) := by
   let A := activePairs sig i₀ N₁
   let e₀ := (sig i₀).1
-  refine isDershowitzMannaLT_of_count_lt (k₀ := e₀.1) ?_ ?_
+  refine isDershowitzMannaLT_of_count_lt (k₀ := e₀.val) ?_ ?_
   · rw [symbWeight_count_eq_card_vecs, symbWeight_count_eq_card_vecs]
-    let S₀ := (Finset.univ.image sig).filter (fun w ↦ w.1.1 = e₀.1)
-    have hi₀_mem : (sig i₀).2.1 ∈ S₀.image (fun w ↦ w.2.1) :=
+    let S₀ := (Finset.univ.image sig).filter (fun w ↦ w.1.val = e₀.val)
+    have hi₀_mem : (sig i₀).2.val ∈ S₀.image (fun w ↦ w.2.val) :=
       Finset.mem_image_of_mem _
         (Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem sig (Finset.mem_univ i₀), rfl⟩)
     have hsub : (((Finset.univ.image (shiftSig sig i₀ N₁)).filter
-          (fun w ↦ w.1.1 = e₀.1)).image (fun w ↦ w.2.1)) ⊆
-        ((S₀.image (fun w ↦ w.2.1)).erase (sig i₀).2.1).image
-          (fun v ↦ extendVec A.card (v - (sig i₀).2.1)) := by
+          (fun w ↦ w.1.val = e₀.val)).image (fun w ↦ w.2.val)) ⊆
+        ((S₀.image (fun w ↦ w.2.val)).erase (sig i₀).2.val).image
+          (fun v ↦ extendVec A.card (v - (sig i₀).2.val)) := by
       intro u hu
       rcases Finset.mem_image.mp hu with ⟨w, hw, rfl⟩
       rcases Finset.mem_filter.mp hw with ⟨hw_img, hw_lvl⟩
       rcases Finset.mem_image.mp hw_img with ⟨idx, _, rfl⟩
-      let p := (A.equivFin.symm idx).1
-      have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).1 = p := rfl
+      let p := (A.equivFin.symm idx).val
+      have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).val = p := rfl
       simp only [shiftSig, hp_eq] at hw_lvl ⊢
       split_ifs at hw_lvl with hsig he
-      · have hpos : 0 < e₀.1 :=
-          Nat.pos_of_ne_zero fun h0 ↦ (Finset.mem_filter.mp (A.equivFin.symm idx).2).2 ⟨h0, hsig⟩
+      · have hpos : 0 < e₀.val :=
+          Nat.pos_of_ne_zero fun h0 ↦ (Finset.mem_filter.mp (A.equivFin.symm idx).property).2 ⟨h0,
+            hsig⟩
         dsimp only [e₀] at hw_lvl hpos; omega
       · simp only [hsig, he, ↓reduceDIte]
-        refine Finset.mem_image.mpr ⟨(sig p.1).2.1, Finset.mem_erase.mpr ⟨fun hv ↦ hsig
+        refine Finset.mem_image.mpr ⟨(sig p.1).2.val, Finset.mem_erase.mpr ⟨fun hv ↦ hsig
           (Prod.ext he (Subtype.ext hv)), Finset.mem_image_of_mem _ (Finset.mem_filter.mpr
             ⟨Finset.mem_image_of_mem sig (Finset.mem_univ p.1), congrArg Fin.val he⟩)⟩, rfl⟩
       · exact absurd (Fin.ext hw_lvl) he
@@ -748,21 +754,21 @@ private lemma symbWeight_shiftSig_lt {d M r : ℕ} (sig : Fin r → SymbTerm d M
   · intro k hk
     rw [symbWeight_count_eq_card_vecs, symbWeight_count_eq_card_vecs]
     have hsub : (((Finset.univ.image (shiftSig sig i₀ N₁)).filter
-          (fun w ↦ w.1.1 = k)).image (fun w ↦ w.2.1)) ⊆
-        (((Finset.univ.image sig).filter (fun w ↦ w.1.1 = k)).image (fun w ↦ w.2.1)).image
+          (fun w ↦ w.1.val = k)).image (fun w ↦ w.2.val)) ⊆
+        (((Finset.univ.image sig).filter (fun w ↦ w.1.val = k)).image (fun w ↦ w.2.val)).image
           (extendVec A.card) := by
       intro u hu
       rcases Finset.mem_image.mp hu with ⟨w, hw, rfl⟩
       rcases Finset.mem_filter.mp hw with ⟨hw_img, hw_lvl⟩
       rcases Finset.mem_image.mp hw_img with ⟨idx, _, rfl⟩
-      let p := (A.equivFin.symm idx).1
-      have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).1 = p := rfl
+      let p := (A.equivFin.symm idx).val
+      have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).val = p := rfl
       simp only [shiftSig, hp_eq] at hw_lvl ⊢
       split_ifs at hw_lvl with hsig he
       · dsimp only [e₀] at hw_lvl hk; omega
       · dsimp only [e₀] at hw_lvl hk; omega
       · simp only [hsig, he, ↓reduceDIte]
-        exact Finset.mem_image.mpr ⟨(sig p.1).2.1, Finset.mem_image_of_mem _
+        exact Finset.mem_image.mpr ⟨(sig p.1).2.val, Finset.mem_image_of_mem _
           (Finset.mem_filter.mpr ⟨Finset.mem_image_of_mem sig (Finset.mem_univ p.1), hw_lvl⟩), rfl⟩
     exact (Finset.card_le_card hsub).trans Finset.card_image_le
 
@@ -775,7 +781,7 @@ private def shiftDelta {d M r N₁ N₂ : ℕ} {sig : Fin r → SymbTerm d M} {G
 private def shiftRem {d M r N₁ N₂ : ℕ} {sig : Fin r → SymbTerm d M} {G : Type*}
     [AddCommGroup G] (inst : SymbInst sig (N₁ + N₂) G) (i : Fin r)
     (β : Finset (Fin N₁)) (γ : Finset (Fin N₂)) : G :=
-  (∑ j : Fin M, (sig i).2.1 j •
+  (∑ j : Fin M, (sig i).2.val j •
     (inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁) ∪ β.map (Fin.castAddEmb N₂)) -
       inst.basis (sig i).1 j (β.map (Fin.castAddEmb N₂)) -
       inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁)))) +
@@ -784,9 +790,9 @@ private def shiftRem {d M r N₁ N₂ : ℕ} {sig : Fin r → SymbTerm d M} {G :
 
 private lemma shiftRem_deg_and_empty {d M r N₁ N₂ : ℕ} {sig : Fin r → SymbTerm d M} {G : Type*}
     [AddCommGroup G] (inst : SymbInst sig (N₁ + N₂) G) (i : Fin r) (β : Finset (Fin N₁)) :
-    IsAddSetPolynomialOfDegLe (sig i).1.1 (shiftRem inst i β) ∧ shiftRem inst i β ∅ = 0 := by
-  have hsum : IsAddSetPolynomialOfDegLe (sig i).1.1
-      (fun γ ↦ ∑ j : Fin M, (sig i).2.1 j •
+    IsAddSetPolynomialOfDegLe (sig i).1.val (shiftRem inst i β) ∧ shiftRem inst i β ∅ = 0 := by
+  have hsum : IsAddSetPolynomialOfDegLe (sig i).1.val
+      (fun γ ↦ ∑ j : Fin M, (sig i).2.val j •
         (inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁) ∪ β.map (Fin.castAddEmb N₂)) -
           inst.basis (sig i).1 j (β.map (Fin.castAddEmb N₂)) -
           inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁)))) :=
@@ -800,25 +806,25 @@ private lemma shiftDelta_eq_lead_add_rem {d M r N₁ N₂ : ℕ} {sig : Fin r �
     {G : Type*} [AddCommGroup G] (inst : SymbInst sig (N₁ + N₂) G) (i₀ i : Fin r)
     (β : Finset (Fin N₁)) (γ : Finset (Fin N₂)) :
     shiftDelta inst i₀ i β γ =
-      (∑ j : Fin M, (sig i).2.1 j • inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁))) +
+      (∑ j : Fin M, (sig i).2.val j • inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁))) +
         shiftRem inst i β γ - inst.eval i₀ (γ.map (Fin.natAddEmb N₁)) := by
   simp only [shiftDelta, shiftRem, SymbInst.eval]
-  have hdist : (∑ j : Fin M, (sig i).2.1 j •
+  have hdist : (∑ j : Fin M, (sig i).2.val j •
       inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁) ∪ β.map (Fin.castAddEmb N₂))) -
-    (∑ j : Fin M, (sig i).2.1 j • inst.basis (sig i).1 j (β.map (Fin.castAddEmb N₂))) =
-    (∑ j : Fin M, (sig i).2.1 j • inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁))) +
-    ∑ j : Fin M, (sig i).2.1 j •
+    (∑ j : Fin M, (sig i).2.val j • inst.basis (sig i).1 j (β.map (Fin.castAddEmb N₂))) =
+    (∑ j : Fin M, (sig i).2.val j • inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁))) +
+    ∑ j : Fin M, (sig i).2.val j •
       (inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁) ∪ β.map (Fin.castAddEmb N₂)) -
         inst.basis (sig i).1 j (β.map (Fin.castAddEmb N₂)) -
         inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁))) := by
     rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun j _ ↦ by simp only [smul_sub]; abel
-  calc _ = ((∑ j : Fin M, (sig i).2.1 j •
+  calc _ = ((∑ j : Fin M, (sig i).2.val j •
           inst.basis (sig i).1 j (γ.map (Fin.natAddEmb N₁) ∪ β.map (Fin.castAddEmb N₂))) -
-        (∑ j : Fin M, (sig i).2.1 j • inst.basis (sig i).1 j (β.map (Fin.castAddEmb N₂)))) +
+        (∑ j : Fin M, (sig i).2.val j • inst.basis (sig i).1 j (β.map (Fin.castAddEmb N₂)))) +
         (inst.tail i (γ.map (Fin.natAddEmb N₁) ∪ β.map (Fin.castAddEmb N₂)) -
           inst.tail i (β.map (Fin.castAddEmb N₂))) -
-        ((∑ j : Fin M, (sig i₀).2.1 j • inst.basis (sig i₀).1 j (γ.map (Fin.natAddEmb N₁))) +
+        ((∑ j : Fin M, (sig i₀).2.val j • inst.basis (sig i₀).1 j (γ.map (Fin.natAddEmb N₁))) +
           inst.tail i₀ (γ.map (Fin.natAddEmb N₁))) := by abel
     _ = _ := by rw [hdist]; abel
 
@@ -832,7 +838,7 @@ private lemma shiftDelta_eq_zero_of_notMem_activePairs {d M r N₁ N₂ : ℕ}
     {sig : Fin r → SymbTerm d M} {G : Type*} [AddCommGroup G] (inst : SymbInst sig (N₁ + N₂) G)
     {i₀ : Fin r} {p : Fin r × Finset (Fin N₁)} (hp : p ∉ activePairs sig i₀ N₁)
     (γ : Finset (Fin N₂)) : shiftDelta inst i₀ p.1 p.2 γ = 0 := by
-  have hcond : (sig i₀).1.1 = 0 ∧ sig p.1 = sig i₀ := by simpa [activePairs] using hp
+  have hcond : (sig i₀).1.val = 0 ∧ sig p.1 = sig i₀ := by simpa [activePairs] using hp
   have hr := (shiftRem_deg_and_empty inst p.1 p.2).1; rw [hcond.2, hcond.1] at hr
   have ht := (inst.tail_deg i₀).comp_finsetMap (Fin.natAddEmb N₁); rw [hcond.1] at ht
   rcases isAddSetPolynomialOfDegLe_zero_iff.mp (hr.sub ht) with ⟨g, hg⟩
@@ -849,19 +855,20 @@ private noncomputable def SymbInst.shiftRight {d M r N₁ N₂ : ℕ} {sig : Fin
     Fin.addCases (motive := fun _ ↦ Finset (Fin N₂) → G)
       (fun j γ ↦ inst.basis e j (γ.map (Fin.natAddEmb N₁)))
       (fun idx γ ↦
-        if e.1 + 1 = (sig i₀).1.1 ∧ sig (A.equivFin.symm idx).1.1 = sig i₀ then
-          shiftDelta inst i₀ (A.equivFin.symm idx).1.1 (A.equivFin.symm idx).1.2 γ
+        if e.val + 1 = (sig i₀).1.val ∧ sig (A.equivFin.symm idx).val.1 = sig i₀ then
+          shiftDelta inst i₀ (A.equivFin.symm idx).val.1 (A.equivFin.symm idx).val.2 γ
         else 0)
   { basis := bFun
     basis_deg := fun e k ↦ Fin.addCases (motive := fun k ↦ IsAddSetPolynomialOfDegLe _ (bFun e k))
       (fun j ↦ by simp only [bFun, Fin.addCases_left]; exact (inst.basis_deg e j).comp_finsetMap _)
       (fun idx ↦ by
         simp only [bFun, Fin.addCases_right]
-        let p := (A.equivFin.symm idx).1
-        have hp_eq : (A.equivFin.symm idx).1 = p := rfl
-        by_cases hc : e.1 + 1 = (sig i₀).1.1 ∧ sig p.1 = sig i₀
-        · have hfn : (fun γ ↦ if e.1 + 1 = (sig i₀).1.1 ∧ sig (A.equivFin.symm idx).1.1 = sig i₀
-              then shiftDelta inst i₀ (A.equivFin.symm idx).1.1 (A.equivFin.symm idx).1.2 γ
+        let p := (A.equivFin.symm idx).val
+        have hp_eq : (A.equivFin.symm idx).val = p := rfl
+        by_cases hc : e.val + 1 = (sig i₀).1.val ∧ sig p.1 = sig i₀
+        · have hfn : (fun γ ↦ if e.val + 1 = (sig i₀).1.val ∧
+          sig (A.equivFin.symm idx).val.1 = sig i₀
+              then shiftDelta inst i₀ (A.equivFin.symm idx).val.1 (A.equivFin.symm idx).val.2 γ
               else 0) =
               fun γ ↦ shiftRem inst p.1 p.2 γ - inst.tail i₀ (γ.map (Fin.natAddEmb N₁)) := by
             funext γ; simp only [hp_eq, hc, and_self, ↓reduceIte]
@@ -870,8 +877,9 @@ private noncomputable def SymbInst.shiftRight {d M r N₁ N₂ : ℕ} {sig : Fin
           have hr := (shiftRem_deg_and_empty inst p.1 p.2).1; rw [hc.2, ← hc.1] at hr
           have ht := (inst.tail_deg i₀).comp_finsetMap (Fin.natAddEmb N₁); rw [← hc.1] at ht
           exact hr.sub ht
-        · have hfn : (fun γ ↦ if e.1 + 1 = (sig i₀).1.1 ∧ sig (A.equivFin.symm idx).1.1 = sig i₀
-              then shiftDelta inst i₀ (A.equivFin.symm idx).1.1 (A.equivFin.symm idx).1.2 γ
+        · have hfn : (fun γ ↦ if e.val + 1 = (sig i₀).1.val ∧
+          sig (A.equivFin.symm idx).val.1 = sig i₀
+              then shiftDelta inst i₀ (A.equivFin.symm idx).val.1 (A.equivFin.symm idx).val.2 γ
               else (0 : G)) = fun _ ↦ 0 := by
             funext γ; simp only [hp_eq, hc, ↓reduceIte]
           rw [hfn]; exact isAddSetPolynomialOfDegLe_zero _) k
@@ -879,23 +887,23 @@ private noncomputable def SymbInst.shiftRight {d M r N₁ N₂ : ℕ} {sig : Fin
       (fun j ↦ by simp [bFun, Fin.addCases_left, inst.basis_empty])
       (fun idx ↦ by simp [bFun, Fin.addCases_right, shiftDelta, inst.eval_empty]) k
     tail := fun idx γ ↦
-      if sig (A.equivFin.symm idx).1.1 = sig i₀ then 0
-      else if (sig (A.equivFin.symm idx).1.1).1 = (sig i₀).1 then
-        shiftRem inst (A.equivFin.symm idx).1.1 (A.equivFin.symm idx).1.2 γ -
+      if sig (A.equivFin.symm idx).val.1 = sig i₀ then 0
+      else if (sig (A.equivFin.symm idx).val.1).1 = (sig i₀).1 then
+        shiftRem inst (A.equivFin.symm idx).val.1 (A.equivFin.symm idx).val.2 γ -
           inst.tail i₀ (γ.map (Fin.natAddEmb N₁))
       else
-        shiftRem inst (A.equivFin.symm idx).1.1 (A.equivFin.symm idx).1.2 γ -
+        shiftRem inst (A.equivFin.symm idx).val.1 (A.equivFin.symm idx).val.2 γ -
           inst.eval i₀ (γ.map (Fin.natAddEmb N₁))
     tail_deg := fun idx ↦ by
-      let p := (A.equivFin.symm idx).1
-      have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).1 = p := rfl
-      have hp_eq' : (A.equivFin.symm idx).1 = p := rfl
+      let p := (A.equivFin.symm idx).val
+      have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).val = p := rfl
+      have hp_eq' : (A.equivFin.symm idx).val = p := rfl
       by_cases hsig : sig p.1 = sig i₀
-      · have hfn : (fun γ ↦ if sig (A.equivFin.symm idx).1.1 = sig i₀ then (0 : G)
-            else if (sig (A.equivFin.symm idx).1.1).1 = (sig i₀).1 then
-              shiftRem inst (A.equivFin.symm idx).1.1 (A.equivFin.symm idx).1.2 γ -
+      · have hfn : (fun γ ↦ if sig (A.equivFin.symm idx).val.1 = sig i₀ then (0 : G)
+            else if (sig (A.equivFin.symm idx).val.1).1 = (sig i₀).1 then
+              shiftRem inst (A.equivFin.symm idx).val.1 (A.equivFin.symm idx).val.2 γ -
                 inst.tail i₀ (γ.map (Fin.natAddEmb N₁))
-            else shiftRem inst (A.equivFin.symm idx).1.1 (A.equivFin.symm idx).1.2 γ -
+            else shiftRem inst (A.equivFin.symm idx).val.1 (A.equivFin.symm idx).val.2 γ -
                 inst.eval i₀ (γ.map (Fin.natAddEmb N₁))) = fun _ ↦ 0 := by
           funext γ; simp only [hp_eq', hsig, ↓reduceIte]
         rw [hfn]; exact isAddSetPolynomialOfDegLe_zero _
@@ -904,7 +912,7 @@ private noncomputable def SymbInst.shiftRight {d M r N₁ N₂ : ℕ} {sig : Fin
           have hr := (shiftRem_deg_and_empty inst p.1 p.2).1; rw [he] at hr
           exact hr.sub ((inst.tail_deg i₀).comp_finsetMap _)
         · simp only [shiftSig, hp_eq, hp_eq', hsig, he, ↓reduceDIte, ↓reduceIte]
-          have hne_val : (sig i₀).1.1 ≠ (sig p.1).1.1 := fun hv ↦ he (Fin.ext hv.symm)
+          have hne_val : (sig i₀).1.val ≠ (sig p.1).1.val := fun hv ↦ he (Fin.ext hv.symm)
           exact (shiftRem_deg_and_empty inst p.1 p.2).1.sub
             (((inst.eval_deg i₀).comp_finsetMap _).mono
               (Nat.succ_le_of_lt (lt_of_le_of_ne (hi₀_min p.1) hne_val)))
@@ -916,28 +924,28 @@ private lemma SymbInst.shiftRight_eval {d M r N₁ N₂ : ℕ} {sig : Fin r → 
     (hi₀_min : ∀ i : Fin r, (sig i₀).1 ≤ (sig i).1)
     (idx : Fin (activePairs sig i₀ N₁).card) (γ : Finset (Fin N₂)) :
     (inst.shiftRight i₀ hi₀_min).eval idx γ =
-      shiftDelta inst i₀ ((activePairs sig i₀ N₁).equivFin.symm idx).1.1
-        ((activePairs sig i₀ N₁).equivFin.symm idx).1.2 γ := by
+      shiftDelta inst i₀ ((activePairs sig i₀ N₁).equivFin.symm idx).val.1
+        ((activePairs sig i₀ N₁).equivFin.symm idx).val.2 γ := by
   let A := activePairs sig i₀ N₁
-  let p := (A.equivFin.symm idx).1
-  have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).1 = p := rfl
+  let p := (A.equivFin.symm idx).val
+  have hp_eq : ((activePairs sig i₀ N₁).equivFin.symm idx).val = p := rfl
   simp only [SymbInst.eval, SymbInst.shiftRight]
   by_cases hsig : sig p.1 = sig i₀
-  · have hlt_d : (sig i₀).1.1 - 1 < d := by have := (sig i₀).1.isLt; omega
-    have hpos : 0 < (sig i₀).1.1 :=
-      Nat.pos_of_ne_zero fun h0 ↦ (Finset.mem_filter.mp (A.equivFin.symm idx).2).2 ⟨h0, hsig⟩
+  · have hlt_d : (sig i₀).1.val - 1 < d := by have := (sig i₀).1.isLt; omega
+    have hpos : 0 < (sig i₀).1.val :=
+      Nat.pos_of_ne_zero fun h0 ↦ (Finset.mem_filter.mp (A.equivFin.symm idx).property).2 ⟨h0, hsig⟩
     simp only [shiftSig, hp_eq, hsig, ↓reduceDIte, ↓reduceIte, add_zero]
     rw [Fin.sum_univ_add]
     simp only [Fin.addCases_left, Fin.addCases_right]
     have hleft : ∑ j : Fin M,
         unitVec (Fin.natAdd M idx) (Fin.castAdd (activePairs sig i₀ N₁).card j) •
-          inst.basis ⟨(sig i₀).1.1 - 1, hlt_d⟩ j (γ.map (Fin.natAddEmb N₁)) = 0 :=
+          inst.basis ⟨(sig i₀).1.val - 1, hlt_d⟩ j (γ.map (Fin.natAddEmb N₁)) = 0 :=
       Finset.sum_eq_zero fun j _ ↦ by
         have hne : Fin.castAdd (activePairs sig i₀ N₁).card j ≠ Fin.natAdd M idx := fun h ↦ by
           have hv := congrArg Fin.val h; simp at hv; omega
         simp [unitVec, hne]
     rw [hleft, zero_add, Fintype.sum_eq_single idx]
-    · have hcond : ((sig i₀).1.1 - 1) + 1 = (sig i₀).1.1 ∧ sig p.1 = sig i₀ := ⟨by omega, hsig⟩
+    · have hcond : ((sig i₀).1.val - 1) + 1 = (sig i₀).1.val ∧ sig p.1 = sig i₀ := ⟨by omega, hsig⟩
       simp [unitVec, hp_eq, hcond]
     · intro idx' hne
       have hne' : Fin.natAdd M idx' ≠ Fin.natAdd M idx :=
@@ -948,19 +956,20 @@ private lemma SymbInst.shiftRight_eval {d M r N₁ N₂ : ℕ} {sig : Fin r → 
       rw [Fin.sum_univ_add]
       simp only [Fin.addCases_left, Fin.addCases_right]
       have hright : ∑ k : Fin (activePairs sig i₀ N₁).card,
-          extendVec (activePairs sig i₀ N₁).card ((sig p.1).2.1 - (sig i₀).2.1) (Fin.natAdd M k) •
-            (if (sig i₀).1.1 + 1 = (sig i₀).1.1 ∧
-                sig ((activePairs sig i₀ N₁).equivFin.symm k).1.1 = sig i₀
-              then shiftDelta inst i₀ ((activePairs sig i₀ N₁).equivFin.symm k).1.1
-                ((activePairs sig i₀ N₁).equivFin.symm k).1.2 γ
+          extendVec (activePairs sig i₀ N₁).card ((sig p.1).2.val -
+            (sig i₀).2.val) (Fin.natAdd M k) •
+            (if (sig i₀).1.val + 1 = (sig i₀).1.val ∧
+                sig ((activePairs sig i₀ N₁).equivFin.symm k).val.1 = sig i₀
+              then shiftDelta inst i₀ ((activePairs sig i₀ N₁).equivFin.symm k).val.1
+                ((activePairs sig i₀ N₁).equivFin.symm k).val.2 γ
               else 0) = (0 : G) :=
         Finset.sum_eq_zero fun k _ ↦ by simp [extendVec, Fin.addCases_right]
       have hleft : ∑ j : Fin M,
-          extendVec (activePairs sig i₀ N₁).card ((sig p.1).2.1 - (sig i₀).2.1)
+          extendVec (activePairs sig i₀ N₁).card ((sig p.1).2.val - (sig i₀).2.val)
               (Fin.castAdd (activePairs sig i₀ N₁).card j) •
             inst.basis (sig i₀).1 j (γ.map (Fin.natAddEmb N₁)) =
-          (∑ j : Fin M, (sig p.1).2.1 j • inst.basis (sig p.1).1 j (γ.map (Fin.natAddEmb N₁))) -
-            ∑ j : Fin M, (sig i₀).2.1 j • inst.basis (sig i₀).1 j (γ.map (Fin.natAddEmb N₁)) := by
+          (∑ j : Fin M, (sig p.1).2.val j • inst.basis (sig p.1).1 j (γ.map (Fin.natAddEmb N₁))) -
+            ∑ j : Fin M, (sig i₀).2.val j • inst.basis (sig i₀).1 j (γ.map (Fin.natAddEmb N₁)) := by
         rw [← Finset.sum_sub_distrib, he]
         exact Finset.sum_congr rfl fun j _ ↦ by simp [extendVec, Fin.addCases_left, sub_smul]
       rw [hright, add_zero, hleft, shiftDelta_eq_lead_add_rem, SymbInst.eval]; abel
@@ -968,18 +977,18 @@ private lemma SymbInst.shiftRight_eval {d M r N₁ N₂ : ℕ} {sig : Fin r → 
       rw [Fin.sum_univ_add]
       simp only [Fin.addCases_left, Fin.addCases_right]
       have hright : ∑ k : Fin (activePairs sig i₀ N₁).card,
-          extendVec (activePairs sig i₀ N₁).card (sig p.1).2.1 (Fin.natAdd M k) •
-            (if (sig p.1).1.1 + 1 = (sig i₀).1.1 ∧
-                sig ((activePairs sig i₀ N₁).equivFin.symm k).1.1 = sig i₀
-              then shiftDelta inst i₀ ((activePairs sig i₀ N₁).equivFin.symm k).1.1
-                ((activePairs sig i₀ N₁).equivFin.symm k).1.2 γ
+          extendVec (activePairs sig i₀ N₁).card (sig p.1).2.val (Fin.natAdd M k) •
+            (if (sig p.1).1.val + 1 = (sig i₀).1.val ∧
+                sig ((activePairs sig i₀ N₁).equivFin.symm k).val.1 = sig i₀
+              then shiftDelta inst i₀ ((activePairs sig i₀ N₁).equivFin.symm k).val.1
+                ((activePairs sig i₀ N₁).equivFin.symm k).val.2 γ
               else 0) = (0 : G) :=
         Finset.sum_eq_zero fun k _ ↦ by simp [extendVec, Fin.addCases_right]
       have hleft : ∑ j : Fin M,
-          extendVec (activePairs sig i₀ N₁).card (sig p.1).2.1
+          extendVec (activePairs sig i₀ N₁).card (sig p.1).2.val
               (Fin.castAdd (activePairs sig i₀ N₁).card j) •
             inst.basis (sig p.1).1 j (γ.map (Fin.natAddEmb N₁)) =
-          ∑ j : Fin M, (sig p.1).2.1 j • inst.basis (sig p.1).1 j (γ.map (Fin.natAddEmb N₁)) :=
+          ∑ j : Fin M, (sig p.1).2.val j • inst.basis (sig p.1).1 j (γ.map (Fin.natAddEmb N₁)) :=
         Finset.sum_congr rfl fun j _ ↦ by simp [extendVec, Fin.addCases_left]
       rw [hright, add_zero, hleft, shiftDelta_eq_lead_add_rem, SymbInst.eval]; abel
 
@@ -1031,21 +1040,22 @@ private lemma setPoly_color_focusing.{v} {d M r : ℕ} (sig : Fin r → SymbTerm
         (fun p q ↦ abs_unitVec_le _ q) y
     let vecDelta : Fin A.card × Finset (Fin M_t) → (Fin r × Finset (Fin (N_t + M_t)) → ℤ) :=
       fun x ↦
-        unitVec ((A.equivFin.symm x.1).1.1, x.2.map fR ∪ (A.equivFin.symm x.1).1.2.map fL) -
-          unitVec ((A.equivFin.symm x.1).1.1, (A.equivFin.symm x.1).1.2.map fL) -
+        unitVec ((A.equivFin.symm x.1).val.1, x.2.map fR ∪ (A.equivFin.symm x.1).val.2.map fL) -
+          unitVec ((A.equivFin.symm x.1).val.1, (A.equivFin.symm x.1).val.2.map fL) -
           unitVec (i₀, x.2.map fR)
     have hvecDelta_bdd : ∀ x y, |vecDelta x y| ≤ (3 : ℤ) := fun x y ↦ by
       have hc1 :=
-        abs_unitVec_le ((A.equivFin.symm x.1).1.1, x.2.map fR ∪ (A.equivFin.symm x.1).1.2.map fL) y
-      have hc2 := abs_unitVec_le ((A.equivFin.symm x.1).1.1, (A.equivFin.symm x.1).1.2.map fL) y
+        abs_unitVec_le ((A.equivFin.symm x.1).val.1,
+          x.2.map fR ∪ (A.equivFin.symm x.1).val.2.map fL) y
+      have hc2 := abs_unitVec_le ((A.equivFin.symm x.1).val.1, (A.equivFin.symm x.1).val.2.map fL) y
       have hc3 := abs_unitVec_le (i₀, x.2.map fR) y
       have ha := abs_sub
-        (unitVec ((A.equivFin.symm x.1).1.1, x.2.map fR ∪ (A.equivFin.symm x.1).1.2.map fL) y -
-          unitVec ((A.equivFin.symm x.1).1.1, (A.equivFin.symm x.1).1.2.map fL) y)
+        (unitVec ((A.equivFin.symm x.1).val.1, x.2.map fR ∪ (A.equivFin.symm x.1).val.2.map fL) y -
+          unitVec ((A.equivFin.symm x.1).val.1, (A.equivFin.symm x.1).val.2.map fL) y)
         (unitVec (i₀, x.2.map fR) y)
       have hb := abs_sub
-        (unitVec ((A.equivFin.symm x.1).1.1, x.2.map fR ∪ (A.equivFin.symm x.1).1.2.map fL) y)
-        (unitVec ((A.equivFin.symm x.1).1.1, (A.equivFin.symm x.1).1.2.map fL) y)
+        (unitVec ((A.equivFin.symm x.1).val.1, x.2.map fR ∪ (A.equivFin.symm x.1).val.2.map fL) y)
+        (unitVec ((A.equivFin.symm x.1).val.1, (A.equivFin.symm x.1).val.2.map fL) y)
       dsimp only [vecDelta, Pi.sub_apply]; omega
     let liftR : (Fin A.card × Finset (Fin M_t) → ℤ) → (Fin r × Finset (Fin (N_t + M_t)) → ℤ) :=
       fun zR ↦ ∑ x : Fin A.card × Finset (Fin M_t), zR x • vecDelta x
@@ -1056,16 +1066,18 @@ private lemma setPoly_color_focusing.{v} {d M r : ℕ} (sig : Fin r → SymbTerm
       rw [map_sub, map_sub, inst.linComb_unitVec, inst.linComb_unitVec, inst.linComb_unitVec,
         ← shiftDelta, ← inst.shiftRight_eval i₀ hi₀_min x.1 x.2]
     obtain ⟨z_b, α_y, colC, hzb_bdd, hα_y, hCb, hCg⟩ :=
-      hRamsey_R instR (fun x (u : Box) ↦ c (x + instL.linComb u.1))
+      hRamsey_R instR (fun x (u : Box) ↦ c (x + instL.linComb u.val))
     let b := instR.linComb z_b
     have hShiftEq : ∀ (i : Fin r) (β : Finset (Fin N_t)) (u : Box),
-        c (shiftDelta inst i₀ i β α_y + b + instL.linComb u.1) = c (b + instL.linComb u.1) := by
+        c (shiftDelta inst i₀ i β α_y + b + instL.linComb u.val) = c (b + instL.linComb u.val) := by
       intro i β u
       by_cases hmem : (i, β) ∈ A
       · let idx := A.equivFin ⟨(i, β), hmem⟩
-        have hidx : (A.equivFin.symm idx).1 = (i, β) := by simp [idx]
-        have hidx1 : ((activePairs sig i₀ N_t).equivFin.symm idx).1.1 = i := congrArg Prod.fst hidx
-        have hidx2 : ((activePairs sig i₀ N_t).equivFin.symm idx).1.2 = β := congrArg Prod.snd hidx
+        have hidx : (A.equivFin.symm idx).val = (i, β) := by simp [idx]
+        have hidx1 : ((activePairs sig i₀ N_t).equivFin.symm idx).val.1 = i :=
+          congrArg Prod.fst hidx
+        have hidx2 : ((activePairs sig i₀ N_t).equivFin.symm idx).val.2 = β :=
+          congrArg Prod.snd hidx
         have hev : instR.eval idx α_y = shiftDelta inst i₀ i β α_y := by
           rw [show instR = inst.shiftRight i₀ hi₀_min from rfl,
             inst.shiftRight_eval i₀ hi₀_min idx α_y, hidx1, hidx2]
@@ -1204,7 +1216,7 @@ theorem exists_mono_addSetPolynomial_of_degLe {κ : Type*} [Finite κ] (k d : �
         basis_deg := fun e j ↦ by
           by_cases he : e = e_top
           · subst he
-            have hd_eq : e_top.1 + 1 = d := by simp [e_top]; omega
+            have hd_eq : e_top.val + 1 = d := by simp [e_top]; omega
             rw [hd_eq]; simpa using (hp j).1.comp_finsetMap f
           · simp only [he, ↓reduceIte]; exact isAddSetPolynomialOfDegLe_zero _
         basis_empty := fun e j ↦ by by_cases he : e = e_top <;> simp [he, (hp j).2]
@@ -1289,16 +1301,16 @@ theorem exists_setPolynomial_dist_lt {X G : Type*} [MetricSpace X] [CompactSpace
   obtain ⟨N, hN, hRamsey⟩ := Combinatorics.exists_mono_setPolynomial (κ := ↥t) k d
   refine ⟨N, hN, fun {S} hS p hp ↦ ?_⟩
   obtain ⟨x₀⟩ := ‹Nonempty X›
-  have hcov : ∀ z : X, ∃ y : ↥t, dist z y.1 < ε / 2 := fun z ↦ by
+  have hcov : ∀ z : X, ∃ y : ↥t, dist z y.val < ε / 2 := fun z ↦ by
     rcases Set.mem_iUnion₂.mp (ht (Set.mem_univ z)) with ⟨y, hy, hz⟩
     exact ⟨⟨y, hy⟩, Metric.mem_ball.mp hz⟩
   choose colOf hcolOf using hcov
   obtain ⟨g₀, α, col, hα, hg₀, hmono⟩ := hRamsey (fun g : G ↦ colOf (g • x₀)) hS p hp
   refine ⟨g₀ • x₀, α, hα, fun i ↦ ?_⟩
-  have h1 : dist (g₀ • x₀) col.1 < ε / 2 := hg₀ ▸ hcolOf (g₀ • x₀)
-  have h2 : dist (p i α • (g₀ • x₀)) col.1 < ε / 2 := by
+  have h1 : dist (g₀ • x₀) col.val < ε / 2 := hg₀ ▸ hcolOf (g₀ • x₀)
+  have h2 : dist (p i α • (g₀ • x₀)) col.val < ε / 2 := by
     rw [← mul_smul]; exact hmono i ▸ hcolOf ((p i α * g₀) • x₀)
-  linarith [dist_triangle_right (g₀ • x₀) (p i α • (g₀ • x₀)) col.1]
+  linarith [dist_triangle_right (g₀ • x₀) (p i α • (g₀ • x₀)) col.val]
 
 /-- **Minimal open-set topological set-polynomial recurrence**. -/
 @[to_additive exists_mem_open_addSetPolynomial_dist_lt

@@ -9,9 +9,20 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Homological
 public import TauCeti.AlgebraicTopology.Singular.SurfaceGenus
-public import TauCeti.Analysis.Complex.Circle
+public import TauCeti.Analysis.Complex.Circle.Basic
+public import TauCeti.Analysis.Complex.Circle.BigOperators
+public import TauCeti.Analysis.Complex.Circle.CharacterExtension
+public import TauCeti.Analysis.Complex.Circle.Conj
+public import TauCeti.Analysis.Complex.Circle.HalfAngle
+public import TauCeti.Analysis.Complex.Circle.Path
+public import TauCeti.Analysis.Complex.Circle.PolarCurve
+public import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+public import TauCeti.Analysis.Complex.Circle.Rotation
+public import TauCeti.Analysis.Complex.Circle.Torsion
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
-public import TauCeti.Topology.CWComplex.Classical.RealProjective
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Basic
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Grassmannian
+public import TauCeti.Topology.CWComplex.Classical.RealProjective.Inclusion
 
 import PaperLib.AlgebraicTopology.RationalHomotopy.Rationalization.Hurewicz
 import PaperLib.AlgebraicTopology.Singular.ManifoldTopHomology.Basic
@@ -19,13 +30,15 @@ import PaperLib.Topology.Surface.EulerGenus
 import PaperLib.Topology.SurfaceMappingClass.CellularComplex
 import Mathlib.Topology.Homotopy.Affine
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
-import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Basic
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Surface.Cover
 import TauCeti.AlgebraicTopology.Cellular.RealProjective.Homology
 import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.AlgebraicTopology.Sphere.CircleEmbedding
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.Complex.Conformal.Jordan.Schoenflies
 import TauCeti.Analysis.Complex.Fuchsian.Polygon.EulerCharacteristic
+import TauCeti.Geometry.Sphere.Circle
 
 /-!
 # Homological Recognition and Jordan--Schoenflies Separation of the Two-Sphere
@@ -75,6 +88,11 @@ closure-nullhomotopy theorem for open subsets bounded by a Jordan curve:
   `TopologicalSpace.open_nullhomotopic_in_closure_of_homeomorph_sphereTwo`,
   `TopologicalSpace.open_nullhomotopic_in_closure_of_homeomorph_sphereTwo_of_sphere`,
   `TopologicalSpace.open_nullhomotopic_in_closure_of_isHomologySphere_two`
+
+## References
+
+* Alexander Lytchak, Koichi Nagano, Stephan Stadler, *CAT(0) 4-manifolds are Euclidean*,
+  arXiv:2109.09438 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,11 +107,6 @@ namespace TopologicalSpace
 /-! ### 1. Euler Characteristic of `HyperbolicSurface g hg` and `2`-Sphere Recognition -/
 
 section SphereRecognition
-
-private lemma simplyConnectedSpace_sphereTwo :
-    SimplyConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
-  TauCeti.simplyConnectedSpace_sphere
-    (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_num) 0 zero_le_one
 
 private lemma isZero_singularHomology_one_of_simplyConnectedSpace
     (X : Type) [TopologicalSpace X] [SimplyConnectedSpace X] :
@@ -158,11 +171,11 @@ theorem eulerChar_hyperbolicSurface (g : ℕ) (hg : 2 ≤ g) :
     have _ : Subsingleton sp.FiniteVertexCycle := ⟨fun a b ↦ by
       induction a using Quotient.inductionOn with | _ a =>
       induction b using Quotient.inductionOn with | _ b =>
-      have ha : a.1 ∈ sp.cycle 0 := by
-        rw [hyperbolicCommPairing_cycle_eq_univ g hg 0]; exact Finset.mem_univ a.1
-      have hb : b.1 ∈ sp.cycle 0 := by
-        rw [hyperbolicCommPairing_cycle_eq_univ g hg 0]; exact Finset.mem_univ b.1
-      exact Quotient.sound ((sp.mem_cycle_iff_sameCycle a.1 b.1).1
+      have ha : a.val ∈ sp.cycle 0 := by
+        rw [hyperbolicCommPairing_cycle_eq_univ g hg 0]; exact Finset.mem_univ a.val
+      have hb : b.val ∈ sp.cycle 0 := by
+        rw [hyperbolicCommPairing_cycle_eq_univ g hg 0]; exact Finset.mem_univ b.val
+      exact Quotient.sound ((sp.mem_cycle_iff_sameCycle a.val b.val).1
         (sp.mem_cycle_trans (sp.mem_cycle_comm.1 ha) hb))⟩
     have _ : Nonempty sp.FiniteVertexCycle := ⟨Quotient.mk'' ⟨0, by
       simp [TauCeti.UpperHalfPlane.CompactConvexPolygon.vertex_toConvexPolygon]⟩⟩
@@ -207,8 +220,8 @@ theorem nonempty_homeomorph_sphere_two_iff_oriented_surfaceGenus_eq_zero
       Nonempty (TauCeti.HomologicalOrientation S E 2) ∧ TauCeti.surfaceGenus S = 0 := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨hO, hg⟩ ↦
     homeomorph_sphere_two_of_oriented_surfaceGenus_eq_zero hE hO hg⟩
-  have _ := simplyConnectedSpace_sphereTwo
-  have _ : SimplyConnectedSpace S := e.toHomotopyEquiv.simplyConnectedSpace
+  have _ : SimplyConnectedSpace S :=
+    e.toHomotopyEquiv.simplyConnectedSpace_of_sphere_euclideanSpace le_rfl
   exact ⟨TauCeti.HomologicalOrientation.nonempty_of_simplyConnectedSpace hE,
     e.surfaceGenus_eq.trans (TauCeti.surfaceGenus_sphere_of_two_le (n := 2) le_rfl)⟩
 
@@ -299,7 +312,7 @@ theorem nonempty_homeomorph_sphere_two_iff_simplyConnectedSpace
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E S]
     (hE : finrank ℝ E = 2) :
     Nonempty (S ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) ↔ SimplyConnectedSpace S :=
-  ⟨fun ⟨e⟩ ↦ let _ := simplyConnectedSpace_sphereTwo; e.toHomotopyEquiv.simplyConnectedSpace,
+  ⟨fun ⟨e⟩ ↦ e.toHomotopyEquiv.simplyConnectedSpace_of_sphere_euclideanSpace le_rfl,
     fun h ↦ @homeomorph_sphere_two_of_simplyConnectedSpace S E _ _ _ h _ _ _ _ hE⟩
 
 end SphereRecognition
@@ -353,13 +366,13 @@ theorem mem_sphereTwoLowerHemisphere {x : sphere (0 : EuclideanSpace ℝ (Fin 3)
 private lemma continuous_sphereTwo_coord (i : Fin 3) :
     Continuous fun x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       (x : EuclideanSpace ℝ (Fin 3)) i :=
-  (PiLp.continuous_apply 2 _ i).comp continuous_subtype_val
+  (PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal
 
 private lemma sphereTwo_coord_sq_sum (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
     ((x : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 + ((x : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 +
       ((x : EuclideanSpace ℝ (Fin 3)) 2) ^ 2 = 1 := by
   have h1 : ‖(x : EuclideanSpace ℝ (Fin 3))‖ ^ 2 = 1 := by
-    rw [mem_sphere_zero_iff_norm.mp x.2, one_pow]
+    rw [mem_sphere_zero_iff_norm.mp x.property, one_pow]
   rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three] at h1
   simpa [Real.norm_eq_abs, sq_abs] using h1
 
@@ -372,29 +385,29 @@ private lemma plane_norm_sq_eq (y : EuclideanSpace ℝ (Fin 2)) :
 def sphereTwoNonnegHemisphereHomeomorph :
     {x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 | 0 ≤ (x : EuclideanSpace ℝ (Fin 3)) 2} ≃ₜ
       closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 where
-  toFun x := ⟨WithLp.toLp 2 fun i ↦ (x.1 : EuclideanSpace ℝ (Fin 3)) i.castSucc, by
+  toFun x := ⟨WithLp.toLp 2 fun i ↦ (x.val : EuclideanSpace ℝ (Fin 3)) i.castSucc, by
     rw [mem_closedBall_zero_iff]
     set v : EuclideanSpace ℝ (Fin 2) :=
-      WithLp.toLp 2 fun i : Fin 2 ↦ (x.1 : EuclideanSpace ℝ (Fin 3)) i.castSucc
-    have hx1 : ((x.1 : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
-        ((x.1 : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 +
-        ((x.1 : EuclideanSpace ℝ (Fin 3)) 2) ^ 2 = 1 := by
-      have h1 : ‖(x.1 : EuclideanSpace ℝ (Fin 3))‖ ^ 2 = 1 := by
-        rw [mem_sphere_zero_iff_norm.mp x.1.2, one_pow]
+      WithLp.toLp 2 fun i : Fin 2 ↦ (x.val : EuclideanSpace ℝ (Fin 3)) i.castSucc
+    have hx1 : ((x.val : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
+        ((x.val : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 +
+        ((x.val : EuclideanSpace ℝ (Fin 3)) 2) ^ 2 = 1 := by
+      have h1 : ‖(x.val : EuclideanSpace ℝ (Fin 3))‖ ^ 2 = 1 := by
+        rw [mem_sphere_zero_iff_norm.mp x.val.property, one_pow]
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_three] at h1
       simpa [Real.norm_eq_abs, sq_abs] using h1
     have hv : ‖v‖ ^ 2 ≤ 1 := by
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
       simp only [Real.norm_eq_abs, sq_abs]
-      change ((x.1 : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
-        ((x.1 : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 ≤ 1
-      linarith [sq_nonneg ((x.1 : EuclideanSpace ℝ (Fin 3)) 2)]
+      change ((x.val : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
+        ((x.val : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 ≤ 1
+      linarith [sq_nonneg ((x.val : EuclideanSpace ℝ (Fin 3)) 2)]
     nlinarith [norm_nonneg v]⟩
   invFun y := ⟨⟨WithLp.toLp 2 fun j : Fin 3 ↦
     if hj : j.val < 2 then (y : EuclideanSpace ℝ (Fin 2)) ⟨j.val, hj⟩
     else Real.sqrt (1 - ‖(y : EuclideanSpace ℝ (Fin 2))‖ ^ 2), by
     rw [mem_sphere_zero_iff_norm]
-    have hy : ‖(y : EuclideanSpace ℝ (Fin 2))‖ ≤ 1 := mem_closedBall_zero_iff.mp y.2
+    have hy : ‖(y : EuclideanSpace ℝ (Fin 2))‖ ≤ 1 := mem_closedBall_zero_iff.mp y.property
     have hnonneg : 0 ≤ 1 - ‖(y : EuclideanSpace ℝ (Fin 2))‖ ^ 2 := by
       nlinarith [norm_nonneg (y : EuclideanSpace ℝ (Fin 2))]
     have hy2 : ‖(y : EuclideanSpace ℝ (Fin 2))‖ ^ 2 =
@@ -416,26 +429,26 @@ def sphereTwoNonnegHemisphereHomeomorph :
     · rfl
     · rfl
     · change Real.sqrt (1 - ‖(WithLp.toLp 2
-        fun i : Fin 2 ↦ (x.1 : EuclideanSpace ℝ (Fin 3)) i.castSucc :
-          EuclideanSpace ℝ (Fin 2))‖ ^ 2) = (x.1 : EuclideanSpace ℝ (Fin 3)) 2
+        fun i : Fin 2 ↦ (x.val : EuclideanSpace ℝ (Fin 3)) i.castSucc :
+          EuclideanSpace ℝ (Fin 2))‖ ^ 2) = (x.val : EuclideanSpace ℝ (Fin 3)) 2
       rw [plane_norm_sq_eq]
-      have h1 : 1 - (((x.1 : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
-          ((x.1 : EuclideanSpace ℝ (Fin 3)) 1) ^ 2) =
-          ((x.1 : EuclideanSpace ℝ (Fin 3)) 2) ^ 2 := by linarith [sphereTwo_coord_sq_sum x.1]
-      exact (congrArg Real.sqrt h1).trans (Real.sqrt_sq x.2)
+      have h1 : 1 - (((x.val : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
+          ((x.val : EuclideanSpace ℝ (Fin 3)) 1) ^ 2) =
+          ((x.val : EuclideanSpace ℝ (Fin 3)) 2) ^ 2 := by linarith [sphereTwo_coord_sq_sum x.val]
+      exact (congrArg Real.sqrt h1).trans (Real.sqrt_sq x.property)
   right_inv y := by apply Subtype.ext; ext i; fin_cases i <;> rfl
   continuous_toFun := by
     refine Continuous.subtype_mk
       ((EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp (continuous_pi fun i ↦ ?_)) _
-    exact (continuous_sphereTwo_coord i.castSucc).comp continuous_subtype_val
+    exact (continuous_sphereTwo_coord i.castSucc).comp continuous_subtypeVal
   continuous_invFun := by
     refine Continuous.subtype_mk (Continuous.subtype_mk
       ((EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp (continuous_pi fun j ↦ ?_)) _) _
     fin_cases j
-    · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val
-    · exact (PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val
+    · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal
+    · exact (PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal
     · exact Real.continuous_sqrt.comp
-        (continuous_const.sub ((continuous_norm.comp continuous_subtype_val).pow 2))
+        (continuous_const.sub ((continuous_norm.comp continuous_subtypeVal).pow 2))
 
 /-- `sphereTwoUpperHemisphere` is open in `S²`. -/
 theorem isOpen_sphereTwoUpperHemisphere : IsOpen sphereTwoUpperHemisphere :=
@@ -472,26 +485,27 @@ theorem antipodal_image_sphereTwoUpperHemisphere :
 /-- `sphereTwoUpperHemisphere` is connected. -/
 theorem isConnected_sphereTwoUpperHemisphere : IsConnected sphereTwoUpperHemisphere := by
   let g : ball (0 : EuclideanSpace ℝ (Fin 2)) 1 → sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-    fun y ↦ (sphereTwoNonnegHemisphereHomeomorph.symm ⟨y.1, ball_subset_closedBall y.2⟩).1
+    fun y ↦ (sphereTwoNonnegHemisphereHomeomorph.symm ⟨y.val, ball_subset_closedBall
+        y.property⟩).val
   have hg_cont : Continuous g :=
-    continuous_subtype_val.comp (sphereTwoNonnegHemisphereHomeomorph.symm.continuous.comp
-      (Continuous.subtype_mk continuous_subtype_val _))
+    continuous_subtypeVal.comp (sphereTwoNonnegHemisphereHomeomorph.symm.continuous.comp
+      (Continuous.subtype_mk continuous_subtypeVal _))
   have himg : Set.range g = sphereTwoUpperHemisphere := by
     ext x; simp only [mem_range, mem_sphereTwoUpperHemisphere]
     refine ⟨?_, fun (hx : 0 < _) ↦ ?_⟩
     · rintro ⟨y, rfl⟩
-      have hy : ‖(y : EuclideanSpace ℝ (Fin 2))‖ < 1 := mem_ball_zero_iff.mp y.2
+      have hy : ‖(y : EuclideanSpace ℝ (Fin 2))‖ < 1 := mem_ball_zero_iff.mp y.property
       exact Real.sqrt_pos.mpr (by nlinarith [norm_nonneg (y : EuclideanSpace ℝ (Fin 2))])
     · let z := sphereTwoNonnegHemisphereHomeomorph ⟨x, hx.le⟩
-      have hz_ball : z.1 ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
+      have hz_ball : z.val ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
         rw [mem_ball_zero_iff]
-        have hsq : ‖z.1‖ ^ 2 < 1 := by
+        have hsq : ‖z.val‖ ^ 2 < 1 := by
           rw [plane_norm_sq_eq]
           change ((x : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
             ((x : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 < 1
           linarith [sphereTwo_coord_sq_sum x, sq_pos_of_pos hx]
-        nlinarith [norm_nonneg z.1]
-      exact ⟨⟨z.1, hz_ball⟩, congrArg Subtype.val
+        nlinarith [norm_nonneg z.val]
+      exact ⟨⟨z.val, hz_ball⟩, congrArg Subtype.val
         (sphereTwoNonnegHemisphereHomeomorph.symm_apply_apply ⟨x, hx.le⟩)⟩
   have _ : ConnectedSpace (ball (0 : EuclideanSpace ℝ (Fin 2)) 1) :=
     isConnected_iff_connectedSpace.mp ((convex_ball (0 : EuclideanSpace ℝ (Fin 2)) 1).isConnected
@@ -511,15 +525,15 @@ theorem closure_sphereTwoUpperHemisphere_eq :
     (isClosed_le continuous_const (continuous_sphereTwo_coord 2))) fun x hx ↦ ?_
   let y : closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
     sphereTwoNonnegHemisphereHomeomorph ⟨x, hx⟩
-  have hy_cl : y.1 ∈ closure (ball (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
-    rw [closure_ball (0 : EuclideanSpace ℝ (Fin 2)) one_ne_zero]; exact y.2
+  have hy_cl : y.val ∈ closure (ball (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
+    rw [closure_ball (0 : EuclideanSpace ℝ (Fin 2)) one_ne_zero]; exact y.property
   rw [Metric.mem_closure_iff] at hy_cl ⊢
   intro ε hε
   let f : closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1 →
       sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-    fun w ↦ (sphereTwoNonnegHemisphereHomeomorph.symm w).1
+    fun w ↦ (sphereTwoNonnegHemisphereHomeomorph.symm w).val
   have hf_cont : Continuous f :=
-    continuous_subtype_val.comp sphereTwoNonnegHemisphereHomeomorph.symm.continuous
+    continuous_subtypeVal.comp sphereTwoNonnegHemisphereHomeomorph.symm.continuous
   have hfy : f y = x :=
     congrArg Subtype.val (sphereTwoNonnegHemisphereHomeomorph.symm_apply_apply ⟨x, hx⟩)
   obtain ⟨δ, hδ, hclose⟩ := Metric.continuousAt_iff.mp hf_cont.continuousAt ε hε
@@ -529,7 +543,7 @@ theorem closure_sphereTwoUpperHemisphere_eq :
     Real.sqrt_pos.mpr (by nlinarith [mem_ball_zero_iff.mp hw_ball, norm_nonneg w])
   refine ⟨f w', hw'_pos, ?_⟩
   rw [← hfy, dist_comm]
-  exact hclose (by change dist w y.1 < δ; rwa [dist_comm])
+  exact hclose (by change dist w y.val < δ; rwa [dist_comm])
 
 /-- The closure of `sphereTwoLowerHemisphere` in `S²` is `{x ∈ S² | x 2 ≤ 0}`. -/
 theorem closure_sphereTwoLowerHemisphere_eq :
@@ -554,7 +568,7 @@ def sphereTwoClosedUpperHemisphereHomeomorph :
 theorem coe_sphereTwoClosedUpperHemisphereHomeomorph_apply
     (x : closure sphereTwoUpperHemisphere) (i : Fin 2) :
     (sphereTwoClosedUpperHemisphereHomeomorph x : EuclideanSpace ℝ (Fin 2)) i =
-      (x.1 : EuclideanSpace ℝ (Fin 3)) i.castSucc := rfl
+      (x.val : EuclideanSpace ℝ (Fin 3)) i.castSucc := rfl
 
 /-- Explicit homeomorphism from `closure sphereTwoLowerHemisphere` onto
 `Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1` via antipodal reflection. -/
@@ -630,13 +644,6 @@ end HemispheresAndPunctures
 
 section JordanSchoenfliesNullhomotopy
 
-/-- Homeomorphism identifying `Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1` with `Circle`. -/
-def sphereEuclideanFinTwoHomeomorphCircle :
-    sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ≃ₜ Circle :=
-  (TauCeti.sphereHomeomorphOfFinrankEq
-    ((finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)).trans
-      Complex.finrank_real_complex.symm)).trans Circle.homeomorphSphere.symm
-
 private lemma exists_sphereTwo_homeomorph_image_equator_eq
     {C : Set (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)} (hC : Nonempty (Circle ≃ₜ C)) :
     ∃ Φ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
@@ -644,9 +651,9 @@ private lemma exists_sphereTwo_homeomorph_image_equator_eq
   obtain ⟨eC⟩ := hC
   have hCJ : TauCeti.IsJordanCurve C := TauCeti.isJordanCurve_iff.mpr ⟨eC.symm⟩
   let γ : sphere (0 : ℂ) 1 → sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-    fun z ↦ (eC (Circle.homeomorphSphere.symm z)).1
+    fun z ↦ (eC (Circle.homeomorphSphere.symm z)).val
   have hγ_cont : Continuous γ :=
-    continuous_subtype_val.comp (eC.continuous.comp Circle.homeomorphSphere.symm.continuous)
+    continuous_subtypeVal.comp (eC.continuous.comp Circle.homeomorphSphere.symm.continuous)
   have hγ_inj : Function.Injective γ := fun a b hab ↦
     Circle.homeomorphSphere.symm.injective (eC.injective (Subtype.ext hab))
   have hrank : 2 < Module.rank ℝ (EuclideanSpace ℝ (Fin 3)) := by
@@ -655,7 +662,7 @@ private lemma exists_sphereTwo_homeomorph_image_equator_eq
     TauCeti.not_surjective_of_continuous_injective_circle_sphere hrank hγ_cont hγ_inj
   have hrange : Set.range γ = C := by
     ext x; simp only [mem_range, γ]
-    exact ⟨fun ⟨_, h⟩ ↦ h ▸ (eC _).2,
+    exact ⟨fun ⟨_, h⟩ ↦ h ▸ (eC _).property,
       fun hx ↦ ⟨Circle.homeomorphSphere (eC.symm ⟨x, hx⟩), by simp⟩⟩
   obtain ⟨v, hv⟩ : ∃ v, v ∉ C := by rw [← hrange]; simpa [Function.Surjective] using hnot_surj
   have _ : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 3) := ⟨finrank_euclideanSpace_fin⟩
@@ -668,15 +675,16 @@ private lemma exists_sphereTwo_homeomorph_image_equator_eq
   have hRb : R b = (v : EuclideanSpace ℝ (Fin 3)) := Submodule.reflection_sub hab
   let eR : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ≃ₜ
       sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 :=
-    { toFun := fun x ↦ ⟨R x.1, by
-        rw [mem_sphere_zero_iff_norm, R.norm_map]; exact mem_sphere_zero_iff_norm.mp x.2⟩
-      invFun := fun x ↦ ⟨R.symm x.1, by
-        rw [mem_sphere_zero_iff_norm, R.symm.norm_map]; exact mem_sphere_zero_iff_norm.mp x.2⟩
-      left_inv := fun x ↦ Subtype.ext (R.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (R.apply_symm_apply x.1)
-      continuous_toFun := continuous_induced_rng.mpr (R.continuous.comp continuous_subtype_val)
+    { toFun := fun x ↦ ⟨R x.val, by
+        rw [mem_sphere_zero_iff_norm, R.norm_map]; exact mem_sphere_zero_iff_norm.mp x.property⟩
+      invFun := fun x ↦ ⟨R.symm x.val, by
+        rw [mem_sphere_zero_iff_norm, R.symm.norm_map]; exact mem_sphere_zero_iff_norm.mp
+            x.property⟩
+      left_inv := fun x ↦ Subtype.ext (R.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (R.apply_symm_apply x.val)
+      continuous_toFun := continuous_induced_rng.mpr (R.continuous.comp continuous_subtypeVal)
       continuous_invFun :=
-        continuous_induced_rng.mpr (R.symm.continuous.comp continuous_subtype_val) }
+        continuous_induced_rng.mpr (R.symm.continuous.comp continuous_subtypeVal) }
   have heR_eq : eR '' sphereTwoEquator =
       {y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 |
         ⟪(y : EuclideanSpace ℝ (Fin 3)), (v : EuclideanSpace ℝ (Fin 3))⟫_ℝ = 0} := by
@@ -684,14 +692,14 @@ private lemma exists_sphereTwo_homeomorph_image_equator_eq
     refine ⟨?_, fun hy ↦ ⟨eR.symm y, ?_, eR.apply_symm_apply y⟩⟩
     · rintro ⟨x, hx, rfl⟩
       have hinner : ⟪(x : EuclideanSpace ℝ (Fin 3)), b⟫_ℝ = (x : EuclideanSpace ℝ (Fin 3)) 2 := by
-        simp [b, EuclideanSpace.inner_single_right]
-      change ⟪R x.1, (v : EuclideanSpace ℝ (Fin 3))⟫_ℝ = 0
+        simp [b]
+      change ⟪R x.val, (v : EuclideanSpace ℝ (Fin 3))⟫_ℝ = 0
       rw [← hRb, R.inner_map_map, hinner, hx]
     · have hinner : ⟪(eR.symm y : EuclideanSpace ℝ (Fin 3)), b⟫_ℝ =
           (eR.symm y : EuclideanSpace ℝ (Fin 3)) 2 := by
-        simp [b, EuclideanSpace.inner_single_right]
+        simp [b]
       rw [← hinner, ← R.inner_map_map, hRb]
-      change ⟪R (R.symm y.1), (v : EuclideanSpace ℝ (Fin 3))⟫_ℝ = 0
+      change ⟪R (R.symm y.val), (v : EuclideanSpace ℝ (Fin 3))⟫_ℝ = 0
       rwa [R.apply_symm_apply]
   exact ⟨eR.trans e₀, by
     change (e₀ ∘ eR) '' sphereTwoEquator = C
@@ -706,10 +714,10 @@ private lemma eq_empty_or_subset_of_isConnected_disjoint_equator
   let A : Set H := (Subtype.val : H → _) ⁻¹' V
   have hA_eq : A = (Subtype.val : H → _) ⁻¹' closure V :=
     subset_antisymm (Set.preimage_mono subset_closure) fun y hy ↦
-      (hclV hy).resolve_right (Set.disjoint_left.mp hH_disj y.2)
+      (hclV hy).resolve_right (Set.disjoint_left.mp hH_disj y.property)
   have hA_clopen : IsClopen A :=
-    ⟨hA_eq ▸ isClosed_closure.preimage continuous_subtype_val,
-      hV_open.preimage continuous_subtype_val⟩
+    ⟨hA_eq ▸ isClosed_closure.preimage continuous_subtypeVal,
+      hV_open.preimage continuous_subtypeVal⟩
   rcases isClopen_iff.mp hA_clopen with hA0 | hA1
   · exact Or.inl (eq_empty_iff_forall_notMem.mpr fun x ⟨hxV, hxH⟩ ↦ by
       have hmem : (⟨x, hxH⟩ : H) ∈ A := hxV; rw [hA0] at hmem; exact hmem)
@@ -799,12 +807,12 @@ theorem sphereTwo_open_nullhomotopic_in_closure_of_frontier_subset
       (ContinuousMap.inclusion subset_closure)
     exact ⟨c, by simpa using hc⟩
   · obtain ⟨eC⟩ := hC
-    let q : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := (eC 1).1
+    let q : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 := (eC 1).val
     let g : C(U, {y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 // y ≠ q}) :=
-      ⟨fun x ↦ ⟨x.1, fun hx ↦ Set.disjoint_left.mp hUC x.2 (hx ▸ (eC 1).2)⟩,
-        Continuous.subtype_mk continuous_subtype_val _⟩
+      ⟨fun x ↦ ⟨x.val, fun hx ↦ Set.disjoint_left.mp hUC x.property (hx ▸ (eC 1).property)⟩,
+        Continuous.subtype_mk continuous_subtypeVal _⟩
     let j : C({y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 // y ≠ q}, closure U) :=
-      ⟨fun y ↦ ⟨y.1, hclU.symm ▸ mem_univ y.1⟩, Continuous.subtype_mk continuous_subtype_val _⟩
+      ⟨fun y ↦ ⟨y.val, hclU.symm ▸ mem_univ y.val⟩, Continuous.subtype_mk continuous_subtypeVal _⟩
     obtain ⟨c, hc⟩ := ((id_nullhomotopic
       {y : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 // y ≠ q}).comp_left g).comp_right j
     have hcomp : j.comp ((ContinuousMap.id _).comp g) = ContinuousMap.inclusion subset_closure :=
@@ -826,7 +834,7 @@ theorem sphereTwo_open_nullhomotopic_in_closure_of_frontier_subset_of_sphere
           (ContinuousMap.const U c)) :=
   let ⟨eC⟩ := hC
   sphereTwo_open_nullhomotopic_in_closure_of_frontier_subset
-    ⟨sphereEuclideanFinTwoHomeomorphCircle.symm.trans eC⟩ hU hUC hfr
+    ⟨TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm.trans eC⟩ hU hUC hfr
 
 /-- **Transport of the Jordan--Schoenflies trichotomy and closure-nullhomotopy** along any
 homeomorphism `e : M ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1`. -/
@@ -865,14 +873,14 @@ theorem open_nullhomotopic_in_closure_of_homeomorph_sphereTwo
   refine ⟨htri, fun hUne ↦ ?_⟩
   obtain ⟨c', hc'⟩ := hnull' (hUne.image e)
   let eU : U ≃ₜ e '' U := e.image U
-  have hpull := (ContinuousMap.Homotopic.refl (eCl.symm : C(closure (e '' U), closure U))).comp
-    (hc'.comp (ContinuousMap.Homotopic.refl (eU : C(U, e '' U))))
-  have hleft : (eCl.symm : C(closure (e '' U), closure U)).comp
-      ((ContinuousMap.inclusion subset_closure).comp (eU : C(U, e '' U))) =
+  have hpull := (ContinuousMap.Homotopic.refl eCl.symm.toContinuousMap).comp
+    (hc'.comp (ContinuousMap.Homotopic.refl eU.toContinuousMap))
+  have hleft : eCl.symm.toContinuousMap.comp
+      ((ContinuousMap.inclusion subset_closure).comp eU.toContinuousMap) =
       ContinuousMap.inclusion subset_closure :=
-    ContinuousMap.ext fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-  have hright : (eCl.symm : C(closure (e '' U), closure U)).comp
-      ((ContinuousMap.const (e '' U) c').comp (eU : C(U, e '' U))) =
+    ContinuousMap.ext fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+  have hright : eCl.symm.toContinuousMap.comp
+      ((ContinuousMap.const (e '' U) c').comp eU.toContinuousMap) =
       ContinuousMap.const U (eCl.symm c') := ContinuousMap.ext fun _ ↦ rfl
   exact ⟨eCl.symm c', by rwa [hleft, hright] at hpull⟩
 
@@ -892,7 +900,7 @@ theorem open_nullhomotopic_in_closure_of_homeomorph_sphereTwo_of_sphere
           (ContinuousMap.const U c)) :=
   let ⟨eC⟩ := hC
   open_nullhomotopic_in_closure_of_homeomorph_sphereTwo e
-    ⟨sphereEuclideanFinTwoHomeomorphCircle.symm.trans eC⟩ hU hUC hfr
+    ⟨TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm.trans eC⟩ hU hUC hfr
 
 /-- **Jordan--Schoenflies trichotomy and closure-nullhomotopy on closed integral homology
 `2`-spheres**. -/
@@ -933,7 +941,6 @@ theorem exists_nontrivial_homologySphere_two_surface :
       Nonempty (S ≃ₜ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) := by
   let S := sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
   have _ : Fact (finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
-  have _ := simplyConnectedSpace_sphereTwo
   let np : S := ⟨EuclideanSpace.single 2 1, northPole_mem_sphereTwo⟩
   have hne : np ≠ -np := fun h ↦ by
     have h2 := congrArg (fun u : S ↦ (u : EuclideanSpace ℝ (Fin 3)) 2) h
@@ -1031,7 +1038,7 @@ theorem exists_nontrivial_jordan_schoenflies_nullhomotopy_witnesses :
             if hj : j.val < 2 then (y : EuclideanSpace ℝ (Fin 2)) ⟨j.val, hj⟩ else 0, by
           rw [mem_sphere_zero_iff_norm]
           have hy : ‖(y : EuclideanSpace ℝ (Fin 2))‖ ^ 2 = 1 := by
-            rw [mem_sphere_zero_iff_norm.mp y.2, one_pow]
+            rw [mem_sphere_zero_iff_norm.mp y.property, one_pow]
           set v : EuclideanSpace ℝ (Fin 3) := WithLp.toLp 2 fun j : Fin 3 ↦
             if hj : j.val < 2 then (y : EuclideanSpace ℝ (Fin 2)) ⟨j.val, hj⟩ else 0
           have hv : ‖v‖ ^ 2 = 1 := by
@@ -1043,16 +1050,16 @@ theorem exists_nontrivial_jordan_schoenflies_nullhomotopy_witnesses :
             rw [← plane_norm_sq_eq]; linarith
           nlinarith [norm_nonneg v]⟩, rfl⟩
         invFun := fun x ↦ ⟨WithLp.toLp 2 fun i : Fin 2 ↦
-            (x.1 : EuclideanSpace ℝ (Fin 3)) i.castSucc, by
+            (x.val : EuclideanSpace ℝ (Fin 3)) i.castSucc, by
           rw [mem_sphere_zero_iff_norm]
-          have hx := sphereTwo_coord_sq_sum x.1
-          have hx2 : (x.1 : EuclideanSpace ℝ (Fin 3)) 2 = 0 := x.2
+          have hx := sphereTwo_coord_sq_sum x.val
+          have hx2 : (x.val : EuclideanSpace ℝ (Fin 3)) 2 = 0 := x.property
           set v : EuclideanSpace ℝ (Fin 2) :=
-            WithLp.toLp 2 fun i : Fin 2 ↦ (x.1 : EuclideanSpace ℝ (Fin 3)) i.castSucc
+            WithLp.toLp 2 fun i : Fin 2 ↦ (x.val : EuclideanSpace ℝ (Fin 3)) i.castSucc
           have hv : ‖v‖ ^ 2 = 1 := by
             rw [plane_norm_sq_eq]
-            change ((x.1 : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
-              ((x.1 : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 = 1
+            change ((x.val : EuclideanSpace ℝ (Fin 3)) 0) ^ 2 +
+              ((x.val : EuclideanSpace ℝ (Fin 3)) 1) ^ 2 = 1
             nlinarith
           nlinarith [norm_nonneg v]⟩
         left_inv := fun y ↦ by apply Subtype.ext; ext i; fin_cases i <;> rfl
@@ -1060,19 +1067,19 @@ theorem exists_nontrivial_jordan_schoenflies_nullhomotopy_witnesses :
           apply Subtype.ext; apply Subtype.ext; ext j; fin_cases j
           · rfl
           · rfl
-          · exact x.2.symm
+          · exact x.property.symm
         continuous_toFun := by
           refine Continuous.subtype_mk (Continuous.subtype_mk
             ((EuclideanSpace.equiv (Fin 3) ℝ).symm.continuous.comp (continuous_pi fun j ↦ ?_)) _) _
           fin_cases j
-          · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtype_val
-          · exact (PiLp.continuous_apply 2 _ 1).comp continuous_subtype_val
+          · exact (PiLp.continuous_apply 2 _ 0).comp continuous_subtypeVal
+          · exact (PiLp.continuous_apply 2 _ 1).comp continuous_subtypeVal
           · exact continuous_const
         continuous_invFun := by
           refine Continuous.subtype_mk
             ((EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp (continuous_pi fun i ↦ ?_)) _
-          exact (continuous_sphereTwo_coord i.castSucc).comp continuous_subtype_val }
-    exact ⟨sphereEuclideanFinTwoHomeomorphCircle.symm.trans eEq⟩
+          exact (continuous_sphereTwo_coord i.castSucc).comp continuous_subtypeVal }
+    exact ⟨TauCeti.EuclideanSpace.sphereHomeomorphCircle.symm.trans eEq⟩
   let p₁ : sphereTwoUpperHemisphere := ⟨np, by simp [np]⟩
   let v₂ : EuclideanSpace ℝ (Fin 3) := WithLp.toLp 2
     fun j ↦ if j = 0 then (3 / 5 : ℝ) else if j = 1 then 0 else (4 / 5 : ℝ)
@@ -1087,7 +1094,7 @@ theorem exists_nontrivial_jordan_schoenflies_nullhomotopy_witnesses :
     nlinarith [norm_nonneg v₂]
   let p₂ : sphereTwoUpperHemisphere := ⟨⟨v₂, hv₂_mem⟩, show (0 : ℝ) < 4 / 5 by norm_num⟩
   have hp_ne : p₁ ≠ p₂ := fun h ↦ by
-    have h0 := congrArg (fun u : sphereTwoUpperHemisphere ↦ (u.1 : EuclideanSpace ℝ (Fin 3)) 0) h
+    have h0 := congrArg (fun u : sphereTwoUpperHemisphere ↦ (u.val : EuclideanSpace ℝ (Fin 3)) 0) h
     change (0 : ℝ) = 3 / 5 at h0; norm_num at h0
   have hfr_upper : frontier sphereTwoUpperHemisphere ⊆ sphereTwoEquator := fun x hx ↦ by
     rw [frontier, mem_sdiff, closure_sphereTwoUpperHemisphere_eq,
@@ -1096,11 +1103,11 @@ theorem exists_nontrivial_jordan_schoenflies_nullhomotopy_witnesses :
   have hnull_upper := (sphereTwo_open_nullhomotopic_in_closure_of_frontier_subset hC
     isOpen_sphereTwoUpperHemisphere
     (Set.disjoint_left.mpr fun _ (hx : 0 < _) (h0 : _ = 0) ↦ ne_of_gt hx h0) hfr_upper).2
-    ⟨p₁.1, p₁.2⟩
-  let q₁ : ↥(sphereTwoEquatorᶜ) := ⟨p₁.1, show (1 : ℝ) ≠ 0 by norm_num⟩
-  let q₂ : ↥(sphereTwoEquatorᶜ) := ⟨-p₁.1, show -(1 : ℝ) ≠ 0 by norm_num⟩
+    ⟨p₁.val, p₁.property⟩
+  let q₁ : ↥(sphereTwoEquatorᶜ) := ⟨p₁.val, show (1 : ℝ) ≠ 0 by norm_num⟩
+  let q₂ : ↥(sphereTwoEquatorᶜ) := ⟨-p₁.val, show -(1 : ℝ) ≠ 0 by norm_num⟩
   have hq_ne : q₁ ≠ q₂ := fun h ↦ by
-    have h2 := congrArg (fun u : ↥(sphereTwoEquatorᶜ) ↦ (u.1 : EuclideanSpace ℝ (Fin 3)) 2) h
+    have h2 := congrArg (fun u : ↥(sphereTwoEquatorᶜ) ↦ (u.val : EuclideanSpace ℝ (Fin 3)) 2) h
     change (1 : ℝ) = -1 at h2; norm_num at h2
   have hfr_compl : frontier (sphereTwoEquatorᶜ) ⊆ sphereTwoEquator := by
     rw [frontier_compl]
@@ -1108,20 +1115,20 @@ theorem exists_nontrivial_jordan_schoenflies_nullhomotopy_witnesses :
       (isClosed_eq (continuous_sphereTwo_coord 2) continuous_const)
   have hnull_compl := (sphereTwo_open_nullhomotopic_in_closure_of_frontier_subset hC
     (isClosed_eq (continuous_sphereTwo_coord 2) continuous_const).isOpen_compl
-    disjoint_compl_left hfr_compl).2 ⟨q₁.1, q₁.2⟩
+    disjoint_compl_left hfr_compl).2 ⟨q₁.val, q₁.property⟩
   refine ⟨hC, ⟨p₁, p₂, hp_ne⟩, hnull_upper, ⟨q₁, q₂, hq_ne⟩, hnull_compl, ?_⟩
   rintro ⟨c, hc⟩
   let S := sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
   let eU : S ≃ₜ (Set.univ : Set S) := (Homeomorph.Set.univ S).symm
   let eCl : closure (Set.univ : Set S) ≃ₜ S :=
     (Homeomorph.setCongr closure_univ).trans (Homeomorph.Set.univ S)
-  have hid_hom := (ContinuousMap.Homotopic.refl (eCl : C(closure (Set.univ : Set S), S))).comp
-    (hc.comp (ContinuousMap.Homotopic.refl (eU : C(S, (Set.univ : Set S)))))
-  have hid_eq : (eCl : C(closure (Set.univ : Set S), S)).comp
-      ((ContinuousMap.inclusion subset_closure).comp (eU : C(S, (Set.univ : Set S)))) =
+  have hid_hom := (ContinuousMap.Homotopic.refl eCl.toContinuousMap).comp
+    (hc.comp (ContinuousMap.Homotopic.refl eU.toContinuousMap))
+  have hid_eq : eCl.toContinuousMap.comp
+      ((ContinuousMap.inclusion subset_closure).comp eU.toContinuousMap) =
       ContinuousMap.id S := ContinuousMap.ext fun _ ↦ rfl
-  have hconst_eq : (eCl : C(closure (Set.univ : Set S), S)).comp
-      ((ContinuousMap.const _ c).comp (eU : C(S, (Set.univ : Set S)))) =
+  have hconst_eq : eCl.toContinuousMap.comp
+      ((ContinuousMap.const _ c).comp eU.toContinuousMap) =
       ContinuousMap.const S (eCl c) := ContinuousMap.ext fun _ ↦ rfl
   rw [hid_eq, hconst_eq] at hid_hom
   have _ : ContractibleSpace S := (contractible_iff_id_nullhomotopic S).mpr ⟨eCl c, hid_hom⟩

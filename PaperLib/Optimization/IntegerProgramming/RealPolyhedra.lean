@@ -43,6 +43,11 @@ exchange theorem for monotone lower semicontinuous families valued in `EReal`.
   `Optimization.IsFiniteUnionPolyhedra.image_linearMap`,
   `Optimization.isFiniteUnionPolyhedra_mixedBinary`,
   `Optimization.lowerSemicontinuous_sInf_dotProduct_isFiniteUnionPolyhedra_inter_ereal`.
+
+## References
+
+* Anirudh Subramanyam, *A Lagrangian Dual Method for Two-Stage Robust Optimization with Binary
+  Uncertainties*, arXiv:2112.13138 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,8 +195,8 @@ theorem exists_halfspacePolyhedron_of_conv_add_cone {n : Type*} [Fintype n]
   obtain ⟨F, hF⟩ := hC_dualFG
   let k : ℕ := Fintype.card F
   let eF : Fin k ≃ F := (Fintype.equivFin F).symm
-  let M : Matrix (Fin k) n ℝ := Matrix.of fun i j ↦ -(eF i).1 (Pi.single j 1, 0)
-  let d : Fin k → ℝ := fun i ↦ (eF i).1 (0, 1)
+  let M : Matrix (Fin k) n ℝ := Matrix.of fun i j ↦ -(eF i).val (Pi.single j 1, 0)
+  let d : Fin k → ℝ := fun i ↦ (eF i).val (0, 1)
   have heval (f : Module.Dual ℝ ((n → ℝ) × ℝ)) (x : n → ℝ) (t : ℝ) :
       f (x, t) = (∑ j : n, f (Pi.single j 1, 0) * x j) + t * f (0, 1) := by
     have hsplit : (x, t) = (∑ j : n, x j • (Pi.single j (1 : ℝ), (0 : ℝ))) +
@@ -235,13 +240,13 @@ theorem exists_halfspacePolyhedron_of_conv_add_cone {n : Type*} [Fintype n]
   rw [hC_mem]
   constructor
   · intro hx i
-    have hi := hx (eF i).1 (eF i).2
-    rw [heval (eF i).1 x 1, one_mul] at hi
+    have hi := hx (eF i).val (eF i).property
+    rw [heval (eF i).val x 1, one_mul] at hi
     simp only [M, d, Matrix.mulVec, dotProduct, Matrix.of_apply, neg_mul, Finset.sum_neg_distrib]
     linarith
   · intro hx f hf
     obtain ⟨i, hi⟩ := eF.surjective ⟨f, hf⟩
-    have hi' : (eF i).1 = f := congrArg Subtype.val hi
+    have hi' : (eF i).val = f := congrArg Subtype.val hi
     have hxi := hx i
     simp only [M, d, Matrix.mulVec, dotProduct, Matrix.of_apply, neg_mul, Finset.sum_neg_distrib,
       hi'] at hxi
@@ -499,27 +504,28 @@ theorem sInf_iSup_eq_iSup_sInf_of_isCompact_of_lsc {X : Type*} [TopologicalSpace
     {K : Set X} (hK : IsCompact K) (f : ℝ → X → EReal)
     (hmono : ∀ x ∈ K, ∀ s t : ℝ, 0 ≤ s → s ≤ t → f s x ≤ f t x)
     (hlsc : ∀ t : ℝ, 0 ≤ t → LowerSemicontinuousOn (f t) K) :
-    (⨅ x ∈ K, ⨆ t : {t : ℝ // 0 ≤ t}, f t.1 x) =
-      ⨆ t : {t : ℝ // 0 ≤ t}, ⨅ x ∈ K, f t.1 x := by
+    (⨅ x ∈ K, ⨆ t : {t : ℝ // 0 ≤ t}, f t.val x) =
+      ⨆ t : {t : ℝ // 0 ≤ t}, ⨅ x ∈ K, f t.val x := by
   refine le_antisymm ?_ (iSup_le fun t ↦ le_iInf₂ fun x hx ↦
-    iInf₂_le_of_le x hx (le_iSup (fun s : {t : ℝ // 0 ≤ t} ↦ f s.1 x) t))
+    iInf₂_le_of_le x hx (le_iSup (fun s : {t : ℝ // 0 ≤ t} ↦ f s.val x) t))
   by_cases hKne : K.Nonempty
   · by_contra hlt
     have hgt :
-        (⨆ t : {t : ℝ // 0 ≤ t}, ⨅ x ∈ K, f t.1 x) <
-          ⨅ x ∈ K, ⨆ t : {t : ℝ // 0 ≤ t}, f t.1 x := lt_of_not_ge hlt
+        (⨆ t : {t : ℝ // 0 ≤ t}, ⨅ x ∈ K, f t.val x) <
+          ⨅ x ∈ K, ⨆ t : {t : ℝ // 0 ≤ t}, f t.val x := lt_of_not_ge hlt
     obtain ⟨α, hα_gt, hα_lt⟩ := EReal.exists_between_coe_real hgt
     let U : {t : ℝ // 0 ≤ t} → Set X := fun t ↦
-      Classical.choose (lowerSemicontinuousOn_iff_preimage_Ioi.mp (hlsc t.1 t.2) (α : EReal))
+      Classical.choose (lowerSemicontinuousOn_iff_preimage_Ioi.mp (hlsc t.val t.property)
+          (α : EReal))
     have hU_open (t : {t : ℝ // 0 ≤ t}) : IsOpen (U t) :=
       (Classical.choose_spec
-        (lowerSemicontinuousOn_iff_preimage_Ioi.mp (hlsc t.1 t.2) (α : EReal))).1
-    have hU_eq (t : {t : ℝ // 0 ≤ t}) : K ∩ (f t.1) ⁻¹' Set.Ioi (α : EReal) = K ∩ U t :=
+        (lowerSemicontinuousOn_iff_preimage_Ioi.mp (hlsc t.val t.property) (α : EReal))).1
+    have hU_eq (t : {t : ℝ // 0 ≤ t}) : K ∩ (f t.val) ⁻¹' Set.Ioi (α : EReal) = K ∩ U t :=
       (Classical.choose_spec
-        (lowerSemicontinuousOn_iff_preimage_Ioi.mp (hlsc t.1 t.2) (α : EReal))).2
+        (lowerSemicontinuousOn_iff_preimage_Ioi.mp (hlsc t.val t.property) (α : EReal))).2
     have hcover : K ⊆ ⋃ t : {t : ℝ // 0 ≤ t}, U t := fun x hx ↦ by
       obtain ⟨t, ht⟩ := lt_iSup_iff.mp (hα_lt.trans_le (iInf₂_le x hx))
-      have hx_inter : x ∈ K ∩ (f t.1) ⁻¹' Set.Ioi (α : EReal) := ⟨hx, ht⟩
+      have hx_inter : x ∈ K ∩ (f t.val) ⁻¹' Set.Ioi (α : EReal) := ⟨hx, ht⟩
       rw [hU_eq t] at hx_inter
       exact Set.mem_iUnion.mpr ⟨t, hx_inter.2⟩
     obtain ⟨F, hF⟩ := hK.elim_finite_subcover U hU_open hcover
@@ -530,16 +536,18 @@ theorem sInf_iSup_eq_iSup_sInf_of_isCompact_of_lsc {X : Type*} [TopologicalSpace
     let Λ : ℝ := F.sup' hFne Subtype.val
     have hΛ_nn : 0 ≤ Λ := by
       obtain ⟨t₀, ht₀⟩ := hFne
-      exact t₀.2.trans (Finset.le_sup' Subtype.val ht₀)
+      exact t₀.property.trans (Finset.le_sup' Subtype.val ht₀)
     have hle_sup : (α : EReal) ≤ ⨅ x ∈ K, f Λ x := le_iInf₂ fun x hx ↦ by
       obtain ⟨t, ht, hxU⟩ := Set.mem_iUnion₂.mp (hF hx)
       have hx_inter : x ∈ K ∩ U t := ⟨hx, hxU⟩
       rw [← hU_eq t] at hx_inter
-      exact (hx_inter.2 : (α : EReal) < f t.1 x).le.trans
-        (hmono x hx t.1 Λ t.2 (Finset.le_sup' Subtype.val ht))
+      exact (hx_inter.2 : (α : EReal) < f t.val x).le.trans
+        (hmono x hx t.val Λ t.property (Finset.le_sup' Subtype.val ht))
     exact not_lt_of_ge
-      (hle_sup.trans (le_iSup (fun t : {t : ℝ // 0 ≤ t} ↦ ⨅ x ∈ K, f t.1 x) ⟨Λ, hΛ_nn⟩)) hα_gt
-  · rw [Set.not_nonempty_iff_eq_empty] at hKne; subst hKne; simp
+      (hle_sup.trans (le_iSup (fun t : {t : ℝ // 0 ≤ t} ↦ ⨅ x ∈ K, f t.val x) ⟨Λ, hΛ_nn⟩)) hα_gt
+  · rw [Set.not_nonempty_iff_eq_empty] at hKne
+    subst hKne
+    exact le_iSup_of_le ⟨0, le_rfl⟩ (by simp)
 
 end ParametricLscAndDini
 
@@ -618,7 +626,7 @@ theorem isFiniteUnionPolyhedra_of_finite {n : Type*} [Fintype n] {S : Set (n →
   let _ : Finite S := hS.to_subtype
   let A : S → Matrix (n ⊕ n) n ℝ := fun _ ↦ Matrix.of fun row j ↦
     match row with | Sum.inl i => if j = i then 1 else 0 | Sum.inr i => if j = i then -1 else 0
-  let b : S → (n ⊕ n → ℝ) := fun x ↦ Sum.elim x.1 (-x.1)
+  let b : S → (n ⊕ n → ℝ) := fun x ↦ Sum.elim x.val (-x.val)
   have heq : S = ⋃ x : S, (A x).halfspacePolyhedron (b x) := by
     ext y
     simp only [Set.mem_iUnion, Matrix.mem_halfspacePolyhedron_iff, Pi.le_def, Sum.forall, A, b,

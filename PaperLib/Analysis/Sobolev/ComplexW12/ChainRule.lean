@@ -26,6 +26,11 @@ together with the continuous nonlinear composition operator `TauCeti.W12Complex.
   `TauCeti.W12Complex.value_contDiffComp_ae`, `TauCeti.W12Complex.gradRe_contDiffComp_ae`,
   `TauCeti.W12Complex.gradIm_contDiffComp_ae`, `TauCeti.tendsto_L2_of_dominated_real`,
   `TauCeti.W12Complex.continuous_contDiffComp`.
+
+## References
+
+* Jay Gopalakrishnan, Michael Neunteufel, *Guided modes of helical waveguides*, arXiv:2506.03276
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,18 +171,14 @@ theorem hasWeakFDerivOn_comp_w1p_pair_re {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp :
   obtain ⟨a₂, ha₂_mem, ha₂⟩ := mem_closure_iff_seq_limit.mp
     (W1p.restrictL_mem_closure_range_ofTestFunctionₗ hp hVc hVO u₂)
   choose φ₁ hφ₁ using ha₁_mem; choose φ₂ hφ₂ using ha₂_mem
-  have hv₁ : Tendsto (fun n ↦ W1p.value (a₁ n)) atTop (𝓝 (W1p.value w₁)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto w₁).comp ha₁
-  have hv₂ : Tendsto (fun n ↦ W1p.value (a₂ n)) atTop (𝓝 (W1p.value w₂)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto w₂).comp ha₂
-  have hg₁ : Tendsto (fun n ↦ W1p.gradient (a₁ n)) atTop (𝓝 (W1p.gradient w₁)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto w₁).comp ha₁
-  have hg₂ : Tendsto (fun n ↦ W1p.gradient (a₂ n)) atTop (𝓝 (W1p.gradient w₂)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto w₂).comp ha₂
+  have hv₁ : Tendsto (fun n ↦ W1p.value (a₁ n)) atTop (𝓝 (W1p.value w₁)) :=
+    (W1p.value.continuous.tendsto w₁).comp ha₁
+  have hv₂ : Tendsto (fun n ↦ W1p.value (a₂ n)) atTop (𝓝 (W1p.value w₂)) :=
+    (W1p.value.continuous.tendsto w₂).comp ha₂
+  have hg₁ : Tendsto (fun n ↦ W1p.gradient (a₁ n)) atTop (𝓝 (W1p.gradient w₁)) :=
+    (W1p.gradient.continuous.tendsto w₁).comp ha₁
+  have hg₂ : Tendsto (fun n ↦ W1p.gradient (a₂ n)) atTop (𝓝 (W1p.gradient w₂)) :=
+    (W1p.gradient.continuous.tendsto w₂).comp ha₂
   obtain ⟨ns, hns, hns_ae₁⟩ := (tendstoInMeasure_of_tendsto_Lp hv₁).exists_seq_tendsto_ae
   obtain ⟨ms, hms, hms_ae₂⟩ :=
     (tendstoInMeasure_of_tendsto_Lp (hv₂.comp hns.tendsto_atTop)).exists_seq_tendsto_ae

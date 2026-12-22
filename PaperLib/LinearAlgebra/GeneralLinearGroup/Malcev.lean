@@ -80,6 +80,11 @@ corollaries for finitely generated linear and unitary groups, entirely under sta
   `Matrix.GeneralLinearGroup.not_residuallyFinite_finOne_complex`,
   `Matrix.GeneralLinearGroup.not_residuallyFinite_finTwo_complex`: nontrivial positive and
   sharpness witnesses separating finitely generated linear groups from full complex linear groups.
+
+## References
+
+* Ho Yiu Chung, Cihan Okay, Igor Sikora, *Simplicial techniques for operator solutions of linear
+  constraint systems*, arXiv:2305.07974 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,7 +95,7 @@ section FiniteTypeIntDomain
 
 private lemma isJacobsonRing_int : IsJacobsonRing ℤ := by
   refine TauCeti.isJacobsonRing_of_quotient_span_singleton ?_ fun x hx ↦ ?_
-  · rw [Ideal.jacobson_bot, eq_bot_iff]
+  · rw [eq_bot_iff]
     intro a ha
     rw [Ideal.mem_bot]
     by_contra ha0
@@ -199,9 +204,9 @@ theorem exists_finite_quotient_orderOf_eq.{u} {G : Type u} [Group G] [Group.Resi
   classical
   let d : ℕ := orderOf g
   let s : Finset ℕ := Finset.Ico 1 d
-  have hsep : ∀ i : s, ∃ N : FiniteIndexNormalSubgroup G, g ^ i.1 ∉ N := fun i ↦ by
-    refine Group.exists_finiteIndexNormalSubgroup_notMem (g ^ i.1) ?_
-    have hi := Finset.mem_Ico.mp i.2
+  have hsep : ∀ i : s, ∃ N : FiniteIndexNormalSubgroup G, g ^ i.val ∉ N := fun i ↦ by
+    refine Group.exists_finiteIndexNormalSubgroup_notMem (g ^ i.val) ?_
+    have hi := Finset.mem_Ico.mp i.property
     exact pow_ne_one_of_lt_orderOf (Nat.pos_of_ne_zero (by omega)).ne' hi.2
   choose N hN using hsep
   let K : Type u := ∀ i : s, G ⧸ (N i).toSubgroup
@@ -247,38 +252,38 @@ theorem residuallyFinite_of_fg_subgroup {ι A : Type*} [DecidableEq ι] [Fintype
   have _ : Group.FG G := (Group.fg_iff_subgroup_fg G).mpr ‹G.FG›
   obtain ⟨S, hS⟩ := (‹Group.FG G›).out
   let T : Set A :=
-    (Set.range fun p : S × ι × ι ↦ (p.1.1.1 : Matrix ι ι A) p.2.1 p.2.2) ∪
-    (Set.range fun p : S × ι × ι ↦ ((p.1.1⁻¹).1 : Matrix ι ι A) p.2.1 p.2.2)
+    (Set.range fun p : S × ι × ι ↦ (p.1.val.val : Matrix ι ι A) p.2.1 p.2.2) ∪
+    (Set.range fun p : S × ι × ι ↦ ((p.1.val⁻¹).val : Matrix ι ι A) p.2.1 p.2.2)
   have hT_fin : T.Finite := (Set.finite_range _).union (Set.finite_range _)
   let R : Subalgebra ℤ A := Algebra.adjoin ℤ T
   have _ : Algebra.FiniteType ℤ R := Algebra.FiniteType.adjoin_of_finite hT_fin
-  have hmem : ∀ g : G, (∀ i j, (g.1 : Matrix ι ι A) i j ∈ R) ∧
-      (∀ i j, ((g⁻¹).1 : Matrix ι ι A) i j ∈ R) := by
+  have hmem : ∀ g : G, (∀ i j, (g.val : Matrix ι ι A) i j ∈ R) ∧
+      (∀ i j, ((g⁻¹).val : Matrix ι ι A) i j ∈ R) := by
     intro g
     have hcl : g ∈ Subsemigroup.closure (S : Set G) := by rw [hS]; trivial
     refine Subsemigroup.closure_induction (p := fun x _ ↦
-      (∀ i j, (x.1 : Matrix ι ι A) i j ∈ R) ∧ (∀ i j, ((x⁻¹).1 : Matrix ι ι A) i j ∈ R))
+      (∀ i j, (x.val : Matrix ι ι A) i j ∈ R) ∧ (∀ i j, ((x⁻¹).val : Matrix ι ι A) i j ∈ R))
       ?_ ?_ hcl
     · intro x hx
       exact ⟨fun i j ↦ Algebra.subset_adjoin (Or.inl ⟨(⟨x, hx⟩, i, j), rfl⟩),
         fun i j ↦ Algebra.subset_adjoin (Or.inr ⟨(⟨x, hx⟩, i, j), rfl⟩)⟩
     · rintro x y - - ⟨hx, hxinv⟩ ⟨hy, hyinv⟩
       refine ⟨fun i j ↦ ?_, fun i j ↦ ?_⟩
-      · change ((x.1 : Matrix ι ι A) * (y.1 : Matrix ι ι A)) i j ∈ R
+      · change ((x.val : Matrix ι ι A) * (y.val : Matrix ι ι A)) i j ∈ R
         rw [Matrix.mul_apply]
         exact R.sum_mem fun k _ ↦ R.mul_mem (hx i k) (hy k j)
-      · have hxy : (((x * y)⁻¹).1 : Matrix ι ι A) =
-            ((y⁻¹).1 : Matrix ι ι A) * ((x⁻¹).1 : Matrix ι ι A) := by
+      · have hxy : (((x * y)⁻¹).val : Matrix ι ι A) =
+            ((y⁻¹).val : Matrix ι ι A) * ((x⁻¹).val : Matrix ι ι A) := by
           rw [_root_.mul_inv_rev]; rfl
         rw [hxy, Matrix.mul_apply]
         exact R.sum_mem fun k _ ↦ R.mul_mem (hyinv i k) (hxinv k j)
   let matOf (g : G) : Matrix ι ι R :=
-    Matrix.of fun i j ↦ ⟨(g.1 : Matrix ι ι A) i j, (hmem g).1 i j⟩
+    Matrix.of fun i j ↦ ⟨(g.val : Matrix ι ι A) i j, (hmem g).1 i j⟩
   let invOf (g : G) : Matrix ι ι R :=
-    Matrix.of fun i j ↦ ⟨((g⁻¹).1 : Matrix ι ι A) i j, (hmem g).2 i j⟩
+    Matrix.of fun i j ↦ ⟨((g⁻¹).val : Matrix ι ι A) i j, (hmem g).2 i j⟩
   have hmul_mat (g₁ g₂ : G) : matOf (g₁ * g₂) = matOf g₁ * matOf g₂ := by
     ext i j
-    change ((g₁.1 : Matrix ι ι A) * (g₂.1 : Matrix ι ι A)) i j =
+    change ((g₁.val : Matrix ι ι A) * (g₂.val : Matrix ι ι A)) i j =
       R.val (∑ k : ι, matOf g₁ i k * matOf g₂ k j)
     rw [Matrix.mul_apply, map_sum]; rfl
   have hone_mat : matOf 1 = 1 := by
@@ -296,8 +301,8 @@ theorem residuallyFinite_of_fg_subgroup {ι A : Type*} [DecidableEq ι] [Fintype
       map_one' := Units.ext hone_mat
       map_mul' g₁ g₂ := Units.ext (hmul_mat g₁ g₂) }
   refine Group.residuallyFinite_of_forall_exists_finite_monoidHom fun g hg ↦ ?_
-  have hval_ne : g.1 ≠ 1 := fun h1 ↦ hg (Subtype.ext h1)
-  have hex : ∃ i j : ι, (g.1 : Matrix ι ι A) i j ≠ (1 : Matrix ι ι A) i j := by
+  have hval_ne : g.val ≠ 1 := fun h1 ↦ hg (Subtype.ext h1)
+  have hex : ∃ i j : ι, (g.val : Matrix ι ι A) i j ≠ (1 : Matrix ι ι A) i j := by
     by_contra hall
     push Not at hall
     exact hval_ne (Matrix.GeneralLinearGroup.ext hall)
@@ -308,7 +313,7 @@ theorem residuallyFinite_of_fg_subgroup {ι A : Type*} [DecidableEq ι] [Fintype
     have hcoe : (a : A) = 0 := congrArg Subtype.val ha
     have h1coe : (((1 : Matrix ι ι R) i j : R) : A) = (1 : Matrix ι ι A) i j := by
       simp only [Matrix.one_apply]; split_ifs <;> rfl
-    have hsub : (g.1 : Matrix ι ι A) i j - (1 : Matrix ι ι A) i j = 0 := by
+    have hsub : (g.val : Matrix ι ι A) i j - (1 : Matrix ι ι A) i j = 0 := by
       rw [← h1coe]; exact hcoe
     exact hij (sub_eq_zero.mp hsub)
   obtain ⟨m, -, hm_fin, ham⟩ := Ideal.exists_isMaximal_finite_quotient_notMem ha0

@@ -96,7 +96,7 @@ lemma isQuotientMap_restrictPreimage_of_isOpen {X Y : Type*}
   refine ⟨.of_isOpen_preimage_iff_isOpen fun U ↦
       ⟨fun hU ↦ ?_, fun hU ↦ hU.preimage hπ.continuous.restrictPreimage⟩, hsurj⟩
   have hopen_X : IsOpen ((Subtype.val : π ⁻¹' V → X) '' (V.restrictPreimage π ⁻¹' U)) :=
-    (hV.preimage hπ.continuous).isOpenMap_subtype_val _ hU
+    (hV.preimage hπ.continuous).isOpenMap_subtypeVal _ hU
   have hpre_eq : π ⁻¹' ((Subtype.val : V → Y) '' U) =
       (Subtype.val : π ⁻¹' V → X) '' (V.restrictPreimage π ⁻¹' U) := by
     ext x
@@ -113,7 +113,7 @@ lemma isQuotientMap_restrictPreimage_of_isOpen {X Y : Type*}
   have hU_eq : U = (Subtype.val : V → Y) ⁻¹' ((Subtype.val : V → Y) '' U) :=
     (Set.preimage_image_eq U Subtype.val_injective).symm
   rw [hU_eq]
-  exact hopen_Y.preimage continuous_subtype_val
+  exact hopen_Y.preimage continuous_subtypeVal
 
 /-- Restricting a closed map to the preimage of any set yields a closed map. -/
 lemma isClosedMap_restrictPreimage {X Y : Type*}
@@ -131,7 +131,7 @@ lemma isClosedMap_restrictPreimage {X Y : Type*}
     · rintro ⟨x, hxD, rfl⟩
       exact ⟨⟨x, hy⟩, hxD, rfl⟩
   rw [himg]
-  exact (hf D hD).preimage continuous_subtype_val
+  exact (hf D hD).preimage continuous_subtypeVal
 
 /-- If `π : X → Y` is proper and surjective, then `V.restrictPreimage π × id_F` is a quotient map
 for every subset `V ⊆ Y` and every topological space `F`. -/
@@ -144,25 +144,25 @@ lemma isQuotientMap_prodMap_restrictPreimage_of_isProperMap {X Y F : Type*}
   have hclosed_S : IsClosedMap (S.restrictPreimage (Prod.map π (id : F → F))) :=
     isClosedMap_restrictPreimage hclosed_prod S
   let e₁ : (π ⁻¹' V) × F ≃ₜ ((Prod.map π (id : F → F)) ⁻¹' S) :=
-    { toFun := fun p ↦ ⟨(p.1.1, p.2), ⟨p.1.2, trivial⟩⟩
-      invFun := fun q ↦ (⟨q.1.1, q.2.1⟩, q.1.2)
+    { toFun := fun p ↦ ⟨(p.1.val, p.2), ⟨p.1.property, trivial⟩⟩
+      invFun := fun q ↦ (⟨q.val.1, q.property.1⟩, q.val.2)
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := Continuous.subtype_mk
-        ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd) _
+        ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd) _
       continuous_invFun :=
-        (Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _).prodMk
-          (continuous_snd.comp continuous_subtype_val) }
+        (Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _).prodMk
+          (continuous_snd.comp continuous_subtypeVal) }
   let e₂ : (S : Type _) ≃ₜ V × F :=
-    { toFun := fun q ↦ (⟨q.1.1, q.2.1⟩, q.1.2)
-      invFun := fun p ↦ ⟨(p.1.1, p.2), ⟨p.1.2, trivial⟩⟩
+    { toFun := fun q ↦ (⟨q.val.1, q.property.1⟩, q.val.2)
+      invFun := fun p ↦ ⟨(p.1.val, p.2), ⟨p.1.property, trivial⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun :=
-        (Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _).prodMk
-          (continuous_snd.comp continuous_subtype_val)
+        (Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _).prodMk
+          (continuous_snd.comp continuous_subtypeVal)
       continuous_invFun := Continuous.subtype_mk
-        ((continuous_subtype_val.comp continuous_fst).prodMk continuous_snd) _ }
+        ((continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd) _ }
   have hcomp : Prod.map (V.restrictPreimage π) (id : F → F) =
       e₂ ∘ (S.restrictPreimage (Prod.map π (id : F → F))) ∘ e₁ := rfl
   have hclosed : IsClosedMap (Prod.map (V.restrictPreimage π) (id : F → F)) := by
@@ -185,8 +185,8 @@ of the preimages under `f` and `g`. -/
     | ⟨Sum.inr b, hb⟩ => Sum.inr ⟨b, h₂ ▸ hb⟩
   invFun s := ⟨Sum.elim (Sum.inl ∘ Subtype.val) (Sum.inr ∘ Subtype.val) s, by
     cases s with
-    | inl a => exact h₁.symm ▸ a.2
-    | inr b => exact h₂.symm ▸ b.2⟩
+    | inl a => exact h₁.symm ▸ a.property
+    | inr b => exact h₂.symm ▸ b.property⟩
   left_inv x := by rcases x with ⟨a | b, _⟩ <;> rfl
   right_inv s := by cases s <;> rfl
   continuous_toFun := by
@@ -194,7 +194,7 @@ of the preimages under `f` and `g`. -/
     rintro ⟨a | b, h⟩
     · let S_L : Set (Sum.elim f g ⁻¹' V) :=
         (Subtype.val : Sum.elim f g ⁻¹' V → X ⊕ Y) ⁻¹' Set.range Sum.inl
-      have hopen : IsOpen S_L := isOpen_range_inl.preimage continuous_subtype_val
+      have hopen : IsOpen S_L := isOpen_range_inl.preimage continuous_subtypeVal
       refine ContinuousOn.continuousAt ?_ (hopen.mem_nhds ⟨a, rfl⟩)
       rw [continuousOn_iff_continuous_domRestrict]
       let k : S_L → U₁ := fun x ↦ match x with
@@ -203,13 +203,13 @@ of the preimages under `f` and `g`. -/
       have hk : Continuous k := by
         rw [continuous_induced_rng]
         have hco : Continuous (Sum.inl (β := Y) ∘ Subtype.val ∘ k) := by
-          have heq : (Sum.inl (β := Y) ∘ Subtype.val ∘ k) = fun x : S_L ↦ x.1.1 := by
+          have heq : (Sum.inl (β := Y) ∘ Subtype.val ∘ k) = fun x : S_L ↦ x.val.val := by
             funext x
             rcases x with ⟨⟨a | b, h⟩, hh⟩
             · rfl
             · exact absurd hh (by rintro ⟨_, h'⟩; cases h')
           rw [heq]
-          exact continuous_subtype_val.comp continuous_subtype_val
+          exact continuous_subtypeVal.comp continuous_subtypeVal
         exact Topology.IsEmbedding.inl.isInducing.continuous_iff.2 hco
       have hdom : S_L.domRestrict (fun x : Sum.elim f g ⁻¹' V ↦
           (match x with
@@ -223,7 +223,7 @@ of the preimages under `f` and `g`. -/
       exact continuous_inl.comp hk
     · let S_R : Set (Sum.elim f g ⁻¹' V) :=
         (Subtype.val : Sum.elim f g ⁻¹' V → X ⊕ Y) ⁻¹' Set.range Sum.inr
-      have hopen : IsOpen S_R := isOpen_range_inr.preimage continuous_subtype_val
+      have hopen : IsOpen S_R := isOpen_range_inr.preimage continuous_subtypeVal
       refine ContinuousOn.continuousAt ?_ (hopen.mem_nhds ⟨b, rfl⟩)
       rw [continuousOn_iff_continuous_domRestrict]
       let k : S_R → U₂ := fun x ↦ match x with
@@ -232,13 +232,13 @@ of the preimages under `f` and `g`. -/
       have hk : Continuous k := by
         rw [continuous_induced_rng]
         have hco : Continuous (Sum.inr (α := X) ∘ Subtype.val ∘ k) := by
-          have heq : (Sum.inr (α := X) ∘ Subtype.val ∘ k) = fun x : S_R ↦ x.1.1 := by
+          have heq : (Sum.inr (α := X) ∘ Subtype.val ∘ k) = fun x : S_R ↦ x.val.val := by
             funext x
             rcases x with ⟨⟨a | b, h⟩, hh⟩
             · exact absurd hh (by rintro ⟨_, h'⟩; cases h')
             · rfl
           rw [heq]
-          exact continuous_subtype_val.comp continuous_subtype_val
+          exact continuous_subtypeVal.comp continuous_subtypeVal
         exact Topology.IsEmbedding.inr.isInducing.continuous_iff.2 hco
       have hdom : S_R.domRestrict (fun x : Sum.elim f g ⁻¹' V ↦
           (match x with
@@ -251,8 +251,8 @@ of the preimages under `f` and `g`. -/
       rw [hdom]
       exact continuous_inr.comp hk
   continuous_invFun := Continuous.subtype_mk
-    (Continuous.sumElim (continuous_inl.comp continuous_subtype_val)
-      (continuous_inr.comp continuous_subtype_val)) _
+    (Continuous.sumElim (continuous_inl.comp continuous_subtypeVal)
+      (continuous_inr.comp continuous_subtypeVal)) _
 
 /-- Homeomorphism identifying the preimage of `V` under `Sum.elim f g` with `g ⁻¹' V` when the
 image of `f` is disjoint from `V`. -/
@@ -262,7 +262,7 @@ def sumElimPreimageRightHomeo {X Y Z : Type*} [TopologicalSpace X] [TopologicalS
   toFun x := match x with
     | ⟨Sum.inl a, ha⟩ => absurd ha (hdisj a)
     | ⟨Sum.inr b, hb⟩ => ⟨b, hb⟩
-  invFun b := ⟨Sum.inr b.1, b.2⟩
+  invFun b := ⟨Sum.inr b.val, b.property⟩
   left_inv x := by
     rcases x with ⟨a | b, h⟩
     · exact absurd h (hdisj a)
@@ -277,15 +277,15 @@ def sumElimPreimageRightHomeo {X Y Z : Type*} [TopologicalSpace X] [TopologicalS
       have heq : (Sum.inr (α := X) ∘ Subtype.val ∘ fun x : Sum.elim f g ⁻¹' V ↦
           match x with
           | ⟨Sum.inl a, ha⟩ => absurd ha (hdisj a)
-          | ⟨Sum.inr b, hb⟩ => ⟨b, hb⟩) = fun x : Sum.elim f g ⁻¹' V ↦ x.1 := by
+          | ⟨Sum.inr b, hb⟩ => ⟨b, hb⟩) = fun x : Sum.elim f g ⁻¹' V ↦ x.val := by
         funext x
         rcases x with ⟨a | b, h⟩
         · exact absurd h (hdisj a)
         · rfl
       rw [heq]
-      exact continuous_subtype_val
+      exact continuous_subtypeVal
     exact Topology.IsEmbedding.inr.isInducing.continuous_iff.2 hco
-  continuous_invFun := Continuous.subtype_mk (continuous_inr.comp continuous_subtype_val) _
+  continuous_invFun := Continuous.subtype_mk (continuous_inr.comp continuous_subtypeVal) _
 
 /-- A continuous map landing in the range of a closed embedding lifts continuously. -/
 lemma continuous_lift_of_isClosedEmbedding {Z X Y : Type*}
@@ -315,7 +315,7 @@ lemma isPullback_fromPreimage {E B : SSet.{u}} (q : E ⟶ B) (A : B.Subcomplex) 
     have h := ConcreteCategory.congr_hom (NatTrans.congr_app s.condition Δ) x
     change q.app Δ (s.fst.app Δ x) = A.ι.app Δ (s.snd.app Δ x) at h
     rw [h]
-    exact (s.snd.app Δ x).2
+    exact (s.snd.app Δ x).property
   refine PullbackCone.IsLimit.mk _
     (fun s ↦ Subcomplex.lift s.fst (hlift_le s))
     (fun s ↦ Subcomplex.lift_ι _ _)
@@ -340,9 +340,9 @@ theorem isPullback_toTop_of_finite {M A K : SSet.{u}} [A.Finite] [K.Finite]
   let P : (K ⊗ M).Subcomplex := Δ_A.preimage fq
   have hP_comm : (P.ι ≫ snd K M) ≫ q = (P.ι ≫ fst K M) ≫ f := by
     have hmem : ∀ (Δ : SimplexCategoryᵒᵖ) (p : (P : SSet.{u}).obj Δ),
-        q.app Δ (p.1.2) = f.app Δ (p.1.1) := by
+        q.app Δ (p.val.2) = f.app Δ (p.val.1) := by
       intro Δ p
-      have hp : fq.app Δ p.1 ∈ Δ_A.obj Δ := p.2
+      have hp : fq.app Δ p.val ∈ Δ_A.obj Δ := p.property
       obtain ⟨a, ha⟩ := hp
       exact (congrArg Prod.snd ha).symm.trans (congrArg Prod.fst ha)
     ext Δ p
@@ -592,7 +592,7 @@ lemma exists_peel_simplex_of_finite (A : SSet.{u}) [A.Finite] (hne : Nonempty A.
     (fun x : A.N ↦ x.dim) hfin
   let d : ℕ := x₀.dim
   let A' : A.Subcomplex :=
-    ⨆ (x : {x : A.N // x ≠ x₀}), Subcomplex.ofSimplex x.1.simplex
+    ⨆ (x : {x : A.N // x ≠ x₀}), Subcomplex.ofSimplex x.val.simplex
   have hx₀_notMem : x₀.simplex ∉ A'.obj (op ⦋d⦌) := by
     intro hmem
     rw [Subfunctor.iSup_obj, Set.mem_iUnion] at hmem
@@ -738,26 +738,26 @@ lemma exists_peel_simplex_of_finite (A : SSet.{u}) [A.Finite] (hne : Nonempty A.
         obtain ⟨k', f', hf', y', hy'⟩ :=
           A.exists_nonDegenerate (A.map (image.ι (stdSimplex.objEquiv s)).op x₀.simplex)
         have hk'le : k' ≤ (image (stdSimplex.objEquiv s)).len := SimplexCategory.le_of_epi f'
-        have heq_nd : A.map f.op y.1 =
-            A.map (factorThruImage (stdSimplex.objEquiv s) ≫ f').op y'.1 := by
+        have heq_nd : A.map f.op y.val =
+            A.map (factorThruImage (stdSimplex.objEquiv s) ≫ f').op y'.val := by
           rw [op_comp, A.map_comp, ConcreteCategory.comp_apply, ← hy',
             ← ConcreteCategory.comp_apply, ← A.map_comp, ← op_comp, image.fac, ← hy]
         have hepi_comp : Epi (factorThruImage (stdSimplex.objEquiv s) ≫ f') := epi_comp _ _
-        have hkk' : k = k' := unique_nonDegenerate_dim (X := A) (A.map f.op y.1) f y rfl
+        have hkk' : k = k' := unique_nonDegenerate_dim (X := A) (A.map f.op y.val) f y rfl
           (factorThruImage (stdSimplex.objEquiv s) ≫ f') y' heq_nd
         omega
-      have hy_ne : N.mk _ y.2 ≠ x₀ := fun h ↦ by
+      have hy_ne : N.mk _ y.property ≠ x₀ := fun h ↦ by
         have := congrArg (fun t : A.N ↦ t.dim) h
         dsimp [N.mk] at this
         omega
       rw [hy, Subfunctor.iSup_obj, Set.mem_iUnion]
-      refine ⟨⟨N.mk _ y.2, hy_ne⟩, ?_⟩
+      refine ⟨⟨N.mk _ y.property, hy_ne⟩, ?_⟩
       rw [Subcomplex.mem_ofSimplex_obj_iff]
       exact ⟨f, rfl⟩
   let g : (∂Δ[d] : SSet.{u}) ⟶ A' :=
     Subcomplex.lift ((boundary.{u} d).ι ≫ cell) (by
       rintro Δ _ ⟨x, rfl⟩
-      have hx : x.1 ∈ (A'.preimage cell).obj Δ := hpre.symm ▸ x.2
+      have hx : x.val ∈ (A'.preimage cell).obj Δ := hpre.symm ▸ x.property
       exact hx)
   have hg_comm : g ≫ A'.ι = (boundary.{u} d).ι ≫ cell := Subcomplex.lift_ι _ _
   have hpo : IsPushout g (boundary.{u} d).ι A'.ι cell := by
@@ -773,7 +773,7 @@ lemma exists_peel_simplex_of_finite (A : SSet.{u}) [A.Finite] (hne : Nonempty A.
         rw [← hpre]
         change cell.app (op ⦋m⦌) s ∈ A'.obj (op ⦋m⦌)
         rw [← hs]
-        exact a'.2
+        exact a'.property
       refine ⟨⟨s, hs'⟩, ?_, rfl⟩
       apply Subtype.ext
       have := ConcreteCategory.congr_hom (NatTrans.congr_app hg_comm (op ⦋m⦌)) ⟨s, hs'⟩
@@ -782,20 +782,20 @@ lemma exists_peel_simplex_of_finite (A : SSet.{u}) [A.Finite] (hne : Nonempty A.
       ext a
       simp only [Set.mem_union, Set.mem_univ, iff_true]
       obtain ⟨k, f, hf, y, rfl⟩ := A.exists_nonDegenerate a
-      by_cases hy : N.mk _ y.2 = x₀
+      by_cases hy : N.mk _ y.property = x₀
       · right
         have hk : k = d := congrArg (fun t : A.N ↦ t.dim) hy
         subst hk
-        have hyx : y.1 = x₀.simplex := by
+        have hyx : y.val = x₀.simplex := by
           rw [N.ext_iff, S.ext_iff'] at hy
           exact hy.2
         refine ⟨stdSimplex.objEquiv.symm f, ?_⟩
         rw [hcell_app, Equiv.apply_symm_apply, hyx]
       · left
-        have hmem : A.map f.op y.1 ∈ A'.obj (op ⦋m⦌) := by
+        have hmem : A.map f.op y.val ∈ A'.obj (op ⦋m⦌) := by
           rw [Subfunctor.iSup_obj, Set.mem_iUnion]
-          exact ⟨⟨N.mk _ y.2, hy⟩, (Subcomplex.mem_ofSimplex_obj_iff _ _).2 ⟨f, rfl⟩⟩
-        exact ⟨⟨A.map f.op y.1, hmem⟩, rfl⟩
+          exact ⟨⟨N.mk _ y.property, hy⟩, (Subcomplex.mem_ofSimplex_obj_iff _ _).2 ⟨f, rfl⟩⟩
+        exact ⟨⟨A.map f.op y.val, hmem⟩, rfl⟩
     have hpo_m : IsPushout (g.app (op ⦋m⦌)) ((boundary.{u} d).ι.app (op ⦋m⦌))
         (A'.ι.app (op ⦋m⦌)) (cell.app (op ⦋m⦌)) := by
       refine Types.isPushout_of_isPullback_of_mono' hpb_m hsurj_m fun s₁ s₂ hs₁ hs₂ hceq ↦ ?_
@@ -812,7 +812,7 @@ lemma exists_peel_simplex_of_finite (A : SSet.{u}) [A.Finite] (hne : Nonempty A.
           (stdSimplex.objEquiv s₁) ⟨x₀.simplex, x₀.nonDegenerate⟩ (hcell_app m s₁)
           (stdSimplex.objEquiv s₂) ⟨x₀.simplex, x₀.nonDegenerate⟩ (hceq.trans (hcell_app m s₂))
       exact stdSimplex.objEquiv.injective hmap_eq
-    exact (isColimitMapCoconePushoutCoconeEquiv _ _).2 hpo_m.isColimit
+    exact (isColimitMapCoconePushoutCoconeEquiv _ _).invFun hpo_m.isColimit
   refine ⟨d, A', g, cell, hpo, hpre, fun h1 h2 ↦ ?_⟩
   let emb : A'.toSSet.N → A.N := fun x ↦
     N.mk (A'.ι.app (op ⦋x.dim⦌) x.simplex)
@@ -837,8 +837,8 @@ lemma exists_peel_simplex_of_finite (A : SSet.{u}) [A.Finite] (hne : Nonempty A.
     rcases hEq with ⟨hd, hs⟩
     change dx = d at hd
     subst hd
-    change sx.1 = x₀.simplex at hs
-    exact hx₀_notMem (hs ▸ sx.2)
+    change sx.val = x₀.simplex at hs
+    exact hx₀_notMem (hs ▸ sx.property)
   have hssub : @Finset.image _ _ (Classical.decEq A.N) emb (@Finset.univ A'.toSSet.N h2) ⊂
       @Finset.univ A.N h1 := by
     rw [Finset.ssubset_iff_subset_ne]
@@ -963,6 +963,6 @@ lemma isPushout_pullback_sSet {C X Y P M : SSet.{u}}
     have hqeq : q_Y.app Δ mY₁ = q_Y.app Δ mY₂ :=
       (@of_decide_eq_true _ (Classical.propDecidable _) (congrArg ULift.down h12)).symm
     exact ((Types.isPullback_iff _ _ _ _).1 hpbYΔ).2.1 mY₁ mY₂ ⟨heq, hqeq⟩
-  exact (isColimitMapCoconePushoutCoconeEquiv _ _).2 hpo_m.isColimit
+  exact (isColimitMapCoconePushoutCoconeEquiv _ _).invFun hpo_m.isColimit
 
 end SSet

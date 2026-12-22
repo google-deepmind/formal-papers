@@ -239,32 +239,32 @@ private lemma dworkGammaMap_contracting :
   · exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.one_lt)
   · simp only [Set.MapsTo.val_restrict_apply, NNReal.coe_inv, NNReal.coe_natCast,
       Subtype.dist_eq, dist_eq_norm]
-    have hu_mem : ‖u.1 - 1‖ ≤ (p : ℝ)⁻¹ := by
-      have h := u.2
+    have hu_mem : ‖u.val - 1‖ ≤ (p : ℝ)⁻¹ := by
+      have h := u.property
       rwa [Metric.mem_closedBall, dist_eq_norm] at h
-    have hv_mem : ‖v.1 - 1‖ ≤ (p : ℝ)⁻¹ := by
-      have h := v.2
+    have hv_mem : ‖v.val - 1‖ ≤ (p : ℝ)⁻¹ := by
+      have h := v.property
       rwa [Metric.mem_closedBall, dist_eq_norm] at h
     have hlt1 : (p : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast hp.one_lt.le)
-    have hu1 : ‖u.1‖ ≤ 1 := by
-      rw [show u.1 = 1 + (u.1 - 1) by ring]
+    have hu1 : ‖u.val‖ ≤ 1 := by
+      rw [show u.val = 1 + (u.val - 1) by ring]
       exact le_trans (PadicComplex.isNonarchimedean p _ _) (max_le (by simp) (le_trans hu_mem hlt1))
-    have hv1 : ‖v.1‖ ≤ 1 := by
-      rw [show v.1 = 1 + (v.1 - 1) by ring]
+    have hv1 : ‖v.val‖ ≤ 1 := by
+      rw [show v.val = 1 + (v.val - 1) by ring]
       exact le_trans (PadicComplex.isNonarchimedean p _ _) (max_le (by simp) (le_trans hv_mem hlt1))
-    have huv : ‖u.1 - v.1‖ ≤ (p : ℝ)⁻¹ := by
-      rw [show u.1 - v.1 = (u.1 - 1) - (v.1 - 1) by ring]
+    have huv : ‖u.val - v.val‖ ≤ (p : ℝ)⁻¹ := by
+      rw [show u.val - v.val = (u.val - 1) - (v.val - 1) by ring]
       exact le_trans (norm_sub_le_max_padicComplex _ _) (max_le hu_mem hv_mem)
     have hsu := summable_dworkGammaCoeff_mul hu1
     have hsv := summable_dworkGammaCoeff_mul hv1
-    have hdiff : dworkGammaMap p u.1 - dworkGammaMap p v.1 =
-        (u.1 ^ p - v.1 ^ p) -
-          ∑' m : ℕ, dworkGammaCoeff p m * (u.1 ^ (p ^ (m + 2)) - v.1 ^ (p ^ (m + 2))) := by
+    have hdiff : dworkGammaMap p u.val - dworkGammaMap p v.val =
+        (u.val ^ p - v.val ^ p) -
+          ∑' m : ℕ, dworkGammaCoeff p m * (u.val ^ (p ^ (m + 2)) - v.val ^ (p ^ (m + 2))) := by
       simp only [dworkGammaMap]
       have hts :
-          (∑' m : ℕ, dworkGammaCoeff p m * u.1 ^ (p ^ (m + 2))) -
-            (∑' m : ℕ, dworkGammaCoeff p m * v.1 ^ (p ^ (m + 2))) =
-          ∑' m : ℕ, dworkGammaCoeff p m * (u.1 ^ (p ^ (m + 2)) - v.1 ^ (p ^ (m + 2))) := by
+          (∑' m : ℕ, dworkGammaCoeff p m * u.val ^ (p ^ (m + 2))) -
+            (∑' m : ℕ, dworkGammaCoeff p m * v.val ^ (p ^ (m + 2))) =
+          ∑' m : ℕ, dworkGammaCoeff p m * (u.val ^ (p ^ (m + 2)) - v.val ^ (p ^ (m + 2))) := by
         rw [← hsu.tsum_sub hsv]
         refine tsum_congr fun m => by ring
       linear_combination -hts
@@ -272,7 +272,7 @@ private lemma dworkGammaMap_contracting :
     refine le_trans (norm_sub_le_max_padicComplex _ _) (max_le ?_ ?_)
     · exact norm_pow_p_sub_pow_p_le hu1 hv1 huv
     · have hsub_s : Summable fun m : ℕ =>
-          dworkGammaCoeff p m * (u.1 ^ (p ^ (m + 2)) - v.1 ^ (p ^ (m + 2))) := by
+          dworkGammaCoeff p m * (u.val ^ (p ^ (m + 2)) - v.val ^ (p ^ (m + 2))) := by
         simpa [mul_sub] using hsu.sub hsv
       refine norm_tsum_le_of_forall_le (by positivity) hsub_s fun m => ?_
       rw [norm_mul]
@@ -884,7 +884,7 @@ private lemma tsum_artinHasseTrunc_eq_padicExp {x : ℂ_[p]}
         padicExp (x ^ (p ^ m) / (p : ℂ_[p]) ^ m) := by
     intro m
     rw [padicExp]
-    refine tsum_eq_tsum_of_ne_zero_bij (fun r => p ^ m * r.1) ?_ ?_ ?_
+    refine tsum_eq_tsum_of_ne_zero_bij (fun r => p ^ m * r.val) ?_ ?_ ?_
     · intro r₁ r₂ h
       exact Subtype.ext (Nat.eq_of_mul_eq_mul_left (Nat.pow_pos hp.pos) h)
     · intro k hk

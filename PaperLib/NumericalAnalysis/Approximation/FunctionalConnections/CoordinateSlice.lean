@@ -36,6 +36,11 @@ and the boundary targets are compatible.
   `FunctionalConnections.coordStepWith_eq_self`,
   `FunctionalConnections.sliceOp_coordStepWith_other`, `FunctionalConnections.coordStep`,
   `FunctionalConnections.coordStep_def`, `FunctionalConnections.coordStep_apply`.
+
+## References
+
+* Carl Leake, *The Theory of Functional Connections on Vector Spaces*, arXiv:2302.10223 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,22 +54,22 @@ variable {n : ℕ}
 /-- The product `(j : {j : Fin n // j ≠ k}) → A j.1` of all coordinate domains other than `k`,
 representing the complementary domain `X_{-k}` in the multivariate TFC construction. -/
 abbrev CoordComplement (A : Fin n → Type*) (k : Fin n) :=
-  (j : {j : Fin n // j ≠ k}) → A j.1
+  (j : {j : Fin n // j ≠ k}) → A j.val
 
 /-- Deletes coordinate `k` from a tuple `x : (j : Fin n) → A j`, producing its projection in
 `FunctionalConnections.CoordComplement A k`. -/
 def removeCoord {A : Fin n → Type*} (k : Fin n) (x : (j : Fin n) → A j) : CoordComplement A k :=
-  fun j ↦ x j.1
+  fun j ↦ x j.val
 
 /-- Definitional unfolding of `FunctionalConnections.removeCoord`. -/
 theorem removeCoord_def {A : Fin n → Type*} (k : Fin n) (x : (j : Fin n) → A j) :
-    removeCoord k x = fun (j : {j : Fin n // j ≠ k}) ↦ x j.1 :=
+    removeCoord k x = fun (j : {j : Fin n // j ≠ k}) ↦ x j.val :=
   rfl
 
 /-- Evaluation of `FunctionalConnections.removeCoord` at a complementary index `j`. -/
 @[simp, grind =]
 theorem removeCoord_apply {A : Fin n → Type*} (k : Fin n) (x : (j : Fin n) → A j)
-    (j : {j : Fin n // j ≠ k}) : removeCoord k x j = x j.1 :=
+    (j : {j : Fin n // j ≠ k}) : removeCoord k x j = x j.val :=
   rfl
 
 /-- Inserts `a : A k` into slot `k` of a complementary tuple `y : CoordComplement A k`, forming a

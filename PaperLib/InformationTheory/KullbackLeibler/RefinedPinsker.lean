@@ -59,6 +59,11 @@ relative entropy and general probability-measure Kullback–Leibler divergence:
 * `InformationTheory.exists_lt_fedotovPinskerPoly_of_gt`,
   `InformationTheory.exists_bernoulliMeasure_refinedPinsker_witness`: sharpness of the octic
   coefficient `7072 / 42525` and concrete Bernoulli witness on `Bool`.
+
+## References
+
+* Henry W J Reeve, *A short proof of the Dvoretzky--Kiefer--Wolfowitz--Massart inequality*,
+  arXiv:2403.16651 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -85,7 +90,7 @@ theorem toReal_binaryKL_eq_binaryKLDiv (p : unitInterval) {q : unitInterval}
     (hq0 : 0 < (q : ℝ)) (hq1 : (q : ℝ) < 1) :
     (binaryKL p q).toReal = binaryKLDiv p q := by
   rw [binaryKL_eq_ofReal_binaryKLDiv p hq0 hq1,
-    ENNReal.toReal_ofReal (binaryKLDiv_nonneg ⟨p.2.1, p.2.2⟩ ⟨hq0, hq1⟩)]
+    ENNReal.toReal_ofReal (binaryKLDiv_nonneg ⟨p.property.1, p.property.2⟩ ⟨hq0, hq1⟩)]
 
 end BinaryBridge
 
@@ -332,7 +337,7 @@ private lemma ofReal_le_binaryKL_of_le_binaryKLDiv {B : ℝ → ℝ → ℝ}
       · subst hp1; exact (ENNReal.ofReal_eq_zero.mpr (hdiag _)).le
       · exact le_top
     · rw [binaryKL_eq_ofReal_binaryKLDiv p hq0 hq1]
-      exact ENNReal.ofReal_le_ofReal (hle ⟨p.2.1, p.2.2⟩ ⟨hq0, hq1⟩)
+      exact ENNReal.ofReal_le_ofReal (hle ⟨p.property.1, p.property.2⟩ ⟨hq0, hq1⟩)
 
 /-- Extended-nonnegative form of Massart's rational binary lower bound on `unitInterval`:
 `ENNReal.ofReal (massartKLBound p q) ≤ binaryKL p q` for all `p, q : unitInterval`. -/

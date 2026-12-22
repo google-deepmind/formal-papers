@@ -3,7 +3,6 @@ Copyright (c) 2026 The PaperLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-
 public import PaperLib.Optimization.FirstOrder.Katyusha
 public import PaperLib.Optimization.FirstOrder.Smoothness
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -14,7 +13,6 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
 # Average-Smooth Finite-Sum Objectives and Epoch-Wise SPIDER
-
 Weighted and uniform mean-squared (average) smoothness of finite-sum objectives
 `F(x) = n⁻¹ ∑ i : Fin n, f i x` on a real Hilbert space `H`, together with the epoch-wise
 constant-stepsize mini-batch SPIDER algorithm (Fang, Li, Lin, and Zhang, NeurIPS 2018), its exact
@@ -52,7 +50,10 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `Optimization.exists_nontrivial_spider_witness`,
   `Optimization.not_isWeightedAverageSmooth_of_neg_weight`,
   `Optimization.not_isWeightedAverageSmooth_of_small_const`.
--/
+## References
+* Daniil Medyakov, Gleb Molodtsov, Savelii Chezhegov, Alexey Rebrikov, Aleksandr
+  Beznosikov, *Variance Reduction Methods Do Not Need to Compute Full Gradients: Improved
+  Efficiency through Shuffling*, arXiv:2502.14648 (2025) (CC BY 4.0). -/
 
 public section
 
@@ -338,14 +339,14 @@ def spiderState {n b q : ℕ} (g : Fin n → H → H) (η : ℝ) (xInit : H) :
 def spiderIterate {n b q S : ℕ} (g : Fin n → H → H) (η : ℝ) (xInit : H)
     (ω : Fin S → Fin q → Fin b → Fin n) (s : Fin S) (k : Fin q) : H :=
   (spiderInner g η (ω s)
-    (spiderState g η xInit s (fun j ↦ ω (Fin.castLT j (lt_trans j.2 s.2)))) k).1
+    (spiderState g η xInit s (fun j ↦ ω (Fin.castLT j (lt_trans j.isLt s.isLt)))) k).1
 
 /-- Defining formula for `Optimization.spiderIterate`. -/
 theorem spiderIterate_def (g : Fin n → H → H) (η : ℝ) (xInit : H)
     (ω : Fin S → Fin q → Fin b → Fin n) (s : Fin S) (k : Fin q) :
     spiderIterate g η xInit ω s k =
       (spiderInner g η (ω s)
-        (spiderState g η xInit s (fun j ↦ ω (Fin.castLT j (lt_trans j.2 s.2)))) k).1 := by rfl
+        (spiderState g η xInit s (fun j ↦ ω (Fin.castLT j (lt_trans j.isLt s.isLt)))) k).1 := by rfl
 
 /-- Prefix invariance of `Optimization.spiderIterate` at `s.castSucc`. -/
 @[simp, grind =] theorem spiderIterate_castSucc (g : Fin n → H → H) (η : ℝ) (xInit : H)
@@ -583,11 +584,11 @@ theorem spiderIterate_congr_of_queries {g₁ g₂ : Fin n → H → H} (η : ℝ
     · rw [spiderIterate_last, spiderIterate_last,
         ← spiderState_congr_of_queries η xInit S ωPrev hprev]
       refine congrArg Prod.fst <| spiderInner_congr_of_queries η (ω (Fin.last S))
-        (spiderState g₁ η xInit S ωPrev) k.2.le fun p hp ↦ ?_
+        (spiderState g₁ η xInit S ωPrev) k.isLt.le fun p hp ↦ ?_
       refine h p ?_
       rw [spiderQueries_succ]
       exact List.mem_append_right _
-        (spiderInnerQueries_mono g₁ η _ _ (Nat.le_sub_one_of_lt k.2) p hp)
+        (spiderInnerQueries_mono g₁ η _ _ (Nat.le_sub_one_of_lt k.isLt) p hp)
     · intro s'
       rw [spiderIterate_castSucc, spiderIterate_castSucc]
       exact ih ωPrev hprev s'
@@ -746,7 +747,7 @@ private lemma finAvg_split {α β γ : Type*} [Fintype α] [Fintype β] [Fintype
     Fintype.sum_prod_type, hc, mul_inv, mul_assoc, Finset.mul_sum]
 
 private lemma spiderInner_congr_lt {n b q : ℕ} (g : Fin n → H → H) (η : ℝ) (xStart : H)
-    {σ₁ σ₂ : Fin q → Fin b → Fin n} {k : ℕ} (hσ : ∀ j : Fin q, j.1 < k → σ₁ j = σ₂ j) :
+    {σ₁ σ₂ : Fin q → Fin b → Fin n} {k : ℕ} (hσ : ∀ j : Fin q, j.val < k → σ₁ j = σ₂ j) :
     spiderInner g η σ₁ xStart k = spiderInner g η σ₂ xStart k := by
   induction k with
   | zero => rfl
@@ -1386,14 +1387,14 @@ private lemma hasLipschitzGrad_zero_real {L : ℝ} (hL : 0 ≤ L) :
   exact mul_nonneg hL (norm_nonneg _)
 
 private def spikeObj (n : ℕ) (L : ℝ) (i : Fin n) : ℝ → ℝ :=
-  if i.1 = 0 then fun x ↦ L / 2 * x ^ 2 else fun _ ↦ 0
+  if i.val = 0 then fun x ↦ L / 2 * x ^ 2 else fun _ ↦ 0
 
 private def spikeGrad (n : ℕ) (L : ℝ) (i : Fin n) : ℝ → ℝ :=
-  if i.1 = 0 then fun x ↦ L * x else fun _ ↦ 0
+  if i.val = 0 then fun x ↦ L * x else fun _ ↦ 0
 
 private lemma spike_hasLipschitzGrad {n : ℕ} {L : ℝ} (hL : 0 ≤ L) (i : Fin n) :
     TauCeti.HasLipschitzGrad L (spikeObj n L i) (spikeGrad n L i) := by
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp only [spikeObj, spikeGrad, hi, ↓reduceIte]; exact hasLipschitzGrad_half_mul_sq_real hL
   · simp only [spikeObj, spikeGrad, hi, ↓reduceIte]; exact hasLipschitzGrad_zero_real hL
 
@@ -1415,7 +1416,7 @@ private lemma spike_uniformAverageSmooth {n : ℕ} (hn : 0 < n) {L : ℝ} (hL : 
     rw [Finset.sum_eq_single (⟨0, hn⟩ : Fin n)]
     · simp only [spikeGrad, ↓reduceIte, show L * x - L * y = L * (x - y) by ring,
         Real.norm_eq_abs, abs_mul, abs_of_pos hL, mul_pow]
-    · intro i _ hi; simp [spikeGrad, show i.1 ≠ 0 from fun h ↦ hi (Fin.ext h)]
+    · intro i _ hi; simp [spikeGrad, show i.val ≠ 0 from fun h ↦ hi (Fin.ext h)]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   rw [hsum, div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]; exact le_of_eq (by ring)
 
@@ -1480,8 +1481,8 @@ theorem not_isWeightedAverageSmooth_of_neg_weight :
 /-- `IsWeightedAverageSmooth` fails when `Lhat` lies strictly below the weighted RMS constant. -/
 theorem not_isWeightedAverageSmooth_of_small_const {Lhat : ℝ} (hL : Lhat < Real.sqrt 2) :
     ¬ IsWeightedAverageSmooth (fun _ : Fin 2 ↦ (1 / 2 : ℝ)) Lhat
-        (fun i : Fin 2 ↦ if i.1 = 0 then fun x : ℝ ↦ x ^ 2 else fun _ : ℝ ↦ 0)
-        (fun i : Fin 2 ↦ if i.1 = 0 then fun x : ℝ ↦ 2 * x else fun _ : ℝ ↦ 0) := by
+        (fun i : Fin 2 ↦ if i.val = 0 then fun x : ℝ ↦ x ^ 2 else fun _ : ℝ ↦ 0)
+        (fun i : Fin 2 ↦ if i.val = 0 then fun x : ℝ ↦ 2 * x else fun _ : ℝ ↦ 0) := by
   intro h
   have hineq := h.sum_norm_sq_le 1 0
   simp only [Fin.sum_univ_two, Fin.val_zero, ↓reduceIte, Fin.val_one, one_ne_zero, mul_one,

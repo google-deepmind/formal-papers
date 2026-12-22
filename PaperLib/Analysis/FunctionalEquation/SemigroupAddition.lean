@@ -14,12 +14,11 @@ arbitrary semigroup `S`, built on the multiplicative character and ideal-layer f
 - `Semigroup.exists_idealLayerExt_of_mul_eq_add_mul`: reconstruction of every solution of the
   character-sine equation `f (x * y) = f x * χ y + f y * χ x` as a piecewise ideal-layer
   extension `χ.idealLayerExt A ρ`.
-- `Semigroup.IsSineAddition`, `Semigroup.isSineAddition_def`, `Semigroup.isSineAddition_iff`,
-  `Semigroup.isSineAddition_iff_cases`, `Semigroup.IsSineAddition.isAbelian`,
+- `Semigroup.isSineAddition_iff_cases`, `Semigroup.IsSineAddition.isAbelian`,
   `Semigroup.IsSineAddition.continuous_right`, `Semigroup.continuous_char_of_eq_const_mul`,
   `Semigroup.continuous_chars_of_eq_sub`, `Semigroup.IsSineAddition.continuous_idealLayerExt`:
-  definition, five-family classification, abelianness, disjointness helpers, and automatic
-  continuity for the sine addition law `f (x * y) = f x * g y + f y * g x`.
+  five-family classification, abelianness, disjointness helpers, and automatic continuity for the
+  sine addition law `Semigroup.IsSineAddition` (`f (x * y) = f x * g y + f y * g x`).
 - `Semigroup.IsCosineAddition`, `Semigroup.isCosineAddition_def`, `Semigroup.isCosineAddition_iff`,
   `Semigroup.IsCosinePlusAddition`, `Semigroup.isCosinePlusAddition_def`,
   `Semigroup.isCosinePlusAddition_iff`,
@@ -32,9 +31,14 @@ arbitrary semigroup `S`, built on the multiplicative character and ideal-layer f
   definitions, `i`-substitution equivalence, five-family classifications, abelianness, disjointness
   helpers, and automatic continuity for the cosine addition laws
   `g (x * y) = g x * g y ∓ l x * l y`.
+
+## References
+
+* Youssef Aserrar, Elhoucien Elqorachi, *Five Trigonometric addition laws on semigroups*,
+  arXiv:2210.06181 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Semigroup
 
@@ -87,28 +91,12 @@ private lemma one_add_sq_ne_zero {β : ℂ} (h₁ : β ≠ Complex.I) (h₂ : β
 
 variable {S : Type*} [Semigroup S]
 
-private lemma linear_comb_two_chars_eq_zero {χ₁ χ₂ : S →ₙ* ℂ}
-    (h₁ : (χ₁ : S → ℂ) ≠ 0) (h₂ : (χ₂ : S → ℂ) ≠ 0) (hne : χ₁ ≠ χ₂) {a b : ℂ}
-    (h : ∀ x, a * χ₁ x + b * χ₂ x = 0) : a = 0 ∧ b = 0 := by
-  obtain ⟨y, hy⟩ : ∃ y : S, χ₁ y ≠ χ₂ y := by by_contra! h0; exact hne (MulHom.ext h0)
-  have ha0 : a = 0 := by
-    obtain ⟨x₀, hx₀⟩ : ∃ x₀ : S, χ₁ x₀ ≠ 0 := by by_contra! h0; exact h₁ (funext h0)
-    have heq : a * (χ₁ y - χ₂ y) * χ₁ x₀ = 0 := by
-      have hxy := h (x₀ * y); have hx := h x₀; rw [map_mul, map_mul] at hxy
-      linear_combination hxy - χ₂ y * hx
-    exact (mul_eq_zero.mp ((mul_eq_zero.mp heq).resolve_right hx₀)).resolve_right
-      (sub_ne_zero.mpr hy)
-  obtain ⟨x₀, hx₀⟩ : ∃ x₀ : S, χ₂ x₀ ≠ 0 := by by_contra! h0; exact h₂ (funext h0)
-  have hb0 : b = 0 := (mul_eq_zero.mp (by
-    have hx := h x₀; rw [ha0, zero_mul, zero_add] at hx; exact hx)).resolve_right hx₀
-  exact ⟨ha0, hb0⟩
-
 private lemma linear_comb_three_chars_eq_zero {χ₁ χ₂ χ₃ : S →ₙ* ℂ}
     (h₁ : (χ₁ : S → ℂ) ≠ 0) (h₂ : (χ₂ : S → ℂ) ≠ 0) (h₃ : (χ₃ : S → ℂ) ≠ 0)
     (h₁₂ : χ₁ ≠ χ₂) (h₁₃ : χ₁ ≠ χ₃) (h₂₃ : χ₂ ≠ χ₃) {a b c : ℂ}
     (h : ∀ x, a * χ₁ x + b * χ₂ x + c * χ₃ x = 0) : a = 0 ∧ b = 0 ∧ c = 0 := by
   have hred : ∀ y : S, a * (χ₁ y - χ₃ y) = 0 ∧ b * (χ₂ y - χ₃ y) = 0 := fun y ↦
-    linear_comb_two_chars_eq_zero h₁ h₂ h₁₂ fun x ↦ by
+    MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ h₁₂ fun x ↦ by
       have hxy := h (x * y); have hx := h x; rw [map_mul, map_mul, map_mul] at hxy
       linear_combination hxy - χ₃ y * hx
   obtain ⟨y₁, hy₁⟩ : ∃ y₁ : S, χ₁ y₁ ≠ χ₃ y₁ := by by_contra! h0; exact h₁₃ (MulHom.ext h0)
@@ -126,10 +114,10 @@ private lemma linear_comb_two_chars_ne_mul_char {χ₁ χ₂ χ : S →ₙ* ℂ}
     ¬ (∀ x, a * χ₁ x + b * χ₂ x = c * χ x) := by
   intro heq
   by_cases h₁₃ : χ₁ = χ
-  · subst h₁₃; exact hb (linear_comb_two_chars_eq_zero h₁ h₂ hne (a := a - c) (b := b)
+  · subst h₁₃; exact hb (MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne (a := a - c) (b := b)
       fun x ↦ by linear_combination heq x).2
   · by_cases h₂₃ : χ₂ = χ
-    · subst h₂₃; exact ha (linear_comb_two_chars_eq_zero h₁ h₂ hne (a := a) (b := b - c)
+    · subst h₂₃; exact ha (MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne (a := a) (b := b - c)
         fun x ↦ by linear_combination heq x).1
     · exact hc (neg_eq_zero.mp (linear_comb_three_chars_eq_zero h₁ h₂ h₃ hne h₁₃ h₂₃
         (a := a) (b := b) (c := -c) fun x ↦ by linear_combination heq x).2.2)
@@ -178,24 +166,6 @@ private lemma isAbelian_const_mul_iff {c : ℂ} (hc : c ≠ 0) (f : S → ℂ) :
     simp only [Pi.smul_apply, smul_eq_mul, inv_mul_cancel_left₀ hc]
   exact hfun ▸ h.smul c⁻¹
 
-private lemma continuous_sum_two_chars [TopologicalSpace S] [ContinuousMul S]
-    {g : S → ℂ} (hgc : Continuous g) {χ₁ χ₂ : S →ₙ* ℂ}
-    (h₁ : (χ₁ : S → ℂ) ≠ 0) (h₂ : (χ₂ : S → ℂ) ≠ 0) (hne : χ₁ ≠ χ₂)
-    {a b : ℂ} (ha : a ≠ 0) (hb : b ≠ 0) (hg : ∀ x, g x = a * χ₁ x + b * χ₂ x) :
-    Continuous (χ₁ : S → ℂ) ∧ Continuous (χ₂ : S → ℂ) := by
-  let ψ : Bool → (S →ₙ* ℂ) := fun t ↦ bif t then χ₁ else χ₂
-  let coeff : Bool → ℂ := fun t ↦ bif t then a else b
-  have hinj : Set.InjOn ψ (Finset.univ : Finset Bool) := fun t₁ _ t₂ _ ht ↦ by
-    cases t₁ <;> cases t₂ <;> first | rfl | exact absurd ht hne | exact absurd ht.symm hne
-  have hneψ : ∀ t ∈ (Finset.univ : Finset Bool), (ψ t : S → ℂ) ≠ 0 := fun t _ ↦ by
-    cases t <;> simpa [ψ] using ‹_›
-  have hcoeff : ∀ t ∈ (Finset.univ : Finset Bool), coeff t ≠ 0 := fun t _ ↦ by
-    cases t <;> simpa [coeff] using ‹_›
-  have hsum : (fun x ↦ ∑ t ∈ (Finset.univ : Finset Bool), coeff t * ψ t x) = g := funext fun x ↦ by
-    simp only [Fintype.sum_bool, ψ, coeff, Bool.cond_true, Bool.cond_false, hg x]
-  have hcont := MulHom.continuous_of_continuous_sum Finset.univ hinj hneψ hcoeff (hsum ▸ hgc)
-  exact ⟨hcont true (Finset.mem_univ true), hcont false (Finset.mem_univ false)⟩
-
 end Helpers
 
 section CharacterSine
@@ -210,74 +180,14 @@ theorem exists_idealLayerExt_of_mul_eq_add_mul {χ : S →ₙ* ℂ}
     {f : S → ℂ} (hf : ∀ x y : S, f (x * y) = f x * χ y + f y * χ x) :
     ∃ (A : ↥χ.nonNullSubsemigroup → ℂ) (ρ : ↥χ.primeLayer → ℂ),
       IsAdditive A ∧ χ.IsPrimeLayerMultiplier ρ ∧ χ.IsNonPrimeAnnihilated ρ ∧
-        f = χ.idealLayerExt A ρ := by
-  let A : ↥χ.nonNullSubsemigroup → ℂ := fun u ↦ f u.1 / χ u.1
-  let ρ : ↥χ.primeLayer → ℂ := fun p ↦ f p.1
-  have hsq : ∀ z ∈ sqSet χ.nullIdeal, f z = 0 := fun z ⟨a, ha, b, hb, hab⟩ ↦ by
-    rw [← hab, hf a b, χ.mem_nullIdeal_iff.mp ha, χ.mem_nullIdeal_iff.mp hb]; ring
-  have hdiff : ∀ x ∈ χ.nullIdeal \ χ.primeLayer, f x = 0 := by
-    intro x hx
-    by_cases hx_sq : x ∈ sqSet χ.nullIdeal
-    · exact hsq x hx_sq
-    · have hnot : ¬ ∀ u ∉ χ.nullIdeal, ∀ v ∉ χ.nullIdeal,
-          u * x ∈ χ.nullIdeal \ sqSet χ.nullIdeal ∧
-          x * v ∈ χ.nullIdeal \ sqSet χ.nullIdeal ∧
-          u * x * v ∈ χ.nullIdeal \ sqSet χ.nullIdeal :=
-        fun hall ↦ hx.2 ((χ.mem_primeLayer_iff).mpr ⟨⟨hx.1, hx_sq⟩, hall⟩)
-      push Not at hnot
-      obtain ⟨u, hu, v, hv, hfail⟩ := hnot
-      have hx0 : χ x = 0 := χ.mem_nullIdeal_iff.mp hx.1
-      have hu0 : χ u ≠ 0 := fun h ↦ hu (χ.mem_nullIdeal_iff.mpr h)
-      have hv0 : χ v ≠ 0 := fun h ↦ hv (χ.mem_nullIdeal_iff.mpr h)
-      by_cases hux : u * x ∈ χ.nullIdeal \ sqSet χ.nullIdeal
-      · by_cases hxv : x * v ∈ χ.nullIdeal \ sqSet χ.nullIdeal
-        · have h0 := hsq _ (by
-            by_contra hnot_sq
-            exact hfail hux hxv ⟨χ.mul_mem_nullIdeal_right v (χ.mul_mem_nullIdeal_left u hx.1),
-              hnot_sq⟩)
-          rw [hf (u * x) v, hf u x, map_mul, hx0] at h0
-          exact (mul_eq_zero.mp (by linear_combination h0)).resolve_right (mul_ne_zero hu0 hv0)
-        · have h0 := hsq _ (by
-            by_contra hnot_sq; exact hxv ⟨χ.mul_mem_nullIdeal_right v hx.1, hnot_sq⟩)
-          rw [hf x v, hx0] at h0
-          exact (mul_eq_zero.mp (by linear_combination h0)).resolve_right hv0
-      · have h0 := hsq _ (by
-          by_contra hnot_sq; exact hux ⟨χ.mul_mem_nullIdeal_left u hx.1, hnot_sq⟩)
-        rw [hf u x, hx0] at h0
-        exact (mul_eq_zero.mp (by linear_combination h0)).resolve_right hu0
-  have heq : f = χ.idealLayerExt A ρ := by
-    ext x
-    by_cases hx : x ∈ χ.nonNullSubsemigroup
-    · rw [χ.idealLayerExt_of_mem_nonNull A ρ hx]
-      simp only [A, mul_div_cancel₀ _ (χ.mem_nonNullSubsemigroup_iff.mp hx)]
-    · have hx_null : x ∈ χ.nullIdeal := by
-        rw [MulHom.mem_nullIdeal_iff]; by_contra hne
-        exact hx (χ.mem_nonNullSubsemigroup_iff.mpr hne)
-      by_cases hp : x ∈ χ.primeLayer
-      · rw [χ.idealLayerExt_of_mem_primeLayer A ρ hp]
-      · rw [χ.idealLayerExt_of_mem_nullIdeal_diff_primeLayer A ρ ⟨hx_null, hp⟩]
-        exact hdiff x ⟨hx_null, hp⟩
-  have hcond := χ.idealLayerExt_mul_eq_iff.mp (fun x y ↦ by rw [← heq]; exact hf x y)
-  exact ⟨A, ρ, hcond.1, hcond.2.1, hcond.2.2, heq⟩
+        f = χ.idealLayerExt A ρ :=
+  MulHom.exists_idealLayerExt_of_mul_eq_add_mul hf
 
 end CharacterSine
 
 section SineAddition
 
 variable {S : Type*} [Semigroup S]
-
-/-- A pair `(f, g)` of complex-valued functions on a semigroup `S` satisfies the
-**sine addition law** if `f (x * y) = f x * g y + f y * g x` for all `x, y : S`. -/
-def IsSineAddition (f g : S → ℂ) : Prop :=
-  ∀ x y : S, f (x * y) = f x * g y + f y * g x
-
-/-- Definitional equality for `Semigroup.IsSineAddition`. -/
-theorem isSineAddition_def (f g : S → ℂ) :
-    IsSineAddition f g = ∀ x y : S, f (x * y) = f x * g y + f y * g x := rfl
-
-@[simp, grind =]
-theorem isSineAddition_iff (f g : S → ℂ) :
-    IsSineAddition f g ↔ ∀ x y : S, f (x * y) = f x * g y + f y * g x := Iff.rfl
 
 private lemma IsSineAddition.exists_mul_eq_add_mul_sq {f g : S → ℂ} (h : IsSineAddition f g)
     (hf : f ≠ 0) : ∃ α : ℂ, ∀ x y : S, g (x * y) = g x * g y + α * (f x * f y) := by
@@ -378,7 +288,7 @@ theorem half_mul_char_ne_char {χ χ' : S →ₙ* ℂ} (hχ : (χ : S → ℂ) �
   by_cases hsame : χ = χ'
   · subst hsame; apply hχ; ext x; simp only [Pi.zero_apply]
     have hx := heq x; linear_combination -2 * hx
-  · exact absurd (linear_comb_two_chars_eq_zero hχ hχ' hsame (a := (1 / 2 : ℂ)) (b := -1)
+  · exact absurd (MulHom.eq_zero_of_add_mul_eq_zero hχ hχ' hsame (a := (1 / 2 : ℂ)) (b := -1)
       fun x ↦ by linear_combination heq x).2 (by norm_num)
 
 /-- The midpoint `(χ₁ + χ₂) / 2` of two distinct nonzero characters cannot equal `(1 / 2) * χ`
@@ -419,7 +329,8 @@ theorem IsSineAddition.ne_zero_of_eq_sub_char {f g : S → ℂ} {χ₁ χ₂ : S
   ⟨fun h0 ↦ hne (MulHom.ext fun x ↦ by
       have hx := congrFun h0 x; rw [hf x, Pi.zero_apply, mul_eq_zero] at hx
       exact sub_eq_zero.mp (hx.resolve_left hc)),
-   fun h0 ↦ absurd (linear_comb_two_chars_eq_zero h₁ h₂ hne (a := (1 / 2 : ℂ)) (b := (1 / 2 : ℂ))
+   fun h0 ↦ absurd (MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne
+      (a := (1 / 2 : ℂ)) (b := (1 / 2 : ℂ))
       fun x ↦ by have hx := congrFun h0 x; rw [hg x, Pi.zero_apply] at hx
                  linear_combination hx).1 (by norm_num)⟩
 
@@ -467,7 +378,7 @@ theorem continuous_chars_of_eq_sub {f : S → ℂ} (hfc : Continuous f) {χ₁ �
     (h₁ : (χ₁ : S → ℂ) ≠ 0) (h₂ : (χ₂ : S → ℂ) ≠ 0) (hne : χ₁ ≠ χ₂) (hc : c ≠ 0)
     (hf : ∀ x, f x = c * (χ₁ x - χ₂ x)) :
     Continuous (χ₁ : S → ℂ) ∧ Continuous (χ₂ : S → ℂ) :=
-  continuous_sum_two_chars hfc h₁ h₂ hne hc (neg_ne_zero.mpr hc)
+  MulHom.continuous_of_continuous_pair_sum h₁ h₂ hne hc (neg_ne_zero.mpr hc) hfc
     fun x ↦ by rw [hf x]; ring
 
 /-- On a topological semigroup, continuity of `f` in the fifth solution family of
@@ -494,7 +405,7 @@ variable {S : Type*} [Semigroup S]
 /-- A pair `(g, l)` of complex-valued functions on a semigroup `S` satisfies the
 **cosine addition law** (difference form) if `g (x * y) = g x * g y - l x * l y` for all
 `x, y : S`. -/
-def IsCosineAddition (g l : S → ℂ) : Prop :=
+@[expose] def IsCosineAddition (g l : S → ℂ) : Prop :=
   ∀ x y : S, g (x * y) = g x * g y - l x * l y
 
 /-- Definitional equality for `Semigroup.IsCosineAddition`. -/
@@ -507,7 +418,7 @@ theorem isCosineAddition_iff (g l : S → ℂ) :
 
 /-- A pair `(g, f)` of complex-valued functions on a semigroup `S` satisfies the
 **cosine-plus addition law** if `g (x * y) = g x * g y + f x * f y` for all `x, y : S`. -/
-def IsCosinePlusAddition (g f : S → ℂ) : Prop :=
+@[expose] def IsCosinePlusAddition (g f : S → ℂ) : Prop :=
   ∀ x y : S, g (x * y) = g x * g y + f x * f y
 
 /-- Definitional equality for `Semigroup.IsCosinePlusAddition`. -/
@@ -846,7 +757,7 @@ theorem IsCosineAddition.exists_sqSet_ne_zero_of_eq_div {g : S → ℂ} {χ₁ �
     intro hsq
     obtain ⟨y₀, hy₀⟩ : ∃ y₀ : S, χ₁ y₀ ≠ 0 := by by_contra! h0; exact h₁ (funext h0)
     have hδ_sum : δ⁻¹ + δ ≠ 0 := inv_add_self_ne_zero hδ₀ hδ₁ hδ₂
-    have h0 := (linear_comb_two_chars_eq_zero h₁ h₂ hne
+    have h0 := (MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne
       (a := (δ⁻¹ / (δ⁻¹ + δ)) * χ₁ y₀) (b := (δ / (δ⁻¹ + δ)) * χ₂ y₀) fun x ↦ by
       have hx := hsq (x * y₀) (mul_mem_sqSet trivial trivial)
       rw [hg (x * y₀), map_mul, map_mul] at hx; linear_combination hx).1
@@ -865,7 +776,7 @@ theorem IsCosineAddition.not_eq_mul_of_eq_div {g l : S → ℂ} {χ₁ χ₂ : S
   have hδ_sum : δ⁻¹ + δ ≠ 0 := inv_add_self_ne_zero hδ₀ hδ₁ hδ₂
   have hIinv : Complex.I⁻¹ = -Complex.I :=
     inv_eq_of_mul_eq_one_right (by rw [mul_neg, ← sq, Complex.I_sq, neg_neg])
-  have hcoeff := linear_comb_two_chars_eq_zero h₁ h₂ hne
+  have hcoeff := MulHom.eq_zero_of_add_mul_eq_zero h₁ h₂ hne
     (a := (-Complex.I - α * δ⁻¹) / (δ⁻¹ + δ)) (b := (Complex.I - α * δ) / (δ⁻¹ + δ)) fun x ↦ by
     have hmul' : -Complex.I * (χ₁ x - χ₂ x) = α * (δ⁻¹ * χ₁ x + δ * χ₂ x) := by
       have h1 : l x * (δ⁻¹ + δ) = -Complex.I * (χ₁ x - χ₂ x) := by
@@ -1029,8 +940,8 @@ theorem continuous_chars_of_eq_div {g : S → ℂ} (hgc : Continuous g) {χ₁ �
     (hg : ∀ x, g x = (δ⁻¹ * χ₁ x + δ * χ₂ x) / (δ⁻¹ + δ)) :
     Continuous (χ₁ : S → ℂ) ∧ Continuous (χ₂ : S → ℂ) :=
   have hδ_sum : δ⁻¹ + δ ≠ 0 := inv_add_self_ne_zero hδ₀ hδ₁ hδ₂
-  continuous_sum_two_chars hgc h₁ h₂ hne (div_ne_zero (inv_ne_zero hδ₀) hδ_sum)
-    (div_ne_zero hδ₀ hδ_sum) fun x ↦ by rw [hg x]; ring
+  MulHom.continuous_of_continuous_pair_sum h₁ h₂ hne (div_ne_zero (inv_ne_zero hδ₀) hδ_sum)
+    (div_ne_zero hδ₀ hδ_sum) hgc fun x ↦ by rw [hg x]; ring
 
 /-- On a topological semigroup, continuity of `g` in the fifth solution family of
 `IsCosineAddition` forces continuity of `χ`, `A` on `↥χ.nonNullSubsemigroup`, and `ρ` on

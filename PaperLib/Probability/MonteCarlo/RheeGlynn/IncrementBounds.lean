@@ -6,6 +6,7 @@ public import Mathlib.Probability.Kernel.Invariance
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.Probability.Kernel.Composition.Power
+import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
 # Two-Level Coupled Increment Bounds and Markov Chain Witnesses for Glynn–Rhee Estimators
@@ -32,6 +33,11 @@ witnesses and faithfulness-sharpness counterexamples on `ℝ`.
   `ProbabilityTheory.exists_not_unbiased_glynnRheeEstimator_without_faithful_real`: `[Nontrivial]`
   positive Markov chain witness via `laggedCoupledInit` / `markovChainLaw` and
   faithfulness-sharpness counterexample on `ℝ`.
+
+## References
+
+* Hamza Ruzayqat, Neil K. Chada, Ajay Jasra, *Unbiased Estimation Using Underdamped Langevin
+  Dynamics*, arXiv:2206.07202 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -183,7 +189,8 @@ private lemma eLpNorm_tsum_le {μ : Measure Ω} {f : ℕ → Ω → ℝ} {q : �
     eLpNorm (fun ω ↦ ∑' j : ℕ, f j ω) q μ ≤ ∑' j : ℕ, eLpNorm (f j) q μ := by
   have : Fact ((1 : ℝ≥0∞) ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast hq⟩
   have hmem : ∀ j, MemLp (f j) q μ := fun j ↦
-    (le_tsum (fun i ↦ eLpNorm (f i) q μ) j).trans_lt hf.lt_top
+    (memLp_iff_eLpNorm_of_pos (ENNReal.coe_pos.mpr (zero_lt_one.trans_le hq))).mpr <|
+      (le_tsum (fun i ↦ eLpNorm (f i) q μ) j).trans_lt hf.lt_top
   let g : ℕ → Lp ℝ q μ := fun j ↦ (hmem j).toLp (f j)
   have hg : ∀ j, ‖g j‖ₑ = eLpNorm (f j) q μ := fun j ↦
     (Lp.eNorm_def _).trans (eLpNorm_congr_ae (hmem j).coeFn_toLp)
@@ -520,7 +527,7 @@ theorem memLp_and_integral_sq_glynnRheeIncrementEstimator_le
       ring
     exact hrhs.le
   have hmem : MemLp (glynnRheeIncrementEstimator φ k XF YF XC YC) 2 μ :=
-    heLp_est.trans_lt ENNReal.ofReal_lt_top
+    (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (heLp_est.trans_lt ENNReal.ofReal_lt_top)
   refine ⟨hmem, ?_⟩
   rw [integral_sq_eq_lpNorm_sq hmem]
   have hlp_le : lpNorm (glynnRheeIncrementEstimator φ k XF YF XC YC) 2 μ ≤ L_bd * δ := by
@@ -931,7 +938,7 @@ theorem exists_glynnRheeEstimator_unbiased_l2_real_witness :
           · exact Or.inl ⟨hBω, hω⟩
           · exact Or.inr hBω
         refine measure_mono_null hsplit (measure_union_null ?_ hBc_null)
-        rw [Measure.markovChainLaw_inter_preimage_eval_succ _ KCheck n hBn hS.compl]
+        rw [Measure.markovChainLaw_inter_preimage_eval_add _ KCheck n 1 hBn hS.compl, pow_one]
         have hzero : EqOn (fun ω : ℕ → ℝ × ℝ ↦ KCheck (ω n) Sᶜ) (fun _ ↦ 0) B :=
           fun ω hω ↦ hKCheck_S_null (ω n) hω
         rw [setLIntegral_congr_fun hB hzero, lintegral_zero]
@@ -955,8 +962,8 @@ theorem exists_glynnRheeEstimator_unbiased_l2_real_witness :
           hdiag_set.preimage (Filtration.adapted_piLE n)
         have hD : MeasurableSet D := Filtration.le _ n _ hDn
         have hD_null : P (D ∩ (fun ω ↦ ω (n + 1)) ⁻¹' {(0, 1)}) = 0 := by
-          rw [Measure.markovChainLaw_inter_preimage_eval_succ _ KCheck n hDn
-            (MeasurableSet.singleton _)]
+          rw [Measure.markovChainLaw_inter_preimage_eval_add _ KCheck n 1 hDn
+            (MeasurableSet.singleton _), pow_one]
           have hzero : EqOn (fun ω : ℕ → ℝ × ℝ ↦ KCheck (ω n) {(0, 1)}) (fun _ ↦ 0) D := by
             intro ω hω
             have hmem : ω n ∈ {q : ℝ × ℝ | q.1 = q.2} := hω
@@ -990,9 +997,10 @@ theorem exists_glynnRheeEstimator_unbiased_l2_real_witness :
               add_le_add (measure_union_le _ _) le_rfl
           _ = P (B ∩ (fun ω ↦ ω (n + 1)) ⁻¹' {(0, 1)}) := by
               rw [hD_null, hS_null n, add_zero, add_zero]
-          _ = ∫⁻ ω in B, KCheck (ω n) {(0, 1)} ∂P :=
-              Measure.markovChainLaw_inter_preimage_eval_succ _ KCheck n hBn
-                (MeasurableSet.singleton _)
+          _ = ∫⁻ ω in B, KCheck (ω n) {(0, 1)} ∂P := by
+              simpa only [pow_one] using
+                Measure.markovChainLaw_inter_preimage_eval_add _ KCheck n 1 hBn
+                  (MeasurableSet.singleton _)
           _ = ∫⁻ _ in B, (2⁻¹ : ℝ≥0∞) ∂P := by
               refine setLIntegral_congr_fun (Filtration.le _ n _ hBn) fun ω hω ↦ ?_
               rw [show ω n = (0, 1) from hω, hKCheck_01, hp0_prod_p1_01]

@@ -77,6 +77,11 @@ the Kakeya–Hornich / Nitecki subsum density theorem and its multiplicative sub
   `Real.closure_finset_prod_oddPrime_div_succ_eq_Icc`,
   `Real.not_closure_finset_sum_half_pow_eq_Ici`,
   `Real.not_closure_finset_sum_const_one_eq_Ici`: concrete positive and sharpness witnesses.
+
+## References
+
+* Mihai-Silviu Lazorec, *Element orders in extraspecial groups*, arXiv:2405.04141 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 open Filter Set

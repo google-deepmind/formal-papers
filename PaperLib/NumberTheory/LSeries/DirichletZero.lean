@@ -63,6 +63,11 @@ derives the imaginary quadratic analytic class number formula at $s = 0$:
   `DirichletCharacter.LFunction_zero_one_modOne`,
   `DirichletCharacter.LFunction_zero_one_prime`,
   `DirichletCharacter.oddCharModThree_changeLevel_twentyOne_LFunction_zero`
+
+## References
+
+* Elizabeth Athaide, Emma Cardwell, Christina Thompson, *Class Number Formulas for Certain
+  Biquadratic Fields*, arXiv:2309.04066 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,30 +283,34 @@ variable {K : Type*} [Field K] [NumberField K]
 private lemma odd_fundamentalDiscriminantCharCast_of_isTotallyComplex (hK : finrank ℚ K = 2)
     [IsTotallyComplex K] :
     DirichletCharacter.Odd ((fundamentalDiscriminantChar (discr K)
-      (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ) :
+      (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp (Int.castRingHom ℂ) :
       DirichletCharacter ℂ (discr K).natAbs) := by
   have hc : nrComplexPlaces K = 1 :=
     InfinitePlace.nrComplexPlaces_eq_one_of_finrank_eq_two hK
   have hs : (discr K).sign = -1 := by
     rw [sign_discr K, hc, pow_one]
-  change ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+  change ((fundamentalDiscriminantChar (discr K)
+    (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
     (Int.castRingHom ℂ)) (-1) = -1
   rw [MulChar.ringHomComp_apply, Int.coe_castRingHom, fundamentalDiscriminantChar_neg_one, hs]
   norm_num
 
 private lemma isPrimitive_fundamentalDiscriminantCharCast_complex (hK : finrank ℚ K = 2) :
     DirichletCharacter.IsPrimitive ((fundamentalDiscriminantChar (discr K)
-      (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ) :
+      (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp (Int.castRingHom ℂ) :
       DirichletCharacter ℂ (discr K).natAbs) :=
   (DirichletCharacter.isPrimitive_ringHomComp_iff
-    (fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK))
+    (fundamentalDiscriminantChar (discr K) (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩))
     (Int.castRingHom ℂ) Int.cast_injective).mpr
-    (isPrimitive_fundamentalDiscriminantChar (isFundamentalDiscr_discr hK))
+    (isPrimitive_fundamentalDiscriminantChar
+      (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩))
 
 private lemma isQuadratic_fundamentalDiscriminantCharCast_complex (hK : finrank ℚ K = 2) :
-    ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+    ((fundamentalDiscriminantChar (discr K)
+      (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
       (Int.castRingHom ℂ) : DirichletCharacter ℂ (discr K).natAbs).IsQuadratic :=
-  (fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hK)).comp _
+  (fundamentalDiscriminantChar_isQuadratic
+    (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).comp _
 
 private lemma sqrt_natAbs_discr_eq :
     (Real.sqrt ((discr K).natAbs : ℝ) : ℂ) = (√|(discr K : ℝ)| : ℂ) := by
@@ -311,10 +320,12 @@ private lemma sqrt_natAbs_discr_eq :
 private lemma LFunction_zero_fundamentalDiscriminantChar_eq (hK : finrank ℚ K = 2)
     [IsTotallyComplex K] :
     DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K)
+        (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 0 =
       (√|(discr K : ℝ)| : ℂ) / π * DirichletCharacter.LFunction
-        ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+        ((fundamentalDiscriminantChar (discr K)
+          (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
           (Int.castRingHom ℂ)) 1 := by
   have hL0 := DirichletCharacter.LFunction_zero_eq_mul_LFunction_one_of_isQuadratic_of_odd
     (isPrimitive_fundamentalDiscriminantCharCast_complex hK)
@@ -329,7 +340,8 @@ theorem classNumber_eq_card_units_mul_LFunction_zero (hK : finrank ℚ K = 2)
     [IsTotallyComplex K] :
     (classNumber K : ℂ) = Nat.card (𝓞 K)ˣ * DirichletCharacter.LFunction
       ((fundamentalDiscriminantChar (discr K)
-        (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 0 / 2 := by
+        (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+        (Int.castRingHom ℂ)) 0 / 2 := by
   have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   rw [LFunction_zero_fundamentalDiscriminantChar_eq hK,
     TauCeti.NumberField.classNumber_eq_card_units_mul_LFunction_one hK]
@@ -341,7 +353,8 @@ theorem classNumber_eq_LFunction_zero_of_isTotallyComplex_of_discr_eq_neg_three
     (hK : finrank ℚ K = 2) [IsTotallyComplex K] (h3 : discr K = -3) :
     (classNumber K : ℂ) = 3 * DirichletCharacter.LFunction
       ((fundamentalDiscriminantChar (discr K)
-        (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 0 := by
+        (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+        (Int.castRingHom ℂ)) 0 := by
   have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have hsqrt : (√|(discr K : ℝ)| : ℝ) = √3 := by rw [h3]; norm_num
   rw [LFunction_zero_fundamentalDiscriminantChar_eq hK,
@@ -354,7 +367,8 @@ theorem classNumber_eq_LFunction_zero_of_isTotallyComplex_of_discr_eq_neg_four
     (hK : finrank ℚ K = 2) [IsTotallyComplex K] (h4 : discr K = -4) :
     (classNumber K : ℂ) = 2 * DirichletCharacter.LFunction
       ((fundamentalDiscriminantChar (discr K)
-        (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 0 := by
+        (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+        (Int.castRingHom ℂ)) 0 := by
   have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   have hsqrt : (√|(discr K : ℝ)| : ℝ) = 2 := by
     rw [h4, show |((-4 : ℤ) : ℝ)| = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
@@ -371,7 +385,8 @@ theorem classNumber_eq_LFunction_zero_of_isTotallyComplex_of_discr_ne
     (h3 : discr K ≠ -3) (h4 : discr K ≠ -4) :
     (classNumber K : ℂ) = DirichletCharacter.LFunction
       ((fundamentalDiscriminantChar (discr K)
-        (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 0 := by
+        (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+        (Int.castRingHom ℂ)) 0 := by
   have hpi : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   rw [LFunction_zero_fundamentalDiscriminantChar_eq hK,
     TauCeti.NumberField.classNumber_eq_LFunction_one_of_discr_ne hK h3 h4]
@@ -384,7 +399,8 @@ theorem classNumber_eq_neg_card_units_mul_generalizedBernoulli_one (hK : finrank
     (classNumber K : ℂ) = -(Nat.card (𝓞 K)ˣ : ℂ) *
       DirichletCharacter.generalizedBernoulli
         ((fundamentalDiscriminantChar (discr K)
-          (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 / 2 := by
+          (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+          (Int.castRingHom ℂ)) 1 / 2 := by
   rw [classNumber_eq_card_units_mul_LFunction_zero hK,
     DirichletCharacter.LFunction_zero_eq_neg_generalizedBernoulli_one
       (isPrimitive_fundamentalDiscriminantCharCast_complex hK)
@@ -398,7 +414,8 @@ theorem classNumber_eq_neg_generalizedBernoulli_one_of_isTotallyComplex_of_discr
     (h3 : discr K ≠ -3) (h4 : discr K ≠ -4) :
     (classNumber K : ℂ) = -DirichletCharacter.generalizedBernoulli
       ((fundamentalDiscriminantChar (discr K)
-        (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 := by
+        (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+        (Int.castRingHom ℂ)) 1 := by
   rw [classNumber_eq_LFunction_zero_of_isTotallyComplex_of_discr_ne hK h3 h4,
     DirichletCharacter.LFunction_zero_eq_neg_generalizedBernoulli_one
       (isPrimitive_fundamentalDiscriminantCharCast_complex hK)
@@ -411,7 +428,7 @@ theorem natAbs_discr_mul_classNumber_eq_neg_sum (hK : finrank ℚ K = 2) [IsTota
     ((discr K).natAbs : ℤ) * (classNumber K : ℤ) =
       -∑ a : ZMod (discr K).natAbs,
         fundamentalDiscriminantChar (discr K)
-          (isFundamentalDiscr_discr hK) a * (a.val : ℤ) := by
+          (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩) a * (a.val : ℤ) := by
   apply Int.cast_injective (α := ℂ)
   have hL0 := DirichletCharacter.LFunction_zero_eq_neg_div_sum_of_odd
     (isPrimitive_fundamentalDiscriminantCharCast_complex hK)
@@ -422,7 +439,8 @@ theorem natAbs_discr_mul_classNumber_eq_neg_sum (hK : finrank ℚ K = 2) [IsTota
       (classNumber K : ℂ) =
       -∑ a : ZMod (discr K).natAbs,
         ((fundamentalDiscriminantChar (discr K)
-          (isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) a * (a.val : ℂ) := by
+          (@QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+          (Int.castRingHom ℂ)) a * (a.val : ℂ) := by
     rw [classNumber_eq_LFunction_zero_of_isTotallyComplex_of_discr_ne hK h3 h4, hL0]
     field_simp [hD0]
   simpa only [Int.cast_mul, Int.cast_natCast, Int.cast_neg, Int.cast_sum,

@@ -8,8 +8,10 @@ module
 public import PaperLib.Probability.Filtering.KalmanRecursion
 public import TauCeti.Probability.Distributions.Gaussian.Density
 
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 
 /-!
 # Chapman–Kolmogorov Propagation, Block-Marginal Bayes Commutation, and Bayes–Kalman Exactness
@@ -75,18 +77,22 @@ Continuous-state Bayesian density filtering on Lebesgue and finite-dimensional E
 - A. S. Stordal, H. A. Karlsen, G. Nævdal, H. J. Skaug, and B. Vallès, "Bridging the ensemble
   Kalman filter and particle filters: the adaptive Gaussian mixture filter", *Computational
   Geosciences* 15(2), 293–305, 2010. DOI: `10.1007/s10596-010-9207-1`.
+* Xuezhi Wang, Wenchao Li, Bill Moran, Brant C. Gibson, Liam T. Hall, et al., *Quantum diamond
+  magnetometry for navigation in GNSS denied environments*, arXiv:2302.06187 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 noncomputable section
 
 open Matrix MeasureTheory Real _root_.ProbabilityTheory
+open TauCeti.MeasureTheory (measureReal_withDensity_ofReal)
 open TauCeti.Probability (multivariateGaussianPDFReal multivariateGaussianPDF
   multivariateGaussianPDFReal_def multivariateGaussianPDF_def multivariateGaussianPDFReal_pos
   multivariateGaussianPDFReal_nonneg measurable_multivariateGaussianPDFReal
   measurable_multivariateGaussianPDF multivariateGaussian_eq_withDensity
-  map_affine_multivariateGaussian multivariateGaussian_conv_multivariateGaussian
-  integrable_of_eq_withDensity measureReal_withDensity_ofReal)
+  integrable_multivariateGaussianPDFReal integral_multivariateGaussianPDFReal_eq_one
+  map_affine_multivariateGaussian multivariateGaussian_conv_multivariateGaussian)
 open scoped ENNReal RealInnerProductSpace
 
 namespace PaperLib.ProbabilityTheory
@@ -158,33 +164,13 @@ theorem multivariateGaussianPDFReal_le_const {Q : Matrix κ κ ℝ} (hQ : Q.PosD
       (2 * π) ^ (-(Fintype.card κ : ℝ) / 2) * Q.det ^ (-(1 : ℝ) / 2) := by
   rw [multivariateGaussianPDFReal_def]; set z : EuclideanSpace ℝ κ := y - m
   have hquad : 0 ≤ ⟪z, Q⁻¹.toEuclideanLin z⟫ := by
-    rw [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply,
+    rw [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin,
       star_trivial, dotProduct_comm]
     simpa only [star_trivial] using hQ.inv.posSemidef.dotProduct_mulVec_nonneg z.ofLp
   have hexp : exp (-⟪z, Q⁻¹.toEuclideanLin z⟫ / 2) ≤ 1 := by
     rw [← exp_zero]; exact exp_le_exp.mpr (by linarith)
   exact mul_le_of_le_one_right
     (mul_nonneg (rpow_nonneg (by positivity) _) (rpow_nonneg hQ.det_pos.le _)) hexp
-
-/-- For $S \succ 0$, `multivariateGaussianPDFReal m S` is Bochner-integrable wrt `volume`. -/
-theorem integrable_multivariateGaussianPDFReal (m : EuclideanSpace ℝ κ) {S : Matrix κ κ ℝ}
-    (hS : S.PosDef) : Integrable (multivariateGaussianPDFReal m S) volume := by
-  have hlaw : multivariateGaussian m S =
-      volume.withDensity fun x ↦ ENNReal.ofReal (multivariateGaussianPDFReal m S x) := by
-    rw [multivariateGaussian_eq_withDensity hS m, multivariateGaussianPDF_def]
-  exact integrable_of_eq_withDensity hlaw (measurable_multivariateGaussianPDFReal m S).aemeasurable
-    (.of_forall (multivariateGaussianPDFReal_nonneg m S))
-
-/-- For $S \succ 0$, the Lebesgue integral of `multivariateGaussianPDFReal m S` equals $1$. -/
-theorem integral_multivariateGaussianPDFReal_eq_one (m : EuclideanSpace ℝ κ) {S : Matrix κ κ ℝ}
-    (hS : S.PosDef) : ∫ x, multivariateGaussianPDFReal m S x ∂volume = 1 := by
-  have hm := measureReal_withDensity_ofReal
-    (μ := (volume : Measure (EuclideanSpace ℝ κ))) (s := Set.univ)
-    (.of_forall (multivariateGaussianPDFReal_nonneg m S)) MeasurableSet.univ
-    (measurable_multivariateGaussianPDFReal m S).aemeasurable
-  rw [Measure.restrict_univ] at hm
-  rw [← hm, ← funext fun x ↦ congrFun (multivariateGaussianPDF_def m S) x,
-    ← multivariateGaussian_eq_withDensity hS m, probReal_univ]
 
 private lemma measurable_uncurry_gaussianPDFReal_comp (f : E → EuclideanSpace ℝ κ)
     (hf : Measurable f) (Q : Matrix κ κ ℝ) :
@@ -254,14 +240,14 @@ private lemma integrable_prod_chapmanKolmogorov_gaussian {p : E → ℝ} (hp_non
       (fun q : E × EuclideanSpace ℝ κ ↦ multivariateGaussianPDFReal (f q.1) Q q.2 * p q.1)
       ((volume : Measure E).prod volume) := hk.mul hp_fst
   rw [integrable_prod_iff hmul]
-  refine ⟨.of_forall fun x ↦ (integrable_multivariateGaussianPDFReal (f x) hQ).mul_const (p x), ?_⟩
+  refine ⟨.of_forall fun x ↦ (integrable_multivariateGaussianPDFReal hQ (f x)).mul_const (p x), ?_⟩
   have hnorm : ∀ x : E, ∫ y, ‖multivariateGaussianPDFReal (f x) Q y * p x‖ ∂volume = p x := by
     intro x
     have hpt : (fun y ↦ ‖multivariateGaussianPDFReal (f x) Q y * p x‖) =
         fun y ↦ p x * multivariateGaussianPDFReal (f x) Q y := funext fun y ↦ by
       rw [Real.norm_eq_abs, abs_of_nonneg
         (mul_nonneg (multivariateGaussianPDFReal_nonneg (f x) Q y) (hp_nonneg x)), mul_comm]
-    rw [hpt, integral_const_mul, integral_multivariateGaussianPDFReal_eq_one (f x) hQ, mul_one]
+    rw [hpt, integral_const_mul, integral_multivariateGaussianPDFReal_eq_one hQ (f x), mul_one]
   simpa only [hnorm] using hp_int
 end ChapmanKolmogorovIntegrand
 
@@ -340,7 +326,7 @@ theorem integral_chapmanKolmogorovDensity_gaussian {p : E → ℝ} (hp_nonneg : 
     (integral_integral_swap
       (integrable_prod_chapmanKolmogorov_gaussian hp_nonneg hp_int hf hQ)).symm]
   refine integral_congr_ae (.of_forall fun x ↦ ?_); simp_rw [mul_comm _ (p x)]
-  rw [integral_const_mul, integral_multivariateGaussianPDFReal_eq_one (f x) hQ, mul_one]
+  rw [integral_const_mul, integral_multivariateGaussianPDFReal_eq_one hQ (f x), mul_one]
 end ChapmanKolmogorovMeasureBridge
 
 section AffineGaussianPushforward
@@ -454,7 +440,8 @@ theorem measureReal_withDensity_continuousBayesPosterior {p L : E → ℝ}
     {A : Set E} (hA : MeasurableSet A) :
     (volume.withDensity fun x ↦ ENNReal.ofReal (continuousBayesPosterior p L x)).real A =
       (∫ x in A, L x * p x ∂volume) / continuousBayesEvidence p L := by
-  rw [measureReal_withDensity_ofReal (.of_forall (continuousBayesPosterior_nonneg hp hL)) hA
+  rw [measureReal_withDensity_ofReal (.of_forall (continuousBayesPosterior_nonneg hp hL))
+    hA.nullMeasurableSet
     (integrable_continuousBayesPosterior_of_pos hEv).integrableOn.aemeasurable]
   simp only [continuousBayesPosterior_apply, integral_div]
 end ContinuousBayes
@@ -698,7 +685,7 @@ private lemma inner_transpose_toEuclideanLin {α β : Type*} [Fintype α] [Decid
 private lemma toEuclideanLin_mul_apply {α β γ : Type*} [Fintype α] [DecidableEq α]
     [Fintype β] [DecidableEq β] (A : Matrix γ β ℝ) (B : Matrix β α ℝ) (v : EuclideanSpace ℝ α) :
     A.toEuclideanLin (B.toEuclideanLin v) = (A * B).toEuclideanLin v := by
-  ext i; simp [Matrix.ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec_mulVec]
+  ext i; simp [Matrix.ofLp_toLpLin, Matrix.mulVec_mulVec]
 
 /-- **Mahalanobis Quadratic-Form Completion of Squares** for linear-Gaussian Bayes–Kalman updates:
 $\langle y - H x, R^{-1}(y - H x)\rangle + \langle x - m, P^{-1}(x - m)\rangle =
@@ -812,7 +799,7 @@ theorem continuousBayesEvidence_multivariateGaussian_linear (H : Matrix κ ι �
   have hPplus : (kalmanMeasUpdateCov H R P).PosDef := posDef_kalmanMeasUpdateCov_of_posDef H hP hR
   rw [continuousBayesEvidence_def]; simp_rw [multivariateGaussianPDFReal_mul_linear H hP hR m _ y]
   rw [integral_const_mul,
-    integral_multivariateGaussianPDFReal_eq_one (kalmanUpdatedMean H R P m y) hPplus, mul_one]
+    integral_multivariateGaussianPDFReal_eq_one hPplus (kalmanUpdatedMean H R P m y), mul_one]
 
 /-- Strict positivity of the linear-Gaussian marginal Bayes evidence at every measurement $y$. -/
 theorem continuousBayesEvidence_multivariateGaussian_linear_pos (H : Matrix κ ι ℝ)
@@ -862,7 +849,7 @@ theorem chapmanKolmogorovDensity_multivariateGaussian_affine (F : Matrix κ ι �
       multivariateGaussianPDFReal (F.toEuclideanLin m + u) (F * P * Fᵀ + Q) y := by
   have hshift : ∀ z : EuclideanSpace ℝ κ, ∀ S : Matrix κ κ ℝ,
       multivariateGaussianPDFReal (z + u) S y = multivariateGaussianPDFReal z S (y - u) :=
-    fun z S ↦ by simp only [multivariateGaussianPDFReal_def, sub_add_eq_sub_sub, sub_right_comm y z]
+    fun z S ↦ by simp only [multivariateGaussianPDFReal_def, sub_add_eq_sub_sub_swap]
   rw [chapmanKolmogorovDensity_apply]; simp_rw [hshift (F.toEuclideanLin _) Q]
   rw [← continuousBayesEvidence_def,
     continuousBayesEvidence_multivariateGaussian_linear F hP hQ m (y - u),
@@ -958,7 +945,7 @@ theorem exists_coupled_blockMarginal_commutation_fin_two :
     Matrix.of fun i s ↦ match s with | Sum.inl j => if i = j then 1 else 0 | Sum.inr _ => 0
   have hHproj : ∀ x₁ x₂ : EuclideanSpace ℝ (Fin 2),
       Hproj.toEuclideanLin (EuclideanSpace.sumEquivProd.symm (x₁, x₂)) = x₁ := fun x₁ x₂ ↦ by
-    ext i; simp [Hproj, Matrix.ofLp_toLpLin, Matrix.toLin'_apply, Matrix.mulVec, dotProduct,
+    ext i; simp [Hproj, Matrix.ofLp_toLpLin, Matrix.mulVec, dotProduct,
       Fintype.sum_sum_type, EuclideanSpace.sumEquivProd]
   let L : EuclideanSpace ℝ (Fin 2 ⊕ Fin 2) → ℝ := fun x ↦
     multivariateGaussianPDFReal (Hproj.toEuclideanLin x) finTwoCoupledPriorCov y₀
@@ -1014,7 +1001,7 @@ theorem exists_not_integral_continuousBayesPosterior_eq_one_fin_two :
       ∫ x, continuousBayesPosterior p L x ∂volume ≠ 1 := by
   let p := multivariateGaussianPDFReal (0 : EuclideanSpace ℝ (Fin 2)) finTwoCoupledPriorCov
   refine ⟨p, 0, fun x ↦ multivariateGaussianPDFReal_pos posDef_finTwoCoupledPriorCov.det_pos 0 x,
-    integrable_multivariateGaussianPDFReal 0 posDef_finTwoCoupledPriorCov,
+    integrable_multivariateGaussianPDFReal posDef_finTwoCoupledPriorCov 0,
     fun _ ↦ le_rfl, by simp, ?_⟩
   simp [continuousBayesPosterior_apply]
 end FinTwoBenchmarks

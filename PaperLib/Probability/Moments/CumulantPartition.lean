@@ -69,6 +69,9 @@ under standard Lean axioms.
   `doi:10.1007/978-1-4757-2539-1`.
 - Ivan Nourdin and Giovanni Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge
   University Press, 2012, `ISBN 9781107017771`, `doi:10.1017/cbo9781139084659`.
+* Christoph Aistleitner, Zakhar Kabluchko, Joscha Prochno, *Arithmetic sensitivity of cumulant
+  growth in lacunary sums: transcendental versus algebraic ratio limits*, arXiv:2512.15501
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +133,7 @@ private lemma finpartition_heq_of_parts_eq {α : Type*} [DecidableEq α]
 the induced partition on the remaining elements. -/
 private def finpartitionBlockEquiv {α : Type*} [DecidableEq α] {S : Finset α} {a : α}
     (ha : a ∈ S) :
-    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.1) where
+    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.val) where
   toFun P :=
     ⟨⟨(P.part a).erase a, Finset.mem_powerset.mpr
         (Finset.erase_subset_erase a (P.le (P.part_mem.mpr ha)))⟩,
@@ -145,28 +148,29 @@ private def finpartitionBlockEquiv {α : Type*} [DecidableEq α] {S : Finset α}
            ⟨P.part x, ⟨fun h ↦ hxnot ⟨hxa, h ▸ P.mem_part_self.mpr hxS⟩,
              P.part_mem.mpr hxS⟩, P.mem_part_self.mpr hxS⟩⟩)⟩
   invFun x :=
-    x.2.extend (Finset.insert_ne_empty a x.1.1)
+    x.2.extend (Finset.insert_nonempty a x.1.val).ne_empty
       (Finset.disjoint_left.mpr fun _ hz hzi ↦ (Finset.mem_insert.mp hzi).elim
         (Finset.mem_erase.mp (Finset.mem_sdiff.mp hz).1).1 (Finset.mem_sdiff.mp hz).2)
       (by
         ext z
         simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_insert]
         exact ⟨fun h ↦ h.elim (·.1.2) (·.elim (· ▸ ha)
-            fun hzK ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.2 hzK)).2),
-          fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.1 <;> tauto⟩)
+            fun hzK ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.property hzK)).2),
+          fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.val <;> tauto⟩)
   left_inv P := by
     ext I
     simp [Finset.insert_erase (P.mem_part_self.mpr ha), Finset.insert_erase (P.part_mem.mpr ha)]
   right_inv x := by
-    set P : Finpartition S := x.2.extend (Finset.insert_ne_empty a x.1.1) _ _
-    have haK : a ∉ x.1.1 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.2 h)).1 rfl
-    have hPa : P.part a = insert a x.1.1 := P.eq_of_mem_parts (P.part_mem.mpr ha)
-      (Finset.mem_insert_self _ _) (P.mem_part_self.mpr ha) (Finset.mem_insert_self a x.1.1)
-    have hKval : (P.part a).erase a = x.1.1 := by rw [hPa, Finset.erase_insert haK]
-    have hnot : insert a x.1.1 ∉ x.2.parts := fun h ↦ (Finset.mem_erase.mp
-      (Finset.mem_sdiff.mp (x.2.le h (Finset.mem_insert_self a x.1.1))).1).1 rfl
+    set P : Finpartition S := x.2.extend (Finset.insert_nonempty a x.1.val).ne_empty _ _
+    have haK : a ∉ x.1.val :=
+        fun h ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.property h)).1 rfl
+    have hPa : P.part a = insert a x.1.val := P.eq_of_mem_parts (P.part_mem.mpr ha)
+      (Finset.mem_insert_self _ _) (P.mem_part_self.mpr ha) (Finset.mem_insert_self a x.1.val)
+    have hKval : (P.part a).erase a = x.1.val := by rw [hPa, Finset.erase_insert haK]
+    have hnot : insert a x.1.val ∉ x.2.parts := fun h ↦ (Finset.mem_erase.mp
+      (Finset.mem_sdiff.mp (x.2.le h (Finset.mem_insert_self a x.1.val))).1).1 rfl
     exact Sigma.ext (Subtype.ext hKval) (finpartition_heq_of_parts_eq
-      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.1; rw [hKval])
+      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.val; rw [hKval])
       (by change P.parts.erase (P.part a) = x.2.parts; rw [hPa]; exact Finset.erase_insert hnot))
 
 private lemma sum_finpartition_prod_diagCumulant_eq_moment {α Ω : Type*} [DecidableEq α]
@@ -182,7 +186,7 @@ private lemma sum_finpartition_prod_diagCumulant_eq_moment {α Ω : Type*} [Deci
       simp [Finpartition.parts_eq_empty_iff.mpr rfl]
     rw [huniv, Finset.sum_singleton]
     simp [moment_def]
-  · have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+  · have hne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
     have hmob := eq_sum_finpartition_prod_setCumulant hne (jointMomentSetFun (fun _ : α ↦ X) μ)
     have hlhs : jointMomentSetFun (fun _ : α ↦ X) μ S = moment X #S μ := by
       simp [jointMomentSetFun_def, moment_def]
@@ -204,25 +208,25 @@ private lemma moment_succ_eq_sum_moment_mul_diagCumulant {Ω : Type*} [Measurabl
     integral_pow_eq_sum_finpartition_diagCumulant (Nat.succ_pos n) X μ,
     ← Equiv.sum_comp (finpartitionBlockEquiv h0).symm, Fintype.sum_sigma]
   have hterm (K : T.powerset) :
-      ∑ Q : Finpartition (T \ K.1),
+      ∑ Q : Finpartition (T \ K.val),
           ∏ I ∈ ((finpartitionBlockEquiv h0).symm ⟨K, Q⟩).parts, diagCumulant #I X μ =
-        moment X (n - #K.1) μ * diagCumulant (#K.1 + 1) X μ := by
-    have h0K : (0 : Fin (n + 1)) ∉ K.1 := fun h ↦
-      (Finset.mem_erase.mp (Finset.mem_powerset.mp K.2 h)).1 rfl
+        moment X (n - #K.val) μ * diagCumulant (#K.val + 1) X μ := by
+    have h0K : (0 : Fin (n + 1)) ∉ K.val := fun h ↦
+      (Finset.mem_erase.mp (Finset.mem_powerset.mp K.property h)).1 rfl
     have hsum :
-        ∑ Q : Finpartition (T \ K.1),
+        ∑ Q : Finpartition (T \ K.val),
             ∏ I ∈ ((finpartitionBlockEquiv h0).symm ⟨K, Q⟩).parts, diagCumulant #I X μ =
-          diagCumulant (#K.1 + 1) X μ *
-            ∑ Q : Finpartition (T \ K.1), ∏ I ∈ Q.parts, diagCumulant #I X μ := by
+          diagCumulant (#K.val + 1) X μ *
+            ∑ Q : Finpartition (T \ K.val), ∏ I ∈ Q.parts, diagCumulant #I X μ := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun Q _ ↦ ?_
-      have hnot : insert (0 : Fin (n + 1)) K.1 ∉ Q.parts := fun h ↦
+      have hnot : insert (0 : Fin (n + 1)) K.val ∉ Q.parts := fun h ↦
         (Finset.mem_erase.mp
-          (Finset.mem_sdiff.mp (Q.le h (Finset.mem_insert_self 0 K.1))).1).1 rfl
-      change ∏ I ∈ insert (insert (0 : Fin (n + 1)) K.1) Q.parts, diagCumulant #I X μ = _
+          (Finset.mem_sdiff.mp (Q.le h (Finset.mem_insert_self 0 K.val))).1).1 rfl
+      change ∏ I ∈ insert (insert (0 : Fin (n + 1)) K.val) Q.parts, diagCumulant #I X μ = _
       rw [Finset.prod_insert hnot, Finset.card_insert_of_notMem h0K]
-    rw [hsum, sum_finpartition_prod_diagCumulant_eq_moment X (T \ K.1),
-      Finset.card_sdiff_of_subset (Finset.mem_powerset.mp K.2), hTcard, mul_comm]
+    rw [hsum, sum_finpartition_prod_diagCumulant_eq_moment X (T \ K.val),
+      Finset.card_sdiff_of_subset (Finset.mem_powerset.mp K.property), hTcard, mul_comm]
   rw [Finset.sum_congr rfl fun K _ ↦ hterm K,
     Finset.sum_coe_sort T.powerset (fun K ↦ moment X (n - #K) μ * diagCumulant (#K + 1) X μ),
     ← Finset.sum_fiberwise_of_maps_to (g := Finset.card) (t := Finset.range (n + 1))
@@ -383,15 +387,15 @@ private lemma integrable_finset_prod_of_ae_bdd {ι Ω : Type*} [MeasurableSpace 
 
 private lemma prod_parts_sum_piFinset {ι : Type*} {n : ℕ}
     (P : Finpartition (Finset.univ : Finset (Fin n))) (s : Finset ι)
-    (F : (I : P.parts) → (I.1 → ι) → ℂ) :
-    ∏ I : P.parts, ∑ f ∈ Fintype.piFinset (fun _ : I.1 ↦ s), F I f =
-      ∑ k ∈ Fintype.piFinset (fun _ : Fin n ↦ s), ∏ I : P.parts, F I (fun r ↦ k r.1) := by
+    (F : (I : P.parts) → (I.val → ι) → ℂ) :
+    ∏ I : P.parts, ∑ f ∈ Fintype.piFinset (fun _ : I.val ↦ s), F I f =
+      ∑ k ∈ Fintype.piFinset (fun _ : Fin n ↦ s), ∏ I : P.parts, F I (fun r ↦ k r.val) := by
   rw [Finset.prod_univ_sum]
-  let eIdx : ((I : P.parts) × I.1) ≃ Fin n :=
+  let eIdx : ((I : P.parts) × I.val) ≃ Fin n :=
     P.equivSigmaParts.symm.trans (Equiv.subtypeUnivEquiv Finset.mem_univ)
-  have hidx (f : ∀ I : P.parts, I.1 → ι) (I : P.parts) (r : I.1) :
-      f (eIdx.symm r.1).1 (eIdx.symm r.1).2 = f I r :=
-    congrArg (fun x : (I : P.parts) × I.1 ↦ f x.1 x.2) (eIdx.symm_apply_apply ⟨I, r⟩)
+  have hidx (f : ∀ I : P.parts, I.val → ι) (I : P.parts) (r : I.val) :
+      f (eIdx.symm r.val).1 (eIdx.symm r.val).2 = f I r :=
+    congrArg (fun x : (I : P.parts) × I.val ↦ f x.1 x.2) (eIdx.symm_apply_apply ⟨I, r⟩)
   refine Finset.sum_bij (fun f _ r ↦ f (eIdx.symm r).1 (eIdx.symm r).2) ?_ ?_ ?_ ?_
   · intro f hf
     rw [Fintype.mem_piFinset] at hf ⊢
@@ -399,15 +403,15 @@ private lemma prod_parts_sum_piFinset {ι : Type*} {n : ℕ}
     exact Fintype.mem_piFinset.mp (hf (eIdx.symm r).1) (eIdx.symm r).2
   · intro f₁ _ f₂ _ h
     funext I r
-    have hr := congrFun h r.1
+    have hr := congrFun h r.val
     simpa only [hidx] using hr
   · intro k hk
-    refine ⟨fun I r ↦ k r.1, ?_, ?_⟩
+    refine ⟨fun I r ↦ k r.val, ?_, ?_⟩
     · rw [Fintype.mem_piFinset] at hk ⊢
       intro I
       rw [Fintype.mem_piFinset]
       intro r
-      exact hk r.1
+      exact hk r.val
     · funext r
       exact congrArg k (eIdx.apply_symm_apply r)
   · intro f _
@@ -455,12 +459,12 @@ theorem cumulant_eq_sum_jointCumulantC {ι Ω : Type*} [MeasurableSpace Ω]
         ∑ k ∈ Fintype.piFinset (fun _ : Fin n ↦ s),
           ∏ I ∈ P.parts, ∫ ω, ∏ i ∈ I, g (k i) ω ∂μ := by
     rw [← Finset.prod_coe_sort P.parts (fun I ↦ (moment X #I μ : ℂ)),
-      Finset.prod_congr rfl fun I _ ↦ hblock I.1,
-      prod_parts_sum_piFinset P s (fun I f ↦ ∫ ω, ∏ r : I.1, g (f r) ω ∂μ)]
+      Finset.prod_congr rfl fun I _ ↦ hblock I.val,
+      prod_parts_sum_piFinset P s (fun I f ↦ ∫ ω, ∏ r : I.val, g (f r) ω ∂μ)]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [← Finset.prod_coe_sort P.parts (fun I ↦ ∫ ω, ∏ i ∈ I, g (k i) ω ∂μ)]
     refine Finset.prod_congr rfl fun I _ ↦ integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
-    exact Finset.prod_coe_sort I.1 (fun i ↦ g (k i) ω)
+    exact Finset.prod_coe_sort I.val (fun i ↦ g (k i) ω)
   calc
     ∑ P : Finpartition (Finset.univ : Finset (Fin n)),
         (-1 : ℂ) ^ (#P.parts - 1) * ((#P.parts - 1).factorial : ℂ) *

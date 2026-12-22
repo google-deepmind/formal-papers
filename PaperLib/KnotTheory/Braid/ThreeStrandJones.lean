@@ -46,6 +46,12 @@ This module establishes:
   `PaperLib.KnotTheory.foxTrapezoidalConjecture_iff`,
   `PaperLib.KnotTheory.FoxTrapezoidalConjecture.isUnimodalFin`:
   canonical open-conjecture `Prop` predicate and unimodality corollary.
+
+## References
+
+* Mark E. AlSukaiti, Nafaa Chbili, *Alexander and Jones Polynomials of weaving 3-braid links and
+  Whitney rank polynomials of Lucas lattice*, arXiv:2303.11398 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -624,7 +630,7 @@ theorem eval₂_jonesPolynomial_threeStrand_eq {R : Type*} [CommRing R] (u : Rˣ
           (ArtinGroup.exponentSum (CoxeterMatrix.A (3 - 1)) b) : Rˣ) : R) := by
     generalize Multiplicative.toAdd (ArtinGroup.exponentSum (CoxeterMatrix.A (3 - 1)) b) = w
     have hu : Units.map φ.toMonoidHom (-genericUnit ℤ) = -u :=
-      Units.ext (by simp [φ, genericUnit_val])
+      Units.ext (by simp [φ])
     have hz :
         φ.toMonoidHom (((-genericUnit ℤ) ^ w : ℤ[T;T⁻¹]ˣ) : ℤ[T;T⁻¹]) =
           ((Units.map φ.toMonoidHom (-genericUnit ℤ) ^ w : Rˣ) : R) := by
@@ -758,7 +764,7 @@ theorem eval₂_halfExponentCompress_jonesPolynomial_threeStrand_of_exponentSum_
   rw [hcomp_eval] at heval
   rw [heval]
   have hu : Units.map φ.toMonoidHom (genericUnit ℤ) = t :=
-    Units.ext (by simp [φ, genericUnit_val])
+    Units.ext (by simp [φ])
   have hz :
       φ.toMonoidHom (((genericUnit ℤ) ^ k : ℤ[T;T⁻¹]ˣ) : ℤ[T;T⁻¹]) =
         ((Units.map φ.toMonoidHom (genericUnit ℤ) ^ k : Rˣ) : R) := by

@@ -89,6 +89,12 @@ complementary dual (LCD) cyclic codes built on `PaperLib.InformationTheory.Codin
 * `InformationTheory.isLCD_cyclicCodeOfGenPoly_zmod_five`,
   `InformationTheory.not_isLCD_cyclicCodeOfGenPoly_zmod_five`,
   `InformationTheory.isReversible_and_not_isLCD_cyclicCodeOfGenPoly_zmod_two`.
+
+## References
+
+* Habibul Islam, Edgar Martínez-Moro, Om Prakash, *Cyclic codes over a non-chain ring $R_{e,q}$
+  and their application to LCD codes*, arXiv:2106.07962 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -696,7 +702,7 @@ private lemma coeff_codewordToPoly_eq_ite_aux {n : ℕ} (v : Fin n → R) (k : �
       simp [hne]
     · exact fun hmem ↦ absurd (Finset.mem_univ _) hmem
   · refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hne : (i : ℕ) ≠ k := fun hval ↦ h (hval ▸ i.2)
+    have hne : (i : ℕ) ≠ k := fun hval ↦ h (hval ▸ i.isLt)
     simp [hne]
 
 /-- For any word `v : Fin n → R` (`n ≠ 0`), `codewordToPoly (wordReverse R n v)` equals

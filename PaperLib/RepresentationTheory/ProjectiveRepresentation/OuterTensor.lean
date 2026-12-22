@@ -37,6 +37,11 @@ develops the outer tensor product of projective representations:
   `ProjectiveRep.isIrreducibleProjectiveRep_and_of_outerTensorProjectiveRep`,
   `ProjectiveRep.isIrreducibleProjectiveRep_outerTensorProjectiveRep_iff`.
 * `ProjectiveRep.exists_nontrivial_outerTensorProjectiveRep_kleinPauli_complex`.
+
+## References
+
+* Sumana Hatui, *On Projective representations of direct product of groups*, arXiv:2311.11049
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,7 +216,8 @@ private theorem isIrreducible_left_of_outerTensor
     rw [isProjectiveSubmodule_iff]; rintro ⟨g₁, g₂⟩ _ ⟨x, rfl⟩
     induction x using TensorProduct.inductionOn with
     | tmul w₁ v₂ =>
-      exact ⟨⟨ρ₁ g₁ w₁.1, isProjectiveSubmodule_iff.mp hW₁ g₁ w₁.1 w₁.2⟩ ⊗ₜ[k] ρ₂ g₂ v₂, by simp⟩
+      exact ⟨⟨ρ₁ g₁ w₁.val, isProjectiveSubmodule_iff.mp hW₁ g₁ w₁.val w₁.property⟩ ⊗ₜ[k] ρ₂ g₂
+          v₂, by simp⟩
     | add x y hx hy => rw [map_add, map_add]; exact P.add_mem hx hy
   obtain ⟨v₂₀, hv₂₀⟩ := exists_ne (0 : V₂)
   rcases hirr.eq_bot_or_eq_top hP with hbot | htop
@@ -226,7 +232,7 @@ private theorem isIrreducible_left_of_outerTensor
       induction u using TensorProduct.inductionOn with
       | tmul w v =>
         simp only [LinearMap.rTensor_tmul, Submodule.coe_subtype, LinearMap.lTensor_tmul,
-          TensorProduct.rid_tmul]; exact W₁.smul_mem _ w.2
+          TensorProduct.rid_tmul]; exact W₁.smul_mem _ w.property
       | add a b ha hb => rw [map_add, map_add, map_add]; exact W₁.add_mem ha hb
     have hmem : (φ v₂₀) • v₁ ∈ W₁ := by simpa [hx] using hcomp x
     simpa [inv_smul_smul₀ hφ] using W₁.smul_mem (φ v₂₀)⁻¹ hmem

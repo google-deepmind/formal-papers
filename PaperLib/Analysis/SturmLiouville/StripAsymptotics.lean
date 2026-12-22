@@ -18,6 +18,12 @@ standard Lean axioms.
 ## Main declarations
 
 * `SturmLiouville.exists_strip_asymptotic_phiSol_sinSol`.
+
+## References
+
+* Sergei A. Avdonin, Kira V. Khmelnytskaya, Vladislav V. Kravchenko, *Recovery of a potential on
+  a quantum star graph from Weyl's matrix*, arXiv:2210.15536 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -28,6 +28,11 @@ conformal sesquilinearity.
   `ConformalAlgebra.ConformalEquiv`, `ConformalAlgebra.ConformalPairEquiv`: conformal derivations,
   the canonical translation derivation `∂`, and morphisms and equivalences of single and paired
   conformal algebras.
+
+## References
+
+* Lamei Yuan, Hao Fang, *On transposed Poisson conformal algebras*, arXiv:2603.14735 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -214,7 +219,7 @@ theorem ConformalProd.eval_zero_eq_coeff_zero (c : ConformalProd R A) (a b : A) 
     PolynomialModule.eval (0 : R[X]) (c a b) = (c a b).coeff 0 := by
   induction c a b using PolynomialModule.induction_linear with
   | zero => simp
-  | add p q hp hq => rw [map_add, PolynomialModule.coeff_add, Finsupp.add_apply, hp, hq]
+  | add p q hp hq => rw [map_add, PolynomialModule.coeff_add, _root_.add_apply, hp, hq]
   | single i m =>
     cases i with
     | zero => simp
@@ -280,7 +285,7 @@ theorem ConformalProd.zerothProd_partial_left (c : ConformalProd R A) (a b : A) 
 theorem ConformalProd.zerothProd_partial_right (c : ConformalProd R A) (a b : A) :
     c.zerothProd a ((X : R[X]) • b) = (X : R[X]) • c.zerothProd a b := by
   rw [zerothProd_apply, c.map_partial_right, add_smul, PolynomialModule.coeff_add,
-    Finsupp.add_apply]
+    _root_.add_apply]
   have hC : (C (X : R[X]) : R[X][X]) = Polynomial.monomial 0 (X : R[X]) := rfl
   have hX : (X : R[X][X]) = Polynomial.monomial 1 1 := Polynomial.monomial_one_one_eq_X.symm
   rw [hC, hX, PolynomialModule.monomial_smul_apply, PolynomialModule.monomial_smul_apply]

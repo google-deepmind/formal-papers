@@ -114,9 +114,9 @@ theorem finite_closure_of_finite_of_conj_mem_of_isOfFinOrder {X : Set G}
         | mul _ _ _ _ hu hv => rw [mul_inv_rev]; exact Submonoid.mul_mem _ hv hu }
   have hsubmonoid : Subgroup.closure X ≤ S := (Subgroup.closure_le S).mpr Submonoid.subset_closure
   have hexists_short : ∀ w : Subgroup.closure X,
-      ∃ L : List G, (∀ y ∈ L, y ∈ F) ∧ L.length ≤ B ∧ L.prod = w.1 := fun w ↦ by
-    obtain ⟨L₀, hL₀mem, hL₀prod⟩ := Submonoid.exists_list_of_mem_closure (hsubmonoid w.2)
-    let P : ℕ → Prop := fun n ↦ ∃ L : List G, (∀ y ∈ L, y ∈ X) ∧ L.length = n ∧ L.prod = w.1
+      ∃ L : List G, (∀ y ∈ L, y ∈ F) ∧ L.length ≤ B ∧ L.prod = w.val := fun w ↦ by
+    obtain ⟨L₀, hL₀mem, hL₀prod⟩ := Submonoid.exists_list_of_mem_closure (hsubmonoid w.property)
+    let P : ℕ → Prop := fun n ↦ ∃ L : List G, (∀ y ∈ L, y ∈ X) ∧ L.length = n ∧ L.prod = w.val
     have hexP : ∃ n, P n := ⟨L₀.length, L₀, hL₀mem, rfl, hL₀prod⟩
     obtain ⟨L, hLX, hLlen, hLprod⟩ := Nat.find_spec hexP
     have hLF : ∀ y ∈ L, y ∈ F := fun y hy ↦ hfin.mem_toFinset.mpr (hLX y hy)
@@ -133,14 +133,15 @@ theorem finite_closure_of_finite_of_conj_mem_of_isOfFinOrder {X : Set G}
       ((Finset.le_sup (f := orderOf) hxF).trans hxm.le)
     exact Nat.find_min hexP (by omega)
       ⟨L', hL'X, rfl, by rw [← hLprod, hL'prod, pow_orderOf_eq_one, one_mul]⟩
-  let W := Σ k : Fin (B + 1), (Fin k.1 → F)
-  let evalW : W → G := fun ⟨k, f⟩ ↦ (List.ofFn (fun i : Fin k.1 ↦ (f i : G))).prod
+  let W := Σ k : Fin (B + 1), (Fin k.val → F)
+  let evalW : W → G := fun ⟨k, f⟩ ↦ (List.ofFn (fun i : Fin k.val ↦ (f i : G))).prod
   refine Finite.of_surjective (fun u : {w : W // evalW w ∈ Subgroup.closure X} ↦
-    (⟨evalW u.1, u.2⟩ : Subgroup.closure X)) fun w ↦ ?_
+    (⟨evalW u.val, u.property⟩ : Subgroup.closure X)) fun w ↦ ?_
   obtain ⟨L, hLF, hLlen, hLprod⟩ := hexists_short w
-  let wf : W := ⟨⟨L.length, Nat.lt_succ_of_le hLlen⟩, fun i ↦ ⟨L[i.1], hLF _ (List.getElem_mem _)⟩⟩
-  have heval : evalW wf = w.1 := by dsimp only [evalW, wf]; rw [List.ofFn_getElem, hLprod]
-  exact ⟨⟨wf, heval ▸ w.2⟩, Subtype.ext heval⟩
+  let wf : W := ⟨⟨L.length, Nat.lt_succ_of_le hLlen⟩, fun i ↦ ⟨L[i.val], hLF _
+      (List.getElem_mem _)⟩⟩
+  have heval : evalW wf = w.val := by dsimp only [evalW, wf]; rw [List.ofFn_getElem, hLprod]
+  exact ⟨⟨wf, heval ▸ w.property⟩, Subtype.ext heval⟩
 
 /-- An element `g : G` belongs to a finite normal subgroup of `G` if and only if `g ∈ fcCenter G`
 and `g` has finite order. -/
@@ -166,7 +167,7 @@ theorem forall_normal_finite_eq_bot_iff_isMulTorsionFree_fcCenter :
   rw [isMulTorsionFree_iff_not_isOfFinOrder]
   refine ⟨fun h a ha hord ↦ ?_, fun h N hNnorm hNfin ↦ eq_bot_iff.mpr fun x hxN ↦ ?_⟩
   · obtain ⟨N, hNnorm, hNfin, haN⟩ := exists_finite_normal_subgroup_mem_iff.mpr
-      ⟨a.2, Submonoid.isOfFinOrder_coe.mpr hord⟩
+      ⟨a.property, Submonoid.isOfFinOrder_coe.mpr hord⟩
     rw [h N hNnorm hNfin] at haN; exact ha (Subtype.ext haN)
   · by_contra hx1
     obtain ⟨hxfc, hxord⟩ := exists_finite_normal_subgroup_mem_iff.mp ⟨N, hNnorm, hNfin, hxN⟩
@@ -228,7 +229,7 @@ private lemma coeff_finset_sum {ι : Type*} (s : Finset ι) (f : ι → MonoidAl
   induction s using Finset.induction_on with
   | empty => simp
   | insert _ _ hat ih =>
-      rw [Finset.sum_insert hat, coeff_add, Finsupp.add_apply, ih, Finset.sum_insert hat]
+      rw [Finset.sum_insert hat, coeff_add, add_apply, ih, Finset.sum_insert hat]
 
 private lemma isPrimeRing_coeff_of_isPrimeRing (hP : IsPrimeRing (MonoidAlgebra R G)) :
     IsPrimeRing R := by
@@ -277,7 +278,7 @@ private lemma normal_finite_eq_bot_of_isPrimeRing (hP : IsPrimeRing (MonoidAlgeb
             one_mul, mul_one]
           congr 2; group
         rw [hcomm, mul_assoc, sub_mul, one_mul, hleft_inv ⟨h₁, hh₁N⟩, sub_self, mul_zero]
-  exact (hP u normN hzero).elim (TauCeti.single_sub_one_ne_zero hh₀1) hnorm_ne
+  exact (hP u normN hzero).elim (TauCeti.single_sub_one_ne_zero_iff.mpr hh₀1) hnorm_ne
 
 private lemma exists_not_mem_leftCoset_union {C : Subgroup G} [C.FiniteIndex]
     {ι : Type*} (s : Finset ι) (g : ι → G) (H : ι → Subgroup G)
@@ -286,11 +287,11 @@ private lemma exists_not_mem_leftCoset_union {C : Subgroup G} [C.FiniteIndex]
   classical
   by_contra! hcov
   obtain ⟨t, -, ht⟩ :=
-    Subgroup.exists_leftTransversal_of_FiniteIndex (le_top : C ≤ (⊤ : Subgroup G))
+    Subgroup.exists_leftTransversal_of_finiteIndex (le_top : C ≤ (⊤ : Subgroup G))
   have ht' : (⋃ x ∈ t, (x : G) • (C : Set G)) = Set.univ := by simpa using ht
   let κ := t × {i // i ∈ s}
-  let f : κ → G := fun p ↦ (p.1 : G) * g p.2.1
-  have hcovers : (⋃ k ∈ (Finset.univ : Finset κ), f k • (H k.2.1 : Set G)) = Set.univ :=
+  let f : κ → G := fun p ↦ (p.1 : G) * g p.2.val
+  have hcovers : (⋃ k ∈ (Finset.univ : Finset κ), f k • (H k.2.val : Set G)) = Set.univ :=
     Set.eq_univ_iff_forall.mpr fun y ↦ by
       rcases Set.mem_iUnion₂.mp (ht' ▸ Set.mem_univ y) with ⟨x, hxt, hyx⟩
       obtain ⟨i, his, hmem⟩ := hcov ((x : G)⁻¹ * y) (mem_leftCoset_iff _ |>.mp hyx)
@@ -299,7 +300,7 @@ private lemma exists_not_mem_leftCoset_union {C : Subgroup G} [C.FiniteIndex]
         dsimp only [f]; group]
       exact mem_leftCoset_iff _ |>.mp hmem
   obtain ⟨k, -, hkfi⟩ := Subgroup.exists_finiteIndex_of_leftCoset_cover hcovers
-  exact hinf k.2.1 k.2.2 hkfi
+  exact hinf k.2.val k.2.property hkfi
 
 private lemma mem_support_of_mem_support_single_one_mul {r : R}
     {x : MonoidAlgebra R G} {v : G} (hv : v ∈ (single 1 r * x).coeff.support) :
@@ -335,7 +336,7 @@ private lemma mem_fcCenter_of_mem_support_fcPart {x : MonoidAlgebra R G} {g : G}
 private lemma notMem_fcCenter_of_mem_support_sub_fcPart {x : MonoidAlgebra R G} {g : G}
     (hg : g ∈ (x - fcPart x).coeff.support) : g ∉ Group.fcCenter G := fun hgΔ ↦ by
   classical apply Finsupp.mem_support_iff.mp hg
-  rw [coeff_sub, Finsupp.sub_apply, coeff_fcPart]; simp [hgΔ]
+  rw [coeff_sub, sub_apply, coeff_fcPart]; simp [hgΔ]
 
 private lemma isPrimeRing_of_ab_fc_piece (hR : IsPrimeRing R)
     (hTF : IsMulTorsionFree ↥(Group.fcCenter G)) {aΔ bΔ : MonoidAlgebra R G}
@@ -361,7 +362,8 @@ private lemma isPrimeRing_of_ab_fc_piece (hR : IsPrimeRing R)
           have hxf := iInf₂_le (f := fun z _ ↦ Subgroup.centralizer ({z} : Set G)) f hf hx
           exact (Subgroup.mem_centralizer_iff.mp hxf f rfl).symm
       exact (Subgroup.mem_centralizer_iff.mp
-        ((Subgroup.closure_le (Subgroup.centralizer {(x : G)})).mpr hsub y.2) (x : G) rfl).symm
+        ((Subgroup.closure_le (Subgroup.centralizer {(x : G)})).mpr hsub y.property)
+            (x : G) rfl).symm
   have : (Subgroup.center H).FiniteIndex :=
     @Subgroup.finiteIndex_of_le _ _ (C.subgroupOf H) (Subgroup.center H) inferInstance hCH_le_Z
   have : Finite (H ⧸ Subgroup.center H) := Subgroup.finite_quotient_of_finiteIndex
@@ -381,10 +383,10 @@ private lemma isPrimeRing_of_ab_fc_piece (hR : IsPrimeRing R)
   have : UniqueProds H := @TwoUniqueProds.toUniqueProds H _ <|
     @TauCeti.IsMulTorsionFree.to_twoUniqueProds H Hcomm.toCancelCommMonoid hHTF
   let embA : {u // u ∈ aΔ.coeff.support} ↪ H :=
-    ⟨fun u ↦ ⟨u.1, Subgroup.subset_closure (Finset.mem_union_left _ u.2)⟩,
+    ⟨fun u ↦ ⟨u.val, Subgroup.subset_closure (Finset.mem_union_left _ u.property)⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (fun z : H ↦ (z : G)) h)⟩
   let embB : {v // v ∈ bΔ.coeff.support} ↪ H :=
-    ⟨fun v ↦ ⟨v.1, Subgroup.subset_closure (Finset.mem_union_right _ v.2)⟩,
+    ⟨fun v ↦ ⟨v.val, Subgroup.subset_closure (Finset.mem_union_right _ v.property)⟩,
       fun _ _ h ↦ Subtype.ext (congrArg (fun z : H ↦ (z : G)) h)⟩
   let A_set := aΔ.coeff.support.attach.map embA; let B_set := bΔ.coeff.support.attach.map embB
   obtain ⟨u₀, hu₀A, v₀, hv₀B, humul⟩ := UniqueProds.uniqueMul_of_nonempty
@@ -397,7 +399,7 @@ private lemma isPrimeRing_of_ab_fc_piece (hR : IsPrimeRing R)
   have hprod_zero : ∀ r : R, aΔ.coeff u₀ * r * bΔ.coeff v₀ = 0 := fun r ↦ by
     have h0 := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff ((u₀ : G) * (v₀ : G)))
       (haΔ_mul_bΔ_zero r)
-    rw [coeff_zero, Finsupp.zero_apply, mul_assoc, coeff_mul, Finsupp.sum,
+    rw [coeff_zero, zero_apply, mul_assoc, coeff_mul, Finsupp.sum,
       Finset.sum_eq_single (u₀ : G)] at h0
     · rw [Finsupp.sum] at h0
       by_cases hv₀_rb : (v₀ : G) ∈ (single 1 r * bΔ).coeff.support
@@ -453,13 +455,13 @@ private lemma fcPart_mul_zero_of_sandwich {a b : MonoidAlgebra R G}
       (Finset.mem_union_right _ hg) hc₀C
     rw [single_mul_single, single_mul_single, single_mul_single, mul_one, one_mul]
     congr 1; rw [(Subgroup.mem_centralizer_iff.mp hc₀g g rfl).symm]; group
-  ext w; rw [coeff_zero, Finsupp.zero_apply]
+  ext w; rw [coeff_zero, zero_apply]
   by_cases hwS : w ∈ SΔ
   · rcases Finset.mem_mul.mp hwS with ⟨u₁, hu₁, v₁, hv₁, hwu₁v₁⟩
     have hwΔ : w ∈ Δ := hwu₁v₁ ▸ Δ.mul_mem (mem_fcCenter_of_mem_support_fcPart hu₁)
       (mem_fcCenter_of_mem_support_fcPart hv₁)
     have htotal : (a * single c₀ r * b * single c₀⁻¹ 1).coeff w = 0 := by
-      rw [hab (single c₀ r), zero_mul, coeff_zero, Finsupp.zero_apply]
+      rw [hab (single c₀ r), zero_mul, coeff_zero, zero_apply]
     have hexpand : a * single c₀ r * b * single c₀⁻¹ 1 =
         aΔ * single 1 r * bΔ + a' * single 1 r * bΔ + a * (single c₀ r * b' * single c₀⁻¹ 1) := by
       rw [(add_sub_cancel bΔ b).symm, mul_assoc a (single c₀ r), mul_assoc a,
@@ -503,7 +505,7 @@ private lemma fcPart_mul_zero_of_sandwich {a b : MonoidAlgebra R G}
           _ = (g_rep p)⁻¹ * (c₀ * v * c₀⁻¹) * c₀ := by rw [hg₀_spec, heq_conj]
           _ = ((g_rep p)⁻¹ * c₀) * v := by group
       · rfl
-    rw [hexpand, coeff_add, coeff_add, Finsupp.add_apply, Finsupp.add_apply,
+    rw [hexpand, coeff_add, coeff_add, add_apply, add_apply,
       hterm2, hterm3, add_zero, add_zero] at htotal
     exact htotal
   · rw [mul_assoc, coeff_mul, Finsupp.sum]; refine Finset.sum_eq_zero fun u hu ↦ ?_
@@ -578,7 +580,7 @@ private lemma exists_idempotent_augmentation_const {R G : Type*} [Ring R] [Group
   refine ⟨e, haug_e, fun g ↦ ?_⟩
   have hmem : single g⁻¹ (1 : R) - 1 ∈ RingHom.ker aug := by simp [aug, RingHom.mem_ker]
   have h0 := congrArg (fun z : MonoidAlgebra R G ↦ z.coeff 1) (hker_mul_e _ hmem)
-  rw [coeff_zero, Finsupp.zero_apply, sub_mul, one_mul, coeff_sub, Finsupp.sub_apply] at h0
+  rw [coeff_zero, zero_apply, sub_mul, one_mul, coeff_sub, sub_apply] at h0
   exact sub_eq_zero.mp ((show (single g⁻¹ (1 : R) * e).coeff 1 = e.coeff g by simp) ▸ h0)
 
 section ConnellArtinian
@@ -612,7 +614,7 @@ theorem isArtinianRing_of_subgroup {R G : Type*} [Ring R] [Group G] (H : Subgrou
                 rw [comapDomain_single_map, comapDomain_single_map, single_mul_single]
               · have hg_nr : g ∉ Set.range H.subtype := by simp [hgH]
                 have hgk_nr : g * H.subtype k ∉ Set.range H.subtype := fun ⟨u, hu⟩ ↦
-                  hgH (eq_mul_inv_of_mul_eq hu.symm ▸ H.mul_mem u.2 (H.inv_mem k.2))
+                  hgH (eq_mul_inv_of_mul_eq hu.symm ▸ H.mul_mem u.property (H.inv_mem k.property))
                 rw [comapDomain_single_of_notMem_range hg_nr,
                   comapDomain_single_of_notMem_range hgk_nr, zero_mul])
 
@@ -669,11 +671,12 @@ private lemma finite_of_isArtinianRing_field {K G : Type*} [Field K] [Group G]
     have hmap_lt : L.map H.subtype < H :=
       lt_of_le_of_ne (Subgroup.map_subtype_le L) fun hEq ↦ hLlt.ne <| by
         ext x; refine ⟨fun _ ↦ Subgroup.mem_top x, fun _ ↦ ?_⟩
-        have hxH : (x : G) ∈ (L.map H.subtype : Set G) := (congrArg SetLike.coe hEq).symm ▸ x.2
+        have hxH : (x : G) ∈ (L.map H.subtype : Set G) :=
+            (congrArg SetLike.coe hEq).symm ▸ x.property
         rcases Subgroup.mem_map.mp hxH with ⟨y, hyL, hyx⟩; exact H.subtype_injective hyx ▸ hyL
     have : Infinite L := not_finite_iff_infinite.mp hLinf
     have hmap_inf : Infinite ↥(L.map H.subtype) := Infinite.of_injective
-      (fun u : L ↦ (⟨(u : G), Subgroup.mem_map_of_mem H.subtype u.2⟩ : ↥(L.map H.subtype)))
+      (fun u : L ↦ (⟨(u : G), Subgroup.mem_map_of_mem H.subtype u.property⟩ : ↥(L.map H.subtype)))
       fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun z : ↥(L.map H.subtype) ↦ (z : G)) h))
     exact hH_min (L.map H.subtype) hmap_inf hmap_lt
   have hbot_lt : (⊥ : Subgroup H) < ⊤ := bot_lt_iff_ne_bot.mpr fun htop ↦ by
@@ -764,7 +767,7 @@ theorem isArtinianRing_iff :
       have hK_art : @IsArtinianRing (MonoidAlgebra (Subring.center S) G) rKG :=
         @isArtinianRing_of_field_module (Subring.center S) S G fK _ modKS _
           (Subring.center S).subtype (fun _ _ ↦ rfl)
-          (fun c s ↦ (Subring.mem_center_iff.mp c.2 s).symm) Subtype.val_injective _
+          (fun c s ↦ (Subring.mem_center_iff.mp c.property s).symm) Subtype.val_injective _
       exact ⟨hR_art, Or.inr (@finite_of_isArtinianRing_field (Subring.center S) G fK _ hK_art)⟩
     · have : Finite G := hFG.resolve_left hsub
       exact MonoidAlgebra.isArtinianRing_of_finite R G
@@ -802,7 +805,7 @@ private lemma isSemisimpleRing_of_finite_of_isUnit_card [IsSemisimpleRing R] [Fi
     fun w ↦ DFunLike.congr_fun (Submodule.projectionOnto_comp_subtype hCompl) w
   let projFun : MonoidAlgebra R G → W := fun x ↦
     ⟨∑ g : G, single g⁻¹ uinv * (πR (single g 1 * x) : MonoidAlgebra R G),
-      W.sum_mem fun g _ ↦ W.smul_mem (single g⁻¹ uinv) (πR (single g 1 * x)).2⟩
+      W.sum_mem fun g _ ↦ W.smul_mem (single g⁻¹ uinv) (πR (single g 1 * x)).property⟩
   have hproj_add : ∀ x y : MonoidAlgebra R G, projFun (x + y) = projFun x + projFun y :=
     fun x y ↦ Subtype.ext <| by
       change (∑ g : G, single g⁻¹ uinv * (πR (single g 1 * (x + y)) : MonoidAlgebra R G)) = _ + _
@@ -841,7 +844,7 @@ private lemma isSemisimpleRing_of_finite_of_isUnit_card [IsSemisimpleRing R] [Fi
         single 1 uinv * (w : MonoidAlgebra R G) := fun g ↦ by
     have hπw : (πR (single g 1 * (w : MonoidAlgebra R G)) : MonoidAlgebra R G) =
         single g 1 * (w : MonoidAlgebra R G) :=
-      congrArg Subtype.val (hπR_id ⟨single g 1 * w.1, W.smul_mem (single g 1) w.2⟩)
+      congrArg Subtype.val (hπR_id ⟨single g 1 * w.val, W.smul_mem (single g 1) w.property⟩)
     rw [hπw, ← mul_assoc, single_mul_single, inv_mul_cancel, mul_one]
   simp_rw [hterm]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_eq_nat_card, ← Nat.cast_smul_eq_nsmul R,

@@ -29,6 +29,11 @@ This module establishes the foundational whole-space perturbation and duality ma
   `L^r(ℝ^N; ℂ)`.
 
 Everything is proved unconditionally under standard Lean axioms.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -67,30 +72,30 @@ theorem splitMultiIndex_def {N : ℕ} (β : MultiIndex N) (j : ℕ) :
 
 private lemma sum_splitMultiIndex_fst_lt {N : ℕ} (β : MultiIndex N) (j : ℕ) :
     ∀ n : ℕ, n ≤ N →
-      ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < n), (splitMultiIndex β j).1 i =
-        min (∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < n), β i) j := by
+      ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < n), (splitMultiIndex β j).1 i =
+        min (∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < n), β i) j := by
   intro n; induction n with
   | zero => intro _; simp
   | succ n ih =>
     intro hn
     let i₀ : Fin N := ⟨n, hn⟩
-    have hfilt : Finset.univ.filter (fun i : Fin N ↦ i.1 < n + 1) =
-        insert i₀ (Finset.univ.filter (fun i : Fin N ↦ i.1 < n)) := by
+    have hfilt : Finset.univ.filter (fun i : Fin N ↦ i.val < n + 1) =
+        insert i₀ (Finset.univ.filter (fun i : Fin N ↦ i.val < n)) := by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Fin.ext_iff, i₀]; omega
-    have hnotmem : i₀ ∉ Finset.univ.filter (fun i : Fin N ↦ i.1 < n) := by simp [i₀]
-    have hlt_eq : Finset.univ.filter (· < i₀) = Finset.univ.filter (fun i : Fin N ↦ i.1 < n) := by
+    have hnotmem : i₀ ∉ Finset.univ.filter (fun i : Fin N ↦ i.val < n) := by simp [i₀]
+    have hlt_eq : Finset.univ.filter (· < i₀) = Finset.univ.filter (fun i : Fin N ↦ i.val < n) := by
       ext i; simp [Fin.lt_def, i₀]
     rw [hfilt, Finset.sum_insert hnotmem, Finset.sum_insert hnotmem, ih (Nat.le_of_succ_le hn)]
     have hfst : (splitMultiIndex β j).1 i₀ =
-        min (β i₀) (j - ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < n), β i) := by
+        min (β i₀) (j - ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < n), β i) := by
       simp only [splitMultiIndex_def, hlt_eq]
-    rw [hfst]; set P := ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.1 < n), β i; omega
+    rw [hfst]; set P := ∑ i ∈ Finset.univ.filter (fun i : Fin N ↦ i.val < n), β i; omega
 
 theorem degree_splitMultiIndex_fst {N : ℕ} (β : MultiIndex N) (j : ℕ) :
     MultiIndex.degree (splitMultiIndex β j).1 = min (MultiIndex.degree β) j := by
   have h := sum_splitMultiIndex_fst_lt β j N le_rfl
-  rw [show Finset.univ.filter (fun i : Fin N ↦ i.1 < N) = Finset.univ by ext i; simp] at h
+  rw [show Finset.univ.filter (fun i : Fin N ↦ i.val < N) = Finset.univ by ext i; simp] at h
   simpa only [MultiIndex.degree_def] using h
 
 theorem degree_splitMultiIndex_fst_le {N : ℕ} (β : MultiIndex N) (j : ℕ) :
@@ -196,22 +201,23 @@ private lemma norm_ellipticOpLpL_le {N m : ℕ} {r : ℝ≥0∞} [Fact (1 ≤ r)
     (ha : ∀ β, MultiIndex.degree β ≤ 2 * m → MemLp (a β) ⊤ (volTop N))
     (u : ComplexWkp (vol N) ⊤ r (2 * m)) :
     ‖ellipticOpLpL ⊤ r m a ha u‖ ≤ ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-      ‖(ha β.1 (mem_multiIndicesLe.1 β.2)).toLp (a β.1)‖ *
-        ‖weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) u‖ := by
+      ‖(ha β.val (mem_multiIndicesLe.1 β.property)).toLp (a β.val)‖ *
+        ‖weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) u‖ := by
   let term : {β // β ∈ multiIndicesLe N (2 * m)} → Lp ℂ r (volTop N) := fun β ↦
-    (ContinuousLinearMap.mul ℂ ℂ).holder r ((ha β.1 (mem_multiIndicesLe.1 β.2)).toLp (a β.1))
-      (weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) u)
+    (ContinuousLinearMap.mul ℂ ℂ).holder r ((ha β.val (mem_multiIndicesLe.1 β.property)).toLp
+        (a β.val))
+      (weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) u)
   have happ : ellipticOpLpL ⊤ r m a ha u =
       (-1 : ℂ) ^ m • ∑ β ∈ (multiIndicesLe N (2 * m)).attach, term β := by
     refine Lp.ext ?_
     have hterms : ∀ᵐ x ∂(volTop N), ∀ β : {β // β ∈ multiIndicesLe N (2 * m)},
         (term β : _ → ℂ) x =
-          a β.1 x * (weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) u : _ → ℂ) x :=
+          a β.val x * (weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) u : _ → ℂ) x :=
       ae_all_iff.2 fun β ↦ by
         filter_upwards [(ContinuousLinearMap.mul ℂ ℂ).coeFn_holder (r := r)
-            ((ha β.1 (mem_multiIndicesLe.1 β.2)).toLp (a β.1))
-            (weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) u),
-          (ha β.1 (mem_multiIndicesLe.1 β.2)).coeFn_toLp] with x h1 h2
+            ((ha β.val (mem_multiIndicesLe.1 β.property)).toLp (a β.val))
+            (weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) u),
+          (ha β.val (mem_multiIndicesLe.1 β.property)).coeFn_toLp] with x h1 h2
         dsimp only [term]; rw [h1, h2]; rfl
     filter_upwards [coeFn_ellipticOpLpL_ae ⊤ r m a ha u,
       Lp.coeFn_smul ((-1 : ℂ) ^ m) (∑ β ∈ (multiIndicesLe N (2 * m)).attach, term β),
@@ -234,7 +240,7 @@ private lemma opNorm_varOp_perturbation_le {N m : ℕ} (hN : 1 ≤ N) (hm : 1 �
     (hb_osc : ∀ β, MultiIndex.degree β = 2 * m → ∀ᵐ x ∂(vol N), ‖b β x - c β‖ ≤ ε₀)
     {μ : ℝ} (hμ1 : 1 ≤ μ)
     (hμ_large : (∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-      ‖(hb_bdd β.1 (mem_multiIndicesLe.1 β.2)).toLp (b β.1)‖) * (C / μ) ≤ 1 / 4)
+      ‖(hb_bdd β.val (mem_multiIndicesLe.1 β.property)).toLp (b β.val)‖) * (C / μ) ≤ 1 / 4)
     (a_const : MultiIndex N → Euc N → ℂ)
     (ha_eq : ∀ β, a_const β = fun _ ↦ if MultiIndex.degree β = 2 * m then c β else 0)
     (ha_const : ∀ β, MultiIndex.degree β ≤ 2 * m → MemLp (a_const β) ⊤ (volTop N)) :
@@ -250,32 +256,35 @@ private lemma opNorm_varOp_perturbation_le {N m : ℕ} (hN : 1 ≤ N) (hm : 1 �
   rw [ellipticOpLpL_sub_eq b a_const hb_bdd ha_const hb_diff (R₀ f)]
   refine (norm_ellipticOpLpL_le _ hb_diff (R₀ f)).trans ?_
   have hterm_le : ∀ β : {β // β ∈ multiIndicesLe N (2 * m)},
-      ‖(hb_diff β.1 (mem_multiIndicesLe.1 β.2)).toLp (fun x ↦ b β.1 x - a_const β.1 x)‖ *
-          ‖weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) (R₀ f)‖ ≤
-        (ε₀ * C + ‖(hb_bdd β.1 (mem_multiIndicesLe.1 β.2)).toLp (b β.1)‖ * (C / μ)) * ‖f‖ := by
+      ‖(hb_diff β.val (mem_multiIndicesLe.1 β.property)).toLp (fun x ↦ b β.val x -
+          a_const β.val x)‖ *
+          ‖weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) (R₀ f)‖ ≤
+        (ε₀ * C + ‖(hb_bdd β.val (mem_multiIndicesLe.1 β.property)).toLp (b β.val)‖ *
+            (C / μ)) * ‖f‖ := by
     intro β
-    have hβle : MultiIndex.degree β.1 ≤ 2 * m := mem_multiIndicesLe.1 β.2
-    have hderiv := hC hμpos β.1 hβle f
-    by_cases hdeg : MultiIndex.degree β.1 = 2 * m
-    · have hdiff_le : ‖(hb_diff β.1 hβle).toLp (fun x ↦ b β.1 x - a_const β.1 x)‖ ≤ ε₀ := by
-        refine norm_toLp_top_le_of_ae_norm_le (hb_diff β.1 hβle) hε₀.le ?_
-        have hosc : ∀ᵐ x ∂(volTop N), ‖b β.1 x - c β.1‖ ≤ ε₀ := by
-          simpa only [volTop, TopSet, Opens.coe_top, Measure.restrict_univ] using hb_osc β.1 hdeg
-        filter_upwards [hosc] with x hx; simpa [ha_eq β.1, hdeg] using hx
-      have hwd_le : ‖weakMultiDeriv β.1 hβle (R₀ f)‖ ≤ C * ‖f‖ := by simpa [hdeg] using hderiv
+    have hβle : MultiIndex.degree β.val ≤ 2 * m := mem_multiIndicesLe.1 β.property
+    have hderiv := hC hμpos β.val hβle f
+    by_cases hdeg : MultiIndex.degree β.val = 2 * m
+    · have hdiff_le : ‖(hb_diff β.val hβle).toLp (fun x ↦ b β.val x - a_const β.val x)‖ ≤ ε₀ := by
+        refine norm_toLp_top_le_of_ae_norm_le (hb_diff β.val hβle) hε₀.le ?_
+        have hosc : ∀ᵐ x ∂(volTop N), ‖b β.val x - c β.val‖ ≤ ε₀ := by
+          simpa only [volTop, TopSet, Opens.coe_top, Measure.restrict_univ] using hb_osc β.val hdeg
+        filter_upwards [hosc] with x hx; simpa [ha_eq β.val, hdeg] using hx
+      have hwd_le : ‖weakMultiDeriv β.val hβle (R₀ f)‖ ≤ C * ‖f‖ := by simpa [hdeg] using hderiv
       calc _ ≤ ε₀ * (C * ‖f‖) := mul_le_mul hdiff_le hwd_le (norm_nonneg _) hε₀.le
         _ ≤ _ := by rw [add_mul, mul_assoc]; exact le_add_of_nonneg_right (by positivity)
-    · have hdiff_eq : (hb_diff β.1 hβle).toLp (fun x ↦ b β.1 x - a_const β.1 x) =
-          (hb_bdd β.1 hβle).toLp (b β.1) := Lp.ext (by
-        filter_upwards [(hb_diff β.1 hβle).coeFn_toLp, (hb_bdd β.1 hβle).coeFn_toLp] with x h1 h2
-        rw [h1, h2]; simp [ha_eq β.1, hdeg])
-      have hpow_ge : μ ≤ μ ^ (2 * m - MultiIndex.degree β.1) :=
+    · have hdiff_eq : (hb_diff β.val hβle).toLp (fun x ↦ b β.val x - a_const β.val x) =
+          (hb_bdd β.val hβle).toLp (b β.val) := Lp.ext (by
+        filter_upwards [(hb_diff β.val hβle).coeFn_toLp,
+            (hb_bdd β.val hβle).coeFn_toLp] with x h1 h2
+        rw [h1, h2]; simp [ha_eq β.val, hdeg])
+      have hpow_ge : μ ≤ μ ^ (2 * m - MultiIndex.degree β.val) :=
         (pow_one μ).symm.trans_le (pow_le_pow_right₀ hμ1 (by omega))
-      have hwd_le : ‖weakMultiDeriv β.1 hβle (R₀ f)‖ ≤ (C / μ) * ‖f‖ := by
+      have hwd_le : ‖weakMultiDeriv β.val hβle (R₀ f)‖ ≤ (C / μ) * ‖f‖ := by
         rw [div_mul_eq_mul_div, le_div_iff₀ hμpos, mul_comm]
         exact (mul_le_mul_of_nonneg_right hpow_ge (norm_nonneg _)).trans hderiv
       rw [hdiff_eq]
-      calc _ ≤ ‖(hb_bdd β.1 hβle).toLp (b β.1)‖ * ((C / μ) * ‖f‖) :=
+      calc _ ≤ ‖(hb_bdd β.val hβle).toLp (b β.val)‖ * ((C / μ) * ‖f‖) :=
             mul_le_mul_of_nonneg_left hwd_le (norm_nonneg _)
         _ ≤ _ := by nlinarith [mul_nonneg hε₀.le hCpos.le, norm_nonneg f]
   refine (Finset.sum_le_sum fun β _ ↦ hterm_le β).trans ?_
@@ -323,7 +332,8 @@ theorem exists_surjective_wholeSpaceVarOp_add_smul {N m : ℕ} (hN : 1 ≤ N) (h
   have ha_const : ∀ β, MultiIndex.degree β ≤ 2 * m → MemLp (a_const β) ⊤ (volTop N) :=
     fun _ _ ↦ memLp_top_const _
   let M_low : ℝ :=
-    ∑ β ∈ (multiIndicesLe N (2 * m)).attach, ‖(hb_bdd β.1 (mem_multiIndicesLe.1 β.2)).toLp (b β.1)‖
+    ∑ β ∈ (multiIndicesLe N (2 * m)).attach, ‖(hb_bdd β.val
+        (mem_multiIndicesLe.1 β.property)).toLp (b β.val)‖
   have hM_low : 0 ≤ M_low := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   refine ⟨max 1 (4 * (M_low + 1) * C), le_max_left _ _, fun {μ} hμ ↦ ?_⟩
   have hμ1 : 1 ≤ μ := (le_max_left _ _).trans hμ
@@ -498,14 +508,15 @@ theorem ae_eq_zero_of_integral_wholeSpaceVarOp_eq_zero {N m : ℕ} (hN : 1 ≤ N
       simpa only [Opens.coe_top, Measure.restrict_univ] using
         ComplexWkp.toLp_ofComplexTestFunction_ae (2 * m) φ
     have hderiv : ∀ᵐ x ∂(volume : Measure (Euc N)), ∀ β : {β // β ∈ multiIndicesLe N (2 * m)},
-        (weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) uφ : _ → ℂ) x =
-          coordMultiDeriv β.1 (φ : _ → ℂ) x :=
+        (weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) uφ : _ → ℂ) x =
+          coordMultiDeriv β.val (φ : _ → ℂ) x :=
       ae_all_iff.2 fun β ↦ by
-        have hcompat := weakMultiDeriv_contDiff_compat β.1 (mem_multiIndicesLe.1 β.2) uφ
+        have hcompat := weakMultiDeriv_contDiff_compat β.val (mem_multiIndicesLe.1 β.property) uφ
           (f := (φ : _ → ℂ)) (φ.contDiff.contDiffOn.of_le (WithTop.coe_le_coe.2 le_top))
           (ComplexWkp.toLp_ofComplexTestFunction_ae (2 * m) φ)
-        have hcompat' : (weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) uφ : _ → ℂ) =ᵐ[volume]
-            coordMultiDeriv β.1 (φ : _ → ℂ) := by
+        have hcompat' : (weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) uφ : _ →
+            ℂ) =ᵐ[volume]
+            coordMultiDeriv β.val (φ : _ → ℂ) := by
           simpa only [vol, Opens.coe_top, Measure.restrict_univ] using hcompat
         exact hcompat'
     have hadd : (L uφ : _ → ℂ) =ᵐ[volume] (ellipticOpLpL ⊤ r' m b hb_bdd uφ : _ → ℂ) +
@@ -519,7 +530,7 @@ theorem ae_eq_zero_of_integral_wholeSpaceVarOp_eq_zero {N m : ℕ} (hN : 1 ≤ N
         Lp.coeFn_smul ((μ : ℂ) ^ (2 * m)) (ComplexWkp.toLp uφ)
     have hop : (ellipticOpLpL ⊤ r' m b hb_bdd uφ : _ → ℂ) =ᵐ[volume] fun x ↦
         (-1 : ℂ) ^ m * ∑ β ∈ (multiIndicesLe N (2 * m)).attach,
-          b β.1 x * (weakMultiDeriv β.1 (mem_multiIndicesLe.1 β.2) uφ : _ → ℂ) x := by
+          b β.val x * (weakMultiDeriv β.val (mem_multiIndicesLe.1 β.property) uφ : _ → ℂ) x := by
       simpa only [Opens.coe_top, Measure.restrict_univ] using
         coeFn_ellipticOpLpL_ae ⊤ r' m b hb_bdd uφ
     have hLu : (L uφ : _ → ℂ) =ᵐ[volume] fun x ↦

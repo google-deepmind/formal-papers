@@ -50,6 +50,11 @@ Mazouz–Laurenti–Lahijanian 2026):
   `ProbabilityTheory.Kernel.finiteHorizonSafetyProb_const_ge_of_barrier_sub`.
 * `ProbabilityTheory.exists_bool_finiteHorizonSafetyProb_eq_one_of_zero_barrier`,
   `ProbabilityTheory.exists_bool_not_finiteHorizonSafetyProb_ge_without_unsafe_bound`.
+
+## References
+
+* Rayan Mazouz, Luca Laurenti, Morteza Lahijanian, *Stochastic Barrier Certificates in the
+  Presence of Dynamic Obstacles*, arXiv:2604.20208 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

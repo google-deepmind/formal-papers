@@ -86,7 +86,7 @@ theorem sizedYoungDiagramEquivSimpleFDRepClassesℂ_def (n : ℕ) :
 @[grind =]
 theorem sizedYoungDiagramEquivSimpleFDRepClassesℂ_apply {n : ℕ} (μ : SizedYoungDiagram n) :
     sizedYoungDiagramEquivSimpleFDRepClassesℂ n μ =
-      TauCeti.SimpleFDRepClasses.mk (TauCeti.spechtModuleℂ (μ.1.toPartition μ.2)) := by
+      TauCeti.SimpleFDRepClasses.mk (TauCeti.spechtModuleℂ (μ.val.toPartition μ.property)) := by
   rw [sizedYoungDiagramEquivSimpleFDRepClassesℂ_def, Equiv.trans_apply,
     sizedYoungDiagramEquivPartition_apply, TauCeti.partitionEquivSimpleFDRepClassesℂ_apply,
     TauCeti.spechtModuleℂFDRepClass_def]
@@ -105,7 +105,7 @@ theorem sizedYoungDiagramEquivSimpleFDRepClassesℂ_symm_mk_spechtModuleℂ {n :
 diagram `μ` equals `TauCeti.standardCount μ.1`. -/
 @[simp, grind =]
 theorem finrank_sizedYoungDiagramEquivSimpleFDRepClassesℂ {n : ℕ} (μ : SizedYoungDiagram n) :
-    (sizedYoungDiagramEquivSimpleFDRepClassesℂ n μ).finrank = TauCeti.standardCount μ.1 := by
+    (sizedYoungDiagramEquivSimpleFDRepClassesℂ n μ).finrank = TauCeti.standardCount μ.val := by
   rw [sizedYoungDiagramEquivSimpleFDRepClassesℂ_apply, TauCeti.SimpleFDRepClasses.finrank_mk,
     TauCeti.finrank_spechtModuleℂ, TauCeti.finrank_spechtModule, ofPartition_toPartition]
 
@@ -113,14 +113,14 @@ theorem finrank_sizedYoungDiagramEquivSimpleFDRepClassesℂ {n : ℕ} (μ : Size
 theorem finrank_eq_standardCount_symm {n : ℕ}
     (χ : TauCeti.SimpleFDRepClasses ℂ (Equiv.Perm (Fin n))) :
     χ.finrank =
-      TauCeti.standardCount ((sizedYoungDiagramEquivSimpleFDRepClassesℂ n).symm χ).1 := by
+      TauCeti.standardCount ((sizedYoungDiagramEquivSimpleFDRepClassesℂ n).symm χ).val := by
   simpa only [Equiv.apply_symm_apply] using
     finrank_sizedYoungDiagramEquivSimpleFDRepClassesℂ
       ((sizedYoungDiagramEquivSimpleFDRepClassesℂ n).symm χ)
 
 /-- **Sum-of-squares identity on sized Young diagrams**: $\sum_{|\mu| = n} (f^\mu)^2 = n!$. -/
 theorem sum_sq_standardCount_sized (n : ℕ) :
-    ∑ μ : SizedYoungDiagram n, TauCeti.standardCount μ.1 ^ 2 = n ! := by
+    ∑ μ : SizedYoungDiagram n, TauCeti.standardCount μ.val ^ 2 = n ! := by
   rw [← TauCeti.sum_sq_standardCount n]
   exact Fintype.sum_equiv (sizedYoungDiagramEquivPartition n) _ _ fun μ ↦ by
     rw [sizedYoungDiagramEquivPartition_apply, ofPartition_toPartition]
@@ -188,13 +188,13 @@ theorem plancherelWeight_eq_factorial_div_prod_hookLength_sq (μ : YoungDiagram)
 
 /-- **Plancherel weights sum to `1`** over all Young diagrams of fixed size `n`. -/
 theorem sum_plancherelWeight_sized (n : ℕ) :
-    ∑ μ : SizedYoungDiagram n, plancherelWeight μ.1 = 1 := by
+    ∑ μ : SizedYoungDiagram n, plancherelWeight μ.val = 1 := by
   have hterm : ∀ μ : SizedYoungDiagram n,
-      plancherelWeight μ.1 = (TauCeti.standardCount μ.1 : ℝ) ^ 2 / (n ! : ℝ) := fun μ ↦ by
-    rw [plancherelWeight_def, μ.2]
+      plancherelWeight μ.val = (TauCeti.standardCount μ.val : ℝ) ^ 2 / (n ! : ℝ) := fun μ ↦ by
+    rw [plancherelWeight_def, μ.property]
   simp_rw [hterm, ← Finset.sum_div]
   have hsum :
-      (∑ μ : SizedYoungDiagram n, (TauCeti.standardCount μ.1 : ℝ) ^ 2) = (n ! : ℝ) := by
+      (∑ μ : SizedYoungDiagram n, (TauCeti.standardCount μ.val : ℝ) ^ 2) = (n ! : ℝ) := by
     exact_mod_cast sum_sq_standardCount_sized n
   rw [hsum, div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n))]
 
@@ -214,9 +214,9 @@ diagram-theoretic Plancherel weights agree. -/
 @[simp, grind =]
 theorem plancherelWeightSimpleFDRepℂ_sizedYoungDiagramEquiv {n : ℕ} (μ : SizedYoungDiagram n) :
     plancherelWeightSimpleFDRepℂ (sizedYoungDiagramEquivSimpleFDRepClassesℂ n μ) =
-      plancherelWeight μ.1 := by
+      plancherelWeight μ.val := by
   rw [plancherelWeightSimpleFDRepℂ_def, finrank_sizedYoungDiagramEquivSimpleFDRepClassesℂ,
-    plancherelWeight_def, μ.2]
+    plancherelWeight_def, μ.property]
 
 /-- The Plancherel weights on `SimpleFDRepClasses ℂ (Equiv.Perm (Fin n))` sum to `1`. -/
 theorem sum_plancherelWeightSimpleFDRepℂ (n : ℕ)
@@ -250,24 +250,24 @@ open scoped YoungDiagram.Plancherel
 `ENNReal.ofReal (plancherelWeight μ.1)` to each `μ : SizedYoungDiagram n`. -/
 noncomputable def plancherelMeasure (n : ℕ) : Measure (SizedYoungDiagram n) :=
   Measure.sum fun μ : SizedYoungDiagram n ↦
-    ENNReal.ofReal (plancherelWeight μ.1) • Measure.dirac μ
+    ENNReal.ofReal (plancherelWeight μ.val) • Measure.dirac μ
 
 /-- Defining equation for `YoungDiagram.plancherelMeasure`. -/
 theorem plancherelMeasure_def (n : ℕ) :
     plancherelMeasure n = Measure.sum fun μ : SizedYoungDiagram n ↦
-      ENNReal.ofReal (plancherelWeight μ.1) • Measure.dirac μ := (rfl)
+      ENNReal.ofReal (plancherelWeight μ.val) • Measure.dirac μ := (rfl)
 
 /-- `YoungDiagram.plancherelMeasure n` is a probability measure on `SizedYoungDiagram n`. -/
 instance instIsProbabilityMeasurePlancherelMeasure (n : ℕ) :
     IsProbabilityMeasure (plancherelMeasure n) :=
-  HasSum.isProbabilityMeasure_sum_dirac (fun μ ↦ plancherelWeight_nonneg μ.1)
+  HasSum.isProbabilityMeasure_sum_dirac (fun μ ↦ plancherelWeight_nonneg μ.val)
     (sum_plancherelWeight_sized n ▸ hasSum_fintype fun μ : SizedYoungDiagram n ↦
-      plancherelWeight μ.1)
+      plancherelWeight μ.val)
 
 /-- The Plancherel measure of a singleton `{μ}` is `ENNReal.ofReal (plancherelWeight μ.1)`. -/
 @[simp, grind =]
 theorem plancherelMeasure_singleton {n : ℕ} (μ : SizedYoungDiagram n) :
-    plancherelMeasure n {μ} = ENNReal.ofReal (plancherelWeight μ.1) := by
+    plancherelMeasure n {μ} = ENNReal.ofReal (plancherelWeight μ.val) := by
   rw [plancherelMeasure_def, Measure.sum_apply _ (measurableSet_singleton μ), tsum_fintype,
     Finset.sum_eq_single μ]
   · simp [Measure.dirac_apply' _ (measurableSet_singleton μ)]
@@ -277,9 +277,9 @@ theorem plancherelMeasure_singleton {n : ℕ} (μ : SizedYoungDiagram n) :
 /-- The real-valued Plancherel measure of `{μ}` is `plancherelWeight μ.1`. -/
 @[simp, grind =]
 theorem plancherelMeasure_real_singleton {n : ℕ} (μ : SizedYoungDiagram n) :
-    (plancherelMeasure n).real {μ} = plancherelWeight μ.1 := by
+    (plancherelMeasure n).real {μ} = plancherelWeight μ.val := by
   rw [measureReal_def, plancherelMeasure_singleton,
-    ENNReal.toReal_ofReal (plancherelWeight_nonneg μ.1)]
+    ENNReal.toReal_ofReal (plancherelWeight_nonneg μ.val)]
 
 /-- Every real-valued function on `SizedYoungDiagram n` is integrable against
 `plancherelMeasure n`. -/
@@ -291,10 +291,10 @@ theorem integrable_plancherelMeasure {n : ℕ} (f : SizedYoungDiagram n → ℝ)
 $\int f\,\mathrm{d}\mu_{\mathrm{Pl}}^{(n)} = \sum_{|\mu| = n} \mu_{\mathrm{Pl}}(\mu)\,f(\mu)$. -/
 theorem integral_plancherelMeasure {n : ℕ} (f : SizedYoungDiagram n → ℝ) :
     ∫ μ, f μ ∂plancherelMeasure n =
-      ∑ μ : SizedYoungDiagram n, plancherelWeight μ.1 * f μ := by
+      ∑ μ : SizedYoungDiagram n, plancherelWeight μ.val * f μ := by
   rw [plancherelMeasure_def, integral_sum_dirac (fun _ ↦ ENNReal.ofReal_ne_top), tsum_fintype]
   exact Finset.sum_congr rfl fun μ _ ↦ by
-    rw [ENNReal.toReal_ofReal (plancherelWeight_nonneg μ.1), smul_eq_mul]
+    rw [ENNReal.toReal_ofReal (plancherelWeight_nonneg μ.val), smul_eq_mul]
 
 /-! ### Robinson–Schensted Pushforward Theorem -/
 
@@ -309,11 +309,11 @@ theorem rskShape_def (n : ℕ) (σ : Equiv.Perm (Fin n)) :
 
 @[simp, grind =]
 theorem rskShape_val (n : ℕ) (σ : Equiv.Perm (Fin n)) :
-    (rskShape n σ).1 = ofPartition (TauCeti.rsk n σ).1 := (rfl)
+    (rskShape n σ).val = ofPartition (TauCeti.rsk n σ).1 := (rfl)
 
 /-- The shape-and-insertion-tableau pair `(rskShape n σ, P(σ))` produced by `TauCeti.rsk n`. -/
 noncomputable def rskLeftPair (n : ℕ) (σ : Equiv.Perm (Fin n)) :
-    Σ μ : SizedYoungDiagram n, TauCeti.StandardYoungTableau μ.1 :=
+    Σ μ : SizedYoungDiagram n, TauCeti.StandardYoungTableau μ.val :=
   ⟨rskShape n σ, (TauCeti.rsk n σ).2.1⟩
 
 /-- Defining equation for `YoungDiagram.rskLeftPair`. -/
@@ -324,16 +324,17 @@ private theorem rskShape_eq_iff (n : ℕ) (σ : Equiv.Perm (Fin n)) (μ : SizedY
     rskShape n σ = μ ↔ (TauCeti.rsk n σ).1 = sizedYoungDiagramEquivPartition n μ := by
   refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext ?_⟩
   · rw [sizedYoungDiagramEquivPartition_apply]
-    exact ofPartition_injective ((congrArg Subtype.val h).trans (ofPartition_toPartition μ.2).symm)
+    exact ofPartition_injective ((congrArg Subtype.val h).trans
+        (ofPartition_toPartition μ.property).symm)
   · rw [rskShape_val, h, sizedYoungDiagramEquivPartition_apply, ofPartition_toPartition]
 
 /-- The number of permutations in `Sₙ` with RSK shape `μ` equals `(f^μ)^2`. -/
 theorem card_filter_rskShape_eq (n : ℕ) (μ : SizedYoungDiagram n) :
     Nat.card { σ : Equiv.Perm (Fin n) // rskShape n σ = μ } =
-      TauCeti.standardCount μ.1 ^ 2 := by
+      TauCeti.standardCount μ.val ^ 2 := by
   let p : n.Partition := sizedYoungDiagramEquivPartition n μ
-  have hp : ofPartition p = μ.1 := by
-    rw [show p = μ.1.toPartition μ.2 from sizedYoungDiagramEquivPartition_apply μ,
+  have hp : ofPartition p = μ.val := by
+    rw [show p = μ.val.toPartition μ.property from sizedYoungDiagramEquivPartition_apply μ,
       ofPartition_toPartition]
   let e1 := Equiv.subtypeEquiv (TauCeti.rsk n) (p := fun σ ↦ rskShape n σ = μ)
     (q := fun x ↦ x.1 = p) fun σ ↦ rskShape_eq_iff n σ μ
@@ -341,7 +342,7 @@ theorem card_filter_rskShape_eq (n : ℕ) (μ : SizedYoungDiagram n) :
       TauCeti.StandardYoungTableau (ofPartition q) // x.1 = p } ≃
       TauCeti.StandardYoungTableau (ofPartition p) ×
         TauCeti.StandardYoungTableau (ofPartition p) :=
-    { toFun := fun x ↦ x.2 ▸ x.1.2
+    { toFun := fun x ↦ x.property ▸ x.val.2
       invFun := fun pq ↦ ⟨⟨p, pq⟩, rfl⟩
       left_inv := fun ⟨⟨_, _⟩, hq⟩ ↦ by dsimp only at hq; subst hq; rfl
       right_inv := fun _ ↦ rfl }
@@ -353,8 +354,9 @@ exact Plancherel distribution $\mu_{\mathrm{Pl}}(\mu) = (f^\mu)^2 / n!$. -/
 theorem rskShape_uniform_prob_eq_plancherelWeight (n : ℕ) (μ : SizedYoungDiagram n) :
     (Nat.card { σ : Equiv.Perm (Fin n) // rskShape n σ = μ } : ℝ) /
         (Fintype.card (Equiv.Perm (Fin n)) : ℝ) =
-      plancherelWeight μ.1 := by
-  rw [card_filter_rskShape_eq, Fintype.card_perm, Fintype.card_fin, plancherelWeight_def, μ.2]
+      plancherelWeight μ.val := by
+  rw [card_filter_rskShape_eq, Fintype.card_perm, Fintype.card_fin, plancherelWeight_def,
+      μ.property]
   push_cast; rfl
 
 private theorem card_rskLeftPair_ofPartition (n : ℕ) (p : n.Partition)
@@ -365,18 +367,18 @@ private theorem card_rskLeftPair_ofPartition (n : ℕ) (p : n.Partition)
   let μ : SizedYoungDiagram n := ⟨ofPartition p, card_ofPartition p⟩
   let e1 := Equiv.subtypeEquiv (TauCeti.rsk n) (p := fun σ ↦ rskLeftPair n σ = ⟨μ, P⟩)
     (q := fun x ↦ (⟨⟨ofPartition x.1, card_ofPartition x.1⟩, x.2.1⟩ :
-      Σ ν : SizedYoungDiagram n, TauCeti.StandardYoungTableau ν.1) = ⟨μ, P⟩)
+      Σ ν : SizedYoungDiagram n, TauCeti.StandardYoungTableau ν.val) = ⟨μ, P⟩)
     fun _ ↦ Iff.rfl
   let e2 : { x : Σ q : n.Partition, TauCeti.StandardYoungTableau (ofPartition q) ×
       TauCeti.StandardYoungTableau (ofPartition q) //
       (⟨⟨ofPartition x.1, card_ofPartition x.1⟩, x.2.1⟩ :
-        Σ ν : SizedYoungDiagram n, TauCeti.StandardYoungTableau ν.1) = ⟨μ, P⟩ } ≃
+        Σ ν : SizedYoungDiagram n, TauCeti.StandardYoungTableau ν.val) = ⟨μ, P⟩ } ≃
       TauCeti.StandardYoungTableau (ofPartition p) :=
     { toFun := fun ⟨⟨_, _, Q₀⟩, h⟩ ↦
-        (ofPartition_injective (congrArg (fun z ↦ z.1.1) h)) ▸ Q₀
+        (ofPartition_injective (congrArg (fun z ↦ z.1.val) h)) ▸ Q₀
       invFun := fun Q ↦ ⟨⟨p, P, Q⟩, rfl⟩
       left_inv := fun ⟨⟨_, _, _⟩, h⟩ ↦ by
-        have hq := ofPartition_injective (congrArg (fun z ↦ z.1.1) h)
+        have hq := ofPartition_injective (congrArg (fun z ↦ z.1.val) h)
         subst hq; cases eq_of_heq (Sigma.mk.inj h).2; rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr (e1.trans e2), Nat.card_eq_fintype_card, TauCeti.standardCount_def]
@@ -384,9 +386,9 @@ private theorem card_rskLeftPair_ofPartition (n : ℕ) (p : n.Partition)
 /-- For any fixed shape `μ` and standard Young tableau `P` of shape `μ.1`, the number of
 permutations in `Sₙ` with RSK insertion tableau `P` is `TauCeti.standardCount μ.1`. -/
 theorem card_rskLeftPair_eq (n : ℕ) (μ : SizedYoungDiagram n)
-    (P : TauCeti.StandardYoungTableau μ.1) :
+    (P : TauCeti.StandardYoungTableau μ.val) :
     Nat.card { σ : Equiv.Perm (Fin n) // rskLeftPair n σ = ⟨μ, P⟩ } =
-      TauCeti.standardCount μ.1 := by
+      TauCeti.standardCount μ.val := by
   rcases μ with ⟨d, hd⟩
   obtain ⟨p, hp⟩ : ∃ p : n.Partition,
       (⟨ofPartition p, card_ofPartition p⟩ : SizedYoungDiagram n) = ⟨d, hd⟩ :=
@@ -397,17 +399,17 @@ theorem card_rskLeftPair_eq (n : ℕ) (μ : SizedYoungDiagram n)
 `μ` arises as the RSK insertion tableau of a uniformly random permutation in `Sₙ` with mass
 $f^\mu / n!$. -/
 theorem rskLeftTableau_uniform_prob_eq (n : ℕ) (μ : SizedYoungDiagram n)
-    (P : TauCeti.StandardYoungTableau μ.1) :
+    (P : TauCeti.StandardYoungTableau μ.val) :
     (Nat.card { σ : Equiv.Perm (Fin n) // rskLeftPair n σ = ⟨μ, P⟩ } : ℝ) /
         (Fintype.card (Equiv.Perm (Fin n)) : ℝ) =
-      (TauCeti.standardCount μ.1 : ℝ) / (n ! : ℝ) := by
+      (TauCeti.standardCount μ.val : ℝ) / (n ! : ℝ) := by
   rw [card_rskLeftPair_eq, Fintype.card_perm, Fintype.card_fin]
 
 /-- **RSK expectation identity**: averaging any shape observable `f` uniformly over `Sₙ` gives
 its Plancherel expectation $\sum_{|\mu| = n} \mu_{\mathrm{Pl}}(\mu)\,f(\mu)$. -/
 theorem rsk_expectation_eq_plancherel (n : ℕ) (f : SizedYoungDiagram n → ℝ) :
     (∑ σ : Equiv.Perm (Fin n), f (rskShape n σ)) / (Fintype.card (Equiv.Perm (Fin n)) : ℝ) =
-      ∑ μ : SizedYoungDiagram n, plancherelWeight μ.1 * f μ := by
+      ∑ μ : SizedYoungDiagram n, plancherelWeight μ.val * f μ := by
   classical
   rw [← Finset.sum_fiberwise_of_maps_to (g := rskShape n) (t := Finset.univ)
     (fun _ _ ↦ Finset.mem_univ _), Finset.sum_div]
@@ -430,7 +432,7 @@ theorem mul_standardCount_eq_sum_addables (μ : YoungDiagram) :
   rw [TauCeti.finrank_spechtModule] at h
   have h_sum : ∑ c ∈ (ofPartition (TauCeti.shapePartition μ)).addables.attach,
         Module.finrank ℚ (TauCeti.spechtModule (R := ℚ)
-          (mem_addables.mp c.2).addCellPartition) =
+          (mem_addables.mp c.property).addCellPartition) =
       ∑ c ∈ (ofPartition (TauCeti.shapePartition μ)).addables,
         TauCeti.standardCount ((ofPartition (TauCeti.shapePartition μ)).addCell c) := by
     rw [← Finset.sum_attach (ofPartition (TauCeti.shapePartition μ)).addables]
@@ -442,8 +444,8 @@ theorem mul_standardCount_eq_sum_addables (μ : YoungDiagram) :
 /-- **Corner degree recurrence on sized Young diagrams**: for `ν` of size `n + 1`,
 $f^\nu = \sum_{|\mu| = n,\, \mu \subseteq \nu} f^\mu$. -/
 theorem standardCount_eq_sum_sized_le {n : ℕ} (ν : SizedYoungDiagram (n + 1)) :
-    TauCeti.standardCount ν.1 =
-      ∑ μ : SizedYoungDiagram n, if μ.1 ≤ ν.1 then TauCeti.standardCount μ.1 else 0 := by
+    TauCeti.standardCount ν.val =
+      ∑ μ : SizedYoungDiagram n, if μ.val ≤ ν.val then TauCeti.standardCount μ.val else 0 := by
   have h := TauCeti.finrank_spechtModule_eq_sum_le (sizedYoungDiagramEquivPartition (n + 1) ν)
   rw [TauCeti.finrank_spechtModule, sizedYoungDiagramEquivPartition_apply,
     ofPartition_toPartition, Finset.sum_filter] at h
@@ -506,32 +508,32 @@ theorem sum_addables_plancherelTransition_eq_one (μ : YoungDiagram) :
 /-- **Stochasticity over sized Young diagrams**: for any `μ : SizedYoungDiagram n`, the transition
 weights to `SizedYoungDiagram (n + 1)` sum to `1`. -/
 theorem sum_sized_plancherelTransition_eq_one {n : ℕ} (μ : SizedYoungDiagram n) :
-    ∑ ν : SizedYoungDiagram (n + 1), plancherelTransition μ.1 ν.1 = 1 := by
-  have hsum : ∑ ν : SizedYoungDiagram (n + 1), plancherelTransition μ.1 ν.1 =
+    ∑ ν : SizedYoungDiagram (n + 1), plancherelTransition μ.val ν.val = 1 := by
+  have hsum : ∑ ν : SizedYoungDiagram (n + 1), plancherelTransition μ.val ν.val =
       ∑ ν : SizedYoungDiagram (n + 1),
-        if μ.1 ≤ ν.1 then plancherelTransition μ.1 ν.1 else 0 :=
+        if μ.val ≤ ν.val then plancherelTransition μ.val ν.val else 0 :=
     Finset.sum_congr rfl fun ν _ ↦ by
-      by_cases hle : μ.1 ≤ ν.1
+      by_cases hle : μ.val ≤ ν.val
       · rw [ite_eq_left hle]
       · rw [ite_eq_right hle, plancherelTransition_eq_zero_of_not_cover (fun h ↦ hle h.1)]
-  rw [hsum, sum_card_succ_ite_le_eq_sum_addables μ (plancherelTransition μ.1),
+  rw [hsum, sum_card_succ_ite_le_eq_sum_addables μ (plancherelTransition μ.val),
     sum_addables_plancherelTransition_eq_one]
 
 /-- **Forward equation for the Plancherel measure**: pushing `plancherelWeight` forward by one step
 of `plancherelTransition` produces `plancherelWeight` at level `n + 1`. -/
 theorem sum_plancherelWeight_mul_plancherelTransition {n : ℕ} (ν : SizedYoungDiagram (n + 1)) :
-    ∑ μ : SizedYoungDiagram n, plancherelWeight μ.1 * plancherelTransition μ.1 ν.1 =
-      plancherelWeight ν.1 := by
+    ∑ μ : SizedYoungDiagram n, plancherelWeight μ.val * plancherelTransition μ.val ν.val =
+      plancherelWeight ν.val := by
   have hterm : ∀ μ : SizedYoungDiagram n,
-      plancherelWeight μ.1 * plancherelTransition μ.1 ν.1 =
-        (if μ.1 ≤ ν.1 then (TauCeti.standardCount μ.1 : ℝ) else 0) *
-          ((TauCeti.standardCount ν.1 : ℝ) / ((n + 1)! : ℝ)) := fun μ ↦ by
-    by_cases hle : μ.1 ≤ ν.1
-    · have hcard : ν.1.card = μ.1.card + 1 := by rw [μ.2, ν.2]
+      plancherelWeight μ.val * plancherelTransition μ.val ν.val =
+        (if μ.val ≤ ν.val then (TauCeti.standardCount μ.val : ℝ) else 0) *
+          ((TauCeti.standardCount ν.val : ℝ) / ((n + 1)! : ℝ)) := fun μ ↦ by
+    by_cases hle : μ.val ≤ ν.val
+    · have hcard : ν.val.card = μ.val.card + 1 := by rw [μ.property, ν.property]
       rw [ite_eq_left hle, plancherelWeight_def, plancherelTransition_def,
-        ite_eq_left ⟨hle, hcard⟩, μ.2, Nat.factorial_succ]
-      have hfμ : (TauCeti.standardCount μ.1 : ℝ) ≠ 0 :=
-        Nat.cast_ne_zero.mpr (TauCeti.standardCount_ne_zero μ.1)
+        ite_eq_left ⟨hle, hcard⟩, μ.property, Nat.factorial_succ]
+      have hfμ : (TauCeti.standardCount μ.val : ℝ) ≠ 0 :=
+        Nat.cast_ne_zero.mpr (TauCeti.standardCount_ne_zero μ.val)
       have hfac : (n ! : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
       have hn1 : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
       push_cast; field_simp
@@ -539,15 +541,15 @@ theorem sum_plancherelWeight_mul_plancherelTransition {n : ℕ} (ν : SizedYoung
         plancherelTransition_eq_zero_of_not_cover (fun h ↦ hle h.1), mul_zero]
   simp_rw [hterm, ← Finset.sum_mul]
   have hsum : (∑ μ : SizedYoungDiagram n,
-        if μ.1 ≤ ν.1 then (TauCeti.standardCount μ.1 : ℝ) else 0) =
-      (TauCeti.standardCount ν.1 : ℝ) := by
+        if μ.val ≤ ν.val then (TauCeti.standardCount μ.val : ℝ) else 0) =
+      (TauCeti.standardCount ν.val : ℝ) := by
     have hcast : ((∑ μ : SizedYoungDiagram n,
-        if μ.1 ≤ ν.1 then TauCeti.standardCount μ.1 else 0 : ℕ) : ℝ) =
-        (TauCeti.standardCount ν.1 : ℝ) := by
+        if μ.val ≤ ν.val then TauCeti.standardCount μ.val else 0 : ℕ) : ℝ) =
+        (TauCeti.standardCount ν.val : ℝ) := by
       exact_mod_cast (standardCount_eq_sum_sized_le ν).symm
     rw [Nat.cast_sum] at hcast
     simpa only [apply_ite (Nat.cast : ℕ → ℝ), Nat.cast_zero] using hcast
-  rw [hsum, plancherelWeight_def, ν.2]; ring
+  rw [hsum, plancherelWeight_def, ν.property]; ring
 
 /-- The Plancherel transition probability of a saturated chain `γ : LatticeChain μ`, as the
 product of one-step Plancherel transition probabilities along `γ`. -/
@@ -613,19 +615,19 @@ theorem sum_plancherelChainProb_eq_plancherelWeight (μ : YoungDiagram) :
 to `μ.addCell c` with mass `plancherelTransition μ (μ.addCell c)` for `c ∈ μ.addables`. -/
 noncomputable def plancherelKernel : Kernel YoungDiagram YoungDiagram where
   toFun μ := Measure.sum fun c : μ.addables ↦
-    ENNReal.ofReal (plancherelTransition μ (μ.addCell c.1)) • Measure.dirac (μ.addCell c.1)
+    ENNReal.ofReal (plancherelTransition μ (μ.addCell c.val)) • Measure.dirac (μ.addCell c.val)
   measurable' := Measurable.of_discrete
 
 /-- Evaluation formula for `YoungDiagram.plancherelKernel`. -/
 theorem plancherelKernel_apply (μ : YoungDiagram) :
     plancherelKernel μ = Measure.sum fun c : μ.addables ↦
-      ENNReal.ofReal (plancherelTransition μ (μ.addCell c.1)) •
-        Measure.dirac (μ.addCell c.1) := (rfl)
+      ENNReal.ofReal (plancherelTransition μ (μ.addCell c.val)) •
+        Measure.dirac (μ.addCell c.val) := (rfl)
 
 /-- `YoungDiagram.plancherelKernel` is a Markov kernel. -/
 instance instIsMarkovKernelPlancherelKernel : IsMarkovKernel plancherelKernel :=
   ⟨fun μ ↦ HasSum.isProbabilityMeasure_sum_dirac
-    (fun c ↦ plancherelTransition_nonneg μ (μ.addCell c.1))
+    (fun c ↦ plancherelTransition_nonneg μ (μ.addCell c.val))
     (by
       have hsum := sum_addables_plancherelTransition_eq_one μ
       rw [← Finset.sum_coe_sort μ.addables] at hsum
@@ -645,14 +647,14 @@ theorem plancherelKernel_apply_singleton (μ ν : YoungDiagram) :
         Measure.dirac_apply' _ (measurableSet_singleton ν),
         ← hν_eq, Set.indicator_of_mem (Set.mem_singleton _), Pi.one_apply, mul_one]
     · intro c _ hne
-      have hdiff : μ.addCell c.1 ≠ ν := fun heq ↦
-        hne (Subtype.ext (hc₀_uniq c.1 ⟨c.2, heq.symm⟩))
+      have hdiff : μ.addCell c.val ≠ ν := fun heq ↦
+        hne (Subtype.ext (hc₀_uniq c.val ⟨c.property, heq.symm⟩))
       simp [Measure.dirac_apply' _ (measurableSet_singleton ν), hdiff]
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   · rw [plancherelTransition_eq_zero_of_not_cover hcov, ENNReal.ofReal_zero]
     refine Finset.sum_eq_zero fun c _ ↦ ?_
-    have hdiff : μ.addCell c.1 ≠ ν := fun heq ↦
-      hcov ⟨heq ▸ le_addCell μ c.1, heq ▸ (mem_addables.mp c.2).card_addCell⟩
+    have hdiff : μ.addCell c.val ≠ ν := fun heq ↦
+      hcov ⟨heq ▸ le_addCell μ c.val, heq ▸ (mem_addables.mp c.property).card_addCell⟩
     simp [Measure.dirac_apply' _ (measurableSet_singleton ν), hdiff]
 
 /-- The **Plancherel growth path law** on `ℕ → YoungDiagram`: the Ionescu–Tulcea law with
@@ -693,8 +695,8 @@ theorem plancherelPathLaw_ae_step (n : ℕ) :
   rw [plancherelKernel_apply, Measure.sum_apply _ (hE.compl.preimage measurable_prodMk_left),
     tsum_fintype]
   exact Finset.sum_eq_zero fun c _ ↦ by
-    have hmem : (μ, μ.addCell c.1) ∈ E :=
-      ⟨le_addCell μ c.1, (mem_addables.mp c.2).card_addCell⟩
+    have hmem : (μ, μ.addCell c.val) ∈ E :=
+      ⟨le_addCell μ c.val, (mem_addables.mp c.property).card_addCell⟩
     simp [hmem]
 
 /-- **Almost-sure infinite Young tableau concentration**: under `plancherelPathLaw`, trajectories
@@ -718,7 +720,7 @@ theorem plancherelPathLaw_ae_card_eq (n : ℕ) :
 `(ω 0, …, ω |μ|)` of a Plancherel trajectory equals `γ : LatticeChain μ` is
 `ENNReal.ofReal (plancherelChainProb γ)`. -/
 theorem plancherelPathLaw_map_prefix_apply_singleton {μ : YoungDiagram} (γ : LatticeChain μ) :
-    (plancherelPathLaw.map fun ω (i : Fin (μ.card + 1)) ↦ ω i.1) {⇑γ} =
+    (plancherelPathLaw.map fun ω (i : Fin (μ.card + 1)) ↦ ω i.val) {⇑γ} =
       ENNReal.ofReal (plancherelChainProb γ) := by
   rw [plancherelPathLaw_def, TauCeti.Probability.markovChainLaw_map_prefix_apply_singleton,
     γ.apply_zero, Measure.dirac_apply_of_mem (Set.mem_singleton _), one_mul]
@@ -771,22 +773,23 @@ theorem plancherelPathLaw_eval_singleton (n : ℕ) (μ : YoungDiagram) :
           if ξ.card = n then ENNReal.ofReal (plancherelWeight ξ * plancherelTransition ξ μ)
           else 0) =
         ∑ ξ : SizedYoungDiagram n,
-          ENNReal.ofReal (plancherelWeight ξ.1 * plancherelTransition ξ.1 μ) := by
+          ENNReal.ofReal (plancherelWeight ξ.val * plancherelTransition ξ.val μ) := by
       let S : Finset YoungDiagram :=
         (Finset.univ : Finset (SizedYoungDiagram n)).map ⟨Subtype.val, Subtype.val_injective⟩
       rw [tsum_eq_sum (s := S) (fun ξ hξ ↦ ite_eq_right fun hcard ↦ hξ
         (Finset.mem_map.mpr ⟨⟨ξ, hcard⟩, Finset.mem_univ _, rfl⟩)), Finset.sum_map]
-      exact Finset.sum_congr rfl fun ξ _ ↦ ite_eq_left ξ.2
+      exact Finset.sum_congr rfl fun ξ _ ↦ ite_eq_left ξ.property
     rw [htsum, ← ENNReal.ofReal_sum_of_nonneg (fun ξ _ ↦
-      mul_nonneg (plancherelWeight_nonneg ξ.1) (plancherelTransition_nonneg ξ.1 μ))]
+      mul_nonneg (plancherelWeight_nonneg ξ.val) (plancherelTransition_nonneg ξ.val μ))]
     by_cases hμ : μ.card = n + 1
     · rw [ite_eq_left hμ]
       exact congrArg ENNReal.ofReal (sum_plancherelWeight_mul_plancherelTransition ⟨μ, hμ⟩)
     · rw [ite_eq_right hμ]
       have hzero :
-          ∑ ξ : SizedYoungDiagram n, plancherelWeight ξ.1 * plancherelTransition ξ.1 μ = 0 :=
+          ∑ ξ : SizedYoungDiagram n, plancherelWeight ξ.val * plancherelTransition ξ.val μ = 0 :=
         Finset.sum_eq_zero fun ξ _ ↦ by
-          rw [plancherelTransition_eq_zero_of_not_cover (fun h ↦ hμ (h.2.trans (by rw [ξ.2]))),
+          rw [plancherelTransition_eq_zero_of_not_cover (fun h ↦ hμ (h.2.trans
+              (by rw [ξ.property]))),
             mul_zero]
       rw [hzero, ENNReal.ofReal_zero]
 
@@ -796,7 +799,7 @@ theorem plancherelPathLaw_map_eval_eq (n : ℕ) :
     plancherelPathLaw.map (fun ω ↦ ω n) = (plancherelMeasure n).map Subtype.val := by
   refine Measure.ext_of_singleton fun μ ↦ ?_
   rw [Measure.map_apply (measurable_pi_apply n) (measurableSet_singleton μ),
-    Measure.map_apply measurable_subtype_coe (measurableSet_singleton μ)]
+    Measure.map_apply measurable_subtypeVal (measurableSet_singleton μ)]
   change plancherelPathLaw { ω | ω n = μ } = plancherelMeasure n (Subtype.val ⁻¹' {μ})
   rw [plancherelPathLaw_eval_singleton]
   by_cases hcard : μ.card = n
@@ -807,7 +810,7 @@ theorem plancherelPathLaw_map_eval_eq (n : ℕ) :
   · rw [ite_eq_right hcard,
       show (Subtype.val ⁻¹' ({μ} : Set YoungDiagram) : Set (SizedYoungDiagram n)) = ∅ by
         ext ξ; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false,
-          iff_false]; exact fun h ↦ hcard (h ▸ ξ.2),
+          iff_false]; exact fun h ↦ hcard (h ▸ ξ.property),
       measure_empty]
 
 /-- Every coordinate observable `ω ↦ g (ω n)` is integrable under `plancherelPathLaw`. -/
@@ -815,7 +818,7 @@ theorem integrable_plancherelPathLaw_eval (n : ℕ) (g : YoungDiagram → ℝ) :
     Integrable (fun ω ↦ g (ω n)) plancherelPathLaw := by
   have h2 : Integrable g ((plancherelMeasure n).map Subtype.val) :=
     (integrable_map_measure Measurable.of_discrete.aestronglyMeasurable
-      measurable_subtype_coe.aemeasurable).mpr (integrable_plancherelMeasure (fun μ ↦ g μ.1))
+      measurable_subtypeVal.aemeasurable).mpr (integrable_plancherelMeasure (fun μ ↦ g μ.val))
   rw [← plancherelPathLaw_map_eval_eq n] at h2
   exact (integrable_map_measure Measurable.of_discrete.aestronglyMeasurable
     (measurable_pi_apply n).aemeasurable).mp h2
@@ -825,11 +828,11 @@ $\int g(\omega_n)\,\mathrm{d}\mathbb{P}_{\mathrm{Pl}} =
 \sum_{|\mu| = n} \mu_{\mathrm{Pl}}(\mu)\,g(\mu)$. -/
 theorem integral_plancherelPathLaw_eval (n : ℕ) (g : YoungDiagram → ℝ) :
     ∫ ω, g (ω n) ∂plancherelPathLaw =
-      ∑ μ : SizedYoungDiagram n, plancherelWeight μ.1 * g μ.1 := by
+      ∑ μ : SizedYoungDiagram n, plancherelWeight μ.val * g μ.val := by
   rw [← integral_map (measurable_pi_apply n).aemeasurable
       Measurable.of_discrete.aestronglyMeasurable,
     plancherelPathLaw_map_eval_eq n,
-    integral_map measurable_subtype_coe.aemeasurable Measurable.of_discrete.aestronglyMeasurable,
+    integral_map measurable_subtypeVal.aemeasurable Measurable.of_discrete.aestronglyMeasurable,
     integral_plancherelMeasure]
 
 /-- **$L^2$ vs. almost-everywhere limit identification on `plancherelPathLaw`**: if $g(\omega_n)$
@@ -838,7 +841,7 @@ $C$ tend to $0$, then $C = c$. -/
 theorem eq_of_tendsto_ae_plancherelPathLaw_of_tendsto_secondMoment {g : YoungDiagram → ℝ}
     {c C : ℝ} (hAE : ∀ᵐ ω ∂plancherelPathLaw, Tendsto (fun n ↦ g (ω n)) atTop (𝓝 c))
     (hL2 : Tendsto
-      (fun n ↦ ∑ μ : SizedYoungDiagram n, plancherelWeight μ.1 * (g μ.1 - C) ^ 2)
+      (fun n ↦ ∑ μ : SizedYoungDiagram n, plancherelWeight μ.val * (g μ.val - C) ^ 2)
       atTop (𝓝 0)) :
     C = c := by
   refine ProbabilityTheory.eq_of_tendsto_ae_of_tendsto_integral_sq_sub
@@ -934,7 +937,7 @@ theorem plancherelWeight_eq_exp_normalizedDim (μ : YoungDiagram) :
     plancherelWeight μ = Real.exp (-Real.sqrt (μ.card : ℝ) * normalizedDim μ) := by
   rw [plancherelWeight_def, standardCount_eq_exp_normalizedDim μ, mul_pow,
     Real.sq_sqrt (Nat.cast_nonneg _), mul_div_cancel_left₀ _
-      (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)), ← Real.exp_nat_mul]
+      (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)), ← Real.exp_natCast_mul]
   congr 1; ring
 
 /-- **Open-interval equivalence for `normalizedDim`**: for a nonempty Young diagram `μ`,

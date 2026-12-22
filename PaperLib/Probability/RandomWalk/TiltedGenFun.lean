@@ -42,6 +42,11 @@ with $\eta(\{0\}) > 0$:
   `ProbabilityTheory.tsum_natTiltedMeasure_abs_sub_cube_le`: moments of $\eta_b$.
 - `ProbabilityTheory.iidWalk_prob_eq_tilted`, `ProbabilityTheory.exists_eventually_saddlepoint`,
   `ProbabilityTheory.tendsto_saddlepoint_div`: exact sum tilting and saddlepoint asymptotics.
+
+## References
+
+* Vanessa Dan, *On the degree distribution of large tentacular Bienaymé-Galton-Watson trees*,
+  arXiv:2607.14792 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

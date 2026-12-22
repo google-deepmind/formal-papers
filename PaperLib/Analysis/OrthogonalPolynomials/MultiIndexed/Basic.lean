@@ -94,7 +94,7 @@ theorem MultiIndex.not_isNonempty_empty : ¬ (∅ : MultiIndex).IsNonempty := by
 /-- A multi-index is nonempty if and only if it is not equal to `∅`. -/
 theorem MultiIndex.isNonempty_iff_ne_empty (D : MultiIndex) : D.IsNonempty ↔ D ≠ ∅ := by
   rw [MultiIndex.isNonempty_iff, ne_eq, MultiIndex.ext_iff]
-  simp only [Finset.nonempty_iff_ne_empty, dI_empty, dII_empty, ne_eq]; tauto
+  simp only [← Finset.ne_empty_iff_nonempty, dI_empty, dII_empty, ne_eq]; tauto
 
 /-- The per-sector degree shift `∑ d ∈ S, d - |S|(|S| - 1) / 2` of a finite degree set `S`. -/
 def sectorEll (S : Finset ℕ) : ℕ := (∑ d ∈ S, d) - S.card * (S.card - 1) / 2

@@ -59,6 +59,11 @@ distributive involutive residuated lattices:
   `IRLTerm.satisfiesLe_one_iff_forall_toCNF`: term language, semantics, and CNF normal form.
 - `ResiduatedLattice.IntRL.instFullyDistribInvolutiveResiduatedLattice`,
   `FullyDistribInvolutiveResiduatedLattice.exists_nontrivial`: concrete nontrivial integer model.
+
+## References
+
+* Sam van Gool, Adrien Guatto, George Metcalfe, Simon Santschi, *Deciding Equations in the Time
+  Warp Algebra*, arXiv:2302.04668 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

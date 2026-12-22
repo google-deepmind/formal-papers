@@ -8,7 +8,9 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fredholm.CompactPerturbation
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 /-!
 # KdV Solitary-Wave Linearized Fredholm Invertibility on `H_e^s(ℝ)`
@@ -49,6 +51,11 @@ that restriction to even profiles is sharp.
   `BesselPotentialSpace.not_injective_kdvLinearizedFullOp`: sharpness witness exhibiting the nonzero
   odd translational zero mode `U₁ = -q' ∈ H^s(ℝ) \ H_e^s(ℝ)` in the kernel of the full-space
   linearized KdV operator.
+
+## References
+
+* Evgueni Dinvay, *Travelling waves in the Boussinesq type systems*, arXiv:2011.09543 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -492,12 +499,6 @@ private theorem lineDerivOp_two_postcomp_ofReal (f : 𝓢(ℝ, ℝ)) (x : ℝ) :
     ((contDiff_succ_iff_deriv.mp (f.smooth 2)).2.2.differentiable one_ne_zero) x
   exact (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt x hd.hasDerivAt).deriv
 
-private theorem toDistr_real_smul {s : ℝ} (c : ℝ) (u : EvenRealBesselSpace s) :
-    ((c • u : EvenRealBesselSpace s) : H^{s}(ℝ)).toDistr =
-      (c : ℂ) • (u : H^{s}(ℝ)).toDistr := by
-  change ((c : ℂ) • (u : H^{s}(ℝ))).toDistr = (c : ℂ) • (u : H^{s}(ℝ)).toDistr
-  exact toDistr_smul (c : ℂ) (u : H^{s}(ℝ))
-
 /-- Sobolev-space KdV soliton identity `J_{\mathrm{phys}}^2 q = (3 / 2) q²` in `H_e^{s - 2}(ℝ)`. -/
 theorem physBesselEquiv_two_kdvSechSqEvenReal (s : ℝ) :
     physBesselEquiv s 2 (kdvSechSqEvenReal s) =
@@ -524,10 +525,10 @@ theorem physBesselEquiv_two_kdvSechSqEvenReal (s : ℝ) :
     linear_combination hode
   apply Subtype.ext
   apply BesselPotentialSpace.ext
-  rw [coe_evenRealSchwartzToSpace, toDistr_real_smul, toDistr_evenRealSchwartzMul,
-    coe_kdvSechSqEvenReal, SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
-    SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
-    TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq]
+  rw [coe_evenRealSchwartzToSpace, Submodule.coe_smul, BesselPotentialSpace.toDistr_real_smul,
+    toDistr_evenRealSchwartzMul, coe_kdvSechSqEvenReal,
+    SchwartzMap.toDistr_toBesselPotentialSpaceCLM, SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
+    TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq, ← Complex.coe_smul]
   change ((kdvSechSqSchwartz - ∂_{(1 : ℝ)} (∂_{(1 : ℝ)} kdvSechSqSchwartz) : 𝓢(ℝ, ℂ)) :
       𝓢'(ℝ, ℂ)) = _
   rw [hsch]
@@ -566,10 +567,13 @@ theorem physBesselEquiv_two_kdvSoliton {γ : ℝ} (hγ : γ ≠ 0) (s : ℝ) :
   rw [kdvSoliton_def, map_smul, physBesselEquiv_two_kdvSechSqEvenReal]
   apply Subtype.ext
   apply BesselPotentialSpace.ext
-  rw [toDistr_real_smul, toDistr_real_smul, toDistr_evenRealSchwartzMul,
-    toDistr_real_smul, toDistr_evenRealSchwartzMul, kdvSoliton_def, toDistr_real_smul,
+  rw [Submodule.coe_smul, BesselPotentialSpace.toDistr_real_smul, Submodule.coe_smul,
+    BesselPotentialSpace.toDistr_real_smul, toDistr_evenRealSchwartzMul,
+    Submodule.coe_smul, BesselPotentialSpace.toDistr_real_smul, toDistr_evenRealSchwartzMul,
+    kdvSoliton_def, Submodule.coe_smul, BesselPotentialSpace.toDistr_real_smul,
     coe_kdvSechSqEvenReal, SchwartzMap.toDistr_toBesselPotentialSpaceCLM,
-    TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq, map_smul,
+    TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq]
+  simp only [← Complex.coe_smul, map_smul,
     TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq]
   have hsch :
       ((3 / (2 * γ) : ℝ) : ℂ) • ((3 / 2 : ℝ) : ℂ) •
@@ -936,10 +940,10 @@ theorem isInvertible_kdvLinearizedOp (s : ℝ) : (kdvLinearizedOp s).IsInvertibl
 
 /-- **Topological linear automorphism `𝓛_{KdV, s} : H_e^s(ℝ) ≃L[ℝ] H_e^s(ℝ)`** for every `s : ℝ`. -/
 def kdvLinearizedEquiv (s : ℝ) : EvenRealBesselSpace s ≃L[ℝ] EvenRealBesselSpace s :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (kdvLinearizedOp s) (kdvLinearizedOp s).inverse
-    (isInvertible_kdvLinearizedOp s).inverse_apply_self
-    (isInvertible_kdvLinearizedOp s).self_apply_inverse
+    (ContinuousLinearMap.ext (isInvertible_kdvLinearizedOp s).self_apply_inverse)
+    (ContinuousLinearMap.ext (isInvertible_kdvLinearizedOp s).inverse_apply_self)
 
 @[simp]
 theorem coe_kdvLinearizedEquiv (s : ℝ) :
@@ -996,27 +1000,30 @@ private theorem l2PhysBesselMul_neg_comp (r : ℝ) (f : Lp ℂ 2 (volume : Measu
 /-- The physical Bessel potential isomorphism `J_{\mathrm{phys}}^r : H^s(ℝ) ≃L[ℂ] H^{s - r}(ℝ)` on
 the full complex Bessel-potential space. -/
 def physBesselFullEquiv (s r : ℝ) : H^{s}(ℝ) ≃L[ℂ] H^{s - r}(ℝ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (((weightedFourierEquiv (s - r)).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
       (l2PhysBesselMul r)).comp
       (weightedFourierEquiv s).toContinuousLinearEquiv.toContinuousLinearMap)
     (((weightedFourierEquiv s).symm.toContinuousLinearEquiv.toContinuousLinearMap.comp
       (l2PhysBesselMul (-r))).comp
       (weightedFourierEquiv (s - r)).toContinuousLinearEquiv.toContinuousLinearMap)
-    (fun u ↦ by
-      apply (weightedFourierEquiv s).injective
-      change weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2PhysBesselMul (-r)
-        (weightedFourierEquiv (s - r) ((weightedFourierEquiv (s - r)).symm (l2PhysBesselMul r
-          (weightedFourierEquiv s u)))))) = _
-      rw [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply,
-        l2PhysBesselMul_neg_comp])
-    (fun u ↦ by
+    (ContinuousLinearMap.ext fun u ↦ by
       apply (weightedFourierEquiv (s - r)).injective
       change weightedFourierEquiv (s - r) ((weightedFourierEquiv (s - r)).symm (l2PhysBesselMul r
         (weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2PhysBesselMul (-r)
           (weightedFourierEquiv (s - r) u)))))) = _
       rw [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply]
-      simpa only [neg_neg] using l2PhysBesselMul_neg_comp (-r) (weightedFourierEquiv (s - r) u))
+      have hcomp := l2PhysBesselMul_neg_comp (-r) (weightedFourierEquiv (s - r) u)
+      rw [neg_neg] at hcomp
+      exact hcomp)
+    (ContinuousLinearMap.ext fun u ↦ by
+      apply (weightedFourierEquiv s).injective
+      change weightedFourierEquiv s ((weightedFourierEquiv s).symm (l2PhysBesselMul (-r)
+        (weightedFourierEquiv (s - r) ((weightedFourierEquiv (s - r)).symm (l2PhysBesselMul r
+          (weightedFourierEquiv s u)))))) = _
+      rw [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.apply_symm_apply,
+        l2PhysBesselMul_neg_comp]
+      rfl)
 
 theorem weightedFourierEquiv_physBesselFullEquiv (s r : ℝ) (u : H^{s}(ℝ)) :
     𝓕 (physBesselFullEquiv s r u).toLp =ᵐ[volume]
@@ -1128,7 +1135,7 @@ theorem kdvOddZeroMode_ne_zero (s : ℝ) : kdvOddZeroMode s ≠ 0 := by
       (μ := (volume : Measure ℝ)) (p := 2)) ?_
     simpa [Lp.toTemperedDistribution_toLp_eq] using hd
   have hae : (kdvOddZeroModeSchwartz : ℝ → ℂ) =ᵐ[volume] 0 := by
-    filter_upwards [kdvOddZeroModeSchwartz.coeFn_toLp 2,
+    filter_upwards [kdvOddZeroModeSchwartz.coeFn_toLp (p := 2) two_ne_zero,
       Lp.coeFn_zero ℂ 2 (volume : Measure ℝ)] with x h1 h2
     rw [hlp] at h1; rw [← h1, h2]
   have h1 := congrFun
@@ -1154,8 +1161,9 @@ theorem kdvOddZeroMode_notMem_evenRealSubmodule (s : ℝ) :
       (kdvOddZeroModeSchwartz : ℝ → ℂ) := by
     have hqmp : QuasiMeasurePreserving (fun x : ℝ ↦ -x) volume volume :=
       (Measure.measurePreserving_neg (volume : Measure ℝ)).quasiMeasurePreserving
-    filter_upwards [kdvOddZeroModeSchwartz.coeFn_toLp 2,
-      hqmp.ae_eq_comp (kdvOddZeroModeSchwartz.coeFn_toLp 2), heven_ae] with x h1 h2 h3
+    filter_upwards [kdvOddZeroModeSchwartz.coeFn_toLp (p := 2) two_ne_zero,
+      hqmp.ae_eq_comp (kdvOddZeroModeSchwartz.coeFn_toLp (p := 2) two_ne_zero), heven_ae]
+      with x h1 h2 h3
     simp only [Function.comp_apply] at h2
     rw [← h2, h3, h1]
   have h1 := congrFun (((kdvOddZeroModeSchwartz.continuous.comp continuous_neg).ae_eq_iff_eq
@@ -1203,7 +1211,7 @@ theorem physBesselFullEquiv_two_kdvOddZeroMode (s : ℝ) :
   rw [hsch]
   exact map_smul (SchwartzMap.toTemperedDistributionCLM ℝ ℂ (volume : Measure ℝ)) (3 : ℂ) _
 
-/-- Sharpness witness (`\label{rem:sob-kdv-odd-kernel}`): `kdvOddZeroMode s` lies in the kernel of
+/-- Sharpness witness: `kdvOddZeroMode s` lies in the kernel of
 the full-space linearized KdV operator `kdvLinearizedFullOp s` on `H^s(ℝ)`. -/
 theorem kdvLinearizedFullOp_kdvOddZeroMode (s : ℝ) :
     kdvLinearizedFullOp s (kdvOddZeroMode s) = 0 := by

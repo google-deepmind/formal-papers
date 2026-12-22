@@ -56,6 +56,11 @@ induced-`starForest t 1`-free graphs) on canonical Mathlib `SimpleGraph` carrier
   `SimpleGraph.isInducedSubgraphFree_starForest_one_bot_fin_two`,
   `SimpleGraph.not_isInducedSubgraphFree_starForest_one_top_fin_two`,
   `SimpleGraph.not_isInducedSubgraphFree_starForest_zero`.
+
+## References
+
+* Jiangdong Ai, Hong Liu, Zixiang Xu, Qiang Zhou, *Piercing Independent Sets in Graphs without
+  Large Induced Matching*, arXiv:2403.19737 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,19 +270,19 @@ theorem nonempty_starForest_one_embedding_iff_exists_finset_isInducedMatching
           exact hi_ne ((starForest_adj t 1 _ _).mp (f.map_adj_iff.mp hadj)).1
   · rintro ⟨M, hcard, hM⟩
     obtain ⟨e⟩ := Fintype.truncEquivFinOfCardEq (by simp [hcard] : Fintype.card M = t)
-    have hex : ∀ i : Fin t, ∃ u v : V, s(u, v) = (e.symm i).1 :=
-      fun i ↦ Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) (e.symm i).1
+    have hex : ∀ i : Fin t, ∃ u v : V, s(u, v) = (e.symm i).val :=
+      fun i ↦ Sym2.ind (fun u v ↦ ⟨u, v, rfl⟩) (e.symm i).val
     let u : Fin t → V := fun i ↦ (hex i).choose
     let v : Fin t → V := fun i ↦ (hex i).choose_spec.choose
-    have huv_eq : ∀ i : Fin t, s(u i, v i) = (e.symm i).1 :=
+    have huv_eq : ∀ i : Fin t, s(u i, v i) = (e.symm i).val :=
       fun i ↦ (hex i).choose_spec.choose_spec
     have hadj_uv : ∀ i : Fin t, G.Adj (u i) (v i) := fun i ↦ by
-      have hed : s(u i, v i) ∈ G.edgeSet := huv_eq i ▸ hM.subset_edgeSet (e.symm i).2
+      have hed : s(u i, v i) ∈ G.edgeSet := huv_eq i ▸ hM.subset_edgeSet (e.symm i).property
       simpa using hed
     let φ : Fin t × Option (Fin 1) → V
       | (i, none) => u i
       | (i, some _) => v i
-    have hφ_mem : ∀ i x, φ (i, x) ∈ (e.symm i).1 := fun i x ↦ by
+    have hφ_mem : ∀ i x, φ (i, x) ∈ (e.symm i).val := fun i x ↦ by
       rw [← huv_eq i]
       cases x with
       | none => exact Sym2.mem_mk_left _ _
@@ -291,11 +296,11 @@ theorem nonempty_starForest_one_embedding_iff_exists_finset_isInducedMatching
         · exact absurd heq (hadj_uv i₁).ne
         · exact absurd heq.symm (hadj_uv i₁).ne
         · rw [Subsingleton.elim j₁ j₂]
-      · have he_ne : (e.symm i₁).1 ≠ (e.symm i₂).1 :=
+      · have he_ne : (e.symm i₁).val ≠ (e.symm i₂).val :=
           fun h ↦ hi (e.symm.injective (Subtype.ext h))
         have hm₁ := hφ_mem i₁ x₁
         rw [heq] at hm₁
-        exact absurd hm₁ (hM.not_mem_of_ne (e.symm i₂).2 (e.symm i₁).2 he_ne.symm
+        exact absurd hm₁ (hM.not_mem_of_ne (e.symm i₂).property (e.symm i₁).property he_ne.symm
           (hφ_mem i₂ x₂))
     refine ⟨⟨⟨φ, hφ_inj⟩, fun {p q} ↦ ?_⟩⟩
     rcases p with ⟨i₁, x₁⟩
@@ -311,10 +316,10 @@ theorem nonempty_starForest_one_embedding_iff_exists_finset_isInducedMatching
       · rw [Subsingleton.elim j₁ 0]
         simp [φ, (hadj_uv i₁).symm]
       · simp [φ]
-    · have he_ne : (e.symm i₁).1 ≠ (e.symm i₂).1 :=
+    · have he_ne : (e.symm i₁).val ≠ (e.symm i₂).val :=
         fun h ↦ hi (e.symm.injective (Subtype.ext h))
       have hna : ¬ G.Adj (φ (i₁, x₁)) (φ (i₂, x₂)) :=
-        hM.not_adj (e.symm i₁).2 (e.symm i₂).2 he_ne (hφ_mem i₁ x₁) (hφ_mem i₂ x₂)
+        hM.not_adj (e.symm i₁).property (e.symm i₂).property he_ne (hφ_mem i₁ x₁) (hφ_mem i₂ x₂)
       simp only [hna, false_iff]
       intro hadj
       exact hi ((starForest_adj t 1 _ _).mp hadj).1
@@ -392,9 +397,9 @@ private lemma isIndepSet_privSet [Finite V] {G : SimpleGraph V} {K : Finset V}
       · by_cases hav : a = v
         · rw [hav, ← hxv]; exact hadj
         · exact hyadj a ha hav
-      · exact hK.1 ha hb hab
+      · exact hK.isClique ha hb hab
     have hle := hcl.card_le_cliqueNum
-    rw [Finset.card_insert_of_notMem hyK, hK.2] at hle
+    rw [Finset.card_insert_of_notMem hyK, hK.card_eq] at hle
     omega
   · have hcl : G.IsClique ((insert x K : Finset V) : Set V) := by
       intro a ha b hb hab
@@ -407,9 +412,9 @@ private lemma isIndepSet_privSet [Finite V] {G : SimpleGraph V} {K : Finset V}
       · by_cases hav : a = v
         · rw [hav, ← hyv]; exact hadj.symm
         · exact hxadj a ha hav
-      · exact hK.1 ha hb hab
+      · exact hK.isClique ha hb hab
     have hle := hcl.card_le_cliqueNum
-    rw [Finset.card_insert_of_notMem hxK, hK.2] at hle
+    rw [Finset.card_insert_of_notMem hxK, hK.card_eq] at hle
     omega
   · let K' : Finset V := insert x (insert y (K.erase v))
     have hx_er : x ∉ K.erase v := fun h ↦ hxK (Finset.erase_subset v K h)
@@ -430,20 +435,20 @@ private lemma isIndepSet_privSet [Finite V] {G : SimpleGraph V} {K : Finset V}
       · exact (hyadj b hbK hbv).symm
       · exact hxadj a haK hav
       · exact hyadj a haK hav
-      · exact hK.1 haK hbK hab
+      · exact hK.isClique haK hbK hab
     have hle := hcl.card_le_cliqueNum
     have hcard : K'.card = K.card + 1 := by
       rw [Finset.card_insert_of_notMem hx_ins, Finset.card_insert_of_notMem hy_er,
         Finset.card_erase_of_mem hv]
       have hpos : 1 ≤ K.card := Finset.card_pos.mpr ⟨v, hv⟩
       omega
-    rw [hcard, hK.2] at hle
+    rw [hcard, hK.card_eq] at hle
     omega
 
 private lemma colorable_one_of_isIndepSet {G : SimpleGraph V} {s : Set V}
     (hs : G.IsIndepSet s) : (G.induce s).Colorable 1 :=
   ⟨Coloring.mk (fun _ ↦ 0) fun {a b} hadj ↦
-    absurd hadj (hs a.2 b.2 (fun h ↦ hadj.ne (Subtype.ext h)))⟩
+    absurd hadj (hs a.property b.property (fun h ↦ hadj.ne (Subtype.ext h)))⟩
 
 private def nonAdjSet (G : SimpleGraph V) (K p : Finset V) : Set V :=
   {x | x ∉ K ∧ ∀ u ∈ p, ¬ G.Adj u x}
@@ -475,9 +480,9 @@ private lemma privSet_or_nonAdjSet_mem [Finite V] {G : SimpleGraph V} {K : Finse
         · exact absurd rfl hab
         · exact (hadj_all b hb).symm
         · exact hadj_all a ha
-        · exact hK.1 ha hb hab
+        · exact hK.isClique ha hb hab
       have hle := hcl.card_le_cliqueNum
-      rw [Finset.card_insert_of_notMem hxK, hK.2] at hle
+      rw [Finset.card_insert_of_notMem hxK, hK.card_eq] at hle
       omega
     by_cases hcard : bad.card ≤ 1
     · have h1 : bad.card = 1 := le_antisymm hcard (Finset.card_pos.mpr hbad_ne)
@@ -521,9 +526,9 @@ private lemma isInducedSubgraphFree_induce_nonAdjSet {G : SimpleGraph V} {K p : 
     | none => exact ha_p
     | some _ => exact hb_p
   let Φ : Fin (t + 2) × Option (Fin 1) → V := fun q ↦
-    Fin.lastCases (edgeMap q.2) (fun i ↦ (ψ (i, q.2)).1) q.1
+    Fin.lastCases (edgeMap q.2) (fun i ↦ (ψ (i, q.2)).val) q.1
   have hΦ_last : ∀ x, Φ (Fin.last (t + 1), x) = edgeMap x := fun x ↦ by simp [Φ]
-  have hΦ_cast : ∀ (i : Fin (t + 1)) x, Φ (i.castSucc, x) = (ψ (i, x)).1 := fun i x ↦ by
+  have hΦ_cast : ∀ (i : Fin (t + 1)) x, Φ (i.castSucc, x) = (ψ (i, x)).val := fun i x ↦ by
     simp [Φ]
   have hΦ_inj : Function.Injective Φ := by
     rintro ⟨i₁, x₁⟩ ⟨i₂, x₂⟩ heq
@@ -537,10 +542,10 @@ private lemma isInducedSubgraphFree_induce_nonAdjSet {G : SimpleGraph V} {K p : 
         · exact absurd h.symm hab_ne
         · rw [Subsingleton.elim j₁ j₂]
       · rw [hΦ_last, hΦ_cast] at h
-        exact absurd (h ▸ hedgeMap_K x₁) (ψ (i₂', x₂)).2.1
+        exact absurd (h ▸ hedgeMap_K x₁) (ψ (i₂', x₂)).property.1
     · refine Fin.lastCases (fun h ↦ ?_) (fun i₂' h ↦ ?_)
       · rw [hΦ_cast, hΦ_last] at h
-        exact absurd (h.symm ▸ hedgeMap_K x₂) (ψ (i₁', x₁)).2.1
+        exact absurd (h.symm ▸ hedgeMap_K x₂) (ψ (i₁', x₁)).property.1
       · rw [hΦ_cast, hΦ_cast] at h
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj (ψ.injective (Subtype.ext h))
         rfl
@@ -559,16 +564,16 @@ private lemma isInducedSubgraphFree_induce_nonAdjSet {G : SimpleGraph V} {K p : 
           simp [edgeMap, hab.symm]
         · simp [edgeMap]
       · rw [hΦ_last, hΦ_cast]
-        have hna : ¬ G.Adj (edgeMap x₁) (ψ (i₂', x₂)).1 :=
-          (ψ (i₂', x₂)).2.2 _ (hedgeMap_p x₁)
+        have hna : ¬ G.Adj (edgeMap x₁) (ψ (i₂', x₂)).val :=
+          (ψ (i₂', x₂)).property.2 _ (hedgeMap_p x₁)
         simp [hna, (Fin.castSucc_ne_last i₂').symm]
     · refine Fin.lastCases ?_ fun i₂' ↦ ?_
       · rw [hΦ_cast, hΦ_last]
-        have hna : ¬ G.Adj (ψ (i₁', x₁)).1 (edgeMap x₂) :=
-          fun h ↦ (ψ (i₁', x₁)).2.2 _ (hedgeMap_p x₂) h.symm
+        have hna : ¬ G.Adj (ψ (i₁', x₁)).val (edgeMap x₂) :=
+          fun h ↦ (ψ (i₁', x₁)).property.2 _ (hedgeMap_p x₂) h.symm
         simp [hna, Fin.castSucc_ne_last i₁']
       · rw [hΦ_cast, hΦ_cast]
-        have hrel : G.Adj (ψ (i₁', x₁)).1 (ψ (i₂', x₂)).1 ↔
+        have hrel : G.Adj (ψ (i₁', x₁)).val (ψ (i₂', x₂)).val ↔
             (starForest (t + 1) 1).Adj (i₁', x₁) (i₂', x₂) :=
           ψ.map_rel_iff
         simpa [Fin.castSucc_inj] using hrel
@@ -640,7 +645,7 @@ theorem colorable_wagonChiBound_of_cliqueFree {V : Type*} [Finite V] {G : Simple
             by_contra hlt
             have hge : ω + 2 ≤ K.card := by omega
             obtain ⟨K', hK'sub, hK'card⟩ := Finset.exists_subset_card_eq hge
-            exact hC K' ⟨fun a ha b hb hab ↦ hK.1 (hK'sub ha) (hK'sub hb) hab, hK'card⟩
+            exact hC K' ⟨fun a ha b hb hab ↦ hK.isClique (hK'sub ha) (hK'sub hb) hab, hK'card⟩
           let S₁ : Set V := ⋃ v ∈ K, privSet G K v
           let S₂ : Set V := ⋃ p ∈ K.powersetCard 2, nonAdjSet G K p
           have hcol₁ : (G.induce S₁).Colorable (ω + 1) := by
@@ -655,7 +660,7 @@ theorem colorable_wagonChiBound_of_cliqueFree {V : Type*} [Finite V] {G : Simple
             have hbi := colorable_induce_of_subset_biUnion (s := S₂) (A := K.powersetCard 2)
               (t := fun p ↦ nonAdjSet G K p) (c := fun _ ↦ wagonChiBound (t + 1) (ω + 1))
               Set.Subset.rfl fun p hp ↦
-                ih (isInducedSubgraphFree_induce_nonAdjSet hK.1 hp hF)
+                ih (isInducedSubgraphFree_induce_nonAdjSet hK.isClique hp hF)
                   ((G.cliqueFree_induce_iff _ _).mpr hC.cliqueFreeOn)
             have hsum : ∑ _p ∈ K.powersetCard 2, wagonChiBound (t + 1) (ω + 1) =
                 K.card.choose 2 * wagonChiBound (t + 1) (ω + 1) := by
@@ -794,10 +799,10 @@ theorem chromaticNumber_cycleGraph_five_eq_wagonChiBound_two_two :
         obtain ⟨K', hK'sub, hK'card⟩ := Finset.exists_subset_card_eq (by omega : 3 ≤ K.card)
         obtain ⟨a, b, c, hab_ne, hac_ne, hbc_ne, rfl⟩ := Finset.card_eq_three.mp hK'card
         exact htri a b c
-          ⟨hK.1 (hK'sub (by simp)) (hK'sub (by simp)) hab_ne,
-           hK.1 (hK'sub (by simp)) (hK'sub (by simp)) hac_ne,
-           hK.1 (hK'sub (by simp)) (hK'sub (by simp)) hbc_ne⟩
-      rwa [hK.2] at hle
+          ⟨hK.isClique (hK'sub (by simp)) (hK'sub (by simp)) hab_ne,
+           hK.isClique (hK'sub (by simp)) (hK'sub (by simp)) hac_ne,
+           hK.isClique (hK'sub (by simp)) (hK'sub (by simp)) hbc_ne⟩
+      rwa [hK.card_eq] at hle
     · have h01 : (cycleGraph 5).Adj 0 1 := by decide
       have hcl2 : (cycleGraph 5).IsClique (({0, 1} : Finset (Fin 5)) : Set (Fin 5)) := by
         intro a ha b hb hab

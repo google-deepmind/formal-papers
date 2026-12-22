@@ -100,7 +100,7 @@ public instance (priority := 100) instIsRCSpaceOfT2Space [T2Space X] : IsRCSpace
 /-- Every singleton `{x}` of a topological space $X$ is a subset retract via the constant map. -/
 public theorem isSubsetRetract_singleton (x : X) : IsSubsetRetract ({x} : Set X) :=
   ⟨⟨fun _ ↦ ⟨x, Set.mem_singleton x⟩, continuous_const⟩,
-    fun y ↦ Subtype.ext (Set.mem_singleton_iff.mp y.2).symm⟩
+    fun y ↦ Subtype.ext (Set.mem_singleton_iff.mp y.property).symm⟩
 
 /-- Every $\mathrm{RC}$-space is a $T_1$-space, since singletons are subset retracts. -/
 public theorem IsRCSpace.t1Space [IsRCSpace X] : T1Space X where
@@ -116,14 +116,14 @@ public theorem IsRCSpace.of_isRetract [IsRCSpace Y] (h : IsRetract X Y) : IsRCSp
   obtain ⟨i, r, hri⟩ := h
   refine ⟨fun s ⟨rs, hrs⟩ ↦ ?_⟩
   let r' : C(Y, ↥(i '' s)) :=
-    ⟨fun y ↦ ⟨i (rs (r y)), Set.mem_image_of_mem i (rs (r y)).2⟩,
-      (i.continuous.comp (continuous_subtype_val.comp
+    ⟨fun y ↦ ⟨i (rs (r y)), Set.mem_image_of_mem i (rs (r y)).property⟩,
+      (i.continuous.comp (continuous_subtypeVal.comp
         (rs.continuous.comp r.continuous))).subtype_mk _⟩
   have hsub : IsSubsetRetract (i '' s) := by
     refine ⟨r', ?_⟩
     rintro ⟨_, x, hxs, rfl⟩
     refine Subtype.ext ?_
-    change i (rs (r (i x))).1 = i x
+    change i (rs (r (i x))).val = i x
     have hx_eq : r (i x) = x := DFunLike.congr_fun hri x
     rw [hx_eq, hrs ⟨x, hxs⟩]
   have hcl : IsClosed (i '' s) := IsRCSpace.isClosed_of_isSubsetRetract hsub
@@ -193,10 +193,10 @@ public instance instIsRCSpaceSigma {ι : Type*} {Z : ι → Type*} [∀ i, Topol
         · have heq : (fun y : Z j ↦ proj ⟨j, y⟩) = fun _ ↦ a₀ :=
             funext fun y ↦ dite_eq_right hj
           exact heq ▸ continuous_const
-      have hmem : ∀ x : Z i, proj (r ⟨i, x⟩).1 ∈ Sigma.mk i ⁻¹' s := by
+      have hmem : ∀ x : Z i, proj (r ⟨i, x⟩).val ∈ Sigma.mk i ⁻¹' s := by
         intro x
-        rcases hval : (r ⟨i, x⟩).1 with ⟨j, y⟩
-        have hys : (⟨j, y⟩ : Σ k, Z k) ∈ s := hval ▸ (r ⟨i, x⟩).2
+        rcases hval : (r ⟨i, x⟩).val with ⟨j, y⟩
+        have hys : (⟨j, y⟩ : Σ k, Z k) ∈ s := hval ▸ (r ⟨i, x⟩).property
         by_cases hj : j = i
         · have hsub : proj ⟨j, y⟩ = hj ▸ y := dite_eq_left hj
           rw [hsub]
@@ -205,13 +205,13 @@ public instance instIsRCSpaceSigma {ι : Type*} {Z : ι → Type*} [∀ i, Topol
         · have hsub : proj ⟨j, y⟩ = a₀ := dite_eq_right hj
           exact hsub ▸ ha₀
       let ri : C(Z i, ↥(Sigma.mk i ⁻¹' s)) :=
-        ⟨fun x ↦ ⟨proj (r ⟨i, x⟩).1, hmem x⟩,
-          (hproj_cont.comp (continuous_subtype_val.comp
+        ⟨fun x ↦ ⟨proj (r ⟨i, x⟩).val, hmem x⟩,
+          (hproj_cont.comp (continuous_subtypeVal.comp
             (r.continuous.comp continuous_sigmaMk))).subtype_mk _⟩
       have hsi_ret : IsSubsetRetract (Sigma.mk i ⁻¹' s) := by
         refine ⟨ri, fun ⟨x, hx⟩ ↦ Subtype.ext ?_⟩
-        change proj (r ⟨i, x⟩).1 = x
-        have hfix : (r ⟨i, x⟩).1 = ⟨i, x⟩ := congrArg Subtype.val (hr ⟨⟨i, x⟩, hx⟩)
+        change proj (r ⟨i, x⟩).val = x
+        have hfix : (r ⟨i, x⟩).val = ⟨i, x⟩ := congrArg Subtype.val (hr ⟨⟨i, x⟩, hx⟩)
         rw [hfix]
         exact dite_eq_left rfl
       exact IsRCSpace.isClosed_of_isSubsetRetract hsi_ret
@@ -224,17 +224,17 @@ private lemma isClosed_inl_preimage_of_isSubsetRetract {A B : Type*} [Topologica
   · rw [h_emp]
     exact isClosed_empty
   · let proj : A ⊕ B → A := Sum.elim id fun _ ↦ a₀
-    have hmem : ∀ a : A, proj (r (Sum.inl a)).1 ∈ Sum.inl ⁻¹' s := fun a ↦ by
-      have hys : (r (Sum.inl a)).1 ∈ s := (r (Sum.inl a)).2
-      rcases hval : (r (Sum.inl a)).1 with a' | _
+    have hmem : ∀ a : A, proj (r (Sum.inl a)).val ∈ Sum.inl ⁻¹' s := fun a ↦ by
+      have hys : (r (Sum.inl a)).val ∈ s := (r (Sum.inl a)).property
+      rcases hval : (r (Sum.inl a)).val with a' | _
       · rw [hval] at hys
         exact hys
       · exact ha₀
-    refine IsRCSpace.isClosed_of_isSubsetRetract ⟨⟨fun a ↦ ⟨proj (r (Sum.inl a)).1, hmem a⟩,
+    refine IsRCSpace.isClosed_of_isSubsetRetract ⟨⟨fun a ↦ ⟨proj (r (Sum.inl a)).val, hmem a⟩,
       ((continuous_id.sumElim continuous_const).comp
-        (continuous_subtype_val.comp (r.continuous.comp continuous_inl))).subtype_mk hmem⟩,
+        (continuous_subtypeVal.comp (r.continuous.comp continuous_inl))).subtype_mk hmem⟩,
       fun ⟨a, ha⟩ ↦ Subtype.ext ?_⟩
-    change proj (r (Sum.inl a)).1 = a
+    change proj (r (Sum.inl a)).val = a
     rw [congrArg Subtype.val (hr ⟨Sum.inl a, ha⟩)]
     rfl
 
@@ -247,12 +247,12 @@ public instance instIsRCSpaceSum [IsRCSpace X] [IsRCSpace Y] : IsRCSpace (X ⊕ 
       ⟨Equiv.sumComm Y X, continuous_inr.sumElim continuous_inl,
         continuous_inr.sumElim continuous_inl⟩
     obtain ⟨r, hr⟩ := hs
-    have hmem : ∀ p : Y ⊕ X, e.symm (r (e p)).1 ∈ e ⁻¹' s := fun p ↦ by simp
+    have hmem : ∀ p : Y ⊕ X, e.symm (r (e p)).val ∈ e ⁻¹' s := fun p ↦ by simp
     have hs_comm : IsSubsetRetract (e ⁻¹' s) := by
-      refine ⟨⟨fun p ↦ ⟨e.symm (r (e p)).1, hmem p⟩,
-        (e.symm.continuous.comp (continuous_subtype_val.comp
+      refine ⟨⟨fun p ↦ ⟨e.symm (r (e p)).val, hmem p⟩,
+        (e.symm.continuous.comp (continuous_subtypeVal.comp
           (r.continuous.comp e.continuous))).subtype_mk hmem⟩, fun ⟨p, hp⟩ ↦ Subtype.ext ?_⟩
-      change e.symm (r (e p)).1 = p
+      change e.symm (r (e p)).val = p
       rw [congrArg Subtype.val (hr ⟨e p, hp⟩)]
       exact e.symm_apply_apply p
     have hinr : Sum.inr ⁻¹' s = Sum.inl ⁻¹' (e ⁻¹' s) := rfl
@@ -309,7 +309,7 @@ public theorem not_existsCompactRCSpaceNotKCSpaceConjecture_iff :
 public theorem isSubsetRetract_diagonal_prod (X : Type*) [TopologicalSpace X] :
     IsSubsetRetract (Set.diagonal X) :=
   ⟨⟨fun p ↦ ⟨(p.1, p.1), rfl⟩, (continuous_fst.prodMk continuous_fst).subtype_mk _⟩,
-    fun p ↦ Subtype.ext (Prod.ext rfl p.2)⟩
+    fun p ↦ Subtype.ext (Prod.ext rfl p.property)⟩
 
 /-- If $X$ is not Hausdorff, then $X \times X$ is not an $\mathrm{RC}$-space. -/
 public theorem not_isRCSpace_prod_self {X : Type*} [TopologicalSpace X] (h : ¬ T2Space X) :
@@ -335,7 +335,7 @@ public theorem kcSpace_cocountableTopology (α : Type*) :
       exact Or.inr (hfin.countable.preimage (WithTopology.toTopology_injective _))
     have : Infinite ↥K := Set.infinite_coe_iff.mpr hKinf
     let f : ℕ ↪ ↥K := Infinite.natEmbedding ↥K
-    let g : ℕ → WithTopology α (cocountableTopology α) := fun n ↦ (f n).1
+    let g : ℕ → WithTopology α (cocountableTopology α) := fun n ↦ (f n).val
     have hg_inj : Function.Injective g := fun m n hmn ↦
       f.injective (Subtype.ext hmn)
     let A : Set (WithTopology α (cocountableTopology α)) := Set.range g
@@ -344,7 +344,7 @@ public theorem kcSpace_cocountableTopology (α : Type*) :
       rw [WithTopology.isClosed_iff, isClosed_cocountableTopology_iff]
       exact Or.inr (hA_cnt.preimage (WithTopology.toTopology_injective _))
     have hKA_sub : K ∩ A = A :=
-      Set.inter_eq_right.mpr (Set.range_subset_iff.mpr fun n ↦ (f n).2)
+      Set.inter_eq_right.mpr (Set.range_subset_iff.mpr fun n ↦ (f n).property)
     have hA_comp : IsCompact A := hKA_sub ▸ hK.inter_right hA_closed
     let U : ℕ → Set (WithTopology α (cocountableTopology α)) := fun n ↦ Aᶜ ∪ {g n}
     have hU_open : ∀ n, IsOpen (U n) := fun n ↦ by
@@ -389,10 +389,10 @@ public theorem not_isRCSpace_cocountable (α : Type*) [Uncountable α] :
     by_cases h_emp : rFun ⁻¹' W = ∅
     · exact Or.inl (by simp [h_emp])
     · refine Or.inr ?_
-      obtain ⟨x_wit, hx_wit⟩ := Set.nonempty_iff_ne_empty.mpr h_emp
+      obtain ⟨x_wit, hx_wit⟩ := Set.ne_empty_iff_nonempty.mp h_emp
       obtain ⟨V, hV_open, rfl⟩ := isOpen_induced_iff.mp hW
       have hV_ne : (WithTopology.toTopology (cocountableTopology α) ⁻¹' V).Nonempty :=
-        ⟨WithTopology.ofTopology (rFun x_wit).1, by simpa using hx_wit⟩
+        ⟨WithTopology.ofTopology (rFun x_wit).val, by simpa using hx_wit⟩
       have hVc_cnt : (WithTopology.toTopology (cocountableTopology α) ⁻¹' V)ᶜ.Countable := by
         rw [WithTopology.isOpen_iff, isOpen_cocountableTopology_iff] at hV_open
         exact hV_open.resolve_left hV_ne.ne_empty

@@ -60,6 +60,8 @@ for every integer base $b \ge 2$.
   Lecture Notes in Math. **1651**, Springer, 1997, doi:10.1007/bfb0093404.
 - M. Lothaire, *Algebraic Combinatorics on Words*, Encyclopedia Math. Appl. **90**,
   Cambridge Univ. Press, 2002, doi:10.1017/cbo9781107326019.
+* Michael Blank, *Are prime numbers and quadratic residues random?*, arXiv:2403.04490 (2024)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -1094,7 +1096,7 @@ private lemma champ_large_tail_real_bound {b k n r s : ℕ} {δ : ℝ} (hb : 2 �
       have hrem_lt_P := Nat.mod_lt r (Nat.pow_pos (by omega) : 0 < b ^ (k - j))
       have hdm := Nat.div_add_mod r (b ^ (k - j)); rw [Nat.mul_comm] at hdm; omega
     calc (k - n - 2 * s) * r ≤ J.card * r := Nat.mul_le_mul_right r hcard_J
-      _ = ∑ _j ∈ J, r := by simp [smul_eq_mul]
+      _ = ∑ _j ∈ J, r := by simp
       _ ≤ ∑ j ∈ J, (((r / b ^ (k - j)) * b ^ (k - j - n)) * b ^ n + b ^ (k - j)) :=
         Finset.sum_le_sum hstep
       _ = (∑ j ∈ J, (r / b ^ (k - j)) * b ^ (k - j - n)) * b ^ n + err := by

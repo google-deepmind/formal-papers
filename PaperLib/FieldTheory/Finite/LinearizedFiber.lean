@@ -100,6 +100,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   fields*, Finite Fields Appl. 18 (2012), no. 6, 1184–1194, doi:10.1016/j.ffa.2012.08.010.
 * X.-d. Hou, *Permutation polynomials over finite fields — A survey of recent advances*, Finite
   Fields Appl. (2014), doi:10.1016/j.ffa.2014.10.001.
+* Neranga Fernando, Bhitali Kousik, *A further study of polynomial $g_{n,q}$ over finite
+  fields*, arXiv:2606.01037 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -139,20 +141,20 @@ theorem coeff_qAssociate {q : ℕ} (hq : 1 < q) (P : R[X]) (i : ℕ) :
   by_cases hmem : q ^ i ∈ P.support
   · rw [Finset.sum_eq_single (q ^ i)]
     · rw [ite_eq_left (by rw [Nat.log_pow hq]), coeff_monomial_apply,
-        ite_eq_left (Nat.log_pow hq i)]
+        ite_eq_left (Nat.log_pow hq i).symm]
     · intro k _ hne
       split_ifs with hklog
       · rw [coeff_monomial_apply]
-        exact ite_eq_right fun hki : Nat.log q k = i ↦
-          hne (hklog.trans (congrArg (q ^ ·) hki))
+        exact ite_eq_right fun hki : i = Nat.log q k ↦
+          hne (hklog.trans (congrArg (q ^ ·) hki.symm))
       · exact coeff_zero i
     · exact fun hnot ↦ False.elim (hnot hmem)
   · rw [Finset.sum_eq_zero, notMem_support_iff.mp hmem]
     intro k hk
     split_ifs with hklog
     · rw [coeff_monomial_apply]
-      exact ite_eq_right fun hki : Nat.log q k = i ↦
-        hmem (hklog.trans (congrArg (q ^ ·) hki) ▸ hk)
+      exact ite_eq_right fun hki : i = Nat.log q k ↦
+        hmem (hklog.trans (congrArg (q ^ ·) hki.symm) ▸ hk)
     · exact coeff_zero i
 
 /-- The conventional $q$-associate of `0` is `0`. -/
@@ -376,12 +378,12 @@ noncomputable def linearizedFiberMatrix (F₀ K : Type*) [Field F₀]
     let r := Nat.card F₀
     let q := Nat.card K
     let m := Module.finrank F₀ K
-    if _ : u.1 ≤ v.1 then
-      let idx : Fin m := ⟨v.1 - u.1, by omega⟩
-      C (a idx ^ r ^ u.1) * ((f idx).qAssociate q).map (algebraMap F₀ K)
+    if _ : u.val ≤ v.val then
+      let idx : Fin m := ⟨v.val - u.val, by omega⟩
+      C (a idx ^ r ^ u.val) * ((f idx).qAssociate q).map (algebraMap F₀ K)
     else
-      let idx : Fin m := ⟨m + v.1 - u.1, by omega⟩
-      C (a idx ^ r ^ u.1) * ((f idx).qAssociate q).map (algebraMap F₀ K) * X
+      let idx : Fin m := ⟨m + v.val - u.val, by omega⟩
+      C (a idx ^ r ^ u.val) * ((f idx).qAssociate q).map (algebraMap F₀ K) * X
 
 /-- Definitional unfolding of `FiniteField.linearizedFiberMatrix`. -/
 theorem linearizedFiberMatrix_def (F₀ K : Type*) [Field F₀]
@@ -392,32 +394,32 @@ theorem linearizedFiberMatrix_def (F₀ K : Type*) [Field F₀]
         let r := Nat.card F₀
         let q := Nat.card K
         let m := Module.finrank F₀ K
-        if _ : u.1 ≤ v.1 then
-          let idx : Fin m := ⟨v.1 - u.1, by omega⟩
-          C (a idx ^ r ^ u.1) * ((f idx).qAssociate q).map (algebraMap F₀ K)
+        if _ : u.val ≤ v.val then
+          let idx : Fin m := ⟨v.val - u.val, by omega⟩
+          C (a idx ^ r ^ u.val) * ((f idx).qAssociate q).map (algebraMap F₀ K)
         else
-          let idx : Fin m := ⟨m + v.1 - u.1, by omega⟩
-          C (a idx ^ r ^ u.1) * ((f idx).qAssociate q).map (algebraMap F₀ K) * X :=
+          let idx : Fin m := ⟨m + v.val - u.val, by omega⟩
+          C (a idx ^ r ^ u.val) * ((f idx).qAssociate q).map (algebraMap F₀ K) * X :=
   rfl
 
 /-- Upper-triangular ($u \le v$) entries of `FiniteField.linearizedFiberMatrix`. -/
 theorem linearizedFiberMatrix_apply_le (F₀ K : Type*) [Field F₀]
     [Field K] [Algebra F₀ K] (a : Fin (Module.finrank F₀ K) → K)
     (f : Fin (Module.finrank F₀ K) → F₀[X])
-    {u v : Fin (Module.finrank F₀ K)} (h : u.1 ≤ v.1) :
+    {u v : Fin (Module.finrank F₀ K)} (h : u.val ≤ v.val) :
     linearizedFiberMatrix F₀ K a f u v =
-      C (a ⟨v.1 - u.1, by omega⟩ ^ Nat.card F₀ ^ u.1) *
-        ((f ⟨v.1 - u.1, by omega⟩).qAssociate (Nat.card K)).map (algebraMap F₀ K) := by
+      C (a ⟨v.val - u.val, by omega⟩ ^ Nat.card F₀ ^ u.val) *
+        ((f ⟨v.val - u.val, by omega⟩).qAssociate (Nat.card K)).map (algebraMap F₀ K) := by
   rw [linearizedFiberMatrix_def, Matrix.of_apply, dite_eq_left h]
 
 /-- Strictly lower-triangular ($v < u$) entries of `FiniteField.linearizedFiberMatrix`. -/
 theorem linearizedFiberMatrix_apply_lt (F₀ K : Type*) [Field F₀]
     [Field K] [Algebra F₀ K] (a : Fin (Module.finrank F₀ K) → K)
     (f : Fin (Module.finrank F₀ K) → F₀[X])
-    {u v : Fin (Module.finrank F₀ K)} (h : v.1 < u.1) :
+    {u v : Fin (Module.finrank F₀ K)} (h : v.val < u.val) :
     linearizedFiberMatrix F₀ K a f u v =
-      C (a ⟨Module.finrank F₀ K + v.1 - u.1, by omega⟩ ^ Nat.card F₀ ^ u.1) *
-        ((f ⟨Module.finrank F₀ K + v.1 - u.1, by omega⟩).qAssociate (Nat.card K)).map
+      C (a ⟨Module.finrank F₀ K + v.val - u.val, by omega⟩ ^ Nat.card F₀ ^ u.val) *
+        ((f ⟨Module.finrank F₀ K + v.val - u.val, by omega⟩).qAssociate (Nat.card K)).map
           (algebraMap F₀ K) * X := by
   rw [linearizedFiberMatrix_def, Matrix.of_apply, dite_eq_right (by omega)]
 
@@ -478,12 +480,12 @@ private lemma linearizedFiberMatrix_row_sum_eq_zero (F₀ K L : Type*) [Field F�
     {y : L}
     (hsum : ∑ v : Fin (Module.finrank F₀ K),
       algebraMap K L (a v) *
-        ((f v).map (algebraMap F₀ L)).eval y ^ Nat.card F₀ ^ v.1 = 0)
+        ((f v).map (algebraMap F₀ L)).eval y ^ Nat.card F₀ ^ v.val = 0)
     (u : Fin (Module.finrank F₀ K)) :
     ∑ j : Fin (Module.finrank F₀ K),
       linearizedFiberMatrix F₀ K a f u j •
         Module.AEval.of K L (FiniteField.frobeniusLinearMap K L)
-          (y ^ Nat.card F₀ ^ j.1) = 0 := by
+          (y ^ Nat.card F₀ ^ j.val) = 0 := by
   have hq_card : Nat.card K = Fintype.card K := Nat.card_eq_fintype_card
   have hq_pow : Fintype.card K = Nat.card F₀ ^ Module.finrank F₀ K := by
     rw [← hq_card]
@@ -494,12 +496,12 @@ private lemma linearizedFiberMatrix_row_sum_eq_zero (F₀ K L : Type*) [Field F�
   let of := Module.AEval.of K L φ
   -- Step 1: raise the fiber sum to the `r ^ u`-th power using `F₀`-algebra Frobenius
   have hu_eq :
-      ∑ v : Fin (Module.finrank F₀ K), algebraMap K L (a v ^ Nat.card F₀ ^ u.1) *
-        ((f v).map (algebraMap F₀ L)).eval (y ^ Nat.card F₀ ^ (u.1 + v.1)) = 0 := by
+      ∑ v : Fin (Module.finrank F₀ K), algebraMap K L (a v ^ Nat.card F₀ ^ u.val) *
+        ((f v).map (algebraMap F₀ L)).eval (y ^ Nat.card F₀ ^ (u.val + v.val)) = 0 := by
     let _ := Fintype.ofFinite F₀
-    let Φ : L →ₐ[F₀] L := FiniteField.frobeniusAlgHom F₀ L ^ u.1
-    have hΦ : ∀ z : L, Φ z = z ^ Nat.card F₀ ^ u.1 :=
-      TauCeti.FiniteField.frobeniusAlgHom_pow_apply F₀ L u.1
+    let Φ : L →ₐ[F₀] L := FiniteField.frobeniusAlgHom F₀ L ^ u.val
+    have hΦ : ∀ z : L, Φ z = z ^ Nat.card F₀ ^ u.val :=
+      TauCeti.FiniteField.frobeniusAlgHom_pow_apply F₀ L u.val
     have h0 := congrArg Φ hsum
     rw [map_zero, map_sum] at h0
     refine (Finset.sum_congr rfl fun v _ ↦ ?_).symm.trans h0
@@ -507,45 +509,47 @@ private lemma linearizedFiberMatrix_row_sum_eq_zero (F₀ K L : Type*) [Field F�
   -- Step 2: reindex `j = u + v` in `Fin m` and match the circulant-twisted matrix entries
   have hreidx :
       (∑ v : Fin (Module.finrank F₀ K),
-        linearizedFiberMatrix F₀ K a f u (u + v) • of (y ^ Nat.card F₀ ^ (u + v).1)) =
+        linearizedFiberMatrix F₀ K a f u (u + v) • of (y ^ Nat.card F₀ ^ (u + v).val)) =
         ∑ j : Fin (Module.finrank F₀ K),
-          linearizedFiberMatrix F₀ K a f u j • of (y ^ Nat.card F₀ ^ j.1) :=
+          linearizedFiberMatrix F₀ K a f u j • of (y ^ Nat.card F₀ ^ j.val) :=
     Fintype.sum_equiv (Equiv.addLeft u)
-      (fun v ↦ linearizedFiberMatrix F₀ K a f u (u + v) • of (y ^ Nat.card F₀ ^ (u + v).1))
-      (fun j ↦ linearizedFiberMatrix F₀ K a f u j • of (y ^ Nat.card F₀ ^ j.1))
+      (fun v ↦ linearizedFiberMatrix F₀ K a f u (u + v) • of (y ^ Nat.card F₀ ^ (u + v).val))
+      (fun j ↦ linearizedFiberMatrix F₀ K a f u j • of (y ^ Nat.card F₀ ^ j.val))
       fun _ ↦ rfl
   change (∑ j : Fin (Module.finrank F₀ K),
-    linearizedFiberMatrix F₀ K a f u j • of (y ^ Nat.card F₀ ^ j.1)) = 0
+    linearizedFiberMatrix F₀ K a f u j • of (y ^ Nat.card F₀ ^ j.val)) = 0
   rw [← hreidx]
-  have hof0 : of (∑ v : Fin (Module.finrank F₀ K), algebraMap K L (a v ^ Nat.card F₀ ^ u.1) *
-      ((f v).map (algebraMap F₀ L)).eval (y ^ Nat.card F₀ ^ (u.1 + v.1))) = 0 := by
+  have hof0 : of (∑ v : Fin (Module.finrank F₀ K), algebraMap K L (a v ^ Nat.card F₀ ^ u.val) *
+      ((f v).map (algebraMap F₀ L)).eval (y ^ Nat.card F₀ ^ (u.val + v.val))) = 0 := by
     rw [hu_eq, map_zero]
   rw [map_sum] at hof0
   refine (Finset.sum_congr rfl fun v _ ↦ ?_).symm.trans hof0
-  have huv_add : (u + v).1 = (u.1 + v.1) % Module.finrank F₀ K := Fin.val_add u v
-  have hu_lt : u.1 < Module.finrank F₀ K := u.isLt
-  have hv_lt : v.1 < Module.finrank F₀ K := v.isLt
-  by_cases hlt : u.1 + v.1 < Module.finrank F₀ K
-  · have hval : (u + v).1 = u.1 + v.1 := huv_add.trans (Nat.mod_eq_of_lt hlt)
-    have hle : u.1 ≤ (u + v).1 := by omega
-    have hidx : (⟨(u + v).1 - u.1, by omega⟩ : Fin (Module.finrank F₀ K)) = v :=
+  have huv_add : (u + v).val = (u.val + v.val) % Module.finrank F₀ K := Fin.val_add u v
+  have hu_lt : u.val < Module.finrank F₀ K := u.isLt
+  have hv_lt : v.val < Module.finrank F₀ K := v.isLt
+  by_cases hlt : u.val + v.val < Module.finrank F₀ K
+  · have hval : (u + v).val = u.val + v.val := huv_add.trans (Nat.mod_eq_of_lt hlt)
+    have hle : u.val ≤ (u + v).val := by omega
+    have hidx : (⟨(u + v).val - u.val, by omega⟩ : Fin (Module.finrank F₀ K)) = v :=
       Fin.ext (by dsimp only; omega)
     rw [linearizedFiberMatrix_apply_le F₀ K a f hle, hidx, mul_smul, Module.AEval.C_smul,
       Polynomial.smul_of_qAssociate_eq_eval
         (F₀ := F₀) (K := K) (L := L) (hq_card.symm ▸ hf v),
       ← map_smul, Algebra.smul_def, hval]
-  · have hsub_lt : u.1 + v.1 - Module.finrank F₀ K < Module.finrank F₀ K := by omega
-    have hval : (u + v).1 = u.1 + v.1 - Module.finrank F₀ K := by
+  · have hsub_lt : u.val + v.val - Module.finrank F₀ K < Module.finrank F₀ K := by omega
+    have hval : (u + v).val = u.val + v.val - Module.finrank F₀ K := by
       rw [huv_add]
       conv_lhs =>
-        rw [show u.1 + v.1 = (u.1 + v.1 - Module.finrank F₀ K) + Module.finrank F₀ K by omega]
+        rw [show u.val + v.val =
+            (u.val + v.val - Module.finrank F₀ K) + Module.finrank F₀ K by omega]
       rw [Nat.add_mod_right, Nat.mod_eq_of_lt hsub_lt]
-    have hlt' : (u + v).1 < u.1 := by omega
-    have hidx : (⟨Module.finrank F₀ K + (u + v).1 - u.1, by omega⟩ :
+    have hlt' : (u + v).val < u.val := by omega
+    have hidx : (⟨Module.finrank F₀ K + (u + v).val - u.val, by omega⟩ :
         Fin (Module.finrank F₀ K)) = v := Fin.ext (by dsimp only; omega)
-    have hpow_y : y ^ Nat.card F₀ ^ (u.1 + v.1) = φ (y ^ Nat.card F₀ ^ (u + v).1) := by
-      rw [show u.1 + v.1 = (u + v).1 + Module.finrank F₀ K by omega, pow_add, pow_mul, ← hq_pow]
-      exact (FiniteField.frobeniusLinearMap_apply K L (y ^ Nat.card F₀ ^ (u + v).1)).symm
+    have hpow_y : y ^ Nat.card F₀ ^ (u.val + v.val) = φ (y ^ Nat.card F₀ ^ (u + v).val) := by
+      rw [show u.val + v.val =
+          (u + v).val + Module.finrank F₀ K by omega, pow_add, pow_mul, ← hq_pow]
+      exact (FiniteField.frobeniusLinearMap_apply K L (y ^ Nat.card F₀ ^ (u + v).val)).symm
     rw [linearizedFiberMatrix_apply_lt F₀ K a f hlt', hidx, mul_assoc, mul_smul,
       Module.AEval.C_smul, mul_smul, Module.AEval.X_smul_of, Module.End.smul_def, ← hpow_y,
       Polynomial.smul_of_qAssociate_eq_eval
@@ -578,7 +582,7 @@ theorem isPermutation_of_rPowLinearizedFiber (F₀ K : Type*) {L : Type*}
     (h_fiber : ∀ c : K, ∀ x : L, Algebra.trace K L x = c →
       P.eval x = (∑ i : Fin (Module.finrank F₀ K),
         algebraMap K L (ac c i) *
-          ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.1) + bc c)
+          ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.val) + bc c)
     (h_coprime : ∀ c : K,
       IsCoprime (linearizedFiberMatrix F₀ K (ac c) (fc c)).det
         (∑ j ∈ Finset.range (Module.finrank K L), (X : K[X]) ^ j)) :
@@ -603,30 +607,30 @@ theorem isPermutation_of_rPowLinearizedFiber (F₀ K : Type*) {L : Type*}
   have hsum_eq :
       (∑ i : Fin (Module.finrank F₀ K),
         algebraMap K L (ac c i) *
-          ((fc c i).map (algebraMap F₀ L)).eval x₁ ^ Nat.card F₀ ^ i.1) =
+          ((fc c i).map (algebraMap F₀ L)).eval x₁ ^ Nat.card F₀ ^ i.val) =
       (∑ i : Fin (Module.finrank F₀ K),
         algebraMap K L (ac c i) *
-          ((fc c i).map (algebraMap F₀ L)).eval x₂ ^ Nat.card F₀ ^ i.1) := by
+          ((fc c i).map (algebraMap F₀ L)).eval x₂ ^ Nat.card F₀ ^ i.val) := by
     have h1 := h_fiber c x₁ hx₁_tr
     have h2 := h_fiber c x₂ hx₂_tr
     linear_combination hx - h1 + h2
   have hsum_y :
       ∑ v : Fin (Module.finrank F₀ K),
         algebraMap K L (ac c v) *
-          ((fc c v).map (algebraMap F₀ L)).eval y ^ Nat.card F₀ ^ v.1 = 0 := by
+          ((fc c v).map (algebraMap F₀ L)).eval y ^ Nat.card F₀ ^ v.val = 0 := by
     have hsub0 :
         (∑ v : Fin (Module.finrank F₀ K),
           algebraMap K L (ac c v) *
-            ((fc c v).map (algebraMap F₀ L)).eval x₁ ^ Nat.card F₀ ^ v.1) -
+            ((fc c v).map (algebraMap F₀ L)).eval x₁ ^ Nat.card F₀ ^ v.val) -
         (∑ v : Fin (Module.finrank F₀ K),
           algebraMap K L (ac c v) *
-            ((fc c v).map (algebraMap F₀ L)).eval x₂ ^ Nat.card F₀ ^ v.1) = 0 :=
+            ((fc c v).map (algebraMap F₀ L)).eval x₂ ^ Nat.card F₀ ^ v.val) = 0 :=
       sub_eq_zero.mpr hsum_eq
     rw [← Finset.sum_sub_distrib] at hsub0
     refine (Finset.sum_congr rfl fun v _ ↦ ?_).symm.trans hsub0
     have hlin_v : ((fc c v).map (algebraMap F₀ L)).IsQLinearized (Nat.card K) :=
       (h_lin c v).map (algebraMap F₀ L)
-    rw [hlin_v.eval_sub x₁ x₂, sub_pow_natCard_pow F₀ L v.1, mul_sub]
+    rw [hlin_v.eval_sub x₁ x₂, sub_pow_natCard_pow F₀ L v.val, mul_sub]
   have hlin_fintype : ∀ i : Fin (Module.finrank F₀ K), (fc c i).IsQLinearized (Fintype.card K) :=
     fun i ↦ by simpa [← Nat.card_eq_fintype_card] using h_lin c i
   let φ := FiniteField.frobeniusLinearMap K L
@@ -635,7 +639,7 @@ theorem isPermutation_of_rPowLinearizedFiber (F₀ K : Type*) {L : Type*}
   have hdet_y : (linearizedFiberMatrix F₀ K (ac c) (fc c)).det • of y = 0 := by
     have h0 := det_smul_eq_zero_of_sum_smul_eq_zero
       (linearizedFiberMatrix F₀ K (ac c) (fc c))
-      (fun j : Fin (Module.finrank F₀ K) ↦ of (y ^ Nat.card F₀ ^ j.1))
+      (fun j : Fin (Module.finrank F₀ K) ↦ of (y ^ Nat.card F₀ ^ j.val))
       (linearizedFiberMatrix_row_sum_eq_zero F₀ K L (ac c) (fc c) hlin_fintype hsum_y)
       ⟨0, hm_pos⟩
     simpa [of] using h0
@@ -671,7 +675,7 @@ theorem isPermutation_of_rPowLinearizedFiber_div (F₀ K : Type*) {L : Type*}
     (h_fiber : ∀ c : K, ∀ x : L, Algebra.trace K L x = c →
       P.eval x = (∑ i : Fin (Module.finrank F₀ K),
         algebraMap K L (ac c i) *
-          ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.1) + bc c)
+          ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.val) + bc c)
     (h_coprime : ∀ c : K,
       IsCoprime (linearizedFiberMatrix F₀ K (ac c) (fc c)).det
         (((X : K[X]) ^ Module.finrank K L - 1) / (X - 1))) :
@@ -700,7 +704,7 @@ theorem isPermutation_of_rPowLinearizedFiber_gcd (F₀ K : Type*) {L : Type*}
     (h_fiber : ∀ c : K, ∀ x : L, Algebra.trace K L x = c →
       P.eval x = (∑ i : Fin (Module.finrank F₀ K),
         algebraMap K L (ac c i) *
-          ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.1) + bc c)
+          ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.val) + bc c)
     (h_gcd : ∀ c : K,
       EuclideanDomain.gcd (linearizedFiberMatrix F₀ K (ac c) (fc c)).det
         (((X : K[X]) ^ Module.finrank K L - 1) / (X - 1)) = 1) :
@@ -727,7 +731,7 @@ theorem isPermutation_of_rPowLinearizedFiber_exists (F₀ K : Type*) {L : Type*}
         (∀ x : L, Algebra.trace K L x = c →
           P.eval x = (∑ i : Fin (Module.finrank F₀ K),
             algebraMap K L (ac i) *
-              ((fc i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.1) + bc) ∧
+              ((fc i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.val) + bc) ∧
         IsCoprime (linearizedFiberMatrix F₀ K ac fc).det
           (∑ j ∈ Finset.range (Module.finrank K L), (X : K[X]) ^ j)) :
     P.IsPermutation := by
@@ -977,10 +981,10 @@ theorem isPermutation_rPowLinearizedFiber_witness_galoisField_two_six :
     rw [heval, map_add, htr_s', h_quad_tr, add_zero]
   -- Step 2: construct the fiber decomposition `(fc, ac, bc)` and verify `4`-linearization
   let fc : K → Fin (Module.finrank F₀ K) → F₀[X] := fun c i ↦
-    if c = 0 then (if i.1 = 0 then 0 else X)
-    else (if i.1 = 0 then X + X ^ 4 + X ^ 16 else X + X ^ 4)
+    if c = 0 then (if i.val = 0 then 0 else X)
+    else (if i.val = 0 then X + X ^ 4 + X ^ 16 else X + X ^ 4)
   let ac : K → Fin (Module.finrank F₀ K) → K := fun c i ↦
-    if c = 0 then (if i.1 = 0 then 0 else 1) else 1
+    if c = 0 then (if i.val = 0 then 0 else 1) else 1
   let bc : K → L := fun _ ↦ 0
   have h_lin : ∀ c : K, ∀ i : Fin (Module.finrank F₀ K), (fc c i).IsQLinearized (Nat.card K) := by
     intro c i
@@ -1002,7 +1006,7 @@ theorem isPermutation_rPowLinearizedFiber_witness_galoisField_two_six :
       (X + X ^ 4 + X ^ 16 + (X + (X + X ^ 4 + X ^ 16) ^ 3 * X ^ 4) ^ 2 : L[X]).eval x =
         (∑ i : Fin (Module.finrank F₀ K),
           algebraMap K L (ac c i) *
-            ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.1) + bc c := by
+            ((fc c i).map (algebraMap F₀ L)).eval x ^ Nat.card F₀ ^ i.val) + bc c := by
     intro c x hxc
     rw [sum_finrank_two hm, hr]
     have htr_x : x + x ^ 4 + x ^ 16 = algebraMap K L c := by rw [← hxc, h_tr_eq]
@@ -1086,7 +1090,7 @@ theorem exists_sharpness_counterexample_galoisField_two_four :
         (∀ c x, Algebra.trace (GaloisField 2 2) (GaloisField 2 4) x = c →
           P.eval x = (∑ i, algebraMap (GaloisField 2 2) (GaloisField 2 4) (ac c i) *
             ((fc c i).map (algebraMap (ZMod 2) (GaloisField 2 4))).eval x ^
-              Nat.card (ZMod 2) ^ i.1) + bc c) ∧
+              Nat.card (ZMod 2) ^ i.val) + bc c) ∧
         (∀ c, (linearizedFiberMatrix (ZMod 2) (GaloisField 2 2) (ac c) (fc c)).det = 1 + X ∧
           ¬ IsCoprime
             (linearizedFiberMatrix (ZMod 2) (GaloisField 2 2) (ac c) (fc c)).det

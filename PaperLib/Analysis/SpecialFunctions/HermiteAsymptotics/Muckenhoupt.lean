@@ -37,6 +37,11 @@ lower bounds, and the odd-grid spacing and monotone rearrangement inequalities.
   $\sum_{k \in S} (A + |x^2 - (2k + 1)|)^{-q}$.
 * `Real.hermiteFunction_zero_abs_pos`, `Finset.oddGrid_sum_witness`: concrete non-vacuity and
   numerical evaluation witnesses.
+
+## References
+
+* S. G. Solodky, Y. A. Volynets, *Diagonal recovery from noisy Fourier--Hermite coefficients:
+  exact orders of the error*, arXiv:2610.15610 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -915,7 +920,7 @@ theorem sum_rpow_add_abs_sq_sub_odd_le (S : Finset ℕ) (x : ℝ) {A : ℝ} (hA 
       refine card_le_card_of_injOn (fun i ↦ (e (σ i) : ℕ)) (fun i hi ↦ ?_)
         (fun i₁ _ i₂ _ h ↦ σ.injective (e.injective (Subtype.ext h)))
       have hi' : (d ∘ σ) i < (j.val : ℝ) := (mem_filter.mp hi).2
-      exact mem_filter.mpr ⟨(e (σ i)).2, hi'⟩
+      exact mem_filter.mpr ⟨(e (σ i)).property, hi'⟩
     have hT_le :
         (S.filter fun k : ℕ ↦ |x ^ 2 - (2 * (k : ℝ) + 1)| < (j.val : ℝ)).card ≤ j.val :=
       card_filter_abs_sq_sub_odd_lt S x j.val

@@ -31,6 +31,12 @@ $3$-block complex vectors.
   `vecBlock2_fromBlocks_mulVec`, `vecBlock2_mulVec`, `HasVecScaling2x3`, `hasVecScaling2x3_def`,
   `hasVecScaling2x3_iff`, `HasVecScaling2x3.mono`, `.add`, `.mulVec`, `.blockDiag2x3_mulVec`,
   `.const_diagBlockLowerTri_mulVec`, `.tendsto_of_pos`.
+
+## References
+
+* Chien V. Le, Kristof Cools, *Suppressing Low-Frequency Cancellation Errors in Far-Field
+  Computation with the MFIE, Müller, and Multitrace Müller Integral Equations*, arXiv:2608.08314
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

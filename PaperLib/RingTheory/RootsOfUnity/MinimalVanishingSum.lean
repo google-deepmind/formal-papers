@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.NumberTheory.Primorial
 public import Mathlib.RingTheory.RootsOfUnity.Basic
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
 import PaperLib.RingTheory.RootsOfUnity.VanishingSum
 import Mathlib.Data.Nat.Totient
@@ -14,7 +15,6 @@ import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
 # Minimal Vanishing Sums of Roots of Unity and Mann's Theorem
-
 This module develops Mann's structural theory of minimal vanishing sums of roots of unity in
 characteristic-zero integral domains, under standard Lean axioms:
 
@@ -46,11 +46,11 @@ characteristic-zero integral domains, under standard Lean axioms:
    vanishing sum up to global scaling (`Complex.exists_mem_normalizedMinimalVanishingSums`).
 
 ## Main declarations
-
 - `rootsOfUnity.IsMinimalVanishingSum`, `rootsOfUnity.isMinimalVanishingSum_def`,
   `rootsOfUnity.isMinimalVanishingSum_iff`, `rootsOfUnity.not_minimalVanishingSum_of_card_eq_one`
 - `rootsOfUnity.mann_minimalVanishingSum_pow_eq_one`,
   `rootsOfUnity.mann_minimalVanishingSum_div_pow_eq_one`,
+  `rootsOfUnity.mann_minimalVanishingSum_exists_prime_coset_eq`,
   `rootsOfUnity.exists_partition_minimalVanishingSum`
 - `Complex.eq_neg_or_of_sum_four_eq_zero_of_norm_eq_one`,
   `rootsOfUnity.not_minimalVanishingSum_unit_four`,
@@ -59,10 +59,13 @@ characteristic-zero integral domains, under standard Lean axioms:
   `Complex.mem_normalizedMinimalVanishingSums_iff`,
   `Complex.normalizedMinimalVanishingSums_finite`,
   `Complex.exists_mem_normalizedMinimalVanishingSums`
--/
+
+## References
+* Frederic Matter, Tobias Fischer, Marius Pesavento, Marc E. Pfetsch, *Ambiguities in
+  Direction-of-Arrival Estimation with Linear Arrays*, arXiv:2110.10756 (2021) (source licensed
+  under CC BY 4.0). -/
 
 public section
-
 section MinimalVanishingSumDef
 
 namespace rootsOfUnity
@@ -155,7 +158,6 @@ end rootsOfUnity
 end MinimalVanishingSumDef
 
 section MannOrderTheorem
-
 section PrivateHelpers
 
 private lemma sum_intCast_mul_pow_eq_zero_iff {R S : Type*} [CommRing R] [IsDomain R] [CharZero R]
@@ -242,8 +244,7 @@ private lemma cyclotomic_case_dvd_coset_eq_zero {d p : ℕ} [NeZero d]
     mul_left_cancel₀ (Nat.totient_pos.mpr hm_pos).ne' hmul_rank
   have hdeg : (minpoly F ζ).natDegree = p := by
     have h1 := IntermediateField.adjoin.finrank (Algebra.IsIntegral.isIntegral (R := F) ζ)
-    rw [cyclotomicField_adjoin_zeta_eq_top p,
-      LinearEquiv.finrank_eq IntermediateField.topEquiv.toLinearEquiv] at h1
+    rw [cyclotomicField_adjoin_zeta_eq_top p, IntermediateField.finrank_top'] at h1
     rw [← h1, hfin_FL]
   let ζpF : F := ⟨ζ ^ p, IntermediateField.mem_adjoin_simple_self ℚ (ζ ^ p)⟩
   let BF : ℕ → F := fun c ↦
@@ -349,7 +350,7 @@ private lemma cyclotomic_case_not_dvd_coset_eq {d p : ℕ} [NeZero d]
   have hminpoly : minpoly F (ζ ^ m) = Polynomial.cyclotomic p F := by
     have hdeg : (minpoly F (ζ ^ m)).natDegree = p - 1 := by
       have h1 := IntermediateField.adjoin.finrank (Algebra.IsIntegral.isIntegral (R := F) (ζ ^ m))
-      rw [hadj_top, LinearEquiv.finrank_eq IntermediateField.topEquiv.toLinearEquiv] at h1
+      rw [hadj_top, IntermediateField.finrank_top'] at h1
       rw [← h1, hfin_FL]
     have hroot : Polynomial.aeval (ζ ^ m) (Polynomial.cyclotomic p F) = 0 := by
       simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.IsRoot.def,
@@ -491,14 +492,67 @@ private lemma not_forall_prime_dvd_of_min_order {R : Type*} [CommRing R]
   exact hd_min m hm_lt ⟨hm_pos, ζ ^ p, hζ.pow hd_pos hm_mul.symm, fun i ↦ e i / p, fun i ↦ by
     rw [he i, ← pow_mul, Nat.mul_div_cancel' (hp_dvd_all i)]⟩
 
-private lemma min_order_squarefree_and_prime_le {R : Type*} [CommRing R] [IsDomain R]
+private lemma cyclotomic_prime_coset_nonempty {d p : ℕ} [NeZero d]
+    [IsCyclotomicExtension {d} ℚ (CyclotomicField d ℚ)] (hd_pos : 0 < d) (hp : p.Prime)
+    (hdvd : p ∣ d) (hpm : ¬ p ∣ d / p) {ι : Type*} [Fintype ι] {a : ι → ℤ} {e : ι → ℕ}
+    {i₀ : ι} (he_i₀ : e i₀ = 0) (hnot_all_dvd : ¬ ∀ i : ι, p ∣ e i)
+    (hsumL : ∑ i : ι, (a i : CyclotomicField d ℚ) *
+      (IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)) ^ e i = 0)
+    (hsubL : ∀ S : Finset ι, S.Nonempty → S ≠ Finset.univ →
+      ∑ i ∈ S, (a i : CyclotomicField d ℚ) *
+        (IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)) ^ e i ≠ 0) :
+    ∃ u : ℕ, ((d / p) * u) % p = 1 ∧
+      (∀ c < p,
+        ∑ i ∈ Finset.univ.filter (fun i : ι ↦ (e i * u) % p = c),
+            (a i : CyclotomicField d ℚ) *
+              (IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)) ^ e i =
+          (∑ i ∈ Finset.univ.filter (fun i : ι ↦ (e i * u) % p = 0),
+            (a i : CyclotomicField d ℚ) *
+              (IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)) ^ e i) *
+            ((IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)) ^ (d / p)) ^ c) ∧
+      (∀ c < p, (Finset.univ.filter (fun i : ι ↦ (e i * u) % p = c)).Nonempty) ∧
+      ∑ i ∈ Finset.univ.filter (fun i : ι ↦ (e i * u) % p = 0),
+        (a i : CyclotomicField d ℚ) *
+          (IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)) ^ e i ≠ 0 := by
+  classical
+  let ζL := IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)
+  set m := d / p
+  have hζL : IsPrimitiveRoot ζL d := IsCyclotomicExtension.zeta_spec d ℚ (CyclotomicField d ℚ)
+  obtain ⟨u, hu⟩ := exists_mul_mod_eq_one_of_coprime hp.one_lt
+    (hp.coprime_iff_not_dvd.mpr hpm).symm
+  have hcoset := cyclotomic_case_not_dvd_coset_eq hd_pos hp hdvd hpm a e hsumL u hu
+  let S₀ := Finset.univ.filter (fun i : ι ↦ (e i * u) % p = 0)
+  have hS₀_ne : S₀.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, by simp [he_i₀]⟩⟩
+  have hS₀_val_ne : ∑ i ∈ S₀, (a i : CyclotomicField d ℚ) * ζL ^ e i ≠ 0 := by
+    by_cases hS₀_univ : S₀ = Finset.univ
+    · have hndvd_u : ¬ p ∣ u := fun hpu ↦
+        one_ne_zero (hu.symm.trans (Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_right hpu m)))
+      refine fun _ ↦ hnot_all_dvd fun i ↦ (hp.dvd_mul.mp (Nat.dvd_of_mod_eq_zero ?_)).resolve_right
+        hndvd_u
+      exact (Finset.mem_filter.mp (show i ∈ S₀ from hS₀_univ ▸ Finset.mem_univ i)).2
+    · exact hsubL S₀ hS₀_ne hS₀_univ
+  have hSc_ne : ∀ c < p, (Finset.univ.filter (fun i : ι ↦ (e i * u) % p = c)).Nonempty :=
+    fun c hc ↦ by
+      by_contra hemp; rw [Finset.not_nonempty_iff_eq_empty] at hemp
+      have hc_eq := hcoset c hc; rw [hemp, Finset.sum_empty] at hc_eq
+      exact hS₀_val_ne ((mul_eq_zero.mp hc_eq.symm).resolve_right
+        (pow_ne_zero c (pow_ne_zero m (hζL.ne_zero hd_pos.ne'))))
+  exact ⟨u, hu, hcoset, hSc_ne, hS₀_val_ne⟩
+
+private lemma min_order_squarefree_and_coset {R : Type*} [CommRing R] [IsDomain R]
     [CharZero R] {ι : Type*} [Fintype ι] {a : ι → ℤ} {ν : ι → R}
     (hmin : rootsOfUnity.IsMinimalVanishingSum R a ν) {i₀ : ι} (hi₀ : ν i₀ = 1)
     {d : ℕ} (hd_pos : 0 < d) {ζ : R} (hζ : IsPrimitiveRoot ζ d) {e : ι → ℕ}
     (he_lt : ∀ i, e i < d) (he : ∀ i, ν i = ζ ^ e i)
     (hd_min : ∀ d' < d, ¬ (0 < d' ∧
       ∃ ζ' : R, IsPrimitiveRoot ζ' d' ∧ ∃ e' : ι → ℕ, ∀ i, ν i = ζ' ^ e' i)) :
-    Squarefree d ∧ ∀ p : ℕ, p.Prime → p ∣ d → p ≤ Fintype.card ι := by
+    Squarefree d ∧ ∀ p : ℕ, (hp : p.Prime) → p ∣ d →
+      ∃ r : ι → Fin p, r i₀ = ⟨0, hp.pos⟩ ∧
+        (∀ c : Fin p, (Finset.univ.filter (fun i ↦ r i = c)).Nonempty) ∧
+        ∀ c : Fin p,
+          ∑ i ∈ Finset.univ.filter (fun i ↦ r i = c), (a i : R) * ν i =
+            (∑ i ∈ Finset.univ.filter (fun i ↦ r i = ⟨0, hp.pos⟩), (a i : R) * ν i) *
+              (ζ ^ (d / p)) ^ c.val := by
   classical
   have he_i₀ : e i₀ = 0 := by
     by_contra hne
@@ -513,64 +567,61 @@ private lemma min_order_squarefree_and_prime_le {R : Type*} [CommRing R] [IsDoma
     rw [← sum_intCast_mul_pow_eq_zero_iff hd_pos.ne' hζ hζL Finset.univ a e]
     simpa [← he] using hmin.2.2.2.1
   have hsubL : ∀ S : Finset ι, S.Nonempty → S ≠ Finset.univ →
-      ∑ i ∈ S, (a i : CyclotomicField d ℚ) * ζL ^ e i ≠ 0 := by
-    intro S hSne hSuniv
+      ∑ i ∈ S, (a i : CyclotomicField d ℚ) * ζL ^ e i ≠ 0 := fun S hSne hSuniv ↦ by
     rw [ne_eq, ← sum_intCast_mul_pow_eq_zero_iff hd_pos.ne' hζ hζL S a e]
-    have := hmin.2.2.2.2 S hSne hSuniv
-    simpa [← he] using this
-  have hndvd_sq : ∀ p : ℕ, p.Prime → p ∣ d → ¬ p ∣ d / p := by
-    intro p hp hdvd hpm
+    simpa [← he] using hmin.2.2.2.2 S hSne hSuniv
+  have hndvd_sq : ∀ p : ℕ, p.Prime → p ∣ d → ¬ p ∣ d / p := fun p hp hdvd hpm ↦ by
     let S₀ := Finset.univ.filter (fun i : ι ↦ e i % p = 0)
-    have hS₀_ne : S₀.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, by simp [he_i₀]⟩⟩
-    have hS₀_zero : ∑ i ∈ S₀, (a i : CyclotomicField d ℚ) * ζL ^ e i = 0 :=
-      cyclotomic_case_dvd_coset_eq_zero hd_pos hp hdvd hpm a e hsumL 0 hp.pos
+    have hS₀_zero := cyclotomic_case_dvd_coset_eq_zero hd_pos hp hdvd hpm a e hsumL 0 hp.pos
     by_cases hS₀_univ : S₀ = Finset.univ
-    · have hp_dvd_all : ∀ i : ι, p ∣ e i := fun i ↦ by
-        have hi_mem : i ∈ S₀ := by rw [hS₀_univ]; exact Finset.mem_univ i
-        exact Nat.dvd_of_mod_eq_zero (Finset.mem_filter.mp hi_mem).2
-      exact not_forall_prime_dvd_of_min_order hd_pos hp hdvd hζ he hd_min hp_dvd_all
-    · exact hsubL S₀ hS₀_ne hS₀_univ hS₀_zero
-  have hsq : Squarefree d := by
-    rw [Nat.squarefree_iff_prime_squarefree]
-    intro p hp ⟨k, hk⟩
-    exact hndvd_sq p hp ⟨p * k, by rw [hk, mul_assoc]⟩
+    · exact not_forall_prime_dvd_of_min_order hd_pos hp hdvd hζ he hd_min fun i ↦ by
+        have hi : i ∈ S₀ := hS₀_univ ▸ Finset.mem_univ i
+        exact Nat.dvd_of_mod_eq_zero (Finset.mem_filter.mp hi).2
+    · exact hsubL S₀ ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, by simp [he_i₀]⟩⟩
+        hS₀_univ hS₀_zero
+  have hsq : Squarefree d := Nat.squarefree_iff_prime_squarefree.mpr fun p hp ⟨k, hk⟩ ↦
+    hndvd_sq p hp ⟨p * k, by rw [hk, mul_assoc]⟩
       ⟨k, by rw [hk, mul_assoc, Nat.mul_div_cancel_left _ hp.pos]⟩
   refine ⟨hsq, fun p hp hdvd ↦ ?_⟩
-  have hpm : ¬ p ∣ d / p := hndvd_sq p hp hdvd
-  set m := d / p
-  have hcop_pm : p.Coprime m := hp.coprime_iff_not_dvd.mpr hpm
-  obtain ⟨u, hu⟩ := exists_mul_mod_eq_one_of_coprime hp.one_lt hcop_pm.symm
-  have hcoset := cyclotomic_case_not_dvd_coset_eq hd_pos hp hdvd hpm a e hsumL u hu
-  let S₀ := Finset.univ.filter (fun i : ι ↦ (e i * u) % p = 0)
-  have hS₀_ne : S₀.Nonempty := ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, by simp [he_i₀]⟩⟩
-  have hS₀_val_ne : ∑ i ∈ S₀, (a i : CyclotomicField d ℚ) * ζL ^ e i ≠ 0 := by
-    by_cases hS₀_univ : S₀ = Finset.univ
-    · have hndvd_u : ¬ p ∣ u := fun hpu ↦ by
-        have h0 : (m * u) % p = 0 := Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_right hpu m)
-        rw [h0] at hu
-        exact one_ne_zero hu.symm
-      have hp_dvd_all : ∀ i : ι, p ∣ e i := fun i ↦ by
-        have hi_mem : i ∈ S₀ := by rw [hS₀_univ]; exact Finset.mem_univ i
-        have hdvd_eu : p ∣ e i * u := Nat.dvd_of_mod_eq_zero (Finset.mem_filter.mp hi_mem).2
-        exact (hp.dvd_mul.mp hdvd_eu).resolve_right hndvd_u
-      exact fun _ ↦ not_forall_prime_dvd_of_min_order hd_pos hp hdvd hζ he hd_min hp_dvd_all
-    · exact hsubL S₀ hS₀_ne hS₀_univ
-  have hSc_ne : ∀ c : Fin p,
-      (Finset.univ.filter (fun i : ι ↦ (e i * u) % p = c.val)).Nonempty := fun c ↦ by
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    have hc_eq := hcoset c.val c.isLt
-    rw [hemp, Finset.sum_empty] at hc_eq
-    have hω_ne : (ζL ^ m) ^ c.val ≠ 0 :=
-      pow_ne_zero c.val (pow_ne_zero m (hζL.ne_zero hd_pos.ne'))
-    exact hS₀_val_ne ((mul_eq_zero.mp hc_eq.symm).resolve_right hω_ne)
-  choose g hg using hSc_ne
-  have hg_inj : Function.Injective g := fun c₁ c₂ heq ↦ by
-    have h1 := (Finset.mem_filter.mp (hg c₁)).2
-    have h2 := (Finset.mem_filter.mp (hg c₂)).2
-    rw [heq] at h1
-    exact Fin.ext (h1.symm.trans h2)
-  simpa [Fintype.card_fin] using Fintype.card_le_of_injective g hg_inj
+  obtain ⟨u, _, hcoset, hSc_ne, _⟩ := cyclotomic_prime_coset_nonempty hd_pos hp hdvd
+    (hndvd_sq p hp hdvd) he_i₀
+    (not_forall_prime_dvd_of_min_order hd_pos hp hdvd hζ he hd_min) hsumL hsubL
+  let r : ι → Fin p := fun i ↦ ⟨(e i * u) % p, Nat.mod_lt _ hp.pos⟩
+  have hfilt : ∀ c : Fin p, Finset.univ.filter (fun i ↦ r i = c) =
+      Finset.univ.filter (fun i ↦ (e i * u) % p = c.val) := fun c ↦ by ext i; simp [r, Fin.ext_iff]
+  refine ⟨r, Fin.ext (by simp [r, he_i₀]),
+    fun c ↦ by rw [hfilt]; exact hSc_ne c.val c.isLt, fun c ↦ ?_⟩
+  let Sc := Finset.univ.filter (fun i : ι ↦ (e i * u) % p = c.val)
+  let S0 := Finset.univ.filter (fun i : ι ↦ (e i * u) % p = 0)
+  let P : Polynomial ℤ := (∑ i ∈ Sc, Polynomial.C (a i) * Polynomial.X ^ e i) -
+    (∑ i ∈ S0, Polynomial.C (a i) * Polynomial.X ^ e i) * (Polynomial.X ^ (d / p)) ^ c.val
+  have hPL : Polynomial.aeval ζL P = 0 := by
+    simp only [P, map_sub, map_mul, map_sum, map_pow, Polynomial.aeval_X,
+      eq_intCast, map_intCast, sub_eq_zero]
+    exact hcoset c.val c.isLt
+  have hPR : Polynomial.aeval ζ P = 0 :=
+    (hζ.aeval_eq_zero_iff_cyclotomic_int_dvd hd_pos.ne' P).mpr
+      ((hζL.aeval_eq_zero_iff_cyclotomic_int_dvd hd_pos.ne' P).mp hPL)
+  simp only [P, map_sub, map_mul, map_sum, map_pow, Polynomial.aeval_X,
+    eq_intCast, map_intCast, sub_eq_zero] at hPR
+  rw [hfilt c, hfilt ⟨0, hp.pos⟩]
+  simpa only [he] using hPR
+
+private lemma min_order_squarefree_and_prime_le {R : Type*} [CommRing R] [IsDomain R]
+    [CharZero R] {ι : Type*} [Fintype ι] {a : ι → ℤ} {ν : ι → R}
+    (hmin : rootsOfUnity.IsMinimalVanishingSum R a ν) {i₀ : ι} (hi₀ : ν i₀ = 1)
+    {d : ℕ} (hd_pos : 0 < d) {ζ : R} (hζ : IsPrimitiveRoot ζ d) {e : ι → ℕ}
+    (he_lt : ∀ i, e i < d) (he : ∀ i, ν i = ζ ^ e i)
+    (hd_min : ∀ d' < d, ¬ (0 < d' ∧
+      ∃ ζ' : R, IsPrimitiveRoot ζ' d' ∧ ∃ e' : ι → ℕ, ∀ i, ν i = ζ' ^ e' i)) :
+    Squarefree d ∧ ∀ p : ℕ, p.Prime → p ∣ d → p ≤ Fintype.card ι := by
+  obtain ⟨hsq, hcos⟩ := min_order_squarefree_and_coset hmin hi₀ hd_pos hζ he_lt he hd_min
+  refine ⟨hsq, fun p hp hdvd ↦ ?_⟩
+  obtain ⟨r, _, hne, _⟩ := hcos p hp hdvd
+  choose g hg using hne
+  exact by
+    simpa [Fintype.card_fin] using Fintype.card_le_of_injective g fun c₁ c₂ heq ↦
+      (Finset.mem_filter.mp (hg c₁)).2.symm.trans (heq ▸ (Finset.mem_filter.mp (hg c₂)).2)
 
 end PrivateHelpers
 
@@ -634,6 +685,31 @@ theorem mann_minimalVanishingSum_div_pow_eq_one {K : Type*} [Field K] [CharZero 
   rw [div_pow, mann_minimalVanishingSum_pow_eq_one hmin i₀ i, div_self]
   exact pow_ne_zero _ hi₀_ne
 
+/-- **Mann's prime-coset equality**: if `IsMinimalVanishingSum R a η` in a characteristic-zero
+integral domain `R` with `η i₀ = 1` and `p` is a prime dividing every positive common exponent
+annihilating `η`, then there exist a primitive `p`-th root of unity `ω : R` and a residue map
+`r : ι → Fin p` with `r i₀ = ⟨0, hp.pos⟩` such that every fiber `{i | r i = c}` is nonempty and
+satisfies `∑_{r i = c} a_i η_i = (∑_{r i = 0} a_i η_i) * ω ^ c`. -/
+theorem mann_minimalVanishingSum_exists_prime_coset_eq {R : Type*} [CommRing R] [IsDomain R]
+    [CharZero R] {ι : Type*} [Fintype ι] {a : ι → ℤ} {η : ι → R}
+    (hmin : IsMinimalVanishingSum R a η) {i₀ : ι} (hi₀ : η i₀ = 1)
+    {p : ℕ} (hp : p.Prime) (hp_dvd : ∀ m : ℕ, 0 < m → (∀ i, η i ^ m = 1) → p ∣ m) :
+    ∃ (ω : R) (r : ι → Fin p),
+      IsPrimitiveRoot ω p ∧
+      r i₀ = ⟨0, hp.pos⟩ ∧
+      (∀ c : Fin p, (Finset.univ.filter (fun i ↦ r i = c)).Nonempty) ∧
+      ∀ c : Fin p,
+        ∑ i ∈ Finset.univ.filter (fun i ↦ r i = c), (a i : R) * η i =
+          (∑ i ∈ Finset.univ.filter (fun i ↦ r i = ⟨0, hp.pos⟩), (a i : R) * η i) * ω ^ c.val := by
+  classical
+  obtain ⟨d, hd_pos, ⟨ζ, hζ, e, he_lt, he⟩, hd_min⟩ :=
+    exists_min_order_of_isMinimalVanishingSum hmin
+  obtain ⟨_, hcos⟩ := min_order_squarefree_and_coset hmin hi₀ hd_pos hζ he_lt he hd_min
+  have hdvd : p ∣ d := hp_dvd d hd_pos fun i ↦ by
+    rw [he i, ← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
+  obtain ⟨r, hr0, hne, hcoset⟩ := hcos p hp hdvd
+  exact ⟨ζ ^ (d / p), r, hζ.pow hd_pos (Nat.div_mul_cancel hdvd).symm, hr0, hne, hcoset⟩
+
 /-- Product-of-primes-in-`Icc` identity for `primorial`: for every $n \in \mathbb{N}$,
 `primorial n` equals $\prod_{p \in [1, n],\, p\text{ prime}} p$. -/
 theorem primorial_eq_prod_Icc_filter_prime (n : ℕ) :
@@ -662,7 +738,7 @@ private lemma exists_partition_minimalVanishingSum_finset {R : Type*} [CommRing 
         (parts : Set (Finset ι)).PairwiseDisjoint id ∧
         parts.biUnion id = s ∧
         ∀ B ∈ parts,
-          IsMinimalVanishingSum R (fun i : B ↦ a i.1) (fun i : B ↦ ν i.1) ∧
+          IsMinimalVanishingSum R (fun i : B ↦ a i.val) (fun i : B ↦ ν i.val) ∧
           (∃ n : ℕ, 0 < n ∧ ζ B ^ n = 1) ∧
           (∀ i ∈ B, η i = ζ B * ν i) ∧
           (∀ i ∈ B, ν i ^ primorial B.card = 1) := by
@@ -673,7 +749,7 @@ private lemma exists_partition_minimalVanishingSum_finset {R : Type*} [CommRing 
     rcases s.eq_empty_or_nonempty with rfl | hs_ne
     · refine ⟨∅, fun _ ↦ 1, fun _ ↦ 1, fun _ h ↦ absurd h (Finset.notMem_empty _),
         by simp, by simp, fun _ h ↦ absurd h (Finset.notMem_empty _)⟩
-    · by_cases hmin : IsMinimalVanishingSum R (fun i : s ↦ a i.1) (fun i : s ↦ η i.1)
+    · by_cases hmin : IsMinimalVanishingSum R (fun i : s ↦ a i.val) (fun i : s ↦ η i.val)
       · have ⟨i₀, hi₀⟩ := hs_ne
         obtain ⟨n₀, hn₀_pos, hn₀_pow⟩ := hη i₀
         let u₀ : R := η i₀ ^ (n₀ - 1)
@@ -682,7 +758,7 @@ private lemma exists_partition_minimalVanishingSum_finset {R : Type*} [CommRing 
         have hu₀_pow : u₀ ^ n₀ = 1 := by
           rw [← pow_mul, mul_comm, pow_mul, hn₀_pow, one_pow]
         let ν : ι → R := fun i ↦ η i * u₀
-        have hmin_ν : IsMinimalVanishingSum R (fun i : s ↦ a i.1) (fun i : s ↦ ν i.1) :=
+        have hmin_ν : IsMinimalVanishingSum R (fun i : s ↦ a i.val) (fun i : s ↦ ν i.val) :=
           isMinimalVanishingSum_mul_rootOfUnity hmin hn₀_pos hu₀_pow
         refine ⟨{s}, fun _ ↦ η i₀, ν, ?_, by simp, by simp, ?_⟩
         · intro B hB; rw [Finset.mem_singleton.mp hB]; exact hs_ne
@@ -696,14 +772,14 @@ private lemma exists_partition_minimalVanishingSum_finset {R : Type*} [CommRing 
             simpa [hν_i₀, hcard_coe] using hpow
       · rw [isMinimalVanishingSum_iff] at hmin
         have h1 : Nonempty s := ⟨⟨hs_ne.choose, hs_ne.choose_spec⟩⟩
-        have h2 : ∀ i : s, a i.1 ≠ 0 := fun i ↦ ha i.1
-        have h3 : ∀ i : s, ∃ n : ℕ, 0 < n ∧ η i.1 ^ n = 1 := fun i ↦ hη i.1
-        have h4 : ∑ i : s, (a i.1 : R) * η i.1 = 0 := by
+        have h2 : ∀ i : s, a i.val ≠ 0 := fun i ↦ ha i.val
+        have h3 : ∀ i : s, ∃ n : ℕ, 0 < n ∧ η i.val ^ n = 1 := fun i ↦ hη i.val
+        have h4 : ∑ i : s, (a i.val : R) * η i.val = 0 := by
           rwa [Finset.univ_eq_attach, Finset.sum_attach s (fun i ↦ (a i : R) * η i)]
         push Not at hmin
         obtain ⟨S_sub, hS_ne, hS_univ, hS_zero⟩ := hmin h1 h2 h3 h4
         let T : Finset ι := S_sub.image Subtype.val
-        have hT_sub : T ⊆ s := Finset.image_subset_iff.mpr fun i _ ↦ i.2
+        have hT_sub : T ⊆ s := Finset.image_subset_iff.mpr fun i _ ↦ i.property
         have hT_ne : T.Nonempty := hS_ne.image Subtype.val
         have hT_ssub : T ⊂ s := by
           refine ssubset_iff_subset_ne.mpr ⟨hT_sub, fun heq ↦ hS_univ ?_⟩
@@ -751,8 +827,8 @@ private lemma exists_partition_minimalVanishingSum_finset {R : Type*} [CommRing 
           rcases Finset.mem_union.mp hB with h1' | h2'
           · obtain ⟨hminB, hζB, hηB, hνB⟩ := hP₁_prop B h1'
             have hBT : B ⊆ T := hB₁_sub B h1'
-            have heq_ν : (fun i : B ↦ if i.1 ∈ T then ν₁ i.1 else ν₂ i.1) =
-                (fun i : B ↦ ν₁ i.1) := by ext i; simp [hBT i.2]
+            have heq_ν : (fun i : B ↦ if i.val ∈ T then ν₁ i.val else ν₂ i.val) =
+                (fun i : B ↦ ν₁ i.val) := by ext i; simp [hBT i.property]
             refine ⟨heq_ν ▸ hminB, by simp [hBT, hζB],
               fun i hi ↦ by simp [hBT, hBT hi, hηB i hi],
               fun i hi ↦ by simp [hBT hi, hνB i hi]⟩
@@ -760,8 +836,8 @@ private lemma exists_partition_minimalVanishingSum_finset {R : Type*} [CommRing 
             have hBT : ¬ B ⊆ T := hB₂_not_sub B h2'
             have hnot_mem : ∀ i ∈ B, i ∉ T := fun i hi ↦
               (Finset.mem_sdiff.mp (hB₂_sub B h2' hi)).2
-            have heq_ν : (fun i : B ↦ if i.1 ∈ T then ν₁ i.1 else ν₂ i.1) =
-                (fun i : B ↦ ν₂ i.1) := by ext i; simp [hnot_mem i.1 i.2]
+            have heq_ν : (fun i : B ↦ if i.val ∈ T then ν₁ i.val else ν₂ i.val) =
+                (fun i : B ↦ ν₂ i.val) := by ext i; simp [hnot_mem i.val i.property]
             refine ⟨heq_ν ▸ hminB, by simp [hBT, hζB],
               fun i hi ↦ by simp [hBT, hnot_mem i hi, hηB i hi],
               fun i hi ↦ by simp [hnot_mem i hi, hνB i hi]⟩
@@ -781,7 +857,7 @@ theorem exists_partition_minimalVanishingSum {R : Type*} [CommRing R] [IsDomain 
       (parts : Set (Finset ι)).PairwiseDisjoint id ∧
       parts.biUnion id = Finset.univ ∧
       ∀ B ∈ parts,
-        IsMinimalVanishingSum R (fun i : B ↦ a i.1) (fun i : B ↦ ν i.1) ∧
+        IsMinimalVanishingSum R (fun i : B ↦ a i.val) (fun i : B ↦ ν i.val) ∧
         (∃ n : ℕ, 0 < n ∧ ζ B ^ n = 1) ∧
         (∀ i ∈ B, η i = ζ B * ν i) ∧
         (∀ i ∈ B, ν i ^ primorial (parts.sup Finset.card) = 1) := by
@@ -916,58 +992,28 @@ private lemma unit_six_coset_setup {d p : ℕ} [NeZero d]
       ∑ i ∈ Finset.univ.filter (fun i : ι ↦ (e i * u) % p = 0),
         (IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)) ^ e i ≠ 0 := by
   classical
-  let ζL := IsCyclotomicExtension.zeta d ℚ (CyclotomicField d ℚ)
-  set m := d / p
-  have hζL : IsPrimitiveRoot ζL d := IsCyclotomicExtension.zeta_spec d ℚ (CyclotomicField d ℚ)
-  have hcop_pm : p.Coprime m := hp.coprime_iff_not_dvd.mpr hpm
-  obtain ⟨u, hu⟩ := exists_mul_mod_eq_one_of_coprime hp.one_lt hcop_pm.symm
-  have hcoset := cyclotomic_case_not_dvd_coset_eq hd_pos hp hdvd hpm (fun _ ↦ 1) e hsumL u hu
+  obtain ⟨u, hu, hcoset, hSc_ne, hS0_ne⟩ := cyclotomic_prime_coset_nonempty (a := fun _ ↦ 1)
+    hd_pos hp hdvd hpm he_i₀ hnot_all_dvd hsumL hsubL
   let S : ℕ → Finset ι := fun c ↦ Finset.univ.filter (fun i : ι ↦ (e i * u) % p = c)
-  have hi₀_mem : i₀ ∈ S 0 := Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, by simp [he_i₀]⟩
-  have hi₁_mem : i₁ ∈ S 0 := Finset.mem_filter.mpr ⟨Finset.mem_univ i₁, by simp [he_i₁]⟩
   have hS0_ge : 2 ≤ (S 0).card := by
     have hsub : {i₀, i₁} ⊆ S 0 := fun x hx ↦ by
       rcases Finset.mem_insert.mp hx with rfl | hx1
-      · exact hi₀_mem
-      · exact (Finset.mem_singleton.mp hx1) ▸ hi₁_mem
+      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ x, by simp [he_i₀]⟩
+      · exact Finset.mem_filter.mpr
+          ⟨Finset.mem_univ _, by simp [Finset.mem_singleton.mp hx1, he_i₁]⟩
     simpa [Finset.card_pair hi_ne] using Finset.card_le_card hsub
-  have hS0_val_ne : ∑ i ∈ S 0, ζL ^ e i ≠ 0 := by
-    by_cases hS0_univ : S 0 = Finset.univ
-    · have hndvd_u : ¬ p ∣ u := fun hpu ↦ by
-        have h0 : (m * u) % p = 0 := Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_right hpu m)
-        rw [h0] at hu
-        exact one_ne_zero hu.symm
-      have hp_dvd_all : ∀ i : ι, p ∣ e i := fun i ↦ by
-        have hi_mem : i ∈ S 0 := by rw [hS0_univ]; exact Finset.mem_univ i
-        have hdvd_eu : p ∣ e i * u := Nat.dvd_of_mod_eq_zero (Finset.mem_filter.mp hi_mem).2
-        exact (hp.dvd_mul.mp hdvd_eu).resolve_right hndvd_u
-      exact fun _ ↦ hnot_all_dvd hp_dvd_all
-    · simpa using hsubL (S 0) ⟨i₀, hi₀_mem⟩ hS0_univ
-  have hSc_ne : ∀ c < p, (S c).Nonempty := fun c hc ↦ by
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    have hceq := hcoset c hc
-    change ∑ i ∈ S c, ((1 : ℤ) : CyclotomicField d ℚ) * ζL ^ e i =
-        (∑ i ∈ S 0, ((1 : ℤ) : CyclotomicField d ℚ) * ζL ^ e i) * (ζL ^ m) ^ c at hceq
-    rw [hemp, Finset.sum_empty] at hceq
-    have hω_ne : (ζL ^ m) ^ c ≠ 0 := pow_ne_zero c (pow_ne_zero m (hζL.ne_zero hd_pos.ne'))
-    have h0 : ∑ i ∈ S 0, ((1 : ℤ) : CyclotomicField d ℚ) * ζL ^ e i = 0 :=
-      (mul_eq_zero.mp hceq.symm).resolve_right hω_ne
-    exact hS0_val_ne (by simpa using h0)
   have hsum_cards : ∑ c ∈ Finset.range p, (S c).card = 6 := by
     rw [← Finset.card_biUnion]
     · have hun : (Finset.range p).biUnion S = Finset.univ := by
-        ext i
-        simp only [Finset.mem_biUnion, Finset.mem_range, S, Finset.mem_filter,
+        ext i; simp only [Finset.mem_biUnion, Finset.mem_range, S, Finset.mem_filter,
           Finset.mem_univ, true_and, iff_true]
         exact ⟨(e i * u) % p, Nat.mod_lt _ hp.pos, rfl⟩
       rw [hun, Finset.card_univ, hcard]
-    · intro c₁ _ c₂ _ hne
-      rw [Function.onFun, Finset.disjoint_left]
-      intro i hi₁ hi₂
-      exact hne ((Finset.mem_filter.mp hi₁).2.symm.trans (Finset.mem_filter.mp hi₂).2)
-  refine ⟨u, hu, fun c hc ↦ ?_, hS0_ge, fun c hc ↦ (hSc_ne c hc).card_pos, hsum_cards, hS0_val_ne⟩
-  simpa using hcoset c hc
+    · intro c₁ _ c₂ _ hne; rw [Function.onFun, Finset.disjoint_left]
+      exact fun i hi₁ hi₂ ↦
+        hne ((Finset.mem_filter.mp hi₁).2.symm.trans (Finset.mem_filter.mp hi₂).2)
+  exact ⟨u, hu, fun c hc ↦ by simpa using hcoset c hc, hS0_ge,
+    fun c hc ↦ (hSc_ne c hc).card_pos, hsum_cards, by simpa using hS0_ne⟩
 
 private lemma unit_six_case_p_five {d : ℕ} [NeZero d]
     [IsCyclotomicExtension {d} ℚ (CyclotomicField d ℚ)] (hd_pos : 0 < d) (hdvd5 : 5 ∣ d)
@@ -1096,10 +1142,10 @@ private lemma unit_six_case_three_or_six {d : ℕ} [NeZero d]
   have hcoset_sgn : ∀ c < 3, ∃ b : ℤ,
       ∑ i ∈ S c, ζL ^ e i = (b : CyclotomicField d ℚ) * (ζL ^ m) ^ c ∧
       2 ∣ b - ((S c).card : ℤ) := fun c hc ↦ by
-    choose sgn hsgn_prop hsgn_eq using fun i : {x // x ∈ S c} ↦ hfactor c hc i.1 i.2
+    choose sgn hsgn_prop hsgn_eq using fun i : {x // x ∈ S c} ↦ hfactor c hc i.val i.property
     refine ⟨∑ i : {x // x ∈ S c}, sgn i, ?_, ?_⟩
     · calc
-        ∑ i ∈ S c, ζL ^ e i = ∑ i : {x // x ∈ S c}, ζL ^ e i.1 := by
+        ∑ i ∈ S c, ζL ^ e i = ∑ i : {x // x ∈ S c}, ζL ^ e i.val := by
           rw [← Finset.sum_attach (S c) (fun i ↦ ζL ^ e i), Finset.univ_eq_attach]
         _ = ∑ i : {x // x ∈ S c}, (sgn i : CyclotomicField d ℚ) * (ζL ^ m) ^ c :=
           Finset.sum_congr rfl fun i _ ↦ hsgn_eq i

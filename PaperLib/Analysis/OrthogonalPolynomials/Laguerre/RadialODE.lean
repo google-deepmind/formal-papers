@@ -51,6 +51,11 @@ complex chain rule, and derives the exact second-order radial differential equat
   cleared radial ODE on all `ℝ`, and radial ODE on `ℝ \ {0}` at `β = 3 / 2`.
 * `Polynomial.radialLaguerrePolyEigenfun_witness`: non-vacuity evaluations and ODE checks at
   `n = 0`, `n = 1`, and `β = 1 / 2`.
+
+## References
+
+* R. Darlla, Ö. Yeşiltaş, J. Furtado, *Massless fermions in black string spacetime*,
+  arXiv:2403.17604 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

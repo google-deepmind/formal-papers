@@ -79,6 +79,9 @@ least-squares problems over `ℝ`, this module develops:
   2013, DOI `10.56021/9781421407944`.
 - N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002,
   DOI `10.1137/1.9780898718027`.
+* Erin Carson, Ieva Daužickaitė, *A comparison of mixed precision iterative refinement
+  approaches for least-squares problems*, arXiv:2405.18363 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -188,10 +191,8 @@ private lemma toEuclideanLin_mul_apply_aux {m n p 𝕜 : Type*} [RCLike 𝕜] [F
 
 private lemma norm_toEuclideanLin_le_opNorm {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
     [DecidableEq n] (M : Matrix m n 𝕜) (v : EuclideanSpace 𝕜 n) :
-    ‖M.toEuclideanLin v‖ ≤ ‖M‖ * ‖v‖ := by
-  have h := M.l2_opNorm_mulVec v
-  have heq : (EuclideanSpace.equiv m 𝕜).symm (M *ᵥ v.ofLp) = M.toEuclideanLin v := rfl
-  rwa [heq] at h
+    ‖M.toEuclideanLin v‖ ≤ ‖M‖ * ‖v‖ :=
+  M.l2_opNorm_mulVec v.ofLp
 
 /-- If `A = Q * R` over a commutative star-ring where `Q.IsUnitaryCols` and `IsUnit R`, then
 `A.mulVec` is injective. -/

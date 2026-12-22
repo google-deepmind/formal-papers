@@ -36,6 +36,8 @@ All theorems in this file are proved directly under standard Lean axioms.
   DOI: `10.1007/978-3-642-61867-3_7`.
 * J. Neukirch, *Algebraic Number Theory*, Grundlehren der mathematischen Wissenschaften 322,
   Springer, 1999, Chapter VII, §9. DOI: `10.1007/978-3-662-03983-0`.
+* Diksha Rani Bansal, Bibekananda Maji, *A Number Field Analogue of Ramanujan's identity for
+  $ζ(2m+1)$*, arXiv:2407.03660 (2024) (source licensed under CC BY 4.0).
 -/
 
 open Complex Filter Function Matrix.SpecialLinearGroup Metric ModularForm ModularFormClass
@@ -197,12 +199,12 @@ private lemma mem_monomialIndex {k : ℕ} {ab : ℕ × ℕ} :
 private noncomputable def monomialForm {k : ℕ} (ab : {x : ℕ × ℕ // x ∈ monomialIndex k}) :
     ModularForm 𝒮ℒ (k : ℤ) :=
   ModularForm.mcast (by
-    have h := mem_monomialIndex.mp ab.2
-    omega) ((E₄.pow ab.1.1).mul (E₆.pow ab.1.2))
+    have h := mem_monomialIndex.mp ab.property
+    omega) ((E₄.pow ab.val.1).mul (E₆.pow ab.val.2))
 
 private noncomputable def monomialQSeriesRat {k : ℕ} (ab : {x : ℕ × ℕ // x ∈ monomialIndex k}) :
     PowerSeries ℚ :=
-  eisensteinQSeriesRat 4 ^ ab.1.1 * eisensteinQSeriesRat 6 ^ ab.1.2
+  eisensteinQSeriesRat 4 ^ ab.val.1 * eisensteinQSeriesRat 6 ^ ab.val.2
 
 private lemma qExpansion_monomialForm_eq {k : ℕ} (ab : {x : ℕ × ℕ // x ∈ monomialIndex k}) :
     qExpansion 1 (monomialForm ab) = (monomialQSeriesRat ab).map (algebraMap ℚ ℂ) := by
@@ -258,7 +260,7 @@ private lemma exists_linear_combination_monomialForm {k : ℕ} (f : ModularForm 
     simpa using (congr_arg (fun x : DirectSum ℤ (ModularForm 𝒮ℒ) ↦ x (k : ℤ)) hp).symm
   rw [hf, p.as_sum, map_sum, DirectSum.sum_apply]
   let w : {x : ℕ × ℕ // x ∈ monomialIndex k} → ℂ := fun i ↦
-    ∑ d ∈ p.support.filter (fun d ↦ (d 0, d 1) = i.1), p.coeff d
+    ∑ d ∈ p.support.filter (fun d ↦ (d 0, d 1) = i.val), p.coeff d
   refine ⟨w, ?_⟩
   have h1 : ∀ d ∈ p.support,
       evalE₄E₆ (MvPolynomial.monomial d (p.coeff d)) (k : ℤ) =
@@ -269,7 +271,7 @@ private lemma exists_linear_combination_monomialForm {k : ℕ} (f : ModularForm 
   have hinner : ∀ d ∈ p.support,
       (if h : (d 0, d 1) ∈ monomialIndex k then p.coeff d • monomialForm ⟨(d 0, d 1), h⟩ else 0) =
         ∑ i : {x : ℕ × ℕ // x ∈ monomialIndex k},
-          if (d 0, d 1) = i.1 then p.coeff d • monomialForm i else 0 := by
+          if (d 0, d 1) = i.val then p.coeff d • monomialForm i else 0 := by
     intro d _
     by_cases h : (d 0, d 1) ∈ monomialIndex k
     · rw [dite_eq_left_of_eq_true (eq_true h), Finset.sum_eq_single ⟨(d 0, d 1), h⟩]
@@ -283,7 +285,7 @@ private lemma exists_linear_combination_monomialForm {k : ℕ} (f : ModularForm 
       symm
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       refine ite_eq_right_iff.mpr fun heq ↦ ?_
-      exact absurd (heq ▸ i.2) h
+      exact absurd (heq ▸ i.property) h
   rw [Finset.sum_congr rfl hinner, Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [w, Finset.sum_smul, Finset.sum_filter, ite_smul, zero_smul]
@@ -329,7 +331,7 @@ private lemma exists_finset_rat_relation_of_kernel_imp {ι : Type*} [Fintype ι]
       (∀ n ∈ S, 1 ≤ n) ∧ ∀ i : ι, r i 0 = ∑ n ∈ S, α n * r i n := by
   classical
   let T : (S : Finset ℕ) → (ι → ℚ) →ₗ[ℚ] (S → ℚ) := fun S ↦
-    { toFun := fun x n ↦ ∑ i : ι, x i * r i n.1
+    { toFun := fun x n ↦ ∑ i : ι, x i * r i n.val
       map_add' := fun x y ↦ by
         ext n
         simp [add_mul, Finset.sum_add_distrib]
@@ -359,7 +361,7 @@ private lemma exists_finset_rat_relation_of_kernel_imp {ι : Type*} [Fintype ι]
       intro y hy
       rw [LinearMap.mem_ker] at hy ⊢
       ext m
-      have := congr_fun hy ⟨m.1, Finset.mem_insert_of_mem m.2⟩
+      have := congr_fun hy ⟨m.val, Finset.mem_insert_of_mem m.property⟩
       simpa [T] using this
     have hlt : LinearMap.ker (T S') < LinearMap.ker (T S) := by
       refine lt_of_le_of_ne hsub ?_
@@ -398,7 +400,7 @@ private lemma exists_finset_rat_relation_of_kernel_imp {ι : Type*} [Fintype ι]
   have hxi := hΛ (Pi.single i 1)
   have he0 : e₀ (Pi.single i 1) = r i 0 := by
     simp [e₀, Pi.single_apply]
-  have hT : T S (Pi.single i 1) = ∑ m : S, r i m.1 • Pi.single m (1 : ℚ) := by
+  have hT : T S (Pi.single i 1) = ∑ m : S, r i m.val • Pi.single m (1 : ℚ) := by
     ext m
     simp only [T, LinearMap.coe_mk, AddHom.coe_mk, Finset.sum_apply, Pi.smul_apply,
       Pi.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, ite_mul, one_mul, zero_mul,
@@ -407,7 +409,7 @@ private lemma exists_finset_rat_relation_of_kernel_imp {ι : Type*} [Fintype ι]
   rw [← hxi, ← Finset.sum_attach S]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [_root_.map_smul, smul_eq_mul, mul_comm]
-  simp only [α, m.2, ↓reduceDIte]
+  simp only [α, m.property, ↓reduceDIte]
 
 /-- **Siegel's rational constant-term relation**: for every positive integer weight `k ≥ 1`, there
 exist a finite set `S` of positive integers and rational weights `α : ℕ → ℚ` such that every

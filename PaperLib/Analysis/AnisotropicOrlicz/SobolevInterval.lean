@@ -32,6 +32,12 @@ concrete witnesses.
   `MeasureTheory.AnisoOrliczSobolev.norm_apply_le`.
 * `MeasureTheory.nontrivial_anisoOrliczSobolev_const`,
   `MeasureTheory.nontrivial_anisoOrliczSobolev_linear`.
+
+## References
+
+* Stefania M. Demaria, Fernando D. Mazzone, *Existence of periodic solutions for Hamiltonian
+  inclusion systems using Clarke duality*, arXiv:2608.19289 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Bornology Filter Metric Set Topology
@@ -560,7 +566,7 @@ structure AnisoOrliczSobolev (E : Type*) [NormedAddCommGroup E] [InnerProductSpa
   /-- The weak derivative in `AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))`. -/
   derivOrlicz : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))
   ftc : ∀ t : Set.Icc 0 T,
-    toCont t = toCont ⟨0, Set.left_mem_Icc.2 (t.2.1.trans t.2.2)⟩ +
+    toCont t = toCont ⟨0, Set.left_mem_Icc.2 (t.property.1.trans t.property.2)⟩ +
       ∫ s in (0 : ℝ)..(t : ℝ), derivOrlicz s
 
 namespace AnisoOrliczSobolev
@@ -660,13 +666,14 @@ instance instZero : Zero (AnisoOrliczSobolev E φ T) where
     { toCont := 0
       derivOrlicz := 0
       ftc := fun t ↦ by
-        simp only [ContinuousMap.zero_apply, zero_add]
+        simp only [zero_apply, zero_add]
         have hae : (fun s ↦ ((0 : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))) s)) =ᵐ[
             volume.restrict (Set.Ioo 0 T)] 0 := AnisoOrliczSpace.coeFn_zero
-        rw [intervalIntegral.integral_of_le t.2.1, integral_Ioc_eq_integral_Ioo]
+        rw [intervalIntegral.integral_of_le t.property.1, integral_Ioc_eq_integral_Ioo]
         exact (setIntegral_eq_zero_of_ae_eq_zero
           (ae_imp_of_ae_restrict
-            (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))).symm }
+            (ae_restrict_of_ae_restrict_of_subset
+                (Set.Ioo_subset_Ioo_right t.property.2) hae))).symm }
 
 @[simp] theorem toCont_zero : (0 : AnisoOrliczSobolev E φ T).toCont = 0 := by
   change (0 : C(Set.Icc 0 T, E)) = 0
@@ -684,9 +691,9 @@ instance instAdd : Add (AnisoOrliczSobolev E φ T) where
     { toCont := u.toCont + v.toCont
       derivOrlicz := u.derivOrlicz + v.derivOrlicz
       ftc := fun t ↦ by
-        have hT : 0 ≤ T := t.2.1.trans t.2.2
+        have hT : 0 ≤ T := t.property.1.trans t.property.2
         have hsub : Set.uIcc (0 : ℝ) (t : ℝ) ⊆ Set.uIcc 0 T :=
-          uIcc_subset_uIcc left_mem_uIcc (by rw [uIcc_of_le hT]; exact t.2)
+          uIcc_subset_uIcc left_mem_uIcc (by rw [uIcc_of_le hT]; exact t.property)
         have hu' : IntervalIntegrable (fun s ↦ u.derivOrlicz s) volume 0 t :=
           (u.intervalIntegrable_deriv hT).mono_set hsub
         have hv' : IntervalIntegrable (fun s ↦ v.derivOrlicz s) volume 0 t :=
@@ -696,12 +703,13 @@ instance instAdd : Add (AnisoOrliczSobolev E φ T) where
           AnisoOrliczSpace.coeFn_add u.derivOrlicz v.derivOrlicz
         have hint_eq : ∫ s in (0 : ℝ)..(t : ℝ), (u.derivOrlicz + v.derivOrlicz) s =
             ∫ s in (0 : ℝ)..(t : ℝ), (u.derivOrlicz s + v.derivOrlicz s) := by
-          rw [intervalIntegral.integral_of_le t.2.1, intervalIntegral.integral_of_le t.2.1,
+          rw [intervalIntegral.integral_of_le t.property.1, intervalIntegral.integral_of_le
+              t.property.1,
             integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
           exact setIntegral_congr_ae measurableSet_Ioo
             (ae_imp_of_ae_restrict
-              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))
-        simp only [ContinuousMap.add_apply, hint_eq, intervalIntegral.integral_add hu' hv',
+              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2) hae))
+        simp only [add_apply, hint_eq, intervalIntegral.integral_add hu' hv',
           u.ftc t, v.ftc t]
         abel }
 
@@ -724,12 +732,13 @@ instance instNeg : Neg (AnisoOrliczSobolev E φ T) where
             fun s ↦ -u.derivOrlicz s := AnisoOrliczSpace.coeFn_neg u.derivOrlicz
         have hint_eq : ∫ s in (0 : ℝ)..(t : ℝ), (-u.derivOrlicz) s =
             ∫ s in (0 : ℝ)..(t : ℝ), -u.derivOrlicz s := by
-          rw [intervalIntegral.integral_of_le t.2.1, intervalIntegral.integral_of_le t.2.1,
+          rw [intervalIntegral.integral_of_le t.property.1, intervalIntegral.integral_of_le
+              t.property.1,
             integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
           exact setIntegral_congr_ae measurableSet_Ioo
             (ae_imp_of_ae_restrict
-              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))
-        simp only [ContinuousMap.neg_apply, hint_eq, intervalIntegral.integral_neg, u.ftc t]
+              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2) hae))
+        simp only [neg_apply, hint_eq, intervalIntegral.integral_neg, u.ftc t]
         abel }
 
 @[simp] theorem toCont_neg (u : AnisoOrliczSobolev E φ T) : (-u).toCont = -u.toCont := by rfl
@@ -768,12 +777,13 @@ instance instSMul : SMul ℝ (AnisoOrliczSobolev E φ T) where
             fun s ↦ c • u.derivOrlicz s := AnisoOrliczSpace.coeFn_smul c u.derivOrlicz
         have hint_eq : ∫ s in (0 : ℝ)..(t : ℝ), (c • u.derivOrlicz) s =
             ∫ s in (0 : ℝ)..(t : ℝ), c • u.derivOrlicz s := by
-          rw [intervalIntegral.integral_of_le t.2.1, intervalIntegral.integral_of_le t.2.1,
+          rw [intervalIntegral.integral_of_le t.property.1, intervalIntegral.integral_of_le
+              t.property.1,
             integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
           exact setIntegral_congr_ae measurableSet_Ioo
             (ae_imp_of_ae_restrict
-              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))
-        simp only [ContinuousMap.smul_apply, hint_eq, intervalIntegral.integral_smul,
+              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2) hae))
+        simp only [smul_apply, hint_eq, intervalIntegral.integral_smul,
           u.ftc t, smul_add] }
 
 @[simp] theorem toCont_smul (c : ℝ) (u : AnisoOrliczSobolev E φ T) :
@@ -1100,7 +1110,8 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
       calc ‖(u n - u m) t‖ ≤ C * ‖u n - u m‖ := hbd (u n - u m) ht
         _ < C * (ε / C) := mul_lt_mul_of_pos_left (by simpa [dist_eq_norm] using hN n hn m hm) hC
         _ = ε := mul_div_cancel₀ _ hC.ne'
-    choose g hg_tend using fun t : Set.Icc 0 T ↦ cauchySeq_tendsto_of_complete (hpt_cauchy t.1 t.2)
+    choose g hg_tend using fun t : Set.Icc 0 T ↦ cauchySeq_tendsto_of_complete
+        (hpt_cauchy t.val t.property)
     have hunif_lim : ∀ ε > (0 : ℝ), ∃ N : ℕ, ∀ n ≥ N, ∀ t : Set.Icc 0 T,
         ‖u n t - g t‖ < ε := by
       intro ε hε
@@ -1115,7 +1126,7 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
           rw [← Pi.sub_apply, ← coeFn_sub]
           have hnm : ‖u n - u (k + N)‖ ≤ (ε / 2) / C := by
             simpa [dist_eq_norm] using (hN n hn (k + N) hm).le
-          calc ‖(u n - u (k + N)) t‖ ≤ C * ‖u n - u (k + N)‖ := hbd (u n - u (k + N)) t.2
+          calc ‖(u n - u (k + N)) t‖ ≤ C * ‖u n - u (k + N)‖ := hbd (u n - u (k + N)) t.property
             _ ≤ C * ((ε / 2) / C) := mul_le_mul_of_nonneg_left hnm hC.le
             _ = ε / 2 := mul_div_cancel₀ _ hC.ne'
       linarith
@@ -1124,7 +1135,7 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
       intro t₀ ε hε
       obtain ⟨N, hN⟩ := hunif_lim (ε / 3) (by positivity)
       obtain ⟨δ, hδ, hδ_cont⟩ := Metric.continuous_iff.1
-        ((u N).continuous.comp continuous_subtype_val) t₀ (ε / 3) (by positivity)
+        ((u N).continuous.comp continuous_subtypeVal) t₀ (ε / 3) (by positivity)
       refine ⟨δ, hδ, fun t ht ↦ ?_⟩
       simp only [dist_eq_norm] at hδ_cont ⊢
       have h1 := hN N le_rfl t
@@ -1156,20 +1167,20 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
             (∫ s in (0 : ℝ)..(t : ℝ), w' s) =
             ∫ s in Set.Ioo (0 : ℝ) (t : ℝ), ((u n).derivOrlicz - w') s := by
           have hsub : Set.uIcc (0 : ℝ) (t : ℝ) ⊆ Set.uIcc 0 T :=
-            uIcc_subset_uIcc left_mem_uIcc (by rw [uIcc_of_le hT.le]; exact t.2)
+            uIcc_subset_uIcc left_mem_uIcc (by rw [uIcc_of_le hT.le]; exact t.property)
           have hi1 : IntervalIntegrable (fun s ↦ (u n).derivOrlicz s) volume (0 : ℝ) (t : ℝ) :=
             ((u n).intervalIntegrable_deriv hT.le).mono_set hsub
           have hi2 : IntervalIntegrable (fun s ↦ w' s) volume (0 : ℝ) (t : ℝ) := by
-            rw [intervalIntegrable_iff_integrableOn_Ioo_of_le t.2.1]
+            rw [intervalIntegrable_iff_integrableOn_Ioo_of_le t.property.1]
             have hw'_int : IntegrableOn (fun s ↦ w' s) (Set.Ioo 0 T) := by
               simpa [IntegrableOn, Measure.restrict_restrict measurableSet_Ioo] using
                 AnisoOrliczSpace.integrableOn_of_measure_ne_top w' (s := Set.Ioo 0 T) (by simp)
-            exact hw'_int.mono_set (Set.Ioo_subset_Ioo_right t.2.2)
-          rw [← intervalIntegral.integral_sub hi1 hi2, intervalIntegral.integral_of_le t.2.1,
+            exact hw'_int.mono_set (Set.Ioo_subset_Ioo_right t.property.2)
+          rw [← intervalIntegral.integral_sub hi1 hi2, intervalIntegral.integral_of_le t.property.1,
             integral_Ioc_eq_integral_Ioo]
           exact setIntegral_congr_ae measurableSet_Ioo
             (ae_imp_of_ae_restrict
-              ((ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2)
+              ((ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2)
                 (AnisoOrliczSpace.coeFn_sub (u n).derivOrlicz w')).mono fun _ hs ↦ hs.symm))
         simp only [dist_eq_norm, hint_diff]
         have hint_d_int : IntegrableOn (fun s ↦ ‖((u n).derivOrlicz - w') s‖) (Set.Ioo 0 T) := by
@@ -1181,7 +1192,7 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
           (norm_integral_le_integral_norm _).trans
             (setIntegral_mono_set hint_d_int
               (Eventually.of_forall fun _ ↦ norm_nonneg _)
-              (Eventually.of_forall (Set.Ioo_subset_Ioo_right t.2.2)))
+              (Eventually.of_forall (Set.Ioo_subset_Ioo_right t.property.2)))
         have hd_lt : ‖(u n).derivOrlicz - w'‖ < ε / (c₅⁻¹ * (1 + T)) := by
           simpa [dist_eq_norm] using hN n hn
         calc ‖∫ s in Set.Ioo (0 : ℝ) (t : ℝ), ((u n).derivOrlicz - w') s‖
@@ -1193,7 +1204,7 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
           _ = ε := mul_div_cancel₀ _ (by positivity)
       have heq_fn : (fun n ↦ u n t) =
           fun n ↦ u n 0 + ∫ s in (0 : ℝ)..(t : ℝ), (u n).derivOrlicz s :=
-        funext fun n ↦ (u n).ftc_apply t.2
+        funext fun n ↦ (u n).ftc_apply t.property
       rw [heq_fn] at hlim_lhs
       exact tendsto_nhds_unique hlim_lhs (hlim_0.add hlim_int)
     let u₀ : AnisoOrliczSobolev E φ T :=
@@ -1219,7 +1230,7 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
         (tendsto_toOrlicz_of_tendsto_uniform_Icc u₀.continuous hunif_icc)
     simpa using hlim_zero.add (tendsto_iff_norm_sub_tendsto_zero.1 hw'_tend)
   · rcases lt_or_eq_of_le (not_lt.1 hT) with hT_neg | rfl
-    · have hemp : IsEmpty (Set.Icc 0 T) := ⟨fun x ↦ by linarith [x.2.1, x.2.2]⟩
+    · have hemp : IsEmpty (Set.Icc 0 T) := ⟨fun x ↦ by linarith [x.property.1, x.property.2]⟩
       let u₀ : AnisoOrliczSobolev E φ T :=
         { toCont := ⟨fun x ↦ hemp.elim x, continuous_of_discreteTopology⟩
           derivOrlicz := w'
@@ -1259,7 +1270,7 @@ instance instCompleteSpace : CompleteSpace (AnisoOrliczSobolev E φ T) := by
         { toCont := ⟨fun _ ↦ c₀, continuous_const⟩
           derivOrlicz := w'
           ftc := fun x ↦ by
-            have hx : (x : ℝ) = 0 := le_antisymm x.2.2 x.2.1
+            have hx : (x : ℝ) = 0 := le_antisymm x.property.2 x.property.1
             simp [hx] }
       refine ⟨u₀, ?_⟩
       rw [tendsto_iff_norm_sub_tendsto_zero]
@@ -1296,12 +1307,12 @@ theorem nontrivial_anisoOrliczSobolev_const {E : Type*} [NormedAddCommGroup E]
       ftc := fun t ↦ by
         have hae : (fun s ↦ ((0 : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))) s)) =ᵐ[
             volume.restrict (Set.Ioo 0 T)] 0 := AnisoOrliczSpace.coeFn_zero
-        rw [intervalIntegral.integral_of_le t.2.1, integral_Ioc_eq_integral_Ioo]
+        rw [intervalIntegral.integral_of_le t.property.1, integral_Ioc_eq_integral_Ioo]
         have hint0 : ∫ s in Set.Ioo 0 (t : ℝ),
             ((0 : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))) s) = 0 :=
           setIntegral_eq_zero_of_ae_eq_zero
             (ae_imp_of_ae_restrict
-              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))
+              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2) hae))
         change c = c + ∫ s in Set.Ioo 0 (t : ℝ),
           ((0 : AnisoOrliczSpace E φ (volume.restrict (Set.Ioo 0 T))) s)
         rw [hint0, add_zero] }
@@ -1323,17 +1334,18 @@ theorem nontrivial_anisoOrliczSobolev_linear {E : Type*} [NormedAddCommGroup E]
       (continuous_const (y := c)).continuousOn).toAnisoOrliczSpace (fun _ ↦ c)
   let u : AnisoOrliczSobolev E φ T :=
     { toCont := ⟨fun t : Set.Icc 0 T ↦ (t : ℝ) • c,
-        continuous_subtype_val.smul continuous_const⟩
+        continuous_subtypeVal.smul continuous_const⟩
       derivOrlicz := d
       ftc := fun t ↦ by
         have hae : (fun s ↦ d s) =ᵐ[volume.restrict (Set.Ioo 0 T)] fun _ ↦ c :=
           AnisoOrliczSpace.coeFn_toAnisoOrliczSpace _
         have hint_eq : ∫ s in (0 : ℝ)..(t : ℝ), d s = ∫ _ in (0 : ℝ)..(t : ℝ), c := by
-          rw [intervalIntegral.integral_of_le t.2.1, intervalIntegral.integral_of_le t.2.1,
+          rw [intervalIntegral.integral_of_le t.property.1, intervalIntegral.integral_of_le
+              t.property.1,
             integral_Ioc_eq_integral_Ioo, integral_Ioc_eq_integral_Ioo]
           exact setIntegral_congr_ae measurableSet_Ioo
             (ae_imp_of_ae_restrict
-              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.2.2) hae))
+              (ae_restrict_of_ae_restrict_of_subset (Set.Ioo_subset_Ioo_right t.property.2) hae))
         rw [hint_eq, intervalIntegral.integral_const, sub_zero]
         change (t : ℝ) • c = (0 : ℝ) • c + (t : ℝ) • c
         rw [zero_smul, zero_add] }

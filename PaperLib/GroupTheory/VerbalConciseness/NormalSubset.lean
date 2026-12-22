@@ -6,7 +6,10 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import PaperLib.GroupTheory.QuotientGroup.CentralQuotient
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Algebra.Group.Pointwise.Set.Finite
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
+import TauCeti.GroupTheory.Commutator.Map
+import TauCeti.GroupTheory.Commutator.Product
+import TauCeti.GroupTheory.Commutator.Subgroup
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 
 /-!
@@ -60,6 +63,12 @@ subgroup (`Subgroup.commutatorLeftModHom`, `Subgroup.commutatorRightModHom`), an
 * **Concrete `[Nontrivial]` witnesses**:
   `Group.perm_fin_three_normalSubset_subsetPow_witness`,
   `Group.dihedral_eight_commutatorLeftModHom_witness`.
+
+## References
+
+* Gustavo A. Fernández-Alcober, Matteo Pintonello, *Conciseness on normal subgroups and new
+  concise words from outer commutator words*, arXiv:2404.00023 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -529,7 +538,7 @@ private theorem center_eq_centralizer_subgroupOf (K : Subgroup G) :
     center K = (centralizer (K : Set G)).subgroupOf K := by
   ext x
   simp only [mem_center_iff, mem_subgroupOf, mem_centralizer_iff, SetLike.mem_coe]
-  exact ⟨fun h y hy ↦ congrArg Subtype.val (h ⟨y, hy⟩), fun h y ↦ Subtype.ext (h y.1 y.2)⟩
+  exact ⟨fun h y hy ↦ congrArg Subtype.val (h ⟨y, hy⟩), fun h y ↦ Subtype.ext (h y.val y.property)⟩
 
 /-- When `W` is a finite normal subset of cardinality at most `m`, the centralizer of any
 `s ∈ W` has finite index at most `m` in `G`. -/
@@ -564,7 +573,7 @@ private theorem finiteIndex_center_closure_of_isNormalSubset {W : Set G}
   have hC_fi : C.FiniteIndex := by
     rw [hC_eq]
     exact finiteIndex_iInf fun s ↦
-      (index_centralizer_singleton_le_of_isNormalSubset hW hfin le_rfl s.2).1
+      (index_centralizer_singleton_le_of_isNormalSubset hW hfin le_rfl s.property).1
   rw [center_eq_centralizer_subgroupOf K]
   infer_instance
 
@@ -601,7 +610,7 @@ theorem card_commutator_closure_le_of_isNormalSubset {W : Set G} (hW : Group.IsN
     have hC_fi : C.FiniteIndex := by
       rw [hC_eq]
       exact finiteIndex_iInf fun s ↦
-        (index_centralizer_singleton_le_of_isNormalSubset hW hfin hm s.2).1
+        (index_centralizer_singleton_le_of_isNormalSubset hW hfin hm s.property).1
     have hC_le : C.index ≤ m ^ m := by
       rw [hC_eq]
       calc
@@ -609,7 +618,7 @@ theorem card_commutator_closure_le_of_isNormalSubset {W : Set G} (hW : Group.IsN
             ≤ ∏ s : W, (centralizer {(s : G)}).index := index_iInf_le _
         _ ≤ ∏ _s : W, m :=
           Finset.prod_le_prod fun s _ ↦
-            (index_centralizer_singleton_le_of_isNormalSubset hW hfin hm s.2).2
+            (index_centralizer_singleton_le_of_isNormalSubset hW hfin hm s.property).2
         _ = m ^ Nat.card W := by
           rw [Finset.prod_const, Finset.card_univ, Nat.card_eq_fintype_card]
         _ ≤ m ^ m := Nat.pow_le_pow_right hm_pos hm

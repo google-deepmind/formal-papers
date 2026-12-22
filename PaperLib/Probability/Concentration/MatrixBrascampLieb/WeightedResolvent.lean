@@ -26,9 +26,17 @@ import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.EnergyForm.Sobolev
-import TauCeti.Analysis.PDE.Regularity.Interior
+import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+import TauCeti.Analysis.PDE.Regularity.Interior.DivMatrixGradient
+import TauCeti.Analysis.PDE.Regularity.Interior.Estimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Families
+import TauCeti.Analysis.PDE.Regularity.Interior.HigherOrderEstimate
+import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
+import TauCeti.Analysis.PDE.Regularity.Interior.ThirdOrder
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -57,6 +65,8 @@ regularity of each component via decoupling and interior elliptic regularity.
   doi:10.1016/j.aim.2019.04.046.
 * L. C. Evans, *Partial Differential Equations* (2010), Graduate Studies in Mathematics 19, Chapters
   5 and 6, doi:10.1090/gsm/019, ISBN 978-0-8218-4974-3.
+* Nikhil Bansal, Yunbum Kook, *A simpler proof of the Matrix Spencer Theorem*, arXiv:2609.16100
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1280,7 +1290,7 @@ private lemma resolvent_forcing_w1p_ball {n d : ℕ}
       (isCompact_closedBall 0 R) Metric.ball_subset_closedBall (Set.subset_univ _)
   let U₁ : TauCeti.W1p volume Ω₁ 2 := TauCeti.Wkp.lowerOrder 1 U
   refine ⟨F_sob - ε • U₁, ?_⟩
-  rw [TauCeti.W1p.value_sub, TauCeti.W1p.value_smul]
+  rw [map_sub, map_smul]
   filter_upwards [Lp.coeFn_sub (TauCeti.W1p.value F_sob) (ε • TauCeti.W1p.value U₁),
     Lp.coeFn_smul ε (TauCeti.W1p.value U₁), hF_sob_val, hU_val] with g hg1 hg2 hg3 hg4
   rw [hg1, Pi.sub_apply, hg2, Pi.smul_apply, smul_eq_mul, hg3,

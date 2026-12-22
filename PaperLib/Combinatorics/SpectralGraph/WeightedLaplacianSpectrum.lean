@@ -52,6 +52,11 @@ for real symmetric nonnegative weight matrices `S : Matrix V V ℝ`, building on
   `Matrix.eq_zero_of_outWeight_eq_zero`, `Matrix.symNormAffinity_eq_invSqrt_mul`,
   `Matrix.symNormAffinity_eq_diagonal_mul`
 - `Matrix.disconnectedWeighted3`, `Matrix.disconnectedWeighted3_properties`
+
+## References
+
+* Alaeddine Zahir, Khalide Jbilou, Ahmed Ratnani, *A low-rank non-convex norm method for
+  multiview graph clustering*, arXiv:2312.11157 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -170,7 +175,7 @@ noncomputable def outLaplacianKerBasis {S : Matrix V V ℝ}
       LinearMap.ker (Matrix.toLin' S.outLaplacian) :=
     fun comp ↦ ⟨fun i ↦ if S.supportDigraph.toSimpleGraphInclusive.connectedComponentMk i = comp
         then (1 : ℝ) else 0, by
-      rw [LinearMap.mem_ker, toLin'_apply,
+      rw [LinearMap.mem_ker, toLin'_apply', mulVecLin_apply,
         outLaplacian_mulVec_eq_zero_iff_reachable hS_nonneg hS_symm]
       intro i j hreach
       rw [SimpleGraph.ConnectedComponent.sound hreach]⟩
@@ -181,7 +186,7 @@ noncomputable def outLaplacianKerBasis {S : Matrix V V ℝ}
     obtain ⟨i, rfl⟩ := Quot.exists_rep comp
     have hgi := congrFun hg i
     rw [AddSubmonoid.coe_finsetSum, Finset.sum_apply, ZeroMemClass.coe_zero, Pi.zero_apply] at hgi
-    have hsingle : (∑ c, (g c • bFun c : LinearMap.ker (Matrix.toLin' S.outLaplacian)).1 i) =
+    have hsingle : (∑ c, (g c • bFun c : LinearMap.ker (Matrix.toLin' S.outLaplacian)).val i) =
         g (S.supportDigraph.toSimpleGraphInclusive.connectedComponentMk i) := by
       simp only [bFun, SetLike.mk_smul_mk, Pi.smul_apply, smul_eq_mul]
       rw [Finset.sum_eq_single (S.supportDigraph.toSimpleGraphInclusive.connectedComponentMk i)]
@@ -194,11 +199,11 @@ noncomputable def outLaplacianKerBasis {S : Matrix V V ℝ}
   have hsp : ⊤ ≤ Submodule.span ℝ (Set.range bFun) := by
     intro x _
     rw [Submodule.mem_span_range_iff_exists_fun]
-    have hxker : S.outLaplacian *ᵥ x.1 = 0 := by
-      simpa only [LinearMap.mem_ker, toLin'_apply] using x.2
+    have hxker : S.outLaplacian *ᵥ x.val = 0 := by
+      simpa only [LinearMap.mem_ker, toLin'_apply', mulVecLin_apply] using x.property
     let f : S.supportDigraph.toSimpleGraphInclusive.ConnectedComponent → ℝ :=
-      Quot.lift x.1
-        ((outLaplacian_mulVec_eq_zero_iff_reachable hS_nonneg hS_symm x.1).mp hxker)
+      Quot.lift x.val
+        ((outLaplacian_mulVec_eq_zero_iff_reachable hS_nonneg hS_symm x.val).mp hxker)
     refine ⟨f, ?_⟩
     ext i
     rw [AddSubmonoid.coe_finsetSum, Finset.sum_apply]
@@ -243,7 +248,7 @@ private lemma rank_add_card_connectedComponent_eq_card
   rw [← finrank_ker_toLin'_outLaplacian_eq_card_connectedComponent hS_nonneg hS_symm]
   have hrange : S.outLaplacian.rank =
       Module.finrank ℝ (LinearMap.range (Matrix.toLin' S.outLaplacian)) := by
-    rw [Matrix.rank, Matrix.toLin'_apply']
+    rw [Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
   rw [hrange]
   simpa only [Module.finrank_fintype_fun_eq_card] using
     (Matrix.toLin' S.outLaplacian).finrank_range_add_finrank_ker

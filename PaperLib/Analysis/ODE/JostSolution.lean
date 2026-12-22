@@ -39,6 +39,12 @@ continuous short-range potentials `q ∈ C(ℝ) ∩ L¹([0, ∞))`.
   McGraw-Hill (1955), Ch. 3, §8; K. Chadan and P. C. Sabatier, *Inverse Problems in Quantum
   Scattering Theory*, 2nd ed., Springer (1989), Ch. I; M. Reed and B. Simon, *Methods of Modern
   Mathematical Physics, Vol. III: Scattering Theory*, Academic Press (1979), §XI.8.
+
+## References
+
+* Mulyanto, Afif Jalu Pradipta, Ardian Nata Atmaja, Bobby Eka Gunara, *Heun Spectrum, Threshold
+  Hierarchy, and One-Loop Quantum Mass of the Christ--Lee Kink*, arXiv:2609.27178 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,20 +263,20 @@ private def sepVOp {X : ℝ} {a₁ a₂ b₁ b₂ w : ℝ → ℝ} (ha₁ : Cont
     (hw_nn : ∀ t ≥ X, 0 ≤ w t) (hK : ∀ x ≥ X, ∀ t ≥ x, |a₁ x * b₁ t + a₂ x * b₂ t| ≤ w t)
     (z : BCF X) : BCF X :=
   BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun x : Ici X ↦ 1 - ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z t)
+    (fun x : Ici X ↦ 1 - ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z t)
     (by
       have hi1 := intOn_mul_extZ hb₁ hb₁_int z; have hi2 := intOn_mul_extZ hb₂ hb₂_int z
       rw [show (fun x : Ici X ↦
-            1 - ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z t) =
-          fun x : Ici X ↦ 1 - a₁ x.1 * ((∫ t in Ici X, b₁ t * extZ z t) -
-            ∫ t in X..x.1, b₁ t * extZ z t) - a₂ x.1 * ((∫ t in Ici X, b₂ t * extZ z t) -
-            ∫ t in X..x.1, b₂ t * extZ z t) by
-        ext x; have hsub : Ici x.1 ⊆ Ici X := Ici_subset_Ici.mpr x.2
-        rw [show (fun t ↦ (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z t) = fun t ↦
-            a₁ x.1 * (b₁ t * extZ z t) + a₂ x.1 * (b₂ t * extZ z t) by ext; ring,
+            1 - ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z t) =
+          fun x : Ici X ↦ 1 - a₁ x.val * ((∫ t in Ici X, b₁ t * extZ z t) -
+            ∫ t in X..x.val, b₁ t * extZ z t) - a₂ x.val * ((∫ t in Ici X, b₂ t * extZ z t) -
+            ∫ t in X..x.val, b₂ t * extZ z t) by
+        ext x; have hsub : Ici x.val ⊆ Ici X := Ici_subset_Ici.mpr x.property
+        rw [show (fun t ↦ (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z t) = fun t ↦
+            a₁ x.val * (b₁ t * extZ z t) + a₂ x.val * (b₂ t * extZ z t) by ext; ring,
           integral_add ((hi1.mono_set hsub).const_mul _) ((hi2.mono_set hsub).const_mul _),
-          integral_const_mul, integral_const_mul, setInt_Ici_eq_sub hi1 x.2,
-          setInt_Ici_eq_sub hi2 x.2]; ring]
+          integral_const_mul, integral_const_mul, setInt_Ici_eq_sub hi1 x.property,
+          setInt_Ici_eq_sub hi2 x.property]; ring]
       have hc1 := intervalIntegral.continuous_primitive (μ := volume)
         (fun p q ↦ (hb₁.mul (continuous_extZ z)).intervalIntegrable p q) X
       have hc2 := intervalIntegral.continuous_primitive (μ := volume)
@@ -278,16 +284,17 @@ private def sepVOp {X : ℝ} {a₁ a₂ b₁ b₂ w : ℝ → ℝ} (ha₁ : Cont
       fun_prop)
     (1 + ‖z‖ * ∫ t in Ici X, w t)
     (fun x ↦ by
-      have hsub : Ici x.1 ⊆ Ici X := Ici_subset_Ici.mpr x.2; rw [Real.norm_eq_abs]
+      have hsub : Ici x.val ⊆ Ici X := Ici_subset_Ici.mpr x.property; rw [Real.norm_eq_abs]
       have hbd := abs_setInt_Ici_mul_le (norm_nonneg z)
-        (f := fun t ↦ (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z t)
+        (f := fun t ↦ (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z t)
         (((hb₁.const_mul _).add (hb₂.const_mul _)).mul (continuous_extZ z))
         (hw_int.mono_set hsub) fun t ht ↦ by
           rw [abs_mul, mul_comm]
-          exact mul_le_mul (abs_extZ_le z t) (hK x.1 x.2 t ht) (abs_nonneg _) (norm_nonneg z)
+          exact mul_le_mul (abs_extZ_le z t) (hK x.val x.property t ht) (abs_nonneg _)
+              (norm_nonneg z)
       have hmono := mul_le_mul_of_nonneg_left
         (setInt_mono measurableSet_Ici hsub hw_int hw_nn) (norm_nonneg z)
-      linarith [abs_sub (1 : ℝ) (∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z t),
+      linarith [abs_sub (1 : ℝ) (∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z t),
         abs_one (α := ℝ)])
 
 private lemma sepVOp_apply {X : ℝ} {a₁ a₂ b₁ b₂ w : ℝ → ℝ} (ha₁ : Continuous a₁)
@@ -296,7 +303,7 @@ private lemma sepVOp_apply {X : ℝ} {a₁ a₂ b₁ b₂ w : ℝ → ℝ} (ha�
     (hw_int : IntegrableOn w (Ici X)) (hw_nn : ∀ t ≥ X, 0 ≤ w t)
     (hK : ∀ x ≥ X, ∀ t ≥ x, |a₁ x * b₁ t + a₂ x * b₂ t| ≤ w t) (z : BCF X) (x : Ici X) :
     sepVOp ha₁ ha₂ hb₁ hb₂ hb₁_int hb₂_int hw_int hw_nn hK z x =
-      1 - ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z t := rfl
+      1 - ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z t := rfl
 
 private lemma cw_sepVOp {X : ℝ} {a₁ a₂ b₁ b₂ w : ℝ → ℝ} (ha₁ : Continuous a₁)
     (ha₂ : Continuous a₂) (hb₁ : Continuous b₁) (hb₂ : Continuous b₂)
@@ -308,30 +315,31 @@ private lemma cw_sepVOp {X : ℝ} {a₁ a₂ b₁ b₂ w : ℝ → ℝ} (ha₁ :
   refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun z₁ z₂ ↦ ?_⟩
   rw [NNReal.coe_div, NNReal.coe_one, NNReal.coe_ofNat]
   refine (BoundedContinuousFunction.dist_le (by positivity)).mpr fun x ↦ ?_
-  have hsub : Ici x.1 ⊆ Ici X := Ici_subset_Ici.mpr x.2
+  have hsub : Ici x.val ⊆ Ici X := Ici_subset_Ici.mpr x.property
   have hi : ∀ z : BCF X,
-      IntegrableOn (fun t ↦ (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z t) (Ici x.1) := fun z ↦
+      IntegrableOn (fun t ↦ (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z t) (Ici x.val) := fun z ↦
     intOn_Ici (((hb₁.const_mul _).add (hb₂.const_mul _)).mul (continuous_extZ z))
       ((hw_int.mono_set hsub).const_mul ‖z‖) fun t ht ↦ by
         rw [abs_mul, mul_comm]
-        exact mul_le_mul (abs_extZ_le z t) (hK x.1 x.2 t ht) (abs_nonneg _) (norm_nonneg z)
+        exact mul_le_mul (abs_extZ_le z t) (hK x.val x.property t ht) (abs_nonneg _) (norm_nonneg z)
   rw [sepVOp_apply, sepVOp_apply, Real.dist_eq,
-    show (1 - ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z₁ t) -
-        (1 - ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z₂ t) =
-        -(∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * (extZ z₁ t - extZ z₂ t)) by
-      rw [show (1 - ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z₁ t) -
-          (1 - ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z₂ t) =
-          -((∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z₁ t) -
-            ∫ t in Ici x.1, (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * extZ z₂ t) by ring,
+    show (1 - ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z₁ t) -
+        (1 - ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z₂ t) =
+        -(∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * (extZ z₁ t - extZ z₂ t)) by
+      rw [show (1 - ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z₁ t) -
+          (1 - ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z₂ t) =
+          -((∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z₁ t) -
+            ∫ t in Ici x.val, (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * extZ z₂ t) by ring,
         ← integral_sub (hi z₁) (hi z₂)]
       congr 1; exact integral_congr_ae (Eventually.of_forall fun _ ↦ by ring), abs_neg]
   have hbd := abs_setInt_Ici_mul_le dist_nonneg
-    (f := fun t ↦ (a₁ x.1 * b₁ t + a₂ x.1 * b₂ t) * (extZ z₁ t - extZ z₂ t))
+    (f := fun t ↦ (a₁ x.val * b₁ t + a₂ x.val * b₂ t) * (extZ z₁ t - extZ z₂ t))
     (((hb₁.const_mul _).add (hb₂.const_mul _)).mul
       ((continuous_extZ z₁).sub (continuous_extZ z₂)))
     (hw_int.mono_set hsub) fun t ht ↦ by
       rw [abs_mul, mul_comm]
-      exact mul_le_mul (abs_extZ_sub_le z₁ z₂ t) (hK x.1 x.2 t ht) (abs_nonneg _) dist_nonneg
+      exact mul_le_mul (abs_extZ_sub_le z₁ z₂ t) (hK x.val x.property t ht)
+          (abs_nonneg _) dist_nonneg
   nlinarith [(setInt_mono measurableSet_Ici hsub hw_int hw_nn).trans htail,
     dist_nonneg (x := z₁) (y := z₂)]
 
@@ -379,7 +387,7 @@ private def jVOp {X κ : ℝ} {q : ℝ → ℝ} (hX : 0 ≤ X) (hκ : 0 < κ) (h
 private lemma jVOp_apply {X κ : ℝ} {q : ℝ → ℝ} (hX : 0 ≤ X) (hκ : 0 < κ)
     (hq_cont : Continuous q) (hq_int : IntegrableOn q (Ici 0)) (z : BCF X) (x : Ici X) :
     jVOp hX hκ hq_cont hq_int z x =
-      1 - ∫ t in Ici x.1, ((1 - exp (-2 * κ * (t - x.1))) / (2 * κ)) * q t * extZ z t := by
+      1 - ∫ t in Ici x.val, ((1 - exp (-2 * κ * (t - x.val))) / (2 * κ)) * q t * extZ z t := by
   dsimp [jVOp, sepVOp]; congr 1
   exact integral_congr_ae (Eventually.of_forall fun _ ↦ by dsimp only; rw [jostKernel_eq])
 
@@ -559,12 +567,12 @@ private def bcfTendsto {X : ℝ} {f : ℝ → ℝ} {L : ℝ} (hf : Continuous f)
     · push Not at htR
       obtain ⟨h1, h2⟩ := hR₀ t ((le_max_left R₀ X).trans htR.le)
       exact (abs_le.mpr ⟨h2.le, h1.le⟩).trans ((le_max_right _ _).trans (le_max_left _ 0))
-  exact BoundedContinuousFunction.ofNormedAddCommGroup (fun x : Ici X ↦ f x.1)
-    (hf.comp continuous_subtype_val) (Classical.choose hbd) fun x ↦ by
-      rw [Real.norm_eq_abs]; exact (Classical.choose_spec hbd).2 x.1 x.2
+  exact BoundedContinuousFunction.ofNormedAddCommGroup (fun x : Ici X ↦ f x.val)
+    (hf.comp continuous_subtypeVal) (Classical.choose hbd) fun x ↦ by
+      rw [Real.norm_eq_abs]; exact (Classical.choose_spec hbd).2 x.val x.property
 
 private lemma bcfTendsto_apply {X : ℝ} {f : ℝ → ℝ} {L : ℝ} (hf : Continuous f)
-    (hlim : Tendsto f atTop (𝓝 L)) (x : Ici X) : bcfTendsto hf hlim x = f x.1 := rfl
+    (hlim : Tendsto f atTop (𝓝 L)) (x : Ici X) : bcfTendsto hf hlim x = f x.val := rfl
 
 private lemma jostKernel_abs_le {κ x t : ℝ} (hκ : 0 < κ) (hxt : x ≤ t) (qt : ℝ) :
     |((1 - exp (-2 * κ * (t - x))) / (2 * κ)) * qt| ≤ |qt| / (2 * κ) := by
@@ -649,7 +657,7 @@ theorem integrableOn_sq_jostDecay {κ : ℝ} {q : ℝ → ℝ} (hκ : 0 < κ) (h
   calc |jostDecay κ q x| ^ 2 ≤ (‖z0‖ * exp (-κ * x)) ^ 2 :=
         pow_le_pow_left₀ (abs_nonneg _) hy 2
     _ = ‖z0‖ ^ 2 * exp (-2 * κ * x) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; congr 2; push_cast; ring
+        rw [mul_pow, ← Real.exp_natCast_mul]; congr 2; push_cast; ring
 
 private lemma not_tendsto_of_deriv_ge {Z Z' : ℝ → ℝ} {δ L : ℝ} (hδ : 0 < δ)
     (hZ : ∀ t, HasDerivAt Z (Z' t) t) (hZ' : Continuous Z')
@@ -775,9 +783,9 @@ theorem eq_jostDecay_of_tendsto_exp_mul {κ : ℝ} {q y : ℝ → ℝ} (hκ : 0 
   have hfp_y : Function.IsFixedPt (jVOp hX hκ hq_cont hq_int) zy := by
     ext x
     rw [jVOp_apply, bcfTendsto_apply, (volterra_deriv_of_lim hκ
-      hq_cont hq_int hy hode hlim x.1 (hX.trans x.2)).1]
+      hq_cont hq_int hy hode hlim x.val (hX.trans x.property)).1]
     congr 1; exact setIntegral_congr_fun measurableSet_Ici fun t ht ↦ by
-      rw [extZ_of_ge zy (x.2.trans ht), bcfTendsto_apply]
+      rw [extZ_of_ge zy (x.property.trans ht), bcfTendsto_apply]
   have hzy_eq : zy = jFix hκ hq_cont hq_int :=
     (cw_jVOp hX hκ hq_cont hq_int
       (jCutD_spec κ q).2).fixedPoint_unique' hfp_y
@@ -861,9 +869,10 @@ private lemma contAt_jDecay_pair {κ₀ : ℝ} {q : ℝ → ℝ} (hκ₀ : 0 < �
     (tendsto_exp_mul_jostDecay hκ hq_cont hq_int)
   have hZ_fp : ∀ {κ : ℝ} (hκ : 0 < κ),
       Function.IsFixedPt (jVOp hX hκ hq_cont hq_int) (Zbcf hκ) := fun {κ} hκ ↦ by
-    ext s; rw [jVOp_apply, bcfTendsto_apply, volterra_jostDecay hκ hq_cont hq_int (hX.trans s.2)]
+    ext s; rw [jVOp_apply, bcfTendsto_apply, volterra_jostDecay hκ hq_cont hq_int
+        (hX.trans s.property)]
     congr 1; exact setIntegral_congr_fun measurableSet_Ici fun t ht ↦ by
-      rw [extZ_of_ge _ (s.2.trans ht), bcfTendsto_apply]
+      rw [extZ_of_ge _ (s.property.trans ht), bcfTendsto_apply]
   let Z₀ := Zbcf hκ₀
   have hZ_dist : ∀ {κ : ℝ} (hκ : c ≤ κ), dist Z₀ (Zbcf (hc.trans_le hκ)) ≤
       2 * ((2 * c ^ 2)⁻¹ * |κ - κ₀| * ‖Z₀‖ * ∫ t in Ici X, |q t|) := fun {κ} hκ ↦ by
@@ -880,23 +889,23 @@ private lemma contAt_jDecay_pair {κ₀ : ℝ} {q : ℝ → ℝ} (hκ₀ : 0 < �
         (2 * c ^ 2)⁻¹ * |κ - κ₀| * ‖Z₀‖ * ∫ t in Ici X, |q t| := by
       nth_rw 1 [← hZ0_eq]
       refine (BoundedContinuousFunction.dist_le (by positivity)).mpr fun s ↦ ?_
-      have hsub : Ici s.1 ⊆ Ici X := Ici_subset_Ici.mpr s.2
+      have hsub : Ici s.val ⊆ Ici X := Ici_subset_Ici.mpr s.property
       rw [jVOp_apply, jVOp_apply, Real.dist_eq]
       have hi : ∀ {r : ℝ}, 0 < r → IntegrableOn
-          (fun t ↦ ((1 - exp (-2 * r * (t - s.1))) / (2 * r)) * q t * extZ Z₀ t)
-          (Ici s.1) := fun {r} hr ↦ intOn_Ici (by have := continuous_extZ Z₀; fun_prop)
+          (fun t ↦ ((1 - exp (-2 * r * (t - s.val))) / (2 * r)) * q t * extZ Z₀ t)
+          (Ici s.val) := fun {r} hr ↦ intOn_Ici (by have := continuous_extZ Z₀; fun_prop)
         (((hqX.mono_set hsub).abs.div_const (2 * r)).const_mul ‖Z₀‖) fun t ht ↦ by
           rw [abs_mul, mul_comm]; exact mul_le_mul (abs_extZ_le Z₀ t)
             (jostKernel_abs_le hr ht (q t)) (abs_nonneg _) (norm_nonneg Z₀)
       rw [sub_sub_sub_cancel_left, ← integral_sub (hi hκ_pos) (hi hκ₀),
         integral_congr_ae (Eventually.of_forall fun _ ↦ show
-          ((1 - exp (-2 * κ * (_ - s.1))) / (2 * κ)) * q _ * extZ Z₀ _ -
-            ((1 - exp (-2 * κ₀ * (_ - s.1))) / (2 * κ₀)) * q _ * extZ Z₀ _ =
-            (((1 - exp (-2 * κ * (_ - s.1))) / (2 * κ)) -
-              ((1 - exp (-2 * κ₀ * (_ - s.1))) / (2 * κ₀))) * q _ * extZ Z₀ _ by ring)]
+          ((1 - exp (-2 * κ * (_ - s.val))) / (2 * κ)) * q _ * extZ Z₀ _ -
+            ((1 - exp (-2 * κ₀ * (_ - s.val))) / (2 * κ₀)) * q _ * extZ Z₀ _ =
+            (((1 - exp (-2 * κ * (_ - s.val))) / (2 * κ)) -
+              ((1 - exp (-2 * κ₀ * (_ - s.val))) / (2 * κ₀))) * q _ * extZ Z₀ _ by ring)]
       have hbd := abs_setInt_Ici_mul_le (by positivity : 0 ≤ (2 * c ^ 2)⁻¹ * |κ - κ₀| * ‖Z₀‖)
-        (f := fun t ↦ (((1 - exp (-2 * κ * (t - s.1))) / (2 * κ)) -
-          ((1 - exp (-2 * κ₀ * (t - s.1))) / (2 * κ₀))) * q t * extZ Z₀ t)
+        (f := fun t ↦ (((1 - exp (-2 * κ * (t - s.val))) / (2 * κ)) -
+          ((1 - exp (-2 * κ₀ * (t - s.val))) / (2 * κ₀))) * q t * extZ Z₀ t)
         (by have := continuous_extZ Z₀; fun_prop) (hqX.mono_set hsub).abs fun t ht ↦ by
           rw [abs_mul, abs_mul]
           exact (mul_le_mul (mul_le_mul_of_nonneg_right
@@ -1093,7 +1102,7 @@ theorem jostDecay_nonintegrable_pot_counterexample :
     rw [memLp_two_iff_integrable_sq ((by dsimp [y₀]; fun_prop : Continuous y₀
       ).aestronglyMeasurable.mono_measure Measure.restrict_le_self)]
     rw [show (fun x ↦ y₀ x ^ 2) = fun x ↦ exp (-4 * x) from funext fun x ↦ by
-      dsimp [y₀]; rw [← Real.exp_nat_mul]; congr 1; push_cast; ring]
+      dsimp [y₀]; rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring]
     exact (integrableOn_exp_mul_Ioi (by norm_num : (-4 : ℝ) < 0) 0).congr_set_ae
       Ioi_ae_eq_Ici.symm
   exact ⟨q, continuous_const, hnot_int, hno_jost,

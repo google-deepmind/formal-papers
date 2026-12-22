@@ -30,6 +30,11 @@ for closed convex cones in real topological vector spaces, complementing
   nonnegative quadrant `ConvexCone.positive ℝ (ℝ × ℝ)` is a closed pointed convex cone with
   nonempty interior that cannot be represented as `{x | 0 ≤ l x}` for a single continuous linear
   functional `l : (ℝ × ℝ) →L[ℝ] ℝ`.
+
+## References
+
+* Gregory Wheeler, *Function-coherent gambles*, arXiv:2503.01855 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

@@ -39,6 +39,8 @@ invariance to the terminal Schubert flag step under standard Lean axioms.
   codes*, Finite Fields Appl. 49 (2018), 1–28.
 * S. R. Ghorpade and M. A. Tsfasman, *Schubert varieties, linear codes and enumerative
   combinatorics*, Finite Fields Appl. 11 (2005), 684–699.
+* Mrinmoy Datta, Tiasa Dutta, Trygve Johnsen, *Towards the characterization of minimum weight
+  codewords of Schubert codes*, arXiv:2603.14247 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,30 +56,30 @@ section BlockEnds
 /-- The 0-based indices `i : Fin ℓ` where a consecutive block of `α : Fin ℓ ↪o Fin m` ends
 and a gap of at least `2` occurs before `i + 1`. -/
 def schubertBlockEnds {ℓ m : ℕ} (α : Fin ℓ ↪o Fin m) : Finset (Fin ℓ) :=
-  Finset.univ.filter fun i ↦ ∃ hi : i.1 + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.1 + 1, hi⟩ : ℕ)
+  Finset.univ.filter fun i ↦ ∃ hi : i.val + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.val + 1, hi⟩ : ℕ)
 
 /-- Definitional unfolding of `Grassmannian.schubertBlockEnds`. -/
 theorem schubertBlockEnds_def {ℓ m : ℕ} (α : Fin ℓ ↪o Fin m) :
     schubertBlockEnds α =
-      Finset.univ.filter fun i ↦ ∃ hi : i.1 + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.1 + 1, hi⟩ : ℕ) := by
+      Finset.univ.filter fun i ↦ ∃ hi : i.val + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.val + 1, hi⟩ : ℕ) := by
   rfl
 
 /-- Membership characterization of `Grassmannian.schubertBlockEnds`. -/
 @[simp, grind =]
 theorem mem_schubertBlockEnds_iff {ℓ m : ℕ} {α : Fin ℓ ↪o Fin m} {i : Fin ℓ} :
-    i ∈ schubertBlockEnds α ↔ ∃ hi : i.1 + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.1 + 1, hi⟩ : ℕ) := by
+    i ∈ schubertBlockEnds α ↔ ∃ hi : i.val + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.val + 1, hi⟩ : ℕ) := by
   simp [schubertBlockEnds_def]
 
 /-- `schubertBlockEnds α` is empty if and only if `α` consists of a single consecutive block. -/
 theorem schubertBlockEnds_eq_empty_iff {ℓ m : ℕ} (α : Fin ℓ ↪o Fin m) :
     schubertBlockEnds α = ∅ ↔
-      ∀ i : Fin ℓ, (hi : i.1 + 1 < ℓ) → (α ⟨i.1 + 1, hi⟩ : ℕ) = (α i : ℕ) + 1 := by
+      ∀ i : Fin ℓ, (hi : i.val + 1 < ℓ) → (α ⟨i.val + 1, hi⟩ : ℕ) = (α i : ℕ) + 1 := by
   rw [Finset.eq_empty_iff_forall_notMem]
   refine ⟨fun h i hi ↦ ?_, fun h i hi ↦ ?_⟩
   · have hnot := h i
     rw [mem_schubertBlockEnds_iff] at hnot
     push Not at hnot
-    have hlt : (α i : ℕ) < (α ⟨i.1 + 1, hi⟩ : ℕ) :=
+    have hlt : (α i : ℕ) < (α ⟨i.val + 1, hi⟩ : ℕ) :=
       Fin.lt_def.mp (α.lt_iff_lt.mpr (Fin.lt_def.mpr (by dsimp; omega)))
     have hle := hnot hi
     omega
@@ -101,7 +103,7 @@ theorem schubertFullBlockEnds_def {ℓ m : ℕ} (α : Fin ℓ ↪o Fin m) :
 @[simp, grind =]
 theorem mem_schubertFullBlockEnds_iff {ℓ m : ℕ} {α : Fin ℓ ↪o Fin m} {i : Fin ℓ} :
     i ∈ schubertFullBlockEnds α ↔
-      i.1 + 1 = ℓ ∨ ∃ hi : i.1 + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.1 + 1, hi⟩ : ℕ) := by
+      i.val + 1 = ℓ ∨ ∃ hi : i.val + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.val + 1, hi⟩ : ℕ) := by
   rw [schubertFullBlockEnds_def]
   split_ifs with hℓ
   · rw [Finset.mem_insert, mem_schubertBlockEnds_iff, Fin.ext_iff]
@@ -124,23 +126,23 @@ theorem schubertBlockEnds_subset_schubertFullBlockEnds {ℓ m : ℕ} (α : Fin �
 -/
 theorem schubertBlockEnds_consecutive_sub {ℓ m : ℕ} (α : Fin ℓ ↪o Fin m) {a b : Fin ℓ}
     (hab : a ≤ b) (hgap : ∀ i : Fin ℓ, a ≤ i → i < b → i ∉ schubertBlockEnds α)
-    {j : ℕ} (hj : j ≤ b.1 - a.1) :
-    j ≤ (α b : ℕ) ∧ (α ⟨b.1 - j, by omega⟩ : ℕ) = (α b : ℕ) - j := by
+    {j : ℕ} (hj : j ≤ b.val - a.val) :
+    j ≤ (α b : ℕ) ∧ (α ⟨b.val - j, by omega⟩ : ℕ) = (α b : ℕ) - j := by
   induction j with
   | zero => simp
   | succ k ih =>
     rcases ih (by omega) with ⟨hk1, hk2⟩
-    let i : Fin ℓ := ⟨b.1 - (k + 1), by omega⟩
+    let i : Fin ℓ := ⟨b.val - (k + 1), by omega⟩
     have hi_a : a ≤ i := Fin.le_iff_val_le_val.mpr (by dsimp [i]; omega)
     have hi_b : i < b := Fin.lt_def.mpr (by dsimp [i]; omega)
     have hnot := hgap i hi_a hi_b
     rw [mem_schubertBlockEnds_iff] at hnot
     push Not at hnot
-    have hi1 : i.1 + 1 < ℓ := by dsimp [i]; omega
+    have hi1 : i.val + 1 < ℓ := by dsimp [i]; omega
     have hle := hnot hi1
-    have hlt : (α i : ℕ) < (α ⟨i.1 + 1, hi1⟩ : ℕ) :=
+    have hlt : (α i : ℕ) < (α ⟨i.val + 1, hi1⟩ : ℕ) :=
       Fin.lt_def.mp (α.lt_iff_lt.mpr (Fin.lt_def.mpr (by dsimp; omega)))
-    have hsucc : (⟨i.1 + 1, hi1⟩ : Fin ℓ) = ⟨b.1 - k, by omega⟩ := Fin.ext (by dsimp [i]; omega)
+    have hsucc : (⟨i.val + 1, hi1⟩ : Fin ℓ) = ⟨b.val - k, by omega⟩ := Fin.ext (by dsimp [i]; omega)
     rw [hsucc, hk2] at hle hlt
     exact ⟨by omega, by change (α i : ℕ) = (α b : ℕ) - (k + 1); omega⟩
 
@@ -150,15 +152,15 @@ theorem schubertBlockEnds_consecutive_sub {ℓ m : ℕ} (α : Fin ℓ ↪o Fin m
 theorem exists_unique_schubertBlockEnd_decomp {ℓ m : ℕ} (hℓ : 0 < ℓ) (α : Fin ℓ ↪o Fin m) :
     ∃! S : Finset (Fin ℓ),
       ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ ∈ S ∧
-      (∀ i : Fin ℓ, (hi : i.1 + 1 < ℓ) → i ∉ S →
-        (α ⟨i.1 + 1, hi⟩ : ℕ) = (α i : ℕ) + 1) ∧
-      (∀ i ∈ S, ∀ hi : i.1 + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.1 + 1, hi⟩ : ℕ)) := by
+      (∀ i : Fin ℓ, (hi : i.val + 1 < ℓ) → i ∉ S →
+        (α ⟨i.val + 1, hi⟩ : ℕ) = (α i : ℕ) + 1) ∧
+      (∀ i ∈ S, ∀ hi : i.val + 1 < ℓ, (α i : ℕ) + 2 ≤ (α ⟨i.val + 1, hi⟩ : ℕ)) := by
   refine ⟨schubertFullBlockEnds α, ⟨?_, ?_, ?_⟩, ?_⟩
   · exact mem_schubertFullBlockEnds_iff.mpr (Or.inl (by dsimp; omega))
   · intro i hi hnot
     rw [mem_schubertFullBlockEnds_iff] at hnot
     push Not at hnot
-    have hlt : (α i : ℕ) < (α ⟨i.1 + 1, hi⟩ : ℕ) :=
+    have hlt : (α i : ℕ) < (α ⟨i.val + 1, hi⟩ : ℕ) :=
       Fin.lt_def.mp (α.lt_iff_lt.mpr (Fin.lt_def.mpr (by dsimp; omega)))
     have hle := hnot.2 hi
     omega
@@ -171,7 +173,7 @@ theorem exists_unique_schubertBlockEnd_decomp {ℓ m : ℕ} (hℓ : 0 < ℓ) (α
     rw [mem_schubertFullBlockEnds_iff]
     constructor
     · intro hi
-      by_cases hlast_i : i.1 + 1 = ℓ
+      by_cases hlast_i : i.val + 1 = ℓ
       · exact Or.inl hlast_i
       · exact Or.inr ⟨by omega, hgap i hi (by omega)⟩
     · rintro (hlast_i | ⟨hi1, hle⟩)
@@ -218,7 +220,7 @@ theorem schubertBlockEnds_schubertIndexPred {ℓ m : ℕ} (hℓ : 0 < ℓ) (α :
   refine exists_congr fun hi ↦ ?_
   have hi0 : (α ⟨0, hℓ⟩ : ℕ) ≤ (α i : ℕ) :=
     Fin.le_iff_val_le_val.mp (α.monotone (Fin.le_iff_val_le_val.mpr (Nat.zero_le _)))
-  have hi1 : (α ⟨0, hℓ⟩ : ℕ) ≤ (α ⟨i.1 + 1, hi⟩ : ℕ) :=
+  have hi1 : (α ⟨0, hℓ⟩ : ℕ) ≤ (α ⟨i.val + 1, hi⟩ : ℕ) :=
     Fin.le_iff_val_le_val.mp (α.monotone (Fin.le_iff_val_le_val.mpr (Nat.zero_le _)))
   omega
 
@@ -305,7 +307,7 @@ private lemma covBy_of_eq_ker_inf {E : Type*} [AddCommGroup E] [Module K E]
   · have hxH : x ∈ H := heq.symm ▸ hxW
     rw [hH] at hxH
     exact LinearMap.mem_ker.mp hxH.1
-  · rcases IsConcreteLE.exists_of_lt hHN with ⟨y, hyN, hyH⟩
+  · rcases exists_mem_notMem_of_lt hHN with ⟨y, hyN, hyH⟩
     have hyW : y ∈ W := hNW.le hyN
     have hyφ : φ y ≠ 0 := fun h0 ↦ hyH (hH ▸ ⟨LinearMap.mem_ker.mpr h0, hyW⟩)
     have hdiff_H : x - (φ x / φ y) • y ∈ H := by
@@ -326,7 +328,7 @@ private lemma covBy_of_eq_ker_inf {E : Type*} [AddCommGroup E] [Module K E]
 private lemma exists_dual_of_covBy {E : Type*} [AddCommGroup E] [Module K E]
     {W H : Submodule K E} (h : H ⋖ W) :
     ∃ φ : Module.Dual K E, ¬ W ≤ LinearMap.ker φ ∧ H = LinearMap.ker φ ⊓ W := by
-  rcases IsConcreteLE.exists_of_lt h.1 with ⟨x, hxW, hxH⟩
+  rcases exists_mem_notMem_of_lt h.1 with ⟨x, hxW, hxH⟩
   have hsupW : H ⊔ (K ∙ x) = W := by
     have hlt : H < H ⊔ (K ∙ x) := lt_of_le_of_ne le_sup_left fun heq ↦
       hxH (heq ▸ (le_sup_right : (K ∙ x) ≤ H ⊔ (K ∙ x)) (Submodule.mem_span_singleton_self x))
@@ -679,25 +681,25 @@ noncomputable def truncatedFlagBasis {ℓ m : ℕ} (b : Module.Basis (Fin m) K V
   let r := (α lastIdx : ℕ) + 1
   let U := b.flag (α lastIdx).succ
   let v : Fin r → U := fun j ↦
-    ⟨b ⟨j.1, by have := (α lastIdx).isLt; omega⟩,
+    ⟨b ⟨j.val, by have := (α lastIdx).isLt; omega⟩,
       b.self_mem_flag (Fin.castSucc_lt_succ_iff.mpr (Fin.le_iff_val_le_val.mpr (by dsimp; omega)))⟩
   have hv_li : LinearIndependent K v :=
     LinearIndependent.of_comp U.subtype
-      (b.linearIndependent.comp (fun j : Fin r ↦ ⟨j.1, by have := (α lastIdx).isLt; omega⟩)
+      (b.linearIndependent.comp (fun j : Fin r ↦ ⟨j.val, by have := (α lastIdx).isLt; omega⟩)
         fun _ _ h ↦ Fin.ext (by simpa using congr_arg Fin.val h))
   have hv_span : ⊤ ≤ Submodule.span K (Set.range v) := by
     rintro ⟨x, hx⟩ -
     have hmap : (Submodule.span K (Set.range v)).map U.subtype = U := by
       rw [Submodule.map_span, ← Set.range_comp]
       change Submodule.span K (Set.range fun j : Fin r ↦
-        b ⟨j.1, by have := (α lastIdx).isLt; omega⟩) = b.flag (α lastIdx).succ
+        b ⟨j.val, by have := (α lastIdx).isLt; omega⟩) = b.flag (α lastIdx).succ
       rw [Module.Basis.flag]
       congr 1
       ext y
       simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq, Fin.castSucc_lt_succ_iff]
-      refine ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.1, by have := (α lastIdx).isLt; omega⟩,
+      refine ⟨fun ⟨j, hj⟩ ↦ ⟨⟨j.val, by have := (α lastIdx).isLt; omega⟩,
         Fin.le_iff_val_le_val.mpr (by dsimp; omega), hj⟩, fun ⟨i, hi, hix⟩ ↦ ?_⟩
-      exact ⟨⟨i.1, Nat.lt_succ_of_le (Fin.le_iff_val_le_val.mp hi)⟩, hix⟩
+      exact ⟨⟨i.val, Nat.lt_succ_of_le (Fin.le_iff_val_le_val.mp hi)⟩, hix⟩
     have hx' : x ∈ (Submodule.span K (Set.range v)).map U.subtype := by
       rw [hmap]
       exact hx
@@ -711,7 +713,7 @@ theorem truncatedFlagBasis_def {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
     (hℓ : 0 < ℓ) (α : Fin ℓ ↪o Fin m)
     (j : Fin ((α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 1)) :
     (truncatedFlagBasis b hℓ α j : V) =
-      b ⟨j.1, by have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt; omega⟩ := by
+      b ⟨j.val, by have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt; omega⟩ := by
   simp [truncatedFlagBasis]
 
 /-- Coordinate evaluation of `Grassmannian.truncatedFlagBasis` in `V`. -/
@@ -720,7 +722,7 @@ theorem coe_truncatedFlagBasis {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
     (hℓ : 0 < ℓ) (α : Fin ℓ ↪o Fin m)
     (j : Fin ((α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 1)) :
     (truncatedFlagBasis b hℓ α j : V) =
-      b ⟨j.1, by have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt; omega⟩ :=
+      b ⟨j.val, by have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt; omega⟩ :=
   truncatedFlagBasis_def b hℓ α j
 
 /-- The truncated Schubert index `α_U : Fin ℓ ↪o Fin (α_{ℓ-1} + 1)`. -/
@@ -745,7 +747,7 @@ private lemma flag_truncatedFlagBasis_map {ℓ m : ℕ} (b : Module.Basis (Fin m
     (k : Fin ((α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 2)) :
     ((truncatedFlagBasis b hℓ α).flag k).map
       (b.flag (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).succ).subtype =
-      b.flag ⟨k.1, by
+      b.flag ⟨k.val, by
         have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt
         omega⟩ := by
   change (Submodule.span K ((truncatedFlagBasis b hℓ α) '' {i | i.castSucc < k})).map _ =
@@ -756,14 +758,14 @@ private lemma flag_truncatedFlagBasis_map {ℓ m : ℕ} (b : Module.Basis (Fin m
   simp only [Set.mem_image, Set.mem_ofPred_eq, Submodule.coe_subtype, coe_truncatedFlagBasis]
   constructor
   · rintro ⟨j, hj, rfl⟩
-    exact ⟨⟨j.1, by have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt; omega⟩,
+    exact ⟨⟨j.val, by have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt; omega⟩,
       Fin.lt_def.mpr (Fin.lt_def.mp hj), rfl⟩
   · rintro ⟨i, hi, rfl⟩
-    have hilt : i.1 < (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 1 := by
+    have hilt : i.val < (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 1 := by
       have hk := k.isLt
-      have hi1 : i.1 < k.1 := Fin.lt_def.mp hi
+      have hi1 : i.val < k.val := Fin.lt_def.mp hi
       omega
-    exact ⟨⟨i.1, hilt⟩, Fin.lt_def.mpr (Fin.lt_def.mp hi), rfl⟩
+    exact ⟨⟨i.val, hilt⟩, Fin.lt_def.mpr (Fin.lt_def.mp hi), rfl⟩
 
 /-- `Grassmannian.map U.subtype` maps `schubertSubvariety (truncatedFlagBasis b hℓ α)
 (truncatedSchubertIndex hℓ α)` onto `schubertSubvariety b α`. -/
@@ -799,35 +801,35 @@ noncomputable def schubertSubvarietyTruncatedEquiv {ℓ m : ℕ} (b : Module.Bas
     schubertSubvariety (truncatedFlagBasis b hℓ α) (truncatedSchubertIndex hℓ α) ≃
       schubertSubvariety b α where
   toFun L' :=
-    ⟨L'.1.map _ (Submodule.injective_subtype _),
-      (map_schubertSubvariety_truncated b hℓ α L'.1).mpr L'.2⟩
+    ⟨L'.val.map _ (Submodule.injective_subtype _),
+      (map_schubertSubvariety_truncated b hℓ α L'.val).mpr L'.property⟩
   invFun L :=
     have : FiniteDimensional K V := Module.Finite.of_basis b
     let U := b.flag (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).succ
-    have hLU : L.1.submodule ≤ U := submodule_le_flag_of_mem_schubertSubvariety hℓ L.2
-    let S' : Submodule K U := L.1.submodule.comap U.subtype
-    have hmapS' : S'.map U.subtype = L.1.submodule := by
+    have hLU : L.val.submodule ≤ U := submodule_le_flag_of_mem_schubertSubvariety hℓ L.property
+    let S' : Submodule K U := L.val.submodule.comap U.subtype
+    have hmapS' : S'.map U.subtype = L.val.submodule := by
       rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_eq_right.mpr hLU]
     have hfinS' : Module.finrank K S' = ℓ := by
       have hfin := LinearEquiv.finrank_eq
         (S'.equivMapOfInjective U.subtype U.injective_subtype)
-      rw [hmapS', L.1.finrank_submodule] at hfin
+      rw [hmapS', L.val.finrank_submodule] at hfin
       exact hfin
     let L' : Grassmannian K ℓ U := ⟨S', inferInstance, hfinS'⟩
-    have hEq : L'.map U.subtype U.injective_subtype = L.1 := Grassmannian.ext hmapS'
-    ⟨L', (map_schubertSubvariety_truncated b hℓ α L').mp (hEq ▸ L.2)⟩
+    have hEq : L'.map U.subtype U.injective_subtype = L.val := Grassmannian.ext hmapS'
+    ⟨L', (map_schubertSubvariety_truncated b hℓ α L').mp (hEq ▸ L.property)⟩
   left_inv L' := by
     apply Subtype.ext
     apply Grassmannian.ext
     let U := b.flag (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).succ
-    change (L'.1.submodule.map U.subtype).comap U.subtype = L'.1.submodule
+    change (L'.val.submodule.map U.subtype).comap U.subtype = L'.val.submodule
     exact Submodule.comap_map_eq_of_injective U.injective_subtype _
   right_inv L := by
     apply Subtype.ext
     apply Grassmannian.ext
     let U := b.flag (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).succ
-    have hLU : L.1.submodule ≤ U := submodule_le_flag_of_mem_schubertSubvariety hℓ L.2
-    change (L.1.submodule.comap U.subtype).map U.subtype = L.1.submodule
+    have hLU : L.val.submodule ≤ U := submodule_le_flag_of_mem_schubertSubvariety hℓ L.property
+    change (L.val.submodule.comap U.subtype).map U.subtype = L.val.submodule
     rw [Submodule.map_comap_eq, Submodule.range_subtype, inf_eq_right.mpr hLU]
 
 private lemma pluckerSchubertSubspace_truncated_map {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
@@ -966,9 +968,9 @@ private lemma linearIndependent_append_of_disjoint {k₁ k₂ : ℕ} {U W : Subm
   rw [Fin.sum_univ_add] at hg
   simp only [Fin.append_left, Fin.append_right, Function.comp_apply, Submodule.coe_subtype] at hg
   have hUmem : (∑ i : Fin k₁, g (Fin.castAdd k₂ i) • (u i : V)) ∈ U :=
-    U.sum_mem fun i _ ↦ U.smul_mem _ (u i).2
+    U.sum_mem fun i _ ↦ U.smul_mem _ (u i).property
   have hWmem : (∑ j : Fin k₂, g (Fin.natAdd k₁ j) • (w j : V)) ∈ W :=
-    W.sum_mem fun j _ ↦ W.smul_mem _ (w j).2
+    W.sum_mem fun j _ ↦ W.smul_mem _ (w j).property
   have hU0 : (∑ i : Fin k₁, g (Fin.castAdd k₂ i) • (u i : V)) = 0 :=
     Submodule.disjoint_def.mp hUW _ hUmem (eq_neg_of_add_eq_zero_left hg ▸ W.neg_mem hWmem)
   have hW0 : (∑ j : Fin k₂, g (Fin.natAdd k₁ j) • (w j : V)) = 0 := by
@@ -1192,7 +1194,7 @@ private lemma isSchubertDecomposableHyperplane_truncated_mp {ℓ m : ℕ}
     intro i hi
     have hi' : i ∈ schubertBlockEnds α := by simpa [schubertBlockEnds_def, αU] using hi
     have hle_U : b.flag (α i).succ ≤ U := b.flag_mono (Fin.succ_le_succ_iff.mpr
-      (α.monotone (Fin.le_iff_val_le_val.mpr (show i.1 ≤ lastIdx.1 by dsimp [lastIdx]; omega))))
+      (α.monotone (Fin.le_iff_val_le_val.mpr (show i.val ≤ lastIdx.val by dsimp [lastIdx]; omega))))
     have hblk_i : b.flag (α i).succ = (bU.flag (αU i).succ).map U.subtype := by
       convert (flag_truncatedFlagBasis_map b hℓ α (αU i).succ).symm using 2; ext; simp [αU]
     have hmap_inf : (W' ⊓ bU.flag (αU i).succ).map U.subtype = W ⊓ b.flag (α i).succ := by
@@ -1241,9 +1243,9 @@ private lemma isSchubertDecomposableHyperplane_truncated_mp {ℓ m : ℕ}
       rw [Submodule.span_le]; rintro _ ⟨i, rfl⟩
       refine Fin.addCases (motive := fun k ↦ Fin.append (U.subtype ∘ u) w k ∈ W)
         (fun t ↦ ?_) (fun t ↦ ?_) i
-      · rw [Fin.append_left]; exact (bW' t).2
+      · rw [Fin.append_left]; exact (bW' t).property
       · rw [Fin.append_right]
-        rcases Submodule.mem_map.mp (bC t).2 with ⟨⟨y, hyW⟩, _, hy⟩
+        rcases Submodule.mem_map.mp (bC t).property with ⟨⟨y, hyW⟩, _, hy⟩
         change (bC t : V) ∈ W; rw [← hy]; exact hyW
     exact Submodule.eq_of_le_of_finrank_eq hle
       (by rw [finrank_span_eq_card hli_uw, Fintype.card_fin, hfinW, hdeg])
@@ -1280,8 +1282,8 @@ private lemma isSchubertDecomposableHyperplane_truncated_mp {ℓ m : ℕ}
 
 private lemma linearIndependent_shift_tail {m r : ℕ} (b : Module.Basis (Fin m) K V)
     (hrm : r ≤ m) :
-    LinearIndependent K (fun j : Fin (m - r) ↦ b ⟨r + j.1, by omega⟩) := by
-  refine b.linearIndependent.comp (fun j : Fin (m - r) ↦ ⟨r + j.1, by omega⟩) fun a c h ↦ ?_
+    LinearIndependent K (fun j : Fin (m - r) ↦ b ⟨r + j.val, by omega⟩) := by
+  refine b.linearIndependent.comp (fun j : Fin (m - r) ↦ ⟨r + j.val, by omega⟩) fun a c h ↦ ?_
   have hv := congr_arg Fin.val h; dsimp at hv; exact Fin.ext (by omega)
 
 private lemma disjoint_flag_span_tail {ℓ m : ℕ} (b : Module.Basis (Fin m) K V)
@@ -1289,23 +1291,23 @@ private lemma disjoint_flag_span_tail {ℓ m : ℕ} (b : Module.Basis (Fin m) K 
     Disjoint (b.flag (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).succ)
       (Submodule.span K (Set.range fun j :
           Fin (m - ((α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 1)) ↦
-        b ⟨((α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 1) + j.1,
+        b ⟨((α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩ : ℕ) + 1) + j.val,
           by have := (α ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩).isLt; omega⟩)) := by
   let lastIdx : Fin ℓ := ⟨ℓ - 1, Nat.sub_lt hℓ Nat.one_pos⟩
   let r := (α lastIdx : ℕ) + 1
   have hrm : r ≤ m := (α lastIdx).isLt
-  have hspU : b.flag (α lastIdx).succ = Submodule.span K (b '' {i : Fin m | i.1 < r}) := by
+  have hspU : b.flag (α lastIdx).succ = Submodule.span K (b '' {i : Fin m | i.val < r}) := by
     rw [Module.Basis.flag]
     refine congr_arg (Submodule.span K) (congr_arg (Set.image b) ?_)
     ext i; simp only [Set.mem_ofPred_eq, Fin.castSucc_lt_succ_iff, Fin.le_iff_val_le_val, r]; omega
-  have hspC : Submodule.span K (Set.range fun j : Fin (m - r) ↦ b ⟨r + j.1, by omega⟩) =
-      Submodule.span K (b '' {k : Fin m | r ≤ k.1}) := by
+  have hspC : Submodule.span K (Set.range fun j : Fin (m - r) ↦ b ⟨r + j.val, by omega⟩) =
+      Submodule.span K (b '' {k : Fin m | r ≤ k.val}) := by
     congr 1; ext x; simp only [Set.mem_range, Set.mem_image, Set.mem_ofPred_eq]
-    refine ⟨fun ⟨j, hj⟩ ↦ ⟨⟨r + j.1, by omega⟩, by simp, hj⟩, fun ⟨i, hi, hix⟩ ↦ ?_⟩
-    refine ⟨⟨i.1 - r, by omega⟩, Eq.trans ?_ hix⟩
+    refine ⟨fun ⟨j, hj⟩ ↦ ⟨⟨r + j.val, by omega⟩, by simp, hj⟩, fun ⟨i, hi, hix⟩ ↦ ?_⟩
+    refine ⟨⟨i.val - r, by omega⟩, Eq.trans ?_ hix⟩
     exact congr_arg b (Fin.ext (by dsimp; omega))
   change Disjoint (b.flag (α lastIdx).succ)
-    (Submodule.span K (Set.range fun j : Fin (m - r) ↦ b ⟨r + j.1, by omega⟩))
+    (Submodule.span K (Set.range fun j : Fin (m - r) ↦ b ⟨r + j.val, by omega⟩))
   rw [hspU, hspC]
   exact b.linearIndependent.disjoint_span_image (Set.disjoint_iff.mpr fun i ⟨h1, h2⟩ ↦ by
     simp only [Set.mem_ofPred_eq] at h1 h2; omega)
@@ -1347,7 +1349,7 @@ private lemma isSchubertDecomposableHyperplane_truncated_mpr {ℓ m : ℕ}
   have hWmap : pluckerSchubertSubspace b α = (pluckerSchubertSubspace bU αU).map f :=
     (pluckerSchubertSubspace_truncated_map b hℓ α).symm
   have hz'_P := submodule_eq_inf_of_proj_eq hz'_eq
-  let w₀ : Fin (m - r) → V := fun j ↦ b ⟨r + j.1, by omega⟩
+  let w₀ : Fin (m - r) → V := fun j ↦ b ⟨r + j.val, by omega⟩
   let C := Submodule.span K (Set.range w₀)
   have hw₀_li : LinearIndependent K w₀ := linearIndependent_shift_tail b hrm
   let w : Fin (m - r) → C := fun j ↦ ⟨w₀ j, Submodule.subset_span ⟨j, rfl⟩⟩
@@ -1397,7 +1399,7 @@ private lemma isSchubertDecomposableHyperplane_truncated_mpr {ℓ m : ℕ}
     intro i hi
     have hi' : i ∈ schubertBlockEnds αU := by simpa [schubertBlockEnds_def, αU] using hi
     have hle_U : b.flag (α i).succ ≤ U := b.flag_mono (Fin.succ_le_succ_iff.mpr
-      (α.monotone (Fin.le_iff_val_le_val.mpr (show i.1 ≤ lastIdx.1 by dsimp [lastIdx]; omega))))
+      (α.monotone (Fin.le_iff_val_le_val.mpr (show i.val ≤ lastIdx.val by dsimp [lastIdx]; omega))))
     have hblk_i : b.flag (α i).succ = (bU.flag (αU i).succ).map U.subtype := by
       convert (flag_truncatedFlagBasis_map b hℓ α (αU i).succ).symm using 2; ext; simp [αU]
     have hmap_inf : exteriorPower.annihilatorSubspace z ⊓ b.flag (α i).succ =
@@ -1407,7 +1409,7 @@ private lemma isSchubertDecomposableHyperplane_truncated_mpr {ℓ m : ℕ}
       constructor
       · rintro ⟨hxAnn, hxF⟩
         rcases Submodule.mem_sup.mp hxAnn with ⟨a, ha, c, hc, rfl⟩
-        have haU : a ∈ U := by rcases Submodule.mem_map.mp ha with ⟨a', _, rfl⟩; exact a'.2
+        have haU : a ∈ U := by rcases Submodule.mem_map.mp ha with ⟨a', _, rfl⟩; exact a'.property
         have hc0 : c = 0 := Submodule.disjoint_def.mp hdisj_UC c
           (by simpa using U.sub_mem (hle_U hxF) haU) hc
         rw [hc0, add_zero] at hxF ⊢; exact ⟨ha, hxF⟩

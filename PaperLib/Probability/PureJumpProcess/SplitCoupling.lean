@@ -46,6 +46,12 @@ standard Lean axioms:
   `integral_bernoulliThinPMF_div_of_nonneg`, `integral_bernoulliThinPMF_min_one_le`.
 * `integral_splitCouplingLaw_boolFlip_fst`, `ae_splitCouplingLaw_boolAbsorb_coalesce`,
   `unsubtracted_splitCoupling_sharpness`, `integral_bernoulliThinPMF_div_zero_ne`.
+
+## References
+
+* Quentin Badolle, Ankit Gupta, Mustafa Khammash, *Unbiased Estimation of Second-Order Parameter
+  Sensitivities for Stochastic Reaction Networks*, arXiv:2410.11471 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

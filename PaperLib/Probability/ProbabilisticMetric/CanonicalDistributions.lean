@@ -41,6 +41,11 @@ This module constructs and analyzes the standard families of elements in $\Delta
   connecting $0$ to $p$ over $[0, a]$.
 * `ProbabilityTheory.DistanceDistributionFun.quasiInv`: left-continuous quasi-inverse
   $f^\wedge(y) = \sup \{t \in [0, \infty] \mid f(t) < y\}$.
+
+## References
+
+* Hongliang Lai, Mengyu Luo, Jie Zhang, *When is the operation $τ_{T,L}$ a triangle function on
+  $\Delta^+$?*, arXiv:2510.26439 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -222,7 +227,7 @@ def constInterior (p : I) : DistanceDistributionFun :=
       · simp [hx0]
       · by_cases hytop : y = ⊤
         · simp [hytop, unitInterval.le_one']
-        · have hy0 : y ≠ 0 := fun h ↦ hx0 (le_zero_iff.mp (h ▸ hxy))
+        · have hy0 : y ≠ 0 := fun h ↦ hx0 (nonpos_iff_eq_zero.mp (h ▸ hxy))
           have hxtop : x ≠ ⊤ := fun h ↦ hytop (top_le_iff.mp (h ▸ hxy))
           simp [hx0, hxtop, hy0, hytop])
     (fun x hx0 hxtop ↦ by
@@ -351,13 +356,13 @@ theorem constInterior_iInf {ι : Sort*} (p : ι → I) :
 private lemma ramp_val_mem_I {a : ℝ≥0∞} (ha0 : 0 < a) (hat : a < ⊤) (p : I) {x : ℝ≥0∞}
     (hx : x ≤ a) :
     (p : ℝ) * (x.toReal / a.toReal) ∈ I :=
-  unitInterval.mul_mem p.2 <|
+  unitInterval.mul_mem p.property <|
     unitInterval.div_mem ENNReal.toReal_nonneg (ENNReal.toReal_pos ha0.ne' hat.ne).le
       (ENNReal.toReal_mono hat.ne hx)
 
 private lemma ramp_aux_mem_I {a : ℝ≥0∞} (ha0 : 0 < a) (hat : a < ⊤) (p : I) (x : ℝ≥0∞) :
     (p : ℝ) * min (x.toReal / a.toReal) 1 ∈ I :=
-  unitInterval.mul_mem p.2
+  unitInterval.mul_mem p.property
     ⟨le_min (div_nonneg ENNReal.toReal_nonneg (ENNReal.toReal_pos ha0.ne' hat.ne).le) zero_le_one,
       min_le_right _ _⟩
 
@@ -383,12 +388,12 @@ def ramp (a : ℝ≥0∞) (ha0 : 0 < a) (hat : a < ⊤) (p : I) : DistanceDistri
       split_ifs with hxa hya hya
       · change (p : ℝ) * (x.toReal / a.toReal) ≤ (p : ℝ) * (y.toReal / a.toReal)
         exact mul_le_mul_of_nonneg_left
-          (div_le_div_of_nonneg_right (ENNReal.toReal_mono hy hxy) ha_pos.le) p.2.1
+          (div_le_div_of_nonneg_right (ENNReal.toReal_mono hy hxy) ha_pos.le) p.property.1
       · change (p : ℝ) * (x.toReal / a.toReal) ≤ (p : ℝ)
         calc
           (p : ℝ) * (x.toReal / a.toReal) ≤ (p : ℝ) * 1 :=
             mul_le_mul_of_nonneg_left
-              (div_le_one_of_le₀ (ENNReal.toReal_mono hat.ne hxa) ha_pos.le) p.2.1
+              (div_le_one_of_le₀ (ENNReal.toReal_mono hat.ne hxa) ha_pos.le) p.property.1
           _ = (p : ℝ) := mul_one _
       · exact False.elim (hxa (hxy.trans hya))
       · exact le_rfl

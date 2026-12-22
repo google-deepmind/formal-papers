@@ -52,6 +52,11 @@ and a deterministic fourth-degree-moment tail bound for radius-2 balls on `Simpl
   `SimpleGraph.one_add_sum_degree_le_one_add_sq_add_highDegreeNeighborSum`,
   `SimpleGraph.sum_sq_highDegreeNeighborSum_real_le`,
   `SimpleGraph.sum_sq_card_closedBallFinset_two_tail_real_le`
+
+## References
+
+* Jonas Berx, *Hierarchical deposition and scale-free networks: a visibility algorithm
+  approach*, arXiv:2202.05125 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,7 +125,7 @@ theorem IsAcyclic.not_adj_of_commonNeighbor {G : SimpleGraph V} (hG : G.IsAcycli
   let p₁ : G.Path u v := Path.singleton huv
   let p₂ : G.Path u v := ⟨Walk.cons hwu.symm (Walk.cons hvw.symm Walk.nil), by
     rw [Walk.isPath_def]; simp [hwu.ne.symm, hvw.ne.symm, huv.ne]⟩
-  have hlen := congrArg (fun p : G.Path u v ↦ p.1.length) ((hG.subsingleton_path u v).elim p₁ p₂)
+  have hlen := congrArg (fun p : G.Path u v ↦ p.val.length) ((hG.subsingleton_path u v).elim p₁ p₂)
   simp [p₁, p₂] at hlen
 
 /-- In an acyclic graph, any two distinct vertices have at most one common neighbor. -/
@@ -132,7 +137,7 @@ theorem IsAcyclic.subsingleton_commonNeighbors {G : SimpleGraph V} (hG : G.IsAcy
   let p₂ : G.Path u v := ⟨Walk.cons hw₂.1 (Walk.cons hw₂.2.symm Walk.nil), by
     rw [Walk.isPath_def]; simp [hw₂.1.ne, hw₂.2.ne.symm, huv]⟩
   simpa [p₁, p₂] using
-    congrArg (fun p : G.Path u v ↦ p.1.snd) ((hG.subsingleton_path u v).elim p₁ p₂)
+    congrArg (fun p : G.Path u v ↦ p.val.snd) ((hG.subsingleton_path u v).elim p₁ p₂)
 
 /-- In an acyclic graph, any two vertices at extended distance `2` have a unique common neighbor. -/
 theorem IsAcyclic.existsUnique_commonNeighbor_of_edist_eq_two {G : SimpleGraph V}
@@ -290,12 +295,12 @@ theorem inducedBall_def (G : SimpleGraph V) (v : V) (r : ℕ) :
     G.inducedBall v r = G.induce (G.closedBallSet v r) := rfl
 
 @[simp, grind =] theorem inducedBall_adj {G : SimpleGraph V} {v : V} {r : ℕ}
-    {x y : G.closedBallSet v r} : (G.inducedBall v r).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    {x y : G.closedBallSet v r} : (G.inducedBall v r).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- Decidable adjacency instance for `SimpleGraph.inducedBall`. -/
 instance instDecidableRelInducedBallAdj (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (r : ℕ) :
     DecidableRel (G.inducedBall v r).Adj :=
-  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.1 y.1))
+  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.val y.val))
 
 /-- The induced subgraph of `G` on the sphere (boundary) of radius `r` around `v`. -/
 def inducedSphere (G : SimpleGraph V) (v : V) (r : ℕ) : SimpleGraph (G.sphereSet v r) :=
@@ -305,12 +310,12 @@ theorem inducedSphere_def (G : SimpleGraph V) (v : V) (r : ℕ) :
     G.inducedSphere v r = G.induce (G.sphereSet v r) := rfl
 
 @[simp, grind =] theorem inducedSphere_adj {G : SimpleGraph V} {v : V} {r : ℕ}
-    {x y : G.sphereSet v r} : (G.inducedSphere v r).Adj x y ↔ G.Adj x.1 y.1 := Iff.rfl
+    {x y : G.sphereSet v r} : (G.inducedSphere v r).Adj x y ↔ G.Adj x.val y.val := Iff.rfl
 
 /-- Decidable adjacency instance for `SimpleGraph.inducedSphere`. -/
 instance instDecidableRelInducedSphereAdj (G : SimpleGraph V) [DecidableRel G.Adj] (v : V)
     (r : ℕ) : DecidableRel (G.inducedSphere v r).Adj :=
-  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.1 y.1))
+  fun x y ↦ inferInstanceAs (Decidable (G.Adj x.val y.val))
 
 end MetricSpheres
 
@@ -578,14 +583,14 @@ theorem triangleCountAt_eq_two_mul_card_edgeFinset_induce (G : SimpleGraph V) [F
   classical
   rw [two_mul_card_edgeFinset, Finset.card_filter, Fintype.sum_prod_type,
     triangleCountAt_eq_sum_neighborFinset]
-  have hsub : ∀ f : V → ℕ, (∑ x : G.neighborSet v, f x.1) = ∑ u ∈ G.neighborFinset v, f u :=
+  have hsub : ∀ f : V → ℕ, (∑ x : G.neighborSet v, f x.val) = ∑ u ∈ G.neighborFinset v, f u :=
     fun f ↦ (Finset.sum_attach (s := G.neighborFinset v) f).symm ▸
       Finset.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ (G.mem_neighborFinset v _).symm)
         (fun _ ↦ by simp) (fun _ _ ↦ rfl)
   have hrhs : (∑ x : G.neighborSet v, ∑ y : G.neighborSet v,
         if (G.induce (G.neighborSet v)).Adj x y then 1 else 0) =
-      ∑ x : G.neighborSet v, ∑ w ∈ G.neighborFinset v, if G.Adj x.1 w then 1 else 0 :=
-    Finset.sum_congr rfl fun x _ ↦ hsub fun w ↦ if G.Adj x.1 w then 1 else 0
+      ∑ x : G.neighborSet v, ∑ w ∈ G.neighborFinset v, if G.Adj x.val w then 1 else 0 :=
+    Finset.sum_congr rfl fun x _ ↦ hsub fun w ↦ if G.Adj x.val w then 1 else 0
   rw [hrhs, ← hsub (fun u ↦ ∑ w ∈ G.neighborFinset v, if G.Adj u w then 1 else 0)]
 
 /-- Decomposition of ordered distinct pairs in `G.sphereFinset v 1` into intra-neighborhood wedges
@@ -860,18 +865,21 @@ theorem IsAcyclic.not_adj_of_mem_sphereSet_two {G : SimpleGraph V} (hG : G.IsAcy
       rw [Walk.isPath_def]; simp [hvuy.ne, hyv.symm, huyy.ne]⟩
     let p₂ : G.Path v y := ⟨Walk.cons hvux (Walk.cons huxx (Walk.cons hxy Walk.nil)), by
       rw [Walk.isPath_def]; simp [hvux.ne, hxv.symm, hyv.symm, huxx.ne, hux_ne_y, hxy.ne]⟩
-    have hlen := congrArg (fun p : G.Path v y ↦ p.1.length) ((hG.subsingleton_path v y).elim p₁ p₂)
+    have hlen := congrArg (fun p : G.Path v y ↦ p.val.length)
+        ((hG.subsingleton_path v y).elim p₁ p₂)
     simp [p₁, p₂] at hlen
 
 /-- In an acyclic graph, `G.inducedSphere v 1` has empty edge set. -/
 theorem IsAcyclic.edgeSet_inducedSphere_one {G : SimpleGraph V} (hG : G.IsAcyclic) (v : V) :
     (G.inducedSphere v 1).edgeSet = ∅ := by
-  ext e; refine Sym2.ind (fun x y ↦ ?_) e; simp [hG.not_adj_of_mem_sphereSet_one x.2 y.2]
+  ext e; refine Sym2.ind
+      (fun x y ↦ ?_) e; simp [hG.not_adj_of_mem_sphereSet_one x.property y.property]
 
 /-- In an acyclic graph, `G.inducedSphere v 2` has empty edge set. -/
 theorem IsAcyclic.edgeSet_inducedSphere_two {G : SimpleGraph V} (hG : G.IsAcyclic) (v : V) :
     (G.inducedSphere v 2).edgeSet = ∅ := by
-  ext e; refine Sym2.ind (fun x y ↦ ?_) e; simp [hG.not_adj_of_mem_sphereSet_two x.2 y.2]
+  ext e; refine Sym2.ind
+      (fun x y ↦ ?_) e; simp [hG.not_adj_of_mem_sphereSet_two x.property y.property]
 
 /-- In an acyclic graph, every `w ∈ G.sphereSet v 2` has a unique neighbor in `G.sphereSet v 1`. -/
 theorem IsAcyclic.existsUnique_adj_sphereSet_one_of_mem_sphereSet_two {G : SimpleGraph V}
@@ -910,7 +918,7 @@ theorem IsAcyclic.degree_inducedSphere_two_eq_zero {G : SimpleGraph V} (hG : G.I
     (G.inducedSphere v 2).degree w = 0 := by
   rw [← card_neighborSet_eq_degree]
   have hempty : IsEmpty ((G.inducedSphere v 2).neighborSet w) :=
-    ⟨fun ⟨z, hz⟩ ↦ hG.not_adj_of_mem_sphereSet_two w.2 z.2 hz⟩
+    ⟨fun ⟨z, hz⟩ ↦ hG.not_adj_of_mem_sphereSet_two w.property z.property hz⟩
   exact Fintype.card_eq_zero
 
 /-- In an acyclic graph, there are no wedges joining `G.sphereSet v 1` and `G.sphereSet v 2`. -/
@@ -929,7 +937,8 @@ theorem IsAcyclic.inducedWedgeSet_sphereSet_one_two {G : SimpleGraph V} (hG : G.
       rw [Walk.isPath_def]; simp [hvy.ne, hwv.symm, hyw.ne]⟩
     let p₂ : G.Path v w := ⟨Walk.cons hvu (Walk.cons hux (Walk.cons hxw Walk.nil)), by
       rw [Walk.isPath_def]; simp [hvu.ne, hvx, hwv.symm, hux.ne, hne_uw, hxw.ne]⟩
-    have hlen := congrArg (fun p : G.Path v w ↦ p.1.length) ((hG.subsingleton_path v w).elim p₁ p₂)
+    have hlen := congrArg (fun p : G.Path v w ↦ p.val.length)
+        ((hG.subsingleton_path v w).elim p₁ p₂)
     simp [p₁, p₂] at hlen
   rcases hmem with ⟨ha, hb⟩ | ⟨hb, ha⟩
   · exact hmain hed ha hb
@@ -966,7 +975,8 @@ theorem IsAcyclic.mem_inducedWedgeSet_sphereSet_two_iff {G : SimpleGraph V} (hG 
         rw [Walk.isPath_def]; simp [hvux.ne, (mem_sphereSet_two_iff.mp hx2).1.symm, hvw,
           (mem_sphereSet_two_iff.mp hy2).1.symm, huxx.ne, hux_ne_w, hux_ne_y, hw.1.ne, hxy,
           hw.2.ne.symm]⟩
-    have hlen := congrArg (fun p : G.Path v y ↦ p.1.length) ((hG.subsingleton_path v y).elim p₁ p₂)
+    have hlen := congrArg (fun p : G.Path v y ↦ p.val.length)
+        ((hG.subsingleton_path v y).elim p₁ p₂)
     simp [p₁, p₂] at hlen
 
 section FiniteDegreeIdentities

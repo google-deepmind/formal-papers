@@ -322,16 +322,16 @@ lemma walkOfIsPath_pathOfWalk (p : X.oneSkeleton.Walk u v) :
 /-- Canonical bijection between valid directed edge paths and walks in `X.oneSkeleton`. -/
 noncomputable def pathEquivWalk (X : SquareComplex V E) (u v : V) :
     { w : List E // X.IsPath u w v } ≃ X.oneSkeleton.Walk u v where
-  toFun w := X.walkOfIsPath w.2
+  toFun w := X.walkOfIsPath w.property
   invFun p := ⟨X.pathOfWalk p, isPath_pathOfWalk p⟩
-  left_inv w := Subtype.ext (pathOfWalk_walkOfIsPath w.2)
+  left_inv w := Subtype.ext (pathOfWalk_walkOfIsPath w.property)
   right_inv p := walkOfIsPath_pathOfWalk p
 
 @[simp] lemma pathEquivWalk_apply (X : SquareComplex V E) {u v : V}
-    (w : { w : List E // X.IsPath u w v }) : X.pathEquivWalk u v w = X.walkOfIsPath w.2 := by
+    (w : { w : List E // X.IsPath u w v }) : X.pathEquivWalk u v w = X.walkOfIsPath w.property := by
   rw [pathEquivWalk]; rfl
 @[simp] lemma pathEquivWalk_symm_apply (X : SquareComplex V E) {u v : V}
-    (p : X.oneSkeleton.Walk u v) : ((X.pathEquivWalk u v).symm p).1 = X.pathOfWalk p := by
+    (p : X.oneSkeleton.Walk u v) : ((X.pathEquivWalk u v).symm p).val = X.pathOfWalk p := by
   rw [pathEquivWalk]; rfl
 
 lemma reachable_iff_exists_isPath : X.oneSkeleton.Reachable u v ↔ ∃ w : List E, X.IsPath u w v :=
@@ -736,7 +736,8 @@ class IsCATZero (X : SquareComplex V E) : Prop where
 lemma isCATZero_iff (X : SquareComplex V E) :
     X.IsCATZero ↔ X.IsSimplyConnected ∧ X.IsEmbeddedSquares ∧
       X.NoSharedConsecutiveEdges ∧ X.ThreeSquareCyclesSpanCube :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨a, b, c, d⟩ ↦ ⟨a, b, c, d⟩⟩
+  ⟨fun h ↦ ⟨h.simplyConnected, h.embeddedSquares, h.noSharedConsecutiveEdges,
+    h.threeSquareCyclesSpanCube⟩, fun ⟨a, b, c, d⟩ ↦ ⟨a, b, c, d⟩⟩
 end Axioms
 
 /-! ### 5. Cayley Square Complexes and Simple Connectivity via Presentations -/
@@ -783,18 +784,18 @@ dihedral-invariant $4$-relator predicate `R`. Oriented edges `(g, s) : G × S` g
     (hR_rev : ∀ {s₁ s₂ s₃ s₄}, R s₁ s₂ s₃ s₄ → R s₄⁻¹ s₃⁻¹ s₂⁻¹ s₁⁻¹) :
     SquareComplex G (G × S) where
   src e := e.1
-  tgt e := e.1 * e.2.1
-  opp e := (e.1 * e.2.1, ⟨e.2.1⁻¹, hS_symm e.2.1 e.2.2⟩)
+  tgt e := e.1 * e.2.val
+  opp e := (e.1 * e.2.val, ⟨e.2.val⁻¹, hS_symm e.2.val e.2.property⟩)
   opp_opp e := by ext <;> simp
   src_opp _ := rfl
-  src_ne_tgt e h := hS_one ((mul_left_cancel (h.symm.trans (mul_one e.1).symm)) ▸ e.2.2)
+  src_ne_tgt e h := hS_one ((mul_left_cancel (h.symm.trans (mul_one e.1).symm)) ▸ e.2.property)
   eq_of_src_tgt h₁ h₂ := Prod.ext h₁ (Subtype.ext (mul_left_cancel (h₁ ▸ h₂)))
-  squares := { q | q.1.1 * q.1.2.1 = q.2.1.1 ∧ q.2.1.1 * q.2.1.2.1 = q.2.2.1.1 ∧
-    q.2.2.1.1 * q.2.2.1.2.1 = q.2.2.2.1 ∧ R q.1.2.1 q.2.1.2.1 q.2.2.1.2.1 q.2.2.2.2.1 }
+  squares := { q | q.1.1 * q.1.2.val = q.2.1.1 ∧ q.2.1.1 * q.2.1.2.val = q.2.2.1.1 ∧
+    q.2.2.1.1 * q.2.2.1.2.val = q.2.2.2.1 ∧ R q.1.2.val q.2.1.2.val q.2.2.1.2.val q.2.2.2.2.val }
   tgt_eq_src_of_mem_squares h := h.1
   rot_mem_squares {e₁ e₂ _ _} h := ⟨h.2.1, h.2.2.1, by
-    rw [← h.2.2.1, ← h.2.1, ← h.1, mul_assoc, mul_assoc, mul_assoc, ← mul_assoc e₁.2.1,
-      ← mul_assoc (e₁.2.1 * e₂.2.1), hR_mul h.2.2.2, mul_one], hR_rot h.2.2.2⟩
+    rw [← h.2.2.1, ← h.2.1, ← h.1, mul_assoc, mul_assoc, mul_assoc, ← mul_assoc e₁.2.val,
+      ← mul_assoc (e₁.2.val * e₂.2.val), hR_mul h.2.2.2, mul_one], hR_rot h.2.2.2⟩
   rev_mem_squares h := ⟨by simp [h.2.2.1], by simp [h.2.1], by simp [h.1], hR_rev h.2.2.2⟩
 
 /-- Evaluate a signed letter `(a, b) : α × Bool` in `G` via `f : α → G`. -/
@@ -811,14 +812,14 @@ variable {S : Set G} (hS_symm : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉
 @[simp, grind =] lemma cayley_src (e : G × S) :
     (cayley hS_symm hS_one R hR_mul hR_rot hR_rev).src e = e.1 := rfl
 @[simp, grind =] lemma cayley_tgt (e : G × S) :
-    (cayley hS_symm hS_one R hR_mul hR_rot hR_rev).tgt e = e.1 * e.2.1 := rfl
+    (cayley hS_symm hS_one R hR_mul hR_rot hR_rev).tgt e = e.1 * e.2.val := rfl
 @[simp, grind =] lemma cayley_opp (e : G × S) :
     (cayley hS_symm hS_one R hR_mul hR_rot hR_rev).opp e =
-      (e.1 * e.2.1, ⟨e.2.1⁻¹, hS_symm _ e.2.2⟩) := rfl
+      (e.1 * e.2.val, ⟨e.2.val⁻¹, hS_symm _ e.2.property⟩) := rfl
 @[grind =] lemma cayley_isSquare_iff (e₁ e₂ e₃ e₄ : G × S) :
     (cayley hS_symm hS_one R hR_mul hR_rot hR_rev).isSquare e₁ e₂ e₃ e₄ ↔
-      e₁.1 * e₁.2.1 = e₂.1 ∧ e₂.1 * e₂.2.1 = e₃.1 ∧ e₃.1 * e₃.2.1 = e₄.1 ∧
-      R e₁.2.1 e₂.2.1 e₃.2.1 e₄.2.1 := Iff.rfl
+      e₁.1 * e₁.2.val = e₂.1 ∧ e₂.1 * e₂.2.val = e₃.1 ∧ e₃.1 * e₃.2.val = e₄.1 ∧
+      R e₁.2.val e₂.2.val e₃.2.val e₄.2.val := Iff.rfl
 
 /-- The `1`-skeleton of `SquareComplex.cayley` equals Mathlib's `SimpleGraph.mulCayley S`. -/
 theorem oneSkeleton_cayley :
@@ -997,8 +998,8 @@ theorem isSimplyConnected_cayley_of_relators (f : α → G) (rels : Set (FreeGro
   have hlift : ∀ {a b : G} {w : List (G × S)}, X.IsPath a w b → ∃ L, wp a L = w := by
     intro a b w hw'; induction w generalizing a with | nil => exact ⟨[], rfl⟩ | cons e w ih =>
       rcases hw' with ⟨rfl, hw''⟩; obtain ⟨L, hL⟩ := ih hw''
-      obtain ⟨c, b, hc⟩ : ∃ c b, e.2.1 = evalLetter f (c, b) := by
-        rcases hS_cover e.2.1 e.2.2 with ⟨c, h | h⟩
+      obtain ⟨c, b, hc⟩ : ∃ c b, e.2.val = evalLetter f (c, b) := by
+        rcases hS_cover e.2.val e.2.property with ⟨c, h | h⟩
         · exact ⟨c, true, h⟩
         · exact ⟨c, false, h⟩
       exact ⟨(c, b) :: L, congrArg₂ List.cons (Prod.ext rfl (Subtype.ext hc.symm))
@@ -1204,16 +1205,18 @@ private lemma cubeIdeal_axioms (n : ℕ) (D : Set (Fin n → Bool))
         obtain ⟨w, hw⟩ := ih _ hlt (flipBit x i) (hdown i hx hi) rfl
         exact ⟨⟨x, i, hx, hdown i hx hi⟩ :: w, ⟨rfl, hw⟩⟩
   refine ⟨isSimplyConnected_of_reduce v0 ((connected_oneSkeleton_iff _).mpr ⟨⟨v0⟩, fun u v ↦
-      let ⟨p, hp⟩ := hdp u.1 u.2; let ⟨q, hq⟩ := hdp v.1 v.2; ⟨_, hp.append hq.reverse⟩⟩)
+      let ⟨p, hp⟩ := hdp u.val u.property
+      let ⟨q, hq⟩ := hdp v.val v.property
+      ⟨_, hp.append hq.reverse⟩⟩)
       (fun w ↦ (w.map fun e ↦ bitWt e.src + bitWt (flipBit e.src e.dir)).sum) ?_,
     (isEmbeddedSquares_iff_diag_ne _).mpr ?_, ?_⟩
   · intro w hne hw
-    have hdiff : ∀ e : CubeEdge n D, bitWt ((cubeIdealComplex n D).src e).1 ≠
-        bitWt ((cubeIdealComplex n D).tgt e).1 := fun e ↦ by
+    have hdiff : ∀ e : CubeEdge n D, bitWt ((cubeIdealComplex n D).src e).val ≠
+        bitWt ((cubeIdealComplex n D).tgt e).val := fun e ↦ by
       have := bitWt_flipBit e.src e.dir; change bitWt e.src ≠ bitWt (flipBit e.src e.dir)
       cases h : e.src e.dir <;> simp [h] at this <;> omega
     obtain ⟨p, e₁, e₂, s, rfl, hlt1, hlt2⟩ := exists_peak_split
-      (fun v : { x : Fin n → Bool // x ∈ D } ↦ bitWt v.1) (bitWt_zero n) hdiff hne hw
+      (fun v : { x : Fin n → Bool // x ∈ D } ↦ bitWt v.val) (bitWt_zero n) hdiff hne hw
     obtain ⟨_, hp, hs1, hs2, hs⟩ := isPath_append.mp hw
     have ht1 : flipBit e₁.src e₁.dir = e₂.src := congrArg Subtype.val hs2.symm
     have hlt2' : bitWt (flipBit e₂.src e₂.dir) < bitWt e₂.src := by

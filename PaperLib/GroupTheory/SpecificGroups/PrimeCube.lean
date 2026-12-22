@@ -3,6 +3,7 @@ module
 public import PaperLib.FieldTheory.Galois.FrattiniExtension
 public import PaperLib.GroupTheory.SpecificGroups.ModularPGroup
 
+import Mathlib.GroupTheory.IndexNormal
 import TauCeti.Data.ZMod.MulCastHom
 
 /-!
@@ -786,7 +787,7 @@ private lemma exists_modular_mulEquiv_of_pow_ne_one {p : ℕ} [Fact p.Prime] (hp
   have hZ_le_K : Subgroup.center G ≤ K := fun z hz ↦ MonoidHom.mem_ker.mpr (Subtype.ext (hZ_pow hz))
   have hZ_lt_K : Subgroup.center G < K := lt_of_le_of_ne hZ_le_K fun heq ↦ by
     have hc := hcardZ; rw [heq, hK_card] at hc; nlinarith [hp.one_lt]
-  obtain ⟨v₀, hv₀_K, hv₀_nZ⟩ := IsConcreteLE.exists_of_lt hZ_lt_K
+  obtain ⟨v₀, hv₀_K, hv₀_nZ⟩ := exists_mem_notMem_of_lt hZ_lt_K
   have hv₀_pow : v₀ ^ p = 1 := congrArg Subtype.val (MonoidHom.mem_ker.mp hv₀_K)
   have hZ_sup_v₀ : Subgroup.center G ⊔ Subgroup.zpowers v₀ = K := by
     have hle : Subgroup.center G ⊔ Subgroup.zpowers v₀ ≤ K :=

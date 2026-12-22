@@ -55,6 +55,11 @@ positivity for non-degenerate random variables.
   `ProbabilityTheory.variance_const_mul_add_const_mul_gt_of_strictMonoOn`.
 - `ProbabilityTheory.exists_bernoulli_delta_method_and_comonotone_witness`,
   `ProbabilityTheory.exists_const_rv_covariance_zero_witness`.
+
+## References
+
+* Düring Bertram, Fischer Michael, Wolfram Marie-Therese, *An Elo-type rating model for players
+  and teams of variable strength*, arXiv:2109.15046 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -729,7 +734,7 @@ theorem prod_ne_pos_of_hasLaw_nullSingleton {Ω : Type*} {mΩ : MeasurableSpace 
     intro ω _
     exact (em (X ω = c)).symm
   rw [hne, heq, add_zero, measure_univ] at huniv
-  exact one_ne_zero (le_zero_iff.mp huniv)
+  exact one_ne_zero (nonpos_iff_eq_zero.mp huniv)
 
 /-- Strict positivity in Chebyshev's comonotone covariance inequality (strictly monotone case):
 if `X` takes values a.e. in `s`, `f, g` are both `StrictMonoOn` on `s`,

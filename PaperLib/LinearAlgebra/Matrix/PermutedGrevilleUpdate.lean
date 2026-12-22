@@ -47,6 +47,12 @@ pseudoinverse update for inserting a column at an arbitrary position.
   `Matrix.permMatrix_cycleLastTo_eq_sum`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Stefan S. Mihai, Florin Stoican, Martin Monnigmann, Bogdan D. Ciubotaru, *Explicit MPC for the
+  constrained zonotope case with low-rank matrix updates*, arXiv:2511.02433 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

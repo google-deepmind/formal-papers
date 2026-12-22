@@ -18,10 +18,10 @@ establishes their analytic and duality-set characterizations, proves invariance 
 isometric equivalences, and develops uniform slope bounds and Gâteaux smoothness criteria for
 symmetric power-norm difference quotients.
 
-A real normed space `E` has a **Fréchet smooth norm** (`NormedSpace.IsFrechetSmoothNorm E`) if
-`norm : E → ℝ` is Fréchet differentiable at every nonzero vector `x : E`, equivalently if the
-symmetric second difference `(‖x + h‖ + ‖x - h‖ - 2 * ‖x‖) / ‖h‖` converges to `0` as `h → 0`
-(for all `x ≠ 0`, or equivalently for all unit vectors `‖x‖ = 1`). It has a **Gâteaux smooth
+A real seminormed space `E` has a **Fréchet smooth norm** (`NormedSpace.IsFrechetSmoothNorm E`) if
+`norm : E → ℝ` is Fréchet differentiable at every nonzero vector `x : E` (equivalently, in a
+normed space, if the symmetric second difference `(‖x + h‖ + ‖x - h‖ - 2 * ‖x‖) / ‖h‖` converges
+to `0` as `h → 0` for all `x ≠ 0` or for all unit vectors `‖x‖ = 1`). It has a **Gâteaux smooth
 norm** (`NormedSpace.IsGateauxSmoothNorm E`) if `t ↦ ‖x + t • h‖` is differentiable at `t = 0`
 for every `x ≠ 0` and `h : E`, which coincides with `NormedSpace.IsSmoothNorm E` and, over any
 `RCLike 𝕜`, with uniqueness of the unit-norm supporting functional `z : StrongDual 𝕜 E` satisfying
@@ -40,7 +40,7 @@ if `E` has a smooth norm.
   `NormedSpace.isFrechetSmoothNorm_iff_tendsto_symmDiff`,
   `NormedSpace.isFrechetSmoothNorm_iff_sphere`: Fréchet derivative, symmetric difference-quotient,
   and unit-sphere characterizations of `IsFrechetSmoothNorm`.
-* `NormedSpace.IsFrechetSmoothNorm.toIsSmoothNorm`: every Fréchet smooth normed space has a
+* `NormedSpace.IsFrechetSmoothNorm.toIsSmoothNorm`: every Fréchet smooth seminormed space has a
   smooth norm.
 * `LinearIsometryEquiv.isFrechetSmoothNorm_iff`,
   `LinearIsometryEquiv.isFrechetSmoothNorm_iff_of_rclike`: invariance of `IsFrechetSmoothNorm`
@@ -62,6 +62,11 @@ if `E` has a smooth norm.
   and power-norm Gâteaux smoothness criterion for `1 ≤ p`.
 * `InnerProductSpace.toIsFrechetSmoothNorm`, `NormedSpace.not_isFrechetSmoothNorm_pi_fin_two`:
   inner-product Fréchet smoothness instance and non-smoothness witness on `Fin 2 → ℝ`.
+
+## References
+
+* Mohammad Daher, *Caracterisation of Frechet differentiability norm for dual complex Banach
+  spaces*, arXiv:2403.16213 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -75,22 +80,55 @@ namespace NormedSpace
 
 section Frechet
 
-/-- A real normed space `E` has a **Fréchet smooth norm** if the norm function `E → ℝ` is Fréchet
-differentiable at every nonzero vector `x : E`. -/
+/-- A real seminormed space `E` has a **Fréchet smooth norm** if the norm function `E → ℝ` is
+Fréchet differentiable at every nonzero vector `x : E`. -/
 @[mk_iff]
-class IsFrechetSmoothNorm (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] : Prop where
+class IsFrechetSmoothNorm (E : Type*) [SeminormedAddCommGroup E] [NormedSpace ℝ E] : Prop where
   /-- The norm is Fréchet differentiable at every nonzero vector. -/
   differentiableAt_norm : ∀ x : E, x ≠ 0 → DifferentiableAt ℝ (norm : E → ℝ) x
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A real normed space has a Fréchet smooth norm if and only if the norm admits a continuous
+/-- A real seminormed space has a Fréchet smooth norm if and only if the norm admits a continuous
 real-linear Fréchet derivative `f : StrongDual ℝ E` at every nonzero vector. -/
 theorem isFrechetSmoothNorm_iff_hasFDerivAt :
     IsFrechetSmoothNorm E ↔
       ∀ x : E, x ≠ 0 → ∃ f : StrongDual ℝ E, HasFDerivAt (norm : E → ℝ) f x := by
   rw [isFrechetSmoothNorm_iff]
   exact forall₂_congr fun _ _ ↦ ⟨fun h ↦ ⟨_, h.hasFDerivAt⟩, fun ⟨_, h⟩ ↦ h.differentiableAt⟩
+
+/-- Every Fréchet smooth seminormed space has a smooth norm in the sense of `IsSmoothNorm`. -/
+instance (priority := 100) IsFrechetSmoothNorm.toIsSmoothNorm [IsFrechetSmoothNorm E] :
+    IsSmoothNorm E where
+  dualitySet_subsingleton x := by
+    rcases eq_or_lt_of_le (norm_nonneg x) with hx0 | hx_pos
+    · intro f₁ hf₁ f₂ hf₂
+      have hn1 : ‖f₁‖ = 0 := (TauCeti.mem_dualitySet_iff.mp hf₁).2.trans hx0.symm
+      have hn2 : ‖f₂‖ = 0 := (TauCeti.mem_dualitySet_iff.mp hf₂).2.trans hx0.symm
+      ext y
+      have h1 : f₁ y = 0 := norm_le_zero_iff.mp (by simpa [hn1] using f₁.le_opNorm y)
+      have h2 : f₂ y = 0 := norm_le_zero_iff.mp (by simpa [hn2] using f₂.le_opNorm y)
+      rw [h1, h2]
+    · have hx : x ≠ 0 := by rintro rfl; simp at hx_pos
+      refine (dualitySet_subsingleton_iff_exists_hasDerivAt hx_pos).mpr ?_
+      obtain ⟨f, hf⟩ := isFrechetSmoothNorm_iff_hasFDerivAt.mp ‹_› x hx
+      refine ⟨f, fun y ↦ ?_⟩
+      rw [hasDerivAt_iff_isLittleO_nhds_zero]
+      have hfo : (fun z : E ↦ ‖z‖ - ‖x‖ - f (z - x)) =o[𝓝 x] fun z ↦ z - x := hf.isLittleO
+      have htend : Tendsto (fun t : ℝ ↦ x + t • y) (𝓝 (0 : ℝ)) (𝓝 x) := by
+        have hc : Continuous (fun t : ℝ ↦ x + t • y) :=
+          continuous_const.add (continuous_id.smul continuous_const)
+        simpa using hc.tendsto (0 : ℝ)
+      have hcomp := hfo.comp_tendsto htend
+      have ho : ((fun z : E ↦ z - x) ∘ fun t : ℝ ↦ x + t • y) =O[𝓝 (0 : ℝ)] fun t : ℝ ↦ t := by
+        refine Asymptotics.IsBigO.of_bound ‖y‖ (Eventually.of_forall fun t ↦ ?_)
+        simp [norm_smul, mul_comm]
+      have h1 := hcomp.trans_isBigO ho
+      simpa [Function.comp_def, add_sub_cancel_left, map_smul, smul_eq_mul] using h1
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 private lemma differentiableAt_norm_iff_tendsto_symmDiff {x : E} (hx : x ≠ 0) :
     DifferentiableAt ℝ (norm : E → ℝ) x ↔
@@ -205,21 +243,7 @@ theorem isFrechetSmoothNorm_iff_sphere :
       simp [u, smul_smul, mul_inv_cancel₀ hxn]
     simpa [hxu] using (differentiableAt_norm_smul hxn).mp hdu
 
-/-- Every Fréchet smooth normed space has a smooth norm in the sense of `IsSmoothNorm`. -/
-instance (priority := 100) IsFrechetSmoothNorm.toIsSmoothNorm [IsFrechetSmoothNorm E] :
-    IsSmoothNorm E where
-  dualitySet_subsingleton x := by
-    rcases eq_or_ne x 0 with rfl | hx
-    · simp
-    · have hx_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx
-      refine (dualitySet_subsingleton_iff_exists_hasDerivAt hx_pos).mpr ?_
-      obtain ⟨f, hf⟩ := isFrechetSmoothNorm_iff_hasFDerivAt.mp ‹_› x hx
-      refine ⟨f, fun y ↦ ?_⟩
-      have hline : HasDerivAt (fun t : ℝ ↦ x + t • y) y 0 := by
-        simpa using ((hasDerivAt_id (0 : ℝ)).smul_const y).const_add x
-      have hf' : HasFDerivAt (norm : E → ℝ) f (x + (0 : ℝ) • y) := by
-        simpa using hf
-      exact hf'.comp_hasDerivAt 0 hline
+end Normed
 
 end Frechet
 

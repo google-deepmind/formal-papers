@@ -9,6 +9,7 @@ public import Mathlib.Order.Interval.Finset.Fin
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -73,6 +74,8 @@ All declarations in this module rely solely on standard Lean axioms.
   Annals of Mathematics Studies 28, Princeton University Press, 1953, pp. 307–317.
 - R. J. Weber, *Probabilistic Values for Games*, in The Shapley Value: Essays in Honor of
   Lloyd S. Shapley, Cambridge University Press, 1988, pp. 101–119.
+* Masoud Gharahi, Diego Ponterio, *Symmetric Grassmann Formulas: Monotone Dimension-Defect
+  Hierarchies*, arXiv:2610.06739 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,10 +253,10 @@ private def assembleInvFun {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
     (i : I) (S : Finset I) (k₀ : Fin n)
     (α : ↥(Finset.Iio k₀) ≃ ↥S)
     (β : ↥(Finset.Ioi k₀) ≃ ↥(Finset.univ \ insert i S)) (x : I) : Fin n :=
-  if hxS : x ∈ S then (α.symm ⟨x, hxS⟩ : ↥(Finset.Iio k₀)).1
+  if hxS : x ∈ S then (α.symm ⟨x, hxS⟩ : ↥(Finset.Iio k₀)).val
   else if hxi : x = i then k₀
   else (β.symm ⟨x, Finset.mem_sdiff.mpr
-    ⟨Finset.mem_univ x, by simp [hxS, hxi]⟩⟩ : ↥(Finset.Ioi k₀)).1
+    ⟨Finset.mem_univ x, by simp [hxS, hxi]⟩⟩ : ↥(Finset.Ioi k₀)).val
 
 private lemma assembleToFun_lt {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
     {i : I} {S : Finset I} {k₀ : Fin n}
@@ -283,7 +286,7 @@ private lemma assembleInvFun_mem {I : Type*} [Fintype I] [DecidableEq I] {n : �
     (α : ↥(Finset.Iio k₀) ≃ ↥S)
     (β : ↥(Finset.Ioi k₀) ≃ ↥(Finset.univ \ insert i S))
     {x : I} (hx : x ∈ S) :
-    assembleInvFun i S k₀ α β x = (α.symm ⟨x, hx⟩ : ↥(Finset.Iio k₀)).1 := by
+    assembleInvFun i S k₀ α β x = (α.symm ⟨x, hx⟩ : ↥(Finset.Iio k₀)).val := by
   simp [assembleInvFun, hx]
 
 private lemma assembleInvFun_self {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
@@ -300,7 +303,7 @@ private lemma assembleInvFun_other {I : Type*} [Fintype I] [DecidableEq I] {n : 
     {x : I} (hxS : x ∉ S) (hxi : x ≠ i) :
     assembleInvFun i S k₀ α β x =
       (β.symm ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, by simp [hxS, hxi]⟩⟩ :
-        ↥(Finset.Ioi k₀)).1 := by
+        ↥(Finset.Ioi k₀)).val := by
   simp [assembleInvFun, hxS, hxi]
 
 private def assembleOrderEquiv {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
@@ -311,26 +314,26 @@ private def assembleOrderEquiv {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
   invFun := assembleInvFun i S k₀ α β
   left_inv k := by
     rcases lt_trichotomy k k₀ with hk | rfl | hk
-    · rw [assembleToFun_lt α β hk, assembleInvFun_mem α β (α ⟨k, Finset.mem_Iio.mpr hk⟩).2]
+    · rw [assembleToFun_lt α β hk, assembleInvFun_mem α β (α ⟨k, Finset.mem_Iio.mpr hk⟩).property]
       simp
     · rw [assembleToFun_eq α β, assembleInvFun_self hi α β]
     · set y := β ⟨k, Finset.mem_Ioi.mpr hk⟩
-      have hnot_ins : (y : I) ∉ insert i S := (Finset.mem_sdiff.mp y.2).2
+      have hnot_ins : (y : I) ∉ insert i S := (Finset.mem_sdiff.mp y.property).2
       have hyS : (y : I) ∉ S := fun h ↦ hnot_ins (Finset.mem_insert_of_mem h)
       have hyi : (y : I) ≠ i := fun h ↦ hnot_ins (by rw [h]; exact Finset.mem_insert_self i S)
       rw [assembleToFun_gt α β hk, assembleInvFun_other α β hyS hyi]
       exact congrArg Subtype.val (β.symm_apply_apply _)
   right_inv x := by
     by_cases hxS : x ∈ S
-    · have hlt : ((α.symm ⟨x, hxS⟩ : ↥(Finset.Iio k₀)).1) < k₀ :=
-        Finset.mem_Iio.mp (α.symm ⟨x, hxS⟩).2
+    · have hlt : ((α.symm ⟨x, hxS⟩ : ↥(Finset.Iio k₀)).val) < k₀ :=
+        Finset.mem_Iio.mp (α.symm ⟨x, hxS⟩).property
       rw [assembleInvFun_mem α β hxS, assembleToFun_lt α β hlt]
       exact congrArg Subtype.val (α.apply_symm_apply _)
     · by_cases hxi : x = i
       · subst hxi
         rw [assembleInvFun_self hi α β, assembleToFun_eq α β]
       · set z := β.symm ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ x, by simp [hxS, hxi]⟩⟩
-        have hgt : k₀ < (z : Fin n) := Finset.mem_Ioi.mp z.2
+        have hgt : k₀ < (z : Fin n) := Finset.mem_Ioi.mp z.property
         rw [assembleInvFun_other α β hxS hxi, assembleToFun_gt α β hgt]
         exact congrArg Subtype.val (β.apply_symm_apply _)
 
@@ -347,7 +350,7 @@ private lemma orderPred_assembleOrderEquiv {I : Type*} [Fintype I] [DecidableEq 
   · simp only [hxS, iff_true]
     change assembleInvFun i S k₀ α β x < k₀
     rw [assembleInvFun_mem α β hxS]
-    exact Finset.mem_Iio.mp (α.symm ⟨x, hxS⟩).2
+    exact Finset.mem_Iio.mp (α.symm ⟨x, hxS⟩).property
   · simp only [hxS, iff_false]
     by_cases hxi : x = i
     · subst hxi
@@ -356,7 +359,7 @@ private lemma orderPred_assembleOrderEquiv {I : Type*} [Fintype I] [DecidableEq 
       exact lt_irrefl k₀
     · change ¬ assembleInvFun i S k₀ α β x < k₀
       rw [assembleInvFun_other α β hxS hxi]
-      exact not_lt.mpr (Finset.mem_Ioi.mp (β.symm _).2).le
+      exact not_lt.mpr (Finset.mem_Ioi.mp (β.symm _).property).le
 
 private def orderPredFiberEquiv {I : Type*} [Fintype I] [DecidableEq I] {n : ℕ}
     (i : I) {S : Finset I} (hi : i ∉ S) (k₀ : Fin n) (hk₀ : (k₀ : ℕ) = S.card) :

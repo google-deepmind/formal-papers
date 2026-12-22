@@ -53,6 +53,11 @@ premiers*, Colloq. Math. 1 (1948), 193–194) under standard Lean axioms:
 * `Nat.not_isIsolatedPrime_two`, `Nat.not_isIsolatedPrime_one_three`,
   `Nat.isIsolatedPrime_one_five`, `Nat.isIsolatedPrime_six_211`:
   small prime-gap obstructions and concrete isolated-prime benchmarks.
+
+## References
+
+* John M. Campbell, *On a problem on partitions into distinct primes*, arXiv:2610.19534 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -162,7 +167,7 @@ theorem exists_prime_gt_isIsolatedPrime (H B : ℕ) :
   · obtain ⟨q, hBq, hq⟩ := Nat.exists_infinite_primes (B + 1)
     exact ⟨q, Nat.lt_of_succ_le hBq, isIsolatedPrime_zero_iff.mpr hq⟩
   · let ι := Fin H ⊕ Fin H
-    let idx : ι → ℕ := Sum.elim (fun j ↦ H + j.1) (fun j ↦ 2 * H + j.1)
+    let idx : ι → ℕ := Sum.elim (fun j ↦ H + j.val) (fun j ↦ 2 * H + j.val)
     have hidx_inj : Function.Injective idx := by
       rintro (j₁ | j₁) (j₂ | j₂) heq
       · simp only [idx, Sum.elim_inl] at heq
@@ -189,7 +194,7 @@ theorem exists_prime_gt_isIsolatedPrime (H B : ℕ) :
     have hs_pairwise : Set.Pairwise (↑(Finset.univ : Finset ι)) (Function.onFun Nat.Coprime s) := by
       intro i₁ _ i₂ _ hne
       exact (Nat.coprime_primes (hs_prime i₁) (hs_prime i₂)).mpr (hs_inj.ne hne)
-    let a : ι → ℕ := Sum.elim (fun j ↦ j.1 + 1) (fun j ↦ s (Sum.inr j) - (j.1 + 1))
+    let a : ι → ℕ := Sum.elim (fun j ↦ j.val + 1) (fun j ↦ s (Sum.inr j) - (j.val + 1))
     have ha_pos : ∀ i : ι, 0 < a i := by
       rintro (j | j)
       · simp only [a, Sum.elim_inl]
@@ -207,8 +212,8 @@ theorem exists_prime_gt_isIsolatedPrime (H B : ℕ) :
         omega
     let crt :=
       Nat.chineseRemainderOfFinset a s Finset.univ (fun i _ ↦ hs_ne_zero i) hs_pairwise
-    let r : ℕ := crt.1
-    have hr_mod : ∀ i : ι, r ≡ a i [MOD s i] := fun i ↦ crt.2 i (Finset.mem_univ i)
+    let r : ℕ := crt.val
+    have hr_mod : ∀ i : ι, r ≡ a i [MOD s i] := fun i ↦ crt.property i (Finset.mem_univ i)
     let M : ℕ := ∏ i : ι, s i
     have hM_ne : M ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun i _ ↦ hs_ne_zero i)
     have hM_pos : 0 < M := Nat.pos_of_ne_zero hM_ne

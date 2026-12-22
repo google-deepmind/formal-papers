@@ -6,10 +6,10 @@ public import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
 import PaperLib.NumberTheory.LegendreSymbol.GaussSum
 import TauCeti.Data.ZMod.Count
 import TauCeti.Data.ZMod.LocalRing
-import TauCeti.Data.ZMod.PrincipalUnits
+import TauCeti.Data.ZMod.ReductionFiber
 import TauCeti.Data.ZMod.Units
 import TauCeti.NumberTheory.GaussSum.Basic
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 /-!
 # Prime-Power Kloosterman Sums: Stationary Phase and Exact Evaluations
@@ -622,7 +622,7 @@ private lemma unit_eq_or_eq_neg_of_sq_eq_odd_prime_pow {p k : ℕ} (hp : p.Prime
       eq_neg_of_add_eq_zero_left (hsub.mul_left_cancel (hprod.trans (mul_zero _).symm))
   · left; apply Units.ext
     have hadd : IsUnit ((u : ZMod (p ^ k)) + (w : ZMod (p ^ k))) := by
-      rw [ZMod.isUnit_prime_pow_iff_castHom_ne_zero p k hk] at hsub ⊢
+      rw [ZMod.isUnit_prime_pow_iff_castHom_ne_zero p k (by omega)] at hsub ⊢
       push Not at hsub; intro hadd0
       have h2w : ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p)
           (2 * (w : ZMod (p ^ k))) = 0 := by
@@ -644,12 +644,6 @@ private lemma unit_ne_neg_self_odd_prime_pow {p k : ℕ} (hp : p.Prime) (hp2 : p
     linear_combination hval
   exact (ZMod.unitsMap (dvd_pow_self p (by omega)) w).ne_zero
     ((mul_eq_zero.mp h2w).resolve_left (Ring.two_ne_zero (by rwa [ZMod.ringChar_zmod_n])))
-
-private lemma unitsMap_neg {m n : ℕ} (h : m ∣ n) (u : (ZMod n)ˣ) :
-    ZMod.unitsMap h (-u) = -ZMod.unitsMap h u :=
-  Units.ext <| by
-    rw [ZMod.unitsMap_val, Units.val_neg, Units.val_neg, ← ZMod.castHom_apply (h := h), map_neg,
-      ZMod.castHom_apply, ZMod.unitsMap_val]
 
 private lemma unitsMap_mul_sq_of_eq {q c : ℕ} (hq : q ∣ c) {a b : ℤ} {w : (ZMod c)ˣ}
     (hw : (a : ZMod c) * (w : ZMod c) ^ 2 = b) :
@@ -678,9 +672,9 @@ theorem kloostermanSum_odd_prime_pow_even {p k : ℕ} (hp : p.Prime) (hp2 : p �
   have hinj : Function.Injective (fun i ↦ ZMod.unitsMap hq (uLift i)) := by
     intro i j hij; cases i <;> cases j
     · rfl
-    · dsimp only [uLift, cond] at hij; rw [unitsMap_neg] at hij
+    · dsimp only [uLift, cond] at hij; rw [ZMod.unitsMap_neg] at hij
       exact (unit_ne_neg_self_odd_prime_pow hp hp2 hk w₀ hij).elim
-    · dsimp only [uLift, cond] at hij; rw [unitsMap_neg] at hij
+    · dsimp only [uLift, cond] at hij; rw [ZMod.unitsMap_neg] at hij
       exact (unit_ne_neg_self_odd_prime_pow hp hp2 hk w₀ hij.symm).elim
     · rfl
   have hiff (u₀ : (ZMod q)ˣ) : (a : ZMod q) * (u₀ : ZMod q) ^ 2 = (b : ZMod q) ↔
@@ -690,10 +684,10 @@ theorem kloostermanSum_odd_prime_pow_even {p k : ℕ} (hp : p.Prime) (hp2 : p �
     refine ⟨fun hsq ↦ ?_, fun ⟨i, hi⟩ ↦ ?_⟩
     · rcases unit_eq_or_eq_neg_of_sq_eq_odd_prime_pow hp hp2 hk hsq with rfl | rfl
       · exact ⟨false, rfl⟩
-      · exact ⟨true, unitsMap_neg hq w⟩
+      · exact ⟨true, ZMod.unitsMap_neg hq w⟩
     · cases i <;> rw [← hi]
       · rfl
-      · dsimp only [uLift, cond]; rw [unitsMap_neg, Units.val_neg, neg_sq]
+      · dsimp only [uLift, cond]; rw [ZMod.unitsMap_neg, Units.val_neg, neg_sq]
   rw [kloostermanSum_sq_modulus_eq_sum_lifts hdq hq a b uLift hinj hiff,
     ZMod.card_ker_unitsMap_prime_pow_sub hp hk (by omega), show 2 * k - k = k by omega,
     Fintype.sum_bool]
@@ -754,13 +748,9 @@ private lemma sum_stdExpChar_mul_sq_prime {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 
         gaussSum ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ)) ZMod.stdAddChar := by
   have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
   simp_rw [ZMod.stdExpChar_eq_stdAddChar]
-  rw [TauCeti.sum_addChar_mul_sq hchar (ZMod.isPrimitive_stdAddChar p) hr]; congr 1
-  have hsq := TauCeti.sum_comp_mul_sq hchar one_ne_zero (ZMod.stdAddChar (N := p))
-  simp_rw [one_mul, zsmul_eq_mul, Int.cast_add, Int.cast_one, add_mul, one_mul] at hsq
-  have h0 : ∑ x : ZMod p, ZMod.stdAddChar x = 0 := by
-    simpa using AddChar.sum_mulShift 1 (ZMod.isPrimitive_stdAddChar p)
-  rw [hsq, Finset.sum_add_distrib, h0, zero_add, gaussSum]
-  exact Finset.sum_congr rfl fun x _ ↦ by rw [MulChar.ringHomComp_apply, Int.coe_castRingHom]
+  rw [← TauCeti.quadraticExpSum_def,
+    TauCeti.quadraticExpSum_eq_quadraticChar_mul_gaussSum hchar
+      (ZMod.isPrimitive_stdAddChar p).ne_one hr]
 
 /-- **Quadratic Gauss sum norm**: $\|g(\chi_p, \psi_p)\| = \sqrt{p}$ for every odd prime $p$. -/
 theorem norm_gaussSum_quadraticChar_prime {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) :
@@ -942,8 +932,8 @@ theorem kloostermanSum_odd_prime_pow_odd {p k : ℕ} [Fact p.Prime] (hp2 : p ≠
   have hneg_map :
       (ZMod.unitsMap (dvd_pow_self p (by omega : 2 * k + 1 ≠ 0)) (-w) : ZMod p) =
         -(ZMod.unitsMap (dvd_pow_self p (by omega : 2 * k + 1 ≠ 0)) w : ZMod p) := by
-    rw [unitsMap_neg, Units.val_neg]
-  rw [unitsMap_neg hq w, hneg_map, Units.val_neg, mul_neg, mul_neg] at hf2
+    rw [ZMod.unitsMap_neg, Units.val_neg]
+  rw [ZMod.unitsMap_neg hq w, hneg_map, Units.val_neg, mul_neg, mul_neg] at hf2
   rw [hf1, hf2]; ring
 
 private lemma odd_prime_pow_odd_int_setup {p k : ℕ} [Fact p.Prime] (hk : 1 ≤ k)

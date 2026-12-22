@@ -223,7 +223,7 @@ theorem expSubgroup_fixes_zero
       MulAction.stabilizer G p := by
     rw [Subgroup.closure_le]; rintro _ ⟨t, rfl⟩; exact mulInvariantExp_smul_smul_eq_iff.mpr hp t
   exact closure_minimal hsub
-    (isClosed_eq (continuous_id.smul continuous_const) continuous_const) k.2
+    (isClosed_eq (continuous_id.smul continuous_const) continuous_const) k.property
 
 private lemma mfderiv_fundamentalVectorField_eq
     {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
@@ -437,7 +437,7 @@ theorem exists_bochner_linearization_chart {m' : ℕ}
   have hfix : ∀ k : K, (k : G) • p = p := expSubgroup_fixes_zero IG X hp
   have hσ : Continuous σ := continuous_iff_continuousAt.mpr fun k₀ ↦
     ((contMDiffAt_fderiv_smul (IG := IG) (I := I) (hfix k₀)).continuousAt.comp
-      continuous_subtype_val.continuousAt).congr
+      continuous_subtypeVal.continuousAt).congr
       (.of_forall fun k ↦ (expIsotropyRep_eq_fderiv IG I X hp k).symm)
   let n := 2 * (m' + 1)
   let L : E ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
@@ -543,7 +543,7 @@ theorem exists_bochner_linearization_chart {m' : ℕ}
     rintro ⟨k₀, z₀⟩ ⟨_, hz⟩
     let H : EG × E → E := fun q ↦ χ ((extChartAt IG (k₀ : G)).symm q.1 • (extChartAt I p).symm q.2)
     let ψ : K × E → EG × E := fun q ↦ (extChartAt IG (k₀ : G) (q.1 : G), q.2)
-    have hq1 : Continuous (fun q : K × E ↦ (q.1 : G)) := continuous_subtype_val.comp continuous_fst
+    have hq1 : Continuous (fun q : K × E ↦ (q.1 : G)) := continuous_subtypeVal.comp continuous_fst
     have hψ : ContinuousAt ψ (k₀, z₀) :=
       (ContinuousAt.comp (f := fun q : K × E ↦ (q.1 : G))
         (continuousAt_extChartAt (I := IG) (k₀ : G)) hq1.continuousAt).prodMk
@@ -608,7 +608,7 @@ theorem exists_bochner_linearization_chart {m' : ℕ}
     have hi : Integrable (fun h : K ↦ (σ h⁻¹) (χ ((h : G) • y))) (haarProb K) :=
       integrable_continuousMap K ⟨_, (hσ.comp continuous_inv).clm_apply
         (((continuousOn_extChartAt (I := I) p).comp_continuous
-          (continuous_subtype_val.smul continuous_const)
+          (continuous_subtypeVal.smul continuous_const)
           fun h ↦ hUs (hUi h y hy)).sub continuous_const)⟩
     dsimp only [F]
     rw [← (σ k).integral_comp_comm hi, ← integral_mul_right_eq_self (μ := haarProb K)

@@ -5,6 +5,7 @@ public import PaperLib.Analysis.SpecialFunctions.BesselApproximation.HankelAmpli
 import PaperLib.Analysis.SpecialFunctions.BesselApproximation.SiegelBound
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 
 /-!
 # Sonin–Pólya Energy, Unrestricted Hankel Remainder Bounds, and Half-Integer Sharpness
@@ -43,6 +44,11 @@ extension to all integer orders and exactness/sharpness witnesses at half-intege
   `Real.abs_hankelRemainder_le`, `Real.abs_besselJ_sub_hankelCosApprox_bound`.
 * `Real.besselJ_natCast_add_half_eq_hankelCosApprox`,
   `Real.lt_abs_besselJ_sub_hankelCosApprox_neg_nine_halves`.
+
+## References
+
+* Paul G. Beckman, Michael O’Neil, *A Nonuniform Fast Hankel Transform*, arXiv:2411.09583 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

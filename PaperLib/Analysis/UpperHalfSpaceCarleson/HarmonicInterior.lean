@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 This module proves the unconditional interior gradient mean-value bounds on `H^{α, 2}` and
 `ℋ^{α, 2}` (using harmonicity of `∇_{x, t} u` and the solid-ball mean-value property) and the
 hyperbolic path oscillation estimates in all four regimes together with Poisson tail integrability
-of horizontal slices (`\label{lem:uhc-harmonic-interior}`(i)–(ii)).
+of horizontal slices ( (i)–(ii)).
 
 ## Main declarations
 
@@ -315,8 +315,8 @@ private lemma inv_volume_ball_upperHalfSpace {t₀ : ℝ} (ht₀ : 0 < t₀) :
     ← ENNReal.ofReal_mul (by positivity), ← div_eq_mul_inv]
 
 /-- **Unconditional interior gradient bound on `H^{α, 2}`**
-(`\label{lem:uhc-harmonic-interior}`(i)): if `u` is harmonic on `E × (0, ∞)`, then for every
-`x₀ : E` and `t₀ > 0`,
+( (i)): if `u` is harmonic on `E × (0, ∞)`, then for every
+`x₀: E` and `t₀ > 0`,
 `ENNReal.ofReal |∇_{x, t} u(x₀, t₀)| ≤ C(E, α) · t₀^{α - 1} · ‖u‖_{H^{α, 2}}`. -/
 theorem norm_fderiv_upperHalfSpace_le_harmonicCarlesonSeminorm (α : ℝ) {u : E → ℝ → ℝ}
     (hu : IsHarmonicOnUpperHalfSpace u) (x₀ : E) {t₀ : ℝ} (ht₀ : 0 < t₀) :
@@ -403,8 +403,8 @@ theorem norm_fderiv_upperHalfSpace_le_harmonicCarlesonSeminorm (α : ℝ) {u : E
     Real.sqrt_sq (Real.rpow_nonneg ht₀.le _), ENNReal.ofReal_mul (by positivity)] at hrpow
   exact hrpow
 
-/-- **Unconditional interior gradient bound on `ℋ^{α, 2}`** (`\label{thm:uhc-scaled-harmonic}`(ii)):
-if `u` is harmonic on `E × (0, ∞)`, then for every `x₀ : E` and `t₀ > 0`,
+/-- **Unconditional interior gradient bound on `ℋ^{α, 2}`** ( (ii)):
+if `u` is harmonic on `E × (0, ∞)`, then for every `x₀: E` and `t₀ > 0`,
 `ENNReal.ofReal (t₀ * |∇_{x, t} u(x₀, t₀)|) ≤ C(E, α) · ‖u‖_{ℋ^{α, 2}}`. -/
 theorem norm_fderiv_upperHalfSpace_le_scaledHarmonicCarlesonSeminorm (α : ℝ) {u : E → ℝ → ℝ}
     (hu : IsHarmonicOnUpperHalfSpace u) (x₀ : E) {t₀ : ℝ} (ht₀ : 0 < t₀) :
@@ -626,7 +626,7 @@ private lemma abs_sub_vertical_le {u : E → ℝ → ℝ} {α A : ℝ}
 
 omit [FiniteDimensional ℝ E] in
 /-- **Near-field horizontal oscillation** (`‖x - x₀‖ ≤ t`,
-`\label{lem:uhc-harmonic-interior}`(ii)). -/
+ (ii)). -/
 theorem abs_sub_le_of_norm_le_height {u : E → ℝ → ℝ} {α A : ℝ}
     (hu : DifferentiableOn ℝ (toUpperHalfSpace u) (upperHalfSpaceSet E))
     (hgrad : ∀ (y : E) {s : ℝ}, 0 < s → Real.sqrt (totalGradNormSq u y s) ≤ A * s ^ (α - 1))
@@ -643,7 +643,7 @@ private lemma abs_sub_three_step_le (a b c d : ℝ) :
     _ = |b - a| + |b - c| + |c - d| := by rw [abs_sub_comm a b]
 
 /-- **Hyperbolic oscillation for `α > 0`** and `‖x - x₀‖ > t`
-(`\label{lem:uhc-harmonic-interior}`(ii)). -/
+( (ii)). -/
 theorem abs_sub_le_of_height_lt_norm_pos {u : E → ℝ → ℝ} {α A : ℝ} (hα : 0 < α) (hA : 0 ≤ A)
     (hu : ContDiffOn ℝ 1 (toUpperHalfSpace u) (upperHalfSpaceSet E))
     (hgrad : ∀ (y : E) {s : ℝ}, 0 < s → Real.sqrt (totalGradNormSq u y s) ≤ A * s ^ (α - 1))
@@ -676,7 +676,7 @@ theorem abs_sub_le_of_height_lt_norm_pos {u : E → ℝ → ℝ} {α A : ℝ} (h
     _ = A * (1 + 2 / α) * R ^ α := by ring
 
 /-- **Sharp hyperbolic oscillation for `α = 0`** and `‖x - x₀‖ > t`
-(`\label{lem:uhc-harmonic-interior}`(ii)):
+( (ii)):
 `|u(x, t) - u(x₀, t)| ≤ A · (1 + 2 log(‖x - x₀‖ / t))`. -/
 theorem abs_sub_le_of_height_lt_norm_zero {u : E → ℝ → ℝ} {A : ℝ}
     (hu : ContDiffOn ℝ 1 (toUpperHalfSpace u) (upperHalfSpaceSet E))
@@ -702,7 +702,7 @@ theorem abs_sub_le_of_height_lt_norm_zero {u : E → ℝ → ℝ} {A : ℝ}
   linarith [hvert x, hhoriz, hvert x₀]
 
 /-- **Hyperbolic oscillation for `α < 0`** and `‖x - x₀‖ > t`
-(`\label{lem:uhc-harmonic-interior}`(ii)). -/
+( (ii)). -/
 theorem abs_sub_le_of_height_lt_norm_neg {u : E → ℝ → ℝ} {α A : ℝ} (hα : α < 0) (hA : 0 ≤ A)
     (hu : ContDiffOn ℝ 1 (toUpperHalfSpace u) (upperHalfSpaceSet E))
     (hgrad : ∀ (y : E) {s : ℝ}, 0 < s → Real.sqrt (totalGradNormSq u y s) ≤ A * s ^ (α - 1))
@@ -742,9 +742,9 @@ theorem abs_sub_le_of_height_lt_norm_neg {u : E → ℝ → ℝ} {α A : ℝ} (h
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- **Poisson tail integrability of horizontal slices** (`\label{lem:uhc-harmonic-interior}`(ii)):
+/-- **Poisson tail integrability of horizontal slices** ( (ii)):
 if `u` is `C¹` on `E × (0, ∞)` with `|∇_{x, t} u(x, s)| ≤ A s^{α - 1}` for some `α < 1`, then
-for every `ε > 0`, `x : E`, and `t > 0`, the Poisson integrand `y ↦ P_t(x - y) u(y, ε)` is
+for every `ε > 0`, `x: E`, and `t > 0`, the Poisson integrand `y ↦ P_t(x - y) u(y, ε)` is
 integrable on `E`. -/
 theorem integrable_poissonKernel_mul_slice_of_grad_bound {u : E → ℝ → ℝ} {α A : ℝ}
     (hα : α < 1) (hA : 0 ≤ A)

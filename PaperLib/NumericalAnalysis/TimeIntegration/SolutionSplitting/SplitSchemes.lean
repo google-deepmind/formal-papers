@@ -79,6 +79,8 @@ for solution-splitting time-stepping schemes on direct-sum Hilbert spaces `PiLp 
   Math. Comp. **81** (2011), no. 277, 267–276, doi:10.1090/s0025-5718-2011-02492-0.
 * V. Thomée, *Galerkin Finite Element Methods for Parabolic Problems*, Springer-Verlag,
   Berlin, 1997, doi:10.1007/978-3-662-03359-3.
+* Petr N. Vabishchevich, *Subdomain solution decomposition method for nonstationary problems*,
+  arXiv:2206.12143 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -58,6 +58,11 @@ $\mathrm{NP}$-completeness under standard Lean axioms.
   `Computability.threeUniformTwoColorableLanguage_inNP`,
   `Computability.threeUniformTwoColorableLanguage_isNPHard`,
   `Computability.threeUniformTwoColorableLanguage_isNPComplete`.
+
+## References
+
+* Mohammed Elaroussi, Lhouari Nourine, Simon Vilmin, *Half-space separation in monophonic
+  convexity*, arXiv:2404.17564 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,7 +127,7 @@ private lemma pencTriple {a b c : α → ℕ}
 end LocalCombinators
 
 private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → List β)
-    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.1) :
+    (g : ℕ → List β) (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).flatMap f = (List.range n).flatMap g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i _ _ ↦ by simp
@@ -130,7 +135,7 @@ private lemma flatMap_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → Li
   exact List.flatMap_congr fun i _ ↦ h i
 
 private lemma map_finRange_eq_range {β : Type*} (n : ℕ) (f : Fin n → β) (g : ℕ → β)
-    (h : ∀ i : Fin n, f i = g i.1) :
+    (h : ∀ i : Fin n, f i = g i.val) :
     (List.finRange n).map f = (List.range n).map g := by
   have hfin : (List.finRange n).map Fin.val = List.range n :=
     List.ext_getElem (by simp) fun i _ _ ↦ by simp
@@ -148,13 +153,13 @@ def threeSATToMNAE3 (Φ : ThreeSATInstance) : MNAE3SATInstance :=
   let N := 2 * Φ.numVars + 2 * Φ.clauses.length + 1
   let z : Fin N := ⟨2 * Φ.numVars, by omega⟩
   let lit : ThreeSATLiteral Φ.numVars → Fin N := fun l ↦
-    ⟨2 * l.1.1 + cond l.2 0 1, by have := l.1.2; cases l.2 <;> simp <;> omega⟩
+    ⟨2 * l.1.val + cond l.2 0 1, by have := l.1.isLt; cases l.2 <;> simp <;> omega⟩
   let varClauses : List (MNAE3Clause N) := (List.finRange Φ.numVars).map fun v ↦
-    (⟨2 * v.1, by omega⟩, ⟨2 * v.1, by omega⟩, ⟨2 * v.1 + 1, by omega⟩)
+    (⟨2 * v.val, by omega⟩, ⟨2 * v.val, by omega⟩, ⟨2 * v.val + 1, by omega⟩)
   let gadgetClauses : List (MNAE3Clause N) := (List.finRange Φ.clauses.length).flatMap fun j ↦
-    let c := Φ.clauses[j.1]'j.2
-    let w : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.1, by omega⟩
-    let w' : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.1 + 1, by omega⟩
+    let c := Φ.clauses[j.val]'j.isLt
+    let w : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.val, by omega⟩
+    let w' : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.val + 1, by omega⟩
     [(lit c.1, lit c.2.1, w), (w, w, w'), (lit c.2.2, z, w')]
   ⟨N, varClauses ++ gadgetClauses⟩
 
@@ -164,14 +169,14 @@ lemma threeSATToMNAE3_def (Φ : ThreeSATInstance) :
       (let N := 2 * Φ.numVars + 2 * Φ.clauses.length + 1
        let z : Fin N := ⟨2 * Φ.numVars, by omega⟩
        let lit : ThreeSATLiteral Φ.numVars → Fin N := fun l ↦
-         ⟨2 * l.1.1 + cond l.2 0 1, by have := l.1.2; cases l.2 <;> simp <;> omega⟩
+         ⟨2 * l.1.val + cond l.2 0 1, by have := l.1.isLt; cases l.2 <;> simp <;> omega⟩
        let varClauses : List (MNAE3Clause N) := (List.finRange Φ.numVars).map fun v ↦
-         (⟨2 * v.1, by omega⟩, ⟨2 * v.1, by omega⟩, ⟨2 * v.1 + 1, by omega⟩)
+         (⟨2 * v.val, by omega⟩, ⟨2 * v.val, by omega⟩, ⟨2 * v.val + 1, by omega⟩)
        let gadgetClauses : List (MNAE3Clause N) :=
          (List.finRange Φ.clauses.length).flatMap fun j ↦
-           let c := Φ.clauses[j.1]'j.2
-           let w : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.1, by omega⟩
-           let w' : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.1 + 1, by omega⟩
+           let c := Φ.clauses[j.val]'j.isLt
+           let w : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.val, by omega⟩
+           let w' : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.val + 1, by omega⟩
            [(lit c.1, lit c.2.1, w), (w, w, w'), (lit c.2.2, z, w')]
        ⟨N, varClauses ++ gadgetClauses⟩) := rfl
 
@@ -214,9 +219,9 @@ theorem encodeMNAE3_threeSATToMNAE3 (Φ : ThreeSATInstance) :
     exact flatMap_finRange_eq_range Φ.numVars _ _ fun _ ↦ rfl
   · rw [List.flatMap_assoc]
     refine flatMap_finRange_eq_range Φ.clauses.length _ _ fun j ↦ ?_
-    simp only [clauseLit1Var_of_lt j.2, clauseLit1Pol_of_lt j.2,
-      clauseLit2Var_of_lt j.2, clauseLit2Pol_of_lt j.2,
-      clauseLit3Var_of_lt j.2, clauseLit3Pol_of_lt j.2,
+    simp only [clauseLit1Var_of_lt j.isLt, clauseLit1Pol_of_lt j.isLt,
+      clauseLit2Var_of_lt j.isLt, clauseLit2Pol_of_lt j.isLt,
+      clauseLit3Var_of_lt j.isLt, clauseLit3Pol_of_lt j.isLt,
       List.flatMap_cons, List.flatMap_nil, List.append_nil, List.append_assoc]
 
 /-- Exact equisatisfiability of `threeSATToMNAE3`: `(threeSATToMNAE3 Φ).IsFeasible` if and only
@@ -227,13 +232,13 @@ theorem threeSATToMNAE3_isFeasible_iff (Φ : ThreeSATInstance) :
   set N := 2 * Φ.numVars + 2 * Φ.clauses.length + 1
   let z : Fin N := ⟨2 * Φ.numVars, by omega⟩
   let lit : ThreeSATLiteral Φ.numVars → Fin N := fun l ↦
-    ⟨2 * l.1.1 + cond l.2 0 1, by have := l.1.2; cases l.2 <;> simp <;> omega⟩
+    ⟨2 * l.1.val + cond l.2 0 1, by have := l.1.isLt; cases l.2 <;> simp <;> omega⟩
   let varClauses : List (MNAE3Clause N) := (List.finRange Φ.numVars).map fun v ↦
-    (⟨2 * v.1, by omega⟩, ⟨2 * v.1, by omega⟩, ⟨2 * v.1 + 1, by omega⟩)
+    (⟨2 * v.val, by omega⟩, ⟨2 * v.val, by omega⟩, ⟨2 * v.val + 1, by omega⟩)
   let gadgetClauses : List (MNAE3Clause N) := (List.finRange Φ.clauses.length).flatMap fun j ↦
-    let c := Φ.clauses[j.1]'j.2
-    let w : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.1, by omega⟩
-    let w' : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.1 + 1, by omega⟩
+    let c := Φ.clauses[j.val]'j.isLt
+    let w : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.val, by omega⟩
+    let w' : Fin N := ⟨2 * Φ.numVars + 1 + 2 * j.val + 1, by omega⟩
     [(lit c.1, lit c.2.1, w), (w, w, w'), (lit c.2.2, z, w')]
   constructor
   · rintro ⟨τ₀, hτ₀⟩
@@ -248,14 +253,14 @@ theorem threeSATToMNAE3_isFeasible_iff (Φ : ThreeSATInstance) :
       · simpa [τ, h] using hτ₀' d hd
       · simp only [τ, h, ↓reduceIte]
         exact (MNAE3Clause.satisfies_not_iff d τ₀).mpr (hτ₀' d hd)
-    let σ : Fin Φ.numVars → Bool := fun v ↦ τ ⟨2 * v.1, by omega⟩
-    have hneg : ∀ v : Fin Φ.numVars, τ ⟨2 * v.1 + 1, by omega⟩ = !(σ v) := by
+    let σ : Fin Φ.numVars → Bool := fun v ↦ τ ⟨2 * v.val, by omega⟩
+    have hneg : ∀ v : Fin Φ.numVars, τ ⟨2 * v.val + 1, by omega⟩ = !(σ v) := by
       intro v
-      have hvc : (⟨2 * v.1, by omega⟩, ⟨2 * v.1, by omega⟩, ⟨2 * v.1 + 1, by omega⟩) ∈
+      have hvc : (⟨2 * v.val, by omega⟩, ⟨2 * v.val, by omega⟩, ⟨2 * v.val + 1, by omega⟩) ∈
           varClauses := List.mem_map.mpr ⟨v, List.mem_finRange v, rfl⟩
       have hsat := MNAE3Clause.satisfies_iff.mp (hτ _ (List.mem_append_left _ hvc))
       dsimp only [σ]
-      cases h0 : τ ⟨2 * v.1, by omega⟩ <;> cases h1 : τ ⟨2 * v.1 + 1, by omega⟩ <;>
+      cases h0 : τ ⟨2 * v.val, by omega⟩ <;> cases h1 : τ ⟨2 * v.val + 1, by omega⟩ <;>
         simp [h0, h1] at hsat ⊢
     have hlit : ∀ l : ThreeSATLiteral Φ.numVars, τ (lit l) = true ↔ σ l.1 = l.2 := by
       rintro ⟨v, pol⟩
@@ -281,27 +286,27 @@ theorem threeSATToMNAE3_isFeasible_iff (Φ : ThreeSATInstance) :
       cases hw : τ w <;> cases hw' : τ w' <;> simp [h1, h2, h3, hw, hw', hz] at hc1 hc2 hc3 ⊢
   · rintro ⟨σ, hσ⟩
     let τ : Fin N → Bool := fun k ↦
-      if hk1 : k.1 < 2 * Φ.numVars then
-        if k.1 % 2 = 0 then σ ⟨k.1 / 2, by omega⟩ else !(σ ⟨k.1 / 2, by omega⟩)
-      else if hk2 : k.1 = 2 * Φ.numVars then
+      if hk1 : k.val < 2 * Φ.numVars then
+        if k.val % 2 = 0 then σ ⟨k.val / 2, by omega⟩ else !(σ ⟨k.val / 2, by omega⟩)
+      else if hk2 : k.val = 2 * Φ.numVars then
         false
       else
-        let j : Fin Φ.clauses.length := ⟨(k.1 - (2 * Φ.numVars + 1)) / 2, by omega⟩
-        let c := Φ.clauses[j.1]'j.2
+        let j : Fin Φ.clauses.length := ⟨(k.val - (2 * Φ.numVars + 1)) / 2, by omega⟩
+        let c := Φ.clauses[j.val]'j.isLt
         let b12 := decide (σ c.1.1 = c.1.2) || decide (σ c.2.1.1 = c.2.1.2)
-        if (k.1 - (2 * Φ.numVars + 1)) % 2 = 0 then !b12 else b12
-    have hpos : ∀ v : Fin Φ.numVars, τ ⟨2 * v.1, by omega⟩ = σ v := by
+        if (k.val - (2 * Φ.numVars + 1)) % 2 = 0 then !b12 else b12
+    have hpos : ∀ v : Fin Φ.numVars, τ ⟨2 * v.val, by omega⟩ = σ v := by
       intro v
-      have h1 : 2 * v.1 < 2 * Φ.numVars := by omega
-      have hmod : (2 * v.1) % 2 = 0 := by omega
-      have hdiv : (2 * v.1) / 2 = v.1 := by omega
+      have h1 : 2 * v.val < 2 * Φ.numVars := by omega
+      have hmod : (2 * v.val) % 2 = 0 := by omega
+      have hdiv : (2 * v.val) / 2 = v.val := by omega
       simp only [τ, h1, ↓reduceDIte, hmod, ↓reduceIte]
       exact congrArg σ (Fin.ext hdiv)
-    have hneg : ∀ v : Fin Φ.numVars, τ ⟨2 * v.1 + 1, by omega⟩ = !(σ v) := by
+    have hneg : ∀ v : Fin Φ.numVars, τ ⟨2 * v.val + 1, by omega⟩ = !(σ v) := by
       intro v
-      have h1 : 2 * v.1 + 1 < 2 * Φ.numVars := by omega
-      have hmod : (2 * v.1 + 1) % 2 ≠ 0 := by omega
-      have hdiv : (2 * v.1 + 1) / 2 = v.1 := by omega
+      have h1 : 2 * v.val + 1 < 2 * Φ.numVars := by omega
+      have hmod : (2 * v.val + 1) % 2 ≠ 0 := by omega
+      have hdiv : (2 * v.val + 1) / 2 = v.val := by omega
       simp only [τ, h1, ↓reduceDIte, hmod, ↓reduceIte]
       exact congrArg Bool.not (congrArg σ (Fin.ext hdiv))
     have hlit : ∀ l : ThreeSATLiteral Φ.numVars, τ (lit l) = decide (σ l.1 = l.2) := by
@@ -317,24 +322,24 @@ theorem threeSATToMNAE3_isFeasible_iff (Φ : ThreeSATInstance) :
       have h1 : ¬ (2 * Φ.numVars < 2 * Φ.numVars) := by omega
       simp only [τ, z, h1, ↓reduceDIte]
     have hw_val : ∀ j : Fin Φ.clauses.length,
-        let c := Φ.clauses[j.1]'j.2
-        τ ⟨2 * Φ.numVars + 1 + 2 * j.1, by omega⟩ =
+        let c := Φ.clauses[j.val]'j.isLt
+        τ ⟨2 * Φ.numVars + 1 + 2 * j.val, by omega⟩ =
           !(decide (σ c.1.1 = c.1.2) || decide (σ c.2.1.1 = c.2.1.2)) := by
       intro j
-      have h1 : ¬ (2 * Φ.numVars + 1 + 2 * j.1 < 2 * Φ.numVars) := by omega
-      have h2 : ¬ (2 * Φ.numVars + 1 + 2 * j.1 = 2 * Φ.numVars) := by omega
-      have hdiv : (2 * Φ.numVars + 1 + 2 * j.1 - (2 * Φ.numVars + 1)) / 2 = j.1 := by omega
-      have hmod : (2 * Φ.numVars + 1 + 2 * j.1 - (2 * Φ.numVars + 1)) % 2 = 0 := by omega
+      have h1 : ¬ (2 * Φ.numVars + 1 + 2 * j.val < 2 * Φ.numVars) := by omega
+      have h2 : ¬ (2 * Φ.numVars + 1 + 2 * j.val = 2 * Φ.numVars) := by omega
+      have hdiv : (2 * Φ.numVars + 1 + 2 * j.val - (2 * Φ.numVars + 1)) / 2 = j.val := by omega
+      have hmod : (2 * Φ.numVars + 1 + 2 * j.val - (2 * Φ.numVars + 1)) % 2 = 0 := by omega
       simp only [τ, h1, h2, ↓reduceDIte, hmod, ↓reduceIte, hdiv]
     have hw'_val : ∀ j : Fin Φ.clauses.length,
-        let c := Φ.clauses[j.1]'j.2
-        τ ⟨2 * Φ.numVars + 1 + 2 * j.1 + 1, by omega⟩ =
+        let c := Φ.clauses[j.val]'j.isLt
+        τ ⟨2 * Φ.numVars + 1 + 2 * j.val + 1, by omega⟩ =
           (decide (σ c.1.1 = c.1.2) || decide (σ c.2.1.1 = c.2.1.2)) := by
       intro j
-      have h1 : ¬ (2 * Φ.numVars + 1 + 2 * j.1 + 1 < 2 * Φ.numVars) := by omega
-      have h2 : ¬ (2 * Φ.numVars + 1 + 2 * j.1 + 1 = 2 * Φ.numVars) := by omega
-      have hdiv : (2 * Φ.numVars + 1 + 2 * j.1 + 1 - (2 * Φ.numVars + 1)) / 2 = j.1 := by omega
-      have hmod : (2 * Φ.numVars + 1 + 2 * j.1 + 1 - (2 * Φ.numVars + 1)) % 2 ≠ 0 := by omega
+      have h1 : ¬ (2 * Φ.numVars + 1 + 2 * j.val + 1 < 2 * Φ.numVars) := by omega
+      have h2 : ¬ (2 * Φ.numVars + 1 + 2 * j.val + 1 = 2 * Φ.numVars) := by omega
+      have hdiv : (2 * Φ.numVars + 1 + 2 * j.val + 1 - (2 * Φ.numVars + 1)) / 2 = j.val := by omega
+      have hmod : (2 * Φ.numVars + 1 + 2 * j.val + 1 - (2 * Φ.numVars + 1)) % 2 ≠ 0 := by omega
       simp only [τ, h1, h2, ↓reduceDIte, hmod, ↓reduceIte, hdiv]
     have hgoal : ∀ d : MNAE3Clause N, d ∈ varClauses ++ gadgetClauses →
         MNAE3Clause.Satisfies d τ := by
@@ -345,15 +350,17 @@ theorem threeSATToMNAE3_isFeasible_iff (Φ : ThreeSATInstance) :
         cases σ v <;> decide
       · rcases List.mem_flatMap.mp hd with ⟨j, _, hd⟩
         have hcsat := ThreeSATClause.satisfies_iff.mp
-          (hσ (Φ.clauses[j.1]'j.2) (List.getElem_mem j.2))
+          (hσ (Φ.clauses[j.val]'j.isLt) (List.getElem_mem j.isLt))
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
         rcases hd with rfl | rfl | rfl
         · rw [MNAE3Clause.satisfies_iff, hlit, hlit, hw_val]
-          cases decide ((σ (Φ.clauses[j.1]'j.2).1.1) = (Φ.clauses[j.1]'j.2).1.2) <;>
-            cases decide ((σ (Φ.clauses[j.1]'j.2).2.1.1) = (Φ.clauses[j.1]'j.2).2.1.2) <;> decide
+          cases decide ((σ (Φ.clauses[j.val]'j.isLt).1.1) = (Φ.clauses[j.val]'j.isLt).1.2) <;>
+            cases decide ((σ (Φ.clauses[j.val]'j.isLt).2.1.1) =
+                (Φ.clauses[j.val]'j.isLt).2.1.2) <;> decide
         · rw [MNAE3Clause.satisfies_iff, hw_val, hw'_val]
-          cases (decide ((σ (Φ.clauses[j.1]'j.2).1.1) = (Φ.clauses[j.1]'j.2).1.2) ||
-              decide ((σ (Φ.clauses[j.1]'j.2).2.1.1) = (Φ.clauses[j.1]'j.2).2.1.2)) <;> decide
+          cases (decide ((σ (Φ.clauses[j.val]'j.isLt).1.1) = (Φ.clauses[j.val]'j.isLt).1.2) ||
+              decide ((σ (Φ.clauses[j.val]'j.isLt).2.1.1) =
+                  (Φ.clauses[j.val]'j.isLt).2.1.2)) <;> decide
         · rw [MNAE3Clause.satisfies_iff, hlit, hz, hw'_val]
           rcases hcsat with h1 | h2 | h3
           · simp [h1]
@@ -430,7 +437,7 @@ def encodeThreeUniformHypergraph (H : ThreeUniformHypergraph) : List Bool :=
     (List.finRange H.1).flatMap fun a ↦
       (List.finRange H.1).flatMap fun b ↦
         (List.finRange H.1).map fun c ↦
-          decide (a.1 < b.1 ∧ b.1 < c.1 ∧ ({a, b, c} : Finset (Fin H.1)) ∈ H.2.edges)
+          decide (a.val < b.val ∧ b.val < c.val ∧ ({a, b, c} : Finset (Fin H.1)) ∈ H.2.edges)
 
 /-- Definitional unfolding of `Computability.encodeThreeUniformHypergraph`. -/
 lemma encodeThreeUniformHypergraph_def (H : ThreeUniformHypergraph) :
@@ -439,7 +446,7 @@ lemma encodeThreeUniformHypergraph_def (H : ThreeUniformHypergraph) :
         (List.finRange H.1).flatMap fun a ↦
           (List.finRange H.1).flatMap fun b ↦
             (List.finRange H.1).map fun c ↦
-              decide (a.1 < b.1 ∧ b.1 < c.1 ∧ ({a, b, c} : Finset (Fin H.1)) ∈ H.2.edges) :=
+              decide (a.val < b.val ∧ b.val < c.val ∧ ({a, b, c} : Finset (Fin H.1)) ∈ H.2.edges) :=
   rfl
 
 /-- Exact bit-length of `encodeThreeUniformHypergraph H`: `H.1 + 1 + H.1 ^ 3`. -/
@@ -472,11 +479,11 @@ private lemma getElem?_flatMap_const {α β : Type*} {f : α → List β} {m : �
 private lemma getD_encodeThreeUniformHypergraph (H : ThreeUniformHypergraph)
     (a b c : Fin H.1) :
     (encodeThreeUniformHypergraph H).getD
-        (H.1 + 1 + (a.1 * (H.1 * H.1) + (b.1 * H.1 + c.1))) false =
-      decide (a.1 < b.1 ∧ b.1 < c.1 ∧ ({a, b, c} : Finset (Fin H.1)) ∈ H.2.edges) := by
+        (H.1 + 1 + (a.val * (H.1 * H.1) + (b.val * H.1 + c.val))) false =
+      decide (a.val < b.val ∧ b.val < c.val ∧ ({a, b, c} : Finset (Fin H.1)) ∈ H.2.edges) := by
   let row : Fin H.1 → Fin H.1 → List Bool := fun a' b' ↦
     (List.finRange H.1).map fun c' ↦
-      decide (a'.1 < b'.1 ∧ b'.1 < c'.1 ∧ ({a', b', c'} : Finset (Fin H.1)) ∈ H.2.edges)
+      decide (a'.val < b'.val ∧ b'.val < c'.val ∧ ({a', b', c'} : Finset (Fin H.1)) ∈ H.2.edges)
   have hrow : ∀ a' b', (row a' b').length = H.1 := fun _ _ ↦ by simp [row]
   let mat : Fin H.1 → List Bool := fun a' ↦ (List.finRange H.1).flatMap (row a')
   have hmat : ∀ a', (mat a').length = H.1 * H.1 := fun a' ↦ by
@@ -484,27 +491,29 @@ private lemma getD_encodeThreeUniformHypergraph (H : ThreeUniformHypergraph)
       List.map_const', List.length_finRange, List.sum_replicate, smul_eq_mul]
   rw [encodeThreeUniformHypergraph_def, List.getD_eq_getElem?_getD,
     List.getElem?_append_right (by simp)]
-  rw [show H.1 + 1 + (a.1 * (H.1 * H.1) + (b.1 * H.1 + c.1)) - (encodeUnaryNat H.1).length =
-      a.1 * (H.1 * H.1) + (b.1 * H.1 + c.1) by rw [length_encodeUnaryNat]; omega]
-  have hbc : b.1 * H.1 + c.1 < H.1 * H.1 := by nlinarith [b.2, c.2]
-  change (((List.finRange H.1).flatMap mat)[a.1 * (H.1 * H.1) + (b.1 * H.1 + c.1)]?).getD
+  rw [show H.1 + 1 + (a.val * (H.1 * H.1) + (b.val * H.1 + c.val)) - (encodeUnaryNat H.1).length =
+      a.val * (H.1 * H.1) + (b.val * H.1 + c.val) by rw [length_encodeUnaryNat]; omega]
+  have hbc : b.val * H.1 + c.val < H.1 * H.1 := by nlinarith [b.isLt, c.isLt]
+  change (((List.finRange H.1).flatMap mat)[a.val * (H.1 * H.1) + (b.val * H.1 + c.val)]?).getD
       false = _
-  rw [getElem?_flatMap_const hmat _ a.1 (b.1 * H.1 + c.1) hbc,
+  rw [getElem?_flatMap_const hmat _ a.val (b.val * H.1 + c.val) hbc,
     List.getElem?_eq_getElem (by simp), List.getElem_finRange, Option.bind_some]
-  rw [show (Fin.cast (by simp) ⟨a.1, (by simp : a.1 < (List.finRange H.1).length)⟩ : Fin H.1) = a
+  rw [show (Fin.cast (by simp) ⟨a.val, (by simp : a.val <
+      (List.finRange H.1).length)⟩ : Fin H.1) = a
     from Fin.ext rfl]
-  rw [getElem?_flatMap_const (hrow a) _ b.1 c.1 c.2,
+  rw [getElem?_flatMap_const (hrow a) _ b.val c.val c.isLt,
     List.getElem?_eq_getElem (by simp), List.getElem_finRange, Option.bind_some]
-  rw [show (Fin.cast (by simp) ⟨b.1, (by simp : b.1 < (List.finRange H.1).length)⟩ : Fin H.1) = b
+  rw [show (Fin.cast (by simp) ⟨b.val, (by simp : b.val <
+      (List.finRange H.1).length)⟩ : Fin H.1) = b
     from Fin.ext rfl]
   simp [row]
 
 private lemma exists_triple_lt_of_card_three {n : ℕ} {e : Finset (Fin n)} (h : e.card = 3) :
-    ∃ a b c : Fin n, a.1 < b.1 ∧ b.1 < c.1 ∧ e = {a, b, c} := by
+    ∃ a b c : Fin n, a.val < b.val ∧ b.val < c.val ∧ e = {a, b, c} := by
   rcases Finset.card_eq_three.mp h with ⟨x, y, z, hxy, hxz, hyz, rfl⟩
-  have hxyn : x.1 ≠ y.1 := Fin.val_ne_of_ne hxy
-  have hxzn : x.1 ≠ z.1 := Fin.val_ne_of_ne hxz
-  have hyzn : y.1 ≠ z.1 := Fin.val_ne_of_ne hyz
+  have hxyn : x.val ≠ y.val := Fin.val_ne_of_ne hxy
+  have hxzn : x.val ≠ z.val := Fin.val_ne_of_ne hxz
+  have hyzn : y.val ≠ z.val := Fin.val_ne_of_ne hyz
   rcases lt_or_gt_of_ne hxyn with h1 | h1 <;>
     rcases lt_or_gt_of_ne hyzn with h2 | h2 <;>
     rcases lt_or_gt_of_ne hxzn with h3 | h3
@@ -534,10 +543,11 @@ theorem encodeThreeUniformHypergraph_injective :
     intro A B hAB heA
     obtain ⟨a, b, c, hab, hbc, rfl⟩ := exists_triple_lt_of_card_three (A.edge_card e heA)
     have hget := congrArg
-      (fun L : List Bool ↦ L.getD (n₁ + 1 + (a.1 * (n₁ * n₁) + (b.1 * n₁ + c.1))) false) hAB
+      (fun L : List Bool ↦ L.getD (n₁ + 1 + (a.val * (n₁ * n₁) + (b.val * n₁ + c.val))) false) hAB
     rw [getD_encodeThreeUniformHypergraph ⟨n₁, A⟩ a b c,
       getD_encodeThreeUniformHypergraph ⟨n₁, B⟩ a b c] at hget
-    have ht : decide (a.1 < b.1 ∧ b.1 < c.1 ∧ ({a, b, c} : Finset (Fin n₁)) ∈ A.edges) = true :=
+    have ht : decide (a.val < b.val ∧ b.val < c.val ∧
+        ({a, b, c} : Finset (Fin n₁)) ∈ A.edges) = true :=
       decide_eq_true ⟨hab, hbc, heA⟩
     rw [ht] at hget
     exact (decide_eq_true_eq.mp hget.symm).2.2
@@ -665,7 +675,7 @@ theorem k4ThreeUniformHypergraph_mem_threeUniformTwoColorableLanguage :
   rw [mem_threeUniformTwoColorableLanguage_iff]
   refine ⟨⟨({0, 1, 2} : Finset (Fin 4)), by
     dsimp only [k4ThreeUniformHypergraph]; exact Finset.mem_insert_self _ _⟩, ?_⟩
-  let τ : Fin 4 → Bool := fun i ↦ decide (i.1 < 2)
+  let τ : Fin 4 → Bool := fun i ↦ decide (i.val < 2)
   refine ⟨τ, (isProperColoring_of_finset_triples (n := 4) k4ThreeUniformHypergraph.2
     [(0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)] (fun e ↦ ?_) τ).mpr ?_⟩
   · simp only [k4ThreeUniformHypergraph, Finset.mem_insert,
@@ -792,9 +802,10 @@ theorem mnae3ToThreeUniformHypergraph_mem_iff (Φ : MNAE3SATInstance) :
       fun ⟨hsim, _⟩ ↦ (h hsim).elim⟩
 
 private lemma eq_finset_triple_iff_mem {n : ℕ} {a b c x y z : Fin n}
-    (hab : a.1 < b.1) (hbc : b.1 < c.1) :
-    (a.1 = x.1 ∨ a.1 = y.1 ∨ a.1 = z.1) ∧ (b.1 = x.1 ∨ b.1 = y.1 ∨ b.1 = z.1) ∧
-      (c.1 = x.1 ∨ c.1 = y.1 ∨ c.1 = z.1) ↔
+    (hab : a.val < b.val) (hbc : b.val < c.val) :
+    (a.val = x.val ∨ a.val = y.val ∨ a.val = z.val) ∧
+        (b.val = x.val ∨ b.val = y.val ∨ b.val = z.val) ∧
+      (c.val = x.val ∨ c.val = y.val ∨ c.val = z.val) ↔
       ({x, y, z} : Finset (Fin n)) = {a, b, c} := by
   constructor
   · rintro ⟨ha, hb, hc⟩
@@ -877,8 +888,8 @@ theorem computableInPolyTime_mnae3ToThreeUniformHypergraph :
     refine flatMap_finRange_eq_range Φ.numVars _ _ fun a ↦ ?_
     refine flatMap_finRange_eq_range Φ.numVars _ _ fun b ↦ ?_
     refine map_finRange_eq_range Φ.numVars _ _ fun c ↦ ?_
-    by_cases hab : a.1 < b.1
-    · by_cases hbc : b.1 < c.1
+    by_cases hab : a.val < b.val
+    · by_cases hbc : b.val < c.val
       · simp only [hab, hbc, decide_true, Bool.true_and, true_and]
         apply Bool.eq_iff_iff.mpr
         simp only [List.any_eq_true, List.mem_range, Bool.and_eq_true, Bool.or_eq_true,
@@ -890,12 +901,12 @@ theorem computableInPolyTime_mnae3ToThreeUniformHypergraph :
           refine ⟨j, hj, ?_⟩
           simpa [List.getElem?_eq_getElem hj] using hmem'
         · rintro ⟨j, hj, hmem⟩
-          have hmem' : (a.1 = (Φ.clauses[j]'hj).1.1 ∨ a.1 = (Φ.clauses[j]'hj).2.1.1 ∨
-              a.1 = (Φ.clauses[j]'hj).2.2.1) ∧
-              (b.1 = (Φ.clauses[j]'hj).1.1 ∨ b.1 = (Φ.clauses[j]'hj).2.1.1 ∨
-                b.1 = (Φ.clauses[j]'hj).2.2.1) ∧
-              (c.1 = (Φ.clauses[j]'hj).1.1 ∨ c.1 = (Φ.clauses[j]'hj).2.1.1 ∨
-                c.1 = (Φ.clauses[j]'hj).2.2.1) := by
+          have hmem' : (a.val = (Φ.clauses[j]'hj).1.val ∨ a.val = (Φ.clauses[j]'hj).2.1.val ∨
+              a.val = (Φ.clauses[j]'hj).2.2.val) ∧
+              (b.val = (Φ.clauses[j]'hj).1.val ∨ b.val = (Φ.clauses[j]'hj).2.1.val ∨
+                b.val = (Φ.clauses[j]'hj).2.2.val) ∧
+              (c.val = (Φ.clauses[j]'hj).1.val ∨ c.val = (Φ.clauses[j]'hj).2.1.val ∨
+                c.val = (Φ.clauses[j]'hj).2.2.val) := by
             simpa [List.getElem?_eq_getElem hj] using hmem
           exact ⟨Φ.clauses[j]'hj, List.getElem_mem hj,
             (eq_finset_triple_iff_mem hab hbc).mp hmem'⟩
@@ -969,7 +980,7 @@ theorem threeUniformTwoColorableLanguage_inNP :
     · simp only [List.length_map, List.length_finRange, length_encodeThreeUniformHypergraph]
       omega
     · obtain ⟨a, b, c', hab, hbc, rfl⟩ := exists_triple_lt_of_card_three (H.2.edge_card e₀ he₀)
-      refine ⟨a.1, a.2, b.1, b.2, c'.1, c'.2, ?_⟩
+      refine ⟨a.val, a.isLt, b.val, b.isLt, c'.val, c'.isLt, ?_⟩
       rw [getD_encodeThreeUniformHypergraph H a b c']
       exact decide_eq_true ⟨hab, hbc, he₀⟩
     · intro a ha b hb c' hc'
@@ -980,7 +991,7 @@ theorem threeUniformTwoColorableLanguage_inNP :
         have hbitT := Bool.eq_true_of_not_eq_false hbit
         rw [getD_encodeThreeUniformHypergraph H ⟨a, ha⟩ ⟨b, hb⟩ ⟨c', hc'⟩,
           decide_eq_true_eq] at hbitT
-        have hget : ∀ v : Fin H.1, ((List.finRange H.1).map c).getD v.1 false = c v := by
+        have hget : ∀ v : Fin H.1, ((List.finRange H.1).map c).getD v.val false = c v := by
           intro v; rw [List.getD_eq_getElem?_getD, List.getElem?_map]; simp
         rw [hget ⟨a, ha⟩, hget ⟨b, hb⟩, hget ⟨c', hc'⟩]
         obtain ⟨u, hu, v, hv, huv⟩ := (Hypergraph.isProperColoring_def _ _).mp hc _
@@ -997,12 +1008,12 @@ theorem threeUniformTwoColorableLanguage_inNP :
   · rintro ⟨w, _, ⟨a₀, ha₀, b₀, hb₀, c₀, hc₀, hbit₀⟩, hprop⟩
     rw [getD_encodeThreeUniformHypergraph H ⟨a₀, ha₀⟩ ⟨b₀, hb₀⟩ ⟨c₀, hc₀⟩,
       decide_eq_true_eq] at hbit₀
-    refine ⟨⟨_, hbit₀.2.2⟩, fun v ↦ w.getD v.1 false,
+    refine ⟨⟨_, hbit₀.2.2⟩, fun v ↦ w.getD v.val false,
       (Hypergraph.isProperColoring_def _ _).mpr fun e' he' ↦ ?_⟩
     rw [TauCeti.UniformHypergraph.toHypergraph_edgeSet] at he'
     rcases he' with ⟨e, he, rfl⟩
     obtain ⟨a, b, c', hab, hbc, rfl⟩ := exists_triple_lt_of_card_three (H.2.edge_card e he)
-    have hne := hprop a.1 a.2 b.1 b.2 c'.1 c'.2
+    have hne := hprop a.val a.isLt b.val b.isLt c'.val c'.isLt
     rw [getD_encodeThreeUniformHypergraph H a b c'] at hne
     rcases hne with hfalse | h12 | h23
     · rw [decide_eq_true ⟨hab, hbc, he⟩] at hfalse

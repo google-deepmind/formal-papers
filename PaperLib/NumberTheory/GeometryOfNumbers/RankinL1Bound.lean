@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Integral.Layercake
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
@@ -36,6 +37,11 @@ its asymptotic constant `ZLattice.rankinDelta`, the logarithmic error bound
   `l1HermiteConst n ≤ n / rankinDelta x + C * Real.log n` for `2 ≤ n`.
 - `ZLattice.rankinDelta_opt_gt`: rigorous numerical lower bound
   `365931 / 100000 < rankinDelta (645467 / 1000000)`.
+
+## References
+
+* Curtis Bright, *A New Lower Bound in the $abc$ Conjecture*, arXiv:2301.11056 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -388,11 +394,11 @@ private theorem sum_rankinKernel_lt_inv {n : ℕ} (hn : 1 ≤ n) {x R : ℝ}
         positivity
       exact mul_pos (mul_pos hR (Real.rpow_pos_of_pos this _)) (Real.rpow_pos_of_pos hn_pos _)
     let e : Fin k ≃ S := S.equivFin.symm
-    let u : Fin k → Fin n → ℝ := fun j ↦ y - (e j).1
+    let u : Fin k → Fin n → ℝ := fun j ↦ y - (e j).val
     have hu_eq : ∀ j : Fin k,
         rankinKernel n p R (u j) = 1 - (∑ i : Fin n, |u j i| ^ p) / R ^ p := by
       intro j
-      have hj := hpos (e j).1 (e j).2
+      have hj := hpos (e j).val (e j).property
       dsimp only [rankinKernel, u] at hj ⊢
       exact max_eq_right (lt_max_iff.mp hj |>.resolve_left (lt_irrefl 0)).le
     have hlow : (k : ℝ) * ((k : ℝ) - 1) * (2 * M) <
@@ -419,11 +425,11 @@ private theorem sum_rankinKernel_lt_inv {n : ℕ} (hn : 1 ≤ n) {x R : ℝ}
       have hterm : ∀ a ∈ off, 2 * M < l1Norm (u a.1 - u a.2) := by
         rintro ⟨j, j'⟩ ha
         rw [Finset.mem_filter] at ha
-        have hne : (e j').1 ≠ (e j).1 := fun h ↦ ha.2 (e.injective (Subtype.ext h.symm))
-        have hdiff : u j - u j' = (e j').1 - (e j).1 := by
+        have hne : (e j').val ≠ (e j).val := fun h ↦ ha.2 (e.injective (Subtype.ext h.symm))
+        have hdiff : u j - u j' = (e j').val - (e j).val := by
           ext i; simp [u]
         rw [hdiff]
-        exact hsep (e j').1 (e j').2 (e j).1 (e j).2 hne
+        exact hsep (e j').val (e j').property (e j).val (e j).property hne
       calc
         (k : ℝ) * ((k : ℝ) - 1) * (2 * M) = ∑ _a ∈ off, 2 * M := by
               rw [Finset.sum_const, nsmul_eq_mul, hoff_card]
@@ -510,9 +516,9 @@ private theorem sum_rankinKernel_lt_inv {n : ℕ} (hn : 1 ≤ n) {x R : ℝ}
       rwa [hl, hr] at hb
     calc
       ∑ v ∈ S, rankinKernel n p R (y - v)
-        = ∑ v : S, rankinKernel n p R (y - v.1) := (Finset.sum_coe_sort S _).symm
+        = ∑ v : S, rankinKernel n p R (y - v.val) := (Finset.sum_coe_sort S _).symm
       _ = ∑ j : Fin k, rankinKernel n p R (u j) :=
-            (Equiv.sum_comp e (fun v : S ↦ rankinKernel n p R (y - v.1))).symm
+            (Equiv.sum_comp e (fun v : S ↦ rankinKernel n p R (y - v.val))).symm
       _ = ∑ j : Fin k, (1 - (∑ i : Fin n, |u j i| ^ p) / R ^ p) :=
             Finset.sum_congr rfl fun j _ ↦ hu_eq j
       _ = (k : ℝ) - U / R ^ p := by
@@ -732,7 +738,7 @@ theorem l1HermiteConst_le_rankin {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x ∈ 
         intro hle
         apply hv
         rw [Finset.mem_subtype, Set.Finite.mem_toFinset]
-        exact ⟨v.2, hle⟩
+        exact ⟨v.property, hle⟩
       push Not at hv_not
       have hy_le := hF_l1 y hy
       have htri : l1Norm (v : Fin n → ℝ) ≤ l1Norm y + l1Norm (y - (v : Fin n → ℝ)) := by
@@ -842,7 +848,7 @@ theorem l1HermiteConst_le_rankin {n : ℕ} (hn : 1 ≤ n) {x : ℝ} (hx : x ∈ 
         obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hw).1
         obtain ⟨v', _, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hw').1
         exact hsep_all ((v : Fin n → ℝ) - (v' : Fin n → ℝ))
-          (L.sub_mem v.2 v'.2) (sub_ne_zero.mpr hne)
+          (L.sub_mem v.property v'.property) (sub_ne_zero.mpr hne)
     have hF_meas : volume F = ENNReal.ofReal (covolume L volume) := by
       rw [covolume_eq_measure_fundamentalDomain L volume hFD, Measure.real,
         ENNReal.ofReal_toReal (ZSpan.fundamentalDomain_isBounded b).measure_lt_top.ne]
@@ -941,20 +947,15 @@ theorem exists_l1MinNorm_le_rankin_const {x : ℝ} (hx : x ∈ Set.Icc (1 / 2 : 
     dsimp only [y]; nlinarith [hx.1]
   have hy_pos : 0 < y := by linarith
   have hGyn_pos : 0 < Real.Gamma y := Real.Gamma_pos_of_pos hy_pos
-  have hstirl := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := (y : ℂ)) (δ := Real.pi / 2)
-    (by positivity) (by linarith [Real.pi_pos])
-    (by rw [Complex.arg_ofReal_of_nonneg hy_pos.le, abs_zero]; linarith [Real.pi_pos])
-    (Complex.ofReal_ne_zero.mpr hy_pos.ne')
-  have hcos : Real.cos (Real.pi / 2) = 0 := Real.cos_pi_div_two
-  have hnorm_y : ‖(y : ℂ)‖ = y := by
-    rw [Complex.norm_real, Real.norm_of_nonneg hy_pos.le]
-  have hnorm_Gy : ‖Complex.Gamma (y : ℂ)‖ = Real.Gamma y := by
-    rw [Complex.Gamma_ofReal, Complex.norm_real, Real.norm_of_nonneg hGyn_pos.le]
-  rw [hcos, sub_zero, one_pow, one_mul, hnorm_y, hnorm_Gy, Complex.ofReal_re,
-    Complex.ofReal_im, zero_mul, sub_zero] at hstirl
+  have hstirl := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (z := (y : ℂ))
+    (by simpa using hy_pos.le) (Complex.ofReal_ne_zero.mpr hy_pos.ne')
+  rw [TauCeti.stirlingRemainder_ofReal hy_pos, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_real, Real.norm_of_nonneg hy_pos.le] at hstirl
   have hlogGy_le : Real.log (Real.Gamma y) ≤
-      (y - 1 / 2) * Real.log y - y + Real.log (2 * Real.pi) / 2 + 2 / y :=
-    by linarith [(abs_le.mp hstirl).2]
+      (y - 1 / 2) * Real.log y - y + Real.log (2 * Real.pi) / 2 + 2 / y := by
+    have h6 : 1 / (6 * y) ≤ 2 / y := by
+      rw [div_le_div_iff₀ (by positivity) hy_pos]; linarith
+    linarith [(abs_lt.mp hstirl).2]
   have hxn_pos : 0 < x * (n : ℝ) := mul_pos hx0 hn_pos
   have hlogy_le : Real.log y ≤ Real.log x + Real.log (n : ℝ) + 1 / (x * (n : ℝ)) := by
     have hy_eq : y = (x * (n : ℝ)) * (1 + 1 / (x * (n : ℝ))) := by
@@ -1238,15 +1239,13 @@ private theorem stirling_second_order_le_log_Gamma {z : ℝ} (hz : 10 ≤ z) :
         (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
         (tendsto_const_nhds.div_atTop hden_tend)
       have hyn : 0 < z + (n : ℝ) := by linarith [(Nat.cast_nonneg n : 0 ≤ (n : ℝ))]
-      have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := ((z + (n : ℝ) : ℝ) : ℂ))
-        (δ := Real.pi / 2) (by positivity) (by linarith [Real.pi_pos])
-        (by rw [Complex.arg_ofReal_of_nonneg hyn.le, abs_zero]; linarith [Real.pi_pos])
-        (Complex.ofReal_ne_zero.mpr hyn.ne')
-      rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul, Complex.norm_real,
-        Real.norm_of_nonneg hyn.le, Complex.Gamma_ofReal, Complex.norm_real,
-        Real.norm_of_nonneg (Real.Gamma_pos_of_pos hyn).le, Complex.ofReal_re,
-        Complex.ofReal_im, zero_mul, sub_zero] at hst
-      simpa [Real.norm_eq_abs] using hst
+      have hst := TauCeti.norm_stirlingRemainder_lt_of_re_nonneg (z := ((z + (n : ℝ) : ℝ) : ℂ))
+        (by simpa using hyn.le) (Complex.ofReal_ne_zero.mpr hyn.ne')
+      rw [TauCeti.stirlingRemainder_ofReal hyn, Complex.norm_real, Real.norm_eq_abs,
+        Complex.norm_real, Real.norm_of_nonneg hyn.le] at hst
+      have h6 : 1 / (6 * (z + (n : ℝ))) ≤ 2 / (z + (n : ℝ)) := by
+        rw [div_le_div_iff₀ (by positivity) hyn]; linarith
+      simpa [Real.norm_eq_abs] using hst.le.trans h6
     have h2 : Tendsto (fun n : ℕ ↦ (1 : ℝ) / (12 * (z + (n : ℝ)))) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop
         (hden_tend.const_mul_atTop' (by norm_num : (0 : ℝ) < 12))

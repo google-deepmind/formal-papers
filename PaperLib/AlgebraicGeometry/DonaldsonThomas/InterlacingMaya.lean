@@ -67,6 +67,11 @@ vertex operators and orbifold Donaldson–Thomas / pyramid-partition slicing:
 ## Formalization Notes
 
 None.
+
+## References
+
+* Yijie Lin, *On the 1-leg Donaldson-Thomas $\mathbb{Z}_2\times\mathbb{Z}_2$-vertex*,
+  arXiv:2512.24196 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,32 +125,18 @@ theorem not_interlacedBy_bot_ofRowLens_two_ones :
     rw [hcol, colLen_bot]; rfl
   · have hle := (interlacedBy_iff.mp hint 0).1; rw [hrow1, rowLen_bot] at hle; omega
 
-private theorem antitone_shiftRows (ξ : YoungDiagram) (s : ℕ) :
-    Antitone (fun r : Fin (ξ.colLen 0) ↦ ξ.rowLen (r + s)) :=
-  fun _ _ hr ↦ ξ.rowLen_anti _ _ (Nat.add_le_add_right hr s)
+private theorem dropRows_zero (ξ : YoungDiagram) : ξ.dropRows 0 = ξ :=
+  rowLen_injective (funext fun r ↦ by rw [rowLen_dropRows, Nat.zero_add])
 
-private def shiftRows (ξ : YoungDiagram) (s : ℕ) : YoungDiagram :=
-  ofRowLensFin (fun r : Fin (ξ.colLen 0) ↦ ξ.rowLen (r + s)) (antitone_shiftRows ξ s)
-
-private theorem rowLen_shiftRows (ξ : YoungDiagram) (s r : ℕ) :
-    (shiftRows ξ s).rowLen r = ξ.rowLen (r + s) := by
-  by_cases hr : r < ξ.colLen 0
-  · exact rowLen_ofRowLensFin _ (antitone_shiftRows ξ s) ⟨r, hr⟩
-  · rw [shiftRows, rowLen_ofRowLensFin_eq_zero_of_le _ (antitone_shiftRows ξ s) (not_lt.mp hr),
-      rowLen_eq_zero_of_colLen_le (by omega)]
-
-private theorem shiftRows_zero (ξ : YoungDiagram) : shiftRows ξ 0 = ξ :=
-  rowLen_injective (funext fun r ↦ by rw [rowLen_shiftRows, Nat.add_zero])
-
-private theorem shiftRows_eq_bot_of_colLen_le {ξ : YoungDiagram} {s : ℕ} (hs : ξ.colLen 0 ≤ s) :
-    shiftRows ξ s = ⊥ :=
+private theorem dropRows_eq_bot_of_colLen_le {ξ : YoungDiagram} {s : ℕ} (hs : ξ.colLen 0 ≤ s) :
+    ξ.dropRows s = ⊥ :=
   rowLen_injective (funext fun r ↦ by
-    rw [rowLen_shiftRows, rowLen_bot, rowLen_eq_zero_of_colLen_le (by omega)])
+    rw [rowLen_dropRows, rowLen_bot, rowLen_eq_zero_iff.mpr (by omega)])
 
-private theorem interlacedBy_shiftRows_succ (ξ : YoungDiagram) (s : ℕ) :
-    (shiftRows ξ s).InterlacedBy (shiftRows ξ (s + 1)) :=
+private theorem interlacedBy_dropRows_succ (ξ : YoungDiagram) (s : ℕ) :
+    (ξ.dropRows s).InterlacedBy (ξ.dropRows (s + 1)) :=
   interlacedBy_iff.mpr fun r ↦ by
-    rw [rowLen_shiftRows, rowLen_shiftRows, rowLen_shiftRows, show r + 1 + s = r + (s + 1) by omega]
+    rw [rowLen_dropRows, rowLen_dropRows, rowLen_dropRows, show s + (r + 1) = s + 1 + r by omega]
     exact ⟨le_rfl, ξ.rowLen_anti _ _ (by omega)⟩
 
 /-- **Adjacent plane-partition diagonal-slice characterization of row interlacing**:
@@ -155,15 +146,15 @@ theorem interlacedBy_iff_exists_planePartition_diagSlice {μ ν : YoungDiagram} 
     μ.InterlacedBy ν ↔ ∃ π : PlanePartition, π.diagSlice 0 = μ ∧ π.diagSlice 1 = ν := by
   refine ⟨fun h ↦ ?_, fun ⟨π, h0, h1⟩ ↦ ?_⟩
   · let Λ : ℤ → YoungDiagram := fun d ↦
-      if 0 < d then shiftRows ν (d.natAbs - 1) else shiftRows μ (-d).natAbs
+      if 0 < d then ν.dropRows (d.natAbs - 1) else μ.dropRows (-d).natAbs
     have hΛ0 : Λ 0 = μ := by
       dsimp only [Λ]
       rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp (lt_irrefl 0), neg_zero, Int.natAbs_zero,
-        shiftRows_zero]
+        dropRows_zero]
     have hΛ1 : Λ 1 = ν := by
       dsimp only [Λ]
       rw [ite_eq_left_iff.mpr fun hn ↦ absurd zero_lt_one hn, Int.natAbs_one, Nat.sub_self,
-        shiftRows_zero]
+        dropRows_zero]
     have hchain : PlanePartition.IsInterlacingDiagChain Λ := by
       let B : ℕ := max (μ.colLen 0) (ν.colLen 0) + 1
       refine PlanePartition.isInterlacingDiagChain_iff.mpr
@@ -176,9 +167,9 @@ theorem interlacedBy_iff_exists_planePartition_diagSlice {μ ν : YoungDiagram} 
         dsimp only [Λ]
         split_ifs with hpos
         · have := le_max_right (μ.colLen 0) (ν.colLen 0)
-          exact shiftRows_eq_bot_of_colLen_le (by omega)
+          exact dropRows_eq_bot_of_colLen_le (by omega)
         · have := le_max_left (μ.colLen 0) (ν.colLen 0)
-          exact shiftRows_eq_bot_of_colLen_le (by omega)
+          exact dropRows_eq_bot_of_colLen_le (by omega)
       · rcases d with _ | d
         · simpa only [Nat.cast_zero, zero_add, hΛ0, hΛ1] using h
         · have hp1 : (0 : ℤ) < ((d + 1 : ℕ) : ℤ) := by omega
@@ -189,14 +180,14 @@ theorem interlacedBy_iff_exists_planePartition_diagSlice {μ ν : YoungDiagram} 
           rw [ite_eq_left_iff.mpr fun hn ↦ absurd hp1 hn,
             ite_eq_left_iff.mpr fun hn ↦ absurd hp2 hn,
             Int.natAbs_natCast, ha2, Nat.add_sub_cancel, show d + 2 - 1 = d + 1 by omega]
-          exact interlacedBy_shiftRows_succ ν d
+          exact interlacedBy_dropRows_succ ν d
       · have hn1 : ¬ (0 : ℤ) < -((m : ℤ)) := by omega
         have hn2 : ¬ (0 : ℤ) < -(((m + 1 : ℕ) : ℤ)) := by omega
         dsimp only [Λ]
         rw [ite_eq_right_iff.mpr fun hp ↦ absurd hp hn1,
           ite_eq_right_iff.mpr fun hp ↦ absurd hp hn2,
           neg_neg, neg_neg, Int.natAbs_natCast, Int.natAbs_natCast]
-        exact interlacedBy_shiftRows_succ μ m
+        exact interlacedBy_dropRows_succ μ m
     let π := PlanePartition.diagSliceEquiv.symm ⟨Λ, hchain⟩
     have hslice (d : ℤ) : π.diagSlice d = Λ d := by
       rw [← PlanePartition.diagSliceEquiv_apply,
@@ -280,7 +271,7 @@ theorem mayaBeadSet_bot : (⊥ : YoungDiagram).mayaBeadSet = {t : ℤ | t < 0} :
 theorem mem_mayaBeadSet_of_lt {ν : YoungDiagram} {t : ℤ} (ht : t < -(ν.colLen 0 : ℤ)) :
     t ∈ ν.mayaBeadSet := by
   refine mem_mayaBeadSet_iff.mpr ⟨(-t - 1).toNat, ?_⟩
-  rw [rowLen_eq_zero_of_colLen_le (by omega), Int.toNat_of_nonneg (by omega)]; omega
+  rw [rowLen_eq_zero_iff.mpr (by omega), Int.toNat_of_nonneg (by omega)]; omega
 
 /-- No integer `t ≥ ν.rowLen 0` belongs to `ν.mayaBeadSet`. -/
 theorem notMem_mayaBeadSet_of_ge {ν : YoungDiagram} {t : ℤ} (ht : (ν.rowLen 0 : ℤ) ≤ t) :
@@ -299,7 +290,7 @@ instance decidableMemMayaBeadSet (ν : YoungDiagram) : DecidablePred (· ∈ ν.
       obtain ⟨j, hj⟩ := mem_mayaBeadSet_iff.mp ht
       by_cases hjlt : j < ν.colLen 0
       · exact Or.inr ⟨j, Finset.mem_range.mpr hjlt, hj⟩
-      · rw [rowLen_eq_zero_of_colLen_le (not_lt.mp hjlt)] at hj
+      · rw [rowLen_eq_zero_iff.mpr (not_lt.mp hjlt)] at hj
         exact Or.inl (by omega)⟩
 
 /-- **Column-hole characterization of the complement of `YoungDiagram.mayaBeadSet`**: an integer
@@ -311,7 +302,7 @@ theorem notMem_mayaBeadSet_iff {ν : YoungDiagram} {t : ℤ} :
   · classical
     have hex : ∃ i : ℕ, (ν.rowLen i : ℤ) - (i : ℤ) - 1 ≤ t :=
       ⟨ν.colLen 0 + (-t).toNat, by
-        rw [rowLen_eq_zero_of_colLen_le (Nat.le_add_right _ _)]; omega⟩
+        rw [rowLen_eq_zero_iff.mpr (Nat.le_add_right _ _)]; omega⟩
     let i₀ := Nat.find hex
     have hi₀ : (ν.rowLen i₀ : ℤ) - (i₀ : ℤ) - 1 ≤ t := Nat.find_spec hex
     have hlt : (ν.rowLen i₀ : ℤ) - (i₀ : ℤ) - 1 < t :=
@@ -630,7 +621,7 @@ theorem card_mayaPosBeads_eq_card_mayaNegHoles (ν : YoungDiagram) :
       Finset.mem_range]
     refine ⟨fun ⟨⟨hlow, _⟩, ⟨j, hj⟩⟩ ↦ ⟨j, ?_, hj⟩, fun ⟨j, hjN, hj⟩ ↦ ?_⟩
     · by_contra hge
-      rw [rowLen_eq_zero_of_colLen_le (hcolN.trans (not_lt.mp hge))] at hj
+      rw [rowLen_eq_zero_iff.mpr (hcolN.trans (not_lt.mp hge))] at hj
       omega
     · have hle0 := ν.rowLen_anti 0 j (Nat.zero_le j)
       exact ⟨⟨by omega, by omega⟩, ⟨j, hj⟩⟩
@@ -773,18 +764,18 @@ diagram `ν` and its Maya edge-sequence hook inversions `ν.edgeHookInversions`,
 `(i, j) ∈ ν` to `(j - ν.colLen j, ν.rowLen i - i - 1)`. -/
 def cellsEquivEdgeHookInversions (ν : YoungDiagram) : ν.cells ≃ ν.edgeHookInversions where
   toFun c :=
-    ⟨((c.1.2 : ℤ) - (ν.colLen c.1.2 : ℤ), (ν.rowLen c.1.1 : ℤ) - (c.1.1 : ℤ) - 1),
+    ⟨((c.val.2 : ℤ) - (ν.colLen c.val.2 : ℤ), (ν.rowLen c.val.1 : ℤ) - (c.val.1 : ℤ) - 1),
       mem_edgeHookInversions.mpr
-        ⟨mem_iff_colHole_lt_rowBead.mp ((mem_cells c.1).mp c.2),
-          edgeSeq_eq_neg_one_iff.mpr (notMem_mayaBeadSet_iff.mpr ⟨c.1.2, rfl⟩),
-          edgeSeq_eq_one_iff.mpr (mem_mayaBeadSet_iff.mpr ⟨c.1.1, rfl⟩)⟩⟩
+        ⟨mem_iff_colHole_lt_rowBead.mp ((mem_cells c.val).mp c.property),
+          edgeSeq_eq_neg_one_iff.mpr (notMem_mayaBeadSet_iff.mpr ⟨c.val.2, rfl⟩),
+          edgeSeq_eq_one_iff.mpr (mem_mayaBeadSet_iff.mpr ⟨c.val.1, rfl⟩)⟩⟩
   invFun p :=
     let i := ((Finset.range (ν.colLen 0)).filter fun k : ℕ ↦
-      (ν.rowLen k : ℤ) - (k : ℤ) - 1 = p.1.2).sum id
+      (ν.rowLen k : ℤ) - (k : ℤ) - 1 = p.val.2).sum id
     let j := ((Finset.range (ν.rowLen 0)).filter fun k : ℕ ↦
-      (k : ℤ) - (ν.colLen k : ℤ) = p.1.1).sum id
+      (k : ℤ) - (ν.colLen k : ℤ) = p.val.1).sum id
     ⟨(i, j), by
-      obtain ⟨hlt, h1, h2⟩ := mem_edgeHookInversions.mp p.2
+      obtain ⟨hlt, h1, h2⟩ := mem_edgeHookInversions.mp p.property
       obtain ⟨j₀, hj₀⟩ := notMem_mayaBeadSet_iff.mp (edgeSeq_eq_neg_one_iff.mp h1)
       obtain ⟨i₀, hi₀⟩ := mem_mayaBeadSet_iff.mp (edgeSeq_eq_one_iff.mp h2)
       have hcell : (i₀, j₀) ∈ ν := mem_iff_colHole_lt_rowBead.mpr (by omega)
@@ -819,20 +810,20 @@ def cellsEquivEdgeHookInversions (ν : YoungDiagram) : ν.cells ≃ ν.edgeHookI
 /-- Forward evaluation of `YoungDiagram.cellsEquivEdgeHookInversions` on a cell `c ∈ ν.cells`. -/
 @[simp, grind =]
 theorem cellsEquivEdgeHookInversions_apply (ν : YoungDiagram) (c : ν.cells) :
-    (ν.cellsEquivEdgeHookInversions c).1 =
-      ((c.1.2 : ℤ) - (ν.colLen c.1.2 : ℤ), (ν.rowLen c.1.1 : ℤ) - (c.1.1 : ℤ) - 1) := (rfl)
+    (ν.cellsEquivEdgeHookInversions c).val =
+      ((c.val.2 : ℤ) - (ν.colLen c.val.2 : ℤ), (ν.rowLen c.val.1 : ℤ) - (c.val.1 : ℤ) - 1) := (rfl)
 
 /-- Inverse characterization of `YoungDiagram.cellsEquivEdgeHookInversions`: `symm p` has cell
 coordinates `(i, j)` if and only if `j - ν.colLen j = p.1.1` and `ν.rowLen i - i - 1 = p.1.2`. -/
 theorem cellsEquivEdgeHookInversions_symm_eq_iff {ν : YoungDiagram} {p : ν.edgeHookInversions}
     {i j : ℕ} :
-    (ν.cellsEquivEdgeHookInversions.symm p).1 = (i, j) ↔
-      (j : ℤ) - (ν.colLen j : ℤ) = p.1.1 ∧ (ν.rowLen i : ℤ) - (i : ℤ) - 1 = p.1.2 := by
+    (ν.cellsEquivEdgeHookInversions.symm p).val = (i, j) ↔
+      (j : ℤ) - (ν.colLen j : ℤ) = p.val.1 ∧ (ν.rowLen i : ℤ) - (i : ℤ) - 1 = p.val.2 := by
   refine ⟨fun h ↦ ?_, fun ⟨hj, hi⟩ ↦ ?_⟩
   · have hp := congrArg Subtype.val (ν.cellsEquivEdgeHookInversions.apply_symm_apply p)
     rw [cellsEquivEdgeHookInversions_apply, h] at hp
     exact ⟨congrArg Prod.fst hp, congrArg Prod.snd hp⟩
-  · have hlt := (mem_edgeHookInversions.mp p.2).1
+  · have hlt := (mem_edgeHookInversions.mp p.property).1
     have hcell : (i, j) ∈ ν.cells :=
       (mem_cells (i, j)).mpr (mem_iff_colHole_lt_rowBead.mpr (by omega))
     have heq : ν.cellsEquivEdgeHookInversions ⟨(i, j), hcell⟩ = p :=
@@ -842,10 +833,10 @@ theorem cellsEquivEdgeHookInversions_symm_eq_iff {ν : YoungDiagram} {p : ν.edg
 /-- **Hook-length gap identity**: for every cell `c ∈ ν.cells`, the gap `t₂ - t₁` of its image
 under `YoungDiagram.cellsEquivEdgeHookInversions` equals `(ν.hookLength c.1 : ℤ)`. -/
 theorem snd_sub_fst_cellsEquivEdgeHookInversions (ν : YoungDiagram) (c : ν.cells) :
-    (ν.cellsEquivEdgeHookInversions c).1.2 - (ν.cellsEquivEdgeHookInversions c).1.1 =
-      (ν.hookLength c.1 : ℤ) := by
+    (ν.cellsEquivEdgeHookInversions c).val.2 - (ν.cellsEquivEdgeHookInversions c).val.1 =
+      (ν.hookLength c.val : ℤ) := by
   rw [cellsEquivEdgeHookInversions_apply]
-  have h := ν.hookLength_int_eq_intBetaNumber_sub ((mem_cells c.1).mp c.2)
+  have h := ν.hookLength_int_eq_intBetaNumber_sub ((mem_cells c.val).mp c.property)
   rw [intBetaNumber_apply] at h
   linarith
 
@@ -860,6 +851,6 @@ theorem prod_edgeHookInversions {M : Type*} [CommMonoid M] (ν : YoungDiagram) (
     ∏ p ∈ ν.edgeHookInversions, f p =
       ∏ c ∈ ν.cells, f ((c.2 : ℤ) - (ν.colLen c.2 : ℤ), (ν.rowLen c.1 : ℤ) - (c.1 : ℤ) - 1) := by
   rw [← Finset.prod_coe_sort ν.edgeHookInversions f, ← Finset.prod_coe_sort ν.cells]
-  exact (Equiv.prod_comp ν.cellsEquivEdgeHookInversions fun p ↦ f p.1).symm
+  exact (Equiv.prod_comp ν.cellsEquivEdgeHookInversions fun p ↦ f p.val).symm
 
 end YoungDiagram

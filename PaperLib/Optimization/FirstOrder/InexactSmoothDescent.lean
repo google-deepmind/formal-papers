@@ -67,6 +67,12 @@ product spaces under coordinate-free `L`-smoothness (`TauCeti.HasLipschitzGrad`)
   `Optimization.inexactGradSeq_half_sq_const_err`,
   `Optimization.exists_inexactGrad_half_sq_witness`,
   `Optimization.inexactGradSeq_half_sq_sharp_witness`.
+
+## References
+
+* Xian Yu, Minheng Xiao, Lei Ying, *On the Approximation and Convergence of Distributional
+  Policy Gradient Algorithms for Risk-Sensitive Reinforcement Learning*, arXiv:2405.14749 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

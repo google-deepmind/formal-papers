@@ -26,6 +26,11 @@ evaluations at `(0, 0)`, `(2, 0)`, and `(3, 4)`.
   `∫ x in 0..(2 * π), exp (a * cos x + b * sin x) = 2 * π * besselI 0 √(a ^ 2 + b ^ 2)`.
 * `Real.integral_exp_zero_phase`, `Real.two_pi_lt_integral_exp_three_four_phase`,
   `Real.integral_exp_two_cos_eq`: concrete witnesses at `(0, 0)`, `(3, 4)`, and `(2, 0)`.
+
+## References
+
+* Hassan Jolany, *An identity for the infinite sum $\sum_{n=0}^\infty\frac{1}{(n!)^3}$*,
+  arXiv:1809.10607 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

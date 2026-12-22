@@ -263,14 +263,14 @@ theorem inGeneralPosition_iff_orientationDet_ne_zero {x : Fin n → EuclideanSpa
     orientationDet_ne_zero_iff_affineIndependent.mp (h f)
   let iso := t.orderIsoOfFin ht
   let g : s ↪ Fin (d + 1) :=
-    ⟨fun i ↦ iso.symm ⟨i.1, hst i.2⟩, fun i j hij ↦ by
+    ⟨fun i ↦ iso.symm ⟨i.val, hst i.property⟩, fun i j hij ↦ by
       have h1 := congr_arg iso hij
       simpa using h1⟩
-  have hcomp : (x ∘ f) ∘ g = fun i : s ↦ x i.1 := by
+  have hcomp : (x ∘ f) ∘ g = fun i : s ↦ x i.val := by
     ext i k
-    change x (f (iso.symm ⟨i.1, hst i.2⟩)) k = x i.1 k
-    have hiso : f (iso.symm ⟨i.1, hst i.2⟩) = i.1 := by
-      change (iso (iso.symm ⟨i.1, hst i.2⟩)).1 = i.1
+    change x (f (iso.symm ⟨i.val, hst i.property⟩)) k = x i.val k
+    have hiso : f (iso.symm ⟨i.val, hst i.property⟩) = i.val := by
+      change (iso (iso.symm ⟨i.val, hst i.property⟩)).val = i.val
       simp
     rw [hiso]
   simpa [hcomp] using haf.comp_embedding g
@@ -297,24 +297,24 @@ theorem isInGeneralPositionSet_iff {X : Finset (EuclideanSpace ℝ (Fin d))} :
   constructor
   · intro h s hsX hscard
     let t : Finset X := s.attach.map
-      ⟨fun p ↦ ⟨p.1, hsX p.2⟩, fun p q hpq ↦ Subtype.ext (Subtype.mk.inj hpq)⟩
+      ⟨fun p ↦ ⟨p.val, hsX p.property⟩, fun p q hpq ↦ Subtype.ext (Subtype.mk.inj hpq)⟩
     have htcard : t.card ≤ d + 1 := by simpa [t] using hscard
     let emb : s ↪ t :=
-      ⟨fun p ↦ ⟨⟨p.1, hsX p.2⟩, Finset.mem_map.mpr ⟨p, Finset.mem_attach _ _, rfl⟩⟩,
+      ⟨fun p ↦ ⟨⟨p.val, hsX p.property⟩, Finset.mem_map.mpr ⟨p, Finset.mem_attach _ _, rfl⟩⟩,
         fun p q hpq ↦ Subtype.ext (Subtype.mk.inj (Subtype.mk.inj hpq))⟩
-    have hcomp : (fun i : t ↦ (i.1 : EuclideanSpace ℝ (Fin d))) ∘ emb = Subtype.val := rfl
+    have hcomp : (fun i : t ↦ (i.val : EuclideanSpace ℝ (Fin d))) ∘ emb = Subtype.val := rfl
     simpa only [hcomp] using (h t htcard).comp_embedding emb
   · intro h t htcard
     let s : Finset (EuclideanSpace ℝ (Fin d)) := t.map ⟨Subtype.val, Subtype.val_injective⟩
     have hsX : s ⊆ X := by
       intro x hx
       rcases Finset.mem_map.mp hx with ⟨p, -, rfl⟩
-      exact p.2
+      exact p.property
     have hscard : s.card ≤ d + 1 := by simpa [s] using htcard
     let emb : t ↪ s :=
-      ⟨fun p ↦ ⟨p.1.1, Finset.mem_map.mpr ⟨p.1, p.2, rfl⟩⟩,
+      ⟨fun p ↦ ⟨p.val.val, Finset.mem_map.mpr ⟨p.val, p.property, rfl⟩⟩,
         fun p q hpq ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj hpq))⟩
-    have hcomp : Subtype.val ∘ emb = fun i : t ↦ (i.1 : EuclideanSpace ℝ (Fin d)) := rfl
+    have hcomp : Subtype.val ∘ emb = fun i : t ↦ (i.val : EuclideanSpace ℝ (Fin d)) := rfl
     simpa only [hcomp] using (h s hsX hscard).comp_embedding emb
 
 /-- Any subset of a general-position finite set is in general position. -/
@@ -346,7 +346,7 @@ theorem isInGeneralPositionSet_map_affineEquiv_iff
     have hcard' : s'.card ≤ d + 1 := by simpa [s'] using hscard
     have haf := h s' hs' hcard'
     let emb : s ↪ s' :=
-      ⟨fun p ↦ ⟨T p.1, Finset.mem_map.mpr ⟨p.1, p.2, rfl⟩⟩,
+      ⟨fun p ↦ ⟨T p.val, Finset.mem_map.mpr ⟨p.val, p.property, rfl⟩⟩,
         fun p q hpq ↦ Subtype.ext (T.injective (Subtype.mk.inj hpq))⟩
     have hcomp : ((↑) : s' → EuclideanSpace ℝ (Fin d)) ∘ emb = T ∘ ((↑) : s → _) := rfl
     have haf' := haf.comp_embedding emb
@@ -363,11 +363,11 @@ theorem isInGeneralPositionSet_map_affineEquiv_iff
     have hscard : s.card ≤ d + 1 := by simpa [s] using hcard'
     have haf := T.affineIndependent_iff.mpr (h s hsX hscard)
     let emb : s' ↪ s :=
-      ⟨fun p ↦ ⟨T.symm p.1, Finset.mem_map.mpr ⟨p.1, p.2, rfl⟩⟩,
+      ⟨fun p ↦ ⟨T.symm p.val, Finset.mem_map.mpr ⟨p.val, p.property, rfl⟩⟩,
         fun p q hpq ↦ Subtype.ext (T.symm.injective (Subtype.mk.inj hpq))⟩
     have hcomp : (T ∘ ((↑) : s → _)) ∘ emb = ((↑) : s' → EuclideanSpace ℝ (Fin d)) := by
       ext p k
-      change T (T.symm p.1) k = p.1 k
+      change T (T.symm p.val) k = p.val k
       simp
     simpa [hcomp] using haf.comp_embedding emb
 
@@ -543,9 +543,9 @@ lemma IsOrderTypeHomogeneous.isOrderTypeHomogeneousSet_univ_image
     Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩
   let e₀ : Fin n ≃ Finset.univ.image x :=
     ⟨fun i ↦ ⟨x i, hmem i⟩,
-      fun p ↦ (Finset.mem_image.mp p.2).choose,
+      fun p ↦ (Finset.mem_image.mp p.property).choose,
       fun i ↦ hinj (Finset.mem_image.mp (hmem i)).choose_spec.2,
-      fun p ↦ Subtype.ext (Finset.mem_image.mp p.2).choose_spec.2⟩
+      fun p ↦ Subtype.ext (Finset.mem_image.mp p.property).choose_spec.2⟩
   let e : Fin (Finset.univ.image x).card ≃ Finset.univ.image x :=
     (Fin.castOrderIso hcard).toEquiv.trans e₀
   refine ⟨e, ?_⟩
@@ -560,23 +560,23 @@ theorem IsOrderTypeHomogeneousSet.subset {X Y : Finset (EuclideanSpace ℝ (Fin 
     IsOrderTypeHomogeneousSet Y := by
   rcases hX with ⟨e, he⟩
   let embY : Y ↪ Fin X.card :=
-    ⟨fun p ↦ e.symm ⟨p.1, hYX p.2⟩, fun p q hpq ↦ by
+    ⟨fun p ↦ e.symm ⟨p.val, hYX p.property⟩, fun p q hpq ↦ by
       have h1 := e.symm.injective hpq
       exact Subtype.ext (Subtype.mk.inj h1)⟩
   let S : Finset (Fin X.card) := Y.attach.map embY
   have hScard : S.card = Y.card := by simp [S]
   let g : Fin Y.card ↪o Fin X.card := S.orderEmbOfFin hScard
-  have hmemY (i : Fin Y.card) : (e (g i)).1 ∈ Y := by
+  have hmemY (i : Fin Y.card) : (e (g i)).val ∈ Y := by
     have hgS : g i ∈ S := Finset.orderEmbOfFin_mem S hScard i
     rcases Finset.mem_map.mp hgS with ⟨p, -, hp⟩
-    have hp' : e.symm ⟨p.1, hYX p.2⟩ = g i := hp
-    have heq : e (g i) = ⟨p.1, hYX p.2⟩ := by
+    have hp' : e.symm ⟨p.val, hYX p.property⟩ = g i := hp
+    have heq : e (g i) = ⟨p.val, hYX p.property⟩ := by
       rw [← hp', Equiv.apply_symm_apply]
     simp [heq]
-  have hinj : Function.Injective (fun i : Fin Y.card ↦ (⟨(e (g i)).1, hmemY i⟩ : Y)) :=
+  have hinj : Function.Injective (fun i : Fin Y.card ↦ (⟨(e (g i)).val, hmemY i⟩ : Y)) :=
     fun i j hij ↦ g.injective (e.injective (Subtype.ext (Subtype.mk.inj hij)))
   let eY : Fin Y.card ≃ Y :=
-    Equiv.ofBijective (fun i ↦ ⟨(e (g i)).1, hmemY i⟩)
+    Equiv.ofBijective (fun i ↦ ⟨(e (g i)).val, hmemY i⟩)
       ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, by simp⟩)
   exact ⟨eY, he.comp_orderEmb g⟩
 
@@ -644,10 +644,10 @@ theorem isOrderTypeHomogeneousSet_map_affineEquiv_iff
     have hcard : M.card = A.card := Finset.card_map _
     let eM : Fin M.card ≃ M :=
       (Fin.castOrderIso hcard).toEquiv.trans
-        { toFun := fun i ↦ ⟨S (e i).1, Finset.mem_map.mpr ⟨(e i).1, (e i).2, rfl⟩⟩
-          invFun := fun p ↦ e.symm ⟨S.symm p.1, by
-            rcases Finset.mem_map.mp p.2 with ⟨a, ha, hSa⟩
-            have hSa' : S a = p.1 := hSa
+        { toFun := fun i ↦ ⟨S (e i).val, Finset.mem_map.mpr ⟨(e i).val, (e i).property, rfl⟩⟩
+          invFun := fun p ↦ e.symm ⟨S.symm p.val, by
+            rcases Finset.mem_map.mp p.property with ⟨a, ha, hSa⟩
+            have hSa' : S a = p.val := hSa
             rw [← hSa']
             simpa using ha⟩
           left_inv := fun i ↦ by simp
@@ -674,17 +674,17 @@ theorem isOrderTypeHomogeneousSet_fin_one (X : Finset (EuclideanSpace ℝ (Fin 1
   let s : Finset ℝ := X.map toReal.toEmbedding
   have hs : s.card = X.card := Finset.card_map _
   let iso : Fin X.card ≃o s := s.orderIsoOfFin hs
-  have hmem (i : Fin X.card) : toReal.symm (iso i).1 ∈ X := by
-    rcases Finset.mem_map.mp (iso i).2 with ⟨p, hpX, hp⟩
+  have hmem (i : Fin X.card) : toReal.symm (iso i).val ∈ X := by
+    rcases Finset.mem_map.mp (iso i).property with ⟨p, hpX, hp⟩
     simpa [← hp] using hpX
   let e : Fin X.card ≃ X :=
-    { toFun := fun i ↦ ⟨toReal.symm (iso i).1, hmem i⟩
-      invFun := fun p ↦ iso.symm ⟨toReal p.1, Finset.mem_map.mpr ⟨p.1, p.2, rfl⟩⟩
+    { toFun := fun i ↦ ⟨toReal.symm (iso i).val, hmem i⟩
+      invFun := fun p ↦ iso.symm ⟨toReal p.val, Finset.mem_map.mpr ⟨p.val, p.property, rfl⟩⟩
       left_inv := fun i ↦ by simp
       right_inv := fun p ↦ Subtype.ext (by simp) }
   refine ⟨e, Or.inl fun f ↦ ?_⟩
   rw [orientationDet_fin_one]
-  have hval : ∀ j : Fin X.card, (e j : EuclideanSpace ℝ (Fin 1)) 0 = (iso j).1 := fun _ ↦ rfl
+  have hval : ∀ j : Fin X.card, (e j : EuclideanSpace ℝ (Fin 1)) 0 = (iso j).val := fun _ ↦ rfl
   rw [Function.comp_apply, Function.comp_apply, hval, hval]
   exact sub_pos.mpr (iso.strictMono (f.strictMono (by decide : (0 : Fin 2) < 1)))
 

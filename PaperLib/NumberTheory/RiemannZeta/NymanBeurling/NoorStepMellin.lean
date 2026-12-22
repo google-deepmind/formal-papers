@@ -47,6 +47,8 @@ $$\mathcal{M}(\mathrm{noorStepFn}\; k)(s) = \frac{1 - k^{1 - s}}{s}\,\zeta(s).$$
   hypothesis*, Proc. Indian Acad. Sci. Math. Sci. **116** (2006), 137–146.
 * S. Waleed Noor, *A Hardy space analysis of the Báez-Duarte criterion for the RH*, Adv. Math.
   **350** (2019), 242–255.
+* Christopher Felder, *Forward operator monoids*, arXiv:2409.16489 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 open Complex Real Filter Set Finset MeasureTheory
@@ -522,11 +524,11 @@ private lemma sum_div_cpow {k M : ℕ} (hk : 1 ≤ k) (hM : 1 ≤ M) (s : ℂ) :
           rw [htel']
         have hcpow_m : ((k * m : ℕ) : ℂ) ^ (-s) = (k : ℂ) ^ (-s) * (m : ℂ) ^ (-s) := by
           rw [Nat.cast_mul]
-          exact Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg k) (Nat.cast_nonneg m) (-s)
+          exact Complex.natCast_mul_cpow k (m : ℂ) (-s)
         have hcpow_m1 : ((k * (m + 1) : ℕ) : ℂ) ^ (-s) =
             (k : ℂ) ^ (-s) * ((m + 1 : ℕ) : ℂ) ^ (-s) := by
           rw [Nat.cast_mul]
-          exact Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg k) (Nat.cast_nonneg (m + 1)) (-s)
+          exact Complex.natCast_mul_cpow k ((m + 1 : ℕ) : ℂ) (-s)
         have hk1s : (k : ℂ) ^ (1 - s) = (k : ℂ) * (k : ℂ) ^ (-s) := by
           rw [sub_eq_add_neg, Complex.cpow_add 1 (-s) hk_ne, Complex.cpow_one]
         rw [hblock, hcpow_m, hcpow_m1, Finset.sum_Ico_succ_top hm1, mul_add]
@@ -818,7 +820,7 @@ theorem mellin_noorStepFn_eq {k : ℕ} (hk : 1 ≤ k) {s : ℂ} (hs : 0 < s.re) 
         (∀ t ∈ Set.Icc (0 : ℝ) 1, (1 - (t : ℂ)) * a + (t : ℂ) * b ∈ U) →
         JoinedIn U a b := fun a b hab ↦ by
       refine ⟨⟨⟨fun t ↦ (1 - (t : ℝ) : ℂ) * a + (t : ℂ) * b, by continuity⟩,
-        by simp, by simp⟩, fun t ↦ hab t t.2⟩
+        by simp, by simp⟩, fun t ↦ hab t t.property⟩
     refine IsPathConnected.isConnected ?_ |>.isPreconnected
     refine ⟨2, h2U, fun z hz ↦ ?_⟩
     by_cases hzim : z.im = 0

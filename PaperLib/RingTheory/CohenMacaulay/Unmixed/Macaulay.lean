@@ -264,7 +264,7 @@ theorem quotient_ofList_of_le_height {rs : List R} (hI : Ideal.ofList rs ≠ ⊤
   refine TauCeti.Ring.isCohenMacaulay_iff_forall_localization.mpr fun P _ ↦ ?_
   let I := Ideal.ofList rs
   let p := P.comap (Ideal.Quotient.mk I)
-  have : p.IsPrime := Ideal.comap_isPrime (Ideal.Quotient.mk I) P
+  have : p.IsPrime := Ideal.comap_isPrime P (Ideal.Quotient.mk I)
   let B := Localization.AtPrime p
   let rsB := rs.map (algebraMap R B)
   have hregB : IsRegular B rsB :=
@@ -319,7 +319,7 @@ theorem isHeightUnmixed_ofList_of_le_height {rs : List R} (hI : Ideal.ofList rs 
     let rsB := rs.map (algebraMap R B)
     have hregB : IsRegular B rsB := hstalk p hIp
     have hd0 : IsLocalRing.depth (ModuleCat.of B (LocalizedModule p.primeCompl (R ⧸ I))) = 0 :=
-      TauCeti.depth_localizedModule_eq_zero_iff.mpr hp
+      (Ideal.FG.depth_localizedModule_eq_zero_iff (IsNoetherian.noetherian p)).mpr hp
     have heqB : I.map (algebraMap R B) = Ideal.ofList rsB • (⊤ : Submodule B B) := by
       rw [Ideal.smul_eq_mul, Ideal.mul_top, Ideal.map_ofList]
     rw [IsLocalRing.depth_eq_of_linearEquiv

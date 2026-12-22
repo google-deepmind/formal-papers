@@ -64,6 +64,11 @@ exact oval characterization of irreducible conic sections over finite fields, bu
   `Projectivization.exists_hyperoval_fin_three_zmod_two`,
   `Projectivization.exists_irreducibleConic_oval_fin_three_zmod_two`,
   `Projectivization.not_isPlanarArc_univ_fin_three_rat`.
+
+## References
+
+* Bikramaditya Sahu, *A characterization of the planes meeting a hyperbolic quadric of
+  $\PG(3,q)$ in a conic*, arXiv:2102.03813 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -365,7 +370,7 @@ theorem ncard_le_card_add_two_of_subset_of_forall_line_le_two
   have hLP : L ≤ P := fun x hx ↦ by
     obtain ⟨q, _, rfl⟩ := (Subspace.mem_map_iff _ _ _).mp hx
     rw [← Subspace.coe_equivProjectivizationSubmodule_apply]
-    exact (Subspace.equivProjectivizationSubmodule P q).2
+    exact (Subspace.equivProjectivizationSubmodule P q).property
   have hLdim : Module.finrank F L.submodule = 2 := by
     rw [Subspace.submodule_map, Submodule.finrank_map_subtype_eq, hL₀]
   have hinter : ι '' ((L₀ : Set (ℙ F P.submodule)) ∩ S₀) = (L : Set (ℙ F V)) ∩ S := by
@@ -471,7 +476,7 @@ theorem IsIrreducibleConicInPlane.subset {P : Subspace K V} {C : Set (ℙ K V)}
     (hC : IsIrreducibleConicInPlane P C) : C ⊆ P := by
   rcases hC with ⟨_, _, _, rfl⟩; rintro _ ⟨q, _, rfl⟩
   rw [← Subspace.coe_equivProjectivizationSubmodule_apply]
-  exact (Subspace.equivProjectivizationSubmodule P q).2
+  exact (Subspace.equivProjectivizationSubmodule P q).property
 
 /-- A projective plane `P : Subspace K V` cuts a quadratic form `Q : QuadraticForm K V` in an
 *irreducible conic section* if `Module.finrank K P.submodule = 3` and `Q.restrict P.submodule` is
@@ -499,9 +504,10 @@ theorem image_subtype_projectiveQuadric_restrict (Q : QuadraticForm K V) (P : Su
   constructor
   · rintro ⟨q, hq, rfl⟩; induction q using ind with | h v hv =>
     have hv0 : (v : V) ≠ 0 := fun h ↦ hv (Subtype.ext h)
-    have hQv : Q v.1 = 0 := by
+    have hQv : Q v.val = 0 := by
       simpa [QuadraticMap.restrict_apply] using (mk_mem_projectiveQuadric_iff hv).mp hq
-    exact ⟨(Subspace.mem_submodule_iff P hv0).mp v.2, (mk_mem_projectiveQuadric_iff hv0).mpr hQv⟩
+    exact ⟨(Subspace.mem_submodule_iff P hv0).mp v.property,
+        (mk_mem_projectiveQuadric_iff hv0).mpr hQv⟩
   · rintro ⟨hpP, hpQ⟩; induction p using ind with | h v hv =>
     have hvP : v ∈ P.submodule := (Subspace.mem_submodule_iff P hv).mpr hpP
     have hv' : (⟨v, hvP⟩ : P.submodule) ≠ 0 := fun h ↦ hv (congrArg Subtype.val h)
@@ -590,17 +596,17 @@ theorem not_line_subset_projectiveQuadric_of_nondegenerate_finrank_three
     omega
   obtain ⟨w₀, hw₀_ker, hw₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     (p := LinearMap.ker φ) (by intro hb; rw [hb, finrank_bot] at hker_pos; omega)
-  have hpol_e₃ : QuadraticMap.polar Q w₀.1 e₃ = 0 := by
+  have hpol_e₃ : QuadraticMap.polar Q w₀.val e₃ = 0 := by
     rw [QuadraticMap.polar_comm]
     simpa [φ, QuadraticMap.polarBilin_apply_apply] using LinearMap.mem_ker.mp hw₀_ker
-  have hpol_all (z : W) : QuadraticMap.polar Q w₀.1 z = 0 := by
+  have hpol_all (z : W) : QuadraticMap.polar Q w₀.val z = 0 := by
     obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : z ∈ _)
     obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hv
-    rw [QuadraticMap.polar_add_right, htot.polar_eq_zero w₀.2 hu,
+    rw [QuadraticMap.polar_add_right, htot.polar_eq_zero w₀.property hu,
       QuadraticMap.polar_smul_right, hpol_e₃, smul_zero, add_zero]
   have hrad : (w₀ : W) ∈ Q.radical := QuadraticMap.mem_radical_iff'.mpr
-    ⟨htot.apply_eq_zero w₀.2, fun z ↦ by
-      rw [QuadraticMap.map_add Q, htot.apply_eq_zero w₀.2, hpol_all z, zero_add, add_zero]⟩
+    ⟨htot.apply_eq_zero w₀.property, fun z ↦ by
+      rw [QuadraticMap.map_add Q, htot.apply_eq_zero w₀.property, hpol_all z, zero_add, add_zero]⟩
   rw [hQ.radical_eq_bot, Submodule.mem_bot] at hrad
   exact Subtype.coe_injective.ne hw₀_ne hrad
 
@@ -770,12 +776,12 @@ theorem exists_ne_zero_isotropic_of_finrank_three (hW : Module.finrank F W = 3)
     Fintype.card_pos_iff.mpr ⟨⟨0, by rw [hf_eval, map_zero, map_zero]⟩⟩
   have hge_two : 2 ≤ Fintype.card Sol := le_trans hp_prime.two_le (Nat.le_of_dvd hpos hdvd)
   obtain ⟨s₁, s₂, hs_ne⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card Sol)
-  by_cases hs₁ : s₁.1 = 0
-  · have hs₂0 : s₂.1 ≠ 0 := fun h ↦ hs_ne (Subtype.ext (hs₁.trans h.symm))
-    exact ⟨b.equivFun.symm s₂.1, map_zero b.equivFun.symm ▸ b.equivFun.symm.injective.ne hs₂0,
-      (hf_eval s₂.1).symm.trans s₂.2⟩
-  · exact ⟨b.equivFun.symm s₁.1, map_zero b.equivFun.symm ▸ b.equivFun.symm.injective.ne hs₁,
-      (hf_eval s₁.1).symm.trans s₁.2⟩
+  by_cases hs₁ : s₁.val = 0
+  · have hs₂0 : s₂.val ≠ 0 := fun h ↦ hs_ne (Subtype.ext (hs₁.trans h.symm))
+    exact ⟨b.equivFun.symm s₂.val, map_zero b.equivFun.symm ▸ b.equivFun.symm.injective.ne hs₂0,
+      (hf_eval s₂.val).symm.trans s₂.property⟩
+  · exact ⟨b.equivFun.symm s₁.val, map_zero b.equivFun.symm ▸ b.equivFun.symm.injective.ne hs₁,
+      (hf_eval s₁.val).symm.trans s₁.property⟩
 
 /-- **Point count of a nondegenerate ternary quadric over a finite field**: in all characteristics
 (both odd and `2`), if `Module.finrank F W = 3` and `Q : QuadraticForm F W` is nondegenerate, then
@@ -864,20 +870,20 @@ private lemma rank_ker_polarBilin_le_one_of_radical_eq_bot [FiniteDimensional F 
     let σ : F ≃+* F := RingEquiv.ofBijective (frobenius F 2)
       ⟨CharTwo.sq_injective, Finite.surjective_of_injective CharTwo.sq_injective⟩
     let φ : Q.polarBilin.ker →ₗ[F] F :=
-      { toFun := fun x ↦ σ.symm (Q x.1)
+      { toFun := fun x ↦ σ.symm (Q x.val)
         map_add' := fun x y ↦ by
-          have hx_ker := LinearMap.congr_fun (LinearMap.mem_ker.mp x.2) y.1
+          have hx_ker := LinearMap.congr_fun (LinearMap.mem_ker.mp x.property) y.val
           rw [QuadraticMap.polarBilin_apply_apply, LinearMap.zero_apply] at hx_ker
-          change σ.symm (Q (x.1 + y.1)) = σ.symm (Q x.1) + σ.symm (Q y.1)
+          change σ.symm (Q (x.val + y.val)) = σ.symm (Q x.val) + σ.symm (Q y.val)
           rw [QuadraticMap.map_add Q, hx_ker, add_zero, map_add]
         map_smul' := fun c x ↦ by
-          change σ.symm (Q (c • x.1)) = c • σ.symm (Q x.1)
+          change σ.symm (Q (c • x.val)) = c • σ.symm (Q x.val)
           have hc : σ.symm (c ^ 2) = c := σ.symm_apply_apply c
           rw [QuadraticMap.map_smul, smul_eq_mul, ← pow_two, map_mul, hc, smul_eq_mul] }
     have hφ_inj : Function.Injective φ := (injective_iff_map_eq_zero φ).mpr fun x hx ↦ by
-      have hQx : Q x.1 = 0 := by simpa [φ, σ.apply_symm_apply] using congrArg σ hx
-      have hx_rad : x.1 ∈ Q.radical := QuadraticMap.mem_radical_iff'.mpr ⟨hQx, fun z ↦ by
-        have hx_ker := LinearMap.congr_fun (LinearMap.mem_ker.mp x.2) z
+      have hQx : Q x.val = 0 := by simpa [φ, σ.apply_symm_apply] using congrArg σ hx
+      have hx_rad : x.val ∈ Q.radical := QuadraticMap.mem_radical_iff'.mpr ⟨hQx, fun z ↦ by
+        have hx_ker := LinearMap.congr_fun (LinearMap.mem_ker.mp x.property) z
         rw [QuadraticMap.polarBilin_apply_apply, LinearMap.zero_apply] at hx_ker
         rw [QuadraticMap.map_add Q, hQx, hx_ker, zero_add, add_zero]⟩
       rw [hrad, Submodule.mem_bot] at hx_rad; exact Subtype.ext hx_rad

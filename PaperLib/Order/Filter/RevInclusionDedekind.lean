@@ -33,6 +33,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * [B. A. Davey and H. A. Priestley, *Introduction to lattices and order*][davey_priestley] (2002),
   Cambridge University Press, New York, Chapters 2 & 3, doi:10.1017/cbo9780511809088, ISBN
   0-521-78451-4, MR1902334.
+* Xuan Gong, Dekui Peng, *Cofinal types of topological groups*, arXiv:2605.25445 (2026) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -50,8 +52,8 @@ $U \in F$ admits the least upper bound $\bigcap_{B \in A} B \in F$. -/
 theorem RevInclusionPoset.isDedekindCompletePoset {α : Type*} (F : Filter α) :
     PaperLib.Order.IsDedekindCompletePoset F.RevInclusionPoset where
   exists_isLUB_of_bddAbove := fun ⦃A⦄ ⟨U, hU⟩ ↦
-    ⟨RevInclusionPoset.ofMem (⋂ B ∈ A, B.elem.1)
-        (Filter.mem_of_superset U.elem.2 (Set.subset_iInter₂ fun _ hB ↦ hU hB)),
+    ⟨RevInclusionPoset.ofMem (⋂ B ∈ A, B.elem.val)
+        (Filter.mem_of_superset U.elem.property (Set.subset_iInter₂ fun _ hB ↦ hU hB)),
       fun _ hB ↦ Set.biInter_subset_of_mem hB,
       fun _ hW ↦ Set.subset_iInter₂ fun _ hB ↦ hW hB⟩
 
@@ -72,13 +74,13 @@ theorem tukeyGe_revInclusionPoset_iff_exists_antitone_sets {P α : Type*} [Preor
     TukeyGe P F.RevInclusionPoset ↔
       ∃ B : P → Set α, (∀ p, B p ∈ F) ∧ Antitone B ∧ ∀ U ∈ F, ∃ p : P, B p ⊆ U := by
   rw [tukeyGe_revInclusionPoset_iff_exists_monotone]
-  refine ⟨fun ⟨φ, hmono, hcof⟩ ↦ ⟨fun p ↦ (φ p).elem.1, fun p ↦ (φ p).elem.2,
+  refine ⟨fun ⟨φ, hmono, hcof⟩ ↦ ⟨fun p ↦ (φ p).elem.val, fun p ↦ (φ p).elem.property,
       fun _ _ hp ↦ RevInclusionPoset.le_iff.mp (hmono hp), fun U hU ↦ ?_⟩,
     fun ⟨B, hBF, hanti, hcof⟩ ↦ ⟨fun p ↦ RevInclusionPoset.ofMem (B p) (hBF p),
       fun _ _ hp ↦ hanti hp, fun A ↦ ?_⟩⟩
   · rcases hcof (RevInclusionPoset.ofMem U hU) with ⟨_, ⟨p, rfl⟩, hle⟩
     exact ⟨p, hle⟩
-  · rcases hcof A.elem.1 A.elem.2 with ⟨p, hp⟩
+  · rcases hcof A.elem.val A.elem.property with ⟨p, hp⟩
     exact ⟨RevInclusionPoset.ofMem (B p) (hBF p), Set.mem_range_self p, hp⟩
 
 end Filter

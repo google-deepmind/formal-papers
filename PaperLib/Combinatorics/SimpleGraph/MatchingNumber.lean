@@ -61,9 +61,14 @@ $K_3$ and $P_4$.
   `SimpleGraph.matchingNumber_eq_vertexCoverNum_pathGraph_four`:
   concrete non-bipartite separation ($\nu(K_3) = 1 < 2 = \tau(K_3)$) and bipartite König equality
   ($\nu(P_4) = \tau(P_4) = 2$) witnesses.
+
+## References
+
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -76,7 +81,7 @@ section MatchingNumber
 /-- The **matching number** `G.matchingNumber` ($\nu(G)$) of a simple graph `G`: the supremum of
 all `k : ℕ` for which the canonical `k`-edge matching graph `cliqueUnion (fun _ : Fin k ↦ 2)` is
 contained in `G`. -/
-noncomputable def matchingNumber {V : Type*} (G : SimpleGraph V) : ℕ :=
+@[expose] noncomputable def matchingNumber {V : Type*} (G : SimpleGraph V) : ℕ :=
   sSup {k : ℕ | cliqueUnion (fun _ : Fin k ↦ 2) ⊑ G}
 
 /-- Definitional unfolding of `SimpleGraph.matchingNumber`. -/
@@ -205,25 +210,28 @@ private lemma cliqueUnion_two_isContained_of_edgeSet_disjoint {V : Type*} {G : S
     (hdisj : ∀ e₁ ∈ E, ∀ e₂ ∈ E, ∀ v : V, v ∈ (e₁ : Sym2 V) → v ∈ (e₂ : Sym2 V) → e₁ = e₂) :
     cliqueUnion (fun _ : Fin E.card ↦ 2) ⊑ G := by
   let φ : Fin E.card ≃ E := (Finset.equivFin E).symm
-  let f : Fin E.card → V := fun i ↦ ((φ i).1 : Sym2 V).out.1
-  let g : Fin E.card → V := fun i ↦ ((φ i).1 : Sym2 V).out.2
+  let f : Fin E.card → V := fun i ↦ ((φ i).val : Sym2 V).out.1
+  let g : Fin E.card → V := fun i ↦ ((φ i).val : Sym2 V).out.2
   have hadj : ∀ i : Fin E.card, G.Adj (f i) (g i) := fun i ↦ by
     change s(f i, g i) ∈ G.edgeSet
-    rw [Sym2.mk_fst_out_snd_out ((φ i).1 : Sym2 V)]
-    exact (φ i).1.2
-  have hf_mem : ∀ i : Fin E.card, f i ∈ ((φ i).1 : Sym2 V) := fun i ↦
+    rw [Sym2.mk_fst_out_snd_out ((φ i).val : Sym2 V)]
+    exact (φ i).val.property
+  have hf_mem : ∀ i : Fin E.card, f i ∈ ((φ i).val : Sym2 V) := fun i ↦
     Sym2.out_fst_mem _
-  have hg_mem : ∀ i : Fin E.card, g i ∈ ((φ i).1 : Sym2 V) := fun i ↦
+  have hg_mem : ∀ i : Fin E.card, g i ∈ ((φ i).val : Sym2 V) := fun i ↦
     Sym2.out_snd_mem _
   refine cliqueUnion_two_isContained_iff.mpr ⟨f, g, ?_, ?_, ?_, hadj⟩
   · intro i j hij
-    have heq := hdisj (φ i).1 (φ i).2 (φ j).1 (φ j).2 (f i) (hf_mem i) (hij ▸ hf_mem j)
+    have heq := hdisj (φ i).val (φ i).property (φ j).val (φ j).property (f i) (hf_mem i)
+        (hij ▸ hf_mem j)
     exact φ.injective (Subtype.ext heq)
   · intro i j hij
-    have heq := hdisj (φ i).1 (φ i).2 (φ j).1 (φ j).2 (g i) (hg_mem i) (hij ▸ hg_mem j)
+    have heq := hdisj (φ i).val (φ i).property (φ j).val (φ j).property (g i) (hg_mem i)
+        (hij ▸ hg_mem j)
     exact φ.injective (Subtype.ext heq)
   · intro i j hij
-    have heq := hdisj (φ i).1 (φ i).2 (φ j).1 (φ j).2 (f i) (hf_mem i) (hij ▸ hg_mem j)
+    have heq := hdisj (φ i).val (φ i).property (φ j).val (φ j).property (f i) (hf_mem i)
+        (hij ▸ hg_mem j)
     have hij' : i = j := φ.injective (Subtype.ext heq)
     subst hij'
     exact G.ne_of_adj (hadj i) hij
@@ -236,8 +244,8 @@ private lemma isMatching_edge_eq_of_mem {V : Type*} {G : SimpleGraph V} {M : G.S
   rcases e₂ with ⟨e₂, he₂⟩
   induction e₁ using Sym2.ind with | _ a₁ b₁ =>
   induction e₂ using Sym2.ind with | _ a₂ b₂ =>
-  have h1 : M.Adj a₁.1 b₁.1 := he₁
-  have h2 : M.Adj a₂.1 b₂.1 := he₂
+  have h1 : M.Adj a₁.val b₁.val := he₁
+  have h2 : M.Adj a₂.val b₂.val := he₂
   simp only [Sym2.map_mk, Sym2.mem_iff] at hv₁ hv₂
   rcases hv₁ with rfl | rfl <;> rcases hv₂ with h | h
   · obtain rfl : a₁ = a₂ := Subtype.ext h
@@ -359,7 +367,7 @@ theorem matchingNumber_le_vertexCoverNum {V : Type*} [Finite V] (G : SimpleGraph
     else ⟨g i, (hCcov (hadj i)).resolve_left hfi⟩
   have hinj : Function.Injective h := by
     intro i j hij
-    have hval : (h i).1 = (h j).1 := congrArg Subtype.val hij
+    have hval : (h i).val = (h j).val := congrArg Subtype.val hij
     dsimp only [h] at hval
     by_cases hfi : f i ∈ C <;> by_cases hfj : f j ∈ C
     · simp only [hfi, hfj, ↓reduceDIte] at hval
@@ -378,34 +386,11 @@ finite bipartite simple graph, then `(G.matchingNumber : ℕ∞) = G.vertexCover
 theorem IsBipartite.matchingNumber_eq_vertexCoverNum {V : Type*} [Finite V] {G : SimpleGraph V}
     (hG : G.IsBipartite) : (G.matchingNumber : ℕ∞) = G.vertexCoverNum := by
   classical
-  cases nonempty_fintype V
   refine le_antisymm (matchingNumber_le_vertexCoverNum G) ?_
-  obtain ⟨s, t, hst⟩ := hG.exists_isBipartiteWith
   let H := Graph.ofSimpleGraph G
-  have hBip_compl : G.IsBipartiteWith tᶜ t :=
-    ⟨disjoint_compl_left, fun {u v} huv ↦
-      (hst.mem_of_adj huv).imp (fun h ↦ ⟨hst.disjoint.subset_compl_right h.1, h.2⟩)
-        (fun h ↦ ⟨h.1, hst.disjoint.subset_compl_right h.2⟩)⟩
-  let L : Finset H.vertexSet := Finset.univ.filter fun v ↦ v.1 ∉ t
-  let R : Finset H.vertexSet := Finset.univ.filter fun v ↦ v.1 ∈ t
-  have hL_img : Subtype.val '' (L : Set H.vertexSet) = tᶜ := by
-    ext v
-    simp [L, H]
-  have hR_img : Subtype.val '' (R : Set H.vertexSet) = t := by
-    ext v
-    simp [R, H]
-  have hLR : H.IsBipartition L R := by
-    refine (SimpleGraph.isBipartition_ofSimpleGraph_iff G L R).mpr ⟨?_, ?_⟩
-    · rw [hL_img, hR_img]
-      exact hBip_compl
-    · rw [hL_img, hR_img]
-      exact Set.compl_union_self t
-  have _ : Fintype H.edgeSet := Fintype.ofFinite _
-  obtain ⟨x, hx, hxsum⟩ := hLR.exists_isCapacitatedMatching_sum_eq_vertexCoverNum
-  let M : Finset H.edgeSet := Finset.univ.filter fun e ↦ x e ≠ 0
-  have hM : H.IsMatching (M : Set H.edgeSet) := hx.supportFinset_isMatching hLR.loopless
-  have hM_card : M.card = ∑ e, x e := hx.sum_eq_card_support.symm
-  let E : Finset G.edgeSet := M.image fun e ↦ ⟨e.1, (Graph.edgeSet_ofSimpleGraph G ▸ e.2)⟩
+  obtain ⟨L, R, hLR⟩ := hG.exists_isBipartition_ofSimpleGraph
+  obtain ⟨M, hM, hM_card⟩ := hLR.exists_isMatching_card_eq_vertexCoverNum
+  let E : Finset G.edgeSet := M.image fun e ↦ ⟨e.val, (Graph.edgeSet_ofSimpleGraph G ▸ e.property)⟩
   have hE_card : E.card = M.card := Finset.card_image_of_injective M fun e₁ e₂ heq ↦
     Subtype.ext (congrArg Subtype.val heq)
   have hdisj : ∀ e₁ ∈ E, ∀ e₂ ∈ E, ∀ v : V,
@@ -413,9 +398,9 @@ theorem IsBipartite.matchingNumber_eq_vertexCoverNum {V : Type*} [Finite V] {G :
     intro e₁ he₁ e₂ he₂ v hv₁ hv₂
     rcases Finset.mem_image.mp he₁ with ⟨a₁, ha₁, rfl⟩
     rcases Finset.mem_image.mp he₂ with ⟨a₂, ha₂, rfl⟩
-    have hinc : ∀ (a : H.edgeSet), v ∈ (a : Sym2 V) → H.Inc a.1 v := by
+    have hinc : ∀ (a : H.edgeSet), v ∈ (a : Sym2 V) → H.Inc a.val v := by
       intro a hv
-      have ha_mem : a.1 ∈ G.edgeSet := Graph.edgeSet_ofSimpleGraph G ▸ a.2
+      have ha_mem : a.val ∈ G.edgeSet := Graph.edgeSet_ofSimpleGraph G ▸ a.property
       rw [← Sym2.other_spec hv] at ha_mem
       refine ⟨Sym2.Mem.other hv, ?_⟩
       simpa [H, Graph.ofSimpleGraph_isLink, Sym2.other_spec hv] using ha_mem
@@ -425,7 +410,7 @@ theorem IsBipartite.matchingNumber_eq_vertexCoverNum {V : Type*} [Finite V] {G :
     exact le_matchingNumber_iff.mpr (cliqueUnion_two_isContained_of_edgeSet_disjoint hdisj)
   have hcov_eq : H.toSimpleGraph.vertexCoverNum = G.vertexCoverNum :=
     vertexCoverNum_congr (Graph.toSimpleGraphOfSimpleGraphIso G)
-  rw [← hcov_eq, ← hxsum, ← hM_card, Nat.cast_le]
+  rw [← hcov_eq, ← hM_card, Nat.cast_le]
   exact hle
 
 /-- Dual vertex-cover corollary of König's theorem: if a finite bipartite graph `G` contains no
@@ -500,13 +485,13 @@ private lemma exists_iso_cliqueUnion_two_of_deg_one_aux {V : Type*} [Finite V]
   let e : Fin G.edgeSet.ncard ≃ G.edgeSet :=
     (Fintype.equivFinOfCardEq (by simp [← Nat.card_coe_set_eq])).symm
   let ψ : (Σ _ : Fin G.edgeSet.ncard, Fin 2) → V := fun x ↦
-    if x.2 = 0 then (Quot.out (e x.1).1).1 else (Quot.out (e x.1).1).2
+    if x.2 = 0 then (Quot.out (e x.1).val).1 else (Quot.out (e x.1).val).2
   have hψ_adj_pair : ∀ i : Fin G.edgeSet.ncard, G.Adj (ψ ⟨i, 0⟩) (ψ ⟨i, 1⟩) := fun i ↦ by
     dsimp only [ψ]
-    change s((Quot.out (e i).1).1, (Quot.out (e i).1).2) ∈ G.edgeSet
+    change s((Quot.out (e i).val).1, (Quot.out (e i).val).2) ∈ G.edgeSet
     rw [Sym2.mk_fst_out_snd_out]
-    exact (e i).2
-  have hψ_mem : ∀ x : Σ _ : Fin G.edgeSet.ncard, Fin 2, ψ x ∈ ((e x.1).1 : Sym2 V) := by
+    exact (e i).property
+  have hψ_mem : ∀ x : Σ _ : Fin G.edgeSet.ncard, Fin 2, ψ x ∈ ((e x.1).val : Sym2 V) := by
     rintro ⟨i, b⟩
     fin_cases b
     · exact Sym2.out_fst_mem _
@@ -521,11 +506,11 @@ private lemma exists_iso_cliqueUnion_two_of_deg_one_aux {V : Type*} [Finite V]
     have hadj_j : G.Adj (ψ ⟨i, a⟩) (ψ ⟨j, 1 - b⟩) := hEq ▸ hψ_other j b
     have hmate : ψ ⟨i, 1 - a⟩ = ψ ⟨j, 1 - b⟩ :=
       (huniq (ψ ⟨i, a⟩)).unique hadj_i hadj_j
-    have hset_i : ((e i).1 : Sym2 V) = s(ψ ⟨i, a⟩, ψ ⟨i, 1 - a⟩) := by
+    have hset_i : ((e i).val : Sym2 V) = s(ψ ⟨i, a⟩, ψ ⟨i, 1 - a⟩) := by
       fin_cases a
       · exact (Sym2.mk_fst_out_snd_out _).symm
       · exact (Sym2.mk_fst_out_snd_out _).symm.trans Sym2.eq_swap
-    have hset_j : ((e j).1 : Sym2 V) = s(ψ ⟨j, b⟩, ψ ⟨j, 1 - b⟩) := by
+    have hset_j : ((e j).val : Sym2 V) = s(ψ ⟨j, b⟩, ψ ⟨j, 1 - b⟩) := by
       fin_cases b
       · exact (Sym2.mk_fst_out_snd_out _).symm
       · exact (Sym2.mk_fst_out_snd_out _).symm.trans Sym2.eq_swap
@@ -540,11 +525,11 @@ private lemma exists_iso_cliqueUnion_two_of_deg_one_aux {V : Type*} [Finite V]
   have hψ_surj : Function.Surjective ψ := fun v ↦ by
     obtain ⟨w, hvw, -⟩ := huniq v
     let i : Fin G.edgeSet.ncard := e.symm ⟨s(v, w), hvw⟩
-    have hv_mem : v ∈ ((e i).1 : Sym2 V) := by
-      change v ∈ (e (e.symm ⟨s(v, w), hvw⟩)).1
+    have hv_mem : v ∈ ((e i).val : Sym2 V) := by
+      change v ∈ (e (e.symm ⟨s(v, w), hvw⟩)).val
       rw [e.apply_symm_apply]
       exact Sym2.mem_mk_left v w
-    rw [← Sym2.mk_fst_out_snd_out (e i).1, Sym2.mem_iff] at hv_mem
+    rw [← Sym2.mk_fst_out_snd_out (e i).val, Sym2.mem_iff] at hv_mem
     rcases hv_mem with h | h
     · exact ⟨⟨i, 0⟩, h.symm⟩
     · exact ⟨⟨i, 1⟩, h.symm⟩
@@ -655,8 +640,8 @@ theorem iso_induce_support_sum_bot {V : Type*} (G : SimpleGraph V) :
   let toFun : V → G.support ⊕ {v : V // v ∉ G.support} := fun v ↦
     if hv : v ∈ G.support then .inl ⟨v, hv⟩ else .inr ⟨v, hv⟩
   let invFun : G.support ⊕ {v : V // v ∉ G.support} → V
-    | .inl u => u.1
-    | .inr u => u.1
+    | .inl u => u.val
+    | .inr u => u.val
   have hleft : Function.LeftInverse invFun toFun := fun v ↦ by
     dsimp only [toFun, invFun]
     split_ifs <;> rfl
@@ -685,7 +670,7 @@ theorem matchingNumber_induce_support {V : Type*} (G : SimpleGraph V) :
   simp only [Set.mem_ofPred_eq, cliqueUnion_two_isContained_iff]
   constructor
   · rintro ⟨f, g, hf, hg, hfg, hadj⟩
-    exact ⟨fun i ↦ (f i).1, fun i ↦ (g i).1, fun i j h ↦ hf (Subtype.ext h),
+    exact ⟨fun i ↦ (f i).val, fun i ↦ (g i).val, fun i j h ↦ hf (Subtype.ext h),
       fun i j h ↦ hg (Subtype.ext h), fun i j h ↦ hfg i j (Subtype.ext h), hadj⟩
   · rintro ⟨f, g, hf, hg, hfg, hadj⟩
     exact ⟨fun i ↦ ⟨f i, (hadj i).mem_support_left⟩, fun i ↦ ⟨g i, (hadj i).mem_support_right⟩,
@@ -759,7 +744,7 @@ theorem matchingNumber_lt_vertexCoverNum_completeGraph_fin3 :
     simp at hcard
   refine ⟨?_, hτ, hnb⟩
   rw [matchingNumber_completeGraph_fin3, hτ]
-  norm_num
+  exact_mod_cast (by decide : 1 < 2)
 
 /-- The `4`-vertex path graph `P_4` has matching number `2`. -/
 theorem matchingNumber_pathGraph_four : (pathGraph 4).matchingNumber = 2 := by

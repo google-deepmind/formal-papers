@@ -3,7 +3,12 @@ module
 public import PaperLib.Analysis.LocallyCompactQuantumGroups.FubiniTensor.Basic
 public import PaperLib.Analysis.LocallyCompactQuantumGroups.HilbertTensor.Leg
 
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Lp
+import TauCeti.MeasureTheory.Integral.Prod.MulLog
+import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.Swap
+import TauCeti.MeasureTheory.Integral.Prod.WeightedSeries
 
 /-!
 # Threefold Fubini Hilbert Tensor Unitary and Sweedler Leg Conjugation

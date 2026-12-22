@@ -95,6 +95,9 @@ Takeuchi (*SIAM J. Sci. Comput.* **33**(3), 2011, 1415–1438):
 - E. De Vito, S. Pereverzyev, and L. Rosasco, *Adaptive Kernel Methods Using the Balancing
   Principle*, *Foundations of Computational Mathematics* **10** (2010), 455–479,
   DOI `10.1007/s10208-010-9064-2`.
+* Germana Landi, Giovanni V. Spinelli, Fabiana Zama, Delia Chillura Martino, Pellegrino Conte,
+  et al., *An automatic L1-based regularization method for the analysis of FFC dispersion
+  profiles with quadrupolar peaks*, arXiv:2208.04413 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

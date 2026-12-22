@@ -41,6 +41,12 @@ cycles, and fast computable list-based checkers for simple cycles and Hamiltonia
   `SimpleGraph.cycleGraph_isContained_of_isCycleList`,
   `SimpleGraph.exists_isHamiltonian_of_isHamPathList`: fast recursive `Bool` list checkers and
   soundness bridges.
+
+## References
+
+* Yasong Liu, Huazhong Lü, *The vertex-pancyclicity of the simplified shuffle-cube and the
+  vertex-bipancyclicity of the balanced shuffle-cube*, arXiv:2409.14015 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

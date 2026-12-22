@@ -54,6 +54,8 @@ $\Omega \subseteq \mathbb{C}^n$.
   Section 2.2 and Theorem 4.8.
 * L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, 3rd ed., North-Holland,
   1990, Chapter IV.
+* Gian Maria Dall'Ara, Samuele Mongodi, John N. Treuer, *The Levi $q$-core and Property
+  ($P_q$)*, arXiv:2505.17693 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -704,26 +706,26 @@ private lemma totallyBounded_lp_of_uniform_translation_modulus {n : ℕ}
   -- For each `f ∈ S`, build bounded continuous function `bcf f hf : K₁ →ᵇ ℂ`
   let bcf (f : Lp ℂ 2 μ) (hf : f ∈ S) : K₁ →ᵇ ℂ :=
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun x : K₁ ↦ mollifyForm μ m (rep f hf) x.1,
+      ⟨fun x : K₁ ↦ mollifyForm μ m (rep f hf) x.val,
         (contDiff_mollifyForm ((hrep_mem f hf).locallyIntegrable one_le_two) m).continuous.comp
-          continuous_subtype_val⟩
+          continuous_subtypeVal⟩
   let A_set : Set (K₁ →ᵇ ℂ) := {F | ∃ (f : Lp ℂ 2 μ) (hf : f ∈ S), F = bcf f hf}
   -- Uniform bound on `A_set`
   have hA_bd : ∀ (F : K₁ →ᵇ ℂ) (x : K₁), F ∈ A_set →
       F x ∈ Metric.closedBall (0 : ℂ) (Cκ * Real.sqrt A) := by
     rintro F x ⟨f, hf, rfl⟩
     rw [Metric.mem_closedBall, dist_zero_right]
-    change ‖mollifyForm μ m (rep f hf) x.1‖ ≤ Cκ * Real.sqrt A
+    change ‖mollifyForm μ m (rep f hf) x.val‖ ≤ Cκ * Real.sqrt A
     rw [mollifyForm_eq_integral]
-    have h1 : ‖∫ y, rep f hf y * mollKer μ m x.1 y ∂μ‖ ≤
-        ∫ y, ‖κ (x.1 - y)‖ * ‖rep f hf y‖ ∂μ := by
+    have h1 : ‖∫ y, rep f hf y * mollKer μ m x.val y ∂μ‖ ≤
+        ∫ y, ‖κ (x.val - y)‖ * ‖rep f hf y‖ ∂μ := by
       refine (norm_integral_le_integral_norm _).trans_eq ?_
       refine integral_congr_ae (.of_forall fun y ↦ ?_)
       dsimp only
-      have hm : mollKer μ m x.1 y = (κ (x.1 - y) : ℂ) := rfl
+      have hm : mollKer μ m x.val y = (κ (x.val - y) : ℂ) := rfl
       rw [norm_mul, hm, Complex.norm_real, mul_comm]
     exact h1.trans
-      ((hcs_conv hκ_mem.norm.integrable_sq hκ_sm.continuous hκ_cpt (hrep_mem f hf) x.1).trans
+      ((hcs_conv hκ_mem.norm.integrable_sq hκ_sm.continuous hκ_cpt (hrep_mem f hf) x.val).trans
         (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (hrep_L2 f hf)) hCκ_nn))
   -- Uniform Lipschitz bound on `A_set` (hence `Equicontinuous`)
   have hA_lip : ∀ (F : K₁ →ᵇ ℂ) (_ : F ∈ A_set) (x₁ x₂ : K₁),
@@ -788,10 +790,10 @@ private lemma totallyBounded_lp_of_uniform_translation_modulus {n : ℕ}
               (norm_nonneg w)
     have hmvt := Convex.norm_image_sub_le_of_norm_fderiv_le (s := Set.univ)
       (fun x _ ↦ hdiff.differentiable (by simp) x) (fun x _ ↦ hfd_bd x) convex_univ
-      (Set.mem_univ x₂.1) (Set.mem_univ x₁.1)
-    change dist (mollifyForm μ m (rep f hf) x₁.1) (mollifyForm μ m (rep f hf) x₂.1) ≤ _
+      (Set.mem_univ x₂.val) (Set.mem_univ x₁.val)
+    change dist (mollifyForm μ m (rep f hf) x₁.val) (mollifyForm μ m (rep f hf) x₂.val) ≤ _
     simpa only [dist_eq_norm, Subtype.dist_eq] using hmvt
-  have hA_equi : Equicontinuous (fun (F : A_set) (x : K₁) ↦ F.1 x) := by
+  have hA_equi : Equicontinuous (fun (F : A_set) (x : K₁) ↦ F.val x) := by
     intro x
     rw [Metric.equicontinuousAt_iff]
     intro η hη

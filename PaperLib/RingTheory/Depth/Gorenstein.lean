@@ -37,6 +37,11 @@ concrete witnesses (`ZMod 4` and `TrivSqZeroExt ℚ (Fin 2 → ℚ)`).
 - `ZMod.isIwanagaGorenstein_four`, `ZMod.ringKrullDim_four`, `ZMod.depth_four`,
   `ZMod.moduleType_four`, `TrivSqZeroExt.moduleType_self_rat_fin_two`,
   `TrivSqZeroExt.not_isIwanagaGorenstein_rat_fin_two`.
+
+## References
+
+* C. Bakkari, S. Kabbaj, N. Mahdou, *Trivial extensions defined by Prufer conditions*,
+  arXiv:0808.0275 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -618,14 +623,15 @@ private noncomputable def localizedQuotientMaximalEquiv {A : Type u} [CommRing A
       maximalIdeal (Localization.AtPrime p) := by
     rw [← Localization.AtPrime.map_eq_maximalIdeal]; ext z
     simp only [Submodule.mem_map, Submodule.localized, Submodule.mem_localized',
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     refine ⟨by rintro ⟨_, ⟨a, ha, s, rfl⟩, rfl⟩
                rw [(IsLocalizedModule.mk_eq_mk' s a).symm, LocalizedModule.equivLocalization_mk,
                  Localization.mk_eq_mk', IsLocalization.mk'_eq_mul_mk'_one, mul_comm]
                exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ ha), fun hz ↦ ?_⟩
     obtain ⟨⟨a, s⟩, hz_eq⟩ :=
       (IsLocalization.mem_map_algebraMap_iff p.primeCompl (Localization.AtPrime p)).mp hz
-    refine ⟨LocalizedModule.mk (a : A) s, ⟨a, a.2, s, (IsLocalizedModule.mk_eq_mk' s _).symm⟩, ?_⟩
+    refine ⟨LocalizedModule.mk (a : A) s, ⟨a, a.property, s,
+        (IsLocalizedModule.mk_eq_mk' s _).symm⟩, ?_⟩
     rw [LocalizedModule.equivLocalization_mk, Localization.mk_eq_mk',
       IsLocalization.mk'_eq_iff_eq_mul]; exact hz_eq.symm
   exact (localizedQuotientEquiv p.primeCompl p).symm.trans (Submodule.Quotient.equiv _ _ eR hmap)
@@ -661,7 +667,7 @@ theorem injectiveDimension_localization_add_one_le
     have := ModuleCat.subsingleton_ext_localizedModule_of_subsingleton p.primeCompl hsub
     exact false_of_nontrivial_of_subsingleton
       (Ext (N.localizedModule p.primeCompl) (R₀.localizedModule p.primeCompl) s)
-  obtain ⟨y, hy_max, hy_notp⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨y, hy_max, hy_notp⟩ := exists_mem_notMem_of_lt hlt
   have hreg_y : IsSMulRegular (R ⧸ p) y := fun a b hab ↦ by
     obtain ⟨ra, rfl⟩ := Ideal.Quotient.mk_surjective a
     obtain ⟨rb, rfl⟩ := Ideal.Quotient.mk_surjective b; dsimp only at hab
@@ -705,15 +711,15 @@ theorem ringKrullDim_le_injectiveDimension_self :
       have htop1 : injectiveDimension (ModuleCat.of Ap Ap) + 1 = ⊤ := by rw [htop]; rfl
       exact hfinA (top_le_iff.mp (htop1 ▸ hdrop))
     let oiso := IsLocalization.orderIsoOfPrime p.asIdeal.primeCompl Ap
-    let idx_of (j : Fin (m + 1)) : Fin (c.length + 1) := ⟨j.1, by omega⟩
+    let idx_of (j : Fin (m + 1)) : Fin (c.length + 1) := ⟨j.val, by omega⟩
     let qA (j : Fin (m + 1)) :
         {q : Ideal A // q.IsPrime ∧ Disjoint (p.asIdeal.primeCompl : Set A) q} :=
       ⟨(c (idx_of j)).asIdeal, (c (idx_of j)).isPrime, Set.disjoint_left.mpr fun _ ha_compl ha_j ↦
-        ha_compl (c.monotone (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp j.2)) ha_j)⟩
+        ha_compl (c.monotone (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp j.isLt)) ha_j)⟩
     let cAp : LTSeries (PrimeSpectrum Ap) :=
-      { length := m, toFun j := ⟨(oiso.symm (qA j)).1, (oiso.symm (qA j)).2⟩,
+      { length := m, toFun j := ⟨(oiso.symm (qA j)).val, (oiso.symm (qA j)).property⟩,
         step j := oiso.symm.lt_iff_lt.mpr
-          (c.step ⟨j.1, by omega⟩ : qA (Fin.castSucc j) < qA j.succ) }
+          (c.step ⟨j.val, by omega⟩ : qA (Fin.castSucc j) < qA j.succ) }
     exact (ENat.WithBot.add_le_add_one_right_iff.mpr (ih hfinAp cAp rfl)).trans hdrop
 
 private lemma bassNumber_self_eq_one_of_injectiveDimension_eq_zero {A : Type u} [CommRing A]
@@ -971,13 +977,14 @@ theorem moduleType_self_rat_fin_two : IsLocalRing.moduleType
     · have hm0 : (inr (fun _ : Fin 2 ↦ (1 : ℚ)) : S) • z = 0 := hz ⟨inr fun _ ↦ 1,
         TrivSqZeroExt.mem_maximalIdeal_iff.mpr (by rw [fst_inr]; exact zero_mem _)⟩
       have hsnd := congrArg (fun u : S ↦ u.snd 0) hm0; simp [smul_eq_mul, snd_mul, hq] at hsnd
-    · have hm0 : m.1.fst = 0 := by
-        simpa [IsLocalRing.maximalIdeal_eq_bot] using TrivSqZeroExt.mem_maximalIdeal_iff.mp m.2
-      change m.1 * z = 0; refine TrivSqZeroExt.ext (by rw [fst_mul, hm0, zero_mul, fst_zero]) ?_
+    · have hm0 : m.val.fst = 0 := by
+        simpa [IsLocalRing.maximalIdeal_eq_bot] using TrivSqZeroExt.mem_maximalIdeal_iff.mp
+            m.property
+      change m.val * z = 0; refine TrivSqZeroExt.ext (by rw [fst_mul, hm0, zero_mul, fst_zero]) ?_
       rw [snd_mul, hm0, hz, zero_smul, zero_add, op_smul_eq_smul, zero_smul, snd_zero]
   let eSocQ : TauCeti.socle S S ≃+ (Fin 2 → ℚ) :=
-    { toFun v := v.1.snd, invFun w := ⟨inr w, (hmem_soc (inr w)).mpr rfl⟩,
-      left_inv v := Subtype.ext (TrivSqZeroExt.ext ((hmem_soc v.1).mp v.2).symm rfl),
+    { toFun v := v.val.snd, invFun w := ⟨inr w, (hmem_soc (inr w)).mpr rfl⟩,
+      left_inv v := Subtype.ext (TrivSqZeroExt.ext ((hmem_soc v.val).mp v.property).symm rfl),
       right_inv _ := rfl, map_add' _ _ := rfl }
   have hker_fst : RingHom.ker (fstHom ℚ ℚ (Fin 2 → ℚ)).toRingHom = maximalIdeal S := by
     ext z; rw [RingHom.mem_ker, TrivSqZeroExt.mem_maximalIdeal_iff,
@@ -986,8 +993,8 @@ theorem moduleType_self_rat_fin_two : IsLocalRing.moduleType
     (RingHom.quotientKerEquivOfSurjective fun q ↦ ⟨(inl q : S), rfl⟩)
   have hsmul : ∀ (c : ResidueField S) (v : TauCeti.socle S S),
       eSocQ (c • v) = eK c • eSocQ v := fun c v ↦ by
-    obtain ⟨s, rfl⟩ := residue_surjective c; change (s * v.1).snd = s.fst • v.1.snd
-    rw [snd_mul, (hmem_soc v.1).mp v.2, op_smul_eq_smul, zero_smul, add_zero]
+    obtain ⟨s, rfl⟩ := residue_surjective c; change (s * v.val).snd = s.fst • v.val.snd
+    rw [snd_mul, (hmem_soc v.val).mp v.property, op_smul_eq_smul, zero_smul, add_zero]
   have hfin :
       Module.finrank (ResidueField S) (TauCeti.socle S S) = Module.finrank ℚ (Fin 2 → ℚ) := by
     simpa [Module.finrank] using

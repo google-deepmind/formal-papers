@@ -1,9 +1,11 @@
 module
 
+public import Mathlib.Data.Int.Interval
 public import PaperLib.Combinatorics.SymmetricFunction.SeventhVariation.InternalQuotient
 public import PaperLib.Combinatorics.SymmetricFunction.SeventhVariation.PerfectClosure
 
 import TauCeti.Combinatorics.Young.BoxShuffle
+import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -37,6 +39,11 @@ establish the first and dual Jacobi–Trudi identities.
   `SeventhVariation.map_seventhSkewSchur`,
   `SeventhVariation.seventhSkewSchur_mvQPoly_zmodTwo_witness`: skew Schur elements, first and dual
   Jacobi–Trudi identities, vanishing criteria, functoriality, and concrete $\mathbb{F}_2$ witness.
+
+## References
+
+* Darij Grinberg, *The V/L recursion for Macdonald's 7th Variation Schur polynomials*,
+  arXiv:2605.26775 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -163,9 +170,9 @@ theorem seventhH_mul_mvQAlternant_staircase (F : Type*) [Field F] [Finite F] {n 
   · rw [seventhH_def, ite_eq_left hr0, seventhSchur_eq_aeval_basis F (universalVarBasis F n),
       show aeval (fun i : Fin n ↦ (universalVarBasis F n i : MvPolynomial (Fin n) F)) =
         AlgHom.id F _ from algHom_ext fun j ↦ by simp, AlgHom.id_apply,
-      mvSeventhSchur_mul_staircase F n ((YoungDiagram.colLen_zero_rectangle_le 1 r.toNat).trans hn)]
+      mvSeventhSchur_mul_staircase F n ((YoungDiagram.le_rect_iff.mp le_rfl).1.trans hn)]
     congr 1; ext j
-    simp only [YoungDiagram.rowLen_rectangle, staircase_def, extendedSingleRowExp]
+    simp only [YoungDiagram.rowLen_rect, staircase_def, extendedSingleRowExp]
     split_ifs <;> omega
   · rw [seventhH_neg F _ hrneg, zero_mul]
     let j₀ : Fin n := ⟨0, by omega⟩; let j₁ : Fin n := ⟨(-r).toNat, by omega⟩
@@ -468,8 +475,8 @@ private lemma det_seventhSkewSchur_succ {lam mu : YoungDiagram} {m : ℕ}
     (hlam : lam.colLen 0 ≤ m) (hmu : mu.colLen 0 ≤ m) :
     (skewJTMatrix F A hφ V (m + 1) lam mu).det = (skewJTMatrix F A hφ V m lam mu).det := by
   let N := skewJTMatrix F A hφ V (m + 1) lam mu
-  have hlam_m := YoungDiagram.rowLen_eq_zero_of_colLen_le hlam
-  have hmu_m := YoungDiagram.rowLen_eq_zero_of_colLen_le hmu
+  have hlam_m := YoungDiagram.rowLen_eq_zero_iff.mpr hlam
+  have hmu_m := YoungDiagram.rowLen_eq_zero_iff.mpr hmu
   rw [Matrix.det_succ_row N (Fin.last m), sum_eq_single (Fin.last m)]
   · rw [show (-1 : A) ^ ((Fin.last m : ℕ) + (Fin.last m : ℕ)) = 1 by
         rw [Fin.val_last, ← two_mul, pow_mul]; simp,
@@ -773,11 +780,11 @@ theorem seventhSkewSchur_eq_zero_unless_colLen_sub_mem {lam mu : YoungDiagram}
   have hpig : ∀ τ : Equiv.Perm (Fin p), ∃ u : Fin p, (u : ℕ) ≤ j₀ ∧ j₀ ≤ (τ u : ℕ) := fun τ ↦ by
     by_contra hall; push Not at hall
     let g : Fin (j₀ + 1) → Fin j₀ := fun u ↦
-      ⟨(τ ⟨u.1, Nat.lt_of_lt_of_le u.2 hj₀_lt⟩).1, hall _ (Nat.le_of_lt_succ u.2)⟩
+      ⟨(τ ⟨u.val, Nat.lt_of_lt_of_le u.isLt hj₀_lt⟩).val, hall _ (Nat.le_of_lt_succ u.isLt)⟩
     have hg_inj : Function.Injective g := fun u₁ u₂ h12 ↦ by
-      have hv : (g u₁).1 = (g u₂).1 := congrArg Fin.val h12; dsimp [g] at hv
-      have hτ : (⟨u₁.1, Nat.lt_of_lt_of_le u₁.2 hj₀_lt⟩ : Fin p) =
-          ⟨u₂.1, Nat.lt_of_lt_of_le u₂.2 hj₀_lt⟩ := τ.injective (Fin.ext hv)
+      have hv : (g u₁).val = (g u₂).val := congrArg Fin.val h12; dsimp [g] at hv
+      have hτ : (⟨u₁.val, Nat.lt_of_lt_of_le u₁.isLt hj₀_lt⟩ : Fin p) =
+          ⟨u₂.val, Nat.lt_of_lt_of_le u₂.isLt hj₀_lt⟩ := τ.injective (Fin.ext hv)
       exact Fin.ext (congrArg (Fin.val : Fin p → ℕ) hτ)
     have hcard := Fintype.card_le_of_injective g hg_inj; simp only [Fintype.card_fin] at hcard
     omega
@@ -862,9 +869,9 @@ theorem seventhSkewSchur_mvQPoly_zmodTwo_witness :
       (mvPolynomialToMvQPoly 2 (ZMod 2)).toLinearMap
     Module.finrank (ZMod 2) V = 2 ∧
       seventhSkewSchur (ZMod 2) (MvQPoly 2 (ZMod 2)) hφ V
-        (YoungDiagram.rectangle 2 1) (YoungDiagram.rectangle 1 1) ≠ 0 ∧
-      seventhSkewSchur (ZMod 2) (MvQPoly 2 (ZMod 2)) hφ V (YoungDiagram.rectangle 2 1) ⊥ =
-        seventhSchur (ZMod 2) V (YoungDiagram.rectangle 2 1) := by
+        (YoungDiagram.rect 2 1) (YoungDiagram.rect 1 1) ≠ 0 ∧
+      seventhSkewSchur (ZMod 2) (MvQPoly 2 (ZMod 2)) hφ V (YoungDiagram.rect 2 1) ⊥ =
+        seventhSchur (ZMod 2) V (YoungDiagram.rect 2 1) := by
   let hφ := bijective_frobeniusAlgHom_mvQPoly 2 (ZMod 2)
   let W := universalVarSubspace (ZMod 2) 2; let ι := mvPolynomialToMvQPoly 2 (ZMod 2)
   have hι_inj : Function.Injective ι := mvPolynomialToMvQPoly_injective 2 (ZMod 2)
@@ -896,14 +903,14 @@ theorem seventhSkewSchur_mvQPoly_zmodTwo_witness :
     rw [← map_seventhE (ZMod 2) ι W hι_inj.injOn 1]
     exact fun h0 ↦ hE1W_ne (hι_inj (h0.trans (map_zero ι).symm))
   have hskew_ne : seventhSkewSchur (ZMod 2) (MvQPoly 2 (ZMod 2)) hφ V
-      (YoungDiagram.rectangle 2 1) (YoungDiagram.rectangle 1 1) ≠ 0 := by
-    have h1 : (YoungDiagram.rectangle 2 1).rowLen 0 ≤ 1 := by
-      simp [YoungDiagram.rowLen_rectangle]
-    have h2 : (YoungDiagram.rectangle 1 1).rowLen 0 ≤ 1 := by
-      simp [YoungDiagram.rowLen_rectangle]
+      (YoungDiagram.rect 2 1) (YoungDiagram.rect 1 1) ≠ 0 := by
+    have h1 : (YoungDiagram.rect 2 1).rowLen 0 ≤ 1 := by
+      simp [YoungDiagram.rowLen_rect]
+    have h2 : (YoungDiagram.rect 1 1).rowLen 0 ≤ 1 := by
+      simp [YoungDiagram.rowLen_rect]
     rw [seventhSkewSchur_eq_det_seventhE (ZMod 2) (MvQPoly 2 (ZMod 2)) hφ V h1 h2,
       Matrix.det_fin_one]
-    simp only [Matrix.of_apply, Fin.val_zero, YoungDiagram.colLen_rectangle_eq_ite,
+    simp only [Matrix.of_apply, Fin.val_zero, YoungDiagram.colLen_rect,
       Nat.zero_lt_one, ↓reduceIte, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat]
     rw [show (2 : ℤ) - 1 - 0 + 0 = 1 by norm_num]
     exact fun h0 ↦ hE1V_ne ((frobeniusAlgEquiv _ _ hφ ^ _).injective (h0.trans (map_zero _).symm))

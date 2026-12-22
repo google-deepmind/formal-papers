@@ -548,43 +548,45 @@ theorem exists_bmNormalRetraction {A : κ → Matrix ι ι ℝ} {b : κ → ℝ}
   have hcontr : ContractingWith (1 / 2) fRestr := by
     refine ⟨by norm_num, lipschitzWith_iff_dist_le_mul.mpr fun w₁ w₂ ↦ ?_⟩
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-    change ‖T w₁.1 - T w₂.1‖ ≤ ((1 / 2 : NNReal) : ℝ) * ‖w₁.1 - w₂.1‖
-    have hw₁ : ‖w₁.1‖ ≤ r_Y := (mem_closedBall_zero_iff.mp w₁.2).trans hrη_le_r
-    have hw₂ : ‖w₂.1‖ ≤ r_Y := (mem_closedBall_zero_iff.mp w₂.2).trans hrη_le_r
-    have hdiff_T : T w₁.1 - T w₂.1 = -(1 / 2 : ℝ) • (G⁻¹ *ᵥ
-        (sdpLinearMap A ((η + bmNormalMap A Y w₁.1) * (η + bmNormalMap A Y w₁.1)ᵀ) -
-          sdpLinearMap A ((η + bmNormalMap A Y w₂.1) * (η + bmNormalMap A Y w₂.1)ᵀ))) := by
+    change ‖T w₁.val - T w₂.val‖ ≤ ((1 / 2 : NNReal) : ℝ) * ‖w₁.val - w₂.val‖
+    have hw₁ : ‖w₁.val‖ ≤ r_Y := (mem_closedBall_zero_iff.mp w₁.property).trans hrη_le_r
+    have hw₂ : ‖w₂.val‖ ≤ r_Y := (mem_closedBall_zero_iff.mp w₂.property).trans hrη_le_r
+    have hdiff_T : T w₁.val - T w₂.val = -(1 / 2 : ℝ) • (G⁻¹ *ᵥ
+        (sdpLinearMap A ((η + bmNormalMap A Y w₁.val) * (η + bmNormalMap A Y w₁.val)ᵀ) -
+          sdpLinearMap A ((η + bmNormalMap A Y w₂.val) * (η + bmNormalMap A Y w₂.val)ᵀ))) := by
       change -(1 / 2 : ℝ) • (G⁻¹ *ᵥ _) - -(1 / 2 : ℝ) • (G⁻¹ *ᵥ _) = _
       rw [← smul_sub, ← mulVec_sub]
     rw [hdiff_T, norm_smul, Real.norm_eq_abs, abs_neg,
       abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
     have hq := sdpLinearMap_quad_norm_sub_le hA
-      (η + bmNormalMap A Y w₁.1) (η + bmNormalMap A Y w₂.1)
-    rw [show (η + bmNormalMap A Y w₁.1) - (η + bmNormalMap A Y w₂.1) =
-      bmNormalMap A Y (w₁.1 - w₂.1) by rw [map_sub]; abel] at hq
-    have hsum_δ : ‖η + bmNormalMap A Y w₁.1‖ + ‖η + bmNormalMap A Y w₂.1‖ ≤ 4 * M_N * r_Y := by
-      have h1 := (norm_add_le η (bmNormalMap A Y w₁.1)).trans
-        (add_le_add le_rfl ((hLN_le w₁.1).trans (mul_le_mul_of_nonneg_left hw₁ hMN_pos.le)))
-      have h2 := (norm_add_le η (bmNormalMap A Y w₂.1)).trans
-        (add_le_add le_rfl ((hLN_le w₂.1).trans (mul_le_mul_of_nonneg_left hw₂ hMN_pos.le)))
+      (η + bmNormalMap A Y w₁.val) (η + bmNormalMap A Y w₂.val)
+    rw [show (η + bmNormalMap A Y w₁.val) - (η + bmNormalMap A Y w₂.val) =
+      bmNormalMap A Y (w₁.val - w₂.val) by rw [map_sub]; abel] at hq
+    have hsum_δ :
+        ‖η + bmNormalMap A Y w₁.val‖ + ‖η + bmNormalMap A Y w₂.val‖ ≤ 4 * M_N * r_Y := by
+      have h1 := (norm_add_le η (bmNormalMap A Y w₁.val)).trans
+        (add_le_add le_rfl ((hLN_le w₁.val).trans (mul_le_mul_of_nonneg_left hw₁ hMN_pos.le)))
+      have h2 := (norm_add_le η (bmNormalMap A Y w₂.val)).trans
+        (add_le_add le_rfl ((hLN_le w₂.val).trans (mul_le_mul_of_nonneg_left hw₂ hMN_pos.le)))
       linarith
-    have hstep2 : ‖sdpLinearMap A ((η + bmNormalMap A Y w₁.1) * (η + bmNormalMap A Y w₁.1)ᵀ) -
-        sdpLinearMap A ((η + bmNormalMap A Y w₂.1) * (η + bmNormalMap A Y w₂.1)ᵀ)‖ ≤
-        M_A * (4 * M_N * r_Y) * (M_N * ‖w₁.1 - w₂.1‖) :=
+    have hstep2 :
+        ‖sdpLinearMap A ((η + bmNormalMap A Y w₁.val) * (η + bmNormalMap A Y w₁.val)ᵀ) -
+          sdpLinearMap A ((η + bmNormalMap A Y w₂.val) * (η + bmNormalMap A Y w₂.val)ᵀ)‖ ≤
+        M_A * (4 * M_N * r_Y) * (M_N * ‖w₁.val - w₂.val‖) :=
       hq.trans (mul_le_mul (mul_le_mul_of_nonneg_left hsum_δ hMA_pos.le) (hLN_le _)
         (norm_nonneg _) (by positivity))
     have hm := (hLG_le _).trans (mul_le_mul_of_nonneg_left hstep2 hMG_pos.le)
-    have hsimp : (1 / 2) * (M_G * (M_A * (4 * M_N * r_Y) * (M_N * ‖w₁.1 - w₂.1‖))) =
-        2 * (M_G * M_A * M_N ^ 2 * r_Y) * ‖w₁.1 - w₂.1‖ := by ring
+    have hsimp : (1 / 2) * (M_G * (M_A * (4 * M_N * r_Y) * (M_N * ‖w₁.val - w₂.val‖))) =
+        2 * (M_G * M_A * M_N ^ 2 * r_Y) * ‖w₁.val - w₂.val‖ := by ring
     have hm2 := mul_le_mul_of_nonneg_left hm (by norm_num : (0 : ℝ) ≤ 1 / 2)
     rw [hsimp, hMNr_small] at hm2
     rw [show ((1 / 2 : NNReal) : ℝ) = 1 / 2 by norm_num]
-    linarith [norm_nonneg (w₁.1 - w₂.1)]
+    linarith [norm_nonneg (w₁.val - w₂.val)]
   have : Nonempty (closedBall (0 : κ → ℝ) r_η) := ⟨⟨0, mem_closedBall_self hrη_nn⟩⟩
   have : CompleteSpace (closedBall (0 : κ → ℝ) r_η) := isClosed_closedBall.completeSpace_coe
-  let w : κ → ℝ := (ContractingWith.fixedPoint fRestr hcontr).1
+  let w : κ → ℝ := (ContractingWith.fixedPoint fRestr hcontr).val
   have hw_ball : ‖w‖ ≤ r_η :=
-    mem_closedBall_zero_iff.mp (ContractingWith.fixedPoint fRestr hcontr).2
+    mem_closedBall_zero_iff.mp (ContractingWith.fixedPoint fRestr hcontr).property
   have hw_fix : T w = w := congr_arg Subtype.val hcontr.fixedPoint_isFixedPt
   refine ⟨w, ?_, hw_ball.trans hrη_le_r, hw_ball.trans (min_le_right _ _)⟩
   rw [mem_bmManifold_iff]

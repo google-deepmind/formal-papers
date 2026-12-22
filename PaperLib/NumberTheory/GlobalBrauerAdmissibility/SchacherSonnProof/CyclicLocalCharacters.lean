@@ -18,7 +18,9 @@ import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Compositum
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Coset
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Subfield
 import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -489,10 +491,13 @@ theorem exists_chebotarev_prime_seq_of_unramified
     have hx_subE : x ∈ subE := sup_le hK_sub hZ_sub hx_sup
     exact (IntermediateField.mem_lift (⟨x, hx⟩ : E)).mp hx_subE
   have _ : IsCyclotomicExtension {M} K E := by
-    have hcyc_adj : IsCyclotomicExtension {M} K (IntermediateField.adjoin K {ζE}) :=
-      hζE.isCyclotomicExtension_adjoin_singleton
-    exact IsCyclotomicExtension.equiv {M} K _
-      ((IntermediateField.equivOfEq hadj_E).trans IntermediateField.topEquiv)
+    rw [IsCyclotomicExtension.iff_singleton]
+    refine ⟨⟨ζE, hζE⟩, fun x ↦ ?_⟩
+    have hx : x ∈ _root_.Algebra.adjoin K ({ζE} : Set E) := by
+      rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic
+        (hζE.isIntegral (NeZero.pos M)).tower_top.isAlgebraic, hadj_E]
+      trivial
+    exact _root_.Algebra.adjoin_mono (Set.singleton_subset_iff.mpr hζE.pow_eq_one) hx
   have hcop : (NumberField.discr K).natAbs.Coprime M := by
     refine Nat.coprime_of_dvd fun p hp hp_discr hp_M ↦ ?_
     have hunr_p : _root_.Algebra.IsUnramifiedIn (𝓞 K) (Ideal.span {(p : ℤ)}) :=
@@ -767,25 +772,26 @@ theorem local_tame_character_stabilizer_frobenius_pow
     let f : w.adicCompletion K ≃+* w.adicCompletion K :=
       adicCompletionCongr w w τ.toRingEquiv (valuation_apply_eq_of_asIdeal_eq_smul τ hstab)
     let u' : (w.adicCompletionIntegers K)ˣ :=
-      ⟨⟨f (u : w.adicCompletionIntegers K).1, by
-          rw [mem_adicCompletionIntegers, valued_adicCompletionCongr]
-          exact (mem_adicCompletionIntegers (𝓞 K) K w).mp (u : w.adicCompletionIntegers K).2⟩,
-       ⟨f ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).1, by
+      ⟨⟨f (u : w.adicCompletionIntegers K).val, by
           rw [mem_adicCompletionIntegers, valued_adicCompletionCongr]
           exact (mem_adicCompletionIntegers (𝓞 K) K w).mp
-            ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).2⟩,
+              (u : w.adicCompletionIntegers K).property⟩,
+       ⟨f ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).val, by
+          rw [mem_adicCompletionIntegers, valued_adicCompletionCongr]
+          exact (mem_adicCompletionIntegers (𝓞 K) K w).mp
+            ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).property⟩,
        Subtype.ext (by
-          change f (u : w.adicCompletionIntegers K).1 *
-            f ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).1 = 1
-          rw [← map_mul, show (u : w.adicCompletionIntegers K).1 *
-            ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).1 = 1 from
+          change f (u : w.adicCompletionIntegers K).val *
+            f ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).val = 1
+          rw [← map_mul, show (u : w.adicCompletionIntegers K).val *
+            ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).val = 1 from
             congrArg Subtype.val u.mul_inv, map_one]),
        Subtype.ext (by
-          change f ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).1 *
-            f (u : w.adicCompletionIntegers K).1 = 1
+          change f ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).val *
+            f (u : w.adicCompletionIntegers K).val = 1
           rw [← map_mul, show
-            ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).1 *
-            (u : w.adicCompletionIntegers K).1 = 1 from
+            ((u⁻¹ : (w.adicCompletionIntegers K)ˣ) : w.adicCompletionIntegers K).val *
+            (u : w.adicCompletionIntegers K).val = 1 from
             congrArg Subtype.val u.inv_mul, map_one])⟩
     χ (adicCompletionIntegersUnitsToResidueUnits w u') =
       (χ (adicCompletionIntegersUnitsToResidueUnits w u)) ^ q := by
@@ -810,7 +816,7 @@ theorem local_tame_character_stabilizer_frobenius_pow
     rw [w.residueFieldEquivAdicCompletion_apply_mk a, ← sub_eq_zero, ← map_sub,
       IsLocalRing.residue_eq_zero_iff]
     exact ha_mem
-  have ha'_val : Valued.v ((u' : w.adicCompletionIntegers K).1 -
+  have ha'_val : Valued.v ((u' : w.adicCompletionIntegers K).val -
       algebraMap (𝓞 K) (w.adicCompletion K) (τ • a)) ≤ WithZero.exp (-(1 : ℤ)) := by
     have hfa : f (algebraMap (𝓞 K) (w.adicCompletion K) a) =
         algebraMap (𝓞 K) (w.adicCompletion K) (τ • a) := by
@@ -818,7 +824,7 @@ theorem local_tame_character_stabilizer_frobenius_pow
         IsScalarTower.algebraMap_apply (𝓞 K) K (w.adicCompletion K) (τ • a),
         adicCompletionCongr_algebraMap, AlgEquiv.coe_toRingEquiv,
         NumberField.algebraMap_smul_eq_apply]
-    change Valued.v (f (u : w.adicCompletionIntegers K).1 -
+    change Valued.v (f (u : w.adicCompletionIntegers K).val -
       algebraMap (𝓞 K) (w.adicCompletion K) (τ • a)) ≤ WithZero.exp (-(1 : ℤ))
     rw [← hfa, ← map_sub, valued_adicCompletionCongr]
     exact ha

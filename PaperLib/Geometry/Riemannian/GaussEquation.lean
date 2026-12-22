@@ -4,7 +4,10 @@ public import PaperLib.Geometry.Riemannian.IsometricEmbeddingWitnesses
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic
 
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
-import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Geometry.Manifold.Morse.Hessian
+import TauCeti.Geometry.Manifold.Riemannian.CriticalHessian
+import TauCeti.Geometry.Manifold.Riemannian.Hessian.SecondDerivativeTest
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Immersion
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
@@ -30,6 +33,12 @@ compact hyperbolic hypersurfaces, round spheres, and the flat `2`-torus in `ℝ�
   `TauCeti.not_exists_isIsometricImmersion_three_of_isHyperbolic_compactSpace`,
   `TauCeti.exists_one_le_norm_of_isIsometricImmersion_three_sphere`,
   `TauCeti.not_exists_isIsometricImmersion_three_flatTorusTwo_euclideanSpace_three`.
+
+## References
+
+* Muhittin Evren Aydin, Rafael Lopez, Gabriel-Eduard Vilcu, *Classification of separable
+  hypersurfaces with constant sectional curvature*, arXiv:2309.06025 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +184,8 @@ theorem secondFundamentalForm_eq_sub_leviCivita [FiniteDimensional ℝ E] [IsMan
     rw [real_inner_comm, inner_sub_left]
     have hlc := (isLeviCivitaConnection_leviCivitaConnection I
       (M := M)).inner_apply_eq_inner_mvfderiv (hf.contMDiff x)
-      (fun y a b ↦ by rw [← inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv])
+      (Filter.Eventually.of_forall fun y a b ↦ by
+        rw [← inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv])
       (FiberBundle.mdifferentiableAt_extend I E u) hV w
     rw [FiberBundle.extend_apply_self] at hlc
     have hiso : inner ℝ (mvfderiv I f x (leviCivitaConnection I M V x u)) (mvfderiv I f x w) =
@@ -203,9 +213,10 @@ theorem inner_curvatureTensor_eq_secondFundamentalForm [FiniteDimensional ℝ E]
   let lc := leviCivitaConnection I M
   have hf2 := hf.of_le (r' := 2) (by norm_num)
   have hlc := isLeviCivitaConnection_leviCivitaConnection I (M := M)
-  have hg : ∀ y (a b : TangentSpace I y),
-      inner ℝ a b = inner ℝ (mvfderiv I f y a) (mvfderiv I f y b) := fun y a b ↦ by
-    rw [← inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv]
+  have hg : ∀ᶠ y in 𝓝 x, ∀ a b : TangentSpace I y,
+      inner ℝ a b = inner ℝ (mvfderiv I f y a) (mvfderiv I f y b) :=
+    Filter.Eventually.of_forall fun y a b ↦ by
+      rw [← inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv]
   obtain ⟨X, hX, hXx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, hYx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
   obtain ⟨W, hW, hWx⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ w
@@ -319,7 +330,8 @@ theorem forall_sectionalCurvature_pos_of_isMaxOn_norm_of_isIsometricImmersion_th
     rw [hfz, mfderiv_const, zero_apply, norm_zero] at hnorm
     exact hv' (norm_eq_zero.mp hnorm.symm)
   have hR_pos : 0 < ‖f p‖ := norm_pos_iff.mpr hfp_ne
-  have hcrit : mvfderiv I φ p = 0 := mem_criticalPoints.1 (hloc.mem_criticalPoints (I := I))
+  have hp_int : I.IsInteriorPoint p := BoundarylessManifold.isInteriorPoint
+  have hcrit : mvfderiv I φ p = 0 := mem_criticalPoints.1 (hloc.mem_criticalPoints hp_int)
   let K := LinearMap.range (mvfderiv I f p).toLinearMap
   have hfp_orth : f p ∈ Kᗮ := Submodule.mem_orthogonal _ _ |>.mpr fun _ ⟨v, hv⟩ ↦ by
     rw [← hv]
@@ -334,7 +346,8 @@ theorem forall_sectionalCurvature_pos_of_isMaxOn_norm_of_isIsometricImmersion_th
     have hK_dim : Module.finrank ℝ K = Module.finrank ℝ E := LinearMap.finrank_range_of_inj
       fun a b hab ↦ by
         have hab' : mvfderiv I f p a = mvfderiv I f p b := hab
-        rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply] at hab'
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply] at hab'
         exact hf.mfderiv_injective p ((NormedSpace.fromTangentSpace (f p)).injective hab')
     have := Submodule.finrank_add_finrank_orthogonal K
     omega
@@ -352,9 +365,9 @@ theorem forall_sectionalCurvature_pos_of_isMaxOn_norm_of_isIsometricImmersion_th
   have hf2p : ContMDiffAt I 𝓘(ℝ, F) 2 f p := (hf.contMDiff.of_le (by norm_num)) p
   have h_quad : ∀ u : TangentSpace I p, (1 / ‖f p‖) * ‖u‖ ^ 2 ≤ h u u := fun u ↦ by
     let U : Π y : M, TangentSpace I y := FiberBundle.extend E u
-    have hhess := Manifold.hessian_self_nonpos_of_isLocalMax (hφ_cmd p) hloc u
-    rw [Manifold.hessian_eq_criticalHessian (hφ_cmd p) hcrit,
-      ← mvfderiv_mvfderiv_extend_eq_criticalHessian (hφ_cmd p),
+    have hhess := Manifold.hessian_self_nonpos_of_isLocalMax (hφ_cmd p) hp_int hloc u
+    rw [Manifold.hessian_eq_criticalHessian (hφ_cmd p) hp_int hcrit,
+      ← mvfderiv_mvfderiv_extend_eq_criticalHessian (hφ_cmd p) hp_int,
       show (fun y ↦ mvfderiv I φ y (U y)) = fun y ↦ inner ℝ (f y) (mvfderiv I f y (U y)) from
         funext fun y ↦ hφ_mvf y (U y),
       mvfderiv_inner_apply (hf.mdifferentiableAt (by norm_num) p) (mdifferentiableAt_mvfderiv_apply
@@ -362,7 +375,8 @@ theorem forall_sectionalCurvature_pos_of_isMaxOn_norm_of_isIsometricImmersion_th
         (FiberBundle.mdifferentiableAt_extend I E u)) u] at hhess
     have hfirst : inner ℝ (mvfderiv I f p u) (mvfderiv I f p (U p)) = ‖u‖ ^ 2 := by
       have hUp : U p = u := FiberBundle.extend_apply_self E u
-      rw [hUp, ← inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv, real_inner_self_eq_norm_sq]
+      rw [hUp, ← Manifold.inner_mfderiv_eq_inner_mvfderiv, hf.inner_mfderiv,
+        real_inner_self_eq_norm_sq]
     have hsecond : inner ℝ (f p) (mvfderiv I (fun y ↦ mvfderiv I f y (U y)) p u) =
         -(‖f p‖ * h u u) := by
       have h1 : inner ℝ (f p) (mvfderiv I (fun y ↦ mvfderiv I f y (U y)) p u) =

@@ -4,10 +4,12 @@ public import PaperLib.Algebra.BrauerGroup.Morita
 public import PaperLib.RingTheory.DerivedMorita.AdditiveEnvelope
 public import PaperLib.RingTheory.DerivedMorita.HomotopySplitting
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
-public import TauCeti.Algebra.Homology.ModuleCat.Perfect
+public import TauCeti.Algebra.Homology.ModuleCat.Perfect.BaseChange
+public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.CategoryTheory.Linear.Conj
 
-import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle
+import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Lift
+import TauCeti.Algebra.Homology.DerivedCategory.SingleTriangle.Splitting
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
 import TauCeti.CategoryTheory.Preadditive.EilenbergSwindle
 
@@ -44,6 +46,11 @@ a classical tilting generator in both categories with `Perf(A) = thick_{D(Mod-A)
   `TauCeti.isPerfect_single_zmod_two_int_and_not_projective`,
   `TauCeti.projective_finsupp_rat`, `TauCeti.not_isPerfect_single_finsupp_rat`: separating
   witnesses over `ℤ` and `ℚ`.
+
+## References
+
+* Yanbo Li, Zeren Zheng, *Derivations and Hochschild cohomology of zigzag algebras*,
+  arXiv:2303.00349 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -540,16 +547,16 @@ private lemma truncLE_cone_step {L : CochainComplex (ModuleCat.{v} A) ℤ} {a m 
         (by omega)).eq_of_tgt _ _) ?_
     have hd_snd : C.d m (m + 1) ≫
         (CochainComplex.mappingCone.snd u).v (m + 1) (m + 1) (add_zero (m + 1)) =
-        (CochainComplex.mappingCone.fst u).1.v m (m + 1) rfl ≫ u.f (m + 1) +
+        (CochainComplex.mappingCone.fst u).val.v m (m + 1) rfl ≫ u.f (m + 1) +
           (CochainComplex.mappingCone.snd u).v m m (add_zero _) ≫ L.d m (m + 1) :=
       HomologicalComplex.homotopyCofiber.d_sndX u m (m + 1) (by simp)
     simp only [s_sec, assoc, hd_snd, Preadditive.add_comp, Preadditive.comp_add, id_comp]
     have h1 : (CochainComplex.mappingCone.inl u).v (m + 1) m (by omega) ≫
-        (CochainComplex.mappingCone.fst u).1.v m (m + 1) rfl = 𝟙 _ := by simp
+        (CochainComplex.mappingCone.fst u).val.v m (m + 1) rfl = 𝟙 _ := by simp
     have h2 : (CochainComplex.mappingCone.inl u).v (m + 1) m (by omega) ≫
         (CochainComplex.mappingCone.snd u).v m m (add_zero _) = 0 := by simp
     have h3 : (CochainComplex.mappingCone.inr u).f m ≫
-        (CochainComplex.mappingCone.fst u).1.v m (m + 1) rfl = 0 := by simp
+        (CochainComplex.mappingCone.fst u).val.v m (m + 1) rfl = 0 := by simp
     have h4 : (CochainComplex.mappingCone.inr u).f m ≫
         (CochainComplex.mappingCone.snd u).v m m (add_zero _) = 𝟙 _ := by simp
     simp only [reassoc_of% h1, reassoc_of% h2, reassoc_of% h3, reassoc_of% h4,
@@ -875,9 +882,10 @@ noncomputable def perfectRegularEndOpAlgEquiv (R : Type*) [CommSemiring R] [Alge
   let ιPerf := ObjectProperty.ι (DerivedDeRham.IsPerfect A)
   (ModuleCat.regularEndOpAlgEquiv R A).trans (AlgEquiv.op
     ((AlgEquiv.ofBijective (D₀.mapEndAlgHom R (ModuleCat.of A A))
-        (D₀.mapEndAlgHom_bijective R _ ⟨D₀.map_injective, D₀.map_surjective⟩)).trans
+        ((D₀.mapEndAlgHom_bijective_iff R _).mpr ⟨D₀.map_injective, D₀.map_surjective⟩)).trans
       (AlgEquiv.ofBijective (ιPerf.mapEndAlgHom R (perfectRegularGenerator A))
-        (ιPerf.mapEndAlgHom_bijective R _ ⟨ιPerf.map_injective, ιPerf.map_surjective⟩)).symm))
+        ((ιPerf.mapEndAlgHom_bijective_iff R _).mpr
+          ⟨ιPerf.map_injective, ιPerf.map_surjective⟩)).symm))
 
 theorem perfectRegularEndOpAlgEquiv_def (R : Type*) [CommSemiring R] [Algebra R A] :
     perfectRegularEndOpAlgEquiv A R =
@@ -885,9 +893,10 @@ theorem perfectRegularEndOpAlgEquiv_def (R : Type*) [CommSemiring R] [Algebra R 
       let ιPerf := ObjectProperty.ι (DerivedDeRham.IsPerfect A)
       (ModuleCat.regularEndOpAlgEquiv R A).trans (AlgEquiv.op
         ((AlgEquiv.ofBijective (D₀.mapEndAlgHom R (ModuleCat.of A A))
-            (D₀.mapEndAlgHom_bijective R _ ⟨D₀.map_injective, D₀.map_surjective⟩)).trans
+            ((D₀.mapEndAlgHom_bijective_iff R _).mpr
+              ⟨D₀.map_injective, D₀.map_surjective⟩)).trans
           (AlgEquiv.ofBijective (ιPerf.mapEndAlgHom R (perfectRegularGenerator A))
-            (ιPerf.mapEndAlgHom_bijective R _
+            ((ιPerf.mapEndAlgHom_bijective_iff R _).mpr
               ⟨ιPerf.map_injective, ιPerf.map_surjective⟩)).symm)) := rfl
 
 @[simp, grind =] theorem perfectRegularEndOpAlgEquiv_apply
@@ -899,10 +908,10 @@ theorem perfectRegularEndOpAlgEquiv_def (R : Type*) [CommSemiring R] [Algebra R 
   let ιPerf := ObjectProperty.ι (DerivedDeRham.IsPerfect A)
   let eD : End (ModuleCat.of A A) ≃ₐ[R] End (D₀.obj (ModuleCat.of A A)) :=
     AlgEquiv.ofBijective (D₀.mapEndAlgHom R (ModuleCat.of A A))
-      (D₀.mapEndAlgHom_bijective R _ ⟨D₀.map_injective, D₀.map_surjective⟩)
+      ((D₀.mapEndAlgHom_bijective_iff R _).mpr ⟨D₀.map_injective, D₀.map_surjective⟩)
   let ePerf : End (perfectRegularGenerator A) ≃ₐ[R] End (D₀.obj (ModuleCat.of A A)) :=
     AlgEquiv.ofBijective (ιPerf.mapEndAlgHom R (perfectRegularGenerator A))
-      (ιPerf.mapEndAlgHom_bijective R _ ⟨ιPerf.map_injective, ιPerf.map_surjective⟩)
+      ((ιPerf.mapEndAlgHom_bijective_iff R _).mpr ⟨ιPerf.map_injective, ιPerf.map_surjective⟩)
   let φ := D₀.map (ModuleCat.ofHom (LinearMap.mulRight A a))
   have heD : eD ((ModuleCat.regularEndOpAlgEquiv R A a).unop) = .of φ := End.ext (by
     change (D₀.mapEndAlgHom R _ ((ModuleCat.regularEndOpAlgEquiv R A a).unop)).asHom = φ
@@ -935,7 +944,7 @@ noncomputable def boundedProjectiveRegularEndOpAlgEquiv (R : Type*) [CommSemirin
     A ≃ₐ[R] (End (boundedProjectiveRegularGenerator A))ᵐᵒᵖ :=
   let := HasDerivedCategory.standard (ModuleCat.{u} A); let F := boundedProjectiveToPerfect A
   let eF := AlgEquiv.ofBijective (F.mapEndAlgHom R (boundedProjectiveRegularGenerator A))
-    (F.mapEndAlgHom_bijective R _ ⟨F.map_injective, F.map_surjective⟩)
+    ((F.mapEndAlgHom_bijective_iff R _).mpr ⟨F.map_injective, F.map_surjective⟩)
   (perfectRegularEndOpAlgEquiv A R).trans
     (AlgEquiv.op (eF.trans ((boundedProjectiveToPerfectRegularGeneratorIso A).conjAlgEquiv R)).symm)
 
@@ -943,7 +952,7 @@ theorem boundedProjectiveRegularEndOpAlgEquiv_def (R : Type*) [CommSemiring R] [
     boundedProjectiveRegularEndOpAlgEquiv A R =
       let := HasDerivedCategory.standard (ModuleCat.{u} A); let F := boundedProjectiveToPerfect A
       let eF := AlgEquiv.ofBijective (F.mapEndAlgHom R (boundedProjectiveRegularGenerator A))
-        (F.mapEndAlgHom_bijective R _ ⟨F.map_injective, F.map_surjective⟩)
+        ((F.mapEndAlgHom_bijective_iff R _).mpr ⟨F.map_injective, F.map_surjective⟩)
       (perfectRegularEndOpAlgEquiv A R).trans (AlgEquiv.op (eF.trans
         ((boundedProjectiveToPerfectRegularGeneratorIso A).conjAlgEquiv R)).symm) := rfl
 
@@ -954,7 +963,7 @@ theorem boundedProjectiveRegularEndOpAlgEquiv_def (R : Type*) [CommSemiring R] [
         (ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.mulRight A a))) := by
   let := HasDerivedCategory.standard (ModuleCat.{u} A); let F := boundedProjectiveToPerfect A
   let eF := AlgEquiv.ofBijective (F.mapEndAlgHom R (boundedProjectiveRegularGenerator A))
-    (F.mapEndAlgHom_bijective R _ ⟨F.map_injective, F.map_surjective⟩)
+    ((F.mapEndAlgHom_bijective_iff R _).mpr ⟨F.map_injective, F.map_surjective⟩)
   let β := boundedProjectiveToPerfectRegularGeneratorIso A; let eConj := β.conjAlgEquiv R
   let ψ : finiteProjectiveRegularObj A ⟶ finiteProjectiveRegularObj A :=
     ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.mulRight A a))

@@ -57,6 +57,11 @@ Building on `PaperLib.Analysis.Convex.SchurConcave` (`TauCeti.IsSymmetricSet`,
 * `Convex.isSchurConvexOn_neg_mul_fin2`, `Convex.not_convexOn_neg_mul_fin2`,
   `Convex.isSchurConvex_sum_sq_fin3`, `Convex.convexOn_asymmetric_fin2`,
   `Convex.not_isSchurConvex_asymmetric_fin2`
+
+## References
+
+* Nicolas Resch, Chen Yuan, Yihan Zhang, *Zero-Rate Thresholds and New Capacity Bounds for
+  List-Decoding and List-Recovery*, arXiv:2210.07754 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

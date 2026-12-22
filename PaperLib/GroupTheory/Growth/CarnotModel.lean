@@ -44,11 +44,16 @@ section CarnotGroupLaws
 
 variable {G : Type*} [Group G] {r : ℕ} (M : HallGroup G r)
 
-private lemma eval_bind₁_eq {σ τ : Type*} (x : τ → ℚ) (f : σ → MvPolynomial τ ℚ)
+private lemma eval_aeval_eq {σ τ : Type*} (x : τ → ℚ) (f : σ → MvPolynomial τ ℚ)
     (p : MvPolynomial σ ℚ) :
-    MvPolynomial.eval x (MvPolynomial.bind₁ f p) =
-      MvPolynomial.eval (fun s ↦ MvPolynomial.eval x (f s)) p :=
-  MvPolynomial.eval₂Hom_bind₁ (RingHom.id ℚ) x f p
+    MvPolynomial.eval x (MvPolynomial.aeval f p) =
+      MvPolynomial.eval (fun s ↦ MvPolynomial.eval x (f s)) p := by
+  rw [MvPolynomial.map_aeval]
+  have hcomp : (MvPolynomial.eval x).comp (algebraMap ℚ (MvPolynomial τ ℚ)) = RingHom.id ℚ := by
+    ext q
+    simp [MvPolynomial.algebraMap_eq]
+  rw [hcomp]
+  rfl
 
 private lemma aeval_ratCast_eq {σ : Type*} (v : σ → ℚ) (p : MvPolynomial σ ℚ) :
     MvPolynomial.aeval (fun i ↦ (v i : ℝ)) p = ((MvPolynomial.eval v p : ℚ) : ℝ) := by
@@ -153,20 +158,13 @@ lemma HallGroup.coordReal_inv (g : G) :
     funext i; simp [HallGroup.coordReal]
   rw [harg, aeval_ratCast_eq]
 
-/-- Helper: `aeval` of `bind₁` over `ℚ → ℝ`. -/
-private lemma aeval_bind₁_real {σ τ : Type*} (f : σ → MvPolynomial τ ℚ)
-    (p : MvPolynomial σ ℚ) (x : τ → ℝ) :
-    MvPolynomial.aeval x (MvPolynomial.bind₁ f p) =
-      MvPolynomial.aeval (fun i ↦ MvPolynomial.aeval x (f i)) p := by
-  rw [MvPolynomial.aeval_bind₁]
-
 /-- Polynomial associativity of `polyMul`, `carnotPoly`, and real laws. -/
 lemma HallGroup.polyMul_assoc (l : Fin M.sys.dim) :
-    MvPolynomial.bind₁
+    MvPolynomial.aeval
       (Sum.elim (fun i ↦ MvPolynomial.rename (Sum.elim (fun a ↦ Sum.inl (Sum.inl a))
           (fun b ↦ Sum.inl (Sum.inr b))) (M.polyMul i))
         (fun j ↦ MvPolynomial.X (Sum.inr j))) (M.polyMul l) =
-    MvPolynomial.bind₁
+    MvPolynomial.aeval
       (Sum.elim (fun i ↦ MvPolynomial.X (Sum.inl (Sum.inl i)))
         (fun j ↦ MvPolynomial.rename (Sum.elim (fun b ↦ Sum.inl (Sum.inr b)) Sum.inr)
           (M.polyMul j))) (M.polyMul l) := by
@@ -174,7 +172,7 @@ lemma HallGroup.polyMul_assoc (l : Fin M.sys.dim) :
   let x : Fin M.sys.dim → ℤ := fun i ↦ (v (Sum.inl (Sum.inl i)) : ℤ)
   let y : Fin M.sys.dim → ℤ := fun i ↦ (v (Sum.inl (Sum.inr i)) : ℤ)
   let z : Fin M.sys.dim → ℤ := fun i ↦ (v (Sum.inr i) : ℤ)
-  rw [eval_bind₁_eq, eval_bind₁_eq]
+  rw [eval_aeval_eq, eval_aeval_eq]
   have hL : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.eval (fun u ↦ (v u : ℚ))
         (Sum.elim (fun i ↦ MvPolynomial.rename (Sum.elim (fun a ↦ Sum.inl (Sum.inl a))
@@ -213,7 +211,7 @@ lemma HallGroup.mulReal_assoc (x y z : Fin M.sys.dim → ℝ) :
     M.mulReal (M.mulReal x y) z = M.mulReal x (M.mulReal y z) := by
   funext l
   have h := congrArg (MvPolynomial.aeval (Sum.elim (Sum.elim x y) z)) (M.polyMul_assoc l)
-  simp only [aeval_bind₁_real] at h
+  rw [MvPolynomial.comp_aeval_apply, MvPolynomial.comp_aeval_apply] at h
   have hL : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.aeval (Sum.elim (Sum.elim x y) z)
         (Sum.elim (fun i ↦ MvPolynomial.rename (Sum.elim (fun a ↦ Sum.inl (Sum.inl a))
@@ -258,7 +256,7 @@ private lemma topWeightedPart_rename_of_injective {σ τ : Type*} {wt : σ → �
       obtain ⟨m', hm', hterm⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
       rw [MvPolynomial.rename_monomial, MvPolynomial.coeff_monomial] at hterm
       split_ifs at hterm with heq
-      · exact ⟨m', MvPolynomial.mem_support_iff.mp hm', heq⟩
+      · exact ⟨m', MvPolynomial.mem_support_iff.mp hm', heq.symm⟩
       · exact (hterm rfl).elim
     · rintro ⟨m', hm', rfl⟩
       rw [MvPolynomial.coeff_rename_mapDomain f hf_inj]
@@ -305,7 +303,7 @@ lemma HallGroup.carnotMul_assoc (x y z : Fin M.sys.dim → ℝ) :
   rw [topWeightedPart_bind₁ hfL_deg (M.polyMul_wdeg l),
     topWeightedPart_bind₁ hfR_deg (M.polyMul_wdeg l)] at htop
   have hval := congrArg (MvPolynomial.aeval (Sum.elim (Sum.elim x y) z)) htop
-  simp only [aeval_bind₁_real] at hval
+  rw [MvPolynomial.comp_aeval_apply, MvPolynomial.comp_aeval_apply] at hval
   have hL : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.aeval (Sum.elim (Sum.elim x y) z)
         (topWeightedPart wt3 (Sum.elim M.sys.wt M.sys.wt s) (fL s))) =
@@ -448,10 +446,10 @@ lemma HallGroup.zero_carnotMul (y : Fin M.sys.dim → ℝ) : M.carnotMul 0 y = y
     rw [h0, mul_zero]
   rw [hQ0, add_zero]
 
-private lemma HallGroup.bind₁_polyMul_inv_right (l : Fin M.sys.dim) :
-    MvPolynomial.bind₁ (Sum.elim MvPolynomial.X M.polyInv) (M.polyMul l) = 0 := by
+private lemma HallGroup.aeval_polyMul_inv_right (l : Fin M.sys.dim) :
+    MvPolynomial.aeval (Sum.elim MvPolynomial.X M.polyInv) (M.polyMul l) = 0 := by
   refine mvPoly_eq_of_nat_eval fun v ↦ ?_
-  rw [eval_bind₁_eq, map_zero]
+  rw [eval_aeval_eq, map_zero]
   let z : Fin M.sys.dim → ℤ := fun i ↦ (v i : ℤ)
   have harg : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.eval (fun i ↦ (v i : ℚ)) (Sum.elim MvPolynomial.X M.polyInv s)) =
@@ -466,10 +464,10 @@ private lemma HallGroup.bind₁_polyMul_inv_right (l : Fin M.sys.dim) :
     rw [Equiv.apply_symm_apply, M.sys.evalProd_eq, evalOrdered_zero]
   simp [h1]
 
-private lemma HallGroup.bind₁_polyMul_inv_left (l : Fin M.sys.dim) :
-    MvPolynomial.bind₁ (Sum.elim M.polyInv MvPolynomial.X) (M.polyMul l) = 0 := by
+private lemma HallGroup.aeval_polyMul_inv_left (l : Fin M.sys.dim) :
+    MvPolynomial.aeval (Sum.elim M.polyInv MvPolynomial.X) (M.polyMul l) = 0 := by
   refine mvPoly_eq_of_nat_eval fun v ↦ ?_
-  rw [eval_bind₁_eq, map_zero]
+  rw [eval_aeval_eq, map_zero]
   let z : Fin M.sys.dim → ℤ := fun i ↦ (v i : ℤ)
   have harg : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.eval (fun i ↦ (v i : ℚ)) (Sum.elim M.polyInv MvPolynomial.X s)) =
@@ -486,8 +484,8 @@ private lemma HallGroup.bind₁_polyMul_inv_left (l : Fin M.sys.dim) :
 
 lemma HallGroup.mulReal_inv (x : Fin M.sys.dim → ℝ) : M.mulReal x (M.invReal x) = 0 := by
   funext l
-  have hval := congrArg (MvPolynomial.aeval x) (M.bind₁_polyMul_inv_right l)
-  rw [aeval_bind₁_real, map_zero] at hval
+  have hval := congrArg (MvPolynomial.aeval x) (M.aeval_polyMul_inv_right l)
+  rw [MvPolynomial.comp_aeval_apply, map_zero] at hval
   have harg : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.aeval x (Sum.elim MvPolynomial.X M.polyInv s)) =
       Sum.elim x (M.invReal x) := by
@@ -497,8 +495,8 @@ lemma HallGroup.mulReal_inv (x : Fin M.sys.dim → ℝ) : M.mulReal x (M.invReal
 
 lemma HallGroup.inv_mulReal (x : Fin M.sys.dim → ℝ) : M.mulReal (M.invReal x) x = 0 := by
   funext l
-  have hval := congrArg (MvPolynomial.aeval x) (M.bind₁_polyMul_inv_left l)
-  rw [aeval_bind₁_real, map_zero] at hval
+  have hval := congrArg (MvPolynomial.aeval x) (M.aeval_polyMul_inv_left l)
+  rw [MvPolynomial.comp_aeval_apply, map_zero] at hval
   have harg : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.aeval x (Sum.elim M.polyInv MvPolynomial.X s)) =
       Sum.elim (M.invReal x) x := by
@@ -508,13 +506,13 @@ lemma HallGroup.inv_mulReal (x : Fin M.sys.dim → ℝ) : M.mulReal (M.invReal x
 
 lemma HallGroup.carnotMul_inv (x : Fin M.sys.dim → ℝ) : M.carnotMul x (M.carnotInv x) = 0 := by
   funext l
-  have htop := congrArg (topWeightedPart M.sys.wt (M.sys.wt l)) (M.bind₁_polyMul_inv_right l)
+  have htop := congrArg (topWeightedPart M.sys.wt (M.sys.wt l)) (M.aeval_polyMul_inv_right l)
   rw [topWeightedPart_zero, topWeightedPart_bind₁ (fun s ↦ by
     cases s with
     | inl i => exact hasWeightedDeg_X M.sys.wt i
     | inr j => exact M.polyInv_wdeg j) (M.polyMul_wdeg l)] at htop
   have hval := congrArg (MvPolynomial.aeval x) htop
-  rw [aeval_bind₁_real, map_zero] at hval
+  rw [MvPolynomial.comp_aeval_apply, map_zero] at hval
   have harg : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.aeval x
         (topWeightedPart M.sys.wt (Sum.elim M.sys.wt M.sys.wt s)
@@ -528,13 +526,13 @@ lemma HallGroup.carnotMul_inv (x : Fin M.sys.dim → ℝ) : M.carnotMul x (M.car
 
 lemma HallGroup.inv_carnotMul (x : Fin M.sys.dim → ℝ) : M.carnotMul (M.carnotInv x) x = 0 := by
   funext l
-  have htop := congrArg (topWeightedPart M.sys.wt (M.sys.wt l)) (M.bind₁_polyMul_inv_left l)
+  have htop := congrArg (topWeightedPart M.sys.wt (M.sys.wt l)) (M.aeval_polyMul_inv_left l)
   rw [topWeightedPart_zero, topWeightedPart_bind₁ (fun s ↦ by
     cases s with
     | inl i => exact M.polyInv_wdeg i
     | inr j => exact hasWeightedDeg_X M.sys.wt j) (M.polyMul_wdeg l)] at htop
   have hval := congrArg (MvPolynomial.aeval x) htop
-  rw [aeval_bind₁_real, map_zero] at hval
+  rw [MvPolynomial.comp_aeval_apply, map_zero] at hval
   have harg : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.aeval x
         (topWeightedPart M.sys.wt (Sum.elim M.sys.wt M.sys.wt s)
@@ -624,7 +622,7 @@ lemma HallGroup.carnotRay_add (g : G) (t₁ t₂ : ℝ) :
   let f : Fin M.sys.dim ⊕ Fin M.sys.dim → MvPolynomial (Fin 2) ℚ :=
     Sum.elim (fun i ↦ (M.powPoly g i).eval₂ MvPolynomial.C (MvPolynomial.X 0))
       (fun j ↦ (M.powPoly g j).eval₂ MvPolynomial.C (MvPolynomial.X 1))
-  let pR : MvPolynomial (Fin 2) ℚ := MvPolynomial.bind₁ f (M.polyMul l)
+  let pR : MvPolynomial (Fin 2) ℚ := MvPolynomial.aeval f (M.polyMul l)
   have hp_eq : pL = pR := by
     refine mvPoly_eq_of_nat_eval fun ab ↦ ?_
     have hevL : MvPolynomial.eval (fun i : Fin 2 ↦ (ab i : ℚ)) pL =
@@ -636,7 +634,7 @@ lemma HallGroup.carnotRay_add (g : G) (t₁ t₂ : ℝ) :
         MvPolynomial.eval (Sum.elim (fun i ↦ (M.powPoly g i).eval (ab 0 : ℚ))
           (fun j ↦ (M.powPoly g j).eval (ab 1 : ℚ))) (M.polyMul l) := by
       dsimp only [pR]
-      rw [eval_bind₁_eq]
+      rw [eval_aeval_eq]
       congr 2; funext s; cases s with
       | inl i =>
         simp only [f, Sum.elim_inl]
@@ -743,7 +741,7 @@ lemma HallGroup.carnotRay_add (g : G) (t₁ t₂ : ℝ) :
     htop_eval₂ (M.powPoly g l) (M.sys.wt l) (M.powPoly_deg g l) _ hX01_hom
   rw [hL_top] at htop
   have hval := congrArg (MvPolynomial.aeval ![t₁, t₂]) htop
-  rw [aeval_bind₁_real] at hval
+  rw [MvPolynomial.comp_aeval_apply] at hval
   have harg : (fun s : Fin M.sys.dim ⊕ Fin M.sys.dim ↦
       MvPolynomial.aeval ![t₁, t₂] (topWeightedPart wt2 (Sum.elim M.sys.wt M.sys.wt s) (f s))) =
       Sum.elim (M.carnotRay g t₁) (M.carnotRay g t₂) := by
@@ -846,10 +844,10 @@ lemma HallGroup.carnotPoly_eq_polyMul_of_wt_le_two (l : Fin M.sys.dim) (hl : M.s
       · subst h2; simp [monoWeight_single]
       · have hQmem : mon ∈ (M.polyMul l - MvPolynomial.X (Sum.inl l) -
             MvPolynomial.X (Sum.inr l)).support := by
-          rw [MvPolynomial.mem_support_iff, MvPolynomial.coeff_sub, MvPolynomial.coeff_sub,
+          rw [MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_sub, sub_apply,
+            AddMonoidAlgebra.coeff_sub, sub_apply,
             MvPolynomial.coeff_X, MvPolynomial.coeff_X,
-            ite_eq_right_iff.mpr (fun h ↦ (h1 h.symm).elim),
-            ite_eq_right_iff.mpr (fun h ↦ (h2 h.symm).elim), sub_zero, sub_zero]
+            ite_eq_right h1, ite_eq_right h2, sub_zero, sub_zero]
           exact MvPolynomial.mem_support_iff.mp hmon
         simp [hQ_hom mon hQmem]
   · rw [MvPolynomial.notMem_support_iff.mp hmon]; simp
@@ -968,12 +966,12 @@ lemma HallGroup.polyMul_wt_two_bilinear (l : Fin M.sys.dim) (hl : M.sys.wt l = 2
         have hj1 : mon (Sum.inr j₀) = 1 := by
           have := M.sys.wt_pos j₀; nlinarith
         ext s
-        simp only [Finsupp.add_apply, Finsupp.single_apply]
+        simp only [add_apply, Finsupp.single_apply]
         by_cases hs1 : s = Sum.inl i₀
         · subst hs1; simp [hi1]
         · by_cases hs2 : s = Sum.inr j₀
           · subst hs2; simp [hj1]
-          · simp only [Ne.symm hs1, Ne.symm hs2, ↓reduceIte, add_zero]
+          · simp only [hs1, hs2, ↓reduceIte, add_zero]
             by_contra hne0
             have hsmem : s ∈ (mon.support.erase (Sum.inl i₀)).erase (Sum.inr j₀) :=
               Finset.mem_erase.mpr ⟨hs2, Finset.mem_erase.mpr ⟨hs1,

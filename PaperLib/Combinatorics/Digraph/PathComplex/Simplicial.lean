@@ -61,6 +61,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   doi:10.4310/ajm.2015.v19.n5.a5.
 - A. Grigor'yan, Y. Lin, Yu. V. Muranov, and S.-T. Yau, *Path complexes and their homologies*,
   J. Math. Sci. **248** (2020), 564–599, doi:10.1007/s10958-020-04897-9.
+* Shiquan Ren, *Simplicial-like Identities for The Paths and The Regular Paths on Discrete
+  Sets*, arXiv:2107.09868 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -73,22 +75,27 @@ namespace PathComplex
 
 /-! ### Unsigned simplicial face and degeneracy operators -/
 
-/-- Unsigned $i$-th simplicial face operator $\delta_i \colon \Lambda_{m+1}(V) \to \Lambda_m(V)$
-in positive degrees, sending $e_p \mapsto e_{p \circ \mathrm{succAbove}_i}$. -/
+/-- Positive-degree unsigned $i$-th simplicial face operator
+$\delta_i \colon \Lambda_{m+1}(V) \to \Lambda_m(V)$, sending
+$e_p \mapsto e_{p \circ \mathrm{succAbove}_i}$. -/
 @[expose] noncomputable def simplicialFaceSucc (V : Type*) (m : ℕ) (i : Fin (m + 2)) :
     PathSpace V (m + 1) →ₗ[ℝ] PathSpace V m :=
-  Finsupp.llift (PathSpace V m) ℝ ℝ (Fin (m + 2) → V) fun p ↦ elemPath (p ∘ i.succAbove)
+  PathHomology.simplicialFaceSucc ℝ V m i
+
+/-- Evaluation of `PathComplex.simplicialFaceSucc` on an elementary path `elemPath p`. -/
+@[simp, grind =]
+theorem simplicialFaceSucc_elemPath (V : Type*) (m : ℕ) (i : Fin (m + 2))
+    (p : Fin (m + 2) → V) :
+    simplicialFaceSucc V m i (elemPath p) = elemPath (p ∘ i.succAbove) := by
+  rw [simplicialFaceSucc, elemPath, PathHomology.simplicialFaceSucc_pathBasisElem,
+    PathHomology.ElementaryPath.deleteAt_def]; rfl
 
 /-- Definitional unfolding of `PathComplex.simplicialFaceSucc`. -/
 theorem simplicialFaceSucc_def (V : Type*) (m : ℕ) (i : Fin (m + 2)) :
     simplicialFaceSucc V m i =
-      Finsupp.llift (PathSpace V m) ℝ ℝ (Fin (m + 2) → V) fun p ↦ elemPath (p ∘ i.succAbove) := rfl
-
-/-- Evaluation of `PathComplex.simplicialFaceSucc` on an elementary path `elemPath p`. -/
-@[simp, grind =]
-theorem simplicialFaceSucc_elemPath (V : Type*) (m : ℕ) (i : Fin (m + 2)) (p : Fin (m + 2) → V) :
-    simplicialFaceSucc V m i (elemPath p) = elemPath (p ∘ i.succAbove) := by
-  rw [simplicialFaceSucc_def, llift_elemPath]
+      Finsupp.llift (PathSpace V m) ℝ ℝ (Fin (m + 2) → V)
+        fun p ↦ elemPath (p ∘ i.succAbove) :=
+  pathSpace_linearMap_ext fun p ↦ by rw [simplicialFaceSucc_elemPath, llift_elemPath]
 
 /-- Unsigned $i$-th simplicial face operator $\delta_i \colon \Lambda_n(V) \to \Lambda_{n-1}(V)$,
 sending $e_p \mapsto e_{p \circ \mathrm{succAbove}_i}$ for $n = m + 1$ and $e_p \mapsto e_\emptyset$
@@ -124,10 +131,11 @@ theorem simplicialFace_zero_elemPath (V : Type*) (i : Fin 1) (p : Fin 1 → V) :
 
 /-- Evaluation of `PathComplex.simplicialFace` in degree `m + 1` on `elemPath p`. -/
 @[grind =]
-theorem simplicialFace_succ_elemPath (V : Type*) (m : ℕ) (i : Fin (m + 2)) (p : Fin (m + 2) → V) :
+theorem simplicialFace_succ_elemPath (V : Type*) (m : ℕ) (i : Fin (m + 2))
+    (p : Fin (m + 2) → V) :
     simplicialFace V (m + 1) i (elemPath p) =
       pathSpaceAtSuccSubOne V m (elemPath (p ∘ i.succAbove)) := by
-  rw [simplicialFace_succ_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [simplicialFace_succ_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     simplicialFaceSucc_elemPath]
 
 /-- Transporting `PathComplex.simplicialFace V (m + 1) i` back to `PathSpace V m` via
@@ -142,21 +150,22 @@ theorem pathSpaceAtSuccSubOne_symm_comp_simplicialFace (V : Type*) (m : ℕ) (i 
 duplicating vertex $p_j$ via `j.castSucc.insertNth (p j) p`. -/
 @[expose] noncomputable def simplicialDegeneracy (V : Type*) (n : ℕ) (j : Fin (n + 1)) :
     PathSpace V n →ₗ[ℝ] PathSpace V (n + 1) :=
-  Finsupp.llift (PathSpace V (n + 1)) ℝ ℝ (Fin (n + 1) → V)
-    fun p ↦ elemPath (j.castSucc.insertNth (p j) p)
-
-/-- Definitional unfolding of `PathComplex.simplicialDegeneracy`. -/
-theorem simplicialDegeneracy_def (V : Type*) (n : ℕ) (j : Fin (n + 1)) :
-    simplicialDegeneracy V n j =
-      Finsupp.llift (PathSpace V (n + 1)) ℝ ℝ (Fin (n + 1) → V)
-        fun p ↦ elemPath (j.castSucc.insertNth (p j) p) := rfl
+  PathHomology.simplicialDegeneracy ℝ V n j
 
 /-- Evaluation of `PathComplex.simplicialDegeneracy` on an elementary path `elemPath p`. -/
 @[simp, grind =]
 theorem simplicialDegeneracy_elemPath (V : Type*) (n : ℕ) (j : Fin (n + 1))
     (p : Fin (n + 1) → V) :
     simplicialDegeneracy V n j (elemPath p) = elemPath (j.castSucc.insertNth (p j) p) := by
-  rw [simplicialDegeneracy_def, llift_elemPath]
+  rw [simplicialDegeneracy, elemPath, PathHomology.simplicialDegeneracy_pathBasisElem,
+    PathHomology.ElementaryPath.duplicateAt_def, PathHomology.ElementaryPath.insertAt_def]; rfl
+
+/-- Definitional unfolding of `PathComplex.simplicialDegeneracy`. -/
+theorem simplicialDegeneracy_def (V : Type*) (n : ℕ) (j : Fin (n + 1)) :
+    simplicialDegeneracy V n j =
+      Finsupp.llift (PathSpace V (n + 1)) ℝ ℝ (Fin (n + 1) → V)
+        fun p ↦ elemPath (j.castSucc.insertNth (p j) p) :=
+  pathSpace_linearMap_ext fun p ↦ by rw [simplicialDegeneracy_elemPath, llift_elemPath]
 
 /-! ### Irregularity and regular quotient annihilation -/
 
@@ -165,43 +174,25 @@ and hence is not regular. -/
 theorem not_isRegularPath_degeneracy {V : Type*} {n : ℕ}
     (p : Fin (n + 1) → V) (j : Fin (n + 1)) :
     ¬ IsRegularPath (j.castSucc.insertNth (p j) p) := by
-  intro hreg
-  have h1 : Fin.insertNth (α := fun _ : Fin (n + 2) ↦ V) j.castSucc (p j) p j.castSucc = p j :=
-    Fin.insertNth_apply_same (α := fun _ : Fin (n + 2) ↦ V) j.castSucc (p j) p
-  have h2 : Fin.insertNth (α := fun _ : Fin (n + 2) ↦ V) j.castSucc (p j) p j.succ = p j := by
-    rw [← Fin.succAbove_castSucc_self j]
-    exact Fin.insertNth_apply_succAbove (α := fun _ : Fin (n + 2) ↦ V) j.castSucc (p j) p j
-  exact hreg j (h1.trans h2.symm)
+  rw [← PathHomology.ElementaryPath.insertAt_def,
+    ← PathHomology.ElementaryPath.duplicateAt_def]
+  exact PathHomology.ElementaryPath.not_isRegular_duplicateAt j p
 
 /-- The image of `simplicialDegeneracy V n j` is contained in `irregularSubmodule V (n + 1)`. -/
 theorem simplicialDegeneracy_mem_irregularSubmodule (V : Type*) (n : ℕ) (j : Fin (n + 1))
     (ξ : PathSpace V n) :
-    simplicialDegeneracy V n j ξ ∈ irregularSubmodule V (n + 1) := by
-  induction ξ using Finsupp.induction_linear with
-  | zero => simp
-  | add _ _ ih₁ ih₂ => rw [map_add]; exact Submodule.add_mem _ ih₁ ih₂
-  | single p a =>
-    rw [single_eq_smul_elemPath p a, map_smul, simplicialDegeneracy_elemPath]
-    exact Submodule.smul_mem _ _
-      (elemPath_mem_irregularSubmodule_of_not (not_isRegularPath_degeneracy p j))
+    simplicialDegeneracy V n j ξ ∈ irregularSubmodule V (n + 1) :=
+  PathHomology.simplicialDegeneracy_mem_irregularSubmodule ℝ V n j ξ
 
 /-- Every simplicial degeneracy map induces the zero map $\pi_{n+1} \circ s_j = 0$ on the regular
 quotient space $\mathcal{R}_{n+1}(V)$. -/
 @[simp, grind =]
 theorem regularProj_comp_simplicialDegeneracy (V : Type*) (n : ℕ) (j : Fin (n + 1)) :
     (regularProj V (n + 1)).comp (simplicialDegeneracy V n j) = 0 :=
-  pathSpace_linearMap_ext fun p ↦ by
-    rw [LinearMap.comp_apply, LinearMap.zero_apply, simplicialDegeneracy_elemPath,
-      regularProj_elemPath_of_not_isRegularPath (not_isRegularPath_degeneracy p j)]
+  pathSpace_linearMap_ext fun p ↦ (regularProj_eq_zero_iff _).mpr
+    (simplicialDegeneracy_mem_irregularSubmodule V n j (elemPath p))
 
-/-! ### Tuple combinatorics and the three classical simplicial identities -/
-
-private theorem succAbove_comp_succAbove_of_lt {m : ℕ} {i j : Fin (m + 2)} (hij : i < j) :
-    j.succAbove ∘ (⟨i.val, by omega⟩ : Fin (m + 1)).succAbove =
-      i.succAbove ∘ (⟨j.val - 1, by omega⟩ : Fin (m + 1)).succAbove := by
-  ext k
-  simp only [Function.comp_apply, Fin.succAbove, Fin.lt_def]
-  split_ifs <;> simp only [Fin.val_castSucc, Fin.val_succ] at * <;> omega
+/-! ### The three classical simplicial identities -/
 
 /-- First simplicial identity $\delta_i \circ \delta_j = \delta_{j-1} \circ \delta_i$ in positive
 target degrees (`simplicialFaceSucc`). -/
@@ -209,10 +200,7 @@ theorem simplicialFaceSucc_comp_simplicialFaceSucc (V : Type*) (m : ℕ)
     {i j : Fin (m + 3)} (hij : i < j) :
     (simplicialFaceSucc V m ⟨i.val, by omega⟩).comp (simplicialFaceSucc V (m + 1) j) =
       (simplicialFaceSucc V m ⟨j.val - 1, by omega⟩).comp (simplicialFaceSucc V (m + 1) i) :=
-  pathSpace_linearMap_ext fun p ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, simplicialFaceSucc_elemPath]
-    congr 1
-    rw [Function.comp_assoc, succAbove_comp_succAbove_of_lt hij, ← Function.comp_assoc]
+  PathHomology.simplicialFaceSucc_comp_simplicialFaceSucc ℝ V m hij
 
 /-- First simplicial identity $\delta_i \circ \delta_j = \delta_{j-1} \circ \delta_i$ for all
 $m \ge 0$ and $0 \le i < j \le m + 1$. -/
@@ -223,111 +211,14 @@ theorem simplicialFace_comp_simplicialFace (V : Type*) (m : ℕ)
       (simplicialFace V m ⟨j.val - 1, by omega⟩).comp
         ((pathSpaceAtSuccSubOne V m).symm.toLinearMap.comp (simplicialFace V (m + 1) i)) := by
   refine pathSpace_linearMap_ext fun p ↦ ?_
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     simplicialFace_succ_elemPath, pathSpaceAtSuccSubOne_symm_self]
   rcases m with _ | k
   · rw [simplicialFace_zero_elemPath, simplicialFace_zero_elemPath]
-  · simp only [simplicialFace_succ_elemPath]
-    congr 2
-    rw [Function.comp_assoc, succAbove_comp_succAbove_of_lt hij, ← Function.comp_assoc]
-
-private theorem insertNth_apply_succAbove_nondep {V : Type*} {n : ℕ}
-    (i : Fin (n + 2)) (a : V) (p : Fin (n + 1) → V) (k : Fin (n + 1)) :
-    Fin.insertNth (α := fun _ ↦ V) i a p (i.succAbove k) = p k :=
-  Fin.insertNth_apply_succAbove (α := fun _ ↦ V) i a p k
-
-private theorem insertNth_apply_same_nondep {V : Type*} {n : ℕ}
-    (i : Fin (n + 2)) (a : V) (p : Fin (n + 1) → V) :
-    Fin.insertNth (α := fun _ ↦ V) i a p i = a :=
-  Fin.insertNth_apply_same (α := fun _ ↦ V) i a p
-
-private theorem insertNth_comp_succAbove_succ {V : Type*} {n : ℕ}
-    (j : Fin (n + 1)) (p : Fin (n + 1) → V) :
-    Fin.insertNth (α := fun _ ↦ V) j.castSucc (p j) p ∘ j.succ.succAbove = p := by
-  ext t
-  simp only [Function.comp_apply]
-  rcases lt_trichotomy t j with hlt | rfl | hgt
-  · have hsucc : j.succ.succAbove t = j.castSucc.succAbove t := by
-      rw [Fin.succAbove_succ_of_le _ _ hlt.le, Fin.succAbove_castSucc_of_lt _ _ hlt]
-    rw [hsucc, insertNth_apply_succAbove_nondep]
-  · rw [Fin.succAbove_succ_self, insertNth_apply_same_nondep]
-  · have hsucc : j.succ.succAbove t = j.castSucc.succAbove t := by
-      rw [Fin.succAbove_succ_of_lt _ _ hgt, Fin.succAbove_castSucc_of_le _ _ hgt.le]
-    rw [hsucc, insertNth_apply_succAbove_nondep]
-
-private theorem insertNth_comp_succAbove_gen {V : Type*} {m : ℕ}
-    {j : Fin (m + 2)} {j' : Fin (m + 1)} {i : Fin (m + 3)} {i' : Fin (m + 2)}
-    (hp : i'.succAbove j' = j)
-    (hi : i.succAbove j'.castSucc = j.castSucc)
-    (hcomm : ∀ s : Fin (m + 1), i.succAbove (j'.castSucc.succAbove s) =
-      j.castSucc.succAbove (i'.succAbove s))
-    (p : Fin (m + 2) → V) :
-    Fin.insertNth (α := fun _ ↦ V) j.castSucc (p j) p ∘ i.succAbove =
-      Fin.insertNth (α := fun _ ↦ V) j'.castSucc ((p ∘ i'.succAbove) j') (p ∘ i'.succAbove) := by
-  have hpj : (p ∘ i'.succAbove) j' = p j := by rw [Function.comp_apply, hp]
-  rw [hpj]
-  ext t
-  simp only [Function.comp_apply]
-  rcases eq_or_ne t j'.castSucc with rfl | hne
-  · rw [insertNth_apply_same_nondep, hi, insertNth_apply_same_nondep]
-  · obtain ⟨s, rfl⟩ := Fin.exists_succAbove_eq hne
-    rw [insertNth_apply_succAbove_nondep, hcomm s, insertNth_apply_succAbove_nondep,
-      Function.comp_apply]
-
-private theorem insertNth_comp_succAbove_of_lt {V : Type*} {m : ℕ}
-    {j : Fin (m + 2)} {i : Fin (m + 3)} (hij : i < j.castSucc) (p : Fin (m + 2) → V) :
-    Fin.insertNth (α := fun _ ↦ V) j.castSucc (p j) p ∘ i.succAbove =
-      Fin.insertNth (α := fun _ ↦ V)
-        (⟨j.val - 1, by
-          have := j.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_castSucc] at h; omega⟩ :
-            Fin (m + 1)).castSucc
-        ((p ∘ (⟨i.val, by
-            have := j.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_castSucc] at h; omega⟩ :
-            Fin (m + 2)).succAbove)
-          ⟨j.val - 1, by
-            have := j.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_castSucc] at h; omega⟩)
-        (p ∘ (⟨i.val, by
-            have := j.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_castSucc] at h; omega⟩ :
-            Fin (m + 2)).succAbove) := by
-  have : i.val < j.val := by
-    have h := Fin.lt_def.mp hij; rwa [Fin.val_castSucc] at h
-  let j' : Fin (m + 1) := ⟨j.val - 1, by have := j.isLt; omega⟩
-  let i' : Fin (m + 2) := ⟨i.val, by have := j.isLt; omega⟩
-  refine insertNth_comp_succAbove_gen (j' := j') (i' := i') ?_ ?_ (fun s ↦ ?_) p
-  · simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc]
-    split_ifs with hlt <;> simp only [Fin.ext_iff, Fin.val_succ, j', i'] at * <;> omega
-  · simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc]
-    split_ifs with hlt <;> simp only [Fin.ext_iff, Fin.val_succ, Fin.val_castSucc, j'] at * <;>
-      omega
-  · simp only [Fin.succAbove, Fin.lt_def]
-    split_ifs <;> simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ, j', i'] at * <;> omega
-
-private theorem insertNth_comp_succAbove_of_gt {V : Type*} {m : ℕ}
-    {j : Fin (m + 2)} {i : Fin (m + 3)} (hij : j.succ < i) (p : Fin (m + 2) → V) :
-    Fin.insertNth (α := fun _ ↦ V) j.castSucc (p j) p ∘ i.succAbove =
-      Fin.insertNth (α := fun _ ↦ V)
-        (⟨j.val, by
-          have := i.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_succ] at h; omega⟩ :
-            Fin (m + 1)).castSucc
-        ((p ∘ (⟨i.val - 1, by
-            have := i.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_succ] at h; omega⟩ :
-            Fin (m + 2)).succAbove)
-          ⟨j.val, by
-            have := i.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_succ] at h; omega⟩)
-        (p ∘ (⟨i.val - 1, by
-            have := i.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_succ] at h; omega⟩ :
-            Fin (m + 2)).succAbove) := by
-  have : j.val + 1 < i.val := by
-    have h := Fin.lt_def.mp hij; rwa [Fin.val_succ] at h
-  let j' : Fin (m + 1) := ⟨j.val, by have := i.isLt; omega⟩
-  let i' : Fin (m + 2) := ⟨i.val - 1, by have := i.isLt; omega⟩
-  refine insertNth_comp_succAbove_gen (j' := j') (i' := i') ?_ ?_ (fun s ↦ ?_) p
-  · simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc]
-    split_ifs with hlt <;> simp only [Fin.ext_iff, j', i'] at * <;> first | rfl | omega
-  · simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc]
-    split_ifs with hlt <;> simp only [Fin.ext_iff, j'] at * <;> first | rfl | omega
-  · simp only [Fin.succAbove, Fin.lt_def]
-    split_ifs <;> simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ, j', i'] at * <;> omega
+  · have h := DFunLike.congr_fun
+      (simplicialFaceSucc_comp_simplicialFaceSucc V k hij) (elemPath p)
+    simp only [LinearMap.coe_comp, Function.comp_apply, simplicialFaceSucc_elemPath] at h
+    simp only [simplicialFace_succ_elemPath, h]
 
 /-- Second simplicial identity (`i < j` branch, `simplicialFaceSucc`):
 $\delta_i \circ s_j = s_{j-1} \circ \delta_i$. -/
@@ -340,10 +231,7 @@ theorem simplicialFaceSucc_comp_simplicialDegeneracy_of_lt (V : Type*) (m : ℕ)
         (simplicialFaceSucc V m
           ⟨i.val, by
             have := j.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_castSucc] at h; omega⟩) :=
-  pathSpace_linearMap_ext fun p ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, simplicialDegeneracy_elemPath,
-      simplicialFaceSucc_elemPath]
-    exact congrArg elemPath (insertNth_comp_succAbove_of_lt hij p)
+  PathHomology.simplicialFaceSucc_comp_simplicialDegeneracy_of_lt ℝ V m hij
 
 /-- Second simplicial identity (`i = j` branch, `simplicialFaceSucc`):
 $\delta_j \circ s_j = \mathrm{id}$. -/
@@ -351,9 +239,7 @@ $\delta_j \circ s_j = \mathrm{id}$. -/
 theorem simplicialFaceSucc_comp_simplicialDegeneracy_castSucc (V : Type*) (n : ℕ)
     (j : Fin (n + 1)) :
     (simplicialFaceSucc V n j.castSucc).comp (simplicialDegeneracy V n j) = LinearMap.id :=
-  pathSpace_linearMap_ext fun p ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.id_apply,
-      simplicialDegeneracy_elemPath, simplicialFaceSucc_elemPath, Fin.insertNth_comp_succAbove]
+  PathHomology.simplicialFaceSucc_comp_simplicialDegeneracy_castSucc ℝ V n j
 
 /-- Second simplicial identity (`i = j + 1` branch, `simplicialFaceSucc`):
 $\delta_{j+1} \circ s_j = \mathrm{id}$. -/
@@ -361,9 +247,7 @@ $\delta_{j+1} \circ s_j = \mathrm{id}$. -/
 theorem simplicialFaceSucc_comp_simplicialDegeneracy_succ (V : Type*) (n : ℕ)
     (j : Fin (n + 1)) :
     (simplicialFaceSucc V n j.succ).comp (simplicialDegeneracy V n j) = LinearMap.id :=
-  pathSpace_linearMap_ext fun p ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.id_apply,
-      simplicialDegeneracy_elemPath, simplicialFaceSucc_elemPath, insertNth_comp_succAbove_succ]
+  PathHomology.simplicialFaceSucc_comp_simplicialDegeneracy_succ ℝ V n j
 
 /-- Second simplicial identity (`i > j + 1` branch, `simplicialFaceSucc`):
 $\delta_i \circ s_j = s_j \circ \delta_{i-1}$. -/
@@ -376,10 +260,7 @@ theorem simplicialFaceSucc_comp_simplicialDegeneracy_of_gt (V : Type*) (m : ℕ)
         (simplicialFaceSucc V m
           ⟨i.val - 1, by
             have := i.isLt; have h := Fin.lt_def.mp hij; rw [Fin.val_succ] at h; omega⟩) :=
-  pathSpace_linearMap_ext fun p ↦ by
-    simp only [LinearMap.coe_comp, Function.comp_apply, simplicialDegeneracy_elemPath,
-      simplicialFaceSucc_elemPath]
-    exact congrArg elemPath (insertNth_comp_succAbove_of_gt hij p)
+  PathHomology.simplicialFaceSucc_comp_simplicialDegeneracy_of_gt ℝ V m hij
 
 /-- Second simplicial identity (`i < j` branch, `simplicialFace` in positive degree $n = m + 1$):
 $\delta_i \circ s_j = s_{j-1} \circ \delta_i$. -/
@@ -437,64 +318,12 @@ theorem simplicialFace_comp_simplicialDegeneracy_of_gt (V : Type*) (m : ℕ)
     pathSpaceAtSuccSubOne_symm_comp_simplicialFace]
   exact simplicialFaceSucc_comp_simplicialDegeneracy_of_gt V m hij
 
-private theorem insertNth_apply_below_nondep {V : Type*} {n : ℕ}
-    {i j : Fin (n + 1)} (h : i ≤ j) (a : V) (p : Fin (n + 1) → V) :
-    Fin.insertNth (α := fun _ ↦ V) i.castSucc a p j.succ = p j := by
-  rw [← Fin.succAbove_castSucc_of_le i j h, insertNth_apply_succAbove_nondep]
-
-private theorem insertNth_apply_above_nondep {V : Type*} {n : ℕ}
-    {i j : Fin (n + 1)} (h : i < j) (a : V) (p : Fin (n + 1) → V) :
-    Fin.insertNth (α := fun _ ↦ V) j.castSucc a p i.castSucc = p i := by
-  rw [← Fin.succAbove_castSucc_of_lt j i h, insertNth_apply_succAbove_nondep]
-
-private theorem succAbove_comm_of_le {n : ℕ} {i j : Fin (n + 1)} (hij : i ≤ j) (s : Fin (n + 1)) :
-    j.succ.castSucc.succAbove (i.castSucc.succAbove s) =
-      i.castSucc.castSucc.succAbove (j.castSucc.succAbove s) := by
-  have : i.val ≤ j.val := hij
-  simp only [Fin.succAbove, Fin.lt_def]
-  split_ifs <;> simp only [Fin.ext_iff, Fin.val_castSucc, Fin.val_succ] at * <;> omega
-
-private theorem insertNth_castSucc_comm {V : Type*} {n : ℕ}
-    {i j : Fin (n + 1)} (hij : i ≤ j) (a b : V) (p : Fin (n + 1) → V) :
-    Fin.insertNth (α := fun _ ↦ V) i.castSucc.castSucc a
-        (Fin.insertNth (α := fun _ ↦ V) j.castSucc b p) =
-      Fin.insertNth (α := fun _ ↦ V) j.succ.castSucc b
-        (Fin.insertNth (α := fun _ ↦ V) i.castSucc a p) := by
-  ext x
-  rcases eq_or_ne x i.castSucc.castSucc with rfl | hne
-  · rw [insertNth_apply_same_nondep]
-    have hsucc : j.succ.castSucc.succAbove i.castSucc = i.castSucc.castSucc :=
-      Fin.succAbove_castSucc_of_lt j.succ i.castSucc (Fin.castSucc_lt_succ_iff.mpr hij)
-    rw [← hsucc, insertNth_apply_succAbove_nondep, insertNth_apply_same_nondep]
-  · obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hne
-    rw [insertNth_apply_succAbove_nondep]
-    rcases lt_trichotomy k j.castSucc with hkj | rfl | hjk
-    · obtain ⟨s, rfl⟩ := Fin.exists_succAbove_eq hkj.ne
-      rw [insertNth_apply_succAbove_nondep, ← succAbove_comm_of_le hij s,
-        insertNth_apply_succAbove_nondep, insertNth_apply_succAbove_nondep]
-    · have hj_eq : i.castSucc.castSucc.succAbove j.castSucc = j.succ.castSucc := by
-        rw [Fin.succAbove_castSucc_of_le _ _ (Fin.castSucc_le_castSucc_iff.mpr hij),
-          Fin.castSucc_succ]
-      rw [hj_eq, insertNth_apply_same_nondep, insertNth_apply_same_nondep]
-    · obtain ⟨s, rfl⟩ := Fin.exists_succAbove_eq hjk.ne'
-      rw [insertNth_apply_succAbove_nondep, ← succAbove_comm_of_le hij s,
-        insertNth_apply_succAbove_nondep, insertNth_apply_succAbove_nondep]
-
 /-- Third simplicial identity $s_i \circ s_j = s_{j+1} \circ s_i$ for $0 \le i \le j \le n$. -/
 theorem simplicialDegeneracy_comp_simplicialDegeneracy (V : Type*) (n : ℕ)
     {i j : Fin (n + 1)} (hij : i ≤ j) :
     (simplicialDegeneracy V (n + 1) i.castSucc).comp (simplicialDegeneracy V n j) =
-      (simplicialDegeneracy V (n + 1) j.succ).comp (simplicialDegeneracy V n i) := by
-  refine pathSpace_linearMap_ext fun p ↦ ?_
-  simp only [LinearMap.coe_comp, Function.comp_apply, simplicialDegeneracy_elemPath]
-  congr 1
-  rcases eq_or_lt_of_le hij with rfl | hij_lt
-  · rw [insertNth_apply_same_nondep, Fin.castSucc_succ,
-      insertNth_apply_below_nondep (le_refl i)]
-    exact insertNth_castSucc_comm (le_refl i) (p i) (p i) p
-  · rw [insertNth_apply_above_nondep hij_lt (p j) p,
-      insertNth_apply_below_nondep hij (p i) p]
-    exact insertNth_castSucc_comm hij (p i) (p j) p
+      (simplicialDegeneracy V (n + 1) j.succ).comp (simplicialDegeneracy V n i) :=
+  PathHomology.simplicialDegeneracy_comp_simplicialDegeneracy ℝ V n hij
 
 /-! ### Separating witnesses on `Fin 3` -/
 

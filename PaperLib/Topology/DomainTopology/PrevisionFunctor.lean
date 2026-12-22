@@ -63,7 +63,7 @@ structure Prevision (X : Type*) [TopologicalSpace X] where
   /-- Underlying assignment on lower semicontinuous functions on `X`. -/
   toFun : LowerSemicontinuous X → ENNReal
   /-- Scott continuity: `F` preserves directed suprema in `LowerSemicontinuous X`. -/
-  scottContinuous' : ScottContinuous toFun
+  scottContinuous' : UpperScottContinuous toFun
   /-- Positive homogeneity: $F(a \cdot h) = a \cdot F(h)$ for all $a \in \mathbb{R}_{\ge 0}$. -/
   posHom' : ∀ (a : NNReal) (h : LowerSemicontinuous X), toFun (a • h) = a • toFun h
 
@@ -82,7 +82,7 @@ instance instFunLike : DFunLike (Prevision X) (LowerSemicontinuous X) (fun _ ↦
 
 /-- Coercion of a `Prevision` constructor reduces to its underlying function. -/
 @[simp, grind =]
-theorem coe_mk (f : LowerSemicontinuous X → ENNReal) (hscott : ScottContinuous f)
+theorem coe_mk (f : LowerSemicontinuous X → ENNReal) (hscott : UpperScottContinuous f)
     (hhom : ∀ (a : NNReal) (h : LowerSemicontinuous X), f (a • h) = a • f h)
     (h : LowerSemicontinuous X) :
     (⟨f, hscott, hhom⟩ : Prevision X) h = f h :=
@@ -94,7 +94,7 @@ theorem ext {F₁ F₂ : Prevision X} (h : ∀ f : LowerSemicontinuous X, F₁ f
   DFunLike.ext F₁ F₂ h
 
 /-- Every prevision is Scott-continuous on `LowerSemicontinuous X`. -/
-theorem scottContinuous (F : Prevision X) : ScottContinuous F :=
+theorem scottContinuous (F : Prevision X) : UpperScottContinuous F :=
   F.scottContinuous'
 
 /-- Every prevision is monotone on `LowerSemicontinuous X`. -/
@@ -149,7 +149,7 @@ theorem le_iff {F₁ F₂ : Prevision X} : F₁ ≤ F₂ ↔ ∀ h : LowerSemico
 instance instZero : Zero (Prevision X) where
   zero :=
     { toFun := fun _ ↦ 0
-      scottContinuous' := ScottContinuous.const 0
+      scottContinuous' := UpperScottContinuous.const 0
       posHom' := fun _ _ ↦ by simp }
 
 /-- Evaluation of the zero prevision. -/
@@ -264,7 +264,7 @@ instance instAdd : Add (Prevision X) where
             rw [hweq, F₂.map_sSup_of_directedOn hne hdir, sSup_image, iSup_subtype']
           rw [h1, h2]
           refine ENNReal.iSup_add_iSup_le fun h₁ h₂ ↦ ?_
-          obtain ⟨h₃, h₃d, h₁₃, h₂₃⟩ := hdir h₁.1 h₁.2 h₂.1 h₂.2
+          obtain ⟨h₃, h₃d, h₁₃, h₂₃⟩ := hdir h₁.val h₁.property h₂.val h₂.property
           exact (add_le_add (F₁.mono h₁₃) (F₂.mono h₂₃)).trans (hb ⟨h₃, h₃d, rfl⟩)
       posHom' := fun a h ↦ by
         rw [F₁.posHom a h, F₂.posHom a h, smul_add] }
@@ -428,7 +428,7 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
   toFun F :=
     { toFun := fun h ↦ F (h.comap f)
       scottContinuous' :=
-        ScottContinuous.comp (LowerSemicontinuous.comap_scottContinuous f) F.scottContinuous
+        UpperScottContinuous.comp (LowerSemicontinuous.comap_scottContinuous f) F.scottContinuous
       posHom' := fun a h ↦ by
         rw [LowerSemicontinuous.comap_smul, F.posHom] }
   continuous_toFun := by
@@ -1176,11 +1176,11 @@ theorem previsionFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y) (F : Previsi
     TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (PrevisionSpace k v X)
   map f := TopCat.ofHom
-    ⟨fun F ↦ ⟨Prevision.map f.hom F.1, k.map_satisfies f.hom F.2.1,
-        Prevision.map_satisfiesMass f.hom F.2.2⟩,
-      ((Prevision.map f.hom).continuous.comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.1)
-  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.1)
+    ⟨fun F ↦ ⟨Prevision.map f.hom F.val, k.map_satisfies f.hom F.property.1,
+        Prevision.map_satisfiesMass f.hom F.property.2⟩,
+      ((Prevision.map f.hom).continuous.comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.val)
+  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.val)
 
 /-- Object action of `TopCat.previsionVariantFunctor`. -/
 @[grind =]
@@ -1192,7 +1192,7 @@ theorem previsionVariantFunctor_obj (k : PrevisionKind) (v : ValuationVariant) (
 @[simp, grind =]
 theorem previsionVariantFunctor_map_apply (k : PrevisionKind) (v : ValuationVariant)
     {X Y : TopCat.{u}} (f : X ⟶ Y) (F : PrevisionSpace k v X) :
-    ((previsionVariantFunctor k v).map f F).1 = Prevision.map f.hom F.1 :=
+    ((previsionVariantFunctor k v).map f F).val = Prevision.map f.hom F.val :=
   rfl
 
 /-- The linear prevision endofunctor $\mathbf{P}_{\diamond} : \mathbf{Top} \to \mathbf{Top}$
@@ -1200,10 +1200,10 @@ sending $X$ to `LinearPrevision X`. -/
 @[expose] def linearPrevisionFunctor : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (LinearPrevision X)
   map f := TopCat.ofHom
-    ⟨fun F ↦ ⟨Prevision.map f.hom F.1, Prevision.map_isLinear f.hom F.2⟩,
-      ((Prevision.map f.hom).continuous.comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.1)
-  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.1)
+    ⟨fun F ↦ ⟨Prevision.map f.hom F.val, Prevision.map_isLinear f.hom F.property⟩,
+      ((Prevision.map f.hom).continuous.comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.val)
+  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.val)
 
 /-- Object action of `TopCat.linearPrevisionFunctor`. -/
 @[grind =]
@@ -1215,7 +1215,7 @@ theorem linearPrevisionFunctor_obj (X : TopCat.{u}) :
 @[simp, grind =]
 theorem linearPrevisionFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
     (F : LinearPrevision X) :
-    (linearPrevisionFunctor.map f F).1 = Prevision.map f.hom F.1 :=
+    (linearPrevisionFunctor.map f F).val = Prevision.map f.hom F.val :=
   rfl
 
 /-- The sublinear prevision endofunctor $\mathbf{P}_{\triangle} : \mathbf{Top} \to \mathbf{Top}$
@@ -1223,10 +1223,10 @@ sending $X$ to `SublinearPrevision X`. -/
 @[expose] def sublinearPrevisionFunctor : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (SublinearPrevision X)
   map f := TopCat.ofHom
-    ⟨fun F ↦ ⟨Prevision.map f.hom F.1, Prevision.map_isSublinear f.hom F.2⟩,
-      ((Prevision.map f.hom).continuous.comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.1)
-  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.1)
+    ⟨fun F ↦ ⟨Prevision.map f.hom F.val, Prevision.map_isSublinear f.hom F.property⟩,
+      ((Prevision.map f.hom).continuous.comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.val)
+  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.val)
 
 /-- Object action of `TopCat.sublinearPrevisionFunctor`. -/
 @[grind =]
@@ -1238,7 +1238,7 @@ theorem sublinearPrevisionFunctor_obj (X : TopCat.{u}) :
 @[simp, grind =]
 theorem sublinearPrevisionFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
     (F : SublinearPrevision X) :
-    (sublinearPrevisionFunctor.map f F).1 = Prevision.map f.hom F.1 :=
+    (sublinearPrevisionFunctor.map f F).val = Prevision.map f.hom F.val :=
   rfl
 
 /-- The superlinear prevision endofunctor
@@ -1247,10 +1247,10 @@ $\mathbf{P}_{\nabla} : \mathbf{Top} \to \mathbf{Top}$ sending $X$ to
 @[expose] def superlinearPrevisionFunctor : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (SuperlinearPrevision X)
   map f := TopCat.ofHom
-    ⟨fun F ↦ ⟨Prevision.map f.hom F.1, Prevision.map_isSuperlinear f.hom F.2⟩,
-      ((Prevision.map f.hom).continuous.comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.1)
-  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.1)
+    ⟨fun F ↦ ⟨Prevision.map f.hom F.val, Prevision.map_isSuperlinear f.hom F.property⟩,
+      ((Prevision.map f.hom).continuous.comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_id_apply F.val)
+  map_comp f g := TopCat.ext fun F ↦ Subtype.ext (Prevision.map_comp_apply g.hom f.hom F.val)
 
 /-- Object action of `TopCat.superlinearPrevisionFunctor`. -/
 @[grind =]
@@ -1262,7 +1262,7 @@ theorem superlinearPrevisionFunctor_obj (X : TopCat.{u}) :
 @[simp, grind =]
 theorem superlinearPrevisionFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
     (F : SuperlinearPrevision X) :
-    (superlinearPrevisionFunctor.map f F).1 = Prevision.map f.hom F.1 :=
+    (superlinearPrevisionFunctor.map f F).val = Prevision.map f.hom F.val :=
   rfl
 
 /-- The fork endofunctor $\mathbf{P}_{\diamond\hspace{-0.4ex}\triangle}^v :
@@ -1270,10 +1270,10 @@ theorem superlinearPrevisionFunctor_map_apply {X Y : TopCat.{u}} (f : X ⟶ Y)
 @[expose] def forkFunctor (v : ValuationVariant) : TopCat.{u} ⥤ TopCat.{u} where
   obj X := TopCat.of (ForkSpace v X)
   map f := TopCat.ofHom
-    ⟨fun p ↦ ⟨Fork.map f.hom p.1, Fork.map_satisfiesMass f.hom p.2⟩,
-      ((Fork.map f.hom).continuous.comp continuous_subtype_val).subtype_mk _⟩
-  map_id _ := TopCat.ext fun p ↦ Subtype.ext (Fork.map_id_apply p.1)
-  map_comp f g := TopCat.ext fun p ↦ Subtype.ext (Fork.map_comp_apply g.hom f.hom p.1)
+    ⟨fun p ↦ ⟨Fork.map f.hom p.val, Fork.map_satisfiesMass f.hom p.property⟩,
+      ((Fork.map f.hom).continuous.comp continuous_subtypeVal).subtype_mk _⟩
+  map_id _ := TopCat.ext fun p ↦ Subtype.ext (Fork.map_id_apply p.val)
+  map_comp f g := TopCat.ext fun p ↦ Subtype.ext (Fork.map_comp_apply g.hom f.hom p.val)
 
 /-- Object action of `TopCat.forkFunctor`. -/
 @[grind =]
@@ -1285,7 +1285,7 @@ theorem forkFunctor_obj (v : ValuationVariant) (X : TopCat.{u}) :
 @[simp, grind =]
 theorem forkFunctor_map_apply (v : ValuationVariant) {X Y : TopCat.{u}} (f : X ⟶ Y)
     (p : ForkSpace v X) :
-    ((forkFunctor v).map f p).1 = Fork.map f.hom p.1 :=
+    ((forkFunctor v).map f p).val = Fork.map f.hom p.val :=
   rfl
 
 /-- `TopCat.previsionFunctor` is a subcontinuation functor via `Prevision.toContinuation`. -/
@@ -1299,28 +1299,28 @@ of subtype inclusion with `Prevision.toContinuation`. -/
 theorem isSubcontinuationFunctor_previsionVariantFunctor (k : PrevisionKind)
     (v : ValuationVariant) :
     IsSubcontinuationFunctor (previsionVariantFunctor.{u} k v) :=
-  ⟨fun _ F ↦ F.1.toContinuation,
+  ⟨fun _ F ↦ F.val.toContinuation,
     fun _ ↦ Prevision.isEmbedding_toContinuation.comp Topology.IsEmbedding.subtypeVal,
     fun _ _ ↦ ContinuationFunctional.ext fun _ ↦ rfl⟩
 
 /-- `TopCat.linearPrevisionFunctor` is a subcontinuation functor. -/
 theorem isSubcontinuationFunctor_linearPrevisionFunctor :
     IsSubcontinuationFunctor linearPrevisionFunctor.{u} :=
-  ⟨fun _ F ↦ F.1.toContinuation,
+  ⟨fun _ F ↦ F.val.toContinuation,
     fun _ ↦ Prevision.isEmbedding_toContinuation.comp Topology.IsEmbedding.subtypeVal,
     fun _ _ ↦ ContinuationFunctional.ext fun _ ↦ rfl⟩
 
 /-- `TopCat.sublinearPrevisionFunctor` is a subcontinuation functor. -/
 theorem isSubcontinuationFunctor_sublinearPrevisionFunctor :
     IsSubcontinuationFunctor sublinearPrevisionFunctor.{u} :=
-  ⟨fun _ F ↦ F.1.toContinuation,
+  ⟨fun _ F ↦ F.val.toContinuation,
     fun _ ↦ Prevision.isEmbedding_toContinuation.comp Topology.IsEmbedding.subtypeVal,
     fun _ _ ↦ ContinuationFunctional.ext fun _ ↦ rfl⟩
 
 /-- `TopCat.superlinearPrevisionFunctor` is a subcontinuation functor. -/
 theorem isSubcontinuationFunctor_superlinearPrevisionFunctor :
     IsSubcontinuationFunctor superlinearPrevisionFunctor.{u} :=
-  ⟨fun _ F ↦ F.1.toContinuation,
+  ⟨fun _ F ↦ F.val.toContinuation,
     fun _ ↦ Prevision.isEmbedding_toContinuation.comp Topology.IsEmbedding.subtypeVal,
     fun _ _ ↦ ContinuationFunctional.ext fun _ ↦ rfl⟩
 
@@ -1359,7 +1359,7 @@ theorem nontrivial_fork_bool : Nontrivial (Fork Bool) :=
 theorem nontrivial_forkSpace_bool (v : ValuationVariant) : Nontrivial (ForkSpace v Bool) :=
   ⟨⟨⟨Fork.dirac true, Fork.satisfiesMass_dirac true v⟩,
     ⟨Fork.dirac false, Fork.satisfiesMass_dirac false v⟩,
-    fun h ↦ dirac_true_ne_dirac_false_bool (congrArg (fun p ↦ p.1.lower) h)⟩⟩
+    fun h ↦ dirac_true_ne_dirac_false_bool (congrArg (fun p ↦ p.val.lower) h)⟩⟩
 
 /-- Negative separating witness on `Bool`: the pointwise maximum `max (dirac true) (dirac false)`
 is sublinear and normalized, yet not superlinear. -/
@@ -1413,6 +1413,6 @@ theorem exists_superlinear_normalized_not_sublinear_bool :
       simp [F, h₂]
     have hineq := hsub h₁ h₂
     rw [hsum, hF1, hFh₁, hFh₂, add_zero] at hineq
-    exact one_ne_zero (le_zero_iff.mp hineq)
+    exact one_ne_zero (nonpos_iff_eq_zero.mp hineq)
 
 end TopologicalSpace

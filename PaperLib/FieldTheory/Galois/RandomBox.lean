@@ -71,6 +71,11 @@ and hypothesis-sharpness counterexamples under standard Lean axioms:
   `PaperLib.Polynomial.gallagher_sharpness_L_eq_one`,
   `PaperLib.Polynomial.bkk_sharpness_const_zero`,
   `PaperLib.Polynomial.not_exists_bkk_bound_without_const_ne_zero`.
+
+## References
+
+* Lior Bary-Soroker, Noam Goldgraber, *Full Galois groups of polynomials with slowly growing
+  coefficients*, arXiv:2404.13559 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,7 +239,7 @@ private lemma card_coeffs_of_poly_set {p n : ℕ} [Fact p.Prime]
     (hT : ∀ g ∈ T, g.Monic ∧ g.natDegree = n ∧ P g) :
     T.card ≤
       ((Finset.univ : Finset (Fin n → ZMod p)).filter fun v ↦ P (monicOfFinCoeffs n v)).card := by
-  let toCoeffs : (ZMod p)[X] → (Fin n → ZMod p) := fun g i ↦ g.coeff i.1
+  let toCoeffs : (ZMod p)[X] → (Fin n → ZMod p) := fun g i ↦ g.coeff i.val
   have hmaps : T.image toCoeffs ⊆
       (Finset.univ : Finset (Fin n → ZMod p)).filter fun v ↦ P (monicOfFinCoeffs n v) := by
     intro v hv
@@ -1085,22 +1090,22 @@ private lemma card_box_const_eq_zero_le {n : ℕ} (hn : 1 ≤ n) (a : ℤ) (L : 
   let S : Finset ℤ := Finset.Ioc a (a + (L : ℤ))
   have hScard : S.card = L := by simp only [S, Int.card_Ioc]; omega
   let B0 : Finset (Fin n → ℤ) :=
-    Fintype.piFinset (fun i : Fin n ↦ if i.1 = 0 then ({0} : Finset ℤ) else S)
+    Fintype.piFinset (fun i : Fin n ↦ if i.val = 0 then ({0} : Finset ℤ) else S)
   have hsub :
       (Fintype.piFinset (fun _ : Fin n ↦ S)).filter (fun v : Fin n → ℤ ↦ v ⟨0, hn⟩ = 0) ⊆ B0 := by
     intro v hv
     rw [Finset.mem_filter, Fintype.mem_piFinset] at hv
     rw [Fintype.mem_piFinset]
     intro i
-    by_cases hi0 : i.1 = 0
+    by_cases hi0 : i.val = 0
     · have hieq : i = ⟨0, hn⟩ := Fin.ext hi0; simp [hieq, hv.2]
     · simp [hi0, hv.1 i]
   have hB0_card : B0.card = L ^ (n - 1) := by
     rw [Fintype.card_piFinset]
-    have hprod : ∏ i : Fin n, (if i.1 = 0 then ({0} : Finset ℤ) else S).card =
+    have hprod : ∏ i : Fin n, (if i.val = 0 then ({0} : Finset ℤ) else S).card =
         ∏ i : Fin n, if i = ⟨0, hn⟩ then 1 else L := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · have hieq : i = ⟨0, hn⟩ := Fin.ext hi0; simp [hieq]
       · have hine : i ≠ ⟨0, hn⟩ := fun h ↦ hi0 (congrArg Fin.val h); simp [hi0, hine, hScard]
     rw [hprod, Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
@@ -1343,7 +1348,7 @@ theorem bkk_sharpness_const_zero (n : ℕ) (hn : 3 ≤ n) (a : ℤ) (L : ℕ) (h
     simp only [S, Int.card_Ioc]
     omega
   let B0 : Finset (Fin n → ℤ) :=
-    Fintype.piFinset (fun i : Fin n ↦ if i.1 = 0 then ({0} : Finset ℤ) else S)
+    Fintype.piFinset (fun i : Fin n ↦ if i.val = 0 then ({0} : Finset ℤ) else S)
   have hB0_sub : B0 ⊆ (Fintype.piFinset (fun _ : Fin n ↦ S)).filter fun c ↦
       ¬ ContainsAlternatingGaloisGroup ((monicOfFinCoeffs n c).map (Int.castRingHom ℚ)) := by
     intro c hc
@@ -1351,7 +1356,7 @@ theorem bkk_sharpness_const_zero (n : ℕ) (hn : 3 ≤ n) (a : ℤ) (L : ℕ) (h
     rw [Fintype.mem_piFinset] at hc
     refine ⟨fun i ↦ ?_, ?_⟩
     · have hi := hc i
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · simp only [hi0, ↓reduceIte, Finset.mem_singleton] at hi
         rwa [hi]
       · simp only [hi0, ↓reduceIte] at hi
@@ -1361,10 +1366,10 @@ theorem bkk_sharpness_const_zero (n : ℕ) (hn : 3 ≤ n) (a : ℤ) (L : ℕ) (h
       exact not_containsAlternatingGaloisGroup_of_const_eq_zero hn hc0
   have hB0_card : B0.card = L ^ (n - 1) := by
     rw [Fintype.card_piFinset]
-    have hprod : ∏ i : Fin n, (if i.1 = 0 then ({0} : Finset ℤ) else S).card =
+    have hprod : ∏ i : Fin n, (if i.val = 0 then ({0} : Finset ℤ) else S).card =
         ∏ i : Fin n, if i = ⟨0, by omega⟩ then 1 else L := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
-      by_cases hi0 : i.1 = 0
+      by_cases hi0 : i.val = 0
       · have hieq : i = ⟨0, by omega⟩ := Fin.ext hi0
         simp [hieq]
       · have hine : i ≠ ⟨0, by omega⟩ := fun h ↦ hi0 (congrArg Fin.val h)
@@ -1420,7 +1425,7 @@ theorem not_exists_bkk_bound_without_const_ne_zero :
       have := Real.add_one_le_exp (1 : ℝ)
       linarith
     have he16 : (Real.exp 1) ^ (16 : ℕ) = Real.exp 16 := by
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       norm_num
     calc (33730 : ℝ) ≤ (2 : ℝ) ^ (16 : ℕ) := by norm_num
       _ ≤ (Real.exp 1) ^ (16 : ℕ) := pow_le_pow_left₀ (by norm_num) h2e 16

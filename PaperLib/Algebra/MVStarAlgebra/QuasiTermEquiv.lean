@@ -40,6 +40,11 @@ coincidence on the standard real interval model `Set.Icc (-1 : ℝ) 1` and flat 
 - `StandardMVStar.toQuasiWajsbergStarAlgebra_eq`, `StandardWajsbergStar.toQuasiMVStarAlgebra_eq`,
   `FlatStrongInt.equivFlatStrongWSInt`, `FlatNonStrongInt.equivFlatNonStrongWSInt`:
   exact instance and isomorphism agreement on `[Nontrivial]` regular and flat models.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

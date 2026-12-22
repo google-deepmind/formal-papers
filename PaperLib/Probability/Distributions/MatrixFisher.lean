@@ -48,6 +48,9 @@ normalizing constant on the unit three-sphere `S³ ⊆ ℝ⁴`:
 * C. G. Khatri and K. V. Mardia, "The von Mises–Fisher matrix distribution in orientation
   statistics", *J. Roy. Statist. Soc. Ser. B* 39 (1977), 95–106.
 * K. V. Mardia and P. E. Jupp, *Directional Statistics*, Wiley, 2000, Section 13.2.
+* Alfred Kume, Tomonari Sei, Andrew T. A. Wood, *A branch cut approach to the probability
+  density and distribution functions of a linear combination of central and non-central
+  Chi-square random variables*, arXiv:2305.07434 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,8 +113,8 @@ private def sphereHomeomorphOfLinearIsometryEquiv {E F : Type*}
   invFun y := ⟨e.symm (y : F), by simp⟩
   left_inv x := Subtype.ext (e.symm_apply_apply _)
   right_inv y := Subtype.ext (e.apply_symm_apply _)
-  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
-  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_toFun := (e.continuous.comp continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtypeVal).subtype_mk _
 
 /-- Canonical homeomorphism `TauCeti.SU2 ≃ₜ Metric.sphere (0 : EuclideanSpace ℝ (Fin 4)) 1`
 chaining unit-quaternion equivalence, the unit sphere in `ℍ[ℝ]`, and `quatToEuclidean4`. -/
@@ -155,8 +158,9 @@ theorem su2ToSphereHomeomorph_symm_apply (x : sphere (0 : EuclideanSpace ℝ (Fi
       Quaternion.unitaryContinuousMulEquivSpecialUnitaryGroup
         (Quaternion.unitaryHomeomorphSphere.symm
           ⟨quatToEuclidean4.symm (x : EuclideanSpace ℝ (Fin 4)),
-            mem_sphere_zero_iff_norm.mpr
-              (by rw [LinearIsometryEquiv.norm_map]; exact mem_sphere_zero_iff_norm.mp x.2)⟩) := by
+            mem_sphere_zero_iff_norm.mpr (by
+              rw [LinearIsometryEquiv.norm_map]
+              exact mem_sphere_zero_iff_norm.mp x.property)⟩) := by
   rw [su2ToSphereHomeomorph]
   rfl
 
@@ -173,7 +177,8 @@ private def quatLeftMulLinearIsometryEquiv (u : unitary ℍ[ℝ]) : ℍ[ℝ] ≃
     rw [← mul_assoc, ← Unitary.coe_star, Unitary.coe_mul_star_self, one_mul]
   norm_map' q := by
     have hu : ‖(u : ℍ[ℝ])‖ = 1 :=
-      mem_sphere_zero_iff_norm.mp ((Quaternion.mem_unitary_iff_mem_sphere_zero_one _).mp u.2)
+      mem_sphere_zero_iff_norm.mp
+        ((Quaternion.mem_unitary_iff_mem_sphere_zero_one _).mp u.property)
     change ‖(u : ℍ[ℝ]) * q‖ = ‖q‖
     rw [norm_mul, hu, one_mul]
 
@@ -433,7 +438,7 @@ theorem matrixFisherConst_diagonal_eq_binghamConst (φ : Fin 3 → ℝ) :
   have hS3_cont : Continuous fun x : sphere (0 : EuclideanSpace ℝ (Fin 4)) 1 ↦
       Real.exp (fisherBinghamWeight (Matrix.diagonal θ') 0 (x : EuclideanSpace ℝ (Fin 4))) :=
     Real.continuous_exp.comp
-      ((continuous_fisherBinghamWeight (Matrix.diagonal θ') 0).comp continuous_subtype_val)
+      ((continuous_fisherBinghamWeight (Matrix.diagonal θ') 0).comp continuous_subtypeVal)
   have hS3_map : (∫ g : TauCeti.SU2,
       Real.exp (fisherBinghamWeight (Matrix.diagonal θ') 0
         (su2ToSphereHomeomorph g : EuclideanSpace ℝ (Fin 4)))

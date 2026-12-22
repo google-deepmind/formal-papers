@@ -33,6 +33,11 @@ All results are proved under standard Lean axioms.
   distribution sequence, together with `AlgorithmSequenceOn.isSmoothDistributionOn_E`,
   `AlgorithmSequenceOn.E_mono`, `AlgorithmSequenceOn.Δ_mono`, `AlgorithmSequenceOn.dimE_mono`,
   `AlgorithmSequenceOn.dimE_le_add`, and `AlgorithmSequenceOn.dimE_le_of_stop`.
+
+## References
+
+* Johannes Schrotshamer, Bernd Kolar, Markus Schöberl, *Testing Backward-Flatness of Nonlinear
+  Discrete-Time Systems*, arXiv:2602.08385 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -320,7 +325,7 @@ private theorem eventually_linearIndependent_of_continuousAt {E : Type*}
       | empty => simpa using continuousAt_const
       | cons a s ha ih =>
         have h1 : ContinuousAt (fun p ↦ (proj a).smulRight (b a p)) p₀ :=
-          (ContinuousLinearMap.smulRightL ℝ (Fin d → ℝ) E
+          (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (Fin d → ℝ) E
             (proj a)).continuous.continuousAt.comp (hb_cont a)
         have heq : (fun p ↦ ∑ i ∈ s.cons a ha, (proj i).smulRight (b i p)) =
             (fun p ↦ (proj a).smulRight (b a p)) +

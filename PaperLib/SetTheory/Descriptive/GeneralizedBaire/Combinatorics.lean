@@ -49,6 +49,12 @@ standard Lean axioms:
   `Cardinal.empty_notMem_largeSubsets_aleph0`, `Cardinal.leModSmall_id_id_aleph0`,
   `Cardinal.not_leModSmall_succ_id_aleph0`, `Cardinal.isKappaCentered_singleton_univ_aleph0`,
   `Cardinal.not_isKappaCentered_singleton_empty_aleph0`
+
+## References
+
+* Ayelet Amsalem, Adi Jarden, Michał Pawlikowski, Piotr Szewczak, Boaz Tsaban, et al.,
+  *Combinatorial covering properties in an uncountable setting: canonical examples*,
+  arXiv:2606.16937 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -276,16 +282,16 @@ theorem isNormal_enumLarge_iff_isClub (hκ : κ.IsRegular) {x : Set κ.ord.ToTyp
 /-- Canonical bijection `largeSubsets κ ≃ strictMonoFuns κ` for a regular cardinal `κ`. -/
 noncomputable def largeSubsetsEquivStrictMono (hκ : κ.IsRegular) :
     largeSubsets κ ≃ strictMonoFuns κ where
-  toFun x := ⟨enumLarge hκ x.2, strictMono_enumLarge hκ x.2⟩
-  invFun f := ⟨Set.range f.1, range_mem_largeSubsets_of_strictMono f.2⟩
-  left_inv x := Subtype.ext (range_enumLarge hκ x.2)
-  right_inv f := Subtype.ext (enumLarge_range hκ f.2)
+  toFun x := ⟨enumLarge hκ x.property, strictMono_enumLarge hκ x.property⟩
+  invFun f := ⟨Set.range f.val, range_mem_largeSubsets_of_strictMono f.property⟩
+  left_inv x := Subtype.ext (range_enumLarge hκ x.property)
+  right_inv f := Subtype.ext (enumLarge_range hκ f.property)
 
 @[simp] theorem largeSubsetsEquivStrictMono_apply (hκ : κ.IsRegular) (x : largeSubsets κ) :
-    (largeSubsetsEquivStrictMono hκ x).1 = enumLarge hκ x.2 := rfl
+    (largeSubsetsEquivStrictMono hκ x).val = enumLarge hκ x.property := rfl
 
 @[simp] theorem largeSubsetsEquivStrictMono_symm_apply (hκ : κ.IsRegular)
-    (f : strictMonoFuns κ) : ((largeSubsetsEquivStrictMono hκ).symm f).1 = Set.range f.1 := rfl
+    (f : strictMonoFuns κ) : ((largeSubsetsEquivStrictMono hκ).symm f).val = Set.range f.val := rfl
 
 /-- For a strongly inaccessible cardinal `κ`, `#(smallSubsets κ) = κ`. -/
 theorem mk_smallSubsets_eq (hκ : κ.IsInaccessible) : #(smallSubsets κ) = κ := by
@@ -306,10 +312,10 @@ theorem mk_set_Iio_lt (hκ : κ.IsInaccessible) (a : κ.ord.ToType) : #(Set (Set
 `#{s : Set κ.ord.ToType | s ⊆ Set.Iio a} < κ`. -/
 theorem mk_setOf_subset_Iio_lt (hκ : κ.IsInaccessible) (a : κ.ord.ToType) :
     #{s : Set κ.ord.ToType | s ⊆ Set.Iio a} < κ := by
-  let ψ : {s : Set κ.ord.ToType | s ⊆ Set.Iio a} → Set (Set.Iio a) := fun s ↦ Subtype.val ⁻¹' s.1
+  let ψ : {s : Set κ.ord.ToType | s ⊆ Set.Iio a} → Set (Set.Iio a) := fun s ↦ Subtype.val ⁻¹' s.val
   have hinj : Injective ψ := fun s t hst ↦ Subtype.ext <| Set.ext fun x ↦
-    ⟨fun hx ↦ by have h : (⟨x, s.2 hx⟩ : Set.Iio a) ∈ ψ s := hx; rwa [hst] at h,
-     fun hx ↦ by have h : (⟨x, t.2 hx⟩ : Set.Iio a) ∈ ψ t := hx; rwa [← hst] at h⟩
+    ⟨fun hx ↦ by have h : (⟨x, s.property hx⟩ : Set.Iio a) ∈ ψ s := hx; rwa [hst] at h,
+     fun hx ↦ by have h : (⟨x, t.property hx⟩ : Set.Iio a) ∈ ψ t := hx; rwa [← hst] at h⟩
   exact (mk_le_of_injective hinj).trans_lt (mk_set_Iio_lt hκ a)
 
 end Families
@@ -456,7 +462,7 @@ private lemma exists_strictMono_mem_of_isCofinal (hκ : κ.IsRegular)
   have : NoMaxOrder κ.ord.ToType := noMaxOrder_ord_toType hκ
   have hstep : ∀ (α : κ.ord.ToType) (ih : ∀ β < α, κ.ord.ToType),
       ∃ z ∈ C α, ∀ β (hβ : β < α), ih β hβ < z := fun α ih ↦ by
-    have hS : #(Set.range (fun β : Set.Iio α ↦ ih β.1 β.2)) < κ :=
+    have hS : #(Set.range (fun β : Set.Iio α ↦ ih β.val β.property)) < κ :=
       mk_range_le.trans_lt (mk_Iio_lt_ord_toType α)
     obtain ⟨u, hu⟩ := (bddAbove_iff_mk_lt_of_isRegular hκ).mpr hS
     obtain ⟨u', hu'⟩ := exists_gt u; obtain ⟨z, hzC, huz⟩ := hC α u'

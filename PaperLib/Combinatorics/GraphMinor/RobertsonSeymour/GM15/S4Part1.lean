@@ -523,12 +523,12 @@ theorem ncard_V_le_one_of_E_empty {S : Type w} [TopologicalSpace S] [T2Space S] 
     have hyx : y ≠ x := fun h => (hbdD ▸ hy).2 (h ▸ hxD')
     exact hDO hyD ⟨hU_eq ▸ hyU, hyx⟩
   have hF := hD.isOArc_discBd
-  have hbdne : (discBd D).Nonempty := by obtain ⟨φ⟩ := hF; exact ⟨_, (φ 1).2⟩
+  have hbdne : (discBd D).Nonempty := by obtain ⟨φ⟩ := hF; exact ⟨_, (φ 1).property⟩
   have hbdconn : IsPreconnected (discBd D) := by
     obtain ⟨φ⟩ := hF
-    have : discBd D = range fun w => (φ w).1 := by
+    have : discBd D = range fun w => (φ w).val := by
       ext y
-      exact ⟨fun hy => ⟨φ.symm ⟨y, hy⟩, by simp⟩, by rintro ⟨w, rfl⟩; exact (φ w).2⟩
+      exact ⟨fun hy => ⟨φ.symm ⟨y, hy⟩, by simp⟩, by rintro ⟨w, rfl⟩; exact (φ w).property⟩
     rw [this]
     exact isPreconnected_range (by fun_prop)
   obtain ⟨y, hy⟩ := hbdne
@@ -887,7 +887,7 @@ theorem theorem_4_1_proof :
         omega
       have hVA_empty : A.vertexSet = ∅ := by
         by_contra hne
-        obtain ⟨x, hxA⟩ := Set.nonempty_iff_ne_empty.mpr hne
+        obtain ⟨x, hxA⟩ := Set.ne_empty_iff_nonempty.mp hne
         have hxV : x ∈ H₁.V := hsep.left_le.vertexSet_subset hxA
         have hV_eq : H₁.V = {x} := by
           apply Set.Subset.antisymm _ (Set.singleton_subset_iff.mpr hxV)

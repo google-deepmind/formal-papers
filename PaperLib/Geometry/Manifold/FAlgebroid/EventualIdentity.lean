@@ -105,6 +105,8 @@ All results are proved unconditionally under standard Lean axioms.
   Press, 2002, doi:10.1017/cbo9780511543104.
 * L. David and C. Hertling, *Regular F-manifolds: initial conditions and Frobenius metrics*,
   Ann. Sc. Norm. Super. Pisa Cl. Sci. (2017), doi:10.2422/2036-2145.201507_006.
+* Sara Perletti, Ian A.B. Strachan, *Regular F -manifolds with eventual identities*,
+  arXiv:2407.06368 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

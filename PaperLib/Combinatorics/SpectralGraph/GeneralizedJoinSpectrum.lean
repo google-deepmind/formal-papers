@@ -49,6 +49,11 @@ For arbitrary finite nonempty fibers `[∀ i, Nonempty (W i)]`:
   `SimpleGraph.det_cardosoLapQuotient_completeGraph_fin_three_fin_one`,
   `SimpleGraph.det_add_cardosoLapQuotient_completeGraph_fin_three_fin_one_ne_zero`,
   `SimpleGraph.charpoly_adjMatrix_subst_bool_complete_bot`.
+
+## References
+
+* Krishnat Masalkar, Anil Khairnar, Anita Lande, Lata Kadam, *On spectrum of the zero-divisor
+  graph of matrix ring*, arXiv:2312.09934 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -267,11 +272,11 @@ private lemma isCompl_constSubspace_totalZeroSumSubspace (V : Type*) [Fintype V]
 private noncomputable def constSubspaceEquiv (V : Type*) [Nonempty V] :
     ℝ ≃ₗ[ℝ] constSubspace V where
   toFun c := ⟨fun _ ↦ c, fun _ _ ↦ rfl⟩
-  invFun y := y.1 (Classical.arbitrary V)
+  invFun y := y.val (Classical.arbitrary V)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
-  right_inv y := Subtype.ext <| funext fun u ↦ y.2 (Classical.arbitrary V) u
+  right_inv y := Subtype.ext <| funext fun u ↦ y.property (Classical.arbitrary V) u
 
 private lemma finrank_constSubspace (V : Type*) [Nonempty V] :
     Module.finrank ℝ (constSubspace V) = 1 := by
@@ -346,16 +351,16 @@ theorem isCompl_fiberConstSubspace_fiberZeroSumSubspace {I : Type*} (W : I → T
 private noncomputable def fiberConstEquiv {I : Type*} (W : I → Type*) [∀ i, Nonempty (W i)] :
     (I → ℝ) ≃ₗ[ℝ] fiberConstSubspace W where
   toFun y := ⟨fun p ↦ y p.1, fun _ _ _ ↦ rfl⟩
-  invFun x i := x.1 ⟨i, Classical.arbitrary (W i)⟩
+  invFun x i := x.val ⟨i, Classical.arbitrary (W i)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
-  right_inv x := Subtype.ext <| funext fun ⟨i, u⟩ ↦ x.2 i (Classical.arbitrary (W i)) u
+  right_inv x := Subtype.ext <| funext fun ⟨i, u⟩ ↦ x.property i (Classical.arbitrary (W i)) u
 
 private def fiberZeroSumEquiv {I : Type*} (W : I → Type*) [∀ i, Fintype (W i)] :
     (∀ i : I, totalZeroSumSubspace (W i)) ≃ₗ[ℝ] fiberZeroSumSubspace W where
-  toFun f := ⟨fun p ↦ (f p.1).1 p.2, fun i ↦ (f i).2⟩
-  invFun x i := ⟨fun u ↦ x.1 ⟨i, u⟩, x.2 i⟩
+  toFun f := ⟨fun p ↦ (f p.1).val p.2, fun i ↦ (f i).property⟩
+  invFun x i := ⟨fun u ↦ x.val ⟨i, u⟩, x.property i⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -435,7 +440,7 @@ private lemma charpoly_piMap {I : Type*} [Fintype I] {E : I → Type*}
     intro v
     apply e.symm.injective
     funext k
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, LinearMap.pi_apply, LinearMap.proj_apply]
     rfl
   rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_piMap_uliftFin (fun k ↦ f (eqv k))]
@@ -510,7 +515,7 @@ private lemma charpoly_cardoso_conj {I : Type*} [Fintype I] [DecidableEq I]
   have hconj : e.conj M₁.mulVecLin = M₂.mulVecLin := by
     apply LinearMap.ext
     intro x
-    simp only [e, LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [e, LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_ofLinearMap, LinearEquiv.symm_ofLinearMap, Matrix.mulVecLin_apply,
       Matrix.mulVec_mulVec, ← Matrix.mul_assoc]
     rw [hmat]
@@ -837,10 +842,10 @@ theorem charpoly_adjMatrix_subst (Q : SimpleGraph I) [DecidableRel Q.Adj]
       intro x
       apply Subtype.ext
       funext ⟨i, u⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         fiberConstEquiv, LinearMap.coe_mk, AddHom.coe_mk,
         Matrix.mulVecLin_apply, LinearMap.restrict_apply]
-      exact (hConstAction x.1 x.2 i u).symm
+      exact (hConstAction x.val x.property i u).symm
     rw [← hconj, LinearMap.charpoly_eq_of_conj, Matrix.charpoly_mulVecLin]
   have hHZeroInv : ∀ i (y : W i → ℝ), y ∈ totalZeroSumSubspace (W i) →
       ((H i).adjMatrix ℝ).mulVecLin y ∈ totalZeroSumSubspace (W i) := fun i y hy ↦ by
@@ -862,10 +867,10 @@ theorem charpoly_adjMatrix_subst (Q : SimpleGraph I) [DecidableRel Q.Adj]
       intro x
       apply Subtype.ext
       funext ⟨i, u⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         fiberZeroSumEquiv, LinearMap.coe_mk, AddHom.coe_mk,
         LinearMap.restrict_apply, Matrix.mulVecLin_apply, LinearMap.pi_apply, LinearMap.proj_apply]
-      exact (hZeroAction x.1 x.2 i u).symm
+      exact (hZeroAction x.val x.property i u).symm
     rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_piMap fZero]
   have hQUnsym : QUnsym.charpoly =
       (Q.cardosoAdjQuotient r (fun i ↦ Fintype.card (W i))).charpoly :=
@@ -1156,10 +1161,10 @@ theorem charpoly_lapMatrix_subst (Q : SimpleGraph I) [DecidableRel Q.Adj]
       intro x
       apply Subtype.ext
       funext ⟨i, u⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         fiberConstEquiv, LinearMap.coe_mk, AddHom.coe_mk,
         Matrix.mulVecLin_apply, LinearMap.restrict_apply]
-      exact (hConstAction x.1 x.2 i u).symm
+      exact (hConstAction x.val x.property i u).symm
     rw [← hconj, LinearMap.charpoly_eq_of_conj, Matrix.charpoly_mulVecLin]
   let Li (i : I) : Matrix (W i) (W i) ℝ :=
     (H i).lapMatrix ℝ + (N i : ℝ) • (1 : Matrix (W i) (W i) ℝ)
@@ -1186,10 +1191,10 @@ theorem charpoly_lapMatrix_subst (Q : SimpleGraph I) [DecidableRel Q.Adj]
       intro x
       apply Subtype.ext
       funext ⟨i, u⟩
-      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         fiberZeroSumEquiv, LinearMap.coe_mk, AddHom.coe_mk,
         LinearMap.restrict_apply, Matrix.mulVecLin_apply, LinearMap.pi_apply, LinearMap.proj_apply]
-      exact (hZeroAction x.1 x.2 i u).symm
+      exact (hZeroAction x.val x.property i u).symm
     rw [← hconj, LinearMap.charpoly_eq_of_conj, charpoly_piMap fZero]
   have hQUnsym : QUnsym.charpoly =
       (Q.cardosoLapQuotient N (fun i ↦ Fintype.card (W i))).charpoly :=

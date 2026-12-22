@@ -56,6 +56,12 @@ functions:
   `Computability.isLeftComputableOn_tsum`,
   `Computability.IsLeftComputableOn.isLeftComputableReal_apply`,
   `Computability.IsLeftComputableOn.lowerSemicontinuousOn`.
+
+## References
+
+* Floris Persiau, Jasper De Bock, Gert de Cooman, *On the (dis)similarities between stationary
+  imprecise and non-stationary precise uncertainty models in algorithmic randomness*,
+  arXiv:2204.09499 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -916,8 +922,7 @@ private def oracleCodeId : TauCeti.Oracle.Single.Code := .pair .left .right
 
 private lemma mem_eval_oracleCodeId (O : ℕ →. ℕ) (x : ℕ) :
     x ∈ oracleCodeId.eval O x := by
-  simpa [oracleCodeId, Nat.pair_unpair] using mem_eval_pair' (O := O) (cf := .left)
-    (cg := .right) (n := x) (x := x.unpair.1) (y := x.unpair.2) (by simp) (by simp)
+  simp [oracleCodeId]
 
 private lemma exists_oracleAnswersCode :
     ∃ c : TauCeti.Oracle.Single.Code, ∀ (O : ℕ → ℕ) (M : ℕ),
@@ -1036,7 +1041,7 @@ dyadic Cauchy oracles if and only if its restriction $S \to \mathbb{R}$ is
 theorem isLeftComputableOn_iff_isComputableMap {f : ℝ → ℝ} {S : Set ℝ} :
     IsLeftComputableOn f S ↔
       IsComputableMap (cauchyRepReal.subtype (· ∈ S)) ascendingRealRep
-        ((fun x : S ↦ f x.1) : S →. ℝ) := by
+        ((fun x : S ↦ f x.val) : S →. ℝ) := by
   refine ⟨fun ⟨c, hc⟩ ↦ isComputableMap_iff.mpr ?_, fun hf ↦ ?_⟩
   · let step : List ℕ → ℕ → Option ℕ := fun w n ↦
       (TauCeti.Oracle.Single.Code.evaln (fun z ↦ (oracleWordOfStreamWord w)[z]?)
@@ -1065,7 +1070,7 @@ theorem isLeftComputableOn_iff_isComputableMap {f : ℝ → ℝ} {S : Set ℝ} :
       isRealizer_lift_iff.mpr fun p x hxp ↦ ?_⟩
     let φ : ℕ → ℚ := fun k ↦ dyadicFloor (k + 2) (Denumerable.ofNat ℚ (p (k + 2)))
     obtain ⟨a, _, ha_eval, ha_mono, ha_tend⟩ :=
-      hc x.1 x.2 φ (dyadicFloor_oracle_spec (Representation.mem_subtype_iff.mp hxp))
+      hc x.val x.property φ (dyadicFloor_oracle_spec (Representation.mem_subtype_iff.mp hxp))
     refine ⟨fun n ↦ encodeRat (a n),
       hstep_cons.mem_evalWordMachine_wordMachineOfStep_iff.mpr fun n ↦ ?_,
       mem_ascendingRealRep_iff.mpr (by simpa only [ofNat_encodeRat] using ⟨ha_mono, ha_tend⟩)⟩
@@ -1173,14 +1178,14 @@ private lemma isLeftComputableOn_binOp {f g : ℝ → ℝ} {S : Set ℝ}
   obtain ⟨⟨hmx, htx⟩, ⟨hmy, hty⟩⟩ := by
     simpa only [Representation.mem_prod_iff, mem_ascendingRealRep_iff] using hrxy
   refine ⟨_, Part.mem_bind_iff.mpr ⟨r, hrp, Part.mem_some _⟩, mem_ascendingRealRep_iff.mpr ?_⟩
-  simpa only [ofNat_encodeRat] using hprop x.1 x.2 _ _ hmx hmy htx hty
+  simpa only [ofNat_encodeRat] using hprop x.val x.property _ _ hmx hmy htx hty
 
 /-- Any `(cauchyRepReal.subtype (· ∈ S), cauchyRepReal)`-computable map on `S` is uniformly
 left-computable on `S`. -/
 theorem IsLeftComputableOn.of_isComputableMap {f : ℝ → ℝ} {S : Set ℝ}
     (hf : IsComputableMap (cauchyRepReal.subtype (· ∈ S)) cauchyRepReal
-      ((fun x : S ↦ f x.1) : S →. ℝ)) : IsLeftComputableOn f S := by
-  rw [isLeftComputableOn_iff_isComputableMap, ← PFun.id_comp ((fun x : S ↦ f x.1) : S →. ℝ)]
+      ((fun x : S ↦ f x.val) : S →. ℝ)) : IsLeftComputableOn f S := by
+  rw [isLeftComputableOn_iff_isComputableMap, ← PFun.id_comp ((fun x : S ↦ f x.val) : S →. ℝ)]
   exact isComputableMap_id_cauchyRepReal_ascendingRealRep.comp hf
 
 /-- Uniform left-computability is antitone in the domain set `S`. -/
@@ -1196,7 +1201,7 @@ theorem IsLeftComputableOn.isLeftComputableReal_apply {f : ℝ → ℝ} {S : Set
   rw [← isComputablePoint_ascendingRealRep_iff]
   obtain ⟨p, hp, hxp⟩ := Representation.isComputablePoint_iff.mp hx
   exact (isLeftComputableOn_iff_isComputableMap.mp hf).isComputablePoint_apply
-    (f := fun y : S ↦ f y.1) (Representation.isComputablePoint_iff.mpr
+    (f := fun y : S ↦ f y.val) (Representation.isComputablePoint_iff.mpr
       ⟨p, hp, (Representation.mem_subtype_iff (x := (⟨x, hxS⟩ : S))).mpr hxp⟩)
 
 /-- Any constant function with a left-computable value is uniformly left-computable on every set
@@ -1248,11 +1253,11 @@ into `T` yields a uniformly left-computable function on `S`. -/
 theorem IsLeftComputableOn.comp_mapsTo {f g : ℝ → ℝ} {S T : Set ℝ}
     (hf : IsLeftComputableOn f T)
     (hg : IsComputableMap (cauchyRepReal.subtype (· ∈ S)) cauchyRepReal
-      ((fun x : S ↦ g x.1) : S →. ℝ))
+      ((fun x : S ↦ g x.val) : S →. ℝ))
     (hST : Set.MapsTo g S T) : IsLeftComputableOn (fun x ↦ f (g x)) S := by
   rw [isLeftComputableOn_iff_isComputableMap] at hf ⊢
   obtain ⟨G, hG, hrealG⟩ := isComputableMap_iff.mp hg
-  refine hf.comp_total (f := fun x : S ↦ (⟨g x.1, hST x.2⟩ : T))
+  refine hf.comp_total (f := fun x : S ↦ (⟨g x.val, hST x.property⟩ : T))
     (isComputableMap_iff.mpr ⟨G, hG, isRealizer_lift_iff.mpr fun p x hxp ↦ ?_⟩)
   obtain ⟨q, hqp, hgx⟩ := isRealizer_lift_iff.mp hrealG hxp
   exact ⟨q, hqp, Representation.mem_subtype_iff.mpr hgx⟩
@@ -1314,7 +1319,7 @@ private lemma allLt_eq_true_iff {α : Type*} {p : α → ℕ → Bool} {a : α} 
 uniformly left-computable on `S`. -/
 theorem isLeftComputableOn_tsum {f : ℕ → ℝ → ℝ} {S : Set ℝ}
     (hf : IsComputableMap (Representation.natRep.prod (cauchyRepReal.subtype (· ∈ S)))
-      ascendingRealRep ((fun kx : ℕ × S ↦ f kx.1 kx.2.1) : ℕ × S →. ℝ))
+      ascendingRealRep ((fun kx : ℕ × S ↦ f kx.1 kx.2.val) : ℕ × S →. ℝ))
     (hnonneg : ∀ k : ℕ, ∀ x ∈ S, 0 ≤ f k x) (hsum : ∀ x ∈ S, Summable fun k ↦ f k x) :
     IsLeftComputableOn (fun x ↦ ∑' k, f k x) S := by
   rw [isLeftComputableOn_iff_isComputableMap]
@@ -1363,12 +1368,12 @@ theorem isLeftComputableOn_tsum {f : ℕ → ℝ → ℝ} {S : Set ℝ}
   have hq_mono : ∀ k, Monotone fun n ↦ Denumerable.ofNat ℚ (q k n) :=
     fun k ↦ (mem_ascendingRealRep_iff.mp (hfq k)).1
   have hq_tend : ∀ k, Filter.Tendsto (fun n ↦ (Denumerable.ofNat ℚ (q k n) : ℝ))
-      Filter.atTop (𝓝 (f k x.1)) := fun k ↦ (mem_ascendingRealRep_iff.mp (hfq k)).2
+      Filter.atTop (𝓝 (f k x.val)) := fun k ↦ (mem_ascendingRealRep_iff.mp (hfq k)).2
   have hs_mono : Monotone s := monotone_nat_of_le_succ fun n ↦ by
     dsimp only [s]; rw [Finset.sum_range_succ]
     exact le_add_of_le_of_nonneg (Finset.sum_le_sum fun k _ ↦
       (monotone_const.max (hq_mono k)) (Nat.le_succ n)) (le_max_left 0 _)
-  have hs_tend : Filter.Tendsto (fun n ↦ (s n : ℝ)) Filter.atTop (𝓝 (∑' k, f k x.1)) := by
+  have hs_tend : Filter.Tendsto (fun n ↦ (s n : ℝ)) Filter.atTop (𝓝 (∑' k, f k x.val)) := by
     let b : ℕ → ℕ → ℝ := fun n k ↦
       if k < n then ((Max.max 0 (Denumerable.ofNat ℚ (q k n)) : ℚ) : ℝ) else 0
     have hsum_eq : ∀ n, (s n : ℝ) = ∑' k, b n k := fun n ↦ by
@@ -1376,18 +1381,19 @@ theorem isLeftComputableOn_tsum {f : ℕ → ℝ → ℝ} {S : Set ℝ}
         Rat.cast_sum]
       exact Finset.sum_congr rfl fun k hk ↦ by simp [b, Finset.mem_range.mp hk]
     simp_rw [hsum_eq]
-    refine tendsto_tsum_of_dominated_convergence (hsum x.1 x.2) (fun k ↦ ?_)
+    refine tendsto_tsum_of_dominated_convergence (hsum x.val x.property) (fun k ↦ ?_)
       (Filter.Eventually.of_forall fun n k ↦ ?_)
-    · exact (by simpa only [Rat.cast_max, Rat.cast_zero, max_eq_right (hnonneg k x.1 x.2)] using
-        (tendsto_const_nhds (x := (0 : ℝ))).max (hq_tend k) :
+    · exact (by
+        simpa only [Rat.cast_max, Rat.cast_zero, max_eq_right (hnonneg k x.val x.property)] using
+          (tendsto_const_nhds (x := (0 : ℝ))).max (hq_tend k) :
         Filter.Tendsto (fun n ↦ ((Max.max 0 (Denumerable.ofNat ℚ (q k n)) : ℚ) : ℝ))
-          Filter.atTop (𝓝 (f k x.1))).congr'
+          Filter.atTop (𝓝 (f k x.val))).congr'
         ((Filter.eventually_gt_atTop k).mono fun n hn ↦ by simp [b, hn])
     · by_cases hkn : k < n
       · rw [Real.norm_of_nonneg (by simp only [b, hkn, ↓reduceIte]; positivity)]
         simpa only [b, hkn, ↓reduceIte, Rat.cast_max, Rat.cast_zero] using
-          max_le (hnonneg k x.1 x.2) (le_of_monotone_tendsto (hq_mono k) (hq_tend k) n)
-      · simp [b, hkn, hnonneg k x.1 x.2]
+          max_le (hnonneg k x.val x.property) (le_of_monotone_tendsto (hq_mono k) (hq_tend k) n)
+      · simp [b, hkn, hnonneg k x.val x.property]
   refine ⟨fun n ↦ encodeRat (s n),
     hstep_cons.mem_evalWordMachine_wordMachineOfStep_iff.mpr fun n ↦ ?_,
     mem_ascendingRealRep_iff.mpr (by simpa only [ofNat_encodeRat] using ⟨hs_mono, hs_tend⟩)⟩
@@ -1411,11 +1417,11 @@ theorem isLeftComputableOn_tsum {f : ℕ → ℝ → ℝ} {S : Set ℝ}
 is uniformly left-computable on `S`. -/
 theorem isLeftComputableOn_tsum_of_isComputableMap {f : ℕ → ℝ → ℝ} {S : Set ℝ}
     (hf : IsComputableMap (Representation.natRep.prod (cauchyRepReal.subtype (· ∈ S)))
-      cauchyRepReal ((fun kx : ℕ × S ↦ f kx.1 kx.2.1) : ℕ × S →. ℝ))
+      cauchyRepReal ((fun kx : ℕ × S ↦ f kx.1 kx.2.val) : ℕ × S →. ℝ))
     (hnonneg : ∀ k : ℕ, ∀ x ∈ S, 0 ≤ f k x) (hsum : ∀ x ∈ S, Summable fun k ↦ f k x) :
     IsLeftComputableOn (fun x ↦ ∑' k, f k x) S := by
   refine isLeftComputableOn_tsum ?_ hnonneg hsum
-  rw [← PFun.id_comp ((fun kx : ℕ × S ↦ f kx.1 kx.2.1) : ℕ × S →. ℝ)]
+  rw [← PFun.id_comp ((fun kx : ℕ × S ↦ f kx.1 kx.2.val) : ℕ × S →. ℝ)]
   exact isComputableMap_id_cauchyRepReal_ascendingRealRep.comp hf
 
 /-- Every function uniformly left-computable on `S ⊆ ℝ` is lower semicontinuous on `S`. -/

@@ -28,6 +28,11 @@ lemma for free Lie algebras over a linearly ordered alphabet `X`:
 - `FreeMonoid.plugCtx`, `FreeMonoid.ctxYield`, `FreeMonoid.IsShirshovCtx`,
   `FreeMonoid.shirshovSpecialCtx`, `FreeMonoid.shirshovSpecialBracket`,
   `FreeMonoid.ctxYield_shirshovSpecialCtx`, `FreeMonoid.isShirshovCtx_shirshovSpecialCtx`.
+
+## References
+
+* Yuqun Chen, Yu Li, Qingyan Tang, *Gröbner-Shirshov bases for some Lie algebras*,
+  arXiv:1305.4546 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

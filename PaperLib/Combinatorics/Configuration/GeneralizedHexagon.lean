@@ -98,6 +98,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   1998, `doi:10.1007/978-3-0348-0271-0`.
 - P. Dembowski, *Finite Geometries*, Ergebnisse der Mathematik und ihrer Grenzgebiete **44**,
   Springer, Berlin, 1968, `doi:10.1007/978-3-642-62012-6`.
+* Dean Crnković, Maarten De Boeck, Francesco Pavese, Andrea Švob, *q-Analogs of divisible design
+  graphs and Deza graphs*, arXiv:2405.13230 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -512,14 +514,15 @@ private lemma natCard_forwardNeighbors_eq {s t : ℕ}
       · exact False.elim (hne (huniq v ⟨hprev, hadj.symm⟩))
       · exact hnext
   let e : {v : P ⊕ L // (leviGraph P L).Adj u v ∧ v ∈ leviSphere P L p₀ (k + 1)} ≃
-      {x : (leviGraph P L).neighborSet u // x.1 ≠ u'} :=
-    { toFun := fun v ↦ ⟨⟨v.1, (heq_pred v.1).mp v.2 |>.1⟩, ((heq_pred v.1).mp v.2).2⟩
-      invFun := fun x ↦ ⟨x.1.1, (heq_pred x.1.1).mpr ⟨x.1.2, x.2⟩⟩
+      {x : (leviGraph P L).neighborSet u // x.val ≠ u'} :=
+    { toFun := fun v ↦ ⟨⟨v.val, (heq_pred v.val).mp v.property |>.1⟩,
+        ((heq_pred v.val).mp v.property).2⟩
+      invFun := fun x ↦ ⟨x.val.val, (heq_pred x.val.val).mpr ⟨x.val.property, x.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
-    Fintype.card_subtype_compl fun x : (leviGraph P L).neighborSet u ↦ x.1 = u']
-  have h1 : Fintype.card {x : (leviGraph P L).neighborSet u // x.1 = u'} = 1 := by
+    Fintype.card_subtype_compl fun x : (leviGraph P L).neighborSet u ↦ x.val = u']
+  have h1 : Fintype.card {x : (leviGraph P L).neighborSet u // x.val = u'} = 1 := by
     have hmem' : u' ∈ (leviGraph P L).neighborSet u :=
       ((leviGraph P L).mem_neighborSet u u').mpr hadj'.symm
     convert Fintype.card_subtype_eq (⟨u', hmem'⟩ : (leviGraph P L).neighborSet u) using 2
@@ -531,7 +534,7 @@ private lemma natCard_sigma_forward_of_eq {s t : ℕ}
     (hk1 : 1 ≤ k) (hk5 : k ≤ 5)
     (hdeg : ∀ u ∈ leviSphere P L p₀ k, Nat.card ((leviGraph P L).neighborSet u) - 1 = c) :
     Nat.card (Σ u : leviSphere P L p₀ k,
-        {v : P ⊕ L // (leviGraph P L).Adj u.1 v ∧ v ∈ leviSphere P L p₀ (k + 1)}) =
+        {v : P ⊕ L // (leviGraph P L).Adj u.val v ∧ v ∈ leviSphere P L p₀ (k + 1)}) =
       (leviSphere P L p₀ k).ncard * c := by
   classical
   have : Finite P := h.finite_points
@@ -540,16 +543,17 @@ private lemma natCard_sigma_forward_of_eq {s t : ℕ}
   rw [Nat.card_eq_fintype_card, Fintype.card_sigma, ← Nat.card_coe_set_eq,
     Nat.card_eq_fintype_card]
   have hfib : ∀ u : leviSphere P L p₀ k,
-      Fintype.card {v : P ⊕ L // (leviGraph P L).Adj u.1 v ∧
+      Fintype.card {v : P ⊕ L // (leviGraph P L).Adj u.val v ∧
         v ∈ leviSphere P L p₀ (k + 1)} = c := fun u ↦ by
-    rw [← Nat.card_eq_fintype_card, natCard_forwardNeighbors_eq h p₀ hk1 hk5 u.2, hdeg u.1 u.2]
+    rw [← Nat.card_eq_fintype_card, natCard_forwardNeighbors_eq h p₀ hk1 hk5 u.property, hdeg
+        u.val u.property]
   simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul]
 
 private lemma natCard_sigma_forward_odd {s t : ℕ}
     (h : IsMetricGeneralizedHexagonOfOrder P L s t) (p₀ : P) {k : ℕ}
     (hk1 : 1 ≤ k) (hk5 : k ≤ 5) (hodd : Odd k) :
     Nat.card (Σ u : leviSphere P L p₀ k,
-        {v : P ⊕ L // (leviGraph P L).Adj u.1 v ∧ v ∈ leviSphere P L p₀ (k + 1)}) =
+        {v : P ⊕ L // (leviGraph P L).Adj u.val v ∧ v ∈ leviSphere P L p₀ (k + 1)}) =
       (leviSphere P L p₀ k).ncard * s :=
   natCard_sigma_forward_of_eq h p₀ hk1 hk5 fun _ hu ↦ by
     obtain ⟨l, rfl⟩ := exists_inr_of_mem_leviSphere_odd hu hodd
@@ -560,7 +564,7 @@ private lemma natCard_sigma_forward_even {s t : ℕ}
     (h : IsMetricGeneralizedHexagonOfOrder P L s t) (p₀ : P) {k : ℕ}
     (hk1 : 1 ≤ k) (hk5 : k ≤ 5) (heven : Even k) :
     Nat.card (Σ u : leviSphere P L p₀ k,
-        {v : P ⊕ L // (leviGraph P L).Adj u.1 v ∧ v ∈ leviSphere P L p₀ (k + 1)}) =
+        {v : P ⊕ L // (leviGraph P L).Adj u.val v ∧ v ∈ leviSphere P L p₀ (k + 1)}) =
       (leviSphere P L p₀ k).ncard * t :=
   natCard_sigma_forward_of_eq h p₀ hk1 hk5 fun _ hu ↦ by
     obtain ⟨p, rfl⟩ := exists_inl_of_mem_leviSphere_even hu heven
@@ -571,12 +575,12 @@ private noncomputable def leviSphereSuccEquivSigma (h : IsMetricGeneralizedHexag
     (p₀ : P) {k : ℕ} (hk : k ≤ 4) :
     leviSphere P L p₀ (k + 1) ≃
       Σ u : leviSphere P L p₀ k,
-        {v : P ⊕ L // (leviGraph P L).Adj u.1 v ∧ v ∈ leviSphere P L p₀ (k + 1)} where
+        {v : P ⊕ L // (leviGraph P L).Adj u.val v ∧ v ∈ leviSphere P L p₀ (k + 1)} where
   toFun v :=
-    let hu := h.existsUnique_pred_hexLeviSphere p₀ hk v.2
+    let hu := h.existsUnique_pred_hexLeviSphere p₀ hk v.property
     ⟨⟨Classical.choose hu, (Classical.choose_spec hu).1.1⟩,
-      ⟨v.1, (Classical.choose_spec hu).1.2, v.2⟩⟩
-  invFun x := ⟨x.2.1, x.2.2.2⟩
+      ⟨v.val, (Classical.choose_spec hu).1.2, v.property⟩⟩
+  invFun x := ⟨x.2.val, x.2.property.2⟩
   left_inv _ := rfl
   right_inv x := by
     rcases x with ⟨⟨u, hu⟩, ⟨v, hadj, hv⟩⟩
@@ -641,28 +645,29 @@ theorem IsMetricGeneralizedHexagonOfOrder.ncard_leviSphere_six {s t : ℕ}
   have : Finite L := h.finite_lines
   cases nonempty_fintype P; cases nonempty_fintype L
   let e : (Σ u : leviSphere P L p₀ 5,
-        {v : P ⊕ L // (leviGraph P L).Adj u.1 v ∧ v ∈ leviSphere P L p₀ 6}) ≃
-      (Σ v : leviSphere P L p₀ 6, (leviGraph P L).neighborSet v.1) :=
-    { toFun := fun x ↦ ⟨⟨x.2.1, x.2.2.2⟩, ⟨x.1.1, x.2.2.1.symm⟩⟩
+        {v : P ⊕ L // (leviGraph P L).Adj u.val v ∧ v ∈ leviSphere P L p₀ 6}) ≃
+      (Σ v : leviSphere P L p₀ 6, (leviGraph P L).neighborSet v.val) :=
+    { toFun := fun x ↦ ⟨⟨x.2.val, x.2.property.2⟩, ⟨x.1.val, x.2.property.1.symm⟩⟩
       invFun := fun y ↦
-        ⟨⟨y.2.1, mem_leviSphere_five_of_mem_six_adj h.isMetricGeneralizedHexagon y.1.2 y.2.2⟩,
-          ⟨y.1.1, y.2.2.symm, y.1.2⟩⟩
+        ⟨⟨y.2.val, mem_leviSphere_five_of_mem_six_adj h.isMetricGeneralizedHexagon y.1.property
+            y.2.property⟩,
+          ⟨y.1.val, y.2.property.symm, y.1.property⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hlhs : Nat.card (Σ u : leviSphere P L p₀ 5,
-      {v : P ⊕ L // (leviGraph P L).Adj u.1 v ∧ v ∈ leviSphere P L p₀ 6}) =
+      {v : P ⊕ L // (leviGraph P L).Adj u.val v ∧ v ∈ leviSphere P L p₀ 6}) =
       (t + 1) * (s ^ 3 * t ^ 2) := by
     rw [natCard_sigma_forward_odd h p₀ (by decide) (by decide) (by decide),
       h.ncard_leviSphere_five p₀]
     ring
-  have hrhs : Nat.card (Σ v : leviSphere P L p₀ 6, (leviGraph P L).neighborSet v.1) =
+  have hrhs : Nat.card (Σ v : leviSphere P L p₀ 6, (leviGraph P L).neighborSet v.val) =
       (t + 1) * (leviSphere P L p₀ 6).ncard := by
     rw [Nat.card_eq_fintype_card, Fintype.card_sigma, ← Nat.card_coe_set_eq,
       Nat.card_eq_fintype_card]
     have hfib : ∀ v : leviSphere P L p₀ 6,
-        Fintype.card ((leviGraph P L).neighborSet v.1) = t + 1 := by
+        Fintype.card ((leviGraph P L).neighborSet v.val) = t + 1 := by
       intro v
-      obtain ⟨p, hp⟩ := exists_inl_of_mem_leviSphere_even v.2 (by decide)
+      obtain ⟨p, hp⟩ := exists_inl_of_mem_leviSphere_even v.property (by decide)
       rw [← Nat.card_eq_fintype_card, hp, natCard_neighborSet_leviGraph_inl,
         h.isPointRegular.lineCount_eq p]
     simp_rw [hfib, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]

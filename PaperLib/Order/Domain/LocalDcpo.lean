@@ -60,6 +60,8 @@ with `Order.IsContinuousPreorder` gives `Order.IsLocalDomain`.
   Oxford (1994), 1–168, ISBN `0-19-853762-X`, MR1365749.
 * J. Goubault-Larrecq, *Non-Hausdorff Topology and Domain Theory*, Cambridge University Press
   (2013), `doi:10.1017/cbo9781139524438`.
+* Kai Wang, Dexue Zhang, *The bounded ideal monad on the category of quasi-metric spaces and its
+  algebras*, arXiv:2410.04674 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

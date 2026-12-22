@@ -51,6 +51,9 @@ linear orders.
   DOI `10.1016/j.aim.2006.05.016`.
 - R. P. Stanley, *Ordered structures and partitions*, Mem. Amer. Math. Soc. 119 (1972),
   DOI `10.1090/memo/0119`.
+* Nicolle González, Pamela E. Harris, Gordon Rojas Kirby, Mariana Smit Vega Garcia, Bridget
+  Eileen Tenner, *Pinnacle sets of signed permutations*, arXiv:2301.02628 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -862,13 +865,13 @@ theorem aps_map (f : α ↪o β) (X : Finset α) :
 /-- Order-isomorphism equivalence between admissible pinnacle sets of `X` and `X.map e`. -/
 def apsEquivOfOrderIso (e : α ≃o β) (X : Finset α) :
     {S : Finset α // S ∈ aps X} ≃ {T : Finset β // T ∈ aps (X.map e.toEmbedding)} where
-  toFun S := ⟨S.1.map e.toEmbedding, by
+  toFun S := ⟨S.val.map e.toEmbedding, by
     have he : e.toEmbedding = e.toOrderEmbedding.toEmbedding := Function.Embedding.ext fun _ ↦ rfl
     rw [he, aps_map e.toOrderEmbedding X]
-    exact Finset.mem_image_of_mem _ S.2⟩
-  invFun T := ⟨T.1.map e.symm.toEmbedding, by
+    exact Finset.mem_image_of_mem _ S.property⟩
+  invFun T := ⟨T.val.map e.symm.toEmbedding, by
     have he : e.toEmbedding = e.toOrderEmbedding.toEmbedding := Function.Embedding.ext fun _ ↦ rfl
-    have hT_map : (T.1.map e.symm.toEmbedding).map e.toEmbedding = T.1 := by
+    have hT_map : (T.val.map e.symm.toEmbedding).map e.toEmbedding = T.val := by
       ext y
       simp only [Finset.mem_map]
       constructor
@@ -876,13 +879,13 @@ def apsEquivOfOrderIso (e : α ≃o β) (X : Finset α) :
         simpa using hz
       · intro hy
         exact ⟨e.symm y, ⟨y, hy, rfl⟩, e.apply_symm_apply y⟩
-    have hmem : (T.1.map e.symm.toEmbedding).map e.toOrderEmbedding.toEmbedding ∈
+    have hmem : (T.val.map e.symm.toEmbedding).map e.toOrderEmbedding.toEmbedding ∈
         aps (X.map e.toOrderEmbedding.toEmbedding) := by
       rw [← he, hT_map]
-      exact T.2
+      exact T.property
     rw [aps_map e.toOrderEmbedding X, Finset.mem_image] at hmem
     rcases hmem with ⟨S, hS, hEq⟩
-    have hSeq : S = T.1.map e.symm.toEmbedding :=
+    have hSeq : S = T.val.map e.symm.toEmbedding :=
       Finset.map_injective e.toOrderEmbedding.toEmbedding hEq
     exact hSeq ▸ hS⟩
   left_inv S := Subtype.ext (by
@@ -894,11 +897,11 @@ def apsEquivOfOrderIso (e : α ≃o β) (X : Finset α) :
 
 @[simp] theorem apsEquivOfOrderIso_apply (e : α ≃o β) (X : Finset α)
     (S : {S : Finset α // S ∈ aps X}) :
-    (apsEquivOfOrderIso e X S).1 = S.1.map e.toEmbedding := by rfl
+    (apsEquivOfOrderIso e X S).val = S.val.map e.toEmbedding := by rfl
 
 @[simp] theorem apsEquivOfOrderIso_symm_apply (e : α ≃o β) (X : Finset α)
     (T : {T : Finset β // T ∈ aps (X.map e.toEmbedding)}) :
-    ((apsEquivOfOrderIso e X).symm T).1 = T.1.map e.symm.toEmbedding := by rfl
+    ((apsEquivOfOrderIso e X).symm T).val = T.val.map e.symm.toEmbedding := by rfl
 
 /-- Characterization of `S ∈ aps X` inside the subtype `X`. -/
 theorem mem_aps_iff_subtype_mem_aps_univ (X S : Finset α) :
@@ -959,7 +962,7 @@ def apsEquiv {X : Finset α} {Y : Finset β} (h : X.card = Y.card) :
         OrderIso.apply_symm_apply]
   have hgf : ∀ x : X, g ⟨f x, by
       rw [← hf_univ]
-      exact Finset.mem_map_of_mem _ (Finset.mem_univ x)⟩ = x.1 := by
+      exact Finset.mem_map_of_mem _ (Finset.mem_univ x)⟩ = x.val := by
     intro x
     let k : Fin Y.card := (X.orderIsoOfFin h).symm x
     have hfx : f x = Y.orderEmbOfFin h.symm (k.cast h.symm) := by
@@ -972,12 +975,12 @@ def apsEquiv {X : Finset α} {Y : Finset β} (h : X.card = Y.card) :
       ext
       simp only [OrderIso.apply_symm_apply, Y.coe_orderIsoOfFin_apply]
       exact hfx
-    change X.orderEmbOfFin rfl ((Y.orderIsoOfFin h.symm).symm _) = x.1
+    change X.orderEmbOfFin rfl ((Y.orderIsoOfFin h.symm).symm _) = x.val
     rw [hinv, orderEmbOfFin_cast rfl h (k.cast h.symm) k rfl, ← X.coe_orderIsoOfFin_apply h]
     simp [k]
   have hfg : ∀ y : Y, f ⟨g y, by
       rw [← hg_univ]
-      exact Finset.mem_map_of_mem _ (Finset.mem_univ y)⟩ = y.1 := by
+      exact Finset.mem_map_of_mem _ (Finset.mem_univ y)⟩ = y.val := by
     intro y
     let k : Fin X.card := (Y.orderIsoOfFin h.symm).symm y
     have hgy : g y = X.orderEmbOfFin h (k.cast h) := by
@@ -990,15 +993,15 @@ def apsEquiv {X : Finset α} {Y : Finset β} (h : X.card = Y.card) :
       ext
       simp only [OrderIso.apply_symm_apply, X.coe_orderIsoOfFin_apply]
       exact hgy
-    change Y.orderEmbOfFin rfl ((X.orderIsoOfFin h).symm _) = y.1
+    change Y.orderEmbOfFin rfl ((X.orderIsoOfFin h).symm _) = y.val
     rw [hinv, orderEmbOfFin_cast rfl h.symm (k.cast h) k rfl, ← Y.coe_orderIsoOfFin_apply h.symm]
     simp [k]
-  { toFun := fun S ↦ ⟨(S.1.subtype (· ∈ X)).map f.toEmbedding, by
+  { toFun := fun S ↦ ⟨(S.val.subtype (· ∈ X)).map f.toEmbedding, by
       rw [← hf_univ, aps_map f Finset.univ]
-      exact Finset.mem_image_of_mem _ ((mem_aps_iff_subtype_mem_aps_univ X S.1).mp S.2).2⟩
-    invFun := fun T ↦ ⟨(T.1.subtype (· ∈ Y)).map g.toEmbedding, by
+      exact Finset.mem_image_of_mem _ ((mem_aps_iff_subtype_mem_aps_univ X S.val).mp S.property).2⟩
+    invFun := fun T ↦ ⟨(T.val.subtype (· ∈ Y)).map g.toEmbedding, by
       rw [← hg_univ, aps_map g Finset.univ]
-      exact Finset.mem_image_of_mem _ ((mem_aps_iff_subtype_mem_aps_univ Y T.1).mp T.2).2⟩
+      exact Finset.mem_image_of_mem _ ((mem_aps_iff_subtype_mem_aps_univ Y T.val).mp T.property).2⟩
     left_inv := fun S ↦ Subtype.ext (by
       ext x
       simp only [Finset.mem_map, RelEmbedding.coe_toEmbedding, Finset.mem_subtype]
@@ -1011,7 +1014,7 @@ def apsEquiv {X : Finset α} {Y : Finset β} (h : X.card = Y.card) :
         rw [hy_eq, hgf x']
         exact hx'
       · intro hxS
-        have hxX : x ∈ X := subset_of_mem_aps S.2 hxS
+        have hxX : x ∈ X := subset_of_mem_aps S.property hxS
         have hfxY : f ⟨x, hxX⟩ ∈ Y := by
           rw [← hf_univ]
           exact Finset.mem_map_of_mem _ (Finset.mem_univ _)
@@ -1028,7 +1031,7 @@ def apsEquiv {X : Finset α} {Y : Finset β} (h : X.card = Y.card) :
         rw [hx_eq, hfg y']
         exact hy'
       · intro hyT
-        have hyY : y ∈ Y := subset_of_mem_aps T.2 hyT
+        have hyY : y ∈ Y := subset_of_mem_aps T.property hyT
         have hgyX : g ⟨y, hyY⟩ ∈ X := by
           rw [← hg_univ]
           exact Finset.mem_map_of_mem _ (Finset.mem_univ _)
@@ -1036,14 +1039,14 @@ def apsEquiv {X : Finset α} {Y : Finset β} (h : X.card = Y.card) :
 
 @[simp] theorem apsEquiv_apply {X : Finset α} {Y : Finset β} (h : X.card = Y.card)
     (S : {S : Finset α // S ∈ aps X}) :
-    (apsEquiv h S).1 =
-      (S.1.subtype (· ∈ X)).map
+    (apsEquiv h S).val =
+      (S.val.subtype (· ∈ X)).map
         (((X.orderIsoOfFin h).symm.toOrderEmbedding).trans (Y.orderEmbOfFin rfl)).toEmbedding := by
   rfl
 
 @[simp] theorem apsEquiv_symm_apply {X : Finset α} {Y : Finset β} (h : X.card = Y.card)
     (T : {T : Finset β // T ∈ aps Y}) :
-    ((apsEquiv h).symm T).1 = (T.1.subtype (· ∈ Y)).map
+    ((apsEquiv h).symm T).val = (T.val.subtype (· ∈ Y)).map
         (((Y.orderIsoOfFin h.symm).symm.toOrderEmbedding).trans
           (X.orderEmbOfFin rfl)).toEmbedding := by
   rfl

@@ -46,6 +46,12 @@ kernel bound for $F$-linear operators on field extensions.
   skew-polynomial evaluation operators, the Gow--Quinlan--Delsarte kernel bound, Galois
   fixed-field criterion, and matrix rank corollary.
 * Concrete positive and negative witnesses on `upperTriangular 3` and `upperTriangular 2`.
+
+## References
+
+* Alessandro Neri, Mima Stanojkovski, *A proof of the Etzion-Silberstein conjecture for monotone
+  and MDS-constructible Ferrers diagrams*, arXiv:2306.16407 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -360,13 +366,13 @@ theorem finrank_matrixSpace (F : Type*) [Field F] {n : ℕ} (D : FerrersDiagram 
         change (if h : (i, j) ∈ D.cells then c * v ⟨(i, j), h⟩ else 0) =
           c * (if h : (i, j) ∈ D.cells then v ⟨(i, j), h⟩ else 0)
         by_cases h : (i, j) ∈ D.cells <;> simp [h]
-      invFun := fun A p ↦ A.1 p.1.1 p.1.2
+      invFun := fun A p ↦ A.val p.val.1 p.val.2
       left_inv := fun v ↦ by ext ⟨⟨i, j⟩, h⟩; simp [h]
       right_inv := fun A ↦ by
         ext i j
         by_cases h : (i, j) ∈ D.cells
         · simp [h]
-        · simp [h, A.2 i j h] }
+        · simp [h, A.property i j h] }
   rw [← e.finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
 
 end FerrersDiagram
@@ -658,17 +664,17 @@ private lemma rank_le_card_support_cols {F : Type*} [Field F] {n : ℕ}
     (M : Matrix (Fin n) (Fin n) F) (cols : Finset (Fin n))
     (hzero : ∀ j : Fin n, j ∉ cols → M.col j = 0) : M.rank ≤ cols.card := by
   have hsub : Submodule.span F (Set.range M.col) ≤
-      Submodule.span F (Set.range (fun j : cols ↦ M.col j.1)) := by
+      Submodule.span F (Set.range (fun j : cols ↦ M.col j.val)) := by
     rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
     by_cases hj : j ∈ cols
     · exact Submodule.subset_span ⟨⟨j, hj⟩, rfl⟩
     · rw [hzero j hj]; exact Submodule.zero_mem _
   calc M.rank = Module.finrank F (Submodule.span F (Set.range M.col)) :=
-        Matrix.rank_eq_finrank_span_cols M
-    _ ≤ Module.finrank F (Submodule.span F (Set.range (fun j : cols ↦ M.col j.1))) :=
+        Matrix.finrank_span_range_col M
+    _ ≤ Module.finrank F (Submodule.span F (Set.range (fun j : cols ↦ M.col j.val))) :=
         Submodule.finrank_mono hsub
-    _ ≤ Fintype.card cols := finrank_range_le_card (fun j : cols ↦ M.col j.1)
+    _ ≤ Fintype.card cols := finrank_range_le_card (fun j : cols ↦ M.col j.val)
     _ = cols.card := Fintype.card_coe cols
 
 private lemma rank_le_card_support_rows {F : Type*} [Field F] {n : ℕ}
@@ -688,10 +694,8 @@ private lemma rank_add_le_rank_add_rank {F : Type*} [Field F] {n : ℕ}
   have hsup := Submodule.finrank_sup_add_finrank_inf_eq
     (LinearMap.range A.mulVecLin) (LinearMap.range B.mulVecLin)
   have hmono := Submodule.finrank_mono hsub
-  change (A + B).rank ≤ Module.finrank F
-    (↥(LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin)) at hmono
-  change Module.finrank F (↥(LinearMap.range A.mulVecLin ⊔ LinearMap.range B.mulVecLin)) + _ =
-    A.rank + B.rank at hsup
+  rw [Matrix.finrank_range_mulVecLin] at hmono
+  rw [Matrix.finrank_range_mulVecLin, Matrix.finrank_range_mulVecLin] at hsup
   omega
 
 /-- **Etzion--Silberstein Singleton-like bound**: for any field `F`, Ferrers diagram `D` of order
@@ -706,7 +710,7 @@ theorem finrank_le_nuMin {F : Type*} [Field F] {n : ℕ} (D : FerrersDiagram n) 
   let S : Finset (Fin n × Fin n) :=
     D.cells.filter (fun p ↦ d - j - 1 ≤ p.1.val ∧ p.2.val < n - j)
   let π : C →ₗ[F] (S → F) :=
-    { toFun := fun A p ↦ A.1 p.1.1 p.1.2
+    { toFun := fun A p ↦ A.val p.val.1 p.val.2
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hinj : Function.Injective π := by
@@ -870,7 +874,9 @@ theorem etzionSilbersteinConjectureFor_one (F : Type*) [Field F] {n : ℕ}
   have hr0 : A.rank = 0 := by omega
   apply hne; ext i j
   have hcol : A.mulVec (Pi.single j (1 : F)) = 0 :=
-    (Submodule.mem_bot F).mp ((Submodule.finrank_eq_zero.mp hr0) ▸ ⟨Pi.single j (1 : F), rfl⟩)
+    (Submodule.mem_bot F).mp
+      ((Submodule.finrank_eq_zero.mp (Matrix.finrank_range_mulVecLin A ▸ hr0)) ▸
+        ⟨Pi.single j (1 : F), rfl⟩)
   simpa [Matrix.mulVec_single] using congr_fun hcol i
 
 /-! ### 4. Skew-Polynomial Kernel Bound (Gow--Quinlan / Delsarte) & Matrix Rank Bound -/
@@ -1036,19 +1042,19 @@ theorem finrank_ker_skewPolyEval_le_of_last_ne_zero {F L : Type*} [Field F] [Fie
             Module.finrank F (LinearMap.ker (skewPolyEval F σ b)) := by
         let gK : LinearMap.ker ((skewPolyEval F σ b).comp g) →ₗ[F]
             LinearMap.ker (skewPolyEval F σ b) :=
-          { toFun := fun x ↦ ⟨g x.1, LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.2)⟩
+          { toFun := fun x ↦ ⟨g x.val, LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.property)⟩
             map_add' := fun _ _ ↦ by ext; simp
             map_smul' := fun _ _ ↦ by ext; simp }
         have hker_gK :
             Module.finrank F (LinearMap.ker gK) ≤ Module.finrank F (LinearMap.ker g) := by
           let ι : LinearMap.ker gK →ₗ[F] LinearMap.ker g :=
-            { toFun := fun x ↦ ⟨x.1.1, LinearMap.mem_ker.mpr (congrArg Subtype.val
-                (LinearMap.mem_ker.mp x.2))⟩
+            { toFun := fun x ↦ ⟨x.val.val, LinearMap.mem_ker.mpr (congrArg Subtype.val
+                (LinearMap.mem_ker.mp x.property))⟩
               map_add' := fun _ _ ↦ rfl
               map_smul' := fun _ _ ↦ rfl }
           have hι : Function.Injective ι := by
             intro u v h
-            have hval : (ι u : L) = (ι v : L) := congrArg (fun z : LinearMap.ker g ↦ z.1) h
+            have hval : (ι u : L) = (ι v : L) := congrArg (fun z : LinearMap.ker g ↦ z.val) h
             exact Subtype.ext (Subtype.ext hval)
           exact LinearMap.finrank_le_finrank_of_injective hι
         have hrn := LinearMap.finrank_range_add_finrank_ker gK
@@ -1151,8 +1157,7 @@ theorem rank_toMatrix_add_finrank_ker {F L : Type*} [Field F] [AddCommGroup L] [
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
       exact ⟨B.equivFun x, LinearMap.toMatrix_mulVec_repr B B f x⟩
   have hrank : (LinearMap.toMatrix B B f).rank = Module.finrank F (LinearMap.range f) := by
-    change Module.finrank F (LinearMap.range (LinearMap.toMatrix B B f).mulVecLin) = _
-    rw [hmat, LinearEquiv.finrank_map_eq]
+    rw [← Matrix.finrank_range_mulVecLin, hmat, LinearEquiv.finrank_map_eq]
   rw [hrank, LinearMap.finrank_range_add_finrank_ker, Module.finrank_eq_card_basis B,
     Fintype.card_fin]
 

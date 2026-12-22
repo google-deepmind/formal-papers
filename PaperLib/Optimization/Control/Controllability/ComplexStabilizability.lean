@@ -56,6 +56,12 @@ standard Lean axioms:
   `Matrix.isComplexDetectable_iff_forall_eigenvector`,
   `Matrix.isComplexDetectable_iff_forall_pbh_rank`,
   `Matrix.isComplexStabilizable_not_isControllable_fin_two_witness`.
+
+## References
+
+* Chun-Yueh Chiang, Hung-Yuan Fan, *An efficient iteration for the extremal solutions of
+  discrete-time algebraic Riccati equations*, arXiv:2111.08923 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -852,7 +858,7 @@ theorem isComplexStabilizable_iff_forall_eigenvector_conjTranspose [Fintype m]
               (fR ^ N) (gB u) := Subtype.ext (hval N u).symm
           rw [hsub, hfpow N (gB u), hB₁_eq u, mulVec_mulVec]
           exact pow_mul_mulVec_mem_reachableSubmodule A₁₁ B₁ N u
-      obtain ⟨hx_mem, hy_mem⟩ := hR₀_le xR.2
+      obtain ⟨hx_mem, hy_mem⟩ := hR₀_le xR.property
       have hsub_eq : (⟨(xR : n → ℂ), hx_mem⟩ : R₀) = xR := Subtype.ext rfl
       have hxR : b₁.equivFun xR = y := b₁.equivFun.apply_symm_apply y
       rwa [hsub_eq, hxR] at hy_mem
@@ -874,7 +880,7 @@ theorem isComplexStabilizable_iff_forall_eigenvector_conjTranspose [Fintype m]
         M_cl s t = b.repr (A *ᵥ b t) s - b.repr (B *ᵥ (F *ᵥ b t)) s := fun s t ↦ by
       rw [show M_cl s t = b.repr ((A - B * F).mulVecLin (b t)) s from
         LinearMap.toMatrix_apply b b (A - B * F).mulVecLin s t]
-      rw [mulVecLin_apply, sub_mulVec, ← mulVec_mulVec, map_sub, Finsupp.coe_sub, Pi.sub_apply]
+      rw [mulVecLin_apply, sub_mulVec, ← mulVec_mulVec, map_sub, FunLike.coe_sub, Pi.sub_apply]
     have hproj_inl : ∀ j : Fin r₁, proj₁ (b (Sum.inl j)) = Pi.single j 1 := fun j ↦ by
       ext k; simp [proj₁, Finsupp.single_apply, Pi.single_apply, eq_comm]
     have hproj_inr : ∀ j : Fin r₂, proj₁ (b (Sum.inr j)) = 0 := fun j ↦ by
@@ -891,7 +897,7 @@ theorem isComplexStabilizable_iff_forall_eigenvector_conjTranspose [Fintype m]
           simp [mulVec_single]
         rw [h1, h2, Matrix.sub_apply]
       · rw [hMcl_entry, fromBlocks_apply₁₂, hF_mulVec, hproj_inr, mulVec_zero, mulVec_zero,
-          map_zero, Finsupp.coe_zero, Pi.zero_apply, sub_zero]
+          map_zero, FunLike.coe_zero, Pi.zero_apply, sub_zero]
         dsimp [A₁₂, M_A]; rw [LinearMap.toMatrix_apply]; rfl
       · rw [hMcl_entry, fromBlocks_apply₂₁, Matrix.zero_apply, hF_mulVec, hproj_inl]
         have h1 : b.repr (A *ᵥ b (Sum.inl j)) (Sum.inr i) = 0 := by
@@ -900,7 +906,7 @@ theorem isComplexStabilizable_iff_forall_eigenvector_conjTranspose [Fintype m]
           hb_repr_of_mem_R₀ (gB (F₁ *ᵥ Pi.single j 1)) i
         rw [h1, h2, sub_zero]
       · rw [hMcl_entry, fromBlocks_apply₂₂, hF_mulVec, hproj_inr, mulVec_zero, mulVec_zero,
-          map_zero, Finsupp.coe_zero, Pi.zero_apply, sub_zero]
+          map_zero, FunLike.coe_zero, Pi.zero_apply, sub_zero]
         dsimp [A₂₂, M_A]; rw [LinearMap.toMatrix_apply]; rfl
     have hA₂₂_spec : ∀ μ ∈ spectrum ℂ A₂₂, ‖μ‖ < 1 := by
       intro μ hμ

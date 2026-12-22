@@ -42,6 +42,12 @@ on `{z : ℂ | 0 < z.re}`, proved under standard Lean axioms:
   `Complex.besselKC_one_half`.
 * `Complex.hasMellin_besselKC_kernel`, `Complex.verticalLineIntegral_Gamma_mul_Gamma_eq_besselKC`,
   `Complex.holomorphicMellinInv_Gamma_mul_Gamma_eq_besselKC`.
+
+## References
+
+* Diksha Rani Bansal, Bibekananda Maji, *An extension of Ramanujan-Guinand identity for the
+  Dedekind zeta function and a new formula for $ζ_\mathbb{F}(2)$ and $ζ_\mathbb{F}(2m+1)$*,
+  arXiv:2608.07094 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

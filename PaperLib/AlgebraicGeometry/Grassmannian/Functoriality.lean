@@ -2,9 +2,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Points
 
--- Proof-only: expose `baseChangeMkQ` and `chartι` bodies for glued descent and base change.
-import all Mathlib.RingTheory.Grassmannian
-import all TauCeti.AlgebraicGeometry.Grassmannian.Basic
+import Mathlib.RingTheory.Grassmannian
+import TauCeti.AlgebraicGeometry.Grassmannian.Basic
 
 /-!
 # Linear Isomorphism Transport, Slice Automorphisms, and Base Change of Grassmannian Schemes
@@ -28,9 +27,8 @@ projectivity hypotheses), and let `k : ℕ`. Following Grothendieck's quotient c
 
 ## Main declarations
 
-* `Module.Grassmannian.scheme_hom_ext`, `Module.Grassmannian.toSchemeHom_chartHomEquiv_id`:
-  chart-cover extensionality for morphisms out of `scheme R M k` and identification of the
-  classifying morphism of the universal chart point with `chartι R x`.
+* `Module.Grassmannian.scheme_hom_ext_of_chartι`:
+  chart-cover extensionality for morphisms out of `scheme R M k`.
 * `Module.Grassmannian.mapLinearEquiv`, `Module.Grassmannian.ChartAlgebra.congrAlgEquiv`:
   covariant point and chart-algebra equivalences attached to `e : M ≃ₗ[R] M'`.
 * `Module.Grassmannian.schemeCongrHom`, `Module.Grassmannian.schemeCongr`,
@@ -77,23 +75,11 @@ private def mapSubmoduleEquiv {A P P' : Type*} [CommRing A] [AddCommGroup P] [Mo
 universe u in
 /-- Two morphisms out of the Grassmannian scheme `scheme R M k` coincide if they agree after
 precomposition with every standard affine chart immersion `chartι R x`. -/
-theorem scheme_hom_ext {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M] {k : ℕ}
+theorem scheme_hom_ext_of_chartι {R M : Type u} [CommRing R] [AddCommGroup M] [Module R M] {k : ℕ}
     {X : Scheme.{u}} {f g : scheme R M k ⟶ X}
     (h : ∀ x : Fin k → M, chartι R x ≫ f = chartι R x ≫ g) : f = g :=
   (Scheme.Cover.mkOfCovers (Fin k → M) _ (chartι R) chartι_jointly_surjective :
     (scheme R M k).OpenCover).hom_ext f g h
-
-universe u in
-/-- The classifying scheme morphism of the universal chart point classified by
-`AlgHom.id R (ChartAlgebra R x)` is the standard chart immersion `chartι R x`. -/
-theorem toSchemeHom_chartHomEquiv_id {R M : Type u} [CommRing R] [AddCommGroup M]
-    [Module R M] {k : ℕ} (x : Fin k → M) :
-    toSchemeHom (chartHomEquiv R x (ChartAlgebra R x) (AlgHom.id R (ChartAlgebra R x))).1 =
-      chartι R x := by
-  have hid : CommRingCat.ofHom
-      ((AlgHom.id R (ChartAlgebra R x) : ChartAlgebra R x →ₐ[R] ChartAlgebra R x) :
-        ChartAlgebra R x →+* ChartAlgebra R x) = 𝟙 (CommRingCat.of (ChartAlgebra R x)) := rfl
-  rw [toSchemeHom_chartHomEquiv, hid, Spec.map_id, Category.id_comp]
 
 end Aux
 
@@ -188,10 +174,10 @@ noncomputable def congrAlgEquiv (e : M ≃ₗ[R] M') (x : Fin k → M) :
     ChartAlgebra R x ≃ₐ[R] ChartAlgebra R (e ∘ x) :=
   AlgEquiv.ofAlgHom
     ((homEquiv R x).symm ⟨universalLinearMap R (e ∘ x) ∘ₗ e.toLinearMap, fun i ↦ by
-      simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply] using
+      simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply] using
         universalLinearMap_apply_self R (e ∘ x) i⟩)
     ((homEquiv R (e ∘ x)).symm ⟨universalLinearMap R x ∘ₗ e.symm.toLinearMap, fun i ↦ by
-      simpa only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+      simpa only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
         LinearEquiv.symm_apply_apply] using universalLinearMap_apply_self R x i⟩)
     (hom_ext R (e ∘ x) fun m' j ↦ by simp [homEquiv_symm_apply_universalLinearMap])
     (hom_ext R x fun m j ↦ by simp [homEquiv_symm_apply_universalLinearMap])
@@ -233,8 +219,8 @@ end ChartAlgebra
 classifies the point `mapLinearEquiv e (chartHomEquiv R x A g).1` in the chart at `e ∘ x`. -/
 theorem chartHomEquiv_comp_congrAlgEquiv_symm (e : M ≃ₗ[R] M') (x : Fin k → M)
     (g : ChartAlgebra R x →ₐ[R] A) :
-    (chartHomEquiv R (e ∘ x) A (g.comp (ChartAlgebra.congrAlgEquiv e x).symm.toAlgHom)).1 =
-      mapLinearEquiv e (chartHomEquiv R x A g).1 := by
+    (chartHomEquiv R (e ∘ x) A (g.comp (ChartAlgebra.congrAlgEquiv e x).symm.toAlgHom)).val =
+      mapLinearEquiv e (chartHomEquiv R x A g).val := by
   ext1
   rw [toSubmodule_chartHomEquiv_apply, toSubmodule_mapLinearEquiv,
     toSubmodule_chartHomEquiv_apply]
@@ -251,8 +237,8 @@ theorem chartHomEquiv_comp_congrAlgEquiv_symm (e : M ≃ₗ[R] M') (x : Fin k �
 classifies `mapLinearEquiv e.symm (chartHomEquiv R (e ∘ x) A g).1` in the chart at `x`. -/
 theorem chartHomEquiv_comp_congrAlgEquiv (e : M ≃ₗ[R] M') (x : Fin k → M)
     (g : ChartAlgebra R (e ∘ x) →ₐ[R] A) :
-    (chartHomEquiv R x A (g.comp (ChartAlgebra.congrAlgEquiv e x).toAlgHom)).1 =
-      mapLinearEquiv e.symm (chartHomEquiv R (e ∘ x) A g).1 := by
+    (chartHomEquiv R x A (g.comp (ChartAlgebra.congrAlgEquiv e x).toAlgHom)).val =
+      mapLinearEquiv e.symm (chartHomEquiv R (e ∘ x) A g).val := by
   apply (mapLinearEquiv e).injective
   rw [← chartHomEquiv_comp_congrAlgEquiv_symm, ← mapLinearEquiv_trans, LinearEquiv.symm_trans_self,
     mapLinearEquiv_refl]
@@ -271,59 +257,20 @@ variable {R : Type u} [CommRing R]
   [AddCommGroup M'] [Module R M'] [AddCommGroup M''] [Module R M'']
   {k : ℕ} {A : Type u} [CommRing A] [Algebra R A]
 
-private theorem overlap_congr_eq (e : M ≃ₗ[R] M') (x y : Fin k → M) :
-    Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R x) (OverlapAlgebra R x y))) ≫
-        (Spec.map (CommRingCat.ofHom
-          ((ChartAlgebra.congrAlgEquiv e x).symm : ChartAlgebra R (e ∘ x) →+* ChartAlgebra R x)) ≫
-          chartι R (e ∘ x)) =
-      (Spec.map (CommRingCat.ofHom
-          (transitionAlgEquiv R x y : OverlapAlgebra R y x →+* OverlapAlgebra R x y)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra R y) (OverlapAlgebra R y x)))) ≫
-        (Spec.map (CommRingCat.ofHom
-          ((ChartAlgebra.congrAlgEquiv e y).symm : ChartAlgebra R (e ∘ y) →+* ChartAlgebra R y)) ≫
-          chartι R (e ∘ y)) := by
-  let f₁ : ChartAlgebra R x →ₐ[R] OverlapAlgebra R x y :=
-    IsScalarTower.toAlgHom R (ChartAlgebra R x) (OverlapAlgebra R x y)
-  let f₂ : ChartAlgebra R y →ₐ[R] OverlapAlgebra R x y :=
-    (transitionAlgEquiv R x y : OverlapAlgebra R y x →ₐ[R] OverlapAlgebra R x y).comp
-      (IsScalarTower.toAlgHom R (ChartAlgebra R y) (OverlapAlgebra R y x))
-  have hf1 : CommRingCat.ofHom ((ChartAlgebra.congrAlgEquiv e x).symm :
-      ChartAlgebra R (e ∘ x) →+* ChartAlgebra R x) ≫
-      CommRingCat.ofHom (algebraMap (ChartAlgebra R x) (OverlapAlgebra R x y)) =
-      CommRingCat.ofHom ((f₁.comp (ChartAlgebra.congrAlgEquiv e x).symm.toAlgHom) :
-        ChartAlgebra R (e ∘ x) →+* OverlapAlgebra R x y) := by ext1; rfl
-  have hf2 : CommRingCat.ofHom ((ChartAlgebra.congrAlgEquiv e y).symm :
-      ChartAlgebra R (e ∘ y) →+* ChartAlgebra R y) ≫
-      CommRingCat.ofHom (algebraMap (ChartAlgebra R y) (OverlapAlgebra R y x)) ≫
-      CommRingCat.ofHom (transitionAlgEquiv R x y : OverlapAlgebra R y x →+* OverlapAlgebra R x y) =
-      CommRingCat.ofHom ((f₂.comp (ChartAlgebra.congrAlgEquiv e y).symm.toAlgHom) :
-        ChartAlgebra R (e ∘ y) →+* OverlapAlgebra R x y) := by ext1; rfl
-  rw [Category.assoc, ← Spec.map_comp_assoc, hf1, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc,
-    hf2, specMap_comp_chartι_eq_iff, chartHomEquiv_comp_congrAlgEquiv_symm,
-    chartHomEquiv_comp_congrAlgEquiv_symm]
-  congr 1
-  have h1 : (chartHomEquiv R x (OverlapAlgebra R x y) f₁).1 =
-      (overlapHomEquiv R x y (OverlapAlgebra R x y) (AlgHom.id R _)).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  have h2 : (chartHomEquiv R y (OverlapAlgebra R x y) f₂).1 =
-      (overlapHomEquiv R y x (OverlapAlgebra R x y)
-        ((AlgHom.id R _).comp (transitionAlgEquiv R x y : OverlapAlgebra R y x →ₐ[R] _))).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  rw [h1, h2, overlapHomEquiv_comp_transitionAlgEquiv]
-
 variable (k) in
 /-- The covariant morphism of Grassmannian schemes `scheme R M k ⟶ scheme R M' k` induced by an
 `R`-linear isomorphism `e : M ≃ₗ[R] M'`, glued from the chart coordinate algebra isomorphisms
 `(ChartAlgebra.congrAlgEquiv e x).symm`. -/
 noncomputable def schemeCongrHom (e : M ≃ₗ[R] M') : scheme R M k ⟶ scheme R M' k :=
-  Multicoequalizer.desc _ _
-    (fun x ↦ Spec.map (CommRingCat.ofHom
-      ((ChartAlgebra.congrAlgEquiv e x).symm : ChartAlgebra R (e ∘ x) →+* ChartAlgebra R x)) ≫
-      chartι R (e ∘ x))
-    fun p ↦ by
-      obtain ⟨x, y⟩ := p
-      rw [GlueData.diagram_fst, GlueData.diagram_snd]
-      exact overlap_congr_eq e x y
+  homOfPoints
+    (fun _ _ _ N ↦ toSchemeHom (mapLinearEquiv e N))
+    fun _ _ _ _ _ _ f N ↦ by rw [← map_mapLinearEquiv, toSchemeHom_map]
+
+/-- `schemeCongrHom k e` intertwines classifying morphisms `toSchemeHom` with `mapLinearEquiv e`. -/
+@[reassoc (attr := simp)]
+theorem toSchemeHom_schemeCongrHom (e : M ≃ₗ[R] M') (N : G(k, A ⊗[R] M; A)) :
+    toSchemeHom N ≫ schemeCongrHom k e = toSchemeHom (mapLinearEquiv e N) :=
+  toSchemeHom_comp_homOfPoints _ _ N
 
 /-- `schemeCongrHom k e` intertwines the chart immersions at `x` and `e ∘ x` via `congrAlgEquiv`. -/
 @[reassoc (attr := simp)]
@@ -331,54 +278,32 @@ theorem chartι_schemeCongrHom (e : M ≃ₗ[R] M') (x : Fin k → M) :
     chartι R x ≫ schemeCongrHom k e =
       Spec.map (CommRingCat.ofHom
         ((ChartAlgebra.congrAlgEquiv e x).symm : ChartAlgebra R (e ∘ x) →+* ChartAlgebra R x)) ≫
-        chartι R (e ∘ x) :=
-  Multicoequalizer.π_desc _ _ _ _ _
+        chartι R (e ∘ x) := by
+  rw [← toSchemeHom_chartHomEquiv_id, toSchemeHom_schemeCongrHom,
+    ← chartHomEquiv_comp_congrAlgEquiv_symm, toSchemeHom_chartHomEquiv]
+  rfl
 
 /-- `schemeCongrHom k e` commutes with the structure morphisms to `Spec (.of R)`. -/
 @[reassoc (attr := simp)]
 theorem schemeCongrHom_toSpec (e : M ≃ₗ[R] M') :
     schemeCongrHom k e ≫ toSpec R M' k = toSpec R M k := by
-  refine scheme_hom_ext fun x ↦ ?_
+  refine scheme_hom_ext_of_chartι fun x ↦ ?_
   rw [chartι_schemeCongrHom_assoc, chartι_toSpec, chartι_toSpec, ← Spec.map_comp]
   congr 1; ext r
   exact (ChartAlgebra.congrAlgEquiv e x).symm.commutes r
-
-/-- `schemeCongrHom k e` intertwines classifying morphisms `toSchemeHom` with `mapLinearEquiv e`. -/
-@[reassoc (attr := simp)]
-theorem toSchemeHom_schemeCongrHom (e : M ≃ₗ[R] M') (N : G(k, A ⊗[R] M; A)) :
-    toSchemeHom N ≫ schemeCongrHom k e = toSchemeHom (mapLinearEquiv e N) := by
-  let s : Set A := {a | ∃ x : Fin k → M, a ∈ chartLocus N (fun i ↦ (1 : A) ⊗ₜ[R] x i)}
-  have hs : Ideal.span s = ⊤ := eq_top_iff.mpr <| (iSup_chartLocus_tmul_eq_top N).ge.trans <|
-    iSup_le fun x _ ha ↦ Ideal.subset_span ⟨x, ha⟩
-  refine TauCeti.AlgebraicGeometry.Spec.hom_ext_of_span_eq_top s hs fun a ↦ ?_
-  obtain ⟨x, hx⟩ := a.2
-  have hmem : map (IsScalarTower.toAlgHom R A (Localization.Away a.1)) N ∈
-      chart (Localization.Away a.1) (fun i ↦ (1 : Localization.Away a.1) ⊗ₜ[R] x i) :=
-    (map_mem_chart_iff _ N _).2 <| Ideal.eq_top_of_isUnit_mem _
-      (Ideal.mem_map_of_mem _ hx) (IsLocalization.Away.algebraMap_isUnit a.1)
-  let g := (chartHomEquiv R x (Localization.Away a.1)).symm ⟨_, hmem⟩
-  have hg : Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away a.1))) ≫ toSchemeHom N =
-      Spec.map (CommRingCat.ofHom (g : _ →+* _)) ≫ chartι R x :=
-    (specMap_comp_toSchemeHom_eq_iff N (IsScalarTower.toAlgHom R A _) x g).2 (by simp [g])
-  rw [reassoc_of% hg, chartι_schemeCongrHom, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp]
-  refine ((specMap_comp_toSchemeHom_eq_iff (mapLinearEquiv e N)
-    (IsScalarTower.toAlgHom R A _) (e ∘ x)
-    (g.comp (ChartAlgebra.congrAlgEquiv e x).symm.toAlgHom)).2 ?_).symm
-  rw [chartHomEquiv_comp_congrAlgEquiv_symm, map_mapLinearEquiv]
-  congr 1; simp [g]
 
 /-- `schemeCongrHom` at `LinearEquiv.refl R M` is the identity morphism on `scheme R M k`. -/
 @[simp]
 theorem schemeCongrHom_refl :
     schemeCongrHom k (LinearEquiv.refl R M) = 𝟙 (scheme R M k) := by
-  refine scheme_hom_ext fun x ↦ ?_
+  refine scheme_hom_ext_of_chartι fun x ↦ ?_
   rw [Category.comp_id, ← toSchemeHom_chartHomEquiv_id, toSchemeHom_schemeCongrHom,
     mapLinearEquiv_refl]
 
 /-- Covariant functoriality of `schemeCongrHom` under composition of `R`-linear equivalences. -/
 theorem schemeCongrHom_trans (e : M ≃ₗ[R] M') (e' : M' ≃ₗ[R] M'') :
     schemeCongrHom k (e.trans e') = schemeCongrHom k e ≫ schemeCongrHom k e' := by
-  refine scheme_hom_ext fun x ↦ ?_
+  refine scheme_hom_ext_of_chartι fun x ↦ ?_
   rw [← toSchemeHom_chartHomEquiv_id, toSchemeHom_schemeCongrHom, toSchemeHom_schemeCongrHom_assoc,
     toSchemeHom_schemeCongrHom, mapLinearEquiv_trans]
 
@@ -466,7 +391,7 @@ theorem schemeCongrHom_swap_fin_two_int_one_ne_id :
   let ψ : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 1 → ℤ) := LinearMap.pi fun _ ↦ LinearMap.proj 1
   have hψ : ∀ i : Fin 1, ψ (x i) = Pi.single i 1 := fun i ↦ by
     fin_cases i; ext j; fin_cases j; simp [ψ, x]
-  let N : G(1, ℤ ⊗[ℤ] (Fin 2 → ℤ); ℤ) := ((chartBaseChangeEquiv ℤ ℤ x).symm ⟨ψ, hψ⟩).1
+  let N : G(1, ℤ ⊗[ℤ] (Fin 2 → ℤ); ℤ) := ((chartBaseChangeEquiv ℤ ℤ x).symm ⟨ψ, hψ⟩).val
   have hker : N.toSubmodule = LinearMap.ker (ψ.liftBaseChange ℤ) :=
     toSubmodule_chartBaseChangeEquiv_symm_apply x ⟨ψ, hψ⟩
   intro heq
@@ -493,7 +418,7 @@ theorem schemeCongrHom_swap_fin_two_int_zero_eq_id :
     schemeCongrHom 0 (LinearEquiv.funCongrLeft ℤ ℤ (Equiv.swap (0 : Fin 2) 1)) =
       𝟙 (scheme ℤ (Fin 2 → ℤ) 0) := by
   set swap := LinearEquiv.funCongrLeft ℤ ℤ (Equiv.swap (0 : Fin 2) 1)
-  refine scheme_hom_ext fun x ↦ ?_
+  refine scheme_hom_ext_of_chartι fun x ↦ ?_
   rw [Category.comp_id, ← toSchemeHom_chartHomEquiv_id, toSchemeHom_schemeCongrHom]
   congr 1; ext1
   have htop (A P : Type) [CommRing A] [AddCommGroup P] [Module A P] (Q : G(0, P; A)) :
@@ -559,7 +484,7 @@ theorem map_baseChangePointEquiv {B B' : Type w} [CommRing B] [Algebra R B] [Alg
   | tmul b y =>
     induction y using TensorProduct.inductionOn with
     | tmul s m =>
-      simp only [Function.comp_apply, LinearEquiv.coe_coe,
+      simp only [Function.comp_apply, LinearEquiv.coe_toLinearMap,
         AlgebraTensorModule.cancelBaseChange_tmul, LinearMap.rTensor_tmul,
         AlgHom.toLinearMap_apply, hfR, hfS, AlgHom.restrictScalars_apply, map_smul]
     | add y₁ y₂ hy₁ hy₂ =>
@@ -642,61 +567,45 @@ universe u
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
   {M : Type u} [AddCommGroup M] [Module R M] {k : ℕ}
 
-private theorem overlap_baseChange_eq (y₁ y₂ : Fin k → S ⊗[R] M) :
-    Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra S y₁) (OverlapAlgebra S y₁ y₂))) ≫
-        toSchemeHom (baseChangePointEquiv (R := R) (S := S)
-          (chartHomEquiv S y₁ _ (AlgHom.id S _)).1) =
-      (Spec.map (CommRingCat.ofHom
-          (transitionAlgEquiv S y₁ y₂ : OverlapAlgebra S y₂ y₁ →+* OverlapAlgebra S y₁ y₂)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra S y₂) (OverlapAlgebra S y₂ y₁)))) ≫
-        toSchemeHom (baseChangePointEquiv (R := R) (S := S)
-          (chartHomEquiv S y₂ _ (AlgHom.id S _)).1) := by
-  let f₁ : ChartAlgebra S y₁ →ₐ[S] OverlapAlgebra S y₁ y₂ :=
-    IsScalarTower.toAlgHom S (ChartAlgebra S y₁) (OverlapAlgebra S y₁ y₂)
-  let f₂ : ChartAlgebra S y₂ →ₐ[S] OverlapAlgebra S y₁ y₂ :=
-    (transitionAlgEquiv S y₁ y₂ : OverlapAlgebra S y₂ y₁ →ₐ[S] OverlapAlgebra S y₁ y₂).comp
-      (IsScalarTower.toAlgHom S (ChartAlgebra S y₂) (OverlapAlgebra S y₂ y₁))
-  have h1 : Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra S y₁) (OverlapAlgebra S y₁ y₂))) ≫
-      toSchemeHom (baseChangePointEquiv (R := R) (S := S)
-        (chartHomEquiv S y₁ _ (AlgHom.id S _)).1) =
-      toSchemeHom (map (f₁.restrictScalars R)
-        (baseChangePointEquiv (R := R) (S := S)
-          (chartHomEquiv S y₁ _ (AlgHom.id S _)).1)) := by
-    rw [toSchemeHom_map]; rfl
-  have h2 : (Spec.map (CommRingCat.ofHom
-          (transitionAlgEquiv S y₁ y₂ : OverlapAlgebra S y₂ y₁ →+* OverlapAlgebra S y₁ y₂)) ≫
-        Spec.map (CommRingCat.ofHom (algebraMap (ChartAlgebra S y₂) (OverlapAlgebra S y₂ y₁)))) ≫
-      toSchemeHom (baseChangePointEquiv (R := R) (S := S)
-        (chartHomEquiv S y₂ _ (AlgHom.id S _)).1) =
-      toSchemeHom (map (f₂.restrictScalars R)
-        (baseChangePointEquiv (R := R) (S := S)
-          (chartHomEquiv S y₂ _ (AlgHom.id S _)).1)) := by
-    rw [toSchemeHom_map, ← Spec.map_comp]; rfl
-  rw [h1, h2]; congr 1
-  rw [map_baseChangePointEquiv, map_baseChangePointEquiv]; congr 1
-  rw [← chartHomEquiv_comp, ← chartHomEquiv_comp, AlgHom.comp_id, AlgHom.comp_id]
-  have hf1 : (chartHomEquiv S y₁ (OverlapAlgebra S y₁ y₂) f₁).1 =
-      (overlapHomEquiv S y₁ y₂ (OverlapAlgebra S y₁ y₂) (AlgHom.id S _)).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  have hf2 : (chartHomEquiv S y₂ (OverlapAlgebra S y₁ y₂) f₂).1 =
-      (overlapHomEquiv S y₂ y₁ (OverlapAlgebra S y₁ y₂)
-        ((AlgHom.id S _).comp
-          (transitionAlgEquiv S y₁ y₂ : OverlapAlgebra S y₂ y₁ →ₐ[S] _))).1 := by
-    rw [coe_overlapHomEquiv_apply, AlgHom.id_comp]
-  rw [hf1, hf2, overlapHomEquiv_comp_transitionAlgEquiv]
+private theorem toSchemeHom_baseChangePointEquiv_congr {B : Type u} [CommRing B] [Algebra S B]
+    {alg₁ alg₂ : Algebra R B} {hst₁ : @IsScalarTower R S B _ _ alg₁.toSMul}
+    {hst₂ : @IsScalarTower R S B _ _ alg₂.toSMul} (N : G(k, B ⊗[S] (S ⊗[R] M); B)) :
+    @toSchemeHom R _ M _ _ k B _ alg₁
+        (@baseChangePointEquiv R _ S _ _ M _ _ k B _ alg₁ _ hst₁ N) =
+      @toSchemeHom R _ M _ _ k B _ alg₂
+        (@baseChangePointEquiv R _ S _ _ M _ _ k B _ alg₂ _ hst₂ N) := by
+  have halg : alg₁ = alg₂ := Algebra.algebra_ext alg₁ alg₂ fun r ↦
+    (@IsScalarTower.algebraMap_apply R S B _ _ _ _ _ alg₁ hst₁ r).trans
+      (@IsScalarTower.algebraMap_apply R S B _ _ _ _ _ alg₂ hst₂ r).symm
+  subst halg
+  rfl
 
 variable (R S M k) in
 /-- The canonical base-change projection `scheme S (S ⊗[R] M) k ⟶ scheme R M k` along `R → S`,
 glued from the morphisms classifying `baseChangePointEquiv` of the universal chart points over
 `S`. -/
 noncomputable def baseChangeProj : scheme S (S ⊗[R] M) k ⟶ scheme R M k :=
-  Multicoequalizer.desc _ _
-    (fun y ↦ toSchemeHom (baseChangePointEquiv (R := R) (S := S)
-      (chartHomEquiv S y _ (AlgHom.id S _)).1))
-    fun p ↦ by
-      obtain ⟨y₁, y₂⟩ := p
-      rw [GlueData.diagram_fst, GlueData.diagram_snd]
-      exact overlap_baseChange_eq y₁ y₂
+  homOfPoints
+    (fun B _ _ N ↦
+      letI : Algebra R B := Algebra.compHom B (algebraMap R S)
+      haveI : IsScalarTower R S B := IsScalarTower.of_algebraMap_eq' rfl
+      toSchemeHom (baseChangePointEquiv (R := R) (S := S) N))
+    fun B B' _ _ _ _ f N ↦ by
+      let : Algebra R B := Algebra.compHom B (algebraMap R S)
+      have : IsScalarTower R S B := IsScalarTower.of_algebraMap_eq' rfl
+      let : Algebra R B' := Algebra.compHom B' (algebraMap R S)
+      have : IsScalarTower R S B' := IsScalarTower.of_algebraMap_eq' rfl
+      rw [← map_baseChangePointEquiv, toSchemeHom_map]
+      rfl
+
+/-- `baseChangeProj` intertwines classifying morphisms `toSchemeHom` with `baseChangePointEquiv`. -/
+@[reassoc (attr := simp)]
+theorem toSchemeHom_baseChangeProj {B : Type u} [CommRing B] [Algebra R B] [Algebra S B]
+    [IsScalarTower R S B] (N : G(k, B ⊗[S] (S ⊗[R] M); B)) :
+    toSchemeHom N ≫ baseChangeProj R S M k =
+      toSchemeHom (baseChangePointEquiv (R := R) (S := S) N) := by
+  rw [baseChangeProj, toSchemeHom_comp_homOfPoints]
+  exact toSchemeHom_baseChangePointEquiv_congr N
 
 variable (R S M k) in
 /-- `baseChangeProj` forms a commutative square with the structure morphisms `toSpec` and
@@ -705,47 +614,10 @@ variable (R S M k) in
 theorem baseChangeProj_toSpec :
     baseChangeProj R S M k ≫ toSpec R M k =
       toSpec S (S ⊗[R] M) k ≫ Spec.map (CommRingCat.ofHom (algebraMap R S)) := by
-  refine scheme_hom_ext fun y ↦ ?_
-  have hy : chartι S y ≫ baseChangeProj R S M k =
-      toSchemeHom (baseChangePointEquiv (R := R) (S := S)
-        (chartHomEquiv S y _ (AlgHom.id S _)).1) :=
-    Multicoequalizer.π_desc _ _ _ _ _
-  rw [reassoc_of% hy, toSchemeHom_toSpec, chartι_toSpec_assoc, ← Spec.map_comp,
-    ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq]
-
-/-- `baseChangeProj` intertwines classifying morphisms `toSchemeHom` with `baseChangePointEquiv`. -/
-@[reassoc (attr := simp)]
-theorem toSchemeHom_baseChangeProj {B : Type u} [CommRing B] [Algebra R B] [Algebra S B]
-    [IsScalarTower R S B] (N : G(k, B ⊗[S] (S ⊗[R] M); B)) :
-    toSchemeHom N ≫ baseChangeProj R S M k =
-      toSchemeHom (baseChangePointEquiv (R := R) (S := S) N) := by
-  let s : Set B := {b | ∃ y : Fin k → S ⊗[R] M, b ∈ chartLocus N (fun i ↦ (1 : B) ⊗ₜ[S] y i)}
-  have hs : Ideal.span s = ⊤ := eq_top_iff.mpr <| (iSup_chartLocus_tmul_eq_top N).ge.trans <|
-    iSup_le fun y _ hb ↦ Ideal.subset_span ⟨y, hb⟩
-  refine TauCeti.AlgebraicGeometry.Spec.hom_ext_of_span_eq_top s hs fun b ↦ ?_
-  obtain ⟨y, hy⟩ := b.2
-  have : IsScalarTower R S (Localization.Away b.1) := IsScalarTower.of_algebraMap_eq fun r ↦ by
-    rw [IsScalarTower.algebraMap_apply R B (Localization.Away b.1),
-      IsScalarTower.algebraMap_apply R S B, ← IsScalarTower.algebraMap_apply S B]
-  have hmem : map (IsScalarTower.toAlgHom S B (Localization.Away b.1)) N ∈
-      chart (Localization.Away b.1) (fun i ↦ (1 : Localization.Away b.1) ⊗ₜ[S] y i) :=
-    (map_mem_chart_iff _ N _).2 <| Ideal.eq_top_of_isUnit_mem _
-      (Ideal.mem_map_of_mem _ hy) (IsLocalization.Away.algebraMap_isUnit b.1)
-  let g := (chartHomEquiv S y (Localization.Away b.1)).symm ⟨_, hmem⟩
-  have hg : Spec.map (CommRingCat.ofHom (algebraMap B (Localization.Away b.1))) ≫ toSchemeHom N =
-      Spec.map (CommRingCat.ofHom (g : _ →+* _)) ≫ chartι S y :=
-    (specMap_comp_toSchemeHom_eq_iff N (IsScalarTower.toAlgHom S B _) y g).2 (by simp [g])
-  have hchart : chartι S y ≫ baseChangeProj R S M k =
-      toSchemeHom (baseChangePointEquiv (R := R) (S := S)
-        (chartHomEquiv S y _ (AlgHom.id S _)).1) :=
-    Multicoequalizer.π_desc _ _ _ _ _
-  have hgr : (g : ChartAlgebra S y →+* Localization.Away b.1) =
-      (g.restrictScalars R : ChartAlgebra S y →+* Localization.Away b.1) := rfl
-  rw [reassoc_of% hg, hchart, hgr, ← toSchemeHom_map (g.restrictScalars R),
-    map_baseChangePointEquiv, ← chartHomEquiv_comp, AlgHom.comp_id]
-  have hgb : (chartHomEquiv S y (Localization.Away b.1) g).1 =
-      map (IsScalarTower.toAlgHom S B (Localization.Away b.1)) N := by simp [g]
-  rw [hgb, ← map_baseChangePointEquiv, toSchemeHom_map]; rfl
+  refine scheme_hom_ext_of_chartι fun y ↦ ?_
+  rw [← toSchemeHom_chartHomEquiv_id, ← Category.assoc, toSchemeHom_baseChangeProj,
+    toSchemeHom_toSpec, toSchemeHom_toSpec_assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+    ← IsScalarTower.algebraMap_eq]
 
 /-- `baseChangeProj` intertwines the scalar-extended chart immersion at `1 ⊗ₜ x` with the base
 chart immersion at `x` via `ChartAlgebra.baseChangeAlgEquiv`. -/
@@ -884,7 +756,7 @@ private theorem baseChangeInv_comparison :
 
 private theorem comparison_baseChangeInv :
     baseChangeComparison R S M k ≫ baseChangeInv (R := R) (S := S) (M := M) (k := k) = 𝟙 _ := by
-  refine scheme_hom_ext fun y ↦ ?_
+  refine scheme_hom_ext_of_chartι fun y ↦ ?_
   let c := chartι S y ≫ baseChangeComparison R S M k
   refine Scheme.Cover.hom_ext ((baseChangeTarget R S M k).affineCover.pullback₁ c) _ _ fun i ↦ ?_
   refine (((baseChangeTarget R S M k).affineCover.pullback₁ c).X i).affineCover.hom_ext _ _

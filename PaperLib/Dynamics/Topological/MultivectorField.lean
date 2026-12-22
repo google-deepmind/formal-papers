@@ -102,6 +102,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
   Mathematics 38, Amer. Math. Soc., Providence, RI, 1978, doi:10.1090/cbms/038.
 - R. Engelking, *General Topology*, 2nd ed., Heldermann Verlag, Berlin, 1989,
   ISBN 3-88538-006-4.
+* Donald Woukeng, *Persistent homology of Morse decomposition in Markov chains based on
+  combinatorial multivector fields*, arXiv:2503.22308 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -632,11 +634,12 @@ theorem isCompatible_hull (V : CombinatorialMultivectorField X) (A : Set X) :
 private theorem isLocallyClosed_sInter_of_alexandrovDiscrete [AlexandrovDiscrete X]
     {𝒮 : Set (Set X)} (h𝒮 : ∀ B ∈ 𝒮, IsLocallyClosed B) :
     IsLocallyClosed (⋂₀ 𝒮) := by
-  choose U F hU hF hUF using fun B : 𝒮 ↦ h𝒮 B.1 B.2
+  choose U F hU hF hUF using fun B : 𝒮 ↦ h𝒮 B.val B.property
   have heq : ⋂₀ 𝒮 = (⋂ B : 𝒮, U B) ∩ (⋂ B : 𝒮, F B) := by
     ext x
     simp only [mem_sInter, mem_inter_iff, mem_iInter]
-    refine ⟨fun hx ↦ ⟨fun B ↦ (hUF B ▸ hx B.1 B.2).1, fun B ↦ (hUF B ▸ hx B.1 B.2).2⟩,
+    refine ⟨fun hx ↦ ⟨fun B ↦ (hUF B ▸ hx B.val B.property).1,
+      fun B ↦ (hUF B ▸ hx B.val B.property).2⟩,
       fun ⟨hxU, hxF⟩ B hB ↦ (show B = _ from hUF ⟨B, hB⟩).symm ▸ ⟨hxU ⟨B, hB⟩, hxF ⟨B, hB⟩⟩⟩
   rw [heq]
   exact (isOpen_iInter hU).isLocallyClosed.inter (isClosed_iInter hF).isLocallyClosed
@@ -664,13 +667,13 @@ theorem hull_eq_self_iff [AlexandrovDiscrete X] {V : CombinatorialMultivectorFie
 $\mathcal{V}$-hull of $\bigcap_{t < 0} \varphi((-\infty, t])$. -/
 @[expose]
 def alphaLimit (V : CombinatorialMultivectorField X) (φ : ℤ → X) : Set X :=
-  V.hull (⋂ t : {t : ℤ // t < 0}, φ '' Set.Iic t.1)
+  V.hull (⋂ t : {t : ℤ // t < 0}, φ '' Set.Iic t.val)
 
 /-- The **combinatorial $\omega$-limit set** of $\varphi : \mathbb{Z} \to X$, defined as the
 $\mathcal{V}$-hull of $\bigcap_{t > 0} \varphi([t, \infty))$. -/
 @[expose]
 def omegaLimit (V : CombinatorialMultivectorField X) (φ : ℤ → X) : Set X :=
-  V.hull (⋂ t : {t : ℤ // 0 < t}, φ '' Set.Ici t.1)
+  V.hull (⋂ t : {t : ℤ // 0 < t}, φ '' Set.Ici t.val)
 
 /-- The combinatorial $\alpha$-limit set of any sequence $\varphi$ is $\mathcal{V}$-compatible. -/
 theorem isCompatible_alphaLimit (V : CombinatorialMultivectorField X) (φ : ℤ → X) :
@@ -747,13 +750,13 @@ and whose directed edges $W_1 \to W_2$ witness either $W_1 = W_2$ or
 $W_2 \cap \mathrm{mouth}(W_1) \neq \emptyset$. -/
 @[expose, instance_reducible]
 def mGraphQuiver (V : CombinatorialMultivectorField X) : Quiver V.Multivector where
-  Hom W₁ W₂ := PLift (W₁ = W₂ ∨ (W₂.1 ∩ TopologicalSpace.mouth W₁.1).Nonempty)
+  Hom W₁ W₂ := PLift (W₁ = W₂ ∨ (W₂.val ∩ TopologicalSpace.mouth W₁.val).Nonempty)
 
 /-- Characterization of directed edges in `V.mGraphQuiver`. -/
 theorem nonempty_mGraphQuiver_hom_iff {V : CombinatorialMultivectorField X}
     {W₁ W₂ : V.Multivector} :
     Nonempty (@Quiver.Hom V.Multivector V.mGraphQuiver W₁ W₂) ↔
-      W₁ = W₂ ∨ (W₂.1 ∩ TopologicalSpace.mouth W₁.1).Nonempty :=
+      W₁ = W₂ ∨ (W₂.val ∩ TopologicalSpace.mouth W₁.val).Nonempty :=
   ⟨fun ⟨e⟩ ↦ e.down, fun h ↦ ⟨PLift.up h⟩⟩
 
 /-- The spatial union in $X$ of all multivectors belonging to a strongly connected component $C$
@@ -762,14 +765,14 @@ of `V.mGraphQuiver`. -/
 def sccUnion (V : CombinatorialMultivectorField X)
     (C : @Quiver.StronglyConnectedComponent V.Multivector V.mGraphQuiver) : Set X :=
   ⋃ (W : V.Multivector)
-    (_ : @Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver W = C), W.1
+    (_ : @Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver W = C), W.val
 
 /-- Membership characterization for `CombinatorialMultivectorField.sccUnion`. -/
 theorem mem_sccUnion_iff {V : CombinatorialMultivectorField X}
     {C : @Quiver.StronglyConnectedComponent V.Multivector V.mGraphQuiver} {x : X} :
     x ∈ V.sccUnion C ↔
       ∃ W : V.Multivector,
-        @Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver W = C ∧ x ∈ W.1 := by
+        @Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver W = C ∧ x ∈ W.val := by
   simp only [sccUnion, mem_iUnion, exists_prop]
 
 /-- Every strongly connected component union `V.sccUnion C` is nonempty. -/
@@ -778,7 +781,7 @@ theorem sccUnion_nonempty (V : CombinatorialMultivectorField X)
     (V.sccUnion C).Nonempty := by
   induction C using Quotient.inductionOn with
   | h W =>
-    obtain ⟨x, hx⟩ := V.nonempty_of_mem W.1 W.2
+    obtain ⟨x, hx⟩ := V.nonempty_of_mem W.val W.property
     exact ⟨x, mem_sccUnion_iff.mpr ⟨W, rfl, hx⟩⟩
 
 /-- Distinct strongly connected components of `V.mGraphQuiver` have disjoint spatial unions. -/
@@ -790,7 +793,7 @@ theorem sccUnion_disjoint {V : CombinatorialMultivectorField X}
   obtain ⟨W₁, hW₁, hxW₁⟩ := mem_sccUnion_iff.mp hx₁
   obtain ⟨W₂, hW₂, hxW₂⟩ := mem_sccUnion_iff.mp hx₂
   have hWeq : W₁ = W₂ := Subtype.ext <|
-    (V.eq_block_of_mem W₁.2 hxW₁).trans (V.eq_block_of_mem W₂.2 hxW₂).symm
+    (V.eq_block_of_mem W₁.property hxW₁).trans (V.eq_block_of_mem W₂.property hxW₂).symm
   exact hne (hW₁.symm.trans ((congrArg _ hWeq).trans hW₂))
 
 /-- Every strongly connected component union `V.sccUnion C` is $\mathcal{V}$-compatible. -/
@@ -799,13 +802,13 @@ theorem isCompatible_sccUnion (V : CombinatorialMultivectorField X)
     V.IsCompatible (V.sccUnion C) := by
   rw [isCompatible_iff_isUnionOfStrata, LocallyClosedPartition.isUnionOfStrata_iff]
   refine ⟨{W : Set X | ∃ M : V.Multivector,
-      @Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver M = C ∧ M.1 = W},
+      @Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver M = C ∧ M.val = W},
     ?_, ?_⟩
   · rintro W ⟨M, _, rfl⟩
-    exact M.2
+    exact M.property
   · ext x
     simp only [mem_sccUnion_iff, mem_sUnion, mem_ofPred_eq]
-    refine ⟨fun ⟨M, hMC, hxM⟩ ↦ ⟨M.1, ⟨M, hMC, rfl⟩, hxM⟩, ?_⟩
+    refine ⟨fun ⟨M, hMC, hxM⟩ ↦ ⟨M.val, ⟨M, hMC, rfl⟩, hxM⟩, ?_⟩
     rintro ⟨W, ⟨M, hMC, rfl⟩, hxM⟩
     exact ⟨M, hMC, hxM⟩
 
@@ -827,7 +830,7 @@ private theorem scc_mk_blockMultivector_eq {V : CombinatorialMultivectorField X}
     @Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver (V.blockMultivector a) =
       C := by
   obtain ⟨W, hWC, haW⟩ := mem_sccUnion_iff.mp ha
-  have hWeq : V.blockMultivector a = W := Subtype.ext (V.eq_block_of_mem W.2 haW).symm
+  have hWeq : V.blockMultivector a = W := Subtype.ext (V.eq_block_of_mem W.property haW).symm
   exact (congrArg (@Quiver.StronglyConnectedComponent.mk V.Multivector V.mGraphQuiver) hWeq).trans
     hWC
 
@@ -898,16 +901,16 @@ $\mathcal{V}_2$ containing $W$). -/
 @[expose]
 noncomputable def coarsenMap (V₁ V₂ : CombinatorialMultivectorField X)
     (W : V₁.Multivector) : V₂.Multivector :=
-  ⟨V₂.block (V₁.nonempty_of_mem W.1 W.2).some, V₂.block_mem_strata _⟩
+  ⟨V₂.block (V₁.nonempty_of_mem W.val W.property).some, V₂.block_mem_strata _⟩
 
 /-- When `V₂.Coarsens V₁`, every multivector $W \in \mathcal{V}_1$ is a subset of its image
 `V₁.coarsenMap V₂ W` in $\mathcal{V}_2$. -/
 theorem subset_coarsenMap {V₁ V₂ : CombinatorialMultivectorField X}
     (h : V₂.Coarsens V₁) (W : V₁.Multivector) :
-    W.1 ⊆ (V₁.coarsenMap V₂ W).1 := by
-  let x₀ := (V₁.nonempty_of_mem W.1 W.2).some
-  have hx₀ : x₀ ∈ W.1 := (V₁.nonempty_of_mem W.1 W.2).some_mem
-  have hW : W.1 = V₁.block x₀ := V₁.eq_block_of_mem W.2 hx₀
+    W.val ⊆ (V₁.coarsenMap V₂ W).val := by
+  let x₀ := (V₁.nonempty_of_mem W.val W.property).some
+  have hx₀ : x₀ ∈ W.val := (V₁.nonempty_of_mem W.val W.property).some_mem
+  have hW : W.val = V₁.block x₀ := V₁.eq_block_of_mem W.property hx₀
   exact hW ▸ coarsens_iff_block_subset.mp h x₀
 
 /-- When `V₂.Coarsens V₁`, `V₁.coarsenMap V₂` preserves directed edges of the M-graph quiver. -/
@@ -920,13 +923,13 @@ theorem coarsenMap_hom {V₁ V₂ : CombinatorialMultivectorField X} (h : V₂.C
   rcases e.down with rfl | ⟨x, hxW₁', hxmouth⟩
   · exact ⟨PLift.up (Or.inl rfl)⟩
   · rw [TopologicalSpace.mem_mouth_iff] at hxmouth
-    have hxcl : x ∈ closure (V₁.coarsenMap V₂ W₁).1 :=
+    have hxcl : x ∈ closure (V₁.coarsenMap V₂ W₁).val :=
       closure_mono (V₁.subset_coarsenMap h W₁) hxmouth.1
-    have hxU₂ : x ∈ (V₁.coarsenMap V₂ W₁').1 := V₁.subset_coarsenMap h W₁' hxW₁'
-    by_cases hxU₁ : x ∈ (V₁.coarsenMap V₂ W₁).1
+    have hxU₂ : x ∈ (V₁.coarsenMap V₂ W₁').val := V₁.subset_coarsenMap h W₁' hxW₁'
+    by_cases hxU₁ : x ∈ (V₁.coarsenMap V₂ W₁).val
     · have hUeq : V₁.coarsenMap V₂ W₁ = V₁.coarsenMap V₂ W₁' := Subtype.ext <|
-        (V₂.eq_block_of_mem (V₁.coarsenMap V₂ W₁).2 hxU₁).trans
-          (V₂.eq_block_of_mem (V₁.coarsenMap V₂ W₁').2 hxU₂).symm
+        (V₂.eq_block_of_mem (V₁.coarsenMap V₂ W₁).property hxU₁).trans
+          (V₂.eq_block_of_mem (V₁.coarsenMap V₂ W₁').property hxU₂).symm
       exact ⟨PLift.up (Or.inl hUeq)⟩
     · refine ⟨PLift.up (Or.inr ⟨x, hxU₂, ?_⟩)⟩
       exact TopologicalSpace.mem_mouth_iff.mpr ⟨hxcl, hxU₁⟩
@@ -984,7 +987,7 @@ theorem real_binary_mGraph_scc_witness :
         isOpen_Ioi.isLocallyClosed isOpen_Ioi.isClosed_compl.isLocallyClosed
     let V₂ : CombinatorialMultivectorField ℝ := LocallyClosedPartition.trivial ℝ
     ∃ (W_pos W_neg : V₁.Multivector),
-      W_pos.1 = Ioi (0 : ℝ) ∧ W_neg.1 = (Ioi (0 : ℝ))ᶜ ∧
+      W_pos.val = Ioi (0 : ℝ) ∧ W_neg.val = (Ioi (0 : ℝ))ᶜ ∧
       @Quiver.StronglyConnectedComponent.mk V₁.Multivector V₁.mGraphQuiver W_pos <
         @Quiver.StronglyConnectedComponent.mk V₁.Multivector V₁.mGraphQuiver W_neg ∧
       V₂.Coarsens V₁ ∧

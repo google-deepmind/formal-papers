@@ -61,6 +61,12 @@ Fournier and Guillin, 2015, Theorem 1 for $p = 1$):
   `MeasureTheory.pairwise_disjoint_fournierGuillinCell`,
   `MeasureTheory.iUnion_fournierGuillinCell`,
   `MeasureTheory.wassersteinEDist_one_le_fournierGuillin_haar_tsum`
+
+## References
+
+* Yichen Zhou, Yanglei Song, Serdar Yüksel, *Robustness to Model Approximation, Model Learning
+  From Data, and Sample Complexity in Wasserstein Regular MDPs*, arXiv:2410.14116 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -480,7 +486,7 @@ private def dyadicCenter (d k ℓ : ℕ) (F : Fin d → Fin (2 ^ ℓ)) : Euclide
   WithLp.toLp 2 fun i ↦ -(2 : ℝ) ^ k + ((F i : ℝ) + 1 / 2) * fournierGuillinWidth k ℓ
 
 private def dyadicParent {d ℓ : ℕ} (F : Fin d → Fin (2 ^ (ℓ + 1))) : Fin d → Fin (2 ^ ℓ) :=
-  fun i ↦ ⟨(F i).1 / 2, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (F i).2)⟩
+  fun i ↦ ⟨(F i).val / 2, Nat.div_lt_of_lt_mul (by rw [mul_comm, ← pow_succ]; exact (F i).isLt)⟩
 
 private lemma fournierGuillinWidth_pos (k ℓ : ℕ) : 0 < fournierGuillinWidth k ℓ := by
   rw [fournierGuillinWidth_def]; positivity
@@ -580,7 +586,7 @@ theorem pairwise_disjoint_fournierGuillinCell (d k ℓ : ℕ) :
   have hne : ∃ i, F i ≠ G i := by by_contra h; push Not at h; exact hFG (funext h)
   obtain ⟨i, hi⟩ := hne
   have hw := fournierGuillinWidth_pos k ℓ
-  rcases lt_or_gt_of_ne (fun h ↦ hi (Fin.ext h) : (F i).1 ≠ (G i).1) with hlt | hgt
+  rcases lt_or_gt_of_ne (fun h ↦ hi (Fin.ext h) : (F i).val ≠ (G i).val) with hlt | hgt
   · have hle : ((F i : ℕ) : ℝ) + 1 ≤ ((G i : ℕ) : ℝ) := by exact_mod_cast hlt
     have h1 := (hxF i).2; have h2 := (hxG i).1; nlinarith
   · have hle : ((G i : ℕ) : ℝ) + 1 ≤ ((F i : ℕ) : ℝ) := by exact_mod_cast hgt
@@ -602,7 +608,7 @@ theorem iUnion_fournierGuillinCell (d k ℓ : ℕ) :
     fournierGuillinIoc_def, mem_ofPred_eq]
   refine ⟨fun ⟨F, hF⟩ i ↦ ?_, fun hx ↦ ?_⟩
   · have hF0 : (0 : ℝ) ≤ ((F i : ℕ) : ℝ) := Nat.cast_nonneg _
-    have hF1 : ((F i : ℕ) : ℝ) + 1 ≤ ((2 ^ ℓ : ℕ) : ℝ) := by exact_mod_cast (F i).2
+    have hF1 : ((F i : ℕ) : ℝ) + 1 ≤ ((2 ^ ℓ : ℕ) : ℝ) := by exact_mod_cast (F i).isLt
     exact ⟨by have := (hF i).1; nlinarith, by have := (hF i).2; nlinarith⟩
   · refine ⟨fun i ↦ ⟨Nat.ceil ((x i + (2 : ℝ) ^ k) / fournierGuillinWidth k ℓ) - 1, ?_⟩,
       fun i ↦ ?_⟩
@@ -626,10 +632,10 @@ private lemma dyadicCell_subset_parent (d k ℓ : ℕ) (F : Fin d → Fin (2 ^ (
   intro x hx i
   have hw := fournierGuillinWidth_pos k (ℓ + 1)
   have hw2 := fournierGuillinWidth_succ k ℓ
-  have h1 : (2 : ℝ) * (((F i).1 / 2 : ℕ) : ℝ) ≤ ((F i).1 : ℝ) := by
-    exact_mod_cast Nat.mul_div_le (F i).1 2
-  have h2 : ((F i).1 : ℝ) + 1 ≤ (2 : ℝ) * ((((F i).1 / 2 : ℕ) : ℝ) + 1) := by
-    have : (F i).1 + 1 ≤ 2 * ((F i).1 / 2 + 1) := by omega
+  have h1 : (2 : ℝ) * (((F i).val / 2 : ℕ) : ℝ) ≤ ((F i).val : ℝ) := by
+    exact_mod_cast Nat.mul_div_le (F i).val 2
+  have h2 : ((F i).val : ℝ) + 1 ≤ (2 : ℝ) * ((((F i).val / 2 : ℕ) : ℝ) + 1) := by
+    have : (F i).val + 1 ≤ 2 * ((F i).val / 2 + 1) := by omega
     exact_mod_cast this
   have hxi := hx i
   dsimp only [fournierGuillinCell, fournierGuillinIoc, dyadicParent, Set.mem_Ioc] at hxi ⊢
@@ -668,16 +674,16 @@ private lemma norm_dyadicCenter_sub_parent_le (d k ℓ : ℕ) (F : Fin d → Fin
   have hhalf :
       (1 / 2 : ℝ) * fournierGuillinWidth k (ℓ + 1) = (2 : ℝ) ^ k * ((2 : ℝ)⁻¹ ^ (ℓ + 1)) := by
     rw [fournierGuillinWidth_def, pow_succ]; ring
-  have hdiv : ((F i).1 : ℝ) = 2 * (((F i).1 / 2 : ℕ) : ℝ) + (((F i).1 % 2 : ℕ) : ℝ) := by
-    exact_mod_cast (Nat.div_add_mod (F i).1 2).symm
+  have hdiv : ((F i).val : ℝ) = 2 * (((F i).val / 2 : ℕ) : ℝ) + (((F i).val % 2 : ℕ) : ℝ) := by
+    exact_mod_cast (Nat.div_add_mod (F i).val 2).symm
   rw [PiLp.sub_apply]; dsimp [dyadicCenter, dyadicParent]
-  rcases Nat.mod_two_eq_zero_or_one (F i).1 with h0 | h1
-  · have hdiff : (-(2 : ℝ) ^ k + (((F i).1 : ℝ) + 1 / 2) * fournierGuillinWidth k (ℓ + 1)) -
-        (-(2 : ℝ) ^ k + ((((F i).1 / 2 : ℕ) : ℝ) + 1 / 2) * fournierGuillinWidth k ℓ) =
+  rcases Nat.mod_two_eq_zero_or_one (F i).val with h0 | h1
+  · have hdiff : (-(2 : ℝ) ^ k + (((F i).val : ℝ) + 1 / 2) * fournierGuillinWidth k (ℓ + 1)) -
+        (-(2 : ℝ) ^ k + ((((F i).val / 2 : ℕ) : ℝ) + 1 / 2) * fournierGuillinWidth k ℓ) =
         -((1 / 2 : ℝ) * fournierGuillinWidth k (ℓ + 1)) := by rw [hdiv, h0, hw2]; norm_num; ring
     rw [hdiff, abs_neg, abs_of_nonneg (by linarith [fournierGuillinWidth_pos k (ℓ + 1)]), hhalf]
-  · have hdiff : (-(2 : ℝ) ^ k + (((F i).1 : ℝ) + 1 / 2) * fournierGuillinWidth k (ℓ + 1)) -
-        (-(2 : ℝ) ^ k + ((((F i).1 / 2 : ℕ) : ℝ) + 1 / 2) * fournierGuillinWidth k ℓ) =
+  · have hdiff : (-(2 : ℝ) ^ k + (((F i).val : ℝ) + 1 / 2) * fournierGuillinWidth k (ℓ + 1)) -
+        (-(2 : ℝ) ^ k + ((((F i).val / 2 : ℕ) : ℝ) + 1 / 2) * fournierGuillinWidth k ℓ) =
         (1 / 2 : ℝ) * fournierGuillinWidth k (ℓ + 1) := by rw [hdiv, h1, hw2]; norm_num; ring
     rw [hdiff, abs_of_nonneg (by linarith [fournierGuillinWidth_pos k (ℓ + 1)]), hhalf]
 

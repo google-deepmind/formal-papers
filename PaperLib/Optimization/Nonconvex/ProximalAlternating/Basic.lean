@@ -676,14 +676,15 @@ private lemma lowerSemicontinuous_add_coe {X : Type*} [TopologicalSpace X] {g : 
 private lemma exists_isMinOn_of_lowerSemicontinuous {X : Type*} [TopologicalSpace X] [T2Space X]
     {K : Set X} (hK : IsCompact K) (hKne : K.Nonempty) {Φ : X → EReal}
     (hΦ : LowerSemicontinuous Φ) : ∃ y ∈ K, IsMinOn Φ K y := by
-  let S : K → Set X := fun z ↦ K ∩ {w | Φ w ≤ Φ z.1}
+  let S : K → Set X := fun z ↦ K ∩ {w | Φ w ≤ Φ z.val}
   have hS_closed : ∀ z : K, IsClosed (S z) := fun z ↦
-    hK.isClosed.inter (hΦ.isClosed_preimage (Φ z.1))
+    hK.isClosed.inter (hΦ.isClosed_preimage (Φ z.val))
   have hS_comp : ∀ z : K, IsCompact (S z) := fun z ↦
-    hK.inter_right (hΦ.isClosed_preimage (Φ z.1))
-  have hS_ne : ∀ z : K, (S z).Nonempty := fun z ↦ ⟨z.1, z.2, show Φ z.1 ≤ Φ z.1 from le_rfl⟩
+    hK.inter_right (hΦ.isClosed_preimage (Φ z.val))
+  have hS_ne : ∀ z : K, (S z).Nonempty :=
+      fun z ↦ ⟨z.val, z.property, show Φ z.val ≤ Φ z.val from le_rfl⟩
   have hS_dir : Directed (· ⊇ ·) S := fun z₁ z₂ ↦ by
-    rcases le_total (Φ z₁.1) (Φ z₂.1) with hle | hle
+    rcases le_total (Φ z₁.val) (Φ z₂.val) with hle | hle
     · exact ⟨z₁, fun w hw ↦ hw, fun w hw ↦ ⟨hw.1, hw.2.trans hle⟩⟩
     · exact ⟨z₂, fun w hw ↦ ⟨hw.1, hw.2.trans hle⟩, fun w hw ↦ hw⟩
   have : Nonempty K := hKne.to_subtype

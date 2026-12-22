@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.Basic
 import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
 import Mathlib.RingTheory.Int.Basic
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Algebra.Polynomial.Laurent.Units
 
 /-!
 # Bivariate Laurent Polynomials, Signed Monomials, and Specializations
@@ -266,23 +268,22 @@ theorem coeff_varX (k : ℤ) :
 @[simp, grind =]
 theorem coeff_varY (k : ℤ) :
     (varY S).coeff k = if 1 = k then (1 : _root_.LaurentPolynomial S) else 0 := by
-  simp [varY_def]
+  rw [varY_def, T_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[simp, grind =]
 theorem coeff_monomial (l m k : ℤ) :
     (monomial S l m).coeff k =
       if m = k then (T l : _root_.LaurentPolynomial S) else 0 := by
-  simp only [monomial_def, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-    Finsupp.single_apply]
+  rw [monomial_def, coeff_C_mul_T]
 
 /-- Coefficient formula for a scaled bivariate monomial `C (C s) * monomial S l m`. -/
 theorem coeff_coeff_C_C_mul_monomial (s : S) (l m j k : ℤ) :
     ((C (C s) * monomial S l m).coeff k).coeff j = if m = k ∧ l = j then s else 0 := by
-  rw [monomial_def, ← mul_assoc, ← map_mul, ← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
-    Finsupp.single_apply]
+  rw [monomial_def, ← mul_assoc, ← map_mul, coeff_C_mul_T]
   by_cases hmk : m = k
-  · simp [hmk, ← single_eq_C_mul_T, Finsupp.single_apply]
-  · simp [hmk, AddMonoidAlgebra.coeff_zero]
+  · simp only [hmk, ↓reduceIte, true_and, coeff_C_mul_T]
+  · simp [hmk]
 
 /-- Coefficient formula for a bivariate monomial `monomial S l m`. -/
 theorem coeff_coeff_monomial (l m j k : ℤ) :
@@ -510,119 +511,20 @@ theorem uniqueFactorizationMonoid_bivariateLaurent {S : Type*} [CommRing S]
   have := uniqueFactorizationMonoid_laurentPolynomial (S := S)
   exact uniqueFactorizationMonoid_laurentPolynomial (S := _root_.LaurentPolynomial S)
 
-private lemma laurent_isUnit_iff {R : Type*} [CommRing R] [IsDomain R]
-    {f : _root_.LaurentPolynomial R} :
-    IsUnit f ↔ ∃ r : R, IsUnit r ∧ ∃ n : ℤ, C r * T n = f := by
-  constructor
-  · rintro ⟨u, rfl⟩
-    set g : _root_.LaurentPolynomial R := ↑u⁻¹
-    have hfg : (u : _root_.LaurentPolynomial R) * g = 1 := u.mul_inv
-    have hf_sup : (u : _root_.LaurentPolynomial R).coeff.support.Nonempty := by
-      rw [Finsupp.support_nonempty_iff]
-      intro h
-      exact u.ne_zero (by ext k; simpa using congrArg (fun φ ↦ φ k) h)
-    have hg_sup : g.coeff.support.Nonempty := by
-      rw [Finsupp.support_nonempty_iff]
-      intro h
-      exact u⁻¹.ne_zero (by ext k; simpa using congrArg (fun φ ↦ φ k) h)
-    set a₁ := (u : _root_.LaurentPolynomial R).coeff.support.min' hf_sup
-    set a₂ := (u : _root_.LaurentPolynomial R).coeff.support.max' hf_sup
-    set b₁ := g.coeff.support.min' hg_sup
-    set b₂ := g.coeff.support.max' hg_sup
-    have hmin_eq : ((u : _root_.LaurentPolynomial R) * g).coeff (a₁ + b₁) =
-        (u : _root_.LaurentPolynomial R).coeff a₁ * g.coeff b₁ := by
-      rw [AddMonoidAlgebra.coeff_mul, Finsupp.sum_eq_single a₁]
-      · rw [Finsupp.sum_eq_single b₁]
-        · simp
-        · intro b hb hne
-          have hlt : b₁ < b :=
-            lt_of_le_of_ne (Finset.min'_le _ b (Finsupp.mem_support_iff.mpr hb)) (Ne.symm hne)
-          simp [show a₁ + b ≠ a₁ + b₁ by omega]
-        · simp
-      · intro a ha hne
-        rw [Finsupp.sum]
-        refine Finset.sum_eq_zero fun b hb ↦ ?_
-        have ha' : a₁ < a :=
-          lt_of_le_of_ne (Finset.min'_le _ a (Finsupp.mem_support_iff.mpr ha)) (Ne.symm hne)
-        have hb' : b₁ ≤ b := Finset.min'_le _ b hb
-        simp [show a + b ≠ a₁ + b₁ by omega]
-      · simp
-    have hmax_eq : ((u : _root_.LaurentPolynomial R) * g).coeff (a₂ + b₂) =
-        (u : _root_.LaurentPolynomial R).coeff a₂ * g.coeff b₂ := by
-      rw [AddMonoidAlgebra.coeff_mul, Finsupp.sum_eq_single a₂]
-      · rw [Finsupp.sum_eq_single b₂]
-        · simp
-        · intro b hb hne
-          have hlt : b < b₂ :=
-            lt_of_le_of_ne (Finset.le_max' _ b (Finsupp.mem_support_iff.mpr hb)) hne
-          simp [show a₂ + b ≠ a₂ + b₂ by omega]
-        · simp
-      · intro a ha hne
-        rw [Finsupp.sum]
-        refine Finset.sum_eq_zero fun b hb ↦ ?_
-        have ha' : a < a₂ :=
-          lt_of_le_of_ne (Finset.le_max' _ a (Finsupp.mem_support_iff.mpr ha)) hne
-        have hb' : b ≤ b₂ := Finset.le_max' _ b hb
-        simp [show a + b ≠ a₂ + b₂ by omega]
-      · simp
-    have ha₁_ne : (u : _root_.LaurentPolynomial R).coeff a₁ ≠ 0 :=
-      Finsupp.mem_support_iff.mp (Finset.min'_mem _ hf_sup)
-    have hb₁_ne : g.coeff b₁ ≠ 0 :=
-      Finsupp.mem_support_iff.mp (Finset.min'_mem _ hg_sup)
-    have ha₂_ne : (u : _root_.LaurentPolynomial R).coeff a₂ ≠ 0 :=
-      Finsupp.mem_support_iff.mp (Finset.max'_mem _ hf_sup)
-    have hb₂_ne : g.coeff b₂ ≠ 0 :=
-      Finsupp.mem_support_iff.mp (Finset.max'_mem _ hg_sup)
-    have hcoeff_one : ∀ k : ℤ, (1 : _root_.LaurentPolynomial R).coeff k = if 0 = k then 1 else 0 :=
-      fun k ↦ by
-        rw [← T_zero, ← one_mul (T 0), ← map_one C, ← single_eq_C_mul_T,
-          AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    have hsum1 : a₁ + b₁ = 0 := by
-      by_contra hne
-      have h0 : ((u : _root_.LaurentPolynomial R) * g).coeff (a₁ + b₁) = 0 := by
-        rw [hfg, hcoeff_one]; simp [Ne.symm hne]
-      rw [hmin_eq] at h0
-      exact mul_ne_zero ha₁_ne hb₁_ne h0
-    have hsum2 : a₂ + b₂ = 0 := by
-      by_contra hne
-      have h0 : ((u : _root_.LaurentPolynomial R) * g).coeff (a₂ + b₂) = 0 := by
-        rw [hfg, hcoeff_one]; simp [Ne.symm hne]
-      rw [hmax_eq] at h0
-      exact mul_ne_zero ha₂_ne hb₂_ne h0
-    have ha_le : a₁ ≤ a₂ := Finset.min'_le _ a₂ (Finset.max'_mem _ hf_sup)
-    have hb_le : b₁ ≤ b₂ := Finset.min'_le _ b₂ (Finset.max'_mem _ hg_sup)
-    have ha_eq : a₁ = a₂ := by omega
-    have hunit : IsUnit ((u : _root_.LaurentPolynomial R).coeff a₁) :=
-      isUnit_iff_exists_inv.mpr ⟨g.coeff b₁, by rw [← hmin_eq, hsum1, hfg, hcoeff_one]; simp⟩
-    refine ⟨(u : _root_.LaurentPolynomial R).coeff a₁, hunit, a₁, ?_⟩
-    ext k
-    rw [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-    by_cases hk : a₁ = k
-    · simp [hk]
-    · simp only [hk, ↓reduceIte]
-      by_contra hnz
-      have hmem : k ∈ (u : _root_.LaurentPolynomial R).coeff.support :=
-        Finsupp.mem_support_iff.mpr (Ne.symm hnz)
-      have h1 : a₁ ≤ k := Finset.min'_le _ k hmem
-      have h2 : k ≤ a₂ := Finset.le_max' _ k hmem
-      omega
-  · rintro ⟨r, hr, n, rfl⟩
-    exact (hr.map C).mul (isUnit_T n)
-
 /-- Over an integral domain `S`, the units of `BivariateLaurent S` are precisely the
 elements `C (C u.1 * T l) * T m` with `u : Sˣ` and `l, m : ℤ`. -/
 theorem isUnit_bivariateLaurent_iff {S : Type*} [CommRing S] [IsDomain S]
     {f : BivariateLaurent S} :
     IsUnit f ↔
-      ∃ (u : Sˣ) (l m : ℤ), f = C (C u.1 * T l) * T m := by
-  rw [laurent_isUnit_iff]
+      ∃ (u : Sˣ) (l m : ℤ), f = C (C u.val * T l) * T m := by
+  rw [_root_.LaurentPolynomial.isUnit_iff]
   constructor
   · rintro ⟨r, hr, m, rfl⟩
-    rw [laurent_isUnit_iff] at hr
+    rw [_root_.LaurentPolynomial.isUnit_iff] at hr
     rcases hr with ⟨s, hs, l, rfl⟩
     exact ⟨hs.unit, l, m, rfl⟩
   · rintro ⟨u, l, m, rfl⟩
-    exact ⟨C u.1 * T l, (u.isUnit.map C).mul (isUnit_T l), m, rfl⟩
+    exact ⟨C u.val * T l, (u.isUnit.map C).mul (isUnit_T l), m, rfl⟩
 
 /-- Over `ℤ`, the units of `BivariateLaurent ℤ` are precisely the signed monomials. -/
 theorem isUnit_bivariateLaurent_int_iff {f : BivariateLaurent ℤ} :
@@ -630,7 +532,7 @@ theorem isUnit_bivariateLaurent_int_iff {f : BivariateLaurent ℤ} :
   rw [isUnit_bivariateLaurent_iff]
   constructor
   · rintro ⟨u, l, m, rfl⟩
-    exact ⟨u.1, l, m, Int.isUnit_iff.mp u.isUnit, by simp [monomial_def, mul_assoc]⟩
+    exact ⟨u.val, l, m, Int.isUnit_iff.mp u.isUnit, by simp [monomial_def, mul_assoc]⟩
   · rintro ⟨ε, l, m, hε, rfl⟩
     exact ⟨(Int.isUnit_iff.mpr hε).unit, l, m, by simp [monomial_def, mul_assoc]⟩
 
@@ -979,11 +881,11 @@ private lemma one_add_varX_mul_varY_ne_C_C_mul_monomial (S : Type*) [CommRing S]
   rw [coeff_coeff_C_C_mul_monomial] at h00 h11
   have h00_l : ((1 + varX S * varY S).coeff 0).coeff 0 = (1 : S) := by
     rw [← monomial_zero_zero, varX_mul_varY]
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_coeff_monomial,
+    simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_coeff_monomial,
       and_self, ↓reduceIte, one_ne_zero, add_zero]
   have h11_l : ((1 + varX S * varY S).coeff 1).coeff 1 = (1 : S) := by
     rw [← monomial_zero_zero, varX_mul_varY]
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_coeff_monomial,
+    simp only [AddMonoidAlgebra.coeff_add, add_apply, coeff_coeff_monomial,
       zero_ne_one, and_self, ↓reduceIte, zero_add]
   rw [h00_l] at h00
   rw [h11_l] at h11
@@ -1028,7 +930,7 @@ theorem not_isUnit_one_add_varX_mul_varY (S : Type*) [CommRing S] [IsDomain S] :
     ¬ IsUnit (1 + varX S * varY S) := by
   intro hu
   obtain ⟨c, l, m, h⟩ := isUnit_bivariateLaurent_iff.mp hu
-  exact one_add_varX_mul_varY_ne_C_C_mul_monomial S c.1 l m
+  exact one_add_varX_mul_varY_ne_C_C_mul_monomial S c.val l m
     (by simpa [monomial_def, map_mul, mul_assoc] using h)
 
 /-- Negative unit witness over `ℤ`: `1 + varX ℤ * varY ℤ` is not a unit in `BivariateLaurent ℤ`. -/

@@ -40,6 +40,12 @@ All results are proved under standard Lean axioms.
   `Optimization.liminf_norm_grad_eq_zero_of_inexactTR`.
 - **Non-degenerate witness**:
   `Optimization.inexactTR_quadratic_witness`.
+
+## References
+
+* Tianshu Wen, Matthew J. Zahr, *A globally convergent method to accelerate large-scale
+  optimization using on-the-fly model hyperreduction: application to shape optimization*,
+  arXiv:2206.09942 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

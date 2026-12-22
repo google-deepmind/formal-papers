@@ -84,6 +84,8 @@ and oracle e-variable calibration, proved under standard Lean axioms (`propext`,
   Springer, 2022, `doi:10.1007/978-3-031-06649-8`.
 - A. N. Angelopoulos and S. Bates, *Conformal Prediction: A Gentle Introduction*, Foundations and
   Trends in Machine Learning **16** (2023), no. 4, 494–591, `doi:10.1561/2200000101`.
+* A. A. Balinsky, A. D. Balinsky, *When Can We Reuse a Calibration Set for Multiple Conformal
+  Predictions?*, arXiv:2506.19689 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

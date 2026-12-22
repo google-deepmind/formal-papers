@@ -44,7 +44,11 @@ analytic Lie groups `[LieGroup 𝓘(ℂ, E) ω G]`:
    trivial complex linearizer and a holomorphic representation with finitely generated discrete
    kernel, then `R` is complex-linear
    (`PaperLib.ComplexLieGroup.isComplexLinearLieGroup_of_exists_fg_discrete_ker`).
--/
+
+## References
+
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (CC BY 4.0). -/
 
 public section
 
@@ -486,7 +490,7 @@ theorem isCoveringMap_quotientMk_of_discrete {G : Type*} [Group G] [TopologicalS
   let q := QuotientGroup.mk' D
   have hq_open : IsOpenMap q := QuotientGroup.isOpenQuotientMap_mk.isOpenMap
   have hq_mul_d : ∀ (a : G) (d : D), q (a * (d : G)) = q a := fun a d ↦ by
-    have hd1 : q (d : G) = 1 := (QuotientGroup.eq_one_iff _).mpr d.2
+    have hd1 : q (d : G) = 1 := (QuotientGroup.eq_one_iff _).mpr d.property
     rw [map_mul, hd1, mul_one]
   let triv : (x : G ⧸ D) → Bundle.Trivialization D q := fun x ↦ by
     let g₀ : G := Quotient.out x
@@ -534,8 +538,8 @@ theorem isCoveringMap_quotientMk_of_discrete {G : Type*} [Group G] [TopologicalS
       have hmemD : (g₀ * (hchoose_v (q (g₀ * w)) hv).choose)⁻¹ * (g₀ * w) ∈ D :=
         (QuotientGroup.eq).mp hq'
       have heq_prod : g₀ * (hchoose_v (q (g₀ * w)) hv).choose *
-          (⟨(g₀ * (hchoose_v (q (g₀ * w)) hv).choose)⁻¹ * (g₀ * w), hmemD⟩ : D).1 =
-          g₀ * w * (1 : D).1 := by
+          (⟨(g₀ * (hchoose_v (q (g₀ * w)) hv).choose)⁻¹ * (g₀ * w), hmemD⟩ : D).val =
+          g₀ * w * (1 : D).val := by
         simp [mul_assoc]
       rw [(hdisj g₀ _ w hw' hw _ 1 heq_prod).1]
     have hcont_to : ContinuousOn (fun y ↦ (q y, toF y)) (q ⁻¹' V) := by
@@ -545,14 +549,14 @@ theorem isCoveringMap_quotientMk_of_discrete {G : Type*} [Group G] [TopologicalS
       obtain ⟨w, hw, d, rfl⟩ := hchoose_y y hy
       have hsub_open : IsOpen ((Subtype.val : ↥(q ⁻¹' V) → G) ⁻¹'
           ((fun u ↦ g₀ * u * (d : G)) '' W)) :=
-        (hslice_open d).preimage continuous_subtype_val
+        (hslice_open d).preimage continuous_subtypeVal
       have hmem : (⟨g₀ * w * (d : G), hy⟩ : ↥(q ⁻¹' V)) ∈
           (Subtype.val : ↥(q ⁻¹' V) → G) ⁻¹' ((fun u ↦ g₀ * u * (d : G)) '' W) :=
         ⟨w, hw, rfl⟩
       refine (continuousAt_const (y := d)).congr ?_
       filter_upwards [hsub_open.mem_nhds hmem] with z hz
       rcases hz with ⟨u, hu, hzu⟩
-      change d = toF z.1
+      change d = toF z.val
       rw [← hzu, htoF_eq u hu d]
     have hcont_inv : ContinuousOn invF (V ×ˢ Set.univ) := by
       rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
@@ -570,15 +574,15 @@ theorem isCoveringMap_quotientMk_of_discrete {G : Type*} [Group G] [TopologicalS
       have hV'_open : IsOpen V' := hq_open _ ((isOpenMap_mul_left g₀) _ hW'_open)
       have hopen_nbhd : IsOpen ((Subtype.val : ↥(V ×ˢ (Set.univ : Set D)) → (G ⧸ D) × D) ⁻¹'
           (V' ×ˢ ({d} : Set D))) :=
-        (hV'_open.prod (isOpen_discrete {d})).preimage continuous_subtype_val
+        (hV'_open.prod (isOpen_discrete {d})).preimage continuous_subtypeVal
       have hmem_nbhd : (⟨(q (g₀ * w), d), hv, trivial⟩ : ↥(V ×ˢ (Set.univ : Set D))) ∈
           (Subtype.val ⁻¹' (V' ×ˢ ({d} : Set D))) :=
         ⟨⟨g₀ * w, ⟨w, hw_W', rfl⟩, rfl⟩, rfl⟩
       filter_upwards [hopen_nbhd.mem_nhds hmem_nbhd] with z hz
       rcases hz with ⟨⟨_, ⟨u, hu, rfl⟩, hqz⟩, hdz⟩
-      have hdz' : z.1.2 = d := hdz
-      have hz_eq : z.1 = (q (g₀ * u), d) := Prod.ext hqz.symm hdz'
-      change invF z.1 ∈ O
+      have hdz' : z.val.2 = d := hdz
+      have hz_eq : z.val = (q (g₀ * u), d) := Prod.ext hqz.symm hdz'
+      change invF z.val ∈ O
       rw [hz_eq, hinvF_eq u hu.2 d]
       exact hu.1
     exact
@@ -664,7 +668,7 @@ theorem group_fg_of_discrete_normal_of_fg_fundamentalGroup {E G : Type*}
             dsimp only [L₁, L₂, d₂, endpoint]; rw [hcov.liftPath_zero, mul_one]⟩
           ext t
           simp only [Function.comp_apply, map_mul, QuotientGroup.mk'_apply,
-            (QuotientGroup.eq_one_iff _).mpr d₂.2, one_mul]
+            (QuotientGroup.eq_one_iff _).mpr d₂.property, one_mul]
           exact congrFun (hcov.liftPath_lifts γ₁.toContinuousMap 1 (by simp)) t
         have h1 : (hcov.liftPath (γ₂.trans γ₁).toContinuousMap 1 (by simp [hq1])) 1 =
             (hcov.liftPath γ₁.toContinuousMap (L₂ 1) hγ₁_L2) 1 :=
@@ -674,7 +678,7 @@ theorem group_fg_of_discrete_normal_of_fg_fundamentalGroup {E G : Type*}
         calc (hcov.liftPath (γ₂.trans γ₁).toContinuousMap 1 _) 1
             = (hcov.liftPath γ₁.toContinuousMap (L₂ 1) hγ₁_L2) 1 := h1
           _ = (d₂ : G) * (d₁ : G) := h2
-          _ = (d₁ : G) * (d₂ : G) := Subgroup.mem_center_iff.mp (hcent d₁.2) d₂.1
+          _ = (d₁ : G) * (d₂ : G) := Subgroup.mem_center_iff.mp (hcent d₁.property) d₂.val
   let φ : FundamentalGroup (G ⧸ D) 1 →* D :=
     { toFun := φFun
       map_one' := by
@@ -690,12 +694,12 @@ theorem group_fg_of_discrete_normal_of_fg_fundamentalGroup {E G : Type*}
     have _ : LocallyPathConnectedSpace G := ChartedSpace.locallyPathConnectedSpace E G
     have _ : PathConnectedSpace G := PathConnectedSpace.of_locallyPathConnectedSpace
     intro d
-    let p : Path (1 : G) d.1 := (PathConnectedSpace.joined (1 : G) d.1).some
+    let p : Path (1 : G) d.val := (PathConnectedSpace.joined (1 : G) d.val).some
     let γ : Path (1 : G ⧸ D) 1 :=
       { toFun := fun t ↦ QuotientGroup.mk' D (p t)
         continuous_toFun := continuous_quotient_mk'.comp p.continuous
         source' := by simp
-        target' := by simp [(QuotientGroup.eq_one_iff _).mpr d.2] }
+        target' := by simp [(QuotientGroup.eq_one_iff _).mpr d.property] }
     refine ⟨FundamentalGroup.fromPath (Quotient.mk _ γ), ?_⟩
     change endpoint γ = d
     apply Subtype.ext
@@ -1317,13 +1321,13 @@ theorem isComplexLinearLieGroup_of_exists_fg_discrete_ker {E R : Type*}
   have hcent : ρ₀.ker ≤ Subgroup.center R := le_center_of_discrete_normal
   let _ : CommGroup ρ₀.ker :=
     { (inferInstance : Group ρ₀.ker) with
-      mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hcent a.2) b.1).symm }
+      mul_comm := fun a b ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hcent a.property) b.val).symm }
   obtain ⟨S, hS_gen, hS_fin⟩ := Group.fg_iff.mp (inferInstance : Group.FG ρ₀.ker)
   let _ : Fintype S := hS_fin.fintype
   let r := Fintype.card S
   let eS : Fin r ≃ S := (Fintype.equivFin S).symm
   let π : (Fin r → ℤ) →+ Additive ρ₀.ker :=
-    { toFun := fun v ↦ ∑ i : Fin r, v i • Additive.ofMul (eS i).1
+    { toFun := fun v ↦ ∑ i : Fin r, v i • Additive.ofMul (eS i).val
       map_zero' := by simp
       map_add' := fun u v ↦ by simp [add_smul, Finset.sum_add_distrib] }
   have hπ_surj : Function.Surjective π := by
@@ -1334,7 +1338,7 @@ theorem isComplexLinearLieGroup_of_exists_fg_discrete_ker {E R : Type*}
     · intro x hx
       refine ⟨Pi.single (M := fun _ ↦ ℤ) (eS.symm ⟨x, hx⟩) (1 : ℤ), ?_⟩
       change ∑ i : Fin r,
-          (Pi.single (M := fun _ ↦ ℤ) (eS.symm ⟨x, hx⟩) (1 : ℤ) i) • Additive.ofMul (eS i).1 = _
+          Pi.single (M := fun _ ↦ ℤ) (eS.symm ⟨x, hx⟩) (1 : ℤ) i • Additive.ofMul (eS i).val = _
       rw [Finset.sum_eq_single (eS.symm ⟨x, hx⟩)]
       · simp
       · intro j _ hj; simp [Pi.single_eq_of_ne hj]
@@ -1346,7 +1350,7 @@ theorem isComplexLinearLieGroup_of_exists_fg_discrete_ker {E R : Type*}
     { toFun := fun v i ↦ (v i : ℚ), map_zero' := by ext i; simp
       map_add' := fun u v ↦ by ext i; simp }
   let Wsub : Subgroup R → Submodule ℚ (Fin r → ℚ) := fun D ↦
-    Submodule.span ℚ (toRat '' { v : Fin r → ℤ | (Additive.toMul (π v) : ρ₀.ker).1 ∈ D })
+    Submodule.span ℚ (toRat '' { v : Fin r → ℤ | (Additive.toMul (π v) : ρ₀.ker).val ∈ D })
   let Q : ℕ → Prop := fun d ↦
     ∃ (n : ℕ) (ρ : R →* ((Fin n → ℂ) →L[ℂ] (Fin n → ℂ))ˣ),
       MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, (Fin n → ℂ) →L[ℂ] (Fin n → ℂ))
@@ -1370,7 +1374,7 @@ theorem isComplexLinearLieGroup_of_exists_fg_discrete_ker {E R : Type*}
       Submodule.eq_of_le_of_finrank_eq hW_le (le_antisymm (Submodule.finrank_mono hW_le)
         (hd₁ ▸ hmin _ ⟨k, σ, hσ, hσ_le.trans hle₀, rfl⟩))
     obtain ⟨v, hv⟩ := hπ_surj (Additive.ofMul ⟨z, hle₀ hz⟩)
-    have hv_mem : (Additive.toMul (π v) : ρ₀.ker).1 ∈ ρ₁.ker := by
+    have hv_mem : (Additive.toMul (π v) : ρ₀.ker).val ∈ ρ₁.ker := by
       have : Additive.toMul (π v) = ⟨z, hle₀ hz⟩ := by rw [hv]; rfl
       rw [this]; exact hz
     have htoRat_mem : toRat v ∈ Wsub σ.ker := by
@@ -1388,7 +1392,7 @@ theorem isComplexLinearLieGroup_of_exists_fg_discrete_ker {E R : Type*}
         _ = ((l w).num : ℚ) * (q : ℚ) := by field_simp
         _ = (((l w).num * (q : ℤ) : ℤ) : ℚ) := by push_cast; ring
     choose a ha using hM_mul
-    let v' : Fin r → ℤ := ∑ w ∈ s.attach, a w.1 w.2 • w.1
+    let v' : Fin r → ℤ := ∑ w ∈ s.attach, a w.val w.property • w.val
     have hv'_eq : (M : ℤ) • v = v' := by
       ext i; apply Int.cast_injective (α := ℚ)
       have hsum : ∑ w ∈ s, l w • toRat w = toRat v := by
@@ -1400,20 +1404,20 @@ theorem isComplexLinearLieGroup_of_exists_fg_discrete_ker {E R : Type*}
         Int.cast_natCast, Int.cast_sum]
       rw [hMi, ← Finset.sum_attach s]
       refine Finset.sum_congr rfl fun w _ ↦ ?_
-      rw [← mul_assoc, ha w.1 w.2]
+      rw [← mul_assoc, ha w.val w.property]
       simp [Pi.mul_apply]
-    have hv'_mem : (Additive.toMul (π v') : ρ₀.ker).1 ∈ σ.ker := by
-      have hsum_mem : ∀ t : Finset s,
-          (Additive.toMul (π (∑ w ∈ t, a w.1 w.2 • w.1)) : ρ₀.ker).1 ∈ σ.ker := fun t ↦ by
+    have hv'_mem : (Additive.toMul (π v') : ρ₀.ker).val ∈ σ.ker := by
+      have hsum_mem (t : Finset s) :
+          (Additive.toMul (π (∑ w ∈ t, a w.val w.property • w.val)) : ρ₀.ker).val ∈ σ.ker := by
         induction t using Finset.cons_induction with
         | empty => simp
         | cons w t hw ih =>
           rw [Finset.sum_cons, map_add, map_zsmul]
           exact Subgroup.mul_mem σ.ker
-            (Subgroup.zpow_mem σ.ker (hl_supp w.2) (a w.1 w.2)) ih
+            (Subgroup.zpow_mem σ.ker (hl_supp w.property) (a w.val w.property)) ih
       exact hsum_mem s.attach
     have hzM : z ^ M ∈ σ.ker := by
-      have h1 : (Additive.toMul (π ((M : ℤ) • v)) : ρ₀.ker).1 = z ^ M := by
+      have h1 : (Additive.toMul (π ((M : ℤ) • v)) : ρ₀.ker).val = z ^ M := by
         rw [map_zsmul, hv]; exact zpow_natCast z M
       rw [← h1, hv'_eq]; exact hv'_mem
     rw [hker] at hzM
@@ -1467,8 +1471,8 @@ theorem isComplexLinearLieGroup_of_exists_fg_discrete_ker {E R : Type*}
   let _ := hM.chartedSpace
   have hM_sub : Subsingleton (morimotoSubgroup (E ⧸ hH_sub.modelSubmodule) (R ⧸ H)) :=
     ⟨fun x y ↦ Subtype.ext <| by
-      have hx : x.1 ∈ (⊥ : Subgroup (R ⧸ H)) := hM_bot ▸ x.2
-      have hy : y.1 ∈ (⊥ : Subgroup (R ⧸ H)) := hM_bot ▸ y.2
+      have hx : x.val ∈ (⊥ : Subgroup (R ⧸ H)) := hM_bot ▸ x.property
+      have hy : y.val ∈ (⊥ : Subgroup (R ⧸ H)) := hM_bot ▸ y.property
       exact (Subgroup.mem_bot.mp hx).trans (Subgroup.mem_bot.mp hy).symm⟩
   have hM_lin : IsComplexLinearLieGroup hM.modelSubmodule
       (morimotoSubgroup (E ⧸ hH_sub.modelSubmodule) (R ⧸ H)) :=

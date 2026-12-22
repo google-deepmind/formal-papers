@@ -36,6 +36,11 @@ element $g \in \mathrm{GL}_2(\mathbb{Z}) = \mathrm{GL}(\mathrm{Fin}\;2, \mathbb{
 - `Matrix.GeneralLinearGroup.exists_orderOf_eq_zero_centralizer_eq`: centralizer of an
   infinite-order element $g$ has the form `{h | ∃ m : ℤ, h = b ^ m ∨ h = -(b ^ m)}` for some
   infinite-order element `b : GL (Fin 2) ℤ`.
+
+## References
+
+* T. Nasybullov, I. Novikov, *Classification of $\lambda$-homomorphic braces on $\mathbb{Z}^2$*,
+  arXiv:2408.06589 (2024) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

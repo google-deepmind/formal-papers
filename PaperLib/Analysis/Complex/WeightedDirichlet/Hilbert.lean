@@ -61,6 +61,11 @@ and direct-sum splitting of `Complex.WeightedDirichletSpace μ m`.
   `Complex.WeightedDirichletSpace.equivProdZero`,
   `Complex.WeightedDirichletSpace.augmentedNormSq`,
   `Complex.WeightedDirichletSpace.fullPartialSum`.
+
+## References
+
+* Li He, Yuanhao Yan, *Polynomial Approximation in Higher-Order Weighted Dirichlet Spaces*,
+  arXiv:2510.26133 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -471,11 +476,11 @@ private lemma measurable_indicator_ball_ofReal_iteratedDeriv_sq {h : ℂ → ℂ
     rw [show (ball (0 : ℂ) 1).domRestrict ((ball (0 : ℂ) 1).indicator
         (fun z ↦ ENNReal.ofReal (‖iteratedDeriv k h z‖ ^ 2))) =
         (ball (0 : ℂ) 1).domRestrict (fun z ↦ ENNReal.ofReal (‖iteratedDeriv k h z‖ ^ 2)) from
-      funext fun z ↦ indicator_of_mem z.2 _]
+      funext fun z ↦ indicator_of_mem z.property _]
     exact (continuousOn_iff_continuous_domRestrict.mp hcont).measurable
   · rw [show (ball (0 : ℂ) 1)ᶜ.domRestrict ((ball (0 : ℂ) 1).indicator
         (fun z ↦ ENNReal.ofReal (‖iteratedDeriv k h z‖ ^ 2))) = fun _ ↦ 0 from
-      funext fun z ↦ indicator_of_notMem z.2 _]
+      funext fun z ↦ indicator_of_notMem z.property _]
     exact measurable_const
 
 private lemma eWeightedDirichletIntegral_sub_le_of_tendsto {f : ℕ → ZeroWeightedDirichletSpace μ m}
@@ -1230,7 +1235,7 @@ private lemma eWeightedDirichletIntegral_polynomial_eq_zero (μ : Measure ℂ) {
     refine Finset.sum_eq_zero fun k _ ↦ ?_
     change iteratedDeriv m (c k • fun w : ℂ ↦ w ^ (k : ℕ)) z = 0
     rw [iteratedDeriv_const_smul_field, iteratedDeriv_pow,
-      Nat.descFactorial_eq_zero_iff_lt.mpr k.2]
+      Nat.descFactorial_eq_zero_iff_lt.mpr k.isLt]
     simp
   simp [hder]
 
@@ -1240,7 +1245,8 @@ variable (μ : Measure ℂ) (m : ℕ) [NeZero m]
 `WeightedDirichletSpace μ m`. -/
 def polynomial (c : Fin m → ℂ) : WeightedDirichletSpace μ m :=
   mkOfDifferentiableOn μ m (fun z : ℂ ↦ ∑ k : Fin m, c k * z ^ (k : ℕ))
-    (DifferentiableOn.fun_sum fun k _ ↦ (differentiableOn_const _).mul (differentiableOn_pow k.1))
+    (DifferentiableOn.fun_sum fun k _ ↦
+      (differentiableOn_const _).mul (differentiableOn_pow k.val))
     (by
       rw [eWeightedDirichletIntegral_polynomial_eq_zero μ (Nat.succ_le_of_lt (NeZero.pos m))]
       exact ENNReal.zero_ne_top)
@@ -1270,7 +1276,7 @@ theorem diskTaylorCoeff_polynomial (c : Fin m → ℂ) (j : ℕ) :
     Filter.eventually_of_mem (Metric.ball_mem_nhds (0 : ℂ) zero_lt_one) fun z hz ↦ by
       simp [hz]
   rw [diskTaylorCoeff_def, hev.iteratedDeriv_eq j, ← diskTaylorCoeff_def,
-    diskTaylorCoeff_finset_sum Finset.univ (f := fun (k : Fin m) w ↦ c k * w ^ k.1)
+    diskTaylorCoeff_finset_sum Finset.univ (f := fun (k : Fin m) w ↦ c k * w ^ k.val)
       (fun k _ ↦ by fun_prop)]
   have hterm : ∀ k : Fin m, diskTaylorCoeff (fun w : ℂ ↦ c k * w ^ (k : ℕ)) j =
       if (k : ℕ) = j then c k else 0 := fun k ↦ by
@@ -1285,7 +1291,7 @@ theorem diskTaylorCoeff_polynomial (c : Fin m → ℂ) (j : ℕ) :
     · intro k _ hne; exact ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h) hne
     · simp
   · simp only [hj, ↓reduceDIte]
-    exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ k.2) hj
+    exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right_iff.mpr fun h ↦ absurd (h ▸ k.isLt) hj
 
 /-- Polynomials of degree at most `m - 1` have zero weighted Dirichlet integral. -/
 @[simp]
@@ -1371,7 +1377,7 @@ def equivProdZero :
           (polynomial μ m p.1 : ℂ → ℂ) + (p.2.toSpace : ℂ → ℂ) := rfl
       dsimp only; rw [heq, diskTaylorCoeff_add (polynomial μ m p.1).differentiableOn
         p.2.toSpace.differentiableOn, diskTaylorCoeff_polynomial]
-      simp [k.2, show diskTaylorCoeff p.2.toSpace k = 0 from p.2.coeff_eq_zero k.2]
+      simp [k.isLt, show diskTaylorCoeff p.2.toSpace k = 0 from p.2.coeff_eq_zero k.isLt]
     · have hpoly : zeroPart μ m (polynomial μ m p.1) = 0 := by
         apply ZeroWeightedDirichletSpace.toWeightedDirichletSpace_injective
         ext w hw; simp_rw [ZeroWeightedDirichletSpace.toWeightedDirichletSpace_apply]
@@ -1381,7 +1387,7 @@ def equivProdZero :
       have hzero_poly : polyPart μ m p.2.toSpace = 0 := by
         ext w hw; simp only [polyPart_def, polynomial_apply_of_mem _ _ _ hw, zero_apply]
         exact Finset.sum_eq_zero fun k _ ↦ by
-          rw [show diskTaylorCoeff p.2.toSpace k = 0 from p.2.coeff_eq_zero k.2, zero_mul]
+          rw [show diskTaylorCoeff p.2.toSpace k = 0 from p.2.coeff_eq_zero k.isLt, zero_mul]
       dsimp only; rw [map_add, hpoly, zero_add]; ext z _
       rw [← ZeroWeightedDirichletSpace.toSpace_apply, zeroPart_def, hzero_poly, sub_zero]; rfl
 

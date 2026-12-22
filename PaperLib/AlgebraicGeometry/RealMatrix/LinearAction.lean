@@ -114,7 +114,7 @@ theorem isBounded_matrix_iff_linftyOp {S : Set (Matrix (Fin N) (Fin N) ℝ)} :
     Finset.sup_le fun i _ ↦ (Finset.sum_le_sum (g := fun _ ↦ (⟨max C 0, hC0⟩ : NNReal))
       fun j _ ↦ NNReal.coe_le_coe.1 <| by
         change |A i j| ≤ max C 0; exact (hC A hA i j).trans (le_max_left _ _)).trans_eq
-      (Subtype.ext (by simp))
+      (Nonneg.ext (by simp))
   exact_mod_cast hle
 
 /-- A subgroup `G ≤ GL (Fin N) ℝ` has no compact factors if every polynomial group homomorphism
@@ -157,7 +157,7 @@ theorem hasNoCompactFactors_zariskiClosure_image_of_isPolyGroupHom {r : ℕ}
   have hΓU : glMatrixSet ((Γ.subgroupOf G).map ρ) ⊆ U := by
     rintro _ ⟨_, ⟨g, _, rfl⟩, rfl⟩
     rw [← hUiff ⟨ρ g, hρH g⟩]; simpa [ψ] using hψ_triv g
-  exact Units.ext ((hUiff h).2 (matrixZariskiClosure_minimal hΓU hU h.2))
+  exact Units.ext ((hUiff h).2 (matrixZariskiClosure_minimal hΓU hU h.property))
 
 end CompactFactors
 
@@ -522,7 +522,7 @@ def upperUnitriangularTwo : Subgroup (GL (Fin 2) ℝ) where
   inv_mem' := by rintro _ ⟨t, rfl⟩; exact ⟨-t, Units.ext rfl⟩
 
 instance : Nontrivial upperUnitriangularTwo := ⟨⟨⟨utGL 1, 1, rfl⟩, 1, fun h ↦ by
-  have := congrArg (fun x : upperUnitriangularTwo ↦ (x.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 1) h
+  have := congrArg (fun x : upperUnitriangularTwo ↦ (x.val : Matrix (Fin 2) (Fin 2) ℝ) 0 1) h
   simp [utGL, utMat] at this⟩⟩
 
 /-- `upperUnitriangularTwo` is Zariski connected. -/
@@ -606,7 +606,7 @@ private def rot90GL : GL (Fin 2) ℝ :=
 
 instance : Nontrivial soTwoSubgroup :=
   ⟨⟨⟨rot90GL, by simp [soTwoSubgroup, rot90GL]⟩, 1, fun h ↦ by
-    have := congrArg (fun x : soTwoSubgroup ↦ (x.1 : Matrix (Fin 2) (Fin 2) ℝ) 1 0) h
+    have := congrArg (fun x : soTwoSubgroup ↦ (x.val : Matrix (Fin 2) (Fin 2) ℝ) 1 0) h
     simp [rot90GL] at this⟩⟩
 
 /-- `SO(2)` fails `HasNoCompactFactors`. -/
@@ -647,7 +647,7 @@ private lemma ltGL_mem_slTwo (t : ℝ) : ltGL t ∈ slTwoSubgroup :=
   mem_slTwoSubgroup_iff.2 (by simp [ltGL, ltMat, Matrix.det_fin_two])
 
 instance : Nontrivial slTwoSubgroup := ⟨⟨⟨utGL 1, utGL_mem_slTwo 1⟩, 1, fun h ↦ by
-  have := congrArg (fun x : slTwoSubgroup ↦ (x.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 1) h
+  have := congrArg (fun x : slTwoSubgroup ↦ (x.val : Matrix (Fin 2) (Fin 2) ℝ) 0 1) h
   simp [utGL, utMat] at this⟩⟩
 
 private lemma slTwo_closure_eq :
@@ -861,7 +861,7 @@ def monomialTwoSubgroup : Subgroup (GL (Fin 2) ℝ) where
 
 instance : Nontrivial monomialTwoSubgroup :=
   ⟨⟨⟨swapGL, Or.inr ⟨by simp [swapGL, swapMat], by simp [swapGL, swapMat]⟩⟩, 1, fun h ↦ by
-    have := congrArg (fun x : monomialTwoSubgroup ↦ (x.1 : Matrix (Fin 2) (Fin 2) ℝ) 0 1) h
+    have := congrArg (fun x : monomialTwoSubgroup ↦ (x.val : Matrix (Fin 2) (Fin 2) ℝ) 0 1) h
     simp [swapGL, swapMat] at this⟩⟩
 
 /-- `monomialTwoSubgroup` acts irreducibly on `ℝ^2`. -/
@@ -949,11 +949,11 @@ theorem not_isStronglyIrreducible_monomialTwoSubgroup :
     fun b ↦ if b then QuotientGroup.mk ⟨swapGL, hsw⟩ else QuotientGroup.mk 1
   have hφ_surj : Function.Surjective φ := fun q ↦ by
     obtain ⟨g, rfl⟩ := Quotient.exists_rep q
-    rcases g.2 with hdiag | hoff
+    rcases g.property with hdiag | hoff
     · exact ⟨false, QuotientGroup.eq.2 <| by
-        change ((1 : monomialTwoSubgroup)⁻¹ * g).1 ∈ diagTwo; simpa [diagTwo] using hdiag⟩
+        change ((1 : monomialTwoSubgroup)⁻¹ * g).val ∈ diagTwo; simpa [diagTwo] using hdiag⟩
     · exact ⟨true, QuotientGroup.eq.2 <| by
-        change (swapGL⁻¹ * g.1) ∈ diagTwo
+        change (swapGL⁻¹ * g.val) ∈ diagTwo
         simp [diagTwo, Matrix.mul_apply, hoff.1, hoff.2, swapGL, swapMat]⟩
   have : Finite (monomialTwoSubgroup ⧸ diagTwo.subgroupOf monomialTwoSubgroup) :=
     Finite.of_surjective φ hφ_surj

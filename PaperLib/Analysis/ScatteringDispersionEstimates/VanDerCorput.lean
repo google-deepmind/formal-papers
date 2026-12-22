@@ -55,6 +55,11 @@ propagator kernels:
   `MeasureTheory.norm_oscillatoryIntervalIntegral_zero_phase_one`,
   `MeasureTheory.not_tendsto_oscillatoryIntervalIntegral_zero_phase_one`: quadratic-phase positive
   decay witness and flat-phase negative non-decay sharpness witnesses on $[0, 1]$.
+
+## References
+
+* Laurent Clozel, Peter Sarnak, *A universal lower bound for certain quadratic integrals of
+  automorphic L-functions*, arXiv:2203.12475 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

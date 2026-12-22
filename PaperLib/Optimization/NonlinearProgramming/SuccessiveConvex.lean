@@ -17,6 +17,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
 # Compact Penalty Duality, Abstract SCA, and Fritz-John Surrogate Stationarity
@@ -76,6 +77,12 @@ stationarity transfer:
 ## Formalization notes
 
 None.
+
+## References
+
+* Mohammadali Mohammadi, Tung T. Vu, Hien Quoc Ngo, Michail Matthaiou, *Network-Assisted
+  Full-Duplex Cell-Free Massive MIMO: Spectral and Energy Efficiencies*, arXiv:2304.07161 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -424,37 +431,32 @@ private lemma exists_abnormal_fritzJohn_of_not_hasMFCQ
         ∀ j ∈ P.activeSet x, 0 < fderiv ℝ (P.ineqCon j) x d :=
       fun hd ↦ hnot ⟨hInd, hd⟩
     let A := {j : ιIneq // j ∈ P.activeSet x}
-    let fstL : (E × ℝ) →L[ℝ] E := ContinuousLinearMap.fst ℝ E ℝ
-    let sndL : StrongDual ℝ (E × ℝ) := ContinuousLinearMap.snd ℝ E ℝ
-    let fDual : (ιEq ⊕ ιEq) ⊕ A → StrongDual ℝ (E × ℝ) :=
-      Sum.elim
-        (Sum.elim
-          (fun i ↦ (fderiv ℝ (P.eqCon i) x).comp fstL)
-          (fun i ↦ -((fderiv ℝ (P.eqCon i) x).comp fstL)))
-        (fun a ↦ (fderiv ℝ (P.ineqCon a.1) x).comp fstL - sndL)
-    let gDual : StrongDual ℝ (E × ℝ) := -sndL
-    obtain ⟨coeff, hcoeff_nn, hcoeff_eq⟩ :=
-      Optimization.exists_nonneg_sum_smul_eq_of_forall_nonneg fDual gDual fun p hp ↦ by
-        have hdEq : ∀ i : ιEq, fderiv ℝ (P.eqCon i) x p.1 = 0 := fun i ↦ by
-          have h1 := hp (Sum.inl (Sum.inl i))
-          have h2 := hp (Sum.inl (Sum.inr i))
-          simp [fDual, fstL] at h1 h2
-          linarith
-        have hle : ∀ a : A, p.2 ≤ fderiv ℝ (P.ineqCon a.1) x p.1 := fun a ↦ by
-          have ha := hp (Sum.inr a)
-          simp [fDual, fstL, sndL] at ha
-          linarith
-        change 0 ≤ -p.2
-        by_contra hneg
-        have ht_pos : 0 < p.2 := by linarith
-        exact hNoDir ⟨p.1, hdEq, fun j hj ↦ lt_of_lt_of_le ht_pos (hle ⟨j, hj⟩)⟩
-    have hsum_cA : (∑ a : A, coeff (Sum.inr a)) = 1 := by
-      have heval := congr_arg (fun L : StrongDual ℝ (E × ℝ) ↦ L (0, 1)) hcoeff_eq
-      simpa [fDual, gDual, fstL, sndL, Fintype.sum_sum_type] using heval
-    let yEq₀ : ιEq → ℝ :=
-      fun i ↦ coeff (Sum.inl (Sum.inl i)) - coeff (Sum.inl (Sum.inr i))
+    let fstL : (E × ℝ) →ₗ[ℝ] E := LinearMap.fst ℝ E ℝ
+    let sndL : Module.Dual ℝ (E × ℝ) := LinearMap.snd ℝ E ℝ
+    let aDual : A → Module.Dual ℝ (E × ℝ) :=
+      fun a ↦ sndL - (fderiv ℝ (P.ineqCon a.val) x).toLinearMap.comp fstL
+    let bDual : ιEq → Module.Dual ℝ (E × ℝ) :=
+      fun i ↦ -((fderiv ℝ (P.eqCon i) x).toLinearMap.comp fstL)
+    obtain ⟨lamA, hlamA_nn, yEq₀, hcoeff_eq⟩ :=
+      (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq aDual bDual sndL).1
+        fun p hIneq hEq ↦ by
+          have hdEq : ∀ i : ιEq, fderiv ℝ (P.eqCon i) x p.1 = 0 := fun i ↦ by
+            simpa [bDual, fstL] using hEq i
+          have hle : ∀ a : A, p.2 ≤ fderiv ℝ (P.ineqCon a.val) x p.1 := fun a ↦ by
+            have ha := hIneq a
+            simp only [aDual, sndL, fstL, LinearMap.sub_apply, LinearMap.snd_apply,
+              LinearMap.comp_apply, LinearMap.fst_apply, ContinuousLinearMap.coe_coe,
+              sub_nonpos] at ha
+            exact ha
+          change p.2 ≤ 0
+          by_contra hneg
+          have ht_pos : 0 < p.2 := by linarith
+          exact hNoDir ⟨p.1, hdEq, fun j hj ↦ lt_of_lt_of_le ht_pos (hle ⟨j, hj⟩)⟩
+    have hsum_cA : (∑ a : A, lamA a) = 1 := by
+      have heval := congr_arg (fun L : Module.Dual ℝ (E × ℝ) ↦ L (0, 1)) hcoeff_eq
+      simpa [aDual, bDual, fstL, sndL] using heval
     let yIneq₀ : ιIneq → ℝ :=
-      fun j ↦ if hj : j ∈ P.activeSet x then coeff (Sum.inr ⟨j, hj⟩) else 0
+      fun j ↦ if hj : j ∈ P.activeSet x then lamA ⟨j, hj⟩ else 0
     have hyIneq₀_sum : (∑ j : ιIneq, yIneq₀ j) = 1 := by
       rw [← hsum_cA,
         ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ j ∈ P.activeSet x)]
@@ -471,10 +473,10 @@ private lemma exists_abnormal_fritzJohn_of_not_hasMFCQ
       dsimp only [yIneq₀]
       split_ifs with h
       · rfl
-      · exact absurd a.2 h
+      · exact absurd a.property h
     have hyIneq₀_smul :
         (∑ j : ιIneq, yIneq₀ j • fderiv ℝ (P.ineqCon j) x) =
-          ∑ a : A, coeff (Sum.inr a) • fderiv ℝ (P.ineqCon a.1) x := by
+          ∑ a : A, lamA a • fderiv ℝ (P.ineqCon a.val) x := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun j : ιIneq ↦ j ∈ P.activeSet x)]
       have h0 : ∑ j ∈ Finset.univ.filter (fun j : ιIneq ↦ j ∉ P.activeSet x),
           yIneq₀ j • fderiv ℝ (P.ineqCon j) x = 0 :=
@@ -490,22 +492,14 @@ private lemma exists_abnormal_fritzJohn_of_not_hasMFCQ
       dsimp only [yIneq₀]
       split_ifs with h
       · rfl
-      · exact absurd a.2 h
+      · exact absurd a.property h
     have hcomb :
         (∑ i : ιEq, yEq₀ i • fderiv ℝ (P.eqCon i) x) +
           (∑ j : ιIneq, yIneq₀ j • fderiv ℝ (P.ineqCon j) x) = 0 := by
       ext d
-      have heval := congr_arg (fun L : StrongDual ℝ (E × ℝ) ↦ L (d, 0)) hcoeff_eq
-      have hdiff :
-          (∑ i : ιEq, yEq₀ i * (fderiv ℝ (P.eqCon i) x) d) =
-            (∑ x_1 : ιEq, coeff (Sum.inl (Sum.inl x_1)) * (fderiv ℝ (P.eqCon x_1) x) d) +
-              -(∑ x_1 : ιEq, coeff (Sum.inl (Sum.inr x_1)) * (fderiv ℝ (P.eqCon x_1) x) d) := by
-        rw [← sub_eq_add_neg, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        dsimp [yEq₀]
-        ring
-      simp only [add_apply, zero_apply, hyIneq₀_smul, sum_apply, smul_apply, smul_eq_mul, hdiff]
-      simpa [fDual, gDual, fstL, sndL, Fintype.sum_sum_type] using heval
+      have heval := congr_arg (fun L : Module.Dual ℝ (E × ℝ) ↦ -L (d, 0)) hcoeff_eq
+      simp only [add_apply, zero_apply, hyIneq₀_smul, sum_apply, smul_apply, smul_eq_mul]
+      simpa [aDual, bDual, fstL, sndL, add_comm] using heval
     let S : ℝ := (∑ i, |yEq₀ i|) + (∑ j, yIneq₀ j)
     have hS_pos : 0 < S := by
       have h1 : 0 ≤ ∑ i, |yEq₀ i| := Finset.sum_nonneg fun _ _ ↦ abs_nonneg _
@@ -514,7 +508,7 @@ private lemma exists_abnormal_fritzJohn_of_not_hasMFCQ
     · refine div_nonneg ?_ hS_pos.le
       dsimp [yIneq₀]
       split_ifs with hj
-      · exact hcoeff_nn (Sum.inr ⟨j, hj⟩)
+      · exact hlamA_nn ⟨j, hj⟩
       · exact le_rfl
     · have habs : (∑ i, |yEq₀ i / S|) = (∑ i, |yEq₀ i|) / S := by
         rw [Finset.sum_div]

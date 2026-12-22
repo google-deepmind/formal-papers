@@ -32,6 +32,11 @@ first distance requirement $s_1$, corresponding to `Fin k` color `0`).
   `SimpleGraph.isSPackingCritical_cycleGraph_iff` and
   `SimpleGraph.isSPackingVertexCritical_cycleGraph_iff`.
 * Concrete witnesses on `pathGraph 2`, `pathGraph 3`, and `cycleGraph 3`.
+
+## References
+
+* Gülnaz Boruzanlı Ekinci, Csilla Bujtás, Didem Gözüpek, Aslıhan Gür, *S-packing chromatic
+  critical paths and cycles*, arXiv:2604.02267 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,6 +258,33 @@ theorem IsSPackingColorable.of_fintype [Fintype V] (G : SimpleGraph V) (S : Pack
   rw [isSPackingColoring_iff_edist]
   intro u v hne heq
   exact False.elim (hne (e.injective heq))
+
+private lemma walk_sum_inl {G : SimpleGraph V} {H : SimpleGraph W} {x y : V ⊕ W}
+    (p : (G ⊕g H).Walk x y) :
+    ∀ (u₁ u₂ : V), x = Sum.inl u₁ → y = Sum.inl u₂ →
+      ∃ q : G.Walk u₁ u₂, q.length = p.length := by
+  induction p with
+  | nil => intro u₁ u₂ hx hy; cases hx.symm.trans hy; exact ⟨.nil, rfl⟩
+  | @cons a b c h p ih =>
+    intro u₁ u₂ hx hy; subst hx
+    rcases b with u' | w'
+    · obtain ⟨q, hq⟩ := ih u' u₂ rfl hy
+      exact ⟨.cons h q, congrArg Nat.succ hq⟩
+    · simp at h
+
+private lemma edist_sum_inl (G : SimpleGraph V) (H : SimpleGraph W) (u₁ u₂ : V) :
+    (G ⊕g H).edist (Sum.inl u₁) (Sum.inl u₂) = G.edist u₁ u₂ := by
+  apply le_antisymm
+  · let f : G →g G ⊕g H := ⟨Sum.inl, fun h ↦ h⟩
+    by_cases hr : G.Reachable u₁ u₂
+    · obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_edist
+      exact (edist_le (p.map f)).trans (by simp [hp])
+    · simp [edist_eq_top_of_not_reachable hr]
+  · by_cases hr : (G ⊕g H).Reachable (Sum.inl u₁) (Sum.inl u₂)
+    · obtain ⟨p, hp⟩ := hr.exists_walk_length_eq_edist
+      obtain ⟨q, hq⟩ := walk_sum_inl p u₁ u₂ rfl rfl
+      exact (edist_le q).trans (by simp [hq, hp])
+    · simp [edist_eq_top_of_not_reachable hr]
 
 private lemma edist_sum_inr {G : SimpleGraph V} {H : SimpleGraph W} (w₁ w₂ : W) :
     (G ⊕g H).edist (Sum.inr w₁) (Sum.inr w₂) = H.edist w₁ w₂ := by
@@ -538,8 +570,8 @@ theorem IsSPackingCritical.isSPackingVertexCritical {G : SimpleGraph V} {S : Pac
     have hv : v ∈ H.verts := by rw [heq]; simp
     simp [H] at hv
   have hiso : G.induce ({v}ᶜ : Set V) ≃g H.coe :=
-    { toFun := fun x ↦ ⟨x.1, x.2⟩
-      invFun := fun x ↦ ⟨x.1, x.2⟩
+    { toFun := fun x ↦ ⟨x.val, x.property⟩
+      invFun := fun x ↦ ⟨x.val, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by simp [H] }
@@ -570,9 +602,9 @@ private lemma isSPackingCritical_of_iso {A B : Type*} {G₁ : SimpleGraph A} {G�
       rw [← heq] at htop
       simpa [K'] using htop
   have hiso : K.coe ≃g K'.coe :=
-    { toFun := fun x ↦ ⟨φ.symm x.1, ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun y ↦ ⟨φ y.1, by
-        rcases y.2 with ⟨z, hz, hzy⟩
+    { toFun := fun x ↦ ⟨φ.symm x.val, ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun y ↦ ⟨φ y.val, by
+        rcases y.property with ⟨z, hz, hzy⟩
         rwa [← hzy, φ.apply_symm_apply]⟩
       left_inv := fun x ↦ by ext; simp
       right_inv := fun y ↦ by ext; simp
@@ -592,10 +624,10 @@ private lemma isSPackingVertexCritical_of_iso {A B : Type*} {G₁ : SimpleGraph 
   intro w
   let v := φ.symm w
   have hiso : G₁.induce ({v}ᶜ : Set A) ≃g G₂.induce ({w}ᶜ : Set B) :=
-    { toFun := fun x ↦ ⟨φ x.1, fun hc ↦ x.2 (by
+    { toFun := fun x ↦ ⟨φ x.val, fun hc ↦ x.property (by
         rw [Set.mem_singleton_iff] at hc ⊢
         exact φ.injective (hc.trans (φ.apply_symm_apply w).symm))⟩
-      invFun := fun y ↦ ⟨φ.symm y.1, fun hc ↦ y.2 (by
+      invFun := fun y ↦ ⟨φ.symm y.val, fun hc ↦ y.property (by
         rw [Set.mem_singleton_iff] at hc ⊢
         exact φ.symm.injective hc)⟩
       left_inv := fun x ↦ by ext; simp

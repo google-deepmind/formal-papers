@@ -87,6 +87,11 @@ $u : E \to F$:
   `InnerProductSpace.integral_exp_neg_norm_sq_mul_eval_zero_fin2`,
   `MeasureTheory.not_isOrthogonalInvariantMeasure_dirac_single_fin2`,
   `InnerProductSpace.integral_dirac_single_eval_zero_ne_fin2`.
+
+## References
+
+* Vladan Jaguzović, Đorđije Vujadinović, *Toeplitz operators on pluriharmonic Fock spaces*,
+  arXiv:2605.23256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,8 +546,8 @@ private def sphereMeasurableEquiv {E₁ E₂ : Type*} [NormedAddCommGroup E₁] 
     rwa [mem_sphere_zero_iff_norm, e.norm_map, ← mem_sphere_zero_iff_norm]
   invFun := Subtype.map e.symm fun z hz ↦ by
     rwa [mem_sphere_zero_iff_norm, e.symm.norm_map, ← mem_sphere_zero_iff_norm]
-  left_inv z := Subtype.ext (e.symm_apply_apply z.1)
-  right_inv z := Subtype.ext (e.apply_symm_apply z.1)
+  left_inv z := Subtype.ext (e.symm_apply_apply z.val)
+  right_inv z := Subtype.ext (e.apply_symm_apply z.val)
   measurable_toFun := e.continuous.measurable.subtype_map fun z hz ↦ by
     rwa [mem_sphere_zero_iff_norm, e.norm_map, ← mem_sphere_zero_iff_norm]
   measurable_invFun := e.symm.continuous.measurable.subtype_map fun z hz ↦ by
@@ -589,7 +594,7 @@ private lemma continuous_conjOrthogonalAction {m : ℕ}
   refine e.symm.continuous.comp ?_
   simp only [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
   exact (PiLp.continuous_toLp 2 _).comp
-    ((continuous_subtype_val.comp continuous_fst).matrix_mulVec
+    ((continuous_subtypeVal.comp continuous_fst).matrix_mulVec
       ((PiLp.continuous_ofLp 2 _).comp (e.continuous.comp continuous_snd)))
 
 omit [FiniteDimensional ℝ E] in
@@ -667,7 +672,7 @@ theorem IsOrthogonalInvariantMeasure.lintegral_eq_lintegral_map_norm_laverage_to
     have hact_x : ∀ g, U g x =
         ‖x‖ • (e_sph (TauCeti.orthogonalGroupLastColumn m (g * h_x)) : E) := hact'
     have hmeas_ray : Measurable fun θ : sphere (0 : E) 1 ↦ f (‖x‖ • (θ : E)) :=
-      hf.comp (Continuous.const_smul continuous_subtype_val ‖x‖).measurable
+      hf.comp (Continuous.const_smul continuous_subtypeVal ‖x‖).measurable
     have hmeas_orb : Measurable (TauCeti.orthogonalGroupLastColumn m) :=
       (TauCeti.continuous_orthogonalGroupLastColumn m).measurable
     simp_rw [hact_x]
@@ -686,7 +691,7 @@ theorem IsOrthogonalInvariantMeasure.lintegral_eq_lintegral_map_norm_laverage_to
   have hmeas_radial : Measurable fun r : ℝ ↦
       ⨍⁻ θ : sphere (0 : E) 1, f (r • (θ : E)) ∂(Measure.addHaar : Measure E).toSphere := by
     have hprod : Measurable fun p : ℝ × sphere (0 : E) 1 ↦ f (p.1 • (p.2 : E)) :=
-      hf.comp (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).measurable
+      hf.comp (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).measurable
     simpa only [laverage_eq'] using hprod.lintegral_prod_right'
   rw [htonelli, lintegral_congr horbit,
     ← lintegral_map hmeas_radial continuous_norm.measurable]
@@ -747,7 +752,7 @@ theorem IsOrthogonalInvariantMeasure.integral_eq_integral_map_norm_average_toSph
     have hact_x : ∀ g, U g x =
         ‖x‖ • (e_sph (TauCeti.orthogonalGroupLastColumn m (g * h_x)) : E) := hact'
     have hsm_ray : StronglyMeasurable fun θ : sphere (0 : E) 1 ↦ f₀ (‖x‖ • (θ : E)) :=
-      hf₀_sm.comp_measurable (Continuous.const_smul continuous_subtype_val ‖x‖).measurable
+      hf₀_sm.comp_measurable (Continuous.const_smul continuous_subtypeVal ‖x‖).measurable
     have hmeas_orb : Measurable (TauCeti.orthogonalGroupLastColumn m) :=
       (TauCeti.continuous_orthogonalGroupLastColumn m).measurable
     simp_rw [hact_x]
@@ -773,7 +778,7 @@ theorem IsOrthogonalInvariantMeasure.integral_eq_integral_map_norm_average_toSph
         ∂(Measure.addHaar : Measure E).toSphere := by
     have hprod : Measurable fun p : ℝ × sphere (0 : E) 1 ↦
         N.indicator (fun _ ↦ (1 : ℝ≥0∞)) (p.1 • (p.2 : E)) :=
-      hN_ind_meas.comp (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).measurable
+      hN_ind_meas.comp (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).measurable
     simpa only [laverage_eq'] using hprod.lintegral_prod_right'
   have hN_lint : ∫⁻ r, (⨍⁻ θ : sphere (0 : E) 1, N.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • (θ : E))
       ∂(Measure.addHaar : Measure E).toSphere) ∂(μ.map norm) = 0 := by
@@ -791,7 +796,7 @@ theorem IsOrthogonalInvariantMeasure.integral_eq_integral_map_norm_average_toSph
     rw [laverage_eq, ENNReal.div_eq_zero_iff] at hr
     have hmeas_θ : Measurable fun θ : sphere (0 : E) 1 ↦
         N.indicator (fun _ ↦ (1 : ℝ≥0∞)) (r • (θ : E)) :=
-      hN_ind_meas.comp (Continuous.const_smul continuous_subtype_val r).measurable
+      hN_ind_meas.comp (Continuous.const_smul continuous_subtypeVal r).measurable
     refine average_congr ?_
     filter_upwards [(lintegral_eq_zero_iff hmeas_θ).mp (hr.resolve_right (measure_ne_top _ _))]
       with θ hθ
@@ -803,7 +808,7 @@ theorem IsOrthogonalInvariantMeasure.integral_eq_integral_map_norm_average_toSph
       ⨍ θ : sphere (0 : E) 1, f₀ (r • (θ : E)) ∂(Measure.addHaar : Measure E).toSphere := by
     have hprod : StronglyMeasurable fun p : ℝ × sphere (0 : E) 1 ↦ f₀ (p.1 • (p.2 : E)) :=
       hf₀_sm.comp_measurable
-        (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).measurable
+        (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).measurable
     simpa only [average_eq'] using hprod.integral_prod_right'
   rw [hfubini]
   calc ∫ x, (∫ g, f₀ (U g x) ∂ν_prob) ∂μ

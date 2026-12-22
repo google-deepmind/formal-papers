@@ -26,6 +26,12 @@ import Mathlib.FieldTheory.Finite.Basic
    Parameters `PowerSeries.cuiGuParamA` and `PowerSeries.cuiGuParamB`, the odd-$p$ dissection
    `PowerSeries.pentagonalSeries_dissect_odd` (`p ≥ 5`), and the exceptional-slice identities
    `PowerSeries.pentagonal_neg_exceptional` and `PowerSeries.cuiGu_ramanujanTheta_exceptional`.
+
+## References
+
+* Manjil P. Saikia, Abhishek Sarma, James A. Sellers, *Arithmetic properties modulo powers of
+  $2$ for overpartition $k$-tuples with odd parts*, arXiv:2312.12011 (2023) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,11 @@ in `PaperLib.Combinatorics.Young.SkewExcited`:
   `YoungDiagram.linearExtensionCount_skewCell_twoTwo_one`,
   `YoungDiagram.excitedDiagrams_threeTwo_one`,
   `YoungDiagram.linearExtensionCount_skewCell_threeTwo_one`
+
+## References
+
+* Dylan Heuer, Sara Solhjem, Jessica Striker, *On nu Faces of Partial Alternating Sign Matrix
+  Polytopes*, arXiv:2403.02204 (2024) (source licensed under CC BY 4.0).
 -/
 
 namespace YoungDiagram
@@ -148,24 +153,24 @@ private lemma det_eq_zero_of_lowerLeft_eq_zero {R : Type*} [CommRing R] {r : ℕ
       exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩
     have hle : S.card ≤ T.card := by
       simpa only [Finset.card_image_of_injective _ σ.injective] using Finset.card_le_card hsub
-    have hS : S.card = k.1 + 1 := by
-      have hbij : S = (Finset.range (k.1 + 1)).attach.image
-          (fun x ↦ (⟨x.1, lt_of_lt_of_le (Finset.mem_range.mp x.2) k.2⟩ : Fin r)) := by
+    have hS : S.card = k.val + 1 := by
+      have hbij : S = (Finset.range (k.val + 1)).attach.image
+          (fun x ↦ (⟨x.val, lt_of_lt_of_le (Finset.mem_range.mp x.property) k.isLt⟩ : Fin r)) := by
         ext j
         simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Subtype.exists, Finset.mem_range]
-        exact ⟨fun hjk ↦ ⟨j.1, Nat.lt_succ_of_le hjk, rfl⟩,
+        exact ⟨fun hjk ↦ ⟨j.val, Nat.lt_succ_of_le hjk, rfl⟩,
           fun ⟨a, ha, hEq⟩ ↦ hEq ▸ Nat.le_of_lt_succ ha⟩
       rw [hbij, Finset.card_image_of_injective]
       · simp
       · intro x y hxy; exact Subtype.ext (congrArg Fin.val hxy)
-    have hT : T.card = k.1 := by
-      have hbij : T = (Finset.range k.1).attach.image
-          (fun x ↦ (⟨x.1, (Finset.mem_range.mp x.2).trans k.2⟩ : Fin r)) := by
+    have hT : T.card = k.val := by
+      have hbij : T = (Finset.range k.val).attach.image
+          (fun x ↦ (⟨x.val, (Finset.mem_range.mp x.property).trans k.isLt⟩ : Fin r)) := by
         ext i
         simp only [T, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
           Finset.mem_attach, Subtype.exists, Finset.mem_range]
-        exact ⟨fun hik ↦ ⟨i.1, hik, rfl⟩, fun ⟨a, ha, hEq⟩ ↦ hEq ▸ ha⟩
+        exact ⟨fun hik ↦ ⟨i.val, hik, rfl⟩, fun ⟨a, ha, hEq⟩ ↦ hEq ▸ ha⟩
       rw [hbij, Finset.card_image_of_injective]
       · simp
       · intro x y hxy; exact Subtype.ext (congrArg Fin.val hxy)
@@ -201,7 +206,7 @@ private lemma betaNumber_succ_add_one_of_no_corner {μ : YoungDiagram} {r k : �
 /-- The Aitken–Feit determinant matrix for `(inner, outer)` with `r` rows. -/
 private def aitkenFeitMatrix (inner outer : YoungDiagram) (r : ℕ) : Matrix (Fin r) (Fin r) ℤ :=
   Matrix.of fun i j : Fin r ↦
-    intDescFact (outer.betaNumber r i.1 : ℤ) (inner.betaNumber r j.1)
+    intDescFact (outer.betaNumber r i.val : ℤ) (inner.betaNumber r j.val)
 
 /-- The Aitken–Feit step term for row `k`: multiplying row `k` of `aitkenFeitMatrix` by
 `β_k - α_j`. -/
@@ -209,29 +214,29 @@ private def aitkenFeitRowStep (inner outer : YoungDiagram) (r : ℕ) (k : Fin r)
     Matrix (Fin r) (Fin r) ℤ :=
   Matrix.of fun i j : Fin r ↦
     if i = k then
-      ((outer.betaNumber r i.1 : ℤ) - (inner.betaNumber r j.1 : ℤ)) *
-        intDescFact (outer.betaNumber r i.1 : ℤ) (inner.betaNumber r j.1)
+      ((outer.betaNumber r i.val : ℤ) - (inner.betaNumber r j.val : ℤ)) *
+        intDescFact (outer.betaNumber r i.val : ℤ) (inner.betaNumber r j.val)
     else
-      intDescFact (outer.betaNumber r i.1 : ℤ) (inner.betaNumber r j.1)
+      intDescFact (outer.betaNumber r i.val : ℤ) (inner.betaNumber r j.val)
 
 private lemma det_aitkenFeitRowStep_eq_zero_of_not_skew_corner {inner outer : YoungDiagram}
     (hle : inner ≤ outer) {r : ℕ} (hr : outer.colLen 0 ≤ r) (k : Fin r)
-    (hno : ∀ c ∈ outer.corners \ inner.cells, c.1 ≠ k.1) :
+    (hno : ∀ c ∈ outer.corners \ inner.cells, c.1 ≠ k.val) :
     (aitkenFeitRowStep inner outer r k).det = 0 := by
-  by_cases hcor : ∃ c ∈ outer.corners, c.1 = k.1
+  by_cases hcor : ∃ c ∈ outer.corners, c.1 = k.val
   · obtain ⟨c, hc, hck⟩ := hcor
     have hc_in : c ∈ inner := by
       by_contra hni
       exact hno c (Finset.mem_sdiff.mpr ⟨hc, hni⟩) hck
     have hcor_c : IsCorner outer c := mem_corners.mp hc
-    have hrow_eq : inner.rowLen k.1 = outer.rowLen k.1 := by
-      have h1 : inner.rowLen k.1 ≤ outer.rowLen k.1 := le_iff_forall_rowLen_le.mp hle k.1
-      have h2 : c.2 < inner.rowLen k.1 := by
+    have hrow_eq : inner.rowLen k.val = outer.rowLen k.val := by
+      have h1 : inner.rowLen k.val ≤ outer.rowLen k.val := le_iff_forall_rowLen_le.mp hle k.val
+      have h2 : c.2 < inner.rowLen k.val := by
         rw [← hck]; exact mem_iff_lt_rowLen.mp hc_in
-      have h3 : outer.rowLen k.1 = c.2 + 1 := by
+      have h3 : outer.rowLen k.val = c.2 + 1 := by
         rw [← hck]; exact hcor_c.rowLen_eq_snd_add_one
       omega
-    have hβ_eq : inner.betaNumber r k.1 = outer.betaNumber r k.1 := by
+    have hβ_eq : inner.betaNumber r k.val = outer.betaNumber r k.val := by
       simp only [betaNumber_def, hrow_eq]
     refine det_eq_zero_of_lowerLeft_eq_zero (aitkenFeitRowStep inner outer r k) k
       fun i j hik hjk ↦ ?_
@@ -239,46 +244,46 @@ private lemma det_aitkenFeitRowStep_eq_zero_of_not_skew_corner {inner outer : Yo
     split_ifs with hi
     · subst hi
       rw [← mul_intDescFact_sub_one]
-      have hβpos : 1 ≤ outer.betaNumber r i.1 := by
+      have hβpos : 1 ≤ outer.betaNumber r i.val := by
         rw [betaNumber_def, ← hck, hcor_c.rowLen_eq_snd_add_one]; omega
-      have hαge : inner.betaNumber r i.1 ≤ inner.betaNumber r j.1 := by
+      have hαge : inner.betaNumber r i.val ≤ inner.betaNumber r j.val := by
         rcases eq_or_lt_of_le hjk with rfl | hlt'
         · exact le_rfl
-        · exact (inner.betaNumber_lt_betaNumber hlt' i.2).le
-      have hlt : outer.betaNumber r i.1 - 1 < inner.betaNumber r j.1 := by omega
+        · exact (inner.betaNumber_lt_betaNumber hlt' i.isLt).le
+      have hlt : outer.betaNumber r i.val - 1 < inner.betaNumber r j.val := by omega
       have hcast :
-          ((outer.betaNumber r i.1 : ℤ) - 1) = ((outer.betaNumber r i.1 - 1 : ℕ) : ℤ) := by
+          ((outer.betaNumber r i.val : ℤ) - 1) = ((outer.betaNumber r i.val - 1 : ℕ) : ℤ) := by
         omega
       rw [hcast, intDescFact_eq_zero_of_lt hlt, mul_zero]
-    · have hlt_i : k.1 < i.1 := lt_of_le_of_ne hik (fun h ↦ hi (Fin.ext h.symm))
-      have hlt_β : outer.betaNumber r i.1 < outer.betaNumber r k.1 :=
-        outer.betaNumber_lt_betaNumber hlt_i i.2
-      have hαge : inner.betaNumber r k.1 ≤ inner.betaNumber r j.1 := by
+    · have hlt_i : k.val < i.val := lt_of_le_of_ne hik (fun h ↦ hi (Fin.ext h.symm))
+      have hlt_β : outer.betaNumber r i.val < outer.betaNumber r k.val :=
+        outer.betaNumber_lt_betaNumber hlt_i i.isLt
+      have hαge : inner.betaNumber r k.val ≤ inner.betaNumber r j.val := by
         rcases eq_or_lt_of_le hjk with rfl | hlt'
         · exact le_rfl
-        · exact (inner.betaNumber_lt_betaNumber hlt' k.2).le
+        · exact (inner.betaNumber_lt_betaNumber hlt' k.isLt).le
       exact intDescFact_eq_zero_of_lt (by omega)
   · push Not at hcor
-    by_cases hβ0 : outer.betaNumber r k.1 = 0
+    by_cases hβ0 : outer.betaNumber r k.val = 0
     · refine Matrix.det_eq_zero_of_row_eq_zero k fun j ↦ ?_
       simp only [aitkenFeitRowStep, Matrix.of_apply, ↓reduceIte, ← mul_intDescFact_sub_one, hβ0,
         Nat.cast_zero, zero_mul]
-    · obtain ⟨hk1, hsucc⟩ := betaNumber_succ_add_one_of_no_corner hr k.2 hβ0 hcor
-      let k' : Fin r := ⟨k.1 + 1, hk1⟩
-      have hk'_val : k'.1 = k.1 + 1 := rfl
+    · obtain ⟨hk1, hsucc⟩ := betaNumber_succ_add_one_of_no_corner hr k.isLt hβ0 hcor
+      let k' : Fin r := ⟨k.val + 1, hk1⟩
+      have hk'_val : k'.val = k.val + 1 := rfl
       have hne : k ≠ k' := fun h ↦ by have := congrArg Fin.val h; omega
       have hrow : ∀ j : Fin r,
           aitkenFeitRowStep inner outer r k k j =
-            (outer.betaNumber r k.1 : ℤ) * aitkenFeitRowStep inner outer r k k' j := by
+            (outer.betaNumber r k.val : ℤ) * aitkenFeitRowStep inner outer r k k' j := by
         intro j
         simp only [aitkenFeitRowStep, Matrix.of_apply, ↓reduceIte, ite_eq_right hne.symm,
           ← mul_intDescFact_sub_one, hk'_val]
-        have hcast : (outer.betaNumber r k.1 : ℤ) - 1 = (outer.betaNumber r (k.1 + 1) : ℤ) := by
+        have hcast : (outer.betaNumber r k.val : ℤ) - 1 = (outer.betaNumber r (k.val + 1) : ℤ) := by
           omega
         rw [hcast]
       have hupd : aitkenFeitRowStep inner outer r k =
           (aitkenFeitRowStep inner outer r k).updateRow k
-            ((outer.betaNumber r k.1 : ℤ) • (aitkenFeitRowStep inner outer r k k')) := by
+            ((outer.betaNumber r k.val : ℤ) • (aitkenFeitRowStep inner outer r k k')) := by
         ext i j
         by_cases hi : i = k
         · subst hi; simp [hrow j]
@@ -287,7 +292,7 @@ private lemma det_aitkenFeitRowStep_eq_zero_of_not_skew_corner {inner outer : Yo
 
 private lemma sum_betaNumber_sub_sum_betaNumber {inner outer : YoungDiagram} (hle : inner ≤ outer)
     {r : ℕ} (hr : outer.colLen 0 ≤ r) :
-    (∑ i : Fin r, (outer.betaNumber r i.1 : ℤ)) - ∑ j : Fin r, (inner.betaNumber r j.1 : ℤ) =
+    (∑ i : Fin r, (outer.betaNumber r i.val : ℤ)) - ∑ j : Fin r, (inner.betaNumber r j.val : ℤ) =
       ((outer.card - inner.card : ℕ) : ℤ) := by
   have hr_in : inner.colLen 0 ≤ r := (colLen_le_of_le hle 0).trans hr
   have h1 : ∑ i : Fin r, outer.betaNumber r i = outer.card + ∑ i : Fin r, (r - 1 - (i : ℕ)) :=
@@ -321,10 +326,10 @@ private lemma aitkenFeit_aux (n : ℕ) :
     have hut : (aitkenFeitMatrix inner inner r).IsUpperTriangular := by
       intro i j hji
       simp only [aitkenFeitMatrix, Matrix.of_apply]
-      exact intDescFact_eq_zero_of_lt (inner.betaNumber_lt_betaNumber hji i.2)
+      exact intDescFact_eq_zero_of_lt (inner.betaNumber_lt_betaNumber hji i.isLt)
     rw [Matrix.det_of_isUpperTriangular hut]
     have hdiag : ∏ i : Fin r, aitkenFeitMatrix inner inner r i i =
-        ∏ i : Fin r, ((inner.betaNumber r i.1).factorial : ℤ) := by
+        ∏ i : Fin r, ((inner.betaNumber r i.val).factorial : ℤ) := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       simp only [aitkenFeitMatrix, Matrix.of_apply, intDescFact_self]
     rw [hdiag, Fin.prod_univ_eq_prod_range (fun i ↦ ((inner.betaNumber r i).factorial : ℤ)) r]
@@ -357,7 +362,7 @@ private lemma aitkenFeit_aux (n : ℕ) :
       have hβpos : 1 ≤ outer.betaNumber r c.1 := by
         rw [betaNumber_def, hcor.rowLen_eq_snd_add_one]; omega
       let k : Fin r := ⟨c.1, hcor.fst_lt_colLen_zero.trans_le hr⟩
-      have hmem : c.1 ∈ Finset.range r := Finset.mem_range.mpr k.2
+      have hmem : c.1 ∈ Finset.range r := Finset.mem_range.mpr k.isLt
       have hfact : (outer.betaNumber r c.1 : ℤ) *
           ∏ i ∈ Finset.range r, (((outer.erase c).betaNumber r i).factorial : ℤ) =
             ∏ i ∈ Finset.range r, ((outer.betaNumber r i).factorial : ℤ) := by
@@ -379,14 +384,14 @@ private lemma aitkenFeit_aux (n : ℕ) :
           by_cases hi : i = k
           · subst hi
             simp only [aitkenFeitRowStep, aitkenFeitMatrix, Matrix.updateRow_self, Pi.smul_apply,
-              smul_eq_mul, Matrix.of_apply, ↓reduceIte, hcor.betaNumber_erase r k.1, k,
+              smul_eq_mul, Matrix.of_apply, ↓reduceIte, hcor.betaNumber_erase r k.val, k,
               ← mul_intDescFact_sub_one]
             have hcast : ((outer.betaNumber r c.1 - 1 : ℕ) : ℤ) =
                 (outer.betaNumber r c.1 : ℤ) - 1 := by omega
             rw [hcast]
-          · have hne : c.1 ≠ i.1 := fun h ↦ hi (Fin.ext h.symm)
+          · have hne : c.1 ≠ i.val := fun h ↦ hi (Fin.ext h.symm)
             simp only [aitkenFeitRowStep, aitkenFeitMatrix, Matrix.updateRow_ne hi, Matrix.of_apply,
-              ite_eq_right hi, hcor.betaNumber_erase r i.1, ite_eq_right hne]
+              ite_eq_right hi, hcor.betaNumber_erase r i.val, ite_eq_right hne]
         rw [hmat, Matrix.det_updateRow_smul, Matrix.updateRow_eq_self]
       rw [← hfact, ← mul_assoc, mul_comm (Order.linearExtensionCount _ : ℤ), mul_assoc,
         ih inner (outer.erase c) r hle' hcard' hr', ← mul_assoc,
@@ -401,21 +406,24 @@ private lemma aitkenFeit_aux (n : ℕ) :
             ∏ i ∈ Finset.range r, ((outer.betaNumber r i).factorial : ℤ) =
           ∑ c ∈ (outer.corners \ inner.cells).attach,
             (n.factorial : ℤ) * (aitkenFeitRowStep inner outer r
-              ⟨c.1.1, ((mem_corners.mp (Finset.mem_sdiff.mp c.2).1).fst_lt_colLen_zero).trans_le
+              ⟨c.val.1, ((mem_corners.mp
+                  (Finset.mem_sdiff.mp c.property).1).fst_lt_colLen_zero).trans_le
                 hr⟩).det := by
         rw [← Finset.sum_attach (outer.corners \ inner.cells)]
-        exact Finset.sum_congr rfl fun c _ ↦ hcorner c.1 c.2
+        exact Finset.sum_congr rfl fun c _ ↦ hcorner c.val c.property
       have h2 : ∑ c ∈ (outer.corners \ inner.cells).attach,
             (aitkenFeitRowStep inner outer r
-              ⟨c.1.1, ((mem_corners.mp (Finset.mem_sdiff.mp c.2).1).fst_lt_colLen_zero).trans_le
+              ⟨c.val.1, ((mem_corners.mp
+                  (Finset.mem_sdiff.mp c.property).1).fst_lt_colLen_zero).trans_le
                 hr⟩).det =
           ∑ k : Fin r, (aitkenFeitRowStep inner outer r k).det := by
         refine Finset.sum_bij_ne_zero (fun c _ _ ↦
-            ⟨c.1.1, ((mem_corners.mp (Finset.mem_sdiff.mp c.2).1).fst_lt_colLen_zero).trans_le hr⟩)
+            ⟨c.val.1, ((mem_corners.mp
+                (Finset.mem_sdiff.mp c.property).1).fst_lt_colLen_zero).trans_le hr⟩)
           (fun _ _ _ ↦ Finset.mem_univ _) ?_ ?_ (fun _ _ _ ↦ rfl)
         · intro c₁ _ _ c₂ _ _ hEq
-          have h1' : IsCorner outer c₁.1 := mem_corners.mp (Finset.mem_sdiff.mp c₁.2).1
-          have h2' : IsCorner outer c₂.1 := mem_corners.mp (Finset.mem_sdiff.mp c₂.2).1
+          have h1' : IsCorner outer c₁.val := mem_corners.mp (Finset.mem_sdiff.mp c₁.property).1
+          have h2' : IsCorner outer c₂.val := mem_corners.mp (Finset.mem_sdiff.mp c₂.property).1
           exact Subtype.ext (h1'.eq_of_fst_eq h2' (congrArg Fin.val hEq))
         · intro k _ hne0
           by_contra hno
@@ -429,10 +437,10 @@ private lemma aitkenFeit_aux (n : ℕ) :
       rw [h1, ← Finset.mul_sum, h2]
     rw [hsum_eq]
     have hstep : ∑ k : Fin r, (aitkenFeitRowStep inner outer r k).det =
-        ((∑ k : Fin r, (outer.betaNumber r k.1 : ℤ)) -
-          ∑ j : Fin r, (inner.betaNumber r j.1 : ℤ)) * (aitkenFeitMatrix inner outer r).det :=
+        ((∑ k : Fin r, (outer.betaNumber r k.val : ℤ)) -
+          ∑ j : Fin r, (inner.betaNumber r j.val : ℤ)) * (aitkenFeitMatrix inner outer r).det :=
       sum_det_row_mul_sub (aitkenFeitMatrix inner outer r)
-        (fun i ↦ (outer.betaNumber r i.1 : ℤ)) (fun j ↦ (inner.betaNumber r j.1 : ℤ))
+        (fun i ↦ (outer.betaNumber r i.val : ℤ)) (fun j ↦ (inner.betaNumber r j.val : ℤ))
     rw [hstep, sum_betaNumber_sub_sum_betaNumber hle hr, hcard, Nat.factorial_succ]
     push_cast
     ring
@@ -449,8 +457,8 @@ public theorem linearExtensionCount_skewCell_mul_prod_factorial_betaNumber
         ∏ i ∈ Finset.range r, ((outer.betaNumber r i).factorial : ℤ) =
       ((outer.card - inner.card).factorial : ℤ) *
         Matrix.det (Matrix.of fun i j : Fin r ↦
-          ∏ m ∈ Finset.range (inner.betaNumber r j.1),
-            ((outer.betaNumber r i.1 : ℤ) - (m : ℤ))) :=
+          ∏ m ∈ Finset.range (inner.betaNumber r j.val),
+            ((outer.betaNumber r i.val : ℤ) - (m : ℤ))) :=
   aitkenFeit_aux (outer.card - inner.card) inner outer r h rfl hr
 
 end AitkenFeit
@@ -466,8 +474,8 @@ $\det_{i, j < r} \prod_{m < \alpha_j} (X_{\beta_i} - X_m)$. -/
 @[expose]
 public noncomputable def detPoly (inner outer : YoungDiagram) (r : ℕ) : MvPolynomial ℕ ℤ :=
   Matrix.det (Matrix.of fun i j : Fin r ↦
-    ∏ m ∈ Finset.range (inner.betaNumber r j.1),
-      (X (outer.betaNumber r i.1) - X m))
+    ∏ m ∈ Finset.range (inner.betaNumber r j.val),
+      (X (outer.betaNumber r i.val) - X m))
 
 /-- The multivariate Vandermonde polynomial in `MvPolynomial ℕ ℤ`:
 $\prod_{0 \le i < j < r} (X_{\beta_i} - X_{\beta_j})$. -/
@@ -487,8 +495,8 @@ public noncomputable def excitedPoly (inner outer : YoungDiagram) (r : ℕ) : Mv
 public lemma detPoly_def (inner outer : YoungDiagram) (r : ℕ) :
     detPoly inner outer r =
       Matrix.det (Matrix.of fun i j : Fin r ↦
-        ∏ m ∈ Finset.range (inner.betaNumber r j.1),
-          (X (outer.betaNumber r i.1) - X m)) :=
+        ∏ m ∈ Finset.range (inner.betaNumber r j.val),
+          (X (outer.betaNumber r i.val) - X m)) :=
   rfl
 
 public lemma vandPoly_def (outer : YoungDiagram) (r : ℕ) :
@@ -523,11 +531,11 @@ private lemma detPoly_self (outer : YoungDiagram) {r : ℕ} (hr : outer.colLen 0
     detPoly outer outer r = vandPoly outer r * excitedPoly outer outer r := by
   let M : Matrix (Fin r) (Fin r) (MvPolynomial ℕ ℤ) :=
     Matrix.of fun i j : Fin r ↦
-      ∏ m ∈ Finset.range (outer.betaNumber r j.1), (X (outer.betaNumber r i.1) - X m)
+      ∏ m ∈ Finset.range (outer.betaNumber r j.val), (X (outer.betaNumber r i.val) - X m)
   have hut : M.IsUpperTriangular := by
     intro i j hji
     simp only [M, Matrix.of_apply]
-    exact Finset.prod_eq_zero (Finset.mem_range.mpr (outer.betaNumber_lt_betaNumber hji i.2))
+    exact Finset.prod_eq_zero (Finset.mem_range.mpr (outer.betaNumber_lt_betaNumber hji i.isLt))
       (sub_self _)
   have hdet : detPoly outer outer r =
       ∏ i ∈ Finset.range r, ∏ m ∈ Finset.range (outer.betaNumber r i),
@@ -535,8 +543,8 @@ private lemma detPoly_self (outer : YoungDiagram) {r : ℕ} (hr : outer.colLen 0
     change M.det = _
     rw [Matrix.det_of_isUpperTriangular hut]
     have hdiag : ∏ i : Fin r, M i i =
-        ∏ i : Fin r, ∏ m ∈ Finset.range (outer.betaNumber r i.1),
-          (X (outer.betaNumber r i.1) - X m : MvPolynomial ℕ ℤ) :=
+        ∏ i : Fin r, ∏ m ∈ Finset.range (outer.betaNumber r i.val),
+          (X (outer.betaNumber r i.val) - X m : MvPolynomial ℕ ℤ) :=
       Finset.prod_congr rfl fun i _ ↦ rfl
     rw [hdiag, Fin.prod_univ_eq_prod_range
       (fun i ↦ ∏ m ∈ Finset.range (outer.betaNumber r i),
@@ -709,8 +717,8 @@ private lemma rename_detPoly_erase (μ : YoungDiagram) {outer : YoungDiagram} {c
     MvPolynomial.rename (Equiv.swap ((outer.erase c).betaNumber r c.1)
       ((outer.erase c).betaNumber r c.1 + 1)) (detPoly μ (outer.erase c) r) =
       Matrix.det (Matrix.of fun i j : Fin r ↦
-        ∏ m ∈ Finset.range (μ.betaNumber r j.1),
-          (X (outer.betaNumber r i.1) - X (Equiv.swap ((outer.erase c).betaNumber r c.1)
+        ∏ m ∈ Finset.range (μ.betaNumber r j.val),
+          (X (outer.betaNumber r i.val) - X (Equiv.swap ((outer.erase c).betaNumber r c.1)
             ((outer.erase c).betaNumber r c.1 + 1) m))) := by
   let s : MvPolynomial ℕ ℤ →ₐ[ℤ] MvPolynomial ℕ ℤ :=
     MvPolynomial.rename (Equiv.swap ((outer.erase c).betaNumber r c.1)
@@ -719,12 +727,12 @@ private lemma rename_detPoly_erase (μ : YoungDiagram) {outer : YoungDiagram} {c
   rw [detPoly, AlgHom.map_det]
   congr 1
   refine Matrix.ext fun i j ↦ ?_
-  change s (∏ m ∈ Finset.range (μ.betaNumber r j.1),
-    (X ((outer.erase c).betaNumber r i.1) - X m)) =
-      ∏ m ∈ Finset.range (μ.betaNumber r j.1),
-        (X (outer.betaNumber r i.1) - X (Equiv.swap ((outer.erase c).betaNumber r c.1)
+  change s (∏ m ∈ Finset.range (μ.betaNumber r j.val),
+    (X ((outer.erase c).betaNumber r i.val) - X m)) =
+      ∏ m ∈ Finset.range (μ.betaNumber r j.val),
+        (X (outer.betaNumber r i.val) - X (Equiv.swap ((outer.erase c).betaNumber r c.1)
           ((outer.erase c).betaNumber r c.1 + 1) m))
-  simp only [map_prod, map_sub, s, MvPolynomial.rename_X, swap_betaNumber_erase hc hr i.2]
+  simp only [map_prod, map_sub, s, MvPolynomial.rename_X, swap_betaNumber_erase hc hr i.isLt]
 
 /-- Characterization of when `inner` has a corner on the diagonal of `c` in terms of beta-numbers:
 for `k = (outer.erase c).betaNumber r c.1`, a row `j < r` has `inner.betaNumber r j = k + 1` and
@@ -732,9 +740,9 @@ for `k = (outer.erase c).betaNumber r c.1`, a row `j < r` has `inner.betaNumber 
 diagonal as `c`. -/
 private lemma inner_corner_on_diag_iff_betaNumber {inner outer : YoungDiagram} (hle : inner ≤ outer)
     {c : ℕ × ℕ} (hc : IsCorner outer c) {r : ℕ} (hr : outer.colLen 0 ≤ r) {j : Fin r}
-    (hj : inner.betaNumber r j.1 = (outer.erase c).betaNumber r c.1 + 1) :
-    (∀ i : Fin r, inner.betaNumber r i.1 ≠ (outer.erase c).betaNumber r c.1) ↔
-      ∃ c' : ℕ × ℕ, IsCorner inner c' ∧ c'.1 = j.1 ∧ c'.2 + c.1 = c.2 + c'.1 := by
+    (hj : inner.betaNumber r j.val = (outer.erase c).betaNumber r c.1 + 1) :
+    (∀ i : Fin r, inner.betaNumber r i.val ≠ (outer.erase c).betaNumber r c.1) ↔
+      ∃ c' : ℕ × ℕ, IsCorner inner c' ∧ c'.1 = j.val ∧ c'.2 + c.1 = c.2 + c'.1 := by
   set k := (outer.erase c).betaNumber r c.1
   have hr_in : inner.colLen 0 ≤ r := (colLen_le_of_le hle 0).trans hr
   have hk_add : k + 1 = outer.betaNumber r c.1 := betaNumber_erase_add_one hc r
@@ -742,35 +750,35 @@ private lemma inner_corner_on_diag_iff_betaNumber {inner outer : YoungDiagram} (
   have hcp : c.1 < r := hc.fst_lt_colLen_zero.trans_le hr
   constructor
   · intro hno_k
-    have hcor_j : ∃ c' ∈ inner.corners, c'.1 = j.1 := by
+    have hcor_j : ∃ c' ∈ inner.corners, c'.1 = j.val := by
       by_contra hno
       push Not at hno
-      have hβ_ne0 : inner.betaNumber r j.1 ≠ 0 := by omega
-      obtain ⟨hj1, hsucc⟩ := betaNumber_succ_add_one_of_no_corner hr_in j.2 hβ_ne0 hno
-      have hne := hno_k ⟨j.1 + 1, hj1⟩
-      change inner.betaNumber r (j.1 + 1) ≠ k at hne
+      have hβ_ne0 : inner.betaNumber r j.val ≠ 0 := by omega
+      obtain ⟨hj1, hsucc⟩ := betaNumber_succ_add_one_of_no_corner hr_in j.isLt hβ_ne0 hno
+      have hne := hno_k ⟨j.val + 1, hj1⟩
+      change inner.betaNumber r (j.val + 1) ≠ k at hne
       omega
     obtain ⟨c', hc', hcj⟩ := hcor_j
     have hc'_cor : IsCorner inner c' := mem_corners.mp hc'
     refine ⟨c', hc'_cor, hcj, ?_⟩
-    have hrow_j : inner.rowLen j.1 = c'.2 + 1 := hcj ▸ hc'_cor.rowLen_eq_snd_add_one
+    have hrow_j : inner.rowLen j.val = c'.2 + 1 := hcj ▸ hc'_cor.rowLen_eq_snd_add_one
     simp only [betaNumber_def] at hj hk_add
-    have hj_lt : j.1 < r := j.2
+    have hj_lt : j.val < r := j.isLt
     omega
   · rintro ⟨c', hc', hcj, hdiag⟩ i hi
-    have hrow_j : inner.rowLen j.1 = c'.2 + 1 := hcj ▸ hc'.rowLen_eq_snd_add_one
-    have hbelow : inner.rowLen (j.1 + 1) ≤ c'.2 := by
+    have hrow_j : inner.rowLen j.val = c'.2 + 1 := hcj ▸ hc'.rowLen_eq_snd_add_one
+    have hbelow : inner.rowLen (j.val + 1) ≤ c'.2 := by
       by_contra hlt'
       rw [← hcj] at hlt'
       exact hc'.below_notMem (mem_iff_lt_rowLen.mpr (by omega))
-    rcases lt_trichotomy i.1 j.1 with hlt | hEq | hgt
-    · have := inner.betaNumber_lt_betaNumber hlt j.2
+    rcases lt_trichotomy i.val j.val with hlt | hEq | hgt
+    · have := inner.betaNumber_lt_betaNumber hlt j.isLt
       omega
     · rw [hEq] at hi; omega
-    · have hanti : inner.rowLen i.1 ≤ inner.rowLen (j.1 + 1) := inner.rowLen_anti _ _ hgt
+    · have hanti : inner.rowLen i.val ≤ inner.rowLen (j.val + 1) := inner.rowLen_anti _ _ hgt
       simp only [betaNumber_def] at hi hj
-      have hi_lt : i.1 < r := i.2
-      have hj_lt : j.1 < r := j.2
+      have hi_lt : i.val < r := i.isLt
+      have hj_lt : j.val < r := j.isLt
       omega
 
 /-- A corner `c'` of `inner` on the diagonal of `c ∈ outer.corners` has
@@ -853,33 +861,33 @@ public theorem detPoly_eq_vandPoly_mul_excitedPoly
         rw [hih_inner, map_mul, hs_vand]
       have hs_det_mat : s (detPoly inner outer' r) =
           Matrix.det (Matrix.of fun i j : Fin r ↦
-            ∏ m ∈ Finset.range (inner.betaNumber r j.1),
-              (X (outer.betaNumber r i.1) - X (σ m))) :=
+            ∏ m ∈ Finset.range (inner.betaNumber r j.val),
+              (X (outer.betaNumber r i.val) - X (σ m))) :=
         rename_detPoly_erase inner hc hr
-      by_cases hex_j : ∃ j₀ : Fin r, inner.betaNumber r j₀.1 = k + 1
+      by_cases hex_j : ∃ j₀ : Fin r, inner.betaNumber r j₀.val = k + 1
       · obtain ⟨j₀, hj₀⟩ := hex_j
-        have huniq_j : ∀ j : Fin r, inner.betaNumber r j.1 = k + 1 ↔ j = j₀ := by
+        have huniq_j : ∀ j : Fin r, inner.betaNumber r j.val = k + 1 ↔ j = j₀ := by
           intro j
-          refine ⟨fun hj ↦ Fin.ext (inner.injOn_betaNumber r (Set.mem_Iio.mpr j.2)
-            (Set.mem_Iio.mpr j₀.2) (hj.trans hj₀.symm)), fun h ↦ h ▸ hj₀⟩
+          refine ⟨fun hj ↦ Fin.ext (inner.injOn_betaNumber r (Set.mem_Iio.mpr j.isLt)
+            (Set.mem_Iio.mpr j₀.isLt) (hj.trans hj₀.symm)), fun h ↦ h ▸ hj₀⟩
         let M : Matrix (Fin r) (Fin r) (MvPolynomial ℕ ℤ) :=
           Matrix.of fun i j : Fin r ↦
-            ∏ m ∈ Finset.range (inner.betaNumber r j.1), (X (outer.betaNumber r i.1) - X m)
+            ∏ m ∈ Finset.range (inner.betaNumber r j.val), (X (outer.betaNumber r i.val) - X m)
         let u : Fin r → MvPolynomial ℕ ℤ := fun i ↦
-          ∏ m ∈ Finset.range (k + 1), (X (outer.betaNumber r i.1) - X m)
+          ∏ m ∈ Finset.range (k + 1), (X (outer.betaNumber r i.val) - X m)
         let v : Fin r → MvPolynomial ℕ ℤ := fun i ↦
-          (X k - X (k + 1)) * ∏ m ∈ Finset.range k, (X (outer.betaNumber r i.1) - X m)
+          (X k - X (k + 1)) * ∏ m ∈ Finset.range k, (X (outer.betaNumber r i.val) - X m)
         have hmat_eq : (Matrix.of fun i j : Fin r ↦
-            ∏ m ∈ Finset.range (inner.betaNumber r j.1),
-              (X (outer.betaNumber r i.1) - X (σ m))) = M.updateCol j₀ (u + v) := by
+            ∏ m ∈ Finset.range (inner.betaNumber r j.val),
+              (X (outer.betaNumber r i.val) - X (σ m))) = M.updateCol j₀ (u + v) := by
           refine Matrix.ext fun i j ↦ ?_
-          change (∏ m ∈ Finset.range (inner.betaNumber r j.1),
-            (X (outer.betaNumber r i.1) - X (σ m))) = _
+          change (∏ m ∈ Finset.range (inner.betaNumber r j.val),
+            (X (outer.betaNumber r i.val) - X (σ m))) = _
           rw [prod_range_sub_X_swap]
           by_cases hj : j = j₀
           · subst hj
             rw [ite_eq_left hj₀, Matrix.updateCol_self, Pi.add_apply]
-          · have hne : inner.betaNumber r j.1 ≠ k + 1 := fun h ↦ hj ((huniq_j j).mp h)
+          · have hne : inner.betaNumber r j.val ≠ k + 1 := fun h ↦ hj ((huniq_j j).mp h)
             rw [ite_eq_right hne, Matrix.updateCol_ne hj]
             rfl
         have hMu : M.updateCol j₀ u = M := by
@@ -888,7 +896,7 @@ public theorem detPoly_eq_vandPoly_mul_excitedPoly
           · subst hj; simp [M, u, hj₀]
           · simp [Matrix.updateCol_ne hj]
         rw [hmat_eq, Matrix.det_updateCol_add, hMu] at hs_det_mat
-        by_cases hex_k : ∃ i₀ : Fin r, inner.betaNumber r i₀.1 = k
+        by_cases hex_k : ∃ i₀ : Fin r, inner.betaNumber r i₀.val = k
         · obtain ⟨i₀, hi₀⟩ := hex_k
           have hne_ij : i₀ ≠ j₀ := fun h ↦ by rw [h] at hi₀; omega
           have hMv_zero : (M.updateCol j₀ v).det = 0 := by
@@ -935,13 +943,13 @@ public theorem detPoly_eq_vandPoly_mul_excitedPoly
             rw [rename_detPoly_erase inner' hc hr, detPoly]
             congr 1
             refine Matrix.ext fun i j ↦ ?_
-            change (∏ m ∈ Finset.range (inner'.betaNumber r j.1),
-              (X (outer.betaNumber r i.1) - X (σ m))) =
-                ∏ m ∈ Finset.range (inner'.betaNumber r j.1),
-                  (X (outer.betaNumber r i.1) - X m)
+            change (∏ m ∈ Finset.range (inner'.betaNumber r j.val),
+              (X (outer.betaNumber r i.val) - X (σ m))) =
+                ∏ m ∈ Finset.range (inner'.betaNumber r j.val),
+                  (X (outer.betaNumber r i.val) - X m)
             rw [prod_range_sub_X_swap]
-            have hne_k1 : inner'.betaNumber r j.1 ≠ k + 1 := by
-              rw [hc'.betaNumber_erase r j.1, hcj]
+            have hne_k1 : inner'.betaNumber r j.val ≠ k + 1 := by
+              rw [hc'.betaNumber_erase r j.val, hcj]
               split_ifs with hji
               · have : j = j₀ := Fin.ext hji.symm
                 rw [this, hj₀]; omega
@@ -951,7 +959,7 @@ public theorem detPoly_eq_vandPoly_mul_excitedPoly
           have hMv_eq : (M.updateCol j₀ v).det =
               (X k - X (k + 1)) * detPoly inner' outer r := by
             have hv_smul : v = (X k - X (k + 1) : MvPolynomial ℕ ℤ) • fun (i : Fin r) ↦
-                ∏ m ∈ Finset.range k, (X (outer.betaNumber r i.1) - X m) := by
+                ∏ m ∈ Finset.range k, (X (outer.betaNumber r i.val) - X m) := by
               funext i
               rfl
             rw [hv_smul, Matrix.det_updateCol_smul, detPoly]
@@ -959,10 +967,10 @@ public theorem detPoly_eq_vandPoly_mul_excitedPoly
             refine Matrix.ext fun i j ↦ ?_
             by_cases hj : j = j₀
             · subst hj
-              have hβ' : inner'.betaNumber r j.1 = k := by
+              have hβ' : inner'.betaNumber r j.val = k := by
                 simp only [inner', hc'.betaNumber_erase, hcj, ↓reduceIte, hj₀, Nat.add_sub_cancel]
               simp only [Matrix.updateCol_self, Matrix.of_apply, hβ']
-            · have hne : c'.1 ≠ j.1 := by rw [hcj]; exact fun h ↦ hj (Fin.ext h.symm)
+            · have hne : c'.1 ≠ j.val := by rw [hcj]; exact fun h ↦ hj (Fin.ext h.symm)
               simp only [Matrix.updateCol_ne hj, M, Matrix.of_apply, inner', hc'.betaNumber_erase,
                 ite_eq_right hne]
           have hc_factor :
@@ -1011,10 +1019,10 @@ public theorem detPoly_eq_vandPoly_mul_excitedPoly
           rw [hs_det_mat, detPoly]
           congr 1
           refine Matrix.ext fun i j ↦ ?_
-          change (∏ m ∈ Finset.range (inner.betaNumber r j.1),
-            (X (outer.betaNumber r i.1) - X (σ m))) =
-              ∏ m ∈ Finset.range (inner.betaNumber r j.1),
-                (X (outer.betaNumber r i.1) - X m)
+          change (∏ m ∈ Finset.range (inner.betaNumber r j.val),
+            (X (outer.betaNumber r i.val) - X (σ m))) =
+              ∏ m ∈ Finset.range (inner.betaNumber r j.val),
+                (X (outer.betaNumber r i.val) - X m)
           rw [prod_range_sub_X_swap, ite_eq_right (hex_j j)]
         have hno_cor : ∀ c' ∈ inner.corners, c'.2 + c.1 ≠ c.2 + c'.1 := by
           intro c' hc' hdiag
@@ -1061,13 +1069,13 @@ theorem linearExtensionCount_skewCell_mul_prod_hookLength {inner outer : YoungDi
   let ev : MvPolynomial ℕ ℤ →+* ℤ := MvPolynomial.eval (fun m : ℕ ↦ (m : ℤ))
   have hev_det : ev (detPoly inner outer r) =
       Matrix.det (Matrix.of fun i j : Fin r ↦
-        ∏ m ∈ Finset.range (inner.betaNumber r j.1),
-          ((outer.betaNumber r i.1 : ℤ) - (m : ℤ))) := by
+        ∏ m ∈ Finset.range (inner.betaNumber r j.val),
+          ((outer.betaNumber r i.val : ℤ) - (m : ℤ))) := by
     rw [detPoly, RingHom.map_det]
     congr 1
     refine Matrix.ext fun i j ↦ ?_
-    change ev (∏ m ∈ Finset.range (inner.betaNumber r j.1),
-      (X (outer.betaNumber r i.1) - X m)) = _
+    change ev (∏ m ∈ Finset.range (inner.betaNumber r j.val),
+      (X (outer.betaNumber r i.val) - X m)) = _
     simp [ev]
   have hev_vand : ev (vandPoly outer r) =
       ((∏ i ∈ Finset.range r, ∏ j ∈ Finset.Ico (i + 1) r,

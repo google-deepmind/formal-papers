@@ -6,13 +6,18 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.NumberTheory.Padics.MoritaGamma
+public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.Henselian.Basic
-public import TauCeti.RingTheory.Henselian.Teichmuller
+public import TauCeti.RingTheory.Henselian.Teichmuller.Basic
+public import TauCeti.RingTheory.Henselian.Teichmuller.Character
 
+import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.ZMod.UnitsCyclic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.Padics.UnitsDecomposition.Basic
 
@@ -24,12 +29,16 @@ For any prime $p$, this module constructs the $p$-adic Teichmüller character
 totalized rational embedding `PadicInt.ofRat p : ℚ → ℤ_[p]`, establishes Morita's $p$-adic Gamma
 multiplication formula (`PadicInt.moritaGamma_mul_prod_div` and
 `PadicInt.moritaGamma_mul_prod_div_zpow`), and deduces McCarthy's positive and negative $p$-adic
-Gamma product identities (`PadicInt.mccarthy_gamma_prod` and `PadicInt.mccarthy_gamma_prod_neg`).
+Gamma product identities (`PadicInt.mccarthy_gamma_prod` and `PadicInt.mccarthy_gamma_prod_neg`)
+together with the sextic/cubic Gamma ratio `PadicInt.moritaGamma_sixth_mul_five_sixths_eq` for
+primes $p > 3$.
 
 ## Main declarations
 
 * `ZMod.teichmullerChar`: the Teichmüller multiplicative character `MulChar (ZMod p) ℤ_[p]`,
-  with `ZMod.orderOf_teichmullerChar` (`orderOf (ZMod.teichmullerChar p) = p - 1`) and
+  with `ZMod.orderOf_teichmullerChar` (`orderOf (ZMod.teichmullerChar p) = p - 1`),
+  `ZMod.teichmullerChar_pow_half` (quadratic-character bridge), cyclic character enumerations
+  `ZMod.bijective_teichmullerChar_pow` / `ZMod.bijective_teichmullerChar_inv_pow`, and
   `ZMod.tendsto_natCast_pow_prime_pow_eq_teichmullerChar` (`n ^ (p ^ N) → ω(n)`).
 * `PadicInt.ofRat`: the $p$-adic rational embedding
   `(q.num : ℤ_[p]) * Ring.inverse (q.den : ℤ_[p])`, with `PadicInt.algebraMap_ofRat`,
@@ -39,9 +48,14 @@ Gamma product identities (`PadicInt.mccarthy_gamma_prod` and `PadicInt.mccarthy_
   multiplication formula for $\Gamma_p$ at rational arguments $r / (p - 1)$ ($0 \le r \le p - 1$).
 * `PadicInt.mccarthy_gamma_prod`, `PadicInt.mccarthy_gamma_prod_neg`: McCarthy's positive and
   negative fractional-part Gamma product lemmas.
-* `PadicInt.moritaGamma_mul_prod_div_five_witness`,
-  `PadicInt.mccarthy_gamma_prod_five_witness`: concrete `p = 5` non-vacuity and nontriviality
-  witnesses.
+* `PadicInt.moritaGamma_sixth_mul_five_sixths_eq`: sextic/cubic identity
+  $\Gamma_p(1/6)\,\Gamma_p(5/6) = \bigl(\frac{3}{p}\bigr)\,\Gamma_p(1/3)\,\Gamma_p(2/3)$ for
+  primes $p > 3$.
+
+## References
+
+* Sudhir Pujahari, Neelam Saikia, *Sato-Tate Distribution of $p$-adic hypergeometric functions*,
+  arXiv:2207.10375 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -142,6 +156,132 @@ theorem orderOf_teichmullerChar (p : ℕ) [Fact p.Prime] :
   have hdvd : p - 1 ∣ m := hord_g ▸ orderOf_dvd_of_pow_eq_one hunit
   exact absurd (Nat.le_of_dvd hm0 hdvd) (not_le.mpr hm)
 
+/-- Every value of `ZMod.teichmullerChar p` equals its own `p`-th power in `ℤ_[p]`. -/
+theorem teichmullerChar_pow_prime {p : ℕ} [Fact p.Prime] (a : ZMod p) :
+    teichmullerChar p a ^ p = teichmullerChar p a := by
+  have hp : p.Prime := Fact.out
+  by_cases ha : a = 0
+  · subst ha
+    rw [teichmullerChar_zero, zero_pow hp.ne_zero]
+  · calc teichmullerChar p a ^ p
+        = teichmullerChar p a ^ (p - 1 + 1) := by rw [Nat.sub_add_cancel hp.one_lt.le]
+      _ = teichmullerChar p a := by rw [pow_succ, teichmullerChar_pow_sub_one ha, one_mul]
+
+/-- For an odd prime `p ≠ 2`, `ZMod.teichmullerChar p (-1) = -1`. -/
+theorem teichmullerChar_neg_one {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) :
+    teichmullerChar p (-1) = -1 := by
+  have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
+  have hsq : teichmullerChar p (-1) ^ 2 = 1 := by
+    rw [← map_pow, neg_one_sq, MulChar.map_one]
+  rcases sq_eq_one_iff.mp hsq with h1 | h1
+  · exfalso
+    have hmod := congrArg PadicInt.toZMod h1
+    rw [toZMod_teichmullerChar, map_one] at hmod
+    exact (Ring.neg_one_ne_one_of_char_ne_two hchar) hmod
+  · exact h1
+
+/-- **Quadratic character bridge**: for an odd prime `p ≠ 2` and every `a : ZMod p`,
+`(teichmullerChar p ^ ((p - 1) / 2)) a = (quadraticChar (ZMod p) a : ℤ_[p])`. -/
+theorem teichmullerChar_pow_half {p : ℕ} [Fact p.Prime] (hp2 : p ≠ 2) (a : ZMod p) :
+    (teichmullerChar p ^ ((p - 1) / 2)) a = (quadraticChar (ZMod p) a : ℤ_[p]) := by
+  have hp : p.Prime := Fact.out
+  have hgt2 : 2 < p := lt_of_le_of_ne hp.two_le (Ne.symm hp2)
+  have hhalf_pos : 0 < (p - 1) / 2 := by omega
+  by_cases ha : a = 0
+  · subst ha
+    rw [MulChar.pow_apply' _ hhalf_pos.ne', teichmullerChar_zero,
+      zero_pow hhalf_pos.ne', quadraticChar_zero, Int.cast_zero]
+  · rw [MulChar.pow_apply' _ hhalf_pos.ne']
+    set z : ℤ_[p] := teichmullerChar p a ^ ((p - 1) / 2)
+    have hmul2 : (p - 1) / 2 * 2 = p - 1 :=
+      Nat.div_mul_cancel (even_iff_two_dvd.mp (Nat.Odd.sub_odd (hp.odd_of_ne_two hp2) odd_one))
+    have hz_sq : z ^ 2 = 1 := by
+      rw [← pow_mul, hmul2, teichmullerChar_pow_sub_one ha]
+    have hchar : ringChar (ZMod p) ≠ 2 := by rwa [ZMod.ringChar_zmod_n]
+    have hz_mod : PadicInt.toZMod z = PadicInt.toZMod (quadraticChar (ZMod p) a : ℤ_[p]) := by
+      rw [map_pow, toZMod_teichmullerChar, map_intCast,
+        quadraticChar_eq_pow_of_char_ne_two' hchar a, ZMod.card p,
+        show p / 2 = (p - 1) / 2 by omega]
+    have hne : (1 : ZMod p) ≠ (-1 : ZMod p) := (Ring.neg_one_ne_one_of_char_ne_two hchar).symm
+    rcases sq_eq_one_iff.mp hz_sq with hz1 | hz1 <;>
+      rcases quadraticChar_dichotomy ha with hq1 | hq1
+    · rw [hz1, hq1, Int.cast_one]
+    · rw [hz1, hq1, Int.cast_neg, Int.cast_one, map_one, map_neg, map_one] at hz_mod
+      exact (hne hz_mod).elim
+    · rw [hz1, hq1, Int.cast_one, map_neg, map_one] at hz_mod
+      exact (hne hz_mod.symm).elim
+    · rw [hz1, hq1, Int.cast_neg, Int.cast_one]
+
+/-- Over any integral domain `R` admitting an injective ring homomorphism `ι : ℤ_[p] →+* R`,
+the powers `j ↦ ((teichmullerChar p).ringHomComp ι) ^ (j : ℕ)` (`j : Fin (p - 1)`) biject
+onto `MulChar (ZMod p) R`. -/
+theorem bijective_teichmullerChar_pow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [IsDomain R]
+    {ι : ℤ_[p] →+* R} (hι : Function.Injective ι) :
+    Function.Bijective
+      (fun j : Fin (p - 1) ↦ ((teichmullerChar p).ringHomComp ι) ^ (j : ℕ)) := by
+  have hp : p.Prime := Fact.out
+  have : NeZero (Fintype.card (ZMod p)ˣ) := ⟨by
+    rw [ZMod.card_units_eq_totient, Nat.totient_prime hp]
+    exact Nat.sub_ne_zero_of_lt hp.one_lt⟩
+  let e := MulChar.equiv_rootsOfUnity (ZMod p) R
+  let _ : Finite (MulChar (ZMod p) R) := Finite.of_equiv _ e.symm.toEquiv
+  let _ : Fintype (MulChar (ZMod p) R) := Fintype.ofFinite _
+  set ω : MulChar (ZMod p) R := (teichmullerChar p).ringHomComp ι
+  have hord : orderOf ω = p - 1 := by
+    rw [MulChar.orderOf_ringHomComp hι, orderOf_teichmullerChar]
+  have hinj : Function.Injective (fun j : Fin (p - 1) ↦ ω ^ (j : ℕ)) := fun i j hij ↦ by
+    ext
+    have key : ∀ {a b : ℕ}, a ≤ b → b < p - 1 → ω ^ a = ω ^ b → a = b :=
+      fun {a b} hab hblt heq ↦ by
+        have h1 : ω ^ (b - a) = 1 := mul_right_cancel (b := ω ^ a)
+          (by rw [← pow_add, Nat.sub_add_cancel hab, one_mul, heq])
+        have h0 := Nat.eq_zero_of_dvd_of_lt (hord ▸ orderOf_dvd_of_pow_eq_one h1) (by omega)
+        omega
+    rcases le_total i.val j.val with hle | hle
+    · exact key hle j.isLt hij
+    · exact (key hle i.isLt hij.symm).symm
+  have hle1 : p - 1 ≤ Fintype.card (MulChar (ZMod p) R) := by
+    simpa [Fintype.card_fin] using Fintype.card_le_of_injective _ hinj
+  have hle2 : Fintype.card (MulChar (ZMod p) R) ≤ p - 1 := by
+    rw [← Nat.card_eq_fintype_card, Nat.card_congr e.toEquiv]
+    exact (card_rootsOfUnity R (Fintype.card (ZMod p)ˣ)).trans_eq
+      (by rw [ZMod.card_units_eq_totient, Nat.totient_prime hp])
+  exact (Fintype.bijective_iff_injective_and_card _).mpr ⟨hinj, by rw [Fintype.card_fin]; omega⟩
+
+/-- Over any integral domain `R` admitting an injective ring homomorphism `ι : ℤ_[p] →+* R`,
+the inverse powers `j ↦ ((teichmullerChar p).ringHomComp ι)⁻¹ ^ (j : ℕ)` (`j : Fin (p - 1)`)
+biject onto `MulChar (ZMod p) R`. -/
+theorem bijective_teichmullerChar_inv_pow {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
+    [IsDomain R] {ι : ℤ_[p] →+* R} (hι : Function.Injective ι) :
+    Function.Bijective
+      (fun j : Fin (p - 1) ↦ ((teichmullerChar p).ringHomComp ι)⁻¹ ^ (j : ℕ)) := by
+  have hcomp : (fun j : Fin (p - 1) ↦ ((teichmullerChar p).ringHomComp ι)⁻¹ ^ (j : ℕ)) =
+      (Equiv.inv (MulChar (ZMod p) R)) ∘
+        (fun j : Fin (p - 1) ↦ ((teichmullerChar p).ringHomComp ι) ^ (j : ℕ)) := by
+    ext j : 1
+    simp [inv_pow]
+  exact hcomp ▸ (Equiv.inv _).bijective.comp (bijective_teichmullerChar_pow hι)
+
+/-- Reindexing a sum over `MulChar (ZMod p) R` as a sum over `Finset.range (p - 1)` along powers
+of `(teichmullerChar p).ringHomComp ι`. -/
+theorem sum_univ_mulChar_eq_sum_range_teichmuller_pow {p : ℕ} [Fact p.Prime] {R M : Type*}
+    [CommRing R] [IsDomain R] [Fintype (MulChar (ZMod p) R)] [AddCommMonoid M]
+    {ι : ℤ_[p] →+* R} (hι : Function.Injective ι) (F : MulChar (ZMod p) R → M) :
+    ∑ χ : MulChar (ZMod p) R, F χ =
+      ∑ j ∈ Finset.range (p - 1), F (((teichmullerChar p).ringHomComp ι) ^ j) := by
+  rw [← Fin.sum_univ_eq_sum_range]
+  exact (Fintype.sum_bijective _ (bijective_teichmullerChar_pow hι) _ _ fun _ ↦ rfl).symm
+
+/-- Reindexing a sum over `MulChar (ZMod p) R` as a sum over `Finset.range (p - 1)` along
+inverse powers `((teichmullerChar p).ringHomComp ι)⁻¹ ^ j`. -/
+theorem sum_univ_mulChar_eq_sum_range_teichmuller_inv_pow {p : ℕ} [Fact p.Prime] {R M : Type*}
+    [CommRing R] [IsDomain R] [Fintype (MulChar (ZMod p) R)] [AddCommMonoid M]
+    {ι : ℤ_[p] →+* R} (hι : Function.Injective ι) (F : MulChar (ZMod p) R → M) :
+    ∑ χ : MulChar (ZMod p) R, F χ =
+      ∑ j ∈ Finset.range (p - 1), F (((teichmullerChar p).ringHomComp ι)⁻¹ ^ j) := by
+  rw [← Fin.sum_univ_eq_sum_range]
+  exact (Fintype.sum_bijective _ (bijective_teichmullerChar_inv_pow hι) _ _ fun _ ↦ rfl).symm
+
 /-- For any natural number `n` not divisible by `p`, the prime-power sequence
 `(n : ℤ_[p]) ^ (p ^ N)` converges $p$-adically to `ZMod.teichmullerChar p (n : ZMod p)` as
 `N → ∞`. -/
@@ -174,7 +314,7 @@ theorem tendsto_natCast_pow_prime_pow_eq_teichmullerChar {p : ℕ} [Fact p.Prime
   have hζ_pow (N : ℕ) : ((ζ : ℤ_[p]ˣ) : ℤ_[p]) ^ (p ^ N) = ((ζ : ℤ_[p]ˣ) : ℤ_[p]) := by
     have hpow1 : ((ζ : ℤ_[p]ˣ) : ℤ_[p]) ^ (p - 1) = 1 := by
       simpa [← Units.val_pow_eq_pow_val] using
-        congrArg Units.val ((mem_rootsOfUnity (p - 1) (ζ : ℤ_[p]ˣ)).mp ζ.2)
+        congrArg Units.val ((mem_rootsOfUnity (p - 1) (ζ : ℤ_[p]ˣ)).mp ζ.property)
     have hpos : 1 ≤ p ^ N := Nat.one_le_pow N p hp.pos
     obtain ⟨k, hk⟩ := Nat.sub_one_dvd_pow_sub_one p N
     have hexp : p ^ N = 1 + (p - 1) * k := by omega
@@ -185,7 +325,7 @@ theorem tendsto_natCast_pow_prime_pow_eq_teichmullerChar {p : ℕ} [Fact p.Prime
     refine squeeze_zero (g := fun N : ℕ ↦ (p : ℝ) ^ (-((1 + N : ℕ) : ℤ)))
       (fun N ↦ norm_nonneg _) (fun N ↦ ?_) ?_
     · have hmem : (v : ℤ_[p]ˣ) ^ (p ^ N) ∈ TauCeti.unitsPrincipal p (1 + N) :=
-        TauCeti.pow_pow_mem_unitsPrincipal one_pos v.2 N
+        TauCeti.pow_pow_mem_unitsPrincipal one_pos v.property N
       have hnorm := TauCeti.mem_unitsPrincipal_iff_norm.mp hmem
       simpa only [Units.val_pow_eq_pow_val] using hnorm
     · have hp_inv_lt : (p : ℝ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (mod_cast hp.one_lt)
@@ -1004,19 +1144,71 @@ theorem mccarthy_gamma_prod_neg {p : ℕ} [Fact p.Prime] {j t : ℕ}
       linarith
     rw [heq, Int.fract_eq_self.mpr (div_sub_one_add_natCast_div_mem_Ico hp ht1 hr hlt_t)]
 
+/-- **Sextic/cubic identity for Morita's `p`-adic Gamma function**: for every prime `p > 3`,
+`Γ_p(1 / 6) * Γ_p(5 / 6) = (3 / p) * (Γ_p(1 / 3) * Γ_p(2 / 3))` in `ℤ_[p]`. -/
+theorem moritaGamma_sixth_mul_five_sixths_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
+    moritaGamma (ofRat p (1 / 6)) * moritaGamma (ofRat p (5 / 6)) =
+      (quadraticChar (ZMod p) 3 : ℤ_[p]) *
+        (moritaGamma (ofRat p (1 / 3)) * moritaGamma (ofRat p (2 / 3))) := by
+  have hp : p.Prime := Fact.out
+  have hp2 : p ≠ 2 := by omega
+  have ht3 : ¬ p ∣ 3 := fun hd ↦ by
+    have := Nat.le_of_dvd (by omega) hd
+    omega
+  set j : ℕ := (p - 1) / 2
+  have hj_pos : 0 < j := by omega
+  have hj_mul : 2 * j = p - 1 := (mul_comm 2 j).trans
+    (Nat.div_mul_cancel (even_iff_two_dvd.mp (Nat.Odd.sub_odd (hp.odd_of_ne_two hp2) odd_one)))
+  have hj_div : (j : ℚ) / ((p : ℚ) - 1) = 1 / 2 := by
+    have hj_ne_q : (j : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hj_pos.ne'
+    have h2j : (2 : ℚ) * (j : ℚ) = (p : ℚ) - 1 := by
+      have hq : ((2 * j : ℕ) : ℚ) = ((p - 1 : ℕ) : ℚ) := by exact_mod_cast hj_mul
+      rwa [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sub hp.one_lt.le, Nat.cast_one] at hq
+    rw [← h2j]
+    field_simp
+  have hspec := mccarthy_gamma_prod (p := p) (j := j) (t := 3) (by omega) (by omega) ht3
+  rw [show Finset.Ico (1 : ℕ) 3 = {1, 2} by decide, show Finset.range 3 = {0, 1, 2} by decide,
+    Finset.prod_pair (by decide), Finset.prod_insert (by decide),
+    Finset.prod_pair (by decide)] at hspec
+  have h3_ne0 : (3 : ZMod p) ≠ 0 := fun h0 ↦ ht3 ((ZMod.natCast_eq_zero_iff 3 p).mp h0)
+  have hω3 : ZMod.teichmullerChar p ((3 : ZMod p) ^ (3 * j)) =
+      (quadraticChar (ZMod p) 3 : ℤ_[p]) := by
+    have hpow : ZMod.teichmullerChar p ((3 : ZMod p) ^ (3 * j)) =
+        ((ZMod.teichmullerChar p ^ j) 3) ^ 3 := by
+      rw [map_pow, MulChar.pow_apply' _ hj_pos.ne', ← pow_mul, mul_comm]
+    rw [hpow, ZMod.teichmullerChar_pow_half hp2 3, ← Int.cast_pow,
+      show 3 = 2 + 1 by rfl, pow_add, pow_one, quadraticChar_sq_one h3_ne0, one_mul]
+  have hfr3j : Int.fract (((3 : ℕ) * (j : ℚ)) / (p - 1)) = 1 / 2 := by
+    rw [show ((3 : ℕ) * (j : ℚ)) / (p - 1) = 3 * ((j : ℚ) / (p - 1)) by push_cast; ring, hj_div,
+      show (3 : ℚ) * (1 / 2) = 1 / 2 + (1 : ℤ) by norm_num, Int.fract_add_intCast]
+    exact Int.fract_eq_self.mpr ⟨by norm_num, by norm_num⟩
+  have hfr0 : Int.fract (((0 : ℕ) : ℚ) / (3 : ℕ) + (j : ℚ) / (p - 1)) = 1 / 2 := by
+    rw [hj_div]
+    norm_num
+  have hfr1 : Int.fract (((1 : ℕ) : ℚ) / (3 : ℕ) + (j : ℚ) / (p - 1)) = 5 / 6 := by
+    rw [hj_div, show ((1 : ℕ) : ℚ) / (3 : ℕ) + 1 / 2 = 5 / 6 by norm_num]
+    exact Int.fract_eq_self.mpr ⟨by norm_num, by norm_num⟩
+  have hfr2 : Int.fract (((2 : ℕ) : ℚ) / (3 : ℕ) + (j : ℚ) / (p - 1)) = 1 / 6 := by
+    rw [hj_div, show ((2 : ℕ) : ℚ) / (3 : ℕ) + 1 / 2 = 1 / 6 + (1 : ℤ) by norm_num,
+      Int.fract_add_intCast]
+    exact Int.fract_eq_self.mpr ⟨by norm_num, by norm_num⟩
+  have hfr13 : Int.fract (((1 : ℕ) : ℚ) / (3 : ℕ)) = 1 / 3 := by norm_num
+  have hfr23 : Int.fract (((2 : ℕ) : ℚ) / (3 : ℕ)) = 2 / 3 := by norm_num
+  simp only [Nat.cast_ofNat] at hspec hfr3j hfr0 hfr1 hfr2 hfr13 hfr23
+  rw [hω3, hfr3j, hfr0, hfr1, hfr2, hfr13, hfr23] at hspec
+  apply (isUnit_moritaGamma (ofRat p (1 / 2))).mul_left_cancel
+  linear_combination -hspec
+
 end McCarthyLemma
 
 section Witnesses
 
-/-- Local primality witness `Fact (Nat.Prime 5)` for $5$-adic witnesses. -/
+-- Local primality witness `Fact (Nat.Prime 5)` for $5$-adic witnesses.
 local instance instFactPrimeFive : Fact (Nat.Prime 5) := ⟨by decide⟩
 
-/-- Concrete witness (under standard Lean axioms) for Morita's multiplication formula at `p = 5`, `n
-  = 2`, `r = 1`,
-exhibiting nontrivial character order `orderOf (ZMod.teichmullerChar 5) = 4`,
-`ZMod.teichmullerChar 5 (2 : ZMod 5) ≠ 1`, and
-`Γ_5(1/8) * Γ_5(5/8) = ω_5(2) * Γ_5(1/4) * Γ_5(1/2)`. -/
-theorem moritaGamma_mul_prod_div_five_witness :
+-- Concrete witness (under standard Lean axioms) for Morita's multiplication formula at
+-- `p = 5`, `n = 2`, `r = 1`.
+private theorem moritaGamma_mul_prod_div_five_witness :
     orderOf (ZMod.teichmullerChar 5) = 4 ∧
     ZMod.teichmullerChar 5 (2 : ZMod 5) ≠ 1 ∧
     moritaGamma (ofRat 5 (1 / 8)) * moritaGamma (ofRat 5 (5 / 8)) =
@@ -1035,11 +1227,9 @@ theorem moritaGamma_mul_prod_div_five_witness :
   norm_num at hprod
   exact ⟨hord, hne, hprod⟩
 
-/-- Concrete witness (under standard Lean axioms) for McCarthy's Gamma product lemmas at `p = 5`, `t
-  = 2`, `j = 1`,
-verifying both positive and negative fractional-part product identities alongside the nontrivial
-evaluation `PadicInt.toZMod (moritaGamma (ofRat 5 (1 / 2))) = 3`. -/
-theorem mccarthy_gamma_prod_five_witness :
+-- Concrete witness (under standard Lean axioms) for McCarthy's Gamma product lemmas at
+-- `p = 5`, `t = 2`, `j = 1`.
+private theorem mccarthy_gamma_prod_five_witness :
     PadicInt.toZMod (moritaGamma (ofRat 5 (1 / 2))) = 3 ∧
     ZMod.teichmullerChar 5 ((2 : ZMod 5) ^ (2 : ℕ)) *
         moritaGamma (ofRat 5 (1 / 2)) * moritaGamma (ofRat 5 (1 / 2)) =

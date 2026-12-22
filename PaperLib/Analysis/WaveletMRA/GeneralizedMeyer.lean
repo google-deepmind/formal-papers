@@ -50,6 +50,11 @@ together with its normalized angular-frequency Fourier formulas.
   `MeasureTheory.generalizedMeyerMotherFun_im_eq_zero`,
   `MeasureTheory.angularFourierScaled_generalizedMeyerMotherFun`,
   `MeasureTheory.angularInvFourier_generalizedMeyerMotherFun`
+
+## References
+
+* Nenad Teofanov, Filip Tomić, Stefan Tutić, *Band-limited wavelets beyond Gevrey regularity*,
+  arXiv:2402.16426 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -768,7 +773,7 @@ theorem generalizedMeyerMRA {a : ℝ} {θ : ℝ → ℝ} (hθ : IsGeneralizedMey
           (fun c _ _ h1 ↦ by rw [inner_smul_left, h1, mul_zero]) hw
         rintro _ ⟨n, rfl⟩; dsimp only; rw [dyadicAtomLp_zero]
         exact (Submodule.mem_orthogonal _ f).mp hf (v n) (Submodule.subset_span ⟨n, rfl⟩)
-      ext1; exact inner_self_eq_zero.mp ((Submodule.mem_orthogonal _ _).mp horth_V0 _ f.2)
+      ext1; exact inner_self_eq_zero.mp ((Submodule.mem_orthogonal _ _).mp horth_V0 _ f.property)
     exact ⟨HilbertBasis.mkOfOrthogonalEqBot hv hbot, fun n ↦ by
       simp only [HilbertBasis.coe_mkOfOrthogonalEqBot, v]⟩
 

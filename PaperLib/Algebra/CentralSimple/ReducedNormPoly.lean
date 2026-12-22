@@ -36,6 +36,11 @@ base change to `MvPolynomial ι F` equals the determinant of the generic matrix
 * `Algebra.reducedNormPoly_self`, `Algebra.reducedNormPoly_matrix_fin_two_rat`,
   `Algebra.reducedNormPoly_quaternion_real`: concrete witnesses on `K`,
   `Matrix (Fin 2) (Fin 2) ℚ`, and Hamilton's real quaternions `ℍ[ℝ]`.
+
+## References
+
+* Zhengheng Bao, Zinovy Reichstein, *A non-commutative Nullstellensatz*, arXiv:2108.03306 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,8 +135,8 @@ private theorem exists_reducedNormPoly_of_isGalois {K E A ι : Type*} [Field K] 
       let σM := σ.toRingEquiv.mapMatrix (m := Fin n)
       let σT := Algebra.TensorProduct.congr σ.symm (AlgEquiv.refl (R := K) (A₁ := A))
       let ψ : Matrix (Fin n) (Fin n) E ≃ₐ[E] Matrix (Fin n) (Fin n) E :=
-        AlgEquiv.ofRingEquiv
-          (f := Φ.symm.toRingEquiv.trans (σT.toRingEquiv.trans (Φ.toRingEquiv.trans σM)))
+        AlgEquiv.ofCommutes
+          (e := Φ.symm.toRingEquiv.trans (σT.toRingEquiv.trans (Φ.toRingEquiv.trans σM)))
           fun e ↦ by
             have h1 : Φ.symm (algebraMap E (Matrix (Fin n) (Fin n) E) e) = e ⊗ₜ[K] 1 := by
               rw [Φ.symm.commutes, Algebra.TensorProduct.algebraMap_apply,
@@ -429,8 +434,7 @@ theorem reducedNormPoly_self (K : Type*) [Field K] :
       right_inv := fun M ↦ by ext i j; fin_cases i; fin_cases j; rfl
       map_mul' := fun _ _ ↦ by ext i j; simp [Matrix.mul_apply]
       map_add' := fun _ _ ↦ rfl
-      commutes' := fun k ↦ by
-        ext i j; fin_cases i; fin_cases j; simp [Matrix.algebraMap_matrix_apply] }
+      map_smul' := fun _ _ ↦ rfl }
   let Ψ : K ⊗[K] K ≃ₐ[K] Matrix (Fin 1) (Fin 1) K :=
     (Algebra.TensorProduct.lid K K).trans e1
   refine reducedNormPoly_eq_of_map_eq_det K Ψ (Module.Basis.singleton Unit K) ?_

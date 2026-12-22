@@ -55,6 +55,11 @@ positive and negative witnesses on $S^1$.
   `MvPolynomial.norm_toLp_sphereEval_one`,
   `MvPolynomial.sphereSobolevNorm_toLp_sphereEval_one_of_pos`,
   `MvPolynomial.exists_not_hasSphereSobolev_fin_two`.
+
+## References
+
+* Tong Mao, Jinchao Xu, *Configuration-Dependent Lower Bounds for Approximation by Shallow
+  ReLU$^k$ Networks on the Sphere*, arXiv:2510.04060 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -155,7 +160,7 @@ private lemma eq_zero_of_isEmpty_sphere (hσ : IsEmpty σ)
     (f : Lp ℝ 2 (uniformSphereMeasure (EuclideanSpace ℝ σ))) : f = 0 := by
   have : Subsingleton (EuclideanSpace ℝ σ) := inferInstance
   have hempty : IsEmpty (sphere (0 : EuclideanSpace ℝ σ) 1) := ⟨fun u ↦ by
-    simpa [Subsingleton.elim u.1 0] using norm_eq_of_mem_sphere u⟩
+    simpa [Subsingleton.elim u.val 0] using norm_eq_of_mem_sphere u⟩
   exact Lp.ext (ae_of_all _ fun u ↦ hempty.elim u)
 
 private lemma norm_sum_smul_sq_of_orthonormal {E ι : Type*} [NormedAddCommGroup E]
@@ -824,7 +829,7 @@ theorem coe_sphericalHarmonicEquivLp_mem_sphereSobolevLpSubmodule (r : ℝ) {m :
     (Y : sphericalHarmonicSubmodule σ m) :
     (sphericalHarmonicEquivLp m Y :
       Lp ℝ 2 (uniformSphereMeasure (EuclideanSpace ℝ σ))) ∈ sphereSobolevLpSubmodule σ r :=
-  mem_sphereSobolevLpSubmodule_of_mem_harmonic (sphericalHarmonicEquivLp m Y).2
+  mem_sphereSobolevLpSubmodule_of_mem_harmonic (sphericalHarmonicEquivLp m Y).property
 
 /-- Every finite-degree spherical polynomial subspace lies inside `sphereSobolevLpSubmodule σ r`. -/
 theorem biSup_sphericalHarmonicLpSubmodule_le_sphereSobolevLpSubmodule (r : ℝ) (M : ℕ) :

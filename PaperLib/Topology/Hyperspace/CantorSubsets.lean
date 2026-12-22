@@ -86,6 +86,11 @@ independent and rationally-difference-independent Cantor subsets of $\mathbb{R}$
   `TopologicalSpace.CantorSubsets.not_completeSpace_cantorSubsets_real`:
   bundled Cantor hyperspace $\mathcal{C}(X)$, Polish/Baire structure, comeagre restriction, and
   Hausdorff non-completeness over $\mathbb{R}$.
+
+## References
+
+* Olga Frolkina, *Most Cantor sets in $\mathbb R^N$ are in general position with respect to all
+  projections*, arXiv:2104.10495 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -277,14 +282,15 @@ theorem isGδ_setOf_preperfect {X : Type*} [TopologicalSpace X] [MetrizableSpace
         ∃ y ∈ (K : Set X), 0 < dist x y ∧ dist x y < ((n : ℝ) + 1)⁻¹ := hK
     choose y hyK hxy_pos hxy_lt using hpt
     let δ : ↥(K : Set X) → ℝ := fun x ↦
-      min (dist x.1 (y x.1 x.2)) (((n : ℝ) + 1)⁻¹ - dist x.1 (y x.1 x.2)) / 4
+      min (dist x.val (y x.val x.property)) (((n : ℝ) + 1)⁻¹ - dist x.val (y x.val x.property)) / 4
     have hδ_pos : ∀ x : ↥(K : Set X), 0 < δ x := by
       intro x
-      have h1 : 0 < dist x.1 (y x.1 x.2) := hxy_pos x.1 x.2
-      have h2 : 0 < ((n : ℝ) + 1)⁻¹ - dist x.1 (y x.1 x.2) := sub_pos.mpr (hxy_lt x.1 x.2)
+      have h1 : 0 < dist x.val (y x.val x.property) := hxy_pos x.val x.property
+      have h2 : 0 < ((n : ℝ) + 1)⁻¹ - dist x.val (y x.val x.property) :=
+          sub_pos.mpr (hxy_lt x.val x.property)
       exact div_pos (lt_min h1 h2) (by norm_num)
     obtain ⟨t, hcov⟩ := K.isCompact.elim_finite_subcover
-      (fun x : ↥(K : Set X) ↦ Metric.ball x.1 (δ x)) (fun _ ↦ Metric.isOpen_ball)
+      (fun x : ↥(K : Set X) ↦ Metric.ball x.val (δ x)) (fun _ ↦ Metric.isOpen_ball)
       fun z hz ↦ Set.mem_iUnion.mpr ⟨⟨z, hz⟩, Metric.mem_ball_self (hδ_pos ⟨z, hz⟩)⟩
     have ht_ne : t.Nonempty := by
       obtain ⟨x₀, hx₀⟩ := K.nonempty
@@ -301,26 +307,30 @@ theorem isGδ_setOf_preperfect {X : Type*} [TopologicalSpace X] [MetrizableSpace
     obtain ⟨x, hxt, hwx⟩ := Set.mem_iUnion₂.mp (hcov hwK)
     have hε_le : ε ≤ δ x := Finset.inf'_le δ hxt
     obtain ⟨y', hy'L, hyy'⟩ :=
-      Metric.exists_dist_lt_of_hausdorffDist_lt (hyK x.1 x.2) hKL (edist_ne_top K L)
-    have hδ_le1 : 4 * δ x ≤ dist x.1 (y x.1 x.2) := by
+      Metric.exists_dist_lt_of_hausdorffDist_lt (hyK x.val x.property) hKL (edist_ne_top K L)
+    have hδ_le1 : 4 * δ x ≤ dist x.val (y x.val x.property) := by
       dsimp [δ]
-      linarith [min_le_left (dist x.1 (y x.1 x.2)) (((n : ℝ) + 1)⁻¹ - dist x.1 (y x.1 x.2))]
-    have hδ_le2 : 4 * δ x ≤ ((n : ℝ) + 1)⁻¹ - dist x.1 (y x.1 x.2) := by
+      linarith [min_le_left (dist x.val (y x.val x.property)) (((n : ℝ) +
+          1)⁻¹ - dist x.val (y x.val x.property))]
+    have hδ_le2 : 4 * δ x ≤ ((n : ℝ) + 1)⁻¹ - dist x.val (y x.val x.property) := by
       dsimp [δ]
-      linarith [min_le_right (dist x.1 (y x.1 x.2)) (((n : ℝ) + 1)⁻¹ - dist x.1 (y x.1 x.2))]
+      linarith [min_le_right (dist x.val (y x.val x.property)) (((n : ℝ) +
+          1)⁻¹ - dist x.val (y x.val x.property))]
     have hzw' : dist z w < δ x := hzw.trans_le hε_le
-    have hwx' : dist w x.1 < δ x := Metric.mem_ball.mp hwx
-    have hyy'' : dist (y x.1 x.2) y' < δ x := hyy'.trans_le hε_le
+    have hwx' : dist w x.val < δ x := Metric.mem_ball.mp hwx
+    have hyy'' : dist (y x.val x.property) y' < δ x := hyy'.trans_le hε_le
     refine ⟨y', hy'L, ?_, ?_⟩
-    · have htri : dist x.1 (y x.1 x.2) ≤
-          dist x.1 w + dist w z + dist z y' + dist y' (y x.1 x.2) := by
-        linarith [dist_triangle x.1 w z, dist_triangle x.1 z y', dist_triangle x.1 y' (y x.1 x.2)]
-      rw [dist_comm x.1 w, dist_comm w z, dist_comm y' (y x.1 x.2)] at htri
+    · have htri : dist x.val (y x.val x.property) ≤
+          dist x.val w + dist w z + dist z y' + dist y' (y x.val x.property) := by
+        linarith [dist_triangle x.val w z, dist_triangle x.val z y', dist_triangle x.val y'
+            (y x.val x.property)]
+      rw [dist_comm x.val w, dist_comm w z, dist_comm y' (y x.val x.property)] at htri
       linarith [hδ_pos x]
     · have htri : dist z y' ≤
-          dist z w + dist w x.1 + dist x.1 (y x.1 x.2) + dist (y x.1 x.2) y' := by
-        linarith [dist_triangle z w x.1, dist_triangle z x.1 (y x.1 x.2),
-          dist_triangle z (y x.1 x.2) y']
+          dist z w + dist w x.val + dist x.val (y x.val x.property) +
+              dist (y x.val x.property) y' := by
+        linarith [dist_triangle z w x.val, dist_triangle z x.val (y x.val x.property),
+          dist_triangle z (y x.val x.property) y']
       linarith [hδ_pos x]
   have heq : {K : NonemptyCompacts X | Preperfect (K : Set X)} = ⋂ n : ℕ, U n := by
     ext K
@@ -374,8 +384,8 @@ theorem isGδ_setOf_isTotallyDisconnected {X : Type*} [TopologicalSpace X] [Metr
       let _ : CompactSpace K := isCompact_iff_compactSpace.mp K.isCompact
       let _ : TotallyDisconnectedSpace K := totallyDisconnectedSpace_subtype_iff.mpr hK
       let B : K → Opens K := fun x ↦
-        ⟨((↑) : K → X) ⁻¹' Metric.eball x.1 ((ε / 2) / 2),
-          Metric.isOpen_eball.preimage continuous_subtype_val⟩
+        ⟨((↑) : K → X) ⁻¹' Metric.eball x.val ((ε / 2) / 2),
+          Metric.isOpen_eball.preimage continuous_subtypeVal⟩
       have hBcov : IsOpenCover B := IsOpenCover.of_sets (fun x ↦ (B x).isOpen) <|
         Set.iUnion_eq_univ_iff.mpr fun x ↦ ⟨x, by simpa [B, Metric.mem_eball] using hr2_pos⟩
       obtain ⟨m, V, hV, hVcov, hVdisj⟩ :=
@@ -383,7 +393,7 @@ theorem isGδ_setOf_isTotallyDisconnected {X : Type*} [TopologicalSpace X] [Metr
       choose center hcenter using fun i : Fin m ↦ (hV i).2
       let C : Fin m → Set X := fun i ↦ ((↑) : K → X) '' (V i : Set K)
       have hC_compact : ∀ i, IsCompact (C i) := fun i ↦
-        (V i).isClosed.isCompact.image continuous_subtype_val
+        (V i).isClosed.isCompact.image continuous_subtypeVal
       have hC_disj : Pairwise (Disjoint on C) := by
         intro i j hij
         refine Set.disjoint_left.mpr ?_
@@ -398,7 +408,7 @@ theorem isGδ_setOf_isTotallyDisconnected {X : Type*} [TopologicalSpace X] [Metr
       classical
       choose P Q hPo hQo hCP hCQ hPQ using hsep
       let U : Fin m → Set X := fun i ↦
-        Metric.eball (center i).1 ((ε / 2) / 2) ∩
+        Metric.eball (center i).val ((ε / 2) / 2) ∩
           ⋂ (j : Fin m) (hij : i ≠ j), P i j hij ∩ Q j i hij.symm
       refine ⟨m, U, fun i ↦ ?_, fun i j hij ↦ ?_, fun i ↦ ?_, fun x hxK ↦ ?_⟩
       · exact Metric.isOpen_eball.inter
@@ -411,12 +421,12 @@ theorem isGδ_setOf_isTotallyDisconnected {X : Type*} [TopologicalSpace X] [Metr
           ((Set.mem_iInter₂.mp hzj.2 i hij.symm).2)
         exact Set.disjoint_left.mp (hPQ i j hij) h1 h2
       · have hediam_ball :
-            Metric.ediam (Metric.eball (center i).1 ((ε / 2) / 2)) ≤ ε / 2 := by
+            Metric.ediam (Metric.eball (center i).val ((ε / 2) / 2)) ≤ ε / 2 := by
           refine Metric.ediam_le fun y hy z hz ↦ ?_
-          have hy' : edist y (center i).1 ≤ (ε / 2) / 2 := (Metric.mem_eball.mp hy).le
-          have hz' : edist (center i).1 z ≤ (ε / 2) / 2 := by
+          have hy' : edist y (center i).val ≤ (ε / 2) / 2 := (Metric.mem_eball.mp hy).le
+          have hz' : edist (center i).val z ≤ (ε / 2) / 2 := by
             rw [edist_comm]; exact (Metric.mem_eball.mp hz).le
-          calc edist y z ≤ edist y (center i).1 + edist (center i).1 z := edist_triangle _ _ _
+          calc edist y z ≤ edist y (center i).val + edist (center i).val z := edist_triangle _ _ _
             _ ≤ (ε / 2) / 2 + (ε / 2) / 2 := add_le_add hy' hz'
             _ = ε / 2 := ENNReal.add_halves (ε / 2)
         have hlt_half : ε / 2 < ε := ENNReal.half_lt_self hε_pos.ne' hε_ne_top
@@ -939,9 +949,9 @@ theorem exists_isCantorSet_subset_linearIndependent_rat_real {U : Set ℝ} (hU :
   let I : Type := Σ k : ℕ, {q : Fin k → ℚ // q ≠ 0}
   let κ : I → Type := fun i ↦ Fin i.1
   let R : ∀ i : I, Set (κ i → ℝ) := fun i ↦
-    {t : Fin i.1 → ℝ | ∑ j : Fin i.1, (i.2.1 j : ℝ) * t j = 0}
+    {t : Fin i.1 → ℝ | ∑ j : Fin i.1, (i.2.val j : ℝ) * t j = 0}
   have hR : ∀ i : I, IsMeagre (R i) := fun i ↦
-    (isNowhereDense_linearHyperplane i.2.1 i.2.2).isMeagre
+    (isNowhereDense_linearHyperplane i.2.val i.2.property).isMeagre
   obtain ⟨C, hCU, hC_cantor, hC_ind⟩ :=
     hU.exists_isCantorSet_subset_and_isIndependentFor (fun _ ↦ inferInstance) hR hne
   refine ⟨C, hCU, hC_cantor, linearIndependent_iff'.mpr fun s g hsum c hc ↦ ?_⟩
@@ -951,7 +961,7 @@ theorem exists_isCantorSet_subset_linearIndependent_rat_real {U : Set ℝ} (hU :
   let q : Fin s.card → ℚ := fun j ↦ g (e j)
   have ht_range : Set.range t ⊆ C := by
     rintro _ ⟨j, rfl⟩
-    exact (e j).1.2
+    exact (e j).val.property
   have ht_inj : Function.Injective t :=
     Subtype.val_injective.comp (Subtype.val_injective.comp e.injective)
   have hq_ne : q ≠ 0 := by
@@ -962,8 +972,9 @@ theorem exists_isCantorSet_subset_linearIndependent_rat_real {U : Set ℝ} (hU :
     rw [hc_eq] at hval
     exact hgc hval
   have hsum_t : ∑ j : Fin s.card, (q j : ℝ) * t j = 0 := by
-    have heq : (∑ j : Fin s.card, (q j : ℝ) * t j) = ∑ x : s, (g x.1 : ℝ) * (x.1 : ℝ) :=
-      Fintype.sum_equiv e (fun j ↦ (q j : ℝ) * t j) (fun x ↦ (g x.1 : ℝ) * (x.1 : ℝ)) fun j ↦ rfl
+    have heq : (∑ j : Fin s.card, (q j : ℝ) * t j) = ∑ x : s, (g x.val : ℝ) * (x.val : ℝ) :=
+      Fintype.sum_equiv e (fun j ↦ (q j : ℝ) * t j) (fun x ↦ (g x.val : ℝ) *
+          (x.val : ℝ)) fun j ↦ rfl
     rw [heq, Finset.sum_coe_sort s (fun x ↦ (g x : ℝ) * (x : ℝ))]
     simpa [Rat.smul_def, mul_comm] using hsum
   exact hC_ind ⟨s.card, ⟨q, hq_ne⟩⟩ t ht_range ht_inj hsum_t
@@ -1255,18 +1266,18 @@ instance instTopologicalSpace : TopologicalSpace (CantorSubsets X) :=
 def homeomorphSubtype :
     CantorSubsets X ≃ₜ {K : NonemptyCompacts X // Descriptive.IsCantorSet (K : Set X)} where
   toFun C := ⟨C.toNonemptyCompacts, C.isCantorSet⟩
-  invFun K := ⟨K.1, K.2⟩
+  invFun K := ⟨K.val, K.property⟩
   left_inv C := by cases C; rfl
   right_inv K := by cases K; rfl
   continuous_toFun := continuous_toNonemptyCompacts.subtype_mk _
-  continuous_invFun := isInducing_toNonemptyCompacts.continuous_iff.mpr continuous_subtype_val
+  continuous_invFun := isInducing_toNonemptyCompacts.continuous_iff.mpr continuous_subtypeVal
 
 @[simp, grind =] lemma homeomorphSubtype_apply (C : CantorSubsets X) :
     homeomorphSubtype C = ⟨C.toNonemptyCompacts, C.isCantorSet⟩ := rfl
 
 @[simp, grind =] lemma homeomorphSubtype_symm_apply
     (K : {K : NonemptyCompacts X // Descriptive.IsCantorSet (K : Set X)}) :
-    homeomorphSubtype.symm K = ⟨K.1, K.2⟩ := rfl
+    homeomorphSubtype.symm K = ⟨K.val, K.property⟩ := rfl
 
 end Topology
 

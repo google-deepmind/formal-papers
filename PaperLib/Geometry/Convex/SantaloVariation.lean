@@ -47,6 +47,11 @@ formulas for two-variable parametric polar integrals and translated polar volume
   `Convex.hasDerivAt_volumeReal_oneSidedPolar_sub_smul`,
   `Convex.hasFDerivAt_fderiv_volumeReal_oneSidedPolar_vadd_zero`,
   `Convex.fderiv_fderiv_volumeReal_oneSidedPolar_vadd_zero`
+
+## References
+
+* Florent Balacheff, Gil Solanes, Kroum Tzanev, *Projective transformations of convex bodies and
+  volume product*, arXiv:2303.17794 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -275,7 +280,7 @@ theorem hasFDerivAt_fderiv_parametricPolarFactor_zero {S : Set E} (hS : IsCompac
     HasFDerivAt (fderiv ℝ (parametricPolarFactor S))
       (∫ z in S,
         ((Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ)) •
-          ((ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ)
+          ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E) ((E × E) →L[ℝ] ℝ)
               ((innerSL ℝ z).comp (ContinuousLinearMap.fst ℝ E E)))
             ((innerSL ℝ z).comp (ContinuousLinearMap.fst ℝ E E))) -
         (Module.finrank ℝ E + 1 : ℝ) •
@@ -299,7 +304,7 @@ theorem hasFDerivAt_fderiv_parametricPolarFactor_zero {S : Set E} (hS : IsCompac
     ((d + 1 : ℝ) * (d + 2 : ℝ) * (1 + ⟪q.1, z + q.2⟫)⁻¹ ^ (d + 3)) • A q z
   let G : (E × E) → E → (E × E) →L[ℝ] ℝ := fun q z ↦ cfun q z • A q z
   let G' : (E × E) → E → (E × E) →L[ℝ] (E × E) →L[ℝ] ℝ := fun q z ↦
-    (ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ) (dcfun q z)) (A q z) +
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E) ((E × E) →L[ℝ] ℝ) (dcfun q z)) (A q z) +
       cfun q z • dA
   have hfderiv_eq : fderiv ℝ (parametricPolarFactor S) =ᶠ[𝓝 (0, 0)]
       fun q ↦ ∫ z in S, G q z := by
@@ -353,8 +358,9 @@ theorem hasFDerivAt_fderiv_parametricPolarFactor_zero {S : Set E} (hS : IsCompac
       (continuousOn_const.mul ((hden.inv₀ fun w hw ↦ (hcb_sub hw.1 w.2 hw.2).ne').pow _)).smul
         hA_cont.continuousOn
     have hbil : Continuous (fun p : ((E × E) →L[ℝ] ℝ) × ((E × E) →L[ℝ] ℝ) ↦
-        (ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ) p.1) p.2) :=
-      (ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ)).isBoundedBilinearMap.continuous
+        (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E) ((E × E) →L[ℝ] ℝ) p.1) p.2) :=
+      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E)
+        ((E × E) →L[ℝ] ℝ)).isBoundedBilinearMap.continuous
     exact (hbil.comp_continuousOn (hdc_cont.prodMk hA_cont.continuousOn)).add
       (hc_cont.smul continuousOn_const)
   have hcpt_prod : IsCompact (Metric.closedBall ((0 : E), (0 : E)) (r / 2) ×ˢ S) :=
@@ -415,12 +421,13 @@ theorem hasFDerivAt_fderiv_parametricPolarFactor_zero {S : Set E} (hS : IsCompac
 private lemma integrableOn_parametricPolarHessian {S : Set E} (hS : IsCompact S) :
     IntegrableOn (fun z : E ↦
       ((Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ)) •
-        ((ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ)
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E) ((E × E) →L[ℝ] ℝ)
             (linFstCLM z)) (linFstCLM z)) -
       (Module.finrank ℝ E + 1 : ℝ) •
         (linFstCLM.comp (ContinuousLinearMap.snd ℝ E E) +
           linSndCLM.comp (ContinuousLinearMap.fst ℝ E E))) S := by
-  have hbil := (ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ)).isBoundedBilinearMap
+  have hbil :=
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E) ((E × E) →L[ℝ] ℝ)).isBoundedBilinearMap
   exact ((continuous_const.smul
     (f := fun _ : E ↦ (Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ))
     (hbil.continuous.comp (linFstCLM.continuous.prodMk linFstCLM.continuous))).sub
@@ -443,7 +450,7 @@ theorem fderiv_fderiv_parametricPolarFactor_zero {S : Set E} (hS : IsCompact S)
   have hcomm := ev.integral_comp_comm (integrableOn_parametricPolarHessian hS)
   change ev (∫ z in S,
       ((Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ)) •
-        ((ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ)
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E) ((E × E) →L[ℝ] ℝ)
             (linFstCLM z)) (linFstCLM z)) -
       (Module.finrank ℝ E + 1 : ℝ) •
         (linFstCLM.comp (ContinuousLinearMap.snd ℝ E E) +
@@ -654,7 +661,8 @@ theorem hasFDerivAt_fderiv_volumeReal_oneSidedPolar_vadd_zero (A : ConvexBody E)
       (fderiv ℝ (fun v : E ↦ volume.real (InnerProductSpace.oneSidedPolar (v +ᵥ (A : Set E)))))
       (∫ z in InnerProductSpace.oneSidedPolar (A : Set E),
         ((Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ)) •
-          ((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ) (innerSL ℝ z)) (innerSL ℝ z))) 0 := by
+          ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ) (innerSL ℝ z))
+            (innerSL ℝ z))) 0 := by
   have hS : IsCompact (InnerProductSpace.oneSidedPolar (A : Set E)) := A.isCompact_oneSidedPolar hA
   have hopen : IsOpen {u : E | -u ∈ interior (A : Set E)} := isOpen_interior.preimage continuous_neg
   have h0 : -(0 : E) ∈ interior (A : Set E) := by simpa using hA
@@ -689,7 +697,7 @@ theorem hasFDerivAt_fderiv_volumeReal_oneSidedPolar_vadd_zero (A : ConvexBody E)
   have hcomm := mapOp.integral_comp_comm (integrableOn_parametricPolarHessian hS)
   change mapOp (∫ z in InnerProductSpace.oneSidedPolar (A : Set E),
       ((Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ)) •
-        ((ContinuousLinearMap.smulRightL ℝ (E × E) ((E × E) →L[ℝ] ℝ)
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (E × E) ((E × E) →L[ℝ] ℝ)
             (linFstCLM z)) (linFstCLM z)) -
       (Module.finrank ℝ E + 1 : ℝ) •
         (linFstCLM.comp (ContinuousLinearMap.snd ℝ E E) +
@@ -718,9 +726,9 @@ theorem fderiv_fderiv_volumeReal_oneSidedPolar_vadd_zero (A : ConvexBody E)
   rw [(hasFDerivAt_fderiv_volumeReal_oneSidedPolar_vadd_zero A hA).fderiv]
   have hint : IntegrableOn (fun z : E ↦
       ((Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ)) •
-        ((ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ) (innerSL ℝ z)) (innerSL ℝ z)))
+        ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ) (innerSL ℝ z)) (innerSL ℝ z)))
       (InnerProductSpace.oneSidedPolar (A : Set E)) := by
-    have hbil := (ContinuousLinearMap.smulRightL ℝ E (E →L[ℝ] ℝ)).isBoundedBilinearMap
+    have hbil := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E (E →L[ℝ] ℝ)).isBoundedBilinearMap
     exact (continuous_const.smul
       (f := fun _ : E ↦ (Module.finrank ℝ E + 1 : ℝ) * (Module.finrank ℝ E + 2 : ℝ))
       (hbil.continuous.comp

@@ -41,6 +41,11 @@ arbitrary closed subspaces of finite codimension:
 - `ContinuousLinearMap.exists_subspace_compression_of_ball_subset_essentialNumericalRange`
 - `ContinuousLinearMap.exists_bourin_compression_quadCycleL2`
 - `ContinuousLinearMap.not_ball_subset_essentialNumericalRange_euclideanFinTwo`
+
+## References
+
+* Vladimir Müller, Yuri Tomilov, *On regularity of compressions and diagonals of operator
+  functions*, arXiv:2512.15467 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,11 +84,11 @@ private noncomputable def interiorSeqStep [CompleteSpace H] (T : H →L[ℂ] H)
   | 0 => ⟨Fin.elim0, fun i ↦ Fin.elim0 i, by simp, fun i ↦ Fin.elim0 i⟩
   | n + 1 =>
     let prev := interiorSeqStep T L hL d hd n
-    let S : Set H := Set.range prev.1 ∪ Set.range (T ∘ prev.1) ∪
-      Set.range (ContinuousLinearMap.adjoint T ∘ prev.1)
+    let S : Set H := Set.range prev.val ∪ Set.range (T ∘ prev.val) ∪
+      Set.range (ContinuousLinearMap.adjoint T ∘ prev.val)
     let F : Submodule ℂ H := Submodule.span ℂ S
     have hSfin : S.Finite :=
-      ((Set.finite_range prev.1).union (Set.finite_range _)).union (Set.finite_range _)
+      ((Set.finite_range prev.val).union (Set.finite_range _)).union (Set.finite_range _)
     have : FiniteDimensional ℂ F := FiniteDimensional.span_of_finite ℂ hSfin
     have : FiniteDimensional ℂ (H ⧸ Fᗮ) :=
       finiteDimensional_quotient_orthogonal_of_finiteDimensional F
@@ -95,16 +100,16 @@ private noncomputable def interiorSeqStep [CompleteSpace H] (T : H →L[ℂ] H)
     have hxL : x ∈ L := hx.1.1
     have hx1 : ‖x‖ = 1 := hx.2.1
     have hxd : ⟪x, T x⟫_ℂ = d n := hx.2.2
-    have hx_orth : ∀ i : Fin n, ⟪prev.1 i, x⟫_ℂ = 0 := fun i ↦
-      hx.1.2 (prev.1 i) (Submodule.subset_span (Or.inl (Or.inl ⟨i, rfl⟩)))
-    have hx_Torth : ∀ i : Fin n, ⟪T (prev.1 i), x⟫_ℂ = 0 := fun i ↦
-      hx.1.2 (T (prev.1 i)) (Submodule.subset_span (Or.inl (Or.inr ⟨i, rfl⟩)))
-    have hx_adjorth : ∀ i : Fin n, ⟪ContinuousLinearMap.adjoint T (prev.1 i), x⟫_ℂ = 0 :=
-      fun i ↦ hx.1.2 (ContinuousLinearMap.adjoint T (prev.1 i))
+    have hx_orth : ∀ i : Fin n, ⟪prev.val i, x⟫_ℂ = 0 := fun i ↦
+      hx.1.2 (prev.val i) (Submodule.subset_span (Or.inl (Or.inl ⟨i, rfl⟩)))
+    have hx_Torth : ∀ i : Fin n, ⟪T (prev.val i), x⟫_ℂ = 0 := fun i ↦
+      hx.1.2 (T (prev.val i)) (Submodule.subset_span (Or.inl (Or.inr ⟨i, rfl⟩)))
+    have hx_adjorth : ∀ i : Fin n, ⟪ContinuousLinearMap.adjoint T (prev.val i), x⟫_ℂ = 0 :=
+      fun i ↦ hx.1.2 (ContinuousLinearMap.adjoint T (prev.val i))
         (Submodule.subset_span (Or.inr ⟨i, rfl⟩))
-    ⟨Fin.snoc prev.1 x, by
+    ⟨Fin.snoc prev.val x, by
       refine ⟨fun i ↦ Fin.lastCases (by simpa [Fin.snoc_last] using hxL)
-          (fun i' ↦ by simpa [Fin.snoc_castSucc] using prev.2.1 i') i,
+          (fun i' ↦ by simpa [Fin.snoc_castSucc] using prev.property.1 i') i,
         orthonormal_iff_ite.mpr fun i j ↦ ?_, fun i j ↦ ?_⟩
       · refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j
         · simp only [Fin.snoc_last, ↓reduceIte, inner_self_eq_norm_sq_to_K]
@@ -114,7 +119,7 @@ private noncomputable def interiorSeqStep [CompleteSpace H] (T : H →L[ℂ] H)
         · simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.castSucc_ne_last, ↓reduceIte]
           exact hx_orth i'
         · simp only [Fin.snoc_castSucc, Fin.castSucc_inj]
-          exact orthonormal_iff_ite.mp prev.2.2.1 i' j'
+          exact orthonormal_iff_ite.mp prev.property.2.1 i' j'
       · refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j
         · simp [Fin.snoc_last, hxd]
         · simp only [Fin.snoc_last, Fin.snoc_castSucc, (Fin.castSucc_ne_last j').symm, ↓reduceIte]
@@ -123,7 +128,7 @@ private noncomputable def interiorSeqStep [CompleteSpace H] (T : H →L[ℂ] H)
           rw [← ContinuousLinearMap.adjoint_inner_left]
           exact hx_adjorth i'
         · simp only [Fin.snoc_castSucc, Fin.castSucc_inj, Fin.val_castSucc]
-          exact prev.2.2.2 i' j'⟩
+          exact prev.property.2.2 i' j'⟩
 
 /-- **Sequence realization in the interior of `W_e(T)`**: given any sequence `d : ℕ → ℂ` in
 `interior T.essentialNumericalRange` and any closed finite-codimension subspace `L ≤ H`, there
@@ -136,51 +141,51 @@ theorem exists_orthonormal_mem_inner_eq_seq_of_mem_interior_essentialNumericalRa
     ∃ e : ℕ → H, (∀ n, e n ∈ L) ∧ Orthonormal ℂ e ∧
       ∀ i j, ⟪e i, T (e j)⟫_ℂ = if i = j then d i else 0 := by
   have hcompat : ∀ (n : ℕ) (i : Fin n),
-      (interiorSeqStep T L hL d hd (n + 1)).1 i.castSucc =
-        (interiorSeqStep T L hL d hd n).1 i :=
+      (interiorSeqStep T L hL d hd (n + 1)).val i.castSucc =
+        (interiorSeqStep T L hL d hd n).val i :=
     fun _ _ ↦ by simp [interiorSeqStep, Fin.snoc_castSucc]
   have hle : ∀ {m n : ℕ} (h : m ≤ n) (i : Fin m),
-      (interiorSeqStep T L hL d hd n).1 (Fin.castLE h i) =
-        (interiorSeqStep T L hL d hd m).1 i := fun {m n} h ↦ by
+      (interiorSeqStep T L hL d hd n).val (Fin.castLE h i) =
+        (interiorSeqStep T L hL d hd m).val i := fun {m n} h ↦ by
     induction h with
     | refl => intro i; rfl
     | @step k hk ih =>
       intro i; simpa [Fin.castLE_succ] using (hcompat k (Fin.castLE hk i)).trans (ih i)
-  refine ⟨fun n ↦ (interiorSeqStep T L hL d hd (n + 1)).1 (Fin.last n),
-    fun n ↦ (interiorSeqStep T L hL d hd (n + 1)).2.1 (Fin.last n),
+  refine ⟨fun n ↦ (interiorSeqStep T L hL d hd (n + 1)).val (Fin.last n),
+    fun n ↦ (interiorSeqStep T L hL d hd (n + 1)).property.1 (Fin.last n),
     orthonormal_iff_ite.mpr fun i j ↦ ?_, fun i j ↦ ?_⟩
   · rcases lt_trichotomy i j with hlt | rfl | hgt
-    · have hi : (interiorSeqStep T L hL d hd (j + 1)).1 ⟨i, Nat.lt_succ_of_lt hlt⟩ =
-          (interiorSeqStep T L hL d hd (i + 1)).1 (Fin.last i) :=
+    · have hi : (interiorSeqStep T L hL d hd (j + 1)).val ⟨i, Nat.lt_succ_of_lt hlt⟩ =
+          (interiorSeqStep T L hL d hd (i + 1)).val (Fin.last i) :=
         hle (Nat.succ_le_succ hlt.le) (Fin.last i)
-      rw [← hi, orthonormal_iff_ite.mp (interiorSeqStep T L hL d hd (j + 1)).2.2.1
+      rw [← hi, orthonormal_iff_ite.mp (interiorSeqStep T L hL d hd (j + 1)).property.2.1
         ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)]
       simp [Fin.ext_iff, hlt.ne]
-    · rw [orthonormal_iff_ite.mp (interiorSeqStep T L hL d hd (i + 1)).2.2.1
+    · rw [orthonormal_iff_ite.mp (interiorSeqStep T L hL d hd (i + 1)).property.2.1
         (Fin.last i) (Fin.last i)]
       simp
-    · have hj : (interiorSeqStep T L hL d hd (i + 1)).1 ⟨j, Nat.lt_succ_of_lt hgt⟩ =
-          (interiorSeqStep T L hL d hd (j + 1)).1 (Fin.last j) :=
+    · have hj : (interiorSeqStep T L hL d hd (i + 1)).val ⟨j, Nat.lt_succ_of_lt hgt⟩ =
+          (interiorSeqStep T L hL d hd (j + 1)).val (Fin.last j) :=
         hle (Nat.succ_le_succ hgt.le) (Fin.last j)
-      rw [← hj, orthonormal_iff_ite.mp (interiorSeqStep T L hL d hd (i + 1)).2.2.1
+      rw [← hj, orthonormal_iff_ite.mp (interiorSeqStep T L hL d hd (i + 1)).property.2.1
         (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩]
       simp [Fin.ext_iff, hgt.ne']
   · rcases lt_trichotomy i j with hlt | rfl | hgt
-    · have hi : (interiorSeqStep T L hL d hd (j + 1)).1 ⟨i, Nat.lt_succ_of_lt hlt⟩ =
-          (interiorSeqStep T L hL d hd (i + 1)).1 (Fin.last i) :=
+    · have hi : (interiorSeqStep T L hL d hd (j + 1)).val ⟨i, Nat.lt_succ_of_lt hlt⟩ =
+          (interiorSeqStep T L hL d hd (i + 1)).val (Fin.last i) :=
         hle (Nat.succ_le_succ hlt.le) (Fin.last i)
       dsimp only
-      rw [← hi, (interiorSeqStep T L hL d hd (j + 1)).2.2.2
+      rw [← hi, (interiorSeqStep T L hL d hd (j + 1)).property.2.2
         ⟨i, Nat.lt_succ_of_lt hlt⟩ (Fin.last j)]
       simp [Fin.ext_iff, hlt.ne]
     · dsimp only
-      rw [(interiorSeqStep T L hL d hd (i + 1)).2.2.2 (Fin.last i) (Fin.last i)]
+      rw [(interiorSeqStep T L hL d hd (i + 1)).property.2.2 (Fin.last i) (Fin.last i)]
       simp
-    · have hj : (interiorSeqStep T L hL d hd (i + 1)).1 ⟨j, Nat.lt_succ_of_lt hgt⟩ =
-          (interiorSeqStep T L hL d hd (j + 1)).1 (Fin.last j) :=
+    · have hj : (interiorSeqStep T L hL d hd (i + 1)).val ⟨j, Nat.lt_succ_of_lt hgt⟩ =
+          (interiorSeqStep T L hL d hd (j + 1)).val (Fin.last j) :=
         hle (Nat.succ_le_succ hgt.le) (Fin.last j)
       dsimp only
-      rw [← hj, (interiorSeqStep T L hL d hd (i + 1)).2.2.2
+      rw [← hj, (interiorSeqStep T L hL d hd (i + 1)).property.2.2
         (Fin.last i) ⟨j, Nat.lt_succ_of_lt hgt⟩]
       simp [Fin.ext_iff, hgt.ne']
 

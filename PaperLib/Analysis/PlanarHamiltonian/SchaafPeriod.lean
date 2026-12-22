@@ -32,6 +32,11 @@ derivative-comparison bridge to Chicone's third-order criterion under standard L
   `ODE.schaaf_hasDerivAt_pos_shifted`, `ODE.schaaf_strictMonoOn_shifted`.
 * **Non-vacuity and sharpness witnesses**: `ODE.schaaf_exponential_witness`,
   `ODE.schaaf_harmonic_zero_witness`, `ODE.schaaf_quartic_neg_witness`.
+
+## References
+
+* Michael Borinsky, Jury Radkovski, Suriyah Rajalingam Kannagi, *Tropical QFT and the
+  sine-Gordon model*, arXiv:2610.12653 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

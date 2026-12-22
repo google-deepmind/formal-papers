@@ -54,6 +54,11 @@ positive and negative witnesses isolating each inequality:
   `ODE.forall_re_neg_of_real_damped_complex_quadratic_div_iff`,
   `ODE.exists_purelyImaginary_root_of_complex_quadratic_hopf`.
 * `ODE.exists_complex_quadratic_witnesses`.
+
+## References
+
+* Minh Hoang Trinh, Dung Van Vu, Quoc Van Tran, Hyo-Sung Ahn, *Matrix-Scaled Consensus*,
+  arXiv:2204.10723 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

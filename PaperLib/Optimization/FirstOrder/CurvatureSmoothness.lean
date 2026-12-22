@@ -53,6 +53,12 @@ exactly when finite or indexed first-order data `(x_i, g_i, v_i)` admits an inte
 * `Optimization.exists_nontrivial_hasCurvatureBounds_negative_lower`,
   `Optimization.not_satisfiesCurvatureInterpolation_witness`: non-vacuity and sharpness witnesses
   on nontrivial real inner product spaces.
+
+## References
+
+* Hadi Abbaszadehpeivasti, Etienne de Klerk, Moslem Zamani, *Conditions for linear convergence
+  of the gradient method for non-convex optimization*, arXiv:2204.00647 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 public section

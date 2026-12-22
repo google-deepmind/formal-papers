@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Bilinear, Subdiagonal Schur, and Stationary Shift Bounds for Quadratic Forms
@@ -16,6 +17,12 @@ This module provides reusable $L^1$ and $L^2$ bounds for finite-dimensional quad
 bilinear forms evaluated on stationary time series, including shifted conditional-expectation
 orthogonality on strict subdiagonal masks, banded diagonal laws of large numbers, and
 Fejér residual bounds.
+
+## References
+
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,10 +90,10 @@ lemma pastSigmaInt_eq_comap_shift {Ω : Type*} (X : ℤ → Ω → ℝ) (k r : �
       MeasurableSpace.comap (fun ω s ↦ X (s + k) ω)
         (pastSigmaInt (fun j (x : ℤ → ℝ) ↦ x j) (-r)) := by
   let e : {i : ℤ // i ≤ -r} ≃ {i : ℤ // i ≤ k - r} :=
-    { toFun := fun s ↦ ⟨s.1 + k, by have := s.2; omega⟩
-      invFun := fun t ↦ ⟨t.1 - k, by have := t.2; omega⟩
-      left_inv := fun s ↦ Subtype.ext (add_sub_cancel_right s.1 k)
-      right_inv := fun t ↦ Subtype.ext (sub_add_cancel t.1 k) }
+    { toFun := fun s ↦ ⟨s.val + k, by have := s.property; omega⟩
+      invFun := fun t ↦ ⟨t.val - k, by have := t.property; omega⟩
+      left_inv := fun s ↦ Subtype.ext (add_sub_cancel_right s.val k)
+      right_inv := fun t ↦ Subtype.ext (sub_add_cancel t.val k) }
   let φ : ({i : ℤ // i ≤ k - r} → ℝ) ≃ ({i : ℤ // i ≤ -r} → ℝ) :=
     { toFun := fun f s ↦ f (e s)
       invFun := fun g t ↦ g (e.symm t)
@@ -323,20 +330,20 @@ lemma martingaleDiff_strictSubDiag_l2_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
     {F : ℤ → MeasurableSpace Ω} (hF_le : ∀ k, F k ≤ mΩ) (hF_mono : Monotone F)
     (n m : ℕ) (s s' : Fin m) (M : Matrix (Fin n) (Fin n) ℝ)
     {d : Fin m → Fin n → Ω → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hd_sm : ∀ r : Fin m, ∀ i : Fin n, StronglyMeasurable[F ((i.1 : ℤ) - r.1)] (d r i))
+    (hd_sm : ∀ r : Fin m, ∀ i : Fin n, StronglyMeasurable[F ((i.val : ℤ) - r.val)] (d r i))
     (hd_bound : ∀ r : Fin m, ∀ i ω, |d r i ω| ≤ C)
-    (hd_cond : ∀ r : Fin m, ∀ i : Fin n, P[d r i | F ((i.1 : ℤ) - r.1 - 1)] =ᵐ[P] 0) :
+    (hd_cond : ∀ r : Fin m, ∀ i : Fin n, P[d r i | F ((i.val : ℤ) - r.val - 1)] =ᵐ[P] 0) :
     ∫ ω, (∑ i : Fin n,
         (∑ j : Fin n, (M ⊙ strictSubDiagMask n (m : ℤ)) i j * d s' j ω) * d s i ω) ^ 2 ∂P ≤
       (n : ℝ) * C ^ 4 * ‖M ⊙ strictSubDiagMask n (m : ℤ)‖ ^ 2 := by
   let L : Matrix (Fin n) (Fin n) ℝ := M ⊙ strictSubDiagMask n (m : ℤ)
   let S : Fin n → Ω → ℝ := fun i ω ↦ ∑ j : Fin n, L i j * d s' j ω
   let Z : Fin n → Ω → ℝ := fun i ω ↦ S i ω * d s i ω
-  have hS_sm : ∀ i : Fin n, StronglyMeasurable[F ((i.1 : ℤ) - s.1 - 1)] (S i) := by
+  have hS_sm : ∀ i : Fin n, StronglyMeasurable[F ((i.val : ℤ) - s.val - 1)] (S i) := by
     intro i
     refine Finset.stronglyMeasurable_fun_sum Finset.univ fun j _ ↦ ?_
-    by_cases hij : (j.1 : ℤ) + (m : ℤ) < (i.1 : ℤ)
-    · have hle : (j.1 : ℤ) - (s'.1 : ℤ) ≤ (i.1 : ℤ) - (s.1 : ℤ) - 1 := by omega
+    by_cases hij : (j.val : ℤ) + (m : ℤ) < (i.val : ℤ)
+    · have hle : (j.val : ℤ) - (s'.val : ℤ) ≤ (i.val : ℤ) - (s.val : ℤ) - 1 := by omega
       exact (stronglyMeasurable_const.mul (hd_sm s' j)).mono (hF_mono hle)
     · have hzero : L i j = 0 := by
         simp [L, Matrix.hadamard_apply, strictSubDiagMask_apply, hij]
@@ -379,9 +386,9 @@ lemma martingaleDiff_strictSubDiag_l2_le {Ω : Type*} [mΩ : MeasurableSpace Ω]
       exact this hF_le hF_mono n m s s' M hC hd_sm hd_bound hd_cond hS_sm hd_amb hS_amb
         hZ_amb hS_bd hZ_bd hZ_mul_int i' i hne.symm hlt'
     let g : Ω → ℝ := fun ω ↦ Z i' ω * S i ω
-    have hg_sm : StronglyMeasurable[F ((i.1 : ℤ) - s.1 - 1)] g := by
-      have hle1 : (i'.1 : ℤ) - (s.1 : ℤ) - 1 ≤ (i.1 : ℤ) - (s.1 : ℤ) - 1 := by omega
-      have hle2 : (i'.1 : ℤ) - (s.1 : ℤ) ≤ (i.1 : ℤ) - (s.1 : ℤ) - 1 := by omega
+    have hg_sm : StronglyMeasurable[F ((i.val : ℤ) - s.val - 1)] g := by
+      have hle1 : (i'.val : ℤ) - (s.val : ℤ) - 1 ≤ (i.val : ℤ) - (s.val : ℤ) - 1 := by omega
+      have hle2 : (i'.val : ℤ) - (s.val : ℤ) ≤ (i.val : ℤ) - (s.val : ℤ) - 1 := by omega
       exact (((hS_sm i').mono (hF_mono hle1)).mul ((hd_sm s i').mono (hF_mono hle2))).mul
         (hS_sm i)
     have hd_int : Integrable (d s i) P :=
@@ -480,8 +487,8 @@ private lemma tendsto_l1_diag_offset_nonneg_lln {Ω : Type*} [MeasurableSpace Ω
     {C : ℝ} (hC : 0 ≤ C) (W : ∀ n : ℕ, Matrix (Fin n) (Fin n) ℝ)
     (hW : ∀ n i j, |W n i j| ≤ C) {k : ℤ} (_hk : 0 ≤ k) :
     Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-      (if (j.1 : ℤ) - (i.1 : ℤ) = k then W n i j else 0) *
-        (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P)
+      (if (j.val : ℤ) - (i.val : ℤ) = k then W n i j else 0) *
+        (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P)
       atTop (𝓝 0) := by
   let γ : ℝ := ∫ ω', X 0 ω' * X k ω' ∂P
   let X' : ℤ → Ω → ℝ := fun s ω ↦ X (s - 1) ω
@@ -562,10 +569,10 @@ private lemma tendsto_l1_diag_offset_nonneg_lln {Ω : Type*} [MeasurableSpace Ω
   have hmain := tendsto_integral_abs_weighted_sum_of_condExp_tail_eq hX'_meas hV_stat hV_adapt
     (memLp_one_iff_integrable.mpr hV_int) hV_tail (w := w) (C := C) hw
   have hrew : (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-        (if (j.1 : ℤ) - (i.1 : ℤ) = k then W n i j else 0) *
-          (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - γ)| ∂P) =
+        (if (j.val : ℤ) - (i.val : ℤ) = k then W n i j else 0) *
+          (X (i.val : ℤ) ω * X (j.val : ℤ) ω - γ)| ∂P) =
       (fun n : ℕ ↦ ∫ ω, |(1 / (n : ℝ)) *
-        ∑ m : Fin n, w n m.1 * (V (m.1 + 1) ω - 0)| ∂P) := by
+        ∑ m : Fin n, w n m.val * (V (m.val + 1) ω - 0)| ∂P) := by
     funext n
     rcases eq_or_ne n 0 with rfl | hn0
     · simp
@@ -577,27 +584,28 @@ private lemma tendsto_l1_diag_offset_nonneg_lln {Ω : Type*} [MeasurableSpace Ω
       congr 2
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have hV_val : V ((j.1 : ℤ) + 1) ω - 0 = X ((j.1 : ℤ) - k) ω * X (j.1 : ℤ) ω - γ := by
+      have hV_val : V ((j.val : ℤ) + 1) ω - 0 = X ((j.val : ℤ) - k) ω * X (j.val : ℤ) ω - γ := by
         dsimp only [V, X']
-        rw [show (j.1 : ℤ) + 1 - k - 1 = (j.1 : ℤ) - k by omega, add_sub_cancel_right, sub_zero]
+        rw [show (j.val : ℤ) + 1 - k - 1 = (j.val : ℤ) - k by omega, add_sub_cancel_right, sub_zero]
       rw [hV_val]
-      by_cases hj : (k : ℤ) ≤ (j.1 : ℤ)
-      · have hwj : w n j.1 = W n ⟨((j.1 : ℤ) - k).toNat, by omega⟩ j := by
+      by_cases hj : (k : ℤ) ≤ (j.val : ℤ)
+      · have hwj : w n j.val = W n ⟨((j.val : ℤ) - k).toNat, by omega⟩ j := by
           dsimp only [w]
-          rw [dite_eq_left hj, dite_eq_left j.2]
+          rw [dite_eq_left hj, dite_eq_left j.isLt]
         rw [hwj]
-        let i₀ : Fin n := ⟨((j.1 : ℤ) - k).toNat, by omega⟩
+        let i₀ : Fin n := ⟨((j.val : ℤ) - k).toNat, by omega⟩
         rw [Finset.sum_eq_single i₀]
-        · have hi₀ : (i₀.1 : ℤ) = (j.1 : ℤ) - k := by dsimp [i₀]; omega
+        · have hi₀ : (i₀.val : ℤ) = (j.val : ℤ) - k := by dsimp [i₀]; omega
           simp [i₀, hi₀]
         · intro i _ hne
-          have hj_ne : (j.1 : ℤ) - (i.1 : ℤ) ≠ k := fun heq ↦ hne (Fin.ext (by dsimp [i₀]; omega))
+          have hj_ne : (j.val : ℤ) - (i.val : ℤ) ≠ k :=
+            fun heq ↦ hne (Fin.ext (by dsimp [i₀]; omega))
           simp [hj_ne]
         · intro hmem; exact absurd (Finset.mem_univ i₀) hmem
-      · have hwj : w n j.1 = 0 := by dsimp only [w]; rw [dite_eq_right hj]
+      · have hwj : w n j.val = 0 := by dsimp only [w]; rw [dite_eq_right hj]
         rw [hwj, zero_mul]
         refine Finset.sum_eq_zero fun i _ ↦ ?_
-        have hj_ne : (j.1 : ℤ) - (i.1 : ℤ) ≠ k := by omega
+        have hj_ne : (j.val : ℤ) - (i.val : ℤ) ≠ k := by omega
         simp [hj_ne]
   rw [hrew]
   exact hmain
@@ -611,8 +619,8 @@ lemma tendsto_l1_diag_offset_lln {Ω : Type*} [MeasurableSpace Ω]
     {C : ℝ} (hC : 0 ≤ C) (W : ∀ n : ℕ, Matrix (Fin n) (Fin n) ℝ)
     (hW : ∀ n i j, |W n i j| ≤ C) (k : ℤ) :
     Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-      (if (j.1 : ℤ) - (i.1 : ℤ) = k then W n i j else 0) *
-        (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P)
+      (if (j.val : ℤ) - (i.val : ℤ) = k then W n i j else 0) *
+        (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P)
       atTop (𝓝 0) := by
   rcases le_total 0 k with hk | hk
   · exact tendsto_l1_diag_offset_nonneg_lln hX hX_L2 hX_cov hC W hW hk
@@ -637,11 +645,11 @@ lemma tendsto_l1_diag_offset_lln {Ω : Type*} [MeasurableSpace Ω]
       rw [← integral_map hπ₂.aemeasurable hΦ_meas.aestronglyMeasurable,
         ← integral_map hπ₁.aemeasurable hΦ_meas.aestronglyMeasurable, hX.2 k]
     have hrew : (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-          (if (j.1 : ℤ) - (i.1 : ℤ) = k then W n i j else 0) *
-            (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P) =
+          (if (j.val : ℤ) - (i.val : ℤ) = k then W n i j else 0) *
+            (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P) =
         (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-          (if (j.1 : ℤ) - (i.1 : ℤ) = -k then Wt n i j else 0) *
-            (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X (-k) ω' ∂P)| ∂P) := by
+          (if (j.val : ℤ) - (i.val : ℤ) = -k then Wt n i j else 0) *
+            (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X (-k) ω' ∂P)| ∂P) := by
       funext n
       congr 1
       refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
@@ -649,7 +657,7 @@ lemma tendsto_l1_diag_offset_lln {Ω : Type*} [MeasurableSpace Ω]
       congr 1
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-      have heq_iff : ((j.1 : ℤ) - (i.1 : ℤ) = k) ↔ ((i.1 : ℤ) - (j.1 : ℤ) = -k) := by omega
+      have heq_iff : ((j.val : ℤ) - (i.val : ℤ) = k) ↔ ((i.val : ℤ) - (j.val : ℤ) = -k) := by omega
       simp only [Wt, Matrix.transpose_apply, heq_iff, hgamma]
       ring
     rw [hrew]
@@ -842,10 +850,12 @@ lemma nearDiag_Emat_realQuadForm_abs_le {n q m₀ : ℕ} (hq : 0 < q) (hm₀ : m
     (A : Matrix (Fin n) (Fin n) ℝ) (hA : ‖A‖ ≤ 1)
     {V : Fin n → ℝ} {CV : ℝ} (hCV : 0 ≤ CV) (hV : ∀ i, |V i| ≤ CV) :
     |realQuadForm (Matrix.of fun i j : Fin n ↦
-        if Int.natAbs ((j.1 : ℤ) - (i.1 : ℤ)) ≤ m₀ then (A - A ⊙ blockAvgMask q n) i j else 0) V| ≤
+        if Int.natAbs ((j.val : ℤ) - (i.val : ℤ)) ≤ m₀ then
+          (A - A ⊙ blockAvgMask q n) i j
+        else 0) V| ≤
       (n : ℝ) * (2 * (m₀ : ℝ) + 1) * ((m₀ : ℝ) / q) * CV ^ 2 := by
   let M : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j : Fin n ↦
-    if Int.natAbs ((j.1 : ℤ) - (i.1 : ℤ)) ≤ m₀ then (A - A ⊙ blockAvgMask q n) i j else 0
+    if Int.natAbs ((j.val : ℤ) - (i.val : ℤ)) ≤ m₀ then (A - A ⊙ blockAvgMask q n) i j else 0
   have hq_pos : (0 : ℝ) < q := Nat.cast_pos.mpr hq
   have hM_bd : ∀ i j : Fin n, |M i j| ≤ (m₀ : ℝ) / q := by
     intro i j
@@ -854,16 +864,16 @@ lemma nearDiag_Emat_realQuadForm_abs_le {n q m₀ : ℕ} (hq : 0 < q) (hm₀ : m
     · have hA_ij : |A i j| ≤ 1 := (abs_apply_le_l2OpNorm A i j).trans hA
       have hmask : |1 - blockAvgMask q n i j| ≤ (m₀ : ℝ) / q := by
         simp only [blockAvgMask_apply, hq.ne', ↓reduceIte]
-        have hij_abs : |(i.1 : ℤ) - (j.1 : ℤ)| ≤ (m₀ : ℤ) := by
+        have hij_abs : |(i.val : ℤ) - (j.val : ℤ)| ≤ (m₀ : ℤ) := by
           rw [abs_sub_comm, Int.abs_eq_natAbs]
           exact Int.ofNat_le.mpr hij
-        have hq_abs : |(i.1 : ℤ) - (j.1 : ℤ)| ≤ (q : ℤ) := hij_abs.trans (Int.ofNat_le.mpr hm₀)
-        have hdiv_le : (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) / q ≤ 1 := by
+        have hq_abs : |(i.val : ℤ) - (j.val : ℤ)| ≤ (q : ℤ) := hij_abs.trans (Int.ofNat_le.mpr hm₀)
+        have hdiv_le : (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) / q ≤ 1 := by
           rw [div_le_one hq_pos]
           exact_mod_cast hq_abs
-        have hnn : 0 ≤ 1 - (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) / q := sub_nonneg.mpr hdiv_le
+        have hnn : 0 ≤ 1 - (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) / q := sub_nonneg.mpr hdiv_le
         rw [max_eq_left hnn, sub_sub_cancel, abs_div, abs_abs, abs_of_pos hq_pos]
-        have habs_le : (|(i.1 : ℤ) - (j.1 : ℤ)| : ℝ) ≤ m₀ := by exact_mod_cast hij_abs
+        have habs_le : (|(i.val : ℤ) - (j.val : ℤ)| : ℝ) ≤ m₀ := by exact_mod_cast hij_abs
         exact div_le_div_of_nonneg_right habs_le hq_pos.le
       rw [Matrix.sub_apply, Matrix.hadamard_apply,
         show A i j - A i j * blockAvgMask q n i j = A i j * (1 - blockAvgMask q n i j) by ring,
@@ -878,21 +888,21 @@ lemma nearDiag_Emat_realQuadForm_abs_le {n q m₀ : ℕ} (hq : 0 < q) (hm₀ : m
     _ ≤ ∑ _i : Fin n, (2 * (m₀ : ℝ) + 1) * ((m₀ : ℝ) / q) * CV ^ 2 := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
         let Si : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦
-          Int.natAbs ((j.1 : ℤ) - (i.1 : ℤ)) ≤ m₀
+          Int.natAbs ((j.val : ℤ) - (i.val : ℤ)) ≤ m₀
         have hsplit : ∑ j : Fin n, |M i j * V i * V j| = ∑ j ∈ Si, |M i j * V i * V j| := by
           rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-            (fun j : Fin n ↦ Int.natAbs ((j.1 : ℤ) - (i.1 : ℤ)) ≤ m₀)]
+            (fun j : Fin n ↦ Int.natAbs ((j.val : ℤ) - (i.val : ℤ)) ≤ m₀)]
           have hz : ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦
-              ¬ Int.natAbs ((j.1 : ℤ) - (i.1 : ℤ)) ≤ m₀), |M i j * V i * V j| = 0 :=
+              ¬ Int.natAbs ((j.val : ℤ) - (i.val : ℤ)) ≤ m₀), |M i j * V i * V j| = 0 :=
             Finset.sum_eq_zero fun j hj ↦ by
               have hnot := (Finset.mem_filter.mp hj).2
               simp [M, hnot]
           rw [hz, add_zero]
         have hSi_bounds : ∀ j ∈ Si,
-            0 ≤ (j.1 : ℤ) - (i.1 : ℤ) + (m₀ : ℤ) ∧
-              (j.1 : ℤ) - (i.1 : ℤ) + (m₀ : ℤ) ≤ 2 * (m₀ : ℤ) := by
+            0 ≤ (j.val : ℤ) - (i.val : ℤ) + (m₀ : ℤ) ∧
+              (j.val : ℤ) - (i.val : ℤ) + (m₀ : ℤ) ≤ 2 * (m₀ : ℤ) := by
           intro j hj
-          have habs : |(j.1 : ℤ) - (i.1 : ℤ)| ≤ (m₀ : ℤ) := by
+          have habs : |(j.val : ℤ) - (i.val : ℤ)| ≤ (m₀ : ℤ) := by
             rw [Int.abs_eq_natAbs]
             exact Int.ofNat_le.mpr (Finset.mem_filter.mp hj).2
           rw [abs_le] at habs
@@ -901,7 +911,7 @@ lemma nearDiag_Emat_realQuadForm_abs_le {n q m₀ : ℕ} (hq : 0 < q) (hm₀ : m
           have hinj : Si.card ≤ (Finset.univ : Finset (Fin (2 * m₀ + 1))).card := by
             refine Finset.card_le_card_of_injOn
               (fun j : Fin n ↦ if hj : j ∈ Si then
-                ⟨((j.1 : ℤ) - (i.1 : ℤ) + (m₀ : ℤ)).toNat, by
+                ⟨((j.val : ℤ) - (i.val : ℤ) + (m₀ : ℤ)).toNat, by
                   obtain ⟨h1, h2⟩ := hSi_bounds j hj; omega⟩
                 else ⟨0, by omega⟩)
               (fun _ _ ↦ Finset.mem_univ _) (fun j₁ hj₁ j₂ hj₂ h ↦ ?_)
@@ -910,8 +920,8 @@ lemma nearDiag_Emat_realQuadForm_abs_le {n q m₀ : ℕ} (hq : 0 < q) (hm₀ : m
             simp only [hj₁', ↓reduceDIte, hj₂'] at h
             obtain ⟨h1a, _⟩ := hSi_bounds j₁ hj₁'
             obtain ⟨h1b, _⟩ := hSi_bounds j₂ hj₂'
-            have hval : ((j₁.1 : ℤ) - (i.1 : ℤ) + (m₀ : ℤ)).toNat =
-                ((j₂.1 : ℤ) - (i.1 : ℤ) + (m₀ : ℤ)).toNat := Fin.val_eq_of_eq h
+            have hval : ((j₁.val : ℤ) - (i.val : ℤ) + (m₀ : ℤ)).toNat =
+                ((j₂.val : ℤ) - (i.val : ℤ) + (m₀ : ℤ)).toNat := Fin.val_eq_of_eq h
             exact Fin.ext (by omega)
           simpa using hinj
         rw [hsplit]
@@ -936,9 +946,9 @@ lemma eLpNorm_realQuadForm_strictSubDiag_le {Ω : Type*} [mΩ : MeasurableSpace 
     {F : ℤ → MeasurableSpace Ω} (hF_le : ∀ k, F k ≤ mΩ) (hF_mono : Monotone F)
     {n m : ℕ} (M : Matrix (Fin n) (Fin n) ℝ)
     {d : Fin m → Fin n → Ω → ℝ} {C : ℝ} (hC : 0 ≤ C)
-    (hd_sm : ∀ s : Fin m, ∀ i : Fin n, StronglyMeasurable[F ((i.1 : ℤ) - s.1)] (d s i))
+    (hd_sm : ∀ s : Fin m, ∀ i : Fin n, StronglyMeasurable[F ((i.val : ℤ) - s.val)] (d s i))
     (hd_bound : ∀ s : Fin m, ∀ i ω, |d s i ω| ≤ C)
-    (hd_cond : ∀ s : Fin m, ∀ i : Fin n, P[d s i | F ((i.1 : ℤ) - s.1 - 1)] =ᵐ[P] 0) :
+    (hd_cond : ∀ s : Fin m, ∀ i : Fin n, P[d s i | F ((i.val : ℤ) - s.val - 1)] =ᵐ[P] 0) :
     ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
         (M ⊙ strictSubDiagMask n (m : ℤ)) i j *
           (∑ s : Fin m, d s i ω) * (∑ s' : Fin m, d s' j ω)| ∂P ≤
@@ -987,8 +997,10 @@ lemma eLpNorm_realQuadForm_strictSubDiag_le {Ω : Type*} [mΩ : MeasurableSpace 
           rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hd_bound s' j ω) (abs_nonneg _)))
         (hd_bound s i ω) (abs_nonneg _) (Finset.sum_nonneg fun j _ ↦ by positivity)
     have hW_L2 : MemLp W 2 P := MemLp.of_bound hW_meas.aestronglyMeasurable B (ae_of_all _ hB)
-    have hl1_l2 : ∫ ω, |W ω| ∂P ≤ Real.sqrt (∫ ω, W ω ^ 2 ∂P) :=
-      integral_abs_le_sqrt_integral_sq_of_memLp hW_L2
+    have hl1_l2 : ∫ ω, |W ω| ∂P ≤ Real.sqrt (∫ ω, W ω ^ 2 ∂P) := by
+      simpa only [pow_one, mul_one, Real.norm_eq_abs, sq_abs] using
+        (hW_L2.integrable_norm_pow
+          two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) (by simp)
     have hl2 := martingaleDiff_strictSubDiag_l2_le hF_le hF_mono n m s s' M hC hd_sm
       hd_bound hd_cond
     calc ∫ ω, |W ω| ∂P

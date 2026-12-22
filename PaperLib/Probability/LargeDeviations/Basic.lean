@@ -3,6 +3,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Probability.LargeDeviations.Basic
+public import TauCeti.Probability.LargeDeviations.Contraction
 
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
@@ -13,11 +14,13 @@ import TauCeti.Probability.LargeDeviations.Dirac
 # Weak Large Deviation Principles, Exponential Tightness, and Rate Uniqueness
 
 This module extends `TauCeti.Probability.LargeDeviations.Basic` (`IsGoodRateFunction`, `HasLDP`)
-with weak large deviation principles (`HasWeakLDP`), exponential tightness (`IsExponentiallyTight`),
-exponential equivalence (`AreExponentiallyEquivalent`), logarithmic asymptotics of finite sums and
-unions, compact-space collapse and exponential-tightness upgrades, rate uniqueness on regular and
-locally compact Hausdorff spaces, stability under exponential equivalence, Borel–Cantelli tail
-summability and a.s. convergence at speed `((n + 1 : ℝ≥0))⁻¹`, and witnesses on `ℝ`.
+and `TauCeti.Probability.LargeDeviations.Contraction` (`contractedRate`) with weak large deviation
+principles (`HasWeakLDP`), exponential tightness (`IsExponentiallyTight`), exponential equivalence
+(`AreExponentiallyEquivalent`), logarithmic asymptotics of finite sums and unions, compact-space
+collapse and exponential-tightness upgrades, rate uniqueness on regular and locally compact
+Hausdorff spaces, stability under exponential equivalence, Borel–Cantelli tail summability and
+a.s. convergence at speed `((n + 1 : ℝ≥0))⁻¹`, good-rate infimum attainment and contraction
+functoriality, and witnesses on `ℝ`.
 
 ## Main declarations
 
@@ -43,6 +46,20 @@ summability and a.s. convergence at speed `((n + 1 : ℝ≥0))⁻¹`, and witnes
   `hasWeakLDP_escaping_dirac_real`, `not_isExponentiallyTight_escaping_dirac_real`,
   `not_hasLDP_escaping_dirac_real`, `not_hasWeakLDP_dirac_real_top`,
   `areExponentiallyEquivalent_const_real`, `not_areExponentiallyEquivalent_const_real`
+- `PaperLib.Probability.LargeDeviations`: `goodRateFunction_isClosed_sublevel`,
+  `goodRateFunction_infimum_zero_attained`, `isGoodRateFunction_mono_of_lsc`,
+  `isGoodRateFunction_add_const`, `isGoodRateFunction_comp_isClosedEmbedding`,
+  `isGoodRateFunction_indicator_compl_singleton`, `contractedRate_id`, `contractedRate_comp`,
+  `contractedRate_mono_rate`, `contractedRate_eq_top_of_notMem_range`,
+  `contractedRate_eq_of_injective`, `contractedRate_equiv_apply`, `sInf_range_contractedRate`,
+  `contractedRate_zero_at_image`, `contractedRate_indicator_compl_singleton`
+
+## References
+
+* A. Dembo and O. Zeitouni, *Large Deviations Techniques and Applications*, 2nd ed., Springer,
+  1998, Ch. 1 and §§4.1–4.2.
+* S. R. S. Varadhan, *Large Deviations and Applications*, CBMS-NSF Regional Conference Series in
+  Applied Mathematics, Vol. 46, SIAM, 1984.
 -/
 
 public section
@@ -84,7 +101,7 @@ theorem hasWeakLDP_iff [TopologicalSpace X] [MeasurableSpace X] {l : Filter ι}
       (∀ K : Set X, IsCompact K →
         limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i K)) l ≤
           -(↑(sInf (I '' K)) : EReal)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
+  ⟨fun h ↦ ⟨h.lowerSemicontinuous, h.lower_bound, h.upper_bound⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
 
 /-- Bridge characterization of `HasWeakLDP` written with `⨅ x ∈ S, I x` in `ℝ≥0∞`. -/
 theorem hasWeakLDP_iff_biInf [TopologicalSpace X] [MeasurableSpace X] {l : Filter ι}
@@ -109,7 +126,8 @@ theorem hasLDP_iff_sInf_image [TopologicalSpace X] [MeasurableSpace X] {l : Filt
         limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i F)) l ≤
           -(↑(sInf (I '' F)) : EReal)) := by
   simp only [sInf_image]
-  exact ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
+  exact ⟨fun h ↦ ⟨h.lowerSemicontinuous, h.lower_bound, h.upper_bound⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂,
+    h₃⟩⟩
 
 /-- A family of measures `μ i` on `X` is *exponentially tight* along `l` at speed `ε` if for every
 threshold `M : ℝ≥0` there exists a compact set `K ⊆ X` whose complement has scaled logarithmic
@@ -243,9 +261,11 @@ theorem limsup_mul_log_add {l : Filter ι} {ε : ι → ℝ≥0} (hε : Tendsto 
     mul_log_add_le_coe_add_max (ε i) (a i) (b i))).trans_eq
     ((limsup_coe_add_of_tendsto_zero hc _).trans limsup_max)) (max_le ?_ ?_)
   · exact limsup_le_limsup (Eventually.of_forall fun i ↦
-      mul_le_mul_of_nonneg_left (ENNReal.log_monotone le_self_add) (by exact_mod_cast (ε i).2))
+      mul_le_mul_of_nonneg_left (ENNReal.log_monotone le_self_add)
+        (by exact_mod_cast (ε i).val_nonneg))
   · exact limsup_le_limsup (Eventually.of_forall fun i ↦
-      mul_le_mul_of_nonneg_left (ENNReal.log_monotone le_add_self) (by exact_mod_cast (ε i).2))
+      mul_le_mul_of_nonneg_left (ENNReal.log_monotone le_add_self)
+        (by exact_mod_cast (ε i).val_nonneg))
 
 /-- **Principle of the largest term for nonempty finite sums.** For any nonempty `s : Finset α`
 and `ε → 0`, the scaled logarithmic upper limit of `∑ k ∈ s, a k i` equals the supremum over
@@ -282,11 +302,13 @@ theorem limsup_mul_log_measure_union [MeasurableSpace X] {l : Filter ι} {ε : �
           (limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i B)) l) := by
   refine le_antisymm ((limsup_le_limsup (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_union_le A B))
-      (by exact_mod_cast (ε i).2))).trans_eq (limsup_mul_log_add hε _ _)) (max_le ?_ ?_)
+      (by exact_mod_cast (ε i).val_nonneg))).trans_eq (limsup_mul_log_add hε _ _)) (max_le ?_ ?_)
   · exact limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-      (ENNReal.log_monotone (measure_mono Set.subset_union_left)) (by exact_mod_cast (ε i).2))
+      (ENNReal.log_monotone (measure_mono Set.subset_union_left))
+        (by exact_mod_cast (ε i).val_nonneg))
   · exact limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-      (ENNReal.log_monotone (measure_mono Set.subset_union_right)) (by exact_mod_cast (ε i).2))
+      (ENNReal.log_monotone (measure_mono Set.subset_union_right))
+        (by exact_mod_cast (ε i).val_nonneg))
 
 /-- **Principle of the largest term for nonempty finite unions.** For any nonempty `s : Finset α`
 and arbitrary sets `A k ⊆ X` (without measurability assumptions), the scaled logarithmic upper
@@ -335,7 +357,7 @@ theorem AreExponentiallyEquivalent.trans [PseudoMetricSpace X] {l : Filter ι} {
     by_contra hcontr; push Not at hcontr; linarith [dist_triangle (Y i ω) (Z i ω) (W i ω)]
   refine le_bot_iff.1 ((limsup_le_limsup (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (hsub i))
-      (by exact_mod_cast (ε i).2))).trans_eq ?_)
+      (by exact_mod_cast (ε i).val_nonneg))).trans_eq ?_)
   rw [limsup_mul_log_add hε, hYZ _ hδ2, hZW _ hδ2, max_self]
 
 end LargestTerm
@@ -402,7 +424,7 @@ theorem HasWeakLDP.hasLDP_of_isExponentiallyTight [TopologicalSpace X]
       have hinf : (⨅ x ∈ F, I x) ≤ sInf (I '' (F ∩ K)) :=
         sInf_image (f := I) (s := F ∩ K) ▸ biInf_mono Set.inter_subset_left
       refine ((limsup_le_limsup (Eventually.of_forall fun i ↦ mul_le_mul_of_nonneg_left
-        (ENNReal.log_monotone (measure_mono hsub)) (by exact_mod_cast (ε i).2))).trans_eq
+        (ENNReal.log_monotone (measure_mono hsub)) (by exact_mod_cast (ε i).val_nonneg))).trans_eq
         (limsup_mul_log_measure_union hε μ _ _)).trans ?_
       exact (max_le_max (hw.upper_bound _ (hK.inter_left hF)) hKc.le).trans
         (max_le_max (EReal.neg_le_neg_iff.2 (EReal.coe_ennreal_le_coe_ennreal_iff.2 hinf)) le_rfl)
@@ -483,6 +505,11 @@ private lemma ofReal_neg_lt_of_neg_lt {r : ℝ} (hr0 : 0 ≤ -r) {b : ℝ≥0∞
     EReal.coe_neg]
   simpa using EReal.neg_lt_neg_iff.2 h
 
+private lemma coe_le_coe_ennreal_of_ofReal_le {r : ℝ} {b : ℝ≥0∞} (h : ENNReal.ofReal r ≤ b) :
+    (r : EReal) ≤ (b : EReal) :=
+  (EReal.coe_le_coe (le_max_left r 0)).trans
+    (EReal.coe_ennreal_ofReal.symm.trans_le (EReal.coe_ennreal_le_coe_ennreal_iff.2 h))
+
 private lemma neg_coe_sInf_image_le_iff {I : X → ℝ≥0∞} {S : Set X} {a : EReal} :
     -(↑(sInf (I '' S)) : EReal) ≤ a ↔ ∀ x ∈ S, -(I x : EReal) ≤ a := by
   rw [EReal.neg_le, sInf_image, EReal.coe_ennreal_iInf]
@@ -494,7 +521,7 @@ private lemma limsup_mul_log_mono_set [MeasurableSpace X] {l : Filter ι} {ε : 
       limsup (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i B)) l :=
   limsup_le_limsup (Eventually.of_forall fun i ↦
     mul_le_mul_of_nonneg_left (ENNReal.log_monotone (measure_mono hAB))
-      (by exact_mod_cast (ε i).2))
+      (by exact_mod_cast (ε i).val_nonneg))
 
 private lemma regular_open_nhds_sInf_limsup_le [TopologicalSpace X] [RegularSpace X]
     [MeasurableSpace X] {l : Filter ι} {ε : ι → ℝ≥0} {μ : ι → Measure X}
@@ -519,7 +546,7 @@ private lemma regular_open_nhds_sInf_limsup_le [TopologicalSpace X] [RegularSpac
     exact (limsup_mul_log_mono_set subset_closure).trans
       ((h.upper_bound _ isClosed_closure).trans
         (EReal.neg_le_of_neg_le (EReal.coe_neg z ▸
-          EReal.coe_le_coe_ennreal_of_ofReal_le (le_iInf₂ fun y hy ↦ (hcl_sub hy).le))))
+          coe_le_coe_ennreal_of_ofReal_le (le_iInf₂ fun y hy ↦ (hcl_sub hy).le))))
 
 /-- **Pointwise lower-limit rate formula on regular spaces.** If `μ` satisfies `HasLDP l ε μ I`
 on a regular space `X` along a nontrivial filter `l`, then `-(I x : EReal)` equals the infimum
@@ -581,7 +608,7 @@ private lemma locallyCompact_open_nhds_sInf_limsup_le [TopologicalSpace X]
     refine (limsup_mul_log_mono_set interior_subset).trans
       ((h.upper_bound K hKcpt).trans
         (EReal.neg_le_of_neg_le (EReal.coe_neg z ▸
-          EReal.coe_le_coe_ennreal_of_ofReal_le (le_sInf ?_))))
+          coe_le_coe_ennreal_of_ofReal_le (le_sInf ?_))))
     rintro _ ⟨y, hy, rfl⟩; exact (hKsub hy).le
 
 /-- **Pointwise lower-limit rate formula for weak LDP on locally compact spaces.** -/
@@ -675,7 +702,7 @@ theorem lower_bound_of_areExponentiallyEquivalent [PseudoMetricSpace X] [Measura
   set d_i : EReal := ((ε i : ℝ) : EReal) * ENNReal.log (P i {ω | δ < dist (Y i ω) (Z i ω)})
   have hlt_max := lt_of_lt_of_le hi1
     ((mul_le_mul_of_nonneg_left (ENNReal.log_monotone (hsub_meas i))
-      (by exact_mod_cast (ε i).2)).trans (mul_log_add_le_coe_add_max _ _ _))
+      (by exact_mod_cast (ε i).val_nonneg)).trans (mul_log_add_le_coe_add_max _ _ _))
   rcases le_total (((ε i : ℝ) : EReal) * ENNReal.log (((P i).map (Z i)) G)) d_i with
     hle_m | hle_m
   · rw [max_eq_right hle_m] at hlt_max
@@ -720,7 +747,7 @@ theorem HasLDP.of_areExponentiallyEquivalent [MetricSpace X] [MeasurableSpace X]
           else Or.inl (Metric.mem_cthickening_of_dist_le _ _ δ F hω (not_lt.1 hd))
       refine ((limsup_le_limsup (Eventually.of_forall fun i ↦
         mul_le_mul_of_nonneg_left (ENNReal.log_monotone (hmeas i))
-          (by exact_mod_cast (ε i).2))).trans_eq ?_).trans (h.upper_bound _ hFδ_closed)
+          (by exact_mod_cast (ε i).val_nonneg))).trans_eq ?_).trans (h.upper_bound _ hFδ_closed)
       rw [limsup_mul_log_add hε, heq δ hδ, max_bot_right]
     refine EReal.le_of_forall_lt_iff_le.1 fun z hz ↦ ?_
     rcases lt_or_ge (-z) 0 with hzn | hz0
@@ -738,7 +765,7 @@ theorem HasLDP.of_areExponentiallyEquivalent [MetricSpace X] [MeasurableSpace X]
         hdisj_δ.mono_left (Metric.self_subset_cthickening _)
       refine (hbound_δ δ hδ_pos).trans
         (EReal.neg_le_of_neg_le (EReal.coe_neg z ▸
-          EReal.coe_le_coe_ennreal_of_ofReal_le (le_iInf₂ fun y hy ↦ ?_)))
+          coe_le_coe_ennreal_of_ofReal_le (le_iInf₂ fun y hy ↦ ?_)))
       by_contra hlt
       exact Set.disjoint_left.1 hsub_disj (le_of_lt (not_le.1 hlt)) hy
 
@@ -803,7 +830,7 @@ theorem summable_measureReal_dist_ge_of_hasLDP {Ω : Type*} [MeasurableSpace Ω]
     have hlog : Real.log (P.real {ω | δ ≤ dist (Y n ω) x₀}) ≤ -γ * ((n : ℝ) + 1) := by
       change Real.log (P {ω | δ ≤ dist (Y n ω) x₀}).toReal ≤ _; linarith
     refine (Real.exp_log hp_pos).symm.trans_le ((Real.exp_le_exp.2 hlog).trans_eq ?_)
-    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+    rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
 
 /-- **Almost-sure convergence from an LDP via Borel–Cantelli.** If `Y n : Ω → X` are measurable
 maps into a Borel metric space whose laws satisfy `HasLDP` at speed `((n + 1 : ℝ≥0))⁻¹` and
@@ -981,3 +1008,204 @@ theorem not_areExponentiallyEquivalent_const_real {a b : ℝ} (hab : a ≠ b) :
 end Witnesses
 
 end TauCeti.Probability
+
+namespace PaperLib.Probability.LargeDeviations
+
+open TauCeti.Probability
+
+/-! ### Good Rate Function Attainment, Stability, and Contraction Functoriality -/
+
+section GoodRateFunction
+
+variable {X Y : Type*}
+
+/-- Every sublevel set `{x | I x ≤ α}` of a good rate function is closed. -/
+theorem goodRateFunction_isClosed_sublevel [TopologicalSpace X] {I : X → ℝ≥0∞}
+    (hI : IsGoodRateFunction I) (α : ℝ≥0∞) :
+    IsClosed {x : X | I x ≤ α} :=
+  lowerSemicontinuous_iff_isClosed_preimage.mp hI.lowerSemicontinuous α
+
+/-- A good rate function whose global infimum is `0` attains the minimum value `0` at some
+point. -/
+theorem goodRateFunction_infimum_zero_attained [TopologicalSpace X] {I : X → ℝ≥0∞}
+    (hI : IsGoodRateFunction I) (hinf : sInf (Set.range I) = 0) :
+    ∃ x₀ : X, I x₀ = 0 := by
+  rcases isEmpty_or_nonempty X with _ | _
+  · simp [Set.range_eq_empty] at hinf
+  · have hbi : (⨅ x ∈ (Set.univ : Set X), I x) = 0 := by
+      simpa [sInf_range] using hinf
+    obtain ⟨x₀, -, hx₀⟩ := hI.exists_eq_biInf isClosed_univ Set.univ_nonempty
+    exact ⟨x₀, hx₀.trans hbi⟩
+
+/-- Any lower semicontinuous function dominating a good rate function is itself a good rate
+function. -/
+theorem isGoodRateFunction_mono_of_lsc [TopologicalSpace X] {I₁ I₂ : X → ℝ≥0∞}
+    (hI₁ : IsGoodRateFunction I₁) (hI₂ : LowerSemicontinuous I₂)
+    (hle : ∀ x, I₁ x ≤ I₂ x) :
+    IsGoodRateFunction I₂ := by
+  refine ⟨hI₂, fun α hα ↦ ?_⟩
+  have hsub : {x : X | I₂ x ≤ α} ⊆ {x : X | I₁ x ≤ α} := fun x hx ↦ (hle x).trans hx
+  have hclosed : IsClosed {x : X | I₂ x ≤ α} :=
+    lowerSemicontinuous_iff_isClosed_preimage.mp hI₂ α
+  exact (hI₁.isCompact_sublevel α hα).of_isClosed_subset hclosed hsub
+
+/-- Shifting a good rate function upward by any constant `c : ℝ≥0∞` preserves goodness. -/
+theorem isGoodRateFunction_add_const [TopologicalSpace X] {I : X → ℝ≥0∞}
+    (hI : IsGoodRateFunction I) (c : ℝ≥0∞) :
+    IsGoodRateFunction (fun x ↦ I x + c) := by
+  by_cases hc : c = ∞
+  · subst hc
+    have hconst : (fun x : X ↦ I x + ∞) = fun _ ↦ ∞ := by funext x; simp
+    rw [hconst]
+    refine ⟨lowerSemicontinuous_const, fun α hα ↦ ?_⟩
+    have hempty : {x : X | (∞ : ℝ≥0∞) ≤ α} = ∅ := by
+      ext x
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+      intro hle
+      exact hα (top_unique hle)
+    rw [hempty]
+    exact isCompact_empty
+  · have hlsc : LowerSemicontinuous (fun x ↦ I x + c) := by
+      rw [lowerSemicontinuous_iff_isClosed_preimage]
+      intro α
+      change IsClosed {x : X | I x + c ≤ α}
+      by_cases hα : c ≤ α
+      · have heq : {x : X | I x + c ≤ α} = {x : X | I x ≤ α - c} := by
+          ext x
+          simp only [Set.mem_ofPred_eq]
+          constructor
+          · intro hx
+            exact ENNReal.le_sub_of_add_le_right hc hx
+          · intro hx
+            calc
+              I x + c ≤ (α - c) + c := add_le_add_left hx c
+              _ = α := tsub_add_cancel_of_le hα
+        rw [heq]
+        exact goodRateFunction_isClosed_sublevel hI (α - c)
+      · have hempty : {x : X | I x + c ≤ α} = ∅ := by
+          ext x
+          simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+          intro hx
+          exact hα (le_add_self.trans hx)
+        rw [hempty]
+        exact isClosed_empty
+    exact isGoodRateFunction_mono_of_lsc hI hlsc fun _ ↦ le_self_add
+
+/-- Precomposing a good rate function with a closed embedding yields a good rate function. -/
+theorem isGoodRateFunction_comp_isClosedEmbedding [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} {J : Y → ℝ≥0∞} (hJ : IsGoodRateFunction J)
+    (hf : Topology.IsClosedEmbedding f) :
+    IsGoodRateFunction (J ∘ f) := by
+  refine ⟨hJ.lowerSemicontinuous.comp hf.continuous, fun α hα ↦ ?_⟩
+  have hsub : {x : X | (J ∘ f) x ≤ α} = f ⁻¹' {y : Y | J y ≤ α} := rfl
+  rw [hsub]
+  exact hf.isCompact_preimage (hJ.isCompact_sublevel α hα)
+
+/-- On a `T1` space, the Dirac indicator rate `Set.indicator ({x₀}ᶜ) (fun _ ↦ ∞)` is a good
+rate function. -/
+theorem isGoodRateFunction_indicator_compl_singleton [TopologicalSpace X] [T1Space X] (x₀ : X) :
+    IsGoodRateFunction (Set.indicator ({x₀}ᶜ) (fun _ ↦ (∞ : ℝ≥0∞))) := by
+  refine ⟨isClosed_singleton.isOpen_compl.lowerSemicontinuous_indicator bot_le, ?_⟩
+  intro α hα
+  have hsub :
+      {x : X | Set.indicator ({x₀}ᶜ) (fun _ ↦ (∞ : ℝ≥0∞)) x ≤ α} = {x₀} := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]
+    constructor
+    · intro hx
+      by_contra hne
+      rw [Set.indicator_of_mem hne] at hx
+      exact hα (top_unique hx)
+    · rintro rfl
+      simp
+  rw [hsub]
+  exact isCompact_singleton
+
+end GoodRateFunction
+
+section Contraction
+
+variable {X Y Z : Type*}
+
+/-- Contracting along the identity map leaves any rate function unchanged. -/
+@[simp]
+theorem contractedRate_id (I : X → ℝ≥0∞) : contractedRate id I = I := by
+  funext x
+  rw [contractedRate_apply]
+  simp
+
+/-- Functoriality of contracted rate functions under composition of maps. -/
+theorem contractedRate_comp (g : Y → Z) (f : X → Y) (I : X → ℝ≥0∞) :
+    contractedRate (g ∘ f) I = contractedRate g (contractedRate f I) := by
+  funext z
+  rw [contractedRate_apply, contractedRate_apply, iInf_contractedRate]
+  rfl
+
+/-- Contraction is monotone in the underlying rate function. -/
+theorem contractedRate_mono_rate (f : X → Y) {I₁ I₂ : X → ℝ≥0∞}
+    (hle : ∀ x, I₁ x ≤ I₂ x) :
+    ∀ y, contractedRate f I₁ y ≤ contractedRate f I₂ y := fun y ↦ by
+  rw [contractedRate_apply, contractedRate_apply]
+  exact iInf₂_mono fun x _ ↦ hle x
+
+/-- Outside the range of `f`, the contracted rate function equals `∞`. -/
+theorem contractedRate_eq_top_of_notMem_range {f : X → Y} {I : X → ℝ≥0∞} {y : Y}
+    (hy : y ∉ Set.range f) :
+    contractedRate f I y = ∞ := by
+  rw [contractedRate_apply]
+  have hempty : f ⁻¹' {y} = ∅ := by
+    ext x
+    simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
+    intro hfx
+    exact hy ⟨x, hfx⟩
+  simp [hempty]
+
+/-- Along an injective map `f`, the contracted rate recovers `I` on `Set.range f`. -/
+theorem contractedRate_eq_of_injective {f : X → Y} (hf : Function.Injective f)
+    (I : X → ℝ≥0∞) (x : X) :
+    contractedRate f I (f x) = I x := by
+  refine le_antisymm contractedRate_le ?_
+  rw [le_contractedRate_iff]
+  intro x' hx'
+  rw [hf hx']
+
+/-- Contracting along an equivalence `e : X ≃ Y` acts by precomposition with `e.symm`. -/
+theorem contractedRate_equiv_apply (e : X ≃ Y) (I : X → ℝ≥0∞) (y : Y) :
+    contractedRate e I y = I (e.symm y) := by
+  have h := contractedRate_eq_of_injective e.injective I (e.symm y)
+  simpa using h
+
+/-- Contraction preserves the global infimum of a rate function. -/
+theorem sInf_range_contractedRate (f : X → Y) (I : X → ℝ≥0∞) :
+    sInf (Set.range (contractedRate f I)) = sInf (Set.range I) := by
+  have h := iInf_contractedRate f I Set.univ
+  simpa [sInf_range] using h
+
+/-- If `I x₀ = 0`, then the contracted rate vanishes at `f x₀`. -/
+theorem contractedRate_zero_at_image (f : X → Y) {I : X → ℝ≥0∞} {x₀ : X}
+    (hx₀ : I x₀ = 0) :
+    contractedRate f I (f x₀) = 0 :=
+  le_antisymm (contractedRate_le.trans hx₀.le) bot_le
+
+/-- Contracting the Dirac indicator rate at `x₀` along `f` produces the Dirac indicator rate at
+`f x₀`. -/
+@[simp]
+theorem contractedRate_indicator_compl_singleton (f : X → Y) (x₀ : X) :
+    contractedRate f (Set.indicator ({x₀}ᶜ) (fun _ ↦ (∞ : ℝ≥0∞))) =
+      Set.indicator ({f x₀}ᶜ) (fun _ ↦ (∞ : ℝ≥0∞)) := by
+  funext y
+  by_cases hy : y = f x₀
+  · subst hy
+    rw [Set.indicator_of_notMem (by simp)]
+    exact contractedRate_zero_at_image f (by simp)
+  · rw [Set.indicator_of_mem (show y ∈ ({f x₀} : Set Y)ᶜ from hy)]
+    refine le_antisymm le_top ?_
+    rw [le_contractedRate_iff]
+    intro x hfx
+    have hx : x ≠ x₀ := fun h ↦ hy (hfx.symm.trans (congrArg f h))
+    simp [hx]
+
+end Contraction
+
+end PaperLib.Probability.LargeDeviations
+

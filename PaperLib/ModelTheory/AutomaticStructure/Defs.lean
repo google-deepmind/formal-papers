@@ -55,6 +55,11 @@ over finite alphabets following Khoussainov and Nerode (1995) and Blumensath and
   `FirstOrder.Language.isInjectiveAutomaticStructure_of_fintype`,
   `FirstOrder.Language.isAutomaticStructure_of_fintype`: length-`1` word presentations and
   automaticity of finite `L`-structures.
+
+## References
+
+* Alexander Rybalov, *On the Diophantine problem related to power circuits*, arXiv:2601.00835
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -347,7 +352,7 @@ def reindexAlphabet (P : L.AutomaticPresentation α M) (e : α ≃ β) :
     L.AutomaticPresentation β M where
   domain := _root_.Language.map e P.domain
   isRegular_domain := by exact isRegular_map_equiv e P.isRegular_domain
-  evalWord u := P.evalWord ⟨u.1.map e.symm, P.mem_domain_map_symm u.2⟩
+  evalWord u := P.evalWord ⟨u.val.map e.symm, P.mem_domain_map_symm u.property⟩
   surjective_evalWord m := by
     obtain ⟨⟨w, hw⟩, rfl⟩ := P.surjective_evalWord m
     refine ⟨⟨w.map e, (mem_map_equiv_iff e).mpr ?_⟩,
@@ -466,10 +471,11 @@ def reindexAlphabet (P : L.InjectiveAutomaticPresentation α M) (e : α ≃ β) 
     L.InjectiveAutomaticPresentation β M where
   domain := _root_.Language.map e P.domain
   isRegular_domain := (P.toAutomaticPresentation.reindexAlphabet e).isRegular_domain
-  evalWord u := P.evalWord ⟨u.1.map e.symm, P.mem_domain_map_symm u.2⟩
+  evalWord u := P.evalWord ⟨u.val.map e.symm, P.mem_domain_map_symm u.property⟩
   bijective_evalWord := by
     refine ⟨fun u₁ u₂ h ↦ ?_, (P.toAutomaticPresentation.reindexAlphabet e).surjective_evalWord⟩
-    have hmap : u₁.1.map e.symm = u₂.1.map e.symm := congrArg Subtype.val (P.injective_evalWord h)
+    have hmap : u₁.val.map e.symm = u₂.val.map e.symm :=
+        congrArg Subtype.val (P.injective_evalWord h)
     exact Subtype.ext (List.map_injective_iff.mpr e.symm.injective hmap)
   isRegular_func := (P.toAutomaticPresentation.reindexAlphabet e).isRegular_func
   isRegular_rel := (P.toAutomaticPresentation.reindexAlphabet e).isRegular_rel
@@ -764,7 +770,7 @@ noncomputable def InjectiveAutomaticPresentation.ofSelfAlphabet (L : Language) (
       ext w; change w.length = 1 ↔ w ∈ singletonSetLang (Set.univ : Set M)
       rw [mem_singletonSetLang_iff]; simp [List.length_eq_one_iff]
     exact hdom ▸ isRegular_singletonSetLang (Set.univ : Set M)
-  evalWord u := u.1[0]'(by have h : u.1.length = 1 := u.2; omega)
+  evalWord u := u.val[0]'(by have h : u.val.length = 1 := u.property; omega)
   bijective_evalWord := by
     refine ⟨fun ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ h ↦ ?_, fun m ↦ ⟨⟨[m], rfl⟩, rfl⟩⟩
     obtain ⟨a, rfl⟩ := List.length_eq_one_iff.mp (show w₁.length = 1 from hw₁)

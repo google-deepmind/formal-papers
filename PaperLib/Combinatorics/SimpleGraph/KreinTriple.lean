@@ -31,6 +31,8 @@ for finite distance-regular simple graphs:
   Theorem 2.3.2.
 - K. Coolsaet, A. Jurišić, *Using equality in the Krein conditions to prove nonexistence of
   certain distance-regular graphs*, J. Combin. Theory Ser. A 115 (2008), 1086–1095, Theorem 3.
+* Janoš Vidali, *Using symbolic computation to prove nonexistence of distance-regular graphs*,
+  arXiv:1803.10797 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

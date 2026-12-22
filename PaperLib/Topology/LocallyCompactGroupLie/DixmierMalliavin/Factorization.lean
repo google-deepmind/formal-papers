@@ -717,11 +717,11 @@ theorem exists_elementaryBruhatSmooth_conv_factorization {G : Type u} [Group G]
   have hψ₁_elem : ∀ i : Fin m, IsElementaryBruhatSmooth G (ψ₁ i) := fun i ↦
     (isElementaryBruhatSmooth_iff G (ψ₁ i)).mpr
       ⟨U, N, hN_norm, d, cs, hN_comp, hQ_t2, hlieQ,
-        fun g hg ↦ dite_eq_right hg, φ₁ i, hφ₁ i, fun u ↦ by simp [ψ₁, u.2, q]⟩
+        fun g hg ↦ dite_eq_right hg, φ₁ i, hφ₁ i, fun u ↦ by simp [ψ₁, u.property, q]⟩
   have hψ₂_elem : ∀ i : Fin m, IsElementaryBruhatSmooth G (ψ₂ i) := fun i ↦
     (isElementaryBruhatSmooth_iff G (ψ₂ i)).mpr
       ⟨U, N, hN_norm, d, cs, hN_comp, hQ_t2, hlieQ,
-        fun g hg ↦ dite_eq_right hg, φ₂ i, hφ₂ i, fun u ↦ by simp [ψ₂, u.2, q]⟩
+        fun g hg ↦ dite_eq_right hg, φ₂ i, hφ₂ i, fun u ↦ by simp [ψ₂, u.property, q]⟩
   refine ⟨m, ψ₁, ψ₂, hψ₁_elem, hψ₂_elem, fun g ↦ ?_⟩
   by_cases hg : g ∈ (U : Set G)
   · let u : U := ⟨g, hg⟩
@@ -739,8 +739,9 @@ theorem exists_elementaryBruhatSmooth_conv_factorization {G : Type u} [Group G]
     dsimp only [ν]
     rw [MeasureTheory.integral_map hq_meas.aemeasurable hcont_int.aestronglyMeasurable]
     refine integral_congr_ae (Filter.Eventually.of_forall fun v ↦ ?_)
-    have hvU : (v : G) ∈ (U : Set G) := v.2
-    have hvu : (v : G)⁻¹ * g ∈ (U : Set G) := U.toSubgroup.mul_mem (U.toSubgroup.inv_mem v.2) hg
+    have hvU : (v : G) ∈ (U : Set G) := v.property
+    have hvu : (v : G)⁻¹ * g ∈ (U : Set G) :=
+        U.toSubgroup.mul_mem (U.toSubgroup.inv_mem v.property) hg
     have hv_eq : (⟨(v : G)⁻¹ * g, hvu⟩ : U) = v⁻¹ * u := by ext; rfl
     simp only [ψ₁, ψ₂, hvU, hvu, ↓reduceDIte, hv_eq, map_mul, map_inv]
   · rw [hf_out g hg]

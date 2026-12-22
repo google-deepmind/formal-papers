@@ -13,6 +13,7 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.NumberTheory.Harmonic.GammaDeriv
+import TauCeti.NumberTheory.LSeries.HurwitzZeta.Values
 
 /-!
 # Quarter-Shift Dirichlet Beta and Odd Hurwitz Zeta Evaluations
@@ -32,6 +33,11 @@ derivatives at $s = 1$.
   `HurwitzZeta.sinZeta_one_fourth_one`, `HurwitzZeta.deriv_hurwitzZetaOdd_one_fourth_zero`,
   `HurwitzZeta.deriv_hurwitzZetaOdd_one_fourth_one_eq_log_Gamma_one_fourth`,
   `HurwitzZeta.deriv_hurwitzZetaOdd_one_fourth_one`, `HurwitzZeta.deriv_sinZeta_one_fourth_one`.
+
+## References
+
+* Robert Reynolds, *A note on a generalized double series*, arXiv:2309.03342 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,19 +112,15 @@ theorem sinZeta_one_fourth_eq_hurwitzZetaOdd (s : ℂ) :
     have hhurw := (hasSum_nat_hurwitzZetaOdd_of_mem_Icc (a := 1 / 4) (by norm_num) hz).mul_left
       ((2 : ℂ) ^ (1 - 2 * z))
     have hfour : (4 : ℂ) ^ z = (2 : ℂ) ^ (2 * z) := by
-      rw [show (4 : ℂ) = ((2 : ℝ) * (2 : ℝ) : ℂ) by norm_num,
-        Complex.mul_cpow_ofReal_nonneg zero_le_two zero_le_two, Complex.ofReal_ofNat,
+      rw [show (4 : ℂ) = 2 * 2 by norm_num, Complex.ofNat_mul_cpow,
         ← Complex.cpow_add _ _ two_ne_zero, two_mul]
     have hpow_fac : (2 : ℂ) ^ (1 - 2 * z) / 2 = (4 : ℂ) ^ (-z) := by
       rw [Complex.cpow_neg, hfour, sub_eq_add_neg, Complex.cpow_add _ _ two_ne_zero,
         Complex.cpow_one, Complex.cpow_neg]; field_simp [two_ne_zero]
     refine hpair.unique (hhurw.congr_fun fun k ↦ ?_)
-    have h1 : 4 * (k : ℂ) + 1 = ((4 : ℝ) : ℂ) * (((k : ℝ) + 1 / 4 : ℝ) : ℂ) := by push_cast; ring
-    have h3 : 4 * (k : ℂ) + 3 = ((4 : ℝ) : ℂ) * (((k : ℝ) + 1 - 1 / 4 : ℝ) : ℂ) := by
-      push_cast; ring
-    have hk3_nn : (0 : ℝ) ≤ (k : ℝ) + 1 - 1 / 4 := by linarith [Nat.cast_nonneg (α := ℝ) k]
-    rw [h1, h3, Complex.mul_cpow_ofReal_nonneg (by positivity) (by positivity),
-      Complex.mul_cpow_ofReal_nonneg (by positivity) hk3_nn, Complex.ofReal_ofNat]
+    have h1 : 4 * (k : ℂ) + 1 = 4 * ((k : ℂ) + 1 / 4) := by ring
+    have h3 : 4 * (k : ℂ) + 3 = 4 * ((k : ℂ) + 1 - 1 / 4) := by ring
+    rw [h1, h3, Complex.ofNat_mul_cpow, Complex.ofNat_mul_cpow]
     push_cast
     rw [show (2 : ℂ) ^ (1 - 2 * z) *
           ((1 / ((k : ℂ) + 1 / 4) ^ z - 1 / ((k : ℂ) + 1 - 1 / 4) ^ z) / 2) =
@@ -227,32 +229,23 @@ private lemma hurwitzZetaOdd_one_fourth_eq_sub (s : ℂ) :
 $\zeta_{\mathrm{odd}}(0, 1/4) = \frac{1}{4}$. -/
 theorem hurwitzZetaOdd_one_fourth_zero :
     hurwitzZetaOdd ((1 / 4 : ℝ) : UnitAddCircle) 0 = 1 / 4 := by
-  rw [hurwitzZetaOdd_one_fourth_eq_sub, hurwitzZeta_apply_zero_of_mem_Ioc (by norm_num),
-    hurwitzZeta_apply_zero_of_mem_Ioc (by norm_num)]
+  rw [hurwitzZetaOdd_apply_zero_of_mem_Ioo (by norm_num)]
   push_cast; norm_num
 
 /-- Evaluation of $\zeta_{\mathrm{odd}}(s, 1/4)$ at $s = 1$:
 $\zeta_{\mathrm{odd}}(1, 1/4) = \frac{\pi}{2}$. -/
 theorem hurwitzZetaOdd_one_fourth_one :
     hurwitzZetaOdd ((1 / 4 : ℝ) : UnitAddCircle) 1 = (Real.pi / 2 : ℝ) := by
-  have hfe := hurwitzZetaOdd_one_sub ((1 / 4 : ℝ) : UnitAddCircle) (s := 1) fun n h ↦ by
-    have hre := congr_arg Complex.re h
-    simp only [Complex.one_re, Complex.neg_re, Complex.natCast_re] at hre
-    linarith [Nat.cast_nonneg (α := ℝ) n]
-  rw [sub_self, hurwitzZetaOdd_one_fourth_zero, Complex.Gamma_one, mul_one,
-    show (Real.pi : ℂ) * 1 / 2 = ((Real.pi / 2 : ℝ) : ℂ) by push_cast; ring,
-    ← Complex.ofReal_sin, Real.sin_pi_div_two, Complex.ofReal_one, mul_one,
-    sinZeta_one_fourth_eq_hurwitzZetaOdd 1,
-    show (1 : ℂ) - 2 * 1 = -1 by norm_num, Complex.cpow_neg_one, Complex.cpow_neg_one] at hfe
-  have hpi_ne : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-  push_cast; field_simp [hpi_ne] at hfe ⊢; linear_combination -hfe / 2
+  have h := sinZeta_one_fourth_eq_hurwitzZetaOdd 1
+  rw [sinZeta_one_of_mem_Ioo (by norm_num), show (1 : ℂ) - 2 * 1 = -1 by norm_num,
+    Complex.cpow_neg_one] at h
+  push_cast at h ⊢; linear_combination -2 * h
 
 /-- Leibniz series evaluation via `HurwitzZeta.sinZeta`:
 $\zeta_{\sin}(1, 1/4) = \frac{\pi}{4}$. -/
 theorem sinZeta_one_fourth_one :
     sinZeta ((1 / 4 : ℝ) : UnitAddCircle) 1 = (Real.pi / 4 : ℝ) := by
-  rw [sinZeta_one_fourth_eq_hurwitzZetaOdd 1, hurwitzZetaOdd_one_fourth_one,
-    show (1 : ℂ) - 2 * 1 = -1 by norm_num, Complex.cpow_neg_one]
+  rw [sinZeta_one_of_mem_Ioo (by norm_num)]
   push_cast; ring
 
 /-- Derivative of $\zeta_{\mathrm{odd}}(s, 1/4)$ at $s = 0$:

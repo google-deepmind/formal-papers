@@ -57,6 +57,11 @@ under ring homomorphisms.
   `PaperLib.Algebra.KTheory.SteinbergGroup.map`,
   `PaperLib.Algebra.KTheory.SteinbergGroup.toStableGL_comp_map`: canonical
   homomorphism to `GL(R)` with image `E(R)`, nontriviality, and covariant functoriality.
+
+## References
+
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

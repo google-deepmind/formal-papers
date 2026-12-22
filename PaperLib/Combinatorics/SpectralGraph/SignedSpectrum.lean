@@ -2,11 +2,12 @@ module
 
 public import PaperLib.Combinatorics.SimpleGraph.ParitySigned
 public import PaperLib.Combinatorics.SpectralGraph.JoinSpectrum
-public import PaperLib.Combinatorics.SpectralGraph.SignlessLaplacian
 public import Mathlib.Analysis.Matrix.Spectrum
+public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import Mathlib.Combinatorics.SimpleGraph.Star
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 
 import Mathlib.FieldTheory.SplittingField.Construction
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -56,6 +57,11 @@ and concrete witnesses:
   `SimpleGraph.coronal_signedLapMatrix_starGraph_canonicalMark`
 * `SimpleGraph.exists_starGraph_coronal_canonicalMark_witness`,
   `SimpleGraph.exists_isNetRegular_coronal_canonicalMark_ne`
+
+## References
+
+* Bishal Sonar, Satyam Guragain, Ravi Srivastava, *On Spectrum of Neighbourhood Corona Product
+  of Signed Graphs*, arXiv:2310.12814 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,22 +84,22 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj]
 /-- Positive degree of `v` in `(G, σ)`: count of incident `+1` edges. -/
 def posDegree (σ : G.EdgeLabeling ℤˣ) (v : V) : ℕ :=
   ((G.neighborFinset v).attach.filter fun u ↦
-    σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = 1).card
+    σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = 1).card
 
 /-- Definitional expansion of `SimpleGraph.posDegree`. -/
 theorem posDegree_def (σ : G.EdgeLabeling ℤˣ) (v : V) : posDegree σ v =
     ((G.neighborFinset v).attach.filter fun u ↦
-      σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = 1).card := rfl
+      σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = 1).card := rfl
 
 /-- Negative degree of `v` in `(G, σ)`: count of incident `-1` edges. -/
 def negDegree (σ : G.EdgeLabeling ℤˣ) (v : V) : ℕ :=
   ((G.neighborFinset v).attach.filter fun u ↦
-    σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = -1).card
+    σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = -1).card
 
 /-- Definitional expansion of `SimpleGraph.negDegree`. -/
 theorem negDegree_def (σ : G.EdgeLabeling ℤˣ) (v : V) : negDegree σ v =
     ((G.neighborFinset v).attach.filter fun u ↦
-      σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = -1).card := rfl
+      σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = -1).card := rfl
 
 /-- Signed (net) degree `posDegree σ v - negDegree σ v`. -/
 def signedDegree (σ : G.EdgeLabeling ℤˣ) (v : V) : ℤ := (posDegree σ v : ℤ) - (negDegree σ v : ℤ)
@@ -107,11 +113,12 @@ theorem posDegree_add_negDegree (σ : G.EdgeLabeling ℤˣ) (v : V) :
     posDegree σ v + negDegree σ v = G.degree v := by
   rw [posDegree_def, negDegree_def]
   have hcomp : ((G.neighborFinset v).attach.filter fun u ↦
-        ¬ σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = 1) =
+        ¬ σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = 1) =
       ((G.neighborFinset v).attach.filter fun u ↦
-        σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = -1) := by
+        σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = -1) := by
     ext u; simp only [Finset.mem_filter, Finset.mem_attach, true_and]
-    rcases Int.units_eq_one_or (σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)) with h | h <;>
+    rcases Int.units_eq_one_or (σ.get v u.val
+        ((G.mem_neighborFinset v u.val).mp u.property)) with h | h <;>
       simp [h]
   rw [← hcomp, Finset.card_filter_add_card_filter_not, Finset.card_attach,
     G.card_neighborFinset_eq_degree v]
@@ -119,23 +126,26 @@ theorem posDegree_add_negDegree (σ : G.EdgeLabeling ℤˣ) (v : V) :
 /-- Sum-over-neighbors formula for `SimpleGraph.signedDegree`. -/
 theorem signedDegree_eq_sum (σ : G.EdgeLabeling ℤˣ) (v : V) : signedDegree σ v =
     ∑ u ∈ (G.neighborFinset v).attach,
-      (σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) : ℤ) := by
+      (σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) : ℤ) := by
   rw [signedDegree_def, posDegree_def, negDegree_def]
   have hterm (u : {x : V // x ∈ G.neighborFinset v}) :
-      (σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) : ℤ) =
-        (if σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = 1 then (1 : ℤ) else 0) -
-          (if σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = -1 then (1 : ℤ) else 0) := by
-    rcases Int.units_eq_one_or (σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)) with h | h <;>
+      (σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) : ℤ) =
+        (if σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = 1 then (1 : ℤ) else 0) -
+          (if σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) =
+              -1 then (1 : ℤ) else 0) := by
+    rcases Int.units_eq_one_or (σ.get v u.val
+        ((G.mem_neighborFinset v u.val).mp u.property)) with h | h <;>
       simp [h]
   simp_rw [hterm, Finset.sum_sub_distrib]; simp [Finset.sum_boole]
 
 /-- Canonical vertex marking of `(G, σ)`: product of signs of all edges incident to `v`. -/
 def canonicalMark (σ : G.EdgeLabeling ℤˣ) (v : V) : ℤˣ :=
-  ∏ u ∈ (G.neighborFinset v).attach, σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)
+  ∏ u ∈ (G.neighborFinset v).attach, σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property)
 
 /-- Definitional expansion of `SimpleGraph.canonicalMark`. -/
 theorem canonicalMark_def (σ : G.EdgeLabeling ℤˣ) (v : V) : canonicalMark σ v =
-    ∏ u ∈ (G.neighborFinset v).attach, σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) := rfl
+    ∏ u ∈ (G.neighborFinset v).attach, σ.get v u.val
+        ((G.mem_neighborFinset v u.val).mp u.property) := rfl
 
 /-- The canonical mark at `v` equals `(-1) ^ negDegree σ v`. -/
 theorem canonicalMark_eq_neg_one_pow_negDegree (σ : G.EdgeLabeling ℤˣ) (v : V) :
@@ -143,14 +153,16 @@ theorem canonicalMark_eq_neg_one_pow_negDegree (σ : G.EdgeLabeling ℤˣ) (v : 
   classical
   let s := (G.neighborFinset v).attach
   let p : {x : V // x ∈ G.neighborFinset v} → Prop :=
-    fun u ↦ σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = -1
-  have hneg : ∏ u ∈ s.filter p, σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) =
+    fun u ↦ σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = -1
+  have hneg : ∏ u ∈ s.filter p, σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) =
       (-1 : ℤˣ) ^ negDegree σ v := by
     rw [negDegree_def, ← Finset.prod_const]
     exact Finset.prod_congr rfl fun u hu ↦ (Finset.mem_filter.mp hu).2
   have hpos : ∏ u ∈ s.filter (fun u ↦ ¬ p u),
-      σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) = 1 := Finset.prod_eq_one fun u hu ↦ by
-    rcases Int.units_eq_one_or (σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2)) with h | h
+      σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) = 1 :=
+          Finset.prod_eq_one fun u hu ↦ by
+    rcases Int.units_eq_one_or (σ.get v u.val
+        ((G.mem_neighborFinset v u.val).mp u.property)) with h | h
     · exact h
     · exact absurd h (Finset.mem_filter.mp hu).2
   rw [canonicalMark_def, ← Finset.prod_filter_mul_prod_filter_not s p, hneg, hpos, mul_one]
@@ -187,7 +199,7 @@ theorem canonicalMark_of_degree_one (σ : G.EdgeLabeling ℤˣ) {r u : V}
   have hwr : r = w := Finset.mem_singleton.mp (hw ▸ hmem); subst hwr
   have heq : (G.neighborFinset u).attach = {⟨r, hmem⟩} := by
     ext x; simp only [Finset.mem_attach, Finset.mem_singleton, true_iff, Subtype.ext_iff]
-    exact Finset.mem_singleton.mp (hw ▸ x.2)
+    exact Finset.mem_singleton.mp (hw ▸ x.property)
   rw [canonicalMark_def, heq, Finset.prod_singleton, EdgeLabeling.get_comm]
 
 /-- A finite signed graph `(G, σ)` is `k`-net-regular if every vertex has signed degree `k`. -/
@@ -486,14 +498,14 @@ theorem signedAdjMatrix_mulVec_one_apply [Fintype V] (G : SimpleGraph V) [Decida
   classical
   let f : V → R := fun u ↦ if h : G.Adj v u then ((σ.get v u h : ℤ) : R) else 0
   have hsum : ∑ u : V, f u = ∑ u ∈ (G.neighborFinset v).attach,
-      ((σ.get v u.1 ((G.mem_neighborFinset v u.1).mp u.2) : ℤ) : R) := by
+      ((σ.get v u.val ((G.mem_neighborFinset v u.val).mp u.property) : ℤ) : R) := by
     have hfilt : (Finset.univ.filter fun u : V ↦ G.Adj v u) = G.neighborFinset v := by
       ext u; simp [mem_neighborFinset]
     have h1 : ∑ u : V, f u = ∑ u ∈ G.neighborFinset v, f u := by
       rw [← hfilt, Finset.sum_filter]
       exact Finset.sum_congr rfl fun u _ ↦ by dsimp only [f]; split_ifs <;> rfl
     rw [h1, ← Finset.sum_attach (G.neighborFinset v) f]
-    exact Finset.sum_congr rfl fun u _ ↦ dite_eq_left ((G.mem_neighborFinset v u.1).mp u.2)
+    exact Finset.sum_congr rfl fun u _ ↦ dite_eq_left ((G.mem_neighborFinset v u.val).mp u.property)
   rw [show (G.signedAdjMatrix σ R *ᵥ (1 : V → R)) v = ∑ u : V, f u by
     simp [Matrix.mulVec, dotProduct, f, signedAdjMatrix_apply],
     hsum, ← Int.cast_sum, ← signedDegree_eq_sum]
@@ -1028,9 +1040,9 @@ private lemma starPotential_adj_eq (r : V) (σ : (starGraph r).EdgeLabeling ℤ�
 variable [Fintype V]
 
 private def starEquiv (r : V) : Unit ⊕ {u : V // u ≠ r} ≃ V where
-  toFun | .inl () => r | .inr u => u.1
+  toFun | .inl () => r | .inr u => u.val
   invFun v := if h : v = r then .inl () else .inr ⟨v, h⟩
-  left_inv | .inl () => dite_eq_left rfl | .inr u => by simp [u.2]
+  left_inv | .inl () => dite_eq_left rfl | .inr u => by simp [u.property]
   right_inv v := by by_cases h : v = r <;> simp [h]
 
 private lemma card_subtype_ne {n : ℕ} (r : V) (hcard : Fintype.card V = n + 1) :
@@ -1054,11 +1066,12 @@ private lemma charpoly_star_aux {n : ℕ} (hn : 1 ≤ n) (hcard : Fintype.card V
         (Matrix.diagonal fun _ : W ↦ Polynomial.X - Polynomial.C d₁) := by
     apply Matrix.ext; rintro (i | i) (j | j)
     · simp [eqv, starEquiv, Matrix.charmatrix_apply_eq, hrr]
-    · simp [eqv, starEquiv, hrw j.1 j.2, Matrix.vecMulVec_apply]
-    · simp [eqv, starEquiv, hwr i.1 i.2, Matrix.vecMulVec_apply]
+    · simp [eqv, starEquiv, hrw j.val j.property, Matrix.vecMulVec_apply]
+    · simp [eqv, starEquiv, hwr i.val i.property, Matrix.vecMulVec_apply]
     · by_cases hij : i = j
-      · subst hij; simp [eqv, starEquiv, Matrix.charmatrix_apply_eq, hww i.1 i.2]
-      · simp [eqv, starEquiv, hww' i.1 j.1 i.2 j.2 (fun h ↦ hij (Subtype.ext h)), hij]
+      · subst hij; simp [eqv, starEquiv, Matrix.charmatrix_apply_eq, hww i.val i.property]
+      · simp [eqv, starEquiv, hww' i.val j.val i.property j.property (fun h ↦ hij
+          (Subtype.ext h)), hij]
   rw [← Matrix.charpoly_reindex eqv.symm, Matrix.charpoly, hcm, Matrix.det_fromBlocks_vecMulVec]
   simp only [Matrix.det_diagonal, Finset.prod_const, Finset.card_univ, Fintype.card_unique,
     pow_one, hW, Matrix.adjugate_diagonal, Matrix.mulVec_diagonal, dotProduct, mul_one, one_mul]
@@ -1093,10 +1106,11 @@ theorem charpoly_signedSignlessLapMatrix_starGraph {n : ℕ} (hn : 1 ≤ n)
   have hdr : (starGraph r).degree r = n := by rw [degree_starGraph_center, hcard]; omega
   rw [hbal.charpoly_signedSignlessLapMatrix_eq R, charpoly_star_aux hn hcard r
     ((starGraph r).signlessLapMatrix R) (n : R) 1 1 (one_mul 1) (by simp [hdr])
-    (fun _ hw ↦ by simp [signlessLapMatrix_apply_ne, hw.symm])
-    (fun _ hw ↦ by simp [signlessLapMatrix_apply_ne, hw])
+    (fun _ hw ↦ by simp [signlessLapMatrix_apply_of_ne, hw.symm, adjMatrix_apply])
+    (fun _ hw ↦ by simp [signlessLapMatrix_apply_of_ne, hw, adjMatrix_apply])
     (fun _ hw ↦ by simp [degree_starGraph_of_ne_center hw])
-    (fun _ _ h₁ h₂ hn ↦ by simp [signlessLapMatrix_apply_ne, hn, starGraph_adj, h₁, h₂])]
+    (fun _ _ h₁ h₂ hn ↦ by
+      simp [signlessLapMatrix_apply_of_ne, hn, adjMatrix_apply, starGraph_adj, h₁, h₂])]
   simp only [map_natCast, Polynomial.C_1]; ring
 
 /-- The signed Laplacian charpoly of `starGraph r` on `n + 1` vertices (`1 ≤ n`). -/
@@ -1285,10 +1299,11 @@ theorem coronal_signedSignlessLapMatrix_starGraph_canonicalMark {F : Type*} [Fie
       rw [← signedSignlessLapMatrix_allPositive]
       exact signDiagMatrix_mul_signedSignlessLapMatrix_mul _
         (fun _ _ h ↦ by simp [starPotential_adj_eq r σ h]) F)
-    (by simp [hdr]) (fun _ hw ↦ by simp [signlessLapMatrix_apply_ne, hw.symm])
-    (fun _ hw ↦ by simp [signlessLapMatrix_apply_ne, hw])
+    (by simp [hdr]) (fun _ hw ↦ by simp [signlessLapMatrix_apply_of_ne, hw.symm, adjMatrix_apply])
+    (fun _ hw ↦ by simp [signlessLapMatrix_apply_of_ne, hw, adjMatrix_apply])
     (fun _ hw ↦ by simp [degree_starGraph_of_ne_center hw])
-    (fun _ _ h₁ h₂ hn ↦ by simp [signlessLapMatrix_apply_ne, hn, starGraph_adj, h₁, h₂])]
+    (fun _ _ h₁ h₂ hn ↦ by
+      simp [signlessLapMatrix_apply_of_ne, hn, adjMatrix_apply, starGraph_adj, h₁, h₂])]
   simp
 
 /-- The `L`-coronal of `(starGraph r, σ)` on `n + 1` vertices at the canonical marking
@@ -1327,7 +1342,8 @@ private lemma canonicalMark_eq_prod_univ {V : Type*} [Fintype V] (G : SimpleGrap
     symm; exact Finset.prod_subset (Finset.subset_univ _) fun w _ hw ↦
       dite_eq_right (by simpa [mem_neighborFinset] using hw)
   rw [canonicalMark_def, hprod, ← Finset.prod_attach (G.neighborFinset u) f]
-  exact Finset.prod_congr rfl fun w _ ↦ (dite_eq_left ((G.mem_neighborFinset u w.1).mp w.2)).symm
+  exact Finset.prod_congr rfl fun w _ ↦ (dite_eq_left
+      ((G.mem_neighborFinset u w.val).mp w.property)).symm
 
 private def starThreeWitnessSig : (starGraph (0 : Fin 3)).EdgeLabeling ℤˣ :=
   EdgeLabeling.mk (fun u v _ ↦ if (u = 0 ∧ v = 1) ∨ (u = 1 ∧ v = 0) then -1 else 1)

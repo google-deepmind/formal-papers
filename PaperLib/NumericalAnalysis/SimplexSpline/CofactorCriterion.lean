@@ -34,6 +34,11 @@ axioms.
   `Geometry.SimplicialComplex.not_isHereditary_bowTieComplex`,
   `Geometry.SimplicialComplex.bowTieComplex_cofactor_counterexample_c0`,
   `Geometry.SimplicialComplex.bowTieComplex_cofactor_counterexample_c1`
+
+## References
+
+* Maritza Sirvent, Tatyana Sorokina, Nelly Villamizar, Beihui Yuan, *Multivariate polynomial
+  splines on generalized oranges*, arXiv:2307.09627 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,9 +160,10 @@ private lemma exists_ridge_chart {n : ℕ} (hdim : Module.finrank ℝ E = n + 1)
   let eτ : Fin (n + 1) ≃ τ := (τ.equivFinOfCardEq hcard).symm
   let Sτ : Affine.Simplex ℝ E n := ⟨fun i ↦ (eτ i : E), hτ.comp_embedding eτ.toEmbedding⟩
   let v₀ : E := Sτ.points (Fin.last n); let u : Fin n → E := fun j ↦ Sτ.points (Fin.castSucc j) - v₀
-  have hℓv₀ : ℓ v₀ = 0 := hℓ0 _ (eτ (Fin.last n)).2
+  have hℓv₀ : ℓ v₀ = 0 := hℓ0 _ (eτ (Fin.last n)).property
   have hℓu : ∀ j : Fin n, ℓ.linear (u j) = 0 := fun j ↦ by
-    linarith [affineMap_sub_eq_linear ℓ (Sτ.points (Fin.castSucc j)) v₀, hℓ0 _ (eτ j.castSucc).2,
+    linarith [affineMap_sub_eq_linear ℓ (Sτ.points (Fin.castSucc j)) v₀, hℓ0 _
+        (eτ j.castSucc).property,
       hℓv₀]
   have hw_u_li : LinearIndependent ℝ (Fin.cons w u) :=
     LinearIndependent.finCons' w u Sτ.linearIndependent_edgeVectors fun c y hy hcy ↦ by
@@ -192,12 +198,12 @@ private lemma exists_ridge_chart {n : ℕ} (hdim : Module.finrank ℝ E = n + 1)
   refine ⟨w, v₀, Φ, hℓw, hℓv₀, fun t z ↦ ?_, fun x ↦ ?_, fun z ↦ ?_, fun z hzpos hzsum ↦ ?_⟩
   · rw [hΦ_apply, hΦ_apply]; simp only [Fin.cons_zero, Fin.cons_succ, zero_smul, add_zero]; abel
   · simpa only [AffineEquiv.apply_symm_apply] using (hℓΦ (Φ.symm x)).symm
-  · have hrng : Set.range Sτ.points ⊆ (τ : Set E) := by rintro _ ⟨i, rfl⟩; exact (eτ i).2
+  · have hrng : Set.range Sτ.points ⊆ (τ : Set E) := by rintro _ ⟨i, rfl⟩; exact (eτ i).property
     have haff : Finset.univ.affineCombination ℝ Sτ.points (wt z) = Φ (Fin.cons 0 z) := by
       rw [Finset.affineCombination_eq_linear_combination _ _ _ (hwt_sum z), hcomb]
     exact (affineSpan_mono ℝ hrng) (haff ▸ affineCombination_mem_affineSpan (hwt_sum z) Sτ.points)
   · rw [hcomb]; refine (convex_convexHull ℝ (τ : Set E)).sum_mem (fun i _ ↦ ?_) (hwt_sum z)
-      fun i _ ↦ subset_convexHull ℝ (τ : Set E) (eτ i).2
+      fun i _ ↦ subset_convexHull ℝ (τ : Set E) (eτ i).property
     cases i using Fin.lastCases with
     | last => simp [wt]; linarith
     | cast j => simp [wt, le_of_lt (hzpos j)]
@@ -266,13 +272,13 @@ theorem exists_ridge_cofactor_of_iteratedFDeriv_eq {k : ℕ} (hk : 1 ≤ k)
     (hdim : Module.finrank ℝ E = k) {τ : Finset E} (hτ : AffineIndependent ℝ ((↑) : τ → E))
     (hcard : τ.card = k) {ℓ : E →ᵃ[ℝ] ℝ} (hℓne : ℓ.linear ≠ 0) (hℓ0 : ∀ v ∈ τ, ℓ v = 0)
     {r d : ℕ} {p₁ p₂ : Module.polyFunSubmodule E d} (hjet : ∀ x ∈ convexHull ℝ (τ : Set E),
-      ∀ m ≤ r, iteratedFDeriv ℝ m p₁.1 x = iteratedFDeriv ℝ m p₂.1 x) :
+      ∀ m ≤ r, iteratedFDeriv ℝ m p₁.val x = iteratedFDeriv ℝ m p₂.val x) :
     ∃! c : E → ℝ, c ∈ Module.polyFunSubmodule E (d - (r + 1)) ∧
-      (d ≤ r → c = 0) ∧ ∀ x : E, p₁.1 x - p₂.1 x = c x * (ℓ x) ^ (r + 1) := by
+      (d ≤ r → c = 0) ∧ ∀ x : E, p₁.val x - p₂.val x = c x * (ℓ x) ^ (r + 1) := by
   obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := Nat.exists_eq_succ_of_ne_zero (by omega)
   obtain ⟨w, v₀, Φ, hℓw, hℓv₀, hΦ_shift, hΦ_zero, _, hΦ_hull⟩ :=
     exists_ridge_chart hdim hτ hcard hℓne hℓ0
-  let q : E → ℝ := p₁.1 - p₂.1; have hq_mem := Submodule.sub_mem _ p₁.2 p₂.2
+  let q : E → ℝ := p₁.val - p₂.val; have hq_mem := Submodule.sub_mem _ p₁.property p₂.property
   have hq_smooth : ContDiff ℝ ⊤ q := Module.contDiff_of_mem_polyFunSubmodule hq_mem
   obtain ⟨P, hP_deg, hP_eval⟩ := (Module.mem_polyFunSubmodule_iff_of_affineEquiv Φ.symm).mp hq_mem
   have hdvd : ∀ m ≤ r, (MvPolynomial.finSuccEquiv ℝ n P).coeff m = 0 := fun m hm ↦ by
@@ -300,11 +306,11 @@ theorem exists_ridge_cofactor_of_iteratedFDeriv_eq {k : ℕ} (hk : 1 ≤ k)
       have hxz_mem : Φ (Fin.cons 0 z) ∈ convexHull ℝ (τ : Set E) :=
         hΦ_hull z (fun j ↦ Set.mem_iInter₂.mp hz.1 j trivial) hz.2
       have hq_jet0 : iteratedFDeriv ℝ m q (Φ (Fin.cons 0 z)) = 0 := by
-        have hp1 : ContDiffAt ℝ (m : ℕ∞) p₁.1 (Φ (Fin.cons 0 z)) :=
-          ((Module.contDiff_of_mem_polyFunSubmodule p₁.2).contDiffAt).of_le le_top
-        have hp2 : ContDiffAt ℝ (m : ℕ∞) p₂.1 (Φ (Fin.cons 0 z)) :=
-          ((Module.contDiff_of_mem_polyFunSubmodule p₂.2).contDiffAt).of_le le_top
-        change iteratedFDeriv ℝ m (p₁.1 - p₂.1) (Φ (Fin.cons 0 z)) = 0
+        have hp1 : ContDiffAt ℝ (m : ℕ∞) p₁.val (Φ (Fin.cons 0 z)) :=
+          ((Module.contDiff_of_mem_polyFunSubmodule p₁.property).contDiffAt).of_le le_top
+        have hp2 : ContDiffAt ℝ (m : ℕ∞) p₂.val (Φ (Fin.cons 0 z)) :=
+          ((Module.contDiff_of_mem_polyFunSubmodule p₂.property).contDiffAt).of_le le_top
+        change iteratedFDeriv ℝ m (p₁.val - p₂.val) (Φ (Fin.cons 0 z)) = 0
         rw [iteratedFDeriv_sub_apply hp1 hp2, hjet _ hxz_mem m hm, sub_self]
       let L : ℝ →L[ℝ] E := ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) w
       let g : ℝ → ℝ := fun t ↦ ((MvPolynomial.finSuccEquiv ℝ n P).map (MvPolynomial.eval z)).eval t
@@ -331,8 +337,8 @@ theorem exists_ridge_cofactor_of_iteratedFDeriv_eq {k : ℕ} (hk : 1 ≤ k)
   let c : E → ℝ := fun x ↦ MvPolynomial.eval (Φ.symm x) Q
   have hc_mem : c ∈ Module.polyFunSubmodule E (d - (r + 1)) :=
     (Module.mem_polyFunSubmodule_iff_of_affineEquiv Φ.symm).mpr ⟨Q, hQ_deg, fun _ ↦ rfl⟩
-  have hc_eq : ∀ x : E, p₁.1 x - p₂.1 x = c x * (ℓ x) ^ (r + 1) := fun x ↦ by
-    change (p₁.1 - p₂.1) x = _
+  have hc_eq : ∀ x : E, p₁.val x - p₂.val x = c x * (ℓ x) ^ (r + 1) := fun x ↦ by
+    change (p₁.val - p₂.val) x = _
     rw [hP_eval x, hPQ, map_mul, map_pow, MvPolynomial.eval_X, hΦ_zero x]
   refine ⟨c, ⟨hc_mem, fun hdr ↦ by ext x; simp [c, hQ_zero hdr], hc_eq⟩,
     fun c' ⟨hc'_mem, _, hc'_eq⟩ ↦ ?_⟩
@@ -346,11 +352,12 @@ theorem exists_ridge_cofactor_of_iteratedFDeriv_eq {k : ℕ} (hk : 1 ≤ k)
 
 private lemma ncard_inter_ne_zero_of_finrank_zero (Δ : Geometry.SimplicialComplex ℝ E)
     (hdim : Module.finrank ℝ E = 0) (σ σ' : Δ.facets) :
-    ((σ.1 : Set E) ∩ (σ'.1 : Set E)).ncard ≠ 0 := by
+    ((σ.val : Set E) ∩ (σ'.val : Set E)).ncard ≠ 0 := by
   have _ : Subsingleton E := Module.finrank_zero_iff.mp hdim
-  obtain ⟨a, ha⟩ := Δ.nonempty_of_mem_faces σ.2.1; obtain ⟨b, hb⟩ := Δ.nonempty_of_mem_faces σ'.2.1
-  have hne : ((σ.1 : Set E) ∩ (σ'.1 : Set E)).Nonempty := ⟨a, ha, Subsingleton.elim a b ▸ hb⟩
-  exact ((Set.ncard_pos (σ.1.finite_toSet.subset Set.inter_subset_left)).mpr hne).ne'
+  obtain ⟨a, ha⟩ := Δ.nonempty_of_mem_faces σ.property.1; obtain ⟨b, hb⟩ :=
+      Δ.nonempty_of_mem_faces σ'.property.1
+  have hne : ((σ.val : Set E) ∩ (σ'.val : Set E)).Nonempty := ⟨a, ha, Subsingleton.elim a b ▸ hb⟩
+  exact ((Set.ncard_pos (σ.val.finite_toSet.subset Set.inter_subset_left)).mpr hne).ne'
 
 /-- **Forward Ridge Cofactor Existence on Spline Spaces**: any $f \in S^r_d(\Delta)$ induces a
 unique polynomial cofactor $c \in \mathbb{P}_{d - (r + 1)}(E)$ across every $(k - 1)$-ridge. -/
@@ -407,10 +414,10 @@ theorem mem_range_facetPolyLM_iff_ridge_cofactor (Δ : Geometry.SimplicialComple
     (hdim : Module.finrank ℝ E = k) (hhered : Δ.IsHereditary k) (r d : ℕ)
     {p : Δ.facets → Module.polyFunSubmodule E d} :
     p ∈ LinearMap.range (Δ.facetPolyLM hpure hdim r d) ↔
-      ∀ (σ σ' : Δ.facets), ((σ.1 : Set E) ∩ (σ'.1 : Set E)).ncard = k →
-        ∀ ℓ : E →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 → (∀ v ∈ (σ.1 : Set E) ∩ (σ'.1 : Set E), ℓ v = 0) →
+      ∀ (σ σ' : Δ.facets), ((σ.val : Set E) ∩ (σ'.val : Set E)).ncard = k →
+        ∀ ℓ : E →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 → (∀ v ∈ (σ.val : Set E) ∩ (σ'.val : Set E), ℓ v = 0) →
           ∃ c ∈ Module.polyFunSubmodule E (d - (r + 1)), (d ≤ r → c = 0) ∧
-            ∀ x : E, (p σ).1 x - (p σ').1 x = c x * (ℓ x) ^ (r + 1) := by
+            ∀ x : E, (p σ).val x - (p σ').val x = c x * (ℓ x) ^ (r + 1) := by
   cases k with
   | zero =>
     have _ : Subsingleton E := Module.finrank_zero_iff.mp hdim
@@ -418,8 +425,8 @@ theorem mem_range_facetPolyLM_iff_ridge_cofactor (Δ : Geometry.SimplicialComple
     refine ⟨fun _ σ σ' hncard ↦ absurd hncard (ncard_inter_ne_zero_of_finrank_zero Δ hdim σ σ'),
       fun _ σ σ' _ _ _ _ ↦ ?_⟩
     have hσσ' : σ = σ' := Subtype.ext <| Finset.ext fun x ↦ by
-      obtain ⟨a, ha⟩ := Δ.nonempty_of_mem_faces σ.2.1
-      obtain ⟨b, hb⟩ := Δ.nonempty_of_mem_faces σ'.2.1
+      obtain ⟨a, ha⟩ := Δ.nonempty_of_mem_faces σ.property.1
+      obtain ⟨b, hb⟩ := Δ.nonempty_of_mem_faces σ'.property.1
       exact ⟨fun _ ↦ Subsingleton.elim b x ▸ hb, fun _ ↦ Subsingleton.elim a x ▸ ha⟩
     rw [hσσ']
   | succ n =>
@@ -427,19 +434,23 @@ theorem mem_range_facetPolyLM_iff_ridge_cofactor (Δ : Geometry.SimplicialComple
     refine ⟨?_, fun hcof ↦ ?_⟩
     · rintro ⟨f, rfl⟩ σ σ' hridge ℓ hℓne hℓ0
       obtain ⟨c, ⟨hc_mem, hc_zero, hc_eq⟩, _⟩ :=
-        Δ.exists_ridge_cofactor_of_mem_splineSpace hpure hdim hk f σ.2 σ'.2 hridge hℓne hℓ0
+        Δ.exists_ridge_cofactor_of_mem_splineSpace hpure hdim hk f σ.property σ'.property hridge
+            hℓne hℓ0
       exact ⟨c, hc_mem, hc_zero, fun x ↦ by simpa only [Δ.facetPolyLM_apply] using hc_eq x⟩
     · rw [Δ.mem_range_facetPolyLM_iff hfin hpure hdim r d]; intro σ σ' x hx
-      obtain ⟨η, hη_face, hη_hull⟩ := (Δ.disjoint_or_exists_inter_eq_convexHull σ.2.1 σ'.2.1
+      obtain ⟨η, hη_face, hη_hull⟩ :=
+          (Δ.disjoint_or_exists_inter_eq_convexHull σ.property.1 σ'.property.1
         ).resolve_left (Set.not_disjoint_iff.mpr ⟨x, hx.1, hx.2⟩)
       have hxη : x ∈ convexHull ℝ (η : Set E) := hη_hull ▸ hx
-      have hησ := (Δ.face_subset_face_iff hη_face σ.2.1).mp (hη_hull ▸ Set.inter_subset_left)
-      have hησ' := (Δ.face_subset_face_iff hη_face σ'.2.1).mp (hη_hull ▸ Set.inter_subset_right)
-      obtain ⟨l, hhead, hlast, hmem, hchain⟩ := hhered η hη_face σ.1 σ.2 σ'.1 σ'.2 hησ hησ'
+      have hησ := (Δ.face_subset_face_iff hη_face σ.property.1).mp (hη_hull ▸ Set.inter_subset_left)
+      have hησ' := (Δ.face_subset_face_iff hη_face σ'.property.1).mp
+          (hη_hull ▸ Set.inter_subset_right)
+      obtain ⟨l, hhead, hlast, hmem, hchain⟩ :=
+          hhered η hη_face σ.val σ.property σ'.val σ'.property hησ hησ'
       have hstep : ∀ {τ₁ τ₂ : Finset E}, τ₁ ∈ l → τ₂ ∈ l →
           ((τ₁ : Set E) ∩ (τ₂ : Set E)).ncard = n + 1 → ∀ (hτ₁ : τ₁ ∈ Δ.facets)
           (hτ₂ : τ₂ ∈ Δ.facets) {m : ℕ}, m ≤ r →
-            iteratedFDeriv ℝ m (p ⟨τ₁, hτ₁⟩).1 x = iteratedFDeriv ℝ m (p ⟨τ₂, hτ₂⟩).1 x := by
+            iteratedFDeriv ℝ m (p ⟨τ₁, hτ₁⟩).val x = iteratedFDeriv ℝ m (p ⟨τ₂, hτ₂⟩).val x := by
         classical
         intro τ₁ τ₂ hτ₁l hτ₂l hncard hτ₁ hτ₂ m hm
         have hcard : (τ₁ ∩ τ₂).card = n + 1 := by rwa [← Set.ncard_coe_finset, Finset.coe_inter]
@@ -451,25 +462,25 @@ theorem mem_range_facetPolyLM_iff_ridge_cofactor (Δ : Geometry.SimplicialComple
         have hℓx : ℓ x = 0 := affineMap_eq_zero_of_mem_affineSpan hℓ0
           (convexHull_subset_affineSpan _
             (convexHull_mono (Set.subset_inter (hmem τ₁ hτ₁l).2 (hmem τ₂ hτ₂l).2) hxη))
-        have hp1 : ContDiffAt ℝ (m : ℕ∞) (p ⟨τ₁, hτ₁⟩).1 x :=
-          ((Module.contDiff_of_mem_polyFunSubmodule (p ⟨τ₁, hτ₁⟩).2).contDiffAt).of_le le_top
-        have hp2 : ContDiffAt ℝ (m : ℕ∞) (p ⟨τ₂, hτ₂⟩).1 x :=
-          ((Module.contDiff_of_mem_polyFunSubmodule (p ⟨τ₂, hτ₂⟩).2).contDiffAt).of_le le_top
-        have hzero : iteratedFDeriv ℝ m ((p ⟨τ₁, hτ₁⟩).1 - (p ⟨τ₂, hτ₂⟩).1) x = 0 := by
-          rw [show (p ⟨τ₁, hτ₁⟩).1 - (p ⟨τ₂, hτ₂⟩).1 = fun y ↦ c y * (ℓ y) ^ (r + 1) from
+        have hp1 : ContDiffAt ℝ (m : ℕ∞) (p ⟨τ₁, hτ₁⟩).val x :=
+          ((Module.contDiff_of_mem_polyFunSubmodule (p ⟨τ₁, hτ₁⟩).property).contDiffAt).of_le le_top
+        have hp2 : ContDiffAt ℝ (m : ℕ∞) (p ⟨τ₂, hτ₂⟩).val x :=
+          ((Module.contDiff_of_mem_polyFunSubmodule (p ⟨τ₂, hτ₂⟩).property).contDiffAt).of_le le_top
+        have hzero : iteratedFDeriv ℝ m ((p ⟨τ₁, hτ₁⟩).val - (p ⟨τ₂, hτ₂⟩).val) x = 0 := by
+          rw [show (p ⟨τ₁, hτ₁⟩).val - (p ⟨τ₂, hτ₂⟩).val = fun y ↦ c y * (ℓ y) ^ (r + 1) from
             funext hc_eq]
           exact iteratedFDeriv_mul_affineMap_pow_eq_zero c
             (Module.contDiff_of_mem_polyFunSubmodule hc_mem) ℓ hℓx hm
         rw [iteratedFDeriv_sub_apply hp1 hp2] at hzero; exact sub_eq_zero.mp hzero
       let P : Finset E → Prop := fun τ ↦ ∃ hτ : τ ∈ Δ.facets,
-        ∀ m ≤ r, iteratedFDeriv ℝ m (p σ).1 x = iteratedFDeriv ℝ m (p ⟨τ, hτ⟩).1 x
+        ∀ m ≤ r, iteratedFDeriv ℝ m (p σ).val x = iteratedFDeriv ℝ m (p ⟨τ, hτ⟩).val x
       have hall : ∀ τ ∈ l, P τ := List.IsChain.induction P l (List.IsChain.iff_mem.mp hchain)
         (fun τ₁ τ₂ hrel ih ↦ ⟨(hmem τ₂ hrel.2.1).1, fun m hm ↦
           (ih.2 m hm).trans (hstep hrel.1 hrel.2.1 hrel.2.2 ih.1 (hmem τ₂ hrel.2.1).1 hm)⟩)
         (fun hne ↦ by
           rw [Option.some.inj ((List.head?_eq_some_head hne).symm.trans hhead)]
-          exact ⟨σ.2, fun _ _ ↦ rfl⟩)
-      exact (hall σ'.1 (List.mem_of_getLast? hlast)).2
+          exact ⟨σ.property, fun _ _ ↦ rfl⟩)
+      exact (hall σ'.val (List.mem_of_getLast? hlast)).2
 
 /-- **Billera's Smoothing Cofactor Criterion** (existential ridge-functional form) on any finite
 pure $k$-dimensional hereditary simplicial complex $\Delta$ in $k$-space ($k \in \mathbb{N}$). -/
@@ -478,10 +489,10 @@ theorem mem_range_facetPolyLM_iff_exists_ridge_cofactor (Δ : Geometry.Simplicia
     (hdim : Module.finrank ℝ E = k) (hhered : Δ.IsHereditary k) (r d : ℕ)
     {p : Δ.facets → Module.polyFunSubmodule E d} :
     p ∈ LinearMap.range (Δ.facetPolyLM hpure hdim r d) ↔
-      ∀ (σ σ' : Δ.facets), ((σ.1 : Set E) ∩ (σ'.1 : Set E)).ncard = k →
-        ∃ ℓ : E →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 ∧ (∀ v ∈ (σ.1 : Set E) ∩ (σ'.1 : Set E), ℓ v = 0) ∧
+      ∀ (σ σ' : Δ.facets), ((σ.val : Set E) ∩ (σ'.val : Set E)).ncard = k →
+        ∃ ℓ : E →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 ∧ (∀ v ∈ (σ.val : Set E) ∩ (σ'.val : Set E), ℓ v = 0) ∧
           ∃ c ∈ Module.polyFunSubmodule E (d - (r + 1)), (d ≤ r → c = 0) ∧
-            ∀ x : E, (p σ).1 x - (p σ').1 x = c x * (ℓ x) ^ (r + 1) := by
+            ∀ x : E, (p σ).val x - (p σ').val x = c x * (ℓ x) ^ (r + 1) := by
   rw [Δ.mem_range_facetPolyLM_iff_ridge_cofactor hfin hpure hdim hhered r d]
   cases k with
   | zero => exact ⟨fun _ σ σ' h ↦ absurd h (ncard_inter_ne_zero_of_finrank_zero Δ hdim σ σ'),
@@ -489,18 +500,20 @@ theorem mem_range_facetPolyLM_iff_exists_ridge_cofactor (Δ : Geometry.Simplicia
   | succ n =>
     classical
     refine ⟨fun huniv σ σ' hncard ↦ ?_, fun hex σ σ' hncard ℓ hℓne hℓ0 ↦ ?_⟩
-    · have hcard : (σ.1 ∩ σ'.1).card = n + 1 := by rwa [← Set.ncard_coe_finset, Finset.coe_inter]
+    · have hcard : (σ.val ∩ σ'.val).card = n + 1 := by
+        rwa [← Set.ncard_coe_finset, Finset.coe_inter]
       obtain ⟨ℓ, hℓne, hℓ0_fin⟩ := exists_ridge_affineMap (Nat.succ_pos n) hdim
-        ((Δ.indep σ.2.1).mono Finset.inter_subset_left) hcard
-      have hℓ0 : ∀ v ∈ (σ.1 : Set E) ∩ (σ'.1 : Set E), ℓ v = 0 :=
-        fun v hv ↦ hℓ0_fin v (Finset.mem_coe.mp (Finset.coe_inter σ.1 σ'.1 ▸ hv))
+        ((Δ.indep σ.property.1).mono Finset.inter_subset_left) hcard
+      have hℓ0 : ∀ v ∈ (σ.val : Set E) ∩ (σ'.val : Set E), ℓ v = 0 :=
+        fun v hv ↦ hℓ0_fin v (Finset.mem_coe.mp (Finset.coe_inter σ.val σ'.val ▸ hv))
       exact ⟨ℓ, hℓne, hℓ0, huniv σ σ' hncard ℓ hℓne hℓ0⟩
     · obtain ⟨ℓ₀, hℓ₀ne, hℓ₀0, c₀, hc₀_mem, hc₀_zero, hc₀_eq⟩ := hex σ σ' hncard
-      have hcard : (σ.1 ∩ σ'.1).card = n + 1 := by rwa [← Set.ncard_coe_finset, Finset.coe_inter]
+      have hcard : (σ.val ∩ σ'.val).card = n + 1 := by
+          rwa [← Set.ncard_coe_finset, Finset.coe_inter]
       obtain ⟨a, _, ha_eq⟩ := ridge_affineMap_eq_smul_of_ker (Nat.succ_pos n) hdim
-        ((Δ.indep σ.2.1).mono Finset.inter_subset_left) hcard hℓne hℓ₀ne
-        (fun v hv ↦ hℓ0 v (Finset.coe_inter σ.1 σ'.1 ▸ Finset.mem_coe.mpr hv))
-        (fun v hv ↦ hℓ₀0 v (Finset.coe_inter σ.1 σ'.1 ▸ Finset.mem_coe.mpr hv))
+        ((Δ.indep σ.property.1).mono Finset.inter_subset_left) hcard hℓne hℓ₀ne
+        (fun v hv ↦ hℓ0 v (Finset.coe_inter σ.val σ'.val ▸ Finset.mem_coe.mpr hv))
+        (fun v hv ↦ hℓ₀0 v (Finset.coe_inter σ.val σ'.val ▸ Finset.mem_coe.mpr hv))
       refine ⟨(a ^ (r + 1)) • c₀, Submodule.smul_mem _ _ hc₀_mem,
         fun hdr ↦ by simp [hc₀_zero hdr], fun x ↦ ?_⟩
       rw [hc₀_eq x, ha_eq]; simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]; ring
@@ -730,16 +743,17 @@ theorem not_isHereditary_bowTieComplex : ¬ bowTieComplex.IsHereditary 2 := by
 `bowTieFacetNeg` vacuously satisfies ridge cofactors yet fails $S^0_0(\Delta_{\mathrm{bow}})$. -/
 theorem bowTieComplex_cofactor_counterexample_c0 :
     ∃ p : bowTieComplex.facets → Module.polyFunSubmodule E₂ 0,
-      (∀ (σ σ' : bowTieComplex.facets), ((σ.1 : Set E₂) ∩ (σ'.1 : Set E₂)).ncard = 2 →
-        ∀ ℓ : E₂ →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 → (∀ v ∈ (σ.1 : Set E₂) ∩ (σ'.1 : Set E₂), ℓ v = 0) →
-          ∃ c ∈ Module.polyFunSubmodule E₂ 0, c = 0 ∧ ∀ x : E₂, (p σ).1 x - (p σ').1 x =
+      (∀ (σ σ' : bowTieComplex.facets), ((σ.val : Set E₂) ∩ (σ'.val : Set E₂)).ncard = 2 →
+        ∀ ℓ : E₂ →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 → (∀ v ∈ (σ.val : Set E₂) ∩ (σ'.val : Set E₂), ℓ v = 0) →
+          ∃ c ∈ Module.polyFunSubmodule E₂ 0, c = 0 ∧ ∀ x : E₂, (p σ).val x - (p σ').val x =
             c x * (ℓ x) ^ 1) ∧ p ∉ LinearMap.range (bowTieComplex.facetPolyLM isPure_bowTieComplex
         (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)) 0 0) := by
   classical
   let p : bowTieComplex.facets → Module.polyFunSubmodule E₂ 0 := fun σ ↦
-    if σ.1 = bowTieFacetPos then ⟨fun _ ↦ 1, Module.mem_polyFunSubmodule_zero_iff.mpr ⟨1, rfl⟩⟩
+    if σ.val = bowTieFacetPos then ⟨fun _ ↦ 1, Module.mem_polyFunSubmodule_zero_iff.mpr ⟨1, rfl⟩⟩
     else 0
-  refine ⟨p, fun σ σ' h ↦ absurd h (ncard_inter_ne_two_of_mem_facets_bowTieComplex σ.2 σ'.2),
+  refine ⟨p, fun σ σ' h ↦ absurd h
+      (ncard_inter_ne_two_of_mem_facets_bowTieComplex σ.property σ'.property),
     fun hmem ↦ ?_⟩
   have heq := ((bowTieComplex.mem_range_facetPolyLM_zero_iff finite_faces_bowTieComplex
     isPure_bowTieComplex (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)) 0).mp hmem)
@@ -756,9 +770,9 @@ theorem bowTieComplex_cofactor_counterexample_c1 :
     ∃ p : bowTieComplex.facets → Module.polyFunSubmodule E₂ 1,
       p ∈ LinearMap.range (bowTieComplex.facetPolyLM isPure_bowTieComplex
         (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)) 0 1) ∧
-      (∀ (σ σ' : bowTieComplex.facets), ((σ.1 : Set E₂) ∩ (σ'.1 : Set E₂)).ncard = 2 →
-        ∀ ℓ : E₂ →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 → (∀ v ∈ (σ.1 : Set E₂) ∩ (σ'.1 : Set E₂), ℓ v = 0) →
-          ∃ c ∈ Module.polyFunSubmodule E₂ 0, c = 0 ∧ ∀ x : E₂, (p σ).1 x - (p σ').1 x =
+      (∀ (σ σ' : bowTieComplex.facets), ((σ.val : Set E₂) ∩ (σ'.val : Set E₂)).ncard = 2 →
+        ∀ ℓ : E₂ →ᵃ[ℝ] ℝ, ℓ.linear ≠ 0 → (∀ v ∈ (σ.val : Set E₂) ∩ (σ'.val : Set E₂), ℓ v = 0) →
+          ∃ c ∈ Module.polyFunSubmodule E₂ 0, c = 0 ∧ ∀ x : E₂, (p σ).val x - (p σ').val x =
             c x * (ℓ x) ^ 2) ∧ p ∉ LinearMap.range (bowTieComplex.facetPolyLM isPure_bowTieComplex
         (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)) 1 1) := by
   classical
@@ -766,10 +780,11 @@ theorem bowTieComplex_cofactor_counterexample_c1 :
     rw [Module.mem_polyFunSubmodule_euclidean_iff]; refine ⟨MvPolynomial.X 0, ?_, fun x ↦ by simp⟩
     rw [MvPolynomial.X]; exact MvPolynomial.monomial_mem_restrictTotalDegree (by simp) 1
   let p : bowTieComplex.facets → Module.polyFunSubmodule E₂ 1 :=
-    fun σ ↦ if σ.1 = bowTieFacetPos then ⟨fun x ↦ x 0, hx0_mem⟩ else 0
+    fun σ ↦ if σ.val = bowTieFacetPos then ⟨fun x ↦ x 0, hx0_mem⟩ else 0
   have hP_fac : bowTieFacetPos ∈ bowTieComplex.facets := by simp [facets_bowTieComplex]
   have hN_fac : bowTieFacetNeg ∈ bowTieComplex.facets := by simp [facets_bowTieComplex]
-  refine ⟨p, ?_, fun σ σ' h ↦ absurd h (ncard_inter_ne_two_of_mem_facets_bowTieComplex σ.2 σ'.2),
+  refine ⟨p, ?_, fun σ σ' h ↦ absurd h
+      (ncard_inter_ne_two_of_mem_facets_bowTieComplex σ.property σ'.property),
     fun hmem ↦ ?_⟩
   · rw [bowTieComplex.mem_range_facetPolyLM_zero_iff finite_faces_bowTieComplex
       isPure_bowTieComplex (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2)) 1]
@@ -786,8 +801,8 @@ theorem bowTieComplex_cofactor_counterexample_c1 :
       ⟨bowTieFacetNeg, hN_fac⟩ 0 ⟨subset_convexHull ℝ _ (by simp [bowTieFacetPos_def]),
         subset_convexHull ℝ _ (by simp [bowTieFacetNeg_def])⟩ 1 le_rfl)
     let clm0 : E₂ →L[ℝ] ℝ := EuclideanSpace.proj 0; let clmZ : E₂ →L[ℝ] ℝ := 0
-    have hpP : (p ⟨bowTieFacetPos, hP_fac⟩).1 = clm0 := by ext x; simp [p, clm0]
-    have hpN : (p ⟨bowTieFacetNeg, hN_fac⟩).1 = clmZ := by
+    have hpP : (p ⟨bowTieFacetPos, hP_fac⟩).val = clm0 := by ext x; simp [p, clm0]
+    have hpN : (p ⟨bowTieFacetNeg, hN_fac⟩).val = clmZ := by
       ext x; simp [p, clmZ, bowTieFacetPos_ne_bowTieFacetNeg.symm]
     rw [hpP, hpN, iteratedFDeriv_one_apply, iteratedFDeriv_one_apply, clm0.fderiv, clmZ.fderiv]
       at heq; simp [clm0, clmZ, bt10] at heq

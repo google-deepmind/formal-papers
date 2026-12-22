@@ -54,37 +54,37 @@ private lemma le_of_injOn_ofRealVec_of_isSymmetric (ν : SpreadingNorm 𝕜)
     have h2 := card_sdiff_add_card_eq_card hT_sub
     omega
   have hf_bij : Function.Bijective
-      (fun x : {k // k ∈ S₁} ↦ (⟨f x.1, mem_image_of_mem f x.2⟩ : {k // k ∈ T})) := by
+      (fun x : {k // k ∈ S₁} ↦ (⟨f x.val, mem_image_of_mem f x.property⟩ : {k // k ∈ T})) := by
     constructor
     · intro x₁ x₂ h
-      exact Subtype.ext (hf x₁.2 x₂.2 (congrArg Subtype.val h))
+      exact Subtype.ext (hf x₁.property x₂.property (congrArg Subtype.val h))
     · intro y
-      obtain ⟨k, hk, hfk⟩ := mem_image.1 y.2
+      obtain ⟨k, hk, hfk⟩ := mem_image.1 y.property
       exact ⟨⟨k, hk⟩, Subtype.ext hfk⟩
   let e₁ : {k // k ∈ S₁} ≃ {k // k ∈ T} := Equiv.ofBijective _ hf_bij
   let e₂ : {k // k ∈ U \ S₁} ≃ {k // k ∈ U \ T} :=
     Fintype.equivOfCardEq (by simp [Fintype.card_coe, hrem_card])
-  have he₁_val : ∀ (k : ℕ) (hk : k ∈ S₁), (e₁ ⟨k, hk⟩).1 = f k := fun _ _ ↦ rfl
+  have he₁_val : ∀ (k : ℕ) (hk : k ∈ S₁), (e₁ ⟨k, hk⟩).val = f k := fun _ _ ↦ rfl
   let toF : ℕ → ℕ := fun k ↦
-    if h1 : k ∈ S₁ then (e₁ ⟨k, h1⟩).1
-    else if h2 : k ∈ U \ S₁ then (e₂ ⟨k, h2⟩).1
+    if h1 : k ∈ S₁ then (e₁ ⟨k, h1⟩).val
+    else if h2 : k ∈ U \ S₁ then (e₂ ⟨k, h2⟩).val
     else k
   let invF : ℕ → ℕ := fun k ↦
-    if h1 : k ∈ T then (e₁.symm ⟨k, h1⟩).1
-    else if h2 : k ∈ U \ T then (e₂.symm ⟨k, h2⟩).1
+    if h1 : k ∈ T then (e₁.symm ⟨k, h1⟩).val
+    else if h2 : k ∈ U \ T then (e₂.symm ⟨k, h2⟩).val
     else k
   have hleft : Function.LeftInverse invF toF := by
     intro k
     dsimp only [toF, invF]
     by_cases h1 : k ∈ S₁
     · simp only [h1, ↓reduceDIte]
-      have hT1 : (e₁ ⟨k, h1⟩).1 ∈ T := (e₁ ⟨k, h1⟩).2
+      have hT1 : (e₁ ⟨k, h1⟩).val ∈ T := (e₁ ⟨k, h1⟩).property
       simp only [hT1, ↓reduceDIte]
       exact congrArg Subtype.val (e₁.symm_apply_apply ⟨k, h1⟩)
     · by_cases h2 : k ∈ U \ S₁
       · simp only [h1, h2, ↓reduceDIte]
-        have hUT : (e₂ ⟨k, h2⟩).1 ∈ U \ T := (e₂ ⟨k, h2⟩).2
-        have hnotT : (e₂ ⟨k, h2⟩).1 ∉ T := (mem_sdiff.1 hUT).2
+        have hUT : (e₂ ⟨k, h2⟩).val ∈ U \ T := (e₂ ⟨k, h2⟩).property
+        have hnotT : (e₂ ⟨k, h2⟩).val ∉ T := (mem_sdiff.1 hUT).2
         simp only [hnotT, hUT, ↓reduceDIte]
         exact congrArg Subtype.val (e₂.symm_apply_apply ⟨k, h2⟩)
       · simp only [h1, h2, ↓reduceDIte]
@@ -97,13 +97,13 @@ private lemma le_of_injOn_ofRealVec_of_isSymmetric (ν : SpreadingNorm 𝕜)
     dsimp only [toF, invF]
     by_cases h1 : k ∈ T
     · simp only [h1, ↓reduceDIte]
-      have hS1 : (e₁.symm ⟨k, h1⟩).1 ∈ S₁ := (e₁.symm ⟨k, h1⟩).2
+      have hS1 : (e₁.symm ⟨k, h1⟩).val ∈ S₁ := (e₁.symm ⟨k, h1⟩).property
       simp only [hS1, ↓reduceDIte]
       exact congrArg Subtype.val (e₁.apply_symm_apply ⟨k, h1⟩)
     · by_cases h2 : k ∈ U \ T
       · simp only [h1, h2, ↓reduceDIte]
-        have hUS : (e₂.symm ⟨k, h2⟩).1 ∈ U \ S₁ := (e₂.symm ⟨k, h2⟩).2
-        have hnotS : (e₂.symm ⟨k, h2⟩).1 ∉ S₁ := (mem_sdiff.1 hUS).2
+        have hUS : (e₂.symm ⟨k, h2⟩).val ∈ U \ S₁ := (e₂.symm ⟨k, h2⟩).property
+        have hnotS : (e₂.symm ⟨k, h2⟩).val ∉ S₁ := (mem_sdiff.1 hUS).2
         simp only [hnotS, hUS, ↓reduceDIte]
         exact congrArg Subtype.val (e₂.apply_symm_apply ⟨k, h2⟩)
       · simp only [h1, h2, ↓reduceDIte]
@@ -136,7 +136,7 @@ private lemma le_of_injOn_ofRealVec_of_isSymmetric (ν : SpreadingNorm 𝕜)
 
 /-- Prefix sum `∑_{j < k} w j` for a weight vector `w : Fin m → ℕ`. -/
 private def prefixSum {m : ℕ} (w : Fin m → ℕ) (k : ℕ) : ℕ :=
-  ∑ j ∈ (univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.1 < k), w j
+  ∑ j ∈ (univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.val < k), w j
 
 private lemma prefixSum_zero {m : ℕ} (w : Fin m → ℕ) : prefixSum w 0 = 0 := by
   simp [prefixSum]
@@ -147,12 +147,12 @@ private lemma prefixSum_eq_sum {m : ℕ} (w : Fin m → ℕ) :
   congr 1; ext j; simp
 
 private lemma prefixSum_succ {m : ℕ} (w : Fin m → ℕ) (i : Fin m) :
-    prefixSum w (i.1 + 1) = prefixSum w i.1 + w i := by
+    prefixSum w (i.val + 1) = prefixSum w i.val + w i := by
   dsimp only [prefixSum]
-  have hins : (univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.1 < i.1 + 1) =
-      insert i ((univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.1 < i.1)) := by
+  have hins : (univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.val < i.val + 1) =
+      insert i ((univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.val < i.val)) := by
     ext j; simp only [mem_filter, mem_univ, true_and, mem_insert, Fin.ext_iff]; omega
-  have hnot : i ∉ (univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.1 < i.1) := by
+  have hnot : i ∉ (univ : Finset (Fin m)).filter (fun j : Fin m ↦ j.val < i.val) := by
     simp
   rw [hins, sum_insert hnot, add_comm]
 
@@ -161,35 +161,35 @@ private lemma prefixSum_mono {m : ℕ} (w : Fin m → ℕ) {k₁ k₂ : ℕ} (h 
   sum_le_sum_of_subset (fun j hj ↦ by simp only [mem_filter, mem_univ, true_and] at hj ⊢; omega)
 
 private lemma prefixSum_lt_sum {m : ℕ} (w : Fin m → ℕ) {i : Fin m} {r : ℕ} (hr : r < w i) :
-    prefixSum w i.1 + r < ∑ j : Fin m, w j := by
-  calc prefixSum w i.1 + r < prefixSum w i.1 + w i := Nat.add_lt_add_left hr _
-    _ = prefixSum w (i.1 + 1) := (prefixSum_succ w i).symm
+    prefixSum w i.val + r < ∑ j : Fin m, w j := by
+  calc prefixSum w i.val + r < prefixSum w i.val + w i := Nat.add_lt_add_left hr _
+    _ = prefixSum w (i.val + 1) := (prefixSum_succ w i).symm
     _ ≤ prefixSum w m := prefixSum_mono w i.isLt
     _ = ∑ j : Fin m, w j := prefixSum_eq_sum w
 
 private lemma prefixSum_unique {m : ℕ} (w : Fin m → ℕ) {i₁ i₂ : Fin m} {r₁ r₂ : ℕ}
     (hr₁ : r₁ < w i₁) (hr₂ : r₂ < w i₂)
-    (heq : prefixSum w i₁.1 + r₁ = prefixSum w i₂.1 + r₂) :
+    (heq : prefixSum w i₁.val + r₁ = prefixSum w i₂.val + r₂) :
     i₁ = i₂ ∧ r₁ = r₂ := by
   have hi : i₁ = i₂ := by
-    rcases lt_trichotomy i₁.1 i₂.1 with hlt | he | hgt
+    rcases lt_trichotomy i₁.val i₂.val with hlt | he | hgt
     · exfalso
-      have h1 : prefixSum w i₁.1 + r₁ < prefixSum w (i₁.1 + 1) := by
+      have h1 : prefixSum w i₁.val + r₁ < prefixSum w (i₁.val + 1) := by
         rw [prefixSum_succ]; exact Nat.add_lt_add_left hr₁ _
-      have h2 : prefixSum w (i₁.1 + 1) ≤ prefixSum w i₂.1 := prefixSum_mono w hlt
+      have h2 : prefixSum w (i₁.val + 1) ≤ prefixSum w i₂.val := prefixSum_mono w hlt
       omega
     · exact Fin.ext he
     · exfalso
-      have h1 : prefixSum w i₂.1 + r₂ < prefixSum w (i₂.1 + 1) := by
+      have h1 : prefixSum w i₂.val + r₂ < prefixSum w (i₂.val + 1) := by
         rw [prefixSum_succ]; exact Nat.add_lt_add_left hr₂ _
-      have h2 : prefixSum w (i₂.1 + 1) ≤ prefixSum w i₁.1 := prefixSum_mono w hgt
+      have h2 : prefixSum w (i₂.val + 1) ≤ prefixSum w i₁.val := prefixSum_mono w hgt
       omega
   subst hi
   exact ⟨rfl, Nat.add_left_cancel heq⟩
 
 private lemma exists_prefixSum_decomp {m : ℕ} (w : Fin m → ℕ) {s : ℕ}
     (hs : s < ∑ j : Fin m, w j) :
-    ∃ (i : Fin m) (r : ℕ), r < w i ∧ s = prefixSum w i.1 + r := by
+    ∃ (i : Fin m) (r : ℕ), r < w i ∧ s = prefixSum w i.val + r := by
   let A : Finset ℕ := (range (m + 1)).filter fun k ↦ prefixSum w k ≤ s
   have h0A : 0 ∈ A := mem_filter.2 ⟨mem_range.2 (Nat.succ_pos m), by rw [prefixSum_zero]; omega⟩
   let k₀ : ℕ := A.max' ⟨0, h0A⟩
@@ -245,24 +245,24 @@ private lemma twoThreeVec_lower_upper (ν : SpreadingNorm 𝕜)
       simp only [pow_zero, mul_one]
       exact Nat.pow_lt_pow_right one_lt_two (mem_range.1 ha)
     let v : Fin L → ℕ →₀ 𝕜 := fun i ↦
-      (((twoThreeWeight (i.1, 0) : ℝ) ^ (-(1 / p)) : ℝ) : 𝕜) •
-        indicatorVec 𝕜 (twoThreeSlot L (i.1, 0))
+      (((twoThreeWeight (i.val, 0) : ℝ) ^ (-(1 / p)) : ℝ) : 𝕜) •
+        indicatorVec 𝕜 (twoThreeSlot L (i.val, 0))
     have hv_disj : Pairwise fun i j : Fin L ↦ Disjoint (v i).support (v j).support := by
       intro i j hij
       refine Finset.disjoint_left.2 fun k hk₁ hk₂ ↦ ?_
-      have h1 : k ∈ twoThreeSlot L (i.1, 0) := by
-        rw [Finsupp.mem_support_iff, Finsupp.smul_apply, indicatorVec_apply] at hk₁
+      have h1 : k ∈ twoThreeSlot L (i.val, 0) := by
+        rw [Finsupp.mem_support_iff, smul_apply, indicatorVec_apply] at hk₁
         by_contra hnot; simp [hnot] at hk₁
-      have h2 : k ∈ twoThreeSlot L (j.1, 0) := by
-        rw [Finsupp.mem_support_iff, Finsupp.smul_apply, indicatorVec_apply] at hk₂
+      have h2 : k ∈ twoThreeSlot L (j.val, 0) := by
+        rw [Finsupp.mem_support_iff, smul_apply, indicatorVec_apply] at hk₂
         by_contra hnot; simp [hnot] at hk₂
-      have hdi := hD_sub (mem_image.2 ⟨i.1, mem_range.2 i.isLt, rfl⟩)
-      have hdj := hD_sub (mem_image.2 ⟨j.1, mem_range.2 j.isLt, rfl⟩)
+      have hdi := hD_sub (mem_image.2 ⟨i.val, mem_range.2 i.isLt, rfl⟩)
+      have hdj := hD_sub (mem_image.2 ⟨j.val, mem_range.2 j.isLt, rfl⟩)
       exact Finset.disjoint_left.1
         (twoThreeSlot_disjoint hdi hdj fun h ↦ hij (Fin.ext (congrArg Prod.fst h))) h1 h2
     have hcot := ν.cotype_disjoint_sum hFR hq₁ hCq v hv_disj
     have hlhs : (∑ i : Fin L, ν (v i) ^ q₁) ^ (1 / q₁) = (L : ℝ) ^ (1 / q₁) := by
-      have hv1 : ∀ i : Fin L, ν (v i) = 1 := fun i ↦ hslot_norm (i.1, 0)
+      have hv1 : ∀ i : Fin L, ν (v i) = 1 := fun i ↦ hslot_norm (i.val, 0)
       simp [hv1]
     have hsum_eq : ∑ i : Fin L, v i = twoThreeVec 𝕜 L (1 / p) D := by
       rw [twoThreeVec_eq_sum, sum_image (fun a _ b _ h ↦ congrArg Prod.fst h),
@@ -747,21 +747,21 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
     simp [a_r, finToFinsupp_apply, Nat.mod_lt k hm_pos]
   have hw_lo_nn : ∀ k, 0 ≤ w_lo k := fun k ↦ by
     dsimp only [w_lo]
-    rw [Finsupp.smul_apply, smul_eq_mul, stretchBlock_apply hLb_pos]
+    rw [smul_apply, smul_eq_mul, stretchBlock_apply hLb_pos]
     exact mul_nonneg (by positivity) (twoThreeRealVec_nonneg L (1 / p) S_in _)
   have hv_b_nn : ∀ k, 0 ≤ v_b k := fun k ↦ by
     dsimp only [v_b]
     rw [contigBlock_apply ha_r_supp hm_pos]
     refine mul_nonneg (twoThreeRealVec_nonneg L (1 / p) S_full _) ?_
     simp [a_r, finToFinsupp_apply, Nat.mod_lt k hm_pos, hb_nn]
-  have hdec_s (s : ℕ) : s < Lb → ∃ p : Fin m × ℕ, p.2 < m₁ p.1 ∧ s = prefixSum m₁ p.1.1 + p.2 :=
+  have hdec_s (s : ℕ) : s < Lb → ∃ p : Fin m × ℕ, p.2 < m₁ p.1 ∧ s = prefixSum m₁ p.1.val + p.2 :=
     fun hs ↦ by
       obtain ⟨i, r₀, hr₀, heq⟩ := exists_prefixSum_decomp m₁ (lt_of_lt_of_le hs hL_le_sum)
       exact ⟨(i, r₀), hr₀, heq⟩
   let dec : ℕ → Fin m × ℕ := fun s ↦
     if hs : s < Lb then Classical.choose (hdec_s s hs) else (⟨0, hm_pos⟩, 0)
   have hdec_spec {s : ℕ} (hs : s < Lb) :
-      (dec s).2 < m₁ (dec s).1 ∧ s = prefixSum m₁ (dec s).1.1 + (dec s).2 := by
+      (dec s).2 < m₁ (dec s).1 ∧ s = prefixSum m₁ (dec s).1.val + (dec s).2 := by
     simp only [dec, hs, ↓reduceDIte]
     exact Classical.choose_spec (hdec_s s hs)
   let f_lo : ℕ → ℕ := fun k ↦
@@ -775,7 +775,7 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
     let z'₁ := z₁ + c₁ i
     let z'₂ := z₂ + d₁ i
     let q := r₀ * twoThreeWeight (z₁, z₂) + t
-    ((z'₁ * L + z'₂) * 2 ^ L + q) * m + i.1
+    ((z'₁ * L + z'₂) * 2 ^ L + q) * m + i.val
   have hw_mem_slot {k : ℕ} (hk : k ∈ w_lo.support) :
       ∃ z ∈ S_in, k / Lb ∈ twoThreeSlot L z := by
     rw [Finsupp.mem_support_iff] at hk
@@ -784,7 +784,7 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
       intro h0
       apply hk
       dsimp only [w_lo]
-      rw [Finsupp.smul_apply, smul_eq_mul, stretchBlock_apply hLb_pos, h0, mul_zero]
+      rw [smul_apply, smul_eq_mul, stretchBlock_apply hLb_pos, h0, mul_zero]
     rw [twoThreeRealVec_support hSin_sub] at hj_mem
     exact mem_biUnion.1 hj_mem
   have hf_lo_slot {k : ℕ} (hk : k ∈ w_lo.support) :
@@ -795,7 +795,7 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
         k / Lb ∈ twoThreeSlot L z ∧
         z' ∈ S_full ∧
         f_lo k / m ∈ twoThreeSlot L z' ∧
-        f_lo k % m = i.1 ∧
+        f_lo k % m = i.val ∧
         ((f_lo k / m) / 2 ^ L) / L = z'.1 ∧
         ((f_lo k / m) / 2 ^ L) % L = z'.2 ∧
         (f_lo k / m) % 2 ^ L = (dec s).2 * twoThreeWeight z + (k / Lb) % 2 ^ L := by
@@ -818,14 +818,14 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
     have hzeq : (((k / Lb) / 2 ^ L) / L, ((k / Lb) / 2 ^ L) % L) = z :=
       Prod.ext hzd.1 hzd.2.1
     set j' := (z'.1 * L + z'.2) * 2 ^ L + (r₀ * twoThreeWeight z + (k / Lb) % 2 ^ L)
-    have hf_eq : f_lo k = j' * m + i.1 := by
+    have hf_eq : f_lo k = j' * m + i.val := by
       dsimp only [f_lo, j', z', s, i, r₀]
       rw [hzd.1, hzd.2.1]
     have hj'_mem : j' ∈ twoThreeSlot L z' :=
       mem_twoThreeSlot_iff.2 ⟨_, hq_lt, rfl⟩
     have hj'_div : f_lo k / m = j' := by
       rw [hf_eq, mul_add_div_eq hm_pos i.isLt]
-    have hj'_mod : f_lo k % m = i.1 := by
+    have hj'_mod : f_lo k % m = i.val := by
       rw [hf_eq, mul_add_mod_eq i.isLt]
     have hzd' := twoThreeSlot_decode hz'_full hj'_mem
     have hq_2L : r₀ * twoThreeWeight z + (k / Lb) % 2 ^ L < 2 ^ L :=
@@ -882,7 +882,7 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
     set z' := (z.1 + c₁ i, z.2 + d₁ i)
     have hw_val : w_lo k = (D : ℝ) ^ (-(1 / p)) * (twoThreeWeight z : ℝ) ^ (-(1 / p)) := by
       dsimp only [w_lo]
-      rw [Finsupp.smul_apply, smul_eq_mul, stretchBlock_apply hLb_pos,
+      rw [smul_apply, smul_eq_mul, stretchBlock_apply hLb_pos,
         twoThreeRealVec_apply_of_mem hSin_sub hz hj]
     have hv_val : v_b (f_lo k) = (twoThreeWeight z' : ℝ) ^ (-(1 / p)) * b i := by
       dsimp only [v_b]
@@ -921,7 +921,7 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
         (((D : ℝ) ^ (-(1 / p)) : ℝ) : 𝕜) •
           stretchBlock Lb (twoThreeVec 𝕜 L (1 / p) S_in) := by
       ext k
-      rw [ofRealVec_apply, Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul,
+      rw [ofRealVec_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
         RCLike.ofReal_mul, stretchBlock_apply hLb_pos, stretchBlock_apply hLb_pos,
         twoThreeVec_eq_ofRealVec, ofRealVec_apply]
     rw [hof, ν.smul, RCLike.norm_ofReal, abs_of_pos (Real.rpow_pos_of_pos (Nat.cast_pos.2 hD) _),
@@ -953,13 +953,13 @@ lemma interleaveNorm_pos_lower_of_sandwich (ν : SpreadingNorm 𝕜)
 
 private lemma sliceMap_mapDomain_apply {α : Type*} [AddCommMonoid α] {m : ℕ} (hm : 0 < m)
     (f : ℕ →₀ α) (i : Fin m) (k : ℕ) :
-    f.mapDomain (fun j ↦ j * m + i.1) k = if k % m = i.1 then f (k / m) else 0 := by
-  have hinj : Function.Injective (fun j : ℕ ↦ j * m + i.1) := fun j₁ j₂ h ↦ by
+    f.mapDomain (fun j ↦ j * m + i.val) k = if k % m = i.val then f (k / m) else 0 := by
+  have hinj : Function.Injective (fun j : ℕ ↦ j * m + i.val) := fun j₁ j₂ h ↦ by
     have := Nat.add_right_cancel h
     exact Nat.eq_of_mul_eq_mul_right hm this
-  by_cases hmod : k % m = i.1
+  by_cases hmod : k % m = i.val
   · simp only [hmod, ↓reduceIte]
-    have hk : (k / m) * m + i.1 = k := by rw [← hmod, mul_comm, Nat.div_add_mod]
+    have hk : (k / m) * m + i.val = k := by rw [← hmod, mul_comm, Nat.div_add_mod]
     conv_lhs => rw [← hk]
     exact Finsupp.mapDomain_apply_of_injective hinj f (k / m)
   · simp only [hmod, ↓reduceIte]
@@ -1009,7 +1009,7 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     S_in.image fun z : ℕ × ℕ ↦ (z.1 + c₂ i, z.2 + d₂ i)
   have hshift_i (i : Fin m) := twoThree_shift_norm_bounds ν (γ := 1 / p) (hc₂_le i) hbd
   have hshift_U := twoThree_shift_norm_bounds ν (γ := 1 / p) hcU_le hbd
-  let sliceMap : Fin m → ℕ → ℕ := fun i j ↦ j * m + i.1
+  let sliceMap : Fin m → ℕ → ℕ := fun i j ↦ j * m + i.val
   have hslice_sm (i : Fin m) : StrictMono (sliceMap i) := fun j₁ j₂ h ↦ by
     dsimp only [sliceMap]; nlinarith
   let v_main : ℕ →₀ ℝ :=
@@ -1022,29 +1022,29 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
   have hdecomp : contigBlock m (finToFinsupp fun i : Fin m ↦ ((b i : ℝ) : 𝕜)) u =
       ofRealVec 𝕜 v_main + v_err := by
     ext k
-    rw [contigBlock_apply ha_k_supp hm_pos, Finsupp.add_apply, ofRealVec_apply]
+    rw [contigBlock_apply ha_k_supp hm_pos, add_apply, ofRealVec_apply]
     set i₀ : Fin m := ⟨k % m, Nat.mod_lt k hm_pos⟩
     have hv_m : v_main k = b i₀ * twoThreeRealVec L (1 / p) (S_sh i₀) (k / m) := by
       dsimp only [v_main]
-      rw [Finset.sum_apply', Finset.sum_eq_single i₀]
-      · rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i₀]
+      rw [sum_apply, Finset.sum_eq_single i₀]
+      · rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i₀]
       · intro i _ hne
-        rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
-        have : k % m ≠ i.1 := fun h ↦ hne (Fin.ext h.symm)
+        rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
+        have : k % m ≠ i.val := fun h ↦ hne (Fin.ext h.symm)
         simp [this]
       · intro h; exact absurd (mem_univ i₀) h
     have hv_e : v_err k =
         ((b i₀ : ℝ) : 𝕜) * twoThreeVec 𝕜 L (1 / p) (S_full \ S_sh i₀) (k / m) := by
       dsimp only [v_err]
-      rw [Finset.sum_apply', Finset.sum_eq_single i₀]
-      · rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i₀]
+      rw [sum_apply, Finset.sum_eq_single i₀]
+      · rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i₀]
       · intro i _ hne
-        rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
-        have : k % m ≠ i.1 := fun h ↦ hne (Fin.ext h.symm)
+        rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
+        have : k % m ≠ i.val := fun h ↦ hne (Fin.ext h.symm)
         simp [this]
       · intro h; exact absurd (mem_univ i₀) h
     rw [hv_m, hv_e, RCLike.ofReal_mul, ← ofRealVec_apply (𝕜 := 𝕜), ← twoThreeVec_eq_ofRealVec,
-      ← mul_add, ← Finsupp.add_apply, twoThreeVec_add_sdiff L (1 / p) (hshift_i i₀).1]
+      ← mul_add, ← add_apply, twoThreeVec_add_sdiff L (1 / p) (hshift_i i₀).1]
     simp only [finToFinsupp_apply, i₀, Nat.mod_lt k hm_pos, ↓reduceDIte]
     ring
   have herr_le : ν v_err ≤ (m : ℝ) * ε₂ * ν u := by
@@ -1067,18 +1067,18 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     set i₀ : Fin m := ⟨k % m, Nat.mod_lt k hm_pos⟩
     have hv_m : v_main k = b i₀ * twoThreeRealVec L (1 / p) (S_sh i₀) (k / m) := by
       dsimp only [v_main]
-      rw [Finset.sum_apply', Finset.sum_eq_single i₀]
-      · rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i₀]
+      rw [sum_apply, Finset.sum_eq_single i₀]
+      · rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i₀]
       · intro i _ hne
-        rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
-        have : k % m ≠ i.1 := fun h ↦ hne (Fin.ext h.symm)
+        rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
+        have : k % m ≠ i.val := fun h ↦ hne (Fin.ext h.symm)
         simp [this]
       · intro h; exact absurd (mem_univ i₀) h
     rw [hv_m]
     exact mul_nonneg (hb_nn i₀) (twoThreeRealVec_nonneg L (1 / p) _ _)
   have hwh_nn : ∀ k, 0 ≤ w_hi k := fun k ↦ by
     dsimp only [w_hi]
-    rw [Finsupp.smul_apply, smul_eq_mul, stretchBlock_apply hUb_pos]
+    rw [smul_apply, smul_eq_mul, stretchBlock_apply hUb_pos]
     exact mul_nonneg (by positivity) (twoThreeRealVec_nonneg L (1 / p) S_in _)
   let f_hi : ℕ → ℕ := fun k ↦
     let i : Fin m := ⟨k % m, Nat.mod_lt k hm_pos⟩
@@ -1090,7 +1090,7 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     let W := twoThreeWeight z
     let r₀ := q / W
     let t := q % W
-    let s := prefixSum m₂ i.1 + r₀
+    let s := prefixSum m₂ i.val + r₀
     let j_in := (z.1 * L + z.2) * 2 ^ L + t
     j_in * Ub + s
   have hvm_slot {k : ℕ} (hk : k ∈ v_main.support) :
@@ -1100,7 +1100,7 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
         k / m ∈ twoThreeSlot L z' ∧
         v_main k = b i * (twoThreeWeight z' : ℝ) ^ (-(1 / p)) ∧
         f_hi k / Ub ∈ twoThreeSlot L z ∧
-        f_hi k % Ub = prefixSum m₂ i.1 + ((k / m) % 2 ^ L) / twoThreeWeight z ∧
+        f_hi k % Ub = prefixSum m₂ i.val + ((k / m) % 2 ^ L) / twoThreeWeight z ∧
         ((k / m) % 2 ^ L) / twoThreeWeight z < m₂ i ∧
         ((f_hi k / Ub) / 2 ^ L) / L = z.1 ∧
         ((f_hi k / Ub) / 2 ^ L) % L = z.2 ∧
@@ -1108,11 +1108,11 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     intro i
     have hv_m : v_main k = b i * twoThreeRealVec L (1 / p) (S_sh i) (k / m) := by
       dsimp only [v_main]
-      rw [Finset.sum_apply', Finset.sum_eq_single i]
-      · rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i]
+      rw [sum_apply, Finset.sum_eq_single i]
+      · rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]; simp [i]
       · intro i' _ hne
-        rw [Finsupp.smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
-        have : k % m ≠ i'.1 := fun h ↦ hne (Fin.ext h.symm)
+        rw [smul_apply, smul_eq_mul, sliceMap_mapDomain_apply hm_pos]
+        have : k % m ≠ i'.val := fun h ↦ hne (Fin.ext h.symm)
         simp [this]
       · intro h; exact absurd (mem_univ i) h
     have hj'_supp : k / m ∈ (twoThreeRealVec L (1 / p) (S_sh i)).support := by
@@ -1130,12 +1130,12 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     have hr₀_lt : q / twoThreeWeight z < m₂ i :=
       (Nat.div_lt_iff_lt_mul hW_pos).2 (by simpa [mul_comm] using hq_lt)
     have ht_lt : q % twoThreeWeight z < twoThreeWeight z := Nat.mod_lt q hW_pos
-    have hs_lt : prefixSum m₂ i.1 + q / twoThreeWeight z < Ub :=
+    have hs_lt : prefixSum m₂ i.val + q / twoThreeWeight z < Ub :=
       lt_of_lt_of_le (prefixSum_lt_sum m₂ hr₀_lt) hsum_le_U
     set j_in := (z.1 * L + z.2) * 2 ^ L + q % twoThreeWeight z
     have hsub1 : ((k / m) / 2 ^ L) / L - c₂ i = z.1 := by rw [hzd'.1]; omega
     have hsub2 : ((k / m) / 2 ^ L) % L - d₂ i = z.2 := by rw [hzd'.2.1]; omega
-    have hf_eq : f_hi k = j_in * Ub + (prefixSum m₂ i.1 + q / twoThreeWeight z) := by
+    have hf_eq : f_hi k = j_in * Ub + (prefixSum m₂ i.val + q / twoThreeWeight z) := by
       dsimp only [f_hi, j_in, q, i]
       rw [hsub1, hsub2]
     have hjin_slot : j_in ∈ twoThreeSlot L z := mem_twoThreeSlot_iff.2 ⟨_, ht_lt, rfl⟩
@@ -1143,7 +1143,7 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     have ht_2L : q % twoThreeWeight z < 2 ^ L :=
       lt_trans ht_lt (twoThreeLattice_weight_lt (hSin_sub hz_in))
     have hf_div : f_hi k / Ub = j_in := by rw [hf_eq, mul_add_div_eq hUb_pos hs_lt]
-    have hf_mod : f_hi k % Ub = prefixSum m₂ i.1 + q / twoThreeWeight z := by
+    have hf_mod : f_hi k % Ub = prefixSum m₂ i.val + q / twoThreeWeight z := by
       rw [hf_eq, mul_add_mod_eq hs_lt]
     refine ⟨z, hz_in, hj'_slot, ?_, hf_div ▸ hjin_slot, hf_mod, hr₀_lt, hf_div ▸ hzd_in.1,
       hf_div ▸ hzd_in.2.1, ?_⟩
@@ -1153,9 +1153,9 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     intro k₁ hk₁ k₂ hk₂ heq
     obtain ⟨z₁, hz₁, hj₁, _, _, hmod₁, hr₁, hfst₁, hsnd₁, ht₁⟩ := hvm_slot hk₁
     obtain ⟨z₂, hz₂, hj₂, _, _, hmod₂, hr₂, hfst₂, hsnd₂, ht₂⟩ := hvm_slot hk₂
-    have hs_eq : prefixSum m₂ (⟨k₁ % m, Nat.mod_lt k₁ hm_pos⟩ : Fin m).1 +
+    have hs_eq : prefixSum m₂ (⟨k₁ % m, Nat.mod_lt k₁ hm_pos⟩ : Fin m).val +
         ((k₁ / m) % 2 ^ L) / twoThreeWeight z₁ =
-        prefixSum m₂ (⟨k₂ % m, Nat.mod_lt k₂ hm_pos⟩ : Fin m).1 +
+        prefixSum m₂ (⟨k₂ % m, Nat.mod_lt k₂ hm_pos⟩ : Fin m).val +
         ((k₂ / m) % 2 ^ L) / twoThreeWeight z₂ := by
       rw [← hmod₁, heq, hmod₂]
     obtain ⟨hi_eq, hr_eq⟩ := prefixSum_unique m₂ hr₁ hr₂ hs_eq
@@ -1189,7 +1189,7 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
     have hwh_val : w_hi (f_hi k) =
         (D : ℝ) ^ (-(1 / p)) * (twoThreeWeight z : ℝ) ^ (-(1 / p)) := by
       dsimp only [w_hi]
-      rw [Finsupp.smul_apply, smul_eq_mul, stretchBlock_apply hUb_pos,
+      rw [smul_apply, smul_eq_mul, stretchBlock_apply hUb_pos,
         twoThreeRealVec_apply_of_mem hSin_sub hz_in hjin_slot]
     rw [hwh_val]
     have hwt' : (twoThreeWeight (z.1 + c₂ i, z.2 + d₂ i) : ℝ) =
@@ -1214,7 +1214,7 @@ lemma interleaveNorm_pos_upper_of_sandwich (ν : SpreadingNorm 𝕜)
         (((D : ℝ) ^ (-(1 / p)) : ℝ) : 𝕜) •
           stretchBlock Ub (twoThreeVec 𝕜 L (1 / p) S_in) := by
       ext k
-      rw [ofRealVec_apply, Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul,
+      rw [ofRealVec_apply, smul_apply, smul_apply, smul_eq_mul, smul_eq_mul,
         RCLike.ofReal_mul, stretchBlock_apply hUb_pos, stretchBlock_apply hUb_pos,
         twoThreeVec_eq_ofRealVec, ofRealVec_apply]
     rw [hof, ν.smul, RCLike.norm_ofReal, abs_of_pos (Real.rpow_pos_of_pos (Nat.cast_pos.2 hD) _),

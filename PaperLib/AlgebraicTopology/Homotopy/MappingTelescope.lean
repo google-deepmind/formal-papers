@@ -92,7 +92,7 @@ theorem isStrongDeformationRetract_iff_exists_homotopy {Y : Type*} [TopologicalS
     refine ⟨H.toContinuousMap, fun y ↦ H.map_zero_left y, fun y ↦ ?_, fun t y hy ↦ H.eq_fst t hy⟩
     have h1 : H.toContinuousMap (1, y) = (r y : Y) := H.map_one_left y
     rw [h1]
-    exact (r y).2
+    exact (r y).property
   · rintro ⟨H, h0, h1, hfix⟩
     exact exists_strong_deformation_retraction_of_homotopy H.continuous h0 h1 hfix
 
@@ -100,14 +100,8 @@ theorem isStrongDeformationRetract_iff_exists_homotopy {Y : Type*} [TopologicalS
 theorem IsStrongDeformationRetract.nonempty_homotopyEquiv {Y : Type*} [TopologicalSpace Y]
     {A : Set Y} (h : IsStrongDeformationRetract A) : Nonempty (A ≃ₕ Y) := by
   rcases h with ⟨r, hr, ⟨H⟩⟩
-  refine ⟨ContinuousMap.HomotopyEquiv.ofRetraction (subset_univ A)
-    (r.comp ⟨Subtype.val, continuous_subtype_val⟩) (fun a ↦ hr a)
-    { toFun := fun p ↦ ⟨H.symm (p.1, p.2.1), trivial⟩
-      continuous_toFun := (H.symm.continuous.comp
-        (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _
-      map_zero_left := fun y ↦ Subtype.ext (H.symm.map_zero_left y.1)
-      map_one_left := fun y ↦ Subtype.ext (H.symm.map_one_left y.1) } |>.trans
-    (Homeomorph.Set.univ Y).toHomotopyEquiv⟩
+  exact ⟨ContinuousMap.HomotopyEquiv.ofDeformationRetraction
+    (ContinuousMap.subtypeVal A) r hr ⟨H.toHomotopy.symm⟩⟩
 
 /-! ### Auxiliary linear time reparametrization -/
 
@@ -117,9 +111,9 @@ private def telescopeTimeParam (K : ℕ) (t s : I) : ℝ :=
 private theorem continuous_telescopeTimeParam (K : ℕ) {α : Type*} [TopologicalSpace α]
     {ft fs : α → I} (hft : Continuous ft) (hfs : Continuous fs) :
     Continuous (fun a ↦ telescopeTimeParam K (ft a) (fs a)) :=
-  ((continuous_const.sub (continuous_subtype_val.comp hfs)).mul
-    (continuous_subtype_val.comp hft)).add
-    ((continuous_subtype_val.comp hfs).mul continuous_const)
+  ((continuous_const.sub (continuous_subtypeVal.comp hfs)).mul
+    (continuous_subtypeVal.comp hft)).add
+    ((continuous_subtypeVal.comp hfs).mul continuous_const)
 
 /-! ### Double mapping telescope -/
 
@@ -136,7 +130,7 @@ abbrev DoubleTelescopePre (X : ℤ → Type*) : Type _ :=
 def DoubleTelescopeSetoid (f : ∀ i : ℤ, C(X i, X (i + 1))) : Setoid (DoubleTelescopePre X) where
   r := Relation.EqvGen fun a b ↦
     ∃ (i : ℤ) (x : X i), a = ⟨i, (x, 1)⟩ ∧ b = ⟨i + 1, (f i x, 0)⟩
-  iseqv := Relation.EqvGen.is_equivalence _
+  iseqv := Relation.EqvGen.equivalence _
 
 /-- The double mapping telescope of a bi-infinite sequence of continuous maps
 `f i : C(X i, X (i + 1))` (`i : ℤ`). -/
@@ -202,7 +196,7 @@ private theorem forwardPath_coe_unitInterval (f : ∀ i : ℤ, C(X i, X (i + 1))
   cases K with
   | zero => simp only [forwardPath, projIcc_val]
   | succ K =>
-    simp only [forwardPath, ite_eq_left_of_eq_true _ _ (eq_true t.2.2), projIcc_val]
+    simp only [forwardPath, ite_eq_left_of_eq_true _ _ (eq_true t.property.2), projIcc_val]
 
 private theorem continuous_forwardPath (f : ∀ i : ℤ, C(X i, X (i + 1))) (K : ℕ) (i : ℤ) :
     Continuous (fun p : X i × ℝ ↦ forwardPath f K i p.1 p.2) := by
@@ -292,7 +286,7 @@ private theorem preHomotopyCurried_respects_rel (f : ∀ i : ℤ, C(X i, X (i + 
           (1 - (s : ℝ)) + (s : ℝ) * (((K1 + 1 : ℕ) : ℝ) + 1) = (s : ℝ) * ((K1 : ℝ) + 1) + 1 := by
         push_cast; ring
       rw [h_arith]
-      exact forwardPath_succ_add_one f K1 i pt (mul_nonneg s.2.1 (by positivity))
+      exact forwardPath_succ_add_one f K1 i pt (mul_nonneg s.property.1 (by positivity))
     · by_cases h_eq : i = n
       · subst h_eq
         rw [dite_eq_left_of_eq_true (eq_true le_rfl),
@@ -392,7 +386,7 @@ variable {X : ℤ → Type*} [∀ i, TopologicalSpace (X i)]
 
 /-- The disjoint union of negative cylinders `X i × I` (`i < 0`) together with the base `X 0`. -/
 abbrev ReverseTelescopePre (X : ℤ → Type*) : Type _ :=
-  (Σ i : {i : ℤ // i < 0}, X i.1 × I) ⊕ X 0
+  (Σ i : {i : ℤ // i < 0}, X i.val × I) ⊕ X 0
 
 /-- The gluing equivalence relation for the reverse mapping telescope, identifying `(i, x, 1)` with
 `(i + 1, f i x, 0)` for `i + 1 < 0` and `(-1, x, 1)` with `f (-1) x ∈ X 0`. -/
@@ -405,7 +399,7 @@ def ReverseTelescopeSetoid (f : ∀ i : ℤ, i < 0 → C(X i, X (i + 1))) :
     (∃ (x : X (-1)),
       a = Sum.inl ⟨⟨-1, by omega⟩, (x, 1)⟩ ∧
       b = Sum.inr (cast (congrArg X (by omega : (-1 : ℤ) + 1 = 0)) (f (-1) (by omega) x)))
-  iseqv := Relation.EqvGen.is_equivalence _
+  iseqv := Relation.EqvGen.equivalence _
 
 /-- The reverse mapping telescope obtained by gluing the mapping cylinders of
 `f i : C(X i, X (i + 1))` (`i < 0`) onto the base space `X 0`. -/
@@ -487,7 +481,7 @@ private theorem forwardPath_coe_unitInterval (f : ∀ i : ℤ, i < 0 → C(X i, 
   cases K with
   | zero => simp only [forwardPath, projIcc_val]
   | succ K =>
-    simp only [forwardPath, ite_eq_left_of_eq_true _ _ (eq_true t.2.2), projIcc_val]
+    simp only [forwardPath, ite_eq_left_of_eq_true _ _ (eq_true t.property.2), projIcc_val]
 
 private theorem continuous_forwardPath (f : ∀ i : ℤ, i < 0 → C(X i, X (i + 1))) (K : ℕ) (i : ℤ)
     (hi : i + K < 0) :
@@ -541,11 +535,11 @@ private theorem forwardPath_at_succ_nat (f : ∀ i : ℤ, i < 0 → C(X i, X (i 
     exact ih (i + 1) (by omega) (by omega) (f i (by omega) x)
 
 private def cylinderHomotopy (f : ∀ i : ℤ, i < 0 → C(X i, X (i + 1))) (i : {i : ℤ // i < 0}) :
-    C((X i.1 × I) × I, ReverseMappingTelescope f) :=
-  let K := (-1 - i.1).toNat
-  have hiK : i.1 + K < 0 := by omega
-  ⟨fun p ↦ forwardPath f K i.1 hiK p.1.1 (telescopeTimeParam K p.1.2 p.2),
-    (continuous_forwardPath f K i.1 hiK).comp
+    C((X i.val × I) × I, ReverseMappingTelescope f) :=
+  let K := (-1 - i.val).toNat
+  have hiK : i.val + K < 0 := by omega
+  ⟨fun p ↦ forwardPath f K i.val hiK p.1.1 (telescopeTimeParam K p.1.2 p.2),
+    (continuous_forwardPath f K i.val hiK).comp
       ((continuous_fst.comp continuous_fst).prodMk
         (continuous_telescopeTimeParam K (continuous_snd.comp continuous_fst) continuous_snd))⟩
 
@@ -587,7 +581,7 @@ private theorem preHomotopyCurried_respects_rel (f : ∀ i : ℤ, i < 0 → C(X 
               forwardPath f K1 (i + 1) (by omega) (f i (by omega) pt)
                 ((s : ℝ) * ((K1 : ℝ) + 1)) := by
         rintro _ rfl h1
-        exact forwardPath_succ_add_one f K1 i h1 pt (mul_nonneg s.2.1 (by positivity))
+        exact forwardPath_succ_add_one f K1 i h1 pt (mul_nonneg s.property.1 (by positivity))
       exact h_irrel (-1 - i).toNat hK _
     · ext s
       change cylinderHomotopy f ⟨-1, by omega⟩ ((pt, 1), s) =

@@ -65,6 +65,11 @@ minimum symbol-pair distance for constacyclic codes:
   `InformationTheory.hammingMinDist_add_two_le_bSymbolMinDist_iff_of_isCyclicCode`.
 * `InformationTheory.isBSymbolMDS_two_genPoly_X_sq_sub_one_zmod_two`,
   `InformationTheory.isBSymbolAMDS_two_genPoly_rep_zmod_two`.
+
+## References
+
+* Xiuxin Tang, Rong Luo, *MDS and AMDS symbol-pair codes are constructed from repeated-root
+  codes*, arXiv:2204.02670 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,12 +83,12 @@ open Finset Polynomial TauCeti
 section BSymbolSingletonBound
 
 private lemma card_filter_ge_le {n d : ℕ} (hd1 : 1 ≤ d) (hdn : d ≤ n) :
-    (Finset.univ.filter fun i : Fin n ↦ n - d + 1 ≤ i.1).card ≤ d - 1 := by
-  let f : Fin (d - 1) → Fin n := fun j ↦ ⟨n - d + 1 + j.1, by omega⟩
-  have hsub : (Finset.univ.filter fun i : Fin n ↦ n - d + 1 ≤ i.1) ⊆ Finset.univ.image f := by
+    (Finset.univ.filter fun i : Fin n ↦ n - d + 1 ≤ i.val).card ≤ d - 1 := by
+  let f : Fin (d - 1) → Fin n := fun j ↦ ⟨n - d + 1 + j.val, by omega⟩
+  have hsub : (Finset.univ.filter fun i : Fin n ↦ n - d + 1 ≤ i.val) ⊆ Finset.univ.image f := by
     intro i hi
-    have hge : n - d + 1 ≤ i.1 := (Finset.mem_filter.mp hi).2
-    refine Finset.mem_image.mpr ⟨⟨i.1 - (n - d + 1), by omega⟩, Finset.mem_univ _, ?_⟩
+    have hge : n - d + 1 ≤ i.val := (Finset.mem_filter.mp hi).2
+    refine Finset.mem_image.mpr ⟨⟨i.val - (n - d + 1), by omega⟩, Finset.mem_univ _, ?_⟩
     exact Fin.ext (by dsimp [f]; omega)
   exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (by simp))
 
@@ -91,8 +96,8 @@ private lemma eq_of_agree_prefix_of_le_bSymbolMinDist {b n : ℕ} (hb : 1 ≤ b)
     [DecidableEq α] {C : Set (Fin n → α)} (hd : b ≤ bSymbolMinDist b C)
     {x y : Fin n → α} (hx : x ∈ C) (hy : y ∈ C)
     (hagree : ∀ j : Fin (n - bSymbolMinDist b C + b),
-      x ⟨j.1, by have := bSymbolMinDist_le_card b C; omega⟩ =
-        y ⟨j.1, by have := bSymbolMinDist_le_card b C; omega⟩) :
+      x ⟨j.val, by have := bSymbolMinDist_le_card b C; omega⟩ =
+        y ⟨j.val, by have := bSymbolMinDist_le_card b C; omega⟩) :
     x = y := by
   have hd_le : bSymbolMinDist b C ≤ n := bSymbolMinDist_le_card b C
   have hd1 : 1 ≤ bSymbolMinDist b C := le_trans hb hd
@@ -100,7 +105,7 @@ private lemma eq_of_agree_prefix_of_le_bSymbolMinDist {b n : ℕ} (hb : 1 ≤ b)
   have : NeZero n := ⟨Nat.ne_of_gt hn_pos⟩
   by_contra hxy
   have hsub : (Finset.univ.filter fun i : Fin n ↦ bSymbolRead b n x i ≠ bSymbolRead b n y i) ⊆
-      (Finset.univ.filter fun i : Fin n ↦ n - bSymbolMinDist b C + 1 ≤ i.1) := by
+      (Finset.univ.filter fun i : Fin n ↦ n - bSymbolMinDist b C + 1 ≤ i.val) := by
     intro i hi
     rw [Finset.mem_filter] at hi ⊢
     refine ⟨Finset.mem_univ i, ?_⟩
@@ -110,16 +115,16 @@ private lemma eq_of_agree_prefix_of_le_bSymbolMinDist {b n : ℕ} (hb : 1 ≤ b)
       exact hi.2 (funext hall)
     obtain ⟨r, hr⟩ := hex
     rw [bSymbolRead_apply_val, bSymbolRead_apply_val] at hr
-    have hge : n - bSymbolMinDist b C + b ≤ (i.1 + r.1) % n := by
+    have hge : n - bSymbolMinDist b C + b ≤ (i.val + r.val) % n := by
       by_contra hlt
       push Not at hlt
-      exact hr (hagree ⟨(i.1 + r.1) % n, hlt⟩)
-    have hlt_n : i.1 + r.1 < n := by
+      exact hr (hagree ⟨(i.val + r.val) % n, hlt⟩)
+    have hlt_n : i.val + r.val < n := by
       by_contra hge_n
       push Not at hge_n
-      have hlt_rem : i.1 + r.1 - n < n := by omega
-      have hmod : (i.1 + r.1) % n = i.1 + r.1 - n := by
-        conv_lhs => rw [show i.1 + r.1 = (i.1 + r.1 - n) + n by omega]
+      have hlt_rem : i.val + r.val - n < n := by omega
+      have hmod : (i.val + r.val) % n = i.val + r.val - n := by
+        conv_lhs => rw [show i.val + r.val = (i.val + r.val - n) + n by omega]
         rw [Nat.add_mod_right, Nat.mod_eq_of_lt hlt_rem]
       omega
     rw [Nat.mod_eq_of_lt hlt_n] at hge
@@ -137,8 +142,9 @@ theorem bSymbolSingleton_restrict_injective {b n : ℕ} (hb : 1 ≤ b) {α : Typ
     {C : Set (Fin n → α)} (hd : b ≤ bSymbolMinDist b C) :
     Function.Injective
       (fun x : C ↦ fun j : Fin (n - bSymbolMinDist b C + b) ↦
-        x.1 ⟨j.1, by have := bSymbolMinDist_le_card b C; omega⟩) :=
-  fun x y hxy ↦ Subtype.ext (eq_of_agree_prefix_of_le_bSymbolMinDist hb hd x.2 y.2 (congrFun hxy))
+        x.val ⟨j.val, by have := bSymbolMinDist_le_card b C; omega⟩) :=
+  fun x y hxy ↦ Subtype.ext (eq_of_agree_prefix_of_le_bSymbolMinDist hb hd x.property y.property
+      (congrFun hxy))
 
 /-- **Nonlinear $b$-symbol Singleton bound**: for `1 ≤ b` and any nonempty finite alphabet `α`,
 every code `C ⊆ Fin n → α` satisfies `Nat.card C ≤ Fintype.card α ^ (n - bSymbolMinDist b C + b)`.
@@ -184,7 +190,7 @@ theorem finrank_add_bSymbolMinDist_le_add {F : Type*} [Field F] [DecidableEq F]
     simpa only [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] using Submodule.finrank_le C
   by_cases hd : b ≤ bSymbolMinDist b (C : Set (Fin n → F))
   · let res : C →ₗ[F] (Fin (n - bSymbolMinDist b (C : Set (Fin n → F)) + b) → F) :=
-      { toFun := fun x j ↦ x.1 ⟨j.1, by omega⟩
+      { toFun := fun x j ↦ x.val ⟨j.val, by omega⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hle : Module.finrank F C ≤ n - bSymbolMinDist b (C : Set (Fin n → F)) + b := by
@@ -211,7 +217,7 @@ theorem bSymbolWeight_comp_units {b n : ℕ} {R : Type*} [Semiring R] [Decidable
   refine not_congr ⟨fun h ↦ funext fun j ↦ ?_, fun h ↦ funext fun j ↦ ?_⟩
   · have hj := congrFun h j
     simp only [bSymbolRead_apply, Pi.zero_apply] at hj ⊢
-    exact (u (((cyclicShiftPerm n) ^ j.1) i)).isUnit.mul_right_eq_zero.mp hj
+    exact (u (((cyclicShiftPerm n) ^ j.val) i)).isUnit.mul_right_eq_zero.mp hj
   · have hj := congrFun h j
     simp only [bSymbolRead_apply, Pi.zero_apply] at hj ⊢
     rw [hj, mul_zero]
@@ -261,28 +267,28 @@ theorem bSymbolWeight_comp_rev {b n : ℕ} {α : Type*} [Zero α] [DecidableEq �
       (fun k hk ↦ ⟨π.symm k, ?_, π.apply_symm_apply k⟩)
     · rw [Finset.mem_filter] at hi ⊢
       refine ⟨Finset.mem_univ _, fun hzero ↦ hi.2 (funext fun j ↦ ?_)⟩
-      have hj := congrFun hzero ⟨b - 1 - j.1, by omega⟩
+      have hj := congrFun hzero ⟨b - 1 - j.val, by omega⟩
       simp only [bSymbolRead_apply, Function.comp_apply, Pi.zero_apply] at hj ⊢
-      have hidx : ((cyclicShiftPerm n) ^ (b - 1 - j.1)) (π i) =
-          Fin.rev (((cyclicShiftPerm n) ^ j.1) i) := by
+      have hidx : ((cyclicShiftPerm n) ^ (b - 1 - j.val)) (π i) =
+          Fin.rev (((cyclicShiftPerm n) ^ j.val) i) := by
         rw [rev_cyclicShiftPerm_pow]
-        apply ((cyclicShiftPerm n) ^ j.1).injective
+        apply ((cyclicShiftPerm n) ^ j.val).injective
         rw [Equiv.apply_symm_apply, ← Equiv.Perm.mul_apply, ← pow_add,
-          show j.1 + (b - 1 - j.1) = b - 1 by omega]
+          show j.val + (b - 1 - j.val) = b - 1 by omega]
         exact Equiv.apply_symm_apply _ _
       rwa [hidx] at hj
     · rw [Finset.mem_filter] at hk ⊢
       refine ⟨Finset.mem_univ _, fun hzero ↦ hk.2 (funext fun j ↦ ?_)⟩
-      have hj := congrFun hzero ⟨b - 1 - j.1, by omega⟩
+      have hj := congrFun hzero ⟨b - 1 - j.val, by omega⟩
       simp only [bSymbolRead_apply, Function.comp_apply, Pi.zero_apply] at hj ⊢
-      have hidx : Fin.rev (((cyclicShiftPerm n) ^ (b - 1 - j.1)) (π.symm k)) =
-          ((cyclicShiftPerm n) ^ j.1) k := by
+      have hidx : Fin.rev (((cyclicShiftPerm n) ^ (b - 1 - j.val)) (π.symm k)) =
+          ((cyclicShiftPerm n) ^ j.val) k := by
         rw [rev_cyclicShiftPerm_pow]
         dsimp [π]
         rw [Fin.revPerm_apply, Fin.rev_rev]
-        apply ((cyclicShiftPerm n) ^ (b - 1 - j.1)).injective
+        apply ((cyclicShiftPerm n) ^ (b - 1 - j.val)).injective
         rw [Equiv.apply_symm_apply, ← Equiv.Perm.mul_apply, ← pow_add,
-          show b - 1 - j.1 + j.1 = b - 1 by omega]
+          show b - 1 - j.val + j.val = b - 1 by omega]
       rwa [hidx] at hj
 
 /-- Coordinate reversal preserves `bSymbolDist b`. -/
@@ -305,28 +311,28 @@ theorem bSymbolDist_comp_rev {b n : ℕ} {α : Type*} [DecidableEq α] (x y : Fi
       (fun k hk ↦ ⟨π.symm k, ?_, π.apply_symm_apply k⟩)
     · rw [Finset.mem_filter] at hi ⊢
       refine ⟨Finset.mem_univ _, fun heq ↦ hi.2 (funext fun j ↦ ?_)⟩
-      have hj := congrFun heq ⟨b - 1 - j.1, by omega⟩
+      have hj := congrFun heq ⟨b - 1 - j.val, by omega⟩
       simp only [bSymbolRead_apply, Function.comp_apply] at hj ⊢
-      have hidx : ((cyclicShiftPerm n) ^ (b - 1 - j.1)) (π i) =
-          Fin.rev (((cyclicShiftPerm n) ^ j.1) i) := by
+      have hidx : ((cyclicShiftPerm n) ^ (b - 1 - j.val)) (π i) =
+          Fin.rev (((cyclicShiftPerm n) ^ j.val) i) := by
         rw [rev_cyclicShiftPerm_pow]
-        apply ((cyclicShiftPerm n) ^ j.1).injective
+        apply ((cyclicShiftPerm n) ^ j.val).injective
         rw [Equiv.apply_symm_apply, ← Equiv.Perm.mul_apply, ← pow_add,
-          show j.1 + (b - 1 - j.1) = b - 1 by omega]
+          show j.val + (b - 1 - j.val) = b - 1 by omega]
         exact Equiv.apply_symm_apply _ _
       rwa [hidx] at hj
     · rw [Finset.mem_filter] at hk ⊢
       refine ⟨Finset.mem_univ _, fun heq ↦ hk.2 (funext fun j ↦ ?_)⟩
-      have hj := congrFun heq ⟨b - 1 - j.1, by omega⟩
+      have hj := congrFun heq ⟨b - 1 - j.val, by omega⟩
       simp only [bSymbolRead_apply, Function.comp_apply] at hj ⊢
-      have hidx : Fin.rev (((cyclicShiftPerm n) ^ (b - 1 - j.1)) (π.symm k)) =
-          ((cyclicShiftPerm n) ^ j.1) k := by
+      have hidx : Fin.rev (((cyclicShiftPerm n) ^ (b - 1 - j.val)) (π.symm k)) =
+          ((cyclicShiftPerm n) ^ j.val) k := by
         rw [rev_cyclicShiftPerm_pow]
         dsimp [π]
         rw [Fin.revPerm_apply, Fin.rev_rev]
-        apply ((cyclicShiftPerm n) ^ (b - 1 - j.1)).injective
+        apply ((cyclicShiftPerm n) ^ (b - 1 - j.val)).injective
         rw [Equiv.apply_symm_apply, ← Equiv.Perm.mul_apply, ← pow_add,
-          show b - 1 - j.1 + j.1 = b - 1 by omega]
+          show b - 1 - j.val + j.val = b - 1 by omega]
       rwa [hidx] at hj
 
 /-- For an additive subgroup `E ≤ Fin n → α`, `bSymbolMinDist b E` is the infimum of
@@ -514,7 +520,7 @@ section ChenLinLiu
 private lemma cyclicShiftPerm_pow_val_aux {n : ℕ} [NeZero n] (k : ℕ) (i : Fin n) :
     (((cyclicShiftPerm n) ^ k) i : ℕ) = ((i : ℕ) + k) % n := by
   induction k with
-  | zero => simp [Nat.mod_eq_of_lt i.2]
+  | zero => simp [Nat.mod_eq_of_lt i.isLt]
   | succ k ih =>
     rw [pow_succ', Equiv.Perm.mul_apply, cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
       Nat.add_assoc]
@@ -562,12 +568,12 @@ private lemma exists_zero_to_nonzero_transition {n : ℕ} {α : Type*} [Zero α]
       exact hall _ ih
   apply hy0
   ext i
-  have hi_eq : ((cyclicShiftPerm n) ^ ((i.1 + (n - j₀.1)) % n)) j₀ = i := by
+  have hi_eq : ((cyclicShiftPerm n) ^ ((i.val + (n - j₀.val)) % n)) j₀ = i := by
     ext
     rw [cyclicShiftPerm_pow_val_aux]
-    have hsum : (j₀.1 + (i.1 + (n - j₀.1)) % n) % n = i.1 := by
-      rw [Nat.add_mod_mod, show j₀.1 + (i.1 + (n - j₀.1)) = i.1 + n by omega,
-        Nat.add_mod_right, Nat.mod_eq_of_lt i.2]
+    have hsum : (j₀.val + (i.val + (n - j₀.val)) % n) % n = i.val := by
+      rw [Nat.add_mod_mod, show j₀.val + (i.val + (n - j₀.val)) = i.val + n by omega,
+        Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
     exact hsum
   rw [← hi_eq]
   exact hpow _
@@ -598,22 +604,22 @@ private lemma bSymbolWeight_two_constacyclicShiftEquiv {F : Type*} [Field F] [De
     refine ⟨Finset.mem_univ _, fun hzero ↦ hi.2 (funext fun j ↦ ?_)⟩
     have hj := congrFun hzero j
     simp only [bSymbolRead_apply, Pi.zero_apply] at hj ⊢
-    have hcomm : ((cyclicShiftPerm n) ^ j.1) ((cyclicShiftPerm n).symm i) =
-        (cyclicShiftPerm n).symm (((cyclicShiftPerm n) ^ j.1) i) := by
+    have hcomm : ((cyclicShiftPerm n) ^ j.val) ((cyclicShiftPerm n).symm i) =
+        (cyclicShiftPerm n).symm (((cyclicShiftPerm n) ^ j.val) i) := by
       apply (cyclicShiftPerm n).injective
       rw [Equiv.apply_symm_apply, ← Equiv.Perm.mul_apply,
-        (Commute.self_pow (cyclicShiftPerm n) j.1).eq, Equiv.Perm.mul_apply,
+        (Commute.self_pow (cyclicShiftPerm n) j.val).eq, Equiv.Perm.mul_apply,
         Equiv.apply_symm_apply]
     rwa [hcomm] at hj
   · rw [Finset.mem_filter] at hk ⊢
     refine ⟨Finset.mem_univ _, fun hzero ↦ hk.2 (funext fun j ↦ ?_)⟩
     have hj := congrFun hzero j
     simp only [bSymbolRead_apply, Pi.zero_apply] at hj ⊢
-    have hcomm : (cyclicShiftPerm n).symm (((cyclicShiftPerm n) ^ j.1) (cyclicShiftPerm n k)) =
-        ((cyclicShiftPerm n) ^ j.1) k := by
+    have hcomm : (cyclicShiftPerm n).symm (((cyclicShiftPerm n) ^ j.val) (cyclicShiftPerm n k)) =
+        ((cyclicShiftPerm n) ^ j.val) k := by
       apply (cyclicShiftPerm n).injective
       rw [Equiv.apply_symm_apply, ← Equiv.Perm.mul_apply,
-        ← (Commute.self_pow (cyclicShiftPerm n) j.1).eq, Equiv.Perm.mul_apply]
+        ← (Commute.self_pow (cyclicShiftPerm n) j.val).eq, Equiv.Perm.mul_apply]
     rwa [hcomm] at hj
 
 private lemma hammingNorm_constacyclicShiftEquiv {F : Type*} [Field F] [DecidableEq F]
@@ -670,19 +676,19 @@ private lemma finrank_ge_of_echelon_shifted_word {F : Type*} [Field F]
     {n dH : ℕ} {c : Fˣ} {C : LinearCode F (Fin n)} (hC : IsConstacyclicCode c C)
     (hdH_ge : 2 ≤ dH) (hdH_le : dH ≤ n) {y' : Fin n → F} (hy'_mem : y' ∈ C)
     (hy'_dH_ne : y' ⟨dH - 1, by omega⟩ ≠ 0)
-    (hy'_ge_zero : ∀ j : Fin n, dH ≤ j.1 → y' j = 0) :
+    (hy'_ge_zero : ∀ j : Fin n, dH ≤ j.val → y' j = 0) :
     n - dH + 1 ≤ Module.finrank F C := by
   have hn_pos : 0 < n := by omega
   have : NeZero n := ⟨Nat.ne_of_gt hn_pos⟩
   let m : ℕ := n - dH + 1
   let w : Fin m → C := fun r ↦
-    ⟨((constacyclicShiftEquiv F n c) ^ r.1) y',
-      constacyclicShiftEquiv_pow_mem_of_isConstacyclicCode hC r.1 hy'_mem⟩
-  let idx : Fin m → Fin n := fun r ↦ ⟨dH - 1 + r.1, by omega⟩
+    ⟨((constacyclicShiftEquiv F n c) ^ r.val) y',
+      constacyclicShiftEquiv_pow_mem_of_isConstacyclicCode hC r.val hy'_mem⟩
+  let idx : Fin m → Fin n := fun r ↦ ⟨dH - 1 + r.val, by omega⟩
   have hli : LinearIndependent F (fun r : Fin m ↦ (w r : Fin n → F)) := by
     refine linearIndependent_echelon_of_last_nonzero (fun r ↦ (w r : Fin n → F)) idx
       (fun a b hab ↦ Fin.lt_def.mpr (by dsimp [idx]; omega)) (fun r ↦ ?_) (fun r j hj ↦ ?_)
-    · have hshift : ((cyclicShiftPerm n) ^ r.1) ⟨dH - 1, by omega⟩ = idx r := by
+    · have hshift : ((cyclicShiftPerm n) ^ r.val) ⟨dH - 1, by omega⟩ = idx r := by
         ext
         rw [cyclicShiftPerm_pow_val_aux]
         dsimp [idx]
@@ -690,13 +696,13 @@ private lemma finrank_ge_of_echelon_shifted_word {F : Type*} [Field F]
       dsimp [w]
       rw [← hshift, constacyclicShiftEquiv_pow_apply_shift]
       exact mul_ne_zero hy'_dH_ne (Units.ne_zero _)
-    · have hj_gt : dH - 1 + r.1 < j.1 := hj
-      let orig : Fin n := ⟨j.1 - r.1, by omega⟩
-      have hshift : ((cyclicShiftPerm n) ^ r.1) orig = j := by
+    · have hj_gt : dH - 1 + r.val < j.val := hj
+      let orig : Fin n := ⟨j.val - r.val, by omega⟩
+      have hshift : ((cyclicShiftPerm n) ^ r.val) orig = j := by
         ext
         rw [cyclicShiftPerm_pow_val_aux]
         dsimp [orig]
-        rw [show j.1 - r.1 + r.1 = j.1 by omega, Nat.mod_eq_of_lt j.2]
+        rw [show j.val - r.val + r.val = j.val by omega, Nat.mod_eq_of_lt j.isLt]
       dsimp [w]
       rw [← hshift, constacyclicShiftEquiv_pow_apply_shift,
         hy'_ge_zero orig (by dsimp [orig]; omega), zero_mul]
@@ -797,7 +803,7 @@ theorem hammingMinDist_add_two_le_bSymbolMinDist_iff {F : Type*} [Field F] [Deci
           ⟨i₀, Finset.mem_filter.mpr ⟨Finset.mem_univ i₀, hi₀_zero, hi₀_succ⟩⟩
       have hT_eq1 : t = 1 := by omega
       have hy_eq_dH : hammingNorm y = dH := by omega
-      let k : ℕ := n - 1 - i₀.1
+      let k : ℕ := n - 1 - i₀.val
       let y' : Fin n → F := ((constacyclicShiftEquiv F n c) ^ k) y
       have hy'_mem : y' ∈ C := constacyclicShiftEquiv_pow_mem_of_isConstacyclicCode hC k hy
       have hy'_norm : hammingNorm y' = dH := by
@@ -821,12 +827,12 @@ theorem hammingMinDist_add_two_le_bSymbolMinDist_iff {F : Type*} [Field F] [Deci
         ext
         rw [cyclicShiftPerm_pow_val_aux]
         dsimp [k]
-        rw [show i₀.1 + (n - 1 - i₀.1) = n - 1 by omega, Nat.mod_eq_of_lt (by omega)]
+        rw [show i₀.val + (n - 1 - i₀.val) = n - 1 by omega, Nat.mod_eq_of_lt (by omega)]
       have hk_zero : ((cyclicShiftPerm n) ^ k) (cyclicShiftPerm n i₀) = 0 := by
         ext
         rw [cyclicShiftPerm_pow_val_aux, cyclicShiftPerm_apply_val]
         dsimp [k]
-        rw [Nat.mod_add_mod, show i₀.1 + 1 + (n - 1 - i₀.1) = n by omega, Nat.mod_self]
+        rw [Nat.mod_add_mod, show i₀.val + 1 + (n - 1 - i₀.val) = n by omega, Nat.mod_self]
       have hy'_last : y' ⟨n - 1, by omega⟩ = 0 := by
         dsimp [y']
         rw [← hk_last, constacyclicShiftEquiv_pow_apply_shift, hi₀_zero, zero_mul]
@@ -865,17 +871,17 @@ theorem hammingMinDist_add_two_le_bSymbolMinDist_iff {F : Type*} [Field F] [Deci
         · rw [Finset.card_singleton, hT'_card]
       have hdown : ∀ m₁ m₂ : Fin n, m₁ ≤ m₂ → y' m₂ ≠ 0 → y' m₁ ≠ 0 := by
         intro m₁ m₂ hle hm₂
-        obtain ⟨δ, hδ⟩ : ∃ δ : ℕ, m₂.1 = m₁.1 + δ := ⟨m₂.1 - m₁.1, by omega⟩
+        obtain ⟨δ, hδ⟩ : ∃ δ : ℕ, m₂.val = m₁.val + δ := ⟨m₂.val - m₁.val, by omega⟩
         induction δ generalizing m₁ m₂ with
         | zero =>
           have : m₁ = m₂ := Fin.ext (by omega)
           rwa [this]
         | succ δ ih =>
-          have hm_mid_lt_n : m₁.1 + δ < n := by omega
-          let m_mid : Fin n := ⟨m₁.1 + δ, hm_mid_lt_n⟩
+          have hm_mid_lt_n : m₁.val + δ < n := by omega
+          let m_mid : Fin n := ⟨m₁.val + δ, hm_mid_lt_n⟩
           have hm_mid_ne : y' m_mid ≠ 0 := by
             intro hm_mid0
-            have hm_mid_lt : m_mid.1 < n - 1 := by dsimp [m_mid]; omega
+            have hm_mid_lt : m_mid.val < n - 1 := by dsimp [m_mid]; omega
             have hsucc_eq : cyclicShiftPerm n m_mid = m₂ := by
               ext
               rw [cyclicShiftPerm_apply_val]
@@ -890,15 +896,15 @@ theorem hammingMinDist_add_two_le_bSymbolMinDist_iff {F : Type*} [Field F] [Deci
             omega
           exact ih m₁ m_mid (Fin.le_def.mpr (by dsimp [m_mid]; omega)) hm_mid_ne (by dsimp [m_mid])
       have hsupp_eq : (Finset.univ.filter fun i : Fin n ↦ y' i ≠ 0) =
-          (Finset.univ.filter fun i : Fin n ↦ i.1 < dH) := by
-        have hcard_lt : (Finset.univ.filter fun i : Fin n ↦ i.1 < dH).card = dH := by
-          let emb : Fin dH → Fin n := fun j ↦ ⟨j.1, by omega⟩
+          (Finset.univ.filter fun i : Fin n ↦ i.val < dH) := by
+        have hcard_lt : (Finset.univ.filter fun i : Fin n ↦ i.val < dH).card = dH := by
+          let emb : Fin dH → Fin n := fun j ↦ ⟨j.val, by omega⟩
           have hinj : Function.Injective emb :=
             fun a b h ↦ Fin.ext (by simpa [emb] using congrArg Fin.val h)
-          have himg : (Finset.univ.filter fun i : Fin n ↦ i.1 < dH) = Finset.univ.image emb := by
+          have himg : (Finset.univ.filter fun i : Fin n ↦ i.val < dH) = Finset.univ.image emb := by
             ext i
             simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-            exact ⟨fun h ↦ ⟨⟨i.1, h⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+            exact ⟨fun h ↦ ⟨⟨i.val, h⟩, Fin.ext rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
           rw [himg, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
         apply Finset.eq_of_subset_of_card_le
         · intro i hi
@@ -906,31 +912,31 @@ theorem hammingMinDist_add_two_le_bSymbolMinDist_iff {F : Type*} [Field F] [Deci
           refine ⟨Finset.mem_univ i, ?_⟩
           by_contra hge
           push Not at hge
-          have hsub_ge : (Finset.univ.filter fun j : Fin n ↦ j.1 < dH + 1) ⊆
+          have hsub_ge : (Finset.univ.filter fun j : Fin n ↦ j.val < dH + 1) ⊆
               (Finset.univ.filter fun j : Fin n ↦ y' j ≠ 0) := by
             intro j hj
             rw [Finset.mem_filter] at hj ⊢
             exact ⟨Finset.mem_univ j, hdown j i (by omega) hi.2⟩
           have hcard_ge := Finset.card_le_card hsub_ge
-          have hcard_dH1 : (Finset.univ.filter fun j : Fin n ↦ j.1 < dH + 1).card = dH + 1 := by
-            let emb : Fin (dH + 1) → Fin n := fun j ↦ ⟨j.1, by omega⟩
+          have hcard_dH1 : (Finset.univ.filter fun j : Fin n ↦ j.val < dH + 1).card = dH + 1 := by
+            let emb : Fin (dH + 1) → Fin n := fun j ↦ ⟨j.val, by omega⟩
             have hinj : Function.Injective emb :=
               fun a b h ↦ Fin.ext (by simpa [emb] using congrArg Fin.val h)
-            have himg : (Finset.univ.filter fun j : Fin n ↦ j.1 < dH + 1) =
+            have himg : (Finset.univ.filter fun j : Fin n ↦ j.val < dH + 1) =
                 Finset.univ.image emb := by
               ext j
               simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-              exact ⟨fun h ↦ ⟨⟨j.1, h⟩, Fin.ext rfl⟩, fun ⟨r, hr⟩ ↦ hr ▸ r.2⟩
+              exact ⟨fun h ↦ ⟨⟨j.val, h⟩, Fin.ext rfl⟩, fun ⟨r, hr⟩ ↦ hr ▸ r.isLt⟩
             rw [himg, Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fin]
           rw [hcard_dH1, ← hammingNorm, hy'_norm] at hcard_ge
           omega
         · rw [← hammingNorm, hy'_norm, hcard_lt]
       have hy'_dH_ne : y' ⟨dH - 1, by omega⟩ ≠ 0 := by
-        have hmem : (⟨dH - 1, by omega⟩ : Fin n) ∈ Finset.univ.filter fun i : Fin n ↦ i.1 < dH :=
+        have hmem : (⟨dH - 1, by omega⟩ : Fin n) ∈ Finset.univ.filter fun i : Fin n ↦ i.val < dH :=
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩
         rw [← hsupp_eq, Finset.mem_filter] at hmem
         exact hmem.2
-      have hy'_ge_zero : ∀ j : Fin n, dH ≤ j.1 → y' j = 0 := by
+      have hy'_ge_zero : ∀ j : Fin n, dH ≤ j.val → y' j = 0 := by
         intro j hj
         by_contra hne
         have hmem : j ∈ Finset.univ.filter fun i : Fin n ↦ y' i ≠ 0 :=

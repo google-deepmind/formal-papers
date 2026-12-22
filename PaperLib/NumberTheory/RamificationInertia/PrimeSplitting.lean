@@ -22,14 +22,14 @@ fiber decompositions and degree-sum identities directly on `Ideal` carriers:
    `∑ᶠ P ∈ p.primesOver R, P.ramificationIdx D * P.inertiaDeg D = Module.finrank K F` for every
    prime ideal `p` of `D` (including `p = ⊥`), with specializations to the integral closure `R` of
    `D` in a finite separable extension `F / K`, unramified primes, and a non-tautology witness at
-   `p = ⊥` in `ℤ` showing that `normalizedFactors` multiplicity counts give `0 ≠ [ℚ : ℚ]`.
+   `p = ⊥` in `ℤ` showing that `normalizedFactors` multiplicity counts give `0 ≠ [ℚ: ℚ]`.
 3. **Galois uniformity**: when `F / K` is finite Galois and `R` is the integral closure of an
    integrally closed domain `D` in `F`, all primes of `R` above `p` share the common ramification
    index `p.ramificationIdxIn R` and inertia degree `p.inertiaDegIn R`; when `D` is a Dedekind
    domain,
    `p.ramificationIdxIn R * p.inertiaDegIn R * (p.primesOver R).ncard = Module.finrank K F`.
 4. **Two-step tower fiber equivalence and ramification–inertia identities**: for any scalar tower
-   `A → B → C`, `Ideal.primesOverTowerEquiv` identifies `(Σ q : p.primesOver B, q.1.primesOver C)`
+   `A → B → C`, `Ideal.primesOverTowerEquiv` identifies `(Σ q: p.primesOver B, q.1.primesOver C)`
    with `p.primesOver C` via contraction to `B`, yielding fiberwise and global `finsum` tower
    identities culminating in
    `∑ᶠ r ∈ p.primesOver C, r.ramificationIdx A * r.inertiaDeg A =
@@ -45,7 +45,7 @@ fiber decompositions and degree-sum identities directly on `Ideal` carriers:
   for all prime ideals `p` (including `⊥`).
 - `Ideal.sum_ramification_inertia_eq_finrank_fractionRing`,
   `Ideal.finsum_ramification_inertia_eq_finrank_fractionRing`: fundamental identity
-  `∑ P, e(P/p) f(P/p) = [F : K]` in fraction-field extensions over a Dedekind domain.
+  `∑ P, e(P/p) f(P/p) = [F: K]` in fraction-field extensions over a Dedekind domain.
 - `Ideal.primesOver_finite_of_isIntegralClosure`,
   `Ideal.map_algebraMap_eq_finprod_pow_of_isIntegralClosure`,
   `Ideal.map_algebraMap_eq_finsetProd_pow_of_isIntegralClosure`,
@@ -56,17 +56,17 @@ fiber decompositions and degree-sum identities directly on `Ideal` carriers:
 - `Ideal.finsum_ramification_inertia_of_forall_ramificationIdx_eq_one`: unramified specialization
   reducing `∑ᶠ P ∈ p.primesOver R, e(P/p) f(P/p)` to `∑ᶠ P ∈ p.primesOver R, f(P/p)`.
 - `Int.finsum_normalizedFactors_count_mul_inertiaDeg_bot`,
-  `Int.finsum_ramification_inertia_bot_ne_finrank`: boundary witness at `⊥ : Ideal ℤ` showing that
+  `Int.finsum_ramification_inertia_bot_ne_finrank`: boundary witness at `⊥: Ideal ℤ` showing that
   `normalizedFactors` multiplicity counts give `0 ≠ Module.finrank ℚ ℚ`.
 - `Ideal.ramificationIdx_eq_of_isGalois`, `Ideal.inertiaDeg_eq_of_isGalois`,
   `Ideal.ramificationIdxIn_eq_ramificationIdx_of_isGalois`,
   `Ideal.inertiaDegIn_eq_inertiaDeg_of_isGalois`,
   `Ideal.ramificationIdxIn_mul_inertiaDegIn_mul_ncard_primesOver`: Galois uniformity of ramification
-  indices and inertia degrees in integral closures and the identity `e f g = [F : K]`.
+  indices and inertia degrees in integral closures and the identity `e f g = [F: K]`.
 - `Ideal.primesOverTowerEquiv`, `Ideal.primesOverTowerEquiv_def`,
   `Ideal.primesOverTowerEquiv_apply_coe`, `Ideal.primesOverTowerEquiv_symm_apply_fst_coe`,
   `Ideal.primesOverTowerEquiv_symm_apply_snd_coe`: explicit equivalence
-  `(Σ q : p.primesOver B, q.1.primesOver C) ≃ p.primesOver C` in a scalar tower `A → B → C`.
+  `(Σ q: p.primesOver B, q.1.primesOver C) ≃ p.primesOver C` in a scalar tower `A → B → C`.
 - `Ideal.ramificationIdx_mul_inertiaDeg_tower`,
   `Ideal.finsum_ramification_inertia_tower_fiber`,
   `Ideal.finsum_ramification_inertia_tower_fiber_eq_mul_finrank`,
@@ -76,8 +76,8 @@ fiber decompositions and degree-sum identities directly on `Ideal` carriers:
 
 ## Source correspondence
 
-- Section (`\label{sec:prime_splitting_and_towers}`): module overview
-- Theorem (`\label{thm:dedekind_ramification_inertia}`):
+- Section: module overview
+- Theorem:
   `Ideal.inertiaDeg_eq_finrank_quotient`,
   `Ideal.map_algebraMap_eq_finprod_pow_of_isPrime`,
   `Ideal.map_algebraMap_eq_finsetProd_pow_of_isPrime`,
@@ -91,19 +91,19 @@ fiber decompositions and degree-sum identities directly on `Ideal` carriers:
   `Ideal.finsum_ramification_inertia_of_forall_ramificationIdx_eq_one`,
   `Int.finsum_normalizedFactors_count_mul_inertiaDeg_bot`,
   `Int.finsum_ramification_inertia_bot_ne_finrank`
-- Theorem (`\label{thm:galois_ramification_inertia}`):
+- Theorem:
   `Ideal.ramificationIdx_eq_of_isGalois`,
   `Ideal.inertiaDeg_eq_of_isGalois`,
   `Ideal.ramificationIdxIn_eq_ramificationIdx_of_isGalois`,
   `Ideal.inertiaDegIn_eq_inertiaDeg_of_isGalois`,
   `Ideal.ramificationIdxIn_mul_inertiaDegIn_mul_ncard_primesOver`
-- Definition (`\label{def:primes_over_tower_equiv}`):
+- Definition:
   `Ideal.primesOverTowerEquiv`,
   `Ideal.primesOverTowerEquiv_def`,
   `Ideal.primesOverTowerEquiv_apply_coe`,
   `Ideal.primesOverTowerEquiv_symm_apply_fst_coe`,
   `Ideal.primesOverTowerEquiv_symm_apply_snd_coe`
-- Theorem (`\label{thm:ramification_inertia_tower}`):
+- Theorem:
   `Ideal.ramificationIdx_mul_inertiaDeg_tower`,
   `Ideal.finsum_ramification_inertia_tower_fiber`,
   `Ideal.finsum_ramification_inertia_tower_fiber_eq_mul_finrank`,
@@ -197,7 +197,7 @@ $e(\mathfrak{P}/\wp) f(\mathfrak{P}/\wp)$ over $\mathfrak{P} \in \mathcal{P}(\wp
 $[F : K]$. -/
 theorem sum_ramification_inertia_eq_finrank_fractionRing [IsFractionRing R F] [Module.Finite D R]
     (p : Ideal D) [p.IsPrime] [Fintype (p.primesOver R)] :
-    ∑ P : p.primesOver R, P.1.ramificationIdx D * P.1.inertiaDeg D = Module.finrank K F := by
+    ∑ P : p.primesOver R, P.val.ramificationIdx D * P.val.inertiaDeg D = Module.finrank K F := by
   have : Module.IsTorsionFree D F := .trans_faithfulSMul D K F
   have : Module.IsTorsionFree D R :=
     Function.Injective.moduleIsTorsionFree ((Algebra.linearMap R F).restrictScalars D)
@@ -258,7 +258,7 @@ closure $R$ of a Dedekind domain $D$ inside a finite separable extension $F / K$
 theorem sum_ramification_inertia_of_isIntegralClosure [IsIntegralClosure R D F]
     [FiniteDimensional K F] [Algebra.IsSeparable K F] (p : Ideal D) [p.IsPrime]
     [Fintype (p.primesOver R)] :
-    ∑ P : p.primesOver R, P.1.ramificationIdx D * P.1.inertiaDeg D = Module.finrank K F :=
+    ∑ P : p.primesOver R, P.val.ramificationIdx D * P.val.inertiaDeg D = Module.finrank K F :=
   with_isIntegralClosure_finite D K F R
     (sum_ramification_inertia_eq_finrank_fractionRing D K F R p)
 
@@ -363,18 +363,18 @@ variable [Algebra A B] [Algebra B C] [Algebra A C] [IsScalarTower A B C]
 decompose into fibers over the prime ideals $\mathfrak{q} \in \mathcal{P}(\wp, B)$: the forward map
 forgets the intermediate prime $\mathfrak{q}$, and the inverse map contracts $\mathfrak{r}$ to
 $\mathfrak{r} \cap B$. -/
-def primesOverTowerEquiv : (Σ q : p.primesOver B, q.1.primesOver C) ≃ p.primesOver C where
-  toFun qr := ⟨qr.2.1, qr.2.2.1, LiesOver.trans qr.2.1 qr.1.1 p⟩
-  invFun r := ⟨⟨r.1.under B, inferInstance, inferInstance⟩, ⟨r.1, r.2.1, inferInstance⟩⟩
+def primesOverTowerEquiv : (Σ q : p.primesOver B, q.val.primesOver C) ≃ p.primesOver C where
+  toFun qr := ⟨qr.2.val, qr.2.property.1, LiesOver.trans qr.2.val qr.1.val p⟩
+  invFun r := ⟨⟨r.val.under B, inferInstance, inferInstance⟩, ⟨r.val, r.property.1, inferInstance⟩⟩
   left_inv := fun ⟨⟨_, _, _⟩, ⟨_, _, hr⟩⟩ ↦ by cases hr.over; rfl
   right_inv := fun ⟨_, _, _⟩ ↦ rfl
 
 /-- Unfolding characterization of `Ideal.primesOverTowerEquiv`. -/
 theorem primesOverTowerEquiv_def :
     p.primesOverTowerEquiv B C =
-      { toFun := fun qr ↦ ⟨qr.2.1, qr.2.2.1, LiesOver.trans qr.2.1 qr.1.1 p⟩
+      { toFun := fun qr ↦ ⟨qr.2.val, qr.2.property.1, LiesOver.trans qr.2.val qr.1.val p⟩
         invFun := fun r ↦
-          ⟨⟨r.1.under B, inferInstance, inferInstance⟩, ⟨r.1, r.2.1, inferInstance⟩⟩
+          ⟨⟨r.val.under B, inferInstance, inferInstance⟩, ⟨r.val, r.property.1, inferInstance⟩⟩
         left_inv := fun ⟨⟨_, _, _⟩, ⟨_, _, hr⟩⟩ ↦ by cases hr.over; rfl
         right_inv := fun _ ↦ rfl } :=
   (rfl)
@@ -384,22 +384,22 @@ variable {p B C}
 /-- The underlying prime ideal of `C` returned by `Ideal.primesOverTowerEquiv` is the second
 component of the fiber pair. -/
 @[simp, grind =]
-theorem primesOverTowerEquiv_apply_coe (qr : Σ q : p.primesOver B, q.1.primesOver C) :
-    (p.primesOverTowerEquiv B C qr : Ideal C) = qr.2.1 :=
+theorem primesOverTowerEquiv_apply_coe (qr : Σ q : p.primesOver B, q.val.primesOver C) :
+    (p.primesOverTowerEquiv B C qr : Ideal C) = qr.2.val :=
   (rfl)
 
 /-- The first component returned by the inverse of `Ideal.primesOverTowerEquiv` is the contraction
 `r.1.under B` to `B`. -/
 @[simp, grind =]
 theorem primesOverTowerEquiv_symm_apply_fst_coe (r : p.primesOver C) :
-    (((p.primesOverTowerEquiv B C).symm r).1 : Ideal B) = r.1.under B :=
+    (((p.primesOverTowerEquiv B C).symm r).1 : Ideal B) = r.val.under B :=
   (rfl)
 
 /-- The second component returned by the inverse of `Ideal.primesOverTowerEquiv` has the same
 underlying prime ideal of `C`. -/
 @[simp, grind =]
 theorem primesOverTowerEquiv_symm_apply_snd_coe (r : p.primesOver C) :
-    (((p.primesOverTowerEquiv B C).symm r).2 : Ideal C) = r.1 :=
+    (((p.primesOverTowerEquiv B C).symm r).2 : Ideal C) = r.val :=
   (rfl)
 
 end TowerEquiv
@@ -467,18 +467,18 @@ theorem finsum_primesOver_tower_eq_mul_finrank [IsDomain A] [IsDomain B] [Module
     ∑ᶠ r ∈ p.primesOver C, r.ramificationIdx A * r.inertiaDeg A =
       Module.finrank A B * Module.finrank B C := by
   let : Fintype (p.primesOver B) := (Algebra.QuasiFinite.finite_primesOver p).fintype
-  let (q : p.primesOver B) : Fintype (q.1.primesOver C) :=
-    (Algebra.QuasiFinite.finite_primesOver q.1).fintype
+  let (q : p.primesOver B) : Fintype (q.val.primesOver C) :=
+    (Algebra.QuasiFinite.finite_primesOver q.val).fintype
   calc
     ∑ᶠ r ∈ p.primesOver C, r.ramificationIdx A * r.inertiaDeg A =
-        ∑ᶠ r : p.primesOver C, r.1.ramificationIdx A * r.1.inertiaDeg A :=
+        ∑ᶠ r : p.primesOver C, r.val.ramificationIdx A * r.val.inertiaDeg A :=
       (finsum_set_coe_eq_finsum_mem _).symm
-    _ = ∑ᶠ qr : (Σ q : p.primesOver B, q.1.primesOver C),
+    _ = ∑ᶠ qr : (Σ q : p.primesOver B, q.val.primesOver C),
           (p.primesOverTowerEquiv B C qr : Ideal C).ramificationIdx A *
             (p.primesOverTowerEquiv B C qr : Ideal C).inertiaDeg A :=
       (finsum_comp_equiv (p.primesOverTowerEquiv B C)).symm
-    _ = ∑ q : p.primesOver B, ∑ r : q.1.primesOver C,
-          r.1.ramificationIdx A * r.1.inertiaDeg A := by
+    _ = ∑ q : p.primesOver B, ∑ r : q.val.primesOver C,
+          r.val.ramificationIdx A * r.val.inertiaDeg A := by
       simp_rw [primesOverTowerEquiv_apply_coe, finsum_eq_sum_of_fintype, Fintype.sum_sigma]
     _ = ∑ᶠ q ∈ p.primesOver B, ∑ᶠ r ∈ q.primesOver C,
           r.ramificationIdx A * r.inertiaDeg A := by

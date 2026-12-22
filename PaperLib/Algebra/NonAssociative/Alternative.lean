@@ -598,31 +598,33 @@ theorem assocCenter_eq_center : assocCenter A = NonUnitalSubring.center A := by
 /-- The left nucleus of a nonassociative ring is an associative non-unital ring. -/
 instance instNonUnitalRingLeftNucleus : NonUnitalRing (leftNucleus A) where
   __ := (inferInstance : NonUnitalNonAssocRing (leftNucleus A))
-  mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp (mem_leftNucleus_iff.mp a.2 b.1 c.1)
+  mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp (mem_leftNucleus_iff.mp a.property b.val c.val)
 
 /-- The middle nucleus of a nonassociative ring is an associative non-unital ring. -/
 instance instNonUnitalRingMiddleNucleus : NonUnitalRing (middleNucleus A) where
   __ := (inferInstance : NonUnitalNonAssocRing (middleNucleus A))
-  mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp (mem_middleNucleus_iff.mp b.2 a.1 c.1)
+  mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp (mem_middleNucleus_iff.mp b.property a.val c.val)
 
 /-- The right nucleus of a nonassociative ring is an associative non-unital ring. -/
 instance instNonUnitalRingRightNucleus : NonUnitalRing (rightNucleus A) where
   __ := (inferInstance : NonUnitalNonAssocRing (rightNucleus A))
-  mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp (mem_rightNucleus_iff.mp c.2 a.1 b.1)
+  mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp (mem_rightNucleus_iff.mp c.property a.val b.val)
 
 /-- The total nucleus of a nonassociative ring is an associative non-unital ring. -/
 instance instNonUnitalRingNucleus : NonUnitalRing (nucleus A) where
   __ := (inferInstance : NonUnitalNonAssocRing (nucleus A))
   mul_assoc a b c :=
-    Subtype.ext <| sub_eq_zero.mp (mem_leftNucleus_iff.mp (mem_nucleus_iff.mp a.2).1 b.1 c.1)
+    Subtype.ext <|
+      sub_eq_zero.mp (mem_leftNucleus_iff.mp (mem_nucleus_iff.mp a.property).1 b.val c.val)
 
 /-- The commutative-associative center of a nonassociative ring is a commutative associative
 non-unital ring. -/
 instance instNonUnitalCommRingAssocCenter : NonUnitalCommRing (assocCenter A) where
   __ := (inferInstance : NonUnitalNonAssocRing (assocCenter A))
   mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp
-    (mem_leftNucleus_iff.mp (mem_nucleus_iff.mp (mem_assocCenter_iff.mp a.2).1).1 b.1 c.1)
-  mul_comm a b := Subtype.ext ((mem_assocCenter_iff.mp a.2).2 b.1)
+    (mem_leftNucleus_iff.mp (mem_nucleus_iff.mp
+      (mem_assocCenter_iff.mp a.property).1).1 b.val c.val)
+  mul_comm a b := Subtype.ext ((mem_assocCenter_iff.mp a.property).2 b.val)
 
 end NonUnitalNonAssocRing
 
@@ -782,38 +784,42 @@ instance instNonUnitalRingLeftNucleusSubalgebra [IsScalarTower R A A] :
     NonUnitalRing (leftNucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalNonAssocRing (leftNucleusSubalgebra R A))
   mul_assoc a b c := Subtype.ext <|
-    sub_eq_zero.mp (mem_leftNucleus_iff.mp (mem_leftNucleusSubalgebra_iff.mp a.2) b.1 c.1)
+    sub_eq_zero.mp (mem_leftNucleus_iff.mp
+      (mem_leftNucleusSubalgebra_iff.mp a.property) b.val c.val)
 
 /-- `middleNucleusSubalgebra R A` is an associative non-unital ring. -/
 instance instNonUnitalRingMiddleNucleusSubalgebra [IsScalarTower R A A] [SMulCommClass R A A] :
     NonUnitalRing (middleNucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalNonAssocRing (middleNucleusSubalgebra R A))
   mul_assoc a b c := Subtype.ext <|
-    sub_eq_zero.mp (mem_middleNucleus_iff.mp (mem_middleNucleusSubalgebra_iff.mp b.2) a.1 c.1)
+    sub_eq_zero.mp (mem_middleNucleus_iff.mp
+      (mem_middleNucleusSubalgebra_iff.mp b.property) a.val c.val)
 
 /-- `rightNucleusSubalgebra R A` is an associative non-unital ring. -/
 instance instNonUnitalRingRightNucleusSubalgebra [SMulCommClass R A A] :
     NonUnitalRing (rightNucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalNonAssocRing (rightNucleusSubalgebra R A))
   mul_assoc a b c := Subtype.ext <|
-    sub_eq_zero.mp (mem_rightNucleus_iff.mp (mem_rightNucleusSubalgebra_iff.mp c.2) a.1 b.1)
+    sub_eq_zero.mp (mem_rightNucleus_iff.mp
+      (mem_rightNucleusSubalgebra_iff.mp c.property) a.val b.val)
 
 /-- `nucleusSubalgebra R A` is an associative non-unital ring. -/
 instance instNonUnitalRingNucleusSubalgebra [IsScalarTower R A A] [SMulCommClass R A A] :
     NonUnitalRing (nucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalNonAssocRing (nucleusSubalgebra R A))
   mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp
-    (mem_leftNucleus_iff.mp (mem_nucleus_iff.mp (mem_nucleusSubalgebra_iff.mp a.2)).1 b.1 c.1)
+    (mem_leftNucleus_iff.mp (mem_nucleus_iff.mp
+      (mem_nucleusSubalgebra_iff.mp a.property)).1 b.val c.val)
 
 /-- `assocCenterSubalgebra R A` is a commutative associative non-unital ring. -/
 instance instNonUnitalCommRingAssocCenterSubalgebra [IsScalarTower R A A] [SMulCommClass R A A] :
     NonUnitalCommRing (assocCenterSubalgebra R A) where
   __ := (inferInstance : NonUnitalNonAssocRing (assocCenterSubalgebra R A))
   mul_assoc a b c := Subtype.ext <| sub_eq_zero.mp (mem_leftNucleus_iff.mp
-    (mem_nucleus_iff.mp (mem_assocCenter_iff.mp (mem_assocCenterSubalgebra_iff.mp a.2)).1).1
-    b.1 c.1)
+    (mem_nucleus_iff.mp (mem_assocCenter_iff.mp (mem_assocCenterSubalgebra_iff.mp a.property)).1).1
+    b.val c.val)
   mul_comm a b :=
-    Subtype.ext ((mem_assocCenter_iff.mp (mem_assocCenterSubalgebra_iff.mp a.2)).2 b.1)
+    Subtype.ext ((mem_assocCenter_iff.mp (mem_assocCenterSubalgebra_iff.mp a.property)).2 b.val)
 
 end Subalgebra
 

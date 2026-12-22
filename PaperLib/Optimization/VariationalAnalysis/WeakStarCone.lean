@@ -8,6 +8,7 @@ public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.Analysis.Normed.Module.WeakDual
 
 import TauCeti.Analysis.Convex.Caratheodory
+import TauCeti.Analysis.LocallyConvex.WeakDual.Basic
 import TauCeti.Geometry.Convex.Cone.MinkowskiWeyl
 
 /-!
@@ -22,7 +23,6 @@ generated conic hulls, and linear infinite Farkas lemmas on real normed spaces.
 - `VariationalAnalysis.weakStarClosure`, `VariationalAnalysis.weakStarClosureProd`,
   `VariationalAnalysis.seqWeakStarLimsup`, `VariationalAnalysis.toWeakDualHomeomorph`,
   `VariationalAnalysis.toWeakDualProdHomeomorph`,
-  `VariationalAnalysis.isClosed_preimage_toStrongDual_closedBall`,
   `VariationalAnalysis.le_liminf_norm_of_tendsto_weakDual`.
 - `VariationalAnalysis.posMultiplierCone`, `VariationalAnalysis.finsuppCombo`,
   `VariationalAnalysis.indexedConicHull`,
@@ -36,8 +36,7 @@ generated conic hulls, and linear infinite Farkas lemmas on real normed spaces.
   `VariationalAnalysis.isClosed_indexedConicHull_of_finite`,
   `VariationalAnalysis.isClosed_preimage_toStrongDual_indexedConicHull_of_finite`,
   `VariationalAnalysis.isClosed_preimage_prod_indexedConicHull_of_finite`.
-- `VariationalAnalysis.exists_eval_eq_of_strongDual_weakDual`,
-  `VariationalAnalysis.exists_eval_eq_of_strongDual_weakDual_prod`,
+- `VariationalAnalysis.exists_eval_eq_of_strongDual_weakDual_prod`,
   `VariationalAnalysis.exists_weakStar_sep_of_notMem_weakStarClosure`,
   `VariationalAnalysis.exists_weakStarProd_sep_of_notMem_weakStarClosureProd`,
   `VariationalAnalysis.mem_weakStarClosure_indexedConicHull_iff`,
@@ -158,17 +157,12 @@ theorem weakStarClosure_iInter_subset {ι : Type*} (S : ι → Set (StrongDual �
     weakStarClosure (⋂ i, S i) ⊆ ⋂ i, weakStarClosure (S i) :=
   subset_iInter fun i ↦ weakStarClosure_mono (iInter_subset S i)
 
-/-- Every closed dual norm ball has closed preimage in `WeakDual ℝ X`. -/
-theorem isClosed_preimage_toStrongDual_closedBall (ξ₀ : StrongDual ℝ X) (r : ℝ) :
-    IsClosed ((WeakDual.toStrongDual (𝕜 := ℝ) (E := X)) ⁻¹' Metric.closedBall ξ₀ r) :=
-  WeakDual.isClosed_closedBall ξ₀ r
-
 /-- If `S ⊆ Metric.closedBall 0 r`, every element of `weakStarClosure S` has norm at most `r`. -/
 theorem norm_le_of_mem_weakStarClosure_closedBall {S : Set (StrongDual ℝ X)} {r : ℝ}
     (hS : S ⊆ Metric.closedBall (0 : StrongDual ℝ X) r) {ξ : StrongDual ℝ X}
     (hξ : ξ ∈ weakStarClosure S) : ‖ξ‖ ≤ r := by
   have hmem := weakStarClosure_mono hS hξ
-  rw [weakStarClosure_eq_self_of_isClosed (isClosed_preimage_toStrongDual_closedBall 0 r)] at hmem
+  rw [weakStarClosure_eq_self_of_isClosed (WeakDual.isClosed_closedBall 0 r)] at hmem
   simpa [Metric.mem_closedBall, dist_zero_right] using hmem
 
 /-- Weak-* lower semicontinuity of the dual norm under cobounded norms. -/
@@ -184,7 +178,7 @@ theorem le_liminf_norm_of_tendsto_weakDual {ξ : ℕ → StrongDual ℝ X} {ξ�
     (frequently_lt_of_liminf_lt hcb (lt_add_of_pos_right L hε)).mono fun n hn ↦
       ((ξ n).le_opNorm x).trans (mul_le_mul_of_nonneg_right hn.le (norm_nonneg x))
   have heval : Tendsto (fun n ↦ ‖ξ n x‖) atTop (𝓝 ‖ξ₀ x‖) :=
-    ((WeakDual.eval_continuous (𝕜 := ℝ) x).continuousAt.tendsto.comp htend).norm
+    ((WeakDual.continuous_eval continuous_id x).continuousAt.tendsto.comp htend).norm
   obtain ⟨n, hball, hbound⟩ :=
     ((heval.eventually (Metric.ball_mem_nhds ‖ξ₀ x‖ hδ)).and_frequently hfreq).exists
   have hlt := abs_sub_lt_iff.mp (by rwa [← Real.dist_eq])
@@ -548,7 +542,8 @@ theorem apply_nonpos_of_mem_weakStarClosure_indexedConicHull {v : T → StrongDu
     {I : Set T} {d : X} (hv : ∀ t ∈ I, v t d ≤ 0) :
     ∀ ξ ∈ weakStarClosure (indexedConicHull v I), ξ d ≤ 0 := fun _ hξ ↦ by
   have hcl : IsClosed ((WeakDual.toStrongDual (𝕜 := ℝ) (E := X)) ⁻¹'
-      {η : StrongDual ℝ X | η d ≤ 0}) := isClosed_le (WeakDual.eval_continuous d) continuous_const
+      {η : StrongDual ℝ X | η d ≤ 0}) :=
+    isClosed_le (WeakDual.continuous_eval continuous_id d) continuous_const
   have hsub : indexedConicHull v I ⊆ {η : StrongDual ℝ X | η d ≤ 0} := by
     rintro _ ⟨μ, hμ, hsupp, rfl⟩; rw [mem_ofPred_eq, apply_finsuppCombo]
     exact Finsupp.sum_nonpos fun t ht ↦ mul_nonpos_of_nonneg_of_nonpos (hμ t) (hv t (hsupp ht))
@@ -580,9 +575,10 @@ theorem mul_norm_le_neg_apply_of_mem_weakStarClosure_indexedConicHull {v : T →
           calc c * ‖η x‖ ≤ -(η d) * ‖x‖ := hx x
             _ = c * (-(η d) / c * ‖x‖) := by rw [← mul_assoc, mul_div_cancel₀ _ hcpos.ne']
     rw [heq]
-    exact (isClosed_le continuous_const (WeakDual.eval_continuous d).neg).inter <|
-      isClosed_iInter fun x ↦ isClosed_le (continuous_const.mul (WeakDual.eval_continuous x).norm)
-        ((WeakDual.eval_continuous d).neg.mul continuous_const)
+    exact (isClosed_le continuous_const (WeakDual.continuous_eval continuous_id d).neg).inter <|
+      isClosed_iInter fun x ↦ isClosed_le
+        (continuous_const.mul (WeakDual.continuous_eval continuous_id x).norm)
+        ((WeakDual.continuous_eval continuous_id d).neg.mul continuous_const)
   have hsub : indexedConicHull v I ⊆ S := by
     rintro _ ⟨μ, hμ, hsupp, rfl⟩; rw [mem_ofPred_eq, apply_finsuppCombo, finsuppCombo_def]
     calc c * ‖μ.sum fun t a ↦ a • v t‖
@@ -621,7 +617,7 @@ theorem exists_linearIndependent_finsuppCombo_of_mem_indexedConicHull
       · exact ⟨μ, hμ, hsupp, hli, hsum⟩
       · obtain ⟨g₀, hg₀_sum, ⟨t₀, ht₀_ne⟩⟩ := Fintype.not_linearIndependent_iff.mp hli
         obtain ⟨g, hg_sum, t₁, ht₁_pos⟩ :
-            ∃ g : μ.support → ℝ, (∑ t : μ.support, g t • v t.1 = 0) ∧
+            ∃ g : μ.support → ℝ, (∑ t : μ.support, g t • v t.val = 0) ∧
               ∃ t₁ : μ.support, 0 < g t₁ := by
           rcases lt_or_gt_of_ne ht₀_ne with hlt | hgt
           · exact ⟨-g₀, by simpa [neg_smul, Finset.sum_neg_distrib] using congrArg Neg.neg hg₀_sum,
@@ -629,12 +625,14 @@ theorem exists_linearIndependent_finsuppCombo_of_mem_indexedConicHull
           · exact ⟨g₀, hg₀_sum, t₀, hgt⟩
         let Spos : Finset μ.support := Finset.univ.filter fun t ↦ 0 < g t
         obtain ⟨tStar, htStar_mem, htStar_min⟩ := Spos.exists_min_image
-          (fun t : μ.support ↦ μ t.1 / g t) ⟨t₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht₁_pos⟩⟩
+          (fun t : μ.support ↦ μ t.val / g t) ⟨t₁, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            ht₁_pos⟩⟩
         have hgStar_pos : 0 < g tStar := (Finset.mem_filter.mp htStar_mem).2
-        have hr_pos : 0 < μ tStar.1 / g tStar :=
-          div_pos (lt_of_le_of_ne (hμ tStar.1) (Ne.symm (Finsupp.mem_support_iff.mp tStar.2)))
+        have hr_pos : 0 < μ tStar.val / g tStar :=
+          div_pos (lt_of_le_of_ne (hμ tStar.val)
+            (Ne.symm (Finsupp.mem_support_iff.mp tStar.property)))
             hgStar_pos
-        let r : ℝ := μ tStar.1 / g tStar
+        let r : ℝ := μ tStar.val / g tStar
         let μ' : T →₀ ℝ := Finsupp.onFinset μ.support
           (fun t ↦ if ht : t ∈ μ.support then μ t - r * g ⟨t, ht⟩ else 0)
           (fun _ ht ↦ by by_contra hnot; exact ht (dite_eq_right hnot))
@@ -648,23 +646,24 @@ theorem exists_linearIndependent_finsuppCombo_of_mem_indexedConicHull
           · exact le_rfl
         have hμ'_sub : μ'.support ⊆ μ.support := fun _ ht ↦ by
           by_contra hnot; exact Finsupp.mem_support_iff.mp ht (dite_eq_right hnot)
-        have htStar_notMem : tStar.1 ∉ μ'.support := by
+        have htStar_notMem : tStar.val ∉ μ'.support := by
           rw [Finsupp.mem_support_iff]
-          change ¬ (if ht : tStar.1 ∈ μ.support then μ tStar.1 - r * g ⟨tStar.1, ht⟩ else 0) ≠ 0
-          rw [dite_eq_left tStar.2]; simp [r, div_mul_cancel₀ _ hgStar_pos.ne']
+          change ¬ (if ht : tStar.val ∈ μ.support then μ tStar.val - r * g ⟨tStar.val, ht⟩ else 0) ≠
+            0
+          rw [dite_eq_left tStar.property]; simp [r, div_mul_cancel₀ _ hgStar_pos.ne']
         have hlt_card : μ'.support.card < n := by
           rw [← hcard]; exact Finset.card_lt_card (Finset.ssubset_iff_subset_ne.mpr
-            ⟨hμ'_sub, fun heq ↦ htStar_notMem (by rw [heq]; exact tStar.2)⟩)
+            ⟨hμ'_sub, fun heq ↦ htStar_notMem (by rw [heq]; exact tStar.property)⟩)
         have hμ'_sum : finsuppCombo v μ' = w := by
           rw [← hsum, finsuppCombo_def, finsuppCombo_def, Finsupp.sum, Finsupp.sum,
             Finset.sum_subset hμ'_sub (fun _ _ ht ↦ by simp [Finsupp.notMem_support_iff.mp ht])]
           have hrewrite : (∑ t ∈ μ.support, μ' t • v t) =
-              (∑ t ∈ μ.support, μ t • v t) - r • (∑ t : μ.support, g t • v t.1) := by
+              (∑ t ∈ μ.support, μ t • v t) - r • (∑ t : μ.support, g t • v t.val) := by
             rw [Finset.smul_sum, ← Finset.sum_coe_sort μ.support (fun t ↦ μ' t • v t),
               ← Finset.sum_coe_sort μ.support (fun t ↦ μ t • v t), ← Finset.sum_sub_distrib]
             refine Finset.sum_congr rfl fun t _ ↦ ?_
-            change (if ht : t.1 ∈ μ.support then μ t.1 - r * g ⟨t.1, ht⟩ else 0) • v t.1 = _
-            rw [dite_eq_left t.2, sub_smul, smul_smul]
+            change (if ht : t.val ∈ μ.support then μ t.val - r * g ⟨t.val, ht⟩ else 0) • v t.val = _
+            rw [dite_eq_left t.property, sub_smul, smul_smul]
           rw [hrewrite, hg_sum, smul_zero, sub_zero]
         exact ih μ'.support.card hlt_card μ' hμ'_pos
           ((Finset.coe_subset.mpr hμ'_sub).trans hsupp) rfl hμ'_sum
@@ -840,17 +839,11 @@ section LinearInfiniteFarkas
 
 variable {X : Type*} [SeminormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-- Every weak-* continuous linear functional on `WeakDual ℝ X` is evaluation at some `d : X`. -/
-theorem exists_eval_eq_of_strongDual_weakDual (φ : StrongDual ℝ (WeakDual ℝ X)) :
-    ∃ d : X, ∀ ξ : WeakDual ℝ X, φ ξ = ξ d := by
-  obtain ⟨d, rfl⟩ := LinearMap.dualEmbedding_surjective (topDualPairing ℝ X) φ
-  exact ⟨d, fun _ ↦ rfl⟩
-
 /-- Every continuous linear functional on `WeakDual ℝ X × ℝ` has the form
 `(ξ, α) ↦ ξ d + r * α`. -/
 theorem exists_eval_eq_of_strongDual_weakDual_prod (Φ : StrongDual ℝ (WeakDual ℝ X × ℝ)) :
     ∃ (d : X) (r : ℝ), ∀ (ξ : WeakDual ℝ X) (α : ℝ), Φ (ξ, α) = ξ d + r * α := by
-  obtain ⟨d, hd⟩ := exists_eval_eq_of_strongDual_weakDual
+  obtain ⟨d, hd⟩ := WeakDual.exists_forall_apply_eq_apply
     (Φ.comp (ContinuousLinearMap.inl ℝ (WeakDual ℝ X) ℝ))
   refine ⟨d, Φ (0, 1), fun ξ α ↦ ?_⟩
   have hsplit : (ξ, α) = (ξ, (0 : ℝ)) + α • ((0 : WeakDual ℝ X), (1 : ℝ)) := by ext <;> simp
@@ -861,12 +854,10 @@ theorem exists_eval_eq_of_strongDual_weakDual_prod (Φ : StrongDual ℝ (WeakDua
 theorem exists_weakStar_sep_of_notMem_weakStarClosure {S : Set (StrongDual ℝ X)}
     (hS : Convex ℝ S) {ξ : StrongDual ℝ X} (hξ : ξ ∉ weakStarClosure S) :
     ∃ (d : X) (u : ℝ), (∀ η ∈ weakStarClosure S, η d < u) ∧ u < ξ d := by
-  let _ : LocallyConvexSpace ℝ (WeakDual ℝ X) :=
-    inferInstanceAs (LocallyConvexSpace ℝ (WeakBilin (topDualPairing ℝ X)))
   obtain ⟨φ, u, hlt, hgt⟩ := geometric_hahn_banach_closed_point
     (convex_preimage_toStrongDual hS).closure isClosed_closure
     (by simpa [mem_weakStarClosure_iff] using hξ)
-  obtain ⟨d, hd⟩ := exists_eval_eq_of_strongDual_weakDual φ
+  obtain ⟨d, hd⟩ := WeakDual.exists_forall_apply_eq_apply φ
   refine ⟨d, u, fun η hη ↦ ?_, ?_⟩
   · simpa [hd, StrongDual.toWeakDual_apply] using hlt _ (mem_weakStarClosure_iff.mp hη)
   · simpa [hd, StrongDual.toWeakDual_apply] using hgt
@@ -877,8 +868,6 @@ theorem exists_weakStarProd_sep_of_notMem_weakStarClosureProd
     {S : Set (StrongDual ℝ X × ℝ)} (hS : Convex ℝ S) {ξ : StrongDual ℝ X} {β : ℝ}
     (hξβ : (ξ, β) ∉ weakStarClosureProd S) : ∃ (d : X) (r u : ℝ),
       (∀ p ∈ weakStarClosureProd S, p.1 d + r * p.2 < u) ∧ u < ξ d + r * β := by
-  let _ : LocallyConvexSpace ℝ (WeakDual ℝ X) :=
-    inferInstanceAs (LocallyConvexSpace ℝ (WeakBilin (topDualPairing ℝ X)))
   obtain ⟨Φ, u, hlt, hgt⟩ := geometric_hahn_banach_closed_point
     (convex_preimage_prod_toStrongDual hS).closure isClosed_closure
     (by simpa [mem_weakStarClosureProd_iff] using hξβ)
@@ -936,8 +925,7 @@ theorem mem_weakStarClosureProd_characteristicCone_iff {T : Type*}
         map_smul' := fun _ _ ↦ by simp [smul_eq_mul]; ring }
     have hcl : IsClosed ((Prod.map (WeakDual.toStrongDual (𝕜 := ℝ) (E := X)) id) ⁻¹'
         {p : StrongDual ℝ X × ℝ | L p ≤ 0}) :=
-      isClosed_le (((WeakDual.eval_continuous d).comp continuous_fst).sub continuous_snd)
-        continuous_const
+      isClosed_le ((WeakDual.continuous_eval continuous_fst d).sub continuous_snd) continuous_const
     have hsub : indexedConicHull gen J ⊆ {p : StrongDual ℝ X × ℝ | L p ≤ 0} := by
       rintro _ ⟨μ, hμ, hsupp, rfl⟩; rw [mem_ofPred_eq, map_finsuppCombo, finsuppCombo_def]
       refine Finsupp.sum_nonpos fun o ho ↦ mul_nonpos_of_nonneg_of_nonpos (hμ o) ?_
@@ -1122,8 +1110,7 @@ theorem exists_nontrivial_seqWeakStarLimsup_mem_and_notMem :
   · refine ⟨fun _ ↦ 0, fun n ↦ ((1 : ℝ) / ((n : ℝ) + 1)) • witnessGen (n + 1),
       fun n ↦ smul_mem_indexedConicHull (by positivity)
         (mem_indexedConicHull_of_mem (mem_univ (n + 1))), tendsto_const_nhds,
-      (WeakBilin.tendsto_iff_forall_eval_tendsto (topDualPairing ℝ (ℝ × ℝ))
-        ContinuousLinearMap.coe_injective).mpr fun p ↦ ?_⟩
+      WeakDual.tendsto_iff_forall_eval_tendsto.mpr fun p ↦ ?_⟩
     have heq : (fun n : ℕ ↦ (((1 : ℝ) / ((n : ℝ) + 1)) • witnessGen (n + 1)) p) =
         (fun n : ℕ ↦ p.1 * ((1 : ℝ) / ((n : ℝ) + 1)) + p.2) := by
       ext n; simp only [smul_apply, smul_eq_mul, witnessGen_apply, Nat.cast_add, Nat.cast_one]

@@ -56,6 +56,11 @@ This module develops two foundational components of random matrix spectral theor
   `eq_deformedMarchenkoPasturMeasure_of_fixedPoint`), and specializations
   (`deformedMarchenkoPasturMeasure_zero_left`, `deformedMarchenkoPasturMeasure_dirac_zero_left`,
   `deformedMarchenkoPasturMeasure_dirac_zero_right`).
+
+## References
+
+* Haoran Li, *Analysis of The Limiting Spectral Distribution of Large Random Matrices of The
+  Marčenko-Pastur Type*, arXiv:2408.10068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

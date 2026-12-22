@@ -1,10 +1,10 @@
 module
 
 public import PaperLib.Computability.ComputableAnalysis.EffectiveEncoding
+public import PaperLib.Computability.ComputableAnalysis.LeftComputableReal
 public import PaperLib.Computability.ComputableAnalysis.WordMachine
 public import PaperLib.Computability.KolmogorovComplexity.PrefixCode
 
-import Mathlib.Analysis.Real.Cardinality
 import TauCeti.Computability.RE
 
 /-!
@@ -13,7 +13,8 @@ import TauCeti.Computability.RE
 This module develops computability-theoretic and discrete probabilistic foundations for algorithmic
 randomness over binary strings `List Bool`, building on `Primcodable ℚ`
 (`Mathlib.Data.Rat.Denumerable` and
-`PaperLib.Computability.ComputableAnalysis.EffectiveEncoding`) and
+`PaperLib.Computability.ComputableAnalysis.EffectiveEncoding`),
+`PaperLib.Computability.ComputableAnalysis.LeftComputableReal`, and
 `PaperLib.Computability.KolmogorovComplexity.PrefixCode`:
 
 - **Left-c.e. reals and functions**: `Computability.IsLeftCE` and `Computability.IsLeftCEReal`
@@ -47,7 +48,7 @@ randomness over binary strings `List Bool`, building on `Primcodable ℚ`
   `Computability.succeedsOn_iff_forall_two_pow_le`.
 -/
 
-@[expose] public section
+public section
 
 namespace Computability
 
@@ -92,7 +93,7 @@ private lemma rePred_exists {α β : Type*} [Primcodable α] [Primcodable β]
 
 /-- A real-valued function `f : α → ℝ` on `[Primcodable α]` is left-c.e. if
 `{(a, q) : α × ℚ | (q : ℝ) < f a}` is recursively enumerable (`REPred`). -/
-def IsLeftCE {α : Type*} [Primcodable α] (f : α → ℝ) : Prop :=
+@[expose] def IsLeftCE {α : Type*} [Primcodable α] (f : α → ℝ) : Prop :=
   REPred (fun p : α × ℚ ↦ (p.2 : ℝ) < f p.1)
 
 /-- Definitional unfolding of `Computability.IsLeftCE`. -/
@@ -105,22 +106,27 @@ lemma isLeftCE_def {α : Type*} [Primcodable α] (f : α → ℝ) :
 
 /-- A real number `x : ℝ` is left-c.e. if `{q : ℚ | (q : ℝ) < x}` is recursively enumerable
 (`REPred`). -/
-def IsLeftCEReal (x : ℝ) : Prop := REPred (fun q : ℚ ↦ (q : ℝ) < x)
+@[expose] def IsLeftCEReal (x : ℝ) : Prop := IsLeftComputableReal x
 
 /-- Definitional unfolding of `Computability.IsLeftCEReal`. -/
-lemma isLeftCEReal_def (x : ℝ) : IsLeftCEReal x = REPred (fun q : ℚ ↦ (q : ℝ) < x) := rfl
+lemma isLeftCEReal_def (x : ℝ) : IsLeftCEReal x = REPred (fun q : ℚ ↦ (q : ℝ) < x) :=
+  propext isLeftComputableReal_iff_rePred_lt
 
 /-- Logical characterization of `Computability.IsLeftCEReal`. -/
 @[simp, grind =] lemma isLeftCEReal_iff {x : ℝ} :
-    IsLeftCEReal x ↔ REPred (fun q : ℚ ↦ (q : ℝ) < x) := Iff.rfl
+    IsLeftCEReal x ↔ REPred (fun q : ℚ ↦ (q : ℝ) < x) :=
+  isLeftComputableReal_iff_rePred_lt
 
 /-- Pointwise evaluation of a left-c.e. function yields a left-c.e. real number. -/
 lemma IsLeftCE.apply {α : Type*} [Primcodable α] {f : α → ℝ} (hf : IsLeftCE f) (a : α) :
-    IsLeftCEReal (f a) := Partrec.comp hf ((Computable.const a).pair Computable.id)
+    IsLeftCEReal (f a) :=
+  isLeftComputableReal_iff_rePred_lt.mpr
+    (Partrec.comp hf ((Computable.const a).pair Computable.id))
 
 /-- A constant function taking a left-c.e. real value on a `Primcodable` domain is left-c.e. -/
 lemma IsLeftCEReal.isLeftCE_const {α : Type*} [Primcodable α] {x : ℝ} (hx : IsLeftCEReal x) :
-    IsLeftCE (fun _ : α ↦ x) := Partrec.comp hx Computable.snd
+    IsLeftCE (fun _ : α ↦ x) :=
+  Partrec.comp (isLeftComputableReal_iff_rePred_lt.mp hx) Computable.snd
 
 /-- On a nonempty `Primcodable` domain `α`, `x` is left-c.e. iff `fun _ : α ↦ x` is left-c.e. -/
 theorem isLeftCEReal_iff_isLeftCE_const {α : Type*} [Primcodable α] [Nonempty α] {x : ℝ} :
@@ -143,7 +149,7 @@ theorem isLeftCE_ratCast : IsLeftCE (Rat.cast : ℚ → ℝ) := by
   exact hcp.to_re
 
 /-- Every rational number coerced to `ℝ` is a left-c.e. real number. -/
-theorem isLeftCEReal_ratCast (q : ℚ) : IsLeftCEReal (q : ℝ) := isLeftCE_ratCast.apply q
+theorem isLeftCEReal_ratCast (q : ℚ) : IsLeftCEReal (q : ℝ) := isLeftComputableReal_ratCast q
 
 /-- Pointwise sum of two left-c.e. functions on the same `Primcodable` domain is left-c.e. -/
 theorem IsLeftCE.add {α : Type*} [Primcodable α] {f g : α → ℝ}
@@ -202,30 +208,8 @@ theorem exists_isLeftCEReal : ∃ x : ℝ, IsLeftCEReal x :=
   ⟨0, by simpa using isLeftCEReal_ratCast 0⟩
 
 /-- Non-tautology witness: there exists a real number that is not left-c.e. -/
-theorem exists_not_isLeftCEReal : ∃ x : ℝ, ¬ IsLeftCEReal x := by
-  by_contra! hall
-  have hcode : ∀ x : ℝ, ∃ c : Nat.Partrec.Code,
-      ∀ q : ℚ, ((q : ℝ) < x) ↔ (c.eval (@Encodable.encode ℚ Primcodable.toEncodable q)).Dom := by
-    intro x
-    obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.mp (Partrec.bind_decode₂_iff.mp (hall x))
-    refine ⟨c, fun q ↦ ?_⟩
-    have hq := Eq.to_iff
-      (congr_arg Part.Dom (congr_fun hc (@Encodable.encode ℚ Primcodable.toEncodable q)))
-    rw [@Encodable.decode₂_encode ℚ Primcodable.toEncodable q] at hq
-    simpa [Part.assert] using hq.symm
-  let codeOf (x : ℝ) : Nat.Partrec.Code := Classical.choose (hcode x)
-  have hspec (x : ℝ) (q : ℚ) :
-      ((q : ℝ) < x) ↔ ((codeOf x).eval (@Encodable.encode ℚ Primcodable.toEncodable q)).Dom :=
-    Classical.choose_spec (hcode x) q
-  have hle (u v : ℝ) (huv : ∀ q : ℚ, (q : ℝ) < u → (q : ℝ) < v) : u ≤ v := by
-    by_contra! hlt
-    obtain ⟨q, hq₁, hq₂⟩ := exists_rat_btwn hlt
-    exact hq₁.not_gt (huv q hq₂)
-  have hinj : Function.Injective codeOf := fun x y hxy ↦ by
-    have hcut : ∀ q : ℚ, ((q : ℝ) < x) ↔ ((q : ℝ) < y) := fun q ↦ by
-      rw [hspec x q, hspec y q, hxy]
-    exact le_antisymm (hle x y fun q ↦ (hcut q).mp) (hle y x fun q ↦ (hcut q).mpr)
-  exact Cardinal.not_countable_real (@Set.countable_univ ℝ hinj.countable)
+theorem exists_not_isLeftCEReal : ∃ x : ℝ, ¬ IsLeftCEReal x :=
+  exists_not_isLeftComputableReal
 
 /-- Non-vacuity witness: there exists a left-c.e. function on binary strings `List Bool`. -/
 theorem exists_isLeftCE : ∃ f : List Bool → ℝ, IsLeftCE f :=
@@ -246,7 +230,7 @@ open scoped ENNReal
 
 /-- A nonnegative function `d : List Bool → ℝ` on the binary tree is a *tree supermartingale* if
 for every `σ : List Bool`, `d (σ ++ [false]) + d (σ ++ [true]) ≤ 2 * d σ`. -/
-def IsSupermartingale (d : List Bool → ℝ) : Prop :=
+@[expose] def IsSupermartingale (d : List Bool → ℝ) : Prop :=
   (∀ σ : List Bool, 0 ≤ d σ) ∧
     ∀ σ : List Bool, d (σ ++ [false]) + d (σ ++ [true]) ≤ 2 * d σ
 
@@ -270,7 +254,7 @@ lemma IsSupermartingale.step_le {d : List Bool → ℝ} (hd : IsSupermartingale 
 
 /-- A nonnegative function `d : List Bool → ℝ` on the binary tree is a *tree martingale* if for
 every `σ : List Bool`, `d (σ ++ [false]) + d (σ ++ [true]) = 2 * d σ`. -/
-def IsMartingale (d : List Bool → ℝ) : Prop :=
+@[expose] def IsMartingale (d : List Bool → ℝ) : Prop :=
   (∀ σ : List Bool, 0 ≤ d σ) ∧
     ∀ σ : List Bool, d (σ ++ [false]) + d (σ ++ [true]) = 2 * d σ
 
@@ -520,15 +504,15 @@ theorem IsSupermartingale.sum_two_inv_pow_mul_le {d : List Bool → ℝ} (hd : I
 
 private lemma coe_map_subtype_subset {S : Set (List Bool)} (F : Finset S) :
     ((F.map (Function.Embedding.subtype _) : Finset (List Bool)) : Set (List Bool)) ⊆ S := by
-  intro _ hx; rcases Finset.mem_map.mp hx with ⟨y, -, rfl⟩; exact y.2
+  intro _ hx; rcases Finset.mem_map.mp hx with ⟨y, -, rfl⟩; exact y.property
 
 /-- For any tree supermartingale `d` and prefix-free set `S`, the weighted Kraft family
 `σ ↦ (2 : ℝ)⁻¹ ^ σ.1.length * d σ.1` is summable on `S`. -/
 theorem IsSupermartingale.summable_two_inv_pow_mul {d : List Bool → ℝ}
     (hd : IsSupermartingale d) {S : Set (List Bool)} (hS : IsPrefixFree S) :
-    Summable (fun σ : S ↦ (2 : ℝ)⁻¹ ^ σ.1.length * d σ.1) :=
+    Summable (fun σ : S ↦ (2 : ℝ)⁻¹ ^ σ.val.length * d σ.val) :=
   summable_of_sum_le (c := d [])
-    (fun σ ↦ mul_nonneg (by positivity) (hd.nonneg σ.1)) fun F ↦ by
+    (fun σ ↦ mul_nonneg (by positivity) (hd.nonneg σ.val)) fun F ↦ by
       simpa using hd.sum_two_inv_pow_mul_le (hS.anti (coe_map_subtype_subset F))
 
 /-- **Ville's prefix-free cut inequality in `ℝ`**: for any tree supermartingale `d` and
@@ -536,8 +520,8 @@ prefix-free set `S` (summable by `IsSupermartingale.summable_two_inv_pow_mul`),
 `∑' σ : S, (2 : ℝ)⁻¹ ^ σ.1.length * d σ.1 ≤ d []`. -/
 theorem IsSupermartingale.tsum_two_inv_pow_mul_le {d : List Bool → ℝ} (hd : IsSupermartingale d)
     {S : Set (List Bool)} (hS : IsPrefixFree S) :
-    (∑' σ : S, (2 : ℝ)⁻¹ ^ σ.1.length * d σ.1) ≤ d [] :=
-  Real.tsum_le_of_sum_le (fun σ ↦ mul_nonneg (by positivity) (hd.nonneg σ.1)) fun F ↦ by
+    (∑' σ : S, (2 : ℝ)⁻¹ ^ σ.val.length * d σ.val) ≤ d [] :=
+  Real.tsum_le_of_sum_le (fun σ ↦ mul_nonneg (by positivity) (hd.nonneg σ.val)) fun F ↦ by
     simpa using hd.sum_two_inv_pow_mul_le (hS.anti (coe_map_subtype_subset F))
 
 /-- **Ville's prefix-free cut inequality in `ℝ≥0∞`**: for any tree supermartingale `d` and
@@ -545,13 +529,13 @@ prefix-free set `S`, the `ℝ≥0∞` weighted Kraft series over `S` is at most 
 -/
 theorem IsSupermartingale.tsum_ennreal_two_inv_pow_mul_le {d : List Bool → ℝ}
     (hd : IsSupermartingale d) {S : Set (List Bool)} (hS : IsPrefixFree S) :
-    (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length * ENNReal.ofReal (d σ.1)) ≤
+    (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length * ENNReal.ofReal (d σ.val)) ≤
       ENNReal.ofReal (d []) := by
   rw [tsum_eq_iSup_sum]; refine iSup_le fun F ↦ ?_
-  have hEq : (∑ σ ∈ F, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length * ENNReal.ofReal (d σ.1)) =
+  have hEq : (∑ σ ∈ F, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length * ENNReal.ofReal (d σ.val)) =
       ENNReal.ofReal (∑ τ ∈ F.map (Function.Embedding.subtype _), (2 : ℝ)⁻¹ ^ τ.length * d τ) := by
     rw [Finset.sum_map, ENNReal.ofReal_sum_of_nonneg fun σ _ ↦
-      mul_nonneg (by positivity) (hd.nonneg σ.1)]
+      mul_nonneg (by positivity) (hd.nonneg σ.val)]
     refine Finset.sum_congr rfl fun σ _ ↦ ?_
     rw [Function.Embedding.subtype_apply, ENNReal.ofReal_mul (by positivity),
       ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_inv_of_pos zero_lt_two,
@@ -565,17 +549,17 @@ prefix-free, `0 < a`, and `∀ σ ∈ S, a ≤ d σ`, then
 theorem IsSupermartingale.tsum_ennreal_two_inv_pow_le_of_forall_ge {d : List Bool → ℝ}
     (hd : IsSupermartingale d) {S : Set (List Bool)} (hS : IsPrefixFree S) {a : ℝ} (ha : 0 < a)
     (hge : ∀ σ ∈ S, a ≤ d σ) :
-    (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length) ≤ ENNReal.ofReal (d [] / a) := by
+    (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length) ≤ ENNReal.ofReal (d [] / a) := by
   have hd' : IsSupermartingale (fun σ ↦ a⁻¹ * d σ) :=
     hd.smul_of_nonneg (inv_nonneg.mpr ha.le)
-  calc (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length)
-      ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length * ENNReal.ofReal (a⁻¹ * d σ.1) := by
+  calc (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length)
+      ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length * ENNReal.ofReal (a⁻¹ * d σ.val) := by
         refine tsum_le_tsum fun σ ↦ ?_
-        have h1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (a⁻¹ * d σ.1) := by
+        have h1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (a⁻¹ * d σ.val) := by
           rw [← ENNReal.ofReal_one]
           exact ENNReal.ofReal_le_ofReal ((inv_mul_cancel₀ ha.ne').symm.trans_le
-            (mul_le_mul_of_nonneg_left (hge σ.1 σ.2) (inv_nonneg.mpr ha.le)))
-        simpa using mul_le_mul_right h1 ((2 : ℝ≥0∞)⁻¹ ^ σ.1.length)
+            (mul_le_mul_of_nonneg_left (hge σ.val σ.property) (inv_nonneg.mpr ha.le)))
+        simpa using mul_le_mul_right h1 ((2 : ℝ≥0∞)⁻¹ ^ σ.val.length)
     _ ≤ ENNReal.ofReal (a⁻¹ * d []) := hd'.tsum_ennreal_two_inv_pow_mul_le hS
     _ = ENNReal.ofReal (d [] / a) := by rw [inv_mul_eq_div]
 
@@ -585,17 +569,17 @@ prefix-free (summable by `IsPrefixFree.summable_two_inv_pow_length`), `0 < a`, a
 theorem IsSupermartingale.tsum_two_inv_pow_le_of_forall_ge {d : List Bool → ℝ}
     (hd : IsSupermartingale d) {S : Set (List Bool)} (hS : IsPrefixFree S) {a : ℝ} (ha : 0 < a)
     (hge : ∀ σ ∈ S, a ≤ d σ) :
-    (∑' σ : S, (2 : ℝ)⁻¹ ^ σ.1.length) ≤ d [] / a := by
+    (∑' σ : S, (2 : ℝ)⁻¹ ^ σ.val.length) ≤ d [] / a := by
   have hd' : IsSupermartingale (fun σ ↦ a⁻¹ * d σ) :=
     hd.smul_of_nonneg (inv_nonneg.mpr ha.le)
-  calc (∑' σ : S, (2 : ℝ)⁻¹ ^ σ.1.length)
-      ≤ ∑' σ : S, (2 : ℝ)⁻¹ ^ σ.1.length * (a⁻¹ * d σ.1) := by
+  calc (∑' σ : S, (2 : ℝ)⁻¹ ^ σ.val.length)
+      ≤ ∑' σ : S, (2 : ℝ)⁻¹ ^ σ.val.length * (a⁻¹ * d σ.val) := by
         refine hS.summable_two_inv_pow_length.tsum_le_tsum (fun σ ↦ ?_)
           (hd'.summable_two_inv_pow_mul hS)
-        have h1 : (1 : ℝ) ≤ a⁻¹ * d σ.1 :=
+        have h1 : (1 : ℝ) ≤ a⁻¹ * d σ.val :=
           (inv_mul_cancel₀ ha.ne').symm.trans_le
-            (mul_le_mul_of_nonneg_left (hge σ.1 σ.2) (inv_nonneg.mpr ha.le))
-        have hpow : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ σ.1.length := by positivity
+            (mul_le_mul_of_nonneg_left (hge σ.val σ.property) (inv_nonneg.mpr ha.le))
+        have hpow : (0 : ℝ) ≤ (2 : ℝ)⁻¹ ^ σ.val.length := by positivity
         simpa using mul_le_mul_of_nonneg_left h1 hpow
     _ ≤ a⁻¹ * d [] := hd'.tsum_two_inv_pow_mul_le hS
     _ = d [] / a := inv_mul_eq_div a (d [])
@@ -625,7 +609,7 @@ end TreeMartingale
 section LeftCEMartingaleAndSuccess
 
 /-- Left-c.e. tree supermartingale (`IsSupermartingale d ∧ IsLeftCE d`) on `List Bool`. -/
-def IsCESupermartingale (d : List Bool → ℝ) : Prop := IsSupermartingale d ∧ IsLeftCE d
+@[expose] def IsCESupermartingale (d : List Bool → ℝ) : Prop := IsSupermartingale d ∧ IsLeftCE d
 
 /-- Definitional unfolding of `Computability.IsCESupermartingale`. -/
 lemma isCESupermartingale_def (d : List Bool → ℝ) :
@@ -654,7 +638,7 @@ theorem IsCESupermartingale.rat_mul_of_pos {d : List Bool → ℝ} (hd : IsCESup
   ⟨hd.isSupermartingale.smul_of_nonneg (Rat.cast_nonneg.mpr hc.le), hd.isLeftCE.rat_mul_of_pos hc⟩
 
 /-- Left-c.e. tree martingale (`IsMartingale d ∧ IsLeftCE d`) on `List Bool`. -/
-def IsCEMartingale (d : List Bool → ℝ) : Prop := IsMartingale d ∧ IsLeftCE d
+@[expose] def IsCEMartingale (d : List Bool → ℝ) : Prop := IsMartingale d ∧ IsLeftCE d
 
 /-- Definitional unfolding of `Computability.IsCEMartingale`. -/
 lemma isCEMartingale_def (d : List Bool → ℝ) :
@@ -691,7 +675,7 @@ theorem isCEMartingale_ratCast_of_nonneg {q : ℚ} (hq : 0 ≤ q) :
   ⟨isMartingale_const (Rat.cast_nonneg.mpr hq), (isLeftCEReal_ratCast q).isLeftCE_const⟩
 
 /-- Unbounded capital growth `∀ B : ℝ, ∃ n : ℕ, B ≤ d (prefixWord X n)` along `X : ℕ → Bool`. -/
-def SucceedsOn (d : List Bool → ℝ) (X : ℕ → Bool) : Prop :=
+@[expose] def SucceedsOn (d : List Bool → ℝ) (X : ℕ → Bool) : Prop :=
   ∀ B : ℝ, ∃ n : ℕ, B ≤ d (prefixWord X n)
 
 /-- Definitional unfolding of `Computability.SucceedsOn`. -/

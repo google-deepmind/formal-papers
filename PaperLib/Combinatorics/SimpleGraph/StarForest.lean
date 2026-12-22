@@ -75,6 +75,11 @@ concrete positive and negative witnesses.
   `SimpleGraph.twoEdgeMatching`, `SimpleGraph.twoEdgeMatching_def`,
   `SimpleGraph.twoEdgeMatching_adj`, `SimpleGraph.isKStarForest_twoEdgeMatching_two`,
   `SimpleGraph.not_isKStarForest_twoEdgeMatching_one`.
+
+## References
+
+* Jiaxi Nie, Yibo Ren, Hehui Wu, *Decomposition of Cliques into $k$-Star-Forests*,
+  arXiv:2509.18567 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +134,7 @@ lemma mem_nontrivialComponents_iff_exists_adj {H : SimpleGraph V} {C : H.Connect
   · rintro ⟨e, he⟩
     induction e using Sym2.ind with
     | _ u v =>
-      exact ⟨u.1, v.1, he, u.2⟩
+      exact ⟨u.val, v.val, he, u.property⟩
   · rintro ⟨u, v, huv, rfl⟩
     refine ⟨s(⟨u, rfl⟩, ⟨v, (ConnectedComponent.sound huv.reachable).symm⟩), huv⟩
 
@@ -262,7 +267,8 @@ private lemma exists_center_map_of_isStarForest {H : SimpleGraph V} (hH : H.IsSt
     isStarForest_iff_forall_induce_isStar.mp hH
   let centerOf : H.ConnectedComponent → V := fun C ↦
     ((isStar_iff_exists_center_adj_iff.mp (hHstar C)).choose : V)
-  refine ⟨centerOf, fun C ↦ ((isStar_iff_exists_center_adj_iff.mp (hHstar C)).choose : C.supp).2,
+  refine ⟨centerOf, fun C ↦ ((isStar_iff_exists_center_adj_iff.mp
+      (hHstar C)).choose : C.supp).property,
     ?_⟩
   intro C u v hu hv
   have hsp := (isStar_iff_exists_center_adj_iff.mp (hHstar C)).choose_spec
@@ -361,13 +367,13 @@ theorem isKStarForest_iff_exists_finset_centers {H : SimpleGraph V} {k : ℕ} :
       · exact ⟨u, huR, rfl⟩
       · exact ⟨v, hvR, (ConnectedComponent.sound huv.reachable).symm⟩
     let f : H.nontrivialComponents → R := fun C ↦
-      ⟨(hinj C.1 C.2).choose, (hinj C.1 C.2).choose_spec.1⟩
+      ⟨(hinj C.val C.property).choose, (hinj C.val C.property).choose_spec.1⟩
     have hf_inj : Function.Injective f := by
       intro C₁ C₂ hfeq
-      have hr : (hinj C₁.1 C₁.2).choose = (hinj C₂.1 C₂.2).choose :=
+      have hr : (hinj C₁.val C₁.property).choose = (hinj C₂.val C₂.property).choose :=
         congrArg Subtype.val hfeq
-      have h1 := (hinj C₁.1 C₁.2).choose_spec.2
-      have h2 := (hinj C₂.1 C₂.2).choose_spec.2
+      have h1 := (hinj C₁.val C₁.property).choose_spec.2
+      have h2 := (hinj C₂.val C₂.property).choose_spec.2
       exact Subtype.ext (h1.symm.trans (hr ▸ h2))
     have hle : H.nontrivialComponents.encard ≤ (R : Set V).encard :=
       ENat.card_le_card_of_injective hf_inj
@@ -498,9 +504,9 @@ theorem IsStarForest.induce {H : SimpleGraph V} (h : H.IsStarForest) (s : Set V)
     (H.induce s).IsStarForest := by
   obtain ⟨R, hR⟩ := isStarForest_iff_exists_centers.mp h
   refine isStarForest_iff_exists_centers.mpr ⟨Subtype.val ⁻¹' R, fun u v huv ↦ ?_⟩
-  rcases hR u.1 v.1 huv with ⟨hu, hw⟩ | ⟨hv, hw⟩
-  · exact Or.inl ⟨hu, fun w hvw ↦ Subtype.ext (hw w.1 hvw)⟩
-  · exact Or.inr ⟨hv, fun w huw ↦ Subtype.ext (hw w.1 huw)⟩
+  rcases hR u.val v.val huv with ⟨hu, hw⟩ | ⟨hv, hw⟩
+  · exact Or.inl ⟨hu, fun w hvw ↦ Subtype.ext (hw w.val hvw)⟩
+  · exact Or.inr ⟨hv, fun w huw ↦ Subtype.ext (hw w.val huw)⟩
 
 /-- Every induced subgraph of a `k`-star-forest is a `k`-star-forest. -/
 theorem IsKStarForest.induce {H : SimpleGraph V} {k : ℕ} (h : H.IsKStarForest k) (s : Set V) :
@@ -515,9 +521,11 @@ theorem IsKStarForest.induce {H : SimpleGraph V} {k : ℕ} (h : H.IsKStarForest 
     simpa [Finset.card_image_of_injective _ Subtype.val_injective] using
       Finset.card_le_card (Finset.image_subset_iff.mpr hinj)
   refine isKStarForest_iff_exists_finset_centers.mpr ⟨R', hR'card.trans hRc, fun u v huv ↦ ?_⟩
-  rcases hR u.1 v.1 huv with ⟨hu, hw⟩ | ⟨hv, hw⟩
-  · exact Or.inl ⟨(Set.Finite.mem_toFinset _).mpr ⟨u.2, hu⟩, fun w hvw ↦ Subtype.ext (hw w.1 hvw)⟩
-  · exact Or.inr ⟨(Set.Finite.mem_toFinset _).mpr ⟨v.2, hv⟩, fun w huw ↦ Subtype.ext (hw w.1 huw)⟩
+  rcases hR u.val v.val huv with ⟨hu, hw⟩ | ⟨hv, hw⟩
+  · exact Or.inl ⟨(Set.Finite.mem_toFinset _).mpr ⟨u.property, hu⟩, fun w hvw ↦ Subtype.ext
+      (hw w.val hvw)⟩
+  · exact Or.inr ⟨(Set.Finite.mem_toFinset _).mpr ⟨v.property, hv⟩, fun w huw ↦ Subtype.ext
+      (hw w.val huw)⟩
 
 /-- **Edge bound for finite star forests**: for any finite star forest `H`, the number of edges
 plus the number of nontrivial star components is at most `Nat.card V`. -/
@@ -591,12 +599,12 @@ theorem IsStarForest.ncard_edgeSet_add_ncard_nontrivialComponents_le_card [Finit
     obtain ⟨_, _, _, _, _, hnR⟩ := hleafVert_prop e he
     exact hnR
   let leafMap : H.edgeFinset → (Finset.univ \ R : Finset V) := fun e ↦
-    ⟨leafVert e.1, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hleaf_notMem e.1 e.2⟩⟩
+    ⟨leafVert e.val, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hleaf_notMem e.val e.property⟩⟩
   have hleaf_inj : Function.Injective leafMap := by
     intro e₁ e₂ hEq
-    obtain ⟨c₁, _, _, h₁u, h₁e, _⟩ := hleafVert_prop e₁.1 e₁.2
-    obtain ⟨c₂, _, h₂adj, _, h₂e, _⟩ := hleafVert_prop e₂.1 e₂.2
-    have hvEq : leafVert e₁.1 = leafVert e₂.1 := congrArg Subtype.val hEq
+    obtain ⟨c₁, _, _, h₁u, h₁e, _⟩ := hleafVert_prop e₁.val e₁.property
+    obtain ⟨c₂, _, h₂adj, _, h₂e, _⟩ := hleafVert_prop e₂.val e₂.property
+    have hvEq : leafVert e₁.val = leafVert e₂.val := congrArg Subtype.val hEq
     have hcEq : c₁ = c₂ := (h₁u c₂ (hvEq ▸ h₂adj.symm)).symm
     exact Subtype.ext (h₁e.trans (by rw [hvEq, hcEq, ← h₂e]))
   have hle_card : H.edgeFinset.card ≤ (Finset.univ \ R : Finset V).card := by
@@ -718,14 +726,15 @@ private lemma exists_oneStarForest_edgePartition_card_edgeFinset [Fintype V] (G 
   classical
   let eqv : Fin #G.edgeFinset ≃ G.edgeFinset :=
     (Fintype.equivFinOfCardEq (Fintype.card_coe G.edgeFinset)).symm
-  let F : Fin #G.edgeFinset → SimpleGraph V := fun i ↦ fromEdgeSet {(eqv i).1}
-  have hedge : ∀ i, (F i).edgeSet = {(eqv i).1} := fun i ↦
-    edgeSet_fromEdgeSet_of_subset (Set.singleton_subset_iff.mpr (mem_edgeFinset.mp (eqv i).2))
+  let F : Fin #G.edgeFinset → SimpleGraph V := fun i ↦ fromEdgeSet {(eqv i).val}
+  have hedge : ∀ i, (F i).edgeSet = {(eqv i).val} := fun i ↦
+    edgeSet_fromEdgeSet_of_subset (Set.singleton_subset_iff.mpr (mem_edgeFinset.mp
+        (eqv i).property))
   refine ⟨F, ?_, ?_, ?_, ?_⟩
   · intro i
     have hsf : (F i).IsKStarForest 1 := by
-      let p := (eqv i).1.out
-      have huv_eq : (eqv i).1 = s(p.1, p.2) := (eqv i).1.out_eq.symm
+      let p := (eqv i).val.out
+      have huv_eq : (eqv i).val = s(p.1, p.2) := (eqv i).val.out_eq.symm
       refine isKStarForest_iff_exists_finset_centers.mpr ⟨{p.1}, le_rfl, fun x y hxy ↦ ?_⟩
       have hmem : s(x, y) ∈ (F i).edgeSet := hxy
       rw [hedge i, Set.mem_singleton_iff, huv_eq, Sym2.eq_iff] at hmem
@@ -748,13 +757,13 @@ private lemma exists_oneStarForest_edgePartition_card_edgeFinset [Fintype V] (G 
   · intro i u v huv
     have he : s(u, v) ∈ (F i).edgeSet := huv
     rw [hedge i, Set.mem_singleton_iff] at he
-    exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).2)
+    exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).property)
   · ext u v
     rw [iSup_adj]
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun huv ↦ ?_⟩
     · have he : s(u, v) ∈ (F i).edgeSet := hi
       rw [hedge i, Set.mem_singleton_iff] at he
-      exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).2)
+      exact G.mem_edgeSet.mp (he ▸ mem_edgeFinset.mp (eqv i).property)
     · let e : G.edgeFinset := ⟨s(u, v), mem_edgeFinset.mpr huv⟩
       refine ⟨eqv.symm e, ?_⟩
       rw [← mem_edgeSet, hedge, eqv.apply_symm_apply]
@@ -1167,7 +1176,7 @@ theorem starForestCenters_card [Fintype V] (H : SimpleGraph V) (hH : H.IsStarFor
   let centerOf : H.ConnectedComponent → V := fun C ↦
     ((isStar_iff_exists_center_adj_iff.mp (hHstar C)).choose : V)
   have hmem : ∀ C, H.connectedComponentMk (centerOf C) = C := fun C ↦
-    ((isStar_iff_exists_center_adj_iff.mp (hHstar C)).choose : C.supp).2
+    ((isStar_iff_exists_center_adj_iff.mp (hHstar C)).choose : C.supp).property
   have hinj : Set.InjOn centerOf (H.nontrivialComponents.toFinite.toFinset) := by
     intro C₁ _ C₂ _ hEq
     exact (hmem C₁).symm.trans (hEq ▸ hmem C₂)
@@ -1203,9 +1212,9 @@ theorem starForestCenters_not_reachable [Fintype V] (H : SimpleGraph V) (hH : H.
   obtain ⟨C₂, _, hC₂⟩ := Finset.mem_image.mp hv'
   intro hreach
   have hm₁ : H.connectedComponentMk u = C₁ :=
-    hC₁ ▸ ((isStar_iff_exists_center_adj_iff.mp (hHstar C₁)).choose : C₁.supp).2
+    hC₁ ▸ ((isStar_iff_exists_center_adj_iff.mp (hHstar C₁)).choose : C₁.supp).property
   have hm₂ : H.connectedComponentMk v = C₂ :=
-    hC₂ ▸ ((isStar_iff_exists_center_adj_iff.mp (hHstar C₂)).choose : C₂.supp).2
+    hC₂ ▸ ((isStar_iff_exists_center_adj_iff.mp (hHstar C₂)).choose : C₂.supp).property
   have hCeq : C₁ = C₂ := hm₁.symm.trans ((ConnectedComponent.sound hreach).trans hm₂)
   subst hCeq
   exact hne (hC₁.symm.trans hC₂)

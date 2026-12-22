@@ -483,7 +483,7 @@ theorem workNegX_conj_bhmtWorkQuery {ι R : Type*} [Fintype ι]
   apply LinearEquiv.toLinearMap_injective
   refine (EuclideanSpace.basisFun _ ℂ).toBasis.ext ?_
   rintro ⟨⟨i, fl⟩, x, a⟩
-  simp only [LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+  simp only [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
     OrthonormalBasis.coe_toBasis, EuclideanSpace.basisFun_apply, LinearIsometryEquiv.trans_apply]
   dsimp only [workNegX, bhmtWorkQuery, bhmtWorkPerm]
   rw [LinearIsometryEquiv.piLpCongrLeft_symm, EuclideanSpace.piLpCongrLeft_single,

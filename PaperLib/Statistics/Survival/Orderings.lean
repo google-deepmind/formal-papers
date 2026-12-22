@@ -37,6 +37,11 @@ and Tonelli quantile--MRL and dispersive-order comparison theorems for survival 
   `ProbabilityTheory.integral_comp_survivalFun_le_of_dispersiveLe`: Tonelli quantile--MRL
   identities for cumulative residual Tsallis functionals and dispersive-order comparison for
   concave survival functionals.
+
+## References
+
+* Krzysztof J. Szajowski, Małgorzata Średnicka, *Operation comfort vs. the importance of system
+  components*, arXiv:2101.08205 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,7 +308,7 @@ theorem not_isDMRL_twoExpMixture : ¬ IsDMRL twoExpMixture := fun h ↦ by
   simp only [neg_zero, mul_zero, Real.exp_zero, mul_one] at hle
   have hexp_pos : 0 < Real.exp (-1) := Real.exp_pos _
   have hexp_lt : Real.exp (-1) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
-  rw [show Real.exp (-2) = Real.exp (-1) ^ 2 by rw [← Real.exp_nat_mul]; congr 1; ring] at hle
+  rw [show Real.exp (-2) = Real.exp (-1) ^ 2 by rw [← Real.exp_natCast_mul]; congr 1; ring] at hle
   rw [div_le_div_iff₀ (by positivity) (by norm_num : (0 : ℝ) < 1 + 1)] at hle
   nlinarith
 

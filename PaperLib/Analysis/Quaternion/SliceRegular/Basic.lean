@@ -41,6 +41,11 @@ and Struppa's Cullen-inspired quaternionic left slice-regular functions on top o
   quotient-limit characterizations.
 - `PaperLib.Quaternion.isLeftSliceRegularOn_tsum_pow_mul_const`: slice regularity of convergent
   right-coefficient quaternionic power series on open balls centered at $0$.
+
+## References
+
+* Amedeo Altavilla, Samuele Mongodi, *Slice regular functions as covering maps and global
+  $\star$-roots*, arXiv:2109.06920 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

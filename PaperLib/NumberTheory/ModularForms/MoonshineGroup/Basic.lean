@@ -338,16 +338,16 @@ private lemma exactDivisor_unique_of_atkinLehnerGL_eq {N e₁ e₂ : ℕ}
 rescaled Atkin–Lehner matrix $e^{-1/2} M$ to its exact divisor $e \parallel N$. -/
 noncomputable def moonshineExactDivisorHom (N : ℕ) :
     moonshineGroup N →* TauCeti.Nat.ExactDivisor N where
-  toFun g := ⟨g.2.choose, g.2.choose_spec.choose⟩
+  toFun g := ⟨g.property.choose, g.property.choose_spec.choose⟩
   map_one' := by
     apply TauCeti.Nat.ExactDivisor.ext
-    obtain ⟨he, M, hM, h1⟩ := (1 : moonshineGroup N).2.choose_spec
+    obtain ⟨he, M, hM, h1⟩ := (1 : moonshineGroup N).property.choose_spec
     exact exactDivisor_eq_one_of_atkinLehnerGL_eq_one he hM h1.symm
   map_mul' g₁ g₂ := by
     apply TauCeti.Nat.ExactDivisor.ext
-    obtain ⟨he₁, M₁, hM₁, hg₁⟩ := g₁.2.choose_spec
-    obtain ⟨he₂, M₂, hM₂, hg₂⟩ := g₂.2.choose_spec
-    obtain ⟨he₁₂, M₁₂, hM₁₂, hg₁₂⟩ := (g₁ * g₂).2.choose_spec
+    obtain ⟨he₁, M₁, hM₁, hg₁⟩ := g₁.property.choose_spec
+    obtain ⟨he₂, M₂, hM₂, hg₂⟩ := g₂.property.choose_spec
+    obtain ⟨he₁₂, M₁₂, hM₁₂, hg₁₂⟩ := (g₁ * g₂).property.choose_spec
     obtain ⟨M₃, h₃, hmul⟩ := atkinLehnerGL_mul_exists he₁ he₂ hM₁ hM₂
     have heq : atkinLehnerGL N _ M₁₂ hM₁₂ he₁₂.pos =
         atkinLehnerGL N _ M₃ h₃ (he₁.mul_div_gcd_sq he₂).pos := by
@@ -478,7 +478,7 @@ theorem discreteTopology_moonshineGroup {N : ℕ} (hN : 0 < N) :
       push_cast; fin_cases i <;> fin_cases j <;> simp at hij ⊢ <;> linarith
     rw [atkinLehnerGL_apply, he1, Nat.cast_one, Real.sqrt_one, div_one, hMeq]
     fin_cases i <;> fin_cases j <;> simp
-  rw [← hsub]; exact hU_open.preimage continuous_subtype_val
+  rw [← hsub]; exact hU_open.preimage continuous_subtypeVal
 
 end MoonshineGroupDefinition
 
@@ -555,7 +555,7 @@ theorem moonshineGroup_inf_SL2Z_eq_gamma0 {N : ℕ} (hsq : Squarefree N) :
         rw [← Nat.factorization_le_iff_dvd he.ne_zero hm0]; intro p
         have hle := (Nat.factorization_le_iff_dvd he.ne_zero (pow_ne_zero 2 hm0)).mpr
           ⟨Int.natAbs k ^ 2, hnat.symm⟩ p
-        rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at hle
+        rw [Nat.factorization_pow, smul_apply, smul_eq_mul] at hle
         have := (Nat.squarefree_iff_factorization_le_one he.ne_zero).mp he_sq p; omega)
     have he_dvd_01 : (e : ℤ) ∣ γ 0 1 := by
       obtain ⟨r, hr⟩ := hdvd_sq (γ 0 1) (M 0 1) (hsq_ent 0 1)

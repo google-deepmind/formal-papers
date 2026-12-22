@@ -20,7 +20,7 @@ where `(f_x, f_y) = (-∂S/∂y, ∂S/∂x)` is the Hamiltonian skew-gradient of
 1. **Real-analytic `2π`-periodic continuation
    (`ODE.existsUnique_analyticOnNhd_periodic_lyapunovSystem`)**:
    under the first-order nonresonance condition `λ ∉ ℤ`, `ODE.exists_analyticOnNhd_periodic_branch`
-   and `ODE.det_monodromyOp_rotMat_sub_one_ne_zero_iff` yield a locally unique real-analytic
+   and `ODE.det_monodromyOp_rotation_sub_one_ne_zero_iff` yield a locally unique real-analytic
    initial-value branch `z₀(μ)` with `z₀(0) = (0, 0)` and `2π`-periodic solutions `z(μ)(t)`
    reducing identically to `(0, 0)` at `μ = 0`.
 2. **Schur–Cohn monodromy stability
@@ -49,6 +49,11 @@ where `(f_x, f_y) = (-∂S/∂y, ∂S/∂x)` is the Hamiltonian skew-gradient of
   establishing strict Schur–Cohn stability of the monodromy matrix along the branch for `2λ ∉ ℤ`.
 - `ODE.exists_malkinLyapunov_witnesses`: active nonresonant Schur–Cohn witness (`λ = 1/3`) and
   half-integer parametric resonance boundary witness (`λ = 1/2`).
+
+## References
+
+* Ivan Polekhin, *Asymptotically Stable Non-Falling Solutions of the Kapitza-Whitney Pendulum*,
+  arXiv:2205.12057 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +345,7 @@ theorem existsUnique_analyticOnNhd_periodic_lyapunovSystem
         (if j = 0 then (1, 0) else (0, 1))
       if i = 0 then v.1 else v.2) (2 * Real.pi) 0 - 1).det ≠ 0 := by
     rw [lyapunovVariationalMatrix_zero_eq hU₀ h0_U₀ hS_an hfx_ham hfy_ham hdfx0 hdfy0]
-    exact (det_monodromyOp_rotMat_sub_one_ne_zero_iff lam).mpr hlam
+    exact (det_monodromyOp_rotation_sub_one_ne_zero_iff lam).mpr hlam
   obtain ⟨V, hV_open, h0_V, O₀, hO₀_open, h0_O₀, z₀, hz₀_an, hz₀_base, z, hz_spec, hz_uniq⟩ :=
     exists_analyticOnNhd_periodic_branch Real.two_pi_pos hU_open hf_an hf_per
       (0 : ℝ) (0, 0) (fun _ _ ↦ ⟨trivial, h0_I, h0_U₀⟩) h0_eq hdet
@@ -610,25 +615,26 @@ private lemma continuousOn_lyapunovVariationalMatrix_param
   rw [continuousOn_iff_continuous_domRestrict]
   refine continuous_matrix fun i j ↦ ?_
   let pair : (K ×ˢ univ : Set (ℝ × ℝ)) → ℝ × Icc (0 : ℝ) (2 * Real.pi) := fun q ↦
-    (q.1.1, projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.1.2)
+    (q.val.1, projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.val.2)
   have hpair : Continuous pair :=
-    (continuous_fst.comp continuous_subtype_val).prodMk
+    (continuous_fst.comp continuous_subtypeVal).prodMk
       ((continuous_projIcc (h := Real.two_pi_pos.le)).comp
-        (continuous_snd.comp continuous_subtype_val))
+        (continuous_snd.comp continuous_subtypeVal))
   have hz_comp : Continuous (fun q : (K ×ˢ univ : Set (ℝ × ℝ)) ↦ z (pair q).1 (pair q).2) :=
     (continuousOn_iff_continuous_domRestrict.mp hz_cont).comp
-      (hpair.subtype_mk fun q ↦ ⟨q.2.1, trivial⟩)
+      (hpair.subtype_mk fun q ↦ ⟨q.property.1, trivial⟩)
   let path : (K ×ˢ univ : Set (ℝ × ℝ)) → ℝ × ℝ × (ℝ × ℝ) := fun q ↦
-    ((projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.1.2 : ℝ), q.1.1, z (pair q).1 (pair q).2)
+    ((projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.val.2 : ℝ), q.val.1, z (pair q).1 (pair q).2)
   have hpath : Continuous path :=
-    (continuous_subtype_val.comp ((continuous_projIcc (h := Real.two_pi_pos.le)).comp
-      (continuous_snd.comp continuous_subtype_val))).prodMk
-      ((continuous_fst.comp continuous_subtype_val).prodMk hz_comp)
+    (continuous_subtypeVal.comp ((continuous_projIcc (h := Real.two_pi_pos.le)).comp
+      (continuous_snd.comp continuous_subtypeVal))).prodMk
+      ((continuous_fst.comp continuous_subtypeVal).prodMk hz_comp)
   have hpath_mem : ∀ q : (K ×ˢ univ : Set (ℝ × ℝ)), path q ∈ univ ×ˢ I ×ˢ U₀ := fun q ↦
-    ⟨trivial, hK_I q.2.1, hz_U₀ q.1.1 q.2.1 _ (projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.1.2).2⟩
+    ⟨trivial, hK_I q.property.1, hz_U₀ q.val.1 q.property.1 _
+      (projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.val.2).property⟩
   have hfd_comp : Continuous (fun q : (K ×ˢ univ : Set (ℝ × ℝ)) ↦
       fderiv ℝ (fun w ↦ lyapunovSystemField lam fx fy Fx Fy
-        (projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.1.2) q.1.1 w)
+        (projIcc 0 (2 * Real.pi) Real.two_pi_pos.le q.val.2) q.val.1 w)
         (z (pair q).1 (pair q).2)) :=
     (continuousOn_iff_continuous_domRestrict.mp hcont_dz).comp (hpath.subtype_mk hpath_mem)
   let ev : ((ℝ × ℝ) →L[ℝ] (ℝ × ℝ)) → ℝ := fun T ↦
@@ -642,43 +648,11 @@ private lemma continuousOn_lyapunovVariationalMatrix_param
     · simp only [ev, hi, ↓reduceIte]; exact continuous_snd.comp h1
   exact hev.comp hfd_comp
 
-private lemma det_rotMat_two_pi_mul (lam : ℝ) : (rotMat (2 * Real.pi * lam)).det = 1 := by
-  rw [← monodromyOp_rotMat, TauCeti.monodromyOp_zero_right,
-    TauCeti.det_dysonSeriesLeft_matrix continuous_const]
-  have htr : (lam • Matrix.of ![![0, -(1 : ℝ)], ![1, 0]]).trace = 0 := by
-    rw [Matrix.trace_fin_two]; simp
-  rw [htr]; simp
-
-private lemma trace_rotMat (θ : ℝ) : (rotMat θ).trace = 2 * Real.cos θ := by
-  let ev : Fin 2 → Fin 2 → Matrix (Fin 2) (Fin 2) ℝ →ₗ[ℝ] ℝ := fun i j ↦
-    { toFun := fun M ↦ M i j, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-  have hentry : ∀ (i j : Fin 2) (t : ℝ),
-      HasDerivAt (fun s ↦ rotMat s i j) ((Matrix.of ![![0, -(1 : ℝ)], ![1, 0]] * rotMat t) i j) t :=
-    fun i j t ↦ (ev i j).toContinuousLinearMap.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_rotMat t)
-  let f : ℝ → ℝ := fun t ↦ (rotMat t).trace - 2 * Real.cos t
-  let g : ℝ → ℝ := fun t ↦ (rotMat t 1 0 - rotMat t 0 1) - 2 * Real.sin t
-  have hf : ∀ t : ℝ, HasDerivAt f (-g t) t := fun t ↦ by
-    rw [show f = fun s ↦ (rotMat s 0 0 + rotMat s 1 1) - 2 * Real.cos s from
-      funext fun s ↦ by simp [f, Matrix.trace_fin_two]]
-    refine (((hentry 0 0 t).add (hentry 1 1 t)).sub
-      ((Real.hasDerivAt_cos t).const_mul 2)).congr_deriv ?_
-    dsimp [g]; simp [Matrix.mul_apply, Fin.sum_univ_two]; ring
-  have hg : ∀ t : ℝ, HasDerivAt g (f t) t := fun t ↦ by
-    refine (((hentry 1 0 t).sub (hentry 0 1 t)).sub
-      ((Real.hasDerivAt_sin t).const_mul 2)).congr_deriv ?_
-    dsimp [f]; rw [Matrix.trace_fin_two]; simp [Matrix.mul_apply, Fin.sum_univ_two]
-  have hsq : ∀ t : ℝ, HasDerivAt (fun s ↦ f s ^ 2 + g s ^ 2) 0 t := fun t ↦ by
-    refine (((hf t).pow 2).add ((hg t).pow 2)).congr_deriv ?_; ring
-  have hconst := is_const_of_deriv_eq_zero (fun t ↦ (hsq t).differentiableAt)
-    (fun t ↦ (hsq t).deriv) θ 0
-  have hf0 : f 0 = 0 := by
-    dsimp [f]; rw [rotMat_zero, Real.cos_zero, Matrix.trace_fin_two]; norm_num
-  have hg0 : g 0 = 0 := by
-    dsimp [g]; rw [rotMat_zero, Real.sin_zero]; norm_num
-  rw [hf0, hg0] at hconst
-  have hsq_zero : f θ ^ 2 + g θ ^ 2 = 0 := by linarith
-  have hfθ : f θ = 0 := by nlinarith [sq_nonneg (f θ), sq_nonneg (g θ)]
-  dsimp [f] at hfθ; linarith
+private lemma trace_coe_rotation (θ : ℝ) :
+    ((Matrix.SpecialLinearGroup.rotation θ : Matrix (Fin 2) (Fin 2) ℝ)).trace =
+      2 * Real.cos θ := by
+  rw [Matrix.SpecialLinearGroup.coe_rotation, Matrix.trace_fin_two]
+  simp [two_mul]
 
 private lemma tendsto_gronwallBound_zero {z₀ : ℝ → ℝ × ℝ} (hz₀_cont : ContinuousAt z₀ 0)
     (hz₀_base : z₀ 0 = (0, 0)) {L B : ℝ} (hL_pos : 0 < L) :
@@ -948,11 +922,11 @@ private lemma continuousOn_branch_on_closedBall
   rw [continuousOn_iff_continuous_domRestrict]
   rw [Metric.continuous_iff]
   intro q ε hε
-  let μ₁ : ℝ := q.1.1
-  have hμ₁ : μ₁ ∈ Metric.closedBall (0 : ℝ) r_small := q.2.1
-  let s₁ : Icc (0 : ℝ) (2 * Real.pi) := q.1.2
+  let μ₁ : ℝ := q.val.1
+  have hμ₁ : μ₁ ∈ Metric.closedBall (0 : ℝ) r_small := q.property.1
+  let s₁ : Icc (0 : ℝ) (2 * Real.pi) := q.val.2
   have hz₁_cont : Continuous (fun s : Icc (0 : ℝ) (2 * Real.pi) ↦ z μ₁ s) :=
-    (hz_spec μ₁ (hballV hμ₁)).1.continuous.comp continuous_subtype_val
+    (hz_spec μ₁ (hballV hμ₁)).1.continuous.comp continuous_subtypeVal
   obtain ⟨δ_s, hδ_s, hball_s⟩ := Metric.continuous_iff.mp hz₁_cont s₁ (ε / 2) (half_pos hε)
   have hz₀_cont : ContinuousAt z₀ μ₁ := (hz₀_an μ₁ (hballV hμ₁)).continuousAt
   have hgr_tend : Tendsto (fun μ : ℝ ↦
@@ -971,9 +945,9 @@ private lemma continuousOn_branch_on_closedBall
   obtain ⟨δ_μ, hδ_μ, hball_μ⟩ := Metric.mem_nhds_iff.mp
     (hgr_tend.eventually (gt_mem_nhds (half_pos hε)))
   refine ⟨min δ_μ δ_s, lt_min hδ_μ hδ_s, fun q' hq' ↦ ?_⟩
-  let μ₂ : ℝ := q'.1.1
-  have hμ₂ : μ₂ ∈ Metric.closedBall (0 : ℝ) r_small := q'.2.1
-  let s₂ : Icc (0 : ℝ) (2 * Real.pi) := q'.1.2
+  let μ₂ : ℝ := q'.val.1
+  have hμ₂ : μ₂ ∈ Metric.closedBall (0 : ℝ) r_small := q'.property.1
+  let s₂ : Icc (0 : ℝ) (2 * Real.pi) := q'.val.2
   rw [Subtype.dist_eq, Prod.dist_eq] at hq'
   have hdist_μ : dist μ₂ μ₁ < δ_μ :=
     (le_max_left _ _).trans_lt (hq'.trans_le (min_le_left _ _))
@@ -994,12 +968,12 @@ private lemma continuousOn_branch_on_closedBall
     (fun t ht ↦ hf_lip_w t (Ioo_subset_Icc_self ht) μ₂ hμ₂)
     (fun t ht ↦ hf_lip_μ t (Ioo_subset_Icc_self ht) (z μ₁ t)
       (hz_ball μ₁ hμ₁ t (Ioo_subset_Icc_self ht)) μ₂ hμ₂ μ₁ hμ₁)
-    (s₂ : ℝ) s₂.2
+    (s₂ : ℝ) s₂.property
   rw [(hz_spec μ₂ (hballV hμ₂)).2, (hz_spec μ₁ (hballV hμ₁)).2, sub_zero] at hgr
   have hmono : gronwallBound ‖z₀ μ₂ - z₀ μ₁‖ L (Lμ * ‖μ₂ - μ₁‖) (s₂ : ℝ) ≤
       gronwallBound ‖z₀ μ₂ - z₀ μ₁‖ L (Lμ * ‖μ₂ - μ₁‖) (2 * Real.pi) :=
     gronwallBound_mono (norm_nonneg _) (mul_nonneg hLμ_pos.le (norm_nonneg _))
-      hL_pos.le s₂.2.2
+      hL_pos.le s₂.property.2
   have h1 : dist (z μ₂ s₂) (z μ₁ s₂) < ε / 2 := by
     rw [dist_eq_norm]
     exact (hgr.trans hmono).trans_lt (hball_μ hdist_μ)
@@ -1076,9 +1050,9 @@ theorem existsUnique_analyticOnNhd_asymptoticallyStable_lyapunovSystem
     (fun μ hμ s hs ↦ hballU (hz_gronwall μ hμ s hs).2)
   let muTilde : ℝ → ℝ := fun μ ↦ (projIcc (-r_small) r_small (by linarith) μ : ℝ)
   have hmuTilde_cont : Continuous muTilde :=
-    continuous_subtype_val.comp (continuous_projIcc (h := by linarith))
+    continuous_subtypeVal.comp (continuous_projIcc (h := by linarith))
   have hmuTilde_mem : ∀ μ : ℝ, muTilde μ ∈ Metric.closedBall (0 : ℝ) r_small := fun μ ↦ by
-    have hmem := (projIcc (-r_small) r_small (by linarith) μ).2
+    have hmem := (projIcc (-r_small) r_small (by linarith) μ).property
     rw [Metric.mem_closedBall, dist_zero_right, Real.norm_eq_abs, abs_le]
     exact ⟨hmem.1, hmem.2⟩
   have hmuTilde_zero : muTilde 0 = 0 :=
@@ -1095,7 +1069,8 @@ theorem existsUnique_analyticOnNhd_asymptoticallyStable_lyapunovSystem
   have hM_tilde_cont : Continuous (fun μ : ℝ ↦ TauCeti.dysonSeriesLeft (p μ) (2 * Real.pi)) :=
     (TauCeti.continuous_parametric_dysonSeriesLeft hp_cont).comp
       (continuous_id.prodMk continuous_const)
-  have hM0_eq : TauCeti.dysonSeriesLeft (p 0) (2 * Real.pi) = rotMat (2 * Real.pi * lam) := by
+  have hM0_eq : TauCeti.dysonSeriesLeft (p 0) (2 * Real.pi) =
+      (Matrix.SpecialLinearGroup.rotation (-(2 * Real.pi * lam)) : Matrix (Fin 2) (Fin 2) ℝ) := by
     have hp0 : p 0 = fun _ : ℝ ↦ lam • Matrix.of ![![0, -(1 : ℝ)], ![1, 0]] := by
       have hz0_fun : z 0 = fun _ ↦ (0, 0) := funext hz_zero
       funext t
@@ -1109,10 +1084,14 @@ theorem existsUnique_analyticOnNhd_asymptoticallyStable_lyapunovSystem
       rw [h1]
       exact congrFun (lyapunovVariationalMatrix_zero_eq hU₀ h0_U₀ hS_an hfx_ham hfy_ham
         hdfx0 hdfy0 Fx Fy) t
-    rw [hp0, ← TauCeti.monodromyOp_zero_right, monodromyOp_rotMat]
-  have htr_lt0 : |(rotMat (2 * Real.pi * lam)).trace| <
-      1 + (rotMat (2 * Real.pi * lam)).det := by
-    rw [trace_rotMat, det_rotMat_two_pi_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2)]
+    rw [hp0, ← TauCeti.monodromyOp_zero_right, monodromyOp_rotation]
+  have htr_lt0 :
+      |((Matrix.SpecialLinearGroup.rotation (-(2 * Real.pi * lam)) :
+          Matrix (Fin 2) (Fin 2) ℝ)).trace| <
+        1 + ((Matrix.SpecialLinearGroup.rotation (-(2 * Real.pi * lam)) :
+          Matrix (Fin 2) (Fin 2) ℝ)).det := by
+    rw [trace_coe_rotation, Real.cos_neg, (Matrix.SpecialLinearGroup.rotation _).prop, abs_mul,
+      abs_of_pos (by positivity : (0 : ℝ) < 2)]
     linarith [abs_cos_two_pi_mul_lt_one hlam2]
   have hsc_trace_cont : Continuous (fun μ : ℝ ↦
       (1 + (TauCeti.dysonSeriesLeft (p μ) (2 * Real.pi)).det) -
@@ -1347,8 +1326,10 @@ theorem exists_malkinLyapunov_witnesses :
             IsNonautPeriodicODESol (2 * Real.pi)
               (fun t ↦ lyapunovSystemField (1 / 3) fx fy Fx Fy t μ) (z μ) ∧
               z μ 0 = z₀ μ ∧ |M.det| < 1 ∧ |M.trace| < 1 + M.det) ∧
-     (|(rotMat (2 * Real.pi * (1 / 2))).trace| =
-       1 + (rotMat (2 * Real.pi * (1 / 2))).det)) := by
+     (|((Matrix.SpecialLinearGroup.rotation (-(2 * Real.pi * (1 / 2))) :
+          Matrix (Fin 2) (Fin 2) ℝ)).trace| =
+       1 + ((Matrix.SpecialLinearGroup.rotation (-(2 * Real.pi * (1 / 2))) :
+          Matrix (Fin 2) (Fin 2) ℝ)).det)) := by
   refine ⟨?_, ?_⟩
   · let S : ℝ × ℝ → ℝ := fun w ↦ (w.1 ^ 2 + w.2 ^ 2) ^ 2 * (1 / 4)
     let fx : ℝ × ℝ → ℝ := fun w ↦ -w.2 * (w.1 ^ 2 + w.2 ^ 2)
@@ -1450,7 +1431,9 @@ theorem exists_malkinLyapunov_witnesses :
     obtain ⟨hdet_lt, htr_lt⟩ := hstab μ hμ (by rwa [abs_of_pos hμ_pos]) hneg
     exact ⟨(hz_spec μ hμ).1, (hz_spec μ hμ).2.1, hdet_lt, htr_lt⟩
   · have hangle : 2 * Real.pi * (1 / 2 : ℝ) = Real.pi := by ring
-    rw [det_rotMat_two_pi_mul, hangle, trace_rotMat, Real.cos_pi]; norm_num
+    rw [(Matrix.SpecialLinearGroup.rotation _).prop, trace_coe_rotation, Real.cos_neg, hangle,
+      Real.cos_pi]
+    norm_num
 
 end MalkinLyapunov
 

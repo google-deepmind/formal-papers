@@ -86,12 +86,12 @@ theorem vertexDegree_eq (φ : Γ.Iso Δ) (v : Γ.V) :
   rw [Δ.vertexDegree_def, Γ.vertexDegree_def]
   exact (Nat.card_congr
     { toFun := fun e : {e : Γ.E // Γ.src e = v} ↦
-        ⟨φ.equivE e.1, (φ.map_src e.1).trans (congrArg φ.equivV e.2)⟩
+        ⟨φ.equivE e.val, (φ.map_src e.val).trans (congrArg φ.equivV e.property)⟩
       invFun := fun d : {d : Δ.E // Δ.src d = φ.equivV v} ↦
-        ⟨φ.equivE.symm d.1,
-          (φ.map_src_symm d.1).trans (by rw [d.2]; exact φ.equivV.symm_apply_apply v)⟩
-      left_inv := fun e ↦ Subtype.ext (φ.equivE.symm_apply_apply e.1)
-      right_inv := fun d ↦ Subtype.ext (φ.equivE.apply_symm_apply d.1) }).symm
+        ⟨φ.equivE.symm d.val,
+          (φ.map_src_symm d.val).trans (by rw [d.property]; exact φ.equivV.symm_apply_apply v)⟩
+      left_inv := fun e ↦ Subtype.ext (φ.equivE.symm_apply_apply e.val)
+      right_inv := fun d ↦ Subtype.ext (φ.equivE.apply_symm_apply d.val) }).symm
 
 theorem natCard_V_eq (φ : Γ.Iso Δ) : Nat.card Γ.V = Nat.card Δ.V := Nat.card_congr φ.equivV
 
@@ -138,7 +138,7 @@ theorem toSerreGraph_vertexDegree [Fintype V] (G : SimpleGraph V) [DecidableRel 
   classical
   let eqv : {e : G.toSerreGraph.E // G.toSerreGraph.src e = v} ≃ G.neighborSet v :=
     { toFun := fun ⟨d, hd⟩ ↦ ⟨d.snd, by have h : d.fst = v := hd; exact h ▸ d.adj⟩
-      invFun := fun w ↦ ⟨⟨(v, w.1), w.2⟩, rfl⟩
+      invFun := fun w ↦ ⟨⟨(v, w.val), w.property⟩, rfl⟩
       left_inv := fun ⟨_, hd⟩ ↦ Subtype.ext (SimpleGraph.Dart.ext _ _ (Prod.ext hd.symm rfl))
       right_inv := fun _ ↦ rfl }
   refine (G.toSerreGraph.vertexDegree_def v).trans ?_
@@ -166,8 +166,8 @@ theorem toSerreGraph_connected_iff (G : SimpleGraph V) :
     induction p with
     | nil => exact SimpleGraph.Reachable.refl u
     | @cons b c _ e ih =>
-      let d : G.Dart := e.1
-      have h1 : d.fst = b := e.2.1; have h2 : d.snd = c := e.2.2
+      let d : G.Dart := e.val
+      have h1 : d.fst = b := e.property.1; have h2 : d.snd = c := e.property.2
       exact ih.trans (show G.Adj b c by rw [← h1, ← h2]; exact d.adj).reachable
   · intro h
     refine ⟨h.nonempty, fun u v ↦ ?_⟩
@@ -224,10 +224,10 @@ private lemma transportGraphComplex_sideCount (S : SurfaceModel.{u, v, w})
   let C := transportGraphComplex S Γ φ
   rw [C.sideCount_def, S.sideCount_def]
   exact Nat.card_congr
-    { toFun := fun c ↦ ⟨c.1, (S.outgoing_def _).trans
-        ((Equiv.symm_apply_eq φ.equivE).mp ((C.outgoing_def _).symm.trans c.2))⟩
-      invFun := fun c ↦ ⟨c.1, (C.outgoing_def _).trans
-        ((Equiv.symm_apply_eq φ.equivE).mpr ((S.outgoing_def _).symm.trans c.2))⟩
+    { toFun := fun c ↦ ⟨c.val, (S.outgoing_def _).trans
+        ((Equiv.symm_apply_eq φ.equivE).mp ((C.outgoing_def _).symm.trans c.property))⟩
+      invFun := fun c ↦ ⟨c.val, (C.outgoing_def _).trans
+        ((Equiv.symm_apply_eq φ.equivE).mpr ((S.outgoing_def _).symm.trans c.property))⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 /-- Pull back a polygonal surface model `S` along `φ : Γ.Iso S.graph`, keeping faces and side
@@ -248,15 +248,16 @@ def transportGraph (S : SurfaceModel.{u, v, w}) (Γ : SerreGraph.{u', v'})
         transportGraphComplex_sideCount, transportGraphComplex_sideCount, φ.map_rev]
     let ψ : (C.vertexLink v).Iso (S.vertexLink (φ.equivV v)) :=
       { equivV :=
-          { toFun := fun e ↦ ⟨φ.equivE e.1, (φ.map_src e.1).trans (congrArg φ.equivV e.2)⟩
-            invFun := fun d ↦ ⟨φ.equivE.symm d.1,
-              (φ.map_src_symm d.1).trans (by rw [d.2]; exact φ.equivV.symm_apply_apply v)⟩
-            left_inv := fun e ↦ Subtype.ext (φ.equivE.symm_apply_apply e.1)
-            right_inv := fun d ↦ Subtype.ext (φ.equivE.apply_symm_apply d.1) }
+          { toFun := fun e ↦ ⟨φ.equivE e.val, (φ.map_src e.val).trans
+              (congrArg φ.equivV e.property)⟩
+            invFun := fun d ↦ ⟨φ.equivE.symm d.val,
+              (φ.map_src_symm d.val).trans (by rw [d.property]; exact φ.equivV.symm_apply_apply v)⟩
+            left_inv := fun e ↦ Subtype.ext (φ.equivE.symm_apply_apply e.val)
+            right_inv := fun d ↦ Subtype.ext (φ.equivE.apply_symm_apply d.val) }
         equivE :=
-          { toFun := fun d ↦ (⟨d.1.1,
-              (Equiv.symm_apply_eq φ.equivV).mp ((hcv d.1.1).symm.trans d.1.2)⟩, d.2)
-            invFun := fun d ↦ (⟨d.1.1, by rw [hcv, d.1.2, φ.equivV.symm_apply_apply]⟩, d.2)
+          { toFun := fun d ↦ (⟨d.1.val,
+              (Equiv.symm_apply_eq φ.equivV).mp ((hcv d.1.val).symm.trans d.1.property)⟩, d.2)
+            invFun := fun d ↦ (⟨d.1.val, by rw [hcv, d.1.property, φ.equivV.symm_apply_apply]⟩, d.2)
             left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl, right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
         map_src := fun d ↦ by
           rcases d with ⟨⟨c, hc⟩, _ | _⟩
@@ -336,11 +337,11 @@ private lemma reindexFaceComplex_sideCount (S : SurfaceModel.{u, v, w}) {F' : Ty
     rw [S.outgoing_def, C.outgoing_def]; rfl
   rw [C.sideCount_def, S.sideCount_def]
   exact Nat.card_congr
-    { toFun := fun c ↦ ⟨eqC c.1, (hout c.1).trans c.2⟩
-      invFun := fun c ↦ ⟨eqC.symm c.1,
-        (hout (eqC.symm c.1)).symm.trans (by rw [eqC.apply_symm_apply]; exact c.2)⟩
-      left_inv := fun c ↦ Subtype.ext (eqC.symm_apply_apply c.1)
-      right_inv := fun c ↦ Subtype.ext (eqC.apply_symm_apply c.1) }
+    { toFun := fun c ↦ ⟨eqC c.val, (hout c.val).trans c.property⟩
+      invFun := fun c ↦ ⟨eqC.symm c.val,
+        (hout (eqC.symm c.val)).symm.trans (by rw [eqC.apply_symm_apply]; exact c.property)⟩
+      left_inv := fun c ↦ Subtype.ext (eqC.symm_apply_apply c.val)
+      right_inv := fun c ↦ Subtype.ext (eqC.apply_symm_apply c.val) }
 
 /-- Reindex the face type of `S` along `e : S.Face ≃ F'`, preserving `graph`, `IsClosed`,
 `eulerChar`, and `sides`. -/
@@ -364,9 +365,10 @@ def reindexFace (S : SurfaceModel.{u, v, w}) {F' : Type w'} (e : S.Face ≃ F') 
     let ψ : (C.vertexLink v).Iso (S.vertexLink v) :=
       { equivV := Equiv.refl _
         equivE :=
-          { toFun := fun d ↦ (⟨eqC d.1.1, (hcv d.1.1).trans d.1.2⟩, d.2)
-            invFun := fun d ↦ (⟨eqC.symm d.1.1,
-              (hcv (eqC.symm d.1.1)).symm.trans (by rw [eqC.apply_symm_apply]; exact d.1.2)⟩, d.2)
+          { toFun := fun d ↦ (⟨eqC d.1.val, (hcv d.1.val).trans d.1.property⟩, d.2)
+            invFun := fun d ↦ (⟨eqC.symm d.1.val,
+              (hcv (eqC.symm d.1.val)).symm.trans
+                  (by rw [eqC.apply_symm_apply]; exact d.1.property)⟩, d.2)
             left_inv := fun ⟨⟨c, _⟩, _⟩ ↦ Prod.ext (Subtype.ext (eqC.symm_apply_apply c)) rfl
             right_inv := fun ⟨⟨c, _⟩, _⟩ ↦ Prod.ext (Subtype.ext (eqC.apply_symm_apply c)) rfl }
         map_src := fun d ↦ by
@@ -499,10 +501,10 @@ section FaceAndCornerBounds
 variable {S : SurfaceModel.{u, v, w}}
 
 private lemma finRotate_val_two {n : ℕ} (hn : n = 2) (i : Fin n) :
-    (finRotate n i).1 = (i.1 + 1) % 2 := by subst hn; fin_cases i <;> decide
+    (finRotate n i).val = (i.val + 1) % 2 := by subst hn; fin_cases i <;> decide
 
 private lemma finRotate_val_three {n : ℕ} (hn : n = 3) (i : Fin n) :
-    (finRotate n i).1 = (i.1 + 1) % 3 := by subst hn; fin_cases i <;> decide
+    (finRotate n i).val = (i.val + 1) % 3 := by subst hn; fin_cases i <;> decide
 
 private lemma finRotate_three_dichotomy {n : ℕ} (hn : n = 3) {k₁ k₂ : Fin n} (hne : k₁ ≠ k₂) :
     finRotate n k₁ = k₂ ∨ finRotate n k₂ = k₁ := by
@@ -515,7 +517,7 @@ theorem two_le_sides (hloop : ∀ e : S.graph.E, S.graph.src e ≠ S.graph.tgt e
   have h1 : S.sides f = 1 := by omega
   let i : Fin (S.sides f) := ⟨0, by omega⟩
   have hrot : finRotate (S.sides f) i = i :=
-    Fin.ext (by have h := (finRotate (S.sides f) i).2; omega)
+    Fin.ext (by have h := (finRotate (S.sides f) i).isLt; omega)
   have htgt := S.tgt_side f i; rw [hrot] at htgt
   exact hloop (S.side f i) htgt.symm
 
@@ -534,9 +536,9 @@ private lemma unique_dart_of_loop_corner (c : S.Corner)
   have hall : ∀ d : L.E, L.src d = a → d = pT ∨ d = pF := by
     classical
     intro d hd; by_contra hne; push Not at hne
-    let fib := {x : L.E // (L.src x).1 = S.outgoing c}
+    let fib := {x : L.E // (L.src x).val = S.outgoing c}
     have hcard : Nat.card fib ≤ 2 := by simpa only [fib, S.linkDegree_def] using hdeg_le
-    have hfin : Finite fib := inferInstanceAs (Finite {x : L.E // (L.src x).1 = S.outgoing c})
+    have hfin : Finite fib := inferInstanceAs (Finite {x : L.E // (L.src x).val = S.outgoing c})
     let f3 : Fin 3 → fib := fun j ↦ match j with
       | 0 => ⟨pT, congrArg Subtype.val hpT⟩ | 1 => ⟨pF, congrArg Subtype.val hpF⟩
       | 2 => ⟨d, congrArg Subtype.val hd⟩
@@ -556,9 +558,9 @@ private lemma unique_dart_of_loop_corner (c : S.Corner)
     induction q with
     | nil => rfl
     | @cons x y _ step ih =>
-      rcases hall step.1 (step.2.1.trans ih) with hs | hs
-      · exact step.2.2.symm.trans (by rw [hs, S.vertexLink_tgt]; exact hpF)
-      · exact step.2.2.symm.trans (by rw [hs, S.vertexLink_tgt]; exact hpT)
+      rcases hall step.val (step.property.1.trans ih) with hs | hs
+      · exact step.property.2.symm.trans (by rw [hs, S.vertexLink_tgt]; exact hpF)
+      · exact step.property.2.symm.trans (by rw [hs, S.vertexLink_tgt]; exact hpT)
   exact congrArg Subtype.val (hp_eq p)
 
 private lemma vertex_unique_dart_of_sides_eq_two
@@ -606,7 +608,7 @@ theorem three_le_sides_of_two_le_vertexDegree
   have h1 : S.graph.vertexDegree (S.graph.src d₀) = 1 := by
     rw [SerreGraph.vertexDegree_def]
     have _ : Unique {e : S.graph.E // S.graph.src e = S.graph.src d₀} :=
-      ⟨⟨⟨d₀, rfl⟩⟩, fun e ↦ Subtype.ext (huniq0 e.1 e.2)⟩
+      ⟨⟨⟨d₀, rfl⟩⟩, fun e ↦ Subtype.ext (huniq0 e.val e.property)⟩
     exact Nat.card_unique
   have := hdeg (S.graph.src d₀); omega
 
@@ -629,8 +631,8 @@ theorem three_le_sides_of_three_le_natCard_V
     | nil => exact .inl rfl
     | @cons x y _ step ih =>
       rcases ih with rfl | rfl
-      · exact .inr (step.2.2.symm.trans (by rw [huniq0 step.1 step.2.1]; exact ht0))
-      · exact .inl (step.2.2.symm.trans (by rw [huniq1 step.1 step.2.1]; exact ht1))
+      · exact .inr (step.property.2.symm.trans (by rw [huniq0 step.val step.property.1]; exact ht0))
+      · exact .inl (step.property.2.symm.trans (by rw [huniq1 step.val step.property.1]; exact ht1))
   have hle : Nat.card S.graph.V ≤ Nat.card Bool :=
     Nat.card_le_card_of_surjective (fun b : Bool ↦ cond b (S.graph.src d₀) (S.graph.src d₁))
       fun w ↦ by
@@ -664,12 +666,12 @@ def cornersAt (S : SurfaceModel.{u, v, w}) (v : S.graph.V) : Type w :=
   {c : S.Corner // S.graph.src (S.outgoing c) = v}
 
 private lemma vertexLink_vertexDegree_eq_linkDegree {v : S.graph.V}
-    (a : (S.vertexLink v).V) : (S.vertexLink v).vertexDegree a = S.linkDegree a.1 := by
+    (a : (S.vertexLink v).V) : (S.vertexLink v).vertexDegree a = S.linkDegree a.val := by
   obtain ⟨e, he⟩ := a; subst he
   exact (SerreGraph.vertexDegree_def (S.vertexLink (S.graph.src e)) ⟨e, rfl⟩).trans
     ((Nat.card_congr
-      { toFun := fun d ↦ ⟨d.1, congrArg Subtype.val d.2⟩
-        invFun := fun d ↦ ⟨d.1, Subtype.ext d.2⟩
+      { toFun := fun d ↦ ⟨d.val, congrArg Subtype.val d.property⟩
+        invFun := fun d ↦ ⟨d.val, Subtype.ext d.property⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }).trans
       (S.linkDegree_def e).symm)
 
@@ -683,8 +685,8 @@ theorem IsClosed.natCard_cornersAt_eq_vertexDegree (hS : S.IsClosed) (v : S.grap
   have _ : Finite L.E := inferInstanceAs (Finite ({c : S.Corner // S.cornerVertex c = v} × Bool))
   have hE : Nat.card L.E = 2 * Nat.card (S.cornersAt v) := by
     let eqv : L.E ≃ S.cornersAt v × Bool :=
-      { toFun := fun d ↦ (⟨d.1.1, (S.src_outgoing d.1.1).trans d.1.2⟩, d.2)
-        invFun := fun p ↦ (⟨p.1.1, (S.src_outgoing p.1.1).symm.trans p.1.2⟩, p.2)
+      { toFun := fun d ↦ (⟨d.1.val, (S.src_outgoing d.1.val).trans d.1.property⟩, d.2)
+        invFun := fun p ↦ (⟨p.1.val, (S.src_outgoing p.1.val).symm.trans p.1.property⟩, p.2)
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr eqv, Nat.card_prod, Nat.card_eq_fintype_card (α := Bool),
       Fintype.card_bool, mul_comm]
@@ -692,7 +694,7 @@ theorem IsClosed.natCard_cornersAt_eq_vertexDegree (hS : S.IsClosed) (v : S.grap
     L.finsum_vertexDegree_eq_card_dart
   have h2 : ∀ a : L.V, L.vertexDegree a = 2 := fun a ↦
     (vertexLink_vertexDegree_eq_linkDegree a).trans
-      (isClosed_iff_forall_linkDegree_eq_two.mp hS a.1)
+      (isClosed_iff_forall_linkDegree_eq_two.mp hS a.val)
   cases nonempty_fintype L.V
   have hV : (∑ᶠ a : L.V, L.vertexDegree a) = 2 * S.graph.vertexDegree v := by
     rw [finsum_eq_sum_of_fintype, Finset.sum_congr rfl fun a _ ↦ h2 a,
@@ -719,9 +721,9 @@ theorem IsClosed.ncard_incidentThreeFaces_le_vertexDegree (hS : S.IsClosed) (v :
   have _ : Finite (S.cornersAt v) :=
     inferInstanceAs (Finite {c : S.Corner // S.graph.src (S.outgoing c) = v})
   let ι : S.incidentThreeFaces v → S.cornersAt v := fun f ↦
-    ⟨⟨f.1, f.2.2.choose⟩, (S.src_outgoing _).trans f.2.2.choose_spec⟩
+    ⟨⟨f.val, f.property.2.choose⟩, (S.src_outgoing _).trans f.property.2.choose_spec⟩
   have hinj : Function.Injective ι := fun _ _ h ↦
-    Subtype.ext (congrArg (fun x : S.cornersAt v ↦ x.1.1) h)
+    Subtype.ext (congrArg (fun x : S.cornersAt v ↦ x.val.1) h)
   rw [← Nat.card_coe_set_eq, ← hS.natCard_cornersAt_eq_vertexDegree v]
   exact Nat.card_le_card_of_injective ι hinj
 
@@ -786,12 +788,12 @@ theorem IsClosed.ncard_edgeIncidentThreeFaces_le_two (hS : S.IsClosed) (e : S.gr
       ← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, ← S.sideCount_def, ← S.sideCount_def]
     exact isClosed_iff_forall_sideCount_rev_add_sideCount_eq_two.mp hS e
   let ι : S.edgeIncidentThreeFaces e → U := fun f ↦
-    ⟨⟨f.1, f.2.2.choose⟩, by
+    ⟨⟨f.val, f.property.2.choose⟩, by
       rw [Finset.mem_union, Finset.mem_filter, Finset.mem_filter]
-      rcases f.2.2.choose_spec with h | h
+      rcases f.property.2.choose_spec with h | h
       · exact .inr ⟨Finset.mem_univ _, h⟩
       · exact .inl ⟨Finset.mem_univ _, h⟩⟩
-  have hinj : Function.Injective ι := fun _ _ h ↦ Subtype.ext (congrArg (fun x : U ↦ x.1.1) h)
+  have hinj : Function.Injective ι := fun _ _ h ↦ Subtype.ext (congrArg (fun x : U ↦ x.val.1) h)
   rw [← Nat.card_coe_set_eq]
   exact (Nat.card_le_card_of_injective ι hinj).trans (by
     rw [Nat.card_eq_fintype_card, Fintype.card_coe, hcard])
@@ -926,11 +928,11 @@ theorem exists_ordered_vertices_of_sides_eq_three {V : Type u} [Fintype V]
     cases C with
     | mk Γ Face sides sides_pos side tgt_side =>
       dsimp only at hG hf; subst hG
-      let toF : Fin 3 → Fin (sides f) := fun i ↦ ⟨i.1, by omega⟩
+      let toF : Fin 3 → Fin (sides f) := fun i ↦ ⟨i.val, by omega⟩
       let u : Fin 3 → V := fun i ↦ (side f (toF i)).fst
       have hrot : ∀ i : Fin 3, finRotate (sides f) (toF i) = toF (finRotate 3 i) := by
         have h : ∀ {m : ℕ} (hm : m = 3) (i : Fin 3),
-            (finRotate m ⟨i.1, by omega⟩).1 = (finRotate 3 i).1 := by rintro m rfl i; rfl
+            (finRotate m ⟨i.val, by omega⟩).val = (finRotate 3 i).val := by rintro m rfl i; rfl
         exact fun i ↦ Fin.ext (h hf i)
       have hstep : ∀ i : Fin 3, G.Adj (u i) (u (finRotate 3 i)) := fun i ↦ by
         have ht := tgt_side f (toF i); rw [hrot i] at ht
@@ -953,11 +955,11 @@ theorem exists_ordered_vertices_of_sides_eq_three {V : Type u} [Fintype V]
         hadj i j hij, hadj j l hjl, hadj i l hil, hd1, hd2, fun k ↦ ?_,
         ⟨toF i, hcv (toF i)⟩, ⟨toF j, hcv (toF j)⟩, ⟨toF l, hcv (toF l)⟩⟩
       dsimp only; rw [hcv k]
-      have hij' : i.1 ≠ j.1 := fun h ↦ hij (Fin.ext h)
-      have hjl' : j.1 ≠ l.1 := fun h ↦ hjl (Fin.ext h)
-      have hil' : i.1 ≠ l.1 := fun h ↦ hil (Fin.ext h)
-      have hk : k.1 < 3 := by simpa only [hf] using k.2
-      have hcases : k.1 = i.1 ∨ k.1 = j.1 ∨ k.1 = l.1 := by omega
+      have hij' : i.val ≠ j.val := fun h ↦ hij (Fin.ext h)
+      have hjl' : j.val ≠ l.val := fun h ↦ hjl (Fin.ext h)
+      have hil' : i.val ≠ l.val := fun h ↦ hil (Fin.ext h)
+      have hk : k.val < 3 := by simpa only [hf] using k.isLt
+      have hcases : k.val = i.val ∨ k.val = j.val ∨ k.val = l.val := by omega
       rcases hcases with h | h | h
       · exact .inl (congrArg (fun t ↦ (side f t).fst) (Fin.ext h))
       · exact .inr (.inl (congrArg (fun t ↦ (side f t).fst) (Fin.ext h)))
@@ -1097,7 +1099,7 @@ private lemma triComplex_sideCount_rev_add {n : ℕ} (tris : List (Fin n × Fin 
       let eqv : {c : C.Corner // C.outgoing c = d} ≃
           {p : Fin tris.length × Fin 3 // triSidePair tris[p.1] p.2 = (d.fst, d.snd)} :=
         { toFun := fun ⟨⟨f, i⟩, h⟩ ↦ ⟨(f, i), by
-            have h' : (C.side f i).1 = d.1 :=
+            have h' : (C.side f i).toProd = d.toProd :=
               congrArg SimpleGraph.Dart.toProd ((C.outgoing_def _).symm.trans h)
             fin_cases i <;> exact h'⟩
           invFun := fun ⟨⟨f, i⟩, h⟩ ↦ ⟨⟨f, i⟩, by
@@ -1132,7 +1134,7 @@ private lemma triComplex_link_step {n : ℕ} (tris : List (Fin n × Fin n × Fin
   obtain ⟨f, hflt, rfl⟩ := List.mem_iff_getElem.mp ht
   let fi : Fin tris.length := ⟨f, hflt⟩
   have mkCorner : ∀ (i : Fin 3) (hv : C.graph.src (C.side fi i) = v) (a b : (C.vertexLink v).V),
-      a.1 = C.side fi i → b.1 = C.graph.rev (C.side fi ((finRotate 3).symm i)) →
+      a.val = C.side fi i → b.val = C.graph.rev (C.side fi ((finRotate 3).symm i)) →
       Nonempty ((C.vertexLink v).Path a b) := fun i hv a b ha hb ↦
     C.nonempty_vertexLink_path
       ⟨⟨fi, i⟩, (C.src_outgoing _).symm.trans ((congrArg C.graph.src (C.outgoing_def _)).trans hv)⟩

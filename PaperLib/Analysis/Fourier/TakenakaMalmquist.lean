@@ -32,6 +32,11 @@ theory of the Takenaka–Malmquist model space `takenakaMalmquistSpan a`.
 * `TauCeti.takenakaMalmquistSpan`: the finite-dimensional closed model space spanned by
   `takenakaMalmquist a`, with `TauCeti.orthogonal_takenakaMalmquistSpan_eq_range`,
   permutation invariance, canonical quotient, Szegő projection formulas, and separation witnesses.
+
+## References
+
+* Tao Qian, Yan-Bo Wang, *Pseudo-hyperbolic distance and n-best rational approximation in H^2
+  space*, arXiv:2012.06184 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -125,8 +130,9 @@ private lemma coe_toeplitz_toLp_hardyBasis_zero {c : C(UnitAddCircle, ℂ)}
       ((hardyBasis 0 : HardySpace) : L2T),
     ContinuousMap.coeFn_toLp (E := ℂ) (p := ∞) (𝕜 := ℂ) μT c,
     ContinuousMap.coeFn_toLp (E := ℂ) (p := 2) (𝕜 := ℂ) μT c,
-    coeFn_fourierLp (T := 1) 2 0] with t hm hinf h2 h0
-  rw [hm, hinf, h2, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero,
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t hm hinf h2 h0
+  rw [hm, hinf, h2, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0,
+      AddCircle.fourier_zero,
     smul_eq_mul, mul_one]
 
 /-! ### Scalar and finite Blaschke factors and products -/
@@ -207,9 +213,9 @@ factor with pole $a \in B(0, 1)$. -/
 def blaschkeFactorCircle (a : Metric.ball (0 : ℂ) 1) : C(UnitAddCircle, ℂ) where
   toFun t := blaschkeFactorDisk (a : ℂ) (AddCircle.toCircle t : ℂ)
   continuous_toFun := by
-    have ha : ‖(a : ℂ)‖ < 1 := mem_ball_zero_iff.mp a.2
+    have ha : ‖(a : ℂ)‖ < 1 := mem_ball_zero_iff.mp a.property
     have hcont : Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      continuous_subtype_val.comp AddCircle.continuous_toCircle
+      continuous_subtypeVal.comp AddCircle.continuous_toCircle
     refine (analyticOnNhd_blaschkeFactorDisk_closedBall ha).continuousOn.comp_continuous
       hcont fun t ↦ mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le
 
@@ -227,15 +233,15 @@ theorem blaschkeFactorCircle_apply (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCir
 
 /-- At pole `0`, `blaschkeFactorCircle 0` equals the first Fourier character `fourier 1`. -/
 @[simp]
-theorem blaschkeFactorCircle_zero : blaschkeFactorCircle 0 = fourier (T := 1) 1 := by
+theorem blaschkeFactorCircle_zero : blaschkeFactorCircle 0 = AddCircle.fourier (T := 1) 1 := by
   ext t
-  simp [blaschkeFactorCircle_apply, fourier_apply]
+  simp [blaschkeFactorCircle_apply, AddCircle.fourier_apply]
 
 /-- Every scalar Blaschke factor has modulus `1` everywhere on the circle. -/
 theorem norm_blaschkeFactorCircle_apply (a : Metric.ball (0 : ℂ) 1) (t : UnitAddCircle) :
     ‖blaschkeFactorCircle a t‖ = 1 := by
   rw [blaschkeFactorCircle_apply]
-  exact norm_blaschkeFactorDisk_eq_one (mem_ball_zero_iff.mp a.2) (Circle.norm_coe _)
+  exact norm_blaschkeFactorDisk_eq_one (mem_ball_zero_iff.mp a.property) (Circle.norm_coe _)
 
 /-- The scalar Blaschke factor as an essentially bounded circle symbol in `L∞`. -/
 def blaschkeFactorLp (a : Metric.ball (0 : ℂ) 1) :
@@ -260,7 +266,7 @@ private lemma blaschkeFactorLp_spec (a : Metric.ball (0 : ℂ) 1) :
       ∀ w ∈ Metric.ball (0 : ℂ) 1,
         (toeplitz (blaschkeFactorLp a) (hardyBasis 0)).diskFunction w =
           blaschkeFactorDisk (a : ℂ) w := by
-  have ha : ‖(a : ℂ)‖ < 1 := mem_ball_zero_iff.mp a.2
+  have ha : ‖(a : ℂ)‖ < 1 := mem_ball_zero_iff.mp a.property
   have hAn := analyticOnNhd_blaschkeFactorDisk_closedBall ha
   exact mem_hardyMultiplierAlgebra_and_diskFunction_of_continuousOn hAn.continuousOn
     (hAn.differentiableOn.mono Metric.ball_subset_closedBall)
@@ -286,7 +292,7 @@ theorem diskFunction_toeplitz_blaschkeFactorLp (a : Metric.ball (0 : ℂ) 1) (f 
 
 /-- At pole `0`, `blaschkeFactorLp 0` equals the `L∞` Fourier mode `fourierLp ∞ 1`. -/
 @[simp]
-theorem blaschkeFactorLp_zero : blaschkeFactorLp 0 = fourierLp (T := 1) ∞ 1 := by
+theorem blaschkeFactorLp_zero : blaschkeFactorLp 0 = AddCircle.fourierLp (T := 1) ∞ 1 := by
   rw [blaschkeFactorLp_def, blaschkeFactorCircle_zero]
 
 /-- The finite Blaschke product $\prod_{j < n} b_{a_j}(z)$ on $\mathbb{C}$ associated with a
@@ -334,7 +340,7 @@ theorem norm_finiteBlaschkeDisk_eq_one {n : ℕ} (a : Fin n → Metric.ball (0 :
     ‖finiteBlaschkeDisk a z‖ = 1 := by
   rw [finiteBlaschkeDisk_def, norm_prod]
   exact Finset.prod_eq_one fun j _ ↦
-    norm_blaschkeFactorDisk_eq_one (mem_ball_zero_iff.mp (a j).2) hz
+    norm_blaschkeFactorDisk_eq_one (mem_ball_zero_iff.mp (a j).property) hz
 
 /-- A non-empty finite Blaschke product maps the open unit disc strictly inside itself. -/
 theorem norm_finiteBlaschkeDisk_lt_one {n : ℕ} (hn : 0 < n) (a : Fin n → Metric.ball (0 : ℂ) 1)
@@ -345,10 +351,10 @@ theorem norm_finiteBlaschkeDisk_lt_one {n : ℕ} (hn : 0 < n) (a : Fin n → Met
   rw [← Finset.mul_prod_erase Finset.univ (fun j ↦ ‖blaschkeFactorDisk (a j : ℂ) z‖)
     (Finset.mem_univ j₀)]
   have hj₀ : ‖blaschkeFactorDisk (a j₀ : ℂ) z‖ < 1 :=
-    norm_blaschkeFactorDisk_lt_one (mem_ball_zero_iff.mp (a j₀).2) hz
+    norm_blaschkeFactorDisk_lt_one (mem_ball_zero_iff.mp (a j₀).property) hz
   have hrest : ∏ j ∈ Finset.univ.erase j₀, ‖blaschkeFactorDisk (a j : ℂ) z‖ ≤ 1 :=
     Finset.prod_le_one₀ (fun j _ ↦ norm_nonneg _) fun j _ ↦
-      (norm_blaschkeFactorDisk_lt_one (mem_ball_zero_iff.mp (a j).2) hz).le
+      (norm_blaschkeFactorDisk_lt_one (mem_ball_zero_iff.mp (a j).property) hz).le
   nlinarith [norm_nonneg (blaschkeFactorDisk (a j₀ : ℂ) z)]
 
 /-- Every finite Blaschke product has modulus at most `1` on the closed unit disc. -/
@@ -357,7 +363,7 @@ theorem norm_finiteBlaschkeDisk_le_one_closedBall {n : ℕ} (a : Fin n → Metri
     ‖finiteBlaschkeDisk a z‖ ≤ 1 := by
   rw [finiteBlaschkeDisk_def, norm_prod]
   exact Finset.prod_le_one₀ (fun j _ ↦ norm_nonneg _) fun j _ ↦
-    norm_blaschkeFactorDisk_le_one_of_le_one (mem_ball_zero_iff.mp (a j).2)
+    norm_blaschkeFactorDisk_le_one_of_le_one (mem_ball_zero_iff.mp (a j).property)
       (mem_closedBall_zero_iff.mp hz)
 
 /-- Every finite Blaschke product is complex-analytic on an open neighborhood of the closed
@@ -366,7 +372,7 @@ theorem analyticOnNhd_finiteBlaschkeDisk_closedBall {n : ℕ} (a : Fin n → Met
     AnalyticOnNhd ℂ (finiteBlaschkeDisk a) (Metric.closedBall 0 1) := by
   have hprod := Finset.analyticOnNhd_prod (Finset.univ : Finset (Fin n))
     (f := fun j z ↦ blaschkeFactorDisk (a j : ℂ) z) (s := Metric.closedBall 0 1)
-    fun j _ ↦ analyticOnNhd_blaschkeFactorDisk_closedBall (mem_ball_zero_iff.mp (a j).2)
+    fun j _ ↦ analyticOnNhd_blaschkeFactorDisk_closedBall (mem_ball_zero_iff.mp (a j).property)
   intro z hz
   exact (hprod z hz).congr (Eventually.of_forall fun w ↦ by
     simp [finiteBlaschkeDisk_def, Finset.prod_apply])
@@ -464,10 +470,10 @@ def invOneSubConjMulCircle (w : Metric.ball (0 : ℂ) 1) : C(UnitAddCircle, ℂ)
   toFun t := (1 - starRingEnd ℂ (w : ℂ) * (AddCircle.toCircle t : ℂ))⁻¹
   continuous_toFun := by
     have hcont : Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      continuous_subtype_val.comp AddCircle.continuous_toCircle
+      continuous_subtypeVal.comp AddCircle.continuous_toCircle
     refine (continuous_const.sub (continuous_const.mul hcont)).inv₀ fun t ↦ ?_
     exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (Circle.norm_coe _).le
-      (mem_ball_zero_iff.mp w.2)
+      (mem_ball_zero_iff.mp w.property)
 
 /-- Defining formula for `TauCeti.invOneSubConjMulCircle`. -/
 theorem invOneSubConjMulCircle_def (w : Metric.ball (0 : ℂ) 1) :
@@ -505,7 +511,7 @@ private lemma invOneSubConjMulLp_spec (w : Metric.ball (0 : ℂ) 1) :
       ∀ z ∈ Metric.ball (0 : ℂ) 1,
         (toeplitz (invOneSubConjMulLp w) (hardyBasis 0)).diskFunction z =
           (1 - starRingEnd ℂ (w : ℂ) * z)⁻¹ := by
-  have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.2
+  have hw : ‖(w : ℂ)‖ < 1 := mem_ball_zero_iff.mp w.property
   have hden : ∀ z ∈ Metric.closedBall (0 : ℂ) 1, 1 - starRingEnd ℂ (w : ℂ) * z ≠ 0 :=
     fun z hz ↦ one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
       (mem_closedBall_zero_iff.mp hz) hw
@@ -582,34 +588,36 @@ theorem hardyShift_sub_smul_eq_toeplitz_blaschkeFactorLp (w : Metric.ball (0 : �
     (g : HardySpace) :
     hardyShift g - (w : ℂ) • g =
       toeplitz (blaschkeFactorLp w) (g - starRingEnd ℂ (w : ℂ) • hardyShift g) := by
-  have hf1 : (fourierLp (T := 1) ∞ 1 : LinfT) ∈ hardyMultiplierAlgebra := by
+  have hf1 : (AddCircle.fourierLp (T := 1) ∞ 1 : LinfT) ∈ hardyMultiplierAlgebra := by
     simpa only [Nat.cast_one] using
       (isInnerMultiplier_fourierLp_natCast 1).mem_hardyMultiplierAlgebra
-  have h1 : (1 : LinfT) - starRingEnd ℂ (w : ℂ) • fourierLp (T := 1) ∞ 1 ∈
+  have h1 : (1 : LinfT) - starRingEnd ℂ (w : ℂ) • AddCircle.fourierLp (T := 1) ∞ 1 ∈
       hardyMultiplierAlgebra :=
     Subalgebra.sub_mem _ (one_mem _) (Subalgebra.smul_mem _ hf1 _)
-  have hprod : blaschkeFactorLp w * ((1 : LinfT) - starRingEnd ℂ (w : ℂ) • fourierLp (T := 1) ∞ 1) =
-      fourierLp (T := 1) ∞ 1 - (w : ℂ) • (1 : LinfT) := by
+  have hprod : blaschkeFactorLp w * ((1 : LinfT) -
+      starRingEnd ℂ (w : ℂ) • AddCircle.fourierLp (T := 1) ∞ 1) =
+      AddCircle.fourierLp (T := 1) ∞ 1 - (w : ℂ) • (1 : LinfT) := by
     apply Lp.ext
     filter_upwards [Lp.coeFn_mul (blaschkeFactorLp w)
-        ((1 : LinfT) - starRingEnd ℂ (w : ℂ) • fourierLp (T := 1) ∞ 1),
+        ((1 : LinfT) - starRingEnd ℂ (w : ℂ) • AddCircle.fourierLp (T := 1) ∞ 1),
       coeFn_blaschkeFactorLp w,
-      Lp.coeFn_sub (1 : LinfT) (starRingEnd ℂ (w : ℂ) • fourierLp (T := 1) ∞ 1),
+      Lp.coeFn_sub (1 : LinfT) (starRingEnd ℂ (w : ℂ) • AddCircle.fourierLp (T := 1) ∞ 1),
       Lp.coeFn_one (E := ℂ) (μ := μT),
-      Lp.coeFn_smul (starRingEnd ℂ (w : ℂ)) (fourierLp (T := 1) ∞ 1),
-      coeFn_fourierLp (T := 1) ∞ 1,
-      Lp.coeFn_sub (fourierLp (T := 1) ∞ 1) ((w : ℂ) • (1 : LinfT)),
+      Lp.coeFn_smul (starRingEnd ℂ (w : ℂ)) (AddCircle.fourierLp (T := 1) ∞ 1),
+      AddCircle.coeFn_fourierLp (T := 1) ∞ 1,
+      Lp.coeFn_sub (AddCircle.fourierLp (T := 1) ∞ 1) ((w : ℂ) • (1 : LinfT)),
       Lp.coeFn_smul (w : ℂ) (1 : LinfT)] with t hm hb hsub1 h1' hsm1 hf1' hsub2 hsm2
     have hden : 1 - starRingEnd ℂ (w : ℂ) * toC t ≠ 0 :=
       one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (Circle.norm_coe _).le
-        (mem_ball_zero_iff.mp w.2)
+        (mem_ball_zero_iff.mp w.property)
     rw [hm, Pi.mul_apply, hb, blaschkeFactorCircle_apply, blaschkeFactorDisk_def, hsub1,
-      Pi.sub_apply, h1', Pi.one_apply, hsm1, Pi.smul_apply, hf1', fourier_one, smul_eq_mul,
-      hsub2, Pi.sub_apply, hf1', fourier_one, hsm2, Pi.smul_apply, h1', Pi.one_apply,
+      Pi.sub_apply, h1', Pi.one_apply, hsm1, Pi.smul_apply, hf1', AddCircle.fourier_one,
+          smul_eq_mul,
+      hsub2, Pi.sub_apply, hf1', AddCircle.fourier_one, hsm2, Pi.smul_apply, h1', Pi.one_apply,
       smul_eq_mul, mul_one, div_mul_cancel₀ _ hden]
   have hrhs : toeplitz (blaschkeFactorLp w) (g - starRingEnd ℂ (w : ℂ) • hardyShift g) =
       toeplitz (blaschkeFactorLp w *
-        ((1 : LinfT) - starRingEnd ℂ (w : ℂ) • fourierLp (T := 1) ∞ 1)) g := by
+        ((1 : LinfT) - starRingEnd ℂ (w : ℂ) • AddCircle.fourierLp (T := 1) ∞ 1)) g := by
     rw [toeplitz_mul_analytic h1 g]
     simp only [map_sub, map_smul, sub_apply, smul_apply, toeplitz_one_eq_id,
       ContinuousLinearMap.id_apply, hardyShift_def]
@@ -624,10 +632,11 @@ theorem mem_range_toeplitz_blaschkeFactorLp_iff (w : Metric.ball (0 : ℂ) 1) (r
   constructor
   · rintro ⟨g, hg⟩
     have hg' : toeplitz (blaschkeFactorLp w) g = r := hg
-    rw [← hg', diskFunction_toeplitz_blaschkeFactorLp w g (mem_ball_zero_iff.mp w.2),
+    rw [← hg', diskFunction_toeplitz_blaschkeFactorLp w g (mem_ball_zero_iff.mp w.property),
       blaschkeFactorDisk_self, zero_mul]
   · intro hr
-    obtain ⟨h, hh, -⟩ := exists_unique_hardyShift_sub_smul_eq_of_diskFunction_eq_zero r w.2 hr
+    obtain ⟨h, hh, -⟩ :=
+        exists_unique_hardyShift_sub_smul_eq_of_diskFunction_eq_zero r w.property hr
     refine ⟨h - starRingEnd ℂ (w : ℂ) • hardyShift h, ?_⟩
     change toeplitz (blaschkeFactorLp w) (h - starRingEnd ℂ (w : ℂ) • hardyShift h) = r
     rw [← hardyShift_sub_smul_eq_toeplitz_blaschkeFactorLp, hh]
@@ -652,13 +661,13 @@ section TakenakaMalmquistSystem
 `a : Fin n → Metric.ball (0 : ℂ) 1` (allowing repeated poles), obtained by applying the prefix
 finite Blaschke product to the normalized Szegő kernel at `a k`. -/
 def takenakaMalmquist {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) (k : Fin n) : HardySpace :=
-  toeplitz (finiteBlaschkeLp fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j))
+  toeplitz (finiteBlaschkeLp fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j))
     (NormedSpace.normalize (HardySpace.reproducingKernel (a k)))
 
 /-- Defining formula for `TauCeti.takenakaMalmquist`. -/
 theorem takenakaMalmquist_def {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) (k : Fin n) :
     takenakaMalmquist a k =
-      toeplitz (finiteBlaschkeLp fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j))
+      toeplitz (finiteBlaschkeLp fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j))
         (NormedSpace.normalize (HardySpace.reproducingKernel (a k))) := by
   rfl
 
@@ -729,7 +738,7 @@ theorem takenakaMalmquist_cons_succ {n : ℕ} (b : Metric.ball (0 : ℂ) 1)
 theorem diskFunction_takenakaMalmquist {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) (k : Fin n)
     {z : ℂ} (hz : ‖z‖ < 1) :
     (takenakaMalmquist a k).diskFunction z =
-      finiteBlaschkeDisk (fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j)) z *
+      finiteBlaschkeDisk (fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j)) z *
         ((√(1 - ‖(a k : ℂ)‖ ^ 2) : ℂ) * (1 - starRingEnd ℂ (a k : ℂ) * z)⁻¹) := by
   rw [takenakaMalmquist_def, diskFunction_toeplitz_finiteBlaschkeLp _ _ hz,
     HardySpace.diskFunction_normalize_reproducingKernel (a k) hz]
@@ -738,13 +747,13 @@ theorem diskFunction_takenakaMalmquist {n : ℕ} (a : Fin n → Metric.ball (0 :
 def takenakaMalmquistCircle {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) (k : Fin n) :
     C(UnitAddCircle, ℂ) where
   toFun t :=
-    finiteBlaschkeDisk (fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j)) (AddCircle.toCircle t : ℂ) *
+    finiteBlaschkeDisk (fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j)) (AddCircle.toCircle t : ℂ) *
       ((√(1 - ‖(a k : ℂ)‖ ^ 2) : ℂ) *
         (1 - starRingEnd ℂ (a k : ℂ) * (AddCircle.toCircle t : ℂ))⁻¹)
   continuous_toFun := by
-    let p : Fin k.1 → Metric.ball (0 : ℂ) 1 := fun j ↦ a (Fin.castLE k.isLt.le j)
+    let p : Fin k.val → Metric.ball (0 : ℂ) 1 := fun j ↦ a (Fin.castLE k.isLt.le j)
     have hcont : Continuous (fun t : UnitAddCircle ↦ (AddCircle.toCircle t : ℂ)) :=
-      continuous_subtype_val.comp AddCircle.continuous_toCircle
+      continuous_subtypeVal.comp AddCircle.continuous_toCircle
     have h1 : Continuous (fun t : UnitAddCircle ↦
         finiteBlaschkeDisk p (AddCircle.toCircle t : ℂ)) :=
       (analyticOnNhd_finiteBlaschkeDisk_closedBall p).continuousOn.comp_continuous hcont
@@ -758,7 +767,7 @@ def takenakaMalmquistCircle {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) (k
 /-- Defining formula for `TauCeti.takenakaMalmquistCircle`. -/
 theorem takenakaMalmquistCircle_def {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) (k : Fin n) :
     (takenakaMalmquistCircle a k : UnitAddCircle → ℂ) = fun t ↦
-      finiteBlaschkeDisk (fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j))
+      finiteBlaschkeDisk (fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j))
           (AddCircle.toCircle t : ℂ) *
         ((√(1 - ‖(a k : ℂ)‖ ^ 2) : ℂ) *
           (1 - starRingEnd ℂ (a k : ℂ) * (AddCircle.toCircle t : ℂ))⁻¹) := by
@@ -769,7 +778,7 @@ theorem takenakaMalmquistCircle_def {n : ℕ} (a : Fin n → Metric.ball (0 : �
 theorem takenakaMalmquistCircle_apply {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) (k : Fin n)
     (t : UnitAddCircle) :
     takenakaMalmquistCircle a k t =
-      finiteBlaschkeDisk (fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j))
+      finiteBlaschkeDisk (fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j))
           (AddCircle.toCircle t : ℂ) *
         ((√(1 - ‖(a k : ℂ)‖ ^ 2) : ℂ) *
           (1 - starRingEnd ℂ (a k : ℂ) * (AddCircle.toCircle t : ℂ))⁻¹) := by
@@ -784,9 +793,9 @@ theorem coe_takenakaMalmquist {n : ℕ} (a : Fin n → Metric.ball (0 : ℂ) 1) 
   rw [takenakaMalmquist_def, coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra
     (isInnerMultiplier_finiteBlaschkeLp _).mem_hardyMultiplierAlgebra]
   filter_upwards [Lp.multiplicationOperator_ae
-      (finiteBlaschkeLp fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j))
+      (finiteBlaschkeLp fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j))
       ((NormedSpace.normalize (HardySpace.reproducingKernel (a k)) : HardySpace) : L2T),
-    coeFn_finiteBlaschkeLp fun j : Fin k.1 ↦ a (Fin.castLE k.isLt.le j),
+    coeFn_finiteBlaschkeLp fun j : Fin k.val ↦ a (Fin.castLE k.isLt.le j),
     coe_normalize_reproducingKernel_ae (a k),
     ContinuousMap.coeFn_toLp (E := ℂ) (p := 2) (𝕜 := ℂ) μT (takenakaMalmquistCircle a k)]
     with t hmul hb hnorm htm
@@ -803,14 +812,14 @@ theorem continuous_takenakaMalmquist (n : ℕ) (k : Fin n) :
       takenakaMalmquistCircle p.1 k p.2)
     have htoC : Continuous (fun p : (Fin n → Metric.ball (0 : ℂ) 1) × UnitAddCircle ↦
         toC p.2) :=
-      (continuous_subtype_val.comp AddCircle.continuous_toCircle).comp continuous_snd
+      (continuous_subtypeVal.comp AddCircle.continuous_toCircle).comp continuous_snd
     have hcoord (i : Fin n) : Continuous
         (fun p : (Fin n → Metric.ball (0 : ℂ) 1) × UnitAddCircle ↦ (p.1 i : ℂ)) :=
-      continuous_subtype_val.comp ((continuous_apply i).comp continuous_fst)
+      continuous_subtypeVal.comp ((continuous_apply i).comp continuous_fst)
     have hden (i : Fin n) : ∀ p : (Fin n → Metric.ball (0 : ℂ) 1) × UnitAddCircle,
         1 - starRingEnd ℂ (p.1 i : ℂ) * toC p.2 ≠ 0 := fun p ↦
       one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (Circle.norm_coe _).le
-        (mem_ball_zero_iff.mp (p.1 i).2)
+        (mem_ball_zero_iff.mp (p.1 i).property)
     have hfac (i : Fin n) : Continuous
         (fun p : (Fin n → Metric.ball (0 : ℂ) 1) × UnitAddCircle ↦
           blaschkeFactorDisk (p.1 i : ℂ) (toC p.2)) := by
@@ -818,7 +827,7 @@ theorem continuous_takenakaMalmquist (n : ℕ) (k : Fin n) :
       exact (htoC.sub (hcoord i)).div
         (continuous_const.sub ((Complex.continuous_conj.comp (hcoord i)).mul htoC)) (hden i)
     have hprod : Continuous (fun p : (Fin n → Metric.ball (0 : ℂ) 1) × UnitAddCircle ↦
-        finiteBlaschkeDisk (fun j : Fin k.1 ↦ p.1 (Fin.castLE k.isLt.le j)) (toC p.2)) := by
+        finiteBlaschkeDisk (fun j : Fin k.val ↦ p.1 (Fin.castLE k.isLt.le j)) (toC p.2)) := by
       simp_rw [finiteBlaschkeDisk_def]
       exact continuous_finsetProd Finset.univ fun j _ ↦ hfac (Fin.castLE k.isLt.le j)
     have hsqrt : Continuous (fun p : (Fin n → Metric.ball (0 : ℂ) 1) × UnitAddCircle ↦
@@ -829,7 +838,7 @@ theorem continuous_takenakaMalmquist (n : ℕ) (k : Fin n) :
         (1 - starRingEnd ℂ (p.1 k : ℂ) * toC p.2)⁻¹) :=
       (continuous_const.sub ((Complex.continuous_conj.comp (hcoord k)).mul htoC)).inv₀ (hden k)
     have hmul : Continuous (fun p : (Fin n → Metric.ball (0 : ℂ) 1) × UnitAddCircle ↦
-        finiteBlaschkeDisk (fun j : Fin k.1 ↦ p.1 (Fin.castLE k.isLt.le j)) (toC p.2) *
+        finiteBlaschkeDisk (fun j : Fin k.val ↦ p.1 (Fin.castLE k.isLt.le j)) (toC p.2) *
           ((√(1 - ‖(p.1 k : ℂ)‖ ^ 2) : ℂ) *
             (1 - starRingEnd ℂ (p.1 k : ℂ) * toC p.2)⁻¹)) :=
       hprod.mul (hsqrt.mul hinv)
@@ -863,7 +872,7 @@ theorem orthonormal_takenakaMalmquist {n : ℕ} (a : Fin n → Metric.ball (0 : 
             takenakaMalmquist (Fin.cons b a') j.succ⟫_ℂ = 0 := by
       rw [takenakaMalmquist_cons_zero, takenakaMalmquist_cons_succ,
         HardySpace.inner_normalize_reproducingKernel,
-        diskFunction_toeplitz_blaschkeFactorLp b _ (mem_ball_zero_iff.mp b.2),
+        diskFunction_toeplitz_blaschkeFactorLp b _ (mem_ball_zero_iff.mp b.property),
         blaschkeFactorDisk_self, zero_mul, mul_zero]
     refine Fin.cases ?_ (fun i ↦ Fin.cases ?_ fun j ↦ ?_)
     · refine Fin.cases ?_ (fun j ↦ ?_)
@@ -931,7 +940,7 @@ theorem orthogonal_takenakaMalmquistSpan_eq_range {n : ℕ} (a : Fin n → Metri
       rw [HardySpace.inner_normalize_reproducingKernel, mul_eq_zero] at hf0
       have hsq : (√(1 - ‖(b : ℂ)‖ ^ 2) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr
         (Real.sqrt_pos.mpr (one_sub_sq_norm_pos_of_norm_lt_one
-          (mem_ball_zero_iff.mp b.2))).ne'
+          (mem_ball_zero_iff.mp b.property))).ne'
       obtain ⟨h, hh⟩ := (mem_range_toeplitz_blaschkeFactorLp_iff b f).mpr (hf0.resolve_left hsq)
       have hh' : toeplitz (blaschkeFactorLp b) h = f := hh
       have hh_orth : h ∈ (takenakaMalmquistSpan a')ᗮ := by
@@ -971,7 +980,7 @@ theorem orthogonal_takenakaMalmquistSpan_eq_range {n : ℕ} (a : Fin n → Metri
         rcases hy with ⟨k, rfl⟩
         refine Fin.cases ?_ (fun j ↦ ?_) k
         · rw [takenakaMalmquist_cons_zero, HardySpace.inner_normalize_reproducingKernel,
-            diskFunction_toeplitz_blaschkeFactorLp b _ (mem_ball_zero_iff.mp b.2),
+            diskFunction_toeplitz_blaschkeFactorLp b _ (mem_ball_zero_iff.mp b.property),
             blaschkeFactorDisk_self, zero_mul, mul_zero]
         · rw [takenakaMalmquist_cons_succ,
             inner_toeplitz_eq_of_isInnerMultiplier (isInnerMultiplier_blaschkeFactorLp b)]
@@ -1063,7 +1072,7 @@ theorem diskFunction_starProjection_orthogonal_eq_zero {n : ℕ}
     (a : Fin n → Metric.ball (0 : ℂ) 1) (f : HardySpace) (k : Fin n) :
     ((takenakaMalmquistSpan a)ᗮ.starProjection f).diskFunction (a k : ℂ) = 0 := by
   obtain ⟨g, hg, -⟩ := existsUnique_toeplitz_finiteBlaschkeLp_eq_starProjection_orthogonal a f
-  rw [← hg, diskFunction_toeplitz_finiteBlaschkeLp a g (mem_ball_zero_iff.mp (a k).2),
+  rw [← hg, diskFunction_toeplitz_finiteBlaschkeLp a g (mem_ball_zero_iff.mp (a k).property),
     finiteBlaschkeDisk_def,
     Finset.prod_eq_zero (Finset.mem_univ k) (blaschkeFactorDisk_self (a k : ℂ)), zero_mul]
 
@@ -1106,7 +1115,7 @@ theorem starProjection_orthogonal_normalize_reproducingKernel_eq {n : ℕ}
     have hQval : ⟪toeplitz (finiteBlaschkeLp a) h, Q⟫_ℂ =
         starRingEnd ℂ (finiteBlaschkeDisk a b) * ⟪h, eb⟫_ℂ := by
       rw [hQeq, ← inner_conj_symm _ eb, HardySpace.inner_normalize_reproducingKernel,
-        diskFunction_toeplitz_finiteBlaschkeLp a h (mem_ball_zero_iff.mp b.2),
+        diskFunction_toeplitz_finiteBlaschkeLp a h (mem_ball_zero_iff.mp b.property),
         map_mul, map_mul, Complex.conj_ofReal, mul_left_comm,
         ← Complex.conj_ofReal √(1 - ‖(b : ℂ)‖ ^ 2), ← map_mul,
         ← HardySpace.inner_normalize_reproducingKernel, inner_conj_symm]
@@ -1143,7 +1152,7 @@ private lemma mem_range_toeplitz_finiteBlaschkeLp_iff_of_injective {n : ℕ}
       have hg' : toeplitz (finiteBlaschkeLp (Fin.cons b a')) g = f := hg
       have hk : ‖(((Fin.cons b a' : Fin (n + 1) → Metric.ball (0 : ℂ) 1) k :
           Metric.ball (0 : ℂ) 1) : ℂ)‖ < 1 :=
-        mem_ball_zero_iff.mp ((Fin.cons b a' : Fin (n + 1) → Metric.ball (0 : ℂ) 1) k).2
+        mem_ball_zero_iff.mp ((Fin.cons b a' : Fin (n + 1) → Metric.ball (0 : ℂ) 1) k).property
       rw [← hg', diskFunction_toeplitz_finiteBlaschkeLp (Fin.cons b a') g hk,
         finiteBlaschkeDisk_def,
         Finset.prod_eq_zero (Finset.mem_univ k) (blaschkeFactorDisk_self _), zero_mul]
@@ -1154,13 +1163,13 @@ private lemma mem_range_toeplitz_finiteBlaschkeLp_iff_of_injective {n : ℕ}
       have hh_zeros : ∀ k : Fin n, h.diskFunction (a' k : ℂ) = 0 := fun k ↦ by
         have hfk := hf k.succ
         rw [Fin.cons_succ, ← hh', diskFunction_toeplitz_blaschkeFactorLp b h
-          (mem_ball_zero_iff.mp (a' k).2), mul_eq_zero] at hfk
+          (mem_ball_zero_iff.mp (a' k).property), mul_eq_zero] at hfk
         refine hfk.resolve_left ?_
         change blaschkeFactorDisk (b : ℂ) (a' k : ℂ) ≠ 0
         rw [blaschkeFactorDisk_def, div_ne_zero_iff]
         exact ⟨sub_ne_zero.mpr (hne k),
           one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
-            (mem_ball_zero_iff.mp (a' k).2).le (mem_ball_zero_iff.mp b.2)⟩
+            (mem_ball_zero_iff.mp (a' k).property).le (mem_ball_zero_iff.mp b.property)⟩
       obtain ⟨g, hg⟩ := (ih ha' h).mpr hh_zeros
       have hg' : toeplitz (finiteBlaschkeLp a') g = h := hg
       refine ⟨g, ?_⟩

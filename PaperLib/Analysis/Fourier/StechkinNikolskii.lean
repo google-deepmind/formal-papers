@@ -39,6 +39,11 @@ additive circle `AddCircle T` (`[Fact (0 < T)]`, Haar measure `haarAddCircle`):
   `AddCircle.eLpNorm_le_of_fourierCoeff_eq_zero_Icc`,
   `AddCircle.eLpNorm_lp_le_of_fourierCoeff_eq_zero_Icc`,
   `AddCircle.eLpNorm_ofReal_band_le`, `AddCircle.eLpNorm_lp_real_band_le`
+
+## References
+
+* Alexander Kushpel, *Optimal linear approximation and isometric extensions*, arXiv:2402.05475
+  (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -81,8 +86,8 @@ private lemma ae_eq_of_forall_fourierCoeff_eq {f g : AddCircle T → ℂ}
     (h : ∀ k : ℤ, fourierCoeff f k = fourierCoeff g k) : f =ᵐ[haarAddCircle] g := by
   have hfc (k : ℤ) : fourierCoeff (f - g) k = 0 := by
     rw [show f - g = f + (-1 : ℂ) • g by ext; simp [sub_eq_add_neg],
-      congr_fun (fourierCoeff.add hf (hg.smul (-1))) k, Pi.add_apply,
-      fourierCoeff.const_smul, smul_eq_mul, h k]; ring
+      congr_fun (fourierCoeff_add hf (hg.smul (-1))) k, Pi.add_apply,
+      fourierCoeff_const_smul, smul_eq_mul, h k]; ring
   have htend := tendsto_eLpNorm_circleCesaroMean_sub (T := T) le_rfl ENNReal.one_ne_top
     (memLp_one_iff_integrable.mpr (hf.sub hg))
   have hsimp (N : ℕ) : eLpNorm (circleCesaroMean N (f - g) - (f - g)) 1 haarAddCircle =
@@ -552,7 +557,7 @@ theorem eLpNorm_ofReal_band_le {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p ≤ q)
       rw [show W = (fun x ↦ fourier (A : ℤ) x * valleePoussinKernel (T := T) M x) +
             (fun x ↦ fourier (-(A : ℤ)) x * valleePoussinKernel (T := T) M x) by
               ext x; simp [W, add_mul],
-        congr_fun (fourierCoeff.add (integrable_of_continuous (by fun_prop))
+        congr_fun (fourierCoeff_add (integrable_of_continuous (by fun_prop))
           (integrable_of_continuous (by fun_prop))) k, Pi.add_apply,
         fourierCoeff_fourier_mul_valleePoussin, fourierCoeff_fourier_mul_valleePoussin,
         sub_neg_eq_add, Complex.ofReal_add]

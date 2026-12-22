@@ -53,6 +53,11 @@ $\mathbb{R}$ witnesses.
   `PaperLib.Dynamics.not_subsingleton_pullbackImageInter_id_Icc`,
   `PaperLib.Dynamics.isEntireSolutionOn_id_Icc_zero`,
   `PaperLib.Dynamics.isEntireSolutionOn_id_Icc_one`.
+
+## References
+
+* Abdallah Alsammani, *Mathematical Analysis of Autonomous and Nonautonomous Hepatitis B Virus
+  Transmission Models*, arXiv:2305.08210 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -721,7 +726,8 @@ theorem isUniformlyStrictlyContractingOn_nonautonomousSineProcess :
   have hdiff : nonautonomousSineProcess t t₀ x - nonautonomousSineProcess t t₀ y =
       Real.exp (-(t - t₀)) * (x - y) := by simp only [nonautonomousSineProcess]; ring
   rw [Real.dist_eq, Real.dist_eq, hdiff, abs_mul, abs_of_nonneg (Real.exp_pos _).le, mul_pow,
-    ← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * -(t - t₀) = -2 * (t - t₀) by norm_num; ring, one_mul]
+    ← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * -(t - t₀) =
+      -2 * (t - t₀) by norm_num; ring, one_mul]
 
 /-- The pullback image intersection of $[0, 4]$ under
 `PaperLib.Dynamics.nonautonomousSineProcess` equals $\{2 + \sin t\}$ at every time

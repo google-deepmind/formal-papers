@@ -34,6 +34,12 @@ polynomial dominance corollaries.
   `Asymptotics.IsSlowlyVarying.tendsto_rpow_mul_atTop`,
   `Asymptotics.IsSlowlyVarying.tendsto_rpow_neg_mul_nhds_zero`: Potter bounds and polynomial
   dominance.
+
+## References
+
+* M. R. Formica, E. Ostrovsky, L. Sirota, *Exponential confidence region based on the projection
+  density estimate. Recursivity of these estimations*, arXiv:2110.01983 (2021) (source licensed
+  under CC0 1.0).
 -/
 
 @[expose] public section

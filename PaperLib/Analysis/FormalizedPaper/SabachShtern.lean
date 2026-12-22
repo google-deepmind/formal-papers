@@ -39,6 +39,11 @@ demonstrating that both `2 ≤ N` and `N ≤ J` are essential.
   at `n = 1` showing that neither `2 ≤ N` nor `N ≤ J` can be omitted.
 - `not_isConvergenceRate_const_one`: negative witness showing the constant sequence `1` admits no
   convergence rate towards `0`.
+
+## References
+
+* Horaţiu Cheval, Laurenţiu Leuştean, *Linear rates of asymptotic regularity for Halpern-type
+  iterations*, arXiv:2303.05406 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -6,8 +6,7 @@ public import Mathlib.Algebra.MvPolynomial.Variables
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 
-import Mathlib.Algebra.MvPolynomial.Monad
-import TauCeti.Algebra.MvPolynomial.Monad
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Algebraic Formulas, Horner and Sparse Synthesis, and Complexity Classes
@@ -53,6 +52,9 @@ bounded-size complexity class `PaperLib.InFormulaClass` under standard Lean axio
   `doi:10.1007/978-3-662-03338-8`.
 * A. Shpilka, A. Yehudayoff, *Arithmetic circuits: A survey of recent results and open questions*,
   Found. Trends Theor. Comput. Sci. 5(3–4):207–388, 2010, `doi:10.1561/0400000039`.
+* Hervé Fournier, Nutan Limaye, Guillaume Malod, Srikanth Srinivasan, Sébastien Tavenas,
+  *Towards Optimal Depth-Reductions for Algebraic Formulas*, arXiv:2302.06984 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -447,11 +449,11 @@ noncomputable def varSet : AlgebraicFormula F σ → Finset σ
 @[simp, grind =] theorem varSet_var (x : σ) :
     (var x : AlgebraicFormula F σ).varSet = {x} := by rfl
 
-private lemma varSet_add_eq [DecidableEq σ] (φ₁ φ₂ : AlgebraicFormula F σ) :
+@[simp, grind =] theorem varSet_add [DecidableEq σ] (φ₁ φ₂ : AlgebraicFormula F σ) :
     (φ₁.add φ₂).varSet = φ₁.varSet ∪ φ₂.varSet := by
   ext x; simp [varSet]
 
-private lemma varSet_mul_eq [DecidableEq σ] (φ₁ φ₂ : AlgebraicFormula F σ) :
+@[simp, grind =] theorem varSet_mul [DecidableEq σ] (φ₁ φ₂ : AlgebraicFormula F σ) :
     (φ₁.mul φ₂).varSet = φ₁.varSet ∪ φ₂.varSet := by
   ext x; simp [varSet]
 
@@ -461,10 +463,10 @@ theorem card_varSet_le_leafSize (φ : AlgebraicFormula F σ) : φ.varSet.card �
   induction φ with
   | const _ | var _ => simp
   | add _ _ ih₁ ih₂ =>
-    rw [varSet_add_eq, leafSize_add]
+    rw [varSet_add, leafSize_add]
     exact (Finset.card_union_le _ _).trans (Nat.add_le_add ih₁ ih₂)
   | mul _ _ ih₁ ih₂ =>
-    rw [varSet_mul_eq, leafSize_mul]
+    rw [varSet_mul, leafSize_mul]
     exact (Finset.card_union_le _ _).trans (Nat.add_le_add ih₁ ih₂)
 
 /-- Every active variable of `φ.toMvPolynomial` syntactically appears in `φ.varSet`. -/
@@ -480,10 +482,10 @@ theorem vars_toMvPolynomial_subset_varSet [CommSemiring F] (φ : AlgebraicFormul
       simp [hx0, MvPolynomial.vars_0] at hy
     · simpa [MvPolynomial.vars_X] using hy
   | add _ _ ih₁ ih₂ =>
-    rw [toMvPolynomial_add, varSet_add_eq]
+    rw [toMvPolynomial_add, varSet_add]
     exact (MvPolynomial.vars_add_subset _ _).trans (Finset.union_subset_union ih₁ ih₂)
   | mul _ _ ih₁ ih₂ =>
-    rw [toMvPolynomial_mul, varSet_mul_eq]
+    rw [toMvPolynomial_mul, varSet_mul]
     exact (MvPolynomial.vars_mul _ _).trans (Finset.union_subset_union ih₁ ih₂)
 
 /-- Essential-variable lower bound: `φ.toMvPolynomial.vars.card ≤ φ.leafSize`. -/
@@ -586,12 +588,12 @@ def monomial {F : Type*} [CommSemiring F] {k : ℕ} (c : F) (e : Fin k → ℕ) 
       MvPolynomial.monomial_mul_monomial, mul_one]
     refine congrArg (fun d ↦ MvPolynomial.monomial d c) (Finsupp.ext fun j ↦ ?_)
     refine Fin.lastCases ?_ (fun i ↦ ?_) j
-    · simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.coe_equivFunOnFinite_symm]
+    · simp only [add_apply, Finsupp.single_eq_same, Finsupp.coe_equivFunOnFinite_symm]
       have hnot : Fin.last m ∉ Set.range (Fin.castSucc : Fin m → Fin (m + 1)) := by
         rintro ⟨i, hi⟩; have hlt : i.val < m := i.isLt; have heq : i.val = m := congrArg Fin.val hi
         omega
       rw [Finsupp.mapDomain_of_notMem_range _ _ hnot, zero_add]
-    · simp only [Finsupp.add_apply, Finsupp.coe_equivFunOnFinite_symm]
+    · simp only [add_apply, Finsupp.coe_equivFunOnFinite_symm]
       rw [Finsupp.mapDomain_apply_of_injective (Fin.castSucc_injective m),
         Finsupp.single_eq_of_ne (Fin.castSucc_ne_last i), add_zero]; rfl
 
@@ -608,8 +610,8 @@ a finite exponent set `S : Finset (Fin k → ℕ)`. -/
 noncomputable def sparse {F : Type*} [CommSemiring F] {k : ℕ}
     (S : Finset (Fin k → ℕ)) (P : MvPolynomial (Fin k) F) : AlgebraicFormula F (Fin k) :=
   sumFin fun i : Fin S.card ↦
-    monomial (P.coeff (Finsupp.equivFunOnFinite.symm (S.equivFin.symm i).1))
-      (S.equivFin.symm i).1
+    monomial (P.coeff (Finsupp.equivFunOnFinite.symm (S.equivFin.symm i).val))
+      (S.equivFin.symm i).val
 
 /-- Whenever `S` contains every exponent tuple in `P.support`, `sparse S P` represents `P`. -/
 theorem toMvPolynomial_sparse {F : Type*} [CommSemiring F] {k : ℕ}
@@ -618,14 +620,14 @@ theorem toMvPolynomial_sparse {F : Type*} [CommSemiring F] {k : ℕ}
   classical
   rw [sparse, toMvPolynomial_sumFin]
   have hterm : (∑ i : Fin S.card, (monomial
-        (P.coeff (Finsupp.equivFunOnFinite.symm (S.equivFin.symm i).1))
-        (S.equivFin.symm i).1).toMvPolynomial) =
+        (P.coeff (Finsupp.equivFunOnFinite.symm (S.equivFin.symm i).val))
+        (S.equivFin.symm i).val).toMvPolynomial) =
       ∑ e ∈ S, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm e)
         (P.coeff (Finsupp.equivFunOnFinite.symm e)) := by
     simp_rw [toMvPolynomial_monomial]; rw [← Finset.sum_coe_sort S]
     exact Fintype.sum_equiv S.equivFin.symm _
-      (fun e : S ↦ MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm e.1)
-        (P.coeff (Finsupp.equivFunOnFinite.symm e.1))) (fun _ ↦ rfl)
+      (fun e : S ↦ MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm e.val)
+        (P.coeff (Finsupp.equivFunOnFinite.symm e.val))) (fun _ ↦ rfl)
   have himg : (∑ e ∈ S, MvPolynomial.monomial (Finsupp.equivFunOnFinite.symm e)
         (P.coeff (Finsupp.equivFunOnFinite.symm e))) =
       ∑ m ∈ S.image Finsupp.equivFunOnFinite.symm, MvPolynomial.monomial m (P.coeff m) := by
@@ -642,9 +644,9 @@ theorem leafSize_sparse_le {F : Type*} [CommSemiring F] {k d : ℕ}
     (S : Finset (Fin k → ℕ)) (P : MvPolynomial (Fin k) F) (hd : ∀ e ∈ S, (∑ j, e j) ≤ d) :
     (sparse S P).leafSize ≤ max 1 S.card * (d + 1) := by
   have hbound : ∀ i : Fin S.card,
-      (monomial (P.coeff (Finsupp.equivFunOnFinite.symm (S.equivFin.symm i).1))
-        (S.equivFin.symm i).1).leafSize ≤ d + 1 := fun i ↦
-    (leafSize_monomial_le _ _).trans (Nat.add_le_add_right (hd _ (S.equivFin.symm i).2) 1)
+      (monomial (P.coeff (Finsupp.equivFunOnFinite.symm (S.equivFin.symm i).val))
+        (S.equivFin.symm i).val).leafSize ≤ d + 1 := fun i ↦
+    (leafSize_monomial_le _ _).trans (Nat.add_le_add_right (hd _ (S.equivFin.symm i).property) 1)
   refine (leafSize_sumFin_le _ hbound).trans (max_le ?_ ?_)
   · exact Nat.mul_pos (lt_of_lt_of_le Nat.zero_lt_one (le_max_left 1 S.card)) (Nat.succ_pos d)
   · exact Nat.mul_le_mul_right (d + 1) (le_max_right 1 S.card)
@@ -807,15 +809,13 @@ theorem partialEval {n d s : ℕ} {P : MvPolynomial (Fin n) F}
   have hbind : (MvPolynomial.aeval
         (fun x ↦ match a x with | none => MvPolynomial.X x | some c => MvPolynomial.C c)
         φ.toMvPolynomial).totalDegree ≤ d := by
-    rw [MvPolynomial.aeval_eq_bind₁]
-    have hvars : ∀ x : Fin n,
-        (match a x with | none => MvPolynomial.X x | some c => MvPolynomial.C c).totalDegree ≤
-          1 := fun x ↦ by
+    have hvars : ∀ x ∈ φ.toMvPolynomial.vars,
+        (match a x with | none => MvPolynomial.X x | some c => MvPolynomial.C c :
+          MvPolynomial (Fin n) F).totalDegree ≤ 1 := fun x _ ↦ by
       cases a x with
-      | none =>
-        rw [MvPolynomial.X]; exact (MvPolynomial.totalDegree_monomial_le _ _).trans (by simp)
+      | none => exact TauCeti.totalDegree_X_le x
       | some _ => simp [MvPolynomial.totalDegree_C]
-    exact (MvPolynomial.totalDegree_bind₁_le hvars _).trans (by simpa using hdeg)
+    exact (MvPolynomial.totalDegree_aeval_le _ hvars).trans (by simpa using hdeg)
   refine ⟨hbind, φ.partialEval a, ?_, ?_⟩ <;> simp [hs]
 
 /-- Closure of `InFormulaClass` under polynomial substitution `MvPolynomial.aeval g P` when
@@ -827,9 +827,8 @@ theorem subst {n m d s d' s' : ℕ} {P : MvPolynomial (Fin n) F}
   classical
   rcases hP with ⟨hdeg, φ, hs, rfl⟩
   choose ψ hψ using fun i ↦ (hg i).2
-  have hbind : (MvPolynomial.aeval g φ.toMvPolynomial).totalDegree ≤ d * d' := by
-    rw [MvPolynomial.aeval_eq_bind₁]
-    exact (MvPolynomial.totalDegree_bind₁_le (fun i ↦ (hg i).1) _).trans
+  have hbind : (MvPolynomial.aeval g φ.toMvPolynomial).totalDegree ≤ d * d' :=
+    (MvPolynomial.totalDegree_aeval_le _ fun i _ ↦ (hg i).1).trans
       (Nat.mul_le_mul_right _ hdeg)
   refine ⟨hbind, φ.subst ψ, ?_, ?_⟩
   · exact (AlgebraicFormula.leafSize_subst_le hs' (fun i ↦ (hψ i).1) φ).trans

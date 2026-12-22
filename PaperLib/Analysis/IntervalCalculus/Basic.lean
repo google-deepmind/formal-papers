@@ -55,6 +55,11 @@ componentwise-order infrastructure on Mathlib's canonical compact interval type
 * `NonemptyInterval.compLe`, `NonemptyInterval.compStrictLe`, `NonemptyInterval.compLt`,
   `NonemptyInterval.compLt_iff_markovSub_compLt_zero`, `NonemptyInterval.isOpen_compLt_left`,
   `NonemptyInterval.not_compLe_total`, `NonemptyInterval.exists_add_neg_ne_zero`.
+
+## References
+
+* Priyanka Roy, Geetanjali Panda, *On Critical Point for Functions with Bounded Parameters*,
+  arXiv:1907.09940 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

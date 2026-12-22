@@ -48,11 +48,11 @@ theorem IsZFModel.finSubsetsLe_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
   let htr := hM.isTransitiveClass
   have hnM : (n : Ordinal.{u}).toZFSet ∈ M := hM.isRudimentaryClosed.natCast_toZFSet_mem n
   have hdef : ModelDef M 1 (fun xs ↦
-      ∃ f ∈ M, ZFSet.IsZFInjection (xs 0).1 (n : Ordinal.{u}).toZFSet f) :=
+      ∃ f ∈ M, ZFSet.IsZFInjection (xs 0).val (n : Ordinal.{u}).toZFSet f) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       exact ⟨fun ⟨f, hf, h⟩ ↦ ⟨⟨f, hf⟩, h⟩,
-        fun ⟨f, h⟩ ↦ ⟨f.1, f.2, h⟩⟩) <|
+        fun ⟨f, h⟩ ↦ ⟨f.val, f.property, h⟩⟩) <|
       ModelDef.ex (((uDef_isInj.toModelDef htr).relabel ![1, 0, 2]).fix
         ⟨(n : Ordinal.{u}).toZFSet, hnM⟩ |>.relabel ![1, 0])
   exact hdef.sep_mem htr hM.satisfiesComprehension (hM.powersetM_mem hHM)
@@ -61,7 +61,7 @@ theorem IsZFModel.finSubsetsM_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
     {H : ZFSet.{u}} (hHM : H ∈ M) : finSubsetsM M H ∈ M := by
   have hωM : Ordinal.omega0.toZFSet ∈ M := hM.pfa_omega0_mem
   have hdef : ModelDef M 1 (fun xs ↦
-      ∃ n : ℕ, ∃ f ∈ M, ZFSet.IsZFInjection (xs 0).1 (n : Ordinal.{u}).toZFSet f) :=
+      ∃ n : ℕ, ∃ f ∈ M, ZFSet.IsZFInjection (xs 0).val (n : Ordinal.{u}).toZFSet f) :=
     ModelDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       constructor
@@ -71,7 +71,7 @@ theorem IsZFModel.finSubsetsM_mem {M : ZFClass.{u}} (hM : M.IsZFModel)
       · rintro ⟨m, hmω, f, hf⟩
         obtain ⟨α, hα, hEq⟩ := Ordinal.mem_toZFSet_iff.mp hmω
         obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.mp hα
-        exact ⟨n, f.1, f.2, hEq.symm ▸ hf⟩) <|
+        exact ⟨n, f.val, f.property, hEq.symm ▸ hf⟩) <|
       ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨Ordinal.omega0.toZFSet, hωM⟩).and <|
         ModelDef.ex ((uDef_isInj.toModelDef hM.isTransitiveClass).relabel ![2, 1, 0])
   exact hdef.sep_mem hM.isTransitiveClass hM.satisfiesComprehension (hM.powersetM_mem hHM)
@@ -111,21 +111,21 @@ theorem IsZFModel.isZFInjection_sdiff_singleton {M : ZFClass.{u}} (hM : M.IsZFMo
     ∃ a b, p = ZFSet.pair a b ∧
       ((ZFSet.pair a b ∈ f ∧ b ≠ nSet) ∨ (ZFSet.pair a nSet ∈ f ∧ b = y₀))
   have hgM : g ∈ M := by
-    have hpmf : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ f) :=
+    have hpmf : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ f) :=
       ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨f, hfM⟩
-    have hpmfn : ModelDef M 1 (fun xs ↦ ZFSet.pair (xs 0).1 nSet ∈ f) :=
+    have hpmfn : ModelDef M 1 (fun xs ↦ ZFSet.pair (xs 0).val nSet ∈ f) :=
       (hpmf.relabel ![1, 0]).fix ⟨nSet, hnM⟩
     have hdef : ModelDef M 1 (fun xs ↦
-        ∃ a b, (xs 0).1 = ZFSet.pair a b ∧
+        ∃ a b, (xs 0).val = ZFSet.pair a b ∧
           ((ZFSet.pair a b ∈ f ∧ b ≠ nSet) ∨ (ZFSet.pair a nSet ∈ f ∧ b = y₀))) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
           Subtype.ext_iff]
         constructor
         · rintro ⟨a, b, hp, h⟩
-          exact ⟨⟨a, pfa_pairL_mem htr (hp ▸ (xs 0).2)⟩,
-            ⟨b, pfa_pairR_mem htr (hp ▸ (xs 0).2)⟩, hp, h⟩
-        · rintro ⟨a, b, hp, h⟩; exact ⟨a.1, b.1, hp, h⟩) <|
+          exact ⟨⟨a, pfa_pairL_mem htr (hp ▸ (xs 0).property)⟩,
+            ⟨b, pfa_pairR_mem htr (hp ▸ (xs 0).property)⟩, hp, h⟩
+        · rintro ⟨a, b, hp, h⟩; exact ⟨a.val, b.val, hp, h⟩) <|
         ModelDef.ex <| ModelDef.ex <|
           ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
           ((hpmf.relabel ![1, 0]).and (ModelDef.of_const_eq 0 ⟨nSet, hnM⟩).not).or
@@ -222,19 +222,19 @@ private theorem IsZFCModel.isModelCountable_powersetM_nat {M : ZFClass.{u}} (hM 
         · exact ⟨hsub, hsM⟩
     let strip := (Q.prod P_n).sep fun p ↦ ∃ s, p = ZFSet.pair s (s \ {nSet})
     have hstripM : strip ∈ M := by
-      have hsing : ModelDef M 1 (fun xs ↦ (xs 0).1 = {nSet}) :=
+      have hsing : ModelDef M 1 (fun xs ↦ (xs 0).val = {nSet}) :=
         ModelDef.congr (fun xs ↦ by simp [Subtype.ext_iff])
           (ModelDef.of_const_eq 0 ⟨{nSet}, hrud.singleton_mem hnM⟩)
-      have hdef : ModelDef M 1 (fun xs ↦ ∃ s, (xs 0).1 = ZFSet.pair s (s \ {nSet})) :=
+      have hdef : ModelDef M 1 (fun xs ↦ ∃ s, (xs 0).val = ZFSet.pair s (s \ {nSet})) :=
         ModelDef.congr (fun xs ↦ by
           simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val]
           constructor
           · rintro ⟨s, hp⟩
-            have hsM : s ∈ M := pfa_pairL_mem hzf.isTransitiveClass (hp ▸ (xs 0).2)
+            have hsM : s ∈ M := pfa_pairL_mem hzf.isTransitiveClass (hp ▸ (xs 0).property)
             exact ⟨⟨s, hsM⟩, ⟨{nSet}, hrud.singleton_mem hnM⟩, rfl,
               ⟨s \ {nSet}, hrud.sdiff_mem hsM (hrud.singleton_mem hnM)⟩, rfl, hp⟩
-          · rintro ⟨s, _, hw, _, hd, hp⟩; exact ⟨s.1, by rw [hp, hd, hw]⟩) <|
+          · rintro ⟨s, _, hw, _, hd, hp⟩; exact ⟨s.val, by rw [hp, hd, hw]⟩) <|
           ModelDef.ex <| ModelDef.ex <| (hsing.relabel ![0]).and <| ModelDef.ex <|
             ((uDef_isSdiff.toModelDef hzf.isTransitiveClass).relabel ![2, 1, 0]).and
             ((uDef_isPair.toModelDef hzf.isTransitiveClass).relabel ![2, 0, 3])
@@ -325,11 +325,11 @@ theorem IsZFCModel.isModelCountable_finSubsetsM {M : ZFClass.{u}} (hM : M.IsZFCM
       ∃ m ∈ Ordinal.omega0.toZFSet, p = powersetM M m
     have hFM : F ∈ M := by
       have hdef : ModelDef M 1 (fun xs ↦
-          ∃ m ∈ Ordinal.omega0.toZFSet, (xs 0).1 = powersetM M m) :=
+          ∃ m ∈ Ordinal.omega0.toZFSet, (xs 0).val = powersetM M m) :=
         ModelDef.congr (fun xs ↦ by
           simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
           exact ⟨fun ⟨m, hm, hEq⟩ ↦ ⟨⟨m, htr.mem_of_mem hωM hm⟩, hm, hEq⟩,
-                 fun ⟨m, hm, hEq⟩ ↦ ⟨m.1, hm, hEq⟩⟩) <|
+                 fun ⟨m, hm, hEq⟩ ↦ ⟨m.val, hm, hEq⟩⟩) <|
           ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨Ordinal.omega0.toZFSet, hωM⟩).and <|
             ((uDef_isPowersetM.toModelDef htr).relabel ![0, 1])
       exact hdef.sep_mem htr hzf.satisfiesComprehension
@@ -338,15 +338,15 @@ theorem IsZFCModel.isModelCountable_finSubsetsM {M : ZFClass.{u}} (hM : M.IsZFCM
       let map := (Ordinal.omega0.toZFSet.prod F).sep fun p ↦
         ∃ m, p = ZFSet.pair m (powersetM M m)
       have hmapM : map ∈ M := by
-        have hdef : ModelDef M 1 (fun xs ↦ ∃ m, (xs 0).1 = ZFSet.pair m (powersetM M m)) :=
+        have hdef : ModelDef M 1 (fun xs ↦ ∃ m, (xs 0).val = ZFSet.pair m (powersetM M m)) :=
           ModelDef.congr (fun xs ↦ by
             simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
               Matrix.cons_val]
             constructor
             · rintro ⟨m, hp⟩
-              have hmM : m ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).2)
+              have hmM : m ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).property)
               exact ⟨⟨m, hmM⟩, ⟨powersetM M m, hzf.powersetM_mem hmM⟩, rfl, hp⟩
-            · rintro ⟨m, w, hw, hp⟩; exact ⟨m.1, hw ▸ hp⟩) <|
+            · rintro ⟨m, w, hw, hp⟩; exact ⟨m.val, hw ▸ hp⟩) <|
             ModelDef.ex <| ModelDef.ex <|
               ((uDef_isPowersetM.toModelDef htr).relabel ![1, 0]).and
               ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2])
@@ -401,24 +401,24 @@ theorem IsZFCModel.isModelCountable_finSubsetsM {M : ZFClass.{u}} (hM : M.IsZFCM
     ∃ s t, p = ZFSet.pair s t ∧
       ∀ y ∈ Ordinal.omega0.toZFSet, y ∈ t ↔ ∃ x ∈ s, ZFSet.pair x y ∈ e
   have himgM : img ∈ M := by
-    have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ e) :=
+    have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ e) :=
       ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨e, heM⟩
     have hdef : ModelDef M 1 (fun xs ↦
-        ∃ s t, (xs 0).1 = ZFSet.pair s t ∧
+        ∃ s t, (xs 0).val = ZFSet.pair s t ∧
           ∀ y ∈ Ordinal.omega0.toZFSet, y ∈ t ↔ ∃ x ∈ s, ZFSet.pair x y ∈ e) :=
       ModelDef.congr (fun xs ↦ by
         simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         constructor
         · rintro ⟨s, t, hp, h⟩
-          have hsM : s ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).2)
-          have htM : t ∈ M := pfa_pairR_mem htr (hp ▸ (xs 0).2)
-          refine ⟨⟨s, hsM⟩, ⟨t, htM⟩, hp, fun y hy ↦ (h y.1 hy).trans ?_⟩
+          have hsM : s ∈ M := pfa_pairL_mem htr (hp ▸ (xs 0).property)
+          have htM : t ∈ M := pfa_pairR_mem htr (hp ▸ (xs 0).property)
+          refine ⟨⟨s, hsM⟩, ⟨t, htM⟩, hp, fun y hy ↦ (h y.val hy).trans ?_⟩
           exact ⟨fun ⟨x, hx, hxe⟩ ↦ ⟨⟨x, htr.mem_of_mem hsM hx⟩, hx, hxe⟩,
-                 fun ⟨x, hx, hxe⟩ ↦ ⟨x.1, hx, hxe⟩⟩
+                 fun ⟨x, hx, hxe⟩ ↦ ⟨x.val, hx, hxe⟩⟩
         · rintro ⟨s, t, hp, h⟩
-          refine ⟨s.1, t.1, hp, fun y hy ↦ (h ⟨y, htr.mem_of_mem hωM hy⟩ hy).trans ?_⟩
-          exact ⟨fun ⟨x, hx, hxe⟩ ↦ ⟨x.1, hx, hxe⟩,
-                 fun ⟨x, hx, hxe⟩ ↦ ⟨⟨x, htr.mem_of_mem s.2 hx⟩, hx, hxe⟩⟩) <|
+          refine ⟨s.val, t.val, hp, fun y hy ↦ (h ⟨y, htr.mem_of_mem hωM hy⟩ hy).trans ?_⟩
+          exact ⟨fun ⟨x, hx, hxe⟩ ↦ ⟨x.val, hx, hxe⟩,
+                 fun ⟨x, hx, hxe⟩ ↦ ⟨⟨x, htr.mem_of_mem s.property hx⟩, hx, hxe⟩⟩) <|
         ModelDef.ex <| ModelDef.ex <|
           ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
           ModelDef.all <| (ModelDef.of_mem_const 0 ⟨Ordinal.omega0.toZFSet, hωM⟩).imp <|
@@ -439,12 +439,12 @@ theorem IsZFCModel.isModelCountable_finSubsetsM {M : ZFClass.{u}} (hM : M.IsZFCM
     · obtain ⟨hsM, hsA, n, f, hfM, hf⟩ := mem_finSubsetsM_iff.mp hs
       let t := Ordinal.omega0.toZFSet.sep fun y ↦ ∃ x ∈ s, ZFSet.pair x y ∈ e
       have htM : t ∈ M := by
-        have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ e) :=
+        have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ e) :=
           ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨e, heM⟩
         exact (ModelDef.congr (fun xs ↦ by
           simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
           exact ⟨fun ⟨x, hx, hxe⟩ ↦ ⟨⟨x, htr.mem_of_mem hsM hx⟩, hx, hxe⟩,
-                 fun ⟨x, hx, hxe⟩ ↦ ⟨x.1, hx, hxe⟩⟩) <|
+                 fun ⟨x, hx, hxe⟩ ↦ ⟨x.val, hx, hxe⟩⟩) <|
           ModelDef.ex ((ModelDef.of_mem_const 0 ⟨s, hsM⟩).and (hpme.relabel ![0, 1]))).sep_mem
           htr hzf.satisfiesComprehension hωM
       have htf : t ∈ finSubsetsM M Ordinal.omega0.toZFSet := by
@@ -452,20 +452,20 @@ theorem IsZFCModel.isModelCountable_finSubsetsM {M : ZFClass.{u}} (hM : M.IsZFCM
           ∃ y k, p = ZFSet.pair y k ∧ ∃ x ∈ s, ZFSet.pair x y ∈ e ∧ ZFSet.pair x k ∈ f
         have hnM : (n : Ordinal.{u}).toZFSet ∈ M := hrud.natCast_toZFSet_mem n
         have hgM : g ∈ M := by
-          have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ e) :=
+          have hpme : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ e) :=
             ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨e, heM⟩
-          have hpmf : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ f) :=
+          have hpmf : ModelDef M 2 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ f) :=
             ((uDef_pairMem.toModelDef htr).relabel ![1, 2, 0]).fix ⟨f, hfM⟩
           exact (ModelDef.congr (fun xs ↦ by
             simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
               Matrix.cons_val]
             constructor
             · rintro ⟨y, k, hp, x, hxs, hxe, hxf⟩
-              exact ⟨⟨y, pfa_pairL_mem htr (hp ▸ (xs 0).2)⟩,
-                ⟨k, pfa_pairR_mem htr (hp ▸ (xs 0).2)⟩, hp,
+              exact ⟨⟨y, pfa_pairL_mem htr (hp ▸ (xs 0).property)⟩,
+                ⟨k, pfa_pairR_mem htr (hp ▸ (xs 0).property)⟩, hp,
                 ⟨x, htr.mem_of_mem hsM hxs⟩, hxs, hxe, hxf⟩
             · rintro ⟨y, k, hp, x, hxs, hxe, hxf⟩
-              exact ⟨y.1, k.1, hp, x.1, hxs, hxe, hxf⟩) <|
+              exact ⟨y.val, k.val, hp, x.val, hxs, hxe, hxf⟩) <|
             ModelDef.ex <| ModelDef.ex <|
               ((uDef_isPair.toModelDef htr).relabel ![1, 0, 2]).and <|
               ModelDef.ex <| (ModelDef.of_mem_const 0 ⟨s, hsM⟩).and <|
@@ -517,13 +517,13 @@ theorem IsZFCModel.isModelCountable_finSubsetsM {M : ZFClass.{u}} (hM : M.IsZFCM
     ((hM.isModelCountable_iff_modelCard_le_omega0 hfinωM).mp hfinωCnt)
 
 theorem IsZFModel.modelDef_sdiff_singleton {M : ZFClass.{u}} (hM : M.IsZFModel) :
-    ModelDef M 3 (fun xs ↦ (xs 2).1 = (xs 0).1 \ {(xs 1).1}) :=
+    ModelDef M 3 (fun xs ↦ (xs 2).val = (xs 0).val \ {(xs 1).val}) :=
   ModelDef.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    have hsing : ({(xs 1).1} : ZFSet.{u}) = {(xs 1).1, (xs 1).1} :=
+    have hsing : ({(xs 1).val} : ZFSet.{u}) = {(xs 1).val, (xs 1).val} :=
       ZFSet.ext fun z ↦ by simp
     refine ⟨fun h ↦
-      ⟨⟨{(xs 1).1}, hM.isRudimentaryClosed.singleton_mem (xs 1).2⟩, hsing, h⟩,
+      ⟨⟨{(xs 1).val}, hM.isRudimentaryClosed.singleton_mem (xs 1).property⟩, hsing, h⟩,
       fun ⟨_, hu, hEq⟩ ↦ hEq.trans (congrArg _ (hu.trans hsing.symm))⟩) <|
     ModelDef.ex <|
       ((uDef_isUpair.toModelDef hM.isTransitiveClass).relabel ![2, 2, 0]).and

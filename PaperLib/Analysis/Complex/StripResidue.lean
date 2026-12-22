@@ -10,8 +10,9 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Contour.Residue.Basic
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Residue.Cycle
-import TauCeti.Analysis.Contour.Residue.SimplePole
+import TauCeti.Analysis.Contour.Residue.Quotient
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
 
 /-!
@@ -29,6 +30,12 @@ rectangles `[-R, R] × [0, η]`, together with a simple-pole residue formula `g(
 * `Complex.strip_contour_shift_residue`: contour-shift formula
   `∫ x, f x - ∫ x, f (x + η * I) = 2πi * ∑ s ∈ S, residue f s`
   under vertical-edge decay as `R → ∞`.
+
+## References
+
+* Parameshwar R. Pasnoori, Patrick Azaria, *Interplay between Symmetry Breaking and Interactions
+  in a Symmetry Protected Topological Phase*, arXiv:2506.19771 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -51,25 +58,8 @@ residue of `g / h` equals `g z₀ / deriv h z₀`. -/
 theorem residue_div_simple_zero {g h : ℂ → ℂ} {z₀ : ℂ}
     (hg : AnalyticAt ℂ g z₀) (hh : AnalyticAt ℂ h z₀)
     (hh0 : h z₀ = 0) (hh' : deriv h z₀ ≠ 0) :
-    residue (fun z ↦ g z / h z) z₀ = g z₀ / deriv h z₀ := by
-  have hm : MeromorphicAt (fun z ↦ g z / h z) z₀ := meromorphicAt_div_of_analyticAt hg hh
-  have hslope : Tendsto (fun z ↦ (z - z₀)⁻¹ * h z) (𝓝[≠] z₀) (𝓝 (deriv h z₀)) := by
-    have hs := hasDerivAt_iff_tendsto_slope.mp hh.differentiableAt.hasDerivAt
-    refine hs.congr fun z ↦ ?_
-    simp only [slope_def_field, hh0, sub_zero]
-    ring
-  have hlim : Tendsto (fun z ↦ (z - z₀) * (g z / h z)) (𝓝[≠] z₀) (𝓝 (g z₀ / deriv h z₀)) := by
-    have hg_lim : Tendsto g (𝓝[≠] z₀) (𝓝 (g z₀)) :=
-      hg.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    have hdiv := hg_lim.div hslope hh'
-    refine hdiv.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with z hz
-    have hzne : z - z₀ ≠ 0 := sub_ne_zero.mpr hz
-    by_cases hhz : h z = 0
-    · simp [hhz]
-    · simp only [Pi.div_apply]
-      field_simp [hzne, hhz]
-  exact residue_eq_of_tendsto_sub_mul hm hlim
+    residue (fun z ↦ g z / h z) z₀ = g z₀ / deriv h z₀ :=
+  TauCeti.Contour.residue_div_of_zero_deriv_ne_zero hg hh hh0 hh'
 
 /-- Vertical-side integral decay from a uniform bound `∀ y ∈ Icc 0 η, ‖f (x + y * I)‖ ≤ M x`
 with `M x → 0`. -/
@@ -97,7 +87,7 @@ theorem strip_contour_shift_residue {f : ℂ → ℂ} {η : ℝ} (hη : 0 < η)
     {U : Set ℂ} (hU : IsOpen U) (hstrip : ∀ z : ℂ, 0 ≤ z.im → z.im ≤ η → z ∈ U)
     {S : Finset ℂ} (hS : ∀ s ∈ S, 0 < s.im ∧ s.im < η)
     (hf_diff : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
-    (hf_mero : ∀ s ∈ S, MeromorphicAt f s)
+    (_hf_mero : ∀ s ∈ S, MeromorphicAt f s)
     (hf_bot : Integrable (fun x : ℝ ↦ f x))
     (hf_top : Integrable (fun x : ℝ ↦ f (x + η * I)))
     (hf_right : Tendsto (fun R : ℝ ↦ ∫ y in (0 : ℝ)..η, f ((R : ℂ) + y * I)) atTop (𝓝 0))
@@ -145,14 +135,14 @@ theorem strip_contour_shift_residue {f : ℂ → ℂ} {η : ℝ} (hη : 0 < η)
       (hf_diff.continuousOn).mono fun p hp ↦
         ⟨hRect_sub ((isClosed_rectangle z w).frontier_subset hp), hFront_off p hp⟩
     have hres := classicalResidueTheorem_nullHomologous hU hf_diff
-      (fun s hs _ ↦ hf_mero s hs) (isPiecewiseC1On_rectBoundary z w)
+      (isPiecewiseC1On_rectBoundary z w).absolutelyContinuousOnInterval
       (fun t _ ↦ hRect_sub (rectBoundary_mem_rectangle t))
       ((rectBoundary_zero z w).trans (rectBoundary_four z w).symm)
       (fun t _ ↦ hFront_off _ (rectBoundary_mem_frontier t))
       (isNullHomologous_rectBoundary hRect_sub)
     have hint := integral_rectBoundary (z := z) (w := w) hCont_front
     rw [hz_re, hz_im, hw_re, hw_im] at hint
-    have hsum : (∑ s ∈ S, windingNumber (rectBoundary z w) 0 4 s * residue f s) =
+    have hsum : (∑ s ∈ S, windingNumber (rectBoundary z w) 0 4 s • residue f s) =
         ∑ s ∈ S, residue f s := by
       refine Finset.sum_congr rfl fun s hs ↦ ?_
       have hwin : windingNumber (rectBoundary z w) 0 4 s = 1 := by

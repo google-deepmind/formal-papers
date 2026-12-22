@@ -41,6 +41,11 @@ classical pattern-avoidance preservation laws.
 - `Equiv.Perm.card_isFishburn_fin4`, `Equiv.Perm.isFishburn_one_fin4`,
   `Equiv.Perm.not_isFishburn_perm231_fin3`, `PatternPerm.not_isFishburn_perm231`: concrete
   `by decide` witnesses.
+
+## References
+
+* Yujie Du, Philip B. Zhang, *Enumerations of some pattern-avoiding Fishburn permutations*,
+  arXiv:2302.13767 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -434,16 +439,16 @@ remaining values down by `1`. -/
 
 /-- Canonical bijection between permutations of `Fin (n + 1)` fixing `0` and `Perm (Fin n)`. -/
 @[expose] def prependZeroEquiv (n : ℕ) : {ω : Perm (Fin (n + 1)) // ω 0 = 0} ≃ Perm (Fin n) where
-  toFun ω := deleteMin ω.1
+  toFun ω := deleteMin ω.val
   invFun τ := ⟨prependZero τ, prependZero_zero τ⟩
   left_inv ω := Subtype.ext <| by
-    have h0 : ω.1.symm 0 = 0 := (Equiv.symm_apply_eq ω.1).mpr ω.2.symm
-    have h := insertMin_deleteMin ω.1
+    have h0 : ω.val.symm 0 = 0 := (Equiv.symm_apply_eq ω.val).mpr ω.property.symm
+    have h := insertMin_deleteMin ω.val
     rwa [h0, insertMin_zero_eq_prependZero] at h
   right_inv τ := deleteMin_prependZero τ
 
 @[simp, grind =] theorem prependZeroEquiv_apply (n : ℕ)
-    (ω : {ω : Perm (Fin (n + 1)) // ω 0 = 0}) : prependZeroEquiv n ω = deleteMin ω.1 := rfl
+    (ω : {ω : Perm (Fin (n + 1)) // ω 0 = 0}) : prependZeroEquiv n ω = deleteMin ω.val := rfl
 
 @[simp, grind =] theorem coe_prependZeroEquiv_symm (n : ℕ) (τ : Perm (Fin n)) :
     ((prependZeroEquiv n).symm τ : Perm (Fin (n + 1))) = prependZero τ := rfl

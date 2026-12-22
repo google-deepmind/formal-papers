@@ -679,16 +679,16 @@ lemma memExpCaratheodoryClass_radialCutoff {r : ℕ} (hr : 1 ≤ r) {f : ℝ →
   obtain ⟨M, hM, hM_bound⟩ := (memExpCaratheodoryClass_iff.mp hf).2.2.2
   have hχ_bounds : ∃ Bχ > 0, ∀ j ≤ r, ∀ x : E, ‖iteratedFDeriv ℝ j χ x‖ ≤ Bχ := by
     choose C hC_pos hC_le using fun j : Fin (r + 1) ↦
-      normFormRadialBump_exists_iteratedFDeriv_bound (E := E) j.1
-    refine ⟨1 + ∑ j : Fin (r + 1), C j * (ρ⁻¹) ^ j.1, by
-      have : 0 ≤ ∑ j : Fin (r + 1), C j * (ρ⁻¹) ^ j.1 :=
+      normFormRadialBump_exists_iteratedFDeriv_bound (E := E) j.val
+    refine ⟨1 + ∑ j : Fin (r + 1), C j * (ρ⁻¹) ^ j.val, by
+      have : 0 ≤ ∑ j : Fin (r + 1), C j * (ρ⁻¹) ^ j.val :=
         Finset.sum_nonneg fun j _ ↦
           mul_nonneg (hC_pos j).le (pow_nonneg (inv_nonneg.mpr hρ.le) _)
       linarith, fun j hj x ↦ ?_⟩
     have hle := hC_le ⟨j, Nat.lt_succ_of_le hj⟩ ρ hρ x
     have hsum := Finset.single_le_sum
-      (f := fun k : Fin (r + 1) ↦ C k * (ρ⁻¹) ^ k.1)
-      (fun k _ ↦ mul_nonneg (hC_pos k).le (pow_nonneg (inv_nonneg.mpr hρ.le) k.1))
+      (f := fun k : Fin (r + 1) ↦ C k * (ρ⁻¹) ^ k.val)
+      (fun k _ ↦ mul_nonneg (hC_pos k).le (pow_nonneg (inv_nonneg.mpr hρ.le) k.val))
       (Finset.mem_univ (⟨j, Nat.lt_succ_of_le hj⟩ : Fin (r + 1)))
     linarith
   obtain ⟨Bχ, hBχ_pos, hBχ_le⟩ := hχ_bounds
@@ -992,19 +992,19 @@ theorem exists_isMildCaratheodoryFlow_of_lipschitz {T : ℝ → ℝ → E →L[�
         (flatConj_continuous_evol_fst hT 0).clm_apply γ.continuous.Icc_extend'
       exact intervalIntegrable_evol_comp_of_lipschitz hT hf_meas hf_lip hf_0_int hcurve 0 a b
     let next : C(Icc a b, E) → C(Icc a b, E) := fun γ ↦
-      { toFun := fun τ ↦ w₀ + ∫ r in s..τ.1, T 0 r (f r (T r 0 (IccExtend hab γ r)))
+      { toFun := fun τ ↦ w₀ + ∫ r in s..τ.val, T 0 r (f r (T r 0 (IccExtend hab γ r)))
         continuous_toFun := by
           have hprim : ContinuousOn (fun t ↦ ∫ r in s..t,
               T 0 r (f r (T r 0 (IccExtend hab γ r)))) (uIcc a b) :=
             intervalIntegral.continuousOn_primitive_interval' (hint_curve γ)
               (by rwa [uIcc_of_le hab])
           rw [uIcc_of_le hab] at hprim
-          exact (continuousOn_const.add hprim).comp_continuous continuous_subtype_val Subtype.prop }
+          exact (continuousOn_const.add hprim).comp_continuous continuous_subtypeVal Subtype.prop }
     set K : ℝ := M₀ ^ 2 * (L : ℝ)
     have hK_nn : 0 ≤ K := by positivity
     have hiter_dist : ∀ (n : ℕ) (γ₁ γ₂ : C(Icc a b, E)) (τ : Icc a b),
         dist ((next^[n] γ₁) τ) ((next^[n] γ₂) τ) ≤
-          (K * |τ.1 - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂ := by
+          (K * |τ.val - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂ := by
       intro n
       induction n with
       | zero => intro γ₁ γ₂ τ; simpa using ContinuousMap.dist_apply_le_dist (f := γ₁) (g := γ₂) τ
@@ -1013,21 +1013,23 @@ theorem exists_isMildCaratheodoryFlow_of_lipschitz {T : ℝ → ℝ → E →L[�
         set Y := next^[n] γ₁
         set Z := next^[n] γ₂
         have hintY : IntervalIntegrable
-            (fun r ↦ T 0 r (f r (T r 0 (IccExtend hab Y r)))) volume s τ.1 :=
-          (hint_curve Y).mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hs_mem) (Icc_subset_uIcc τ.2))
+            (fun r ↦ T 0 r (f r (T r 0 (IccExtend hab Y r)))) volume s τ.val :=
+          (hint_curve Y).mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hs_mem)
+              (Icc_subset_uIcc τ.property))
         have hintZ : IntervalIntegrable
-            (fun r ↦ T 0 r (f r (T r 0 (IccExtend hab Z r)))) volume s τ.1 :=
-          (hint_curve Z).mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hs_mem) (Icc_subset_uIcc τ.2))
+            (fun r ↦ T 0 r (f r (T r 0 (IccExtend hab Z r)))) volume s τ.val :=
+          (hint_curve Z).mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hs_mem)
+              (Icc_subset_uIcc τ.property))
         rw [iterate_succ_apply', iterate_succ_apply', dist_eq_norm]
         dsimp only [next, ContinuousMap.coe_mk]
         rw [add_sub_add_left_eq_sub, ← intervalIntegral.integral_sub hintY hintZ]
-        have hstep_integrand : ∀ᵐ r ∂volume, r ∈ uIoc s τ.1 →
+        have hstep_integrand : ∀ᵐ r ∂volume, r ∈ uIoc s τ.val →
             ‖T 0 r (f r (T r 0 (IccExtend hab Y r))) -
               T 0 r (f r (T r 0 (IccExtend hab Z r)))‖ ≤
               K * ((K * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂) := by
           filter_upwards [hf_lip] with r hr_lip hr_mem
           have hr_icc : r ∈ Icc a b := by
-            have h1 := uIcc_subset_uIcc (Icc_subset_uIcc hs_mem) (Icc_subset_uIcc τ.2)
+            have h1 := uIcc_subset_uIcc (Icc_subset_uIcc hs_mem) (Icc_subset_uIcc τ.property)
               (uIoc_subset_uIcc hr_mem)
             rwa [uIcc_of_le hab] at h1
           have hT0r : ‖T 0 r‖ ≤ M₀ := hM₀ 0 h0_mem r hr_icc
@@ -1051,48 +1053,49 @@ theorem exists_isMildCaratheodoryFlow_of_lipschitz {T : ℝ → ℝ → E →L[�
                   _ ≤ K * ((K * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂) :=
                       mul_le_mul_of_nonneg_left hih hK_nn
         have hdom_int : IntervalIntegrable
-            (fun r ↦ K * ((K * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂)) volume s τ.1 :=
-          (Continuous.intervalIntegrable (by fun_prop) s τ.1)
-        have hnorm_le : ‖∫ r in s..τ.1,
+            (fun r ↦ K * ((K * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂)) volume s τ.val :=
+          (Continuous.intervalIntegrable (by fun_prop) s τ.val)
+        have hnorm_le : ‖∫ r in s..τ.val,
             (T 0 r (f r (T r 0 (IccExtend hab Y r))) -
               T 0 r (f r (T r 0 (IccExtend hab Z r))))‖ ≤
-            |∫ r in s..τ.1, K * ((K * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂)| := by
-          rcases le_total s τ.1 with hsτ | hτs
+            |∫ r in s..τ.val, K * ((K * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂)| := by
+          rcases le_total s τ.val with hsτ | hτs
           · rw [uIoc_of_le hsτ] at hstep_integrand
             exact (intervalIntegral.norm_integral_le_of_norm_le hsτ hstep_integrand
               hdom_int).trans (le_abs_self _)
-          · rw [intervalIntegral.integral_symm τ.1 s, norm_neg,
-              intervalIntegral.integral_symm τ.1 s, abs_neg]
+          · rw [intervalIntegral.integral_symm τ.val s, norm_neg,
+              intervalIntegral.integral_symm τ.val s, abs_neg]
             rw [uIoc_of_ge hτs] at hstep_integrand
             exact (intervalIntegral.norm_integral_le_of_norm_le hτs hstep_integrand
               hdom_int.symm).trans (le_abs_self _)
         refine hnorm_le.trans ?_
-        have hint_shift : |∫ r in s..τ.1, |r - s| ^ n| = |τ.1 - s| ^ (n + 1) / (n + 1 : ℝ) := by
-          have hsub_var : ∫ r in s..τ.1, |r - s| ^ n = ∫ u in (0 : ℝ)..(τ.1 - s), |u| ^ n := by
+        have hint_shift : |∫ r in s..τ.val, |r - s| ^ n| = |τ.val - s| ^ (n + 1) / (n + 1 : ℝ) := by
+          have hsub_var : ∫ r in s..τ.val, |r - s| ^ n = ∫ u in (0 : ℝ)..(τ.val - s), |u| ^ n := by
             simpa [sub_self] using intervalIntegral.integral_comp_sub_right (fun u ↦ |u| ^ n) s
-              (a := s) (b := τ.1)
+              (a := s) (b := τ.val)
           rw [hsub_var]
-          rcases le_total 0 (τ.1 - s) with hd0 | hd0
-          · have hpos : ∫ u in (0 : ℝ)..(τ.1 - s), |u| ^ n = ∫ u in (0 : ℝ)..(τ.1 - s), u ^ n :=
+          rcases le_total 0 (τ.val - s) with hd0 | hd0
+          · have hpos : ∫ u in (0 : ℝ)..(τ.val - s), |u| ^ n = ∫ u in (0 : ℝ)..(τ.val - s), u ^ n :=
               intervalIntegral.integral_congr fun u hu ↦ by
                 rw [uIcc_of_le hd0] at hu; rw [abs_of_nonneg hu.1]
             rw [hpos, integral_pow, zero_pow (Nat.succ_ne_zero n), sub_zero, abs_of_nonneg hd0,
               abs_of_nonneg (by positivity)]
-          · have hneg : ∫ u in (0 : ℝ)..(τ.1 - s), |u| ^ n =
-                -(∫ u in (0 : ℝ)..-(τ.1 - s), u ^ n) := by
-              have hc : ∫ u in (0 : ℝ)..-(τ.1 - s), u ^ n =
-                  ∫ u in (0 : ℝ)..-(τ.1 - s), |u| ^ n :=
+          · have hneg : ∫ u in (0 : ℝ)..(τ.val - s), |u| ^ n =
+                -(∫ u in (0 : ℝ)..-(τ.val - s), u ^ n) := by
+              have hc : ∫ u in (0 : ℝ)..-(τ.val - s), u ^ n =
+                  ∫ u in (0 : ℝ)..-(τ.val - s), |u| ^ n :=
                 intervalIntegral.integral_congr fun u hu ↦ by
                   rw [uIcc_of_le (neg_nonneg.mpr hd0)] at hu; rw [abs_of_nonneg hu.1]
               have hneg_comp := intervalIntegral.integral_comp_neg (fun u ↦ |u| ^ n)
-                (a := -(τ.1 - s)) (b := (0 : ℝ))
+                (a := -(τ.val - s)) (b := (0 : ℝ))
               simp only [abs_neg, neg_neg, neg_zero] at hneg_comp
-              rw [hc, ← hneg_comp, intervalIntegral.integral_symm (-(τ.1 - s)) 0, neg_neg]
+              rw [hc, ← hneg_comp, intervalIntegral.integral_symm (-(τ.val - s)) 0, neg_neg]
             rw [hneg, abs_neg, integral_pow, zero_pow (Nat.succ_ne_zero n), sub_zero,
               abs_of_nonpos hd0, abs_of_nonneg (div_nonneg (pow_nonneg (neg_nonneg.mpr hd0) _)
                 (by positivity))]
-        have hpull : (∫ r in s..τ.1, K * ((K * |r - s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂)) =
-            (K ^ (n + 1) * dist γ₁ γ₂ / (Nat.factorial n : ℝ)) * ∫ r in s..τ.1, |r - s| ^ n := by
+        have hpull : (∫ r in s..τ.val, K * ((K * |r -
+            s|) ^ n / (Nat.factorial n : ℝ) * dist γ₁ γ₂)) =
+            (K ^ (n + 1) * dist γ₁ γ₂ / (Nat.factorial n : ℝ)) * ∫ r in s..τ.val, |r - s| ^ n := by
           rw [← intervalIntegral.integral_const_mul]
           congr 1; ext r; rw [mul_pow, pow_succ]; ring
         have hdist_nn : 0 ≤ dist γ₁ γ₂ := dist_nonneg
@@ -1112,14 +1115,14 @@ theorem exists_isMildCaratheodoryFlow_of_lipschitz {T : ℝ → ℝ → E →L[�
       rw [Real.coe_toNNReal _ hn_nn, ContinuousMap.dist_le (by positivity)]
       intro τ
       refine (hiter_dist n γ₁ γ₂ τ).trans ?_
-      have hτ_le : |τ.1 - s| ≤ 2 * (N : ℝ) := by
-        have h1 : |τ.1| ≤ (N : ℝ) := abs_le.mpr ⟨τ.2.1, τ.2.2⟩
+      have hτ_le : |τ.val - s| ≤ 2 * (N : ℝ) := by
+        have h1 : |τ.val| ≤ (N : ℝ) := abs_le.mpr ⟨τ.property.1, τ.property.2⟩
         have h2 : |s| ≤ (N : ℝ) := abs_le.mpr ⟨hs_mem.1, hs_mem.2⟩
-        calc |τ.1 - s| ≤ |τ.1| + |s| := abs_sub _ _
+        calc |τ.val - s| ≤ |τ.val| + |s| := abs_sub _ _
           _ ≤ (N : ℝ) + (N : ℝ) := add_le_add h1 h2
           _ = 2 * (N : ℝ) := by ring
-      have hmul : K * |τ.1 - s| ≤ 2 * K * N := by
-        calc K * |τ.1 - s| ≤ K * (2 * N) := mul_le_mul_of_nonneg_left hτ_le hK_nn
+      have hmul : K * |τ.val - s| ≤ 2 * K * N := by
+        calc K * |τ.val - s| ≤ K * (2 * N) := mul_le_mul_of_nonneg_left hτ_le hK_nn
           _ = 2 * K * N := by ring
       gcongr
     have : Nonempty C(Icc a b, E) := ⟨ContinuousMap.const _ 0⟩

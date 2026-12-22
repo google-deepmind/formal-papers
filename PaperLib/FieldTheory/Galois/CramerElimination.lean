@@ -34,6 +34,11 @@ underlie generic projection and Hilbert/Morse stability arguments over $K$:
   is finite.
 - `MvPolynomial.exists_ne_zero_aeval_eq_zero_of_linear_system`: Cramer–transcendence elimination of
   parameters for $k \times p$ homogeneous linear systems when $\mathrm{trdeg}_L \mathcal{E} < k$.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -163,24 +168,24 @@ theorem exists_ne_zero_aeval_eq_zero_of_linear_system
   let N : Fin p → MvPolynomial S R := fun j ↦
     if hj : j ∈ Set.range ι then
       -∑ i : Fin k, ∑ s : S,
-        MvPolynomial.C ((M₀.adjugate hj.choose i) * M i s.1) * MvPolynomial.X s
+        MvPolynomial.C ((M₀.adjugate hj.choose i) * M i s.val) * MvPolynomial.X s
     else
       MvPolynomial.C Δ * MvPolynomial.X ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ j, hj⟩⟩
   have hcramer : ∀ (φ : R →ₐ[L] L) (c : Fin p → L),
       (∀ i : Fin k, ∑ j : Fin p, φ (M i j) * c j = 0) →
       ∀ j : Fin p, φ Δ * c j =
-        MvPolynomial.eval₂Hom φ.toRingHom (fun s : S ↦ c s.1) (N j) := by
+        MvPolynomial.eval₂Hom φ.toRingHom (fun s : S ↦ c s.val) (N j) := by
     intro φ c hsys j
     by_cases hj : j ∈ Set.range ι
     · have hNj : N j = -∑ i : Fin k, ∑ s : S,
-          MvPolynomial.C ((M₀.adjugate hj.choose i) * M i s.1) * MvPolynomial.X s := by
+          MvPolynomial.C ((M₀.adjugate hj.choose i) * M i s.val) * MvPolynomial.X s := by
         dsimp [N]
         rw [dite_eq_left_of_eq_true (eq_true hj)]
       rw [hNj]
       set a : Fin k := hj.choose
       have ha : ι a = j := hj.choose_spec
       have hsplit : ∀ i : Fin k,
-          ∑ b : Fin k, φ (M₀ i b) * c (ι b) = -∑ s : S, φ (M i s.1) * c s.1 := fun i ↦ by
+          ∑ b : Fin k, φ (M₀ i b) * c (ι b) = -∑ s : S, φ (M i s.val) * c s.val := fun i ↦ by
         have htot := hsys i
         rw [huniv_part, Finset.sum_union hdisj_part, Finset.sum_image (fun _ _ _ _ h ↦ hι h),
           ← Finset.sum_coe_sort S_fin] at htot
@@ -207,11 +212,11 @@ theorem exists_ne_zero_aeval_eq_zero_of_linear_system
             simp only [Finset.sum_mul, mul_assoc]
             rw [Finset.sum_comm]
             simp only [← Finset.mul_sum]
-        _ = ∑ i : Fin k, φ (M₀.adjugate a i) * (-∑ s : S, φ (M i s.1) * c s.1) := by
+        _ = ∑ i : Fin k, φ (M₀.adjugate a i) * (-∑ s : S, φ (M i s.val) * c s.val) := by
             simp only [hsplit]
-        _ = MvPolynomial.eval₂Hom φ.toRingHom (fun s : S ↦ c s.1)
+        _ = MvPolynomial.eval₂Hom φ.toRingHom (fun s : S ↦ c s.val)
               (-∑ i : Fin k, ∑ s : S,
-                MvPolynomial.C ((M₀.adjugate a i) * M i s.1) * MvPolynomial.X s) := by
+                MvPolynomial.C ((M₀.adjugate a i) * M i s.val) * MvPolynomial.X s) := by
             simp only [map_neg, map_sum, map_mul, MvPolynomial.eval₂Hom_C,
               MvPolynomial.eval₂Hom_X', AlgHom.toRingHom_eq_coe, RingHom.coe_coe, mul_neg,
               Finset.sum_neg_distrib, Finset.mul_sum, mul_assoc]
@@ -332,7 +337,7 @@ theorem exists_ne_zero_aeval_eq_zero_of_linear_system
             (algebraMap L 𝒦 (H.coeff m) * ∏ x ∈ m.support, ξ x ^ m x) := by rw [hd_split]
   rw [hH_aeval, mul_zero] at hψQ
   have hQ0 : Q = 0 := hinj_ψ (hψQ.trans (map_zero ψ).symm)
-  let evL := MvPolynomial.eval₂Hom φ.toRingHom (fun s : S ↦ c s.1)
+  let evL := MvPolynomial.eval₂Hom φ.toRingHom (fun s : S ↦ c s.val)
   have hevQ : evL Q = 0 := by rw [hQ0, map_zero]
   have hev_expand : evL Q = (φ Δ) ^ d * MvPolynomial.aeval c H := by
     rw [MvPolynomial.aeval_def, MvPolynomial.eval₂_eq, Finset.mul_sum, map_sum]

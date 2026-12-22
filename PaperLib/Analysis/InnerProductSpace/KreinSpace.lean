@@ -593,9 +593,10 @@ private lemma angular_op_norm_lt_one {J : K →L[𝕜] K} (hJ : IsFundamentalSym
     have hcoerc := hbound ((w : K) + (A w : K)) (hA_rel w)
     rw [hJ.norm_sq_eq_norm_kreinPosProj_sq_add_norm_kreinNegProj_sq,
       hJ.re_kreinInner_self_eq_norm_kreinPosProj_sq_sub_norm_kreinNegProj_sq, map_add, map_add,
-      eq_kreinPosProj_of_mem_range hJ w.2, kreinPosProj_eq_zero_of_mem_range_neg hJ (A w).2,
-      add_zero, kreinNegProj_eq_zero_of_mem_range_pos hJ w.2,
-      eq_kreinNegProj_of_mem_range hJ (A w).2, zero_add] at hcoerc
+      eq_kreinPosProj_of_mem_range hJ w.property,
+        kreinPosProj_eq_zero_of_mem_range_neg hJ (A w).property,
+      add_zero, kreinNegProj_eq_zero_of_mem_range_pos hJ w.property,
+      eq_kreinNegProj_of_mem_range hJ (A w).property, zero_add] at hcoerc
     have hsq : ‖A w‖ ^ 2 ≤ (√(1 / (1 + c)) * ‖w‖) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt (by positivity), one_div, inv_mul_eq_div,
         le_div_iff₀ (by linarith : 0 < 1 + c)]
@@ -623,7 +624,7 @@ private lemma exists_angular_op_of_isMaxUniformlyKreinPos {J : K →L[𝕜] K}
   let P : M →L[𝕜] Kpos :=
     ((kreinPosProj J).codRestrict Kpos fun x ↦ ⟨x, rfl⟩).comp M.subtypeL
   have hP_low : ∀ u : M, c * ‖u‖ ^ 2 ≤ ‖P u‖ ^ 2 := fun u ↦ by
-    calc c * ‖u‖ ^ 2 ≤ RCLike.re (kreinInner J (u : K) (u : K)) := hbound u u.2
+    calc c * ‖u‖ ^ 2 ≤ RCLike.re (kreinInner J (u : K) (u : K)) := hbound u u.property
       _ = ‖kreinPosProj J u‖ ^ 2 - ‖kreinNegProj J u‖ ^ 2 :=
         hJ.re_kreinInner_self_eq_norm_kreinPosProj_sq_sub_norm_kreinNegProj_sq u
       _ ≤ ‖kreinPosProj J u‖ ^ 2 := sub_le_self _ (sq_nonneg _)
@@ -645,8 +646,8 @@ private lemma exists_angular_op_of_isMaxUniformlyKreinPos {J : K →L[𝕜] K}
     obtain ⟨u, hu, z₀, hz₀_orth, hy_eq⟩ := Submodule.exists_add_mem_mem_orthogonal (K := rngP) y
     have hz₀_ne : z₀ ≠ 0 := fun h0 ↦ hy (by simpa [hy_eq, h0] using hu)
     let z : K := (z₀ : K)
-    have hz_pos : kreinPosProj J z = z := eq_kreinPosProj_of_mem_range hJ z₀.2
-    have hz_neg : kreinNegProj J z = 0 := kreinNegProj_eq_zero_of_mem_range_pos hJ z₀.2
+    have hz_pos : kreinPosProj J z = z := eq_kreinPosProj_of_mem_range hJ z₀.property
+    have hz_neg : kreinNegProj J z = 0 := kreinNegProj_eq_zero_of_mem_range_pos hJ z₀.property
     have hz_orth : ∀ x ∈ M, kreinInner J z x = 0 := fun x hxM ↦ by
       have hinner : ⟪kreinPosProj J x, z⟫_𝕜 = 0 := hz₀_orth (P ⟨x, hxM⟩) ⟨⟨x, hxM⟩, rfl⟩
       have horth2 : ⟪kreinNegProj J x, z⟫_𝕜 = 0 := by
@@ -694,7 +695,7 @@ private lemma exists_angular_op_of_isMaxUniformlyKreinPos {J : K →L[𝕜] K}
       congrArg Subtype.val (eP.apply_symm_apply w)
     rw [← hPw]
     change kreinPosProj J (eP.symm w : K) + kreinNegProj J (eP.symm w : K) ∈ M
-    rw [kreinPosProj_add_kreinNegProj_apply]; exact (eP.symm w).2
+    rw [kreinPosProj_add_kreinNegProj_apply]; exact (eP.symm w).property
   exact ⟨A, angular_op_norm_lt_one hJ hc hbound A hA_rel, hA_rel⟩
 
 theorem IsFundamentalSymmetry.isMaxUniformlyKreinPos_iff_surjective_kreinPosProj
@@ -705,7 +706,7 @@ theorem IsFundamentalSymmetry.isMaxUniformlyKreinPos_iff_surjective_kreinPosProj
   · obtain ⟨A, _, hA⟩ := exists_angular_op_of_isMaxUniformlyKreinPos hJ hmax
     let w : LinearMap.range (kreinPosProj J : K →ₗ[𝕜] K) := ⟨kreinPosProj J y, ⟨y, rfl⟩⟩
     refine ⟨(w : K) + (A w : K), hA w, ?_⟩
-    rw [map_add, kreinPosProj_eq_zero_of_mem_range_neg hJ (A w).2, add_zero]
+    rw [map_add, kreinPosProj_eq_zero_of_mem_range_neg hJ (A w).property, add_zero]
     exact hJ.kreinPosProj_idem y
   · obtain ⟨x, hxM, hxeq⟩ := hsurj y
     have hpos0 : kreinPosProj J (y - x) = 0 := by rw [map_sub, hxeq, sub_self]
@@ -729,8 +730,8 @@ theorem IsFundamentalSymmetry.isMaxUniformlyKreinNeg_iff_surjective_kreinNegProj
 
 private def submoduleEqEquiv {S₁ S₂ : Submodule 𝕜 K} (h : S₁ = S₂) : S₁ ≃L[𝕜] S₂ where
   toLinearEquiv := LinearEquiv.ofEq S₁ S₂ h
-  continuous_toFun := continuous_induced_rng.mpr continuous_subtype_val
-  continuous_invFun := continuous_induced_rng.mpr continuous_subtype_val
+  continuous_toFun := continuous_induced_rng.mpr continuous_subtypeVal
+  continuous_invFun := continuous_induced_rng.mpr continuous_subtypeVal
 
 theorem IsFundamentalSymmetry.sup_eq_top_of_isMaxUniformlyKreinPos_isMaxUniformlyKreinNeg
     {J : K →L[𝕜] K} (hJ : IsFundamentalSymmetry J) {Mpos Mneg : Submodule 𝕜 K}
@@ -858,11 +859,11 @@ def lpIndicatorProj (S : Set ι) : lp (fun _ : ι ↦ 𝕜) 2 →L[𝕜] lp (fun
        ext i; change @ite _ (i ∈ S) (Classical.propDecidable _) ((c₁ + c₂ : lp _ 2) i) 0 =
          @ite _ (i ∈ S) (Classical.propDecidable _) (c₁ i) 0 +
            @ite _ (i ∈ S) (Classical.propDecidable _) (c₂ i) 0
-       simp only [lp.coeFn_add, Pi.add_apply]; split_ifs <;> simp
+       simp only [FunLike.coe_add, Pi.add_apply]; split_ifs <;> simp
      map_smul' := fun a c ↦ by
        ext i; change @ite _ (i ∈ S) (Classical.propDecidable _) ((a • c : lp _ 2) i) 0 =
          a • @ite _ (i ∈ S) (Classical.propDecidable _) (c i) 0
-       simp only [lp.coeFn_smul, Pi.smul_apply]; split_ifs <;> simp } :
+       simp only [FunLike.coe_smul, Pi.smul_apply]; split_ifs <;> simp } :
     lp (fun _ : ι ↦ 𝕜) 2 →ₗ[𝕜] lp (fun _ : ι ↦ 𝕜) 2).mkContinuous 1 fun c ↦ by
     rw [one_mul]; refine lp.norm_le_of_tsum_le (by norm_num) (norm_nonneg c) ?_
     have h2 : ((2 : ℝ≥0∞).toReal : ℝ) = 2 := by norm_num
@@ -1157,7 +1158,7 @@ private lemma surjective_adjoint_bounded_below {E : Type*} [NormedAddCommGroup E
     change Function.Injective (U₀ : kerUᗮ →ₗ[𝕜] K)
     rw [← LinearMap.ker_eq_bot, eq_bot_iff]; intro c hc_ker
     rw [LinearMap.mem_ker] at hc_ker
-    have hmem : (c : E) ∈ kerU ⊓ kerUᗮ := ⟨hc_ker, c.2⟩
+    have hmem : (c : E) ∈ kerU ⊓ kerUᗮ := ⟨hc_ker, c.property⟩
     rw [Submodule.inf_orthogonal_eq_bot] at hmem
     exact (Submodule.mem_bot 𝕜).mpr (Subtype.ext ((Submodule.mem_bot 𝕜).mp hmem))
   have hU₀_surj : Function.Surjective U₀ := fun x ↦ by

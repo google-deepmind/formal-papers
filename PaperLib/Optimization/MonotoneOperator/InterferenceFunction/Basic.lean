@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Optimization.MonotoneOperator.StandardInterference
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Filter.Extr
@@ -27,7 +28,8 @@ import Mathlib.Tactic.Positivity
 
 This module develops Yates's framework of standard and strict standard interference functions on
 nonnegative power vectors together with existence, balanced characterization, and uniqueness for
-box-constrained max-min SINR power control.
+box-constrained max-min SINR power control, and bridges to `Optimization.IsStandardInterference` on
+finite nonempty index types.
 
 ## Main definitions
 
@@ -46,6 +48,11 @@ box-constrained max-min SINR power control.
 
 ## Main results
 
+- `PaperLib.Optimization.InterferenceFunction.IsStandardInterference.toOptimization`,
+  `PaperLib.Optimization.InterferenceFunction.IsStandardInterference.ofOptimization`,
+  `PaperLib.Optimization.InterferenceFunction.isStandardInterference_iff_optimization`: bridge
+  between `PaperLib.Optimization.InterferenceFunction.IsStandardInterference` and
+  `Optimization.IsStandardInterference` on finite nonempty index types.
 - `PaperLib.Optimization.InterferenceFunction.IsStandardInterference.lt_smul_of_pos_of_lt_one`,
   `PaperLib.Optimization.InterferenceFunction.IsStandardInterference.le_smul_of_pos_of_le_one`:
   reverse sub-homogeneity on `(0, 1]` for standard interference functions.
@@ -81,6 +88,9 @@ box-constrained max-min SINR power control.
   Conference (VTC Spring), 1–6, 2016. `doi:10.1109/vtcspring.2016.7504223`
 - U. Krause, *Positive Dynamical Systems in Discrete Time: Theory, Models, and Applications*,
   De Gruyter Studies in Mathematics 62, De Gruyter, 2015. `doi:10.1515/9783110365696`
+* Manijeh Bashar, Kanapathippillai Cumanan, Alister G. Burr, Merouane Debbah, Hien Quoc Ngo,
+  *Enhanced Max-Min SINR for Uplink Cell-Free Massive MIMO Systems*, arXiv:1801.10188 (2018)
+  (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -129,6 +139,34 @@ instance (priority := 100) IsStrictStandardInterference.toIsStandardInterference
     · obtain ⟨j, hj⟩ := Function.ne_iff.mp heq
       exact le_of_lt (h.strictMono q q' hq hqq' j (lt_of_le_of_ne (hqq' j) hj) k)
   strictScalable := h.strictScalable
+
+/-- Coerce a `PaperLib.Optimization.InterferenceFunction.IsStandardInterference` function on a
+finite nonempty index type to `Optimization.IsStandardInterference`. -/
+theorem IsStandardInterference.toOptimization
+    {ι : Type*} [Fintype ι] [Nonempty ι]
+    {I : (ι → ℝ) → (ι → ℝ)} (hI : IsStandardInterference I) :
+    _root_.Optimization.IsStandardInterference I where
+  pos := hI.pos
+  mono q₁ q₂ hq₂ hle k := hI.mono q₂ q₁ hq₂ hle k
+  scalable q c hq hc k := hI.strictScalable q hq c hc k
+
+/-- Construct a `PaperLib.Optimization.InterferenceFunction.IsStandardInterference` witness from
+an `Optimization.IsStandardInterference` witness. -/
+theorem IsStandardInterference.ofOptimization
+    {ι : Type*} [Fintype ι] [Nonempty ι]
+    {I : (ι → ℝ) → (ι → ℝ)} (hI : _root_.Optimization.IsStandardInterference I) :
+    IsStandardInterference I where
+  pos := hI.pos
+  mono q q' hq hqq' k := hI.mono q' q hq hqq' k
+  strictScalable q hq α hα k := hI.scalable q α hq hα k
+
+/-- Equivalence between `PaperLib.Optimization.InterferenceFunction.IsStandardInterference` and
+`Optimization.IsStandardInterference` on finite nonempty index types. -/
+theorem isStandardInterference_iff_optimization
+    {ι : Type*} [Fintype ι] [Nonempty ι]
+    (I : (ι → ℝ) → (ι → ℝ)) :
+    IsStandardInterference I ↔ _root_.Optimization.IsStandardInterference I :=
+  ⟨fun hI ↦ hI.toOptimization, fun hI ↦ IsStandardInterference.ofOptimization hI⟩
 
 /-- Strict sub-homogeneity reverses under scaling by `β ∈ (0, 1)`: `β * I q k < I (β • q) k`. -/
 theorem IsStandardInterference.lt_smul_of_pos_of_lt_one
@@ -638,12 +676,16 @@ private noncomputable def decoupledSelfInterf (q : Fin 2 → ℝ) : Fin 2 → �
   fun k ↦ 1 + q k
 
 private theorem isStandardInterference_decoupledSelfInterf :
-    IsStandardInterference decoupledSelfInterf where
-  pos q hq k := by simp only [decoupledSelfInterf]; linarith [hq k]
-  mono q q' _ hqq' k := by simp only [decoupledSelfInterf]; linarith [hqq' k]
-  strictScalable q hq α hα k := by
-    simp only [decoupledSelfInterf, Pi.smul_apply, smul_eq_mul]
-    nlinarith [hq k]
+    IsStandardInterference decoupledSelfInterf := by
+  have heq : decoupledSelfInterf =
+      _root_.Optimization.affineInterference
+        (fun i j : Fin 2 ↦ if i = j then 1 else 0) (fun _ ↦ 1) := by
+    ext q k
+    simp [decoupledSelfInterf, _root_.Optimization.affineInterference_apply, add_comm]
+  rw [heq]
+  exact IsStandardInterference.ofOptimization
+    (_root_.Optimization.isStandardInterference_affineInterference
+      (fun i j ↦ by split_ifs <;> norm_num) (fun _ ↦ by norm_num))
 
 /-- Decoupled `Fin 2` self-interference witness `I q k = 1 + q k` showing that a non-strict
 standard interference function can admit distinct global maximizers of `minSinr I` on

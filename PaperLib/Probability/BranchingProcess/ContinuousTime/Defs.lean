@@ -4,6 +4,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.Binomial
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Convex.Deriv
@@ -46,6 +47,11 @@ Harris–Sevastyanov scaled infinitesimal generating function $\widehat{f}(s) = 
   `ProbabilityTheory.isCriticalMBP_powerLawCriticalMBPRates`,
   `ProbabilityTheory.mbpInfinitesimalPGF_powerLawCriticalMBPRates`,
   `ProbabilityTheory.tendsto_mbpInfinitesimalPGFDeriv2_powerLawCriticalMBPRates_atTop`.
+
+## References
+
+* Azam Imomov, *On conditioned limit structure of the Markov branching process without finite
+  second moment*, arXiv:2201.01941 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -233,7 +239,7 @@ end RatesAndCriticality
 section InfinitesimalPGF
 
 /-- Infinitesimal generating function $f(s) = \sum_{j = 0}^\infty a_j s^j$. -/
-noncomputable def mbpInfinitesimalPGF (a : ℕ → ℝ) (s : ℝ) : ℝ := ∑' j : ℕ, a j * s ^ j
+@[expose] noncomputable def mbpInfinitesimalPGF (a : ℕ → ℝ) (s : ℝ) : ℝ := ∑' j : ℕ, a j * s ^ j
 
 /-- Definitional unfolding of `ProbabilityTheory.mbpInfinitesimalPGF`. -/
 theorem mbpInfinitesimalPGF_def (a : ℕ → ℝ) :
@@ -531,7 +537,8 @@ theorem hasDerivWithinAt_mbpInfinitesimalPGF_Icc {a : ℕ → ℝ} (ha : HasFini
       Ioo_subset_Icc_self
   have h_tendsto : Tendsto (fun t ↦ fderiv ℝ (mbpInfinitesimalPGF a) t) (𝓝[Ioo (-1 : ℝ) 1] s)
       (𝓝 (ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (mbpInfinitesimalPGFDeriv a s))) := by
-    refine ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).continuous.continuousAt.comp_continuousWithinAt
+    have hsmul := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).continuous
+    refine (hsmul.continuousAt.comp_continuousWithinAt
       ((continuousOn_mbpInfinitesimalPGFDeriv ha s hs).mono Ioo_subset_Icc_self)).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t ht
     exact (hasDerivAt_mbpInfinitesimalPGF ha.isMarkovBranchingRates
@@ -1138,6 +1145,34 @@ theorem powerLawCriticalMBPRates_two (ν : ℝ) :
     powerLawCriticalMBPRates ν 2 = ν * (1 + ν) / 2 := by
   have h := mul_powerLawCriticalMBPRates_succ ν 1
   rw [Nat.cast_one, powerLawCriticalMBPRates_one] at h; linarith
+
+/-- Explicit product closed form for `powerLawCriticalMBPRates ν (m + 2)`. -/
+theorem powerLawCriticalMBPRates_eq_prod (ν : ℝ) (m : ℕ) :
+    powerLawCriticalMBPRates ν (m + 2) =
+      (1 + ν) * ν * (∏ i ∈ Finset.range m, ((i + 1 : ℝ) - ν)) /
+        ((m + 2).factorial : ℝ) := by
+  induction m with
+  | zero => simp [powerLawCriticalMBPRates_two]; ring
+  | succ m ih =>
+    have hrec := mul_powerLawCriticalMBPRates_succ ν (m + 2)
+    have hm3 : ((m + 2 : ℕ) : ℝ) + 1 ≠ 0 := by positivity
+    have hfac : ((m + 2).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (m + 2).factorial_ne_zero
+    rw [show m + 1 + 2 = m + 2 + 1 by omega]
+    apply mul_left_cancel₀ hm3
+    rw [hrec, ih, Finset.prod_range_succ, Nat.factorial_succ (m + 2)]
+    push_cast
+    field_simp [hm3, hfac]
+    ring
+
+/-- Strict positivity `0 < powerLawCriticalMBPRates ν j` for `j ≥ 2` and `0 < ν < 1`. -/
+theorem powerLawCriticalMBPRates_pos_of_ge_two {ν : ℝ} (hν0 : 0 < ν) (hν1 : ν < 1)
+    {j : ℕ} (hj : 2 ≤ j) : 0 < powerLawCriticalMBPRates ν j := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hj
+  rw [powerLawCriticalMBPRates_eq_prod]
+  have hprod : 0 < ∏ i ∈ Finset.range m, ((i + 1 : ℝ) - ν) :=
+    Finset.prod_pos fun i _ ↦ by linarith [Nat.cast_nonneg (α := ℝ) i]
+  have hfact : (0 : ℝ) < ((m + 2).factorial : ℝ) := Nat.cast_pos.mpr (m + 2).factorial_pos
+  positivity
 
 private lemma powerLawCriticalMBPRates_nonneg_of_ge_two {ν : ℝ} (hν : ν ∈ Ioc (0 : ℝ) 1) :
     ∀ j ≥ 2, 0 ≤ powerLawCriticalMBPRates ν j := by

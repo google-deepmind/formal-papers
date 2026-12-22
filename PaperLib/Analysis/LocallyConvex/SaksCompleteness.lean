@@ -60,6 +60,11 @@ All results are proved under standard Lean axioms.
   `LocallyConvex.SaksSpace.mixedTopology_eq_norm_of_barrelledSpace`.
 * `LocallyConvex.ellInftyPointwiseSaks`, `LocallyConvex.ellInftyPointwiseSaks_witnesses`,
   `LocallyConvex.ellInftyPointwiseSaks_dual_witnesses`.
+
+## References
+
+* Karsten Kruse, Christian Seifert, *A note on the Lumer--Phillips theorem for bi-continuous
+  semigroups*, arXiv:2206.00887 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -673,7 +678,7 @@ def strongDualBMixedToNormDual : StrongDualB 𝕜 S.Mixed →L[𝕜] StrongDual 
             S.isVonNBounded_mixed_iff_isBounded.mpr Metric.isBounded_closedBall⟩
         refine ⟨{B₁}, 1, fun φ ↦ ?_⟩
         simp only [Finset.sup_singleton, StrongDualB.seminormFamily_apply, coe_normSeminorm,
-          LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, one_mul,
+          LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, one_mul,
           ContinuousLinearMap.coe_coe]
         exact (S.boundedPolarSeminorm_closedBall_eq_norm_mixedDualToNormDual
           ((toStrongDualB 𝕜 S.Mixed).symm φ)).ge
@@ -705,27 +710,27 @@ def strongDualBMixedEquivRange :
       (norm_withSeminorms 𝕜 (LinearMap.range S.mixedDualToNormDual.toLinearMap))
       (StrongDualB.withSeminorms 𝕜 S.Mixed) e.symm.toLinearMap <|
       Seminorm.IsBounded.of_real fun B ↦ by
-        have hB_bdd : Bornology.IsBounded ((toWithLinTop 𝕜 S.mixedTopology).symm '' B.1) :=
-          S.isVonNBounded_mixed_iff_isBounded.mp (by simpa [Set.image_image] using B.2)
+        have hB_bdd : Bornology.IsBounded ((toWithLinTop 𝕜 S.mixedTopology).symm '' B.val) :=
+          S.isVonNBounded_mixed_iff_isBounded.mp (by simpa [Set.image_image] using B.property)
         obtain ⟨r, hr⟩ := hB_bdd.exists_norm_le
         refine ⟨{()}, max r 0, fun f ↦ ?_⟩
         simp only [Finset.sup_singleton, coe_normSeminorm, StrongDualB.seminormFamily_apply,
-          LinearEquiv.coe_coe]
+          LinearEquiv.coe_toLinearMap]
         let φ : StrongDual 𝕜 S.Mixed := (toStrongDualB 𝕜 S.Mixed).symm (e.symm f)
-        have hφ_eq : S.mixedDualToNormDual φ = f.1 := by
+        have hφ_eq : S.mixedDualToNormDual φ = f.val := by
           have hf : ((LinearEquiv.ofInjective S.mixedDualToNormDual.toLinearMap
               S.injective_mixedDualToNormDual) φ) = f := by
             simp [e, φ]
           exact congr_arg Subtype.val hf
-        change boundedPolarSeminorm 𝕜 B.2 φ ≤ max r 0 * ‖f‖
-        refine (boundedPolarSeminorm_le_iff B.2 (by positivity)).mpr fun y hy ↦ ?_
+        change boundedPolarSeminorm 𝕜 B.property φ ≤ max r 0 * ‖f‖
+        refine (boundedPolarSeminorm_le_iff B.property (by positivity)).mpr fun y hy ↦ ?_
         have hy_norm : ‖(toWithLinTop 𝕜 S.mixedTopology).symm y‖ ≤ max r 0 :=
           (hr _ (mem_image_of_mem _ hy)).trans (le_max_left r 0)
-        have hy_val : φ y = f.1 ((toWithLinTop 𝕜 S.mixedTopology).symm y) := by
+        have hy_val : φ y = f.val ((toWithLinTop 𝕜 S.mixedTopology).symm y) := by
           rw [← hφ_eq, S.mixedDualToNormDual_apply, toWithLinTop_apply_symm]
         rw [hy_val]
-        exact (f.1.le_opNorm _).trans <| (mul_le_mul_of_nonneg_left hy_norm
-          (norm_nonneg (f.1 : StrongDual 𝕜 X))).trans_eq (mul_comm _ _) }
+        exact (f.val.le_opNorm _).trans <| (mul_le_mul_of_nonneg_left hy_norm
+          (norm_nonneg (f.val : StrongDual 𝕜 X))).trans_eq (mul_comm _ _) }
 
 @[simp, grind =]
 theorem strongDualBMixedEquivRange_apply (φ : StrongDualB 𝕜 S.Mixed) :
@@ -735,7 +740,7 @@ theorem strongDualBMixedEquivRange_apply (φ : StrongDualB 𝕜 S.Mixed) :
 theorem strongDualBMixedEquivRange_symm_val
     (f : LinearMap.range S.mixedDualToNormDual.toLinearMap) (x : X) :
     ((toStrongDualB 𝕜 S.Mixed).symm (S.strongDualBMixedEquivRange.symm f))
-      (toWithLinTop 𝕜 S.mixedTopology x) = f.1 x := by
+      (toWithLinTop 𝕜 S.mixedTopology x) = f.val x := by
   have hf := congr_arg Subtype.val (S.strongDualBMixedEquivRange.apply_symm_apply f)
   rw [← S.strongDualBMixedToNormDual_apply, ← S.strongDualBMixedEquivRange_apply]
   exact DFunLike.congr_fun hf x
@@ -751,7 +756,7 @@ def strongDualMixedEquivRange :
     continuous_invFun := S.isEmbedding_mixedDualToNormDual.continuous_iff.mpr <| by
       have hcomp : S.mixedDualToNormDual ∘ e.symm = Subtype.val := by
         ext f x; exact DFunLike.congr_fun (congr_arg Subtype.val (e.apply_symm_apply f)) x
-      simpa [hcomp] using continuous_subtype_val }
+      simpa [hcomp] using continuous_subtypeVal }
 
 @[simp, grind =]
 theorem strongDualMixedEquivRange_apply (φ : StrongDual 𝕜 S.Mixed) :
@@ -760,7 +765,7 @@ theorem strongDualMixedEquivRange_apply (φ : StrongDual 𝕜 S.Mixed) :
 @[simp, grind =]
 theorem strongDualMixedEquivRange_symm_val
     (f : LinearMap.range S.mixedDualToNormDual.toLinearMap) (x : X) :
-    S.strongDualMixedEquivRange.symm f (toWithLinTop 𝕜 S.mixedTopology x) = f.1 x := by
+    S.strongDualMixedEquivRange.symm f (toWithLinTop 𝕜 S.mixedTopology x) = f.val x := by
   have hf := congr_arg Subtype.val (S.strongDualMixedEquivRange.apply_symm_apply f)
   rw [← S.mixedDualToNormDual_apply, ← S.strongDualMixedEquivRange_apply]
   exact DFunLike.congr_fun hf x
@@ -917,7 +922,8 @@ theorem isSemiReflexive_mixed_iff_weakCoarse_compact_closedBall :
     toWeakSpace 𝕜 S.Mixed ∘ (toWithLinTop 𝕜 S.mixedTopology).toLinearMap ∘
       (toWithLinTop 𝕜 S.coarseTopology).symm.toLinearMap ∘ (toWeakSpace 𝕜 S.Coarse).symm
   have hf_cont : Continuous f := WeakBilin.continuous_of_continuous_eval _ fun ψ ↦
-    WeakBilin.eval_continuous (topDualPairing 𝕜 S.Mixed).flip (ψ.comp S.mixedToCoarseCLM)
+    LinearMap.IsWeak.continuous_eval (WeakBilin.pairing (topDualPairing 𝕜 S.Mixed).flip)
+      (ψ.comp S.mixedToCoarseCLM)
   have hf_img : f '' B_M = B_C := by ext y; simp [B_M, B_C, f, S.mixedToCoarseCLM_apply]
   have hg_img : g '' B_C = B_M := by ext y; simp [B_M, B_C, g]
   constructor
@@ -926,9 +932,9 @@ theorem isSemiReflexive_mixed_iff_weakCoarse_compact_closedBall :
     rw [continuousOn_iff]
     rintro w ⟨_, ⟨x₀, hx₀, rfl⟩, rfl⟩ T hT hgwT
     let q_M : StrongDual 𝕜 S.Mixed → Seminorm 𝕜 (WeakSpace 𝕜 S.Mixed) :=
-      LinearMap.toSeminormFamily (E := WeakSpace 𝕜 S.Mixed) (topDualPairing 𝕜 S.Mixed).flip
+      (WeakSpace.pairing 𝕜 S.Mixed).toSeminormFamily
     have hws_M : WithSeminorms q_M :=
-      LinearMap.weakBilin_withSeminorms (topDualPairing 𝕜 S.Mixed).flip
+      LinearMap.IsWeak.withSeminorms (WeakSpace.pairing 𝕜 S.Mixed)
     obtain ⟨s, ε, hε_pos, hsT⟩ := (hws_M.mem_nhds_iff
       (g (toWeakSpace 𝕜 S.Coarse (toWithLinTop 𝕜 S.coarseTopology x₀))) T).mp
         (hT.mem_nhds hgwT)
@@ -941,20 +947,21 @@ theorem isSemiReflexive_mixed_iff_weakCoarse_compact_closedBall :
     choose ψ_of hψ_of using happrox
     let s_C : Finset (StrongDual 𝕜 S.Coarse) := s.image ψ_of
     let U : Set (WeakSpace 𝕜 S.Coarse) := ⋂ ψ : s_C,
-      {w' : WeakSpace 𝕜 S.Coarse | ‖ψ.1 ((toWeakSpace 𝕜 S.Coarse).symm w' -
+      {w' : WeakSpace 𝕜 S.Coarse | ‖ψ.val ((toWeakSpace 𝕜 S.Coarse).symm w' -
         toWithLinTop 𝕜 S.coarseTopology x₀)‖ < ε / 2}
     have hU_open : IsOpen U := isOpen_iInter_of_finite fun ψ ↦ by
-      have heq : {w' : WeakSpace 𝕜 S.Coarse | ‖ψ.1 ((toWeakSpace 𝕜 S.Coarse).symm w' -
+      have heq : {w' : WeakSpace 𝕜 S.Coarse | ‖ψ.val ((toWeakSpace 𝕜 S.Coarse).symm w' -
           toWithLinTop 𝕜 S.coarseTopology x₀)‖ < ε / 2} =
-          {w' : WeakSpace 𝕜 S.Coarse | ‖(topDualPairing 𝕜 S.Coarse).flip w' ψ.1 -
-            ψ.1 (toWithLinTop 𝕜 S.coarseTopology x₀)‖ < ε / 2} := by
+          {w' : WeakSpace 𝕜 S.Coarse | ‖(topDualPairing 𝕜 S.Coarse).flip w' ψ.val -
+            ψ.val (toWithLinTop 𝕜 S.coarseTopology x₀)‖ < ε / 2} := by
         ext w'; rw [mem_ofPred_eq, mem_ofPred_eq, map_sub]
         exact iff_of_eq (congr_arg
-          (fun z ↦ ‖z - ψ.1 (toWithLinTop 𝕜 S.coarseTopology x₀)‖ < ε / 2)
-          (show ψ.1 ((toWeakSpace 𝕜 S.Coarse).symm w') =
-            (topDualPairing 𝕜 S.Coarse).flip w' ψ.1 from rfl))
+          (fun z ↦ ‖z - ψ.val (toWithLinTop 𝕜 S.coarseTopology x₀)‖ < ε / 2)
+          (show ψ.val ((toWeakSpace 𝕜 S.Coarse).symm w') =
+            (topDualPairing 𝕜 S.Coarse).flip w' ψ.val from rfl))
       rw [heq]
-      exact isOpen_lt ((WeakBilin.eval_continuous (topDualPairing 𝕜 S.Coarse).flip ψ.1).sub
+      exact isOpen_lt ((LinearMap.IsWeak.continuous_eval
+        (WeakBilin.pairing (topDualPairing 𝕜 S.Coarse).flip) ψ.val).sub
         continuous_const).norm continuous_const
     refine ⟨U, hU_open, by simp [U, half_pos hε_pos], ?_⟩
     rintro w' ⟨hw'U, ⟨_, ⟨x, hx, rfl⟩, rfl⟩⟩
@@ -973,7 +980,7 @@ theorem isSemiReflexive_mixed_iff_weakCoarse_compact_closedBall :
         (g (toWeakSpace 𝕜 S.Coarse (toWithLinTop 𝕜 S.coarseTopology x)) -
           g (toWeakSpace 𝕜 S.Coarse (toWithLinTop 𝕜 S.coarseTopology x₀))) =
         ‖S.mixedDualToNormDual φ (x - x₀)‖ := by
-      simp [q_M, g, ← map_sub]; rfl
+      simp [q_M, g, ← map_sub]
     have hdiff_le : ‖S.mixedDualToNormDual φ (x - x₀) -
         S.coarseDualToNormDual (ψ_of φ) (x - x₀)‖ < ε / 2 := by
       calc ‖S.mixedDualToNormDual φ (x - x₀) - S.coarseDualToNormDual (ψ_of φ) (x - x₀)‖
@@ -1016,15 +1023,16 @@ theorem isCSequential_mixed_of_isCountablyGenerated_nhds_zero_closedBall [Module
     rw [S.continuous_seminorm_mixedTopology_iff_continuousAt_zero_closedBall]
     let B₁ := Metric.closedBall (0 : X) 1
     let z₀ : B₁ := ⟨0, Metric.mem_closedBall_self zero_le_one⟩
-    change @Tendsto B₁ ℝ (fun x ↦ q₀ x.1)
-      (@nhds B₁ (TopologicalSpace.induced Subtype.val S.coarseTopology) z₀) (𝓝 (q₀ z₀.1))
+    change @Tendsto B₁ ℝ (fun x ↦ q₀ x.val)
+      (@nhds B₁ (TopologicalSpace.induced Subtype.val S.coarseTopology) z₀) (𝓝 (q₀ z₀.val))
     rw [@Filter.tendsto_iff_seq_tendsto B₁ ℝ _ _ _ hcg]
     intro u hu
-    have hu_coarse : Tendsto (fun n ↦ (u n).1) atTop (@nhds X S.coarseTopology 0) := by
+    have hu_coarse : Tendsto (fun n ↦ (u n).val) atTop (@nhds X S.coarseTopology 0) := by
       rwa [@nhds_induced X B₁ S.coarseTopology Subtype.val z₀, Filter.tendsto_comap_iff] at hu
-    have hu_mixed : Tendsto (fun n ↦ toWithLinTop 𝕜 S.mixedTopology (u n).1) atTop
+    have hu_mixed : Tendsto (fun n ↦ toWithLinTop 𝕜 S.mixedTopology (u n).val) atTop
         (𝓝 (0 : S.Mixed)) := S.tendsto_mixedTopology_iff.mpr
-      ⟨Metric.isBounded_closedBall.subset (Set.range_subset_iff.mpr fun n ↦ (u n).2), hu_coarse⟩
+      ⟨Metric.isBounded_closedBall.subset (Set.range_subset_iff.mpr fun n ↦
+          (u n).property), hu_coarse⟩
     rw [isSeqContinuous_iff_seqContinuous] at hq_seq
     exact (hq_seq hu_mixed).congr fun n ↦ rfl
   exact hq₀_cont
@@ -1194,7 +1202,7 @@ private lemma eq_norm_of_barrelled_isClosed_closedBall {υ : TopologicalSpace X}
     rw [lowerSemicontinuous_iff_isClosed_preimage]; intro r
     have heq : q ⁻¹' Iic r = toWithLinTop 𝕜 υ '' Metric.closedBall (0 : X) r := by
       ext z
-      simp only [q, mem_preimage, mem_Iic, Seminorm.comp_apply, LinearEquiv.coe_coe,
+      simp only [q, mem_preimage, mem_Iic, Seminorm.comp_apply, LinearEquiv.coe_toLinearMap,
         coe_normSeminorm, mem_image, Metric.mem_closedBall, dist_zero_right]
       exact ⟨fun hz ↦ ⟨(toWithLinTop 𝕜 υ).symm z, hz, toWithLinTop_apply_symm _ _ _⟩,
         fun ⟨x, hx, hxz⟩ ↦ by simpa [← hxz] using hx⟩
@@ -1258,7 +1266,7 @@ private def ellPointwiseTop : TopologicalSpace (lp (fun _ : ℕ ↦ ℝ) ∞) :=
 private lemma isNormingSeminormSystem_ellFinsetSeminorms :
     IsNormingSeminormSystem ℝ ellPointwiseTop ellFinsetSeminorms := by
   have hws : WithSeminorms (fun p : ellFinsetSeminorms ↦
-      p.1.comp (toWithLinTop ℝ ellPointwiseTop).symm.toLinearMap) := WithSeminorms.mk rfl
+      p.val.comp (toWithLinTop ℝ ellPointwiseTop).symm.toLinearMap) := WithSeminorms.mk rfl
   have hsys : IsSeminormSystem ℝ ellPointwiseTop ellFinsetSeminorms :=
     isSeminormSystem_iff.mpr ⟨⟨ellCoordSeminorm 0, {0}, by simp⟩, by
       rintro _ ⟨s₁, rfl⟩ _ ⟨s₂, rfl⟩
@@ -1294,7 +1302,7 @@ private lemma isInducing_ellPointwiseTop :
     let p₀ : ellFinsetSeminorms := ⟨({i} : Finset ℕ).sup ellCoordSeminorm, ⟨{i}, rfl⟩⟩
     let ball₀ : Set (WithLinTop ellPointwiseTop) :=
       (({p₀} : Finset ellFinsetSeminorms).sup
-        (fun p ↦ p.1.comp (toWithLinTop ℝ ellPointwiseTop).symm.toLinearMap)).ball
+        (fun p ↦ p.val.comp (toWithLinTop ℝ ellPointwiseTop).symm.toLinearMap)).ball
         (toWithLinTop ℝ ellPointwiseTop f) ε
     have hball : (toWithLinTop ℝ ellPointwiseTop) ⁻¹' ball₀ ∈ @nhds _ ellPointwiseTop f :=
       (hws.mem_nhds_iff (toWithLinTop ℝ ellPointwiseTop f) ball₀).mpr ⟨{p₀}, ε, hε, Subset.rfl⟩
@@ -1305,7 +1313,7 @@ private lemma isInducing_ellPointwiseTop :
     simpa [p₀, φ, ellCoordSeminorm, Real.dist_eq] using hg
   · intro U hU
     obtain ⟨t, r, hr, htr⟩ := (hws.mem_nhds_iff (toWithLinTop ℝ ellPointwiseTop f) U).mp hU
-    let S : Finset ℕ := t.biUnion fun p ↦ Classical.choose p.2
+    let S : Finset ℕ := t.biUnion fun p ↦ Classical.choose p.property
     refine Filter.mem_comap.mpr
       ⟨(S : Set ℕ).pi fun i ↦ Metric.ball (φ f i) r, ?_, fun g hg ↦ htr ?_⟩
     · rw [nhds_pi, Filter.mem_pi]
@@ -1314,12 +1322,12 @@ private lemma isInducing_ellPointwiseTop :
     · change toWithLinTop ℝ ellPointwiseTop g ∈ _
       rw [Seminorm.mem_ball]
       refine Seminorm.finset_sup_apply_lt hr fun p hp ↦ ?_
-      have hpeq : p.1 = (Classical.choose p.2).sup ellCoordSeminorm :=
-        (Classical.choose_spec p.2).symm
-      have hple : p.1 (g - f) ≤ (S.sup ellCoordSeminorm) (g - f) := by
+      have hpeq : p.val = (Classical.choose p.property).sup ellCoordSeminorm :=
+        (Classical.choose_spec p.property).symm
+      have hple : p.val (g - f) ≤ (S.sup ellCoordSeminorm) (g - f) := by
         rw [hpeq]
         exact (Finset.sup_mono (f := ellCoordSeminorm) (Finset.subset_biUnion_of_mem
-          (fun q : ellFinsetSeminorms ↦ Classical.choose q.2) hp)) (g - f)
+          (fun q : ellFinsetSeminorms ↦ Classical.choose q.property) hp)) (g - f)
       refine hple.trans_lt (Seminorm.finset_sup_apply_lt hr fun i hi ↦ ?_)
       simpa [φ, ellCoordSeminorm, Real.dist_eq] using hg i hi
 
@@ -1356,7 +1364,7 @@ theorem ellInftyPointwiseSaks_witnesses :
           (toWithLinTop ℝ ellPointwiseTop).symm.toLinearMap) :=
       isNormingSeminormSystem_ellFinsetSeminorms.isSeminormSystem.withSeminorms.congr
         (fun s ↦ ⟨{⟨s.sup ellCoordSeminorm, ⟨s, rfl⟩⟩}, 1, fun _ ↦ by simp⟩)
-        fun p ↦ by rcases p.2 with ⟨s, hs⟩; exact ⟨{s}, 1, fun _ ↦ by simp [← hs]⟩
+        fun p ↦ by rcases p.property with ⟨s, hs⟩; exact ⟨{s}, 1, fun _ ↦ by simp [← hs]⟩
     exact hws_fin.firstCountableTopology
   exact ⟨hnt,
     ellInftyPointwiseSaks.submixedTopology_eq_mixedTopology_of_isCompact_closedBall hcpt,

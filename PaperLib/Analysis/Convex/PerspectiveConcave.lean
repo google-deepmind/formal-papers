@@ -98,6 +98,12 @@ two canonical convex-analytic models from information theory:
   `Convex.not_concaveOn_shannonRatePerspective_fst_Iio`, `Convex.expRateBarrier_unit_evals`,
   `Convex.strictConvexOn_expRateBarrier_unit`, `Convex.not_convexOn_expRateBarrier_neg_one`,
   `Convex.not_convexOn_expRateBarrier_Iio`.
+
+## References
+
+* Xinran Fang, Wei Feng, Yanmin Wang, Yunfei Chen, Baoquan Ren, et al., *Joint Task
+  Orchestration and Resource Optimization for SC3 Closed Loop in 6G Networks*, arXiv:2603.23217
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -54,6 +54,11 @@ nonnegativity ($0 \le f$); nonnegativity is supplied as an explicit hypothesis w
   `ProbabilityTheory.IsPairwiseTP2.isMultivariateTP2_of_pos`,
   `ProbabilityTheory.isMultivariateTP2_iff_isPairwiseTP2_of_pos`,
   `ProbabilityTheory.exists_isPairwiseTP2_and_not_isMultivariateTP2`.
+
+## References
+
+* Enrique de Amo, José Juan Quesada-Molina, Manuel Úbeda-Flores, *Total positivity and
+  dependence of order statistics*, arXiv:2501.08939 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

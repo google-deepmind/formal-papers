@@ -51,6 +51,11 @@ commutative ring `R` on an index set `α`, modeled canonically as
   `LieAlgebra.FreeClassTwo.instFiniteDimensional`, `LieAlgebra.FreeClassTwo.finrank`,
   `LieAlgebra.FreeClassTwo.finrank_derivedSeries_one`, `LieAlgebra.FreeClassTwo.finrank_fin`,
   `LieAlgebra.FreeClassTwo.finrank_derivedSeries_fin`.
+
+## References
+
+* Pradeep K. Rai, *Bogomolov multiplier of Lie algebras*, arXiv:2301.01963 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -363,13 +368,13 @@ theorem mem_center_iff_of_nontrivial [Nontrivial α] (x : FreeClassTwo R α) :
     rw [Matrix.det_fin_two] at hcoord
     simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Module.Basis.coord_apply, b, Finsupp.basisSingleOne_repr, LinearEquiv.refl_apply,
-      Finsupp.single_apply, Finsupp.coe_zero, Pi.zero_apply] at hcoord ⊢
+      Finsupp.single_apply, FunLike.coe_zero, Pi.zero_apply] at hcoord ⊢
     rcases lt_or_gt_of_ne hbij with hlt | hgt
     · rw [hs01.1, hs01.2, min_eq_left hlt.le, max_eq_right hlt.le] at hcoord
-      simp only [eq_false hbij.symm, ↓reduceIte, one_mul, zero_mul, zero_sub, neg_eq_zero] at hcoord
+      simp only [eq_false hbij, ↓reduceIte, one_mul, zero_mul, zero_sub, neg_eq_zero] at hcoord
       exact hcoord
     · rw [hs01.1, hs01.2, min_eq_right hgt.le, max_eq_left hgt.le] at hcoord
-      simp only [eq_false hbij.symm, ↓reduceIte, one_mul, zero_mul, sub_zero] at hcoord
+      simp only [eq_false hbij, ↓reduceIte, one_mul, zero_mul, sub_zero] at hcoord
       exact hcoord
   · intro hx
     rw [LieModule.mem_maxTrivSubmodule]
@@ -466,7 +471,7 @@ private lemma quotientEquiv_left_inv
     | of i =>
       rw [TauCeti.FreeLieAlgebra.word_of, hψ_def]
       simp only [quotientEquivHom, LieIdeal.mkQ_apply, LieIdeal.liftQ_apply,
-        FreeLieAlgebra.lift_of_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        FreeLieAlgebra.lift_of_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         toProdEquiv_apply, fst_gen, snd_gen, LinearMap.coprod_apply, map_zero, add_zero, lsumF,
         Finsupp.lsum_single, LinearMap.toSpanSingleton_apply, one_smul]
     | mul u v =>
@@ -484,7 +489,7 @@ private lemma quotientEquiv_left_inv
           change ((lsumF.coprod g2).comp (toProdEquiv R α).toLinearMap)
               ⟨0, exteriorPower.ιMulti R 2 ![Finsupp.single i 1, Finsupp.single j 1]⟩ =
             C₂.mkQ ⁅FreeLieAlgebra.of R i, FreeLieAlgebra.of R j⁆
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, toProdEquiv_apply,
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toProdEquiv_apply,
             LinearMap.coprod_apply, map_zero, zero_add, g2,
             exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, altF, AlternatingMap.coe_mk,
             MultilinearMap.coe_mk, Matrix.cons_val_zero, Matrix.cons_val_one, lsumF,
@@ -624,12 +629,12 @@ theorem finrank [Fintype α] :
 theorem finrank_derivedSeries_one [Fintype α] :
     Module.finrank K (derivedSeries K (FreeClassTwo K α) 1) = (Fintype.card α).choose 2 := by
   let e : derivedSeries K (FreeClassTwo K α) 1 ≃ₗ[K] ⋀[K]^2 (α →₀ K) :=
-    { toFun := fun x ↦ x.1.snd
+    { toFun := fun x ↦ x.val.snd
       invFun := fun w ↦ ⟨⟨0, w⟩, (mem_derivedSeries_one_iff _).mpr rfl⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       left_inv := fun x ↦
-        Subtype.ext (FreeClassTwo.ext ((mem_derivedSeries_one_iff _).mp x.2).symm rfl)
+        Subtype.ext (FreeClassTwo.ext ((mem_derivedSeries_one_iff _).mp x.property).symm rfl)
       right_inv := fun _ ↦ rfl }
   have _ : Module.Finite K (α →₀ K) :=
     Module.Finite.of_basis (Finsupp.basisSingleOne : Module.Basis α K (α →₀ K))

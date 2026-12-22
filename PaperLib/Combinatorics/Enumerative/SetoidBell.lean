@@ -43,6 +43,11 @@ formulated via `Nat.card` to avoid introducing orphan `Fintype` or `Finite` inst
   equivalence-relation decompositions.
 - `Setoid.card_fin_three`, `Setoid.card_reflexive_fin_three`,
   `Setoid.card_reflexive_symmetric_fin_three`: concrete evaluations on `Fin 3`.
+
+## References
+
+* Callum Barber, Nik Ruškuc, *Comparing Numbers of Diagonal Subsemigroups and Congruences for
+  Semigroups*, arXiv:2602.17286 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,7 +110,7 @@ private theorem collapseLast_castSucc_of_notMem {n : ℕ} (s : Finset (Fin n)) {
 
 private def restrictOutside {n : ℕ} (r : Setoid (Fin (n + 1))) (s : Finset (Fin n)) :
     Setoid {i : Fin n // i ∉ s} :=
-  r.comap (fun x ↦ x.1.castSucc)
+  r.comap (fun x ↦ x.val.castSucc)
 
 private noncomputable def finSuccEquiv (n : ℕ) :
     Setoid (Fin (n + 1)) ≃ Σ s : Finset (Fin n), Setoid {i : Fin n // i ∉ s} := by
@@ -174,8 +179,8 @@ private noncomputable def finSuccEquiv (n : ℕ) :
       exact heq_iff_eq
     rw [hcast s' hs]
     ext x y
-    change (optionSetoid t) (collapseLast s x.1.castSucc) (collapseLast s y.1.castSucc) ↔ t x y
-    rw [collapseLast_castSucc_of_notMem s x.2, collapseLast_castSucc_of_notMem s y.2]
+    change (optionSetoid t) (collapseLast s x.val.castSucc) (collapseLast s y.val.castSucc) ↔ t x y
+    rw [collapseLast_castSucc_of_notMem s x.property, collapseLast_castSucc_of_notMem s y.property]
     exact Iff.rfl
 
 private theorem card_fin_eq_bell (n : ℕ) : Nat.card (Setoid (Fin n)) = Nat.bell n := by
@@ -233,7 +238,7 @@ theorem card_eq_bell {α : Type*} [Fintype α] :
 
 private def leEquivPi {α : Type*} (r : Setoid α) :
     {s : Setoid α // s ≤ r} ≃ ∀ q : Quotient r, Setoid {x : α // Quotient.mk r x = q} where
-  toFun s q := s.1.comap Subtype.val
+  toFun s q := s.val.comap Subtype.val
   invFun f :=
     ⟨{ r := fun x y ↦ ∃ (q : Quotient r) (hx : Quotient.mk r x = q) (hy : Quotient.mk r y = q),
          f q ⟨x, hx⟩ ⟨y, hy⟩
@@ -250,7 +255,7 @@ private def leEquivPi {α : Type*} (r : Setoid α) :
     · rintro ⟨_, _, _, h⟩
       exact h
     · intro h
-      exact ⟨Quotient.mk r x, rfl, (Quotient.sound (s.2 h)).symm, h⟩
+      exact ⟨Quotient.mk r x, rfl, (Quotient.sound (s.property h)).symm, h⟩
   right_inv f := by
     funext q
     ext ⟨x, hx⟩ ⟨y, hy⟩
@@ -287,7 +292,7 @@ private noncomputable def reflexiveEquiv {α : Type*} :
     {r : α → α → Prop // Std.Refl r} ≃ ({p : α × α // p.1 ≠ p.2} → Bool) := by
   classical
   exact
-    { toFun := fun r p ↦ decide (r.1 p.1.1 p.1.2)
+    { toFun := fun r p ↦ decide (r.val p.val.1 p.val.2)
       invFun := fun f ↦
         ⟨fun x y ↦ if h : x = y then True else f ⟨(x, y), h⟩ = true,
          ⟨fun x ↦ by simp⟩⟩
@@ -306,7 +311,7 @@ private theorem natCard_offDiag {α : Type*} [Finite α] :
   classical
   have := Fintype.ofFinite α
   have hdiag : {p : α × α // p.1 = p.2} ≃ α :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun x ↦ ⟨(x, x), rfl⟩
       left_inv := fun ⟨⟨x, y⟩, h⟩ ↦ by
         cases h
@@ -335,11 +340,11 @@ private def reflexiveLeEquivPi {α : Type*} (s : Setoid α) :
       ∀ q : Quotient s,
         {r : {x : α // Quotient.mk s x = q} → {x : α // Quotient.mk s x = q} → Prop //
           Std.Refl r} where
-  toFun r q := ⟨fun x y ↦ r.1 x.1 y.1, ⟨fun x ↦ r.2.1.refl x.1⟩⟩
+  toFun r q := ⟨fun x y ↦ r.val x.val y.val, ⟨fun x ↦ r.property.1.refl x.val⟩⟩
   invFun f :=
     ⟨fun x y ↦ ∃ (q : Quotient s) (hx : Quotient.mk s x = q) (hy : Quotient.mk s y = q),
-       (f q).1 ⟨x, hx⟩ ⟨y, hy⟩,
-     ⟨⟨fun x ↦ ⟨Quotient.mk s x, rfl, rfl, (f _).2.refl ⟨x, rfl⟩⟩⟩,
+       (f q).val ⟨x, hx⟩ ⟨y, hy⟩,
+     ⟨⟨fun x ↦ ⟨Quotient.mk s x, rfl, rfl, (f _).property.refl ⟨x, rfl⟩⟩⟩,
       fun _ _ ⟨_, hx, hy, _⟩ ↦ Quotient.exact (hx.trans hy.symm)⟩⟩
   left_inv r := by
     ext x y
@@ -347,7 +352,7 @@ private def reflexiveLeEquivPi {α : Type*} (s : Setoid α) :
     · rintro ⟨_, _, _, h⟩
       exact h
     · intro h
-      exact ⟨Quotient.mk s x, rfl, (Quotient.sound (r.2.2 x y h)).symm, h⟩
+      exact ⟨Quotient.mk s x, rfl, (Quotient.sound (r.property.2 x y h)).symm, h⟩
   right_inv f := by
     funext q
     ext ⟨x, hx⟩ ⟨y, hy⟩
@@ -387,11 +392,11 @@ private def reflSymmCongr {α β : Type*} (e : α ≃ β) :
     {r : α → α → Prop // Std.Refl r ∧ Std.Symm r} ≃
       {r : β → β → Prop // Std.Refl r ∧ Std.Symm r} where
   toFun r :=
-    ⟨fun x y ↦ r.1 (e.symm x) (e.symm y),
-     ⟨⟨fun x ↦ r.2.1.refl (e.symm x)⟩, ⟨fun _ _ h ↦ r.2.2.symm _ _ h⟩⟩⟩
+    ⟨fun x y ↦ r.val (e.symm x) (e.symm y),
+     ⟨⟨fun x ↦ r.property.1.refl (e.symm x)⟩, ⟨fun _ _ h ↦ r.property.2.symm _ _ h⟩⟩⟩
   invFun r :=
-    ⟨fun x y ↦ r.1 (e x) (e y),
-     ⟨⟨fun x ↦ r.2.1.refl (e x)⟩, ⟨fun _ _ h ↦ r.2.2.symm _ _ h⟩⟩⟩
+    ⟨fun x y ↦ r.val (e x) (e y),
+     ⟨⟨fun x ↦ r.property.1.refl (e x)⟩, ⟨fun _ _ h ↦ r.property.2.symm _ _ h⟩⟩⟩
   left_inv r := by
     ext x y
     simp
@@ -404,7 +409,7 @@ private noncomputable def reflSymmFinEquiv (n : ℕ) :
       ({p : Fin n × Fin n // p.1 < p.2} → Bool) := by
   classical
   refine
-    { toFun := fun r p ↦ decide (r.1 p.1.1 p.1.2)
+    { toFun := fun r p ↦ decide (r.val p.val.1 p.val.2)
       invFun := fun f ↦
         ⟨fun i j ↦
           if hij : i < j then f ⟨(i, j), hij⟩ = true

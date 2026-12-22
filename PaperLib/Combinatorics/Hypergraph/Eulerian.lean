@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.Combinatorics.Hypergraph.Cut
-public import PaperLib.Combinatorics.Graph.Eulerian
+import PaperLib.Combinatorics.Graph.Eulerian
 
 /-!
 # Eulerian and Quasi-Eulerian Multi-Hypergraphs, Levi Subgraphs, and Cut Bridges
@@ -9,9 +9,8 @@ public import PaperLib.Combinatorics.Graph.Eulerian
 This module develops walks, trails, closed trails, Euler tours, Euler families, and the properties
 `MultiHypergraph.IsEulerian` and `MultiHypergraph.IsQuasiEulerian` on edge-indexed finite
 multi-hypergraphs `MultiHypergraph V E`, together with cut edges (`MultiHypergraph.IsCutEdge`),
-vertex deletion (`MultiHypergraph.deleteVert`), cut vertices (`MultiHypergraph.IsCutVertex`),
-`ℓ`-covering `k`-hypergraphs (`MultiHypergraph.IsLCovering`), and the conditional covering-tour
-hypothesis `MultiHypergraph.CoveringHypergraphsEulerianHypothesis`. We prove the Levi incidence
+vertex deletion (`MultiHypergraph.deleteVert`), cut vertices (`MultiHypergraph.IsCutVertex`), and
+`ℓ`-covering `k`-hypergraphs (`MultiHypergraph.IsLCovering`). We prove the Levi incidence
 reachability and cut-edge bridges and the Bahmanian--Šajna incidence-graph characterizations of
 quasi-Eulerian and Eulerian multi-hypergraphs.
 
@@ -27,8 +26,7 @@ quasi-Eulerian and Eulerian multi-hypergraphs.
   `MultiHypergraph.IsEulerFamily`, `MultiHypergraph.AdmitsEulerFamily`,
   `MultiHypergraph.IsQuasiEulerian`.
 - `MultiHypergraph.IsCutEdge`, `MultiHypergraph.isCutEdge_iff_exists_not_vertReachable`,
-  `MultiHypergraph.deleteVert`, `MultiHypergraph.IsCutVertex`, `MultiHypergraph.IsLCovering`,
-  `MultiHypergraph.CoveringHypergraphsEulerianHypothesis`.
+  `MultiHypergraph.deleteVert`, `MultiHypergraph.IsCutVertex`, `MultiHypergraph.IsLCovering`.
 - `MultiHypergraph.vertReachable_iff_leviGraph_reachable`, `MultiHypergraph.leviKeepSet`,
   `MultiHypergraph.leviGraphInduceKeepSetIso`,
   `MultiHypergraph.vertReachable_deleteEdges_iff_leviGraph_induce_reachable`,
@@ -38,8 +36,17 @@ quasi-Eulerian and Eulerian multi-hypergraphs.
   `MultiHypergraph.isQuasiEulerian_iff_exists_leviGraph_le`,
   `MultiHypergraph.isEulerian_iff_exists_leviGraph_le`,
   `MultiHypergraph.isEulerian_iff_exists_leviGraph_le_reachable`.
-- `MultiHypergraph.eulerianTwoEdgeWitness`, `MultiHypergraph.coveringThreeEdgeWitness`,
-  `MultiHypergraph.singleEdgeWitness`.
+
+## References
+
+* Alain Bretto, *Hypergraph Theory*, Springer, 2013, DOI: `10.1007/978-3-319-00080-0`.
+* Béla Bollobás, *Modern Graph Theory*, Springer, 1998, DOI: `10.1007/978-1-4612-0619-4`.
+* Zbigniew Lonc and Paweł Naroski, *On Tours that contain all Edges of a Hypergraph*,
+  The Electronic Journal of Combinatorics 17(1) (2010), DOI: `10.37236/416`.
+* M. A. Bahmanian and M. Šajna, *Connection and separation in hypergraphs* (2015) and
+  *Quasi-Eulerian hypergraphs* (2017).
+* Mateja Šajna, Andrew Wagner, *$\ell$-covering $k$-hypergraphs are quasi-eulerian*,
+  arXiv:2101.11165 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -674,27 +681,6 @@ theorem IsLCovering.isConnected {H : MultiHypergraph V E} {ℓ k : ℕ} (h : H.I
     mem_toVertFinset_iff.mpr ⟨hv, hPT (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))⟩
   exact VertReachable.of_mem_inc he (hSe huS) (hSe hvS)
 
-/-- Hypothesis from M. Šajna and A. Wagner, *"Covering hypergraphs are eulerian"*, preprint
-`arXiv:2101.04561` (2021): for every integer `k ≥ 3` and every finite `(k - 1)`-covering
-`k`-hypergraph `H` over `(V, E)`, `H` admits an Euler tour if and only if `2 ≤ #H.edges`. -/
-def CoveringHypergraphsEulerianHypothesis : Prop :=
-  ∀ (V : Type u) (E : Type v) (k : ℕ) (H : MultiHypergraph V E),
-    3 ≤ k → H.IsLCovering (k - 1) k → (H.AdmitsEulerTour ↔ 2 ≤ #H.edges)
-theorem coveringHypergraphsEulerianHypothesis_def : CoveringHypergraphsEulerianHypothesis.{u, v} ↔
-    ∀ (V : Type u) (E : Type v) (k : ℕ) (H : MultiHypergraph V E),
-      3 ≤ k → H.IsLCovering (k - 1) k → (H.AdmitsEulerTour ↔ 2 ≤ #H.edges) := Iff.rfl
-@[simp, grind =] theorem coveringHypergraphsEulerianHypothesis_iff :
-    CoveringHypergraphsEulerianHypothesis.{u, v} ↔
-      ∀ (V : Type u) (E : Type v) (k : ℕ) (H : MultiHypergraph V E),
-        3 ≤ k → H.IsLCovering (k - 1) k → (H.AdmitsEulerTour ↔ 2 ≤ #H.edges) := Iff.rfl
-
-/-- Under `CoveringHypergraphsEulerianHypothesis`, a `(k - 1)`-covering `k`-hypergraph (`k ≥ 3`) is
-Eulerian if and only if `2 ≤ #H.edges`. -/
-theorem CoveringHypergraphsEulerianHypothesis.isEulerian_iff {V : Type u} {E : Type v}
-    (hSW : CoveringHypergraphsEulerianHypothesis.{u, v}) {k : ℕ} {H : MultiHypergraph V E}
-    (hk : 3 ≤ k) (hcov : H.IsLCovering (k - 1) k) : H.IsEulerian ↔ 2 ≤ #H.edges :=
-  (isEulerian_iff_admitsEulerTour_of_edges_nonempty hcov.edges_nonempty).trans (hSW V E k H hk hcov)
-
 end CutsAndCovering
 
 /-! ### Levi incidence graph reachability and cut-edge bridges -/
@@ -706,29 +692,29 @@ variable {V : Type u} {E : Type v}
 private lemma leviGraph_walk_to_vertReachable {H : MultiHypergraph V E} :
     ∀ (n : ℕ) {w₁ w₂ : H.verts ⊕ H.edges} (p : H.leviGraph.Walk w₁ w₂),
       p.length ≤ n → ∀ (u v : H.verts), w₁ = Sum.inl u → w₂ = Sum.inl v →
-        H.VertReachable u.1 v.1 := by
+        H.VertReachable u.val v.val := by
   intro n; induction n with
   | zero =>
     intro _ _ p hp u _ hw₁ hw₂; subst hw₁; subst hw₂
-    cases p with | nil => exact VertReachable.refl u.2 | cons => simp at hp
+    cases p with | nil => exact VertReachable.refl u.property | cons => simp at hp
   | succ n ih =>
     intro _ _ p hp u v hw₁ hw₂; subst hw₁; subst hw₂
     cases p with
-    | nil => exact VertReachable.refl u.2
+    | nil => exact VertReachable.refl u.property
     | @cons _ y _ h₁ rest =>
       rcases y with _ | e; · exact False.elim h₁
       cases rest with
       | @cons _ z _ h₂ rest₂ =>
         rcases z with z | _; swap; · exact False.elim h₂
         simp only [SimpleGraph.Walk.length_cons] at hp
-        exact (VertReachable.of_mem_inc e.2 h₁ h₂).trans (ih rest₂ (by omega) z v rfl rfl)
+        exact (VertReachable.of_mem_inc e.property h₁ h₂).trans (ih rest₂ (by omega) z v rfl rfl)
 
 /-- Two vertices `u, v : H.verts` are reachable in `H` if and only if `Sum.inl u` and `Sum.inl v`
 are reachable in the Levi incidence graph `H.leviGraph`. -/
 theorem vertReachable_iff_leviGraph_reachable (H : MultiHypergraph V E) (u v : H.verts) :
-    H.VertReachable u.1 v.1 ↔ H.leviGraph.Reachable (Sum.inl u) (Sum.inl v) := by
+    H.VertReachable u.val v.val ↔ H.leviGraph.Reachable (Sum.inl u) (Sum.inl v) := by
   refine ⟨fun h ↦ ?_, fun ⟨p⟩ ↦ leviGraph_walk_to_vertReachable p.length p le_rfl u v rfl rfl⟩
-  obtain ⟨_, _, hrel⟩ := (H.vertReachable_def u.1 v.1).mp h
+  obtain ⟨_, _, hrel⟩ := (H.vertReachable_def u.val v.val).mp h
   have haux {x y : V} (hx : x ∈ H.verts) (hy : y ∈ H.verts) (hr : Relation.ReflTransGen H.Adj x y) :
       H.leviGraph.Reachable (Sum.inl ⟨x, hx⟩) (Sum.inl ⟨y, hy⟩) := by
     induction hr with
@@ -738,7 +724,7 @@ theorem vertReachable_iff_leviGraph_reachable (H : MultiHypergraph V E) (u v : H
       have hzV : z ∈ H.verts := H.inc_subset_verts he hz
       exact (ih hzV).trans (((H.leviGraph_adj_inl_inr ⟨z, hzV⟩ ⟨e, he⟩).mpr hz).reachable.trans
         ((H.leviGraph_adj_inr_inl ⟨e, he⟩ ⟨w, hy⟩).mpr hw).reachable)
-  exact haux u.2 v.2 hrel
+  exact haux u.property v.property hrel
 
 /-- The set of Levi-graph vertices retained when deleting hyperedges in `X` from `H`. -/
 def leviKeepSet (H : MultiHypergraph V E) (X : Finset E) : Set (H.verts ⊕ H.edges) :=
@@ -757,20 +743,21 @@ def leviGraphInduceKeepSetIso (H : MultiHypergraph V E) (X : Finset E) :
   toFun
     | ⟨Sum.inl u, _⟩ => Sum.inl u
     | ⟨Sum.inr e, h⟩ =>
-      Sum.inr ⟨e.1, mem_deleteEdges_edges_iff.mpr ⟨e.2, (H.mem_leviKeepSet_inr_iff X e).mp h⟩⟩
+      Sum.inr ⟨e.val, mem_deleteEdges_edges_iff.mpr ⟨e.property,
+          (H.mem_leviKeepSet_inr_iff X e).mp h⟩⟩
   invFun
     | Sum.inl u => ⟨Sum.inl u, H.mem_leviKeepSet_inl X u⟩
     | Sum.inr e =>
-      ⟨Sum.inr ⟨e.1, (mem_deleteEdges_edges_iff.mp e.2).1⟩,
-        (H.mem_leviKeepSet_inr_iff X _).mpr (mem_deleteEdges_edges_iff.mp e.2).2⟩
+      ⟨Sum.inr ⟨e.val, (mem_deleteEdges_edges_iff.mp e.property).1⟩,
+        (H.mem_leviKeepSet_inr_iff X _).mpr (mem_deleteEdges_edges_iff.mp e.property).2⟩
   left_inv := fun ⟨w, _⟩ ↦ by cases w <;> rfl
   right_inv := fun w ↦ by cases w <;> rfl
   map_rel_iff' {a b} := by
     rcases a with ⟨u | e, ha⟩ <;> rcases b with ⟨v | f, hb⟩
     · exact Iff.rfl
-    · change (u : V) ∈ (H.deleteEdges X).inc f.1 ↔ (u : V) ∈ H.inc f.1
+    · change (u : V) ∈ (H.deleteEdges X).inc f.val ↔ (u : V) ∈ H.inc f.val
       rw [deleteEdges_inc_of_notMem ((H.mem_leviKeepSet_inr_iff X f).mp hb)]
-    · change (v : V) ∈ (H.deleteEdges X).inc e.1 ↔ (v : V) ∈ H.inc e.1
+    · change (v : V) ∈ (H.deleteEdges X).inc e.val ↔ (v : V) ∈ H.inc e.val
       rw [deleteEdges_inc_of_notMem ((H.mem_leviKeepSet_inr_iff X e).mp ha)]
     · exact Iff.rfl
 /-- Evaluation of `leviGraphInduceKeepSetIso` on a vertex node `Sum.inl u`. -/
@@ -781,13 +768,14 @@ def leviGraphInduceKeepSetIso (H : MultiHypergraph V E) (X : Finset E) :
 @[grind =] theorem leviGraphInduceKeepSetIso_apply_inr (H : MultiHypergraph V E)
     (X : Finset E) (e : H.edges) (h : Sum.inr e ∈ H.leviKeepSet X) :
     H.leviGraphInduceKeepSetIso X ⟨Sum.inr e, h⟩ =
-      Sum.inr ⟨e.1, mem_deleteEdges_edges_iff.mpr ⟨e.2, (H.mem_leviKeepSet_inr_iff X e).mp h⟩⟩ :=
+      Sum.inr ⟨e.val, mem_deleteEdges_edges_iff.mpr ⟨e.property,
+          (H.mem_leviKeepSet_inr_iff X e).mp h⟩⟩ :=
   (rfl)
 /-- Deleting edge-vertices in `X` from `H.leviGraph` preserves and reflects reachability between
 hypergraph vertices in `H.deleteEdges X`. -/
 theorem vertReachable_deleteEdges_iff_leviGraph_induce_reachable (H : MultiHypergraph V E)
     (X : Finset E) (u v : H.verts) :
-    (H.deleteEdges X).VertReachable u.1 v.1 ↔
+    (H.deleteEdges X).VertReachable u.val v.val ↔
       (H.leviGraph.induce (H.leviKeepSet X)).Reachable
         ⟨Sum.inl u, H.mem_leviKeepSet_inl X u⟩ ⟨Sum.inl v, H.mem_leviKeepSet_inl X v⟩ := by
   rw [(H.deleteEdges X).vertReachable_iff_leviGraph_reachable u v]
@@ -798,8 +786,8 @@ theorem vertReachable_deleteEdges_iff_leviGraph_induce_reachable (H : MultiHyper
 two vertices `u, v : H.verts` incident to `e`, `Sum.inl u` and `Sum.inl v` remain reachable in
 `H.leviGraph` after deleting `Sum.inr ⟨e, he⟩`. -/
 theorem leviGraph_induce_reachable_of_not_isCutEdge {H : MultiHypergraph V E} {e : E}
-    (he : e ∈ H.edges) (hncut : ¬ H.IsCutEdge e) {u v : H.verts} (hu : u.1 ∈ H.inc e)
-    (hv : v.1 ∈ H.inc e) :
+    (he : e ∈ H.edges) (hncut : ¬ H.IsCutEdge e) {u v : H.verts} (hu : u.val ∈ H.inc e)
+    (hv : v.val ∈ H.inc e) :
     (H.leviGraph.induce (H.leviKeepSet {e})).Reachable
       ⟨Sum.inl u, H.mem_leviKeepSet_inl {e} u⟩ ⟨Sum.inl v, H.mem_leviKeepSet_inl {e} v⟩ :=
   (H.vertReachable_deleteEdges_iff_leviGraph_induce_reachable {e} u v).mp
@@ -895,7 +883,8 @@ private def leviShadowGraph (H : MultiHypergraph V E)
   eq_or_eq_of_isLink_of_isLink e u₁ w₁ u₂ w₂ h₁ h₂ := by
     obtain ⟨he, hu₁, hw₁, hne₁, ha₁, hb₁⟩ := h₁; obtain ⟨_, hu₂, hw₂, hne₂, ha₂, hb₂⟩ := h₂
     obtain ⟨a, b, _, hset⟩ := exists_two_inl_neighbors_of_ncard_eq_two hG' he2 ⟨e, he⟩
-    have hmem (z : H.verts) (hz : G'.Adj (Sum.inr ⟨e, he⟩) (Sum.inl z)) : z.1 = a.1 ∨ z.1 = b.1 :=
+    have hmem (z : H.verts) (hz : G'.Adj (Sum.inr ⟨e, he⟩) (Sum.inl z)) : z.val = a.val ∨
+        z.val = b.val :=
       have hz' : (Sum.inl z : H.verts ⊕ H.edges) ∈ ({Sum.inl a, Sum.inl b} : Set _) := by
         rw [← hset]; exact hz
       hz'.elim (fun h ↦ .inl (congrArg Subtype.val (Sum.inl.inj h)))
@@ -912,7 +901,8 @@ private def leviShadowGraph (H : MultiHypergraph V E)
       have hw : G'.Adj (Sum.inr ⟨e, he⟩) (Sum.inl w) := by
         change Sum.inl w ∈ G'.neighborSet (Sum.inr ⟨e, he⟩)
         rw [hset]; exact Set.mem_insert_of_mem _ rfl
-      exact ⟨u.1, w.1, he, u.2, w.2, fun h ↦ hne (Subtype.ext h), hu, hw⟩, fun ⟨_, _, he, _⟩ ↦ he⟩
+      exact ⟨u.val, w.val, he, u.property, w.property, fun h ↦ hne
+          (Subtype.ext h), hu, hw⟩, fun ⟨_, _, he, _⟩ ↦ he⟩
   left_mem_of_isLink _ _ _ h := h.2.1
 
 section ShadowGraphHelpers
@@ -937,7 +927,7 @@ private lemma finite_edgeSet_leviShadowGraph : Finite E(leviShadowGraph H G' hG'
   change Finite (H.edges : Set E); infer_instance
 
 private lemma leviShadowGraph_inc_iff (v : H.verts) (e : E) :
-    (leviShadowGraph H G' hG' he2).Inc e v.1 ↔
+    (leviShadowGraph H G' hG' he2).Inc e v.val ↔
       ∃ he : e ∈ H.edges, G'.Adj (Sum.inl v) (Sum.inr ⟨e, he⟩) := by
   refine ⟨fun ⟨_, hl⟩ ↦ let ⟨he, _, _, _, h₁, _⟩ := (leviShadowGraph_isLink hG' he2).mp hl
     ⟨he, h₁.symm⟩, fun ⟨he, hadj⟩ ↦ ?_⟩
@@ -948,24 +938,26 @@ private lemma leviShadowGraph_inc_iff (v : H.verts) (e : E) :
   · have hb : G'.Adj (Sum.inr ⟨e, he⟩) (Sum.inl b) := by
       change Sum.inl b ∈ G'.neighborSet (Sum.inr ⟨e, he⟩)
       rw [hset]; exact Set.mem_insert_of_mem _ rfl
-    exact ⟨b.1, (leviShadowGraph_isLink hG' he2).mpr
-      ⟨he, v.2, b.2, fun h ↦ hab (Sum.inl.inj hva ▸ Subtype.ext h), hadj.symm, hb⟩⟩
+    exact ⟨b.val, (leviShadowGraph_isLink hG' he2).mpr
+      ⟨he, v.property, b.property, fun h ↦ hab (Sum.inl.inj hva ▸ Subtype.ext h), hadj.symm, hb⟩⟩
   · have ha : G'.Adj (Sum.inr ⟨e, he⟩) (Sum.inl a) := by
       change Sum.inl a ∈ G'.neighborSet (Sum.inr ⟨e, he⟩); rw [hset]; exact Set.mem_insert _ _
-    exact ⟨a.1, (leviShadowGraph_isLink hG' he2).mpr
-      ⟨he, v.2, a.2, fun h ↦ hab (Sum.inl.inj hvb ▸ (Subtype.ext h).symm), hadj.symm, ha⟩⟩
+    exact ⟨a.val, (leviShadowGraph_isLink hG' he2).mpr
+      ⟨he, v.property, a.property, fun h ↦ hab (Sum.inl.inj hvb ▸
+          (Subtype.ext h).symm), hadj.symm, ha⟩⟩
 
 private def leviShadowIncEquiv (v : H.verts) :
-    G'.neighborSet (Sum.inl v) ≃ (leviShadowGraph H G' hG' he2).incidenceSet v.1 where
+    G'.neighborSet (Sum.inl v) ≃ (leviShadowGraph H G' hG' he2).incidenceSet v.val where
   toFun
-    | ⟨Sum.inr e, h⟩ => ⟨e.1, (leviShadowGraph_inc_iff hG' he2 v e.1).mpr ⟨e.2, h⟩⟩
+    | ⟨Sum.inr e, h⟩ => ⟨e.val, (leviShadowGraph_inc_iff hG' he2 v e.val).mpr ⟨e.property, h⟩⟩
     | ⟨Sum.inl _, h⟩ => False.elim (hG' h)
-  invFun e := let h := (leviShadowGraph_inc_iff hG' he2 v e.1).mp e.2; ⟨Sum.inr ⟨e.1, h.1⟩, h.2⟩
+  invFun e := let h :=
+      (leviShadowGraph_inc_iff hG' he2 v e.val).mp e.property; ⟨Sum.inr ⟨e.val, h.1⟩, h.2⟩
   left_inv := fun ⟨w, h⟩ ↦ by cases w with | inl _ => exact False.elim (hG' h) | inr _ => rfl
   right_inv _ := rfl
 
 private lemma leviShadowGraph_degree_eq (v : H.verts) :
-    (leviShadowGraph H G' hG' he2).degree v.1 = (G'.neighborSet (Sum.inl v)).ncard := by
+    (leviShadowGraph H G' hG' he2).degree v.val = (G'.neighborSet (Sum.inl v)).ncard := by
   let M := leviShadowGraph H G' hG' he2; have _ : M.Loopless := loopless_leviShadowGraph hG' he2
   rw [M.degree_eq_incidenceCount, Graph.incidenceCount_def, ← Nat.card_coe_set_eq,
     ← Nat.card_coe_set_eq]
@@ -1008,10 +1000,10 @@ private lemma length_walkOfShadowWalk {u w : V}
 private lemma shadowGraph_reachable_of_leviSubgraph_isPath :
     ∀ (n : ℕ) {w₁ w₂ : H.verts ⊕ H.edges} (p : G'.Walk w₁ w₂),
       p.IsPath → p.length ≤ n → ∀ (u v : H.verts), w₁ = Sum.inl u → w₂ = Sum.inl v →
-        (leviShadowGraph H G' hG' he2).Reachable u.1 v.1 := by
+        (leviShadowGraph H G' hG' he2).Reachable u.val v.val := by
   intro n
-  have hrefl (u : H.verts) : (leviShadowGraph H G' hG' he2).Reachable u.1 u.1 :=
-    Graph.Reachable.refl ((mem_leviShadowGraph_vertexSet hG' he2).mpr u.2)
+  have hrefl (u : H.verts) : (leviShadowGraph H G' hG' he2).Reachable u.val u.val :=
+    Graph.Reachable.refl ((mem_leviShadowGraph_vertexSet hG' he2).mpr u.property)
   induction n with
   | zero =>
     intro _ _ p _ hp u _ hw₁ hw₂; subst hw₁; subst hw₂
@@ -1029,9 +1021,10 @@ private lemma shadowGraph_reachable_of_leviSubgraph_isPath :
           (List.nodup_cons.mp hpath.support_nodup).1
         have hz : Sum.inl z ∈ (SimpleGraph.Walk.cons h₂ rest₂).support :=
           List.mem_cons_of_mem _ rest₂.start_mem_support
-        have huz : u.1 ≠ z.1 := fun h ↦ hnot (Subtype.ext h ▸ hz)
-        have hlink : (leviShadowGraph H G' hG' he2).IsLink e.1 u.1 z.1 :=
-          (leviShadowGraph_isLink hG' he2).mpr ⟨e.2, u.2, z.2, huz, h₁.symm, h₂⟩
+        have huz : u.val ≠ z.val := fun h ↦ hnot (Subtype.ext h ▸ hz)
+        have hlink : (leviShadowGraph H G' hG' he2).IsLink e.val u.val z.val :=
+          (leviShadowGraph_isLink hG' he2).mpr ⟨e.property, u.property, z.property, huz, h₁.symm,
+              h₂⟩
         simp only [SimpleGraph.Walk.length_cons] at hp
         exact hlink.reachable.trans (ih rest₂
           (SimpleGraph.Walk.IsPath.of_cons (SimpleGraph.Walk.IsPath.of_cons hpath))
@@ -1075,18 +1068,18 @@ private lemma isEven_of_trail_cover {M : Graph V E} [Finite V(M)] [Finite E(M)] 
   classical
   rw [M.isEven_iff_forall_even_ncard_edgeCut]; cases nonempty_fintype E(M); intro S
   let A (i : Fin m) : Finset E(M) :=
-    Finset.univ.filter fun e : E(M) ↦ e.1 ∈ (p i).edges ∧ e.1 ∈ M.edgeCut S
+    Finset.univ.filter fun e : E(M) ↦ e.val ∈ (p i).edges ∧ e.val ∈ M.edgeCut S
   have hA_disj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin m)) A := fun i _ j _ hij ↦
     Finset.disjoint_left.mpr fun e hei hej ↦
       hdisj hij (Finset.mem_filter.mp hei).2.1 (Finset.mem_filter.mp hej).2.1
-  have hnc (T : Set E) (hT : T ⊆ E(M)) : {e : E(M) | e.1 ∈ T}.ncard = T.ncard :=
+  have hnc (T : Set E) (hT : T ⊆ E(M)) : {e : E(M) | e.val ∈ T}.ncard = T.ncard :=
     (Set.ncard_subtype (· ∈ E(M)) T).trans (congrArg Set.ncard (Set.inter_eq_left.mpr hT))
   have hcut_eq : (M.edgeCut S).ncard = #(Finset.univ.biUnion A) := by
     rw [← hnc _ M.edgeCut_subset_edgeSet, ← Set.ncard_coe_finset]
     refine congrArg Set.ncard (Set.ext fun e ↦ ?_)
     simp only [Finset.coe_biUnion, Finset.coe_univ, Set.mem_iUnion, Set.mem_univ, exists_true_left,
       Finset.mem_coe, A, Finset.mem_filter, Set.mem_ofPred_eq]
-    exact ⟨fun heS ↦ let ⟨i, hi⟩ := hcov e.1 e.2; ⟨i, Finset.mem_univ e, hi, heS⟩,
+    exact ⟨fun heS ↦ let ⟨i, hi⟩ := hcov e.val e.property; ⟨i, Finset.mem_univ e, hi, heS⟩,
       fun h ↦ h.choose_spec.2.2⟩
   rw [hcut_eq, Finset.card_biUnion hA_disj]; clear hA_disj hcut_eq
   have heven_term (i : Fin m) : Even #(A i) := by
@@ -1105,15 +1098,15 @@ variable {H : MultiHypergraph V E} {m : ℕ} {u : Fin m → V} (F : ∀ i : Fin 
 private def eulerFamilyLeviSubgraph : SimpleGraph (H.verts ⊕ H.edges) where
   Adj
     | Sum.inl v, Sum.inr e | Sum.inr e, Sum.inl v =>
-      ∃ (i : Fin m) (x y : V), (e.1, x, y) ∈ (F i).stepEnds ∧ (v.1 = x ∨ v.1 = y)
+      ∃ (i : Fin m) (x y : V), (e.val, x, y) ∈ (F i).stepEnds ∧ (v.val = x ∨ v.val = y)
     | _, _ => False
   symm := ⟨fun a b ↦ by cases a <;> cases b <;> exact id⟩
   loopless := ⟨fun a ↦ by cases a <;> exact id⟩
 
 private lemma eulerFamilyLeviSubgraph_le : eulerFamilyLeviSubgraph F ≤ H.leviGraph := by
   have hmem (v : H.verts) (e : H.edges)
-      (h : ∃ (i : Fin m) (x y : V), (e.1, x, y) ∈ (F i).stepEnds ∧ (v.1 = x ∨ v.1 = y)) :
-      (v : V) ∈ H.inc e.1 := by
+      (h : ∃ (i : Fin m) (x y : V), (e.val, x, y) ∈ (F i).stepEnds ∧ (v.val = x ∨ v.val = y)) :
+      (v : V) ∈ H.inc e.val := by
     obtain ⟨i, x, y, hm, hvxy⟩ := h; obtain ⟨_, hx, hy, _⟩ := (F i).mem_stepEnds_props hm
     exact hvxy.elim (·.symm ▸ hx) (·.symm ▸ hy)
   intro a b hadj; cases a <;> cases b
@@ -1125,19 +1118,19 @@ private lemma eulerFamilyLeviSubgraph_le : eulerFamilyLeviSubgraph F ≤ H.leviG
 private lemma eulerFamilyLeviSubgraph_ncard_inr {F : ∀ i : Fin m, H.Walk (u i) (u i)}
     (hF : H.IsEulerFamily F) (e : H.edges) :
     ((eulerFamilyLeviSubgraph F).neighborSet (Sum.inr e)).ncard = 2 := by
-  obtain ⟨htr, _, hedg, hcov⟩ := hF; obtain ⟨i₀, hi₀⟩ := hcov e.1 e.2
+  obtain ⟨htr, _, hedg, hcov⟩ := hF; obtain ⟨i₀, hi₀⟩ := hcov e.val e.property
   rw [← Walk.map_fst_stepEnds] at hi₀
   obtain ⟨⟨e', x₀, y₀⟩, hmem₀, he'⟩ := List.mem_map.mp hi₀; dsimp only at he'; subst he'
   obtain ⟨_, hx₀, hy₀, hne₀⟩ := (F i₀).mem_stepEnds_props hmem₀
-  let u₀ : H.verts := ⟨x₀, H.inc_subset_verts e.2 hx₀⟩
-  let w₀ : H.verts := ⟨y₀, H.inc_subset_verts e.2 hy₀⟩
+  let u₀ : H.verts := ⟨x₀, H.inc_subset_verts e.property hx₀⟩
+  let w₀ : H.verts := ⟨y₀, H.inc_subset_verts e.property hy₀⟩
   have hset : (eulerFamilyLeviSubgraph F).neighborSet (Sum.inr e) = {Sum.inl u₀, Sum.inl w₀} := by
     ext z; rcases z with v | _; swap; · simp [eulerFamilyLeviSubgraph]
     simp only [SimpleGraph.mem_neighborSet, Set.mem_insert_iff, Set.mem_singleton_iff,
       Sum.inl.injEq, Subtype.ext_iff]
     refine ⟨fun ⟨i, x, y, hmem, hvxy⟩ ↦ ?_, fun hv ↦ ⟨i₀, x₀, y₀, hmem₀, hv⟩⟩
-    have hei : e.1 ∈ (F i).edges := Walk.map_fst_stepEnds (F i) ▸ List.mem_map_of_mem hmem
-    have hei₀ : e.1 ∈ (F i₀).edges := Walk.map_fst_stepEnds (F i₀) ▸ List.mem_map_of_mem hmem₀
+    have hei : e.val ∈ (F i).edges := Walk.map_fst_stepEnds (F i) ▸ List.mem_map_of_mem hmem
+    have hei₀ : e.val ∈ (F i₀).edges := Walk.map_fst_stepEnds (F i₀) ▸ List.mem_map_of_mem hmem₀
     have hii₀ : i = i₀ := by_contra fun hne ↦ hedg hne hei hei₀; subst hii₀
     cases eq_of_mem_of_nodup_map_fst (by rw [Walk.map_fst_stepEnds]; exact (htr i).1) hmem hmem₀
     exact hvxy
@@ -1181,7 +1174,7 @@ private lemma eulerFamilyLeviSubgraph_isQuasiEulerian {F : ∀ i : Fin m, H.Walk
     (fun i j hij e hi hj ↦ by rw [hp_edges] at hi hj; exact hF.2.2.1 hij hi hj)
     (fun e he ↦ let ⟨i, hi⟩ := hF.2.2.2 e ((mem_leviShadowGraph_edgeSet hle he2).mp he)
       ⟨i, (hp_edges i).symm ▸ hi⟩)
-  exact (M.isEven_def.mp hMeven v.1 ((mem_leviShadowGraph_vertexSet hle he2).mpr v.2)).2
+  exact (M.isEven_def.mp hMeven v.val ((mem_leviShadowGraph_vertexSet hle he2).mpr v.property)).2
 
 end EulerFamilySubgraph
 
@@ -1195,7 +1188,8 @@ theorem isQuasiEulerian_iff_exists_leviGraph_le (H : MultiHypergraph V E) :
   classical
   refine ⟨fun hQE ↦ ?_, fun ⟨G', hG', he2, hveven⟩ ↦ ?_⟩
   · rcases hQE with hemp | ⟨m, u, F, hF⟩
-    · exact ⟨⊥, bot_le, fun e ↦ False.elim (Finset.notMem_empty e.1 (by simpa [hemp] using e.2)),
+    · exact ⟨⊥, bot_le, fun e ↦ False.elim (Finset.notMem_empty e.val
+        (by simpa [hemp] using e.property)),
         fun _ ↦ by simp⟩
     · obtain ⟨hle, he2, hveven⟩ := eulerFamilyLeviSubgraph_isQuasiEulerian hF
       exact ⟨eulerFamilyLeviSubgraph F, hle, he2, hveven⟩
@@ -1205,38 +1199,40 @@ theorem isQuasiEulerian_iff_exists_leviGraph_le (H : MultiHypergraph V E) :
     have _ := finite_edgeSet_leviShadowGraph hG' he2
     have _ : M.Loopless := loopless_leviShadowGraph hG' he2
     have hMeven : M.IsEven := isEven_leviShadowGraph hG' he2 hveven
-    let Idx := {C : M.ConnectedComponent // E(C.1).Nonempty}
+    let Idx := {C : M.ConnectedComponent // E(C.val).Nonempty}
     have _ : Finite Idx := Finite.of_injective Subtype.val Subtype.val_injective
     let _ : Fintype Idx := Fintype.ofFinite Idx; let equiv := Fintype.equivFin Idx
-    have hcomp_tour (c : Idx) : ∃ u ∈ V(c.1.1), ∃ p : c.1.1.Walk u u, p.IsEulerianTrail := by
-      have hclosed : c.1.1 ≤c M := c.1.property.isClosedSubgraph
-      have _ : Finite V(c.1.1) := (Set.toFinite V(M)).subset hclosed.le.vertexSet_mono
-      have _ : Finite E(c.1.1) := (Set.toFinite E(M)).subset hclosed.le.edgeSet_mono
-      have hcloop : c.1.1.Loopless := ⟨fun e x h ↦ M.not_isLoopAt e x (h.mono hclosed.le)⟩
-      have hceven : c.1.1.IsEven := c.1.1.isEven_iff_forall_even_degree.mpr fun x hx ↦ by
-        have hinc_eq : c.1.1.incidenceSet x = M.incidenceSet x :=
+    have hcomp_tour (c : Idx) : ∃ u ∈ V(c.val.val), ∃ p : c.val.val.Walk u u, p.IsEulerianTrail :=
+        by
+      have hclosed : c.val.val ≤c M := c.val.property.isClosedSubgraph
+      have _ : Finite V(c.val.val) := (Set.toFinite V(M)).subset hclosed.le.vertexSet_mono
+      have _ : Finite E(c.val.val) := (Set.toFinite E(M)).subset hclosed.le.edgeSet_mono
+      have hcloop : c.val.val.Loopless := ⟨fun e x h ↦ M.not_isLoopAt e x (h.mono hclosed.le)⟩
+      have hceven : c.val.val.IsEven := c.val.val.isEven_iff_forall_even_degree.mpr fun x hx ↦ by
+        have hinc_eq : c.val.val.incidenceSet x = M.incidenceSet x :=
           Set.ext fun e ↦ hclosed.inc_congr hx
-        rw [@Graph.degree_eq_incidenceCount _ _ c.1.1 hcloop, Graph.incidenceCount_def, hinc_eq,
+        rw [@Graph.degree_eq_incidenceCount _ _ c.val.val hcloop, Graph.incidenceCount_def, hinc_eq,
           ← Graph.incidenceCount_def, ← M.degree_eq_incidenceCount]
         exact (M.isEven_def.mp hMeven x (hclosed.le.vertexSet_mono hx)).2
-      exact c.1.1.hasEulerianCircuit_def.mp <| c.1.1.hasEulerianCircuit_iff.mpr
-        ⟨c.1.property.nonempty, c.1.property.connected.isActiveConnected, hceven⟩
+      exact c.val.val.hasEulerianCircuit_def.mp <| c.val.val.hasEulerianCircuit_iff.mpr
+        ⟨c.val.property.nonempty, c.val.property.connected.isActiveConnected, hceven⟩
     let uFn (i : Fin (Fintype.card Idx)) : V := (hcomp_tour (equiv.symm i)).choose
-    let pFn (i : Fin (Fintype.card Idx)) : (equiv.symm i).1.1.Walk (uFn i) (uFn i) :=
+    let pFn (i : Fin (Fintype.card Idx)) : (equiv.symm i).val.val.Walk (uFn i) (uFn i) :=
       (hcomp_tour (equiv.symm i)).choose_spec.2.choose
     have hpFn_eul (i) : (pFn i).IsEulerianTrail :=
       (hcomp_tour (equiv.symm i)).choose_spec.2.choose_spec
-    have huFn_mem (i) : uFn i ∈ V((equiv.symm i).1.1) := (hcomp_tour (equiv.symm i)).choose_spec.1
+    have huFn_mem (i) : uFn i ∈ V((equiv.symm i).val.val) :=
+        (hcomp_tour (equiv.symm i)).choose_spec.1
     let F (i : Fin (Fintype.card Idx)) : H.Walk (uFn i) (uFn i) :=
-      walkOfShadowWalk hG' he2 ((pFn i).mapLe (equiv.symm i).1.property.le)
+      walkOfShadowWalk hG' he2 ((pFn i).mapLe (equiv.symm i).val.property.le)
         ((mem_leviShadowGraph_vertexSet hG' he2).mp
-          ((equiv.symm i).1.property.le.vertexSet_mono (huFn_mem i)))
+          ((equiv.symm i).val.property.le.vertexSet_mono (huFn_mem i)))
     have hF_edges (i) : (F i).edges = (pFn i).edges := by
       dsimp only [F]; rw [edges_walkOfShadowWalk, Graph.Walk.edges_mapLe_eq_edges]
     have hF_anchors (i) : (F i).anchors = (pFn i).support := by
       dsimp only [F]; rw [anchors_walkOfShadowWalk, graph_walk_support_mapLe]
     refine ⟨Fintype.card Idx, uFn, F, fun i ↦ ?_, fun i j hij ↦ ?_, fun i j hij ↦ ?_, fun e he ↦ ?_⟩
-    · obtain ⟨e₀, he₀⟩ := (equiv.symm i).2
+    · obtain ⟨e₀, he₀⟩ := (equiv.symm i).property
       have hpos : 0 < (F i).length := by
         rw [← Walk.length_edges, hF_edges]
         exact List.length_pos_of_mem (((Graph.Walk.isEulerianTrail_def _).mp (hpFn_eul i)).2 he₀)
@@ -1249,11 +1245,11 @@ theorem isQuasiEulerian_iff_exists_leviGraph_le (H : MultiHypergraph V E) :
         ((pFn j).support_subset_vertexSet (huFn_mem j) x hxj))))
     · intro e' hei hej; rw [hF_edges] at hei hej
       obtain ⟨_, _, hl₁⟩ :=
-        (equiv.symm i).1.1.exists_isLink_of_mem_edgeSet ((pFn i).edges_subset_edgeSet hei)
+        (equiv.symm i).val.val.exists_isLink_of_mem_edgeSet ((pFn i).edges_subset_edgeSet hei)
       obtain ⟨_, _, hl₂⟩ :=
-        (equiv.symm j).1.1.exists_isLink_of_mem_edgeSet ((pFn j).edges_subset_edgeSet hej)
-      rcases M.eq_or_eq_of_isLink_of_isLink (hl₁.mono (equiv.symm i).1.property.le)
-          (hl₂.mono (equiv.symm j).1.property.le) with rfl | rfl
+        (equiv.symm j).val.val.exists_isLink_of_mem_edgeSet ((pFn j).edges_subset_edgeSet hej)
+      rcases M.eq_or_eq_of_isLink_of_isLink (hl₁.mono (equiv.symm i).val.property.le)
+          (hl₂.mono (equiv.symm j).val.property.le) with rfl | rfl
       · exact hij (equiv.symm.injective (Subtype.ext
           (Graph.ConnectedComponent.eq_of_mem_of_mem hl₁.left_mem hl₂.left_mem)))
       · exact hij (equiv.symm.injective (Subtype.ext
@@ -1261,7 +1257,7 @@ theorem isQuasiEulerian_iff_exists_leviGraph_le (H : MultiHypergraph V E) :
     · obtain ⟨x, _, hlink⟩ :=
         M.exists_isLink_of_mem_edgeSet ((mem_leviShadowGraph_edgeSet hG' he2).mpr he)
       let C := M.connectedComponentOf x hlink.left_mem
-      have heC : e ∈ E(C.1) := C.property.isClosedSubgraph.closed hlink.inc_left
+      have heC : e ∈ E(C.val) := C.property.isClosedSubgraph.closed hlink.inc_left
         (M.mem_vertexSet_connectedComponentOf_self hlink.left_mem)
       let c : Idx := ⟨C, ⟨e, heC⟩⟩
       exact ⟨equiv c, hF_edges (equiv c) ▸ ((Graph.Walk.isEulerianTrail_def _).mp
@@ -1288,7 +1284,8 @@ theorem isEulerian_iff_exists_leviGraph_le_reachable (H : MultiHypergraph V E) :
   refine ⟨fun hE ↦ ?_, fun ⟨G', hG', hreach, he2, hveven⟩ ↦ ?_⟩
   · rcases hE with hemp | ⟨u₀, W, hW⟩
     · exact ⟨⊥, bot_le, fun _ _ hx _ ↦ False.elim (by simp at hx),
-        fun e ↦ False.elim (Finset.notMem_empty e.1 (by simpa [hemp] using e.2)), fun _ ↦ by simp⟩
+        fun e ↦ False.elim (Finset.notMem_empty e.val
+            (by simpa [hemp] using e.property)), fun _ ↦ by simp⟩
     · let F : ∀ _ : Fin 1, H.Walk u₀ u₀ := fun _ ↦ W
       obtain ⟨hle, he2, hveven⟩ :=
         eulerFamilyLeviSubgraph_isQuasiEulerian hW.isEulerFamily_singleton
@@ -1303,7 +1300,7 @@ theorem isEulerian_iff_exists_leviGraph_le_reachable (H : MultiHypergraph V E) :
       have hM_act : M.IsActiveConnected := (M.hasEulerianCircuit_iff.mp <|
         M.hasEulerianCircuit_def.mpr
           ⟨u₀, (mem_leviShadowGraph_vertexSet hle he2).mpr W.start_mem_verts, p₀, hp₀_eul⟩).2.1
-      have hM_to_G' {a b : H.verts} (hab : M.Reachable a.1 b.1) :
+      have hM_to_G' {a b : H.verts} (hab : M.Reachable a.val b.val) :
           G'.Reachable (Sum.inl a) (Sum.inl b) := by
         obtain ⟨_, ⟨q⟩⟩ := Graph.reachable_def.mp hab
         have hwalk {x y : V} (q : M.Walk x y) (hx : x ∈ H.verts) (hy : y ∈ H.verts) :
@@ -1313,7 +1310,7 @@ theorem isEulerian_iff_exists_leviGraph_le_reachable (H : MultiHypergraph V E) :
           | cons _ hlink _ ih =>
             obtain ⟨_, _, hw, _, h₁, h₂⟩ := (leviShadowGraph_isLink hle he2).mp hlink
             exact h₁.symm.reachable.trans (h₂.reachable.trans (ih hw hy))
-        exact hwalk q a.2 b.2
+        exact hwalk q a.property b.property
       have hto_inl (z : H.verts ⊕ H.edges) (hz : (G'.neighborSet z).Nonempty) :
           ∃ a : H.verts, (G'.neighborSet (Sum.inl a)).Nonempty ∧ G'.Reachable z (Sum.inl a) := by
         rcases z with a | e; · exact ⟨a, hz, SimpleGraph.Reachable.rfl⟩
@@ -1322,13 +1319,13 @@ theorem isEulerian_iff_exists_leviGraph_le_reachable (H : MultiHypergraph V E) :
         exact False.elim (hle hadj)
       refine ⟨G', hle, fun x y hx hy ↦ ?_, he2, hveven⟩
       obtain ⟨a, ⟨w_a, hwa⟩, hxa⟩ := hto_inl x hx; obtain ⟨b, ⟨w_b, hwb⟩, hyb⟩ := hto_inl y hy
-      have ha_act := M.mem_activeVertexSet_iff.mpr ⟨(leviShadowIncEquiv hle he2 a ⟨w_a, hwa⟩).1,
-        (leviShadowIncEquiv hle he2 a ⟨w_a, hwa⟩).2⟩
-      have hb_act := M.mem_activeVertexSet_iff.mpr ⟨(leviShadowIncEquiv hle he2 b ⟨w_b, hwb⟩).1,
-        (leviShadowIncEquiv hle he2 b ⟨w_b, hwb⟩).2⟩
+      have ha_act := M.mem_activeVertexSet_iff.mpr ⟨(leviShadowIncEquiv hle he2 a ⟨w_a, hwa⟩).val,
+        (leviShadowIncEquiv hle he2 a ⟨w_a, hwa⟩).property⟩
+      have hb_act := M.mem_activeVertexSet_iff.mpr ⟨(leviShadowIncEquiv hle he2 b ⟨w_b, hwb⟩).val,
+        (leviShadowIncEquiv hle he2 b ⟨w_b, hwb⟩).property⟩
       exact hxa.trans ((hM_to_G' (M.isActiveConnected_def.mp hM_act ha_act hb_act)).trans hyb.symm)
   · by_cases hemp : H.edges = ∅; · exact Or.inl hemp
-    right; obtain ⟨e₀, he₀⟩ := Finset.nonempty_iff_ne_empty.mpr hemp
+    right; obtain ⟨e₀, he₀⟩ := Finset.ne_empty_iff_nonempty.mp hemp
     let M := leviShadowGraph H G' hG' he2
     have _ := finite_vertexSet_leviShadowGraph hG' he2
     have _ := finite_edgeSet_leviShadowGraph hG' he2
@@ -1341,8 +1338,8 @@ theorem isEulerian_iff_exists_leviGraph_le_reachable (H : MultiHypergraph V E) :
       obtain ⟨e₂, he₂⟩ := M.mem_activeVertexSet_iff.mp hy
       have hxV := (mem_leviShadowGraph_vertexSet hG' he2).mp he₁.vertex_mem
       have hyV := (mem_leviShadowGraph_vertexSet hG' he2).mp he₂.vertex_mem
-      obtain ⟨q⟩ := hreach _ _ ⟨_, ((leviShadowIncEquiv hG' he2 ⟨x, hxV⟩).symm ⟨e₁, he₁⟩).2⟩
-        ⟨_, ((leviShadowIncEquiv hG' he2 ⟨y, hyV⟩).symm ⟨e₂, he₂⟩).2⟩
+      obtain ⟨q⟩ := hreach _ _ ⟨_, ((leviShadowIncEquiv hG' he2 ⟨x, hxV⟩).symm ⟨e₁, he₁⟩).property⟩
+        ⟨_, ((leviShadowIncEquiv hG' he2 ⟨y, hyV⟩).symm ⟨e₂, he₂⟩).property⟩
       exact shadowGraph_reachable_of_leviSubgraph_isPath hG' he2 q.bypass.length q.bypass
         q.bypass_isPath le_rfl ⟨x, hxV⟩ ⟨y, hyV⟩ rfl rfl
     obtain ⟨u, hu, p, hp⟩ := M.hasEulerianCircuit_def.mp
@@ -1382,19 +1379,13 @@ end IncidenceGraphTheorem
 
 section Witnesses
 
-/-- A `3`-uniform multi-hypergraph on `Fin 4` with `2` hyperedges `{0, 1, 2}` and `{1, 2, 3}`. -/
-def eulerianTwoEdgeWitness : MultiHypergraph (Fin 4) (Fin 2) where
+private def eulerianTwoEdgeWitness : MultiHypergraph (Fin 4) (Fin 2) where
   verts := Finset.univ; edges := Finset.univ
   inc | 0 => {0, 1, 2} | 1 => {1, 2, 3}
   inc_subset_verts _ _ _ _ := Finset.mem_univ _
   inc_eq_empty_of_notMem _ h := False.elim (h (Finset.mem_univ _))
-theorem eulerianTwoEdgeWitness_def :
-    eulerianTwoEdgeWitness.verts = Finset.univ ∧ eulerianTwoEdgeWitness.edges = Finset.univ ∧
-      eulerianTwoEdgeWitness.inc 0 = {0, 1, 2} ∧ eulerianTwoEdgeWitness.inc 1 = {1, 2, 3} :=
-  ⟨rfl, rfl, rfl, rfl⟩
-/-- `eulerianTwoEdgeWitness` is `3`-uniform, admits an Euler tour, and is Eulerian and
-quasi-Eulerian. -/
-theorem eulerianTwoEdgeWitness_props :
+
+example :
     eulerianTwoEdgeWitness.IsUniform 3 ∧ eulerianTwoEdgeWitness.AdmitsEulerTour ∧
       eulerianTwoEdgeWitness.IsEulerian ∧ eulerianTwoEdgeWitness.IsQuasiEulerian := by
   let W : eulerianTwoEdgeWitness.Walk 1 1 :=
@@ -1405,19 +1396,13 @@ theorem eulerianTwoEdgeWitness_props :
       fun e _ ↦ by fin_cases e <;> decide⟩⟩
   exact ⟨fun e _ ↦ by fin_cases e <;> decide, hadm, Or.inr hadm, Or.inr hadm.admitsEulerFamily⟩
 
-/-- A `2`-covering `3`-uniform multi-hypergraph on `Fin 4` with `3` hyperedges `{0, 1, 2}`,
-`{0, 1, 3}`, `{0, 2, 3}`. -/
-def coveringThreeEdgeWitness : MultiHypergraph (Fin 4) (Fin 3) where
+private def coveringThreeEdgeWitness : MultiHypergraph (Fin 4) (Fin 3) where
   verts := Finset.univ; edges := Finset.univ
   inc | 0 => {0, 1, 2} | 1 => {0, 1, 3} | 2 => {0, 2, 3}
   inc_subset_verts _ _ _ _ := Finset.mem_univ _
   inc_eq_empty_of_notMem _ h := False.elim (h (Finset.mem_univ _))
-theorem coveringThreeEdgeWitness_def :
-    coveringThreeEdgeWitness.verts = Finset.univ ∧ coveringThreeEdgeWitness.edges = Finset.univ ∧
-      coveringThreeEdgeWitness.inc 0 = {0, 1, 2} ∧ coveringThreeEdgeWitness.inc 1 = {0, 1, 3} ∧
-      coveringThreeEdgeWitness.inc 2 = {0, 2, 3} := ⟨rfl, rfl, rfl, rfl, rfl⟩
-/-- `coveringThreeEdgeWitness` is a `2`-covering `3`-hypergraph admitting an Euler tour. -/
-theorem coveringThreeEdgeWitness_props :
+
+example :
     coveringThreeEdgeWitness.IsLCovering 2 3 ∧
       coveringThreeEdgeWitness.AdmitsEulerTour ∧ coveringThreeEdgeWitness.IsEulerian := by
   have hall : ∀ S : Finset (Fin 4), #S = 2 →
@@ -1432,19 +1417,13 @@ theorem coveringThreeEdgeWitness_props :
   exact ⟨⟨by omega, by omega, ⟨0, Finset.mem_univ 0⟩, fun e _ ↦ by fin_cases e <;> decide,
     fun S _ hS ↦ hall S hS⟩, ⟨0, W, htour⟩, Or.inr ⟨0, W, htour⟩⟩
 
-/-- A single-edge `3`-uniform (`2`-covering) multi-hypergraph on `Fin 3` that is not quasi-Eulerian
-and whose unique edge is a cut edge. -/
-def singleEdgeWitness : MultiHypergraph (Fin 3) (Fin 1) where
+private def singleEdgeWitness : MultiHypergraph (Fin 3) (Fin 1) where
   verts := Finset.univ; edges := Finset.univ
   inc | 0 => {0, 1, 2}
   inc_subset_verts _ _ _ _ := Finset.mem_univ _
   inc_eq_empty_of_notMem _ h := False.elim (h (Finset.mem_univ _))
-theorem singleEdgeWitness_def :
-    singleEdgeWitness.verts = Finset.univ ∧ singleEdgeWitness.edges = Finset.univ ∧
-      singleEdgeWitness.inc 0 = {0, 1, 2} := ⟨rfl, rfl, rfl⟩
-/-- `singleEdgeWitness` is a `2`-covering `3`-hypergraph with `#edges = 1` whose unique edge is a
-cut edge and which is neither quasi-Eulerian nor Eulerian. -/
-theorem singleEdgeWitness_props :
+
+example :
     singleEdgeWitness.IsLCovering 2 3 ∧ #singleEdgeWitness.edges = 1 ∧
       singleEdgeWitness.IsCutEdge 0 ∧ ¬ singleEdgeWitness.IsQuasiEulerian ∧
       ¬ singleEdgeWitness.IsEulerian := by

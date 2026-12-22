@@ -46,6 +46,11 @@ under standard Lean axioms), and the non-bipartite LP-gap witness on `triangleHy
   (1981), no. 2, 155–162.
 - A. Schrijver, *Combinatorial Optimization: Polyhedra and Efficiency* (Springer, 2003), Ch. 30 &
   Ch. 77.
+
+## References
+
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -275,10 +280,10 @@ theorem HasNonemptyEdges.exists_optimal_isFracMatching_and_isFracVertexCover {H 
   let M : Matrix ((V ⊕ ↥E₀) ⊕ Unit) (↥E₀ ⊕ V) ℝ :=
     Matrix.of fun r c ↦
       match r, c with
-      | Sum.inl (Sum.inl v), Sum.inl e => if v ∈ e.1 then 1 else 0
+      | Sum.inl (Sum.inl v), Sum.inl e => if v ∈ e.val then 1 else 0
       | Sum.inl (Sum.inl _), Sum.inr _ => 0
       | Sum.inl (Sum.inr _), Sum.inl _ => 0
-      | Sum.inl (Sum.inr e), Sum.inr v => if v ∈ e.1 then -1 else 0
+      | Sum.inl (Sum.inr e), Sum.inr v => if v ∈ e.val then -1 else 0
       | Sum.inr (), Sum.inl _ => -1
       | Sum.inr (), Sum.inr _ => 1
   let rhs : (V ⊕ ↥E₀) ⊕ Unit → ℝ := Sum.elim (Sum.elim (fun _ ↦ 1) (fun _ ↦ -1)) (fun _ ↦ 0)
@@ -291,22 +296,22 @@ theorem HasNonemptyEdges.exists_optimal_isFracMatching_and_isFracVertexCover {H 
     have hα0 : ∀ v : V, 0 ≤ α v := fun v ↦ hz0 (Sum.inl (Sum.inl v))
     have hβ0 : ∀ e : ↥E₀, 0 ≤ β e := fun e ↦ hz0 (Sum.inl (Sum.inr e))
     have hγ0 : 0 ≤ γ := hz0 (Sum.inr ())
-    have hcol_e : ∀ e : ↥E₀, γ ≤ ∑ v : V, if v ∈ e.1 then α v else 0 := fun e ↦ by
+    have hcol_e : ∀ e : ↥E₀, γ ≤ ∑ v : V, if v ∈ e.val then α v else 0 := fun e ↦ by
       have h := hMtz (Sum.inl e)
       simp only [M, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.of_apply,
         Fintype.sum_sum_type, Fintype.sum_unique, zero_mul, Finset.sum_const_zero, add_zero] at h
-      have h'' : ∑ v : V, (if v ∈ e.1 then (1 : ℝ) else 0) * α v =
-          ∑ v : V, if v ∈ e.1 then α v else 0 :=
+      have h'' : ∑ v : V, (if v ∈ e.val then (1 : ℝ) else 0) * α v =
+          ∑ v : V, if v ∈ e.val then α v else 0 :=
         Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
-      linarith [show 0 ≤ (∑ v : V, (if v ∈ e.1 then (1 : ℝ) else 0) * α v) + -1 * γ from h]
-    have hcol_v : ∀ v : V, ∑ e : ↥E₀, (if v ∈ e.1 then β e else 0) ≤ γ := fun v ↦ by
+      linarith [show 0 ≤ (∑ v : V, (if v ∈ e.val then (1 : ℝ) else 0) * α v) + -1 * γ from h]
+    have hcol_v : ∀ v : V, ∑ e : ↥E₀, (if v ∈ e.val then β e else 0) ≤ γ := fun v ↦ by
       have h := hMtz (Sum.inr v)
       simp only [M, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Matrix.of_apply,
         Fintype.sum_sum_type, Fintype.sum_unique, zero_mul, Finset.sum_const_zero, zero_add] at h
-      have h'' : ∑ e : ↥E₀, (if v ∈ e.1 then (-1 : ℝ) else 0) * β e =
-          -(∑ e : ↥E₀, if v ∈ e.1 then β e else 0) := by
+      have h'' : ∑ e : ↥E₀, (if v ∈ e.val then (-1 : ℝ) else 0) * β e =
+          -(∑ e : ↥E₀, if v ∈ e.val then β e else 0) := by
         rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
-      linarith [show 0 ≤ (∑ e : ↥E₀, (if v ∈ e.1 then (-1 : ℝ) else 0) * β e) + 1 * γ from h]
+      linarith [show 0 ≤ (∑ e : ↥E₀, (if v ∈ e.val then (-1 : ℝ) else 0) * β e) + 1 * γ from h]
     have hdot : rhs ⬝ᵥ z = (∑ v : V, α v) - ∑ e : ↥E₀, β e := by
       simp only [rhs, α, β, dotProduct, Fintype.sum_sum_type, Fintype.sum_unique, Sum.elim_inl,
         Sum.elim_inr, one_mul, neg_mul, zero_mul, add_zero, Finset.sum_neg_distrib]
@@ -314,10 +319,11 @@ theorem HasNonemptyEdges.exists_optimal_isFracMatching_and_isFracVertexCover {H 
     rw [hdot, sub_nonneg]
     rcases eq_or_lt_of_le hγ0 with hγ_eq | hγ_pos
     · have hβ_zero : ∀ e : ↥E₀, β e = 0 := fun e ↦ by
-        obtain ⟨v₀, hv₀⟩ := (hasNonemptyEdges_def H).mp hne e.1 ((Set.Finite.mem_toFinset _).mp e.2)
-        have hle1 : β e ≤ ∑ e' : ↥E₀, if v₀ ∈ e'.1 then β e' else 0 := by
-          rw [show β e = if v₀ ∈ e.1 then β e else 0 by simp [hv₀]]
-          exact Finset.single_le_sum (f := fun e' : ↥E₀ ↦ if v₀ ∈ e'.1 then β e' else 0)
+        obtain ⟨v₀, hv₀⟩ :=
+            (hasNonemptyEdges_def H).mp hne e.val ((Set.Finite.mem_toFinset _).mp e.property)
+        have hle1 : β e ≤ ∑ e' : ↥E₀, if v₀ ∈ e'.val then β e' else 0 := by
+          rw [show β e = if v₀ ∈ e.val then β e else 0 by simp [hv₀]]
+          exact Finset.single_le_sum (f := fun e' : ↥E₀ ↦ if v₀ ∈ e'.val then β e' else 0)
             (fun e' _ ↦ by split_ifs; exacts [hβ0 e', le_rfl]) (Finset.mem_univ e)
         linarith [hβ0 e, hcol_v v₀]
       simp only [hβ_zero, Finset.sum_const_zero]
@@ -326,13 +332,13 @@ theorem HasNonemptyEdges.exists_optimal_isFracMatching_and_isFracVertexCover {H 
       calc
         γ * ∑ e : ↥E₀, β e = ∑ e : ↥E₀, β e * γ := by
             rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
-        _ ≤ ∑ e : ↥E₀, β e * ∑ v : V, if v ∈ e.1 then α v else 0 :=
+        _ ≤ ∑ e : ↥E₀, β e * ∑ v : V, if v ∈ e.val then α v else 0 :=
             Finset.sum_le_sum fun e _ ↦ mul_le_mul_of_nonneg_left (hcol_e e) (hβ0 e)
-        _ = ∑ e : ↥E₀, ∑ v : V, if v ∈ e.1 then β e * α v else 0 :=
+        _ = ∑ e : ↥E₀, ∑ v : V, if v ∈ e.val then β e * α v else 0 :=
             Finset.sum_congr rfl fun _ _ ↦ by
               rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
-        _ = ∑ v : V, ∑ e : ↥E₀, if v ∈ e.1 then β e * α v else 0 := Finset.sum_comm
-        _ = ∑ v : V, (∑ e : ↥E₀, if v ∈ e.1 then β e else 0) * α v :=
+        _ = ∑ v : V, ∑ e : ↥E₀, if v ∈ e.val then β e * α v else 0 := Finset.sum_comm
+        _ = ∑ v : V, (∑ e : ↥E₀, if v ∈ e.val then β e else 0) * α v :=
             Finset.sum_congr rfl fun _ _ ↦ by
               rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun _ _ ↦ by split_ifs <;> ring
         _ ≤ ∑ v : V, γ * α v :=
@@ -350,10 +356,10 @@ theorem HasNonemptyEdges.exists_optimal_isFracMatching_and_isFracVertexCover {H 
         zero_mul, Finset.sum_const_zero, add_zero, Sum.elim_inl] at hrow
       rw [H.sum_incEdges_eq_sum_edgeSet_ite w v]
       have hsum_eq : (∑ e ∈ E₀, if v ∈ e then w e else 0) =
-          ∑ e : ↥E₀, (if v ∈ e.1 then (1 : ℝ) else 0) * x (Sum.inl e) := by
+          ∑ e : ↥E₀, (if v ∈ e.val then (1 : ℝ) else 0) * x (Sum.inl e) := by
         rw [← Finset.sum_attach E₀]
         refine Finset.sum_congr rfl fun e _ ↦ ?_
-        simp only [w, e.2, dite_true]; split_ifs <;> ring
+        simp only [w, e.property, dite_true]; split_ifs <;> ring
       linarith
   have hy : H.IsFracVertexCover y := by
     rw [isFracVertexCover_iff_sum_toFinset]
@@ -364,7 +370,7 @@ theorem HasNonemptyEdges.exists_optimal_isFracMatching_and_isFracVertexCover {H 
       zero_mul, Finset.sum_const_zero, zero_add, Sum.elim_inl, Sum.elim_inr] at hrow
     rw [show (Set.toFinite e).toFinset = Finset.univ.filter (· ∈ e) by ext v; simp,
       Finset.sum_filter]
-    have hsum_eq : ∑ v : V, (if v ∈ e'.1 then (-1 : ℝ) else 0) * x (Sum.inr v) =
+    have hsum_eq : ∑ v : V, (if v ∈ e'.val then (-1 : ℝ) else 0) * x (Sum.inr v) =
         -(∑ v : V, if v ∈ e then y v else 0) := by
       rw [← Finset.sum_neg_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ by dsimp [e', y]; split_ifs <;> ring
@@ -375,7 +381,7 @@ theorem HasNonemptyEdges.exists_optimal_isFracMatching_and_isFracVertexCover {H 
       Sum.elim_inr, neg_mul, one_mul, Finset.sum_neg_distrib] at hrow
     have hw_sum : H.fracMatchingWeight w = ∑ e : ↥E₀, x (Sum.inl e) := by
       rw [fracMatchingWeight_def, ← Finset.sum_attach E₀]
-      exact Finset.sum_congr rfl fun e _ ↦ by simp [w, e.2]
+      exact Finset.sum_congr rfl fun e _ ↦ by simp [w, e.property]
     rw [fracVertexCoverCost_def, hw_sum]
     linarith
   exact ⟨w, y, hw, hy, le_antisymm (hw.fracMatchingWeight_le_fracVertexCoverCost hy) hobj_le⟩
@@ -523,10 +529,10 @@ private lemma exists_perturbation_of_not_linearIndependent {H : Hypergraph V}
     rw [show δ v = _ from H.sum_incEdges_eq_sum_edgeSet_ite d v,
       ← Finset.sum_subset hsub_pos (fun e _ he_npos ↦ by simp [d, he_npos]),
       ← Finset.sum_attach Epos]
-    exact Finset.sum_congr rfl fun e _ ↦ by simp [d, e.2]
+    exact Finset.sum_congr rfl fun e _ ↦ by simp [d, e.property]
   have hδ_T : ∀ v ∈ T, δ v = 0 := fun v hv ↦ (hδ_eq v).trans (hc_T ⟨v, hv⟩)
   let A_edge : Finset ↥Epos := Finset.univ.filter fun e ↦ c e < 0
-  let t_edge : ↥Epos → ℝ := fun e ↦ w e.1 / (-c e)
+  let t_edge : ↥Epos → ℝ := fun e ↦ w e.val / (-c e)
   let A_vert : Finset V := (V₀ \ T).filter fun v ↦ 0 < δ v
   let t_vert : V → ℝ := fun v ↦ (1 - H.vertexLoad w v) / δ v
   let S : Finset ℝ := A_edge.image t_edge ∪ A_vert.image t_vert
@@ -539,8 +545,8 @@ private lemma exists_perturbation_of_not_linearIndependent {H : Hypergraph V}
       exact Finset.notMem_empty e
         (hS_emp.1 ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ e, not_le.mp hlt⟩)
     have hc_pos : 0 < c e_nz := lt_of_le_of_ne (hc_nonneg e_nz) hc_nz.symm
-    have he_nz_E : e_nz.1 ∈ E(H) := (mem_posEdgesFinset_iff.mp e_nz.2).1
-    obtain ⟨v₀, hv₀⟩ := (hasNonemptyEdges_def H).mp hne e_nz.1 he_nz_E
+    have he_nz_E : e_nz.val ∈ E(H) := (mem_posEdgesFinset_iff.mp e_nz.property).1
+    obtain ⟨v₀, hv₀⟩ := (hasNonemptyEdges_def H).mp hne e_nz.val he_nz_E
     have hv₀V : v₀ ∈ V₀ :=
       (Set.Finite.mem_toFinset _).mpr (H.mem_vertexSet_of_mem_edgeSet he_nz_E hv₀)
     have hδ_pos : 0 < δ v₀ := by
@@ -557,7 +563,8 @@ private lemma exists_perturbation_of_not_linearIndependent {H : Hypergraph V}
     rcases Finset.mem_union.mp (Finset.min'_mem S hS_ne) with hmem_e | hmem_v
     · obtain ⟨e, heA, ht_eq⟩ := Finset.mem_image.mp hmem_e
       rw [show t_star = t_edge e from ht_eq.symm]
-      exact div_pos (mem_posEdgesFinset_iff.mp e.2).2 (neg_pos.mpr (Finset.mem_filter.mp heA).2)
+      exact div_pos (mem_posEdgesFinset_iff.mp e.property).2 (neg_pos.mpr
+          (Finset.mem_filter.mp heA).2)
     · obtain ⟨v, hvA, ht_eq⟩ := Finset.mem_image.mp hmem_v
       rw [show t_star = t_vert v from ht_eq.symm]
       obtain ⟨hv_sdiff, hδv⟩ := Finset.mem_filter.mp hvA
@@ -601,7 +608,7 @@ private lemma exists_perturbation_of_not_linearIndependent {H : Hypergraph V}
     have hsum_d : ∑ e ∈ E₀, d e = ∑ e : ↥Epos, c e := by
       rw [← Finset.sum_subset hsub_pos (fun e _ he_npos ↦ by simp [d, he_npos]),
         ← Finset.sum_attach Epos]
-      exact Finset.sum_congr rfl fun e _ ↦ by simp [d, e.2]
+      exact Finset.sum_congr rfl fun e _ ↦ by simp [d, e.property]
     simp only [w', Finset.sum_add_distrib, ← Finset.mul_sum]
     rw [hsum_d]; linarith [mul_nonneg ht_pos.le hc_tot]
   have hpos_sub : H.posEdgesFinset w' ⊆ Epos := fun e he' ↦ by
@@ -621,12 +628,12 @@ private lemma exists_perturbation_of_not_linearIndependent {H : Hypergraph V}
     rcases Finset.mem_union.mp (Finset.min'_mem S hS_ne) with hmem_e | hmem_v
     · obtain ⟨e, heA, ht_eq⟩ := Finset.mem_image.mp hmem_e
       have hce : c e < 0 := (Finset.mem_filter.mp heA).2
-      have ht_eq' : t_star = w e.1 / (-c e) := ht_eq.symm
-      have hw'0 : w' e.1 = 0 := by
-        have h1 : (w e.1 / (-c e)) * (-c e) = w e.1 := div_mul_cancel₀ (w e.1) (by linarith)
-        have hd_e : d e.1 = c e := by simp [d, e.2]
+      have ht_eq' : t_star = w e.val / (-c e) := ht_eq.symm
+      have hw'0 : w' e.val = 0 := by
+        have h1 : (w e.val / (-c e)) * (-c e) = w e.val := div_mul_cancel₀ (w e.val) (by linarith)
+        have hd_e : d e.val = c e := by simp [d, e.property]
         dsimp only [w']; rw [hd_e, ht_eq']; linarith
-      have he_mem' : e.1 ∈ H.posEdgesFinset w' := by rw [hpos_eq]; exact e.2
+      have he_mem' : e.val ∈ H.posEdgesFinset w' := by rw [hpos_eq]; exact e.property
       exact absurd hw'0 (mem_posEdgesFinset_iff.mp he_mem').2.ne'
     · obtain ⟨v, hvA, ht_eq⟩ := Finset.mem_image.mp hmem_v
       obtain ⟨hv_sdiff, hδv⟩ := Finset.mem_filter.mp hvA

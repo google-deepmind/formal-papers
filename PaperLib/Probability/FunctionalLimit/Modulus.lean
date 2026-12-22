@@ -234,7 +234,7 @@ private lemma dist_le_add_modulusOfContinuity_of_le (γ : C(Set.Icc a b, E))
     (hle : (s : ℝ) ≤ t) (hst : (t : ℝ) - s ≤ δ₁ + δ₂) :
     dist (γ s) (γ t) ≤ γ.modulusOfContinuity δ₁ + γ.modulusOfContinuity δ₂ := by
   let u : Set.Icc a b := ⟨min (t : ℝ) ((s : ℝ) + δ₁),
-    le_min t.2.1 (by linarith [s.2.1]), (min_le_left _ _).trans t.2.2⟩
+    le_min t.property.1 (by linarith [s.property.1]), (min_le_left _ _).trans t.property.2⟩
   have hsu : dist s u ≤ δ₁ := by
     rw [Subtype.dist_eq, Real.dist_eq, abs_sub_comm,
       abs_of_nonneg (sub_nonneg.mpr (le_min hle (by linarith)))]
@@ -288,8 +288,8 @@ theorem dist_apply_sub_left_le_mul_modulusOfContinuity (hab : a ≤ b) (γ : C(S
     rw [← div_le_iff₀ hδ]
     exact (Nat.lt_floor_add_one ((b - a) / δ)).le.trans_eq (by simp [N])
   have hdist : dist t ⟨a, Set.left_mem_Icc.mpr hab⟩ ≤ (N : ℝ) * δ := by
-    rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.2.1)]
-    exact (sub_le_sub_right t.2.2 a).trans hba
+    rw [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr t.property.1)]
+    exact (sub_le_sub_right t.property.2 a).trans hba
   exact (dist_le_modulusOfContinuity (mul_nonneg (Nat.cast_nonneg N) hδ.le) hdist).trans
     (modulusOfContinuity_nsmul_le hab γ N hδ.le)
 
@@ -304,29 +304,30 @@ private lemma gridPoint_mem_Icc_aux (hab : a ≤ b) {m : ℕ} (j : Fin m) :
 private lemma dist_le_three_mul_of_grid_of_le (hab : a < b) (γ : C(Set.Icc a b, E))
     {m : ℕ} (hm : 0 < m) {δ M : ℝ} (hδ : δ ≤ (b - a) / m) (hM : 0 ≤ M)
     (hgrid : ∀ (j : Fin m) (t : Set.Icc a b),
-      a + (j : ℝ) * ((b - a) / m) ≤ t.1 ∧ t.1 ≤ a + ((j : ℝ) + 1) * ((b - a) / m) →
+      a + (j : ℝ) * ((b - a) / m) ≤ t.val ∧ t.val ≤ a + ((j : ℝ) + 1) * ((b - a) / m) →
         dist (γ t) (γ ⟨a + (j : ℝ) * ((b - a) / m), gridPoint_mem_Icc_aux hab.le j⟩) ≤ M)
     {s t : Set.Icc a b} (hle : (s : ℝ) ≤ t) (hst : (t : ℝ) - s ≤ δ) :
     dist (γ s) (γ t) ≤ 3 * M := by
-  rcases eq_or_lt_of_le s.2.2 with hs_eq | hs_lt
-  · rw [show s = t from Subtype.ext (by linarith [t.2.2])]; simpa using mul_nonneg zero_le_three hM
+  rcases eq_or_lt_of_le s.property.2 with hs_eq | hs_lt
+  · rw [show s =
+    t from Subtype.ext (by linarith [t.property.2])]; simpa using mul_nonneg zero_le_three hM
   · set w : ℝ := (b - a) / m
     have hmR : (0 : ℝ) < m := Nat.cast_pos.mpr hm
     have hw : 0 < w := div_pos (sub_pos.mpr hab) hmR
     have hmw : (m : ℝ) * w = b - a := mul_div_cancel₀ (b - a) hmR.ne'
-    have hq_nonneg : 0 ≤ ((s : ℝ) - a) / w := div_nonneg (sub_nonneg.mpr s.2.1) hw.le
+    have hq_nonneg : 0 ≤ ((s : ℝ) - a) / w := div_nonneg (sub_nonneg.mpr s.property.1) hw.le
     have hq_lt : ((s : ℝ) - a) / w < m := by rw [div_lt_iff₀ hw, hmw]; linarith
     let k : ℕ := ⌊((s : ℝ) - a) / w⌋₊
     have hk : k < m := (Nat.floor_lt hq_nonneg).mpr hq_lt
     let j : Fin m := ⟨k, hk⟩
     let xj : Set.Icc a b := ⟨a + (j : ℝ) * w, gridPoint_mem_Icc_aux hab.le j⟩
-    have hs_lo : a + (j : ℝ) * w ≤ s.1 := by
+    have hs_lo : a + (j : ℝ) * w ≤ s.val := by
       have := (le_div_iff₀ hw).mp (Nat.floor_le hq_nonneg); dsimp [j, k]; linarith
-    have hs_hi : s.1 < a + ((j : ℝ) + 1) * w := by
+    have hs_hi : s.val < a + ((j : ℝ) + 1) * w := by
       have := (div_lt_iff₀ hw).mp (Nat.lt_floor_add_one (((s : ℝ) - a) / w))
       dsimp [j, k]; linarith
     have hds : dist (γ s) (γ xj) ≤ M := hgrid j s ⟨hs_lo, hs_hi.le⟩
-    rcases le_or_gt t.1 (a + ((j : ℝ) + 1) * w) with ht_in | ht_out
+    rcases le_or_gt t.val (a + ((j : ℝ) + 1) * w) with ht_in | ht_out
     · have hdt : dist (γ t) (γ xj) ≤ M := hgrid j t ⟨hs_lo.trans hle, ht_in⟩
       have htri := dist_triangle (γ s) (γ xj) (γ t)
       rw [dist_comm (γ xj) (γ t)] at htri
@@ -335,7 +336,7 @@ private lemma dist_le_three_mul_of_grid_of_le (hab : a < b) (γ : C(Set.Icc a b,
         by_contra hge
         have hkm : k + 1 = m := by omega
         have hcast : (j : ℝ) + 1 = m := by exact_mod_cast hkm
-        linarith [t.2.2, show a + ((j : ℝ) + 1) * w = b by rw [hcast, hmw]; ring]
+        linarith [t.property.2, show a + ((j : ℝ) + 1) * w = b by rw [hcast, hmw]; ring]
       let j' : Fin m := ⟨k + 1, hk1⟩
       let xj' : Set.Icc a b := ⟨a + (j' : ℝ) * w, gridPoint_mem_Icc_aux hab.le j'⟩
       have hmid : dist (γ xj') (γ xj) ≤ M :=
@@ -355,7 +356,7 @@ at most `M`, then `γ.modulusOfContinuity δ ≤ 3 * M`. -/
 theorem modulusOfContinuity_le_three_mul_of_grid (hab : a ≤ b) (γ : C(Set.Icc a b, E))
     {m : ℕ} (hm : 0 < m) {δ M : ℝ} (hδ₀ : 0 ≤ δ) (hδ : δ ≤ (b - a) / m) (hM : 0 ≤ M)
     (hgrid : ∀ (j : Fin m) (t : Set.Icc a b),
-      a + (j : ℝ) * ((b - a) / m) ≤ t.1 ∧ t.1 ≤ a + ((j : ℝ) + 1) * ((b - a) / m) →
+      a + (j : ℝ) * ((b - a) / m) ≤ t.val ∧ t.val ≤ a + ((j : ℝ) + 1) * ((b - a) / m) →
         dist (γ t) (γ ⟨a + (j : ℝ) * ((b - a) / m),
           ⟨le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg j)
             (div_nonneg (sub_nonneg.mpr hab) (Nat.cast_nonneg m))),
@@ -366,7 +367,8 @@ theorem modulusOfContinuity_le_three_mul_of_grid (hab : a ≤ b) (γ : C(Set.Icc
     γ.modulusOfContinuity δ ≤ 3 * M := by
   refine (γ.modulusOfContinuity_le_iff hδ₀ (mul_nonneg zero_le_three hM)).mpr fun s t hst ↦ ?_
   rcases eq_or_lt_of_le hab with rfl | hab_lt
-  · rw [show s = t from Subtype.ext (by linarith [s.2.1, s.2.2, t.2.1, t.2.2])]
+  · rw [show s =
+    t from Subtype.ext (by linarith [s.property.1, s.property.2, t.property.1, t.property.2])]
     simpa using mul_nonneg zero_le_three hM
   · rw [Subtype.dist_eq, Real.dist_eq] at hst
     rcases le_total (s : ℝ) t with hle | hle
@@ -383,7 +385,7 @@ theorem setOf_modulusOfContinuity_ge_subset_iUnion_unitInterval {m : ℕ} (hm : 
     {δ : ℝ} (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1 / (m : ℝ)) (η : ℝ) :
     {γ : C(unitInterval, E) | η ≤ γ.modulusOfContinuity δ} ⊆
       ⋃ j : Fin m, {γ : C(unitInterval, E) | ∃ t : unitInterval,
-        ((j : ℝ) / m ≤ t.1 ∧ t.1 ≤ ((j : ℝ) + 1) / m) ∧
+        ((j : ℝ) / m ≤ t.val ∧ t.val ≤ ((j : ℝ) + 1) / m) ∧
           η / 3 ≤ dist (γ t) (γ ⟨(j : ℝ) / m,
             unitInterval.div_mem (Nat.cast_nonneg j) (Nat.cast_nonneg m)
               (Nat.cast_le.mpr j.isLt.le)⟩)} := by
@@ -392,13 +394,14 @@ theorem setOf_modulusOfContinuity_ge_subset_iUnion_unitInterval {m : ℕ} (hm : 
   let xPt : Fin m → unitInterval := fun j ↦ ⟨(j : ℝ) / m,
     unitInterval.div_mem (Nat.cast_nonneg j) (Nat.cast_nonneg m) (Nat.cast_le.mpr j.isLt.le)⟩
   have hcell_max : ∀ j : Fin m, ∃ tj : unitInterval,
-      ((j : ℝ) / m ≤ tj.1 ∧ tj.1 ≤ ((j : ℝ) + 1) / m) ∧
-        ∀ t : unitInterval, ((j : ℝ) / m ≤ t.1 ∧ t.1 ≤ ((j : ℝ) + 1) / m) →
+      ((j : ℝ) / m ≤ tj.val ∧ tj.val ≤ ((j : ℝ) + 1) / m) ∧
+        ∀ t : unitInterval, ((j : ℝ) / m ≤ t.val ∧ t.val ≤ ((j : ℝ) + 1) / m) →
           dist (γ t) (γ (xPt j)) ≤ dist (γ tj) (γ (xPt j)) := fun j ↦ by
-    let Cj : Set unitInterval := {t : unitInterval | (j : ℝ) / m ≤ t.1 ∧ t.1 ≤ ((j : ℝ) + 1) / m}
+    let Cj : Set unitInterval :=
+      {t : unitInterval | (j : ℝ) / m ≤ t.val ∧ t.val ≤ ((j : ℝ) + 1) / m}
     have hCj_comp : IsCompact Cj :=
-      ((isClosed_le continuous_const continuous_subtype_val).inter
-        (isClosed_le continuous_subtype_val continuous_const)).isCompact
+      ((isClosed_le continuous_const continuous_subtypeVal).inter
+        (isClosed_le continuous_subtypeVal continuous_const)).isCompact
     have hCj_ne : Cj.Nonempty := ⟨xPt j, le_rfl, by
       change (j : ℝ) / m ≤ ((j : ℝ) + 1) / m; gcongr; linarith⟩
     obtain ⟨tj, htj_mem, htj_max⟩ :=
@@ -411,7 +414,7 @@ theorem setOf_modulusOfContinuity_ge_subset_iUnion_unitInterval {m : ℕ} (hm : 
   have hmod : γ.modulusOfContinuity δ ≤ 3 * dist (γ (tj j₀)) (γ (xPt j₀)) := by
     refine modulusOfContinuity_le_three_mul_of_grid zero_le_one γ hm hδ₀
       (by simpa using hδ) dist_nonneg fun j t ht ↦ ?_
-    have ht' : (j : ℝ) / m ≤ t.1 ∧ t.1 ≤ ((j : ℝ) + 1) / m := by
+    have ht' : (j : ℝ) / m ≤ t.val ∧ t.val ≤ ((j : ℝ) + 1) / m := by
       simpa [zero_add, sub_zero, div_eq_mul_inv] using ht
     convert (htj_max j t ht').trans (hj₀_max j (Finset.mem_univ j)) using 3
     ext; simp [xPt, div_eq_mul_inv]
@@ -430,7 +433,7 @@ theorem measure_modulusOfContinuity_ge_le_sum_unitInterval
     {m : ℕ} (hm : 0 < m) {δ : ℝ} (hδ₀ : 0 ≤ δ) (hδ : δ ≤ 1 / (m : ℝ)) (η : ℝ) :
     P {γ : C(unitInterval, E) | η ≤ γ.modulusOfContinuity δ} ≤
       ∑ j : Fin m, P {γ : C(unitInterval, E) | ∃ t : unitInterval,
-        ((j : ℝ) / m ≤ t.1 ∧ t.1 ≤ ((j : ℝ) + 1) / m) ∧
+        ((j : ℝ) / m ≤ t.val ∧ t.val ≤ ((j : ℝ) + 1) / m) ∧
           η / 3 ≤ dist (γ t) (γ ⟨(j : ℝ) / m,
             unitInterval.div_mem (Nat.cast_nonneg j) (Nat.cast_nonneg m)
               (Nat.cast_le.mpr j.isLt.le)⟩)} :=

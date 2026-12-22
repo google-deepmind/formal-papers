@@ -53,6 +53,12 @@ commutative ring `R`:
   `TauCeti.YoungTableau.prefixColAntisymmetrizer_eq_prod_of_twoRow`,
   `SymmetricGroup.spechtFiltration`:
   prefix column stabilizers, `j`-polytabloids, and the descending Specht filtration.
+
+## References
+
+* Joshua E. Ducey, Colby J. Sherwood, *A representation-theoretic computation of the rank of
+  $1$-intersection incidence matrices: $2$-subsets vs. $n$-subsets*, arXiv:2205.04660 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -139,23 +145,23 @@ def lastFinset (m i : ℕ) (h : i ≤ m) : {S : Finset (Fin m) // S.card = i} :=
     omega⟩
 
 theorem lastFinset_val (m i : ℕ) (h : i ≤ m) :
-    (lastFinset m i h).1 = Finset.univ.filter fun x : Fin m ↦ m - i ≤ (x : ℕ) :=
+    (lastFinset m i h).val = Finset.univ.filter fun x : Fin m ↦ m - i ≤ (x : ℕ) :=
   (rfl)
 
 /-- Natural permutation action of `Equiv.Perm α` on `k`-element subsets of `α`,
 sending `S` to `S.map σ.toEmbedding`. -/
 scoped instance instMulActionPermCardFinset (α : Type*) (k : ℕ) :
     MulAction (Equiv.Perm α) {S : Finset α // S.card = k} where
-  smul σ S := ⟨S.1.map σ.toEmbedding, by simp [S.2]⟩
+  smul σ S := ⟨S.val.map σ.toEmbedding, by simp [S.property]⟩
   one_smul S := by
     apply Subtype.ext
     ext x
-    change x ∈ S.1.map (1 : Equiv.Perm α).toEmbedding ↔ x ∈ S.1
+    change x ∈ S.val.map (1 : Equiv.Perm α).toEmbedding ↔ x ∈ S.val
     simp only [Finset.mem_map, Equiv.coe_toEmbedding, Equiv.Perm.coe_one, id_eq, exists_eq_right]
   mul_smul σ τ S := by
     apply Subtype.ext
     ext x
-    change x ∈ S.1.map (σ * τ).toEmbedding ↔ x ∈ (S.1.map τ.toEmbedding).map σ.toEmbedding
+    change x ∈ S.val.map (σ * τ).toEmbedding ↔ x ∈ (S.val.map τ.toEmbedding).map σ.toEmbedding
     simp only [Finset.mem_map, Equiv.coe_toEmbedding, Equiv.Perm.coe_mul, Function.comp_apply]
     constructor
     · rintro ⟨a, ha, rfl⟩
@@ -166,7 +172,7 @@ scoped instance instMulActionPermCardFinset (α : Type*) (k : ℕ) :
 @[scoped simp]
 theorem smul_cardFinset_val {α : Type*} {k : ℕ} (σ : Equiv.Perm α)
     (S : {S : Finset α // S.card = k}) :
-    (σ • S).1 = S.1.map σ.toEmbedding :=
+    (σ • S).val = S.val.map σ.toEmbedding :=
   (rfl)
 
 open scoped SymmetricGroup
@@ -195,7 +201,7 @@ private theorem youngBlock_twoRow_val {m i : ℕ} (hi : 0 < i) (h : 2 * i ≤ m)
     simpa only [List.get_eq_getElem, hget] using y.2.isLt
   by_cases h0 : (y.1 : ℕ) = 0
   · have hsum0 : (∑ j : Fin y.1, ((Nat.Partition.twoRow m i h).parts.sort (· ≥ ·)).get
-        (Fin.castLE y.1.2.le j)) = 0 := by
+        (Fin.castLE y.1.isLt.le j)) = 0 := by
       have hemp : IsEmpty (Fin y.1) := by
         rw [Fin.isEmpty_iff]; exact h0
       exact Finset.sum_of_isEmpty _
@@ -205,7 +211,7 @@ private theorem youngBlock_twoRow_val {m i : ℕ} (hi : 0 < i) (h : 2 * i ≤ m)
     rw [ite_eq_right (by omega)]
   · have h1 : (y.1 : ℕ) = 1 := by omega
     have hsum1 : (∑ j : Fin y.1, ((Nat.Partition.twoRow m i h).parts.sort (· ≥ ·)).get
-        (Fin.castLE y.1.2.le j)) = m - i := by
+        (Fin.castLE y.1.isLt.le j)) = m - i := by
       have hcast : ∀ j : Fin y.1, (j : ℕ) = 0 := fun j ↦ by
         have := j.isLt; omega
       have huniq : (Finset.univ : Finset (Fin y.1)) = {⟨0, by omega⟩} := by
@@ -261,7 +267,7 @@ theorem youngSubgroup_twoRow_eq_stabilizer (m i : ℕ) (h : 2 * i ≤ m) :
       funext x
       apply Fin.ext
       rw [Function.comp_apply, youngBlock_twoRow_val hi h, youngBlock_twoRow_val hi h]
-      have hmem : σ x ∈ (lastFinset m i (by omega)).1 ↔ x ∈ (lastFinset m i (by omega)).1 := by
+      have hmem : σ x ∈ (lastFinset m i (by omega)).val ↔ x ∈ (lastFinset m i (by omega)).val := by
         constructor
         · intro hx
           rw [← hS] at hx
@@ -281,32 +287,33 @@ theorem isPretransitive_perm_cardFinset (m i : ℕ) :
     MulAction.IsPretransitive (Equiv.Perm (Fin m)) {S : Finset (Fin m) // S.card = i} := by
   classical
   refine ⟨fun S T ↦ ?_⟩
-  have hS : Fintype.card {x : Fin m // x ∈ S.1} = i := by simp [S.2]
-  have hT : Fintype.card {x : Fin m // x ∈ T.1} = i := by simp [T.2]
-  have hSc : Fintype.card {x : Fin m // x ∉ S.1} = m - i := by
+  have hS : Fintype.card {x : Fin m // x ∈ S.val} = i := by simp [S.property]
+  have hT : Fintype.card {x : Fin m // x ∈ T.val} = i := by simp [T.property]
+  have hSc : Fintype.card {x : Fin m // x ∉ S.val} = m - i := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_subtype]
-    simp [S.2]
-  have hTc : Fintype.card {x : Fin m // x ∉ T.1} = m - i := by
+    simp [S.property]
+  have hTc : Fintype.card {x : Fin m // x ∉ T.val} = m - i := by
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_subtype]
-    simp [T.2]
-  let e₁ : {x : Fin m // x ∈ S.1} ≃ {x : Fin m // x ∈ T.1} :=
+    simp [T.property]
+  let e₁ : {x : Fin m // x ∈ S.val} ≃ {x : Fin m // x ∈ T.val} :=
     Fintype.equivOfCardEq (hS.trans hT.symm)
-  let e₂ : {x : Fin m // x ∉ S.1} ≃ {x : Fin m // x ∉ T.1} :=
+  let e₂ : {x : Fin m // x ∉ S.val} ≃ {x : Fin m // x ∉ T.val} :=
     Fintype.equivOfCardEq (hSc.trans hTc.symm)
   let σ : Equiv.Perm (Fin m) :=
-    (Equiv.sumCompl (· ∈ S.1)).symm.trans ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl (· ∈ T.1)))
+    (Equiv.sumCompl (· ∈ S.val)).symm.trans ((Equiv.sumCongr e₁ e₂).trans (Equiv.sumCompl
+        (· ∈ T.val)))
   refine ⟨σ, Subtype.ext ?_⟩
   ext y
   simp only [smul_cardFinset_val, Finset.mem_map, Equiv.coe_toEmbedding]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    have hσx : σ x = (e₁ ⟨x, hx⟩).1 := by
+    have hσx : σ x = (e₁ ⟨x, hx⟩).val := by
       simp [σ, Equiv.sumCompl_symm_apply_of_pos hx]
     rw [hσx]
-    exact (e₁ ⟨x, hx⟩).2
+    exact (e₁ ⟨x, hx⟩).property
   · intro hy
-    refine ⟨(e₁.symm ⟨y, hy⟩).1, (e₁.symm ⟨y, hy⟩).2, ?_⟩
-    simp [σ, Equiv.sumCompl_symm_apply_of_pos (e₁.symm ⟨y, hy⟩).2]
+    refine ⟨(e₁.symm ⟨y, hy⟩).val, (e₁.symm ⟨y, hy⟩).property, ?_⟩
+    simp [σ, Equiv.sumCompl_symm_apply_of_pos (e₁.symm ⟨y, hy⟩).property]
 
 /-- The `Equiv.Perm (Fin m)`-equivariant bijection identifying `(m - i, i)`-tabloids with
 `i`-element subsets of `Fin m`. -/
@@ -366,7 +373,7 @@ theorem twoRowTabloidEquivFinset_tabloid {m i : ℕ} (h : 2 * i ≤ m)
     let e := finCongr (YoungDiagram.card_ofPartition (Nat.Partition.twoRow m i h))
     let q : Equiv.Perm (Fin m) ⧸ youngSubgroup (Nat.Partition.twoRow m i h) :=
       QuotientGroup.mk (e.permCongr (YoungTableau.rowYoungConjugator t))
-    (twoRowTabloidEquivFinset m i h q).1 =
+    (twoRowTabloidEquivFinset m i h q).val =
       Finset.univ.filter fun x : Fin m ↦ YoungTableau.rowIndex t (e.symm x) = 1 := by
   intro e q
   rw [twoRowTabloidEquivFinset_mk, smul_cardFinset_val]
@@ -716,8 +723,12 @@ theorem prefixColAntisymmetrizer_relabel (R : Type*) [CommRing R]
         MonoidAlgebra.single σ⁻¹ 1 := by
   classical
   ext τ
-  rw [MonoidAlgebra.coeff_single_mul_mul_single_inv, prefixColAntisymmetrizer_coeff,
-    prefixColAntisymmetrizer_coeff]
+  have hcoeff :
+      (MonoidAlgebra.single σ (1 : R) * prefixColAntisymmetrizer R t j *
+          MonoidAlgebra.single σ⁻¹ 1).coeff τ =
+        (prefixColAntisymmetrizer R t j).coeff (σ⁻¹ * τ * σ) :=
+    MonoidAlgebra.coeff_single_mul_mul_single_inv (prefixColAntisymmetrizer R t j) (toUnits σ) τ
+  rw [hcoeff, prefixColAntisymmetrizer_coeff, prefixColAntisymmetrizer_coeff]
   have hmem : τ ∈ prefixColSubgroup (relabel σ t) j ↔
       σ⁻¹ * τ * σ ∈ prefixColSubgroup t j := by
     rw [prefixColSubgroup_relabel, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
@@ -800,7 +811,7 @@ theorem prefixPolytabloid_mem_span_of_le (R : Type*) [CommRing R] (t : YoungTabl
           (MonoidAlgebra.single ((rep q : prefixColSubgroup t j₂) : Equiv.Perm (Fin μ.card)) 1 *
             prefixColAntisymmetrizer R t j₁) := by
     ext σ
-    rw [prefixColAntisymmetrizer_coeff, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+    rw [prefixColAntisymmetrizer_coeff, MonoidAlgebra.coeff_sum, sum_apply]
     have hcoeff : ∀ (q : (prefixColSubgroup t j₂) ⧸ H₁),
         (((Equiv.Perm.sign ((rep q : prefixColSubgroup t j₂) : Equiv.Perm (Fin μ.card)) : ℤ) : R) •
           (MonoidAlgebra.single ((rep q : prefixColSubgroup t j₂) : Equiv.Perm (Fin μ.card)) 1 *
@@ -812,7 +823,7 @@ theorem prefixPolytabloid_mem_span_of_le (R : Type*) [CommRing R] (t : YoungTabl
                 (((rep q : prefixColSubgroup t j₂) : Equiv.Perm (Fin μ.card))⁻¹ * σ) : ℤ) : R)
             else 0 := by
       intro q
-      rw [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+      rw [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
         MonoidAlgebra.coeff_single_mul_apply, one_mul, prefixColAntisymmetrizer_coeff]
     by_cases hσ : σ ∈ prefixColSubgroup t j₂
     · rw [ite_eq_left hσ]
@@ -852,7 +863,7 @@ theorem prefixPolytabloid_mem_span_of_le (R : Type*) [CommRing R] (t : YoungTabl
         intro hmem
         apply hσ
         have hmem2 := prefixColSubgroup_mono t h hmem
-        have hmul := mul_mem (rep q).2 hmem2
+        have hmul := mul_mem (rep q).property hmem2
         simpa using hmul
       rw [ite_eq_right hnot, mul_zero]
   rw [prefixPolytabloid_def, hfac, map_sum, LinearMap.sum_apply]
@@ -913,7 +924,7 @@ theorem prefixColAntisymmetrizer_succ_of_twoRow (R : Type*) [CommRing R]
     exact hab h2'.symm
   classical
   ext σ
-  rw [sub_mul, one_mul, MonoidAlgebra.coeff_sub, Finsupp.sub_apply,
+  rw [sub_mul, one_mul, MonoidAlgebra.coeff_sub, sub_apply,
     prefixColAntisymmetrizer_coeff, prefixColAntisymmetrizer_coeff,
     MonoidAlgebra.coeff_single_mul_apply, prefixColAntisymmetrizer_coeff, one_mul]
   have hinv : (Equiv.swap a b)⁻¹ = Equiv.swap a b := Equiv.swap_inv a b
@@ -969,11 +980,11 @@ theorem prefixColAntisymmetrizer_eq_prod_of_twoRow (R : Type*) [CommRing R]
       ((List.finRange j).map fun r ↦
         1 - MonoidAlgebra.single
           (Equiv.swap
-            (t ⟨(0, r.1), (YoungDiagram.mem_cells _).mpr
+            (t ⟨(0, r.val), (YoungDiagram.mem_cells _).mpr
               (YoungDiagram.mem_iff_lt_rowLen.mpr
-                ((r.2.trans_le hj).trans_le (μ.rowLen_anti 0 1 (Nat.zero_le 1))))⟩)
-            (t ⟨(1, r.1), (YoungDiagram.mem_cells _).mpr
-              (YoungDiagram.mem_iff_lt_rowLen.mpr (r.2.trans_le hj))⟩))
+                ((r.isLt.trans_le hj).trans_le (μ.rowLen_anti 0 1 (Nat.zero_le 1))))⟩)
+            (t ⟨(1, r.val), (YoungDiagram.mem_cells _).mpr
+              (YoungDiagram.mem_iff_lt_rowLen.mpr (r.isLt.trans_le hj))⟩))
           (1 : R)).prod := by
   let f : ℕ → MonoidAlgebra R (Equiv.Perm (Fin μ.card)) := fun r ↦
     if hr : r < μ.rowLen 1 then
@@ -1026,18 +1037,18 @@ theorem prefixColAntisymmetrizer_eq_prod_of_twoRow (R : Type*) [CommRing R]
       ((List.finRange k).map fun r ↦
         1 - MonoidAlgebra.single
           (Equiv.swap
-            (t ⟨(0, r.1), (YoungDiagram.mem_cells _).mpr
+            (t ⟨(0, r.val), (YoungDiagram.mem_cells _).mpr
               (YoungDiagram.mem_iff_lt_rowLen.mpr
-                ((r.2.trans_le hk).trans_le (μ.rowLen_anti 0 1 (Nat.zero_le 1))))⟩)
-            (t ⟨(1, r.1), (YoungDiagram.mem_cells _).mpr
-              (YoungDiagram.mem_iff_lt_rowLen.mpr (r.2.trans_le hk))⟩))
+                ((r.isLt.trans_le hk).trans_le (μ.rowLen_anti 0 1 (Nat.zero_le 1))))⟩)
+            (t ⟨(1, r.val), (YoungDiagram.mem_cells _).mpr
+              (YoungDiagram.mem_iff_lt_rowLen.mpr (r.isLt.trans_le hk))⟩))
           (1 : R)) = (List.range k).map f := by
     intro k hk
     have hfr : (List.finRange k).map Fin.val = List.range k :=
       List.ext_getElem (by simp) (by simp)
     rw [← hfr, List.map_map]
     refine List.map_congr_left fun r _ ↦ ?_
-    have hrk : (r : ℕ) < μ.rowLen 1 := r.2.trans_le hk
+    have hrk : (r : ℕ) < μ.rowLen 1 := r.isLt.trans_le hk
     simp only [Function.comp_apply, f, dite_eq_left hrk]
   have hmain : ∀ k : ℕ, k ≤ μ.rowLen 1 →
       prefixColAntisymmetrizer R t k = ((List.range k).map f).prod := by

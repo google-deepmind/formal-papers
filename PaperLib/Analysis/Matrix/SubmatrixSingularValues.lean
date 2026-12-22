@@ -6,9 +6,11 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import TauCeti.Analysis.Matrix.EuclideanLin
 
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Submatrix Singular Value Interlacing, Truncation Monotonicity, and Positive-Semidefinite Spectra
@@ -46,6 +48,9 @@ positive-definite matrices under standard Lean axioms.
   submatrices*, Linear Algebra and its Applications 5 (1972), 1–12.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   Theorem 7.3.9 and Corollary 7.3.5.
+* Guannan Hu, Sarah L. Dance, *Efficient computation of matrix-vector products with full
+  observation weighting matrices in data assimilation*, arXiv:2109.02091 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -310,22 +315,9 @@ coincide index-by-index with the nonincreasing eigenvalues `hA.isHermitian.eigen
 theorem PosSemidef.singularValues_eq_eigenvalues₀ {A : Matrix n n 𝕜} (hA : A.PosSemidef)
     (i : Fin (Fintype.card n)) :
     (toEuclideanLin A).singularValues i = hA.isHermitian.eigenvalues₀ i := by
-  set T := toEuclideanLin A
-  have hn : finrank 𝕜 (EuclideanSpace 𝕜 n) = Fintype.card n := finrank_euclideanSpace
-  have hSym : T.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hA.isHermitian
-  set w := hSym.eigenvectorBasis hn
-  have hadj : T.adjoint = T := by
-    rw [← toEuclideanLin_conjTranspose_eq_adjoint, hA.isHermitian.eq]
-  have hw : ∀ j : Fin (Fintype.card n),
-      (T.adjoint ∘ₗ T) (w j) = ((hA.isHermitian.eigenvalues₀ j ^ 2 : ℝ) : 𝕜) • w j := fun j ↦ by
-    have heig : T (w j) = (hA.isHermitian.eigenvalues₀ j : 𝕜) • w j := by
-      simpa only [IsHermitian.eigenvalues₀] using hSym.apply_eigenvectorBasis hn j
-    rw [LinearMap.comp_apply, hadj, heig, map_smul, heig, smul_smul, ← RCLike.ofReal_mul, sq]
-  have hanti : Antitone (fun j : Fin (Fintype.card n) ↦ hA.isHermitian.eigenvalues₀ j ^ 2) :=
-    fun j k hjk ↦ pow_le_pow_left₀ (hA.eigenvalues₀_nonneg k)
-      (hA.isHermitian.eigenvalues₀_antitone hjk) 2
-  have hsq := T.sq_singularValues_eq_of_adjoint_comp_self_eigenbasis w hanti hw i
-  exact (sq_eq_sq₀ (T.singularValues_nonneg _) (hA.eigenvalues₀_nonneg i)).mp hsq
+  rw [hA.isHermitian.eigenvalues₀_eq_eigenvalues]
+  exact ((isPositive_toEuclideanLin_iff.mpr hA).eigenvalues_eq_singularValues
+    finrank_euclideanSpace i).symm
 
 /-- Real `Matrix.singularValue` coincidence with `eigenvalues₀` for positive-semidefinite
 matrices. -/
@@ -343,8 +335,8 @@ theorem PosDef.singularValues_inv_eq_inv_eigenvalues₀ {A : Matrix n n 𝕜} (h
   have hSym : T.IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hA.isHermitian
   have hdet : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA.isUnit
   set w := (hSym.eigenvectorBasis hn).reindex Fin.revPerm
-  have hpos : ∀ j : Fin (Fintype.card n), 0 < hA.isHermitian.eigenvalues₀ j := fun j ↦ by
-    rw [← hA.isHermitian.eigenvalues_apply_equivOfCardEq]; exact hA.eigenvalues_pos _
+  have hpos : ∀ j : Fin (Fintype.card n), 0 < hA.isHermitian.eigenvalues₀ j :=
+    hA.isHermitian.posDef_iff_eigenvalues₀_pos.mp hA
   have hadjS : S.adjoint = S := by
     rw [← toEuclideanLin_conjTranspose_eq_adjoint, hA.isHermitian.inv.eq]
   have hwS : ∀ j : Fin (Fintype.card n),

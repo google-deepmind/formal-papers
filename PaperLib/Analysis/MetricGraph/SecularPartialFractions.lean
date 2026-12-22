@@ -31,6 +31,11 @@ All results are proved under standard Lean axioms (`[propext, Classical.choice, 
 ## Main declarations
 
 - `MetricGraph.tendsto_integral_real_logSecular_poisson`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,18 +326,18 @@ theorem tendsto_integral_real_logSecular_poisson [Fintype BEdge] [DecidableEq BE
       (𝓝[>] 0)
       (𝓝 ((analyticOrderNatAt G.secularDet 0 : ℂ) * ψ 0 +
         ∑' r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 },
-          (analyticOrderNatAt G.secularDet (r.1 : ℂ) : ℂ) * (ψ r.1 + ψ (-r.1)))) := by
+          (analyticOrderNatAt G.secularDet (r.val : ℂ) : ℂ) * (ψ r.val + ψ (-r.val)))) := by
   let _ : Countable { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } :=
     countable_secularDet_pos_zeros hG
   obtain ⟨C_unif, hC_unif_nn, hunif⟩ := poisson_schwartz_unif_bound ψ
   let m₀ : ℕ := analyticOrderNatAt G.secularDet 0
   let m : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } → ℕ :=
-    fun r ↦ analyticOrderNatAt G.secularDet (r.1 : ℂ)
+    fun r ↦ analyticOrderNatAt G.secularDet (r.val : ℂ)
   let T₀ : ℝ → ℂ := fun ε ↦ (m₀ : ℂ) * ∫ k : ℝ, (poissonKernel ε k : ℂ) * ψ k
   let Tr : ℝ → { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } → ℂ := fun ε r ↦
     (m r : ℂ) *
-      ((∫ k : ℝ, (poissonKernel ε (k - r.1) : ℂ) * ψ k) +
-        (∫ k : ℝ, (poissonKernel ε (k - (-r.1)) : ℂ) * ψ k))
+      ((∫ k : ℝ, (poissonKernel ε (k - r.val) : ℂ) * ψ k) +
+        (∫ k : ℝ, (poissonKernel ε (k - (-r.val)) : ℂ) * ψ k))
   have hIoo_mem : Set.Ioo (0 : ℝ) 1 ∈ 𝓝[>] (0 : ℝ) := Ioo_mem_nhdsGT zero_lt_one
   have hev_eq : (fun ε : ℝ ↦ ((1 / Real.pi : ℝ) : ℂ) *
         ∫ k : ℝ, ((G.logSecular ((k : ℂ) + (ε : ℂ) * Complex.I)).re : ℂ) * ψ k) =ᶠ[𝓝[>] 0]
@@ -341,44 +346,44 @@ theorem tendsto_integral_real_logSecular_poisson [Fintype BEdge] [DecidableEq BE
     have hε : 0 < ε := hε_mem.1
     let g₀ : ℝ → ℂ := fun k ↦ (m₀ : ℂ) * ((poissonKernel ε k : ℂ) * ψ k)
     let gr : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } → ℝ → ℂ := fun r k ↦
-      (m r : ℂ) * (((poissonKernel ε (k - r.1) + poissonKernel ε (k + r.1) : ℝ) : ℂ) * ψ k)
+      (m r : ℂ) * (((poissonKernel ε (k - r.val) + poissonKernel ε (k + r.val) : ℝ) : ℂ) * ψ k)
     let all_k : ℝ → ℂ := fun k ↦
       ((1 / Real.pi : ℝ) : ℂ) * (((G.logSecular ((k : ℂ) + (ε : ℂ) * Complex.I)).re : ℂ) * ψ k)
     have hall_eq : ∀ k : ℝ, all_k k = g₀ k + ∑' r, gr r k := by
       intro k
       have hre := logSecular_re_eq_poissonSum hG (k₀ := k) hε
       have hdom_k : Summable (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦
-          (4 * (1 + k ^ 2 + ε ^ 2) / ε) * ((m r : ℝ) * (1 + r.1 ^ 2)⁻¹)) :=
+          (4 * (1 + k ^ 2 + ε ^ 2) / ε) * ((m r : ℝ) * (1 + r.val ^ 2)⁻¹)) :=
         (summable_analyticOrderNatAt_secularDet_inv_sq hG).mul_left _
       have hsum_real : Summable (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦
-          (m r : ℝ) * (ε / ((k - r.1) ^ 2 + ε ^ 2) + ε / ((k + r.1) ^ 2 + ε ^ 2))) := by
+          (m r : ℝ) * (ε / ((k - r.val) ^ 2 + ε ^ 2) + ε / ((k + r.val) ^ 2 + ε ^ 2))) := by
         refine Summable.of_nonneg_of_le (fun _ ↦ by positivity) (fun r ↦ ?_) hdom_k
-        have hbound (x : ℝ) : ε / ((x - r.1) ^ 2 + ε ^ 2) ≤
-            (2 * (1 + x ^ 2 + ε ^ 2) / ε) * (1 + r.1 ^ 2)⁻¹ := by
-          have hr_ne : (1 + r.1 ^ 2 : ℝ) ≠ 0 := by positivity
-          calc ε / ((x - r.1) ^ 2 + ε ^ 2)
-              ≤ (2 * (1 + x ^ 2 + ε ^ 2)) / (ε * (1 + r.1 ^ 2)) := by
+        have hbound (x : ℝ) : ε / ((x - r.val) ^ 2 + ε ^ 2) ≤
+            (2 * (1 + x ^ 2 + ε ^ 2) / ε) * (1 + r.val ^ 2)⁻¹ := by
+          have hr_ne : (1 + r.val ^ 2 : ℝ) ≠ 0 := by positivity
+          calc ε / ((x - r.val) ^ 2 + ε ^ 2)
+              ≤ (2 * (1 + x ^ 2 + ε ^ 2)) / (ε * (1 + r.val ^ 2)) := by
                 rw [div_le_div_iff₀ (by positivity) (by positivity)]
-                nlinarith [sq_nonneg (2 * x - r.1), sq_nonneg (x - r.1), sq_nonneg ε]
-            _ = (2 * (1 + x ^ 2 + ε ^ 2) / ε) * (1 + r.1 ^ 2)⁻¹ := by
+                nlinarith [sq_nonneg (2 * x - r.val), sq_nonneg (x - r.val), sq_nonneg ε]
+            _ = (2 * (1 + x ^ 2 + ε ^ 2) / ε) * (1 + r.val ^ 2)⁻¹ := by
                 field_simp [hε.ne', hr_ne]
         have hb1 := hbound k
-        have hb2 : ε / ((k + r.1) ^ 2 + ε ^ 2) ≤
-            (2 * (1 + k ^ 2 + ε ^ 2) / ε) * (1 + r.1 ^ 2)⁻¹ := by
+        have hb2 : ε / ((k + r.val) ^ 2 + ε ^ 2) ≤
+            (2 * (1 + k ^ 2 + ε ^ 2) / ε) * (1 + r.val ^ 2)⁻¹ := by
           convert hbound (-k) using 2 <;> ring
-        calc (m r : ℝ) * (ε / ((k - r.1) ^ 2 + ε ^ 2) + ε / ((k + r.1) ^ 2 + ε ^ 2))
-            ≤ (m r : ℝ) * ((2 * (1 + k ^ 2 + ε ^ 2) / ε) * (1 + r.1 ^ 2)⁻¹ +
-                (2 * (1 + k ^ 2 + ε ^ 2) / ε) * (1 + r.1 ^ 2)⁻¹) := by gcongr
-          _ = (4 * (1 + k ^ 2 + ε ^ 2) / ε) * ((m r : ℝ) * (1 + r.1 ^ 2)⁻¹) := by ring
+        calc (m r : ℝ) * (ε / ((k - r.val) ^ 2 + ε ^ 2) + ε / ((k + r.val) ^ 2 + ε ^ 2))
+            ≤ (m r : ℝ) * ((2 * (1 + k ^ 2 + ε ^ 2) / ε) * (1 + r.val ^ 2)⁻¹ +
+                (2 * (1 + k ^ 2 + ε ^ 2) / ε) * (1 + r.val ^ 2)⁻¹) := by gcongr
+          _ = (4 * (1 + k ^ 2 + ε ^ 2) / ε) * ((m r : ℝ) * (1 + r.val ^ 2)⁻¹) := by ring
       have hsum_c : Summable (fun r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 } ↦
-          (m r : ℂ) * (((ε / ((k - r.1) ^ 2 + ε ^ 2) +
-            ε / ((k + r.1) ^ 2 + ε ^ 2) : ℝ) : ℂ))) := by
+          (m r : ℂ) * (((ε / ((k - r.val) ^ 2 + ε ^ 2) +
+            ε / ((k + r.val) ^ 2 + ε ^ 2) : ℝ) : ℂ))) := by
         simpa only [Function.comp_def, Complex.ofRealCLM_apply, Complex.ofReal_mul,
           Complex.ofReal_natCast] using Complex.ofRealCLM.summable hsum_real
       have h1 : ((G.logSecular ((k : ℂ) + (ε : ℂ) * Complex.I)).re : ℂ) =
           (m₀ : ℂ) * ((ε / (k ^ 2 + ε ^ 2) : ℝ) : ℂ) +
-            ∑' r, (m r : ℂ) * (((ε / ((k - r.1) ^ 2 + ε ^ 2) +
-              ε / ((k + r.1) ^ 2 + ε ^ 2) : ℝ) : ℂ)) := by
+            ∑' r, (m r : ℂ) * (((ε / ((k - r.val) ^ 2 + ε ^ 2) +
+              ε / ((k + r.val) ^ 2 + ε ^ 2) : ℝ) : ℂ)) := by
         rw [hre]
         push_cast
         rfl
@@ -436,46 +441,46 @@ theorem tendsto_integral_real_logSecular_poisson [Fintype BEdge] [DecidableEq BE
     have hint_gr : ∀ r, Integrable (gr r) := by
       intro r
       have heq : gr r = fun k ↦ (m r : ℂ) *
-          ((poissonKernel ε (k - r.1) : ℂ) * ψ k +
-            (poissonKernel ε (k - (-r.1)) : ℂ) * ψ k) := by
+          ((poissonKernel ε (k - r.val) : ℂ) * ψ k +
+            (poissonKernel ε (k - (-r.val)) : ℂ) * ψ k) := by
         funext k
         dsimp [gr]
         simp only [sub_neg_eq_add]
         push_cast
         ring
       rw [heq]
-      exact ((hK_int_c r.1).add (hK_int_c (-r.1))).const_mul _
+      exact ((hK_int_c r.val).add (hK_int_c (-r.val))).const_mul _
     have hsum_norm : Summable (fun r ↦ ∫ k : ℝ, ‖gr r k‖) := by
       refine Summable.of_nonneg_of_le (fun _ ↦ MeasureTheory.integral_nonneg fun _ ↦ norm_nonneg _)
         (fun r ↦ ?_) ((summable_analyticOrderNatAt_secularDet_inv_sq hG).mul_left (2 * C_unif))
-      have hle_k : ∀ k : ℝ, ‖gr r k‖ ≤ (m r : ℝ) * (poissonKernel ε (k - r.1) * ‖ψ k‖ +
-          poissonKernel ε (k - (-r.1)) * ‖ψ k‖) := by
+      have hle_k : ∀ k : ℝ, ‖gr r k‖ ≤ (m r : ℝ) * (poissonKernel ε (k - r.val) * ‖ψ k‖ +
+          poissonKernel ε (k - (-r.val)) * ‖ψ k‖) := by
         intro k
         dsimp [gr]
         rw [norm_mul, Complex.norm_natCast, norm_mul, Complex.norm_real, Real.norm_of_nonneg
           (add_nonneg (poissonKernel_nonneg hε.le _) (poissonKernel_nonneg hε.le _))]
         simp only [sub_neg_eq_add]
         nlinarith [norm_nonneg (ψ k)]
-      have hint1 : Integrable (fun k : ℝ ↦ poissonKernel ε (k - r.1) * ‖ψ k‖) :=
-        (hK_int_c r.1).norm.congr (Filter.Eventually.of_forall fun k ↦ by
+      have hint1 : Integrable (fun k : ℝ ↦ poissonKernel ε (k - r.val) * ‖ψ k‖) :=
+        (hK_int_c r.val).norm.congr (Filter.Eventually.of_forall fun k ↦ by
           dsimp only
           rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (poissonKernel_nonneg hε.le _)])
-      have hint2 : Integrable (fun k : ℝ ↦ poissonKernel ε (k - (-r.1)) * ‖ψ k‖) :=
-        (hK_int_c (-r.1)).norm.congr (Filter.Eventually.of_forall fun k ↦ by
+      have hint2 : Integrable (fun k : ℝ ↦ poissonKernel ε (k - (-r.val)) * ‖ψ k‖) :=
+        (hK_int_c (-r.val)).norm.congr (Filter.Eventually.of_forall fun k ↦ by
           dsimp only
           rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (poissonKernel_nonneg hε.le _)])
       calc ∫ k : ℝ, ‖gr r k‖
-          ≤ ∫ k : ℝ, (m r : ℝ) * (poissonKernel ε (k - r.1) * ‖ψ k‖ +
-              poissonKernel ε (k - (-r.1)) * ‖ψ k‖) :=
+          ≤ ∫ k : ℝ, (m r : ℝ) * (poissonKernel ε (k - r.val) * ‖ψ k‖ +
+              poissonKernel ε (k - (-r.val)) * ‖ψ k‖) :=
             MeasureTheory.integral_mono (hint_gr r).norm ((hint1.add hint2).const_mul _) hle_k
-        _ = (m r : ℝ) * ((∫ k : ℝ, poissonKernel ε (k - r.1) * ‖ψ k‖) +
-              (∫ k : ℝ, poissonKernel ε (k - (-r.1)) * ‖ψ k‖)) := by
+        _ = (m r : ℝ) * ((∫ k : ℝ, poissonKernel ε (k - r.val) * ‖ψ k‖) +
+              (∫ k : ℝ, poissonKernel ε (k - (-r.val)) * ‖ψ k‖)) := by
             rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_add hint1 hint2]
-        _ ≤ (m r : ℝ) * (C_unif * (1 + r.1 ^ 2)⁻¹ + C_unif * (1 + (-r.1) ^ 2)⁻¹) := by
+        _ ≤ (m r : ℝ) * (C_unif * (1 + r.val ^ 2)⁻¹ + C_unif * (1 + (-r.val) ^ 2)⁻¹) := by
             gcongr
-            · exact hunif ε ⟨hε_mem.1, hε_mem.2.le⟩ r.1
-            · exact hunif ε ⟨hε_mem.1, hε_mem.2.le⟩ (-r.1)
-        _ = (2 * C_unif) * ((m r : ℝ) * (1 + r.1 ^ 2)⁻¹) := by ring
+            · exact hunif ε ⟨hε_mem.1, hε_mem.2.le⟩ r.val
+            · exact hunif ε ⟨hε_mem.1, hε_mem.2.le⟩ (-r.val)
+        _ = (2 * C_unif) * ((m r : ℝ) * (1 + r.val ^ 2)⁻¹) := by ring
     have hint_sum_gr : Integrable (fun k : ℝ ↦ ∑' r, gr r k) := by
       have heq : (fun k : ℝ ↦ ∑' r, gr r k) = fun k ↦ all_k k - g₀ k := by
         funext k
@@ -504,29 +509,29 @@ theorem tendsto_integral_real_logSecular_poisson [Fintype BEdge] [DecidableEq BE
           refine tsum_congr fun r ↦ ?_
           dsimp [Tr, gr]
           have heq : (fun k : ℝ ↦ (m r : ℂ) *
-              (((poissonKernel ε (k - r.1) + poissonKernel ε (k + r.1) : ℝ) : ℂ) * ψ k)) =
-              fun k : ℝ ↦ (m r : ℂ) * ((poissonKernel ε (k - r.1) : ℂ) * ψ k +
-                (poissonKernel ε (k - (-r.1)) : ℂ) * ψ k) := by
+              (((poissonKernel ε (k - r.val) + poissonKernel ε (k + r.val) : ℝ) : ℂ) * ψ k)) =
+              fun k : ℝ ↦ (m r : ℂ) * ((poissonKernel ε (k - r.val) : ℂ) * ψ k +
+                (poissonKernel ε (k - (-r.val)) : ℂ) * ψ k) := by
             funext k
             simp only [sub_neg_eq_add]
             push_cast
             ring
           rw [heq, MeasureTheory.integral_const_mul,
-            MeasureTheory.integral_add (hK_int_c r.1) (hK_int_c (-r.1))]
+            MeasureTheory.integral_add (hK_int_c r.val) (hK_int_c (-r.val))]
   refine Tendsto.congr' hev_eq.symm ?_
   have ht0 : Tendsto T₀ (𝓝[>] 0) (𝓝 ((m₀ : ℂ) * ψ 0)) :=
     tendsto_const_nhds.mul (by simpa using tendsto_poisson_integral_schwartz ψ 0)
   have htr : Tendsto (fun ε : ℝ ↦ ∑' r, Tr ε r) (𝓝[>] 0)
       (𝓝 (∑' r : { r : ℝ // 0 < r ∧ G.secularDet (r : ℂ) = 0 },
-        (m r : ℂ) * (ψ r.1 + ψ (-r.1)))) := by
+        (m r : ℂ) * (ψ r.val + ψ (-r.val)))) := by
     refine tendsto_tsum_of_dominated_convergence
-      (bound := fun r ↦ 2 * C_unif * (m r : ℝ) * (1 + r.1 ^ 2)⁻¹) ?_ ?_ ?_
+      (bound := fun r ↦ 2 * C_unif * (m r : ℝ) * (1 + r.val ^ 2)⁻¹) ?_ ?_ ?_
     · simpa only [mul_assoc] using
         (summable_analyticOrderNatAt_secularDet_inv_sq hG).mul_left (2 * C_unif)
     · intro r
       exact tendsto_const_nhds.mul
-        ((tendsto_poisson_integral_schwartz ψ r.1).add
-          (tendsto_poisson_integral_schwartz ψ (-r.1)))
+        ((tendsto_poisson_integral_schwartz ψ r.val).add
+          (tendsto_poisson_integral_schwartz ψ (-r.val)))
     · filter_upwards [hIoo_mem] with ε hε r
       dsimp [Tr]
       rw [norm_mul, Complex.norm_natCast]
@@ -540,17 +545,17 @@ theorem tendsto_integral_real_logSecular_poisson [Fintype BEdge] [DecidableEq BE
               dsimp only
               rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (poissonKernel_nonneg hε.1.le _)]
           _ ≤ C_unif * (1 + c ^ 2)⁻¹ := hunif ε ⟨hε.1, hε.2.le⟩ c
-      have h1 := hle_int r.1
-      have h2 := hle_int (-r.1)
-      calc (m r : ℝ) * ‖(∫ k : ℝ, (poissonKernel ε (k - r.1) : ℂ) * ψ k) +
-              (∫ k : ℝ, (poissonKernel ε (k - (-r.1)) : ℂ) * ψ k)‖
-          ≤ (m r : ℝ) * (‖∫ k : ℝ, (poissonKernel ε (k - r.1) : ℂ) * ψ k‖ +
-              ‖∫ k : ℝ, (poissonKernel ε (k - (-r.1)) : ℂ) * ψ k‖) := by
+      have h1 := hle_int r.val
+      have h2 := hle_int (-r.val)
+      calc (m r : ℝ) * ‖(∫ k : ℝ, (poissonKernel ε (k - r.val) : ℂ) * ψ k) +
+              (∫ k : ℝ, (poissonKernel ε (k - (-r.val)) : ℂ) * ψ k)‖
+          ≤ (m r : ℝ) * (‖∫ k : ℝ, (poissonKernel ε (k - r.val) : ℂ) * ψ k‖ +
+              ‖∫ k : ℝ, (poissonKernel ε (k - (-r.val)) : ℂ) * ψ k‖) := by
             gcongr
             exact norm_add_le _ _
-        _ ≤ (m r : ℝ) * (C_unif * (1 + r.1 ^ 2)⁻¹ + C_unif * (1 + (-r.1) ^ 2)⁻¹) := by
+        _ ≤ (m r : ℝ) * (C_unif * (1 + r.val ^ 2)⁻¹ + C_unif * (1 + (-r.val) ^ 2)⁻¹) := by
             gcongr
-        _ = 2 * C_unif * (m r : ℝ) * (1 + r.1 ^ 2)⁻¹ := by ring
+        _ = 2 * C_unif * (m r : ℝ) * (1 + r.val ^ 2)⁻¹ := by ring
   exact ht0.add htr
 
 end SchwartzPoisson

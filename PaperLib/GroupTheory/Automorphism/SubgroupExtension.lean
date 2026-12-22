@@ -212,7 +212,7 @@ noncomputable def typePreservingQuotientMulEquiv (τ : G → α) :
 @[simp, grind =] theorem coe_typePreservingQuotientMulEquiv_mk (τ : G → α)
     (φ : MulAut.typePreservingSubgroup τ) :
     (typePreservingQuotientMulEquiv τ (QuotientGroup.mk φ) : MulAut.OutAut G) =
-      MulAut.outAutMk G φ.1 := rfl
+      MulAut.outAutMk G φ.val := rfl
 
 /-- Orientation sign homomorphism `MulAut.OutAut G →* ℤˣ` descended from `ε : MulAut G →* ℤˣ`. -/
 def orientationHom (ε : MulAut G →* ℤˣ) (hε : MulAut.innerAut G ≤ ε.ker) :
@@ -303,15 +303,15 @@ theorem isGeneratingTuple_comp_iff (φ : MulAut G) (s : ι → G) :
 /-- Post-composition action of `MulAut G` on `{s : ι → G // MulAut.IsGeneratingTuple s}`. -/
 instance instMulActionGeneratingTuple :
     MulAction (MulAut G) {s : ι → G // IsGeneratingTuple s} where
-  smul φ s := ⟨φ ∘ s.1, (isGeneratingTuple_comp_iff φ s.1).mpr s.2⟩
+  smul φ s := ⟨φ ∘ s.val, (isGeneratingTuple_comp_iff φ s.val).mpr s.property⟩
   one_smul _ := Subtype.ext rfl
   mul_smul _ _ _ := Subtype.ext rfl
 
 theorem generatingTuple_smul_def (φ : MulAut G) (s : {t : ι → G // IsGeneratingTuple t}) :
-    φ • s = ⟨φ ∘ s.1, (isGeneratingTuple_comp_iff φ s.1).mpr s.2⟩ := rfl
+    φ • s = ⟨φ ∘ s.val, (isGeneratingTuple_comp_iff φ s.val).mpr s.property⟩ := rfl
 
 @[simp, grind =] theorem coe_generatingTuple_smul (φ : MulAut G)
-    (s : {t : ι → G // IsGeneratingTuple t}) : (φ • s).1 = φ ∘ s.1 := rfl
+    (s : {t : ι → G // IsGeneratingTuple t}) : (φ • s).val = φ ∘ s.val := rfl
 
 /-- Two tuples `s₁, s₂ : ι → G` are simultaneously conjugate if `∃ g, ∀ i, s₂ i = g * s₁ i * g⁻¹`.
 -/
@@ -339,13 +339,13 @@ end GeneratingTuples
 /-- Setoid on generating tuples `{s : ι → G // IsGeneratingTuple s}` by simultaneous conjugation. -/
 def generatingTupleConjSetoid (ι G : Type*) [Group G] :
     Setoid {s : ι → G // IsGeneratingTuple s} where
-  r s₁ s₂ := SimultaneouslyConj s₁.1 s₂.1
-  iseqv := ⟨fun s ↦ simultaneouslyConj_refl s.1, fun h ↦ simultaneouslyConj_symm h,
+  r s₁ s₂ := SimultaneouslyConj s₁.val s₂.val
+  iseqv := ⟨fun s ↦ simultaneouslyConj_refl s.val, fun h ↦ simultaneouslyConj_symm h,
     fun h₁ h₂ ↦ simultaneouslyConj_trans h₁ h₂⟩
 
 @[simp, grind =] theorem generatingTupleConjSetoid_rel_iff {ι G : Type*} [Group G]
     (s₁ s₂ : {s : ι → G // IsGeneratingTuple s}) :
-    (generatingTupleConjSetoid ι G).r s₁ s₂ ↔ SimultaneouslyConj s₁.1 s₂.1 := Iff.rfl
+    (generatingTupleConjSetoid ι G).r s₁ s₂ ↔ SimultaneouslyConj s₁.val s₂.val := Iff.rfl
 
 /-- Simultaneous conjugacy classes of `ι`-indexed generating tuples of `G`. -/
 def GeneratingTupleConjClass (ι G : Type*) [Group G] : Type _ :=
@@ -368,7 +368,7 @@ theorem mk_def (s : {t : ι → G // IsGeneratingTuple t}) :
 theorem mk_surjective : Function.Surjective (@mk G ι _) := Quotient.mk_surjective
 
 @[simp, grind =] theorem mk_eq_mk_iff {s₁ s₂ : {t : ι → G // IsGeneratingTuple t}} :
-    mk s₁ = mk s₂ ↔ SimultaneouslyConj s₁.1 s₂.1 := Quotient.eq
+    mk s₁ = mk s₂ ↔ SimultaneouslyConj s₁.val s₂.val := Quotient.eq
 
 end GeneratingTupleConjClass
 
@@ -380,8 +380,8 @@ instance instMulActionOutAutGeneratingTupleConjClass :
       rcases MulAut.outAutMk_eq_iff.mp (Quotient.sound hφ) with ⟨g, hg⟩
       rcases hs with ⟨h, hh⟩
       refine GeneratingTupleConjClass.mk_eq_mk_iff.mpr ⟨g * φ₁ h, fun i ↦ ?_⟩
-      change φ₂ (s₂.1 i) = (g * φ₁ h) * φ₁ (s₁.1 i) * (g * φ₁ h)⁻¹
-      rw [hg (s₂.1 i), hh i, map_mul, map_mul, map_inv]; group
+      change φ₂ (s₂.val i) = (g * φ₁ h) * φ₁ (s₁.val i) * (g * φ₁ h)⁻¹
+      rw [hg (s₂.val i), hh i, map_mul, map_mul, map_inv]; group
   one_smul c := by
     rcases GeneratingTupleConjClass.mk_surjective c with ⟨s, rfl⟩
     exact congrArg GeneratingTupleConjClass.mk (one_smul (MulAut G) s)
@@ -414,13 +414,14 @@ theorem outAut_mk_smul_mk_eq_self_iff (φ : MulAut G) (s : {t : ι → G // IsGe
       φ ∈ MulAut.innerAut G := by
   rw [outAut_mk_smul_mk, GeneratingTupleConjClass.mk_eq_mk_iff, simultaneouslyConj_iff,
     MulAut.mem_innerAut_iff]
-  refine ⟨fun ⟨g, hg⟩ ↦ ⟨g⁻¹, eq_of_comp_eq_of_isGeneratingTuple s.2 (funext fun i ↦ ?_)⟩,
-    fun ⟨g, hg⟩ ↦ hg ▸ ⟨g⁻¹, fun i ↦ by change s.1 i = g⁻¹ * (g * s.1 i * g⁻¹) * (g⁻¹)⁻¹; group⟩⟩
-  have hi : s.1 i = g * φ (s.1 i) * g⁻¹ := hg i
-  change g⁻¹ * s.1 i * (g⁻¹)⁻¹ = φ (s.1 i)
+  refine ⟨fun ⟨g, hg⟩ ↦ ⟨g⁻¹, eq_of_comp_eq_of_isGeneratingTuple s.property (funext fun i ↦ ?_)⟩,
+    fun ⟨g, hg⟩ ↦ hg ▸ ⟨g⁻¹, fun i ↦ by change s.val i =
+        g⁻¹ * (g * s.val i * g⁻¹) * (g⁻¹)⁻¹; group⟩⟩
+  have hi : s.val i = g * φ (s.val i) * g⁻¹ := hg i
+  change g⁻¹ * s.val i * (g⁻¹)⁻¹ = φ (s.val i)
   calc
-    g⁻¹ * s.1 i * (g⁻¹)⁻¹ = g⁻¹ * (g * φ (s.1 i) * g⁻¹) * (g⁻¹)⁻¹ := by rw [← hi]
-    _ = φ (s.1 i) := by group
+    g⁻¹ * s.val i * (g⁻¹)⁻¹ = g⁻¹ * (g * φ (s.val i) * g⁻¹) * (g⁻¹)⁻¹ := by rw [← hi]
+    _ = φ (s.val i) := by group
 
 /-- Subgroup of `MulAut G` stabilizing the range of a tuple `s : ι → G` setwise. -/
 def tupleRangeStabilizer (s : ι → G) : Subgroup (MulAut G) where
@@ -452,30 +453,30 @@ theorem exists_index_of_mem_tupleRangeStabilizer {s : ι → G} {φ : MulAut G}
 noncomputable def tupleRangeStabilizerToPerm (s : ι → G) (hinj : Function.Injective s) :
     tupleRangeStabilizer s →* Equiv.Perm ι where
   toFun φ :=
-    have hfwd (i : ι) := exists_index_of_mem_tupleRangeStabilizer φ.2 i
+    have hfwd (i : ι) := exists_index_of_mem_tupleRangeStabilizer φ.property i
     have hbwd (i : ι) :=
-      exists_index_of_mem_tupleRangeStabilizer ((tupleRangeStabilizer s).inv_mem φ.2) i
+      exists_index_of_mem_tupleRangeStabilizer ((tupleRangeStabilizer s).inv_mem φ.property) i
     { toFun := fun i ↦ (hfwd i).choose
       invFun := fun i ↦ (hbwd i).choose
       left_inv := fun i ↦ hinj <| by
-        rw [(hbwd _).choose_spec, (hfwd i).choose_spec]; exact φ.1.symm_apply_apply (s i)
+        rw [(hbwd _).choose_spec, (hfwd i).choose_spec]; exact φ.val.symm_apply_apply (s i)
       right_inv := fun i ↦ hinj <| by
-        rw [(hfwd _).choose_spec, (hbwd i).choose_spec]; exact φ.1.apply_symm_apply (s i) }
+        rw [(hfwd _).choose_spec, (hbwd i).choose_spec]; exact φ.val.apply_symm_apply (s i) }
   map_one' := by
     ext i; apply hinj
     exact (exists_index_of_mem_tupleRangeStabilizer (tupleRangeStabilizer s).one_mem i).choose_spec
   map_mul' φ ψ := by
     ext i; apply hinj
-    have hmul := exists_index_of_mem_tupleRangeStabilizer (φ * ψ).2 i
-    have hψ := exists_index_of_mem_tupleRangeStabilizer ψ.2 i
-    have hφ := exists_index_of_mem_tupleRangeStabilizer φ.2 hψ.choose
+    have hmul := exists_index_of_mem_tupleRangeStabilizer (φ * ψ).property i
+    have hψ := exists_index_of_mem_tupleRangeStabilizer ψ.property i
+    have hφ := exists_index_of_mem_tupleRangeStabilizer φ.property hψ.choose
     change s hmul.choose = s hφ.choose; rw [hmul.choose_spec, hφ.choose_spec, hψ.choose_spec]; rfl
 
 /-- Evaluating `s` at `tupleRangeStabilizerToPerm s hinj φ i` recovers `φ (s i)`. -/
 theorem apply_tupleRangeStabilizerToPerm (s : ι → G) (hinj : Function.Injective s)
     (φ : tupleRangeStabilizer s) (i : ι) :
-    s (tupleRangeStabilizerToPerm s hinj φ i) = φ.1 (s i) :=
-  (exists_index_of_mem_tupleRangeStabilizer φ.2 i).choose_spec
+    s (tupleRangeStabilizerToPerm s hinj φ i) = φ.val (s i) :=
+  (exists_index_of_mem_tupleRangeStabilizer φ.property i).choose_spec
 
 /-- For an injective generating tuple `s : ι → G`, `tupleRangeStabilizerToPerm s hinj` is
 injective. -/
@@ -634,20 +635,22 @@ theorem subgroupStabilizer_eq_top_of_characteristic (H : Subgroup G) [H.Characte
 /-- Restriction homomorphism `MulAut.subgroupStabilizer H →* MulAut H`. -/
 def restrictToSubgroup (H : Subgroup G) : subgroupStabilizer H →* MulAut H where
   toFun φ :=
-    { toFun := fun x ↦ ⟨φ.1 x.1, mem_of_mem_subgroupStabilizer φ.2 x.2⟩
+    { toFun := fun x ↦ ⟨φ.val x.val, mem_of_mem_subgroupStabilizer φ.property x.property⟩
       invFun := fun x ↦
-        ⟨φ.1.symm x.1, mem_of_mem_subgroupStabilizer ((subgroupStabilizer H).inv_mem φ.2) x.2⟩
-      left_inv := fun x ↦ Subtype.ext (φ.1.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (φ.1.apply_symm_apply x.1)
-      map_mul' := fun x y ↦ Subtype.ext (map_mul φ.1 x.1 y.1) }
+        ⟨φ.val.symm x.val, mem_of_mem_subgroupStabilizer
+            ((subgroupStabilizer H).inv_mem φ.property) x.property⟩
+      left_inv := fun x ↦ Subtype.ext (φ.val.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (φ.val.apply_symm_apply x.val)
+      map_mul' := fun x y ↦ Subtype.ext (map_mul φ.val x.val y.val) }
   map_one' := by ext; rfl
   map_mul' _ _ := by ext; rfl
 
 @[simp, grind =] theorem coe_restrictToSubgroup_apply (H : Subgroup G) (φ : subgroupStabilizer H)
-    (x : H) : (restrictToSubgroup H φ x : G) = φ.1 x.1 := rfl
+    (x : H) : (restrictToSubgroup H φ x : G) = φ.val x.val := rfl
 
 @[simp, grind =] theorem coe_restrictToSubgroup_symm_apply (H : Subgroup G)
-    (φ : subgroupStabilizer H) (x : H) : ((restrictToSubgroup H φ).symm x : G) = φ.1.symm x.1 := rfl
+    (φ : subgroupStabilizer H) (x : H) : ((restrictToSubgroup H φ).symm x : G) =
+        φ.val.symm x.val := rfl
 
 /-- Under `Group.HasFiniteSubgroupGrowth G` (including `[Group.FG G]`), `subgroupStabilizer H` has
 finite index in `MulAut G` for any finite-index subgroup `H ≤ G`. -/
@@ -855,8 +858,8 @@ theorem normalizerMonoidHom_injective_of_centralizer_eq_bot (H : Subgroup G)
 theorem map_subgroupOf_normalizerMonoidHom (H : Subgroup G) :
     (H.subgroupOf (normalizer (H : Set G))).map H.normalizerMonoidHom = MulAut.innerAut H := by
   ext φ; rw [Subgroup.mem_map, MulAut.mem_innerAut_iff]
-  refine ⟨fun ⟨n, hn, hφ⟩ ↦ ⟨⟨n.1, hn⟩, hφ ▸ by ext; rfl⟩,
-    fun ⟨h, hφ⟩ ↦ ⟨⟨h.1, Subgroup.le_normalizer h.2⟩, h.2, hφ ▸ by ext; rfl⟩⟩
+  refine ⟨fun ⟨n, hn, hφ⟩ ↦ ⟨⟨n.val, hn⟩, hφ ▸ by ext; rfl⟩,
+    fun ⟨h, hφ⟩ ↦ ⟨⟨h.val, Subgroup.le_normalizer h.property⟩, h.property, hφ ▸ by ext; rfl⟩⟩
 
 /-- `H.subgroupOf (normalizer H)` lies in the kernel of
 `(MulAut.outAutMk H).comp H.normalizerMonoidHom`. -/
@@ -911,7 +914,7 @@ theorem ker_normalizerOutAutHom_eq_bot (H : Subgroup G)
       _ = (h : G)⁻¹ * (n : G) * x := by group
   rw [hC, Subgroup.mem_bot] at hmem
   exact (QuotientGroup.eq_one_iff n).mpr
-    (Subgroup.mem_subgroupOf.mpr ((eq_of_inv_mul_eq_one hmem).symm ▸ h.2))
+    (Subgroup.mem_subgroupOf.mpr ((eq_of_inv_mul_eq_one hmem).symm ▸ h.property))
 
 /-- When `Subgroup.centralizer (H : Set G) = ⊥`, `Subgroup.normalizerOutAutHom H` is injective. -/
 theorem normalizerOutAutHom_injective (H : Subgroup G)

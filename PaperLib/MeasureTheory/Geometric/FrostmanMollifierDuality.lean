@@ -40,11 +40,11 @@ open scoped ENNReal NNReal ContDiff SchwartzMap RealInnerProductSpace
 
 private noncomputable def mollScaleCLE (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     {a : ℝ} (ha : a ≠ 0) : E ≃L[ℝ] E :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (a • ContinuousLinearMap.id ℝ E)
     (a⁻¹ • ContinuousLinearMap.id ℝ E)
-    (fun x ↦ by simp [smul_smul, mul_inv_cancel₀ ha])
-    (fun x ↦ by simp [smul_smul, inv_mul_cancel₀ ha])
+    (by ext x; simp [smul_smul, inv_mul_cancel₀ ha])
+    (by ext x; simp [smul_smul, mul_inv_cancel₀ ha])
 
 private lemma mollScaleCLE_apply (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
     {a : ℝ} (ha : a ≠ 0) (x : E) : mollScaleCLE E ha x = a • x := rfl
@@ -489,7 +489,7 @@ theorem exists_frostman_mollifier_integral_le :
     · simp only [ENNReal.toReal_ofNat]
     · exact F.continuous.aestronglyMeasurable
   have hF_ne_top : eLpNorm (F : EuclideanSpace ℝ (Fin 3) → ℂ) 6 volume ≠ ⊤ :=
-    (F.memLp 6 volume).eLpNorm_lt_top.ne
+    (F.memLp 6 (by norm_num) volume).eLpNorm_lt_top.ne
   have hholder : ‖∫ x, F x ∂μ‖ₑ ≤
       eLpNorm (F : EuclideanSpace ℝ (Fin 3) → ℂ) 6 volume *
         ENNReal.ofReal (C * (C_F.toReal + 1) ^ (1 / (6 : ℝ)) * ρ ^ ((3 - s) / 6)) := by

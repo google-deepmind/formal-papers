@@ -51,6 +51,11 @@ derives the Pinsker mean lower bound for bounded-support measures.
   `InformationTheory.klDualSup_bernoulliQuarter_half_pos`,
   `InformationTheory.two_mul_sq_le_klDualSup_bernoulliQuarter_half`,
   `InformationTheory.klInfGe_bernoulliQuarter_quarter`.
+
+## References
+
+* Shubhanshu Shekhar, Aaditya Ramdas, *Reducing sequential change detection to sequential
+  estimation*, arXiv:2309.09111 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

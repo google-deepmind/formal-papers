@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
+import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -49,6 +50,12 @@ homogeneous Sobolev energies (`periodicSobolevEnergy_sq_le_mul`, `periodicSobole
   `PeriodicBox.setIntegral_norm_laplacian_sq_periodicBox`.
 * `PeriodicBox.periodicSobolevEnergy_sq_le_mul`,
   `PeriodicBox.periodicSobolevEnergy_pow_le`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -491,7 +498,8 @@ theorem setIntegral_norm_laplacian_sq_periodicBox {m : ℕ} {L : ℝ} (hL : 0 < 
     fun k i j x ↦ by
       rw [hderiv2_eq k i j]
       exact (ρ k).norm_normed_convolution_le
-        (((hu_per.coordPartial j).coordPartial i).norm_le_sSup_periodicBox hL (hcd2_cont i j)) x
+        (ae_of_all _
+          (((hu_per.coordPartial j).coordPartial i).norm_le_sSup_periodicBox hL (hcd2_cont i j))) x
   have tendsto_finset_sum_atTop :
       ∀ (s : Finset (Fin d)) {f : Fin d → ℕ → EuclideanSpace ℝ (Fin m)}
         {a : Fin d → EuclideanSpace ℝ (Fin m)},

@@ -35,6 +35,11 @@ Theorem coprime residue classes.
 - Admissible $k$-tuples and the $W$-trick: `SemiprimeSieve.IsAdmissibleTuple`,
   `SemiprimeSieve.tupleDiam`, `SemiprimeSieve.wTrickCutoff`, `SemiprimeSieve.wTrickModulus`,
   `SemiprimeSieve.IsAdmissibleTuple.exists_coprime_wTrickModulus`.
+
+## References
+
+* Genheng Zhao, *A note on large clusters of $E_2$-numbers*, arXiv:2609.35548 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

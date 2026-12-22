@@ -264,7 +264,7 @@ theorem exists_extension_of_isCyclic_quotient (A : FDRep k N) [Nontrivial A]
   have hmk_one (n : N) :
       ((Subgroup.inclusion (le_inertia A) n : inertia A) :
         inertia A ⧸ N.subgroupOf (inertia A)) = 1 :=
-    (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_subgroupOf.2 n.2)
+    (QuotientGroup.eq_one_iff _).2 (Subgroup.mem_subgroupOf.2 n.property)
   have hrs := h.isProjectiveRep.rescale (fun t : inertia A ↦ (c t)⁻¹) (by simp [hc1])
   have htriv : (fun s t : inertia A ↦
       (c s)⁻¹ * (c t)⁻¹ * ((c (s * t : inertia A))⁻¹)⁻¹ * β s t) = 1 := by
@@ -278,7 +278,7 @@ theorem exists_extension_of_isCyclic_quotient (A : FDRep k N) [Nontrivial A]
   ext n x
   have hval := congrFun hrs.coe_toMonoidHom (Subgroup.inclusion (le_inertia A) n)
   simp only [MonoidHom.comp_apply, LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply,
-    hval, LinearEquiv.coe_coe, LinearEquiv.trans_apply, LinearEquiv.smulOfUnit_apply,
+    hval, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply, LinearEquiv.smulOfUnit_apply,
     hmk_one, hc1, inv_one, Units.val_one, one_smul, h.apply_inclusion]
 
 /-- **Cyclic-quotient Clifford extension for simple representations.** If `A : FDRep k N` is
@@ -516,7 +516,7 @@ theorem gallagher_nonempty_iso_tensor_infl_iff {A : FDRep k N} [Simple A] {B : F
   obtain ⟨φe⟩ := nonempty_fdRepIso_iff.mp ⟨φ⟩
   let φres : Representation.Equiv ((B ⊗ inflFDRep N U₁).ρ.comp (inertia A).subtype)
       ((B ⊗ inflFDRep N U₂).ρ.comp (inertia A).subtype) :=
-    Representation.Equiv.mk φe.toLinearEquiv fun t ↦ φe.toIntertwiningMap.isIntertwining' t.1
+    Representation.Equiv.mk φe.toLinearEquiv fun t ↦ φe.toIntertwiningMap.isIntertwining' t.val
   let ψ : Representation.Equiv (h.tensorRep hU₁) (h.tensorRep hU₂) :=
     ((tensorInflEquivTensorRep e hT U₁).symm.trans φres).trans (tensorInflEquivTensorRep e hT U₂)
   let ψN : Representation.Equiv ((h.tensorRep hU₁).comp (Subgroup.inclusion (le_inertia A)))
@@ -574,7 +574,7 @@ theorem gallagher_liesOver_tensor_infl {A : FDRep k N} [Simple A] {B : FDRep k G
     ((TensorProduct.mk k B U).flip y₀).comp eB.symm.toLinearMap
   let fInt : Representation.IntertwiningMap A.ρ (N.resFDRep (B ⊗ inflFDRep N U)).ρ :=
     fLin.intertwiningMap_of_isIntertwiningMap _ _ fun n x ↦ by
-      have hmk : (QuotientGroup.mk (n : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff _).2 n.2
+      have hmk : (QuotientGroup.mk (n : G) : G ⧸ N) = 1 := (QuotientGroup.eq_one_iff _).2 n.property
       change eB.symm (A.ρ n x) ⊗ₜ y₀ =
         B.ρ (n : G) (eB.symm x) ⊗ₜ U.ρ (QuotientGroup.mk (n : G)) y₀
       rw [hmk, map_one, one_apply_eq_self]
@@ -820,7 +820,7 @@ variable {k N}
   ext g; by_cases hg : g ∈ N <;> simp [hg]
 
 @[simp] theorem indexTwoSignChar_comp_subtype (hindex : N.index = 2) :
-    (indexTwoSignChar k N hindex).comp N.subtype = 1 := by ext n; simp [n.2]
+    (indexTwoSignChar k N hindex).comp N.subtype = 1 := by ext n; simp [n.property]
 
 @[simp] theorem ker_indexTwoSignChar [NeZero (2 : k)] (hindex : N.index = 2) :
     (indexTwoSignChar k N hindex).ker = N := by
@@ -1167,14 +1167,14 @@ private noncomputable def coindIndexTwoEquiv (hindex : N.index = 2) {s : G} (hs 
     else A.ρ ⟨g * s⁻¹, (Subgroup.mul_mem_iff_of_index_two hindex).mpr
       (iff_of_false hg hsinv)⟩ (eB p.2)
   refine
-    { toFun f := (f.1 1, eB.symm (f.1 s))
+    { toFun f := (f.val 1, eB.symm (f.val s))
       invFun p := ⟨mkFn p, fun n g ↦ by
         dsimp only [mkFn]
         by_cases hg : g ∈ N
-        · have hng : N.subtype n * g ∈ N := N.mul_mem n.2 hg
+        · have hng : N.subtype n * g ∈ N := N.mul_mem n.property hg
           rw [dite_eq_left hng, dite_eq_left hg, ← mul_apply_eq_comp, ← map_mul]; rfl
         · have hng : N.subtype n * g ∉ N := fun h ↦
-            hg (by simpa [mul_assoc] using N.mul_mem (N.inv_mem n.2) h)
+            hg (by simpa [mul_assoc] using N.mul_mem (N.inv_mem n.property) h)
           rw [dite_eq_right hng, dite_eq_right hg, ← mul_apply_eq_comp, ← map_mul]
           congr 2; exact Subtype.ext (mul_assoc (n : G) g s⁻¹)⟩
       map_add' _ _ := rfl
@@ -1182,11 +1182,11 @@ private noncomputable def coindIndexTwoEquiv (hindex : N.index = 2) {s : G} (hs 
       left_inv f := by
         ext g; dsimp only [mkFn]
         by_cases hg : g ∈ N
-        · rw [dite_eq_left hg]; simpa using (f.2 ⟨g, hg⟩ 1).symm
+        · rw [dite_eq_left hg]; simpa using (f.property ⟨g, hg⟩ 1).symm
         · rw [dite_eq_right hg, eB.apply_symm_apply]
           have hgs : g * s⁻¹ ∈ N :=
             (Subgroup.mul_mem_iff_of_index_two hindex).mpr (iff_of_false hg hsinv)
-          simpa [mul_assoc] using (f.2 ⟨g * s⁻¹, hgs⟩ s).symm
+          simpa [mul_assoc] using (f.property ⟨g * s⁻¹, hgs⟩ s).symm
       right_inv p := by
         refine Prod.ext ?_ ?_
         · dsimp only [mkFn]; rw [dite_eq_left N.one_mem]; change A.ρ 1 p.1 = p.1; simp
@@ -1200,13 +1200,13 @@ private theorem coindIndexTwoEquiv_N (hindex : N.index = 2) {s : G} (hs : s ∉ 
     coindIndexTwoEquiv hindex hs A (Representation.coind N.subtype A.ρ (n : G) f) =
       (A.ρ n (coindIndexTwoEquiv hindex hs A f).1,
         (conjNormalFDRep s⁻¹ A).ρ n (coindIndexTwoEquiv hindex hs A f).2) := by
-  refine Prod.ext (by change f.1 (1 * (n : G)) = A.ρ n (f.1 1); simpa using f.2 n 1) ?_
+  refine Prod.ext (by change f.val (1 * (n : G)) = A.ρ n (f.val 1); simpa using f.property n 1) ?_
   apply (conjNormalCarrierEquiv s A).injective
-  change f.1 (s * (n : G)) = (conjNormalCarrierEquiv s A)
-    ((conjNormalFDRep s⁻¹ A).ρ n ((conjNormalCarrierEquiv s A).symm (f.1 s)))
+  change f.val (s * (n : G)) = (conjNormalCarrierEquiv s A)
+    ((conjNormalFDRep s⁻¹ A).ρ n ((conjNormalCarrierEquiv s A).symm (f.val s)))
   rw [conjNormalFDRep_ρ, inv_inv,
     show s * (n : G) = ((MulAut.conjNormal s n : N) : G) * s by simp [mul_assoc]]
-  exact f.2 (MulAut.conjNormal s n) s
+  exact f.property (MulAut.conjNormal s n) s
 
 /-- **Restriction of `indFDRep A` from an index-two normal subgroup.** For any field `k`, normal
 subgroup `N ⊴ G` of index `2`, `s ∉ N`, and `A : FDRep k N`, the restriction of `indFDRep A` to
@@ -1218,12 +1218,12 @@ theorem resFDRep_indFDRep_iso_biprod_conjNormal_of_index_two [N.FiniteIndex] (hi
   let e1 : Representation.Equiv (N.resFDRep (indFDRep A)).ρ
       ((Representation.ind N.subtype A.ρ).comp N.subtype) :=
     Representation.Equiv.mk (indFDRepForgetEquiv A).toLinearEquiv fun n ↦
-      (indFDRepForgetEquiv A).toIntertwiningMap.isIntertwining' n.1
+      (indFDRepForgetEquiv A).toIntertwiningMap.isIntertwining' n.val
   let eIC := Representation.equivOfIso
     (Rep.indCoindIso.{0, u, v} ((forget₂ (FDRep k N) (Rep k N)).obj A))
   let e2 : Representation.Equiv ((Representation.ind N.subtype A.ρ).comp N.subtype)
       ((Representation.coind N.subtype A.ρ).comp N.subtype) :=
-    Representation.Equiv.mk eIC.toLinearEquiv fun n ↦ eIC.toIntertwiningMap.isIntertwining' n.1
+    Representation.Equiv.mk eIC.toLinearEquiv fun n ↦ eIC.toIntertwiningMap.isIntertwining' n.val
   let e3 : Representation.Equiv ((Representation.coind N.subtype A.ρ).comp N.subtype)
       (Representation.prod A.ρ (conjNormalFDRep s⁻¹ A).ρ) :=
     Representation.Equiv.mk (coindIndexTwoEquiv hindex hs A) fun n ↦ LinearMap.ext fun f ↦
@@ -1259,10 +1259,10 @@ theorem simple_indFDRep_of_inertia_eq_self_of_index_two [N.FiniteIndex] (hindex 
   have heC_s (f : Representation.coindV N.subtype A.ρ) :
       eC (Representation.coind N.subtype A.ρ s f) =
         (eBA (eC f).2, eBA.symm (A.ρ ⟨s ^ 2, Subgroup.sq_mem_of_index_two hindex s⟩ (eC f).1)) := by
-    refine Prod.ext (by change f.1 (1 * s) = f.1 s; rw [one_mul]) ?_
+    refine Prod.ext (by change f.val (1 * s) = f.val s; rw [one_mul]) ?_
     apply eBA.injective
-    change f.1 (s * s) = A.ρ ⟨s ^ 2, Subgroup.sq_mem_of_index_two hindex s⟩ (f.1 1)
-    simpa [pow_two] using f.2 ⟨s ^ 2, Subgroup.sq_mem_of_index_two hindex s⟩ 1
+    change f.val (s * s) = A.ρ ⟨s ^ 2, Subgroup.sq_mem_of_index_two hindex s⟩ (f.val 1)
+    simpa [pow_two] using f.property ⟨s ^ 2, Subgroup.sq_mem_of_index_two hindex s⟩ 1
   have : Nontrivial A := hAirr.nontrivial
   refine { exists_pair_ne := ?_, eq_bot_or_eq_top := fun W ↦ ?_ }
   · obtain ⟨a, ha⟩ := exists_ne (0 : A)

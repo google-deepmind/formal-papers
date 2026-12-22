@@ -31,6 +31,11 @@ of the contamination-level guard.
   membership and sub-Gaussian concentration under random Huber contamination.
 * `ProbabilityTheory.exists_counterexample_trimmedMean_breakdown`: breakdown-point
   counterexample for the unguarded Huber-contamination trimmed mean bound.
+
+## References
+
+* Sreejeet Maity, Aritra Mitra, *Corruption-Tolerant Asynchronous Q-Learning with Near-Optimal
+  Rates*, arXiv:2509.08933 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -166,8 +171,8 @@ private lemma measure_orderStatistic_quartet_bad_le
     {η δ ζ : ℝ} (hη : 0 ≤ η) (hδ0 : 0 < δ) (hδ1 : δ < 1)
     (h12η : 12 * η ≤ ζ) (h128 : 128 * Real.log (4 / δ) / M ≤ ζ) (hζ0 : 0 < ζ) (hζ : ζ ≤ 1 / 4)
     (hm_eq : m = Nat.floor (ζ * K₁)) (hk_eq : k = Nat.floor (η * M)) (hkm : k ≤ m)
-    {iaL iaU ibL ibU : Fin K₁} (hiaL : iaL.1 = m - k) (hiaU : iaU.1 = m + k)
-    (hibL : ibL.1 = K₁ - 1 - m - k) (hibU : ibU.1 = K₁ - 1 - m + k)
+    {iaL iaU ibL ibU : Fin K₁} (hiaL : iaL.val = m - k) (hiaU : iaU.val = m + k)
+    (hibL : ibL.val = K₁ - 1 - m - k) (hibU : ibU.val = K₁ - 1 - m + k)
     {X₀ : Ω → ℝ} (hX₀ : Measurable X₀)
     {Y : Fin K₁ → Ω → ℝ} (hY_meas : ∀ i, Measurable (Y i)) (hindepY : iIndepFun Y P)
     (hidentY : ∀ i, IdentDistrib (Y i) X₀ P P)
@@ -182,7 +187,7 @@ private lemma measure_orderStatistic_quartet_bad_le
         TauCeti.orderStatistic ibU (Y_vec ω) ≤ q₄)} ≤ ENNReal.ofReal (δ / 4) := by
   intro q₁ q₂ q₃ q₄
   have hlog_pos : 0 < Real.log (4 / δ) := Real.log_pos (by rw [one_lt_div hδ0]; linarith)
-  have hiaU_lt : iaU.1 < K₁ := iaU.isLt
+  have hiaU_lt : iaU.val < K₁ := iaU.isLt
   have hK₁_M : (M : ℝ) / 3 ≤ K₁ := by
     have : (M : ℝ) ≤ 3 * K₁ := by exact_mod_cast hM_le_3K₁
     linarith
@@ -355,7 +360,7 @@ private lemma measure_not_mem_trimSCGoodSet_le_of_measurable
     dsimp [ζ]; linarith
   have hζ0 : 0 < ζ := by have : (0 : ℝ) < M := Nat.cast_pos.mpr hM; positivity
   obtain ⟨hkm, hmk_lt, _, hmk_top⟩ := trimLowerIdx_margin_bounds hM2 hη h12η hζ
-  set m := (trimLowerIdx K₁ hK₁ ζ).1; set k := Nat.floor (η * M)
+  set m := (trimLowerIdx K₁ hK₁ ζ).val; set k := Nat.floor (η * M)
   have hmin1 : min (m + k) (K₁ - 1) = m + k := min_eq_left hmk_lt
   have hmin2 : min (K₁ - 1 - m + k) (K₁ - 1) = K₁ - 1 - m + k := min_eq_left hmk_top
   set X₀ := X ⟨0, hM⟩
@@ -373,9 +378,9 @@ private lemma measure_not_mem_trimSCGoodSet_le_of_measurable
     quantile_upper_inner_ge hX₀ hL2₀ hσ hmean₀ hvar₀ hζ0 hζ
   have hq₄_ub : q₄ ≤ μ + (5 / 2 : ℝ) * σ / Real.sqrt ζ :=
     quantile_upper_outer_le hX₀ hL2₀ hσ hvar₀ hζ0 hζ
-  let fY : Fin K₁ → Fin M := fun i ↦ ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩
-  have hfZ_lt : ∀ j : Fin K₂, K₁ + j.1 < M := fun j ↦ by have := j.isLt; omega
-  let fZ : Fin K₂ → Fin M := fun j ↦ ⟨K₁ + j.1, hfZ_lt j⟩
+  let fY : Fin K₁ → Fin M := fun i ↦ ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.div_le_self M 2)⟩
+  have hfZ_lt : ∀ j : Fin K₂, K₁ + j.val < M := fun j ↦ by have := j.isLt; omega
+  let fZ : Fin K₂ → Fin M := fun j ↦ ⟨K₁ + j.val, hfZ_lt j⟩
   let Y : Fin K₁ → Ω → ℝ := fun i ↦ X (fY i)
   let Z : Fin K₂ → Ω → ℝ := fun j ↦ X (fZ j)
   have hY_meas : ∀ i, Measurable (Y i) := fun i ↦ hX (fY i)
@@ -399,9 +404,9 @@ private lemma measure_not_mem_trimSCGoodSet_le_of_measurable
   have hZ_vec : Measurable Z_vec := by
     rw [hZ_vec_eq]; exact measurable_pi_iff.2 fun j ↦ hZ_meas j
   have hYZ : IndepFun Y_vec Z_vec P := by
-    let S₁ : Set (Fin M) := {i | i.1 < K₁}; let S₂ : Set (Fin M) := {i | K₁ ≤ i.1}
+    let S₁ : Set (Fin M) := {i | i.val < K₁}; let S₂ : Set (Fin M) := {i | K₁ ≤ i.val}
     have hdisj : Disjoint S₁ S₂ :=
-      Set.disjoint_left.2 fun i (hi₁ : i.1 < K₁) (hi₂ : K₁ ≤ i.1) ↦ not_lt.2 hi₂ hi₁
+      Set.disjoint_left.2 fun i (hi₁ : i.val < K₁) (hi₂ : K₁ ≤ i.val) ↦ not_lt.2 hi₂ hi₁
     have hU : Measurable[TauCeti.Probability.blockSigma X S₁] Y_vec := by
       rw [hY_vec_eq]
       exact (@measurable_pi_iff Ω (Fin K₁) (fun _ ↦ ℝ)
@@ -412,7 +417,7 @@ private lemma measure_not_mem_trimSCGoodSet_le_of_measurable
       exact (@measurable_pi_iff Ω (Fin K₂) (fun _ ↦ ℝ)
         (TauCeti.Probability.blockSigma X S₂) _ (fun ω j ↦ Z j ω)).2 fun j ↦
         TauCeti.Probability.measurable_blockSigma_of_mem (Z := X) (S := S₂) (i := fZ j)
-          (Nat.le_add_right K₁ j.1)
+          (Nat.le_add_right K₁ j.val)
     exact TauCeti.Probability.indepFun_of_measurable_blockSigma
       (hindep.precomp Subtype.val_injective) (fun i _ ↦ hX i) hdisj hU hV
   let aL : (Fin K₁ → ℝ) → ℝ := fun y ↦ TauCeti.orderStatistic ⟨m - k, by omega⟩ y
@@ -765,7 +770,7 @@ theorem exists_counterexample_trimmedMean_breakdown {C : ℝ} (hC : 1 ≤ C) :
     have h1024 : (1024 : ℝ) ≤ Real.exp 10 := by
       calc (1024 : ℝ) = 2 ^ 10 := by norm_num
         _ ≤ (Real.exp 1) ^ 10 := pow_le_pow_left₀ (by norm_num) h2_exp 10
-        _ = Real.exp 10 := by simp [← Real.exp_nat_mul]
+        _ = Real.exp 10 := by simp [← Real.exp_natCast_mul]
     have hexp_neg : Real.exp (-(M : ℝ) / 2) ≤ 1 / 1024 := by
       rw [show -(M : ℝ) / 2 = -10 by norm_num [M], Real.exp_neg, one_div]
       exact inv_anti₀ (by norm_num) h1024
@@ -826,7 +831,7 @@ theorem exists_counterexample_trimmedMean_breakdown {C : ℝ} (hC : 1 ≤ C) :
       refine Real.log_le_log (by positivity) ?_
       calc (32 : ℝ) = 2 ^ 5 := by norm_num
         _ ≤ (Real.exp 1) ^ 5 := pow_le_pow_left₀ (by norm_num) h2_exp 5
-        _ = Real.exp 5 := by simp [← Real.exp_nat_mul]
+        _ = Real.exp 5 := by simp [← Real.exp_natCast_mul]
     have hsqrt_log : Real.sqrt (Real.log (8 / δ) / M) ≤ 1 / 2 := by
       rw [Real.sqrt_le_left (by norm_num)]; norm_num [M]; linarith
     have hsqrt_ε : Real.sqrt ε < 1 := by rw [Real.sqrt_lt' (by norm_num)]; linarith

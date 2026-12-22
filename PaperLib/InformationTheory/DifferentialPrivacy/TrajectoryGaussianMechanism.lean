@@ -4,17 +4,20 @@ public import PaperLib.InformationTheory.DifferentialPrivacy.Indistinguishabilit
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.ProductMeasure
+public import TauCeti.Probability.Quantile
 
-import PaperLib.Probability.GaussianTail.MillsRatio
-import PaperLib.Probability.GaussianTail.TaylorBounds
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Constructions.Cylinders
 import Mathlib.MeasureTheory.Constructions.ProjectiveFamilyContent
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
 import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Probability.Independence.Basic
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 /-!
 # The Gaussian Mechanism for Approximate Differential Privacy
@@ -22,17 +25,17 @@ import Mathlib.Probability.Independence.Basic
 This module develops the analytic, finite-dimensional, and infinite-horizon trajectory theory of
 the Gaussian mechanism for $(\varepsilon, \delta)$-approximate differential privacy on top of
 `InformationTheory.IsApproxIndistinguishable`, `ProbabilityTheory.gaussianReal`,
-`MeasureTheory.Measure.infinitePi`, `EuclideanSpace`, and `lp`:
+`MeasureTheory.Measure.quantile`, `MeasureTheory.Measure.infinitePi`, `EuclideanSpace`, and `lp`:
 
-1. **Standard normal upper tail, inverse quantile, and Gaussian mechanism noise scale**:
-   `InformationTheory.gaussianTailQ`, its inverse `InformationTheory.gaussianTailQInv`, and the
-   Balle--Wang analytic Gaussian mechanism noise scale
+1. **Standard normal tail calibration and Gaussian mechanism noise scale**:
+   certified lower bound $1 / 10 < 1 - \Phi(1)$ and quantile lower bound
+   $1 < \Phi^{-1}(1 - \delta)$ for $\delta \in (0, 1 / 10]$, together with the Balle--Wang analytic
+   Gaussian mechanism noise scale
    $\sigma / \Delta = \mathrm{gaussianMechanismScale}(\delta, \varepsilon) =
-   \bigl(Q^{-1}(\delta) + \sqrt{Q^{-1}(\delta)^2 + 2\varepsilon}\bigr) / (2\varepsilon)$,
-   including monotonicity, limits at $\pm\infty$, certified Taylor lower bound
-   $1 / 10 < Q(1)$, quantile inversion $Q(Q^{-1}(\delta)) \le \delta$, the tail-threshold
-   identity $\varepsilon c - (2c)^{-1} = Q^{-1}(\delta)$, and strict sub-Laplace reciprocal
-   scale $c^{-1} < \varepsilon$ for $\delta \in (0, 1 / 10]$.
+   \bigl(\Phi^{-1}(1 - \delta) + \sqrt{\Phi^{-1}(1 - \delta)^2 + 2\varepsilon}\bigr) /
+   (2\varepsilon)$, including positivity, the tail-threshold identity
+   $\varepsilon c - (2c)^{-1} = \Phi^{-1}(1 - \delta)$, and strict sub-Laplace reciprocal scale
+   $c^{-1} < \varepsilon$ for $\delta \in (0, 1 / 10]$.
 2. **Finite-dimensional product Gaussian $(\varepsilon, \delta)$-indistinguishability**:
    `InformationTheory.gaussianPiMeasure` on $\iota \to \mathbb{R}$ for finite $\iota$, privacy-loss
    decomposition into tail and bounded-likelihood events via 1D Gaussian affine projections and
@@ -52,14 +55,13 @@ the Gaussian mechanism for $(\varepsilon, \delta)$-approximate differential priv
 
 ## Main declarations
 
-- `InformationTheory.gaussianTailQ`, `InformationTheory.gaussianTailQInv`,
-  `InformationTheory.gaussianMechanismScale`, `InformationTheory.one_tenth_lt_gaussianTailQ_one`,
-  `InformationTheory.gaussianTailQ_gaussianTailQInv_le`,
-  `InformationTheory.one_lt_gaussianTailQInv_of_le_one_tenth`,
+- `InformationTheory.one_tenth_lt_one_sub_cdf_gaussianReal_one`,
+  `InformationTheory.one_lt_quantile_gaussianReal_one_sub_of_le_one_tenth`,
+  `InformationTheory.gaussianMechanismScale`,
   `InformationTheory.gaussianMechanismScale_pos`,
   `InformationTheory.gaussianMechanismScale_tail_identity`,
   `InformationTheory.inv_gaussianMechanismScale_lt`:
-  standard normal tail, quantile, Balle--Wang scale, and certified rational tail bounds.
+  certified standard normal tail/quantile bounds and Balle--Wang analytic Gaussian mechanism scale.
 - `InformationTheory.gaussianPiMeasure`, `InformationTheory.isProbabilityMeasure_gaussianPiMeasure`,
   `InformationTheory.gaussianPiMeasure_map_add_const`,
   `InformationTheory.isApproxIndistinguishable_gaussianPiMeasure`,
@@ -75,6 +77,12 @@ the Gaussian mechanism for $(\varepsilon, \delta)$-approximate differential priv
   `InformationTheory.isTrajApproxDP_gaussianMechanism_linear`:
   infinite-horizon $\ell^2$ trajectory spaces, $\beta$-adjacency, sensitivity, and trajectory
   Gaussian differential privacy for nonlinear and continuous linear operators.
+
+## References
+
+* Raman Goyal, Dhrubajit Chowdhury, Shantanu Rane, *System Design Approach for Control of
+  Differentially Private Dynamical Systems*, arXiv:2403.08065 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -86,208 +94,73 @@ open scoped BigOperators ENNReal NNReal Topology symmDiff
 
 namespace InformationTheory
 
-/-! ### Standard normal tail function, quantile, and Gaussian mechanism noise scale -/
+/-! ### Standard normal tail calibration and Gaussian mechanism noise scale -/
 
 section TailAndScale
 
-/-- Standard normal upper tail function
-$Q(x) = \int_x^\infty \phi_{0, 1}(t)\,\mathrm{d}t$. -/
-def gaussianTailQ (x : ℝ) : ℝ :=
-  ∫ t in Set.Ioi x, ProbabilityTheory.gaussianPDFReal 0 1 t
+/-- Certified lower bound $(1 / 10 : \mathbb{R}) < 1 - \Phi(1)$ for the standard normal upper tail,
+obtained from the alternating power-series upper bound on $\Phi(1) - 1 / 2$ and $3.14 < \pi$. -/
+theorem one_tenth_lt_one_sub_cdf_gaussianReal_one :
+    (1 / 10 : ℝ) < 1 - ProbabilityTheory.cdf (ProbabilityTheory.gaussianReal 0 1) 1 := by
+  have hseries := TauCeti.Probability.cdf_gaussianReal_sub_half_le_mul_sum_range_two_mul_add_one
+    (r := 1) (by norm_num) (by norm_num) 0
+  simp only [mul_zero, zero_add, Finset.range_one, Finset.sum_singleton, pow_zero,
+    Nat.factorial_zero, Nat.cast_zero, Nat.cast_one, mul_one, div_one] at hseries
+  have hsqrt : (5 / 2 : ℝ) < Real.sqrt (2 * Real.pi) := by
+    rw [Real.lt_sqrt (by norm_num)]
+    linarith [Real.pi_gt_d2]
+  have hdiv : 1 / Real.sqrt (2 * Real.pi) < 2 / 5 := by
+    rw [div_lt_iff₀ (by positivity)]
+    linarith
+  linarith
 
-/-- Unfolding formula for `InformationTheory.gaussianTailQ`. -/
-lemma gaussianTailQ_def (x : ℝ) :
-    gaussianTailQ x = ∫ t in Set.Ioi x, ProbabilityTheory.gaussianPDFReal 0 1 t := rfl
+private lemma quantile_gaussianReal_one_sub_pos {δ : ℝ} (hδ : δ ∈ Set.Ioo 0 (1 / 2)) :
+    0 < (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) := by
+  by_contra! hle
+  have hcdf := (Measure.quantile_le_iff (ProbabilityTheory.gaussianReal 0 1)
+    (by linarith [hδ.2]) (by linarith [hδ.1])).mp hle
+  rw [TauCeti.Probability.cdf_gaussianReal_self 0 one_ne_zero] at hcdf
+  linarith [hδ.2]
 
-private lemma gaussianTailQ_eq_gaussianQ (x : ℝ) :
-    gaussianTailQ x = ProbabilityTheory.gaussianQ x :=
-  (ProbabilityTheory.gaussianQ_eq_integral_gaussianPDFReal x).symm
-
-/-- The standard normal upper tail $Q(x)$ is nonnegative for every $x \in \mathbb{R}$. -/
-lemma gaussianTailQ_nonneg (x : ℝ) : 0 ≤ gaussianTailQ x := by
-  rw [gaussianTailQ_eq_gaussianQ]
-  exact ProbabilityTheory.gaussianQ_nonneg x
-
-/-- The standard normal upper tail $Q(x)$ is at most $1$ for every $x \in \mathbb{R}$. -/
-lemma gaussianTailQ_le_one (x : ℝ) : gaussianTailQ x ≤ 1 := by
-  rw [gaussianTailQ_eq_gaussianQ]
-  exact (ProbabilityTheory.gaussianQ_lt_one x).le
-
-/-- The standard normal upper tail $Q$ is antitone on $\mathbb{R}$. -/
-lemma gaussianTailQ_antitone : Antitone gaussianTailQ := by
-  intro x y hxy
-  rw [gaussianTailQ_eq_gaussianQ, gaussianTailQ_eq_gaussianQ]
-  exact ProbabilityTheory.antitone_gaussianQ hxy
-
-/-- The standard normal upper tail $Q$ is strictly decreasing on $\mathbb{R}$. -/
-lemma gaussianTailQ_strictAnti : StrictAnti gaussianTailQ := by
-  intro x y hxy
-  rw [gaussianTailQ_eq_gaussianQ, gaussianTailQ_eq_gaussianQ]
-  exact ProbabilityTheory.strictAnti_gaussianQ hxy
-
-/-- At the origin, $Q(0) = 1 / 2$. -/
-@[simp, grind =]
-lemma gaussianTailQ_zero : gaussianTailQ 0 = 1 / 2 := by
-  rw [gaussianTailQ_eq_gaussianQ]
-  exact ProbabilityTheory.gaussianQ_zero
-
-/-- As $x \to +\infty$, $Q(x) \to 0$. -/
-lemma gaussianTailQ_tendsto_atTop :
-    Filter.Tendsto gaussianTailQ Filter.atTop (nhds 0) := by
-  rw [show gaussianTailQ = ProbabilityTheory.gaussianQ from funext gaussianTailQ_eq_gaussianQ]
-  exact ProbabilityTheory.tendsto_gaussianQ_atTop
-
-/-- As $x \to -\infty$, $Q(x) \to 1$. -/
-lemma gaussianTailQ_tendsto_atBot :
-    Filter.Tendsto gaussianTailQ Filter.atBot (nhds 1) := by
-  rw [show gaussianTailQ = ProbabilityTheory.gaussianQ from funext gaussianTailQ_eq_gaussianQ]
-  exact ProbabilityTheory.tendsto_gaussianQ_atBot
-
-private lemma continuous_gaussianTailQ : Continuous gaussianTailQ := by
-  rw [show gaussianTailQ = ProbabilityTheory.gaussianQ from funext gaussianTailQ_eq_gaussianQ]
-  exact ProbabilityTheory.continuous_gaussianQ
-
-private lemma measureReal_Ioi_gaussianReal_eq_gaussianTailQ (m : ℝ) {v : ℝ≥0} (hv : v ≠ 0)
-    (x : ℝ) :
-    (ProbabilityTheory.gaussianReal m v).real (Set.Ioi x) =
-      gaussianTailQ ((x - m) / √(v : ℝ)) := by
-  rw [gaussianTailQ_eq_gaussianQ, ProbabilityTheory.gaussianQ_eq_cdf_neg,
-    TauCeti.Probability.measureReal_Ioi_gaussianReal_eq_cdf m hv x]
-  ring_nf
-
-/-- Certified lower bound $(1 / 10 : \mathbb{R}) < Q(1)$ obtained by integrating the degree-$10$
-even Maclaurin polynomial lower bound for $e^{-u^2 / 2}$ over $[1, 2]$ and using
-$\sqrt{2\pi} < 2.51$. -/
-theorem one_tenth_lt_gaussianTailQ_one : (1 / 10 : ℝ) < gaussianTailQ 1 := by
-  rw [gaussianTailQ_eq_gaussianQ, ProbabilityTheory.gaussianQ_def 1]
-  have hint_exp : IntegrableOn (fun u : ℝ ↦ Real.exp (-u ^ 2 / 2)) (Set.Ioi (1 : ℝ)) := by
-    have h := (integrable_exp_neg_mul_sq (b := (1 / 2 : ℝ)) (by norm_num)).integrableOn
-      (s := Set.Ioi (1 : ℝ))
-    refine h.congr_fun (fun u _ ↦ ?_) measurableSet_Ioi
-    ring_nf
-  have hIoc_le_Ioi :
-      (∫ u in Set.Ioc (1 : ℝ) 2, Real.exp (-u ^ 2 / 2)) ≤
-        ∫ u in Set.Ioi (1 : ℝ), Real.exp (-u ^ 2 / 2) := by
-    rw [← integral_indicator measurableSet_Ioc, ← integral_indicator measurableSet_Ioi]
-    refine integral_mono
-      ((integrable_indicator_iff measurableSet_Ioc).mpr (hint_exp.mono_set Set.Ioc_subset_Ioi_self))
-      ((integrable_indicator_iff measurableSet_Ioi).mpr hint_exp) fun u ↦ ?_
-    exact Set.indicator_le_indicator_of_subset Set.Ioc_subset_Ioi_self
-      (fun x ↦ (Real.exp_pos (-x ^ 2 / 2)).le) u
-  have hpoly_le :
-      (∫ u in (1 : ℝ)..2, Real.expNegTaylorPoly 6 (u ^ 2 / 2)) ≤
-        ∫ u in (1 : ℝ)..2, Real.exp (-u ^ 2 / 2) := by
-    refine intervalIntegral.integral_mono_on (by norm_num)
-      (Continuous.intervalIntegrable (by fun_prop) 1 2)
-      (Continuous.intervalIntegrable (by fun_prop) 1 2) fun u _ ↦ ?_
-    rw [show -u ^ 2 / 2 = -(u ^ 2 / 2) by ring]
-    exact Real.expNegTaylorPoly_even_le_exp_neg 3 (by positivity)
-  have hpoly_val :
-      (∫ u in (1 : ℝ)..2, Real.expNegTaylorPoly 6 (u ^ 2 / 2)) =
-        Real.gaussianTailTaylorPoly 6 2 - Real.gaussianTailTaylorPoly 6 1 := by
-    have hint02 : IntervalIntegrable (fun u : ℝ ↦ Real.expNegTaylorPoly 6 (u ^ 2 / 2)) volume 0 2 :=
-      Continuous.intervalIntegrable (by fun_prop) 0 2
-    have hint01 : IntervalIntegrable (fun u : ℝ ↦ Real.expNegTaylorPoly 6 (u ^ 2 / 2)) volume 0 1 :=
-      Continuous.intervalIntegrable (by fun_prop) 0 1
-    have hsub := intervalIntegral.integral_interval_sub_left hint02 hint01
-    rw [Real.intervalIntegral_expNegTaylorPoly_sq_div_two 6 2,
-      Real.intervalIntegral_expNegTaylorPoly_sq_div_two 6 1] at hsub
-    exact hsub.symm
-  have hpoly_num : (3 / 10 : ℝ) ≤
-      Real.gaussianTailTaylorPoly 6 2 - Real.gaussianTailTaylorPoly 6 1 := by
-    simp only [Real.gaussianTailTaylorPoly_succ, Real.gaussianTailTaylorPoly_zero]
-    norm_num
-  have hIoc_eq :
-      (∫ u in Set.Ioc (1 : ℝ) 2, Real.exp (-u ^ 2 / 2)) =
-        ∫ u in (1 : ℝ)..2, Real.exp (-u ^ 2 / 2) :=
-    (intervalIntegral.integral_of_le (by norm_num)).symm
-  have hint_ge : (3 / 10 : ℝ) ≤ ∫ u in Set.Ioi (1 : ℝ), Real.exp (-u ^ 2 / 2) := by
-    linarith [hIoc_le_Ioi, hpoly_le, hpoly_val, hpoly_num, hIoc_eq]
-  have hsqrt_pos : 0 < Real.sqrt (2 * Real.pi) := Real.sqrt_pos.mpr (by positivity)
-  have hsqrt_lt : Real.sqrt (2 * Real.pi) < 2.51 :=
-    Real.sqrt_two_pi_lt.trans (by norm_num)
-  have hinv_gt : (2.51 : ℝ)⁻¹ < (Real.sqrt (2 * Real.pi))⁻¹ :=
-    inv_strictAnti₀ hsqrt_pos hsqrt_lt
-  calc
-    (1 / 10 : ℝ) < (2.51 : ℝ)⁻¹ * (3 / 10) := by norm_num
-    _ < (Real.sqrt (2 * Real.pi))⁻¹ * (3 / 10) := by gcongr
-    _ ≤ (Real.sqrt (2 * Real.pi))⁻¹ * ∫ u in Set.Ioi (1 : ℝ), Real.exp (-u ^ 2 / 2) := by
-      gcongr
-
-/-- Upper tail quantile function
-$Q^{-1}(\delta) := \inf \{ x \in \mathbb{R} \mid Q(x) \le \delta \}$
-of the standard normal distribution. -/
-def gaussianTailQInv (δ : ℝ) : ℝ :=
-  sInf { x : ℝ | gaussianTailQ x ≤ δ }
-
-/-- Unfolding formula for `InformationTheory.gaussianTailQInv`. -/
-lemma gaussianTailQInv_def (δ : ℝ) :
-    gaussianTailQInv δ = sInf { x : ℝ | gaussianTailQ x ≤ δ } := rfl
-
-private lemma gaussianTailQInv_bddBelow {δ : ℝ} (hδ1 : δ < 1) :
-    BddBelow { x : ℝ | gaussianTailQ x ≤ δ } := by
-  obtain ⟨M, hM⟩ := (gaussianTailQ_tendsto_atBot.eventually (lt_mem_nhds hδ1)).exists
-  refine ⟨M, fun x hx ↦ ?_⟩
-  by_contra! hxM
-  have hlt : δ < gaussianTailQ x := hM.trans_le (gaussianTailQ_antitone hxM.le)
-  exact not_lt.mpr hx hlt
-
-private lemma gaussianTailQInv_nonempty {δ : ℝ} (hδ0 : 0 < δ) :
-    { x : ℝ | gaussianTailQ x ≤ δ }.Nonempty := by
-  obtain ⟨M, hM⟩ := (gaussianTailQ_tendsto_atTop.eventually (gt_mem_nhds hδ0)).exists
-  exact ⟨M, hM.le⟩
-
-/-- For every $\delta \in (0, 1)$, the upper tail at $Q^{-1}(\delta)$ satisfies
-$Q(Q^{-1}(\delta)) \le \delta$. -/
-theorem gaussianTailQ_gaussianTailQInv_le {δ : ℝ} (hδ : δ ∈ Set.Ioo 0 1) :
-    gaussianTailQ (gaussianTailQInv δ) ≤ δ := by
-  have hclosed : IsClosed { x : ℝ | gaussianTailQ x ≤ δ } :=
-    isClosed_Iic.preimage continuous_gaussianTailQ
-  exact hclosed.csInf_mem (gaussianTailQInv_nonempty hδ.1) (gaussianTailQInv_bddBelow hδ.2)
-
-private lemma gaussianTailQInv_pos_of_mem_Ioo {δ : ℝ} (hδ : δ ∈ Set.Ioo 0 (1 / 2)) :
-    0 < gaussianTailQInv δ := by
-  have hle := gaussianTailQ_gaussianTailQInv_le ⟨hδ.1, by linarith [hδ.2]⟩
-  have hlt : gaussianTailQ (gaussianTailQInv δ) < gaussianTailQ 0 := by
-    rw [gaussianTailQ_zero]
-    exact hle.trans_lt hδ.2
-  exact gaussianTailQ_strictAnti.lt_iff_gt.mp hlt
-
-/-- For every $\delta \in (0, 1 / 10]$, the standard normal quantile exceeds $1$:
-$1 < Q^{-1}(\delta)$. -/
-theorem one_lt_gaussianTailQInv_of_le_one_tenth {δ : ℝ} (hδ : δ ∈ Set.Ioc 0 (1 / 10)) :
-    1 < gaussianTailQInv δ := by
-  have hle := gaussianTailQ_gaussianTailQInv_le ⟨hδ.1, by linarith [hδ.2]⟩
-  have hlt : gaussianTailQ (gaussianTailQInv δ) < gaussianTailQ 1 :=
-    (hle.trans hδ.2).trans_lt one_tenth_lt_gaussianTailQ_one
-  exact gaussianTailQ_strictAnti.lt_iff_gt.mp hlt
+/-- For every $\delta \in (0, 1 / 10]$, the standard normal upper-tail quantile exceeds $1$:
+$1 < \Phi^{-1}(1 - \delta)$. -/
+theorem one_lt_quantile_gaussianReal_one_sub_of_le_one_tenth
+    {δ : ℝ} (hδ : δ ∈ Set.Ioc 0 (1 / 10)) :
+    1 < (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) := by
+  by_contra! hle
+  have hcdf := (Measure.quantile_le_iff (ProbabilityTheory.gaussianReal 0 1)
+    (by linarith [hδ.2]) (by linarith [hδ.1])).mp hle
+  linarith [one_tenth_lt_one_sub_cdf_gaussianReal_one, hδ.2]
 
 /-- Balle--Wang analytic Gaussian mechanism noise-to-sensitivity scale
-$c(\delta, \varepsilon) := \bigl(Q^{-1}(\delta) + \sqrt{Q^{-1}(\delta)^2 + 2\varepsilon}\bigr) /
-(2\varepsilon)$. -/
+$c(\delta, \varepsilon) := \bigl(\Phi^{-1}(1 - \delta) +
+\sqrt{\Phi^{-1}(1 - \delta)^2 + 2\varepsilon}\bigr) / (2\varepsilon)$. -/
 def gaussianMechanismScale (δ ε : ℝ) : ℝ :=
-  (gaussianTailQInv δ + √(gaussianTailQInv δ ^ 2 + 2 * ε)) / (2 * ε)
+  ((ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) +
+    √((ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) ^ 2 + 2 * ε)) / (2 * ε)
 
 /-- Unfolding formula for `InformationTheory.gaussianMechanismScale`. -/
 lemma gaussianMechanismScale_def (δ ε : ℝ) :
     gaussianMechanismScale δ ε =
-      (gaussianTailQInv δ + √(gaussianTailQInv δ ^ 2 + 2 * ε)) / (2 * ε) := rfl
+      ((ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) +
+        √((ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) ^ 2 + 2 * ε)) / (2 * ε) := rfl
 
 /-- For $\varepsilon > 0$ and $\delta \in (0, 1 / 2)$, the Gaussian mechanism noise scale
 `gaussianMechanismScale δ ε` is strictly positive. -/
 lemma gaussianMechanismScale_pos {δ ε : ℝ} (hε : 0 < ε) (hδ : δ ∈ Set.Ioo 0 (1 / 2)) :
     0 < gaussianMechanismScale δ ε := by
-  have hz : 0 < gaussianTailQInv δ := gaussianTailQInv_pos_of_mem_Ioo hδ
+  have hz : 0 < (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) :=
+    quantile_gaussianReal_one_sub_pos hδ
   rw [gaussianMechanismScale_def]
   positivity
 
 /-- Exact privacy-loss threshold identity for the Gaussian mechanism scale: for every
 $\varepsilon > 0$, $\varepsilon \cdot \mathrm{gaussianMechanismScale}(\delta, \varepsilon) -
-(2 \cdot \mathrm{gaussianMechanismScale}(\delta, \varepsilon))^{-1} = Q^{-1}(\delta)$. -/
+(2 \cdot \mathrm{gaussianMechanismScale}(\delta, \varepsilon))^{-1} = \Phi^{-1}(1 - \delta)$. -/
 theorem gaussianMechanismScale_tail_identity {δ ε : ℝ} (hε : 0 < ε) :
     ε * gaussianMechanismScale δ ε - (2 * gaussianMechanismScale δ ε)⁻¹ =
-      gaussianTailQInv δ := by
-  generalize hz : gaussianTailQInv δ = z
+      (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) := by
+  generalize hz : (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) = z
   have hs_sq : √(z ^ 2 + 2 * ε) ^ 2 = z ^ 2 + 2 * ε := Real.sq_sqrt (by positivity)
   have hzs_pos : 0 < z + √(z ^ 2 + 2 * ε) := by
     have hlt : |z| < √(z ^ 2 + 2 * ε) := by
@@ -305,11 +178,13 @@ strictly smaller than $\varepsilon$: $(\mathrm{gaussianMechanismScale}(\delta, \
 \varepsilon$. -/
 theorem inv_gaussianMechanismScale_lt {δ ε : ℝ} (hδ : δ ∈ Set.Ioc 0 (1 / 10)) (hε : 0 < ε) :
     (gaussianMechanismScale δ ε)⁻¹ < ε := by
-  have hz : 1 < gaussianTailQInv δ := one_lt_gaussianTailQInv_of_le_one_tenth hδ
-  have hs : 1 < √(gaussianTailQInv δ ^ 2 + 2 * ε) := by
+  have hz : 1 < (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) :=
+    one_lt_quantile_gaussianReal_one_sub_of_le_one_tenth hδ
+  have hs : 1 < √((ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) ^ 2 + 2 * ε) := by
     rw [Real.lt_sqrt (by norm_num)]
     nlinarith
-  have hnum : 2 < gaussianTailQInv δ + √(gaussianTailQInv δ ^ 2 + 2 * ε) := by linarith
+  have hnum : 2 < (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) +
+      √((ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) ^ 2 + 2 * ε) := by linarith
   have hscale : 1 / ε < gaussianMechanismScale δ ε := by
     rw [gaussianMechanismScale_def, div_lt_div_iff₀ hε (by positivity)]
     nlinarith
@@ -393,68 +268,6 @@ private lemma hasLaw_finset_sum_mul_gaussianPiMeasure {ι : Type*} [Fintype ι]
     rw [hfun, ProbabilityTheory.gaussianReal_add_gaussianReal_of_indepFun hind_sum hXa ih,
       Finset.sum_insert ha, Finset.sum_insert ha]
 
-private lemma map_withDensity_of_measurableEquiv {A B : Type*} [MeasurableSpace A]
-    [MeasurableSpace B] (e : A ≃ᵐ B) (μ : Measure A) {f : B → ℝ≥0∞} (hf : Measurable f) :
-    (μ.withDensity (f ∘ e)).map e = (μ.map e).withDensity f := by
-  ext s hs
-  rw [Measure.map_apply e.measurable hs, withDensity_apply (f ∘ e) (e.measurable hs),
-    withDensity_apply f hs, setLIntegral_map hs hf e.measurable]
-  rfl
-
-private lemma pi_withDensity_real :
-    ∀ {ι : Type*} [Fintype ι] (μ : ι → Measure ℝ) [∀ i, SigmaFinite (μ i)]
-      {f : ι → ℝ → ℝ≥0∞}, (∀ i, Measurable (f i)) →
-      (∀ i, SigmaFinite ((μ i).withDensity (f i))) →
-      Measure.pi (fun i ↦ (μ i).withDensity (f i)) =
-        (Measure.pi μ).withDensity (fun x ↦ ∏ i, f i (x i)) := by
-  intro ι _
-  refine Fintype.induction_empty_option
-    (P := fun ι _ ↦ ∀ (μ : ι → Measure ℝ) [∀ i, SigmaFinite (μ i)]
-      {f : ι → ℝ → ℝ≥0∞}, (∀ i, Measurable (f i)) →
-      (∀ i, SigmaFinite ((μ i).withDensity (f i))) →
-      Measure.pi (fun i ↦ (μ i).withDensity (f i)) =
-        (Measure.pi μ).withDensity (fun x ↦ ∏ i, f i (x i))) ?_ ?_ ?_ ι
-  · intro ι₁ ι₂ _ e ih μ _ f hf hsf
-    let _ : Fintype ι₁ := Fintype.ofEquiv ι₂ e.symm
-    have h1 := Measure.pi_map_piCongrLeft e (fun i ↦ (μ i).withDensity (f i))
-    have h2 := Measure.pi_map_piCongrLeft e μ
-    rw [← h1, ih (fun i ↦ μ (e i)) (fun i ↦ hf (e i)) (fun i ↦ hsf (e i)), ← h2]
-    have hfprod : Measurable (fun x : _ → ℝ ↦ ∏ i, f i (x i)) :=
-      Finset.measurable_fun_prod Finset.univ fun i _ ↦ (hf i).comp (measurable_pi_apply i)
-    rw [← map_withDensity_of_measurableEquiv (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e) _ hfprod]
-    congr 2
-    ext x
-    simp only [Function.comp_apply, MeasurableEquiv.coe_piCongrLeft]
-    exact Fintype.prod_equiv e (fun i ↦ f (e i) (x i))
-      (fun j ↦ f j ((Equiv.piCongrLeft (fun _ ↦ ℝ) e) x j)) fun i ↦ by simp
-  · intro μ _ f _ _
-    have huniv : (fun x : PEmpty → ℝ ↦ ∏ i : PEmpty, f i (x i)) = 1 := by
-      ext x
-      simp
-    rw [huniv, withDensity_one]
-    have hsf1 : ∀ i : PEmpty, SigmaFinite ((μ i).withDensity (f i)) := fun i ↦ i.elim
-    have hsf2 : ∀ i : PEmpty, SigmaFinite (μ i) := fun i ↦ i.elim
-    rw [Measure.pi_of_empty (fun i ↦ (μ i).withDensity (f i)),
-      Measure.pi_of_empty μ]
-  · intro ι' _ ih μ _ f hf hsf
-    let e : ((i : ι') → ℝ) × ℝ ≃ᵐ ((i : Option ι') → ℝ) :=
-      (MeasurableEquiv.piOptionEquivProd (fun _ : Option ι' ↦ ℝ)).symm
-    have h1 := Measure.pi_map_piOptionEquivProd (fun i ↦ (μ i).withDensity (f i))
-    have h2 := Measure.pi_map_piOptionEquivProd μ
-    rw [← h1, ← h2, ih (fun i ↦ μ (some i)) (fun i ↦ hf (some i)) (fun i ↦ hsf (some i))]
-    have hf_some : Measurable (fun x : (i : ι') → ℝ ↦ ∏ i, f (some i) (x i)) :=
-      Finset.measurable_fun_prod Finset.univ fun i _ ↦
-        (hf (some i)).comp (measurable_pi_apply i)
-    rw [prod_withDensity hf_some (hf none)]
-    have hf_opt : Measurable (fun x : (i : Option ι') → ℝ ↦ ∏ i, f i (x i)) :=
-      Finset.measurable_fun_prod Finset.univ fun i _ ↦ (hf i).comp (measurable_pi_apply i)
-    rw [← map_withDensity_of_measurableEquiv e _ hf_opt]
-    congr 2
-    ext ⟨x₁, x₂⟩
-    simp only [Function.comp_apply, e, MeasurableEquiv.piOptionEquivProd]
-    rw [Fintype.prod_option, mul_comm]
-    rfl
-
 private lemma gaussianReal_eq_withDensity_gaussianReal (m₁ m₂ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     ProbabilityTheory.gaussianReal m₁ v =
       (ProbabilityTheory.gaussianReal m₂ v).withDensity
@@ -490,15 +303,15 @@ private lemma gaussianPiMeasure_eq_withDensity {ι : Type*} [Fintype ι]
         (fun x ↦ ENNReal.ofReal
           (Real.exp ((m₁ i - m₂ i) / (v : ℝ) * (x - (m₁ i + m₂ i) / 2)))) :=
     fun i ↦ gaussianReal_eq_withDensity_gaussianReal (m₁ i) (m₂ i) hv
-  have hsf : ∀ i, SigmaFinite ((ProbabilityTheory.gaussianReal (m₂ i) v).withDensity
+  have : ∀ i, SigmaFinite ((ProbabilityTheory.gaussianReal (m₂ i) v).withDensity
       (fun x ↦ ENNReal.ofReal
         (Real.exp ((m₁ i - m₂ i) / (v : ℝ) * (x - (m₁ i + m₂ i) / 2))))) := by
     intro i
     rw [← hfac i]
     infer_instance
   simp_rw [hfac]
-  rw [pi_withDensity_real (fun i ↦ ProbabilityTheory.gaussianReal (m₂ i) v)
-    (fun i ↦ by fun_prop) hsf]
+  rw [TauCeti.pi_withDensity (fun i ↦ ProbabilityTheory.gaussianReal (m₂ i) v)
+    (fun i ↦ by fun_prop)]
   congr 1
   ext y
   rw [Real.exp_sum, ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ Real.exp_nonneg _)]
@@ -581,14 +394,15 @@ private lemma gaussianPiMeasure_measureReal_le {ι : Type*} [Fintype ι]
         exact ProbabilityTheory.gaussianReal_add_const hLaw_sum b
       have hA_eq : A = { y | L y ∈ Set.Ioi ε } := rfl
       rw [hA_eq, hLaw_L.measureReal_eq (p := fun z : ℝ ↦ z ∈ Set.Ioi ε) measurableSet_Ioi,
-        Set.ofPred_mem_eq, measureReal_Ioi_gaussianReal_eq_gaussianTailQ _ hvL_ne ε]
+        Set.ofPred_mem_eq, TauCeti.Probability.measureReal_Ioi_gaussianReal_eq_cdf _ hvL_ne ε]
       have hsqrt_vL : √(vL : ℝ) = d / σ := by
         rw [hvL_coe, Real.sqrt_div hdsq_pos.le, Real.sqrt_sq hσ_pos.le]
-      have harg : (ε - dsq / (2 * σ ^ 2)) / √(vL : ℝ) =
-          ε * (σ / d) - (2 * (σ / d))⁻¹ := by
+      have harg : (dsq / (2 * σ ^ 2) - ε) / √(vL : ℝ) =
+          -(ε * (σ / d) - (2 * (σ / d))⁻¹) := by
         rw [hsqrt_vL, ← hd_sq]
         field_simp [hσ_pos.ne', hd_pos.ne']
-      rw [harg]
+        ring
+      rw [harg, TauCeti.Probability.cdf_gaussianReal_zero_one_neg]
       set sc : ℝ := gaussianMechanismScale δ ε
       have hsc_pos : 0 < sc := gaussianMechanismScale_pos hε hδ
       have hsc_le : sc ≤ σ / d := by
@@ -596,14 +410,16 @@ private lemma gaussianPiMeasure_measureReal_le {ι : Type*} [Fintype ι]
         have h1 : d * sc ≤ Δ * sc := mul_le_mul_of_nonneg_right hd_le hsc_pos.le
         have h2 : Δ * sc ≤ σ := hσ
         exact h1.trans h2
-      have hthresh : gaussianTailQInv δ ≤ ε * (σ / d) - (2 * (σ / d))⁻¹ := by
+      have hthresh : (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ) ≤
+          ε * (σ / d) - (2 * (σ / d))⁻¹ := by
         rw [← gaussianMechanismScale_tail_identity hε]
         have h1 : ε * sc ≤ ε * (σ / d) := mul_le_mul_of_nonneg_left hsc_le hε.le
         have h2 : (2 * (σ / d))⁻¹ ≤ (2 * sc)⁻¹ :=
           inv_anti₀ (by positivity) (by linarith)
         linarith
-      exact (gaussianTailQ_antitone hthresh).trans (gaussianTailQ_gaussianTailQInv_le ⟨hδ.1,
-        by linarith [hδ.2]⟩)
+      have hcdf := (Measure.quantile_le_iff (ProbabilityTheory.gaussianReal 0 1)
+        (by linarith [hδ.2]) (by linarith [hδ.1])).mp hthresh
+      linarith
   have hP_body : P.real (E ∩ Aᶜ) ≤ Real.exp ε * Q.real E := by
     have hPQ : P = Q.withDensity
         (fun y ↦ ENNReal.ofReal (Real.exp (L y))) :=
@@ -691,34 +507,33 @@ theorem exists_not_isApproxIndistinguishable_gaussianReal_below :
   let E : Set ℝ := Set.Ioi x₀
   have hE : MeasurableSet E := measurableSet_Ioi
   have hIndE := (hInd.approxIndistinguishableReal hE).1
-  set z : ℝ := gaussianTailQInv δ
-  have hz_gt : 1 < z := one_lt_gaussianTailQInv_of_le_one_tenth ⟨by norm_num, by norm_num⟩
+  set z : ℝ := (ProbabilityTheory.gaussianReal 0 1).quantile (1 - δ)
+  have hz_gt : 1 < z :=
+    one_lt_quantile_gaussianReal_one_sub_of_le_one_tenth ⟨by norm_num, by norm_num⟩
   have hz_le : z ≤ 4 := by
-    have hq4 : gaussianTailQ 4 ≤ δ := by
-      rw [gaussianTailQ_eq_gaussianQ]
-      have hchern :=
-        ProbabilityTheory.gaussianQ_le_half_mul_exp_neg_sq_div_two (x := 4) (by norm_num)
-      have hexp2 : (2 : ℝ) < Real.exp 1 := Real.exp_one_gt_d9.trans' (by norm_num)
-      have hexp8 : (256 : ℝ) < Real.exp 8 := by
-        calc
-          (256 : ℝ) = (2 : ℝ) ^ 8 := by norm_num
-          _ < (Real.exp 1) ^ 8 := pow_lt_pow_left₀ hexp2 (by norm_num) (by norm_num)
-          _ = Real.exp (8 * 1) := (Real.exp_nat_mul 1 8).symm
-          _ = Real.exp 8 := by norm_num
-      have hexp_neg8 : Real.exp (-(4 : ℝ) ^ 2 / 2) < 1 / 256 := by
-        rw [show -(4 : ℝ) ^ 2 / 2 = -8 by norm_num, Real.exp_neg, one_div]
-        exact inv_strictAnti₀ (by norm_num) hexp8
-      have hhalf : (1 / 2 : ℝ) * Real.exp (-(4 : ℝ) ^ 2 / 2) < δ := by
-        simp only [δ]
-        linarith
-      exact hchern.trans hhalf.le
-    exact csInf_le (gaussianTailQInv_bddBelow (by norm_num)) hq4
+    rw [Measure.quantile_le_iff (ProbabilityTheory.gaussianReal 0 1)
+      (by simp only [δ]; norm_num) (by simp only [δ]; norm_num)]
+    have hchern :=
+      TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two (r := 4) (by norm_num)
+    have hexp2 : (2 : ℝ) < Real.exp 1 := Real.exp_one_gt_d9.trans' (by norm_num)
+    have hexp8 : (256 : ℝ) < Real.exp 8 := by
+      calc
+        (256 : ℝ) = (2 : ℝ) ^ 8 := by norm_num
+        _ < (Real.exp 1) ^ 8 := pow_lt_pow_left₀ hexp2 (by norm_num) (by norm_num)
+        _ = Real.exp ((8 : ℕ) * 1) := (Real.exp_natCast_mul 8 1).symm
+        _ = Real.exp 8 := by norm_num
+    have hexp_neg8 : Real.exp (-(4 : ℝ) ^ 2 / 2) < 1 / 256 := by
+      rw [show -(4 : ℝ) ^ 2 / 2 = -8 by norm_num, Real.exp_neg, one_div]
+      exact inv_strictAnti₀ (by norm_num) hexp8
+    simp only [δ]
+    linarith
   have hs_lt : √(z ^ 2 + 2 * ε) < 17 / 4 := by
     rw [Real.sqrt_lt' (by norm_num)]
     nlinarith
   have hc_lt : c < 33 / 8 := by
-    dsimp only [c]
-    rw [gaussianMechanismScale_def]
+    change (z + √(z ^ 2 + 2 * ε)) / (2 * ε) < 33 / 8
+    have hε1 : ε = 1 := rfl
+    rw [hε1] at hs_lt ⊢
     linarith
   set t : ℝ := σ / Δ
   have ht_pos : 0 < t := div_pos hσ_pos (by norm_num)
@@ -728,22 +543,21 @@ theorem exists_not_isApproxIndistinguishable_gaussianReal_below :
       ring
     linarith
   have hP_ge : 1 / 2 ≤ (ProbabilityTheory.gaussianReal Δ v).real E := by
-    rw [measureReal_Ioi_gaussianReal_eq_gaussianTailQ Δ hv_ne x₀, hsqrt_v]
-    have hargP : (x₀ - Δ) / σ = t - (2 * t)⁻¹ := by
+    rw [TauCeti.Probability.measureReal_Ioi_gaussianReal_eq_cdf Δ hv_ne x₀, hsqrt_v]
+    have hargP : (Δ - x₀) / σ = (2 * t)⁻¹ - t := by
       simp only [x₀, t, Δ]
       field_simp [hσ_pos.ne']
       ring
-    have hargP_neg : t - (2 * t)⁻¹ ≤ 0 := by
+    have hargP_nonneg : 0 ≤ (2 * t)⁻¹ - t := by
       have hinv : (40 / 33 : ℝ) < (2 * t)⁻¹ := by
         rw [← one_div, lt_div_iff₀ (by positivity)]
         linarith
       linarith
-    rw [hargP, ← gaussianTailQ_zero]
-    exact gaussianTailQ_antitone hargP_neg
+    rw [hargP, ← TauCeti.Probability.cdf_gaussianReal_self 0 one_ne_zero]
+    exact (TauCeti.Probability.strictMono_cdf_gaussianReal 0 one_ne_zero).monotone hargP_nonneg
   have hQ_le : Real.exp ε * (ProbabilityTheory.gaussianReal 0 v).real E < 4 / 9 := by
-    rw [measureReal_Ioi_gaussianReal_eq_gaussianTailQ 0 hv_ne x₀, hsqrt_v,
-      gaussianTailQ_eq_gaussianQ]
-    have hargQ : (x₀ - 0) / σ = t + (2 * t)⁻¹ := by
+    rw [TauCeti.Probability.measureReal_Ioi_gaussianReal_eq_cdf 0 hv_ne x₀, hsqrt_v]
+    have hargQ : (0 - x₀) / σ = -(t + (2 * t)⁻¹) := by
       simp only [x₀, t, Δ]
       field_simp [hσ_pos.ne']
       ring
@@ -769,12 +583,12 @@ theorem exists_not_isApproxIndistinguishable_gaussianReal_below :
         simp only [a]
         norm_num
       linarith
-    have hchern := ProbabilityTheory.gaussianQ_le_half_mul_exp_neg_sq_div_two
-      (x := t + (2 * t)⁻¹) (by linarith)
+    have hchern := TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two
+      (r := t + (2 * t)⁻¹) (by linarith)
     have hsq_gt : (9 / 4 : ℝ) < (t + (2 * t)⁻¹) ^ 2 := by nlinarith
-    have hexp_prod : Real.exp ε * ((1 / 2 : ℝ) * Real.exp (-(t + (2 * t)⁻¹) ^ 2 / 2)) =
-        (1 / 2 : ℝ) * Real.exp (1 - (t + (2 * t)⁻¹) ^ 2 / 2) := by
-      rw [← mul_assoc, mul_comm (Real.exp ε) (1 / 2), mul_assoc, ← Real.exp_add]
+    have hexp_prod : Real.exp ε * (Real.exp (-(t + (2 * t)⁻¹) ^ 2 / 2) / 2) =
+        Real.exp (1 - (t + (2 * t)⁻¹) ^ 2 / 2) / 2 := by
+      rw [mul_div_assoc', ← Real.exp_add]
       congr 2
       simp only [ε]
       ring
@@ -786,10 +600,11 @@ theorem exists_not_isApproxIndistinguishable_gaussianReal_below :
         rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
         linarith [Real.add_one_le_exp (1 / 8 : ℝ)]
       exact h1.trans_le h2
-    have hstep1 : Real.exp ε * ProbabilityTheory.gaussianQ (t + (2 * t)⁻¹) ≤
-        Real.exp ε * ((1 / 2 : ℝ) * Real.exp (-(t + (2 * t)⁻¹) ^ 2 / 2)) :=
+    have hstep1 : Real.exp ε *
+        (1 - ProbabilityTheory.cdf (ProbabilityTheory.gaussianReal 0 1) (t + (2 * t)⁻¹)) ≤
+        Real.exp ε * (Real.exp (-(t + (2 * t)⁻¹) ^ 2 / 2) / 2) :=
       mul_le_mul_of_nonneg_left hchern (Real.exp_nonneg ε)
-    rw [hargQ]
+    rw [hargQ, TauCeti.Probability.cdf_gaussianReal_zero_one_neg]
     linarith
   simp only [δ] at hIndE
   linarith
@@ -1016,22 +831,22 @@ private lemma trajGaussianMechanism_measureReal_le {nₓ n_y : ℕ}
         hE.nullMeasurableSet hC_meas.nullMeasurableSet).trans_lt hQ_symm
     obtain ⟨I, S, hS_meas, rfl⟩ := (mem_measurableCylinders C).mp hC_mem
     have hP_cyl : P.real (cylinder I S) =
-        (gaussianPiMeasure (fun p : I ↦ (G x p.1.1) p.1.2) v).real S := by
+        (gaussianPiMeasure (fun p : I ↦ (G x p.val.1) p.val.2) v).real S := by
       dsimp only [P]
       rw [cylinder, ← map_measureReal_apply (Finset.measurable_restrict I) hS_meas,
         trajGaussianMechanism_eq_infinitePi, Measure.infinitePi_map_restrict,
         gaussianPiMeasure_def]
     have hQ_cyl : Q.real (cylinder I S) =
-        (gaussianPiMeasure (fun p : I ↦ (G x' p.1.1) p.1.2) v).real S := by
+        (gaussianPiMeasure (fun p : I ↦ (G x' p.val.1) p.val.2) v).real S := by
       dsimp only [Q]
       rw [cylinder, ← map_measureReal_apply (Finset.measurable_restrict I) hS_meas,
         trajGaussianMechanism_eq_infinitePi, Measure.infinitePi_map_restrict,
         gaussianPiMeasure_def]
-    have hsum_le : ∑ p : I, ((G x p.1.1) p.1.2 - (G x' p.1.1) p.1.2) ^ 2 ≤ Δ ^ 2 := by
+    have hsum_le : ∑ p : I, ((G x p.val.1) p.val.2 - (G x' p.val.1) p.val.2) ^ 2 ≤ Δ ^ 2 := by
       set K : Finset ℕ := I.image Prod.fst
       have hsub : I ⊆ K ×ˢ Finset.univ := fun p hp ↦
         Finset.mem_product.mpr ⟨Finset.mem_image_of_mem Prod.fst hp, Finset.mem_univ p.2⟩
-      have hsum1 : (∑ p : I, ((G x p.1.1) p.1.2 - (G x' p.1.1) p.1.2) ^ 2) =
+      have hsum1 : (∑ p : I, ((G x p.val.1) p.val.2 - (G x' p.val.1) p.val.2) ^ 2) =
           ∑ p ∈ I, ((G x p.1) p.2 - (G x' p.1) p.2) ^ 2 :=
         Finset.sum_attach I (fun p ↦ ((G x p.1) p.2 - (G x' p.1) p.2) ^ 2)
       have hsum2 : (∑ p ∈ I, ((G x p.1) p.2 - (G x' p.1) p.2) ^ 2) ≤
@@ -1048,12 +863,12 @@ private lemma trajGaussianMechanism_measureReal_le {nₓ n_y : ℕ}
         simpa [PiLp.sub_apply] using hnorm.symm
       have hsumm : Summable (fun k : ℕ ↦ ‖G x k - G x' k‖ ^ 2) := by
         have hmem := (lp.memℓp (G x - G x')).summable (by norm_num : 0 < (2 : ℝ≥0∞).toReal)
-        simpa [lp.coeFn_sub] using hmem
+        simpa [FunLike.coe_sub] using hmem
       have hsum4 : (∑ k ∈ K, ‖G x k - G x' k‖ ^ 2) ≤ ∑' k, ‖G x k - G x' k‖ ^ 2 :=
         hsumm.sum_le_tsum K fun _ _ ↦ sq_nonneg _
       linarith
     have hPi := isApproxIndistinguishable_gaussianPiMeasure hε hδ hΔ hσ_pos hσ
-      (fun p : I ↦ (G x p.1.1) p.1.2) (fun p : I ↦ (G x' p.1.1) p.1.2) hsum_le
+      (fun p : I ↦ (G x p.val.1) p.val.2) (fun p : I ↦ (G x' p.val.1) p.val.2) hsum_le
     have hcyl_le : P.real (cylinder I S) ≤ Real.exp ε * Q.real (cylinder I S) + δ := by
       rw [hP_cyl, hQ_cyl]
       exact (hPi.approxIndistinguishableReal hS_meas).1
@@ -1117,7 +932,7 @@ theorem isTrajApproxDP_gaussianMechanism {nₓ n_y : ℕ}
   have hsens_nonneg : 0 ≤ trajSensitivity β G := (norm_nonneg _).trans hnorm
   have htsum : ∑' k, ‖G x k - G x' k‖ ^ 2 ≤ trajSensitivity β G ^ 2 := by
     have heq : (∑' k, ‖G x k - G x' k‖ ^ 2) = ‖G x - G x'‖ ^ 2 := by
-      simpa [lp.coeFn_sub] using (lp_norm_sq_eq_tsum (G x - G x')).symm
+      simpa [FunLike.coe_sub] using (lp_norm_sq_eq_tsum (G x - G x')).symm
     rw [heq]
     exact pow_le_pow_left₀ (norm_nonneg _) hnorm 2
   exact isApproxIndistinguishable_trajGaussianMechanism G hε hδ hsens_nonneg hσ_pos hσ htsum

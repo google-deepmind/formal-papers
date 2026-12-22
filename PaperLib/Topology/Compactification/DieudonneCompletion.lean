@@ -61,6 +61,12 @@ Tychonoff embeddings into $[0, 1]^\kappa$ (Engelking, *General Topology*, Thms. 
 - `TopologicalSpace.exists_isEmbedding_pi_unitInterval_card_le`,
   `TopologicalSpace.exists_isHausdorffCompactification_topologicalWeight_le`: weight-preserving
   Tychonoff cube embedding and Hausdorff compactification of weight at most $\max(\aleph_0, w(X))$.
+
+## References
+
+* Saak Gabriyelyan, Evgenii Reznichenko, *Functions on products $X \times Y$ with applications
+  to Ascoli spaces, $k_{\mathbb{R}}$-spaces and $s_{\mathbb{R}}$-spaces*, arXiv:2507.09670
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -223,7 +229,7 @@ underlying topology is definitionally equal to the given topology on $X$. -/
         obtain ⟨f, hfc, hfx, hfW⟩ :=
           CompletelyRegularSpace.completely_regular_isOpen x W hWo hxW
         let g : X → ℝ := fun y ↦ (f y : ℝ)
-        have hgc : Continuous g := continuous_subtype_val.comp hfc
+        have hgc : Continuous g := continuous_subtypeVal.comp hfc
         refine ⟨QuasiUniformity.realBandEntourage g (1 / 2),
           hgc.realBandEntourage_mem_universalSymmetricUniformity (by norm_num),
           fun y hy ↦ hWN ?_⟩
@@ -312,11 +318,11 @@ theorem totallyBounded_of_isBoundedSubset {X : Type*} [UniformSpace X] {A : Set 
     Nat.rec
       ⟨Fin.elim0, fun i ↦ Fin.elim0 i, fun i ↦ Fin.elim0 i⟩
       fun n prev ↦
-        let next := hstep n prev.1 prev.2.1
-        ⟨Fin.snoc prev.1 next.choose,
+        let next := hstep n prev.val prev.property.1
+        ⟨Fin.snoc prev.val next.choose,
           fun i ↦ Fin.lastCases
             (by rw [Fin.snoc_last]; exact next.choose_spec.1)
-            (fun j ↦ by rw [Fin.snoc_castSucc]; exact prev.2.1 j) i,
+            (fun j ↦ by rw [Fin.snoc_castSucc]; exact prev.property.1 j) i,
           fun i j ↦ Fin.lastCases
             (Fin.lastCases
               (fun hij _ ↦ False.elim (hij rfl))
@@ -329,11 +335,11 @@ theorem totallyBounded_of_isBoundedSubset {X : Type*} [UniformSpace X] {A : Set 
                 exact next.choose_spec.2 i' h)
               (fun j' hij h ↦ by
                 rw [Fin.snoc_castSucc, Fin.snoc_castSucc] at h
-                exact prev.2.2 i' j' (fun h' ↦ hij (congrArg Fin.castSucc h')) h) j) i⟩
-  let a : ℕ → X := fun n ↦ (buildPrefix (n + 1)).1 (Fin.last n)
-  have ha_mem : ∀ n : ℕ, a n ∈ A := fun n ↦ (buildPrefix (n + 1)).2.1 (Fin.last n)
+                exact prev.property.2 i' j' (fun h' ↦ hij (congrArg Fin.castSucc h')) h) j) i⟩
+  let a : ℕ → X := fun n ↦ (buildPrefix (n + 1)).val (Fin.last n)
+  have ha_mem : ∀ n : ℕ, a n ∈ A := fun n ↦ (buildPrefix (n + 1)).property.1 (Fin.last n)
   have ha_agree : ∀ (m n : ℕ) (hmn : m ≤ n),
-      (buildPrefix (n + 1)).1 ⟨m, Nat.lt_succ_of_le hmn⟩ = a m := by
+      (buildPrefix (n + 1)).val ⟨m, Nat.lt_succ_of_le hmn⟩ = a m := by
     intro m n hmn
     induction n with
     | zero =>
@@ -352,10 +358,10 @@ theorem totallyBounded_of_isBoundedSubset {X : Type*} [UniformSpace X] {A : Set 
     intro m n hmn
     rcases le_total m n with hle | hle
     · rw [← ha_agree m n hle]
-      exact (buildPrefix (n + 1)).2.2 ⟨m, Nat.lt_succ_of_le hle⟩ (Fin.last n)
+      exact (buildPrefix (n + 1)).property.2 ⟨m, Nat.lt_succ_of_le hle⟩ (Fin.last n)
         (fun h ↦ hmn (congrArg Fin.val h))
     · rw [← ha_agree n m hle]
-      exact (buildPrefix (m + 1)).2.2 (Fin.last m) ⟨n, Nat.lt_succ_of_le hle⟩
+      exact (buildPrefix (m + 1)).property.2 (Fin.last m) ⟨n, Nat.lt_succ_of_le hle⟩
         (fun h ↦ hmn (congrArg Fin.val h))
   let B : ℕ → Set X := fun n ↦ SetRel.ball W (a n)
   have hB_disj : ∀ m n : ℕ, m ≠ n → Disjoint (B m) (B n) := by
@@ -382,10 +388,10 @@ theorem totallyBounded_of_isBoundedSubset {X : Type*} [UniformSpace X] {A : Set 
       interior_mem_nhds.mpr (SetRel.ball_mem_nhds (a n) hW)
     obtain ⟨f, hfc, hfa, hf_out⟩ := CompletelyRegularSpace.completely_regular_isOpen
       (a n) (interior (B n)) isOpen_interior (mem_of_mem_nhds hnhds)
-    refine ⟨⟨fun x ↦ 1 - (f x : ℝ), continuous_const.sub (continuous_subtype_val.comp hfc)⟩,
+    refine ⟨⟨fun x ↦ 1 - (f x : ℝ), continuous_const.sub (continuous_subtypeVal.comp hfc)⟩,
       fun x ↦ ?_, by simp [hfa], fun x hxB ↦ ?_⟩
     · dsimp only [ContinuousMap.coe_mk]
-      exact ⟨by linarith [(f x).2.2], by linarith [(f x).2.1]⟩
+      exact ⟨by linarith [(f x).property.2], by linarith [(f x).property.1]⟩
     · have hx_not : x ∉ interior (B n) := fun hxi ↦ hxB (interior_subset hxi)
       simp [hf_out hx_not]
   choose φ hφ_bounds hφ_one hφ_zero using hphi
@@ -524,7 +530,7 @@ theorem isEmbedding_dieudonneCompletionMap (X : Type u) [TopologicalSpace X] [T3
         (hfc.comp (@UniformSpace.Completion.continuous_coe X (universalUniformSpace X)))
     let O : Set (StoneCech X) := {p : StoneCech X | (ftilde p : ℝ) < 1}
     have hOo : IsOpen O :=
-      isOpen_lt (continuous_subtype_val.comp (continuous_stoneCechExtend _)) continuous_const
+      isOpen_lt (continuous_subtypeVal.comp (continuous_stoneCechExtend _)) continuous_const
     have hc₀O : dieudonneCompletionMap X c₀ ∈ O := by
       change (ftilde (dieudonneCompletionMap X c₀) : ℝ) < 1
       dsimp only [ftilde]
@@ -740,12 +746,12 @@ theorem isMuSpace_sInter {K : Type u} [TopologicalSpace K] [CompactSpace K] [T2S
       rw [heq]; exact hA (g.comp ⟨ι, hι_cont⟩)
     have hcompM : IsCompact (closure A_M) := (hℱ M hM).isCompact_closure_of_isBoundedSubset hA_M
     have hcl_K : IsClosed (Subtype.val '' closure A_M : Set K) :=
-      (hcompM.image continuous_subtype_val).isClosed
+      (hcompM.image continuous_subtypeVal).isClosed
     have hsub_K : A' ⊆ Subtype.val '' closure A_M := by
       rintro _ ⟨a, ha, rfl⟩
       exact ⟨ι a, subset_closure ⟨a, ha, rfl⟩, rfl⟩
     rcases closure_minimal hsub_K hcl_K hp with ⟨m, _, rfl⟩
-    exact m.2
+    exact m.property
   have hcl_eq : (Subtype.val '' closure A : Set K) = closure A' := by
     rw [IsInducing.subtypeVal.closure_eq_preimage_closure_image A,
       Set.image_preimage_eq_inter_range, Subtype.range_val, Set.inter_eq_left.mpr hcl_sub]
@@ -892,14 +898,14 @@ theorem existsUnique_continuous_extension_hewittRealcompactification_real {X : T
       exact hψ1 n ⟨φ x, hmem_ball, rfl⟩
     exact one_ne_zero (h1.symm.trans (Set.mem_iInter.mp hqZ n))
   let φhat : hewittRealcompactification X → ℝ := fun p ↦
-    Classical.choose (OnePoint.ne_infty_iff_exists.mp (hg_ne p.1 p.2))
-  have hφhat_coe : ∀ p : hewittRealcompactification X, (φhat p : OnePoint ℝ) = g p.1 := fun p ↦
-    Classical.choose_spec (OnePoint.ne_infty_iff_exists.mp (hg_ne p.1 p.2))
+    Classical.choose (OnePoint.ne_infty_iff_exists.mp (hg_ne p.val p.property))
+  have hφhat_coe : ∀ p : hewittRealcompactification X, (φhat p : OnePoint ℝ) = g p.val := fun p ↦
+    Classical.choose_spec (OnePoint.ne_infty_iff_exists.mp (hg_ne p.val p.property))
   have hφhat_cont : Continuous φhat := by
     rw [OnePoint.isOpenEmbedding_coe.isEmbedding.continuous_iff]
     have heq : ((↑) : ℝ → OnePoint ℝ) ∘ φhat = g ∘ Subtype.val := funext hφhat_coe
     rw [heq]
-    exact hg_cont.comp continuous_subtype_val
+    exact hg_cont.comp continuous_subtypeVal
   refine ⟨φhat, ⟨hφhat_cont, fun x ↦ OnePoint.coe_injective ?_⟩, ?_⟩
   · rw [hφhat_coe]
     dsimp only [g]
@@ -1003,7 +1009,7 @@ theorem exists_isEmbedding_pi_unitInterval_card_le (X : Type u) [TopologicalSpac
   · rw [not_isEmpty_iff] at hemp
     obtain ⟨B, hB, hB_card⟩ := exists_isTopologicalBasis_card_eq_topologicalWeight X
     let ι : Type u :=
-      {p : ↥B × ↥B // ∃ f : C(X, unitInterval), (∀ x ∈ p.1.1, f x = 0) ∧ (∀ x ∉ p.2.1, f x = 1)}
+      {p : ↥B × ↥B // ∃ f : C(X, unitInterval), (∀ x ∈ p.1.val, f x = 0) ∧ (∀ x ∉ p.2.val, f x = 1)}
     have hι_card : #ι ≤ max Cardinal.aleph0 (topologicalWeight X) := by
       have hsub : #ι ≤ #(↥B × ↥B) := Cardinal.mk_subtype_le _
       rw [Cardinal.mk_prod, Cardinal.lift_id, hB_card] at hsub
@@ -1014,7 +1020,7 @@ theorem exists_isEmbedding_pi_unitInterval_card_le (X : Type u) [TopologicalSpac
       · have hmul_eq : topologicalWeight X * topologicalWeight X = topologicalWeight X :=
           Cardinal.mul_eq_self hinf
         exact hsub.trans (hmul_eq.le.trans (le_max_right _ _))
-    choose φ hφ0 hφ1 using fun p : ι ↦ p.2
+    choose φ hφ0 hφ1 using fun p : ι ↦ p.property
     let e : X → (ι → unitInterval) := fun x p ↦ φ p x
     have he_cont : Continuous e := continuous_pi fun p ↦ (φ p).continuous
     have he_ind : IsInducing e := by
@@ -1026,7 +1032,7 @@ theorem exists_isEmbedding_pi_unitInterval_card_le (X : Type u) [TopologicalSpac
       obtain ⟨f, hfc, hfx, hfU₂⟩ :=
         CompletelyRegularSpace.completely_regular_isOpen x U₂ (hB.isOpen hU₂B) hxU₂
       let O : Set X := {y : X | (f y : ℝ) < 1 / 2}
-      have hOo : IsOpen O := isOpen_lt (continuous_subtype_val.comp hfc) continuous_const
+      have hOo : IsOpen O := isOpen_lt (continuous_subtypeVal.comp hfc) continuous_const
       have hxO : x ∈ O := by
         change (f x : ℝ) < 1 / 2
         rw [hfx]
@@ -1035,7 +1041,7 @@ theorem exists_isEmbedding_pi_unitInterval_card_le (X : Type u) [TopologicalSpac
       let g_fn : X → ℝ := fun y ↦ max 0 (min 1 (2 * (f y : ℝ) - 1))
       have hg_cont : Continuous g_fn :=
         continuous_const.max (continuous_const.min
-          ((continuous_const.mul (continuous_subtype_val.comp hfc)).sub continuous_const))
+          ((continuous_const.mul (continuous_subtypeVal.comp hfc)).sub continuous_const))
       let g : C(X, unitInterval) :=
         ⟨fun y ↦ ⟨g_fn y, le_max_left 0 _, max_le zero_le_one (min_le_left 1 _)⟩,
          hg_cont.subtype_mk _⟩
@@ -1056,7 +1062,7 @@ theorem exists_isEmbedding_pi_unitInterval_card_le (X : Type u) [TopologicalSpac
       let p₀ : ι := ⟨(⟨U₁, hU₁B⟩, ⟨U₂, hU₂B⟩), ⟨g, hg0, hg1⟩⟩
       let V : Set (ι → unitInterval) := {z : ι → unitInterval | (z p₀ : ℝ) < 1}
       have hVo : IsOpen V :=
-        isOpen_lt (continuous_subtype_val.comp (continuous_apply p₀)) continuous_const
+        isOpen_lt (continuous_subtypeVal.comp (continuous_apply p₀)) continuous_const
       have hexV : e x ∈ V := by
         change (φ p₀ x : ℝ) < 1
         rw [hφ0 p₀ x hxU₁]

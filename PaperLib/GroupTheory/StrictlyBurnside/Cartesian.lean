@@ -74,6 +74,11 @@ subsingleton-index collapse, and concrete nontrivial witnesses.
   `Monoid.Coprod.commutator_ofAdd_one_mem_cartesianSubgroup_zmod`,
   `Monoid.Coprod.commutator_ofAdd_one_ne_one_zmod`: general commutator non-triviality and
   concrete witnesses on `Multiplicative (ZMod 3) ∗ Multiplicative (ZMod 5)`.
+
+## References
+
+* V. S. Atabekyan, *Regular automorphisms of periodic $p'$-groups need not be splitting*,
+  arXiv:2610.15360 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -708,7 +713,7 @@ theorem existsUnique_inl_mul_inr_mul_cartesian {A B : Type*} [Group A] [Group B]
   · rintro ⟨a, b, c⟩ hx
     dsimp only at hx
     have htoProd : toProd x = (a, b) := by
-      have hc1 : toProd (c : A ∗ B) = 1 := mem_cartesianSubgroup_iff.mp c.2
+      have hc1 : toProd (c : A ∗ B) = 1 := mem_cartesianSubgroup_iff.mp c.property
       rw [hx, map_mul, map_mul, toProd_apply_inl, toProd_apply_inr, hc1, mul_one]
       ext <;> simp
     obtain ⟨rfl, rfl⟩ : fst x = a ∧ snd x = b := by

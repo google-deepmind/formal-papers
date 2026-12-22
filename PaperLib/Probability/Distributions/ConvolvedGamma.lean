@@ -8,7 +8,7 @@ public import TauCeti.Probability.Distributions.Gamma.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
-import TauCeti.Probability.Density
+import Mathlib.Probability.Density
 import TauCeti.Probability.Moments.Basic
 
 /-!
@@ -48,6 +48,11 @@ function `Complex.kummerM`:
   `ProbabilityTheory.mgf_id_convolvedGammaMeasure`,
   `ProbabilityTheory.hasLaw_add_eq_convolvedGammaMeasure`: specialization at `δ = 0`, moment
   generating function on `t < min β (β - δ)`, and sum of independent Gamma random variables.
+
+## References
+
+* Zachary M. Pisano, *Conjugate Bayesian analysis of compound-symmetric Gaussian models*,
+  arXiv:2212.13612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,8 +276,7 @@ private lemma intervalIntegrable_euler_kernel {α lam : ℝ} (hα : 0 < α) (hla
     (r : ℝ) :
     IntervalIntegrable (fun t : ℝ ↦ Real.exp (r * t) * t ^ (lam - 1) * (1 - t) ^ (α - 1))
       volume 0 1 := by
-  have hbeta := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hlam hα
-    ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+  have hbeta := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow hlam hα (u := 0) (v := 1)
   have hcont : ContinuousOn (fun t : ℝ ↦ Real.exp (r * t)) (Set.uIcc 0 1) := by fun_prop
   simpa only [mul_assoc] using hbeta.continuousOn_mul hcont
 
@@ -474,18 +478,18 @@ theorem convolvedGammaMeasure_Iic_zero (α β lam δ : ℝ) :
 theorem hasPDF_of_hasLaw_convolvedGammaMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} {α β lam δ : ℝ} (hX : HasLaw X (convolvedGammaMeasure α β lam δ) P) :
     HasPDF X P :=
-  TauCeti.Probability.hasPDF_of_hasLaw_withDensity
-    (measurable_convolvedGammaPDF α β lam δ).aemeasurable
+  HasLaw.hasPDF
     (by simpa only [convolvedGammaMeasure_eq_withDensity] using hX)
+    (measurable_convolvedGammaPDF α β lam δ).aemeasurable
 
 /-- The Lebesgue PDF of a random variable with law `convolvedGammaMeasure α β lam δ` agrees
 almost everywhere with `convolvedGammaPDF α β lam δ`. -/
 theorem pdf_eq_convolvedGammaPDF_of_hasLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} {α β lam δ : ℝ} (hX : HasLaw X (convolvedGammaMeasure α β lam δ) P) :
     pdf X P =ᵐ[volume] convolvedGammaPDF α β lam δ :=
-  TauCeti.Probability.pdf_eq_of_hasLaw_withDensity
-    (measurable_convolvedGammaPDF α β lam δ).aemeasurable
+  HasLaw.pdf_eq
     (by simpa only [convolvedGammaMeasure_eq_withDensity] using hX)
+    (measurable_convolvedGammaPDF α β lam δ).aemeasurable
 
 /-- Every convolved-Gamma law belongs to Thorin's class `IsGGC` of generalized Gamma
 convolutions. -/

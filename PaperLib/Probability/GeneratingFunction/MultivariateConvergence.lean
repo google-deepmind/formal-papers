@@ -3,6 +3,8 @@ module
 public import PaperLib.Probability.Distributions.CountConvergence
 public import PaperLib.Probability.GeneratingFunction.Multivariate
 
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Discrete
+
 /-!
 # Weak Convergence via Multivariate Probability Generating Functions
 
@@ -22,10 +24,8 @@ spaces, bounded-below integer lattices `ι → ℤ`, and mixed product spaces `(
    `(μ c).real {k} → ν.real {k}`.
 2. **Countable discrete weak convergence & `ProbabilityMeasure` / `TendstoInDistribution` on
    `ι → ℕ`**:
-   `ProbabilityTheory.tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_discrete`
-   and `ProbabilityTheory.tendstoInDistribution_iff_forall_tendsto_probReal_singleton_of_discrete`
-   lift `ProbabilityTheory.tendsto_iff_forall_tendsto_singleton_anyFilter` via a countable
-   injection into `ℕ`, yielding
+   `ProbabilityTheory.tendstoInDistribution_iff_forall_tendsto_probReal_singleton_of_discrete`
+   specializes `MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton`, yielding
    `ProbabilityTheory.tendsto_probabilityMeasure_pi_nat_of_tendsto_multivariate_pgf_Ioo`,
    `ProbabilityTheory.tendsto_toProbabilityMeasure_of_tendsto_multivariatePGF_Ioo`, and
    `ProbabilityTheory.tendstoInDistribution_pi_nat_of_tendsto_multivariate_pgf_Ioo`.
@@ -42,7 +42,6 @@ spaces, bounded-below integer lattices `ι → ℤ`, and mixed product spaces `(
 ## Main declarations
 
 - `ProbabilityTheory.tendsto_real_singleton_of_tendsto_multivariate_pgf_Ioo`
-- `ProbabilityTheory.tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_discrete`
 - `ProbabilityTheory.tendstoInDistribution_iff_forall_tendsto_probReal_singleton_of_discrete`
 - `ProbabilityTheory.tendsto_probabilityMeasure_pi_nat_of_tendsto_multivariate_pgf_Ioo`
 - `ProbabilityTheory.tendsto_toProbabilityMeasure_of_tendsto_multivariatePGF_Ioo`
@@ -54,11 +53,16 @@ spaces, bounded-below integer lattices `ι → ℤ`, and mixed product spaces `(
 - `ProbabilityTheory.exists_nonconstant_tendsto_toProbabilityMeasure_fin_two`
 - `ProbabilityTheory.not_tendsto_probabilityMeasure_of_tendsto_multivariatePGF_slice_one`
 - `ProbabilityTheory.not_tendsto_probabilityMeasure_dirac_neg_int`
+
+## References
+
+* Wlodzimierz Bryc, Yizao Wang, *Limit theorems for random Motzkin paths near boundary*,
+  arXiv:2304.00924 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
 
-open Filter MeasureTheory Topology BoundedContinuousFunction
+open Filter MeasureTheory Topology
 open scoped BigOperators ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -289,75 +293,6 @@ end SingletonMassConvergence
 
 section CountableDiscreteWeakConvergence
 
-/-- On any countable discrete topological space equipped with an open-measurable σ-algebra, weak
-convergence in `ProbabilityMeasure α` along an **arbitrary** filter `l` is equivalent to
-pointwise convergence of every singleton real mass. -/
-theorem tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_discrete
-    {α κ : Type*} [TopologicalSpace α] [DiscreteTopology α]
-    [MeasurableSpace α] [OpensMeasurableSpace α] [Countable α]
-    {μ : κ → ProbabilityMeasure α} {ν : ProbabilityMeasure α} {l : Filter κ} :
-    Tendsto μ l (𝓝 ν) ↔
-      ∀ a : α, Tendsto (fun c ↦ (μ c : Measure α).real {a}) l (𝓝 ((ν : Measure α).real {a})) := by
-  classical
-  constructor
-  · intro h a
-    let f : α →ᵇ ℝ := BoundedContinuousFunction.mkOfDiscrete
-      (Set.indicator {a} (fun _ ↦ (1 : ℝ))) 1 fun x y ↦ by
-        rw [Real.dist_eq]
-        by_cases hx : x = a <;> by_cases hy : y = a <;> simp [hx, hy]
-    have hf_int : ∀ ρ : Measure α, ∫ x : α, f x ∂ρ = ρ.real {a} := fun ρ ↦ by
-      change ∫ x : α, Set.indicator {a} (fun _ ↦ (1 : ℝ)) x ∂ρ = ρ.real {a}
-      rw [integral_indicator_const 1 (isOpen_discrete {a}).measurableSet, smul_eq_mul, mul_one]
-    simpa only [hf_int] using (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp h) f
-  · intro h
-    obtain ⟨e, he⟩ := Countable.exists_injective_nat α
-    have he_meas : Measurable e := continuous_of_discreteTopology.measurable
-    let μ' : κ → ProbabilityMeasure ℕ := fun c ↦ (μ c).map e
-    let ν' : ProbabilityMeasure ℕ := ν.map e
-    have hsing_nat : ∀ n : ℕ,
-        Tendsto (fun c ↦ (μ' c : Measure ℕ).real {n}) l (𝓝 ((ν' : Measure ℕ).real {n})) := by
-      intro n
-      by_cases hn : ∃ a : α, e a = n
-      · obtain ⟨a, ha⟩ := hn
-        have hpre : e ⁻¹' {n} = {a} := by
-          ext x
-          simp only [Set.mem_preimage, Set.mem_singleton_iff]
-          exact ⟨fun hx ↦ he (hx.trans ha.symm), fun hx ↦ hx ▸ ha⟩
-        simpa only [μ', ν', ProbabilityMeasure.toMeasure_map, Measure.real,
-          Measure.map_apply he_meas (measurableSet_singleton n), hpre] using h a
-      · have hpre : e ⁻¹' {n} = ∅ := by
-          ext x
-          simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_empty_iff_false, iff_false]
-          exact fun hx ↦ hn ⟨x, hx⟩
-        simpa only [μ', ν', ProbabilityMeasure.toMeasure_map, Measure.real,
-          Measure.map_apply he_meas (measurableSet_singleton n), hpre, measure_empty,
-          ENNReal.toReal_zero] using tendsto_const_nhds
-    have hnat : Tendsto μ' l (𝓝 ν') :=
-      tendsto_iff_forall_tendsto_singleton_anyFilter.mpr hsing_nat
-    refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mpr fun f ↦ ?_
-    let g : ℕ → ℝ := fun n ↦ if hn : ∃ a : α, e a = n then f hn.choose else 0
-    have hg_bd : ∀ n : ℕ, |g n| ≤ ‖f‖ := fun n ↦ by
-      dsimp only [g]
-      split_ifs with hn
-      · simpa only [Real.norm_eq_abs] using f.norm_coe_le_norm hn.choose
-      · simpa only [abs_zero] using norm_nonneg f
-    let G : ℕ →ᵇ ℝ := BoundedContinuousFunction.mkOfDiscrete g (2 * ‖f‖) fun m n ↦ by
-      rw [Real.dist_eq]
-      calc |g m - g n| ≤ |g m| + |g n| := abs_sub _ _
-        _ ≤ ‖f‖ + ‖f‖ := add_le_add (hg_bd m) (hg_bd n)
-        _ = 2 * ‖f‖ := (two_mul ‖f‖).symm
-    have hGe : ∀ a : α, G (e a) = f a := fun a ↦ by
-      have ha : ∃ x : α, e x = e a := ⟨a, rfl⟩
-      rw [BoundedContinuousFunction.mkOfDiscrete_apply]
-      dsimp only [g]
-      rw [dite_eq_left_of_eq_true (eq_true ha), he ha.choose_spec]
-    have hmap_int : ∀ ρ : Measure α,
-        ∫ x : α, f x ∂ρ = ∫ n : ℕ, G n ∂(ρ.map e) := fun ρ ↦ by
-      rw [integral_map he_meas.aemeasurable G.continuous.measurable.aestronglyMeasurable]
-      exact integral_congr_ae (ae_of_all _ fun a ↦ (hGe a).symm)
-    simpa only [μ', ν', ProbabilityMeasure.toMeasure_map, ← hmap_int] using
-      (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hnat) G
-
 /-- Characterization of `TendstoInDistribution` on any countable discrete topological space with an
 open-measurable σ-algebra along an **arbitrary** filter `l` via singleton event probabilities. -/
 theorem tendstoInDistribution_iff_forall_tendsto_probReal_singleton_of_discrete
@@ -370,17 +305,22 @@ theorem tendstoInDistribution_iff_forall_tendsto_probReal_singleton_of_discrete
     (hX : ∀ c, AEMeasurable (X c) (P c)) (hZ : AEMeasurable Z P') :
     TendstoInDistribution X l Z P P' ↔
       ∀ a : α, Tendsto (fun c ↦ (P c).real (X c ⁻¹' {a})) l (𝓝 (P'.real (Z ⁻¹' {a}))) := by
-  let laws : κ → ProbabilityMeasure α := fun c ↦ ⟨(P c).map (X c), inferInstance⟩
-  let lawZ : ProbabilityMeasure α := ⟨P'.map Z, inferInstance⟩
+  have : MeasurableSingletonClass α := ⟨fun a ↦ (isOpen_discrete {a}).measurableSet⟩
+  let laws : κ → ProbabilityMeasure α := fun c ↦ ((P c).map (X c)).toProbabilityMeasure
+  let lawZ : ProbabilityMeasure α := (P'.map Z).toProbabilityMeasure
   have ha_meas (a : α) : MeasurableSet ({a} : Set α) := (isOpen_discrete {a}).measurableSet
-  have hmap_c (c : κ) (a : α) : (laws c : Measure α).real {a} = (P c).real (X c ⁻¹' {a}) :=
-    MeasureTheory.map_measureReal_apply_of_aemeasurable (hX c) (ha_meas a)
-  have hmap_Z (a : α) : (lawZ : Measure α).real {a} = P'.real (Z ⁻¹' {a}) :=
-    MeasureTheory.map_measureReal_apply_of_aemeasurable hZ (ha_meas a)
-  have hiff := tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_discrete
+  have hmap_c (c : κ) (a : α) : ((laws c {a} : ℝ≥0) : ℝ) = (P c).real (X c ⁻¹' {a}) := by
+    rw [← ProbabilityMeasure.measureReal_eq_coe_coeFn, Measure.coe_toProbabilityMeasure]
+    exact MeasureTheory.map_measureReal_apply_of_aemeasurable (hX c) (ha_meas a)
+  have hmap_Z (a : α) : ((lawZ {a} : ℝ≥0) : ℝ) = P'.real (Z ⁻¹' {a}) := by
+    rw [← ProbabilityMeasure.measureReal_eq_coe_coeFn, Measure.coe_toProbabilityMeasure]
+    exact MeasureTheory.map_measureReal_apply_of_aemeasurable hZ (ha_meas a)
+  have hiff := ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton
     (μ := laws) (ν := lawZ) (l := l)
-  exact ⟨fun h a ↦ by simpa only [hmap_c, hmap_Z] using hiff.mp h.tendsto a,
-    fun h ↦ ⟨hX, hZ, hiff.mpr fun a ↦ by simpa only [hmap_c, hmap_Z] using h a⟩⟩
+  exact ⟨fun h a ↦ by
+      simpa only [hmap_c, hmap_Z] using NNReal.tendsto_coe.mpr (hiff.mp h.tendsto a),
+    fun h ↦ ⟨hX, hZ, hiff.mpr fun a ↦
+      NNReal.tendsto_coe.mp (by simpa only [hmap_c, hmap_Z] using h a)⟩⟩
 
 /-- Convergence of multivariate generating integrals on `(0, δ)^ι` (`δ > 0`) implies weak
 convergence in `ProbabilityMeasure (ι → ℕ)` along an **arbitrary** filter `l`. -/
@@ -391,9 +331,11 @@ theorem tendsto_probabilityMeasure_pi_nat_of_tendsto_multivariate_pgf_Ioo
       Tendsto (fun c ↦ ∫ k : ι → ℕ, (∏ i, x i ^ k i) ∂(μ c : Measure (ι → ℕ))) l
         (𝓝 (∫ k : ι → ℕ, (∏ i, x i ^ k i) ∂(ν : Measure (ι → ℕ))))) :
     Tendsto μ l (𝓝 ν) :=
-  tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_discrete.mpr
-    (tendsto_real_singleton_of_tendsto_multivariate_pgf_Ioo (C := 1)
-      (Eventually.of_forall fun _ ↦ probReal_univ.le) hpgf)
+  ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton.mpr fun k ↦
+    NNReal.tendsto_coe.mp <| by
+      simpa only [← ProbabilityMeasure.measureReal_eq_coe_coeFn] using
+        tendsto_real_singleton_of_tendsto_multivariate_pgf_Ioo (C := 1)
+          (Eventually.of_forall fun _ ↦ probReal_univ.le) hpgf k
 
 /-- Specialization of multivariate PGF weak convergence to `PMF (ι → ℕ)` families using
 `ProbabilityTheory.multivariatePGF`. -/
@@ -437,7 +379,7 @@ theorem tendstoInDistribution_pi_nat_of_tendsto_multivariate_pgf_Ioo
   have hmap_Z :
       ∫ k : ι → ℕ, (∏ i, x i ^ k i) ∂(P'.map Z) = ∫ ω, (∏ i, x i ^ Z ω i) ∂P' :=
     integral_map hZ Measurable.of_discrete.aestronglyMeasurable
-  simpa only [ProbabilityMeasure.coe_mk, hmap_c, hmap_Z] using hpgf x hx
+  simpa only [Measure.coe_toProbabilityMeasure, hmap_c, hmap_Z] using hpgf x hx
 
 end CountableDiscreteWeakConvergence
 
@@ -530,8 +472,8 @@ theorem tendstoInDistribution_pi_int_of_boundedBelow_tendsto_zpow_Ioo
       Tendsto (fun c ↦ ∫ ω, (∏ i, x i ^ X c ω i) ∂(P c)) l
         (𝓝 (∫ ω, (∏ i, x i ^ Z ω i) ∂P'))) :
     TendstoInDistribution X l Z P P' := by
-  let laws : κ → ProbabilityMeasure (ι → ℤ) := fun c ↦ ⟨(P c).map (X c), inferInstance⟩
-  let lawZ : ProbabilityMeasure (ι → ℤ) := ⟨P'.map Z, inferInstance⟩
+  let laws : κ → ProbabilityMeasure (ι → ℤ) := fun c ↦ ((P c).map (X c)).toProbabilityMeasure
+  let lawZ : ProbabilityMeasure (ι → ℤ) := (P'.map Z).toProbabilityMeasure
   have hmeas_set : MeasurableSet {k : ι → ℤ | ∀ i, b i ≤ k i} := MeasurableSet.of_discrete
   have hlaws_b : ∀ c, ∀ᵐ k ∂(laws c : Measure (ι → ℤ)), ∀ i, b i ≤ k i := fun c ↦
     (ae_map_iff (hX c) hmeas_set).mpr (hXb c)
@@ -549,7 +491,7 @@ theorem tendstoInDistribution_pi_int_of_boundedBelow_tendsto_zpow_Ioo
       ∫ k : ι → ℤ, (∏ i, x i ^ k i) ∂(P'.map Z) =
         ∫ ω, (∏ i, x i ^ Z ω i) ∂P' :=
     integral_map hZ Measurable.of_discrete.aestronglyMeasurable
-  simpa only [laws, lawZ, ProbabilityMeasure.coe_mk, hmap_c, hmap_Z] using hpgf x hx
+  simpa only [laws, lawZ, Measure.coe_toProbabilityMeasure, hmap_c, hmap_Z] using hpgf x hx
 
 /-- Joint `TendstoInDistribution` on `(ι₁ → ℕ) × (ι₂ → ℕ)` from product generating-integral
 convergence on `(0, δ₁)^ι₁ × (0, δ₂)^ι₂`. -/
@@ -729,8 +671,10 @@ theorem not_tendsto_probabilityMeasure_of_tendsto_multivariatePGF_slice_one :
   · simp [p, q, multivariatePGF_pure, hx0]
   · have hsing : Tendsto
         (fun n ↦ ((p n).toMeasure.toProbabilityMeasure : Measure (Fin 2 → ℕ)).real {k})
-        atTop (𝓝 ((ν : Measure (Fin 2 → ℕ)).real {k})) :=
-      tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_discrete.mp hν k
+        atTop (𝓝 ((ν : Measure (Fin 2 → ℕ)).real {k})) := by
+      simpa only [ProbabilityMeasure.measureReal_eq_coe_coeFn] using
+        NNReal.tendsto_coe.mpr
+          (ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton.mp hν k)
     have hev : ∀ᶠ n in atTop,
         ((p n).toMeasure.toProbabilityMeasure : Measure (Fin 2 → ℕ)).real {k} = 0 := by
       refine eventually_atTop.mpr ⟨k 0 + 1, fun n hn ↦ ?_⟩
@@ -768,7 +712,11 @@ theorem not_tendsto_probabilityMeasure_dirac_neg_int :
     obtain ⟨n, hn1, hn2⟩ :=
       ((hlim.eventually (Iio_mem_nhds one_lt_two)).and (hinf.eventually_gt_atTop 2)).exists
     linarith
-  · have hsing := tendsto_probabilityMeasure_iff_forall_tendsto_singleton_of_discrete.mp hν k
+  · have hsing : Tendsto (fun n ↦ (μ n : Measure (Fin 1 → ℤ)).real {k}) atTop
+        (𝓝 ((ν : Measure (Fin 1 → ℤ)).real {k})) := by
+      simpa only [ProbabilityMeasure.measureReal_eq_coe_coeFn] using
+        NNReal.tendsto_coe.mpr
+          (ProbabilityMeasure.tendsto_iff_forall_tendsto_singleton.mp hν k)
     have hev : ∀ᶠ n in atTop, (μ n : Measure (Fin 1 → ℤ)).real {k} = 0 := by
       refine eventually_atTop.mpr ⟨(Int.natAbs (k 0)) + 1, fun n hn ↦ ?_⟩
       have hne : (fun _ : Fin 1 ↦ -(n : ℤ)) ≠ k := fun h ↦ by

@@ -213,9 +213,10 @@ theorem hosoyaIndex_eq_prod_connectedComponent [Fintype V] (G : SimpleGraph V)
       obtain ⟨a₁, ha₁, rfl⟩ := Finset.mem_map.mp hc₁; obtain ⟨a₂, ha₂, rfl⟩ := Finset.mem_map.mp hc₂
       refine Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ ?_
       obtain ⟨y₁, hy₁, rfl⟩ := Sym2.mem_map.mp hx₁; obtain ⟨y₂, hy₂, hxy⟩ := Sym2.mem_map.mp hx₂
-      have hxy' : y₂.1 = y₁.1 := hxy
+      have hxy' : y₂.val = y₁.val := hxy
       obtain rfl : c₁ = c₂ := by
-        rw [← (c₁.mem_supp_iff y₁.1).mp y₁.2, ← (c₂.mem_supp_iff y₂.1).mp y₂.2, hxy']
+        rw [← (c₁.mem_supp_iff y₁.val).mp y₁.property, ←
+            (c₂.mem_supp_iff y₂.val).mp y₂.property, hxy']
       exact Set.disjoint_left.mp (((mem_matchingFinsets _ _).mp (hfc c₁)).2 ha₁ ha₂
         fun h ↦ hne (congrArg _ h)) hy₁ (Subtype.ext hxy' ▸ hy₂)
     · funext c; ext e
@@ -224,11 +225,13 @@ theorem hosoyaIndex_eq_prod_connectedComponent [Fintype V] (G : SimpleGraph V)
       refine ⟨fun ⟨c', e', he', heq⟩ ↦ ?_, fun he ↦ ⟨c, e, he, rfl⟩⟩
       induction e using Sym2.ind with | _ a b =>
       induction e' using Sym2.ind with | _ a' b' =>
-        have heq' : s(a'.1, b'.1) = s(a.1, b.1) := heq
+        have heq' : s(a'.val, b'.val) = s(a.val, b.val) := heq
         obtain rfl : c' = c := by
           rcases Sym2.eq_iff.mp heq' with ⟨ha, _⟩ | ⟨ha, _⟩
-          · rw [← (c'.mem_supp_iff a'.1).mp a'.2, ← (c.mem_supp_iff a.1).mp a.2, ha]
-          · rw [← (c'.mem_supp_iff a'.1).mp a'.2, ← (c.mem_supp_iff b.1).mp b.2, ha]
+          · rw [← (c'.mem_supp_iff a'.val).mp a'.property, ←
+              (c.mem_supp_iff a.val).mp a.property, ha]
+          · rw [← (c'.mem_supp_iff a'.val).mp a'.property, ←
+              (c.mem_supp_iff b.val).mp b.property, ha]
         exact ((subE c').injective heq) ▸ he'
 
 private lemma card_filter_notMem_matchingFinsets [Fintype V] [DecidableEq V] (G : SimpleGraph V)
@@ -261,7 +264,8 @@ theorem hosoyaIndex_eq_deleteEdges_add_induce [Fintype V] [DecidableEq V]
   let inc : {w : V | w ≠ u ∧ w ≠ v} ↪ V := Function.Embedding.subtype _
   have hdisj : ∀ e', Disjoint (e₀ : Set V) (inc.sym2Map e' : Set V) := fun e' ↦
     Set.disjoint_left.mpr fun _ hx₁ hx₂ ↦ by
-      obtain ⟨y, _, rfl⟩ := Sym2.mem_map.mp hx₂; exact (Sym2.mem_iff.mp hx₁).elim y.2.1 y.2.2
+      obtain ⟨y, _, rfl⟩ :=
+          Sym2.mem_map.mp hx₂; exact (Sym2.mem_iff.mp hx₁).elim y.property.1 y.property.2
   refine (Finset.card_bij (fun N _ ↦ insert e₀ (N.map inc.sym2Map)) ?_ ?_ ?_).symm
   · intro N hN
     have hmap := isMatchingSet_map_emb inc (fun _ _ h ↦ h) ((mem_matchingFinsets _ _).mp hN)
@@ -334,7 +338,7 @@ theorem hosoyaIndex_eq_induce_add_sum_neighbors [Fintype V] [DecidableEq V]
           (isMatchingSet_map_emb inc (fun _ _ h ↦ h) ((mem_matchingFinsets _ _).mp hN)),
         fun _ he hv ↦ by
           obtain ⟨_, _, rfl⟩ := Finset.mem_map.mp he; obtain ⟨y, _, hy⟩ := Sym2.mem_map.mp hv
-          exact y.2 hy⟩)
+          exact y.property hy⟩)
       (fun _ _ _ _ h ↦ Finset.map_injective _ h)
       (fun M hM ↦ by
         obtain ⟨hM_mem, hno⟩ := Finset.mem_filter.mp hM
@@ -395,7 +399,7 @@ theorem matchingPotential_sum [Fintype V] [Fintype W] (G : SimpleGraph V) (H : S
   simp only [matchingPotential, Fintype.sum_sum_type, mul_add]; congr 1
   · congr 1; refine Finset.sum_congr rfl fun v _ ↦ ?_; congr 1
     exact_mod_cast (Nat.card_congr
-      ({ toFun := fun x ↦ ⟨Sum.inl x.1, (sum_adj_inl (H := H)).mpr x.2⟩
+      ({ toFun := fun x ↦ ⟨Sum.inl x.val, (sum_adj_inl (H := H)).mpr x.property⟩
          invFun := fun
            | ⟨Sum.inl a, hy⟩ => ⟨a, (sum_adj_inl (H := H)).mp hy⟩
            | ⟨Sum.inr _, hy⟩ => absurd hy (by simp)
@@ -404,7 +408,7 @@ theorem matchingPotential_sum [Fintype V] [Fintype W] (G : SimpleGraph V) (H : S
         G.neighborSet v ≃ (G ⊕g H).neighborSet (Sum.inl v))).symm
   · congr 1; refine Finset.sum_congr rfl fun w _ ↦ ?_; congr 1
     exact_mod_cast (Nat.card_congr
-      ({ toFun := fun x ↦ ⟨Sum.inr x.1, (sum_adj_inr (G := G)).mpr x.2⟩
+      ({ toFun := fun x ↦ ⟨Sum.inr x.val, (sum_adj_inr (G := G)).mpr x.property⟩
          invFun := fun
            | ⟨Sum.inr b, hy⟩ => ⟨b, (sum_adj_inr (G := G)).mp hy⟩
            | ⟨Sum.inl _, hy⟩ => absurd hy (by simp)
@@ -418,7 +422,7 @@ theorem matchingPotential_eq_sum_connectedComponent [Fintype V] (G : SimpleGraph
     G.matchingPotential = ∑ c : G.ConnectedComponent, (G.induce c.supp).matchingPotential := by
   classical simp only [matchingPotential, ← Finset.mul_sum]; congr 1
   let e : (Σ c : G.ConnectedComponent, c.supp) ≃ V :=
-    { toFun := fun p ↦ p.2.1
+    { toFun := fun p ↦ p.2.val
       invFun := fun v ↦ ⟨G.connectedComponentMk v, ⟨v, ConnectedComponent.connectedComponentMk_mem⟩⟩
       left_inv := fun ⟨c, ⟨v, hv⟩⟩ ↦ by
         obtain rfl : G.connectedComponentMk v = c := (c.mem_supp_iff v).mp hv; rfl
@@ -429,9 +433,10 @@ theorem matchingPotential_eq_sum_connectedComponent [Fintype V] (G : SimpleGraph
   refine Fintype.sum_equiv e.symm _ g fun v ↦ ?_
   dsimp [g, e]; congr 1; let c := G.connectedComponentMk v
   exact_mod_cast Nat.card_congr
-    ({ toFun := fun w ↦ ⟨⟨w.1, (c.mem_supp_congr_adj w.2).mp
-          ConnectedComponent.connectedComponentMk_mem⟩, w.2⟩
-       invFun := fun w ↦ ⟨w.1.1, w.2⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl } :
+    ({ toFun := fun w ↦ ⟨⟨w.val, (c.mem_supp_congr_adj w.property).mp
+          ConnectedComponent.connectedComponentMk_mem⟩, w.property⟩
+       invFun := fun w ↦ ⟨w.val.val, w.property⟩, left_inv := fun _ ↦ rfl, right_inv :=
+           fun _ ↦ rfl } :
       G.neighborSet v ≃ (G.induce c.supp).neighborSet
         ⟨v, ConnectedComponent.connectedComponentMk_mem⟩)
 
@@ -819,7 +824,7 @@ private lemma edgeCount_induce_lt_of_adj [Finite V] (G : SimpleGraph V) {s : Set
       induction e using Sym2.ind with | _ a b => exact he, fun h ↦ ?_⟩ (Set.toFinite _)
   obtain ⟨e, _, he⟩ := h (show s(u, v) ∈ G.edgeSet from huv)
   obtain ⟨y, _, hy⟩ := Sym2.mem_map.mp (he ▸ Sym2.mem_mk_left u v : u ∈ (emb e : Set V))
-  exact hu (hy ▸ y.2)
+  exact hu (hy ▸ y.property)
 
 private lemma degree_deleteEdges_singleton [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] {u v : V} (huv : G.Adj u v) (z : V) :
@@ -872,20 +877,20 @@ private lemma matchingPotential_sub_deleteEdges [Fintype V] (G : SimpleGraph V)
 private lemma degree_induce_erase_one [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     [DecidableRel G.Adj] (v : V) (z : {w : V | w ≠ v}) :
     (G.induce {w : V | w ≠ v}).degree z =
-      if G.Adj v z.1 then G.degree z.1 - 1 else G.degree z.1 := by
+      if G.Adj v z.val then G.degree z.val - 1 else G.degree z.val := by
   classical
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree,
-    show #((G.induce {w : V | w ≠ v}).neighborFinset z) = #((G.neighborFinset z.1).erase v) from
-      Finset.card_bij (fun w _ ↦ w.1)
-        (fun w hw ↦ Finset.mem_erase.mpr ⟨w.2, (G.mem_neighborFinset z.1 w.1).mpr
+    show #((G.induce {w : V | w ≠ v}).neighborFinset z) = #((G.neighborFinset z.val).erase v) from
+      Finset.card_bij (fun w _ ↦ w.val)
+        (fun w hw ↦ Finset.mem_erase.mpr ⟨w.property, (G.mem_neighborFinset z.val w.val).mpr
           (((G.induce _).mem_neighborFinset z w).mp hw)⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun w hw ↦ ⟨⟨w, (Finset.mem_erase.mp hw).1⟩,
           ((G.induce _).mem_neighborFinset z _).mpr
-            ((G.mem_neighborFinset z.1 w).mp (Finset.mem_erase.mp hw).2), rfl⟩)]
-  by_cases hadj : G.Adj v z.1
+            ((G.mem_neighborFinset z.val w).mp (Finset.mem_erase.mp hw).2), rfl⟩)]
+  by_cases hadj : G.Adj v z.val
   · simp only [hadj, ↓reduceIte]
-    exact Finset.card_erase_of_mem ((G.mem_neighborFinset z.1 v).mpr hadj.symm)
+    exact Finset.card_erase_of_mem ((G.mem_neighborFinset z.val v).mpr hadj.symm)
   · simp only [hadj, ↓reduceIte]
     rw [Finset.erase_eq_of_notMem (by simp [mem_neighborFinset, hadj, adj_comm])]
 
@@ -902,7 +907,8 @@ private lemma matchingPotential_sub_induce_erase_one [Fintype V] [DecidableEq V]
   have hsum_ind : ∑ z : {w : V | w ≠ v}, Real.sqrt ((G.induce {w : V | w ≠ v}).degree z : ℝ) =
       ∑ z ∈ Finset.univ.erase v,
         Real.sqrt ((if G.Adj v z then G.degree z - 1 else G.degree z : ℕ) : ℝ) :=
-    Finset.sum_bij (fun z _ ↦ z.1) (fun z _ ↦ Finset.mem_erase.mpr ⟨z.2, Finset.mem_univ _⟩)
+    Finset.sum_bij (fun z _ ↦ z.val)
+        (fun z _ ↦ Finset.mem_erase.mpr ⟨z.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun w hw ↦ ⟨⟨w, (Finset.mem_erase.mp hw).1⟩, Finset.mem_univ _, rfl⟩)
       (fun z _ ↦ by rw [degree_induce_erase_one G v z])
@@ -918,8 +924,8 @@ private def induceErasePairIso (G : SimpleGraph V) (u v : V) (hvu : v ≠ u) :
     (G.induce {w : V | w ≠ u}).induce {w : {w : V | w ≠ u} | w ≠ ⟨v, hvu⟩} ≃g
       G.induce {w : V | w ≠ u ∧ w ≠ v} where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1.1, ⟨x.1.2, fun h ↦ x.2 (Subtype.ext h)⟩⟩
-      invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 (congrArg Subtype.val h)⟩
+    { toFun := fun x ↦ ⟨x.val.val, ⟨x.val.property, fun h ↦ x.property (Subtype.ext h)⟩⟩
+      invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2 (congrArg Subtype.val h)⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   map_rel_iff' := Iff.rfl
 
@@ -971,10 +977,11 @@ private lemma matchingPotential_sub_induce_pair_ge [Fintype V] [DecidableEq V]
       _ ≤ _ := Finset.sum_le_sum fun z hz ↦ by
           have hdz1 := pos_degree_of_adj Gu ((Gu.mem_neighborFinset v' z).mp hz).symm
           have hdz_le : Gu.degree z ≤ Sv :=
-            (show Gu.degree z ≤ G.degree z.1 by
+            (show Gu.degree z ≤ G.degree z.val by
               rw [degree_induce_erase_one G u z]; split_ifs <;> omega).trans
-            (hdeg_v z.1 (Finset.mem_erase.mpr
-              ⟨z.2, (G.mem_neighborFinset v z.1).mpr ((Gu.mem_neighborFinset v' z).mp hz)⟩))
+            (hdeg_v z.val (Finset.mem_erase.mpr
+              ⟨z.property, (G.mem_neighborFinset v z.val).mpr
+                  ((Gu.mem_neighborFinset v' z).mp hz)⟩))
           exact sqrt_sub_sqrt_pred_anti (by exact_mod_cast hdz1) (by exact_mod_cast hdz_le)
   rw [show (Gu.degree v' : ℝ) = (G.degree v : ℝ) - 1 by rw [hdv', Nat.cast_sub hdv1, Nat.cast_one]]
   linarith
@@ -1027,16 +1034,18 @@ private def pathGraphInduceDropTwoIso {n : ℕ} (hn : 2 ≤ n) :
     (pathGraph n).induce {w : Fin n | w ≠ ⟨0, by omega⟩ ∧ w ≠ ⟨1, by omega⟩} ≃g
       pathGraph (n - 2) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨w.1.val - 2, by
-        have := Fin.val_ne_of_ne w.2.1; have := Fin.val_ne_of_ne w.2.2; dsimp at *; omega⟩
+    { toFun := fun w ↦ ⟨w.val.val - 2, by
+        have := Fin.val_ne_of_ne w.property.1; have :=
+            Fin.val_ne_of_ne w.property.2; dsimp at *; omega⟩
       invFun := fun j ↦ ⟨⟨j.val + 2, by omega⟩, ⟨by simp [Fin.ext_iff], by simp [Fin.ext_iff]⟩⟩
       left_inv := fun w ↦ by
-        have := Fin.val_ne_of_ne w.2.1; have := Fin.val_ne_of_ne w.2.2; ext; dsimp at *; omega
+        have := Fin.val_ne_of_ne w.property.1; have :=
+            Fin.val_ne_of_ne w.property.2; ext; dsimp at *; omega
       right_inv := fun _ ↦ by ext; dsimp; omega }
   map_rel_iff' := fun {a b} ↦ by
-    change (pathGraph (n - 2)).Adj _ _ ↔ (pathGraph n).Adj a.1 b.1
-    have := Fin.val_ne_of_ne a.2.1; have := Fin.val_ne_of_ne a.2.2
-    have := Fin.val_ne_of_ne b.2.1; have := Fin.val_ne_of_ne b.2.2
+    change (pathGraph (n - 2)).Adj _ _ ↔ (pathGraph n).Adj a.val b.val
+    have := Fin.val_ne_of_ne a.property.1; have := Fin.val_ne_of_ne a.property.2
+    have := Fin.val_ne_of_ne b.property.1; have := Fin.val_ne_of_ne b.property.2
     simp only [pathGraph_adj] at *; dsimp at *; omega
 
 private lemma hosoyaIndex_pathGraph_rec {n : ℕ} (hn : 2 ≤ n) :
@@ -1072,17 +1081,18 @@ private def cycleGraphInduceDropEdgeIso {n : ℕ} (hn : 3 ≤ n) :
     (cycleGraph n).induce {w : Fin n | w ≠ ⟨0, by omega⟩ ∧ w ≠ ⟨n - 1, by omega⟩} ≃g
       pathGraph (n - 2) where
   toEquiv :=
-    { toFun := fun w ↦ ⟨w.1.val - 1, by
-        have := Fin.val_ne_of_ne w.2.1; have := Fin.val_ne_of_ne w.2.2; dsimp at *; omega⟩
+    { toFun := fun w ↦ ⟨w.val.val - 1, by
+        have := Fin.val_ne_of_ne w.property.1; have :=
+            Fin.val_ne_of_ne w.property.2; dsimp at *; omega⟩
       invFun := fun j ↦ ⟨⟨j.val + 1, by omega⟩,
         ⟨by simp [Fin.ext_iff], by simp [Fin.ext_iff]; omega⟩⟩
-      left_inv := fun w ↦ by have := Fin.val_ne_of_ne w.2.1; ext; dsimp at *; omega
+      left_inv := fun w ↦ by have := Fin.val_ne_of_ne w.property.1; ext; dsimp at *; omega
       right_inv := fun _ ↦ by ext; dsimp }
   map_rel_iff' := fun {a b} ↦ by
-    change (pathGraph (n - 2)).Adj _ _ ↔ (cycleGraph n).Adj a.1 b.1
+    change (pathGraph (n - 2)).Adj _ _ ↔ (cycleGraph n).Adj a.val b.val
     rw [pathGraph_adj, cycleGraph_adj_iff_val_aux hn]
-    have := Fin.val_ne_of_ne a.2.1; have := Fin.val_ne_of_ne a.2.2
-    have := Fin.val_ne_of_ne b.2.1; have := Fin.val_ne_of_ne b.2.2
+    have := Fin.val_ne_of_ne a.property.1; have := Fin.val_ne_of_ne a.property.2
+    have := Fin.val_ne_of_ne b.property.1; have := Fin.val_ne_of_ne b.property.2
     dsimp at *; omega
 
 private lemma hosoyaIndex_cycleGraph_eq_path {n : ℕ} (hn : 3 ≤ n) :
@@ -1240,9 +1250,9 @@ private lemma hosoyaIndex_le_two_rpow_case32 {W : Type u} [Fintype W] (G : Simpl
                 norm_num
             _ ≤ _ := Finset.sum_le_sum fun z hz ↦ by
                 have hdz3 : Gv.degree z ≤ 3 :=
-                  (show Gv.degree z ≤ G.degree z.1 by
+                  (show Gv.degree z ≤ G.degree z.val by
                     rw [degree_induce_erase_one G v z]; split_ifs <;> omega).trans
-                    (hd3 ▸ hu_max z.1)
+                    (hd3 ▸ hu_max z.val)
                 have hdz1 := pos_degree_of_adj Gv ((Gv.mem_neighborFinset x' z).mp hz).symm
                 simpa [show (3 : ℝ) - 1 = 2 by norm_num] using sqrt_sub_sqrt_pred_anti
                   (by exact_mod_cast hdz1) (by exact_mod_cast hdz3 : (Gv.degree z : ℝ) ≤ 3)
@@ -1422,8 +1432,8 @@ theorem hosoyaIndex_eq_two_rpow_matchingPotential_of_isRegularOfDegree_one
     have hb : b = y := Finset.mem_singleton.mp (hy ▸ (G.mem_neighborFinset a b).mpr hab)
     have hx : x = y := Finset.mem_singleton.mp (hy ▸ (G.mem_neighborFinset a x).mpr hax)
     exact hb.trans hx.symm
-  have hmem_uw : ∀ x : c.supp, x.1 = u ∨ x.1 = w := fun x ↦ by
-    rcases c.reachable_of_mem_supp hu x.2 with ⟨p⟩
+  have hmem_uw : ∀ x : c.supp, x.val = u ∨ x.val = w := fun x ↦ by
+    rcases c.reachable_of_mem_supp hu x.property with ⟨p⟩
     suffices ∀ {a b : V} (q : G.Walk a b), a = u ∨ a = w → b = u ∨ b = w from this p (Or.inl rfl)
     intro a b q ha
     induction q with
@@ -1433,7 +1443,7 @@ theorem hosoyaIndex_eq_two_rpow_matchingPotential_of_isRegularOfDegree_one
         (fun h ↦ Or.inl (huniq huw.symm (h ▸ hxy)).symm))
   let e : G.induce c.supp ≃g (⊤ : SimpleGraph (Fin 2)) :=
     { toEquiv :=
-        { toFun := fun x ↦ if x.1 = u then 0 else 1
+        { toFun := fun x ↦ if x.val = u then 0 else 1
           invFun := fun i ↦ if i = 0 then ⟨u, hu⟩ else ⟨w, hwc⟩
           left_inv := fun x ↦ (hmem_uw x).elim (fun h ↦ by simp [h, Subtype.ext_iff])
             (fun h ↦ by simp [h, huw.ne.symm, Subtype.ext_iff])

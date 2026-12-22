@@ -26,6 +26,11 @@ shifted matroids, proved under standard Lean axioms.
   `Matroid.IsIso.contract_coloops_lowerSchubertMatroid`,
   `Matroid.lowerSchubertMatroidContractZeroIso`, `Matroid.IsShifted.contract_coloops`.
 - `Matroid.lowerSchubertMatroid_zeroOneThree_coloop_witness`.
+
+## References
+
+* Ethan Partida, *Shifted and Threshold Matroids*, arXiv:2408.07810 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ def lowerSchubertMatroidDualIso {n : ℕ} (T : Finset (Fin n)) :
 /-- Coordinate action of `Matroid.lowerSchubertMatroidDualIso`. -/
 theorem lowerSchubertMatroidDualIso_toEquiv_val {n : ℕ} (T : Finset (Fin n))
     (x : (lowerSchubertMatroid T)✶.E) :
-    ((lowerSchubertMatroidDualIso T).toEquiv x : Fin n) = Fin.rev x.1 := by rfl
+    ((lowerSchubertMatroidDualIso T).toEquiv x : Fin n) = Fin.rev x.val := by rfl
 
 /-- The dual of a shifted matroid is shifted. -/
 theorem IsShifted.dual {α : Type*} {M : Matroid α} (hM : M.IsShifted) : M✶.IsShifted := by
@@ -289,7 +294,7 @@ private lemma contract_lowerSet_isBase_iff {m n : ℕ} (T P : Finset (Fin n)) (T
     {E_P : Set (Fin n)} (hEP : E_P = (P : Set (Fin n))) (hPT : P ⊆ T) (σ : Fin m ↪o Fin n)
     (hσT : T'.map σ.toEmbedding = T \ P)
     (f : (lowerSchubertMatroid T ／ E_P).E ≃ (lowerSchubertMatroid T').E)
-    (hσf : ∀ y : (lowerSchubertMatroid T').E, σ y.1 = (f.symm y).1)
+    (hσf : ∀ y : (lowerSchubertMatroid T').E, σ y.val = (f.symm y).val)
     (B : Set (lowerSchubertMatroid T ／ E_P).E) :
     (lowerSchubertMatroid T ／ E_P).IsBase ((↑) '' B) ↔
       (lowerSchubertMatroid T').IsBase ((↑) '' (f '' B)) := by
@@ -312,12 +317,12 @@ private lemma contract_lowerSet_isBase_iff {m n : ℕ} (T P : Finset (Fin n)) (T
     ext x; constructor
     · intro hx; obtain ⟨y, hyCf, rfl⟩ := Finset.mem_map.mp hx
       obtain ⟨y', ⟨x', hx'B, rfl⟩, hy'⟩ := (hmemCf y).mp hyCf
-      have hxy : σ y = x'.1 := by
+      have hxy : σ y = x'.val := by
         rw [← hy']; exact (hσf (f x')).trans (congrArg Subtype.val (f.symm_apply_apply x'))
       exact (hmemBf _).mpr (hxy ▸ ⟨x', hx'B, rfl⟩)
     · intro hxBf; obtain ⟨x', hx'B, rfl⟩ := (hmemBf x).mp hxBf
       exact Finset.mem_map.mpr
-        ⟨(f x').1, (hmemCf _).mpr ⟨f x', Set.mem_image_of_mem f hx'B, rfl⟩,
+        ⟨(f x').val, (hmemCf _).mpr ⟨f x', Set.mem_image_of_mem f hx'B, rfl⟩,
           (hσf (f x')).trans (congrArg Subtype.val (f.symm_apply_apply x'))⟩
   have hB_sdiff : (Bf ∪ P) \ P = Bf := by
     ext x; simp only [Finset.mem_sdiff, Finset.mem_union]
@@ -336,17 +341,17 @@ def lowerSchubertMatroidContractColoopsIso {n : ℕ} (T : Finset (Fin n)) :
       (lowerSchubertMatroid (FlaggedWeyl.reducedColoopShift T)) :=
   let f : (lowerSchubertMatroid T ／ (FlaggedWeyl.initialPrefixFinset T : Set (Fin n))).E ≃
       (lowerSchubertMatroid (FlaggedWeyl.reducedColoopShift T)).E :=
-    { toFun := fun x ↦ ⟨⟨x.1.val - (FlaggedWeyl.initialPrefixFinset T).card, by
+    { toFun := fun x ↦ ⟨⟨x.val.val - (FlaggedWeyl.initialPrefixFinset T).card, by
           have hm := not_lt.mp
-            ((FlaggedWeyl.mem_initialPrefixFinset_iff_val_lt T x.1).not.mp x.2.2)
-          have := x.1.isLt; omega⟩, Set.mem_univ _⟩
-      invFun := fun y ↦ ⟨⟨y.1.val + (FlaggedWeyl.initialPrefixFinset T).card,
-          by have := y.1.isLt; omega⟩, Set.mem_univ _, fun h ↦ by
+            ((FlaggedWeyl.mem_initialPrefixFinset_iff_val_lt T x.val).not.mp x.property.2)
+          have := x.val.isLt; omega⟩, Set.mem_univ _⟩
+      invFun := fun y ↦ ⟨⟨y.val.val + (FlaggedWeyl.initialPrefixFinset T).card,
+          by have := y.val.isLt; omega⟩, Set.mem_univ _, fun h ↦ by
           rw [Finset.mem_coe, FlaggedWeyl.mem_initialPrefixFinset_iff_val_lt] at h
           dsimp only at h; omega⟩
       left_inv := fun x ↦ Subtype.ext (Fin.ext (by
         have hm := not_lt.mp
-          ((FlaggedWeyl.mem_initialPrefixFinset_iff_val_lt T x.1).not.mp x.2.2)
+          ((FlaggedWeyl.mem_initialPrefixFinset_iff_val_lt T x.val).not.mp x.property.2)
         dsimp only; omega))
       right_inv := fun y ↦ Subtype.ext (Fin.ext (by dsimp only; omega)) }
   Iso.ofForallIsBase f fun B ↦ by
@@ -381,13 +386,13 @@ theorem lowerSchubertMatroidContractColoopsIso_toEquiv_val {n : ℕ} (T : Finset
     (x : (lowerSchubertMatroid T ／ (FlaggedWeyl.initialPrefixFinset T : Set (Fin n))).E) :
     ((lowerSchubertMatroidContractColoopsIso T).toEquiv x :
       Fin (n - (FlaggedWeyl.initialPrefixFinset T).card)).val =
-      x.1.val - (FlaggedWeyl.initialPrefixFinset T).card := by rfl
+      x.val.val - (FlaggedWeyl.initialPrefixFinset T).card := by rfl
 
 /-- Inverse coordinate action of `Matroid.lowerSchubertMatroidContractColoopsIso`. -/
 theorem lowerSchubertMatroidContractColoopsIso_symm_toEquiv_val {n : ℕ}
     (T : Finset (Fin n)) (y : (lowerSchubertMatroid (FlaggedWeyl.reducedColoopShift T)).E) :
     ((lowerSchubertMatroidContractColoopsIso T).toEquiv.symm y : Fin n).val =
-      y.1.val + (FlaggedWeyl.initialPrefixFinset T).card := by rfl
+      y.val.val + (FlaggedWeyl.initialPrefixFinset T).card := by rfl
 
 /-- Bundled isomorphism `(M ／ M.coloops).Iso` onto
 `lowerSchubertMatroid (FlaggedWeyl.reducedColoopShift T)` induced by
@@ -414,12 +419,13 @@ def lowerSchubertMatroidContractZeroIso {n : ℕ} {T : Finset (Fin (n + 1))}
       (lowerSchubertMatroid (Finset.univ.filter fun i : Fin n ↦ i.succ ∈ T)) :=
   let T' : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.succ ∈ T
   let f : ((lowerSchubertMatroid T) ／ {(0 : Fin (n + 1))}).E ≃ (lowerSchubertMatroid T').E :=
-    { toFun := fun x ↦ ⟨⟨x.1.val - 1, by
-          have := x.1.isLt; have : 0 < x.1.val := Nat.pos_of_ne_zero (fun h ↦ x.2.2 (Fin.ext h))
+    { toFun := fun x ↦ ⟨⟨x.val.val - 1, by
+          have := x.val.isLt; have : 0 < x.val.val :=
+              Nat.pos_of_ne_zero (fun h ↦ x.property.2 (Fin.ext h))
           omega⟩, Set.mem_univ _⟩
-      invFun := fun y ↦ ⟨y.1.succ, Set.mem_univ _, Fin.succ_ne_zero y.1⟩
+      invFun := fun y ↦ ⟨y.val.succ, Set.mem_univ _, Fin.succ_ne_zero y.val⟩
       left_inv := fun x ↦ Subtype.ext (Fin.ext (by
-        have : 0 < x.1.val := Nat.pos_of_ne_zero (fun h ↦ x.2.2 (Fin.ext h))
+        have : 0 < x.val.val := Nat.pos_of_ne_zero (fun h ↦ x.property.2 (Fin.ext h))
         rw [Fin.val_succ]; dsimp only; omega))
       right_inv := fun y ↦ Subtype.ext (Fin.ext (by simp)) }
   Iso.ofForallIsBase f fun B ↦ by
@@ -438,7 +444,7 @@ def lowerSchubertMatroidContractZeroIso {n : ℕ} {T : Finset (Fin (n + 1))}
 theorem lowerSchubertMatroidContractZeroIso_toEquiv_val {n : ℕ} {T : Finset (Fin (n + 1))}
     (h0 : (0 : Fin (n + 1)) ∈ T)
     (x : ((lowerSchubertMatroid T) ／ {(0 : Fin (n + 1))}).E) :
-    ((lowerSchubertMatroidContractZeroIso h0).toEquiv x : Fin n).val = x.1.val - 1 := by rfl
+    ((lowerSchubertMatroidContractZeroIso h0).toEquiv x : Fin n).val = x.val.val - 1 := by rfl
 
 /-- Contracting all coloops of a shifted matroid yields a shifted matroid. -/
 theorem IsShifted.contract_coloops {α : Type*} {M : Matroid α} (hM : M.IsShifted) :

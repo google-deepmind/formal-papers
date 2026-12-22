@@ -32,6 +32,11 @@ cuts on Loeb ultraproduct spaces `LoebSpace n N` (`n m → ∞`):
 * `UniformHypergraphon.monoCutChamber`
 * `UniformHypergraphon.monoCutChamber_subset_chamberSet`
 * `UniformHypergraphon.loebMeasure_chamberSet_diff_monoCut`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,25 +50,25 @@ open PaperLib.UniformHypergraphon
 
 private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
     (hgrow : Tendsto n atTop atTop) {k s : ℕ} (hs1 : 1 ≤ s)
-    (e : LowerIdx k k) (hes : #e.1 = s)
+    (e : LowerIdx k k) (hes : #e.val = s)
     (𝒞s : ℕ → ∀ m, Finset (FullTuple (n m) s)) (h𝒞s : ∀ j, IsSymmTupleSet (𝒞s j))
     (q : ℚ) :
     ∃ (𝒞_q : ∀ s' : ℕ, 1 ≤ s' → s' ≤ k - 1 → ℕ → ∀ m, Finset (FullTuple (n m) s'))
-      (h_q : (subIdx (r := k) e.1 → ℝ) → ℝ),
+      (h_q : (subIdx (r := k) e.val → ℝ) → ℝ),
       (∀ s' hs1' hs2' j, IsSymmTupleSet (𝒞_q s' hs1' hs2' j)) ∧
       Measurable h_q ∧
       (loebMeasure n hn k)[
-        (symmCodeRV 𝒞s e.1 hes ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ) |
-        loebLower n k e.1] =ᵐ[loebMeasure n hn k]
-        fun x ↦ h_q (fun d : subIdx (r := k) e.1 ↦
-          symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-            (by have := d.1.2.2; omega)) d.1.1 rfl x) := by
+        (symmCodeRV 𝒞s e.val hes ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ) |
+        loebLower n k e.val] =ᵐ[loebMeasure n hn k]
+        fun x ↦ h_q (fun d : subIdx (r := k) e.val ↦
+          symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl x) := by
   classical
   let μk := loebMeasure n hn k
-  let Y_e := symmCodeRV 𝒞s e.1 hes
+  let Y_e := symmCodeRV 𝒞s e.val hes
   let partK : ℕ → LoebSpace n k → ℝ := fun K x ↦
     ∑ j ∈ Finset.range K,
-      @ite _ (x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)))
+      @ite _ (x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)))
         (Classical.propDecidable _) ((3 : ℝ)⁻¹ ^ (j + 1)) 0
   let B_Kq : ℕ → ∀ m, Finset (FullTuple (n m) s) := fun K m ↦
     Finset.univ.filter fun u : FullTuple (n m) s ↦
@@ -83,21 +88,21 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
         simp [hu, h1]
     rw [hsum]
   have hpart_eq : ∀ K : ℕ,
-      partK K ⁻¹' Set.Iic (q : ℝ) = internalSet e.1 (fun m ↦ pullFinset hes (B_Kq K m)) := by
+      partK K ⁻¹' Set.Iic (q : ℝ) = internalSet e.val (fun m ↦ pullFinset hes (B_Kq K m)) := by
     intro K
     let E_j : Fin K → Set (LoebSpace n k) := fun j ↦
-      internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j.1 m))
-    let F_b : (Fin K → Bool) → ∀ m, Finset (e.1 → Fin (n m)) := fun b m ↦
-      (Finset.univ : Finset (e.1 → Fin (n m))).filter fun u ↦
-        ∀ j : Fin K, (u ∈ pullFinset hes (𝒞s j.1 m)) ↔ b j = true
+      internalSet e.val (fun m ↦ pullFinset hes (𝒞s j.val m))
+    let F_b : (Fin K → Bool) → ∀ m, Finset (e.val → Fin (n m)) := fun b m ↦
+      (Finset.univ : Finset (e.val → Fin (n m))).filter fun u ↦
+        ∀ j : Fin K, (u ∈ pullFinset hes (𝒞s j.val m)) ↔ b j = true
     have hFb_eq : ∀ b : Fin K → Bool,
-        internalSet e.1 (F_b b) =
+        internalSet e.val (F_b b) =
           ⋂ j : Fin K, if b j then E_j j else (E_j j)ᶜ := by
       intro b
       have hfin : (⋂ j : Fin K, if b j then E_j j else (E_j j)ᶜ) =
           ⋂ j ∈ (Finset.univ : Finset (Fin K)),
-            internalSet e.1 (fun m ↦ if b j then pullFinset hes (𝒞s j.1 m)
-              else (pullFinset hes (𝒞s j.1 m))ᶜ) := by
+            internalSet e.val (fun m ↦ if b j then pullFinset hes (𝒞s j.val m)
+              else (pullFinset hes (𝒞s j.val m))ᶜ) := by
         ext x; simp only [Set.mem_iInter, Finset.mem_univ, forall_true_left]
         refine forall_congr' fun j ↦ ?_
         cases b j <;> simp [E_j, internalSet_compl]
@@ -107,14 +112,14 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
       refine forall_congr' fun j ↦ ?_
       cases b j <;> simp
     let goodB : Finset (Fin K → Bool) := Finset.univ.filter fun b : Fin K → Bool ↦
-      (∑ j : Fin K, if b j then (3 : ℝ)⁻¹ ^ (j.1 + 1) else 0) ≤ (q : ℝ)
+      (∑ j : Fin K, if b j then (3 : ℝ)⁻¹ ^ (j.val + 1) else 0) ≤ (q : ℝ)
     have hunion_B : (fun m ↦ pullFinset hes (B_Kq K m)) =
         fun m ↦ goodB.biUnion (fun b ↦ F_b b m) := by
       funext m; ext u
-      let φ := (Fintype.equivFinOfCardEq ((Fintype.card_coe e.1).trans hes)).symm
+      let φ := (Fintype.equivFinOfCardEq ((Fintype.card_coe e.val).trans hes)).symm
       simp only [mem_pullFinset_iff, B_Kq, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_biUnion, goodB, F_b]
-      refine ⟨fun hle ↦ ⟨fun j ↦ decide (u ∈ pullFinset hes (𝒞s j.1 m)), ?_,
+      refine ⟨fun hle ↦ ⟨fun j ↦ decide (u ∈ pullFinset hes (𝒞s j.val m)), ?_,
         fun j ↦ by simp [mem_pullFinset_iff]⟩, ?_⟩
       · rw [Finset.sum_fin_eq_sum_range]
         refine le_trans (Finset.sum_le_sum fun j hj ↦ ?_) hle
@@ -123,16 +128,16 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
         split_ifs <;> exact le_rfl
       · rintro ⟨b, hble, hb_eq⟩
         have hsum_eq : (∑ j ∈ Finset.range K,
-            @ite _ ((fun i : FullIdx s ↦ u (φ i.1)) ∈ 𝒞s j m) (Classical.propDecidable _)
+            @ite _ ((fun i : FullIdx s ↦ u (φ i.val)) ∈ 𝒞s j m) (Classical.propDecidable _)
               ((3 : ℝ)⁻¹ ^ (j + 1)) 0) =
-            ∑ j : Fin K, if b j then (3 : ℝ)⁻¹ ^ (j.1 + 1) else 0 := by
+            ∑ j : Fin K, if b j then (3 : ℝ)⁻¹ ^ (j.val + 1) else 0 := by
           symm
           rw [Finset.sum_fin_eq_sum_range]
           refine Finset.sum_congr rfl fun j hj ↦ ?_
           have hjlt : j < K := Finset.mem_range.mp hj
           simp only [hjlt, ↓reduceDIte]
           have hj_eq := hb_eq ⟨j, hjlt⟩
-          by_cases h1 : (fun i : FullIdx s ↦ u (φ i.1)) ∈ 𝒞s j m
+          by_cases h1 : (fun i : FullIdx s ↦ u (φ i.val)) ∈ 𝒞s j m
           · have h2 : b ⟨j, hjlt⟩ = true := hj_eq.mp h1; simp [h1, h2]
           · have h2 : b ⟨j, hjlt⟩ ≠ true := fun h ↦ h1 (hj_eq.mpr h)
             simp only [Bool.not_eq_true] at h2; simp [h1, h2]
@@ -140,16 +145,16 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
     rw [hunion_B, ← internalSet_biUnion]
     ext x
     let bx : Fin K → Bool := fun j ↦ decide (x ∈ E_j j)
-    have hxbx : x ∈ internalSet e.1 (F_b bx) := by
+    have hxbx : x ∈ internalSet e.val (F_b bx) := by
       rw [hFb_eq]
       refine Set.mem_iInter.mpr fun j ↦ ?_
       by_cases hj : x ∈ E_j j <;> simp [bx, hj]
     simp only [Set.mem_preimage, Set.mem_Iic, partK, Set.mem_iUnion, Finset.mem_filter,
       Finset.mem_univ, true_and, goodB]
     have hpart_bx : (∑ j ∈ Finset.range K,
-        @ite _ (x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)))
+        @ite _ (x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)))
           (Classical.propDecidable _) ((3 : ℝ)⁻¹ ^ (j + 1)) 0) =
-        ∑ j : Fin K, if bx j then (3 : ℝ)⁻¹ ^ (j.1 + 1) else 0 := by
+        ∑ j : Fin K, if bx j then (3 : ℝ)⁻¹ ^ (j.val + 1) else 0 := by
       symm
       rw [Finset.sum_fin_eq_sum_range]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
@@ -174,20 +179,20 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
     refine ⟨fun hle K ↦ ?_, fun hall ↦ ?_⟩
     · have hsum_le : partK K x ≤ Y_e x :=
         (summable_bitSeries _).sum_le_tsum (Finset.range K) (fun j _ ↦ by
-          by_cases h : x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)) <;> simp [h])
+          by_cases h : x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)) <;> simp [h])
       exact hsum_le.trans hle
     · exact le_of_tendsto' ((summable_bitSeries _).hasSum.tendsto_sum_nat) hall
   choose 𝒞K hK hK_symm hK_meas hK_ae using fun K : ℕ ↦
-    exists_symm_lower_comp hn hgrow hs1 e.1 hes (B_Kq K) (hB_symm K)
+    exists_symm_lower_comp hn hgrow hs1 e.val hes (B_Kq K) (hB_symm K)
   let 𝒞_q : ∀ s' : ℕ, 1 ≤ s' → s' ≤ k - 1 → ℕ → ∀ m, Finset (FullTuple (n m) s') :=
     fun s' hs1' hs2' j ↦ 𝒞K (Nat.unpair j).1 s' hs1' hs2' (Nat.unpair j).2
-  have h_le_K : ∀ (K : ℕ) (d : subIdx (r := k) e.1),
+  have h_le_K : ∀ (K : ℕ) (d : subIdx (r := k) e.val),
       MeasurableSpace.comap
-        (symmCodeRV (𝒞K K #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-          (by have := d.1.2.2; omega)) d.1.1 rfl) inferInstance ≤
+        (symmCodeRV (𝒞K K #d.val.val (Finset.card_pos.mpr d.val.property.1)
+          (by have := d.val.property.2; omega)) d.val.val rfl) inferInstance ≤
       MeasurableSpace.comap
-        (symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-          (by have := d.1.2.2; omega)) d.1.1 rfl) inferInstance := by
+        (symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+          (by have := d.val.property.2; omega)) d.val.val rfl) inferInstance := by
     intro K d
     rw [comap_symmCodeRV_eq_generateFrom, comap_symmCodeRV_eq_generateFrom]
     refine MeasurableSpace.generateFrom_mono ?_
@@ -196,95 +201,96 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
     simp [𝒞_q, Nat.unpair_pair]
   have h_proj_meas : ∀ K : ℕ,
       Measurable[MeasurableSpace.comap
-        (fun x (d : subIdx (r := k) e.1) ↦
-          symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-            (by have := d.1.2.2; omega)) d.1.1 rfl x) inferInstance]
-        (fun x ↦ hK K (fun d : subIdx (r := k) e.1 ↦
-          symmCodeRV (𝒞K K #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-            (by have := d.1.2.2; omega)) d.1.1 rfl x)) := by
+        (fun x (d : subIdx (r := k) e.val) ↦
+          symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl x) inferInstance]
+        (fun x ↦ hK K (fun d : subIdx (r := k) e.val ↦
+          symmCodeRV (𝒞K K #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl x)) := by
     intro K
-    let g_q : LoebSpace n k → (subIdx (r := k) e.1 → ℝ) := fun x d ↦
-      symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-        (by have := d.1.2.2; omega)) d.1.1 rfl x
+    let g_q : LoebSpace n k → (subIdx (r := k) e.val → ℝ) := fun x d ↦
+      symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+        (by have := d.val.property.2; omega)) d.val.val rfl x
     refine (hK_meas K).comp (@Measurable.of_eval _ _ _
       (MeasurableSpace.comap g_q inferInstance) _ _ fun d ↦ ?_)
     have hm1 : Measurable[MeasurableSpace.comap g_q inferInstance] (fun x ↦ g_q x d) :=
-      @Measurable.comp (LoebSpace n k) (subIdx (r := k) e.1 → ℝ) ℝ
+      @Measurable.comp (LoebSpace n k) (subIdx (r := k) e.val → ℝ) ℝ
         (MeasurableSpace.comap g_q inferInstance) MeasurableSpace.pi inferInstance
         (fun v ↦ v d) g_q (measurable_pi_apply d) (Measurable.of_comap_le le_rfl)
     exact (Measurable.of_comap_le (h_le_K K d)).mono hm1.comap_le le_rfl
   choose φK hφK_meas hφK_eq using fun K : ℕ ↦
     exists_measurable_comp_of_comap
-      (fun x (d : subIdx (r := k) e.1) ↦
-        symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-          (by have := d.1.2.2; omega)) d.1.1 rfl x)
+      (fun x (d : subIdx (r := k) e.val) ↦
+        symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+          (by have := d.val.property.2; omega)) d.val.val rfl x)
       (h_proj_meas K)
-  let h_q : (subIdx (r := k) e.1 → ℝ) → ℝ := fun v ↦
+  let h_q : (subIdx (r := k) e.val → ℝ) → ℝ := fun v ↦
     ⨅ K : ℕ, max 0 (min 1 (φK K v))
   have hh_q_meas : Measurable h_q :=
     Measurable.iInf fun K ↦ measurable_const.max (measurable_const.min (hφK_meas K))
   let g_K : ℕ → LoebSpace n k → ℝ := fun K ↦
-    μk[(internalSet e.1 (fun m ↦ pullFinset hes (B_Kq K m))).indicator
-      (1 : LoebSpace n k → ℝ) | loebLower n k e.1]
+    μk[(internalSet e.val (fun m ↦ pullFinset hes (B_Kq K m))).indicator
+      (1 : LoebSpace n k → ℝ) | loebLower n k e.val]
   have hgK_clamp : ∀ K : ℕ, g_K K =ᵐ[μk] fun x ↦
-      max 0 (min 1 (φK K (fun d : subIdx (r := k) e.1 ↦
-        symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-          (by have := d.1.2.2; omega)) d.1.1 rfl x))) := by
+      max 0 (min 1 (φK K (fun d : subIdx (r := k) e.val ↦
+        symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+          (by have := d.val.property.2; omega)) d.val.val rfl x))) := by
     intro K
     have h0 : (0 : LoebSpace n k → ℝ) ≤ᵐ[μk] g_K K :=
       condExp_nonneg (Eventually.of_forall fun _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _)
     have h1 : g_K K ≤ᵐ[μk] fun _ ↦ (1 : ℝ) := by
-      have hle : (internalSet e.1 (fun m ↦ pullFinset hes (B_Kq K m))).indicator
+      have hle : (internalSet e.val (fun m ↦ pullFinset hes (B_Kq K m))).indicator
           (1 : LoebSpace n k → ℝ) ≤ fun _ ↦ (1 : ℝ) := fun x ↦ by
-        by_cases hx : x ∈ internalSet e.1 (fun m ↦ pullFinset hes (B_Kq K m)) <;> simp [hx]
-      have hm := condExp_mono (μ := μk) (m := loebLower n k e.1)
+        by_cases hx : x ∈ internalSet e.val (fun m ↦ pullFinset hes (B_Kq K m)) <;> simp [hx]
+      have hm := condExp_mono (μ := μk) (m := loebLower n k e.val)
         ((integrable_const (1 : ℝ)).indicator
-          (loebSub_le n k e.1 _ (measurableSet_loebSub_internalSet _ _)))
+          (loebSub_le n k e.val _ (measurableSet_loebSub_internalSet _ _)))
         (integrable_const (1 : ℝ)) (Eventually.of_forall hle)
-      rwa [condExp_const (loebLower_le n k e.1)] at hm
+      rwa [condExp_const (loebLower_le n k e.val)] at hm
     filter_upwards [h0, h1, hK_ae K] with x hx0 hx1 hKx
     change (0 : ℝ) ≤ g_K K x at hx0
     change g_K K x ≤ (1 : ℝ) at hx1
     dsimp only [g_K] at hx0 hx1 ⊢
-    rw [show φK K (fun d : subIdx (r := k) e.1 ↦
-        symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-          (by have := d.1.2.2; omega)) d.1.1 rfl x) =
-      (φK K ∘ fun x (d : subIdx (r := k) e.1) ↦ symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-        (by have := d.1.2.2; omega)) d.1.1 rfl x) x from rfl,
+    rw [show φK K (fun d : subIdx (r := k) e.val ↦
+        symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+          (by have := d.val.property.2; omega)) d.val.val rfl x) =
+      (φK K ∘ fun x (d : subIdx (r := k) e.val) ↦
+        symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+          (by have := d.val.property.2; omega)) d.val.val rfl x) x from rfl,
       ← congrFun (hφK_eq K) x, ← hKx, min_eq_right hx1, max_eq_right hx0]
   have hgK_anti : ∀ K : ℕ, g_K (K + 1) ≤ᵐ[μk] g_K K := by
     intro K
     refine condExp_mono
       ((integrable_const (1 : ℝ)).indicator
-        (loebSub_le n k e.1 _ (measurableSet_loebSub_internalSet _ _)))
+        (loebSub_le n k e.val _ (measurableSet_loebSub_internalSet _ _)))
       ((integrable_const (1 : ℝ)).indicator
-        (loebSub_le n k e.1 _ (measurableSet_loebSub_internalSet _ _)))
+        (loebSub_le n k e.val _ (measurableSet_loebSub_internalSet _ _)))
       (Eventually.of_forall fun x ↦ ?_)
     rw [← hpart_eq (K + 1), ← hpart_eq K]
     by_cases hx : x ∈ partK (K + 1) ⁻¹' Set.Iic (q : ℝ)
     · have hx' : x ∈ partK K ⁻¹' Set.Iic (q : ℝ) := by
         simp only [Set.mem_preimage, Set.mem_Iic, partK] at hx ⊢
         have hle : (∑ j ∈ Finset.range K,
-            @ite _ (x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)))
+            @ite _ (x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)))
               (Classical.propDecidable _) ((3 : ℝ)⁻¹ ^ (j + 1)) 0) ≤
             ∑ j ∈ Finset.range (K + 1),
-              @ite _ (x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)))
+              @ite _ (x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)))
                 (Classical.propDecidable _) ((3 : ℝ)⁻¹ ^ (j + 1)) 0 := by
           rw [Finset.sum_range_succ]; linarith [show 0 ≤ @ite _
-            (x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s K m)))
+            (x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s K m)))
             (Classical.propDecidable _) ((3 : ℝ)⁻¹ ^ (K + 1)) 0 by
-              by_cases h : x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s K m)) <;> simp [h]]
+              by_cases h : x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s K m)) <;> simp [h]]
         exact hle.trans hx
       simp [hx, hx']
     · by_cases hx' : x ∈ partK K ⁻¹' Set.Iic (q : ℝ) <;> simp [hx, hx']
   let g_inf : LoebSpace n k → ℝ := fun x ↦
-    h_q (fun d : subIdx (r := k) e.1 ↦
-      symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-        (by have := d.1.2.2; omega)) d.1.1 rfl x)
-  have hg_inf_lower : Measurable[loebLower n k e.1] g_inf :=
-    hh_q_meas.comp (@Measurable.of_eval _ _ _ (loebLower n k e.1) _ _ fun d ↦
+    h_q (fun d : subIdx (r := k) e.val ↦
+      symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+        (by have := d.val.property.2; omega)) d.val.val rfl x)
+  have hg_inf_lower : Measurable[loebLower n k e.val] g_inf :=
+    hh_q_meas.comp (@Measurable.of_eval _ _ _ (loebLower n k e.val) _ _ fun d ↦
       (measurable_symmCodeRV _ _ _).mono
-        (loebSub_le_loebLower (Finset.mem_filter.mp d.2).2) le_rfl)
+        (loebSub_le_loebLower (Finset.mem_filter.mp d.property).2) le_rfl)
   have hg_inf_Icc : ∀ x, g_inf x ∈ Set.Icc (0 : ℝ) 1 := fun x ↦
     ⟨Real.iInf_nonneg fun K ↦ le_max_left _ _,
      (ciInf_le ⟨0, Set.forall_mem_range.mpr fun K ↦ le_max_left _ _⟩ 0).trans
@@ -292,25 +298,25 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
   have hgK_tendsto : ∀ᵐ x ∂μk, Tendsto (fun K ↦ g_K K x) atTop (𝓝 (g_inf x)) := by
     filter_upwards [ae_all_iff.mpr hgK_clamp, ae_all_iff.mpr hgK_anti] with x hcl hanti
     have heq : (fun K ↦ g_K K x) = fun K ↦
-        max 0 (min 1 (φK K (fun d : subIdx (r := k) e.1 ↦
-          symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-            (by have := d.1.2.2; omega)) d.1.1 rfl x))) :=
+        max 0 (min 1 (φK K (fun d : subIdx (r := k) e.val ↦
+          symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl x))) :=
       funext hcl
     rw [heq]
-    have hanti' : Antitone (fun K ↦ max 0 (min 1 (φK K (fun d : subIdx (r := k) e.1 ↦
-        symmCodeRV (𝒞_q #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-          (by have := d.1.2.2; omega)) d.1.1 rfl x)))) :=
+    have hanti' : Antitone (fun K ↦ max 0 (min 1 (φK K (fun d : subIdx (r := k) e.val ↦
+        symmCodeRV (𝒞_q #d.val.val (Finset.card_pos.mpr d.val.property.1)
+          (by have := d.val.property.2; omega)) d.val.val rfl x)))) :=
       antitone_nat_of_succ_le fun K ↦ by rw [← hcl (K + 1), ← hcl K]; exact hanti K
     exact tendsto_atTop_ciInf hanti' ⟨0, Set.forall_mem_range.mpr fun K ↦ le_max_left _ _⟩
   have hY_meas : MeasurableSet (Y_e ⁻¹' Set.Iic (q : ℝ)) :=
-    ((measurable_symmCodeRV 𝒞s e.1 hes).mono (loebSub_le n k e.1) le_rfl) measurableSet_Iic
+    ((measurable_symmCodeRV 𝒞s e.val hes).mono (loebSub_le n k e.val) le_rfl) measurableSet_Iic
   have h_ce_final :
-      μk[(Y_e ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ) | loebLower n k e.1] =ᵐ[μk]
+      μk[(Y_e ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ) | loebLower n k e.val] =ᵐ[μk]
         g_inf := by
-    refine (ae_eq_condExp_of_forall_setIntegral_eq (loebLower_le n k e.1)
+    refine (ae_eq_condExp_of_forall_setIntegral_eq (loebLower_le n k e.val)
       ((integrable_const (1 : ℝ)).indicator hY_meas)
       (fun A _ _ ↦ (Integrable.of_bound
-        ((hg_inf_lower.mono (loebLower_le n k e.1) le_rfl).aestronglyMeasurable) 1
+        ((hg_inf_lower.mono (loebLower_le n k e.val) le_rfl).aestronglyMeasurable) 1
         (Eventually.of_forall fun x ↦ by
           rw [Real.norm_eq_abs, abs_of_nonneg (hg_inf_Icc x).1]
           exact (hg_inf_Icc x).2)).integrableOn)
@@ -318,7 +324,7 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
     intro A hA_low _
     have h_lhs : Tendsto (fun K ↦ ∫ x in A, g_K K x ∂μk) atTop (𝓝 (∫ x in A, g_inf x ∂μk)) := by
       refine tendsto_integral_of_dominated_convergence (fun _ ↦ (1 : ℝ))
-        (fun K ↦ (stronglyMeasurable_condExp.mono (loebLower_le n k e.1)).aestronglyMeasurable)
+        (fun K ↦ (stronglyMeasurable_condExp.mono (loebLower_le n k e.val)).aestronglyMeasurable)
         (integrable_const (1 : ℝ)).integrableOn
         (fun K ↦ ?_)
         (ae_restrict_of_ae hgK_tendsto)
@@ -331,16 +337,16 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
           ∫ x in A, (partK K ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ) x ∂μk :=
         fun K ↦ by
           rw [hpart_eq K]
-          exact setIntegral_condExp (loebLower_le n k e.1)
+          exact setIntegral_condExp (loebLower_le n k e.val)
             ((integrable_const (1 : ℝ)).indicator
-              (loebSub_le n k e.1 _ (measurableSet_loebSub_internalSet _ _))) hA_low
+              (loebSub_le n k e.val _ (measurableSet_loebSub_internalSet _ _))) hA_low
       simp_rw [heq_int]
       let F_rhs : ℕ → LoebSpace n k → ℝ :=
         fun K ↦ (partK K ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ)
       have h_dom : Tendsto (fun K ↦ ∫ x in A, F_rhs K x ∂μk) atTop
           (𝓝 (∫ x in A, (Y_e ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ) x ∂μk)) := by
         have hS_meas : ∀ K, MeasurableSet (partK K ⁻¹' Set.Iic (q : ℝ)) := fun K ↦ by
-          rw [hpart_eq K]; exact loebSub_le n k e.1 _ (measurableSet_loebSub_internalSet _ _)
+          rw [hpart_eq K]; exact loebSub_le n k e.val _ (measurableSet_loebSub_internalSet _ _)
         refine tendsto_integral_of_dominated_convergence (fun _ ↦ (1 : ℝ))
           (fun K ↦ ((integrable_const (1 : ℝ)).indicator (hS_meas K)).aestronglyMeasurable)
           (integrable_const (1 : ℝ)).integrableOn
@@ -360,13 +366,13 @@ private lemma condExp_le_bitSeries_partial {n : ℕ → ℕ} (hn : ∀ m, 0 < n 
           have hnot : x ∉ partK K ⁻¹' Set.Iic (q : ℝ) := fun hmem ↦ hK₀ (by
             simp only [Set.mem_preimage, Set.mem_Iic, partK] at hmem ⊢
             have hsum_le : (∑ j ∈ Finset.range K₀,
-                @ite _ (x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)))
+                @ite _ (x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)))
                   (Classical.propDecidable _) ((3 : ℝ)⁻¹ ^ (j + 1)) 0) ≤
                 ∑ j ∈ Finset.range K,
-                  @ite _ (x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)))
+                  @ite _ (x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)))
                     (Classical.propDecidable _) ((3 : ℝ)⁻¹ ^ (j + 1)) 0 := by
               refine Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hK) fun j _ _ ↦ by
-                by_cases h : x ∈ internalSet e.1 (fun m ↦ pullFinset hes (𝒞s j m)) <;> simp [h]
+                by_cases h : x ∈ internalSet e.val (fun m ↦ pullFinset hes (𝒞s j m)) <;> simp [h]
             exact hsum_le.trans hmem)
           dsimp only [F_rhs]
           exact (Set.indicator_of_notMem hnot _).symm
@@ -401,68 +407,70 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
           (symmCodeRV (𝒞Of 1 le_rfl hs2) (FullIdx 1) (card_fullIdx 1)) inferInstance]
           (internalSet (FullIdx 1) (fun m ↦ pullFinset (card_fullIdx 1) (coordCutSet q m)))) ∧
       let Y : LowerIdx k k → LoebSpace n k → ℝ := fun d ↦
-        symmCodeRV (𝒞Of #d.1 (Finset.card_pos.mpr d.2.1) (by have := d.2.2; omega)) d.1 rfl
+        symmCodeRV (𝒞Of #d.val (Finset.card_pos.mpr d.property.1)
+          (by have := d.property.2; omega)) d.val rfl
       (∃ h_edge : (subIdx (r := k) (FullIdx k) → ℝ) → ℝ,
         Measurable h_edge ∧
         (loebMeasure n hn k)[(internalSet (FullIdx k) (edgeTuples G)).indicator
           (1 : LoebSpace n k → ℝ) | loebLower n k (FullIdx k)] =ᵐ[loebMeasure n hn k]
-          fun x ↦ h_edge (fun d : subIdx (r := k) (FullIdx k) ↦ Y d.1 x)) ∧
+          fun x ↦ h_edge (fun d : subIdx (r := k) (FullIdx k) ↦ Y d.val x)) ∧
       ∀ (d : LowerIdx k k) (q : ℚ),
-        ∃ h_dq : (subIdx (r := k) d.1 → ℝ) → ℝ,
+        ∃ h_dq : (subIdx (r := k) d.val → ℝ) → ℝ,
           Measurable h_dq ∧
           (loebMeasure n hn k)[(Y d ⁻¹' Set.Iic (q : ℝ)).indicator
-            (1 : LoebSpace n k → ℝ) | loebLower n k d.1] =ᵐ[loebMeasure n hn k]
-            fun x ↦ h_dq (fun c : subIdx (r := k) d.1 ↦ Y c.1 x) := by
+            (1 : LoebSpace n k → ℝ) | loebLower n k d.val] =ᵐ[loebMeasure n hn k]
+            fun x ↦ h_dq (fun c : subIdx (r := k) d.val ↦ Y c.val x) := by
   classical
   let μk := loebMeasure n hn k
   have hEdge_symm : IsSymmTupleSet (edgeTuples G) := fun m σ u ↦ by
     simp only [edgeTuples_def, Finset.mem_filter, Finset.mem_univ, true_and]
     have himg : Finset.univ.image (permFullTuple σ u) = Finset.univ.image u := by
       ext w; simp only [Finset.mem_image, Finset.mem_univ, true_and, permFullTuple_apply]
-      exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨σ i.1, Finset.mem_univ _⟩, hi⟩,
-        fun ⟨i, hi⟩ ↦ ⟨⟨σ⁻¹ i.1, Finset.mem_univ _⟩, by simpa using hi⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨σ i.val, Finset.mem_univ _⟩, hi⟩,
+        fun ⟨i, hi⟩ ↦ ⟨⟨σ⁻¹ i.val, Finset.mem_univ _⟩, by simpa using hi⟩⟩
     rw [himg]
   have hEdge_pull : (fun m ↦ pullFinset (card_fullIdx k) (edgeTuples G m)) = edgeTuples G := by
     funext m; ext u
     let φ : Fin k ≃ FullIdx k :=
       (Fintype.equivFinOfCardEq ((Fintype.card_coe (FullIdx k)).trans (card_fullIdx k))).symm
     simp only [mem_pullFinset_iff, edgeTuples_def, Finset.mem_filter, Finset.mem_univ, true_and]
-    have himg : (Finset.univ.image fun i : FullIdx k ↦ u (φ i.1)) = Finset.univ.image u := by
+    have himg : (Finset.univ.image fun i : FullIdx k ↦ u (φ i.val)) = Finset.univ.image u := by
       ext w; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-      exact ⟨fun ⟨i, hi⟩ ↦ ⟨φ i.1, hi⟩, fun ⟨v, hv⟩ ↦ ⟨⟨φ.symm v, Finset.mem_univ _⟩, by
+      exact ⟨fun ⟨i, hi⟩ ↦ ⟨φ i.val, hi⟩, fun ⟨v, hv⟩ ↦ ⟨⟨φ.symm v, Finset.mem_univ _⟩, by
         simpa using hv⟩⟩
     rw [himg]
   have hrecomb : ∀ {S : Finset (Fin k)}
       (𝒞₁ 𝒞₂ : ∀ s' : ℕ, 1 ≤ s' → s' ≤ k - 1 → ℕ → ∀ m, Finset (FullTuple (n m) s'))
       (h_le : ∀ d : subIdx (r := k) S,
         MeasurableSpace.comap
-          (symmCodeRV (𝒞₁ #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-            (by have := d.1.2.2; omega)) d.1.1 rfl) inferInstance ≤
+          (symmCodeRV (𝒞₁ #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl) inferInstance ≤
         MeasurableSpace.comap
-          (symmCodeRV (𝒞₂ #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-            (by have := d.1.2.2; omega)) d.1.1 rfl) inferInstance)
+          (symmCodeRV (𝒞₂ #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl) inferInstance)
       (h₁ : (subIdx (r := k) S → ℝ) → ℝ) (hh₁_meas : Measurable h₁),
       ∃ h₂ : (subIdx (r := k) S → ℝ) → ℝ,
         Measurable h₂ ∧
         ∀ x : LoebSpace n k,
           h₁ (fun d : subIdx (r := k) S ↦
-            symmCodeRV (𝒞₁ #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-              (by have := d.1.2.2; omega)) d.1.1 rfl x) =
+            symmCodeRV (𝒞₁ #d.val.val (Finset.card_pos.mpr d.val.property.1)
+              (by have := d.val.property.2; omega)) d.val.val rfl x) =
           h₂ (fun d : subIdx (r := k) S ↦
-            symmCodeRV (𝒞₂ #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-              (by have := d.1.2.2; omega)) d.1.1 rfl x) := by
+            symmCodeRV (𝒞₂ #d.val.val (Finset.card_pos.mpr d.val.property.1)
+              (by have := d.val.property.2; omega)) d.val.val rfl x) := by
     intro S 𝒞₁ 𝒞₂ h_le h₁ hh₁_meas
     let g₂ : LoebSpace n k → (subIdx (r := k) S → ℝ) := fun x d ↦
-      symmCodeRV (𝒞₂ #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-        (by have := d.1.2.2; omega)) d.1.1 rfl x
+      symmCodeRV (𝒞₂ #d.val.val (Finset.card_pos.mpr d.val.property.1)
+        (by have := d.val.property.2; omega)) d.val.val rfl x
     have hm : Measurable[MeasurableSpace.comap g₂ inferInstance]
         (fun x ↦ h₁ (fun d : subIdx (r := k) S ↦
-          symmCodeRV (𝒞₁ #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-            (by have := d.1.2.2; omega)) d.1.1 rfl x)) := by
+          symmCodeRV (𝒞₁ #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl x)) := by
       refine hh₁_meas.comp (@Measurable.of_eval _ _ _
         (MeasurableSpace.comap g₂ inferInstance) _ _ fun d ↦ ?_)
-      have hcomp : MeasurableSpace.comap (symmCodeRV (𝒞₂ #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-          (by have := d.1.2.2; omega)) d.1.1 rfl) inferInstance ≤
+      have hcomp : MeasurableSpace.comap
+          (symmCodeRV (𝒞₂ #d.val.val (Finset.card_pos.mpr d.val.property.1)
+            (by have := d.val.property.2; omega)) d.val.val rfl) inferInstance ≤
           MeasurableSpace.comap g₂ inferInstance := by
         change MeasurableSpace.comap ((fun v : subIdx (r := k) S → ℝ ↦ v d) ∘ g₂) inferInstance ≤
           MeasurableSpace.comap g₂ inferInstance
@@ -479,17 +487,17 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
           μk[(internalSet (FullIdx k) (edgeTuples G)).indicator
             (1 : LoebSpace n k → ℝ) | loebLower n k (FullIdx k)] =ᵐ[μk]
             fun x ↦ h_edge (fun d : subIdx (r := k) (FullIdx k) ↦
-              symmCodeRV (𝒞Of #d.1.1 (Finset.card_pos.mpr d.1.2.1)
-                (by have := d.1.2.2; omega)) d.1.1 rfl x)) ∧
-        ∀ (d : LowerIdx k k), k - t ≤ #d.1 → ∀ q : ℚ,
-          ∃ h_dq : (subIdx (r := k) d.1 → ℝ) → ℝ,
+              symmCodeRV (𝒞Of #d.val.val (Finset.card_pos.mpr d.val.property.1)
+                (by have := d.val.property.2; omega)) d.val.val rfl x)) ∧
+        ∀ (d : LowerIdx k k), k - t ≤ #d.val → ∀ q : ℚ,
+          ∃ h_dq : (subIdx (r := k) d.val → ℝ) → ℝ,
             Measurable h_dq ∧
-            μk[(symmCodeRV (𝒞Of #d.1 (Finset.card_pos.mpr d.2.1)
-              (by have := d.2.2; omega)) d.1 rfl ⁻¹' Set.Iic (q : ℝ)).indicator
-              (1 : LoebSpace n k → ℝ) | loebLower n k d.1] =ᵐ[μk]
-              fun x ↦ h_dq (fun c : subIdx (r := k) d.1 ↦
-                symmCodeRV (𝒞Of #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-                  (by have := c.1.2.2; omega)) c.1.1 rfl x) := by
+            μk[(symmCodeRV (𝒞Of #d.val (Finset.card_pos.mpr d.property.1)
+              (by have := d.property.2; omega)) d.val rfl ⁻¹' Set.Iic (q : ℝ)).indicator
+              (1 : LoebSpace n k → ℝ) | loebLower n k d.val] =ᵐ[μk]
+              fun x ↦ h_dq (fun c : subIdx (r := k) d.val ↦
+                symmCodeRV (𝒞Of #c.val.val (Finset.card_pos.mpr c.val.property.1)
+                  (by have := c.val.property.2; omega)) c.val.val rfl x) := by
     intro t; induction t with
     | zero =>
       intro _
@@ -498,7 +506,7 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
           (edgeTuples G) hEdge_symm
       rw [hEdge_pull] at hh_ae
       exact ⟨𝒞₀, h𝒞₀_symm, ⟨h_edge, hh_meas, hh_ae⟩,
-        fun d hd _ ↦ by exfalso; have := d.2.2; omega⟩
+        fun d hd _ ↦ by exfalso; have := d.property.2; omega⟩
     | succ t ih =>
       intro ht
       obtain ⟨𝒞Of, h𝒞_symm, ⟨h_edge, hh_edge_meas, hh_edge_ae⟩, hCDF_prev⟩ :=
@@ -506,13 +514,13 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       let s : ℕ := k - (t + 1)
       by_cases hs_zero : s = 0
       · exact ⟨𝒞Of, h𝒞_symm, ⟨h_edge, hh_edge_meas, hh_edge_ae⟩,
-          fun d hd q ↦ hCDF_prev d (by have := Finset.card_pos.mpr d.2.1; omega) q⟩
+          fun d hd q ↦ hCDF_prev d (by have := Finset.card_pos.mpr d.property.1; omega) q⟩
       · have hs1 : 1 ≤ s := by omega
         have hs2 : s ≤ k - 1 := by omega
-        let D_s := {e : LowerIdx k k // #e.1 = s}
+        let D_s := {e : LowerIdx k k // #e.val = s}
         choose 𝒞_pair h_pair h_pair_symm h_pair_meas h_pair_ae using
           fun (p : D_s × ℚ) ↦
-            condExp_le_bitSeries_partial hn hgrow hs1 p.1.1 p.1.2
+            condExp_le_bitSeries_partial hn hgrow hs1 p.1.val p.1.property
               (𝒞Of s hs1 hs2) (fun j ↦ h𝒞_symm s hs1 hs2 j) p.2
         obtain ⟨enc, henc⟩ := Countable.exists_injective_nat (Unit ⊕ (D_s × ℚ))
         let dec : ℕ → Unit ⊕ (D_s × ℚ) := Function.invFun enc
@@ -529,9 +537,10 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
           · dsimp only [𝒞_raw]; cases dec (Nat.unpair j).1 with
             | inl _ => exact h𝒞_symm s' hs1' hs2' _
             | inr p => exact h_pair_symm p s' hs1' hs2' _
-        have hcomap_prev : ∀ (d : LowerIdx k k) (hs1' : 1 ≤ #d.1) (hs2' : #d.1 ≤ k - 1),
-            MeasurableSpace.comap (symmCodeRV (𝒞Of #d.1 hs1' hs2') d.1 rfl) inferInstance ≤
-              MeasurableSpace.comap (symmCodeRV (𝒞Of' #d.1 hs1' hs2') d.1 rfl) inferInstance := by
+        have hcomap_prev : ∀ (d : LowerIdx k k) (hs1' : 1 ≤ #d.val) (hs2' : #d.val ≤ k - 1),
+            MeasurableSpace.comap (symmCodeRV (𝒞Of #d.val hs1' hs2') d.val rfl) inferInstance ≤
+              MeasurableSpace.comap
+                (symmCodeRV (𝒞Of' #d.val hs1' hs2') d.val rfl) inferInstance := by
           intro d hs1' hs2'; dsimp only [𝒞Of']; split_ifs
           · exact le_rfl
           · rw [comap_symmCodeRV_eq_generateFrom, comap_symmCodeRV_eq_generateFrom]
@@ -541,17 +550,18 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
             have hdec : dec (enc (Sum.inl ())) = Sum.inl () :=
               Function.leftInverse_invFun henc (Sum.inl ())
             simp [𝒞_raw, Nat.unpair_pair, hdec]
-        have hcomap_pair : ∀ (p : D_s × ℚ) (c : subIdx (r := k) p.1.1.1),
+        have hcomap_pair : ∀ (p : D_s × ℚ) (c : subIdx (r := k) p.1.val.val),
             MeasurableSpace.comap
-              (symmCodeRV (𝒞_pair p #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-                (by have := c.1.2.2; omega)) c.1.1 rfl) inferInstance ≤
+              (symmCodeRV (𝒞_pair p #c.val.val (Finset.card_pos.mpr c.val.property.1)
+                (by have := c.val.property.2; omega)) c.val.val rfl) inferInstance ≤
               MeasurableSpace.comap
-                (symmCodeRV (𝒞Of' #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-                  (by have := c.1.2.2; omega)) c.1.1 rfl) inferInstance := by
+                (symmCodeRV (𝒞Of' #c.val.val (Finset.card_pos.mpr c.val.property.1)
+                  (by have := c.val.property.2; omega)) c.val.val rfl) inferInstance := by
           intro p c; dsimp only [𝒞Of']; split_ifs with hge
           · exfalso
-            have hlt : #c.1.1 < #p.1.1.1 := Finset.card_lt_card (Finset.mem_filter.mp c.2).2
-            rw [p.1.2] at hlt; omega
+            have hlt : #c.val.val < #p.1.val.val :=
+              Finset.card_lt_card (Finset.mem_filter.mp c.property).2
+            rw [p.1.property] at hlt; omega
           · rw [comap_symmCodeRV_eq_generateFrom, comap_symmCodeRV_eq_generateFrom]
             refine MeasurableSpace.generateFrom_mono ?_
             rintro _ ⟨j, rfl⟩
@@ -560,30 +570,30 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
               Function.leftInverse_invFun henc (Sum.inr p)
             simp [𝒞_raw, Nat.unpair_pair, hdec]
         obtain ⟨h_edge', hh_edge'_meas, hh_edge'_eq⟩ :=
-          hrecomb 𝒞Of 𝒞Of' (fun d ↦ hcomap_prev d.1 _ _) h_edge hh_edge_meas
+          hrecomb 𝒞Of 𝒞Of' (fun d ↦ hcomap_prev d.val _ _) h_edge hh_edge_meas
         refine ⟨𝒞Of', h𝒞'_symm, ⟨h_edge', hh_edge'_meas, ?_⟩, fun e he q ↦ ?_⟩
         · exact hh_edge_ae.trans (Eventually.of_forall hh_edge'_eq)
-        · rw [show 𝒞Of' #e.1 (Finset.card_pos.mpr e.2.1) (by have := e.2.2; omega) =
-            𝒞Of #e.1 (Finset.card_pos.mpr e.2.1) (by have := e.2.2; omega) by
+        · rw [show 𝒞Of' #e.val (Finset.card_pos.mpr e.property.1) (by have := e.property.2; omega) =
+            𝒞Of #e.val (Finset.card_pos.mpr e.property.1) (by have := e.property.2; omega) by
             simp only [𝒞Of', s, he, ↓reduceIte]]
-          by_cases heq : #e.1 = s
+          by_cases heq : #e.val = s
           · let p₀ : D_s × ℚ := ⟨⟨e, heq⟩, q⟩
             obtain ⟨h_q', hh_q'_meas, hh_q'_eq⟩ :=
               hrecomb (𝒞_pair p₀) 𝒞Of' (fun c ↦ hcomap_pair p₀ c) (h_pair p₀) (h_pair_meas p₀)
             have hp_ae := (h_pair_ae p₀).trans (Eventually.of_forall hh_q'_eq)
             dsimp only [p₀] at hp_ae
-            have hRV_eq : symmCodeRV (𝒞Of #e.1 (Finset.card_pos.mpr e.2.1)
-                (by have := e.2.2; omega)) e.1 rfl =
-                symmCodeRV (𝒞Of s hs1 hs2) e.1 heq := by
-              have hfun : ∀ (d : ℕ) (hd : #e.1 = d) (hd_s : d = s) (h1 : 1 ≤ d) (h2 : d ≤ k - 1),
-                  symmCodeRV (𝒞Of d h1 h2) e.1 hd = symmCodeRV (𝒞Of s hs1 hs2) e.1 heq := by
+            have hRV_eq : symmCodeRV (𝒞Of #e.val (Finset.card_pos.mpr e.property.1)
+                (by have := e.property.2; omega)) e.val rfl =
+                symmCodeRV (𝒞Of s hs1 hs2) e.val heq := by
+              have hfun : ∀ (d : ℕ) (hd : #e.val = d) (hd_s : d = s) (h1 : 1 ≤ d) (h2 : d ≤ k - 1),
+                  symmCodeRV (𝒞Of d h1 h2) e.val hd = symmCodeRV (𝒞Of s hs1 hs2) e.val heq := by
                 rintro _ _ rfl h1 h2; rfl
-              exact hfun #e.1 rfl heq _ _
+              exact hfun #e.val rfl heq _ _
             rw [hRV_eq]
             exact ⟨h_q', hh_q'_meas, hp_ae⟩
           · obtain ⟨h_prev, hh_prev_meas, hh_prev_ae⟩ := hCDF_prev e (by omega) q
             obtain ⟨h_q', hh_q'_meas, hh_q'_eq⟩ :=
-              hrecomb 𝒞Of 𝒞Of' (fun c ↦ hcomap_prev c.1 _ _) h_prev hh_prev_meas
+              hrecomb 𝒞Of 𝒞Of' (fun c ↦ hcomap_prev c.val _ _) h_prev hh_prev_meas
             exact ⟨h_q', hh_q'_meas, hh_prev_ae.trans (Eventually.of_forall hh_q'_eq)⟩
   obtain ⟨𝒞Of, h𝒞_symm, ⟨h_edge, hh_edge_meas, hh_edge_ae⟩, hCDF⟩ := hstep k le_rfl
   obtain ⟨encQ, hencQ⟩ := Countable.exists_injective_nat (Unit ⊕ ℚ)
@@ -601,9 +611,9 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       | inl _ => exact h𝒞_symm 1 hs1 hs2 _
       | inr q => exact isSymmTupleSet_coordCutSet q
     · exact h𝒞_symm s hs1 hs2 j
-  have hcomap_aug : ∀ (d : LowerIdx k k) (hs1 : 1 ≤ #d.1) (hs2 : #d.1 ≤ k - 1),
-      MeasurableSpace.comap (symmCodeRV (𝒞Of #d.1 hs1 hs2) d.1 rfl) inferInstance ≤
-        MeasurableSpace.comap (symmCodeRV (𝒞Of_aug #d.1 hs1 hs2) d.1 rfl) inferInstance := by
+  have hcomap_aug : ∀ (d : LowerIdx k k) (hs1 : 1 ≤ #d.val) (hs2 : #d.val ≤ k - 1),
+      MeasurableSpace.comap (symmCodeRV (𝒞Of #d.val hs1 hs2) d.val rfl) inferInstance ≤
+        MeasurableSpace.comap (symmCodeRV (𝒞Of_aug #d.val hs1 hs2) d.val rfl) inferInstance := by
     intro d hs1 hs2; dsimp only [𝒞Of_aug]; split_ifs with h1
     · rw [comap_symmCodeRV_eq_generateFrom, comap_symmCodeRV_eq_generateFrom]
       refine MeasurableSpace.generateFrom_mono ?_
@@ -614,7 +624,7 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       simp [Nat.unpair_pair, hdec]
     · exact le_rfl
   obtain ⟨h_edge', hh_edge'_meas, hh_edge'_eq⟩ :=
-    hrecomb 𝒞Of 𝒞Of_aug (fun d ↦ hcomap_aug d.1 _ _) h_edge hh_edge_meas
+    hrecomb 𝒞Of 𝒞Of_aug (fun d ↦ hcomap_aug d.val _ _) h_edge hh_edge_meas
   refine ⟨𝒞Of_aug, h𝒞_aug_symm, fun q hs2 ↦ ?_, ⟨h_edge', hh_edge'_meas, ?_⟩, fun d q ↦ ?_⟩
   · rw [comap_symmCodeRV_eq_generateFrom]
     refine MeasurableSpace.measurableSet_generateFrom ⟨Nat.pair (encQ (Sum.inr q)) 0, ?_⟩
@@ -622,13 +632,13 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       Function.leftInverse_invFun hencQ (Sum.inr q)
     simp [𝒞Of_aug, Nat.unpair_pair, hdec_q]
   · exact hh_edge_ae.trans (Eventually.of_forall hh_edge'_eq)
-  · by_cases hd1 : #d.1 = 1
-    · let f_dq := μk[(symmCodeRV (𝒞Of_aug #d.1 (Finset.card_pos.mpr d.2.1)
-          (by have := d.2.2; omega)) d.1 rfl ⁻¹' Set.Iic (q : ℝ)).indicator
-          (1 : LoebSpace n k → ℝ) | loebLower n k d.1]
-      have hf_dq_meas : Measurable[loebLower n k d.1] f_dq :=
+  · by_cases hd1 : #d.val = 1
+    · let f_dq := μk[(symmCodeRV (𝒞Of_aug #d.val (Finset.card_pos.mpr d.property.1)
+          (by have := d.property.2; omega)) d.val rfl ⁻¹' Set.Iic (q : ℝ)).indicator
+          (1 : LoebSpace n k → ℝ) | loebLower n k d.val]
+      have hf_dq_meas : Measurable[loebLower n k d.val] f_dq :=
         stronglyMeasurable_condExp.measurable
-      have hlow_bot : loebLower n k d.1 = ⊥ := by
+      have hlow_bot : loebLower n k d.val = ⊥ := by
         rw [loebLower_eq]; refine le_antisymm (iSup₂_le fun T hT ↦ ?_) bot_le
         have hlt := Finset.card_lt_card (Finset.mem_ssubsets.mp hT)
         have hT0 : T = ∅ := Finset.card_eq_zero.mp (by omega)
@@ -638,7 +648,7 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
           by_cases hne : (C m).Nonempty
           · right; rcases hne with ⟨u, hu⟩; ext v
             simp only [Finset.mem_univ, iff_true]
-            rwa [show v = u from funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim]
+            rwa [show v = u from funext fun i ↦ (Finset.notMem_empty i.val i.property).elim]
           · left; exact Finset.not_nonempty_iff_eq_empty.mp hne
         have hunion : {m | C m = ∅} ∪ {m | C m = Finset.univ} ∈ (freeUltrafilter : Filter ℕ) := by
           rw [show {m | C m = ∅} ∪ {m | C m = Finset.univ} = Set.univ from by
@@ -665,14 +675,15 @@ lemma exists_symm_coded_hierarchy {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         exact zero_ne_one h1
       obtain ⟨x₀, _⟩ := huniv_ne
       exact ⟨fun _ ↦ f_dq x₀, measurable_const, Eventually.of_forall fun x ↦ hconst x x₀⟩
-    · have heq_s : 𝒞Of_aug #d.1 (Finset.card_pos.mpr d.2.1) (by have := d.2.2; omega) =
-          𝒞Of #d.1 (Finset.card_pos.mpr d.2.1) (by have := d.2.2; omega) := by
+    · have heq_s : 𝒞Of_aug #d.val (Finset.card_pos.mpr d.property.1)
+          (by have := d.property.2; omega) =
+          𝒞Of #d.val (Finset.card_pos.mpr d.property.1) (by have := d.property.2; omega) := by
         simp [𝒞Of_aug, hd1]
       dsimp only
       rw [heq_s]
       obtain ⟨h_dq, hh_dq_meas, hh_dq_ae⟩ := hCDF d (by omega) q
       obtain ⟨h_dq', hh_dq'_meas, hh_dq'_eq⟩ :=
-        hrecomb 𝒞Of 𝒞Of_aug (fun c ↦ hcomap_aug c.1 _ _) h_dq hh_dq_meas
+        hrecomb 𝒞Of 𝒞Of_aug (fun c ↦ hcomap_aug c.val _ _) h_dq hh_dq_meas
       exact ⟨h_dq', hh_dq'_meas, hh_dq_ae.trans (Eventually.of_forall hh_dq'_eq)⟩
 
 /-! ### Rational coordinate-cut chambers -/
@@ -708,33 +719,34 @@ lemma monoCutChamber_subset_chamberSet {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         funext m; ext u
         simp only [chamberC_def, pullOrd_def, Finset.mem_map, Finset.mem_image, mem_monoFin_iff,
           Finset.mem_univ, iff_true]
-        refine ⟨permFullTuple σ⁻¹ fun i ↦ Fin.elim0 i.1,
-          ⟨fun i ↦ Fin.elim0 i.1, fun a ↦ Fin.elim0 a, rfl⟩, ?_⟩
-        ext w; exact Fin.elim0 w.1
+        refine ⟨permFullTuple σ⁻¹ fun i ↦ Fin.elim0 i.val,
+          ⟨fun i ↦ Fin.elim0 i.val, fun a ↦ Fin.elim0 a, rfl⟩, ?_⟩
+        ext w; exact Fin.elim0 w.val
       rw [chamberSet_def, hfn, internalSet_univ]
     rw [huniv]; trivial
   · intro x hx
     let Pair := {p : Fin s × Fin s // p.1 < p.2}
     have hex : ∀ p : Pair, ∃ q : ℚ,
-        x ∈ internalSet ({σ p.1.1} : Finset (Fin s))
+        x ∈ internalSet ({σ p.val.1} : Finset (Fin s))
             (fun m ↦ pullFinset (Finset.card_singleton _) (coordCutSet q m)) ∩
-          (internalSet ({σ p.1.2} : Finset (Fin s))
+          (internalSet ({σ p.val.2} : Finset (Fin s))
             (fun m ↦ pullFinset (Finset.card_singleton _) (coordCutSet q m)))ᶜ := by
       intro p
-      have h1 := Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp hx p.1.1) p.1.2) p.2
+      have h1 :=
+        Set.mem_iInter.mp (Set.mem_iInter.mp (Set.mem_iInter.mp hx p.val.1) p.val.2) p.property
       exact Set.mem_iUnion.mp h1
     choose qp hqp using hex
     let Fp : Pair → ∀ m, Finset (FullIdx s → Fin (n m)) := fun p m ↦
-      liftFinset (Finset.subset_univ ({σ p.1.1} : Finset (Fin s)))
+      liftFinset (Finset.subset_univ ({σ p.val.1} : Finset (Fin s)))
           (pullFinset (Finset.card_singleton _) (coordCutSet (qp p) m)) ∩
-        liftFinset (Finset.subset_univ ({σ p.1.2} : Finset (Fin s)))
+        liftFinset (Finset.subset_univ ({σ p.val.2} : Finset (Fin s)))
           (pullFinset (Finset.card_singleton _) (coordCutSet (qp p) m))ᶜ
     have hxp : ∀ p : Pair, x ∈ internalSet (FullIdx s) (Fp p) := by
       intro p
       rcases hqp p with ⟨h1, h2⟩
       rw [internalSet_compl] at h2
-      rw [← internalSet_lift (Finset.subset_univ ({σ p.1.1} : Finset (Fin s)))] at h1
-      rw [← internalSet_lift (Finset.subset_univ ({σ p.1.2} : Finset (Fin s)))] at h2
+      rw [← internalSet_lift (Finset.subset_univ ({σ p.val.1} : Finset (Fin s)))] at h1
+      rw [← internalSet_lift (Finset.subset_univ ({σ p.val.2} : Finset (Fin s)))] at h2
       dsimp only [Fp]
       rw [← internalSet_inter]
       exact ⟨h1, h2⟩
@@ -753,7 +765,7 @@ lemma monoCutChamber_subset_chamberSet {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
         right_inv := fun _ ↦ rfl
         map_rel_iff' := Iff.rfl }
     have heIso : eIso = eUnif := Subsingleton.elim eIso eUnif
-    let v : FullTuple (n m) s := fun i ↦ u ⟨σ i.1, Finset.mem_univ _⟩
+    let v : FullTuple (n m) s := fun i ↦ u ⟨σ i.val, Finset.mem_univ _⟩
     refine ⟨permFullTuple σ⁻¹ v, ⟨v, fun a b hab ↦ ?_, rfl⟩, ?_⟩
     · obtain ⟨hm1, hm2⟩ := hu ⟨(a, b), hab⟩ trivial
       have hcard_a : Fintype.card ({σ a} : Finset (Fin s)) = 1 :=
@@ -761,24 +773,24 @@ lemma monoCutChamber_subset_chamberSet {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
       have hcard_b : Fintype.card ({σ b} : Finset (Fin s)) = 1 :=
         (Fintype.card_coe _).trans (Finset.card_singleton (σ b))
       have hsub_a :
-          (⟨((Fintype.equivFinOfCardEq hcard_a).symm (0 : Fin 1)).1,
-            Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_a).symm (0 : Fin 1)).2⟩ :
+          (⟨((Fintype.equivFinOfCardEq hcard_a).symm (0 : Fin 1)).val,
+            Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_a).symm (0 : Fin 1)).property⟩ :
             FullIdx s) = ⟨σ a, Finset.mem_univ _⟩ :=
         Subtype.ext (Finset.mem_singleton.mp
-          ((Fintype.equivFinOfCardEq hcard_a).symm (0 : Fin 1)).2)
+          ((Fintype.equivFinOfCardEq hcard_a).symm (0 : Fin 1)).property)
       have hsub_b :
-          (⟨((Fintype.equivFinOfCardEq hcard_b).symm (0 : Fin 1)).1,
-            Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_b).symm (0 : Fin 1)).2⟩ :
+          (⟨((Fintype.equivFinOfCardEq hcard_b).symm (0 : Fin 1)).val,
+            Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_b).symm (0 : Fin 1)).property⟩ :
             FullIdx s) = ⟨σ b, Finset.mem_univ _⟩ :=
         Subtype.ext (Finset.mem_singleton.mp
-          ((Fintype.equivFinOfCardEq hcard_b).symm (0 : Fin 1)).2)
+          ((Fintype.equivFinOfCardEq hcard_b).symm (0 : Fin 1)).property)
       rw [hsub_a] at hm1
       rw [hsub_b] at hm2
       exact Nat.cast_lt.mp (lt_of_le_of_lt hm1 hm2)
     · funext w
       change permFullTuple σ⁻¹ v ⟨eIso.symm w, Finset.mem_univ _⟩ = u w
       rw [heIso]
-      change u ⟨σ (σ⁻¹ w.1), Finset.mem_univ _⟩ = u w
+      change u ⟨σ (σ⁻¹ w.val), Finset.mem_univ _⟩ = u w
       simp
 
 lemma loebMeasure_chamberSet_diff_monoCut {n : ℕ → ℕ} (hn : ∀ m, 0 < n m)
@@ -841,17 +853,17 @@ lemma loebMeasure_chamberSet_diff_monoCut {n : ℕ → ℕ} (hn : ∀ m, 0 < n m
     have hcard_j : Fintype.card ({σ j} : Finset (Fin s)) = 1 :=
       (Fintype.card_coe _).trans (Finset.card_singleton (σ j))
     have hsub_i :
-        (⟨((Fintype.equivFinOfCardEq hcard_i).symm (0 : Fin 1)).1,
-          Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_i).symm (0 : Fin 1)).2⟩ :
+        (⟨((Fintype.equivFinOfCardEq hcard_i).symm (0 : Fin 1)).val,
+          Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_i).symm (0 : Fin 1)).property⟩ :
           FullIdx s) = ⟨σ i, Finset.mem_univ _⟩ :=
       Subtype.ext (Finset.mem_singleton.mp
-        ((Fintype.equivFinOfCardEq hcard_i).symm (0 : Fin 1)).2)
+        ((Fintype.equivFinOfCardEq hcard_i).symm (0 : Fin 1)).property)
     have hsub_j :
-        (⟨((Fintype.equivFinOfCardEq hcard_j).symm (0 : Fin 1)).1,
-          Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_j).symm (0 : Fin 1)).2⟩ :
+        (⟨((Fintype.equivFinOfCardEq hcard_j).symm (0 : Fin 1)).val,
+          Finset.subset_univ _ ((Fintype.equivFinOfCardEq hcard_j).symm (0 : Fin 1)).property⟩ :
           FullIdx s) = ⟨σ j, Finset.mem_univ _⟩ :=
       Subtype.ext (Finset.mem_singleton.mp
-        ((Fintype.equivFinOfCardEq hcard_j).symm (0 : Fin 1)).2)
+        ((Fintype.equivFinOfCardEq hcard_j).symm (0 : Fin 1)).property)
     rw [hsub_j] at hle
     rw [hsub_i]
     exact le_trans hlt_r.le hle
@@ -981,7 +993,7 @@ lemma loebMeasure_chamberSet_diff_monoCut {n : ℕ → ℕ} (hn : ∀ m, 0 < n m
       rw [div_le_iff₀ hpos, Finset.card_singleton, pow_one]
       let lo : ℤ := ⌊(((a : ℝ) - 1) / (K : ℝ)) * (n m : ℝ)⌋
       let hi : ℤ := ⌊((a : ℝ) / (K : ℝ)) * (n m : ℝ)⌋
-      have hsub_fin : (Band v m).image (fun w ↦ (w ⟨v, Finset.mem_singleton_self v⟩).1) ⊆
+      have hsub_fin : (Band v m).image (fun w ↦ (w ⟨v, Finset.mem_singleton_self v⟩).val) ⊆
           (Finset.Icc lo hi).image Int.toNat := by
         intro x hx
         rcases Finset.mem_image.mp hx with ⟨w, hw, rfl⟩
@@ -992,7 +1004,7 @@ lemma loebMeasure_chamberSet_diff_monoCut {n : ℕ → ℕ} (hn : ∀ m, 0 < n m
           Subtype.ext (Finset.mem_singleton.mp
             ((Fintype.equivFinOfCardEq
               ((Fintype.card_coe ({v} : Finset (Fin s))).trans
-                (Finset.card_singleton v))).symm 0).2)
+                (Finset.card_singleton v))).symm 0).property)
         rw [hw_eq] at hw
         push_cast at hw
         refine Finset.mem_image.mpr ⟨((w ⟨v, Finset.mem_singleton_self v⟩ : ℕ) : ℤ),
@@ -1000,7 +1012,7 @@ lemma loebMeasure_chamberSet_diff_monoCut {n : ℕ → ℕ} (hn : ∀ m, 0 < n m
         · rw [Int.floor_le_iff]; push_cast; linarith [hw.2]
         · exact Int.le_floor.mpr hw.1
       have hinj : Set.InjOn (fun w : ({v} : Finset (Fin s)) → Fin (n m) ↦
-          (w ⟨v, Finset.mem_singleton_self v⟩).1) (Band v m) := by
+          (w ⟨v, Finset.mem_singleton_self v⟩).val) (Band v m) := by
         intro w₁ _ w₂ _ hEq; funext ⟨y, hy⟩
         have hy' : y = v := Finset.mem_singleton.mp hy
         subst hy'; exact Fin.ext hEq

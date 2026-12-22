@@ -106,7 +106,7 @@ lemma range_comp_eq_of_adjoint {K ι₁ ι₂ : Type*}
 equals the sum over $\alpha$ whenever $g$ vanishes outside $s$. -/
 lemma sum_subtype_finset_eq_univ {α R : Type*} [Fintype α] [AddCommMonoid R] (s : Finset α)
     (g : α → R) (hg : ∀ x ∉ s, g x = 0) :
-    ∑ x : s, g x.1 = ∑ x : α, g x := by
+    ∑ x : s, g x.val = ∑ x : α, g x := by
   classical
   rw [Finset.univ_eq_attach, Finset.sum_attach s g]
   exact Finset.sum_subset (Finset.subset_univ s) fun x _ hx ↦ hg x hx
@@ -114,7 +114,7 @@ lemma sum_subtype_finset_eq_univ {α R : Type*} [Fintype α] [AddCommMonoid R] (
 /-- Indicator sum over a finite subtype $s \subseteq \alpha$ isolates $\langle a, h_a \rangle$. -/
 lemma sum_subtype_ite_eq {α R : Type*} [DecidableEq α] [AddCommMonoid R] {s : Finset α}
     (a : α) (ha : a ∈ s) (f : s → R) :
-    (∑ x : s, if a = x.1 then f x else 0) = f ⟨a, ha⟩ := by
+    (∑ x : s, if a = x.val then f x else 0) = f ⟨a, ha⟩ := by
   rw [Finset.sum_eq_single ⟨a, ha⟩]
   · simp
   · intro x _ hne; split_ifs with h; · exact (hne (Subtype.ext h.symm)).elim
@@ -172,15 +172,15 @@ lemma sum_prefix_castSucc_sub_succ {R : Type*} [AddCommGroup R] {N : ℕ} (hN : 
       ((if b.castSucc = j then ∑ r ∈ Finset.univ.filter (· ≤ b.castSucc), w r else 0) -
        (if b.succ = j then ∑ r ∈ Finset.univ.filter (· ≤ b.castSucc), w r else 0)) = w j := by
   rw [Finset.sum_sub_distrib]
-  by_cases hj : j.1 < N
-  · let b₁ : Fin N := ⟨j.1, hj⟩
+  by_cases hj : j.val < N
+  · let b₁ : Fin N := ⟨j.val, hj⟩
     have hb₁ : j = b₁.castSucc := Fin.ext rfl
     rw [hb₁, sum_ite_castSucc_eq (fun b ↦ ∑ r ∈ Finset.univ.filter (· ≤ b.castSucc), w r) b₁]
-    by_cases hj0 : j.1 = 0
+    by_cases hj0 : j.val = 0
     · have hj_zero : b₁.castSucc = 0 := Fin.ext hj0
       have hfilt : Finset.univ.filter (· ≤ (0 : Fin (N + 1))) = {0} := by ext r; simp
       rw [hj_zero, sum_ite_succ_zero, sub_zero, hfilt, Finset.sum_singleton, ← hj_zero, ← hb₁]
-    · let b₂ : Fin N := ⟨j.1 - 1, by omega⟩
+    · let b₂ : Fin N := ⟨j.val - 1, by omega⟩
       have hb₂ : b₁.castSucc = b₂.succ := Fin.ext (by dsimp [b₁, b₂]; omega)
       have hfilt : Finset.univ.filter (· ≤ b₁.castSucc) =
           insert j (Finset.univ.filter (· ≤ b₂.castSucc)) := by
@@ -192,14 +192,14 @@ lemma sum_prefix_castSucc_sub_succ {R : Type*} [AddCommGroup R] {N : ℕ} (hN : 
       rw [hfilt, Finset.sum_insert hnm, hb₂,
         sum_ite_succ_eq (fun b ↦ ∑ r ∈ Finset.univ.filter (· ≤ b.castSucc), w r) b₂, ← hb₂, ← hb₁]
       abel
-  · have hjN : j = Fin.last N := Fin.ext (by have := j.2; dsimp [Fin.last]; omega)
+  · have hjN : j = Fin.last N := Fin.ext (by have := j.isLt; dsimp [Fin.last]; omega)
     let b₂ : Fin N := ⟨N - 1, by omega⟩
     have hb₂ : Fin.last N = b₂.succ := Fin.ext (by dsimp [Fin.last, b₂]; omega)
     rw [hjN, sum_ite_castSucc_last]
     rw [hb₂, sum_ite_succ_eq (fun b ↦ ∑ r ∈ Finset.univ.filter (· ≤ b.castSucc), w r) b₂]
     have huniv : insert (Fin.last N) (Finset.univ.filter (· ≤ b₂.castSucc)) = Finset.univ := by
       ext r; simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
-        Fin.le_def, Fin.ext_iff, Fin.val_castSucc, Fin.val_last, b₂]; have := r.2; omega
+        Fin.le_def, Fin.ext_iff, Fin.val_castSucc, Fin.val_last, b₂]; have := r.isLt; omega
     have hnm : Fin.last N ∉ Finset.univ.filter (· ≤ b₂.castSucc) := by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, Fin.val_castSucc,
         Fin.val_last, b₂]; omega
@@ -215,26 +215,26 @@ section GridCellsAndAdjacency
 /-- Four-neighbor unit-step adjacency on `Fin (M + 1) × Fin (N + 1)`: two cells `p` and `q` are
 adjacent iff they share one coordinate and differ by `1` in the other coordinate. -/
 def IsGridAdj4 {M N : ℕ} (p q : Fin (M + 1) × Fin (N + 1)) : Prop :=
-  (p.2 = q.2 ∧ (p.1.1 + 1 = q.1.1 ∨ q.1.1 + 1 = p.1.1)) ∨
-    (p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1))
+  (p.2 = q.2 ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)) ∨
+    (p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))
 
 /-- Definitional expansion of `Combinatorics.Grid.IsGridAdj4`. -/
 lemma isGridAdj4_def {M N : ℕ} (p q : Fin (M + 1) × Fin (N + 1)) :
     IsGridAdj4 p q =
-      ((p.2 = q.2 ∧ (p.1.1 + 1 = q.1.1 ∨ q.1.1 + 1 = p.1.1)) ∨
-        (p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1))) := rfl
+      ((p.2 = q.2 ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)) ∨
+        (p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))) := rfl
 
 /-- Characterization of `Combinatorics.Grid.IsGridAdj4`. -/
 @[simp, grind =] lemma isGridAdj4_iff {M N : ℕ} {p q : Fin (M + 1) × Fin (N + 1)} :
     IsGridAdj4 p q ↔
-      (p.2 = q.2 ∧ (p.1.1 + 1 = q.1.1 ∨ q.1.1 + 1 = p.1.1)) ∨
-        (p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1)) := Iff.rfl
+      (p.2 = q.2 ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)) ∨
+        (p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) := Iff.rfl
 
 /-- Four-neighbor grid adjacency `Combinatorics.Grid.IsGridAdj4` is decidable. -/
 instance instDecidableIsGridAdj4 {M N : ℕ} (p q : Fin (M + 1) × Fin (N + 1)) :
     Decidable (IsGridAdj4 p q) :=
-  inferInstanceAs (Decidable (((p.2 = q.2 ∧ (p.1.1 + 1 = q.1.1 ∨ q.1.1 + 1 = p.1.1)) ∨
-    (p.1 = q.1 ∧ (p.2.1 + 1 = q.2.1 ∨ q.2.1 + 1 = p.2.1)))))
+  inferInstanceAs (Decidable (((p.2 = q.2 ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)) ∨
+    (p.1 = q.1 ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)))))
 
 /-- Four-neighbor grid adjacency is symmetric. -/
 lemma IsGridAdj4.symm {M N : ℕ} {p q : Fin (M + 1) × Fin (N + 1)} (h : IsGridAdj4 p q) :
@@ -398,21 +398,21 @@ lemma exists_isIncidentGridSquare_of_isGridAdj4 {M N : ℕ} (hM : 0 < M) (hN : 0
     ∃ q : Fin M × Fin N, IsIncidentGridSquare u q ∧ IsIncidentGridSquare v q := by
   have hexIdx : ∀ {K : ℕ} (hK : 0 < K) (w : Fin (K + 1)),
       ∃ a : Fin K, w = a.castSucc ∨ w = a.succ := fun {K} hK w ↦ by
-    by_cases hw : w.1 < K
-    · exact ⟨⟨w.1, hw⟩, Or.inl (Fin.ext rfl)⟩
-    · exact ⟨⟨K - 1, by omega⟩, Or.inr (Fin.ext (by have := w.2; dsimp; omega))⟩
+    by_cases hw : w.val < K
+    · exact ⟨⟨w.val, hw⟩, Or.inl (Fin.ext rfl)⟩
+    · exact ⟨⟨K - 1, by omega⟩, Or.inr (Fin.ext (by have := w.isLt; dsimp; omega))⟩
   rcases hadj with ⟨hy, hx | hx⟩ | ⟨hx, hy | hy⟩
   · obtain ⟨b, hb⟩ := hexIdx hN u.2
-    exact ⟨(⟨u.1.1, by have := v.1.2; omega⟩, b), ⟨Or.inl (Fin.ext rfl), hb⟩,
+    exact ⟨(⟨u.1.val, by have := v.1.isLt; omega⟩, b), ⟨Or.inl (Fin.ext rfl), hb⟩,
       ⟨Or.inr (Fin.ext hx.symm), hy ▸ hb⟩⟩
   · obtain ⟨b, hb⟩ := hexIdx hN v.2
-    exact ⟨(⟨v.1.1, by have := u.1.2; omega⟩, b), ⟨Or.inr (Fin.ext hx.symm), hy.symm ▸ hb⟩,
+    exact ⟨(⟨v.1.val, by have := u.1.isLt; omega⟩, b), ⟨Or.inr (Fin.ext hx.symm), hy.symm ▸ hb⟩,
       ⟨Or.inl (Fin.ext rfl), hb⟩⟩
   · obtain ⟨a, ha⟩ := hexIdx hM u.1
-    exact ⟨(a, ⟨u.2.1, by have := v.2.2; omega⟩), ⟨ha, Or.inl (Fin.ext rfl)⟩,
+    exact ⟨(a, ⟨u.2.val, by have := v.2.isLt; omega⟩), ⟨ha, Or.inl (Fin.ext rfl)⟩,
       ⟨hx ▸ ha, Or.inr (Fin.ext hy.symm)⟩⟩
   · obtain ⟨a, ha⟩ := hexIdx hM v.1
-    exact ⟨(a, ⟨v.2.1, by have := u.2.2; omega⟩), ⟨hx.symm ▸ ha, Or.inr (Fin.ext hy.symm)⟩,
+    exact ⟨(a, ⟨v.2.val, by have := u.2.isLt; omega⟩), ⟨hx.symm ▸ ha, Or.inr (Fin.ext hy.symm)⟩,
       ⟨ha, Or.inl (Fin.ext rfl)⟩⟩
 
 end GridCellsAndAdjacency
@@ -425,11 +425,11 @@ def gridGrad (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) × Fin (N
     (A → R) →ₗ[R] (gridHorizAdj A ⊕ gridVertAdj A → R) where
   toFun f s := match s with
     | Sum.inl e =>
-      f ⟨(e.1.1.succ, e.1.2), (mem_gridHorizAdj.mp e.2).2⟩ -
-        f ⟨(e.1.1.castSucc, e.1.2), (mem_gridHorizAdj.mp e.2).1⟩
+      f ⟨(e.val.1.succ, e.val.2), (mem_gridHorizAdj.mp e.property).2⟩ -
+        f ⟨(e.val.1.castSucc, e.val.2), (mem_gridHorizAdj.mp e.property).1⟩
     | Sum.inr e =>
-      f ⟨(e.1.1, e.1.2.succ), (mem_gridVertAdj.mp e.2).2⟩ -
-        f ⟨(e.1.1, e.1.2.castSucc), (mem_gridVertAdj.mp e.2).1⟩
+      f ⟨(e.val.1, e.val.2.succ), (mem_gridVertAdj.mp e.property).2⟩ -
+        f ⟨(e.val.1, e.val.2.castSucc), (mem_gridVertAdj.mp e.property).1⟩
   map_add' f g := by ext (e | e) <;> simp only [Pi.add_apply] <;> abel
   map_smul' r f := by
     ext (e | e) <;> simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_sub]
@@ -439,35 +439,35 @@ lemma gridGrad_def (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) × 
     (f : A → R) (s : gridHorizAdj A ⊕ gridVertAdj A) :
     gridGrad R A f s = match s with
       | Sum.inl e =>
-        f ⟨(e.1.1.succ, e.1.2), (mem_gridHorizAdj.mp e.2).2⟩ -
-          f ⟨(e.1.1.castSucc, e.1.2), (mem_gridHorizAdj.mp e.2).1⟩
+        f ⟨(e.val.1.succ, e.val.2), (mem_gridHorizAdj.mp e.property).2⟩ -
+          f ⟨(e.val.1.castSucc, e.val.2), (mem_gridHorizAdj.mp e.property).1⟩
       | Sum.inr e =>
-        f ⟨(e.1.1, e.1.2.succ), (mem_gridVertAdj.mp e.2).2⟩ -
-          f ⟨(e.1.1, e.1.2.castSucc), (mem_gridVertAdj.mp e.2).1⟩ := rfl
+        f ⟨(e.val.1, e.val.2.succ), (mem_gridVertAdj.mp e.property).2⟩ -
+          f ⟨(e.val.1, e.val.2.castSucc), (mem_gridVertAdj.mp e.property).1⟩ := rfl
 
 /-- Evaluation of `Combinatorics.Grid.gridGrad` on a horizontal active edge. -/
 @[simp, grind =] lemma gridGrad_apply_inl {R : Type*} [Ring R] {M N : ℕ}
     (A : Finset (Fin (M + 1) × Fin (N + 1))) (f : A → R) (e : gridHorizAdj A) :
     gridGrad R A f (Sum.inl e) =
-      f ⟨(e.1.1.succ, e.1.2), (mem_gridHorizAdj.mp e.2).2⟩ -
-        f ⟨(e.1.1.castSucc, e.1.2), (mem_gridHorizAdj.mp e.2).1⟩ := rfl
+      f ⟨(e.val.1.succ, e.val.2), (mem_gridHorizAdj.mp e.property).2⟩ -
+        f ⟨(e.val.1.castSucc, e.val.2), (mem_gridHorizAdj.mp e.property).1⟩ := rfl
 
 /-- Evaluation of `Combinatorics.Grid.gridGrad` on a vertical active edge. -/
 @[simp, grind =] lemma gridGrad_apply_inr {R : Type*} [Ring R] {M N : ℕ}
     (A : Finset (Fin (M + 1) × Fin (N + 1))) (f : A → R) (e : gridVertAdj A) :
     gridGrad R A f (Sum.inr e) =
-      f ⟨(e.1.1, e.1.2.succ), (mem_gridVertAdj.mp e.2).2⟩ -
-        f ⟨(e.1.1, e.1.2.castSucc), (mem_gridVertAdj.mp e.2).1⟩ := rfl
+      f ⟨(e.val.1, e.val.2.succ), (mem_gridVertAdj.mp e.property).2⟩ -
+        f ⟨(e.val.1, e.val.2.castSucc), (mem_gridVertAdj.mp e.property).1⟩ := rfl
 
 /-- Discrete curl coboundary `R`-linear map `d₁` on an active grid subset `A` over a ring `R`. -/
 def gridCurl (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) × Fin (N + 1))) :
     (gridHorizAdj A ⊕ gridVertAdj A → R) →ₗ[R] (gridSquares A → R) where
   toFun ω q :=
-    have hq := mem_gridSquares.mp q.2
-    ω (Sum.inl ⟨(q.1.1, q.1.2.castSucc), mem_gridHorizAdj.mpr ⟨hq.1, hq.2.1⟩⟩) +
-      ω (Sum.inr ⟨(q.1.1.succ, q.1.2), mem_gridVertAdj.mpr ⟨hq.2.1, hq.2.2.2⟩⟩) -
-      ω (Sum.inl ⟨(q.1.1, q.1.2.succ), mem_gridHorizAdj.mpr ⟨hq.2.2.1, hq.2.2.2⟩⟩) -
-      ω (Sum.inr ⟨(q.1.1.castSucc, q.1.2), mem_gridVertAdj.mpr ⟨hq.1, hq.2.2.1⟩⟩)
+    have hq := mem_gridSquares.mp q.property
+    ω (Sum.inl ⟨(q.val.1, q.val.2.castSucc), mem_gridHorizAdj.mpr ⟨hq.1, hq.2.1⟩⟩) +
+      ω (Sum.inr ⟨(q.val.1.succ, q.val.2), mem_gridVertAdj.mpr ⟨hq.2.1, hq.2.2.2⟩⟩) -
+      ω (Sum.inl ⟨(q.val.1, q.val.2.succ), mem_gridHorizAdj.mpr ⟨hq.2.2.1, hq.2.2.2⟩⟩) -
+      ω (Sum.inr ⟨(q.val.1.castSucc, q.val.2), mem_gridVertAdj.mpr ⟨hq.1, hq.2.2.1⟩⟩)
   map_add' ω₁ ω₂ := by ext q; simp only [Pi.add_apply]; abel
   map_smul' r ω := by
     ext q; simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_add, mul_sub]
@@ -476,28 +476,36 @@ def gridCurl (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) × Fin (N
 lemma gridCurl_def (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) × Fin (N + 1)))
     (ω : gridHorizAdj A ⊕ gridVertAdj A → R) :
     gridCurl R A ω = fun q ↦
-      ω (Sum.inl ⟨(q.1.1, q.1.2.castSucc),
-          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.2).1, (mem_gridSquares.mp q.2).2.1⟩⟩) +
-        ω (Sum.inr ⟨(q.1.1.succ, q.1.2),
-          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.2).2.1, (mem_gridSquares.mp q.2).2.2.2⟩⟩) -
-        ω (Sum.inl ⟨(q.1.1, q.1.2.succ),
-          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.2).2.2.1, (mem_gridSquares.mp q.2).2.2.2⟩⟩) -
-        ω (Sum.inr ⟨(q.1.1.castSucc, q.1.2),
-          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.2).1, (mem_gridSquares.mp q.2).2.2.1⟩⟩) := rfl
+      ω (Sum.inl ⟨(q.val.1, q.val.2.castSucc),
+          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.property).1,
+            (mem_gridSquares.mp q.property).2.1⟩⟩) +
+        ω (Sum.inr ⟨(q.val.1.succ, q.val.2),
+          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.property).2.1,
+            (mem_gridSquares.mp q.property).2.2.2⟩⟩) -
+        ω (Sum.inl ⟨(q.val.1, q.val.2.succ),
+          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.property).2.2.1,
+            (mem_gridSquares.mp q.property).2.2.2⟩⟩) -
+        ω (Sum.inr ⟨(q.val.1.castSucc, q.val.2),
+          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.property).1,
+            (mem_gridSquares.mp q.property).2.2.1⟩⟩) := rfl
 
 /-- Evaluation of `Combinatorics.Grid.gridCurl` on an active `2 × 2` square. -/
 @[simp, grind =] lemma gridCurl_apply {R : Type*} [Ring R] {M N : ℕ}
     (A : Finset (Fin (M + 1) × Fin (N + 1))) (ω : gridHorizAdj A ⊕ gridVertAdj A → R)
     (q : gridSquares A) :
     gridCurl R A ω q =
-      ω (Sum.inl ⟨(q.1.1, q.1.2.castSucc),
-          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.2).1, (mem_gridSquares.mp q.2).2.1⟩⟩) +
-        ω (Sum.inr ⟨(q.1.1.succ, q.1.2),
-          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.2).2.1, (mem_gridSquares.mp q.2).2.2.2⟩⟩) -
-        ω (Sum.inl ⟨(q.1.1, q.1.2.succ),
-          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.2).2.2.1, (mem_gridSquares.mp q.2).2.2.2⟩⟩) -
-        ω (Sum.inr ⟨(q.1.1.castSucc, q.1.2),
-          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.2).1, (mem_gridSquares.mp q.2).2.2.1⟩⟩) :=
+      ω (Sum.inl ⟨(q.val.1, q.val.2.castSucc),
+          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.property).1,
+            (mem_gridSquares.mp q.property).2.1⟩⟩) +
+        ω (Sum.inr ⟨(q.val.1.succ, q.val.2),
+          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.property).2.1,
+            (mem_gridSquares.mp q.property).2.2.2⟩⟩) -
+        ω (Sum.inl ⟨(q.val.1, q.val.2.succ),
+          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.property).2.2.1,
+            (mem_gridSquares.mp q.property).2.2.2⟩⟩) -
+        ω (Sum.inr ⟨(q.val.1.castSucc, q.val.2),
+          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.property).1,
+            (mem_gridSquares.mp q.property).2.2.1⟩⟩) :=
   rfl
 
 /-- Discrete `1`-boundary `R`-linear map `∂₁` over a ring `R`, formally adjoint to
@@ -506,11 +514,11 @@ def gridBound1 (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) × Fin 
     (gridHorizAdj A ⊕ gridVertAdj A → R) →ₗ[R] (A → R) where
   toFun c p :=
     (∑ e : gridHorizAdj A,
-      ((if (e.1.1.succ, e.1.2) = p.1 then c (Sum.inl e) else 0) -
-       (if (e.1.1.castSucc, e.1.2) = p.1 then c (Sum.inl e) else 0))) +
+      ((if (e.val.1.succ, e.val.2) = p.val then c (Sum.inl e) else 0) -
+       (if (e.val.1.castSucc, e.val.2) = p.val then c (Sum.inl e) else 0))) +
     (∑ e : gridVertAdj A,
-      ((if (e.1.1, e.1.2.succ) = p.1 then c (Sum.inr e) else 0) -
-       (if (e.1.1, e.1.2.castSucc) = p.1 then c (Sum.inr e) else 0)))
+      ((if (e.val.1, e.val.2.succ) = p.val then c (Sum.inr e) else 0) -
+       (if (e.val.1, e.val.2.castSucc) = p.val then c (Sum.inr e) else 0)))
   map_add' c₁ c₂ := by
     ext p; simp only [Pi.add_apply]
     rw [add_add_add_comm, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
@@ -526,22 +534,22 @@ lemma gridBound1_def (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) �
     (c : gridHorizAdj A ⊕ gridVertAdj A → R) :
     gridBound1 R A c = fun p ↦
       (∑ e : gridHorizAdj A,
-        ((if (e.1.1.succ, e.1.2) = p.1 then c (Sum.inl e) else 0) -
-         (if (e.1.1.castSucc, e.1.2) = p.1 then c (Sum.inl e) else 0))) +
+        ((if (e.val.1.succ, e.val.2) = p.val then c (Sum.inl e) else 0) -
+         (if (e.val.1.castSucc, e.val.2) = p.val then c (Sum.inl e) else 0))) +
       (∑ e : gridVertAdj A,
-        ((if (e.1.1, e.1.2.succ) = p.1 then c (Sum.inr e) else 0) -
-         (if (e.1.1, e.1.2.castSucc) = p.1 then c (Sum.inr e) else 0))) := rfl
+        ((if (e.val.1, e.val.2.succ) = p.val then c (Sum.inr e) else 0) -
+         (if (e.val.1, e.val.2.castSucc) = p.val then c (Sum.inr e) else 0))) := rfl
 
 /-- Evaluation of `Combinatorics.Grid.gridBound1` at an active cell `p ∈ A`. -/
 @[simp, grind =] lemma gridBound1_apply {R : Type*} [Ring R] {M N : ℕ}
     (A : Finset (Fin (M + 1) × Fin (N + 1))) (c : gridHorizAdj A ⊕ gridVertAdj A → R) (p : A) :
     gridBound1 R A c p =
       (∑ e : gridHorizAdj A,
-        ((if (e.1.1.succ, e.1.2) = p.1 then c (Sum.inl e) else 0) -
-         (if (e.1.1.castSucc, e.1.2) = p.1 then c (Sum.inl e) else 0))) +
+        ((if (e.val.1.succ, e.val.2) = p.val then c (Sum.inl e) else 0) -
+         (if (e.val.1.castSucc, e.val.2) = p.val then c (Sum.inl e) else 0))) +
       (∑ e : gridVertAdj A,
-        ((if (e.1.1, e.1.2.succ) = p.1 then c (Sum.inr e) else 0) -
-         (if (e.1.1, e.1.2.castSucc) = p.1 then c (Sum.inr e) else 0))) := rfl
+        ((if (e.val.1, e.val.2.succ) = p.val then c (Sum.inr e) else 0) -
+         (if (e.val.1, e.val.2.castSucc) = p.val then c (Sum.inr e) else 0))) := rfl
 
 /-- Discrete `2`-boundary `R`-linear map `∂₂` over a ring `R`, formally adjoint to
 `Combinatorics.Grid.gridCurl`. -/
@@ -550,12 +558,12 @@ def gridBound2 (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) × Fin 
   toFun σ s := match s with
     | Sum.inl e =>
       ∑ q : gridSquares A,
-        ((if (q.1.1, q.1.2.castSucc) = e.1 then σ q else 0) -
-         (if (q.1.1, q.1.2.succ) = e.1 then σ q else 0))
+        ((if (q.val.1, q.val.2.castSucc) = e.val then σ q else 0) -
+         (if (q.val.1, q.val.2.succ) = e.val then σ q else 0))
     | Sum.inr e =>
       ∑ q : gridSquares A,
-        ((if (q.1.1.succ, q.1.2) = e.1 then σ q else 0) -
-         (if (q.1.1.castSucc, q.1.2) = e.1 then σ q else 0))
+        ((if (q.val.1.succ, q.val.2) = e.val then σ q else 0) -
+         (if (q.val.1.castSucc, q.val.2) = e.val then σ q else 0))
   map_add' σ₁ σ₂ := by
     ext (e | e) <;> simp only [Pi.add_apply, ← Finset.sum_add_distrib] <;>
       refine Finset.sum_congr rfl fun q _ ↦ by split_ifs <;> abel
@@ -570,28 +578,28 @@ lemma gridBound2_def (R : Type*) [Ring R] {M N : ℕ} (A : Finset (Fin (M + 1) �
     gridBound2 R A σ s = match s with
       | Sum.inl e =>
         ∑ q : gridSquares A,
-          ((if (q.1.1, q.1.2.castSucc) = e.1 then σ q else 0) -
-           (if (q.1.1, q.1.2.succ) = e.1 then σ q else 0))
+          ((if (q.val.1, q.val.2.castSucc) = e.val then σ q else 0) -
+           (if (q.val.1, q.val.2.succ) = e.val then σ q else 0))
       | Sum.inr e =>
         ∑ q : gridSquares A,
-          ((if (q.1.1.succ, q.1.2) = e.1 then σ q else 0) -
-           (if (q.1.1.castSucc, q.1.2) = e.1 then σ q else 0)) := rfl
+          ((if (q.val.1.succ, q.val.2) = e.val then σ q else 0) -
+           (if (q.val.1.castSucc, q.val.2) = e.val then σ q else 0)) := rfl
 
 /-- Evaluation of `Combinatorics.Grid.gridBound2` on a horizontal active edge. -/
 @[simp, grind =] lemma gridBound2_apply_inl {R : Type*} [Ring R] {M N : ℕ}
     (A : Finset (Fin (M + 1) × Fin (N + 1))) (σ : gridSquares A → R) (e : gridHorizAdj A) :
     gridBound2 R A σ (Sum.inl e) =
       ∑ q : gridSquares A,
-        ((if (q.1.1, q.1.2.castSucc) = e.1 then σ q else 0) -
-         (if (q.1.1, q.1.2.succ) = e.1 then σ q else 0)) := rfl
+        ((if (q.val.1, q.val.2.castSucc) = e.val then σ q else 0) -
+         (if (q.val.1, q.val.2.succ) = e.val then σ q else 0)) := rfl
 
 /-- Evaluation of `Combinatorics.Grid.gridBound2` on a vertical active edge. -/
 @[simp, grind =] lemma gridBound2_apply_inr {R : Type*} [Ring R] {M N : ℕ}
     (A : Finset (Fin (M + 1) × Fin (N + 1))) (σ : gridSquares A → R) (e : gridVertAdj A) :
     gridBound2 R A σ (Sum.inr e) =
       ∑ q : gridSquares A,
-        ((if (q.1.1.succ, q.1.2) = e.1 then σ q else 0) -
-         (if (q.1.1.castSucc, q.1.2) = e.1 then σ q else 0)) := rfl
+        ((if (q.val.1.succ, q.val.2) = e.val then σ q else 0) -
+         (if (q.val.1.castSucc, q.val.2) = e.val then σ q else 0)) := rfl
 
 /-- Cochain complex property `d₁ (d₀ f) = 0` over any ring `R`. -/
 @[simp] lemma gridCurl_comp_gridGrad {R : Type*} [Ring R] {M N : ℕ}
@@ -619,15 +627,16 @@ theorem surjective_gridCurl (R : Type*) [Ring R] {M N : ℕ}
   let ηExt : Fin M × Fin N → R := fun q ↦ if h : q ∈ gridSquares A then η ⟨q, h⟩ else 0
   let ω : gridHorizAdj A ⊕ gridVertAdj A → R := fun s ↦ match s with
     | Sum.inl _ => 0
-    | Sum.inr e => ∑ k ∈ Finset.univ.filter (fun k : Fin M ↦ k.1 < e.1.1.1), ηExt (k, e.1.2)
+    | Sum.inr e => ∑ k ∈ Finset.univ.filter (fun k : Fin M ↦ k.val < e.val.1.val), ηExt (k, e.val.2)
   refine ⟨ω, funext fun q ↦ ?_⟩
   simp only [gridCurl_apply, ω]
-  have hfilt : Finset.univ.filter (fun k : Fin M ↦ k.1 < q.1.1.succ.1) =
-      insert q.1.1 (Finset.univ.filter (fun k : Fin M ↦ k.1 < q.1.1.castSucc.1)) := by
+  have hfilt : Finset.univ.filter (fun k : Fin M ↦ k.val < q.val.1.succ.val) =
+      insert q.val.1 (Finset.univ.filter (fun k : Fin M ↦ k.val < q.val.1.castSucc.val)) := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Fin.val_succ, Fin.val_castSucc, Fin.ext_iff]; omega
-  have hnotmem : q.1.1 ∉ Finset.univ.filter (fun k : Fin M ↦ k.1 < q.1.1.castSucc.1) := by simp
-  have hq_eta : ηExt q.1 = η q := by simp only [ηExt, q.2, ↓reduceDIte]
+  have hnotmem : q.val.1 ∉ Finset.univ.filter (fun k : Fin M ↦ k.val < q.val.1.castSucc.val) := by
+    simp
+  have hq_eta : ηExt q.val = η q := by simp only [ηExt, q.property, ↓reduceDIte]
   rw [hfilt, Finset.sum_insert hnotmem, Prod.mk.eta, hq_eta]; abel
 
 /-- Any `0`-cochain `f ∈ ker d₀` over a ring `R` takes equal values on four-adjacent active cells
@@ -637,9 +646,9 @@ lemma apply_eq_of_ker_gridGrad_of_isGridAdj4 {R : Type*} [Ring R] {M N : ℕ}
     {u v : Fin (M + 1) × Fin (N + 1)} (hu : u ∈ A) (hv : v ∈ A) (hadj : IsGridAdj4 u v) :
     f ⟨u, hu⟩ = f ⟨v, hv⟩ := by
   have hH : ∀ {x y : Fin (M + 1) × Fin (N + 1)} (hx : x ∈ A) (hy : y ∈ A),
-      x.2 = y.2 → x.1.1 + 1 = y.1.1 → f ⟨x, hx⟩ = f ⟨y, hy⟩ := by
+      x.2 = y.2 → x.1.val + 1 = y.1.val → f ⟨x, hx⟩ = f ⟨y, hy⟩ := by
     intro x y hxA hyA h2 h1
-    let i : Fin M := ⟨x.1.1, by have := y.1.2; omega⟩
+    let i : Fin M := ⟨x.1.val, by have := y.1.isLt; omega⟩
     have hx_eq : (i.castSucc, x.2) = x := Prod.ext (Fin.ext rfl) rfl
     have hy_eq : (i.succ, x.2) = y := Prod.ext (Fin.ext h1) h2
     have he : (i, x.2) ∈ gridHorizAdj A := mem_gridHorizAdj.mpr ⟨hx_eq ▸ hxA, hy_eq ▸ hyA⟩
@@ -649,9 +658,9 @@ lemma apply_eq_of_ker_gridGrad_of_isGridAdj4 {R : Type*} [Ring R] {M N : ℕ}
     rw [gridGrad_apply_inl, Pi.zero_apply, hp₁, hp₂] at h0
     exact (sub_eq_zero.mp h0).symm
   have hV : ∀ {x y : Fin (M + 1) × Fin (N + 1)} (hx : x ∈ A) (hy : y ∈ A),
-      x.1 = y.1 → x.2.1 + 1 = y.2.1 → f ⟨x, hx⟩ = f ⟨y, hy⟩ := by
+      x.1 = y.1 → x.2.val + 1 = y.2.val → f ⟨x, hx⟩ = f ⟨y, hy⟩ := by
     intro x y hxA hyA h1 h2
-    let j : Fin N := ⟨x.2.1, by have := y.2.2; omega⟩
+    let j : Fin N := ⟨x.2.val, by have := y.2.isLt; omega⟩
     have hx_eq : (x.1, j.castSucc) = x := Prod.ext rfl (Fin.ext rfl)
     have hy_eq : (x.1, j.succ) = y := Prod.ext h1 (Fin.ext h2)
     have he : (x.1, j) ∈ gridVertAdj A := mem_gridVertAdj.mpr ⟨hx_eq ▸ hxA, hy_eq ▸ hyA⟩
@@ -683,12 +692,12 @@ def kerGridGradEquiv (R : Type*) [Ring R] {M N : ℕ}
     {A : Finset (Fin (M + 1) × Fin (N + 1))} {p₀ : Fin (M + 1) × Fin (N + 1)} (hp₀ : p₀ ∈ A)
     (hConn : ∀ p ∈ A, Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v) p₀ p) :
     LinearMap.ker (gridGrad R A) ≃ₗ[R] R where
-  toFun f := f.1 ⟨p₀, hp₀⟩
+  toFun f := f.val ⟨p₀, hp₀⟩
   invFun r := ⟨fun _ ↦ r, by ext (e | e) <;> simp⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv f := Subtype.ext (funext fun ⟨q, hq⟩ ↦
-    (apply_eq_of_ker_gridGrad_of_reflTransGen f.2 hp₀ hq (hConn q hq)).symm)
+    (apply_eq_of_ker_gridGrad_of_reflTransGen f.property hp₀ hq (hConn q hq)).symm)
   right_inv _ := rfl
 
 /-- Definitional expansion of `Combinatorics.Grid.kerGridGradEquiv`. -/
@@ -696,14 +705,14 @@ lemma kerGridGradEquiv_def (R : Type*) [Ring R] {M N : ℕ}
     {A : Finset (Fin (M + 1) × Fin (N + 1))} {p₀ : Fin (M + 1) × Fin (N + 1)} (hp₀ : p₀ ∈ A)
     (hConn : ∀ p ∈ A, Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v) p₀ p) :
     (kerGridGradEquiv R hp₀ hConn : LinearMap.ker (gridGrad R A) → R) =
-      fun f ↦ f.1 ⟨p₀, hp₀⟩ := rfl
+      fun f ↦ f.val ⟨p₀, hp₀⟩ := rfl
 
 /-- Forward evaluation of `Combinatorics.Grid.kerGridGradEquiv` at `p₀ ∈ A`. -/
 @[simp, grind =] lemma kerGridGradEquiv_apply {R : Type*} [Ring R] {M N : ℕ}
     {A : Finset (Fin (M + 1) × Fin (N + 1))} {p₀ : Fin (M + 1) × Fin (N + 1)} (hp₀ : p₀ ∈ A)
     (hConn : ∀ p ∈ A, Relation.ReflTransGen (fun u v ↦ u ∈ A ∧ v ∈ A ∧ IsGridAdj4 u v) p₀ p)
     (f : LinearMap.ker (gridGrad R A)) :
-    kerGridGradEquiv R hp₀ hConn f = f.1 ⟨p₀, hp₀⟩ := rfl
+    kerGridGradEquiv R hp₀ hConn f = f.val ⟨p₀, hp₀⟩ := rfl
 
 /-- Inverse evaluation of `Combinatorics.Grid.kerGridGradEquiv` as the constant `0`-cochain. -/
 @[simp, grind =] lemma coe_kerGridGradEquiv_symm_apply {R : Type*} [Ring R] {M N : ℕ}
@@ -734,16 +743,16 @@ lemma gridBound1_adjoint {R : Type*} [Ring R] {M N : ℕ}
   · simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     simp_rw [sub_mul, Finset.sum_sub_distrib, ite_mul, zero_mul]
-    rw [sum_subtype_ite_eq (e.1.1.succ, e.1.2) (mem_gridHorizAdj.mp e.2).2
+    rw [sum_subtype_ite_eq (e.val.1.succ, e.val.2) (mem_gridHorizAdj.mp e.property).2
       (fun x ↦ c (Sum.inl e) * f x)]
-    rw [sum_subtype_ite_eq (e.1.1.castSucc, e.1.2) (mem_gridHorizAdj.mp e.2).1
+    rw [sum_subtype_ite_eq (e.val.1.castSucc, e.val.2) (mem_gridHorizAdj.mp e.property).1
       (fun x ↦ c (Sum.inl e) * f x), mul_sub]
   · simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     simp_rw [sub_mul, Finset.sum_sub_distrib, ite_mul, zero_mul]
-    rw [sum_subtype_ite_eq (e.1.1, e.1.2.succ) (mem_gridVertAdj.mp e.2).2
+    rw [sum_subtype_ite_eq (e.val.1, e.val.2.succ) (mem_gridVertAdj.mp e.property).2
       (fun x ↦ c (Sum.inr e) * f x)]
-    rw [sum_subtype_ite_eq (e.1.1, e.1.2.castSucc) (mem_gridVertAdj.mp e.2).1
+    rw [sum_subtype_ite_eq (e.val.1, e.val.2.castSucc) (mem_gridVertAdj.mp e.property).1
       (fun x ↦ c (Sum.inr e) * f x), mul_sub]
 
 /-- Formal Stokes adjointness in degree `2` over any ring `R`:
@@ -756,33 +765,35 @@ lemma gridBound2_adjoint {R : Type*} [Ring R] {M N : ℕ}
   rw [Fintype.sum_sum_type]
   have hrhsH : ∑ e : gridHorizAdj A, ω (Sum.inl e) * gridBound2 R A σ (Sum.inl e) =
       ∑ q : gridSquares A,
-        (ω (Sum.inl ⟨(q.1.1, q.1.2.castSucc),
-          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.2).1, (mem_gridSquares.mp q.2).2.1⟩⟩) -
-         ω (Sum.inl ⟨(q.1.1, q.1.2.succ),
-          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.2).2.2.1,
-            (mem_gridSquares.mp q.2).2.2.2⟩⟩)) * σ q := by
+        (ω (Sum.inl ⟨(q.val.1, q.val.2.castSucc),
+          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.property).1,
+            (mem_gridSquares.mp q.property).2.1⟩⟩) -
+         ω (Sum.inl ⟨(q.val.1, q.val.2.succ),
+          mem_gridHorizAdj.mpr ⟨(mem_gridSquares.mp q.property).2.2.1,
+            (mem_gridSquares.mp q.property).2.2.2⟩⟩)) * σ q := by
     simp only [gridBound2_apply_inl, Finset.mul_sum]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp_rw [mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero]
-    have hq := mem_gridSquares.mp q.2
-    rw [sum_subtype_ite_eq (q.1.1, q.1.2.castSucc) (mem_gridHorizAdj.mpr ⟨hq.1, hq.2.1⟩)
+    have hq := mem_gridSquares.mp q.property
+    rw [sum_subtype_ite_eq (q.val.1, q.val.2.castSucc) (mem_gridHorizAdj.mpr ⟨hq.1, hq.2.1⟩)
       (fun e ↦ ω (Sum.inl e) * σ q)]
-    rw [sum_subtype_ite_eq (q.1.1, q.1.2.succ) (mem_gridHorizAdj.mpr ⟨hq.2.2.1, hq.2.2.2⟩)
+    rw [sum_subtype_ite_eq (q.val.1, q.val.2.succ) (mem_gridHorizAdj.mpr ⟨hq.2.2.1, hq.2.2.2⟩)
       (fun e ↦ ω (Sum.inl e) * σ q), sub_mul]
   have hrhsV : ∑ e : gridVertAdj A, ω (Sum.inr e) * gridBound2 R A σ (Sum.inr e) =
       ∑ q : gridSquares A,
-        (ω (Sum.inr ⟨(q.1.1.succ, q.1.2),
-          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.2).2.1, (mem_gridSquares.mp q.2).2.2.2⟩⟩) -
-         ω (Sum.inr ⟨(q.1.1.castSucc, q.1.2),
-          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.2).1,
-            (mem_gridSquares.mp q.2).2.2.1⟩⟩)) * σ q := by
+        (ω (Sum.inr ⟨(q.val.1.succ, q.val.2),
+          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.property).2.1,
+            (mem_gridSquares.mp q.property).2.2.2⟩⟩) -
+         ω (Sum.inr ⟨(q.val.1.castSucc, q.val.2),
+          mem_gridVertAdj.mpr ⟨(mem_gridSquares.mp q.property).1,
+            (mem_gridSquares.mp q.property).2.2.1⟩⟩)) * σ q := by
     simp only [gridBound2_apply_inr, Finset.mul_sum]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
     simp_rw [mul_sub, Finset.sum_sub_distrib, mul_ite, mul_zero]
-    have hq := mem_gridSquares.mp q.2
-    rw [sum_subtype_ite_eq (q.1.1.succ, q.1.2) (mem_gridVertAdj.mpr ⟨hq.2.1, hq.2.2.2⟩)
+    have hq := mem_gridSquares.mp q.property
+    rw [sum_subtype_ite_eq (q.val.1.succ, q.val.2) (mem_gridVertAdj.mpr ⟨hq.2.1, hq.2.2.2⟩)
       (fun e ↦ ω (Sum.inr e) * σ q)]
-    rw [sum_subtype_ite_eq (q.1.1.castSucc, q.1.2) (mem_gridVertAdj.mpr ⟨hq.1, hq.2.2.1⟩)
+    rw [sum_subtype_ite_eq (q.val.1.castSucc, q.val.2) (mem_gridVertAdj.mpr ⟨hq.1, hq.2.2.1⟩)
       (fun e ↦ ω (Sum.inr e) * σ q), sub_mul]
   rw [hrhsH, hrhsV, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun q _ ↦ ?_

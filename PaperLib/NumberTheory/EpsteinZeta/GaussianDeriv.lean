@@ -46,6 +46,12 @@ $\partial^\alpha \exp(-\pi c \|r\|_2^2)$ on $\mathbb{R}^d$ and $\mathbb{C}^d$.
   `Complex.partialDerivVec_exp_neg_pi_euclidSq_div_sq`,
   `Complex.partialDerivVec_exp_neg_pi_euclidSq_mul_sq`: multi-index partial derivatives of scaled
   real and complex Gaussians.
+
+## References
+
+* Andreas A. Buchheit, Jonathan K. Busse, Torsten Keßler, Filipp N. Rybakov, *Zeta expansion for
+  long-range interactions under periodic boundary conditions with applications to
+  micromagnetics*, arXiv:2509.26274 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,13 +167,8 @@ private lemma crandallPoly1DGen_step_identity {K : Type*} [Field K] [CharZero K]
         Nat.cast_sub (by omega : 2 * l + 1 ≤ n)]
       push_cast; ring
     field_simp [hl_ne, hl_succ_ne, hm1_pos, hm2_ne]
-    calc
-      2 * c * c ^ (n - (l + 1)) * (n.factorial : K) * x * (2 * x) ^ (n - 2 * (l + 1)) *
-          ((l + 1 : ℕ) : K)
-        = c * c ^ (n - (l + 1)) * (n.factorial : K) * x * (2 * x) ^ (n - 2 * (l + 1)) *
-            (2 * ((l + 1 : ℕ) : K)) := by ring
-      _ = c * c ^ (n - (l + 1)) * (n.factorial : K) * x * (2 * x) ^ (n - 2 * (l + 1)) *
-            (((n + 1 : ℕ) : K) - ((n - 2 * l - 1 : ℕ) : K)) := by rw [hcast]
+    rw [hcast]
+    ring
   · have hn_eq : n = 2 * l + 1 := by omega
     unfold crandallPoly1DGen
     rw [ite_eq_left h1, ite_eq_right h2, hsub1, hsub2, hfac_n, hfac_l, mul_zero, sub_zero]
@@ -231,7 +232,7 @@ private lemma crandallPolyGen_zero {K : Type*} [Field K] [CharZero K] (c : K) {d
       if α = 2 • β then c ^ β.degree * ((α.factorial : K) / (β.factorial : K)) else 0 := by
   by_cases h : α = 2 • β
   · subst h
-    have hle : ∀ i, 2 * β i ≤ (2 • β) i := fun i ↦ by simp [smul_eq_mul]
+    have hle : ∀ i, 2 * β i ≤ (2 • β) i := fun i ↦ by simp
     have hβle : β ≤ 2 • β := fun i ↦ by simp only [Pi.smul_apply, smul_eq_mul]; omega
     have hdeg : (2 • β).degree - β.degree = β.degree := by
       rw [← MultiIndex.degree_sub hβle]

@@ -15,6 +15,12 @@ Analytical bounds and centroid identities for `InformationTheory.klDiv` on finit
 (`TauCeti.Probability.finiteMixtureMeasure`), uniform mixtures (`InformationTheory.uniformMixture`
 and `ProbabilityTheory.uniformStdSimplex`), and Gaussian mixtures
 (`TauCeti.Probability.gaussianMixtureMeasure`).
+
+## References
+
+* Milad Sefidgaran, Abdellatif Zaidi, Piotr Krasnowski, *Generalization Guarantees for
+  Representation Learning via Data-Dependent Gaussian Mixture Priors*, arXiv:2502.15540 (2025)
+  (source licensed under CC BY 4.0).
 -/
 public section
 open Convexity MeasureTheory ProbabilityTheory Real Set TauCeti.Probability

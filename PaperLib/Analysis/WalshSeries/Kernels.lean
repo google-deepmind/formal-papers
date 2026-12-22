@@ -44,6 +44,11 @@ $G = (\mathbb{Z}/2\mathbb{Z})^{\mathbb{N}}$ equipped with Haar probability measu
   `MeasureTheory.mul_walshFejerKernel_add_two_pow`,
   `MeasureTheory.mul_walshFejerKernel_eq_sum_bits`,
   `MeasureTheory.integral_abs_walshFejerKernel_le_two`.
+
+## References
+
+* George Tephnadze, *Strong convergence theorems of Walsh-Fej\'er means*, arXiv:1410.7636 (2014)
+  (source licensed under CC-PDDC).
 -/
 
 public section
@@ -372,7 +377,7 @@ private lemma generateFrom_dyadicCylinders :
     have hunion : (fun x : CantorGroup ↦ x k) ⁻¹' {a} =
         ⋃ p : Fin k → ZMod 2, dyadicCylinder (k + 1) (extPfx p) := by
       ext x; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_iUnion, mem_dyadicCylinder]
-      refine ⟨fun hxk ↦ ⟨fun i ↦ x i.1, fun j hj ↦ ?_⟩,
+      refine ⟨fun hxk ↦ ⟨fun i ↦ x i.val, fun j hj ↦ ?_⟩,
         fun ⟨p, hp⟩ ↦ by simpa [extPfx] using hp k (Nat.lt_succ_self k)⟩
       rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hlt | rfl <;> simp [extPfx, *]
     rw [hunion]

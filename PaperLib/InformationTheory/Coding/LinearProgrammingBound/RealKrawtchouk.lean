@@ -29,6 +29,11 @@ linear-programming bound function `Real.lp1Bound` with its involutive argument `
   `Real.lp1Bound_zero`, `Real.lp1Bound_plotkinThreshold`, `Real.lp1Bound_nonneg`,
   `Real.lp1Bound_pos`, `Real.lp1Bound_le_one`, `Real.lp1Bound_strictAntiOn`,
   `Real.lp1Bound_continuous`, `Real.lp1Bound_continuousOn`.
+
+## References
+
+* Stefano Della Fiore, Marco Dalai, *Bounds on $k$-hash distances and rates of linear codes*,
+  arXiv:2505.05239 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

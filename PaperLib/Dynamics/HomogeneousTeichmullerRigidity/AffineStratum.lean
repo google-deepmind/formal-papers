@@ -165,12 +165,12 @@ class IsIntegralPeriodManifold (d : ℕ) (X : Type*) [TopologicalSpace X]
     e₁ ∈ atlas (PeriodSpace d) X → e₂ ∈ atlas (PeriodSpace d) X →
     ∀ x ∈ e₁.source ∩ e₂.source, ∃ (U : Set X) (γ : Matrix.GeneralLinearGroup (Fin d) ℤ),
       IsOpen U ∧ x ∈ U ∧ U ⊆ e₁.source ∩ e₂.source ∧
-      ∀ y ∈ U, e₂ y = ((γ.map (Int.castRingHom ℝ)).1.mulVec (e₁ y).1,
-        (γ.map (Int.castRingHom ℝ)).1.mulVec (e₁ y).2)
+      ∀ y ∈ U, e₂ y = ((γ.map (Int.castRingHom ℝ)).val.mulVec (e₁ y).1,
+        (γ.map (Int.castRingHom ℝ)).val.mulVec (e₁ y).2)
   /-- Local linearity of the $\mathrm{SL}_2(\mathbb{R})$-action in period charts near `1`. -/
   local_sl2_linear : ∀ e ∈ atlas (PeriodSpace d) X, ∀ x ∈ e.source,
     ∀ᶠ g : SL(2, ℝ) in 𝓝 1,
-      g • x ∈ e.source ∧ e (g • x) = prodMatTwoRealAct (Fin d → ℝ) g.1 (e x)
+      g • x ∈ e.source ∧ e (g • x) = prodMatTwoRealAct (Fin d → ℝ) g.val (e x)
   /-- Local linearity of the positive-real radial action in period charts near `1`. -/
   local_posReal_linear : ∀ e ∈ atlas (PeriodSpace d) X, ∀ x ∈ e.source,
     ∀ᶠ r : {r : ℝ // 0 < r} in 𝓝 1,
@@ -191,13 +191,15 @@ theorem isIntegralPeriodManifold_iff {A : X → ℝ} :
         e₁ ∈ atlas (PeriodSpace d) X → e₂ ∈ atlas (PeriodSpace d) X →
         ∀ x ∈ e₁.source ∩ e₂.source, ∃ (U : Set X) (γ : Matrix.GeneralLinearGroup (Fin d) ℤ),
           IsOpen U ∧ x ∈ U ∧ U ⊆ e₁.source ∩ e₂.source ∧
-          ∀ y ∈ U, e₂ y = ((γ.map (Int.castRingHom ℝ)).1.mulVec (e₁ y).1,
-            (γ.map (Int.castRingHom ℝ)).1.mulVec (e₁ y).2)) ∧
+          ∀ y ∈ U, e₂ y = ((γ.map (Int.castRingHom ℝ)).val.mulVec (e₁ y).1,
+            (γ.map (Int.castRingHom ℝ)).val.mulVec (e₁ y).2)) ∧
       (∀ e ∈ atlas (PeriodSpace d) X, ∀ x ∈ e.source, ∀ᶠ g : SL(2, ℝ) in 𝓝 1,
-        g • x ∈ e.source ∧ e (g • x) = prodMatTwoRealAct (Fin d → ℝ) g.1 (e x)) ∧
+        g • x ∈ e.source ∧ e (g • x) = prodMatTwoRealAct (Fin d → ℝ) g.val (e x)) ∧
       (∀ e ∈ atlas (PeriodSpace d) X, ∀ x ∈ e.source, ∀ᶠ r : {r : ℝ // 0 < r} in 𝓝 1,
         r • x ∈ e.source ∧ e (r • x) = ((r : ℝ) • (e x).1, (r : ℝ) • (e x).2)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩, fun ⟨h1, h2, h3, h4, h5, h6, h7⟩ ↦
+  ⟨fun h ↦ ⟨h.isQuadraticConeScaling, h.continuousSMul_sl2, h.area_sl2_invariant,
+      h.smul_comm_posReal, h.integral_transitions, h.local_sl2_linear, h.local_posReal_linear⟩,
+          fun ⟨h1, h2, h3, h4, h5, h6, h7⟩ ↦
     ⟨h1, h2, h3, h4, h5, h6, h7⟩⟩
 
 /-- Predicate that `M ⊆ unitAreaLocus A` is an immersed **affine invariant submanifold**:
@@ -550,7 +552,7 @@ class IsAbelianStratum (g : ℕ) {m : ℕ} (κ : Fin m → ℕ) {X : Type*} [Top
       (α : X → TranslationStructure S₀ p₀ κ), Function.Injective p₀ ∧
       (∀ q : TranslationStructure S₀ p₀ κ, {x : X | (α x).IsMarkedDiffeoEquiv q}.Finite) ∧
       (∀ (B : SL(2, ℝ)) (x : X), ∃ β : TranslationStructure S₀ p₀ κ,
-        (α x).IsLinearlyDeformedBy B.1 β ∧ (α (B • x)).IsMarkedDiffeoEquiv β) ∧
+        (α x).IsLinearlyDeformedBy B.val β ∧ (α (B • x)).IsMarkedDiffeoEquiv β) ∧
       (∀ (r : {r : ℝ // 0 < r}) (x : X), ∃ β : TranslationStructure S₀ p₀ κ,
         (α x).IsLinearlyDeformedBy ((r : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) β ∧
         (α (r • x)).IsMarkedDiffeoEquiv β) ∧
@@ -564,12 +566,13 @@ class IsAbelianStratum (g : ℕ) {m : ℕ} (κ : Fin m → ℕ) {X : Type*} [Top
           ∀ y : U, (∀ j, periodSpaceToComplex (abelianPeriodDim g m) (e y) j =
               (β y).pathPeriod (γ j)) ∧
             let q := periodSpaceToComplex (abelianPeriodDim g m)
-              ((P.map (Int.castRingHom ℝ)).1.mulVec (e y).1,
-                (P.map (Int.castRingHom ℝ)).1.mulVec (e y).2)
+              ((P.map (Int.castRingHom ℝ)).val.mulVec (e y).1,
+                (P.map (Int.castRingHom ℝ)).val.mulVec (e y).2)
             A y = riemannBilinearArea
-              (fun k : Fin g ↦ q ⟨k.1, by have := admissible.2.1; dsimp [abelianPeriodDim]; omega⟩)
               (fun k : Fin g ↦
-                q ⟨g + k.1, by have := admissible.2.1; dsimp [abelianPeriodDim]; omega⟩)) ∧
+                q ⟨k.val, by have := admissible.2.1; dsimp [abelianPeriodDim]; omega⟩)
+              (fun k : Fin g ↦
+                q ⟨g + k.val, by have := admissible.2.1; dsimp [abelianPeriodDim]; omega⟩)) ∧
       (∀ (x₀ : X) (β : unitInterval → TranslationStructure S₀ p₀ κ),
         TranslationStructure.IsContinuousFamily β → (β 0).IsMarkedDiffeoEquiv (α x₀) →
         ∃ c : unitInterval → X, Continuous c ∧ c 0 = x₀ ∧
@@ -591,7 +594,7 @@ theorem isAbelianStratum_iff (g : ℕ) {m : ℕ} (κ : Fin m → ℕ) {X : Type*
           (α : X → TranslationStructure S₀ p₀ κ), Function.Injective p₀ ∧
           (∀ q : TranslationStructure S₀ p₀ κ, {x : X | (α x).IsMarkedDiffeoEquiv q}.Finite) ∧
           (∀ (B : SL(2, ℝ)) (x : X), ∃ β : TranslationStructure S₀ p₀ κ,
-            (α x).IsLinearlyDeformedBy B.1 β ∧ (α (B • x)).IsMarkedDiffeoEquiv β) ∧
+            (α x).IsLinearlyDeformedBy B.val β ∧ (α (B • x)).IsMarkedDiffeoEquiv β) ∧
           (∀ (r : {r : ℝ // 0 < r}) (x : X), ∃ β : TranslationStructure S₀ p₀ κ,
             (α x).IsLinearlyDeformedBy ((r : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℝ)) β ∧
             (α (r • x)).IsMarkedDiffeoEquiv β) ∧
@@ -606,17 +609,18 @@ theorem isAbelianStratum_iff (g : ℕ) {m : ℕ} (κ : Fin m → ℕ) {X : Type*
               ∀ y : U, (∀ j, periodSpaceToComplex (abelianPeriodDim g m) (e y) j =
                   (β y).pathPeriod (γ j)) ∧
                 let q := periodSpaceToComplex (abelianPeriodDim g m)
-                  ((P.map (Int.castRingHom ℝ)).1.mulVec (e y).1,
-                    (P.map (Int.castRingHom ℝ)).1.mulVec (e y).2)
+                  ((P.map (Int.castRingHom ℝ)).val.mulVec (e y).1,
+                    (P.map (Int.castRingHom ℝ)).val.mulVec (e y).2)
                 A y = riemannBilinearArea
-                  (fun k : Fin g ↦ q ⟨k.1, by have := hadm.2.1; dsimp [abelianPeriodDim]; omega⟩)
+                  (fun k : Fin g ↦ q ⟨k.val, by have := hadm.2.1; dsimp [abelianPeriodDim]; omega⟩)
                   (fun k : Fin g ↦
-                    q ⟨g + k.1, by have := hadm.2.1; dsimp [abelianPeriodDim]; omega⟩)) ∧
+                    q ⟨g + k.val, by have := hadm.2.1; dsimp [abelianPeriodDim]; omega⟩)) ∧
           (∀ (x₀ : X) (β : unitInterval → TranslationStructure S₀ p₀ κ),
             TranslationStructure.IsContinuousFamily β → (β 0).IsMarkedDiffeoEquiv (α x₀) →
             ∃ c : unitInterval → X, Continuous c ∧ c 0 = x₀ ∧
               ∀ t : unitInterval, (α (c t)).IsMarkedDiffeoEquiv (β t)) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.admissible, h.periodManifold, h.connected_unitArea, h.exists_masurVeechMeasure,
+      h.surfaceModel⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-! ### 1b. Concrete `[Nontrivial]` non-vacuity and separation witnesses -/
 
@@ -634,18 +638,18 @@ abbrev TorusPeriodCone : Type := torusPeriodConeOpen
 
 /-- The quadratic symplectic area functional `p.1 0 * p.2 1 - p.1 1 * p.2 0` on
 `TorusPeriodCone`. -/
-def torusConeArea (p : TorusPeriodCone) : ℝ := p.1.1 0 * p.1.2 1 - p.1.1 1 * p.1.2 0
+def torusConeArea (p : TorusPeriodCone) : ℝ := p.val.1 0 * p.val.2 1 - p.val.1 1 * p.val.2 0
 
 /-- Definitional formula for `Dynamics.torusConeArea`. -/
 lemma torusConeArea_def (p : TorusPeriodCone) :
-    torusConeArea p = p.1.1 0 * p.1.2 1 - p.1.1 1 * p.1.2 0 := rfl
+    torusConeArea p = p.val.1 0 * p.val.2 1 - p.val.1 1 * p.val.2 0 := rfl
 
 private lemma torusArea_sl2_eq (g : SL(2, ℝ)) (p : PeriodSpace 2) :
-    (prodMatTwoRealAct (Fin 2 → ℝ) g.1 p).1 0 * (prodMatTwoRealAct (Fin 2 → ℝ) g.1 p).2 1 -
-      (prodMatTwoRealAct (Fin 2 → ℝ) g.1 p).1 1 * (prodMatTwoRealAct (Fin 2 → ℝ) g.1 p).2 0 =
+    (prodMatTwoRealAct (Fin 2 → ℝ) g.val p).1 0 * (prodMatTwoRealAct (Fin 2 → ℝ) g.val p).2 1 -
+      (prodMatTwoRealAct (Fin 2 → ℝ) g.val p).1 1 * (prodMatTwoRealAct (Fin 2 → ℝ) g.val p).2 0 =
       p.1 0 * p.2 1 - p.1 1 * p.2 0 := by
-  have hdet : g.1 0 0 * g.1 1 1 - g.1 0 1 * g.1 1 0 = 1 := by
-    have h := g.2; rwa [Matrix.det_fin_two] at h
+  have hdet : g.val 0 0 * g.val 1 1 - g.val 0 1 * g.val 1 0 = 1 := by
+    have h := g.property; rwa [Matrix.det_fin_two] at h
   simp only [prodMatTwoRealAct_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   linear_combination (p.1 0 * p.2 1 - p.1 1 * p.2 0) * hdet
 
@@ -654,30 +658,31 @@ period frames. -/
 instance instNontrivialTorusPeriodCone : Nontrivial TorusPeriodCone :=
   ⟨⟨⟨(![1, 0], ![0, 1]), by simp [torusPeriodConeOpen]⟩,
     ⟨(![2, 0], ![0, 1]), by simp [torusPeriodConeOpen]⟩,
-    fun h ↦ by have h0 := congrArg (fun p : TorusPeriodCone ↦ p.1.1 0) h; norm_num at h0⟩⟩
+    fun h ↦ by have h0 := congrArg (fun p : TorusPeriodCone ↦ p.val.1 0) h; norm_num at h0⟩⟩
 
 /-- Linear left $\mathrm{SL}_2(\mathbb{R})$-action on `Dynamics.TorusPeriodCone`. -/
 instance instMulActionSL2TorusPeriodCone : MulAction SL(2, ℝ) TorusPeriodCone where
-  smul g p := ⟨prodMatTwoRealAct (Fin 2 → ℝ) g.1 p.1, by
-    change 0 < _; rw [torusArea_sl2_eq]; exact p.2⟩
-  one_smul p := Subtype.ext <| by change prodMatTwoRealAct (Fin 2 → ℝ) 1 p.1 = p.1; simp
+  smul g p := ⟨prodMatTwoRealAct (Fin 2 → ℝ) g.val p.val, by
+    change 0 < _; rw [torusArea_sl2_eq]; exact p.property⟩
+  one_smul p := Subtype.ext <| by change prodMatTwoRealAct (Fin 2 → ℝ) 1 p.val = p.val; simp
   mul_smul g₁ g₂ p := Subtype.ext <| by
-    change prodMatTwoRealAct (Fin 2 → ℝ) (g₁.1 * g₂.1) p.1 =
-      prodMatTwoRealAct (Fin 2 → ℝ) g₁.1 (prodMatTwoRealAct (Fin 2 → ℝ) g₂.1 p.1); simp
+    change prodMatTwoRealAct (Fin 2 → ℝ) (g₁.val * g₂.val) p.val =
+      prodMatTwoRealAct (Fin 2 → ℝ) g₁.val (prodMatTwoRealAct (Fin 2 → ℝ) g₂.val p.val); simp
 
 /-- Positive-scalar dilation action of $\mathbb{R}_{>0}$ on `Dynamics.TorusPeriodCone`. -/
 instance instMulActionPosRealTorusPeriodCone : MulAction {r : ℝ // 0 < r} TorusPeriodCone where
-  smul r p := ⟨((r : ℝ) • p.1.1, (r : ℝ) • p.1.2), by
-    change 0 < ((r : ℝ) * p.1.1 0) * ((r : ℝ) * p.1.2 1) -
-      ((r : ℝ) * p.1.1 1) * ((r : ℝ) * p.1.2 0)
-    have hp : 0 < p.1.1 0 * p.1.2 1 - p.1.1 1 * p.1.2 0 := p.2; nlinarith [sq_pos_of_pos r.2]⟩
-  one_smul p := Subtype.ext <| Prod.ext (one_smul ℝ p.1.1) (one_smul ℝ p.1.2)
-  mul_smul r₁ r₂ p := Subtype.ext <| Prod.ext (mul_smul (r₁ : ℝ) (r₂ : ℝ) p.1.1)
-    (mul_smul (r₁ : ℝ) (r₂ : ℝ) p.1.2)
+  smul r p := ⟨((r : ℝ) • p.val.1, (r : ℝ) • p.val.2), by
+    change 0 < ((r : ℝ) * p.val.1 0) * ((r : ℝ) * p.val.2 1) -
+      ((r : ℝ) * p.val.1 1) * ((r : ℝ) * p.val.2 0)
+    have hp : 0 < p.val.1 0 * p.val.2 1 - p.val.1 1 * p.val.2 0 :=
+        p.property; nlinarith [sq_pos_of_pos r.property]⟩
+  one_smul p := Subtype.ext <| Prod.ext (one_smul ℝ p.val.1) (one_smul ℝ p.val.2)
+  mul_smul r₁ r₂ p := Subtype.ext <| Prod.ext (mul_smul (r₁ : ℝ) (r₂ : ℝ) p.val.1)
+    (mul_smul (r₁ : ℝ) (r₂ : ℝ) p.val.2)
 
 private lemma torusPeriodCone_chart_apply
     {e : OpenPartialHomeomorph TorusPeriodCone (PeriodSpace 2)}
-    (he : e ∈ atlas (PeriodSpace 2) TorusPeriodCone) (y : TorusPeriodCone) : e y = y.1 := by
+    (he : e ∈ atlas (PeriodSpace 2) TorusPeriodCone) (y : TorusPeriodCone) : e y = y.val := by
   obtain ⟨_, rfl⟩ := TopologicalSpace.Opens.chart_eq (s := torusPeriodConeOpen) inferInstance he
   rfl
 
@@ -694,21 +699,21 @@ instance isIntegralPeriodManifold_torusPeriodCone :
   isQuadraticConeScaling :=
     { continuous_area := by unfold torusConeArea; fun_prop
       continuousSMul := ⟨Continuous.subtype_mk (by fun_prop) _⟩
-      area_pos := fun p ↦ p.2
+      area_pos := fun p ↦ p.property
       area_smul := fun r p ↦ by
-        change ((r : ℝ) * p.1.1 0) * ((r : ℝ) * p.1.2 1) -
-          ((r : ℝ) * p.1.1 1) * ((r : ℝ) * p.1.2 0) =
-          (r : ℝ) ^ 2 * (p.1.1 0 * p.1.2 1 - p.1.1 1 * p.1.2 0); ring }
+        change ((r : ℝ) * p.val.1 0) * ((r : ℝ) * p.val.2 1) -
+          ((r : ℝ) * p.val.1 1) * ((r : ℝ) * p.val.2 0) =
+          (r : ℝ) ^ 2 * (p.val.1 0 * p.val.2 1 - p.val.1 1 * p.val.2 0); ring }
   continuousSMul_sl2 := ⟨by
-    have hfst : Continuous (fun gp : SL(2, ℝ) × TorusPeriodCone ↦ gp.2.1.1) := by fun_prop
-    have hsnd : Continuous (fun gp : SL(2, ℝ) × TorusPeriodCone ↦ gp.2.1.2) := by fun_prop
-    have he (i j : Fin 2) : Continuous (fun gp : SL(2, ℝ) × TorusPeriodCone ↦ gp.1.1 i j) :=
+    have hfst : Continuous (fun gp : SL(2, ℝ) × TorusPeriodCone ↦ gp.2.val.1) := by fun_prop
+    have hsnd : Continuous (fun gp : SL(2, ℝ) × TorusPeriodCone ↦ gp.2.val.2) := by fun_prop
+    have he (i j : Fin 2) : Continuous (fun gp : SL(2, ℝ) × TorusPeriodCone ↦ gp.1.val i j) :=
       (continuous_apply_apply i j).comp (continuous_induced_dom.comp continuous_fst)
     exact Continuous.subtype_mk ((((he 0 0).smul hfst).add ((he 0 1).smul hsnd)).prodMk
       (((he 1 0).smul hfst).add ((he 1 1).smul hsnd))) _⟩
-  area_sl2_invariant := fun g p ↦ torusArea_sl2_eq g p.1
+  area_sl2_invariant := fun g p ↦ torusArea_sl2_eq g p.val
   smul_comm_posReal := fun g r p ↦ Subtype.ext <|
-    map_smul (prodMatTwoRealAct (Fin 2 → ℝ) g.1) (r : ℝ) p.1
+    map_smul (prodMatTwoRealAct (Fin 2 → ℝ) g.val) (r : ℝ) p.val
   integral_transitions := fun e₁ e₂ he₁ he₂ _ _ ↦ ⟨Set.univ, 1, isOpen_univ, trivial, by
       rw [torusPeriodCone_chart_source he₁, torusPeriodCone_chart_source he₂, inter_univ],
     fun y _ ↦ by rw [torusPeriodCone_chart_apply he₁, torusPeriodCone_chart_apply he₂]; simp⟩
@@ -746,8 +751,8 @@ lemma torusUnitBasePoint_def :
 private lemma sl2UpperHorocycle_one_smul_torusUnitBasePoint_ne :
     sl2UpperHorocycle 1 • (torusUnitBasePoint : TorusPeriodCone) ≠
       (torusUnitBasePoint : TorusPeriodCone) := fun h ↦ by
-  have h1 := congrArg (fun p : TorusPeriodCone ↦ p.1.1 1) h
-  change (sl2UpperHorocycle 1).1 0 0 * 0 + (sl2UpperHorocycle 1).1 0 1 * 1 = 0 at h1
+  have h1 := congrArg (fun p : TorusPeriodCone ↦ p.val.1 1) h
+  change (sl2UpperHorocycle 1).val 0 0 * 0 + (sl2UpperHorocycle 1).val 0 1 * 1 = 0 at h1
   norm_num [sl2UpperHorocycle_apply] at h1
 
 /-- Negative `[Nontrivial]` witness for `Dynamics.IsAffineInvariantSubmanifold`: a singleton in
@@ -758,7 +763,7 @@ theorem not_isAffineInvariantSubmanifold_singleton_torusPeriodCone :
       unitAreaLocus torusConeArea := by
     rw [mem_unitAreaLocus_iff,
       IsIntegralPeriodManifold.area_sl2_invariant (d := 2) (A := torusConeArea)]
-    exact torusUnitBasePoint.2
+    exact torusUnitBasePoint.property
   exact sl2UpperHorocycle_one_smul_torusUnitBasePoint_ne
     (congrArg Subtype.val (h.2.2.1 (sl2UpperHorocycle 1) torusUnitBasePoint rfl hmem))
 
@@ -789,7 +794,7 @@ theorem ergodicSMul_upperParabolicSubgroup_of_ergodicSMul_sl2
   have hsc0 : (koopmanMeanZeroRep ℂ ν SL(2, ℝ)).IsJointlyContinuous :=
     hu0.isJointlyContinuous_iff_forall_continuous_apply.mpr fun u ↦
       Topology.IsInducing.subtypeVal.continuous_iff.mpr <|
-        ((isJointlyContinuous_koopmanRep SL(2, ℝ) ν ℂ ℂ).continuous_apply u.1).congr fun g ↦
+        ((isJointlyContinuous_koopmanRep SL(2, ℝ) ν ℂ ℂ).continuous_apply u.val).congr fun g ↦
           (coe_koopmanMeanZeroRep_apply ℂ ν g u).symm
   have hbot_top : ((koopmanMeanZeroRep ℂ ν SL(2, ℝ)).restrict
       (⊤ : Subgroup SL(2, ℝ)).subtype).invariants = ⊥ :=
@@ -802,7 +807,7 @@ theorem ergodicSMul_upperParabolicSubgroup_of_ergodicSMul_sl2
       ⟨sl2UpperHorocycle s, sl2UpperHorocycle_mem_upperParabolicSubgroup s⟩
   have hu_top : u ∈ ((koopmanMeanZeroRep ℂ ν SL(2, ℝ)).restrict
       (⊤ : Subgroup SL(2, ℝ)).subtype).invariants :=
-    (ContRepresentation.mem_invariants u).mpr fun g ↦ hsl2 g.1
+    (ContRepresentation.mem_invariants u).mpr fun g ↦ hsl2 g.val
   rwa [hbot_top] at hu_top
 
 end MautnerBridge
@@ -818,20 +823,20 @@ private def sl2IntWeyl : SL(2, ℤ) :=
    by rw [Matrix.det_fin_two]; decide⟩
 
 private lemma mul_inv_mem_upperParabolicSubgroup_of_bottom_row {H M : SL(2, ℝ)} {c : ℝ}
-    (hc : 0 < c) (h0 : H.1 1 0 = c * M.1 1 0) (h1 : H.1 1 1 = c * M.1 1 1) :
+    (hc : 0 < c) (h0 : H.val 1 0 = c * M.val 1 0) (h1 : H.val 1 1 = c * M.val 1 1) :
     H * M⁻¹ ∈ upperParabolicSubgroup := by
-  have hdetM : M.1 0 0 * M.1 1 1 - M.1 0 1 * M.1 1 0 = 1 := by
-    have h := M.2; rwa [Matrix.det_fin_two] at h
-  have h10 : (H * M⁻¹).1 1 0 = 0 := by
+  have hdetM : M.val 0 0 * M.val 1 1 - M.val 0 1 * M.val 1 0 = 1 := by
+    have h := M.property; rwa [Matrix.det_fin_two] at h
+  have h10 : (H * M⁻¹).val 1 0 = 0 := by
     simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
       Matrix.mul_apply, Fin.sum_univ_two, Matrix.adjugate_fin_two, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, h0, h1]; ring
-  have h11 : (H * M⁻¹).1 1 1 = c := by
+  have h11 : (H * M⁻¹).val 1 1 = c := by
     simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_inv,
       Matrix.mul_apply, Fin.sum_univ_two, Matrix.adjugate_fin_two, Matrix.of_apply,
       Matrix.cons_val_zero, Matrix.cons_val_one, h0, h1]; linear_combination c * hdetM
-  have hdetHM : (H * M⁻¹).1 0 0 * c = 1 := by
-    have h := (H * M⁻¹).2; rwa [Matrix.det_fin_two, h10, h11, mul_zero, sub_zero] at h
+  have hdetHM : (H * M⁻¹).val 0 0 * c = 1 := by
+    have h := (H * M⁻¹).property; rwa [Matrix.det_fin_two, h10, h11, mul_zero, sub_zero] at h
   exact mem_upperParabolicSubgroup_iff.mpr
     ⟨h10, pos_of_mul_pos_left (hdetHM.symm ▸ zero_lt_one) hc.le⟩
 
@@ -867,8 +872,8 @@ private lemma exists_coprime_rat_approx (t : ℝ) {δ : ℝ} (hδ : 0 < δ) :
 private lemma exists_sl2Int_pos_ray_approx_of_fst_ne_zero {u₀ u₁ : ℝ} (hu₀ : u₀ ≠ 0)
     (w₀ w₁ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ (γ : SL(2, ℤ)) (r : ℝ), 0 < r ∧
-      |r * (u₀ * (γ.1 0 0 : ℝ) + u₁ * (γ.1 1 0 : ℝ)) - w₀| < ε ∧
-      |r * (u₀ * (γ.1 0 1 : ℝ) + u₁ * (γ.1 1 1 : ℝ)) - w₁| < ε := by
+      |r * (u₀ * (γ.val 0 0 : ℝ) + u₁ * (γ.val 1 0 : ℝ)) - w₀| < ε ∧
+      |r * (u₀ * (γ.val 0 1 : ℝ) + u₁ * (γ.val 1 1 : ℝ)) - w₁| < ε := by
   let z₀ : ℝ := if w₀ = 0 then ε / 2 else w₀
   have hz₀_ne : z₀ ≠ 0 := by dsimp [z₀]; split_ifs with h <;> [positivity; exact h]
   have hz₀_dist : |z₀ - w₀| < ε := by
@@ -916,32 +921,34 @@ private lemma exists_sl2Int_pos_ray_approx_of_fst_ne_zero {u₀ u₁ : ℝ} (hu�
       _ = ε / 2 := by dsimp [δ]; field_simp [abs_ne_zero.mpr hz₀_ne]
       _ < ε := half_lt_self hε
   rcases lt_or_gt_of_ne (div_ne_zero hz₀_ne hx_ne) with hneg | hpos
-  · have hneg_e (i j : Fin 2) : ((-γ₀).1 i j : ℝ) = -(γ₀.1 i j : ℝ) := by
-      have h : (-γ₀).1 = -γ₀.1 := rfl; rw [h]; simp
+  · have hneg_e (i j : Fin 2) : ((-γ₀).val i j : ℝ) = -(γ₀.val i j : ℝ) := by
+      have h : (-γ₀).val = -γ₀.val := rfl; rw [h]; simp
     refine ⟨-γ₀, -(z₀ / x), neg_pos.mpr hneg, ?_, ?_⟩
-    · rwa [hneg_e, hneg_e, show -(z₀ / x) * (u₀ * -(γ₀.1 0 0 : ℝ) + u₁ * -(γ₀.1 1 0 : ℝ)) = z₀ by
+    · rwa [hneg_e, hneg_e, show -(z₀ / x) * (u₀ * -(γ₀.val 0 0 : ℝ) + u₁ * -(γ₀.val 1 0 : ℝ)) =
+        z₀ by
         change -(z₀ / x) * (u₀ * -(a : ℝ) + u₁ * -(c : ℝ)) = z₀
         rw [show u₀ * -(a : ℝ) + u₁ * -(c : ℝ) = -x by dsimp [x]; ring]; field_simp [hx_ne]]
     · rwa [hneg_e, hneg_e,
-        show -(z₀ / x) * (u₀ * -(γ₀.1 0 1 : ℝ) + u₁ * -(γ₀.1 1 1 : ℝ)) = z₀ * (y / x) by
+        show -(z₀ / x) * (u₀ * -(γ₀.val 0 1 : ℝ) + u₁ * -(γ₀.val 1 1 : ℝ)) = z₀ * (y / x) by
         change -(z₀ / x) * (u₀ * -(b : ℝ) + u₁ * -(d : ℝ)) = z₀ * (y / x)
         rw [show u₀ * -(b : ℝ) + u₁ * -(d : ℝ) = -y by dsimp [y]; ring]; field_simp [hx_ne]]
-  · exact ⟨γ₀, z₀ / x, hpos, by rwa [show (z₀ / x) * (u₀ * (γ₀.1 0 0 : ℝ) + u₁ * (γ₀.1 1 0 : ℝ)) =
+  · exact ⟨γ₀, z₀ / x, hpos, by rwa [show (z₀ / x) * (u₀ * (γ₀.val 0 0 : ℝ) +
+      u₁ * (γ₀.val 1 0 : ℝ)) =
       z₀ from div_mul_cancel₀ z₀ hx_ne],
-      by rwa [show (z₀ / x) * (u₀ * (γ₀.1 0 1 : ℝ) + u₁ * (γ₀.1 1 1 : ℝ)) = z₀ * (y / x) by
+      by rwa [show (z₀ / x) * (u₀ * (γ₀.val 0 1 : ℝ) + u₁ * (γ₀.val 1 1 : ℝ)) = z₀ * (y / x) by
         change (z₀ / x) * y = z₀ * (y / x); ring]⟩
 
 private lemma sl2IntWeyl_mul_entry (γ : SL(2, ℤ)) (j : Fin 2) :
-    ((sl2IntWeyl * γ).1 0 j : ℝ) = -(γ.1 1 j : ℝ) ∧
-      ((sl2IntWeyl * γ).1 1 j : ℝ) = (γ.1 0 j : ℝ) := by
-  have hmul : (sl2IntWeyl * γ).1 = sl2IntWeyl.1 * γ.1 := rfl
+    ((sl2IntWeyl * γ).val 0 j : ℝ) = -(γ.val 1 j : ℝ) ∧
+      ((sl2IntWeyl * γ).val 1 j : ℝ) = (γ.val 0 j : ℝ) := by
+  have hmul : (sl2IntWeyl * γ).val = sl2IntWeyl.val * γ.val := rfl
   constructor <;> (rw [hmul, Matrix.mul_apply, Fin.sum_univ_two]; simp [sl2IntWeyl])
 
 private lemma exists_sl2Int_pos_ray_approx {v₀ v₁ : ℝ} (hv : v₀ ≠ 0 ∨ v₁ ≠ 0)
     (w₀ w₁ : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∃ (γ : SL(2, ℤ)) (r : ℝ), 0 < r ∧
-      |r * (v₀ * (γ.1 0 0 : ℝ) + v₁ * (γ.1 1 0 : ℝ)) - w₀| < ε ∧
-      |r * (v₀ * (γ.1 0 1 : ℝ) + v₁ * (γ.1 1 1 : ℝ)) - w₁| < ε := by
+      |r * (v₀ * (γ.val 0 0 : ℝ) + v₁ * (γ.val 1 0 : ℝ)) - w₀| < ε ∧
+      |r * (v₀ * (γ.val 0 1 : ℝ) + v₁ * (γ.val 1 1 : ℝ)) - w₁| < ε := by
   rcases hv with hv₀ | hv₁
   · exact exists_sl2Int_pos_ray_approx_of_fst_ne_zero hv₀ w₀ w₁ hε
   · obtain ⟨γ, r, hr, h0, h1⟩ :=
@@ -967,14 +974,14 @@ theorem dense_orbit_upperParabolicSubgroup_unitAreaTorusStratum (x : UnitAreaTor
         rw [mem_closure_iff]; intro U hU hyU
         have hInd : Topology.IsInducing (Subtype.val : SL(2, ℝ) → Matrix (Fin 2) (Fin 2) ℝ) := ⟨rfl⟩
         obtain ⟨O, hO_open, hO_eq⟩ := hInd.isOpen_iff.mp (hU.preimage QuotientGroup.continuous_mk)
-        let D : ℝ × ℝ → ℝ := fun w ↦ h.1 0 0 * w.2 - h.1 0 1 * w.1
+        let D : ℝ × ℝ → ℝ := fun w ↦ h.val 0 0 * w.2 - h.val 0 1 * w.1
         let M : ℝ × ℝ → Matrix (Fin 2) (Fin 2) ℝ := fun w ↦ Matrix.of fun i j : Fin 2 ↦
-          if i = 0 then (if j = 0 then h.1 0 0 / D w else h.1 0 1 / D w)
+          if i = 0 then (if j = 0 then h.val 0 0 / D w else h.val 0 1 / D w)
           else (if j = 0 then w.1 else w.2)
-        let wStar : ℝ × ℝ := (h.1 1 0, h.1 1 1)
-        have hD_star : D wStar = 1 := by have hdet := h.2; rwa [Matrix.det_fin_two] at hdet
+        let wStar : ℝ × ℝ := (h.val 1 0, h.val 1 1)
+        have hD_star : D wStar = 1 := by have hdet := h.property; rwa [Matrix.det_fin_two] at hdet
         have hD_ne : D wStar ≠ 0 := by rw [hD_star]; exact one_ne_zero
-        have hM_star : M wStar = h.1 := by
+        have hM_star : M wStar = h.val := by
           ext i j; fin_cases i <;> fin_cases j <;> simp [M, wStar, hD_star]
         have hD_cont : Continuous D :=
           (continuous_const.mul continuous_snd).sub (continuous_const.mul continuous_fst)
@@ -988,30 +995,30 @@ theorem dense_orbit_upperParabolicSubgroup_unitAreaTorusStratum (x : UnitAreaTor
           ((isOpen_ne.preimage hD_cont).mem_nhds hD_ne)
           (hM_contAt.preimage_mem_nhds (hO_open.mem_nhds (hM_star.symm ▸
             (show h ∈ Subtype.val ⁻¹' O by rwa [hO_eq]))))
-        have hgv : g.1 1 0 ≠ 0 ∨ g.1 1 1 ≠ 0 := by
+        have hgv : g.val 1 0 ≠ 0 ∨ g.val 1 1 ≠ 0 := by
           by_contra h0; push Not at h0
-          have hdet := g.2; rw [Matrix.det_fin_two, h0.1, h0.2] at hdet; norm_num at hdet
-        obtain ⟨γ, r, hr, hw0, hw1⟩ := exists_sl2Int_pos_ray_approx hgv (h.1 1 0) (h.1 1 1) hε
+          have hdet := g.property; rw [Matrix.det_fin_two, h0.1, h0.2] at hdet; norm_num at hdet
+        obtain ⟨γ, r, hr, hw0, hw1⟩ := exists_sl2Int_pos_ray_approx hgv (h.val 1 0) (h.val 1 1) hε
         let Mγ : SL(2, ℝ) := g * (γ : SL(2, ℝ))
-        let w : ℝ × ℝ := (r * Mγ.1 1 0, r * Mγ.1 1 1)
+        let w : ℝ × ℝ := (r * Mγ.val 1 0, r * Mγ.val 1 1)
         have hw_eq (j : Fin 2) :
-            Mγ.1 1 j = g.1 1 0 * (γ.1 0 j : ℝ) + g.1 1 1 * (γ.1 1 j : ℝ) := by
+            Mγ.val 1 j = g.val 1 0 * (γ.val 0 j : ℝ) + g.val 1 1 * (γ.val 1 j : ℝ) := by
           simp [Mγ, Matrix.mul_apply, Fin.sum_univ_two]
         obtain ⟨hDw_ne, hMw_O⟩ := hball (show w ∈ Metric.ball wStar ε by
           rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
           exact ⟨by simpa [w, wStar, hw_eq 0, Real.dist_eq] using hw0,
             by simpa [w, wStar, hw_eq 1, Real.dist_eq] using hw1⟩)
         let H : SL(2, ℝ) := ⟨M w, by
-          rw [Matrix.det_fin_two]; change h.1 0 0 / D w * w.2 - h.1 0 1 / D w * w.1 = 1
+          rw [Matrix.det_fin_two]; change h.val 0 0 / D w * w.2 - h.val 0 1 / D w * w.1 = 1
           rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← sub_div,
-            show h.1 0 0 * w.2 - h.1 0 1 * w.1 = D w from rfl, div_self hDw_ne]⟩
+            show h.val 0 0 * w.2 - h.val 0 1 * w.1 = D w from rfl, div_self hDw_ne]⟩
         refine ⟨QuotientGroup.mk H, (hO_eq ▸ hMw_O : H ∈ QuotientGroup.mk ⁻¹' U),
           ⟨⟨H * Mγ⁻¹, mul_inv_mem_upperParabolicSubgroup_of_bottom_row hr rfl rfl⟩, ?_⟩⟩
         change QuotientGroup.mk (H * Mγ⁻¹ * g) = QuotientGroup.mk H
         rw [QuotientGroup.eq, show (H * Mγ⁻¹ * g)⁻¹ * H = (γ : SL(2, ℝ)) by dsimp [Mγ]; group]
         exact (TauCeti.Lie.mem_integralSL2Subgroup _).mpr ⟨γ, rfl⟩
   have hSL : closure (MulAction.orbit SL(2, ℝ) x) = Set.univ :=
-    eq_univ_of_univ_subset (hP ▸ closure_mono fun _ ⟨p, hp⟩ ↦ ⟨p.1, hp⟩)
+    eq_univ_of_univ_subset (hP ▸ closure_mono fun _ ⟨p, hp⟩ ↦ ⟨p.val, hp⟩)
   exact ⟨hP, hSL, hP.trans hSL.symm⟩
 
 /-- **Masur–Veech base case on $\mathcal{H}_1(0)$**: `Dynamics.torusMasurVeechProb` is a Borel
@@ -1054,7 +1061,7 @@ theorem exists_ergodic_upperParabolic_not_sl2Invariant_quotientParabolic :
   let x₀ : SL(2, ℝ) ⧸ upperParabolicSubgroup := QuotientGroup.mk 1
   have hfix : ∀ p : upperParabolicSubgroup, p • x₀ = x₀ := fun p ↦ by
     change QuotientGroup.mk ((p : SL(2, ℝ)) * 1) = QuotientGroup.mk 1
-    rw [mul_one, QuotientGroup.eq, mul_one]; exact upperParabolicSubgroup.inv_mem p.2
+    rw [mul_one, QuotientGroup.eq, mul_one]; exact upperParabolicSubgroup.inv_mem p.property
   have hP_inv : SMulInvariantMeasure upperParabolicSubgroup
       (SL(2, ℝ) ⧸ upperParabolicSubgroup) (Measure.dirac x₀) := ⟨fun p A hA ↦ by
     have hp : Measurable (fun x : SL(2, ℝ) ⧸ upperParabolicSubgroup ↦ p • x) :=
@@ -1072,7 +1079,7 @@ theorem exists_ergodic_upperParabolic_not_sl2Invariant_quotientParabolic :
       have hq : QuotientGroup.mk (w * 1) = QuotientGroup.mk (1 : SL(2, ℝ)) := h
       rw [mul_one, QuotientGroup.eq, mul_one] at hq
       have hmem : w ∈ upperParabolicSubgroup := by simpa using upperParabolicSubgroup.inv_mem hq
-      have h10 : (sl2IntWeyl.1 1 0 : ℝ) = 0 := (mem_upperParabolicSubgroup_iff.mp hmem).1
+      have h10 : (sl2IntWeyl.val 1 0 : ℝ) = 0 := (mem_upperParabolicSubgroup_iff.mp hmem).1
       norm_num [sl2IntWeyl] at h10
     have hmeas_w : MeasurableSet ({w • x₀} : Set (SL(2, ℝ) ⧸ upperParabolicSubgroup)) :=
       measurableSet_singleton _
@@ -1119,10 +1126,10 @@ private lemma sl2Geodesic_goldenPeriod_mul_goldenDiagMat :
     (eq_inv_of_mul_eq_one_right (by linear_combination hsq)).symm
   have hexp_neg : Real.exp (-goldenPeriod) = (Real.goldenRatio ^ 2)⁻¹ := by
     rw [Real.exp_neg, exp_goldenPeriod]
-  have hhyp (i j : Fin 2) : ((goldenHypMat : SL(2, ℝ)).1 i j) = (goldenHypMat.1 i j : ℝ) := rfl
+  have hhyp (i j : Fin 2) : ((goldenHypMat : SL(2, ℝ)).val i j) = (goldenHypMat.val i j : ℝ) := rfl
   apply Subtype.ext; ext i j
-  change ((sl2Geodesic goldenPeriod).1 * goldenDiagMat.1) i j =
-    (goldenDiagMat.1 * ((goldenHypMat : SL(2, ℝ)).1)) i j
+  change ((sl2Geodesic goldenPeriod).val * goldenDiagMat.val) i j =
+    (goldenDiagMat.val * ((goldenHypMat : SL(2, ℝ)).val)) i j
   rw [Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two, hhyp, hhyp]
   fin_cases i <;> fin_cases j <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.isValue,
     sl2Geodesic_apply, goldenDiagMat, goldenHypMat, Matrix.of_apply, and_self, and_true, and_false,
@@ -1208,20 +1215,20 @@ private lemma mk_one_notMem_range_goldenGeodesicMap :
         (sl2Geodesic t * goldenDiagMat)⁻¹ ∈ TauCeti.Lie.integralSL2Subgroup)
     have hinv_eq : (sl2Geodesic t * goldenDiagMat)⁻¹ = goldenDiagMat⁻¹ * sl2Geodesic (-t) := by
       rw [mul_inv_rev, sl2Geodesic_inv]
-    have hadj (i : Fin 2) : goldenDiagMat.1.adjugate i 0 =
+    have hadj (i : Fin 2) : goldenDiagMat.val.adjugate i 0 =
         if i = 0 then goldenScale * Real.goldenRatio else goldenScale := by
       fin_cases i <;> simp [Matrix.adjugate_fin_two, goldenDiagMat]
-    have h00 : (γ.1 0 0 : ℝ) = goldenScale * Real.goldenRatio * Real.exp (-t) := by
+    have h00 : (γ.val 0 0 : ℝ) = goldenScale * Real.goldenRatio * Real.exp (-t) := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, hadj 0] using
-        congrArg (fun M : SL(2, ℝ) ↦ M.1 0 0) (hγ.trans hinv_eq)
-    have h10 : (γ.1 1 0 : ℝ) = goldenScale * Real.exp (-t) := by
+        congrArg (fun M : SL(2, ℝ) ↦ M.val 0 0) (hγ.trans hinv_eq)
+    have h10 : (γ.val 1 0 : ℝ) = goldenScale * Real.exp (-t) := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two, hadj 1] using
-        congrArg (fun M : SL(2, ℝ) ↦ M.1 1 0) (hγ.trans hinv_eq)
-    have h10_ne : (γ.1 1 0 : ℝ) ≠ 0 := by
+        congrArg (fun M : SL(2, ℝ) ↦ M.val 1 0) (hγ.trans hinv_eq)
+    have h10_ne : (γ.val 1 0 : ℝ) ≠ 0 := by
       rw [h10]; exact (mul_pos goldenScale_pos (Real.exp_pos (-t))).ne'
-    have hrat_sqrt5 : Real.sqrt 5 = ((2 * γ.1 0 0 - γ.1 1 0 : ℤ) / (γ.1 1 0 : ℤ) : ℚ) := by
+    have hrat_sqrt5 : Real.sqrt 5 = ((2 * γ.val 0 0 - γ.val 1 0 : ℤ) / (γ.val 1 0 : ℤ) : ℚ) := by
       push_cast
-      have hphi : Real.goldenRatio * (γ.1 1 0 : ℝ) = (γ.1 0 0 : ℝ) := by rw [h00, h10]; ring
+      have hphi : Real.goldenRatio * (γ.val 1 0 : ℝ) = (γ.val 0 0 : ℝ) := by rw [h00, h10]; ring
       dsimp [Real.goldenRatio] at hphi; field_simp [h10_ne]; linarith
     exact (Nat.Prime.irrational_sqrt (by decide : Nat.Prime 5)) ⟨_, hrat_sqrt5.symm⟩
 
@@ -1278,7 +1285,7 @@ theorem exists_ergodic_sl2Geodesic_not_sl2Invariant_unitAreaTorusStratum :
     rw [Measure.map_apply measurable_goldenGeodesicMap hK_closed.measurableSet.compl,
       show goldenGeodesicMap ⁻¹' (Set.range goldenGeodesicMap)ᶜ = ∅ by ext z; simp, measure_empty]
   have hinvA : SMulInvariantMeasure sl2GeodesicHom.range UnitAreaTorusStratum ν := ⟨fun a A hA ↦ by
-    obtain ⟨t, ht⟩ := a.2
+    obtain ⟨t, ht⟩ := a.property
     have ha_eq : (a : SL(2, ℝ)) = sl2Geodesic (Multiplicative.toAdd t) := by
       rw [← ht, sl2GeodesicHom_def]
     have ha_meas : Measurable (fun x : UnitAreaTorusStratum ↦ a • x) :=
@@ -1299,11 +1306,11 @@ theorem exists_ergodic_sl2Geodesic_not_sl2Invariant_unitAreaTorusStratum :
       preimage_univ, measure_univ]⟩, hinvA, ⟨fun {A} hA hinv ↦ ?_⟩, fun hSL ↦ ?_⟩
   · let B : Set (Multiplicative ℝ ⧸ QuotientGroup.intMulSubgroup) := goldenGeodesicMap ⁻¹' A
     have hB_inv : ∀ r : (⊤ : Subgroup (Multiplicative ℝ)), (r • ·) ⁻¹' B =ᵐ[μ₀] B := fun r ↦ by
-      let t : ℝ := goldenPeriod * Multiplicative.toAdd r.1
+      let t : ℝ := goldenPeriod * Multiplicative.toAdd r.val
       let a : sl2GeodesicHom.range := ⟨sl2Geodesic t, ⟨Multiplicative.ofAdd t, by simp⟩⟩
       have ha_pre : (r • ·) ⁻¹' B = goldenGeodesicMap ⁻¹' ((a • ·) ⁻¹' A) := by
-        ext z; change goldenGeodesicMap (r.1 • z) ∈ A ↔ sl2Geodesic t • goldenGeodesicMap z ∈ A
-        rw [goldenGeodesicMap_smul, show t / goldenPeriod = Multiplicative.toAdd r.1 from
+        ext z; change goldenGeodesicMap (r.val • z) ∈ A ↔ sl2Geodesic t • goldenGeodesicMap z ∈ A
+        rw [goldenGeodesicMap_smul, show t / goldenPeriod = Multiplicative.toAdd r.val from
           mul_div_cancel_left₀ _ goldenPeriod_pos.ne', ofAdd_toAdd]
       have haA : MeasurableSet ((a • · : UnitAreaTorusStratum → _) ⁻¹' A) :=
         hA.preimage (continuous_const_smul (a : SL(2, ℝ))).measurable

@@ -5,6 +5,7 @@ public import PaperLib.Probability.LevyProcess.QuasiInfinitelyDivisibleExt
 import PaperLib.Analysis.Fourier.WienerAlgebraLog
 import Mathlib.Algebra.Field.Periodic
 import Mathlib.Topology.Order.Compact
+import TauCeti.Probability.Distributions.Gamma.CharFun
 
 /-!
 # Discrete Quasi-Infinitely Divisible Distributions: Lattice Criterion and Sharpness
@@ -26,6 +27,11 @@ omitted.
 * `ProbabilityTheory.not_exists_pos_le_norm_charFun_gammaMeasure_one_one`: sharpness witness
   showing that `gammaMeasure 1 1` is quasi-infinitely divisible with characteristic function
   decaying to $0$ at infinity when discreteness is dropped.
+
+## References
+
+* Alexey Khartov, *Denseness in total variation and the class of rational-infinitely divisible
+  distributions*, arXiv:2510.24219 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,7 +351,8 @@ theorem not_exists_pos_le_norm_charFun_gammaMeasure_one_one :
   let t : ℝ := 2 / c
   have ht : 0 < t := div_pos zero_lt_two hc
   have hcf := hle t
-  rw [charFun_gammaMeasure_one zero_lt_one t, Complex.ofReal_one, norm_div, norm_one] at hcf
+  rw [TauCeti.Probability.charFun_gammaMeasure zero_lt_one zero_lt_one t, Complex.ofReal_one,
+    div_one, Complex.cpow_neg_one, norm_inv, inv_eq_one_div] at hcf
   have him : t ≤ ‖(1 : ℂ) - Complex.I * (t : ℂ)‖ := by
     have h := Complex.abs_im_le_norm ((1 : ℂ) - Complex.I * (t : ℂ))
     simpa [abs_of_pos ht] using h

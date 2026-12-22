@@ -76,6 +76,11 @@ All declarations in this module are proved under standard Lean axioms (`propext`
   `PaperLib.Algebra.AbstractClone.projClone_toFunctionClone_lt_endClone_bool`,
   `PaperLib.Algebra.AbstractClone.not_nonempty_equiv_projClone_endClone_bool`,
   `PaperLib.Algebra.AbstractClone.projClone_toFunctionClone_lt_endClone_int`.
+
+## References
+
+* Soichiro Fujii, *Introduction to universal algebra and clones*, arXiv:2004.10983 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

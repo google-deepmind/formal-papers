@@ -50,6 +50,11 @@ axioms:
 * `MeasureTheory.PDE.nemytskiiPrimitive`, `MeasureTheory.PDE.nemytskiiPotential`
 * `MeasureTheory.PDE.contDiff_nemytskiiPotential`, `MeasureTheory.PDE.fderiv_nemytskiiPotential`
 * `MeasureTheory.PDE.tendsto_nemytskii_of_weak_of_tendstoUniformlyOn`
+
+## References
+
+* Joshua M. Siktar, *Existence of Solutions for Fractional Optimal Control Problems with
+  Superlinear-subcritical Controls*, arXiv:2408.09586 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +99,8 @@ theorem isCaratheodoryNemytskii_def [MeasurableSpace E] (g : E → ℝ → ℝ) 
         (∀ t : ℝ, Measurable fun x ↦ g x t) ∧
         (∀ x ∈ Ω, Continuous fun t ↦ g x t) ∧
         (∀ x ∈ Ω, ∀ t : ℝ, |g x t| ≤ a₁ + a₂ * |t| ^ (q - 1))) := by
-  ext; exact ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩,
+  ext; exact ⟨fun h ↦ ⟨h.measurableSet, h.one_lt_q, h.nonneg_a₁, h.nonneg_a₂, h.measurable_left,
+    h.continuous_right, h.growth⟩,
     fun ⟨h1, h2, h3, h4, h5, h6, h7⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7⟩⟩
 
 /-- Simp characterization of `MeasureTheory.PDE.IsCaratheodoryNemytskii`. -/
@@ -1281,9 +1287,11 @@ theorem tendsto_nemytskii_of_weak_of_tendstoUniformlyOn
       (𝓝 (∫ x in Ω, g x ((ι u) x) * (ι v) x))) ∧
     Tendsto (fun k ↦ nemytskiiPotential (g_k k) ι (u_k k)) atTop
       (𝓝 (nemytskiiPotential g ι u)) := by
-  have heval_weak : ∀ ℓ : V →L[ℝ] ℝ, Tendsto (fun k ↦ ℓ (u_k k)) atTop (𝓝 (ℓ u)) := fun ℓ ↦
-    ((WeakBilin.eval_continuous (topDualPairing ℝ V).flip ℓ).tendsto
-      (toWeakSpace ℝ V u)).comp hu_weak
+  have heval_weak : ∀ ℓ : V →L[ℝ] ℝ, Tendsto (fun k ↦ ℓ (u_k k)) atTop (𝓝 (ℓ u)) := fun ℓ ↦ by
+    have : (WeakSpace.pairing ℝ V).IsWeak := WeakSpace.isWeak
+    simpa [Function.comp_def, WeakSpace.pairing_apply_toWeakSpace_apply] using
+      ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ V) ℓ).tendsto
+        (toWeakSpace ℝ V u)).comp hu_weak
   obtain ⟨C', hC'⟩ := banach_steinhaus (g := fun k : ℕ ↦ ContinuousLinearMap.apply ℝ ℝ (u_k k))
     fun ℓ ↦ by
       obtain ⟨N, hN⟩ := eventually_atTop.mp (Metric.tendsto_nhds.mp (heval_weak ℓ) 1 zero_lt_one)

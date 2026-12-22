@@ -12,7 +12,6 @@ public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.Analysis.Matrix.PosDef
 
 import PaperLib.Analysis.Matrix.NumericalRange
-import PaperLib.Analysis.Matrix.OrthogonalProcrustes
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
@@ -67,6 +66,12 @@ and resolvent Lipschitz bounds via the resolvent identity.
   `Matrix.one_add_mul_mul_conjTranspose_witness_fin_two`,
   `Matrix.not_posDef_and_not_differentiableAt_re_log_det_fin_two`,
   `Matrix.not_l2_opNorm_inv_one_add_le_one_of_not_posSemidef_fin_two`.
+
+## References
+
+* Anastasios Papazafeiropoulos, Jiancheng An, Pandelis Kourtessis, Tharmalingam Ratnarajah,
+  Symeon Chatzinotas, *Achievable Rate Optimization for Stacked Intelligent Metasurface-Assisted
+  Holographic MIMO Communications*, arXiv:2402.16415 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,7 @@ theorem PosDef.det_ne_zero {𝕜 n : Type*} [RCLike 𝕜] [Fintype n] [Decidable
 
 /-- Congruence by a rectangular matrix `B` preserves positive semidefiniteness: if
 `Q : Matrix m m 𝕜` is `PosSemidef`, then `B * Q * Bᴴ` is `PosSemidef`. -/
-theorem posSemidef_mul_mul_conjTranspose {𝕜 r m : Type*} [RCLike 𝕜] [Finite r] [Fintype m]
+theorem posSemidef_mul_mul_conjTranspose {𝕜 r m : Type*} [RCLike 𝕜] [Fintype m]
     (B : Matrix r m 𝕜) {Q : Matrix m m 𝕜} (hQ : Q.PosSemidef) :
     (B * Q * Bᴴ).PosSemidef :=
   hQ.mul_mul_conjTranspose_same B
@@ -298,7 +303,7 @@ private lemma linfty_opNorm_le_card_mul_frobenius_norm {𝕜 n : Type*} [RCLike 
     refine Finset.sup_le fun i _ ↦ ?_
     calc ∑ j : n, ‖H i j‖₊
         ≤ ∑ _j : n, frobNN := Finset.sum_le_sum fun j _ ↦
-            Subtype.coe_le_coe.mp (norm_apply_le_frobenius_norm H i j)
+            NNReal.coe_le_coe.mp (norm_apply_le_frobenius_norm H i j)
       _ = (Fintype.card n : ℝ≥0) * frobNN := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hcoe := NNReal.coe_le_coe.mpr hnn
@@ -938,7 +943,7 @@ theorem frobenius_norm_inv_one_add_sub_le_frobenius {𝕜 r m : Type*} [RCLike �
     ‖(1 + B * Q₁ * Bᴴ)⁻¹ - (1 + B * Q₂ * Bᴴ)⁻¹‖ ≤ ‖B‖ ^ 2 * ‖Q₁ - Q₂‖ := by
   refine (frobenius_norm_inv_one_add_sub_le B hQ₁ hQ₂).trans ?_
   exact mul_le_mul_of_nonneg_right
-    (pow_le_pow_left₀ (l2OpNorm_nonneg B) (l2_opNorm_le_frobeniusNorm B) 2) (norm_nonneg _)
+    (pow_le_pow_left₀ (l2OpNorm_nonneg B) (l2_opNorm_le_frobenius_norm B) 2) (norm_nonneg _)
 
 /-- **Bilinear shifted-Gram resolvent Lipschitz bound** in `Matrix.Norms.Frobenius`: for
 positive-semidefinite `Q : Matrix t t 𝕜`, letting `H₁ = A * X₁ * B` and `H₂ = A * X₂ * B`,

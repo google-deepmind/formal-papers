@@ -47,6 +47,11 @@ axioms: a cost `c : (∀ i, X i) → ℝ` is submodular (`TauCeti.IsSubmodular c
 - `TauCeti.FiniteMultiCoupling.exists_finThree_monotone_strict_cost_lt`,
   `TauCeti.FiniteMultiCoupling.not_isSubmodular_and_exists_cost_lt_monotone_finTwo`: concrete
   three-marginal chain witness and two-marginal supermodular counterexample.
+
+## References
+
+* William Q. Erickson, *Expected value and a Cayley-Menger type formula for the generalized
+  earth mover's distance*, arXiv:2406.07972 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,17 +322,17 @@ variable {ι : Type u} {X : ι → Type v} [∀ i, Preorder (X i)] {μ : ∀ i, 
 /-- A finite multi-marginal coupling is **monotone** (comonotone) when its support is a chain in
 the coordinatewise product preorder on `∀ i, X i`. -/
 def IsMonotone (π : FiniteMultiCoupling μ) : Prop :=
-  IsChain (· ≤ ·) {x : ∀ i, X i | π.1 x ≠ 0}
+  IsChain (· ≤ ·) {x : ∀ i, X i | π.val x ≠ 0}
 
 /-- Definitional expansion of `TauCeti.FiniteMultiCoupling.IsMonotone`. -/
 theorem isMonotone_def (π : FiniteMultiCoupling μ) :
-    π.IsMonotone = IsChain (· ≤ ·) {x : ∀ i, X i | π.1 x ≠ 0} := by
+    π.IsMonotone = IsChain (· ≤ ·) {x : ∀ i, X i | π.val x ≠ 0} := by
   rfl
 
 /-- Chain-support characterization of `TauCeti.FiniteMultiCoupling.IsMonotone`. -/
 @[simp, grind =]
 theorem isMonotone_iff (π : FiniteMultiCoupling μ) :
-    π.IsMonotone ↔ IsChain (· ≤ ·) {x : ∀ i, X i | π.1 x ≠ 0} := by
+    π.IsMonotone ↔ IsChain (· ≤ ·) {x : ∀ i, X i | π.val x ≠ 0} := by
   exact Iff.rfl
 
 end Preorder
@@ -364,14 +369,14 @@ def monotone (μ : ∀ i, PMF (X i)) : FiniteMultiCoupling μ := by
 
 /-- Evaluation of `TauCeti.FiniteMultiCoupling.monotone` in `ℝ≥0∞`. -/
 theorem monotone_apply (μ : ∀ i, PMF (X i)) (x : ∀ i, X i) :
-    (monotone μ).1 x = volume (PMF.quantileCell μ x) := by
+    (monotone μ).val x = volume (PMF.quantileCell μ x) := by
   simp [monotone]
 
 /-- Real point-mass evaluation of `TauCeti.FiniteMultiCoupling.monotone`: the probability of `x`
 is the real Lebesgue measure of its quantile-overlap cell. -/
 @[simp, grind =]
 theorem monotone_toReal_apply (μ : ∀ i, PMF (X i)) (x : ∀ i, X i) :
-    ((monotone μ).1 x).toReal = volume.real (PMF.quantileCell μ x) := by
+    ((monotone μ).val x).toReal = volume.real (PMF.quantileCell μ x) := by
   rw [monotone_apply, Measure.real]
 
 /-- The quantile-overlap multi-marginal coupling `TauCeti.FiniteMultiCoupling.monotone μ` is
@@ -379,8 +384,8 @@ monotone. -/
 theorem isMonotone_monotone (μ : ∀ i, PMF (X i)) : (monotone μ).IsMonotone := by
   rw [isMonotone_iff]
   intro x hx y hy _
-  change (monotone μ).1 x ≠ 0 at hx
-  change (monotone μ).1 y ≠ 0 at hy
+  change (monotone μ).val x ≠ 0 at hx
+  change (monotone μ).val y ≠ 0 at hy
   rw [monotone_apply] at hx hy
   obtain ⟨tx, htx⟩ := nonempty_of_measure_ne_zero hx
   obtain ⟨ty, hty⟩ := nonempty_of_measure_ne_zero hy
@@ -400,17 +405,17 @@ theorem isMonotone_monotone (μ : ∀ i, PMF (X i)) : (monotone μ).IsMonotone :
 
 omit [∀ i, LinearOrder (X i)] in
 private theorem sum_filter_eval_toReal (π : FiniteMultiCoupling μ) (i : ι) (a : X i) :
-    (∑ z with z i = a, (π.1 z).toReal) = ((μ i) a).toReal := by
+    (∑ z with z i = a, (π.val z).toReal) = ((μ i) a).toReal := by
   have h := congrArg (fun ν : PMF (X i) ↦ (ν a).toReal) (π.map_eval i)
   rw [PMF.map_apply, tsum_fintype] at h
   rw [← h, ENNReal.toReal_sum fun z _ ↦ by
-    by_cases hz : a = z i <;> simp [hz, π.1.apply_ne_top z]]
+    by_cases hz : a = z i <;> simp [hz, π.val.apply_ne_top z]]
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun z _ ↦ ?_
   simp [Function.eval, apply_ite ENNReal.toReal, eq_comm]
 
 private theorem sum_filter_eval_lt_toReal (π : FiniteMultiCoupling μ) (i : ι) (a : X i) :
-    (∑ z with z i < a, (π.1 z).toReal) = (μ i).prefixLtSum a := by
+    (∑ z with z i < a, (π.val z).toReal) = (μ i).prefixLtSum a := by
   rw [PMF.prefixLtSum_def]
   simp_rw [← sum_filter_eval_toReal π i]
   rw [← Finset.sum_biUnion]
@@ -425,7 +430,7 @@ private theorem sum_filter_eval_lt_toReal (π : FiniteMultiCoupling μ) (i : ι)
     exact hne (hz₁.symm.trans hz₂)
 
 private theorem sum_filter_eval_le_toReal (π : FiniteMultiCoupling μ) (i : ι) (a : X i) :
-    (∑ z with z i ≤ a, (π.1 z).toReal) = (μ i).prefixLeSum a := by
+    (∑ z with z i ≤ a, (π.val z).toReal) = (μ i).prefixLeSum a := by
   rw [PMF.prefixLeSum_def]
   simp_rw [← sum_filter_eval_toReal π i]
   rw [← Finset.sum_biUnion]
@@ -444,24 +449,24 @@ private theorem sum_filter_eval_le_toReal (π : FiniteMultiCoupling μ) (i : ι)
 theorem IsMonotone.eq_monotone {π : FiniteMultiCoupling μ} (hπ : π.IsMonotone) :
     π = monotone μ := by
   classical
-  have hle : ∀ x : ∀ i, X i, (π.1 x).toReal ≤ ((monotone μ).1 x).toReal := by
+  have hle : ∀ x : ∀ i, X i, (π.val x).toReal ≤ ((monotone μ).val x).toReal := by
     intro x
-    by_cases hx : π.1 x = 0
+    by_cases hx : π.val x = 0
     · simp [hx, measureReal_nonneg]
-    let L : ℝ := ∑ z with z < x, (π.1 z).toReal
-    let R : ℝ := ∑ z with z ≤ x, (π.1 z).toReal
+    let L : ℝ := ∑ z with z < x, (π.val z).toReal
+    let R : ℝ := ∑ z with z ≤ x, (π.val z).toReal
     have hfilt : Finset.univ.filter (· ≤ x) = insert x (Finset.univ.filter (· < x)) := by
       ext z
       simp [le_iff_eq_or_lt, eq_comm]
     have hnotmem : x ∉ Finset.univ.filter (· < x) := by simp
-    have hRL : R - L = (π.1 x).toReal := by
+    have hRL : R - L = (π.val x).toReal := by
       dsimp only [R, L]
       rw [hfilt, Finset.sum_insert hnotmem, add_sub_cancel_right]
     have hL0 : 0 ≤ L := Finset.sum_nonneg fun _ _ ↦ ENNReal.toReal_nonneg
-    have hLR : L ≤ R := by linarith [ENNReal.toReal_nonneg (a := π.1 x)]
+    have hLR : L ≤ R := by linarith [ENNReal.toReal_nonneg (a := π.val x)]
     have hR1 : R ≤ 1 := by
       dsimp only [R]
-      rw [← π.1.sum_toReal_eq_one]
+      rw [← π.val.sum_toReal_eq_one]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
         fun _ _ _ ↦ ENNReal.toReal_nonneg
     have hsub : Set.Ico L R ⊆ PMF.quantileCell μ x := by
@@ -474,7 +479,7 @@ theorem IsMonotone.eq_monotone {π : FiniteMultiCoupling μ} (hπ : π.IsMonoton
           rw [Finset.sum_filter, Finset.sum_filter]
           refine Finset.sum_le_sum fun z _ ↦ ?_
           by_cases hzi : z i < x i
-          · by_cases hz0 : π.1 z = 0
+          · by_cases hz0 : π.val z = 0
             · simp [hzi, hz0]
             · have hzlt : z < x := by
                 have hnotxz : ¬ x ≤ z := fun hxz ↦ not_le_of_gt hzi (hxz i)
@@ -496,28 +501,28 @@ theorem IsMonotone.eq_monotone {π : FiniteMultiCoupling μ} (hπ : π.IsMonoton
     have hvol : volume.real (Set.Ico L R) ≤ volume.real (PMF.quantileCell μ x) :=
       measureReal_mono hsub (PMF.volume_quantileCell_ne_top μ x)
     rw [monotone_toReal_apply]
-    have hIco : volume.real (Set.Ico L R) = (π.1 x).toReal := by
+    have hIco : volume.real (Set.Ico L R) = (π.val x).toReal := by
       rw [Measure.real, Real.volume_Ico, ← hRL, ENNReal.toReal_ofReal (by linarith)]
     rwa [← hIco]
   have hsum :
-      ∑ x : ∀ i, X i, (((monotone μ).1 x).toReal - (π.1 x).toReal) = 0 := by
+      ∑ x : ∀ i, X i, (((monotone μ).val x).toReal - (π.val x).toReal) = 0 := by
     rw [Finset.sum_sub_distrib, PMF.sum_toReal_eq_one, PMF.sum_toReal_eq_one, sub_self]
-  have heq_real : ∀ x : ∀ i, X i, (π.1 x).toReal = ((monotone μ).1 x).toReal := by
+  have heq_real : ∀ x : ∀ i, X i, (π.val x).toReal = ((monotone μ).val x).toReal := by
     intro x
     have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun z _ ↦ sub_nonneg.mpr (hle z)).mp
       hsum x (Finset.mem_univ x)
     linarith
   ext x
   have h := congrArg ENNReal.ofReal (heq_real x)
-  rwa [ENNReal.ofReal_toReal (π.1.apply_ne_top x),
-    ENNReal.ofReal_toReal ((monotone μ).1.apply_ne_top x)] at h
+  rwa [ENNReal.ofReal_toReal (π.val.apply_ne_top x),
+    ENNReal.ofReal_toReal ((monotone μ).val.apply_ne_top x)] at h
 
 /-- **Lower-orthant prefix formula**: for a nonempty index family, the cumulative mass of a
 monotone multi-marginal coupling on `{z | z ≤ x}` equals the minimum of the coordinate marginal
 prefix sums `(μ i).prefixLeSum (x i)`. -/
 theorem IsMonotone.sum_Iic_toReal_eq_inf' [Nonempty ι] {π : FiniteMultiCoupling μ}
     (hπ : π.IsMonotone) (x : ∀ i, X i) :
-    (∑ z with z ≤ x, (π.1 z).toReal) =
+    (∑ z with z ≤ x, (π.val z).toReal) =
       Finset.univ.inf' Finset.univ_nonempty fun i ↦ (μ i).prefixLeSum (x i) := by
   rw [hπ.eq_monotone]
   let M : ℝ := Finset.univ.inf' Finset.univ_nonempty fun i ↦ (μ i).prefixLeSum (x i)
@@ -691,8 +696,8 @@ theorem IsMonotone.cost_le {μ : ∀ i, PMF (X i)} {π : FiniteMultiCoupling μ}
     intro w hw x _
     exact ⟨hw.nonneg x,
       (Finset.single_le_sum (fun z _ ↦ hw.nonneg z) (Finset.mem_univ x)).trans hw.sum_eq_one.le⟩
-  have hmem_plan : ∀ τ : FiniteMultiCoupling μ, (fun x ↦ (τ.1 x).toReal) ∈ K₀ :=
-    fun τ ↦ ⟨fun _ ↦ ENNReal.toReal_nonneg, PMF.sum_toReal_eq_one τ.1, sum_filter_eval_toReal τ⟩
+  have hmem_plan : ∀ τ : FiniteMultiCoupling μ, (fun x ↦ (τ.val x).toReal) ∈ K₀ :=
+    fun τ ↦ ⟨fun _ ↦ ENNReal.toReal_nonneg, PMF.sum_toReal_eq_one τ.val, sum_filter_eval_toReal τ⟩
   let C : ((∀ i, X i) → ℝ) → ℝ := fun w ↦ ∑ x, c x * w x
   let S : (∀ i, X i) → ℝ := fun x ↦ ∑ i, coordRank (x i)
   let q : (∀ i, X i) → ℝ := fun x ↦ -(S x) ^ 2
@@ -709,7 +714,7 @@ theorem IsMonotone.cost_le {μ : ∀ i, PMF (X i)} {π : FiniteMultiCoupling μ}
   obtain ⟨w, hw, hw_min⟩ := hK₁_compact.exists_isMinOn ⟨w₀, hw₀, rfl⟩ hJ.continuousOn
   have hw_plan : IsMultiRealPlan μ w := hw.1
   have hw_C : C w = C w₀ := hw.2
-  have hw_toReal : ∀ z, ((couplingOfIsMultiRealPlan hw_plan).1 z).toReal = w z := by
+  have hw_toReal : ∀ z, ((couplingOfIsMultiRealPlan hw_plan).val z).toReal = w z := by
     intro z
     simp [couplingOfIsMultiRealPlan, ENNReal.toReal_ofReal (hw_plan.nonneg z)]
   have hw_mon : (couplingOfIsMultiRealPlan hw_plan).IsMonotone := by
@@ -723,14 +728,14 @@ theorem IsMonotone.cost_le {μ : ∀ i, PMF (X i)} {π : FiniteMultiCoupling μ}
         rw [← hw_toReal x]
         intro hz
         exact hx ((ENNReal.toReal_eq_zero_iff _).mp hz |>.resolve_right
-          ((couplingOfIsMultiRealPlan hw_plan).1.apply_ne_top x))
+          ((couplingOfIsMultiRealPlan hw_plan).val.apply_ne_top x))
       exact lt_of_le_of_ne (hw_plan.nonneg x) (Ne.symm hne)
     have hwy : 0 < w y := by
       have hne : w y ≠ 0 := by
         rw [← hw_toReal y]
         intro hz
         exact hy ((ENNReal.toReal_eq_zero_iff _).mp hz |>.resolve_right
-          ((couplingOfIsMultiRealPlan hw_plan).1.apply_ne_top y))
+          ((couplingOfIsMultiRealPlan hw_plan).val.apply_ne_top y))
       exact lt_of_le_of_ne (hw_plan.nonneg y) (Ne.symm hne)
     let δ : ℝ := min (w x) (w y)
     have hδ : 0 < δ := lt_min hwx hwy
@@ -899,15 +904,15 @@ theorem isSubmodular_iff_forall_monotone_cost_le {c : (∀ i, X i) → ℝ} :
     have hτ_mon : τ.IsMonotone := by
       rw [FiniteMultiCoupling.isMonotone_iff]
       intro z₁ hz₁ z₂ hz₂ _
-      have hmem : ∀ z, τ.1 z ≠ 0 → z = x ⊓ y ∨ z = x ⊔ y := by
+      have hmem : ∀ z, τ.val z ≠ 0 → z = x ⊓ y ∨ z = x ⊔ y := by
         intro z hz
         by_contra hnot
         push Not at hnot
-        have h0 : (τ.1 z).toReal = 0 := by
+        have h0 : (τ.val z).toReal = 0 := by
           dsimp only [τ]
           rw [twoPointPMF_toReal]
           simp [hnot.1, hnot.2]
-        exact hz ((ENNReal.toReal_eq_zero_iff _).mp h0 |>.resolve_right (τ.1.apply_ne_top z))
+        exact hz ((ENNReal.toReal_eq_zero_iff _).mp h0 |>.resolve_right (τ.val.apply_ne_top z))
       rcases hmem z₁ hz₁ with rfl | rfl <;> rcases hmem z₂ hz₂ with rfl | rfl
       · exact Or.inl le_rfl
       · exact Or.inl inf_le_sup
@@ -1003,10 +1008,10 @@ theorem exists_finThree_monotone_strict_cost_lt :
     ∃ (μ : Fin 3 → PMF (Fin 2)) (c : (Fin 3 → Fin 2) → ℝ),
       IsSubmodular c ∧
       (monotone μ).IsMonotone ∧
-      ((monotone μ).1 ![0, 0, 0]).toReal = 1 / 4 ∧
-      ((monotone μ).1 ![1, 0, 0]).toReal = 1 / 4 ∧
-      ((monotone μ).1 ![1, 1, 0]).toReal = 1 / 4 ∧
-      ((monotone μ).1 ![1, 1, 1]).toReal = 1 / 4 ∧
+      ((monotone μ).val ![0, 0, 0]).toReal = 1 / 4 ∧
+      ((monotone μ).val ![1, 0, 0]).toReal = 1 / 4 ∧
+      ((monotone μ).val ![1, 1, 0]).toReal = 1 / 4 ∧
+      ((monotone μ).val ![1, 1, 1]).toReal = 1 / 4 ∧
       (∀ σ : FiniteMultiCoupling μ, (monotone μ).cost c ≤ σ.cost c) ∧
       (monotone μ).cost c < (independent μ).cost c := by
   let μ : Fin 3 → PMF (Fin 2) :=
@@ -1056,7 +1061,7 @@ theorem exists_finThree_monotone_strict_cost_lt :
   have hπc_mon : πc.IsMonotone := by
     rw [isMonotone_iff]
     intro x hx y hy _
-    have hsupp : ∀ z : Fin 3 → Fin 2, πc.1 z ≠ 0 → z = x₀ ∨ z = x₁ ∨ z = x₂ ∨ z = x₃ := by
+    have hsupp : ∀ z : Fin 3 → Fin 2, πc.val z ≠ 0 → z = x₀ ∨ z = x₁ ∨ z = x₂ ∨ z = x₃ := by
       intro z hz
       by_contra hnot
       push Not at hnot
@@ -1083,7 +1088,7 @@ theorem exists_finThree_monotone_strict_cost_lt :
     · exact Or.inr (h12.trans h23)
     · exact Or.inr h23
     · exact Or.inl le_rfl
-  have hval : ∀ x : Fin 3 → Fin 2, ((monotone μ).1 x).toReal = wChain x := by
+  have hval : ∀ x : Fin 3 → Fin 2, ((monotone μ).val x).toReal = wChain x := by
     intro x
     rw [hπc_mon.eq_monotone.symm]
     dsimp only [πc, chainPMF]
@@ -1104,7 +1109,7 @@ theorem exists_finThree_monotone_strict_cost_lt :
     have hcost_ind : (independent μ).cost c = -23 / 8 := by
       rw [cost_def]
       have hind : ∀ x : Fin 3 → Fin 2,
-          ((independent μ).1 x).toReal =
+          ((independent μ).val x).toReal =
             ((μ 0) (x 0)).toReal * ((μ 1) (x 1)).toReal * ((μ 2) (x 2)).toReal := by
         intro x
         rw [independent_apply, Fin.prod_univ_three, ENNReal.toReal_mul, ENNReal.toReal_mul]

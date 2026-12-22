@@ -49,6 +49,11 @@ axioms:
 - `Submodule.IsSkewBollobasSystem.natCard_le_prod_choose_of_isHomogeneous`
 - `Submodule.exists_isSkewBollobasSystem_sharp_two_pow`
 - `Submodule.exists_isSkewBollobasSystem_isInternal_sharp`
+
+## References
+
+* Zhiyi Liu, Lihua Feng, Tingzeng Wu, *Bollobás-type inequalities for subspaces via weight
+  invariance*, arXiv:2603.25007 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -119,8 +124,8 @@ open scoped TensorProduct
 private noncomputable def comapSubtypeInfEquiv {F V : Type*} [Ring F] [AddCommGroup V]
     [Module F V] (S W : Submodule F V) :
     ↥((S ⊓ W).comap W.subtype) ≃ₗ[F] ↥(S ⊓ W) where
-  toFun x := ⟨x.1.1, x.2⟩
-  invFun x := ⟨⟨x.1, x.2.2⟩, x.2⟩
+  toFun x := ⟨x.val.val, x.property⟩
+  invFun x := ⟨⟨x.val, x.property.2⟩, x.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -153,7 +158,8 @@ private theorem finrank_map_of_injOn_left {F M N : Type*} [DivisionRing F] [AddC
     Module.finrank F ↥(A.map T) = Module.finrank F ↥A := by
   have hinj : Function.Injective (T.domRestrict A) := by
     intro x y hxy
-    exact Subtype.ext (hT (Submodule.mem_sup_left x.2) (Submodule.mem_sup_left y.2) hxy)
+    exact Subtype.ext
+      (hT (Submodule.mem_sup_left x.property) (Submodule.mem_sup_left y.property) hxy)
   rw [← LinearMap.range_domRestrict A T, LinearMap.finrank_range_of_inj hinj]
 
 private theorem finrank_map_of_injOn_right {F M N : Type*} [DivisionRing F] [AddCommGroup M]
@@ -229,8 +235,8 @@ theorem IsSkewBollobasSystem.card_le_prod_choose_of_isInternal
     have hB_hom_k : DirectSum.SetLike.IsHomogeneous W (B j) :=
       (Submodule.isHomogeneous_iff_iSup_inf_eq W (B j)).mpr (hB_hom j)
     let w : ↥(W k) := DirectSum.decompose W v k
-    have hwA : w ∈ Ak i k := ⟨hA_hom_k k hv_mem.1, w.2⟩
-    have hwB : w ∈ Bk j k := ⟨hB_hom_k k hv_mem.2, w.2⟩
+    have hwA : w ∈ Ak i k := ⟨hA_hom_k k hv_mem.1, w.property⟩
+    have hwB : w ∈ Bk j k := ⟨hB_hom_k k hv_mem.2, w.property⟩
     have hπw0 : π k w ≠ 0 := by
       intro h0
       apply hk0
@@ -503,18 +509,20 @@ private theorem isInternal_sharpW : DirectSum.IsInternal sharpW :=
 private theorem finrank_sharpW (k : Fin 2) : Module.finrank ℚ (sharpW k) = 2 := by
   let eW₀ : (Fin 2 → ℚ) ≃ₗ[ℚ] sharpW₀ :=
     { toFun := fun v ↦ ⟨![v 0, v 1, 0, 0], ⟨rfl, rfl⟩⟩
-      invFun := fun x ↦ ![x.1 0, x.1 1]
+      invFun := fun x ↦ ![x.val 0, x.val 1]
       map_add' := fun u v ↦ Subtype.ext (by ext j; fin_cases j <;> simp)
       map_smul' := fun c v ↦ Subtype.ext (by ext j; fin_cases j <;> simp)
       left_inv := fun v ↦ by ext j; fin_cases j <;> simp
-      right_inv := fun x ↦ Subtype.ext (by ext j; fin_cases j <;> simp [x.2.1, x.2.2]) }
+      right_inv := fun x ↦ Subtype.ext
+        (by ext j; fin_cases j <;> simp [x.property.1, x.property.2]) }
   let eW₁ : (Fin 2 → ℚ) ≃ₗ[ℚ] sharpW₁ :=
     { toFun := fun v ↦ ⟨![0, 0, v 0, v 1], ⟨rfl, rfl⟩⟩
-      invFun := fun x ↦ ![x.1 2, x.1 3]
+      invFun := fun x ↦ ![x.val 2, x.val 3]
       map_add' := fun u v ↦ Subtype.ext (by ext j; fin_cases j <;> simp)
       map_smul' := fun c v ↦ Subtype.ext (by ext j; fin_cases j <;> simp)
       left_inv := fun v ↦ by ext j; fin_cases j <;> simp
-      right_inv := fun x ↦ Subtype.ext (by ext j; fin_cases j <;> simp [x.2.1, x.2.2]) }
+      right_inv := fun x ↦ Subtype.ext
+        (by ext j; fin_cases j <;> simp [x.property.1, x.property.2]) }
   fin_cases k
   · change Module.finrank ℚ sharpW₀ = 2
     rw [← eW₀.finrank_eq, Module.finrank_fin_fun]

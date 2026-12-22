@@ -68,6 +68,11 @@ discrete intervals, and a cyclic torsion sharpness counterexample in `ZMod 4`:
   `Finset.add_self_range_succ_erase_one`, `Finset.card_add_self_range_succ_erase_one`,
   `ZMod.card_add_self_lt_two_mul_card_sub_one_four`: punctured discrete intervals and `ZMod 4`
   torsion counterexample.
+
+## References
+
+* Lingfei Jin, Liming Ma, Chaoping Xing, Haiyan Zhou, *New families of non-Reed-Solomon MDS
+  codes*, arXiv:2411.14779 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -380,12 +385,12 @@ theorem exists_pos_common_diff_of_card_add_eq {A B : Finset G} (hA2 : 2 ≤ A.ca
   let α : Fin m ↪o G := A.orderEmbOfFin rfl
   let β : Fin n ↪o G := B.orderEmbOfFin rfl
   let pathAt : ∀ k : ℕ, k < m → Fin N → G := fun k hk t ↦
-    if ht1 : t.1 ≤ k then
-      α ⟨t.1, by omega⟩ + β ⟨0, by omega⟩
-    else if ht2 : t.1 ≤ k + (n - 1) then
-      α ⟨k, hk⟩ + β ⟨t.1 - k, by omega⟩
+    if ht1 : t.val ≤ k then
+      α ⟨t.val, by omega⟩ + β ⟨0, by omega⟩
+    else if ht2 : t.val ≤ k + (n - 1) then
+      α ⟨k, hk⟩ + β ⟨t.val - k, by omega⟩
     else
-      α ⟨t.1 - (n - 1), by omega⟩ + β ⟨n - 1, by omega⟩
+      α ⟨t.val - (n - 1), by omega⟩ + β ⟨n - 1, by omega⟩
   have hpath_mem : ∀ (k : ℕ) (hk : k < m) (t : Fin N), pathAt k hk t ∈ A + B := by
     intro k hk t
     dsimp only [pathAt]
@@ -455,11 +460,11 @@ theorem exists_pos_common_diff_of_card_add_eq {A B : Finset G} (hA2 : 2 ≤ A.ca
       | succ d ih =>
         intro s hs
         exact (ih s (by omega)).trans (hpath_step k hk (s + d + 1) (by omega))
-    have hsub : b.1 = a.1 + (b.1 - a.1 - 1) + 1 := by omega
-    have ha_eq : a = ⟨a.1, by omega⟩ := Fin.ext rfl
-    have hb_eq : b = ⟨a.1 + (b.1 - a.1 - 1) + 1, by omega⟩ := Fin.ext hsub
+    have hsub : b.val = a.val + (b.val - a.val - 1) + 1 := by omega
+    have ha_eq : a = ⟨a.val, by omega⟩ := Fin.ext rfl
+    have hb_eq : b = ⟨a.val + (b.val - a.val - 1) + 1, by omega⟩ := Fin.ext hsub
     rw [ha_eq, hb_eq]
-    exact hmono_nat (b.1 - a.1 - 1) a.1 (by omega)
+    exact hmono_nat (b.val - a.val - 1) a.val (by omega)
   have hpath_eq : ∀ (k : ℕ) (hk : k < m),
       pathAt k hk = (A + B).orderEmbOfFin hcard :=
     fun k hk ↦ orderEmbOfFin_unique hcard (hpath_mem k hk) (hpath_mono k hk)

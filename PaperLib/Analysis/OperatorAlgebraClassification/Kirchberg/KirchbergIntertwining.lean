@@ -68,23 +68,23 @@ lemma continuous_concat3Homotopy {H₁ H₂ H₃ : I → (X →⋆ₐ[ℂ] Y)}
     (h12 : H₁ 1 = H₂ 0) (h23 : H₂ 1 = H₃ 0) (x : X) :
     Continuous fun r : I ↦ concat3Homotopy H₁ H₂ H₃ r x := by
   have hc1 : Continuous fun r : I ↦ H₁ (clampUnit (3 * (r : ℝ))) x :=
-    (h1c x).comp (continuous_clampUnit.comp (continuous_const.mul continuous_subtype_val))
+    (h1c x).comp (continuous_clampUnit.comp (continuous_const.mul continuous_subtypeVal))
   have hc2 : Continuous fun r : I ↦ H₂ (clampUnit (3 * (r : ℝ) - 1)) x :=
     (h2c x).comp (continuous_clampUnit.comp
-      ((continuous_const.mul continuous_subtype_val).sub continuous_const))
+      ((continuous_const.mul continuous_subtypeVal).sub continuous_const))
   have hc3 : Continuous fun r : I ↦ H₃ (clampUnit (3 * (r : ℝ) - 2)) x :=
     (h3c x).comp (continuous_clampUnit.comp
-      ((continuous_const.mul continuous_subtype_val).sub continuous_const))
+      ((continuous_const.mul continuous_subtypeVal).sub continuous_const))
   have hc23 : Continuous fun r : I ↦
       if (r : ℝ) ≤ 2 / 3 then H₂ (clampUnit (3 * (r : ℝ) - 1)) x
       else H₃ (clampUnit (3 * (r : ℝ) - 2)) x := by
-    refine Continuous.if_le hc2 hc3 continuous_subtype_val continuous_const fun r hr ↦ ?_
+    refine Continuous.if_le hc2 hc3 continuous_subtypeVal continuous_const fun r hr ↦ ?_
     rw [hr, clampUnit_of_one_le (by norm_num), clampUnit_of_le_zero (by norm_num), h23]
   have hc123 : Continuous fun r : I ↦
       if (r : ℝ) ≤ 1 / 3 then H₁ (clampUnit (3 * (r : ℝ))) x
       else if (r : ℝ) ≤ 2 / 3 then H₂ (clampUnit (3 * (r : ℝ) - 1)) x
       else H₃ (clampUnit (3 * (r : ℝ) - 2)) x := by
-    refine Continuous.if_le hc1 hc23 continuous_subtype_val continuous_const fun r hr ↦ ?_
+    refine Continuous.if_le hc1 hc23 continuous_subtypeVal continuous_const fun r hr ↦ ?_
     have hle : (1 / 3 : ℝ) ≤ 2 / 3 := by norm_num
     simp only [hr, hle, ↓reduceIte]
     rw [clampUnit_of_one_le (by norm_num), clampUnit_of_le_zero (by norm_num), h12]
@@ -154,7 +154,7 @@ theorem homotopy_intertwine_halfStep
   let H' : I → (A →⋆ₐ[ℂ] A) := fun r ↦ conjStarAlgHom (w 1 * star (w r)) (H r)
   have hH'_cont : ∀ a, Continuous fun r ↦ H' r a := fun a ↦ by
     have hv : Continuous fun r : I ↦ ((w 1 * star (w r) : unitary A) : A) :=
-      continuous_subtype_val.comp (continuous_const.mul (continuous_star.comp hw_cont))
+      continuous_subtypeVal.comp (continuous_const.mul (continuous_star.comp hw_cont))
     exact (hv.mul (hH_cont a)).mul (continuous_star.comp hv)
   have hH'0 : H' 0 = ψ'.comp φ := by
     ext a
@@ -165,7 +165,7 @@ theorem homotopy_intertwine_halfStep
     ext a
     change ((w 1 * star (w 1) : unitary A) : A) * H 1 a *
       star ((w 1 * star (w 1) : unitary A) : A) = a
-    have h1 : w 1 * star (w 1) = 1 := Subtype.ext (w 1).2.2
+    have h1 : w 1 * star (w 1) = 1 := Subtype.ext (w 1).property.2
     rw [h1, hH1]; simp
   have hH'0_est : ∀ a ∈ F_next, ‖H' 0 a - a‖ < ε := fun a ha ↦ by
     have h1 := hw_est 1 a ha
@@ -179,7 +179,7 @@ theorem homotopy_intertwine_halfStep
           ((w 1 * star (w r) : unitary A) : A) *
             (H r a - (w r : A) * H 0 a * star (w r : A)) *
             star ((w 1 * star (w r) : unitary A) : A) := by
-        have hwr : star (w r : A) * (w r : A) = 1 := (w r).2.1
+        have hwr : star (w r : A) * (w r : A) = 1 := (w r).property.1
         have hH'0a : H' 0 a = (w 1 : A) * H 0 a * star (w 1 : A) := by rw [hH'0, hH0]; rfl
         rw [hH'0a]
         change ((w 1 * star (w r) : unitary A) : A) * H r a *
@@ -449,21 +449,21 @@ theorem exists_starAlgEquiv_homotopic_of_hasBasicHomotopyPath
       ⟨(Classical.choose hex, Classical.choose (Classical.choose_spec hex)),
         Classical.choose_spec (Classical.choose_spec hex)⟩
   let S : (n : ℕ) → IntertwineState A B n :=
-    Nat.rec S₀ fun n prev ↦ (stepFn n prev).1.1
-  let v : ℕ → I → unitary B := fun n ↦ (stepFn n (S n)).1.2
-  have hv_cont : ∀ n, Continuous (v n) := fun n ↦ (stepFn n (S n)).2.1
-  have hv0 : ∀ n, v n 0 = 1 := fun n ↦ (stepFn n (S n)).2.2.1
+    Nat.rec S₀ fun n prev ↦ (stepFn n prev).val.1
+  let v : ℕ → I → unitary B := fun n ↦ (stepFn n (S n)).val.2
+  have hv_cont : ∀ n, Continuous (v n) := fun n ↦ (stepFn n (S n)).property.1
+  have hv0 : ∀ n, v n 0 = 1 := fun n ↦ (stepFn n (S n)).property.2.1
   have hφ_succ : ∀ n, (S (n + 1)).φ = conjStarAlgHom (v n 1) (S n).φ :=
-    fun n ↦ (stepFn n (S n)).2.2.2.1
-  have hF_mono : ∀ n, (S n).F ⊆ (S (n + 1)).F := fun n ↦ (stepFn n (S n)).2.2.2.2.1
-  have ha_in : ∀ n, aSeq n ∈ (S (n + 1)).F := fun n ↦ (stepFn n (S n)).2.2.2.2.2.1
-  have hG_mono : ∀ n, (S n).G ⊆ (S (n + 1)).G := fun n ↦ (stepFn n (S n)).2.2.2.2.2.2.1
-  have hb_in : ∀ n, bSeq n ∈ (S (n + 1)).G := fun n ↦ (stepFn n (S n)).2.2.2.2.2.2.2.1
+    fun n ↦ (stepFn n (S n)).property.2.2.1
+  have hF_mono : ∀ n, (S n).F ⊆ (S (n + 1)).F := fun n ↦ (stepFn n (S n)).property.2.2.2.1
+  have ha_in : ∀ n, aSeq n ∈ (S (n + 1)).F := fun n ↦ (stepFn n (S n)).property.2.2.2.2.1
+  have hG_mono : ∀ n, (S n).G ⊆ (S (n + 1)).G := fun n ↦ (stepFn n (S n)).property.2.2.2.2.2.1
+  have hb_in : ∀ n, bSeq n ∈ (S (n + 1)).G := fun n ↦ (stepFn n (S n)).property.2.2.2.2.2.2.1
   have hψ_move : ∀ n, ∀ b ∈ (S n).G, ‖(S (n + 1)).ψ b - (S n).ψ b‖ < 2 * intertwineTol n :=
-    fun n ↦ (stepFn n (S n)).2.2.2.2.2.2.2.2.1
+    fun n ↦ (stepFn n (S n)).property.2.2.2.2.2.2.2.1
   have hv_move : ∀ n, ∀ a ∈ (S n).F, ∀ r : I,
       ‖(v n r : B) * (S n).φ a * star (v n r : B) - (S n).φ a‖ < 11 * intertwineTol n :=
-    fun n ↦ (stepFn n (S n)).2.2.2.2.2.2.2.2.2
+    fun n ↦ (stepFn n (S n)).property.2.2.2.2.2.2.2.2
   have hF_le : ∀ {m n : ℕ}, m ≤ n → (S m).F ⊆ (S n).F := by
     intro m n hmn
     induction hmn with
@@ -570,10 +570,10 @@ theorem exists_starAlgEquiv_homotopic_of_hasBasicHomotopyPath
   -- Construct limit unital `*`-homomorphisms `Φ` and `Ψ`
   let Φpack := starAlgHomOfPointwiseLimit (fun n ↦ (S n).φ) hφ_lim_ex
   let Ψpack := starAlgHomOfPointwiseLimit (fun n ↦ (S n).ψ) hψ_lim_ex
-  let Φ : A →⋆ₐ[ℂ] B := Φpack.1
-  let Ψ : B →⋆ₐ[ℂ] A := Ψpack.1
-  have hΦ_lim : ∀ a, Tendsto (fun n ↦ (S n).φ a) atTop (𝓝 (Φ a)) := Φpack.2
-  have hΨ_lim : ∀ b, Tendsto (fun n ↦ (S n).ψ b) atTop (𝓝 (Ψ b)) := Ψpack.2
+  let Φ : A →⋆ₐ[ℂ] B := Φpack.val
+  let Ψ : B →⋆ₐ[ℂ] A := Ψpack.val
+  have hΦ_lim : ∀ a, Tendsto (fun n ↦ (S n).φ a) atTop (𝓝 (Φ a)) := Φpack.property
+  have hΨ_lim : ∀ b, Tendsto (fun n ↦ (S n).ψ b) atTop (𝓝 (Ψ b)) := Ψpack.property
   -- Prove `Ψ (Φ a) = a` for all `a : A`
   have hleft_seq : ∀ k : ℕ, Ψ (Φ (aSeq k)) = aSeq k := fun k ↦ by
     refine eq_of_forall_dist_le fun ε hε ↦ ?_

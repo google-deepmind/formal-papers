@@ -39,6 +39,11 @@ exact exterior vanishing on `{t ∈ [0, T], x ≥ s t}` (under standard Lean axi
   `PaperLib.PDE.boundary_derivs_stefanLayerTemp`,
   `PaperLib.PDE.stefanLayerTemp_eq_zero_of_ge`.
 
+## References
+
+* Shumon Koga, Cenk Demir, Miroslav Krstic, *Event-Triggered Safe Stabilizing Boundary Control
+  for the Stefan PDE System with Actuator Dynamics*, arXiv:2210.01454 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

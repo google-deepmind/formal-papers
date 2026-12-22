@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.ConnesHaagerup
 public import PaperLib.Analysis.OperatorAlgebraClassification.CornerFactor
 public import PaperLib.Analysis.OperatorAlgebraClassification.NuclearIntertwining.Nuclear
+public import PaperLib.Analysis.OperatorAlgebraClassification.SemidiscreteHaagerup
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Data.List.TFAE
 public import TauCeti.Analysis.InnerProductSpace.UltraweakTopology
@@ -66,7 +67,7 @@ namespace VonNeumannAlgebra
 /-! ### Section 1: standard Lean axioms Corners, Permanence, Property P, Semidiscreteness, and
 Witnesses -/
 
-@[expose] public section
+public section
 
 section StandardAxioms
 
@@ -166,31 +167,28 @@ theorem IsAFD.sup_commuting {N₁ N₂ : VonNeumannAlgebra H} (h₁ : N₁.IsAFD
 
 /-- **Schwartz Property P** for `M`: $M'$ meets the ultraweak closure of the convex hull of
 $\{u T u^* : u \in \mathcal{U}(M)\}$ for every $T \in \mathcal{B}(H)$. -/
-def HasSchwartzPropertyP (M : VonNeumannAlgebra H) : Prop :=
+@[expose] def HasSchwartzPropertyP (M : VonNeumannAlgebra H) : Prop :=
   ∀ T : H →L[ℂ] H, ∃ S ∈ M.commutant, ContinuousLinearMapUltraweak.ofCLM S ∈
     closure (ContinuousLinearMapUltraweak.ofCLM ''
-      convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.1 * T * star u.1})
+      convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.val * T * star u.val})
 
 /-- Definitional unfolding of `VonNeumannAlgebra.HasSchwartzPropertyP`. -/
 theorem hasSchwartzPropertyP_def (M : VonNeumannAlgebra H) : M.HasSchwartzPropertyP =
     (∀ T : H →L[ℂ] H, ∃ S ∈ M.commutant, ContinuousLinearMapUltraweak.ofCLM S ∈
       closure (ContinuousLinearMapUltraweak.ofCLM ''
-        convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.1 * T * star u.1})) := rfl
+        convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.val * T * star u.val})) := rfl
 
 /-- Defining equivalence for `VonNeumannAlgebra.HasSchwartzPropertyP`. -/
 @[grind =] theorem hasSchwartzPropertyP_iff {M : VonNeumannAlgebra H} : M.HasSchwartzPropertyP ↔
     ∀ T : H →L[ℂ] H, ∃ S ∈ M.commutant, ContinuousLinearMapUltraweak.ofCLM S ∈
       closure (ContinuousLinearMapUltraweak.ofCLM ''
-        convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.1 * T * star u.1}) := Iff.rfl
+        convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.val * T * star u.val}) := Iff.rfl
 
 /-- **Semidiscreteness** (Effros–Lance 1977): point-ultraweak approximation of $\mathrm{id}_M$ by
-unital contractive completely positive factorizations through matrix $C^*$-algebras. -/
-def IsSemidiscrete (M : VonNeumannAlgebra H) : Prop :=
-  ∀ (F : Finset M) (G : Finset (lp (fun _ : ℕ ↦ H) 2 × lp (fun _ : ℕ ↦ H) 2)) {ε : ℝ},
-    0 < ε → ∃ (n : ℕ) (φ : M →CP CStarMatrix (Fin n) (Fin n) ℂ)
-      (ψ : CStarMatrix (Fin n) (Fin n) ℂ →CP M), φ.IsContractive ∧ ψ.IsContractive ∧
-      φ 1 = 1 ∧ ψ 1 = 1 ∧ ∀ x ∈ F, ∀ p ∈ G,
-        ‖⟪p.2, lp.ampliation ℕ 2 ((ψ (φ x) : H →L[ℂ] H) - (x : H →L[ℂ] H)) p.1⟫_ℂ‖ < ε
+unital contractive completely positive factorizations through matrix $C^*$-algebras
+(abbreviation for `VonNeumannAlgebra.HasUltraweakCPAP`). -/
+abbrev IsSemidiscrete (M : VonNeumannAlgebra H) : Prop :=
+  M.HasUltraweakCPAP
 
 /-- Definitional unfolding of `VonNeumannAlgebra.IsSemidiscrete`. -/
 theorem isSemidiscrete_def (M : VonNeumannAlgebra H) : M.IsSemidiscrete =
@@ -237,28 +235,29 @@ private lemma norm_eq_of_mem_initial {T : H →L[ℂ] H} {x : H} (hx : (star T *
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hre
 
 /-- The **Murray–von Neumann fundamental group** $\mathcal{F}(M) \subseteq (0, \infty)$. -/
-def fundamentalGroup {M : VonNeumannAlgebra H} (D : M → ℝ≥0∞) : Set ℝ :=
+@[expose] def fundamentalGroup {M : VonNeumannAlgebra H} (D : M → ℝ≥0∞) : Set ℝ :=
   {t : ℝ | 0 < t ∧
     (t ≤ 1 → ∃ (p : M) (hp : IsStarProjection p), D p = ENNReal.ofReal t ∧
-      Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
+      Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
     (1 < t → ∃ (p : M) (hp : IsStarProjection p), D p = ENNReal.ofReal t⁻¹ ∧
-      Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M))}
+      Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M))}
 
 /-- Definitional unfolding of `VonNeumannAlgebra.fundamentalGroup`. -/
 theorem fundamentalGroup_def {M : VonNeumannAlgebra H} (D : M → ℝ≥0∞) : fundamentalGroup D =
     {t : ℝ | 0 < t ∧
       (t ≤ 1 → ∃ (p : M) (hp : IsStarProjection p), D p = ENNReal.ofReal t ∧
-        Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
+        Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
       (1 < t → ∃ (p : M) (hp : IsStarProjection p), D p = ENNReal.ofReal t⁻¹ ∧
-        Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M))} := rfl
+        Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M))} := rfl
 
 /-- Membership characterization for `VonNeumannAlgebra.fundamentalGroup`. -/
 @[grind =] theorem mem_fundamentalGroup_iff {M : VonNeumannAlgebra H} {D : M → ℝ≥0∞}
     {t : ℝ} : t ∈ fundamentalGroup D ↔ 0 < t ∧
       (t ≤ 1 → ∃ (p : M) (hp : IsStarProjection p), D p = ENNReal.ofReal t ∧
-        Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
+        Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
       (1 < t → ∃ (p : M) (hp : IsStarProjection p), D p = ENNReal.ofReal t⁻¹ ∧
-        Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) := Iff.rfl
+        Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) :=
+            Iff.rfl
 
 /-- For every concrete Type $\mathrm{II}_1$ factor $(M, D)$, $1 \in \mathcal{F}(M)$ (in Lean with
 standard axioms). -/
@@ -290,23 +289,23 @@ theorem isInjective_commutant_of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤
   rw [isInjective_iff_nonempty_subtype]; let G := unitary M
   let : CommGroup G := { (inferInstance : Group G) with
     mul_comm := fun u v ↦ Subtype.ext (Subtype.ext
-      ((mem_commutant_iff.mp (hM u.1.2) v.1.1 v.1.2).symm)) }
+      ((mem_commutant_iff.mp (hM u.val.property) v.val.val v.val.property).symm)) }
   let : TopologicalSpace G := ⊥; have : DiscreteTopology G := ⟨rfl⟩
   have : IsTopologicalGroup G :=
     { continuous_mul := continuous_of_discreteTopology
       continuous_inv := continuous_of_discreteTopology }
   have : Amenable G := Amenable.of_commGroup
   obtain ⟨μ, hμ⟩ := (amenable_iff_exists_complexMean (G := G)).mp inferInstance
-  let orb (T : H →L[ℂ] H) (u : G) : H →L[ℂ] H := u.1.1 * T * star u.1.1
-  have hstar_mul (u : G) : star (u.1.1 : H →L[ℂ] H) * u.1.1 = 1 :=
+  let orb (T : H →L[ℂ] H) (u : G) : H →L[ℂ] H := u.val.val * T * star u.val.val
+  have hstar_mul (u : G) : star (u.val.val : H →L[ℂ] H) * u.val.val = 1 :=
     congrArg (fun x : M ↦ (x : H →L[ℂ] H)) (Unitary.coe_star_mul_self u)
-  have hmul_star (u : G) : (u.1.1 : H →L[ℂ] H) * star u.1.1 = 1 :=
+  have hmul_star (u : G) : (u.val.val : H →L[ℂ] H) * star u.val.val = 1 :=
     congrArg (fun x : M ↦ (x : H →L[ℂ] H)) (Unitary.coe_mul_star_self u)
-  have hnorm_u (u : G) : ‖(u.1.1 : H →L[ℂ] H)‖ ≤ 1 :=
+  have hnorm_u (u : G) : ‖(u.val.val : H →L[ℂ] H)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
       rw [one_mul]; exact le_of_eq (norm_eq_of_mem_initial (by rw [hstar_mul u, one_apply_eq_self]))
   have hbound (T : H →L[ℂ] H) (ξ η : H) (u : G) : ‖⟪ξ, orb T u η⟫_ℂ‖ ≤ ‖T‖ * ‖ξ‖ * ‖η‖ := by
-    have hst : ‖star (u.1.1 : H →L[ℂ] H)‖ ≤ 1 := by simpa using hnorm_u u
+    have hst : ‖star (u.val.val : H →L[ℂ] H)‖ ≤ 1 := by simpa using hnorm_u u
     have h1 : ‖orb T u‖ ≤ ‖T‖ := (norm_mul_le _ _).trans <|
       (mul_le_mul ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (hnorm_u u) (norm_nonneg T)))
         hst (norm_nonneg _) (by positivity)).trans_eq (by ring)
@@ -364,28 +363,29 @@ theorem isInjective_commutant_of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤
     ContinuousLinearMap.ext fun η ↦ ext_inner_left ℂ fun ξ ↦ h ξ η
   have hE_comm (T : H →L[ℂ] H) : E_op T ∈ M.commutant := by
     rw [mem_commutant_iff]
-    have hunit (v : G) : v.1.1 * E_op T = E_op T * v.1.1 := by
+    have hunit (v : G) : v.val.val * E_op T = E_op T * v.val.val := by
       have hconj : orb (E_op T) v = E_op T := hE_ext fun ξ η ↦ by
-        have h1 : ⟪ξ, orb (E_op T) v η⟫_ℂ = ⟪star v.1.1 ξ, E_op T (star v.1.1 η)⟫_ℂ := by
+        have h1 : ⟪ξ, orb (E_op T) v η⟫_ℂ = ⟪star v.val.val ξ, E_op T (star v.val.val η)⟫_ℂ := by
           simp only [orb, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
             ContinuousLinearMap.adjoint_inner_left]
         rw [h1, hE, hE]; change μ _ = μ _; rw [← hμ.apply_leftTranslation v⁻¹ (orbUCB T ξ η)]
         exact hμ_eq fun u ↦ by
           rw [ComplexUCB.leftTranslation_apply]
-          change ⟪star v.1.1 ξ, orb T u (star v.1.1 η)⟫_ℂ = ⟪ξ, orb T ((v⁻¹)⁻¹ * u) η⟫_ℂ
+          change ⟪star v.val.val ξ, orb T u (star v.val.val η)⟫_ℂ = ⟪ξ, orb T ((v⁻¹)⁻¹ * u) η⟫_ℂ
           rw [inv_inv, ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left,
             ← ContinuousLinearMap.star_eq_adjoint]; dsimp only [orb]
-          rw [show (v * u).1.1 = v.1.1 * u.1.1 from rfl, star_mul]
+          rw [show (v * u).val.val = v.val.val * u.val.val from rfl, star_mul]
           simp only [mul_apply_eq_comp, mul_assoc]
-      calc v.1.1 * E_op T = orb (E_op T) v * v.1.1 := by
-            dsimp only [orb]; rw [mul_assoc (v.1.1 * E_op T), hstar_mul v, mul_one]
-        _ = E_op T * v.1.1 := by rw [hconj]
+      calc v.val.val * E_op T = orb (E_op T) v * v.val.val := by
+            dsimp only [orb]; rw [mul_assoc (v.val.val * E_op T), hstar_mul v, mul_one]
+        _ = E_op T * v.val.val := by rw [hconj]
     intro y hy
     obtain ⟨u, c, hy_eq, -⟩ := CStarAlgebra.exists_sum_four_unitary (⟨y, hy⟩ : M.toStarSubalgebra)
-    rw [show y = ∑ i : Fin 4, c i • (u i : M).1 by simpa using congrArg Subtype.val hy_eq,
+    rw [show y = ∑ i : Fin 4, c i • (u i : M).val by simpa using congrArg Subtype.val hy_eq,
       Finset.sum_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [smul_mul_assoc, mul_smul_comm, hunit ⟨⟨(u i : M).1, (u i : M).2⟩, (u i).2⟩]
+      rw [smul_mul_assoc, mul_smul_comm, hunit ⟨⟨(u i : M).val, (u i : M).property⟩,
+          (u i).property⟩]
   have hE_pos {T : H →L[ℂ] H} (hT : 0 ≤ T) : 0 ≤ E_op T := by
     rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff] at hT ⊢
     have hTsa : star T = T := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr hT.1
@@ -399,7 +399,7 @@ theorem isInjective_commutant_of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤
     · have hu_nn (u : G) : 0 ≤ ⟪ξ, orb T u ξ⟫_ℂ := by
         dsimp only [orb]; rw [mul_apply_eq_comp, mul_apply_eq_comp,
           ← ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.star_eq_adjoint]
-        exact (hT.1 (star u.1.1 ξ) (star u.1.1 ξ)).symm ▸ hT.2 (star u.1.1 ξ)
+        exact (hT.1 (star u.val.val ξ) (star u.val.val ξ)).symm ▸ hT.2 (star u.val.val ξ)
       have hμ_nn : 0 ≤ B T ξ ξ := by
         change 0 ≤ μ (orbUCB T ξ ξ)
         rw [show orbUCB T ξ ξ = ComplexUCB.ofReal (ComplexUCB.re (orbUCB T ξ ξ)) from
@@ -436,25 +436,26 @@ theorem isInjective_commutant_of_isAbelian {M : VonNeumannAlgebra H} (hM : M ≤
           dsimp only [orb]; rw [mul_one, hmul_star u, one_apply_eq_self, mul_one]
       change μ (orbUCB 1 ξ η) = ⟪ξ, η⟫_ℂ; rw [hc, map_smul, μ.map_one, smul_eq_mul, mul_one]
     map_mul_left' := fun b T ↦ Subtype.ext <| hE_ext fun ξ η ↦ by
-      change ⟪ξ, E_op (b.1 * T) η⟫_ℂ = ⟪ξ, (b.1 * E_op T) η⟫_ℂ
+      change ⟪ξ, E_op (b.val * T) η⟫_ℂ = ⟪ξ, (b.val * E_op T) η⟫_ℂ
       rw [hE, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
         ← ContinuousLinearMap.star_eq_adjoint, hE]
       exact hμ_eq fun u ↦ by
-        change ⟪ξ, orb (b.1 * T) u η⟫_ℂ = _; dsimp only [orb]
-        rw [← mul_assoc, mem_commutant_iff.mp b.2 u.1.1 u.1.2, mul_assoc b.1, mul_assoc b.1,
+        change ⟪ξ, orb (b.val * T) u η⟫_ℂ = _; dsimp only [orb]
+        rw [← mul_assoc, mem_commutant_iff.mp b.property u.val.val u.val.property, mul_assoc
+            b.val, mul_assoc b.val,
           mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
           ← ContinuousLinearMap.star_eq_adjoint]; rfl
     map_mul_right' := fun T b ↦ Subtype.ext <| hE_ext fun ξ η ↦ by
-      change ⟪ξ, E_op (T * b.1) η⟫_ℂ = ⟪ξ, (E_op T * b.1) η⟫_ℂ; rw [hE, mul_apply_eq_comp, hE]
+      change ⟪ξ, E_op (T * b.val) η⟫_ℂ = ⟪ξ, (E_op T * b.val) η⟫_ℂ; rw [hE, mul_apply_eq_comp, hE]
       exact hμ_eq fun u ↦ by
-        change ⟪ξ, orb (T * b.1) u η⟫_ℂ = _; dsimp only [orb]
-        rw [← mul_assoc u.1.1 T b.1, mul_assoc (u.1.1 * T) b.1 (star u.1.1),
-          ← mem_commutant_iff.mp b.2 (star u.1.1) (star_mem u.1.2),
-          ← mul_assoc (u.1.1 * T) (star u.1.1) b.1, mul_apply_eq_comp]; rfl }⟩
+        change ⟪ξ, orb (T * b.val) u η⟫_ℂ = _; dsimp only [orb]
+        rw [← mul_assoc u.val.val T b.val, mul_assoc (u.val.val * T) b.val (star u.val.val),
+          ← mem_commutant_iff.mp b.property (star u.val.val) (star_mem u.val.property),
+          ← mul_assoc (u.val.val * T) (star u.val.val) b.val, mul_apply_eq_comp]; rfl }⟩
 
 private noncomputable def topEuclideanEquivMatrix (n : ℕ) :
     (⊤ : VonNeumannAlgebra (EuclideanSpace ℂ (Fin n))) ≃⋆ₐ[ℂ] CStarMatrix (Fin n) (Fin n) ℂ where
-  toFun T := CStarMatrix.ofMatrix (Matrix.toEuclideanLin.symm T.1.toLinearMap)
+  toFun T := CStarMatrix.ofMatrix (Matrix.toEuclideanLin.symm T.val.toLinearMap)
   invFun A := ⟨(Matrix.toEuclideanLin (CStarMatrix.ofMatrix.symm A)).toContinuousLinearMap, mem_top⟩
   left_inv _ := Subtype.ext <| ContinuousLinearMap.ext fun _ ↦ by
     simp [LinearMap.toContinuousLinearMap]
@@ -467,17 +468,17 @@ private noncomputable def topEuclideanEquivMatrix (n : ℕ) :
     simp [Matrix.toEuclideanLin, Matrix.toLpLin_mul_same]
   map_add' T S := by
     change CStarMatrix.ofMatrix
-      (Matrix.toEuclideanLin.symm (T.1.toLinearMap + S.1.toLinearMap)) = _; rw [map_add]; rfl
+      (Matrix.toEuclideanLin.symm (T.val.toLinearMap + S.val.toLinearMap)) = _; rw [map_add]; rfl
   map_smul' c T := by
-    change CStarMatrix.ofMatrix (Matrix.toEuclideanLin.symm (c • T.1.toLinearMap)) = _
+    change CStarMatrix.ofMatrix (Matrix.toEuclideanLin.symm (c • T.val.toLinearMap)) = _
     rw [map_smul]; rfl
   map_star' T := CStarMatrix.ofMatrix.symm.injective <| by
     rw [CStarMatrix.ofMatrix_symm_star]; simp only [Equiv.symm_apply_apply]
     apply Matrix.toEuclideanLin.injective
     rw [Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
-      Matrix.toEuclideanLin.apply_symm_apply T.1.toLinearMap,
+      Matrix.toEuclideanLin.apply_symm_apply T.val.toLinearMap,
       ContinuousLinearMap.adjoint_toLinearMap, ← ContinuousLinearMap.star_eq_adjoint]
-    exact Matrix.toEuclideanLin.apply_symm_apply (star T).1.toLinearMap
+    exact Matrix.toEuclideanLin.apply_symm_apply (star T).val.toLinearMap
 
 /-- The scalar von Neumann algebra $\mathbb{C} \cdot 1_H = \bot$ satisfies Schwartz Property P. -/
 @[simp] theorem hasSchwartzPropertyP_bot : (⊥ : VonNeumannAlgebra H).HasSchwartzPropertyP := fun T ↦
@@ -485,47 +486,9 @@ private noncomputable def topEuclideanEquivMatrix (n : ℕ) :
     subset_closure ⟨T, subset_convexHull ℝ _ ⟨1, one_mem _, by simp⟩, rfl⟩⟩
 
 /-- The scalar von Neumann algebra $\mathbb{C} \cdot 1_H = \bot$ is semidiscrete. -/
-theorem isSemidiscrete_bot : (⊥ : VonNeumannAlgebra H).IsSemidiscrete := fun _ _ ε hε ↦ by
-  by_cases hH : Nontrivial H
-  · obtain ⟨v, hv⟩ := exists_ne (0 : H)
-    have hsc_inj : Function.Injective (algebraMap ℂ (⊥ : VonNeumannAlgebra H)) :=
-      fun _ _ h ↦ sub_eq_zero.mp <| (smul_eq_zero.mp (by
-        simpa [Algebra.algebraMap_eq_smul_one, sub_smul, sub_eq_zero] using
-          congrArg (fun T : H →L[ℂ] H ↦ T v) (congrArg Subtype.val h))).resolve_right hv
-    let e : (⊥ : VonNeumannAlgebra H) ≃⋆ₐ[ℂ] CStarMatrix (Fin 1) (Fin 1) ℂ := StarAlgEquiv.symm
-      { toFun := fun A ↦ algebraMap ℂ (⊥ : VonNeumannAlgebra H) (A 0 0)
-        invFun := fun x ↦ CStarMatrix.ofMatrix (fun _ _ ↦ (mem_bot.mp x.2).choose)
-        left_inv := fun A ↦ by
-          ext i j; fin_cases i; fin_cases j
-          exact hsc_inj (Subtype.ext (mem_bot.mp
-            (algebraMap ℂ (⊥ : VonNeumannAlgebra H) (A 0 0)).2).choose_spec)
-        right_inv := fun x ↦ Subtype.ext (mem_bot.mp x.2).choose_spec
-        map_mul' := fun A B ↦ by
-          change algebraMap ℂ (⊥ : VonNeumannAlgebra H) ((A * B) 0 0) = _
-          rw [show (A * B) 0 0 = A 0 0 * B 0 0 by
-            change (CStarMatrix.ofMatrix.symm A * CStarMatrix.ofMatrix.symm B) 0 0 = _
-            simp [Matrix.mul_apply], map_mul]
-        map_add' := fun A B ↦ map_add (algebraMap ℂ (⊥ : VonNeumannAlgebra H)) (A 0 0) (B 0 0)
-        map_smul' := fun c A ↦ by
-          change algebraMap ℂ (⊥ : VonNeumannAlgebra H) (c * A 0 0) = _
-          rw [map_mul, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
-        map_star' := fun A ↦ Subtype.ext <| by
-          change algebraMap ℂ (H →L[ℂ] H) (star (A 0 0)) = _
-          simp [Algebra.algebraMap_eq_smul_one] }
-    exact ⟨1, CompletelyPositiveMap.ofNonUnitalStarAlgHom e.toNonUnitalStarAlgHom,
-      CompletelyPositiveMap.ofNonUnitalStarAlgHom e.symm.toNonUnitalStarAlgHom,
-      CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _,
-      CompletelyPositiveMap.isContractive_ofNonUnitalStarAlgHom _, map_one e, map_one e.symm,
-      fun _ _ _ _ ↦ by simp [CompletelyPositiveMap.ofNonUnitalStarAlgHom_apply, hε]⟩
-  · have : Subsingleton H := not_nontrivial_iff_subsingleton.mp hH
-    have : Subsingleton (⊥ : VonNeumannAlgebra H) := inferInstance
-    refine ⟨0, 0, 0, CompletelyPositiveMap.isContractive_zero,
-      CompletelyPositiveMap.isContractive_zero, by ext i; exact Fin.elim0 i,
-      Subsingleton.elim _ _, fun x _ p _ ↦ ?_⟩
-    change ‖⟪p.2, lp.ampliation ℕ 2 (((0 : (⊥ : VonNeumannAlgebra H)) : H →L[ℂ] H) -
-      (x : H →L[ℂ] H)) p.1⟫_ℂ‖ < ε
-    rw [show ((0 : (⊥ : VonNeumannAlgebra H)) : H →L[ℂ] H) - (x : H →L[ℂ] H) = 0 from
-      Subsingleton.elim _ _, map_zero, zero_apply, inner_zero_right, norm_zero]; exact hε
+theorem isSemidiscrete_bot : (⊥ : VonNeumannAlgebra H).IsSemidiscrete :=
+  (HasStrongCPAP.of_isAbelian (M := (⊥ : VonNeumannAlgebra H))
+    (by rw [commutant_bot]; exact le_top)).hasUltraweakCPAP
 
 /-- On $\mathbb{C}^1$, $\mathcal{B}(\mathbb{C}^1) = \top$ satisfies Schwartz Property P. -/
 theorem hasSchwartzPropertyP_top_fin_one :
@@ -588,7 +551,7 @@ theorem hasSchwartzPropertyP_top_fin_two :
     rw [hsm, hij, Matrix.one_apply]; split_ifs
     · simp [tr]; ring
     · simp
-  let S : H2 →L[ℂ] H2 := ∑ k : Fin 4, ((1 / 4 : ℝ) • ((U k).1 * T * star (U k).1))
+  let S : H2 →L[ℂ] H2 := ∑ k : Fin 4, ((1 / 4 : ℝ) • ((U k).val * T * star (U k).val))
   have hS_bot : S ∈ (⊤ : VonNeumannAlgebra H2).commutant := by
     rw [commutant_top, mem_bot]; refine ⟨tr, ?_⟩
     have hmk_sum : mk (∑ k : Fin 4, (1 / 4 : ℂ) • (P k * A * (P k)ᴴ)) = S := by
@@ -760,7 +723,7 @@ private lemma exists_haar_avg_mem_closure_convexHull
     ∃ A : H →L[ℂ] H, ‖A‖ ≤ ‖T‖ ∧ A ∈ (F : Set (H →L[ℂ] H)).centralizer ∧
       ContinuousLinearMapUltraweak.ofCLM A ∈
         closure (ContinuousLinearMapUltraweak.ofCLM ''
-          convexHull ℝ {B : H →L[ℂ] H | ∃ u ∈ unitary M, B = u.1 * T * star u.1}) := by
+          convexHull ℝ {B : H →L[ℂ] H | ∃ u ∈ unitary M, B = u.val * T * star u.val}) := by
   classical
   have _ : CompactSpace (unitary F) := compactSpace_unitary_of_finiteDimensional' F
   let G := unitary F
@@ -772,11 +735,11 @@ private lemma exists_haar_avg_mem_closure_convexHull
       (Measure.haarMeasure_self (K₀ := (⊤ : TopologicalSpace.PositiveCompacts G)))
   have _ : IsFiniteMeasure μ := ⟨by rw [hμ_univ]; exact ENNReal.one_lt_top⟩
   have _ : Measure.IsMulLeftInvariant μ := Measure.isMulLeftInvariant_haarMeasure _
-  let act (u : G) : H →L[ℂ] H := u.1.1 * T * star u.1.1
+  let act (u : G) : H →L[ℂ] H := u.val.val * T * star u.val.val
   have hnorm_act (u : G) : ‖act u‖ ≤ ‖T‖ :=
-    opNorm_conj_le_of_star_mul_self (congrArg Subtype.val u.2.1) T
-  have hcont_val : Continuous fun u : G ↦ (u.1.1 : H →L[ℂ] H) :=
-    continuous_subtype_val.comp continuous_subtype_val
+    opNorm_conj_le_of_star_mul_self (congrArg Subtype.val u.property.1) T
+  have hcont_val : Continuous fun u : G ↦ (u.val.val : H →L[ℂ] H) :=
+    continuous_subtypeVal.comp continuous_subtypeVal
   have hcont_act_norm : Continuous act :=
     (hcont_val.mul continuous_const).mul (continuous_star.comp hcont_val)
   have hcont_inner (x y : H) : Continuous fun u : G ↦ ⟪x, act u y⟫_ℂ :=
@@ -854,29 +817,30 @@ private lemma exists_haar_avg_mem_closure_convexHull
     have hF_closed : IsClosed (F : Set (H →L[ℂ] H)) := F.toSubmodule.isClosed_of_finiteDimensional
     let _ : CStarAlgebra F := StarSubalgebra.cstarAlgebra F (h_closed := hF_closed)
     obtain ⟨us, cs, ha_sum, -⟩ := CStarAlgebra.exists_sum_four_unitary (⟨a, ha⟩ : F)
-    have hcomm_u (v : G) : v.1.1 * A = A * v.1.1 := by
-      have hv1 : star v.1.1 * v.1.1 = 1 := congrArg Subtype.val v.2.1
-      have hconj : v.1.1 * A * star v.1.1 = A :=
+    have hcomm_u (v : G) : v.val.val * A = A * v.val.val := by
+      have hv1 : star v.val.val * v.val.val = 1 := congrArg Subtype.val v.property.1
+      have hconj : v.val.val * A * star v.val.val = A :=
         ContinuousLinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ by
-          change ⟪x, v.1.1 (A (star v.1.1 y))⟫_ℂ = ⟪x, A y⟫_ℂ
+          change ⟪x, v.val.val (A (star v.val.val y))⟫_ℂ = ⟪x, A y⟫_ℂ
           rw [ContinuousLinearMap.star_eq_adjoint,
-            ← ContinuousLinearMap.adjoint_inner_left v.1.1 _ _, hA_inner, hA_inner]
-          have hfn : (fun u : G ↦ ⟪v.1.1.adjoint x, act u (v.1.1.adjoint y)⟫_ℂ) =
+            ← ContinuousLinearMap.adjoint_inner_left v.val.val _ _, hA_inner, hA_inner]
+          have hfn : (fun u : G ↦ ⟪v.val.val.adjoint x, act u (v.val.val.adjoint y)⟫_ℂ) =
               fun u : G ↦ ⟪x, act (v * u) y⟫_ℂ := by
             ext u
-            have hvu : (v * u).1.1 = v.1.1 * u.1.1 := rfl
-            have hvus : star (v * u).1.1 = star u.1.1 * star v.1.1 := by rw [hvu, star_mul]
-            change _ = ⟪x, (v.1.1 * u.1.1) (T (star (v * u).1.1 y))⟫_ℂ
+            have hvu : (v * u).val.val = v.val.val * u.val.val := rfl
+            have hvus : star (v * u).val.val = star u.val.val * star v.val.val := by
+                rw [hvu, star_mul]
+            change _ = ⟪x, (v.val.val * u.val.val) (T (star (v * u).val.val y))⟫_ℂ
             rw [mul_apply_eq_comp, hvus, mul_apply_eq_comp,
               ← ContinuousLinearMap.adjoint_inner_right, ContinuousLinearMap.adjoint_adjoint,
               ContinuousLinearMap.star_eq_adjoint]
             rfl
           rw [hfn]
           exact MeasureTheory.integral_mul_left_eq_self (μ := μ) (fun w : G ↦ ⟪x, act w y⟫_ℂ) v
-      calc v.1.1 * A = (v.1.1 * A) * (star v.1.1 * v.1.1) := by rw [hv1, mul_one]
-        _ = (v.1.1 * A * star v.1.1) * v.1.1 := by simp only [mul_assoc]
-        _ = A * v.1.1 := by rw [hconj]
-    have ha_eq : a = ∑ i : Fin 4, cs i • (us i : F).1 := by
+      calc v.val.val * A = (v.val.val * A) * (star v.val.val * v.val.val) := by rw [hv1, mul_one]
+        _ = (v.val.val * A * star v.val.val) * v.val.val := by simp only [mul_assoc]
+        _ = A * v.val.val := by rw [hconj]
+    have ha_eq : a = ∑ i : Fin 4, cs i • (us i : F).val := by
       have h1 := congrArg (fun x : F ↦ (x : H →L[ℂ] H)) ha_sum
       simpa using h1
     rw [ha_eq, Finset.sum_mul, Finset.mul_sum]
@@ -884,7 +848,7 @@ private lemma exists_haar_avg_mem_closure_convexHull
     rw [smul_mul_assoc, mul_smul_comm]
     exact congrArg (cs i • ·) (hcomm_u (us i))
   · let Orb : Set (H →L[ℂ] H) :=
-      {B : H →L[ℂ] H | ∃ u ∈ unitary M, B = u.1 * T * star u.1}
+      {B : H →L[ℂ] H | ∃ u ∈ unitary M, B = u.val * T * star u.val}
     have hA_norm_clos : A ∈ closure (convexHull ℝ Orb) := by
       rw [Metric.mem_closure_iff]
       intro ε hε
@@ -895,7 +859,7 @@ private lemma exists_haar_avg_mem_closure_convexHull
         Set.mem_iUnion.mpr ⟨u, by simpa [V] using half_pos hε⟩
       obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover V hV_open hcov
       let m := s.card
-      let u : Fin m → G := fun i ↦ (s.equivFin.symm i).1
+      let u : Fin m → G := fun i ↦ (s.equivFin.symm i).val
       have hcov_fin : ∀ g : G, ∃ i : Fin m, g ∈ V (u i) := fun g ↦ by
         obtain ⟨v, hv_s, hgv⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ g))
         exact ⟨s.equivFin ⟨v, hv_s⟩, by simpa [u] using hgv⟩
@@ -937,10 +901,10 @@ private lemma exists_haar_avg_mem_closure_convexHull
       have hS_mem : S ∈ convexHull ℝ Orb := by
         refine (convex_convexHull ℝ Orb).sum_mem (fun i _ ↦ hw_nn i) hw_sum fun i _ ↦
           subset_convexHull ℝ Orb ?_
-        let ui : M := ⟨(u i).1.1, hFM (u i).1.2⟩
+        let ui : M := ⟨(u i).val.val, hFM (u i).val.property⟩
         have hui : ui ∈ unitary M := Unitary.mem_iff.mpr
-          ⟨Subtype.ext (congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (u i).2.1),
-           Subtype.ext (congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (u i).2.2)⟩
+          ⟨Subtype.ext (congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (u i).property.1),
+           Subtype.ext (congrArg (fun x : F ↦ (x : H →L[ℂ] H)) (u i).property.2)⟩
         exact ⟨ui, hui, rfl⟩
       have hinner_diff (x y : H) : ‖⟪x, (A - S) y⟫_ℂ‖ ≤ (ε / 2) * ‖x‖ * ‖y‖ := by
         have hS_in : ⟪x, S y⟫_ℂ = ∑ i : Fin m, ∫ _ in B i, ⟪x, act (u i) y⟫_ℂ ∂μ := by
@@ -1011,7 +975,7 @@ theorem IsAFD.hasSchwartzPropertyP {M : VonNeumannAlgebra H} (hM : M.IsAFD) :
   have hex (n : ℕ) : ∃ A : H →L[ℂ] H, ‖A‖ ≤ ‖T‖ ∧ A ∈ (F n : Set (H →L[ℂ] H)).centralizer ∧
       ContinuousLinearMapUltraweak.ofCLM A ∈
         closure (ContinuousLinearMapUltraweak.ofCLM ''
-          convexHull ℝ {B : H →L[ℂ] H | ∃ u ∈ unitary M, B = u.1 * T * star u.1}) := by
+          convexHull ℝ {B : H →L[ℂ] H | ∃ u ∈ unitary M, B = u.val * T * star u.val}) := by
     have _ := hfin n
     exact exists_haar_avg_mem_closure_convexHull (F n) (hFM n) T
   choose A hA_norm hA_cent hA_mem using hex
@@ -1069,20 +1033,20 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
     exact isCompact_iff_compactSpace.mp (heq ▸ isCompact_ultraweak_closedBall ‖T‖)
   let _ (T : H →L[ℂ] H) : CompactSpace (Ball T) := hBall_compact T
   let P := ∀ T : H →L[ℂ] H, Ball T
-  let F_op (f : P) (T : H →L[ℂ] H) : H →L[ℂ] H := (f T).1.toCLM
-  have hcont_eval (T : H →L[ℂ] H) : Continuous fun f : P ↦ (f T).1 :=
-    continuous_subtype_val.comp (continuous_apply T)
-  have hnorm_conj (u : unitary M) (T : H →L[ℂ] H) : ‖u.1.1 * T * star u.1.1‖ ≤ ‖T‖ :=
+  let F_op (f : P) (T : H →L[ℂ] H) : H →L[ℂ] H := (f T).val.toCLM
+  have hcont_eval (T : H →L[ℂ] H) : Continuous fun f : P ↦ (f T).val :=
+    continuous_subtypeVal.comp (continuous_apply T)
+  have hnorm_conj (u : unitary M) (T : H →L[ℂ] H) : ‖u.val.val * T * star u.val.val‖ ≤ ‖T‖ :=
     opNorm_conj_le_of_star_mul_self
       (congrArg (fun x : M ↦ (x : H →L[ℂ] H)) (Unitary.coe_star_mul_self u)) T
   let avgOp {n : ℕ} (w : Fin n → ℝ) (u : Fin n → unitary M) (T : H →L[ℂ] H) : H →L[ℂ] H :=
-    ∑ i : Fin n, w i • ((u i).1.1 * T * star (u i).1.1)
+    ∑ i : Fin n, w i • ((u i).val.val * T * star (u i).val.val)
   have havg_norm {n : ℕ} (w : Fin n → ℝ) (u : Fin n → unitary M)
       (hw_nn : ∀ i, 0 ≤ w i) (hw_sum : ∑ i, w i = 1) (T : H →L[ℂ] H) :
       ‖avgOp w u T‖ ≤ ‖T‖ := by
-    calc ‖∑ i : Fin n, w i • ((u i).1.1 * T * star (u i).1.1)‖
-        ≤ ∑ i : Fin n, ‖w i • ((u i).1.1 * T * star (u i).1.1)‖ := norm_sum_le _ _
-      _ = ∑ i : Fin n, w i * ‖(u i).1.1 * T * star (u i).1.1‖ := by
+    calc ‖∑ i : Fin n, w i • ((u i).val.val * T * star (u i).val.val)‖
+        ≤ ∑ i : Fin n, ‖w i • ((u i).val.val * T * star (u i).val.val)‖ := norm_sum_le _ _
+      _ = ∑ i : Fin n, w i * ‖(u i).val.val * T * star (u i).val.val‖ := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           rw [norm_smul, Real.norm_of_nonneg (hw_nn i)]
       _ ≤ ∑ i : Fin n, w i * ‖T‖ :=
@@ -1099,9 +1063,9 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
   have hSbar_cpt : IsCompact Sbar := isClosed_closure.isCompact
   have hSbar_add {f} (hf : f ∈ Sbar) (T₁ T₂ : H →L[ℂ] H) :
       F_op f (T₁ + T₂) = F_op f T₁ + F_op f T₂ := by
-    have hcl : IsClosed {g : P | (g (T₁ + T₂)).1 = (g T₁).1 + (g T₂).1} :=
+    have hcl : IsClosed {g : P | (g (T₁ + T₂)).val = (g T₁).val + (g T₂).val} :=
       isClosed_eq (hcont_eval _) ((hcont_eval _).add (hcont_eval _))
-    have hsub : 𝒮 ⊆ {g : P | (g (T₁ + T₂)).1 = (g T₁).1 + (g T₂).1} := by
+    have hsub : 𝒮 ⊆ {g : P | (g (T₁ + T₂)).val = (g T₁).val + (g T₂).val} := by
       rintro _ ⟨n, w, u, hw_nn, hw_sum, rfl⟩
       exact ContinuousLinearMapUltraweak.toCLM_injective <| by
         change avgOp w u (T₁ + T₂) = avgOp w u T₁ + avgOp w u T₂
@@ -1109,66 +1073,66 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
     exact congrArg ContinuousLinearMapUltraweak.toCLM (closure_minimal hsub hcl hf)
   have hSbar_smul {f} (hf : f ∈ Sbar) (c : ℂ) (T : H →L[ℂ] H) :
       F_op f (c • T) = c • F_op f T := by
-    have hcl : IsClosed {g : P | (g (c • T)).1 = c • (g T).1} :=
+    have hcl : IsClosed {g : P | (g (c • T)).val = c • (g T).val} :=
       isClosed_eq (hcont_eval _) ((hcont_eval _).const_smul c)
-    have hsub : 𝒮 ⊆ {g : P | (g (c • T)).1 = c • (g T).1} := by
+    have hsub : 𝒮 ⊆ {g : P | (g (c • T)).val = c • (g T).val} := by
       rintro _ ⟨n, w, u, hw_nn, hw_sum, rfl⟩
       exact ContinuousLinearMapUltraweak.toCLM_injective <| by
         change avgOp w u (c • T) = c • avgOp w u T
         simp only [avgOp, mul_smul_comm, smul_mul_assoc, smul_comm _ c, Finset.smul_sum]
     exact congrArg ContinuousLinearMapUltraweak.toCLM (closure_minimal hsub hcl hf)
   have hSbar_one {f} (hf : f ∈ Sbar) : F_op f 1 = 1 := by
-    have hcl : IsClosed {g : P | (g 1).1 = 1} := isClosed_eq (hcont_eval 1) continuous_const
-    have hsub : 𝒮 ⊆ {g : P | (g 1).1 = 1} := by
+    have hcl : IsClosed {g : P | (g 1).val = 1} := isClosed_eq (hcont_eval 1) continuous_const
+    have hsub : 𝒮 ⊆ {g : P | (g 1).val = 1} := by
       rintro _ ⟨n, w, u, hw_nn, hw_sum, rfl⟩
       exact ContinuousLinearMapUltraweak.toCLM_injective <| by
         change avgOp w u 1 = 1
-        have hmul (i : Fin n) : ((u i).1.1 : H →L[ℂ] H) * 1 * star (u i).1.1 = 1 := by
+        have hmul (i : Fin n) : ((u i).val.val : H →L[ℂ] H) * 1 * star (u i).val.val = 1 := by
           rw [mul_one]
           exact congrArg (fun x : M ↦ (x : H →L[ℂ] H)) (Unitary.coe_mul_star_self (u i))
         simp only [avgOp, hmul, ← Finset.sum_smul, hw_sum, one_smul]
     exact congrArg ContinuousLinearMapUltraweak.toCLM (closure_minimal hsub hcl hf)
   have hSbar_mul_left {f} (hf : f ∈ Sbar) {b : H →L[ℂ] H} (hb : b ∈ M.commutant)
       (T : H →L[ℂ] H) : F_op f (b * T) = b * F_op f T := by
-    have hcl : IsClosed {g : P | (g (b * T)).1 =
-        ContinuousLinearMapUltraweak.ofCLM b * (g T).1} :=
+    have hcl : IsClosed {g : P | (g (b * T)).val =
+        ContinuousLinearMapUltraweak.ofCLM b * (g T).val} :=
       isClosed_eq (hcont_eval _)
         ((continuous_const_mul (ContinuousLinearMapUltraweak.ofCLM b)).comp (hcont_eval _))
-    have hsub : 𝒮 ⊆ {g : P | (g (b * T)).1 =
-        ContinuousLinearMapUltraweak.ofCLM b * (g T).1} := by
+    have hsub : 𝒮 ⊆ {g : P | (g (b * T)).val =
+        ContinuousLinearMapUltraweak.ofCLM b * (g T).val} := by
       rintro _ ⟨n, w, u, hw_nn, hw_sum, rfl⟩
       exact ContinuousLinearMapUltraweak.toCLM_injective <| by
         change avgOp w u (b * T) = b * avgOp w u T
         simp only [avgOp, Finset.mul_sum, mul_smul_comm]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hcomm : b * (u i).1.1 = (u i).1.1 * b :=
-          (mem_commutant_iff.mp hb (u i).1.1 (u i).1.2).symm
+        have hcomm : b * (u i).val.val = (u i).val.val * b :=
+          (mem_commutant_iff.mp hb (u i).val.val (u i).val.property).symm
         congr 1
-        calc (u i).1.1 * (b * T) * star (u i).1.1
-            = ((u i).1.1 * b) * T * star (u i).1.1 := by simp only [mul_assoc]
-          _ = (b * (u i).1.1) * T * star (u i).1.1 := by rw [hcomm]
-          _ = b * ((u i).1.1 * T * star (u i).1.1) := by simp only [mul_assoc]
+        calc (u i).val.val * (b * T) * star (u i).val.val
+            = ((u i).val.val * b) * T * star (u i).val.val := by simp only [mul_assoc]
+          _ = (b * (u i).val.val) * T * star (u i).val.val := by rw [hcomm]
+          _ = b * ((u i).val.val * T * star (u i).val.val) := by simp only [mul_assoc]
     exact congrArg ContinuousLinearMapUltraweak.toCLM (closure_minimal hsub hcl hf)
   have hSbar_mul_right {f} (hf : f ∈ Sbar) {b : H →L[ℂ] H} (hb : b ∈ M.commutant)
       (T : H →L[ℂ] H) : F_op f (T * b) = F_op f T * b := by
-    have hcl : IsClosed {g : P | (g (T * b)).1 =
-        (g T).1 * ContinuousLinearMapUltraweak.ofCLM b} :=
+    have hcl : IsClosed {g : P | (g (T * b)).val =
+        (g T).val * ContinuousLinearMapUltraweak.ofCLM b} :=
       isClosed_eq (hcont_eval _)
         ((continuous_mul_const (ContinuousLinearMapUltraweak.ofCLM b)).comp (hcont_eval _))
-    have hsub : 𝒮 ⊆ {g : P | (g (T * b)).1 =
-        (g T).1 * ContinuousLinearMapUltraweak.ofCLM b} := by
+    have hsub : 𝒮 ⊆ {g : P | (g (T * b)).val =
+        (g T).val * ContinuousLinearMapUltraweak.ofCLM b} := by
       rintro _ ⟨n, w, u, hw_nn, hw_sum, rfl⟩
       exact ContinuousLinearMapUltraweak.toCLM_injective <| by
         change avgOp w u (T * b) = avgOp w u T * b
         simp only [avgOp, Finset.sum_mul, smul_mul_assoc]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hcomm : b * star (u i).1.1 = star (u i).1.1 * b :=
-          (mem_commutant_iff.mp hb (star (u i).1.1) (star_mem (u i).1.2)).symm
+        have hcomm : b * star (u i).val.val = star (u i).val.val * b :=
+          (mem_commutant_iff.mp hb (star (u i).val.val) (star_mem (u i).val.property)).symm
         congr 1
-        calc (u i).1.1 * (T * b) * star (u i).1.1
-            = (u i).1.1 * T * (b * star (u i).1.1) := by simp only [mul_assoc]
-          _ = (u i).1.1 * T * (star (u i).1.1 * b) := by rw [hcomm]
-          _ = ((u i).1.1 * T * star (u i).1.1) * b := by simp only [mul_assoc]
+        calc (u i).val.val * (T * b) * star (u i).val.val
+            = (u i).val.val * T * (b * star (u i).val.val) := by simp only [mul_assoc]
+          _ = (u i).val.val * T * (star (u i).val.val * b) := by rw [hcomm]
+          _ = ((u i).val.val * T * star (u i).val.val) * b := by simp only [mul_assoc]
     exact congrArg ContinuousLinearMapUltraweak.toCLM (closure_minimal hsub hcl hf)
   have hSbar_fix {f} (hf : f ∈ Sbar) {b : H →L[ℂ] H} (hb : b ∈ M.commutant) : F_op f b = b := by
     simpa [mul_one, hSbar_one hf] using hSbar_mul_left hf hb 1
@@ -1192,12 +1156,13 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
     have hsub : 𝒮 ⊆ {g : P | ((⟪F_op g T ξ, ξ⟫_ℂ).re : ℂ) = ⟪F_op g T ξ, ξ⟫_ℂ ∧
         0 ≤ (⟪F_op g T ξ, ξ⟫_ℂ).re} := by
       rintro _ ⟨n, w, u, hw_nn, hw_sum, rfl⟩
-      have havg : avgOp w u T ξ = ∑ i : Fin n, w i • ((u i).1.1 * T * star (u i).1.1) ξ := by
+      have havg : avgOp w u T ξ =
+          ∑ i : Fin n, w i • ((u i).val.val * T * star (u i).val.val) ξ := by
         simpa only [avgOp, ContinuousLinearMap.apply_apply, smul_apply] using
           map_sum (ContinuousLinearMap.apply ℂ H ξ)
-            (fun i : Fin n ↦ w i • ((u i).1.1 * T * star (u i).1.1)) Finset.univ
+            (fun i : Fin n ↦ w i • ((u i).val.val * T * star (u i).val.val)) Finset.univ
       have hval : ⟪avgOp w u T ξ, ξ⟫_ℂ =
-          ∑ i : Fin n, (w i : ℂ) * ⟪T (star (u i).1.1 ξ), star (u i).1.1 ξ⟫_ℂ := by
+          ∑ i : Fin n, (w i : ℂ) * ⟪T (star (u i).val.val ξ), star (u i).val.val ξ⟫_ℂ := by
         rw [havg, sum_inner]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [← Complex.coe_smul, inner_smul_left, Complex.conj_ofReal]
@@ -1210,12 +1175,13 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
       refine ⟨?_, ?_⟩
       · simp only [Complex.re_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
           sub_zero, Complex.ofReal_sum, Complex.ofReal_mul]
-        exact Finset.sum_congr rfl fun i _ ↦ congrArg ((w i : ℂ) * ·) (hT (star (u i).1.1 ξ)).1
+        exact Finset.sum_congr rfl fun i _ ↦ congrArg ((w i : ℂ) * ·) (hT (star (u i).val.val ξ)).1
       · simp only [Complex.re_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul,
           sub_zero]
-        exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hw_nn i) (hT (star (u i).1.1 ξ)).2
+        exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hw_nn i) (hT (star (u i).val.val ξ)).2
     exact closure_minimal hsub hcl hf
-  let compP (f g : P) : P := fun T ↦ ⟨(f (F_op g T)).1, (f (F_op g T)).2.trans (g T).2⟩
+  let compP (f g : P) : P :=
+      fun T ↦ ⟨(f (F_op g T)).val, (f (F_op g T)).property.trans (g T).property⟩
   have h𝒮_comp {f g} (hf : f ∈ 𝒮) (hg : g ∈ 𝒮) : compP f g ∈ 𝒮 := by
     rcases hf with ⟨n₁, w₁, u₁, hw₁, hs₁, rfl⟩
     rcases hg with ⟨n₂, w₂, u₂, hw₂, hs₂, rfl⟩
@@ -1234,23 +1200,24 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
     simp only [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc, Finset.smul_sum,
       smul_smul, w, u, Equiv.symm_apply_apply]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    change (w₁ i * w₂ j) • ((u₁ i).1.1 * ((u₂ j).1.1 * T * star (u₂ j).1.1) * star (u₁ i).1.1) =
-      (w₁ i * w₂ j) • ((u₁ i).1.1 * (u₂ j).1.1 * T * star ((u₁ i).1.1 * (u₂ j).1.1))
+    change (w₁ i * w₂ j) • ((u₁ i).val.val * ((u₂ j).val.val * T * star (u₂ j).val.val) * star
+        (u₁ i).val.val) =
+      (w₁ i * w₂ j) • ((u₁ i).val.val * (u₂ j).val.val * T * star ((u₁ i).val.val * (u₂ j).val.val))
     rw [star_mul]; simp only [mul_assoc]
   have hSbar_comp_left {f g} (hf : f ∈ 𝒮) (hg : g ∈ Sbar) : compP f g ∈ Sbar := by
     have hcont : Continuous fun x : P ↦ compP f x := by
       rcases hf with ⟨n, w, u, hw_nn, hw_sum, rfl⟩
       refine continuous_pi fun T ↦ Continuous.subtype_mk ?_ _
-      have heq : (fun x : P ↦ (compP (mkConv w u hw_nn hw_sum) x T).1) =
-          fun x : P ↦ ∑ i : Fin n, (w i : ℂ) • (ContinuousLinearMapUltraweak.ofCLM (u i).1.1 *
-            (x T).1 * ContinuousLinearMapUltraweak.ofCLM (star (u i).1.1)) := by
+      have heq : (fun x : P ↦ (compP (mkConv w u hw_nn hw_sum) x T).val) =
+          fun x : P ↦ ∑ i : Fin n, (w i : ℂ) • (ContinuousLinearMapUltraweak.ofCLM (u i).val.val *
+            (x T).val * ContinuousLinearMapUltraweak.ofCLM (star (u i).val.val)) := by
         funext x; exact ContinuousLinearMapUltraweak.toCLM_injective <| by
           change avgOp w u (F_op x T) = ContinuousLinearMapUltraweak.addEquiv _
           rw [map_sum]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          change w i • ((u i).1.1 * F_op x T * star (u i).1.1) =
-            ((w i : ℂ) • (ContinuousLinearMapUltraweak.ofCLM (u i).1.1 * (x T).1 *
-              ContinuousLinearMapUltraweak.ofCLM (star (u i).1.1))).toCLM
+          change w i • ((u i).val.val * F_op x T * star (u i).val.val) =
+            ((w i : ℂ) • (ContinuousLinearMapUltraweak.ofCLM (u i).val.val * (x T).val *
+              ContinuousLinearMapUltraweak.ofCLM (star (u i).val.val))).toCLM
           rw [ContinuousLinearMapUltraweak.toCLM_smul, ContinuousLinearMapUltraweak.toCLM_mul,
             ContinuousLinearMapUltraweak.toCLM_mul, Complex.coe_smul]
       rw [heq]
@@ -1285,18 +1252,18 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
       dsimp only [avgOp]
       rw [Fin.sum_univ_add]
       simp only [w, u, Fin.addCases_left, Fin.addCases_right, mul_smul, Finset.smul_sum]
-    have hOrb_sub : {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.1 * T * star u.1} ⊆ C_T := by
+    have hOrb_sub : {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.val * T * star u.val} ⊆ C_T := by
       rintro _ ⟨u, hu, rfl⟩
       refine ⟨mkConv (fun _ : Fin 1 ↦ 1) (fun _ ↦ ⟨u, hu⟩) (fun _ ↦ zero_le_one) (by simp),
         ⟨1, fun _ ↦ 1, fun _ ↦ ⟨u, hu⟩, fun _ ↦ zero_le_one, by simp, rfl⟩, ?_⟩
       simp [F_op, mkConv, avgOp]
     have himg_sub : ContinuousLinearMapUltraweak.ofCLM ''
-        convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.1 * T * star u.1} ⊆
-        (fun f : P ↦ (f T).1) '' Sbar := by
+        convexHull ℝ {A : H →L[ℂ] H | ∃ u ∈ unitary M, A = u.val * T * star u.val} ⊆
+        (fun f : P ↦ (f T).val) '' Sbar := by
       rintro _ ⟨A, hA, rfl⟩
       obtain ⟨f, hf𝒮, hfA⟩ := convexHull_min hOrb_sub hC_conv hA
       exact ⟨f, subset_closure hf𝒮, ContinuousLinearMapUltraweak.toCLM_injective hfA⟩
-    have himg_closed : IsClosed ((fun f : P ↦ (f T).1) '' Sbar) :=
+    have himg_closed : IsClosed ((fun f : P ↦ (f T).val) '' Sbar) :=
       (hSbar_cpt.image (hcont_eval T)).isClosed
     obtain ⟨f, hfSbar, hfS⟩ := closure_minimal himg_sub himg_closed hS_mem
     have hfeq : F_op f T = S := congrArg ContinuousLinearMapUltraweak.toCLM hfS
@@ -1318,16 +1285,16 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
         exact hF₁ T hTF
   let K (T : H →L[ℂ] H) : Set P := {f : P | F_op f T ∈ M.commutant}
   have hK_closed (T : H →L[ℂ] H) : IsClosed (K T) := by
-    have heq : K T = ⋂ a : M, {f : P | ContinuousLinearMapUltraweak.ofCLM a.1 * (f T).1 =
-        (f T).1 * ContinuousLinearMapUltraweak.ofCLM a.1} := by
+    have heq : K T = ⋂ a : M, {f : P | ContinuousLinearMapUltraweak.ofCLM a.val * (f T).val =
+        (f T).val * ContinuousLinearMapUltraweak.ofCLM a.val} := by
       ext f
       simp only [K, Set.mem_ofPred_eq, Set.mem_iInter, mem_commutant_iff, Subtype.forall]
       refine ⟨fun h a ha ↦ ContinuousLinearMapUltraweak.toCLM_injective (h a ha),
         fun h a ha ↦ congrArg ContinuousLinearMapUltraweak.toCLM (h a ha)⟩
     rw [heq]
     exact isClosed_iInter fun a ↦ isClosed_eq
-      ((continuous_const_mul (ContinuousLinearMapUltraweak.ofCLM a.1)).comp (hcont_eval T))
-      ((continuous_mul_const (ContinuousLinearMapUltraweak.ofCLM a.1)).comp (hcont_eval T))
+      ((continuous_const_mul (ContinuousLinearMapUltraweak.ofCLM a.val)).comp (hcont_eval T))
+      ((continuous_mul_const (ContinuousLinearMapUltraweak.ofCLM a.val)).comp (hcont_eval T))
   have hnonempty : (Sbar ∩ ⋂ T : H →L[ℂ] H, K T).Nonempty := by
     by_contra hempty
     have hdisj : Disjoint Sbar (⋂ T : H →L[ℂ] H, K T) :=
@@ -1345,8 +1312,8 @@ theorem HasSchwartzPropertyP.isInjective_commutant {M : VonNeumannAlgebra H}
         map_smul' := fun c T ↦ Subtype.ext (hSbar_smul hfSbar c T) }
       fun _ hT ↦ by rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero]; exact hSbar_nonneg hfSbar hT
     map_one' := Subtype.ext (hSbar_one hfSbar)
-    map_mul_left' := fun b T ↦ Subtype.ext (hSbar_mul_left hfSbar b.2 T)
-    map_mul_right' := fun T b ↦ Subtype.ext (hSbar_mul_right hfSbar b.2 T) }⟩
+    map_mul_left' := fun b T ↦ Subtype.ext (hSbar_mul_left hfSbar b.property T)
+    map_mul_right' := fun T b ↦ Subtype.ext (hSbar_mul_right hfSbar b.property T) }⟩
 
 /-- Every concrete von Neumann algebra with Schwartz Property P is injective. -/
 theorem HasSchwartzPropertyP.isInjective {M : VonNeumannAlgebra H}
@@ -1413,18 +1380,18 @@ theorem corner_starAlgEquiv_and_fundamentalGroup_of_isInjective_typeII1 [Separab
     {M : VonNeumannAlgebra H} {D : M → ℝ≥0∞} (hM : M.IsInjective)
     (hT : StarProjection.IsTypeII1Factor M D) :
     (∀ (p : M) (hp : IsStarProjection p), p ≠ 0 →
-        Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
+        Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M)) ∧
       fundamentalGroup D = Set.Ioi (0 : ℝ) := by
   have hcorner : ∀ (p : M) (hp : IsStarProjection p), p ≠ 0 →
-      Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M) :=
+      Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M) :=
     fun p hp hp0 ↦ by
-      have : SeparableSpace (cornerSubspace p.1) := separableSpace_cornerSubspace p.1
+      have : SeparableSpace (cornerSubspace p.val) := separableSpace_cornerSubspace p.val
       exact connes_injective_typeII1_factor_unique
-        (hM.cornerVonNeumannAlgebra p.2 (isStarProjection_coe hp)) hM
+        (hM.cornerVonNeumannAlgebra p.property (isStarProjection_coe hp)) hM
         (isTypeII1Factor_cornerVonNeumannAlgebra hT hp hp0) hT
   have hmk {s : ℝ} (hs0 : 0 < s) (hs1 : s ≤ 1) : ∃ (p : M) (hp : IsStarProjection p),
       D p = ENNReal.ofReal s ∧
-        Nonempty (cornerVonNeumannAlgebra M p.2 (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M) := by
+        Nonempty (cornerVonNeumannAlgebra M p.property (isStarProjection_coe hp) ≃⋆ₐ[ℂ] M) := by
     obtain ⟨p, hp, hDp⟩ := StarProjection.mem_dimensionRange_iff.mp
       (show ENNReal.ofReal s ∈ StarProjection.dimensionRange M D by
         rw [hT.2.2.2, StarProjection.mem_typeII1Range_iff]; exact ENNReal.ofReal_le_one.mpr hs1)

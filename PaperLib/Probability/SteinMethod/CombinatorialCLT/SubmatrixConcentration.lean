@@ -16,6 +16,11 @@ inequality from `ExchangeablePair` to the conditional law of `permLinearStat a`.
 - `ProbabilityTheory.cond_submatrix_W_and_conc_le`: conditional $L^1$ remainder bound and
   conditional interval concentration bound on $\{ \pi \mid \pi(i) = p \wedge \pi(k) = j \}$ for
   $n \ge 1000$ and $\Lambda / n \le 1 / 451$.
+
+## References
+
+* Pandelis Dodos, Konstantinos Tyros, *Anticoncentration and Berry–Esseen bounds for random
+  tensors*, arXiv:2205.00708 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -40,8 +45,8 @@ private lemma card_erase2_eq {n : ℕ} {i k : Fin n} (hik : i ≠ k) :
 
 private lemma sum_equiv_erase2 {n m : ℕ} {i k : Fin n}
     (e : Fin m ≃ {x : Fin n // x ∈ erase2 i k}) (f : Fin n → ℝ) :
-    ∑ r : Fin m, f (e r).1 = ∑ x ∈ erase2 i k, f x := by
-  rw [Fintype.sum_equiv e (fun r ↦ f (e r).1) (fun x : {x // x ∈ erase2 i k} ↦ f x.1)
+    ∑ r : Fin m, f (e r).val = ∑ x ∈ erase2 i k, f x := by
+  rw [Fintype.sum_equiv e (fun r ↦ f (e r).val) (fun x : {x // x ∈ erase2 i k} ↦ f x.val)
     (fun _ ↦ rfl), Finset.sum_coe_sort]
 
 private def submatrixLift {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj : p ≠ j)
@@ -50,10 +55,10 @@ private def submatrixLift {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj : p
     (σ : Equiv.Perm (Fin m)) : Equiv.Perm (Fin n) where
   toFun := fun x ↦
     if x = i then p else if x = k then j else
-      if hx : x ∈ erase2 i k then (eV (σ (eU.symm ⟨x, hx⟩))).1 else p
+      if hx : x ∈ erase2 i k then (eV (σ (eU.symm ⟨x, hx⟩))).val else p
   invFun := fun y ↦
     if y = p then i else if y = j then k else
-      if hy : y ∈ erase2 p j then (eU (σ.symm (eV.symm ⟨y, hy⟩))).1 else i
+      if hy : y ∈ erase2 p j then (eU (σ.symm (eV.symm ⟨y, hy⟩))).val else i
   left_inv := fun x ↦ by
     by_cases hxi : x = i
     · subst hxi; simp
@@ -61,10 +66,10 @@ private def submatrixLift {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj : p
       · subst hxk; simp [hik.symm, hpj.symm]
       · have hxU : x ∈ erase2 i k :=
           Finset.mem_erase.mpr ⟨hxk, Finset.mem_erase.mpr ⟨hxi, Finset.mem_univ x⟩⟩
-        have hyV : (eV (σ (eU.symm ⟨x, hxU⟩))).1 ∈ erase2 p j := (eV _).2
-        have hyp : (eV (σ (eU.symm ⟨x, hxU⟩))).1 ≠ p :=
+        have hyV : (eV (σ (eU.symm ⟨x, hxU⟩))).val ∈ erase2 p j := (eV _).property
+        have hyp : (eV (σ (eU.symm ⟨x, hxU⟩))).val ≠ p :=
           (Finset.mem_erase.mp (Finset.mem_erase.mp hyV).2).1
-        have hyj : (eV (σ (eU.symm ⟨x, hxU⟩))).1 ≠ j := (Finset.mem_erase.mp hyV).1
+        have hyj : (eV (σ (eU.symm ⟨x, hxU⟩))).val ≠ j := (Finset.mem_erase.mp hyV).1
         simp [hxi, hxk, hxU, hyp, hyj, hyV]
   right_inv := fun y ↦ by
     by_cases hyp : y = p
@@ -73,10 +78,10 @@ private def submatrixLift {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj : p
       · subst hyj; simp [hpj.symm, hik.symm]
       · have hyV : y ∈ erase2 p j :=
           Finset.mem_erase.mpr ⟨hyj, Finset.mem_erase.mpr ⟨hyp, Finset.mem_univ y⟩⟩
-        have hxU : (eU (σ.symm (eV.symm ⟨y, hyV⟩))).1 ∈ erase2 i k := (eU _).2
-        have hxi : (eU (σ.symm (eV.symm ⟨y, hyV⟩))).1 ≠ i :=
+        have hxU : (eU (σ.symm (eV.symm ⟨y, hyV⟩))).val ∈ erase2 i k := (eU _).property
+        have hxi : (eU (σ.symm (eV.symm ⟨y, hyV⟩))).val ≠ i :=
           (Finset.mem_erase.mp (Finset.mem_erase.mp hxU).2).1
-        have hxk : (eU (σ.symm (eV.symm ⟨y, hyV⟩))).1 ≠ k := (Finset.mem_erase.mp hxU).1
+        have hxk : (eU (σ.symm (eV.symm ⟨y, hyV⟩))).val ≠ k := (Finset.mem_erase.mp hxU).1
         simp [hyp, hyj, hyV, hxi, hxk, hxU]
 
 private lemma submatrixLift_i {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj : p ≠ j)
@@ -92,10 +97,10 @@ private lemma submatrixLift_k {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj
 private lemma submatrixLift_U {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj : p ≠ j)
     (eU : Fin m ≃ {x : Fin n // x ∈ erase2 i k})
     (eV : Fin m ≃ {y : Fin n // y ∈ erase2 p j}) (σ : Equiv.Perm (Fin m)) (x : Fin m) :
-    submatrixLift hik hpj eU eV σ (eU x).1 = (eV (σ x)).1 := by
-  have hxU : (eU x).1 ∈ erase2 i k := (eU x).2
-  have hxi : (eU x).1 ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hxU).2).1
-  have hxk : (eU x).1 ≠ k := (Finset.mem_erase.mp hxU).1
+    submatrixLift hik hpj eU eV σ (eU x).val = (eV (σ x)).val := by
+  have hxU : (eU x).val ∈ erase2 i k := (eU x).property
+  have hxi : (eU x).val ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hxU).2).1
+  have hxk : (eU x).val ≠ k := (Finset.mem_erase.mp hxU).1
   simp [submatrixLift, hxi, hxk]
 
 private lemma submatrixLift_injective {n m : ℕ} {i k p j : Fin n} (hik : i ≠ k) (hpj : p ≠ j)
@@ -103,7 +108,7 @@ private lemma submatrixLift_injective {n m : ℕ} {i k p j : Fin n} (hik : i ≠
     (eV : Fin m ≃ {y : Fin n // y ∈ erase2 p j}) :
     Function.Injective (submatrixLift hik hpj eU eV) := fun σ₁ σ₂ h ↦ by
   apply Equiv.ext; intro x
-  have h1 := congrArg (fun τ : Equiv.Perm (Fin n) ↦ τ (eU x).1) h
+  have h1 := congrArg (fun τ : Equiv.Perm (Fin n) ↦ τ (eU x).val) h
   rw [submatrixLift_U, submatrixLift_U] at h1
   exact eV.injective (Subtype.ext h1)
 
@@ -112,21 +117,21 @@ private lemma submatrixLift_surjective {n m : ℕ} {i k p j : Fin n} (hik : i �
     (eV : Fin m ≃ {y : Fin n // y ∈ erase2 p j})
     (π : Equiv.Perm (Fin n)) (hπ : π i = p ∧ π k = j) :
     ∃ σ : Equiv.Perm (Fin m), submatrixLift hik hpj eU eV σ = π := by
-  have hmapU (x : {x : Fin n // x ∈ erase2 i k}) : π x.1 ∈ erase2 p j := by
-    have hxi : x.1 ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp x.2).2).1
-    have hxk : x.1 ≠ k := (Finset.mem_erase.mp x.2).1
+  have hmapU (x : {x : Fin n // x ∈ erase2 i k}) : π x.val ∈ erase2 p j := by
+    have hxi : x.val ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp x.property).2).1
+    have hxk : x.val ≠ k := (Finset.mem_erase.mp x.property).1
     exact Finset.mem_erase.mpr ⟨fun h ↦ hxk (π.injective (h.trans hπ.2.symm)),
       Finset.mem_erase.mpr ⟨fun h ↦ hxi (π.injective (h.trans hπ.1.symm)), Finset.mem_univ _⟩⟩
-  have hmapV (y : {y : Fin n // y ∈ erase2 p j}) : π⁻¹ y.1 ∈ erase2 i k := by
-    have hyp : y.1 ≠ p := (Finset.mem_erase.mp (Finset.mem_erase.mp y.2).2).1
-    have hyj : y.1 ≠ j := (Finset.mem_erase.mp y.2).1
+  have hmapV (y : {y : Fin n // y ∈ erase2 p j}) : π⁻¹ y.val ∈ erase2 i k := by
+    have hyp : y.val ≠ p := (Finset.mem_erase.mp (Finset.mem_erase.mp y.property).2).1
+    have hyj : y.val ≠ j := (Finset.mem_erase.mp y.property).1
     refine Finset.mem_erase.mpr ⟨fun h ↦ hyj ?_,
       Finset.mem_erase.mpr ⟨fun h ↦ hyp ?_, Finset.mem_univ _⟩⟩
     · simpa [hπ.2] using congrArg π h
     · simpa [hπ.1] using congrArg π h
   let σ : Equiv.Perm (Fin m) :=
-    { toFun := fun x ↦ eV.symm ⟨π (eU x).1, hmapU (eU x)⟩
-      invFun := fun y ↦ eU.symm ⟨π⁻¹ (eV y).1, hmapV (eV y)⟩
+    { toFun := fun x ↦ eV.symm ⟨π (eU x).val, hmapU (eU x)⟩
+      invFun := fun y ↦ eU.symm ⟨π⁻¹ (eV y).val, hmapV (eV y)⟩
       left_inv := fun x ↦ by simp
       right_inv := fun y ↦ by simp }
   refine ⟨σ, Equiv.ext fun x ↦ ?_⟩
@@ -179,7 +184,7 @@ private lemma integral_cond_submatrix_eq {n : ℕ} (hn : 2 ≤ n)
 private def submatrixA {n m : ℕ} {i k p j : Fin n} (a : Fin n → Fin n → ℝ)
     (eU : Fin m ≃ {x : Fin n // x ∈ erase2 i k})
     (eV : Fin m ≃ {y : Fin n // y ∈ erase2 p j}) (r s : Fin m) : ℝ :=
-  a (eU r).1 (eV s).1
+  a (eU r).val (eV s).val
 
 private def submatrixRMean {m : ℕ} (aSub : Fin m → Fin m → ℝ) (r : Fin m) : ℝ :=
   (1 / (m : ℝ)) * ∑ s : Fin m, aSub r s
@@ -291,21 +296,21 @@ private lemma submatrix_row_sum {n m : ℕ} {a : Fin n → Fin n → ℝ} (ha : 
     {i k p j : Fin n} (hpj : p ≠ j)
     (eU : Fin m ≃ {x : Fin n // x ∈ erase2 i k})
     (eV : Fin m ≃ {y : Fin n // y ∈ erase2 p j}) (r : Fin m) :
-    ∑ s : Fin m, submatrixA a eU eV r s = -(a (eU r).1 p + a (eU r).1 j) := by
-  change ∑ s : Fin m, a (eU r).1 (eV s).1 = _
-  rw [sum_equiv_erase2 eV (fun y ↦ a (eU r).1 y), erase2,
+    ∑ s : Fin m, submatrixA a eU eV r s = -(a (eU r).val p + a (eU r).val j) := by
+  change ∑ s : Fin m, a (eU r).val (eV s).val = _
+  rw [sum_equiv_erase2 eV (fun y ↦ a (eU r).val y), erase2,
     Finset.sum_erase_eq_sub (Finset.mem_erase.mpr ⟨hpj.symm, Finset.mem_univ j⟩),
-    Finset.sum_erase_eq_sub (Finset.mem_univ p), ha.1 (eU r).1]; ring
+    Finset.sum_erase_eq_sub (Finset.mem_univ p), ha.1 (eU r).val]; ring
 
 private lemma submatrix_col_sum {n m : ℕ} {a : Fin n → Fin n → ℝ} (ha : IsDoublyCenteredMatrix a)
     {i k p j : Fin n} (hik : i ≠ k)
     (eU : Fin m ≃ {x : Fin n // x ∈ erase2 i k})
     (eV : Fin m ≃ {y : Fin n // y ∈ erase2 p j}) (s : Fin m) :
-    ∑ r : Fin m, submatrixA a eU eV r s = -(a i (eV s).1 + a k (eV s).1) := by
-  change ∑ r : Fin m, a (eU r).1 (eV s).1 = _
-  rw [sum_equiv_erase2 eU (fun x ↦ a x (eV s).1), erase2,
+    ∑ r : Fin m, submatrixA a eU eV r s = -(a i (eV s).val + a k (eV s).val) := by
+  change ∑ r : Fin m, a (eU r).val (eV s).val = _
+  rw [sum_equiv_erase2 eU (fun x ↦ a x (eV s).val), erase2,
     Finset.sum_erase_eq_sub (Finset.mem_erase.mpr ⟨hik.symm, Finset.mem_univ k⟩),
-    Finset.sum_erase_eq_sub (Finset.mem_univ i), ha.2 (eV s).1]; ring
+    Finset.sum_erase_eq_sub (Finset.mem_univ i), ha.2 (eV s).val]; ring
 
 private lemma submatrix_grand_sum {n m : ℕ} {a : Fin n → Fin n → ℝ}
     (ha : IsDoublyCenteredMatrix a) {i k p j : Fin n} (hik : i ≠ k) (hpj : p ≠ j)
@@ -411,9 +416,9 @@ private lemma submatrix_SB_le {n : ℕ} (hn : 3 ≤ n) {a : Fin n → Fin n → 
   have hSB_eq := sum_submatrix_sq_identity (by omega : 1 ≤ n - 2) aSub
   have haSub_sq_eq : ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), aSub r s ^ 2 =
       ∑ x ∈ erase2 i k, ∑ y ∈ erase2 p j, a x y ^ 2 := by
-    calc ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), a (eU r).1 (eV s).1 ^ 2
-        = ∑ r : Fin (n - 2), ∑ y ∈ erase2 p j, a (eU r).1 y ^ 2 :=
-          Finset.sum_congr rfl fun r _ ↦ sum_equiv_erase2 eV (fun y ↦ a (eU r).1 y ^ 2)
+    calc ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), a (eU r).val (eV s).val ^ 2
+        = ∑ r : Fin (n - 2), ∑ y ∈ erase2 p j, a (eU r).val y ^ 2 :=
+          Finset.sum_congr rfl fun r _ ↦ sum_equiv_erase2 eV (fun y ↦ a (eU r).val y ^ 2)
       _ = ∑ x ∈ erase2 i k, ∑ y ∈ erase2 p j, a x y ^ 2 :=
           sum_equiv_erase2 eU (fun x ↦ ∑ y ∈ erase2 p j, a x y ^ 2)
   have hsub_le : ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), aSub r s ^ 2 ≤ (n : ℝ) - 1 := by
@@ -455,9 +460,9 @@ private lemma submatrix_SB_ge {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n �
   have hSB_eq := sum_submatrix_sq_identity (by omega : 1 ≤ n - 2) aSub
   have haSub_sq_eq : ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), aSub r s ^ 2 =
       ∑ x ∈ erase2 i k, ∑ y ∈ erase2 p j, a x y ^ 2 := by
-    calc ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), a (eU r).1 (eV s).1 ^ 2
-        = ∑ r : Fin (n - 2), ∑ y ∈ erase2 p j, a (eU r).1 y ^ 2 :=
-          Finset.sum_congr rfl fun r _ ↦ sum_equiv_erase2 eV (fun y ↦ a (eU r).1 y ^ 2)
+    calc ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), a (eU r).val (eV s).val ^ 2
+        = ∑ r : Fin (n - 2), ∑ y ∈ erase2 p j, a (eU r).val y ^ 2 :=
+          Finset.sum_congr rfl fun r _ ↦ sum_equiv_erase2 eV (fun y ↦ a (eU r).val y ^ 2)
       _ = ∑ x ∈ erase2 i k, ∑ y ∈ erase2 p j, a x y ^ 2 :=
           sum_equiv_erase2 eU (fun x ↦ ∑ y ∈ erase2 p j, a x y ^ 2)
   have hsub_ge : (n : ℝ) - 1 - 4 * ((n : ℝ) / 58) ≤
@@ -488,12 +493,12 @@ private lemma submatrix_SB_ge {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n �
   have hr_bd : ((n - 2 : ℕ) : ℝ) * ∑ r : Fin (n - 2), submatrixRMean aSub r ^ 2 ≤
       4 * ((n : ℝ) / 58) / ((n - 2 : ℕ) : ℝ) := by
     have hpt (r : Fin (n - 2)) : submatrixRMean aSub r ^ 2 ≤
-        2 * (a (eU r).1 p ^ 2 + a (eU r).1 j ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2 := by
+        2 * (a (eU r).val p ^ 2 + a (eU r).val j ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2 := by
       simp only [submatrixRMean, aSub, submatrix_row_sum ha hpj eU eV]
       rw [mul_pow, one_div, inv_pow, ← div_eq_inv_mul]
-      exact div_le_div_of_nonneg_right (by nlinarith [sq_nonneg (a (eU r).1 p - a (eU r).1 j)])
+      exact div_le_div_of_nonneg_right (by nlinarith [sq_nonneg (a (eU r).val p - a (eU r).val j)])
         (sq_nonneg _)
-    have hcol_sum : ∑ r : Fin (n - 2), (a (eU r).1 p ^ 2 + a (eU r).1 j ^ 2) ≤
+    have hcol_sum : ∑ r : Fin (n - 2), (a (eU r).val p ^ 2 + a (eU r).val j ^ 2) ≤
         2 * ((n : ℝ) / 58) := by
       rw [Finset.sum_add_distrib, sum_equiv_erase2 eU (fun x ↦ a x p ^ 2),
         sum_equiv_erase2 eU (fun x ↦ a x j ^ 2)]
@@ -506,9 +511,10 @@ private lemma submatrix_SB_ge {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n �
       linarith [hp_le.trans (hcol_sq_le p), hj_le.trans (hcol_sq_le j)]
     calc ((n - 2 : ℕ) : ℝ) * ∑ r : Fin (n - 2), submatrixRMean aSub r ^ 2
         ≤ ((n - 2 : ℕ) : ℝ) * ∑ r : Fin (n - 2),
-            (2 * (a (eU r).1 p ^ 2 + a (eU r).1 j ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2) :=
+            (2 * (a (eU r).val p ^ 2 + a (eU r).val j ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun r _ ↦ hpt r) hm_pos.le
-      _ = (2 / ((n - 2 : ℕ) : ℝ)) * ∑ r : Fin (n - 2), (a (eU r).1 p ^ 2 + a (eU r).1 j ^ 2) := by
+      _ = (2 / ((n - 2 : ℕ) : ℝ)) * ∑ r : Fin (n - 2), (a (eU r).val p ^ 2 +
+          a (eU r).val j ^ 2) := by
           rw [← Finset.sum_div, ← Finset.mul_sum]; field_simp [hm_pos.ne']
       _ ≤ (2 / ((n - 2 : ℕ) : ℝ)) * (2 * ((n : ℝ) / 58)) :=
           mul_le_mul_of_nonneg_left hcol_sum (by positivity)
@@ -516,12 +522,12 @@ private lemma submatrix_SB_ge {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n �
   have hc_bd : ((n - 2 : ℕ) : ℝ) * ∑ s : Fin (n - 2), submatrixCMean aSub s ^ 2 ≤
       4 * ((n : ℝ) / 58) / ((n - 2 : ℕ) : ℝ) := by
     have hpt (s : Fin (n - 2)) : submatrixCMean aSub s ^ 2 ≤
-        2 * (a i (eV s).1 ^ 2 + a k (eV s).1 ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2 := by
+        2 * (a i (eV s).val ^ 2 + a k (eV s).val ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2 := by
       simp only [submatrixCMean, aSub, submatrix_col_sum ha hik eU eV]
       rw [mul_pow, one_div, inv_pow, ← div_eq_inv_mul]
-      exact div_le_div_of_nonneg_right (by nlinarith [sq_nonneg (a i (eV s).1 - a k (eV s).1)])
+      exact div_le_div_of_nonneg_right (by nlinarith [sq_nonneg (a i (eV s).val - a k (eV s).val)])
         (sq_nonneg _)
-    have hrow_sum : ∑ s : Fin (n - 2), (a i (eV s).1 ^ 2 + a k (eV s).1 ^ 2) ≤
+    have hrow_sum : ∑ s : Fin (n - 2), (a i (eV s).val ^ 2 + a k (eV s).val ^ 2) ≤
         2 * ((n : ℝ) / 58) := by
       rw [Finset.sum_add_distrib, sum_equiv_erase2 eV (fun y ↦ a i y ^ 2),
         sum_equiv_erase2 eV (fun y ↦ a k y ^ 2)]
@@ -534,9 +540,10 @@ private lemma submatrix_SB_ge {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n �
       linarith [hi_le.trans (hrow_sq_le i), hk_le.trans (hrow_sq_le k)]
     calc ((n - 2 : ℕ) : ℝ) * ∑ s : Fin (n - 2), submatrixCMean aSub s ^ 2
         ≤ ((n - 2 : ℕ) : ℝ) * ∑ s : Fin (n - 2),
-            (2 * (a i (eV s).1 ^ 2 + a k (eV s).1 ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2) :=
+            (2 * (a i (eV s).val ^ 2 + a k (eV s).val ^ 2) / ((n - 2 : ℕ) : ℝ) ^ 2) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ ↦ hpt s) hm_pos.le
-      _ = (2 / ((n - 2 : ℕ) : ℝ)) * ∑ s : Fin (n - 2), (a i (eV s).1 ^ 2 + a k (eV s).1 ^ 2) := by
+      _ = (2 / ((n - 2 : ℕ) : ℝ)) * ∑ s : Fin (n - 2), (a i (eV s).val ^ 2 +
+          a k (eV s).val ^ 2) := by
           rw [← Finset.sum_div, ← Finset.mul_sum]; field_simp [hm_pos.ne']
       _ ≤ (2 / ((n - 2 : ℕ) : ℝ)) * (2 * ((n : ℝ) / 58)) :=
           mul_le_mul_of_nonneg_left hrow_sum (by positivity)
@@ -612,9 +619,9 @@ private lemma submatrix_ΛB_le {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n 
   have hS0 : ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), |aSub r s| ^ 3 ≤ Λ := by
     have heq : ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), |aSub r s| ^ 3 =
         ∑ x ∈ erase2 i k, ∑ y ∈ erase2 p j, |a x y| ^ 3 := by
-      calc ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), |a (eU r).1 (eV s).1| ^ 3
-          = ∑ r : Fin (n - 2), ∑ y ∈ erase2 p j, |a (eU r).1 y| ^ 3 :=
-            Finset.sum_congr rfl fun r _ ↦ sum_equiv_erase2 eV (fun y ↦ |a (eU r).1 y| ^ 3)
+      calc ∑ r : Fin (n - 2), ∑ s : Fin (n - 2), |a (eU r).val (eV s).val| ^ 3
+          = ∑ r : Fin (n - 2), ∑ y ∈ erase2 p j, |a (eU r).val y| ^ 3 :=
+            Finset.sum_congr rfl fun r _ ↦ sum_equiv_erase2 eV (fun y ↦ |a (eU r).val y| ^ 3)
         _ = ∑ x ∈ erase2 i k, ∑ y ∈ erase2 p j, |a x y| ^ 3 :=
             sum_equiv_erase2 eU (fun x ↦ ∑ y ∈ erase2 p j, |a x y| ^ 3)
     rw [heq]
@@ -626,7 +633,7 @@ private lemma submatrix_ΛB_le {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n 
   have hSr : ∑ r : Fin (n - 2), ∑ _s : Fin (n - 2), |submatrixRMean aSub r| ^ 3 ≤
       (8 / ((n - 2 : ℕ) : ℝ) ^ 2) * Λ := by
     have h1 (r : Fin (n - 2)) : |submatrixRMean aSub r| ^ 3 ≤
-        4 * (|a (eU r).1 p| ^ 3 + |a (eU r).1 j| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3 := by
+        4 * (|a (eU r).val p| ^ 3 + |a (eU r).val j| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3 := by
       simp only [submatrixRMean, aSub, submatrix_row_sum ha hpj eU eV]
       rw [abs_mul, abs_of_pos (one_div_pos.mpr hm_pos), mul_pow, one_div, inv_pow,
         ← div_eq_inv_mul, abs_neg]
@@ -642,10 +649,10 @@ private lemma submatrix_ΛB_le {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n 
         = ((n - 2 : ℕ) : ℝ) * ∑ r : Fin (n - 2), |submatrixRMean aSub r| ^ 3 := by
           simp [Finset.mul_sum]
       _ ≤ ((n - 2 : ℕ) : ℝ) * ∑ r : Fin (n - 2),
-            (4 * (|a (eU r).1 p| ^ 3 + |a (eU r).1 j| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3) :=
+            (4 * (|a (eU r).val p| ^ 3 + |a (eU r).val j| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun r _ ↦ h1 r) hm_pos.le
       _ = (4 / ((n - 2 : ℕ) : ℝ) ^ 2) *
-            ∑ r : Fin (n - 2), (|a (eU r).1 p| ^ 3 + |a (eU r).1 j| ^ 3) := by
+            ∑ r : Fin (n - 2), (|a (eU r).val p| ^ 3 + |a (eU r).val j| ^ 3) := by
           rw [← Finset.sum_div, ← Finset.mul_sum]; field_simp [hm_pos.ne']
       _ ≤ (4 / ((n - 2 : ℕ) : ℝ) ^ 2) * (2 * Λ) := mul_le_mul_of_nonneg_left (by
           rw [Finset.sum_add_distrib, sum_equiv_erase2 eU (fun x ↦ |a x p| ^ 3),
@@ -655,7 +662,7 @@ private lemma submatrix_ΛB_le {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n 
   have hSc : ∑ _r : Fin (n - 2), ∑ s : Fin (n - 2), |submatrixCMean aSub s| ^ 3 ≤
       (8 / ((n - 2 : ℕ) : ℝ) ^ 2) * Λ := by
     have h1 (s : Fin (n - 2)) : |submatrixCMean aSub s| ^ 3 ≤
-        4 * (|a i (eV s).1| ^ 3 + |a k (eV s).1| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3 := by
+        4 * (|a i (eV s).val| ^ 3 + |a k (eV s).val| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3 := by
       simp only [submatrixCMean, aSub, submatrix_col_sum ha hik eU eV]
       rw [abs_mul, abs_of_pos (one_div_pos.mpr hm_pos), mul_pow, one_div, inv_pow,
         ← div_eq_inv_mul, abs_neg]
@@ -669,10 +676,10 @@ private lemma submatrix_ΛB_le {n : ℕ} (hn : 1000 ≤ n) {a : Fin n → Fin n 
     calc ∑ _r : Fin (n - 2), ∑ s : Fin (n - 2), |submatrixCMean aSub s| ^ 3
         = ((n - 2 : ℕ) : ℝ) * ∑ s : Fin (n - 2), |submatrixCMean aSub s| ^ 3 := by simp
       _ ≤ ((n - 2 : ℕ) : ℝ) * ∑ s : Fin (n - 2),
-            (4 * (|a i (eV s).1| ^ 3 + |a k (eV s).1| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3) :=
+            (4 * (|a i (eV s).val| ^ 3 + |a k (eV s).val| ^ 3) / ((n - 2 : ℕ) : ℝ) ^ 3) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun s _ ↦ h1 s) hm_pos.le
       _ = (4 / ((n - 2 : ℕ) : ℝ) ^ 2) *
-            ∑ s : Fin (n - 2), (|a i (eV s).1| ^ 3 + |a k (eV s).1| ^ 3) := by
+            ∑ s : Fin (n - 2), (|a i (eV s).val| ^ 3 + |a k (eV s).val| ^ 3) := by
           rw [← Finset.sum_div, ← Finset.mul_sum]; field_simp [hm_pos.ne']
       _ ≤ (4 / ((n - 2 : ℕ) : ℝ) ^ 2) * (2 * Λ) := mul_le_mul_of_nonneg_left (by
           rw [Finset.sum_add_distrib, sum_equiv_erase2 eV (fun y ↦ |a i y| ^ 3),

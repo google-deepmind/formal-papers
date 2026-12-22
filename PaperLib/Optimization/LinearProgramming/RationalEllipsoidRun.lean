@@ -1,10 +1,13 @@
 module
 
+public import Mathlib.Logic.Embedding.Basic
 public import PaperLib.Optimization.LinearProgramming.RationalEllipsoid
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import Mathlib.Data.Nat.Bits
+import Mathlib.Data.Nat.Size
 import Mathlib.Data.Rat.Floor
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -62,7 +65,6 @@ namespace Optimization
 namespace RationalEllipsoid
 
 open Finset Matrix MeasureTheory
-open Turing.MultiTapeTM
 
 /-! ### 1. Generalized separation oracle and bounded runner -/
 
@@ -97,13 +99,121 @@ structure Params where
   entryBound : ℕ
   deriving DecidableEq
 
+/-- Prefix-free 2-bit framing of a bitstring: escapes each bit `b` as `[true, b]` and terminates
+with `[false, false]`. -/
+@[expose] def frameBits : List Bool → List Bool
+  | [] => [false, false]
+  | b :: bs => true :: b :: frameBits bs
+
+private lemma frameBits_append_inj :
+    ∀ {a b r₁ r₂ : List Bool}, frameBits a ++ r₁ = frameBits b ++ r₂ → a = b ∧ r₁ = r₂
+  | [], [], _, _, h => by
+    simp only [frameBits, List.cons_append, List.nil_append, List.cons.injEq, true_and] at h
+    exact ⟨rfl, h⟩
+  | [], _ :: _, _, _, h => by simp [frameBits] at h
+  | _ :: _, [], _, _, h => by simp [frameBits] at h
+  | a :: as, b :: bs, r₁, r₂, h => by
+    simp only [frameBits, List.cons_append, List.cons.injEq, true_and] at h
+    rcases h with ⟨rfl, hrest⟩
+    rcases frameBits_append_inj hrest with ⟨rfl, rfl⟩
+    exact ⟨rfl, rfl⟩
+
+private def ofBits : List Bool → ℕ
+  | [] => 0
+  | b :: bs => 2 * ofBits bs + if b then 1 else 0
+
+private lemma ofBits_bits (n : ℕ) : ofBits n.bits = n := by
+  induction n using Nat.binaryRec with
+  | zero => simp [ofBits]
+  | bit b n ih =>
+    by_cases h : n = 0 ∧ b = false
+    · rcases h with ⟨rfl, rfl⟩; simp [ofBits]
+    · rw [Nat.bits_append_bit n b (fun hn ↦ by cases b <;> simp_all)]
+      simp only [ofBits, ih, Nat.bit_val]
+      cases b <;> simp
+
+/-- Unary binary embedding `n ↦ List.replicate n true`. -/
+@[expose] def encUnary : ℕ ↪ List Bool where
+  toFun n := List.replicate n true
+  inj' a b h := by simpa using congrArg List.length h
+
+/-- LSB-first binary embedding of natural numbers (`Nat.bits`). -/
+@[expose] def encNat : ℕ ↪ List Bool where
+  toFun := Nat.bits
+  inj' a b h := by simpa [ofBits_bits] using congrArg ofBits h
+
+/-- Sign-bit + `Nat.bits` binary embedding of integers. -/
+@[expose] def encIntBin : ℤ ↪ List Bool where
+  toFun
+    | .ofNat n => false :: n.bits
+    | .negSucc n => true :: n.bits
+  inj' a b h := by
+    cases a <;> cases b <;> simp only [List.cons.injEq, Bool.false_eq_true, Bool.true_eq_false,
+      false_and, true_and] at h
+    · exact congrArg Int.ofNat (by simpa [ofBits_bits] using congrArg ofBits h)
+    · exact congrArg Int.negSucc (by simpa [ofBits_bits] using congrArg ofBits h)
+
+/-- Prefix-free pair embedding `frameBits (e₁ p.1) ++ e₂ p.2`. -/
+@[expose] def encPair {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) :
+    α × β ↪ List Bool where
+  toFun p := frameBits (e₁ p.1) ++ e₂ p.2
+  inj' p q h := by
+    rcases frameBits_append_inj h with ⟨h1, h2⟩
+    exact Prod.ext (e₁.injective h1) (e₂.injective h2)
+
+/-- Binary embedding of reduced rationals via `encPair encIntBin encNat (q.num, q.den)`. -/
+@[expose] def encRat : ℚ ↪ List Bool :=
+  let e := encPair encIntBin encNat
+  ⟨fun q => e (q.num, q.den), fun q₁ q₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact Rat.ext h'.1 h'.2⟩
+
+/-- Prefix-free binary embedding of `Option α`. -/
+@[expose] def encOption {α : Type*} (e : α ↪ List Bool) : Option α ↪ List Bool where
+  toFun
+    | none => [false]
+    | some a => true :: e a
+  inj' a b h := by
+    cases a <;> cases b <;> simp only [List.cons.injEq, Bool.false_eq_true, Bool.true_eq_false,
+      false_and, true_and] at h
+    · rfl
+    · exact congrArg some (e.injective h)
+
+/-- Recursive helper implementing the prefix-free list embedding `encList`. -/
+@[expose] def encListAux {α : Type*} (e : α ↪ List Bool) : List α → List Bool
+  | [] => [false]
+  | a :: as => true :: frameBits (e a) ++ encListAux e as
+
+private lemma encListAux_inj {α : Type*} (e : α ↪ List Bool) :
+    Function.Injective (encListAux e) := by
+  intro l₁
+  induction l₁ with
+  | nil =>
+    intro l₂ h
+    cases l₂ with
+    | nil => rfl
+    | cons _ _ => simp [encListAux] at h
+  | cons a as ih =>
+    intro l₂ h
+    cases l₂ with
+    | nil => simp [encListAux] at h
+    | cons b bs =>
+      simp only [encListAux, List.cons_append, List.cons.injEq, true_and] at h
+      rcases frameBits_append_inj h with ⟨hab, hrest⟩
+      exact congrArg₂ List.cons (e.injective hab) (ih hrest)
+
+/-- Prefix-free binary embedding of `List α`. -/
+@[expose] def encList {α : Type*} (e : α ↪ List Bool) : List α ↪ List Bool :=
+  ⟨encListAux e, by exact encListAux_inj e⟩
+
 /-- Binary Turing-machine encoding of rational ellipsoid `Params`. -/
-enc_structure encParams : Params where
-  dim : encUnary,
-  precP : encUnary,
-  precS : encUnary,
-  numSteps : encUnary,
-  entryBound : encNat
+@[expose] def encParams : Params ↪ List Bool :=
+  let e := encPair encUnary (encPair encUnary (encPair encUnary (encPair encUnary encNat)))
+  ⟨fun p => e (p.dim, p.precP, p.precS, p.numSteps, p.entryBound), fun p₁ p₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact Params.ext h'.1 h'.2.1 h'.2.2.1 h'.2.2.2.1 h'.2.2.2.2⟩
 
 /-- State of the bounded rational ellipsoid runner: shape matrix, center, and optional accepted
 center. -/
@@ -118,10 +228,288 @@ structure State where
   deriving DecidableEq
 
 /-- Binary Turing-machine encoding of rational ellipsoid `State`. -/
-enc_structure encState : State where
-  shape : (encList (encList encRat)),
-  center : (encList encRat),
-  found : (encOption (encList encRat))
+@[expose] def encState : State ↪ List Bool :=
+  let e := encPair (encList (encList encRat))
+    (encPair (encList encRat) (encOption (encList encRat)))
+  ⟨fun s => e (s.shape, s.center, s.found), fun s₁ s₂ h => by
+    have h' := e.injective h
+    simp only [Prod.mk.injEq] at h'
+    exact State.ext h'.1 h'.2.1 h'.2.2⟩
+
+theorem encUnary_apply (n : ℕ) : encUnary n = List.replicate n true := rfl
+
+theorem encNat_apply (n : ℕ) : encNat n = Nat.bits n := rfl
+
+theorem encPair_apply {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) (p : α × β) :
+    encPair e₁ e₂ p = frameBits (e₁ p.1) ++ e₂ p.2 := rfl
+
+theorem encRat_apply (q : ℚ) : encRat q = encPair encIntBin encNat (q.num, q.den) := rfl
+
+theorem encOption_none {α : Type*} (e : α ↪ List Bool) : encOption e none = [false] := rfl
+
+theorem encOption_some {α : Type*} (e : α ↪ List Bool) (a : α) :
+    encOption e (some a) = true :: e a := rfl
+
+theorem encList_nil {α : Type*} (e : α ↪ List Bool) : encList e [] = [false] := rfl
+
+theorem encList_cons {α : Type*} (e : α ↪ List Bool) (a : α) (as : List α) :
+    encList e (a :: as) = true :: frameBits (e a) ++ encList e as := rfl
+
+theorem encParams_apply (p : Params) :
+    encParams p =
+      encPair encUnary (encPair encUnary (encPair encUnary (encPair encUnary encNat)))
+        (p.dim, p.precP, p.precS, p.numSteps, p.entryBound) := rfl
+
+theorem encState_apply (s : State) :
+    encState s =
+      encPair (encList (encList encRat))
+        (encPair (encList encRat) (encOption (encList encRat)))
+        (s.shape, s.center, s.found) := rfl
+
+theorem frameBits_eq_flatMap (w : List Bool) :
+    frameBits w = w.flatMap (fun b ↦ [true, b]) ++ [false, false] := by
+  induction w with
+  | nil => rfl
+  | cons b bs ih => simp [frameBits, ih]
+
+theorem length_frameBits (w : List Bool) : (frameBits w).length = 2 * w.length + 2 := by
+  rw [frameBits_eq_flatMap]; simp [Nat.mul_comm]
+
+theorem length_encPair {α β : Type*} (e₁ : α ↪ List Bool) (e₂ : β ↪ List Bool) (p : α × β) :
+    (encPair e₁ e₂ p).length = 2 * (e₁ p.1).length + 2 + (e₂ p.2).length := by
+  simp [encPair_apply, length_frameBits]
+
+theorem length_encNat (n : ℕ) : (encNat n).length = n.size := by
+  rw [encNat_apply, Nat.size_eq_bits_len]
+
+theorem encIntBin_ofNat (n : ℕ) : encIntBin (n : ℤ) = false :: n.bits := rfl
+
+theorem encIntBin_negSucc (n : ℕ) : encIntBin (Int.negSucc n) = true :: n.bits := rfl
+
+theorem length_encIntBin_le (z : ℤ) : (encIntBin z).length ≤ z.natAbs.size + 1 := by
+  cases z with
+  | ofNat n =>
+      change (encIntBin (n : ℤ)).length ≤ n.size + 1
+      rw [encIntBin_ofNat, List.length_cons, Nat.size_eq_bits_len]
+  | negSucc n =>
+      have hle : n.size ≤ n.succ.size := Nat.size_le_size (Nat.le_succ n)
+      rw [encIntBin_negSucc, List.length_cons, Nat.size_eq_bits_len, Int.natAbs_negSucc]
+      omega
+
+theorem natAbs_lt_two_pow_encIntBin (z : ℤ) : z.natAbs < 2 ^ (encIntBin z).length := by
+  cases z with
+  | ofNat n =>
+      change n < 2 ^ (encIntBin (n : ℤ)).length
+      rw [encIntBin_ofNat, List.length_cons, Nat.size_eq_bits_len]
+      have h1 : n < 2 ^ n.size := Nat.lt_size_self n
+      have h2 : 2 ^ n.size ≤ 2 ^ (n.size + 1) := Nat.pow_le_pow_right (by omega) (by omega)
+      exact h1.trans_le h2
+  | negSucc n =>
+      rw [encIntBin_negSucc, List.length_cons, Nat.size_eq_bits_len, Int.natAbs_negSucc]
+      have h1 : n < 2 ^ n.size := Nat.lt_size_self n
+      have h2 : 2 ^ n.size < 2 ^ (n.size + 1) := Nat.pow_lt_pow_right (by omega) (by omega)
+      exact (Nat.succ_le_of_lt h1).trans_lt h2
+
+theorem length_encRat_le_size (q : ℚ) :
+    (encRat q).length ≤ 2 * q.num.natAbs.size + q.den.size + 4 := by
+  rw [encRat_apply, length_encPair]
+  dsimp only
+  rw [length_encNat]
+  have := length_encIntBin_le q.num
+  omega
+
+theorem den_lt_two_pow_length_encRat (q : ℚ) : q.den < 2 ^ (encRat q).length := by
+  have h1 : q.den < 2 ^ q.den.size := Nat.lt_size_self q.den
+  have h2 : q.den.size ≤ (encRat q).length := by
+    rw [encRat_apply, length_encPair]; dsimp only; rw [length_encNat]; omega
+  exact h1.trans_le (Nat.pow_le_pow_right (by omega) h2)
+
+theorem natAbs_num_lt_two_pow_length_encRat (q : ℚ) :
+    q.num.natAbs < 2 ^ (encRat q).length := by
+  have h1 := natAbs_lt_two_pow_encIntBin q.num
+  have h2 : (encIntBin q.num).length ≤ (encRat q).length := by
+    rw [encRat_apply, length_encPair]; dsimp only; omega
+  exact h1.trans_le (Nat.pow_le_pow_right (by omega) h2)
+
+theorem length_encRat_neg_le (q : ℚ) : (encRat (-q)).length ≤ (encRat q).length + 2 := by
+  rw [encRat_apply, encRat_apply, length_encPair, length_encPair]
+  dsimp only
+  rw [length_encNat, length_encNat, Rat.neg_num, Rat.neg_den]
+  have h1 : (encIntBin (-q.num)).length ≤ q.num.natAbs.size + 1 := by
+    simpa [Int.natAbs_neg] using length_encIntBin_le (-q.num)
+  have h2 : q.num.natAbs.size ≤ (encIntBin q.num).length := by
+    cases q.num with
+    | ofNat n =>
+        change n.size ≤ (encIntBin (n : ℤ)).length
+        rw [encIntBin_ofNat, List.length_cons, Nat.size_eq_bits_len]
+        omega
+    | negSucc n =>
+        have hle : (n + 1).size ≤ n.size + 1 := by
+          refine Nat.size_le.mpr ?_
+          have := Nat.lt_size_self n
+          have : 2 ^ n.size < 2 ^ (n.size + 1) := Nat.pow_lt_pow_right (by omega) (by omega)
+          omega
+        rw [encIntBin_negSucc, List.length_cons, Nat.size_eq_bits_len, Int.natAbs_negSucc]
+        omega
+  omega
+
+theorem length_encList_cons {α : Type*} (e : α ↪ List Bool) (a : α) (as : List α) :
+    (encList e (a :: as)).length = 2 * (e a).length + 3 + (encList e as).length := by
+  simp [encList_cons, length_frameBits]; omega
+
+theorem length_encList_elem_le {α : Type*} (e : α ↪ List Bool) (xs : List α) {x : α}
+    (hx : x ∈ xs) : (e x).length ≤ (encList e xs).length := by
+  induction xs with
+  | nil => simp at hx
+  | cons a as ih =>
+      rw [length_encList_cons]
+      rcases List.mem_cons.mp hx with rfl | hmem
+      · omega
+      · exact (ih hmem).trans (by omega)
+
+theorem length_le_encList {α : Type*} (e : α ↪ List Bool) (xs : List α) :
+    xs.length ≤ (encList e xs).length := by
+  induction xs with
+  | nil => simp [encList_nil]
+  | cons a as ih => rw [List.length_cons, length_encList_cons]; omega
+
+theorem length_encList_le {α : Type*} (e : α ↪ List Bool) (xs : List α) {b : ℕ}
+    (hb : ∀ x ∈ xs, (e x).length ≤ b) :
+    (encList e xs).length ≤ xs.length * (2 * b + 3) + 1 := by
+  induction xs with
+  | nil => simp [encList_nil]
+  | cons a as ih =>
+      rw [length_encList_cons, List.length_cons]
+      have ha := hb a List.mem_cons_self
+      have has := ih fun x hx ↦ hb x (List.mem_cons_of_mem a hx)
+      nlinarith
+
+theorem length_encList_sublist {α : Type*} (e : α ↪ List Bool) {l₁ l₂ : List α}
+    (h : List.Sublist l₁ l₂) : (encList e l₁).length ≤ (encList e l₂).length := by
+  induction h with
+  | slnil => exact le_rfl
+  | cons a _ ih => rw [length_encList_cons]; omega
+  | cons_cons a _ ih => rw [length_encList_cons, length_encList_cons]; omega
+
+theorem encState_field_length_le (st : State) :
+    (encList (encList encRat) st.shape).length ≤ (encState st).length ∧
+    (encList encRat st.center).length ≤ (encState st).length ∧
+    (encOption (encList encRat) st.found).length ≤ (encState st).length := by
+  simp only [encState_apply, length_encPair]
+  omega
+
+theorem length_encRat_of_round_le {p M : ℕ} {q : ℚ}
+    (hden : q.den ∣ 2 ^ p) (habs : -(M : ℚ) ≤ q ∧ q ≤ (M : ℚ)) :
+    (encRat q).length ≤ 3 * p + 2 * M.size + 10 := by
+  have hden_le : q.den ≤ 2 ^ p := Nat.le_of_dvd (by positivity) hden
+  have hnum_le : q.num.natAbs ≤ M * 2 ^ p := by
+    have h1 : |q| ≤ (M : ℚ) := abs_le.mpr habs
+    have h2 : (q.num.natAbs : ℚ) / (q.den : ℚ) ≤ (M : ℚ) := by
+      nth_rw 1 [← Rat.num_div_den q] at h1
+      rwa [abs_div, Nat.abs_cast, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at h1
+    have h3 : (q.num.natAbs : ℚ) ≤ (M : ℚ) * (q.den : ℚ) :=
+      (div_le_iff₀ (by exact_mod_cast q.den_pos)).mp h2
+    have h4 : q.num.natAbs ≤ M * q.den := by exact_mod_cast h3
+    exact h4.trans (Nat.mul_le_mul_left M hden_le)
+  have hsz1 : (M * 2 ^ p).size ≤ M.size + p + 1 := by
+    have hmul : (M * 2 ^ p).size ≤ M.size + (2 ^ p).size :=
+      Nat.size_le.mpr (by
+        have := Nat.mul_lt_mul_of_lt_of_lt (Nat.lt_size_self M) (Nat.lt_size_self (2 ^ p))
+        rwa [← pow_add] at this)
+    have h2 : (2 ^ p).size = p + 1 := Nat.size_pow
+    omega
+  have hsz2 : (2 ^ p).size = p + 1 := Nat.size_pow
+  have hle := length_encRat_le_size q
+  have := Nat.size_le_size hnum_le
+  have := Nat.size_le_size hden_le
+  omega
+
+theorem length_encRat_foldl_add_le (l : List ℚ) :
+    (encRat (l.foldl (· + ·) 0)).length ≤ 7 * (encList encRat l).length + 8 := by
+  have rat_abs_eq : ∀ q : ℚ, |q| = (q.num.natAbs : ℚ) / (q.den : ℚ) := fun q ↦ by
+    nth_rw 1 [← Rat.num_div_den q]
+    rw [abs_div, Nat.abs_cast, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
+  have hbounds : ∀ (xs : List ℚ),
+      (xs.foldl (· + ·) 0).den ≤ 2 ^ (encList encRat xs).length ∧
+      (xs.foldl (· + ·) 0).num.natAbs ≤
+        (xs.foldl (· + ·) 0).den * (xs.map fun q => q.num.natAbs).sum := by
+    intro xs
+    have hsum_eq :
+        ∀ (ys : List ℚ) (acc : ℚ), ys.foldl (· + ·) acc = acc + ys.foldl (· + ·) 0 := by
+      intro ys
+      induction ys with
+      | nil => intro acc; simp
+      | cons y ys ih =>
+          intro acc
+          simp only [List.foldl_cons, zero_add]
+          rw [ih (acc + y), ih y, add_assoc]
+    induction xs with
+    | nil => simp [encList_nil]
+    | cons x xs ih =>
+        obtain ⟨hden_xs, hnum_xs⟩ := ih
+        have hstep : (x :: xs).foldl (· + ·) 0 = x + xs.foldl (· + ·) 0 := by
+          rw [List.foldl_cons, zero_add, hsum_eq]
+        rw [hstep]
+        set S := xs.foldl (· + ·) 0
+        constructor
+        · have hdvd : (x + S).den ∣ x.den * S.den :=
+            Int.natCast_dvd_natCast.mp
+              (by simpa [Rat.add_def', Rat.mkRat_eq_divInt] using Rat.den_dvd _ _)
+          have h1 : (x + S).den ≤ x.den * S.den :=
+            Nat.le_of_dvd (Nat.mul_pos x.den_pos S.den_pos) hdvd
+          have h2 : x.den < 2 ^ (encRat x).length := den_lt_two_pow_length_encRat x
+          have h3 : x.den * S.den ≤ 2 ^ (encRat x).length * 2 ^ (encList encRat xs).length :=
+            Nat.mul_le_mul h2.le hden_xs
+          have h4 : (encRat x).length + (encList encRat xs).length ≤
+              (encList encRat (x :: xs)).length := by
+            rw [length_encList_cons]; omega
+          calc (x + S).den ≤ x.den * S.den := h1
+            _ ≤ 2 ^ ((encRat x).length + (encList encRat xs).length) := by rw [pow_add]; exact h3
+            _ ≤ 2 ^ (encList encRat (x :: xs)).length := Nat.pow_le_pow_right (by omega) h4
+        · have hrat_le : (|(x + S : ℚ)| : ℚ) ≤ |x| + |S| := abs_add_le x S
+          have hx_le : |x| ≤ (x.num.natAbs : ℚ) := by
+            rw [rat_abs_eq]
+            exact div_le_self (Nat.cast_nonneg _) (by exact_mod_cast x.den_pos)
+          have hS_le : |S| ≤ (((xs.map fun q => q.num.natAbs).sum : ℕ) : ℚ) := by
+            rw [rat_abs_eq, div_le_iff₀ (by exact_mod_cast S.den_pos)]
+            have hmul : (S.num.natAbs : ℚ) ≤
+                ((S.den * (xs.map fun q => q.num.natAbs).sum : ℕ) : ℚ) := by
+              exact_mod_cast hnum_xs
+            rw [Nat.cast_mul] at hmul
+            linarith
+          have htot :
+              |(x + S : ℚ)| ≤ ((x.num.natAbs + (xs.map fun q => q.num.natAbs).sum : ℕ) : ℚ) := by
+            rw [Nat.cast_add]; linarith
+          rw [rat_abs_eq, div_le_iff₀ (by exact_mod_cast (x + S).den_pos)] at htot
+          have : ((x + S).num.natAbs : ℚ) ≤
+              ((x + S).den * (x.num.natAbs + (xs.map fun q => q.num.natAbs).sum) : ℕ) := by
+            rw [Nat.cast_mul, mul_comm]; exact htot
+          exact_mod_cast this
+  obtain ⟨hden, hnum⟩ := hbounds l
+  set L := (encList encRat l).length
+  have hsum_num : (l.map fun q => q.num.natAbs).sum ≤ 2 ^ (2 * L) := by
+    have heach : ∀ q ∈ l, q.num.natAbs ≤ 2 ^ L := fun q hq => by
+      have h1 := natAbs_num_lt_two_pow_length_encRat q
+      have h2 := length_encList_elem_le encRat l hq
+      exact h1.le.trans (Nat.pow_le_pow_right (by omega) h2)
+    have hlen : l.length ≤ L := length_le_encList encRat l
+    calc (l.map fun q => q.num.natAbs).sum
+        ≤ l.length * 2 ^ L := by
+          simpa [smul_eq_mul] using List.sum_le_length_nsmul (l.map fun q => q.num.natAbs) (2 ^ L)
+            (fun n hn => by obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hn; exact heach q hq)
+      _ ≤ 2 ^ L * 2 ^ L := Nat.mul_le_mul_right _ (hlen.trans (Nat.lt_two_pow_self.le))
+      _ = 2 ^ (2 * L) := by rw [← pow_add, two_mul]
+  have hnum_pow : (l.foldl (· + ·) 0).num.natAbs ≤ 2 ^ (3 * L) := by
+    calc (l.foldl (· + ·) 0).num.natAbs
+        ≤ (l.foldl (· + ·) 0).den * (l.map fun q => q.num.natAbs).sum := hnum
+      _ ≤ 2 ^ L * 2 ^ (2 * L) := Nat.mul_le_mul hden hsum_num
+      _ = 2 ^ (3 * L) := by rw [← pow_add]; congr 1; omega
+  have hsz_den : (l.foldl (· + ·) 0).den.size ≤ L + 1 :=
+    Nat.size_le.mpr (hden.trans_lt (Nat.pow_lt_pow_right (by omega) (by omega)))
+  have hsz_num : (l.foldl (· + ·) 0).num.natAbs.size ≤ 3 * L + 1 :=
+    Nat.size_le.mpr (hnum_pow.trans_lt (Nat.pow_lt_pow_right (by omega) (by omega)))
+  have hle := length_encRat_le_size (l.foldl (· + ·) 0)
+  omega
 
 /-- Compute explicit parameters `(p, s, N, entryBound)` from `(d, r, R, c₀)`. -/
 @[expose] def mkParams (d : ℕ) (r R : ℚ) (c₀ : List ℚ) : Params :=
@@ -261,7 +649,7 @@ private theorem exp_sixteen_add_two_lt (L : ℕ) :
     have hpos : (0 : ℝ) < (2 : ℝ) ^ (3 / 2 : ℝ) := by positivity
     nlinarith [sq_nonneg (Real.exp 1 - (2 : ℝ) ^ (3 / 2 : ℝ))]
   have hpow : Real.exp (16 * (L : ℝ) + 2) = (Real.exp 1) ^ (16 * L + 2) := by
-    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
   rw [hpow]
   have hlt1 : (Real.exp 1) ^ (16 * L + 2) < ((2 : ℝ) ^ (3 / 2 : ℝ)) ^ (16 * L + 2) :=
     pow_lt_pow_left₀ he (Real.exp_pos _).le (by omega)
@@ -326,7 +714,7 @@ private theorem c0Max_le (d : ℕ) (c₀ : List ℚ) (i : Fin d) :
           · exact ihm j hj'
           · exact hqb.trans (by exact_mod_cast (not_lt.mp hlt))
   rw [toVec_apply]
-  exact hfold d i.1 i.2
+  exact hfold d i.val i.isLt
 
 private theorem withinBound_rationalCutUpdate {d p s M c0Max Rceil L : ℕ}
     {A_list : List (List ℚ)} {c_list a_list : List ℚ} {R : ℚ} {c₀ : List ℚ}
@@ -562,7 +950,7 @@ theorem finds_point_of_ball_subset {d : ℕ} (hd : 1 ≤ d) {r R : ℚ} (hr : 0 
     ext i j
     rw [toMat_apply, Matrix.smul_apply, smul_eq_mul]
     simp only [init, initState, List.getD_eq_getElem?_getD,
-      List.getElem?_map, List.getElem?_range i.2, List.getElem?_range j.2, Option.map_some,
+      List.getElem?_map, List.getElem?_range i.isLt, List.getElem?_range j.isLt, Option.map_some,
       Option.getD_some]
     split_ifs with h
     · rw [Fin.ext h, Matrix.one_apply_eq]; push_cast; ring
@@ -570,7 +958,7 @@ theorem finds_point_of_ball_subset {d : ℕ} (hd : 1 ≤ d) {r R : ℚ} (hr : 0 
   have hinit_vec : toVec d init.center = toVec d c₀ := by
     ext i
     rw [toVec_apply, toVec_apply]
-    simp [init, initState, List.getD_eq_getElem?_getD, i.2]
+    simp [init, initState, List.getD_eq_getElem?_getD, i.isLt]
   have hinit_P : P ⊆ ellipsoid (toMat d init.shape) (toVec d init.center) := by
     rw [hinit_mat, hinit_vec, ellipsoid_sq_smul_one hR_r.ne']
     exact hPc
@@ -644,7 +1032,8 @@ theorem finds_point_of_ball_subset {d : ℕ} (hd : 1 ≤ d) {r R : ℚ} (hr : 0 
             calc (1 + 2 / (d : ℝ) ^ 2) ^ (k + 1)
                 ≤ (Real.exp (2 / (d : ℝ) ^ 2)) ^ (k + 1) :=
                   pow_le_pow_left₀ (by positivity) hbase _
-              _ = Real.exp (((k + 1 : ℕ) : ℝ) * (2 / (d : ℝ) ^ 2)) := (Real.exp_nat_mul _ _).symm
+              _ = Real.exp (((k + 1 : ℕ) : ℝ) * (2 / (d : ℝ) ^ 2)) :=
+                  (Real.exp_natCast_mul _ _).symm
               _ = Real.exp (2 * ((k + 1 : ℕ) : ℝ) / (d : ℝ) ^ 2) := by congr 1; ring
           have h2 : 2 * ((k + 1 : ℕ) : ℝ) / (d : ℝ) ^ 2 ≤ 16 * (L : ℝ) + 2 := by
             have hkN : ((k + 1 : ℕ) : ℝ) ≤ (par.numSteps : ℝ) := by exact_mod_cast hk

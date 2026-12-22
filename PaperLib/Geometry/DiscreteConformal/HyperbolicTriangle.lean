@@ -40,6 +40,11 @@ $\eta : \mathrm{Fin}\, 3 \to \mathbb{R}$.
   (Strict positive definiteness, radius coordinates, and Thurston circle-packing estimates live in
   `PaperLib.Geometry.DiscreteConformal.HyperbolicJacobian` and
   `PaperLib.Geometry.DiscreteConformal.HyperbolicCirclePacking`.)
+
+## References
+
+* Xu Xu, *Deformation of discrete conformal structures on surfaces*, arXiv:2312.02484 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

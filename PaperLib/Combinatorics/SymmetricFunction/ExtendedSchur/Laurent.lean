@@ -27,6 +27,11 @@ ring `AddMonoidAlgebra R (Fin n →₀ ℤ)` together with the symmetric-group a
 - `TauCeti.antisymmetrizer`: the `R`-linear antisymmetrizer `∑_{σ ∈ S_n} sgn(σ) σ(f)`, with
   permutation-sign equivariance (`renameLaurent_antisymmetrizer`, `antisymmetrizer_renameLaurent`)
   and transposition vanishing (`antisymmetrizer_eq_zero_of_renameLaurent_swap`).
+
+## References
+
+* Darij Grinberg, *The Pelletier-Ressayre hidden symmetry for Littlewood-Richardson
+  coefficients*, arXiv:2008.06128 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -518,19 +523,19 @@ theorem exists_antisymmetrizer_witness [Nontrivial R] :
       neg_one_zsmul, Equiv.Perm.one_def, renameLaurent_refl, renameLaurent_laurentVar,
       Equiv.swap_apply_right, sub_eq_add_neg]
   rw [antisymmetrizer_apply, hsum, laurentVar_def, laurentVar_def, sub_eq_add_neg,
-    AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_zero, Finsupp.add_apply,
-    Finsupp.zero_apply] at h10
+    AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_zero, add_apply,
+    zero_apply] at h10
   have hneg : (-AddMonoidAlgebra.single (Finsupp.single (0 : Fin 2) (1 : ℤ)) (1 : R)).coeff =
       -AddMonoidAlgebra.coeff
         (AddMonoidAlgebra.single (Finsupp.single (0 : Fin 2) (1 : ℤ)) (1 : R)) :=
     map_neg AddMonoidAlgebra.coeffAddEquiv _
-  rw [hneg, Finsupp.neg_apply, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
+  rw [hneg, neg_apply, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
     Finsupp.single_apply, Finsupp.single_apply] at h10
   have hne : Finsupp.single (0 : Fin 2) (1 : ℤ) ≠ Finsupp.single (1 : Fin 2) 1 := by
     intro h
     have := congrArg (fun d : Fin 2 →₀ ℤ ↦ d 0) h
     simp at this
-  simp [hne] at h10
+  simp [hne.symm] at h10
 
 end Antisymmetrizer
 

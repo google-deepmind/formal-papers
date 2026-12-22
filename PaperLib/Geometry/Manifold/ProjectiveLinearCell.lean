@@ -33,6 +33,11 @@ when applying `projBlockParamDiffeomorph`.
   and affine action formula.
 * `Matrix.ProjGenLinGroup.exists_nontrivial_witness_pgl2_real`:
   concrete non-vacuity witness on $\mathrm{PGL}_2(\mathbb{R})$.
+
+## References
+
+* Florent Balacheff, Gil Solanes, Kroum Tzanev, *Projective transformations of convex bodies and
+  volume product*, arXiv:2303.17794 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,14 +56,14 @@ variable {n : ℕ} {R : Type*}
 
 /-- Block-diagonal lift of `N ∈ GL (Fin n) R` to `GL (Fin (n + 1)) R` as `blockMat 1 N 0 0`. -/
 def blockDiagGL [CommSemiring R] (N : GL (Fin n) R) : GL (Fin (n + 1)) R where
-  val := blockMat 1 N.1 0 0
-  inv := blockMat 1 N⁻¹.1 0 0
+  val := blockMat 1 N.val 0 0
+  inv := blockMat 1 N⁻¹.val 0 0
   val_inv := by simp [blockMat_mul]
   inv_val := by simp [blockMat_mul]
 
 @[simp, grind =]
 theorem val_blockDiagGL [CommSemiring R] (N : GL (Fin n) R) :
-    (blockDiagGL N).1 = blockMat 1 N.1 0 0 := by rfl
+    (blockDiagGL N).val = blockMat 1 N.val 0 0 := by rfl
 
 @[simp]
 theorem blockDiagGL_one [CommSemiring R] : blockDiagGL (1 : GL (Fin n) R) = 1 := by
@@ -73,7 +78,7 @@ def lowerUnipotentGL [CommRing R] (y : Fin n → R) : GL (Fin (n + 1)) R where
 
 @[simp, grind =]
 theorem val_lowerUnipotentGL [CommRing R] (y : Fin n → R) :
-    (lowerUnipotentGL y).1 = blockMat 1 1 y 0 := by rfl
+    (lowerUnipotentGL y).val = blockMat 1 1 y 0 := by rfl
 
 @[simp]
 theorem lowerUnipotentGL_zero [CommRing R] : lowerUnipotentGL (0 : Fin n → R) = 1 := by
@@ -88,7 +93,7 @@ def upperUnipotentGL [CommRing R] (η : Fin n → R) : GL (Fin (n + 1)) R where
 
 @[simp, grind =]
 theorem val_upperUnipotentGL [CommRing R] (η : Fin n → R) :
-    (upperUnipotentGL η).1 = blockMat 1 1 0 η := by rfl
+    (upperUnipotentGL η).val = blockMat 1 1 0 η := by rfl
 
 @[simp]
 theorem upperUnipotentGL_zero [CommRing R] : upperUnipotentGL (0 : Fin n → R) = 1 := by
@@ -98,8 +103,8 @@ theorem upperUnipotentGL_zero [CommRing R] : upperUnipotentGL (0 : Fin n → R) 
 `blockDiagGL N * lowerUnipotentGL y * upperUnipotentGL η`. -/
 theorem val_blockDiagGL_mul_lowerUnipotentGL_mul_upperUnipotentGL [CommRing R]
     (N : GL (Fin n) R) (y η : Fin n → R) :
-    (blockDiagGL N * lowerUnipotentGL y * upperUnipotentGL η).1 =
-      blockMat 1 (N.1 * (1 + Matrix.vecMulVec y η)) (N.1 *ᵥ y) η := by
+    (blockDiagGL N * lowerUnipotentGL y * upperUnipotentGL η).val =
+      blockMat 1 (N.val * (1 + Matrix.vecMulVec y η)) (N.val *ᵥ y) η := by
   simp only [Units.val_mul, val_blockDiagGL, val_lowerUnipotentGL, val_upperUnipotentGL,
     blockMat_mul]
   rw [blockMat_eq_iff]
@@ -143,7 +148,7 @@ variable {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
 nonzero. -/
 @[simp, grind =]
 theorem mk_mem_topLeftNeZeroSet_iff (g : GL (Fin (n + 1)) 𝕜) :
-    mk g ∈ topLeftNeZeroSet n 𝕜 ↔ g.1 0 0 ≠ 0 := by
+    mk g ∈ topLeftNeZeroSet n 𝕜 ↔ g.val 0 0 ≠ 0 := by
   rw [topLeftNeZeroSet_def, Set.mem_preimage, toProjectivization_mk,
     Projectivization.mk_mem_affineOpen_iff, matFlattenEquiv_apply_zero]
 
@@ -181,7 +186,7 @@ affine chart of projective space. -/
 theorem toProjectivization_projBlockParam (N : GL (Fin n) 𝕜) (y η : Fin n → 𝕜) :
     toProjectivization (projBlockParam n 𝕜 (N, y, η)) =
       (Projectivization.affineChart 0).symm
-        (blockRestEquiv n 𝕜 (N.1 * (1 + Matrix.vecMulVec y η), N.1 *ᵥ y, η)) := by
+        (blockRestEquiv n 𝕜 (N.val * (1 + Matrix.vecMulVec y η), N.val *ᵥ y, η)) := by
   rw [projBlockParam_def, toProjectivization_mk, Projectivization.affineChart_symm_apply]
   refine (Projectivization.mk_eq_mk_iff 𝕜 _ _ _ _).mpr ⟨1, ?_⟩
   rw [one_smul, val_blockDiagGL_mul_lowerUnipotentGL_mul_upperUnipotentGL,
@@ -195,20 +200,20 @@ theorem projBlockParam_injective : Function.Injective (projBlockParam n 𝕜) :=
     (Projectivization.affineChart 0).right_inv (by simp),
     (Projectivization.affineChart 0).right_inv (by simp)] at hproj
   have htri := (blockRestEquiv n 𝕜).injective hproj
-  have hM : N₁.1 * (1 + Matrix.vecMulVec y₁ η₁) = N₂.1 * (1 + Matrix.vecMulVec y₂ η₂) :=
+  have hM : N₁.val * (1 + Matrix.vecMulVec y₁ η₁) = N₂.val * (1 + Matrix.vecMulVec y₂ η₂) :=
     congrArg Prod.fst htri
-  have hx : N₁.1 *ᵥ y₁ = N₂.1 *ᵥ y₂ := congrArg (Prod.fst ∘ Prod.snd) htri
+  have hx : N₁.val *ᵥ y₁ = N₂.val *ᵥ y₂ := congrArg (Prod.fst ∘ Prod.snd) htri
   have hη : η₁ = η₂ := congrArg (Prod.snd ∘ Prod.snd) htri
-  have hN1 : N₁.1 = N₂.1 := by
-    have hM' : N₁.1 + Matrix.vecMulVec (N₁.1 *ᵥ y₁) η₁ =
-        N₂.1 + Matrix.vecMulVec (N₂.1 *ᵥ y₂) η₂ := by
+  have hN1 : N₁.val = N₂.val := by
+    have hM' : N₁.val + Matrix.vecMulVec (N₁.val *ᵥ y₁) η₁ =
+        N₂.val + Matrix.vecMulVec (N₂.val *ᵥ y₂) η₂ := by
       simpa [Matrix.mul_add, mul_vecMulVec] using hM
     rw [hx, hη] at hM'
     exact add_right_cancel hM'
   have hN : N₁ = N₂ := Units.ext hN1
   have hy : y₁ = y₂ := by
-    calc y₁ = N₁⁻¹.1 *ᵥ (N₁.1 *ᵥ y₁) := by simp [Matrix.mulVec_mulVec]
-      _ = N₁⁻¹.1 *ᵥ (N₁.1 *ᵥ y₂) := by rw [hx, hN1]
+    calc y₁ = N₁⁻¹.val *ᵥ (N₁.val *ᵥ y₁) := by simp [Matrix.mulVec_mulVec]
+      _ = N₁⁻¹.val *ᵥ (N₁.val *ᵥ y₂) := by rw [hx, hN1]
       _ = y₂ := by simp [Matrix.mulVec_mulVec]
   simp [hN, hy, hη]
 
@@ -218,26 +223,26 @@ theorem range_projBlockParam : Set.range (projBlockParam n 𝕜) = topLeftNeZero
   ext q
   refine ⟨fun ⟨p, hp⟩ ↦ hp ▸ projBlockParam_mem_topLeftNeZeroSet p, fun hq ↦ ?_⟩
   induction q using induction_on with | mk g =>
-  have hg0 : g.1 0 0 ≠ 0 := (mk_mem_topLeftNeZeroSet_iff g).mp hq
-  let u : 𝕜ˣ := Units.mk0 (g.1 0 0)⁻¹ (inv_ne_zero hg0)
+  have hg0 : g.val 0 0 ≠ 0 := (mk_mem_topLeftNeZeroSet_iff g).mp hq
+  let u : 𝕜ˣ := Units.mk0 (g.val 0 0)⁻¹ (inv_ne_zero hg0)
   let g' : GL (Fin (n + 1)) 𝕜 := g * GeneralLinearGroup.scalar (Fin (n + 1)) u
-  have hg'0 : g'.1 0 0 = 1 := by
+  have hg'0 : g'.val 0 0 = 1 := by
     simp [g', u, Units.val_mul, GeneralLinearGroup.coe_scalar, Matrix.scalar_apply,
       mul_inv_cancel₀ hg0]
-  let M : Matrix (Fin n) (Fin n) 𝕜 := Matrix.of fun i j ↦ g'.1 i.succ j.succ
-  let x : Fin n → 𝕜 := fun i ↦ g'.1 i.succ 0
-  let ξ : Fin n → 𝕜 := fun j ↦ g'.1 0 j.succ
-  have hg'_block : g'.1 = blockMat 1 M x ξ := by simpa [hg'0, M, x, ξ] using eq_blockMat g'.1
+  let M : Matrix (Fin n) (Fin n) 𝕜 := Matrix.of fun i j ↦ g'.val i.succ j.succ
+  let x : Fin n → 𝕜 := fun i ↦ g'.val i.succ 0
+  let ξ : Fin n → 𝕜 := fun j ↦ g'.val 0 j.succ
+  have hg'_block : g'.val = blockMat 1 M x ξ := by simpa [hg'0, M, x, ξ] using eq_blockMat g'.val
   have hdet : (M - Matrix.vecMulVec x ξ).det ≠ 0 := by
     rw [← det_blockMat_one, ← hg'_block]; exact g'.det_ne_zero
   let N : GL (Fin n) 𝕜 := GeneralLinearGroup.mkOfDetNeZero (M - Matrix.vecMulVec x ξ) hdet
-  let y : Fin n → 𝕜 := N⁻¹.1 *ᵥ x
+  let y : Fin n → 𝕜 := N⁻¹.val *ᵥ x
   refine ⟨(N, y, ξ), ?_⟩
   have hmk : mk g' = mk g := by simp [g']
   rw [← hmk, projBlockParam_def]
   congr 1; apply Units.ext
   rw [val_blockDiagGL_mul_lowerUnipotentGL_mul_upperUnipotentGL, hg'_block, blockMat_eq_iff]
-  have hNy : N.1 *ᵥ y = x := by simp [y, Matrix.mulVec_mulVec]
+  have hNy : N.val *ᵥ y = x := by simp [y, Matrix.mulVec_mulVec]
   refine ⟨rfl, ?_, hNy, rfl⟩
   rw [Matrix.mul_add, Matrix.mul_one, mul_vecMulVec, hNy]; simp [N]
 
@@ -245,23 +250,23 @@ theorem range_projBlockParam : Set.range (projBlockParam n 𝕜) = topLeftNeZero
 invertible block matrix `blockMat 1 M x ξ` is nonzero. -/
 theorem cons_one_add_dotProduct_ne_zero {g : GL (Fin (n + 1)) 𝕜}
     {M : Matrix (Fin n) (Fin n) 𝕜} {x ξ : Fin n → 𝕜}
-    (hg : g.1 = blockMat 1 M x ξ) (y : Fin n → 𝕜) :
+    (hg : g.val = blockMat 1 M x ξ) (y : Fin n → 𝕜) :
     Fin.cons (α := fun _ ↦ 𝕜) (1 + dotProduct ξ y) (x + M *ᵥ y) ≠ 0 := by
   have hcons : Fin.cons (α := fun _ ↦ 𝕜) (1 : 𝕜) y ≠ 0 := fun h ↦ one_ne_zero (congrFun h 0)
-  have hmv : g.1 *ᵥ Fin.cons (α := fun _ ↦ 𝕜) 1 y =
+  have hmv : g.val *ᵥ Fin.cons (α := fun _ ↦ 𝕜) 1 y =
       Fin.cons (α := fun _ ↦ 𝕜) (1 + dotProduct ξ y) (x + M *ᵥ y) := by
     rw [hg, blockMat_mulVec, one_mul, one_smul]
   rw [← hmv]
   intro h0
   exact hcons (calc Fin.cons (α := fun _ ↦ 𝕜) (1 : 𝕜) y
-      = g⁻¹.1 *ᵥ (g.1 *ᵥ Fin.cons (α := fun _ ↦ 𝕜) 1 y) := by simp [Matrix.mulVec_mulVec]
+      = g⁻¹.val *ᵥ (g.val *ᵥ Fin.cons (α := fun _ ↦ 𝕜) 1 y) := by simp [Matrix.mulVec_mulVec]
     _ = 0 := by rw [h0, Matrix.mulVec_zero])
 
 /-- Action of `mk g` on an affine point `(Projectivization.affineChart 0).symm y` when
 `g.1 = blockMat 1 M x ξ`. -/
 theorem mk_smul_affineChart_zero_symm {g : GL (Fin (n + 1)) 𝕜}
     {M : Matrix (Fin n) (Fin n) 𝕜} {x ξ : Fin n → 𝕜}
-    (hg : g.1 = blockMat 1 M x ξ) (y : Fin n → 𝕜) :
+    (hg : g.val = blockMat 1 M x ξ) (y : Fin n → 𝕜) :
     mk g • (Projectivization.affineChart 0).symm y =
       Projectivization.mk 𝕜 (Fin.cons (α := fun _ ↦ 𝕜) (1 + dotProduct ξ y) (x + M *ᵥ y))
         (cons_one_add_dotProduct_ne_zero hg y) := by
@@ -269,7 +274,7 @@ theorem mk_smul_affineChart_zero_symm {g : GL (Fin (n + 1)) 𝕜}
   refine (Projectivization.mk_eq_mk_iff 𝕜 _ _ _ _).mpr ⟨1, ?_⟩
   rw [one_smul]
   change Fin.cons (α := fun _ ↦ 𝕜) (1 + dotProduct ξ y) (x + M *ᵥ y) =
-    g.1 *ᵥ Fin.insertNth (α := fun _ ↦ 𝕜) 0 1 y
+    g.val *ᵥ Fin.insertNth (α := fun _ ↦ 𝕜) 0 1 y
   rw [Fin.insertNth_zero', hg, blockMat_mulVec, one_mul, one_smul]
 
 end AffineCell
@@ -321,11 +326,11 @@ private theorem contDiff_mulVec {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (r : ℕ�
 
 private noncomputable def invBlockParam {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
     (q : topLeftNeZeroOpen n 𝕜) : GL (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜) :=
-  let v := Projectivization.affineChart 0 (toProjectivization q.1)
+  let v := Projectivization.affineChart 0 (toProjectivization q.val)
   let t := (blockRestEquiv n 𝕜).symm v
-  have hmem : toProjectivization q.1 ∈ (Projectivization.affineChart (K := 𝕜) 0).source := by
-    rw [Projectivization.affineChart_source]; exact q.2
-  have hv : toProjectivization q.1 =
+  have hmem : toProjectivization q.val ∈ (Projectivization.affineChart (K := 𝕜) 0).source := by
+    rw [Projectivization.affineChart_source]; exact q.property
+  have hv : toProjectivization q.val =
       Projectivization.mk 𝕜 (matFlattenEquiv n 𝕜 (blockMat 1 t.1 t.2.1 t.2.2))
         (by rw [matFlattenEquiv_blockMat]; intro h; exact one_ne_zero (congrFun h 0)) := by
     rw [← (Projectivization.affineChart (K := 𝕜) 0).left_inv hmem,
@@ -335,15 +340,15 @@ private noncomputable def invBlockParam {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
     have ht : blockRestEquiv n 𝕜 (t.1, t.2.1, t.2.2) = v := by simp [t]
     rw [ht]
   have hdet : (t.1 - Matrix.vecMulVec t.2.1 t.2.2).det ≠ 0 := by
-    have hrange : toProjectivization q.1 ∈ Set.range (toProjectivization (n := n) (𝕜 := 𝕜)) :=
-      ⟨q.1, rfl⟩
+    have hrange : toProjectivization q.val ∈ Set.range (toProjectivization (n := n) (𝕜 := 𝕜)) :=
+      ⟨q.val, rfl⟩
     rw [range_toProjectivization, Set.mem_ofPred_eq, hv,
       det_symm_matFlattenEquiv_rep_mk_ne_zero_iff, LinearEquiv.symm_apply_apply,
       det_blockMat_one] at hrange
     exact hrange
   let N : GL (Fin n) 𝕜 :=
     GeneralLinearGroup.mkOfDetNeZero (t.1 - Matrix.vecMulVec t.2.1 t.2.2) hdet
-  (N, N⁻¹.1 *ᵥ t.2.1, t.2.2)
+  (N, N⁻¹.val *ᵥ t.2.1, t.2.2)
 
 private theorem invBlockParam_left_inv {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
     (p : GL (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜)) :
@@ -352,11 +357,11 @@ private theorem invBlockParam_left_inv {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
   dsimp only [invBlockParam]
   have hv : Projectivization.affineChart 0
       (toProjectivization (projBlockParam n 𝕜 (N, y, η))) =
-      blockRestEquiv n 𝕜 (N.1 * (1 + Matrix.vecMulVec y η), N.1 *ᵥ y, η) := by
+      blockRestEquiv n 𝕜 (N.val * (1 + Matrix.vecMulVec y η), N.val *ᵥ y, η) := by
     rw [toProjectivization_projBlockParam, (Projectivization.affineChart 0).right_inv (by simp)]
   have ht : (blockRestEquiv n 𝕜).symm
       (Projectivization.affineChart 0 (toProjectivization (projBlockParam n 𝕜 (N, y, η)))) =
-      (N.1 * (1 + Matrix.vecMulVec y η), N.1 *ᵥ y, η) := by
+      (N.val * (1 + Matrix.vecMulVec y η), N.val *ᵥ y, η) := by
     rw [hv, LinearEquiv.symm_apply_apply]
   have hN : ∀ hdet, GeneralLinearGroup.mkOfDetNeZero
       (((blockRestEquiv n 𝕜).symm (Projectivization.affineChart 0
@@ -379,29 +384,29 @@ private theorem invBlockParam_right_inv {n : ℕ} {𝕜 : Type*} [RCLike 𝕜]
       projBlockParam_mem_topLeftNeZeroSet (invBlockParam q)⟩ : topLeftNeZeroOpen n 𝕜) = q := by
   apply Subtype.ext; apply toProjectivization_injective
   dsimp only [invBlockParam]
-  set v := Projectivization.affineChart 0 (toProjectivization q.1)
+  set v := Projectivization.affineChart 0 (toProjectivization q.val)
   set t := (blockRestEquiv n 𝕜).symm v
   rw [toProjectivization_projBlockParam]
   have hmul : ∀ hdet,
       (GeneralLinearGroup.mkOfDetNeZero (t.1 - Matrix.vecMulVec t.2.1 t.2.2) hdet :
-        GL (Fin n) 𝕜).1 *ᵥ
+        GL (Fin n) 𝕜).val *ᵥ
       ((GeneralLinearGroup.mkOfDetNeZero (t.1 - Matrix.vecMulVec t.2.1 t.2.2) hdet :
-        GL (Fin n) 𝕜)⁻¹.1 *ᵥ t.2.1) = t.2.1 := fun hdet ↦ by
+        GL (Fin n) 𝕜)⁻¹.val *ᵥ t.2.1) = t.2.1 := fun hdet ↦ by
     let N' : GL (Fin n) 𝕜 :=
       GeneralLinearGroup.mkOfDetNeZero (t.1 - Matrix.vecMulVec t.2.1 t.2.2) hdet
-    change N'.1 *ᵥ (N'⁻¹.1 *ᵥ t.2.1) = t.2.1; simp [Matrix.mulVec_mulVec]
+    change N'.val *ᵥ (N'⁻¹.val *ᵥ t.2.1) = t.2.1; simp [Matrix.mulVec_mulVec]
   have hM : ∀ hdet,
       (GeneralLinearGroup.mkOfDetNeZero (t.1 - Matrix.vecMulVec t.2.1 t.2.2) hdet :
-        GL (Fin n) 𝕜).1 *
+        GL (Fin n) 𝕜).val *
         (1 + Matrix.vecMulVec
           ((GeneralLinearGroup.mkOfDetNeZero (t.1 - Matrix.vecMulVec t.2.1 t.2.2) hdet :
-            GL (Fin n) 𝕜)⁻¹.1 *ᵥ t.2.1) t.2.2) = t.1 := fun hdet ↦ by
+            GL (Fin n) 𝕜)⁻¹.val *ᵥ t.2.1) t.2.2) = t.1 := fun hdet ↦ by
     rw [Matrix.mul_add, Matrix.mul_one, mul_vecMulVec, hmul hdet]; simp
   rw [hM _, hmul _]
   have ht : blockRestEquiv n 𝕜 (t.1, t.2.1, t.2.2) = v := by simp [t]
   rw [ht]
   exact (Projectivization.affineChart 0).left_inv
-    (by rw [Projectivization.affineChart_source]; exact q.2)
+    (by rw [Projectivization.affineChart_source]; exact q.property)
 
 private theorem contMDiff_projBlockParam_toOpen {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (r : ℕ∞ω) :
     ContMDiff
@@ -416,14 +421,14 @@ private theorem contMDiff_projBlockParam_toOpen {n : ℕ} {𝕜 : Type*} [RCLike
       (Projectivization.affineChart 0).symm ∘
         (fun q : Matrix (Fin n) (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜) ↦
           blockRestEquiv n 𝕜 (q.1 * (1 + Matrix.vecMulVec q.2.1 q.2.2), q.1 *ᵥ q.2.1, q.2.2)) ∘
-        (fun p : GL (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜) ↦ (p.1.1, p.2.1, p.2.2)) := by
+        (fun p : GL (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜) ↦ (p.1.val, p.2.1, p.2.2)) := by
     ext ⟨N, y, η⟩; exact toProjectivization_projBlockParam N y η
   change ContMDiff _ _ _ (toProjectivization ∘ projBlockParam n 𝕜)
   rw [hcomp]
   have hval : ContMDiff
       (𝓘(𝕜, Matrix (Fin n) (Fin n) 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜)))
       𝓘(𝕜, Matrix (Fin n) (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜)) r
-      (fun p : GL (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜) ↦ (p.1.1, p.2.1, p.2.2)) :=
+      (fun p : GL (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜) ↦ (p.1.val, p.2.1, p.2.2)) :=
     (Units.contMDiff_val.comp contMDiff_fst).prodMk_space
       ((contMDiff_fst.comp contMDiff_snd).prodMk_space (contMDiff_snd.comp contMDiff_snd))
   have hpoly : ContDiff 𝕜 r
@@ -446,13 +451,13 @@ private theorem contMDiff_invBlockParam {n : ℕ} {𝕜 : Type*} [RCLike 𝕜] (
       (𝓘(𝕜, Matrix (Fin n) (Fin n) 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) r
       (invBlockParam (n := n) (𝕜 := 𝕜)) := by
   have hchart : ContMDiff 𝓘(𝕜, Fin (n * n + 2 * n) → 𝕜) 𝓘(𝕜, Fin (n * n + 2 * n) → 𝕜) r
-      (fun q : topLeftNeZeroOpen n 𝕜 ↦ Projectivization.affineChart 0 (toProjectivization q.1)) :=
+      (fun q : topLeftNeZeroOpen n 𝕜 ↦ Projectivization.affineChart 0 (toProjectivization q.val)) :=
     (Projectivization.contMDiffOn_affineChart 0 r).comp_contMDiff
-      ((contMDiff_toProjectivization r).comp contMDiff_subtype_val) (fun q ↦ q.2)
+      ((contMDiff_toProjectivization r).comp contMDiff_subtypeVal) (fun q ↦ q.property)
   have htriple : ContMDiff 𝓘(𝕜, Fin (n * n + 2 * n) → 𝕜)
       𝓘(𝕜, Matrix (Fin n) (Fin n) 𝕜 × (Fin n → 𝕜) × (Fin n → 𝕜)) r
       (fun q : topLeftNeZeroOpen n 𝕜 ↦
-        (blockRestEquiv n 𝕜).symm (Projectivization.affineChart 0 (toProjectivization q.1))) :=
+        (blockRestEquiv n 𝕜).symm (Projectivization.affineChart 0 (toProjectivization q.val))) :=
     (contDiff_blockRestEquiv_symm r).contMDiff.comp hchart
   have hM := contDiff_fst.contMDiff.comp htriple
   have hx := (contDiff_fst.comp contDiff_snd).contMDiff.comp htriple

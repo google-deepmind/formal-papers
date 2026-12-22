@@ -38,6 +38,11 @@ real parts and convergence of `(f n 0).im`.
   `Complex.norm_le_borelCaratheodory_abs_re_const_two_I`,
   `Complex.borelCaratheodory_unrestricted_sub_two_ball_one`: nonpositive-bound and sharpness
   witnesses.
+
+## References
+
+* C. Pandis, *Some results of topological genericity*, arXiv:2309.15042 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

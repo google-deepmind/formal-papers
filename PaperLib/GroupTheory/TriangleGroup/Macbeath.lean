@@ -5,6 +5,8 @@ public import PaperLib.GroupTheory.TriangleGroup.Hurwitz
 public import Mathlib.FieldTheory.Finite.GaloisField
 
 import Mathlib.Algebra.CharP.Two
+import Mathlib.Data.Nat.Prime.Factorial
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -653,7 +655,7 @@ theorem natCard_psl2_eq_psl2Order (F : Type*) [Field F] [Finite F] :
 /-- For any odd prime `p > 2`, `PSL(2, ZMod p)` has cardinality `p * (p ^ 2 - 1) / 2`. -/
 theorem natCard_psl2_zmod_prime (p : ℕ) [hp_prime : Fact p.Prime] (hp : 2 < p) :
     Nat.card (Matrix.ProjectiveSpecialLinearGroup (Fin 2) (ZMod p)) = p * (p ^ 2 - 1) / 2 := by
-  have hodd : Odd p := Nat.odd_iff.mpr (hp_prime.1.eq_two_or_odd.resolve_left (by omega))
+  have hodd : Odd p := Nat.odd_iff.mpr (hp_prime.out.eq_two_or_odd.resolve_left (by omega))
   rw [natCard_psl2_eq_psl2Order, Nat.card_zmod, Group.psl2Order_of_odd hodd]
 
 /-- `PSL(2, 𝔽₈)` (`GaloisField 2 3`) has exact cardinality `504` (Hurwitz genus `7`). -/

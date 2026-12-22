@@ -275,10 +275,10 @@ to `Set.range f`. -/
 noncomputable def quotientKerOrderIsoRange (f : LatticeHom L M) :
     (LatticeCon.ker f).Quotient ≃o Set.range f where
   toFun := _root_.Quotient.lift (fun x ↦ ⟨f x, x, rfl⟩) fun _ _ h ↦ Subtype.ext h
-  invFun y := (LatticeCon.ker f).mkQuotient y.2.choose
+  invFun y := (LatticeCon.ker f).mkQuotient y.property.choose
   left_inv q := Quotient.ind (fun x ↦ mkQuotient_eq_iff.mpr
     (Exists.choose_spec (⟨x, rfl⟩ : f x ∈ Set.range f))) q
-  right_inv y := Subtype.ext y.2.choose_spec
+  right_inv y := Subtype.ext y.property.choose_spec
   map_rel_iff' {q₁ q₂} := Quotient.ind (fun a ↦ Quotient.ind (fun b ↦ by
     change f a ≤ f b ↔ (LatticeCon.ker f) (a ⊔ b) b
     rw [← sup_eq_right, ← map_sup]
@@ -628,37 +628,37 @@ lemma mem_botIdeal_iff (θ : LatticeCon D) (x : D) :
   Set.ext_iff.mp (botIdeal_def θ) x
 
 /-- For `θ` in `LatticeCon.PrimeSpec D`, `LatticeCon.botIdeal θ.1` is a prime ideal. -/
-theorem isPrime_botIdeal (θ : PrimeSpec D) : (botIdeal θ.1).IsPrime := by
-  obtain ⟨hbt, hdich⟩ := distrib_isPrime_dichotomy θ.2
-  have hprop : (botIdeal θ.1).IsProper :=
-    Order.Ideal.isProper_of_notMem (p := ⊤) fun (h : θ.1 ⊤ ⊥) ↦ hbt (θ.1.symm h)
-  refine @Order.Ideal.IsPrime.of_mem_or_mem D _ (botIdeal θ.1) hprop fun {x y} hxy ↦ ?_
+theorem isPrime_botIdeal (θ : PrimeSpec D) : (botIdeal θ.val).IsPrime := by
+  obtain ⟨hbt, hdich⟩ := distrib_isPrime_dichotomy θ.property
+  have hprop : (botIdeal θ.val).IsProper :=
+    Order.Ideal.isProper_of_notMem (p := ⊤) fun (h : θ.val ⊤ ⊥) ↦ hbt (θ.val.symm h)
+  refine @Order.Ideal.IsPrime.of_mem_or_mem D _ (botIdeal θ.val) hprop fun {x y} hxy ↦ ?_
   by_contra! hnot
-  have hx : θ.1 x ⊤ := (hdich x).resolve_left hnot.1
-  have hy : θ.1 y ⊤ := (hdich y).resolve_left hnot.2
-  have hxy_top : θ.1 (x ⊓ y) ⊤ := by simpa using θ.1.inf hx hy
-  exact hbt (θ.1.trans (θ.1.symm hxy) hxy_top)
+  have hx : θ.val x ⊤ := (hdich x).resolve_left hnot.1
+  have hy : θ.val y ⊤ := (hdich y).resolve_left hnot.2
+  have hxy_top : θ.val (x ⊓ y) ⊤ := by simpa using θ.val.inf hx hy
+  exact hbt (θ.val.trans (θ.val.symm hxy) hxy_top)
 
 variable (D) in
 /-- Canonical bijection between the prime congruence spectrum `LatticeCon.PrimeSpec D` of a bounded
 distributive lattice `D` and the subtype `{I : Order.Ideal D // I.IsPrime}` of prime ideals. -/
 def distribPrimeSpecEquivPrimeIdeal :
     PrimeSpec D ≃ {I : Order.Ideal D // I.IsPrime} where
-  toFun θ := ⟨botIdeal θ.1, isPrime_botIdeal θ⟩
-  invFun I := ⟨@conOfPrimeIdeal D _ I.1 I.2, by
-    have hI : I.1.IsPrime := I.2
+  toFun θ := ⟨botIdeal θ.val, isPrime_botIdeal θ⟩
+  invFun I := ⟨@conOfPrimeIdeal D _ I.val I.property, by
+    have hI : I.val.IsPrime := I.property
     rw [distrib_isPrime_iff_isCoatom]
-    have htop_notMem : (⊤ : D) ∉ I.1 := hI.toIsProper.top_notMem
-    have hbot_mem : (⊥ : D) ∈ I.1 := I.1.bot_mem
-    have hbt : ¬ (@conOfPrimeIdeal D _ I.1 hI) ⊥ ⊤ := by
-      rw [@conOfPrimeIdeal_apply D _ I.1 hI]
+    have htop_notMem : (⊤ : D) ∉ I.val := hI.toIsProper.top_notMem
+    have hbot_mem : (⊥ : D) ∈ I.val := I.val.bot_mem
+    have hbt : ¬ (@conOfPrimeIdeal D _ I.val hI) ⊥ ⊤ := by
+      rw [@conOfPrimeIdeal_apply D _ I.val hI]
       simp [hbot_mem, htop_notMem]
     refine ⟨fun htop ↦ hbt (htop ▸ trivial), fun α hα ↦ ?_⟩
-    obtain ⟨u, v, huv_α, huv_c⟩ : ∃ u v : D, α u v ∧ ¬ (u ∈ I.1 ↔ v ∈ I.1) := by
+    obtain ⟨u, v, huv_α, huv_c⟩ : ∃ u v : D, α u v ∧ ¬ (u ∈ I.val ↔ v ∈ I.val) := by
       by_contra! hle
       exact hα.not_ge fun x y hxy ↦ hle x y hxy
     have hbt_α : α ⊥ ⊤ := by
-      by_cases hu : u ∈ I.1 <;> by_cases hv : v ∈ I.1
+      by_cases hu : u ∈ I.val <;> by_cases hv : v ∈ I.val
       · exact (huv_c (iff_of_true hu hv)).elim
       · have hu0 : α ⊥ u := hα.le (iff_of_true hbot_mem hu)
         have hv1 : α v ⊤ := hα.le (iff_of_false hv htop_notMem)
@@ -672,36 +672,36 @@ def distribPrimeSpecEquivPrimeIdeal :
     exact α.trans (by simpa using α.symm (α.inf hbt_α (α.refl x)))
       (by simpa using α.inf hbt_α (α.refl y))⟩
   left_inv θ := by
-    obtain ⟨hbt, hdich⟩ := distrib_isPrime_dichotomy θ.2
+    obtain ⟨hbt, hdich⟩ := distrib_isPrime_dichotomy θ.property
     refine Subtype.ext (LatticeCon.ext fun x y ↦ ?_)
-    rw [@conOfPrimeIdeal_apply D _ (botIdeal θ.1) (isPrime_botIdeal θ),
+    rw [@conOfPrimeIdeal_apply D _ (botIdeal θ.val) (isPrime_botIdeal θ),
       mem_botIdeal_iff, mem_botIdeal_iff]
-    refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun hx ↦ θ.1.trans (θ.1.symm h) hx, fun hy ↦ θ.1.trans h hy⟩⟩
+    refine ⟨fun h ↦ ?_, fun h ↦ ⟨fun hx ↦ θ.val.trans (θ.val.symm h) hx, fun hy ↦ θ.val.trans h hy⟩⟩
     rcases hdich x with hx | hx
-    · exact θ.1.trans hx (θ.1.symm (h.mp hx))
-    · have hxnot : ¬ θ.1 x ⊥ := fun h0 ↦ hbt (θ.1.trans (θ.1.symm h0) hx)
-      have hynot : ¬ θ.1 y ⊥ := fun h0 ↦ hxnot (h.mpr h0)
-      exact θ.1.trans hx (θ.1.symm ((hdich y).resolve_left hynot))
+    · exact θ.val.trans hx (θ.val.symm (h.mp hx))
+    · have hxnot : ¬ θ.val x ⊥ := fun h0 ↦ hbt (θ.val.trans (θ.val.symm h0) hx)
+      have hynot : ¬ θ.val y ⊥ := fun h0 ↦ hxnot (h.mpr h0)
+      exact θ.val.trans hx (θ.val.symm ((hdich y).resolve_left hynot))
   right_inv I := by
     refine Subtype.ext (SetLike.ext fun x ↦ ?_)
-    rw [mem_botIdeal_iff, @conOfPrimeIdeal_apply D _ I.1 I.2]
-    simp [I.1.bot_mem]
+    rw [mem_botIdeal_iff, @conOfPrimeIdeal_apply D _ I.val I.property]
+    simp [I.val.bot_mem]
 
 /-- Underlying function of `LatticeCon.distribPrimeSpecEquivPrimeIdeal`. -/
 lemma distribPrimeSpecEquivPrimeIdeal_def :
     (distribPrimeSpecEquivPrimeIdeal D : PrimeSpec D → {I : Order.Ideal D // I.IsPrime}) =
-      fun θ ↦ ⟨botIdeal θ.1, isPrime_botIdeal θ⟩ := rfl
+      fun θ ↦ ⟨botIdeal θ.val, isPrime_botIdeal θ⟩ := rfl
 
 /-- Forward underlying ideal of `LatticeCon.distribPrimeSpecEquivPrimeIdeal`. -/
 @[simp, grind =]
 lemma distribPrimeSpecEquivPrimeIdeal_apply_coe (θ : PrimeSpec D) :
-    (distribPrimeSpecEquivPrimeIdeal D θ).1 = botIdeal θ.1 :=
+    (distribPrimeSpecEquivPrimeIdeal D θ).val = botIdeal θ.val :=
   congrArg Subtype.val (congrFun (distribPrimeSpecEquivPrimeIdeal_def (D := D)) θ)
 
 /-- Inverse underlying congruence of `LatticeCon.distribPrimeSpecEquivPrimeIdeal`. -/
 @[simp, grind =]
 lemma distribPrimeSpecEquivPrimeIdeal_symm_apply_coe (I : {I : Order.Ideal D // I.IsPrime}) :
-    ((distribPrimeSpecEquivPrimeIdeal D).symm I).1 = @conOfPrimeIdeal D _ I.1 I.2 := rfl
+    ((distribPrimeSpecEquivPrimeIdeal D).symm I).val = @conOfPrimeIdeal D _ I.val I.property := rfl
 
 end LatticeCon
 

@@ -8,9 +8,14 @@ import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Young
-import TauCeti.Analysis.Fourier.L2Multiplier
+import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+import TauCeti.Analysis.Fourier.L2Multiplier.L1
+import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.Uniqueness
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.AddCircle
 
@@ -49,6 +54,11 @@ in both its Wiener amalgam form and its classical second-moment (Heisenberg) for
 - Second-moment Balian–Low (`Gabor`):
   `not_integrable_secondMoment_of_orthonormal_gaborSystemLp`,
   `not_integrable_secondMoment_fun_of_orthonormal_gaborSystemLp`.
+
+## References
+
+* Hai Lin, Jinhong Yuan, *On Delay-Doppler Plane Orthogonal Pulse*, arXiv:2301.06721 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,9 +116,9 @@ private lemma ae_eq_zero_Ico_of_forall_integral_exp_eq_zero {u : ℝ → ℂ}
   let μ₁ : Measure ℝ := volume.restrict (Set.Ico (0 : ℝ) 1)
   let ψ : AddCircle (1 : ℝ) → ℝ := fun θ ↦ (AddCircle.equivIco (1 : ℝ) 0 θ : ℝ)
   have hψ_meas : Measurable ψ :=
-    measurable_subtype_coe.comp (AddCircle.measurableEquivIco 1 0).measurable
+    measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable
   have hψ_emb : MeasurableEmbedding ψ :=
-    (MeasurableEmbedding.subtype_coe measurableSet_Ico).comp
+    (MeasurableEmbedding.subtypeVal measurableSet_Ico).comp
       (AddCircle.measurableEquivIco 1 0).measurableEmbedding
   have hmap : Measure.map ψ AddCircle.haarAddCircle = μ₁ := by
     have hvol : (volume : Measure (AddCircle (1 : ℝ))) = AddCircle.haarAddCircle := by
@@ -117,15 +127,15 @@ private lemma ae_eq_zero_Ico_of_forall_integral_exp_eq_zero {u : ℝ → ℂ}
   have hmp : MeasurePreserving ψ AddCircle.haarAddCircle μ₁ := ⟨hψ_meas, hmap⟩
   have hu_circ : Integrable (u ∘ ψ) AddCircle.haarAddCircle :=
     (hmp.integrable_comp_emb hψ_emb).mpr hu
-  have hfc : ∀ n : ℤ, fourierCoeff (u ∘ ψ) n = 0 := fun n ↦ by
-    rw [fourierCoeff]
+  have hfc : ∀ n : ℤ, AddCircle.fourierCoeff (u ∘ ψ) n = 0 := fun n ↦ by
+    rw [AddCircle.fourierCoeff]
     have hpt : ∀ θ : AddCircle (1 : ℝ),
-        fourier (-n) θ • (u ∘ ψ) θ =
+        AddCircle.fourier (-n) θ • (u ∘ ψ) θ =
           (fun x : ℝ ↦ Complex.exp (-(2 * Real.pi * Complex.I * (n : ℂ) * (x : ℂ))) * u x)
             (ψ θ) := fun θ ↦ by
       have hθ : ((ψ θ : ℝ) : AddCircle (1 : ℝ)) = θ := AddCircle.coe_equivIco
       conv_lhs => enter [1, 2]; rw [← hθ]
-      rw [fourier_coe_apply]
+      rw [AddCircle.fourier_coe_apply]
       simp only [Function.comp_apply, smul_eq_mul, Int.cast_neg, Complex.ofReal_one, div_one]
       congr 2; ring
     simp_rw [hpt]
@@ -586,7 +596,9 @@ private lemma fourierTransform_dilateLinearIsometryEquiv {c : ℝ} (hc : c ≠ 0
     (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : ℝ → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 (by norm_num) volume
+  have hφ_toLp : φ.toLp 2 volume = hφ2.toLp φ :=
+    Lp.ext ((φ.coeFn_toLp (p := 2) (by norm_num) volume).trans hφ2.coeFn_toLp.symm)
   have hfin : (Module.finrank ℝ ℝ : ℝ) = 1 := by simp
   let s : ℝ := |c| ^ ((1 : ℝ) / 2)
   let φd : ℝ → ℂ := fun x ↦ (s : ℂ) * φ (c * x)
@@ -595,6 +607,7 @@ private lemma fourierTransform_dilateLinearIsometryEquiv {c : ℝ} (hc : c ≠ 0
   have hφd2 : MemLp φd 2 volume := by
     simpa only [φd, s, hfin, smul_eq_mul, Complex.real_smul, mul_one] using hφ2.unitaryDilate hc
   have hD_eq : Lp.dilateLinearIsometryEquiv ℝ ℂ c hc (φ.toLp 2 volume) = hφd2.toLp φd := by
+    rw [hφ_toLp]
     refine Lp.ext ?_
     filter_upwards [Lp.coeFn_dilateLinearIsometryEquiv c hc (hφ2.toLp φ),
       (Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) hc).ae_eq_comp hφ2.coeFn_toLp,
@@ -604,8 +617,9 @@ private lemma fourierTransform_dilateLinearIsometryEquiv {c : ℝ} (hc : c ≠ 0
       ⇑(hφd2.toLp φd) x
     rw [h1, h2, h3]
   have hF_eq : Lp.fourierTransformₗᵢ ℝ ℂ (φ.toLp 2 volume) =
-      (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : ℝ → ℂ)) :=
-    Lp.ext ((hφ1.coeFn_fourier_toLp hφ2).trans (hφ1.memLp_fourier_two hφ2).coeFn_toLp.symm)
+      (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : ℝ → ℂ)) := by
+    rw [hφ_toLp]
+    exact Lp.ext ((hφ1.coeFn_fourier_toLp hφ2).trans (hφ1.memLp_fourier_two hφ2).coeFn_toLp.symm)
   have hpt : ∀ ξ : ℝ,
       𝓕 φd ξ = ((|c⁻¹| ^ ((1 : ℝ) / 2) : ℝ) : ℂ) * 𝓕 (φ : ℝ → ℂ) (c⁻¹ * ξ) := fun ξ ↦ by
     simp only [Real.fourier_eq, φd, RCLike.inner_apply, conj_trivial]
@@ -919,14 +933,8 @@ private lemma commutator_pos_mom_eq_zero_of_orthonormal {f Q P_hat : Lp ℂ 2 (v
 
 private lemma memLp_convolution_lsmul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {k : ℝ → ℝ} (hk : Integrable k volume) {g : ℝ → F} (hg : MemLp g 2 volume) :
-    MemLp (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) 2 volume := by
-  refine memLp_iff.mpr ?_
-  have h1 := eLpNorm_convolution_le (ContinuousLinearMap.lsmul ℝ ℝ)
-    hk.aestronglyMeasurable hg.aestronglyMeasurable (p := 2) (by norm_num)
-  have hL : ‖ContinuousLinearMap.lsmul ℝ ℝ (E := F)‖ₑ ≤ 1 := by
-    rw [← ofReal_norm]; exact ENNReal.ofReal_le_one.2 ContinuousLinearMap.opNorm_lsmul_le
-  exact lt_of_le_of_lt h1 (ENNReal.mul_lt_top (ENNReal.mul_lt_top (lt_of_le_of_lt hL (by simp))
-    (memLp_one_iff_integrable.mpr hk).eLpNorm_lt_top) hg.eLpNorm_lt_top)
+    MemLp (k ⋆[ContinuousLinearMap.lsmul ℝ ℝ, volume] g) 2 volume :=
+  hk.memLp_convolution (ContinuousLinearMap.lsmul ℝ ℝ) hg (by norm_num)
 
 private lemma hasDerivAt_convolution_bump_1d (ρ : ContDiffBump (0 : ℝ))
     (f : Lp ℂ 2 (volume : Measure ℝ)) :
@@ -1324,7 +1332,7 @@ private lemma battle_commutator_contradiction (g₀ : Lp ℂ 2 (volume : Measure
     rw [hF_eq]
     filter_upwards [Lp.coeFn_lpSMul (r := 2) ((σ n).toLp ∞ volume)
         (Lp.fourierTransformₗᵢ ℝ ℂ g₀),
-      (σ n).coeFn_toLp ∞ volume] with ξ h1 h2
+      (σ n).coeFn_toLp (p := ∞) ENNReal.top_ne_zero volume] with ξ h1 h2
     rw [h1, Pi.smul_apply', h2, smul_eq_mul]
   have hdh_all : ∀ n : ℕ, ∃ dh : ℝ → ℂ, MemLp dh 2 volume ∧
       ∀ x : ℝ, HasDerivAt (fun t : ℝ ↦ h n (x + t)) (dh x) 0 := fun n ↦
@@ -1343,7 +1351,7 @@ private lemma battle_commutator_contradiction (g₀ : Lp ℂ 2 (volume : Measure
         simpa only [smul_eq_mul, mul_one] using (hdh_all n).choose_spec.2 x
     have hF_Pn : Lp.fourierTransformₗᵢ ℝ ℂ (Pn n) =
         (2 * Real.pi * Complex.I)⁻¹ • Lp.fourierTransformₗᵢ ℝ ℂ (DH n) := by
-      simp [Pn, map_smul]
+      simp [Pn]
     filter_upwards [Lp.coeFn_smul (2 * Real.pi * Complex.I)⁻¹
         (Lp.fourierTransformₗᵢ ℝ ℂ (DH n)),
       hderiv_n, hFH_ae n, (memLp_mul_id hξ).coeFn_toLp] with ξ hsmul hd hFH hPhat

@@ -12,7 +12,13 @@ import PaperLib.GroupTheory.SpecificGroups.Quaternion
 import PaperLib.GroupTheory.SpecificGroups.SplitMetacyclic
 import PaperLib.GroupTheory.SpecificGroups.TwoGroupCommutativity
 import Mathlib.GroupTheory.Sylow
-import TauCeti.GroupTheory.PGroup
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.PGroup.ConjugateElements
+import TauCeti.GroupTheory.PGroup.Coset
+import TauCeti.GroupTheory.PGroup.Extraspecial
+import TauCeti.GroupTheory.PGroup.FixedPointSum
+import TauCeti.GroupTheory.PGroup.Quotient
+import TauCeti.GroupTheory.PGroup.StableChiefSeries
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Subgroups
 
 /-!
@@ -179,9 +185,9 @@ private lemma dihedralGroup_four_eq_zpowers_sr {K : Subgroup (DihedralGroup 4)}
     hK (DihedralGroup.normal_of_le_rotations hle)
   let eNR := DihedralGroup.nonRotationSubgroupEquiv hpos
   let p := eNR ⟨K, hK_not_rot⟩
-  let d : ℕ := p.1.1
+  let d : ℕ := p.1.val
   let j : ZMod 4 := (p.2.val : ZMod 4)
-  have hd_dvd : d ∣ 4 := (Nat.mem_divisors.mp p.1.2).1
+  have hd_dvd : d ∣ 4 := (Nat.mem_divisors.mp p.1.property).1
   have hK_eq : K = DihedralGroup.dihedralSubgroup 4 d j := by
     have h := congrArg Subtype.val (eNR.symm_apply_apply ⟨K, hK_not_rot⟩)
     rw [DihedralGroup.nonRotationSubgroupEquiv_symm_apply] at h
@@ -448,7 +454,7 @@ lemma natCard_eq_four_of_not_normal_splitMetacyclic_two_pow_four {n : ℕ} (hn :
     have hcard_eq : Nat.card K = Nat.card (K.map (SemidirectProduct.rightHom
         (φ := SplitMetacyclicGroup.action (2 ^ n) 4 u hu))) :=
       Nat.card_congr (Equiv.ofBijective
-        (fun x : K ↦ (⟨x.1.right, ⟨x.1, x.2, rfl⟩⟩ :
+        (fun x : K ↦ (⟨x.val.right, ⟨x.val, x.property, rfl⟩⟩ :
           K.map (SemidirectProduct.rightHom (φ := SplitMetacyclicGroup.action (2 ^ n) 4 u hu))))
         ⟨fun x y h ↦ hinj (congrArg Subtype.val h),
           fun ⟨_, x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩)
@@ -700,7 +706,7 @@ theorem nonNormalConjClassCount_splitMetacyclic_two_pow_four {n : ℕ} (hn : 2 �
     have hcard_eq : Nat.card K = Nat.card (K.map (SemidirectProduct.rightHom
         (φ := SplitMetacyclicGroup.action (2 ^ n) 4 u hu))) :=
       Nat.card_congr (Equiv.ofBijective
-        (fun x : K ↦ (⟨x.1.right, ⟨x.1, x.2, rfl⟩⟩ :
+        (fun x : K ↦ (⟨x.val.right, ⟨x.val, x.property, rfl⟩⟩ :
           K.map (SemidirectProduct.rightHom (φ := SplitMetacyclicGroup.action (2 ^ n) 4 u hu))))
         ⟨fun x y h ↦ hinj (congrArg Subtype.val h),
           fun ⟨_, x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, Subtype.ext hxy⟩⟩)

@@ -62,6 +62,11 @@ arrivals of rate $\lambda > 0$ and i.i.d. nonnegative service times with law $\m
   `ProbabilityTheory.integral_id_mg1StationaryWait_dirac_eq_half_expMeasure`,
   `ProbabilityTheory.integral_id_mg1StationaryWait_gammaMeasure`,
   `ProbabilityTheory.integral_id_add_mg1StationaryWait_gammaMeasure`.
+
+## References
+
+* Alejandro Cohen, Guillaume Thiran, Homa Esfahanizadeh, Muriel Médard, *Stream Distributed
+  Coded Computing*, arXiv:2103.01921 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

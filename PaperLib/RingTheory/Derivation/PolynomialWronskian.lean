@@ -56,6 +56,12 @@ polynomial tuples with nonzero constant Wronskian over fields of characteristic 
   `Polynomial.strictAnti_natDegree_eq_of_wronskian_eq_C`,
   `Polynomial.exists_C_ne_zero_wronskian_iff`: distinct-degree reduction and characterization of
   polynomial tuples with nonzero constant Wronskian.
+
+## References
+
+* Carlos Hermoso, Juan Gerardo Alcázar, *Nonzero Constant Wronskians of Polynomials and Laurent
+  Polynomials, and Geometric Consequences*, arXiv:2410.18867 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -90,20 +96,20 @@ private theorem fallingPoly_eval (R : Type*) [CommRing R] (k : ℕ) (x : R) :
 matrix whose `(i, j)`-entry is `∏ r ∈ Finset.range i.1, (m j - (r : R))` has determinant equal to
 the Vandermonde product `∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (m j - m i)`. -/
 theorem det_prod_sub_range {R : Type*} [CommRing R] {n : ℕ} (m : Fin n → R) :
-    (Matrix.of fun i j : Fin n ↦ ∏ r ∈ Finset.range i.1, (m j - (r : R))).det =
+    (Matrix.of fun i j : Fin n ↦ ∏ r ∈ Finset.range i.val, (m j - (r : R))).det =
       ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, (m j - m i) := by
   rcases subsingleton_or_nontrivial R with _ | _
   · exact Subsingleton.elim _ _
   · have hmat :
-        (Matrix.of fun i j : Fin n ↦ ∏ r ∈ Finset.range i.1, (m j - (r : R))) =
-          (Matrix.of fun i j : Fin n ↦ (fallingPoly R j.1).eval (m i))ᵀ := by
+        (Matrix.of fun i j : Fin n ↦ ∏ r ∈ Finset.range i.val, (m j - (r : R))) =
+          (Matrix.of fun i j : Fin n ↦ (fallingPoly R j.val).eval (m i))ᵀ := by
       ext i j
       simp [fallingPoly_eval]
     rw [hmat, Matrix.det_transpose,
       ← Matrix.det_eval_matrixOfPolynomials_eq_det_vandermonde m
-        (fun i : Fin n ↦ fallingPoly R i.1)
-        (fun i ↦ fallingPoly_natDegree R i.1)
-        (fun i ↦ fallingPoly_monic R i.1),
+        (fun i : Fin n ↦ fallingPoly R i.val)
+        (fun i ↦ fallingPoly_natDegree R i.val)
+        (fun i ↦ fallingPoly_monic R i.val),
       Matrix.det_vandermonde]
 
 end Matrix
@@ -120,8 +126,8 @@ private theorem prod_T {ι R : Type*} [CommRing R] (s : Finset ι) (e : ι → �
   | insert a s ha ih => rw [Finset.prod_insert ha, Finset.sum_insert ha, ih, T_add]
 
 private theorem sum_fin_val_eq_choose_two (n : ℕ) :
-    (∑ i : Fin n, (i.1 : ℤ)) = (n.choose 2 : ℤ) := by
-  have hnat : (∑ i : Fin n, i.1) = n.choose 2 := by
+    (∑ i : Fin n, (i.val : ℤ)) = (n.choose 2 : ℤ) := by
+  have hnat : (∑ i : Fin n, i.val) = n.choose 2 := by
     rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) n, Finset.sum_range_id,
       Nat.choose_two_right]
   exact_mod_cast hnat
@@ -149,23 +155,23 @@ theorem wronskian_T {R : Type*} [CommRing R] {n : ℕ} (m : Fin n → ℤ) :
       LaurentPolynomial.C (∏ i : Fin n, ∏ j ∈ Finset.Ioi i, ((m j : R) - (m i : R))) *
         LaurentPolynomial.T (∑ j, m j - (n.choose 2 : ℤ)) := by
   rw [Derivation.wronskian_def, Matrix.det_apply]
-  let f : Fin n → Fin n → R := fun i j ↦ ∏ r ∈ Finset.range i.1, ((m j : R) - (r : R))
+  let f : Fin n → Fin n → R := fun i j ↦ ∏ r ∈ Finset.range i.val, ((m j : R) - (r : R))
   have hperm : ∀ σ : Equiv.Perm (Fin n),
       Equiv.Perm.sign σ •
         ∏ i : Fin n,
-          (derivative' R : R[T;T⁻¹] → R[T;T⁻¹])^[(σ i).1] (T (m i)) =
+          (derivative' R : R[T;T⁻¹] → R[T;T⁻¹])^[(σ i).val] (T (m i)) =
       C (Equiv.Perm.sign σ • ∏ i : Fin n, f (σ i) i) *
         T (∑ j, m j - (n.choose 2 : ℤ)) := by
     intro σ
     have hprod :
         (∏ i : Fin n,
-          (derivative' R : R[T;T⁻¹] → R[T;T⁻¹])^[(σ i).1] (T (m i))) =
+          (derivative' R : R[T;T⁻¹] → R[T;T⁻¹])^[(σ i).val] (T (m i))) =
         C (∏ i : Fin n, f (σ i) i) * T (∑ j, m j - (n.choose 2 : ℤ)) := by
       simp_rw [iterate_derivative'_T]
       rw [Finset.prod_mul_distrib, ← map_prod C, prod_T]
       have hexp :
-          (∑ i : Fin n, (m i - ((σ i).1 : ℤ))) = ∑ j : Fin n, m j - (n.choose 2 : ℤ) := by
-        rw [Finset.sum_sub_distrib, Equiv.sum_comp σ (fun k : Fin n ↦ (k.1 : ℤ)),
+          (∑ i : Fin n, (m i - ((σ i).val : ℤ))) = ∑ j : Fin n, m j - (n.choose 2 : ℤ) := by
+        rw [Finset.sum_sub_distrib, Equiv.sum_comp σ (fun k : Fin n ↦ (k.val : ℤ)),
           sum_fin_val_eq_choose_two]
       rw [hexp]
     rw [hprod, Units.smul_def, Units.smul_def, zsmul_eq_mul, zsmul_eq_mul, ← mul_assoc,
@@ -179,7 +185,7 @@ theorem wronskian_T {R : Type*} [CommRing R] {n : ℕ} (m : Fin n → ℤ) :
         Equiv.Perm.sign σ •
           ∏ i : Fin n,
             (Matrix.of fun i j : Fin n ↦
-              (derivative' R : R[T;T⁻¹] → R[T;T⁻¹])^[i.1] (T (m j))) (σ i) i) =
+              (derivative' R : R[T;T⁻¹] → R[T;T⁻¹])^[i.val] (T (m j))) (σ i) i) =
       C (Matrix.of f).det * T (∑ j, m j - (n.choose 2 : ℤ)) := by
     simp only [Matrix.of_apply, hperm, ← Finset.sum_mul, ← map_sum C, ← hdet]
   rw [hsum, Matrix.det_prod_sub_range (fun j : Fin n ↦ (m j : R))]
@@ -327,22 +333,22 @@ theorem degree_wronskian_add_choose_le {K : Type*} [Field K] {n : ℕ} (f : Fin 
     simpa using add_le_add h0 (le_refl (∏ i : Fin n, W (σ i) i).degree)
   refine (add_le_add hsign le_rfl).trans ?_
   simp only [W, Derivation.wronskianMatrix_apply, iterate_derivative'_eq]
-  have hchoose : ((n.choose 2 : ℕ) : WithBot ℕ) = ∑ i : Fin n, ((σ i).1 : WithBot ℕ) := by
-    have hnat : n.choose 2 = ∑ i : Fin n, (σ i).1 := by
-      rw [Equiv.sum_comp σ (fun k : Fin n ↦ k.1), Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) n,
+  have hchoose : ((n.choose 2 : ℕ) : WithBot ℕ) = ∑ i : Fin n, ((σ i).val : WithBot ℕ) := by
+    have hnat : n.choose 2 = ∑ i : Fin n, (σ i).val := by
+      rw [Equiv.sum_comp σ (fun k : Fin n ↦ k.val), Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) n,
         Finset.sum_range_id, Nat.choose_two_right]
     rw [hnat, Nat.cast_sum]
   calc
-    (∏ i : Fin n, Polynomial.derivative^[(σ i).1] (f i)).degree + ((n.choose 2 : ℕ) : WithBot ℕ)
-      ≤ (∑ i : Fin n, (Polynomial.derivative^[(σ i).1] (f i)).degree) +
-          ∑ i : Fin n, ((σ i).1 : WithBot ℕ) := by
+    (∏ i : Fin n, Polynomial.derivative^[(σ i).val] (f i)).degree + ((n.choose 2 : ℕ) : WithBot ℕ)
+      ≤ (∑ i : Fin n, (Polynomial.derivative^[(σ i).val] (f i)).degree) +
+          ∑ i : Fin n, ((σ i).val : WithBot ℕ) := by
         rw [hchoose]
         exact add_le_add (Polynomial.degree_prod_le _ _) le_rfl
     _ = ∑ i : Fin n,
-          ((Polynomial.derivative^[(σ i).1] (f i)).degree + ((σ i).1 : WithBot ℕ)) :=
+          ((Polynomial.derivative^[(σ i).val] (f i)).degree + ((σ i).val : WithBot ℕ)) :=
         (Finset.sum_add_distrib).symm
     _ ≤ ∑ i : Fin n, (f i).degree :=
-        Finset.sum_le_sum fun i _ ↦ degree_iterate_derivative_add_le (f i) (σ i).1
+        Finset.sum_le_sum fun i _ ↦ degree_iterate_derivative_add_le (f i) (σ i).val
 
 private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
     (D : Derivation R A A) {n : ℕ} (f : Fin n → A) (k : Fin n) (u v : A) :
@@ -356,7 +362,7 @@ private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Al
   have hrow :
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k (u + v)))ᵀ =
         (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
-          ((fun i : Fin n ↦ (D : A → A)^[i.1] u) + (fun i : Fin n ↦ (D : A → A)^[i.1] v)) := by
+          ((fun i : Fin n ↦ (D : A → A)^[i.val] u) + (fun i : Fin n ↦ (D : A → A)^[i.val] v)) := by
     ext j i
     by_cases hj : j = k
     · subst hj
@@ -364,7 +370,7 @@ private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Al
     · simp [Matrix.updateRow_ne hj, Function.update_of_ne hj]
   have hrowu :
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
-        (fun i : Fin n ↦ (D : A → A)^[i.1] u) =
+        (fun i : Fin n ↦ (D : A → A)^[i.val] u) =
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ := by
     ext j i
     by_cases hj : j = k
@@ -373,7 +379,7 @@ private theorem wronskian_update_add {R A : Type*} [CommRing R] [CommRing A] [Al
     · simp [Matrix.updateRow_ne hj]
   have hrowv :
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k u))ᵀ.updateRow k
-        (fun i : Fin n ↦ (D : A → A)^[i.1] v) =
+        (fun i : Fin n ↦ (D : A → A)^[i.val] v) =
       (PaperLib.Derivation.wronskianMatrix D (Function.update f k v))ᵀ := by
     ext j i
     by_cases hj : j = k
@@ -420,7 +426,7 @@ theorem degree_wronskian_of_injective {K : Type*} [Field K] [CharZero K] {n : �
   have hchoose : n.choose 2 ≤ ∑ i : Fin n, d i := choose_two_le_sum_of_injective d hinj
   let M : ℕ := ∑ i : Fin n, d i - n.choose 2
   have hM_add : M + n.choose 2 = ∑ i : Fin n, d i := Nat.sub_add_cancel hchoose
-  let mix : ℕ → Fin n → K[X] := fun k j ↦ if j.1 < k then q j else lead j
+  let mix : ℕ → Fin n → K[X] := fun k j ↦ if j.val < k then q j else lead j
   have hmix_deg : ∀ k : ℕ, ∀ j : Fin n, (mix k j).degree = (d j : WithBot ℕ) := by
     intro k j
     dsimp [mix]
@@ -447,8 +453,8 @@ theorem degree_wronskian_of_injective {K : Type*} [Field K] [CharZero K] {n : �
         by_cases hj : j = kFin
         · subst hj
           simp [mix, kFin]
-        · have hj1 : j.1 ≠ k := fun h ↦ hj (Fin.ext h)
-          have hiff : j.1 < k + 1 ↔ j.1 < k := by omega
+        · have hj1 : j.val ≠ k := fun h ↦ hj (Fin.ext h)
+          have hiff : j.val < k + 1 ↔ j.val < k := by omega
           simp [mix, Function.update_of_ne hj, hiff]
       have hmix_k : mix k = Function.update (mix k) kFin (lead kFin) := by
         ext j
@@ -781,19 +787,19 @@ theorem exists_distinct_degree_wronskian_eq {K : Type*} [Field K] {n : ℕ} {p :
       exact ⟨q, hq_sup.trans hsup_eq, hq_ne, hq_inj, hq_w.trans hw_eq, hq_span.trans hspan_eq⟩
 
 private theorem sum_rev_val_eq_choose_two (n : ℕ) :
-    (∑ i : Fin n, (n - 1 - i.1)) = n.choose 2 := by
-  have hrev : (∑ i : Fin n, (n - 1 - i.1)) = ∑ i : Fin n, (Fin.revPerm i).1 := by
+    (∑ i : Fin n, (n - 1 - i.val)) = n.choose 2 := by
+  have hrev : (∑ i : Fin n, (n - 1 - i.val)) = ∑ i : Fin n, (Fin.revPerm i).val := by
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    change n - 1 - i.1 = (Fin.rev i).1
+    change n - 1 - i.val = (Fin.rev i).val
     rw [Fin.val_rev]
     omega
-  rw [hrev, Equiv.sum_comp Fin.revPerm (fun k : Fin n ↦ k.1),
+  rw [hrev, Equiv.sum_comp Fin.revPerm (fun k : Fin n ↦ k.val),
     Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) n, Finset.sum_range_id, Nat.choose_two_right]
 
 private theorem sub_one_sub_le_of_strictAnti {n : ℕ} {d : Fin n → ℕ} (hanti : StrictAnti d) :
-    ∀ i : Fin n, n - 1 - i.1 ≤ d i := by
-  suffices h : ∀ k : ℕ, ∀ i : Fin n, i.1 + k + 1 = n → k ≤ d i from
-    fun i ↦ h (n - 1 - i.1) i (by omega)
+    ∀ i : Fin n, n - 1 - i.val ≤ d i := by
+  suffices h : ∀ k : ℕ, ∀ i : Fin n, i.val + k + 1 = n → k ≤ d i from
+    fun i ↦ h (n - 1 - i.val) i (by omega)
   intro k
   induction k with
   | zero =>
@@ -801,9 +807,9 @@ private theorem sub_one_sub_le_of_strictAnti {n : ℕ} {d : Fin n → ℕ} (hant
     exact Nat.zero_le _
   | succ k ih =>
     intro i hik
-    let i' : Fin n := ⟨i.1 + 1, by omega⟩
-    have hlt : i < i' := Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.1)
-    have hik' : i'.1 + k + 1 = n := by
+    let i' : Fin n := ⟨i.val + 1, by omega⟩
+    have hlt : i < i' := Fin.mk_lt_mk.mpr (Nat.lt_succ_self i.val)
+    have hik' : i'.val + k + 1 = n := by
       dsimp [i']
       omega
     exact Nat.succ_le_of_lt ((ih i' hik').trans_lt (hanti hlt))
@@ -816,7 +822,7 @@ theorem strictAnti_natDegree_eq_of_wronskian_eq_C {K : Type*} [Field K] [CharZer
     {q : Fin n → K[X]} {d : Fin n → ℕ} (hd : ∀ i, (q i).degree = (d i : WithBot ℕ))
     (hanti : StrictAnti d) {c : K} (hc : c ≠ 0)
     (hw : (Polynomial.derivative' : Derivation K K[X] K[X]).wronskian q = Polynomial.C c) :
-    ∀ i : Fin n, d i = n - 1 - i.1 := by
+    ∀ i : Fin n, d i = n - 1 - i.val := by
   have hdeg := degree_wronskian_of_injective hd hanti.injective
   rw [hw, Polynomial.degree_C hc] at hdeg
   have hsub0 : ∑ i : Fin n, d i - n.choose 2 = 0 := by
@@ -824,28 +830,28 @@ theorem strictAnti_natDegree_eq_of_wronskian_eq_C {K : Type*} [Field K] [CharZer
   have hle : ∑ i : Fin n, d i ≤ n.choose 2 := Nat.sub_eq_zero_iff_le.mp hsub0
   have hge : n.choose 2 ≤ ∑ i : Fin n, d i :=
     choose_two_le_sum_of_injective d hanti.injective
-  have heq : ∑ i : Fin n, (n - 1 - i.1) = ∑ i : Fin n, d i := by
+  have heq : ∑ i : Fin n, (n - 1 - i.val) = ∑ i : Fin n, d i := by
     rw [sum_rev_val_eq_choose_two]
     exact le_antisymm hge hle
-  have hpoint : ∀ i : Fin n, n - 1 - i.1 ≤ d i := sub_one_sub_le_of_strictAnti hanti
+  have hpoint : ∀ i : Fin n, n - 1 - i.val ≤ d i := sub_one_sub_le_of_strictAnti hanti
   intro i
   exact ((Finset.sum_eq_sum_iff_of_le (fun j _ ↦ hpoint j)).mp heq i (Finset.mem_univ i)).symm
 
 private theorem wronskian_monomial_basis_ne_zero (K : Type*) [Field K] [CharZero K] (n : ℕ) :
     ∃ c₀ : K, c₀ ≠ 0 ∧
       (Polynomial.derivative' : Derivation K K[X] K[X]).wronskian
-        (fun j : Fin n ↦ Polynomial.X ^ j.1) = Polynomial.C c₀ := by
-  let c₀ : K := ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, ((j.1 : K) - (i.1 : K))
+        (fun j : Fin n ↦ Polynomial.X ^ j.val) = Polynomial.C c₀ := by
+  let c₀ : K := ∏ i : Fin n, ∏ j ∈ Finset.Ioi i, ((j.val : K) - (i.val : K))
   refine ⟨c₀, ?_, ?_⟩
   · rw [Finset.prod_ne_zero_iff]
     intro i _
     rw [Finset.prod_ne_zero_iff]
     intro j hj
     exact sub_ne_zero.mpr (Nat.cast_injective.ne (Fin.val_ne_of_ne (Finset.mem_Ioi.mp hj).ne'))
-  · have hexp : (∑ j : Fin n, j.1) - n.choose 2 = 0 := by
+  · have hexp : (∑ j : Fin n, j.val) - n.choose 2 = 0 := by
       rw [Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) n, Finset.sum_range_id,
         Nat.choose_two_right, Nat.sub_self]
-    rw [wronskian_X_pow (fun j : Fin n ↦ j.1), hexp, pow_zero, mul_one]
+    rw [wronskian_X_pow (fun j : Fin n ↦ j.val), hexp, pow_zero, mul_one]
 
 /-- **Characterization of nonzero constant Wronskians**: over a field `K` of characteristic zero,
 a `K`-linearly independent tuple `p : Fin n → K[X]` has
@@ -857,23 +863,23 @@ theorem exists_C_ne_zero_wronskian_iff {K : Type*} [Field K] [CharZero K] {n : �
     (∃ c : K, c ≠ 0 ∧
       (Polynomial.derivative' : Derivation K K[X] K[X]).wronskian p = Polynomial.C c) ↔
       ∃ A : Matrix (Fin n) (Fin n) K, IsUnit A.det ∧
-        ∀ i : Fin n, p i = ∑ j : Fin n, Polynomial.C (A i j) * Polynomial.X ^ j.1 := by
+        ∀ i : Fin n, p i = ∑ j : Fin n, Polynomial.C (A i j) * Polynomial.X ^ j.val := by
   obtain ⟨c₀, hc₀, hw₀⟩ := wronskian_monomial_basis_ne_zero K n
   have hwronsk_mat : ∀ A : Matrix (Fin n) (Fin n) K,
-      (∀ i : Fin n, p i = ∑ j : Fin n, Polynomial.C (A i j) * Polynomial.X ^ j.1) →
+      (∀ i : Fin n, p i = ∑ j : Fin n, Polynomial.C (A i j) * Polynomial.X ^ j.val) →
       (Polynomial.derivative' : Derivation K K[X] K[X]).wronskian p =
         Polynomial.C (c₀ * A.det) := by
     intro A hpA
-    have hp_smul : p = fun i : Fin n ↦ ∑ j : Fin n, Aᵀ j i • (Polynomial.X ^ j.1 : K[X]) := by
+    have hp_smul : p = fun i : Fin n ↦ ∑ j : Fin n, Aᵀ j i • (Polynomial.X ^ j.val : K[X]) := by
       funext i
       rw [hpA i]
       refine Finset.sum_congr (s₁ := Finset.univ) (s₂ := Finset.univ) rfl fun j _ ↦ ?_
-      change Polynomial.C (A i j) * Polynomial.X ^ j.1 =
-        (A i j : K) • (Polynomial.X ^ j.1 : K[X])
+      change Polynomial.C (A i j) * Polynomial.X ^ j.val =
+        (A i j : K) • (Polynomial.X ^ j.val : K[X])
       rw [Algebra.smul_def, Polynomial.algebraMap_eq]
     rw [hp_smul,
       Derivation.wronskian_sum_smul (Polynomial.derivative' : Derivation K K[X] K[X])
-        (fun j : Fin n ↦ Polynomial.X ^ j.1) Aᵀ,
+        (fun j : Fin n ↦ Polynomial.X ^ j.val) Aᵀ,
       hw₀, Matrix.det_transpose, Polynomial.algebraMap_eq, ← map_mul (Polynomial.C : K →+* K[X])]
   constructor
   · rintro ⟨c, hc, hw⟩
@@ -888,7 +894,7 @@ theorem exists_C_ne_zero_wronskian_iff {K : Type*} [Field K] [CharZero K] {n : �
         ⟨fun i j h ↦ hq_inj (congrArg Subtype.val h),
          fun ⟨m, hm⟩ ↦ let ⟨i, _, hi⟩ := Finset.mem_image.mp hm; ⟨i, Subtype.ext hi⟩⟩
     let σ : Equiv.Perm (Fin n) := Fin.revPerm.trans (eS.toEquiv.trans eDeg.symm)
-    have hσ_nat : ∀ i : Fin n, (q (σ i)).natDegree = (eS (Fin.rev i)).1 := by
+    have hσ_nat : ∀ i : Fin n, (q (σ i)).natDegree = (eS (Fin.rev i)).val := by
       intro i
       exact congrArg Subtype.val (eDeg.apply_symm_apply (eS (Fin.rev i)))
     let d : Fin n → ℕ := fun i ↦ (q (σ i)).natDegree
@@ -914,7 +920,7 @@ theorem exists_C_ne_zero_wronskian_iff {K : Type*} [Field K] [CharZero K] {n : �
       rw [Polynomial.degree_eq_natDegree (hq_ne i)]
       have hnat := hd_eq (σ.symm i)
       simp only [d, Equiv.apply_symm_apply] at hnat
-      have hlt : (σ.symm i).1 < n := (σ.symm i).isLt
+      have hlt : (σ.symm i).val < n := (σ.symm i).isLt
       exact_mod_cast (by omega : (q i).natDegree < n)
     have hp_lt : ∀ i : Fin n, (p i).natDegree < n := by
       intro i
@@ -925,8 +931,8 @@ theorem exists_C_ne_zero_wronskian_iff {K : Type*} [Field K] [CharZero K] {n : �
         (Finset.le_sup (Finset.mem_univ i)).trans_lt hsup_lt
       rw [Polynomial.degree_eq_natDegree (hp.ne_zero i)] at hpi_deg
       exact_mod_cast hpi_deg
-    let A : Matrix (Fin n) (Fin n) K := Matrix.of fun i j : Fin n ↦ (p i).coeff j.1
-    have hpA : ∀ i : Fin n, p i = ∑ j : Fin n, Polynomial.C (A i j) * Polynomial.X ^ j.1 := by
+    let A : Matrix (Fin n) (Fin n) K := Matrix.of fun i j : Fin n ↦ (p i).coeff j.val
+    have hpA : ∀ i : Fin n, p i = ∑ j : Fin n, Polynomial.C (A i j) * Polynomial.X ^ j.val := by
       intro i
       rw [(p i).as_sum_range_C_mul_X_pow' (hp_lt i),
         ← Fin.sum_univ_eq_sum_range (fun j : ℕ ↦ Polynomial.C ((p i).coeff j) * Polynomial.X ^ j) n]
@@ -953,7 +959,7 @@ theorem wronskian_rat_poly_constant_witness :
     (Polynomial.derivative' : Derivation ℚ ℚ[X] ℚ[X]).wronskian p = Polynomial.C (-8) ∧
     LinearIndependent ℚ p ∧
     ∃ A : Matrix (Fin 3) (Fin 3) ℚ, A.det = -4 ∧ IsUnit A.det ∧
-      ∀ i : Fin 3, p i = ∑ j : Fin 3, Polynomial.C (A i j) * Polynomial.X ^ j.1 := by
+      ∀ i : Fin 3, p i = ∑ j : Fin 3, Polynomial.C (A i j) * Polynomial.X ^ j.val := by
   intro p
   have hw : (Polynomial.derivative' : Derivation ℚ ℚ[X] ℚ[X]).wronskian p = Polynomial.C (-8) := by
     rw [Derivation.wronskian_def, Matrix.det_fin_three]
@@ -1038,7 +1044,7 @@ theorem exists_char_two_constant_wronskian_not_span :
       (Polynomial.derivative' : Derivation (ZMod 2) (ZMod 2)[X] (ZMod 2)[X]).wronskian p =
         Polynomial.C 1 ∧
       ¬ ∃ A : Matrix (Fin 2) (Fin 2) (ZMod 2),
-        ∀ i : Fin 2, p i = ∑ j : Fin 2, Polynomial.C (A i j) * Polynomial.X ^ j.1 := by
+        ∀ i : Fin 2, p i = ∑ j : Fin 2, Polynomial.C (A i j) * Polynomial.X ^ j.val := by
   let p : Fin 2 → (ZMod 2)[X] := ![Polynomial.X ^ 2 + Polynomial.X, (1 : (ZMod 2)[X])]
   refine ⟨p, ?_, ?_, ?_⟩
   · rw [Fintype.linearIndependent_iff]

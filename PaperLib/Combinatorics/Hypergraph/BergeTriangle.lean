@@ -60,6 +60,11 @@ extremal number:
   `behrendLinearThreeHypergraph`, `card_edges_behrendLinearThreeHypergraph`,
   `isLinear_behrendLinearThreeHypergraph`, `isBergeFree_behrendLinearThreeHypergraph`,
   `behrend_linear_berge_triangle_lower_bound`
+
+## References
+
+* Debarun Ghosh, Ervin Győri, Judit Nagy-György, Addisu Paulos, Chuanqi Xiao, et al., *Book free
+  3-uniform hypergraphs*, arXiv:2110.01184 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,9 +107,9 @@ theorem containsBerge_cycleGraph_three_iff {r : ℕ} {H : UniformHypergraph r V}
       fun h ↦ absurd (cp.toVert.injective h) (by decide),
       fun h ↦ absurd (cp.toVert.injective h) (by decide),
       fun h ↦ absurd (cp.toVert.injective h) (by decide),
-      (cp.toEdge s01).1, (cp.toEdge s01).2,
-      (cp.toEdge s12).1, (cp.toEdge s12).2,
-      (cp.toEdge s02).1, (cp.toEdge s02).2,
+      (cp.toEdge s01).val, (cp.toEdge s01).property,
+      (cp.toEdge s12).val, (cp.toEdge s12).property,
+      (cp.toEdge s02).val, (cp.toEdge s02).property,
       fun h ↦ hs01_12 (cp.toEdge.injective (Subtype.ext h)),
       fun h ↦ hs01_02 (cp.toEdge.injective (Subtype.ext h)),
       fun h ↦ hs12_02 (cp.toEdge.injective (Subtype.ext h)),
@@ -129,7 +134,7 @@ theorem containsBerge_cycleGraph_three_iff {r : ℕ} {H : UniformHypergraph r V}
     let e01 : Sym2 (Fin 3) := s(0, 1)
     let e12 : Sym2 (Fin 3) := s(1, 2)
     let e02 : Sym2 (Fin 3) := s(0, 2)
-    have hEdgeCases : ∀ s : (cycleGraph 3).edgeSet, s.1 = e01 ∨ s.1 = e12 ∨ s.1 = e02 := by
+    have hEdgeCases : ∀ s : (cycleGraph 3).edgeSet, s.val = e01 ∨ s.val = e12 ∨ s.val = e02 := by
       rintro ⟨s, hs⟩
       induction s using Sym2.inductionOn with
       | _ u v =>
@@ -144,7 +149,7 @@ theorem containsBerge_cycleGraph_three_iff {r : ℕ} {H : UniformHypergraph r V}
           | exact Or.inr (Or.inr rfl)
           | exact Or.inr (Or.inr Sym2.eq_swap)
     let toEdgeFun (s : (cycleGraph 3).edgeSet) : H.edges :=
-      if s.1 = e01 then ⟨e₁, he₁⟩ else if s.1 = e12 then ⟨e₂, he₂⟩ else ⟨e₃, he₃⟩
+      if s.val = e01 then ⟨e₁, he₁⟩ else if s.val = e12 then ⟨e₂, he₂⟩ else ⟨e₃, he₃⟩
     have htoEdgeInj : Function.Injective toEdgeFun := by
       have h01_12 : e01 ≠ e12 := by decide
       have h01_02 : e01 ≠ e02 := by decide
@@ -172,18 +177,18 @@ theorem containsBerge_cycleGraph_three_iff {r : ℕ} {H : UniformHypergraph r V}
       mem_toEdge := fun s {w} hw ↦ ?_ }⟩
     rcases hEdgeCases s with hs | hs | hs
     · have hmem : w = 0 ∨ w = 1 := by simpa [hs, e01] using hw
-      have hval : (toEdgeFun s).1 = e₁ := by simp [toEdgeFun, hs]
+      have hval : (toEdgeFun s).val = e₁ := by simp [toEdgeFun, hs]
       rw [Function.Embedding.coeFn_mk, hval]
       rcases hmem with rfl | rfl <;> simpa [toVertFun]
     · have h01_12 : e12 ≠ e01 := by decide
       have hmem : w = 1 ∨ w = 2 := by simpa [hs, e12] using hw
-      have hval : (toEdgeFun s).1 = e₂ := by simp [toEdgeFun, hs, h01_12]
+      have hval : (toEdgeFun s).val = e₂ := by simp [toEdgeFun, hs, h01_12]
       rw [Function.Embedding.coeFn_mk, hval]
       rcases hmem with rfl | rfl <;> simpa [toVertFun]
     · have h01_02 : e02 ≠ e01 := by decide
       have h12_02 : e02 ≠ e12 := by decide
       have hmem : w = 0 ∨ w = 2 := by simpa [hs, e02] using hw
-      have hval : (toEdgeFun s).1 = e₃ := by simp [toEdgeFun, hs, h01_02, h12_02]
+      have hval : (toEdgeFun s).val = e₃ := by simp [toEdgeFun, hs, h01_02, h12_02]
       rw [Function.Embedding.coeFn_mk, hval]
       rcases hmem with rfl | rfl <;> simpa [toVertFun]
 
@@ -474,16 +479,16 @@ section DoubledBipartite
 
 private def dblEdge (a b : ℕ) (i : Fin (2 * a)) (j : Fin b) :
     Finset (Fin (2 * a) ⊕ Fin (2 * b)) :=
-  {Sum.inl i, Sum.inr ⟨2 * j.1, by omega⟩, Sum.inr ⟨2 * j.1 + 1, by omega⟩}
+  {Sum.inl i, Sum.inr ⟨2 * j.val, by omega⟩, Sum.inr ⟨2 * j.val + 1, by omega⟩}
 
 private lemma card_dblEdge (a b : ℕ) (i : Fin (2 * a)) (j : Fin b) :
     #(dblEdge a b i j) = 3 := by
-  have hne1 : (Sum.inl i : Fin (2 * a) ⊕ Fin (2 * b)) ≠ Sum.inr ⟨2 * j.1, by omega⟩ := by
+  have hne1 : (Sum.inl i : Fin (2 * a) ⊕ Fin (2 * b)) ≠ Sum.inr ⟨2 * j.val, by omega⟩ := by
     simp
-  have hne2 : (Sum.inl i : Fin (2 * a) ⊕ Fin (2 * b)) ≠ Sum.inr ⟨2 * j.1 + 1, by omega⟩ := by
+  have hne2 : (Sum.inl i : Fin (2 * a) ⊕ Fin (2 * b)) ≠ Sum.inr ⟨2 * j.val + 1, by omega⟩ := by
     simp
-  have hne3 : (Sum.inr ⟨2 * j.1, by omega⟩ : Fin (2 * a) ⊕ Fin (2 * b)) ≠
-      Sum.inr ⟨2 * j.1 + 1, by omega⟩ := by
+  have hne3 : (Sum.inr ⟨2 * j.val, by omega⟩ : Fin (2 * a) ⊕ Fin (2 * b)) ≠
+      Sum.inr ⟨2 * j.val + 1, by omega⟩ := by
     intro h
     have hv := congrArg Fin.val (Sum.inr.inj h)
     dsimp at hv
@@ -496,7 +501,7 @@ private lemma dblEdge_injective (a b : ℕ) :
   rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ hEq
   dsimp only at hEq
   have hi : Sum.inl i₁ ∈ dblEdge a b i₂ j₂ := hEq ▸ by simp [dblEdge]
-  have hj : (Sum.inr ⟨2 * j₁.1, by omega⟩ : Fin (2 * a) ⊕ Fin (2 * b)) ∈ dblEdge a b i₂ j₂ :=
+  have hj : (Sum.inr ⟨2 * j₁.val, by omega⟩ : Fin (2 * a) ⊕ Fin (2 * b)) ∈ dblEdge a b i₂ j₂ :=
     hEq ▸ by simp [dblEdge]
   simp only [dblEdge, mem_insert, mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
     reduceCtorEq, false_or, or_false] at hi hj
@@ -542,7 +547,7 @@ theorem isBergeFree_doubledBipartiteThree (a b : ℕ) :
     simp only [dblEdge, mem_insert, mem_singleton, Sum.inl.injEq, reduceCtorEq, or_false] at h
     exact h
   have hmem_inr : ∀ {z : Fin (2 * b)} {i : Fin (2 * a)} {j : Fin b},
-      Sum.inr z ∈ dblEdge a b i j → z.1 / 2 = j.1 := by
+      Sum.inr z ∈ dblEdge a b i j → z.val / 2 = j.val := by
     intro z i j h
     simp only [dblEdge, mem_insert, mem_singleton, reduceCtorEq, Sum.inr.injEq,
       false_or] at h
@@ -556,28 +561,28 @@ theorem isBergeFree_doubledBipartiteThree (a b : ℕ) :
     have h22 := hmem_inr hv2_2
     have h32 := hmem_inr hv3_2
     have h33 := hmem_inr hv3_3
-    exact he13 (by rw [hi, Fin.ext (by omega : j₁.1 = j₃.1)])
+    exact he13 (by rw [hi, Fin.ext (by omega : j₁.val = j₃.val)])
   · exact hv23 (congrArg Sum.inl ((hmem_inl hv2_2).trans (hmem_inl hv3_2).symm))
   · have hi : i₁ = i₂ := (hmem_inl hv2_1).symm.trans (hmem_inl hv2_2)
     have h11 := hmem_inr hv1_1
     have h13 := hmem_inr hv1_3
     have h32 := hmem_inr hv3_2
     have h33 := hmem_inr hv3_3
-    exact he12 (by rw [hi, Fin.ext (by omega : j₁.1 = j₂.1)])
+    exact he12 (by rw [hi, Fin.ext (by omega : j₁.val = j₂.val)])
   · have hi : i₂ = i₃ := (hmem_inl hv3_2).symm.trans (hmem_inl hv3_3)
     have h11 := hmem_inr hv1_1
     have h13 := hmem_inr hv1_3
     have h21 := hmem_inr hv2_1
     have h22 := hmem_inr hv2_2
-    exact he23 (by rw [hi, Fin.ext (by omega : j₂.1 = j₃.1)])
+    exact he23 (by rw [hi, Fin.ext (by omega : j₂.val = j₃.val)])
   · have h11 := hmem_inr hv1_1
     have h21 := hmem_inr hv2_1
     have h22 := hmem_inr hv2_2
     have h32 := hmem_inr hv3_2
     have h33 := hmem_inr hv3_3
-    have h12_ne : z₁.1 ≠ z₂.1 := fun h ↦ hv12 (congrArg Sum.inr (Fin.ext h))
-    have h13_ne : z₁.1 ≠ z₃.1 := fun h ↦ hv13 (congrArg Sum.inr (Fin.ext h))
-    have h23_ne : z₂.1 ≠ z₃.1 := fun h ↦ hv23 (congrArg Sum.inr (Fin.ext h))
+    have h12_ne : z₁.val ≠ z₂.val := fun h ↦ hv12 (congrArg Sum.inr (Fin.ext h))
+    have h13_ne : z₁.val ≠ z₃.val := fun h ↦ hv13 (congrArg Sum.inr (Fin.ext h))
+    have h23_ne : z₂.val ≠ z₃.val := fun h ↦ hv23 (congrArg Sum.inr (Fin.ext h))
     omega
 
 private def dblFinEmb (n a b : ℕ) (hab : 2 * a + 2 * b ≤ n) :
@@ -587,13 +592,13 @@ private def dblFinEmb (n a b : ℕ) (hab : 2 * a + 2 * b ≤ n) :
 /-- The doubled complete bipartite construction embedded on `Fin n` whenever `2 * a + 2 * b ≤ n`. -/
 def doubledBipartiteThreeFin (n a b : ℕ) (hab : 2 * a + 2 * b ≤ n) :
     UniformHypergraph 3 (Fin n) :=
-  (doubledBipartiteThree a b).mapEmb (dblFinEmb n a b hab)
+  (doubledBipartiteThree a b).map (dblFinEmb n a b hab)
 
 /-- Number of hyperedges of `doubledBipartiteThreeFin n a b hab`. -/
 @[simp]
 theorem card_edges_doubledBipartiteThreeFin (n a b : ℕ) (hab : 2 * a + 2 * b ≤ n) :
     #(doubledBipartiteThreeFin n a b hab).edges = 2 * a * b := by
-  rw [doubledBipartiteThreeFin, card_edges_mapEmb, card_edges_doubledBipartiteThree]
+  rw [doubledBipartiteThreeFin, card_edges_map, card_edges_doubledBipartiteThree]
 
 /-- The embedded doubled complete bipartite construction on `Fin n` is Berge-$C_3$-free. -/
 theorem isBergeFree_doubledBipartiteThreeFin (n a b : ℕ) (hab : 2 * a + 2 * b ≤ n) :
@@ -601,7 +606,7 @@ theorem isBergeFree_doubledBipartiteThreeFin (n a b : ℕ) (hab : 2 * a + 2 * b 
   rw [isBergeFree_cycleGraph_three_iff]
   intro v₁ v₂ v₃ hv12 hv13 hv23 e₁ he₁ e₂ he₂ e₃ he₃ he12 he13 he23
     hv1_1 hv2_1 hv2_2 hv3_2 hv1_3 hv3_3
-  rw [doubledBipartiteThreeFin, mem_mapEmb_edges_iff] at he₁ he₂ he₃
+  rw [doubledBipartiteThreeFin, mem_map_edges] at he₁ he₂ he₃
   rcases he₁ with ⟨f₁, hf₁, rfl⟩
   rcases he₂ with ⟨f₂, hf₂, rfl⟩
   rcases he₃ with ⟨f₃, hf₃, rfl⟩
@@ -806,22 +811,24 @@ private lemma threeAPFree_behrendSet (N : ℕ) : ThreeAPFree (behrendSet N : Set
 private noncomputable def behrendEdge (N : ℕ) (x : Fin N) (a : {a : ℕ // a ∈ behrendSet N}) :
     Finset (Fin N ⊕ Fin (2 * N) ⊕ Fin (3 * N)) :=
   {Sum.inl x,
-   Sum.inr (Sum.inl ⟨x.1 + a.1, by have := mem_range.mp (behrendSet_subset N a.2); omega⟩),
-   Sum.inr (Sum.inr ⟨x.1 + 2 * a.1, by have := mem_range.mp (behrendSet_subset N a.2); omega⟩)}
+   Sum.inr (Sum.inl ⟨x.val + a.val, by
+     have := mem_range.mp (behrendSet_subset N a.property); omega⟩),
+   Sum.inr (Sum.inr ⟨x.val + 2 * a.val, by
+     have := mem_range.mp (behrendSet_subset N a.property); omega⟩)}
 
 private lemma card_behrendEdge (N : ℕ) (x : Fin N) (a : {a : ℕ // a ∈ behrendSet N}) :
     #(behrendEdge N x a) = 3 := by
   have hne1 : (Sum.inl x : Fin N ⊕ Fin (2 * N) ⊕ Fin (3 * N)) ≠
-      Sum.inr (Sum.inl ⟨x.1 + a.1, by
-        have := mem_range.mp (behrendSet_subset N a.2); omega⟩) := by simp
+      Sum.inr (Sum.inl ⟨x.val + a.val, by
+        have := mem_range.mp (behrendSet_subset N a.property); omega⟩) := by simp
   have hne2 : (Sum.inl x : Fin N ⊕ Fin (2 * N) ⊕ Fin (3 * N)) ≠
-      Sum.inr (Sum.inr ⟨x.1 + 2 * a.1, by
-        have := mem_range.mp (behrendSet_subset N a.2); omega⟩) := by simp
-  have hne3 : (Sum.inr (Sum.inl ⟨x.1 + a.1, by
-        have := mem_range.mp (behrendSet_subset N a.2); omega⟩) :
+      Sum.inr (Sum.inr ⟨x.val + 2 * a.val, by
+        have := mem_range.mp (behrendSet_subset N a.property); omega⟩) := by simp
+  have hne3 : (Sum.inr (Sum.inl ⟨x.val + a.val, by
+        have := mem_range.mp (behrendSet_subset N a.property); omega⟩) :
         Fin N ⊕ Fin (2 * N) ⊕ Fin (3 * N)) ≠
-      Sum.inr (Sum.inr ⟨x.1 + 2 * a.1, by
-        have := mem_range.mp (behrendSet_subset N a.2); omega⟩) := by simp
+      Sum.inr (Sum.inr ⟨x.val + 2 * a.val, by
+        have := mem_range.mp (behrendSet_subset N a.property); omega⟩) := by simp
   rw [behrendEdge, card_insert_of_notMem, card_pair hne3]
   simp [hne1, hne2]
 
@@ -830,14 +837,14 @@ private lemma behrendEdge_injective (N : ℕ) :
   rintro ⟨x₁, a₁⟩ ⟨x₂, a₂⟩ hEq
   dsimp only at hEq
   have hx : Sum.inl x₁ ∈ behrendEdge N x₂ a₂ := hEq ▸ by simp [behrendEdge]
-  have hy : (Sum.inr (Sum.inl ⟨x₁.1 + a₁.1, by
-      have := mem_range.mp (behrendSet_subset N a₁.2); omega⟩) :
+  have hy : (Sum.inr (Sum.inl ⟨x₁.val + a₁.val, by
+      have := mem_range.mp (behrendSet_subset N a₁.property); omega⟩) :
       Fin N ⊕ Fin (2 * N) ⊕ Fin (3 * N)) ∈ behrendEdge N x₂ a₂ := hEq ▸ by simp [behrendEdge]
   simp only [behrendEdge, mem_insert, mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
     reduceCtorEq, false_or, or_false] at hx hy
   have hy_val := congrArg Fin.val hy
   dsimp only at hy_val
-  have hx_val : x₁.1 = x₂.1 := congrArg Fin.val hx
+  have hx_val : x₁.val = x₂.val := congrArg Fin.val hx
   exact Prod.ext hx (Subtype.ext (by dsimp only; omega))
 
 /-- Behrend's `3`-AP-free tripartite `3`-uniform hypergraph on `Fin N ⊕ Fin (2 * N) ⊕ Fin (3 * N)`
@@ -868,9 +875,9 @@ theorem isLinear_behrendLinearThreeHypergraph (N : ℕ) :
   have hcoords : ∀ w, w ∈ behrendEdge N x₁ a₁ → w ∈ behrendEdge N x₂ a₂ →
       (∃ i : Fin N, w = Sum.inl i ∧ i = x₁ ∧ i = x₂) ∨
       (∃ j : Fin (2 * N), w = Sum.inr (Sum.inl j) ∧
-        j.1 = x₁.1 + a₁.1 ∧ j.1 = x₂.1 + a₂.1) ∨
+        j.val = x₁.val + a₁.val ∧ j.val = x₂.val + a₂.val) ∨
       (∃ k : Fin (3 * N), w = Sum.inr (Sum.inr k) ∧
-        k.1 = x₁.1 + 2 * a₁.1 ∧ k.1 = x₂.1 + 2 * a₂.1) := by
+        k.val = x₁.val + 2 * a₁.val ∧ k.val = x₂.val + 2 * a₂.val) := by
     intro w hw₁ hw₂
     simp only [behrendEdge, mem_insert, mem_singleton] at hw₁ hw₂
     rcases hw₁ with rfl | rfl | rfl <;> rcases hw₂ with h | h | h
@@ -936,25 +943,26 @@ theorem isBergeFree_behrendLinearThreeHypergraph (N : ℕ) :
       or_false] at h
     exact h
   have hmem₁ : ∀ {j : Fin (2 * N)} {x : Fin N} {a : {a : ℕ // a ∈ behrendSet N}},
-      Sum.inr (Sum.inl j) ∈ behrendEdge N x a → j.1 = x.1 + a.1 := by
+      Sum.inr (Sum.inl j) ∈ behrendEdge N x a → j.val = x.val + a.val := by
     intro j x a h
     simp only [behrendEdge, mem_insert, mem_singleton, reduceCtorEq, Sum.inr.injEq,
       Sum.inl.injEq, false_or, or_false] at h
     exact congrArg Fin.val h
   have hmem₂ : ∀ {k : Fin (3 * N)} {x : Fin N} {a : {a : ℕ // a ∈ behrendSet N}},
-      Sum.inr (Sum.inr k) ∈ behrendEdge N x a → k.1 = x.1 + 2 * a.1 := by
+      Sum.inr (Sum.inr k) ∈ behrendEdge N x a → k.val = x.val + 2 * a.val := by
     intro k x a h
     simp only [behrendEdge, mem_insert, mem_singleton, reduceCtorEq, Sum.inr.injEq,
       false_or] at h
     exact congrArg Fin.val h
   have hAP := threeAPFree_behrendSet N
   have hno_ap : ∀ {x₀ x₁₂ x₀₂ : Fin N} {a₀ a₁₂ a₀₂ : {a : ℕ // a ∈ behrendSet N}},
-      x₀ = x₀₂ → x₀.1 + a₀.1 = x₁₂.1 + a₁₂.1 → x₀₂.1 + 2 * a₀₂.1 = x₁₂.1 + 2 * a₁₂.1 →
+      x₀ = x₀₂ → x₀.val + a₀.val = x₁₂.val + a₁₂.val →
+      x₀₂.val + 2 * a₀₂.val = x₁₂.val + 2 * a₁₂.val →
       x₀ = x₀₂ ∧ a₀ = a₀₂ := by
     intro x₀ x₁₂ x₀₂ a₀ a₁₂ a₀₂ hx h1 h2
-    have hx_val : x₀.1 = x₀₂.1 := congrArg Fin.val hx
-    have hsum : a₀.1 + a₁₂.1 = a₀₂.1 + a₀₂.1 := by omega
-    exact ⟨hx, Subtype.ext (hAP a₀.2 a₀₂.2 a₁₂.2 hsum)⟩
+    have hx_val : x₀.val = x₀₂.val := congrArg Fin.val hx
+    have hsum : a₀.val + a₁₂.val = a₀₂.val + a₀₂.val := by omega
+    exact ⟨hx, Subtype.ext (hAP a₀.property a₀₂.property a₁₂.property hsum)⟩
   rcases v₁ with i₁ | (j₁ | k₁) <;> rcases v₂ with i₂ | (j₂ | k₂) <;>
     rcases v₃ with i₃ | (j₃ | k₃)
   · exact hv12 (congrArg Sum.inl ((hmem₀ hv1_1).trans (hmem₀ hv2_1).symm))
@@ -1026,13 +1034,13 @@ theorem behrend_linear_berge_triangle_lower_bound :
   have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
   let ι := behrendFinEmb N n hNn
-  let H : UniformHypergraph 3 (Fin n) := (behrendLinearThreeHypergraph N).mapEmb ι
+  let H : UniformHypergraph 3 (Fin n) := (behrendLinearThreeHypergraph N).map ι
   have hlin : H.IsLinear := (isLinear_behrendLinearThreeHypergraph N).mapEmb ι
   have hfree : H.IsBergeFree (cycleGraph 3) := by
     rw [isBergeFree_cycleGraph_three_iff]
     intro v₁ v₂ v₃ hv12 hv13 hv23 e₁ he₁ e₂ he₂ e₃ he₃ he12 he13 he23
       hv1_1 hv2_1 hv2_2 hv3_2 hv1_3 hv3_3
-    rw [mem_mapEmb_edges_iff] at he₁ he₂ he₃
+    rw [mem_map_edges] at he₁ he₂ he₃
     rcases he₁ with ⟨f₁, hf₁, rfl⟩
     rcases he₂ with ⟨f₂, hf₂, rfl⟩
     rcases he₃ with ⟨f₃, hf₃, rfl⟩
@@ -1048,7 +1056,7 @@ theorem behrend_linear_berge_triangle_lower_bound :
       ((Finset.mem_map' ι).mp hv1_3) ((Finset.mem_map' ι).mp hv3_3)
   have hcard_le : N * rothNumberNat N ≤ linearBergeExtremalNumber 3 n (cycleGraph 3) := by
     have h := hlin.card_edges_le_linearBergeExtremalNumber hfree
-    simpa [H, card_edges_mapEmb, card_edges_behrendLinearThreeHypergraph] using h
+    simpa [H, card_edges_map, card_edges_behrendLinearThreeHypergraph] using h
   have hroth_lb : (N : ℝ) * Real.exp (-4 * Real.sqrt (Real.log (N : ℝ))) ≤
       (rothNumberNat N : ℝ) := Behrend.roth_lower_bound (N := N)
   have hN_le_n : (N : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by dsimp only [N]; omega : N ≤ n)
@@ -1072,7 +1080,7 @@ theorem behrend_linear_berge_triangle_lower_bound :
     have hpow : (2 : ℝ) ^ 4 < (Real.exp 1) ^ 4 :=
       pow_lt_pow_left₀ hexp1_gt_two (by norm_num) (by norm_num)
     have heq : (Real.exp 1) ^ 4 = Real.exp 4 := by
-      rw [← Real.exp_nat_mul]; norm_num
+      rw [← Real.exp_natCast_mul]; norm_num
     linarith [show (12 : ℝ) < (2 : ℝ) ^ 4 by norm_num]
   have hlog12_lt_4 : Real.log (12 : ℝ) < 4 := by
     rw [Real.log_lt_iff_lt_exp (by norm_num)]

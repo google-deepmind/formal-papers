@@ -26,15 +26,15 @@ finite-group invariant ring of an arbitrary Cohen–Macaulay ring—is Cohen–M
 this descent on the singular `2`-dimensional quadric cone
 `ℚ[X_0, X_1]^{±1} = ℚ[X_0^2, X_0 X_1, X_1^2]`:
 
-1. **Grade inequality and localization persistence (`\label{thm:inv-hochster-eagon}`(a)–(b))**:
+1. **Grade inequality and localization persistence ( (a)–(b))**:
    along an integral, `A`-linearly split Going-Down extension `A → B` into a Cohen–Macaulay ring
-   `B`, `A` is Noetherian and `I.height ≤ I.depth (ModuleCat.of A A)` for every `I : Ideal A`; base
-   localization at `S : Submonoid A` preserves linear splitting and Going-Down, yielding
+   `B`, `A` is Noetherian and `I.height ≤ I.depth (ModuleCat.of A A)` for every `I: Ideal A`; base
+   localization at `S: Submonoid A` preserves linear splitting and Going-Down, yielding
    Cohen–Macaulay descent.
-2. **Nonmodular finite-group invariants (`\label{thm:inv-hochster-eagon}`(c))**: when `G` is finite
-   and `IsUnit (Nat.card G : B)` on a Cohen–Macaulay ring `B`, any injective `G`-invariant base `A`,
+2. **Nonmodular finite-group invariants ( (c))**: when `G` is finite
+   and `IsUnit (Nat.card G: B)` on a Cohen–Macaulay ring `B`, any injective `G`-invariant base `A`,
    `FixedPoints.subring B G`, and `FixedPoints.subalgebra R B G` are Cohen–Macaulay.
-3. **Singular quadric cone witness (`\label{prop:inv-quadric-cone-cm}`)**:
+3. **Singular quadric cone witness**:
    `Ring.quadricConeSubalgebra` equals `Algebra.adjoin ℚ {X 0 ^ 2, X 0 * X 1, X 1 ^ 2}` and is a
    `2`-dimensional normal Cohen–Macaulay domain whose vertex maximal ideal has height `2` and
    cotangent space `≃ₗ[ℚ] (Fin 3 → ℚ)`, precluding local/global regularity and isomorphism to
@@ -64,6 +64,11 @@ this descent on the singular `2`-dimensional quadric cone
   `Ring.not_isRegularLocalRing_localization_quadricConeOriginIdeal`,
   `Ring.not_isRegularRing_quadricConeSubalgebra`,
   `Ring.not_nonempty_algEquiv_quadricConeSubalgebra_mvPolynomial`
+
+## References
+
+* Hung Yean Loke, Gordan Savin, *A finiteness result for split exceptional dual pairs*,
+  arXiv:2610.38222 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,8 +276,8 @@ theorem FixedPoints.isCohenMacaulay_subalgebra (R : Type u) {B : Type v} (G : Ty
   have : TauCeti.Ring.IsCohenMacaulay (FixedPoints.subring B G) :=
     FixedPoints.isCohenMacaulay_subring G hG
   let e : FixedPoints.subring B G ≃+* FixedPoints.subalgebra R B G :=
-    { toFun := fun x ↦ ⟨x.1, FixedPoints.mem_subalgebra.mpr x.2⟩
-      invFun := fun x ↦ ⟨x.1, FixedPoints.mem_subalgebra.mp x.2⟩
+    { toFun := fun x ↦ ⟨x.val, FixedPoints.mem_subalgebra.mpr x.property⟩
+      invFun := fun x ↦ ⟨x.val, FixedPoints.mem_subalgebra.mp x.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_mul' := fun _ _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
   exact e.isCohenMacaulay
@@ -346,7 +351,9 @@ theorem coeff_negVarsAlgEquiv (f : MvPolynomial σ R) (d : σ →₀ ℕ) :
       (negVarsAlgEquiv σ R (monomial e (f.coeff e))).coeff d =
         if e = d then (-1 : R) ^ d.degree * f.coeff d else 0 := by
     rw [negVarsAlgEquiv_monomial, smul_monomial, coeff_monomial, smul_eq_mul]
-    split_ifs with hed <;> [subst hed; skip] <;> rfl
+    by_cases hed : e = d
+    · subst hed; simp
+    · rw [ite_eq_right (Ne.symm hed), ite_eq_right hed]
   simp_rw [hterm]
   by_cases hd : d ∈ f.support
   · rw [Finset.sum_ite_eq' f.support d]; simp [hd]
@@ -590,7 +597,7 @@ private lemma coeff_eq_zero_of_mem_originIdeal_of_lt_two {x : quadricConeSubalge
   rcases (by omega : d.degree = 0 ∨ d.degree = 1) with h0 | h1
   · obtain rfl : d = 0 := (Finsupp.degree_eq_zero_iff d).mp h0
     exact mem_quadricConeOriginIdeal_iff.mp hx
-  · exact mem_quadricConeSubalgebra_iff_coeff_odd.mp x.2 d (h1 ▸ odd_one)
+  · exact mem_quadricConeSubalgebra_iff_coeff_odd.mp x.property d (h1 ▸ odd_one)
 
 /-- Every element of `quadricConeOriginIdeal ^ 2` vanishes in all multi-degrees `< 4`. -/
 theorem coeff_eq_zero_of_mem_quadricConeOriginIdeal_sq {x : quadricConeSubalgebra}
@@ -727,7 +734,7 @@ theorem quadricConeOriginIdeal_eq_span :
     · obtain ⟨y, -, hyJ, -, hy_eq⟩ :=
         exists_quadricConeGen_monomial d hev ((x : MvPolynomial (Fin 2) ℚ).coeff d)
       exact ⟨y, hyJ (not_lt.mp hd2), hy_eq⟩
-    · rw [mem_quadricConeSubalgebra_iff_coeff_odd.mp x.2 d hod, monomial_zero]
+    · rw [mem_quadricConeSubalgebra_iff_coeff_odd.mp x.property d hod, monomial_zero]
       exact ⟨0, zero_mem _, rfl⟩
 
 /-- Multi-index exponents `(2, 0)`, `(1, 1)`, `(0, 2)` of the quadratic cone generators. -/
@@ -784,14 +791,14 @@ noncomputable def quadricConeCotangentCoord :
         (quadricConeOriginIdeal.subtype.restrictScalars ℚ)))
     fun x y ↦ funext fun j ↦
       coeff_eq_zero_of_mem_quadricConeOriginIdeal_sq
-        (sq quadricConeOriginIdeal ▸ Ideal.mul_mem_mul x.2 y.2)
+        (sq quadricConeOriginIdeal ▸ Ideal.mul_mem_mul x.property y.property)
         (by rw [quadricConeExp_degree]; omega)
 
 /-- Evaluation of `quadricConeCotangentCoord` on a cotangent class `toCotangent x`. -/
 @[simp, grind =]
 theorem quadricConeCotangentCoord_toCotangent (x : quadricConeOriginIdeal) (j : Fin 3) :
     quadricConeCotangentCoord (quadricConeOriginIdeal.toCotangent x) j =
-      (x.1 : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp j) := rfl
+      (x.val : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp j) := rfl
 
 /-- Explicit `ℚ`-linear section `(Fin 3 → ℚ) →ₗ[ℚ] 𝔪_A / 𝔪_A^2` sending `c` to
 `∑ i, c i • [quadricConeOriginGen i]`. -/
@@ -814,7 +821,8 @@ theorem quadricConeCotangentInv_comp_coord (z : quadricConeOriginIdeal.Cotangent
         quadricConeOriginIdeal.toCotangent (quadricConeOriginGen i) =
       quadricConeOriginIdeal.toCotangent
         (∑ i : Fin 3, algebraMap ℚ quadricConeSubalgebra
-          ((x.1 : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp i)) • quadricConeOriginGen i) := by
+          ((x.val : MvPolynomial (Fin 2) ℚ).coeff
+              (quadricConeExp i)) • quadricConeOriginGen i) := by
     rw [map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [quadricConeCotangentCoord_toCotangent, map_smul,
@@ -822,17 +830,17 @@ theorem quadricConeCotangentInv_comp_coord (z : quadricConeOriginIdeal.Cotangent
   rw [hsmul, Ideal.toCotangent_eq]
   let diff : quadricConeSubalgebra :=
     (∑ i : Fin 3, algebraMap ℚ quadricConeSubalgebra
-      ((x.1 : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp i)) *
-      (quadricConeOriginGen i : quadricConeSubalgebra)) - x.1
+      ((x.val : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp i)) *
+      (quadricConeOriginGen i : quadricConeSubalgebra)) - x.val
   change diff ∈ quadricConeOriginIdeal ^ 2
   have hdiff_deg2 (j : Fin 3) : (diff : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp j) = 0 := by
-    change ((∑ i : Fin 3, C ((x.1 : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp i)) *
+    change ((∑ i : Fin 3, C ((x.val : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp i)) *
         (quadricConeGen i : MvPolynomial (Fin 2) ℚ)) -
-      (x.1 : MvPolynomial (Fin 2) ℚ)).coeff (quadricConeExp j) = 0
-    rw [MvPolynomial.coeff_sub, coeff_sum]
-    have hsum_j : (∑ i : Fin 3, (C ((x.1 : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp i)) *
+      (x.val : MvPolynomial (Fin 2) ℚ)).coeff (quadricConeExp j) = 0
+    rw [AddMonoidAlgebra.coeff_sub, sub_apply, coeff_sum]
+    have hsum_j : (∑ i : Fin 3, (C ((x.val : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp i)) *
         (quadricConeGen i : MvPolynomial (Fin 2) ℚ)).coeff (quadricConeExp j)) =
-        (x.1 : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp j) := by
+        (x.val : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp j) := by
       simp_rw [coeff_C_mul, coeff_quadricConeGen, mul_ite, mul_one, mul_zero]
       rw [Finset.sum_ite_eq' Finset.univ j]; simp
     rw [hsum_j, sub_self]
@@ -840,7 +848,7 @@ theorem quadricConeCotangentInv_comp_coord (z : quadricConeOriginIdeal.Cotangent
       (diff : MvPolynomial (Fin 2) ℚ).coeff d = 0 := by
     have hmem_mA : diff ∈ quadricConeOriginIdeal :=
       quadricConeOriginIdeal.sub_mem (quadricConeOriginIdeal.sum_mem fun i _ ↦
-        quadricConeOriginIdeal.mul_mem_left _ (quadricConeOriginGen i).2) x.2
+        quadricConeOriginIdeal.mul_mem_left _ (quadricConeOriginGen i).property) x.property
     by_cases hd2 : d.degree < 2
     · exact coeff_eq_zero_of_mem_originIdeal_of_lt_two hmem_mA hd2
     · rcases Nat.even_or_odd d.degree with hev | hod
@@ -853,7 +861,7 @@ theorem quadricConeCotangentInv_comp_coord (z : quadricConeOriginIdeal.Cotangent
         · rw [heq_exp 2 (by simp [quadricConeExp]) (by simp [quadricConeExp]; omega), hdiff_deg2 2]
         · rw [heq_exp 1 (by simp [quadricConeExp]) (by simp [quadricConeExp]; omega), hdiff_deg2 1]
         · rw [heq_exp 0 (by simp [quadricConeExp]) (by simp [quadricConeExp]; omega), hdiff_deg2 0]
-      · exact mem_quadricConeSubalgebra_iff_coeff_odd.mp diff.2 d hod
+      · exact mem_quadricConeSubalgebra_iff_coeff_odd.mp diff.property d hod
   refine mem_ideal_of_forall_monomial (quadricConeOriginIdeal ^ 2) diff fun d ↦ ?_
   by_cases hd4 : d.degree < 4
   · rw [hdiff_lt4 hd4, monomial_zero]; exact ⟨0, zero_mem _, rfl⟩
@@ -861,7 +869,7 @@ theorem quadricConeCotangentInv_comp_coord (z : quadricConeOriginIdeal.Cotangent
     · obtain ⟨w, -, -, hw2, hw_eq⟩ :=
         exists_quadricConeGen_monomial d hev ((diff : MvPolynomial (Fin 2) ℚ).coeff d)
       exact ⟨w, hw2 (not_lt.mp hd4), hw_eq⟩
-    · rw [mem_quadricConeSubalgebra_iff_coeff_odd.mp diff.2 d hod, monomial_zero]
+    · rw [mem_quadricConeSubalgebra_iff_coeff_odd.mp diff.property d hod, monomial_zero]
       exact ⟨0, zero_mem _, rfl⟩
 
 /-- `quadricConeCotangentCoord` is a left inverse to `quadricConeCotangentInv`. -/
@@ -895,7 +903,7 @@ theorem quadricConeCotangentEquiv_def :
 @[simp, grind =]
 theorem quadricConeCotangentEquiv_toCotangent (x : quadricConeOriginIdeal) (j : Fin 3) :
     quadricConeCotangentEquiv (quadricConeOriginIdeal.toCotangent x) j =
-      (x.1 : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp j) := rfl
+      (x.val : MvPolynomial (Fin 2) ℚ).coeff (quadricConeExp j) := rfl
 
 /-- Evaluation of `Ring.quadricConeCotangentEquiv.symm` via `quadricConeCotangentInv`. -/
 @[simp, grind =] theorem quadricConeCotangentEquiv_symm_apply (c : Fin 3 → ℚ) :

@@ -39,13 +39,18 @@ formulas for both `TauCeti.logGamma` and `Complex.logBarnesG`.
 * `Complex.hasDerivAt_logBarnesG`, `Complex.deriv_logBarnesG`, `Complex.logBarnesG_add_one`:
   complex derivative in terms of `Complex.digamma` and the slit-plane shift recurrence
   $\log G(z + 1) = \log G(z) + \log \Gamma(z)$.
-* `Complex.logGamma_one`, `Complex.logGamma_conj`, `Complex.logBarnesG_conj`: normalization
-  `TauCeti.logGamma 1 = 0` and Schwarz reflection symmetries on `Complex.slitPlane`.
+* `Complex.logBarnesG_conj`: Schwarz reflection symmetry of `Complex.logBarnesG` on
+  `Complex.slitPlane`.
 * `Complex.logGamma_reflection_of_im_pos`, `Complex.logGamma_reflection_of_Ioo`: Euler reflection
   formula for `TauCeti.logGamma` on the upper half-plane and on $(0, 1)$.
 * `Complex.logBarnesG_reflection_of_im_pos`, `Complex.logBarnesG_reflection_of_Ioo`:
   Barnes/Kuznetsov reflection formula for `Complex.logBarnesG` on the upper half-plane and on
   $(0, 1)$ involving `TauCeti.Polylog.polylog 2`.
+
+## References
+
+* Alexey Kuznetsov, *Computing the Barnes $G$-function and the gamma function in the entire
+  complex plane*, arXiv:2109.12061 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,9 +125,9 @@ theorem logBarnesG_one : logBarnesG 1 = 0 :=
 theorem eqOn_logBarnesG {L : ℂ → ℂ} (hL : DifferentiableOn ℂ L Complex.slitPlane)
     (he : ∀ z ∈ Complex.slitPlane, Complex.exp (L z) = AutomorphicForm.barnesG z) (h1 : L 1 = 0) :
     Set.EqOn L logBarnesG Complex.slitPlane :=
-  TauCeti.eqOn_of_eqOn_exp_comp isOpen_slitPlane
+  hL.continuousOn.eqOn_of_eqOn_exp_comp differentiableOn_logBarnesG.continuousOn
     (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
-    hL differentiableOn_logBarnesG (fun z hz ↦ he z hz) (fun _ hz ↦ exp_logBarnesG hz)
+    (fun z hz ↦ (he z hz).trans (exp_logBarnesG hz).symm)
     one_mem_slitPlane (h1.trans logBarnesG_one.symm)
 
 /-- On the positive real axis, `Complex.logBarnesG` agrees with `Real.log (Real.barnesG x)`. -/
@@ -183,10 +188,6 @@ theorem hasDerivAt_logBarnesG {z : ℂ} (hz : z ∈ Complex.slitPlane) :
   rw [← deriv_logBarnesG hz]
   exact (differentiableOn_logBarnesG.differentiableAt (isOpen_slitPlane.mem_nhds hz)).hasDerivAt
 
-/-- Normalization of `TauCeti.logGamma` at `1`. -/
-theorem logGamma_one : TauCeti.logGamma 1 = 0 := by
-  simp
-
 /-- Shift recurrence for `Complex.logBarnesG` on `Complex.slitPlane`:
 $\log G(z + 1) = \log G(z) + \log \Gamma(z)$. -/
 theorem logBarnesG_add_one {z : ℂ} (hz : z ∈ Complex.slitPlane) :
@@ -217,10 +218,8 @@ theorem logBarnesG_add_one {z : ℂ} (hz : z ∈ Complex.slitPlane) :
         (Complex.log (2 * (Real.pi : ℂ)) / 2 - 1 / 2 - (w - 1) +
           (w - 1) * Complex.digamma w) w :=
       hasDerivAt_logBarnesG hw
-    have h3 : HasDerivAt TauCeti.logGamma (Complex.digamma w) w := by
-      rw [← TauCeti.deriv_logGamma hw]
-      exact (TauCeti.differentiableOn_logGamma.differentiableAt
-        (isOpen_slitPlane.mem_nhds hw)).hasDerivAt
+    have h3 : HasDerivAt TauCeti.logGamma (Complex.digamma w) w :=
+      TauCeti.hasDerivAt_logGamma hw
     have hd_at := (h1.sub h2).sub h3
     have hdeq : d = (fun u ↦ logBarnesG (u + 1)) - logBarnesG - TauCeti.logGamma := rfl
     rw [hdeq, hd_at.deriv, Complex.digamma_apply_add_one w (nonpole_of_mem_slitPlane hw)]
@@ -232,7 +231,7 @@ theorem logBarnesG_add_one {z : ℂ} (hz : z ∈ Complex.slitPlane) :
     isOpen_slitPlane.is_const_of_deriv_eq_zero hpre hd_diff hd_deriv hz one_mem_slitPlane
   have hd1 : d 1 = 0 := by
     dsimp only [d]
-    rw [show (1 : ℂ) + 1 = 2 by norm_num, logBarnesG_two, logBarnesG_one, logGamma_one,
+    rw [show (1 : ℂ) + 1 = 2 by norm_num, logBarnesG_two, logBarnesG_one, TauCeti.logGamma_one,
       sub_zero, sub_zero]
   linear_combination hconst.trans hd1
 
@@ -242,42 +241,22 @@ private lemma mem_slitPlane_conj {z : ℂ} (hz : z ∈ slitPlane) : starRingEnd 
   · exact Or.inl (by simpa using hre)
   · exact Or.inr (by simpa using him)
 
-private lemma eq_conj_of_exp_conj {f g : ℂ → ℂ} {z₀ : ℂ} (hz₀ : z₀ ∈ slitPlane)
-    (hf_cont : ContinuousOn f slitPlane) (hf_exp : ∀ z ∈ slitPlane, Complex.exp (f z) = g z)
-    (hg_ne : ∀ z ∈ slitPlane, g z ≠ 0) (hg_conj : ∀ z, g (starRingEnd ℂ z) = starRingEnd ℂ (g z))
-    (hz₀_real : starRingEnd ℂ z₀ = z₀) (hfz₀ : f z₀ = 0) {z : ℂ} (hz : z ∈ slitPlane) :
-    f (starRingEnd ℂ z) = starRingEnd ℂ (f z) := by
-  let d : ℂ → ℂ := fun w ↦ f (starRingEnd ℂ w) - starRingEnd ℂ (f w)
-  have hc : ContinuousOn d slitPlane :=
-    (hf_cont.comp Complex.continuous_conj.continuousOn (fun _ hw ↦ mem_slitPlane_conj hw)).sub
-      (Complex.continuous_conj.comp_continuousOn hf_cont)
-  have he : ∀ w ∈ slitPlane, Complex.exp (d w) = 1 := by
-    intro w hw
-    have hwc : starRingEnd ℂ w ∈ slitPlane := mem_slitPlane_conj hw
-    rw [show d w = f (starRingEnd ℂ w) - starRingEnd ℂ (f w) from rfl, Complex.exp_sub,
-      hf_exp _ hwc, Complex.exp_conj, hf_exp _ hw, ← hg_conj w, div_self (hg_ne _ hwc)]
-  have hpre : IsPreconnected (d '' slitPlane) :=
-    ((starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected).image
-      d hc
-  have hd : d z = d z₀ :=
-    TauCeti.eq_of_isPreconnected_of_forall_exp_eq_one hpre
-      (by rintro _ ⟨w, hw, rfl⟩; exact he w hw) ⟨z, hz, rfl⟩ ⟨z₀, hz₀, rfl⟩
-  have hdz₀ : d z₀ = 0 := by simp [d, hz₀_real, hfz₀]
-  exact sub_eq_zero.mp (hd.trans hdz₀)
-
-/-- Schwarz reflection for `TauCeti.logGamma` on `Complex.slitPlane`. -/
-theorem logGamma_conj {z : ℂ} (hz : z ∈ Complex.slitPlane) :
-    TauCeti.logGamma (starRingEnd ℂ z) = starRingEnd ℂ (TauCeti.logGamma z) :=
-  eq_conj_of_exp_conj (ofNat_mem_slitPlane 2) TauCeti.differentiableOn_logGamma.continuousOn
-    (fun _ hw ↦ TauCeti.exp_logGamma hw) (fun _ hw ↦ gamma_ne_zero_of_mem_slitPlane hw)
-    Complex.Gamma_conj (by rw [map_ofNat]) TauCeti.logGamma_two hz
-
 /-- Schwarz reflection for `Complex.logBarnesG` on `Complex.slitPlane`. -/
 theorem logBarnesG_conj {z : ℂ} (hz : z ∈ Complex.slitPlane) :
-    logBarnesG (starRingEnd ℂ z) = starRingEnd ℂ (logBarnesG z) :=
-  eq_conj_of_exp_conj one_mem_slitPlane differentiableOn_logBarnesG.continuousOn
-    (fun _ hw ↦ exp_logBarnesG hw) (fun _ hw ↦ barnesG_ne_zero_of_mem_slitPlane hw)
-    AutomorphicForm.barnesG_conj (by simp) logBarnesG_one hz
+    logBarnesG (starRingEnd ℂ z) = starRingEnd ℂ (logBarnesG z) := by
+  let L : ℂ → ℂ := fun w ↦ starRingEnd ℂ (logBarnesG (starRingEnd ℂ w))
+  have hL : ContinuousOn L slitPlane :=
+    Complex.continuous_conj.comp_continuousOn
+      (differentiableOn_logBarnesG.continuousOn.comp Complex.continuous_conj.continuousOn
+        fun _ hw ↦ mem_slitPlane_conj hw)
+  have heq : EqOn (Complex.exp ∘ L) (Complex.exp ∘ logBarnesG) slitPlane := fun w hw ↦ by
+    simp only [Function.comp_def, L]
+    rw [Complex.exp_conj, exp_logBarnesG (mem_slitPlane_conj hw),
+      AutomorphicForm.barnesG_conj, starRingEnd_self_apply, exp_logBarnesG hw]
+  have h := hL.eqOn_of_eqOn_exp_comp differentiableOn_logBarnesG.continuousOn
+    (starConvex_one_slitPlane.isPathConnected one_mem_slitPlane).isConnected.isPreconnected
+    heq one_mem_slitPlane (by simp [L]) hz
+  simpa [L] using congrArg (starRingEnd ℂ) h
 
 /-! ### Slit-plane helpers and Euler reflection for `TauCeti.logGamma` -/
 

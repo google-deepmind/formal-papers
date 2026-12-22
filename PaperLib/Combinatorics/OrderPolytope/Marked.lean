@@ -41,6 +41,11 @@ concrete interior-marked positive and negative regularity witnesses.
   `Order.image_withBotTopUnmarkedEquiv_markedChainOrderPolytope`,
   `Order.isRegularMarkedPoset_withBotTop_iff`, `Order.isRegularMarkedPoset_fin_five`,
   `Order.not_isRegularMarkedPoset_fin_four`: `WithBotTop P₀` specialization and witnesses.
+
+## References
+
+* Ghislain Fourier, *On facet gaps of order and chain polytopes*, arXiv:2608.19989 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ private lemma exists_mem_marked_le {P : Type*} [PartialOrder P] [Finite P] {A : 
 
 private lemma exists_mem_marked_lt_of_notMem {P : Type*} [PartialOrder P] [Finite P] {A : Set P}
     {lam : A → ℝ} (h : IsMarkedPoset P A lam) {p : P} (hp : p ∉ A) : ∃ a : A, (a : P) < p :=
-  let ⟨a, hap⟩ := exists_mem_marked_le h p; ⟨a, lt_of_le_of_ne hap fun heq ↦ hp (heq ▸ a.2)⟩
+  let ⟨a, hap⟩ := exists_mem_marked_le h p; ⟨a, lt_of_le_of_ne hap fun heq ↦ hp (heq ▸ a.property)⟩
 
 private lemma exists_mem_marked_ge {P : Type*} [PartialOrder P] [Finite P] {A : Set P}
     {lam : A → ℝ} (h : IsMarkedPoset P A lam) (p : P) : ∃ b : A, p ≤ (b : P) := by
@@ -85,7 +90,8 @@ private lemma exists_mem_marked_ge {P : Type*} [PartialOrder P] [Finite P] {A : 
 
 private lemma exists_mem_marked_gt_of_notMem {P : Type*} [PartialOrder P] [Finite P] {A : Set P}
     {lam : A → ℝ} (h : IsMarkedPoset P A lam) {p : P} (hp : p ∉ A) : ∃ b : A, p < (b : P) :=
-  let ⟨b, hpb⟩ := exists_mem_marked_ge h p; ⟨b, lt_of_le_of_ne hpb fun heq ↦ hp (heq.symm ▸ b.2)⟩
+  let ⟨b, hpb⟩ :=
+      exists_mem_marked_ge h p; ⟨b, lt_of_le_of_ne hpb fun heq ↦ hp (heq.symm ▸ b.property)⟩
 
 section MarkedExtend
 
@@ -200,14 +206,14 @@ $\lambda(b) - \lambda(a)$. -/
 def markedChainPolytope : Set ({p : P // p ∉ A} → ℝ) :=
   {x | (∀ u : {p : P // p ∉ A}, 0 ≤ x u) ∧
     ∀ (a b : A), (a : P) ≤ (b : P) → ∀ K : Finset {p : P // p ∉ A},
-      (∀ u ∈ K, (a : P) < u.1 ∧ u.1 < (b : P)) →
+      (∀ u ∈ K, (a : P) < u.val ∧ u.val < (b : P)) →
       IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) → ∑ u ∈ K, x u ≤ lam b - lam a}
 
 theorem markedChainPolytope_def :
     markedChainPolytope P A lam =
       {x | (∀ u : {p : P // p ∉ A}, 0 ≤ x u) ∧
         ∀ (a b : A), (a : P) ≤ (b : P) → ∀ K : Finset {p : P // p ∉ A},
-          (∀ u ∈ K, (a : P) < u.1 ∧ u.1 < (b : P)) →
+          (∀ u ∈ K, (a : P) < u.val ∧ u.val < (b : P)) →
           IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) → ∑ u ∈ K, x u ≤ lam b - lam a} := rfl
 
 variable {P A lam} in
@@ -215,33 +221,33 @@ variable {P A lam} in
     x ∈ markedChainPolytope P A lam ↔
       (∀ u : {p : P // p ∉ A}, 0 ≤ x u) ∧
       ∀ (a b : A), (a : P) ≤ (b : P) → ∀ K : Finset {p : P // p ∉ A},
-        (∀ u ∈ K, (a : P) < u.1 ∧ u.1 < (b : P)) →
+        (∀ u ∈ K, (a : P) < u.val ∧ u.val < (b : P)) →
         IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) → ∑ u ∈ K, x u ≤ lam b - lam a := Iff.rfl
 
 /-- The **marked chain-order polytope** $\mathcal{CO}_{U_1, U_2}(\lambda)$: vectors nonnegative on
 `U₂` whose chain sums in `U₂` strictly between `r₁ ≤ r₂` in `U₁ ∪ A` are bounded by
 $\widetilde{x}(r_2) - \widetilde{x}(r_1)$. -/
 def markedChainOrderPolytope (U₁ U₂ : Set P) : Set ({p : P // p ∉ A} → ℝ) :=
-  {x | (∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ → 0 ≤ x u) ∧
+  {x | (∀ u : {p : P // p ∉ A}, u.val ∈ U₂ → 0 ≤ x u) ∧
     ∀ ⦃r₁ r₂ : P⦄, r₁ ∈ U₁ ∪ A → r₂ ∈ U₁ ∪ A → r₁ ≤ r₂ →
-      ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.1 ∈ U₂ ∧ r₁ < u.1 ∧ u.1 < r₂) →
+      ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.val ∈ U₂ ∧ r₁ < u.val ∧ u.val < r₂) →
         IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) →
         ∑ u ∈ K, x u ≤ markedExtend A lam x r₂ - markedExtend A lam x r₁}
 
 theorem markedChainOrderPolytope_def (U₁ U₂ : Set P) :
     markedChainOrderPolytope P A lam U₁ U₂ =
-      {x | (∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ → 0 ≤ x u) ∧
+      {x | (∀ u : {p : P // p ∉ A}, u.val ∈ U₂ → 0 ≤ x u) ∧
         ∀ ⦃r₁ r₂ : P⦄, r₁ ∈ U₁ ∪ A → r₂ ∈ U₁ ∪ A → r₁ ≤ r₂ →
-          ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.1 ∈ U₂ ∧ r₁ < u.1 ∧ u.1 < r₂) →
+          ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.val ∈ U₂ ∧ r₁ < u.val ∧ u.val < r₂) →
             IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) →
             ∑ u ∈ K, x u ≤ markedExtend A lam x r₂ - markedExtend A lam x r₁} := rfl
 
 variable {P A lam} in
 @[simp, grind =] lemma mem_markedChainOrderPolytope {U₁ U₂ : Set P} {x : {p : P // p ∉ A} → ℝ} :
     x ∈ markedChainOrderPolytope P A lam U₁ U₂ ↔
-      (∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ → 0 ≤ x u) ∧
+      (∀ u : {p : P // p ∉ A}, u.val ∈ U₂ → 0 ≤ x u) ∧
       ∀ ⦃r₁ r₂ : P⦄, r₁ ∈ U₁ ∪ A → r₂ ∈ U₁ ∪ A → r₁ ≤ r₂ →
-        ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.1 ∈ U₂ ∧ r₁ < u.1 ∧ u.1 < r₂) →
+        ∀ K : Finset {p : P // p ∉ A}, (∀ u ∈ K, u.val ∈ U₂ ∧ r₁ < u.val ∧ u.val < r₂) →
           IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) →
           ∑ u ∈ K, x u ≤ markedExtend A lam x r₂ - markedExtend A lam x r₁ := Iff.rfl
 
@@ -270,8 +276,9 @@ private lemma markedExtend_le_of_mem {U₁ U₂ : Set P}
   ext x
   simp only [mem_markedChainOrderPolytope, Set.empty_union, Set.mem_compl_iff,
     mem_markedChainPolytope]
-  exact ⟨fun ⟨hnn, hch⟩ ↦ ⟨fun u ↦ hnn u u.2, fun a b hab K hK hchain ↦ by
-      simpa [a.2, b.2] using hch a.2 b.2 hab K (fun u hu ↦ ⟨u.2, hK u hu⟩) hchain⟩,
+  exact ⟨fun ⟨hnn, hch⟩ ↦ ⟨fun u ↦ hnn u u.property, fun a b hab K hK hchain ↦ by
+      simpa [a.property, b.property] using hch a.property b.property hab K
+          (fun u hu ↦ ⟨u.property, hK u hu⟩) hchain⟩,
     fun ⟨hnn, hch⟩ ↦ ⟨fun u _ ↦ hnn u, fun r₁ r₂ hr₁ hr₂ hle K hK hchain ↦ by
       simpa [hr₁, hr₂] using hch ⟨r₁, hr₁⟩ ⟨r₂, hr₂⟩ hle K (fun u hu ↦ (hK u hu).2) hchain⟩⟩
 
@@ -324,18 +331,18 @@ variable {P : Type*} [PartialOrder P]
 $u \in U_2$ to $v_u - \sup\{\widetilde{v}(s) : s < u\}$. -/
 noncomputable def markedTransfer (A : Set P) (lam : A → ℝ) (U₂ : Set P)
     (v : {p : P // p ∉ A} → ℝ) (u : {p : P // p ∉ A}) : ℝ :=
-  @dite ℝ (u.1 ∈ U₂) (Classical.propDecidable _)
-    (fun _ ↦ v u - sSup (markedExtend A lam v '' {s : P | s < u.1})) (fun _ ↦ v u)
+  @dite ℝ (u.val ∈ U₂) (Classical.propDecidable _)
+    (fun _ ↦ v u - sSup (markedExtend A lam v '' {s : P | s < u.val})) (fun _ ↦ v u)
 theorem markedTransfer_def (A : Set P) (lam : A → ℝ) (U₂ : Set P)
     (v : {p : P // p ∉ A} → ℝ) (u : {p : P // p ∉ A}) :
-    markedTransfer A lam U₂ v u = @dite ℝ (u.1 ∈ U₂) (Classical.propDecidable _)
-      (fun _ ↦ v u - sSup (markedExtend A lam v '' {s : P | s < u.1})) (fun _ ↦ v u) := rfl
+    markedTransfer A lam U₂ v u = @dite ℝ (u.val ∈ U₂) (Classical.propDecidable _)
+      (fun _ ↦ v u - sSup (markedExtend A lam v '' {s : P | s < u.val})) (fun _ ↦ v u) := rfl
 @[simp, grind =] lemma markedTransfer_of_mem_u₂ {A : Set P} {lam : A → ℝ} {U₂ : Set P}
-    {v : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.1 ∈ U₂) :
-    markedTransfer A lam U₂ v u = v u - sSup (markedExtend A lam v '' {s : P | s < u.1}) :=
+    {v : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.val ∈ U₂) :
+    markedTransfer A lam U₂ v u = v u - sSup (markedExtend A lam v '' {s : P | s < u.val}) :=
   dite_eq_left hu
 @[simp, grind =] lemma markedTransfer_of_notMem_u₂ {A : Set P} {lam : A → ℝ} {U₂ : Set P}
-    {v : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.1 ∉ U₂) :
+    {v : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.val ∉ U₂) :
     markedTransfer A lam U₂ v u = v u := dite_eq_right hu
 
 /-- The **inverse partial Stanley transfer map** $\psi_{U_2}$, fixing coordinates outside $U_2$ and
@@ -343,24 +350,24 @@ sending $u \in U_2$ to $\sup\{\lambda(a) + \sum_{w \in K} x_w : a \in A,\; a < u
 \text{ chain},\; a < K \le u\}$. -/
 noncomputable def markedTransferInv (A : Set P) (lam : A → ℝ) (U₂ : Set P)
     (x : {p : P // p ∉ A} → ℝ) (u : {p : P // p ∉ A}) : ℝ :=
-  @dite ℝ (u.1 ∈ U₂) (Classical.propDecidable _)
+  @dite ℝ (u.val ∈ U₂) (Classical.propDecidable _)
     (fun _ ↦ sSup ((fun aK : A × Finset {p : P // p ∉ A} ↦ lam aK.1 + ∑ w ∈ aK.2, x w) ''
-      {aK | (aK.1 : P) < u.1 ∧ (∀ w ∈ aK.2, w.1 ∈ U₂ ∧ (aK.1 : P) < w.1 ∧ w.1 ≤ u.1) ∧
+      {aK | (aK.1 : P) < u.val ∧ (∀ w ∈ aK.2, w.val ∈ U₂ ∧ (aK.1 : P) < w.val ∧ w.val ≤ u.val) ∧
         IsChain (· ≤ ·) (aK.2 : Set {p : P // p ∉ A})})) (fun _ ↦ x u)
 theorem markedTransferInv_def (A : Set P) (lam : A → ℝ) (U₂ : Set P)
     (x : {p : P // p ∉ A} → ℝ) (u : {p : P // p ∉ A}) :
-    markedTransferInv A lam U₂ x u = @dite ℝ (u.1 ∈ U₂) (Classical.propDecidable _)
+    markedTransferInv A lam U₂ x u = @dite ℝ (u.val ∈ U₂) (Classical.propDecidable _)
       (fun _ ↦ sSup ((fun aK : A × Finset {p : P // p ∉ A} ↦ lam aK.1 + ∑ w ∈ aK.2, x w) ''
-        {aK | (aK.1 : P) < u.1 ∧ (∀ w ∈ aK.2, w.1 ∈ U₂ ∧ (aK.1 : P) < w.1 ∧ w.1 ≤ u.1) ∧
+        {aK | (aK.1 : P) < u.val ∧ (∀ w ∈ aK.2, w.val ∈ U₂ ∧ (aK.1 : P) < w.val ∧ w.val ≤ u.val) ∧
           IsChain (· ≤ ·) (aK.2 : Set {p : P // p ∉ A})})) (fun _ ↦ x u) := rfl
 @[simp, grind =] lemma markedTransferInv_of_mem_u₂ {A : Set P} {lam : A → ℝ} {U₂ : Set P}
-    {x : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.1 ∈ U₂) :
+    {x : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.val ∈ U₂) :
     markedTransferInv A lam U₂ x u =
       sSup ((fun aK : A × Finset {p : P // p ∉ A} ↦ lam aK.1 + ∑ w ∈ aK.2, x w) ''
-        {aK | (aK.1 : P) < u.1 ∧ (∀ w ∈ aK.2, w.1 ∈ U₂ ∧ (aK.1 : P) < w.1 ∧ w.1 ≤ u.1) ∧
+        {aK | (aK.1 : P) < u.val ∧ (∀ w ∈ aK.2, w.val ∈ U₂ ∧ (aK.1 : P) < w.val ∧ w.val ≤ u.val) ∧
           IsChain (· ≤ ·) (aK.2 : Set {p : P // p ∉ A})}) := dite_eq_left hu
 @[simp, grind =] lemma markedTransferInv_of_notMem_u₂ {A : Set P} {lam : A → ℝ} {U₂ : Set P}
-    {x : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.1 ∉ U₂) :
+    {x : {p : P // p ∉ A} → ℝ} {u : {p : P // p ∉ A}} (hu : u.val ∉ U₂) :
     markedTransferInv A lam U₂ x u = x u := dite_eq_right hu
 private lemma markedExtend_markedTransfer_union {A U₁ U₂ : Set P} {lam : A → ℝ}
     (hadm : IsAdmissibleDecomposition P A U₁ U₂) (v : {p : P // p ∉ A} → ℝ)
@@ -383,21 +390,21 @@ section FiniteMarkedTransfer
 variable [Finite P] {A U₁ U₂ : Set P} {lam : A → ℝ}
 private def markedChainPairs (A U₂ : Set P) (u : {p : P // p ∉ A}) :
     Set (A × Finset {p : P // p ∉ A}) :=
-  {aK | (aK.1 : P) < u.1 ∧ (∀ w ∈ aK.2, w.1 ∈ U₂ ∧ (aK.1 : P) < w.1 ∧ w.1 ≤ u.1) ∧
+  {aK | (aK.1 : P) < u.val ∧ (∀ w ∈ aK.2, w.val ∈ U₂ ∧ (aK.1 : P) < w.val ∧ w.val ≤ u.val) ∧
     IsChain (· ≤ ·) (aK.2 : Set {p : P // p ∉ A})}
 private lemma lower_markedExtend_nonempty (hmark : IsMarkedPoset P A lam)
     (v : {p : P // p ∉ A} → ℝ) (u : {p : P // p ∉ A}) :
-    (markedExtend A lam v '' {s : P | s < u.1}).Nonempty :=
-  let ⟨a, hau⟩ := exists_mem_marked_lt_of_notMem hmark u.2
-  ⟨markedExtend A lam v a.1, a.1, hau, rfl⟩
+    (markedExtend A lam v '' {s : P | s < u.val}).Nonempty :=
+  let ⟨a, hau⟩ := exists_mem_marked_lt_of_notMem hmark u.property
+  ⟨markedExtend A lam v a.val, a.val, hau, rfl⟩
 
 private lemma exists_max_markedChainPairs (hmark : IsMarkedPoset P A lam)
-    (x : {p : P // p ∉ A} → ℝ) {u : {p : P // p ∉ A}} (hu : u.1 ∈ U₂) :
+    (x : {p : P // p ∉ A} → ℝ) {u : {p : P // p ∉ A}} (hu : u.val ∈ U₂) :
     ∃ (a : A) (K : Finset {p : P // p ∉ A}),
-      (a : P) < u.1 ∧ (∀ w ∈ K, w.1 ∈ U₂ ∧ (a : P) < w.1 ∧ w.1 ≤ u.1) ∧
+      (a : P) < u.val ∧ (∀ w ∈ K, w.val ∈ U₂ ∧ (a : P) < w.val ∧ w.val ≤ u.val) ∧
       IsChain (· ≤ ·) (K : Set {p : P // p ∉ A}) ∧
       markedTransferInv A lam U₂ x u = lam a + ∑ w ∈ K, x w := by
-  obtain ⟨a₀, ha₀u⟩ := exists_mem_marked_lt_of_notMem hmark u.2
+  obtain ⟨a₀, ha₀u⟩ := exists_mem_marked_lt_of_notMem hmark u.property
   have hne : (markedChainPairs A U₂ u).Nonempty :=
     ⟨(a₀, ∅), ha₀u, fun _ hw ↦ False.elim (Finset.notMem_empty _ hw), by simp⟩
   obtain ⟨⟨a, K⟩, ⟨hau, hK, hchain⟩, hEq⟩ := csSup_mem_of_finite_real
@@ -406,8 +413,8 @@ private lemma exists_max_markedChainPairs (hmark : IsMarkedPoset P A lam)
   exact ⟨a, K, hau, hK, hchain, (markedTransferInv_of_mem_u₂ hu).trans hEq.symm⟩
 
 private lemma le_markedTransferInv_of_pair (lam : A → ℝ) {x : {p : P // p ∉ A} → ℝ}
-    {u : {p : P // p ∉ A}} (hu : u.1 ∈ U₂) {a : A} (hau : (a : P) < u.1)
-    {K : Finset {p : P // p ∉ A}} (hK : ∀ w ∈ K, w.1 ∈ U₂ ∧ (a : P) < w.1 ∧ w.1 ≤ u.1)
+    {u : {p : P // p ∉ A}} (hu : u.val ∈ U₂) {a : A} (hau : (a : P) < u.val)
+    {K : Finset {p : P // p ∉ A}} (hK : ∀ w ∈ K, w.val ∈ U₂ ∧ (a : P) < w.val ∧ w.val ≤ u.val)
     (hchain : IsChain (· ≤ ·) (K : Set {p : P // p ∉ A})) :
     lam a + ∑ w ∈ K, x w ≤ markedTransferInv A lam U₂ x u := by
   rw [markedTransferInv_of_mem_u₂ hu]
@@ -415,15 +422,15 @@ private lemma le_markedTransferInv_of_pair (lam : A → ℝ) {x : {p : P // p �
     ⟨(a, K), ⟨hau, hK, hchain⟩, rfl⟩
 
 private lemma le_markedTransferInv_insert (lam : A → ℝ) {x : {p : P // p ∉ A} → ℝ}
-    {s u : {p : P // p ∉ A}} (hu : u.1 ∈ U₂) (hsu : s < u) {a : A} (has : (a : P) < s.1)
-    {K : Finset {p : P // p ∉ A}} (hK : ∀ w ∈ K, w.1 ∈ U₂ ∧ (a : P) < w.1 ∧ w.1 ≤ s.1)
+    {s u : {p : P // p ∉ A}} (hu : u.val ∈ U₂) (hsu : s < u) {a : A} (has : (a : P) < s.val)
+    {K : Finset {p : P // p ∉ A}} (hK : ∀ w ∈ K, w.val ∈ U₂ ∧ (a : P) < w.val ∧ w.val ≤ s.val)
     (hchain : IsChain (· ≤ ·) (K : Set {p : P // p ∉ A})) :
     (lam a + ∑ w ∈ K, x w) + x u ≤ markedTransferInv A lam U₂ x u := by
   classical
   have huK : u ∉ K := fun huK ↦ hsu.not_ge (hK u huK).2.2
   have hchain' : IsChain (· ≤ ·) (SetLike.coe (insert u K : Finset {p : P // p ∉ A})) := by
     rw [Finset.coe_insert]; exact hchain.insert fun w hw _ ↦ Or.inr ((hK w hw).2.2.trans hsu.le)
-  have hK' : ∀ w ∈ insert u K, w.1 ∈ U₂ ∧ (a : P) < w.1 ∧ w.1 ≤ u.1 := fun w hw ↦
+  have hK' : ∀ w ∈ insert u K, w.val ∈ U₂ ∧ (a : P) < w.val ∧ w.val ≤ u.val := fun w hw ↦
     (Finset.mem_insert.mp hw).elim (fun h ↦ by subst h; exact ⟨hu, has.trans hsu, le_rfl⟩)
       fun hwK ↦ ⟨(hK w hwK).1, (hK w hwK).2.1, (hK w hwK).2.2.trans hsu.le⟩
   have hle := le_markedTransferInv_of_pair lam (x := x) hu (has.trans hsu) hK' hchain'
@@ -431,7 +438,7 @@ private lemma le_markedTransferInv_insert (lam : A → ℝ) {x : {p : P // p ∉
 
 private lemma markedExtend_add_sum_markedTransfer_le {v : {p : P // p ∉ A} → ℝ}
     (hv : v ∈ markedOrderPolytope P A lam) {r₁ p : P} (hr₁p : r₁ ≤ p)
-    {K : Finset {p : P // p ∉ A}} (hK : ∀ w ∈ K, w.1 ∈ U₂ ∧ r₁ < w.1 ∧ w.1 ≤ p)
+    {K : Finset {p : P // p ∉ A}} (hK : ∀ w ∈ K, w.val ∈ U₂ ∧ r₁ < w.val ∧ w.val ≤ p)
     (hchain : IsChain (· ≤ ·) (K : Set {p : P // p ∉ A})) :
     markedExtend A lam v r₁ + ∑ w ∈ K, markedTransfer A lam U₂ v w ≤ markedExtend A lam v p := by
   classical
@@ -440,22 +447,22 @@ private lemma markedExtend_add_sum_markedTransfer_le {v : {p : P // p ∉ A} →
   | succ n ih =>
     obtain ⟨m, hmK, hK_le_m⟩ := exists_max_of_chain_finset hchain (Finset.card_pos.mp (by omega))
     rw [← Finset.add_sum_erase K _ hmK]
-    have hmU₂ : m.1 ∈ U₂ := (hK m hmK).1
-    have hbdd : BddAbove (markedExtend A lam v '' {s : P | s < m.1}) :=
-      ((Set.toFinite {s : P | s < m.1}).image _).bddAbove
-    have hmp : v m ≤ markedExtend A lam v p := by simpa [m.2] using hv (hK m hmK).2.2
+    have hmU₂ : m.val ∈ U₂ := (hK m hmK).1
+    have hbdd : BddAbove (markedExtend A lam v '' {s : P | s < m.val}) :=
+      ((Set.toFinite {s : P | s < m.val}).image _).bddAbove
+    have hmp : v m ≤ markedExtend A lam v p := by simpa [m.property] using hv (hK m hmK).2.2
     have herase_chain : IsChain (· ≤ ·) ↑(K.erase m) := hchain.mono (by simp)
     rcases (K.erase m).eq_empty_or_nonempty with hemp | hne'
     · rw [hemp, Finset.sum_empty, add_zero, markedTransfer_of_mem_u₂ hmU₂]
       linarith [le_csSup hbdd ⟨r₁, (hK m hmK).2.1, rfl⟩]
     · obtain ⟨q, hqE, hE_le_q⟩ := exists_max_of_chain_finset herase_chain hne'
-      have hqm : q.1 < m.1 := lt_of_le_of_ne (hK_le_m q (Finset.mem_of_mem_erase hqE))
+      have hqm : q.val < m.val := lt_of_le_of_ne (hK_le_m q (Finset.mem_of_mem_erase hqE))
         fun hval ↦ Finset.ne_of_mem_erase hqE (Subtype.ext hval)
-      have hih := ih (p := q.1) (hK q (Finset.mem_of_mem_erase hqE)).2.1.le
+      have hih := ih (p := q.val) (hK q (Finset.mem_of_mem_erase hqE)).2.1.le
         (fun w hw ↦ ⟨(hK w (Finset.mem_of_mem_erase hw)).1,
           (hK w (Finset.mem_of_mem_erase hw)).2.1, hE_le_q w hw⟩)
         herase_chain (by rw [Finset.card_erase_of_mem hmK, hcard]; omega)
-      rw [markedTransfer_of_mem_u₂ hmU₂]; linarith [le_csSup hbdd ⟨q.1, hqm, rfl⟩]
+      rw [markedTransfer_of_mem_u₂ hmU₂]; linarith [le_csSup hbdd ⟨q.val, hqm, rfl⟩]
 
 /-- `markedTransfer` maps `markedOrderPolytope P A lam` into
 `markedChainOrderPolytope P A lam U₁ U₂`. -/
@@ -466,7 +473,7 @@ theorem markedTransfer_mem_markedChainOrderPolytope (hmark : IsMarkedPoset P A l
   refine ⟨fun u hu ↦ ?_, fun r₁ r₂ hr₁ hr₂ hle K hK hchain ↦ ?_⟩
   · rw [markedTransfer_of_mem_u₂ hu, sub_nonneg]
     refine csSup_le (lower_markedExtend_nonempty hmark v u) ?_
-    rintro _ ⟨s, hsu, rfl⟩; simpa [u.2] using hv hsu.le
+    rintro _ ⟨s, hsu, rfl⟩; simpa [u.property] using hv hsu.le
   · rw [markedExtend_markedTransfer_union hadm v hr₂, markedExtend_markedTransfer_union hadm v hr₁]
     linarith [markedExtend_add_sum_markedTransfer_le (U₂ := U₂) hv hle
       (fun w hw ↦ ⟨(hK w hw).1, (hK w hw).2.1, (hK w hw).2.2.le⟩) hchain]
@@ -493,9 +500,9 @@ theorem markedTransferInv_mem_markedOrderPolytope (hmark : IsMarkedPoset P A lam
       exact le_markedTransferInv_of_pair lam (u := ⟨q, hqA⟩) hqU₂ (haup.trans hlt)
         (fun w hw ↦ ⟨(hK w hw).1, (hK w hw).2.1, (hK w hw).2.2.trans hlt.le⟩) hchain
     · rw [markedExtend_markedTransferInv_union hadm x (mem_union hqU₂)]
-      have hbound := hx.2 (Or.inr a.2) (mem_union hqU₂) (haup.trans hlt).le K
+      have hbound := hx.2 (Or.inr a.property) (mem_union hqU₂) (haup.trans hlt).le K
         (fun w hw ↦ ⟨(hK w hw).1, (hK w hw).2.1, lt_of_le_of_lt (hK w hw).2.2 hlt⟩) hchain
-      rw [markedExtend_of_mem a.2] at hbound; linarith
+      rw [markedExtend_of_mem a.property] at hbound; linarith
   · by_cases hqU₂ : q ∈ U₂
     · rcases hadm.mem_u₂_or_mem_marked_of_lt_mem_u₂ hlt hqU₂ with hpU₂' | hpA
       · exact absurd hpU₂' hpU₂
@@ -515,12 +522,12 @@ theorem markedTransfer_markedTransferInv (hmark : IsMarkedPoset P A lam)
     markedTransfer A lam U₂ (markedTransferInv A lam U₂ x) = x := by
   classical
   funext u
-  by_cases hu : u.1 ∈ U₂
+  by_cases hu : u.val ∈ U₂
   · rw [markedTransfer_of_mem_u₂ hu]
     set psi := markedTransferInv A lam U₂ x
-    have hbdd : BddAbove (markedExtend A lam psi '' {s : P | s < u.1}) :=
-      ((Set.toFinite {s : P | s < u.1}).image _).bddAbove
-    have hsup_le : sSup (markedExtend A lam psi '' {s : P | s < u.1}) ≤ psi u - x u := by
+    have hbdd : BddAbove (markedExtend A lam psi '' {s : P | s < u.val}) :=
+      ((Set.toFinite {s : P | s < u.val}).image _).bddAbove
+    have hsup_le : sSup (markedExtend A lam psi '' {s : P | s < u.val}) ≤ psi u - x u := by
       refine csSup_le (lower_markedExtend_nonempty hmark psi u) ?_
       rintro _ ⟨s, hsu, rfl⟩
       rcases hadm.mem_u₂_or_mem_marked_of_lt_mem_u₂ hsu hu with hsU₂ | hsA
@@ -542,18 +549,18 @@ theorem markedTransfer_markedTransferInv (hmark : IsMarkedPoset P A lam)
       by_cases huK : u ∈ K
       · rw [← Finset.add_sum_erase K x huK, add_comm]
       · rw [show K' = K from Finset.erase_eq_of_notMem huK]; linarith [hx.1 u hu]
-    have hK'_le : lam a + ∑ w ∈ K', x w ≤ sSup (markedExtend A lam psi '' {s : P | s < u.1}) := by
+    have hK'_le : lam a + ∑ w ∈ K', x w ≤ sSup (markedExtend A lam psi '' {s : P | s < u.val}) := by
       rcases K'.eq_empty_or_nonempty with hemp | hne
       · rw [hemp, Finset.sum_empty, add_zero]
-        exact le_csSup hbdd ⟨a.1, hau, markedExtend_of_mem a.2⟩
+        exact le_csSup hbdd ⟨a.val, hau, markedExtend_of_mem a.property⟩
       · obtain ⟨q, hqK', hK'_le_q⟩ := exists_max_of_chain_finset hK'_chain hne
-        have hqu : q.1 < u.1 := lt_of_le_of_ne (hK q (Finset.mem_of_mem_erase hqK')).2.2
+        have hqu : q.val < u.val := lt_of_le_of_ne (hK q (Finset.mem_of_mem_erase hqK')).2.2
           fun hval ↦ Finset.ne_of_mem_erase hqK' (Subtype.ext hval)
         have hle_q := le_markedTransferInv_of_pair lam (x := x) (u := q)
           (hK q (Finset.mem_of_mem_erase hqK')).1 (hK q (Finset.mem_of_mem_erase hqK')).2.1
           (fun w hw ↦ ⟨(hK w (Finset.mem_of_mem_erase hw)).1,
             (hK w (Finset.mem_of_mem_erase hw)).2.1, hK'_le_q w hw⟩) hK'_chain
-        exact hle_q.trans (le_csSup hbdd ⟨q.1, hqu, markedExtend_of_notMem q.2⟩)
+        exact hle_q.trans (le_csSup hbdd ⟨q.val, hqu, markedExtend_of_notMem q.property⟩)
     linarith
   · rw [markedTransfer_of_notMem_u₂ hu, markedTransferInv_of_notMem_u₂ hu]
 
@@ -564,18 +571,19 @@ theorem markedTransferInv_markedTransfer (hmark : IsMarkedPoset P A lam)
     (hv : v ∈ markedOrderPolytope P A lam) :
     markedTransferInv A lam U₂ (markedTransfer A lam U₂ v) = v := by
   set phi := markedTransfer A lam U₂ v
-  have hle_all : ∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ →
+  have hle_all : ∀ u : {p : P // p ∉ A}, u.val ∈ U₂ →
       markedTransferInv A lam U₂ phi u ≤ v u := fun u hu ↦ by
     obtain ⟨a, K, hau, hK, hchain, hEq⟩ := exists_max_markedChainPairs hmark phi hu
     rw [hEq]
-    simpa [a.2, u.2] using markedExtend_add_sum_markedTransfer_le (U₂ := U₂) hv hau.le hK hchain
-  have hge_all : ∀ u : {p : P // p ∉ A}, u.1 ∈ U₂ →
+    simpa [a.property, u.property] using markedExtend_add_sum_markedTransfer_le (U₂ :=
+        U₂) hv hau.le hK hchain
+  have hge_all : ∀ u : {p : P // p ∉ A}, u.val ∈ U₂ →
       v u ≤ markedTransferInv A lam U₂ phi u := fun u ↦ by
     refine WellFoundedLT.induction
-      (motive := fun u : {p : P // p ∉ A} ↦ u.1 ∈ U₂ → v u ≤ markedTransferInv A lam U₂ phi u)
+      (motive := fun u : {p : P // p ∉ A} ↦ u.val ∈ U₂ → v u ≤ markedTransferInv A lam U₂ phi u)
       u fun u ih hu ↦ ?_
     obtain ⟨s, hsu, hsEq⟩ := csSup_mem_of_finite_real
-      ((Set.toFinite {s : P | s < u.1}).image (markedExtend A lam v))
+      ((Set.toFinite {s : P | s < u.val}).image (markedExtend A lam v))
       (lower_markedExtend_nonempty hmark v u)
     have hphi_u : phi u = v u - markedExtend A lam v s := by
       change markedTransfer A lam U₂ v u = _; rw [markedTransfer_of_mem_u₂ hu, hsEq]
@@ -593,30 +601,30 @@ theorem markedTransferInv_markedTransfer (hmark : IsMarkedPoset P A lam)
         (fun w hw ↦ by rw [Finset.mem_singleton.mp hw]; exact ⟨hu, hsu, le_rfl⟩) (by simp)
       rw [Finset.sum_singleton] at hsing; linarith
   funext u
-  by_cases hu : u.1 ∈ U₂
+  by_cases hu : u.val ∈ U₂
   · exact le_antisymm (hle_all u hu) (hge_all u hu)
   · exact (markedTransferInv_of_notMem_u₂ hu).trans (markedTransfer_of_notMem_u₂ hu)
 /-- Bijection between `markedOrderPolytope P A lam` and `markedChainOrderPolytope P A lam U₁ U₂`. -/
 noncomputable def markedTransferEquiv (hmark : IsMarkedPoset P A lam)
     (hadm : IsAdmissibleDecomposition P A U₁ U₂) :
     markedOrderPolytope P A lam ≃ markedChainOrderPolytope P A lam U₁ U₂ where
-  toFun v := ⟨markedTransfer A lam U₂ v.1,
-    markedTransfer_mem_markedChainOrderPolytope hmark hadm v.2⟩
-  invFun x := ⟨markedTransferInv A lam U₂ x.1,
-    markedTransferInv_mem_markedOrderPolytope hmark hadm x.2⟩
-  left_inv v := Subtype.ext (markedTransferInv_markedTransfer hmark hadm v.2)
-  right_inv x := Subtype.ext (markedTransfer_markedTransferInv hmark hadm x.2)
+  toFun v := ⟨markedTransfer A lam U₂ v.val,
+    markedTransfer_mem_markedChainOrderPolytope hmark hadm v.property⟩
+  invFun x := ⟨markedTransferInv A lam U₂ x.val,
+    markedTransferInv_mem_markedOrderPolytope hmark hadm x.property⟩
+  left_inv v := Subtype.ext (markedTransferInv_markedTransfer hmark hadm v.property)
+  right_inv x := Subtype.ext (markedTransfer_markedTransferInv hmark hadm x.property)
 
 @[simp, grind =] lemma markedTransferEquiv_apply_coe (hmark : IsMarkedPoset P A lam)
     (hadm : IsAdmissibleDecomposition P A U₁ U₂) (v : markedOrderPolytope P A lam) :
     ((markedTransferEquiv hmark hadm v : markedChainOrderPolytope P A lam U₁ U₂) :
-      {p : P // p ∉ A} → ℝ) = markedTransfer A lam U₂ v.1 := rfl
+      {p : P // p ∉ A} → ℝ) = markedTransfer A lam U₂ v.val := rfl
 
 @[simp, grind =] lemma markedTransferEquiv_symm_apply_coe (hmark : IsMarkedPoset P A lam)
     (hadm : IsAdmissibleDecomposition P A U₁ U₂)
     (x : markedChainOrderPolytope P A lam U₁ U₂) :
     (((markedTransferEquiv hmark hadm).symm x : markedOrderPolytope P A lam) :
-      {p : P // p ∉ A} → ℝ) = markedTransferInv A lam U₂ x.1 := rfl
+      {p : P // p ∉ A} → ℝ) = markedTransferInv A lam U₂ x.val := rfl
 
 end FiniteMarkedTransfer
 
@@ -651,18 +659,19 @@ section MarkedPolytopeGeometry
 variable {P : Type*} [PartialOrder P]
 
 private abbrev MarkedStrictIdx (A U₁ U₂ : Set P) : Type _ :=
-  {u : {p : P // p ∉ A} // u.1 ∈ U₂} ⊕
+  {u : {p : P // p ∉ A} // u.val ∈ U₂} ⊕
     {t : P × P × Finset {p : P // p ∉ A} //
       t.1 ∈ U₁ ∪ A ∧ t.2.1 ∈ U₁ ∪ A ∧ t.1 < t.2.1 ∧
-      (∀ u ∈ t.2.2, u.1 ∈ U₂ ∧ t.1 < u.1 ∧ u.1 < t.2.1) ∧
+      (∀ u ∈ t.2.2, u.val ∈ U₂ ∧ t.1 < u.val ∧ u.val < t.2.1) ∧
       IsChain (· ≤ ·) (t.2.2 : Set {p : P // p ∉ A})}
 
 private noncomputable def markedDefining (A : Set P) (lam : A → ℝ) {U₁ U₂ : Set P} :
     MarkedStrictIdx A U₁ U₂ → (({p : P // p ∉ A} → ℝ) →ᴬ[ℝ] ℝ)
-  | Sum.inl i => clmAddConstMarked (-unmarkedProj A i.1) 0
+  | Sum.inl i => clmAddConstMarked (-unmarkedProj A i.val) 0
   | Sum.inr t => clmAddConstMarked
-      ((∑ u ∈ t.1.2.2, unmarkedProj A u) - markedExtendDual A t.1.2.1 + markedExtendDual A t.1.1)
-      (markedExtendConst A lam t.1.1 - markedExtendConst A lam t.1.2.1)
+      ((∑ u ∈ t.val.2.2, unmarkedProj A u) - markedExtendDual A t.val.2.1 +
+          markedExtendDual A t.val.1)
+      (markedExtendConst A lam t.val.1 - markedExtendConst A lam t.val.2.1)
 
 private lemma markedChainOrderPolytope_eq_defining (A : Set P) (lam : A → ℝ) (U₁ U₂ : Set P) :
     markedChainOrderPolytope P A lam U₁ U₂ =
@@ -679,7 +688,7 @@ private lemma markedChainOrderPolytope_eq_defining (A : Set P) (lam : A → ℝ)
     linarith
   · rcases eq_or_lt_of_le hle with rfl | hlt
     · rw [Finset.eq_empty_of_forall_notMem (s := K) fun u hu ↦
-        ((hK u.1 u.2 hu).2.1.trans (hK u.1 u.2 hu).2.2).ne rfl]
+        ((hK u.val u.property hu).2.1.trans (hK u.val u.property hu).2.2).ne rfl]
       simp
     · have h' := h r₁ r₂ K ⟨hr₁, hr₂, hlt, hK, hch⟩
       rw [markedExtend_eq_dual_add_const A lam x r₂, markedExtend_eq_dual_add_const A lam x r₁]
@@ -731,15 +740,15 @@ theorem markedChainOrderPolytope_nonempty (hmark : IsMarkedPoset P A lam)
 /-- Canonical coordinate lower bound for `markedChainOrderPolytope P A lam U₁ U₂` at `u`. -/
 noncomputable def markedCoordLower (A : Set P) (lam : A → ℝ) (U₂ : Set P)
     (u : {p : P // p ∉ A}) : ℝ :=
-  @dite ℝ (u.1 ∈ U₂) (Classical.propDecidable _) (fun _ ↦ 0)
-    (fun _ ↦ sSup (lam '' {a : A | (a : P) < u.1}))
+  @dite ℝ (u.val ∈ U₂) (Classical.propDecidable _) (fun _ ↦ 0)
+    (fun _ ↦ sSup (lam '' {a : A | (a : P) < u.val}))
 
 /-- Canonical coordinate upper bound for `markedChainOrderPolytope P A lam U₁ U₂` at `u`. -/
 noncomputable def markedCoordUpper (A : Set P) (lam : A → ℝ) (U₂ : Set P)
     (u : {p : P // p ∉ A}) : ℝ :=
-  @dite ℝ (u.1 ∈ U₂) (Classical.propDecidable _)
-    (fun _ ↦ sInf (lam '' {b : A | u.1 < (b : P)}) - sSup (lam '' {a : A | (a : P) < u.1}))
-    (fun _ ↦ sInf (lam '' {b : A | u.1 < (b : P)}))
+  @dite ℝ (u.val ∈ U₂) (Classical.propDecidable _)
+    (fun _ ↦ sInf (lam '' {b : A | u.val < (b : P)}) - sSup (lam '' {a : A | (a : P) < u.val}))
+    (fun _ ↦ sInf (lam '' {b : A | u.val < (b : P)}))
 
 /-- Every point of `markedChainOrderPolytope P A lam U₁ U₂` lies in a compact coordinate box. -/
 theorem markedChainOrderPolytope_subset_box (hmark : IsMarkedPoset P A lam)
@@ -748,24 +757,26 @@ theorem markedChainOrderPolytope_subset_box (hmark : IsMarkedPoset P A lam)
       Set.pi Set.univ fun u : {p : P // p ∉ A} ↦
         Set.Icc (markedCoordLower A lam U₂ u) (markedCoordUpper A lam U₂ u) := by
   intro x hx u _
-  obtain ⟨a, hau⟩ := exists_mem_marked_lt_of_notMem hmark u.2
-  obtain ⟨b, hub⟩ := exists_mem_marked_gt_of_notMem hmark u.2
+  obtain ⟨a, hau⟩ := exists_mem_marked_lt_of_notMem hmark u.property
+  obtain ⟨b, hub⟩ := exists_mem_marked_gt_of_notMem hmark u.property
   obtain ⟨a₀, ha₀u, ha₀Eq⟩ := csSup_mem_of_finite_real
-    ((Set.toFinite {a : A | (a : P) < u.1}).image lam) ⟨lam a, a, hau, rfl⟩
+    ((Set.toFinite {a : A | (a : P) < u.val}).image lam) ⟨lam a, a, hau, rfl⟩
   obtain ⟨b₀, hub₀, hb₀Eq⟩ := csInf_mem_of_finite_real
-    ((Set.toFinite {b : A | u.1 < (b : P)}).image lam) ⟨lam b, b, hub, rfl⟩
-  by_cases hu : u.1 ∈ U₂
+    ((Set.toFinite {b : A | u.val < (b : P)}).image lam) ⟨lam b, b, hub, rfl⟩
+  by_cases hu : u.val ∈ U₂
   · simp only [Set.mem_Icc, markedCoordLower, markedCoordUpper, dite_eq_left hu]
     refine ⟨hx.1 u hu, ?_⟩
-    have hsing := hx.2 (Or.inr a₀.2) (Or.inr b₀.2) (ha₀u.trans hub₀).le {u}
+    have hsing := hx.2 (Or.inr a₀.property) (Or.inr b₀.property) (ha₀u.trans hub₀).le {u}
       (fun w hw ↦ by rw [Finset.mem_singleton.mp hw]; exact ⟨hu, ha₀u, hub₀⟩) (by simp)
-    rw [Finset.sum_singleton, markedExtend_of_mem b₀.2, markedExtend_of_mem a₀.2] at hsing; linarith
-  · have hu₁ : u.1 ∈ U₁ := (hadm.mem_u₁_or_mem_u₂_of_notMem u.2).resolve_right hu
+    rw [Finset.sum_singleton, markedExtend_of_mem b₀.property,
+      markedExtend_of_mem a₀.property] at hsing
+    linarith
+  · have hu₁ : u.val ∈ U₁ := (hadm.mem_u₁_or_mem_u₂_of_notMem u.property).resolve_right hu
     simp only [Set.mem_Icc, markedCoordLower, markedCoordUpper, dite_eq_right hu]
-    have h1 := markedExtend_le_of_mem hx (Or.inr a₀.2) (Or.inl hu₁) ha₀u.le
-    have h2 := markedExtend_le_of_mem hx (Or.inl hu₁) (Or.inr b₀.2) hub₀.le
-    rw [markedExtend_of_mem a₀.2, markedExtend_of_notMem u.2] at h1
-    rw [markedExtend_of_notMem u.2, markedExtend_of_mem b₀.2] at h2
+    have h1 := markedExtend_le_of_mem hx (Or.inr a₀.property) (Or.inl hu₁) ha₀u.le
+    have h2 := markedExtend_le_of_mem hx (Or.inl hu₁) (Or.inr b₀.property) hub₀.le
+    rw [markedExtend_of_mem a₀.property, markedExtend_of_notMem u.property] at h1
+    rw [markedExtend_of_notMem u.property, markedExtend_of_mem b₀.property] at h2
     exact ⟨ha₀Eq ▸ h1, hb₀Eq ▸ h2⟩
 
 /-- For a finite marked poset and admissible decomposition, `markedChainOrderPolytope` is
@@ -825,18 +836,19 @@ end CompactAndPolytope
 private lemma exists_strictMono_extension {Q : Type*} [PartialOrder Q] [Finite Q]
     {B : Set Q} {μ : B → ℝ} (hmin : ∀ q : Q, IsMin q → q ∈ B)
     (hmax : ∀ q : Q, IsMax q → q ∈ B) (hμ : StrictMono μ) :
-    ∃ g : Q → ℝ, StrictMono g ∧ ∀ b : B, g b.1 = μ b := by
+    ∃ g : Q → ℝ, StrictMono g ∧ ∀ b : B, g b.val = μ b := by
   classical
   have := Fintype.ofFinite Q
   have hmarkB : IsMarkedPoset Q B μ := ⟨hmin, hmax, hμ.monotone⟩
   suffices ∀ (k : ℕ) (S : Finset Q), (Finset.univ \ S).card = k →
       ∀ (hBS : B ⊆ (S : Set Q)) (f : {q : Q // q ∈ S} → ℝ), StrictMono f →
-      (∀ b : B, f ⟨b.1, hBS b.2⟩ = μ b) → ∃ g : Q → ℝ, StrictMono g ∧ ∀ b : B, g b.1 = μ b by
+      (∀ b : B, f ⟨b.val, hBS b.property⟩ = μ b) → ∃ g : Q →
+          ℝ, StrictMono g ∧ ∀ b : B, g b.val = μ b by
     let S₀ : Finset Q := Finset.univ.filter (· ∈ B)
     exact this (Finset.univ \ S₀).card S₀ rfl
       (fun q hq ↦ Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ q, hq⟩))
-      (fun s ↦ μ ⟨s.1, (Finset.mem_filter.mp s.2).2⟩)
-      (fun s₁ s₂ hlt ↦ hμ (show (⟨s₁.1, _⟩ : B) < ⟨s₂.1, _⟩ from hlt)) fun _ ↦ rfl
+      (fun s ↦ μ ⟨s.val, (Finset.mem_filter.mp s.property).2⟩)
+      (fun s₁ s₂ hlt ↦ hμ (show (⟨s₁.val, _⟩ : B) < ⟨s₂.val, _⟩ from hlt)) fun _ ↦ rfl
   intro k; induction k with
   | zero =>
     intro S hcard _ f hf hfb
@@ -849,12 +861,14 @@ private lemma exists_strictMono_extension {Q : Type*} [PartialOrder Q] [Finite Q
     intro S hcard hBS f hf hfb
     obtain ⟨z, hz_diff⟩ := Finset.card_pos.mp (by omega : 0 < (Finset.univ \ S).card)
     have hzB : z ∉ B := fun hzB ↦ (Finset.mem_sdiff.mp hz_diff).2 (hBS hzB)
-    let L : Finset {q : Q // q ∈ S} := Finset.univ.filter (fun s ↦ s.1 < z)
-    let U : Finset {q : Q // q ∈ S} := Finset.univ.filter (fun s ↦ z < s.1)
+    let L : Finset {q : Q // q ∈ S} := Finset.univ.filter (fun s ↦ s.val < z)
+    let U : Finset {q : Q // q ∈ S} := Finset.univ.filter (fun s ↦ z < s.val)
     obtain ⟨a, haz⟩ := exists_mem_marked_lt_of_notMem hmarkB hzB
     obtain ⟨b, hzb⟩ := exists_mem_marked_gt_of_notMem hmarkB hzB
-    have hLne : L.Nonempty := ⟨⟨a.1, hBS a.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, haz⟩⟩
-    have hUne : U.Nonempty := ⟨⟨b.1, hBS b.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzb⟩⟩
+    have hLne : L.Nonempty :=
+        ⟨⟨a.val, hBS a.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, haz⟩⟩
+    have hUne : U.Nonempty :=
+        ⟨⟨b.val, hBS b.property⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hzb⟩⟩
     let lo : ℝ := (L.image f).max' (hLne.image f)
     let hi : ℝ := (U.image f).min' (hUne.image f)
     obtain ⟨y₀, hy₀L, hy₀Eq⟩ := Finset.mem_image.mp (Finset.max'_mem (L.image f) (hLne.image f))
@@ -868,24 +882,26 @@ private lemma exists_strictMono_extension {Q : Type*} [PartialOrder Q] [Finite Q
         ext q; simp only [S', Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase, not_or]; tauto
       rw [hsdiff, Finset.card_erase_of_mem hz_diff]; omega
     let f' : {q : Q // q ∈ S'} → ℝ := fun s ↦
-      if hsz : s.1 = z then c else f ⟨s.1, (Finset.mem_insert.mp s.2).resolve_left hsz⟩
+      if hsz : s.val = z then c else f ⟨s.val, (Finset.mem_insert.mp s.property).resolve_left hsz⟩
     have hf' : StrictMono f' := fun s₁ s₂ hlt ↦ by
-      have hlt_val : s₁.1 < s₂.1 := hlt
-      by_cases h₁ : s₁.1 = z
-      · have h₂ : s₂.1 ≠ z := fun h₂ ↦ hlt_val.ne (h₁.trans h₂.symm)
-        let u₂ : {q : Q // q ∈ S} := ⟨s₂.1, (Finset.mem_insert.mp s₂.2).resolve_left h₂⟩
+      have hlt_val : s₁.val < s₂.val := hlt
+      by_cases h₁ : s₁.val = z
+      · have h₂ : s₂.val ≠ z := fun h₂ ↦ hlt_val.ne (h₁.trans h₂.symm)
+        let u₂ : {q : Q // q ∈ S} := ⟨s₂.val, (Finset.mem_insert.mp s₂.property).resolve_left h₂⟩
         have hhi_le : hi ≤ f u₂ := Finset.min'_le _ _
           (Finset.mem_image_of_mem f (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h₁ ▸ hlt_val⟩))
         simp only [f', h₁, h₂, ↓reduceDIte]; dsimp [c]; linarith
-      · let u₁ : {q : Q // q ∈ S} := ⟨s₁.1, (Finset.mem_insert.mp s₁.2).resolve_left h₁⟩
-        by_cases h₂ : s₂.1 = z
+      · let u₁ : {q : Q // q ∈ S} := ⟨s₁.val, (Finset.mem_insert.mp s₁.property).resolve_left h₁⟩
+        by_cases h₂ : s₂.val = z
         · have hlo_ge : f u₁ ≤ lo := Finset.le_max' _ _
             (Finset.mem_image_of_mem f (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h₂ ▸ hlt_val⟩))
           simp only [f', h₁, h₂, ↓reduceDIte]; dsimp [c]; linarith
         · simp only [f', h₁, h₂, ↓reduceDIte]
-          exact hf (show u₁ < ⟨s₂.1, (Finset.mem_insert.mp s₂.2).resolve_left h₂⟩ from hlt_val)
+          exact hf (show u₁ < ⟨s₂.val,
+              (Finset.mem_insert.mp s₂.property).resolve_left h₂⟩ from hlt_val)
     exact ih S' hcard' (fun q hq ↦ Finset.mem_coe.mpr (Finset.mem_insert_of_mem (hBS hq))) f' hf'
-      fun b₀ ↦ by simp only [f', show b₀.1 ≠ z from fun h ↦ hzB (h ▸ b₀.2), ↓reduceDIte, hfb b₀]
+      fun b₀ ↦ by simp only [f', show b₀.val ≠ z from fun h ↦ hzB
+          (h ▸ b₀.property), ↓reduceDIte, hfb b₀]
 
 section StrictMarkedDimension
 
@@ -898,7 +914,7 @@ theorem exists_strictMono_markedOrderPolytope (hmark : IsMarkedPoset P A lam)
     ∃ v ∈ markedOrderPolytope P A lam,
       ∀ ⦃p q : P⦄, p < q → markedExtend A lam v p < markedExtend A lam v q := by
   obtain ⟨g, hg_strict, hg_B⟩ := exists_strictMono_extension hmark.1 hmark.2.1 hstrict
-  let v : {p : P // p ∉ A} → ℝ := fun u ↦ g u.1
+  let v : {p : P // p ∉ A} → ℝ := fun u ↦ g u.val
   have hext : markedExtend A lam v = g := funext fun p ↦ by
     by_cases hp : p ∈ A
     exacts [(markedExtend_of_mem hp).trans (hg_B ⟨p, hp⟩).symm, markedExtend_of_notMem hp]
@@ -921,9 +937,9 @@ theorem exists_mem_interior_markedChainOrderPolytope (hmark : IsMarkedPoset P A 
   refine ⟨x₀, mem_interior.mpr ⟨W, hW_sub, hW_open, Set.mem_iInter.mpr fun k ↦ ?_⟩⟩
   rcases k with ⟨u, hu⟩ | ⟨⟨r₁, r₂, K⟩, hr₁, hr₂, hlt, hK, hch⟩
   · obtain ⟨s, hsu, hsEq⟩ := csSup_mem_of_finite_real
-      ((Set.toFinite {s : P | s < u.1}).image (markedExtend A lam v₀))
+      ((Set.toFinite {s : P | s < u.val}).image (markedExtend A lam v₀))
       (lower_markedExtend_nonempty hmark v₀ u)
-    have hlt_u : markedExtend A lam v₀ s < v₀ u := by simpa [u.2] using hv₀_strict hsu
+    have hlt_u : markedExtend A lam v₀ s < v₀ u := by simpa [u.property] using hv₀_strict hsu
     have hx₀u : 0 < x₀ u := by dsimp [x₀]; rw [markedTransfer_of_mem_u₂ hu, ← hsEq]; linarith
     simpa [markedDefining, clmAddConstMarked, unmarkedProj] using hx₀u
   · simp only [Set.mem_ofPred_eq, markedDefining, clmAddConstMarked, AffineMap.coe_mk,
@@ -1079,13 +1095,13 @@ theorem isRegularMarkedPoset_iff_combinatorial [Finite P] {A : Set P} {lam : A �
   refine ⟨fun h ↦ ⟨h.1, h.2.1, fun p₀ q₀ hpq a b haq hpb hab ↦ ?_⟩,
     fun ⟨hmark, hstrict, hcov⟩ ↦ ⟨hmark, hstrict, fun p₀ q₀ hpq ↦ ?_⟩⟩
   · obtain ⟨x, hx, heq, hlt_all⟩ := h.exists_markedOrderPolytope_eq_and_lt hpq
-    have hale : lam a ≤ markedExtend A lam x q₀ := by simpa [a.2] using hx haq
-    have hble : markedExtend A lam x p₀ ≤ lam b := by simpa [b.2] using hx hpb
+    have hale : lam a ≤ markedExtend A lam x q₀ := by simpa [a.property] using hx haq
+    have hble : markedExtend A lam x p₀ ≤ lam b := by simpa [b.property] using hx hpb
     refine lt_of_le_of_ne (hale.trans (heq.symm.trans_le hble)) fun heq_lam ↦ ?_
-    have ha_eq : markedExtend A lam x a.1 = markedExtend A lam x q₀ := by
-      rw [markedExtend_of_mem a.2]; linarith
-    have hb_eq : markedExtend A lam x p₀ = markedExtend A lam x b.1 := by
-      rw [markedExtend_of_mem b.2]; linarith
+    have ha_eq : markedExtend A lam x a.val = markedExtend A lam x q₀ := by
+      rw [markedExtend_of_mem a.property]; linarith
+    have hb_eq : markedExtend A lam x p₀ = markedExtend A lam x b.val := by
+      rw [markedExtend_of_mem b.property]; linarith
     have ha_mem : (a : P) = p₀ ∨ (a : P) = q₀ :=
       (eq_or_lt_of_le haq).elim Or.inr fun hlt ↦ Classical.byContradiction fun hnot ↦
         (hlt_all hlt fun hp ↦ hnot (Or.inl (Prod.mk.inj hp).1)).ne ha_eq
@@ -1094,8 +1110,8 @@ theorem isRegularMarkedPoset_iff_combinatorial [Finite P] {A : Set P} {lam : A �
         (hlt_all hlt fun hp ↦ hnot (Or.inr (Prod.mk.inj hp).2)).ne hb_eq
     rcases ha_mem with ha0 | ha0 <;> rcases hb_mem with hb0 | hb0
     exacts [hab (Subtype.ext (ha0.trans hb0.symm)),
-      h.not_mem_and_mem_of_covBy hpq ⟨ha0 ▸ a.2, hb0 ▸ b.2⟩,
-      h.not_mem_and_mem_of_covBy hpq ⟨hb0 ▸ b.2, ha0 ▸ a.2⟩,
+      h.not_mem_and_mem_of_covBy hpq ⟨ha0 ▸ a.property, hb0 ▸ b.property⟩,
+      h.not_mem_and_mem_of_covBy hpq ⟨hb0 ▸ b.property, ha0 ▸ a.property⟩,
       hab (Subtype.ext (ha0.trans hb0.symm))]
   · have hnot_both : ¬ (p₀ ∈ A ∧ q₀ ∈ A) := fun ⟨hp₀, hq₀⟩ ↦
       (hstrict (show (⟨p₀, hp₀⟩ : A) < ⟨q₀, hq₀⟩ from hpq.lt)).not_gt
@@ -1105,29 +1121,31 @@ theorem isRegularMarkedPoset_iff_combinatorial [Finite P] {A : Set P} {lam : A �
     let Q := Antisymmetrization (ContractedCarrier P p₀ q₀) (· ≤ ·)
     have : Finite Q := Finite.of_surjective _ Quot.mk_surjective
     let π : P → Q := fun p ↦ toAntisymmetrization (· ≤ ·) ⟨p⟩
-    have hπ_inj_A : ∀ {a b : A}, π a.1 = π b.1 → a = b := fun {a b} hπ ↦ by
+    have hπ_inj_A : ∀ {a b : A}, π a.val = π b.val → a = b := fun {a b} hπ ↦ by
       rcases eq_or_mem_pair_of_le_contracted hpq
         (toAntisymmetrization_le_toAntisymmetrization_iff.mp hπ.le)
         (toAntisymmetrization_le_toAntisymmetrization_iff.mp hπ.ge) with hab | ⟨ha, hb⟩
       · exact Subtype.ext hab
       · rcases ha with ha0 | ha0 <;> rcases hb with hb0 | hb0
-        exacts [Subtype.ext (ha0.trans hb0.symm), False.elim (hnot_both ⟨ha0 ▸ a.2, hb0 ▸ b.2⟩),
-          False.elim (hnot_both ⟨hb0 ▸ b.2, ha0 ▸ a.2⟩), Subtype.ext (ha0.trans hb0.symm)]
+        exacts [Subtype.ext (ha0.trans hb0.symm), False.elim
+            (hnot_both ⟨ha0 ▸ a.property, hb0 ▸ b.property⟩),
+          False.elim (hnot_both ⟨hb0 ▸ b.property, ha0 ▸ a.property⟩), Subtype.ext
+              (ha0.trans hb0.symm)]
     let B : Set Q := π '' A
-    let eAB : A ≃ B := Equiv.ofBijective (fun a ↦ ⟨π a.1, a.1, a.2, rfl⟩)
+    let eAB : A ≃ B := Equiv.ofBijective (fun a ↦ ⟨π a.val, a.val, a.property, rfl⟩)
       ⟨fun _ _ h ↦ hπ_inj_A (congrArg Subtype.val h),
        fun ⟨_, r, hrA, hrEq⟩ ↦ ⟨⟨r, hrA⟩, Subtype.ext hrEq⟩⟩
     let μ : B → ℝ := fun b ↦ lam (eAB.symm b)
-    have hμ_apply : ∀ a : A, μ ⟨π a.1, a.1, a.2, rfl⟩ = lam a := fun a ↦ by
+    have hμ_apply : ∀ a : A, μ ⟨π a.val, a.val, a.property, rfl⟩ = lam a := fun a ↦ by
       change lam (eAB.symm (eAB a)) = lam a; rw [Equiv.symm_apply_apply]
     have hminQ : ∀ c : Q, IsMin c → c ∈ B := fun c hc ↦ by
       obtain ⟨⟨u⟩, rfl⟩ := Quot.exists_rep c; obtain ⟨a, hau⟩ := exists_mem_marked_le hmark u
-      have hle : π a.1 ≤ π u := toAntisymmetrization_le_toAntisymmetrization_iff.mpr (Or.inl hau)
-      change π u ∈ B; rw [← le_antisymm hle (hc hle)]; exact ⟨a.1, a.2, rfl⟩
+      have hle : π a.val ≤ π u := toAntisymmetrization_le_toAntisymmetrization_iff.mpr (Or.inl hau)
+      change π u ∈ B; rw [← le_antisymm hle (hc hle)]; exact ⟨a.val, a.property, rfl⟩
     have hmaxQ : ∀ c : Q, IsMax c → c ∈ B := fun c hc ↦ by
       obtain ⟨⟨u⟩, rfl⟩ := Quot.exists_rep c; obtain ⟨b, hub⟩ := exists_mem_marked_ge hmark u
-      have hle : π u ≤ π b.1 := toAntisymmetrization_le_toAntisymmetrization_iff.mpr (Or.inl hub)
-      change π u ∈ B; rw [le_antisymm hle (hc hle)]; exact ⟨b.1, b.2, rfl⟩
+      have hle : π u ≤ π b.val := toAntisymmetrization_le_toAntisymmetrization_iff.mpr (Or.inl hub)
+      change π u ∈ B; rw [le_antisymm hle (hc hle)]; exact ⟨b.val, b.property, rfl⟩
     have hμ_strict : StrictMono μ := fun b₁ b₂ hlt ↦ by
       obtain ⟨a₁, rfl⟩ := eAB.surjective b₁; obtain ⟨a₂, rfl⟩ := eAB.surjective b₂
       simp only [μ, Equiv.symm_apply_apply]
@@ -1135,7 +1153,7 @@ theorem isRegularMarkedPoset_iff_combinatorial [Finite P] {A : Set P} {lam : A �
       rcases toAntisymmetrization_le_toAntisymmetrization_iff.mp hlt.le with hleP | ⟨ha₁q, hp₀a₂⟩
       exacts [hstrict (lt_of_le_of_ne hleP hne), hcov hpq a₁ a₂ ha₁q hp₀a₂ hne]
     obtain ⟨g, hg_strict, hg_B⟩ := exists_strictMono_extension hminQ hmaxQ hμ_strict
-    let x : {p : P // p ∉ A} → ℝ := fun u ↦ g (π u.1)
+    let x : {p : P // p ∉ A} → ℝ := fun u ↦ g (π u.val)
     have hext : ∀ r : P, markedExtend A lam x r = g (π r) := fun r ↦ by
       by_cases hr : r ∈ A
       exacts [(markedExtend_of_mem hr).trans
@@ -1177,9 +1195,9 @@ lemma coe_notMem_withBotTopMarkedSet {P₀ : Type*} (p : P₀) :
 
 /-- The `(0, 1)`-marking on `withBotTopMarkedSet P₀ = {⊥, ⊤}`, sending `⊥ ↦ 0` and `⊤ ↦ 1`. -/
 def withBotTopMarking (P₀ : Type*) (a : withBotTopMarkedSet P₀) : ℝ :=
-  WithBotTop.rec (0 : ℝ) (fun _ ↦ 0) (1 : ℝ) a.1
+  WithBotTop.rec (0 : ℝ) (fun _ ↦ 0) (1 : ℝ) a.val
 theorem withBotTopMarking_def (P₀ : Type*) (a : withBotTopMarkedSet P₀) :
-    withBotTopMarking P₀ a = WithBotTop.rec (0 : ℝ) (fun _ ↦ 0) (1 : ℝ) a.1 := rfl
+    withBotTopMarking P₀ a = WithBotTop.rec (0 : ℝ) (fun _ ↦ 0) (1 : ℝ) a.val := rfl
 @[simp, grind =] lemma withBotTopMarking_bot (P₀ : Type*)
     (h : (⊥ : WithBotTop P₀) ∈ withBotTopMarkedSet P₀) : withBotTopMarking P₀ ⟨⊥, h⟩ = 0 := rfl
 @[simp, grind =] lemma withBotTopMarking_top (P₀ : Type*)
@@ -1188,13 +1206,13 @@ theorem withBotTopMarking_def (P₀ : Type*) (a : withBotTopMarkedSet P₀) :
 /-- Extraction of the underlying `P₀` element from an unmarked element of `WithBotTop P₀`. -/
 def withBotTopUnmarkedVal {P₀ : Type*}
     (u : {z : WithBotTop P₀ // z ∉ withBotTopMarkedSet P₀}) : P₀ :=
-  match hz : u.1 with
-  | none => False.elim (u.2 (Or.inl hz))
-  | some none => False.elim (u.2 (Or.inr hz))
+  match hz : u.val with
+  | none => False.elim (u.property (Or.inl hz))
+  | some none => False.elim (u.property (Or.inr hz))
   | some (some p) => p
 @[simp] lemma coe_withBotTopUnmarkedVal {P₀ : Type*}
     (u : {z : WithBotTop P₀ // z ∉ withBotTopMarkedSet P₀}) :
-    ((withBotTopUnmarkedVal u : P₀) : WithBotTop P₀) = u.1 := by
+    ((withBotTopUnmarkedVal u : P₀) : WithBotTop P₀) = u.val := by
   rcases u with ⟨_ | _ | p, hu⟩
   exacts [False.elim (hu (Or.inl rfl)), False.elim (hu (Or.inr rfl)), rfl]
 
@@ -1317,7 +1335,7 @@ theorem image_withBotTopUnmarkedEquiv_markedChainOrderPolytope (I : LowerSet P�
   · rintro u ⟨p, hpI, hpEq⟩
     rw [show u = emb p from Subtype.ext hpEq.symm, hx_emb]; exact hnn p hpI
   · intro r₁ r₂ hr₁ hr₂ hle K hK hchain
-    have hcoe_unemb : ∀ u, ((unemb u : P₀) : WithBotTop P₀) = u.1 := coe_withBotTopUnmarkedVal
+    have hcoe_unemb : ∀ u, ((unemb u : P₀) : WithBotTop P₀) = u.val := coe_withBotTopUnmarkedVal
     have hchain₀ : IsChain (· ≤ ·) (SetLike.coe (K.map unemb)) := by
       rintro p₁ hp₁ p₂ hp₂ hne
       rcases Finset.mem_map.mp hp₁ with ⟨u₁, hu₁, rfl⟩
@@ -1410,9 +1428,9 @@ section ConcreteWitnesses
 def finFiveInteriorMarkedSet : Set (Fin 5) := {0, 2, 4}
 theorem finFiveInteriorMarkedSet_def : finFiveInteriorMarkedSet = ({0, 2, 4} : Set (Fin 5)) := rfl
 /-- Natural marking `a ↦ (a.1.val : ℝ)` on `finFiveInteriorMarkedSet`. -/
-def finFiveInteriorMarking (a : finFiveInteriorMarkedSet) : ℝ := (a.1.val : ℝ)
+def finFiveInteriorMarking (a : finFiveInteriorMarkedSet) : ℝ := (a.val.val : ℝ)
 theorem finFiveInteriorMarking_def (a : finFiveInteriorMarkedSet) :
-    finFiveInteriorMarking a = (a.1.val : ℝ) := rfl
+    finFiveInteriorMarking a = (a.val.val : ℝ) := rfl
 /-- `2 ∈ finFiveInteriorMarkedSet` is strictly interior in `Fin 5` (neither minimal nor maximal). -/
 theorem finFiveInteriorMarkedSet_has_strict_interior :
     (2 : Fin 5) ∈ finFiveInteriorMarkedSet ∧ ¬ IsMin (2 : Fin 5) ∧ ¬ IsMax (2 : Fin 5) :=
@@ -1428,8 +1446,9 @@ theorem isAdmissibleDecomposition_fin_five :
 theorem isRegularMarkedPoset_fin_five :
     IsRegularMarkedPoset (Fin 5) finFiveInteriorMarkedSet finFiveInteriorMarking := by
   rw [isRegularMarkedPoset_iff_combinatorial]
-  refine ⟨⟨fun i hi ↦ ?_, fun i hi ↦ ?_, fun a b hab ↦ Nat.cast_le.mpr (hab : a.1.val ≤ b.1.val)⟩,
-    fun a b hab ↦ Nat.cast_lt.mpr (hab : a.1.val < b.1.val), fun p q hpq a b haq hpb hab ↦ ?_⟩
+  refine ⟨⟨fun i hi ↦ ?_, fun i hi ↦ ?_, fun a b hab ↦ Nat.cast_le.mpr (hab : a.val.val ≤
+      b.val.val)⟩,
+    fun a b hab ↦ Nat.cast_lt.mpr (hab : a.val.val < b.val.val), fun p q hpq a b haq hpb hab ↦ ?_⟩
   · rw [le_antisymm (hi (Fin.zero_le i)) (Fin.zero_le i)]; exact Or.inl rfl
   · rw [le_antisymm (Fin.le_last i) (hi (Fin.le_last i))]; exact Or.inr (Or.inr rfl)
   · have hstep : q.val = p.val + 1 := by
@@ -1438,26 +1457,27 @@ theorem isRegularMarkedPoset_fin_five :
       have hgt : p.val + 1 < q.val := by omega
       exact hpq.2 (Fin.lt_def.mpr (Nat.lt_succ_self p.val) : p < ⟨p.val + 1, hm⟩)
         (Fin.lt_def.mpr hgt : (⟨p.val + 1, hm⟩ : Fin 5) < q)
-    have ha_val : a.1.val = 0 ∨ a.1.val = 2 ∨ a.1.val = 4 := by
-      rcases a.2 with h | h | h
+    have ha_val : a.val.val = 0 ∨ a.val.val = 2 ∨ a.val.val = 4 := by
+      rcases a.property with h | h | h
       exacts [h ▸ Or.inl rfl, h ▸ Or.inr (Or.inl rfl),
         Set.mem_singleton_iff.mp h ▸ Or.inr (Or.inr rfl)]
-    have hb_val : b.1.val = 0 ∨ b.1.val = 2 ∨ b.1.val = 4 := by
-      rcases b.2 with h | h | h
+    have hb_val : b.val.val = 0 ∨ b.val.val = 2 ∨ b.val.val = 4 := by
+      rcases b.property with h | h | h
       exacts [h ▸ Or.inl rfl, h ▸ Or.inr (Or.inl rfl),
         Set.mem_singleton_iff.mp h ▸ Or.inr (Or.inr rfl)]
-    have haq' : a.1.val ≤ q.val := haq; have hpb' : p.val ≤ b.1.val := hpb
-    have hne' : a.1.val ≠ b.1.val := fun h ↦ hab (Subtype.ext (Fin.ext h))
-    exact Nat.cast_lt.mpr (by omega : a.1.val < b.1.val)
+    have haq' : a.val.val ≤ q.val := haq; have hpb' : p.val ≤ b.val.val := hpb
+    have hne' : a.val.val ≠ b.val.val := fun h ↦ hab (Subtype.ext (Fin.ext h))
+    exact Nat.cast_lt.mpr (by omega : a.val.val < b.val.val)
 /-- Negative witness on `Fin 4`: `{0, 1, 3}` with `a ↦ a` is a strictly marked poset with nonempty
 unmarked set (`2 ∉ {0, 1, 3}`), yet fails `IsRegularMarkedPoset` at `0 ⋖ 1`. -/
 theorem not_isRegularMarkedPoset_fin_four :
-    IsMarkedPoset (Fin 4) ({0, 1, 3} : Set (Fin 4)) (fun a ↦ (a.1.val : ℝ)) ∧
-    StrictMono (fun a : ({0, 1, 3} : Set (Fin 4)) ↦ (a.1.val : ℝ)) ∧
+    IsMarkedPoset (Fin 4) ({0, 1, 3} : Set (Fin 4)) (fun a ↦ (a.val.val : ℝ)) ∧
+    StrictMono (fun a : ({0, 1, 3} : Set (Fin 4)) ↦ (a.val.val : ℝ)) ∧
     (2 : Fin 4) ∉ ({0, 1, 3} : Set (Fin 4)) ∧
-    ¬ IsRegularMarkedPoset (Fin 4) ({0, 1, 3} : Set (Fin 4)) (fun a ↦ (a.1.val : ℝ)) := by
-  refine ⟨⟨fun i hi ↦ ?_, fun i hi ↦ ?_, fun a b hab ↦ Nat.cast_le.mpr (hab : a.1.val ≤ b.1.val)⟩,
-    fun a b hab ↦ Nat.cast_lt.mpr (hab : a.1.val < b.1.val), by decide, fun hreg ↦ ?_⟩
+    ¬ IsRegularMarkedPoset (Fin 4) ({0, 1, 3} : Set (Fin 4)) (fun a ↦ (a.val.val : ℝ)) := by
+  refine ⟨⟨fun i hi ↦ ?_, fun i hi ↦ ?_, fun a b hab ↦ Nat.cast_le.mpr (hab : a.val.val ≤
+      b.val.val)⟩,
+    fun a b hab ↦ Nat.cast_lt.mpr (hab : a.val.val < b.val.val), by decide, fun hreg ↦ ?_⟩
   · rw [le_antisymm (hi (Fin.zero_le i)) (Fin.zero_le i)]; exact Or.inl rfl
   · rw [le_antisymm (Fin.le_last i) (hi (Fin.le_last i))]; exact Or.inr (Or.inr rfl)
   · have hcov : (0 : Fin 4) ⋖ 1 := ⟨by decide, fun z hz0 hz1 ↦ by fin_cases z <;> simp_all⟩

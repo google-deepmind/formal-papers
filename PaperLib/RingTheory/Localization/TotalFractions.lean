@@ -284,13 +284,10 @@ localization `K` at `nonZeroDivisors R` is injective. -/
 theorem awayToNonZeroDivisors_injective {s : nonZeroDivisors R}
     (R_s K : Type*) [CommRing R_s] [Algebra R R_s] [IsLocalization.Away (s : R) R_s]
     [CommRing K] [Algebra R K] [IsLocalization (nonZeroDivisors R) K] :
-    Function.Injective (submonoidLeAlgHom (Submonoid.powers_le.mpr s.2) R_s K) := by
-  rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
+    Function.Injective (submonoidLeAlgHom (Submonoid.powers_le.mpr s.property) R_s K) := by
+  rw [injective_iff_map_eq_zero]
   intro x hx
-  rw [RingHom.mem_ker] at hx
   obtain ⟨⟨a, t⟩, rfl⟩ := IsLocalization.mk'_surjective (Submonoid.powers (s : R)) x
-  change submonoidLeAlgHom (Submonoid.powers_le.mpr s.2) R_s K (IsLocalization.mk' R_s a t) = 0
-    at hx
   rw [submonoidLeAlgHom_mk', IsLocalization.mk'_eq_zero_iff] at hx
   rcases hx with ⟨c, hca⟩
   have ha0 : a = 0 := (mul_left_coe_nonZeroDivisors_eq_zero_iff (c := c)).mp hca
@@ -321,7 +318,7 @@ theorem exists_nonZeroDivisors_clear_denominators_of_finite_of_isReduced [IsRedu
       (∀ p ∈ minimalPrimes R, (s : R) ∉ p) ∧
         ∀ i : ι, f i = IsLocalization.mk' K (g i) s := by
   obtain ⟨s, g, hg⟩ := exists_nonZeroDivisors_clear_denominators_of_finite (R := R) K f
-  exact ⟨s, g, Ideal.mem_nonZeroDivisors_iff_forall_minimalPrimes_notMem.mp s.2, hg⟩
+  exact ⟨s, g, Ideal.mem_nonZeroDivisors_iff_forall_minimalPrimes_notMem.mp s.property, hg⟩
 
 /-- Over a reduced commutative ring `R`, every finite family `f : ι → K` in any localization `K`
 of `R` at `nonZeroDivisors R` lifts simultaneously along `IsLocalization.submonoidLeAlgHom` to any
@@ -334,7 +331,8 @@ theorem exists_nonZeroDivisors_away_lift_of_finite [IsReduced R] {ι : Type*} [F
       (∀ p ∈ minimalPrimes R, (s : R) ∉ p) ∧
         ∀ (R_s : Type*) [CommRing R_s] [Algebra R R_s] [IsLocalization.Away (s : R) R_s],
           ∃ g : ι → R_s,
-            ∀ i : ι, IsLocalization.submonoidLeAlgHom (Submonoid.powers_le.mpr s.2) R_s K (g i) =
+            ∀ i : ι, IsLocalization.submonoidLeAlgHom (Submonoid.powers_le.mpr s.property) R_s K
+                (g i) =
               f i := by
   obtain ⟨s, g₀, hs_min, hg₀⟩ :=
     exists_nonZeroDivisors_clear_denominators_of_finite_of_isReduced (R := R) K f
@@ -392,7 +390,7 @@ theorem exists_nonZeroDivisors_clear_denominators_of_finite [IsReduced R] {ι : 
         ∀ i : ι, f i = Localization.mk (g i) s := by
   obtain ⟨s, g, hg⟩ := IsLocalization.exists_nonZeroDivisors_clear_denominators_of_finite (R := R)
     (Localization (nonZeroDivisors R)) f
-  refine ⟨s, g, Ideal.mem_nonZeroDivisors_iff_forall_minimalPrimes_notMem.mp s.2, fun i ↦ ?_⟩
+  refine ⟨s, g, Ideal.mem_nonZeroDivisors_iff_forall_minimalPrimes_notMem.mp s.property, fun i ↦ ?_⟩
   rw [hg i, Localization.mk_eq_mk']
 
 /-- Over a reduced commutative ring `R`, every finite family in `Localization (nonZeroDivisors R)`
@@ -402,7 +400,7 @@ theorem exists_nonZeroDivisors_away_lift_of_finite [IsReduced R] {ι : Type*} [F
     (f : ι → Localization (nonZeroDivisors R)) :
     ∃ (s : nonZeroDivisors R) (g : ι → Localization.Away (s : R)),
       (∀ p ∈ minimalPrimes R, (s : R) ∉ p) ∧
-        ∀ i : ι, IsLocalization.submonoidLeAlgHom (Submonoid.powers_le.mpr s.2)
+        ∀ i : ι, IsLocalization.submonoidLeAlgHom (Submonoid.powers_le.mpr s.property)
           (Localization.Away (s : R)) (Localization (nonZeroDivisors R)) (g i) = f i := by
   obtain ⟨s, g₀, hs_min, hg₀⟩ := exists_nonZeroDivisors_clear_denominators_of_finite f
   let s_pow : Submonoid.powers (s : R) := ⟨(s : R), 1, pow_one _⟩

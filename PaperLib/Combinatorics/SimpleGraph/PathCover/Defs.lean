@@ -63,6 +63,8 @@ $\mathrm{cc}(G)$, and $\mathrm{cp}(G)$.
   *J. Combin. Theory Ser. B* (1991), `doi:10.1016/0095-8956(91)90007-7`.
 * B. Reed, "Paths, Stars and the Number Three", *Combin. Probab. Comput.* (1996),
   `doi:10.1017/s0963548300002042`.
+* Shuya Chiba, Michitaka Furuya, *Ramsey-type results for path covers and path partitions*,
+  arXiv:2111.00141 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -347,14 +349,14 @@ theorem subgraphCoverNum_le_subgraphPartitionNum {G : SimpleGraph V}
 homomorphism `f : G₁ →g G₂`. -/
 noncomputable def subgraphMapIsoOfInjective {G₁ : SimpleGraph V} {G₂ : SimpleGraph V'}
     (f : G₁ →g G₂) (hf : Function.Injective f) (H : G₁.Subgraph) : H.coe ≃g (H.map f).coe :=
-  let toFun : H.verts → (H.map f).verts := fun v ↦ ⟨f v, Set.mem_image_of_mem f v.2⟩
+  let toFun : H.verts → (H.map f).verts := fun v ↦ ⟨f v, Set.mem_image_of_mem f v.property⟩
   have hbij : Function.Bijective toFun :=
     ⟨fun a b h ↦ Subtype.ext (hf (congrArg Subtype.val h)),
      fun ⟨w, hw⟩ ↦ let ⟨u, hu, hwu⟩ := hw; ⟨⟨u, hu⟩, Subtype.ext hwu⟩⟩
   { toEquiv := Equiv.ofBijective toFun hbij
     map_rel_iff' := fun {u v} ↦ by
       simp only [Equiv.ofBijective_apply, toFun, Subgraph.coe_adj, Subgraph.map_adj, Relation.Map]
-      exact ⟨fun ⟨a, b, hab, ha, hb⟩ ↦ (hf ha ▸ hf hb ▸ hab), fun h ↦ ⟨u.1, v.1, h, rfl, rfl⟩⟩ }
+      exact ⟨fun ⟨a, b, hab, ha, hb⟩ ↦ (hf ha ▸ hf hb ▸ hab), fun h ↦ ⟨u.val, v.val, h, rfl, rfl⟩⟩ }
 
 lemma subgraphMap_injective_of_injective {G₁ : SimpleGraph V} {G₂ : SimpleGraph V'}
     (f : G₁ →g G₂) (hf : Function.Injective f) :
@@ -654,7 +656,7 @@ private lemma subgraph_map_comp_top_eq {G₁ : SimpleGraph V} {W : Type*} {G₂ 
     (⊤ : G₂.Subgraph).map (H.hom.comp e.symm.toHom) = H := by
   ext a b
   · simp only [Subgraph.map_verts, Subgraph.verts_top, Set.image_univ, Set.mem_range]
-    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (e.symm x).2, fun ha ↦ ⟨e ⟨a, ha⟩, by simp⟩⟩
+    exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ (e.symm x).property, fun ha ↦ ⟨e ⟨a, ha⟩, by simp⟩⟩
   · simp only [Subgraph.map_adj, Relation.Map, Subgraph.top_adj]
     constructor
     · rintro ⟨x, y, hxy, rfl, rfl⟩
@@ -701,7 +703,7 @@ lemma isDegenerateCycleSubgraph_singletonSubgraph (v : V) :
 lemma isDegenerateCycleSubgraph_subgraphOfAdj {u v : V} (hadj : G.Adj u v) :
     IsDegenerateCycleSubgraph G (G.subgraphOfAdj hadj) := by
   classical
-  refine ⟨1, ⟨⟨⟨fun x ↦ if x.1 = u then 0 else 1,
+  refine ⟨1, ⟨⟨⟨fun x ↦ if x.val = u then 0 else 1,
     fun i ↦ if i = 0 then ⟨u, by simp⟩ else ⟨v, by simp⟩, ?_, ?_⟩, ?_⟩⟩⟩
   · rintro ⟨x, hx⟩
     simp only [subgraphOfAdj_verts, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
@@ -722,8 +724,7 @@ theorem IsDegenerateCycleSubgraph.of_isCycle {u : V} {c : G.Walk u u} (hc : c.Is
   have h3 : 3 ≤ c.length := hc.three_le_length
   have hinj : Function.Injective (fun i : Fin c.length ↦ c.getVert i.val) := by
     intro i j hij
-    exact Fin.ext (hc.getVert_injOn' (by simp only [Set.mem_ofPred_eq]; omega)
-      (by simp only [Set.mem_ofPred_eq]; omega) hij)
+    exact Fin.ext (hc.getVert_injOn' i.isLt j.isLt hij)
   have hsurj : ∀ w ∈ c.toSubgraph.verts, ∃ i : Fin c.length, c.getVert i.val = w := by
     intro w hw
     rw [Walk.mem_verts_toSubgraph, Walk.mem_support_iff_exists_getVert] at hw
@@ -815,10 +816,10 @@ theorem isDegenerateCycleSubgraph_iff_singleton_or_adj_or_isCycle {H : G.Subgrap
   constructor
   · rintro ⟨n, ⟨e⟩⟩
     rcases n with _ | _ | k
-    · refine Or.inl ⟨(e.symm 0).1, ?_⟩
+    · refine Or.inl ⟨(e.symm 0).val, ?_⟩
       ext x y
       · simp only [singletonSubgraph_verts, Set.mem_singleton_iff]
-        refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ (e.symm 0).2⟩
+        refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ (e.symm 0).property⟩
         have h0 : e ⟨x, hx⟩ = 0 := Fin.eq_zero _
         have h1 : e.symm (e ⟨x, hx⟩) = e.symm 0 := congrArg e.symm h0
         rw [e.symm_apply_apply] at h1
@@ -827,8 +828,8 @@ theorem isDegenerateCycleSubgraph_iff_singleton_or_adj_or_isCycle {H : G.Subgrap
         intro hxy
         exact cycleGraph_one_adj (e.map_adj_iff.mpr (show H.coe.Adj ⟨x, H.edge_vert hxy⟩
           ⟨y, H.edge_vert hxy.symm⟩ from hxy))
-    · let u : V := (e.symm 0).1
-      let v : V := (e.symm 1).1
+    · let u : V := (e.symm 0).val
+      let v : V := (e.symm 1).val
       have huv_coe : H.coe.Adj (e.symm 0) (e.symm 1) :=
         e.symm.map_adj_iff.mpr (by decide)
       have huv : G.Adj u v := H.adj_sub huv_coe
@@ -839,7 +840,7 @@ theorem isDegenerateCycleSubgraph_iff_singleton_or_adj_or_isCycle {H : G.Subgrap
         · match hxe : e ⟨x, hx⟩ with
           | ⟨0, _⟩ => left; exact congrArg Subtype.val ((e.symm_apply_eq).mpr hxe.symm).symm
           | ⟨1, _⟩ => right; exact congrArg Subtype.val ((e.symm_apply_eq).mpr hxe.symm).symm
-        · rintro (rfl | rfl); exacts [(e.symm 0).2, (e.symm 1).2]
+        · rintro (rfl | rfl); exacts [(e.symm 0).property, (e.symm 1).property]
       · simp only [subgraphOfAdj_adj, Sym2.eq_iff]
         constructor
         · intro hxy

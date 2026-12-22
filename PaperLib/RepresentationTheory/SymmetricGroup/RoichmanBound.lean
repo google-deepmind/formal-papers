@@ -54,12 +54,12 @@ open TauCeti
 
 /-- Extracting a single cycle `r ∈ σ.cycleType` yields a permutation `σ' : Equiv.Perm (Fin (n - r))`
 whose partition satisfies `σ.partition.parts = r ::ₘ σ'.partition.parts` and whose support satisfies
-`σ'.support.card + r = σ.support.card`. -/
+`σ'.supportFinset.card + r = σ.supportFinset.card`. -/
 private theorem exists_perm_erase_cycle {n r : ℕ} (σ : Equiv.Perm (Fin n))
     (hr : r ∈ σ.cycleType) :
     ∃ σ' : Equiv.Perm (Fin (n - r)),
       σ.partition.parts = r ::ₘ σ'.partition.parts ∧
-        σ'.support.card + r = σ.support.card := by
+        σ'.supportFinset.card + r = σ.supportFinset.card := by
   have hr2 : 2 ≤ r := Equiv.Perm.two_le_of_mem_cycleType hr
   let ρ : n.Partition := (partitionEquivConjClasses n).symm (ConjClasses.mk σ)
   have hρ_parts : ρ.parts = σ.partition.parts := parts_partitionEquivConjClasses_symm_mk n σ
@@ -80,7 +80,7 @@ private theorem exists_perm_erase_cycle {n r : ℕ} (σ : Equiv.Perm (Fin n))
   have hcyc : σ.cycleType = r ::ₘ σ'.cycleType := by
     rw [← Equiv.Perm.filter_parts_partition_eq_cycleType,
       ← Equiv.Perm.filter_parts_partition_eq_cycleType, hparts, Multiset.filter_cons_of_pos _ hr2]
-  have hsupp : σ'.support.card + r = σ.support.card := by
+  have hsupp : σ'.supportFinset.card + r = σ.supportFinset.card := by
     have := congrArg Multiset.sum hcyc
     simp only [Equiv.Perm.sum_cycleType, Multiset.sum_cons] at this
     omega
@@ -101,7 +101,7 @@ private theorem roichman_case_d_eq_one {n : ℕ} (hn : 5 ≤ n) {μ : n.Partitio
     |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
       (max (max (((YoungDiagram.ofPartition μ).rowLen 0 : ℝ) / (n : ℝ))
         (((YoungDiagram.ofPartition μ).colLen 0 : ℝ) / (n : ℝ))) q) ^
-        (c * (σ.support.card : ℝ)) := by
+        (c * (σ.supportFinset.card : ℝ)) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   have hm3 : 3 ≤ m := by omega
   set D := YoungDiagram.ofPartition μ
@@ -178,32 +178,33 @@ private theorem roichman_case_d_eq_one {n : ℕ} (hn : 5 ≤ n) {μ : n.Partitio
   have hbase_le1 : ((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) ≤ 1 := by
     rw [div_le_one (by positivity)]; exact_mod_cast (by omega : m + 1 ≤ m + 2)
   have hb_rpow :
-      (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.support.card : ℝ)) ≤
-        b ^ (c * (σ.support.card : ℝ)) :=
+      (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.supportFinset.card : ℝ)) ≤
+        b ^ (c * (σ.supportFinset.card : ℝ)) :=
     Real.rpow_le_rpow hbase_pos.le hb_ge (mul_nonneg hc0.le (Nat.cast_nonneg _))
   have hchar1 : (spechtChar μ 1 : ℝ) = ((m + 1 : ℕ) : ℝ) := by
     rw [hμ_eq, spechtChar_one, finrank_spechtModule_singletonSecondRow]
     push_cast
     rfl
   have hfix_card : (Finset.univ.filter fun x : Fin (m + 2) => σ x = x).card +
-      σ.support.card = m + 2 := by
-    have hcompl : (Finset.univ.filter fun x : Fin (m + 2) => σ x = x) = σ.supportᶜ := by
-      ext x; simp [Equiv.Perm.mem_support]
+      σ.supportFinset.card = m + 2 := by
+    have hcompl : (Finset.univ.filter fun x : Fin (m + 2) => σ x = x) = σ.supportFinsetᶜ := by
+      ext x; simp [Equiv.Perm.mem_supportFinset_iff]
     rw [hcompl, Finset.card_compl, Fintype.card_fin]
-    have hle : σ.support.card ≤ m + 2 := by
-      have := Finset.card_le_univ σ.support; simpa using this
+    have hle : σ.supportFinset.card ≤ m + 2 := by
+      have := Finset.card_le_univ σ.supportFinset; simpa using this
     omega
   have hcharσ : (spechtChar μ σ : ℝ) =
-      ((m + 2 - σ.support.card : ℕ) : ℝ) - 1 := by
+      ((m + 2 - σ.supportFinset.card : ℕ) : ℝ) - 1 := by
     rw [hμ_eq, spechtChar_singletonSecondRow]
     have h1 :
-        (Finset.univ.filter fun x : Fin (m + 2) => σ x = x).card = m + 2 - σ.support.card := by
+        (Finset.univ.filter fun x : Fin (m + 2) => σ x = x).card =
+          m + 2 - σ.supportFinset.card := by
       omega
     rw [h1]
     push_cast
     ring
-  have hk_le : σ.support.card ≤ m + 2 := by omega
-  by_cases hder : σ.support.card = m + 2
+  have hk_le : σ.supportFinset.card ≤ m + 2 := by omega
+  by_cases hder : σ.supportFinset.card = m + 2
   · have hlhs : |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| = 1 / ((m + 1 : ℕ) : ℝ) := by
       rw [hcharσ, hchar1, hder, Nat.sub_self, Nat.cast_zero, zero_sub, abs_div, abs_neg, abs_one,
         abs_of_pos (by positivity)]
@@ -228,12 +229,12 @@ private theorem roichman_case_d_eq_one {n : ℕ} (hn : 5 ≤ n) {μ : n.Partitio
       have hneg : -(1 / ((m + 1 : ℕ) : ℝ)) = -1 / ((m + 1 : ℕ) : ℝ) := by ring
       rwa [hneg, hfrac] at hinv
     have hrpow_ge : (1 / 4 : ℝ) ≤
-        (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.support.card : ℝ)) := by
+        (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.supportFinset.card : ℝ)) := by
       have hexp_ge : Real.exp (-2 * c) ≤
-          (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.support.card : ℝ)) := by
+          (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.supportFinset.card : ℝ)) := by
         calc
           Real.exp (-2 * c)
-            ≤ Real.exp ((-1 / ((m + 1 : ℕ) : ℝ)) * (c * (σ.support.card : ℝ))) := by
+            ≤ Real.exp ((-1 / ((m + 1 : ℕ) : ℝ)) * (c * (σ.supportFinset.card : ℝ))) := by
                 apply Real.exp_le_exp.mpr
                 rw [hder]
                 have hm_ratio : ((m + 2 : ℕ) : ℝ) / ((m + 1 : ℕ) : ℝ) ≤ 2 := by
@@ -243,9 +244,9 @@ private theorem roichman_case_d_eq_one {n : ℕ} (hn : 5 ≤ n) {μ : n.Partitio
                     -c * (((m + 2 : ℕ) : ℝ) / ((m + 1 : ℕ) : ℝ)) := by ring
                 rw [h1]
                 nlinarith
-          _ = (Real.exp (-1 / ((m + 1 : ℕ) : ℝ))) ^ (c * (σ.support.card : ℝ)) :=
+          _ = (Real.exp (-1 / ((m + 1 : ℕ) : ℝ))) ^ (c * (σ.supportFinset.card : ℝ)) :=
                 Real.exp_mul _ _
-          _ ≤ (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.support.card : ℝ)) :=
+          _ ≤ (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.supportFinset.card : ℝ)) :=
                 Real.rpow_le_rpow (Real.exp_pos _).le hbase_exp
                   (mul_nonneg hc0.le (Nat.cast_nonneg _))
       have h1 : (1 / 4 : ℝ) ≤ Real.exp (-2 * c) := by
@@ -253,18 +254,18 @@ private theorem roichman_case_d_eq_one {n : ℕ} (hn : 5 ≤ n) {μ : n.Partitio
         linarith
       exact h1.trans hexp_ge
     exact hlhs_le.trans (hrpow_ge.trans hb_rpow)
-  · have hk_le' : σ.support.card ≤ m + 1 := by omega
-    have hnum_nonneg : (0 : ℝ) ≤ ((m + 2 - σ.support.card : ℕ) : ℝ) - 1 := by
-      have : 1 ≤ m + 2 - σ.support.card := by omega
-      have hR : (1 : ℝ) ≤ ((m + 2 - σ.support.card : ℕ) : ℝ) := by exact_mod_cast this
+  · have hk_le' : σ.supportFinset.card ≤ m + 1 := by omega
+    have hnum_nonneg : (0 : ℝ) ≤ ((m + 2 - σ.supportFinset.card : ℕ) : ℝ) - 1 := by
+      have : 1 ≤ m + 2 - σ.supportFinset.card := by omega
+      have hR : (1 : ℝ) ≤ ((m + 2 - σ.supportFinset.card : ℕ) : ℝ) := by exact_mod_cast this
       linarith
     have hlhs : |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| =
-        1 - (σ.support.card : ℝ) / ((m + 1 : ℕ) : ℝ) := by
+        1 - (σ.supportFinset.card : ℝ) / ((m + 1 : ℕ) : ℝ) := by
       rw [hcharσ, hchar1, abs_div, abs_of_nonneg hnum_nonneg, abs_of_pos (by positivity)]
-      have hnat : (m + 2 - σ.support.card) + σ.support.card = m + 2 := by omega
-      have hR : ((m + 2 - σ.support.card : ℕ) : ℝ) + (σ.support.card : ℝ) =
+      have hnat : (m + 2 - σ.supportFinset.card) + σ.supportFinset.card = m + 2 := by omega
+      have hR : ((m + 2 - σ.supportFinset.card : ℕ) : ℝ) + (σ.supportFinset.card : ℝ) =
           ((m + 1 : ℕ) : ℝ) + 1 := by
-        have h' : ((m + 2 - σ.support.card : ℕ) : ℝ) + (σ.support.card : ℝ) =
+        have h' : ((m + 2 - σ.supportFinset.card : ℕ) : ℝ) + (σ.supportFinset.card : ℝ) =
             ((m + 2 : ℕ) : ℝ) := by exact_mod_cast hnat
         rw [h']
         push_cast
@@ -273,27 +274,27 @@ private theorem roichman_case_d_eq_one {n : ℕ} (hn : 5 ≤ n) {μ : n.Partitio
       field_simp
       linarith
     rw [hlhs]
-    have hstep1 : 1 - (σ.support.card : ℝ) / ((m + 1 : ℕ) : ℝ) ≤
-        1 - (σ.support.card : ℝ) * (1 / ((m + 2 : ℕ) : ℝ)) := by
-      have hdiv : (σ.support.card : ℝ) / ((m + 2 : ℕ) : ℝ) ≤
-          (σ.support.card : ℝ) / ((m + 1 : ℕ) : ℝ) :=
+    have hstep1 : 1 - (σ.supportFinset.card : ℝ) / ((m + 1 : ℕ) : ℝ) ≤
+        1 - (σ.supportFinset.card : ℝ) * (1 / ((m + 2 : ℕ) : ℝ)) := by
+      have hdiv : (σ.supportFinset.card : ℝ) / ((m + 2 : ℕ) : ℝ) ≤
+          (σ.supportFinset.card : ℝ) / ((m + 1 : ℕ) : ℝ) :=
         div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by positivity)
           (by exact_mod_cast (by omega : m + 1 ≤ m + 2))
-      linarith [mul_one_div (σ.support.card : ℝ) ((m + 2 : ℕ) : ℝ)]
-    have hstep2 : 1 - (σ.support.card : ℝ) * (1 / ((m + 2 : ℕ) : ℝ)) ≤
-        (1 - 1 / ((m + 2 : ℕ) : ℝ)) ^ σ.support.card :=
+      linarith [mul_one_div (σ.supportFinset.card : ℝ) ((m + 2 : ℕ) : ℝ)]
+    have hstep2 : 1 - (σ.supportFinset.card : ℝ) * (1 / ((m + 2 : ℕ) : ℝ)) ≤
+        (1 - 1 / ((m + 2 : ℕ) : ℝ)) ^ σ.supportFinset.card :=
       PaperLib.Roichman.one_sub_mul_le_one_sub_pow
         (div_le_one (by positivity) |>.mpr (by exact_mod_cast (by omega : 1 ≤ m + 2)))
-        σ.support.card
+        σ.supportFinset.card
     have hbase_eq : 1 - 1 / ((m + 2 : ℕ) : ℝ) = ((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ) := by
       have hpos : ((m + 2 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
       push_cast; field_simp; ring
     rw [hbase_eq] at hstep2
-    have hstep3 : (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ σ.support.card ≤
-        (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.support.card : ℝ)) := by
+    have hstep3 : (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ σ.supportFinset.card ≤
+        (((m + 1 : ℕ) : ℝ) / ((m + 2 : ℕ) : ℝ)) ^ (c * (σ.supportFinset.card : ℝ)) := by
       rw [← Real.rpow_natCast]
       refine Real.rpow_le_rpow_of_exponent_ge hbase_pos hbase_le1 ?_
-      nlinarith [Nat.cast_nonneg (α := ℝ) σ.support.card]
+      nlinarith [Nat.cast_nonneg (α := ℝ) σ.supportFinset.card]
     exact hstep1.trans (hstep2.trans (hstep3.trans hb_rpow))
 
 /-! ### 2. Edge-Regime Inductive Step Helpers -/
@@ -323,17 +324,17 @@ private theorem roichman_edge_small_S1 {n r : ℕ} {c : ℝ}
     (hr2 : 2 ≤ r) (hr_sub : r ≤ n - 2 * (n - (YoungDiagram.ofPartition μ').rowLen 0) - 1)
     (hd2 : 2 ≤ n - (YoungDiagram.ofPartition μ').rowLen 0)
     (hd_small : 1000 * (n - (YoungDiagram.ofPartition μ').rowLen 0) ≤ n)
-    (hsupp' : σ'.support.card + r = σ.support.card)
+    (hsupp' : σ'.supportFinset.card + r = σ.supportFinset.card)
     (ih : ∀ m < n, 5 ≤ m → ∀ (τ : m.Partition) (π : Equiv.Perm (Fin m)),
       |(spechtChar τ π : ℝ) / (spechtChar τ 1 : ℝ)| ≤
         (max (max (((YoungDiagram.ofPartition τ).rowLen 0 : ℝ) / (m : ℝ))
           (((YoungDiagram.ofPartition τ).colLen 0 : ℝ) / (m : ℝ))) (999 / 1000 : ℝ)) ^
-          (c * (π.support.card : ℝ))) :
+          (c * (π.supportFinset.card : ℝ))) :
     let D := YoungDiagram.ofPartition μ'
     let d := n - D.rowLen 0
     let α : ℝ := 1 - (d : ℝ) / (n : ℝ)
     ∑ τ ∈ S1, |(spechtChar τ σ' : ℝ)| ≤
-      α * α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) := by
+      α * α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) := by
   classical
   intro D d α
   have hd2' : 2 ≤ d := hd2
@@ -453,28 +454,29 @@ private theorem roichman_edge_small_S1 {n r : ℕ} {c : ℝ}
         ((E.colLen 0 : ℝ) / (m : ℝ))) q :=
       le_trans hq0.le (le_max_right _ _)
     have hIH' : |(spechtChar τ₀ σ' : ℝ)| ≤
-        α ^ (c * (σ'.support.card : ℝ)) * (standardCount E : ℝ) :=
+        α ^ (c * (σ'.supportFinset.card : ℝ)) * (standardCount E : ℝ) :=
       hIH.trans (mul_le_mul_of_nonneg_right
         (Real.rpow_le_rpow hbase_posE hE_edge_le (mul_nonneg hc_pos.le (Nat.cast_nonneg _)))
         hfE_pos.le)
     have hT1 := PaperLib.Roichman.standardCount_le_of_rimHookRows_zero hE_rem hrows
     rw [hDcard] at hT1
-    have hexp_ge : 1 + c * (σ.support.card : ℝ) ≤ (r : ℝ) + c * (σ'.support.card : ℝ) := by
-      have hkR : (σ'.support.card : ℝ) + (r : ℝ) = (σ.support.card : ℝ) := by
+    have hexp_ge :
+        1 + c * (σ.supportFinset.card : ℝ) ≤ (r : ℝ) + c * (σ'.supportFinset.card : ℝ) := by
+      have hkR : (σ'.supportFinset.card : ℝ) + (r : ℝ) = (σ.supportFinset.card : ℝ) := by
         exact_mod_cast hsupp'
       have hr2R : (2 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr2
       nlinarith
     calc
       |(spechtChar τ₀ σ' : ℝ)|
-        ≤ α ^ (c * (σ'.support.card : ℝ)) * (standardCount E : ℝ) := hIH'
-      _ ≤ α ^ (c * (σ'.support.card : ℝ)) * (α ^ r * (standardCount D : ℝ)) :=
+        ≤ α ^ (c * (σ'.supportFinset.card : ℝ)) * (standardCount E : ℝ) := hIH'
+      _ ≤ α ^ (c * (σ'.supportFinset.card : ℝ)) * (α ^ r * (standardCount D : ℝ)) :=
           mul_le_mul_of_nonneg_left hT1 (by positivity)
-      _ = α ^ ((r : ℝ) + c * (σ'.support.card : ℝ)) * (standardCount D : ℝ) := by
+      _ = α ^ ((r : ℝ) + c * (σ'.supportFinset.card : ℝ)) * (standardCount D : ℝ) := by
           rw [← mul_assoc, mul_comm (α ^ (c * _)), ← Real.rpow_natCast α r, ← Real.rpow_add hα_pos]
-      _ ≤ α ^ (1 + c * (σ.support.card : ℝ)) * (standardCount D : ℝ) :=
+      _ ≤ α ^ (1 + c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) :=
           mul_le_mul_of_nonneg_right
             (Real.rpow_le_rpow_of_exponent_ge hα_pos hα_le1 hexp_ge) hfpos.le
-      _ = α * α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) := by
+      _ = α * α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) := by
           rw [Real.rpow_add hα_pos, Real.rpow_one]
   · have hS1_eq : S1 = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
@@ -494,17 +496,17 @@ private theorem roichman_edge_small_S2 {n r : ℕ} {c : ℝ}
     (hr2 : 2 ≤ r) (hr_sub : r ≤ n - 2 * (n - (YoungDiagram.ofPartition μ').rowLen 0) - 1)
     (hd2 : 2 ≤ n - (YoungDiagram.ofPartition μ').rowLen 0)
     (hd_small : 1000 * (n - (YoungDiagram.ofPartition μ').rowLen 0) ≤ n)
-    (hsupp' : σ'.support.card + r = σ.support.card)
+    (hsupp' : σ'.supportFinset.card + r = σ.supportFinset.card)
     (ih : ∀ m < n, 5 ≤ m → ∀ (τ : m.Partition) (π : Equiv.Perm (Fin m)),
       |(spechtChar τ π : ℝ) / (spechtChar τ 1 : ℝ)| ≤
         (max (max (((YoungDiagram.ofPartition τ).rowLen 0 : ℝ) / (m : ℝ))
           (((YoungDiagram.ofPartition τ).colLen 0 : ℝ) / (m : ℝ))) (999 / 1000 : ℝ)) ^
-          (c * (π.support.card : ℝ))) :
+          (c * (π.supportFinset.card : ℝ))) :
     let D := YoungDiagram.ofPartition μ'
     let d := n - D.rowLen 0
     let α : ℝ := 1 - (d : ℝ) / (n : ℝ)
     ∑ τ ∈ S2, |(spechtChar τ σ' : ℝ)| ≤
-      ((d : ℝ) / (n : ℝ)) * α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) := by
+      ((d : ℝ) / (n : ℝ)) * α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) := by
   classical
   intro D d α
   have hd2' : 2 ≤ d := hd2
@@ -515,8 +517,8 @@ private theorem roichman_edge_small_S2 {n r : ℕ} {c : ℝ}
   have hDcard : D.card = n := YoungDiagram.card_ofPartition μ'
   have hrow_le_n : D.rowLen 0 ≤ n := by
     have := PaperLib.Roichman.rowLen_zero_add_one_le_card D; omega
-  have hk_le_n : σ.support.card ≤ n := by
-    have := Finset.card_le_univ σ.support; simpa using this
+  have hk_le_n : σ.supportFinset.card ≤ n := by
+    have := Finset.card_le_univ σ.supportFinset; simpa using this
   have hα_eq : α = (D.rowLen 0 : ℝ) / (n : ℝ) := one_sub_sub_div_eq (by omega) hrow_le_n
   have hα_ge_q : q ≤ α := q_le_one_sub_div (by omega) hd_small'
   have hα_pos : 0 < α := lt_of_lt_of_le hq0 hα_ge_q
@@ -525,7 +527,7 @@ private theorem roichman_edge_small_S2 {n r : ℕ} {c : ℝ}
   have hm_lt : m < n := by omega
   by_cases hr_le_d : r ≤ d
   · have hS2_term : ∀ τ ∈ S2, |(spechtChar τ σ' : ℝ)| ≤
-        (2 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ)) *
+        (2 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ)) *
           (standardCount (YoungDiagram.ofPartition τ) : ℝ) := by
       intro τ hτ
       obtain ⟨hrim, h0_not⟩ := (hS2 τ).mp hτ
@@ -571,15 +573,15 @@ private theorem roichman_edge_small_S2 {n r : ℕ} {c : ℝ}
           linarith
         exact h1.trans (by linarith [Real.add_one_le_exp (2 * (r : ℝ) / (n : ℝ))])
       have hfactor1 :
-          ((n : ℝ) / (m : ℝ)) ^ (c * (σ'.support.card : ℝ)) ≤ (500 / 499 : ℝ) ^ r := by
-        have hexp_le : (2 * (r : ℝ) / (n : ℝ)) * (c * (σ'.support.card : ℝ)) ≤
+          ((n : ℝ) / (m : ℝ)) ^ (c * (σ'.supportFinset.card : ℝ)) ≤ (500 / 499 : ℝ) ^ r := by
+        have hexp_le : (2 * (r : ℝ) / (n : ℝ)) * (c * (σ'.supportFinset.card : ℝ)) ≤
             (2 * c) * (r : ℝ) := by
-          have hk'_le : (σ'.support.card : ℝ) ≤ (n : ℝ) := by
-            exact_mod_cast (by omega : σ'.support.card ≤ n)
-          have hdiv_le : (σ'.support.card : ℝ) / (n : ℝ) ≤ 1 :=
+          have hk'_le : (σ'.supportFinset.card : ℝ) ≤ (n : ℝ) := by
+            exact_mod_cast (by omega : σ'.supportFinset.card ≤ n)
+          have hdiv_le : (σ'.supportFinset.card : ℝ) / (n : ℝ) ≤ 1 :=
             (div_le_one (by positivity)).mpr hk'_le
-          have h1 : (2 * (r : ℝ) / (n : ℝ)) * (c * (σ'.support.card : ℝ)) =
-              ((2 * c) * (r : ℝ)) * ((σ'.support.card : ℝ) / (n : ℝ)) := by ring
+          have h1 : (2 * (r : ℝ) / (n : ℝ)) * (c * (σ'.supportFinset.card : ℝ)) =
+              ((2 * c) * (r : ℝ)) * ((σ'.supportFinset.card : ℝ) / (n : ℝ)) := by ring
           rw [h1]
           nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hc_pos.le)
             (Nat.cast_nonneg (α := ℝ) r)]
@@ -593,23 +595,23 @@ private theorem roichman_edge_small_S2 {n r : ℕ} {c : ℝ}
           norm_num at hinv
           exact hinv
         calc
-          ((n : ℝ) / (m : ℝ)) ^ (c * (σ'.support.card : ℝ))
-            ≤ (Real.exp (2 * (r : ℝ) / (n : ℝ))) ^ (c * (σ'.support.card : ℝ)) :=
+          ((n : ℝ) / (m : ℝ)) ^ (c * (σ'.supportFinset.card : ℝ))
+            ≤ (Real.exp (2 * (r : ℝ) / (n : ℝ))) ^ (c * (σ'.supportFinset.card : ℝ)) :=
               Real.rpow_le_rpow (by positivity) hnm_le
                 (mul_nonneg hc_pos.le (Nat.cast_nonneg _))
-          _ = Real.exp ((2 * (r : ℝ) / (n : ℝ)) * (c * (σ'.support.card : ℝ))) :=
+          _ = Real.exp ((2 * (r : ℝ) / (n : ℝ)) * (c * (σ'.supportFinset.card : ℝ))) :=
               (Real.exp_mul _ _).symm
           _ ≤ Real.exp ((2 * c) * (r : ℝ)) := Real.exp_le_exp.mpr hexp_le
           _ = (Real.exp (2 * c)) ^ (r : ℝ) := Real.exp_mul _ _
           _ = (Real.exp (2 * c)) ^ r := Real.rpow_natCast _ _
           _ ≤ (500 / 499 : ℝ) ^ r := pow_le_pow_left₀ (Real.exp_pos _).le hexp_2c r
       have hfactor2 :
-          α ^ (c * (σ'.support.card : ℝ)) ≤
-            (1000 / 999 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ)) := by
-        have hkR : (σ'.support.card : ℝ) + (r : ℝ) = (σ.support.card : ℝ) := by
+          α ^ (c * (σ'.supportFinset.card : ℝ)) ≤
+            (1000 / 999 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ)) := by
+        have hkR : (σ'.supportFinset.card : ℝ) + (r : ℝ) = (σ.supportFinset.card : ℝ) := by
           exact_mod_cast hsupp'
-        have hsplit_α : α ^ (c * (σ.support.card : ℝ)) =
-            α ^ (c * (σ'.support.card : ℝ)) * α ^ (c * (r : ℝ)) := by
+        have hsplit_α : α ^ (c * (σ.supportFinset.card : ℝ)) =
+            α ^ (c * (σ'.supportFinset.card : ℝ)) * α ^ (c * (r : ℝ)) := by
           rw [← Real.rpow_add hα_pos, ← mul_add, hkR]
         have hinv_α : α⁻¹ ≤ 1000 / 999 := by
           have h := inv_anti₀ hq0 hα_ge_q
@@ -625,24 +627,25 @@ private theorem roichman_edge_small_S2 {n r : ℕ} {c : ℝ}
                 Real.rpow_le_rpow_of_exponent_le (by norm_num)
                   (by nlinarith [Nat.cast_nonneg (α := ℝ) r])
             _ = (1000 / 999 : ℝ) ^ r := Real.rpow_natCast _ _
-        have hmul : α ^ (c * (σ'.support.card : ℝ)) =
-            (α⁻¹) ^ (c * (r : ℝ)) * α ^ (c * (σ.support.card : ℝ)) := by
+        have hmul : α ^ (c * (σ'.supportFinset.card : ℝ)) =
+            (α⁻¹) ^ (c * (r : ℝ)) * α ^ (c * (σ.supportFinset.card : ℝ)) := by
           rw [hsplit_α, Real.inv_rpow hα_pos.le]
           have hne : α ^ (c * (r : ℝ)) ≠ 0 := (Real.rpow_pos_of_pos hα_pos _).ne'
           field_simp
         rw [hmul]
         exact mul_le_mul_of_nonneg_right hinv_pow (by positivity)
       have hpow_comb :
-          ((D.rowLen 0 : ℝ) / (m : ℝ)) ^ (c * (σ'.support.card : ℝ)) ≤
-            (2 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ)) := by
+          ((D.rowLen 0 : ℝ) / (m : ℝ)) ^ (c * (σ'.supportFinset.card : ℝ)) ≤
+            (2 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ)) := by
         rw [hratio, Real.mul_rpow hα_pos.le (by positivity)]
         calc
-          α ^ (c * (σ'.support.card : ℝ)) * ((n : ℝ) / (m : ℝ)) ^ (c * (σ'.support.card : ℝ))
-            ≤ ((1000 / 999 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ))) * (500 / 499 : ℝ) ^ r :=
+          α ^ (c * (σ'.supportFinset.card : ℝ)) *
+              ((n : ℝ) / (m : ℝ)) ^ (c * (σ'.supportFinset.card : ℝ))
+            ≤ ((1000 / 999 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ))) * (500 / 499 : ℝ) ^ r :=
               mul_le_mul hfactor2 hfactor1 (by positivity) (by positivity)
-          _ = ((1000 / 999 : ℝ) * (500 / 499 : ℝ)) ^ r * α ^ (c * (σ.support.card : ℝ)) := by
+          _ = ((1000 / 999 : ℝ) * (500 / 499 : ℝ)) ^ r * α ^ (c * (σ.supportFinset.card : ℝ)) := by
               rw [mul_pow]; ring
-          _ ≤ (2 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ)) := by
+          _ ≤ (2 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ)) := by
               refine mul_le_mul_of_nonneg_right ?_ (by positivity)
               exact pow_le_pow_left₀ (by norm_num) (by norm_num) r
       exact hIH.trans (mul_le_mul_of_nonneg_right hpow_comb hfE_pos.le)
@@ -695,18 +698,19 @@ private theorem roichman_edge_small_S2 {n r : ℕ} {c : ℝ}
               linarith
     calc
       ∑ τ ∈ S2, |(spechtChar τ σ' : ℝ)|
-        ≤ ∑ τ ∈ S2, ((2 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ)) *
+        ≤ ∑ τ ∈ S2, ((2 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ)) *
               (standardCount (YoungDiagram.ofPartition τ) : ℝ)) := Finset.sum_le_sum hS2_term
-      _ = ((2 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ))) *
+      _ = ((2 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ))) *
             ∑ τ ∈ S2, (standardCount (YoungDiagram.ofPartition τ) : ℝ) := by rw [Finset.mul_sum]
-      _ ≤ ((2 : ℝ) ^ r * α ^ (c * (σ.support.card : ℝ))) *
+      _ ≤ ((2 : ℝ) ^ r * α ^ (c * (σ.supportFinset.card : ℝ))) *
             ((2 * (d : ℝ) / (n : ℝ)) ^ r * (standardCount D : ℝ)) :=
             mul_le_mul_of_nonneg_left hsum_f (by positivity)
       _ = ((2 : ℝ) ^ r * (2 * (d : ℝ) / (n : ℝ)) ^ r) *
-            (α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ)) := by ring
-      _ ≤ ((d : ℝ) / (n : ℝ)) * (α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ)) :=
+            (α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ)) := by ring
+      _ ≤ ((d : ℝ) / (n : ℝ)) * (α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ)) :=
             mul_le_mul_of_nonneg_right h4d_pow (by positivity)
-      _ = ((d : ℝ) / (n : ℝ)) * α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) := by ring
+      _ = ((d : ℝ) / (n : ℝ)) * α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) := by
+            ring
   · have hempty : S2 = ∅ := by
       rw [Finset.eq_empty_iff_forall_notMem]
       intro τ hτ
@@ -729,7 +733,7 @@ private theorem roichman_edge_large_cycle {n r : ℕ} {c : ℝ}
     let D := YoungDiagram.ofPartition μ'
     let d := n - D.rowLen 0
     let α : ℝ := 1 - (d : ℝ) / (n : ℝ)
-    |(spechtChar μ' σ : ℝ)| ≤ α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) := by
+    |(spechtChar μ' σ : ℝ)| ≤ α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) := by
   classical
   intro D d α
   have hd2' : 2 ≤ d := hd2
@@ -740,8 +744,8 @@ private theorem roichman_edge_large_cycle {n r : ℕ} {c : ℝ}
   have hDcard : D.card = n := YoungDiagram.card_ofPartition μ'
   have hfpos : (0 : ℝ) < (standardCount D : ℝ) :=
     Nat.cast_pos.mpr (PaperLib.Roichman.standardCount_pos D)
-  have hk_le_n : σ.support.card ≤ n := by
-    have := Finset.card_le_univ σ.support; simpa using this
+  have hk_le_n : σ.supportFinset.card ≤ n := by
+    have := Finset.card_le_univ σ.supportFinset; simpa using this
   have hα_ge_q : q ≤ α := q_le_one_sub_div (by omega) hd_small'
   have hα_pos : 0 < α := lt_of_lt_of_le hq0 hα_ge_q
   have hα_le1 : α ≤ 1 := by
@@ -792,7 +796,7 @@ private theorem roichman_edge_large_cycle {n r : ℕ} {c : ℝ}
       · right
         refine ⟨hν, ?_, ?_⟩ <;> (rw [hab, Finset.mem_Icc]; omega)
     · rintro (⟨hν, _⟩ | ⟨hν, _⟩) <;> exact hν
-  have hα_ck : α ^ (c * (n : ℝ)) ≤ α ^ (c * (σ.support.card : ℝ)) :=
+  have hα_ck : α ^ (c * (n : ℝ)) ≤ α ^ (c * (σ.supportFinset.card : ℝ)) :=
     Real.rpow_le_rpow_of_exponent_ge hα_pos hα_le1
       (mul_le_mul_of_nonneg_left (by exact_mod_cast hk_le_n) hc_pos.le)
   have hT1_sum :
@@ -895,7 +899,7 @@ private theorem roichman_edge_large_cycle {n r : ℕ} {c : ℝ}
       calc
         (1 / 10 : ℝ) ^ d
           ≤ (Real.exp (-2 * c)) ^ d := pow_le_pow_left₀ (by norm_num) h10 d
-        _ = Real.exp ((d : ℕ) * (-2 * c)) := (Real.exp_nat_mul _ _).symm
+        _ = Real.exp ((d : ℕ) * (-2 * c)) := (Real.exp_natCast_mul _ _).symm
         _ = Real.exp ((-2 * (d : ℝ) / (n : ℝ)) * (c * (n : ℝ))) := by
               congr 1
               have hn0 : (n : ℝ) ≠ 0 := by positivity
@@ -925,7 +929,7 @@ private theorem roichman_edge_large_cycle {n r : ℕ} {c : ℝ}
     _ ≤ α ^ (c * (n : ℝ)) * (standardCount D : ℝ) := by
           have hnn : (0 : ℝ) ≤ α ^ (c * (n : ℝ)) * (standardCount D : ℝ) := by positivity
           linarith
-    _ ≤ α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) :=
+    _ ≤ α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) :=
           mul_le_mul_of_nonneg_right hα_ck hfpos.le
 
 /-! ### 3. Main Strong-Induction Theorem (`PaperLib.Roichman.roichman_spechtChar_bound_proof`) -/
@@ -937,7 +941,7 @@ theorem roichman_spechtChar_bound_proof :
         |(spechtChar μ σ : ℝ) / (spechtChar μ 1 : ℝ)| ≤
           (max (max (((YoungDiagram.ofPartition μ).rowLen 0 : ℝ) / (n : ℝ))
             (((YoungDiagram.ofPartition μ).colLen 0 : ℝ) / (n : ℝ))) q) ^
-            (c * (σ.support.card : ℝ)) := by
+            (c * (σ.supportFinset.card : ℝ)) := by
   classical
   let N₀ : ℕ := 80000 * 2 ^ 17
   let q : ℝ := 999 / 1000
@@ -978,7 +982,7 @@ theorem roichman_spechtChar_bound_proof :
         refine max_le (max_le ?_ ?_) hq1.le
         · rw [div_le_one (by positivity)]; exact_mod_cast hr_le
         · rw [div_le_one (by positivity)]; exact_mod_cast hc_le
-      have hexp : c * (σ.support.card : ℝ) ≤ c₀ * (σ.support.card : ℝ) :=
+      have hexp : c * (σ.supportFinset.card : ℝ) ≤ c₀ * (σ.supportFinset.card : ℝ) :=
         mul_le_mul_of_nonneg_right hc_le_c0 (Nat.cast_nonneg _)
       exact hbase.trans (Real.rpow_le_rpow_of_exponent_ge hb_pos hb_le1 hexp)
     · have hN : N₀ ≤ n := by omega
@@ -987,7 +991,7 @@ theorem roichman_spechtChar_bound_proof :
           |(spechtChar μ' σ : ℝ) / (spechtChar μ' 1 : ℝ)| ≤
             (max (max (((YoungDiagram.ofPartition μ').rowLen 0 : ℝ) / (n : ℝ))
               (((YoungDiagram.ofPartition μ').colLen 0 : ℝ) / (n : ℝ))) q) ^
-              (c * (σ.support.card : ℝ)) := by
+              (c * (σ.supportFinset.card : ℝ)) := by
         intro μ' hrow_ge_col
         set D := YoungDiagram.ofPartition μ'
         have hDcard : D.card = n := YoungDiagram.card_ofPartition μ'
@@ -995,10 +999,10 @@ theorem roichman_spechtChar_bound_proof :
           rw [spechtChar_one, finrank_spechtModule]; rfl
         have hfpos : (0 : ℝ) < (standardCount D : ℝ) :=
           Nat.cast_pos.mpr (PaperLib.Roichman.standardCount_pos D)
-        by_cases hk0 : σ.support.card = 0
-        · have hσ1 : σ = 1 := Equiv.Perm.support_eq_empty_iff.mp (Finset.card_eq_zero.mp hk0)
+        by_cases hk0 : σ.supportFinset.card = 0
+        · have hσ1 : σ = 1 := Equiv.Perm.supportFinset_eq_empty_iff.mp (Finset.card_eq_zero.mp hk0)
           subst hσ1; simp
-        · by_cases hk1 : σ.support.card = 1
+        · by_cases hk1 : σ.supportFinset.card = 1
           · exfalso
             have hsum : σ.cycleType.sum = 1 := by rw [Equiv.Perm.sum_cycleType]; exact hk1
             by_cases h0 : σ.cycleType = 0
@@ -1007,7 +1011,7 @@ theorem roichman_spechtChar_bound_proof :
               have := Equiv.Perm.two_le_of_mem_cycleType hr
               have := Multiset.le_sum_of_mem hr
               omega
-          · by_cases hk2 : σ.support.card = 2
+          · by_cases hk2 : σ.supportFinset.card = 2
             · have hswap := abs_spechtChar_div_le_of_support_two (by omega) μ' hk2
               set b : ℝ := max (max ((D.rowLen 0 : ℝ) / (n : ℝ)) ((D.colLen 0 : ℝ) / (n : ℝ))) q
               have hle_b : max ((D.rowLen 0 : ℝ) / (n : ℝ)) ((D.colLen 0 : ℝ) / (n : ℝ)) ≤ b :=
@@ -1019,7 +1023,7 @@ theorem roichman_spechtChar_bound_proof :
                 refine max_le (max_le ?_ ?_) hq1.le
                 · rw [div_le_one (by positivity)]; exact_mod_cast hr_le
                 · rw [div_le_one (by positivity)]; exact_mod_cast (hrow_ge_col.trans hr_le)
-              have hrpow : b ≤ b ^ (c * (σ.support.card : ℝ)) := by
+              have hrpow : b ≤ b ^ (c * (σ.supportFinset.card : ℝ)) := by
                 conv_lhs => rw [← Real.rpow_one b]
                 refine Real.rpow_le_rpow_of_exponent_ge hb_pos hb_le1 ?_
                 rw [hk2]; norm_num; linarith
@@ -1049,12 +1053,12 @@ theorem roichman_spechtChar_bound_proof :
                     set b : ℝ := max (max ((D.rowLen 0 : ℝ) / (n : ℝ))
                       ((D.colLen 0 : ℝ) / (n : ℝ))) q
                     have hq_le_b : q ≤ b := le_max_right _ _
-                    have h1 : (q : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.support.card : ℝ)) ≤
-                        q ^ (c * (σ.support.card : ℝ)) :=
+                    have h1 : (q : ℝ) ^ ((1 / (10 ^ 11 : ℝ)) * (σ.supportFinset.card : ℝ)) ≤
+                        q ^ (c * (σ.supportFinset.card : ℝ)) :=
                       Real.rpow_le_rpow_of_exponent_ge hq0 hq1.le
                         (mul_le_mul_of_nonneg_right hc_le_B (Nat.cast_nonneg _))
-                    have h2 : q ^ (c * (σ.support.card : ℝ)) ≤
-                        b ^ (c * (σ.support.card : ℝ)) :=
+                    have h2 : q ^ (c * (σ.supportFinset.card : ℝ)) ≤
+                        b ^ (c * (σ.supportFinset.card : ℝ)) :=
                       Real.rpow_le_rpow hq0.le hq_le_b
                         (mul_nonneg hc_pos.le (Nat.cast_nonneg _))
                     exact hbd.trans (h1.trans h2)
@@ -1117,12 +1121,12 @@ theorem roichman_spechtChar_bound_proof :
                           ≤ (∑ τ ∈ S1, |(spechtChar τ σ' : ℝ)|) +
                               ∑ τ ∈ S2, |(spechtChar τ σ' : ℝ)| := by
                               rw [← hS_split]; exact habs_le
-                        _ ≤ α * α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) +
-                              ((d : ℝ) / (n : ℝ)) * α ^ (c * (σ.support.card : ℝ)) *
+                        _ ≤ α * α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) +
+                              ((d : ℝ) / (n : ℝ)) * α ^ (c * (σ.supportFinset.card : ℝ)) *
                                 (standardCount D : ℝ) := add_le_add hS1_le hS2_le
-                        _ = (α + (d : ℝ) / (n : ℝ)) * α ^ (c * (σ.support.card : ℝ)) *
+                        _ = (α + (d : ℝ) / (n : ℝ)) * α ^ (c * (σ.supportFinset.card : ℝ)) *
                               (standardCount D : ℝ) := by ring
-                        _ = α ^ (c * (σ.support.card : ℝ)) * (standardCount D : ℝ) := by
+                        _ = α ^ (c * (σ.supportFinset.card : ℝ)) * (standardCount D : ℝ) := by
                               dsimp [α]; ring
                     · have hr_big : n - 2 * (n - (YoungDiagram.ofPartition μ').rowLen 0) ≤ r := by
                         change n - 2 * d ≤ r; omega

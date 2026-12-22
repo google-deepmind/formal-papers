@@ -23,6 +23,11 @@ simple graphs and their line graphs.
 * `isTopologicallyPlanar_lineGraph_of_cubic_isWagnerPlanar`,
   `isTopologicalMinor_k33_of_cubic_isCyclicallyFourConnected_not_planar_lineGraph`,
   `isMinor_lineGraph_of_isTopologicalMinor`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,14 +113,14 @@ private lemma exists_not_isAcyclic_component_of_induce {W : Type*} {R : SimpleGr
     ∃ x ∈ A, ¬ ((R.deleteEdges F).connectedComponentMk x).toSimpleGraph.IsAcyclic := by
   rw [not_isAcyclic_iff_exists_isCycle] at hcycA
   obtain ⟨u, c, hc⟩ := hcycA
-  refine ⟨u.1, u.2, fun hacyc ↦ ?_⟩
+  refine ⟨u.val, u.property, fun hacyc ↦ ?_⟩
   let H := R.deleteEdges F
-  let C := H.connectedComponentMk u.1
+  let C := H.connectedComponentMk u.val
   let liftH : R.induce A →g H :=
     { toFun := Subtype.val
-      map_rel' := fun {a b} hab ↦ deleteEdges_adj.mpr ⟨hab, hno a.2 b.2 hab⟩ }
+      map_rel' := fun {a b} hab ↦ deleteEdges_adj.mpr ⟨hab, hno a.property b.property hab⟩ }
   have hcH : (c.map liftH).IsCycle := hc.map Subtype.val_injective
-  have huC : u.1 ∈ C := (C.mem_supp_iff u.1).mpr rfl
+  have huC : u.val ∈ C := (C.mem_supp_iff u.val).mpr rfl
   obtain ⟨_, q, hq⟩ := walk_lift_to_connectedComponent C (c.map liftH) huC
   exact hacyc q (isCycle_of_map C.toSimpleGraph_hom (hq.symm ▸ hcH))
 
@@ -149,10 +154,10 @@ private lemma three_mul_ncard_eq_two_mul_induce_edges_add_cut {W : Type*} [Finit
   classical
   have _ : Fintype W := Fintype.ofFinite W
   have hdeg_split : ∀ x : ↥A,
-      3 = (R.induce A).degree x + ({y : W | y ∉ A ∧ R.Adj x.1 y} : Set W).ncard := by
+      3 = (R.induce A).degree x + ({y : W | y ∉ A ∧ R.Adj x.val y} : Set W).ncard := by
     intro x
-    have hunion : R.neighborSet x.1 =
-        (Subtype.val '' (R.induce A).neighborSet x) ∪ {y : W | y ∉ A ∧ R.Adj x.1 y} := by
+    have hunion : R.neighborSet x.val =
+        (Subtype.val '' (R.induce A).neighborSet x) ∪ {y : W | y ∉ A ∧ R.Adj x.val y} := by
       ext y
       simp only [mem_neighborSet, Set.mem_union, Set.mem_image]
       constructor
@@ -164,33 +169,33 @@ private lemma three_mul_ncard_eq_two_mul_induce_edges_add_cut {W : Type*} [Finit
         · exact hxz
         · exact hxy
     have hdisj : Disjoint (Subtype.val '' (R.induce A).neighborSet x)
-        {y : W | y ∉ A ∧ R.Adj x.1 y} :=
-      Set.disjoint_left.mpr fun _ ⟨z, _, hzy⟩ ⟨hny, _⟩ ↦ hny (hzy ▸ z.2)
-    have h1 := hreg x.1
+        {y : W | y ∉ A ∧ R.Adj x.val y} :=
+      Set.disjoint_left.mpr fun _ ⟨z, _, hzy⟩ ⟨hny, _⟩ ↦ hny (hzy ▸ z.property)
+    have h1 := hreg x.val
     rw [hunion, Set.ncard_union_eq hdisj, Set.ncard_image_of_injective _ Subtype.val_injective,
       ← (R.induce A).coe_neighborFinset x, Set.ncard_coe_finset,
       card_neighborFinset_eq_degree] at h1
     exact h1.symm
-  let Bnd := Σ x : ↥A, {y : W // y ∉ A ∧ R.Adj x.1 y}
+  let Bnd := Σ x : ↥A, {y : W // y ∉ A ∧ R.Adj x.val y}
   let φ : Bnd → cutEdgeSet R A := fun ⟨x, y⟩ ↦
-    ⟨s(x.1, y.1), R.mem_edgeSet.mpr y.2.2, x.1, x.2, y.1, y.2.1, rfl⟩
+    ⟨s(x.val, y.val), R.mem_edgeSet.mpr y.property.2, x.val, x.property, y.val, y.property.1, rfl⟩
   have hφ_bij : Function.Bijective φ := by
     refine ⟨?_, ?_⟩
     · rintro ⟨x₁, y₁, hy₁A, _⟩ ⟨x₂, y₂, _, _⟩ heq
-      have hsym : s(x₁.1, y₁) = s(x₂.1, y₂) := congrArg Subtype.val heq
+      have hsym : s(x₁.val, y₁) = s(x₂.val, y₂) := congrArg Subtype.val heq
       rcases Sym2.eq_iff.mp hsym with ⟨hx, hy⟩ | ⟨_, hyx⟩
       · have hx' : x₁ = x₂ := Subtype.ext hx
         subst hx'; subst hy; rfl
-      · exact (hy₁A (hyx ▸ x₂.2)).elim
+      · exact (hy₁A (hyx ▸ x₂.property)).elim
     · rintro ⟨e, he, x, hx, y, hy, rfl⟩
       exact ⟨⟨⟨x, hx⟩, ⟨y, hy, R.mem_edgeSet.mp he⟩⟩, rfl⟩
   have hcut_card : (cutEdgeSet R A).ncard =
-      ∑ x : ↥A, ({y : W | y ∉ A ∧ R.Adj x.1 y} : Set W).ncard := by
+      ∑ x : ↥A, ({y : W | y ∉ A ∧ R.Adj x.val y} : Set W).ncard := by
     rw [← Nat.card_coe_set_eq, ← Nat.card_congr (Equiv.ofBijective φ hφ_bij),
       Nat.card_eq_fintype_card, Fintype.card_sigma]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     rw [Fintype.card_eq_nat_card]
-    exact Nat.card_coe_set_eq {y : W | y ∉ A ∧ R.Adj x.1 y}
+    exact Nat.card_coe_set_eq {y : W | y ∉ A ∧ R.Adj x.val y}
   have hsum := Finset.sum_congr (s₁ := Finset.univ) (s₂ := Finset.univ) rfl fun x _ ↦ hdeg_split x
   rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_eq_nat_card,
     Nat.card_coe_set_eq, Finset.sum_add_distrib, sum_degrees_eq_twice_card_edges] at hsum
@@ -347,7 +352,8 @@ theorem cliqueFree_three_of_cubic_isCyclicallyFourConnected
   let E3 : Set (Sym2 ↥A) := {s(va, vb), s(va, vc), s(vb, vc)}
   have hE3_sub : E3 ⊆ (R.induce A).edgeSet := by
     rintro e (rfl | rfl | rfl) <;> refine (R.induce A).mem_edgeSet.mpr (hclique ?_ ?_ ?_) <;>
-      first | exact va.2 | exact vb.2 | exact vc.2 | exact hab | exact hac | exact hbc
+      first | exact va.property | exact vb.property | exact vc.property | exact hab | exact hac |
+          exact hbc
   have hE3_card : E3.ncard = 3 := by
     dsimp only [E3]
     rw [Set.ncard_insert_of_notMem, Set.ncard_pair]
@@ -369,13 +375,13 @@ section TruncationAndLineGraph
 private lemma walk_edges_connected_in_lineGraph {W : Type*} {G : SimpleGraph W}
     {B : Set G.edgeSet} {x y : W} (p : G.Walk x y)
     (hsub : ∀ e ∈ p.edges, ∃ he : e ∈ G.edgeSet, (⟨e, he⟩ : G.edgeSet) ∈ B)
-    {e₁ e₂ : G.edgeSet} (he₁ : e₁.1 ∈ p.edges) (he₂ : e₂.1 ∈ p.edges)
+    {e₁ e₂ : G.edgeSet} (he₁ : e₁.val ∈ p.edges) (he₂ : e₂.val ∈ p.edges)
     (hB₁ : e₁ ∈ B) (hB₂ : e₂ ∈ B) :
     (G.lineGraph.induce B).Reachable ⟨e₁, hB₁⟩ ⟨e₂, hB₂⟩ := by
   suffices hstart : ∀ {a b : W} (q : G.Walk a b),
       (∀ e ∈ q.edges, ∃ he : e ∈ G.edgeSet, (⟨e, he⟩ : G.edgeSet) ∈ B) →
       ∀ (e₀ : G.edgeSet) (he₀B : e₀ ∈ B), a ∈ (e₀ : Sym2 W) →
-      ∀ {e' : G.edgeSet}, e'.1 ∈ q.edges → ∀ (he'B : e' ∈ B),
+      ∀ {e' : G.edgeSet}, e'.val ∈ q.edges → ∀ (he'B : e' ∈ B),
         (G.lineGraph.induce B).Reachable ⟨e₀, he₀B⟩ ⟨e', he'B⟩ by
     cases p with
     | nil => simp at he₁
@@ -384,7 +390,7 @@ private lemma walk_edges_connected_in_lineGraph {W : Type*} {G : SimpleGraph W}
       let e_head : G.edgeSet := ⟨s(x, b), he_ab⟩
       have hsub_q : ∀ e ∈ q.edges, ∃ he : e ∈ G.edgeSet, (⟨e, he⟩ : G.edgeSet) ∈ B :=
         fun e he ↦ hsub e (List.mem_cons_of_mem _ he)
-      have hreach_head : ∀ {e' : G.edgeSet}, e'.1 ∈ (Walk.cons hab q).edges →
+      have hreach_head : ∀ {e' : G.edgeSet}, e'.val ∈ (Walk.cons hab q).edges →
           ∀ (he'B : e' ∈ B), (G.lineGraph.induce B).Reachable ⟨e_head, hheadB⟩ ⟨e', he'B⟩ := by
         intro e' he' he'B
         rw [Walk.edges_cons, List.mem_cons] at he'
@@ -501,12 +507,12 @@ private lemma isVertexConnected_three_lineGraph_of_cubic {W : Type*} [Finite W] 
       let S : Set W := {x ∈ X | ∃ y ∉ X, R.Adj x y}
       have hS_le : S.ncard ≤ 2 := by
         let g : ↥S → ↥(cutEdgeSet R X) := fun x ↦
-          ⟨s(x.1, x.2.2.choose), R.mem_edgeSet.mpr x.2.2.choose_spec.2,
-            x.1, x.2.1, x.2.2.choose, x.2.2.choose_spec.1, rfl⟩
+          ⟨s(x.val, x.property.2.choose), R.mem_edgeSet.mpr x.property.2.choose_spec.2,
+            x.val, x.property.1, x.property.2.choose, x.property.2.choose_spec.1, rfl⟩
         have hg_inj : Function.Injective g := fun x₁ x₂ h ↦ by
           rcases Sym2.eq_iff.mp (congrArg Subtype.val h) with ⟨hx, _⟩ | ⟨hx, _⟩
           · exact Subtype.ext hx
-          · exact (x₂.2.2.choose_spec.1 (hx ▸ x₁.2.1)).elim
+          · exact (x₂.property.2.choose_spec.1 (hx ▸ x₁.property.1)).elim
         have hle := Fintype.card_le_of_injective g hg_inj
         simp only [Fintype.card_eq_nat_card, Nat.card_coe_set_eq] at hle
         exact hle.trans hcut_le
@@ -517,11 +523,11 @@ private lemma isVertexConnected_three_lineGraph_of_cubic {W : Type*} [Finite W] 
       have hS_lt3 : S.encard < 3 := by
         rw [← (Set.toFinite S).cast_ncard_eq]; exact_mod_cast (show S.ncard < 3 by omega)
       obtain ⟨p⟩ := hpre3 hS_lt3 ⟨x₀, hx₀nS⟩ ⟨v₀, fun h ↦ hv₀Xc h.1⟩
-      have hwalk : ∀ {a b : ↥Sᶜ}, (R.induce Sᶜ).Walk a b → a.1 ∈ X → b.1 ∈ X := by
+      have hwalk : ∀ {a b : ↥Sᶜ}, (R.induce Sᶜ).Walk a b → a.val ∈ X → b.val ∈ X := by
         intro a b q; induction q with
         | nil => exact id
         | @cons a b _ hab _ ih =>
-          exact fun haX ↦ ih (by by_contra hbX; exact a.2 ⟨haX, b.1, hbX, hab⟩)
+          exact fun haX ↦ ih (by by_contra hbX; exact a.property ⟨haX, b.val, hbX, hab⟩)
       exact hv₀Xc (hwalk p hx₀X)
     obtain ⟨⟨s₁, hs₁⟩, he₁_sc⟩ := e₁
     obtain ⟨⟨s₂, hs₂⟩, he₂_sc⟩ := e₂
@@ -598,13 +604,13 @@ private lemma exists_connected_compl_singleton {U : Type*} [Finite U] {G : Simpl
         exact ⟨.cons hxy q', Nat.succ_lt_succ hq'⟩
   have hto_u₀ : ∀ z : ↥({v}ᶜ : Set U), (G.induce ({v}ᶜ : Set U)).Reachable ⟨u₀, hu₀_c⟩ z := by
     intro z
-    obtain ⟨p, hp_len⟩ := Nat.find_spec (hr z.1)
-    change p.length = d z.1 at hp_len
+    obtain ⟨p, hp_len⟩ := Nat.find_spec (hr z.val)
+    change p.length = d z.val at hp_len
     have hp_av : ∀ x ∈ p.support, x ∈ ({v}ᶜ : Set U) := by
       intro x hx hxv
       rw [Set.mem_singleton_iff] at hxv; subst hxv
-      obtain ⟨q', hq'⟩ := hshort_prefix p hx (fun h ↦ z.2 h.symm)
-      have hdv : d z.1 ≤ d x := hv_max z.1 (Finset.mem_univ _)
+      obtain ⟨q', hq'⟩ := hshort_prefix p hx (fun h ↦ z.property h.symm)
+      have hdv : d z.val ≤ d x := hv_max z.val (Finset.mem_univ _)
       exact Nat.find_min (hr x) (by omega : q'.length < d x) ⟨q', rfl⟩
     have hlift : ∀ {a b : U} (q : G.Walk a b) (ha : a ∈ ({v}ᶜ : Set U))
         (hb : b ∈ ({v}ᶜ : Set U)), (∀ x ∈ q.support, x ∈ ({v}ᶜ : Set U)) →
@@ -616,7 +622,7 @@ private lemma exists_connected_compl_singleton {U : Type*} [Finite U] {G : Simpl
         have hy : y ∈ ({v}ᶜ : Set U) := hav y (List.mem_cons_of_mem _ rest.start_mem_support)
         exact (Adj.reachable (G := G.induce ({v}ᶜ : Set U)) (u := ⟨x, hx⟩) (v := ⟨y, hy⟩) hxy).trans
           (ih hy hz fun w hw ↦ hav w (List.mem_cons_of_mem _ hw))
-    exact hlift p hu₀_c z.2 hp_av
+    exact hlift p hu₀_c z.property hp_av
   exact ⟨v, (connected_iff _).mpr ⟨fun z₁ z₂ ↦ (hto_u₀ z₁).symm.trans (hto_u₀ z₂), ⟨⟨u₀, hu₀_c⟩⟩⟩⟩
 
 private lemma isMinor_k33_of_cubic_isMinor_k5 {W : Type*} [Finite W] {R : SimpleGraph W}
@@ -652,32 +658,32 @@ private lemma isMinor_k33_of_cubic_isMinor_k5 {W : Type*} [Finite W] {R : Simple
     omega
   have hcard_B0 : 2 ≤ Nat.card ↥(B 0) := by rw [Nat.card_coe_set_eq]; omega
   obtain ⟨v₀, hv₀_conn⟩ := exists_connected_compl_singleton (hB_conn 0) hcard_B0
-  let v : W := v₀.1
+  let v : W := v₀.val
   let A' : Set W := B 0 \ {v}
   have hA'_card : A'.ncard + 1 = n₀ := by
-    have := Set.ncard_sdiff_singleton_add_one v₀.2 (Set.toFinite (B 0))
+    have := Set.ncard_sdiff_singleton_add_one v₀.property (Set.toFinite (B 0))
     dsimp only [A', v]; omega
   have hA'_ne : A'.Nonempty :=
     (Set.ncard_pos (Set.toFinite A')).mp (by omega)
   have hA'_conn : (R.induce A').Connected := by
     let eqv : ((R.induce (B 0)).induce ({v₀}ᶜ : Set ↥(B 0))) ≃g R.induce A' :=
       { toEquiv :=
-          { toFun := fun x ↦ ⟨x.1.1, x.1.2, fun h ↦ x.2 (Subtype.ext h)⟩
-            invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, fun h ↦ y.2.2 (congrArg Subtype.val h)⟩
+          { toFun := fun x ↦ ⟨x.val.val, x.val.property, fun h ↦ x.property (Subtype.ext h)⟩
+            invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, fun h ↦ y.property.2 (congrArg Subtype.val h)⟩
             left_inv := fun _ ↦ rfl
             right_inv := fun _ ↦ rfl }
         map_rel_iff' := Iff.rfl }
     exact hv₀_conn.map eqv.toHom eqv.surjective
   have hex_w₀ : ∃ w₀ ∈ A', R.Adj v w₀ := by
     have hfirst : ∀ {x y : ↥(B 0)} (_q : (R.induce (B 0)).Walk x y),
-        x ≠ y → ∃ u : ↥(B 0), u ≠ x ∧ R.Adj x.1 u.1 := fun q hne ↦ by
+        x ≠ y → ∃ u : ↥(B 0), u ≠ x ∧ R.Adj x.val u.val := fun q hne ↦ by
       cases q with
       | nil => exact (hne rfl).elim
       | @cons _ u _ hxu _ => exact ⟨u, hxu.ne.symm, hxu⟩
     obtain ⟨a₀, ha₀⟩ := hA'_ne
     obtain ⟨p⟩ := (hB_conn 0).preconnected v₀ ⟨a₀, ha₀.1⟩
     obtain ⟨u, hu_ne, hvu⟩ := hfirst p (fun h ↦ ha₀.2 (congrArg Subtype.val h).symm)
-    exact ⟨u.1, ⟨u.2, fun h ↦ hu_ne (Subtype.ext h)⟩, hvu⟩
+    exact ⟨u.val, ⟨u.property, fun h ↦ hu_ne (Subtype.ext h)⟩, hvu⟩
   obtain ⟨w₀, hw₀A, hvw₀⟩ := hex_w₀
   have hex_j₁ : ∃ j₁ : Fin 5, j₁ ≠ 0 ∧ ¬ ∃ x ∈ A', ∃ y ∈ B j₁, R.Adj x y := by
     by_contra hall; push Not at hall
@@ -733,7 +739,7 @@ private lemma isMinor_k33_of_cubic_isMinor_k5 {W : Type*} [Finite W] {R : Simple
           · rw [h1, hB₂_1]
             let y₀ : ↥(insert v (B j₁)) := ⟨y₁, Or.inr hy₁B⟩
             let hom : R.induce (B j₁) →g R.induce (insert v (B j₁)) :=
-              ⟨fun u ↦ ⟨u.1, Or.inr u.2⟩, fun h ↦ h⟩
+              ⟨fun u ↦ ⟨u.val, Or.inr u.property⟩, fun h ↦ h⟩
             have hto : ∀ z : ↥(insert v (B j₁)),
                 (R.induce (insert v (B j₁))).Reachable y₀ z := by
               rintro ⟨z, rfl | hzB⟩
@@ -756,9 +762,9 @@ private lemma isMinor_k33_of_cubic_isMinor_k5 {W : Type*} [Finite W] {R : Simple
         · exact Set.disjoint_left.mp (hB_disj hne) hzA₁.1 hzB₂
         · exact hzA₂.2 rfl
         · exact hne rfl
-        · exact Set.disjoint_left.mp (hB_disj h2_ne0.symm) v₀.2 hzB₂
+        · exact Set.disjoint_left.mp (hB_disj h2_ne0.symm) v₀.property hzB₂
         · exact Set.disjoint_left.mp (hB_disj hne) hzB₁ hzA₂.1
-        · exact Set.disjoint_left.mp (hB_disj h1_ne0) hzB₁ (hzv₂ ▸ v₀.2)
+        · exact Set.disjoint_left.mp (hB_disj h1_ne0) hzB₁ (hzv₂ ▸ v₀.property)
         · exact Set.disjoint_left.mp (hB_disj hne) hzB₁ hzB₂
       · have hsym_edge : ∀ b : Fin 5, b ≠ 0 → ∃ x ∈ B₂ 0, ∃ y ∈ B₂ b, R.Adj x y := fun b hb0 ↦ by
           rw [hB₂_0]
@@ -851,11 +857,11 @@ private lemma isMinor_k33_of_cubic_isMinor_k5 {W : Type*} [Finite W] {R : Simple
     rcases hcls u₂ hz₂ with ⟨rfl, hzv₂⟩ | ⟨rfl, hzA₂⟩ | ⟨t₂, hc₂, hzt₂⟩
     · exact hne rfl
     · exact hzA₂.2 rfl
-    · exact Set.disjoint_left.mp (hB_disj (hidx_ne0 t₂).symm) v₀.2 hzt₂
+    · exact Set.disjoint_left.mp (hB_disj (hidx_ne0 t₂).symm) v₀.property hzt₂
     · exact hzA₁.2 hzv₂
     · exact hne rfl
     · exact Set.disjoint_left.mp (hB_disj (hidx_ne0 t₂).symm) hzA₁.1 hzt₂
-    · exact Set.disjoint_left.mp (hB_disj (hidx_ne0 t₁)) hzt₁ (hzv₂ ▸ v₀.2)
+    · exact Set.disjoint_left.mp (hB_disj (hidx_ne0 t₁)) hzt₁ (hzv₂ ▸ v₀.property)
     · exact Set.disjoint_left.mp (hB_disj (hidx_ne0 t₁)) hzt₁ hzA₂.1
     · refine Set.disjoint_left.mp (hB_disj fun hk ↦ ?_) hzt₁ hzt₂
       have ht := hidx_inj hk; subst ht
@@ -900,9 +906,9 @@ private lemma dart_fiber_three_rot {W : Type*} [Finite W] {R : SimpleGraph W}
   have _ : Finite R.Dart := Finite.of_injective Dart.toProd Dart.toProd_injective
   let F : Set R.Dart := {d' : R.Dart | d'.fst = d.fst}
   have hF_card : F.ncard = 3 := by
-    let φ : R.neighborSet d.fst → F := fun u ↦ ⟨⟨(d.fst, u.1), u.2⟩, rfl⟩
+    let φ : R.neighborSet d.fst → F := fun u ↦ ⟨⟨(d.fst, u.val), u.property⟩, rfl⟩
     have hbij : Function.Bijective φ :=
-      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun x : F ↦ x.1.snd) h),
+      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun x : F ↦ x.val.snd) h),
         fun ⟨d', hd'⟩ ↦
           ⟨⟨d'.snd, hd' ▸ d'.adj⟩, Subtype.ext (Dart.ext _ _ (Prod.ext hd'.symm rfl))⟩⟩
     rw [← Nat.card_coe_set_eq, ← Nat.card_congr (Equiv.ofBijective φ hbij),
@@ -1269,7 +1275,7 @@ theorem isTopologicallyPlanar_lineGraph_of_cubic_isWagnerPlanar
   -- Contract matching `{d, d.symm}` to exhibit `R.lineGraph` as a minor of `T`.
   have hmin : IsMinor R.lineGraph T := by
     rw [isMinor_iff]
-    let B : R.edgeSet → Set R.Dart := fun e ↦ {d : R.Dart | d.edge = e.1}
+    let B : R.edgeSet → Set R.Dart := fun e ↦ {d : R.Dart | d.edge = e.val}
     refine ⟨B, (isMinorModel_iff R.lineGraph T B).mpr ⟨fun e ↦ ?_, fun e ↦ ?_,
       fun e₁ e₂ hne ↦ ?_, fun e₁ e₂ hadj ↦ ?_⟩⟩
     · obtain ⟨s, hs⟩ := e
@@ -1377,9 +1383,9 @@ theorem isMinor_lineGraph_of_isTopologicalMinor
   obtain ⟨f, hf⟩ := h
   obtain ⟨hf_inj, P, hP_symm, _, _, hP_disj⟩ := (isTopologicalMinorModel_iff H G f).mp hf
   let B : H.edgeSet → Set G.edgeSet := fun e ↦
-    {e' : G.edgeSet | ∃ (u v : U) (huv : H.Adj u v), s(u, v) = e.1 ∧ e'.1 ∈ (P huv).edges}
+    {e' : G.edgeSet | ∃ (u v : U) (huv : H.Adj u v), s(u, v) = e.val ∧ e'.val ∈ (P huv).edges}
   have hB_iff : ∀ {u v : U} (huv : H.Adj u v) (e : H.edgeSet),
-      s(u, v) = e.1 → ∀ e' : G.edgeSet, e' ∈ B e ↔ e'.1 ∈ (P huv).edges := by
+      s(u, v) = e.val → ∀ e' : G.edgeSet, e' ∈ B e ↔ e'.val ∈ (P huv).edges := by
     intro u v huv e he e'
     refine ⟨fun ⟨u', v', _huv', he', hmem⟩ ↦ ?_, fun hmem ↦ ⟨u, v, huv, he, hmem⟩⟩
     rcases Sym2.eq_iff.mp (he'.trans he.symm) with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩

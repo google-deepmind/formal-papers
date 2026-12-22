@@ -67,6 +67,8 @@ concrete Legendre interlacing and `-1 < α` sharpness witnesses.
   doi:10.1007/bf01180560.
 * K. Driver, K. Jordaan, and N. Mbuyi, *Interlacing of the zeros of Jacobi polynomials with
   different parameters*, Numer. Algorithms, 2008, doi:10.1007/s11075-008-9162-2.
+* T. A. Garmanova, I. A. Sheipak, *On Sharp Estimates of Derivatives of Even Order*,
+  arXiv:2606.22646 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

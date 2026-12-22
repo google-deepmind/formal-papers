@@ -9,7 +9,9 @@ public import PaperLib.Analysis.InnerProductSpace.MassNorm
 public import PaperLib.Geometry.ComplexGeometricAnalysis.KahlerAlgebra
 public import PaperLib.Geometry.ExteriorCalculus.HodgeStar
 public import PaperLib.Geometry.Riemannian.ContinuousForm
-public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Complex
+public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
 
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -45,6 +47,11 @@ continuous Hodge star `DifferentialForm.ContinuousForm.hodgeStar`.
   `DifferentialForm.ContinuousForm.hodgeStar_hodgeStar`,
   `DifferentialForm.ContinuousForm.norm_hodgeStar`,
   `DifferentialForm.ContinuousForm.hodgeStar_ofSmoothForm`.
+
+## References
+
+* Ryohei Chihara, *Proximal algorithm and calibrated cycles*, arXiv:2312.11304 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -140,7 +147,7 @@ theorem topFormRatio_eq_topFormCoeff {I : ModelWithCorners ℝ E H} {M : Type*} 
     (o.fact_finrank_tangentSpace x).out.symm (Ω x) (TauCeti.topFormRatio o Ω x) fun v ↦ ?_
   have h := congrArg (fun (η : TangentSpace I x [⋀^Fin m]→L[ℝ] ℝ) ↦ η v)
     (TauCeti.eq_topFormRatio_smul_riemannianVolumeForm o Ω x)
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, TauCeti.riemannianVolumeForm_apply] at h
+  rw [smul_apply, smul_eq_mul, TauCeti.riemannianVolumeForm_apply] at h
   simpa using h
 
 section BridgeCont
@@ -162,7 +169,7 @@ theorem integralTopForm_smul_riemannianVolumeForm_eq_manifoldMeasure {m : ℕ}
   let _ : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
     Bundle.IsContinuousRiemannianBundle.toIsContMDiffZero
   rw [manifoldMeasure_def]
-  exact TauCeti.integralTopForm_smul_riemannianVolumeForm_eq_integral o hf
+  exact TauCeti.integralTopForm_smul_riemannianVolumeForm o hf (HasCompactSupport.of_compactSpace f)
 
 /-- Top-form integration of any continuous top form equals the Bochner integral of `topFormRatio`
 against `manifoldMeasure I M`. -/
@@ -209,10 +216,10 @@ theorem manifoldMeasure_univ_pos [Nonempty M] {m : ℕ} [NeZero m]
     (isCompact_univ.of_isClosed_subset (_root_.isClosed_tsupport _) (Set.subset_univ _))
     (fun x c hc ↦ ?_) ⟨x₀, b.toBasis, hb, ?_⟩
   · let _ := o.fact_finrank_tangentSpace x
-    rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, one_mul,
+    rw [smul_apply, smul_eq_mul, one_mul,
       TauCeti.riemannianVolumeForm_apply]
     exact (Orientation.volumeForm_apply_pos_iff.mpr hc).le
-  · rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul, one_mul, OrthonormalBasis.coe_toBasis,
+  · rw [smul_apply, smul_eq_mul, one_mul, OrthonormalBasis.coe_toBasis,
       TauCeti.riemannianVolumeForm_apply_orthonormal o x₀ b hb]
     exact one_pos
 
@@ -238,7 +245,7 @@ private lemma continuous_bundle_eval_orthonormalFrameAt {m l : ℕ}
     ContinuousOn
       (fun p : Bundle.TotalSpace (E [⋀^Fin l]→L[ℝ] ℝ)
           (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦
-        p.2 (fun i ↦ e.orthonormalFrameAt c b p.proj (v i)))
+        p.snd (fun i ↦ e.orthonormalFrameAt c b p.proj (v i)))
       (Bundle.TotalSpace.proj ⁻¹' e.baseSet) := by
   intro c b e
   let F := E [⋀^Fin l]→L[ℝ] ℝ
@@ -270,14 +277,14 @@ private lemma continuous_bundle_eval_orthonormalFrameAt {m l : ℕ}
     have hrepr : q.1 = ∑ r : Fin dF, (bF.coord r).toContinuousLinearMap q.1 • bF r :=
       (bF.sum_repr q.1).symm
     conv_rhs => rw [hrepr]
-    rw [ContinuousAlternatingMap.sum_apply]
+    rw [sum_apply]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    rw [smul_apply, smul_eq_mul]
   refine (heval.comp_continuousOn (hcoordA.prodMk (continuousOn_pi.2 hvec))).congr fun p hp ↦ ?_
   dsimp only [Function.comp_apply]
-  have hA_eq : (eA p).2 = p.2.compContinuousLinearMap (e.symmL ℝ p.proj) := by
+  have hA_eq : (eA p).2 = p.snd.compContinuousLinearMap (e.symmL ℝ p.proj) := by
     simpa only [F, V, eA, e] using
-      FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd x₀ p.2
+      FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd x₀ p.snd
   rw [hA_eq, ContinuousAlternatingMap.compContinuousLinearMap_apply]
   congr 1; funext i
   dsimp only [Function.comp_apply]
@@ -292,7 +299,7 @@ private lemma continuousOn_comp_orthonormalFrameAt {m l : ℕ} (hm : Module.finr
     ContinuousOn
       (fun p : Bundle.TotalSpace (E [⋀^Fin l]→L[ℝ] ℝ)
           (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦
-        p.2.compContinuousLinearMap
+        p.snd.compContinuousLinearMap
           (e.orthonormalFrameAt c b p.proj : EuclideanSpace ℝ (Fin m) →L[ℝ] TangentSpace I p.proj))
       (Bundle.TotalSpace.proj ⁻¹' e.baseSet) := by
   intro c b e
@@ -320,7 +327,7 @@ private lemma continuousOn_comp_orthonormalFrameAt {m l : ℕ} (hm : Module.finr
   have hcomp_cont : ContinuousOn
       (fun p : Bundle.TotalSpace (E [⋀^Fin l]→L[ℝ] ℝ)
           (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦
-        (⟨ev (p.2.compContinuousLinearMap
+        (⟨ev (p.snd.compContinuousLinearMap
             (e.orthonormalFrameAt c b p.proj :
               EuclideanSpace ℝ (Fin m) →L[ℝ] TangentSpace I p.proj)),
           LinearMap.mem_range_self ev _⟩ : LinearMap.range ev))
@@ -336,7 +343,7 @@ private lemma continuousOn_comp_orthonormalFrameAt {m l : ℕ} (hm : Module.finr
 cotangent bundle `⋀^l T*M`. -/
 theorem continuous_totalSpace_massNorm {m l : ℕ} (o : TauCeti.Manifold.Orientation I M (Fin m)) :
     Continuous (fun p : Bundle.TotalSpace (E [⋀^Fin l]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦ p.2.massNorm) := by
+        (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦ p.snd.massNorm) := by
   have hm : Module.finrank ℝ E = m := by simpa using o.card_eq.symm
   let c : Module.Basis (Fin m) ℝ E := (Module.finBasis ℝ E).reindex (finCongr hm)
   let b : OrthonormalBasis (Fin m) ℝ (EuclideanSpace ℝ (Fin m)) :=
@@ -351,11 +358,11 @@ theorem continuous_totalSpace_massNorm {m l : ℕ} (o : TauCeti.Manifold.Orienta
         (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ))) :=
     e.open_baseSet.preimage (FiberBundle.continuous_proj _ _)
   have hcont : ContinuousOn (fun p : Bundle.TotalSpace (E [⋀^Fin l]→L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦ p.2.massNorm)
+        (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦ p.snd.massNorm)
       (Bundle.TotalSpace.proj ⁻¹' e.baseSet) :=
     (ContinuousAlternatingMap.continuous_massNorm.comp_continuousOn
       (continuousOn_comp_orthonormalFrameAt (l := l) hm p₀.proj)).congr fun p _ ↦
-      (ContinuousAlternatingMap.massNorm_comp_linearIsometryEquiv p.2
+      (ContinuousAlternatingMap.massNorm_comp_linearIsometryEquiv p.snd
         (e.orthonormalFrameAt c b p.proj)).symm
   exact hcont.continuousAt (hopen.mem_nhds hp₀)
 
@@ -365,7 +372,7 @@ theorem continuous_totalSpace_fiberEuclidNorm {m l : ℕ}
     (o : TauCeti.Manifold.Orientation I M (Fin m)) :
     Continuous (fun p : Bundle.TotalSpace (E [⋀^Fin l]→L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦
-      fiberEuclidNorm (TangentSpace I p.proj) p.2) := by
+      fiberEuclidNorm (TangentSpace I p.proj) p.snd) := by
   have hm : Module.finrank ℝ E = m := by simpa using o.card_eq.symm
   let c : Module.Basis (Fin m) ℝ E := (Module.finBasis ℝ E).reindex (finCongr hm)
   let b : OrthonormalBasis (Fin m) ℝ (EuclideanSpace ℝ (Fin m)) :=
@@ -381,13 +388,13 @@ theorem continuous_totalSpace_fiberEuclidNorm {m l : ℕ}
     e.open_baseSet.preimage (FiberBundle.continuous_proj _ _)
   have hcont : ContinuousOn (fun p : Bundle.TotalSpace (E [⋀^Fin l]→L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦
-        fiberEuclidNorm (TangentSpace I p.proj) p.2)
+        fiberEuclidNorm (TangentSpace I p.proj) p.snd)
       (Bundle.TotalSpace.proj ⁻¹' e.baseSet) :=
     (continuous_fiberEuclidNorm_map.comp_continuousOn
       (continuousOn_comp_orthonormalFrameAt (l := l) hm p₀.proj)).congr fun p _ ↦ by
       dsimp only [Function.comp_apply]
       simp_rw [fiberEuclidNorm_eq_norm_symm, ← ContinuousAlternatingMap.euclidNorm_def]
-      exact (ContinuousAlternatingMap.euclidNorm_comp_linearIsometryEquiv p.2
+      exact (ContinuousAlternatingMap.euclidNorm_comp_linearIsometryEquiv p.snd
         (e.orthonormalFrameAt c b p.proj)).symm
   exact hcont.continuousAt (hopen.mem_nhds hp₀)
 
@@ -407,7 +414,7 @@ theorem continuous_totalSpace_topFormCoeff_wedge {m k l : ℕ}
         (fun x : M ↦ TangentSpace I x [⋀^Fin l]→L[ℝ] ℝ) ↦
       let _ := o.fact_finrank_tangentSpace p.proj
       ExteriorCalculus.topFormCoeff (o.orientationAt p.proj)
-        (hkl.trans (o.fact_finrank_tangentSpace p.proj).out.symm) ((α p.proj).wedge p.2)) := by
+        (hkl.trans (o.fact_finrank_tangentSpace p.proj).out.symm) ((α p.proj).wedge p.snd)) := by
   let _ : IsManifold I ((0 : ℕ∞ω) + 1) M := by
     simpa only [zero_add] using (inferInstance : IsManifold I 1 M)
   let _ : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
@@ -489,11 +496,11 @@ theorem continuous_totalSpace_topFormCoeff_wedge {m k l : ℕ}
       (α p.proj).compContinuousLinearMap (e.symmL ℝ p.proj) := by
     simpa only [Fk, Vk, eAk, e] using
       FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd x₀ (α p.proj)
-  have hAl : (eAl p).2 = p.2.compContinuousLinearMap (e.symmL ℝ p.proj) := by
+  have hAl : (eAl p).2 = p.snd.compContinuousLinearMap (e.symmL ℝ p.proj) := by
     simpa only [Fl, Vl, eAl, e] using
-      FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd x₀ p.2
+      FiberBundle.trivializationAt_continuousAlternatingMap_apply_snd x₀ p.snd
   have hnum : wBil (eAk ⟨p.proj, α p.proj⟩).2 (eAl p).2 u =
-      ((α p.proj).wedge p.2) (fun i ↦
+      ((α p.proj).wedge p.snd) (fun i ↦
         Riemannian.Tensor.chartLocalFrame (I := I) x₀
           (σ.symm (Fin.cast hkl i)) p.proj) := by
     change ((eAk ⟨p.proj, α p.proj⟩).2.wedge (eAl p).2) u = _
@@ -504,7 +511,7 @@ theorem continuous_totalSpace_topFormCoeff_wedge {m k l : ℕ}
       (σ.symm (Fin.cast hkl i))).symm
   let _ := o.fact_finrank_tangentSpace p.proj
   have hcoeff := ExteriorCalculus.apply_eq_topFormCoeff_mul_volumeForm (o.orientationAt p.proj)
-    (hkl.trans (o.fact_finrank_tangentSpace p.proj).out.symm) ((α p.proj).wedge p.2)
+    (hkl.trans (o.fact_finrank_tangentSpace p.proj).out.symm) ((α p.proj).wedge p.snd)
     (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀
       (σ.symm (Fin.cast hkl i)) p.proj)
   have hvol_eq : (o.orientationAt p.proj).volumeForm

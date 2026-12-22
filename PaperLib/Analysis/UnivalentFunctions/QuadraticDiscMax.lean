@@ -30,6 +30,12 @@ functions parameterized via Schwarz or Carathéodory functions.
   `IsGreatest` and `sSup` formulations of the maximum over `closedBall (0 : ℂ) 1`.
 - `Complex.choiKimSugawaY_benchmark_nonneg`, `Complex.choiKimSugawaY_benchmark_neg`: concrete
   evaluations in the same-sign and opposite-sign regimes.
+
+## References
+
+* Vasudevarao Allu, Amal Shaji, *Second Hankel determinant for logarithmic inverse coefficients
+  of strongly convex and strongly starlike functions*, arXiv:2309.11760 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -199,13 +199,13 @@ theorem mkIntrinsicCech1Simplex_def {r : ℝ} {a b : X} (hab : a ≠ b)
 /-- The underlying finite vertex set of `Metric.mkIntrinsicCech1Simplex` is $\{a, b\}$. -/
 @[simp, grind =] theorem coe_mkIntrinsicCech1Simplex [DecidableEq X] {r : ℝ} {a b : X} (hab : a ≠ b)
     (hw : ∃ w : X, dist a w ≤ r ∧ dist b w ≤ r) :
-    (mkIntrinsicCech1Simplex hab hw).1 = ({a, b} : Finset X) := by
+    (mkIntrinsicCech1Simplex hab hw).val = ({a, b} : Finset X) := by
   rw [mkIntrinsicCech1Simplex_def]; convert rfl
 
 /-- Membership characterization for the vertex set of `Metric.mkIntrinsicCech1Simplex`. -/
 @[simp, grind =] theorem mem_mkIntrinsicCech1Simplex {r : ℝ} {a b x : X} (hab : a ≠ b)
     (hw : ∃ w : X, dist a w ≤ r ∧ dist b w ≤ r) :
-    x ∈ (mkIntrinsicCech1Simplex hab hw).1 ↔ x = a ∨ x = b := by
+    x ∈ (mkIntrinsicCech1Simplex hab hw).val ↔ x = a ∨ x = b := by
   classical
   rw [coe_mkIntrinsicCech1Simplex, Finset.mem_insert, Finset.mem_singleton]
 
@@ -243,40 +243,44 @@ theorem mkIntrinsicCech2Simplex_def {r : ℝ} {a b c : X}
 @[simp, grind =] theorem coe_mkIntrinsicCech2Simplex [DecidableEq X] {r : ℝ} {a b c : X}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hw : ∃ w : X, dist a w ≤ r ∧ dist b w ≤ r ∧ dist c w ≤ r) :
-    (mkIntrinsicCech2Simplex hab hac hbc hw).1 = ({a, b, c} : Finset X) := by
+    (mkIntrinsicCech2Simplex hab hac hbc hw).val = ({a, b, c} : Finset X) := by
   rw [mkIntrinsicCech2Simplex_def]; convert rfl
 
 /-- Membership characterization for the vertex set of `Metric.mkIntrinsicCech2Simplex`. -/
 @[simp, grind =] theorem mem_mkIntrinsicCech2Simplex {r : ℝ} {a b c x : X}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hw : ∃ w : X, dist a w ≤ r ∧ dist b w ≤ r ∧ dist c w ≤ r) :
-    x ∈ (mkIntrinsicCech2Simplex hab hac hbc hw).1 ↔ x = a ∨ x = b ∨ x = c := by
+    x ∈ (mkIntrinsicCech2Simplex hab hac hbc hw).val ↔ x = a ∨ x = b ∨ x = c := by
   classical
   rw [coe_mkIntrinsicCech2Simplex, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton]
 
 /-- Erase a vertex $a \in \tau$ from an intrinsic Čech $2$-simplex $\tau$ to obtain the opposite
 $1$-simplex face. -/
 noncomputable def eraseIntrinsicCechFace2 {r : ℝ} (τ : IntrinsicCechSimplex X r 2)
-    (a : {x : X // x ∈ τ.1}) : IntrinsicCechSimplex X r 1 := by
+    (a : {x : X // x ∈ τ.val}) : IntrinsicCechSimplex X r 1 := by
   classical
-  have hcard : (τ.1.erase a.1).card = 2 := by rw [Finset.card_erase_of_mem a.2, τ.2.1]
-  exact ⟨τ.1.erase a.1, hcard,
-    τ.2.2.mono_subset (Finset.erase_subset a.1 τ.1) (Finset.card_pos.mp (by omega))⟩
+  have hcard : (τ.val.erase a.val).card = 2 := by
+    rw [Finset.card_erase_of_mem a.property, τ.property.1]
+  exact ⟨τ.val.erase a.val, hcard,
+    τ.property.2.mono_subset (Finset.erase_subset a.val τ.val) (Finset.card_pos.mp (by omega))⟩
 
 /-- Definitional unfolding of `Metric.eraseIntrinsicCechFace2`. -/
 theorem eraseIntrinsicCechFace2_def {r : ℝ} (τ : IntrinsicCechSimplex X r 2)
-    (a : {x : X // x ∈ τ.1}) :
+    (a : {x : X // x ∈ τ.val}) :
     eraseIntrinsicCechFace2 τ a =
-      by classical exact ⟨τ.1.erase a.1, by rw [Finset.card_erase_of_mem a.2, τ.2.1],
-        τ.2.2.mono_subset (Finset.erase_subset a.1 τ.1)
-          (Finset.card_pos.mp (by rw [Finset.card_erase_of_mem a.2, τ.2.1]; omega))⟩ := rfl
+      by classical exact ⟨τ.val.erase a.val,
+        by rw [Finset.card_erase_of_mem a.property, τ.property.1],
+        τ.property.2.mono_subset (Finset.erase_subset a.val τ.val)
+          (Finset.card_pos.mp (by
+            rw [Finset.card_erase_of_mem a.property, τ.property.1]; omega))⟩ :=
+  rfl
 
 /-- The underlying finite vertex set of `Metric.eraseIntrinsicCechFace2 τ a` is
 $\tau \setminus \{a\}$. -/
 @[simp, grind =]
 theorem coe_eraseIntrinsicCechFace2 [DecidableEq X] {r : ℝ} (τ : IntrinsicCechSimplex X r 2)
-    (a : {x : X // x ∈ τ.1}) :
-    (eraseIntrinsicCechFace2 τ a).1 = τ.1.erase a.1 := by
+    (a : {x : X // x ∈ τ.val}) :
+    (eraseIntrinsicCechFace2 τ a).val = τ.val.erase a.val := by
   rw [eraseIntrinsicCechFace2_def]; convert rfl
 
 variable (X) in
@@ -286,28 +290,28 @@ $\sum_{x \in \sigma} e_x$. -/
 noncomputable def intrinsicCechBoundary1 (r : ℝ) :
     (IntrinsicCechSimplex X r 1 →₀ ZMod 2) →ₗ[ZMod 2] (X →₀ ZMod 2) :=
   Finsupp.linearCombination (ZMod 2) fun σ ↦
-    σ.1.sum fun x ↦ Finsupp.single x (1 : ZMod 2)
+    σ.val.sum fun x ↦ Finsupp.single x (1 : ZMod 2)
 
 variable (X) in
 /-- Definitional unfolding of `Metric.intrinsicCechBoundary1`. -/
 theorem intrinsicCechBoundary1_def (r : ℝ) :
     intrinsicCechBoundary1 X r =
       Finsupp.linearCombination (ZMod 2) fun σ : IntrinsicCechSimplex X r 1 ↦
-        σ.1.sum fun x ↦ Finsupp.single x (1 : ZMod 2) := rfl
+        σ.val.sum fun x ↦ Finsupp.single x (1 : ZMod 2) := rfl
 
 /-- Action of `Metric.intrinsicCechBoundary1` on a single $1$-simplex generator $c \cdot \sigma$. -/
 @[simp, grind =]
 theorem intrinsicCechBoundary1_single (r : ℝ) (σ : IntrinsicCechSimplex X r 1) (c : ZMod 2) :
     intrinsicCechBoundary1 X r (Finsupp.single σ c) =
-      c • (σ.1.sum fun x ↦ Finsupp.single x (1 : ZMod 2)) :=
+      c • (σ.val.sum fun x ↦ Finsupp.single x (1 : ZMod 2)) :=
   Finsupp.linearCombination_single _ _ _
 
 /-- Pointwise evaluation of `Metric.intrinsicCechBoundary1` on a basis $1$-simplex. -/
 theorem intrinsicCechBoundary1_single_one_apply [DecidableEq X] (r : ℝ)
     (σ : IntrinsicCechSimplex X r 1) (x : X) :
-    intrinsicCechBoundary1 X r (Finsupp.single σ 1) x = if x ∈ σ.1 then 1 else 0 := by
-  rw [intrinsicCechBoundary1_single, one_smul, Finsupp.finsetSum_apply]
-  simp only [Finsupp.single_apply, Finset.sum_ite_eq, eq_comm]
+    intrinsicCechBoundary1 X r (Finsupp.single σ 1) x = if x ∈ σ.val then 1 else 0 := by
+  rw [intrinsicCechBoundary1_single, one_smul, sum_apply]
+  simp only [Finsupp.single_apply, Finset.sum_ite_eq]
 
 /-- Boundary $\partial_1(\{a, b\}) = e_a + e_b$ of `Metric.mkIntrinsicCech1Simplex`. -/
 theorem intrinsicCechBoundary1_mkIntrinsicCech1Simplex {r : ℝ} {a b : X} (hab : a ≠ b)
@@ -325,26 +329,26 @@ noncomputable def intrinsicCechBoundary2 (r : ℝ) :
     (IntrinsicCechSimplex X r 2 →₀ ZMod 2) →ₗ[ZMod 2]
       (IntrinsicCechSimplex X r 1 →₀ ZMod 2) :=
   Finsupp.linearCombination (ZMod 2) fun τ ↦
-    τ.1.attach.sum fun a ↦ Finsupp.single (eraseIntrinsicCechFace2 τ a) 1
+    τ.val.attach.sum fun a ↦ Finsupp.single (eraseIntrinsicCechFace2 τ a) 1
 
 variable (X) in
 /-- Definitional unfolding of `Metric.intrinsicCechBoundary2`. -/
 theorem intrinsicCechBoundary2_def (r : ℝ) :
     intrinsicCechBoundary2 X r =
       Finsupp.linearCombination (ZMod 2) fun τ : IntrinsicCechSimplex X r 2 ↦
-        τ.1.attach.sum fun a ↦ Finsupp.single (eraseIntrinsicCechFace2 τ a) 1 := rfl
+        τ.val.attach.sum fun a ↦ Finsupp.single (eraseIntrinsicCechFace2 τ a) 1 := rfl
 
 /-- Action of `Metric.intrinsicCechBoundary2` on a single $2$-simplex generator $c \cdot \tau$. -/
 @[simp, grind =]
 theorem intrinsicCechBoundary2_single (r : ℝ) (τ : IntrinsicCechSimplex X r 2) (c : ZMod 2) :
     intrinsicCechBoundary2 X r (Finsupp.single τ c) =
-      c • (τ.1.attach.sum fun a ↦ Finsupp.single (eraseIntrinsicCechFace2 τ a) 1) :=
+      c • (τ.val.attach.sum fun a ↦ Finsupp.single (eraseIntrinsicCechFace2 τ a) 1) :=
   Finsupp.linearCombination_single _ _ _
 
 private lemma eraseIntrinsicCechFace2_eq_mk {r : ℝ} (τ : IntrinsicCechSimplex X r 2)
-    {u v y : X} (hu : u ∈ τ.1) (hvy : v ≠ y)
+    {u v y : X} (hu : u ∈ τ.val) (hvy : v ≠ y)
     (hvw : ∃ w : X, dist v w ≤ r ∧ dist y w ≤ r)
-    (hmem : ∀ x : X, x ≠ u ∧ x ∈ τ.1 ↔ x = v ∨ x = y) :
+    (hmem : ∀ x : X, x ≠ u ∧ x ∈ τ.val ↔ x = v ∨ x = y) :
     eraseIntrinsicCechFace2 τ ⟨u, hu⟩ = mkIntrinsicCech1Simplex hvy hvw := by
   classical
   apply Subtype.ext; ext x
@@ -365,19 +369,19 @@ theorem intrinsicCechBoundary2_mkIntrinsicCech2Simplex {r : ℝ} {a b c : X}
           (let ⟨w, haw, hbw, _⟩ := hw; ⟨w, haw, hbw⟩)) (1 : ZMod 2) := by
   classical
   set τ := mkIntrinsicCech2Simplex hab hac hbc hw
-  have hτ_eq : τ.1 = {a, b, c} := coe_mkIntrinsicCech2Simplex hab hac hbc hw
+  have hτ_eq : τ.val = {a, b, c} := coe_mkIntrinsicCech2Simplex hab hac hbc hw
   rw [intrinsicCechBoundary2_single, one_smul]
   let f : X → (IntrinsicCechSimplex X r 1 →₀ ZMod 2) := fun u ↦
-    if hu : u ∈ τ.1 then Finsupp.single (eraseIntrinsicCechFace2 τ ⟨u, hu⟩) 1 else 0
-  have hsum : (τ.1.attach.sum fun u ↦ Finsupp.single (eraseIntrinsicCechFace2 τ u) (1 : ZMod 2)) =
-      τ.1.sum f := by
-    rw [← Finset.sum_attach τ.1 f]; exact Finset.sum_congr rfl fun u _ ↦ by simp [f, u.2]
+    if hu : u ∈ τ.val then Finsupp.single (eraseIntrinsicCechFace2 τ ⟨u, hu⟩) 1 else 0
+  have hsum : (τ.val.attach.sum fun u ↦ Finsupp.single (eraseIntrinsicCechFace2 τ u) (1 : ZMod 2)) =
+      τ.val.sum f := by
+    rw [← Finset.sum_attach τ.val f]; exact Finset.sum_congr rfl fun u _ ↦ by simp [f, u.property]
   rw [hsum, hτ_eq, Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
     Finset.sum_singleton]
-  have ha_mem : a ∈ τ.1 := hτ_eq ▸ by simp
-  have hb_mem : b ∈ τ.1 := hτ_eq ▸ by simp
-  have hc_mem : c ∈ τ.1 := hτ_eq ▸ by simp
-  have hmem_τ : ∀ x : X, x ∈ τ.1 ↔ x = a ∨ x = b ∨ x = c := fun x ↦ by simp [hτ_eq]
+  have ha_mem : a ∈ τ.val := hτ_eq ▸ by simp
+  have hb_mem : b ∈ τ.val := hτ_eq ▸ by simp
+  have hc_mem : c ∈ τ.val := hτ_eq ▸ by simp
+  have hmem_τ : ∀ x : X, x ∈ τ.val ↔ x = a ∨ x = b ∨ x = c := fun x ↦ by simp [hτ_eq]
   have hea := eraseIntrinsicCechFace2_eq_mk τ ha_mem hbc
     (let ⟨w, _, hbw, hcw⟩ := hw; ⟨w, hbw, hcw⟩) fun x ↦ by rw [hmem_τ x]; grind
   have heb := eraseIntrinsicCechFace2_eq_mk τ hb_mem hac
@@ -393,14 +397,14 @@ variable (X) in
   classical
   ext τ x
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply, intrinsicCechBoundary2_single,
-    one_smul, map_sum, Finsupp.finsetSum_apply, LinearMap.zero_apply, Finsupp.zero_apply]
-  have hterm : ∀ a : {u : X // u ∈ τ.1},
+    one_smul, map_sum, sum_apply, LinearMap.zero_apply, zero_apply]
+  have hterm : ∀ a : {u : X // u ∈ τ.val},
       intrinsicCechBoundary1 X r (Finsupp.single (eraseIntrinsicCechFace2 τ a) 1) x =
-        if x ∈ τ.1.erase a.1 then 1 else 0 := fun a ↦ by
+        if x ∈ τ.val.erase a.val then 1 else 0 := fun a ↦ by
     rw [intrinsicCechBoundary1_single_one_apply, coe_eraseIntrinsicCechFace2]
   simp_rw [hterm]
-  rw [Finset.sum_attach τ.1 (fun a ↦ if x ∈ τ.1.erase a then (1 : ZMod 2) else 0)]
-  obtain ⟨a, b, c, hab, hac, hbc, hτ⟩ := Finset.card_eq_three.mp τ.2.1
+  rw [Finset.sum_attach τ.val (fun a ↦ if x ∈ τ.val.erase a then (1 : ZMod 2) else 0)]
+  obtain ⟨a, b, c, hab, hac, hbc, hτ⟩ := Finset.card_eq_three.mp τ.property.1
   rw [hτ, Finset.sum_insert (by simp [hab, hac]), Finset.sum_insert (by simp [hbc]),
     Finset.sum_singleton]
   by_cases hxa : x = a
@@ -517,7 +521,7 @@ $\partial_2$. -/
 @[grind =] theorem intrinsicCechH1Mk_eq_zero_iff {X : Type*} [PseudoMetricSpace X] {r : ℝ}
     (z : intrinsicCechCycles1 X r) :
     intrinsicCechH1Mk X r z = 0 ↔
-      ∃ d : IntrinsicCechSimplex X r 2 →₀ ZMod 2, intrinsicCechBoundary2 X r d = z.1 :=
+      ∃ d : IntrinsicCechSimplex X r 2 →₀ ZMod 2, intrinsicCechBoundary2 X r d = z.val :=
   Submodule.Quotient.mk_eq_zero _
 
 section Functoriality
@@ -529,19 +533,19 @@ variable (X) in
 $r_1 \le r_2$. -/
 def intrinsicCechSimplexInclusion {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂)
     {k : ℕ} (σ : IntrinsicCechSimplex X r₁ k) : IntrinsicCechSimplex X r₂ k :=
-  ⟨σ.1, σ.2.1, σ.2.2.mono_radius hr⟩
+  ⟨σ.val, σ.property.1, σ.property.2.mono_radius hr⟩
 
 variable (X) in
 /-- Definitional unfolding of `Metric.intrinsicCechSimplexInclusion`. -/
 theorem intrinsicCechSimplexInclusion_def {r₁ r₂ : ℝ}
     (hr : r₁ ≤ r₂) {k : ℕ} (σ : IntrinsicCechSimplex X r₁ k) :
-    intrinsicCechSimplexInclusion X hr σ = ⟨σ.1, σ.2.1, σ.2.2.mono_radius hr⟩ := rfl
+    intrinsicCechSimplexInclusion X hr σ = ⟨σ.val, σ.property.1, σ.property.2.mono_radius hr⟩ := rfl
 
 /-- Simplex scale inclusion `Metric.intrinsicCechSimplexInclusion` preserves the underlying vertex
 set. -/
 @[simp, grind =] theorem coe_intrinsicCechSimplexInclusion {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂) {k : ℕ}
     (σ : IntrinsicCechSimplex X r₁ k) :
-    (intrinsicCechSimplexInclusion X hr σ).1 = σ.1 := rfl
+    (intrinsicCechSimplexInclusion X hr σ).val = σ.val := rfl
 
 variable (X) in
 /-- Pushforward of simplicial $1$-chains along a scale inclusion $r_1 \le r_2$. -/
@@ -622,7 +626,7 @@ noncomputable def intrinsicCechCycles1Map {r₁ r₂ : ℝ}
 `Metric.intrinsicCechChain1Map`. -/
 @[simp, grind =] theorem coe_intrinsicCechCycles1Map {r₁ r₂ : ℝ} (hr : r₁ ≤ r₂)
     (z : intrinsicCechCycles1 X r₁) :
-    (intrinsicCechCycles1Map X hr z).1 = intrinsicCechChain1Map X hr z.1 := rfl
+    (intrinsicCechCycles1Map X hr z).val = intrinsicCechChain1Map X hr z.val := rfl
 
 variable (X) in
 /-- Induced functorial $\mathbb{F}_2$-linear transition map
@@ -663,7 +667,7 @@ $r_1 \le r_2 \le r_3$. -/
   ext u; obtain ⟨z, rfl⟩ := intrinsicCechH1Mk_surjective X r₁ u
   simp only [LinearMap.comp_apply, intrinsicCechH1Map_mk]; congr 1; apply Subtype.ext
   simp only [coe_intrinsicCechCycles1Map]
-  refine Finsupp.induction_linear z.1 (by simp)
+  refine Finsupp.induction_linear z.val (by simp)
     (fun c₁ c₂ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]) fun σ a ↦ ?_
   simp only [intrinsicCechChain1Map_single]; rfl
 
@@ -682,12 +686,13 @@ noncomputable def intrinsicCechSimplexEquivOfIsometryEquiv (e : X ≃ᵢ Y) (r :
     IntrinsicCechSimplex X r k ≃ IntrinsicCechSimplex Y r k where
   toFun σ := by
     classical
-    exact ⟨σ.1.image e, by rw [Finset.card_image_of_injective _ e.injective, σ.2.1],
-      σ.2.2.image_of_dist_le fun x y ↦ (e.dist_eq x y).le⟩
+    exact ⟨σ.val.image e, by rw [Finset.card_image_of_injective _ e.injective, σ.property.1],
+      σ.property.2.image_of_dist_le fun x y ↦ (e.dist_eq x y).le⟩
   invFun τ := by
     classical
-    exact ⟨τ.1.image e.symm, by rw [Finset.card_image_of_injective _ e.symm.injective, τ.2.1],
-      τ.2.2.image_of_dist_le fun x y ↦ (e.symm.dist_eq x y).le⟩
+    exact ⟨τ.val.image e.symm, by rw [Finset.card_image_of_injective _ e.symm.injective,
+      τ.property.1],
+      τ.property.2.image_of_dist_le fun x y ↦ (e.symm.dist_eq x y).le⟩
   left_inv σ := by classical apply Subtype.ext; ext x; simp [e.symm_apply_apply]
   right_inv τ := by classical apply Subtype.ext; ext y; simp [e.apply_symm_apply]
 
@@ -695,9 +700,9 @@ noncomputable def intrinsicCechSimplexEquivOfIsometryEquiv (e : X ≃ᵢ Y) (r :
 theorem intrinsicCechSimplexEquivOfIsometryEquiv_def (e : X ≃ᵢ Y) (r : ℝ) (k : ℕ)
     (σ : IntrinsicCechSimplex X r k) :
     intrinsicCechSimplexEquivOfIsometryEquiv e r k σ =
-      by classical exact ⟨σ.1.image e,
-        by rw [Finset.card_image_of_injective _ e.injective, σ.2.1],
-        σ.2.2.image_of_dist_le fun x y ↦ (e.dist_eq x y).le⟩ := rfl
+      by classical exact ⟨σ.val.image e,
+        by rw [Finset.card_image_of_injective _ e.injective, σ.property.1],
+        σ.property.2.image_of_dist_le fun x y ↦ (e.dist_eq x y).le⟩ := rfl
 
 /-- The inverse of `Metric.intrinsicCechSimplexEquivOfIsometryEquiv e r k` is induced by
 `e.symm`. -/
@@ -710,15 +715,15 @@ theorem intrinsicCechSimplexEquivOfIsometryEquiv_symm (e : X ≃ᵢ Y) (r : ℝ)
 `Metric.intrinsicCechSimplexEquivOfIsometryEquiv`. -/
 @[grind =] theorem mem_intrinsicCechSimplexEquivOfIsometryEquiv (e : X ≃ᵢ Y) (r : ℝ) (k : ℕ)
     (σ : IntrinsicCechSimplex X r k) (y : Y) :
-    y ∈ (intrinsicCechSimplexEquivOfIsometryEquiv e r k σ).1 ↔ ∃ x ∈ σ.1, e x = y :=
-  @Finset.mem_image X Y (Classical.decEq Y) e σ.1 y
+    y ∈ (intrinsicCechSimplexEquivOfIsometryEquiv e r k σ).val ↔ ∃ x ∈ σ.val, e x = y :=
+  @Finset.mem_image X Y (Classical.decEq Y) e σ.val y
 
 /-- The underlying vertex set of `Metric.intrinsicCechSimplexEquivOfIsometryEquiv e r k σ` is
 `σ.1.image e`. -/
 @[simp, grind =]
 theorem coe_intrinsicCechSimplexEquivOfIsometryEquiv [DecidableEq Y] (e : X ≃ᵢ Y) (r : ℝ) (k : ℕ)
     (σ : IntrinsicCechSimplex X r k) :
-    (intrinsicCechSimplexEquivOfIsometryEquiv e r k σ).1 = σ.1.image e := by
+    (intrinsicCechSimplexEquivOfIsometryEquiv e r k σ).val = σ.val.image e := by
   ext y; rw [mem_intrinsicCechSimplexEquivOfIsometryEquiv, Finset.mem_image]
 
 variable (X) in
@@ -833,15 +838,17 @@ theorem intrinsicCechBoundary2_intrinsicCechChain2IsoOfIsometryEquiv (e : X ≃�
   congr 1
   let τY := intrinsicCechSimplexEquivOfIsometryEquiv e r 2 τ
   refine Finset.sum_bij
-    (fun (b : {y : Y // y ∈ τY.1}) _ ↦
-      (⟨e.symm b.1, by
-        obtain ⟨x, hx, hex⟩ := (mem_intrinsicCechSimplexEquivOfIsometryEquiv e r 2 τ b.1).mp b.2
-        rwa [← hex, e.symm_apply_apply]⟩ : {x : X // x ∈ τ.1}))
+    (fun (b : {y : Y // y ∈ τY.val}) _ ↦
+      (⟨e.symm b.val, by
+        obtain ⟨x, hx, hex⟩ :=
+          (mem_intrinsicCechSimplexEquivOfIsometryEquiv e r 2 τ b.val).mp b.property
+        rwa [← hex, e.symm_apply_apply]⟩ : {x : X // x ∈ τ.val}))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun b₁ _ b₂ _ h ↦ Subtype.ext (e.symm.injective (congrArg Subtype.val h)))
-    (fun a _ ↦ ⟨⟨e a.1,
-        (mem_intrinsicCechSimplexEquivOfIsometryEquiv e r 2 τ (e a.1)).mpr ⟨a.1, a.2, rfl⟩⟩,
-      Finset.mem_univ _, Subtype.ext (e.symm_apply_apply a.1)⟩)
+    (fun a _ ↦ ⟨⟨e a.val,
+        (mem_intrinsicCechSimplexEquivOfIsometryEquiv e r 2 τ (e a.val)).mpr ⟨a.val, a.property,
+          rfl⟩⟩,
+      Finset.mem_univ _, Subtype.ext (e.symm_apply_apply a.val)⟩)
     fun b _ ↦ ?_
   congr 1; apply Subtype.ext; ext y
   rw [coe_eraseIntrinsicCechFace2, Finset.mem_erase,
@@ -860,19 +867,21 @@ noncomputable def intrinsicCechCycles1IsoOfIsometryEquiv (e : X ≃ᵢ Y) (r : �
     ((intrinsicCechChain1IsoOfIsometryEquiv e r).toLinearMap.restrict
       (q := intrinsicCechCycles1 Y r) fun z hz ↦ by
         rw [mem_intrinsicCechCycles1_iff] at hz ⊢
-        rw [LinearEquiv.coe_coe, intrinsicCechBoundary1_intrinsicCechChain1IsoOfIsometryEquiv,
+        rw [LinearEquiv.coe_toLinearMap,
+          intrinsicCechBoundary1_intrinsicCechChain1IsoOfIsometryEquiv,
           hz, map_zero])
     ((intrinsicCechChain1IsoOfIsometryEquiv e.symm r).toLinearMap.restrict
       (q := intrinsicCechCycles1 X r) fun w hw ↦ by
         rw [mem_intrinsicCechCycles1_iff] at hw ⊢
-        rw [LinearEquiv.coe_coe, intrinsicCechBoundary1_intrinsicCechChain1IsoOfIsometryEquiv,
+        rw [LinearEquiv.coe_toLinearMap,
+          intrinsicCechBoundary1_intrinsicCechChain1IsoOfIsometryEquiv,
           hw, map_zero])
     (LinearMap.ext fun w ↦ Subtype.ext (by
-      simp only [LinearMap.comp_apply, LinearMap.restrict_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearMap.restrict_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.id_apply]
       rw [← intrinsicCechChain1IsoOfIsometryEquiv_symm e r, LinearEquiv.apply_symm_apply]))
     (LinearMap.ext fun z ↦ Subtype.ext (by
-      simp only [LinearMap.comp_apply, LinearMap.restrict_apply, LinearEquiv.coe_coe,
+      simp only [LinearMap.comp_apply, LinearMap.restrict_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.id_apply]
       rw [← intrinsicCechChain1IsoOfIsometryEquiv_symm e r, LinearEquiv.symm_apply_apply]))
 
@@ -880,8 +889,8 @@ noncomputable def intrinsicCechCycles1IsoOfIsometryEquiv (e : X ≃ᵢ Y) (r : �
 `Metric.intrinsicCechChain1IsoOfIsometryEquiv`. -/
 @[simp, grind =] theorem coe_intrinsicCechCycles1IsoOfIsometryEquiv_apply (e : X ≃ᵢ Y) (r : ℝ)
     (z : intrinsicCechCycles1 X r) :
-    (intrinsicCechCycles1IsoOfIsometryEquiv e r z).1 =
-      intrinsicCechChain1IsoOfIsometryEquiv e r z.1 := rfl
+    (intrinsicCechCycles1IsoOfIsometryEquiv e r z).val =
+      intrinsicCechChain1IsoOfIsometryEquiv e r z.val := rfl
 
 /-- The inverse of `Metric.intrinsicCechCycles1IsoOfIsometryEquiv e r` is induced by `e.symm`. -/
 @[simp, grind =] theorem intrinsicCechCycles1IsoOfIsometryEquiv_symm (e : X ≃ᵢ Y) (r : ℝ) :
@@ -982,7 +991,7 @@ theorem intrinsicCechH1IsoOfIsometryEquiv_intrinsicCechH1Map (e : X ≃ᵢ Y) {r
   simp only [intrinsicCechH1Map_mk, intrinsicCechH1IsoOfIsometryEquiv_mk]
   congr 1; apply Subtype.ext
   simp only [coe_intrinsicCechCycles1IsoOfIsometryEquiv_apply, coe_intrinsicCechCycles1Map]
-  refine Finsupp.induction_linear z.1 (by simp)
+  refine Finsupp.induction_linear z.val (by simp)
     (fun c₁ c₂ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]) fun σ a ↦ ?_
   simp only [intrinsicCechChain1Map_single, intrinsicCechChain1IsoOfIsometryEquiv_single]
   apply congrArg (Finsupp.single · a)

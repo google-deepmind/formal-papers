@@ -55,6 +55,12 @@ The argument proceeds in three parts:
 * `Int.pow_four_add_pow_four_ne_two_mul_sq`, `Nat.pow_four_add_pow_four_ne_two_mul_sq`,
   `Int.pow_four_add_one_ne_two_mul_sq`, `Nat.pow_four_add_one_ne_two_mul_sq`: Fermat's quartic
   obstruction $x^4 + y^4 \ne 2 z^2$ and $X^4 + 1 \ne 2 v^2$.
+
+## References
+
+* Maohua Le, Gökhan Soydan, *On the Ternary Purely Exponential Diophantine Equation
+  $(ak)^x+(bk)^y=((a+b)k)^z$ with Prime Powers $a$ and $b$*, arXiv:2308.12094 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

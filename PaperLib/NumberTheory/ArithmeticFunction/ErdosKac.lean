@@ -36,6 +36,11 @@ with quantitative Meissel–Mertens prime-reciprocal asymptotics and Abel summat
   `ArithmeticFunction.logLogPrimeSum_mul_of_coprime`,
   `ArithmeticFunction.tendsto_erdosKac_logLogPrimeSum`: weighted log-log prime-factor sum and its
   Gaussian central limit theorem.
+
+## References
+
+* Sudhir Pujahari, Punya Plaban Satpathy, *Erdős-Kac type theorem for the number of scattering
+  geodesics on modular surface*, arXiv:2506.07474 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

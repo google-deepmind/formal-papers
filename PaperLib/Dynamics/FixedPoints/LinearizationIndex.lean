@@ -12,11 +12,11 @@ import Mathlib.Analysis.Normed.Operator.NormedSpace
 Linearization invariance and finite-rank spectral-projection determinant-sign evaluation for
 `Dynamics.leraySchauderIndex`:
 1. **Finite-dimensional linear index**: `Dynamics.finiteDimFixedPointIndex_linear_of_mem` evaluates
-   `Dynamics.finiteDimFixedPointIndex L U` for any linear endomorphism `L : V →ₗ[ℝ] V` with
+   `Dynamics.finiteDimFixedPointIndex L U` for any linear endomorphism `L: V →ₗ[ℝ] V` with
    `LinearMap.det (LinearMap.id - L) ≠ 0` on any open set `U ⊆ V` containing `0` as
    `SignType.sign (LinearMap.det (LinearMap.id - L))`.
 2. **Coercivity & compact Fréchet derivatives**: `Dynamics.exists_pos_norm_le_norm_sub_of_isCompact`
-   shows `I - K` is bounded below whenever `K : E →L[ℝ] E` maps `closedBall 0 1` into a precompact
+   shows `I - K` is bounded below whenever `K: E →L[ℝ] E` maps `closedBall 0 1` into a precompact
    set and `I - K` is injective, and `Dynamics.isCompact_closure_fderiv_image_of_isCompact` proves
    that the Fréchet derivative of a locally compact map on a Banach space is compact.
 3. **Commuting finite-rank projections**: `Dynamics.leraySchauderIndex_linear_of_projection`
@@ -46,24 +46,30 @@ K. Deimling, *Nonlinear Functional Analysis*, Springer, 1985, Theorem 8.9;
 E. Zeidler, *Nonlinear Functional Analysis and its Applications I*, Springer, 1986,
 Proposition 14.5:
 
-- `\label{sec:dynamics-linearization-index}`:
-  - `\label{thm:linidx-finitedim}`:
+-
+  -
     `Dynamics.finiteDimFixedPointIndex_linear_ball`,
     `Dynamics.finiteDimFixedPointIndex_linear_of_mem`.
-  - `\label{lem:linidx-coercivity}`:
+  -
     `Dynamics.injective_sub_iff_forall_eq_zero`,
     `Dynamics.exists_pos_norm_le_norm_sub_of_isCompact`,
     `Dynamics.isCompact_closure_fderiv_image_of_isCompact`.
-  - `\label{thm:linidx-projection}`:
+  -
     `Dynamics.leraySchauderIndex_linear_of_projection`.
-  - `\label{thm:linidx-frechet}`:
+  -
     `Dynamics.leraySchauderIndex_eq_linear_of_hasFDerivAt`,
     `Dynamics.leraySchauderIndex_eq_sign_det_of_hasFDerivAt`.
-  - `\label{prop:linidx-witnesses}`:
+  -
     `Dynamics.leraySchauderIndex_real_quad_negHalf`,
     `Dynamics.leraySchauderIndex_real_quad_two`,
     `Dynamics.leraySchauderIndex_prod_split_projection`,
     `Dynamics.not_injective_sub_id_real`.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -350,17 +356,17 @@ theorem leraySchauderIndex_linear_of_projection {K : E →L[ℝ] E}
     ⟨Metric.isOpen_ball, K.continuous.continuousOn, hK_img_comp, hlocK ▸ isCompact_singleton⟩
   let H : ℝ → E → E := fun t x ↦ (1 - t) • K x + t • P (K x)
   let Φ : ℝ × closure (K '' Metric.ball (0 : E) r) → E :=
-    fun q ↦ (1 - q.1) • q.2.1 + q.1 • P q.2.1
+    fun q ↦ (1 - q.1) • q.2.val + q.1 • P q.2.val
   have hΦ_cont : Continuous Φ :=
-    ((continuous_const.sub continuous_fst).smul (continuous_subtype_val.comp continuous_snd)).add
-      (continuous_fst.smul (P.continuous.comp (continuous_subtype_val.comp continuous_snd)))
+    ((continuous_const.sub continuous_fst).smul (continuous_subtypeVal.comp continuous_snd)).add
+      (continuous_fst.smul (P.continuous.comp (continuous_subtypeVal.comp continuous_snd)))
   let _ : CompactSpace (Icc (0 : ℝ) 1) := isCompact_iff_compactSpace.mp isCompact_Icc
   let _ : CompactSpace (closure (K '' Metric.ball (0 : E) r)) :=
     isCompact_iff_compactSpace.mp hK_img_comp
   let C_H : Set E := (fun q : Icc (0 : ℝ) 1 × closure (K '' Metric.ball (0 : E) r) ↦
-    Φ (q.1.1, q.2)) '' Set.univ
+    Φ (q.1.val, q.2)) '' Set.univ
   have hCH_comp : IsCompact C_H :=
-    isCompact_univ.image (hΦ_cont.comp ((continuous_subtype_val.comp continuous_fst).prodMk
+    isCompact_univ.image (hΦ_cont.comp ((continuous_subtypeVal.comp continuous_fst).prodMk
       continuous_snd))
   have hH_img : (fun p : ℝ × E ↦ H p.1 p.2) '' (Icc (0 : ℝ) 1 ×ˢ Metric.ball 0 r) ⊆ C_H := by
     rintro _ ⟨⟨t, x⟩, ⟨ht, hx⟩, rfl⟩
@@ -434,11 +440,11 @@ theorem leraySchauderIndex_linear_of_projection {K : E →L[ℝ] E}
   have hres_eq : restrictToSubmodule V₀ (P.comp K) = K₀ := by
     ext x : 1
     apply Subtype.ext
-    rw [restrictToSubmodule_coe (g := P.comp K) (hPK_eq x.1)]
+    rw [restrictToSubmodule_coe (g := P.comp K) (hPK_eq x.val)]
     calc
-      (P.comp K) x.1 = P (K x.1) := rfl
-      _ = K (P x.1) := (DFunLike.congr_fun hcomm x.1).symm
-      _ = K x.1 := by rw [hP_fix x.1 x.2]
+      (P.comp K) x.val = P (K x.val) := rfl
+      _ = K (P x.val) := (DFunLike.congr_fun hcomm x.val).symm
+      _ = K x.val := by rw [hP_fix x.val x.property]
       _ = (K₀ x : E) := rfl
   have hdet_ne : LinearMap.det (LinearMap.id - K₀) ≠ 0 := by
     intro h0
@@ -447,11 +453,11 @@ theorem leraySchauderIndex_linear_of_projection {K : E →L[ℝ] E}
     rw [LinearMap.isUnit_iff_ker_eq_bot, Submodule.eq_bot_iff] at hnot
     push Not at hnot
     rcases hnot with ⟨x, hker, hx0⟩
-    have hx_eq : K x.1 = x.1 := by
+    have hx_eq : K x.val = x.val := by
       have hsub : ((LinearMap.id (R := ℝ) (M := V₀) - K₀) x : E) = 0 :=
         congrArg Subtype.val (LinearMap.mem_ker.mp hker)
       exact (sub_eq_zero.mp hsub).symm
-    exact hx0 (Subtype.ext (hzero x.1 hx_eq))
+    exact hx0 (Subtype.ext (hzero x.val hx_eq))
   have hball_pre : (Subtype.val : V₀ → E) ⁻¹' Metric.ball (0 : E) (r / 2) =
       Metric.ball (0 : V₀) (r / 2) := by
     ext x
@@ -599,12 +605,12 @@ theorem leraySchauderIndex_eq_linear_of_hasFDerivAt {T : E → E} {K : E →L[�
   let _ : CompactSpace (closure (K '' Metric.ball 0 r)) :=
     isCompact_iff_compactSpace.mp (isCompact_closure_linear_image_ball K hK_comp hr_pos)
   let Φ_H : Icc (0 : ℝ) 1 × closure (g₀ '' Metric.ball 0 r) × closure (K '' Metric.ball 0 r) → E :=
-    fun q ↦ (1 - q.1.1) • q.2.1.1 + q.1.1 • q.2.2.1
+    fun q ↦ (1 - q.1.val) • q.2.1.val + q.1.val • q.2.2.val
   have hΦH_cont : Continuous Φ_H :=
-    ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-      (continuous_subtype_val.comp (continuous_fst.comp continuous_snd))).add
-      ((continuous_subtype_val.comp continuous_fst).smul
-        (continuous_subtype_val.comp (continuous_snd.comp continuous_snd)))
+    ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+      (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd))).add
+      ((continuous_subtypeVal.comp continuous_fst).smul
+        (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd)))
   let C_H : Set E := Φ_H '' Set.univ
   have hCH_comp : IsCompact C_H := isCompact_univ.image hΦH_cont
   have hH_img : (fun p : ℝ × E ↦ H p.1 p.2) '' (Icc (0 : ℝ) 1 ×ˢ Metric.ball 0 r) ⊆ C_H := by
@@ -820,7 +826,7 @@ theorem leraySchauderIndex_prod_split_projection :
     zero_lt_one).2
   rw [hres]
   let e : V₀ ≃ₗ[ℝ] ℝ :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun x ↦ ⟨(x, 0), by simp [V₀]⟩
       left_inv := fun ⟨⟨x, y⟩, hy⟩ ↦ by
         have hy0 : y = 0 := by simpa [V₀] using hy

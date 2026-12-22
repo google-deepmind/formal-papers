@@ -931,7 +931,7 @@ private abbrev HilbertMax (bot : F) (imp : F → F → F) (Prov : F → Prop) : 
 
 private lemma hilbertLindenbaum (bot : F) (imp : F → F → F) (Prov : F → Prop)
     {Γ₀ : Set F} (hcon : HilbertConsistent bot imp Prov Γ₀) :
-    ∃ Γ : HilbertMax bot imp Prov, Γ₀ ⊆ Γ.1 := by
+    ∃ Γ : HilbertMax bot imp Prov, Γ₀ ⊆ Γ.val := by
   let S : Set (Set F) := {Δ | Γ₀ ⊆ Δ ∧ HilbertConsistent bot imp Prov Δ}
   obtain ⟨Γ, hΓ₀, hmax⟩ := zorn_subset_nonempty S (fun c hcS hchain hne ↦ by
     refine ⟨⋃₀ c, ⟨?_, ?_⟩, fun s hs ↦ Set.subset_sUnion_of_mem hs⟩
@@ -945,19 +945,19 @@ private lemma hilbertLindenbaum (bot : F) (imp : F → F → F) (Prov : F → Pr
 private lemma hilbertMax_mem_of_derives (hK1 : ∀ a b, Prov (imp a (imp b a)))
     (hK2 : ∀ a b c, Prov (imp (imp a (imp b c)) (imp (imp a b) (imp a c))))
     (hmp : ∀ {a b}, Prov (imp a b) → Prov a → Prov b)
-    (Γ : HilbertMax bot imp Prov) {φ : F} (hd : HilbertDerives imp Prov Γ.1 φ) : φ ∈ Γ.1 := by
-  have hcon : HilbertConsistent bot imp Prov (insert φ Γ.1) := fun hbot ↦
-    Γ.2.1 (.mp (hilbertDerives_deduction hK1 hK2 hmp hbot) hd)
-  rw [← Γ.2.2 _ hcon (Set.subset_insert _ _)]
+    (Γ : HilbertMax bot imp Prov) {φ : F} (hd : HilbertDerives imp Prov Γ.val φ) : φ ∈ Γ.val := by
+  have hcon : HilbertConsistent bot imp Prov (insert φ Γ.val) := fun hbot ↦
+    Γ.property.1 (.mp (hilbertDerives_deduction hK1 hK2 hmp hbot) hd)
+  rw [← Γ.property.2 _ hcon (Set.subset_insert _ _)]
   exact Set.mem_insert _ _
 
 private lemma hilbertMax_neg_mem_iff (hK1 : ∀ a b, Prov (imp a (imp b a)))
     (hK2 : ∀ a b c, Prov (imp (imp a (imp b c)) (imp (imp a b) (imp a c))))
     (hmp : ∀ {a b}, Prov (imp a b) → Prov a → Prov b)
-    (Γ : HilbertMax bot imp Prov) (φ : F) : imp φ bot ∈ Γ.1 ↔ φ ∉ Γ.1 := by
-  refine ⟨fun hneg hφ ↦ Γ.2.1 (.mp (.hyp hneg) (.hyp hφ)), fun hφ ↦ ?_⟩
-  have hinc : ¬ HilbertConsistent bot imp Prov (insert φ Γ.1) := fun hcon ↦
-    hφ (Γ.2.2 _ hcon (Set.subset_insert _ _) ▸ Set.mem_insert _ _)
+    (Γ : HilbertMax bot imp Prov) (φ : F) : imp φ bot ∈ Γ.val ↔ φ ∉ Γ.val := by
+  refine ⟨fun hneg hφ ↦ Γ.property.1 (.mp (.hyp hneg) (.hyp hφ)), fun hφ ↦ ?_⟩
+  have hinc : ¬ HilbertConsistent bot imp Prov (insert φ Γ.val) := fun hcon ↦
+    hφ (Γ.property.2 _ hcon (Set.subset_insert _ _) ▸ Set.mem_insert _ _)
   exact hilbertMax_mem_of_derives hK1 hK2 hmp Γ
     (hilbertDerives_deduction hK1 hK2 hmp (Classical.not_not.mp hinc))
 
@@ -965,10 +965,10 @@ private lemma hilbertMax_imp_mem_iff (hK1 : ∀ a b, Prov (imp a (imp b a)))
     (hK2 : ∀ a b c, Prov (imp (imp a (imp b c)) (imp (imp a b) (imp a c))))
     (hK3 : ∀ a b, Prov (imp (imp (imp a bot) (imp b bot)) (imp b a)))
     (hmp : ∀ {a b}, Prov (imp a b) → Prov a → Prov b)
-    (Γ : HilbertMax bot imp Prov) (φ ψ : F) : imp φ ψ ∈ Γ.1 ↔ (φ ∈ Γ.1 → ψ ∈ Γ.1) := by
+    (Γ : HilbertMax bot imp Prov) (φ ψ : F) : imp φ ψ ∈ Γ.val ↔ (φ ∈ Γ.val → ψ ∈ Γ.val) := by
   refine ⟨fun himp hφ ↦ hilbertMax_mem_of_derives hK1 hK2 hmp Γ
     (.mp (.hyp himp) (.hyp hφ)), fun h ↦ ?_⟩
-  by_cases hφ : φ ∈ Γ.1
+  by_cases hφ : φ ∈ Γ.val
   · exact hilbertMax_mem_of_derives hK1 hK2 hmp Γ (.mp (.ax (hK1 ψ φ)) (.hyp (h hφ)))
   · have hneg := (hilbertMax_neg_mem_iff hK1 hK2 hmp Γ φ).mpr hφ
     exact hilbertMax_mem_of_derives hK1 hK2 hmp Γ
@@ -997,11 +997,11 @@ inductive S4Provable {P : Type u} : UnimodalFormula P → Prop
 
 private lemma s4_truth_lemma (Γ : HilbertMax (bot : UnimodalFormula P) imp S4Provable)
     (ψ : UnimodalFormula P) :
-    ψ.satisfies (fun Δ₁ Δ₂ : HilbertMax bot imp S4Provable ↦ ∀ χ, box χ ∈ Δ₁.1 → χ ∈ Δ₂.1)
-      (fun p ↦ {Δ | var p ∈ Δ.1}) Γ ↔ ψ ∈ Γ.1 := by
+    ψ.satisfies (fun Δ₁ Δ₂ : HilbertMax bot imp S4Provable ↦ ∀ χ, box χ ∈ Δ₁.val → χ ∈ Δ₂.val)
+      (fun p ↦ {Δ | var p ∈ Δ.val}) Γ ↔ ψ ∈ Γ.val := by
   induction ψ generalizing Γ with
   | var _ => rfl
-  | bot => exact ⟨False.elim, fun h ↦ absurd (.hyp h) Γ.2.1⟩
+  | bot => exact ⟨False.elim, fun h ↦ absurd (.hyp h) Γ.property.1⟩
   | imp α β ih1 ih2 =>
     simp only [satisfies_imp, ih1, ih2]
     exact (hilbertMax_imp_mem_iff S4Provable.axK1 S4Provable.axK2 S4Provable.axK3
@@ -1009,9 +1009,9 @@ private lemma s4_truth_lemma (Γ : HilbertMax (bot : UnimodalFormula P) imp S4Pr
   | box α ih =>
     refine ⟨fun h ↦ ?_, fun hbox Δ hrel ↦ (ih Δ).mpr (hrel α hbox)⟩
     by_contra hnot
-    have hcon : HilbertConsistent bot imp S4Provable (insert α.neg {χ | box χ ∈ Γ.1}) :=
+    have hcon : HilbertConsistent bot imp S4Provable (insert α.neg {χ | box χ ∈ Γ.val}) :=
       fun hbot ↦ by
-        have hbox : HilbertDerives imp S4Provable Γ.1 (box α) :=
+        have hbox : HilbertDerives imp S4Provable Γ.val (box α) :=
           hilbertDerives_modal box S4Provable.axK S4Provable.nec (.mp
             (.ax (hilbert_dne S4Provable.axK1 S4Provable.axK2 S4Provable.axK3 S4Provable.mp α))
             (hilbertDerives_deduction S4Provable.axK1 S4Provable.axK2 S4Provable.mp hbot))
@@ -1048,9 +1048,9 @@ theorem s4_finite_preorder_completeness {φ : UnimodalFormula P} (h : ¬ S4Prova
   obtain ⟨Γ₀, hΓ₀⟩ := hilbertLindenbaum bot imp S4Provable hcon
   let R_can : HilbertMax (bot : UnimodalFormula P) imp S4Provable →
       HilbertMax (bot : UnimodalFormula P) imp S4Provable → Prop :=
-    fun Δ₁ Δ₂ ↦ ∀ χ, box χ ∈ Δ₁.1 → χ ∈ Δ₂.1
+    fun Δ₁ Δ₂ ↦ ∀ χ, box χ ∈ Δ₁.val → χ ∈ Δ₂.val
   let V_can : P → Set (HilbertMax (bot : UnimodalFormula P) imp S4Provable) :=
-    fun p ↦ {Δ | var p ∈ Δ.1}
+    fun p ↦ {Δ | var p ∈ Δ.val}
   have hrefl : ∀ Δ, R_can Δ Δ := fun Δ χ hbox ↦
     hilbertMax_mem_of_derives S4Provable.axK1 S4Provable.axK2 S4Provable.mp Δ
       (.mp (.ax (.axT χ)) (.hyp hbox))
@@ -1102,24 +1102,24 @@ inductive DtlOProvable {P : Type u} : DTLFormula P → Prop
 private abbrev DtlOMax (P : Type u) : Type u := HilbertMax (bot : DTLFormula P) imp DtlOProvable
 
 private def dtlOCanNext (Γ : DtlOMax P) : DtlOMax P :=
-  ⟨{α | next α ∈ Γ.1},
+  ⟨{α | next α ∈ Γ.val},
     ⟨fun hbot ↦
-      Γ.2.1 (.mp (.ax (.mp (.axNextNegRight bot) (.necNext
+      Γ.property.1 (.mp (.ax (.mp (.axNextNegRight bot) (.necNext
         (hilbert_ax_id DtlOProvable.axK1 DtlOProvable.axK2 DtlOProvable.mp bot))))
         (hilbertDerives_modal next DtlOProvable.axNextK DtlOProvable.necNext hbot)),
     fun Δ hcon hsub ↦ by
       refine Set.Subset.antisymm (fun α hα ↦ ?_) hsub
       by_contra hnot
-      have hneg : (next α).neg ∈ Γ.1 :=
+      have hneg : (next α).neg ∈ Γ.val :=
         (hilbertMax_neg_mem_iff DtlOProvable.axK1 DtlOProvable.axK2 DtlOProvable.mp Γ
           (next α)).mpr hnot
-      have hnneg : next α.neg ∈ Γ.1 :=
+      have hnneg : next α.neg ∈ Γ.val :=
         hilbertMax_mem_of_derives DtlOProvable.axK1 DtlOProvable.axK2 DtlOProvable.mp Γ
           (.mp (.ax (.axNextNegLeft α)) (.hyp hneg))
       exact hcon (.mp (.hyp (hsub hnneg)) (.hyp hα))⟩⟩
 
 private def dtlOCanRel (Γ Δ : DtlOMax P) : Prop :=
-  ∀ χ : DTLFormula P, box χ ∈ Γ.1 → χ ∈ Δ.1
+  ∀ χ : DTLFormula P, box χ ∈ Γ.val → χ ∈ Δ.val
 
 private lemma dtlOCanRel_iterate {Γ Δ : DtlOMax P} (h : dtlOCanRel Γ Δ) (j : ℕ) :
     dtlOCanRel (dtlOCanNext^[j] Γ) (dtlOCanNext^[j] Δ) := by
@@ -1132,10 +1132,10 @@ private lemma dtlOCanRel_iterate {Γ Δ : DtlOMax P} (h : dtlOCanRel Γ Δ) (j :
       DtlOProvable.mp _ (.mp (.ax (.axCont χ)) (.hyp hbox)))
 
 private lemma dtlOCan_existence (Γ : DtlOMax P) {α : DTLFormula P}
-    (hnot : box α ∉ Γ.1) : ∃ Δ : DtlOMax P, dtlOCanRel Γ Δ ∧ α ∉ Δ.1 := by
-  have hcon : HilbertConsistent bot imp DtlOProvable (insert α.neg {χ | box χ ∈ Γ.1}) :=
+    (hnot : box α ∉ Γ.val) : ∃ Δ : DtlOMax P, dtlOCanRel Γ Δ ∧ α ∉ Δ.val := by
+  have hcon : HilbertConsistent bot imp DtlOProvable (insert α.neg {χ | box χ ∈ Γ.val}) :=
     fun hbot ↦ by
-      have hbox : HilbertDerives imp DtlOProvable Γ.1 (box α) :=
+      have hbox : HilbertDerives imp DtlOProvable Γ.val (box α) :=
         hilbertDerives_modal box DtlOProvable.axK DtlOProvable.necBox (.mp
           (.ax (hilbert_dne DtlOProvable.axK1 DtlOProvable.axK2 DtlOProvable.axK3
             DtlOProvable.mp α))
@@ -1150,7 +1150,7 @@ private lemma dtlOCan_existence (Γ : DtlOMax P) {α : DTLFormula P}
 private def dtlSliceSetoid (S : Finset (DTLFormula P)) (d : ℕ)
     (k : Fin (d + 1)) : Setoid (DtlOMax P) where
   r Γ Δ := ∀ j : ℕ, j ≤ d - k.val → ∀ ψ ∈ S,
-    ψ ∈ (dtlOCanNext^[j] Γ).1 ↔ ψ ∈ (dtlOCanNext^[j] Δ).1
+    ψ ∈ (dtlOCanNext^[j] Γ).val ↔ ψ ∈ (dtlOCanNext^[j] Δ).val
   iseqv := ⟨fun _ _ _ _ _ ↦ Iff.rfl, fun h j hj ψ hψ ↦ (h j hj ψ hψ).symm,
     fun h1 h2 j hj ψ hψ ↦ (h1 j hj ψ hψ).trans (h2 j hj ψ hψ)⟩
 
@@ -1163,10 +1163,10 @@ private noncomputable def dtlSliceProfile (S : Finset (DTLFormula P)) (d : ℕ)
     DtlSliceWorld S d k →
       ({j : Fin (d + 1) // j.val ≤ d - k.val} × {ψ : DTLFormula P // ψ ∈ S} → Bool) :=
   Quotient.lift (s := dtlSliceSetoid S d k)
-    (fun Γ p ↦ by classical exact decide (p.2.1 ∈ (dtlOCanNext^[p.1.1.val] Γ).1))
+    (fun Γ p ↦ by classical exact decide (p.2.val ∈ (dtlOCanNext^[p.1.val.val] Γ).val))
     (fun _ _ h ↦ by
       change (dtlSliceSetoid S d k).r _ _ at h; funext p
-      classical exact decide_eq_decide.mpr (h p.1.1.val p.1.2 p.2.1 p.2.2))
+      classical exact decide_eq_decide.mpr (h p.1.val.val p.1.property p.2.val p.2.property))
 
 private instance instFiniteDtlSliceWorld (S : Finset (DTLFormula P)) (d : ℕ)
     (k : Fin (d + 1)) : Finite (DtlSliceWorld S d k) := by
@@ -1180,7 +1180,7 @@ private def dtlSliceRel (S : Finset (DTLFormula P)) (d : ℕ)
     (k : Fin (d + 1)) : DtlSliceWorld S d k → DtlSliceWorld S d k → Prop :=
   Quotient.lift₂ (s₁ := dtlSliceSetoid S d k) (s₂ := dtlSliceSetoid S d k)
     (fun Γ Δ ↦ ∀ j : ℕ, j ≤ d - k.val → ∀ χ : DTLFormula P,
-      box χ ∈ S → box χ ∈ (dtlOCanNext^[j] Γ).1 → box χ ∈ (dtlOCanNext^[j] Δ).1)
+      box χ ∈ S → box χ ∈ (dtlOCanNext^[j] Γ).val → box χ ∈ (dtlOCanNext^[j] Δ).val)
     (fun _ _ _ _ h1 h2 ↦ by
       change (dtlSliceSetoid S d k).r _ _ at h1; change (dtlSliceSetoid S d k).r _ _ at h2
       exact propext ⟨fun h j hj χ hχ hbox ↦
@@ -1192,7 +1192,7 @@ private lemma dtlSliceRel_mk_iff (S : Finset (DTLFormula P)) (d : ℕ)
     (k : Fin (d + 1)) (Γ Δ : DtlOMax P) :
     dtlSliceRel S d k (Quotient.mk _ Γ) (Quotient.mk _ Δ) ↔
       ∀ j : ℕ, j ≤ d - k.val → ∀ χ : DTLFormula P,
-        box χ ∈ S → box χ ∈ (dtlOCanNext^[j] Γ).1 → box χ ∈ (dtlOCanNext^[j] Δ).1 := Iff.rfl
+        box χ ∈ S → box χ ∈ (dtlOCanNext^[j] Γ).val → box χ ∈ (dtlOCanNext^[j] Δ).val := Iff.rfl
 
 private lemma dtlSliceRel_refl (S : Finset (DTLFormula P)) (d : ℕ)
     (k : Fin (d + 1)) (u : DtlSliceWorld S d k) : dtlSliceRel S d k u u :=
@@ -1226,7 +1226,7 @@ private lemma dtlSliceStep_mono (S : Finset (DTLFormula P)) (d : ℕ)
     (Quotient.mk _ (dtlOCanNext Δ))
   rw [dtlSliceRel_mk_iff]; intro j hj χ hχ hbox
   have hj1 : j + 1 ≤ d - k.val := by simp at hj; omega
-  have hbox' : box χ ∈ (dtlOCanNext^[j + 1] Γ).1 := by
+  have hbox' : box χ ∈ (dtlOCanNext^[j + 1] Γ).val := by
     simpa [Function.iterate_succ_apply] using hbox
   simpa [Function.iterate_succ_apply] using
     (dtlSliceRel_mk_iff S d k Γ Δ).mp hrel (j + 1) hj1 χ hχ hbox'
@@ -1276,7 +1276,7 @@ private lemma dtlFinNext_mono (S : Finset (DTLFormula P)) (d : ℕ)
 
 private def dtlFinVal (S : Finset (DTLFormula P)) (d : ℕ) (p : P) :
     Set (DtlFinWorld S d) :=
-  {x | Quotient.lift (s := dtlSliceSetoid S d x.1) (fun Γ ↦ var p ∈ S ∧ var p ∈ Γ.1)
+  {x | Quotient.lift (s := dtlSliceSetoid S d x.1) (fun Γ ↦ var p ∈ S ∧ var p ∈ Γ.val)
     (fun Γ Δ h ↦ by
       change (dtlSliceSetoid S d x.1).r Γ Δ at h
       exact propext (and_congr_right fun hp ↦ h 0 (Nat.zero_le _) (var p) hp)) x.2}
@@ -1288,10 +1288,10 @@ private lemma dtlFin_truth_lemma (S : Finset (DTLFormula P)) (d : ℕ)
     (ψ : DTLFormula P) (k : Fin (d + 1)) (Γ : DtlOMax P)
     (hψS : ψ ∈ S) (hdtlO : ψ.isDtlO = true) (hdepth : ψ.circleDepth ≤ d - k.val) :
     ψ.KripkeSatisfies (dtlFinRel S d) (dtlFinNext S d) (dtlFinVal S d)
-      ⟨k, Quotient.mk (dtlSliceSetoid S d k) Γ⟩ ↔ ψ ∈ Γ.1 := by
+      ⟨k, Quotient.mk (dtlSliceSetoid S d k) Γ⟩ ↔ ψ ∈ Γ.val := by
   induction ψ generalizing k Γ with
   | var p => simp [KripkeSatisfies, dtlFinVal, hψS]
-  | bot => exact ⟨False.elim, fun h ↦ absurd (.hyp h) Γ.2.1⟩
+  | bot => exact ⟨False.elim, fun h ↦ absurd (.hyp h) Γ.property.1⟩
   | imp α β ih1 ih2 =>
     obtain ⟨hαS, hβS⟩ := (hclosed hψS).1 α β rfl
     simp only [isDtlO_imp, Bool.and_eq_true] at hdtlO
@@ -1313,7 +1313,7 @@ private lemma dtlFin_truth_lemma (S : Finset (DTLFormula P)) (d : ℕ)
       exact hαΔ ((ih k Δ hαS hdtlO hdepth).mp (h ⟨k, Quotient.mk _ Δ⟩ ⟨rfl, hslice⟩))
     · rcases y with ⟨k', u'⟩; obtain ⟨hk, hr⟩ := hrel; subst hk
       refine Quotient.inductionOn u' (fun Δ hrΔ ↦ (ih k Δ hαS hdtlO hdepth).mpr ?_) hr
-      have hboxΔ : box α ∈ Δ.1 :=
+      have hboxΔ : box α ∈ Δ.val :=
         (dtlSliceRel_mk_iff S d k Γ Δ).mp hrΔ 0 (Nat.zero_le _) α hψS hbox
       exact hilbertMax_mem_of_derives DtlOProvable.axK1 DtlOProvable.axK2 DtlOProvable.mp Δ
         (.mp (.ax (.axT α)) (.hyp hboxΔ))

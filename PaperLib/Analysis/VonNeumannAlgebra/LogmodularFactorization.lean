@@ -343,7 +343,7 @@ theorem hasFactorization_iff_exists_unitary_mul {A : Set M} :
         = star (CFC.sqrt x) * (star (u : M) * u) * CFC.sqrt x := by
           rw [star_mul]; simp only [mul_assoc]
       _ = CFC.sqrt x * CFC.sqrt x := by
-          rw [(Unitary.mem_iff.mp u.2).1, mul_one, (CFC.sqrt_nonneg x).star_eq]
+          rw [(Unitary.mem_iff.mp u.property).1, mul_one, (CFC.sqrt_nonneg x).star_eq]
       _ = x := CFC.sqrt_mul_sqrt_self x (IsStrictlyPositive.iff_of_unital.mp hx).1
 
 /-- Exact factorization is symmetric under taking the adjoint set `star A`. -/
@@ -366,7 +366,7 @@ theorem hasFactorization_star_iff {A : Set M} :
         = (u : M) * star (↑v⁻¹ : M) * (star (v : M) * star (u : M)) := by rw [star_mul]
       _ = (u : M) * (star (v * ↑v⁻¹ : M)) * star (u : M) := by
           rw [star_mul]; simp only [mul_assoc]
-      _ = 1 := by rw [v.mul_inv, star_one, mul_one, (Unitary.mem_iff.mp u.2).2]
+      _ = 1 := by rw [v.mul_inv, star_one, mul_one, (Unitary.mem_iff.mp u.property).2]
   have heq : star ((u : M) * v) = ((u : M) * star (↑v⁻¹ : M))⁻¹ʳ := by
     rw [← hw, Ring.inverse_unit]
     exact Units.inv_eq_of_mul_eq_one_right (hw ▸ hprod) |>.symm
@@ -806,15 +806,15 @@ theorem exists_isometry_mul_star_ne_one_lp_nat :
       map_add' := fun f g ↦ by
         ext (_ | k)
         · change shiftFun (f + g) 0 = (⟨shiftFun f, _⟩ + ⟨shiftFun g, _⟩ : lp _ 2) 0
-          rw [lp.coeFn_add]; simp [shiftFun]
+          rw [FunLike.coe_add]; simp [shiftFun]
         · change shiftFun (f + g) (k + 1) = (⟨shiftFun f, _⟩ + ⟨shiftFun g, _⟩ : lp _ 2) (k + 1)
-          rw [lp.coeFn_add]; simp [shiftFun]
+          rw [FunLike.coe_add]; simp [shiftFun]
       map_smul' := fun c f ↦ by
         ext (_ | k)
         · change shiftFun (c • f) 0 = (c • ⟨shiftFun f, _⟩ : lp _ 2) 0
-          rw [lp.coeFn_smul]; simp [shiftFun]
+          rw [FunLike.coe_smul]; simp [shiftFun]
         · change shiftFun (c • f) (k + 1) = (c • ⟨shiftFun f, _⟩ : lp _ 2) (k + 1)
-          rw [lp.coeFn_smul]; simp [shiftFun]
+          rw [FunLike.coe_smul]; simp [shiftFun]
       norm_map' := fun f ↦ by
         have hp : 0 < (2 : ℝ≥0∞).toReal := by norm_num
         have h2 : (2 : ℝ≥0∞).toReal = 2 := by norm_num
@@ -825,6 +825,7 @@ theorem exists_isometry_mul_star_ne_one_lp_nat :
             ((lp.memℓp g).summable hp).tsum_eq_zero_add]
           have hg0 : ‖g 0‖ ^ (2 : ℝ≥0∞).toReal = 0 := by rw [h2]; simp [g, shiftFun]
           rw [hg0, zero_add]
+          rfl
         rw [h2] at hsq
         exact (sq_eq_sq₀ (norm_nonneg g) (norm_nonneg f)).mp (by simpa using hsq) }
   refine ⟨S.toContinuousLinearMap, ?_, ?_⟩

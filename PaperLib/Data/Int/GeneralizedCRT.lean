@@ -54,6 +54,8 @@ congruence bridge. All results are proved unconditionally under standard Lean ax
   doi:10.1007/978-1-4757-2103-4, ISBN 0-387-97329-X.
 * [H. Cohen, *A Course in Computational Algebraic Number Theory*][cohen1993] (1993), Graduate Texts
   in Mathematics 138, Chapter 1, Section 1.3, doi:10.1007/978-3-662-02945-9.
+* Lukas Kölsch, Lucas Krompholz, Gohar M. Kyureghyan, *Factorization and irreducibility of
+  composed products*, arXiv:2402.14613 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -468,7 +470,7 @@ theorem eqValPart_zero_left (n : ℕ) : eqValPart 0 n = 1 := by
 theorem eqValPart_zero_right (m : ℕ) : eqValPart m 0 = 1 := by
   apply Nat.eq_of_factorization_eq (eqValPart_pos m 0).ne' Nat.one_ne_zero
   intro p
-  simp only [factorization_eqValPart, Nat.factorization_zero, Finsupp.coe_zero, Pi.zero_apply]
+  simp only [factorization_eqValPart, Nat.factorization_zero, FunLike.coe_zero, Pi.zero_apply]
   split_ifs with h <;> simp [h]
 
 /-- `Nat.gtValPart 0 n` equals `1`. -/
@@ -519,7 +521,7 @@ theorem eq_eqValPart_mul_gtValPart_mul_ltValPart {m : ℕ} (hm : 0 < m) (n : ℕ
   rw [Nat.factorization_mul (mul_ne_zero (eqValPart_pos m n).ne' (gtValPart_pos m n).ne')
       (ltValPart_pos m n).ne',
     Nat.factorization_mul (eqValPart_pos m n).ne' (gtValPart_pos m n).ne']
-  simp only [Finsupp.coe_add, Pi.add_apply, factorization_eqValPart,
+  simp only [FunLike.coe_add, Pi.add_apply, factorization_eqValPart,
     factorization_gtValPart, factorization_ltValPart]
   rcases lt_trichotomy (m.factorization p) (n.factorization p) with hlt | heq | hgt
   · simp [hlt.ne, hlt.not_gt, hlt]
@@ -575,7 +577,7 @@ theorem lcm_eq_eqValPart_mul_gtValPart_mul_gtValPart {m n : ℕ} (hm : 0 < m) (h
     Nat.factorization_mul (mul_ne_zero (eqValPart_pos m n).ne' (gtValPart_pos n m).ne')
       (gtValPart_pos m n).ne',
     Nat.factorization_mul (eqValPart_pos m n).ne' (gtValPart_pos n m).ne']
-  simp only [Finsupp.sup_apply, Finsupp.coe_add, Pi.add_apply,
+  simp only [Finsupp.sup_apply, FunLike.coe_add, Pi.add_apply,
     factorization_eqValPart, factorization_gtValPart]
   rcases lt_trichotomy (m.factorization p) (n.factorization p) with hlt | heq | hgt
   · simp [hlt.ne, hlt, hlt.not_gt, hlt.le]
@@ -595,7 +597,7 @@ theorem gcd_eq_eqValPart_mul_ltValPart_mul_ltValPart {m n : ℕ} (hm : 0 < m) (h
     Nat.factorization_mul (mul_ne_zero (eqValPart_pos m n).ne' (ltValPart_pos m n).ne')
       (ltValPart_pos n m).ne',
     Nat.factorization_mul (eqValPart_pos m n).ne' (ltValPart_pos m n).ne']
-  simp only [Finsupp.inf_apply, Finsupp.coe_add, Pi.add_apply,
+  simp only [Finsupp.inf_apply, FunLike.coe_add, Pi.add_apply,
     factorization_eqValPart, factorization_ltValPart]
   rcases lt_trichotomy (m.factorization p) (n.factorization p) with hlt | heq | hgt
   · simp [hlt.ne, hlt, hlt.not_gt, hlt.le]
@@ -626,7 +628,7 @@ theorem lcm_eq_lcm_and_lcm_eq_lcm_iff_exists_dvd {m n : ℕ} (hm : 0 < m) (hn : 
       intro p
       by_cases hp : p.Prime
       · rw [Nat.factorization_mul (gtValPart_pos n m).ne' (gtValPart_pos m n).ne']
-        simp only [Finsupp.coe_add, Pi.add_apply, factorization_gtValPart]
+        simp only [FunLike.coe_add, Pi.add_apply, factorization_gtValPart]
         by_cases hne : m.factorization p = n.factorization p
         · simp [hne]
         · have hrp := hrval p hp hne
@@ -658,7 +660,7 @@ theorem lcm_eq_lcm_and_lcm_eq_lcm_iff_exists_dvd {m n : ℕ} (hm : 0 < m) (hn : 
       rw [Nat.factorization_mul (mul_ne_zero ho'pos.ne' (gtValPart_pos n m).ne')
           (gtValPart_pos m n).ne',
         Nat.factorization_mul ho'pos.ne' (gtValPart_pos n m).ne']
-      simp only [Finsupp.coe_add, Pi.add_apply, ho'p, zero_add, factorization_gtValPart]
+      simp only [FunLike.coe_add, Pi.add_apply, ho'p, zero_add, factorization_gtValPart]
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · simp [hlt, hlt.not_gt, max_eq_right hlt.le]
       · simp [hgt.not_gt, hgt, max_eq_left hgt.le]
@@ -672,15 +674,15 @@ theorem eqValPart_eq_one_iff {m n : ℕ} (hm : 0 < m) (hn : 0 < n) :
   · intro heq1 p hp hpmn heqp
     have hpos : 0 < (m * n).factorization p :=
       hp.factorization_pos_of_dvd (mul_ne_zero hm.ne' hn.ne') hpmn
-    rw [Nat.factorization_mul hm.ne' hn.ne', Finsupp.coe_add, Pi.add_apply, heqp] at hpos
+    rw [Nat.factorization_mul hm.ne' hn.ne', FunLike.coe_add, Pi.add_apply, heqp] at hpos
     have heq_val : (eqValPart m n).factorization p = m.factorization p := by
       simp [factorization_eqValPart, heqp]
-    rw [heq1, Nat.factorization_one, Finsupp.coe_zero, Pi.zero_apply] at heq_val
+    rw [heq1, Nat.factorization_one, FunLike.coe_zero, Pi.zero_apply] at heq_val
     omega
   · intro hdiff
     apply Nat.eq_of_factorization_eq (eqValPart_pos m n).ne' Nat.one_ne_zero
     intro p
-    rw [Nat.factorization_one, Finsupp.coe_zero, Pi.zero_apply, factorization_eqValPart]
+    rw [Nat.factorization_one, FunLike.coe_zero, Pi.zero_apply, factorization_eqValPart]
     split_ifs with heq
     · by_cases hp : p.Prime
       · by_cases hpmn : p ∣ m * n
@@ -786,7 +788,7 @@ theorem dvd_div_minFac_of_dvd_of_factorization_lt {m k : ℕ}
   have hp : Nat.Prime m.minFac := Nat.minFac_prime hm.ne'
   rw [dvd_div_minFac_iff, ← Nat.factorization_le_iff_dvd (mul_ne_zero hk0.ne' hp.ne_zero) hm0.ne']
   intro q
-  rw [Nat.factorization_mul hk0.ne' hp.ne_zero, hp.factorization, Finsupp.coe_add, Pi.add_apply]
+  rw [Nat.factorization_mul hk0.ne' hp.ne_zero, hp.factorization, FunLike.coe_add, Pi.add_apply]
   rcases eq_or_ne q m.minFac with rfl | hne
   · rw [Finsupp.single_eq_same]
     omega
@@ -846,7 +848,7 @@ theorem two_pow_factorization_dvd_sub_of_modEq {m n : ℕ}
     rw [hcop.gcd_eq_one] at h2gcd
     omega
   have hfac_eq : (m * n).factorization 2 = m.factorization 2 := by
-    rw [Nat.factorization_mul hm.ne' hn.ne', Finsupp.coe_add, Pi.add_apply,
+    rw [Nat.factorization_mul hm.ne' hn.ne', FunLike.coe_add, Pi.add_apply,
       Nat.factorization_eq_zero_of_not_dvd hnot2n, add_zero]
   rw [hfac_eq]
   have hpow_dvd_m : (2 ^ m.factorization 2 : ℤ) ∣ (m : ℤ) :=

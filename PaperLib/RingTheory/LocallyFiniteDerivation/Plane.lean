@@ -8,6 +8,7 @@ import PaperLib.RingTheory.LocallyFiniteDerivation.NontrivialIsotropy
 import PaperLib.RingTheory.LocallyFiniteDerivation.PlaneAut
 import Mathlib.Data.Nat.Nth
 import Mathlib.LinearAlgebra.FreeModule.PID
+import TauCeti.RingTheory.MvPolynomial.Rescale
 
 /-!
 # Classification of Locally Finite Plane Derivations
@@ -32,6 +33,11 @@ derivations (`Derivation.IsSemisimple.exists_conjAlgEquiv_diag`):
 
 - `Derivation.IsSemisimple.exists_conjAlgEquiv_diag`.
 - `Derivation.isLocallyFinite_plane_classification`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,13 +89,13 @@ private lemma prod_prime_zpow_eq_one_iff {K : Type*} [Field K] [CharZero K] (r :
   have hfac_eval : ∀ e : Fin r → ℕ,
       (∏ i : Fin r, p i ^ (e i)).factorization (p j) = e j := fun e ↦ by
     rw [Nat.factorization_prod (fun i _ ↦ pow_ne_zero (e i) (hp_prime i).ne_zero),
-      Finsupp.finsetSum_apply]
+      sum_apply]
     have hterm : ∀ i : Fin r, (p i ^ (e i)).factorization (p j) = if i = j then e j else 0 :=
       fun i ↦ by
         rw [(hp_prime i).factorization_pow, Finsupp.single_apply]
         by_cases hij : i = j
         · subst hij; simp
-        · have hne : p i ≠ p j := fun h ↦ hij (hp_inj h)
+        · have hne : p j ≠ p i := fun h ↦ hij (hp_inj h.symm)
           simp [hij, hne]
     rw [Finset.sum_congr rfl fun i _ ↦ hterm i]
     simp
@@ -130,7 +136,7 @@ private lemma exists_eigenvalue_of_diag_conj {K : Type*} [Field K]
     exact h1
   have hy0 : y ≠ 0 := fun h ↦ hz0 (φ.symm.injective (by simpa [y] using h))
   have hd_ne : d ≠ 0 := fun h ↦ hy0 (by rw [← hy_sum, h, DFinsupp.support_zero, Finset.sum_empty])
-  obtain ⟨α₀, hα₀⟩ := Finset.nonempty_iff_ne_empty.mpr (mt DFinsupp.support_eq_empty.mp hd_ne)
+  obtain ⟨α₀, hα₀⟩ := Finset.ne_empty_iff_nonempty.mp (mt DFinsupp.support_eq_empty.mp hd_ne)
   let σ := D.eigenspaceScaleAlgEquiv M hM χ h0 hadd
   have hσ_y : σ y = (μz : K) • y := by
     apply φ.injective
@@ -140,13 +146,13 @@ private lemma exists_eigenvalue_of_diag_conj {K : Type*} [Field K]
     conv_lhs => rw [← hy_sum]
     rw [map_sum]
     refine Finset.sum_congr rfl fun ν _ ↦ ?_
-    exact D.eigenspaceScaleAlgEquiv_apply_of_mem M hM χ h0 hadd ν (d ν).2
+    exact D.eigenspaceScaleAlgEquiv_apply_of_mem M hM χ h0 hadd ν (d ν).property
   have hRHS : (μz : K) • y = ∑ ν ∈ d.support, (μz : K) • (d ν : MvPolynomial (Fin 2) K) := by
     rw [← hy_sum, Finset.smul_sum]
   have hcomp_eq : e (∑ ν ∈ d.support, DirectSum.lof K M (fun κ ↦ ED κ) ν
-      ⟨(χ ν : K) • (d ν : MvPolynomial (Fin 2) K), Submodule.smul_mem _ _ (d ν).2⟩) =
+      ⟨(χ ν : K) • (d ν : MvPolynomial (Fin 2) K), Submodule.smul_mem _ _ (d ν).property⟩) =
       e (∑ ν ∈ d.support, DirectSum.lof K M (fun κ ↦ ED κ) ν
-      ⟨(μz : K) • (d ν : MvPolynomial (Fin 2) K), Submodule.smul_mem _ _ (d ν).2⟩) := by
+      ⟨(μz : K) • (d ν : MvPolynomial (Fin 2) K), Submodule.smul_mem _ _ (d ν).property⟩) := by
     have hcoe_lof : ∀ (ν : M) (x : ED ν),
         e (DirectSum.lof K M (fun κ ↦ ED κ) ν x) = (x : MvPolynomial (Fin 2) K) := fun ν x ↦ by
       change DirectSum.coeLinearMap ED (DirectSum.lof K M (fun κ ↦ ED κ) ν x) = _
@@ -160,7 +166,7 @@ private lemma exists_eigenvalue_of_diag_conj {K : Type*} [Field K]
     simp only [DirectSum.sum_apply, DirectSum.lof_eq_of, Submodule.coe_sum] at hcoeff
     have hfin : ∀ g : M → K,
         (∑ x ∈ d.support, ((DirectSum.of (fun κ ↦ ↥(ED κ)) x)
-          ⟨g x • (d x : MvPolynomial (Fin 2) K), Submodule.smul_mem _ _ (d x).2⟩ ν :
+          ⟨g x • (d x : MvPolynomial (Fin 2) K), Submodule.smul_mem _ _ (d x).property⟩ ν :
             MvPolynomial (Fin 2) K)) =
         g ν • (d ν : MvPolynomial (Fin 2) K) := fun g ↦ by
       rw [Finset.sum_eq_single ν]
@@ -184,7 +190,7 @@ private lemma exists_eigenvalue_of_diag_conj {K : Type*} [Field K]
     · intro hnot; exact absurd hα₀ hnot
   have hy_eig : D y = (α₀ : K) • y := by
     rw [hy_eq]
-    exact Module.End.mem_eigenspace_iff.mp (d α₀).2
+    exact Module.End.mem_eigenspace_iff.mp (d α₀).property
   refine ⟨(α₀ : K), ?_⟩
   rw [conjAlgEquiv_apply]
   change φ (D y) = _
@@ -279,26 +285,29 @@ theorem IsSemisimple.exists_conjAlgEquiv_diag {K : Type*} [Field K] [IsAlgClosed
   let p_unit : Fin r → Kˣ := fun i ↦
     Units.mk0 (Nat.nth Nat.Prime i : K)
       (Nat.cast_ne_zero.mpr (Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime i).ne_zero)
-  let χ : M → Kˣ := fun μ ↦ ∏ i : Fin r, (p_unit i) ^ (b.repr ⟨μ.1, μ.2⟩ i)
+  let χ : M → Kˣ := fun μ ↦ ∏ i : Fin r, (p_unit i) ^ (b.repr ⟨μ.val, μ.property⟩ i)
   have hχ0 : χ 0 = 1 := by simp [χ]
   have hχadd : ∀ μ ν : M, χ (μ + ν) = χ μ * χ ν := fun μ ν ↦ by
     simp only [χ, ← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
-    have hadd' : (⟨(μ + ν : M).1, (μ + ν).2⟩ : Msub) = ⟨μ.1, μ.2⟩ + ⟨ν.1, ν.2⟩ := rfl
-    rw [hadd', map_add, Finsupp.add_apply, zpow_add]
+    have hadd' : (⟨(μ + ν : M).val, (μ + ν).property⟩ : Msub) =
+        ⟨μ.val, μ.property⟩ + ⟨ν.val, ν.property⟩ := rfl
+    rw [hadd', map_add, add_apply, zpow_add]
   have hχ_inj : Function.Injective χ := by
     intro μ ν hμν
     have hdiv : χ (μ - ν) = 1 := by
       have hadd_sub := hχadd (μ - ν) ν
       rw [sub_add_cancel] at hadd_sub
       exact mul_right_cancel (hadd_sub.symm.trans (hμν ▸ (one_mul (χ ν)).symm))
-    have hval1 : (∏ i : Fin r, (Nat.nth Nat.Prime i : K) ^ (b.repr ⟨(μ - ν).1, (μ - ν).2⟩ i)) =
+    have hval1 : (∏ i : Fin r, (Nat.nth Nat.Prime i : K) ^ (b.repr ⟨(μ - ν).val, (μ -
+        ν).property⟩ i)) =
         1 := by
       have hcoe := congrArg (Units.coeHom K) hdiv
       simpa only [χ, map_prod, map_zpow, Units.coeHom_apply, Units.val_mk0, p_unit,
         map_one] using hcoe
-    have hc0 := prod_prime_zpow_eq_one_iff r (fun i ↦ b.repr ⟨(μ - ν).1, (μ - ν).2⟩ i) hval1
-    have hsub0 : (⟨(μ - ν).1, (μ - ν).2⟩ : Msub) = 0 :=
+    have hc0 := prod_prime_zpow_eq_one_iff r (fun i ↦ b.repr ⟨(μ - ν).val, (μ -
+        ν).property⟩ i) hval1
+    have hsub0 : (⟨(μ - ν).val, (μ - ν).property⟩ : Msub) = 0 :=
       b.repr.injective (by ext i; simpa using congrFun hc0 i)
     exact sub_eq_zero.mp (Subtype.ext (congrArg Subtype.val hsub0))
   let σ := D.eigenspaceScaleAlgEquiv M hM_span χ hχ0 hχadd
@@ -316,9 +325,9 @@ theorem IsSemisimple.exists_conjAlgEquiv_diag {K : Type*} [Field K] [IsAlgClosed
     exact D.eigenspaceScaleAlgEquiv_apply_of_mem M hM_span χ hχ0 hχadd μ hv
   obtain ⟨φ, μ₁, μ₂, hdiag⟩ := hσ_ss.exists_conj_eq_diag
   have hdiag0 : (φ * σ * φ⁻¹) (X 0) = (μ₁ : K) • X 0 := by
-    rw [hdiag, diagAut_X_zero, smul_eq_C_mul]
+    simp [hdiag, rescaleEquiv_apply, rescale_X, smul_eq_C_mul]
   have hdiag1 : (φ * σ * φ⁻¹) (X 1) = (μ₂ : K) • X 1 := by
-    rw [hdiag, diagAut_X_one, smul_eq_C_mul]
+    simp [hdiag, rescaleEquiv_apply, rescale_X, smul_eq_C_mul]
   obtain ⟨α, hα⟩ :=
     exists_eigenvalue_of_diag_conj D M hM_span χ hχ0 hχadd hχ_inj φ (X_ne_zero 0) hdiag0
   obtain ⟨β, hβ⟩ :=
@@ -375,19 +384,20 @@ private lemma coeff_diagDeriv {K : Type*} [Field K] (α β : K) (p : MvPolynomia
     (diagDeriv α β p).coeff d = ((d 0 : K) * α + (d 1 : K) * β) * p.coeff d := by
   induction p using MvPolynomial.induction_on generalizing d with
   | C r =>
-    simp only [derivation_C, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply, coeff_C]
+    simp only [derivation_C, AddMonoidAlgebra.coeff_zero, zero_apply, coeff_C]
     by_cases hd0 : d = 0
     · subst hd0; simp
-    · simp [Ne.symm hd0]
+    · simp [hd0]
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hp, hq]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, hp, hq]
     ring
   | mul_X p i hp =>
     have hdx : (diagDeriv α β) (X i) = (if i = 0 then α else β) • X i := by
       have hi : i = 0 ∨ i = 1 := by fin_cases i <;> simp
       rcases hi with rfl | rfl <;> simp [diagDeriv, smul_eq_C_mul]
     rw [Derivation.leibniz, hdx, smul_eq_mul, smul_eq_mul, mul_smul_comm,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_smul, smul_eq_mul]
+      AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_smul,
+      smul_apply, smul_eq_mul]
     have hX : ∀ (f : MvPolynomial (Fin 2) K) (j : Fin 2),
         (f * X j).coeff d = if d j = 0 then 0 else f.coeff (d - Finsupp.single j 1) := by
       intro f j
@@ -431,7 +441,8 @@ private lemma weight_eq_of_commute_diagDeriv {K : Type*} [Field K] {α β : K}
     have h0 := congrArg (fun p : MvPolynomial (Fin 2) K ↦ p.coeff d) (hcomm_fun (X 0))
     have hdx0 : diagDeriv α β (X 0) = α • X 0 := by
       simp [diagDeriv, smul_eq_C_mul]
-    rw [coeff_diagDeriv, hdx0, N.map_smul, coeff_smul, smul_eq_mul] at h0
+    rw [coeff_diagDeriv, hdx0, N.map_smul, AddMonoidAlgebra.coeff_smul, smul_apply,
+      smul_eq_mul] at h0
     have hne : (N (X 0)).coeff d ≠ 0 := mem_support_iff.mp hd
     have hdiff : (((d 0 : K) - 1) * α + (d 1 : K) * β) * (N (X 0)).coeff d = 0 := by
       linear_combination h0
@@ -440,7 +451,8 @@ private lemma weight_eq_of_commute_diagDeriv {K : Type*} [Field K] {α β : K}
     have h1 := congrArg (fun p : MvPolynomial (Fin 2) K ↦ p.coeff d) (hcomm_fun (X 1))
     have hdx1 : diagDeriv α β (X 1) = β • X 1 := by
       simp [diagDeriv, smul_eq_C_mul]
-    rw [coeff_diagDeriv, hdx1, N.map_smul, coeff_smul, smul_eq_mul] at h1
+    rw [coeff_diagDeriv, hdx1, N.map_smul, AddMonoidAlgebra.coeff_smul, smul_apply,
+      smul_eq_mul] at h1
     have hne : (N (X 1)).coeff d ≠ 0 := mem_support_iff.mp hd
     have hdiff : ((d 0 : K) * α + ((d 1 : K) - 1) * β) * (N (X 1)).coeff d = 0 := by
       linear_combination h1
@@ -834,7 +846,7 @@ private lemma lnd_case_pos_ratio_aux {K : Type*} [Field K]
     rw [hiter0 k] at hk
     have hcoeff := congrArg (fun p : MvPolynomial (Fin 2) K ↦ p.coeff (Finsupp.single 0 1)) hk
     simp only [coeff_C_mul, coeff_X, ↓reduceIte, mul_one, AddMonoidAlgebra.coeff_zero,
-      Finsupp.zero_apply] at hcoeff
+      zero_apply] at hcoeff
     exact eq_zero_of_pow_eq_zero hcoeff
   have hN0_zero : N (X 0) = 0 := by rw [hN0, hc0, C_0, zero_mul]
   have hd0 : d₀ = 0 := by
@@ -854,15 +866,15 @@ private lemma lnd_case_pos_ratio_aux {K : Type*} [Field K]
     obtain ⟨e, hk_eq⟩ := hiter1 k
     rw [hk_eq] at hk
     have hcoeff := congrArg (fun p : MvPolynomial (Fin 2) K ↦ p.coeff (Finsupp.single 1 1)) hk
-    have hne_mon : Finsupp.single (0 : Fin 2) m ≠ Finsupp.single 1 1 := fun h ↦ by
+    have hne_mon : Finsupp.single (1 : Fin 2) 1 ≠ Finsupp.single 0 m := fun h ↦ by
       have := DFunLike.congr_fun h 1
       simp at this
     have hx0m : C e * (X (0 : Fin 2) ^ m : MvPolynomial (Fin 2) K) =
         monomial (Finsupp.single 0 m) e := by
       rw [X_pow_eq_monomial, ← smul_eq_C_mul, smul_monomial, smul_eq_mul, mul_one]
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hx0m, coeff_monomial] at hcoeff
+    rw [AddMonoidAlgebra.coeff_add, add_apply, hx0m, coeff_monomial] at hcoeff
     simp only [hne_mon, ↓reduceIte, add_zero, coeff_C_mul, coeff_X, mul_one,
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply] at hcoeff
+      AddMonoidAlgebra.coeff_zero, zero_apply] at hcoeff
     exact eq_zero_of_pow_eq_zero hcoeff
   exact ⟨hN0_zero, by rw [hN1, hd0, C_0, zero_mul, zero_add]⟩
 
@@ -870,14 +882,14 @@ private lemma plane_poly_of_support_two {K : Type*} [Field K] (p : MvPolynomial 
     {d₁ d₂ : Fin 2 →₀ ℕ} (hne : d₁ ≠ d₂) (hp : ∀ d ∈ p.support, d = d₁ ∨ d = d₂) :
     p = C (p.coeff d₁) * monomial d₁ 1 + C (p.coeff d₂) * monomial d₂ 1 := by
   ext d
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_C_mul, coeff_monomial,
+  rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_C_mul, coeff_monomial,
     coeff_C_mul, coeff_monomial]
   by_cases h1 : d = d₁
-  · subst h1; simp [hne.symm]
+  · subst h1; simp [hne]
   · by_cases h2 : d = d₂
-    · subst h2; simp [hne]
+    · subst h2; simp [hne.symm]
     · have hnot : d ∉ p.support := fun hm ↦ (hp d hm).elim h1 h2
-      simp [notMem_support_iff.mp hnot, Ne.symm h1, Ne.symm h2]
+      simp [notMem_support_iff.mp hnot, h1, h2]
 
 private lemma single_zero_one_ne_single_one_one :
     Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single 1 1 := fun h ↦ by
@@ -1078,7 +1090,7 @@ private lemma lnd_commute_diagDeriv_nonlin {K : Type*} [Field K] [CharZero K]
         by_cases hd : d = Finsupp.single 1 1
         · subst hd; simp
         · have hnot : d ∉ (N (X 1)).support := fun hm ↦ hd (hN1_diag d hm)
-          simp [notMem_support_iff.mp hnot, Ne.symm hd]
+          simp [notMem_support_iff.mp hnot, hd]
       let sw := MvPolynomial.swapAut (R := K) (0 : Fin 2) 1
       let N' := N.conjAlgEquiv sw
       have hN' : N'.IsLocallyNilpotent := (N.isLocallyNilpotent_conjAlgEquiv_iff sw).mpr hN
@@ -1102,7 +1114,15 @@ private lemma lnd_commute_diagDeriv_nonlin {K : Type*} [Field K] [CharZero K]
           · change N' (X 1) = 0; rw [hN'1, hc0, C_0, zero_mul]
         change N'.conjAlgEquiv sw.symm = 0
         rw [hN'0', conjAlgEquiv_zero]
-      let s := MvPolynomial.diagAut (1 : Kˣ) (Units.mk0 c hc)
+      let s := MvPolynomial.rescaleEquiv ![(1 : Kˣ), Units.mk0 c hc]
+      have hs0 : s (X 0) = X 0 := by
+        simp [s, rescaleEquiv_apply, rescale_X]
+      have hs1 : s (X 1) = C c * X 1 := by
+        simp [s, rescaleEquiv_apply, rescale_X]
+      have hss0 : s.symm (X 0) = X 0 := by
+        simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
+      have hss1 : s.symm (X 1) = C c⁻¹ * X 1 := by
+        simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
       refine ⟨sw.trans s, Or.inl ⟨β, m, hβ, hm2, ?_⟩⟩
       refine MvPolynomial.derivation_ext fun i ↦ ?_
       rw [conjAlgEquiv_trans]
@@ -1118,26 +1138,19 @@ private lemma lnd_commute_diagDeriv_nonlin {K : Type*} [Field K] [CharZero K]
       rcases hi with rfl | rfl
       · have hdx0 : diagDeriv β α (X 0) = C β * X 0 := by
           simp [diagDeriv]
-        rw [diagAut_symm, inv_one, diagAut_X_zero, Units.val_one, C_1, one_mul, hdx0, hN'0,
-          _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C,
-          diagAut_X_zero, Units.val_one, C_1, one_mul, add_apply, smul_apply, smul_apply,
-          pderiv_X_self, pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_zero, add_zero,
-          smul_eq_mul, mul_one]
+        rw [hss0, hdx0, hN'0, _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C, hs0,
+          add_apply, smul_apply, smul_apply, pderiv_X_self,
+          pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_zero, add_zero, smul_eq_mul, mul_one]
       · have hdx1 : diagDeriv β α (X 1) = C α * X 1 := by
           simp [diagDeriv]
-        rw [diagAut_symm, diagAut_X_one, derivation_C_mul, derivation_C_mul, hdx1, hN'1,
+        rw [hss1, derivation_C_mul, derivation_C_mul, hdx1, hN'1,
           _root_.map_mul, _root_.map_mul, _root_.map_mul, _root_.map_mul, _root_.map_pow,
-          algEquiv_C, algEquiv_C, algEquiv_C, diagAut_X_one, diagAut_X_zero,
-          Units.val_one, C_1, one_mul]
-        have hcinv : ((Units.mk0 c hc)⁻¹ : Kˣ).val * c = 1 := by
-          rw [Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_cancel₀ hc]
-        have hcinvc : ((Units.mk0 c hc)⁻¹ : Kˣ).val * (α * c) = β * (m : K) := by
-          rw [Units.val_inv_eq_inv_val, Units.val_mk0]
+          algEquiv_C, algEquiv_C, algEquiv_C, hs1, hs0]
+        have hcinvc : c⁻¹ * α * c = β * (m : K) := by
           field_simp [hc]
           rw [hα_eq]; ring
-        simp only [← mul_assoc, ← C_mul, Units.val_mk0]
-        rw [show (↑(Units.mk0 c hc)⁻¹ : K) * α * c = β * (m : K) by
-          rw [mul_assoc, hcinvc], hcinv, C_1, one_mul]
+        simp only [← mul_assoc, ← C_mul]
+        rw [hcinvc, inv_mul_cancel₀ hc, C_1, one_mul]
         simp [add_apply, smul_apply, pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), smul_eq_mul]
     · have hN0_diag : ∀ d ∈ (N (X 0)).support, d = Finsupp.single 0 1 := fun d hd ↦ by
         rcases hclass0 d hd with h0 | ⟨hd0_0, -, -⟩
@@ -1149,7 +1162,7 @@ private lemma lnd_commute_diagDeriv_nonlin {K : Type*} [Field K] [CharZero K]
         by_cases hd : d = Finsupp.single 0 1
         · subst hd; simp
         · have hnot : d ∉ (N (X 0)).support := fun hm ↦ hd (hN0_diag d hm)
-          simp [notMem_support_iff.mp hnot, Ne.symm hd]
+          simp [notMem_support_iff.mp hnot, hd]
       by_cases hex1 : ∃ d₁ ∈ (N (X 1)).support, d₁ 1 = 0
       · obtain ⟨d₁, hd₁, hd₁1⟩ := hex1
         obtain hsing | ⟨-, hm2, hβ_eq⟩ := hclass1 d₁ hd₁
@@ -1180,7 +1193,15 @@ private lemma lnd_commute_diagDeriv_nonlin {K : Type*} [Field K] [CharZero K]
           fin_cases i
           · exact hN0_z
           · change N (X 1) = 0; rw [hN1_z, hc0, C_0, zero_mul]
-        let s := MvPolynomial.diagAut (1 : Kˣ) (Units.mk0 c hc)
+        let s := MvPolynomial.rescaleEquiv ![(1 : Kˣ), Units.mk0 c hc]
+        have hs0 : s (X 0) = X 0 := by
+          simp [s, rescaleEquiv_apply, rescale_X]
+        have hs1 : s (X 1) = C c * X 1 := by
+          simp [s, rescaleEquiv_apply, rescale_X]
+        have hss0 : s.symm (X 0) = X 0 := by
+          simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
+        have hss1 : s.symm (X 1) = C c⁻¹ * X 1 := by
+          simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
         refine ⟨s, Or.inl ⟨α, m, hα, hm2, ?_⟩⟩
         refine MvPolynomial.derivation_ext fun i ↦ ?_
         rw [hD_eq, conjAlgEquiv_add, add_apply, conjAlgEquiv_apply, conjAlgEquiv_apply]
@@ -1188,26 +1209,20 @@ private lemma lnd_commute_diagDeriv_nonlin {K : Type*} [Field K] [CharZero K]
         rcases hi with rfl | rfl
         · have hdx0 : diagDeriv α β (X 0) = C α * X 0 := by
             simp [diagDeriv]
-          rw [diagAut_symm, inv_one, diagAut_X_zero, Units.val_one, C_1, one_mul, hdx0, hN0_z,
-            _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C,
-            diagAut_X_zero, Units.val_one, C_1, one_mul, add_apply, smul_apply, smul_apply,
-            pderiv_X_self, pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_zero, add_zero,
-            smul_eq_mul, mul_one]
+          rw [hss0, hdx0, hN0_z, _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C, hs0,
+            add_apply, smul_apply, smul_apply, pderiv_X_self,
+            pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1), smul_zero, add_zero, smul_eq_mul,
+            mul_one]
         · have hdx1 : diagDeriv α β (X 1) = C β * X 1 := by
             simp [diagDeriv]
-          rw [diagAut_symm, diagAut_X_one, derivation_C_mul, derivation_C_mul, hdx1, hN1_z,
+          rw [hss1, derivation_C_mul, derivation_C_mul, hdx1, hN1_z,
             _root_.map_mul, _root_.map_mul, _root_.map_mul, _root_.map_mul, _root_.map_pow,
-            algEquiv_C, algEquiv_C, algEquiv_C, diagAut_X_one, diagAut_X_zero,
-            Units.val_one, C_1, one_mul]
-          have hcinv : ((Units.mk0 c hc)⁻¹ : Kˣ).val * c = 1 := by
-            rw [Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_cancel₀ hc]
-          have hcinvc : ((Units.mk0 c hc)⁻¹ : Kˣ).val * (β * c) = α * (m : K) := by
-            rw [Units.val_inv_eq_inv_val, Units.val_mk0]
+            algEquiv_C, algEquiv_C, algEquiv_C, hs1, hs0]
+          have hcinvc : c⁻¹ * β * c = α * (m : K) := by
             field_simp [hc]
             rw [hβ_eq]; ring
-          simp only [← mul_assoc, ← C_mul, Units.val_mk0]
-          rw [show (↑(Units.mk0 c hc)⁻¹ : K) * β * c = α * (m : K) by
-            rw [mul_assoc, hcinvc], hcinv, C_1, one_mul]
+          simp only [← mul_assoc, ← C_mul]
+          rw [hcinvc, inv_mul_cancel₀ hc, C_1, one_mul]
           simp [add_apply, smul_apply, pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), smul_eq_mul]
       · have hN1_diag : ∀ d ∈ (N (X 1)).support, d = Finsupp.single 1 1 := fun d hd ↦ by
           rcases hclass1 d hd with h1 | ⟨hd1_0, -, -⟩
@@ -1219,7 +1234,7 @@ private lemma lnd_commute_diagDeriv_nonlin {K : Type*} [Field K] [CharZero K]
           by_cases hd : d = Finsupp.single 1 1
           · subst hd; simp
           · have hnot : d ∉ (N (X 1)).support := fun hm ↦ hd (hN1_diag d hm)
-            simp [notMem_support_iff.mp hnot, Ne.symm hd]
+            simp [notMem_support_iff.mp hnot, hd]
         refine ⟨AlgEquiv.refl, Or.inr ⟨α + (N (X 0)).coeff (Finsupp.single 0 1), 0, 0,
           β + (N (X 1)).coeff (Finsupp.single 1 1), ?_⟩⟩
         refine MvPolynomial.derivation_ext fun i ↦ ?_
@@ -1338,7 +1353,13 @@ theorem isLocallyFinite_plane_classification {K : Type*} [Field K] [IsAlgClosed 
         have hw := weight_eq_of_commute_diagDeriv hcomm
         rw [hα0] at hw
         obtain ⟨c₀, hc₀, hEn0_eq, hEn1_eq⟩ := lnd_case_alpha_zero hEn_nil hEn0 hβ hw
-        let s := MvPolynomial.diagAut (Units.mk0 c₀ hc₀) 1
+        let s := MvPolynomial.rescaleEquiv ![Units.mk0 c₀ hc₀, (1 : Kˣ)]
+        have hs1 : s (X 1) = X 1 := by
+          simp [s, rescaleEquiv_apply, rescale_X]
+        have hss0 : s.symm (X 0) = C c₀⁻¹ * X 0 := by
+          simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
+        have hss1 : s.symm (X 1) = X 1 := by
+          simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
         refine ⟨φ.trans s, Or.inr (Or.inl ⟨β, hβ, ?_⟩)⟩
         rw [conjAlgEquiv_trans]
         change E.conjAlgEquiv s = _
@@ -1348,15 +1369,13 @@ theorem isLocallyFinite_plane_classification {K : Type*} [Field K] [IsAlgClosed 
         rcases hi with rfl | rfl
         · have hdx0 : diagDeriv 0 β (X 0) = 0 := by
             simp [diagDeriv]
-          rw [diagAut_symm, inv_one, diagAut_X_zero, derivation_C_mul, derivation_C_mul, hdx0,
-            hEn0_eq, mul_zero, _root_.map_zero, zero_add, _root_.map_mul, algEquiv_C, algEquiv_C,
-            ← C_mul, Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_cancel₀ hc₀, C_1]
+          rw [hss0, derivation_C_mul, derivation_C_mul, hdx0, hEn0_eq, mul_zero,
+            _root_.map_zero, zero_add, _root_.map_mul, algEquiv_C, algEquiv_C, ← C_mul,
+            inv_mul_cancel₀ hc₀, C_1]
           simp [pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
         · have hdx1 : diagDeriv 0 β (X 1) = C β * X 1 := by
             simp [diagDeriv]
-          rw [diagAut_symm, inv_one, diagAut_X_one, Units.val_one, C_1, one_mul, hdx1, hEn1_eq,
-            _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C,
-            diagAut_X_one, Units.val_one, C_1, one_mul]
+          rw [hss1, hdx1, hEn1_eq, _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C, hs1]
           simp [pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), smul_eq_mul]
       · by_cases hβ0 : β = 0
         · let sw := MvPolynomial.swapAut (R := K) (0 : Fin 2) 1
@@ -1379,7 +1398,13 @@ theorem isLocallyFinite_plane_classification {K : Type*} [Field K] [IsAlgClosed 
             rw [hcomm, conjAlgEquiv_zero]
           have hw' := weight_eq_of_commute_diagDeriv hcomm'
           obtain ⟨c₀, hc₀, hEn'0_eq, hEn'1_eq⟩ := lnd_case_alpha_zero hEn' hEn'0 hα0 hw'
-          let s := MvPolynomial.diagAut (Units.mk0 c₀ hc₀) 1
+          let s := MvPolynomial.rescaleEquiv ![Units.mk0 c₀ hc₀, (1 : Kˣ)]
+          have hs1 : s (X 1) = X 1 := by
+            simp [s, rescaleEquiv_apply, rescale_X]
+          have hss0 : s.symm (X 0) = C c₀⁻¹ * X 0 := by
+            simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
+          have hss1 : s.symm (X 1) = X 1 := by
+            simp [s, rescaleEquiv_symm, rescaleEquiv_apply, rescale_X]
           refine ⟨(φ.trans sw).trans s, Or.inr (Or.inl ⟨α, hα0, ?_⟩)⟩
           rw [conjAlgEquiv_trans, conjAlgEquiv_trans]
           change E'.conjAlgEquiv s = _
@@ -1389,16 +1414,13 @@ theorem isLocallyFinite_plane_classification {K : Type*} [Field K] [IsAlgClosed 
           rcases hi with rfl | rfl
           · have hdx0 : diagDeriv 0 α (X 0) = 0 := by
               simp [diagDeriv]
-            rw [diagAut_symm, inv_one, diagAut_X_zero, derivation_C_mul, derivation_C_mul, hdx0,
-              hEn'0_eq, mul_zero, _root_.map_zero, zero_add, _root_.map_mul, algEquiv_C,
-              algEquiv_C, ← C_mul, Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_cancel₀ hc₀,
-              C_1]
+            rw [hss0, derivation_C_mul, derivation_C_mul, hdx0, hEn'0_eq, mul_zero,
+              _root_.map_zero, zero_add, _root_.map_mul, algEquiv_C, algEquiv_C, ← C_mul,
+              inv_mul_cancel₀ hc₀, C_1]
             simp [pderiv_X_of_ne (by decide : (0 : Fin 2) ≠ 1)]
           · have hdx1 : diagDeriv 0 α (X 1) = C α * X 1 := by
               simp [diagDeriv]
-            rw [diagAut_symm, inv_one, diagAut_X_one, Units.val_one, C_1, one_mul, hdx1, hEn'1_eq,
-              _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C,
-              diagAut_X_one, Units.val_one, C_1, one_mul]
+            rw [hss1, hdx1, hEn'1_eq, _root_.map_zero, add_zero, _root_.map_mul, algEquiv_C, hs1]
             simp [pderiv_X_of_ne (by decide : (1 : Fin 2) ≠ 0), smul_eq_mul]
         · obtain ⟨ψ, hψ⟩ :=
             lnd_commute_diagDeriv_nonlin E hα0 hβ0 En hEn_nil hEn0 hE_eq hcomm

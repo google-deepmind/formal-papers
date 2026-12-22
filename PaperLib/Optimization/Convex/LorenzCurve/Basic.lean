@@ -86,6 +86,8 @@ the strict Pigou--Dalton principle of transfers over canonical Mathlib/TauCeti t
 * A. W. Marshall, I. Olkin, and B. C. Arnold, *Inequalities: Theory of Majorization and Its
   Applications*, 2nd ed., Springer Series in Statistics, Springer, 2011,
   doi:10.1007/978-0-387-68276-1.
+* Douglas Alem, Aakil M. Caunhye, Alfredo Moreno, *Revisiting Gini for equitable humanitarian
+  logistics*, arXiv:2106.12686 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -535,7 +537,7 @@ private lemma card_filter_Ico_fin {m a b : ℕ} (hb : b ≤ m) :
     #(Finset.univ.filter fun j : Fin m ↦ a ≤ j.val ∧ j.val < b) = b - a := by
   have hbij : (Finset.univ.filter fun j : Fin m ↦ a ≤ j.val ∧ j.val < b) =
       (Finset.Ico a b).attach.map
-        ⟨fun i ↦ ⟨i.1, (Finset.mem_Ico.mp i.2).2.trans_le hb⟩, fun _ _ h ↦
+        ⟨fun i ↦ ⟨i.val, (Finset.mem_Ico.mp i.property).2.trans_le hb⟩, fun _ _ h ↦
           Subtype.ext (Fin.ext_iff.mp h)⟩ := by
     ext j
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,

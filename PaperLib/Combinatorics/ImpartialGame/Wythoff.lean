@@ -55,6 +55,11 @@ This module develops the classical combinatorial game theory of Wythoff's game (
 - `Digraph.wythoffPairs`, `Digraph.wythoffPairs_internal_stability`,
   `Digraph.wythoffPairs_external_domination`, `Digraph.isPPosition_wythoff_iff`,
   `Digraph.grundy_wythoff_eq_zero_iff`
+
+## References
+
+* Kahori Komaki, Ryohei Miyadera, Aoi Murakami, *A Variant of Wythoff's Game Defined by
+  Hofstadter's G-Sequence*, arXiv:2510.11767 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

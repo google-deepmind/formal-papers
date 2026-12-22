@@ -100,7 +100,7 @@ def HasGenericPeriodicPoints (φ : M ≃ₘ^∞⟮I, I⟯ M) (N : ℕ) : Prop :=
       let A : TangentSpace I x →L[ℝ] TangentSpace I x := mfderiv I I (φ^[p]) x
       ∃ α : TangentSpace I x →L[ℝ] ℝ,
         Function.Injective (fun v : TangentSpace I x ↦
-          fun m : Fin (Module.finrank ℝ E) ↦ α ((A ^ m.1) v))
+          fun m : Fin (Module.finrank ℝ E) ↦ α ((A ^ m.val) v))
 
 /-- Definitional characterization of `HasGenericPeriodicPoints`. -/
 theorem hasGenericPeriodicPoints_def (φ : M ≃ₘ^∞⟮I, I⟯ M) (N : ℕ) :
@@ -111,7 +111,7 @@ theorem hasGenericPeriodicPoints_def (φ : M ≃ₘ^∞⟮I, I⟯ M) (N : ℕ) :
           let A : TangentSpace I x →L[ℝ] TangentSpace I x := mfderiv I I (φ^[p]) x
           ∃ α : TangentSpace I x →L[ℝ] ℝ,
             Function.Injective (fun v : TangentSpace I x ↦
-              fun m : Fin (Module.finrank ℝ E) ↦ α ((A ^ m.1) v)) :=
+              fun m : Fin (Module.finrank ℝ E) ↦ α ((A ^ m.val) v)) :=
   Iff.rfl
 
 /-- Generic periodic points up to period `N` are in particular nondegenerate up to period `N`. -/
@@ -780,7 +780,7 @@ private def GoodMinPer (I : ModelWithCorners ℝ E H) (N p : ℕ)
     Function.Bijective (A ^ r - ContinuousLinearMap.id ℝ (TangentSpace I x))) ∧
   (∃ α : TangentSpace I x →L[ℝ] ℝ,
     Function.Injective (fun v : TangentSpace I x ↦
-      fun i : Fin (Module.finrank ℝ E) ↦ α ((A ^ i.1) v)))
+      fun i : Fin (Module.finrank ℝ E) ↦ α ((A ^ i.val) v)))
 
 private def BadMinPerSet (I : ModelWithCorners ℝ E H) (N p : ℕ) (φ : M ≃ₘ^∞⟮I, I⟯ M) : Set M :=
   {x : M | φ^[p] x = x ∧ (∀ j : ℕ, 1 ≤ j → j < p → φ^[j] x ≠ x) ∧ ¬ GoodMinPer I N p φ x}
@@ -796,7 +796,7 @@ private def PeriodicInvariant (I : ModelWithCorners ℝ E H) (N m : ℕ)
     let A : TangentSpace I x →L[ℝ] TangentSpace I x := mfderiv I I (φ^[p]) x
     ∃ α : TangentSpace I x →L[ℝ] ℝ,
       Function.Injective (fun v : TangentSpace I x ↦
-        fun i : Fin (Module.finrank ℝ E) ↦ α ((A ^ i.1) v)))
+        fun i : Fin (Module.finrank ℝ E) ↦ α ((A ^ i.val) v)))
 
 private lemma exists_minimal_period_dvd {α : Type*} {f : α → α} {x : α} {k : ℕ}
     (hk : 1 ≤ k) (hx : f^[k] x = x) :
@@ -880,7 +880,7 @@ private lemma local_sard_clean_compact (m : ℕ) (φ : M ≃ₘ^∞⟮I, I⟯ M)
       Continuous ψ)
     (hψ_supp : ∀ v y, y ∉ U_x → ψ v y = y)
     (hψ_trans : ∀ v y, y ∈ V_x →
-      ψ v y ∈ (extChartAt I x).source ∧ extChartAt I x (ψ v y) = extChartAt I x y + v.1)
+      ψ v y ∈ (extChartAt I x).source ∧ extChartAt I x (ψ v y) = extChartAt I x y + v.val)
     {U_cur : Set (M ≃ₘ^∞⟮I, I⟯ M)}
     (hU_cur :
       let _ := Diffeomorph.weakWhitneyTopology (I := I) (J := I) (n := ∞) (M := M) (N := M)
@@ -1188,7 +1188,7 @@ private lemma orbit_linear_perturb {N m : ℕ} (hm : m < N)
       (∀ k : ℕ, 1 ≤ k → k ≤ N →
         Function.Bijective ((A + t₀ • C) ^ k - ContinuousLinearMap.id ℝ E)) ∧
       Function.Injective (fun v : E ↦ fun j : Fin (Module.finrank ℝ E) ↦
-        α (((A + t₀ • C) ^ j.1) v)) := by by_contra hnot; exact ht₀_good hnot
+        α (((A + t₀ • C) ^ j.val) v)) := by by_contra hnot; exact ht₀_good hnot
   let t : ball (0 : ℝ) δ := ⟨t₀, by
     rw [mem_ball_zero_iff, Real.norm_eq_abs, abs_of_pos ht₀_Ioo.1]
     exact ht₀_Ioo.2.trans_le (min_le_right r δ)⟩
@@ -1309,13 +1309,15 @@ private lemma orbit_linear_perturb {N m : ℕ} (hm : m < N)
       rw [hAx']; exact ht₀_good'.2.1 r hr1 (by nlinarith)
     · apply (Function.LeftInverse.injective (g := D) fun v ↦ DFunLike.congr_fun hLR v)
       apply ht₀_good'.2.2; ext i
-      have hi : α (Dinv ((Ay ^ i.1) v₁)) = α (Dinv ((Ay ^ i.1) v₂)) := congr_fun hv i
-      rw [hAy', clm_conj_pow D Dinv hLR hRL Ax i.1] at hi
+      have hi : α (Dinv ((Ay ^ i.val) v₁)) = α (Dinv ((Ay ^ i.val) v₂)) := congr_fun hv i
+      rw [hAy', clm_conj_pow D Dinv hLR hRL Ax i.val] at hi
       simp only [ContinuousLinearMap.comp_apply,
-        show Dinv (D ((Ax ^ i.1) (Dinv v₁))) = (Ax ^ i.1) (Dinv v₁) from DFunLike.congr_fun hRL _,
-        show Dinv (D ((Ax ^ i.1) (Dinv v₂))) = (Ax ^ i.1) (Dinv v₂) from DFunLike.congr_fun hRL _]
+        show Dinv (D ((Ax ^ i.val) (Dinv v₁))) = (Ax ^ i.val) (Dinv v₁) from
+          DFunLike.congr_fun hRL _,
+        show Dinv (D ((Ax ^ i.val) (Dinv v₂))) = (Ax ^ i.val) (Dinv v₂) from
+          DFunLike.congr_fun hRL _]
         at hi
-      change α (((A + t₀ • C) ^ i.1) (Dinv v₁)) = α (((A + t₀ • C) ^ i.1) (Dinv v₂))
+      change α (((A + t₀ • C) ^ i.val) (Dinv v₁)) = α (((A + t₀ • C) ^ i.val) (Dinv v₂))
       rw [← hAx']; exact hi
   have hother : ∀ y ∈ Per, (∀ j : ℕ, y ≠ φ^[j] x) →
       (mfderiv I I (φ'^[m + 1]) y : TangentSpace I y →L[ℝ] TangentSpace I y) =
@@ -1386,7 +1388,7 @@ private lemma step_linear_cyclic_nonresonant {N m : ℕ} (hm : m < N)
         fun x hx ↦ ⟨m + 1, by omega, le_rfl, hx.1⟩
     by_cases hempty : BadMinPerSet I N (m + 1) φ = ∅
     · exact ih φ hφU hinv hnd (by rw [hempty, Set.ncard_empty]; exact Nat.zero_le n)
-    · obtain ⟨x, hxBad⟩ := Set.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨x, hxBad⟩ := Set.ne_empty_iff_nonempty.mp hempty
       obtain ⟨φ', hφ'U, hinv', hnd', hfix_eq, horb_good, hother⟩ :=
         orbit_linear_perturb (I := I) hm hU_φ hφU hinv hnd hxBad.1 hxBad.2.1
       have hssub : BadMinPerSet I N (m + 1) φ' ⊂ BadMinPerSet I N (m + 1) φ := by

@@ -29,8 +29,8 @@ namespace Dwork
 
 open scoped BigOperators Matrix Polynomial
 
-lemma PosReal.le_pow {r : PosReal} (hr : 1 ≤ r.1) {k : ℕ} (hk : 1 ≤ k) :
-    r.1 ≤ (PosReal.pow r k).1 := by
+lemma PosReal.le_pow {r : PosReal} (hr : 1 ≤ r.val) {k : ℕ} (hk : 1 ≤ k) :
+    r.val ≤ (PosReal.pow r k).val := by
   simpa [PosReal.pow_val] using le_self_pow₀ hr (by omega)
 
 /-! ### Part 1: Primitive `p`-th Root, Formal Frobenius, and `ζ`-Norming Descent -/
@@ -448,8 +448,8 @@ private lemma exists_nonzero_minor_of_linearIndependent {K : Type*} [Field K] {n
     have h := @Module.finrank_eq_card_basis _ _ _ _ _ _ _ hfin.fintype b
     rw [Module.finrank_fin_fun] at h; exact h.symm
   let e : Fin d ≃ s := (@Fintype.equivFinOfCardEq s hfin.fintype d hcard).symm
-  let I : Fin d → Fin n := fun a => (hs_sub (e a).2).choose
-  have hI_spec : ∀ a : Fin d, V (I a) = (e a).1 := fun a => (hs_sub (e a).2).choose_spec
+  let I : Fin d → Fin n := fun a => (hs_sub (e a).property).choose
+  have hI_spec : ∀ a : Fin d, V (I a) = (e a).val := fun a => (hs_sub (e a).property).choose_spec
   refine ⟨I, ?_⟩
   have hrows_li : LinearIndependent K (fun a : Fin d => (V.submatrix I id) a) := by
     have heq : (fun a : Fin d => (V.submatrix I id) a) = (fun x : s => (x : Fin d → K)) ∘ e := by
@@ -471,7 +471,7 @@ lemma exists_pivot_basis_matrix {K : Type*} [Field K] {n d : ℕ}
       M.submatrix I id = 1 ∧
       ∀ v ∈ W, v = M *ᵥ (v ∘ I) := by
   let b : Module.Basis (Fin d) K W := Module.finBasisOfFinrankEq K W hdim
-  let V : Matrix (Fin n) (Fin d) K := fun i c => (b c).1 i
+  let V : Matrix (Fin n) (Fin d) K := fun i c => (b c).val i
   have hV_li : LinearIndependent K (fun c : Fin d => fun i : Fin n => V i c) := by
     rw [Fintype.linearIndependent_iff]
     intro x hx
@@ -483,12 +483,12 @@ lemma exists_pivot_basis_matrix {K : Type*} [Field K] {n d : ℕ}
   have hB : IsUnit B.det := isUnit_iff_ne_zero.mpr hdet
   let M : Matrix (Fin n) (Fin d) K := V * B⁻¹
   have hcols : ∀ c : Fin d, (fun i => M i c) ∈ W := fun c => by
-    have heq : (fun i => M i c) = ∑ k : Fin d, B⁻¹ k c • (b k).1 := by
+    have heq : (fun i => M i c) = ∑ k : Fin d, B⁻¹ k c • (b k).val := by
       ext i
-      change ∑ k : Fin d, V i k * B⁻¹ k c = (∑ k : Fin d, B⁻¹ k c • (b k).1) i
+      change ∑ k : Fin d, V i k * B⁻¹ k c = (∑ k : Fin d, B⁻¹ k c • (b k).val) i
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, V]
       exact Finset.sum_congr rfl fun k _ => mul_comm _ _
-    rw [heq]; exact W.sum_mem fun k _ => W.smul_mem _ (b k).2
+    rw [heq]; exact W.sum_mem fun k _ => W.smul_mem _ (b k).property
   have hsub : M.submatrix I id = 1 := by
     have h1 : (V * B⁻¹).submatrix I id = B * B⁻¹ := by
       ext a c; simp [B, Matrix.mul_apply]
@@ -566,7 +566,7 @@ private lemma formal_span_invariant_of_cols {p n d : ℕ} [Fact p.Prime]
 
 private lemma formal_frob_intertwining_formula {p n d : ℕ} [Fact p.Prime]
     (hd1 : 1 ≤ d) (hdn : d < n)
-    {r_c : PosReal} (hr_c : 1 < r_c.1)
+    {r_c : PosReal} (hr_c : 1 < r_c.val)
     (G : Matrix (Fin n) (Fin n) (TateDisk p (PosReal.pow r_c p)))
     (A_p : Matrix (Fin n) (Fin n) (TateDisk p r_c))
     (hG0 : ∀ i j, (G i j).evalZero = jordanShiftMatrix ℂ_[p] n i j)
@@ -768,7 +768,7 @@ private lemma formal_frob_intertwining_formula {p n d : ℕ} [Fact p.Prime]
     _ = (Af * Mf) * C⁻¹ := by rw [← Matrix.mul_assoc, ← hAM_eq]
 
 private lemma radius_boost_step {p n d : ℕ} [Fact p.Prime] {r_c ρ : PosReal}
-    (hle : ρ.1 ≤ r_c.1) (A_p : Matrix (Fin n) (Fin n) (TateDisk p r_c))
+    (hle : ρ.val ≤ r_c.val) (A_p : Matrix (Fin n) (Fin n) (TateDisk p r_c))
     (I : Fin d → Fin n) (Mf : Matrix (Fin n) (Fin d) (FormalField p))
     (hC_unit : IsUnit (((A_p.map (fun g => algebraMap (PowerSeries ℂ_[p]) (FormalField p)
       (TateDisk.toPowerSeries g)) * Mf).submatrix I id).det))
@@ -823,37 +823,37 @@ private lemma radius_boost_step {p n d : ℕ} [Fact p.Prime] {r_c ρ : PosReal}
   exact descend_frob_of_tateDisk_frac (hMfrob_in i c)
 
 private lemma exists_common_tateFrac_radius {p n d : ℕ} [Fact p.Prime] {r_c : PosReal}
-    (hr_c : 1 < r_c.1) (M : Matrix (Fin n) (Fin d) (OverconvergentField p)) :
-    ∃ ρ₀ : PosReal, 1 < ρ₀.1 ∧ ρ₀.1 ≤ r_c.1 ∧
+    (hr_c : 1 < r_c.val) (M : Matrix (Fin n) (Fin d) (OverconvergentField p)) :
+    ∃ ρ₀ : PosReal, 1 < ρ₀.val ∧ ρ₀.val ≤ r_c.val ∧
       ∀ i c, toFormalField p (M i c) ∈ Set.range (tateFracToFormal p ρ₀) := by
   classical
-  have hentry : ∀ ic : Fin n × Fin d, ∃ ρ : PosReal, 1 < ρ.1 ∧
+  have hentry : ∀ ic : Fin n × Fin d, ∃ ρ : PosReal, 1 < ρ.val ∧
       toFormalField p (M ic.1 ic.2) ∈ Set.range (tateFracToFormal p ρ) := by
     intro ⟨i, c⟩
     obtain ⟨a, b, _, hab⟩ := IsFractionRing.div_surjective (A := OverconvergentRing p) (M i c)
-    obtain ⟨ra, hra, ga, hga⟩ := a.2
-    obtain ⟨rb, hrb, gb, hgb⟩ := b.2
+    obtain ⟨ra, hra, ga, hga⟩ := a.property
+    obtain ⟨rb, hrb, gb, hgb⟩ := b.property
     let ρ := PosReal.inf ra rb
-    have hρ : 1 < ρ.1 := lt_min hra hrb
+    have hρ : 1 < ρ.val := lt_min hra hrb
     let ga' : TateDisk p ρ := TateDisk.restrict (min_le_left _ _) ga
     let gb' : TateDisk p ρ := TateDisk.restrict (min_le_right _ _) gb
     refine ⟨ρ, hρ, algebraMap (TateDisk p ρ) _ ga' / algebraMap (TateDisk p ρ) _ gb', ?_⟩
     simp only [← hab, map_div₀, tateFracToFormal_algebraMap, toFormalField_algebraMap]
-    have hga' : TateDisk.toPowerSeries ga' = a.1 := by rw [← hga]; ext k; rfl
-    have hgb' : TateDisk.toPowerSeries gb' = b.1 := by rw [← hgb]; ext k; rfl
+    have hga' : TateDisk.toPowerSeries ga' = a.val := by rw [← hga]; ext k; rfl
+    have hgb' : TateDisk.toPowerSeries gb' = b.val := by rw [← hgb]; ext k; rfl
     rw [hga', hgb']
   let ρfun : Fin n × Fin d → PosReal := fun ic => (hentry ic).choose
-  have hρ_gt : ∀ ic, 1 < (ρfun ic).1 := fun ic => (hentry ic).choose_spec.1
+  have hρ_gt : ∀ ic, 1 < (ρfun ic).val := fun ic => (hentry ic).choose_spec.1
   have hρ_mem : ∀ ic, toFormalField p (M ic.1 ic.2) ∈ Set.range (tateFracToFormal p (ρfun ic)) :=
     fun ic => (hentry ic).choose_spec.2
   let S : Finset (Option (Fin n × Fin d)) := Finset.univ
   let rad : Option (Fin n × Fin d) → PosReal := fun o => o.elim r_c ρfun
-  obtain ⟨o₀, _, ho₀⟩ := Finset.exists_min_image S (fun o => (rad o).1) ⟨none, Finset.mem_univ _⟩
+  obtain ⟨o₀, _, ho₀⟩ := Finset.exists_min_image S (fun o => (rad o).val) ⟨none, Finset.mem_univ _⟩
   let ρ₀ := rad o₀
-  have hρ₀_gt : 1 < ρ₀.1 := by cases o₀ with | none => exact hr_c | some ic => exact hρ_gt ic
-  have hρ₀_le_rc : ρ₀.1 ≤ r_c.1 := ho₀ none (Finset.mem_univ _)
+  have hρ₀_gt : 1 < ρ₀.val := by cases o₀ with | none => exact hr_c | some ic => exact hρ_gt ic
+  have hρ₀_le_rc : ρ₀.val ≤ r_c.val := ho₀ none (Finset.mem_univ _)
   refine ⟨ρ₀, hρ₀_gt, hρ₀_le_rc, fun i c => ?_⟩
-  have hle_ic : ρ₀.1 ≤ (ρfun (i, c)).1 := ho₀ (some (i, c)) (Finset.mem_univ _)
+  have hle_ic : ρ₀.val ≤ (ρfun (i, c)).val := ho₀ (some (i, c)) (Finset.mem_univ _)
   obtain ⟨y, hy⟩ := hρ_mem (i, c)
   let res := liftFractionAlgHom (TateDisk.restrict (p := p) hle_ic)
     (TateDisk.restrict_injective hle_ic)
@@ -871,7 +871,7 @@ private lemma exists_common_tateFrac_radius {p n d : ℕ} [Fact p.Prime] {r_c : 
 `Frac(TateDisk p (r_c ^ p))`. -/
 theorem exists_tateDisk_basis_of_invariant {p n d : ℕ} [Fact p.Prime]
     (hd1 : 1 ≤ d) (hdn : d < n)
-    {r_c : PosReal} (hr_c : 1 < r_c.1)
+    {r_c : PosReal} (hr_c : 1 < r_c.val)
     (G : Matrix (Fin n) (Fin n) (TateDisk p (PosReal.pow r_c p)))
     (A_p : Matrix (Fin n) (Fin n) (TateDisk p r_c))
     (hG0 : ∀ i j, (G i j).evalZero = jordanShiftMatrix ℂ_[p] n i j)
@@ -901,7 +901,7 @@ theorem exists_tateDisk_basis_of_invariant {p n d : ℕ} [Fact p.Prime]
   classical
   have hp : p.Prime := Fact.out
   let r₁ := PosReal.pow r_c p
-  have hr₁ : 1 < r₁.1 := PosReal.one_lt_pow hr_c hp.pos
+  have hr₁ : 1 < r₁.val := PosReal.one_lt_pow hr_c hp.pos
   obtain ⟨I, M, hMcols, hMsub, hMrep⟩ := exists_pivot_basis_matrix W hdim
   let Mf : Matrix (Fin n) (Fin d) (FormalField p) := M.map (toFormalField p)
   have hMf_sub : Mf.submatrix I id = 1 := by
@@ -962,12 +962,12 @@ theorem exists_tateDisk_basis_of_invariant {p n d : ℕ} [Fact p.Prime]
       rw [heq]; exact hMρ₀ i c
     | succ k ih =>
       let ρk := PosReal.inf r_c (PosReal.pow ρ₀ (p ^ k))
-      have hboosted := radius_boost_step (min_le_left _ _ : ρk.1 ≤ r_c.1) A_p I Mf
+      have hboosted := radius_boost_step (min_le_left _ _ : ρk.val ≤ r_c.val) A_p I Mf
         hC_unit hMfrob_formula ih
       have hle_next :
-          (PosReal.inf r_c (PosReal.pow ρ₀ (p ^ (k + 1)))).1 ≤ (PosReal.pow ρk p).1 := by
+          (PosReal.inf r_c (PosReal.pow ρ₀ (p ^ (k + 1)))).val ≤ (PosReal.pow ρk p).val := by
         simp only [PosReal.inf_val, PosReal.pow_val, ρk]
-        by_cases hcmp : r_c.1 ≤ ρ₀.1 ^ (p ^ k)
+        by_cases hcmp : r_c.val ≤ ρ₀.val ^ (p ^ k)
         · rw [min_eq_left hcmp]
           exact (min_le_left _ _).trans (PosReal.le_pow hr_c.le hp.one_le)
         · push Not at hcmp
@@ -989,18 +989,18 @@ theorem exists_tateDisk_basis_of_invariant {p n d : ℕ} [Fact p.Prime]
           TateDisk.toPowerSeries (TateDisk.restrict hle_next f) = TateDisk.toPowerSeries f :=
         fun f => by ext m; rfl
       rw [hres_ps u, hres_ps v]
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, r_c.1 ≤ ρ₀.1 ^ (p ^ N) := by
-    obtain ⟨N, hN⟩ := exists_nat_gt ((r_c.1 - 1) / (ρ₀.1 - 1))
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, r_c.val ≤ ρ₀.val ^ (p ^ N) := by
+    obtain ⟨N, hN⟩ := exists_nat_gt ((r_c.val - 1) / (ρ₀.val - 1))
     refine ⟨N, ?_⟩
-    have hδ : 0 < ρ₀.1 - 1 := by linarith
-    have h1 : r_c.1 - 1 < (N : ℝ) * (ρ₀.1 - 1) := (div_lt_iff₀ hδ).mp hN
+    have hδ : 0 < ρ₀.val - 1 := by linarith
+    have h1 : r_c.val - 1 < (N : ℝ) * (ρ₀.val - 1) := (div_lt_iff₀ hδ).mp hN
     have h2 : (N : ℝ) ≤ (p ^ N : ℕ) := by
       exact_mod_cast (Nat.lt_pow_self hp.one_lt (n := N)).le
-    have hbern : 1 + (p ^ N : ℕ) * (ρ₀.1 - 1) ≤ (1 + (ρ₀.1 - 1)) ^ (p ^ N) :=
+    have hbern : 1 + (p ^ N : ℕ) * (ρ₀.val - 1) ≤ (1 + (ρ₀.val - 1)) ^ (p ^ N) :=
       one_add_mul_le_pow (by linarith) (p ^ N)
-    have h3 : (N : ℝ) * (ρ₀.1 - 1) ≤ (p ^ N : ℕ) * (ρ₀.1 - 1) :=
+    have h3 : (N : ℝ) * (ρ₀.val - 1) ≤ (p ^ N : ℕ) * (ρ₀.val - 1) :=
       mul_le_mul_of_nonneg_right h2 hδ.le
-    linarith [show (1 + (ρ₀.1 - 1)) ^ (p ^ N) = ρ₀.1 ^ (p ^ N) by ring]
+    linarith [show (1 + (ρ₀.val - 1)) ^ (p ^ N) = ρ₀.val ^ (p ^ N) by ring]
   have hMrc : ∀ i c, Mf i c ∈ Set.range (tateFracToFormal p r_c) := by
     have heq : PosReal.inf r_c (PosReal.pow ρ₀ (p ^ N)) = r_c := by
       apply Subtype.ext; simp [min_eq_left hN]

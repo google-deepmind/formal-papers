@@ -141,7 +141,7 @@ theorem canonicalState_def (s : Supernatural) : canonicalState s =
 
 /-- Evaluation of `canonicalState s` on `x : ℚ(s)` is the real cast `((x : ℚ) : ℝ)`. -/
 @[simp, grind =] theorem canonicalState_apply (s : Supernatural) (x : ratSubgroup s) :
-    (canonicalState s).1 x = ((x : ℚ) : ℝ) := rfl
+    (canonicalState s).val x = ((x : ℚ) : ℝ) := rfl
 
 /-- `(ℚ(s), 1_s)` admits a unique normalized state, given by `canonicalState s`. -/
 noncomputable instance instUniqueDimensionStateUnitElem (s : Supernatural) :
@@ -153,27 +153,17 @@ noncomputable instance instUniqueDimensionStateUnitElem (s : Supernatural) :
 @[simp] theorem stateSpace_unitElem_eq_singleton (s : Supernatural) :
     Order.stateSpace (unitElem s) = {fun x : ratSubgroup s ↦ ((x : ℚ) : ℝ)} := by
   ext f; simp only [Order.mem_stateSpace_iff, Set.mem_singleton_iff]
-  refine ⟨fun ⟨t, htu, htf⟩ ↦ ?_, fun hf ↦ ⟨(canonicalState s).1, (canonicalState s).2, hf.symm⟩⟩
+  refine ⟨fun ⟨t, htu, htf⟩ ↦ ?_, fun hf ↦ ⟨(canonicalState s).val,
+      (canonicalState s).property, hf.symm⟩⟩
   have heq := (instUniqueDimensionStateUnitElem s).uniq ⟨t, htu⟩
-  exact htf.symm.trans (congrArg (fun u : Order.DimensionState (unitElem s) ↦ (u.1 : _ → ℝ)) heq)
-
-private lemma ofNat_prime_pow (p : Nat.Primes) (e : ℕ) :
-    ofNat ⟨p.1 ^ e, pow_pos p.prop.pos e⟩ = primePower p e := by
-  ext q
-  rw [ofNat_apply_eq_factorization ⟨p.1 ^ e, pow_pos p.prop.pos e⟩ q]
-  change ((p.1 ^ e).factorization q.1 : ℕ∞) = primePower p e q
-  rw [p.prop.factorization_pow]
-  by_cases hqp : q = p
-  · subst hqp; simp [primePower_apply_self]
-  · rw [primePower_apply_of_ne hqp, Finsupp.single_eq_of_ne (Subtype.coe_ne_coe.mpr hqp),
-      Nat.cast_zero]
+  exact htf.symm.trans (congrArg (fun u : Order.DimensionState (unitElem s) ↦ (u.val : _ → ℝ)) heq)
 
 /-- Order-embedding property: `ℚ(s) ≤ ℚ(t)` as subgroups of `ℚ` if and only if `s ≤ t`. -/
 @[simp, grind =] theorem ratSubgroup_le_ratSubgroup_iff {s t : Supernatural} :
     ratSubgroup s ≤ ratSubgroup t ↔ s ≤ t := by
   refine ⟨fun h ↦ le_iff.mpr fun p ↦ ?_, fun hst q hq ↦ (mem_ratSubgroup_iff.mp hq).trans hst⟩
   have hfin : ∀ e : ℕ, (e : ℕ∞) ≤ s p → (e : ℕ∞) ≤ t p := fun e he ↦ by
-    let d : ℕ+ := ⟨p.1 ^ e, pow_pos p.prop.pos e⟩
+    let d : ℕ+ := (p : ℕ+) ^ e
     have hd_le : ofNat d ≤ s := by
       rw [ofNat_prime_pow]; exact (primePower_le_iff p (e : ℕ∞) s).mpr he
     have hmem_t : ((d : ℕ) : ℚ)⁻¹ ∈ ratSubgroup t :=
@@ -219,7 +209,7 @@ def ratSubgroupOrderEmbedding : Supernatural ↪o AddSubgroup ℚ where
 /-- Canonical ordered additive group isomorphism `ℤ ≃+o ℚ(ofNat m)` sending `n ↦ n / m`. -/
 def intOrderAddMonoidIsoRatSubgroupOfNat (m : ℕ+) : ℤ ≃+o ratSubgroup (ofNat m) where
   toFun n := ⟨(n : ℚ) / (m : ℕ), mem_ratSubgroup_iff_exists_div.mpr ⟨n, m, le_rfl, rfl⟩⟩
-  invFun q := q.1.num * ((m : ℕ) / q.1.den : ℕ)
+  invFun q := q.val.num * ((m : ℕ) / q.val.den : ℕ)
   left_inv n := by
     have hm_ne : ((m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr m.ne_zero
     set q : ℚ := (n : ℚ) / (m : ℕ)
@@ -233,11 +223,11 @@ def intOrderAddMonoidIsoRatSubgroupOfNat (m : ℕ+) : ℤ ≃+o ratSubgroup (ofN
     dsimp [q]; field_simp [hm_ne, hq_den]
   right_inv q := by
     ext; have hm_ne : ((m : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr m.ne_zero
-    have hdvd_nat : q.1.den ∣ (m : ℕ) := PNat.dvd_iff.mp (ofNat_le_ofNat_iff.mp q.2)
-    have hq_den : (q.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.1.den_ne_zero
-    have hnum : (q.1.num : ℚ) = q.1 * (q.1.den : ℚ) :=
-      ((eq_div_iff hq_den).mp q.1.num_div_den.symm).symm
-    change (((q.1.num * (((m : ℕ) / q.1.den : ℕ) : ℤ) : ℤ) : ℚ) / (m : ℕ)) = q.1
+    have hdvd_nat : q.val.den ∣ (m : ℕ) := PNat.dvd_iff.mp (ofNat_le_ofNat_iff.mp q.property)
+    have hq_den : (q.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.val.den_ne_zero
+    have hnum : (q.val.num : ℚ) = q.val * (q.val.den : ℚ) :=
+      ((eq_div_iff hq_den).mp q.val.num_div_den.symm).symm
+    change (((q.val.num * (((m : ℕ) / q.val.den : ℕ) : ℤ) : ℤ) : ℚ) / (m : ℕ)) = q.val
     rw [Int.cast_mul, Int.cast_natCast, Rat.natCast_div _ _ hdvd_nat, hnum]
     field_simp [hm_ne, hq_den]
   map_add' _ _ := by ext; push_cast; ring
@@ -255,14 +245,14 @@ def intOrderAddMonoidIsoRatSubgroupOfNat (m : ℕ+) : ℤ ≃+o ratSubgroup (ofN
   rw [isNatural_def]
   refine ⟨fun ⟨g, hg⟩ ↦ ?_, fun ⟨m, hm⟩ ↦ hm ▸
     (intOrderAddMonoidIsoRatSubgroupOfNat m).toAddEquiv.isAddCyclic.mp inferInstance⟩
-  let d₀ : ℕ+ := ⟨g.1.den, g.1.den_pos⟩
+  let d₀ : ℕ+ := ⟨g.val.den, g.val.den_pos⟩
   have hle_sub : ratSubgroup s ≤ ratSubgroup (ofNat d₀) := fun q hq ↦ by
     obtain ⟨n, hn⟩ := hg ⟨q, hq⟩
-    have hqn : q = n • g.1 := by simpa using (congrArg Subtype.val hn).symm
+    have hqn : q = n • g.val := by simpa using (congrArg Subtype.val hn).symm
     rw [hqn, zsmul_eq_mul, mem_ratSubgroup_iff_exists_div]
-    refine ⟨n * g.1.num, d₀, le_rfl, ?_⟩
-    change (n : ℚ) * g.1 = ((n * g.1.num : ℤ) : ℚ) / (g.1.den : ℚ)
-    rw [Int.cast_mul, mul_div_assoc, g.1.num_div_den]
+    refine ⟨n * g.val.num, d₀, le_rfl, ?_⟩
+    change (n : ℚ) * g.val = ((n * g.val.num : ℤ) : ℚ) / (g.val.den : ℚ)
+    rw [Int.cast_mul, mul_div_assoc, g.val.num_div_den]
   have hs_le : s ≤ ofNat d₀ := ratSubgroup_le_ratSubgroup_iff.mp hle_sub
   rw [← isNatural_def, isNatural_iff]
   obtain ⟨hfin_d, htop_d⟩ := isNatural_iff.mp (isNatural_ofNat d₀)
@@ -273,14 +263,14 @@ def intOrderAddMonoidIsoRatSubgroupOfNat (m : ℕ+) : ℤ ≃+o ratSubgroup (ofN
 /-- Every additive homomorphism `φ : ℚ(s) →+ ℚ(t)` acts on `ℚ` by `(φ (unitElem s) : ℚ) * x`. -/
 theorem coe_addMonoidHom_eq_mul {s t : Supernatural} (φ : ratSubgroup s →+ ratSubgroup t)
     (x : ratSubgroup s) : (φ x : ℚ) = (φ (unitElem s) : ℚ) * (x : ℚ) := by
-  have hd_ne : (x.1.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.1.den_ne_zero
-  have hnum : (x.1.den : ℚ) * x.1 = (x.1.num : ℚ) := by
-    rw [mul_comm]; exact (eq_div_iff hd_ne).mp x.1.num_div_den.symm
-  have hmul : x.1.den • x = x.1.num • unitElem s := by
-    ext; change (x.1.den : ℚ) * x.1 = (x.1.num : ℚ) * 1; rw [mul_one, hnum]
+  have hd_ne : (x.val.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr x.val.den_ne_zero
+  have hnum : (x.val.den : ℚ) * x.val = (x.val.num : ℚ) := by
+    rw [mul_comm]; exact (eq_div_iff hd_ne).mp x.val.num_div_den.symm
+  have hmul : x.val.den • x = x.val.num • unitElem s := by
+    ext; change (x.val.den : ℚ) * x.val = (x.val.num : ℚ) * 1; rw [mul_one, hnum]
   have hmap := congrArg (fun y : ratSubgroup t ↦ (y : ℚ)) (congrArg φ hmul)
   rw [map_nsmul, map_zsmul] at hmap
-  change (x.1.den : ℚ) * (φ x : ℚ) = (x.1.num : ℚ) * (φ (unitElem s) : ℚ) at hmap
+  change (x.val.den : ℚ) * (φ x : ℚ) = (x.val.num : ℚ) * (φ (unitElem s) : ℚ) at hmap
   exact mul_left_cancel₀ hd_ne (hmap.trans (by rw [← hnum]; ring))
 
 /-- Rigidity of ordered group isomorphisms `φ : ℚ(s) ≃+o ℚ(t)`: `(φ x : ℚ) = φ(1_s) * x`. -/
@@ -316,18 +306,18 @@ theorem mul_mem_ratSubgroup_iff {c : ℕ+} {u : Supernatural} {x : ℚ} :
       have hDp : ofNat D p ≤ ofNat c p + u p := by simpa [mul_apply] using le_iff.mp hD p
       rw [ofNat_apply_eq_factorization d p]
       rw [ofNat_apply_eq_factorization D p, ofNat_apply_eq_factorization c p] at hDp
-      have hfac_d : (d : ℕ).factorization p.1 =
-          (D : ℕ).factorization p.1 -
-            min ((c : ℕ).factorization p.1) ((D : ℕ).factorization p.1) := by
+      have hfac_d : (d : ℕ).factorization p.val =
+          (D : ℕ).factorization p.val -
+            min ((c : ℕ).factorization p.val) ((D : ℕ).factorization p.val) := by
         rw [show (d : ℕ) = (D : ℕ) / Nat.gcd (c : ℕ) (D : ℕ) from rfl,
           Nat.factorization_div (Nat.gcd_dvd_right _ _), Finsupp.tsub_apply,
           Nat.factorization_gcd c.ne_zero D.ne_zero, Finsupp.inf_apply]
       rw [hfac_d]
-      by_cases hle : (D : ℕ).factorization p.1 ≤ (c : ℕ).factorization p.1
+      by_cases hle : (D : ℕ).factorization p.val ≤ (c : ℕ).factorization p.val
       · rw [min_eq_right hle, Nat.sub_self, Nat.cast_zero]; exact bot_le
       · push Not at hle; rw [min_eq_left hle.le]
-        have hadd : (((D : ℕ).factorization p.1 - (c : ℕ).factorization p.1 : ℕ) : ℕ∞) +
-            ((c : ℕ).factorization p.1 : ℕ∞) ≤ ((c : ℕ).factorization p.1 : ℕ∞) + u p := by
+        have hadd : (((D : ℕ).factorization p.val - (c : ℕ).factorization p.val : ℕ) : ℕ∞) +
+            ((c : ℕ).factorization p.val : ℕ∞) ≤ ((c : ℕ).factorization p.val : ℕ∞) + u p := by
           rwa [← Nat.cast_add, Nat.sub_add_cancel hle.le]
         rw [add_comm] at hadd
         exact (WithTop.add_le_add_iff_left (ENat.natCast_ne_top _)).mp hadd
@@ -356,16 +346,16 @@ theorem mul_div_mem_ratSubgroup {s t : Supernatural} {k m : ℕ+} (h : ofNat k *
 `ofNat k * s = ofNat m * t`. -/
 def scaledRatSubgroupOrderIso {s t : Supernatural} {k m : ℕ+} (h : ofNat k * s = ofNat m * t) :
     ratSubgroup s ≃+o ratSubgroup t where
-  toFun x := ⟨((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * x.1, mul_div_mem_ratSubgroup h x.2⟩
-  invFun y := ⟨((k : ℕ) : ℚ) / ((m : ℕ) : ℚ) * y.1, mul_div_mem_ratSubgroup h.symm y.2⟩
+  toFun x := ⟨((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * x.val, mul_div_mem_ratSubgroup h x.property⟩
+  invFun y := ⟨((k : ℕ) : ℚ) / ((m : ℕ) : ℚ) * y.val, mul_div_mem_ratSubgroup h.symm y.property⟩
   left_inv x := by
     ext; dsimp; field_simp [Nat.cast_ne_zero.mpr k.ne_zero, Nat.cast_ne_zero.mpr m.ne_zero]
   right_inv y := by
     ext; dsimp; field_simp [Nat.cast_ne_zero.mpr k.ne_zero, Nat.cast_ne_zero.mpr m.ne_zero]
   map_add' _ _ := by ext; dsimp; ring
   map_le_map_iff' {x₁ x₂} := by
-    change ((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * x₁.1 ≤ ((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * x₂.1 ↔
-      x₁.1 ≤ x₂.1
+    change ((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * x₁.val ≤ ((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * x₂.val ↔
+      x₁.val ≤ x₂.val
     exact mul_le_mul_iff_right₀ (div_pos (Nat.cast_pos.mpr m.pos) (Nat.cast_pos.mpr k.pos))
 
 /-- Forward evaluation of `scaledRatSubgroupOrderIso h` scales by `m / k`. -/
@@ -405,7 +395,7 @@ theorem exists_orderAddMonoidIso_nsmul_unitElem_iff {s t : Supernatural} (k m : 
   · let q : ratSubgroup s := ⟨((k : ℕ) : ℚ) * x, hkx⟩
     have hφq : (φ q : ℚ) = ((m : ℕ) : ℚ) * x := by
       rw [coe_orderAddMonoidIso_eq_mul φ q, hr]; dsimp [q]; field_simp [hk_ne]
-    exact hφq ▸ (φ q).2
+    exact hφq ▸ (φ q).property
   · let w : ratSubgroup t := ⟨((m : ℕ) : ℚ) * x, hmx⟩
     let q : ratSubgroup s := φ.symm w
     have hval : ((m : ℕ) : ℚ) * x = ((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * (q : ℚ) := by
@@ -416,7 +406,7 @@ theorem exists_orderAddMonoidIso_nsmul_unitElem_iff {s t : Supernatural} (k m : 
           = ((k : ℕ) : ℚ) * (((m : ℕ) : ℚ) / ((k : ℕ) : ℚ) * (q : ℚ)) := by field_simp [hk_ne]
       _ = ((k : ℕ) : ℚ) * (((m : ℕ) : ℚ) * x) := by rw [← hval]
       _ = ((m : ℕ) : ℚ) * (((k : ℕ) : ℚ) * x) := by ring
-    exact hqx ▸ q.2
+    exact hqx ▸ q.property
 
 /-- **Glimm's Unital Classification Theorem**: `(ℚ(s), 1_s) ≅ (ℚ(t), 1_t)` as ordered abelian
 groups with distinguished order unit if and only if `s = t`. -/
@@ -757,13 +747,13 @@ noncomputable def dimensionStateEquivWeightSeq (B : BratteliDiagram) :
 /-- Forward evaluation of `B.dimensionStateEquivWeightSeq` at stage `k` and vertex `i`. -/
 @[simp] theorem dimensionStateEquivWeightSeq_apply (B : BratteliDiagram)
     (s : DimensionState B.orderUnit) (k : ℕ) (i : Fin (B.rank k)) :
-    (B.dimensionStateEquivWeightSeq s).1 k i = s.1 (B.stageOrderHom k (Pi.single i 1)) := rfl
+    (B.dimensionStateEquivWeightSeq s).val k i = s.val (B.stageOrderHom k (Pi.single i 1)) := rfl
 
 /-- Inverse evaluation of `B.dimensionStateEquivWeightSeq` on a stage-`k` vector. -/
 @[simp] theorem dimensionStateEquivWeightSeq_symm_apply (B : BratteliDiagram)
     (w : SimplicialWeightSeq B.rank B.intMult B.intInitDim) (k : ℕ) (x : Fin (B.rank k) → ℤ) :
-    (B.dimensionStateEquivWeightSeq.symm w).1 (B.stageOrderHom k x) =
-      ∑ i, (x i : ℝ) * w.1 k i :=
+    (B.dimensionStateEquivWeightSeq.symm w).val (B.stageOrderHom k x) =
+      ∑ i, (x i : ℝ) * w.val k i :=
   dimensionStateSimplicialEquivWeightSeq_symm_apply B.rank B.intMult B.intMult_nonneg
     B.intInitDim w k x
 
@@ -836,13 +826,13 @@ theorem isOrderUnit_of_pos {B : BratteliDiagram} (hU : B.IsUnital) (hP : B.IsPri
 
 /-- Strict positivity of every normalized state on a primitive unital Bratteli diagram. -/
 theorem dimensionState_pos_of_pos {B : BratteliDiagram} (hU : B.IsUnital) (hP : B.IsPrimitive)
-    (s : DimensionState B.orderUnit) {g : B.DimensionGroup} (hg : 0 < g) : 0 < s.1 g := by
+    (s : DimensionState B.orderUnit) {g : B.DimensionGroup} (hg : 0 < g) : 0 < s.val g := by
   obtain ⟨n, -, hhi⟩ := (B.isOrderUnit_of_pos hU hP hg).exists_neg_nsmul_le_and_le_nsmul
     B.orderUnit
-  have h1 : (1 : ℝ) ≤ (n : ℝ) * s.1 g := by
-    have hm : s.1 B.orderUnit ≤ s.1 (n • g) := s.1.monotone' hhi
+  have h1 : (1 : ℝ) ≤ (n : ℝ) * s.val g := by
+    have hm : s.val B.orderUnit ≤ s.val (n • g) := s.val.monotone' hhi
     rwa [s.apply_unit, map_nsmul, nsmul_eq_mul] at hm
-  have hsg_nn : 0 ≤ s.1 g := s.map_nonneg hg.le
+  have hsg_nn : 0 ≤ s.val g := s.map_nonneg hg.le
   rcases eq_or_ne n 0 with rfl | hn
   · norm_num at h1
   · have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn); nlinarith
@@ -880,21 +870,21 @@ scoped instance instNontrivialStationaryAllOnesDimensionGroup :
        by change ∑ _ : Fin 2, (1 / 2 : ℝ) ^ 1 * (((1 : ℕ) : ℤ) : ℝ) = 1
           rw [Fin.sum_univ_two]; norm_num⟩⟩
   let s := stationaryAllOnesBratteli.dimensionStateEquivWeightSeq.symm w
-  have hs0 : s.1 0 = 0 := map_zero s.1
-  have hsu : s.1 stationaryAllOnesBratteli.orderUnit = 1 := s.apply_unit
-  have heq : s.1 0 = s.1 stationaryAllOnesBratteli.orderUnit := congrArg s.1 h0; linarith
+  have hs0 : s.val 0 = 0 := map_zero s.val
+  have hsu : s.val stationaryAllOnesBratteli.orderUnit = 1 := s.apply_unit
+  have heq : s.val 0 = s.val stationaryAllOnesBratteli.orderUnit := congrArg s.val h0; linarith
 
 /-- Concrete stationary `2 × 2` diagonal Bratteli diagram (`r(k) = 2`, `M_k = [[2, 0], [0, 2]]`,
 `d_0 = (1, 1)`): unital yet non-primitive (two decoupled dyadic ideals). -/
 def decoupledDyadicBratteli : BratteliDiagram where
-  rank _ := 2; mult _ := Matrix.of fun i j ↦ if i.1 = j.1 then 2 else 0; initDim _ := 1
+  rank _ := 2; mult _ := Matrix.of fun i j ↦ if i.val = j.val then 2 else 0; initDim _ := 1
 
 /-- Every stage of `decoupledDyadicBratteli` has rank `2`. -/
 @[simp] theorem decoupledDyadicBratteli_rank (k : ℕ) : decoupledDyadicBratteli.rank k = 2 := rfl
 
 /-- `Order.decoupledDyadicBratteli` is unital. -/
 theorem isUnital_decoupledDyadicBratteli : decoupledDyadicBratteli.IsUnital :=
-  ⟨fun _ ↦ le_rfl, fun _ i ↦ ⟨i, by change 1 ≤ if i.1 = i.1 then 2 else 0; simp⟩⟩
+  ⟨fun _ ↦ le_rfl, fun _ i ↦ ⟨i, by change 1 ≤ if i.val = i.val then 2 else 0; simp⟩⟩
 
 private lemma decoupledDyadic_transMatrix_offDiag {k m : ℕ} (hkm : k ≤ m) :
     simplicialTransMatrix decoupledDyadicBratteli.rank decoupledDyadicBratteli.intMult
@@ -912,10 +902,10 @@ private lemma decoupledDyadic_transMatrix_offDiag {k m : ℕ} (hkm : k ≤ m) :
         simplicialTransMatrix_succ_of_le decoupledDyadicBratteli.rank
           decoupledDyadicBratteli.intMult hkt', Matrix.mul_apply]
       refine Finset.sum_eq_zero fun c _ ↦ ?_
-      by_cases hc : c.1 = 1
+      by_cases hc : c.val = 1
       · have hc1 : c = ⟨1, Nat.one_lt_two⟩ := Fin.ext hc; rw [hc1, ih hkt', mul_zero]
       · have hm0 : decoupledDyadicBratteli.intMult t ⟨1, Nat.one_lt_two⟩ c = 0 := by
-          change ((if (1 : ℕ) = c.1 then (2 : ℕ) else 0 : ℕ) : ℤ) = 0; simp [Ne.symm hc]
+          change ((if (1 : ℕ) = c.val then (2 : ℕ) else 0 : ℕ) : ℤ) = 0; simp [Ne.symm hc]
         rw [hm0, zero_mul]
 
 /-- `Order.decoupledDyadicBratteli` is NOT primitive. -/
@@ -927,11 +917,12 @@ theorem not_isPrimitive_decoupledDyadicBratteli : ¬ decoupledDyadicBratteli.IsP
 private noncomputable def decoupledCoordWeightSeq (idx : ℕ) (hidx : idx = 0 ∨ idx = 1) :
     SimplicialWeightSeq decoupledDyadicBratteli.rank decoupledDyadicBratteli.intMult
       decoupledDyadicBratteli.intInitDim :=
-  ⟨fun k i ↦ if i.1 = idx then (1 / 2 : ℝ) ^ k else 0,
-    ⟨fun _ i ↦ by by_cases hi : i.1 = idx <;> simp [hi],
+  ⟨fun k i ↦ if i.val = idx then (1 / 2 : ℝ) ^ k else 0,
+    ⟨fun _ i ↦ by by_cases hi : i.val = idx <;> simp [hi],
      fun k ↦ funext fun i ↦ by
-       change ∑ j : Fin 2, (((if j.1 = i.1 then (2 : ℕ) else 0 : ℕ) : ℤ) : ℝ) *
-         (if j.1 = idx then (1 / 2 : ℝ) ^ (k + 1) else 0) = if i.1 = idx then (1 / 2 : ℝ) ^ k else 0
+       change ∑ j : Fin 2, (((if j.val = i.val then (2 : ℕ) else 0 : ℕ) : ℤ) : ℝ) *
+         (if j.val = idx then (1 / 2 : ℝ) ^ (k + 1) else 0) =
+           if i.val = idx then (1 / 2 : ℝ) ^ k else 0
        rw [Fin.sum_univ_two]
        have h2pow : (2 : ℝ) * (1 / 2 : ℝ) ^ (k + 1) = (1 / 2 : ℝ) ^ k := by rw [pow_succ]; ring
        rcases hidx with rfl | rfl <;> fin_cases i
@@ -939,7 +930,7 @@ private noncomputable def decoupledCoordWeightSeq (idx : ℕ) (hidx : idx = 0 �
        · norm_num
        · norm_num
        · simpa [Fin.val_zero, Fin.val_one] using h2pow,
-     by change ∑ j : Fin 2, (if j.1 = idx then (1 / 2 : ℝ) ^ 0 else 0) * (((1 : ℕ) : ℤ) : ℝ) = 1
+     by change ∑ j : Fin 2, (if j.val = idx then (1 / 2 : ℝ) ^ 0 else 0) * (((1 : ℕ) : ℤ) : ℝ) = 1
         rw [Fin.sum_univ_two]; rcases hidx with rfl | rfl <;> norm_num⟩⟩
 
 /-- `decoupledDyadicBratteli.DimensionGroup` is nontrivial. -/
@@ -948,9 +939,9 @@ scoped instance instNontrivialDecoupledDyadicDimensionGroup :
   refine ⟨⟨0, decoupledDyadicBratteli.orderUnit, fun h0 ↦ ?_⟩⟩
   let s := decoupledDyadicBratteli.dimensionStateEquivWeightSeq.symm
     (decoupledCoordWeightSeq 0 (Or.inl rfl))
-  have hs0 : s.1 0 = 0 := map_zero s.1
-  have hsu : s.1 decoupledDyadicBratteli.orderUnit = 1 := s.apply_unit
-  have heq : s.1 0 = s.1 decoupledDyadicBratteli.orderUnit := congrArg s.1 h0; linarith
+  have hs0 : s.val 0 = 0 := map_zero s.val
+  have hsu : s.val decoupledDyadicBratteli.orderUnit = 1 := s.apply_unit
+  have heq : s.val 0 = s.val decoupledDyadicBratteli.orderUnit := congrArg s.val h0; linarith
 
 /-- Non-tautology witness for `Order.BratteliDiagram.isOrderUnit_of_pos`: in the unital
 non-primitive diagram `decoupledDyadicBratteli`, the stage-`0` first basis generator `ι_0(1, 0)` is
@@ -971,24 +962,24 @@ theorem pos_and_not_isOrderUnit_decoupledDyadicBratteli :
   have hv01 : v₀ ⟨1, Nat.one_lt_two⟩ = 0 := Pi.single_eq_of_ne (by decide) 1
   have hs_eval : ∀ (idx : ℕ) (hidx : idx = 0 ∨ idx = 1),
       (decoupledDyadicBratteli.dimensionStateEquivWeightSeq.symm
-        (decoupledCoordWeightSeq idx hidx)).1 e₀ = if 0 = idx then 1 else 0 := fun idx hidx ↦ by
+        (decoupledCoordWeightSeq idx hidx)).val e₀ = if 0 = idx then 1 else 0 := fun idx hidx ↦ by
     rw [decoupledDyadicBratteli.dimensionStateEquivWeightSeq_symm_apply _ 0 v₀]
-    change ∑ x : Fin 2, (v₀ x : ℝ) * (if x.1 = idx then (1 / 2 : ℝ) ^ 0 else 0) = _
+    change ∑ x : Fin 2, (v₀ x : ℝ) * (if x.val = idx then (1 / 2 : ℝ) ^ 0 else 0) = _
     rw [Fin.sum_univ_two]
     change (v₀ ⟨0, Nat.zero_lt_two⟩ : ℝ) * (if (0 : ℕ) = idx then (1 / 2 : ℝ) ^ 0 else 0) +
       (v₀ ⟨1, Nat.one_lt_two⟩ : ℝ) * (if (1 : ℕ) = idx then (1 / 2 : ℝ) ^ 0 else 0) = _
     rw [hv00, hv01]; rcases hidx with rfl | rfl <;> norm_num
-  have hs₁_e₀ : s₁.1 e₀ = 1 := by simpa using hs_eval 0 (Or.inl rfl)
-  have hs₂_e₀ : s₂.1 e₀ = 0 := by simpa using hs_eval 1 (Or.inr rfl)
+  have hs₁_e₀ : s₁.val e₀ = 1 := by simpa using hs_eval 0 (Or.inl rfl)
+  have hs₂_e₀ : s₂.val e₀ = 0 := by simpa using hs_eval 1 (Or.inr rfl)
   refine ⟨lt_of_le_of_ne ?_ ?_, fun hu ↦ ?_⟩
   · have hnn : (0 : Fin 2 → ℤ) ≤ Pi.single (0 : Fin 2) 1 := fun i ↦ by fin_cases i <;> decide
     have hm : decoupledDyadicBratteli.stageOrderHom 0 0 ≤ e₀ :=
       (decoupledDyadicBratteli.stageOrderHom 0).monotone' hnn
     rwa [map_zero] at hm
-  · intro h0; have heq : s₁.1 0 = s₁.1 e₀ := congrArg s₁.1 h0
+  · intro h0; have heq : s₁.val 0 = s₁.val e₀ := congrArg s₁.val h0
     rw [map_zero, hs₁_e₀] at heq; norm_num at heq
   · obtain ⟨n, -, hhi⟩ := hu.exists_neg_nsmul_le_and_le_nsmul decoupledDyadicBratteli.orderUnit
-    have hm : s₂.1 decoupledDyadicBratteli.orderUnit ≤ s₂.1 (n • e₀) := s₂.1.monotone' hhi
+    have hm : s₂.val decoupledDyadicBratteli.orderUnit ≤ s₂.val (n • e₀) := s₂.val.monotone' hhi
     rw [s₂.apply_unit, map_nsmul, hs₂_e₀, smul_zero] at hm; linarith
 
 end Order

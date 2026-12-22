@@ -47,6 +47,12 @@ admissibility conditions, guarded secant-slope calculus, and piecewise weak inte
   `hasDerivAt_neg_sqrt_secantSlope_right`, `hasDerivAt_neg_sqrt_secantSlope_left`,
   `interfaceJumpResidual`, `forall_dotProduct_interfaceJumpResidual_iff`,
   `integral_piecewise_flux_ibp_eq_jump`.
+
+## References
+
+* Beatrice Ghitti, Eleuterio F. Toro, Lucas O. Müller, *Nonlinear lumped-parameter models for
+  blood flow simulations in networks of vessels*, arXiv:2201.01617 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -745,8 +751,8 @@ theorem hasDerivAt_averagedJacobian_right {f : (Fin n → ℝ) → (Fin n → �
   have hcont_rhs := continuous_id.continuousOn.mul
     (continuousOn_fderiv_jacobianMatrix_segmentPoint hG hf hseg h j m)
   have hint_clm : IntervalIntegrable (fun θ ↦ fderiv ℝ (fun s ↦ F s θ) (uPlus m)) volume 0 1 := by
-    have hcont_smul :=
-      (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn hcont_rhs
+    have hcont_smul := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ
+      (1 : ℝ →L[ℝ] ℝ)).continuous.comp_continuousOn hcont_rhs
     exact hcont_smul.intervalIntegrable.congr fun θ hθ ↦
       (hpoint θ (Set.uIoc_subset_uIcc hθ)).symm
   have heval_int :

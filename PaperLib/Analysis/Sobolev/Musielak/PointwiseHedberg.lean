@@ -35,6 +35,12 @@ Lean axioms:
 ## Formalization notes
 
 None.
+
+## References
+
+* Anouar Bahrouni, Hlel Missaoui, Hichem Ounaies, *On the fractional Musielak-Sobolev spaces in
+  R d : Embedding results & applications*, arXiv:2302.09073 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 namespace PaperLib.MeasureTheory

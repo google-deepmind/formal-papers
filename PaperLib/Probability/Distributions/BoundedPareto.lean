@@ -22,6 +22,11 @@ integral formulas used in heavy-tailed queueing and size-based routing models.
   `boundedParetoPDF l r α` with respect to Lebesgue measure.
 * `ProbabilityTheory.boundedParetoCDFReal`: closed-form cumulative distribution function
   $F(x) = \frac{1 - (l/x)^\alpha}{1 - (l/r)^\alpha}$ on $[l, r]$ ($0$ below $l$, $1$ above $r$).
+
+## References
+
+* E. Bachmat, J. Doncel, *Non-Asymptotic Performance Analysis of Size-Based Routing Policies*,
+  arXiv:2012.03695 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

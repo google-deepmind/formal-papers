@@ -42,6 +42,11 @@ $\pi$, together with finite-measure adjoint semigroup identities and a directed 
   `ProbabilityTheory.spectralGap_cycleKernel_three_uniformOn`,
   `ProbabilityTheory.spectralGap_pos_cycleKernel_three_uniformOn`,
   `ProbabilityTheory.ctmcMixingTime_sub_le_cycleKernel_three`: directed $3$-cycle witness.
+
+## References
+
+* Kazuki Okamura, *Cutoff on non-negatively curved chains without symmetric support condition*,
+  arXiv:2609.28518 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

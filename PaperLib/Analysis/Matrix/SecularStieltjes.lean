@@ -62,6 +62,11 @@ All proofs rely solely on standard Lean axioms (`propext`, `Classical.choice`, `
   `Matrix.IsSymm.diagResolventEntry_lt_of_lt`, `Matrix.IsSymm.strictMonoOn_secularCoupling`.
 - `Matrix.IsSymm.finite_compl_secularRegSet`, `Matrix.IsSymm.ncard_compl_secularRegSet_le_add`,
   `Matrix.IsSymm.ncard_compl_secularRegSet_le`, `Matrix.IsSymm.volume_compl_secularRegSet`.
+
+## References
+
+* Raphael Ducatez, *Random centers of localization for random operators*, arXiv:2406.07035
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -389,7 +394,7 @@ private lemma criticalZeros_finite_and_ncard_le {B : Matrix n n ℝ} (hB : B.IsS
   have hm : 0 < m := Finset.card_pos.mpr (hB.activeEigenvalueFinset_nonempty x)
   let s : Fin m ↪o ℝ := S.orderEmbOfFin rfl
   let Z : Set ℝ := {z : ℝ | IsUnit (B - z • 1) ∧ diagResolventEntry B x z = 0}
-  let T : Fin (m - 1) → Set ℝ := fun k ↦ Z ∩ Set.Ioo (s ⟨k.1, by omega⟩) (s ⟨k.1 + 1, by omega⟩)
+  let T : Fin (m - 1) → Set ℝ := fun k ↦ Z ∩ Set.Ioo (s ⟨k.val, by omega⟩) (s ⟨k.val + 1, by omega⟩)
   have hZ_sub : Z ⊆ ⋃ k : Fin (m - 1), T k := by
     intro z ⟨hu, hz0⟩
     have hz_ne : ∀ i : Fin m, s i ≠ z := fun i hi ↦ by
@@ -398,7 +403,7 @@ private lemma criticalZeros_finite_and_ncard_le {B : Matrix n n ℝ} (hB : B.IsS
     have hs0_lt : s ⟨0, hm⟩ < z := (lt_or_gt_of_ne (hz_ne ⟨0, hm⟩)).resolve_right fun hgt ↦ by
       refine (hB.diagResolventEntry_pos_of_lt_activeEigenvalueFinset x hu fun μ hμ ↦ ?_).ne' hz0
       obtain ⟨i, rfl⟩ : μ ∈ Set.range s := by rwa [Finset.range_orderEmbOfFin]
-      exact hgt.trans_le (s.monotone (Fin.le_def.mpr (Nat.zero_le i.1)))
+      exact hgt.trans_le (s.monotone (Fin.le_def.mpr (Nat.zero_le i.val)))
     have hz_lt_last : z < s ⟨m - 1, Nat.sub_lt hm Nat.one_pos⟩ :=
       (lt_or_gt_of_ne (hz_ne ⟨m - 1, Nat.sub_lt hm Nat.one_pos⟩)).resolve_left fun hlt ↦ by
         refine (hB.diagResolventEntry_neg_of_gt_activeEigenvalueFinset x hu fun μ hμ ↦ ?_).ne hz0
@@ -408,22 +413,22 @@ private lemma criticalZeros_finite_and_ncard_le {B : Matrix n n ℝ} (hB : B.IsS
     have hA_ne : A.Nonempty := ⟨⟨0, hm⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs0_lt⟩⟩
     let i₀ : Fin m := A.max' hA_ne
     have hi₀_lt : s i₀ < z := (Finset.mem_filter.mp (A.max'_mem hA_ne)).2
-    have hi₀_ne_last : i₀.1 < m - 1 := by
+    have hi₀_ne_last : i₀.val < m - 1 := by
       by_contra! hge
       have heq : i₀ = ⟨m - 1, Nat.sub_lt hm Nat.one_pos⟩ := by ext; dsimp; omega
       exact lt_asymm (heq ▸ hi₀_lt) hz_lt_last
-    let i₁ : Fin m := ⟨i₀.1 + 1, by omega⟩
+    let i₁ : Fin m := ⟨i₀.val + 1, by omega⟩
     have hz_le_i₁ : z ≤ s i₁ := by
       by_contra! hlt
       have hle := A.le_max' i₁ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩)
       rw [Fin.le_def] at hle; dsimp [i₁] at hle; omega
-    exact Set.mem_iUnion.mpr ⟨⟨i₀.1, hi₀_ne_last⟩, ⟨hu, hz0⟩, hi₀_lt,
+    exact Set.mem_iUnion.mpr ⟨⟨i₀.val, hi₀_ne_last⟩, ⟨hu, hz0⟩, hi₀_lt,
       lt_of_le_of_ne hz_le_i₁ (hz_ne i₁).symm⟩
   have hT_ss : ∀ k : Fin (m - 1), (T k).Subsingleton := fun k z₁ hz₁ z₂ hz₂ ↦ by
     have hgap : ∀ w₁ w₂ : ℝ, w₁ ∈ T k → w₂ ∈ T k → w₁ < w₂ → False := fun w₁ w₂ hw₁ hw₂ hw ↦ by
       have hdisj : ∀ μ ∈ S, μ < w₁ ∨ w₂ < μ := fun μ hμ ↦ by
         obtain ⟨j, rfl⟩ : μ ∈ Set.range s := by rwa [Finset.range_orderEmbOfFin]
-        by_cases hj : j.1 ≤ k.1
+        by_cases hj : j.val ≤ k.val
         · exact Or.inl ((s.monotone (Fin.le_def.mpr hj)).trans_lt hw₁.2.1)
         · exact Or.inr (hw₂.2.2.trans_le (s.monotone (Fin.le_def.mpr (by dsimp; omega))))
       have hlt := hB.diagResolventEntry_lt_of_lt x hw₁.1.1 hw₂.1.1 hw hdisj
@@ -434,10 +439,10 @@ private lemma criticalZeros_finite_and_ncard_le {B : Matrix n n ℝ} (hB : B.IsS
     · exact (hgap z₂ z₁ hz₂ hz₁ hgt).elim
   have hZ_fin : Z.Finite := (Set.finite_iUnion fun k ↦ (hT_ss k).finite).subset hZ_sub
   refine ⟨hZ_fin, ?_⟩
-  let f : Z → Fin (m - 1) := fun z ↦ (Set.mem_iUnion.mp (hZ_sub z.2)).choose
+  let f : Z → Fin (m - 1) := fun z ↦ (Set.mem_iUnion.mp (hZ_sub z.property)).choose
   have hf : Function.Injective f := fun z₁ z₂ heq ↦ by
-    have h₁ : z₁.1 ∈ T (f z₁) := (Set.mem_iUnion.mp (hZ_sub z₁.2)).choose_spec
-    have h₂ : z₂.1 ∈ T (f z₁) := heq ▸ (Set.mem_iUnion.mp (hZ_sub z₂.2)).choose_spec
+    have h₁ : z₁.val ∈ T (f z₁) := (Set.mem_iUnion.mp (hZ_sub z₁.property)).choose_spec
+    have h₂ : z₂.val ∈ T (f z₁) := heq ▸ (Set.mem_iUnion.mp (hZ_sub z₂.property)).choose_spec
     exact Subtype.ext (hT_ss (f z₁) h₁ h₂)
   have hcard : Nat.card Z ≤ Nat.card (Fin (m - 1)) := Nat.card_le_card_of_injective f hf
   simpa only [Nat.card_coe_set_eq, Nat.card_fin] using hcard

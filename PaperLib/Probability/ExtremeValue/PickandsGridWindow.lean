@@ -49,6 +49,9 @@ extreme-value asymptotics, strictly under standard Lean axioms:
   Sequences and Processes*, Springer, 1983.
 * V. I. Piterbarg, *Asymptotic Methods in the Theory of Gaussian Processes and Fields*,
   Amer. Math. Soc., 1996.
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -112,12 +115,12 @@ private lemma hasGaussianLaw_eval_finite {κ Ω : Type*} [Finite κ] [Measurable
     HasGaussianLaw (fun ω (k : κ) ↦ U k ω) P := by
   have := Fintype.ofFinite κ
   let e : (↥(Finset.univ : Finset κ) → ℝ) ≃L[ℝ] (κ → ℝ) :=
-    { toFun := fun f k ↦ f ⟨k, Finset.mem_univ k⟩, invFun := fun f k ↦ f k.1,
+    { toFun := fun f k ↦ f ⟨k, Finset.mem_univ k⟩, invFun := fun f k ↦ f k.val,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
       continuous_toFun := continuous_pi fun k ↦
         continuous_apply (⟨k, Finset.mem_univ k⟩ : ↥(Finset.univ : Finset κ)),
-      continuous_invFun := continuous_pi fun k ↦ continuous_apply k.1 }
+      continuous_invFun := continuous_pi fun k ↦ continuous_apply k.val }
   exact (hU.hasGaussianLaw Finset.univ).map_equiv_fun e
 
 private lemma integral_map_eval_apply {κ Ω : Type*} [Fintype κ] [MeasurableSpace Ω]
@@ -198,7 +201,7 @@ theorem dyadicGridPoint_mono_sup {a b : ℝ} (f : ℝ → ℝ) :
     Monotone (fun m : ℕ ↦ Finset.univ.sup' Finset.univ_nonempty
       (fun j : Fin (2 ^ m + 1) ↦ f (dyadicGridPoint a b m j))) :=
   monotone_nat_of_le_succ fun m ↦ Finset.sup'_le _ _ fun j _ ↦ by
-    let j' : Fin (2 ^ (m + 1) + 1) := ⟨2 * j.1, by have := j.2; rw [pow_succ]; omega⟩
+    let j' : Fin (2 ^ (m + 1) + 1) := ⟨2 * j.val, by have := j.isLt; rw [pow_succ]; omega⟩
     rw [show dyadicGridPoint a b m j = dyadicGridPoint a b (m + 1) j' by
       simp only [dyadicGridPoint_apply, j', Nat.cast_mul, Nat.cast_ofNat, pow_succ]; field_simp]
     exact Finset.le_sup' (fun i ↦ f (dyadicGridPoint a b (m + 1) i)) (Finset.mem_univ j')
@@ -207,8 +210,8 @@ theorem dyadicGridPoint_mono_sup {a b : ℝ} (f : ℝ → ℝ) :
 of `[a, b]`. -/
 theorem exists_dyadic_subinterval {a b t : ℝ} (hab : a < b) (ht : t ∈ Icc a b) (m : ℕ) :
     ∃ k : Fin (2 ^ m),
-      t ∈ Icc (dyadicGridPoint a b m ⟨k.1, by omega⟩)
-        (dyadicGridPoint a b m ⟨k.1 + 1, by omega⟩) := by
+      t ∈ Icc (dyadicGridPoint a b m ⟨k.val, by omega⟩)
+        (dyadicGridPoint a b m ⟨k.val + 1, by omega⟩) := by
   have hba : 0 < b - a := sub_pos.mpr hab
   have h2m : (0 : ℝ) < (2 : ℝ) ^ m := by positivity
   by_cases htb : t = b
@@ -260,10 +263,10 @@ theorem sSup_image_Icc_eq_iSup_dyadicGridPoint {a b : ℝ} (hab : a ≤ b)
       (tendsto_pow_atTop_atTop_of_one_lt one_lt_two) :
       Tendsto (fun m : ℕ ↦ (b - a) / (2 : ℝ) ^ m) atTop (𝓝 0)).eventually (gt_mem_nhds hδ)).exists
     obtain ⟨k, hk⟩ := exists_dyadic_subinterval hab_lt ht m
-    set j : Fin (2 ^ m + 1) := ⟨k.1, by omega⟩
+    set j : Fin (2 ^ m + 1) := ⟨k.val, by omega⟩
     have hdist_j : dist (dyadicGridPoint a b m j) t < δ := by
       rw [Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hk.1)]
-      have hgap : dyadicGridPoint a b m ⟨k.1 + 1, by omega⟩ - dyadicGridPoint a b m j =
+      have hgap : dyadicGridPoint a b m ⟨k.val + 1, by omega⟩ - dyadicGridPoint a b m j =
           (b - a) / (2 : ℝ) ^ m := by
         simp only [j, dyadicGridPoint_apply, Nat.cast_add, Nat.cast_one]; ring
       linarith [hk.2]
@@ -600,7 +603,7 @@ private lemma isGaussianProcess_pi_stdGaussian (N : ℕ) :
     refine ⟨(measurePreserving_eval (fun _ : Fin N ↦ gaussianReal 0 1) j).aemeasurable, ?_⟩
     rw [(measurePreserving_eval (fun _ : Fin N ↦ gaussianReal 0 1) j).map_eq]; infer_instance
   exact ⟨fun s ↦ ((iIndepFun_pi fun _ ↦ aemeasurable_id).hasGaussianLaw hlaw).map_fun
-    (ContinuousLinearMap.pi fun i : s ↦ ContinuousLinearMap.proj i.1)⟩
+    (ContinuousLinearMap.pi fun i : s ↦ ContinuousLinearMap.proj i.val)⟩
 
 private lemma isGaussianProcess_mulVec_pi_stdGaussian {N : ℕ} (A : Matrix (Fin N) (Fin N) ℝ) :
     IsGaussianProcess (fun (j : Fin N) (g : Fin N → ℝ) ↦ (A *ᵥ g) j)

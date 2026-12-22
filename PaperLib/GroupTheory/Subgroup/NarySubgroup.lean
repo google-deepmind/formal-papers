@@ -75,6 +75,11 @@ This module develops the foundational theory of $N$-ary subgroups of groups and 
   `Set.isStrictlyNary_permFinThree_odd`, `Set.isNarySubgroup_unitsComplex_re_eq_zero`,
   `Set.isStrictlyNary_unitsComplex_re_eq_zero`, `Set.isClosedUnderNaryAdd_pos_odd_int`,
   `Set.not_isAddNarySubgroup_pos_odd_int`.
+
+## References
+
+* Sergiy Koshkin, Jaeho Lee, *Panmagic permutations and N-ary groups*, arXiv:2606.22221 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -865,7 +870,7 @@ theorem IsNarySubgroup.normal_postAssociate_subgroupOf_postCover (hN : 2 ≤ N)
       exact ⟨fun h hh ↦ by simpa using ihu.2 h hh, fun h hh ↦ by simpa using ihu.1 h hh⟩
   refine ⟨fun n hn g ↦ ?_⟩
   change (g : G) * (n : G) * (g : G)⁻¹ ∈ H
-  exact (hconj_all g g.2).1 n hn
+  exact (hconj_all g g.property).1 n hn
 
 /-- For any nonempty `N`-ary subgroup `C` (`2 ≤ N`), every `(N - 1)`-st power of an element of
 `C.postCover` belongs to `C.postAssociate N`. -/

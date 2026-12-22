@@ -43,6 +43,12 @@ inverse function theorem, and the inward-normal nearest-point ray identity
   local `C¹` tubular normal-coordinate diffeomorphisms on boundary charts.
 * `EllipticPDE.eq_add_infDist_smul_inwardNormal`:
   first-order nearest-point orthogonality and inward-normal ray representation.
+
+## References
+
+* Isabeau Birindelli, Giulio Galise, Hitoshi Ishii, *Balance between degenerate elliptic
+  operators and coercive Hamiltonians*, arXiv:2608.02198 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -586,8 +592,8 @@ theorem exists_tubular_local_diffeo {n : ℕ} {hn : 0 < n}
   let eL_lin : EuclideanSpace ℝ (Fin n) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin n) :=
     LinearEquiv.ofInjectiveEndo L.toLinearMap hL_inj
   let eL : EuclideanSpace ℝ (Fin n) ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
-    ContinuousLinearEquiv.equivOfInverse L eL_lin.symm.toLinearMap.toContinuousLinearMap
-      eL_lin.left_inv eL_lin.right_inv
+    ContinuousLinearEquiv.ofContinuousLinearMap L eL_lin.symm.toLinearMap.toContinuousLinearMap
+      (ContinuousLinearMap.ext eL_lin.right_inv) (ContinuousLinearMap.ext eL_lin.left_inv)
   have hTeL : HasFDerivAt (tubularMap c) (eL : EuclideanSpace ℝ (Fin n) →L[ℝ] _) 0 := hTL
   let e : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) :=
     hT_cd.toOpenPartialHomeomorph (tubularMap c) hTeL one_ne_zero

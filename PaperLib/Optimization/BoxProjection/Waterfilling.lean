@@ -64,6 +64,12 @@ Box-constrained weighted logarithmic water-filling over finite index sets `s : F
   `Optimization.unique_boxWaterLevel_of_exists_strict`.
 - `Optimization.exists_boxWaterfilling_witness_fin2`,
   `Optimization.exists_nonunique_boxWaterLevel_witness_fin2`.
+
+## References
+
+* Jiarui Zhang, Wei Feng, Chao Dong, Ning Ge, Qihui Wu, *Mission Efficiency Optimization in
+  Low-Altitude Economy: Adaptive Power Allocation for Coordinating Heterogeneous Aircraft
+  Swarms*, arXiv:2609.39776 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

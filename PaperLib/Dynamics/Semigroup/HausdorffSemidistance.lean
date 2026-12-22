@@ -42,6 +42,12 @@ spaces and on $\mathbb{R}$.
   `Metric.hausdorffSemidist_Icc_zero_one_singleton_zero`,
   `Metric.hausdorffSemidist_singleton_zero_Icc_zero_one`: asymmetry witnesses on nontrivial metric
   spaces and on `[0, 1] ⊆ ℝ` versus `{0}`.
+
+## References
+
+* Dirk Hennig, Nikos I. Karachalios, *Dynamics of nonlocal and local discrete Ginzburg-Landau
+  equations: global attractors and their congruence*, arXiv:2104.00338 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -258,9 +264,9 @@ theorem hausdorffESemidist_image_le_of_edist_le_mul_rpow {f : α → β} {s t : 
   rintro _ ⟨x, hx, rfl⟩
   calc
     infEDist (f x) (f '' t) ≤ ⨅ y : t, edist (f x) (f y) :=
-      le_iInf fun y ↦ infEDist_le_edist_of_mem ⟨y.1, y.2, rfl⟩
+      le_iInf fun y ↦ infEDist_le_edist_of_mem ⟨y.val, y.property, rfl⟩
     _ ≤ ⨅ y : t, (C : ℝ≥0∞) * edist x y ^ θ :=
-      iInf_mono fun y ↦ hf x hx y.1 y.2
+      iInf_mono fun y ↦ hf x hx y.val y.property
     _ = (C : ℝ≥0∞) * ⨅ y : t, edist x y ^ θ :=
       (ENNReal.mul_iInf fun h _ ↦ absurd h ENNReal.coe_ne_top).symm
     _ = (C : ℝ≥0∞) * (⨅ y : t, edist x y) ^ θ := by

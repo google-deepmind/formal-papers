@@ -39,6 +39,11 @@ fundamental lifting theorems:
 * `PaperLib.exists_pos_mem_shiftedInitialSubmodule_iff_evalX0One`: dimension reduction from
   `k + 1` variables to `k` variables for `v = e_0`.
 * `PaperLib.exists_mem_forall_initialForm_pos_of_dense_range`: dense-subgroup lifting theorem.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,7 +164,7 @@ theorem coeff_tupleShiftedInitialForm (v : Fin k → ℝ) (s : Fin n → ℝ)
   by_cases hm : m ∈ (f i).coeff.support ∧ laurentWeight v m + s i = tupleShiftedDeg v s f
   · rw [Finset.sum_eq_single m]
     · simp [hm.2]
-    · intro b _ hbm; simp [hbm]
+    · intro b _ hbm; simp [hbm.symm]
     · intro hnot; exact (hnot (Finset.mem_filter.mpr hm)).elim
   · rw [Finset.sum_eq_zero]
     · split_ifs with hw
@@ -168,7 +173,7 @@ theorem coeff_tupleShiftedInitialForm (v : Fin k → ℝ) (s : Fin n → ℝ)
       · rfl
     · intro b hb
       have hbm : b ≠ m := fun hEq ↦ hm (hEq ▸ Finset.mem_filter.mp hb)
-      simp [hbm]
+      simp [hbm.symm]
 
 theorem mem_support_tupleShiftedInitialForm (v : Fin k → ℝ) (s : Fin n → ℝ)
     (f : Fin n → AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) (i : Fin n) (m : Fin k →₀ ℤ) :
@@ -190,21 +195,8 @@ theorem tupleShiftedInitialForm_ne_zero_of_ne_zero (v : Fin k → ℝ) (s : Fin 
   exact Finsupp.mem_support_iff.mp hm hcoeff
 
 private lemma sum_support_single (p : AddMonoidAlgebra ℝ (Fin k →₀ ℤ)) :
-    ∑ m ∈ p.coeff.support, AddMonoidAlgebra.single m (p.coeff m) = p := by
-  classical
-  ext m
-  rw [coeff_finset_sum_apply]
-  simp only [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases hm : m ∈ p.coeff.support
-  · rw [Finset.sum_eq_single m]
-    · simp
-    · intro b _ hbm; simp [hbm]
-    · intro hnot; exact (hnot hm).elim
-  · rw [Finset.sum_eq_zero]
-    · exact (Finsupp.notMem_support_iff.mp hm).symm
-    · intro b hb
-      have hbm : b ≠ m := fun hEq ↦ hm (hEq ▸ hb)
-      simp [hbm]
+    ∑ m ∈ p.coeff.support, AddMonoidAlgebra.single m (p.coeff m) = p :=
+  AddMonoidAlgebra.sum_coeff_single p
 
 theorem tupleShiftedDeg_single_smul (v : Fin k → ℝ) (s : Fin n → ℝ)
     (μ : Fin k →₀ ℤ) {r : ℝ} (hr : r ≠ 0)
@@ -428,7 +420,7 @@ theorem mem_shiftedInitialSubmodule_iff_exists_sum_distinct (v : Fin k → ℝ) 
           have hd_h := hxs h (List.mem_cons_self ..)
           have iht := ih fun x hx ↦ hxs x (List.mem_cons_of_mem _ hx)
           simp only [List.sum_cons, List.map_cons, Pi.add_apply,
-            AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_tupleShiftedInitialForm,
+            AddMonoidAlgebra.coeff_add, add_apply, coeff_tupleShiftedInitialForm,
             hd_h, hm, ↓reduceIte, iht]
       exact haux _ fun h hh ↦ of_decide_eq_true (List.mem_filter.mp hh).2
     have hzero_off : ∀ (d : ℝ) (i : Fin n) (m : Fin k →₀ ℤ),
@@ -444,7 +436,7 @@ theorem mem_shiftedInitialSubmodule_iff_exists_sum_distinct (v : Fin k → ℝ) 
           have hd_h := hxs h (List.mem_cons_self ..)
           have iht := ih fun x hx ↦ hxs x (List.mem_cons_of_mem _ hx)
           simp only [List.map_cons, List.sum_cons, Pi.add_apply, AddMonoidAlgebra.coeff_add,
-            Finsupp.add_apply, coeff_tupleShiftedInitialForm, hd_h, hm, ↓reduceIte, zero_add,
+            add_apply, coeff_tupleShiftedInitialForm, hd_h, hm, ↓reduceIte, zero_add,
             iht]
       exact haux _ fun h hh ↦ of_decide_eq_true (List.mem_filter.mp hh).2
     have hdeg_sumAt : ∀ d ∈ D, tupleShiftedDeg v s (sumAt d) = d := by
@@ -461,7 +453,7 @@ theorem mem_shiftedInitialSubmodule_iff_exists_sum_distinct (v : Fin k → ℝ) 
           | nil => simp at hne_c
           | cons h t ih =>
             simp only [List.sum_cons, Pi.add_apply, AddMonoidAlgebra.coeff_add,
-              Finsupp.add_apply] at hne_c
+              add_apply] at hne_c
             by_cases hhc : (h i).coeff m ≠ 0
             · have := le_tupleShiftedDeg v s (Finsupp.mem_support_iff.mpr hhc)
               rwa [hxs h (List.mem_cons_self ..)] at this
@@ -609,6 +601,7 @@ theorem coeff_embedX0RingHom
         if insertZeroExp k m' = m then p.coeff m' else 0 := by
     intro m' _
     rw [embedX0RingHom_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   rw [Finset.sum_congr rfl hterm]
   by_cases hm0 : m 0 = 0
   · simp only [hm0, ↓reduceIte]
@@ -646,6 +639,7 @@ theorem isPosLaurent_evalX0OneRingHom {f : AddMonoidAlgebra ℝ (Fin (k + 1) →
     rw [map_sum, coeff_finset_sum_apply]
     refine Finset.sum_congr rfl fun m' _ ↦ ?_
     rw [evalX0OneRingHom_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    exact if_congr eq_comm rfl rfl
   refine ⟨fun m ↦ ?_, ?_⟩
   · rw [hcoeff m]
     exact Finset.sum_nonneg fun m' _ ↦ by
@@ -775,9 +769,9 @@ theorem exists_pos_mem_shiftedInitialSubmodule_iff_evalX0One
         refine congrArg (fun x ↦ AddMonoidAlgebra.single x (q.coeff m)) ?_
         ext j
         refine Fin.cases ?_ ?_ j
-        · simp only [Finsupp.add_apply, Finsupp.single_eq_same, insertZeroExp_zero_apply, add_zero]
+        · simp only [add_apply, Finsupp.single_eq_same, insertZeroExp_zero_apply, add_zero]
           have := hq_deg m hm; omega
-        · intro j'; simp [Finsupp.add_apply, Finsupp.single_eq_of_ne (Fin.succ_ne_zero j')]
+        · intro j'; simp [add_apply, Finsupp.single_eq_of_ne (Fin.succ_ne_zero j')]
       have hgi : g' i = ∑ d ∈ D,
           AddMonoidAlgebra.single (Finsupp.single (0 : Fin (k + 1)) (-⌊d⌋)) (1 : ℝ) *
             tupleShiftedInitialForm (dirE0 k) s (H d) i := by
@@ -875,7 +869,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
       have hm_supp : -(Finsupp.single (0 : Fin (k + 1)) (-⌊d⌋)) + m ∈ (H d i).coeff.support :=
         Finsupp.mem_support_iff.mpr fun h0 ↦ hm (by rw [h0, mul_zero])
       have hle := le_tupleShiftedDeg (dirE0 k) s hm_supp
-      rw [laurentWeight_dirE0, hHdeg d hd, Finsupp.add_apply, Finsupp.neg_apply,
+      rw [laurentWeight_dirE0, hHdeg d hd, add_apply, neg_apply,
         Finsupp.single_eq_same, neg_neg, Int.cast_add] at hle
       rw [Int.fract]; linarith
     have hh'_m0_le : ∀ d ∈ D, ∀ i : Fin n, ∀ m ∈ (h' d i).coeff.support, m 0 ≤ ki i := by
@@ -928,7 +922,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
           hHdeg d hd_mem.1]
         have hwt : laurentWeight (dirE0 k)
             (-(Finsupp.single (0 : Fin (k + 1)) (-⌊d⌋)) + m) + s i = d := by
-          rw [laurentWeight_dirE0, Finsupp.add_apply, Finsupp.neg_apply,
+          rw [laurentWeight_dirE0, add_apply, neg_apply,
             Finsupp.single_eq_same, neg_neg, hm0, Int.cast_add]
           have h1 : s i = (⌊s i⌋ : ℝ) + β i := by simp only [β, Int.floor_add_fract]
           have h2 : d = (⌊d⌋ : ℝ) + Int.fract d := by rw [Int.floor_add_fract]
@@ -953,7 +947,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
           (mem_support_tupleShiftedInitialForm (dirE0 k) s (H d₀) i m₀).mp hm₀ |>.2
         rw [laurentWeight_dirE0, hHdeg d₀ hd₀] at hcond
         have hfl : ⌊d₀⌋ = m₀ 0 + ⌊s i⌋ := by rw [← hcond, Int.floor_intCast_add]
-        simp only [m₁, ki, Finsupp.add_apply, Finsupp.single_eq_same]; omega
+        simp only [m₁, ki, add_apply, Finsupp.single_eq_same]; omega
       have hm₁_pos : 0 < (Ha (β i) i).coeff m₁ := by
         dsimp only [Ha]
         rw [Finset.sum_apply, coeff_finset_sum_apply]
@@ -1047,7 +1041,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
           exact Finset.sum_nonneg fun m _ ↦ hp_term_nn i hi m μ
         have hp_m0_zero : ∀ μ ∈ p.coeff.support, μ 0 = 0 := by
           intro μ hμ
-          rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hμ
+          rw [Finsupp.mem_support_iff, AddMonoidAlgebra.coeff_add, add_apply] at hμ
           by_cases h0 :
               (AddMonoidAlgebra.single (0 : Fin (k + 1) →₀ ℤ) (1 : ℝ)).coeff μ ≠ 0
           · have hμ0 : μ = 0 := by
@@ -1064,9 +1058,9 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
               exact hμm (by simp [AddMonoidAlgebra.coeff_single, Ne.symm hne])
             have hhi : β i = a := (Finset.mem_filter.mp hi).2
             have hm0' : m 0 = ki i := (Finset.mem_filter.mp hm).2
-            rw [hμeq, Finsupp.sub_apply, hm0', (hm0_spec i hhi).1, sub_self]
+            rw [hμeq, sub_apply, hm0', (hm0_spec i hhi).1, sub_self]
         have hp_zero_ge : 1 ≤ p.coeff 0 := by
-          rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single,
+          rw [AddMonoidAlgebra.coeff_add, add_apply, AddMonoidAlgebra.coeff_single,
             Finsupp.single_eq_same, coeff_finset_sum_apply]
           have hsum_nn : 0 ≤ ∑ i ∈ Ieq,
               (∑ m ∈ (F i).coeff.support.filter (fun m ↦ m 0 = ki i),
@@ -1079,7 +1073,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
         have hp_ge_term : ∀ i ∈ Ieq, ∀ m ∈ (F i).coeff.support, m 0 = ki i →
             |(F i).coeff m| / (Ha a i).coeff (m0 i) + 1 ≤ p.coeff (m - m0 i) := by
           intro i hi m hm hm0
-          rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_finset_sum_apply]
+          rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_finset_sum_apply]
           have h1 : 0 ≤ (AddMonoidAlgebra.single (0 : Fin (k + 1) →₀ ℤ) (1 : ℝ)).coeff
               (m - m0 i) :=
             AddMonoidAlgebra.isNonnegLaurent_single_iff.mpr zero_le_one _
@@ -1109,7 +1103,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
           intro i m hm
           rw [Finsupp.mem_support_iff] at hm
           change (p * Ha a i + F i).coeff m ≠ 0 at hm
-          rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply] at hm
+          rw [AddMonoidAlgebra.coeff_add, add_apply] at hm
           by_cases hFm : (F i).coeff m ≠ 0
           · exact hF_le i m (Finsupp.mem_support_iff.mpr hFm)
           · push Not at hFm
@@ -1120,7 +1114,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
             split_ifs at hν_ne with hadd
             · have hμ0 : μ 0 = 0 := hp_m0_zero μ hμ
               have hν0 : ν 0 ≤ ki i := hHa_m0_le a i ν hν
-              rw [← hadd, Finsupp.add_apply, hμ0, zero_add]
+              rw [← hadd, add_apply, hμ0, zero_add]
               exact hν0
             · exact (hν_ne rfl).elim
         refine ⟨F', M.add_mem (M.smul_mem p (hHa_mem a)) hFM, hF'_le_all, ?_⟩
@@ -1138,7 +1132,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
             have hμ0 : μ 0 = 0 := hp_m0_zero μ hμ
             have hν0 : ν 0 = ki i := by
               have := congr_arg (fun x : Fin (k + 1) →₀ ℤ ↦ x 0) hadd
-              simp only [Finsupp.add_apply, hμ0, zero_add] at this
+              simp only [add_apply, hμ0, zero_add] at this
               omega
             have hν_nn : 0 ≤ (Ha a i).coeff ν := by
               have h := hHa_pos.1 ν
@@ -1175,7 +1169,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
           have hpos_of_mem : ∀ m ∈ (F i).coeff.support, m 0 = ki i → 0 < (F' i).coeff m := by
             intro m hFm hm0
             change 0 < (p * Ha a i + F i).coeff m
-            rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+            rw [AddMonoidAlgebra.coeff_add, add_apply]
             have hc0 : 0 < (Ha a i).coeff (m0 i) := (hm0_spec i hia).2
             have hbound := hp_ge_term i hi_Ieq m hFm hm0
             have hp_pos : 0 < p.coeff (m - m0 i) := by
@@ -1197,7 +1191,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
             by_cases hFm : m ∈ (F i).coeff.support
             · exact (hpos_of_mem m hFm hm0).le
             · change 0 ≤ (p * Ha a i + F i).coeff m
-              rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+              rw [AddMonoidAlgebra.coeff_add, add_apply,
                 Finsupp.notMem_support_iff.mp hFm, add_zero, AddMonoidAlgebra.coeff_mul]
               refine Finset.sum_nonneg fun x hx ↦ Finset.sum_nonneg fun y _ ↦ ?_
               dsimp only
@@ -1210,7 +1204,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
             · exact hpos_of_mem (m0 i) hFm hm0_ki
             · have hc0 : 0 < (Ha a i).coeff (m0 i) := (hm0_spec i hia).2
               change 0 < (p * Ha a i + F i).coeff (m0 i)
-              rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
+              rw [AddMonoidAlgebra.coeff_add, add_apply,
                 Finsupp.notMem_support_iff.mp hFm, add_zero]
               have hp0_pos : 0 < p.coeff 0 := by linarith
               have hmul_ge := hmul_term_le (m0 i) 0 (m0 i) hm0_ki (zero_add (m0 i)) hp0_pos hc0
@@ -1248,7 +1242,7 @@ theorem exists_mem_forall_initialForm_e0_pos_iff_exists_shift
             split_ifs at hν_ne with hadd
             · have hμ0 : μ 0 = 0 := hp_m0_zero μ hμ
               have hν0 : ν 0 < ki i := hHa_m0_lt a i ha_lt ν hν
-              rw [← hadd, Finsupp.add_apply, hμ0, zero_add]
+              rw [← hadd, add_apply, hμ0, zero_add]
               exact hν0
             · exact (hν_ne rfl).elim
           have hF_ne : F i ≠ 0 := fun h0 ↦

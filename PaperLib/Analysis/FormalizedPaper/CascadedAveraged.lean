@@ -34,6 +34,12 @@ $Q_n : \mathcal{H}_n \to \mathcal{H}_n$ is firmly nonexpansive on a real inner p
 - **Concrete nontrivial witnesses**: `reluScalar_isFirmlyNonexpansive`,
   `cascadedLayer_scalar_averaged_witness`, `cascadedLayer_fin2_tighter_than_prod_witness`,
   `cascadedLayer_sharpness_two_smul_id`.
+
+## References
+
+* Emilie Chouzenoux, Cecile Della Valle, Jean-Christophe Pesquet, *Stability Bounds for the
+  Unfolded Forward-Backward Algorithm*, arXiv:2412.17888 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -128,7 +134,7 @@ $\theta_n = \sum_{i=0}^{n-1} \theta_i \, r(i, n)$ driven by a two-index array $r
 \mathbb{N} \to \mathbb{R}$. -/
 def cascadeRecTheta (r : ℕ → ℕ → ℝ) : ℕ → ℝ
   | 0 => 1
-  | n + 1 => ∑ i : Fin (n + 1), cascadeRecTheta r i.1 * r i.1 (n + 1)
+  | n + 1 => ∑ i : Fin (n + 1), cascadeRecTheta r i.val * r i.val (n + 1)
   decreasing_by exact i.isLt
 
 /-- Definitional unfolding of `cascadeRecTheta` at `0`. -/
@@ -337,7 +343,7 @@ theorem cascadeTheta_eq_sum_powerset (U : ∀ n, H n →L[ℝ] H (n + 1)) {m : �
           ((Finset.Ico 1 i).powerset).image (insert i) := by
         simp only [Finset.mem_biUnion, Finset.mem_image, not_exists, not_and]
         intro i _ K _ hins
-        exact Finset.insert_ne_empty i K hins
+        exact (Finset.insert_nonempty i K).ne_empty hins
       have hdisj : Set.PairwiseDisjoint (↑(Finset.Ico 1 (k + 1)) : Set ℕ) fun i ↦
           ((Finset.Ico 1 i).powerset).image (insert i) := by
         intro i hi j hj hij
@@ -391,7 +397,7 @@ theorem cascadeTheta_eq_norm_add_sum_card (U : ∀ n, H n →L[ℝ] H (n + 1)) {
     · intro hJ
       by_cases h0 : J = ∅
       · left; exact h0
-      · right; exact ⟨hJ, Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr h0)⟩
+      · right; exact ⟨hJ, Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp h0)⟩
     · rintro (rfl | ⟨hJ, _⟩)
       · exact Finset.empty_subset _
       · exact hJ

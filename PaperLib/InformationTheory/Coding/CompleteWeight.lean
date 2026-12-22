@@ -55,6 +55,11 @@ authentication codes, and the Ding–Helleseth–Kløve–Wang theorem for linea
   `CodingTheory.one_sub_hammingMinDist_div_le_substitutionProb`,
   `CodingTheory.IsOptimalLinearAuthCode`, `CodingTheory.IsAlmostOptimalLinearAuthCode`,
   `CodingTheory.ternaryAuthOptimalCode`.
+
+## References
+
+* Gerardo Vega, Félix Hernández, *The Complete Weight Distribution of a Family of Irreducible
+  Cyclic Codes of Dimension Two*, arXiv:2506.11349 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -402,8 +407,8 @@ theorem indexedCompleteWeightDist_eq_card_filter (u : κ → α) {C : Set (ι �
 theorem indexedCompleteWeightDist_eq_zero_of_lt {u : κ → α} {C : Set (ι → α)} {w : κ → ℕ} {j : κ}
     (hw : Fintype.card ι < w j) : C.indexedCompleteWeightDist u w = 0 := by
   rw [indexedCompleteWeightDist_def, Nat.card_eq_zero]; refine .inl ⟨fun x ↦ ?_⟩
-  have hle := CodingTheory.wordSymbolCount_le_card x.1 (u j)
-  have hxj : CodingTheory.wordSymbolCount x.1 (u j) = w j := congrFun x.2.2 j; omega
+  have hle := CodingTheory.wordSymbolCount_le_card x.val (u j)
+  have hxj : CodingTheory.wordSymbolCount x.val (u j) = w j := congrFun x.property.2 j; omega
 
 /-- Finite set of `u`-indexed complete weights of nonzero codewords in a finite code `C`. -/
 noncomputable def nonzeroCompleteWeights [Zero α] (u : κ → α) {C : Set (ι → α)} (hC : C.Finite) :
@@ -467,7 +472,7 @@ theorem coeff_indexedCompleteWeightEnumerator [Fintype κ] (u : κ → α) (C : 
   have hterm : ∀ w : κ → ℕ,
       (MvPolynomial.C (C.indexedCompleteWeightDist u w : ℤ) *
         CodingTheory.completeWeightMonomial w).coeff d =
-        if Finsupp.equivFunOnFinite.symm w = d then (C.indexedCompleteWeightDist u w : ℤ) else 0 :=
+        if d = Finsupp.equivFunOnFinite.symm w then (C.indexedCompleteWeightDist u w : ℤ) else 0 :=
     fun w ↦ by
       rw [CodingTheory.completeWeightMonomial_eq_monomial, MvPolynomial.C_mul_monomial, mul_one,
         MvPolynomial.coeff_monomial]
@@ -476,14 +481,14 @@ theorem coeff_indexedCompleteWeightEnumerator [Fintype κ] (u : κ → α) (C : 
   · rw [Finset.sum_eq_single (d : κ → ℕ)]
     · simp
     · intro w _ hne; rw [ite_eq_right_iff]
-      exact fun heq ↦ absurd (funext fun j ↦ DFunLike.congr_fun heq j) hne
+      exact fun heq ↦ absurd (funext fun j ↦ DFunLike.congr_fun heq.symm j) hne
     · intro hmem
       exact absurd (Fintype.mem_piFinset.mpr fun j ↦ Finset.mem_range_succ_iff.mpr (hd j)) hmem
   · push Not at hd; obtain ⟨j, hj⟩ := hd
     rw [Finset.sum_eq_zero, indexedCompleteWeightDist_eq_zero_of_lt hj, Nat.cast_zero]
     intro w hw; rw [ite_eq_right_iff]; intro heq
     have hwj := Finset.mem_range_succ_iff.mp (Fintype.mem_piFinset.mp hw j)
-    have hdj : w j = d j := DFunLike.congr_fun heq j; omega
+    have hdj : d j = w j := DFunLike.congr_fun heq j; omega
 
 end IndexedCompleteWeightEnumerator
 
@@ -507,7 +512,7 @@ theorem completeWeightDistribution_eq_card_filter (hC : C.Finite) (w : α → �
 theorem completeWeightDistribution_eq_zero_of_sum_ne [Fintype α] {w : α → ℕ}
     (hw : ∑ a : α, w a ≠ Fintype.card ι) : C.completeWeightDistribution w = 0 := by
   rw [completeWeightDistribution_def, Nat.card_eq_zero]
-  exact .inl ⟨fun x ↦ hw (by simpa [x.2.2] using CodingTheory.sum_wordSymbolCount x.1)⟩
+  exact .inl ⟨fun x ↦ hw (by simpa [x.property.2] using CodingTheory.sum_wordSymbolCount x.val)⟩
 
 /-- Homogeneous complete weight enumerator `∑_w A_w(C) ∏_a X_a^(w a)` in `MvPolynomial α ℤ`. -/
 noncomputable def completeWeightEnumerator [Fintype α] (C : Set (ι → α)) : MvPolynomial α ℤ := by
@@ -665,7 +670,7 @@ theorem mutual_recovery_completeWeightEnumerator_equiv [Fintype α] [Fintype κ]
         C.completeWeightEnumerator = C.indexedCompleteWeightEnumerator (fun j ↦ (e j : α)) ∧
       CodingTheory.homogenizeAt (fun j ↦ (e j : α)) (0 : α) (Fintype.card ι)
         (C.indexedCompleteWeightEnumerator (fun j ↦ (e j : α))) = C.completeWeightEnumerator :=
-  have hu_ne : ∀ j, (e j : α) ≠ 0 := fun j ↦ (e j).2
+  have hu_ne : ∀ j, (e j : α) ≠ 0 := fun j ↦ (e j).property
   have hu_inj : Function.Injective (fun j ↦ (e j : α)) := Subtype.val_injective.comp e.injective
   have hu_surj : ∀ a, a ≠ 0 → ∃ j, (e j : α) = a :=
     fun a ha ↦ ⟨e.symm ⟨a, ha⟩, congrArg Subtype.val (e.apply_symm_apply ⟨a, ha⟩)⟩
@@ -830,7 +835,7 @@ theorem IsPermutationEquivalent.indexedCompleteWeightEnumerator_eq [Fintype κ] 
             (LinearEquiv.funCongrLeft R R e.symm).injective.eq_iff, exists_eq_right]
           have hx : (LinearEquiv.funCongrLeft R R e.symm x : ι' → R) = x ∘ e.symm := rfl
           rw [hx, indexedCompleteWeight_comp_equiv])
-  rw [Submodule.map_coe, LinearEquiv.coe_coe]
+  rw [Submodule.map_coe, LinearEquiv.coe_toLinearMap]
   simp_rw [Set.indexedCompleteWeightEnumerator_def, hcard, hdist]
 
 /-- Permutation-equivalent linear codes have the same homogeneous complete weight enumerator. -/
@@ -1069,7 +1074,7 @@ theorem nonzeroCodewordSymbolPairs_nonempty {ι F : Type*} [Semiring F] [Fintype
     (C : LinearCode F ι) (hC : Nontrivial C) : (nonzeroCodewordSymbolPairs C).Nonempty := by
   obtain ⟨c, hc⟩ := exists_ne (0 : C)
   exact ⟨((c : ι → F), 0),
-    mem_nonzeroCodewordSymbolPairs_iff.mpr ⟨c.2, ZeroMemClass.coe_eq_zero.not.mpr hc⟩⟩
+    mem_nonzeroCodewordSymbolPairs_iff.mpr ⟨c.property, ZeroMemClass.coe_eq_zero.not.mpr hc⟩⟩
 section FieldAuthBounds
 
 variable {ι F S : Type*} [Field F] [Fintype F] [Fintype ι]
@@ -1099,7 +1104,7 @@ theorem substitutionProb_linearCodeAuthRule [Nonempty ι] [Fintype S] (C : Linea
     exact Finset.le_sup' (s := nonzeroCodewordSymbolPairs C)
       (f := fun cu : (ι → F) × F ↦ (wordSymbolCount cu.1 cu.2 : ℚ) / (Fintype.card ι : ℚ))
       (mem_nonzeroCodewordSymbolPairs_iff (cu := (((enc s' - enc s : C) : ι → F), t' - t)).mpr
-        ⟨(enc s' - enc s).2, hc_ne⟩)
+        ⟨(enc s' - enc s).property, hc_ne⟩)
   · obtain ⟨hc_mem, hc_ne⟩ := mem_nonzeroCodewordSymbolPairs_iff.mp hcu
     set s := enc.symm 0; set s' := enc.symm ⟨cu.1, hc_mem⟩
     have hs_ne : s' ≠ s := enc.symm.injective.ne (Subtype.ext_iff.not.mpr hc_ne)
@@ -1151,7 +1156,7 @@ theorem one_sub_hammingMinDist_div_le_substitutionProb [DecidableEq F] [Nonempty
       substitutionProb (linearCodeAuthRule C enc) := by
   have hbot : C.toAddSubgroup ≠ ⊥ := by
     obtain ⟨c, hc⟩ := exists_ne (0 : C)
-    exact fun h ↦ hc (Subtype.ext (AddSubgroup.mem_bot.mp (by rw [← h]; exact c.2)))
+    exact fun h ↦ hc (Subtype.ext (AddSubgroup.mem_bot.mp (by rw [← h]; exact c.property)))
   obtain ⟨c₀, hc₀, hc₀_ne, hwt⟩ := Set.exists_hammingNorm_eq_hammingMinDist hbot
   rw [Submodule.coe_toAddSubgroup] at hwt
   have hle := (substitutionProb_linearCodeAuthRule_le_iff C enc hC).mp le_rfl c₀ hc₀ hc₀_ne 0

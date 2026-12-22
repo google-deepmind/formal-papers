@@ -48,6 +48,8 @@ and recording basic cardinality bounds and sharpness properties.
   47–76, `doi:10.1016/0003-4843(72)90018-6`.
 - Thomas Jech, *Set Theory*, 3rd millennium ed., Springer-Verlag, Berlin, 2003,
   `doi:10.1007/3-540-44761-x`, ISBN `978-3-540-44085-7`.
+* Edgar A. Valenzuela Nuncio, *Compactness via Consistency Properties*, arXiv:2609.26509 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,7 +71,7 @@ def IsLambdaStronglyCompact (κ lam : Cardinal.{u}) : Prop :=
   ℵ₀ ≤ κ ∧ κ ≤ lam ∧
     ∃ U : Ultrafilter (FineSubsets κ lam),
       CardinalInterFilter (U : Filter (FineSubsets κ lam)) κ ∧
-        ∀ a : lam.ord.ToType, {x : FineSubsets κ lam | a ∈ x.1} ∈ U
+        ∀ a : lam.ord.ToType, {x : FineSubsets κ lam | a ∈ x.val} ∈ U
 
 /-- Definitional unfolding of `Cardinal.IsLambdaStronglyCompact`. -/
 theorem isLambdaStronglyCompact_def (κ lam : Cardinal.{u}) :
@@ -77,7 +79,7 @@ theorem isLambdaStronglyCompact_def (κ lam : Cardinal.{u}) :
       ℵ₀ ≤ κ ∧ κ ≤ lam ∧
         ∃ U : Ultrafilter (FineSubsets κ lam),
           CardinalInterFilter (U : Filter (FineSubsets κ lam)) κ ∧
-            ∀ a : lam.ord.ToType, {x : FineSubsets κ lam | a ∈ x.1} ∈ U :=
+            ∀ a : lam.ord.ToType, {x : FineSubsets κ lam | a ∈ x.val} ∈ U :=
   Iff.rfl
 
 /-- Characterization of `Cardinal.IsLambdaStronglyCompact` in terms of `κ`-complete fine
@@ -87,7 +89,7 @@ theorem isLambdaStronglyCompact_iff (κ lam : Cardinal.{u}) :
       ℵ₀ ≤ κ ∧ κ ≤ lam ∧
         ∃ U : Ultrafilter (FineSubsets κ lam),
           CardinalInterFilter (U : Filter (FineSubsets κ lam)) κ ∧
-            ∀ a : lam.ord.ToType, {x : FineSubsets κ lam | a ∈ x.1} ∈ U :=
+            ∀ a : lam.ord.ToType, {x : FineSubsets κ lam | a ∈ x.val} ∈ U :=
   Iff.rfl
 
 /-- A cardinal `κ` is strongly compact when `ℵ₀ ≤ κ` and `κ` is `lam`-strongly compact for every
@@ -126,10 +128,10 @@ theorem not_isLambdaStronglyCompact_of_lt {κ lam : Cardinal.{u}} (hlt : lam < �
 /-- Principal fine cones `{x ∈ FineSubsets κ lam | a ∈ x}` distinguish points of `lam.ord.ToType`
 whenever `1 < κ`. -/
 theorem fineSubsets_principalCone_injective {κ lam : Cardinal.{u}} (hκ : (1 : Cardinal.{u}) < κ) :
-    Function.Injective (fun a : lam.ord.ToType ↦ {x : FineSubsets κ lam | a ∈ x.1}) := by
+    Function.Injective (fun a : lam.ord.ToType ↦ {x : FineSubsets κ lam | a ∈ x.val}) := by
   intro a b hab
   let xa : FineSubsets κ lam := ⟨{a}, by rwa [Cardinal.mk_singleton]⟩
-  have hb : xa ∈ {x : FineSubsets κ lam | b ∈ x.1} :=
+  have hb : xa ∈ {x : FineSubsets κ lam | b ∈ x.val} :=
     (Set.ext_iff.mp hab xa).mp (Set.mem_singleton a)
   exact (Set.mem_singleton_iff.mp hb).symm
 
@@ -139,15 +141,15 @@ theorem isLambdaStronglyCompact_aleph0 {lam : Cardinal.{u}} (hlam : (ℵ₀ : Ca
   classical
   refine ⟨le_rfl, hlam, ?_⟩
   let g : Set (Set (FineSubsets (ℵ₀ : Cardinal.{u}) lam)) :=
-    {s | ∃ a : lam.ord.ToType, s = {x : FineSubsets (ℵ₀ : Cardinal.{u}) lam | a ∈ x.1}}
+    {s | ∃ a : lam.ord.ToType, s = {x : FineSubsets (ℵ₀ : Cardinal.{u}) lam | a ∈ x.val}}
   have hne : (Filter.generate g).NeBot := by
     refine Filter.generate_neBot_iff.mpr fun t ht_sub ht_fin ↦ ?_
     have : Finite t := ht_fin.to_subtype
-    let f : t → lam.ord.ToType := fun s ↦ Classical.choose (ht_sub s.2)
+    let f : t → lam.ord.ToType := fun s ↦ Classical.choose (ht_sub s.property)
     let x₀ : FineSubsets (ℵ₀ : Cardinal.{u}) lam :=
-      ⟨Set.range f, (Set.finite_range f).lt_aleph0⟩
+      ⟨Set.range f, (Set.finite_range f).mk_lt_aleph0⟩
     refine ⟨x₀, fun s hs ↦ ?_⟩
-    have hs_eq : s = {x : FineSubsets (ℵ₀ : Cardinal.{u}) lam | f ⟨s, hs⟩ ∈ x.1} :=
+    have hs_eq : s = {x : FineSubsets (ℵ₀ : Cardinal.{u}) lam | f ⟨s, hs⟩ ∈ x.val} :=
       Classical.choose_spec (ht_sub hs)
     rw [hs_eq]
     exact ⟨⟨s, hs⟩, rfl⟩
@@ -167,10 +169,10 @@ theorem IsLambdaStronglyCompact.mono_right {κ lam₁ lam₂ : Cardinal.{u}}
   rcases hsc.2.2 with ⟨U, hU_inter, hU_fine⟩
   obtain ⟨e⟩ := (Cardinal.le_def lam₁.ord.ToType lam₂.ord.ToType).mp (by
     simpa only [Cardinal.mk_ord_toType] using hlam)
-  let m : FineSubsets κ lam₂ → FineSubsets κ lam₁ := fun x ↦ ⟨e ⁻¹' x.1, by
-    have hinj : Function.Injective (fun y : e ⁻¹' x.1 ↦ (⟨e y.1, y.2⟩ : x.1)) :=
-      fun _ _ h ↦ Subtype.ext (e.injective (congrArg (Subtype.val : x.1 → _) h))
-    exact (Cardinal.mk_le_of_injective hinj).trans_lt x.2⟩
+  let m : FineSubsets κ lam₂ → FineSubsets κ lam₁ := fun x ↦ ⟨e ⁻¹' x.val, by
+    have hinj : Function.Injective (fun y : e ⁻¹' x.val ↦ (⟨e y.val, y.property⟩ : x.val)) :=
+      fun _ _ h ↦ Subtype.ext (e.injective (congrArg (Subtype.val : x.val → _) h))
+    exact (Cardinal.mk_le_of_injective hinj).trans_lt x.property⟩
   have : CardinalInterFilter (U : Filter (FineSubsets κ lam₂)) κ := hU_inter
   refine (isLambdaStronglyCompact_iff κ lam₁).mpr ⟨hsc.aleph0_le, hκlam, U.map m, ?_, fun a ↦ ?_⟩
   · rw [Ultrafilter.coe_map]

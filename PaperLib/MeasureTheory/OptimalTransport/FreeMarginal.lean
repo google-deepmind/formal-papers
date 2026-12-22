@@ -68,6 +68,8 @@ proved under standard Lean axioms.
   Modelling and Numerical Analysis 49(6), 1771–1790, 2015, doi:10.1051/m2an/2015020.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling 99, Springer, 2021, doi:10.1007/978-3-030-61871-1.
+* Antonio Terpin, Nicolas Lanzetti, Florian Dörfler, *Dynamic Programming in Probability Spaces
+  via Optimal Transport*, arXiv:2302.13550 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

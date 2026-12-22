@@ -53,6 +53,8 @@ Gröbner bases:
 * S. Sullivant, *Toric fiber products*, J. Algebra 316 (2007), no. 2, 560–577, Theorem 3.10.
 * B. Sturmfels and S. Sullivant, *Toric geometry of cuts and splits*, Michigan Math. J. 57
   (2008), 689–709, Theorem 2.1.
+* Hidefumi Ohsugi, *Quadratic Gröbner bases for cut ideals of cycles and ring graphs*,
+  arXiv:2609.11512 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,11 +135,11 @@ private noncomputable def orderOfEquiv {σ τ : Type*} (e : σ ≃ τ) (m₀ : M
 
 private noncomputable def projFst {ι₁ ι₂ C : Type*} {c₁ : ι₁ → C} {c₂ : ι₂ → C}
     (u : FiberProdIdx c₁ c₂ →₀ ℕ) : ι₁ →₀ ℕ :=
-  u.mapDomain (fun p ↦ p.1.1)
+  u.mapDomain (fun p ↦ p.val.1)
 
 private noncomputable def projSnd {ι₁ ι₂ C : Type*} {c₁ : ι₁ → C} {c₂ : ι₂ → C}
     (u : FiberProdIdx c₁ c₂ →₀ ℕ) : ι₂ →₀ ℕ :=
-  u.mapDomain (fun p ↦ p.1.2)
+  u.mapDomain (fun p ↦ p.val.2)
 
 private lemma projFst_add {ι₁ ι₂ C : Type*} {c₁ : ι₁ → C} {c₂ : ι₂ → C}
     (u v : FiberProdIdx c₁ c₂ →₀ ℕ) : projFst (u + v) = projFst u + projFst v :=
@@ -166,7 +168,7 @@ private lemma linearCombination_fiberProdConfig_fst {ι₁ ι₂ M₁ M₂ C : T
     (Finsupp.linearCombination ℕ (fiberProdConfig a₁ a₂ c₁ c₂) u) = _
   rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply, map_finsuppSum, projFst]
   symm
-  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.1.1)
+  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.val.1)
     (h := fun i k ↦ k • a₁ i) (fun _ ↦ zero_smul ℕ _) (fun _ _ _ ↦ add_smul _ _ _)
 
 private lemma linearCombination_fiberProdConfig_snd {ι₁ ι₂ M₁ M₂ C : Type*}
@@ -178,7 +180,7 @@ private lemma linearCombination_fiberProdConfig_snd {ι₁ ι₂ M₁ M₂ C : T
     (Finsupp.linearCombination ℕ (fiberProdConfig a₁ a₂ c₁ c₂) u) = _
   rw [Finsupp.linearCombination_apply, Finsupp.linearCombination_apply, map_finsuppSum, projSnd]
   symm
-  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.1.2)
+  exact Finsupp.sum_mapDomain_index (f := fun p : FiberProdIdx c₁ c₂ ↦ p.val.2)
     (h := fun j k ↦ k • a₂ j) (fun _ ↦ zero_smul ℕ _) (fun _ _ _ ↦ add_smul _ _ _)
 
 private lemma mapDomain_color_eq {ι M C : Type*} [AddCommMonoid M] {a : ι → M} {c : ι → C}
@@ -203,24 +205,17 @@ private lemma mapDomain_proj_color_eq {ι₁ ι₂ C : Type*} {c₁ : ι₁ → 
     (u : FiberProdIdx c₁ c₂ →₀ ℕ) :
     (projFst u).mapDomain c₁ = (projSnd u).mapDomain c₂ := by
   rw [projFst, projSnd, ← Finsupp.mapDomain_comp, ← Finsupp.mapDomain_comp]
-  congr 1; funext p; exact p.2
+  congr 1; funext p; exact p.property
 
 private lemma exists_mem_support_of_mapDomain_pos {α β : Type*} (f : α → β) (u : α →₀ ℕ) (b : β)
     (hb : 0 < (u.mapDomain f) b) : ∃ a ∈ u.support, f a = b := by
   classical
-  have hne : (u.support.filter fun a ↦ f a = b).Nonempty := by
-    by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
-    have h0 : (u.mapDomain f) b = 0 := by
-      simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_ite, hemp]
-    omega
-  obtain ⟨a, ha⟩ := hne
-  exact ⟨a, (Finset.mem_filter.mp ha).1, (Finset.mem_filter.mp ha).2⟩
+  exact Finset.mem_image.mp (Finsupp.mapDomain_support (Finsupp.mem_support_iff.mpr hb.ne'))
 
 private lemma mapDomain_pos_of_mem_support {α β : Type*} (f : α → β) (u : α →₀ ℕ) {a : α}
     (ha : a ∈ u.support) : 0 < (u.mapDomain f) (f a) := by
   classical
-  have heq : (u.mapDomain f) (f a) = ∑ x ∈ u.support with f x = f a, u x := by
+  have heq : (u.mapDomain f) (f a) = ∑ x ∈ u.support with f a = f x, u x := by
     simp [Finsupp.mapDomain, Finsupp.sum, Finsupp.single_apply, Finset.sum_ite]
   rw [heq]
   exact lt_of_lt_of_le (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp ha))
@@ -232,13 +227,13 @@ private lemma finsupp_sub_single_add {α : Type*} (u : α →₀ ℕ) {a : α}
   classical
   ext x
   by_cases hxa : x = a
-  · subst hxa; simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+  · subst hxa; simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
   · simp [hxa]
 
 private lemma sum_eq_zero_iff {α : Type*} (u : α →₀ ℕ) :
     u.sum (fun _ k ↦ k) = 0 ↔ u = 0 := by
   refine ⟨fun h ↦ Finsupp.ext fun a ↦ ?_, fun h ↦ by simp [h]⟩
-  rw [Finsupp.zero_apply]; by_contra ha
+  rw [zero_apply]; by_contra ha
   have hle : u a ≤ u.sum (fun _ k ↦ k) :=
     Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finsupp.mem_support_iff.mpr ha)
   omega
@@ -307,7 +302,7 @@ private lemma exists_le_projFst_eq {ι₁ ι₂ C : Type*} {c₁ : ι₁ → C} 
       (show d₁ ≠ 0 by intro h0; subst h0; simp at hd₁)
     have hi_pos : 0 < d₁ i := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi)
     obtain ⟨p, hp, hpi⟩ :=
-      exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.1.1) u i
+      exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.val.1) u i
         (lt_of_lt_of_le hi_pos (hle i))
     have hp_pos : 0 < u p := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp)
     have hd₁_eq : d₁ = (d₁ - Finsupp.single i 1) + Finsupp.single i 1 :=
@@ -336,7 +331,7 @@ private lemma exists_le_projFst_eq {ι₁ ι₂ C : Type*} {c₁ : ι₁ → C} 
 private noncomputable def fiberProdInvWeight {ι₁ ι₂ C : Type*} [Fintype ι₁] [Fintype ι₂]
     {c₁ : ι₁ → C} {c₂ : ι₂ → C} (p : FiberProdIdx c₁ c₂) : ℕ :=
   (Fintype.card ι₁ + 1) * (Fintype.card ι₂ + 1) -
-    (Fintype.equivFin ι₁ p.1.1).val * (Fintype.equivFin ι₂ p.1.2).val
+    (Fintype.equivFin ι₁ p.val.1).val * (Fintype.equivFin ι₂ p.val.2).val
 
 private noncomputable def fiberProdPhi {ι₁ ι₂ C : Type*} [Fintype ι₁] [Fintype ι₂]
     {c₁ : ι₁ → C} {c₂ : ι₂ → C} [Fintype (FiberProdIdx c₁ c₂)]
@@ -348,8 +343,8 @@ private noncomputable def fiberProdPhi {ι₁ ι₂ C : Type*} [Fintype ι₁] [
   let σ := FiberProdIdx c₁ c₂
   let m_tie : MonomialOrder σ :=
     orderOfEquiv (Fintype.equivFin σ) (MonomialOrder.lex (σ := Fin (Fintype.card σ)))
-  let p₁Hom : (σ →₀ ℕ) →+ (ι₁ →₀ ℕ) := Finsupp.mapDomain.addMonoidHom (fun p : σ ↦ p.1.1)
-  let p₂Hom : (σ →₀ ℕ) →+ (ι₂ →₀ ℕ) := Finsupp.mapDomain.addMonoidHom (fun p : σ ↦ p.1.2)
+  let p₁Hom : (σ →₀ ℕ) →+ (ι₁ →₀ ℕ) := Finsupp.mapDomain.addMonoidHom (fun p : σ ↦ p.val.1)
+  let p₂Hom : (σ →₀ ℕ) →+ (ι₂ →₀ ℕ) := Finsupp.mapDomain.addMonoidHom (fun p : σ ↦ p.val.2)
   (toLexAddEquiv _).toAddMonoidHom.comp
     ((m₁.toSyn.toAddMonoidHom.comp p₁Hom).prod
       ((toLexAddEquiv _).toAddMonoidHom.comp
@@ -380,13 +375,13 @@ private noncomputable def fiberProdOrder {ι₁ ι₂ C : Type*} [Fintype ι₁]
   { syn := AddMonoidHom.mrange Φ
     isOrderedAddMonoid_syn :=
       { add_le_add_left := fun a b h c ↦
-          add_le_add_left (α := m₁.syn ×ₗ (m₂.syn ×ₗ (ℕ ×ₗ m_tie.syn))) h c.1 }
+          add_le_add_left (α := m₁.syn ×ₗ (m₂.syn ×ₗ (ℕ ×ₗ m_tie.syn))) h c.val }
     toSyn :=
       { toFun := fun a ↦ ⟨Φ a, ⟨a, rfl⟩⟩
-        invFun := fun y ↦ Classical.choose y.2
+        invFun := fun y ↦ Classical.choose y.property
         left_inv := fun a ↦
           fiberProdPhi_injective m₁ m₂ (Classical.choose_spec (⟨a, rfl⟩ : ∃ x, Φ x = Φ a))
-        right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.2)
+        right_inv := fun y ↦ Subtype.ext (Classical.choose_spec y.property)
         map_add' := fun a b ↦ Subtype.ext (map_add Φ a b) }
     toSyn_monotone := by
       intro a b hab
@@ -480,11 +475,11 @@ private lemma weight_le_of_fiberProdOrder_le {ι₁ ι₂ C : Type*} [Fintype ι
 
 private lemma swap_invWeight_lt {ι₁ ι₂ C : Type*} [Fintype ι₁] [Fintype ι₂]
     {c₁ : ι₁ → C} {c₂ : ι₂ → C} {q₁ q₂ : FiberProdIdx c₁ c₂}
-    (hc : c₁ q₁.1.1 = c₁ q₂.1.1)
-    (hi : (Fintype.equivFin ι₁ q₁.1.1).val < (Fintype.equivFin ι₁ q₂.1.1).val)
-    (hj : (Fintype.equivFin ι₂ q₂.1.2).val < (Fintype.equivFin ι₂ q₁.1.2).val) :
-    let p₁ : FiberProdIdx c₁ c₂ := ⟨(q₁.1.1, q₂.1.2), hc.trans q₂.2⟩
-    let p₂ : FiberProdIdx c₁ c₂ := ⟨(q₂.1.1, q₁.1.2), hc.symm.trans q₁.2⟩
+    (hc : c₁ q₁.val.1 = c₁ q₂.val.1)
+    (hi : (Fintype.equivFin ι₁ q₁.val.1).val < (Fintype.equivFin ι₁ q₂.val.1).val)
+    (hj : (Fintype.equivFin ι₂ q₂.val.2).val < (Fintype.equivFin ι₂ q₁.val.2).val) :
+    let p₁ : FiberProdIdx c₁ c₂ := ⟨(q₁.val.1, q₂.val.2), hc.trans q₂.property⟩
+    let p₂ : FiberProdIdx c₁ c₂ := ⟨(q₂.val.1, q₁.val.2), hc.symm.trans q₁.property⟩
     Finsupp.weight (fiberProdInvWeight (c₁ := c₁) (c₂ := c₂))
         (Finsupp.single p₁ 1 + Finsupp.single p₂ 1) <
       Finsupp.weight (fiberProdInvWeight (c₁ := c₁) (c₂ := c₂))
@@ -492,20 +487,24 @@ private lemma swap_invWeight_lt {ι₁ ι₂ C : Type*} [Fintype ι₁] [Fintype
   intro p₁ p₂
   simp only [map_add, Finsupp.weight_single, one_smul, fiberProdInvWeight]
   dsimp only [p₁, p₂]
-  have ha₁ : (Fintype.equivFin ι₁ q₁.1.1).val < Fintype.card ι₁ := (Fintype.equivFin ι₁ q₁.1.1).isLt
-  have ha₂ : (Fintype.equivFin ι₁ q₂.1.1).val < Fintype.card ι₁ := (Fintype.equivFin ι₁ q₂.1.1).isLt
-  have hb₁ : (Fintype.equivFin ι₂ q₁.1.2).val < Fintype.card ι₂ := (Fintype.equivFin ι₂ q₁.1.2).isLt
-  have hb₂ : (Fintype.equivFin ι₂ q₂.1.2).val < Fintype.card ι₂ := (Fintype.equivFin ι₂ q₂.1.2).isLt
+  have ha₁ : (Fintype.equivFin ι₁ q₁.val.1).val < Fintype.card ι₁ :=
+    (Fintype.equivFin ι₁ q₁.val.1).isLt
+  have ha₂ : (Fintype.equivFin ι₁ q₂.val.1).val < Fintype.card ι₁ :=
+    (Fintype.equivFin ι₁ q₂.val.1).isLt
+  have hb₁ : (Fintype.equivFin ι₂ q₁.val.2).val < Fintype.card ι₂ :=
+    (Fintype.equivFin ι₂ q₁.val.2).isLt
+  have hb₂ : (Fintype.equivFin ι₂ q₂.val.2).val < Fintype.card ι₂ :=
+    (Fintype.equivFin ι₂ q₂.val.2).isLt
   have hbound : ∀ x y : ℕ, x < Fintype.card ι₁ → y < Fintype.card ι₂ →
       x * y ≤ (Fintype.card ι₁ + 1) * (Fintype.card ι₂ + 1) := fun x y hx hy ↦ by nlinarith
   have h1 := hbound _ _ ha₁ hb₂
   have h2 := hbound _ _ ha₂ hb₁
   have h3 := hbound _ _ ha₁ hb₁
   have h4 := hbound _ _ ha₂ hb₂
-  set a₁ := (Fintype.equivFin ι₁ q₁.1.1).val
-  set a₂ := (Fintype.equivFin ι₁ q₂.1.1).val
-  set b₁ := (Fintype.equivFin ι₂ q₁.1.2).val
-  set b₂ := (Fintype.equivFin ι₂ q₂.1.2).val
+  set a₁ := (Fintype.equivFin ι₁ q₁.val.1).val
+  set a₂ := (Fintype.equivFin ι₁ q₂.val.1).val
+  set b₁ := (Fintype.equivFin ι₂ q₁.val.2).val
+  set b₂ := (Fintype.equivFin ι₂ q₂.val.2).val
   set da := a₂ - a₁
   set db := b₁ - b₂
   have ha2 : a₂ = a₁ + da := (Nat.add_sub_of_le (le_of_lt hi)).symm
@@ -525,9 +524,9 @@ private lemma swap_invWeight_lt {ι₁ ι₂ C : Type*} [Fintype ι₁] [Fintype
 
 private def IsFiberSorted {ι₁ ι₂ C : Type*} [Fintype ι₁] [Fintype ι₂]
     {c₁ : ι₁ → C} {c₂ : ι₂ → C} (u : FiberProdIdx c₁ c₂ →₀ ℕ) : Prop :=
-  ∀ q₁ ∈ u.support, ∀ q₂ ∈ u.support, c₁ q₁.1.1 = c₁ q₂.1.1 →
-    (Fintype.equivFin ι₁ q₁.1.1).val < (Fintype.equivFin ι₁ q₂.1.1).val →
-    (Fintype.equivFin ι₂ q₁.1.2).val ≤ (Fintype.equivFin ι₂ q₂.1.2).val
+  ∀ q₁ ∈ u.support, ∀ q₂ ∈ u.support, c₁ q₁.val.1 = c₁ q₂.val.1 →
+    (Fintype.equivFin ι₁ q₁.val.1).val < (Fintype.equivFin ι₁ q₂.val.1).val →
+    (Fintype.equivFin ι₂ q₁.val.2).val ≤ (Fintype.equivFin ι₂ q₂.val.2).val
 
 private lemma eq_of_isFiberSorted_of_proj_eq {ι₁ ι₂ C : Type*} [Fintype ι₁] [Fintype ι₂]
     {c₁ : ι₁ → C} {c₂ : ι₂ → C} :
@@ -548,19 +547,19 @@ private lemma eq_of_isFiberSorted_of_proj_eq {ι₁ ι₂ C : Type*} [Fintype ι
     have hune : u ≠ 0 := by intro h0; subst h0; simp at hu
     have hsupp1 : (projFst u).support.Nonempty := by
       obtain ⟨p, hp⟩ := Finsupp.support_nonempty_iff.mpr hune
-      exact ⟨p.1.1, Finsupp.mem_support_iff.mpr (mapDomain_pos_of_mem_support _ u hp).ne'⟩
+      exact ⟨p.val.1, Finsupp.mem_support_iff.mpr (mapDomain_pos_of_mem_support _ u hp).ne'⟩
     obtain ⟨i₁, hi₁_mem, hi₁_min⟩ := Finset.exists_min_image (projFst u).support
       (fun i ↦ (Fintype.equivFin ι₁ i).val) hsupp1
     have hi₁_pos_u : 0 < (projFst u) i₁ :=
       Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hi₁_mem)
     have hi₁_pos_v : 0 < (projFst v) i₁ := h1 ▸ hi₁_pos_u
     obtain ⟨qu, hqu_supp, hqu_fst⟩ :=
-      exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.1.1) u i₁ hi₁_pos_u
+      exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.val.1) u i₁ hi₁_pos_u
     obtain ⟨qv, hqv_supp, hqv_fst⟩ :=
-      exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.1.1) v i₁ hi₁_pos_v
+      exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.val.1) v i₁ hi₁_pos_v
     let fibJ : Finset ι₂ := (projSnd u).support.filter (fun j ↦ c₂ j = c₁ i₁)
     have hfibJ_ne : fibJ.Nonempty := by
-      refine ⟨qu.1.2, Finset.mem_filter.mpr ⟨?_, qu.2.symm.trans (congrArg c₁ hqu_fst)⟩⟩
+      refine ⟨qu.val.2, Finset.mem_filter.mpr ⟨?_, qu.property.symm.trans (congrArg c₁ hqu_fst)⟩⟩
       exact Finsupp.mem_support_iff.mpr (mapDomain_pos_of_mem_support _ u hqu_supp).ne'
     obtain ⟨j₁, hj₁_mem, hj₁_min⟩ := Finset.exists_min_image fibJ
       (fun j ↦ (Fintype.equivFin ι₂ j).val) hfibJ_ne
@@ -570,26 +569,26 @@ private lemma eq_of_isFiberSorted_of_proj_eq {ι₁ ι₂ C : Type*} [Fintype ι
       have hj₁_pos_u : 0 < (projSnd u) j₁ :=
         Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Finset.mem_filter.mp hj₁_mem).1)
       obtain ⟨ru, hru_supp, hru_snd⟩ :=
-        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.1.2) u j₁ hj₁_pos_u
-      have hru_fst_mem : ru.1.1 ∈ (projFst u).support :=
+        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.val.2) u j₁ hj₁_pos_u
+      have hru_fst_mem : ru.val.1 ∈ (projFst u).support :=
         Finsupp.mem_support_iff.mpr (mapDomain_pos_of_mem_support _ u hru_supp).ne'
-      have hqu_snd_fib : qu.1.2 ∈ fibJ := Finset.mem_filter.mpr
+      have hqu_snd_fib : qu.val.2 ∈ fibJ := Finset.mem_filter.mpr
         ⟨Finsupp.mem_support_iff.mpr (mapDomain_pos_of_mem_support _ u hqu_supp).ne',
-          qu.2.symm.trans (congrArg c₁ hqu_fst)⟩
-      have hle_i : (Fintype.equivFin ι₁ i₁).val ≤ (Fintype.equivFin ι₁ ru.1.1).val :=
-        hi₁_min ru.1.1 hru_fst_mem
-      have hle_j : (Fintype.equivFin ι₂ j₁).val ≤ (Fintype.equivFin ι₂ qu.1.2).val :=
-        hj₁_min qu.1.2 hqu_snd_fib
+          qu.property.symm.trans (congrArg c₁ hqu_fst)⟩
+      have hle_i : (Fintype.equivFin ι₁ i₁).val ≤ (Fintype.equivFin ι₁ ru.val.1).val :=
+        hi₁_min ru.val.1 hru_fst_mem
+      have hle_j : (Fintype.equivFin ι₂ j₁).val ≤ (Fintype.equivFin ι₂ qu.val.2).val :=
+        hj₁_min qu.val.2 hqu_snd_fib
       rcases lt_or_eq_of_le hle_i with hlt_i | heq_i
-      · have hc_eq : c₁ qu.1.1 = c₁ ru.1.1 :=
+      · have hc_eq : c₁ qu.val.1 = c₁ ru.val.1 :=
           (congrArg c₁ hqu_fst).trans
-            (hj₁_c.symm.trans ((congrArg c₂ hru_snd).symm.trans ru.2.symm))
+            (hj₁_c.symm.trans ((congrArg c₂ hru_snd).symm.trans ru.property.symm))
         have hle_j2 := hsu qu hqu_supp ru hru_supp hc_eq (hqu_fst.symm ▸ hlt_i)
-        have hj_eq : qu.1.2 = j₁ := (Fintype.equivFin ι₂).injective
+        have hj_eq : qu.val.2 = j₁ := (Fintype.equivFin ι₂).injective
           (Fin.ext (le_antisymm (hru_snd ▸ hle_j2) hle_j))
         have hqu_eq : qu = p₁ := Subtype.ext (Prod.ext hqu_fst hj_eq)
         rwa [← hqu_eq]
-      · have hi_eq : ru.1.1 = i₁ := (Fintype.equivFin ι₁).injective (Fin.ext heq_i.symm)
+      · have hi_eq : ru.val.1 = i₁ := (Fintype.equivFin ι₁).injective (Fin.ext heq_i.symm)
         have hru_eq : ru = p₁ := Subtype.ext (Prod.ext hi_eq hru_snd)
         rwa [← hru_eq]
     have hp₁_v : p₁ ∈ v.support := by
@@ -597,29 +596,29 @@ private lemma eq_of_isFiberSorted_of_proj_eq {ι₁ ι₂ C : Type*} [Fintype ι
         rw [← h2]
         exact Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (Finset.mem_filter.mp hj₁_mem).1)
       obtain ⟨rv, hrv_supp, hrv_snd⟩ :=
-        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.1.2) v j₁ hj₁_pos_v
-      have hrv_fst_mem : rv.1.1 ∈ (projFst u).support := by
+        exists_mem_support_of_mapDomain_pos (fun q : FiberProdIdx c₁ c₂ ↦ q.val.2) v j₁ hj₁_pos_v
+      have hrv_fst_mem : rv.val.1 ∈ (projFst u).support := by
         rw [h1]
         exact Finsupp.mem_support_iff.mpr (mapDomain_pos_of_mem_support _ v hrv_supp).ne'
-      have hqv_snd_fib : qv.1.2 ∈ fibJ := Finset.mem_filter.mpr
+      have hqv_snd_fib : qv.val.2 ∈ fibJ := Finset.mem_filter.mpr
         ⟨by
           rw [h2]
           exact Finsupp.mem_support_iff.mpr (mapDomain_pos_of_mem_support _ v hqv_supp).ne',
-          qv.2.symm.trans (congrArg c₁ hqv_fst)⟩
-      have hle_i : (Fintype.equivFin ι₁ i₁).val ≤ (Fintype.equivFin ι₁ rv.1.1).val :=
-        hi₁_min rv.1.1 hrv_fst_mem
-      have hle_j : (Fintype.equivFin ι₂ j₁).val ≤ (Fintype.equivFin ι₂ qv.1.2).val :=
-        hj₁_min qv.1.2 hqv_snd_fib
+          qv.property.symm.trans (congrArg c₁ hqv_fst)⟩
+      have hle_i : (Fintype.equivFin ι₁ i₁).val ≤ (Fintype.equivFin ι₁ rv.val.1).val :=
+        hi₁_min rv.val.1 hrv_fst_mem
+      have hle_j : (Fintype.equivFin ι₂ j₁).val ≤ (Fintype.equivFin ι₂ qv.val.2).val :=
+        hj₁_min qv.val.2 hqv_snd_fib
       rcases lt_or_eq_of_le hle_i with hlt_i | heq_i
-      · have hc_eq : c₁ qv.1.1 = c₁ rv.1.1 :=
+      · have hc_eq : c₁ qv.val.1 = c₁ rv.val.1 :=
           (congrArg c₁ hqv_fst).trans
-            (hj₁_c.symm.trans ((congrArg c₂ hrv_snd).symm.trans rv.2.symm))
+            (hj₁_c.symm.trans ((congrArg c₂ hrv_snd).symm.trans rv.property.symm))
         have hle_j2 := hsv qv hqv_supp rv hrv_supp hc_eq (hqv_fst.symm ▸ hlt_i)
-        have hj_eq : qv.1.2 = j₁ := (Fintype.equivFin ι₂).injective
+        have hj_eq : qv.val.2 = j₁ := (Fintype.equivFin ι₂).injective
           (Fin.ext (le_antisymm (hrv_snd ▸ hle_j2) hle_j))
         have hqv_eq : qv = p₁ := Subtype.ext (Prod.ext hqv_fst hj_eq)
         rwa [← hqv_eq]
-      · have hi_eq : rv.1.1 = i₁ := (Fintype.equivFin ι₁).injective (Fin.ext heq_i.symm)
+      · have hi_eq : rv.val.1 = i₁ := (Fintype.equivFin ι₁).injective (Fin.ext heq_i.symm)
         have hrv_eq : rv = p₁ := Subtype.ext (Prod.ext hi_eq hrv_snd)
         rwa [← hrv_eq]
     have hu_p₁ : 0 < u p₁ := Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp hp₁_u)
@@ -680,8 +679,8 @@ private lemma weight_lt_of_isFiberSorted {ι₁ ι₂ C : Type*} [Fintype ι₁]
     by_contra! hj
     have hq_ne : q₁ ≠ q₂ := fun h ↦ by subst h; exact Nat.lt_irrefl _ hi
     let uq : σ →₀ ℕ := Finsupp.single q₁ 1 + Finsupp.single q₂ 1
-    let p₁ : σ := ⟨(q₁.1.1, q₂.1.2), hc.trans q₂.2⟩
-    let p₂ : σ := ⟨(q₂.1.1, q₁.1.2), hc.symm.trans q₁.2⟩
+    let p₁ : σ := ⟨(q₁.val.1, q₂.val.2), hc.trans q₂.property⟩
+    let p₂ : σ := ⟨(q₂.val.1, q₁.val.2), hc.symm.trans q₁.property⟩
     let up : σ →₀ ℕ := Finsupp.single p₁ 1 + Finsupp.single p₂ 1
     have huq_le : uq ≤ wStar := by
       intro p
@@ -743,8 +742,8 @@ private lemma weight_lt_of_isFiberSorted {ι₁ ι₂ C : Type*} [Fintype ι₁]
     by_contra! hj
     have hq_ne : q₁ ≠ q₂ := fun h ↦ by subst h; exact Nat.lt_irrefl _ hi
     let uq : σ →₀ ℕ := Finsupp.single q₁ 1 + Finsupp.single q₂ 1
-    let p₁ : σ := ⟨(q₁.1.1, q₂.1.2), hc.trans q₂.2⟩
-    let p₂ : σ := ⟨(q₂.1.1, q₁.1.2), hc.symm.trans q₁.2⟩
+    let p₁ : σ := ⟨(q₁.val.1, q₂.val.2), hc.trans q₂.property⟩
+    let p₂ : σ := ⟨(q₂.val.1, q₁.val.2), hc.symm.trans q₁.property⟩
     let up : σ →₀ ℕ := Finsupp.single p₁ 1 + Finsupp.single p₂ 1
     have huq_le : uq ≤ v := by
       intro p
@@ -806,14 +805,8 @@ private lemma exists_binomial_of_mem_toricIdeal {ι M C K : Type*} [AddCommMonoi
   have hd₀_supp : d₀ ∈ g.support := m.degree_mem_support hg0
   have hd₀_coeff : g.coeff d₀ ≠ 0 := MvPolynomial.mem_support_iff.mp hd₀_supp
   let y₀ := Finsupp.linearCombination ℕ a d₀
-  have hfib_zero : ∑ w ∈ g.support with Finsupp.linearCombination ℕ a w = y₀, g.coeff w = 0 := by
-    have h0 := congrArg (fun f : AddMonoidAlgebra K M ↦ f.coeff y₀) (mem_toricIdeal_iff.mp hgI)
-    rw [aeval_single_eq_mapDomainAlgHom, AddMonoidAlgebra.mapDomainAlgHom_apply,
-      AddMonoidAlgebra.coeff_mapDomain, AddMonoidAlgebra.coeff_zero,
-      Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.zero_apply] at h0
-    simp only [Finsupp.single_apply] at h0
-    rw [Finset.sum_filter]
-    exact h0
+  have hfib_zero : ∑ w ∈ g.support with Finsupp.linearCombination ℕ a w = y₀, g.coeff w = 0 :=
+    mem_toricIdeal_iff_sum_coeff_eq_zero.mp hgI d₀
   have hex : ∃ w ∈ g.support.filter (fun w ↦ Finsupp.linearCombination ℕ a w = y₀), w ≠ d₀ := by
     by_contra! hall
     have hsub : g.support.filter (fun w ↦ Finsupp.linearCombination ℕ a w = y₀) = {d₀} := by
@@ -834,7 +827,8 @@ private lemma monomial_sub_monomial_ne_zero_of_lt {σ K : Type*} [Field K] {m : 
   intro h0
   have huv : u ≠ v := fun heq ↦ by subst heq; exact lt_irrefl _ h
   have hc := congrArg (fun p : MvPolynomial σ K ↦ p.coeff u) h0
-  simp only [coeff_sub, coeff_monomial, ↓reduceIte, huv.symm, AddMonoidAlgebra.coeff_zero] at hc
+  simp only [AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply, coeff_monomial,
+    ↓reduceIte, huv, AddMonoidAlgebra.coeff_zero] at hc
   norm_num at hc
 
 private lemma degree_monomial_sub_monomial_of_lt {σ K : Type*} [Field K] {m : MonomialOrder σ}
@@ -846,7 +840,8 @@ private lemma degree_monomial_sub_monomial_of_lt {σ K : Type*} [Field K] {m : M
   · rcases Finset.mem_union.1 (support_sub σ _ _ hc) with hc' | hc'
     · rw [Finset.mem_singleton.1 (support_monomial_subset hc')]
     · rw [Finset.mem_singleton.1 (support_monomial_subset hc')]; exact h.le
-  · simp only [mem_support_iff, coeff_sub, coeff_monomial, ↓reduceIte, huv.symm]
+  · simp only [mem_support_iff, AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply,
+      coeff_monomial, ↓reduceIte, huv]
     norm_num
 
 private lemma totalDegree_monomial_sub_monomial_le {σ K : Type*} [Field K]
@@ -860,8 +855,8 @@ private lemma totalDegree_monomial_sub_monomial_le {σ K : Type*} [Field K]
 
 private def swapFiberProdIdx {ι₁ ι₂ C : Type*} {c₁ : ι₁ → C} {c₂ : ι₂ → C} :
     FiberProdIdx c₁ c₂ ≃ FiberProdIdx c₂ c₁ where
-  toFun p := ⟨(p.1.2, p.1.1), p.2.symm⟩
-  invFun q := ⟨(q.1.2, q.1.1), q.2.symm⟩
+  toFun p := ⟨(p.val.2, p.val.1), p.property.symm⟩
+  invFun q := ⟨(q.val.2, q.val.1), q.property.symm⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -994,26 +989,28 @@ private lemma fiberProdGroebnerCore
       totalDegree_monomial_sub_monomial_le hz₂_sum (hz₁_sum_eq ▸ hz₂_sum)⟩
   let G_lift₁ : Finset (MvPolynomial σ K) :=
     (G₁.filter (· ≠ 0)).attach.biUnion fun g₁ ↦
-      (boundedExps.filter (fun z ↦ projFst z = m₁.degree g₁.1)).attach.image fun z₁ ↦
-        monomial z₁.1 (1 : K) - monomial (hex_lift₁ g₁.1 g₁.2 z₁.1 z₁.2).choose 1
+      (boundedExps.filter (fun z ↦ projFst z = m₁.degree g₁.val)).attach.image fun z₁ ↦
+        monomial z₁.val (1 : K) -
+          monomial (hex_lift₁ g₁.val g₁.property z₁.val z₁.property).choose 1
   let G_lift₂ : Finset (MvPolynomial σ K) :=
     (G₂.filter (· ≠ 0)).attach.biUnion fun g₂ ↦
-      (boundedExps.filter (fun z ↦ projSnd z = m₂.degree g₂.1)).attach.image fun z₂ ↦
-        monomial z₂.1 (1 : K) - monomial (hex_lift₂ g₂.1 g₂.2 z₂.1 z₂.2).choose 1
+      (boundedExps.filter (fun z ↦ projSnd z = m₂.degree g₂.val)).attach.image fun z₂ ↦
+        monomial z₂.val (1 : K) -
+          monomial (hex_lift₂ g₂.val g₂.property z₂.val z₂.property).choose 1
   -- 3. `2 × 2` fiber quadrics
   let swapPairs : Finset (σ × σ) :=
     (Finset.univ ×ˢ Finset.univ).filter fun pq ↦
-      c₁ pq.1.1.1 = c₁ pq.2.1.1 ∧
-      (Fintype.equivFin ι₁ pq.1.1.1).val < (Fintype.equivFin ι₁ pq.2.1.1).val ∧
-      (Fintype.equivFin ι₂ pq.2.1.2).val < (Fintype.equivFin ι₂ pq.1.1.2).val
+      c₁ pq.1.val.1 = c₁ pq.2.val.1 ∧
+      (Fintype.equivFin ι₁ pq.1.val.1).val < (Fintype.equivFin ι₁ pq.2.val.1).val ∧
+      (Fintype.equivFin ι₂ pq.2.val.2).val < (Fintype.equivFin ι₂ pq.1.val.2).val
   let quadOfPair (pq : σ × σ) (hpq : pq ∈ swapPairs) : MvPolynomial σ K :=
-    have hc : c₁ pq.1.1.1 = c₁ pq.2.1.1 := (Finset.mem_filter.mp hpq).2.1
-    let p₁ : σ := ⟨(pq.1.1.1, pq.2.1.2), hc.trans pq.2.2⟩
-    let p₂ : σ := ⟨(pq.2.1.1, pq.1.1.2), hc.symm.trans pq.1.2⟩
+    have hc : c₁ pq.1.val.1 = c₁ pq.2.val.1 := (Finset.mem_filter.mp hpq).2.1
+    let p₁ : σ := ⟨(pq.1.val.1, pq.2.val.2), hc.trans pq.2.property⟩
+    let p₂ : σ := ⟨(pq.2.val.1, pq.1.val.2), hc.symm.trans pq.1.property⟩
     monomial (Finsupp.single pq.1 1 + Finsupp.single pq.2 1) (1 : K) -
       monomial (Finsupp.single p₁ 1 + Finsupp.single p₂ 1) 1
   let G_quad : Finset (MvPolynomial σ K) :=
-    swapPairs.attach.image fun pq ↦ quadOfPair pq.1 pq.2
+    swapPairs.attach.image fun pq ↦ quadOfPair pq.val pq.property
   let G : Finset (MvPolynomial σ K) := G_lift₁ ∪ G_lift₂ ∪ G_quad
   refine ⟨G, (m.isGroebnerBasis_iff_forall_exists_degree_le_degree
     fun _ _ hg0 ↦ m.isUnit_leadingCoeff.2 hg0).2 ⟨?_, ?_⟩, ?_, ?_⟩
@@ -1052,14 +1049,10 @@ private lemma fiberProdGroebnerCore
             ∑ v ∈ p.support with
               Finsupp.linearCombination ℕ (fiberProdConfig a₁ a₂ c₁ c₂) v = (y₁, y₂),
                 p.coeff v = 0 := by
-          have h0 := congrArg (fun f : AddMonoidAlgebra K (M₁ × M₂) ↦ f.coeff (y₁, y₂))
-            (mem_toricIdeal_iff.mp hpI)
-          rw [aeval_single_eq_mapDomainAlgHom, AddMonoidAlgebra.mapDomainAlgHom_apply,
-            AddMonoidAlgebra.coeff_mapDomain, AddMonoidAlgebra.coeff_zero,
-            Finsupp.mapDomain, Finsupp.sum_apply, Finsupp.zero_apply] at h0
-          simp only [Finsupp.single_apply] at h0
-          rw [Finset.sum_filter]
-          exact h0
+          have hy : Finsupp.linearCombination ℕ (fiberProdConfig a₁ a₂ c₁ c₂) u = (y₁, y₂) :=
+            Prod.ext (linearCombination_fiberProdConfig_fst u)
+              (linearCombination_fiberProdConfig_snd u)
+          simpa only [hy] using mem_toricIdeal_iff_sum_coeff_eq_zero.mp hpI u
         have hu_mem_filt : u ∈ p.support.filter
             (fun v ↦
               Finsupp.linearCombination ℕ (fiberProdConfig a₁ a₂ c₁ c₂) v = (y₁, y₂)) := by
@@ -1154,8 +1147,8 @@ private lemma fiberProdGroebnerCore
       have hpq_mem : (q₁, q₂) ∈ swapPairs :=
         Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩,
           hc, hi, hj⟩
-      let p₁ : σ := ⟨(q₁.1.1, q₂.1.2), hc.trans q₂.2⟩
-      let p₂ : σ := ⟨(q₂.1.1, q₁.1.2), hc.symm.trans q₁.2⟩
+      let p₁ : σ := ⟨(q₁.val.1, q₂.val.2), hc.trans q₂.property⟩
+      let p₂ : σ := ⟨(q₂.val.1, q₁.val.2), hc.symm.trans q₁.property⟩
       have hlt_q : Finsupp.single p₁ 1 + Finsupp.single p₂ 1 ≺[m]
           Finsupp.single q₁ 1 + Finsupp.single q₂ 1 := by
         refine fiberProdOrder_lt_of_weight_lt ?_ ?_ (swap_invWeight_lt hc hi hj)

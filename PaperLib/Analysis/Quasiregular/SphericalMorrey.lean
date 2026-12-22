@@ -59,6 +59,11 @@ spherical oscillation bound with prefactor `r ^ (1 - (n - 1) / p)`.
   inequality on `Metric.sphere x₀ r` for `2 ≤ Module.finrank ℝ E` and `n - 1 < p`.
 * `Metric.spherical_morrey_witness_fin2`: concrete `ℝ²` positive witness verifying the collar
   cap chart and spherical Morrey oscillation bound on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Stanislav Hencl, Yi Ru-Ya Zhang, *Bounded continuous weak quasiregular mappings that fail to
+  be quasiregular*, arXiv:2605.01535 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ theorem inner_hemisphericalGraphMap_sub_eq {x₀ e : E} (he : ‖e‖ = 1) (r : 
     (z : (Submodule.span ℝ {e})ᗮ) :
     ⟪hemisphericalGraphMap x₀ r e z - x₀, e⟫_ℝ = Real.sqrt (r ^ 2 - ‖(z : E)‖ ^ 2) := by
   have hz : ⟪(z : E), e⟫_ℝ = 0 :=
-    (Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.2)
+    (Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property)
   rw [hemisphericalGraphMap_def, add_assoc, add_sub_cancel_left, inner_add_left, hz, zero_add,
     real_inner_smul_left, real_inner_self_eq_norm_sq, he, one_pow, mul_one]
 
@@ -137,7 +142,7 @@ theorem hemisphericalGraphMap_mem_sphere {x₀ e : E} {r : ℝ} (he : ‖e‖ = 
   have hzn : ‖(z : E)‖ ≤ r := hz
   have hsub : 0 ≤ r ^ 2 - ‖(z : E)‖ ^ 2 := by nlinarith [norm_nonneg (z : E)]
   have horth : ⟪(z : E), e⟫_ℝ = 0 :=
-    Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.2
+    Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property
   rw [mem_sphere_iff_norm, hemisphericalGraphMap_def, add_assoc, add_sub_cancel_left]
   have hsq : ‖(z : E) + Real.sqrt (r ^ 2 - ‖(z : E)‖ ^ 2) • e‖ ^ 2 = r ^ 2 := by
     rw [norm_add_sq_real, real_inner_smul_right, horth, mul_zero, mul_zero, add_zero,
@@ -212,8 +217,8 @@ theorem dist_le_dist_hemisphericalGraphMap (e : E)
     simp only [hemisphericalGraphMap_def, zero_add, one_pow, sub_smul]
     abel
   have horth : ⟪(z₁ : E) - (z₂ : E), e⟫_ℝ = 0 := by
-    rw [inner_sub_left, Submodule.mem_orthogonal_singleton_iff_inner_left.mp z₁.2,
-      Submodule.mem_orthogonal_singleton_iff_inner_left.mp z₂.2, sub_self]
+    rw [inner_sub_left, Submodule.mem_orthogonal_singleton_iff_inner_left.mp z₁.property,
+      Submodule.mem_orthogonal_singleton_iff_inner_left.mp z₂.property, sub_self]
   have hsq : ‖(z₁ : E) - (z₂ : E)‖ ^ 2 ≤
       ‖hemisphericalGraphMap 0 1 e z₁ - hemisphericalGraphMap 0 1 e z₂‖ ^ 2 := by
     rw [hsub, norm_add_sq_real, real_inner_smul_right, horth, mul_zero, mul_zero, add_zero]
@@ -363,7 +368,7 @@ private lemma setLIntegral_comp_hemisphericalGraphMap_le {e : E} (he : ‖e‖ =
   set B : Set H := Metric.ball 0 (Real.sqrt 3 / 2)
   set Ψ : H → E := hemisphericalGraphMap 0 1 e
   have hΨ_cont : Continuous Ψ := by
-    have hcoe : Continuous (fun z : H ↦ (z : E)) := continuous_subtype_val
+    have hcoe : Continuous (fun z : H ↦ (z : E)) := continuous_subtypeVal
     have hsqrt : Continuous (fun z : H ↦ Real.sqrt (1 ^ 2 - ‖(z : E)‖ ^ 2)) :=
       Real.continuous_sqrt.comp (continuous_const.sub (hcoe.norm.pow 2))
     exact (continuous_const.add hcoe).add (hsqrt.smul continuous_const)
@@ -474,7 +479,7 @@ private lemma norm_sub_le_of_isPreconnected_finite_cover {X : Type*} [Topologica
       exact ⟨hx, mem_biUnion (h0_all k hi₀0) hi₀⟩
     have hSV_empty : S ∩ V = ∅ := by
       by_contra hne
-      obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨w, hw⟩ := Set.ne_empty_iff_nonempty.mp hne
       have hconn := hS U V hUopen hVopen hSUV ⟨x, hxU⟩ ⟨w, hw⟩
       obtain ⟨z, hzS, hzU, hzV⟩ := hconn
       exact Set.disjoint_left.mp hdisj ⟨hzS, hzU⟩ ⟨hzS, hzV⟩
@@ -576,7 +581,7 @@ private lemma exists_unit_sphere_morrey_oscillation_const [CompleteSpace F]
   let M := t.card
   let eFin : Fin M → E := fun i ↦ (t.equivFin.symm i : E)
   have heFin_norm : ∀ i : Fin M, ‖eFin i‖ = 1 := fun i ↦
-    mem_sphere_zero_iff_norm.mp (htSet_sub (htSet_fin.mem_toFinset.mp (t.equivFin.symm i).2))
+    mem_sphere_zero_iff_norm.mp (htSet_sub (htSet_fin.mem_toFinset.mp (t.equivFin.symm i).property))
   have hcov_fin : Metric.sphere (0 : E) 1 ⊆ ⋃ i : Fin M, W_of (eFin i) := by
     intro x hx
     obtain ⟨e, het, hxe⟩ := mem_iUnion₂.mp (htSet_cov hx)
@@ -626,9 +631,9 @@ private lemma exists_unit_sphere_morrey_oscillation_const [CompleteSpace F]
   have hDv_int : IntegrableOn (fun z ↦ ‖fderiv ℝ v z‖ ^ p)
       (Metric.sphere (0 : E) 1) μHE[n - 1] := by
     rw [IntegrableOn, euclideanHausdorffMeasure_restrict_sphere,
-      (MeasurableEmbedding.subtype_coe isClosed_sphere.measurableSet).integrable_map_iff]
+      (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff]
     exact ((hDv_cont.norm.rpow_const fun _ _ ↦ Or.inr hp_pos.le).comp_continuous
-      continuous_subtype_val fun θ ↦ θ.2).integrable_of_hasCompactSupport
+      continuous_subtypeVal fun θ ↦ θ.property).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
   have hI_nn : 0 ≤ I_sph :=
     setIntegral_nonneg isClosed_sphere.measurableSet fun _ _ ↦

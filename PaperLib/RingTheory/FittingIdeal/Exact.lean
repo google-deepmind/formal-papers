@@ -34,7 +34,7 @@ commutative rings:
 
 ## Main declarations
 
-- `Submodule.minorsIdeal_map_endomorphism_finrank`, `TauCeti.fittingIdeal_mul_le_of_exact`,
+- `TauCeti.fittingIdeal_mul_le_of_exact`,
   `TauCeti.fittingIdeal_zero_mul_le_of_exact`,
   `TauCeti.fittingIdeal_zero_eq_mul_of_exact_of_ker_eq_range`,
   `TauCeti.fittingIdeal_zero_eq_span_mul_of_exact_quotient_span_singleton`,
@@ -43,6 +43,11 @@ commutative rings:
   `TauCeti.comap_fittingIdeal_of_surjective_algebraMap`,
   `TauCeti.fittingIdeal_quotientRing_eq_map`, `TauCeti.comap_fittingIdeal_quotientRing`,
   `LinearEquiv.fittingIdeal_eq_map`, `LinearEquiv.fittingIdeal_eq_comap`
+
+## References
+
+* Ming-Lun Hsieh, Bharathwaj Palvannan, *On the congruence ideal associated to $p$-adic families
+  of Yoshida lifts*, arXiv:2505.09975 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,32 +58,6 @@ open Function LinearMap Module
 open scoped Polynomial
 
 /-! ### Supermultiplicativity in right-exact sequences and square-presented quotients -/
-
-namespace Submodule
-
-/-- For any submodule $N$ of a finite free $R$-module $F$ and any $R$-linear endomorphism
-$\psi : F \to_R F$, the maximal minors ideal of $\psi(N)$ equals
-$(\det \psi) \cdot N.\mathrm{minorsIdeal}(\mathrm{rank}_R(F))$. -/
-theorem minorsIdeal_map_endomorphism_finrank {R F : Type*} [CommRing R] [AddCommGroup F]
-    [Module R F] [Module.Free R F] [Module.Finite R F] (N : Submodule R F) (ψ : F →ₗ[R] F) :
-    (N.map ψ).minorsIdeal (Module.finrank R F) =
-      Ideal.span {ψ.det} * N.minorsIdeal (Module.finrank R F) := by
-  nontriviality R
-  let b := Module.finBasis R F
-  rw [minorsIdeal_eq_span_det b, minorsIdeal_eq_span_det b, Ideal.span_mul_span]
-  refine le_antisymm (Ideal.span_le.2 ?_) (Ideal.span_le.2 ?_)
-  · rintro _ ⟨v, hv, rfl⟩
-    choose u hu huv using hv
-    have hvu : v = ψ ∘ u := funext fun i ↦ (huv i).symm
-    rw [SetLike.mem_coe, hvu, Basis.det_comp]
-    exact Ideal.subset_span (Set.mul_mem_mul (Set.mem_singleton ψ.det) ⟨u, hu, rfl⟩)
-  · rintro _ ⟨a, ha, c, ⟨u, hu, rfl⟩, rfl⟩
-    obtain rfl : a = ψ.det := Set.mem_singleton_iff.1 ha
-    change ψ.det * b.det u ∈ _
-    rw [← Basis.det_comp]
-    exact Ideal.subset_span ⟨ψ ∘ u, fun i ↦ Submodule.mem_map_of_mem (hu i), rfl⟩
-
-end Submodule
 
 namespace TauCeti
 
@@ -262,7 +241,7 @@ theorem fittingIdeal_zero_eq_mul_of_exact_of_ker_eq_range
     have hmat : LinearMap.toMatrix B B Ψ =
         Matrix.fromBlocks 1 (LinearMap.toMatrix b₂ b₁ α) 0 (LinearMap.toMatrix b₂ b₂ ψ) := by
       ext (i | i) (j | j)
-      · simp [B, Ψ, LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+      · simp [B, Ψ, LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]
       · simp [B, Ψ, LinearMap.toMatrix_apply]
       · simp [B, Ψ, LinearMap.toMatrix_apply]
       · simp [B, Ψ, LinearMap.toMatrix_apply]
@@ -271,7 +250,7 @@ theorem fittingIdeal_zero_eq_mul_of_exact_of_ker_eq_range
       TauCeti.fittingIdeal R M₁ 0 := by
     rw [TauCeti.fittingIdeal_eq_minorsIdeal_ker hπ₁, Nat.sub_zero]
   rw [TauCeti.fittingIdeal_eq_minorsIdeal_ker hΦ, Nat.sub_zero, hkerΦ,
-    Submodule.minorsIdeal_map_endomorphism_finrank, hdetΨ, Module.finrank_prod,
+    LinearMap.minorsIdeal_map_finrank, hdetΨ, Module.finrank_prod,
     Submodule.minorsIdeal_prod_top, hM₁,
     ← ψ.fittingIdeal_zero_eq_span_det_of_ker_eq_range hπ₃ hker, mul_comm]
 

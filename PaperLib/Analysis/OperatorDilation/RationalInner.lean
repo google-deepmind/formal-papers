@@ -42,6 +42,11 @@ unitary realization without state-space enlargement, under standard Lean axioms.
 * `PolydiscAglerDecomp.exists_finiteDimensional_unitaryRealization_of_rationalInner`
 * `OperatorDilation.coord_exists_sum_of_squares_and_unitaryRealization`
 * `OperatorDilation.const_one_exists_sum_of_squares_and_zeroDimensional_unitaryRealization`
+
+## References
+
+* Jim Agler, Connor Evans, Zinaida Lykova, N. J. Young, *Boundary behavior of functions in the
+  Schur-Agler class of the polydisc*, arXiv:2508.13742 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,16 +102,18 @@ private lemma exists_colligationCLM_eq' {L : Type*} [NormedAddCommGroup L] [Inne
 private lemma lurking_inner_eq' {d : ℕ} {φ : (Fin d → ℂ) → ℂ} {L : Type u}
     [NormedAddCommGroup L] [InnerProductSpace ℂ L] [CompleteSpace L]
     (m : PolydiscAglerDecomp φ L) (p q : polydisc d) :
-    ⟪WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P p.1 (m.v p.1)),
-      WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P q.1 (m.v q.1))⟫_ℂ =
-    ⟪WithLp.toLp 2 (φ p.1, m.v p.1), WithLp.toLp 2 (φ q.1, m.v q.1)⟫_ℂ := by
+    ⟪WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P p.val (m.v p.val)),
+      WithLp.toLp 2 ((1 : ℂ), aglerTupleOp m.decomp.P q.val (m.v q.val))⟫_ℂ =
+    ⟪WithLp.toLp 2 (φ p.val, m.v p.val), WithLp.toLp 2 (φ q.val, m.v q.val)⟫_ℂ := by
   simp only [WithLp.prod_inner_apply, RCLike.inner_apply, map_one, mul_one]
-  change 1 + ⟪aglerTupleOp m.decomp.P p.1 (m.v p.1), aglerTupleOp m.decomp.P q.1 (m.v q.1)⟫_ℂ =
-    φ q.1 * (starRingEnd ℂ) (φ p.1) + ⟪m.v p.1, m.v q.1⟫_ℂ
-  rw [← ContinuousLinearMap.adjoint_inner_right, mul_comm (φ q.1)]
-  have hid := m.model_eq p.1 p.2 q.1 q.2
-  change 1 - (starRingEnd ℂ) (φ p.1) * φ q.1 =
-    ⟪m.v p.1, m.v q.1 - ((aglerTupleOp m.decomp.P p.1)†) (aglerTupleOp m.decomp.P q.1 (m.v q.1))⟫_ℂ
+  change 1 + ⟪aglerTupleOp m.decomp.P p.val (m.v p.val),
+      aglerTupleOp m.decomp.P q.val (m.v q.val)⟫_ℂ =
+    φ q.val * (starRingEnd ℂ) (φ p.val) + ⟪m.v p.val, m.v q.val⟫_ℂ
+  rw [← ContinuousLinearMap.adjoint_inner_right, mul_comm (φ q.val)]
+  have hid := m.model_eq p.val p.property q.val q.property
+  change 1 - (starRingEnd ℂ) (φ p.val) * φ q.val =
+    ⟪m.v p.val, m.v q.val -
+      ((aglerTupleOp m.decomp.P p.val)†) (aglerTupleOp m.decomp.P q.val (m.v q.val))⟫_ℂ
       at hid
   rw [inner_sub_right] at hid; linear_combination hid
 
@@ -125,8 +132,9 @@ private def lurkingEquivRange {ι K : Type*} [NormedAddCommGroup K] [InnerProduc
       congr 1
       simp only [F₁, F₂, Finsupp.linearCombination_apply, Finsupp.sum, sum_inner, inner_sum,
         inner_smul_left, inner_smul_right, hinner]
-  let pick : LinearMap.range F₁ → (ι →₀ ℂ) := fun y ↦ (LinearMap.mem_range.mp y.2).choose
-  have hpick (y : LinearMap.range F₁) : F₁ (pick y) = y := (LinearMap.mem_range.mp y.2).choose_spec
+  let pick : LinearMap.range F₁ → (ι →₀ ℂ) := fun y ↦ (LinearMap.mem_range.mp y.property).choose
+  have hpick (y : LinearMap.range F₁) : F₁ (pick y) = y :=
+    (LinearMap.mem_range.mp y.property).choose_spec
   have hF₂_eq {c₁ c₂} (eq : F₁ c₁ = F₁ c₂) : F₂ c₁ = F₂ c₂ := sub_eq_zero.mp <| norm_eq_zero.mp <|
     by rw [← map_sub, ← hF_norm, map_sub, eq, sub_self, norm_zero]
   let U₀_isom : LinearMap.range F₁ →ₗᵢ[ℂ] LinearMap.range F₂ :=
@@ -153,8 +161,8 @@ theorem PolydiscAglerDecomp.nonempty_polydiscUnitaryRealization_of_finiteDimensi
     Nonempty (PolydiscUnitaryRealization m) := by
   let K := WithLp 2 (ℂ × L)
   have : FiniteDimensional ℂ K := (WithLp.linearEquiv 2 ℂ (ℂ × L)).symm.finiteDimensional
-  let ξ : polydisc d → K := fun p ↦ WithLp.toLp 2 (1, aglerTupleOp m.decomp.P p.1 (m.v p.1))
-  let η : polydisc d → K := fun p ↦ WithLp.toLp 2 (φ p.1, m.v p.1)
+  let ξ : polydisc d → K := fun p ↦ WithLp.toLp 2 (1, aglerTupleOp m.decomp.P p.val (m.v p.val))
+  let η : polydisc d → K := fun p ↦ WithLp.toLp 2 (φ p.val, m.v p.val)
   obtain ⟨U₀, hU₀⟩ := lurkingEquivRange ξ η (lurking_inner_eq' m)
   let S₁ : Submodule ℂ K := LinearMap.range (Finsupp.linearCombination ℂ ξ)
   let S₂ : Submodule ℂ K := LinearMap.range (Finsupp.linearCombination ℂ η)
@@ -736,15 +744,16 @@ private lemma exists_degree_bound_taylorCoeff_of_rationalInner {d : ℕ} {f : (F
       (summable_sum (s := Finset.univ) fun j _ ↦ (hparse_w j).1).congr fun α ↦ by
         rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun j _ ↦ by rw [pow_mul, hr_sq]
     have hfiber_val (k : ℕ) : a k * t ^ k = ∑' x : (fun α : Fin d → ℕ ↦ ∑ i, α i) ⁻¹' {k},
-        (∑ j : Fin d, ‖c j x.1‖ ^ 2) * t ^ (∑ i, x.1 i) := by
+        (∑ j : Fin d, ‖c j x.val‖ ^ 2) * t ^ (∑ i, x.val i) := by
       let e : degSet d k ≃ (fun α : Fin d → ℕ ↦ ∑ i, α i) ⁻¹' {k} :=
-        { toFun := fun α ↦ ⟨α.1, mem_degSet.mp α.2⟩, invFun := fun x ↦ ⟨x.1, mem_degSet.mpr x.2⟩
+        { toFun := fun α ↦ ⟨α.val, mem_degSet.mp α.property⟩
+          invFun := fun x ↦ ⟨x.val, mem_degSet.mpr x.property⟩
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       rw [← Equiv.tsum_eq e, tsum_fintype]
       dsimp only [a]; rw [Finset.sum_mul, ← Finset.sum_coe_sort (degSet d k)]
       refine Finset.sum_congr rfl fun α _ ↦ ?_
-      change (∑ j, ‖c j α.1‖ ^ 2) * t ^ k = (∑ j, ‖c j α.1‖ ^ 2) * t ^ (∑ i, α.1 i)
-      rw [mem_degSet.mp α.2]
+      change (∑ j, ‖c j α.val‖ ^ 2) * t ^ k = (∑ j, ‖c j α.val‖ ^ 2) * t ^ (∑ i, α.val i)
+      rw [mem_degSet.mp α.property]
     have hhas_k : HasSum (fun k : ℕ ↦ a k * t ^ k)
         (∑' α : Fin d → ℕ, (∑ j : Fin d, ‖c j α‖ ^ 2) * t ^ (∑ i, α i)) :=
       (hsum_α.hasSum.tsum_fiberwise (fun α : Fin d → ℕ ↦ ∑ i, α i)).congr_fun hfiber_val

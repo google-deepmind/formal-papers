@@ -64,6 +64,12 @@ direct sums:
   `Dynamics.IsTopologicalDirectSum.isPositivelyExpansiveCLM_iff`,
   `Dynamics.IsTopologicalDirectSum.isAveragePositivelyExpansiveCLM_iff`,
   `Dynamics.IsTopologicalDirectSum.isUniformlyPositivelyExpansiveCLM_iff`.
+
+## References
+
+* Nilson C. Bernardes Jr., Félix Martínez-Giménez, Francisco Rodenas, *On Notions of Expansivity
+  for Operators on Locally Convex Spaces*, arXiv:2509.12410 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -197,31 +203,31 @@ lemma directSumCLE_def (T : ∀ l : L, X l ≃L[𝕜] X l) :
 
 @[simp, grind =]
 lemma coe_directSumCLE_apply (T : ∀ l : L, X l ≃L[𝕜] X l) (y : finiteSupportSubmodule 𝕜 X)
-    (l : L) : ((directSumCLE T y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = T l (y.1 l) := rfl
+    (l : L) : ((directSumCLE T y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = T l (y.val l) := rfl
 
 @[simp, grind =]
 lemma coe_directSumCLE_symm_apply (T : ∀ l : L, X l ≃L[𝕜] X l) (y : finiteSupportSubmodule 𝕜 X)
     (l : L) :
-    (((directSumCLE T).symm y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (T l).symm (y.1 l) :=
+    (((directSumCLE T).symm y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (T l).symm (y.val l) :=
   rfl
 
 @[simp, grind =]
 lemma coe_directSumCLE_pow_apply (T : ∀ l : L, X l ≃L[𝕜] X l) (n : ℕ)
     (y : finiteSupportSubmodule 𝕜 X) (l : L) :
-    (((directSumCLE T ^ n) y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (T l ^ n) (y.1 l) := by
+    (((directSumCLE T ^ n) y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (T l ^ n) (y.val l) := by
   rw [directSumCLE, coe_invariantSubmoduleCLE_pow_apply, piCLE_pow_apply]
 
 @[simp, grind =]
 lemma coe_directSumCLE_symm_pow_apply (T : ∀ l : L, X l ≃L[𝕜] X l) (n : ℕ)
     (y : finiteSupportSubmodule 𝕜 X) (l : L) :
     ((((directSumCLE T).symm ^ n) y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l =
-      ((T l).symm ^ n) (y.1 l) := by
+      ((T l).symm ^ n) (y.val l) := by
   rw [directSumCLE, coe_invariantSubmoduleCLE_symm_pow_apply, piCLE_symm_pow_apply]
 
 @[simp, grind =]
 lemma coe_directSumCLE_zpow_apply (T : ∀ l : L, X l ≃L[𝕜] X l) (k : ℤ)
     (y : finiteSupportSubmodule 𝕜 X) (l : L) :
-    (((directSumCLE T ^ k) y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (T l ^ k) (y.1 l) := by
+    (((directSumCLE T ^ k) y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (T l ^ k) (y.val l) := by
   rw [directSumCLE, coe_invariantSubmoduleCLE_zpow_apply, piCLE_zpow_apply]
 
 /-- Restriction of `ContinuousLinearMap.piMap S` to `Dynamics.finiteSupportSubmodule`. -/
@@ -231,11 +237,11 @@ def directSumCLM (S : ∀ l : L, X l →L[𝕜] X l) :
 
 @[simp, grind =]
 lemma coe_directSumCLM_apply (S : ∀ l : L, X l →L[𝕜] X l) (y : finiteSupportSubmodule 𝕜 X)
-    (l : L) : ((directSumCLM S y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = S l (y.1 l) := rfl
+    (l : L) : ((directSumCLM S y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = S l (y.val l) := rfl
 
 private lemma coe_directSumCLM_pow_apply (S : ∀ l : L, X l →L[𝕜] X l) (n : ℕ)
     (y : finiteSupportSubmodule 𝕜 X) (l : L) :
-    (((directSumCLM S ^ n) y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (S l ^ n) (y.1 l) := by
+    (((directSumCLM S ^ n) y : finiteSupportSubmodule 𝕜 X) : ∀ i, X i) l = (S l ^ n) (y.val l) := by
   induction n generalizing y with
   | zero => simp
   | succ n ih =>
@@ -339,10 +345,10 @@ private lemma piCLE_tfae_of_pred (P : (ℤ → ℝ) → Prop) (T : ∀ l : L, X 
           P fun k ↦ q ((T l ^ k) z)] := by
   classical
   tfae_have 1 → 2 := fun h y hy ↦ by
-    obtain ⟨q, hq, hP⟩ := h y.1 (by simpa only [ne_eq, Submodule.coe_eq_zero] using hy)
-    refine ⟨q.comp (finiteSupportSubmodule 𝕜 X).subtype, hq.comp continuous_subtype_val, ?_⟩
+    obtain ⟨q, hq, hP⟩ := h y.val (by simpa only [ne_eq, Submodule.coe_eq_zero] using hy)
+    refine ⟨q.comp (finiteSupportSubmodule 𝕜 X).subtype, hq.comp continuous_subtypeVal, ?_⟩
     have heq : ∀ k : ℤ, (q.comp (finiteSupportSubmodule 𝕜 X).subtype) ((directSumCLE T ^ k) y) =
-        q ((piCLE T ^ k) y.1) := fun k ↦ by
+        q ((piCLE T ^ k) y.val) := fun k ↦ by
       change q ((directSumCLE T ^ k) y : ∀ l, X l) = _; congr 1; ext l
       rw [coe_directSumCLE_zpow_apply, piCLE_zpow_apply]
     simpa only [heq] using hP
@@ -372,10 +378,10 @@ private lemma piMap_tfae_of_pred (P : (ℕ → ℝ) → Prop) (S : ∀ l : L, X 
           P fun k ↦ q ((S l ^ k) z)] := by
   classical
   tfae_have 1 → 2 := fun h y hy ↦ by
-    obtain ⟨q, hq, hP⟩ := h y.1 (by simpa only [ne_eq, Submodule.coe_eq_zero] using hy)
-    refine ⟨q.comp (finiteSupportSubmodule 𝕜 X).subtype, hq.comp continuous_subtype_val, ?_⟩
+    obtain ⟨q, hq, hP⟩ := h y.val (by simpa only [ne_eq, Submodule.coe_eq_zero] using hy)
+    refine ⟨q.comp (finiteSupportSubmodule 𝕜 X).subtype, hq.comp continuous_subtypeVal, ?_⟩
     have heq : ∀ k : ℕ, (q.comp (finiteSupportSubmodule 𝕜 X).subtype) ((directSumCLM S ^ k) y) =
-        q ((ContinuousLinearMap.piMap S ^ k) y.1) := fun k ↦ by
+        q ((ContinuousLinearMap.piMap S ^ k) y.val) := fun k ↦ by
       change q ((directSumCLM S ^ k) y : ∀ l, X l) = _; congr 1; ext l
       rw [coe_directSumCLM_pow_apply, piMap_pow_apply]
     simpa only [heq] using hP
@@ -517,7 +523,7 @@ variable {𝕜 L : Type*} {X : L → Type*} [RCLike 𝕜]
 
 private def contSeminormFamily (l : L) :
     SeminormFamily 𝕜 (X l) {q : Seminorm 𝕜 (X l) // Continuous q} :=
-  fun q ↦ q.1
+  fun q ↦ q.val
 
 /-- Three-way equivalence for intrinsic uniform expansivity of an arbitrary product automorphism,
 its restriction to the finitely supported external direct sum, and its coordinate factors over
@@ -693,7 +699,7 @@ theorem IsTopologicalDirectSum.symm_mem_of_mem {Y : ι → Submodule 𝕜 X}
     (h : IsTopologicalDirectSum Y) (T : X ≃L[𝕜] X) (hY : ∀ i : ι, ∀ y ∈ Y i, T y ∈ Y i)
     (i : ι) {y : X} (hy : y ∈ Y i) : T.symm y ∈ Y i := by
   let z : ∀ j : ι, Y j := h.equiv.symm (T.symm y)
-  let w : ∀ j : ι, Y j := fun j ↦ ⟨T (z j : X), hY j (z j : X) (z j).2⟩
+  let w : ∀ j : ι, Y j := fun j ↦ ⟨T (z j : X), hY j (z j : X) (z j).property⟩
   have hw : h.equiv w = y := by
     rw [h.equiv_apply]
     calc ∑ j : ι, (w j : X) = ∑ j : ι, T (z j : X) := rfl
@@ -711,7 +717,7 @@ theorem IsTopologicalDirectSum.symm_mem_of_mem {Y : ι → Submodule 𝕜 X}
     rw [← h.sum_equiv_symm (T.symm y), Finset.sum_eq_single i]
     · intro j _ hji; exact hz_zero j hji
     · intro hi; exact absurd (Finset.mem_univ i) hi
-  rw [hsum]; exact (z i).2
+  rw [hsum]; exact (z i).property
 
 /-- Consequently, forward invariance of every summand under `T : X ≃L[𝕜] X` implies bijective
 invariance `T '' (Y i : Set X) = Y i` for every `i`. -/
@@ -813,20 +819,20 @@ def planeAxes : Fin 2 → Submodule ℝ (ℝ × ℝ)
 /-- `ℝ × ℝ` is the finite topological direct sum of `Dynamics.planeAxes`. -/
 theorem isTopologicalDirectSum_planeAxes : IsTopologicalDirectSum planeAxes := by
   let e : (∀ i : Fin 2, planeAxes i) ≃L[ℝ] (ℝ × ℝ) :=
-    { toFun := fun y ↦ (y 0).1 + (y 1).1
+    { toFun := fun y ↦ (y 0).val + (y 1).val
       invFun := fun x i ↦ match i with
         | ⟨0, _⟩ => ⟨(x.1, 0), rfl⟩
         | ⟨1, _⟩ => ⟨(0, x.2), rfl⟩
       left_inv := fun y ↦ funext fun i ↦ by
-        have hy0 : (y 0).1.2 = 0 := (y 0).2
-        have hy1 : (y 1).1.1 = 0 := (y 1).2
+        have hy0 : (y 0).val.2 = 0 := (y 0).property
+        have hy1 : (y 1).val.1 = 0 := (y 1).property
         fin_cases i <;> apply Subtype.ext <;> ext <;> simp [hy0, hy1]
       right_inv := fun x ↦ by ext <;> simp
       map_add' := fun y₁ y₂ ↦ by ext <;> simp <;> ring
       map_smul' := fun c y ↦ by ext <;> simp
       continuous_toFun :=
-        (continuous_subtype_val.comp (continuous_apply 0)).add
-          (continuous_subtype_val.comp (continuous_apply 1))
+        (continuous_subtypeVal.comp (continuous_apply 0)).add
+          (continuous_subtypeVal.comp (continuous_apply 1))
       continuous_invFun := continuous_pi fun i ↦ by
         fin_cases i
         · exact (continuous_fst.prodMk continuous_const).subtype_mk _
@@ -853,8 +859,8 @@ theorem exists_nontrivial_topologicalDirectSum_witness :
     obtain ⟨y, hy⟩ := e.surjective (0, 1)
     have h2 : (e y).2 = 0 := by
       rw [he, Fin.sum_univ_two]
-      have h0 : (y 0).1.2 = 0 := (y 0).2
-      have h1 : (y 1).1.2 = 0 := (y 1).2
+      have h0 : (y 0).val.2 = 0 := (y 0).property
+      have h1 : (y 1).val.2 = 0 := (y 1).property
       simp [h0, h1]
     rw [hy] at h2; norm_num at h2
   exact ⟨ℝ × ℝ, inferInstance, inferInstance, inferInstance, planeAxes,

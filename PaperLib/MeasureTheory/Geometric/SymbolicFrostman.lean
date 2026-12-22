@@ -730,7 +730,7 @@ private noncomputable def weightedCylWeight {A : Type*} (r : A → ℝ) (α : �
 private noncomputable def weightedCylinderNetContent {A : Type*} (r : A → ℝ) (α : ℝ)
     (S : Set (ℕ → A)) : ℝ≥0∞ :=
   ⨅ (C : Set (List A)) (_ : S ⊆ ⋃ w ∈ C, PiNat.wordCylinder w),
-    ∑' w : C, weightedCylWeight r α w.1
+    ∑' w : C, weightedCylWeight r α w.val
 
 private lemma weightedCylinderNetContent_mono {A : Type*} {r : A → ℝ} {α : ℝ}
     {S T : Set (ℕ → A)} (h : S ⊆ T) :
@@ -744,7 +744,7 @@ private lemma weightedCylinderNetContent_ne_top {A : Type*} (r : A → ℝ) (α 
       (by simp [weightedCylWeight]))
 
 private lemma tsum_coe_finset {ι : Type*} (F : Finset ι) (f : ι → ℝ≥0∞) :
-    (∑' x : (F : Set ι), f x.1) = ∑ x ∈ F, f x := by
+    (∑' x : (F : Set ι), f x.val) = ∑ x ∈ F, f x := by
   rw [tsum_subtype, tsum_eq_sum (s := F) (fun _ hx ↦ Set.indicator_of_notMem hx _)]
   exact Finset.sum_congr rfl fun _ hx ↦ Set.indicator_of_mem hx _
 
@@ -770,7 +770,7 @@ private lemma hausdorffMeasure_eq_zero_of_weightedCylinderNetContent_eq_zero
   have hR0 : 0 < R := (hr0 (Classical.arbitrary A)).trans_le (Finset.le_sup' r (Finset.mem_univ _))
   have hR1 : R < 1 := (Finset.sup'_lt_iff _).mpr fun a _ ↦ hr1 a
   have hcov : ∀ n : ℕ, ∃ C : Set (List A), E ⊆ ⋃ w ∈ C, PiNat.wordCylinder w ∧
-      ∑' w : C, weightedCylWeight r α w.1 < ENNReal.ofReal ((R ^ n) ^ α) := fun n ↦ by
+      ∑' w : C, weightedCylWeight r α w.val < ENNReal.ofReal ((R ^ n) ^ α) := fun n ↦ by
     have hlt : weightedCylinderNetContent r α E < ENNReal.ofReal ((R ^ n) ^ α) :=
       hc ▸ ENNReal.ofReal_pos.mpr (Real.rpow_pos_of_pos (pow_pos hR0 n) α)
     rcases iInf_lt_iff.mp hlt with ⟨C, hlt⟩
@@ -781,25 +781,25 @@ private lemma hausdorffMeasure_eq_zero_of_weightedCylinderNetContent_eq_zero
     ENNReal.ofReal_zero ▸ (ENNReal.continuous_ofReal.tendsto 0).comp
       (tendsto_pow_atTop_nhds_zero_of_lt_one hR0.le hR1)
   have hdiam : ∀ n : ℕ, ∀ w : C n,
-      Metric.ediam (PiNat.wordCylinder w.1) ≤ ENNReal.ofReal (R ^ n) := fun n w ↦ by
-    have h2 : PiNat.wordWeight r w.1 ^ α < (R ^ n) ^ α :=
+      Metric.ediam (PiNat.wordCylinder w.val) ≤ ENNReal.ofReal (R ^ n) := fun n w ↦ by
+    have h2 : PiNat.wordWeight r w.val ^ α < (R ^ n) ^ α :=
       (ENNReal.ofReal_lt_ofReal_iff (Real.rpow_pos_of_pos (pow_pos hR0 n) α)).mp
-        ((le_tsum (fun u : C n ↦ weightedCylWeight r α u.1) w).trans_lt (hC_sum n))
-    rw [PiNat.ediam_wordCylinder_weightedSym hr0 hr1 w.1]
+        ((le_tsum (fun u : C n ↦ weightedCylWeight r α u.val) w).trans_lt (hC_sum n))
+    rw [PiNat.ediam_wordCylinder_weightedSym hr0 hr1 w.val]
     refine ENNReal.ofReal_le_ofReal (by_contra fun hlt ↦ ?_)
     exact h2.not_ge (Real.rpow_le_rpow (pow_pos hR0 n).le (lt_of_not_ge hlt).le hα.le)
-  have hE_cov : ∀ n : ℕ, E ⊆ ⋃ w : C n, PiNat.wordCylinder w.1 := fun n x hx ↦ by
+  have hE_cov : ∀ n : ℕ, E ⊆ ⋃ w : C n, PiNat.wordCylinder w.val := fun n x hx ↦ by
     rcases Set.mem_iUnion₂.mp (hC_cov n hx) with ⟨w, hw, hxw⟩
     exact Set.mem_iUnion.mpr ⟨⟨w, hw⟩, hxw⟩
   have hle := Measure.hausdorffMeasure_le_liminf_tsum α E _ hr_tend
-    (fun n (w : C n) ↦ PiNat.wordCylinder w.1) (Eventually.of_forall hdiam)
+    (fun n (w : C n) ↦ PiNat.wordCylinder w.val) (Eventually.of_forall hdiam)
     (Eventually.of_forall hE_cov)
-  have hsum_le : ∀ n : ℕ, (∑' w : C n, Metric.ediam (PiNat.wordCylinder w.1) ^ α) ≤
+  have hsum_le : ∀ n : ℕ, (∑' w : C n, Metric.ediam (PiNat.wordCylinder w.val) ^ α) ≤
       ENNReal.ofReal ((R ^ n) ^ α) := fun n ↦ by
-    have hpt : ∀ w : C n, Metric.ediam (PiNat.wordCylinder w.1) ^ α =
-        weightedCylWeight r α w.1 := fun w ↦ by
-      rw [PiNat.ediam_wordCylinder_weightedSym hr0 hr1 w.1,
-        ENNReal.ofReal_rpow_of_pos (PiNat.wordWeight_pos hr0 w.1)]; rfl
+    have hpt : ∀ w : C n, Metric.ediam (PiNat.wordCylinder w.val) ^ α =
+        weightedCylWeight r α w.val := fun w ↦ by
+      rw [PiNat.ediam_wordCylinder_weightedSym hr0 hr1 w.val,
+        ENNReal.ofReal_rpow_of_pos (PiNat.wordWeight_pos hr0 w.val)]; rfl
     simp_rw [hpt]; exact (hC_sum n).le
   have hlim0 : Tendsto (fun n : ℕ ↦ ENNReal.ofReal ((R ^ n) ^ α)) atTop (𝓝 0) := by
     rw [show (fun n : ℕ ↦ ENNReal.ofReal ((R ^ n) ^ α)) =
@@ -824,7 +824,7 @@ private lemma weightedCylinderNetContent_iUnion_monotone {A : Type*} [Nontrivial
     simp_rw [h1, ENNReal.tsum_mul_left, ENNReal.tsum_geometric_two]
     rw [sq, mul_assoc, mul_assoc, ENNReal.inv_mul_cancel (by simp) (by simp), mul_one]
   have hcov : ∀ n, ∃ C : Set (List A), S n ⊆ ⋃ w ∈ C, PiNat.wordCylinder w ∧
-      ∑' w : C, weightedCylWeight r α w.1 ≤ weightedCylinderNetContent r α (S n) + δ n :=
+      ∑' w : C, weightedCylWeight r α w.val ≤ weightedCylinderNetContent r α (S n) + δ n :=
     fun n ↦ by
       have hδne : δ n ≠ 0 :=
         mul_ne_zero (ENNReal.coe_ne_zero.mpr hε.ne') (pow_ne_zero _ (by simp))
@@ -866,7 +866,7 @@ private lemma weightedCylinderNetContent_iUnion_monotone {A : Type*} [Nontrivial
   let Dn : ℕ → Set (List A) :=
     fun n ↦ {u ∈ C N | ∃ w ∈ Fn n, PiNat.wordCylinder u ⊆ PiNat.wordCylinder w}
   have hFn_cost : ∀ n ≤ N, (∑ w ∈ Fn n, weightedCylWeight r α w) ≤
-      (∑' u : Dn n, weightedCylWeight r α u.1) + δ n := fun n hnN ↦ by
+      (∑' u : Dn n, weightedCylWeight r α u.val) + δ n := fun n hnN ↦ by
     let R : Set (List A) := C n \ (Fn n : Set (List A))
     let C' : Set (List A) := R ∪ Dn n
     have hC'_cov : S n ⊆ ⋃ v ∈ C', PiNat.wordCylinder v := fun ω hω ↦ by
@@ -880,19 +880,19 @@ private lemma weightedCylinderNetContent_iUnion_monotone {A : Type*} [Nontrivial
           · rw [(hFM (Finset.mem_filter.mp hvFn).1).2 u (Set.mem_iUnion.mpr ⟨N, huCN⟩) h]
         exact Set.mem_biUnion (Or.inr ⟨huCN, v, hvFn, huv⟩) hωu
       · exact Set.mem_biUnion (Or.inl ⟨hvCn, hvFn⟩) hωv
-    have hsplit : (∑' w : C n, weightedCylWeight r α w.1) =
-        (∑' w : R, weightedCylWeight r α w.1) + (∑ w ∈ Fn n, weightedCylWeight r α w) := by
+    have hsplit : (∑' w : C n, weightedCylWeight r α w.val) =
+        (∑' w : R, weightedCylWeight r α w.val) + (∑ w ∈ Fn n, weightedCylWeight r α w) := by
       rw [← tsum_coe_finset (Fn n) (weightedCylWeight r α),
         ← CompleteLattice.summable.tsum_union_of_disjoint disjoint_sdiff_self_left
           CompleteLattice.summable, Set.sdiff_union_of_subset fun w hw ↦ by
             have hwf := Finset.mem_filter.mp hw; exact hwf.2 ▸ hidx w hwf.1]
-    have hC'_le : (∑' v : C', weightedCylWeight r α v.1) ≤
-        (∑' v : R, weightedCylWeight r α v.1) + (∑' u : Dn n, weightedCylWeight r α u.1) := by
+    have hC'_le : (∑' v : C', weightedCylWeight r α v.val) ≤
+        (∑' v : R, weightedCylWeight r α v.val) + (∑' u : Dn n, weightedCylWeight r α u.val) := by
       rw [show C' = R ∪ (Dn n \ R) from Set.union_sdiff_self.symm,
         CompleteLattice.summable.tsum_union_of_disjoint disjoint_sdiff_self_right
           CompleteLattice.summable]
       exact add_le_add le_rfl (tsum_mono_subtype (weightedCylWeight r α) Set.sdiff_subset)
-    have hfin : (∑' w : R, weightedCylWeight r α w.1) ≠ ⊤ :=
+    have hfin : (∑' w : R, weightedCylWeight r α w.val) ≠ ⊤ :=
       ne_top_of_le_ne_top (ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr
         ⟨weightedCylinderNetContent_ne_top r α (S n),
           ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.pow_ne_top (by simp))⟩)
@@ -901,7 +901,7 @@ private lemma weightedCylinderNetContent_iUnion_monotone {A : Type*} [Nontrivial
     rw [← add_assoc]
     exact hsplit.symm.le.trans <| (hC_cost n).trans <|
       (add_le_add_left (iInf₂_le C' hC'_cov) _).trans (add_le_add_left hC'_le _)
-  have hDn_disj : Pairwise (Function.onFun Disjoint fun n : Finset.range (N + 1) ↦ Dn n.1) := by
+  have hDn_disj : Pairwise (Function.onFun Disjoint fun n : Finset.range (N + 1) ↦ Dn n.val) := by
     intro ⟨n₁, _⟩ ⟨n₂, _⟩ hne
     rw [Function.onFun, Set.disjoint_left]
     rintro u ⟨_, w₁, hw₁, hu₁⟩ ⟨_, w₂, hw₂, hu₂⟩
@@ -911,26 +911,26 @@ private lemma weightedCylinderNetContent_iUnion_monotone {A : Type*} [Nontrivial
         (hFM (Finset.mem_filter.mp hw₂).1) hne_w) (hu₁ hω) (hu₂ hω)
     subst heq
     exact hne (Subtype.ext ((Finset.mem_filter.mp hw₁).2.symm.trans (Finset.mem_filter.mp hw₂).2))
-  have hDn_sum : (∑ n ∈ Finset.range (N + 1), ∑' u : Dn n, weightedCylWeight r α u.1) ≤
-      ∑' u : C N, weightedCylWeight r α u.1 := by
+  have hDn_sum : (∑ n ∈ Finset.range (N + 1), ∑' u : Dn n, weightedCylWeight r α u.val) ≤
+      ∑' u : C N, weightedCylWeight r α u.val := by
     rw [← Finset.sum_coe_sort (Finset.range (N + 1)), ← tsum_fintype (L := .unconditional _),
-      ← tsum_iUnion_eq_tsum (weightedCylWeight r α) (fun n : Finset.range (N + 1) ↦ Dn n.1)
+      ← tsum_iUnion_eq_tsum (weightedCylWeight r α) (fun n : Finset.range (N + 1) ↦ Dn n.val)
         hDn_disj]
     exact tsum_mono_subtype (weightedCylWeight r α) fun _ hu ↦
       let ⟨_, hu'⟩ := Set.mem_iUnion.mp hu; hu'.1
-  have hF_part : (∑ w ∈ F_sub, weightedCylWeight r α w.1) =
+  have hF_part : (∑ w ∈ F_sub, weightedCylWeight r α w.val) =
       ∑ n ∈ Finset.range (N + 1), ∑ w ∈ Fn n, weightedCylWeight r α w := by
-    rw [show (∑ w ∈ F_sub, weightedCylWeight r α w.1) = ∑ w ∈ F, weightedCylWeight r α w by
+    rw [show (∑ w ∈ F_sub, weightedCylWeight r α w.val) = ∑ w ∈ F, weightedCylWeight r α w by
       simp [F]]
     exact (Finset.sum_fiberwise_of_maps_to
       (fun w hw ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.le_sup (f := idx) hw))) _).symm
-  calc ∑ w ∈ F_sub, weightedCylWeight r α w.1
-      ≤ (∑ n ∈ Finset.range (N + 1), ∑' u : Dn n, weightedCylWeight r α u.1) +
+  calc ∑ w ∈ F_sub, weightedCylWeight r α w.val
+      ≤ (∑ n ∈ Finset.range (N + 1), ∑' u : Dn n, weightedCylWeight r α u.val) +
           ∑ n ∈ Finset.range (N + 1), δ n := by
         rw [hF_part, ← Finset.sum_add_distrib]
         exact Finset.sum_le_sum fun n hn ↦
           hFn_cost n (Nat.lt_succ_iff.mp (Finset.mem_range.mp hn))
-    _ ≤ (∑' u : C N, weightedCylWeight r α u.1) + ∑' n : ℕ, δ n :=
+    _ ≤ (∑' u : C N, weightedCylWeight r α u.val) + ∑' n : ℕ, δ n :=
         add_le_add hDn_sum (sum_le_tsum _)
     _ ≤ (L + (ε : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹) + (ε : ℝ≥0∞) * (2 : ℝ≥0∞)⁻¹ := by
         rw [hδ_sum]
@@ -985,14 +985,14 @@ private lemma exists_compact_subset_of_measurableSet_weightedSym
   let f : (ℕ → ℕ) → (ℕ → A) := g ∘ p
   have hf_range : Set.range f = E := by
     rw [Set.range_comp, hp_surj.range_eq, Set.image_univ, hg_range]
-  let B : List ℕ → Set (ℕ → ℕ) := fun l ↦ {x | ∀ i : Fin l.length, x i.1 ≤ l[i.1]}
+  let B : List ℕ → Set (ℕ → ℕ) := fun l ↦ {x | ∀ i : Fin l.length, x i.val ≤ l[i.val]}
   have hstep : ∀ l : List ℕ, t < weightedCylinderNetContent r α (f '' B l) →
       ∃ m : ℕ, t < weightedCylinderNetContent r α (f '' B (l ++ [m])) := fun l hl ↦ by
     have hmono : Monotone (fun m : ℕ ↦ f '' B (l ++ [m])) := fun m₁ m₂ hm ↦
       Set.image_mono fun x hx i ↦ by
-        by_cases hi : i.1 < l.length
-        · simpa [List.getElem_append_left hi] using hx ⟨i.1, lt_of_lt_of_le hi (by simp)⟩
-        · have heq : i.1 = l.length := by have := i.2; simp at this; omega
+        by_cases hi : i.val < l.length
+        · simpa [List.getElem_append_left hi] using hx ⟨i.val, lt_of_lt_of_le hi (by simp)⟩
+        · have heq : i.val = l.length := by have := i.isLt; simp at this; omega
           have h1 := hx ⟨l.length, by simp⟩
           simp only [List.getElem_append_right (le_refl _), Nat.sub_self,
             List.getElem_singleton] at h1
@@ -1000,37 +1000,40 @@ private lemma exists_compact_subset_of_measurableSet_weightedSym
     have hunion : f '' B l = ⋃ m : ℕ, f '' B (l ++ [m]) := by
       rw [← Set.image_iUnion]; congr 1; ext x; simp only [Set.mem_iUnion, B, mem_ofPred_eq]
       refine ⟨fun hx ↦ ⟨x l.length, fun i ↦ ?_⟩, fun ⟨_, hm⟩ i ↦ by
-        simpa [List.getElem_append_left i.2] using hm ⟨i.1, lt_of_lt_of_le i.2 (by simp)⟩⟩
-      by_cases hi : i.1 < l.length
-      · rw [List.getElem_append_left hi]; exact hx ⟨i.1, hi⟩
-      · simp [show i.1 = l.length by have := i.2; simp at this; omega]
+        simpa [List.getElem_append_left i.isLt] using hm ⟨i.val, lt_of_lt_of_le i.isLt (by simp)⟩⟩
+      by_cases hi : i.val < l.length
+      · rw [List.getElem_append_left hi]; exact hx ⟨i.val, hi⟩
+      · simp [show i.val = l.length by have := i.isLt; simp at this; omega]
     rwa [hunion, weightedCylinderNetContent_iUnion_monotone r α hmono, lt_iSup_iff] at hl
   let build : (n : ℕ) →
       {l : List ℕ // l.length = n ∧ t < weightedCylinderNetContent r α (f '' B l)} :=
     Nat.rec ⟨[], rfl, by rwa [show B [] = Set.univ by ext; simp [B], Set.image_univ, hf_range]⟩
-      fun _ prev ↦ ⟨prev.1 ++ [(hstep prev.1 prev.2.2).choose], by simp [prev.2.1],
-        (hstep prev.1 prev.2.2).choose_spec⟩
-  have hbuild_pre : ∀ n m, n ≤ m → (build n).1 <+: (build m).1 := fun n m hnm ↦ by
+      fun _ prev ↦ ⟨prev.val ++ [(hstep prev.val prev.property.2).choose],
+        by simp [prev.property.1],
+        (hstep prev.val prev.property.2).choose_spec⟩
+  have hbuild_pre : ∀ n m, n ≤ m → (build n).val <+: (build m).val := fun n m hnm ↦ by
     induction hnm with
     | refl => exact List.prefix_rfl
     | step _ ih => exact ih.trans (List.prefix_append _ _)
   let k : ℕ → ℕ := fun i ↦
-    (build (i + 1)).1[i]'(by rw [(build (i + 1)).2.1]; exact Nat.lt_succ_self i)
-  have hbuild_get : ∀ n (i : Fin (build n).1.length), (build n).1[i.1] = k i.1 := fun n i ↦ by
-    obtain ⟨t', ht'⟩ := hbuild_pre (i.1 + 1) n (by have := (build n).2.1; omega)
-    have hi' : i.1 < (build (i.1 + 1)).1.length := by rw [(build (i.1 + 1)).2.1]; omega
+    (build (i + 1)).val[i]'(by rw [(build (i + 1)).property.1]; exact Nat.lt_succ_self i)
+  have hbuild_get : ∀ n (i : Fin (build n).val.length), (build n).val[i.val] = k i.val :=
+    fun n i ↦ by
+    obtain ⟨t', ht'⟩ := hbuild_pre (i.val + 1) n (by have := (build n).property.1; omega)
+    have hi' : i.val < (build (i.val + 1)).val.length := by
+      rw [(build (i.val + 1)).property.1]; omega
     simpa [k, ht'] using List.getElem_append_left (bs := t') (h := hi')
       (h' := lt_of_lt_of_le hi' (by simp))
-  let K : ℕ → Set (ℕ → A) := fun n ↦ closure (f '' B (build n).1)
+  let K : ℕ → Set (ℕ → A) := fun n ↦ closure (f '' B (build n).val)
   have hK_anti : Antitone K := fun n m hnm ↦ by
     obtain ⟨t', ht'⟩ := hbuild_pre n m hnm
     refine closure_mono (Set.image_mono fun x hx i ↦ ?_)
-    simpa [← ht', List.getElem_append_left i.2] using
-      hx ⟨i.1, by rw [← ht']; exact lt_of_lt_of_le i.2 (by simp)⟩
+    simpa [← ht', List.getElem_append_left i.isLt] using
+      hx ⟨i.val, by rw [← ht']; exact lt_of_lt_of_le i.isLt (by simp)⟩
   refine ⟨⋂ n, K n, (isClosed_iInter fun _ ↦ isClosed_closure).isCompact, ?_, ?_⟩
   · intro y hy; rw [← hf_range]
-    have happrox : ∀ n : ℕ, ∃ x ∈ B (build n).1, ∀ i < n, f x i = y i := fun n ↦ by
-      let w : List A := List.ofFn (fun i : Fin n ↦ y i.1)
+    have happrox : ∀ n : ℕ, ∃ x ∈ B (build n).val, ∀ i < n, f x i = y i := fun n ↦ by
+      let w : List A := List.ofFn (fun i : Fin n ↦ y i.val)
       have hyw : y ∈ PiNat.wordCylinder w := PiNat.mem_wordCylinder_iff.mpr fun i _ ↦ by simp [w]
       obtain ⟨_, hz_cyl, ⟨x, hxS, rfl⟩⟩ := mem_closure_iff.mp (Set.mem_iInter.mp hy n)
         (PiNat.wordCylinder w) (PiNat.isClopen_wordCylinder w).isOpen hyw
@@ -1041,7 +1044,7 @@ private lemma exists_compact_subset_of_measurableSet_weightedSym
     let x' : ℕ → (ℕ → ℕ) := fun n i ↦ if i < n then x n i else 0
     have hx'_mem : ∀ n, x' n ∈ Set.pi Set.univ fun i ↦ Set.Iic (k i) := fun n i _ ↦ by
       dsimp only [x', Set.mem_Iic]; split_ifs with hi
-      · have hi' : i < (build n).1.length := by rw [(build n).2.1]; exact hi
+      · have hi' : i < (build n).val.length := by rw [(build n).property.1]; exact hi
         simpa [hbuild_get n ⟨i, hi'⟩] using hxS n ⟨i, hi'⟩
       · exact Nat.zero_le _
     obtain ⟨x0, _, φ, hφ_mono, hφ_tend⟩ :=
@@ -1057,7 +1060,8 @@ private lemma exists_compact_subset_of_measurableSet_weightedSym
     exact ⟨x0, tendsto_nhds_unique (((hg_cont.comp hp_cont).tendsto x0).comp hx_tend) hfx_tend⟩
   · rw [weightedCylinderNetContent_iInter_compact r α hK_anti
       (fun _ ↦ isClosed_closure.isCompact)]
-    exact le_iInf fun n ↦ (build n).2.2.le.trans (weightedCylinderNetContent_mono subset_closure)
+    exact le_iInf fun n ↦
+      (build n).property.2.le.trans (weightedCylinderNetContent_mono subset_closure)
 
 private lemma ennreal_min_one_div_mul {b c : ℝ≥0∞} (hb : b ≠ ⊤) :
     min 1 (c / b) * b = min b c := by

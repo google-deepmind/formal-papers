@@ -22,6 +22,11 @@ networks ($3 \le d$), proved under standard Lean axioms:
 3. **Unconditional achievability theorem**: `yassaee_aref_ordered_partition_cf_achievable_aux`,
    establishing `IsAchievableRelayAvgRate hd W R` for every rate below the ordered-partition
    compress-forward rate bound.
+
+## References
+
+* Jonathan Ponniah, *Compress-Forward Schemes for General Networks*, arXiv:2209.10017 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,17 +82,17 @@ candidate wave-`w` tuple `kCand`, codebook `C`, and destination output `yDest`. 
 def cfWaveCandTuple {w : ℕ} (hw : w + 1 < T)
     (prev : Fin w → ∀ i : relayNodes d, Fin (L i))
     (kCand : ∀ i : relayNodes d, Fin (L i)) (l : ℤ) (hl0 : 0 ≤ l) (hlw : l ≤ (w : ℤ) + 1) :
-    Fin n → (∀ i : ↥(P.prefixParts l), X i.1) ×
-      (∀ i : {i : relayNodes d // i.1 ∈ P.prefixParts (l - 1)}, Yhat i.1.1) ×
+    Fin n → (∀ i : ↥(P.prefixParts l), X i.val) ×
+      (∀ i : {i : relayNodes d // i.val ∈ P.prefixParts (l - 1)}, Yhat i.val.val) ×
       Y (destNode d hd) :=
   let b : Fin T := waveStageBlock w hw l hl0 hlw
   fun t ↦
     (fun i ↦
-        let r : relayNodes d := ⟨i.1, prefixParts_subset_relay P l i.2⟩
+        let r : relayNodes d := ⟨i.val, prefixParts_subset_relay P l i.property⟩
         (C b).relayX r (cfLookupWaveIdx P hL prev kCand ((b.val : ℤ) - 1) r) t,
      fun i ↦
-        (C b).relayYhat i.1 (cfLookupWaveIdx P hL prev kCand ((b.val : ℤ) - 1) i.1)
-          (cfLookupWaveIdx P hL prev kCand (b.val : ℤ) i.1) t,
+        (C b).relayYhat i.val (cfLookupWaveIdx P hL prev kCand ((b.val : ℤ) - 1) i.val)
+          (cfLookupWaveIdx P hL prev kCand (b.val : ℤ) i.val) t,
      yDest b t)
 
 /-- Definitional unfolding of `cfWaveCandTuple`. -/
@@ -98,11 +103,11 @@ lemma cfWaveCandTuple_def {w : ℕ} (hw : w + 1 < T)
       let b : Fin T := waveStageBlock w hw l hl0 hlw
       fun t ↦
         (fun i : ↥(P.prefixParts l) ↦
-            let r : relayNodes d := ⟨i.1, prefixParts_subset_relay P l i.2⟩
+            let r : relayNodes d := ⟨i.val, prefixParts_subset_relay P l i.property⟩
             (C b).relayX r (cfLookupWaveIdx P hL prev kCand ((b.val : ℤ) - 1) r) t,
-         fun i : {i : relayNodes d // i.1 ∈ P.prefixParts (l - 1)} ↦
-            (C b).relayYhat i.1 (cfLookupWaveIdx P hL prev kCand ((b.val : ℤ) - 1) i.1)
-              (cfLookupWaveIdx P hL prev kCand (b.val : ℤ) i.1) t,
+         fun i : {i : relayNodes d // i.val ∈ P.prefixParts (l - 1)} ↦
+            (C b).relayYhat i.val (cfLookupWaveIdx P hL prev kCand ((b.val : ℤ) - 1) i.val)
+              (cfLookupWaveIdx P hL prev kCand (b.val : ℤ) i.val) t,
          yDest b t) := by rfl
 
 end WaveStageDefs
@@ -110,7 +115,7 @@ end WaveStageDefs
 section DecoderWithDecEq
 variable [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
   {T n M₁ : ℕ} {L : relayNodes d → ℕ}
-  (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+  (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
   (P : OrderedRelayPartition d) (hL : ∀ i, 0 < L i) (δdec : ℝ)
   (C : CFMultiBlockCodebook hd X Yhat T n M₁ L) (yDest : Fin T → Fin n → Y (destNode d hd))
 
@@ -188,7 +193,7 @@ variable {B n M₁ : ℕ} {L : relayNodes d → ℕ} (P : OrderedRelayPartition 
 /-- Phase-1 forward wave-by-wave decoder producing decoded compression indices for all waves
 `w < B + P.numStages - 1`. -/
 def cfDecodeWaves [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
-    (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+    (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
     (δdec : ℝ) : Fin (B + P.numStages - 1) → ∀ i : relayNodes d, Fin (L i) :=
   cfDecodeWavesPrefix hd Q P hL δdec C yDest (B + P.numStages - 1)
     (by have := P.numStages_pos; omega)
@@ -197,7 +202,7 @@ def cfDecodeWaves [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, 
 of previously decoded waves `w' < w`. -/
 theorem cfDecodeWaves_apply
     [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
-    (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+    (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
     (δdec : ℝ) (w : Fin (B + P.numStages - 1)) :
     cfDecodeWaves hd P hL C yDest Q δdec w =
       cfDecodeWaveStep hd Q P hL δdec C yDest
@@ -216,8 +221,8 @@ theorem cfDecodeWaves_apply
 `b : Fin B`, assembled from the Phase-1 decoded wave indices `kHat`. -/
 def cfSrcReconTuple (kHat : Fin (B + P.numStages - 1) → ∀ i : relayNodes d, Fin (L i))
     (b : Fin B) :
-    Fin n → (∀ i : ↥(relayNodes d), X i.1) ×
-      (∀ i : {i : relayNodes d // i.1 ∈ relayNodes d}, Yhat i.1.1) × Y (destNode d hd) :=
+    Fin n → (∀ i : ↥(relayNodes d), X i.val) ×
+      (∀ i : {i : relayNodes d // i.val ∈ relayNodes d}, Yhat i.val.val) × Y (destNode d hd) :=
   let bT : Fin (B + P.numStages) := ⟨b.val, by have := P.numStages_pos; omega⟩
   let kPrev : ∀ i : relayNodes d, Fin (L i) := fun i ↦
     if b.val = 0 then ⟨0, hL i⟩
@@ -225,8 +230,8 @@ def cfSrcReconTuple (kHat : Fin (B + P.numStages - 1) → ∀ i : relayNodes d, 
   let kCurr : ∀ i : relayNodes d, Fin (L i) := fun i ↦
     kHat ⟨b.val + (stageOf P i).val, by have := (stageOf P i).isLt; omega⟩ i
   fun t ↦
-    (fun i ↦ (C bT).relayX ⟨i.1, i.2⟩ (kPrev ⟨i.1, i.2⟩) t,
-     fun i ↦ (C bT).relayYhat i.1 (kPrev i.1) (kCurr i.1) t,
+    (fun i ↦ (C bT).relayX ⟨i.val, i.property⟩ (kPrev ⟨i.val, i.property⟩) t,
+     fun i ↦ (C bT).relayYhat i.val (kPrev i.val) (kCurr i.val) t,
      yDest bT t)
 
 /-- Definitional unfolding of `cfSrcReconTuple`. -/
@@ -240,13 +245,13 @@ lemma cfSrcReconTuple_def (kHat : Fin (B + P.numStages - 1) → ∀ i : relayNod
       let kCurr : ∀ i : relayNodes d, Fin (L i) := fun i ↦
         kHat ⟨b.val + (stageOf P i).val, by have := (stageOf P i).isLt; omega⟩ i
       fun t ↦
-        (fun i : ↥(relayNodes d) ↦ (C bT).relayX ⟨i.1, i.2⟩ (kPrev ⟨i.1, i.2⟩) t,
-         fun i : {i : relayNodes d // i.1 ∈ relayNodes d} ↦
-           (C bT).relayYhat i.1 (kPrev i.1) (kCurr i.1) t,
+        (fun i : ↥(relayNodes d) ↦ (C bT).relayX ⟨i.val, i.property⟩ (kPrev ⟨i.val, i.property⟩) t,
+         fun i : {i : relayNodes d // i.val ∈ relayNodes d} ↦
+           (C bT).relayYhat i.val (kPrev i.val) (kCurr i.val) t,
          yDest bT t) := by rfl
 
 variable [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
-  (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+  (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
 
 /-- Phase-2 consistency predicate testing whether candidate source message `m'` is jointly
 `δsrc`-strongly typical with the reconstructed relay-and-destination tuple `cfSrcReconTuple` at
@@ -328,11 +333,11 @@ private def trueWaveIdx (w : Fin (B + P.numStages - 1)) (i : relayNodes d) : Fin
   else ⟨0, hL i⟩
 
 private def extendSubsetIdx (S : Finset (Fin d))
-    (kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1)) : ∀ i : relayNodes d, Fin (L i) :=
-  fun i ↦ if hi : i.1 ∈ S then kS ⟨i, hi⟩ else ⟨0, hL i⟩
+    (kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val)) : ∀ i : relayNodes d, Fin (L i) :=
+  fun i ↦ if hi : i.val ∈ S then kS ⟨i, hi⟩ else ⟨0, hL i⟩
 
 private lemma stageOf_le_of_mem_prefixParts' {l : ℤ} {i : relayNodes d}
-    (hi : i.1 ∈ P.prefixParts l) : ((stageOf P i).val : ℤ) ≤ l := by
+    (hi : i.val ∈ P.prefixParts l) : ((stageOf P i).val : ℤ) ≤ l := by
   rw [OrderedRelayPartition.prefixParts_def, Finset.mem_biUnion] at hi
   rcases hi with ⟨q, hq, hiq⟩
   have hql : q ≤ l := (Finset.mem_Icc.mp hq).2
@@ -341,7 +346,7 @@ private lemma stageOf_le_of_mem_prefixParts' {l : ℤ} {i : relayNodes d}
 
 private lemma lookup_true_prev_eq (w : Fin (B + P.numStages - 1))
     (kCand : ∀ i : relayNodes d, Fin (L i)) {l : ℤ} (hl0 : 0 ≤ l) (hlw : l ≤ (w.val : ℤ) + 1)
-    {i : relayNodes d} (hi : i.1 ∈ P.prefixParts l)
+    {i : relayNodes d} (hi : i.val ∈ P.prefixParts l)
     (hkEq : ((stageOf P i).val : ℤ) = l → kCand i = trueWaveIdx P C hL compress yBlk w i) :
     let hw : w.val + 1 < B + P.numStages := by have := P.numStages_pos; omega
     let b : Fin (B + P.numStages) := waveStageBlock w.val hw l hl0 hlw
@@ -375,7 +380,7 @@ private lemma lookup_true_prev_eq (w : Fin (B + P.numStages - 1))
 
 private lemma lookup_true_curr_eq (w : Fin (B + P.numStages - 1))
     (kCand : ∀ i : relayNodes d, Fin (L i)) {l : ℤ} (hl0 : 0 ≤ l) (hlw : l ≤ (w.val : ℤ) + 1)
-    {i : relayNodes d} (hi : i.1 ∈ P.prefixParts (l - 1))
+    {i : relayNodes d} (hi : i.val ∈ P.prefixParts (l - 1))
     (hkEq : ((stageOf P i).val : ℤ) = l - 1 → kCand i = trueWaveIdx P C hL compress yBlk w i) :
     let hw : w.val + 1 < B + P.numStages := by have := P.numStages_pos; omega
     let b : Fin (B + P.numStages) := waveStageBlock w.val hw l hl0 hlw
@@ -407,8 +412,8 @@ private lemma cfWaveCandTuple_true_eq [Unique (X (destNode d hd))] (hM₁ : 0 < 
   intro hw; funext t; rw [cfWaveCandTuple_def, stageProj_apply]
   refine Prod.ext (funext fun i ↦ ?_) (Prod.ext (funext fun i ↦ ?_) ?_)
   · dsimp only; rw [xSubRV_apply, cfBlockOutcome_def]; dsimp only
-    rw [cfBlockInput_relay (hi := prefixParts_subset_relay P l i.2),
-      lookup_true_prev_eq P C hL compress yBlk w _ hl0 hlw i.2 (fun _ ↦ rfl)]
+    rw [cfBlockInput_relay (hi := prefixParts_subset_relay P l i.property),
+      lookup_true_prev_eq P C hL compress yBlk w _ hl0 hlw i.property (fun _ ↦ rfl)]
   · dsimp only
     have hsub : P.prefixParts (l - 1) ⊆ P.prefixParts l := by
       rw [OrderedRelayPartition.prefixParts_def, OrderedRelayPartition.prefixParts_def]
@@ -416,15 +421,15 @@ private lemma cfWaveCandTuple_true_eq [Unique (X (destNode d hd))] (hM₁ : 0 < 
         (Finset.Icc_subset_Icc_right (by omega))
     rw [yhatSubRV_apply, cfBlockOutcome_def]; dsimp only
     rw [cfBlockYhat_def,
-      lookup_true_prev_eq P C hL compress yBlk w _ hl0 hlw (hsub i.2) (fun _ ↦ rfl),
-      lookup_true_curr_eq P C hL compress yBlk w _ hl0 hlw i.2 (fun _ ↦ rfl)]
+      lookup_true_prev_eq P C hL compress yBlk w _ hl0 hlw (hsub i.property) (fun _ ↦ rfl),
+      lookup_true_curr_eq P C hL compress yBlk w _ hl0 hlw i.property (fun _ ↦ rfl)]
   · dsimp only; rw [yDestRV_apply, cfBlockOutcome_def]
 
 private lemma cfWaveCandTuple_eq_stageSplit_symm (w : Fin (B + P.numStages - 1))
     (kCand : ∀ i : relayNodes d, Fin (L i)) (S : Finset (Fin d))
     (hS : S ⊆ P.prefixParts (w.val : ℤ))
-    (hS_eq : ∀ i : relayNodes d, i.1 ∉ S → kCand i = trueWaveIdx P C hL compress yBlk w i)
-    (k' : ∀ i : relayNodes d, Fin (L i)) (hk' : ∀ i : relayNodes d, i.1 ∈ S → k' i = kCand i)
+    (hS_eq : ∀ i : relayNodes d, i.val ∉ S → kCand i = trueWaveIdx P C hL compress yBlk w i)
+    (k' : ∀ i : relayNodes d, Fin (L i)) (hk' : ∀ i : relayNodes d, i.val ∈ S → k' i = kCand i)
     {l : ℤ} (hl0 : 0 ≤ l) (hlw : l ≤ (w.val : ℤ) + 1) :
     let hw : w.val + 1 < B + P.numStages := by have := P.numStages_pos; omega
     let b : Fin (B + P.numStages) := waveStageBlock w.val hw l hl0 hlw
@@ -439,11 +444,11 @@ private lemma cfWaveCandTuple_eq_stageSplit_symm (w : Fin (B + P.numStages - 1))
     rw [OrderedRelayPartition.prefixParts_def, OrderedRelayPartition.prefixParts_def]
     exact Finset.biUnion_subset_biUnion_of_subset_left _ (Finset.Icc_subset_Icc_right (by omega))
   refine Prod.ext (funext fun i ↦ ?_) (Prod.ext (funext fun i ↦ ?_) ?_)
-  · by_cases hiA : i.1 ∈ P.activeSet S l
+  · by_cases hiA : i.val ∈ P.activeSet S l
     · rw [stageSplitEquiv_symm_apply_x_active hd P S l _ _ i hiA, cfWaveActiveTuple_def]
       dsimp only
-      let r : relayNodes d := ⟨i.1, prefixParts_subset_relay P l i.2⟩
-      have hiS : r.1 ∈ S := (Finset.mem_inter.mp (P.activeSet_def S l ▸ hiA)).1
+      let r : relayNodes d := ⟨i.val, prefixParts_subset_relay P l i.property⟩
+      have hiS : r.val ∈ S := (Finset.mem_inter.mp (P.activeSet_def S l ▸ hiA)).1
       have hstage : l = ((stageOf P r).val : ℤ) :=
         (mem_partSet_iff P r l).mp (Finset.mem_inter.mp (P.activeSet_def S l ▸ hiA)).2
       have hle_w : ((stageOf P r).val : ℤ) ≤ (w.val : ℤ) :=
@@ -458,48 +463,51 @@ private lemma cfWaveCandTuple_eq_stageSplit_symm (w : Fin (B + P.numStages - 1))
       simp only [show ¬((b.val : ℤ) - 1 < 0) by omega, ↓reduceIte,
         show ¬(((b.val : ℤ) - 1).toNat + (stageOf P r).val < w.val) by omega, ↓reduceDIte,
         hk' r hiS]
-    · have hiC : i.1 ∈ P.condSet S l := by
-        rw [OrderedRelayPartition.condSet_def, Finset.mem_sdiff]; exact ⟨i.2, hiA⟩
+    · have hiC : i.val ∈ P.condSet S l := by
+        rw [OrderedRelayPartition.condSet_def, Finset.mem_sdiff]; exact ⟨i.property, hiA⟩
       rw [stageSplitEquiv_symm_apply_x_cond hd P S l _ _ i hiC, cfWaveCondTuple_def]
       dsimp only
-      let r : relayNodes d := ⟨i.1, prefixParts_subset_relay P l i.2⟩
+      let r : relayNodes d := ⟨i.val, prefixParts_subset_relay P l i.property⟩
       exact congrArg (fun k ↦ (C b).relayX r k t)
-        (lookup_true_prev_eq P C hL compress yBlk w kCand hl0 hlw i.2 fun heq ↦
+        (lookup_true_prev_eq P C hL compress yBlk w kCand hl0 hlw i.property fun heq ↦
           hS_eq r fun hiS ↦ hiA (by
             rw [OrderedRelayPartition.activeSet_def, Finset.mem_inter]
             exact ⟨hiS, (mem_partSet_iff P r l).mpr heq.symm⟩))
   · have hprev_eq : cfLookupWaveIdx P hL
         (fun w' : Fin w.val ↦ trueWaveIdx P C hL compress yBlk ⟨w'.val, lt_trans w'.isLt w.isLt⟩)
-        kCand ((b.val : ℤ) - 1) i.1 = cfBlockPrevIdx C hL compress yBlk b i.1 := by
-      have hstage_lt : ((stageOf P i.1).val : ℤ) ≤ l - 1 := stageOf_le_of_mem_prefixParts' P i.2
-      exact lookup_true_prev_eq P C hL compress yBlk w kCand hl0 hlw (hprefix_sub i.2)
+        kCand ((b.val : ℤ) - 1) i.val = cfBlockPrevIdx C hL compress yBlk b i.val := by
+      have hstage_lt : ((stageOf P i.val).val : ℤ) ≤ l - 1 :=
+        stageOf_le_of_mem_prefixParts' P i.property
+      exact lookup_true_prev_eq P C hL compress yBlk w kCand hl0 hlw (hprefix_sub i.property)
         (fun heq ↦ by omega)
-    by_cases hiA : i.1.1 ∈ P.activeSet S (l - 1)
+    by_cases hiA : i.val.val ∈ P.activeSet S (l - 1)
     · rw [stageSplitEquiv_symm_apply_yhat_active hd P S l _ _ i hiA, cfWaveActiveTuple_def]
       dsimp only
-      have hiS : i.1.1 ∈ S := (Finset.mem_inter.mp (P.activeSet_def S (l - 1) ▸ hiA)).1
-      have hstage : l - 1 = ((stageOf P i.1).val : ℤ) :=
-        (mem_partSet_iff P i.1 (l - 1)).mp (Finset.mem_inter.mp (P.activeSet_def S (l - 1) ▸ hiA)).2
+      have hiS : i.val.val ∈ S := (Finset.mem_inter.mp (P.activeSet_def S (l - 1) ▸ hiA)).1
+      have hstage : l - 1 = ((stageOf P i.val).val : ℤ) :=
+        (mem_partSet_iff P i.val (l - 1)).mp
+          (Finset.mem_inter.mp (P.activeSet_def S (l - 1) ▸ hiA)).2
       have hbval : b.val = w.val + 1 - l.toNat := waveStageBlock_val ..
       rw [hprev_eq, cfLookupWaveIdx_def]
-      change (C b).relayYhat i.1 (cfBlockPrevIdx C hL compress yBlk b i.1)
-        (if (b.val : ℤ) < 0 then ⟨0, hL i.1⟩
-          else if h : (b.val : ℤ).toNat + (stageOf P i.1).val < w.val then
-            trueWaveIdx P C hL compress yBlk ⟨(b.val : ℤ).toNat + (stageOf P i.1).val,
-              lt_trans h w.isLt⟩ i.1
-          else kCand i.1) t =
-        (C b).relayYhat i.1 (cfBlockPrevIdx C hL compress yBlk b i.1) (k' i.1) t
+      change (C b).relayYhat i.val (cfBlockPrevIdx C hL compress yBlk b i.val)
+        (if (b.val : ℤ) < 0 then ⟨0, hL i.val⟩
+          else if h : (b.val : ℤ).toNat + (stageOf P i.val).val < w.val then
+            trueWaveIdx P C hL compress yBlk ⟨(b.val : ℤ).toNat + (stageOf P i.val).val,
+              lt_trans h w.isLt⟩ i.val
+          else kCand i.val) t =
+        (C b).relayYhat i.val (cfBlockPrevIdx C hL compress yBlk b i.val) (k' i.val) t
       simp only [show ¬((b.val : ℤ) < 0) by omega, ↓reduceIte,
-        show ¬((b.val : ℤ).toNat + (stageOf P i.1).val < w.val) by omega, ↓reduceDIte, hk' i.1 hiS]
-    · have hiC : i.1.1 ∈ P.condSet S (l - 1) := by
-        rw [OrderedRelayPartition.condSet_def, Finset.mem_sdiff]; exact ⟨i.2, hiA⟩
+        show ¬((b.val : ℤ).toNat + (stageOf P i.val).val < w.val) by omega, ↓reduceDIte,
+        hk' i.val hiS]
+    · have hiC : i.val.val ∈ P.condSet S (l - 1) := by
+        rw [OrderedRelayPartition.condSet_def, Finset.mem_sdiff]; exact ⟨i.property, hiA⟩
       rw [stageSplitEquiv_symm_apply_yhat_cond hd P S l _ _ i hiC, cfWaveCondTuple_def]
       dsimp only
       rw [cfBlockYhat_def, hprev_eq,
-        lookup_true_curr_eq P C hL compress yBlk w kCand hl0 hlw i.2 fun heq ↦
-          hS_eq i.1 fun hiS ↦ hiA (by
+        lookup_true_curr_eq P C hL compress yBlk w kCand hl0 hlw i.property fun heq ↦
+          hS_eq i.val fun hiS ↦ hiA (by
             rw [OrderedRelayPartition.activeSet_def, Finset.mem_inter]
-            exact ⟨hiS, (mem_partSet_iff P i.1 (l - 1)).mpr heq.symm⟩)]
+            exact ⟨hiS, (mem_partSet_iff P i.val (l - 1)).mpr heq.symm⟩)]
   · rw [stageSplitEquiv_symm_apply_yDest, cfWaveCondTuple_def]
 
 private lemma cfSrcReconTuple_true_eq (b : Fin B) :
@@ -529,16 +537,16 @@ private lemma cfSrcReconTuple_true_eq (b : Fin B) :
       show (stageOf P i).val ≤ b.val + (stageOf P i).val by omega, ↓reduceDIte]
     congr 1; exact Fin.ext (by dsimp only; omega)
   refine Prod.ext (funext fun i ↦ ?_) (Prod.ext (funext fun i ↦ ?_) rfl)
-  · dsimp only; rw [hprev ⟨i.1, i.2⟩]
-  · dsimp only; rw [cfBlockYhat_def, hprev i.1, hcurr i.1]
+  · dsimp only; rw [hprev ⟨i.val, i.property⟩]
+  · dsimp only; rw [cfBlockYhat_def, hprev i.val, hcurr i.val]
 
 private lemma cfLayeredDecoder_error_cases [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)]
     [∀ i, Fintype (Yhat i)] [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)]
     [∀ i, DecidableEq (Yhat i)] [Unique (X (destNode d hd))]
-    (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)))
+    (Q : PMF ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.val)))
     (hM₁ : 0 < M₁) (δout δdec : ℝ)
     (hδdec : δdec = (Fintype.card ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
-      (∀ i : relayNodes d, Yhat i.1)) : ℝ) * δout)
+      (∀ i : relayNodes d, Yhat i.val)) : ℝ) * δout)
     (m : Fin B → Fin M₁)
     (herr : cfLayeredDecoder hd P hL C (fun b s ↦ yBlk b s (destNode d hd)) Q hM₁ δdec δdec ≠ m) :
     (∃ b : Fin (B + P.numStages),
@@ -546,8 +554,8 @@ private lemma cfLayeredDecoder_error_cases [∀ i, Fintype (X i)] [∀ i, Fintyp
     (∃ w : Fin (B + P.numStages - 1),
       ∃ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
         ∃ _hS : S ⊆ P.prefixParts (w.val : ℤ),
-          ∃ kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1),
-            (∀ i : relayNodes d, i.1 ∈ S →
+          ∃ kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val),
+            (∀ i : relayNodes d, i.val ∈ S →
               cfBlockCurrIdx C hL compress yBlk
                 ⟨w.val - (stageOf P i).val, by have := P.numStages_pos; omega⟩ i ≠
                 extendSubsetIdx hL S kS i) ∧
@@ -586,7 +594,7 @@ private lemma cfLayeredDecoder_error_cases [∀ i, Fintype (X i)] [∀ i, Fintyp
           funext t; rw [sourceProj_apply, cfBlockOutcome_def, cfSrcKnownTuple_def]
           refine Prod.ext ?_ (Prod.ext (funext fun i ↦ ?_) (Prod.ext (funext fun i ↦ ?_) ?_))
           · dsimp only; rw [cfBlockInput_source]; simp [b.isLt]
-          · dsimp only; rw [xSubRV_apply]; dsimp only; rw [cfBlockInput_relay (hi := i.2)]
+          · dsimp only; rw [xSubRV_apply]; dsimp only; rw [cfBlockInput_relay (hi := i.property)]
           · dsimp only; exact yhatSubRV_apply (relayNodes d) _ i
           · dsimp only; exact yDestRV_apply hd _
         rwa [hfun] at hmap
@@ -638,7 +646,7 @@ private lemma cfLayeredDecoder_error_cases [∀ i, Fintype (X i)] [∀ i, Fintyp
       have hS_ne : S.Nonempty := by
         have ⟨i₀, hi₀⟩ : ∃ i : relayNodes d, kHat w i ≠ kTrue w i := by
           by_contra hall; push Not at hall; exact hne_w0 (funext hall)
-        exact ⟨i₀.1, Finset.mem_filter.mpr ⟨i₀.2, i₀.2, hi₀⟩⟩
+        exact ⟨i₀.val, Finset.mem_filter.mpr ⟨i₀.property, i₀.property, hi₀⟩⟩
       have hS_mem : S ∈ (relayNodes d).powerset.filter Finset.Nonempty :=
         Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.filter_subset _ _), hS_ne⟩
       have hS_pref : S ⊆ P.prefixParts (w.val : ℤ) := fun r hr ↦ by
@@ -653,7 +661,7 @@ private lemma cfLayeredDecoder_error_cases [∀ i, Fintype (X i)] [∀ i, Fintyp
         rw [OrderedRelayPartition.prefixParts_def, Finset.mem_biUnion]
         exact ⟨((stageOf P i).val : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
           (mem_partSet_iff P i _).mpr rfl⟩
-      let kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1) := fun i ↦ kHat w i.1
+      let kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val) := fun i ↦ kHat w i.val
       refine ⟨w, S, hS_mem, hS_pref, kS, fun i hiS ↦ ?_, fun l hlI hl ↦ ?_⟩
       · have hne_i : kHat w i ≠ kTrue w i := (Finset.mem_filter.mp hiS).2.2
         have hle_w : (stageOf P i).val ≤ w.val := by
@@ -664,7 +672,8 @@ private lemma cfLayeredDecoder_error_cases [∀ i, Fintype (X i)] [∀ i, Fintyp
         simp only [extendSubsetIdx, hiS, ↓reduceDIte, kS]; rw [← htrue_i]; exact hne_i.symm
       · have htyp_l := (cfWaveConsistent_def .. |>.mp hkHat_cons).2 l hlI hl
         rwa [cfWaveCandTuple_eq_stageSplit_symm P C hL compress yBlk w (kHat w) S hS_pref
-          (fun i hi ↦ by by_contra hne; exact hi (Finset.mem_filter.mpr ⟨i.2, i.2, hne⟩))
+          (fun i hi ↦ by
+            by_contra hne; exact hi (Finset.mem_filter.mpr ⟨i.property, i.property, hne⟩))
           (extendSubsetIdx hL S kS)
           (fun i hiS ↦ by simp only [extendSubsetIdx, hiS, ↓reduceDIte, kS])
           hl.1 hl.2] at htyp_l
@@ -678,15 +687,15 @@ variable {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin d → Type*}
   [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
   [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
   [Unique (X (destNode d hd))]
-  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+  (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+  (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
   (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
 
 private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d → ℕ}
     (P : OrderedRelayPartition d) (hn : 1 ≤ n) (hM₁ : 0 < M₁) (hL2 : ∀ i, 2 ≤ L i)
     (δcov : ℝ) {δout δdec : ℝ} (hδout : 0 ≤ δout)
     (hδdec : δdec = (Fintype.card ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
-      (∀ i : relayNodes d, Yhat i.1)) : ℝ) * δout) (m : Fin B → Fin M₁) :
+      (∀ i : relayNodes d, Yhat i.val)) : ℝ) * δout) (m : Fin B → Fin M₁) :
     (∑ C : CFMultiBlockCodebook hd X Yhat (B + P.numStages) n M₁ L,
       ∑ yBlk : Fin (B + P.numStages) → Fin n → ∀ i : Fin d, Y i,
         if cfLayeredDecoder hd P (fun i ↦ by have := hL2 i; omega) C
@@ -702,7 +711,7 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
           (fun i ↦ by have := hL2 i; omega) δcov δout +
       ((B + P.numStages - 1 : ℕ) : ℝ) *
         ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-          (∏ i : {i : relayNodes d // i.1 ∈ S}, (L i.1 : ℝ)) *
+          (∏ i : {i : relayNodes d // i.val ∈ S}, (L i.val : ℝ)) *
             (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound (cfJointPMF hd pX1 pX pYhat W) P S -
               orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) +
       (B : ℝ) * (M₁ : ℝ) *
@@ -726,24 +735,24 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
       (yBlk : Fin (B + P.numStages) → Fin n → ∀ i : Fin d, Y i) : ℝ :=
     (cfBlockTrajectoryPMF hd W C hL real hM₁ m yBlk).toReal
   let Fstage (S : Finset (Fin d)) (l : ℤ)
-      (u : Fin n → (∀ i : ↥(P.activeSet S l), X i.1) ×
-        (∀ i : {i : relayNodes d // i.1 ∈ P.activeSet S (l - 1)}, Yhat i.1.1))
-      (v : Fin n → (∀ i : ↥(P.condSet S l), X i.1) ×
-        (∀ i : {i : relayNodes d // i.1 ∈ P.condSet S (l - 1)}, Yhat i.1.1) ×
+      (u : Fin n → (∀ i : ↥(P.activeSet S l), X i.val) ×
+        (∀ i : {i : relayNodes d // i.val ∈ P.activeSet S (l - 1)}, Yhat i.val.val))
+      (v : Fin n → (∀ i : ↥(P.condSet S l), X i.val) ×
+        (∀ i : {i : relayNodes d // i.val ∈ P.condSet S (l - 1)}, Yhat i.val.val) ×
         Y (destNode d hd)) : ℝ :=
     if (fun t ↦ (stageSplitEquiv hd P S l).symm (u t, v t)) ∈
         strongTypicalSet (stageMarginalPMF hd Q P l) n δdec then 1 else 0
   let Gsrc (x₀ : Fin n → X (sourceNode d hd))
-      (v : Fin n → (∀ i : ↥(relayNodes d), X i.1) ×
-        (∀ i : {i : relayNodes d // i.1 ∈ relayNodes d}, Yhat i.1.1) ×
+      (v : Fin n → (∀ i : ↥(relayNodes d), X i.val) ×
+        (∀ i : {i : relayNodes d // i.val ∈ relayNodes d}, Yhat i.val.val) ×
         Y (destNode d hd)) : ℝ :=
     if (fun t ↦ (x₀ t, v t)) ∈ @strongTypicalSet _ instDecidableEqProd
         (sourceMarginalPMF hd Q) n δdec then 1 else 0
   let wTerm (C : CFMultiBlockCodebook hd X Yhat (B + P.numStages) n M₁ L)
       (yBlk : Fin (B + P.numStages) → Fin n → ∀ i : Fin d, Y i)
       (w : Fin (B + P.numStages - 1)) (S : Finset (Fin d))
-      (kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1)) : ℝ :=
-    if ∀ i : relayNodes d, i.1 ∈ S →
+      (kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val)) : ℝ :=
+    if ∀ i : relayNodes d, i.val ∈ S →
         cfBlockCurrIdx C hL real yBlk
           ⟨w.val - (stageOf P i).val, by have := P.numStages_pos; omega⟩ i ≠
           extendSubsetIdx hL S kS i then
@@ -772,7 +781,7 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
     ∑ w : Fin (B + P.numStages - 1),
       ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
         if S ⊆ P.prefixParts (w.val : ℤ) then
-          ∑ kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1), wTerm C yBlk w S kS
+          ∑ kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val), wTerm C yBlk w S kS
         else 0
   let termC C yBlk : ℝ := ∑ b : Fin B, ∑ m' : Fin M₁, sTerm C yBlk b m'
   have hwTerm_nn : ∀ C yBlk w S kS, 0 ≤ wTerm C yBlk w S kS := fun C yBlk w S kS ↦ by
@@ -821,7 +830,7 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
             · exact absurd (htyp l hlI hl) hmem
           · rfl
         have h1 : pC C * pY C yBlk ≤
-            ∑ kS' : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1), wTerm C yBlk w S kS' := by
+            ∑ kS' : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val), wTerm C yBlk w S kS' := by
           refine le_trans ?_ (Finset.single_le_sum (f := fun kS' ↦ wTerm C yBlk w S kS')
             (fun _ _ ↦ hwTerm_nn ..) (Finset.mem_univ kS))
           dsimp only [wTerm]
@@ -869,14 +878,14 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
   have hsumB : (∑ C, ∑ yBlk, termB C yBlk) ≤
       ((B + P.numStages - 1 : ℕ) : ℝ) *
         ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-          (∏ i : {i : relayNodes d // i.1 ∈ S}, (L i.1 : ℝ)) *
+          (∏ i : {i : relayNodes d // i.val ∈ S}, (L i.val : ℝ)) *
             (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
               orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) := by
     have hswap : (∑ C, ∑ yBlk, termB C yBlk) =
         ∑ w : Fin (B + P.numStages - 1),
           ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
             if S ⊆ P.prefixParts (w.val : ℤ) then
-              ∑ kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1),
+              ∑ kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val),
                 ∑ C, ∑ yBlk, wTerm C yBlk w S kS
             else 0 := by
       rw [sum_sum_sum_comm Finset.univ]
@@ -889,19 +898,19 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
     rw [hswap]
     have hcard_w : ((B + P.numStages - 1 : ℕ) : ℝ) *
         (∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-          (∏ i : {i : relayNodes d // i.1 ∈ S}, (L i.1 : ℝ)) *
+          (∏ i : {i : relayNodes d // i.val ∈ S}, (L i.val : ℝ)) *
             (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
               orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec))) =
         ∑ _w : Fin (B + P.numStages - 1),
           ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-            (∏ i : {i : relayNodes d // i.1 ∈ S}, (L i.1 : ℝ)) *
+            (∏ i : {i : relayNodes d // i.val ∈ S}, (L i.val : ℝ)) *
               (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
                 orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) := by
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     rw [hcard_w]
     refine Finset.sum_le_sum fun w _ ↦ Finset.sum_le_sum fun S _ ↦ ?_
     split_ifs with hSpref
-    · have hkS_le : ∀ kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1),
+    · have hkS_le : ∀ kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val),
           (∑ C, ∑ yBlk, wTerm C yBlk w S kS) ≤
           (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
             orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) := fun kS ↦ by
@@ -910,19 +919,19 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
           hM₁ m δcov (Fstage S) (fun _ _ _ ↦ by dsimp only [Fstage]; split_ifs <;> norm_num) ?_
         intro v
         have hrew : (∏ l ∈ Finset.Icc (0 : ℤ) (min (P.numStages : ℤ) ((w.val : ℤ) + 1)),
-            ∑ u : Fin n → (∀ i : ↥(P.activeSet S l), X i.1) ×
-                (∀ i : {i : relayNodes d // i.1 ∈ P.activeSet S (l - 1)}, Yhat i.1.1),
+            ∑ u : Fin n → (∀ i : ↥(P.activeSet S l), X i.val) ×
+                (∀ i : {i : relayNodes d // i.val ∈ P.activeSet S (l - 1)}, Yhat i.val.val),
               (∏ i : ↥(P.activeSet S l),
-                  (PMF.pi (fun _ : Fin n ↦ pX ⟨i.1, activeSet_subset_relay P S l i.2⟩)
+                  (PMF.pi (fun _ : Fin n ↦ pX ⟨i.val, activeSet_subset_relay P S l i.property⟩)
                     (fun t ↦ (u t).1 i)).toReal) *
-                (∏ i : {i : relayNodes d // i.1 ∈ P.activeSet S (l - 1)},
-                  (dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i.1)
-                    (fun t ↦ (v l t).1 ⟨i.1.1, activeSet_pred_subset_condSet P S l i.2⟩)
+                (∏ i : {i : relayNodes d // i.val ∈ P.activeSet S (l - 1)},
+                  (dmcExtend n (cfYhatGivenX hd pX1 pX pYhat W i.val)
+                    (fun t ↦ (v l t).1 ⟨i.val.val, activeSet_pred_subset_condSet P S l i.property⟩)
                     (fun t ↦ (u t).2 i)).toReal) *
                 Fstage S l u (v l)) =
             ∏ l ∈ Finset.Icc (0 : ℤ) (min (P.numStages : ℤ) ((w.val : ℤ) + 1)),
-              ∑ u : Fin n → (∀ i : ↥(P.activeSet S l), X i.1) ×
-                  (∀ i : {i : relayNodes d // i.1 ∈ P.activeSet S (l - 1)}, Yhat i.1.1),
+              ∑ u : Fin n → (∀ i : ↥(P.activeSet S l), X i.val) ×
+                  (∀ i : {i : relayNodes d // i.val ∈ P.activeSet S (l - 1)}, Yhat i.val.val),
                 if (fun t ↦ (stageSplitEquiv hd P S l).symm (u t, v l t)) ∈
                     strongTypicalSet (stageMarginalPMF hd Q P l) n δdec then
                   (dmcExtend n (stageWrongChannel hd pX1 pX pYhat W P S l) (v l) u).toReal
@@ -933,13 +942,13 @@ private lemma cfEnsemble_fixedMsg_error_le {B n M₁ : ℕ} {L : relayNodes d �
           dsimp only [Fstage]; split_ifs <;> ring
         rw [hrew]
         exact orderedPartitionWrongWavePacking_le hd pX1 pX pYhat W P w.val hSpref hn hδdec_nn v
-      calc (∑ kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1), ∑ C, ∑ yBlk,
+      calc (∑ kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val), ∑ C, ∑ yBlk,
         wTerm C yBlk w S kS)
-          ≤ ∑ _kS : ∀ i : {i : relayNodes d // i.1 ∈ S}, Fin (L i.1),
+          ≤ ∑ _kS : ∀ i : {i : relayNodes d // i.val ∈ S}, Fin (L i.val),
               (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
                 orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) :=
             Finset.sum_le_sum fun kS _ ↦ hkS_le kS
-        _ = (∏ i : {i : relayNodes d // i.1 ∈ S}, (L i.1 : ℝ)) *
+        _ = (∏ i : {i : relayNodes d // i.val ∈ S}, (L i.val : ℝ)) *
               (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
                 orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) := by
             rw [Finset.sum_const, Finset.card_univ, Fintype.card_pi, nsmul_eq_mul, Nat.cast_prod]
@@ -1014,7 +1023,7 @@ theorem cfEnsemble_layeredDecoder_avgError_le {B n M₁ N : ℕ} {L : relayNodes
     (P : OrderedRelayPartition d) (hn : 1 ≤ n) (hM₁ : 0 < M₁) (hL2 : ∀ i, 2 ≤ L i)
     (hN : (B + P.numStages) * n ≤ N) (δcov : ℝ) {δout δdec : ℝ} (hδout : 0 ≤ δout)
     (hδdec : δdec = (Fintype.card ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
-      (∀ i : relayNodes d, Yhat i.1)) : ℝ) * δout) :
+      (∀ i : relayNodes d, Yhat i.val)) : ℝ) * δout) :
     (∑ C : CFMultiBlockCodebook hd X Yhat (B + P.numStages) n M₁ L,
       (cfMultiBlockPMF hd pX1 pX pYhat W (B + P.numStages) n M₁ L C).toReal *
         relayAvgBlockError hd W
@@ -1028,7 +1037,7 @@ theorem cfEnsemble_layeredDecoder_avgError_le {B n M₁ N : ℕ} {L : relayNodes
           (fun i ↦ by have := hL2 i; omega) δcov δout +
       ((B + P.numStages - 1 : ℕ) : ℝ) *
         ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-          (∏ i : {i : relayNodes d // i.1 ∈ S}, (L i.1 : ℝ)) *
+          (∏ i : {i : relayNodes d // i.val ∈ S}, (L i.val : ℝ)) *
             (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound (cfJointPMF hd pX1 pX pYhat W) P S -
               orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) +
       (B : ℝ) * (M₁ : ℝ) *
@@ -1045,7 +1054,7 @@ theorem cfEnsemble_layeredDecoder_avgError_le {B n M₁ N : ℕ} {L : relayNodes
       cfSingleBlockNotTypicalProb hd pX1 pX pYhat W (n := n) hL δcov δout +
     ((B + P.numStages - 1 : ℕ) : ℝ) *
       ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-        (∏ i : {i : relayNodes d // i.1 ∈ S}, (L i.1 : ℝ)) *
+        (∏ i : {i : relayNodes d // i.val ∈ S}, (L i.val : ℝ)) *
           (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
             orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) +
     (B : ℝ) * (M₁ : ℝ) *
@@ -1125,10 +1134,11 @@ private lemma tendsto_finset_sum_zero {ι : Type*} (s : Finset ι)
       (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
 
 private lemma sum_subtype_eq_rateSum {d : ℕ} (Rhat : relayNodes d → ℝ) (S : Finset (Fin d)) :
-    (∑ i : {i : relayNodes d // i.1 ∈ S}, Rhat i.1) = rateSum Rhat S := by
+    (∑ i : {i : relayNodes d // i.val ∈ S}, Rhat i.val) = rateSum Rhat S := by
   classical
   rw [rateSum_def, ← Finset.sum_filter]
-  refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+  refine Finset.sum_bij (fun i _ ↦ i.val)
+    (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun j hj ↦ ⟨⟨j, (Finset.mem_filter.mp hj).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)
 
@@ -1163,8 +1173,8 @@ private lemma tendsto_cf_errBound_zero {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin 
     [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
     [∀ i, DecidableEq (X i)] [∀ i, DecidableEq (Y i)] [∀ i, DecidableEq (Yhat i)]
     [Unique (X (destNode d hd))]
-    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX1 : PMF (X (sourceNode d hd))) (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (P : OrderedRelayPartition d) (Rhat : relayNodes d → ℝ)
     (hcov : ∀ i : relayNodes d, relayCondMI (cfJointPMF hd pX1 pX pYhat W) i < Rhat i)
@@ -1191,7 +1201,7 @@ private lemma tendsto_cf_errBound_zero {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin 
           cfSingleBlockNotTypicalProb hd pX1 pX pYhat W (n := n) (hL_pos n) δcov δout +
         ((B + P.numStages - 1 : ℕ) : ℝ) *
           ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-            (∏ i : {i : relayNodes d // i.1 ∈ S}, (L n i.1 : ℝ)) *
+            (∏ i : {i : relayNodes d // i.val ∈ S}, (L n i.val : ℝ)) *
               (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
                 orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)) +
         (B : ℝ) * (M₁ n : ℝ) *
@@ -1209,28 +1219,29 @@ private lemma tendsto_cf_errBound_zero {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin 
     simpa only [mul_zero] using htend_cov.const_mul ((B + P.numStages : ℕ) : ℝ)
   have hterm2_S : ∀ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
       Filter.Tendsto
-        (fun n : ℕ ↦ (∏ i : {i : relayNodes d // i.1 ∈ S}, (L n i.1 : ℝ)) *
+        (fun n : ℕ ↦ (∏ i : {i : relayNodes d // i.val ∈ S}, (L n i.val : ℝ)) *
           (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
             orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)))
         Filter.atTop (nhds 0) := fun S hSmem ↦ by
-    let C_S : ℝ := (2 : ℝ) ^ (Fintype.card {i : relayNodes d // i.1 ∈ S})
+    let C_S : ℝ := (2 : ℝ) ^ (Fintype.card {i : relayNodes d // i.val ∈ S})
     refine squeeze_zero' (Filter.Eventually.of_forall fun n ↦
         mul_nonneg (Finset.prod_nonneg fun _ _ ↦ Nat.cast_nonneg _)
           (Real.rpow_pos_of_pos two_pos _).le)
       (Filter.eventually_atTop.mpr ⟨1, fun n _ ↦ ?_⟩)
       (tendsto_rpow_gap_zero (c := C_S) (by positivity) hγw (hδ_wave S hSmem))
     refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_pos_of_pos two_pos _).le
-    calc (∏ i : {i : relayNodes d // i.1 ∈ S}, (L n i.1 : ℝ))
-        ≤ ∏ i : {i : relayNodes d // i.1 ∈ S}, (2 * (2 : ℝ) ^ ((n : ℝ) * Rhat i.1)) :=
+    calc (∏ i : {i : relayNodes d // i.val ∈ S}, (L n i.val : ℝ))
+        ≤ ∏ i : {i : relayNodes d // i.val ∈ S}, (2 * (2 : ℝ) ^ ((n : ℝ) * Rhat i.val)) :=
           Finset.prod_le_prod₀ (fun _ _ ↦ Nat.cast_nonneg _) fun i _ ↦ by
-            rw [hL_eq n i.1]
-            have hRhat_pos : 0 < Rhat i.1 := lt_of_le_of_lt (relayCondMI_nonneg Q i.1) (hcov i.1)
-            have hge1 : (1 : ℝ) ≤ (2 : ℝ) ^ ((n : ℝ) * Rhat i.1) :=
+            rw [hL_eq n i.val]
+            have hRhat_pos : 0 < Rhat i.val :=
+              lt_of_le_of_lt (relayCondMI_nonneg Q i.val) (hcov i.val)
+            have hge1 : (1 : ℝ) ≤ (2 : ℝ) ^ ((n : ℝ) * Rhat i.val) :=
               Real.one_le_rpow one_le_two (mul_nonneg (Nat.cast_nonneg n) hRhat_pos.le)
-            have := Nat.ceil_lt_add_one (Real.rpow_pos_of_pos two_pos ((n : ℝ) * Rhat i.1)).le
+            have := Nat.ceil_lt_add_one (Real.rpow_pos_of_pos two_pos ((n : ℝ) * Rhat i.val)).le
             linarith
-      _ = (∏ _i : {i : relayNodes d // i.1 ∈ S}, (2 : ℝ)) *
-            ∏ i : {i : relayNodes d // i.1 ∈ S}, (2 : ℝ) ^ ((n : ℝ) * Rhat i.1) :=
+      _ = (∏ _i : {i : relayNodes d // i.val ∈ S}, (2 : ℝ)) *
+            ∏ i : {i : relayNodes d // i.val ∈ S}, (2 : ℝ) ^ ((n : ℝ) * Rhat i.val) :=
           Finset.prod_mul_distrib
       _ = C_S * (2 : ℝ) ^ ((n : ℝ) * rateSum Rhat S) := by
           rw [Finset.prod_const, Finset.card_univ, ← Real.rpow_sum_of_pos two_pos,
@@ -1238,7 +1249,7 @@ private lemma tendsto_cf_errBound_zero {d : ℕ} (hd : 3 ≤ d) {X Y Yhat : Fin 
   have hterm2 : Filter.Tendsto
       (fun n : ℕ ↦ ((B + P.numStages - 1 : ℕ) : ℝ) *
         ∑ S ∈ (relayNodes d).powerset.filter Finset.Nonempty,
-          (∏ i : {i : relayNodes d // i.1 ∈ S}, (L n i.1 : ℝ)) *
+          (∏ i : {i : relayNodes d // i.val ∈ S}, (L n i.val : ℝ)) *
             (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S -
               orderedPartitionPackingConst hd pX1 pX pYhat W P * δdec)))
       Filter.atTop (nhds 0) := by
@@ -1282,8 +1293,8 @@ theorem yassaee_aref_ordered_partition_cf_achievable_aux
     [∀ i, Fintype (X i)] [∀ i, Fintype (Y i)] [∀ i, Fintype (Yhat i)]
     [Unique (X (destNode d hd))]
     (pX1 : PMF (X (sourceNode d hd)))
-    (pX : ∀ i : relayNodes d, PMF (X i.1))
-    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.1 × Y i.1) (Yhat i.1))
+    (pX : ∀ i : relayNodes d, PMF (X i.val))
+    (pYhat : ∀ i : relayNodes d, DiscreteChannel (X i.val × Y i.val) (Yhat i.val))
     (W : DiscreteChannel (∀ i : Fin d, X i) (∀ i : Fin d, Y i))
     (P : OrderedRelayPartition d)
     (Rhat : relayNodes d → ℝ)
@@ -1298,7 +1309,7 @@ theorem yassaee_aref_ordered_partition_cf_achievable_aux
     IsAchievableRelayAvgRate hd W R := by
   classical
   have _ : Nonempty (X (sourceNode d hd)) := ⟨pX1.support_nonempty.some⟩
-  have _ : ∀ i : relayNodes d, Nonempty (X i.1) := fun i ↦ ⟨(pX i).support_nonempty.some⟩
+  have _ : ∀ i : relayNodes d, Nonempty (X i.val) := fun i ↦ ⟨(pX i).support_nonempty.some⟩
   rcases hR0.eq_or_lt with rfl | hR_pos
   · exact isAchievableRelayAvgRate_zero hd W
   let Q := cfJointPMF hd pX1 pX pYhat W
@@ -1340,9 +1351,10 @@ theorem yassaee_aref_ordered_partition_cf_achievable_aux
   let γ : ℝ := min γ_wave γ_src
   have hγ_pos : 0 < γ := lt_min hγw_pos hγs_pos
   let cardΩ : ℝ := (Fintype.card ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
-    (∀ i : relayNodes d, Yhat i.1)) : ℝ)
+    (∀ i : relayNodes d, Yhat i.val)) : ℝ)
   have hcardΩ_pos : 0 < cardΩ := by
-    have _ : Nonempty ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) × (∀ i : relayNodes d, Yhat i.1)) :=
+    have _ : Nonempty ((∀ i : Fin d, X i) × (∀ i : Fin d, Y i) ×
+        (∀ i : relayNodes d, Yhat i.val)) :=
       ⟨Q.support_nonempty.some⟩
     exact Nat.cast_pos.mpr Fintype.card_pos
   let C_pack : ℝ := orderedPartitionPackingConst hd pX1 pX pYhat W P
@@ -1392,7 +1404,7 @@ theorem yassaee_aref_ordered_partition_cf_achievable_aux
       cfSingleBlockNotTypicalProb hd pX1 pX pYhat W (n := n) (hL_pos n) δcov δout +
     ((B + P.numStages - 1 : ℕ) : ℝ) *
       ∑ S ∈ Sset,
-        (∏ i : {i : relayNodes d // i.1 ∈ S}, (L n i.1 : ℝ)) *
+        (∏ i : {i : relayNodes d // i.val ∈ S}, (L n i.val : ℝ)) *
           (2 : ℝ) ^ (-(n : ℝ) * (orderedPartitionRateBound Q P S - C_pack * δdec)) +
     (B : ℝ) * (M₁ n : ℝ) * (2 : ℝ) ^ (-(n : ℝ) * (I - C_src * δdec))
   have htend_err : Filter.Tendsto errBound Filter.atTop (nhds 0) :=

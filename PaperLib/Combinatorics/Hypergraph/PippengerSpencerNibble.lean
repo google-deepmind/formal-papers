@@ -39,6 +39,8 @@ with distinct-vertex pair codegrees at most `δ D`.
 * V. Rödl, *On a packing and covering problem*, European J. Combin. **6** (1985), 69–78.
 * N. Pippenger and J. Spencer, *Asymptotic behavior of the chromatic index for hypergraphs*,
   J. Combin. Theory Ser. A **51** (1989), 24–42.
+* Yeow Meng Chee, *A $G$-Invariant Erdős--Hanani Theorem with Applications to Optical Orthogonal
+  and Constant-Weight Codes*, arXiv:2610.10973 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

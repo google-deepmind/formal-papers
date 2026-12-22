@@ -3,11 +3,14 @@ module
 public import PaperLib.Geometry.Contact.CourantProduct
 
 import Mathlib.Geometry.Manifold.BumpFunction
-import all PaperLib.Geometry.Contact.GeneralizedContact
-import all PaperLib.Geometry.Contact.GeneralizedContactProduct
+import Mathlib.Geometry.Manifold.VectorBundle.Hom
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Gomez--Talvacchia Integrability of Product Generalized Complex Structures
@@ -27,6 +30,11 @@ normal generalized contact structures on finite-dimensional Hausdorff smooth man
   `PaperLib.GeneralizedContact.AlmostGeneralizedContactStructure.evalAt_prodMinusSection`.
 - Courant integrability of `𝓟₁.prodGeneralizedComplex 𝓟₂` when `𝓟₁` and `𝓟₂` are normal:
 `PaperLib.GeneralizedContact.AlmostGeneralizedContactStructure.isIntegrable_prodGeneralizedComplex`.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,9 +232,9 @@ private lemma dorfman_ePlus_eMinus_eq_zero {E H M : Type*} [NormedAddCommGroup E
       rfl)
   have hlift : courantDiffLift (I := I) (1 : C^∞⟮I, M; ℝ⟯) = 0 := by
     rw [courantDiffLift_def, h1]; rfl
-  have hb := h𝓟.2
+  have hb := (𝓟₀.isNormal_iff.mp h𝓟).2.2
   rw [courantBracket_def, hp_const, hlift, smul_zero, sub_zero] at hb
-  have hb' := congrArg Neg.neg h𝓟.2
+  have hb' := congrArg Neg.neg (𝓟₀.isNormal_iff.mp h𝓟).2.2
   rw [neg_zero, ← courantBracket_swap, courantBracket_def, courantPairing_symm, hp_const, hlift,
     smul_zero, sub_zero] at hb'
   exact ⟨hb, hb'⟩
@@ -277,7 +285,7 @@ private lemma bracket_ePlus_eigOneZero {E H M : Type*} [NormedAddCommGroup E] [N
     (x : M) :
     (complexCourantBracket (𝓟₀.ePlusSection, 0) s).evalAt x ∈ (𝓟₀.atPoint x).eigOneZero := by
   have hLp : (complexCourantBracket (𝓟₀.ePlusSection, 0) s).evalAt x ∈ (𝓟₀.atPoint x).lPlus := by
-    refine h𝓟.1.1 (fun y ↦ ?_) (fun y ↦ ?_) x
+    refine (𝓟₀.isNormal_iff.mp h𝓟).1 (fun y ↦ ?_) (fun y ↦ ?_) x
     · rw [evalAt_def', ← 𝓟₀.ePlus_eq y]
       have hdz : ((0 : GeneralizedTangentSection I M).1 y,
           (SmoothForm.degreeOneEquiv (0 : GeneralizedTangentSection I M).2 y).toLinearMap) = 0 :=
@@ -303,7 +311,7 @@ private lemma bracket_eMinus_eigOneZero {E H M : Type*} [NormedAddCommGroup E] [
     (x : M) :
     (complexCourantBracket (𝓟₀.eMinusSection, 0) s).evalAt x ∈ (𝓟₀.atPoint x).eigOneZero := by
   have hLm : (complexCourantBracket (𝓟₀.eMinusSection, 0) s).evalAt x ∈ (𝓟₀.atPoint x).lMinus := by
-    refine h𝓟.1.2 (fun y ↦ ?_) (fun y ↦ ?_) x
+    refine (𝓟₀.isNormal_iff.mp h𝓟).2.1 (fun y ↦ ?_) (fun y ↦ ?_) x
     · rw [evalAt_def', ← 𝓟₀.eMinus_eq y]
       have hdz : ((0 : GeneralizedTangentSection I M).1 y,
           (SmoothForm.degreeOneEquiv (0 : GeneralizedTangentSection I M).2 y).toLinearMap) = 0 :=
@@ -368,9 +376,15 @@ private lemma applySection_eval {E H M : Type*} [NormedAddCommGroup E] [NormedSp
     (𝓟₀ : AlmostGeneralizedContactStructure I M) (e : GeneralizedTangentSection I M) (x : M) :
     ((applySection 𝓟₀ e).1 x, (SmoothForm.degreeOneEquiv (applySection 𝓟₀ e).2 x).toLinearMap) =
       (𝓟₀.atPoint x) (e.1 x, (SmoothForm.degreeOneEquiv e.2 x).toLinearMap) := by
-  refine Prod.ext rfl (LinearMap.ext fun v ↦ ?_)
-  dsimp only [applySection]
-  rw [SmoothForm.degreeOneEquiv.apply_symm_apply]; rfl
+  refine Prod.ext ?_ (LinearMap.ext fun v ↦ ?_)
+  · change ((𝓟₀.atPoint x).toContinuousEndomorphism
+      (e.1 x, SmoothForm.degreeOneEquiv e.2 x)).1 = _
+    rw [LinearGeneralizedAlmostContact.toContinuousEndomorphism_apply]
+  · dsimp only [applySection]
+    rw [SmoothForm.degreeOneEquiv.apply_symm_apply]
+    change ((𝓟₀.atPoint x).toContinuousEndomorphism
+      (e.1 x, SmoothForm.degreeOneEquiv e.2 x)).2 v = _
+    simp [LinearGeneralizedAlmostContact.toContinuousEndomorphism_apply]
 
 private def eigOneZeroSection {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -496,28 +510,6 @@ private lemma complexCourantBracket_prod_inr_cross
       (liftInrComplexSection (I₁ := I₁) (M₁ := M₁) w)).evalAt q =
       (-Complex.I) • (liftInrComplexSection (I₁ := I₁) (M₁ := M₁)
         (complexCourantBracket (e₂, 0) w)).evalAt q := by
-  have liftInr_neg (e : GeneralizedTangentSection I₂ M₂) :
-      liftInrSection (I₁ := I₁) (M₁ := M₁) (-e) = -liftInrSection e := by
-    refine Prod.ext (ContMDiffSection.ext fun p ↦ (tangentSpaceProdEquiv p).injective ?_)
-      (SmoothBundleForm.ext fun p v ↦ ?_)
-    · rw [liftInrSection_fst, Prod.fst_neg, Prod.fst_neg, ContMDiffSection.coe_neg,
-        ContMDiffSection.coe_neg, Pi.neg_apply, map_neg, liftInrSection_fst,
-        tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_prodVectorField]
-      ext <;> simp
-    · rw [Prod.snd_neg, SmoothForm.neg_toRoughForm, Pi.neg_apply,
-        ContinuousAlternatingMap.neg_apply]
-      have hv : v = ![v 0] := funext fun i ↦ by fin_cases i; rfl
-      rw [hv]
-      have h1 := congrArg (fun z ↦ z.2 (v 0))
-        (evalAt_liftInrSection_pair (I₁ := I₁) (M₁ := M₁) (-e) p)
-      have h2 := congrArg (fun z ↦ z.2 (v 0))
-        (evalAt_liftInrSection_pair (I₁ := I₁) (M₁ := M₁) e p)
-      simp only [LinearGeneralizedAlmostContact.prodInr_apply] at h1 h2
-      erw [LinearMap.coprod_apply] at h1 h2
-      simp only [LinearMap.zero_apply, zero_add, ContinuousLinearMap.coe_coe,
-        SmoothForm.degreeOneEquiv_apply_apply_vec, Prod.snd_neg, SmoothForm.neg_toRoughForm,
-        Pi.neg_apply, ContinuousAlternatingMap.neg_apply] at h1 h2
-      rw [h1, h2]
   have hbr_eq : complexCourantBracket
         (liftInlSection (I₂ := I₂) (M₂ := M₂) e₁, -liftInrSection (I₁ := I₁) (M₁ := M₁) e₂)
         (liftInrComplexSection (I₁ := I₁) (M₁ := M₁) w) =
@@ -529,7 +521,7 @@ private lemma complexCourantBracket_prod_inr_cross
         courantBracket_liftInr, neg_neg]
     · simp only [complexCourantBracket_snd, liftInrComplexSection_fst, liftInrComplexSection_snd]
       rw [courantBracket_liftInl_liftInr, zero_add, courantBracket_neg_left,
-        courantBracket_liftInr, liftInr_neg]
+        courantBracket_liftInr, liftInrSection_neg]
   have hinner :
       ComplexGeneralizedSection.evalAt (courantBracket e₂ w.2, -courantBracket e₂ w.1) q.2 =
         (-Complex.I) • (complexCourantBracket (e₂, 0) w).evalAt q.2 := by
@@ -560,8 +552,9 @@ private lemma complexCourantBracket_prodPlus_prodMinus
   · rw [complexCourantBracket_fst]
     dsimp only [AlmostGeneralizedContactStructure.prodPlusSection,
       AlmostGeneralizedContactStructure.prodMinusSection]
-    rw [courantBracket_liftInl, h𝓟₁.2, liftInlSection_zero, courantBracket_neg_left,
-      map_neg, neg_neg, courantBracket_liftInr, h𝓟₂.2, liftInrSection_zero, sub_self]; rfl
+    rw [courantBracket_liftInl, (𝓟₁.isNormal_iff.mp h𝓟₁).2.2, liftInlSection_zero,
+      courantBracket_neg_left, map_neg, neg_neg, courantBracket_liftInr,
+      (𝓟₂.isNormal_iff.mp h𝓟₂).2.2, liftInrSection_zero, sub_self]; rfl
   · rw [complexCourantBracket_snd]
     dsimp only [AlmostGeneralizedContactStructure.prodPlusSection,
       AlmostGeneralizedContactStructure.prodMinusSection]
@@ -636,10 +629,12 @@ private lemma mem_eigOneZero_bracket_of_isNormal {E H M : Type*} [NormedAddCommG
     (hs₂ : ∀ y, s₂.evalAt y ∈ (𝓟₀.atPoint y).eigOneZero) (x : M) :
     (complexCourantBracket s₁ s₂).evalAt x ∈ (𝓟₀.atPoint x).eigOneZero := by
   rw [← lPlus_inf_lMinus_eq]
-  exact ⟨h𝓟.1.1 (fun y ↦ by rw [lPlus_def']; exact Submodule.mem_sup_right (hs₁ y))
-    (fun y ↦ by rw [lPlus_def']; exact Submodule.mem_sup_right (hs₂ y)) x,
-    h𝓟.1.2 (fun y ↦ by rw [lMinus_def']; exact Submodule.mem_sup_right (hs₁ y))
-    (fun y ↦ by rw [lMinus_def']; exact Submodule.mem_sup_right (hs₂ y)) x⟩
+  exact ⟨(𝓟₀.isNormal_iff.mp h𝓟).1
+      (fun y ↦ by rw [lPlus_def']; exact Submodule.mem_sup_right (hs₁ y))
+      (fun y ↦ by rw [lPlus_def']; exact Submodule.mem_sup_right (hs₂ y)) x,
+    (𝓟₀.isNormal_iff.mp h𝓟).2.1
+      (fun y ↦ by rw [lMinus_def']; exact Submodule.mem_sup_right (hs₁ y))
+      (fun y ↦ by rw [lMinus_def']; exact Submodule.mem_sup_right (hs₂ y)) x⟩
 
 private lemma mem_prod_bracket_inl_inl (𝓟₁ : AlmostGeneralizedContactStructure I₁ M₁)
     (h𝓟₁ : 𝓟₁.IsNormal) (𝓟₂ : AlmostGeneralizedContactStructure I₂ M₂)
@@ -928,11 +923,11 @@ private lemma prod_local_basis_hs_eq
     (hs : ∀ q, s.evalAt q ∈ ((𝓟₁.prodGeneralizedComplex 𝓟₂).atPoint q).complexPlusIEigenspace)
     (q : M₁ × M₂) :
     let u₁ : TangentSpace I₁ q.1 × Module.Dual ℝ (TangentSpace I₁ q.1) :=
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.2,
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.snd,
         ((SmoothForm.degreeOneEquiv s.1.2 q) ∘L
           mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, q.2)) q.1).toLinearMap)
     let u₂ : TangentSpace I₂ q.2 × Module.Dual ℝ (TangentSpace I₂ q.2) :=
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.2,
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.snd,
         ((SmoothForm.degreeOneEquiv s.1.2 q) ∘L
           mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (q.1, y)) q.2).toLinearMap)
     let k₁ := (𝓟₁.atPoint q.1).projKerPair u₁
@@ -967,17 +962,17 @@ private lemma prod_local_basis_hs_eq
         (s.1.1 q, (SmoothForm.degreeOneEquiv s.1.2 q).toLinearMap) =
         -(s.2.1 q, (SmoothForm.degreeOneEquiv s.2.2 q).toLinearMap) := by
       simpa [-atPoint_prodGeneralizedComplex, evalAt_def'] using h
-    exact h0
+    rwa [atPoint_prodGeneralizedComplex] at h0
   have hu₁_eq : (LinearGeneralizedComplexStructure.prodDualEquiv
       (TangentSpace I₁ q.1) (TangentSpace I₂ q.2) u).1 =
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.2,
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.snd,
         ((SmoothForm.degreeOneEquiv s.1.2 q) ∘L
           mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, q.2)) q.1).toLinearMap) := by
     refine Prod.ext rfl (LinearMap.ext fun w ↦ ?_)
     simp [u, mfderiv_prod_left]; rfl
   have hu₂_eq : (LinearGeneralizedComplexStructure.prodDualEquiv
       (TangentSpace I₁ q.1) (TangentSpace I₂ q.2) u).2 =
-      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.2,
+      ((equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.snd,
         ((SmoothForm.degreeOneEquiv s.1.2 q) ∘L
           mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (q.1, y)) q.2).toLinearMap) := by
     refine Prod.ext rfl (LinearMap.ext fun w ↦ ?_)
@@ -999,8 +994,17 @@ private def smoothPairingAlong {E H M : Type*} [NormedAddCommGroup E] [NormedSpa
       (fun q ↦ TotalSpace.mk' (E × (E →L[ℝ] ℝ)) (b q) (u q))) :
     C^∞⟮I₁.prod I₂, M₁ × M₂; ℝ⟯ :=
   ⟨fun q ↦ generalizedPairing (eFib (b q)) ((u q).1, (u q).2.toLinearMap), fun q ↦ by
-    simpa only [heFib] using
-      contMDiffAt_generalizedPairing_along (contMDiff_genTanSection hb e q) (hu q)⟩
+    have he' := (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
+      (E₂ := CotangentFiber I M)).mp (contMDiff_genTanSection hb e q)
+    have hu' := (Bundle.contMDiffAt_totalSpace_prod_iff (E₁ := TangentSpace I)
+      (E₂ := CotangentFiber I M)).mp (hu q)
+    have h1 : ContMDiffAt (I₁.prod I₂) 𝓘(ℝ) ∞
+        (fun r ↦ SmoothForm.degreeOneEquiv e.2 (b r) (u r).1) q :=
+      (Bundle.Trivial.contMDiffAt_mk_iff.mp (he'.2.clm_bundle_apply hu'.1)).2
+    have h2 : ContMDiffAt (I₁.prod I₂) 𝓘(ℝ) ∞ (fun r ↦ (u r).2 (e.1 (b r))) q :=
+      (Bundle.Trivial.contMDiffAt_mk_iff.mp (hu'.2.clm_bundle_apply he'.1)).2
+    refine (h1.add h2).congr_of_eventuallyEq (Filter.Eventually.of_forall fun r ↦ ?_)
+    simp [heFib, generalizedPairing_apply]⟩
 
 private def prodLocalW {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -1057,11 +1061,11 @@ private lemma prod_local_basis_pointwise
     (u₁V : TangentSpace I₁ q.1) (u₁C : CotangentFiber I₁ M₁ q.1)
     (u₂V : TangentSpace I₂ q.2) (u₂C : CotangentFiber I₂ M₂ q.2)
     (hu₁V : u₁V =
-      (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.2)
+      (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.snd)
     (hu₁C : u₁C = (SmoothForm.degreeOneEquiv s.1.2 q) ∘L
       mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, q.2)) q.1)
     (hu₂V : u₂V =
-      (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.2)
+      (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.snd)
     (hu₂C : u₂C = (SmoothForm.degreeOneEquiv s.1.2 q) ∘L
       mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (q.1, y)) q.2)
     (hfa₁ : fa₁ = generalizedPairing (𝓟₁.atPoint q.1).eMinus (u₁V, u₁C.toLinearMap))
@@ -1152,13 +1156,13 @@ private lemma prod_local_coords [T2Space M₁] [T2Space M₂]
     (bT₂ : Module.Basis (Fin (Module.finrank ℝ E₂)) ℝ E₂)
     (bC₂ : Module.Basis (Fin (Module.finrank ℝ (E₂ →L[ℝ] ℝ))) ℝ (E₂ →L[ℝ] ℝ))
     (FT₁ : Fin (Module.finrank ℝ E₁) → Π x : M₁, TangentSpace I₁ x)
-    (hFT₁_eq : ∀ i, ∀ᶠ x in 𝓝 p.1, FT₁ i x = tT₁.localFrame bT₁ i x)
+    (hFT₁_eq : ∀ᶠ x in 𝓝 p.1, ∀ i, FT₁ i x = tT₁.localFrame bT₁ i x)
     (FC₁ : Fin (Module.finrank ℝ (E₁ →L[ℝ] ℝ)) → Π x : M₁, CotangentFiber I₁ M₁ x)
-    (hFC₁_eq : ∀ i, ∀ᶠ x in 𝓝 p.1, FC₁ i x = tC₁.localFrame bC₁ i x)
+    (hFC₁_eq : ∀ᶠ x in 𝓝 p.1, ∀ i, FC₁ i x = tC₁.localFrame bC₁ i x)
     (FT₂ : Fin (Module.finrank ℝ E₂) → Π y : M₂, TangentSpace I₂ y)
-    (hFT₂_eq : ∀ i, ∀ᶠ y in 𝓝 p.2, FT₂ i y = tT₂.localFrame bT₂ i y)
+    (hFT₂_eq : ∀ᶠ y in 𝓝 p.2, ∀ i, FT₂ i y = tT₂.localFrame bT₂ i y)
     (FC₂ : Fin (Module.finrank ℝ (E₂ →L[ℝ] ℝ)) → Π y : M₂, CotangentFiber I₂ M₂ y)
-    (hFC₂_eq : ∀ i, ∀ᶠ y in 𝓝 p.2, FC₂ i y = tC₂.localFrame bC₂ i y)
+    (hFC₂_eq : ∀ᶠ y in 𝓝 p.2, ∀ i, FC₂ i y = tC₂.localFrame bC₂ i y)
     (s : ComplexGeneralizedSection (I₁.prod I₂) (M₁ × M₂)) :
     ∃ (cT₁ : Fin (Module.finrank ℝ E₁) → C^∞⟮I₁.prod I₂, M₁ × M₂; ℝ⟯)
       (cC₁ : Fin (Module.finrank ℝ (E₁ →L[ℝ] ℝ)) → C^∞⟮I₁.prod I₂, M₁ × M₂; ℝ⟯)
@@ -1167,11 +1171,11 @@ private lemma prod_local_coords [T2Space M₁] [T2Space M₂]
       (fa₁ fb₁ fa₂ fb₂ : C^∞⟮I₁.prod I₂, M₁ × M₂; ℝ⟯),
       ∀ᶠ (q : M₁ × M₂) in 𝓝 p,
         let u₁V : TangentSpace I₁ q.1 :=
-          (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.2
+          (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.snd
         let u₁C : CotangentFiber I₁ M₁ q.1 := (SmoothForm.degreeOneEquiv s.1.2 q) ∘L
           mfderiv I₁ (I₁.prod I₂) (fun x : M₁ ↦ (x, q.2)) q.1
         let u₂V : TangentSpace I₂ q.2 :=
-          (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.2
+          (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.snd
         let u₂C : CotangentFiber I₂ M₂ q.2 := (SmoothForm.degreeOneEquiv s.1.2 q) ∘L
           mfderiv I₂ (I₁.prod I₂) (fun y : M₂ ↦ (q.1, y)) q.2
         fa₁ q = generalizedPairing (𝓟₁.atPoint q.1).eMinus (u₁V, u₁C.toLinearMap) ∧
@@ -1208,9 +1212,9 @@ private lemma prod_local_coords [T2Space M₁] [T2Space M₂]
       (fun q : M₁ × M₂ ↦ TotalSpace.mk' ((E₁ × E₂) →L[ℝ] ℝ)
         (E := CotangentFiber I₁₂ (M₁ × M₂)) q (SmoothForm.degreeOneEquiv s.1.2 q)))
   let u₁V : ∀ q : M₁ × M₂, TangentSpace I₁ q.1 := fun q ↦
-    (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.2
+    (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).1.snd
   let u₂V : ∀ q : M₁ × M₂, TangentSpace I₂ q.2 := fun q ↦
-    (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.2
+    (equivTangentBundleProd I₁ M₁ I₂ M₂ (TotalSpace.mk' (E₁ × E₂) q (s.1.1 q))).2.snd
   let u₁C : ∀ q : M₁ × M₂, CotangentFiber I₁ M₁ q.1 := fun q ↦
     (SmoothForm.degreeOneEquiv s.1.2 q) ∘L mfderiv I₁ I₁₂ (fun x : M₁ ↦ (x, q.2)) q.1
   let u₂C : ∀ q : M₁ × M₂, CotangentFiber I₂ M₂ q.2 := fun q ↦
@@ -1278,14 +1282,14 @@ private lemma prod_local_coords [T2Space M₁] [T2Space M₂]
   refine ⟨cT₁, cC₁, cT₂, cC₂, fa₁, fb₁, fa₂, fb₂, ?_⟩
   have h1 : ∀ᶠ y in 𝓝 p.1, ρ₁ y = 1 ∧ y ∈ tT₁.baseSet ∧ y ∈ tC₁.baseSet ∧
       (∀ i, FT₁ i y = tT₁.localFrame bT₁ i y) ∧ (∀ j, FC₁ j y = tC₁.localFrame bC₁ j y) := by
-    simp only [Filter.eventually_and]; exact ⟨ρ₁.eventuallyEq_one, tT₁.open_baseSet.mem_nhds htT₁,
-      tC₁.open_baseSet.mem_nhds htC₁, Filter.eventually_all.mpr hFT₁_eq,
-      Filter.eventually_all.mpr hFC₁_eq⟩
+    simp only [Filter.eventually_and]
+    exact ⟨ρ₁.eventuallyEq_one, tT₁.open_baseSet.mem_nhds htT₁, tC₁.open_baseSet.mem_nhds htC₁,
+      hFT₁_eq, hFC₁_eq⟩
   have h2 : ∀ᶠ y in 𝓝 p.2, ρ₂ y = 1 ∧ y ∈ tT₂.baseSet ∧ y ∈ tC₂.baseSet ∧
       (∀ i, FT₂ i y = tT₂.localFrame bT₂ i y) ∧ (∀ j, FC₂ j y = tC₂.localFrame bC₂ j y) := by
-    simp only [Filter.eventually_and]; exact ⟨ρ₂.eventuallyEq_one, tT₂.open_baseSet.mem_nhds htT₂,
-      tC₂.open_baseSet.mem_nhds htC₂, Filter.eventually_all.mpr hFT₂_eq,
-      Filter.eventually_all.mpr hFC₂_eq⟩
+    simp only [Filter.eventually_and]
+    exact ⟨ρ₂.eventuallyEq_one, tT₂.open_baseSet.mem_nhds htT₂, tC₂.open_baseSet.mem_nhds htC₂,
+      hFT₂_eq, hFC₂_eq⟩
   filter_upwards [continuousAt_fst.eventually h1, continuousAt_snd.eventually h2] with q hq₁ hq₂
   have hχ : ρ₁ q.1 * ρ₂ q.2 = 1 := by rw [hq₁.1, hq₂.1, mul_one]
   refine ⟨rfl, rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩
@@ -1392,10 +1396,14 @@ private lemma prod_local_basis [T2Space M₁] [T2Space M₂]
   have htC₁ := mem_baseSet_trivializationAt (E₁ →L[ℝ] ℝ) (CotangentFiber I₁ M₁) p.1
   have htT₂ := mem_baseSet_trivializationAt E₂ (TangentSpace I₂) p.2
   have htC₂ := mem_baseSet_trivializationAt (E₂ →L[ℝ] ℝ) (CotangentFiber I₂ M₂) p.2
-  obtain ⟨FT₁, hFT₁_sm, hFT₁_eq⟩ := tT₁.exists_contMDiff_eventuallyEq_localFrame (I := I₁) bT₁ htT₁
-  obtain ⟨FC₁, hFC₁_sm, hFC₁_eq⟩ := tC₁.exists_contMDiff_eventuallyEq_localFrame (I := I₁) bC₁ htC₁
-  obtain ⟨FT₂, hFT₂_sm, hFT₂_eq⟩ := tT₂.exists_contMDiff_eventuallyEq_localFrame (I := I₂) bT₂ htT₂
-  obtain ⟨FC₂, hFC₂_sm, hFC₂_eq⟩ := tC₂.exists_contMDiff_eventuallyEq_localFrame (I := I₂) bC₂ htC₂
+  obtain ⟨FT₁, hFT₁_sm, hFT₁_eq⟩ :=
+    tT₁.exists_contMDiff_eventuallyEq_localFrame (I := I₁) bT₁ le_rfl htT₁
+  obtain ⟨FC₁, hFC₁_sm, hFC₁_eq⟩ :=
+    tC₁.exists_contMDiff_eventuallyEq_localFrame (I := I₁) bC₁ le_rfl htC₁
+  obtain ⟨FT₂, hFT₂_sm, hFT₂_eq⟩ :=
+    tT₂.exists_contMDiff_eventuallyEq_localFrame (I := I₂) bT₂ le_rfl htT₂
+  obtain ⟨FC₂, hFC₂_sm, hFC₂_eq⟩ :=
+    tC₂.exists_contMDiff_eventuallyEq_localFrame (I := I₂) bC₂ le_rfl htC₂
   let Idx := (Fin (Module.finrank ℝ E₁) ⊕ Fin (Module.finrank ℝ (E₁ →L[ℝ] ℝ))) ⊕
     ((Fin (Module.finrank ℝ E₂) ⊕ Fin (Module.finrank ℝ (E₂ →L[ℝ] ℝ))) ⊕ Fin 2)
   let Sι : Idx → _ := prodLocalSι 𝓟₁ 𝓟₂ FT₁ hFT₁_sm FC₁ hFC₁_sm FT₂ hFT₂_sm FC₂ hFC₂_sm
@@ -1431,6 +1439,7 @@ theorem isIntegrable_prodGeneralizedComplex [T2Space M₁] [T2Space M₂]
     {𝓟₂ : AlmostGeneralizedContactStructure I₂ M₂}
     (h𝓟₁ : 𝓟₁.IsNormal) (h𝓟₂ : 𝓟₂.IsNormal) :
     IsIntegrableGeneralizedComplex (𝓟₁.prodGeneralizedComplex 𝓟₂) := by
+  rw [isIntegrableGeneralizedComplex_iff]
   intro s₁ s₂ hs₁ hs₂ p
   obtain ⟨N, Sbasis, hmem, hbr, hdecomp⟩ := prod_local_basis 𝓟₁ h𝓟₁ 𝓟₂ h𝓟₂ p
   obtain ⟨c₁, d₁, hc₁⟩ := hdecomp s₁ hs₁; obtain ⟨c₂, d₂, hc₂⟩ := hdecomp s₂ hs₂

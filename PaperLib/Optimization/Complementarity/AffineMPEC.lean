@@ -17,6 +17,12 @@ mathematical programs with equilibrium constraints (MPECs) via finitely generate
 2. **Concrete witness failing `HasMPECMFCQ`**: `exists_scholtes_affine_not_hasMPECMFCQ_fin2`
    exhibiting an affine MPEC on `EuclideanSpace ℝ (Fin 2)` that fails `HasMPECMFCQ` at the origin
    yet admits an exact Scholtes KKT sequence converging to Clarke stationarity.
+
+## References
+
+* Yaru Qian, Qingna Li, Alain Zemkoho, *Global relaxation-based LP-Newton method for multiple
+  hyperparameter selection in support vector classification with feature selection*,
+  arXiv:2312.10848 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -32,9 +38,9 @@ section AffineConvergence
 
 private lemma mpec_affine_sum_split_set {α M : Type*} [Fintype α] [AddCommMonoid M] (S : Set α)
     [DecidablePred (· ∈ S)] [DecidablePred (· ∈ Sᶜ)] (f : α → M) :
-    ∑ x : α, f x = (∑ x : S, f x.1) + ∑ x : ↥(Sᶜ), f x.1 := by
+    ∑ x : α, f x = (∑ x : S, f x.val) + ∑ x : ↥(Sᶜ), f x.val := by
   rw [← Fintype.sum_equiv (Equiv.Set.sumCompl S)
-    (Sum.elim (fun x : S ↦ f x.1) (fun x : ↥(Sᶜ) ↦ f x.1)) f
+    (Sum.elim (fun x : S ↦ f x.val) (fun x : ↥(Sᶜ) ↦ f x.val)) f
     (fun z ↦ by rcases z with x | x <;> rfl), Fintype.sum_sum_type]
   congr 1
 
@@ -43,15 +49,15 @@ private lemma mpec_affine_sum_partition {ιComp M : Type*} [Fintype ιComp] [Add
     [DecidablePred (· ∈ S₃)] (hcov : ∀ i, i ∈ S₁ ∨ i ∈ S₂ ∨ i ∈ S₃)
     (h12 : ∀ i, i ∈ S₁ → i ∉ S₂) (h13 : ∀ i, i ∈ S₁ → i ∉ S₃)
     (h23 : ∀ i, i ∈ S₂ → i ∉ S₃) (f : ιComp → M) :
-    ∑ i : ιComp, f i = (∑ i : S₁, f i.1) + (∑ i : S₂, f i.1) + ∑ i : S₃, f i.1 := by
+    ∑ i : ιComp, f i = (∑ i : S₁, f i.val) + (∑ i : S₂, f i.val) + ∑ i : S₃, f i.val := by
   have hs : ∀ (S : Set ιComp) [DecidablePred (· ∈ S)],
-      ∑ x : S, f x.1 = ∑ i : ιComp, if i ∈ S then f i else 0 := fun S _ ↦ by
+      ∑ x : S, f x.val = ∑ i : ιComp, if i ∈ S then f i else 0 := fun S _ ↦ by
     rw [← Fintype.sum_equiv (Equiv.Set.sumCompl S)
-      (Sum.elim (fun x : S ↦ f x.1) (fun _ : ↥(Sᶜ) ↦ (0 : M)))
+      (Sum.elim (fun x : S ↦ f x.val) (fun _ : ↥(Sᶜ) ↦ (0 : M)))
       (fun i ↦ if i ∈ S then f i else 0) (fun z ↦ by
         rcases z with x | x
-        · simp [x.2]
-        · have hx : x.1 ∉ S := x.2; simp [hx])]
+        · simp [x.property]
+        · have hx : x.val ∉ S := x.property; simp [hx])]
     simp [Fintype.sum_sum_type]
   rw [hs S₁, hs S₂, hs S₃, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -70,8 +76,8 @@ private lemma mpec_affine_sum_comp_partition {E ιIneq ιComp M : Type*} [Fintyp
     [AddCommMonoid M] (P : MPEC E ιIneq ιComp) {vStar : E} (hvStar : P.IsFeasible vStar)
     [DecidablePred (· ∈ P.iGSet vStar)] [DecidablePred (· ∈ P.iHSet vStar)]
     [DecidablePred (· ∈ P.iGHSet vStar)] (f : ιComp → M) :
-    ∑ i : ιComp, f i = (∑ i : P.iGSet vStar, f i.1) + (∑ i : P.iHSet vStar, f i.1) +
-      ∑ i : P.iGHSet vStar, f i.1 :=
+    ∑ i : ιComp, f i = (∑ i : P.iGSet vStar, f i.val) + (∑ i : P.iHSet vStar, f i.val) +
+      ∑ i : P.iGHSet vStar, f i.val :=
   mpec_affine_sum_partition (P.iGSet vStar) (P.iHSet vStar) (P.iGHSet vStar)
     hvStar.mem_iGSet_or_iHSet_or_iGHSet (fun _ h1 h2 ↦ h1.2.ne' h2.2)
     (fun _ h1 h2 ↦ h1.2.ne' h2.2) (fun _ h1 h2 ↦ h1.1.ne' h2.1) f
@@ -223,11 +229,13 @@ theorem isCStationary_of_scholtes_affine {E ιIneq ιComp : Type*}
       (Ioi_mem_nhds (hvStar.ineqCon_pos_of_not_mem_igSet hj))).mono fun k hk ↦
       (mul_eq_zero.1 ((hkkt k).compl_slackness (.inl j))).resolve_right hk.ne'
   have hlH_ev : ∀ i : P.iGSet vStar, ∀ᶠ k in atTop,
-      (2 / 3 : ℝ) * P.compH i.1 vStar < P.compH i.1 (v k) := fun i ↦
-    ((hc_H i.1).continuousAt.tendsto.comp hv_lim).eventually (Ioi_mem_nhds (by linarith [i.2.2]))
+      (2 / 3 : ℝ) * P.compH i.val vStar < P.compH i.val (v k) := fun i ↦
+    ((hc_H i.val).continuousAt.tendsto.comp hv_lim).eventually (Ioi_mem_nhds
+        (by linarith [i.property.2]))
   have hlG_ev : ∀ i : P.iHSet vStar, ∀ᶠ k in atTop,
-      (2 / 3 : ℝ) * P.compG i.1 vStar < P.compG i.1 (v k) := fun i ↦
-    ((hc_G i.1).continuousAt.tendsto.comp hv_lim).eventually (Ioi_mem_nhds (by linarith [i.2.1]))
+      (2 / 3 : ℝ) * P.compG i.val vStar < P.compG i.val (v k) := fun i ↦
+    ((hc_G i.val).continuousAt.tendsto.comp hv_lim).eventually (Ioi_mem_nhds
+        (by linarith [i.property.1]))
   have hlamGH_tau : ∀ i : ιComp, Tendsto (fun k ↦ lGH k i * τ k) atTop (𝓝 0) := by
     have hsum_le : ∀ᶠ k in atTop,
         (1 / 2 : ℝ) * ∑ i : ιComp, lGH k i * τ k ≤ -obj' (v k - vStar) := by
@@ -290,17 +298,17 @@ theorem isCStationary_of_scholtes_affine {E ιIneq ιComp : Type*}
           (fun x _ ↦ mul_nonneg ((hkkt k).2.1 (.inr (.inr (.inr x)))) (hτ_pos k).le)
           (Finset.mem_univ i)
         linarith) (by simpa using hsum_lim.const_mul 2)
-  have hν_G_lim : ∀ i : P.iGSet vStar, Tendsto (fun k ↦ ν k i.1) atTop (𝓝 0) := fun i ↦
-    mpec_affine_inactive_comp_tendsto i.2.2 (fun k ↦ (hkkt k).2.1 (.inr (.inr (.inr i.1))))
-      (fun k ↦ (hkkt k).1.2 (.inr (.inl i.1))) (hlH_ev i)
-      (fun k ↦ (hkkt k).compl_slackness (.inr (.inr (.inl i.1))))
-      (fun k ↦ (hkkt k).compl_slackness (.inr (.inr (.inr i.1)))) (hlamGH_tau i.1)
-  have hγ_H_lim : ∀ i : P.iHSet vStar, Tendsto (fun k ↦ γ k i.1) atTop (𝓝 0) := fun i ↦
-    mpec_affine_inactive_comp_tendsto i.2.1 (fun k ↦ (hkkt k).2.1 (.inr (.inr (.inr i.1))))
-      (fun k ↦ (hkkt k).1.2 (.inr (.inr (.inl i.1)))) (hlG_ev i)
-      (fun k ↦ (hkkt k).compl_slackness (.inr (.inl i.1)))
-      (fun k ↦ by simpa [mul_comm] using (hkkt k).compl_slackness (.inr (.inr (.inr i.1))))
-      (hlamGH_tau i.1)
+  have hν_G_lim : ∀ i : P.iGSet vStar, Tendsto (fun k ↦ ν k i.val) atTop (𝓝 0) := fun i ↦
+    mpec_affine_inactive_comp_tendsto i.property.2 (fun k ↦ (hkkt k).2.1 (.inr (.inr (.inr i.val))))
+      (fun k ↦ (hkkt k).1.2 (.inr (.inl i.val))) (hlH_ev i)
+      (fun k ↦ (hkkt k).compl_slackness (.inr (.inr (.inl i.val))))
+      (fun k ↦ (hkkt k).compl_slackness (.inr (.inr (.inr i.val)))) (hlamGH_tau i.val)
+  have hγ_H_lim : ∀ i : P.iHSet vStar, Tendsto (fun k ↦ γ k i.val) atTop (𝓝 0) := fun i ↦
+    mpec_affine_inactive_comp_tendsto i.property.1 (fun k ↦ (hkkt k).2.1 (.inr (.inr (.inr i.val))))
+      (fun k ↦ (hkkt k).1.2 (.inr (.inr (.inl i.val)))) (hlG_ev i)
+      (fun k ↦ (hkkt k).compl_slackness (.inr (.inl i.val)))
+      (fun k ↦ by simpa [mul_comm] using (hkkt k).compl_slackness (.inr (.inr (.inr i.val))))
+      (hlamGH_tau i.val)
   have hsgn : ∀ k (i : ιComp), (0 ≤ γ k i ∧ 0 ≤ ν k i) ∨ (γ k i ≤ 0 ∧ ν k i ≤ 0) := fun k i ↦ by
     have hγ_def : γ k i = lGc k i - lGH k i * P.compH i (v k) := rfl
     have hν_def : ν k i = lHc k i - lGH k i * P.compG i (v k) := rfl
@@ -325,31 +333,31 @@ theorem isCStationary_of_scholtes_affine {E ιIneq ιComp : Type*}
   let ιGen :=
     P.igSet vStar ⊕ (P.iGSet vStar × Bool) ⊕ (P.iHSet vStar × Bool) ⊕ (P.iGHSet vStar × Bool)
   let gen : (P.iGHSet vStar → Bool) → ιGen → StrongDual ℝ E := fun s ↦ Sum.elim
-    (fun j ↦ ineq' j.1)
-    (Sum.elim (fun p ↦ (if p.2 then (1 : ℝ) else -1) • G' p.1.1)
-      (Sum.elim (fun p ↦ (if p.2 then (1 : ℝ) else -1) • H' p.1.1)
-        (fun p ↦ (if s p.1 then (1 : ℝ) else -1) • (if p.2 then G' p.1.1 else H' p.1.1))))
-  let σ : ℕ → P.iGHSet vStar → Bool := fun k i ↦ decide (0 ≤ γ k i.1 ∧ 0 ≤ ν k i.1)
+    (fun j ↦ ineq' j.val)
+    (Sum.elim (fun p ↦ (if p.2 then (1 : ℝ) else -1) • G' p.1.val)
+      (Sum.elim (fun p ↦ (if p.2 then (1 : ℝ) else -1) • H' p.1.val)
+        (fun p ↦ (if s p.1 then (1 : ℝ) else -1) • (if p.2 then G' p.1.val else H' p.1.val))))
+  let σ : ℕ → P.iGHSet vStar → Bool := fun k i ↦ decide (0 ≤ γ k i.val ∧ 0 ≤ ν k i.val)
   let lhs : ℕ → StrongDual ℝ E := fun k ↦
-    obj' - (∑ i : P.iGSet vStar, ν k i.1 • H' i.1) - ∑ i : P.iHSet vStar, γ k i.1 • G' i.1
+    obj' - (∑ i : P.iGSet vStar, ν k i.val • H' i.val) - ∑ i : P.iHSet vStar, γ k i.val • G' i.val
   have hlhs_lim : Tendsto lhs atTop (𝓝 obj') := by
-    have h1 : Tendsto (fun k ↦ ∑ i : P.iGSet vStar, ν k i.1 • H' i.1) atTop (𝓝 0) := by
-      simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (hν_G_lim i).smul_const (H' i.1)
-    have h2 : Tendsto (fun k ↦ ∑ i : P.iHSet vStar, γ k i.1 • G' i.1) atTop (𝓝 0) := by
-      simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (hγ_H_lim i).smul_const (G' i.1)
+    have h1 : Tendsto (fun k ↦ ∑ i : P.iGSet vStar, ν k i.val • H' i.val) atTop (𝓝 0) := by
+      simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (hν_G_lim i).smul_const (H' i.val)
+    have h2 : Tendsto (fun k ↦ ∑ i : P.iHSet vStar, γ k i.val • G' i.val) atTop (𝓝 0) := by
+      simpa using tendsto_finsetSum Finset.univ fun i _ ↦ (hγ_H_lim i).smul_const (G' i.val)
     simpa [lhs] using (tendsto_const_nhds.sub h1).sub h2
   have hlhs_mem : ∀ᶠ k in atTop,
       lhs k ∈ (ProperCone.fgSpan (gen (σ k)) : Set (StrongDual ℝ E)) := by
     filter_upwards [(Filter.eventually_all (p := fun j : ↥((P.igSet vStar)ᶜ) ↦ fun k ↦
-        lG k j.1 = 0)).2 fun j ↦ hlg_ev j.1 j.2] with k hlg0
+        lG k j.val = 0)).2 fun j ↦ hlg_ev j.val j.property] with k hlg0
     rw [SetLike.mem_coe, ProperCone.mem_fgSpan_iff]
-    let c : ιGen → ℝ := Sum.elim (fun j ↦ lG k j.1)
-      (Sum.elim (fun p ↦ if p.2 then max (γ k p.1.1) 0 else max (-γ k p.1.1) 0)
-        (Sum.elim (fun p ↦ if p.2 then max (ν k p.1.1) 0 else max (-ν k p.1.1) 0)
-          (fun p ↦ if p.2 then |γ k p.1.1| else |ν k p.1.1|)))
+    let c : ιGen → ℝ := Sum.elim (fun j ↦ lG k j.val)
+      (Sum.elim (fun p ↦ if p.2 then max (γ k p.1.val) 0 else max (-γ k p.1.val) 0)
+        (Sum.elim (fun p ↦ if p.2 then max (ν k p.1.val) 0 else max (-ν k p.1.val) 0)
+          (fun p ↦ if p.2 then |γ k p.1.val| else |ν k p.1.val|)))
     refine ⟨c, fun g ↦ ?_, ?_⟩
     · rcases g with j | (⟨i, b⟩ | ⟨i, b⟩ | ⟨i, b⟩)
-      · exact (hkkt k).2.1 (.inl j.1)
+      · exact (hkkt k).2.1 (.inl j.val)
       · cases b <;> exact le_max_right _ _
       · cases b <;> exact le_max_right _ _
       · cases b <;> exact abs_nonneg _
@@ -358,18 +366,19 @@ theorem isCStationary_of_scholtes_affine {E ιIneq ιComp : Type*}
         rcases le_total x 0 with hx | hx
         · simp only [max_eq_right hx, max_eq_left (neg_nonneg.2 hx)]; module
         · simp only [max_eq_left hx, max_eq_right (neg_nonpos.2 hx)]; module
-      have hg_eq : ∑ j : ιIneq, lG k j • ineq' j = ∑ j : P.igSet vStar, lG k j.1 • ineq' j.1 := by
+      have hg_eq : ∑ j : ιIneq, lG k j • ineq' j =
+          ∑ j : P.igSet vStar, lG k j.val • ineq' j.val := by
         rw [mpec_affine_sum_split_set (P.igSet vStar)]
-        have hz : ∑ j : ↥((P.igSet vStar)ᶜ), lG k j.1 • ineq' j.1 = 0 :=
+        have hz : ∑ j : ↥((P.igSet vStar)ᶜ), lG k j.val • ineq' j.val = 0 :=
           Finset.sum_eq_zero fun j _ ↦ by rw [hlg0 j, zero_smul]
         rw [hz, add_zero]
       have hGH_eq : ∀ i : P.iGHSet vStar,
-          |γ k i.1| • ((if σ k i then (1 : ℝ) else -1) • G' i.1) +
-            |ν k i.1| • ((if σ k i then (1 : ℝ) else -1) • H' i.1) =
-            γ k i.1 • G' i.1 + ν k i.1 • H' i.1 := fun i ↦ by
-        by_cases hpos : 0 ≤ γ k i.1 ∧ 0 ≤ ν k i.1
+          |γ k i.val| • ((if σ k i then (1 : ℝ) else -1) • G' i.val) +
+            |ν k i.val| • ((if σ k i then (1 : ℝ) else -1) • H' i.val) =
+            γ k i.val • G' i.val + ν k i.val • H' i.val := fun i ↦ by
+        by_cases hpos : 0 ≤ γ k i.val ∧ 0 ≤ ν k i.val
         · simp [σ, hpos, abs_of_nonneg hpos.1, abs_of_nonneg hpos.2]
-        · have hneg := (hsgn k i.1).resolve_left hpos
+        · have hneg := (hsgn k i.val).resolve_left hpos
           simp [σ, hpos, abs_of_nonpos hneg.1, abs_of_nonpos hneg.2]
       dsimp only [ιGen, c, gen]
       simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.sum_prod_type,
@@ -412,51 +421,52 @@ theorem isCStationary_of_scholtes_affine {E ιIneq ιComp : Type*}
     rw [dite_eq_right (fun h ↦ by linarith [h.1, hi.1]),
       dite_eq_right (fun h ↦ by linarith [h.2, hi.2])]
   · simp_rw [hd_obj, hd_g, hd_G, hd_H]
-    have hg_sum : ∑ j, lamStar j • ineq' j = ∑ j : P.igSet vStar, c (.inl j) • ineq' j.1 := by
+    have hg_sum : ∑ j, lamStar j • ineq' j = ∑ j : P.igSet vStar, c (.inl j) • ineq' j.val := by
       rw [mpec_affine_sum_split_set (P.igSet vStar)]
-      have h1 : ∑ j : P.igSet vStar, lamStar j.1 • ineq' j.1 =
-          ∑ j : P.igSet vStar, c (.inl j) • ineq' j.1 := Finset.sum_congr rfl fun j _ ↦ by
-        simp only [lamStar, eq_true j.2, ↓reduceDIte]
-      have h2 : ∑ j : ↥((P.igSet vStar)ᶜ), lamStar j.1 • ineq' j.1 = 0 :=
+      have h1 : ∑ j : P.igSet vStar, lamStar j.val • ineq' j.val =
+          ∑ j : P.igSet vStar, c (.inl j) • ineq' j.val := Finset.sum_congr rfl fun j _ ↦ by
+        simp only [lamStar, eq_true j.property, ↓reduceDIte]
+      have h2 : ∑ j : ↥((P.igSet vStar)ᶜ), lamStar j.val • ineq' j.val = 0 :=
         Finset.sum_eq_zero fun j _ ↦ by
-          simp only [lamStar, eq_false j.2, ↓reduceDIte, zero_smul]
+          simp only [lamStar, eq_false j.property, ↓reduceDIte, zero_smul]
       rw [h1, h2, add_zero]
     have hG_sum : ∑ i, γStar i • G' i =
-        (∑ i : P.iGSet vStar, (c (.inr (.inl (i, true))) - c (.inr (.inl (i, false)))) • G' i.1) +
+        (∑ i : P.iGSet vStar, (c (.inr (.inl (i, true))) - c (.inr (.inl (i, false)))) • G' i.val) +
         ∑ i : P.iGHSet vStar,
-          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, true))))) • G' i.1 := by
+          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, true))))) • G' i.val := by
       rw [mpec_affine_sum_comp_partition P hvStar (fun i ↦ γStar i • G' i)]
-      have h1 : ∑ i : P.iGSet vStar, γStar i.1 • G' i.1 =
-          ∑ i : P.iGSet vStar, (c (.inr (.inl (i, true))) - c (.inr (.inl (i, false)))) • G' i.1 :=
-        Finset.sum_congr rfl fun i _ ↦ by simp only [γStar, eq_true i.2, ↓reduceDIte]
-      have h2 : ∑ i : P.iHSet vStar, γStar i.1 • G' i.1 = 0 := Finset.sum_eq_zero fun i _ ↦ by
+      have h1 : ∑ i : P.iGSet vStar, γStar i.val • G' i.val =
+          ∑ i : P.iGSet vStar, (c (.inr (.inl (i, true))) -
+              c (.inr (.inl (i, false)))) • G' i.val :=
+        Finset.sum_congr rfl fun i _ ↦ by simp only [γStar, eq_true i.property, ↓reduceDIte]
+      have h2 : ∑ i : P.iHSet vStar, γStar i.val • G' i.val = 0 := Finset.sum_eq_zero fun i _ ↦ by
         dsimp only [γStar]
-        rw [dite_eq_right (fun h ↦ by linarith [h.2, i.2.2]),
-          dite_eq_right (fun h ↦ by linarith [h.1, i.2.1]), zero_smul]
-      have h3 : ∑ i : P.iGHSet vStar, γStar i.1 • G' i.1 = ∑ i : P.iGHSet vStar,
-          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, true))))) • G' i.1 :=
+        rw [dite_eq_right (fun h ↦ by linarith [h.2, i.property.2]),
+          dite_eq_right (fun h ↦ by linarith [h.1, i.property.1]), zero_smul]
+      have h3 : ∑ i : P.iGHSet vStar, γStar i.val • G' i.val = ∑ i : P.iGHSet vStar,
+          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, true))))) • G' i.val :=
         Finset.sum_congr rfl fun i _ ↦ by
           dsimp only [γStar]
-          rw [dite_eq_right (fun h ↦ by linarith [h.2, i.2.2]), dite_eq_left i.2]
+          rw [dite_eq_right (fun h ↦ by linarith [h.2, i.property.2]), dite_eq_left i.property]
       rw [h1, h2, h3, add_zero]
     have hH_sum : ∑ i, νStar i • H' i =
         (∑ i : P.iHSet vStar,
-          (c (.inr (.inr (.inl (i, true)))) - c (.inr (.inr (.inl (i, false))))) • H' i.1) +
+          (c (.inr (.inr (.inl (i, true)))) - c (.inr (.inr (.inl (i, false))))) • H' i.val) +
         ∑ i : P.iGHSet vStar,
-          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, false))))) • H' i.1 := by
+          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, false))))) • H' i.val := by
       rw [mpec_affine_sum_comp_partition P hvStar (fun i ↦ νStar i • H' i)]
-      have h1 : ∑ i : P.iGSet vStar, νStar i.1 • H' i.1 = 0 := Finset.sum_eq_zero fun i _ ↦ by
+      have h1 : ∑ i : P.iGSet vStar, νStar i.val • H' i.val = 0 := Finset.sum_eq_zero fun i _ ↦ by
         dsimp only [νStar]
-        rw [dite_eq_right (fun h ↦ by linarith [h.1, i.2.1]),
-          dite_eq_right (fun h ↦ by linarith [h.2, i.2.2]), zero_smul]
-      have h2 : ∑ i : P.iHSet vStar, νStar i.1 • H' i.1 = ∑ i : P.iHSet vStar,
-          (c (.inr (.inr (.inl (i, true)))) - c (.inr (.inr (.inl (i, false))))) • H' i.1 :=
-        Finset.sum_congr rfl fun i _ ↦ by simp only [νStar, eq_true i.2, ↓reduceDIte]
-      have h3 : ∑ i : P.iGHSet vStar, νStar i.1 • H' i.1 = ∑ i : P.iGHSet vStar,
-          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, false))))) • H' i.1 :=
+        rw [dite_eq_right (fun h ↦ by linarith [h.1, i.property.1]),
+          dite_eq_right (fun h ↦ by linarith [h.2, i.property.2]), zero_smul]
+      have h2 : ∑ i : P.iHSet vStar, νStar i.val • H' i.val = ∑ i : P.iHSet vStar,
+          (c (.inr (.inr (.inl (i, true)))) - c (.inr (.inr (.inl (i, false))))) • H' i.val :=
+        Finset.sum_congr rfl fun i _ ↦ by simp only [νStar, eq_true i.property, ↓reduceDIte]
+      have h3 : ∑ i : P.iGHSet vStar, νStar i.val • H' i.val = ∑ i : P.iGHSet vStar,
+          ((if sStar i then (1 : ℝ) else -1) * c (.inr (.inr (.inr (i, false))))) • H' i.val :=
         Finset.sum_congr rfl fun i _ ↦ by
           dsimp only [νStar]
-          rw [dite_eq_right (fun h ↦ by linarith [h.1, i.2.1]), dite_eq_left i.2]
+          rw [dite_eq_right (fun h ↦ by linarith [h.1, i.property.1]), dite_eq_left i.property]
       rw [h1, h2, h3, zero_add]
     dsimp only [ιGen, gen] at hc_sum
     simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Fintype.sum_prod_type,
@@ -539,13 +549,13 @@ theorem exists_scholtes_affine_not_hasMPECMFCQ_fin2 :
     refine ⟨fun _ ↦ 1, Sum.elim (fun _ ↦ -1) (fun _ ↦ -1), fun _ ↦ zero_le_one, ?_, ?_⟩
     · rw [Fintype.sum_sum_type,
         Finset.sum_eq_single (⟨0, hg0⟩ : ↥(P.igSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h),
         Finset.sum_eq_single (⟨0, Or.inr hbi⟩ : ↥(P.iGSet 0 ∪ P.iGHSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h),
         Finset.sum_eq_single (⟨0, Or.inr hbi⟩ : ↥(P.iHSet 0 ∪ P.iGHSet 0))
-          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.1)) hx)
+          (fun x _ hx ↦ absurd (Subtype.ext (Fin.eq_zero x.val)) hx)
           (fun h ↦ absurd (Finset.mem_univ _) h)]
       simp only [one_smul, Sum.elim_inl, Sum.elim_inr, neg_smul, hdg, hdG, hdH]
       abel

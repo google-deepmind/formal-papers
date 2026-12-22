@@ -2,15 +2,16 @@ module
 
 public import PaperLib.NumberTheory.Padics.GrossKoblitz.Uniformizer
 public import PaperLib.NumberTheory.Padics.DegenerateExp
+public import PaperLib.NumberTheory.LanglandsTrace.DeligneBound.ArtinHasse
 
 import PaperLib.RingTheory.PowerSeries.UltrametricProduct
-import Mathlib.Algebra.Polynomial.Expand
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The Artin--Hasse Exponential and Dwork's Overconvergent Splitting Series
 
-`p`-integrality of the Artin--Hasse exponential `PaperLib.PowerSeries.artinHasseExp` in `ℚ⟦X⟧`,
+`p`-integrality of the Artin--Hasse exponential `PaperLib.PowerSeries.artinHasseExp` in `ℚ⟦X⟧`
+(factored through the canonical `Dwork.artinHasseSeries`),
 and definition, formal exponential-differential identities, overconvergent coefficient decay of
 radius `p ^ ((p - 1) / p ^ 2)`, Teichmüller root splitting `θ_π(ω_p(x)) = ψ_ζ(x)`, and Gauss-sum
 series expansion for Dwork's splitting power series `PaperLib.PadicComplex.dworkThetaSeries`,
@@ -18,7 +19,8 @@ together with a concrete dyadic witness at `p = 2`, `ζ = -1`, `π = -2`.
 
 ## Main declarations
 
-* `PaperLib.PowerSeries.artinHasseExp`, `PaperLib.PowerSeries.artinHasseExp_pow_prime_eq`,
+* `PaperLib.PowerSeries.artinHasseExp`, `PaperLib.PowerSeries.artinHasseExp_eq_artinHasseSeries`,
+  `PaperLib.PowerSeries.artinHasseExp_pow_prime_eq`,
   `PaperLib.PowerSeries.not_dvd_den_coeff_artinHasseExp`: the Artin--Hasse exponential in `ℚ⟦X⟧`,
   Dwork's rationality identity `E_p(X)^p = E_p(X^p) exp(p X)`, and `p`-integrality of its
   coefficients.
@@ -39,6 +41,11 @@ together with a concrete dyadic witness at `p = 2`, `ζ = -1`, `π = -2`.
   `PaperLib.PadicComplex.dworkUniformizer_two_neg_one`,
   `PaperLib.PadicComplex.ultrametricEval_dworkThetaSeries_two_one`: concrete `p = 2` witness
   `θ_{-2}(1) = -1`.
+
+## References
+
+* Neelam Saikia, *Values of $p$-adic hypergeometric functions, and $p$-adic analogue of Kummer's
+  linear identity*, arXiv:2301.10661 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,121 +109,58 @@ private lemma exp_subst_nsmul_of_constantCoeff_zero {K : Type*} [Field K] [CharZ
     have hm0 : constantCoeff (m • f) = 0 := by rw [map_nsmul, hf, smul_zero]
     rw [succ_nsmul, exp_subst_add_of_constantCoeff_zero hm0 hf, ih, pow_succ]
 
-private noncomputable def artinHasseLog (p : ℕ) : PowerSeries ℚ :=
-  mk fun n ↦ ∑ k ∈ Finset.range (n + 1), if p ^ k = n then ((p : ℚ) ^ k)⁻¹ else 0
-
 /-- The **Artin--Hasse exponential** `E_p(X) = exp(∑_{k ≥ 0} X^(p^k) / p^k)` in `ℚ⟦X⟧`. -/
 noncomputable def artinHasseExp (p : ℕ) : PowerSeries ℚ :=
-  (exp ℚ).subst (mk fun n ↦ ∑ k ∈ Finset.range (n + 1), if p ^ k = n then ((p : ℚ) ^ k)⁻¹ else 0)
+  if 1 < p then Dwork.artinHasseSeries p
+  else
+    (exp ℚ).subst
+      (mk fun n ↦ ∑ k ∈ Finset.range (n + 1), if p ^ k = n then ((p : ℚ) ^ k)⁻¹ else 0)
+
+/-- Bridge identifying `PaperLib.PowerSeries.artinHasseExp` with `Dwork.artinHasseSeries`
+for `1 < p`. -/
+theorem artinHasseExp_eq_artinHasseSeries {p : ℕ} (hp : 1 < p) :
+    artinHasseExp p = Dwork.artinHasseSeries p := by
+  simp [artinHasseExp, hp]
 
 /-- Definitional unfolding of `PowerSeries.artinHasseExp`. -/
 theorem artinHasseExp_def (p : ℕ) :
     artinHasseExp p =
       (exp ℚ).subst
         (mk fun n ↦ ∑ k ∈ Finset.range (n + 1), if p ^ k = n then ((p : ℚ) ^ k)⁻¹ else 0) := by
-  rfl
+  by_cases hp : 1 < p
+  · rw [artinHasseExp_eq_artinHasseSeries hp, Dwork.artinHasseSeries_eq_exp_subst hp,
+      Dwork.artinHasseLog_eq_mk_sum hp]
+  · simp [artinHasseExp, hp]
 
 section PrimeArtinHasse
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
-private lemma coeff_artinHasseLog_pow (k : ℕ) :
-    coeff (p ^ k) (artinHasseLog p) = ((p : ℚ) ^ k)⁻¹ := by
-  rw [artinHasseLog, coeff_mk, Finset.sum_eq_single k]
-  · simp
-  · intro j _ hjk
-    exact ite_eq_right_iff.mpr fun h ↦ (hjk (Nat.pow_right_injective hp.out.two_le h)).elim
-  · intro hk
-    exact (hk (Finset.mem_range.mpr (Nat.lt_succ_of_le (Nat.lt_pow_self hp.out.one_lt).le))).elim
-
-omit hp in
-private lemma coeff_artinHasseLog_of_forall_ne {n : ℕ} (hn : ∀ k : ℕ, p ^ k ≠ n) :
-    coeff n (artinHasseLog p) = 0 := by
-  rw [artinHasseLog, coeff_mk]
-  exact Finset.sum_eq_zero fun k _ ↦ ite_eq_right_iff.mpr fun h ↦ (hn k h).elim
-
-private lemma constantCoeff_artinHasseLog : constantCoeff (artinHasseLog p) = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply]
-  exact coeff_artinHasseLog_of_forall_ne fun k ↦ pow_ne_zero k hp.out.ne_zero
-
-private lemma coeff_one_artinHasseLog : coeff 1 (artinHasseLog p) = 1 := by
-  simpa using coeff_artinHasseLog_pow (p := p) 0
-
-private lemma nsmul_artinHasseLog_eq :
-    p • artinHasseLog p = (artinHasseLog p).subst (X ^ p) + (p : ℚ) • X := by
-  ext n
-  rw [map_nsmul, map_add, coeff_subst_X_pow hp.out.ne_zero, coeff_smul, coeff_X,
-    nsmul_eq_mul, smul_eq_mul, Algebra.algebraMap_self, RingHom.id_apply]
-  rcases eq_or_ne n 0 with rfl | hn0
-  · simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_artinHasseLog]
-  rcases eq_or_ne n 1 with rfl | hn1
-  · simp [hp.out.not_dvd_one, coeff_one_artinHasseLog]
-  · simp only [hn1, ↓reduceIte, mul_zero, add_zero]
-    by_cases hex : ∃ k : ℕ, p ^ k = n
-    · obtain ⟨k, rfl⟩ := hex
-      rcases k with _ | m
-      · exact (hn1 rfl).elim
-      · have hdvd : p ∣ p ^ (m + 1) := dvd_pow_self p (Nat.succ_ne_zero m)
-        have hdiv : p ^ (m + 1) / p = p ^ m := by
-          rw [pow_succ', Nat.mul_div_right _ hp.out.pos]
-        rw [ite_eq_left_iff.mpr fun h ↦ (h hdvd).elim, hdiv,
-          coeff_artinHasseLog_pow (m + 1), coeff_artinHasseLog_pow m,
-          pow_succ', mul_inv, mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr hp.out.ne_zero)]
-    · push Not at hex
-      rw [coeff_artinHasseLog_of_forall_ne hex, mul_zero, eq_comm]
-      split_ifs with hdvd
-      · refine coeff_artinHasseLog_of_forall_ne fun m hm ↦ hex (m + 1) ?_
-        rw [pow_succ', hm, Nat.mul_div_cancel' hdvd]
-      · rfl
-
 @[simp, grind =]
 theorem coeff_zero_artinHasseExp : coeff 0 (artinHasseExp p) = 1 := by
-  change coeff 0 ((exp ℚ).subst (artinHasseLog p)) = 1
-  have hc0 : MvPowerSeries.constantCoeff (artinHasseLog p) = 0 := by
-    rw [← constantCoeff_eq]; exact constantCoeff_artinHasseLog
-  rw [coeff_zero_eq_constantCoeff, constantCoeff_eq,
-    constantCoeff_subst_of_constantCoeff_zero hc0, constantCoeff_exp, map_one]
+  rw [artinHasseExp_eq_artinHasseSeries hp.out.one_lt, Dwork.coeff_artinHasseSeries,
+    Dwork.artinHasseCoeff_zero]
 
 @[simp, grind =]
 theorem coeff_one_artinHasseExp : coeff 1 (artinHasseExp p) = 1 := by
-  change coeff 1 ((exp ℚ).subst (artinHasseLog p)) = 1
-  rw [coeff_one_subst (R := ℚ) (S := ℚ) constantCoeff_artinHasseLog (exp ℚ),
-    coeff_exp, coeff_one_artinHasseLog]
-  simp
+  rw [artinHasseExp_eq_artinHasseSeries hp.out.one_lt, Dwork.coeff_artinHasseSeries,
+    Dwork.artinHasseCoeff_succ hp.out.one_lt 0, Finset.sum_range_succ, Finset.sum_range_one]
+  simp [hp.out.one_lt.not_ge]
 
 /-- **Dwork's rationality identity for the Artin--Hasse exponential**:
 `E_p(X) ^ p = E_p(X ^ p) * exp(p X)` in `ℚ⟦X⟧`. -/
 theorem artinHasseExp_pow_prime_eq :
     artinHasseExp p ^ p = (artinHasseExp p).subst (X ^ p) * (exp ℚ).subst ((p : ℚ) • X) := by
-  have hp_ne : p ≠ 0 := hp.out.ne_zero
-  have hlog : artinHasseExp p = (exp ℚ).subst (artinHasseLog p) := rfl
-  have hc_log : constantCoeff (artinHasseLog p) = 0 := constantCoeff_artinHasseLog
-  have hsub0 : constantCoeff ((artinHasseLog p).subst ((X : PowerSeries ℚ) ^ p)) = 0 := by
-    rw [constantCoeff_subst_X_pow hp_ne, hc_log, map_zero]
-  have hpX0 : constantCoeff ((p : ℚ) • (X : PowerSeries ℚ)) = 0 := by simp
-  have hcomp : PowerSeries.subst ((X : PowerSeries ℚ) ^ p) ((exp ℚ).subst (artinHasseLog p)) =
-      (exp ℚ).subst (PowerSeries.subst ((X : PowerSeries ℚ) ^ p) (artinHasseLog p)) := by
-    have ha : PowerSeries.HasSubst (artinHasseLog p) := .of_constantCoeff_zero' hc_log
-    have hb : PowerSeries.HasSubst ((X : PowerSeries ℚ) ^ p) := .X_pow hp_ne
-    have hpow_sub (k : ℕ) :
-        PowerSeries.subst ((X : PowerSeries ℚ) ^ p) (artinHasseLog p) ^ k =
-          PowerSeries.subst ((X : PowerSeries ℚ) ^ p) (artinHasseLog p ^ k) := by
-      induction k with
-      | zero => simp
-      | succ k ih =>
-        rw [pow_succ, ih, pow_succ]
-        exact (PowerSeries.subst_mul (R := ℚ) (S := ℚ) hb _ _).symm
-    ext m
-    rw [coeff_subst_X_pow hp_ne, coeff_subst' (.of_constantCoeff_zero' hsub0)]
-    split_ifs with hdvd
-    · rw [Algebra.algebraMap_self_apply, coeff_subst' ha]
-      refine finsum_congr fun k ↦ ?_
-      rw [hpow_sub k, coeff_subst_X_pow hp_ne, ite_eq_left hdvd, Algebra.algebraMap_self_apply]
-    · symm
-      refine finsum_eq_zero_of_forall_eq_zero fun k ↦ ?_
-      rw [hpow_sub k, coeff_subst_X_pow hp_ne, ite_eq_right hdvd, smul_zero]
-  rw [hlog, ← exp_subst_nsmul_of_constantCoeff_zero hc_log p,
-    nsmul_artinHasseLog_eq, exp_subst_add_of_constantCoeff_zero hsub0 hpX0, hcomp]
+  rw [artinHasseExp_eq_artinHasseSeries hp.out.one_lt,
+    Dwork.artinHasseSeries_pow_eq hp.out.one_lt, mul_comm]
+  have hres : rescale (p : ℚ) (exp ℚ) = (exp ℚ).subst ((p : ℚ) • X) := by
+    rw [rescale_eq_subst, Algebra.smul_def]
+  have hexp : expand p hp.out.ne_zero (Dwork.artinHasseSeries p) =
+      (Dwork.artinHasseSeries p).subst (X ^ p) := by
+    ext n
+    rw [coeff_expand, coeff_subst_X_pow hp.out.ne_zero]
+    simp
+  rw [hres, hexp]
 
 private lemma norm_rat_padic_le_one_iff {q : ℚ} : ‖(q : ℚ_[p])‖ ≤ 1 ↔ ¬ p ∣ q.den := by
   refine ⟨fun h hdvd ↦ ?_, Padic.norm_rat_le_one⟩
@@ -229,192 +173,10 @@ private lemma norm_rat_padic_le_one_iff {q : ℚ} : ‖(q : ℚ_[p])‖ ≤ 1 �
 `PowerSeries.artinHasseExp p` has reduced denominator not divisible by `p`. -/
 theorem not_dvd_den_coeff_artinHasseExp (n : ℕ) :
     ¬ p ∣ (coeff n (artinHasseExp p)).den := by
-  rw [← norm_rat_padic_le_one_iff (p := p)]
-  let E : PowerSeries ℚ_[p] := PowerSeries.map (algebraMap ℚ ℚ_[p]) (artinHasseExp p)
-  suffices hall : ∀ m : ℕ, ‖coeff m E‖ ≤ 1 by
-    simpa [E, coeff_map] using hall n
-  have hH_eq : PowerSeries.map (algebraMap ℚ ℚ_[p]) ((exp ℚ).subst ((p : ℚ) • X)) =
-      rescale (p : ℚ_[p]) (exp ℚ_[p]) := by
-    rw [← rescale_eq_subst]
-    ext m
-    rw [coeff_map, coeff_rescale, coeff_rescale, coeff_exp, coeff_exp, map_mul, map_pow,
-      map_natCast]
-    rfl
-  have hsub_map : PowerSeries.map (algebraMap ℚ ℚ_[p]) ((artinHasseExp p).subst (X ^ p)) =
-      E.subst (X ^ p) := by
-    ext m
-    rw [coeff_map, coeff_subst_X_pow hp.out.ne_zero, coeff_subst_X_pow hp.out.ne_zero]
-    split_ifs <;> simp [E]
-  have hEp : E ^ p = E.subst (X ^ p) * rescale (p : ℚ_[p]) (exp ℚ_[p]) := by
-    have hmap := congrArg (PowerSeries.map (algebraMap ℚ ℚ_[p]))
-      (artinHasseExp_pow_prime_eq (p := p))
-    rw [map_pow, map_mul, hsub_map, hH_eq] at hmap
-    exact hmap
-  set H : PowerSeries ℚ_[p] := rescale (p : ℚ_[p]) (exp ℚ_[p])
-  have hpinv_le : (p : ℝ)⁻¹ ≤ Padic.expRadius p := by
-    have hp2_r : (2 : ℝ) ≤ p := by exact_mod_cast hp.out.two_le
-    rw [Padic.expRadius_def, ← Real.rpow_neg_one (p : ℝ)]
-    exact Real.rpow_le_rpow_of_exponent_le (by linarith)
-      (by rw [neg_div, neg_le_neg_iff, div_le_one (by linarith)]; linarith)
-  have hH_sub_le (m : ℕ) : ‖coeff m (H - 1)‖ ≤ (p : ℝ)⁻¹ := by
-    rcases eq_or_ne m 0 with rfl | hm0
-    · rw [map_sub, coeff_one, ite_eq_left rfl]
-      dsimp only [H]
-      rw [coeff_rescale, pow_zero, one_mul, coeff_exp]
-      simp only [Nat.factorial_zero, Nat.cast_one, div_one, map_one, sub_self, norm_zero]
-      positivity
-    · have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm0
-      rw [map_sub, coeff_one, ite_eq_right hm0, sub_zero]
-      dsimp only [H]
-      rw [coeff_rescale, coeff_exp, map_div₀, map_one, one_div, norm_mul, norm_pow, Padic.norm_p]
-      have hpow : (p : ℝ)⁻¹ ^ m = (p : ℝ)⁻¹ * (p : ℝ)⁻¹ ^ (m - 1) := by
-        conv_lhs => rw [← Nat.sub_add_cancel hm1, pow_succ']
-      rw [hpow, mul_assoc]
-      refine mul_le_of_le_one_right (by positivity) ?_
-      calc (p : ℝ)⁻¹ ^ (m - 1) * ‖((m.factorial : ℚ_[p])⁻¹)‖
-          ≤ Padic.expRadius p ^ (m - 1) * ‖((m.factorial : ℚ_[p])⁻¹)‖ :=
-            mul_le_mul_of_nonneg_right
-              (pow_le_pow_left₀ (by positivity) hpinv_le (m - 1)) (norm_nonneg _)
-        _ ≤ 1 := by
-            rw [mul_comm]
-            exact Padic.norm_inv_natCast_factorial_mul_expRadius_pow_sub_one_le_one hm1
-  intro m
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases eq_or_ne m 0 with rfl | hm0
-    · simp [E]
-    rcases eq_or_ne m 1 with rfl | hm1
-    · simp [E]
-    have hm2 : 2 ≤ m := by omega
-    let a : Fin m → ℤ_[p] := fun k ↦ ⟨coeff k E, ih k k.2⟩
-    let PZ : Polynomial ℤ_[p] := ∑ k : Fin m, Polynomial.C (a k) * Polynomial.X ^ (k : ℕ)
-    let PQ : Polynomial ℚ_[p] := PZ.map PadicInt.Coe.ringHom
-    let P : PowerSeries ℚ_[p] := (PQ : PowerSeries ℚ_[p])
-    have hPZ_coeff (d : ℕ) : (PZ.coeff d : ℚ_[p]) = if d < m then coeff d E else 0 := by
-      rw [← Polynomial.lcoeff_apply, map_sum]
-      simp only [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-      split_ifs with hd
-      · rw [Finset.sum_eq_single ⟨d, hd⟩
-          (fun k _ hk ↦ by rw [ite_eq_right (mt (Fin.ext_iff.mpr ·.symm) hk), mul_zero])
-          (by simp), ite_eq_left rfl, mul_one]
-      · rw [Finset.sum_eq_zero fun k _ ↦ by rw [ite_eq_right (by have := k.2; omega), mul_zero]]
-        rfl
-    have hP_coeff (d : ℕ) : coeff d P = if d < m then coeff d E else 0 := by
-      rw [show coeff d P = PQ.coeff d from Polynomial.coeff_coe PQ d,
-        Polynomial.coeff_map]
-      exact hPZ_coeff d
-    have hP0 : constantCoeff P = 1 := by
-      rw [← coeff_zero_eq_constantCoeff_apply, hP_coeff 0, ite_eq_left (by omega)]
-      simp [E]
-    have hEp_coeff : coeff m (E ^ p) = coeff m (P ^ p) + (p : ℚ_[p]) * coeff m E := by
-      have hdvd : X ^ (m + 1) ∣ E - (C (coeff m E) * X ^ m + P) := by
-        rw [X_pow_dvd_iff]
-        intro d hd
-        rw [map_sub, map_add, hP_coeff d, coeff_C_mul, coeff_X_pow]
-        rcases lt_trichotomy d m with hlt | rfl | hgt
-        · simp [hlt, hlt.ne]
-        · simp
-        · omega
-      have hdvd_pow : X ^ (m + 1) ∣ E ^ p - (C (coeff m E) * X ^ m + P) ^ p :=
-        hdvd.trans (sub_dvd_pow_sub_pow _ _ p)
-      have heq_m : coeff m (E ^ p) = coeff m ((C (coeff m E) * X ^ m + P) ^ p) := by
-        have h0 := (X_pow_dvd_iff.mp hdvd_pow) m (Nat.lt_succ_self m)
-        rwa [map_sub, sub_eq_zero] at h0
-      rw [heq_m, add_pow, map_sum, Finset.sum_range_succ', pow_zero, one_mul, Nat.sub_zero,
-        Nat.choose_zero_right, Nat.cast_one, mul_one, add_comm]
-      congr 1
-      have hhigh : ∑ j ∈ Finset.range (p - 1),
-          coeff m ((C (coeff m E) * X ^ m) ^ (j + 1 + 1) * P ^ (p - (j + 1 + 1)) *
-            (p.choose (j + 1 + 1) : PowerSeries ℚ_[p])) = 0 := by
-        refine Finset.sum_eq_zero fun j _ ↦ ?_
-        have hdvd2 : X ^ (m + 1) ∣
-            (C (coeff m E) * X ^ m) ^ (j + 1 + 1) * P ^ (p - (j + 1 + 1)) *
-              (p.choose (j + 1 + 1) : PowerSeries ℚ_[p]) := by
-          rw [mul_pow (C (coeff m E)) (X ^ m), ← pow_mul]
-          have hle_exp : m + 1 ≤ m * (j + 1 + 1) := by nlinarith
-          exact dvd_mul_of_dvd_left
-            (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (pow_dvd_pow X hle_exp) _) _) _
-        exact (X_pow_dvd_iff.mp hdvd2) m (Nat.lt_succ_self m)
-      have h1 : coeff m ((C (coeff m E) * X ^ m) ^ 1 * P ^ (p - 1) *
-          (p.choose 1 : PowerSeries ℚ_[p])) = (p : ℚ_[p]) * coeff m E := by
-        rw [pow_one, Nat.choose_one_right, ← map_natCast (C (R := ℚ_[p])) p,
-          mul_comm _ (C (p : ℚ_[p])), coeff_C_mul, mul_assoc, coeff_C_mul,
-          coeff_X_pow_mul', ite_eq_left le_rfl, Nat.sub_self,
-          coeff_zero_eq_constantCoeff_apply, map_pow, hP0, one_pow, mul_one]
-      rw [show Finset.range p = Finset.range ((p - 1) + 1) by
-        rw [Nat.sub_add_cancel hp.out.one_lt.le], Finset.sum_range_succ', zero_add]
-      rw [hhigh, zero_add, h1]
-    have hFrob_norm : ‖coeff m (P ^ p - P.subst (X ^ p))‖ ≤ (p : ℝ)⁻¹ := by
-      let Qmod : Polynomial (ZMod p) := PZ.map PadicInt.toZMod
-      have hQmod : Qmod ^ p = Polynomial.expand (ZMod p) p Qmod := by
-        dsimp only [Qmod, PZ]
-        rw [Polynomial.map_sum, sum_pow_char, map_sum]
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, Polynomial.map_X,
-          mul_pow, ← Polynomial.C_pow, ZMod.pow_card, map_mul, Polynomial.expand_C, map_pow,
-          Polynomial.expand_X, pow_right_comm]
-      have hmod_zero :
-          PadicInt.toZMod ((PZ ^ p - Polynomial.expand ℤ_[p] p PZ).coeff m) = 0 := by
-        rw [← Polynomial.coeff_map, Polynomial.map_sub, Polynomial.map_pow,
-          Polynomial.map_expand]
-        change (Qmod ^ p - Polynomial.expand (ZMod p) p Qmod).coeff m = 0
-        rw [hQmod, sub_self, Polynomial.coeff_zero]
-      obtain ⟨w, hw⟩ := (PadicInt.toZMod_eq_zero_iff_dvd _).mp hmod_zero
-      have hcoeff_eq : coeff m (P ^ p - P.subst (X ^ p)) =
-          ((PadicInt.Coe.ringHom ((PZ ^ p - Polynomial.expand ℤ_[p] p PZ).coeff m)) : ℚ_[p]) := by
-        have hPpow : (PQ ^ p).coeff m =
-            PadicInt.Coe.ringHom ((PZ ^ p).coeff m) := by
-          rw [← Polynomial.map_pow, Polynomial.coeff_map]
-        have hPexp : (if p ∣ m then PadicInt.Coe.ringHom (PZ.coeff (m / p)) else 0) =
-            PadicInt.Coe.ringHom ((Polynomial.expand ℤ_[p] p PZ).coeff m) := by
-          rw [Polynomial.coeff_expand hp.out.pos]
-          split_ifs <;> simp
-        rw [map_sub, ← Polynomial.coe_pow, Polynomial.coeff_coe,
-          coeff_subst_X_pow hp.out.ne_zero, Algebra.algebraMap_self_apply,
-          Polynomial.coeff_coe, Polynomial.coeff_map, hPpow, hPexp, ← map_sub,
-          Polynomial.coeff_sub]
-      have hp_cast : PadicInt.Coe.ringHom ((p : ℕ) : ℤ_[p]) = (p : ℚ_[p]) :=
-        map_natCast (PadicInt.Coe.ringHom : ℤ_[p] →+* ℚ_[p]) p
-      rw [hcoeff_eq, hw, map_mul, hp_cast, norm_mul, Padic.norm_p]
-      exact mul_le_of_le_one_right (by positivity) w.norm_le_one
-    have hEsub_eq : coeff m (E.subst ((X : PowerSeries ℚ_[p]) ^ p)) =
-        coeff m (P.subst ((X : PowerSeries ℚ_[p]) ^ p)) := by
-      rw [coeff_subst_X_pow hp.out.ne_zero, coeff_subst_X_pow hp.out.ne_zero]
-      split_ifs with hdvd
-      · rw [Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply, hP_coeff (m / p),
-          ite_eq_left (Nat.div_lt_self (by omega) hp.out.one_lt)]
-      · rfl
-    have hEsub_le (d : ℕ) (hd : d ≤ m) : ‖coeff d (E.subst ((X : PowerSeries ℚ_[p]) ^ p))‖ ≤ 1 := by
-      rw [coeff_subst_X_pow hp.out.ne_zero]
-      split_ifs with hdvd
-      · rw [Algebra.algebraMap_self_apply]
-        rcases eq_or_ne d 0 with rfl | hd0
-        · rw [Nat.zero_div]; exact ih 0 (by omega)
-        · exact ih (d / p) ((Nat.div_lt_self (Nat.pos_of_ne_zero hd0) hp.out.one_lt).trans_le hd)
-      · simp
-    have hEH_norm : ‖coeff m (E.subst (X ^ p) * (H - 1))‖ ≤ (p : ℝ)⁻¹ := by
-      rw [coeff_mul]
-      refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun ij hij ↦ ?_
-      rw [norm_mul]
-      have hij1 : ij.1 ≤ m := by have := Finset.mem_antidiagonal.mp hij; omega
-      calc ‖coeff ij.1 (E.subst (X ^ p))‖ * ‖coeff ij.2 (H - 1)‖
-          ≤ 1 * (p : ℝ)⁻¹ :=
-            mul_le_mul (hEsub_le ij.1 hij1) (hH_sub_le ij.2) (norm_nonneg _) zero_le_one
-        _ = (p : ℝ)⁻¹ := one_mul _
-    have hkey : (p : ℚ_[p]) * coeff m E =
-        coeff m (E.subst (X ^ p) * (H - 1)) - coeff m (P ^ p - P.subst (X ^ p)) := by
-      have hm_eq := congrArg (coeff m) hEp
-      rw [hEp_coeff, show E.subst (X ^ p) * H = E.subst (X ^ p) + E.subst (X ^ p) * (H - 1) by ring,
-        map_add, hEsub_eq] at hm_eq
-      rw [map_sub]
-      linear_combination hm_eq
-    have hp_pos : (0 : ℝ) < (p : ℝ)⁻¹ := inv_pos.mpr (Nat.cast_pos.mpr hp.out.pos)
-    have hmul_le : ‖(p : ℚ_[p]) * coeff m E‖ ≤ (p : ℝ)⁻¹ := by
-      rw [hkey, sub_eq_add_neg]
-      exact (IsUltrametricDist.norm_add_le_max _ _).trans
-        (max_le hEH_norm (by rw [norm_neg]; exact hFrob_norm))
-    rw [norm_mul, Padic.norm_p] at hmul_le
-    exact le_of_mul_le_mul_left (hmul_le.trans_eq (mul_one _).symm) hp_pos
+  rw [← norm_rat_padic_le_one_iff (p := p),
+    artinHasseExp_eq_artinHasseSeries hp.out.one_lt, Dwork.coeff_artinHasseSeries,
+    ← Dwork.norm_ratCast_padicComplex (p := p)]
+  exact Dwork.norm_artinHasseCoeff_le_one n
 
 end PrimeArtinHasse
 
@@ -602,10 +364,10 @@ private lemma dworkThetaSeries_eq_artinHasse_mul_infProd {ζ : ℂ_[p]} (hζ : I
       PowerSeries.infProdOneAdd (dworkTailFactor hζ) := by
   set π : ℂ_[p] := dworkUniformizer hζ
   let LC : PowerSeries ℂ_[p] :=
-    PowerSeries.map (algebraMap ℚ ℂ_[p]) (PowerSeries.artinHasseLog p)
+    PowerSeries.map (algebraMap ℚ ℂ_[p]) (Dwork.artinHasseLog p)
   have hLC0 : PowerSeries.constantCoeff LC = 0 := by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.constantCoeff_artinHasseLog,
+      PowerSeries.coeff_zero_eq_constantCoeff_apply, Dwork.constantCoeff_artinHasseLog,
       map_zero]
   have hA_eq : PowerSeries.rescale π
       (PowerSeries.map (algebraMap ℚ ℂ_[p]) (PowerSeries.artinHasseExp p)) =
@@ -613,11 +375,9 @@ private lemma dworkThetaSeries_eq_artinHasse_mul_infProd {ζ : ℂ_[p]} (hζ : I
     have hmap_exp : PowerSeries.map (algebraMap ℚ ℂ_[p]) (PowerSeries.artinHasseExp p) =
         (PowerSeries.exp ℂ_[p]).subst LC := by
       ext m
-      change PowerSeries.coeff m
-        (PowerSeries.map (algebraMap ℚ ℂ_[p])
-          ((PowerSeries.exp ℚ).subst (PowerSeries.artinHasseLog p))) = _
-      rw [PowerSeries.coeff_map,
-        PowerSeries.coeff_subst_eq_sum_range _ PowerSeries.constantCoeff_artinHasseLog,
+      rw [PowerSeries.artinHasseExp_eq_artinHasseSeries hp.out.one_lt,
+        Dwork.artinHasseSeries_eq_exp_subst hp.out.one_lt, PowerSeries.coeff_map,
+        PowerSeries.coeff_subst_eq_sum_range _ (Dwork.constantCoeff_artinHasseLog p),
         PowerSeries.coeff_subst_eq_sum_range _ hLC0, map_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [smul_eq_mul, smul_eq_mul, map_mul, PowerSeries.coeff_exp, PowerSeries.coeff_exp,
@@ -655,7 +415,8 @@ private lemma dworkThetaSeries_eq_artinHasse_mul_infProd {ζ : ℂ_[p]} (hζ : I
                 (h4.trans (Nat.pow_le_pow_left hp.out.two_le (j + 2)))
             rw [ite_eq_right hlt.ne, mul_zero]
         have h1nep : (1 : ℕ) ≠ p := hp.out.ne_one.symm
-        have hc1 := PowerSeries.coeff_one_artinHasseLog (p := p)
+        have hc1 : PowerSeries.coeff 1 (Dwork.artinHasseLog p) = 1 := by
+          simp
         rw [pow_zero, ite_eq_left rfl, ite_eq_right h1nep, sub_zero, mul_one,
           pow_one, hc1, map_one, mul_one, hsum0, add_zero, sub_self]
       · have hp1 : p ≠ 1 := hp.out.ne_one
@@ -666,7 +427,7 @@ private lemma dworkThetaSeries_eq_artinHasse_mul_infProd {ζ : ℂ_[p]} (hζ : I
               have h' : p ^ 1 = p ^ (j + 2) := (pow_one p).trans h
               have := Nat.pow_right_injective hp.out.two_le h'; omega,
               mul_zero]
-        have hcp := PowerSeries.coeff_artinHasseLog_pow (p := p) 1
+        have hcp := Dwork.coeff_artinHasseLog_pow hp.out.one_lt 1
         rw [pow_one] at hcp ⊢
         rw [ite_eq_right hp1, ite_eq_left rfl, zero_sub, mul_neg, mul_one,
           hcp, hsum0, add_zero, map_inv₀, map_pow, map_natCast, pow_one,
@@ -693,7 +454,7 @@ private lemma dworkThetaSeries_eq_artinHasse_mul_infProd {ζ : ℂ_[p]} (hζ : I
             rw [ite_eq_right hne_exp, mul_zero])
             (fun h ↦ (h hk_mem).elim)]
           simp
-        rw [hsum_k, PowerSeries.coeff_artinHasseLog_pow (k + 2)]
+        rw [hsum_k, Dwork.coeff_artinHasseLog_pow hp.out.one_lt (k + 2)]
         simp only [hne1, hnep, ↓reduceIte, sub_self, mul_zero, zero_sub, map_inv₀, map_pow,
           map_natCast, dworkTailCoeff, div_eq_mul_inv, neg_mul]
         ring
@@ -704,7 +465,7 @@ private lemma dworkThetaSeries_eq_artinHasse_mul_infProd {ζ : ℂ_[p]} (hζ : I
           if d = p ^ (j + 2) then (1 : ℂ_[p]) else 0) = 0 :=
         Finset.sum_eq_zero fun j _ ↦ by
           rw [ite_eq_right_iff.mpr fun h ↦ (hex (j + 2) h.symm).elim, mul_zero]
-      rw [PowerSeries.coeff_artinHasseLog_of_forall_ne hex, hsum0]
+      rw [Dwork.coeff_artinHasseLog_of_forall_ne hex, hsum0]
       simp [hne1, hnep]
   have hc_arg : PowerSeries.constantCoeff
       (π • (PowerSeries.X - (PowerSeries.X : PowerSeries ℂ_[p]) ^ p)) = 0 := by
@@ -1423,7 +1184,7 @@ theorem gaussSum_teichmullerMulChar_inv_pow_eq_mul_tsum {ζ : ℂ_[p]}
     · rw [hχ_one_iff.mpr hmod]
       have h1sum : ∑ x : ZMod p, (1 : MulChar (ZMod p) ℂ_[p]) x =
           ∑ _u : (ZMod p)ˣ, (1 : ℂ_[p]) := by
-        simpa using hsum_units 1 (fun _ ↦ 1)
+        simp
       rw [h1sum]
       simp only [Finset.sum_const, Finset.card_univ, ZMod.card_units_eq_totient,
         Nat.totient_prime hp.out, nsmul_eq_mul, mul_one,
@@ -1456,7 +1217,7 @@ theorem gaussSum_teichmullerMulChar_inv_pow_eq_mul_tsum {ζ : ℂ_[p]}
 
 /-- `-1` is a primitive `2`-nd root of unity in `ℂ_[2]`. -/
 theorem isPrimitiveRoot_neg_one_two : IsPrimitiveRoot (-1 : ℂ_[2]) 2 := by
-  simpa using IsPrimitiveRoot.neg_one (R := ℂ_[2]) 0 (by decide)
+  simp
 
 /-- At `p = 2` and `ζ = -1`, Dwork's uniformizer in `ℂ_[2]` equals `-2`. -/
 @[simp, grind =]

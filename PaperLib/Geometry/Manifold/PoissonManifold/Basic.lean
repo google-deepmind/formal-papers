@@ -34,6 +34,11 @@ the pointwise-to-smooth sharp geometry determined by an algebraic Poisson bracke
   `LinearMap.IsPoissonBracket.contMDiff_sharpAt`, `LinearMap.IsPoissonBracket.sharpSection`,
   `LinearMap.IsPoissonBracket.characteristicDist`,
   `LinearMap.IsPoissonBracket.mem_poissonCenter_tfae`.
+
+## References
+
+* C. Sardón, X. Zhao, *(Quasi) Hamiltonian Systems and Non-Decomposable Poisson Geometry*,
+  arXiv:2510.08307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,7 +185,8 @@ theorem IsPoissonBracket.hamiltonianVectorField_def (hB : B.IsPoissonBracket)
 @[simp, grind =] theorem IsPoissonBracket.mfderiv_hamiltonianVectorField
     (hB : B.IsPoissonBracket) (f g : C^∞⟮I, M; ℝ⟯) (x : M) :
     mfderiv I 𝓘(ℝ, ℝ) g x (hB.hamiltonianVectorField f x) = B f g x := by
-  rw [← mvfderiv_apply_eq_mfderiv_apply, hB.mvfderiv_hamiltonianVectorField]
+  rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, hB.mvfderiv_hamiltonianVectorField]
 
 /-- Leibniz rule `X_{f g} = f • X_g + g • X_f` for Hamiltonian vector fields. -/
 theorem IsPoissonBracket.hamiltonianVectorField_mul (hB : B.IsPoissonBracket)

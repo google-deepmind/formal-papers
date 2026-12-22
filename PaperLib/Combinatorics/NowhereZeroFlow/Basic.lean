@@ -192,10 +192,10 @@ theorem relSign_mul_relSign (o₁ o₂ o₃ : G.Orientation) (e : E(G)) :
       split_ifs; simp_all
 
 theorem relSign_eq_one_of_isLoopAt (o₁ o₂ : G.Orientation) {e : E(G)} {v : α}
-    (hl : G.IsLoopAt e.1 v) : o₁.relSign o₂ e = 1 := by
+    (hl : G.IsLoopAt e.val v) : o₁.relSign o₂ e = 1 := by
   classical rw [relSign_def]
-  have h1 : (o₁.tail e).1 = v := (o₁.tail_inc e).eq_or_eq_of_isLink hl |>.elim id id
-  have h2 : (o₂.tail e).1 = v := (o₂.tail_inc e).eq_or_eq_of_isLink hl |>.elim id id
+  have h1 : (o₁.tail e).val = v := (o₁.tail_inc e).eq_or_eq_of_isLink hl |>.elim id id
+  have h2 : (o₂.tail e).val = v := (o₂.tail_inc e).eq_or_eq_of_isLink hl |>.elim id id
   simp [Subtype.ext (h1.trans h2.symm)]
 
 /-- Transport an `A`-valued edge assignment from orientation `o₁` to orientation `o₂`. -/
@@ -324,14 +324,14 @@ theorem outwardVal_eq_of_head [AddCommGroup A] (o : G.Orientation) (f : E(G) →
   classical simp [outwardVal_def, ht, hh]
 
 theorem outwardVal_eq_zero_of_not_inc [AddCommGroup A] (o : G.Orientation) (f : E(G) → A)
-    {v : V(G)} {e : E(G)} (h : ¬ G.Inc e.1 v.1) : o.outwardVal f v e = 0 := by
+    {v : V(G)} {e : E(G)} (h : ¬ G.Inc e.val v.val) : o.outwardVal f v e = 0 := by
   classical
   have ht : o.tail e ≠ v := fun heq ↦ h (heq ▸ o.tail_inc e)
   have hh : o.head e ≠ v := fun heq ↦ h (heq ▸ o.head_inc e)
   simp [outwardVal_def, ht, hh]
 
 theorem outwardVal_eq_zero_of_isLoopAt [AddCommGroup A] (o : G.Orientation) (f : E(G) → A)
-    {v : V(G)} {e : E(G)} (hl : G.IsLoopAt e.1 v.1) : o.outwardVal f v e = 0 := by
+    {v : V(G)} {e : E(G)} (hl : G.IsLoopAt e.val v.val) : o.outwardVal f v e = 0 := by
   classical
   have ht : o.tail e = v := Subtype.ext ((o.tail_inc e).eq_or_eq_of_isLink hl |>.elim id id)
   have hh : o.head e = v := Subtype.ext ((o.head_inc e).eq_or_eq_of_isLink hl |>.elim id id)
@@ -358,9 +358,9 @@ theorem outwardVal_eq_zero_of_isLoopAt [AddCommGroup A] (o : G.Orientation) (f :
 
 /-- For a loopless graph and an edge incident to `v`, the outward value is nonzero iff `f e ≠ 0`. -/
 theorem outwardVal_ne_zero_iff [G.Loopless] [AddCommGroup A] (o : G.Orientation) (f : E(G) → A)
-    {v : V(G)} {e : E(G)} (hinc : G.Inc e.1 v.1) : o.outwardVal f v e ≠ 0 ↔ f e ≠ 0 := by
+    {v : V(G)} {e : E(G)} (hinc : G.Inc e.val v.val) : o.outwardVal f v e ≠ 0 ↔ f e ≠ 0 := by
   have hne : o.tail e ≠ o.head e := fun h ↦
-    G.not_isLoopAt e.1 (o.tail e).1 ((o.tail_eq_head_iff_isLoopAt e).mp h)
+    G.not_isLoopAt e.val (o.tail e).val ((o.tail_eq_head_iff_isLoopAt e).mp h)
   rcases hinc.eq_or_eq_of_isLink (o.isLink e) with h | h
   · have ht : o.tail e = v := Subtype.ext h.symm
     rw [o.outwardVal_eq_of_tail f ht fun hh ↦ hne (ht.trans hh.symm)]
@@ -391,10 +391,10 @@ theorem sum_outwardVal_eq_neg_boundary [Fintype E(G)] [AddCommGroup A] (o : G.Or
 theorem isFlow_iff_sum_outwardVal_inc_eq_zero [Fintype E(G)] [AddCommGroup A] (o : G.Orientation)
     (f : E(G) → A) :
     o.IsFlow f ↔ ∀ v : V(G),
-      by classical exact ∑ e : E(G) with G.Inc e.1 v.1, o.outwardVal f v e = 0 := by
+      by classical exact ∑ e : E(G) with G.Inc e.val v.val, o.outwardVal f v e = 0 := by
   classical
   have hsum (v : V(G)) :
-      (∑ e : E(G) with G.Inc e.1 v.1, o.outwardVal f v e) = ∑ e : E(G), o.outwardVal f v e := by
+      (∑ e : E(G) with G.Inc e.val v.val, o.outwardVal f v e) = ∑ e : E(G), o.outwardVal f v e := by
     rw [Finset.sum_filter]; refine Finset.sum_congr rfl fun e _ ↦ ?_
     split_ifs with h
     · rfl
@@ -405,12 +405,12 @@ theorem isFlow_iff_sum_outwardVal_inc_eq_zero [Fintype E(G)] [AddCommGroup A] (o
 outward values sum to `0`. -/
 def IsBalancedPairAt [AddCommGroup A] (o : G.Orientation) (f : E(G) → A) (v : V(G))
     (e₁ e₂ : E(G)) : Prop :=
-  G.Inc e₁.1 v.1 ∧ G.Inc e₂.1 v.1 ∧ e₁ ≠ e₂ ∧ o.outwardVal f v e₁ + o.outwardVal f v e₂ = 0
+  G.Inc e₁.val v.val ∧ G.Inc e₂.val v.val ∧ e₁ ≠ e₂ ∧ o.outwardVal f v e₁ + o.outwardVal f v e₂ = 0
 
 theorem isBalancedPairAt_def [AddCommGroup A] (o : G.Orientation) (f : E(G) → A) (v : V(G))
     (e₁ e₂ : E(G)) :
     o.IsBalancedPairAt f v e₁ e₂ ↔
-      G.Inc e₁.1 v.1 ∧ G.Inc e₂.1 v.1 ∧ e₁ ≠ e₂ ∧
+      G.Inc e₁.val v.val ∧ G.Inc e₂.val v.val ∧ e₁ ≠ e₂ ∧
         o.outwardVal f v e₁ + o.outwardVal f v e₂ = 0 := Iff.rfl
 
 theorem IsBalancedPairAt.symm [AddCommGroup A] {o : G.Orientation} {f : E(G) → A} {v : V(G)}
@@ -490,7 +490,7 @@ noncomputable def walkIndicator (o : G.Orientation) : {x y : α} → G.Walk x y 
   | x, _, .cons e h p, e' => by
     classical
     exact (if e' = ⟨e, h.edge_mem⟩ then
-        (if (o.tail ⟨e, h.edge_mem⟩).1 = x then 1 else -1) else 0) +
+        (if (o.tail ⟨e, h.edge_mem⟩).val = x then 1 else -1) else 0) +
       o.walkIndicator p e'
 
 @[simp] theorem walkIndicator_nil (o : G.Orientation) (x : α) (e : E(G)) :
@@ -501,11 +501,11 @@ theorem walkIndicator_cons (o : G.Orientation) {x y z : α} (e : β) (h : G.IsLi
     o.walkIndicator (.cons e h p) e' =
       (by classical
         exact if e' = ⟨e, h.edge_mem⟩ then
-          (if (o.tail ⟨e, h.edge_mem⟩).1 = x then 1 else -1) else 0) +
+          (if (o.tail ⟨e, h.edge_mem⟩).val = x then 1 else -1) else 0) +
       o.walkIndicator p e' := (rfl)
 
 theorem walkIndicator_eq_zero_of_notMem (o : G.Orientation) {x y : α} {p : G.Walk x y}
-    {e : E(G)} (he : e.1 ∉ p.edges) : o.walkIndicator p e = 0 := by
+    {e : E(G)} (he : e.val ∉ p.edges) : o.walkIndicator p e = 0 := by
   classical induction p with
   | nil => rfl
   | cons f hf p ih =>
@@ -520,7 +520,7 @@ theorem walkIndicator_append (o : G.Orientation) {x y z : α} (p : G.Walk x y) (
   | cons f hf p ih => rw [Walk.cons_append, walkIndicator_cons, walkIndicator_cons, ih, add_assoc]
 
 theorem walkIndicator_eq_one_or_neg_one_of_isTrail (o : G.Orientation) {x y : α}
-    {p : G.Walk x y} (hp : p.IsTrail) {e : E(G)} (he : e.1 ∈ p.edges) :
+    {p : G.Walk x y} (hp : p.IsTrail) {e : E(G)} (he : e.val ∈ p.edges) :
     o.walkIndicator p e = 1 ∨ o.walkIndicator p e = -1 := by
   classical induction p with
   | nil => simp at he
@@ -538,7 +538,7 @@ theorem walkIndicator_eq_one_or_neg_one_of_isTrail (o : G.Orientation) {x y : α
 theorem boundary_walkIndicator [Finite E(G)] (o : G.Orientation) {x y : α} (p : G.Walk x y)
     (v : V(G)) :
     o.boundary (o.walkIndicator p) v =
-      (by classical exact (if v.1 = y then (1 : ℤ) else 0) - (if v.1 = x then 1 else 0)) := by
+      (by classical exact (if v.val = y then (1 : ℤ) else 0) - (if v.val = x then 1 else 0)) := by
   let _ := Fintype.ofFinite E(G); classical
   induction p with
   | @nil a =>
@@ -547,38 +547,39 @@ theorem boundary_walkIndicator [Finite E(G)] (o : G.Orientation) {x y : α} (p :
   | @cons x y z f hf p ih =>
     set e₀ : E(G) := ⟨f, hf.edge_mem⟩
     have hsplit : o.walkIndicator (.cons f hf p) =
-        (fun e' ↦ if e' = e₀ then (if (o.tail e₀).1 = x then (1 : ℤ) else -1) else 0) +
+        (fun e' ↦ if e' = e₀ then (if (o.tail e₀).val = x then (1 : ℤ) else -1) else 0) +
         o.walkIndicator p := funext fun _ ↦ rfl
     rw [hsplit, o.boundary_add, ih]
     have hstep :
-        o.boundary (fun e' ↦ if e' = e₀ then (if (o.tail e₀).1 = x then (1 : ℤ) else -1) else 0) v =
-          (if v.1 = y then (1 : ℤ) else 0) - (if v.1 = x then 1 else 0) := by
+        o.boundary (fun e' ↦ if e' = e₀ then (if (o.tail e₀).val =
+          x then (1 : ℤ) else -1) else 0) v =
+          (if v.val = y then (1 : ℤ) else 0) - (if v.val = x then 1 else 0) := by
       rw [o.boundary_eq_sum, Finset.sum_filter, Finset.sum_filter]
       have h1 : (∑ e' : E(G), if o.head e' = v then
-          (if e' = e₀ then (if (o.tail e₀).1 = x then (1 : ℤ) else -1) else 0) else 0) =
-          if o.head e₀ = v then (if (o.tail e₀).1 = x then (1 : ℤ) else -1) else 0 := by
+          (if e' = e₀ then (if (o.tail e₀).val = x then (1 : ℤ) else -1) else 0) else 0) =
+          if o.head e₀ = v then (if (o.tail e₀).val = x then (1 : ℤ) else -1) else 0 := by
         rw [Finset.sum_eq_single e₀ (fun _ _ hne ↦ by simp [hne])
           (fun h ↦ absurd (Finset.mem_univ _) h)]; simp only [↓reduceIte]
       have h2 : (∑ e' : E(G), if o.tail e' = v then
-          (if e' = e₀ then (if (o.tail e₀).1 = x then (1 : ℤ) else -1) else 0) else 0) =
-          if o.tail e₀ = v then (if (o.tail e₀).1 = x then (1 : ℤ) else -1) else 0 := by
+          (if e' = e₀ then (if (o.tail e₀).val = x then (1 : ℤ) else -1) else 0) else 0) =
+          if o.tail e₀ = v then (if (o.tail e₀).val = x then (1 : ℤ) else -1) else 0 := by
         rw [Finset.sum_eq_single e₀ (fun _ _ hne ↦ by simp [hne])
           (fun h ↦ absurd (Finset.mem_univ _) h)]; simp only [↓reduceIte]
       rw [h1, h2]
       rcases (o.isLink e₀).eq_and_eq_or_eq_and_eq hf with ⟨htx, hhy⟩ | ⟨hty, hhx⟩
-      · have hht : o.head e₀ = v ↔ v.1 = y := by rw [Subtype.ext_iff, hhy, eq_comm]
-        have htt : o.tail e₀ = v ↔ v.1 = x := by rw [Subtype.ext_iff, htx, eq_comm]
+      · have hht : o.head e₀ = v ↔ v.val = y := by rw [Subtype.ext_iff, hhy, eq_comm]
+        have htt : o.tail e₀ = v ↔ v.val = x := by rw [Subtype.ext_iff, htx, eq_comm]
         simp only [htx, ↓reduceIte, hht, htt]
       · by_cases hxy : x = y
         · subst hxy
-          have hht : o.head e₀ = v ↔ v.1 = x := by rw [Subtype.ext_iff, hhx, eq_comm]
-          have htt : o.tail e₀ = v ↔ v.1 = x := by rw [Subtype.ext_iff, hty, eq_comm]
+          have hht : o.head e₀ = v ↔ v.val = x := by rw [Subtype.ext_iff, hhx, eq_comm]
+          have htt : o.tail e₀ = v ↔ v.val = x := by rw [Subtype.ext_iff, hty, eq_comm]
           simp [hty, hht, htt]
-        · have hne : (o.tail e₀).1 ≠ x := fun h ↦ hxy (h.symm.trans hty)
-          have hht : o.head e₀ = v ↔ v.1 = x := by rw [Subtype.ext_iff, hhx, eq_comm]
-          have htt : o.tail e₀ = v ↔ v.1 = y := by rw [Subtype.ext_iff, hty, eq_comm]
+        · have hne : (o.tail e₀).val ≠ x := fun h ↦ hxy (h.symm.trans hty)
+          have hht : o.head e₀ = v ↔ v.val = x := by rw [Subtype.ext_iff, hhx, eq_comm]
+          have htt : o.tail e₀ = v ↔ v.val = y := by rw [Subtype.ext_iff, hty, eq_comm]
           simp only [hne, ↓reduceIte, hht, htt]
-          by_cases hvx : v.1 = x <;> by_cases hvy : v.1 = y <;>
+          by_cases hvx : v.val = x <;> by_cases hvy : v.val = y <;>
             simp [hvx, hvy, hxy, Ne.symm hxy]
     rw [hstep]; abel
 
@@ -596,12 +597,14 @@ theorem walkIndicator_eq_transportFlow (o₁ o₂ : G.Orientation) {x y : α} (p
       · simp [ht]
       · by_cases h : o₁.tail ⟨f, hf.edge_mem⟩ = o₂.tail ⟨f, hf.edge_mem⟩
         · simp [h]
-        · have hne_th : (o₁.tail ⟨f, hf.edge_mem⟩).1 ≠ (o₁.head ⟨f, hf.edge_mem⟩).1 := fun heq ↦
+        · have hne_th : (o₁.tail ⟨f, hf.edge_mem⟩).val ≠ (o₁.head ⟨f, hf.edge_mem⟩).val := fun heq ↦
             h (Subtype.ext (heq.trans (congrArg Subtype.val hht)))
           rcases (o₁.isLink ⟨f, hf.edge_mem⟩).eq_and_eq_or_eq_and_eq hf with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · have h2' : (o₂.tail ⟨f, hf.edge_mem⟩).1 = y := (congrArg Subtype.val hht).symm.trans h2
+          · have h2' : (o₂.tail ⟨f, hf.edge_mem⟩).val = y :=
+            (congrArg Subtype.val hht).symm.trans h2
             simp [h, h1, h2', show y ≠ x from fun hyx ↦ hne_th (h1.trans (hyx.symm.trans h2.symm))]
-          · have h2' : (o₂.tail ⟨f, hf.edge_mem⟩).1 = x := (congrArg Subtype.val hht).symm.trans h2
+          · have h2' : (o₂.tail ⟨f, hf.edge_mem⟩).val = x :=
+            (congrArg Subtype.val hht).symm.trans h2
             simp [h, h1, h2', show y ≠ x from fun hyx ↦ hne_th (h1.trans (hyx.trans h2.symm))]
     · simp [he]
 
@@ -609,7 +612,7 @@ private theorem outwardVal_walkIndicator_of_append [G.Loopless] (o : G.Orientati
     {p₁ : G.Walk u x} {p₂ : G.Walk y w} {f : β} (hf : G.IsLink f x y)
     (htrail : (p₁.append (.cons f hf p₂)).IsTrail) (v : V(G)) :
     o.outwardVal (o.walkIndicator (p₁.append (.cons f hf p₂))) v ⟨f, hf.edge_mem⟩ =
-      (by classical exact if v.1 = x then 1 else if v.1 = y then -1 else 0) := by
+      (by classical exact if v.val = x then 1 else if v.val = y then -1 else 0) := by
   classical
   set e₀ : E(G) := ⟨f, hf.edge_mem⟩
   have he_nodup : (p₁.edges ++ f :: p₂.edges).Nodup := by
@@ -618,21 +621,21 @@ private theorem outwardVal_walkIndicator_of_append [G.Loopless] (o : G.Orientati
     (List.nodup_append.mp he_nodup).2.2 f h f List.mem_cons_self rfl
   have hf2 : f ∉ p₂.edges := (List.nodup_cons.mp (List.nodup_append.mp he_nodup).2.1).1
   have hval : o.walkIndicator (p₁.append (.cons f hf p₂)) e₀ =
-      if (o.tail e₀).1 = x then 1 else -1 := by
+      if (o.tail e₀).val = x then 1 else -1 := by
     rw [o.walkIndicator_append, o.walkIndicator_eq_zero_of_notMem hf1, zero_add,
       o.walkIndicator_cons, o.walkIndicator_eq_zero_of_notMem hf2, add_zero]; simp [e₀]
   have hxy : x ≠ y := hf.ne
   rw [outwardVal_def, hval]
   rcases (o.isLink e₀).eq_and_eq_or_eq_and_eq hf with ⟨htx, hhy⟩ | ⟨hty, hhx⟩
-  · have ht : o.tail e₀ = v ↔ v.1 = x := by rw [Subtype.ext_iff, htx, eq_comm]
-    have hh : o.head e₀ = v ↔ v.1 = y := by rw [Subtype.ext_iff, hhy, eq_comm]
+  · have ht : o.tail e₀ = v ↔ v.val = x := by rw [Subtype.ext_iff, htx, eq_comm]
+    have hh : o.head e₀ = v ↔ v.val = y := by rw [Subtype.ext_iff, hhy, eq_comm]
     simp only [htx, ↓reduceIte, ht, hh]
-    by_cases hvx : v.1 = x <;> by_cases hvy : v.1 = y <;> simp [hvx, hvy, hxy, Ne.symm hxy]
-  · have hne : (o.tail e₀).1 ≠ x := fun h ↦ hxy (h.symm.trans hty)
-    have ht : o.tail e₀ = v ↔ v.1 = y := by rw [Subtype.ext_iff, hty, eq_comm]
-    have hh : o.head e₀ = v ↔ v.1 = x := by rw [Subtype.ext_iff, hhx, eq_comm]
+    by_cases hvx : v.val = x <;> by_cases hvy : v.val = y <;> simp [hvx, hvy, hxy, Ne.symm hxy]
+  · have hne : (o.tail e₀).val ≠ x := fun h ↦ hxy (h.symm.trans hty)
+    have ht : o.tail e₀ = v ↔ v.val = y := by rw [Subtype.ext_iff, hty, eq_comm]
+    have hh : o.head e₀ = v ↔ v.val = x := by rw [Subtype.ext_iff, hhx, eq_comm]
     simp only [hne, ↓reduceIte, ht, hh]
-    by_cases hvx : v.1 = x <;> by_cases hvy : v.1 = y <;> simp [hvx, hvy, hxy, Ne.symm hxy]
+    by_cases hvx : v.val = x <;> by_cases hvy : v.val = y <;> simp [hvx, hvy, hxy, Ne.symm hxy]
 
 end Orientation
 
@@ -650,23 +653,23 @@ theorem indicator_def (Q : G.DirectedCycle) (o : G.Orientation) (e : E(G)) :
   funext fun e ↦ by cases h : Q.rev <;> simp [indicator_def, reverse, h]
 
 theorem indicator_eq_zero_of_notMem (Q : G.DirectedCycle) (o : G.Orientation) {e : E(G)}
-    (he : e.1 ∉ Q.walk.edges) : Q.indicator o e = 0 := by
+    (he : e.val ∉ Q.walk.edges) : Q.indicator o e = 0 := by
   rw [indicator_def, o.walkIndicator_eq_zero_of_notMem he, mul_zero]
 
 theorem indicator_eq_one_or_neg_one (Q : G.DirectedCycle) (o : G.Orientation) {e : E(G)}
-    (he : e.1 ∈ Q.walk.edges) : Q.indicator o e = 1 ∨ Q.indicator o e = -1 := by
+    (he : e.val ∈ Q.walk.edges) : Q.indicator o e = 1 ∨ Q.indicator o e = -1 := by
   rw [indicator_def]
   rcases o.walkIndicator_eq_one_or_neg_one_of_isTrail Q.isCycle.isTrail he with h | h <;>
     cases Q.rev <;> simp [h]
 
 @[simp] theorem indicator_ne_zero_iff (Q : G.DirectedCycle) (o : G.Orientation) (e : E(G)) :
-    Q.indicator o e ≠ 0 ↔ e.1 ∈ Q.walk.edges :=
+    Q.indicator o e ≠ 0 ↔ e.val ∈ Q.walk.edges :=
   ⟨fun hne ↦ by by_contra hnot; exact hne (Q.indicator_eq_zero_of_notMem o hnot),
     fun hmem ↦ by rcases Q.indicator_eq_one_or_neg_one o hmem with h | h <;> simp [h]⟩
 
 theorem indicator_mem_sign (Q : G.DirectedCycle) (o : G.Orientation) (e : E(G)) :
     Q.indicator o e = -1 ∨ Q.indicator o e = 0 ∨ Q.indicator o e = 1 := by
-  by_cases he : e.1 ∈ Q.walk.edges
+  by_cases he : e.val ∈ Q.walk.edges
   · rcases Q.indicator_eq_one_or_neg_one o he with h | h <;> simp [h]
   · exact .inr (.inl (Q.indicator_eq_zero_of_notMem o he))
 
@@ -687,7 +690,7 @@ theorem isFlow_indicator [Finite E(G)] (Q : G.DirectedCycle) (o : G.Orientation)
     (o : G.Orientation) :
     (ofIsLoopAt h rev).indicator o ⟨e, h.edge_mem⟩ = if rev then -1 else 1 := by
   classical
-  have ht : (o.tail ⟨e, h.edge_mem⟩).1 = v :=
+  have ht : (o.tail ⟨e, h.edge_mem⟩).val = v :=
     (o.tail_inc ⟨e, h.edge_mem⟩).eq_or_eq_of_isLink h |>.elim id id
   have hlink : G.IsLink e v v := h
   have hw : o.walkIndicator (ofIsLoopAt h rev).walk ⟨e, h.edge_mem⟩ = 1 := by
@@ -697,7 +700,7 @@ theorem isFlow_indicator [Finite E(G)] (Q : G.DirectedCycle) (o : G.Orientation)
   rw [indicator_def, hw, mul_one]; rfl
 
 theorem indicator_ofIsLoopAt_of_ne {e : β} {v : α} (h : G.IsLoopAt e v) (rev : Bool)
-    (o : G.Orientation) {e' : E(G)} (hne : e'.1 ≠ e) :
+    (o : G.Orientation) {e' : E(G)} (hne : e'.val ≠ e) :
     (ofIsLoopAt h rev).indicator o e' = 0 := by
   apply indicator_eq_zero_of_notMem; simp [ofIsLoopAt_edges, hne]
 
@@ -730,15 +733,15 @@ private theorem rotate_cycle_to_vertex [DecidableEq α] {u v : α} {c : G.Walk u
 `v` on `Q`, there exist two distinct edges `e₁, e₂` of `Q` incident to `v` with outward indicator
 values `-1` and `+1` respectively, and every other edge of `G` has outward indicator value `0`. -/
 theorem exists_ends_at_vertex [G.Loopless] (Q : G.DirectedCycle) (o : G.Orientation) (v : V(G))
-    (hv : v.1 ∈ Q.walk.support) :
-    ∃ e₁ e₂ : E(G), e₁ ≠ e₂ ∧ e₁.1 ∈ Q.walk.edges ∧ e₂.1 ∈ Q.walk.edges ∧
-      G.Inc e₁.1 v.1 ∧ G.Inc e₂.1 v.1 ∧
+    (hv : v.val ∈ Q.walk.support) :
+    ∃ e₁ e₂ : E(G), e₁ ≠ e₂ ∧ e₁.val ∈ Q.walk.edges ∧ e₂.val ∈ Q.walk.edges ∧
+      G.Inc e₁.val v.val ∧ G.Inc e₂.val v.val ∧
       o.outwardVal (Q.indicator o) v e₁ = -1 ∧ o.outwardVal (Q.indicator o) v e₂ = 1 ∧
       (∀ e : E(G), e ≠ e₁ → e ≠ e₂ → o.outwardVal (Q.indicator o) v e = 0) ∧
-      (∀ e : E(G), e.1 ∈ Q.walk.edges → G.Inc e.1 v.1 → e = e₁ ∨ e = e₂) := by
+      (∀ e : E(G), e.val ∈ Q.walk.edges → G.Inc e.val v.val → e = e₁ ∨ e = e₂) := by
   classical
   obtain ⟨hc'_cyc, hc'_edges, hc'_ind⟩ := rotate_cycle_to_vertex Q.isCycle hv
-  set c' : G.Walk v.1 v.1 := (Q.walk.dropUntil v.1 hv).append (Q.walk.takeUntil v.1 hv)
+  set c' : G.Walk v.val v.val := (Q.walk.dropUntil v.val hv).append (Q.walk.takeUntil v.val hv)
   cases hc'eq : c' with
   | nil => exact absurd hc'eq hc'_cyc.ne_nil
   | @cons _ w _ f₂ hf₂ p =>
@@ -769,12 +772,12 @@ theorem exists_ends_at_vertex [G.Loopless] (Q : G.DirectedCycle) (o : G.Orientat
         simpa [e₁, ← hc'_decomp, hf₁.ne] using o.outwardVal_walkIndicator_of_append
           (p₁ := .cons f₂ hf₂ q.reverse) (p₂ := .nil) hf₁.symm
           (by simpa [← hc'_decomp] using hc'_cyc.isTrail) v
-      have hv_not_q : v.1 ∉ q.reverse.support := by
-        have hnodup : (q.reverse.support ++ [v.1]).Nodup := by
+      have hv_not_q : v.val ∉ q.reverse.support := by
+        have hnodup : (q.reverse.support ++ [v.val]).Nodup := by
           simpa [hp_eq, Walk.support_append, IsLink.support_toWalk] using hp_path.support_nodup
-        exact fun hm ↦ (List.nodup_append.mp hnodup).2.2 v.1 hm v.1 List.mem_cons_self rfl
-      have hother : ∀ e : E(G), e.1 ∈ (Walk.cons f₂ hf₂ p).edges → e ≠ e₁ → e ≠ e₂ →
-          ¬ G.Inc e.1 v.1 := fun e he_mem hne1 hne2 hinc ↦ by
+        exact fun hm ↦ (List.nodup_append.mp hnodup).2.2 v.val hm v.val List.mem_cons_self rfl
+      have hother : ∀ e : E(G), e.val ∈ (Walk.cons f₂ hf₂ p).edges → e ≠ e₁ → e ≠ e₂ →
+          ¬ G.Inc e.val v.val := fun e he_mem hne1 hne2 hinc ↦ by
         rw [hc'_decomp, Walk.edges_append, Walk.edges_cons, Walk.edges_cons, Walk.edges_nil,
           List.mem_append, List.mem_cons, List.mem_singleton] at he_mem
         rcases he_mem with (rfl | heq) | rfl
@@ -790,14 +793,14 @@ theorem exists_ends_at_vertex [G.Loopless] (Q : G.DirectedCycle) (o : G.Orientat
         rw [hfn, o.outwardVal_zsmul]; simp only [Orientation.outwardVal_def, ← hc'_ind]; rfl
       have hzero : ∀ e : E(G), e ≠ e₁ → e ≠ e₂ → o.outwardVal (Q.indicator o) v e = 0 :=
         fun e hne1 hne2 ↦ by
-          by_cases he : e.1 ∈ Q.walk.edges
-          · exact o.outwardVal_eq_zero_of_not_inc _ (hother e ((hc'_edges e.1).mpr he) hne1 hne2)
+          by_cases he : e.val ∈ Q.walk.edges
+          · exact o.outwardVal_eq_zero_of_not_inc _ (hother e ((hc'_edges e.val).mpr he) hne1 hne2)
           · simp only [Orientation.outwardVal_def, Q.indicator_eq_zero_of_notMem o he,
               neg_zero, ite_self]
-      have huniq : ∀ e : E(G), e.1 ∈ Q.walk.edges → G.Inc e.1 v.1 → e = e₁ ∨ e = e₂ :=
+      have huniq : ∀ e : E(G), e.val ∈ Q.walk.edges → G.Inc e.val v.val → e = e₁ ∨ e = e₂ :=
         fun e he hinc ↦ by
           by_contra hnot; push Not at hnot
-          exact hother e ((hc'_edges e.1).mpr he) hnot.1 hnot.2 hinc
+          exact hother e ((hc'_edges e.val).mpr he) hnot.1 hnot.2 hinc
       cases hrevQ : Q.rev
       · refine ⟨e₁, e₂, he₁₂, (hc'_edges f₁).mp he₁_mem, (hc'_edges f₂).mp he₂_mem,
           hf₁.inc_left, hf₂.inc_left, ?_, ?_, hzero, huniq⟩ <;>

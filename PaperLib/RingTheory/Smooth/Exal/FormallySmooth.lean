@@ -113,14 +113,14 @@ attached to an ideal `J : _root_.Ideal A`. -/
     rw [_root_.Ideal.Quotient.eq_zero_iff_mem]
     refine ⟨fun hr ↦ ⟨J.toCotangent ⟨r, hr⟩, rfl⟩, fun ⟨c, hc⟩ ↦ ?_⟩
     obtain ⟨x, rfl⟩ := J.toCotangent_surjective c
-    simpa using J.sub_mem x.2 (_root_.Ideal.pow_le_self two_ne_zero
-      (_root_.Ideal.Quotient.eq.1 (hc : _root_.Ideal.Quotient.mk _ x.1 = _)))
+    simpa using J.sub_mem x.property (_root_.Ideal.pow_le_self two_ne_zero
+      (_root_.Ideal.Quotient.eq.1 (hc : _root_.Ideal.Quotient.mk _ x.val = _)))
   mul_ι z c := by
     obtain ⟨r, rfl⟩ := _root_.Ideal.Quotient.mk_surjective z
     obtain ⟨x, rfl⟩ := J.toCotangent_surjective c
-    change _root_.Ideal.Quotient.mk (J ^ 2) r * _root_.Ideal.Quotient.mk (J ^ 2) x.1 =
+    change _root_.Ideal.Quotient.mk (J ^ 2) r * _root_.Ideal.Quotient.mk (J ^ 2) x.val =
       J.cotangentToQuotientSquare (r • J.toCotangent x)
-    rw [← map_smul]; exact (map_mul (_root_.Ideal.Quotient.mk (J ^ 2)) r x.1).symm
+    rw [← map_smul]; exact (map_mul (_root_.Ideal.Quotient.mk (J ^ 2)) r x.val).symm
 
 /-- The projection `(cotangentSquareZero J).π` reduces modulo `J²` to modulo `J`. -/
 @[simp, grind =] theorem cotangentSquareZero_π_mk (J : _root_.Ideal A) (r : A) :
@@ -259,9 +259,9 @@ noncomputable def h1CotangentQuotientEquiv (J : _root_.Ideal A) :
       ⟨_root_.Algebra.Extension.Cotangent.mk
         ⟨MvPolynomial.C (x : A), by
           change algebraMap (_root_.Algebra.Generators.self A (A ⧸ J)).Ring (A ⧸ J)
-            (MvPolynomial.C x.1) = 0
+            (MvPolynomial.C x.val) = 0
           rw [_root_.Algebra.Generators.algebraMap_apply, MvPolynomial.aeval_C]
-          exact _root_.Ideal.Quotient.eq_zero_iff_mem.2 x.2⟩,
+          exact _root_.Ideal.Quotient.eq_zero_iff_mem.2 x.property⟩,
         _root_.Algebra.Extension.Cotangent.mk_C_mem_ker_cotangentComplex
           (_root_.Algebra.Generators.self A (A ⧸ J)) _⟩ := by
   have _ : _root_.Algebra.FormallySmooth A (quotientExtension J).Ring :=
@@ -278,7 +278,7 @@ noncomputable def h1CotangentQuotientEquiv (J : _root_.Ideal A) :
         rw [_root_.Algebra.Generators.algebraMap_apply, MvPolynomial.aeval_C]; rfl
   have hsymm : (quotientExtensionCotangentEquiv J).symm (J.toCotangent x) =
       _root_.Algebra.Extension.Cotangent.mk
-        ⟨x.1, _root_.Ideal.Quotient.eq_zero_iff_mem.2 x.2⟩ := rfl
+        ⟨x.val, _root_.Ideal.Quotient.eq_zero_iff_mem.2 x.property⟩ := rfl
   change (quotientExtension J).equivH1CotangentOfFormallySmooth
     ((quotientExtensionH1EquivCotangent J).symm
       ((quotientExtensionCotangentEquiv J).symm (J.toCotangent x))) = _
@@ -316,7 +316,7 @@ private theorem cotangentSquareZero_pushout_eq_exalClassifyingMap
     exact (PaperLib.Ideal.cotangentSquareZero J).π_toPushout α (_root_.Ideal.Quotient.mk (J ^ 2) r)
   · obtain ⟨x, rfl⟩ := _root_.Algebra.Extension.Cotangent.mk_surjective c
     exact (PaperLib.Ideal.cotangentSquareZero J).toPushout_ι α
-      (J.toCotangent ⟨x.1, _root_.Ideal.Quotient.eq_zero_iff_mem.1 x.2⟩)
+      (J.toCotangent ⟨x.val, _root_.Ideal.Quotient.eq_zero_iff_mem.1 x.property⟩)
 
 /-- Canonical mutually inverse `(A ⧸ J)`-linear isomorphisms
 `Exal A (A ⧸ J) M ≃ₗ[A ⧸ J] (J.Cotangent →ₗ[A ⧸ J] M)` given in the forward direction by
@@ -336,7 +336,7 @@ noncomputable def quotientEquivHomCotangent :
     rw [cotangentSquareZero_pushout_eq_exalClassifyingMap, toHomH1Cotangent_exalClassifyingMap]
     ext c; obtain ⟨x, rfl⟩ := J.toCotangent_surjective c
     have hkey : ((quotientExtension J).equivH1CotangentOfFormallySmooth.symm
-        ((h1CotangentQuotientEquiv J).symm (J.toCotangent x))).1 =
+        ((h1CotangentQuotientEquiv J).symm (J.toCotangent x))).val =
         (PaperLib.Algebra.quotientExtensionCotangentEquiv J).symm (J.toCotangent x) := by
       have heq := (h1CotangentQuotientEquiv J).apply_symm_apply (J.toCotangent x)
       exact (PaperLib.Algebra.quotientExtensionCotangentEquiv J).injective heq

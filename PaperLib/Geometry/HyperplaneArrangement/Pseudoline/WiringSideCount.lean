@@ -37,6 +37,8 @@ degrees of `PaperLib.LineArrangement.wiringPolygonalComplex W`.
 - B. Grünbaum, *Arrangements and Spreads*, CBMS Reg. Conf. Ser. Math. 10, AMS, 1972.
 - J. E. Goodman and R. Pollack, *Semispaces of configurations, cell complexes of arrangements*,
   J. Combin. Theory Ser. A 37 (1984), 257–293.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,7 +72,7 @@ private lemma sideCount_eq_two_of_pair {n : ℕ} (W : WiringDiagram n)
     (wiringPolygonalComplex W).sideCount d = 2 := by
   rw [sideCount_eq_card_face_mem]
   let eqv : {f : WiringFace W // d ∈ wiringFaceDarts W f} ≃ Bool :=
-    { toFun := fun f ↦ decide (f.1 = f₁)
+    { toFun := fun f ↦ decide (f.val = f₁)
       invFun := fun
         | true => ⟨f₁, (h f₁).mpr (Or.inl rfl)⟩
         | false => ⟨f₂, (h f₂).mpr (Or.inr rfl)⟩
@@ -761,7 +763,7 @@ theorem mem_wiringFaceDarts_infWrapDart {n : ℕ} (W : WiringDiagram n) (f : Wir
   | bottomFace => simp [kLast]
   | leftGap j =>
     refine iff_of_false (fun ⟨hsl, hidx⟩ ↦ hsl ?_) (by rintro (h | h) <;> cases h)
-    have hval := congrArg (fun x ↦ (slopeFun W x).1) hidx
+    have hval := congrArg (fun x ↦ (slopeFun W x).val) hidx
     rw [congrArg Subtype.val (slopeFun_slopeIndex W ⟨_, rfl⟩)] at hval
     have hlast : W.slope ⟨j.val, by omega⟩ = W.slope ⟨n - 1, by have := W.two_le; omega⟩ :=
       hval.trans (slopeFun_last W)
@@ -772,7 +774,7 @@ theorem mem_wiringFaceDarts_infWrapDart {n : ℕ} (W : WiringDiagram n) (f : Wir
     omega
   | rightGap j =>
     refine iff_of_false (fun ⟨hsl, hidx⟩ ↦ hsl ?_) (by rintro (h | h) <;> cases h)
-    have hval := congrArg (fun x ↦ (slopeFun W x).1) hidx
+    have hval := congrArg (fun x ↦ (slopeFun W x).val) hidx
     rw [congrArg Subtype.val (slopeFun_slopeIndex W ⟨_, rfl⟩)] at hval
     have htop : W.slope ((W.permAt W.numEvents).symm ⟨j.val + 1, by omega⟩) =
         W.slope ⟨n - 1, by have := W.two_le; omega⟩ := hval.trans (slopeFun_last W)
@@ -799,7 +801,7 @@ theorem existsTwo_face_infSeg_false {n : ℕ} (W : WiringDiagram n)
     refine ⟨.topFace, .bottomFace, by simp, fun f ↦ ?_⟩
     rw [hwrap, mem_wiringFaceDarts_infWrapDart]
   · have hk_lt : k.val < (slopeFinset W).card - 1 := by omega
-    let σ : ℤ := (slopeFun W k).1
+    let σ : ℤ := (slopeFun W k).val
     have hσ_gt : W.slope ⟨n - 1, by have := W.two_le; omega⟩ < σ := by
       have hs := slopeFun_strictAnti W (Fin.lt_def.mpr hk_lt :
         k < ⟨(slopeFinset W).card - 1, by omega⟩)
@@ -807,7 +809,7 @@ theorem existsTwo_face_infSeg_false {n : ℕ} (W : WiringDiagram n)
       rwa [slopeFun_last W] at hs
     let SL : Finset (Fin n) := Finset.univ.filter (fun i ↦ W.slope i = σ)
     have hSL_ne : SL.Nonempty := by
-      obtain ⟨i, hi⟩ := (slopeFun W k).2
+      obtain ⟨i, hi⟩ := (slopeFun W k).property
       exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
     let iMax := SL.max' hSL_ne
     have hiMax_mem : W.slope iMax = σ := (Finset.mem_filter.mp (Finset.max'_mem SL hSL_ne)).2
@@ -829,7 +831,7 @@ theorem existsTwo_face_infSeg_false {n : ℕ} (W : WiringDiagram n)
     let g : Fin n → ℤ := fun q ↦ W.slope ((W.permAt W.numEvents).symm q)
     let SR : Finset (Fin n) := Finset.univ.filter (fun q ↦ g q = σ)
     have hSR_ne : SR.Nonempty := by
-      obtain ⟨i, hi⟩ := (slopeFun W k).2
+      obtain ⟨i, hi⟩ := (slopeFun W k).property
       refine ⟨W.permAt W.numEvents i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
       dsimp only [g]; rw [Equiv.symm_apply_apply]; exact hi
     let qMin := SR.min' hSR_ne
@@ -861,7 +863,7 @@ theorem existsTwo_face_infSeg_false {n : ℕ} (W : WiringDiagram n)
       simp only [WiringFace.leftGap.injEq, reduceCtorEq, or_false]
       constructor
       · rintro ⟨hsl, hidx⟩
-        have hval := congrArg (fun x ↦ (slopeFun W x).1) hidx
+        have hval := congrArg (fun x ↦ (slopeFun W x).val) hidx
         rw [congrArg Subtype.val (slopeFun_slopeIndex W ⟨_, rfl⟩)] at hval
         change W.slope ⟨j.val, by omega⟩ = σ at hval
         have hle1 : j.val ≤ jL.val := Finset.le_max' SL _
@@ -883,7 +885,7 @@ theorem existsTwo_face_infSeg_false {n : ℕ} (W : WiringDiagram n)
       simp only [reduceCtorEq, WiringFace.rightGap.injEq, false_or]
       constructor
       · rintro ⟨hsl, hidx⟩
-        have hval := congrArg (fun x ↦ (slopeFun W x).1) hidx
+        have hval := congrArg (fun x ↦ (slopeFun W x).val) hidx
         rw [congrArg Subtype.val (slopeFun_slopeIndex W ⟨_, rfl⟩)] at hval
         change g ⟨j.val + 1, by omega⟩ = σ at hval
         have hle1 : jR.val ≤ j.val := by

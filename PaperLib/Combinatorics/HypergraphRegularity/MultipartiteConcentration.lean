@@ -578,28 +578,28 @@ theorem exists_adaptive_path_of_mgf {S ι : Type*} (m : ℕ) (s₀ : S)
       (∀ j ∈ J, ∀ k : Fin (m + 1), Φ j (path k) < B j) := by
   let pot (k : ℕ) (s : S) : ℝ :=
     ∑ j ∈ J, Real.exp (tParam * (Φ j s - B j) +
-      (Real.exp tParam - 1) * ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ k ≤ t.1), q j t)
+      (Real.exp tParam - 1) * ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ k ≤ t.val), q j t)
   have hstep : ∀ (t : Fin m) (s : S),
-      ∃ s' ∈ step t s, pot (t.1 + 1) s' ≤ pot t.1 s := by
+      ∃ s' ∈ step t s, pot (t.val + 1) s' ≤ pot t.val s := by
     intro t s
     have hcard_pos : (0 : ℝ) < ((step t s).card : ℝ) := by
       exact_mod_cast (hne t s).card_pos
-    have hsum_le : ∑ s' ∈ step t s, pot (t.1 + 1) s' ≤ ((step t s).card : ℝ) * pot t.1 s := by
+    have hsum_le : ∑ s' ∈ step t s, pot (t.val + 1) s' ≤ ((step t s).card : ℝ) * pot t.val s := by
       simp only [pot]
       rw [Finset.sum_comm, Finset.mul_sum]
       refine Finset.sum_le_sum fun j hj ↦ ?_
-      let tail := ∑ u ∈ Finset.univ.filter (fun u : Fin m ↦ t.1 + 1 ≤ u.1), q j u
-      have hsplit_tail : ∑ u ∈ Finset.univ.filter (fun u : Fin m ↦ t.1 ≤ u.1), q j u =
+      let tail := ∑ u ∈ Finset.univ.filter (fun u : Fin m ↦ t.val + 1 ≤ u.val), q j u
+      have hsplit_tail : ∑ u ∈ Finset.univ.filter (fun u : Fin m ↦ t.val ≤ u.val), q j u =
           q j t + tail := by
-        have hfilt : Finset.univ.filter (fun u : Fin m ↦ t.1 ≤ u.1) =
-            insert t (Finset.univ.filter (fun u : Fin m ↦ t.1 + 1 ≤ u.1)) := by
+        have hfilt : Finset.univ.filter (fun u : Fin m ↦ t.val ≤ u.val) =
+            insert t (Finset.univ.filter (fun u : Fin m ↦ t.val + 1 ≤ u.val)) := by
           ext u; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
           exact ⟨fun hu ↦ by
             by_cases htu : u = t
             · exact Or.inl htu
             · exact Or.inr (by omega),
             fun h ↦ h.elim (fun h ↦ h ▸ le_rfl) (fun h ↦ by omega)⟩
-        have hnotmem : t ∉ Finset.univ.filter (fun u : Fin m ↦ t.1 + 1 ≤ u.1) := by
+        have hnotmem : t ∉ Finset.univ.filter (fun u : Fin m ↦ t.val + 1 ≤ u.val) := by
           simp
         rw [hfilt, Finset.sum_insert hnotmem]
       have hbase_nonneg : 0 ≤ Real.exp (tParam * (Φ j s - B j) +
@@ -642,24 +642,24 @@ theorem exists_adaptive_path_of_mgf {S ι : Type*} (m : ℕ) (s₀ : S)
             congr 2; ring
         _ = ((step t s).card : ℝ) *
               Real.exp (tParam * (Φ j s - B j) +
-                (Real.exp tParam - 1) * ∑ u ∈ Finset.univ.filter (fun u : Fin m ↦ t.1 ≤ u.1),
+                (Real.exp tParam - 1) * ∑ u ∈ Finset.univ.filter (fun u : Fin m ↦ t.val ≤ u.val),
                   q j u) := by rw [hsplit_tail]
     by_contra hall
     push Not at hall
-    have hgt : ((step t s).card : ℝ) * pot t.1 s < ∑ s' ∈ step t s, pot (t.1 + 1) s' := by
+    have hgt : ((step t s).card : ℝ) * pot t.val s < ∑ s' ∈ step t s, pot (t.val + 1) s' := by
       have := Finset.sum_lt_sum_of_nonempty (hne t s) hall
       simpa [Finset.sum_const, nsmul_eq_mul] using this
     linarith
   let next (t : Fin m) (s : S) : S := (hstep t s).choose
   have hnext_mem : ∀ t s, next t s ∈ step t s := fun t s ↦ (hstep t s).choose_spec.1
-  have hnext_pot : ∀ t s, pot (t.1 + 1) (next t s) ≤ pot t.1 s :=
+  have hnext_pot : ∀ t s, pot (t.val + 1) (next t s) ≤ pot t.val s :=
     fun t s ↦ (hstep t s).choose_spec.2
   let go : (k : ℕ) → k ≤ m → S := fun k ↦ Nat.rec (fun _ ↦ s₀)
     (fun k ih hk ↦ next ⟨k, by omega⟩ (ih (by omega))) k
-  let path : Fin (m + 1) → S := fun k ↦ go k.1 (by omega)
+  let path : Fin (m + 1) → S := fun k ↦ go k.val (by omega)
   have hpath0 : path 0 = s₀ := rfl
   have hpath_step : ∀ t : Fin m, path t.succ ∈ step t (path t.castSucc) := fun t ↦
-    hnext_mem t (go t.1 (by omega))
+    hnext_mem t (go t.val (by omega))
   have hpot_le : ∀ (k : ℕ) (hk : k ≤ m), pot k (go k hk) ≤ pot 0 s₀ := by
     intro k hk
     induction k with
@@ -669,7 +669,7 @@ theorem exists_adaptive_path_of_mgf {S ι : Type*} (m : ℕ) (s₀ : S)
   have hpot0 : pot 0 s₀ =
       ∑ j ∈ J, Real.exp ((Real.exp tParam - 1) * (∑ t : Fin m, q j t) - tParam * B j) := by
     refine Finset.sum_congr rfl fun j hj ↦ congrArg Real.exp ?_
-    have hfilt : Finset.univ.filter (fun t : Fin m ↦ 0 ≤ t.1) = Finset.univ := by ext; simp
+    have hfilt : Finset.univ.filter (fun t : Fin m ↦ 0 ≤ t.val) = Finset.univ := by ext; simp
     rw [hinit j hj, hfilt]; ring
   have hmono : ∀ j ∈ J, ∀ (k : ℕ) (hk : k ≤ m), Φ j (go k hk) ≤ Φ j (go m le_rfl) := by
     intro j hj k hk
@@ -685,14 +685,14 @@ theorem exists_adaptive_path_of_mgf {S ι : Type*} (m : ℕ) (s₀ : S)
       exact h1.trans (ih (k + 1) hk1 (by omega))
   refine ⟨path, hpath0, hpath_step, fun j hj k ↦ ?_⟩
   have hpot_m : pot m (go m le_rfl) < 1 := (hpot_le m le_rfl).trans_lt (hpot0 ▸ hpot)
-  have hfilt_m : Finset.univ.filter (fun t : Fin m ↦ m ≤ t.1) = ∅ := by
+  have hfilt_m : Finset.univ.filter (fun t : Fin m ↦ m ≤ t.val) = ∅ := by
     ext t; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
     omega
   have hterm_le : Real.exp (tParam * (Φ j (go m le_rfl) - B j)) ≤ pot m (go m le_rfl) := by
     have hsingle := Finset.single_le_sum
       (f := fun j' ↦ Real.exp (tParam * (Φ j' (go m le_rfl) - B j') +
         (Real.exp tParam - 1) *
-          ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ m ≤ t.1), q j' t))
+          ∑ t ∈ Finset.univ.filter (fun t : Fin m ↦ m ≤ t.val), q j' t))
       (fun j' _ ↦ (Real.exp_pos _).le) hj
     dsimp only [pot]
     simpa only [hfilt_m, Finset.sum_empty, mul_zero, add_zero] using hsingle
@@ -700,7 +700,7 @@ theorem exists_adaptive_path_of_mgf {S ι : Type*} (m : ℕ) (s₀ : S)
   have hneg : tParam * (Φ j (go m le_rfl) - B j) < 0 := by
     rwa [← Real.exp_zero, Real.exp_lt_exp] at hexp_lt
   have hlt_m : Φ j (go m le_rfl) < B j := by nlinarith
-  exact (hmono j hj k.1 (by omega)).trans_lt hlt_m
+  exact (hmono j hj k.val (by omega)).trans_lt hlt_m
 
 end AdaptiveMartingale
 
@@ -899,7 +899,7 @@ section ThresholdLowerBound
 /-- Balanced `r`-partite graph on `Fin r × Fin ((r - 1) * m)` partitioning each part into `r - 1`
 color blocks of size `m`, with all bichromatic edges and `d`-regular monochromatic blocks. -/
 def colorBlockGraph (r m d : ℕ) : SimpleGraph (Fin r × Fin ((r - 1) * m)) where
-  Adj u v := u.1 ≠ v.1 ∧ (u.2.1 / m ≠ v.2.1 / m ∨ (u.2.1 % m + v.2.1 % m) % m < d)
+  Adj u v := u.1 ≠ v.1 ∧ (u.2.val / m ≠ v.2.val / m ∨ (u.2.val % m + v.2.val % m) % m < d)
   symm := ⟨fun _ _ ⟨h1, h2⟩ ↦ ⟨h1.symm, h2.elim (fun h ↦ Or.inl h.symm)
     (fun h ↦ Or.inr (by rwa [Nat.add_comm]))⟩⟩
   loopless := ⟨fun _ h ↦ h.1 rfl⟩
@@ -907,14 +907,15 @@ def colorBlockGraph (r m d : ℕ) : SimpleGraph (Fin r × Fin ((r - 1) * m)) whe
 /-- Definitional equality unfolding `colorBlockGraph`. -/
 lemma colorBlockGraph_def (r m d : ℕ) :
     colorBlockGraph r m d =
-      { Adj := fun u v ↦ u.1 ≠ v.1 ∧ (u.2.1 / m ≠ v.2.1 / m ∨ (u.2.1 % m + v.2.1 % m) % m < d)
+      { Adj := fun u v ↦ u.1 ≠ v.1 ∧
+          (u.2.val / m ≠ v.2.val / m ∨ (u.2.val % m + v.2.val % m) % m < d)
         symm := (colorBlockGraph r m d).symm
         loopless := (colorBlockGraph r m d).loopless } := rfl
 
 /-- Adjacency characterization for `colorBlockGraph`. -/
 @[simp, grind =] lemma colorBlockGraph_adj {r m d : ℕ} {u v : Fin r × Fin ((r - 1) * m)} :
     (colorBlockGraph r m d).Adj u v ↔
-      u.1 ≠ v.1 ∧ (u.2.1 / m ≠ v.2.1 / m ∨ (u.2.1 % m + v.2.1 % m) % m < d) := Iff.rfl
+      u.1 ≠ v.1 ∧ (u.2.val / m ≠ v.2.val / m ∨ (u.2.val % m + v.2.val % m) % m < d) := Iff.rfl
 
 /-- Decidable adjacency for `colorBlockGraph`. -/
 instance instDecidableRelColorBlockGraphAdj (r m d : ℕ) :
@@ -925,19 +926,19 @@ instance instDecidableRelColorBlockGraphAdj (r m d : ℕ) :
 by `m`. -/
 private def divModEquiv {r m : ℕ} (hm : 0 < m) :
     Fin ((r - 1) * m) ≃ Fin (r - 1) × Fin m where
-  toFun u := (⟨u.1 / m, (Nat.div_lt_iff_lt_mul hm).mpr u.2⟩, ⟨u.1 % m, Nat.mod_lt u.1 hm⟩)
-  invFun p := ⟨p.1.1 * m + p.2.1, by
-    calc p.1.1 * m + p.2.1 < p.1.1 * m + m := Nat.add_lt_add_left p.2.2 _
-      _ = (p.1.1 + 1) * m := by ring
-      _ ≤ (r - 1) * m := Nat.mul_le_mul_right m p.1.2⟩
-  left_inv u := Fin.ext (by dsimp only; rw [mul_comm]; exact Nat.div_add_mod u.1 m)
+  toFun u := (⟨u.val / m, (Nat.div_lt_iff_lt_mul hm).mpr u.isLt⟩, ⟨u.val % m, Nat.mod_lt u.val hm⟩)
+  invFun p := ⟨p.1.val * m + p.2.val, by
+    calc p.1.val * m + p.2.val < p.1.val * m + m := Nat.add_lt_add_left p.2.isLt _
+      _ = (p.1.val + 1) * m := by ring
+      _ ≤ (r - 1) * m := Nat.mul_le_mul_right m p.1.isLt⟩
+  left_inv u := Fin.ext (by dsimp only; rw [mul_comm]; exact Nat.div_add_mod u.val m)
   right_inv p := Prod.ext
     (Fin.ext (by
       dsimp only
-      rw [mul_comm p.1.1 m, Nat.mul_add_div hm, Nat.div_eq_of_lt p.2.2, add_zero]))
+      rw [mul_comm p.1.val m, Nat.mul_add_div hm, Nat.div_eq_of_lt p.2.isLt, add_zero]))
     (Fin.ext (by
       dsimp only
-      rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt p.2.2]))
+      rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt p.2.isLt]))
 
 /-- Every vertex in part `i` of `colorBlockGraph r m d` (`2 ≤ r`, `0 < m`, `d ≤ m`) has
 cross-degree `(r - 2) * m + d` into every other part `j ≠ i`. -/
@@ -950,7 +951,7 @@ lemma crossDegree_colorBlockGraph {r m d : ℕ} (_hr : 2 ≤ r) (hm : 0 < m) (hd
   let xu : Fin m := (e u).2
   have hnb : (colorBlockGraph r m d).crossNeighbors (multipartitePart r ((r - 1) * m) j) (i, u) =
       (multipartitePart r ((r - 1) * m) j).filter
-        (fun v ↦ v.2.1 / m ≠ u.1 / m ∨ (u.1 % m + v.2.1 % m) % m < d) := by
+        (fun v ↦ v.2.val / m ≠ u.val / m ∨ (u.val % m + v.2.val % m) % m < d) := by
     ext ⟨k, w⟩
     simp only [mem_crossNeighbors_iff, Finset.mem_filter, mem_multipartitePart_iff,
       colorBlockGraph_adj]
@@ -959,9 +960,9 @@ lemma crossDegree_colorBlockGraph {r m d : ℕ} (_hr : 2 ≤ r) (hm : 0 < m) (hd
   rw [crossDegree_def, hnb, multipartitePart_def, Finset.filter_image,
     Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2)]
   have hbij : (Finset.univ.filter
-      (fun w : Fin ((r - 1) * m) ↦ w.1 / m ≠ u.1 / m ∨ (u.1 % m + w.1 % m) % m < d)).card =
+      (fun w : Fin ((r - 1) * m) ↦ w.val / m ≠ u.val / m ∨ (u.val % m + w.val % m) % m < d)).card =
       (Finset.univ.filter
-        (fun p : Fin (r - 1) × Fin m ↦ p.1 ≠ cu ∨ (xu.1 + p.2.1) % m < d)).card := by
+        (fun p : Fin (r - 1) × Fin m ↦ p.1 ≠ cu ∨ (xu.val + p.2.val) % m < d)).card := by
     refine Finset.card_bij (fun w _ ↦ e w)
       (fun w hw ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         rcases (Finset.mem_filter.mp hw).2 with hc | hmod
@@ -970,16 +971,16 @@ lemma crossDegree_colorBlockGraph {r m d : ℕ} (_hr : 2 ≤ r) (hm : 0 < m) (hd
       (fun _ _ _ _ h ↦ e.injective h)
       (fun p hp ↦ ⟨e.symm p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
         have hpe : e (e.symm p) = p := e.apply_symm_apply p
-        have h1 : (e.symm p).1 / m = p.1.1 := congrArg (fun q ↦ q.1.1) hpe
-        have h2 : (e.symm p).1 % m = p.2.1 := congrArg (fun q ↦ q.2.1) hpe
+        have h1 : (e.symm p).val / m = p.1.val := congrArg (fun q ↦ q.1.val) hpe
+        have h2 : (e.symm p).val % m = p.2.val := congrArg (fun q ↦ q.2.val) hpe
         rcases (Finset.mem_filter.mp hp).2 with hc | hmod
         · exact Or.inl (by rw [h1]; intro h; exact hc (Fin.ext h))
         · exact Or.inr (by rwa [h2])⟩, e.apply_symm_apply p⟩)
   rw [hbij]
   let A := Finset.univ.filter (fun p : Fin (r - 1) × Fin m ↦ p.1 ≠ cu)
-  let B := Finset.univ.filter (fun p : Fin (r - 1) × Fin m ↦ p.1 = cu ∧ (xu.1 + p.2.1) % m < d)
+  let B := Finset.univ.filter (fun p : Fin (r - 1) × Fin m ↦ p.1 = cu ∧ (xu.val + p.2.val) % m < d)
   have hunion : Finset.univ.filter
-      (fun p : Fin (r - 1) × Fin m ↦ p.1 ≠ cu ∨ (xu.1 + p.2.1) % m < d) = A ∪ B := by
+      (fun p : Fin (r - 1) × Fin m ↦ p.1 ≠ cu ∨ (xu.val + p.2.val) % m < d) = A ∪ B := by
     ext p; simp only [A, B, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]; tauto
   have hdisj : Disjoint A B := Finset.disjoint_left.mpr fun p hpA hpB ↦
     (Finset.mem_filter.mp hpA).2 (Finset.mem_filter.mp hpB).2.1
@@ -991,36 +992,36 @@ lemma crossDegree_colorBlockGraph {r m d : ℕ} (_hr : 2 ≤ r) (hm : 0 < m) (hd
       Finset.card_univ, Fintype.card_fin, Finset.card_univ, Fintype.card_fin, Nat.sub_sub]
   have hB : B.card = d := by
     refine (Finset.card_bij (fun (p : Fin (r - 1) × Fin m) hp ↦
-        (⟨(xu.1 + p.2.1) % m, (Finset.mem_filter.mp hp).2.2⟩ : Fin d))
+        (⟨(xu.val + p.2.val) % m, (Finset.mem_filter.mp hp).2.2⟩ : Fin d))
       (fun _ _ ↦ Finset.mem_univ _)
       (fun p₁ hp₁ p₂ hp₂ heq ↦ by
         have h1 := (Finset.mem_filter.mp hp₁).2.1
         have h2 := (Finset.mem_filter.mp hp₂).2.1
-        have hmod : (xu.1 + p₁.2.1) % m = (xu.1 + p₂.2.1) % m := congrArg Fin.val heq
+        have hmod : (xu.val + p₁.2.val) % m = (xu.val + p₂.2.val) % m := congrArg Fin.val heq
         refine Prod.ext (h1.trans h2.symm) (Fin.ext ?_)
-        have hle1 := p₁.2.2; have hle2 := p₂.2.2; have hxu := xu.2
-        have hrem : ∀ a < m, (xu.1 + a) % m =
-            if xu.1 + a < m then xu.1 + a else xu.1 + a - m := fun a ha ↦ by
+        have hle1 := p₁.2.isLt; have hle2 := p₂.2.isLt; have hxu := xu.isLt
+        have hrem : ∀ a < m, (xu.val + a) % m =
+            if xu.val + a < m then xu.val + a else xu.val + a - m := fun a ha ↦ by
           split_ifs with hlt
           · exact Nat.mod_eq_of_lt hlt
           · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-        rw [hrem p₁.2.1 hle1, hrem p₂.2.1 hle2] at hmod
+        rw [hrem p₁.2.val hle1, hrem p₂.2.val hle2] at hmod
         split_ifs at hmod <;> omega)
       (fun k _ ↦ by
-        let y : ℕ := (k.1 + m - xu.1) % m
+        let y : ℕ := (k.val + m - xu.val) % m
         have hy : y < m := Nat.mod_lt _ hm
         refine ⟨(cu, ⟨y, hy⟩), Finset.mem_filter.mpr ⟨Finset.mem_univ _, rfl, ?_⟩, Fin.ext ?_⟩
-        · have hmod : (xu.1 + y) % m = k.1 := by
-            have hk : k.1 < m := lt_of_lt_of_le k.2 hd
-            have hxu : xu.1 < m := xu.2
+        · have hmod : (xu.val + y) % m = k.val := by
+            have hk : k.val < m := lt_of_lt_of_le k.isLt hd
+            have hxu : xu.val < m := xu.isLt
             dsimp [y]
-            rw [Nat.add_mod_mod, show xu.1 + (k.1 + m - xu.1) = k.1 + m by omega,
+            rw [Nat.add_mod_mod, show xu.val + (k.val + m - xu.val) = k.val + m by omega,
               Nat.add_mod_right, Nat.mod_eq_of_lt hk]
-          rw [hmod]; exact k.2
-        · have hk : k.1 < m := lt_of_lt_of_le k.2 hd
-          have hxu : xu.1 < m := xu.2
+          rw [hmod]; exact k.isLt
+        · have hk : k.val < m := lt_of_lt_of_le k.isLt hd
+          have hxu : xu.val < m := xu.isLt
           dsimp [y]
-          rw [Nat.add_mod_mod, show xu.1 + (k.1 + m - xu.1) = k.1 + m by omega,
+          rw [Nat.add_mod_mod, show xu.val + (k.val + m - xu.val) = k.val + m by omega,
             Nat.add_mod_right, Nat.mod_eq_of_lt hk])).trans (by simp)
   rw [hA, hB]
 
@@ -1029,13 +1030,13 @@ lemma crossDegree_colorBlockGraph {r m d : ℕ} (_hr : 2 ≤ r) (hm : 0 < m) (hd
 private lemma card_mono_neighbors_colorBlockGraph {r m d : ℕ} (hm : 0 < m) (hd : d ≤ m)
     {i j : Fin r} (hij : i ≠ j) (u : Fin ((r - 1) * m)) :
     ((colorBlockGraph r m d).crossNeighbors (multipartitePart r ((r - 1) * m) j) (i, u) |>.filter
-      (fun v ↦ v.2.1 / m = u.1 / m)).card = d := by
+      (fun v ↦ v.2.val / m = u.val / m)).card = d := by
   let e := divModEquiv (r := r) hm
   let cu : Fin (r - 1) := (e u).1
   have hfilt : ((colorBlockGraph r m d).crossNeighbors
-      (multipartitePart r ((r - 1) * m) j) (i, u)).filter (fun v ↦ v.2.1 / m = u.1 / m) =
+      (multipartitePart r ((r - 1) * m) j) (i, u)).filter (fun v ↦ v.2.val / m = u.val / m) =
       (multipartitePart r ((r - 1) * m) j).filter
-        (fun v ↦ v.2.1 / m = u.1 / m ∧ (u.1 % m + v.2.1 % m) % m < d) := by
+        (fun v ↦ v.2.val / m = u.val / m ∧ (u.val % m + v.2.val % m) % m < d) := by
     ext ⟨k, w⟩
     simp only [Finset.mem_filter, mem_crossNeighbors_iff, mem_multipartitePart_iff,
       colorBlockGraph_adj]
@@ -1044,38 +1045,39 @@ private lemma card_mono_neighbors_colorBlockGraph {r m d : ℕ} (hm : 0 < m) (hd
   rw [hfilt, multipartitePart_def, Finset.filter_image,
     Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).2)]
   refine (Finset.card_bij (fun (w : Fin ((r - 1) * m)) hw ↦
-      (⟨(u.1 % m + w.1 % m) % m, (Finset.mem_filter.mp hw).2.2⟩ : Fin d))
+      (⟨(u.val % m + w.val % m) % m, (Finset.mem_filter.mp hw).2.2⟩ : Fin d))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun w₁ hw₁ w₂ hw₂ heq ↦ by
       have hdiv1 := (Finset.mem_filter.mp hw₁).2.1
       have hdiv2 := (Finset.mem_filter.mp hw₂).2.1
-      have hmod : (u.1 % m + w₁.1 % m) % m = (u.1 % m + w₂.1 % m) % m := congrArg Fin.val heq
-      have hmu : u.1 % m < m := Nat.mod_lt u.1 hm
-      have hm1 : w₁.1 % m < m := Nat.mod_lt w₁.1 hm
-      have hm2 : w₂.1 % m < m := Nat.mod_lt w₂.1 hm
-      have hrem : ∀ a < m, (u.1 % m + a) % m =
-          if u.1 % m + a < m then u.1 % m + a else u.1 % m + a - m := fun a ha ↦ by
+      have hmod : (u.val % m + w₁.val % m) % m = (u.val % m + w₂.val % m) % m :=
+          congrArg Fin.val heq
+      have hmu : u.val % m < m := Nat.mod_lt u.val hm
+      have hm1 : w₁.val % m < m := Nat.mod_lt w₁.val hm
+      have hm2 : w₂.val % m < m := Nat.mod_lt w₂.val hm
+      have hrem : ∀ a < m, (u.val % m + a) % m =
+          if u.val % m + a < m then u.val % m + a else u.val % m + a - m := fun a ha ↦ by
         split_ifs with hlt
         · exact Nat.mod_eq_of_lt hlt
         · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [hrem (w₁.1 % m) hm1, hrem (w₂.1 % m) hm2] at hmod
-      have hmod_eq : w₁.1 % m = w₂.1 % m := by split_ifs at hmod <;> omega
+      rw [hrem (w₁.val % m) hm1, hrem (w₂.val % m) hm2] at hmod
+      have hmod_eq : w₁.val % m = w₂.val % m := by split_ifs at hmod <;> omega
       exact Fin.ext (by
-        rw [← Nat.div_add_mod w₁.1 m, ← Nat.div_add_mod w₂.1 m, hdiv1, hdiv2, hmod_eq]))
+        rw [← Nat.div_add_mod w₁.val m, ← Nat.div_add_mod w₂.val m, hdiv1, hdiv2, hmod_eq]))
     (fun k _ ↦ by
-      let y : ℕ := (k.1 + m - u.1 % m) % m
+      let y : ℕ := (k.val + m - u.val % m) % m
       have hy : y < m := Nat.mod_lt _ hm
       let w : Fin ((r - 1) * m) := e.symm (cu, ⟨y, hy⟩)
       have hw : e w = (cu, ⟨y, hy⟩) := e.apply_symm_apply _
-      have hdiv : w.1 / m = u.1 / m := congrArg (fun q ↦ q.1.1) hw
-      have hrem : w.1 % m = y := congrArg (fun q ↦ q.2.1) hw
-      have hsum : (u.1 % m + w.1 % m) % m = k.1 := by
-        have hk : k.1 < m := lt_of_lt_of_le k.2 hd
-        have hmu : u.1 % m < m := Nat.mod_lt u.1 hm
+      have hdiv : w.val / m = u.val / m := congrArg (fun q ↦ q.1.val) hw
+      have hrem : w.val % m = y := congrArg (fun q ↦ q.2.val) hw
+      have hsum : (u.val % m + w.val % m) % m = k.val := by
+        have hk : k.val < m := lt_of_lt_of_le k.isLt hd
+        have hmu : u.val % m < m := Nat.mod_lt u.val hm
         rw [hrem]; dsimp [y]
-        rw [Nat.add_mod_mod, show u.1 % m + (k.1 + m - u.1 % m) = k.1 + m by omega,
+        rw [Nat.add_mod_mod, show u.val % m + (k.val + m - u.val % m) = k.val + m by omega,
           Nat.add_mod_right, Nat.mod_eq_of_lt hk]
-      exact ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdiv, hsum ▸ k.2⟩,
+      exact ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hdiv, hsum ▸ k.isLt⟩,
         Fin.ext hsum⟩)).trans (by simp)
 
 /-- For `3 ≤ r`, `0 < m`, `d ≤ m`, and `(r + 1) * d < 2 * m`, `colorBlockGraph r m d` admits
@@ -1096,25 +1098,26 @@ theorem not_hasFractionalCliqueDecomposition_colorBlockGraph {r m d : ℕ}
       simpa [M] using hcast
     linarith
   let f : Sym2 (Fin r × Fin n) → ℝ :=
-    Sym2.lift ⟨fun p q ↦ if p.2.1 / m = q.2.1 / m then M - 1 else -1,
+    Sym2.lift ⟨fun p q ↦ if p.2.val / m = q.2.val / m then M - 1 else -1,
       fun p q ↦ by dsimp only; split_ifs with h1 h2 <;> simp_all⟩
   have hf_mk : ∀ p q : Fin r × Fin n,
-      f s(p, q) = if p.2.1 / m = q.2.1 / m then M - 1 else -1 := fun _ _ ↦ rfl
+      f s(p, q) = if p.2.val / m = q.2.val / m then M - 1 else -1 := fun _ _ ↦ rfl
   -- Step 1: Every r-clique K has ∑_{e ∈ G.edgeFinset, e ⊆ K} f e ≥ 0.
   have hclique_nonneg : ∀ K ∈ G.cliqueFinset r,
       0 ≤ ∑ e ∈ G.edgeFinset.filter (fun e ↦ ∀ v ∈ e, v ∈ K), f e := by
     intro K hK
     have hcl := mem_cliqueFinset_iff.mp hK
     have hcard_lt : Fintype.card (Fin (r - 1)) < Fintype.card {v : Fin r × Fin n // v ∈ K} := by
-      rw [Fintype.card_fin, Fintype.card_coe, hcl.2]; omega
+      rw [Fintype.card_fin, Fintype.card_coe, hcl.card_eq]; omega
     let col : {v : Fin r × Fin n // v ∈ K} → Fin (r - 1) :=
-      fun v ↦ ⟨v.1.2.1 / m, (Nat.div_lt_iff_lt_mul hm).mpr v.1.2.2⟩
+      fun v ↦ ⟨v.val.2.val / m, (Nat.div_lt_iff_lt_mul hm).mpr v.val.2.isLt⟩
     obtain ⟨v₁, v₂, hne, hcol⟩ := Fintype.exists_ne_map_eq_of_card_lt col hcard_lt
-    have hvne : v₁.1 ≠ v₂.1 := fun h ↦ hne (Subtype.ext h)
-    have he₀ : s(v₁.1, v₂.1) ∈ G.edgeFinset.filter (fun e ↦ ∀ v ∈ e, v ∈ K) := by
-      refine Finset.mem_filter.mpr ⟨mem_edgeFinset.mpr (hcl.1 v₁.2 v₂.2 hvne), fun v hv ↦ ?_⟩
+    have hvne : v₁.val ≠ v₂.val := fun h ↦ hne (Subtype.ext h)
+    have he₀ : s(v₁.val, v₂.val) ∈ G.edgeFinset.filter (fun e ↦ ∀ v ∈ e, v ∈ K) := by
+      refine Finset.mem_filter.mpr ⟨mem_edgeFinset.mpr
+          (hcl.isClique v₁.property v₂.property hvne), fun v hv ↦ ?_⟩
       rcases Sym2.mem_iff.mp hv with rfl | rfl
-      exacts [v₁.2, v₂.2]
+      exacts [v₁.property, v₂.property]
     let E_K := G.edgeFinset.filter (fun e ↦ ∀ v ∈ e, v ∈ K)
     have hEK_card : E_K.card = r.choose 2 := by
       have hbij : E_K.card = (K.powersetCard 2).card := by
@@ -1151,13 +1154,14 @@ theorem not_hasFractionalCliqueDecomposition_colorBlockGraph {r m d : ℕ}
             have hu : u ∈ K := hsub (Finset.mem_insert_self _ _)
             have hv : v ∈ K := hsub (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
             refine ⟨s(u, v), Finset.mem_filter.mpr
-              ⟨mem_edgeFinset.mpr (hcl.1 (Finset.mem_coe.mpr hu) (Finset.mem_coe.mpr hv) huv),
+              ⟨mem_edgeFinset.mpr (hcl.isClique (Finset.mem_coe.mpr hu)
+                  (Finset.mem_coe.mpr hv) huv),
                 fun x hx ↦ (Sym2.mem_iff.mp hx).elim (· ▸ hu) (· ▸ hv)⟩,
               Sym2.toFinset_mk_eq⟩)
-      rw [hbij, Finset.card_powersetCard, hcl.2]
-    have hsplit : ∑ e ∈ E_K, f e = f s(v₁.1, v₂.1) + ∑ e ∈ E_K.erase s(v₁.1, v₂.1), f e :=
+      rw [hbij, Finset.card_powersetCard, hcl.card_eq]
+    have hsplit : ∑ e ∈ E_K, f e = f s(v₁.val, v₂.val) + ∑ e ∈ E_K.erase s(v₁.val, v₂.val), f e :=
       (Finset.add_sum_erase E_K f he₀).symm
-    have hf0 : f s(v₁.1, v₂.1) = M - 1 := by
+    have hf0 : f s(v₁.val, v₂.val) = M - 1 := by
       rw [hf_mk]; exact ite_eq_left_iff.mpr fun h ↦ (h (congrArg Fin.val hcol)).elim
     have hflb : ∀ e, -1 ≤ f e := fun e ↦ by
       induction e with | _ u v =>
@@ -1169,10 +1173,10 @@ theorem not_hasFractionalCliqueDecomposition_colorBlockGraph {r m d : ℕ}
           dsimp [M]; exact_mod_cast h1c
         linarith
       · exact le_rfl
-    have hrest : ∑ e ∈ E_K.erase s(v₁.1, v₂.1), f e ≥ - (M - 1) := by
-      calc ∑ e ∈ E_K.erase s(v₁.1, v₂.1), f e
-          ≥ ∑ _e ∈ E_K.erase s(v₁.1, v₂.1), (-1 : ℝ) := Finset.sum_le_sum fun e _ ↦ hflb e
-        _ = - ((E_K.erase s(v₁.1, v₂.1)).card : ℝ) := by simp
+    have hrest : ∑ e ∈ E_K.erase s(v₁.val, v₂.val), f e ≥ - (M - 1) := by
+      calc ∑ e ∈ E_K.erase s(v₁.val, v₂.val), f e
+          ≥ ∑ _e ∈ E_K.erase s(v₁.val, v₂.val), (-1 : ℝ) := Finset.sum_le_sum fun e _ ↦ hflb e
+        _ = - ((E_K.erase s(v₁.val, v₂.val)).card : ℝ) := by simp
         _ = - (M - 1) := by
             have h1c : 1 ≤ r.choose 2 := by
               rw [Nat.choose_two_right]
@@ -1261,8 +1265,8 @@ theorem not_hasFractionalCliqueDecomposition_colorBlockGraph {r m d : ℕ}
     refine Finset.sum_neg (fun j hj ↦ ?_) hne_i
     have hij : i ≠ j := (Finset.mem_erase.mp hj).1.symm
     let N := G.crossNeighbors (multipartitePart r n j) (i, u)
-    let Nmono := N.filter (fun v ↦ v.2.1 / m = u.1 / m)
-    let Nbi := N.filter (fun v ↦ v.2.1 / m ≠ u.1 / m)
+    let Nmono := N.filter (fun v ↦ v.2.val / m = u.val / m)
+    let Nbi := N.filter (fun v ↦ v.2.val / m ≠ u.val / m)
     have hNcard : N.card = (r - 2) * m + d := crossDegree_colorBlockGraph (by omega) hm hd hij u
     have hmono : Nmono.card = d := card_mono_neighbors_colorBlockGraph hm hd hij u
     have hbi : Nbi.card = (r - 2) * m := by
@@ -1275,7 +1279,7 @@ theorem not_hasFractionalCliqueDecomposition_colorBlockGraph {r m d : ℕ}
       omega
     have hsplit_sum : ∑ q ∈ N, f s((i, u), q) =
         (∑ q ∈ Nmono, f s((i, u), q)) + (∑ q ∈ Nbi, f s((i, u), q)) :=
-      (Finset.sum_filter_add_sum_filter_not N (fun v ↦ v.2.1 / m = u.1 / m) _).symm
+      (Finset.sum_filter_add_sum_filter_not N (fun v ↦ v.2.val / m = u.val / m) _).symm
     have hs1 : ∑ q ∈ Nmono, f s((i, u), q) = (d : ℝ) * (M - 1) := by
       have hcongr : ∑ q ∈ Nmono, f s((i, u), q) = ∑ _q ∈ Nmono, (M - 1) :=
         Finset.sum_congr rfl fun q hq ↦ by

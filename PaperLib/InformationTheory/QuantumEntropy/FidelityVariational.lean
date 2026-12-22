@@ -59,6 +59,12 @@ finite-dimensional matrix algebras `Matrix m m 𝕜` over `[RCLike 𝕜]` (`ℝ`
   `Matrix.rootFidelity_le_sqrt_re_trace_mul`.
 - **`Fin 2` witnesses**: `Matrix.exists_noncommuting_rootFidelity_witness_fin_two`,
   `Matrix.exists_orthogonal_pure_states_rootFidelity_witness_fin_two`.
+
+## References
+
+* A. Afham, Richard Kueng, Chris Ferrie, *Quantum mean states are nicer than you think: fast
+  algorithms to compute states maximizing average fidelity*, arXiv:2206.08183 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -390,7 +396,7 @@ theorem isGreatest_re_trace_fromBlocks_posSemidef {ρ σ : Matrix m m 𝕜} (hρ
   · obtain ⟨U, htr, -, -⟩ := exists_mem_unitaryGroup_re_trace_mul_eq_rootFidelity hρ σ
     refine ⟨CFC.sqrt ρ * (U : Matrix m m 𝕜) * CFC.sqrt σ, ?_, htr⟩
     exact (PaperLib.Matrix.posSemidef_fromBlocks_iff_exists_l2_opNorm_le_one ρ σ _).mpr
-      ⟨hρ, hσ, U, PaperLib.Matrix.l2_opNorm_le_one_of_mem_unitaryGroup U.2, rfl⟩
+      ⟨hρ, hσ, U, PaperLib.Matrix.l2_opNorm_le_one_of_mem_unitaryGroup U.property, rfl⟩
   · rintro _ ⟨X, hX, rfl⟩
     exact re_trace_le_rootFidelity_of_posSemidef_fromBlocks hX
 
@@ -684,7 +690,7 @@ theorem rootFidelity_le_sqrt_re_trace_mul {ρ σ : Matrix m m 𝕜} (hρ : ρ.Po
     rw [show Aᴴ = A from cfc_sqrt_conjTranspose ρ, CFC.sqrt_mul_sqrt_self ρ hρ.nonneg]
   have hB_sq : Bᴴ * B = σ := by
     have hUhU : (U : Matrix m m 𝕜)ᴴ * (U : Matrix m m 𝕜) = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
     calc Bᴴ * B
         = CFC.sqrt σ * ((U : Matrix m m 𝕜)ᴴ * (U : Matrix m m 𝕜)) * CFC.sqrt σ := by
           simp only [B, conjTranspose_mul, cfc_sqrt_conjTranspose σ, Matrix.mul_assoc]
@@ -728,7 +734,7 @@ theorem exists_noncommuting_rootFidelity_witness_fin_two :
     Matrix.of fun i _ ↦ if i = 0 then ((1 / 2 : ℝ) : ℂ) else 0
   have hρ_split : ρ = (1 / 4 : ℝ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) + Eᴴ * E := by
     ext i j; fin_cases i <;> fin_cases j <;>
-      simp [ρ, E, Matrix.mul_apply, map_ofNat] <;> norm_num
+      simp [ρ, E, Matrix.mul_apply] <;> norm_num
   have hρ_pd : ρ.PosDef := hρ_split ▸
     (PosDef.one.smul (by norm_num)).add_posSemidef (posSemidef_conjTranspose_mul_self E)
   have hρ_dm : ρ.IsDensityMatrix := isDensityMatrix_iff.mpr ⟨hρ_pd.posSemidef, by
@@ -829,7 +835,7 @@ theorem exists_orthogonal_pure_states_rootFidelity_witness_fin_two :
   have htr₂ : RCLike.re (CFC.sqrt e₀ * 1 * CFC.sqrt e₀).trace = rootFidelity e₀ e₀ := by
     rw [Matrix.mul_one, CFC.sqrt_mul_sqrt_self e₀ he₀_psd.nonneg, he₀_psd.rootFidelity_self]
   exact ⟨e₀, e₁, e₀, 1, he₀_dm, he₁_dm, he₀_ne, he₁_ne, he₀₁_mul, hfid_zero,
-    he₀_norm, he₀_not_u, (1 : unitaryGroup (Fin 2) ℂ).2, h1_ne, htr₁, htr₂⟩
+    he₀_norm, he₀_not_u, (1 : unitaryGroup (Fin 2) ℂ).property, h1_ne, htr₁, htr₂⟩
 
 end FinTwoWitnesses
 

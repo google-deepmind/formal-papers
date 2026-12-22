@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import PaperLib.Analysis.Matrix.LogDet
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Frobenius
@@ -189,12 +190,12 @@ private lemma mulVec_tournamentSeidel_mode {N : ℕ} (hN : 1 ≤ N) (m : Fin N) 
     have := Real.pi_pos; rw [div_div, div_lt_iff₀ (by positivity)]; nlinarith
   have ⟨hω_ne_one, hcot_id⟩ := cot_half_eq_neg_I_mul_div hθ_pos hθ_lt
   have hω_pow_N : ω ^ N = -1 := by
-    dsimp [ω, θ]; rw [← Complex.exp_nat_mul]
+    dsimp [ω, θ]; rw [← exp_natCast_mul]
     have hNne : (N : ℂ) ≠ 0 := by exact_mod_cast hNpos.ne'
     rw [show (N : ℂ) * (↑(Real.pi * (2 * (m : ℝ) + 1) / N) * Complex.I) =
         Real.pi * Complex.I + (m : ℕ) * (2 * Real.pi * Complex.I) by
       push_cast; field_simp [hNne]; ring,
-      Complex.exp_add, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one,
+      Complex.exp_add, exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow, mul_one,
       Complex.exp_pi_mul_I]
   rw [show Real.pi * (2 * (m : ℝ) + 1) / (2 * N) = θ / 2 by dsimp [θ]; ring]
   ext i
@@ -279,7 +280,7 @@ private lemma tournamentSeidel_modes_ortho {N : ℕ} (hN : 1 ≤ N) (m₁ m₂ :
       rw [hn0, zero_mul] at hdiffZ; exact hm (Fin.ext (by omega))
     rw [geom_sum_eq hζ_ne_one]
     have hζ_pow : ζ ^ N = 1 := by
-      dsimp [ζ]; rw [← Complex.exp_nat_mul]
+      dsimp [ζ]; rw [← exp_natCast_mul]
       have hNne : (N : ℂ) ≠ 0 := by exact_mod_cast hNpos.ne'
       rw [show (N : ℂ) * (↑(2 * Real.pi * ((m₂ : ℝ) - (m₁ : ℝ)) / N) * Complex.I) =
           (((m₂ : ℤ) - (m₁ : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) by
@@ -588,56 +589,6 @@ theorem abs_im_eigenvalue_le_cot_pi_div_two_mul_fintype {ι : Type*} [Fintype ι
     (fun i j ↦ hg (e.symm i) (e.symm j)) hv' heig'
 
 open scoped Matrix.Norms.L2Operator in
-/-- Helper: for a real matrix `M`, `‖M.map Complex.ofReal‖ = ‖M‖` in `Matrix.Norms.L2Operator`. -/
-private lemma l2_opNorm_map_ofReal {ι : Type*} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) :
-    ‖M.map Complex.ofReal‖ = ‖M‖ := by
-  apply le_antisymm
-  · rw [l2_opNorm_def]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg M) fun x ↦ ?_
-    let xr : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun i ↦ (x.ofLp i).re)
-    let xi : EuclideanSpace ℝ ι := WithLp.toLp 2 (fun i ↦ (x.ofLp i).im)
-    have hsplit : ‖(M.map Complex.ofReal).toEuclideanLin x‖ ^ 2 =
-        ‖M.toEuclideanLin xr‖ ^ 2 + ‖M.toEuclideanLin xi‖ ^ 2 := by
-      simp only [EuclideanSpace.norm_sq_eq, toLpLin_apply, mulVec, dotProduct, map_apply, xr, xi]
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-      have hre : (∑ j : ι, (M i j : ℂ) * x.ofLp j).re = ∑ j : ι, M i j * (x.ofLp j).re := by
-        simp [Complex.re_sum]
-      have him : (∑ j : ι, (M i j : ℂ) * x.ofLp j).im = ∑ j : ι, M i j * (x.ofLp j).im := by
-        simp [Complex.im_sum]
-      rw [hre, him, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs, sq, sq]
-    have hx_split : ‖x‖ ^ 2 = ‖xr‖ ^ 2 + ‖xi‖ ^ 2 := by
-      simp only [EuclideanSpace.norm_sq_eq, xr, xi]
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ by
-        rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Real.norm_eq_abs, Real.norm_eq_abs,
-          sq_abs, sq_abs, sq, sq]
-    refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mp ?_
-    change ‖(M.map Complex.ofReal).toEuclideanLin x‖ ^ 2 ≤ (‖M‖ * ‖x‖) ^ 2
-    rw [hsplit, mul_pow, hx_split, mul_add]
-    have h1 : ‖M.toEuclideanLin xr‖ ^ 2 ≤ ‖M‖ ^ 2 * ‖xr‖ ^ 2 := by
-      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (M.l2_opNorm_mulVec xr) 2
-    have h2 : ‖M.toEuclideanLin xi‖ ^ 2 ≤ ‖M‖ ^ 2 * ‖xi‖ ^ 2 := by
-      rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) (M.l2_opNorm_mulVec xi) 2
-    linarith
-  · rw [l2_opNorm_def]
-    refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (M.map Complex.ofReal)) fun x ↦ ?_
-    let xc : EuclideanSpace ℂ ι := WithLp.toLp 2 (fun i ↦ (x.ofLp i : ℂ))
-    have hxc : ‖xc‖ = ‖x‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by
-      simp [EuclideanSpace.norm_sq_eq, xc])
-    have hMxc : ‖(M.map Complex.ofReal).toEuclideanLin xc‖ = ‖M.toEuclideanLin x‖ :=
-      (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by
-        simp only [EuclideanSpace.norm_sq_eq, toLpLin_apply, mulVec, dotProduct, map_apply, xc]
-        exact Finset.sum_congr rfl fun i _ ↦ by
-          rw [show (∑ j : ι, (M i j : ℂ) * (x.ofLp j : ℂ)) =
-              ((∑ j : ι, M i j * x.ofLp j : ℝ) : ℂ) by push_cast; rfl,
-            Complex.norm_real, Real.norm_eq_abs, sq_abs])
-    change ‖M.toEuclideanLin x‖ ≤ ‖M.map Complex.ofReal‖ * ‖x‖
-    rw [← hMxc, ← hxc]
-    exact (M.map Complex.ofReal).l2_opNorm_mulVec xc
-
-open scoped Matrix.Norms.L2Operator in
 /-- **Pick's spectral norm bound for real skew-symmetric matrices**: if `C : Matrix ι ι ℝ` on a
 nonempty finite index type `ι` is skew-symmetric (`Cᵀ = -C`) and `|C i j| ≤ g` for all `i, j`,
 then `‖C‖ ≤ g * Real.cot (Real.pi / (2 * Fintype.card ι))`. -/
@@ -696,11 +647,11 @@ theorem l2_opNorm_tournamentSeidel {N : ℕ} (hN : 1 ≤ N) :
         Real.sq_sqrt (Nat.cast_nonneg N)])
     have hx_pos : 0 < ‖x‖ := by rw [hx_norm]; exact Real.sqrt_pos.mpr (by exact_mod_cast hN)
     have hstep := (((-Complex.I) • (tournamentSeidel N).map Complex.ofReal)).l2_opNorm_mulVec x
-    have hLHS : ‖(EuclideanSpace.equiv (Fin N) ℂ).symm
-        (((-Complex.I) • (tournamentSeidel N).map Complex.ofReal) *ᵥ x)‖ =
+    have hLHS : ‖WithLp.toLp 2
+        (((-Complex.I) • (tournamentSeidel N).map Complex.ofReal) *ᵥ x.ofLp)‖ =
         Real.cot (Real.pi / (2 * N)) * ‖x‖ := by
-      rw [show (EuclideanSpace.equiv (Fin N) ℂ).symm
-          (((-Complex.I) • (tournamentSeidel N).map Complex.ofReal) *ᵥ x) =
+      rw [show WithLp.toLp 2
+          (((-Complex.I) • (tournamentSeidel N).map Complex.ofReal) *ᵥ x.ofLp) =
           ((Real.cot (Real.pi / (2 * N)) : ℝ) : ℂ) • x from WithLp.ofLp_injective 2 hmode,
         norm_smul, Complex.norm_real, Real.norm_of_nonneg (cot_nonneg_pi_div_two_mul hN)]
     rw [hLHS, norm_smul, norm_neg, Complex.norm_I, one_mul, l2_opNorm_map_ofReal] at hstep
@@ -825,7 +776,7 @@ private lemma eigenvalues_I_smul_neg_symm {K : Matrix ι ι ℝ} (hK : Kᵀ = -K
       ∏ j : ι, (Polynomial.X - Polynomial.C ((-(hH.eigenvalues j) : ℝ) : ℂ)) := by
     conv_lhs => rw [hspec_neg]
     rw [Unitary.conjStarAlgAut_apply, Matrix.charpoly_mul_comm, ← Matrix.mul_assoc,
-      Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.2, Matrix.one_mul,
+      Unitary.star_mul_self_of_mem hH.eigenvectorUnitary.property, Matrix.one_mul,
       Matrix.charpoly_diagonal]
   have hroots_neg : Finset.univ.val.map (RCLike.ofReal (K := ℂ) ∘ hH_neg.eigenvalues) =
       Finset.univ.val.map (fun j ↦ ((-(hH.eigenvalues j) : ℝ) : ℂ)) := by
@@ -1180,7 +1131,7 @@ private lemma frobenius_norm_mul_le_mul_l2_opNorm (X Y : Matrix ι ι ℝ) :
   rw [← frobenius_norm_transpose (X * Y), transpose_mul, mul_comm]
   have hY : @Norm.norm (Matrix ι ι ℝ) instL2OpNormedAddCommGroup.toNorm Yᵀ =
       @Norm.norm (Matrix ι ι ℝ) instL2OpNormedAddCommGroup.toNorm Y := by
-    simpa [conjTranspose_eq_transpose_of_trivial] using l2_opNorm_conjTranspose Y
+    simp
   simpa [hY, frobenius_norm_transpose] using frobenius_norm_mul_le_l2_opNorm_mul Yᵀ Xᵀ
 
 private lemma l2_opNorm_convex_combo_le {A B : Matrix ι ι ℝ} {r t : ℝ}

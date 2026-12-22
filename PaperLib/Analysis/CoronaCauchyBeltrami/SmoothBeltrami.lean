@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.RegularValue
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Homological
 import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
 # Smooth Beltrami Homeomorphism and Uniform Inverse Bounds
@@ -90,7 +91,7 @@ private lemma exists_small_holder_cutoff {μ₁ : ℂ → ℂ} {w₀ : ℂ}
   have hs_le : s ≤ (1 / 2 : ℝ) := min_le_left _ _
   have hs_1 : s ≤ δ / (4 * L + 1) := (min_le_right _ _).trans (min_le_left _ _)
   have hs_2 : s ≤ δ ^ 2 / (16 * L * M₁ + 1) := (min_le_right _ _).trans (min_le_right _ _)
-  obtain ⟨χ, χ', hχ_cd, hχ_01, hχ_one, hχ_zero, hχ_deriv, hχ'_bd⟩ := hcut w₀ s hs_pos
+  obtain ⟨χ, χ', hχ_cd, hχ_01, hχ_one, hχ_zero, hχ_deriv, hχ'_bd, -, -⟩ := hcut w₀ s hs_pos
   set νFun : ℂ → ℂ := fun w ↦ χ w • μ₁ w
   have hν_supp2 : ∀ w, 2 * s < dist w w₀ → νFun w = 0 := fun w hw ↦ by
     simp [νFun, hχ_zero w hw]
@@ -309,7 +310,7 @@ private lemma exists_local_analytic_chart {f μ : ℂ → ℂ}
   -- Build a small-norm `C^{0, 1/2}` cutoff `ν` and solve `∂̄ψ = ν ∂ψ` near `w₀`.
   obtain ⟨δ, hδ, _, hsolve⟩ :=
     TauCeti.exists_conjWirtingerDeriv_eq_mul_wirtingerDeriv (α := (1 / 2 : ℝ≥0))
-      (by norm_num) (by norm_num) w₀ zero_le_one
+      (by norm_num) (by norm_num) w₀ 1
   obtain ⟨s, hs_pos, hs_le, ν, hν_supp, hν_lt, hν_eq⟩ :=
     exists_small_holder_cutoff hμ₁_cd hμ₁_zero hδ
   obtain ⟨h, _, _, hψ_cd, _, hψ_bel, _, _, hψ_strict⟩ := hsolve ν hν_supp hν_lt
@@ -641,9 +642,9 @@ private lemma exists_two_roots_in_ball {m : ℕ} (hm : 2 ≤ m) {r : ℝ} (hr : 
   set ζ : ℂ := Complex.exp (2 * Real.pi * I / (m : ℂ))
   set ξ₂ : ℂ := ξ₁ * ζ
   have hξ₁_pow : ξ₁ ^ m = w := by
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hm_ne, Complex.exp_log hw0]
+    rw [← exp_natCast_mul, mul_div_cancel₀ _ hm_ne, Complex.exp_log hw0]
   have hζ_pow : ζ ^ m = 1 := by
-    rw [← Complex.exp_nat_mul, mul_div_cancel₀ _ hm_ne, Complex.exp_two_pi_mul_I]
+    rw [← exp_natCast_mul, mul_div_cancel₀ _ hm_ne, Complex.exp_two_pi_mul_I]
   have hξ₂_pow : ξ₂ ^ m = w := by rw [mul_pow, hξ₁_pow, hζ_pow, mul_one]
   have hζ_ne : ζ ≠ 1 := by
     intro h1
@@ -695,7 +696,7 @@ private lemma isProperMap_straightLineHomotopy {f : C(ℂ, ℂ)} {C₀ : ℝ}
     let H : (ContinuousMap.id ℂ).Homotopy f :=
       { toFun := fun p ↦ p.2 + (p.1 : ℝ) • (f p.2 - p.2)
         continuous_toFun := continuous_snd.add
-          ((continuous_subtype_val.comp continuous_fst).smul
+          ((continuous_subtypeVal.comp continuous_fst).smul
             ((f.continuous.comp continuous_snd).sub continuous_snd))
         map_zero_left := fun z ↦ by simp
         map_one_left := fun z ↦ by simp }
@@ -711,8 +712,8 @@ private lemma isProperMap_straightLineHomotopy {f : C(ℂ, ℂ)} {C₀ : ℝ}
       have hm := hM htz
       rw [mem_closedBall, dist_zero_right] at hm
       exact hm.trans (le_max_left M 0)
-    have ht0 : 0 ≤ (t : ℝ) := t.2.1
-    have ht1 : (t : ℝ) ≤ 1 := t.2.2
+    have ht0 : 0 ≤ (t : ℝ) := t.property.1
+    have ht1 : (t : ℝ) ≤ 1 := t.property.2
     have hsmul : ‖(t : ℝ) • (f z - z)‖ ≤ max C₀ 0 := by
       rw [norm_smul, Real.norm_of_nonneg ht0]
       calc (t : ℝ) * ‖f z - z‖ ≤ 1 * max C₀ 0 :=
@@ -796,7 +797,7 @@ public theorem homeomorph_principalBeltramiMap_of_smooth {k : ℝ} {μ : ℂ →
         exact mul_ne_zero (Nat.cast_ne_zero.mpr hm_pos.ne') (pow_ne_zero _ hχz_ne)
       exact hprod_ne hz
     rw [heq]
-    exact χ.open_source.preimage continuous_subtype_val
+    exact χ.open_source.preimage continuous_subtypeVal
   have hCrit_cnt : Crit.Countable := by
     rw [Set.countable_coe_iff.symm]
     exact @countable_of_Lindelof_of_discrete Crit _ inferInstance hCrit_disc
@@ -807,7 +808,7 @@ public theorem homeomorph_principalBeltramiMap_of_smooth {k : ℝ} {μ : ℂ →
   set H : (ContinuousMap.id ℂ).Homotopy fC :=
     { toFun := fun p ↦ p.2 + (p.1 : ℝ) • (fC p.2 - p.2)
       continuous_toFun := continuous_snd.add
-        ((continuous_subtype_val.comp continuous_fst).smul
+        ((continuous_subtypeVal.comp continuous_fst).smul
           ((fC.continuous.comp continuous_snd).sub continuous_snd))
       map_zero_left := fun z ↦ by simp
       map_one_left := fun z ↦ by simp }

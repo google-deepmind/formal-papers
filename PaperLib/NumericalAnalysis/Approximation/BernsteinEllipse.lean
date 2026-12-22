@@ -251,7 +251,7 @@ private lemma norm_T_toContinuousMapOn_le_one (k : ℤ) :
     ‖(T ℝ k).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)‖ ≤ 1 := by
   refine (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ ?_
   rw [Real.norm_eq_abs, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply]
-  exact abs_eval_T_real_le_one k (abs_le.mpr x.2)
+  exact abs_eval_T_real_le_one k (abs_le.mpr x.property)
 
 /-- **Chebyshev-zero aliasing bound**: for every $n, k \in \mathbb{N}$, the degree-$n$ Lagrange
 interpolant of $T_k|_{[-1, 1]}$ at the first-kind Chebyshev zeros has uniform norm at most $1$
@@ -263,7 +263,7 @@ theorem norm_chebyshevZeroProjector_T_le_one (n k : ℕ) :
   rcases eq_or_lt_of_le hr_le with hr_eq | hr_lt
   · have hzero : chebyshevZeroProjector n ((T ℝ k).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) = 0 := by
       ext t
-      rw [chebyshevZeroProjector_def, Lagrange.nodalProjector_apply, ContinuousMap.zero_apply]
+      rw [chebyshevZeroProjector_def, Lagrange.nodalProjector_apply, zero_apply]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       have heval : (T ℝ k).eval (chebyshevZeroNode n j) = 0 := by
         rw [chebyshevZeroNode_def, T_real_cos, Int.cast_natCast]
@@ -322,7 +322,7 @@ theorem norm_chebyshevZeroProjector_T_le_one (n k : ℕ) :
     simp only [p, Real.norm_eq_abs, Polynomial.toContinuousMapOn_apply,
       Polynomial.toContinuousMap_apply, Polynomial.eval_smul, smul_eq_mul, abs_mul,
       abs_zpow, abs_neg, abs_one, one_zpow, one_mul]
-    exact abs_eval_T_real_le_one m (abs_le.mpr x.2)
+    exact abs_eval_T_real_le_one m (abs_le.mpr x.property)
 
 /-- **Clenshaw-Curtis aliasing bound**: for every $n \ge 1$ and $k \in \mathbb{N}$, the degree-$n$
 Lagrange interpolant of $T_k|_{[-1, 1]}$ at the Chebyshev-Lobatto nodes equals $T_m|_{[-1, 1]}$ for
@@ -483,7 +483,7 @@ private lemma hasLaurentSeriesOnAnnulus_comp_joukowsky {ρ : ℝ} (hρ : 1 < ρ)
 private lemma circleLaurentCoeff_comp_joukowsky_real_and_bound {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) :
     (∀ n : ℤ, (TauCeti.circleLaurentCoeff (F ∘ Complex.joukowsky) 0 1 n).im = 0) ∧
       ∀ k : ℕ, |(TauCeti.circleLaurentCoeff (F ∘ Complex.joukowsky) 0 1 k).re| ≤
@@ -551,7 +551,7 @@ private lemma circleLaurentCoeff_comp_joukowsky_real_and_bound {ρ M : ℝ} (hρ
 
 private lemma hasSum_bernsteinChebyshevCoeff_of_summable {ρ : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hser : TauCeti.HasLaurentSeriesOnAnnulus (F ∘ Complex.joukowsky)
       (TauCeti.circleLaurentCoeff (F ∘ Complex.joukowsky) 0 1) 0 ρ⁻¹ (ENNReal.ofReal ρ))
     (hc_even : ∀ n : ℤ, TauCeti.circleLaurentCoeff (F ∘ Complex.joukowsky) 0 1 (-n) =
@@ -575,7 +575,7 @@ private lemma hasSum_bernsteinChebyshevCoeff_of_summable {ρ : ℝ} (hρ : 1 < �
       (ContinuousMap.evalCLM ℝ x).continuous
     rw [ContinuousMap.evalCLM_apply] at heval
     rw [← heval.tsum_eq]
-    have hx_mem : (x.1 : ℂ) ∈ Complex.ofReal '' Set.Icc (-1 : ℝ) 1 := ⟨x.1, x.2, rfl⟩
+    have hx_mem : (x.val : ℂ) ∈ Complex.ofReal '' Set.Icc (-1 : ℝ) 1 := ⟨x.val, x.property, rfl⟩
     rw [← Complex.image_joukowsky_sphere_one] at hx_mem
     obtain ⟨z, hz_sph, hzx⟩ := hx_mem
     have hz_ann := TauCeti.sphere_subset_eball_sdiff_closedBall hinv_lt hone_lt hz_sph
@@ -600,31 +600,31 @@ private lemma hasSum_bernsteinChebyshevCoeff_of_summable {ρ : ℝ} (hρ : 1 < �
     rw [Complex.reCLM_apply, Complex.ofReal_re] at hre
     refine Eq.trans ?_ hre.tsum_eq
     congr 1 with k
-    simp only [Function.comp_def, ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply,
+    simp only [Function.comp_def, ContinuousMap.evalCLM_apply, smul_apply,
       smul_eq_mul, Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply,
       Complex.reCLM_apply]
     rcases eq_or_ne k 0 with rfl | hk0
     · simp [bernsteinChebyshevCoeff_def, c]
     · simp only [bernsteinChebyshevCoeff_def, hk0, ↓reduceIte, sub_zero, c]
-      have hTk : (((T ℝ k).eval x.1 : ℝ) : ℂ) = (z ^ (k : ℤ) + z ^ (-(k : ℤ))) / 2 := by
+      have hTk : (((T ℝ k).eval x.val : ℝ) : ℂ) = (z ^ (k : ℤ) + z ^ (-(k : ℤ))) / 2 := by
         rw [complex_ofReal_eval_T, ← hzx, Complex.eval_chebyshevT_joukowsky hz0]
       have hterm : z ^ k * c k + z ^ (-(k : ℤ)) * c k =
-          ((2 * (c k).re * (T ℝ k).eval x.1 : ℝ) : ℂ) := by
+          ((2 * (c k).re * (T ℝ k).eval x.val : ℝ) : ℂ) := by
         let ckR : ℝ := (c k).re
         have hck : c k = (ckR : ℂ) := hc_eq_re k
         calc z ^ k * c k + z ^ (-(k : ℤ)) * c k
             = (z ^ (k : ℤ) + z ^ (-(k : ℤ))) * (ckR : ℂ) := by
                 rw [hck, ← zpow_natCast z k]; ring
-          _ = 2 * (ckR : ℂ) * (((T ℝ k).eval x.1 : ℝ) : ℂ) := by
+          _ = 2 * (ckR : ℂ) * (((T ℝ k).eval x.val : ℝ) : ℂ) := by
                 rw [hTk]; ring
-          _ = ((2 * ckR * (T ℝ k).eval x.1 : ℝ) : ℂ) := by push_cast; ring
+          _ = ((2 * ckR * (T ℝ k).eval x.val : ℝ) : ℂ) := by push_cast; ring
       rw [hterm, Complex.ofReal_re]
   exact htsum_eq ▸ hser_summable.hasSum
 
 private lemma bernsteinChebyshevCoeff_core {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) :
     |bernsteinChebyshevCoeff F 0| ≤ M ∧
       (∀ k : ℕ, 1 ≤ k → |bernsteinChebyshevCoeff F k| ≤ 2 * M * ρ ^ (-(k : ℤ))) ∧
@@ -670,7 +670,7 @@ and bounded by $M$ on `Complex.bernsteinEllipse ρ` ($\rho > 1$). -/
 theorem abs_bernsteinChebyshevCoeff_zero_le {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) :
     |bernsteinChebyshevCoeff F 0| ≤ M :=
   (bernsteinChebyshevCoeff_core hρ f hF_diff hF_ext hF_bound).1
@@ -680,7 +680,7 @@ function $F$ holomorphic and bounded by $M$ on `Complex.bernsteinEllipse ρ` ($\
 theorem abs_bernsteinChebyshevCoeff_le {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) {k : ℕ} (hk : 1 ≤ k) :
     |bernsteinChebyshevCoeff F k| ≤ 2 * M * ρ ^ (-(k : ℤ)) :=
   (bernsteinChebyshevCoeff_core hρ f hF_diff hF_ext hF_bound).2.1 k hk
@@ -691,7 +691,7 @@ Chebyshev series $\sum_{k=0}^\infty a_k T_k|_{[-1, 1]}$ to $f$ when $f$ extends 
 theorem hasSum_bernsteinChebyshevCoeff {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) :
     HasSum (fun k : ℕ ↦
       bernsteinChebyshevCoeff F k • (T ℝ k).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) f :=
@@ -704,7 +704,7 @@ $|a_0| \le M$ and $|a_k| \le 2M\rho^{-k}$ for all $k \ge 1$. -/
 theorem exists_chebyshevSeries_of_differentiableOn_bernsteinEllipse {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) :
     ∃ a : ℕ → ℝ, |a 0| ≤ M ∧ (∀ k : ℕ, 1 ≤ k → |a k| ≤ 2 * M * ρ ^ (-(k : ℤ))) ∧
       HasSum (fun k : ℕ ↦ a k • (T ℝ k).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)) f :=
@@ -735,7 +735,7 @@ $\|f - (P_n f)|_{[-1, 1]}\|_\infty \le 2M\rho^{-n} / (\rho - 1)$. -/
 theorem norm_sub_bernsteinChebyshevPartialSum_le {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) (n : ℕ) :
     ‖f - (bernsteinChebyshevPartialSum F n).toContinuousMapOn (Set.Icc (-1 : ℝ) 1)‖ ≤
       2 * M * ρ ^ (-(n : ℤ)) / (ρ - 1) := by
@@ -757,7 +757,7 @@ is bounded by $\|f - (P_n f)|_{[-1, 1]}\|_\infty \le 2M\rho^{-n} / (\rho - 1)$. 
 theorem bestUniformError_le_of_differentiableOn_bernsteinEllipse {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) (n : ℕ) :
     Polynomial.bestUniformError (-1) 1 n f ≤ 2 * M * ρ ^ (-(n : ℤ)) / (ρ - 1) :=
   (Polynomial.bestUniformError_le_of_mem_degreeLE f
@@ -767,7 +767,7 @@ theorem bestUniformError_le_of_differentiableOn_bernsteinEllipse {ρ M : ℝ} (h
 private lemma norm_sub_nodal_of_aliasing_bound {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M)
     {n : ℕ} (L : C(Set.Icc (-1 : ℝ) 1, ℝ) →L[ℝ] C(Set.Icc (-1 : ℝ) 1, ℝ))
     (hL_repro : ∀ {p : ℝ[X]}, p ∈ Polynomial.degreeLE ℝ n →
@@ -825,7 +825,7 @@ $\|f - L_n^{\mathrm{Cheb}} f\|_\infty \le 4M\rho^{-n} / (\rho - 1)$. -/
 theorem norm_sub_chebyshevZeroProjector_le {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) (n : ℕ) :
     ‖f - chebyshevZeroProjector n f‖ ≤ 4 * M * ρ ^ (-(n : ℤ)) / (ρ - 1) :=
   norm_sub_nodal_of_aliasing_bound hρ f hF_diff hF_ext hF_bound (chebyshevZeroProjector n)
@@ -838,7 +838,7 @@ $\|f - L_n^{\mathrm{CC}} f\|_\infty \le 4M\rho^{-n} / (\rho - 1)$. -/
 theorem norm_sub_clenshawCurtisProjector_le {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) {n : ℕ} (hn : 1 ≤ n) :
     ‖f - clenshawCurtisProjector n f‖ ≤ 4 * M * ρ ^ (-(n : ℤ)) / (ρ - 1) :=
   norm_sub_nodal_of_aliasing_bound hρ f hF_diff hF_ext hF_bound (clenshawCurtisProjector n)
@@ -936,7 +936,7 @@ $\left|\int_{-1}^1 f(x)\,dx - Q_n^{\mathrm{CC}}(f)\right| \le 8M\rho^{-n} / (\rh
 theorem abs_integral_sub_clenshawCurtisQuadrature_le {ρ M : ℝ} (hρ : 1 < ρ)
     (f : C(Set.Icc (-1 : ℝ) 1, ℝ)) {F : ℂ → ℂ}
     (hF_diff : DifferentiableOn ℂ F (Complex.bernsteinEllipse ρ))
-    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.1 : ℂ) = (f x : ℂ))
+    (hF_ext : ∀ x : Set.Icc (-1 : ℝ) 1, F (x.val : ℂ) = (f x : ℂ))
     (hF_bound : ∀ w ∈ Complex.bernsteinEllipse ρ, ‖F w‖ ≤ M) {n : ℕ} (hn : 1 ≤ n) :
     |(∫ x in (-1 : ℝ)..1, f (Set.projIcc (-1) 1 (by norm_num) x)) -
         clenshawCurtisQuadrature n f| ≤

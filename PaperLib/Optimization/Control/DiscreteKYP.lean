@@ -309,7 +309,7 @@ private lemma neg_discreteKYPMatrix_posDef_of_fdi_helper {n m : Type*}
   rwa [hfreq]
 
 private lemma isOpen_neg_posDef_symMat (ι : Type*) [Finite ι] :
-    IsOpen {S : SymMat ι | (-S.1).PosDef} := by
+    IsOpen {S : SymMat ι | (-S.val).PosDef} := by
   classical
   have : Fintype ι := Fintype.ofFinite ι
   rw [isOpen_induced_iff]
@@ -417,19 +417,19 @@ private lemma isOpen_neg_posDef_symMat (ι : Type*) [Finite ι] :
       exact mul_pos (sq_pos_of_pos hv_norm) hu_pos
   · ext S
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, posDef_real_iff,
-      (show S.1.IsSymm from S.2).neg, true_and]
+      (show S.val.IsSymm from S.property).neg, true_and]
 
 private lemma convex_neg_posDef_symMat (ι : Type*) [Finite ι] :
-    Convex ℝ {S : SymMat ι | (-S.1).PosDef} := by
+    Convex ℝ {S : SymMat ι | (-S.val).PosDef} := by
   have : Fintype ι := Fintype.ofFinite ι
   intro S₁ h₁ S₂ h₂ a b ha hb hab
-  change (-S₁.1).PosDef at h₁
-  change (-S₂.1).PosDef at h₂
-  change (-(a • S₁ + b • S₂).1).PosDef
+  change (-S₁.val).PosDef at h₁
+  change (-S₂.val).PosDef at h₂
+  change (-(a • S₁ + b • S₂).val).PosDef
   rw [posDef_real_iff] at h₁ h₂ ⊢
-  refine ⟨(a • S₁ + b • S₂).2.neg, fun x hx ↦ ?_⟩
-  have hlin : x ⬝ᵥ ((-(a • S₁ + b • S₂).1) *ᵥ x) =
-      a * (x ⬝ᵥ ((-S₁.1) *ᵥ x)) + b * (x ⬝ᵥ ((-S₂.1) *ᵥ x)) := by
+  refine ⟨(a • S₁ + b • S₂).property.neg, fun x hx ↦ ?_⟩
+  have hlin : x ⬝ᵥ ((-(a • S₁ + b • S₂).val) *ᵥ x) =
+      a * (x ⬝ᵥ ((-S₁.val) *ᵥ x)) + b * (x ⬝ᵥ ((-S₂.val) *ᵥ x)) := by
     simp only [Submodule.coe_add, Submodule.coe_smul, neg_add, ← smul_neg, add_mulVec,
       smul_mulVec, dotProduct_add, dotProduct_smul, smul_eq_mul]
   rw [hlin]
@@ -442,7 +442,7 @@ private lemma convex_neg_posDef_symMat (ι : Type*) [Finite ι] :
 
 private lemma exists_symm_trace_eq_dual {ι : Type*} [Fintype ι]
     (φ : StrongDual ℝ (SymMat ι)) :
-    ∃ W : Matrix ι ι ℝ, W.IsSymm ∧ ∀ S : SymMat ι, φ S = (W * S.1).trace := by
+    ∃ W : Matrix ι ι ℝ, W.IsSymm ∧ ∀ S : SymMat ι, φ S = (W * S.val).trace := by
   classical
   let E : ι → ι → SymMat ι := fun i j ↦
     ⟨single i j (1 : ℝ) + single j i (1 : ℝ),
@@ -450,7 +450,7 @@ private lemma exists_symm_trace_eq_dual {ι : Type*} [Fintype ι]
         ext a b
         simp only [Matrix.add_apply, transpose_apply, single_apply, and_comm, add_comm]⟩
   have hE_apply : ∀ i j a b,
-      (E i j).1 a b = (if i = a ∧ j = b then 1 else 0) + (if j = a ∧ i = b then 1 else 0) :=
+      (E i j).val a b = (if i = a ∧ j = b then 1 else 0) + (if j = a ∧ i = b then 1 else 0) :=
     fun _ _ _ _ ↦ rfl
   have hE_symm : ∀ i j, E j i = E i j := fun i j ↦ by
     ext a b
@@ -461,23 +461,23 @@ private lemma exists_symm_trace_eq_dual {ι : Type*} [Fintype ι]
   · ext i j
     dsimp only [W, transpose_apply, of_apply]
     rw [hE_symm]
-  · have hdecomp : S = ∑ i, ∑ j, (S.1 i j / 2) • E i j := by
+  · have hdecomp : S = ∑ i, ∑ j, (S.val i j / 2) • E i j := by
       ext a b
       simp only [Submodule.coe_sum, Submodule.coe_smul, Matrix.sum_apply, Matrix.smul_apply,
         smul_eq_mul, hE_apply, mul_add, Finset.sum_add_distrib]
-      have hs1 : ∑ i, ∑ j, (S.1 i j / 2) * (if i = a ∧ j = b then (1 : ℝ) else 0) =
-          S.1 a b / 2 := by
+      have hs1 : ∑ i, ∑ j, (S.val i j / 2) * (if i = a ∧ j = b then (1 : ℝ) else 0) =
+          S.val a b / 2 := by
         simp [ite_and, Finset.sum_ite_eq']
-      have hs2 : ∑ i, ∑ j, (S.1 i j / 2) * (if j = a ∧ i = b then (1 : ℝ) else 0) =
-          S.1 b a / 2 := by
+      have hs2 : ∑ i, ∑ j, (S.val i j / 2) * (if j = a ∧ i = b then (1 : ℝ) else 0) =
+          S.val b a / 2 := by
         simp [ite_and, Finset.sum_ite_eq']
-      rw [hs1, hs2, (show S.1.IsSymm from S.2).apply b a]
+      rw [hs1, hs2, (show S.val.IsSymm from S.property).apply b a]
       ring
     conv_lhs => rw [hdecomp]
     simp only [map_sum, map_smul, smul_eq_mul, trace, diag_apply, Matrix.mul_apply, W, of_apply]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [(show S.1.IsSymm from S.2).apply j i]
+    rw [(show S.val.IsSymm from S.property).apply j i]
     ring
 
 private lemma exists_unitary_mul_eq_of_mul_transpose_eq {n r : Type*}
@@ -525,23 +525,23 @@ private lemma exists_unitary_mul_eq_of_mul_transpose_eq {n r : Type*}
     rw [map_sub] at h0
     exact sub_eq_zero.mp (norm_eq_zero.mp h0)
   let Llin : S →ₗ[ℝ] V :=
-    { toFun := fun s ↦ T₁ s.2.choose
+    { toFun := fun s ↦ T₁ s.property.choose
       map_add' := fun s₁ s₂ ↦ by
-        have h1 := s₁.2.choose_spec
-        have h2 := s₂.2.choose_spec
-        have h12 := (s₁ + s₂).2.choose_spec
+        have h1 := s₁.property.choose_spec
+        have h2 := s₂.property.choose_spec
+        have h12 := (s₁ + s₂).property.choose_spec
         rw [← map_add T₁]
         exact hwelldef _ _ (h12.trans (by simp [h1, h2]))
       map_smul' := fun c s ↦ by
-        have h1 := s.2.choose_spec
-        have hcs := (c • s).2.choose_spec
+        have h1 := s.property.choose_spec
+        have hcs := (c • s).property.choose_spec
         rw [← map_smul T₁]
         exact hwelldef _ _ (hcs.trans (by simp [h1])) }
   let L : S →ₗᵢ[ℝ] V :=
     { toLinearMap := Llin
       norm_map' := fun s ↦ by
         dsimp only [Llin, LinearMap.coe_mk, AddHom.coe_mk]
-        rw [hnorm, s.2.choose_spec]
+        rw [hnorm, s.property.choose_spec]
         rfl }
   let E : V →ₗᵢ[ℝ] V := L.extend
   let Q : Matrix r r ℝ := Matrix.of fun i j ↦ (E (EuclideanSpace.single j 1)).ofLp i
@@ -708,14 +708,14 @@ theorem exists_isSymm_discreteKYP_iff {A : Matrix n n ℝ} {B : Matrix n m ℝ}
     neg_discreteKYPMatrix_posDef_of_fdi_helper hPi hP hLMI ω (hdet ω)⟩
   by_contra hno
   push Not at hno
-  let Copen : Set (SymMat (n ⊕ m)) := {S | (-S.1).PosDef}
+  let Copen : Set (SymMat (n ⊕ m)) := {S | (-S.val).PosDef}
   let Lmap : SymMat n →ₗ[ℝ] SymMat (n ⊕ m) :=
     { toFun := fun P ↦
-        ⟨fromBlocks (Aᵀ * P.1 * A - P.1) (Aᵀ * P.1 * B) (Bᵀ * P.1 * A) (Bᵀ * P.1 * B), by
-          change (fromBlocks (Aᵀ * P.1 * A - P.1) (Aᵀ * P.1 * B)
-            (Bᵀ * P.1 * A) (Bᵀ * P.1 * B)).IsSymm
+        ⟨fromBlocks (Aᵀ * P.val * A - P.val) (Aᵀ * P.val * B) (Bᵀ * P.val * A) (Bᵀ * P.val * B), by
+          change (fromBlocks (Aᵀ * P.val * A - P.val) (Aᵀ * P.val * B)
+            (Bᵀ * P.val * A) (Bᵀ * P.val * B)).IsSymm
           have hz : (0 : Matrix (n ⊕ m) (n ⊕ m) ℝ).IsSymm := isSymm_zero
-          have := isSymm_discreteKYPMatrix (A := A) (B := B) hz P.2
+          have := isSymm_discreteKYPMatrix (A := A) (B := B) hz P.property
           simpa [discreteKYPMatrix_def] using this⟩
       map_add' := fun P Q ↦ by
         ext (i | i) (j | j)
@@ -734,7 +734,7 @@ theorem exists_isSymm_discreteKYP_iff {A : Matrix n n ℝ} {B : Matrix n m ℝ}
   have hdisj : Disjoint Copen Kaff := by
     rw [Set.disjoint_left]
     rintro S hS ⟨P, rfl⟩
-    exact hno P.1 P.2 hS
+    exact hno P.val P.property hS
   have hKconv : Convex ℝ Kaff := by
     rintro _ ⟨P₁, rfl⟩ _ ⟨P₂, rfl⟩ a b _ _ hab
     refine ⟨a • P₁ + b • P₂, ?_⟩
@@ -873,9 +873,9 @@ theorem exists_isSymm_discreteKYP_iff {A : Matrix n n ℝ} {B : Matrix n m ℝ}
         simp only [Matrix.add_apply, transpose_apply, single_apply, and_comm, add_comm]⟩
     have hP0 := hφ_L Pij
     rw [hW_eq, hW_GG] at hP0
-    change (G0 * G0ᵀ * fromBlocks (Aᵀ * Pij.1 * A - Pij.1) (Aᵀ * Pij.1 * B)
-      (Bᵀ * Pij.1 * A) (Bᵀ * Pij.1 * B)).trace = 0 at hP0
-    have htr0 : (Pij.1 * (X₁ * X₁ᵀ - X₀ * X₀ᵀ)).trace = 0 := by
+    change (G0 * G0ᵀ * fromBlocks (Aᵀ * Pij.val * A - Pij.val) (Aᵀ * Pij.val * B)
+      (Bᵀ * Pij.val * A) (Bᵀ * Pij.val * B)).trace = 0 at hP0
+    have htr0 : (Pij.val * (X₁ * X₁ᵀ - X₀ * X₀ᵀ)).trace = 0 := by
       rw [trace_kyp_quad_eq]
       exact hP0
     have hsym_diff : (X₁ * X₁ᵀ - X₀ * X₀ᵀ).IsSymm := by
@@ -1112,7 +1112,7 @@ theorem exists_rho_lt_one_discreteKYP_of_exists_posDef {n m : Type*} [Fintype n]
   have : Fintype m := Fintype.ofFinite m
   obtain ⟨P, hP, hLMI⟩ := h
   have hP_symm : P.IsSymm := isHermitian_iff_isSymm.mp hP.1
-  have hopen : IsOpen {S : SymMat (n ⊕ m) | (-S.1).PosDef} := isOpen_neg_posDef_symMat (n ⊕ m)
+  have hopen : IsOpen {S : SymMat (n ⊕ m) | (-S.val).PosDef} := isOpen_neg_posDef_symMat (n ⊕ m)
   let fam : ℝ → SymMat (n ⊕ m) := fun r ↦
     ⟨PiMat + fromBlocks (Aᵀ * P * A - r ^ 2 • P) (Aᵀ * P * B) (Bᵀ * P * A) (Bᵀ * P * B), by
       refine hPi.add ?_
@@ -1124,12 +1124,12 @@ theorem exists_rho_lt_one_discreteKYP_of_exists_posDef {n m : Type*} [Fintype n]
     rcases i with i | i <;> rcases j with j | j <;>
       simp only [Matrix.add_apply, fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁,
         fromBlocks_apply₂₂, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul] <;> fun_prop
-  have h1_mem : fam 1 ∈ {S : SymMat (n ⊕ m) | (-S.1).PosDef} := by
-    change (-(fam 1).1).PosDef
-    have : (fam 1).1 = discreteKYPMatrix A B PiMat P := by
+  have h1_mem : fam 1 ∈ {S : SymMat (n ⊕ m) | (-S.val).PosDef} := by
+    change (-(fam 1).val).PosDef
+    have : (fam 1).val = discreteKYPMatrix A B PiMat P := by
       simp [fam, discreteKYPMatrix_def]
     rwa [this]
-  have hnhds : ∀ᶠ r in 𝓝 (1 : ℝ), fam r ∈ {S : SymMat (n ⊕ m) | (-S.1).PosDef} :=
+  have hnhds : ∀ᶠ r in 𝓝 (1 : ℝ), fam r ∈ {S : SymMat (n ⊕ m) | (-S.val).PosDef} :=
     hcont.continuousAt.preimage_mem_nhds (hopen.mem_nhds h1_mem)
   rw [Metric.eventually_nhds_iff] at hnhds
   obtain ⟨ε, hε, hball⟩ := hnhds

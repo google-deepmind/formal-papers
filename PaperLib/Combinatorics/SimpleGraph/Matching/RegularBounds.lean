@@ -20,6 +20,12 @@ positive degree and the Henning–Yeo tight lower bounds on the matching number
 - **Henning–Yeo matching lower bounds**:
   `SimpleGraph.IsRegularOfDegree.henning_yeo_even`,
   `SimpleGraph.IsRegularOfDegree.henning_yeo_odd`.
+
+## References
+
+* Saieed Akbari, Reza Hosseini Dolatabadi, Mohsen Jamaali, Sandi Klavžar, Nazanin Movarraei, *On
+  the $Δ$-edge stability number of graphs*, arXiv:2403.05254 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -238,29 +244,29 @@ private lemma exists_isCycle_of_perm_adj_aux {V : Type*} [Fintype V] {G : Simple
     · simp only [Finset.mem_coe, O, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
       exact hx.symm.trans hy
   let n := O.card - 3; have hn : n + 3 = O.card := by omega
-  have hxO : ∀ i : Fin (n + 3), (π ^ i.1) v ∈ O := fun i ↦
+  have hxO : ∀ i : Fin (n + 3), (π ^ i.val) v ∈ O := fun i ↦
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, Equiv.Perm.sameCycle_pow_right.mpr (.refl π v)⟩
   have hf_edge : ∀ a b : Fin (n + 3), (cycleGraph (n + 3)).Adj a b →
-      ∃ x ∈ O, s((π ^ a.1) v, (π ^ b.1) v) = s(x, π x) := by
+      ∃ x ∈ O, s((π ^ a.val) v, (π ^ b.val) v) = s(x, π x) := by
     intro a b hab
     wlog hlt : a < b generalizing a b
     · obtain ⟨x, hx, h⟩ := this b a hab.symm (lt_of_le_of_ne (not_lt.mp hlt) hab.ne.symm)
       exact ⟨x, hx, Sym2.eq_swap.trans h⟩
     rcases cycleGraph_adj'.mp hab with h | h
-    · have ha0 : a.1 = 0 := by rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)] at h; omega
-      have hb_last : b.1 = n + 2 := by
+    · have ha0 : a.val = 0 := by rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)] at h; omega
+      have hb_last : b.val = n + 2 := by
         rw [Fin.coe_sub_iff_lt.mpr (Fin.lt_def.mpr hlt)] at h; omega
-      refine ⟨(π ^ b.1) v, hxO b, ?_⟩
+      refine ⟨(π ^ b.val) v, hxO b, ?_⟩
       have hpow : π ((π ^ (n + 2)) v) = v := by
         rw [← Equiv.Perm.mul_apply, ← pow_succ', show n + 2 + 1 = O.card by omega,
           hcycOn.pow_card_apply hvO]
       rw [ha0, pow_zero, Equiv.Perm.coe_one, id_eq, Sym2.eq_swap, hb_last, hpow]
-    · have hb_succ : b.1 = a.1 + 1 := by
+    · have hb_succ : b.val = a.val + 1 := by
         rw [Fin.sub_val_of_le (Fin.le_of_lt hlt)] at h; omega
-      refine ⟨(π ^ a.1) v, hxO a, ?_⟩
+      refine ⟨(π ^ a.val) v, hxO a, ?_⟩
       rw [hb_succ, pow_succ', Equiv.Perm.mul_apply]
   let f : cycleGraph (n + 3) →g G :=
-    { toFun := fun i ↦ (π ^ i.1) v,
+    { toFun := fun i ↦ (π ^ i.val) v,
       map_rel' := fun {a b} hab ↦ by
         obtain ⟨x, _, hx⟩ := hf_edge a b hab
         rcases Sym2.eq_iff.mp hx with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -268,7 +274,7 @@ private lemma exists_isCycle_of_perm_adj_aux {V : Type*} [Fintype V] {G : Simple
         · rw [h1, h2]; exact (hπ x).symm }
   let c : G.Walk v v := ((cycleGraph.cycle n).map f).copy (by simp [f]) (by simp [f])
   refine ⟨c, (Walk.isCycle_copy _ _).mpr ((cycleGraph.isCycle_cycle).map fun i j hij ↦
-    Fin.ext (hcycOn.injOn_pow_apply hvO (hn ▸ i.2) (hn ▸ j.2) hij)), by simp [c, hn],
+    Fin.ext (hcycOn.injOn_pow_apply hvO (hn ▸ i.isLt) (hn ▸ j.isLt) hij)), by simp [c, hn],
     fun x ↦ ?_, fun e he ↦ ?_⟩
   · simp only [c, Walk.support_copy, Walk.support_map, List.mem_map]
     refine ⟨fun ⟨i, _, hi⟩ ↦ hi ▸ hxO i, fun hx ↦ ?_⟩
@@ -302,8 +308,8 @@ theorem IsRegularOfDegree.exists_one_two_factor {V : Type*} [Finite V] {G : Simp
     ∃ (F : G.Subgraph) (_ : ∀ v, Fintype (F.neighborSet v)),
       F.verts = Set.univ ∧ (∀ v, F.degree v = 1 ∨ F.degree v = 2) ∧
       ∀ K : F.coe.ConnectedComponent,
-        (K.supp.ncard = 2 ∧ ∀ w ∈ K.supp, F.degree w.1 = 1) ∨
-        (3 ≤ K.supp.ncard ∧ (∀ w ∈ K.supp, F.degree w.1 = 2) ∧
+        (K.supp.ncard = 2 ∧ ∀ w ∈ K.supp, F.degree w.val = 1) ∨
+        (3 ≤ K.supp.ncard ∧ (∀ w ∈ K.supp, F.degree w.val = 2) ∧
           ∃ (v : V) (c : G.Walk v v),
             c.IsCycle ∧ c.length = K.supp.ncard ∧
             {x : V | x ∈ c.support} = Subtype.val '' K.supp ∧
@@ -336,7 +342,7 @@ theorem IsRegularOfDegree.exists_one_two_factor {V : Type*} [Finite V] {G : Simp
   have hreach_iff : ∀ u : V,
       F.coe.Reachable ⟨v, Set.mem_univ v⟩ ⟨u, Set.mem_univ u⟩ ↔ π.SameCycle v u := fun u ↦
     ⟨fun ⟨p⟩ ↦ by
-      have hstep : ∀ {a b : F.verts}, F.coe.Walk a b → π.SameCycle a.1 b.1 := fun q ↦ by
+      have hstep : ∀ {a b : F.verts}, F.coe.Walk a b → π.SameCycle a.val b.val := fun q ↦ by
         induction q with
         | nil => exact .refl π _
         | @cons a _ _ hab _ ih =>
@@ -358,36 +364,36 @@ theorem IsRegularOfDegree.exists_one_two_factor {V : Type*} [Finite V] {G : Simp
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective, hKeq, Set.ncard_coe_finset]
   obtain ⟨h2, hcyc⟩ := exists_isCycle_of_perm_adj_aux hπ v; have h2' : 2 ≤ O.card := h2
   by_cases hcard2 : O.card = 2
-  · refine Or.inl ⟨hncard.trans hcard2, fun w hw ↦ hdeg_one w.1 ?_⟩
-    have hwO : w.1 ∈ O := by rw [← Finset.mem_coe, ← hKeq]; exact ⟨w, hw, rfl⟩
-    have hwsc : π.SameCycle v w.1 := (Finset.mem_filter.mp hwO).2
+  · refine Or.inl ⟨hncard.trans hcard2, fun w hw ↦ hdeg_one w.val ?_⟩
+    have hwO : w.val ∈ O := by rw [← Finset.mem_coe, ← hKeq]; exact ⟨w, hw, rfl⟩
+    have hwsc : π.SameCycle v w.val := (Finset.mem_filter.mp hwO).2
     by_contra hne
-    have h1 : w.1 ≠ π w.1 := (hπ w.1).ne
-    have h2n : w.1 ≠ π.symm w.1 := fun heq ↦ h1 (by simpa using congrArg π heq.symm)
-    have hsub3 : ({w.1, π w.1, π.symm w.1} : Finset V) ⊆ O := fun z hz ↦ by
+    have h1 : w.val ≠ π w.val := (hπ w.val).ne
+    have h2n : w.val ≠ π.symm w.val := fun heq ↦ h1 (by simpa using congrArg π heq.symm)
+    have hsub3 : ({w.val, π w.val, π.symm w.val} : Finset V) ⊆ O := fun z hz ↦ by
       simp only [Finset.mem_insert, Finset.mem_singleton] at hz
       rcases hz with rfl | rfl | rfl
       · exact hwO
       · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, Equiv.Perm.sameCycle_apply_right.mpr hwsc⟩
       · exact Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, Equiv.Perm.sameCycle_symm_apply_right.mpr hwsc⟩
-    have h3le : 3 ≤ ({w.1, π w.1, π.symm w.1} : Finset V).card := by
-      have hnot : w.1 ∉ ({π w.1, π.symm w.1} : Finset V) := by simp [h1, h2n]
+    have h3le : 3 ≤ ({w.val, π w.val, π.symm w.val} : Finset V).card := by
+      have hnot : w.val ∉ ({π w.val, π.symm w.val} : Finset V) := by simp [h1, h2n]
       rw [Finset.card_insert_of_notMem hnot, Finset.card_pair hne]
     have := h3le.trans (Finset.card_le_card hsub3); omega
   · have h3O : 3 ≤ O.card := by omega
     obtain ⟨c, hc, hlen, hsupp, hedges⟩ := hcyc h3O
     have h3K : 3 ≤ (F.coe.connectedComponentMk ⟨v, hv⟩).supp.ncard := by rw [hncard]; omega
-    refine Or.inr ⟨h3K, fun w hw ↦ hdeg_two w.1 fun heq ↦ ?_, v, c, hc, hlen.trans hncard.symm,
+    refine Or.inr ⟨h3K, fun w hw ↦ hdeg_two w.val fun heq ↦ ?_, v, c, hc, hlen.trans hncard.symm,
       ?_, fun e he ↦ ?_⟩
-    · have hwO : w.1 ∈ O := by rw [← Finset.mem_coe, ← hKeq]; exact ⟨w, hw, rfl⟩
-      have hwsc : π.SameCycle v w.1 := (Finset.mem_filter.mp hwO).2
-      have hinv : π (π w.1) = w.1 := by rw [heq, π.apply_symm_apply]
-      have hpow2 : ∀ m : ℕ, (π ^ m) w.1 = w.1 ∨ (π ^ m) w.1 = π w.1 := fun m ↦ by
+    · have hwO : w.val ∈ O := by rw [← Finset.mem_coe, ← hKeq]; exact ⟨w, hw, rfl⟩
+      have hwsc : π.SameCycle v w.val := (Finset.mem_filter.mp hwO).2
+      have hinv : π (π w.val) = w.val := by rw [heq, π.apply_symm_apply]
+      have hpow2 : ∀ m : ℕ, (π ^ m) w.val = w.val ∨ (π ^ m) w.val = π w.val := fun m ↦ by
         induction m with
         | zero => simp
         | succ m ih => rcases ih with h | h <;> simp [pow_succ', h, hinv]
-      have hOsub : O ⊆ {w.1, π w.1} := fun x hx ↦ by
+      have hOsub : O ⊆ {w.val, π w.val} := fun x hx ↦ by
         obtain ⟨m, rfl⟩ := (hwsc.symm.trans (Finset.mem_filter.mp hx).2).exists_nat_pow_eq
         simpa [Finset.mem_insert, Finset.mem_singleton] using hpow2 m
       have := (Finset.card_le_card hOsub).trans Finset.card_le_two; omega
@@ -503,7 +509,7 @@ theorem IsRegularOfDegree.henning_yeo_even {V : Type*} [Fintype V] {G : SimpleGr
   · have := gallaiEdmondsComps_le_one_of_A_eq_empty hconn hA0; rw [hA0, Finset.card_empty] at hnu
     have : 2 * (G.maxMatchingSize : ℝ) + (Comps.card : ℝ) = Fintype.card V := by exact_mod_cast hnu
     exact min_le_of_right_le (by linarith [show (Comps.card : ℝ) ≤ 1 by exact_mod_cast ‹_›])
-  · have hAne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hA0
+  · have hAne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hA0
     let C₁ := Comps.filter fun K ↦ cutEdges G K A < k
     let C₂ := Comps.filter fun K ↦ k ≤ cutEdges G K A
     have hC_disj : Disjoint C₁ C₂ := Finset.disjoint_left.mpr fun K h1 h2 ↦ by
@@ -564,9 +570,11 @@ private lemma gallaiEdmonds_evenComps_props {V : Type*} [Fintype V] [DecidableEq
     (ℰ : Set (Finset V)).PairwiseDisjoint id ∧ ℰ.biUnion id = C := by
   intro A D C GC ℰ
   let EOf : GC.ConnectedComponent → Finset V := fun c ↦ c.supp.toFinset.image Subtype.val
-  have hE_ne : ∀ c, (EOf c).Nonempty := fun c ↦ ⟨c.nonempty_supp.some.1,
+  have hE_ne : ∀ c, (EOf c).Nonempty := fun c ↦ ⟨c.nonempty_supp.some.val,
     Finset.mem_image.mpr ⟨c.nonempty_supp.some, Set.mem_toFinset.mpr c.nonempty_supp.some_mem, rfl⟩⟩
-  have hE_sub : ∀ c, EOf c ⊆ C := fun c x hx ↦ let ⟨y, _, hy⟩ := Finset.mem_image.mp hx; hy ▸ y.2
+  have hE_sub : ∀ c, EOf c ⊆ C := fun c x hx ↦ by
+    obtain ⟨y, _, hy⟩ := Finset.mem_image.mp hx
+    exact hy ▸ y.property
   have hE_closed_C : ∀ c, ∀ u ∈ EOf c, ∀ w ∈ C, G.Adj u w → w ∈ EOf c := fun c u hu w hwC huw ↦ by
     obtain ⟨u', hu', rfl⟩ := Finset.mem_image.mp hu
     exact Finset.mem_image.mpr ⟨⟨w, hwC⟩, Set.mem_toFinset.mpr
@@ -628,8 +636,8 @@ private lemma gallaiEdmonds_conn_ineq {V : Type*} [Fintype V] [DecidableEq V]
   classical
   let VH := ↥A ⊕ ↥CompAll; let H : SimpleGraph VH := {
     Adj := fun x y ↦ match x, y with
-      | .inl a₁, .inl a₂ => G.Adj a₁.1 a₂.1 | .inl a, .inr T => ∃ u ∈ T.1, G.Adj a.1 u
-      | .inr T, .inl a => ∃ u ∈ T.1, G.Adj u a.1 | .inr _, .inr _ => False
+      | .inl a₁, .inl a₂ => G.Adj a₁.val a₂.val | .inl a, .inr T => ∃ u ∈ T.val, G.Adj a.val u
+      | .inr T, .inl a => ∃ u ∈ T.val, G.Adj u a.val | .inr _, .inr _ => False
     symm.symm := fun x y h ↦ by rcases x with a₁ | T₁ <;> rcases y with a₂ | T₂ <;> first
       | exact h.symm | exact h | (rcases h with ⟨u, hu, hadj⟩; exact ⟨u, hu, hadj.symm⟩)
     loopless.irrefl := fun x h ↦ by cases x with | inl _ => exact G.irrefl h | inr _ => exact h }
@@ -677,7 +685,7 @@ private lemma gallaiEdmonds_conn_ineq {V : Type*} [Fintype V] [DecidableEq V]
     · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨he, hL⟩)
     · push Not at hL; obtain ⟨v, hve, hvL⟩ := hL; exact Finset.mem_union_right _
         (Finset.mem_filter.mpr ⟨he, v, hve, by rcases v with _ | _ <;> simp_all⟩)
-  let fA : VH → V := fun x ↦ match x with | .inl a => a.1 | .inr _ => hAne.choose
+  let fA : VH → V := fun x ↦ match x with | .inl a => a.val | .inr _ => hAne.choose
   have hL_ex : ∀ e ∈ EA, e ∈ H.edgeFinset ∧ ∃ a₁ a₂ : ↥A, e = s(.inl a₁, .inl a₂) := fun e he ↦ by
     obtain ⟨heH, hL⟩ := Finset.mem_filter.mp he; refine ⟨heH, ?_⟩
     induction e using Sym2.ind with | _ x y =>
@@ -688,7 +696,7 @@ private lemma gallaiEdmonds_conn_ineq {V : Type*} [Fintype V] [DecidableEq V]
     refine Finset.card_le_card_of_injOn (Sym2.map fA) (fun e he ↦ ?_) (fun e₁ he₁ e₂ he₂ heq ↦ ?_)
     · obtain ⟨heH, a₁, a₂, rfl⟩ := hL_ex e he
       exact Finset.mem_filter.mpr ⟨G.mem_edgeFinset.mpr (H.mem_edgeFinset.mp heH),
-        fun w hw ↦ (Sym2.mem_iff.mp hw).elim (· ▸ a₁.2) (· ▸ a₂.2)⟩
+        fun w hw ↦ (Sym2.mem_iff.mp hw).elim (· ▸ a₁.property) (· ▸ a₂.property)⟩
     · obtain ⟨_, a₁, b₁, rfl⟩ := hL_ex e₁ he₁; obtain ⟨_, a₂, b₂, rfl⟩ := hL_ex e₂ he₂
       simp only [Sym2.map_mk, fA, Sym2.eq_iff] at heq; rcases heq with ⟨ha, hb⟩ | ⟨ha, hb⟩ <;>
         [rw [Subtype.ext ha, Subtype.ext hb]; rw [Subtype.ext ha, Subtype.ext hb, Sym2.eq_swap]]
@@ -700,23 +708,23 @@ private lemma gallaiEdmonds_conn_ineq {V : Type*} [Fintype V] [DecidableEq V]
         · simp at hvR
         · exact Finset.mem_biUnion.mpr
             ⟨T, Finset.mem_univ T, H.mem_incidenceFinset.mpr ⟨H.mem_edgeFinset.mp heH, hve⟩⟩
-    have hdegT : ∀ T : ↥CompAll, H.degree (.inr T) ≤ cutEdges G T.1 A := fun T ↦ by
+    have hdegT : ∀ T : ↥CompAll, H.degree (.inr T) ≤ cutEdges G T.val A := fun T ↦ by
       rw [← H.card_neighborFinset_eq_degree, cutEdges]; let gT : VH → V × V := fun x ↦ match x with
-        | .inl a => if h : ∃ u ∈ T.1, G.Adj u a.1 then (h.choose, a.1) else (a.1, a.1)
+        | .inl a => if h : ∃ u ∈ T.val, G.Adj u a.val then (h.choose, a.val) else (a.val, a.val)
         | .inr _ => (hAne.choose, hAne.choose)
       refine Finset.card_le_card_of_injOn gT (fun x hx ↦ ?_) (fun x₁ hx₁ x₂ hx₂ heq ↦ ?_)
       · rw [Finset.mem_coe, mem_neighborFinset] at hx; rcases x with a | _
-        · have hex : ∃ u ∈ T.1, G.Adj u a.1 := hx; simp only [gT, hex, ↓reduceDIte]
-          exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hex.choose_spec.1, a.2⟩,
+        · have hex : ∃ u ∈ T.val, G.Adj u a.val := hx; simp only [gT, hex, ↓reduceDIte]
+          exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hex.choose_spec.1, a.property⟩,
             hex.choose_spec.2⟩
         · exact False.elim hx
       · rw [Finset.mem_coe, mem_neighborFinset] at hx₁ hx₂
         rcases x₁ with a₁ | _; swap; · exact False.elim hx₁
         rcases x₂ with a₂ | _; swap; · exact False.elim hx₂
-        have h1 : ∃ u ∈ T.1, G.Adj u a₁.1 := hx₁; have h2 : ∃ u ∈ T.1, G.Adj u a₂.1 := hx₂
+        have h1 : ∃ u ∈ T.val, G.Adj u a₁.val := hx₁; have h2 : ∃ u ∈ T.val, G.Adj u a₂.val := hx₂
         simp only [gT, h1, h2, ↓reduceDIte, Prod.mk.injEq] at heq
         exact congrArg Sum.inl (Subtype.ext heq.2)
-    have hsum : EB.card ≤ ∑ T : ↥CompAll, cutEdges G T.1 A :=
+    have hsum : EB.card ≤ ∑ T : ↥CompAll, cutEdges G T.val A :=
       (Finset.card_le_card hEB_sub).trans <| (Finset.card_biUnion_le).trans <|
         (Finset.sum_congr rfl fun T _ ↦ H.card_incidenceFinset_eq_degree _).trans_le <|
           Finset.sum_le_sum fun T _ ↦ hdegT T
@@ -934,7 +942,7 @@ theorem IsRegularOfDegree.henning_yeo_odd {V : Type*} [Fintype V] {G : SimpleGra
     linarith [show (G.maxMatchingSize : ℝ) * (2 * ((k : ℝ) ^ 3 - 3 * k)) =
       ((k : ℝ) ^ 3 - 3 * k) * (2 * G.maxMatchingSize) by ring]
   · have hbound := gallaiEdmonds_odd_deg_bound hreg hconn hodd hk
-      (Finset.nonempty_iff_ne_empty.mpr hA0)
+      (Finset.ne_empty_iff_nonempty.mp hA0)
     have hnuZ : (2 : ℤ) * G.maxMatchingSize + Comps.card = Fintype.card V + A.card := by
       exact_mod_cast hnu
     have hmainZ : ((k : ℤ) ^ 3 - k ^ 2 - 2) * Fintype.card V - 2 * k + 2 ≤

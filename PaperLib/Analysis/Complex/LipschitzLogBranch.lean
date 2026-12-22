@@ -66,6 +66,11 @@ partition-function approximation:
   `Complex.exists_taylorSum_relApprox_comp_closedBall`,
   `Complex.exists_taylorSum_relApprox_witness`: holomorphic domain reduction and non-vacuity
   witness.
+
+## References
+
+* Alexander Barvinok, *Computing Gaussian and exponential integrals in ${\Bbb R}^n$*,
+  arXiv:2606.23556 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -46,6 +46,11 @@ This module develops coordinate-free projective quadric geometry over arbitrary 
   `Projectivization.pInfty`, `Projectivization.affineQuadricPoint`,
   `Projectivization.mem_projectiveQuadric_not_arePolarOrthogonal_pInfty_iff`,
   `Projectivization.arePolarOrthogonal_affineQuadricPoint_iff`.
+
+## References
+
+* Marta Messia, Ferdinando Zullo, *Non-additive symmetric rank-metric codes*, arXiv:2610.18061
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -191,28 +196,28 @@ theorem arePolarOrthogonal_mapEquiv_iff_of_isSimilitudeWith {Q₁ : QuadraticFor
   induction r using ind with | h y hy =>
   rw [mapEquiv_mk, mapEquiv_mk, arePolarOrthogonal_mk_iff, arePolarOrthogonal_mk_iff]
   have hpol := he.polar_apply x y
-  simp only [LinearEquiv.coe_coe, smul_eq_mul] at hpol
+  simp only [LinearEquiv.coe_toLinearMap, smul_eq_mul] at hpol
   rw [hpol, mul_eq_zero, or_iff_right u.ne_zero]
 
 /-- The projective equivalence `ℙ K V ≃ ℙ K V` induced by an element `g` of the general orthogonal
 group `QuadraticMap.generalOrthogonalGroup Q`. -/
 def goProjMap {Q : QuadraticForm K V} (g : QuadraticMap.generalOrthogonalGroup Q) :
     ℙ K V ≃ ℙ K V :=
-  mapEquiv g.1.1
+  mapEquiv g.val.1
 
 /-- Definitional unfolding of `Projectivization.goProjMap`. -/
 theorem goProjMap_def {Q : QuadraticForm K V} (g : QuadraticMap.generalOrthogonalGroup Q) :
-    goProjMap g = mapEquiv g.1.1 := rfl
+    goProjMap g = mapEquiv g.val.1 := rfl
 
 /-- Evaluating `goProjMap g` agrees with `mapEquiv g.1.1`. -/
 @[grind =]
 theorem goProjMap_apply {Q : QuadraticForm K V} (g : QuadraticMap.generalOrthogonalGroup Q)
-    (p : ℙ K V) : goProjMap g p = mapEquiv g.1.1 p := rfl
+    (p : ℙ K V) : goProjMap g p = mapEquiv g.val.1 p := rfl
 
 /-- Evaluating `goProjMap g` on a homogeneous point `mk K v hv`. -/
 theorem goProjMap_mk {Q : QuadraticForm K V} (g : QuadraticMap.generalOrthogonalGroup Q)
     (v : V) (hv : v ≠ 0) :
-    goProjMap g (mk K v hv) = mk K (g.1.1 v) (map_zero g.1.1 ▸ g.1.1.injective.ne hv) := rfl
+    goProjMap g (mk K v hv) = mk K (g.val.1 v) (map_zero g.val.1 ▸ g.val.1.injective.ne hv) := rfl
 
 /-- The identity element of `GO(Q)` acts as the identity on `ℙ K V`. -/
 @[simp]
@@ -235,14 +240,14 @@ theorem goProjMap_mul {Q : QuadraticForm K V} (g₁ g₂ : QuadraticMap.generalO
 theorem goProjMap_mem_projectiveQuadric_iff {Q : QuadraticForm K V}
     (g : QuadraticMap.generalOrthogonalGroup Q) (p : ℙ K V) :
     goProjMap g p ∈ projectiveQuadric Q ↔ p ∈ projectiveQuadric Q :=
-  mapEquiv_mem_projectiveQuadric_iff_of_isSimilitudeWith g.2 p
+  mapEquiv_mem_projectiveQuadric_iff_of_isSimilitudeWith g.property p
 
 /-- Every element of `GO(Q)` preserves and reflects polar orthogonality. -/
 @[simp]
 theorem arePolarOrthogonal_goProjMap_iff {Q : QuadraticForm K V}
     (g : QuadraticMap.generalOrthogonalGroup Q) (p r : ℙ K V) :
     ArePolarOrthogonal Q (goProjMap g p) (goProjMap g r) ↔ ArePolarOrthogonal Q p r :=
-  arePolarOrthogonal_mapEquiv_iff_of_isSimilitudeWith g.2 p r
+  arePolarOrthogonal_mapEquiv_iff_of_isSimilitudeWith g.property p r
 
 end SimilitudeAction
 

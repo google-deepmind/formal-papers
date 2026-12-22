@@ -32,6 +32,11 @@ inequalities for functions of independent random variables:
    pullback corollary, and mean-zero sample-mean $L^p$ bounds.
 4. **Non-vacuity and sharpness witnesses**: exact $p = 2$ Rademacher equality on `Fin 2 → Bool` and
    a counterexample without the conditional mean-zero assumption.
+
+## References
+
+* Nguyen Tien Dung, *Rates of Fisher information convergence in the central limit theorem for
+  nonlinear statistics*, arXiv:2205.14446 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -615,7 +620,7 @@ variable [∀ i, MeasurableSpace (E i)]
 @[instance_reducible]
 private def prefixMeasSpace (E : Fin n → Type*) [∀ i, MeasurableSpace (E i)] (k : ℕ) :
     MeasurableSpace (∀ i : Fin n, E i) :=
-  MeasurableSpace.comap (fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < k}) ↦ x i.1)
+  MeasurableSpace.comap (fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < k}) ↦ x i.val)
     inferInstance
 
 private noncomputable def prefixExp (μ : ∀ i : Fin n, Measure (E i)) (k : ℕ)
@@ -624,14 +629,14 @@ private noncomputable def prefixExp (μ : ∀ i : Fin n, Measure (E i)) (k : ℕ
 
 private lemma prefixMeasSpace_le (E : Fin n → Type*) [∀ i, MeasurableSpace (E i)] (k : ℕ) :
     prefixMeasSpace E k ≤ MeasurableSpace.pi :=
-  (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).comap_le
+  (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).comap_le
 
 private lemma prefixMeasSpace_mono (E : Fin n → Type*) [∀ i, MeasurableSpace (E i)] :
     Monotone (prefixMeasSpace E) := fun a b hab ↦ by
-  let r : (∀ i : {i : Fin n // i.val < b}, E i.1) → (∀ i : {i : Fin n // i.val < a}, E i.1) :=
-    fun u i ↦ u ⟨i.1, lt_of_lt_of_le i.2 hab⟩
-  rw [prefixMeasSpace, show (fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < a}) ↦ x i.1) =
-      r ∘ fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < b}) ↦ x i.1 from rfl,
+  let r : (∀ i : {i : Fin n // i.val < b}, E i.val) → (∀ i : {i : Fin n // i.val < a}, E i.val) :=
+    fun u i ↦ u ⟨i.val, lt_of_lt_of_le i.property hab⟩
+  rw [prefixMeasSpace, show (fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < a}) ↦ x i.val) =
+      r ∘ fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < b}) ↦ x i.val from rfl,
     ← MeasurableSpace.comap_comp]
   exact MeasurableSpace.comap_mono (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply _).comap_le
 
@@ -668,7 +673,7 @@ private lemma measurePreserving_prefixSplice (μ : ∀ i : Fin n, Measure (E i))
 private lemma stronglyMeasurable_prefixExp (μ : ∀ i : Fin n, Measure (E i))
     [∀ i, IsProbabilityMeasure (μ i)] (k : ℕ) {f : (∀ i : Fin n, E i) → ℝ}
     (hf : StronglyMeasurable f) : StronglyMeasurable[prefixMeasSpace E k] (prefixExp μ k f) := by
-  let sf : (∀ i : {i : Fin n // i.val < k}, E i.1) × (∀ i : Fin n, E i) → ∀ i : Fin n, E i :=
+  let sf : (∀ i : {i : Fin n // i.val < k}, E i.val) × (∀ i : Fin n, E i) → ∀ i : Fin n, E i :=
     fun p i ↦ if h : i.val < k then p.1 ⟨i, h⟩ else p.2 i
   have hsm_sf : Measurable sf := measurable_pi_iff.mpr fun i ↦ by
     by_cases h : i.val < k
@@ -690,12 +695,12 @@ private lemma prefixExp_ae_eq_condExp (μ : ∀ i : Fin n, Measure (E i))
     (fun s hs _ ↦ ?_) (stronglyMeasurable_prefixExp μ k hf_sm).aestronglyMeasurable
   obtain ⟨A, hA, rfl⟩ := hs
   let s' : Set (∀ i : Fin n, E i) :=
-    (fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < k}) ↦ x i.1) ⁻¹' A
+    (fun (x : ∀ i : Fin n, E i) (i : {i : Fin n // i.val < k}) ↦ x i.val) ⁻¹' A
   have hs'_pi : MeasurableSet s' := hm s' ⟨A, hA, rfl⟩
   have hmem : ∀ x z : ∀ i : Fin n, E i, prefixSplice k x z ∈ s' ↔ x ∈ s' := fun x z ↦ by
-    change (fun i : {i : Fin n // i.val < k} ↦ prefixSplice k x z i.1) ∈ A ↔ _
-    rw [show (fun i : {i : Fin n // i.val < k} ↦ prefixSplice k x z i.1) =
-        fun i : {i : Fin n // i.val < k} ↦ x i.1 by ext i; simp [prefixSplice, i.2]]; rfl
+    change (fun i : {i : Fin n // i.val < k} ↦ prefixSplice k x z i.val) ∈ A ↔ _
+    rw [show (fun i : {i : Fin n // i.val < k} ↦ prefixSplice k x z i.val) =
+        fun i : {i : Fin n // i.val < k} ↦ x i.val by ext i; simp [prefixSplice, i.property]]; rfl
   have hind : ∀ x, s'.indicator (prefixExp μ k f) x =
       ∫ z, s'.indicator f (prefixSplice k x z) ∂Measure.pi μ := fun x ↦ by
     by_cases hx : x ∈ s'
@@ -1029,7 +1034,7 @@ private lemma rademacher_fin2_moments :
       (fun x : Fin 2 → Bool ↦ rademacherSign (x 0)) := by
     rw [show (fun x : Fin 2 → Bool ↦ rademacherSign (x 0)) =
         (fun u : ∀ _ : {i : Fin 2 // i.val < 1}, Bool ↦ rademacherSign (u ⟨0, by omega⟩)) ∘
-        (fun (x : Fin 2 → Bool) (i : {i : Fin 2 // i.val < 1}) ↦ x i.1) from rfl]
+        (fun (x : Fin 2 → Bool) (i : {i : Fin 2 // i.val < 1}) ↦ x i.val) from rfl]
     exact ((measurable_of_finite rademacherSign).comp
       (measurable_pi_apply _)).stronglyMeasurable.comp_measurable (comap_measurable _)
   have hY_sm : StronglyMeasurable (fun x : Fin 2 → Bool ↦ rademacherSign (x 1)) :=

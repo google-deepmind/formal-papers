@@ -6,6 +6,7 @@ public import PaperLib.Combinatorics.FrameworkGlobalRigidity.StressMatrix
 
 import Mathlib.Algebra.MvPolynomial.Cardinal
 import Mathlib.Algebra.MvPolynomial.PDeriv
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -71,14 +72,14 @@ theorem isInfinitesimallyRigid_of_isGloballyRigid_of_isGenericConfig {V : Type*}
   classical
   let Edir := {e : V × V // G.Adj e.1 e.2}
   let fG : (V → EuclideanSpace ℝ (Fin d)) → (Edir → ℝ) :=
-    fun q e ↦ (1 / 2 : ℝ) * ‖q e.1.1 - q e.1.2‖ ^ 2
+    fun q e ↦ (1 / 2 : ℝ) * ‖q e.val.1 - q e.val.2‖ ^ 2
   have hfG_smooth : ContDiff ℝ (⊤ : ℕ∞) fG :=
-    contDiff_pi.mpr fun e ↦ contDiff_half_norm_sub_sq e.1.1 e.1.2
+    contDiff_pi.mpr fun e ↦ contDiff_half_norm_sub_sq e.val.1 e.val.2
   have hfG_deriv : ∀ q, HasFDerivAt fG (asimowRothRigidityMap G q).toContinuousLinearMap q := by
     intro q
     have hpi : HasFDerivAt fG
-        (ContinuousLinearMap.pi fun e : Edir ↦ edgeLengthSqDerivCLM q e.1.1 e.1.2) q :=
-      hasFDerivAt_pi.mpr fun e ↦ hasFDerivAt_half_norm_sub_sq q e.1.1 e.1.2
+        (ContinuousLinearMap.pi fun e : Edir ↦ edgeLengthSqDerivCLM q e.val.1 e.val.2) q :=
+      hasFDerivAt_pi.mpr fun e ↦ hasFDerivAt_half_norm_sub_sq q e.val.1 e.val.2
     refine hpi.congr_fderiv ?_
     ext u e
     rfl
@@ -100,7 +101,7 @@ theorem isInfinitesimallyRigid_of_isGloballyRigid_of_isGenericConfig {V : Type*}
     trivialFlexSubmodule_le_ker_asimowRothRigidityMap G p
   have hlt : trivialFlexSubmodule p < LinearMap.ker (asimowRothRigidityMap G p) :=
     lt_of_le_of_ne hle (Ne.symm hne)
-  obtain ⟨u, hu_ker, hu_not_triv⟩ := IsConcreteLE.exists_of_lt hlt
+  obtain ⟨u, hu_ker, hu_not_triv⟩ := exists_mem_notMem_of_lt hlt
   have htop : affineSpan ℝ (Set.range p) = ⊤ := hp.affineSpan_eq_top (by omega)
   have htop_rig : LinearMap.ker (asimowRothRigidityMap (⊤ : SimpleGraph V) p) =
       trivialFlexSubmodule p :=
@@ -179,23 +180,6 @@ private lemma hasDerivAt_add_smul {E : Type*} [NormedAddCommGroup E] [NormedSpac
   have h : HasDerivAt (fun t : ℝ ↦ x + t • v) (0 + (1 : ℝ) • v) 0 :=
     (hasDerivAt_const (0 : ℝ) x).fun_add ((hasDerivAt_id (0 : ℝ)).smul_const v)
   rwa [zero_add, one_smul] at h
-
-private lemma contDiff_aeval_mvPolynomial {α : Type*} [Fintype α] (P : MvPolynomial α ℚ) :
-    ContDiff ℝ (⊤ : ℕ∞) (fun x : α → ℝ ↦ MvPolynomial.aeval x P) := by
-  induction P using MvPolynomial.induction_on with
-  | C q =>
-    simpa using (contDiff_const (c := (q : ℝ)) (n := (⊤ : ℕ∞)))
-  | add P Q hP hQ =>
-    have heq : (fun x : α → ℝ ↦ MvPolynomial.aeval x (P + Q)) =
-        (fun x ↦ MvPolynomial.aeval x P + MvPolynomial.aeval x Q) := by
-      funext x; simp
-    rw [heq]; exact hP.add hQ
-  | mul_X P k hP =>
-    have heq : (fun x : α → ℝ ↦ MvPolynomial.aeval x (P * MvPolynomial.X k)) =
-        (fun x ↦ MvPolynomial.aeval x P * x k) := by
-      funext x; simp
-    rw [heq]
-    exact hP.mul (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ↦ ℝ) k).contDiff
 
 private lemma hasDerivAt_aeval_single {α : Type*} [DecidableEq α]
     (P : MvPolynomial α ℚ) (x : α → ℝ) (k : α) :
@@ -282,16 +266,16 @@ private lemma exists_algebraicIndependent_sum_elim {α β : Type*} [Finite α] [
     eβ.toEmbedding.trans (Fin.valEmbedding.trans (Infinite.natEmbedding (t \ s : Set ℝ)))
   let c : β → ℝ := fun b ↦ (g b : ℝ)
   let emb : α ⊕ β → t :=
-    Sum.elim (fun a ↦ ⟨f a, hst ⟨a, rfl⟩⟩) (fun b ↦ ⟨(g b : ℝ), (g b).2.1⟩)
+    Sum.elim (fun a ↦ ⟨f a, hst ⟨a, rfl⟩⟩) (fun b ↦ ⟨(g b : ℝ), (g b).property.1⟩)
   have hemb_inj : Function.Injective emb := by
     rintro (a₁ | b₁) (a₂ | b₂) h
     · exact congrArg Sum.inl (hf.injective (congrArg Subtype.val h))
     · exfalso
       have hval : f a₁ = (g b₂ : ℝ) := congrArg (Subtype.val : t → ℝ) h
-      exact (g b₂).2.2 (hval ▸ ⟨a₁, rfl⟩)
+      exact (g b₂).property.2 (hval ▸ ⟨a₁, rfl⟩)
     · exfalso
       have hval : (g b₁ : ℝ) = f a₂ := congrArg (Subtype.val : t → ℝ) h
-      exact (g b₁).2.2 (hval.symm ▸ ⟨a₂, rfl⟩)
+      exact (g b₁).property.2 (hval.symm ▸ ⟨a₂, rfl⟩)
     · have hval : (g b₁ : ℝ) = (g b₂ : ℝ) := congrArg (Subtype.val : t → ℝ) h
       exact congrArg Sum.inr (g.injective (Subtype.ext hval))
   have hcomp : Sum.elim f c = ((↑) : t → ℝ) ∘ emb := by
@@ -314,7 +298,7 @@ private noncomputable def symRigEntry {V : Type*} [DecidableEq V] (d : ℕ) (e :
 private noncomputable def undirRigMat {V : Type*} [DecidableEq V] {d : ℕ}
     (G : SimpleGraph V) (q : V → EuclideanSpace ℝ (Fin d)) :
     Matrix G.edgeSet (V × Fin d) ℝ :=
-  fun e x ↦ MvPolynomial.aeval (fun y : V × Fin d ↦ q y.1 y.2) (symRigEntry d e.1 x)
+  fun e x ↦ MvPolynomial.aeval (fun y : V × Fin d ↦ q y.1 y.2) (symRigEntry d e.val x)
 
 private noncomputable def edgeToStress {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
     (x : G.edgeSet → ℝ) (i j : V) : ℝ :=
@@ -330,12 +314,12 @@ private lemma isFrameworkStress_edgeToStress {V : Type*} (G : SimpleGraph V) [De
 private lemma sum_edgeToStress_pair {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     [Fintype G.edgeSet] (x : G.edgeSet → ℝ) (g : V → V → ℝ) (hg : ∀ i j, g i j = g j i) :
     ∑ i : V, ∑ j : V, edgeToStress G x i j * g i j =
-      2 * ∑ e : G.edgeSet, x e * Sym2.lift ⟨g, hg⟩ e.1 := by
+      2 * ∑ e : G.edgeSet, x e * Sym2.lift ⟨g, hg⟩ e.val := by
   classical
-  let f : G.edgeSet → ℝ := fun e ↦ x e * Sym2.lift ⟨g, hg⟩ e.1
+  let f : G.edgeSet → ℝ := fun e ↦ x e * Sym2.lift ⟨g, hg⟩ e.val
   have h1 : ∑ i : V, ∑ j : V, edgeToStress G x i j * g i j =
       ∑ e : G.edgeSet, ∑ ij : V × V,
-        if G.Adj ij.1 ij.2 ∧ s(ij.1, ij.2) = e.1 then f e else 0 := by
+        if G.Adj ij.1 ij.2 ∧ s(ij.1, ij.2) = e.val then f e else 0 := by
     rw [← Fintype.sum_prod_type', Finset.sum_comm (s := Finset.univ) (t := Finset.univ)]
     refine Finset.sum_congr rfl fun ij _ ↦ ?_
     by_cases h : G.Adj ij.1 ij.2
@@ -365,7 +349,7 @@ private lemma undirRigMat_mulVec {V : Type*} [Fintype V] [DecidableEq V] {d : �
       Sym2.lift ⟨fun i j ↦ ⟪q i - q j, u i - u j⟫_ℝ, fun i j ↦ by
         dsimp only
         rw [show q j - q i = -(q i - q j) by abel, show u j - u i = -(u i - u j) by abel,
-          inner_neg_neg]⟩ e.1 := by
+          inner_neg_neg]⟩ e.val := by
   rcases e with ⟨e, he⟩
   induction e using Sym2.inductionOn with | _ i j =>
   simp only [Matrix.mulVec, dotProduct, undirRigMat, symRigEntry, Sym2.lift_mk,
@@ -409,7 +393,7 @@ private lemma undirRigMat_transpose_mulVec {V : Type*} [Fintype V] [DecidableEq 
       ∑ e : G.edgeSet, x e * Sym2.lift ⟨fun i j ↦ ⟪q i - q j, u i - u j⟫_ℝ, fun i j ↦ by
         dsimp only
         rw [show q j - q i = -(q i - q j) by abel, show u j - u i = -(u i - u j) by abel,
-          inner_neg_neg]⟩ e.1 := by
+          inner_neg_neg]⟩ e.val := by
     simp only [dotProduct]
     exact Finset.sum_congr rfl fun e _ ↦ by rw [undirRigMat_mulVec]
   have hfs := isFrameworkStress_edgeToStress G x
@@ -428,10 +412,11 @@ private lemma undirRigMat_transpose_mulVec {V : Type*} [Fintype V] [DecidableEq 
     · intro hv; exact (hv (Finset.mem_univ v)).elim
   linarith
 
-private lemma rank_undirRigMat_eq {V : Type*} [Fintype V] [DecidableEq V] {d : ℕ}
+private lemma rank_undirRigMat_eq {V : Type*} [Finite V] [DecidableEq V] {d : ℕ}
     (G : SimpleGraph V) (q : V → EuclideanSpace ℝ (Fin d)) :
     (undirRigMat G q).rank =
       Module.finrank ℝ (LinearMap.range (asimowRothRigidityMap G q)) := by
+  have := Fintype.ofFinite V
   let eDom : (V → EuclideanSpace ℝ (Fin d)) ≃ₗ[ℝ] (V × Fin d → ℝ) :=
     { toFun := fun u x ↦ u x.1 x.2
       map_add' := fun _ _ ↦ rfl
@@ -454,25 +439,25 @@ private lemma rank_undirRigMat_eq {V : Type*} [Fintype V] [DecidableEq V] {d : �
       exact h i j (G.mem_edgeSet.mp he)
   let eKer : LinearMap.ker (asimowRothRigidityMap G q) ≃ₗ[ℝ]
       LinearMap.ker (undirRigMat G q).mulVecLin :=
-    { toFun := fun u ↦ ⟨eDom u.1, (hker_iff u.1).mpr u.2⟩
+    { toFun := fun u ↦ ⟨eDom u.val, (hker_iff u.val).mpr u.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add eDom _ _)
       map_smul' := fun _ _ ↦ Subtype.ext (map_smul eDom _ _)
-      invFun := fun v ↦ ⟨eDom.symm v.1, (hker_iff (eDom.symm v.1)).mp (by simp [v.2])⟩
-      left_inv := fun u ↦ Subtype.ext (eDom.symm_apply_apply u.1)
-      right_inv := fun v ↦ Subtype.ext (eDom.apply_symm_apply v.1) }
+      invFun := fun v ↦ ⟨eDom.symm v.val, (hker_iff (eDom.symm v.val)).mp (by simp [v.property])⟩
+      left_inv := fun u ↦ Subtype.ext (eDom.symm_apply_apply u.val)
+      right_inv := fun v ↦ Subtype.ext (eDom.apply_symm_apply v.val) }
   have hr1 := LinearMap.finrank_range_add_finrank_ker (undirRigMat G q).mulVecLin
   have hr2 := LinearMap.finrank_range_add_finrank_ker (asimowRothRigidityMap G q)
   simp only [Module.finrank_fintype_fun_eq_card, Fintype.card_prod, Fintype.card_fin] at hr1
   simp only [Module.finrank_pi_fintype, finrank_euclideanSpace_fin, Finset.sum_const,
     Finset.card_univ, smul_eq_mul] at hr2
   have hk := eKer.finrank_eq
-  change (undirRigMat G q).rank + _ = _ at hr1
+  rw [Matrix.finrank_range_mulVecLin] at hr1
   omega
 
 private noncomputable def undirMeas {V : Type*} {d : ℕ} (G : SimpleGraph V)
     (q : V → EuclideanSpace ℝ (Fin d)) (e : G.edgeSet) : ℝ :=
   Sym2.lift ⟨fun i j ↦ (1 / 2 : ℝ) * ‖q i - q j‖ ^ 2,
-    fun i j ↦ by dsimp only; rw [norm_sub_rev]⟩ e.1
+    fun i j ↦ by dsimp only; rw [norm_sub_rev]⟩ e.val
 
 private lemma sum_dotProduct_stressMatrix_eq_two_mul_dotProduct_undirMeas
     {V : Type*} [Fintype V] [DecidableEq V] {d : ℕ}
@@ -502,28 +487,18 @@ private lemma sum_dotProduct_stressMatrix_eq_two_mul_dotProduct_undirMeas
   rw [← h2, h1, h4, h3]
   rfl
 
-private lemma rank_smul_eq_of_ne_zero {m n : Type*} [Fintype n]
-    (M : Matrix m n ℝ) {a : ℝ} (ha : a ≠ 0) : (a • M).rank = M.rank := by
-  have hrange : LinearMap.range (a • M).mulVecLin = LinearMap.range M.mulVecLin := by
-    ext y
-    simp only [LinearMap.mem_range, Matrix.mulVecLin_apply, Matrix.smul_mulVec]
-    refine ⟨fun ⟨v, hv⟩ ↦ ⟨a • v, by rwa [Matrix.mulVec_smul]⟩,
-      fun ⟨v, hv⟩ ↦ ⟨a⁻¹ • v, by rw [Matrix.mulVec_smul, smul_smul, mul_inv_cancel₀ ha, one_smul,
-        hv]⟩⟩
-  change Module.finrank ℝ (LinearMap.range (a • M).mulVecLin) =
-    Module.finrank ℝ (LinearMap.range M.mulVecLin)
-  rw [hrange]
-
 private lemma contDiffOn_aeval_div {α β : Type*} [Fintype α] [Fintype β]
     (num : β → MvPolynomial α ℚ) (den : MvPolynomial α ℚ) :
     ContDiffOn ℝ (⊤ : ℕ∞)
       (fun z : α → ℝ ↦ fun e : β ↦ MvPolynomial.aeval z (num e) / MvPolynomial.aeval z den)
-      {z | MvPolynomial.aeval z den ≠ 0} :=
-  contDiffOn_pi.mpr fun e ↦
-    (contDiff_aeval_mvPolynomial (num e)).contDiffOn.div
-      (contDiff_aeval_mvPolynomial den).contDiffOn (fun _ hz ↦ hz)
+      {z | MvPolynomial.aeval z den ≠ 0} := by
+  have hproj : ∀ k : α, AnalyticOnNhd ℝ (fun x : α → ℝ ↦ x k) Set.univ :=
+    fun k ↦ (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ↦ ℝ) k).analyticOnNhd Set.univ
+  exact contDiffOn_pi.mpr fun e ↦
+    (AnalyticOnNhd.aeval_mvPolynomial hproj (num e)).contDiff.contDiffOn.div
+      (AnalyticOnNhd.aeval_mvPolynomial hproj den).contDiff.contDiffOn (fun _ hz ↦ hz)
 
-private lemma finrank_range_fderiv_aeval_div {α β : Type*} [Fintype α]
+private lemma finrank_range_fderiv_aeval_div {α β : Type*} [Finite α]
     (num : β → MvPolynomial α ℚ) (den : MvPolynomial α ℚ)
     {z : α → ℝ} (hz : MvPolynomial.aeval z den ≠ 0) :
     Module.finrank ℝ (LinearMap.range (fderiv ℝ
@@ -534,15 +509,19 @@ private lemma finrank_range_fderiv_aeval_div {α β : Type*} [Fintype α]
           MvPolynomial.pderiv k (num e) * den - num e * MvPolynomial.pderiv k den)
         (MvPolynomial.aeval z)).rank := by
   classical
+  have := Fintype.ofFinite α
+  have hproj : ∀ k : α, AnalyticOnNhd ℝ (fun x : α → ℝ ↦ x k) Set.univ :=
+    fun k ↦ (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ↦ ℝ) k).analyticOnNhd Set.univ
   let F : (α → ℝ) → (β → ℝ) :=
     fun x b ↦ MvPolynomial.aeval x (num b) / MvPolynomial.aeval x den
   let W : Set (α → ℝ) := {x | MvPolynomial.aeval x den ≠ 0}
-  have hW_open : IsOpen W := isOpen_ne.preimage (contDiff_aeval_mvPolynomial den).continuous
+  have hW_open : IsOpen W := isOpen_ne.preimage
+    ((AnalyticOnNhd.aeval_mvPolynomial hproj den).contDiff (n := (⊤ : ℕ∞))).continuous
   have hdiff_coord : ∀ b : β, DifferentiableAt ℝ
       (fun x : α → ℝ ↦ MvPolynomial.aeval x (num b) / MvPolynomial.aeval x den) z := fun b ↦
-    (((contDiff_aeval_mvPolynomial (num b)).contDiffOn.div
-      (contDiff_aeval_mvPolynomial den).contDiffOn (fun _ hx ↦ hx)).differentiableOn
-        (by simp)).differentiableAt (hW_open.mem_nhds hz)
+    ((((AnalyticOnNhd.aeval_mvPolynomial hproj (num b)).contDiff (n := (⊤ : ℕ∞))).contDiffOn.div
+      ((AnalyticOnNhd.aeval_mvPolynomial hproj den).contDiff (n := (⊤ : ℕ∞))).contDiffOn
+        (fun _ hx ↦ hx)).differentiableOn (by simp)).differentiableAt (hW_open.mem_nhds hz)
   have hfderiv_entry : ∀ (e : β) (k : α),
       fderiv ℝ F z (Pi.single k (1 : ℝ)) e =
         MvPolynomial.aeval z
@@ -602,24 +581,10 @@ private lemma finrank_range_fderiv_aeval_div {α β : Type*} [Fintype α]
     rw [hfderiv_entry e k, mul_div_cancel₀ _ (pow_ne_zero 2 hz)]
     rfl
   change Module.finrank ℝ (LinearMap.range (fderiv ℝ F z).toLinearMap) = _
-  rw [hlin]
-  change J.rank = _
-  rw [← rank_smul_eq_of_ne_zero J (pow_ne_zero 2 hz), hscale]
-
-private lemma rank_map_aeval_le_of_algebraicIndependent {α ι κ : Type*} [Finite ι] [Fintype κ]
-    (M : Matrix ι κ (MvPolynomial α ℚ)) {z₀ : α → ℝ} (hz₀ : AlgebraicIndependent ℚ z₀)
-    (z : α → ℝ) :
-    (M.map (MvPolynomial.aeval z)).rank ≤ (M.map (MvPolynomial.aeval z₀)).rank := by
-  rw [Matrix.rank_le_iff_forall_det_submatrix_eq_zero]
-  intro rI cI
-  have h0_p : ((M.map (MvPolynomial.aeval z₀)).submatrix rI cI).det = 0 :=
-    Matrix.rank_le_iff_forall_det_submatrix_eq_zero.mp le_rfl rI cI
-  have hdet_poly : (M.submatrix rI cI).det = 0 := by
-    refine algebraicIndependent_iff.mp hz₀ _ ?_
-    have hmap := RingHom.map_det (MvPolynomial.aeval (R := ℚ) z₀).toRingHom (M.submatrix rI cI)
-    simpa [Matrix.submatrix_map] using hmap.trans h0_p
-  have hmap_q := RingHom.map_det (MvPolynomial.aeval (R := ℚ) z).toRingHom (M.submatrix rI cI)
-  simpa [Matrix.submatrix_map, hdet_poly] using hmap_q.symm
+  rw [hlin, Matrix.finrank_range_mulVecLin,
+    ← Matrix.rank_smul_of_mem_nonZeroDivisors J
+      (mem_nonZeroDivisors_of_ne_zero (pow_ne_zero 2 hz)),
+    hscale]
 
 private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
     {d : ℕ} {G : SimpleGraph V} [Fintype G.edgeSet] {p : V → EuclideanSpace ℝ (Fin d)}
@@ -662,15 +627,15 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
   let Amat : (V → EuclideanSpace ℝ (Fin d)) → Matrix (Fin N) (Fin N) ℝ :=
     fun q ↦ (undirRigMat G q).submatrix rB cJ
   let Cmat : (V → EuclideanSpace ℝ (Fin d)) → Matrix Bbar (Fin N) ℝ :=
-    fun q e j ↦ undirRigMat G q e.1 (cJ j)
+    fun q e j ↦ undirRigMat G q e.val (cJ j)
   let U₀ : Set (V → EuclideanSpace ℝ (Fin d)) := {q | (Amat q).det ≠ 0}
   have hp_U₀ : p ∈ U₀ := hdet_p
   -- Symbolic rational representation of Ψ₀ on ((V × Fin d) ⊕ Bbar → ℝ).
   let α := (V × Fin d) ⊕ Bbar
   let symR : Matrix G.edgeSet (V × Fin d) (MvPolynomial α ℚ) :=
-    fun e x ↦ MvPolynomial.rename Sum.inl (symRigEntry d e.1 x)
+    fun e x ↦ MvPolynomial.rename Sum.inl (symRigEntry d e.val x)
   let symA : Matrix (Fin N) (Fin N) (MvPolynomial α ℚ) := symR.submatrix rB cJ
-  let symC : Matrix Bbar (Fin N) (MvPolynomial α ℚ) := fun e j ↦ symR e.1 (cJ j)
+  let symC : Matrix Bbar (Fin N) (MvPolynomial α ℚ) := fun e j ↦ symR e.val (cJ j)
   let symD : MvPolynomial α ℚ := symA.det
   let symc : Bbar → MvPolynomial α ℚ := fun b ↦ MvPolynomial.X (Sum.inr b)
   let symNum : G.edgeSet → MvPolynomial α ℚ := fun e ↦
@@ -695,19 +660,22 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
     ext i j; exact haeval_symR q c (rB i) (cJ j)
   have haeval_symC : ∀ (q : V → EuclideanSpace ℝ (Fin d)) (c : Bbar → ℝ),
       symC.map (MvPolynomial.aeval (domEquiv (q, c))) = Cmat q := fun q c ↦ by
-    ext e j; exact haeval_symR q c e.1 (cJ j)
+    ext e j; exact haeval_symR q c e.val (cJ j)
   have haeval_symD : ∀ (q : V → EuclideanSpace ℝ (Fin d)) (c : Bbar → ℝ),
       MvPolynomial.aeval (domEquiv (q, c)) symD = (Amat q).det := fun q c ↦ by
     rw [← haeval_symA q c]
     exact RingHom.map_det (MvPolynomial.aeval (R := ℚ) (domEquiv (q, c))).toRingHom symA
+  have hsymD_cont : Continuous (fun z : α → ℝ ↦ MvPolynomial.aeval z symD) :=
+    (AnalyticOnNhd.aeval_mvPolynomial (𝕜 := ℝ)
+      (fun k ↦ (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ↦ ℝ) k).analyticOnNhd Set.univ)
+      symD).contDiff (n := (⊤ : ℕ∞)) |>.continuous
   have hU₀_open : IsOpen U₀ := by
     have hcont : Continuous (fun q : V → EuclideanSpace ℝ (Fin d) ↦ (Amat q).det) := by
       have heq : (fun q : V → EuclideanSpace ℝ (Fin d) ↦ (Amat q).det) =
           fun q ↦ MvPolynomial.aeval (domEquiv (q, 0)) symD := by
         funext q; exact (haeval_symD q 0).symm
       rw [heq]
-      exact (contDiff_aeval_mvPolynomial symD).continuous.comp
-        (domEquiv.continuous.comp (continuous_id.prodMk continuous_const))
+      exact hsymD_cont.comp (domEquiv.continuous.comp (continuous_id.prodMk continuous_const))
     exact isOpen_ne.preimage hcont
   let Ψ_coord : (α → ℝ) → (G.edgeSet → ℝ) := fun z e ↦
     MvPolynomial.aeval z (symNum e) / MvPolynomial.aeval z symD
@@ -743,7 +711,7 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
     rw [hnum, Matrix.inv_def, Matrix.smul_mulVec, Pi.smul_apply, smul_eq_mul, Ring.inverse_eq_inv',
       Matrix.det_transpose, neg_div, div_eq_inv_mul]
   have hΨ_off_B : ∀ {q : V → EuclideanSpace ℝ (Fin d)} (hq : q ∈ U₀) (c : Bbar → ℝ)
-      (e : Bbar), Ψ₀ (q, c) e.1 = c e := by
+      (e : Bbar), Ψ₀ (q, c) e.val = c e := by
     intro q hq c ⟨e, he⟩
     have hdet_ne : (Amat q).det ≠ 0 := hq
     simp only [Ψ₀, Ψ_coord, symNum, he, ↓reduceDIte, map_mul, haeval_symD]
@@ -752,7 +720,7 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
     rw [hc, mul_div_cancel_left₀ _ hdet_ne]
   have hsplit_cJ : ∀ (q : V → EuclideanSpace ℝ (Fin d)) (x : G.edgeSet → ℝ) (j : Fin N),
       ((undirRigMat G q)ᵀ *ᵥ x) (cJ j) =
-        ((Amat q)ᵀ *ᵥ (fun a ↦ x (rB a))) j + ((Cmat q)ᵀ *ᵥ (fun e : Bbar ↦ x e.1)) j := by
+        ((Amat q)ᵀ *ᵥ (fun a ↦ x (rB a))) j + ((Cmat q)ᵀ *ᵥ (fun e : Bbar ↦ x e.val)) j := by
     intro q x j
     have hsum := (Finset.sum_filter_add_sum_filter_not Finset.univ (fun e : G.edgeSet ↦ e ∈ B)
       (fun e ↦ undirRigMat G q e (cJ j) * x e)).symm
@@ -790,12 +758,8 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
       exact fun j ↦ congr_fun h0 j
     have hfinS : Module.finrank ℝ S = N := by
       rw [finrank_span_eq_card hli, Fintype.card_fin]
-    have hW_eq : W = LinearMap.range (undirRigMat G q).mulVecLin := by
-      rw [Matrix.range_mulVecLin]
     have hfinW_le : Module.finrank ℝ W ≤ N := by
-      rw [hW_eq]
-      change (undirRigMat G q).rank ≤ N
-      rw [rank_undirRigMat_eq]
+      rw [Matrix.finrank_span_range_col, rank_undirRigMat_eq]
       exact G.finrank_range_asimowRothRigidityMap_le_rigidityRank q
     have hS_eq_W : S = W :=
       Submodule.eq_of_le_of_finrank_eq hSW (le_antisymm (Submodule.finrank_mono hSW)
@@ -816,26 +780,26 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
     rw [hsplit_cJ]
     have hBvec : (fun a : Fin N ↦ Ψ₀ (q, c) (rB a)) = -(((Amat q)ᵀ)⁻¹ *ᵥ ((Cmat q)ᵀ *ᵥ c)) := by
       funext a; exact hΨ_on_B hq c a
-    have hBbarvec : (fun e : Bbar ↦ Ψ₀ (q, c) e.1) = c := by
+    have hBbarvec : (fun e : Bbar ↦ Ψ₀ (q, c) e.val) = c := by
       funext e; exact hΨ_off_B hq c e
     have hunit : IsUnit ((Amat q)ᵀ).det := by
       rw [Matrix.det_transpose]; exact isUnit_iff_ne_zero.mpr hq
     rw [hBvec, hBbarvec, Matrix.mulVec_neg, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit,
       Matrix.one_mulVec, Pi.neg_apply, neg_add_cancel]
   have hΨ_uniq : ∀ {q : V → EuclideanSpace ℝ (Fin d)} (hq : q ∈ U₀) (x : G.edgeSet → ℝ),
-      (undirRigMat G q)ᵀ *ᵥ x = 0 → Ψ₀ (q, fun e : Bbar ↦ x e.1) = x := by
+      (undirRigMat G q)ᵀ *ᵥ x = 0 → Ψ₀ (q, fun e : Bbar ↦ x e.val) = x := by
     intro q hq x hx
     ext e
     by_cases he : e ∈ B
     · have hxa : ∀ j : Fin N, ((Amat q)ᵀ *ᵥ (fun a ↦ x (rB a))) j +
-          ((Cmat q)ᵀ *ᵥ (fun b : Bbar ↦ x b.1)) j = 0 := fun j ↦ by
+          ((Cmat q)ᵀ *ᵥ (fun b : Bbar ↦ x b.val)) j = 0 := fun j ↦ by
         rw [← hsplit_cJ, hx]; rfl
-      have hvec : (Amat q)ᵀ *ᵥ (fun a ↦ x (rB a)) = -((Cmat q)ᵀ *ᵥ (fun b : Bbar ↦ x b.1)) := by
+      have hvec : (Amat q)ᵀ *ᵥ (fun a ↦ x (rB a)) = -((Cmat q)ᵀ *ᵥ (fun b : Bbar ↦ x b.val)) := by
         ext j; simp only [Pi.neg_apply]; linarith [hxa j]
       have hunit : IsUnit ((Amat q)ᵀ).det := by
         rw [Matrix.det_transpose]; exact isUnit_iff_ne_zero.mpr hq
       have hsol : (fun a ↦ x (rB a)) =
-          -(((Amat q)ᵀ)⁻¹ *ᵥ ((Cmat q)ᵀ *ᵥ (fun b : Bbar ↦ x b.1))) := by
+          -(((Amat q)ᵀ)⁻¹ *ᵥ ((Cmat q)ᵀ *ᵥ (fun b : Bbar ↦ x b.val))) := by
         have := congrArg (((Amat q)ᵀ)⁻¹ *ᵥ ·) hvec
         rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec,
           Matrix.mulVec_neg] at this
@@ -843,12 +807,12 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
       have hsol_a := congr_fun hsol (invB e he)
       rw [← hrB_invB e he, hΨ_on_B hq]
       exact hsol_a.symm
-    · exact hΨ_off_B hq (fun b : Bbar ↦ x b.1) ⟨e, he⟩
+    · exact hΨ_off_B hq (fun b : Bbar ↦ x b.val) ⟨e, he⟩
   -- Extend p to an algebraically independent pair (p, c₀_bar).
   obtain ⟨c₀_bar, hc₀_alg⟩ := exists_algebraicIndependent_sum_elim (β := Bbar) hp
   have hc₀_dom : AlgebraicIndependent ℚ (domEquiv (p, c₀_bar)) := hc₀_alg
   let W₀ : Set (α → ℝ) := {z | MvPolynomial.aeval z symD ≠ 0}
-  have hW₀_open : IsOpen W₀ := isOpen_ne.preimage (contDiff_aeval_mvPolynomial symD).continuous
+  have hW₀_open : IsOpen W₀ := isOpen_ne.preimage hsymD_cont
   have hdom_mem : ∀ q ∈ U₀, ∀ c : Bbar → ℝ, domEquiv (q, c) ∈ W₀ := fun q hq c ↦ by
     change MvPolynomial.aeval (domEquiv (q, c)) symD ≠ 0
     rwa [haeval_symD]
@@ -864,7 +828,7 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
     fun qc ↦ Ψ_coord (eAll qc)
   let c₀ : Fin M → ℝ := eFun.symm c₀_bar
   let projB : (G.edgeSet → ℝ) →L[ℝ] (Fin M → ℝ) :=
-    ({ toFun := fun x k ↦ x (eBar.symm k).1
+    ({ toFun := fun x k ↦ x (eBar.symm k).val
        map_add' := fun _ _ ↦ rfl
        map_smul' := fun _ _ ↦ rfl } :
       (G.edgeSet → ℝ) →ₗ[ℝ] (Fin M → ℝ)).toContinuousLinearMap
@@ -889,14 +853,14 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
   · intro q hq c
     exact hΨ_eq hq (eFun c)
   · intro q hq x hx
-    have hfun : eFun (projB x) = fun e : Bbar ↦ x e.1 := by
+    have hfun : eFun (projB x) = fun e : Bbar ↦ x e.val := by
       ext e; simp [eFun, projB, LinearEquiv.funCongrLeft]
     change Ψ₀ (q, eFun (projB x)) = x
     rw [hfun]
     exact hΨ_uniq hq x hx
   · intro q hq c
     ext k
-    change Ψ₀ (q, eFun c) (eBar.symm k).1 = c k
+    change Ψ₀ (q, eFun c) (eBar.symm k).val = c k
     rw [hΨ_off_B hq (eFun c) (eBar.symm k)]
     simp [eFun, LinearEquiv.funCongrLeft]
   · rintro ⟨q, c⟩ ⟨hq, _⟩
@@ -908,7 +872,11 @@ private lemma exists_smooth_stress_param {V : Type*} [Fintype V] [DecidableEq V]
     dsimp only [Ψ_coord]
     rw [finrank_range_fderiv_aeval_div symNum symD (hdom_mem q hq (eFun c)),
       finrank_range_fderiv_aeval_div symNum symD (hdom_mem p hp_U₀ c₀_bar)]
-    exact rank_map_aeval_le_of_algebraicIndependent _ hc₀_dom (domEquiv (q, eFun c))
+    exact Matrix.rank_map_le_rank_map_of_ker_le _
+      (MvPolynomial.aeval (R := ℚ) (domEquiv (q, eFun c))).toRingHom
+      (MvPolynomial.aeval (R := ℚ) (domEquiv (p, c₀_bar))).toRingHom fun f hf ↦ by
+        rw [RingHom.mem_ker] at hf ⊢
+        rw [algebraicIndependent_iff.mp hc₀_dom f hf, map_zero]
 
 /-- Under the negation of the Gortler--Healy--Thurston stress-rank conclusion for a generic
 globally rigid framework $(G, p)$ in $\mathbb{R}^d$ ($1 \le d$, $|V| \ge d + 2$), there exist an
@@ -930,7 +898,7 @@ theorem exists_stressKernel_measurement_subspace {V : Type*} [Fintype V] [Decida
         (∀ s : Fin d, (fun i ↦ q i s) ∈ LinearMap.ker (stressMatrix ω₀).mulVecLin) →
           WithLp.toLp 2 (fun e : G.edgeSet ↦
             Sym2.lift ⟨fun i j ↦ (1 / 2 : ℝ) * ‖q i - q j‖ ^ 2,
-              fun i j ↦ by dsimp only; rw [norm_sub_rev]⟩ e.1) ∈ H := by
+              fun i j ↦ by dsimp only; rw [norm_sub_rev]⟩ e.val) ∈ H := by
   classical
   have hrig : IsInfinitesimallyRigid G p :=
     isInfinitesimallyRigid_of_isGloballyRigid_of_isGenericConfig hV hp hglob
@@ -1035,7 +1003,7 @@ theorem exists_stressKernel_measurement_subspace {V : Type*} [Fintype V] [Decida
     have hle := rank_stressMatrix_le_card_sub_succ htop hω₀_eq
     have hne := hno ω₀ hω₀_eq
     have hrn : (stressMatrix ω₀).rank + Module.finrank ℝ K₀ = Fintype.card V := by
-      simpa [Matrix.rank, K₀, Module.finrank_fintype_fun_eq_card] using
+      simpa [Matrix.finrank_range_mulVecLin, K₀, Module.finrank_fintype_fun_eq_card] using
         LinearMap.finrank_range_add_finrank_ker (stressMatrix ω₀).mulVecLin
     omega
   -- Characterize ker (fderiv ℝ Ψ (p, c₀)) and compute finrank H.
@@ -1094,18 +1062,18 @@ theorem exists_stressKernel_measurement_subspace {V : Type*} [Fintype V] [Decida
         rwa [map_zero] at h0
       rw [← huniq, hbar0, hΨ0]
   let eK : K ≃ₗ[ℝ] (Fin d → K₀) :=
-    { toFun := fun u s ↦ ⟨fun i ↦ u.1 i s, u.2 s⟩
+    { toFun := fun u s ↦ ⟨fun i ↦ u.val i s, u.property s⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun f ↦ ⟨fun i ↦ WithLp.toLp 2 fun s ↦ (f s).1 i, fun s ↦ (f s).2⟩
+      invFun := fun f ↦ ⟨fun i ↦ WithLp.toLp 2 fun s ↦ (f s).val i, fun s ↦ (f s).property⟩
       left_inv := fun u ↦ Subtype.ext (by ext i s; rfl)
       right_inv := fun f ↦ by ext s i; rfl }
   let eKerΨ : LinearMap.ker (fderiv ℝ Ψ (p, c₀)).toLinearMap ≃ₗ[ℝ] K :=
-    { toFun := fun x ↦ ⟨x.1.1, ((hker_Ψ x.1).mp x.2).1⟩
+    { toFun := fun x ↦ ⟨x.val.1, ((hker_Ψ x.val).mp x.property).1⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
-      invFun := fun u ↦ ⟨(u.1, 0), (hker_Ψ (u.1, 0)).mpr ⟨u.2, rfl⟩⟩
-      left_inv := fun x ↦ Subtype.ext (Prod.ext rfl ((hker_Ψ x.1).mp x.2).2.symm)
+      invFun := fun u ↦ ⟨(u.val, 0), (hker_Ψ (u.val, 0)).mpr ⟨u.property, rfl⟩⟩
+      left_inv := fun x ↦ Subtype.ext (Prod.ext rfl ((hker_Ψ x.val).mp x.property).2.symm)
       right_inv := fun _ ↦ rfl }
   have hfin_kerΨ : Module.finrank ℝ (LinearMap.ker (fderiv ℝ Ψ (p, c₀)).toLinearMap) =
       d * Module.finrank ℝ K₀ := by
@@ -1231,7 +1199,7 @@ theorem exists_stressKernel_measurement_subspace {V : Type*} [Fintype V] [Decida
             fun i j ↦ by
               dsimp only
               rw [show p j - p i = -(p i - p j) by abel, show q j - q i = -(q i - q j) by abel,
-                inner_neg_neg]⟩ e.1) +
+                inner_neg_neg]⟩ e.val) +
           t ^ 2 * (y ⬝ᵥ undirMeas G q) = 0 := by
       intro t ht
       have h0 := hdot_near (p + t • q) (K.add_mem hpK (K.smul_mem t hqK))

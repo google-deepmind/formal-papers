@@ -78,6 +78,8 @@ step (Audet, Bouchet, and Bourdin 2025):
   Optimization*, SIAM J. Optim. 17 (2006), 188–217. DOI: `10.1137/040603371`.
 - L. N. Vicente and A. L. Custódio, *Analysis of direct searches for discontinuous functions*,
   Math. Program. 133 (2012), 299–325. DOI: `10.1007/s10107-010-0429-8`.
+* Charles Audet, Pierre-Yves Bouchet, Loïc Bourdin, *A Partitioned Optimization Framework for
+  Structure-Aware Problems*, arXiv:2407.05046 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

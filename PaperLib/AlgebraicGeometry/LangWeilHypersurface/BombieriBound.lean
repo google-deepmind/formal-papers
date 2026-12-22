@@ -55,7 +55,7 @@ private lemma exists_prime_pow_eq_of_card_eq_sq {k : Type u} [Field k] [Finite k
   have hcard_eq : r ^ 2 = p ^ (n : ℕ) := by
     rw [← hq, Nat.card_eq_fintype_card]; exact hcard
   have hfac := congrArg (fun m ↦ m.factorization p) hcard_eq
-  simp only [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul,
+  simp only [Nat.factorization_pow, smul_apply, smul_eq_mul,
     hp.factorization_self, mul_one] at hfac
   have hrpos : 0 < r := by
     by_contra h
@@ -148,7 +148,7 @@ private lemma exists_finset_card_eq_dim_and_injOn_ord
       have hlt : riemannRochSpace Dm < riemannRochSpace Dmp := by
         refine lt_of_le_of_ne (riemannRochSpace_mono hleD) fun heq ↦ hstep ?_
         rw [Divisor.dim_def, Divisor.dim_def, heq]
-      obtain ⟨w, hwDmp, hwNot⟩ := IsConcreteLE.exists_of_lt hlt
+      obtain ⟨w, hwDmp, hwNot⟩ := exists_mem_notMem_of_lt hlt
       have hwSub : w ∉ riemannRochSpace (Dmp - WeilDivisor.ofPoint Q) := by
         rwa [hDmp_eq, add_sub_cancel_right]
       have hwne : w ≠ 0 := fun h0 ↦ hwNot (h0 ▸ Submodule.zero_mem _)
@@ -209,7 +209,7 @@ private lemma linearIndependent_mul_pow_of_injOn_ord
       exact ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hu⟩⟩
     let g : S → F := fun u ↦ (u : F) * (∑ v : T, (c (u, v) ^ r) • (v : F)) ^ r
     have hg_ne : ∀ u ∈ A, g u ≠ 0 := fun u hu ↦
-      mul_ne_zero (hS u u.2).1 (pow_ne_zero r (Finset.mem_filter.mp hu).2)
+      mul_ne_zero (hS u u.property).1 (pow_ne_zero r (Finset.mem_filter.mp hu).2)
     have hord_inj : ∀ u₁ ∈ A, ∀ u₂ ∈ A, u₁ ≠ u₂ → Q.ord (g u₁) ≠ Q.ord (g u₂) := by
       intro u₁ hu₁ u₂ hu₂ hne heq
       have hw1 : ∑ v : T, (c (u₁, v) ^ r) • (v : F) ≠ 0 := (Finset.mem_filter.mp hu₁).2
@@ -217,18 +217,18 @@ private lemma linearIndependent_mul_pow_of_injOn_ord
       have ho1 : Q.ord (g u₁) =
           Q.ord (u₁ : F) + (r : ℤ) * Q.ord (∑ v : T, (c (u₁, v) ^ r) • (v : F)) := by
         simp only [g]
-        rw [Q.ord_mul (hS u₁ u₁.2).1 (pow_ne_zero r hw1), Q.ord_pow _ r]
+        rw [Q.ord_mul (hS u₁ u₁.property).1 (pow_ne_zero r hw1), Q.ord_pow _ r]
       have ho2 : Q.ord (g u₂) =
           Q.ord (u₂ : F) + (r : ℤ) * Q.ord (∑ v : T, (c (u₂, v) ^ r) • (v : F)) := by
         simp only [g]
-        rw [Q.ord_mul (hS u₂ u₂.2).1 (pow_ne_zero r hw2), Q.ord_pow _ r]
+        rw [Q.ord_mul (hS u₂ u₂.property).1 (pow_ne_zero r hw2), Q.ord_pow _ r]
       rw [ho1, ho2] at heq
       have hdiff : (r : ℤ) ∣ Q.ord (u₁ : F) - Q.ord (u₂ : F) := by
         refine ⟨Q.ord (∑ v : T, (c (u₂, v) ^ r) • (v : F)) -
           Q.ord (∑ v : T, (c (u₁, v) ^ r) • (v : F)), ?_⟩
         linarith
-      have h1 := hS u₁ u₁.2
-      have h2 := hS u₂ u₂.2
+      have h1 := hS u₁ u₁.property
+      have h2 := hS u₂ u₂.property
       have hord_eq : Q.ord (u₁ : F) = Q.ord (u₂ : F) := by
         obtain ⟨q', hq'⟩ := hdiff
         have hlt : -(r : ℤ) < Q.ord (u₁ : F) - Q.ord (u₂ : F) := by omega
@@ -236,7 +236,7 @@ private lemma linearIndependent_mul_pow_of_injOn_ord
         have hq0 : q' = 0 := by nlinarith
         rw [hq0, mul_zero] at hq'
         omega
-      exact hne (Subtype.ext (hSinj u₁.2 u₂.2 hord_eq))
+      exact hne (Subtype.ext (hSinj u₁.property u₂.property hord_eq))
     obtain ⟨u₀, hu₀A, hu₀min⟩ := Finset.exists_min_image A (fun u ↦ Q.ord (g u)) hAne
     have hsumA : ∑ u ∈ A, g u = 0 := by
       rw [← hsum]
@@ -358,7 +358,7 @@ theorem sum_degree_frobTwist_le_sub_one
   have hBmem : ∀ v ∈ B, v ∈ riemannRochSpace Dl := by
     intro v hv
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hv
-    exact (bL i).2
+    exact (bL i).property
   have hBli : LinearIndependent k (fun v : B ↦ (v : F)) := by
     have hli : LinearIndependent k (fun i ↦ (bL i : F)) :=
       bL.linearIndependent.map' (riemannRochSpace Dl).subtype (Submodule.ker_subtype _)
@@ -404,7 +404,7 @@ theorem sum_degree_frobTwist_le_sub_one
     { toFun := fun d ↦
         ⟨∑ p : S × B, d p • ((p.1 : F) ^ r * σ (p.2 : F)),
           Submodule.sum_mem _ fun p _ ↦
-            Submodule.smul_mem _ _ (hmem_target p.1 p.1.2 p.2 p.2.2)⟩
+            Submodule.smul_mem _ _ (hmem_target p.1 p.1.property p.2 p.2.property)⟩
       map_add' := fun d₁ d₂ ↦ Subtype.ext <| by
         simp [add_smul, Finset.sum_add_distrib]
       map_smul' := fun a d ↦ Subtype.ext <| by
@@ -479,11 +479,11 @@ theorem sum_degree_frobTwist_le_sub_one
   have hz_mem : z ∈ riemannRochSpace Dpole := by
     refine Submodule.sum_mem _ fun p _ ↦ Submodule.smul_mem _ _ ?_
     have hv : ((p.2 : F) ^ r) ∈ riemannRochSpace (((r * l : ℕ) : ℤ) • WeilDivisor.ofPoint Q) := by
-      have h1 := pow_mem_riemannRochSpace_zsmul (hBmem p.2 p.2.2) r
+      have h1 := pow_mem_riemannRochSpace_zsmul (hBmem p.2 p.2.property) r
       have hDl : (r : ℤ) • Dl = ((r * l : ℕ) : ℤ) • WeilDivisor.ofPoint Q := by
         simp only [Dl, smul_smul, Nat.cast_mul]
       rwa [hDl] at h1
-    have hprod := mul_mem_riemannRochSpace_add (hSprop p.1 p.1.2).1 hv
+    have hprod := mul_mem_riemannRochSpace_add (hSprop p.1 p.1.property).1 hv
     have hDeq : Dm + ((r * l : ℕ) : ℤ) • WeilDivisor.ofPoint Q = Dpole := by
       simp only [Dm, Dpole, Nat.cast_add, add_zsmul]
     rwa [hDeq] at hprod
@@ -514,13 +514,13 @@ theorem sum_degree_frobTwist_le_sub_one
             ((p.1 : F) ^ r * ((p.2 : F) ^ Nat.card k - σ (p.2 : F)))) < 1 := by
         intro p _
         have hu_int : (p.1 : F) ∈ P.integers := by
-          have hmem := mem_riemannRochSpace_iff.mp (hSprop p.1 p.1.2).1 P
+          have hmem := mem_riemannRochSpace_iff.mp (hSprop p.1 p.1.property).1 P
           have hcoeff : Dm.coeff P = 0 := by
             rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hPneQ, mul_zero]
           rw [hcoeff, WithZero.exp_zero] at hmem
           exact P.mem_integers_iff.mpr hmem
         have hv_int : (p.2 : F) ∈ P.integers := by
-          have hmem := mem_riemannRochSpace_iff.mp (hBmem p.2 p.2.2) P
+          have hmem := mem_riemannRochSpace_iff.mp (hBmem p.2 p.2.property) P
           have hcoeff : Dl.coeff P = 0 := by
             rw [WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_of_ne hPneQ, mul_zero]
           rw [hcoeff, WithZero.exp_zero] at hmem
@@ -700,7 +700,7 @@ private lemma exists_frob_aut_at_place (hE : IsFunctionField k E)
     Finite.injective_iff_bijective.mp frobRing.injective
   let frobEquiv : P'.ResidueField ≃+* P'.ResidueField := RingEquiv.ofBijective frobRing hfrob_bij
   let frobAlg : P'.ResidueField ≃ₐ[(P'.restrict k (RatFunc k)).ResidueField] P'.ResidueField :=
-    AlgEquiv.ofRingEquiv (f := frobEquiv) fun y ↦ by
+    AlgEquiv.ofCommutes frobEquiv fun y ↦ by
       have hsurj := (Place.degree_eq_one_iff_algebraMap_surjective
         (P'.restrict k (RatFunc k))).mp hPdeg
       obtain ⟨c, rfl⟩ := hsurj y
@@ -714,7 +714,7 @@ private lemma exists_frob_aut_at_place (hE : IsFunctionField k E)
       rw [hcq]
   obtain ⟨g, hg⟩ := Place.residueAut_surjective (RatFunc k) P' frobAlg
   refine ⟨(g : E ≃ₐ[RatFunc k] E), fun x hx ↦ ?_⟩
-  have hgx_mem : (g : E ≃ₐ[RatFunc k] E) x ∈ P'.integers := (g • (⟨x, hx⟩ : P'.integers)).2
+  have hgx_mem : (g : E ≃ₐ[RatFunc k] E) x ∈ P'.integers := (g • (⟨x, hx⟩ : P'.integers)).property
   have hsub_mem : (g : E ≃ₐ[RatFunc k] E) x - x ^ Nat.card k ∈ P'.integers :=
     P'.integers.sub_mem hgx_mem (P'.integers.pow_mem hx _)
   have hres : IsLocalRing.residue P'.integers
@@ -958,7 +958,7 @@ theorem finrank_mul_card_add_one_le_of_galois
       { toFun := fun τ ↦ ⟨τ.restrictScalars (RatFunc k),
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun y ↦ τ.commutes y⟩⟩
         invFun := fun ⟨σ, hσ⟩ ↦
-          { σ with commutes' := (Finset.mem_filter.mp hσ).2 }
+          AlgEquiv.ofCommutes σ.toRingEquiv (Finset.mem_filter.mp hσ).2
         left_inv := fun τ ↦ AlgEquiv.ext fun _ ↦ rfl
         right_inv := fun ⟨σ, _⟩ ↦ Subtype.ext (AlgEquiv.ext fun _ ↦ rfl) }
     rw [← Fintype.card_coe, ← Fintype.card_congr eH, ← Nat.card_eq_fintype_card]
@@ -1003,7 +1003,7 @@ theorem finrank_mul_card_add_one_le_of_galois
       intro a
       obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective (R := PF.integers) a
       have hyE : algebraMap F E (y : F) ∈ P'.integers :=
-        (Place.mem_integers_restrict_iff k F P' (y : F)).mp y.2
+        (Place.mem_integers_restrict_iff k F P' (y : F)).mp y.property
       have hval := hspec (algebraMap F E (y : F)) hyE
       rw [hfix (y : F), ← map_pow, ← map_sub] at hval
       have hvalF : PF.valuation ((y : F) - (y : F) ^ Nat.card k) < 1 := by
@@ -1022,7 +1022,7 @@ theorem finrank_mul_card_add_one_le_of_galois
           exact_mod_cast Place.ramificationIdx_pos F P'
         nlinarith
       have hsub_mem : (y : F) - (y : F) ^ Nat.card k ∈ PF.integers :=
-        PF.integers.sub_mem y.2 (PF.integers.pow_mem y.2 _)
+        PF.integers.sub_mem y.property (PF.integers.pow_mem y.property _)
       have hres0 : IsLocalRing.residue PF.integers ⟨(y : F) - (y : F) ^ Nat.card k, hsub_mem⟩ = 0 :=
         (PF.residue_eq_zero_iff_valuation_lt_one).mpr hvalF
       have hsplit : (⟨(y : F) - (y : F) ^ Nat.card k, hsub_mem⟩ : PF.integers) =

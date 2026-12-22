@@ -316,9 +316,10 @@ theorem IsCoarseEmbedding.isCoarselyProper {f : X → Y} (hf : IsCoarseEmbedding
   rcases (isBounded_def B).mp hB with ⟨F₀, hF₀, V, hV, hsub⟩
   let F₁ : Set Y := {u ∈ F₀ | (f ⁻¹' V.image {u}).Nonempty}
   have hF₁ : F₁.Finite := hF₀.subset (sep_subset _ _)
-  let pick : F₁ → X := fun u ↦ Classical.choose u.2.2
-  have hpick : ∀ u : F₁, (u.1, f (pick u)) ∈ V := fun u ↦ by
-    rcases Classical.choose_spec u.2.2 with ⟨w, hw, hwf⟩; rwa [mem_singleton_iff.mp hw] at hwf
+  let pick : F₁ → X := fun u ↦ Classical.choose u.property.2
+  have hpick : ∀ u : F₁, (u.val, f (pick u)) ∈ V := fun u ↦ by
+    rcases Classical.choose_spec u.property.2 with ⟨w, hw, hwf⟩; rwa [mem_singleton_iff.mp hw] at
+        hwf
   refine (isBounded_def (f ⁻¹' B)).mpr ⟨Set.range pick, @Set.finite_range X F₁ pick hF₁.to_subtype,
     Prod.map f f ⁻¹' (V.inv ○ V), hf.preimage_isControlled (hV.inv.comp hV), fun x hx ↦ ?_⟩
   rcases hsub hx with ⟨u, huF₀, hufx⟩
@@ -1056,7 +1057,8 @@ theorem not_isCoarselyEquivalent_Icc_zero_one_real :
       (ofPseudoMetricSpace ℝ) := fun h ↦ by
   have hIcc : @IsBounded (Set.Icc (0 : ℝ) 1) (ofPseudoMetricSpace (Set.Icc (0 : ℝ) 1)) Set.univ :=
     isBounded_ofPseudoMetricSpace_iff.mpr <| Metric.isBounded_iff.mpr ⟨1, fun a _ b _ ↦ by
-      rw [Subtype.dist_eq]; simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.2 b.2⟩
+      rw [Subtype.dist_eq]; simpa only [sub_zero] using Real.dist_le_of_mem_Icc a.property
+          b.property⟩
   exact Bornology.not_boundedSpace_real <| Bornology.isBounded_univ.mp <|
     isBounded_ofPseudoMetricSpace_iff.mp <| (@IsCoarselyEquivalent.isBounded_univ_iff _ _
       (ofPseudoMetricSpace (Set.Icc (0 : ℝ) 1)) (ofPseudoMetricSpace ℝ) h).mp hIcc

@@ -430,8 +430,8 @@ theorem tuttePoly_eq_sum_activities [Finite α] (M : Matroid α)
   have : M.Finite := ⟨Set.toFinite M.E⟩
   rw [M.tuttePoly_eq_finsum_activities]
   let e : {B : Finset α // M.IsBase (B : Set α)} ≃ {B : Set α // M.IsBase B} :=
-    { toFun := fun B ↦ ⟨(B.1 : Set α), B.2⟩
-      invFun := fun B ↦ ⟨(Set.toFinite B.1).toFinset, by simpa using B.2⟩
+    { toFun := fun B ↦ ⟨(B.val : Set α), B.property⟩
+      invFun := fun B ↦ ⟨(Set.toFinite B.val).toFinset, by simpa using B.property⟩
       left_inv := fun B ↦ Subtype.ext (by ext x; simp)
       right_inv := fun B ↦ Subtype.ext (by ext x; simp) }
   rw [← finsum_comp_equiv e]; exact finsum_eq_sum_of_fintype _
@@ -825,7 +825,7 @@ theorem catalanMatroid_eRank (n : ℕ) : (catalanMatroid n).eRank = n := by
   have hind : (catalanMatroid n).Indep (Set.range f) := by
     rw [catalanMatroid_indep_iff]; let e := (Equiv.ofInjective f hf).symm
     refine ⟨e, e.injective, fun x ↦ ?_⟩
-    have hx : f (e x) = x.1 := Subtype.ext_iff.mp ((Equiv.ofInjective f hf).apply_symm_apply x)
+    have hx : f (e x) = x.val := Subtype.ext_iff.mp ((Equiv.ofInjective f hf).apply_symm_apply x)
     rw [mem_catalanStaircase_iff, ← hx]
   have hle := hind.encard_le_eRank
   rwa [← (Set.finite_range f).cast_ncard_eq, Set.ncard_range_of_injective hf,
@@ -882,7 +882,7 @@ theorem catalanMatroid_isBase_iff_staircase (n : ℕ) (B : Finset (Fin (2 * n)))
       intro x hx; obtain ⟨i, hiS, rfl⟩ := Finset.mem_image.mp hx
       have hi : i.val < j.val + 1 := (Finset.mem_filter.mp hiS).2
       have hei : (e i : Fin (2 * n)).val ≤ 2 * i.val := he i
-      exact Finset.mem_filter.mpr ⟨(e i).2, by omega⟩
+      exact Finset.mem_filter.mpr ⟨(e i).property, by omega⟩
     calc j.val + 1 = S.card := (card_fin_filter_lt (Nat.succ_le_of_lt j.isLt)).symm
       _ = (S.image fun i ↦ (e i : Fin (2 * n))).card :=
           (Finset.card_image_of_injective S (Subtype.val_injective.comp e.injective)).symm
@@ -945,17 +945,18 @@ private lemma count_take_ofFn_U_eq_card {n : ℕ} (B : Finset (Fin (2 * n))) (k 
 
 private lemma dyckWord_count_take_U_eq_card {n : ℕ} (D : {D : DyckWord // D.semilength = n})
     (k : ℕ) :
-    (D.1.toList.take k).count DyckStep.U =
+    (D.val.toList.take k).count DyckStep.U =
       ((Finset.univ.filter fun i : Fin (2 * n) ↦
-          D.1.toList[i.val]'(by have := D.1.two_mul_semilength_eq_length; omega) =
+          D.val.toList[i.val]'(by have := D.val.two_mul_semilength_eq_length; omega) =
             DyckStep.U).filter fun x ↦ x.val < k).card := by
-  have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
-  set B := Finset.univ.filter fun i : Fin (2 * n) ↦ D.1.toList[i.val]'(by omega) = DyckStep.U
-  have hof : D.1.toList = List.ofFn fun i : Fin (2 * n) ↦
+  have hlen : D.val.toList.length = 2 * n := by
+      rw [← D.val.two_mul_semilength_eq_length, D.property]
+  set B := Finset.univ.filter fun i : Fin (2 * n) ↦ D.val.toList[i.val]'(by omega) = DyckStep.U
+  have hof : D.val.toList = List.ofFn fun i : Fin (2 * n) ↦
       if i ∈ B then DyckStep.U else DyckStep.D := by
     refine List.ext_getElem (by simp [hlen]) fun i hi₁ _ ↦ ?_
     rw [List.getElem_ofFn]; simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases DyckStep.dichotomy (D.1.toList[i]'hi₁) with hU | hD
+    rcases DyckStep.dichotomy (D.val.toList[i]'hi₁) with hU | hD
     · simp [hU]
     · simp [hD]
   conv_lhs => rw [hof]; exact count_take_ofFn_U_eq_card B k
@@ -967,11 +968,11 @@ def catalanBasesEquivDyckWord (n : ℕ) :
     {B : Finset (Fin (2 * n)) // (catalanMatroid n).IsBase (B : Set (Fin (2 * n)))} ≃
       {D : DyckWord // D.semilength = n} where
   toFun B :=
-    let hpre := (catalanMatroid_isBase_iff_prefix n B.1).mp B.2
+    let hpre := (catalanMatroid_isBase_iff_prefix n B.val).mp B.property
     let l : List DyckStep := List.ofFn fun i : Fin (2 * n) ↦
-      if i ∈ B.1 then DyckStep.U else DyckStep.D
+      if i ∈ B.val then DyckStep.U else DyckStep.D
     have hcntU : l.count DyckStep.U = n := by
-      have h := count_take_ofFn_U_eq_card B.1 (2 * n)
+      have h := count_take_ofFn_U_eq_card B.val (2 * n)
       rw [List.take_of_length_le (by simp), Finset.filter_true_of_mem fun x _ ↦ x.isLt, hpre.1] at h
       exact h
     ⟨⟨l, by
@@ -980,39 +981,41 @@ def catalanBasesEquivDyckWord (n : ℕ) :
       omega,
       fun k ↦ by
         have hsum := DyckWord.count_U_add_count_D_eq_length (l.take k)
-        have hU : (l.take k).count DyckStep.U = (B.1.filter fun x ↦ x.val < k).card :=
-          count_take_ofFn_U_eq_card B.1 k
+        have hU : (l.take k).count DyckStep.U = (B.val.filter fun x ↦ x.val < k).card :=
+          count_take_ofFn_U_eq_card B.val k
         by_cases hkle : k ≤ 2 * n
         · have hlen : (l.take k).length = k := by simp [l, hkle]
           have hk := hpre.2 k hkle; omega
         · have hlen : (l.take k).length = 2 * n := by simp [l]; omega
           have hk := hpre.2 (2 * n) le_rfl
-          have hfilt : B.1.filter (fun x ↦ x.val < k) = B.1.filter (fun x ↦ x.val < 2 * n) := by
+          have hfilt : B.val.filter (fun x ↦ x.val < k) = B.val.filter (fun x ↦ x.val < 2 * n) := by
             ext x; simp only [Finset.mem_filter]; exact and_congr_right fun _ ↦ by omega
           rw [hfilt] at hU; omega⟩, hcntU⟩
   invFun D :=
-    have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
+    have hlen : D.val.toList.length = 2 * n := by
+        rw [← D.val.two_mul_semilength_eq_length, D.property]
     let B : Finset (Fin (2 * n)) := Finset.univ.filter fun i : Fin (2 * n) ↦
-      D.1.toList[i.val]'(by omega) = DyckStep.U
+      D.val.toList[i.val]'(by omega) = DyckStep.U
     ⟨B, (catalanMatroid_isBase_iff_prefix n B).mpr ⟨by
       have h := dyckWord_count_take_U_eq_card D (2 * n)
       rw [List.take_of_length_le (by omega)] at h
-      rw [← Finset.filter_true_of_mem (s := B) (fun x _ ↦ x.isLt), ← h]; exact D.2,
+      rw [← Finset.filter_true_of_mem (s := B) (fun x _ ↦ x.isLt), ← h]; exact D.property,
       fun k hk ↦ by
         have h := dyckWord_count_take_U_eq_card D k
-        have hsum := DyckWord.count_U_add_count_D_eq_length (D.1.toList.take k)
-        have hlen' : (D.1.toList.take k).length = k := List.length_take_of_le (by omega)
-        have hle := D.1.count_D_le_count_U k
+        have hsum := DyckWord.count_U_add_count_D_eq_length (D.val.toList.take k)
+        have hlen' : (D.val.toList.take k).length = k := List.length_take_of_le (by omega)
+        have hle := D.val.count_D_le_count_U k
         change k ≤ 2 * (B.filter fun x ↦ x.val < k).card; rw [← h]; omega⟩⟩
   left_inv B := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, List.getElem_ofFn]
-    by_cases hi : i ∈ B.1 <;> simp [hi]
+    by_cases hi : i ∈ B.val <;> simp [hi]
   right_inv D := by
-    have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
+    have hlen : D.val.toList.length = 2 * n := by
+        rw [← D.val.two_mul_semilength_eq_length, D.property]
     ext1; ext1
     refine List.ext_getElem (by simp [hlen]) fun i _ hi₂ ↦ ?_
     simp only [List.getElem_ofFn, Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases DyckStep.dichotomy (D.1.toList[i]'hi₂) with hU | hD
+    rcases DyckStep.dichotomy (D.val.toList[i]'hi₂) with hU | hD
     · simp [hU]
     · simp [hD]
 
@@ -1026,8 +1029,8 @@ instance instFintypeCatalanBases (n : ℕ) :
 @[simp, grind =]
 theorem mem_catalanBasesEquivDyckWord_symm_iff {n : ℕ}
     (D : {D : DyckWord // D.semilength = n}) (i : Fin (2 * n)) :
-    i ∈ ((catalanBasesEquivDyckWord n).symm D).1 ↔
-      D.1.toList[i.val]'(by have := D.1.two_mul_semilength_eq_length; omega) = DyckStep.U := by
+    i ∈ ((catalanBasesEquivDyckWord n).symm D).val ↔
+      D.val.toList[i.val]'(by have := D.val.two_mul_semilength_eq_length; omega) = DyckStep.U := by
   simp [catalanBasesEquivDyckWord]
 
 /-- Step `i` of `catalanBasesEquivDyckWord n B` equals `DyckStep.U` iff `i ∈ B.1`. -/
@@ -1035,9 +1038,9 @@ theorem mem_catalanBasesEquivDyckWord_symm_iff {n : ℕ}
 theorem getElem_catalanBasesEquivDyckWord_eq_U_iff {n : ℕ}
     (B : {B : Finset (Fin (2 * n)) // (catalanMatroid n).IsBase (B : Set (Fin (2 * n)))})
     (i : Fin (2 * n)) :
-    (catalanBasesEquivDyckWord n B).1.toList[i.val]'(by
-      have := (catalanBasesEquivDyckWord n B).1.two_mul_semilength_eq_length
-      have := (catalanBasesEquivDyckWord n B).2; omega) = DyckStep.U ↔ i ∈ B.1 := by
+    (catalanBasesEquivDyckWord n B).val.toList[i.val]'(by
+      have := (catalanBasesEquivDyckWord n B).val.two_mul_semilength_eq_length
+      have := (catalanBasesEquivDyckWord n B).property; omega) = DyckStep.U ↔ i ∈ B.val := by
   have h := mem_catalanBasesEquivDyckWord_symm_iff (catalanBasesEquivDyckWord n B) i
   rwa [Equiv.symm_apply_apply (catalanBasesEquivDyckWord n) B, iff_comm] at h
 
@@ -1055,8 +1058,8 @@ theorem ncard_catalanBases_eq_catalan (n : ℕ) :
   classical
   let e : {B : Finset (Fin (2 * n)) // (catalanMatroid n).IsBase (B : Set (Fin (2 * n)))} ≃
       {B : Set (Fin (2 * n)) // (catalanMatroid n).IsBase B} :=
-    { toFun := fun B ↦ ⟨(B.1 : Set (Fin (2 * n))), B.2⟩
-      invFun := fun B ↦ ⟨(Set.toFinite B.1).toFinset, by simpa using B.2⟩
+    { toFun := fun B ↦ ⟨(B.val : Set (Fin (2 * n))), B.property⟩
+      invFun := fun B ↦ ⟨(Set.toFinite B.val).toFinset, by simpa using B.property⟩
       left_inv := fun B ↦ Subtype.ext (by ext x; simp)
       right_inv := fun B ↦ Subtype.ext (by ext x; simp) }
   rw [← card_catalanBases_eq_catalan n, Fintype.card_congr e,
@@ -1094,15 +1097,16 @@ theorem catalanMatroid_dual_mapEquiv_rev (n : ℕ) :
     intro B hB
     let D := catalanBasesEquivDyckWord n ⟨B, hB⟩
     let D' : {D : DyckWord // D.semilength = n} :=
-      ⟨PaperLib.DyckWord.reflect D.1, by rw [PaperLib.DyckWord.semilength_reflect, D.2]⟩
-    convert ((catalanBasesEquivDyckWord n).symm D').2 using 2; ext i
+      ⟨PaperLib.DyckWord.reflect D.val, by rw [PaperLib.DyckWord.semilength_reflect, D.property]⟩
+    convert ((catalanBasesEquivDyckWord n).symm D').property using 2; ext i
     simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_image,
       mem_catalanBasesEquivDyckWord_symm_iff, D']
-    have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
-    have hget : (PaperLib.DyckWord.reflect D.1).toList[i.val]'(by
+    have hlen : D.val.toList.length = 2 * n := by
+        rw [← D.val.two_mul_semilength_eq_length, D.property]
+    have hget : (PaperLib.DyckWord.reflect D.val).toList[i.val]'(by
         rw [PaperLib.DyckWord.toList_reflect, List.length_map, List.length_reverse, hlen]
         exact i.isLt) =
-        PaperLib.DyckStep.flip (D.1.toList[(Fin.rev i).val]'(by omega)) := by
+        PaperLib.DyckStep.flip (D.val.toList[(Fin.rev i).val]'(by omega)) := by
       simp only [PaperLib.DyckWord.toList_reflect, List.getElem_map, List.getElem_reverse]
       congr 2; simp only [Fin.val_rev, hlen]; omega
     have hsymm := fun j : Fin (2 * n) ↦ getElem_catalanBasesEquivDyckWord_eq_U_iff ⟨B, hB⟩ j
@@ -1136,7 +1140,7 @@ def catalanMatroidDualIso (n : ℕ) : (catalanMatroid n)✶.Iso (catalanMatroid 
 
 /-- The underlying map of `catalanMatroidDualIso n` acts as `Fin.rev` on elements. -/
 theorem catalanMatroidDualIso_toEquiv_val (n : ℕ) (x : (catalanMatroid n)✶.E) :
-    ((catalanMatroidDualIso n).toEquiv x : Fin (2 * n)) = Fin.rev x.1 := rfl
+    ((catalanMatroidDualIso n).toEquiv x : Fin (2 * n)) = Fin.rev x.val := rfl
 
 /-- By self-duality, the Tutte polynomial of `catalanMatroid n` is symmetric in `x` and `y`. -/
 theorem catalanMatroid_tuttePoly_swap (n : ℕ) :
@@ -1216,33 +1220,34 @@ corresponding basis `B`, an element `e : Fin (2 * n)` is internally active with 
 `e.val < D.1.firstPeakHeight`. -/
 theorem catalanMatroid_isInternallyActive_iff {n : ℕ}
     (D : {D : DyckWord // D.semilength = n}) (e : Fin (2 * n)) :
-    (catalanMatroid n).IsInternallyActive (((catalanBasesEquivDyckWord n).symm D).1 :
-        Set (Fin (2 * n))) e ↔ e.val < D.1.firstPeakHeight := by
-  set B := ((catalanBasesEquivDyckWord n).symm D).1
+    (catalanMatroid n).IsInternallyActive (((catalanBasesEquivDyckWord n).symm D).val :
+        Set (Fin (2 * n))) e ↔ e.val < D.val.firstPeakHeight := by
+  set B := ((catalanBasesEquivDyckWord n).symm D).val
   have hB : (catalanMatroid n).IsBase (B : Set (Fin (2 * n))) :=
-    ((catalanBasesEquivDyckWord n).symm D).2
-  have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
+    ((catalanBasesEquivDyckWord n).symm D).property
+  have hlen : D.val.toList.length = 2 * n := by
+      rw [← D.val.two_mul_semilength_eq_length, D.property]
   constructor
   · intro hact; have heB : e ∈ B := Finset.mem_coe.mp hact.1
     by_contra hge; push Not at hge
-    have hD0 : D.1 ≠ 0 := fun h0 ↦ by
-      have : D.1.semilength = 0 := by rw [h0, DyckWord.semilength_zero]
-      have := D.2; have := e.isLt; omega
-    let f : Fin (2 * n) := ⟨D.1.firstPeakHeight, by
-      have := D.1.firstPeakHeight_le_semilength; have := D.2; omega⟩
+    have hD0 : D.val ≠ 0 := fun h0 ↦ by
+      have : D.val.semilength = 0 := by rw [h0, DyckWord.semilength_zero]
+      have := D.property; have := e.isLt; omega
+    let f : Fin (2 * n) := ⟨D.val.firstPeakHeight, by
+      have := D.val.firstPeakHeight_le_semilength; have := D.property; omega⟩
     have hfB : f ∉ B := by
       rw [mem_catalanBasesEquivDyckWord_symm_iff]; intro hU
-      have hD : D.1.toList[f.val]'(by omega) = DyckStep.D :=
+      have hD : D.val.toList[f.val]'(by omega) = DyckStep.D :=
         DyckWord.getElem_firstPeakHeight_eq_D hD0
       rw [hU] at hD; exact absurd hD (by decide)
     have hfe : f < e := lt_of_le_of_ne (Fin.le_def.mpr hge) fun hEq ↦ hfB (hEq ▸ heB)
     exact hact.2 f (mem_univ f) hfe (catalanMatroid_isBase_insert_sdiff_of_lt hB heB hfB hfe)
   · intro he_lt
     have heB : e ∈ B := (mem_catalanBasesEquivDyckWord_symm_iff D e).mpr
-      (DyckWord.getElem_eq_U_of_lt_firstPeakHeight D.1 he_lt)
+      (DyckWord.getElem_eq_U_of_lt_firstPeakHeight D.val he_lt)
     refine ⟨Finset.mem_coe.mpr heB, fun f _ hfe hbase' ↦ ?_⟩
     have hfB : f ∈ B := (mem_catalanBasesEquivDyckWord_symm_iff D f).mpr
-      (DyckWord.getElem_eq_U_of_lt_firstPeakHeight D.1 (lt_trans (Fin.lt_def.mp hfe) he_lt))
+      (DyckWord.getElem_eq_U_of_lt_firstPeakHeight D.val (lt_trans (Fin.lt_def.mp hfe) he_lt))
     have heq := hbase'.eq_of_subset_isBase hB (insert_subset (Finset.mem_coe.mpr hfB) sdiff_subset)
     exact (heq.symm ▸ Finset.mem_coe.mpr heB :
       e ∈ insert f ((B : Set (Fin (2 * n))) \ {e})).elim hfe.ne' fun h2 ↦ h2.2 rfl
@@ -1251,30 +1256,32 @@ theorem catalanMatroid_isInternallyActive_iff {n : ℕ}
 `D.1.firstPeakHeight`. -/
 theorem catalanMatroid_internalActivity {n : ℕ}
     (D : {D : DyckWord // D.semilength = n}) :
-    (catalanMatroid n).internalActivity (((catalanBasesEquivDyckWord n).symm D).1 :
-        Set (Fin (2 * n))) = D.1.firstPeakHeight := by
+    (catalanMatroid n).internalActivity (((catalanBasesEquivDyckWord n).symm D).val :
+        Set (Fin (2 * n))) = D.val.firstPeakHeight := by
   rw [internalActivity_def,
     show {e : Fin (2 * n) | (catalanMatroid n).IsInternallyActive
-      (((catalanBasesEquivDyckWord n).symm D).1 : Set (Fin (2 * n))) e} =
-      ((Finset.univ.filter fun e : Fin (2 * n) ↦ e.val < D.1.firstPeakHeight :
+      (((catalanBasesEquivDyckWord n).symm D).val : Set (Fin (2 * n))) e} =
+      ((Finset.univ.filter fun e : Fin (2 * n) ↦ e.val < D.val.firstPeakHeight :
         Finset (Fin (2 * n))) : Set (Fin (2 * n))) by
       ext e; simp [catalanMatroid_isInternallyActive_iff], Set.ncard_coe_finset]
-  have := D.1.firstPeakHeight_le_semilength; have := D.2; exact card_fin_filter_lt (by omega)
+  have := D.val.firstPeakHeight_le_semilength; have :=
+      D.property; exact card_fin_filter_lt (by omega)
 
 /-- **External activity in `catalanMatroid n`**: for a Dyck word `D` of semilength `n` and its
 corresponding basis `B`, an element `f : Fin (2 * n)` is externally active with respect to `B` iff
 the Dyck path returns to height `0` after step `f` (at prefix length `f.val + 1`). -/
 theorem catalanMatroid_isExternallyActive_iff {n : ℕ}
     (D : {D : DyckWord // D.semilength = n}) (f : Fin (2 * n)) :
-    (catalanMatroid n).IsExternallyActive (((catalanBasesEquivDyckWord n).symm D).1 :
+    (catalanMatroid n).IsExternallyActive (((catalanBasesEquivDyckWord n).symm D).val :
         Set (Fin (2 * n))) f ↔
-      (D.1.toList.take (f.val + 1)).count DyckStep.U =
-        (D.1.toList.take (f.val + 1)).count DyckStep.D := by
-  set B := ((catalanBasesEquivDyckWord n).symm D).1
+      (D.val.toList.take (f.val + 1)).count DyckStep.U =
+        (D.val.toList.take (f.val + 1)).count DyckStep.D := by
+  set B := ((catalanBasesEquivDyckWord n).symm D).val
   have hB : (catalanMatroid n).IsBase (B : Set (Fin (2 * n))) :=
-    ((catalanBasesEquivDyckWord n).symm D).2
-  have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
-  have hU_eq : ∀ m, (D.1.toList.take m).count DyckStep.U = (B.filter fun x ↦ x.val < m).card :=
+    ((catalanBasesEquivDyckWord n).symm D).property
+  have hlen : D.val.toList.length = 2 * n := by
+      rw [← D.val.two_mul_semilength_eq_length, D.property]
+  have hU_eq : ∀ m, (D.val.toList.take m).count DyckStep.U = (B.filter fun x ↦ x.val < m).card :=
     fun m ↦ dyckWord_count_take_U_eq_card D m
   have hstep : ∀ m : Fin (2 * n), (B.filter fun x ↦ x.val < m.val + 1).card =
       (B.filter fun x ↦ x.val < m.val).card + (if m ∈ B then 1 else 0) := by
@@ -1296,8 +1303,8 @@ theorem catalanMatroid_isExternallyActive_iff {n : ℕ}
   constructor
   · intro hact; have hfB : f ∉ B := fun h ↦ hact.1.2 (Finset.mem_coe.mpr h)
     by_contra hne
-    have hlt_c := lt_of_le_of_ne (D.1.count_D_le_count_U (f.val + 1)) (Ne.symm hne)
-    have hsum_f := DyckWord.count_U_add_count_D_eq_length (D.1.toList.take (f.val + 1))
+    have hlt_c := lt_of_le_of_ne (D.val.count_D_le_count_U (f.val + 1)) (Ne.symm hne)
+    have hsum_f := DyckWord.count_U_add_count_D_eq_length (D.val.toList.take (f.val + 1))
     rw [List.length_take_of_le (by omega)] at hsum_f
     have hst_f := hstep f; rw [ite_eq_right hfB, add_zero] at hst_f
     have h1 := hU_eq (f.val + 1)
@@ -1326,14 +1333,14 @@ theorem catalanMatroid_isExternallyActive_iff {n : ℕ}
     exact hact.2 e (Finset.mem_coe.mpr heB) (Fin.lt_def.mpr he₀_lt)
       ((catalanMatroid_isBase_insert_sdiff_iff_of_lt hB heB hfB (Fin.lt_def.mpr he₀_lt)).mpr hnotS)
   · intro heq
-    have hsum_f := DyckWord.count_U_add_count_D_eq_length (D.1.toList.take (f.val + 1))
+    have hsum_f := DyckWord.count_U_add_count_D_eq_length (D.val.toList.take (f.val + 1))
     rw [List.length_take_of_le (by omega)] at hsum_f
     have hfB : f ∉ B := by
       intro hf_in; have hst := hstep f; rw [ite_eq_left hf_in] at hst
       have h1 := hU_eq (f.val + 1); have h2 := hU_eq f.val
-      have hsum_p := DyckWord.count_U_add_count_D_eq_length (D.1.toList.take f.val)
+      have hsum_p := DyckWord.count_U_add_count_D_eq_length (D.val.toList.take f.val)
       rw [List.length_take_of_le (by omega)] at hsum_p
-      have hle_p := D.1.count_D_le_count_U f.val; omega
+      have hle_p := D.val.count_D_le_count_U f.val; omega
     refine ⟨⟨mem_univ f, fun h ↦ hfB (Finset.mem_coe.mp h)⟩, fun e heB hef hbase' ↦ ?_⟩
     have hkf := (catalanMatroid_isBase_insert_sdiff_iff_of_lt hB (Finset.mem_coe.mp heB) hfB hef).mp
       hbase' f.val (Fin.lt_def.mp hef) le_rfl
@@ -1343,15 +1350,16 @@ theorem catalanMatroid_isExternallyActive_iff {n : ℕ}
 `D.1.returnCount`. -/
 theorem catalanMatroid_externalActivity {n : ℕ}
     (D : {D : DyckWord // D.semilength = n}) :
-    (catalanMatroid n).externalActivity (((catalanBasesEquivDyckWord n).symm D).1 :
-        Set (Fin (2 * n))) = D.1.returnCount := by
-  have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
+    (catalanMatroid n).externalActivity (((catalanBasesEquivDyckWord n).symm D).val :
+        Set (Fin (2 * n))) = D.val.returnCount := by
+  have hlen : D.val.toList.length = 2 * n := by
+      rw [← D.val.two_mul_semilength_eq_length, D.property]
   rw [externalActivity_def, DyckWord.returnCount_def, hlen,
     show {f : Fin (2 * n) | (catalanMatroid n).IsExternallyActive
-      (((catalanBasesEquivDyckWord n).symm D).1 : Set (Fin (2 * n))) f} =
+      (((catalanBasesEquivDyckWord n).symm D).val : Set (Fin (2 * n))) f} =
       ((Finset.univ.filter fun f : Fin (2 * n) ↦
-          (D.1.toList.take (f.val + 1)).count DyckStep.U =
-            (D.1.toList.take (f.val + 1)).count DyckStep.D : Finset (Fin (2 * n))) :
+          (D.val.toList.take (f.val + 1)).count DyckStep.U =
+            (D.val.toList.take (f.val + 1)).count DyckStep.D : Finset (Fin (2 * n))) :
         Set (Fin (2 * n))) by ext f; simp [catalanMatroid_isExternallyActive_iff],
     Set.ncard_coe_finset]
   refine Finset.card_bij (fun f _ ↦ f.val + 1)
@@ -1367,12 +1375,13 @@ corresponding to `D = catalanBasesEquivDyckWord n B`, `D.1.firstPeakHeight` equa
 elements `e ∈ B` such that every `f < e` also belongs to `B`. -/
 theorem firstPeakHeight_catalanBasesEquivDyckWord {n : ℕ}
     (B : {B : Finset (Fin (2 * n)) // (catalanMatroid n).IsBase (B : Set (Fin (2 * n)))}) :
-    (catalanBasesEquivDyckWord n B).1.firstPeakHeight =
-      (B.1.filter fun e ↦ ∀ f < e, f ∈ B.1).card := by
+    (catalanBasesEquivDyckWord n B).val.firstPeakHeight =
+      (B.val.filter fun e ↦ ∀ f < e, f ∈ B.val).card := by
   set D := catalanBasesEquivDyckWord n B
   have hB : B = (catalanBasesEquivDyckWord n).symm D :=
     ((catalanBasesEquivDyckWord n).left_inv B).symm
-  have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
+  have hlen : D.val.toList.length = 2 * n := by
+      rw [← D.val.two_mul_semilength_eq_length, D.property]
   rw [← catalanMatroid_internalActivity D, ← hB, internalActivity_def, ← Set.ncard_coe_finset]
   congr 1; ext e
   have h1 := catalanMatroid_isInternallyActive_iff D e; rw [← hB] at h1
@@ -1391,25 +1400,27 @@ corresponding to `D = catalanBasesEquivDyckWord n B`, `D.1.returnCount` equals t
 positive indices `j ∈ {1, ..., n}` with `#(B ∩ {0, ..., 2j - 1}) = j`. -/
 theorem returnCount_catalanBasesEquivDyckWord {n : ℕ}
     (B : {B : Finset (Fin (2 * n)) // (catalanMatroid n).IsBase (B : Set (Fin (2 * n)))}) :
-    (catalanBasesEquivDyckWord n B).1.returnCount =
-      ((Finset.Icc 1 n).filter fun j ↦ (B.1.filter fun x ↦ x.val < 2 * j).card = j).card := by
+    (catalanBasesEquivDyckWord n B).val.returnCount =
+      ((Finset.Icc 1 n).filter fun j ↦ (B.val.filter fun x ↦ x.val < 2 * j).card = j).card := by
   set D := catalanBasesEquivDyckWord n B
   have hB : B = (catalanBasesEquivDyckWord n).symm D :=
     ((catalanBasesEquivDyckWord n).left_inv B).symm
-  rw [DyckWord.returnCount_eq_card_even, show D.1.semilength = n from D.2]
+  rw [DyckWord.returnCount_eq_card_even, show D.val.semilength = n from D.property]
   congr 1; ext j; simp only [Finset.mem_filter, Finset.mem_Icc]
   refine and_congr_right fun ⟨_, hj2⟩ ↦ ?_
-  have hlen : D.1.toList.length = 2 * n := by rw [← D.1.two_mul_semilength_eq_length, D.2]
-  have hsum := DyckWord.count_U_add_count_D_eq_length (D.1.toList.take (2 * j))
+  have hlen : D.val.toList.length = 2 * n := by
+      rw [← D.val.two_mul_semilength_eq_length, D.property]
+  have hsum := DyckWord.count_U_add_count_D_eq_length (D.val.toList.take (2 * j))
   rw [List.length_take_of_le (by omega)] at hsum
   have hU := dyckWord_count_take_U_eq_card D (2 * j)
   have hBeq : Finset.univ.filter (fun i : Fin (2 * n) ↦
-      D.1.toList[i.val]'(by omega) = DyckStep.U) = B.1 := by
+      D.val.toList[i.val]'(by omega) = DyckStep.U) = B.val := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     rw [← mem_catalanBasesEquivDyckWord_symm_iff D i, ← hB]
   rw [hBeq] at hU
-  change (D.1.toList.take (2 * j)).count DyckStep.U = (D.1.toList.take (2 * j)).count DyckStep.D ↔
-    (B.1.filter fun x ↦ x.val < 2 * j).card = j; omega
+  change (D.val.toList.take (2 * j)).count DyckStep.U =
+      (D.val.toList.take (2 * j)).count DyckStep.D ↔
+    (B.val.filter fun x ↦ x.val < 2 * j).card = j; omega
 
 /-- **Ardila's Bivariate Tutte Polynomial Theorem for the Catalan Matroid**: for every `n : ℕ`,
 the Tutte polynomial of `catalanMatroid n` equals the sum over all Dyck words `D` of semilength `n`
@@ -1417,24 +1428,26 @@ of `X 0 ^ D.firstPeakHeight * X 1 ^ D.returnCount`. -/
 theorem catalanMatroid_tuttePoly (n : ℕ) :
     (catalanMatroid n).tuttePoly =
       ∑ D : {D : DyckWord // D.semilength = n},
-        MvPolynomial.X 0 ^ D.1.firstPeakHeight * MvPolynomial.X 1 ^ D.1.returnCount := by
+        MvPolynomial.X 0 ^ D.val.firstPeakHeight * MvPolynomial.X 1 ^ D.val.returnCount := by
   rw [(catalanMatroid n).tuttePoly_eq_sum_activities]
   refine Fintype.sum_equiv (catalanBasesEquivDyckWord n) _ _ fun B ↦ ?_
-  have hcoe : (B.1 : Set (Fin (2 * n))) =
-      (((catalanBasesEquivDyckWord n).symm (catalanBasesEquivDyckWord n B)).1 :
+  have hcoe : (B.val : Set (Fin (2 * n))) =
+      (((catalanBasesEquivDyckWord n).symm (catalanBasesEquivDyckWord n B)).val :
         Set (Fin (2 * n))) := by rw [Equiv.symm_apply_apply (catalanBasesEquivDyckWord n) B]
   rw [hcoe, catalanMatroid_internalActivity, catalanMatroid_externalActivity]
 
 /-- Evaluation of `(catalanMatroid n).tuttePoly` over any commutative ring `R`. -/
 theorem catalanMatroid_aeval_tuttePoly {R : Type*} [CommRing R] (n : ℕ) (x y : R) :
     MvPolynomial.aeval ![x, y] (catalanMatroid n).tuttePoly =
-      ∑ D : {D : DyckWord // D.semilength = n}, x ^ D.1.firstPeakHeight * y ^ D.1.returnCount := by
+      ∑ D : {D : DyckWord // D.semilength =
+          n}, x ^ D.val.firstPeakHeight * y ^ D.val.returnCount := by
   rw [catalanMatroid_tuttePoly, map_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by simp
 
 /-- Integer evaluation of `(catalanMatroid n).tuttePoly` via `MvPolynomial.eval`. -/
 theorem catalanMatroid_eval_tuttePoly (n : ℕ) (x y : ℤ) :
     MvPolynomial.eval ![x, y] (catalanMatroid n).tuttePoly =
-      ∑ D : {D : DyckWord // D.semilength = n}, x ^ D.1.firstPeakHeight * y ^ D.1.returnCount := by
+      ∑ D : {D : DyckWord // D.semilength =
+          n}, x ^ D.val.firstPeakHeight * y ^ D.val.returnCount := by
   rw [catalanMatroid_tuttePoly, map_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by simp
 
 end Matroid

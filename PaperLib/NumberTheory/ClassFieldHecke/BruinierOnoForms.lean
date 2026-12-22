@@ -117,7 +117,7 @@ theorem bruinierOnoForm_def (n : ℕ) :
 
 /-- $\Gamma_0(6)$-equivalence setoid on `BruinierOnoForm n`. -/
 @[expose] def bruinierOnoSetoid (n : ℕ) : Setoid (BruinierOnoForm n) where
-  r Q₁ Q₂ := ∃ γ ∈ CongruenceSubgroup.Gamma0 6, γ • Q₁.1 = Q₂.1
+  r Q₁ Q₂ := ∃ γ ∈ CongruenceSubgroup.Gamma0 6, γ • Q₁.val = Q₂.val
   iseqv :=
     { refl := fun Q ↦ ⟨1, Subgroup.one_mem _, one_smul _ _⟩
       symm := fun ⟨γ, hγ, h⟩ ↦ ⟨γ⁻¹, Subgroup.inv_mem _ hγ, by rw [← h, inv_smul_smul]⟩
@@ -129,7 +129,7 @@ instance instSetoidBruinierOnoForm (n : ℕ) : Setoid (BruinierOnoForm n) :=
   bruinierOnoSetoid n
 
 @[simp, grind =] theorem bruinierOnoSetoid_r_iff (n : ℕ) (Q₁ Q₂ : BruinierOnoForm n) :
-    (bruinierOnoSetoid n).r Q₁ Q₂ ↔ ∃ γ ∈ CongruenceSubgroup.Gamma0 6, γ • Q₁.1 = Q₂.1 :=
+    (bruinierOnoSetoid n).r Q₁ Q₂ ↔ ∃ γ ∈ CongruenceSubgroup.Gamma0 6, γ • Q₁.val = Q₂.val :=
   Iff.rfl
 
 /-- Quotient $\mathcal{Q}_n = \Gamma_0(6) \backslash \mathrm{BruinierOnoForm}(n)$. -/
@@ -143,7 +143,7 @@ theorem bruinierOnoClassSet_def (n : ℕ) :
 
 @[simp, grind =] theorem bruinierOnoClassSet_mk_eq_iff (n : ℕ) (Q₁ Q₂ : BruinierOnoForm n) :
     (⟦Q₁⟧ : BruinierOnoClassSet n) = ⟦Q₂⟧ ↔
-      ∃ γ ∈ CongruenceSubgroup.Gamma0 6, γ • Q₁.1 = Q₂.1 :=
+      ∃ γ ∈ CongruenceSubgroup.Gamma0 6, γ • Q₁.val = Q₂.val :=
   Quotient.eq
 
 /-- Upper half-plane root $\tau_Q = (-b + i\sqrt{24n - 1}) / (2a) \in \mathbb{H}$ of a
@@ -451,8 +451,8 @@ private lemma boModCheck_eq_true_iff (i : Fin 12) (Q : BinaryQuadraticForm ℤ) 
     BinaryQuadraticForm.smul_b, Int.dvd_iff_emod_eq_zero]
 
 private lemma existsUnique_boModCheck_fin :
-    ∀ (a c : Fin 6) (b : Fin 12), ((b.1 : ℤ) ^ 2 - 4 * (a.1 : ℤ) * (c.1 : ℤ)) % 24 = 1 →
-      (Finset.univ.filter fun i : Fin 12 ↦ boModCheck i a.1 b.1 c.1).card = 1 := by
+    ∀ (a c : Fin 6) (b : Fin 12), ((b.val : ℤ) ^ 2 - 4 * (a.val : ℤ) * (c.val : ℤ)) % 24 = 1 →
+      (Finset.univ.filter fun i : Fin 12 ↦ boModCheck i a.val b.val c.val).card = 1 := by
   decide
 
 private lemma boModCheck_mod (i : Fin 12) (a b c : ℤ) :
@@ -494,10 +494,10 @@ private lemma existsUnique_cuspRep_bo (Q : BinaryQuadraticForm ℤ) (hdisc : Q.d
   let af : Fin 6 := ⟨ra.toNat, by omega⟩
   let bf : Fin 12 := ⟨rb.toNat, by omega⟩
   let cf : Fin 6 := ⟨rc.toNat, by omega⟩
-  have haf : (af.1 : ℤ) = ra := Int.toNat_of_nonneg ha0
-  have hbf : (bf.1 : ℤ) = rb := Int.toNat_of_nonneg hb0
-  have hcf : (cf.1 : ℤ) = rc := Int.toNat_of_nonneg hc0
-  have hdisc' : ((bf.1 : ℤ) ^ 2 - 4 * (af.1 : ℤ) * (cf.1 : ℤ)) % 24 = 1 := by
+  have haf : (af.val : ℤ) = ra := Int.toNat_of_nonneg ha0
+  have hbf : (bf.val : ℤ) = rb := Int.toNat_of_nonneg hb0
+  have hcf : (cf.val : ℤ) = rc := Int.toNat_of_nonneg hc0
+  have hdisc' : ((bf.val : ℤ) ^ 2 - 4 * (af.val : ℤ) * (cf.val : ℤ)) % 24 = 1 := by
     have ha' : Q.a = 6 * qa + ra := (Int.mul_ediv_add_emod Q.a 6).symm
     have hb' : Q.b = 12 * qb + rb := (Int.mul_ediv_add_emod Q.b 12).symm
     have hc' : Q.c = 6 * qc + rc := (Int.mul_ediv_add_emod Q.c 6).symm
@@ -513,7 +513,7 @@ private lemma existsUnique_cuspRep_bo (Q : BinaryQuadraticForm ℤ) (hdisc : Q.d
     rw [← boModCheck_eq_true_iff, boModCheck_mod]
     change boModCheck i ra rb rc = true
     rw [← haf, ← hbf, ← hcf]
-    have hmem : i ∈ Finset.univ.filter fun k : Fin 12 ↦ boModCheck k af.1 bf.1 cf.1 :=
+    have hmem : i ∈ Finset.univ.filter fun k : Fin 12 ↦ boModCheck k af.val bf.val cf.val :=
       hi ▸ Finset.mem_singleton_self i
     exact (Finset.mem_filter.mp hmem).2
   · dsimp only at hj
@@ -565,21 +565,21 @@ noncomputable def bruinierOnoClassSetEquivOrbit {n : ℕ} (hn : 1 ≤ n) [NeZero
     BruinierOnoClassSet n ≃
       MulAction.orbitRel.Quotient SL(2, ℤ) (BinaryQuadraticForm.posDef (24 * n - 1)) := by
   refine Equiv.ofBijective (Quotient.lift
-      (fun Q : BruinierOnoForm n ↦ (Quotient.mk'' ⟨Q.1, Q.2.mem_posDef hn⟩ :
+      (fun Q : BruinierOnoForm n ↦ (Quotient.mk'' ⟨Q.val, Q.property.mem_posDef hn⟩ :
         MulAction.orbitRel.Quotient SL(2, ℤ) (BinaryQuadraticForm.posDef (24 * n - 1))))
       (fun Q₁ Q₂ ⟨γ, _, hγ⟩ ↦ Quotient.sound' ⟨γ⁻¹, Subtype.ext (by
-        change γ⁻¹ • Q₂.1 = Q₁.1
+        change γ⁻¹ • Q₂.val = Q₁.val
         rw [← hγ, inv_smul_smul])⟩)) ⟨?_, ?_⟩
   · intro q₁ q₂ hq
     refine Quotient.inductionOn₂ q₁ q₂ (fun Q₁ Q₂ h ↦ ?_) hq
     obtain ⟨γ, hγ⟩ := Quotient.exact' h
-    have hγ' : γ • Q₂.1 = Q₁.1 := congrArg Subtype.val hγ
-    have hmem := mem_gamma0_of_isBruinierOnoForm_smul hn Q₂.2 (hγ' ▸ Q₁.2)
+    have hγ' : γ • Q₂.val = Q₁.val := congrArg Subtype.val hγ
+    have hmem := mem_gamma0_of_isBruinierOnoForm_smul hn Q₂.property (hγ' ▸ Q₁.property)
     exact (bruinierOnoClassSet_mk_eq_iff n Q₁ Q₂).mpr
       ⟨γ⁻¹, (CongruenceSubgroup.Gamma0 6).inv_mem hmem, by rw [← hγ', inv_smul_smul]⟩
-  · refine Quotient.ind' fun Q ↦ ?_
-    obtain ⟨γ, hγ⟩ := exists_smul_isBruinierOnoForm hn Q.2
-    exact ⟨⟦⟨γ • Q.1, hγ⟩⟧, Quotient.sound' ⟨γ, Subtype.ext rfl⟩⟩
+  · refine Quotient.ind fun Q ↦ ?_
+    obtain ⟨γ, hγ⟩ := exists_smul_isBruinierOnoForm hn Q.property
+    exact ⟨⟦⟨γ • Q.val, hγ⟩⟧, Quotient.sound' ⟨γ, Subtype.ext rfl⟩⟩
 
 /-- For $n \ge 1$, the $\Gamma_0(6)$-class set `BruinierOnoClassSet n` is finite. -/
 theorem finite_bruinierOnoClassSet {n : ℕ} (hn : 1 ≤ n) : Finite (BruinierOnoClassSet n) := by

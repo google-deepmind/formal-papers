@@ -25,6 +25,11 @@ bound.
   `(n : ℝ)⁻¹ * ∑ k ∈ Finset.Icc 1 n, dirichletKernel k`, with Fine's nonnegativity theorem
   `fejerKernel_two_pow_nonneg`, `integral_abs_fejerKernel_two_pow`, and Yano's uniform bound
   `integral_abs_fejerKernel_le_two`.
+
+## References
+
+* István Blahota, *Approximation by a special de la Vall\'ee Poussin type matrix transform mean
+  of Walsh-Fourier series*, arXiv:2304.06003 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -39,7 +44,7 @@ private theorem zmod2_cases : ∀ a : ZMod 2, a = 0 ∨ a = 1
   | ⟨1, _⟩ => Or.inr rfl
   | ⟨n + 2, h⟩ => by change n + 2 < 2 at h; omega
 
-/-! ### 1. Rademacher Functions (`\label{def:cdg-fejer-rademacher-kernels}`) -/
+/-! ### 1. Rademacher Functions -/
 
 /-- The `k`-th Rademacher function `r_k(x) = walsh (2 ^ k) x = (-1) ^ (x k).val` on
 `CantorDyadicGroup`. -/
@@ -112,7 +117,7 @@ theorem integral_rademacher (k : ℕ) : ∫ x, rademacher k x ∂haar = 0 := by
   rw [integral_walsh, ite_eq_right_iff]
   exact fun h ↦ absurd h hne
 
-/-! ### 2. Paley–Walsh Dirichlet Kernels (`\label{prop:cdg-fejer-dirichlet-properties}`) -/
+/-! ### 2. Paley–Walsh Dirichlet Kernels -/
 
 /-- The `n`-th Paley–Walsh Dirichlet kernel `D_n(x) = ∑_{k < n} walsh k x` on
 `CantorDyadicGroup`. -/
@@ -218,7 +223,7 @@ theorem integrable_dirichletKernel (n : ℕ) {μ : Measure CantorDyadicGroup} [I
   integrable_finsetSum (Finset.range n) fun _ _ ↦ integrable_walsh _
 
 /-! ### 3. Walsh–Fejér Kernels, Fine Nonnegativity, and Yano's Lemma
-(`\label{thm:cdg-fejer-fine-yano}`) -/
+-/
 
 private def fejerSum (n : ℕ) (x : CantorDyadicGroup) : ℝ :=
   ∑ k ∈ Finset.Icc 1 n, dirichletKernel k x

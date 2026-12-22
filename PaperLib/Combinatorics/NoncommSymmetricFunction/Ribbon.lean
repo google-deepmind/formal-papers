@@ -520,7 +520,7 @@ theorem RBasis_eq_sum_coarsenings (α : List ℕ+) :
 private lemma sum_powerset_neg_one {ι : Type*} {U : Finset ι} (hU : U ≠ ∅) :
     (∑ S ∈ U.powerset, ((-1 : R) ^ S.card)) = 0 := by
   classical
-  rcases nonempty_iff_ne_empty.mpr hU with ⟨a, ha⟩
+  rcases ne_empty_iff_nonempty.mp hU with ⟨a, ha⟩
   have hna {t : Finset ι} (ht : t ∈ (U.erase a).powerset) : a ∉ t :=
     fun h ↦ notMem_erase a U (mem_powerset.mp ht h)
   rw [← insert_erase ha, powerset_insert, sum_union, sum_image, ← sum_add_distrib]

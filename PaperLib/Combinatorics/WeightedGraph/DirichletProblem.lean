@@ -67,6 +67,8 @@ sharpness witnesses.
   Monographs 22, Mathematical Association of America, 1984.
 - M. Keller, D. Lenz, and R. K. Wojciechowski, *Graphs and Discrete Dirichlet Spaces*,
   Grundlehren der mathematischen Wissenschaften 358, Springer, 2021.
+* Matthew Thorpe, Bao Wang, *Robust Certification for Laplace Learning on Geometric Graphs*,
+  arXiv:2104.10837 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

@@ -61,6 +61,12 @@ Gelbrich lower bound on `EuclideanSpace ℝ ι`, extending
 For the joint Gaussian white-noise coupling with covariance `fromBlocks 1 P Pᵀ 1` (`‖P‖_op ≤ 1`),
 `E[ε_X ε_Yᵀ] = P` and `E[ε_Y ε_Xᵀ] = Pᵀ`. Hence `gaussianFactorCoupling m₁ m₂ L M P` has squared
 cost involving `(Lᵀ * M * Pᵀ).trace` and is optimal iff `Pᵀ ∈ Matrix.traceMaximizerSet (Lᵀ * M)`.
+
+## References
+
+* Polina Arsenteva, Mohamed Amine Benadjaoud, Hervé Cardot, *Bootstrap inference for linear
+  regression between variables that are never jointly observed: application in in vivo
+  experiments*, arXiv:2403.00140 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +82,7 @@ namespace MeasureTheory
 
 section BlockContraction
 
-private lemma posSemidef_self_mul_transpose {m n : Type*} [Finite m] [Fintype n]
+private lemma posSemidef_self_mul_transpose {m n : Type*} [Fintype n]
     (L : Matrix m n ℝ) : (L * Lᵀ).PosSemidef := by
   simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
     Matrix.posSemidef_self_mul_conjTranspose L

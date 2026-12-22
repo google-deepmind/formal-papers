@@ -5,7 +5,8 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 
 import TauCeti.Algebra.BigOperators.ZPow
-import TauCeti.RingTheory.LocalRing.RingHom
+import TauCeti.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.RingTheory.LocalRing.RingHom.Subalgebra
 
 /-!
 # Local Kummer Surjectivity and Local Divisor Presentations
@@ -52,6 +53,11 @@ locality cannot be dropped), and exhibit non-degenerate rational prime unit exam
 * `Rat.primeUnit`, `TauCeti.hasLocalDivisorPresentation_rat_primeUnit`,
   `TauCeti.not_hasLocalDivisorPresentation_rat_primeUnit_zero`: rational prime units and positive
   and negative local divisor presentation examples along `ℤ ↪ ℚ`.
+
+## References
+
+* Hua-Lin Huang, Huajun Lu, Yu Ye, Chi Zhang, *Centers of Multilinear Forms and Applications*,
+  arXiv:2110.07915 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

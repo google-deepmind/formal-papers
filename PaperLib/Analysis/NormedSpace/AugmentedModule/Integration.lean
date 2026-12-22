@@ -33,6 +33,12 @@ Bochner and Lebesgue integration.
   under the 1-dimensional Lebesgue subdivision structure, with `intervalIntegral`.
 * `MeasureTheory.integral_extend_eq_integral_comap`, `MeasureTheory.comap_eq_of_image_eq`:
   measure-theoretic pushforward and zero-extension identities for measurable embeddings.
+
+## References
+
+* Hanpeng Gao, Shengda Liu, Yu-Zhe Liu, Yucheng Wang, *Normed modules and The Stieltjes
+  integrations of functions defined on finite-dimensional algebras*, arXiv:2406.00161 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +170,7 @@ noncomputable def stepSuccEquiv (𝕜 : Type*) [NontriviallyNormedField 𝕜]
   refine LinearEquiv.ofBijective
     { toFun := fun x ↦
         ⟨I.juxtaposeLp (𝕜 := 𝕜) n 𝕜 p hp fun δ ↦ (x δ : Lp 𝕜 p (I.cubeMeasure n)),
-          (I.mem_stepSubmodule_succ n 𝕜 p hp).mpr ⟨_, fun δ ↦ (x δ).2, rfl⟩⟩
+          (I.mem_stepSubmodule_succ n 𝕜 p hp).mpr ⟨_, fun δ ↦ (x δ).property, rfl⟩⟩
       map_add' := fun x y ↦ by
         refine Subtype.ext ?_
         dsimp only
@@ -222,7 +228,7 @@ theorem stepLinearMap_zero_smul_const (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p :
     (hk : k • Lp.const p (I.cubeMeasure n) (1 : 𝕜) ∈ I.stepSubmodule n 𝕜 p hp 0) :
     I.stepLinearMap τ n p hp N 0 ⟨k • Lp.const p (I.cubeMeasure n) (1 : 𝕜), hk⟩ =
       k • N.point := by
-  rw [stepLinearMap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [stepLinearMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     I.stepZeroEquiv_symm_smul_const, LinearMap.smulRight_apply, LinearMap.id_apply]
 
 theorem stepLinearMap_succ_juxtapose (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
@@ -230,7 +236,7 @@ theorem stepLinearMap_succ_juxtapose (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p : 
     (x : (Fin n → Bool) → I.stepSubmodule n 𝕜 p hp u) :
     I.stepLinearMap τ n p hp N (u + 1) (I.stepSuccEquiv 𝕜 n p hp u x) =
       N.merge (fun δ ↦ I.stepLinearMap τ n p hp N u (x δ)) := by
-  rw [stepLinearMap, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [stepLinearMap, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     (I.stepSuccEquiv 𝕜 n p hp u).symm_apply_apply]
   rfl
 
@@ -361,32 +367,32 @@ noncomputable def elemSimpleLinearMap (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p :
   refine
     { toFun := fun f ↦
         I.stepLinearMap τ n p hp N
-          (Nat.find ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.2))
-          ⟨f.1, Nat.find_spec ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.2)⟩
+          (Nat.find ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.property))
+          ⟨f.val, Nat.find_spec ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.property)⟩
       map_add' := fun f₁ f₂ ↦ ?_
       map_smul' := fun k f ↦ ?_ }
-  · let h₁ := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f₁.2
-    let h₂ := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f₂.2
-    let h₁₂ := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (f₁ + f₂).2
+  · let h₁ := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f₁.property
+    let h₂ := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f₂.property
+    let h₁₂ := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (f₁ + f₂).property
     let u₁ := Nat.find h₁
     let u₂ := Nat.find h₂
     let u₁₂ := Nat.find h₁₂
     have e₁ := (I.stepLinearMap_mono τ n p hp N
-      ((le_max_left u₁ u₂).trans (le_max_left _ u₁₂)) f₁.1 (Nat.find_spec h₁)).symm
+      ((le_max_left u₁ u₂).trans (le_max_left _ u₁₂)) f₁.val (Nat.find_spec h₁)).symm
     have e₂ := (I.stepLinearMap_mono τ n p hp N
-      ((le_max_right u₁ u₂).trans (le_max_left _ u₁₂)) f₂.1 (Nat.find_spec h₂)).symm
+      ((le_max_right u₁ u₂).trans (le_max_left _ u₁₂)) f₂.val (Nat.find_spec h₂)).symm
     have e₁₂ := (I.stepLinearMap_mono τ n p hp N
-      (le_max_right (max u₁ u₂) u₁₂) (f₁ + f₂).1 (Nat.find_spec h₁₂)).symm
+      (le_max_right (max u₁ u₂) u₁₂) (f₁ + f₂).val (Nat.find_spec h₁₂)).symm
     rw [e₁₂, e₁, e₂, ← map_add]
     rfl
-  · let hf := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.2
-    let hkf := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (k • f).2
+  · let hf := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.property
+    let hkf := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (k • f).property
     let u := Nat.find hf
     let uk := Nat.find hkf
     have e₁ := (I.stepLinearMap_mono τ n p hp N
-      (le_max_left u uk) f.1 (Nat.find_spec hf)).symm
+      (le_max_left u uk) f.val (Nat.find_spec hf)).symm
     have ek := (I.stepLinearMap_mono τ n p hp N
-      (le_max_right u uk) (k • f).1 (Nat.find_spec hkf)).symm
+      (le_max_right u uk) (k • f).val (Nat.find_spec hkf)).symm
     simp only [RingHom.id_apply]
     rw [ek, e₁, ← map_smul]
     rfl
@@ -395,15 +401,15 @@ theorem elemSimpleLinearMap_apply_of_mem (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (
     (hp : p ≠ ⊤) (N : IntegralNormedModule 𝕜 Λ τ n p.toReal I.cubeWeight)
     {u : ℕ} (f : I.stepSubmodule n 𝕜 p hp u) :
     I.elemSimpleLinearMap τ n p hp N
-        ⟨f.1, I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u f.2⟩ =
+        ⟨f.val, I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u f.property⟩ =
       I.stepLinearMap τ n p hp N u f := by
   classical
   let h := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp
-    (I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u f.2)
+    (I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u f.property)
   let u₀ := Nat.find h
-  have e₀ := (I.stepLinearMap_mono τ n p hp N (le_max_left u₀ u) f.1 (Nat.find_spec h)).symm
-  have eu := (I.stepLinearMap_mono τ n p hp N (le_max_right u₀ u) f.1 f.2).symm
-  change I.stepLinearMap τ n p hp N u₀ ⟨f.1, Nat.find_spec h⟩ = I.stepLinearMap τ n p hp N u f
+  have e₀ := (I.stepLinearMap_mono τ n p hp N (le_max_left u₀ u) f.val (Nat.find_spec h)).symm
+  have eu := (I.stepLinearMap_mono τ n p hp N (le_max_right u₀ u) f.val f.property).symm
+  change I.stepLinearMap τ n p hp N u₀ ⟨f.val, Nat.find_spec h⟩ = I.stepLinearMap τ n p hp N u f
   rw [e₀, eu]
 
 @[simp]
@@ -433,13 +439,13 @@ theorem elemSimpleLinearMap_juxtapose (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p :
       N.merge (fun δ ↦ I.elemSimpleLinearMap τ n p hp N (x δ)) := by
   classical
   let idx : (Fin n → Bool) → ℕ := fun δ ↦
-    Nat.find ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (x δ).2)
+    Nat.find ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (x δ).property)
   let u : ℕ := Finset.univ.sup idx
   have hx_mem : ∀ δ : Fin n → Bool,
       (x δ : Lp 𝕜 p (I.cubeMeasure n)) ∈ I.stepSubmodule n 𝕜 p hp u := fun δ ↦
     I.stepSubmodule_mono n 𝕜 p hp (Finset.le_sup (Finset.mem_univ δ))
-      (Nat.find_spec ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (x δ).2))
-  let x_u : (Fin n → Bool) → I.stepSubmodule n 𝕜 p hp u := fun δ ↦ ⟨(x δ).1, hx_mem δ⟩
+      (Nat.find_spec ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (x δ).property))
+  let x_u : (Fin n → Bool) → I.stepSubmodule n 𝕜 p hp u := fun δ ↦ ⟨(x δ).val, hx_mem δ⟩
   have hL := I.elemSimpleLinearMap_apply_of_mem τ n p hp N (I.stepSuccEquiv 𝕜 n p hp u x_u)
   rw [I.stepLinearMap_succ_juxtapose] at hL
   have hL' : I.elemSimpleLinearMap τ n p hp N
@@ -457,8 +463,8 @@ theorem norm_elemSimpleLinearMap_le (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p : �
       (‖N.point‖ / ‖Lp.const p (I.cubeMeasure n) (1 : 𝕜)‖) *
         ‖(f : Lp 𝕜 p (I.cubeMeasure n))‖ := by
   classical
-  let h := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.2
-  exact I.norm_stepLinearMap_le τ n p hp N (Nat.find h) ⟨f.1, Nat.find_spec h⟩
+  let h := (I.mem_elemSimpleSubmodule n 𝕜 p hp).mp f.property
+  exact I.norm_stepLinearMap_le τ n p hp N (Nat.find h) ⟨f.val, Nat.find_spec h⟩
 
 theorem eq_elemSimpleLinearMap (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (hp : p ≠ ⊤) (N : IntegralNormedModule 𝕜 Λ τ n p.toReal I.cubeWeight)
@@ -472,7 +478,7 @@ theorem eq_elemSimpleLinearMap (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p : ℝ≥
         N.merge (fun δ ↦ g (x δ))) :
     g = I.elemSimpleLinearMap τ n p hp N := by
   have hstep : ∀ (u : ℕ) (f : I.stepSubmodule n 𝕜 p hp u),
-      g ⟨f.1, I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u f.2⟩ =
+      g ⟨f.val, I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u f.property⟩ =
         I.stepLinearMap τ n p hp N u f := by
     intro u
     induction u with
@@ -494,15 +500,15 @@ theorem eq_elemSimpleLinearMap (τ : Λ →ₐ[𝕜] 𝕜) (n : ℕ) (p : ℝ≥
       intro f
       obtain ⟨x, rfl⟩ := (I.stepSuccEquiv 𝕜 n p hp u).surjective f
       let x_elem : (Fin n → Bool) → I.elemSimpleSubmodule n 𝕜 p hp :=
-        fun δ ↦ ⟨(x δ).1, I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u (x δ).2⟩
+        fun δ ↦ ⟨(x δ).val, I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp u (x δ).property⟩
       have hx_elem : I.juxtaposeLp (𝕜 := 𝕜) n 𝕜 p hp
           (fun δ ↦ (x_elem δ : Lp 𝕜 p (I.cubeMeasure n))) ∈
           I.elemSimpleSubmodule n 𝕜 p hp :=
         I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp (u + 1)
-          (I.stepSuccEquiv 𝕜 n p hp u x).2
+          (I.stepSuccEquiv 𝕜 n p hp u x).property
       have hsub : (⟨(I.stepSuccEquiv 𝕜 n p hp u x : Lp 𝕜 p (I.cubeMeasure n)),
           I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp (u + 1)
-            (I.stepSuccEquiv 𝕜 n p hp u x).2⟩ :
+            (I.stepSuccEquiv 𝕜 n p hp u x).property⟩ :
             I.elemSimpleSubmodule n 𝕜 p hp) =
           ⟨I.juxtaposeLp (𝕜 := 𝕜) n 𝕜 p hp (fun δ ↦ (x_elem δ : Lp 𝕜 p (I.cubeMeasure n))),
             hx_elem⟩ := rfl
@@ -608,12 +614,12 @@ noncomputable def initialIntegralHom (hp : p ≠ ⊤)
           I.elemSimpleSubmodule n 𝕜 p hp := by
         classical
         let u := Finset.univ.sup fun δ ↦
-          Nat.find ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (y δ).2)
+          Nat.find ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (y δ).property)
         refine I.stepSubmodule_le_elemSimpleSubmodule n 𝕜 p hp (u + 1) ?_
         rw [I.mem_stepSubmodule_succ n 𝕜 p hp]
         exact ⟨fun δ ↦ (y δ : Lp 𝕜 p (I.cubeMeasure n)), fun δ ↦
           I.stepSubmodule_mono n 𝕜 p hp (Finset.le_sup (Finset.mem_univ δ))
-            (Nat.find_spec ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (y δ).2)), rfl⟩
+            (Nat.find_spec ((I.mem_elemSimpleSubmodule n 𝕜 p hp).mp (y δ).property)), rfl⟩
       let fy : I.elemSimpleSubmodule n 𝕜 p hp :=
         ⟨I.juxtaposeLp (𝕜 := 𝕜) n 𝕜 p hp fun δ ↦ (y δ : Lp 𝕜 p (I.cubeMeasure n)), hy_mem⟩
       change initialIntegralCLM I τ n p hp N fy =
@@ -901,16 +907,16 @@ theorem initialIntegralHom_lebesgue_eq_intervalIntegral
       (MeasurableEquiv.piUnique fun _ : Fin 1 ↦ Icc c d) (I₀.cubeMeasure 1) I₀.measure :=
     measurePreserving_piUnique fun _ : Fin 1 ↦ I₀.measure
   have heq1 : (∫ y : I₀.Cube 1, F (y 0 : ℝ) ∂(I₀.cubeMeasure 1)) =
-      ∫ x : Icc c d, F x.1 ∂I₀.measure := by
+      ∫ x : Icc c d, F x.val ∂I₀.measure := by
     have hcomp : (fun y : I₀.Cube 1 ↦ F (y 0 : ℝ)) =
-        (fun x : Icc c d ↦ F x.1) ∘ (MeasurableEquiv.piUnique fun _ : Fin 1 ↦ Icc c d) := rfl
+        (fun x : Icc c d ↦ F x.val) ∘ (MeasurableEquiv.piUnique fun _ : Fin 1 ↦ Icc c d) := rfl
     rw [hcomp]
     exact hpi.integral_comp' (f := MeasurableEquiv.piUnique fun _ : Fin 1 ↦ Icc c d)
-      (g := fun x : Icc c d ↦ F x.1)
+      (g := fun x : Icc c d ↦ F x.val)
   have hEmb : MeasurableEmbedding (Subtype.val : Icc c d → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Icc
-  have heq2 : (∫ x : Icc c d, F x.1 ∂I₀.measure) = ∫ x in Icc c d, F x := by
-    change (∫ x : Icc c d, F x.1 ∂(volume.comap Subtype.val)) = ∫ x in Icc c d, F x
+    MeasurableEmbedding.subtypeVal measurableSet_Icc
+  have heq2 : (∫ x : Icc c d, F x.val ∂I₀.measure) = ∫ x in Icc c d, F x := by
+    change (∫ x : Icc c d, F x.val ∂(volume.comap Subtype.val)) = ∫ x in Icc c d, F x
     rw [← hEmb.integral_map, hEmb.map_comap, Subtype.range_coe]
   rw [heq1, heq2, integral_Icc_eq_integral_Ioc, intervalIntegral.integral_of_le (hcξ.trans hξd).le]
 

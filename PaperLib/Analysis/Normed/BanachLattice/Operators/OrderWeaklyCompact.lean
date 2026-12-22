@@ -10,7 +10,10 @@ import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Lp.Schur
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Dual
 
 /-!
@@ -58,6 +61,11 @@ AM-compactness under limited order intervals, under standard Lean axioms:
 - `ContinuousLinearMap.IsOrderWeaklyCompactOperator`
   `.isAMCompactOperator_of_hasLimitedOrderIntervals`
 - `ContinuousLinearMap.IsWeaklyCompact.isAMCompactOperator_of_hasLimitedOrderIntervals`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,7 +330,7 @@ theorem IsOrderWeaklyCompactOperator.tendsto_disjoint_Icc_zero {E Y : Type*}
       (by simpa using hdiff_zero.add ha_sub)
     have htri : |R (g (ψ m)) (φ (ψ m))| ≤
         |(R (g (ψ m)) - a) (φ (ψ m))| + |a (φ (ψ m))| := by
-      simpa only [lp.coeFn_sub, Pi.sub_apply, sub_add_cancel] using
+      simpa only [FunLike.coe_sub, Pi.sub_apply, sub_add_cancel] using
         abs_add_le ((R (g (ψ m)) - a) (φ (ψ m))) (a (φ (ψ m)))
     refine htri.trans (add_le_add ?_ (Real.norm_eq_abs _).symm.le)
     exact (Real.norm_eq_abs _).symm.trans_le (lp.norm_apply_le_norm one_ne_zero _ _)

@@ -41,6 +41,11 @@ and non-diagonalizability over `ℚ` and `ℝ`.
   `PaperLib.Matrix.not_isDiagonalizable_circulant_fin3_shift_real`, and
   `PaperLib.Matrix.not_isDiagonalizable_circulant_fin3_shift_rat`: the `3 × 3` cyclic shift
   `Matrix.circulant ![0, 1, 0]` is diagonalizable over `ℂ` but not over `ℝ` or `ℚ`.
+
+## References
+
+* Jacqueline Doan, Jan Minac, Lyle Muller, Tung T. Nguyen, Federico W. Pasini, *Joins of
+  circulant matrices*, arXiv:2111.10059 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

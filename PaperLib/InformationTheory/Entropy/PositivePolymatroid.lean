@@ -53,6 +53,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 - S. Fujishige, *Submodular Functions and Optimization*, 2nd ed., Annals of Discrete Mathematics,
   vol. 58, Elsevier, Amsterdam, 2005, `doi:10.1016/s0167-5060(05)x8001-3`,
   ISBN `978-0-444-52086-9`.
+* Batya Kenig, *Approximate Implication with d-Separation*, arXiv:2105.14463 (2021) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -250,14 +252,14 @@ private lemma shannonEntropyReal_map_injective {A B : Type*} [Fintype A] [Fintyp
 
 private lemma map_restrict_measurePi {K₁ K₂ : Type*} [Fintype K₁] [Fintype K₂]
     (s : Finset K₁) (ν : K₁ × K₂ → Measure Bool) [∀ j, IsProbabilityMeasure (ν j)] :
-    (Measure.pi ν).map (fun (ω : K₁ × K₂ → Bool) (j : s × K₂) ↦ ω (j.1.1, j.2)) =
-      Measure.pi (fun j : s × K₂ ↦ ν (j.1.1, j.2)) := by
+    (Measure.pi ν).map (fun (ω : K₁ × K₂ → Bool) (j : s × K₂) ↦ ω (j.1.val, j.2)) =
+      Measure.pi (fun j : s × K₂ ↦ ν (j.1.val, j.2)) := by
   classical
   refine Measure.ext_of_singleton fun z ↦ ?_
   rw [Measure.map_apply Measurable.of_discrete (measurableSet_singleton z), Measure.pi_singleton]
   let t : K₁ × K₂ → Set Bool := fun j ↦
     if hS : j.1 ∈ s then {z (⟨j.1, hS⟩, j.2)} else Set.univ
-  have hpre : (fun (ω : K₁ × K₂ → Bool) (j : s × K₂) ↦ ω (j.1.1, j.2)) ⁻¹'
+  have hpre : (fun (ω : K₁ × K₂ → Bool) (j : s × K₂) ↦ ω (j.1.val, j.2)) ⁻¹'
       ({z} : Set (s × K₂ → Bool)) = Set.pi Set.univ t := by
     ext ω
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_pi, Set.mem_univ,
@@ -289,12 +291,12 @@ private lemma map_restrict_measurePi {K₁ K₂ : Type*} [Fintype K₁] [Fintype
     Finset.prod_const_one
   rw [hprod_one, mul_one]
   refine Finset.prod_bij
-    (fun x _ ↦ ((⟨x.1.1, (Finset.mem_filter.mp x.2).2⟩, x.1.2) : s × K₂))
+    (fun x _ ↦ ((⟨x.val.1, (Finset.mem_filter.mp x.property).2⟩, x.val.2) : s × K₂))
     (fun _ _ ↦ Finset.mem_univ _)
     (fun x₁ _ x₂ _ h ↦ by
       obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
       exact Subtype.ext (Prod.ext (congrArg Subtype.val h₁) h₂))
-    (fun y _ ↦ ⟨⟨(y.1.1, y.2), Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.1.2⟩⟩,
+    (fun y _ ↦ ⟨⟨(y.1.val, y.2), Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.1.property⟩⟩,
       Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
 
@@ -313,8 +315,8 @@ theorem exists_probMeasure_subsetEntropyReal_eq {I : Type u} [Fintype I] [Decida
   rw [isPositivePolymatroid_iff_exists_nonneg] at hh
   rcases hh with ⟨w, hw, rfl⟩
   let Atom : Type u := {S : Finset I // S.Nonempty}
-  let μ : Atom → ℝ := fun S ↦ w S.1
-  have hμ : ∀ S : Atom, 0 ≤ μ S := fun S ↦ hw S.1 S.2
+  let μ : Atom → ℝ := fun S ↦ w S.val
+  have hμ : ∀ S : Atom, 0 ≤ μ S := fun S ↦ hw S.val S.property
   have hlog2_pos : 0 < Real.log 2 := Real.log_pos one_lt_two
   let k : ℕ := ⌊(∑ S : Atom, μ S) / Real.log 2⌋₊ + 1
   have hk_pos : 0 < (k : ℝ) := by exact_mod_cast Nat.succ_pos _
@@ -341,7 +343,7 @@ theorem exists_probMeasure_subsetEntropyReal_eq {I : Type u} [Fintype I] [Decida
   let P_base : Measure (Idx → Bool) := Measure.pi ν
   let X : I → Type u := fun _ ↦ (Idx → Bool)
   let Φ : (Idx → Bool) → (∀ i : I, X i) :=
-    fun ω i j ↦ if i ∈ j.1.1 then ω j else false
+    fun ω i j ↦ if i ∈ j.1.val then ω j else false
   let P : Measure (∀ i : I, X i) := P_base.map Φ
   have hP_prob : IsProbabilityMeasure P := by
     rw [isProbabilityMeasure_iff, Measure.map_apply Measurable.of_discrete MeasurableSet.univ,
@@ -350,15 +352,17 @@ theorem exists_probMeasure_subsetEntropyReal_eq {I : Type u} [Fintype I] [Decida
   -- Step 3: Factor `α.restrict ∘ Φ = ψ ∘ π_α` with injective `ψ` onto `atomFinset` coordinates.
   rw [subsetEntropyReal_eq_shannonEntropyReal,
     Measure.map_map (Finset.measurable_restrict α) Measurable.of_discrete]
-  let atomFinset : Finset Atom := (Finset.univ : Finset Atom).filter fun S ↦ S.1 ∈ entropyAtoms α
+  let atomFinset : Finset Atom := (Finset.univ : Finset Atom).filter fun S ↦ S.val ∈ entropyAtoms α
   let SubIdx : Type u := atomFinset × ULift.{u} (Fin k)
-  let π_α : (Idx → Bool) → (SubIdx → Bool) := fun ω j ↦ ω (j.1.1, j.2)
+  let π_α : (Idx → Bool) → (SubIdx → Bool) := fun ω j ↦ ω (j.1.val, j.2)
   let ψ : (SubIdx → Bool) → (∀ i : α, X i) := fun η i j ↦
-    if hS : j.1 ∈ atomFinset then if i.1 ∈ j.1.1 then η (⟨j.1, hS⟩, j.2) else false else false
+    if hS : j.1 ∈ atomFinset then
+      if i.val ∈ j.1.val then η (⟨j.1, hS⟩, j.2) else false
+    else false
   have hcomp : (α.restrict ∘ Φ) = ψ ∘ π_α := by
     funext ω ⟨i, hi⟩ j
     dsimp only [Function.comp_apply, Finset.restrict, Φ, ψ, π_α]
-    by_cases hiS : i ∈ j.1.1
+    by_cases hiS : i ∈ j.1.val
     · have hS : j.1 ∈ atomFinset := Finset.mem_filter.mpr
         ⟨Finset.mem_univ _, mem_entropyAtoms_iff.mpr ⟨i, Finset.mem_inter.mpr ⟨hiS, hi⟩⟩⟩
       simp [hS, hiS]
@@ -366,14 +370,14 @@ theorem exists_probMeasure_subsetEntropyReal_eq {I : Type u} [Fintype I] [Decida
   have hψ_inj : Function.Injective ψ := by
     intro η₁ η₂ heq
     ext ⟨⟨S, hS⟩, r⟩
-    have hSem : S.1 ∈ entropyAtoms α := (Finset.mem_filter.mp hS).2
+    have hSem : S.val ∈ entropyAtoms α := (Finset.mem_filter.mp hS).2
     obtain ⟨i, hi⟩ := mem_entropyAtoms_iff.mp hSem
     obtain ⟨hiS, hiα⟩ := Finset.mem_inter.mp hi
     have hpt := congrFun (congrFun heq ⟨i, hiα⟩) (S, r)
     dsimp only [ψ] at hpt
     rwa [dite_eq_left hS, dite_eq_left hS, ite_eq_left hiS, ite_eq_left hiS] at hpt
   -- Step 4: Evaluate the entropy of the marginal product measure and sum over `entropyAtoms α`.
-  have hpi_map : P_base.map π_α = Measure.pi (fun j : SubIdx ↦ ν (j.1.1, j.2)) :=
+  have hpi_map : P_base.map π_α = Measure.pi (fun j : SubIdx ↦ ν (j.1.val, j.2)) :=
     map_restrict_measurePi atomFinset ν
   rw [hcomp, ← Measure.map_map Measurable.of_discrete Measurable.of_discrete, hpi_map,
     shannonEntropyReal_map_injective _ hψ_inj, shannonEntropyReal_measurePi,
@@ -395,7 +399,7 @@ theorem exists_probMeasure_subsetEntropyReal_eq {I : Type u} [Fintype I] [Decida
       mul_div_cancel₀ _ hk_pos.ne']
   rw [hsum_atoms]
   refine Finset.sum_bij (s := atomFinset) (t := entropyAtoms α) (f := μ) (g := w)
-    (fun S _ ↦ S.1)
+    (fun S _ ↦ S.val)
     (fun S hS ↦ (Finset.mem_filter.mp hS).2)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun S hS ↦ by

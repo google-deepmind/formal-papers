@@ -66,6 +66,11 @@ metric probability spaces `(M, μ)` and standard Borel probability spaces `(X, �
   `MeasureTheory.isBernoulli_coordShift_add_one`.
 - `MeasureTheory.exists_nontrivial_isBernoulli_and_not`,
   `MeasureTheory.exists_nontrivial_ergodicBasin_and_globalStable_witnesses`.
+
+## References
+
+* Martin Andersson, Pablo D. Carrasco, Radu Saghin, *Non-uniformly hyperbolic endomorphisms*,
+  arXiv:2206.08295 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,7 +330,7 @@ theorem measurableSet_ergodicBasin [CompactSpace M] {f : M → M} (hf : Continuo
       have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr ((le_max_right _ _).trans hN)
       have hpt (z : M) : |φ z - ψ z| ≤ ε / 3 := by
         have hle := ContinuousMap.norm_coe_le_norm (φ - ψ) z
-        rw [Real.norm_eq_abs, ContinuousMap.coe_sub, Pi.sub_apply] at hle
+        rw [Real.norm_eq_abs, FunLike.coe_sub, Pi.sub_apply] at hle
         exact hle.trans (by rw [← dist_eq_norm, dist_comm]; exact (Metric.mem_ball.mp hψ_dist).le)
       have havg : |birkhoffAverage ℝ f φ N x - birkhoffAverage ℝ f ψ N x| ≤ ε / 3 := by
         rw [birkhoffAverage, birkhoffAverage, smul_eq_mul, smul_eq_mul, ← mul_sub,
@@ -652,8 +657,8 @@ def bilateralProjZeroEquiv {X : Type*} [MeasurableSpace X] (e : X ≃ᵐ X) :
     | ofNat n =>
       simpa [bilateralProj_apply] using (bilateralExtension_iterate_val y 0 n)
     | negSucc m =>
-      change e.symm^[m + 1] (y.1 0) = y.1 (Int.negSucc m)
-      have hfwd : e^[m + 1] (y.1 (Int.negSucc m)) = y.1 0 := by
+      change e.symm^[m + 1] (y.val 0) = y.val (Int.negSucc m)
+      have hfwd : e^[m + 1] (y.val (Int.negSucc m)) = y.val 0 := by
         simpa [Int.negSucc_eq] using bilateralExtension_iterate_val y (Int.negSucc m) (m + 1)
       rw [← hfwd]
       have hcancel (r : ℕ) (z : X) : e.symm^[r] (e^[r] z) = z := by
@@ -661,7 +666,7 @@ def bilateralProjZeroEquiv {X : Type*} [MeasurableSpace X] (e : X ≃ᵐ X) :
         | zero => rfl
         | succ r ih =>
           rw [Function.iterate_succ_apply, Function.iterate_succ_apply', e.symm_apply_apply, ih]
-      exact hcancel (m + 1) (y.1 (Int.negSucc m))
+      exact hcancel (m + 1) (y.val (Int.negSucc m))
   right_inv _ := rfl
   measurable_toFun := measurable_bilateralProj e 0
   measurable_invFun := by

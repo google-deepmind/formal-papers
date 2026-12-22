@@ -283,8 +283,8 @@ theorem lipschitzWith_hermiteRampDeriv : LipschitzWith 6 hermiteRampDeriv := by
   rw [Real.dist_eq, heq x, heq y]
   set u : ℝ := (projIcc 0 1 zero_le_one x : ℝ)
   set v : ℝ := (projIcc 0 1 zero_le_one y : ℝ)
-  have hu : u ∈ Icc 0 1 := (projIcc 0 1 zero_le_one x).2
-  have hv : v ∈ Icc 0 1 := (projIcc 0 1 zero_le_one y).2
+  have hu : u ∈ Icc 0 1 := (projIcc 0 1 zero_le_one x).property
+  have hv : v ∈ Icc 0 1 := (projIcc 0 1 zero_le_one y).property
   have h1uv : |1 - u - v| ≤ 1 := abs_le.2 ⟨by linarith [hu.2, hv.2], by linarith [hu.1, hv.1]⟩
   have huv_le : |u - v| ≤ dist x y := by
     rw [← Real.dist_eq]
@@ -393,7 +393,7 @@ private def temporalHermiteDerivBCF {s t₁ σ : ℝ} (hσ : 0 < σ) : slab (E :
     (fun p : slab (E := E) s t₁ ↦
       σ⁻¹ * hermiteRampDeriv (((p : ParabolicSpaceTime E).time - s) / σ))
     ((lipschitzWith_hermiteRampDeriv.continuous.comp
-      (((continuous_time.comp continuous_subtype_val).sub continuous_const).div_const σ)
+      (((continuous_time.comp continuous_subtypeVal).sub continuous_const).div_const σ)
       ).const_smul σ⁻¹)
     (3 / 2 * σ⁻¹)
     (fun p ↦ by
@@ -418,7 +418,7 @@ def temporalHermiteCutoff (hα : α ≤ 1) {s t₁ σ : ℝ} (hst₁ : s < t₁)
     (BoundedContinuousFunction.ofNormedAddCommGroup
       (fun p : slab (E := E) s t₁ ↦ hermiteRamp (((p : ParabolicSpaceTime E).time - s) / σ))
       (lipschitzWith_hermiteRamp.continuous.comp
-        (((continuous_time.comp continuous_subtype_val).sub continuous_const).div_const σ))
+        (((continuous_time.comp continuous_subtypeVal).sub continuous_const).div_const σ))
       1
       (fun p ↦ by
         have hm := hermiteRamp_mem_Icc (((p : ParabolicSpaceTime E).time - s) / σ)
@@ -438,7 +438,7 @@ def temporalHermiteCutoff (hα : α ≤ 1) {s t₁ σ : ℝ} (hst₁ : s < t₁)
         have hcomp := (hasDerivAt_hermiteRamp (((t : ℝ) - s) / σ)).comp (t : ℝ) hinner
         rw [mul_comm] at hcomp
         exact hcomp
-      refine hd.hasDerivWithinAt.congr_of_mem (fun r hr ↦ ?_) t.2
+      refine hd.hasDerivWithinAt.congr_of_mem (fun r hr ↦ ?_) t.property
       simp [timeExtension_def, projIcc_of_mem hst₁.le hr])
 
 /-- Pointwise evaluation of `temporalHermiteCutoff hα hst₁ hσ` at `p : slab s t₁` equals
@@ -495,8 +495,8 @@ theorem norm_valueL_temporalHermiteCutoff_le (hα : α ≤ 1) {s t₁ σ : ℝ} 
 @[simp]
 theorem spatialTrace_temporalHermiteCutoff_left (hα : α ≤ 1) {s t₁ σ : ℝ} (hst₁ : s < t₁)
     (hσ : 0 < σ) :
-    (temporalHermiteCutoff (E := E) hα hst₁ hσ).spatialTrace ⟨s, left_mem_Icc.2 hst₁.le⟩ = 0 := by
-  ext x; simp
+    spatialTraceL ⟨s, left_mem_Icc.2 hst₁.le⟩ (temporalHermiteCutoff (E := E) hα hst₁ hσ) = 0 := by
+  ext x; simp [spatialTraceL_apply]
 
 /-- On `E × [s + σ, t₁]`, `temporalHermiteCutoff` equals `1`. -/
 theorem temporalHermiteCutoff_eq_one_of_add_le (hα : α ≤ 1) {s t₁ σ : ℝ} (hst₁ : s < t₁)
@@ -512,7 +512,7 @@ theorem restrictL_temporalHermiteCutoff_eq_const_one (hα : α ≤ 1) {s r t₁ 
       const 1 := by
   ext p
   rw [restrictL_apply, const_apply]
-  exact temporalHermiteCutoff_eq_one_of_add_le hα hst₁ hσ (hsr.trans (mem_slab.1 p.2).1)
+  exact temporalHermiteCutoff_eq_one_of_add_le hα hst₁ hσ (hsr.trans (mem_slab.1 p.property).1)
 
 /-- Sharp supremum bound `‖∂_t χ_{s, σ}‖_∞ ≤ (3 / 2) * σ⁻¹` on `E × [s, t₁]`. -/
 theorem norm_timeDerivL_temporalHermiteCutoff_le (hα : α ≤ 1) {s t₁ σ : ℝ} (hst₁ : s < t₁)
@@ -563,7 +563,7 @@ attains peak time derivative `3 / 2` at `t = 1 / 2`. -/
 theorem exists_nontrivial_temporalHermiteCutoff_witness [Nontrivial E] (hα : α ≤ 1) :
     ∃ (x y : E) (χ : ParabolicC2HolderSpace α E ℝ zero_lt_two),
       x ≠ y ∧
-      χ.spatialTrace ⟨0, by norm_num⟩ = 0 ∧
+      spatialTraceL ⟨0, by norm_num⟩ χ = 0 ∧
       restrictL (by norm_num : (0 : ℝ) ≤ 1) le_rfl one_lt_two χ = const 1 ∧
       χ (slabMk x ⟨0, by norm_num⟩) = 0 ∧
       χ (slabMk y ⟨1, by norm_num⟩) = 1 ∧

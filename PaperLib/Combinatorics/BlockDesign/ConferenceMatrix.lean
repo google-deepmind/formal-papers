@@ -49,6 +49,11 @@ generalized conference matrices $\mathrm{GC}(\mathcal{G}; \mu)$ over $\mathbb{C}
   `Matrix.isNearResolvableDesign_paleyConferenceMatrix`, `Matrix.isBIBD_paleyConferenceMatrix`,
   `Matrix.isBlockDesign_paleyConferenceMatrix`: normalized core theorem and order-`6` Paley
   realization.
+
+## References
+
+* Luke Duttweiler, Sally W. Thurston, Anthony Almudevar, *Spectral Bayesian Network Theory*,
+  arXiv:2210.07962 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,7 +208,7 @@ noncomputable def conferenceCoreMatrix {v c : ℕ} {G : Finset ℂ} (e : Fin c �
     (C : Matrix (Fin (v + 1)) (Fin (v + 1)) ℂ) : Matrix (Fin v) (Fin (c * v)) ℕ :=
   Matrix.of fun i q ↦ by
     classical
-    exact if C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).1 then 1
+    exact if C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).val then 1
       else 0
 
 /-- Definitional unfolding of `Matrix.conferenceCoreMatrix`. -/
@@ -211,14 +216,14 @@ lemma conferenceCoreMatrix_def {v c : ℕ} {G : Finset ℂ} (e : Fin c ≃ G)
     (C : Matrix (Fin (v + 1)) (Fin (v + 1)) ℂ) :
     conferenceCoreMatrix e C = Matrix.of fun i q ↦ by
       classical
-      exact if C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).1 then 1
+      exact if C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).val then 1
         else 0 := rfl
 
 /-- Entrywise evaluation of `Matrix.conferenceCoreMatrix` given `[DecidableEq ℂ]`. -/
 @[simp, grind =] lemma conferenceCoreMatrix_apply {v c : ℕ} {G : Finset ℂ} [DecidableEq ℂ]
     (e : Fin c ≃ G) (C : Matrix (Fin (v + 1)) (Fin (v + 1)) ℂ) (i : Fin v) (q : Fin (c * v)) :
     conferenceCoreMatrix e C i q =
-      if C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).1 then 1
+      if C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).val then 1
       else 0 := by
   simp only [conferenceCoreMatrix, of_apply]; congr
 
@@ -226,7 +231,7 @@ lemma conferenceCoreMatrix_def {v c : ℕ} {G : Finset ℂ} (e : Fin c ≃ G)
 lemma conferenceCoreMatrix_eq_one_iff {v c : ℕ} {G : Finset ℂ} (e : Fin c ≃ G)
     (C : Matrix (Fin (v + 1)) (Fin (v + 1)) ℂ) (i : Fin v) (q : Fin (c * v)) :
     conferenceCoreMatrix e C i q = 1 ↔
-      C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).1 := by
+      C i.succ (finProdFinEquiv.symm q).2.succ = (e (finProdFinEquiv.symm q).1).val := by
   classical simp [conferenceCoreMatrix]
 
 /-- Every entry of `Matrix.conferenceCoreMatrix` equals `0` or `1`. -/
@@ -380,7 +385,7 @@ theorem IsNearResolvableDesign.isBIBD_image_nearResolvableBlock_of_eq_two {v b r
 lemma IsNearResolvableDesign.pointCount_image_nearResolvableBlock {v b r k c : ℕ}
     {M : Matrix (Fin v) (Fin (c * v)) ℕ} (h : IsNearResolvableDesign v b r k c M)
     (β : Finset.univ.image (nearResolvableBlock M)) : Configuration.pointCount (Fin v) β = k := by
-  rcases Finset.mem_image.mp β.2 with ⟨q, -, hq⟩
+  rcases Finset.mem_image.mp β.property with ⟨q, -, hq⟩
   rw [Finset.pointCount_blockSubtype, ← hq]; exact h.card_nearResolvableBlock_eq q
 
 /-- When `nearResolvableBlock M` is injective, distinct points have `pairLineCount = k - 1`. -/
@@ -599,7 +604,7 @@ theorem IsGeneralizedConferenceMatrix.conferenceCoreMatrix_class_diag_eq_zero {v
   rcases conferenceCoreMatrix_zero_or_one e C i (finProdFinEquiv (t, i)) with h0 | h1
   · exact h0
   · rw [conferenceCoreMatrix_eq_one_iff, Equiv.symm_apply_apply, hC.diag_eq_zero i.succ] at h1
-    exact absurd (h1 ▸ (e t).2) h0G
+    exact absurd (h1 ▸ (e t).property) h0G
 
 /-- Every off-diagonal point `j ≠ i` appears in one block `(t, i)` of the `i`-th class. -/
 theorem IsGeneralizedConferenceMatrix.conferenceCoreMatrix_class_sum_eq_one {v c k : ℕ}
@@ -622,7 +627,7 @@ theorem IsGeneralizedConferenceMatrix.conferenceCoreMatrix_col_sum_eq {v c k : �
     (hG_norm : ∀ g ∈ G, g * star g = 1) (hG_div : ∀ a ∈ G, ∀ b ∈ G, a * star b ∈ G)
     (q : Fin (c * v)) : ∑ i : Fin v, conferenceCoreMatrix e C i q = k := by
   let t := (finProdFinEquiv.symm q).1; let m := (finProdFinEquiv.symm q).2
-  let g : ℂ := (e t).1; have hg : g ∈ G := (e t).2
+  let g : ℂ := (e t).val; have hg : g ∈ G := (e t).property
   have h1G : (1 : ℂ) ∈ G := hG_norm g hg ▸ hG_div g hg g hg
   have hsg : star g ∈ G := by simpa using hG_div 1 h1G g hg
   have h0G : (0 : ℂ) ∉ G := fun h0 ↦ by have := hG_norm 0 h0; norm_num at this
@@ -676,13 +681,13 @@ theorem IsGeneralizedConferenceMatrix.conferenceCoreMatrix_row_dotProduct_eq {v 
     have hcj := (conferenceCoreMatrix_eq_one_iff e C j q).mp hq.2.2
     let m := (finProdFinEquiv.symm q).2
     have hmi : m.succ ≠ i.succ := fun h ↦ h0G (by
-      have hzero : (e (finProdFinEquiv.symm q).1).1 = 0 := hci.symm.trans (h ▸ hC.diag_eq_zero _)
-      exact hzero ▸ (e (finProdFinEquiv.symm q).1).2)
+      have hzero : (e (finProdFinEquiv.symm q).1).val = 0 := hci.symm.trans (h ▸ hC.diag_eq_zero _)
+      exact hzero ▸ (e (finProdFinEquiv.symm q).1).property)
     have hmj : m.succ ≠ j.succ := fun h ↦ h0G (by
-      have hzero : (e (finProdFinEquiv.symm q).1).1 = 0 := hcj.symm.trans (h ▸ hC.diag_eq_zero _)
-      exact hzero ▸ (e (finProdFinEquiv.symm q).1).2)
+      have hzero : (e (finProdFinEquiv.symm q).1).val = 0 := hcj.symm.trans (h ▸ hC.diag_eq_zero _)
+      exact hzero ▸ (e (finProdFinEquiv.symm q).1).property)
     exact Finset.mem_erase.mpr ⟨Fin.succ_ne_zero m, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      hmi, hmj, by rw [hci, hcj]; exact hG_norm _ (e _).2⟩⟩
+      hmi, hmj, by rw [hci, hcj]; exact hG_norm _ (e _).property⟩⟩
   · intro q₁ hq₁ q₂ hq₂ hm; rw [Finset.mem_filter, mul_eq_one] at hq₁ hq₂
     have hci₁ := (conferenceCoreMatrix_eq_one_iff e C i q₁).mp hq₁.2.1
     have hci₂ := (conferenceCoreMatrix_eq_one_iff e C i q₂).mp hq₂.2.1
@@ -754,10 +759,10 @@ lemma signPairFinset_def :
 noncomputable def signPairEquiv : Fin 2 ≃ signPairFinset where
   toFun t := if t = 0 then ⟨1, mem_signPairFinset.mpr (Or.inl rfl)⟩
     else ⟨-1, mem_signPairFinset.mpr (Or.inr rfl)⟩
-  invFun g := by classical exact if g.1 = 1 then 0 else 1
+  invFun g := by classical exact if g.val = 1 then 0 else 1
   left_inv t := by classical fin_cases t <;> norm_num
   right_inv g := by
-    classical rcases mem_signPairFinset.mp g.2 with hg | hg <;> [ext; ext] <;> norm_num [hg]
+    classical rcases mem_signPairFinset.mp g.property with hg | hg <;> [ext; ext] <;> norm_num [hg]
 
 /-- Definitional unfolding of `Matrix.signPairEquiv` on `t : Fin 2`. -/
 lemma signPairEquiv_def (t : Fin 2) : signPairEquiv t =

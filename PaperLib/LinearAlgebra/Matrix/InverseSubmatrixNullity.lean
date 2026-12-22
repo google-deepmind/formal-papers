@@ -33,6 +33,11 @@ singular).
   `Matrix.exists_fin_three_rank_inv_submatrix_gt_of_partition_ne_zero`: `Fin 3` positive witness
   (with singular `M_{Z, Z} = 0` yet exact rank `#X = 1`) and hypothesis-sharpness witness when
   `M_{Z, S} ≠ 0`.
+
+## References
+
+* Antoine Legat, Julien M. Hendrickx, *Path-Based Conditions for Local Network Identifiability
+  -- Full Version*, arXiv:2110.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,7 +56,7 @@ private lemma extend_val_mem {V K : Type*} (S : Set V) (u : S → K) (d : V → 
 private lemma extend_val_notMem {V K : Type*} (S : Set V) (u : S → K) (d : V → K)
     {v : V} (hv : v ∉ S) :
     Function.extend Subtype.val u d v = d v :=
-  Function.extend_apply' u d v fun ⟨y, hy_eq⟩ ↦ hv (hy_eq ▸ y.2)
+  Function.extend_apply' u d v fun ⟨y, hy_eq⟩ ↦ hv (hy_eq ▸ y.property)
 
 private lemma extend_val_add {V K : Type*} [AddCommMonoid K] (S : Set V) (u₁ u₂ : S → K) :
     Function.extend Subtype.val (u₁ + u₂) (0 : V → K) =
@@ -71,20 +76,20 @@ private lemma extend_val_smul {V K : Type*} [Semiring K] (S : Set V) (c : K) (u 
 
 private lemma mulVec_extend_val_apply {K V : Type*} [CommSemiring K] [Fintype V]
     (N : Matrix V V K) (S : Set V) [Fintype S] (u : S → K) (x : V) :
-    (N *ᵥ Function.extend Subtype.val u 0) x = ∑ s : S, N x s.1 * u s := by
+    (N *ᵥ Function.extend Subtype.val u 0) x = ∑ s : S, N x s.val * u s := by
   classical
   have : Fintype (Sᶜ : Set V) := Fintype.ofFinite _
   simp only [mulVec, dotProduct]
   rw [← Equiv.sum_comp (Equiv.Set.sumCompl S), Fintype.sum_sum_type]
   have h1 : ∑ a : S, N x ((Equiv.Set.sumCompl S) (Sum.inl a)) *
       Function.extend Subtype.val u 0 ((Equiv.Set.sumCompl S) (Sum.inl a)) =
-      ∑ s : S, N x s.1 * u s :=
+      ∑ s : S, N x s.val * u s :=
     Finset.sum_congr rfl fun s _ ↦ by
-      rw [Equiv.Set.sumCompl_apply_inl, extend_val_mem S u 0 s.2]
+      rw [Equiv.Set.sumCompl_apply_inl, extend_val_mem S u 0 s.property]
   have h2 : ∑ a : (Sᶜ : Set V), N x ((Equiv.Set.sumCompl S) (Sum.inr a)) *
       Function.extend Subtype.val u 0 ((Equiv.Set.sumCompl S) (Sum.inr a)) = 0 :=
     Finset.sum_eq_zero fun s _ ↦ by
-      simp [Equiv.Set.sumCompl_apply_inr, extend_val_notMem S u 0 s.2]
+      simp [Equiv.Set.sumCompl_apply_inr, extend_val_notMem S u 0 s.property]
   rw [h1, h2, add_zero]
 
 /-- **Fiedler–Markham Nullity Theorem** (`Set` form): for a nonsingular square matrix `M` over a
@@ -93,27 +98,28 @@ field `K` and vertex subsets `A, B : Set V` of a finite type `V`,
 `nullity ((M⁻¹)_{A, B}) = nullity (M_{Bᶜ, Aᶜ})`. -/
 theorem rank_inv_submatrix_add_card {K V : Type*} [Field K] [Fintype V] [DecidableEq V]
     {M : Matrix V V K} (hM : IsUnit M.det) (A B : Set V)
-    [Fintype A] [Fintype B] [Fintype (Aᶜ : Set V)] :
+    [Fintype A] [Fintype B] :
     (M⁻¹.submatrix (Subtype.val : A → V) (Subtype.val : B → V)).rank + Fintype.card V =
       Fintype.card A + Fintype.card B +
         (M.submatrix (Subtype.val : (Bᶜ : Set V) → V) (Subtype.val : (Aᶜ : Set V) → V)).rank := by
   classical
+  have : Fintype (Aᶜ : Set V) := Fintype.ofFinite _
   have : Fintype (Bᶜ : Set V) := Fintype.ofFinite _
   let T₁ : (B → K) →ₗ[K] (A → K) :=
     (M⁻¹.submatrix (Subtype.val : A → V) (Subtype.val : B → V)).mulVecLin
   let T₂ : ((Aᶜ : Set V) → K) →ₗ[K] ((Bᶜ : Set V) → K) :=
     (M.submatrix (Subtype.val : (Bᶜ : Set V) → V) (Subtype.val : (Aᶜ : Set V) → V)).mulVecLin
   have hT₁_eq (u : B → K) (a : A) :
-      T₁ u a = (M⁻¹ *ᵥ Function.extend Subtype.val u 0) a.1 := by
+      T₁ u a = (M⁻¹ *ᵥ Function.extend Subtype.val u 0) a.val := by
     rw [mulVec_extend_val_apply]
     rfl
   have hT₂_eq (v : (Aᶜ : Set V) → K) (b : (Bᶜ : Set V)) :
-      T₂ v b = (M *ᵥ Function.extend Subtype.val v 0) b.1 := by
+      T₂ v b = (M *ᵥ Function.extend Subtype.val v 0) b.val := by
     rw [mulVec_extend_val_apply]
     rfl
   have hext_ker₁ (u : B → K) (hu : u ∈ LinearMap.ker T₁) :
       Function.extend Subtype.val
-          (fun a : (Aᶜ : Set V) ↦ (M⁻¹ *ᵥ Function.extend Subtype.val u 0) a.1) 0 =
+          (fun a : (Aᶜ : Set V) ↦ (M⁻¹ *ᵥ Function.extend Subtype.val u 0) a.val) 0 =
         M⁻¹ *ᵥ Function.extend Subtype.val u 0 := by
     ext x
     by_cases hx : x ∈ (Aᶜ : Set V)
@@ -125,7 +131,7 @@ theorem rank_inv_submatrix_add_card {K V : Type*} [Field K] [Fintype V] [Decidab
       exact h0.symm
   have hext_ker₂ (v : (Aᶜ : Set V) → K) (hv : v ∈ LinearMap.ker T₂) :
       Function.extend Subtype.val
-          (fun b : B ↦ (M *ᵥ Function.extend Subtype.val v 0) b.1) 0 =
+          (fun b : B ↦ (M *ᵥ Function.extend Subtype.val v 0) b.val) 0 =
         M *ᵥ Function.extend Subtype.val v 0 := by
     ext x
     by_cases hx : x ∈ B
@@ -137,25 +143,25 @@ theorem rank_inv_submatrix_add_card {K V : Type*} [Field K] [Fintype V] [Decidab
       exact h0.symm
   let eKer : LinearMap.ker T₁ ≃ₗ[K] LinearMap.ker T₂ :=
     { toFun u :=
-        ⟨fun a ↦ (M⁻¹ *ᵥ Function.extend Subtype.val u.1 0) a.1, by
+        ⟨fun a ↦ (M⁻¹ *ᵥ Function.extend Subtype.val u.val 0) a.val, by
           rw [LinearMap.mem_ker]; ext b
-          rw [hT₂_eq, hext_ker₁ u.1 u.2, mulVec_mulVec, mul_nonsing_inv M hM, one_mulVec]
-          exact extend_val_notMem B u.1 0 b.2⟩
+          rw [hT₂_eq, hext_ker₁ u.val u.property, mulVec_mulVec, mul_nonsing_inv M hM, one_mulVec]
+          exact extend_val_notMem B u.val 0 b.property⟩
       invFun v :=
-        ⟨fun b ↦ (M *ᵥ Function.extend Subtype.val v.1 0) b.1, by
+        ⟨fun b ↦ (M *ᵥ Function.extend Subtype.val v.val 0) b.val, by
           rw [LinearMap.mem_ker]; ext a
-          rw [hT₁_eq, hext_ker₂ v.1 v.2, mulVec_mulVec, nonsing_inv_mul M hM, one_mulVec]
-          exact extend_val_notMem (Aᶜ : Set V) v.1 0 (by simp)⟩
+          rw [hT₁_eq, hext_ker₂ v.val v.property, mulVec_mulVec, nonsing_inv_mul M hM, one_mulVec]
+          exact extend_val_notMem (Aᶜ : Set V) v.val 0 (by simp)⟩
       left_inv u := by
         ext b
         dsimp
-        rw [hext_ker₁ u.1 u.2, mulVec_mulVec, mul_nonsing_inv M hM, one_mulVec,
-          extend_val_mem B u.1 0 b.2]
+        rw [hext_ker₁ u.val u.property, mulVec_mulVec, mul_nonsing_inv M hM, one_mulVec,
+          extend_val_mem B u.val 0 b.property]
       right_inv v := by
         ext a
         dsimp
-        rw [hext_ker₂ v.1 v.2, mulVec_mulVec, nonsing_inv_mul M hM, one_mulVec,
-          extend_val_mem (Aᶜ : Set V) v.1 0 a.2]
+        rw [hext_ker₂ v.val v.property, mulVec_mulVec, nonsing_inv_mul M hM, one_mulVec,
+          extend_val_mem (Aᶜ : Set V) v.val 0 a.property]
       map_add' u₁ u₂ := by
         ext a
         simp [extend_val_add, mulVec_add]
@@ -170,6 +176,7 @@ theorem rank_inv_submatrix_add_card {K V : Type*} [Field K] [Fintype V] [Decidab
   have hcardA : Fintype.card A + Fintype.card (Aᶜ : Set V) = Fintype.card V := by
     rw [← Fintype.card_sum]
     exact Fintype.card_congr (Equiv.Set.sumCompl A)
+  rw [← Matrix.finrank_range_mulVecLin, ← Matrix.finrank_range_mulVecLin]
   change Module.finrank K (LinearMap.range T₁) + Fintype.card V =
     Fintype.card A + Fintype.card B + Module.finrank K (LinearMap.range T₂)
   omega
@@ -293,7 +300,7 @@ theorem rank_inv_submatrix_le_of_partition_eq_zero {K V : Type*} [Field K] [Fint
       M⁻¹.submatrix (Subtype.val : A → V) (Subtype.val : B → V) =
         (M⁻¹.submatrix (Subtype.val : (Z ∪ X : Finset V) → V)
           (Subtype.val : (S ∪ X : Finset V) → V)).submatrix
-          (fun a : A ↦ ⟨a.1, hA a.2⟩) (fun b : B ↦ ⟨b.1, hB b.2⟩) := by
+          (fun a : A ↦ ⟨a.val, hA a.property⟩) (fun b : B ↦ ⟨b.val, hB b.property⟩) := by
     ext a b
     rfl
   rw [hsub]
@@ -304,12 +311,13 @@ theorem rank_inv_submatrix_le_of_partition_eq_zero {K V : Type*} [Field K] [Fint
 `Z ∪ X` and `ιB : β ↪ V` has range in `S ∪ X`, with `M_{Z, S} = 0` and `IsUnit M.det`, then
 `(M⁻¹.submatrix ιA ιB).rank ≤ #X`. -/
 theorem rank_inv_submatrix_embedding_le_of_partition_eq_zero {K V α β : Type*} [Field K]
-    [Fintype V] [DecidableEq V] [Fintype β] {M : Matrix V V K} (hM : IsUnit M.det)
+    [Fintype V] [DecidableEq V] {M : Matrix V V K} (hM : IsUnit M.det)
     {S X Z : Finset V} (hSX : Disjoint S X) (hSZ : Disjoint S Z) (hXZ : Disjoint X Z)
     (hpart : S ∪ X ∪ Z = Finset.univ) (ιA : α ↪ V) (ιB : β ↪ V)
     (hA : ∀ a, ιA a ∈ Z ∪ X) (hB : ∀ b, ιB b ∈ S ∪ X)
     (hzero : M.submatrix (Subtype.val : Z → V) (Subtype.val : S → V) = 0) :
     (M⁻¹.submatrix ιA ιB).rank ≤ #X := by
+  have : Finite β := Finite.of_injective ιB ιB.injective
   have hsub :
       M⁻¹.submatrix ιA ιB =
         (M⁻¹.submatrix (Subtype.val : (Z ∪ X : Finset V) → V)
@@ -419,14 +427,14 @@ theorem exists_fin_three_rank_inv_submatrix_gt_of_partition_ne_zero (K : Type*) 
     simp [M] at hentry
   · let eA : Fin 2 ≃ ({2} ∪ {1} : Finset (Fin 3)) :=
       { toFun x := if x = 0 then ⟨1, by decide⟩ else ⟨2, by decide⟩
-        invFun x := if x.1 = 1 then 0 else 1
+        invFun x := if x.val = 1 then 0 else 1
         left_inv x := by fin_cases x <;> rfl
         right_inv x := by
           rcases x with ⟨x, hx⟩
           fin_cases x <;> simp at hx ⊢ }
     let eB : Fin 2 ≃ ({0} ∪ {1} : Finset (Fin 3)) :=
       { toFun x := if x = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩
-        invFun x := if x.1 = 0 then 0 else 1
+        invFun x := if x.val = 0 then 0 else 1
         left_inv x := by fin_cases x <;> rfl
         right_inv x := by
           rcases x with ⟨x, hx⟩
@@ -436,8 +444,8 @@ theorem exists_fin_three_rank_inv_submatrix_gt_of_partition_ne_zero (K : Type*) 
           (Subtype.val : ({0} ∪ {1} : Finset (Fin 3)) → Fin 3)).submatrix eA eB =
           Matrix.of fun i j : Fin 2 ↦ if (i = 0 ∧ j = 1) ∨ (i = 1 ∧ j = 0) then (1 : K) else 0 := by
       ext i j
-      have hA (x : Fin 2) : (eA x).1 = if x = 0 then 1 else 2 := by fin_cases x <;> rfl
-      have hB (x : Fin 2) : (eB x).1 = if x = 0 then 0 else 1 := by fin_cases x <;> rfl
+      have hA (x : Fin 2) : (eA x).val = if x = 0 then 1 else 2 := by fin_cases x <;> rfl
+      have hB (x : Fin 2) : (eB x).val = if x = 0 then 0 else 1 := by fin_cases x <;> rfl
       rw [Matrix.submatrix_apply, Matrix.submatrix_apply, hMinv, hA, hB]
       fin_cases i <;> fin_cases j <;> simp [M]
     have hdet2 :

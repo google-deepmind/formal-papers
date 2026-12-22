@@ -41,6 +41,11 @@ standard Lean axioms:
 - `Order.EffectRieszCat`, `Order.POGUnitRieszCat`, `Order.universalGroupRieszFunctor`,
   `Order.mundiciRieszFunctor`, `Order.universalGroupUnitIsoOfRiesz`,
   `Order.universalGroupCounitIsoOfInterpolation`, `Order.rieszEquivalence`
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -899,7 +904,7 @@ private lemma refMonoid_zero_of_add_eq_zero {E : Type u} [EffectAlgebra E]
       simp [List.ofFn_zero]
     rw [hnil, listOrthoSum_nil_iff] at hri
     have hidx : (xs ++ ys)[((i.castAdd ys.length).cast List.length_append.symm).val] = xs[i] := by
-      simp [List.getElem_append_left i.2]
+      simp [List.getElem_append_left i.isLt]
     change (xs ++ ys)[((i.castAdd ys.length).cast List.length_append.symm).val] = 0 at hri
     rw [hidx] at hri
     change ListOrthoSum (List.ofFn fun _ : Fin ([] : List E).length ↦ _) xs[i]
@@ -949,8 +954,8 @@ private lemma refGroupRaw_eq_sub_of (E : Type u) [EffectAlgebra E] [HasRieszDeco
       g = Algebra.GrothendieckAddGroup.of m₁ - Algebra.GrothendieckAddGroup.of m₂ := by
   induction g using AddLocalization.ind with
   | H p =>
-    refine ⟨p.1, p.2.1, ?_⟩
-    change AddLocalization.mk p.1 p.2 = AddLocalization.mk p.1 0 - AddLocalization.mk p.2.1 0
+    refine ⟨p.1, p.2.val, ?_⟩
+    change AddLocalization.mk p.1 p.2 = AddLocalization.mk p.1 0 - AddLocalization.mk p.2.val 0
     rw [Algebra.GrothendieckAddGroup.mk_sub_mk]
     simp
 

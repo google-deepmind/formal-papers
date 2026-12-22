@@ -33,6 +33,11 @@ preservation, and unconditional existence of `δ`-Lovász-reduced `ℤ`-bases ac
 ## Formalization notes
 
 None.
+
+## References
+
+* Luca Notarnicola, Gabor Wiese, *The Hidden Lattice Problem*, arXiv:2111.05436 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,7 +122,7 @@ parameter `1/4 < δ ≤ 1`, every basis vector `b j` satisfies
 `‖b j‖ ^ 2 ≤ lovaszApproxBase δ ^ j.1 * ‖gsoVec b j‖ ^ 2`. -/
 theorem IsLovaszReduced.norm_sq_le_pow_mul_gsoVec_norm_sq
     (hred : IsLovaszReduced δ b) (hδ : 1 / 4 < δ) (hδ1 : δ ≤ 1) (j : Fin d) :
-    ‖b j‖ ^ 2 ≤ lovaszApproxBase δ ^ j.1 * ‖gsoVec b j‖ ^ 2 := by
+    ‖b j‖ ^ 2 ≤ lovaszApproxBase δ ^ j.val * ‖gsoVec b j‖ ^ 2 := by
   set c := lovaszApproxBase δ
   have hc : 4 / 3 ≤ c := four_thirds_le_lovaszApproxBase hδ hδ1
   have hbj : b j = gsoVec b j + ∑ k ∈ Finset.Iio j, gsoMu b j k • gsoVec b k :=
@@ -138,7 +143,7 @@ theorem IsLovaszReduced.norm_sq_le_pow_mul_gsoVec_norm_sq
     rw [norm_add_sq_real, hinner_zero, mul_zero, add_zero, hsum_ortho]
   have hterm_le : ∀ k ∈ Finset.Iio j,
       gsoMu b j k ^ 2 * ‖gsoVec b k‖ ^ 2 ≤
-        (1 / 4 : ℝ) * (c ^ (j.1 - k.1) * ‖gsoVec b j‖ ^ 2) := fun k hk ↦ by
+        (1 / 4 : ℝ) * (c ^ (j.val - k.val) * ‖gsoVec b j‖ ^ 2) := fun k hk ↦ by
     have hkj : k < j := Finset.mem_Iio.mp hk
     have hmu : |gsoMu b j k| ≤ 1 / 2 := ((isSizeReduced_iff b).mp hred.1) j k hkj
     have hmu_sq : gsoMu b j k ^ 2 ≤ 1 / 4 := by
@@ -146,24 +151,24 @@ theorem IsLovaszReduced.norm_sq_le_pow_mul_gsoVec_norm_sq
     have hdecay := hred.gsoVec_norm_sq_le_pow hδ hkj.le
     exact mul_le_mul hmu_sq hdecay (sq_nonneg _) (by norm_num)
   have hsum_Iio_eq :
-      ∑ k ∈ Finset.Iio j, c ^ (j.1 - k.1) = ∑ k ∈ Finset.range j.1, c ^ (j.1 - k) := by
-    refine Finset.sum_bij (fun k _ ↦ k.1)
+      ∑ k ∈ Finset.Iio j, c ^ (j.val - k.val) = ∑ k ∈ Finset.range j.val, c ^ (j.val - k) := by
+    refine Finset.sum_bij (fun k _ ↦ k.val)
       (fun k hk ↦ Finset.mem_range.mpr (Fin.lt_def.mp (Finset.mem_Iio.mp hk)))
       (fun _ _ _ _ h ↦ Fin.ext h)
-      (fun k hk ↦ ⟨⟨k, (Finset.mem_range.mp hk).trans j.2⟩,
+      (fun k hk ↦ ⟨⟨k, (Finset.mem_range.mp hk).trans j.isLt⟩,
         Finset.mem_Iio.mpr (Finset.mem_range.mp hk), rfl⟩)
       (fun _ _ ↦ rfl)
   calc ‖b j‖ ^ 2
       = ‖gsoVec b j‖ ^ 2 + ∑ k ∈ Finset.Iio j, gsoMu b j k ^ 2 * ‖gsoVec b k‖ ^ 2 := hnorm_eq
     _ ≤ ‖gsoVec b j‖ ^ 2 +
-          ∑ k ∈ Finset.Iio j, (1 / 4 : ℝ) * (c ^ (j.1 - k.1) * ‖gsoVec b j‖ ^ 2) :=
+          ∑ k ∈ Finset.Iio j, (1 / 4 : ℝ) * (c ^ (j.val - k.val) * ‖gsoVec b j‖ ^ 2) :=
         add_le_add_right (Finset.sum_le_sum hterm_le) _
-    _ = (1 + (1 / 4 : ℝ) * ∑ k ∈ Finset.Iio j, c ^ (j.1 - k.1)) * ‖gsoVec b j‖ ^ 2 := by
+    _ = (1 + (1 / 4 : ℝ) * ∑ k ∈ Finset.Iio j, c ^ (j.val - k.val)) * ‖gsoVec b j‖ ^ 2 := by
         simp_rw [← Finset.mul_sum, ← Finset.sum_mul]; ring
-    _ = (1 + (1 / 4 : ℝ) * ∑ k ∈ Finset.range j.1, c ^ (j.1 - k)) * ‖gsoVec b j‖ ^ 2 := by
+    _ = (1 + (1 / 4 : ℝ) * ∑ k ∈ Finset.range j.val, c ^ (j.val - k)) * ‖gsoVec b j‖ ^ 2 := by
         rw [hsum_Iio_eq]
-    _ ≤ c ^ j.1 * ‖gsoVec b j‖ ^ 2 :=
-        mul_le_mul_of_nonneg_right (one_add_quarter_sum_pow_sub_le hc j.1) (sq_nonneg _)
+    _ ≤ c ^ j.val * ‖gsoVec b j‖ ^ 2 :=
+        mul_le_mul_of_nonneg_right (one_add_quarter_sum_pow_sub_le hc j.val) (sq_nonneg _)
 
 /-- **All-minima squared norm bound against independent integer combinations**: for a linearly
 independent Lovász-reduced family `b : Fin d → E` (`1/4 < δ ≤ 1`), any `j ≤ i : Fin d`, and any
@@ -172,20 +177,20 @@ independent Lovász-reduced family `b : Fin d → E` (`1/4 < δ ≤ 1`), any `j 
 theorem IsLovaszReduced.norm_sq_le_pow_mul_max_norm_sq
     (hred : IsLovaszReduced δ b) (hδ : 1 / 4 < δ) (hδ1 : δ ≤ 1)
     (hb : LinearIndependent ℝ b) {i j : Fin d} (hji : j ≤ i)
-    {v : Fin (i.1 + 1) → E} (hv : LinearIndependent ℝ v)
+    {v : Fin (i.val + 1) → E} (hv : LinearIndependent ℝ v)
     (hvZ : ∀ r, v r ∈ Submodule.span ℤ (Set.range b))
     {M : ℝ} (hvM : ∀ r, ‖v r‖ ≤ M) :
     ‖b j‖ ^ 2 ≤ lovaszApproxBase δ ^ (d - 1) * M ^ 2 := by
   classical
-  have hrep : ∀ r : Fin (i.1 + 1), ∃ Z : Fin d → ℤ, ∑ k : Fin d, (Z k : ℝ) • b k = v r := by
+  have hrep : ∀ r : Fin (i.val + 1), ∃ Z : Fin d → ℤ, ∑ k : Fin d, (Z k : ℝ) • b k = v r := by
     intro r
     obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun ℤ).mp (hvZ r)
     refine ⟨c, ?_⟩
     simpa only [Int.cast_smul_eq_zsmul] using hc
   choose Z hZ using hrep
-  have hex : ∃ r : Fin (i.1 + 1), ∃ k : Fin d, i ≤ k ∧ Z r k ≠ 0 := by
+  have hex : ∃ r : Fin (i.val + 1), ∃ k : Fin d, i ≤ k ∧ Z r k ≠ 0 := by
     by_contra! hall
-    have hsub : ∀ r : Fin (i.1 + 1), v r ∈ Submodule.span ℝ (b '' Set.Iio i) := fun r ↦ by
+    have hsub : ∀ r : Fin (i.val + 1), v r ∈ Submodule.span ℝ (b '' Set.Iio i) := fun r ↦ by
       rw [← hZ r]
       refine Submodule.sum_mem _ fun k _ ↦ ?_
       by_cases hki : k < i
@@ -199,9 +204,9 @@ theorem IsLovaszReduced.norm_sq_le_pow_mul_max_norm_sq
     have hdim_le : Module.finrank ℝ (Submodule.span ℝ (Set.range v)) ≤
         Module.finrank ℝ (Submodule.span ℝ (b '' Set.Iio i)) :=
       Submodule.finrank_mono hspan_le
-    have hdim_v : Module.finrank ℝ (Submodule.span ℝ (Set.range v)) = i.1 + 1 := by
+    have hdim_v : Module.finrank ℝ (Submodule.span ℝ (Set.range v)) = i.val + 1 := by
       rw [finrank_span_eq_card hv, Fintype.card_fin]
-    have hdim_b : Module.finrank ℝ (Submodule.span ℝ (b '' Set.Iio i)) ≤ i.1 := by
+    have hdim_b : Module.finrank ℝ (Submodule.span ℝ (b '' Set.Iio i)) ≤ i.val := by
       have hfin := hcard.fintype
       refine (finrank_span_le_card (R := ℝ) (b '' Set.Iio i)).trans ?_
       have hsub_fin : (b '' Set.Iio i).toFinset ⊆ (Finset.Iio i).image b := by
@@ -211,7 +216,7 @@ theorem IsLovaszReduced.norm_sq_le_pow_mul_max_norm_sq
       calc (b '' Set.Iio i).toFinset.card ≤ ((Finset.Iio i).image b).card :=
             Finset.card_le_card hsub_fin
         _ ≤ (Finset.Iio i).card := Finset.card_image_le
-        _ = i.1 := Fin.card_Iio i
+        _ = i.val := Fin.card_Iio i
     omega
   obtain ⟨r, k₀, hik₀, hk₀_nz⟩ := hex
   let s : Finset (Fin d) := Finset.univ.filter fun k ↦ Z r k ≠ 0
@@ -257,14 +262,14 @@ theorem IsLovaszReduced.norm_sq_le_pow_mul_max_norm_sq
   have hα0 : 0 ≤ lovaszApproxBase δ := (lovaszApproxBase_pos hδ).le
   have hα1 : 1 ≤ lovaszApproxBase δ := one_le_lovaszApproxBase hδ hδ1
   calc ‖b j‖ ^ 2
-      ≤ lovaszApproxBase δ ^ j.1 * ‖gsoVec b j‖ ^ 2 := hbj
-    _ ≤ lovaszApproxBase δ ^ j.1 *
-          (lovaszApproxBase δ ^ (k.1 - j.1) * ‖gsoVec b k‖ ^ 2) :=
-        mul_le_mul_of_nonneg_left hdecay (pow_nonneg hα0 j.1)
-    _ = lovaszApproxBase δ ^ k.1 * ‖gsoVec b k‖ ^ 2 := by
+      ≤ lovaszApproxBase δ ^ j.val * ‖gsoVec b j‖ ^ 2 := hbj
+    _ ≤ lovaszApproxBase δ ^ j.val *
+          (lovaszApproxBase δ ^ (k.val - j.val) * ‖gsoVec b k‖ ^ 2) :=
+        mul_le_mul_of_nonneg_left hdecay (pow_nonneg hα0 j.val)
+    _ = lovaszApproxBase δ ^ k.val * ‖gsoVec b k‖ ^ 2 := by
         rw [← mul_assoc, ← pow_add, Nat.add_sub_of_le hjk]
     _ ≤ lovaszApproxBase δ ^ (d - 1) * M ^ 2 :=
-        mul_le_mul (pow_le_pow_right₀ hα1 (Nat.le_sub_one_of_lt k.2))
+        mul_le_mul (pow_le_pow_right₀ hα1 (Nat.le_sub_one_of_lt k.isLt))
           (pow_le_pow_left₀ hnorm_pos.le hnorm_le 2) (sq_nonneg _) (pow_nonneg hα0 _)
 
 /-- **All-minima norm bound against independent integer combinations**: for a linearly independent
@@ -274,7 +279,7 @@ Lovász-reduced family `b : Fin d → E` (`1/4 < δ ≤ 1`), any `j ≤ i : Fin 
 theorem IsLovaszReduced.norm_le_rpow_mul_max_norm
     (hred : IsLovaszReduced δ b) (hδ : 1 / 4 < δ) (hδ1 : δ ≤ 1)
     (hb : LinearIndependent ℝ b) {i j : Fin d} (hji : j ≤ i)
-    {v : Fin (i.1 + 1) → E} (hv : LinearIndependent ℝ v)
+    {v : Fin (i.val + 1) → E} (hv : LinearIndependent ℝ v)
     (hvZ : ∀ r, v r ∈ Submodule.span ℤ (Set.range b))
     {M : ℝ} (hM : 0 ≤ M) (hvM : ∀ r, ‖v r‖ ≤ M) :
     ‖b j‖ ≤ lovaszApproxBase δ ^ (((d - 1 : ℕ) : ℝ) / 2) * M := by
@@ -308,9 +313,9 @@ theorem IsLovaszReduced.norm_le_rpow_mul_successiveMin {d : ℕ} {δ : ℝ}
     ‖(b j : EuclideanSpace ℝ (Fin d))‖ ≤
       lovaszApproxBase δ ^ (((d - 1 : ℕ) : ℝ) / 2) *
         ZLattice.successiveMin L (ConvexBody.euclideanUnitBall d)
-          ⟨i.1, by rw [finrank_euclideanSpace_fin]; exact i.2⟩ := by
+          ⟨i.val, by rw [finrank_euclideanSpace_fin]; exact i.isLt⟩ := by
   let i' : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin d))) :=
-    ⟨i.1, by rw [finrank_euclideanSpace_fin]; exact i.2⟩
+    ⟨i.val, by rw [finrank_euclideanSpace_fin]; exact i.isLt⟩
   set lam := ZLattice.successiveMin L (ConvexBody.euclideanUnitBall d) i'
   have hlam : 0 ≤ lam := ZLattice.successiveMin_nonneg L (ConvexBody.euclideanUnitBall d) i'
   obtain ⟨v, hv_li, hvLK⟩ :=
@@ -348,9 +353,9 @@ theorem IsLovaszReduced.norm_comp_le_rpow_mul_successiveMin_of_monotone {d : ℕ
     ‖(b (σ j) : EuclideanSpace ℝ (Fin d))‖ ≤
       lovaszApproxBase δ ^ (((d - 1 : ℕ) : ℝ) / 2) *
         ZLattice.successiveMin L (ConvexBody.euclideanUnitBall d)
-          ⟨i.1, by rw [finrank_euclideanSpace_fin]; exact i.2⟩ := by
+          ⟨i.val, by rw [finrank_euclideanSpace_fin]; exact i.isLt⟩ := by
   let S : Finset (Fin d) := Finset.Ici i
-  have hS_card : S.card = d - i.1 := Fin.card_Ici i
+  have hS_card : S.card = d - i.val := Fin.card_Ici i
   have hex : ∃ k ∈ S, σ k ≤ i := by
     by_contra! hall
     have himg : S.image σ ⊆ Finset.Ioi i := by
@@ -380,14 +385,14 @@ theorem exists_basis_isLovaszReduced_norm_le_successiveMin {d : ℕ}
         ‖(b j : EuclideanSpace ℝ (Fin d))‖ ≤
           lovaszApproxBase δ ^ (((d - 1 : ℕ) : ℝ) / 2) *
             ZLattice.successiveMin L (ConvexBody.euclideanUnitBall d)
-              ⟨i.1, by rw [finrank_euclideanSpace_fin]; exact i.2⟩ := by
+              ⟨i.val, by rw [finrank_euclideanSpace_fin]; exact i.isLt⟩ := by
   have := ZLattice.module_free ℝ L
   have := ZLattice.module_finite ℝ L
   let b₀ : Basis (Fin d) ℤ L :=
     (Module.Free.chooseBasis ℤ L).reindex (Fintype.equivOfCardEq (by
       rw [← finrank_eq_card_chooseBasisIndex, ZLattice.rank ℝ, finrank_euclideanSpace_fin,
         Fintype.card_fin]))
-  choose entry hentry using fun j k ↦ hZ (b₀ j : EuclideanSpace ℝ (Fin d)) (b₀ j).2 k
+  choose entry hentry using fun j k ↦ hZ (b₀ j : EuclideanSpace ℝ (Fin d)) (b₀ j).property k
   let B : Matrix (Fin d) (Fin d) ℤ := Matrix.of fun k j ↦ entry j k
   have hBcol : B.colVec = fun j ↦ (b₀ j : EuclideanSpace ℝ (Fin d)) := by
     ext j k
@@ -439,7 +444,7 @@ theorem exists_gl_isLovaszReduced_all_minima {m d : ℕ}
     ∃ U : GL (Fin d) ℤ,
       IsLovaszReduced δ (B * (U : Matrix (Fin d) (Fin d) ℤ)).colVec ∧
       ∀ (i j : Fin d), j ≤ i →
-        ∀ (v : Fin (i.1 + 1) → EuclideanSpace ℝ (Fin m)) (M : ℝ),
+        ∀ (v : Fin (i.val + 1) → EuclideanSpace ℝ (Fin m)) (M : ℝ),
           0 ≤ M → LinearIndependent ℝ v →
           (∀ r, v r ∈ (B.map (Int.cast : ℤ → ℝ)).euclideanColLattice) →
           (∀ r, ‖v r‖ ≤ M) →

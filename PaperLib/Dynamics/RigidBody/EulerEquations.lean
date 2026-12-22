@@ -84,6 +84,12 @@ functional linear independence of nonlinear Euler modes.
   `Dynamics.isPrincipalEulerSolution_nonseparatrix_witness`,
   `Dynamics.isPrincipalEulerSolution_separatrix_witness`,
   `Dynamics.det_eulerSeparatrixMatrix_witness`.
+
+## References
+
+* Toshiaki Fujiwara, Ernesto Pérez-Chavela, Shuqiang Zhu, *Equivalence of Rigid Motions and
+  Relative Equilibria in the N-Body Problem on the Two-Sphere*, arXiv:2409.16545 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

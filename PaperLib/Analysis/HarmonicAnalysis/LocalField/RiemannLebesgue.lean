@@ -50,6 +50,11 @@ $\mathbb{Q}_2^2$. All declarations are proved under standard Lean axioms.
   linear operators $L^1(K^n, \mu_{K^n}) \to C_0(K^n, \mathbb{C})$.
 * `LocalFieldAnalysis.localVecFourier_padic_two_witness`: concrete non-vacuity witness on
   $\mathbb{Q}_2^2$.
+
+## References
+
+* Alexandra V. Antoniouk, Anatoly N. Kochubei, *Non-Archimedean Kelvin Transformation*,
+  arXiv:2511.02858 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

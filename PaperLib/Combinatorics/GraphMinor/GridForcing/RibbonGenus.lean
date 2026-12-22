@@ -216,8 +216,8 @@ private lemma card_orbitRelQuotient_permCongr {X Y : Type*} (e : X ≃ Y) (ρ α
         Quotient.sound (h ▸ h1 g hg _)
       invFun := Quotient.lift (fun y ↦ Quotient.mk'' (e.symm y)) fun _ _ ⟨⟨g, hg⟩, h⟩ ↦
         Quotient.sound (h ▸ h2 g hg _)
-      left_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp
-      right_inv := fun q ↦ Quotient.inductionOn' q fun _ ↦ by simp }
+      left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp
+      right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ by simp }
   exact Nat.card_congr φ.symm
 
 private lemma permGenus_permCongr {X Y : Type*} [Finite X] [Finite Y]
@@ -288,7 +288,7 @@ theorem isPretransitive_closure_of_connected {V : Type*} {H : SimpleGraph V}
       obtain ⟨k, hk⟩ := (hρ d₁ ⟨(a, b), hab⟩).mpr h₁
       obtain ⟨g₂, hg₂⟩ := ih ⟨(b, a), hab.symm⟩ d₂ rfl h₂
       refine ⟨g₂ * ⟨dartSymmPerm H, hα_mem⟩ * ⟨ρ ^ k, zpow_mem hρ_mem k⟩, ?_⟩
-      change g₂.1 (dartSymmPerm H ((ρ ^ k) d₁)) = d₂; rw [hk]; exact hg₂
+      change g₂.val (dartSymmPerm H ((ρ ^ k) d₁)) = d₂; rw [hk]; exact hg₂
   refine ⟨fun d₁ d₂ ↦ ?_⟩
   obtain ⟨p⟩ := hconn.preconnected d₁.fst d₂.fst
   exact hwalk p d₁ d₂ rfl rfl
@@ -641,7 +641,7 @@ private lemma permGenus_deleteInvolution_le {X : Type*} [Finite X] [DecidableEq 
             deleteInvolution_apply_of_ne hα hyx hyα⟩)
   by_cases hbridge : mx = mαx
   · have hq_inj : Function.Injective q := fun c₁ c₂ hq ↦
-      Quotient.inductionOn' c₁ (fun y₁ ↦ Quotient.inductionOn' c₂ (fun y₂ hq ↦ by
+      Quotient.inductionOn c₁ (fun y₁ ↦ Quotient.inductionOn c₂ (fun y₂ hq ↦ by
         obtain ⟨⟨g, hg⟩, hgy⟩ := Quotient.exact hq; have hgy' : g y₂ = y₁ := hgy
         rcases hH_split g hg y₂ with h1 | ⟨h1, h2⟩
         · exact hgy' ▸ h1
@@ -662,8 +662,8 @@ private lemma permGenus_deleteInvolution_le {X : Type*} [Finite X] [DecidableEq 
       · simp [ψ, h1, h2] at hψ
       · simp [ψ, h1, h2] at hψ
       · simp only [ψ, h1, h2, ↓reduceIte, Sum.inl.injEq] at hψ
-        refine Quotient.inductionOn' c₁ (fun y₁ h1 ↦
-          Quotient.inductionOn' c₂ (fun y₂ h2 hψ ↦ ?_) h2) h1 hψ
+        refine Quotient.inductionOn c₁ (fun y₁ h1 ↦
+          Quotient.inductionOn c₂ (fun y₂ h2 hψ ↦ ?_) h2) h1 hψ
         obtain ⟨⟨g, hg⟩, hgy⟩ := Quotient.exact hψ; have hgy' : g y₂ = y₁ := hgy
         rcases hH_split g hg y₂ with heq | ⟨ha, hb⟩
         · exact hgy' ▸ heq
@@ -713,7 +713,7 @@ private lemma permGenus_splice_fixed_le {X : Type*} [Finite X] [DecidableEq X]
       ⟨fun h ↦ ρs.injective (h.trans hfix_ρs.symm), fun h ↦ h ▸ hfix_ρs⟩)
     let α' : Perm X' := α.subtypePerm (fun y ↦ not_congr
       ⟨fun h ↦ α.injective (h.trans hx.symm), fun h ↦ h ▸ hx⟩)
-    (∀ a b : X', ρ'.SameCycle a b ↔ ρ.SameCycle a.1 b.1) ∧ permGenus ρ' α' ≤ permGenus ρ α := by
+    (∀ a b : X', ρ'.SameCycle a b ↔ ρ.SameCycle a.val b.val) ∧ permGenus ρ' α' ≤ permGenus ρ α := by
   let _ : Fintype X := Fintype.ofFinite X
   intro X' ρs hfix_ρs ρ' α'
   have hρs_ne : ∀ y : X, y ≠ x → ρs y = if ρ y = x then ρ x else ρ y := fun y hy ↦ by
@@ -721,34 +721,36 @@ private lemma permGenus_splice_fixed_le {X : Type*} [Finite X] [DecidableEq X]
     split_ifs with h
     · rw [h, Equiv.swap_apply_left]
     · exact Equiv.swap_apply_of_ne_of_ne h fun h' ↦ hy (ρ.injective h')
-  have hsc : ∀ a b : X', ρ'.SameCycle a b ↔ ρ.SameCycle a.1 b.1 := by
-    have hstep_fwd : ∀ a : X', ρ.SameCycle a.1 (ρ' a).1 := fun a ↦ by
-      change ρ.SameCycle a.1 (ρs a.1); rw [hρs_ne a.1 a.2]
+  have hsc : ∀ a b : X', ρ'.SameCycle a b ↔ ρ.SameCycle a.val b.val := by
+    have hstep_fwd : ∀ a : X', ρ.SameCycle a.val (ρ' a).val := fun a ↦ by
+      change ρ.SameCycle a.val (ρs a.val); rw [hρs_ne a.val a.property]
       split_ifs with h1
       · exact ⟨2, by rw [zpow_two, Perm.mul_apply, h1]⟩
       · exact ⟨1, rfl⟩
-    have hfwd : ∀ (k : ℤ) (a : X'), ρ.SameCycle a.1 ((ρ' ^ k) a).1 := fun k ↦
+    have hfwd : ∀ (k : ℤ) (a : X'), ρ.SameCycle a.val ((ρ' ^ k) a).val := fun k ↦
       Int.induction_on k (fun _ ↦ SameCycle.refl _ _)
         (fun _ ih a ↦ by rw [zpow_add, zpow_one, Perm.mul_apply]; exact (hstep_fwd a).trans (ih _))
         (fun _ ih a ↦ by
           rw [sub_eq_add_neg, zpow_add, zpow_neg_one, Perm.mul_apply]
           have hinv := (hstep_fwd (ρ'⁻¹ a)).symm; simp at hinv; exact hinv.trans (ih _))
-    have hbwd : ∀ (k : ℕ) (a b : X'), (ρ ^ k) a.1 = b.1 → ρ'.SameCycle a b := fun k ↦ by
+    have hbwd : ∀ (k : ℕ) (a b : X'), (ρ ^ k) a.val = b.val → ρ'.SameCycle a b := fun k ↦ by
       induction k using Nat.strong_induction_on with | _ k ih =>
       intro a b hk
       cases k with
       | zero => exact Subtype.ext (by simpa using hk) ▸ SameCycle.refl _ _
       | succ m =>
-        by_cases h1 : ρ a.1 = x
+        by_cases h1 : ρ a.val = x
         · cases m with
-          | zero => exact (b.2 (by simpa [h1] using hk.symm)).elim
+          | zero => exact (b.property (by simpa [h1] using hk.symm)).elim
           | succ j =>
-            have hρa : (ρ' a).1 = ρ x := by change ρs a.1 = ρ x; rw [hρs_ne a.1 a.2]; simp [h1]
-            have hj : (ρ ^ j) (ρ (ρ a.1)) = b.1 := by simpa [pow_succ, Perm.mul_apply] using hk
+            have hρa : (ρ' a).val = ρ x := by
+                change ρs a.val = ρ x; rw [hρs_ne a.val a.property]; simp [h1]
+            have hj : (ρ ^ j) (ρ (ρ a.val)) = b.val := by simpa [pow_succ, Perm.mul_apply] using hk
             rw [h1, ← hρa] at hj
             exact sameCycle_apply_left.mp (ih j (by omega) (ρ' a) b hj)
-        · have hρa : (ρ' a).1 = ρ a.1 := by change ρs a.1 = ρ a.1; rw [hρs_ne a.1 a.2]; simp [h1]
-          have hm : (ρ ^ m) (ρ' a).1 = b.1 := by
+        · have hρa : (ρ' a).val = ρ a.val := by
+            change ρs a.val = ρ a.val; rw [hρs_ne a.val a.property]; simp [h1]
+          have hm : (ρ ^ m) (ρ' a).val = b.val := by
             rw [hρa]; simpa [pow_succ, Perm.mul_apply] using hk
           exact sameCycle_apply_left.mp (ih m (Nat.lt_succ_self m) (ρ' a) b hm)
     intro a b
@@ -813,7 +815,7 @@ private lemma permGenus_splice_fixed_le {X : Type*} [Finite X] [DecidableEq X]
     Sum.elim (Quotient.lift (fun y ↦ Quotient.mk'' (f y))
       fun _ _ ⟨⟨g, hg⟩, h⟩ ↦ Quotient.sound (h ▸ hf_le g hg _)) (fun _ ↦ Quotient.mk'' x)
   have hc : Nat.card (orbitRel.Quotient Hs X) ≤ Nat.card (orbitRel.Quotient H X) + 1 := by
-    have hle := Nat.card_le_card_of_surjective g_surj fun q ↦ Quotient.inductionOn' q fun y ↦ by
+    have hle := Nat.card_le_card_of_surjective g_surj fun q ↦ Quotient.inductionOn q fun y ↦ by
       by_cases hy : y = x
       · exact ⟨Sum.inr (), by simp [g_surj, hy]⟩
       · exact ⟨Sum.inl (Quotient.mk'' y), by simp [g_surj, f, hy]⟩
@@ -825,7 +827,7 @@ private lemma exists_restrict_active_of_involutive_aux :
     ∀ (n : ℕ) {X : Type*} [Fintype X] [DecidableEq X] {ρ α : Perm X}
       (hα : Function.Involutive α), Fintype.card {x : X // α x = x} = n →
       ∃ ρA : Perm {x : X // α x ≠ x},
-        (∀ a b : {x : X // α x ≠ x}, ρA.SameCycle a b ↔ ρ.SameCycle a.1 b.1) ∧
+        (∀ a b : {x : X // α x ≠ x}, ρA.SameCycle a b ↔ ρ.SameCycle a.val b.val) ∧
         permGenus ρA (α.subtypePerm (fun y ↦ by rw [hα y]; exact ne_comm)) ≤ permGenus ρ α
   | 0, X, _, _, ρ, α, hα, h0 => by
     have hall : ∀ x : X, α x ≠ x := fun x hx ↦ by
@@ -843,10 +845,11 @@ private lemma exists_restrict_active_of_involutive_aux :
     let α' : Perm X' := α.subtypePerm (fun y ↦ not_congr
       ⟨fun h ↦ α.injective (h.trans hx.symm), fun h ↦ h ▸ hx⟩)
     have ⟨hsc', hgen'⟩ := permGenus_splice_fixed_le (ρ := ρ) hx
-    have hα' : Function.Involutive α' := fun y ↦ Subtype.ext (hα y.1)
+    have hα' : Function.Involutive α' := fun y ↦ Subtype.ext (hα y.val)
     let efix : {y : X' // α' y = y} ⊕ Unit ≃ {y : X // α y = y} :=
-      { toFun := Sum.elim (fun y ↦ ⟨y.1.1, congrArg Subtype.val y.2⟩) (fun _ ↦ ⟨x, hx⟩)
-        invFun := fun y ↦ if h : y.1 = x then Sum.inr () else Sum.inl ⟨⟨y.1, h⟩, Subtype.ext y.2⟩
+      { toFun := Sum.elim (fun y ↦ ⟨y.val.val, congrArg Subtype.val y.property⟩) (fun _ ↦ ⟨x, hx⟩)
+        invFun := fun y ↦ if h : y.val =
+            x then Sum.inr () else Sum.inl ⟨⟨y.val, h⟩, Subtype.ext y.property⟩
         left_inv := fun z ↦ by
           rcases z with ⟨⟨y, hy⟩, _⟩ | ⟨⟩
           · simp [hy]
@@ -857,8 +860,8 @@ private lemma exists_restrict_active_of_involutive_aux :
       rw [Fintype.card_sum, show Fintype.card Unit = 1 from Fintype.card_unique, hn] at hc; omega
     obtain ⟨ρA', hscA', hgenA'⟩ := exists_restrict_active_of_involutive_aux n hα' hcard'
     let eA : {y : X' // α' y ≠ y} ≃ {y : X // α y ≠ y} :=
-      ⟨fun z ↦ ⟨z.1.1, fun h ↦ z.2 (Subtype.ext h)⟩,
-        fun z ↦ ⟨⟨z.1, fun h ↦ z.2 (h ▸ hx)⟩, fun h ↦ z.2 (congrArg Subtype.val h)⟩,
+      ⟨fun z ↦ ⟨z.val.val, fun h ↦ z.property (Subtype.ext h)⟩,
+        fun z ↦ ⟨⟨z.val, fun h ↦ z.property (h ▸ hx)⟩, fun h ↦ z.property (congrArg Subtype.val h)⟩,
         fun _ ↦ rfl, fun _ ↦ rfl⟩
     refine ⟨eA.permCongr ρA', fun a b ↦ by rw [sameCycle_permCongr_iff, hscA', hsc']; rfl, ?_⟩
     rw [show α.subtypePerm (fun y ↦ by rw [hα y]; exact ne_comm) =
@@ -894,7 +897,7 @@ private lemma permGenus_contract_of_not_sameCycle_le {X : Type*} [Finite X] [Dec
   let φ : orbitRel.Quotient H X → orbitRel.Quotient H₁ X :=
     Quotient.lift Quotient.mk'' fun _ _ ⟨⟨g, hg⟩, h⟩ ↦ Quotient.sound (h ▸ h2 g hg _)
   have hc : Nat.card (orbitRel.Quotient H₁ X) ≤ Nat.card (orbitRel.Quotient H X) :=
-    Nat.card_le_card_of_surjective φ fun q ↦ Quotient.inductionOn' q fun y ↦ ⟨Quotient.mk'' y, rfl⟩
+    Nat.card_le_card_of_surjective φ fun q ↦ Quotient.inductionOn q fun y ↦ ⟨Quotient.mk'' y, rfl⟩
   have hχ : dartEulerChar ρ₁ α₁ = dartEulerChar ρ α :=
     dartEulerChar_contract_of_not_sameCycle hα hx
   exact permGenus_le_of_le (show 2 * (Nat.card (orbitRel.Quotient H₁ X) : ℤ) -
@@ -1033,12 +1036,12 @@ private lemma graphGenus_le_of_copy {W V : Type*} [Finite W] [Finite V]
   obtain ⟨ρA, hscA, hgenA⟩ := exists_restrict_active_of_involutive_aux
     (Fintype.card {d : G.Dart // α' d = d}) (ρ := ρ) hα' rfl
   let e : {d : G.Dart // α' d ≠ d} ≃ H.Dart :=
-    { toFun := fun d ↦ let h := (hact d.1).mp d.2
+    { toFun := fun d ↦ let h := (hact d.val).mp d.property
         ⟨(h.choose, h.choose_spec.choose), h.choose_spec.choose_spec.1⟩
       invFun := fun d ↦ ⟨⟨(f d.fst, f d.snd), f.toHom.map_adj d.adj⟩,
         (hact _).mpr ⟨d.fst, d.snd, d.adj, rfl, rfl⟩⟩
       left_inv := fun d ↦ Subtype.ext (Dart.ext _ _ (by
-        have h := (hact d.1).mp d.2
+        have h := (hact d.val).mp d.property
         exact Prod.ext h.choose_spec.choose_spec.2.1 h.choose_spec.choose_spec.2.2))
       right_inv := fun d ↦ Dart.ext _ _ (by
         have h : P ⟨(f d.fst, f d.snd), f.toHom.map_adj d.adj⟩ := ⟨d.fst, d.snd, d.adj, rfl, rfl⟩
@@ -1090,11 +1093,11 @@ private lemma graphGenus_contractEdge_of_disjoint_nbhd {V : Type*} [Finite V] (G
     (Fintype.card {d : G.Dart // α₁ d = d}) (ρ := ρ₁) hα₁ rfl
   let A := {d : G.Dart // α₁ d ≠ d}
   let toGc : A → Gc.Dart := fun d ↦
-    ⟨(π d.1.fst, π d.1.snd), by
-      obtain ⟨hd0, hd0s⟩ := (hact_iff d.1).mp d.2
-      refine ⟨fun heq ↦ ?_, d.1.fst, d.1.snd, d.1.adj, rfl, rfl⟩
+    ⟨(π d.val.fst, π d.val.snd), by
+      obtain ⟨hd0, hd0s⟩ := (hact_iff d.val).mp d.property
+      refine ⟨fun heq ↦ ?_, d.val.fst, d.val.snd, d.val.adj, rfl, rfl⟩
       rcases contractProj_eq_iff.mp heq with hsame | hpair
-      · exact d.1.fst_ne_snd hsame
+      · exact d.val.fst_ne_snd hsame
       · rcases Sym2.eq_iff.mp hpair with ⟨h1, h2⟩ | ⟨h1, h2⟩
         · exact hd0 (Dart.ext _ _ (Prod.ext h1 h2))
         · exact hd0s (Dart.ext _ _ (Prod.ext h1 h2))⟩
@@ -1102,15 +1105,15 @@ private lemma graphGenus_contractEdge_of_disjoint_nbhd {V : Type*} [Finite V] (G
   · let ψ : A ≃ Gc.Dart := Equiv.ofBijective toGc hbij
     have hrot : IsGraphRotation Gc (ψ.permCongr ρA) := fun d₁ d₂ ↦ by
       rw [sameCycle_permCongr_iff, hscA, hsc₁]
-      have h1 : π (ψ.symm d₁).1.fst = d₁.fst :=
+      have h1 : π (ψ.symm d₁).val.fst = d₁.fst :=
         congrArg (fun d : Gc.Dart ↦ d.fst) (ψ.apply_symm_apply d₁)
-      have h2 : π (ψ.symm d₂).1.fst = d₂.fst :=
+      have h2 : π (ψ.symm d₂).val.fst = d₂.fst :=
         congrArg (fun d : Gc.Dart ↦ d.fst) (ψ.apply_symm_apply d₂)
       rw [h1, h2]
     have hsymm : ψ.permCongr (α₁.subtypePerm (fun y ↦ by rw [hα₁ y]; exact ne_comm)) =
         dartSymmPerm Gc := Equiv.ext fun d ↦ Dart.ext _ _ (by
-      obtain ⟨h1, h2⟩ := (hact_iff (ψ.symm d).1).mp (ψ.symm d).2
-      change (π (α₁ (ψ.symm d).1).fst, π (α₁ (ψ.symm d).1).snd) = (d.snd, d.fst)
+      obtain ⟨h1, h2⟩ := (hact_iff (ψ.symm d).val).mp (ψ.symm d).property
+      change (π (α₁ (ψ.symm d).val).fst, π (α₁ (ψ.symm d).val).snd) = (d.snd, d.fst)
       rw [deleteInvolution_apply_of_ne (involutive_dartSymmPerm G) h1 h2]
       exact Prod.ext (congrArg (fun z : Gc.Dart ↦ z.snd) (ψ.apply_symm_apply d))
         (congrArg (fun z : Gc.Dart ↦ z.fst) (ψ.apply_symm_apply d)))
@@ -1118,30 +1121,30 @@ private lemma graphGenus_contractEdge_of_disjoint_nbhd {V : Type*} [Finite V] (G
       rw [rotationGenus_eq_permGenus, ← hsymm, permGenus_permCongr]
       exact hgenA.trans (hpg₁.trans (by rw [← rotationGenus_eq_permGenus, hgen])))
   · intro a b hab
-    have hfst : π a.1.fst = π b.1.fst := congrArg (fun d : Gc.Dart ↦ d.fst) hab
-    have hsnd : π a.1.snd = π b.1.snd := congrArg (fun d : Gc.Dart ↦ d.snd) hab
-    have h_eq1 : a.1.fst = b.1.fst := by
+    have hfst : π a.val.fst = π b.val.fst := congrArg (fun d : Gc.Dart ↦ d.fst) hab
+    have hsnd : π a.val.snd = π b.val.snd := congrArg (fun d : Gc.Dart ↦ d.snd) hab
+    have h_eq1 : a.val.fst = b.val.fst := by
       rcases contractProj_eq_iff.mp hfst with h | h
       · exact h
-      · have hsnd_eq : a.1.snd = b.1.snd := by
+      · have hsnd_eq : a.val.snd = b.val.snd := by
           rcases contractProj_eq_iff.mp hsnd with h' | h'
           · exact h'
           · exfalso; apply (toGc a).fst_ne_snd
             rcases Sym2.eq_iff.mp h with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
               rcases Sym2.eq_iff.mp h' with ⟨h2, _⟩ | ⟨h2, _⟩
-            · exact (a.1.fst_ne_snd (h1.trans h2.symm)).elim
+            · exact (a.val.fst_ne_snd (h1.trans h2.symm)).elim
             · exact contractProj_eq_iff.mpr (Or.inr (by rw [h1, h2]))
             · exact contractProj_eq_iff.mpr (Or.inr (by rw [h1, h2, Sym2.eq_swap]))
-            · exact (a.1.fst_ne_snd (h1.trans h2.symm)).elim
+            · exact (a.val.fst_ne_snd (h1.trans h2.symm)).elim
         rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact (hdisj a.1.snd ⟨h1 ▸ a.1.adj, hsnd_eq ▸ (h2 ▸ b.1.adj)⟩).elim
-        · exact (hdisj a.1.snd ⟨hsnd_eq ▸ (h2 ▸ b.1.adj), h1 ▸ a.1.adj⟩).elim
-    have h_eq2 : a.1.snd = b.1.snd := by
+        · exact (hdisj a.val.snd ⟨h1 ▸ a.val.adj, hsnd_eq ▸ (h2 ▸ b.val.adj)⟩).elim
+        · exact (hdisj a.val.snd ⟨hsnd_eq ▸ (h2 ▸ b.val.adj), h1 ▸ a.val.adj⟩).elim
+    have h_eq2 : a.val.snd = b.val.snd := by
       rcases contractProj_eq_iff.mp hsnd with h | h
       · exact h
       · rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact (hdisj a.1.fst ⟨(h1 ▸ a.1.adj).symm, (h_eq1 ▸ (h2 ▸ b.1.adj)).symm⟩).elim
-        · exact (hdisj a.1.fst ⟨(h_eq1 ▸ (h2 ▸ b.1.adj)).symm, (h1 ▸ a.1.adj).symm⟩).elim
+        · exact (hdisj a.val.fst ⟨(h1 ▸ a.val.adj).symm, (h_eq1 ▸ (h2 ▸ b.val.adj)).symm⟩).elim
+        · exact (hdisj a.val.fst ⟨(h_eq1 ▸ (h2 ▸ b.val.adj)).symm, (h1 ▸ a.val.adj).symm⟩).elim
     exact Subtype.ext (Dart.ext _ _ (Prod.ext h_eq1 h_eq2))
   · intro d
     obtain ⟨hne_c, x, y, hxy, hx, hy⟩ := d.adj

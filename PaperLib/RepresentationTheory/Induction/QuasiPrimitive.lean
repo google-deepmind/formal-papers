@@ -7,8 +7,10 @@ module
 
 public import PaperLib.RepresentationTheory.CharacterTable.Constituents
 public import PaperLib.RepresentationTheory.Induction.MGroup
+public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 
+import Mathlib.Data.Finsupp.ToDFinsupp
 import Mathlib.Data.Fintype.Shrink
 import Mathlib.Data.ZMod.Basic
 import Mathlib.RepresentationTheory.Semisimple
@@ -18,6 +20,7 @@ import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 import TauCeti.RepresentationTheory.Induction.Clifford.Orbit.Index
 import TauCeti.RepresentationTheory.Induction.Clifford.Surjectivity
+import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 
 /-!
 # Quasi-Primitive Representations, Character Primitivity, and Vanishing-Off Subgroups
@@ -56,6 +59,8 @@ witnesses on `Equiv.Perm (Fin 3)` over `ZMod 3`, `alternatingGroup (Fin 5)` over
 * I. M. Isaacs, *Character Theory of Finite Groups*, AMS Chelsea (1976), Ch. 5, 6, 11, 12.
 * [D. Gorenstein, *Finite Groups*][Gorenstein1968] (2007), AMS Chelsea 301, Ch. 3 (§§3.4–3.5).
 * [S. Lang, *Algebra*][serge_lang_algebra] (2002), 3rd ed., GTM, Springer, Ch. XVIII.
+* Riad Youmbai, Gang Chen, *On the number of primitive and quasi-primitive irreducible
+  characters in finite groups*, arXiv:2305.18574 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -289,41 +294,6 @@ theorem isHomogeneous_iff_isIsotypic (W : FDRep k G) :
     exact ⟨TauCeti.fdRepIsoOfAsModuleLinearEquiv
       (eBm.trans (emσ.trans (_root_.Subrepresentation.asModuleEquivAsSubmodule σ).symm))⟩
 
-private noncomputable def directSumAsModuleEquiv {ι : Type*} [Fintype ι] (A : FDRep k G) :
-    _root_.Representation.asModule (_root_.Representation.directSum fun _ : ι ↦ A.ρ) ≃ₗ[k[G]]
-      (ι →₀ _root_.Representation.asModule A.ρ) :=
-  let D := _root_.Representation.directSum fun _ : ι ↦ A.ρ
-  let eAdd : _root_.Representation.asModule D ≃+ (ι →₀ _root_.Representation.asModule A.ρ) :=
-    ((_root_.Representation.asModuleEquiv D).trans
-      ((DirectSum.linearEquivFunOnFintype k ι fun _ ↦ A).trans
-        ((LinearEquiv.piCongrRight fun _ ↦ (_root_.Representation.asModuleEquiv A.ρ).symm).trans
-          (Finsupp.linearEquivFunOnFinite k (_root_.Representation.asModule A.ρ) ι).symm))
-      ).toAddEquiv
-  { eAdd with
-    map_smul' r x := by
-      induction r using MonoidAlgebra.induction_linear with
-      | zero => change eAdd (0 • x) = 0 • eAdd x; rw [zero_smul, zero_smul, map_zero]
-      | add r₁ r₂ ih₁ ih₂ =>
-        change eAdd ((r₁ + r₂) • x) = (r₁ + r₂) • eAdd x
-        rw [add_smul, map_add, add_smul]; exact congrArg₂ (· + ·) ih₁ ih₂
-      | single g c =>
-        change eAdd (MonoidAlgebra.single g c • x) = MonoidAlgebra.single g c • eAdd x; ext i
-        have hx : ∀ y : _root_.Representation.asModule D, (eAdd y) i =
-            (_root_.Representation.asModuleEquiv A.ρ).symm
-              ((_root_.Representation.asModuleEquiv D y) i) := fun _ ↦ rfl
-        rw [Finsupp.smul_apply, hx, hx]; apply (_root_.Representation.asModuleEquiv A.ρ).injective
-        rw [(_root_.Representation.asModuleEquiv A.ρ).apply_symm_apply]
-        have hL : (_root_.Representation.asModuleEquiv D) (MonoidAlgebra.single g c • x) =
-            c • D g ((_root_.Representation.asModuleEquiv D) x) := by
-          rw [_root_.Representation.single_smul]; rfl
-        have hR : (_root_.Representation.asModuleEquiv A.ρ)
-            (MonoidAlgebra.single g c • (_root_.Representation.asModuleEquiv A.ρ).symm
-              (((_root_.Representation.asModuleEquiv D) x) i)) =
-            c • A.ρ g (((_root_.Representation.asModuleEquiv D) x) i) := by
-          rw [_root_.Representation.single_smul, LinearEquiv.apply_symm_apply]; rfl
-        rw [hL, hR]; dsimp only [D]
-        rw [_root_.Representation.directSum_apply, DFinsupp.smul_apply, DirectSum.lmap_apply] }
-
 /-- **Direct-sum characterization of `PaperLib.FDRep.IsHomogeneous`**: `W : FDRep k G` is
 homogeneous if and only if `W` is isomorphic to a positive finite direct sum `⨁_{Fin n} A` of
 copies of a simple representation `A : FDRep k G`. -/
@@ -351,7 +321,9 @@ theorem isHomogeneous_iff_exists_directSum (W : FDRep k G) :
     let _ : Finite ι := hli.finite; let _ : Fintype ι := Fintype.ofFinite ι
     let eSum : _root_.Representation.asModule W.ρ ≃ₗ[k[G]] _root_.Representation.asModule
         (_root_.Representation.directSum fun _ : Fin (Fintype.card ι) ↦ A.ρ) :=
-      eMod.trans ((Finsupp.domLCongr (Fintype.equivFin ι)).trans (directSumAsModuleEquiv A).symm)
+      eMod.trans (((Finsupp.domLCongr (Fintype.equivFin ι)).trans
+        (finsuppLequivDFinsupp k[G])).trans
+        (_root_.Representation.directSumAsModuleEquiv fun _ : Fin (Fintype.card ι) ↦ A.ρ).symm)
     exact ⟨A, Fintype.card ι, hSimpleA, Fintype.card_pos_iff.mpr hιne,
       ⟨TauCeti.fdRepIsoOfAsModuleLinearEquiv eSum⟩⟩
   · rintro ⟨A, n, hSimpleA, hnpos, ⟨eIso⟩⟩
@@ -363,8 +335,9 @@ theorem isHomogeneous_iff_exists_directSum (W : FDRep k G) :
         fun h ↦ ha (by simpa using DFinsupp.ext_iff.mp h ⟨0, hnpos⟩)⟩⟩
     let eModW : _root_.Representation.asModule W.ρ ≃ₗ[k[G]]
         (Fin n →₀ _root_.Representation.asModule A.ρ) :=
-      (TauCeti.Representation.asModuleLinearEquivOfEquiv (_root_.FDRep.isoToEquiv eIso)).trans
-        (directSumAsModuleEquiv A)
+      ((TauCeti.Representation.asModuleLinearEquivOfEquiv (_root_.FDRep.isoToEquiv eIso)).trans
+        (_root_.Representation.directSumAsModuleEquiv fun _ : Fin n ↦ A.ρ)).trans
+        (finsuppLequivDFinsupp k[G]).symm
     have _ : IsSimpleModule k[G] (_root_.Representation.asModule A.ρ) :=
       isSimpleModule_asModule_of_simple A
     have hIsoFin : IsIsotypicOfType k[G] (Fin n →₀ _root_.Representation.asModule A.ρ)
@@ -373,7 +346,8 @@ theorem isHomogeneous_iff_exists_directSum (W : FDRep k G) :
       obtain ⟨b, hb⟩ := exists_ne (0 : m)
       obtain ⟨i₀, hi₀⟩ := Finsupp.support_nonempty_iff.mpr (fun h0 ↦ hb (Subtype.ext h0) :
         (b : Fin n →₀ _root_.Representation.asModule A.ρ) ≠ 0)
-      let φ : m →ₗ[k[G]] _root_.Representation.asModule A.ρ := (Finsupp.lapply i₀).comp m.subtype
+      let φ : m →ₗ[k[G]] _root_.Representation.asModule A.ρ :=
+        (FunLike.evalLinearMap k[G] _ i₀).comp m.subtype
       have hφ_ne : φ ≠ 0 := fun h0 ↦ (Finsupp.mem_support_iff.mp hi₀) <| by
         simpa [φ] using LinearMap.congr_fun h0 b
       exact ⟨LinearEquiv.ofBijective φ (LinearMap.bijective_of_ne_zero hφ_ne)⟩
@@ -498,7 +472,8 @@ theorem isHomogeneous_resFDRep_iff_forall_inertia_eq_top {N : Subgroup G} [N.Nor
   have hirrW : _root_.Representation.IsIrreducible W.ρ := _root_.FDRep.isIrreducible_of_simple W
   have hSemiRes : IsSemisimpleModule k[N] (_root_.Representation.asModule (N.resFDRep W).ρ) :=
     (_root_.Representation.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule
-      (N.resFDRep W).ρ).mp (_root_.Representation.isSemisimpleRepresentation_comp_subtype W.ρ)
+      (N.resFDRep W).ρ).mp
+      (_root_.Representation.isSemisimpleRepresentation_comp_subtype_of_isIrreducible W.ρ)
   obtain ⟨σ, hσ⟩ := _root_.Representation.exists_isAtom (W.ρ.comp N.subtype)
   let A₀ : FDRep k N := _root_.FDRep.of σ.toRepresentation
   have hSimpleA₀ : Simple A₀ := (_root_.FDRep.simple_iff_isIrreducible A₀).mpr
@@ -974,7 +949,8 @@ theorem isQuasiPrimitiveCharacter_character_iff (W : FDRep k G) :
     let A : FDRep k N := _root_.FDRep.of σ
     have hSemiRes : IsSemisimpleModule k[N] (_root_.Representation.asModule (N.resFDRep W).ρ) :=
       (_root_.Representation.isSemisimpleRepresentation_iff_isSemisimpleModule_asModule
-        (N.resFDRep W).ρ).mp (_root_.Representation.isSemisimpleRepresentation_comp_subtype W.ρ)
+        (N.resFDRep W).ρ).mp
+        (_root_.Representation.isSemisimpleRepresentation_comp_subtype_of_isIrreducible W.ρ)
     refine ⟨(_root_.FDRep.isIrreducible_of_simple W).nontrivial, hSemiRes, A,
       (_root_.FDRep.simple_iff_isIrreducible A).mpr hσ, fun B hSimpleB ⟨f, hf⟩ ↦ ?_⟩
     have hpos : 0 < Module.finrank k (B ⟶ N.resFDRep W) :=
@@ -1185,15 +1161,15 @@ private theorem permThreeDiagVec_smul (σ : Equiv.Perm (Fin 3)) :
 
 private theorem permThreeAug_coeff_eq_of_cycle_fixed {v : permThreeModThreeAugmentationRep}
     (hv : permThreeModThreeAugmentationRep.ρ permThreeCycle v = v) :
-    v.1 = (v.1.coeff 0) • permThreeDiagVec := by
-  have hact : ∀ i : Fin 3, v.1.coeff (permThreeCycle⁻¹ i) = v.1.coeff i := fun i ↦ by
-    have hi := congrArg (fun x : permThreeModThreeAugmentationRep ↦ x.1.coeff i) hv
+    v.val = (v.val.coeff 0) • permThreeDiagVec := by
+  have hact : ∀ i : Fin 3, v.val.coeff (permThreeCycle⁻¹ i) = v.val.coeff i := fun i ↦ by
+    have hi := congrArg (fun x : permThreeModThreeAugmentationRep ↦ x.val.coeff i) hv
     change (_root_.Representation.ofMulAction (ZMod 3) (Equiv.Perm (Fin 3)) (Fin 3)
-      permThreeCycle v.1).coeff i = v.1.coeff i at hi
+      permThreeCycle v.val).coeff i = v.val.coeff i at hi
     rwa [_root_.Representation.coeff_ofMulAction] at hi
-  have hc1 : v.1.coeff 1 = v.1.coeff 0 := by
+  have hc1 : v.val.coeff 1 = v.val.coeff 0 := by
     have h1 := (hact 1).symm; rwa [(by decide : permThreeCycle⁻¹ (1 : Fin 3) = 0)] at h1
-  have hc2 : v.1.coeff 2 = v.1.coeff 0 :=
+  have hc2 : v.val.coeff 2 = v.val.coeff 0 :=
     (hact 2).symm.trans (by rw [(by decide : permThreeCycle⁻¹ (2 : Fin 3) = 1), hc1])
   ext i; fin_cases i <;> simp [permThreeDiagVec, hc1, hc2]
 
@@ -1201,9 +1177,9 @@ private theorem permThreeAug_eigen_one_of_invariant
     (S : Subrepresentation permThreeModThreeAugmentationRep.ρ)
     (hdim1 : Module.finrank (ZMod 3) S.toSubmodule = 1)
     {v : permThreeModThreeAugmentationRep} (hv : v ∈ S.toSubmodule) :
-    v.1 = (v.1.coeff 0) • permThreeDiagVec := by
+    v.val = (v.val.coeff 0) • permThreeDiagVec := by
   by_cases hv0 : v = 0
-  · subst hv0; rw [show (0 : permThreeModThreeAugmentationRep).1 = 0 from rfl]; simp
+  · subst hv0; rw [show (0 : permThreeModThreeAugmentationRep).val = 0 from rfl]; simp
   have htop : (ZMod 3) ∙ (⟨v, hv⟩ : S.toSubmodule) = ⊤ :=
     (_root_.finrank_eq_one_iff_of_ne_zero (⟨v, hv⟩ : S.toSubmodule)
       (fun h0 ↦ hv0 (congrArg Subtype.val h0))).mp hdim1
@@ -1233,12 +1209,12 @@ private theorem permThreeAug_subrep_eq_span_diag
     Module.finrank_pos_iff_exists_ne_zero.mpr ⟨⟨u, huT⟩, fun h ↦ hu0 (congrArg Subtype.val h)⟩
   have hT_dim1 : Module.finrank (ZMod 3) T.toSubmodule = 1 := by omega
   have hle : T.toSubmodule ≤ S₀.toSubmodule := fun x hx ↦ hS₀ ▸ Submodule.mem_span_singleton.mpr
-    ⟨x.1.coeff 0, Subtype.ext (permThreeAug_eigen_one_of_invariant T hT_dim1 hx).symm⟩
+    ⟨x.val.coeff 0, Subtype.ext (permThreeAug_eigen_one_of_invariant T hT_dim1 hx).symm⟩
   have hu_eq := permThreeAug_eigen_one_of_invariant T hT_dim1 huT
-  have hc0 : u.1.coeff 0 ≠ 0 := fun hc ↦ hu0 <| Subtype.ext <| by
-    change u.1 = 0; rw [hu_eq, hc, zero_smul]
-  have hsm_eq : (u.1.coeff 0)⁻¹ • u = ⟨permThreeDiagVec, permThreeDiagVec_mem⟩ :=
-    Subtype.ext <| (congrArg ((u.1.coeff 0)⁻¹ • ·) hu_eq).trans
+  have hc0 : u.val.coeff 0 ≠ 0 := fun hc ↦ hu0 <| Subtype.ext <| by
+    change u.val = 0; rw [hu_eq, hc, zero_smul]
+  have hsm_eq : (u.val.coeff 0)⁻¹ • u = ⟨permThreeDiagVec, permThreeDiagVec_mem⟩ :=
+    Subtype.ext <| (congrArg ((u.val.coeff 0)⁻¹ • ·) hu_eq).trans
       (by rw [smul_smul, inv_mul_cancel₀ hc0, one_smul])
   exact Subrepresentation.toSubmodule_injective (le_antisymm hle (hS₀ ▸ Submodule.span_le.mpr
     (Set.singleton_subset_iff.mpr (hsm_eq ▸ T.toSubmodule.smul_mem _ huT))))
@@ -1252,9 +1228,9 @@ private noncomputable def permThreeAug_πLin :
       (Equiv.Perm (Fin 3)) (Fin 3)).toSubmodule.subtype
 
 private theorem permThreeAug_πLin_apply (z : permThreeModThreeAugmentationRep) :
-    permThreeAug_πLin z = z.1.coeff 0 - z.1.coeff 1 := by
+    permThreeAug_πLin z = z.val.coeff 0 - z.val.coeff 1 := by
   rw [permThreeAug_πLin]; change ((MonoidAlgebra.basis (Fin 3) (ZMod 3)).coord 0 -
-    (MonoidAlgebra.basis (Fin 3) (ZMod 3)).coord 1) z.1 = _
+    (MonoidAlgebra.basis (Fin 3) (ZMod 3)).coord 1) z.val = _
   simp [Module.Basis.coord_apply, MonoidAlgebra.basis_repr]
 
 private noncomputable def permThreeAug_toSignHom :
@@ -1264,17 +1240,17 @@ private noncomputable def permThreeAug_toSignHom :
       permThreeAug_πLin ∘ₗ permThreeModThreeAugmentationRep.ρ (Equiv.swap x y) =
         TS.ρ (Equiv.swap x y) ∘ₗ permThreeAug_πLin := fun x y hxy ↦ by
     ext w
-    have hsum : w.1.coeff 0 + w.1.coeff 1 + w.1.coeff 2 = 0 := zmod_three_sumCoords w.1 ▸
-      (TauCeti.mem_augmentationSubrepresentation_iff (G := Equiv.Perm (Fin 3))).mp w.2
+    have hsum : w.val.coeff 0 + w.val.coeff 1 + w.val.coeff 2 = 0 := zmod_three_sumCoords w.val ▸
+      (TauCeti.mem_augmentationSubrepresentation_iff (G := Equiv.Perm (Fin 3))).mp w.property
     have hcyc : ∀ a b c : ZMod 3, a + b + c = 0 → c - b = b - a ∧ a - c = b - a := by decide
     have hts : TS.ρ (Equiv.swap x y) (permThreeAug_πLin w) =
-        (permThreeSignChar (Equiv.swap x y) : ZMod 3) * (w.1.coeff 0 - w.1.coeff 1) := by
+        (permThreeSignChar (Equiv.swap x y) : ZMod 3) * (w.val.coeff 0 - w.val.coeff 1) := by
       rw [← permThreeAug_πLin_apply w]; exact _root_.Representation.ofLinearCharacter_apply _ _ _
     change permThreeAug_πLin (permThreeModThreeAugmentationRep.ρ (Equiv.swap x y) w) = _
     rw [permThreeAug_πLin_apply, LinearMap.comp_apply, hts]
     change (_root_.Representation.ofMulAction (ZMod 3) (Equiv.Perm (Fin 3)) (Fin 3)
-      (Equiv.swap x y) w.1).coeff 0 - (_root_.Representation.ofMulAction (ZMod 3)
-      (Equiv.Perm (Fin 3)) (Fin 3) (Equiv.swap x y) w.1).coeff 1 = _
+      (Equiv.swap x y) w.val).coeff 0 - (_root_.Representation.ofMulAction (ZMod 3)
+      (Equiv.Perm (Fin 3)) (Fin 3) (Equiv.swap x y) w.val).coeff 1 = _
     rw [_root_.Representation.coeff_ofMulAction, _root_.Representation.coeff_ofMulAction,
       Equiv.swap_inv, (by simp [permThreeSignChar, Equiv.Perm.sign_swap hxy] :
         (permThreeSignChar (Equiv.swap x y) : ZMod 3) = -1), neg_one_mul, neg_sub]
@@ -1309,7 +1285,7 @@ private theorem permThreeAug_toSignHom_ne_zero : permThreeAug_toSignHom ≠ 0 :=
   have hu0 := ConcreteCategory.congr_hom hcomp u; change _ = (0 : ZMod 3) at hu0
   rw [permThreeAug_toSignHom, Category.assoc, Iso.inv_hom_id, Category.comp_id] at hu0
   have hu : permThreeAug_πLin u = 0 := hu0; rw [permThreeAug_πLin_apply] at hu
-  exact absurd ((by simp [u] : u.1.coeff 0 - u.1.coeff 1 = (1 - (-1) : ZMod 3)).symm.trans hu)
+  exact absurd ((by simp [u] : u.val.coeff 0 - u.val.coeff 1 = (1 - (-1) : ZMod 3)).symm.trans hu)
     (by decide)
 
 /-- The `2`-dimensional augmentation representation of `S₃` over `ZMod 3` has a unique simple

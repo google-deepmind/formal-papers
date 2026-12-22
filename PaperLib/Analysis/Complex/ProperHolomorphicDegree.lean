@@ -193,7 +193,8 @@ theorem isLocallyConstant_multiplicityFiberCount {f : ℂ → ℂ} {Ω E : Set �
       ∀ w : ℂ, ‖w - w₀‖ < δ →
         (∑ᶠ (ζ : ℂ) (_ : ζ ∈ ball (z : ℂ) r), analyticOrderNatAt (fun ξ ↦ f ξ - w) ζ) =
           analyticOrderNatAt (fun ξ ↦ f ξ - w₀) z :=
-    fun z ↦ exists_local_radius_and_delta hΩ_open hΩ_pre hf_ana hF_fin hxΩ hfx z.2.1 z.2.2
+    fun z ↦
+      exists_local_radius_and_delta hΩ_open hΩ_pre hf_ana hF_fin hxΩ hfx z.property.1 z.property.2
   choose r hr_pos δ hδ_pos hcb_sub hr_sep hloc using hchoice
   let rFun : ℂ → ℝ := fun z ↦ if h : z ∈ F then r ⟨z, h⟩ else 0
   let δFun : ℂ → ℝ := fun z ↦ if h : z ∈ F then δ ⟨z, h⟩ else 1

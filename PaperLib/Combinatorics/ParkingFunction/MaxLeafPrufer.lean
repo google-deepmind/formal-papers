@@ -4,7 +4,11 @@ public import PaperLib.Combinatorics.Graph.PruferCode
 public import PaperLib.Combinatorics.SimpleGraph.RootedTree
 public import Mathlib.Probability.UniformOn
 
-import TauCeti.Probability.Distributions.Uniform.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
+import TauCeti.Probability.Distributions.Uniform.Finite.Inclusion
+import TauCeti.Probability.Distributions.Uniform.Finite.Moments
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 
 /-!
 # Label-Permutation Invariance and Max-Leaf Prüfer Conjugation
@@ -46,6 +50,11 @@ Prüfer encoding on `Fin (m + 2)` obtained by conjugating `SimpleGraph.pruferEqu
   `SimpleGraph.maxLeafPruferEquiv_def`, `SimpleGraph.maxLeafPruferEquiv_apply`,
   `SimpleGraph.maxLeafPruferEquiv_symm_apply_coe`, `SimpleGraph.map_maxLeafPruferCode_uniformOn`,
   `SimpleGraph.maxLeafPruferEquiv_witness_fin3`.
+
+## References
+
+* Etienne Bellin, *Asymptotic behaviour of the first positions of uniform parking functions*,
+  arXiv:2108.08661 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,24 +69,24 @@ section MaxLeafPrufer
 via a permutation `σ : Equiv.Perm V`. -/
 def permTreeEquiv {V : Type*} (σ : Equiv.Perm V) :
     {T : SimpleGraph V // T.IsTree} ≃ {T : SimpleGraph V // T.IsTree} where
-  toFun T := ⟨T.1.map σ, (Iso.map σ T.1).isTree_iff.mp T.2⟩
-  invFun T := ⟨T.1.map σ.symm, (Iso.map σ.symm T.1).isTree_iff.mp T.2⟩
+  toFun T := ⟨T.val.map σ, (Iso.map σ T.val).isTree_iff.mp T.property⟩
+  invFun T := ⟨T.val.map σ.symm, (Iso.map σ.symm T.val).isTree_iff.mp T.property⟩
   left_inv T := Subtype.ext (by simp)
   right_inv T := Subtype.ext (by simp)
 
 /-- Definitional unfolding of `SimpleGraph.permTreeEquiv`. -/
 theorem permTreeEquiv_def {V : Type*} (σ : Equiv.Perm V) :
     permTreeEquiv σ =
-      { toFun := fun T ↦ ⟨T.1.map σ, (Iso.map σ T.1).isTree_iff.mp T.2⟩
-        invFun := fun T ↦ ⟨T.1.map σ.symm, (Iso.map σ.symm T.1).isTree_iff.mp T.2⟩
+      { toFun := fun T ↦ ⟨T.val.map σ, (Iso.map σ T.val).isTree_iff.mp T.property⟩
+        invFun := fun T ↦ ⟨T.val.map σ.symm, (Iso.map σ.symm T.val).isTree_iff.mp T.property⟩
         left_inv := fun T ↦ Subtype.ext (by simp)
         right_inv := fun T ↦ Subtype.ext (by simp) } := by rfl
 
 @[simp, grind =] theorem permTreeEquiv_apply_coe {V : Type*} (σ : Equiv.Perm V)
-    (T : {T : SimpleGraph V // T.IsTree}) : (permTreeEquiv σ T).1 = T.1.map σ := by rfl
+    (T : {T : SimpleGraph V // T.IsTree}) : (permTreeEquiv σ T).val = T.val.map σ := by rfl
 
 @[simp, grind =] theorem permTreeEquiv_symm_apply_coe {V : Type*} (σ : Equiv.Perm V)
-    (T : {T : SimpleGraph V // T.IsTree}) : ((permTreeEquiv σ).symm T).1 = T.1.map σ.symm := by
+    (T : {T : SimpleGraph V // T.IsTree}) : ((permTreeEquiv σ).symm T).val = T.val.map σ.symm := by
   rfl
 
 /-- **Label-permutation invariance** of the uniform law on labeled trees `{T // T.IsTree}` under
@@ -98,9 +107,9 @@ private lemma dist_map_perm {V : Type*} (σ : Equiv.Perm V) (T : SimpleGraph V) 
 /-- Root-fixing permutation covariance of the child relation `IsTree.IsChild` when `σ 0 = 0`. -/
 theorem isChild_permTreeEquiv_iff_of_apply_zero {n : ℕ} {σ : Equiv.Perm (Fin (n + 1))}
     (hσ : σ 0 = 0) {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree) (u v : Fin (n + 1)) :
-    (permTreeEquiv σ ⟨T, hT⟩).2.IsChild 0 (σ u) (σ v) ↔ hT.IsChild 0 u v := by
-  rw [(permTreeEquiv σ ⟨T, hT⟩).2.isChild_iff_adj_and_dist_eq, hT.isChild_iff_adj_and_dist_eq,
-    permTreeEquiv_apply_coe]
+    (permTreeEquiv σ ⟨T, hT⟩).property.IsChild 0 (σ u) (σ v) ↔ hT.IsChild 0 u v := by
+  rw [(permTreeEquiv σ ⟨T, hT⟩).property.isChild_iff_adj_and_dist_eq,
+    hT.isChild_iff_adj_and_dist_eq, permTreeEquiv_apply_coe]
   have hadj : (T.map σ).Adj (σ u) (σ v) ↔ T.Adj u v := by
     simpa [Iso.map_apply] using (Iso.map σ T).map_rel_iff (a := u) (b := v)
   have hdu : (T.map σ).dist 0 (σ u) = T.dist 0 u := by
@@ -112,11 +121,11 @@ theorem isChild_permTreeEquiv_iff_of_apply_zero {n : ℕ} {σ : Equiv.Perm (Fin 
 /-- Root-fixing permutation covariance of `IsTree.treeParent 0` when `σ 0 = 0`. -/
 theorem treeParent_permTreeEquiv_of_apply_zero {n : ℕ} {σ : Equiv.Perm (Fin (n + 1))}
     (hσ : σ 0 = 0) {T : SimpleGraph (Fin (n + 1))} (hT : T.IsTree) (v : Fin (n + 1)) :
-    (permTreeEquiv σ ⟨T, hT⟩).2.treeParent 0 (σ v) = σ (hT.treeParent 0 v) := by
+    (permTreeEquiv σ ⟨T, hT⟩).property.treeParent 0 (σ v) = σ (hT.treeParent 0 v) := by
   by_cases hv : v = 0
-  · subst hv; rw [hσ, (permTreeEquiv σ ⟨T, hT⟩).2.treeParent_root, hT.treeParent_root, hσ]
+  · subst hv; rw [hσ, (permTreeEquiv σ ⟨T, hT⟩).property.treeParent_root, hT.treeParent_root, hσ]
   · have hσv : σ v ≠ 0 := fun h0 ↦ hv (σ.injective (h0.trans hσ.symm))
-    rw [(permTreeEquiv σ ⟨T, hT⟩).2.treeParent_eq_iff hσv,
+    rw [(permTreeEquiv σ ⟨T, hT⟩).property.treeParent_eq_iff hσv,
       isChild_permTreeEquiv_iff_of_apply_zero hσ hT]
     exact hT.isChild_treeParent hv
 
@@ -127,7 +136,7 @@ private def revTree {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree) :
 by `Fin.revPerm` on `Fin (m + 2)`. -/
 noncomputable def maxLeafPruferLeafSeq {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree) :
     Fin m → Fin (m + 2) :=
-  fun i ↦ Fin.rev (pruferLeafSeq (revTree T hT).1 (revTree T hT).2 i)
+  fun i ↦ Fin.rev (pruferLeafSeq (revTree T hT).val (revTree T hT).property i)
 
 /-- Definitional unfolding of `SimpleGraph.maxLeafPruferLeafSeq`. -/
 theorem maxLeafPruferLeafSeq_def {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree) :
@@ -146,7 +155,7 @@ theorem maxLeafPruferLeafSeq_def {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT :
 `Fin (m + 2)`. -/
 noncomputable def maxLeafPruferCode {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree) :
     Fin m → Fin (m + 2) :=
-  fun i ↦ Fin.rev (pruferCode (revTree T hT).1 (revTree T hT).2 i)
+  fun i ↦ Fin.rev (pruferCode (revTree T hT).val (revTree T hT).property i)
 
 /-- Definitional unfolding of `SimpleGraph.maxLeafPruferCode`. -/
 theorem maxLeafPruferCode_def {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree) :
@@ -164,22 +173,22 @@ theorem maxLeafPruferCode_def {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.
 /-- The max-leaf Prüfer deleted-leaf sequence `SimpleGraph.maxLeafPruferLeafSeq` is injective. -/
 theorem maxLeafPruferLeafSeq_injective {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree) :
     Function.Injective (maxLeafPruferLeafSeq T hT) :=
-  Fin.rev_injective.comp (pruferLeafSeq_injective (revTree T hT).1 (revTree T hT).2)
+  Fin.rev_injective.comp (pruferLeafSeq_injective (revTree T hT).val (revTree T hT).property)
 
 /-- Every vertex deleted by `SimpleGraph.maxLeafPruferLeafSeq` is nonzero (the root `0` is never
 deleted). -/
 theorem maxLeafPruferLeafSeq_ne_zero {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree)
     (i : Fin m) : maxLeafPruferLeafSeq T hT i ≠ 0 := by
   rw [← Fin.rev_last (m + 1)]
-  exact Fin.rev_injective.ne (pruferLeafSeq_ne_last (revTree T hT).1 (revTree T hT).2 i)
+  exact Fin.rev_injective.ne (pruferLeafSeq_ne_last (revTree T hT).val (revTree T hT).property i)
 
 private lemma maxLeafPrufer_adj_code {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree)
     (i : Fin m) : T.Adj (maxLeafPruferLeafSeq T hT i) (maxLeafPruferCode T hT i) := by
-  have hadj := pruferLeafSeq_adj_pruferCode (revTree T hT).1 (revTree T hT).2 i
+  have hadj := pruferLeafSeq_adj_pruferCode (revTree T hT).val (revTree T hT).property i
   have h1 : (Iso.map Fin.revPerm T) (maxLeafPruferLeafSeq T hT i) =
-      pruferLeafSeq (revTree T hT).1 (revTree T hT).2 i := Fin.rev_rev _
+      pruferLeafSeq (revTree T hT).val (revTree T hT).property i := Fin.rev_rev _
   have h2 : (Iso.map Fin.revPerm T) (maxLeafPruferCode T hT i) =
-      pruferCode (revTree T hT).1 (revTree T hT).2 i := Fin.rev_rev _
+      pruferCode (revTree T hT).val (revTree T hT).property i := Fin.rev_rev _
   rw [← h1, ← h2] at hadj; exact (Iso.map Fin.revPerm T).map_rel_iff.mp hadj
 
 private lemma maxLeafPrufer_unique_neighbor {m : ℕ} (T : SimpleGraph (Fin (m + 2))) (hT : T.IsTree)
@@ -187,22 +196,23 @@ private lemma maxLeafPrufer_unique_neighbor {m : ℕ} (T : SimpleGraph (Fin (m +
     (hw : ∀ j : Fin m, j < i → maxLeafPruferLeafSeq T hT j ≠ w)
     (hadj : T.Adj (maxLeafPruferLeafSeq T hT i) w) : w = maxLeafPruferCode T hT i := by
   have hrev_w : ∀ j : Fin m, j < i →
-      pruferLeafSeq (revTree T hT).1 (revTree T hT).2 j ≠ Fin.rev w := fun j hj h ↦
+      pruferLeafSeq (revTree T hT).val (revTree T hT).property j ≠ Fin.rev w := fun j hj h ↦
     hw j hj (by simpa [maxLeafPruferLeafSeq] using congrArg Fin.rev h)
   have h1 : (Iso.map Fin.revPerm T) (maxLeafPruferLeafSeq T hT i) =
-      pruferLeafSeq (revTree T hT).1 (revTree T hT).2 i := Fin.rev_rev _
+      pruferLeafSeq (revTree T hT).val (revTree T hT).property i := Fin.rev_rev _
   have h2 : (Iso.map Fin.revPerm T) w = Fin.rev w := rfl
-  have hadj' : (revTree T hT).1.Adj
-      (pruferLeafSeq (revTree T hT).1 (revTree T hT).2 i) (Fin.rev w) := by
+  have hadj' : (revTree T hT).val.Adj
+      (pruferLeafSeq (revTree T hT).val (revTree T hT).property i) (Fin.rev w) := by
     rw [← h1, ← h2]; exact (Iso.map Fin.revPerm T).map_rel_iff.mpr hadj
-  have heq := (pruferCode_def (revTree T hT).1 (revTree T hT).2 i (Fin.rev w)).mp ⟨hrev_w, hadj'⟩
+  have heq :=
+    (pruferCode_def (revTree T hT).val (revTree T hT).property i (Fin.rev w)).mp ⟨hrev_w, hadj'⟩
   simpa [maxLeafPruferCode, Fin.rev_rev] using congrArg Fin.rev heq
 
 private lemma uniquePath_avoids_maxLeafPruferLeafSeq {m : ℕ} (T : SimpleGraph (Fin (m + 2)))
     (hT : T.IsTree) :
     ∀ k : ℕ, k ≤ m → ∀ v : Fin (m + 2),
-      (∀ j : Fin m, j.1 < k → maxLeafPruferLeafSeq T hT j ≠ v) →
-      ∀ u ∈ (hT.uniquePath 0 v).support, ∀ j : Fin m, j.1 < k →
+      (∀ j : Fin m, j.val < k → maxLeafPruferLeafSeq T hT j ≠ v) →
+      ∀ u ∈ (hT.uniquePath 0 v).support, ∀ j : Fin m, j.val < k →
         maxLeafPruferLeafSeq T hT j ≠ u := by
   intro k
   induction k with
@@ -239,7 +249,7 @@ theorem maxLeafPruferCode_eq_treeParent {m : ℕ} (T : SimpleGraph (Fin (m + 2))
   · exfalso
     have hci_avoids : ∀ j : Fin m, j < i →
         maxLeafPruferLeafSeq T hT j ≠ maxLeafPruferCode T hT i := fun j hj h ↦
-      pruferCode_ne_pruferLeafSeq_of_le (revTree T hT).1 (revTree T hT).2 hj.le
+      pruferCode_ne_pruferLeafSeq_of_le (revTree T hT).val (revTree T hT).property hj.le
         (by simpa [maxLeafPruferCode, maxLeafPruferLeafSeq] using congrArg Fin.rev h.symm)
     have hp_child := hT.isChild_treeParent (maxLeafPruferLeafSeq_ne_zero T hT i)
     have hp_supp : hT.treeParent 0 (maxLeafPruferLeafSeq T hT i) ∈
@@ -247,7 +257,7 @@ theorem maxLeafPruferCode_eq_treeParent {m : ℕ} (T : SimpleGraph (Fin (m + 2))
       hT.isAncestor_trans hp_child.isAncestor hc_lp.isAncestor
     have hp_eq := maxLeafPrufer_unique_neighbor T hT i
       (hT.treeParent 0 (maxLeafPruferLeafSeq T hT i))
-      (fun j hj ↦ uniquePath_avoids_maxLeafPruferLeafSeq T hT i.1 i.2.le
+      (fun j hj ↦ uniquePath_avoids_maxLeafPruferLeafSeq T hT i.val i.isLt.le
         (maxLeafPruferCode T hT i) hci_avoids _ hp_supp j hj)
       hp_child.adj.symm
     have hdp := hp_child.vertexLength_eq; have hdc := hc_lp.vertexLength_eq
@@ -315,19 +325,20 @@ theorem treeParent_maxLeafPruferLast_eq_zero {m : ℕ} (T : SimpleGraph (Fin (m 
     (hT : T.IsTree) : hT.treeParent 0 (maxLeafPruferLast T hT) = 0 := by
   let w := maxLeafPruferLast T hT
   have hw0 : w ≠ 0 := maxLeafPruferLast_ne_zero T hT
-  have hw_not : Fin.rev w ∉ Set.range (pruferLeafSeq (revTree T hT).1 (revTree T hT).2) := by
+  have hw_not :
+      Fin.rev w ∉ Set.range (pruferLeafSeq (revTree T hT).val (revTree T hT).property) := by
     rintro ⟨i, hi⟩
     exact maxLeafPruferLast_notMem_range T hT
       ⟨i, by simpa [maxLeafPruferLeafSeq] using congrArg Fin.rev hi⟩
   have hlast_not :
-      Fin.last (m + 1) ∉ Set.range (pruferLeafSeq (revTree T hT).1 (revTree T hT).2) := by
-    rintro ⟨i, hi⟩; exact pruferLeafSeq_ne_last (revTree T hT).1 (revTree T hT).2 i hi
+      Fin.last (m + 1) ∉ Set.range (pruferLeafSeq (revTree T hT).val (revTree T hT).property) := by
+    rintro ⟨i, hi⟩; exact pruferLeafSeq_ne_last (revTree T hT).val (revTree T hT).property i hi
   have hne_last : Fin.rev w ≠ Fin.last (m + 1) := by
     rw [← Fin.rev_zero]; exact Fin.rev_injective.ne hw0
-  have hadj_rev : (revTree T hT).1.Adj (Fin.rev w) (Fin.last (m + 1)) := by
-    rw [← mem_edgeSet, (pruferLastEdge_def (revTree T hT).1 (revTree T hT).2 _ _).mpr
+  have hadj_rev : (revTree T hT).val.Adj (Fin.rev w) (Fin.last (m + 1)) := by
+    rw [← mem_edgeSet, (pruferLastEdge_def (revTree T hT).val (revTree T hT).property _ _).mpr
       ⟨hne_last, hw_not, hlast_not⟩]
-    exact pruferLastEdge_mem_edgeSet (revTree T hT).1 (revTree T hT).2
+    exact pruferLastEdge_mem_edgeSet (revTree T hT).val (revTree T hT).property
   have hadj : T.Adj 0 w := by
     change (T.map Fin.revPerm).Adj (Fin.revPerm w) (Fin.revPerm 0) at hadj_rev
     exact ((Iso.map Fin.revPerm T).map_rel_iff.mp hadj_rev).symm
@@ -367,12 +378,12 @@ theorem maxLeafPruferEquiv_def (m : ℕ) :
 /-- Forward evaluation of `SimpleGraph.maxLeafPruferEquiv`. -/
 @[simp, grind =] theorem maxLeafPruferEquiv_apply {m : ℕ}
     (T : {T : SimpleGraph (Fin (m + 2)) // T.IsTree}) :
-    maxLeafPruferEquiv m T = maxLeafPruferCode T.1 T.2 := by
+    maxLeafPruferEquiv m T = maxLeafPruferCode T.val T.property := by
   simp [maxLeafPruferEquiv_def, pruferEquiv_apply]; rfl
 
 /-- Inverse evaluation of `SimpleGraph.maxLeafPruferEquiv` on the underlying graph. -/
 @[simp, grind =] theorem maxLeafPruferEquiv_symm_apply_coe {m : ℕ} (f : Fin m → Fin (m + 2)) :
-    ((maxLeafPruferEquiv m).symm f).1 = ofMaxLeafPruferCode f := by
+    ((maxLeafPruferEquiv m).symm f).val = ofMaxLeafPruferCode f := by
   simp [maxLeafPruferEquiv_def, pruferEquiv_symm_apply]; rfl
 
 /-- **Uniformity preservation** under max-leaf Prüfer encoding: the pushforward of `uniformOn univ`
@@ -382,11 +393,12 @@ theorem map_maxLeafPruferCode_uniformOn (m : ℕ) :
     let _ : MeasurableSpace {T : SimpleGraph (Fin (m + 2)) // T.IsTree} := ⊤
     (ProbabilityTheory.uniformOn
         (Set.univ : Set {T : SimpleGraph (Fin (m + 2)) // T.IsTree})).map
-        (fun T ↦ maxLeafPruferCode T.1 T.2) =
+        (fun T ↦ maxLeafPruferCode T.val T.property) =
       ProbabilityTheory.uniformOn (Set.univ : Set (Fin m → Fin (m + 2))) := by
   dsimp only
   let _ : MeasurableSpace {T : SimpleGraph (Fin (m + 2)) // T.IsTree} := ⊤
-  rw [show (fun T : {T : SimpleGraph (Fin (m + 2)) // T.IsTree} ↦ maxLeafPruferCode T.1 T.2) =
+  rw [show (fun T : {T : SimpleGraph (Fin (m + 2)) // T.IsTree} ↦
+      maxLeafPruferCode T.val T.property) =
       maxLeafPruferEquiv m from funext fun T ↦ (maxLeafPruferEquiv_apply T).symm]
   exact (maxLeafPruferEquiv m).map_uniformOn_univ
 
@@ -400,7 +412,7 @@ theorem maxLeafPruferEquiv_witness_fin3 :
       maxLeafPruferCode (pathGraph 3) (isTree_pathGraph_add_one 2) = (fun _ ↦ 1) ∧
       maxLeafPruferLast (pathGraph 3) (isTree_pathGraph_add_one 2) = 1 ∧
       (isTree_pathGraph_add_one 2).treeParent 0 1 = 0 ∧
-      ((maxLeafPruferEquiv 1).symm (fun _ ↦ 1)).1 = pathGraph 3 ∧
+      ((maxLeafPruferEquiv 1).symm (fun _ ↦ 1)).val = pathGraph 3 ∧
       ¬ (cycleGraph 3).IsTree := by
   have hrev_path : (pathGraph 3).map Fin.revPerm = pathGraph 3 := by
     ext u v
@@ -413,8 +425,8 @@ theorem maxLeafPruferEquiv_witness_fin3 :
         (Iso.map Fin.revPerm (pathGraph 3)).isTree_iff.mp (isTree_pathGraph_add_one 2)⟩ :
         {T : SimpleGraph (Fin 3) // T.IsTree}) =
         ⟨pathGraph 3, isTree_pathGraph_add_one 2⟩ := Subtype.ext hrev_path
-    have hpl := congrArg (fun p : {T : SimpleGraph (Fin 3) // T.IsTree} ↦ pruferLeafSeq p.1 p.2 i)
-      htree
+    have hpl := congrArg
+      (fun p : {T : SimpleGraph (Fin 3) // T.IsTree} ↦ pruferLeafSeq p.val p.property i) htree
     rw [hpl, show i = 0 from Subsingleton.elim i 0, pruferLeafSeq_pathGraph_three]; rfl
   have hcode : maxLeafPruferCode (pathGraph 3) (isTree_pathGraph_add_one 2) = (fun _ ↦ 1) := by
     ext i; rw [maxLeafPruferCode_apply]
@@ -422,8 +434,8 @@ theorem maxLeafPruferEquiv_witness_fin3 :
         (Iso.map Fin.revPerm (pathGraph 3)).isTree_iff.mp (isTree_pathGraph_add_one 2)⟩ :
         {T : SimpleGraph (Fin 3) // T.IsTree}) =
         ⟨pathGraph 3, isTree_pathGraph_add_one 2⟩ := Subtype.ext hrev_path
-    have hpc := congrArg (fun p : {T : SimpleGraph (Fin 3) // T.IsTree} ↦ pruferCode p.1 p.2 i)
-      htree
+    have hpc := congrArg
+      (fun p : {T : SimpleGraph (Fin 3) // T.IsTree} ↦ pruferCode p.val p.property i) htree
     rw [hpc, pruferCode_pathGraph_three]; rfl
   have hlast : maxLeafPruferLast (pathGraph 3) (isTree_pathGraph_add_one 2) = 1 := by
     symm; rw [eq_maxLeafPruferLast_iff]; refine ⟨by decide, ?_⟩
@@ -431,7 +443,7 @@ theorem maxLeafPruferEquiv_witness_fin3 :
   have hpar1 : (isTree_pathGraph_add_one 2).treeParent 0 1 = 0 := by
     have h := treeParent_maxLeafPruferLast_eq_zero (pathGraph 3) (isTree_pathGraph_add_one 2)
     rwa [hlast] at h
-  have hsymm : ((maxLeafPruferEquiv 1).symm (fun _ ↦ 1)).1 = pathGraph 3 := by
+  have hsymm : ((maxLeafPruferEquiv 1).symm (fun _ ↦ 1)).val = pathGraph 3 := by
     have h1 : (⟨pathGraph 3, isTree_pathGraph_add_one 2⟩ :
         {T : SimpleGraph (Fin 3) // T.IsTree}) = (maxLeafPruferEquiv 1).symm (fun _ ↦ 1) :=
       (Equiv.eq_symm_apply (maxLeafPruferEquiv 1)).mpr (by rw [maxLeafPruferEquiv_apply, hcode])

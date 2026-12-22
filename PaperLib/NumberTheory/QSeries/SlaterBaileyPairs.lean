@@ -35,6 +35,11 @@ under standard Lean axioms:
   `QCalculus.isBaileyPair_slaterModSixteenEven`, `QCalculus.slaterModSixteenOddAlpha`,
   `QCalculus.slaterModSixteenOddBeta`, `QCalculus.isBaileyPair_slaterModSixteenOdd`,
   `QCalculus.isBaileyPair_slaterModSixteen_rat_witness`.
+
+## References
+
+* Darlison Nyirenda, Molatelo Rapudi, *Some consequences of Glaisher's map and a generalization
+  of Sylvester's theorem*, arXiv:2209.10274 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,8 +276,8 @@ section BaileyPairs
 variable {F : Type*} [Field F]
 
 private lemma tauCeti_qPochhammer_eq {R : Type*} [CommRing R] (a q : R) (n : ℕ) :
-    TauCeti.qPochhammer a q n = QAnalogue.qPochhammer a q n :=
-  rfl
+    TauCeti.qPochhammer a q n = QAnalogue.qPochhammer a q n := by
+  rw [TauCeti.qPochhammer_def, QAnalogue.qPochhammer_def]
 
 private lemma sum_Icc_int_bot {M : Type*} [AddCommMonoid M] {a b : ℤ} (hab : a ≤ b)
     (f : ℤ → M) : (∑ k ∈ Finset.Icc a b, f k) = f a + ∑ k ∈ Finset.Icc (a + 1) b, f k := by
@@ -492,7 +497,7 @@ theorem isBaileyPair_slaterModSixteenOdd {q : F} (hq1 : 1 + q ≠ 0)
   have h4 : ((n : ℤ) - (-(r : ℤ) - 1)).toNat = n + r + 1 := by omega
   have hsucc : TauCeti.qPochhammer (q ^ 2) (q ^ 2) (n + r + 1) =
       (1 - q ^ 2) * TauCeti.qPochhammer (q ^ 2 * q ^ 2) (q ^ 2) (n + r) :=
-    TauCeti.qPochhammer_succ_left (q ^ 2) (q ^ 2) (n + r)
+    TauCeti.qPochhammer_succ' (q ^ 2) (q ^ 2) (n + r)
   have hne_nr : TauCeti.qPochhammer (q ^ 2 * q ^ 2) (q ^ 2) (n + r) ≠ 0 :=
     right_ne_zero_of_mul (hsucc ▸ hq2 (n + r + 1))
   rw [hexp1, hexp2, h1, h2, h3, h4, hsucc, slaterModSixteenOddAlpha_def]

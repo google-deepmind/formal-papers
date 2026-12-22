@@ -29,6 +29,11 @@ intercalate matrices over `Fin 16`:
   to have `7` diagonal zeros and the `4 × 4` Klein four-group in its upper-left corner.
 * `Matrix.dyadic_of_single_coset_fin16`: resolves the single-coset branch where rows `4, 5, 6`
   realize the same `4`-subset on columns `0..3`.
+
+## References
+
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ private lemma extend_inj_to_perm {m n : ℕ} (hmn : m ≤ n) {f : Fin m → Fin 
   let e : S ≃ Fin S.card := S.equivFin
   let g : Fin n → Fin n := fun i ↦
     if h : i.val < m then f ⟨i.val, h⟩
-    else (e.symm ⟨i.val - m, by omega⟩).1
+    else (e.symm ⟨i.val - m, by omega⟩).val
   have hg_inj : Function.Injective g := by
     intro i₁ i₂ heq
     dsimp only [g] at heq
@@ -69,11 +74,11 @@ private lemma extend_inj_to_perm {m n : ℕ} (hmn : m ≤ n) {f : Fin m → Fin 
     · have hk := hf heq
       exact Fin.ext (by simpa using congrArg Fin.val hk)
     · exfalso
-      have hmem := (e.symm ⟨i₂.val - m, by omega⟩).2
+      have hmem := (e.symm ⟨i₂.val - m, by omega⟩).property
       rw [← heq] at hmem
       exact (Finset.mem_sdiff.mp hmem).2 (Finset.mem_image_of_mem _ (Finset.mem_univ _))
     · exfalso
-      have hmem := (e.symm ⟨i₁.val - m, by omega⟩).2
+      have hmem := (e.symm ⟨i₁.val - m, by omega⟩).property
       rw [heq] at hmem
       exact (Finset.mem_sdiff.mp hmem).2 (Finset.mem_image_of_mem _ (Finset.mem_univ _))
     · have hsub : e.symm ⟨i₁.val - m, by omega⟩ = e.symm ⟨i₂.val - m, by omega⟩ :=
@@ -158,10 +163,10 @@ private lemma exists_seven_zeros_fin16 (N : Matrix (Fin 10) (Fin 10) (Fin 16))
   obtain ⟨c₀, hc₀⟩ := hex_c0
   obtain ⟨F₇, hF₇_sub, hF₇_card⟩ := Finset.exists_subset_card_eq hc₀
   let e₇ : F₇ ≃ Fin F₇.card := F₇.equivFin
-  let pair₇ : Fin 7 → Fin 10 × Fin 10 := fun k ↦ (e₇.symm ⟨k.val, by omega⟩).1
+  let pair₇ : Fin 7 → Fin 10 × Fin 10 := fun k ↦ (e₇.symm ⟨k.val, by omega⟩).val
   have hpair_eq : ∀ k : Fin 7, N (pair₇ k).1 (pair₇ k).2 = c₀ := by
     intro k
-    have hm : pair₇ k ∈ F₇ := (e₇.symm ⟨k.val, by omega⟩).2
+    have hm : pair₇ k ∈ F₇ := (e₇.symm ⟨k.val, by omega⟩).property
     exact (Finset.mem_filter.mp (hF₇_sub hm)).2
   have hpair_inj : Function.Injective pair₇ := fun k₁ k₂ h ↦ by
     have hs : e₇.symm ⟨k₁.val, by have := k₁.isLt; omega⟩ =

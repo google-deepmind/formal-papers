@@ -526,7 +526,7 @@ private lemma lp_sum_single_apply {ι : Type*} [DecidableEq ι] (F : Finset ι)
   induction F using Finset.induction_on with
   | empty => simp
   | insert a s has ih =>
-    rw [Finset.sum_insert has, lp.coeFn_add, Pi.add_apply, lp.coeFn_single, ih]
+    rw [Finset.sum_insert has, FunLike.coe_add, Pi.add_apply, lp.coeFn_single, ih]
     by_cases hxa : x = a
     · subst hxa; simp [has]
     · simp [hxa]
@@ -548,7 +548,7 @@ private lemma lp_norm_sub_sum_single_sq {ι : Type*} [DecidableEq ι] (F : Finse
 private lemma finite_subtype_closedBall {Λ : Set ℂ} (hB : HasBoundedDiskCounts Λ) (z : ℂ)
     (r : ℝ) : {x : Λ | (x : ℂ) ∈ closedBall z r}.Finite :=
   ((hB.finite_inter_closedBall z r).preimage Subtype.val_injective.injOn).subset
-    fun x hx ↦ ⟨x.2, hx⟩
+    fun x hx ↦ ⟨x.property, hx⟩
 
 private lemma card_subtype_closedBall {Λ : Set ℂ} (hB : HasBoundedDiskCounts Λ) (z : ℂ) (r : ℝ) :
     (finite_subtype_closedBall hB z r).toFinset.card = (Λ ∩ closedBall z r).ncard := by
@@ -558,7 +558,7 @@ private lemma card_subtype_closedBall {Λ : Set ℂ} (hB : HasBoundedDiskCounts 
   rw [Set.ncard_eq_toFinset_card _ hfin, ← Finset.card_image_of_injective F Subtype.val_injective]
   congr 1; ext u
   simp only [F, Finset.mem_image, Finite.mem_toFinset, mem_ofPred_eq, mem_inter_iff]
-  exact ⟨fun ⟨x, hx, hxu⟩ ↦ hxu ▸ ⟨x.2, hx⟩, fun ⟨huΛ, hur⟩ ↦ ⟨⟨u, huΛ⟩, hur, rfl⟩⟩
+  exact ⟨fun ⟨x, hx, hxu⟩ ↦ hxu ▸ ⟨x.property, hx⟩, fun ⟨huΛ, hur⟩ ↦ ⟨⟨u, huΛ⟩, hur, rfl⟩⟩
 
 private lemma tendsto_exp_neg_mul_sq_atTop {c : ℝ} (hc : 0 < c) :
     Tendsto (fun ρ : ℝ ↦ Real.exp (-c * ρ ^ 2)) atTop (𝓝 0) := by
@@ -644,14 +644,14 @@ private lemma sampling_ncard_closedBall_ge {α : ℝ} [hα : Fact (0 < α)] {Λ 
         (2 * (K : ℝ) * Real.exp α / α) * Real.exp (-(α / 2) * (ρ - 1) ^ 2) := by
       rw [lp_norm_sub_sum_single_sq F c]
       have hterm_eq : ∀ x : Λ, ‖(c : Λ → ℂ) x‖ ^ 2 = Real.exp (-α * ‖(x : ℂ) - w‖ ^ 2) := fun x ↦ by
-        rw [hb.analysisCLM_apply, norm_inner_fockNormKernel, ← Real.exp_nat_mul, Nat.cast_ofNat]
+        rw [hb.analysisCLM_apply, norm_inner_fockNormKernel, ← Real.exp_natCast_mul, Nat.cast_ofNat]
         congr 1; ring
       simp_rw [hterm_eq]
       let f_ite : Λ → ℝ := fun x ↦ if x ∈ F then 0 else Real.exp (-α * ‖(x : ℂ) - w‖ ^ 2)
       have hf_fin : ∀ s : Finset Λ, ∑ x ∈ s, f_ite x ≤
           (2 * (K : ℝ) * Real.exp α / α) * Real.exp (-(α / 2) * (ρ - 1) ^ 2) := fun s ↦ by
         let emb : {x // x ∈ s.filter (· ∉ F)} ↪ {x : Λ // ρ ≤ ‖(x : ℂ) - w‖} :=
-          ⟨fun u ↦ ⟨u.1, htail_dist u.1 (Finset.mem_filter.mp u.2).2⟩, fun u₁ u₂ h ↦
+          ⟨fun u ↦ ⟨u.val, htail_dist u.val (Finset.mem_filter.mp u.property).2⟩, fun u₁ u₂ h ↦
             Subtype.ext (congrArg (Subtype.val : {x : Λ // ρ ≤ ‖(x : ℂ) - w‖} → Λ) h)⟩
         have hsum_eq : ∑ x ∈ s, f_ite x =
             ∑ y ∈ (s.filter (· ∉ F)).attach.map emb, Real.exp (-α * ‖(y : ℂ) - w‖ ^ 2) := by
@@ -659,9 +659,9 @@ private lemma sampling_ncard_closedBall_ge {α : ℝ} [hα : Fact (0 < α)] {Λ 
           have h1 : ∑ x ∈ s.filter (· ∈ F), f_ite x = 0 :=
             Finset.sum_eq_zero fun x hx ↦ ite_eq_left (Finset.mem_filter.mp hx).2
           have h2 : ∑ x ∈ s.filter (· ∉ F), f_ite x =
-              ∑ x ∈ (s.filter (· ∉ F)).attach, Real.exp (-α * ‖(x.1 : ℂ) - w‖ ^ 2) := by
+              ∑ x ∈ (s.filter (· ∉ F)).attach, Real.exp (-α * ‖(x.val : ℂ) - w‖ ^ 2) := by
             rw [← Finset.sum_attach]
-            exact Finset.sum_congr rfl fun x _ ↦ ite_eq_right (Finset.mem_filter.mp x.2).2
+            exact Finset.sum_congr rfl fun x _ ↦ ite_eq_right (Finset.mem_filter.mp x.property).2
           rw [h1, zero_add, h2]; rfl
         rw [hsum_eq]
         exact ((summable_exp_neg_mul_sq_tail hpos hK w hρ).sum_le_tsum _
@@ -823,7 +823,7 @@ private lemma interpolating_ncard_closedBall_le {α : ℝ} [hα : Fact (0 < α)]
       have hpr := hr.norm_starProjection_span_image_sq_le F (fockNormKernel α w)
       rw [inv_pow, inv_inv] at hpr
       refine hpr.trans_eq (congrArg (M ^ 2 * ·) (Finset.sum_congr rfl fun x _ ↦ ?_))
-      rw [norm_inner_fockNormKernel, norm_sub_rev, ← Real.exp_nat_mul, Nat.cast_ofNat]
+      rw [norm_inner_fockNormKernel, norm_sub_rev, ← Real.exp_natCast_mul, Nat.cast_ofNat]
       congr 1; ring
     have hsum_int : IntegrableOn
         (fun w : ℂ ↦ M ^ 2 * ∑ x ∈ F, Real.exp (-α * ‖w - (x : ℂ)‖ ^ 2)) B_inᶜ volume :=

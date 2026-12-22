@@ -5,6 +5,7 @@ public import PaperLib.RepresentationTheory.SmoothAdmissible.HeckeAlgebra.Spheri
 public import PaperLib.Topology.LocallyCompactGroupLie.DirectIntegral
 public import Mathlib.Analysis.Normed.Operator.Compact.FiniteDimension
 public import TauCeti.RepresentationTheory.Continuous.Invariants
+public import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
@@ -50,13 +51,17 @@ smooth/admissible representations on locally compact nonarchimedean (tdlc) group
   `ContRepresentation.integratedL1Op_doubleCosetIndicatorL1_mem_heckeKOpSet`,
   `ContRepresentation.isTopIrreducible_iff_forall_heckeL1_invariants`,
   `ContRepresentation.isTopIrreducible_iff_forall_heckeKOp_invariants`,
-  `ContRepresentation.smoothRepInvariantsEquiv`,
   `ContRepresentation.isAdmissible_smoothRep_iff`,
   `ContRepresentation.isIrreducible_smoothRep_of_isAdmissible_isTopIrreducible`.
 * `ContRepresentation.forall_isCompactOperator_integratedL1Op_iff_isAdmissible`,
   `ContRepresentation.forall_isCompactOperator_integratedL1Op_iff_isAdmissible_smoothRep`,
   `ContRepresentation.forall_irred_isCompactOperator_iff_forall_irred_isAdmissible`,
   `ContRepresentation.zmodTwoSignRep_smooth_admissible_ccr_witness`.
+
+## References
+
+* Yuval Gorfine, *A Spectral Gap Absorption Principle*, arXiv:2504.07845 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -330,7 +335,7 @@ theorem compactOpenProj_mem_invariants (π : ContRepresentation ℂ G H) (hπ : 
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (v : H) :
     π.compactOpenProj hπ hcont μ K hK v ∈
       Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation :=
-  fun k ↦ π.apply_compactOpenProj_of_mem hπ hcont μ K hK k.2 v
+  fun k ↦ π.apply_compactOpenProj_of_mem hπ hcont μ K hK k.property v
 
 /-- Idempotence `P_K ∘L P_K = P_K` of `ContRepresentation.compactOpenProj`. -/
 @[simp]
@@ -346,8 +351,9 @@ theorem compactOpenProj_comp_self (π : ContRepresentation ℂ G H) (hπ : π.Is
 theorem compactOpenProj_mem_smoothSubmodule (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary)
     (hcont : π.IsStronglyContinuous) (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop]
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (v : H) :
-    π.compactOpenProj hπ hcont μ K hK v ∈ π.toRepresentation.smoothSubmodule :=
-  ⟨K, fun _ hg ↦ π.apply_compactOpenProj_of_mem hπ hcont μ K hK hg v⟩
+    π.compactOpenProj hπ hcont μ K hK v ∈ π.toRepresentation.smoothVectors :=
+  Representation.mem_smoothVectors_iff_exists_openSubgroup.mpr
+    ⟨K, fun _ hg ↦ π.apply_compactOpenProj_of_mem hπ hcont μ K hK hg v⟩
 
 end CompactOpenProj
 
@@ -362,7 +368,7 @@ locally compact nonarchimedean group `G` on a Hilbert space `H`, the smooth subm
 is dense in `H`. -/
 theorem dense_smoothSubmodule_of_isStronglyContinuous (π : ContRepresentation ℂ G H)
     (hπ : π.IsUnitary) (hcont : π.IsStronglyContinuous) :
-    Dense (π.toRepresentation.smoothSubmodule : Set H) := by
+    Dense (π.toRepresentation.smoothVectors : Set H) := by
   let _ : MeasurableSpace G := borel G
   have : BorelSpace G := ⟨rfl⟩
   let μ : Measure G := Measure.haar
@@ -383,7 +389,7 @@ theorem dense_smoothSubmodule_of_isStronglyContinuous (π : ContRepresentation �
 submodule `H^\infty` is nontrivial. -/
 theorem nontrivial_smoothSubmodule_of_isStronglyContinuous [Nontrivial H]
     (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary) (hcont : π.IsStronglyContinuous) :
-    Nontrivial π.toRepresentation.smoothSubmodule := by
+    Nontrivial π.toRepresentation.smoothVectors.toSubmodule := by
   obtain ⟨v, hv⟩ := exists_ne (0 : H)
   obtain ⟨w, hw_mem, hw_dist⟩ := Metric.mem_closure_iff.mp
     (π.dense_smoothSubmodule_of_isStronglyContinuous hπ hcont v) ‖v‖ (norm_pos_iff.mpr hv)
@@ -394,22 +400,24 @@ theorem nontrivial_smoothSubmodule_of_isStronglyContinuous [Nontrivial H]
 private theorem exists_ne_zero_smooth_of_isClosed_invariant {π : ContRepresentation ℂ G H}
     (hπ : π.IsUnitary) (hcont : π.IsStronglyContinuous) {W : Submodule ℂ H}
     (hW_closed : IsClosed (W : Set H)) (hW_inv : ∀ g : G, ∀ w ∈ W, π g w ∈ W) (hW_ne : W ≠ ⊥) :
-    ∃ w ∈ W, w ≠ 0 ∧ w ∈ π.toRepresentation.smoothSubmodule := by
+    ∃ w ∈ W, w ≠ 0 ∧ w ∈ π.toRepresentation.smoothVectors := by
   have hcomp : CompleteSpace W := hW_closed.completeSpace_coe
   obtain ⟨w₀, hw₀W, hw₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW_ne
   let πW : ContRepresentation ℂ G W := π.subrepresentation W hW_inv
   have hπW_cont : πW.IsStronglyContinuous := fun u ↦
     Topology.IsInducing.subtypeVal.continuous_iff.mpr <|
-      (hcont u.1).congr fun g ↦ (coe_subrepresentation_apply g u).symm
+      (hcont u.val).congr fun g ↦ (coe_subrepresentation_apply g u).symm
   let u₀ : W := ⟨w₀, hw₀W⟩
-  obtain ⟨u, ⟨U, hU⟩, hu_dist⟩ := Metric.mem_closure_iff.mp
+  obtain ⟨u, hu_smooth, hu_dist⟩ := Metric.mem_closure_iff.mp
     (πW.dense_smoothSubmodule_of_isStronglyContinuous (hπ.subrepresentation hW_inv) hπW_cont u₀)
     ‖u₀‖ (norm_pos_iff.mpr fun h0 ↦ hw₀_ne (congrArg Subtype.val h0))
-  refine ⟨u.1, u.2, fun h0 ↦ ?_, U, fun g hg ↦ ?_⟩
+  obtain ⟨U, hU⟩ := Representation.mem_smoothVectors_iff_exists_openSubgroup.mp hu_smooth
+  refine ⟨u.val, u.property, fun h0 ↦ ?_,
+    Representation.mem_smoothVectors_iff_exists_openSubgroup.mpr ⟨U, fun g hg ↦ ?_⟩⟩
   · have hu0 : u = 0 := Subtype.ext h0
     rw [hu0, dist_zero_right] at hu_dist; exact lt_irrefl _ hu_dist
-  · change π g u.1 = u.1
-    exact (coe_subrepresentation_apply g u).symm.trans (congrArg Subtype.val (hU g hg))
+  · change π g u.val = u.val
+    exact (coe_subrepresentation_apply g u).symm.trans (congrArg Subtype.val (hU hg))
 
 end SmoothDensity
 
@@ -455,18 +463,16 @@ theorem isIrreducible_smooth_iff_forall_hecke_invariants {G k V : Type*}
       refine hU_ne (Subrepresentation.toSubmodule_injective ?_)
       rw [Subrepresentation.toSubmodule_bot, eq_bot_iff]
       exact fun x hx ↦ hall x hx
-    obtain ⟨K₁, hK₁, hu₀K₁⟩ := (ρ.mem_smoothSubmodule_iff_exists_compact_openSubgroup u₀).mp
-      ((ρ.isSmooth_iff_smoothSubmodule_eq_top.mp hρ).symm ▸ Submodule.mem_top)
+    obtain ⟨K₁, hK₁, hu₀K₁⟩ := isSmooth_iff_exists_isCompact_openSubgroup.mp hρ u₀
     refine Subrepresentation.toSubmodule_injective ?_
     rw [Subrepresentation.toSubmodule_top, Submodule.eq_top_iff']
     intro v
-    obtain ⟨K₂, hK₂, hvK₂⟩ := (ρ.mem_smoothSubmodule_iff_exists_compact_openSubgroup v).mp
-      ((ρ.isSmooth_iff_smoothSubmodule_eq_top.mp hρ).symm ▸ Submodule.mem_top)
+    obtain ⟨K₂, hK₂, hvK₂⟩ := isSmooth_iff_exists_isCompact_openSubgroup.mp hρ v
     let K : OpenSubgroup G := K₁ ⊓ K₂
     have hK : IsCompact (K : Set G) := hK₁.inter_right K₂.isClosed
     have hHT : IsHeckeTriple (⊤ : Submonoid G) K.toSubgroup K.toSubgroup := K.isHeckeTriple_top hK
-    let uK : invariants (ρ.comp K.toSubgroup.subtype) := ⟨u₀, fun k ↦ hu₀K₁ ⟨k.1, k.2.1⟩⟩
-    let vK : invariants (ρ.comp K.toSubgroup.subtype) := ⟨v, fun k ↦ hvK₂ ⟨k.1, k.2.2⟩⟩
+    let uK : invariants (ρ.comp K.toSubgroup.subtype) := ⟨u₀, fun k ↦ hu₀K₁ k.property.1⟩
+    let vK : invariants (ρ.comp K.toSubgroup.subtype) := ⟨v, fun k ↦ hvK₂ k.property.2⟩
     let W := Submodule.span (𝕋 (⊤ : Submonoid G) K.toSubgroup k) {uK}
     have hW_ne : W ≠ ⊥ := by
       intro hbot
@@ -503,12 +509,6 @@ theorem isCompact_doubleCoset (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) 
   rw [DoubleCoset.doubleCoset]
   exact (hK.mul isCompact_singleton).mul hK
 
-/-- For any open subgroup `K`, every double coset `K g K` is open. -/
-theorem isOpen_doubleCoset (K : OpenSubgroup G) (g : G) :
-    IsOpen (DoubleCoset.doubleCoset g (K : Set G) (K : Set G)) := by
-  rw [DoubleCoset.doubleCoset]
-  exact K.isOpen.mul_right.mul_right
-
 end DoubleCosetTop
 
 section HeckeL1Ops
@@ -537,7 +537,7 @@ theorem coe_heckeKOp_apply (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (f : G →₁[μ] ℂ)
     (w : Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation) :
     (π.heckeKOp hπ hcont μ K hK f w : H) =
-      π.compactOpenProj hπ hcont μ K hK (π.integratedL1Op hπ hcont μ f w.1) := rfl
+      π.compactOpenProj hπ hcont μ K hK (π.integratedL1Op hπ hcont μ f w.val) := rfl
 
 /-- Family of compressed $L^1$ Hecke operators `heckeKOp` acting on `H^K`. -/
 noncomputable def heckeKOpSet (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary)
@@ -560,7 +560,7 @@ theorem mem_heckeKOpSet_iff {π : ContRepresentation ℂ G H} {hπ : π.IsUnitar
 /-- Indicator in $L^1(G, \mu)$ of a compact open double coset `K g K`. -/
 noncomputable def doubleCosetIndicatorL1 (μ : Measure G) [IsFiniteMeasureOnCompacts μ]
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (g : G) : G →₁[μ] ℂ :=
-  indicatorConstLp 1 (isOpen_doubleCoset K g).measurableSet
+  indicatorConstLp 1 (K.isOpen.doubleCoset g (K : Set G)).measurableSet
     ((isCompact_doubleCoset K hK g).measure_lt_top (μ := μ)).ne (1 : ℂ)
 
 /-- For every double coset `K g K`, `π(1_{K g K})` preserves `H^K` and its restriction belongs to
@@ -570,7 +570,7 @@ theorem integratedL1Op_doubleCosetIndicatorL1_mem_heckeKOpSet
     (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop]
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G)) (g : G) :
     ∃ (hinv : ∀ w : Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation,
-        π.integratedL1Op hπ hcont μ (doubleCosetIndicatorL1 μ K hK g) w.1 ∈
+        π.integratedL1Op hπ hcont μ (doubleCosetIndicatorL1 μ K hK g) w.val ∈
           Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation),
       ((π.integratedL1Op hπ hcont μ (doubleCosetIndicatorL1 μ K hK g)).comp
         (Representation.invariants
@@ -578,33 +578,33 @@ theorem integratedL1Op_doubleCosetIndicatorL1_mem_heckeKOpSet
         (Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation) hinv ∈
         π.heckeKOpSet hπ hcont μ K hK := by
   have hinv : ∀ w : Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation,
-      π.integratedL1Op hπ hcont μ (doubleCosetIndicatorL1 μ K hK g) w.1 ∈
+      π.integratedL1Op hπ hcont μ (doubleCosetIndicatorL1 μ K hK g) w.val ∈
         Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation := by
     intro w k
     let S := DoubleCoset.doubleCoset g (K : Set G) (K : Set G)
-    have hS_open : IsOpen S := isOpen_doubleCoset K g
+    have hS_open : IsOpen S := K.isOpen.doubleCoset g (K : Set G)
     have hint := integrableOn_orbit_of_measure_ne_top hπ hcont hS_open.measurableSet
-      ((isCompact_doubleCoset K hK g).measure_lt_top (μ := μ)).ne w.1
-    change π k.1 (π.integratedL1Op hπ hcont μ (doubleCosetIndicatorL1 μ K hK g) w.1) = _
+      ((isCompact_doubleCoset K hK g).measure_lt_top (μ := μ)).ne w.val
+    change π k.val (π.integratedL1Op hπ hcont μ (doubleCosetIndicatorL1 μ K hK g) w.val) = _
     rw [doubleCosetIndicatorL1, integratedL1Op_indicatorConstLp]
     simp only [one_smul]
-    change π k.1 (∫ x in S, π x w.1 ∂μ) = ∫ x in S, π x w.1 ∂μ
-    rw [← (π k.1).integral_comp_comm hint, ← integral_indicator hS_open.measurableSet,
+    change π k.val (∫ x in S, π x w.val ∂μ) = ∫ x in S, π x w.val ∂μ
+    rw [← (π k.val).integral_comp_comm hint, ← integral_indicator hS_open.measurableSet,
       ← integral_indicator hS_open.measurableSet,
-      ← integral_mul_left_eq_self (fun x ↦ S.indicator (fun y ↦ π y w.1) x) k.1]
+      ← integral_mul_left_eq_self (fun x ↦ S.indicator (fun y ↦ π y w.val) x) k.val]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only
-    have hm : k.1 * x ∈ S ↔ x ∈ S := by
+    have hm : k.val * x ∈ S ↔ x ∈ S := by
       refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
       · obtain ⟨k₁, hk₁, k₂, hk₂, heq⟩ := DoubleCoset.mem_doubleCoset.mp hx
-        refine DoubleCoset.mem_doubleCoset.mpr ⟨k.1⁻¹ * k₁, K.mul_mem (K.inv_mem k.2) hk₁,
+        refine DoubleCoset.mem_doubleCoset.mpr ⟨k.val⁻¹ * k₁, K.mul_mem (K.inv_mem k.property) hk₁,
           k₂, hk₂, ?_⟩
         calc
-          x = k.1⁻¹ * (k.1 * x) := (inv_mul_cancel_left k.1 x).symm
-          _ = k.1⁻¹ * (k₁ * g * k₂) := by rw [heq]
-          _ = k.1⁻¹ * k₁ * g * k₂ := by group
+          x = k.val⁻¹ * (k.val * x) := (inv_mul_cancel_left k.val x).symm
+          _ = k.val⁻¹ * (k₁ * g * k₂) := by rw [heq]
+          _ = k.val⁻¹ * k₁ * g * k₂ := by group
       · obtain ⟨k₁, hk₁, k₂, hk₂, rfl⟩ := DoubleCoset.mem_doubleCoset.mp hx
-        refine DoubleCoset.mem_doubleCoset.mpr ⟨k.1 * k₁, K.mul_mem k.2 hk₁, k₂, hk₂, ?_⟩
+        refine DoubleCoset.mem_doubleCoset.mpr ⟨k.val * k₁, K.mul_mem k.property hk₁, k₂, hk₂, ?_⟩
         group
     by_cases hx : x ∈ S
     · rw [indicator_of_mem hx, indicator_of_mem (hm.mpr hx), ← mul_apply_eq_comp, ← map_mul]
@@ -628,10 +628,12 @@ private theorem exists_heckeKOp_norm_sub_lt [R1Space G]
     (w : Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation)
     (g : G) {δ : ℝ} (hδ : 0 < δ) :
     ∃ f : G →₁[μ] ℂ,
-      ‖(π.heckeKOp hπ hcont μ K hK f w : H) - π.compactOpenProj hπ hcont μ K hK (π g w.1)‖ < δ := by
-  have h1 : π 1 (π g w.1) = π g w.1 := by simp
-  have hnhds : (fun x : G ↦ π x (π g w.1)) ⁻¹' Metric.ball (π 1 (π g w.1)) (δ / 2) ∈ 𝓝 (1 : G) :=
-    (hcont (π g w.1)).continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds _ (half_pos hδ))
+      ‖(π.heckeKOp hπ hcont μ K hK f w : H) -
+          π.compactOpenProj hπ hcont μ K hK (π g w.val)‖ < δ := by
+  have h1 : π 1 (π g w.val) = π g w.val := by simp
+  have hnhds : (fun x : G ↦ π x (π g w.val)) ⁻¹' Metric.ball (π 1 (π g w.val)) (δ / 2) ∈ 𝓝
+      (1 : G) :=
+    (hcont (π g w.val)).continuousAt.preimage_mem_nhds (Metric.ball_mem_nhds _ (half_pos hδ))
   obtain ⟨K', hK', hK'sub⟩ := Representation.exists_compact_openSubgroup_subset hnhds
   let Kg : Set G := (K' : Set G) * {g}
   have hKg_open : IsOpen Kg := K'.isOpen.mul_right
@@ -643,36 +645,36 @@ private theorem exists_heckeKOp_norm_sub_lt [R1Space G]
     indicatorConstLp 1 hKg_open.measurableSet (hKg_comp.measure_lt_top (μ := μ)).ne 1
   refine ⟨f₀, ?_⟩
   rw [coe_heckeKOp_apply, ← map_sub]
-  have hf₀_sub : ‖π.integratedL1Op hπ hcont μ f₀ w.1 - π g w.1‖ < δ := by
+  have hf₀_sub : ‖π.integratedL1Op hπ hcont μ f₀ w.val - π g w.val‖ < δ := by
     rw [map_smul, FunLike.coe_smul, Pi.smul_apply, integratedL1Op_indicatorConstLp,
       ← Complex.ofReal_inv, Complex.coe_smul]
     simp only [one_smul]
     have hint_Kg := integrableOn_orbit_of_measure_ne_top hπ hcont hKg_open.measurableSet
-      (hKg_comp.measure_lt_top (μ := μ)).ne w.1
-    have hsub_eq : (μ Kg).toReal⁻¹ • ∫ x in Kg, π x w.1 ∂μ - π g w.1 =
-        (μ Kg).toReal⁻¹ • ∫ x in Kg, (π x w.1 - π g w.1) ∂μ := by
+      (hKg_comp.measure_lt_top (μ := μ)).ne w.val
+    have hsub_eq : (μ Kg).toReal⁻¹ • ∫ x in Kg, π x w.val ∂μ - π g w.val =
+        (μ Kg).toReal⁻¹ • ∫ x in Kg, (π x w.val - π g w.val) ∂μ := by
       rw [integral_sub hint_Kg (integrableOn_const (hKg_comp.measure_lt_top (μ := μ)).ne),
         setIntegral_const, Measure.real_def, smul_sub, smul_smul, inv_mul_cancel₀ hKg_pos.ne',
         one_smul]
     rw [hsub_eq, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hKg_pos.le)]
-    have hb : ‖∫ x in Kg, (π x w.1 - π g w.1) ∂μ‖ ≤ (δ / 2) * μ.real Kg :=
+    have hb : ‖∫ x in Kg, (π x w.val - π g w.val) ∂μ‖ ≤ (δ / 2) * μ.real Kg :=
       norm_setIntegral_le_of_norm_le_const (hKg_comp.measure_lt_top (μ := μ)) <| by
         intro x hx
         rcases Set.mem_mul.mp hx with ⟨k', hk', y, hy, rfl⟩
         rw [Set.mem_singleton_iff.mp hy]
-        have hk_b : dist (π k' (π g w.1)) (π 1 (π g w.1)) < δ / 2 := hK'sub hk'
+        have hk_b : dist (π k' (π g w.val)) (π 1 (π g w.val)) < δ / 2 := hK'sub hk'
         rw [dist_eq_norm, h1, ← mul_apply_eq_comp, ← map_mul] at hk_b; exact hk_b.le
     rw [Measure.real_def] at hb
     calc
-      (μ Kg).toReal⁻¹ * ‖∫ x in Kg, (π x w.1 - π g w.1) ∂μ‖ ≤
+      (μ Kg).toReal⁻¹ * ‖∫ x in Kg, (π x w.val - π g w.val) ∂μ‖ ≤
           (μ Kg).toReal⁻¹ * ((δ / 2) * (μ Kg).toReal) := by gcongr
       _ = δ / 2 := by rw [mul_comm (δ / 2), inv_mul_cancel_left₀ hKg_pos.ne']
       _ < δ := half_lt_self hδ
   calc
-    ‖π.compactOpenProj hπ hcont μ K hK (π.integratedL1Op hπ hcont μ f₀ w.1 - π g w.1)‖ ≤
-        ‖π.compactOpenProj hπ hcont μ K hK‖ * ‖π.integratedL1Op hπ hcont μ f₀ w.1 - π g w.1‖ :=
+    ‖π.compactOpenProj hπ hcont μ K hK (π.integratedL1Op hπ hcont μ f₀ w.val - π g w.val)‖ ≤
+        ‖π.compactOpenProj hπ hcont μ K hK‖ * ‖π.integratedL1Op hπ hcont μ f₀ w.val - π g w.val‖ :=
       (π.compactOpenProj hπ hcont μ K hK).le_opNorm _
-    _ ≤ 1 * ‖π.integratedL1Op hπ hcont μ f₀ w.1 - π g w.1‖ := by
+    _ ≤ 1 * ‖π.integratedL1Op hπ hcont μ f₀ w.val - π g w.val‖ := by
       gcongr; exact π.norm_compactOpenProj_le_one hπ hcont μ K hK
     _ < δ := by simpa only [one_mul] using hf₀_sub
 
@@ -696,7 +698,7 @@ theorem isTopIrreducible_iff_forall_heckeL1_invariants [R1Space G]
     fun ⟨hnt, hforall⟩ ↦ ?_⟩
   · rw [or_iff_not_imp_left]; intro hW_ne
     obtain ⟨w₀, hw₀W, hw₀_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW_ne
-    let S₀ : Submodule ℂ H := Submodule.span ℂ (Set.range fun g : G ↦ π g w₀.1)
+    let S₀ : Submodule ℂ H := Submodule.span ℂ (Set.range fun g : G ↦ π g w₀.val)
     let M : Submodule ℂ H := S₀.topologicalClosure
     have hM_closed : IsClosed (M : Set H) := S₀.isClosed_topologicalClosure
     have hM_inv : ∀ g : G, ∀ u ∈ M, π g u ∈ M := fun g u hu ↦ by
@@ -705,13 +707,13 @@ theorem isTopIrreducible_iff_forall_heckeL1_invariants [R1Space G]
           (Submodule.span_le.mpr fun _ hx ↦ by
             rcases hx with ⟨x, rfl⟩
             refine S₀.le_topologicalClosure (Submodule.subset_span ⟨g * x, ?_⟩)
-            change π (g * x) w₀.1 = π g (π x w₀.1)
+            change π (g * x) w₀.val = π g (π x w₀.val)
             rw [map_mul, mul_apply_eq_comp])
           (hM_closed.preimage (π g).continuous)
       exact hsub hu
     have hM_ne : M ≠ ⊥ := by
       intro hbot
-      have hm : w₀.1 ∈ (⊥ : Submodule ℂ H) :=
+      have hm : w₀.val ∈ (⊥ : Submodule ℂ H) :=
         hbot ▸ S₀.le_topologicalClosure (Submodule.subset_span ⟨1, by simp⟩)
       rw [Submodule.mem_bot] at hm
       exact hw₀_ne (Subtype.ext hm)
@@ -733,20 +735,20 @@ theorem isTopIrreducible_iff_forall_heckeL1_invariants [R1Space G]
       · intro c y _ hy; rw [map_smul]; exact W.smul_mem c hy
     rw [Submodule.eq_top_iff']; intro v; apply hW_closed.closure_subset
     rw [Metric.mem_closure_iff]; intro ε hε
-    have hvM : v.1 ∈ closure (S₀ : Set H) :=
-      S₀.topologicalClosure_coe ▸ (hM_top ▸ Submodule.mem_top : v.1 ∈ (M : Set H))
+    have hvM : v.val ∈ closure (S₀ : Set H) :=
+      S₀.topologicalClosure_coe ▸ (hM_top ▸ Submodule.mem_top : v.val ∈ (M : Set H))
     rw [Metric.mem_closure_iff] at hvM
     obtain ⟨z, hz_span, hz_dist⟩ := hvM ε hε
     refine ⟨pK z, hspan_mem z hz_span, ?_⟩
     rw [Subtype.dist_eq, dist_eq_norm]
-    change ‖v.1 - π.compactOpenProj hπ hcont μ K hK z‖ < ε
-    have hv_fix := π.compactOpenProj_of_mem_invariants hπ hcont μ K hK v.2
+    change ‖v.val - π.compactOpenProj hπ hcont μ K hK z‖ < ε
+    have hv_fix := π.compactOpenProj_of_mem_invariants hπ hcont μ K hK v.property
     calc
-      ‖v.1 - π.compactOpenProj hπ hcont μ K hK z‖ =
-          ‖π.compactOpenProj hπ hcont μ K hK (v.1 - z)‖ := by rw [map_sub, hv_fix]
-      _ ≤ ‖π.compactOpenProj hπ hcont μ K hK‖ * ‖v.1 - z‖ :=
+      ‖v.val - π.compactOpenProj hπ hcont μ K hK z‖ =
+          ‖π.compactOpenProj hπ hcont μ K hK (v.val - z)‖ := by rw [map_sub, hv_fix]
+      _ ≤ ‖π.compactOpenProj hπ hcont μ K hK‖ * ‖v.val - z‖ :=
         (π.compactOpenProj hπ hcont μ K hK).le_opNorm _
-      _ ≤ 1 * ‖v.1 - z‖ := by gcongr; exact π.norm_compactOpenProj_le_one hπ hcont μ K hK
+      _ ≤ 1 * ‖v.val - z‖ := by gcongr; exact π.norm_compactOpenProj_le_one hπ hcont μ K hK
       _ < ε := by simpa only [one_mul, dist_eq_norm] using hz_dist
   · rw [isTopIrreducible_iff]
     refine ⟨hnt, fun U hU_closed hU_inv ↦ ?_⟩
@@ -754,11 +756,11 @@ theorem isTopIrreducible_iff_forall_heckeL1_invariants [R1Space G]
     obtain ⟨w₀, hw₀U, hw₀_ne, hw₀_smooth⟩ :=
       exists_ne_zero_smooth_of_isClosed_invariant hπ hcont hU_closed hU_inv hU_ne
     obtain ⟨K₁, hK₁, hw₀K₁⟩ :=
-      (π.toRepresentation.mem_smoothSubmodule_iff_exists_compact_openSubgroup w₀).mp hw₀_smooth
-    have hsmooth_sub : (π.toRepresentation.smoothSubmodule : Set H) ⊆ (U : Set H) := by
+      Representation.mem_smoothVectors_iff_exists_isCompact_openSubgroup.mp hw₀_smooth
+    have hsmooth_sub : (π.toRepresentation.smoothVectors : Set H) ⊆ (U : Set H) := by
       intro v hv
       obtain ⟨K₂, hK₂, hvK₂⟩ :=
-        (π.toRepresentation.mem_smoothSubmodule_iff_exists_compact_openSubgroup v).mp hv
+        Representation.mem_smoothVectors_iff_exists_isCompact_openSubgroup.mp hv
       let K : OpenSubgroup G := K₁ ⊓ K₂
       have hK : IsCompact (K : Set G) := hK₁.inter_right K₂.isClosed
       let HK := Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation
@@ -766,19 +768,19 @@ theorem isTopIrreducible_iff_forall_heckeL1_invariants [R1Space G]
       have hW_hecke : ∀ f : G →₁[μ] ℂ, ∀ w ∈ W, π.heckeKOp hπ hcont μ K hK f w ∈ W := by
         intro f w hw
         have hint_U := integral_mem_of_isClosed hU_closed
-          (integrable_smul_orbit hπ hcont (L1.integrable_coeFn f) w.1)
-          fun g ↦ U.smul_mem (f g) (hU_inv g w.1 hw)
+          (integrable_smul_orbit hπ hcont (L1.integrable_coeFn f) w.val)
+          fun g ↦ U.smul_mem (f g) (hU_inv g w.val hw)
         exact integral_mem_of_isClosed hU_closed
           (integrable_smul_orbit hπ hcont (L1.integrable_coeFn (compactOpenIndicatorL1 μ K hK)) _)
           fun g ↦ U.smul_mem _ (hU_inv g _ hint_U)
-      let wK : HK := ⟨w₀, fun k ↦ hw₀K₁ ⟨k.1, k.2.1⟩⟩
-      let vK : HK := ⟨v, fun k ↦ hvK₂ ⟨k.1, k.2.2⟩⟩
+      let wK : HK := ⟨w₀, fun k ↦ hw₀K₁ k.property.1⟩
+      let vK : HK := ⟨v, fun k ↦ hvK₂ k.property.2⟩
       have hW_ne : W ≠ ⊥ := by
         intro hbot
         have hm : wK ∈ (⊥ : Submodule ℂ HK) := hbot ▸ (hw₀U : wK ∈ W)
         rw [Submodule.mem_bot] at hm
         exact hw₀_ne (congrArg Subtype.val hm)
-      have hW_top := (hforall K hK W (hU_closed.preimage continuous_subtype_val)
+      have hW_top := (hforall K hK W (hU_closed.preimage continuous_subtypeVal)
         hW_hecke).resolve_left hW_ne
       exact (hW_top ▸ Submodule.mem_top : vK ∈ W)
     rw [Submodule.eq_top_iff']; intro x
@@ -813,35 +815,21 @@ section Equiv
 variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
-/-- Canonical `ℂ`-linear isomorphism between `(H^\infty)^K` and `H^K` for any open subgroup `K`. -/
-noncomputable def smoothRepInvariantsEquiv (π : ContRepresentation ℂ G H) (K : OpenSubgroup G) :
-    Representation.invariants (π.toRepresentation.smoothRep.comp K.toSubgroup.subtype) ≃ₗ[ℂ]
-      Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation where
-  toFun v := ⟨v.1.1, fun k ↦ congrArg Subtype.val (v.2 k)⟩
-  invFun w := ⟨⟨w.1, K, fun g hg ↦ w.2 ⟨g, hg⟩⟩, fun k ↦ Subtype.ext (w.2 k)⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- Coercion to `H` of `ContRepresentation.smoothRepInvariantsEquiv`. -/
-@[simp, grind =]
-theorem coe_smoothRepInvariantsEquiv_apply (π : ContRepresentation ℂ G H) (K : OpenSubgroup G)
-    (v : Representation.invariants (π.toRepresentation.smoothRep.comp K.toSubgroup.subtype)) :
-    (π.smoothRepInvariantsEquiv K v : H) = v.1.1 := rfl
-
-/-- `π.toRepresentation.smoothRep` is admissible iff `H^K` is finite-dimensional for all compact
-open subgroups `K`. -/
+/-- `π.toRepresentation.smoothVectors.toRepresentation` is admissible iff `H^K` is
+finite-dimensional for all compact open subgroups `K`. -/
 theorem isAdmissible_smoothRep_iff (π : ContRepresentation ℂ G H) :
-    π.toRepresentation.smoothRep.IsAdmissible ↔
+    π.toRepresentation.smoothVectors.toRepresentation.IsAdmissible ↔
       ∀ K : OpenSubgroup G, IsCompact (K : Set G) →
         FiniteDimensional ℂ
           (Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation) := by
   rw [Representation.isAdmissible_iff]
-  refine ⟨fun ⟨_, hfin⟩ K hK ↦ ?_,
-    fun hfin ↦ ⟨π.toRepresentation.isSmooth_smoothRep, fun K hK ↦ ?_⟩⟩
-  · have hKfin := hfin K hK; exact Module.Finite.equiv (π.smoothRepInvariantsEquiv K)
-  · have hKfin := hfin K hK; exact Module.Finite.equiv (π.smoothRepInvariantsEquiv K).symm
+  refine ⟨fun ⟨_, hfin⟩ K hK ↦ ?_, fun hfin ↦ ⟨inferInstance, fun K hK ↦ ?_⟩⟩
+  · have hKfin := hfin K hK
+    exact Module.Finite.equiv (Representation.smoothVectorsInvariantsEquiv π.toRepresentation K)
+  · have hKfin : Module.Finite ℂ
+        (Representation.invariants (π.toRepresentation.comp K.toSubgroup.subtype)) := hfin K hK
+    exact Module.Finite.equiv
+      (Representation.smoothVectorsInvariantsEquiv π.toRepresentation K).symm
 
 end Equiv
 
@@ -854,12 +842,12 @@ private theorem compactOpenProj_eq_smoothAverage [R1Space G] [MeasurableSpace G]
     (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary) (hcont : π.IsStronglyContinuous)
     (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop]
     (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
-    (v : π.toRepresentation.smoothSubmodule) :
-    π.compactOpenProj hπ hcont μ K hK v.1 =
-      (Representation.smoothAverage π.toRepresentation.smoothRep
-        π.toRepresentation.isSmooth_smoothRep K hK v : H) := by
+    (v : π.toRepresentation.smoothVectors.toSubmodule) :
+    π.compactOpenProj hπ hcont μ K hK v.val =
+      (Representation.smoothAverage π.toRepresentation.smoothVectors.toRepresentation
+        inferInstance K hK v : H) := by
   classical
-  obtain ⟨U, hU⟩ := v.2
+  obtain ⟨U, hU⟩ := Representation.mem_smoothVectors_iff_exists_openSubgroup.mp v.property
   let H₀ : Subgroup K.toSubgroup := U.toSubgroup.subgroupOf K.toSubgroup
   let N : Subgroup K.toSubgroup := H₀.normalCore
   have hN_open : IsOpen (N : Set K.toSubgroup) :=
@@ -868,47 +856,48 @@ private theorem compactOpenProj_eq_smoothAverage [R1Space G] [MeasurableSpace G]
   have hN_fin : N.FiniteIndex := Representation.finiteIndex_of_isOpen_subgroup hK N hN_open
   let _ : Fintype (K.toSubgroup ⧸ N) := Fintype.ofFinite (K.toSubgroup ⧸ N)
   have hvN : v ∈ Representation.invariants
-      ((π.toRepresentation.smoothRep.comp K.toSubgroup.subtype).comp N.subtype) :=
-    fun n ↦ Subtype.ext (hU n.1.1 (H₀.normalCore_le n.2))
-  rw [Representation.smoothAverage_eq_of_fintype_quotient π.toRepresentation.smoothRep
-    π.toRepresentation.isSmooth_smoothRep K hK N hvN]
+      ((π.toRepresentation.smoothVectors.toRepresentation.comp K.toSubgroup.subtype).comp
+        N.subtype) :=
+    fun n ↦ Subtype.ext (hU (H₀.normalCore_le n.property))
+  rw [Representation.smoothAverage_eq_of_fintype_quotient
+    π.toRepresentation.smoothVectors.toRepresentation inferInstance K hK N hvN]
   let N_G : Subgroup G := N.map K.toSubgroup.subtype
   have hNG_open : IsOpen (N_G : Set G) := by
     obtain ⟨V, hV_open, hV_pre⟩ := isOpen_induced_iff.mp hN_open
     have heq : (N_G : Set G) = (K : Set G) ∩ V := by
       ext x
-      refine ⟨fun ⟨k, hkN, hkx⟩ ↦ hkx ▸ ⟨k.2, ?_⟩, fun ⟨hxK, hxV⟩ ↦ ⟨⟨x, hxK⟩, ?_, rfl⟩⟩
+      refine ⟨fun ⟨k, hkN, hkx⟩ ↦ hkx ▸ ⟨k.property, ?_⟩, fun ⟨hxK, hxV⟩ ↦ ⟨⟨x, hxK⟩, ?_, rfl⟩⟩
       · have hkV : k ∈ Subtype.val ⁻¹' V := hV_pre.symm ▸ hkN
         exact hkV
       · rw [← hV_pre]; exact hxV
     exact heq ▸ K.isOpen.inter hV_open
   have hNG_comp : IsCompact (N_G : Set G) :=
-    hK.of_isClosed_subset (N_G.isClosed_of_isOpen hNG_open) fun x ⟨k, _, hkx⟩ ↦ hkx ▸ k.2
-  let Cset : K.toSubgroup ⧸ N → Set G := fun q ↦ q.out.1 • (N_G : Set G)
-  have hC_meas : ∀ q, MeasurableSet (Cset q) := fun q ↦ (hNG_open.smul q.out.1).measurableSet
+    hK.of_isClosed_subset (N_G.isClosed_of_isOpen hNG_open) fun x ⟨k, _, hkx⟩ ↦ hkx ▸ k.property
+  let Cset : K.toSubgroup ⧸ N → Set G := fun q ↦ q.out.val • (N_G : Set G)
+  have hC_meas : ∀ q, MeasurableSet (Cset q) := fun q ↦ (hNG_open.smul q.out.val).measurableSet
   have hC_disj : Pairwise fun q₁ q₂ ↦ Disjoint (Cset q₁) (Cset q₂) := by
     intro q₁ q₂ hne; rw [Set.disjoint_left]
     rintro _ ⟨_, ⟨n₁, hn₁, rfl⟩, rfl⟩ ⟨_, ⟨n₂, hn₂, rfl⟩, heq⟩; apply hne
-    have hmul : q₁.out.1 * n₁.1 = q₂.out.1 * n₂.1 := heq.symm
+    have hmul : q₁.out.val * n₁.val = q₂.out.val * n₂.val := heq.symm
     have hsub : q₁.out⁻¹ * q₂.out = n₁ * n₂⁻¹ := Subtype.ext <| by
-      change q₁.out.1⁻¹ * q₂.out.1 = n₁.1 * n₂.1⁻¹
+      change q₁.out.val⁻¹ * q₂.out.val = n₁.val * n₂.val⁻¹
       calc
-        q₁.out.1⁻¹ * q₂.out.1 = q₁.out.1⁻¹ * (q₂.out.1 * n₂.1) * n₂.1⁻¹ := by group
-        _ = q₁.out.1⁻¹ * (q₁.out.1 * n₁.1) * n₂.1⁻¹ := by rw [hmul]
-        _ = n₁.1 * n₂.1⁻¹ := by group
+        q₁.out.val⁻¹ * q₂.out.val = q₁.out.val⁻¹ * (q₂.out.val * n₂.val) * n₂.val⁻¹ := by group
+        _ = q₁.out.val⁻¹ * (q₁.out.val * n₁.val) * n₂.val⁻¹ := by rw [hmul]
+        _ = n₁.val * n₂.val⁻¹ := by group
     have hmem : q₁.out⁻¹ * q₂.out ∈ N := hsub ▸ N.mul_mem hn₁ (N.inv_mem hn₂)
     rwa [← QuotientGroup.out_eq' q₁, ← QuotientGroup.out_eq' q₂, QuotientGroup.eq]
   have hC_union : (⋃ q : K.toSubgroup ⧸ N, Cset q) = (K : Set G) := by
     ext x; simp only [mem_iUnion, Cset, mem_smul_set, N_G, Subgroup.coe_map,
       Subgroup.coe_subtype, mem_image, Subtype.exists]
     refine ⟨?_, fun hx ↦ ?_⟩
-    · rintro ⟨q, _, ⟨k, hkK, _, rfl⟩, rfl⟩; exact K.toSubgroup.mul_mem q.out.2 hkK
+    · rintro ⟨q, _, ⟨k, hkK, _, rfl⟩, rfl⟩; exact K.toSubgroup.mul_mem q.out.property hkK
     · let xK : K.toSubgroup := ⟨x, hx⟩
       let q : K.toSubgroup ⧸ N := QuotientGroup.mk xK
-      exact ⟨q, (q.out⁻¹ * xK).1,
-        ⟨q.out⁻¹ * xK, (q.out⁻¹ * xK).2, QuotientGroup.eq.mp (QuotientGroup.out_eq' q), rfl⟩,
-        mul_inv_cancel_left q.out.1 x⟩
-  have hμC : ∀ q, μ (Cset q) = μ (N_G : Set G) := fun q ↦ measure_smul μ q.out.1 (N_G : Set G)
+      exact ⟨q, (q.out⁻¹ * xK).val,
+        ⟨q.out⁻¹ * xK, (q.out⁻¹ * xK).property, QuotientGroup.eq.mp (QuotientGroup.out_eq' q), rfl⟩,
+        mul_inv_cancel_left q.out.val x⟩
+  have hμC : ∀ q, μ (Cset q) = μ (N_G : Set G) := fun q ↦ measure_smul μ q.out.val (N_G : Set G)
   have hNG_pos : 0 < (μ (N_G : Set G)).toReal :=
     ENNReal.toReal_pos (hNG_open.measure_ne_zero μ ⟨1, N_G.one_mem⟩)
       (hNG_comp.measure_lt_top (μ := μ)).ne
@@ -918,19 +907,19 @@ private theorem compactOpenProj_eq_smoothAverage [R1Space G] [MeasurableSpace G]
     simp only [hμC, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ENNReal.toReal_mul,
       ENNReal.toReal_natCast]
   have hint_K := integrableOn_orbit_of_measure_ne_top hπ hcont K.isOpen.measurableSet
-    (hK.measure_lt_top (μ := μ)).ne v.1
-  have hdecomp : ∫ k in (K : Set G), π k v.1 ∂μ = ∑ q, ∫ x in Cset q, π x v.1 ∂μ := by
+    (hK.measure_lt_top (μ := μ)).ne v.val
+  have hdecomp : ∫ k in (K : Set G), π k v.val ∂μ = ∑ q, ∫ x in Cset q, π x v.val ∂μ := by
     rw [← hC_union]
     exact integral_iUnion_fintype hC_meas hC_disj fun q ↦
       hint_K.mono_set (hC_union ▸ subset_iUnion Cset q)
   rw [compactOpenProj_apply, hdecomp]
-  have hterm : ∀ q : K.toSubgroup ⧸ N, ∫ x in Cset q, π x v.1 ∂μ =
-      (μ (N_G : Set G)).toReal • π q.out.1 v.1 := fun q ↦ by
-    have hcongr : ∫ x in Cset q, π x v.1 ∂μ = ∫ _ in Cset q, π q.out.1 v.1 ∂μ :=
+  have hterm : ∀ q : K.toSubgroup ⧸ N, ∫ x in Cset q, π x v.val ∂μ =
+      (μ (N_G : Set G)).toReal • π q.out.val v.val := fun q ↦ by
+    have hcongr : ∫ x in Cset q, π x v.val ∂μ = ∫ _ in Cset q, π q.out.val v.val ∂μ :=
       setIntegral_congr_fun (hC_meas q) fun x hx ↦ by
         rcases hx with ⟨_, ⟨n, hn, rfl⟩, rfl⟩
-        change π (q.out.1 * n.1) v.1 = π q.out.1 v.1
-        have hfix : π n.1 v.1 = v.1 := hU n.1 (H₀.normalCore_le hn)
+        change π (q.out.val * n.val) v.val = π q.out.val v.val
+        have hfix : π n.val v.val = v.val := hU (H₀.normalCore_le hn)
         rw [map_mul, mul_apply_eq_comp, hfix]
     rw [hcongr, setIntegral_const, Measure.real_def, hμC]
   simp_rw [hterm, ← Finset.smul_sum]
@@ -939,95 +928,100 @@ private theorem compactOpenProj_eq_smoothAverage [R1Space G] [MeasurableSpace G]
     Submodule.coe_sum]
   congr 1; refine Finset.sum_congr rfl fun q _ ↦ ?_
   have hq : ((Representation.quotientToInvariants
-      (π.toRepresentation.smoothRep.comp K.toSubgroup.subtype) N q ⟨v, hvN⟩ :
+      (π.toRepresentation.smoothVectors.toRepresentation.comp K.toSubgroup.subtype) N q ⟨v, hvN⟩ :
       Representation.invariants
-        ((π.toRepresentation.smoothRep.comp K.toSubgroup.subtype).comp N.subtype)) :
-      π.toRepresentation.smoothSubmodule) = π.toRepresentation.smoothRep q.out.1 v := by
+        ((π.toRepresentation.smoothVectors.toRepresentation.comp K.toSubgroup.subtype).comp
+          N.subtype)) :
+      π.toRepresentation.smoothVectors.toSubmodule) =
+      π.toRepresentation.smoothVectors.toRepresentation q.out.val v := by
     conv_lhs => rw [← QuotientGroup.out_eq' q]
     rfl
   rw [hq]; rfl
 
 /-- **Algebraic Irreducibility of Smooth Vectors for Admissible Topologically Irreducible Unitary
 Representations**: if `π` is strongly continuous, unitary, topologically irreducible, and
-admissible on a locally compact nonarchimedean group `G`, then `π.toRepresentation.smoothRep` is
-algebraically irreducible. -/
+admissible on a locally compact nonarchimedean group `G`, then
+`π.toRepresentation.smoothVectors.toRepresentation` is algebraically irreducible. -/
 theorem isIrreducible_smoothRep_of_isAdmissible_isTopIrreducible [LocallyCompactSpace G]
     (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary) (hcont : π.IsStronglyContinuous)
     (hirr : π.IsTopIrreducible)
     (hadm : ∀ K : OpenSubgroup G, IsCompact (K : Set G) →
       FiniteDimensional ℂ
         (Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation)) :
-    π.toRepresentation.smoothRep.IsIrreducible := by
+    π.toRepresentation.smoothVectors.toRepresentation.IsIrreducible := by
   let _ : MeasurableSpace G := borel G
   have : BorelSpace G := ⟨rfl⟩
   rw [Representation.isIrreducible_smooth_iff_forall_hecke_invariants
-    π.toRepresentation.isSmooth_smoothRep]
+    (inferInstance : π.toRepresentation.smoothVectors.toRepresentation.IsSmooth)]
   refine ⟨@nontrivial_smoothSubmodule_of_isStronglyContinuous G H _ _ _ _ _ _ _
     hirr.nontrivial π hπ hcont, fun K hK W ↦ ?_⟩
   have hHT : IsHeckeTriple (⊤ : Submonoid G) K.toSubgroup K.toSubgroup := K.isHeckeTriple_top hK
   have hfin : FiniteDimensional ℂ
       (Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation) := hadm K hK
   let HK := Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation
-  let W_H : Submodule ℂ HK := (W.restrictScalars ℂ).map (π.smoothRepInvariantsEquiv K).toLinearMap
+  let eK := Representation.smoothVectorsInvariantsEquiv π.toRepresentation K
+  let W_H : Submodule ℂ HK := (W.restrictScalars ℂ).map eK.toLinearMap
   have hWH_closed : IsClosed (W_H : Set HK) := W_H.isClosed_of_finiteDimensional
   have hWH_hecke : ∀ f : G →₁[Measure.haar] ℂ, ∀ u ∈ W_H,
       π.heckeKOp hπ hcont Measure.haar K hK f u ∈ W_H := by
     intro f u hu
     obtain ⟨w, hwW, rfl⟩ := Submodule.mem_map.mp hu
     have hspan : ∀ g : G,
-        (⟨π.compactOpenProj hπ hcont Measure.haar K hK (π g (π.smoothRepInvariantsEquiv K w).1),
+        (⟨π.compactOpenProj hπ hcont Measure.haar K hK (π g (eK w).val),
           π.compactOpenProj_mem_invariants hπ hcont Measure.haar K hK _⟩ : HK) ∈ W_H := fun g ↦ by
-      let gw := π.toRepresentation.smoothRep g w.1
+      let gw := π.toRepresentation.smoothVectors.toRepresentation g w.val
       let avg_smooth : Representation.invariants
-          (π.toRepresentation.smoothRep.comp K.toSubgroup.subtype) :=
-        ⟨Representation.smoothAverage π.toRepresentation.smoothRep
-          π.toRepresentation.isSmooth_smoothRep K hK gw,
-          Representation.smoothAverage_mem_invariants π.toRepresentation.smoothRep
-            π.toRepresentation.isSmooth_smoothRep K hK gw⟩
+          (π.toRepresentation.smoothVectors.toRepresentation.comp K.toSubgroup.subtype) :=
+        ⟨Representation.smoothAverage π.toRepresentation.smoothVectors.toRepresentation
+          inferInstance K hK gw,
+          Representation.smoothAverage_mem_invariants
+            π.toRepresentation.smoothVectors.toRepresentation inferInstance K hK gw⟩
       have havg_mem : avg_smooth ∈ W := by
-        change (⟨Representation.smoothAverage π.toRepresentation.smoothRep
-          π.toRepresentation.isSmooth_smoothRep K hK (π.toRepresentation.smoothRep g w.1),
-          Representation.smoothAverage_mem_invariants π.toRepresentation.smoothRep
-            π.toRepresentation.isSmooth_smoothRep K hK gw⟩ :
-          Representation.invariants (π.toRepresentation.smoothRep.comp K.toSubgroup.subtype)) ∈ W
+        change (⟨Representation.smoothAverage π.toRepresentation.smoothVectors.toRepresentation
+          inferInstance K hK (π.toRepresentation.smoothVectors.toRepresentation g w.val),
+          Representation.smoothAverage_mem_invariants
+            π.toRepresentation.smoothVectors.toRepresentation inferInstance K hK gw⟩ :
+          Representation.invariants
+            (π.toRepresentation.smoothVectors.toRepresentation.comp K.toSubgroup.subtype)) ∈ W
         rw [Representation.smoothAverage_apply_eq_inv_card_smul_hecke_single
-          π.toRepresentation.isSmooth_smoothRep K hK g w]
+          (inferInstance : π.toRepresentation.smoothVectors.toRepresentation.IsSmooth) K hK g w]
         exact Submodule.smul_of_tower_mem W _ (W.smul_mem _ hwW)
-      exact ⟨avg_smooth, havg_mem,
-        Subtype.ext (compactOpenProj_eq_smoothAverage π hπ hcont Measure.haar K hK gw).symm⟩
+      refine ⟨avg_smooth, havg_mem, Subtype.ext ?_⟩
+      change (eK avg_smooth : H) = π.compactOpenProj hπ hcont Measure.haar K hK (π g (eK w).val)
+      rw [Representation.smoothVectorsInvariantsEquiv_apply,
+        Representation.smoothVectorsInvariantsEquiv_apply]
+      exact (compactOpenProj_eq_smoothAverage π hπ hcont Measure.haar K hK gw).symm
     let W_sub_H : Submodule ℂ H := W_H.map HK.subtype
     have hWsub_closed : IsClosed (W_sub_H : Set H) :=
       (isClosed_toRepresentation_invariants _).isClosedEmbedding_subtypeVal.isClosedMap _
         hWH_closed
-    have hint1 := integrable_smul_orbit hπ hcont (L1.integrable_coeFn f)
-      (π.smoothRepInvariantsEquiv K w).1
+    have hint1 := integrable_smul_orbit hπ hcont (L1.integrable_coeFn f) (eK w).val
     have hcomm : π.compactOpenProj hπ hcont Measure.haar K hK
-          (∫ g, f g • π g (π.smoothRepInvariantsEquiv K w).1 ∂Measure.haar) =
+          (∫ g, f g • π g (eK w).val ∂Measure.haar) =
         ∫ g, f g • π.compactOpenProj hπ hcont Measure.haar K hK
-          (π g (π.smoothRepInvariantsEquiv K w).1) ∂Measure.haar := by
+          (π g (eK w).val) ∂Measure.haar := by
       rw [← (π.compactOpenProj hπ hcont Measure.haar K hK).integral_comp_comm hint1]
       exact integral_congr_ae (.of_forall fun _ ↦ map_smul _ _ _)
     have hint2 : Integrable (fun g ↦ f g • π.compactOpenProj hπ hcont Measure.haar K hK
-        (π g (π.smoothRepInvariantsEquiv K w).1)) Measure.haar := by
+        (π g (eK w).val)) Measure.haar := by
       simpa only [map_smul] using
         (π.compactOpenProj hπ hcont Measure.haar K hK).integrable_comp hint1
     have hval_mem := integral_mem_of_isClosed hWsub_closed hint2 fun g ↦
       W_sub_H.smul_mem (f g) ⟨_, hspan g, rfl⟩
     obtain ⟨z, hzW, hz_eq⟩ := Submodule.mem_map.mp hval_mem
-    have heq_z : (z : H) = (π.heckeKOp hπ hcont Measure.haar K hK f
-        (π.smoothRepInvariantsEquiv K w) : H) :=
+    have heq_z : (z : H) = (π.heckeKOp hπ hcont Measure.haar K hK f (eK w) : H) :=
       hz_eq.trans (by rw [coe_heckeKOp_apply, integratedL1Op_apply, hcomm])
     exact Subtype.ext heq_z ▸ hzW
   rcases ((π.isTopIrreducible_iff_forall_heckeL1_invariants hπ hcont Measure.haar).mp hirr).2
     K hK W_H hWH_closed hWH_hecke with hbot | htop
-  · refine Or.inl (eq_bot_iff.mpr fun w hw ↦ (π.smoothRepInvariantsEquiv K).injective ?_)
-    have hm : π.smoothRepInvariantsEquiv K w ∈ (⊥ : Submodule ℂ HK) :=
+  · refine Or.inl (eq_bot_iff.mpr fun w hw ↦ eK.injective ?_)
+    have hm : eK w ∈ (⊥ : Submodule ℂ HK) :=
       hbot ▸ Submodule.mem_map_of_mem hw
+    rw [map_zero]
     rwa [Submodule.mem_bot] at hm
   · refine Or.inr (Submodule.eq_top_iff'.mpr fun w ↦ ?_)
-    obtain ⟨w', hw'W, hw'eq⟩ := Submodule.mem_map.mp (htop ▸ Submodule.mem_top :
-      π.smoothRepInvariantsEquiv K w ∈ W_H)
-    exact (π.smoothRepInvariantsEquiv K).injective hw'eq ▸ hw'W
+    obtain ⟨w', hw'W, hw'eq⟩ := Submodule.mem_map.mp (htop ▸ Submodule.mem_top : eK w ∈ W_H)
+    exact eK.injective hw'eq ▸ hw'W
 
 end CompleteNonarchimedean
 
@@ -1140,27 +1134,27 @@ private theorem isCompactOperator_coset_indicator {π : ContRepresentation ℂ G
     (indicatorConstLp 1 hKg_open.measurableSet (hKg_comp.measure_lt_top (μ := μ)).ne c)
   have hrange : ∀ v : H, T v ∈
       Representation.invariants (π.restrict K.toSubgroup.subtype).toRepresentation := by
-    intro v k; change π k.1 (T v) = T v
+    intro v k; change π k.val (T v) = T v
     have hint : IntegrableOn (fun x ↦ c • π x v) Kg μ :=
       (integrableOn_orbit_of_measure_ne_top hπ hcont hKg_open.measurableSet
         (hKg_comp.measure_lt_top (μ := μ)).ne v).smul c
     dsimp only [T]
-    rw [integratedL1Op_indicatorConstLp, ← (π k.1).integral_comp_comm hint,
+    rw [integratedL1Op_indicatorConstLp, ← (π k.val).integral_comp_comm hint,
       ← integral_indicator hKg_open.measurableSet,
       ← integral_indicator hKg_open.measurableSet,
-      ← integral_mul_left_eq_self (fun x ↦ Kg.indicator (fun y ↦ c • π y v) x) k.1]
+      ← integral_mul_left_eq_self (fun x ↦ Kg.indicator (fun y ↦ c • π y v) x) k.val]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     dsimp only
-    have hm : k.1 * x ∈ Kg ↔ x ∈ Kg := by
+    have hm : k.val * x ∈ Kg ↔ x ∈ Kg := by
       refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
       · rcases Set.mem_mul.mp hx with ⟨k', hk', y, hy, heq⟩
         rw [Set.mem_singleton_iff.mp hy] at heq
-        refine Set.mem_mul.mpr ⟨k.1⁻¹ * k', K.mul_mem (K.inv_mem k.2) hk', g, rfl, ?_⟩
+        refine Set.mem_mul.mpr ⟨k.val⁻¹ * k', K.mul_mem (K.inv_mem k.property) hk', g, rfl, ?_⟩
         rw [mul_assoc, heq, inv_mul_cancel_left]
       · rcases Set.mem_mul.mp hx with ⟨k', hk', y, hy, rfl⟩
         rw [Set.mem_singleton_iff.mp hy]
-        refine Set.mem_mul.mpr ⟨k.1 * k', K.mul_mem k.2 hk', g, rfl, ?_⟩
-        exact mul_assoc k.1 k' g
+        refine Set.mem_mul.mpr ⟨k.val * k', K.mul_mem k.property hk', g, rfl, ?_⟩
+        exact mul_assoc k.val k' g
     by_cases hx : x ∈ Kg
     · rw [indicator_of_mem hx, indicator_of_mem (hm.mpr hx), map_smul, ← mul_apply_eq_comp,
         ← map_mul]
@@ -1312,12 +1306,12 @@ theorem forall_isCompactOperator_integratedL1Op_iff_isAdmissible
         (isClosed_toRepresentation_invariants (π.restrict K.toSubgroup.subtype))
     have hid_eq : ((π.compactOpenProj hπ hcont μ K hK).toLinearMap.restrict
         fun v _ ↦ π.compactOpenProj_mem_invariants hπ hcont μ K hK v : HK → HK) = id := by
-      ext v; exact π.compactOpenProj_of_mem_invariants hπ hcont μ K hK v.2
+      ext v; exact π.compactOpenProj_of_mem_invariants hπ hcont μ K hK v.property
     rw [hid_eq] at hPK_res
     exact FiniteDimensional.of_isCompactOperator_id (𝕜 := ℂ) hPK_res
   · have hsimple_comp : ∀ s : Lp.simpleFunc ℂ 1 μ,
         IsCompactOperator (π.integratedL1Op hπ hcont μ (s : G →₁[μ] ℂ)) := by
-      refine Lp.simpleFunc.induction (by simp) (by simp) ?_ ?_
+      refine Lp.simpleFunc.induction (by simp) ?_ ?_
       · intro c s hs hμs; rw [Lp.simpleFunc.coe_indicatorConst]
         exact isCompactOperator_indicatorConstLp_of_admissible hπ hcont μ hadm hs hμs.ne c
       · intro φ ψ hφ hψ _ ihφ ihψ
@@ -1331,12 +1325,12 @@ theorem forall_isCompactOperator_integratedL1Op_iff_isAdmissible
       (Eventually.of_forall fun n ↦ hsimple_comp ⟨u n, hu_mem n⟩)
 
 /-- Reformulation of `forall_isCompactOperator_integratedL1Op_iff_isAdmissible` via
-`π.toRepresentation.smoothRep.IsAdmissible`. -/
+`π.toRepresentation.smoothVectors.toRepresentation.IsAdmissible`. -/
 theorem forall_isCompactOperator_integratedL1Op_iff_isAdmissible_smoothRep
     (π : ContRepresentation ℂ G H) (hπ : π.IsUnitary) (hcont : π.IsStronglyContinuous)
     (μ : Measure G) [μ.IsHaarMeasure] [μ.InnerRegularCompactLTTop] :
     (∀ f : G →₁[μ] ℂ, IsCompactOperator (π.integratedL1Op hπ hcont μ f)) ↔
-      π.toRepresentation.smoothRep.IsAdmissible := by
+      π.toRepresentation.smoothVectors.toRepresentation.IsAdmissible := by
   rw [π.forall_isCompactOperator_integratedL1Op_iff_isAdmissible hπ hcont μ,
     π.isAdmissible_smoothRep_iff]
 
@@ -1372,8 +1366,8 @@ section Witness
 
 /-- Concrete `[Nontrivial]` witness on discrete `Multiplicative (ZMod 2)` with counting Haar
 measure: `zmodTwoSignRep` is unitary, strongly continuous, topologically irreducible, has dense
-smooth vectors, is smooth-admissible, has algebraically irreducible `smoothRep`, and maps every
-`f ∈ L¹(Multiplicative (ZMod 2), Measure.count)` to a compact operator. -/
+smooth vectors, is smooth-admissible, has algebraically irreducible smooth representation, and maps
+every `f ∈ L¹(Multiplicative (ZMod 2), Measure.count)` to a compact operator. -/
 theorem zmodTwoSignRep_smooth_admissible_ccr_witness :
     let _ : TopologicalSpace (Multiplicative (ZMod 2)) := ⊥
     have : DiscreteTopology (Multiplicative (ZMod 2)) := ⟨rfl⟩
@@ -1381,9 +1375,9 @@ theorem zmodTwoSignRep_smooth_admissible_ccr_witness :
     zmodTwoSignRep.IsUnitary ∧
       zmodTwoSignRep.IsStronglyContinuous ∧
       zmodTwoSignRep.IsTopIrreducible ∧
-      Dense (zmodTwoSignRep.toRepresentation.smoothSubmodule : Set ℂ) ∧
-      zmodTwoSignRep.toRepresentation.smoothRep.IsAdmissible ∧
-      zmodTwoSignRep.toRepresentation.smoothRep.IsIrreducible ∧
+      Dense (zmodTwoSignRep.toRepresentation.smoothVectors : Set ℂ) ∧
+      zmodTwoSignRep.toRepresentation.smoothVectors.toRepresentation.IsAdmissible ∧
+      zmodTwoSignRep.toRepresentation.smoothVectors.toRepresentation.IsIrreducible ∧
       ∀ f : Multiplicative (ZMod 2) →₁[Measure.count] ℂ,
         IsCompactOperator
           (zmodTwoSignRep.integratedL1Op isUnitary_zmodTwoSignRep

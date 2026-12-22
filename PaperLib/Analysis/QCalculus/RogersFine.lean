@@ -9,26 +9,39 @@ Development of $q$-hypergeometric transformation and summation theorems on top o
 `TauCeti.qPochhammer`, `TauCeti.qPochhammerInf`, and `QCalculus.Summation`:
 
 1. **The Rogers--Fine identity**: `QCalculus.summable_norm_rogersFine_rhs`,
-   `QCalculus.summable_rogersFine_rhs`, `QCalculus.summable_norm_rogersFine_lhs`,
-   `QCalculus.summable_rogersFine_lhs`, `QCalculus.hasSum_rogersFine`, and
-   `QCalculus.tsum_rogersFine`, proved by one-step difference iteration over any complete normed
-   field `𝕜`.
+   `QCalculus.summable_rogersFine_rhs`, `QCalculus.summable_norm_rogersFine_prod_lhs`,
+   `QCalculus.summable_rogersFine_prod_lhs`, `QCalculus.summable_norm_rogersFine_lhs`,
+   `QCalculus.summable_rogersFine_lhs`, `QCalculus.rogersFine_contiguous`,
+   `QCalculus.hasSum_rogersFine_prod`, `QCalculus.tsum_rogersFine_prod`,
+   `QCalculus.hasSum_rogersFine`, and `QCalculus.tsum_rogersFine`, proved by one-step difference
+   iteration over any complete normed field `𝕜` (with the denominator-free product form valid
+   even at $\beta = 0$).
 2. **The three-parameter Dixit--Goswami identity**: `QCalculus.dixitGoswami_telescope`,
    `QCalculus.hasSum_dixitGoswami`, `QCalculus.tsum_dixitGoswami`, and the specialization
    `QCalculus.tsum_dixitGoswami_zero_right` recovering `QCalculus.tsum_andrewsSubbaraoVidyasagar`
    at $\gamma = 0$.
-3. **Non-vacuity and sharpness witnesses**: concrete convergent witness over $\mathbb{R}$ for
-   `QCalculus.hasSum_rogersFine`, together with boundary sharpness witnesses at $\tau = 1$.
+3. **Sharpness witnesses**: boundary sharpness witnesses at $\tau = 1$
+   (`QCalculus.not_summable_rogersFine_rhs_at_one`,
+   `QCalculus.rogersFine_lhs_denom_eq_zero_at_one`).
 
 ## Main declarations
 
 * Rogers--Fine identity: `QCalculus.summable_norm_rogersFine_rhs`,
-  `QCalculus.summable_rogersFine_rhs`, `QCalculus.summable_norm_rogersFine_lhs`,
-  `QCalculus.summable_rogersFine_lhs`, `QCalculus.hasSum_rogersFine`, `QCalculus.tsum_rogersFine`.
+  `QCalculus.summable_rogersFine_rhs`, `QCalculus.summable_norm_rogersFine_prod_lhs`,
+  `QCalculus.summable_rogersFine_prod_lhs`, `QCalculus.summable_norm_rogersFine_lhs`,
+  `QCalculus.summable_rogersFine_lhs`, `QCalculus.rogersFine_contiguous`,
+  `QCalculus.hasSum_rogersFine_prod`, `QCalculus.tsum_rogersFine_prod`,
+  `QCalculus.hasSum_rogersFine`, `QCalculus.tsum_rogersFine`.
 * Dixit--Goswami identity: `QCalculus.dixitGoswami_telescope`, `QCalculus.hasSum_dixitGoswami`,
   `QCalculus.tsum_dixitGoswami`, `QCalculus.tsum_dixitGoswami_zero_right`.
-* Non-vacuity & sharpness witnesses: `QCalculus.hasSum_rogersFine_witness`,
-  `QCalculus.not_summable_rogersFine_rhs_at_one`, `QCalculus.rogersFine_lhs_denom_eq_zero_at_one`.
+* Boundary sharpness witnesses: `QCalculus.not_summable_rogersFine_rhs_at_one`,
+  `QCalculus.rogersFine_lhs_denom_eq_zero_at_one`.
+
+## References
+
+* George E. Andrews, Mohamed El Bachraoui, Aritram Dhar, Ankush Goswami, Runqiao Li, *Weighted
+  partitions with interval restrictions: exact formulas and a bivariate master identity*,
+  arXiv:2606.11011 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -92,15 +105,25 @@ private lemma nat_sq_sub_succ (n : ℕ) : (n + 1) ^ 2 - (n + 1) = n ^ 2 - n + 2 
 private noncomputable def rfRhs {𝕜 : Type*} [NormedField 𝕜] (α β τ q : 𝕜) : 𝕜 :=
   ∑' n : ℕ, TauCeti.qPochhammer α q n / TauCeti.qPochhammer β q n * τ ^ n
 
-private noncomputable def rfTerm {𝕜 : Type*} [Field 𝕜] (α β τ q : 𝕜) (n : ℕ) : 𝕜 :=
-  TauCeti.qPochhammer α q n * TauCeti.qPochhammer (α * τ * q / β) q n *
-    (1 - α * τ * q ^ (2 * n)) * β ^ n * τ ^ n * q ^ (n ^ 2 - n) /
+private noncomputable def rfProdTerm {𝕜 : Type*} [Field 𝕜] (α β τ q : 𝕜) (n : ℕ) : 𝕜 :=
+  TauCeti.qPochhammer α q n * (∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))) *
+    (1 - α * τ * q ^ (2 * n)) * τ ^ n * q ^ (n ^ 2 - n) /
     (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q (n + 1))
 
-private noncomputable def rfCoef {𝕜 : Type*} [Field 𝕜] (α β τ q : 𝕜) (n : ℕ) : 𝕜 :=
-  TauCeti.qPochhammer α q n * TauCeti.qPochhammer (α * τ * q / β) q n *
-    β ^ n * τ ^ n * q ^ (n ^ 2 - n) /
+private noncomputable def rfProdCoef {𝕜 : Type*} [Field 𝕜] (α β τ q : 𝕜) (n : ℕ) : 𝕜 :=
+  TauCeti.qPochhammer α q n * (∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))) *
+    τ ^ n * q ^ (n ^ 2 - n) /
     (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q n)
+
+private lemma prod_sub_eq_qPochhammer_mul_pow {K : Type*} [Field K] (α β τ q : K) (hβ0 : β ≠ 0)
+    (n : ℕ) :
+    (∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))) =
+      TauCeti.qPochhammer (α * τ * q / β) q n * β ^ n := by
+  have hpow : β ^ n = ∏ _k ∈ Finset.range n, β := by simp
+  rw [TauCeti.qPochhammer_def, hpow, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun k _ ↦ ?_
+  rw [pow_succ']
+  field_simp [hβ0]
 
 variable {𝕜 : Type*} [NormedField 𝕜] [CompleteSpace 𝕜]
 
@@ -121,45 +144,111 @@ theorem summable_rogersFine_rhs (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) 
   (summable_norm_rogersFine_rhs α hq hτ hβ).of_norm
 
 omit [CompleteSpace 𝕜] in
-private lemma eventually_norm_mul_pow_le_half (β τ : 𝕜) {q : 𝕜} (hq : ‖q‖ < 1) :
-    ∀ᶠ n : ℕ in Filter.atTop, 1 ≤ n ∧ ‖β‖ * ‖τ‖ * ‖q‖ ^ (n - 1) ≤ 1 / 2 := by
-  have hlim : Filter.Tendsto (fun m : ℕ ↦ ‖β‖ * ‖τ‖ * ‖q‖ ^ m) Filter.atTop (nhds 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).const_mul (‖β‖ * ‖τ‖)
+private lemma norm_prod_sub_le (α β τ : 𝕜) {q : 𝕜} (hq : ‖q‖ < 1) (n : ℕ) :
+    ‖∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))‖ ≤ (‖β‖ + ‖α * τ‖) ^ n := by
+  rw [norm_prod]
+  calc ∏ k ∈ Finset.range n, ‖β - α * τ * q ^ (k + 1)‖
+      ≤ ∏ _k ∈ Finset.range n, (‖β‖ + ‖α * τ‖) := by
+        refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦ ?_
+        refine (norm_sub_le β _).trans ?_
+        rw [norm_mul, norm_pow]
+        exact add_le_add le_rfl
+          (mul_le_of_le_one_right (norm_nonneg (α * τ)) (pow_le_one₀ (norm_nonneg q) hq.le))
+    _ = (‖β‖ + ‖α * τ‖) ^ n := by simp
+
+omit [CompleteSpace 𝕜] in
+private lemma eventually_norm_mul_pow_le_half (r : ℝ) {q : 𝕜} (hq : ‖q‖ < 1) :
+    ∀ᶠ n : ℕ in Filter.atTop, 1 ≤ n ∧ r * ‖q‖ ^ (n - 1) ≤ 1 / 2 := by
+  have hlim : Filter.Tendsto (fun m : ℕ ↦ r * ‖q‖ ^ m) Filter.atTop (nhds 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg q) hq).const_mul r
   obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp
     (hlim.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)))
   refine Filter.eventually_atTop.mpr ⟨M + 1, fun n hn ↦ ⟨by omega, (hM (n - 1) (by omega)).le⟩⟩
 
-private lemma tendsto_rfCoef_zero (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
+private lemma tendsto_rfProdCoef_zero (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
     (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) :
-    Filter.Tendsto (fun n : ℕ ↦ rfCoef α β τ q n) Filter.atTop (nhds 0) := by
+    Filter.Tendsto (fun n : ℕ ↦ rfProdCoef α β τ q n) Filter.atTop (nhds 0) := by
   obtain ⟨C₁, hC₁_pos, hC₁⟩ :=
     exists_bound_inv_qPochhammer hq (TauCeti.qPochhammerInf_ne_zero hq hβ)
   obtain ⟨C₂, hC₂_pos, hC₂⟩ := exists_bound_inv_qPochhammer hq
     (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hτ)
-  let C : ℝ := Real.exp (‖α‖ / (1 - ‖q‖)) * Real.exp (‖α * τ * q / β‖ / (1 - ‖q‖)) * C₁ * C₂
-  have hbound : ∀ᶠ n : ℕ in Filter.atTop, ‖rfCoef α β τ q n‖ ≤ C * (1 / 2 : ℝ) ^ n := by
-    filter_upwards [eventually_norm_mul_pow_le_half β τ hq] with n ⟨_, hn⟩
-    dsimp only [rfCoef]
-    rw [div_eq_mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul,
-      norm_pow, norm_pow, norm_pow, nat_sq_sub_eq_mul_pred, pow_mul]
+  let C : ℝ := Real.exp (‖α‖ / (1 - ‖q‖)) * C₁ * C₂
+  have hbound : ∀ᶠ n : ℕ in Filter.atTop, ‖rfProdCoef α β τ q n‖ ≤ C * (1 / 2 : ℝ) ^ n := by
+    filter_upwards [eventually_norm_mul_pow_le_half (𝕜 := 𝕜) ((‖β‖ + ‖α * τ‖) * ‖τ‖) hq] with
+      n ⟨_, hn⟩
+    dsimp only [rfProdCoef]
+    rw [div_eq_mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul,
+      norm_pow, norm_pow, nat_sq_sub_eq_mul_pred, pow_mul]
     have h1 := norm_qPochhammer_le_exp α hq n
-    have h2 := norm_qPochhammer_le_exp (α * τ * q / β) hq n
+    have h2 := norm_prod_sub_le α β τ hq n
     have h3 := hC₁ n
     have h4 := hC₂ n
-    have h5 : (‖β‖ * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n ≤ (1 / 2 : ℝ) ^ n :=
+    have h5 : ((‖β‖ + ‖α * τ‖) * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n ≤ (1 / 2 : ℝ) ^ n :=
       pow_le_pow_left₀ (by positivity) hn n
-    calc ‖TauCeti.qPochhammer α q n‖ * ‖TauCeti.qPochhammer (α * τ * q / β) q n‖ *
-          ‖β‖ ^ n * ‖τ‖ ^ n * (‖q‖ ^ (n - 1)) ^ n *
+    calc ‖TauCeti.qPochhammer α q n‖ * ‖∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))‖ *
+          ‖τ‖ ^ n * (‖q‖ ^ (n - 1)) ^ n *
           (‖(TauCeti.qPochhammer β q n)⁻¹‖ * ‖(TauCeti.qPochhammer τ q n)⁻¹‖)
-        = (‖TauCeti.qPochhammer α q n‖ * ‖TauCeti.qPochhammer (α * τ * q / β) q n‖ *
-            ‖(TauCeti.qPochhammer β q n)⁻¹‖ * ‖(TauCeti.qPochhammer τ q n)⁻¹‖) *
-            (‖β‖ * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n := by rw [mul_pow, mul_pow]; ring
-      _ ≤ C * (1 / 2 : ℝ) ^ n := by dsimp only [C]; gcongr
+        ≤ Real.exp (‖α‖ / (1 - ‖q‖)) * (‖β‖ + ‖α * τ‖) ^ n *
+            ‖τ‖ ^ n * (‖q‖ ^ (n - 1)) ^ n * (C₁ * C₂) := by gcongr
+      _ = C * ((‖β‖ + ‖α * τ‖) * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n := by
+          dsimp only [C]; rw [mul_pow, mul_pow]; ring
+      _ ≤ C * (1 / 2 : ℝ) ^ n := by gcongr
   have hhalf : Filter.Tendsto (fun n : ℕ ↦ C * (1 / 2 : ℝ) ^ n) Filter.atTop (nhds 0) := by
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num : (1 / 2 : ℝ) < 1)).const_mul C
   exact tendsto_zero_iff_norm_tendsto_zero.mpr <|
     squeeze_zero' (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) hbound hhalf
+
+/-- Absolute summability of the denominator-free product left-hand side of the Rogers--Fine
+identity over any complete normed field `𝕜` for $\lVert q \rVert < 1$, $\lVert \tau \rVert < 1$,
+and $\beta q^k \ne 1$. -/
+theorem summable_norm_rogersFine_prod_lhs (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
+    (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) :
+    Summable fun n : ℕ ↦
+      ‖TauCeti.qPochhammer α q n * (∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))) *
+          (1 - α * τ * q ^ (2 * n)) * τ ^ n * q ^ (n ^ 2 - n) /
+          (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q (n + 1))‖ := by
+  obtain ⟨C₁, hC₁_pos, hC₁⟩ :=
+    exists_bound_inv_qPochhammer hq (TauCeti.qPochhammerInf_ne_zero hq hβ)
+  obtain ⟨C₂, hC₂_pos, hC₂⟩ := exists_bound_inv_qPochhammer hq
+    (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hτ)
+  let C : ℝ := Real.exp (‖α‖ / (1 - ‖q‖)) * (1 + ‖α * τ‖) * C₁ * C₂
+  refine Summable.of_norm_bounded_eventually_nat
+    ((summable_geometric_of_lt_one (by norm_num) (by norm_num : (1 / 2 : ℝ) < 1)).mul_left C) ?_
+  filter_upwards [eventually_norm_mul_pow_le_half (𝕜 := 𝕜) ((‖β‖ + ‖α * τ‖) * ‖τ‖) hq] with
+    n ⟨_, hn⟩
+  rw [norm_norm, div_eq_mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul,
+    norm_mul, norm_pow, norm_pow, nat_sq_sub_eq_mul_pred, pow_mul ‖q‖ (n - 1) n]
+  have h1 := norm_qPochhammer_le_exp α hq n
+  have h2 := norm_prod_sub_le α β τ hq n
+  have h3 : ‖1 - α * τ * q ^ (2 * n)‖ ≤ 1 + ‖α * τ‖ := by
+    refine (norm_sub_le (1 : 𝕜) _).trans ?_
+    rw [norm_one, norm_mul, norm_pow]
+    linarith [mul_le_of_le_one_right (norm_nonneg (α * τ))
+      (pow_le_one₀ (norm_nonneg q) hq.le : ‖q‖ ^ (2 * n) ≤ 1)]
+  have h4 := hC₁ n
+  have h5 := hC₂ (n + 1)
+  have h6 : ((‖β‖ + ‖α * τ‖) * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n ≤ (1 / 2 : ℝ) ^ n :=
+    pow_le_pow_left₀ (by positivity) hn n
+  calc ‖TauCeti.qPochhammer α q n‖ * ‖∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))‖ *
+        ‖1 - α * τ * q ^ (2 * n)‖ * ‖τ‖ ^ n * (‖q‖ ^ (n - 1)) ^ n *
+        (‖(TauCeti.qPochhammer β q n)⁻¹‖ * ‖(TauCeti.qPochhammer τ q (n + 1))⁻¹‖)
+      ≤ Real.exp (‖α‖ / (1 - ‖q‖)) * (‖β‖ + ‖α * τ‖) ^ n * (1 + ‖α * τ‖) *
+          ‖τ‖ ^ n * (‖q‖ ^ (n - 1)) ^ n * (C₁ * C₂) := by gcongr
+    _ = C * ((‖β‖ + ‖α * τ‖) * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n := by
+        dsimp only [C]; rw [mul_pow, mul_pow]; ring
+    _ ≤ C * (1 / 2 : ℝ) ^ n := by gcongr
+
+/-- Ordinary summability of the denominator-free product left-hand side of the Rogers--Fine
+identity over any complete normed field `𝕜` for $\lVert q \rVert < 1$, $\lVert \tau \rVert < 1$,
+and $\beta q^k \ne 1$. -/
+theorem summable_rogersFine_prod_lhs (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
+    (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) :
+    Summable fun n : ℕ ↦
+      TauCeti.qPochhammer α q n * (∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))) *
+        (1 - α * τ * q ^ (2 * n)) * τ ^ n * q ^ (n ^ 2 - n) /
+        (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q (n + 1)) :=
+  (summable_norm_rogersFine_prod_lhs α hq hτ hβ).of_norm
 
 /-- Absolute summability of the left-hand side of the Rogers--Fine identity over any complete
 normed field `𝕜` for $\lVert q \rVert < 1$, $\lVert \tau \rVert < 1$, and $\beta q^k \ne 1$. -/
@@ -169,37 +258,15 @@ theorem summable_norm_rogersFine_lhs (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ 
       ‖TauCeti.qPochhammer α q n * TauCeti.qPochhammer (α * τ * q / β) q n *
           (1 - α * τ * q ^ (2 * n)) * β ^ n * τ ^ n * q ^ (n ^ 2 - n) /
           (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q (n + 1))‖ := by
-  obtain ⟨C₁, hC₁_pos, hC₁⟩ :=
-    exists_bound_inv_qPochhammer hq (TauCeti.qPochhammerInf_ne_zero hq hβ)
-  obtain ⟨C₂, hC₂_pos, hC₂⟩ := exists_bound_inv_qPochhammer hq
-    (TauCeti.qPochhammerInf_ne_zero_of_norm_lt_one hq hτ)
-  let C : ℝ := Real.exp (‖α‖ / (1 - ‖q‖)) * Real.exp (‖α * τ * q / β‖ / (1 - ‖q‖)) *
-    (1 + ‖α * τ‖) * C₁ * C₂
-  refine Summable.of_norm_bounded_eventually_nat
-    ((summable_geometric_of_lt_one (by norm_num) (by norm_num : (1 / 2 : ℝ) < 1)).mul_left C) ?_
-  filter_upwards [eventually_norm_mul_pow_le_half β τ hq] with n ⟨_, hn⟩
-  rw [norm_norm]
-  rw [div_eq_mul_inv, mul_inv, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul, norm_mul,
-    norm_pow, norm_pow, norm_pow, nat_sq_sub_eq_mul_pred, pow_mul ‖q‖ (n - 1) n]
-  have h1 := norm_qPochhammer_le_exp α hq n
-  have h2 := norm_qPochhammer_le_exp (α * τ * q / β) hq n
-  have h3 : ‖1 - α * τ * q ^ (2 * n)‖ ≤ 1 + ‖α * τ‖ := by
-    refine (norm_sub_le (1 : 𝕜) _).trans ?_
-    rw [norm_one, norm_mul, norm_pow]
-    linarith [mul_le_of_le_one_right (norm_nonneg (α * τ))
-      (pow_le_one₀ (norm_nonneg q) hq.le : ‖q‖ ^ (2 * n) ≤ 1)]
-  have h4 := hC₁ n
-  have h5 := hC₂ (n + 1)
-  have h6 : (‖β‖ * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n ≤ (1 / 2 : ℝ) ^ n :=
-    pow_le_pow_left₀ (by positivity) hn n
-  calc ‖TauCeti.qPochhammer α q n‖ * ‖TauCeti.qPochhammer (α * τ * q / β) q n‖ *
-        ‖1 - α * τ * q ^ (2 * n)‖ * ‖β‖ ^ n * ‖τ‖ ^ n * (‖q‖ ^ (n - 1)) ^ n *
-        (‖(TauCeti.qPochhammer β q n)⁻¹‖ * ‖(TauCeti.qPochhammer τ q (n + 1))⁻¹‖)
-      = (‖TauCeti.qPochhammer α q n‖ * ‖TauCeti.qPochhammer (α * τ * q / β) q n‖ *
-          ‖1 - α * τ * q ^ (2 * n)‖ * ‖(TauCeti.qPochhammer β q n)⁻¹‖ *
-          ‖(TauCeti.qPochhammer τ q (n + 1))⁻¹‖) * (‖β‖ * ‖τ‖ * ‖q‖ ^ (n - 1)) ^ n := by
-        rw [mul_pow, mul_pow]; ring
-    _ ≤ C * (1 / 2 : ℝ) ^ n := by dsimp only [C]; gcongr
+  by_cases hβ0 : β = 0
+  · subst hβ0
+    refine summable_of_ne_finset_zero (s := {0}) fun n hn ↦ ?_
+    have hn0 : n ≠ 0 := by simpa using hn
+    simp [zero_pow hn0]
+  · refine (summable_norm_rogersFine_prod_lhs α hq hτ hβ).congr fun n ↦ ?_
+    rw [prod_sub_eq_qPochhammer_mul_pow α β τ q hβ0 n]
+    congr 1
+    ring
 
 /-- Ordinary summability of the left-hand side of the Rogers--Fine identity over any complete
 normed field `𝕜` for $\lVert q \rVert < 1$, $\lVert \tau \rVert < 1$, and $\beta q^k \ne 1$. -/
@@ -225,14 +292,14 @@ private lemma rf_shift_zero (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ
     have hts : (∑' n : ℕ,
         TauCeti.qPochhammer (α * 0) (0 : 𝕜) n / TauCeti.qPochhammer (β * 0) 0 n * τ ^ n) =
         ∑' n : ℕ, τ ^ n := tsum_congr fun n ↦ by
-      cases n <;> simp [TauCeti.qPochhammer_zero_right_succ]
+      cases n <;> simp [TauCeti.qPochhammer_base_zero_succ]
     have hsum1 : (∑' n : ℕ,
         TauCeti.qPochhammer α (0 : 𝕜) (n + 1) / TauCeti.qPochhammer β 0 (n + 1) * τ ^ (n + 1)) =
         (1 - α) * τ / (1 - β) * ∑' n : ℕ, τ ^ n := by
       have hterm : ∀ n : ℕ,
           TauCeti.qPochhammer α (0 : 𝕜) (n + 1) / TauCeti.qPochhammer β 0 (n + 1) * τ ^ (n + 1) =
             ((1 - α) * τ / (1 - β)) * τ ^ n := fun n ↦ by
-        rw [TauCeti.qPochhammer_zero_right_succ α n, TauCeti.qPochhammer_zero_right_succ β n,
+        rw [TauCeti.qPochhammer_base_zero_succ α n, TauCeti.qPochhammer_base_zero_succ β n,
           pow_succ']
         ring
       simp_rw [hterm, tsum_mul_left]
@@ -247,7 +314,7 @@ private lemma rf_shift_zero (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ
     refine tsum_congr fun n ↦ ?_
     have hβqn := qPochhammer_ne_zero_of_qPochhammerInf_ne_zero hq
       (TauCeti.qPochhammerInf_ne_zero hq hβ1) n
-    rw [TauCeti.qPochhammer_succ_left α q n, TauCeti.qPochhammer_succ_left β q n, pow_succ' τ n]
+    rw [TauCeti.qPochhammer_succ' α q n, TauCeti.qPochhammer_succ' β q n, pow_succ' τ n]
     field_simp [h1β, hβqn]
 
 private lemma rf_one_minus_tau (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
@@ -265,7 +332,7 @@ private lemma rf_one_minus_tau (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (
       have heq : (fun n : ℕ ↦
           TauCeti.qPochhammer (α * 0) (0 : 𝕜) n / TauCeti.qPochhammer (β * 0) 0 n * τ ^ n) =
           fun n : ℕ ↦ τ ^ n := funext fun n ↦ by
-        cases n <;> simp [TauCeti.qPochhammer_zero_right_succ]
+        cases n <;> simp [TauCeti.qPochhammer_base_zero_succ]
       rw [heq, tsum_geometric_of_norm_lt_one hτ]
     have hR0 : rfRhs (α * 0) (β * 0) (τ * 0) 0 = 1 := by
       dsimp only [rfRhs]
@@ -402,12 +469,29 @@ private lemma rogersFine_step (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (h
   field_simp [h1β, h1τ]
   linear_combination hlin
 
-private lemma rogersFine_iter (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
-    (hβ0 : β ≠ 0) (hq0 : q ≠ 0) (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) (N : ℕ) :
-    rfRhs α β τ q = (∑ n ∈ Finset.range N, rfTerm α β τ q n) +
-      rfCoef α β τ q N * rfRhs (α * q ^ N) (β * q ^ N) (τ * q ^ N) q := by
+/-- One-step contiguous recurrence for the Rogers--Fine series over any complete normed field
+`𝕜`, valid for all $\beta \in \mathbb{K}$ (including $\beta = 0$) with $\beta q^k \ne 1$. -/
+theorem rogersFine_contiguous (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
+    (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) :
+    (1 - τ) * (∑' n : ℕ, TauCeti.qPochhammer α q n / TauCeti.qPochhammer β q n * τ ^ n) =
+      (1 - α * τ) +
+        (1 - α) * (β - α * τ * q) * τ / (1 - β) *
+          (∑' n : ℕ, TauCeti.qPochhammer (α * q) q n /
+            TauCeti.qPochhammer (β * q) q n * (τ * q) ^ n) := by
+  have h1β : 1 - β ≠ 0 := sub_ne_zero.mpr (by simpa using (hβ 0).symm)
+  have h1τ : 1 - τ ≠ 0 := sub_ne_zero.mpr fun h ↦ by simp [← h] at hτ
+  have hstep := rogersFine_step α hq hτ hβ
+  change (1 - τ) * rfRhs α β τ q =
+    (1 - α * τ) + (1 - α) * (β - α * τ * q) * τ / (1 - β) * rfRhs (α * q) (β * q) (τ * q) q
+  rw [hstep]
+  field_simp [h1β, h1τ]
+
+private lemma rogersFine_prod_iter (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
+    (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) (N : ℕ) :
+    rfRhs α β τ q = (∑ n ∈ Finset.range N, rfProdTerm α β τ q n) +
+      rfProdCoef α β τ q N * rfRhs (α * q ^ N) (β * q ^ N) (τ * q ^ N) q := by
   induction N with
-  | zero => simp [rfCoef]
+  | zero => simp [rfProdCoef]
   | succ N ih =>
     have hτN : ‖τ * q ^ N‖ < 1 := by
       rw [norm_mul, norm_pow]
@@ -423,29 +507,32 @@ private lemma rogersFine_iter (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (h
     have hτn_ne := qPochhammer_ne_zero_of_qPochhammerInf_ne_zero hq hτ_inf N
     have hstep := rogersFine_step (α * q ^ N) hq hτN hβN
     rw [Finset.sum_range_succ, ih, hstep, mul_add, ← add_assoc]
-    have hterm_eq : rfCoef α β τ q N * ((1 - α * q ^ N * (τ * q ^ N)) / (1 - τ * q ^ N)) =
-        rfTerm α β τ q N := by
-      dsimp only [rfCoef, rfTerm]
+    have hterm_eq : rfProdCoef α β τ q N * ((1 - α * q ^ N * (τ * q ^ N)) / (1 - τ * q ^ N)) =
+        rfProdTerm α β τ q N := by
+      dsimp only [rfProdCoef, rfProdTerm]
       rw [TauCeti.qPochhammer_succ τ q N,
         show α * q ^ N * (τ * q ^ N) = α * τ * q ^ (2 * N) by
           rw [two_mul, pow_add]; ring]
       field_simp [hβn_ne, hτn_ne, hτN0]
-    have hcoef_eq : rfCoef α β τ q N *
+    have hcoef_eq : rfProdCoef α β τ q N *
           (((1 - α * q ^ N) * (β * q ^ N - α * q ^ N * (τ * q ^ N) * q) * (τ * q ^ N)) /
             ((1 - β * q ^ N) * (1 - τ * q ^ N))) *
           rfRhs (α * q ^ N * q) (β * q ^ N * q) (τ * q ^ N * q) q =
-        rfCoef α β τ q (N + 1) *
+        rfProdCoef α β τ q (N + 1) *
           rfRhs (α * q ^ (N + 1)) (β * q ^ (N + 1)) (τ * q ^ (N + 1)) q := by
       rw [show α * q ^ N * q = α * q ^ (N + 1) by rw [pow_succ]; ring,
         show β * q ^ N * q = β * q ^ (N + 1) by rw [pow_succ]; ring,
         show τ * q ^ N * q = τ * q ^ (N + 1) by rw [pow_succ]; ring]
       congr 1
-      dsimp only [rfCoef]
-      rw [TauCeti.qPochhammer_succ α q N, TauCeti.qPochhammer_succ (α * τ * q / β) q N,
-        TauCeti.qPochhammer_succ β q N, TauCeti.qPochhammer_succ τ q N,
-        pow_succ β N, pow_succ τ N, nat_sq_sub_succ N, pow_add q (N ^ 2 - N) (2 * N),
-        two_mul N, pow_add q N N]
-      field_simp [hβ0, hβn_ne, hτn_ne, hβN0, hτN0]
+      dsimp only [rfProdCoef]
+      rw [TauCeti.qPochhammer_succ α q N, TauCeti.qPochhammer_succ β q N,
+        TauCeti.qPochhammer_succ τ q N, Finset.prod_range_succ, pow_succ τ N,
+        nat_sq_sub_succ N, pow_add q (N ^ 2 - N) (2 * N), two_mul N, pow_add q N N]
+      have hfac : β * q ^ N - α * q ^ N * (τ * q ^ N) * q =
+          q ^ N * (β - α * τ * q ^ (N + 1)) := by
+        rw [pow_succ]; ring
+      rw [hfac]
+      field_simp [hβn_ne, hτn_ne, hβN0, hτN0]
     rw [hterm_eq, ← mul_assoc, hcoef_eq]
 
 omit [CompleteSpace 𝕜] in
@@ -512,6 +599,52 @@ private lemma eventually_norm_rfRhs_le (α β τ : 𝕜) {q : 𝕜} (hq : ‖q�
     ((hnorm_sum.tsum_le_tsum hterm_le hgeom).trans_eq ?_)
   rw [tsum_mul_left, tsum_geometric_of_lt_one (norm_nonneg τ) hτ, ← div_eq_mul_inv]
 
+/-- The Rogers--Fine identity (`HasSum`, denominator-free product form) over any complete normed
+field `𝕜`, valid for all $\beta \in \mathbb{K}$ (including $\beta = 0$) whenever
+$\lVert q \rVert < 1$, $\lVert \tau \rVert < 1$, and $\beta q^k \ne 1$ for all
+$k \in \mathbb{N}$. -/
+theorem hasSum_rogersFine_prod (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
+    (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) :
+    HasSum
+      (fun n : ℕ ↦
+        TauCeti.qPochhammer α q n * (∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))) *
+          (1 - α * τ * q ^ (2 * n)) * τ ^ n * q ^ (n ^ 2 - n) /
+          (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q (n + 1)))
+      (∑' n : ℕ, TauCeti.qPochhammer α q n / TauCeti.qPochhammer β q n * τ ^ n) := by
+  have hs := summable_rogersFine_prod_lhs α hq hτ hβ
+  obtain ⟨M, hM0, hM⟩ := eventually_norm_rfRhs_le α β τ hq hτ
+  have hrem_zero : Filter.Tendsto
+      (fun N : ℕ ↦ rfProdCoef α β τ q N * rfRhs (α * q ^ N) (β * q ^ N) (τ * q ^ N) q)
+      Filter.atTop (nhds 0) := by
+    refine tendsto_zero_iff_norm_tendsto_zero.mpr <| squeeze_zero'
+      (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+      (by simpa using (tendsto_rfProdCoef_zero α hq hτ hβ).norm.mul_const M)
+    filter_upwards [hM] with N hN
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left hN (norm_nonneg _)
+  have hlim_sum : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, rfProdTerm α β τ q n)
+      Filter.atTop (nhds (rfRhs α β τ q)) := by
+    have hsub := (tendsto_const_nhds (x := rfRhs α β τ q)).sub hrem_zero
+    rw [sub_zero] at hsub
+    refine hsub.congr fun N ↦ ?_
+    rw [rogersFine_prod_iter α hq hτ hβ N]
+    ring
+  have heq : (∑' n : ℕ, rfProdTerm α β τ q n) = rfRhs α β τ q :=
+    tendsto_nhds_unique hs.hasSum.tendsto_sum_nat hlim_sum
+  dsimp only [rfProdTerm, rfRhs] at heq
+  exact heq ▸ hs.hasSum
+
+/-- The Rogers--Fine identity (`tsum`, denominator-free product form) over any complete normed
+field `𝕜`, valid for all $\beta \in \mathbb{K}$ (including $\beta = 0$). -/
+theorem tsum_rogersFine_prod (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1)
+    (hβ : ∀ k : ℕ, β * q ^ k ≠ 1) :
+    (∑' n : ℕ,
+        TauCeti.qPochhammer α q n * (∏ k ∈ Finset.range n, (β - α * τ * q ^ (k + 1))) *
+          (1 - α * τ * q ^ (2 * n)) * τ ^ n * q ^ (n ^ 2 - n) /
+          (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q (n + 1))) =
+      ∑' n : ℕ, TauCeti.qPochhammer α q n / TauCeti.qPochhammer β q n * τ ^ n :=
+  (hasSum_rogersFine_prod α hq hτ hβ).tsum_eq
+
 /-- The Rogers--Fine identity (`HasSum` form) over any complete normed field `𝕜`: for
 $\lVert q \rVert < 1$, $\lVert \tau \rVert < 1$, $\beta \ne 0$, and $\beta q^k \ne 1$ for all
 $k \in \mathbb{N}$,
@@ -526,78 +659,9 @@ theorem hasSum_rogersFine (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ :
           (1 - α * τ * q ^ (2 * n)) * β ^ n * τ ^ n * q ^ (n ^ 2 - n) /
           (TauCeti.qPochhammer β q n * TauCeti.qPochhammer τ q (n + 1)))
       (∑' n : ℕ, TauCeti.qPochhammer α q n / TauCeti.qPochhammer β q n * τ ^ n) := by
-  by_cases hq0 : q = 0
-  · subst hq0
-    have h1β : 1 - β ≠ 0 := sub_ne_zero.mpr (by simpa using (hβ 0).symm)
-    have h1τ : 1 - τ ≠ 0 := sub_ne_zero.mpr (fun h ↦ by simp [← h] at hτ)
-    have hsum_rhs : HasSum
-        (fun n : ℕ ↦ TauCeti.qPochhammer α (0 : 𝕜) n / TauCeti.qPochhammer β 0 n * τ ^ n)
-        (1 + (1 - α) * τ / ((1 - β) * (1 - τ))) := by
-      have hgeo : HasSum (fun n : ℕ ↦ ((1 - α) * τ / (1 - β)) * τ ^ n)
-          (((1 - α) * τ / (1 - β)) * (1 - τ)⁻¹) :=
-        (hasSum_geometric_of_norm_lt_one hτ).mul_left _
-      have hval : ((1 - α) * τ / (1 - β)) * (1 - τ)⁻¹ =
-          (1 - α) * τ / ((1 - β) * (1 - τ)) := by
-        rw [← div_eq_mul_inv, div_div]
-      refine (hasSum_nat_add_iff' 1).mp ?_
-      rw [Finset.sum_range_one, TauCeti.qPochhammer_zero, TauCeti.qPochhammer_zero, div_one,
-        pow_zero, mul_one, add_sub_cancel_left, ← hval]
-      refine hgeo.congr_fun fun n ↦ ?_
-      rw [TauCeti.qPochhammer_zero_right_succ, TauCeti.qPochhammer_zero_right_succ, pow_succ']
-      ring
-    have htsum_rhs : (∑' n : ℕ,
-        TauCeti.qPochhammer α (0 : 𝕜) n / TauCeti.qPochhammer β 0 n * τ ^ n) =
-        (1 - α * τ) / (1 - τ) + (1 - α) * β * τ / ((1 - β) * (1 - τ)) := by
-      rw [hsum_rhs.tsum_eq]
-      field_simp [h1β, h1τ]
-      ring
-    have hsum_lhs : HasSum (rfTerm α β τ 0)
-        ((1 - α * τ) / (1 - τ) + (1 - α) * β * τ / ((1 - β) * (1 - τ))) := by
-      have h0 : rfTerm α β τ 0 0 = (1 - α * τ) / (1 - τ) := by
-        dsimp only [rfTerm]
-        simp only [TauCeti.qPochhammer_zero, TauCeti.qPochhammer_zero_right_succ, pow_zero,
-          mul_one, mul_zero, one_mul]
-        ring
-      have h1 : rfTerm α β τ 0 1 = (1 - α) * β * τ / ((1 - β) * (1 - τ)) := by
-        dsimp only [rfTerm]
-        simp only [TauCeti.qPochhammer_zero_right_succ, pow_one, mul_zero,
-          zero_div, sub_zero, Nat.one_pow, Nat.sub_self, pow_zero, mul_one,
-          zero_pow (by norm_num : 2 ≠ 0)]
-      have hge2 : ∀ n : ℕ, rfTerm α β τ 0 (n + 2) = 0 := fun n ↦ by
-        dsimp only [rfTerm]
-        have hnz : (n + 2) ^ 2 - (n + 2) ≠ 0 := by
-          have : (n + 2) ^ 2 - (n + 2) = (n + 1) * (n + 2) := by
-            rw [nat_sq_sub_eq_mul_pred]; simp
-          rw [this]
-          positivity
-        simp [zero_pow hnz]
-      rw [← hasSum_nat_add_iff' 2, Finset.sum_range_succ, Finset.sum_range_one, h0, h1,
-        sub_self]
-      simpa only [hge2] using hasSum_zero
-    rw [htsum_rhs]
-    exact hsum_lhs.congr_fun fun n ↦ rfl
-  · have hs := summable_rogersFine_lhs α hq hτ hβ
-    obtain ⟨M, hM0, hM⟩ := eventually_norm_rfRhs_le α β τ hq hτ
-    have hrem_zero : Filter.Tendsto
-        (fun N : ℕ ↦ rfCoef α β τ q N * rfRhs (α * q ^ N) (β * q ^ N) (τ * q ^ N) q)
-        Filter.atTop (nhds 0) := by
-      refine tendsto_zero_iff_norm_tendsto_zero.mpr <| squeeze_zero'
-        (Filter.Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
-        (by simpa using (tendsto_rfCoef_zero α hq hτ hβ).norm.mul_const M)
-      filter_upwards [hM] with N hN
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left hN (norm_nonneg _)
-    have hlim_sum : Filter.Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, rfTerm α β τ q n)
-        Filter.atTop (nhds (rfRhs α β τ q)) := by
-      have hsub := (tendsto_const_nhds (x := rfRhs α β τ q)).sub hrem_zero
-      rw [sub_zero] at hsub
-      refine hsub.congr fun N ↦ ?_
-      rw [rogersFine_iter α hq hτ hβ0 hq0 hβ N]
-      ring
-    have heq : (∑' n : ℕ, rfTerm α β τ q n) = rfRhs α β τ q :=
-      tendsto_nhds_unique hs.hasSum.tendsto_sum_nat hlim_sum
-    dsimp only [rfTerm, rfRhs] at heq
-    exact heq ▸ hs.hasSum
+  refine (hasSum_rogersFine_prod α hq hτ hβ).congr_fun fun n ↦ ?_
+  rw [prod_sub_eq_qPochhammer_mul_pow α β τ q hβ0 n]
+  ring
 
 /-- The Rogers--Fine identity (`tsum` form) over any complete normed field `𝕜`. -/
 theorem tsum_rogersFine (α : 𝕜) {β τ q : 𝕜} (hq : ‖q‖ < 1) (hτ : ‖τ‖ < 1) (hβ0 : β ≠ 0)
@@ -835,7 +899,7 @@ section Witnesses
 
 /-- Concrete convergent nonzero witness for the Rogers--Fine identity over $\mathbb{R}$ at
 $(\alpha, \beta, \tau, q) = (1 / 2, -1 / 4, 1 / 2, 1 / 2)$. -/
-theorem hasSum_rogersFine_witness :
+private theorem hasSum_rogersFine_witness :
     HasSum
       (fun n : ℕ ↦
         TauCeti.qPochhammer (1 / 2 : ℝ) (1 / 2) n *
@@ -894,7 +958,7 @@ $\mathbb{R}$: at $\tau = 1$, every denominator factor $(\beta; q)_n (\tau; q)_{n
 identically because $(1; q)_{n+1} = 0$. -/
 theorem rogersFine_lhs_denom_eq_zero_at_one (β q : ℝ) (n : ℕ) :
     TauCeti.qPochhammer β q n * TauCeti.qPochhammer (1 : ℝ) q (n + 1) = 0 := by
-  rw [TauCeti.qPochhammer_one_left_succ, mul_zero]
+  rw [TauCeti.qPochhammer_one_left, mul_zero]
 
 end Witnesses
 

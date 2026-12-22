@@ -67,6 +67,8 @@ $\mathcal{O}(\log n)$ integrality gap.
   (1975), 383–390, DOI: `10.1016/0012-365x(75)90058-8`.
 - G. L. Nemhauser and L. A. Wolsey, *Integer and Combinatorial Optimization*, John Wiley & Sons,
   1988, DOI: `10.1002/9781118627372`.
+* Timo Brand, Stephan Held, *Fractional Chromatic Numbers from Exact Decision Diagrams*,
+  arXiv:2411.03003 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,30 +195,33 @@ noncomputable def IsExactStableSetDiagram.rtPathEquivIndepSet {G : SimpleGraph V
     {order : Fin n ≃ V} {D : DecisionDiagram n} (hD : IsExactStableSetDiagram G order D) :
     D.RTPath ≃ G.indepSets where
   toFun p := ⟨bitVecToFinset order p.eval, hD.bitVecToFinset_mem_indepSets (by
-    have hp : (D.rtPathEquivSol p : Fin n → Bool) ∈ D.solFinset := (D.rtPathEquivSol p).2
+    have hp : (D.rtPathEquivSol p : Fin n → Bool) ∈ D.solFinset := (D.rtPathEquivSol p).property
     rwa [D.rtPathEquivSol_apply p, D.mem_solFinset_iff] at hp)⟩
-  invFun S := D.rtPathEquivSol.symm ⟨finsetToBitVec order S.1,
-    (D.mem_solFinset_iff _).mpr (hD.isRelaxedStableSetDiagram.finsetToBitVec_mem_solSet S.2)⟩
+  invFun S := D.rtPathEquivSol.symm ⟨finsetToBitVec order S.val,
+    (D.mem_solFinset_iff _).mpr (hD.isRelaxedStableSetDiagram.finsetToBitVec_mem_solSet S.property)⟩
   left_inv p := by
     classical
     apply RTPath.eval_injective D; rw [← D.rtPathEquivSol_apply]
     have hp_sol : finsetToBitVec order (bitVecToFinset order p.eval) ∈ D.solFinset := by
       rw [D.mem_solFinset_iff]; refine hD.isRelaxedStableSetDiagram.finsetToBitVec_mem_solSet
         (hD.bitVecToFinset_mem_indepSets ?_)
-      have hp : (D.rtPathEquivSol p : Fin n → Bool) ∈ D.solFinset := (D.rtPathEquivSol p).2
+      have hp : (D.rtPathEquivSol p : Fin n → Bool) ∈ D.solFinset := (D.rtPathEquivSol p).property
       rwa [D.rtPathEquivSol_apply p, D.mem_solFinset_iff] at hp
     exact (congrArg Subtype.val (D.rtPathEquivSol.apply_symm_apply ⟨_, hp_sol⟩)).trans
       ((bitVecEquivFinset order).left_inv p.eval)
   right_inv S := by
     classical
     apply Subtype.ext
-    have hS_sol : finsetToBitVec order S.1 ∈ D.solFinset :=
-      (D.mem_solFinset_iff _).mpr (hD.isRelaxedStableSetDiagram.finsetToBitVec_mem_solSet S.2)
-    let p := D.rtPathEquivSol.symm ⟨finsetToBitVec order S.1, hS_sol⟩
-    have hp : p.eval = finsetToBitVec order S.1 := by
+    have hS_sol : finsetToBitVec order S.val ∈ D.solFinset :=
+      (D.mem_solFinset_iff _).mpr
+        (hD.isRelaxedStableSetDiagram.finsetToBitVec_mem_solSet S.property)
+    let p := D.rtPathEquivSol.symm ⟨finsetToBitVec order S.val, hS_sol⟩
+    have hp : p.eval = finsetToBitVec order S.val := by
       rw [← D.rtPathEquivSol_apply]
       exact congrArg Subtype.val (D.rtPathEquivSol.apply_symm_apply _)
-    change bitVecToFinset order p.eval = S.1; rw [hp]; exact (bitVecEquivFinset order).right_inv S.1
+    change bitVecToFinset order p.eval = S.val
+    rw [hp]
+    exact (bitVecEquivFinset order).right_inv S.val
 
 /-- Forward evaluation of `hD.rtPathEquivIndepSet`. -/
 @[simp, grind =]
@@ -228,7 +233,7 @@ theorem IsExactStableSetDiagram.rtPathEquivIndepSet_apply {G : SimpleGraph V} {n
 @[simp, grind =]
 theorem IsExactStableSetDiagram.rtPathEquivIndepSet_symm_eval {G : SimpleGraph V} {n : ℕ}
     {order : Fin n ≃ V} {D : DecisionDiagram n} (hD : IsExactStableSetDiagram G order D)
-    (S : G.indepSets) : (hD.rtPathEquivIndepSet.symm S).eval = finsetToBitVec order S.1 := by
+    (S : G.indepSets) : (hD.rtPathEquivIndepSet.symm S).eval = finsetToBitVec order S.val := by
   rw [← D.rtPathEquivSol_apply]; exact congrArg Subtype.val (D.rtPathEquivSol.apply_symm_apply _)
 
 /-- Arc label along `hD.rtPathEquivIndepSet.symm S` at layer `j`. -/
@@ -236,7 +241,7 @@ theorem IsExactStableSetDiagram.rtPathEquivIndepSet_symm_eval {G : SimpleGraph V
 theorem IsExactStableSetDiagram.label_rtPathEquivIndepSet_symm_arcs {G : SimpleGraph V} {n : ℕ}
     {order : Fin n ≃ V} {D : DecisionDiagram n} (hD : IsExactStableSetDiagram G order D)
     (S : G.indepSets) (j : Fin n) :
-    D.label ((hD.rtPathEquivIndepSet.symm S).arcs j) = finsetToBitVec order S.1 j := by
+    D.label ((hD.rtPathEquivIndepSet.symm S).arcs j) = finsetToBitVec order S.val j := by
   rw [← RTPath.eval_apply, hD.rtPathEquivIndepSet_symm_eval]
 
 end StableSetDiagrams
@@ -815,7 +820,7 @@ theorem isExactStableSetDiagram_exactDecisionDiagram [Fintype V] (G : SimpleGrap
     have hev : p.eval = x := by
       ext j; rw [RTPath.eval_apply]; dsimp only [p, D, arcs, xExt]; rw [dite_eq_left j.isLt]
     rw [← hev]
-    have hp : (D.rtPathEquivSol p : Fin n → Bool) ∈ D.solFinset := (D.rtPathEquivSol p).2
+    have hp : (D.rtPathEquivSol p : Fin n → Bool) ∈ D.solFinset := (D.rtPathEquivSol p).property
     rwa [D.rtPathEquivSol_apply p, D.mem_solFinset_iff] at hp
 
 /-- The canonical top-down compiled diagram `exactDecisionDiagram G order` is reduced. -/
@@ -911,13 +916,14 @@ private lemma exists_isIntegralColoringFlow_of_vcip [DecidableEq V] {G : SimpleG
       le_antisymm htot (Finset.sum_nonneg fun S hS ↦ hz.nonneg hS)
     refine ⟨0, isIntegralColoringFlow_zero D, ?_⟩; rw [D.intFlowValue_def]; simp [hsum0]
   · have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
-    let w : D.RTPath → ℤ := fun p ↦ z (hD.rtPathEquivIndepSet p).1
-    have hw_nonneg : ∀ p : D.RTPath, 0 ≤ w p := fun p ↦ hz.nonneg (hD.rtPathEquivIndepSet p).2
+    let w : D.RTPath → ℤ := fun p ↦ z (hD.rtPathEquivIndepSet p).val
+    have hw_nonneg : ∀ p : D.RTPath, 0 ≤ w p :=
+      fun p ↦ hz.nonneg (hD.rtPathEquivIndepSet p).property
     obtain ⟨hcons, hlay, hval⟩ := pathFlow_int_props D w hw_nonneg
     let y : D.Arc → ℤ := fun a ↦ ∑ p : D.RTPath, if a ∈ p then w p else 0
     have hsum_w : ∑ p : D.RTPath, w p = ∑ S ∈ G.indepSets, z S := by
       rw [← Finset.sum_coe_sort G.indepSets]
-      exact Equiv.sum_comp hD.rtPathEquivIndepSet (fun S : G.indepSets ↦ z S.1)
+      exact Equiv.sum_comp hD.rtPathEquivIndepSet (fun S : G.indepSets ↦ z S.val)
     refine ⟨y, ?_, (hval hn_pos).trans hsum_w⟩; rw [D.isIntegralColoringFlow_def]
     refine ⟨fun j ↦ ?_, hcons, fun a ↦ ⟨Finset.sum_nonneg fun p _ ↦ ?_, ?_⟩⟩
     · have hsum_j : (∑ p : D.RTPath, if p.eval j = true then w p else 0) =
@@ -927,7 +933,7 @@ private lemma exists_isIntegralColoringFlow_of_vcip [DecidableEq V] {G : SimpleG
           ← Finset.sum_coe_sort G.indepSets (fun S ↦ if order j ∈ S then z S else 0)]
         refine Finset.sum_congr rfl fun S _ ↦ ?_
         dsimp only [w]; rw [Equiv.apply_symm_apply, hD.rtPathEquivIndepSet_symm_eval]
-        by_cases _hmem : order j ∈ S.1 <;> simp
+        by_cases _hmem : order j ∈ S.val <;> simp
       rw [hlay j, hsum_j]; exact hz.one_le_sum (order j)
     · split_ifs; exacts [hw_nonneg p, le_rfl]
     · exact (Finset.sum_le_sum fun p _ ↦ by
@@ -981,19 +987,19 @@ theorem IsExactStableSetDiagram.integralFlowVal_eq_vcipOptVal {G : SimpleGraph V
           split_ifs with hp; exacts [by simp [Nat.eq_zero_of_le_zero (hnot p hp)], rfl]
         omega
       obtain ⟨p, hp_eval, hp_pos⟩ := hex; let S₀ : G.indepSets := hD.rtPathEquivIndepSet p
-      have hS₀_mem : S₀.1 ∈ G.indepSets.filter (fun S ↦ v ∈ S) := by
-        refine Finset.mem_filter.mpr ⟨S₀.2, ?_⟩
+      have hS₀_mem : S₀.val ∈ G.indepSets.filter (fun S ↦ v ∈ S) := by
+        refine Finset.mem_filter.mpr ⟨S₀.property, ?_⟩
         rw [← hv_eq]; change order j ∈ (hD.rtPathEquivIndepSet p : Finset V)
         rw [hD.rtPathEquivIndepSet_apply, mem_bitVecToFinset_iff, order.symm_apply_apply]
         exact hp_eval
-      have hzS₀ : z S₀.1 = 1 := by
+      have hzS₀ : z S₀.val = 1 := by
         dsimp only [z]
-        rw [dite_eq_left S₀.2, Subtype.eta, Equiv.symm_apply_apply, ite_eq_left hp_pos]
+        rw [dite_eq_left S₀.property, Subtype.eta, Equiv.symm_apply_apply, ite_eq_left hp_pos]
       have hle1 := Finset.single_le_sum (fun S _ ↦ hz_nonneg S) hS₀_mem; omega
     have hz_sum_le : ∑ S ∈ G.indepSets, z S ≤ (D.integralFlowVal : ℤ) := by
       rw [← hy_val, ← hw_sum, ← Finset.sum_coe_sort G.indepSets,
         ← Equiv.sum_comp hD.rtPathEquivIndepSet.symm (fun p ↦ (w p : ℤ))]
-      refine Finset.sum_le_sum fun S _ ↦ ?_; dsimp only [z]; rw [dite_eq_left S.2]
+      refine Finset.sum_le_sum fun S _ ↦ ?_; dsimp only [z]; rw [dite_eq_left S.property]
       split_ifs; exacts [Int.ofNat_le.mpr ‹_›, Int.natCast_nonneg _]
     have hz_sum_nn : 0 ≤ ∑ S ∈ G.indepSets, z S := Finset.sum_nonneg fun S _ ↦ hz_nonneg S
     let m : ℕ := (∑ S ∈ G.indepSets, z S).toNat
@@ -1032,14 +1038,14 @@ variable {V : Type*} [Fintype V]
 noncomputable def IsExactStableSetDiagram.vclpToFlow {G : SimpleGraph V} {n : ℕ}
     {order : Fin n ≃ V} {D : DecisionDiagram n} (hD : IsExactStableSetDiagram G order D)
     (z : Finset V → ℝ) : D.Arc → ℝ :=
-  if n = 0 then 0 else D.pathFlow fun p ↦ z (hD.rtPathEquivIndepSet p).1
+  if n = 0 then 0 else D.pathFlow fun p ↦ z (hD.rtPathEquivIndepSet p).val
 
 /-- For every depth `n : ℕ`, `hD.vclpToFlow z` agrees with `D.pathFlow` along
 `hD.rtPathEquivIndepSet`. -/
 theorem IsExactStableSetDiagram.vclpToFlow_eq_pathFlow {G : SimpleGraph V} {n : ℕ}
     {order : Fin n ≃ V} {D : DecisionDiagram n} (hD : IsExactStableSetDiagram G order D)
     (z : Finset V → ℝ) :
-    hD.vclpToFlow z = D.pathFlow fun p ↦ z (hD.rtPathEquivIndepSet p).1 := by
+    hD.vclpToFlow z = D.pathFlow fun p ↦ z (hD.rtPathEquivIndepSet p).val := by
   by_cases hn : n = 0
   · subst hn; ext a; exact absurd (D.layer_tail_lt a) (Nat.not_lt_zero _)
   · exact ite_eq_right hn
@@ -1062,9 +1068,9 @@ private lemma fractionalFlowVal_zero (D : DecisionDiagram 0) : D.fractionalFlowV
 
 private lemma isFractionalColoringFlow_of_indepPaths {G : SimpleGraph V} {n : ℕ}
     (order : Fin n ≃ V) (D : DecisionDiagram n) (pathOf : G.indepSets → D.RTPath)
-    (hpath : ∀ S : G.indepSets, (pathOf S).eval = finsetToBitVec order S.1)
+    (hpath : ∀ S : G.indepSets, (pathOf S).eval = finsetToBitVec order S.val)
     {z : Finset V → ℝ} (hz : IsVCLPFeasible G z) (htot : G.totalWeight z ≤ n) :
-    let w : D.RTPath → ℝ := fun p ↦ ∑ S : G.indepSets, if pathOf S = p then z S.1 else 0
+    let w : D.RTPath → ℝ := fun p ↦ ∑ S : G.indepSets, if pathOf S = p then z S.val else 0
     D.IsFractionalColoringFlow (D.pathFlow w) ∧ D.flowValue (D.pathFlow w) = G.totalWeight z := by
   classical
   intro w; by_cases hn : n = 0
@@ -1075,9 +1081,9 @@ private lemma isFractionalColoringFlow_of_indepPaths {G : SimpleGraph V} {n : �
     rw [h0, htot0, D.flowValue_def]; exact ⟨isFractionalColoringFlow_zero D, by simp⟩
   · have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
     have hw_nonneg : ∀ p : D.RTPath, 0 ≤ w p := fun p ↦ Finset.sum_nonneg fun S _ ↦ by
-      split_ifs; exacts [hz.nonneg S.2, le_rfl]
+      split_ifs; exacts [hz.nonneg S.property, le_rfl]
     have hsum_map : ∀ f : D.RTPath → ℝ,
-        (∑ p : D.RTPath, w p * f p) = ∑ S : G.indepSets, z S.1 * f (pathOf S) := by
+        (∑ p : D.RTPath, w p * f p) = ∑ S : G.indepSets, z S.val * f (pathOf S) := by
       intro f; dsimp only [w]; simp_rw [Finset.sum_mul]; rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun S _ ↦ ?_
       rw [Finset.sum_eq_single (pathOf S)]; exacts [by simp, fun p _ hne ↦ by simp [hne.symm],
@@ -1092,12 +1098,12 @@ private lemma isFractionalColoringFlow_of_indepPaths {G : SimpleGraph V} {n : �
       have hite : ∀ p : D.RTPath, (if p.eval j = true then w p else 0) =
           w p * (if p.eval j = true then 1 else 0) := fun p ↦ by split_ifs <;> simp
       simp_rw [hite, hsum_map]
-      have hvw : (∑ S : G.indepSets, z S.1 * if (pathOf S).eval j = true then 1 else 0) =
+      have hvw : (∑ S : G.indepSets, z S.val * if (pathOf S).eval j = true then 1 else 0) =
           G.vertexWeight z (order j) := by
         rw [vertexWeight_eq_sum_indepSets_filter G, Finset.sum_filter,
           ← Finset.sum_coe_sort G.indepSets (fun S ↦ if order j ∈ S then z S else 0)]
         refine Finset.sum_congr rfl fun S _ ↦ ?_; rw [hpath S]
-        by_cases _hmem : order j ∈ S.1 <;> simp
+        by_cases _hmem : order j ∈ S.val <;> simp
       rw [hvw]; exact hz.one_le_vertexWeight (order j)
     · refine ⟨hrt.nonneg a, ?_⟩; rw [D.pathFlow_apply]
       exact (Finset.sum_le_sum fun p _ ↦ by
@@ -1115,7 +1121,7 @@ theorem IsExactStableSetDiagram.isFractionalColoringFlow_vclpToFlow {G : SimpleG
     (fun S ↦ hD.rtPathEquivIndepSet_symm_eval S) hz htot
   dsimp only at hgen
   have hflow : D.pathFlow (fun p ↦ ∑ S : G.indepSets,
-      if hD.rtPathEquivIndepSet.symm S = p then z S.1 else 0) = hD.vclpToFlow z := by
+      if hD.rtPathEquivIndepSet.symm S = p then z S.val else 0) = hD.vclpToFlow z := by
     rw [hD.vclpToFlow_eq_pathFlow z]; congr 1; ext p
     rw [Finset.sum_eq_single (hD.rtPathEquivIndepSet p)]; exacts
       [by rw [Equiv.symm_apply_apply, ite_eq_left rfl],
@@ -1186,7 +1192,7 @@ theorem IsExactStableSetDiagram.exists_vclp_of_optimal_fractionalColoringFlow
     have hz_tot_eq : G.totalWeight z = D.flowValue y := by
       rw [G.totalWeight_def, ← hw_sum, ← Finset.sum_coe_sort G.indepSets]
       exact (Finset.sum_congr rfl fun S _ ↦ by
-        dsimp only [z]; rw [dite_eq_left S.2, Subtype.eta]).trans
+        dsimp only [z]; rw [dite_eq_left S.property, Subtype.eta]).trans
         (Equiv.sum_comp hD.rtPathEquivIndepSet.symm w)
     have hz_vw : ∀ v : V, 1 ≤ G.vertexWeight z v := by
       intro v; let j : Fin n := order.symm v; have hv_eq : order j = v := order.apply_symm_apply v
@@ -1198,7 +1204,7 @@ theorem IsExactStableSetDiagram.exists_vclp_of_optimal_fractionalColoringFlow
       rw [vertexWeight_eq_sum_indepSets_filter G, Finset.sum_filter,
         ← Finset.sum_coe_sort G.indepSets (fun S ↦ if v ∈ S then z S else 0)]
       refine Finset.sum_congr rfl fun S _ ↦ ?_
-      dsimp only [z]; rw [dite_eq_left S.2, Subtype.eta, hD.rtPathEquivIndepSet_symm_eval,
+      dsimp only [z]; rw [dite_eq_left S.property, Subtype.eta, hD.rtPathEquivIndepSet_symm_eval,
         finsetToBitVec_apply, hv_eq]; simp
     have hz_fc : G.IsFractionalColoring z := ⟨hz_nonneg, hz_vw⟩
     have hz_tot_le_chi : G.totalWeight z ≤ G.fractionalChromaticNumber := by
@@ -1215,7 +1221,7 @@ theorem IsExactStableSetDiagram.exists_vclp_of_optimal_fractionalColoringFlow
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     split_ifs
     · dsimp only [z]
-      rw [dite_eq_left (hD.rtPathEquivIndepSet p).2, Subtype.eta, Equiv.symm_apply_apply]
+      rw [dite_eq_left (hD.rtPathEquivIndepSet p).property, Subtype.eta, Equiv.symm_apply_apply]
     · rfl
 
 /-- The optimal fractional coloring flow value `D.fractionalFlowVal` equals `vclpOptVal G`. -/
@@ -1264,16 +1270,17 @@ theorem IsExactStableSetDiagram.exists_optimal_fractionalColoringFlow_card_suppo
   obtain ⟨hy, hval⟩ := hD.isFractionalColoringFlow_vclpToFlow hz_feas hle_n
   refine ⟨hD.vclpToFlow z, hy,
     hval.trans (hz_opt.trans hD.fractionalFlowVal_eq_vclpOptVal.symm), ?_⟩
-  let w : D.RTPath → ℝ := fun p ↦ z (hD.rtPathEquivIndepSet p).1
-  have hw_nonneg : ∀ p : D.RTPath, 0 ≤ w p := fun p ↦ hz_feas.nonneg (hD.rtPathEquivIndepSet p).2
+  let w : D.RTPath → ℝ := fun p ↦ z (hD.rtPathEquivIndepSet p).val
+  have hw_nonneg : ∀ p : D.RTPath, 0 ≤ w p :=
+    fun p ↦ hz_feas.nonneg (hD.rtPathEquivIndepSet p).property
   rw [hD.vclpToFlow_eq_pathFlow z]
   have hpath_le : (Finset.univ.filter fun p : D.RTPath ↦ 0 < w p).card ≤ n := by
     have hcard_eq :
         (Finset.univ.filter fun p : D.RTPath ↦ 0 < w p).card =
           (G.indepSets.filter fun S ↦ 0 < z S).card := by
-      refine Finset.card_bij (fun p _ ↦ (hD.rtPathEquivIndepSet p).1)
+      refine Finset.card_bij (fun p _ ↦ (hD.rtPathEquivIndepSet p).val)
         (fun p hp ↦ ?_) (fun p₁ _ p₂ _ h ↦ ?_) (fun S hS ↦ ?_)
-      · rw [Finset.mem_filter] at hp ⊢; exact ⟨(hD.rtPathEquivIndepSet p).2, hp.2⟩
+      · rw [Finset.mem_filter] at hp ⊢; exact ⟨(hD.rtPathEquivIndepSet p).property, hp.2⟩
       · exact hD.rtPathEquivIndepSet.injective (Subtype.ext h)
       · rw [Finset.mem_filter] at hS
         refine ⟨hD.rtPathEquivIndepSet.symm ⟨S, hS.1⟩, Finset.mem_filter.mpr
@@ -1301,8 +1308,8 @@ theorem IsRelaxedStableSetDiagram.exists_isFractionalColoringFlow {G : SimpleGra
     {order : Fin n ≃ V} {D : DecisionDiagram n} (hD : IsRelaxedStableSetDiagram G order D) :
     ∃ y : D.Arc → ℝ, D.IsFractionalColoringFlow y := by
   classical
-  have hpath : ∀ S : G.indepSets, ∃ p : D.RTPath, p.eval = finsetToBitVec order S.1 :=
-    fun S ↦ exists_rtPath_eval_eq_of_mem_solSet (hD.finsetToBitVec_mem_solSet S.2)
+  have hpath : ∀ S : G.indepSets, ∃ p : D.RTPath, p.eval = finsetToBitVec order S.val :=
+    fun S ↦ exists_rtPath_eval_eq_of_mem_solSet (hD.finsetToBitVec_mem_solSet S.property)
   have htot : G.totalWeight singletonWeight ≤ n := by
     rw [G.totalWeight_singletonWeight, card_eq_of_finEquiv order]
   exact ⟨_, (isFractionalColoringFlow_of_indepPaths order D
@@ -1320,8 +1327,8 @@ theorem IsRelaxedStableSetDiagram.fractionalFlowVal_le_fractionalChromaticNumber
   have hle_n : G.totalWeight z ≤ n := by
     rw [htot, vclpOptVal_eq_fractionalChromaticNumber G, ← card_eq_of_finEquiv order]
     exact G.fractionalChromaticNumber_le_card
-  have hpath : ∀ S : G.indepSets, ∃ p : D.RTPath, p.eval = finsetToBitVec order S.1 :=
-    fun S ↦ exists_rtPath_eval_eq_of_mem_solSet (hD.finsetToBitVec_mem_solSet S.2)
+  have hpath : ∀ S : G.indepSets, ∃ p : D.RTPath, p.eval = finsetToBitVec order S.val :=
+    fun S ↦ exists_rtPath_eval_eq_of_mem_solSet (hD.finsetToBitVec_mem_solSet S.property)
   obtain ⟨hy, hval⟩ := isFractionalColoringFlow_of_indepPaths order D
     (fun S ↦ Classical.choose (hpath S)) (fun S ↦ Classical.choose_spec (hpath S)) hz hle_n
   rw [D.fractionalFlowVal_def]

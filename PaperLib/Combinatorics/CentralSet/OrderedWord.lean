@@ -202,8 +202,8 @@ theorem orderedProd_univ_fin_pnat_one {S : Type*} [Semigroup S] (f : Fin (1 : �
     (h : (Finset.univ : Finset (Fin (1 : ℕ+))).Nonempty) : orderedProd f Finset.univ h = f 0 := by
   have huniv : (Finset.univ : Finset (Fin (1 : ℕ+))) = {0} := by
     ext x; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff, Fin.ext_iff]
-    have hx : x.1 < 1 := by simpa only [PNat.one_coe] using x.2
-    have h0 : (0 : Fin (1 : ℕ+)).1 = 0 := Fin.val_zero _; omega
+    have hx : x.val < 1 := by simpa only [PNat.one_coe] using x.isLt
+    have h0 : (0 : Fin (1 : ℕ+)).val = 0 := Fin.val_zero _; omega
   rw [orderedProd_congr (hH₂ := Finset.singleton_nonempty 0) huniv (fun _ _ ↦ rfl),
     orderedProd_singleton]
 
@@ -315,13 +315,13 @@ section BlockWord
 def blockWord {S α : Type*} [Semigroup S] [LinearOrder α] (m : ℕ) (a : Fin (m + 1) → S)
     (H : Fin m → Finset α) (hH : ∀ j, (H j).Nonempty) (f : α → S) : S :=
   combWord m a (fun j ↦ ⟨H j, hH j⟩)
-    (fun K : {K : Finset α // K.Nonempty} ↦ orderedProd f K.1 K.2)
+    (fun K : {K : Finset α // K.Nonempty} ↦ orderedProd f K.val K.property)
 
 /-- Definitional unfolding of `Semigroup.blockWord`. -/
 theorem blockWord_def {S α : Type*} [Semigroup S] [LinearOrder α] (m : ℕ) (a : Fin (m + 1) → S)
     (H : Fin m → Finset α) (hH : ∀ j, (H j).Nonempty) (f : α → S) :
     blockWord m a H hH f = combWord m a (fun j ↦ ⟨H j, hH j⟩)
-      (fun K : {K : Finset α // K.Nonempty} ↦ orderedProd f K.1 K.2) := rfl
+      (fun K : {K : Finset α // K.Nonempty} ↦ orderedProd f K.val K.property) := rfl
 
 /-- Evaluation of a length-$0$ block word: `blockWord 0 a H hH f = a 0`. -/
 @[simp, grind =] theorem blockWord_zero {S α : Type*} [Semigroup S] [LinearOrder α]

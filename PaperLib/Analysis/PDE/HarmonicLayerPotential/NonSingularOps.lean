@@ -38,6 +38,12 @@ with smooth, non-singular kernels on bounded `C^{1,α}` domains under standard L
   Springer-Verlag, Berlin, 1983, Chapters 2 and 4.
 * M. Lanza de Cristoforis and P. Musolino, *A real analyticity result for a nonlinear integral
   operator*, J. Integral Equations Appl. 25 (2013), no. 1, 21–46.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -59,7 +65,7 @@ private lemma coe_le_one_of_ck {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpac
 private lemma lipschitzWith_subset_inclusion {E : Type*} [PseudoMetricSpace E] {A B : Set E}
     (hAB : A ⊆ B) : LipschitzWith 1 (Set.inclusion hAB) :=
   LipschitzWith.of_dist_le_mul fun a b ↦ by
-    change dist a.1 b.1 ≤ 1 * dist a.1 b.1
+    change dist a.val b.val ≤ 1 * dist a.val b.val
     rw [one_mul]
 
 private def restrictFrontierToClosureCLM {n : ℕ} {α : ℝ≥0} {Y : Type*}
@@ -72,7 +78,7 @@ private lemma restrictFrontierToClosureCLM_apply {n : ℕ} {α : ℝ≥0} {Y : T
     [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     {Ω U : Set (EuclideanSpace ℝ (Fin n))} (hFU : frontier Ω ⊆ closure U)
     (f : TauCeti.HolderSpace α (closure U) Y) (z : frontier Ω) :
-    restrictFrontierToClosureCLM hFU f z = f ⟨z.1, hFU z.2⟩ :=
+    restrictFrontierToClosureCLM hFU f z = f ⟨z.val, hFU z.property⟩ :=
   TauCeti.HolderSpace.compLipschitzL_apply (lipschitzWith_subset_inclusion hFU) f z
 
 private def tangGradFromOpenNhdCLM {n : ℕ} {α : ℝ≥0}
@@ -104,12 +110,12 @@ private lemma tangGradFromOpenNhdCLM_apply {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (hFU : frontier Ω ⊆ closure U)
     (u : ClosureC1Holder α U ℝ) (z : frontier Ω) :
     tangGradFromOpenNhdCLM hΩ hFU u z =
-      InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.1, hFU z.2⟩) -
-        ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.1, hFU z.2⟩),
+      InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.val, hFU z.property⟩) -
+        ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.val, hFU z.property⟩),
           TauCeti.PDE.c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1⟫_ℝ •
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val⟫_ℝ •
           TauCeti.PDE.c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1 := by
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val := by
   let hα : (α : ℝ) ≤ 1 := coe_le_one_of_ck hΩ
   dsimp only [tangGradFromOpenNhdCLM]
   simp only [sub_apply, TauCeti.HolderSpace.sub_apply,
@@ -134,32 +140,33 @@ private def ofOpenNhdFun {n : ℕ} {α : ℝ≥0} {Ω U : Set (EuclideanSpace �
   BoundaryC1Holder.mkOfDomain hΩ valH gradH
     (fun x ↦ by
       rw [tangGradFromOpenNhdCLM_apply hΩ hFC u x]
-      have hnorm := TauCeti.PDE.norm_c1OutwardNormal hC1 x.2
+      have hnorm := TauCeti.PDE.norm_c1OutwardNormal hC1 x.property
       rw [inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hnorm, one_pow,
         mul_one, sub_self])
     (g := u.extZero)
     (fun x ↦ by
       dsimp only [valH]
       rw [ClosureC1Holder.valHolderCLM_apply, restrictFrontierToClosureCLM_apply,
-        ClosureC1Holder.valHolder_apply, u.extZero_of_mem (hFC x.2)])
+        ClosureC1Holder.valHolder_apply, u.extZero_of_mem (hFC x.property)])
     (fun x ↦ by
       have hgrad : innerSL ℝ (gradH x) =
-          u.gradHolder ⟨x.1, hFC x.2⟩ -
-            ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨x.1, hFC x.2⟩),
-              TauCeti.PDE.c1OutwardNormal hn Ω x.1⟫_ℝ •
-              innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn Ω x.1) := by
+          u.gradHolder ⟨x.val, hFC x.property⟩ -
+            ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨x.val, hFC x.property⟩),
+              TauCeti.PDE.c1OutwardNormal hn Ω x.val⟫_ℝ •
+              innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn Ω x.val) := by
         dsimp only [gradH]
         rw [tangGradFromOpenNhdCLM_apply hΩ hFC u x, map_sub, map_smul,
           InnerProductSpace.toDualSymmL_apply, InnerProductSpace.innerSL_toDual_symm]
-      have hx_int : x.1 ∈ interior U := by rw [hU.interior_eq]; exact hFU x.2
-      have h1 : HasFDerivWithinAt u.extZero (u.gradHolder ⟨x.1, hFC x.2⟩) (frontier Ω) x.1 :=
+      have hx_int : x.val ∈ interior U := by rw [hU.interior_eq]; exact hFU x.property
+      have h1 : HasFDerivWithinAt u.extZero (u.gradHolder ⟨x.val, hFC x.property⟩)
+          (frontier Ω) x.val :=
         (u.hasFDerivAt_extZero hx_int).hasFDerivWithinAt
       let sc : ℝ :=
-        ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨x.1, hFC x.2⟩),
-          TauCeti.PDE.c1OutwardNormal hn Ω x.1⟫_ℝ
+        ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨x.val, hFC x.property⟩),
+          TauCeti.PDE.c1OutwardNormal hn Ω x.val⟫_ℝ
       have h0 : HasFDerivWithinAt (fun _ : EuclideanSpace ℝ (Fin n) ↦ (0 : ℝ))
-          (sc • innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn Ω x.1)) (frontier Ω) x.1 :=
-        ((hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ x.2).const_smul
+          (sc • innerSL ℝ (TauCeti.PDE.c1OutwardNormal hn Ω x.val)) (frontier Ω) x.val :=
+        ((hasFDerivWithinAt_const_inner_c1OutwardNormal hΩ x.property).const_smul
           sc).congr_of_eventuallyEq (Eventually.of_forall fun _ ↦ by simp) (by simp)
       rw [hgrad]
       exact (h1.sub h0).congr_of_eventuallyEq (Eventually.of_forall fun _ ↦ (sub_zero _).symm)
@@ -222,7 +229,7 @@ def ofOpenNhdCLM {n : ℕ} {α : ℝ≥0} {Ω U : Set (EuclideanSpace ℝ (Fin n
 theorem ofOpenNhdCLM_apply {n : ℕ} {α : ℝ≥0} {Ω U : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (hU : IsOpen U)
     (hFU : frontier Ω ⊆ U) (u : ClosureC1Holder α U ℝ) (z : frontier Ω) :
-    ofOpenNhdCLM hΩ hU hFU u z = u ⟨z.1, subset_closure (hFU z.2)⟩ := by
+    ofOpenNhdCLM hΩ hU hFU u z = u ⟨z.val, subset_closure (hFU z.property)⟩ := by
   change (ofOpenNhdFun hΩ hU hFU u) z = _
   rw [← BoundaryC1Holder.valHolder_apply, valHolder_ofOpenNhdFun,
     ClosureC1Holder.valHolderCLM_apply, restrictFrontierToClosureCLM_apply,
@@ -234,12 +241,12 @@ theorem tangGradHolder_ofOpenNhdCLM_apply {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (hU : IsOpen U)
     (hFU : frontier Ω ⊆ U) (u : ClosureC1Holder α U ℝ) (z : frontier Ω) :
     (ofOpenNhdCLM hΩ hU hFU u).tangGradHolder z =
-      InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.1, subset_closure (hFU z.2)⟩) -
-        ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.1, subset_closure (hFU z.2)⟩),
+      InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.val, subset_closure (hFU z.property)⟩) -
+        ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.val, subset_closure (hFU z.property)⟩),
           TauCeti.PDE.c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1⟫_ℝ •
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val⟫_ℝ •
           TauCeti.PDE.c1OutwardNormal
-            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1 := by
+            (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val := by
   change (ofOpenNhdFun hΩ hU hFU u).tangGradHolder z = _
   rw [tangGradHolder_ofOpenNhdFun]
   exact tangGradFromOpenNhdCLM_apply hΩ (hFU.trans subset_closure) u z
@@ -265,9 +272,9 @@ theorem normalDerivOfOpenNhdCLM_apply {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (hFU : frontier Ω ⊆ closure U)
     (u : ClosureC1Holder α U ℝ) (z : frontier Ω) :
     normalDerivOfOpenNhdCLM hΩ hFU u z =
-      u.gradHolder ⟨z.1, hFU z.2⟩
+      u.gradHolder ⟨z.val, hFU z.property⟩
         (TauCeti.PDE.c1OutwardNormal
-          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1) := by
+          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val) := by
   let hα : (α : ℝ) ≤ 1 := coe_le_one_of_ck hΩ
   dsimp only [normalDerivOfOpenNhdCLM]
   simp [ContinuousLinearMap.compHolder₂_apply, restrictFrontierToClosureCLM_apply,
@@ -278,9 +285,9 @@ theorem normalDerivOfOpenNhdCLM_apply_inner {n : ℕ} {α : ℝ≥0}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (hFU : frontier Ω ⊆ closure U)
     (u : ClosureC1Holder α U ℝ) (z : frontier Ω) :
     normalDerivOfOpenNhdCLM hΩ hFU u z =
-      ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.1, hFU z.2⟩),
+      ⟪InnerProductSpace.toDualSymmL (u.gradHolder ⟨z.val, hFU z.property⟩),
         TauCeti.PDE.c1OutwardNormal
-          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1⟫_ℝ := by
+          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val⟫_ℝ := by
   rw [normalDerivOfOpenNhdCLM_apply, InnerProductSpace.toDualSymmL_apply,
     ← InnerProductSpace.toDual_symm_apply]
 
@@ -333,7 +340,7 @@ theorem laplaceFundamentalSolutionClosureC1Holder_apply {n : ℕ} {α : ℝ≥0}
     {V : Set (EuclideanSpace ℝ (Fin n))} (hV : IsOpen V) (hV_bdd : Bornology.IsBounded V)
     (hα : (α : ℝ) ≤ 1) (h0 : (0 : EuclideanSpace ℝ (Fin n)) ∉ closure V) (z : closure V) :
     laplaceFundamentalSolutionClosureC1Holder hV hV_bdd hα h0 z =
-      laplaceFundamentalSolution n z.1 := by
+      laplaceFundamentalSolution n z.val := by
   dsimp only [laplaceFundamentalSolutionClosureC1Holder]
   rw [HarmonicClosureC1Holder.mkOfHarmonic_apply,
     ClosureC1Holder.ofContDiffOnTwo_apply hV]
@@ -342,7 +349,7 @@ theorem gradHolder_laplaceFundamentalSolutionClosureC1Holder_apply {n : ℕ} {α
     {V : Set (EuclideanSpace ℝ (Fin n))} (hV : IsOpen V) (hV_bdd : Bornology.IsBounded V)
     (hα : (α : ℝ) ≤ 1) (h0 : (0 : EuclideanSpace ℝ (Fin n)) ∉ closure V) (z : closure V) :
     (laplaceFundamentalSolutionClosureC1Holder hV hV_bdd hα h0).gradHolder z =
-      fderiv ℝ (laplaceFundamentalSolution n) z.1 := by
+      fderiv ℝ (laplaceFundamentalSolution n) z.val := by
   dsimp only [laplaceFundamentalSolutionClosureC1Holder]
   rw [HarmonicClosureC1Holder.gradHolder_mkOfHarmonic,
     ClosureC1Holder.gradHolder_ofContDiffOnTwo_apply hV]
@@ -393,7 +400,7 @@ theorem laplaceFundamentalSolutionBoundaryC1Holder_apply {n : ℕ} {α : ℝ≥0
     {Ω : Set (EuclideanSpace ℝ (Fin n))}
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     (h0 : (0 : EuclideanSpace ℝ (Fin n)) ∉ frontier Ω) (z : frontier Ω) :
-    laplaceFundamentalSolutionBoundaryC1Holder hΩ h0 z = laplaceFundamentalSolution n z.1 := by
+    laplaceFundamentalSolutionBoundaryC1Holder hΩ h0 z = laplaceFundamentalSolution n z.val := by
   dsimp only [laplaceFundamentalSolutionBoundaryC1Holder]
   rw [BoundaryC1Holder.ofOpenNhdCLM_apply, HarmonicClosureC1Holder.toClosureC1Holder_apply,
     laplaceFundamentalSolutionClosureC1Holder_apply]
@@ -416,9 +423,9 @@ theorem laplaceFundamentalSolutionNormalDerivHolder_apply {n : ℕ} {α : ℝ≥
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω)
     (h0 : (0 : EuclideanSpace ℝ (Fin n)) ∉ frontier Ω) (z : frontier Ω) :
     laplaceFundamentalSolutionNormalDerivHolder hΩ h0 z =
-      fderiv ℝ (laplaceFundamentalSolution n) z.1
+      fderiv ℝ (laplaceFundamentalSolution n) z.val
         (TauCeti.PDE.c1OutwardNormal
-          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.1) := by
+          (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω z.val) := by
   dsimp only [laplaceFundamentalSolutionNormalDerivHolder]
   rw [ClosureC1Holder.normalDerivOfOpenNhdCLM_apply, ← HarmonicClosureC1Holder.gradHolder_eq,
     gradHolder_laplaceFundamentalSolutionClosureC1Holder_apply]
@@ -440,7 +447,7 @@ private lemma continuousOn_extFrontierFun {n : ℕ} {α : ℝ≥0}
     ContinuousOn (extFrontierFun Ω (fun z ↦ μ z)) (frontier Ω) := by
   refine continuousOn_iff_continuous_domRestrict.mpr ?_
   refine μ.continuous.congr fun z ↦ ?_
-  exact (extFrontierFun_of_mem _ z.2).symm
+  exact (extFrontierFun_of_mem _ z.property).symm
 
 /-- Raw surface integral `x ↦ ∫_{∂Ω_src} k(x, y) μ(y) dσ_y` for a kernel `k` and boundary
 density `μ ∈ C^{0,α}(∂Ω_src)`. -/
@@ -687,9 +694,9 @@ private lemma exists_surfaceKernel_closureC1Holder_of_bounds {n : ℕ} {α₁ α
       ‖fderiv ℝ (fun z ↦ fderiv ℝ (fun t ↦ k t y) z) x‖ ≤ (M : ℝ))
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) :
     ∃ u : ClosureC1Holder α₂ V ℝ,
-      (∀ z : closure V, u z = surfaceKernelIntegralFun Ω_src k μ z.1) ∧
+      (∀ z : closure V, u z = surfaceKernelIntegralFun Ω_src k μ z.val) ∧
       (∀ z : closure V, u.gradHolder z =
-        ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ k t y) z.1
+        ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ k t y) z.val
           ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω_src)) ∧
       ‖u‖ ≤ surfaceKernelDomainConst Ω_src δr * (M : ℝ) * ‖μ‖ := by
   let σ := TauCeti.PDE.euclideanSurfaceMeasure Ω_src
@@ -836,7 +843,7 @@ private lemma exists_surfaceKernel_closureC1Holder_of_bounds {n : ℕ} {α₁ α
     fun z ↦ ClosureC1Holder.ofLipschitzFDeriv_apply hV hα₂ _ _ _ hLip₀ hLip₁ hdiff z,
     fun z ↦ ?_, ?_⟩
   · rw [ClosureC1Holder.gradHolder_ofLipschitzFDeriv_apply hV hα₂ _ _ _ hLip₀ hLip₁ hdiff z]
-    exact (hf_deriv z.1 (hVW₀ z.2)).1.fderiv
+    exact (hf_deriv z.val (hVW₀ z.property)).1.fderiv
   · refine (ClosureC1Holder.norm_ofLipschitzFDeriv_le hα₂ _ _ _ hLip₀ hLip₁ hdiff).trans_eq ?_
     dsimp only [surfaceKernelDomainConst, L_nn, M_nn, K_lip]
     push_cast
@@ -864,9 +871,9 @@ private lemma exists_surfaceKernel_closureC1Holder {n : ℕ} {α₁ α₂ : ℝ�
     ∃ C : ℝ, 0 ≤ C ∧
       ∀ μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ,
         ∃ u : ClosureC1Holder α₂ V ℝ,
-          (∀ z : closure V, u z = surfaceKernelIntegralFun Ω_src k μ z.1) ∧
+          (∀ z : closure V, u z = surfaceKernelIntegralFun Ω_src k μ z.val) ∧
           (∀ z : closure V, u.gradHolder z =
-            ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ k t y) z.1
+            ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ k t y) z.val
               ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω_src)) ∧
           ‖u‖ ≤ C * ‖μ‖ := by
   have hFr_comp : IsCompact (frontier Ω_src) :=
@@ -921,8 +928,8 @@ private lemma exists_surfaceKernel_closureC1Holder {n : ℕ} {α₁ α₂ : ℝ�
       refine ⟨0, le_rfl, fun μ ↦ ⟨0, fun z ↦ by
         simp [surfaceKernelIntegralFun, hmeas0], fun z ↦ by simp [hmeas0], by simp⟩⟩
   · rw [Set.not_nonempty_iff_eq_empty] at hVne
-    refine ⟨0, le_rfl, fun μ ↦ ⟨0, fun z ↦ False.elim (by simpa [hVne] using z.2),
-      fun z ↦ False.elim (by simpa [hVne] using z.2), by simp⟩⟩
+    refine ⟨0, le_rfl, fun μ ↦ ⟨0, fun z ↦ False.elim (by simpa [hVne] using z.property),
+      fun z ↦ False.elim (by simpa [hVne] using z.property), by simp⟩⟩
 
 /-- Continuous linear surface integral operator `TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ →L[ℝ]
 ClosureC1Holder α₂ V ℝ` associated with a `C²` off-boundary kernel `k`. -/
@@ -957,15 +964,15 @@ def surfaceKernelIntegralOp {n : ℕ} {α₁ α₂ : ℝ≥0}
         rw [ClosureC1Holder.add_apply, (hfn (μ₁ + μ₂)).choose_spec.1 z,
           (hfn μ₁).choose_spec.1 z, (hfn μ₂).choose_spec.1 z]
         simp only [surfaceKernelIntegralFun]
-        have hg_c : ContinuousOn (fun y ↦ k z.1 y) (frontier Ω_src) :=
-          hk_cont.comp (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨hVW z.2, hy⟩
+        have hg_c : ContinuousOn (fun y ↦ k z.val y) (frontier Ω_src) :=
+          hk_cont.comp (continuousOn_const.prodMk continuousOn_id) fun y hy ↦ ⟨hVW z.property, hy⟩
         have hi₁ := integrable_kernel_mul hΩ_bdd hfin hg_c μ₁
         have hi₂ := integrable_kernel_mul hΩ_bdd hfin hg_c μ₂
         rw [← integral_add hi₁ hi₂]
         refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
-        change k z.1 y * extFrontierFun Ω_src ((fun w ↦ μ₁ w) + (fun w ↦ μ₂ w)) y =
-          k z.1 y * extFrontierFun Ω_src (fun w ↦ μ₁ w) y +
-          k z.1 y * extFrontierFun Ω_src (fun w ↦ μ₂ w) y
+        change k z.val y * extFrontierFun Ω_src ((fun w ↦ μ₁ w) + (fun w ↦ μ₂ w)) y =
+          k z.val y * extFrontierFun Ω_src (fun w ↦ μ₁ w) y +
+          k z.val y * extFrontierFun Ω_src (fun w ↦ μ₂ w) y
         rw [extFrontierFun_add, Pi.add_apply, mul_add]
       map_smul' := fun c μ ↦ by
         apply ClosureC1Holder.ext; intro z
@@ -974,8 +981,8 @@ def surfaceKernelIntegralOp {n : ℕ} {α₁ α₂ : ℝ≥0}
         simp only [surfaceKernelIntegralFun]
         rw [← integral_smul]
         refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
-        change k z.1 y * extFrontierFun Ω_src (c • fun w ↦ μ w) y =
-          c * (k z.1 y * extFrontierFun Ω_src (fun w ↦ μ w) y)
+        change k z.val y * extFrontierFun Ω_src (c • fun w ↦ μ w) y =
+          c * (k z.val y * extFrontierFun Ω_src (fun w ↦ μ w) y)
         rw [extFrontierFun_smul, Pi.smul_apply, smul_eq_mul]
         ring }
     C fun μ ↦ (hfn μ).choose_spec.2.2
@@ -1002,7 +1009,7 @@ theorem surfaceKernelIntegralOp_apply {n : ℕ} {α₁ α₂ : ℝ≥0}
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     surfaceKernelIntegralOp hV hV_bdd hα₂ hW hVW hΩ_bdd hfin k hk_cont hk_cd hk1_cont hk2_cont
         μ z =
-      surfaceKernelIntegralFun Ω_src k μ z.1 := by
+      surfaceKernelIntegralFun Ω_src k μ z.val := by
   dsimp only [surfaceKernelIntegralOp]
   exact ((exists_surfaceKernel_closureC1Holder (α₁ := α₁) (α₂ := α₂) hV hV_bdd hα₂ hW hVW hΩ_bdd
     hfin hk_cont hk_cd hk1_cont hk2_cont).choose_spec.2 μ).choose_spec.1 z
@@ -1028,7 +1035,7 @@ theorem gradHolder_surfaceKernelIntegralOp_apply {n : ℕ} {α₁ α₂ : ℝ≥
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     (surfaceKernelIntegralOp hV hV_bdd hα₂ hW hVW hΩ_bdd hfin k hk_cont hk_cd hk1_cont hk2_cont
         μ).gradHolder z =
-      ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ k t y) z.1
+      ∫ y, extFrontierFun Ω_src (fun w ↦ μ w) y • fderiv ℝ (fun t ↦ k t y) z.val
         ∂(TauCeti.PDE.euclideanSurfaceMeasure Ω_src) := by
   dsimp only [surfaceKernelIntegralOp]
   exact ((exists_surfaceKernel_closureC1Holder (α₁ := α₁) (α₂ := α₂) hV hV_bdd hα₂ hW hVW hΩ_bdd
@@ -1350,7 +1357,7 @@ theorem surfaceKernelIntegralHarmonicOp_apply {n : ℕ} {α₁ α₂ : ℝ≥0}
     (μ : TauCeti.HolderSpace α₁ (frontier Ω_src) ℝ) (z : closure V) :
     surfaceKernelIntegralHarmonicOp hV hV_bdd hα₂ hW hVW hΩ_bdd hfin k hk_cont hk_cd hk1_cont
         hk2_cont hk_harm μ z =
-      surfaceKernelIntegralFun Ω_src k μ z.1 := by
+      surfaceKernelIntegralFun Ω_src k μ z.val := by
   dsimp only [surfaceKernelIntegralHarmonicOp]
   rw [LinearMap.mkContinuous_apply, LinearMap.coe_mk, AddHom.coe_mk,
     HarmonicClosureC1Holder.mkOfHarmonic_apply, surfaceKernelIntegralOp_apply]

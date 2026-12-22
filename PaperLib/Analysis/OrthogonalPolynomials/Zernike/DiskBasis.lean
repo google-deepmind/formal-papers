@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.OrthogonalPolynomials.Zernike.Orthogonality
 public import PaperLib.Analysis.OrthogonalPolynomials.Zernike.Radial
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
@@ -7,9 +8,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 
 import PaperLib.Analysis.OrthogonalPolynomials.Jacobi
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.MeasureTheory.Function.ContinuousMapDense
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.PolarCoord
@@ -20,10 +18,12 @@ import TauCeti.MeasureTheory.Integral.PolarCoord
 This module defines the $L^2$-normalized complex Zernike basis functions $Z_n^m(z)$ on the closed
 unit disk $\overline{\mathbb{D}} = \{z \in \mathbb{C} : |z| \le 1\}$, proves their global
 $C^\infty$ smoothness, polar representation, symmetries, unit-disk $L^2$ orthonormality, and
-completeness as a `HilbertBasis` of $L^2(\overline{\mathbb{D}}, \mathrm{d}A)$:
+completeness as a `HilbertBasis` of $L^2(\overline{\mathbb{D}}, \mathrm{d}A)$, factored onto the
+canonical weighted-disk development in
+`PaperLib.Analysis.OrthogonalPolynomials.Zernike.Orthogonality`:
 
 1. **Admissible Zernike indices and globally smooth disk basis**: `Zernike.Admissible`,
-   `Zernike.Index`, and the polynomial-azimuthal definition `Zernike.basis`
+   `Zernike.Index`, and `Zernike.basis` factored onto `Complex.orthonormalZernike 0`, satisfying
    $$Z_n^m(z) = \sqrt{\frac{n+1}{\pi}}\, P_n^{|m|}(|z|^2) \cdot
      \begin{cases} z^m, & m \ge 0, \\ \bar{z}^{|m|}, & m < 0, \end{cases}$$
    with global smoothness `Zernike.contDiff_basis`, polar identity `Zernike.basis_circleMap`,
@@ -33,14 +33,14 @@ completeness as a `HilbertBasis` of $L^2(\overline{\mathbb{D}}, \mathrm{d}A)$:
    pairing $\int_{\overline{\mathbb{D}}} f(z)\,\overline{Z_n^m(z)}\,\mathrm{d}A(z)$, its polar
    decomposition `Zernike.moment_eq_circleMap`, rotation equivariance `Zernike.moment_rot`, and
    conjugate symmetry for real-valued functions `Zernike.moment_conj_of_realValued`.
-3. **Unit-disk $L^2$ orthonormality**: `Zernike.integral_conj_basis_mul_basis` and its
-   unconditional form `Zernike.integral_conj_basis_mul_basis_general` via polar Fubini and the
-   shifted Jacobi orthogonality on $[-1, 1]$.
+3. **Unit-disk $L^2$ orthonormality**: `Zernike.integral_conj_basis_mul_basis` and
+   `Zernike.integral_conj_basis_mul_basis_general` via
+   `Complex.integral_orthonormalZernike_mul_conj`.
 4. **Uniform polynomial density and $L^2$ Hilbert basis**: `Zernike.basisContinuousMap`,
    `Zernike.basisLp`, Stone–Weierstrass density
    `Zernike.topologicalClosure_span_basisContinuousMap_eq_top`, trivial orthogonal complement
-   `Zernike.orthogonal_span_basisLp_eq_bot`, and the complete orthonormal Hilbert basis
-   `Zernike.hilbertBasis` with unconditional expansion `Zernike.hasSum_repr`.
+   `Zernike.orthogonal_span_basisLp_eq_bot`, and `Zernike.hilbertBasis` via
+   `Complex.zernikeHilbertBasis` with unconditional expansion `Zernike.hasSum_repr`.
 
 ## Main declarations
 
@@ -58,6 +58,12 @@ completeness as a `HilbertBasis` of $L^2(\overline{\mathbb{D}}, \mathrm{d}A)$:
   `Zernike.hasSum_repr`, `Zernike.inner_basisLp_eq_moment`.
 * `Zernike.basis_zero_zero`, `Zernike.normSq_basis_zero_zero_integral_eq_one`,
   `Zernike.basis_one_zero_eq_zero`.
+
+## References
+
+* Patrice Koehl, Stephan Tillmann, *An Edge-Based Formulation for the Exact Computation of
+  High-Order Zernike Moments of 2D Shapes and Images*, arXiv:2607.11158 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -74,18 +80,19 @@ namespace Zernike
 /-- Admissibility condition for Zernike indices `(n, m) : ℕ × ℤ`: $|m| \le n$ and $n - |m|$ is
 even. -/
 @[expose] def Admissible (n : ℕ) (m : ℤ) : Prop :=
-  m.natAbs ≤ n ∧ Even (n - m.natAbs)
+  Complex.zernikeValidIndex n m
 
 /-- Unapplied definitional expansion of `Zernike.Admissible`. -/
 theorem admissible_def :
-    Admissible = fun (n : ℕ) (m : ℤ) ↦ m.natAbs ≤ n ∧ Even (n - m.natAbs) :=
-  rfl
+    Admissible = fun (n : ℕ) (m : ℤ) ↦ m.natAbs ≤ n ∧ Even (n - m.natAbs) := by
+  funext n m
+  exact propext (and_congr_right fun _ ↦ Nat.even_iff.symm)
 
 /-- Characterization of `Zernike.Admissible n m`. -/
 @[simp, grind =]
 theorem admissible_iff (n : ℕ) (m : ℤ) :
-    Admissible n m ↔ m.natAbs ≤ n ∧ Even (n - m.natAbs) :=
-  Iff.rfl
+    Admissible n m ↔ m.natAbs ≤ n ∧ Even (n - m.natAbs) := by
+  rw [admissible_def]
 
 /-- Negating the azimuthal index preserves `Zernike.Admissible`. -/
 @[grind =]
@@ -100,21 +107,98 @@ instance instDecidableAdmissible (n : ℕ) (m : ℤ) : Decidable (Admissible n m
 abbrev Index : Type :=
   { p : ℕ × ℤ // Admissible p.1 p.2 }
 
-/-- The $L^2$-normalized complex Zernike disk basis function $Z_n^m(z)$ on $\mathbb{C}$, defined
-globally via the radial-square factor $P_n^{|m|}(|z|^2)$ so that $Z_n^m \in C^\infty(\mathbb{C})$
-with no coordinate singularity at the origin. -/
+/-- The $L^2$-normalized complex Zernike disk basis function $Z_n^m(z)$ on $\mathbb{C}$,
+factored onto `Complex.orthonormalZernike 0`. -/
 @[expose] def basis (n : ℕ) (m : ℤ) (z : ℂ) : ℂ :=
-  ((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
-      (radialSqPart ℝ n m).eval (Complex.normSq z) : ℝ) : ℂ) *
-    (if 0 ≤ m then z ^ m.natAbs else (starRingEnd ℂ z) ^ m.natAbs)
+  if h : Admissible n m then
+    Complex.orthonormalZernike 0 (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩) z
+  else 0
+
+private lemma basis_of_admissible {n : ℕ} {m : ℤ} (h : Admissible n m) (z : ℂ) :
+    basis n m z =
+      Complex.orthonormalZernike 0 (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩) z := by
+  dsimp [basis]
+  split_ifs
+  rfl
+
+private lemma eval_radialSqPart_eq_jacobiPoly {n : ℕ} {m : ℤ}
+    (hm : m.natAbs ≤ n) (he : Even (n - m.natAbs)) {x : ℝ} (hx : 0 ≤ x) :
+    (radialSqPart ℝ n m).eval x =
+      (-1 : ℝ) ^ ((n - m.natAbs) / 2) *
+        (Polynomial.jacobiPoly ℝ (m.natAbs : ℝ) 0 ((n - m.natAbs) / 2)).eval (1 - 2 * x) := by
+  have heqOn : Set.EqOn
+      (fun t : ℝ ↦ (radialSqPart ℝ n m).eval t)
+      (fun t : ℝ ↦ (-1 : ℝ) ^ ((n - m.natAbs) / 2) *
+        (Polynomial.jacobiPoly ℝ (m.natAbs : ℝ) 0 ((n - m.natAbs) / 2)).eval (1 - 2 * t))
+      (Set.Ioi (0 : ℝ)) := by
+    intro t ht
+    set r : ℝ := Real.sqrt t
+    have hr_pos : 0 < r := Real.sqrt_pos.mpr ht
+    have hr_sq : r ^ 2 = t := Real.sq_sqrt ht.le
+    have h1 : (radialPoly ℝ n m).eval r =
+        r ^ m.natAbs * (radialSqPart ℝ n m).eval (r ^ 2) := by
+      rw [radialPoly_eq_X_pow_mul_sqPart ℝ n m, Polynomial.eval_mul, Polynomial.eval_pow,
+        Polynomial.eval_X, Polynomial.eval_comp, Polynomial.eval_pow, Polynomial.eval_X]
+    have h2 : (radialPoly ℝ n m).eval r =
+        (-1 : ℝ) ^ ((n - m.natAbs) / 2) * r ^ m.natAbs *
+          (Polynomial.jacobiPoly ℝ (m.natAbs : ℝ) 0 ((n - m.natAbs) / 2)).eval
+            (1 - 2 * r ^ 2) := by
+      rw [radialPoly_eq_jacobiPoly ℝ hm he, Polynomial.eval_mul, Polynomial.eval_mul,
+        Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_comp,
+        Polynomial.eval_sub, Polynomial.eval_one, Polynomial.eval_mul, Polynomial.eval_ofNat,
+        Polynomial.eval_pow, Polynomial.eval_X]
+    have hpow_ne : r ^ m.natAbs ≠ 0 := pow_ne_zero _ hr_pos.ne'
+    have heq := h1.symm.trans h2
+    rw [hr_sq] at heq
+    exact mul_left_cancel₀ hpow_ne (heq.trans (by ring))
+  have hc1 : Continuous (fun t : ℝ ↦ (radialSqPart ℝ n m).eval t) := Polynomial.continuous _
+  have hc2 : Continuous (fun t : ℝ ↦ (-1 : ℝ) ^ ((n - m.natAbs) / 2) *
+      (Polynomial.jacobiPoly ℝ (m.natAbs : ℝ) 0 ((n - m.natAbs) / 2)).eval (1 - 2 * t)) :=
+    continuous_const.mul ((Polynomial.continuous _).comp (by fun_prop))
+  have hcl := heqOn.closure hc1 hc2
+  rw [closure_Ioi] at hcl
+  exact hcl hx
 
 /-- Unapplied definitional expansion of `Zernike.basis`. -/
 theorem basis_def (n : ℕ) (m : ℤ) :
     basis n m = fun z : ℂ ↦
       ((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
           (radialSqPart ℝ n m).eval (Complex.normSq z) : ℝ) : ℂ) *
-        (if 0 ≤ m then z ^ m.natAbs else (starRingEnd ℂ z) ^ m.natAbs) :=
-  rfl
+        (if 0 ≤ m then z ^ m.natAbs else (starRingEnd ℂ z) ^ m.natAbs) := by
+  ext z
+  by_cases h : Admissible n m
+  · have h' := (admissible_iff n m).mp h
+    rw [basis_of_admissible h z]
+    set p := (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).1
+    set q := (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).2
+    have hsq := eval_radialSqPart_eq_jacobiPoly h'.1 h'.2 (Complex.normSq_nonneg z)
+    rw [Complex.normSq_eq_norm_sq] at hsq ⊢
+    by_cases hm : 0 ≤ m
+    · have hpq : p ≤ q := by dsimp [p, q, Complex.zernikeValidIndexEquiv]; simp [hm]; omega
+      have hp_eq : p = (n - m.natAbs) / 2 := by
+        dsimp [p, Complex.zernikeValidIndexEquiv]; simp [hm]
+      have hqp_eq : q - p = m.natAbs := by
+        dsimp [p, q, Complex.zernikeValidIndexEquiv]; simp [hm]; omega
+      have hadd_eq : (p : ℝ) + (q : ℝ) = (n : ℝ) := by
+        exact_mod_cast Complex.zernikeValidIndexEquiv_fst_add_snd ⟨n, m, h⟩
+      rw [Complex.orthonormalZernike_zero_eq_of_le hpq z, ite_eq_left_iff.mpr (by tauto),
+        hsq, ← hp_eq, hqp_eq, hadd_eq, Complex.ofReal_mul]
+      simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_neg, Complex.ofReal_one]
+      ring
+    · have hqp : q ≤ p := by dsimp [p, q, Complex.zernikeValidIndexEquiv]; simp [hm]; omega
+      have hq_eq : q = (n - m.natAbs) / 2 := by
+        dsimp [q, Complex.zernikeValidIndexEquiv]; simp [hm]
+      have hpq_eq : p - q = m.natAbs := by
+        dsimp [p, q, Complex.zernikeValidIndexEquiv]; simp [hm]; omega
+      have hadd_eq : (p : ℝ) + (q : ℝ) = (n : ℝ) := by
+        exact_mod_cast Complex.zernikeValidIndexEquiv_fst_add_snd ⟨n, m, h⟩
+      rw [Complex.orthonormalZernike_zero_eq_of_ge hqp z, ite_eq_right_iff.mpr (by tauto),
+        hsq, ← hq_eq, hpq_eq, hadd_eq]
+      simp only [Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_neg, Complex.ofReal_one]
+      ring
+  · rw [basis, dite_eq_right_iff.mpr (fun hc ↦ absurd hc h),
+      radialSqPart_of_not_valid ℝ (mt (admissible_iff n m).mpr h)]
+    simp
 
 /-- Pointwise evaluation formula for `Zernike.basis`. -/
 @[simp, grind =]
@@ -129,53 +213,26 @@ theorem basis_apply (n : ℕ) (m : ℤ) (z : ℂ) :
 `Zernike.Admissible n m`. -/
 theorem basis_of_not_admissible {n : ℕ} {m : ℤ} (h : ¬ Admissible n m) (z : ℂ) :
     basis n m z = 0 := by
-  simp [radialSqPart_of_not_valid ℝ (mt (admissible_iff n m).mpr h)]
+  dsimp [basis]
+  split_ifs
+  rfl
 
 /-- Global $C^\infty$ smoothness of `Zernike.basis n m` on $\mathbb{C}$ over $\mathbb{R}$. -/
 theorem contDiff_basis (n : ℕ) (m : ℤ) : ContDiff ℝ ∞ (basis n m) := by
-  have hnormSq : ContDiff ℝ ∞ (fun z : ℂ ↦ Complex.normSq z) := by
-    have heq : (fun z : ℂ ↦ Complex.normSq z) =
-        fun z : ℂ ↦ (Complex.reCLM z) ^ 2 + (Complex.imCLM z) ^ 2 := by
+  by_cases h : Admissible n m
+  · have heq : basis n m = fun z ↦
+        ((Real.sqrt (Complex.zernikeNormSq 0
+          (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).1
+          (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).2))⁻¹ : ℂ) *
+          Complex.zernikePoly 0
+            (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).1
+            (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).2 z := by
       ext z
-      simp [Complex.normSq_apply, sq]
+      rw [basis_of_admissible h z, Complex.orthonormalZernike_def]
     rw [heq]
-    exact (Complex.reCLM.contDiff.pow 2).add (Complex.imCLM.contDiff.pow 2)
-  have hrad : ContDiff ℝ ∞
-      (fun z : ℂ ↦ (((radialSqPart ℝ n m).eval (Complex.normSq z) : ℝ) : ℂ)) := by
-    have heval : ContDiff ℝ ∞
-        (fun x : ℝ ↦ (radialSqPart ℝ n m).eval x) := by
-      have hsum : (fun x : ℝ ↦ (radialSqPart ℝ n m).eval x) =
-          fun x : ℝ ↦ ∑ i ∈ Finset.range ((radialSqPart ℝ n m).natDegree + 1),
-            (radialSqPart ℝ n m).coeff i * x ^ i := by
-        ext x
-        exact Polynomial.eval_eq_sum_range _
-      rw [hsum]
-      exact ContDiff.sum fun i _ ↦ contDiff_const.mul (contDiff_id.pow i)
-    have hcoe : (fun z : ℂ ↦
-          (((radialSqPart ℝ n m).eval (Complex.normSq z) : ℝ) : ℂ)) =
-        (RCLike.ofRealCLM (K := ℂ)) ∘
-          ((fun x : ℝ ↦ (radialSqPart ℝ n m).eval x) ∘
-            (fun z : ℂ ↦ Complex.normSq z)) := by
-      ext z
-      simp [RCLike.ofRealCLM_apply]
-    rw [hcoe]
-    exact (RCLike.ofRealCLM (K := ℂ)).contDiff.comp (heval.comp hnormSq)
-  have haz : ContDiff ℝ ∞
-      (fun z : ℂ ↦ if 0 ≤ m then z ^ m.natAbs else (starRingEnd ℂ z) ^ m.natAbs) := by
-    by_cases hm : 0 ≤ m
-    · simp only [hm, ↓reduceIte]
-      exact contDiff_id.pow m.natAbs
-    · simp only [hm, ↓reduceIte]
-      have hconj : ContDiff ℝ ∞ (fun z : ℂ ↦ starRingEnd ℂ z) := Complex.conjCLE.contDiff
-      exact hconj.pow m.natAbs
-  have hfun : basis n m = fun z : ℂ ↦
-      ((Real.sqrt (((n : ℝ) + 1) / Real.pi) : ℝ) : ℂ) *
-        (((radialSqPart ℝ n m).eval (Complex.normSq z) : ℝ) : ℂ) *
-        (if 0 ≤ m then z ^ m.natAbs else (starRingEnd ℂ z) ^ m.natAbs) := by
-    ext z
-    exact basis_apply n m z
-  rw [hfun]
-  exact (contDiff_const.mul hrad).mul haz
+    exact contDiff_const.mul (Complex.contDiff_zernikePoly 0 _ _)
+  · rw [show basis n m = fun _ ↦ 0 from funext (basis_of_not_admissible h)]
+    exact contDiff_const
 
 /-- Continuity of `Zernike.basis n m` on $\mathbb{C}$. -/
 theorem continuous_basis (n : ℕ) (m : ℤ) : Continuous (basis n m) :=
@@ -201,14 +258,14 @@ theorem basis_circleMap {n : ℕ} {m : ℤ} {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) 
       ((r ^ m.natAbs : ℝ) : ℂ) * Complex.exp (Complex.I * m * θ) := by
     by_cases hm : 0 ≤ m
     · simp only [hm, ↓reduceIte, circleMap_zero, mul_pow, ← Complex.ofReal_pow,
-        ← Complex.exp_nat_mul]
+        ← Complex.exp_natCast_mul]
       have hmcast : ((m.natAbs : ℕ) : ℂ) = (m : ℂ) :=
         congrArg (Int.cast : ℤ → ℂ) (Int.natAbs_of_nonneg hm)
       rw [hmcast]
       ring_nf
     · simp only [hm, ↓reduceIte, circleMap_zero, map_mul, Complex.conj_ofReal,
         ← Complex.exp_conj, map_mul, Complex.conj_I, mul_pow, ← Complex.ofReal_pow,
-        ← Complex.exp_nat_mul]
+        ← Complex.exp_natCast_mul]
       have hmcast : -((m.natAbs : ℕ) : ℂ) = (m : ℂ) := by
         have h1 : (m.natAbs : ℤ) = -m := Int.ofNat_natAbs_of_nonpos (le_of_not_ge hm)
         exact_mod_cast (show -((m.natAbs : ℕ) : ℤ) = m by omega)
@@ -225,27 +282,27 @@ theorem basis_circleMap {n : ℕ} {m : ℤ} {r : ℝ} (hr : 0 ≤ r) (θ : ℝ) 
 /-- Complex conjugation symmetry $\overline{Z_n^m(z)} = Z_n^{-m}(z)$. -/
 theorem basis_conj (n : ℕ) (m : ℤ) (z : ℂ) :
     starRingEnd ℂ (basis n m z) = basis n (-m) z := by
-  rw [basis_def, basis_def]
-  dsimp only
-  rw [map_mul, Complex.conj_ofReal, radialSqPart_neg, Int.natAbs_neg]
-  congr 1
-  rcases lt_trichotomy m 0 with hm | rfl | hm
-  · have h1 : ¬ 0 ≤ m := not_le.mpr hm
-    simp [h1, hm.le]
-  · simp
-  · have h1 : 0 ≤ m := le_of_lt hm
-    simp [h1, not_le.mpr hm]
+  by_cases h : Admissible n m
+  · have hn : Admissible n (-m) := (admissible_neg n m).mpr h
+    have hp : Complex.zernikeValidIndexEquiv ⟨n, -m, hn⟩ =
+        ((Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).2,
+         (Complex.zernikeValidIndexEquiv ⟨n, m, h⟩).1) := by
+      by_cases hm : 0 ≤ m <;> simp [Complex.zernikeValidIndexEquiv, hm] <;> omega
+    rw [basis_of_admissible h z, basis_of_admissible hn z, Complex.conj_orthonormalZernike, hp]
+  · have hn : ¬ Admissible n (-m) := mt (admissible_neg n m).mp h
+    rw [basis_of_not_admissible h, basis_of_not_admissible hn, map_zero]
 
 /-- Spatial parity $Z_n^m(-z) = (-1)^n Z_n^m(z)$. -/
 theorem basis_neg (n : ℕ) (m : ℤ) (z : ℂ) :
     basis n m (-z) = (-1 : ℂ) ^ n * basis n m z := by
   by_cases hv : Admissible n m
-  · rw [basis_def]
+  · have hv' := (admissible_iff n m).mp hv
+    rw [basis_def]
     dsimp only
     rw [Complex.normSq_neg]
     have hpar : (-1 : ℂ) ^ m.natAbs = (-1 : ℂ) ^ n := by
-      have h1 := hv.1
-      obtain ⟨k, hk⟩ := hv.2
+      have h1 := hv'.1
+      obtain ⟨k, hk⟩ := hv'.2
       have hnk : n = m.natAbs + 2 * k := by omega
       rw [hnk, pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
     have haz : (if 0 ≤ m then (-z) ^ m.natAbs else (starRingEnd ℂ (-z)) ^ m.natAbs) =
@@ -273,13 +330,13 @@ theorem basis_rot (n : ℕ) (m : ℤ) (α : ℝ) (z : ℂ) :
       Complex.exp (Complex.I * m * α) *
         (if 0 ≤ m then z ^ m.natAbs else (starRingEnd ℂ z) ^ m.natAbs) := by
     by_cases hm : 0 ≤ m
-    · simp only [hm, ↓reduceIte, mul_pow, ← Complex.exp_nat_mul]
+    · simp only [hm, ↓reduceIte, mul_pow, ← Complex.exp_natCast_mul]
       have hmcast : ((m.natAbs : ℕ) : ℂ) = (m : ℂ) :=
         congrArg (Int.cast : ℤ → ℂ) (Int.natAbs_of_nonneg hm)
       rw [hmcast]
       ring_nf
     · simp only [hm, ↓reduceIte, map_mul, ← Complex.exp_conj, Complex.conj_I,
-        Complex.conj_ofReal, mul_pow, ← Complex.exp_nat_mul]
+        Complex.conj_ofReal, mul_pow, ← Complex.exp_natCast_mul]
       have hmcast : -((m.natAbs : ℕ) : ℂ) = (m : ℂ) := by
         have h1 : (m.natAbs : ℤ) = -m := Int.ofNat_natAbs_of_nonpos (le_of_not_ge hm)
         exact_mod_cast (show -((m.natAbs : ℕ) : ℤ) = m by omega)
@@ -323,10 +380,11 @@ theorem moment_eq_circleMap {n : ℕ} {m : ℤ} {f : ℂ → ℂ}
     ContinuousOn.mul hf
       (Complex.conjCLE.continuous.comp (continuous_basis n m)).continuousOn
   rw [moment_def, closedBall_zero_eq_annulus]
-  have hcont : ContinuousOn (fun z : ℂ ↦ f z * starRingEnd ℂ (basis n m z))
+  have hint : IntegrableOn (fun z : ℂ ↦ f z * starRingEnd ℂ (basis n m z))
       {z : ℂ | 0 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ 1} := by
-    rwa [← closedBall_zero_eq_annulus]
-  rw [TauCeti.integral_annulus_eq_integral_circleMap (le_rfl (a := (0 : ℝ))) zero_le_one hcont]
+    rw [← closedBall_zero_eq_annulus]
+    exact hcont0.integrableOn_compact (isCompact_closedBall 0 1)
+  rw [TauCeti.integral_annulus_eq_integral_circleMap (le_rfl (a := (0 : ℝ))) zero_le_one hint]
   have hcongr : ∀ r ∈ Set.uIcc (0 : ℝ) 1,
       r • (∫ θ in -Real.pi..Real.pi,
         f (circleMap 0 r θ) * starRingEnd ℂ (basis n m (circleMap 0 r θ))) =
@@ -336,7 +394,8 @@ theorem moment_eq_circleMap {n : ℕ} {m : ℤ} {f : ℂ → ℂ}
             f (circleMap 0 r θ) * Complex.exp (-Complex.I * m * θ)) := by
     intro r hr
     rw [Set.uIcc_of_le zero_le_one] at hr
-    have hθ : (fun θ : ℝ ↦ f (circleMap 0 r θ) * starRingEnd ℂ (basis n m (circleMap 0 r θ))) =
+    have hθ : (fun θ : ℝ ↦
+          f (circleMap 0 r θ) * starRingEnd ℂ (basis n m (circleMap 0 r θ))) =
         fun θ : ℝ ↦
           (((Real.sqrt (((n : ℝ) + 1) / Real.pi) : ℝ) : ℂ) *
               (((radialPoly ℝ n m).eval r : ℝ) : ℂ)) *
@@ -418,164 +477,6 @@ theorem moment_conj_of_realValued (n : ℕ) (m : ℤ) {f : ℂ → ℂ} (hf : �
 
 /-! ### Section 3: Unit-Disk $L^2$ Orthonormality -/
 
-private lemma integral_exp_I_int_mul_negPi_pi (k : ℤ) :
-    ∫ θ in -Real.pi..Real.pi, Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ)) =
-      if k = 0 then (2 * Real.pi : ℂ) else 0 := by
-  split_ifs with hk
-  · subst hk
-    simp [two_mul]
-  · have hkR : (k : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hk
-    have hfun : (fun θ : ℝ ↦ Complex.exp (Complex.I * (k : ℂ) * (θ : ℂ))) =
-        fun θ : ℝ ↦ Complex.exp (((k : ℝ) * θ : ℝ) * Complex.I) := by
-      ext θ
-      push_cast
-      ring_nf
-    rw [hfun,
-      intervalIntegral.integral_comp_mul_left (fun x : ℝ ↦ Complex.exp ((x : ℂ) * Complex.I)) hkR]
-    have hneg : (k : ℝ) * (-Real.pi) = -((k : ℝ) * Real.pi) := by ring
-    rw [hneg, integral_exp_mul_I_eq_sin]
-    have hsin : Real.sin ((k : ℝ) * Real.pi) = 0 := by
-      simpa [mul_comm] using Real.sin_int_mul_pi k
-    simp [hsin]
-
-private lemma integral_r_mul_radialPoly_mul_eq {n p : ℕ} {m : ℤ}
-    (hn : Admissible n m) (hp : Admissible p m) :
-    (∫ r in (0 : ℝ)..1,
-        r * (radialPoly ℝ n m).eval r *
-          (radialPoly ℝ p m).eval r) =
-      if n = p then 1 / (2 * ((n : ℝ) + 1)) else 0 := by
-  set q : ℕ := m.natAbs
-  set j₁ : ℕ := (n - q) / 2
-  set j₂ : ℕ := (p - q) / 2
-  have hnq : n = q + 2 * j₁ := by
-    have h1 := hn.1
-    obtain ⟨t, ht⟩ := hn.2
-    dsimp [q, j₁] at *
-    omega
-  have hpq : p = q + 2 * j₂ := by
-    have h1 := hp.1
-    obtain ⟨t, ht⟩ := hp.2
-    dsimp [q, j₂] at *
-    omega
-  have hJ1 : ∀ r : ℝ, (radialPoly ℝ n m).eval r =
-      (-1 : ℝ) ^ j₁ * r ^ q *
-        (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₁).eval (1 - 2 * r ^ 2) := by
-    intro r
-    rw [radialPoly_eq_jacobiPoly ℝ hn.1 hn.2]
-    simp [q, j₁]
-  have hJ2 : ∀ r : ℝ, (radialPoly ℝ p m).eval r =
-      (-1 : ℝ) ^ j₂ * r ^ q *
-        (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₂).eval (1 - 2 * r ^ 2) := by
-    intro r
-    rw [radialPoly_eq_jacobiPoly ℝ hp.1 hp.2]
-    simp [q, j₂]
-  let g : ℝ → ℝ := fun x : ℝ ↦
-    (1 - x) ^ (q : ℝ) * (1 + x) ^ (0 : ℝ) *
-      (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₁).eval x *
-      (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₂).eval x
-  have hsub : ∀ r ∈ Set.uIcc (0 : ℝ) 1,
-      r * (radialPoly ℝ n m).eval r *
-        (radialPoly ℝ p m).eval r =
-      -((-1 : ℝ) ^ (j₁ + j₂) * (1 / 2 ^ (q + 2))) *
-        ((g ∘ fun r : ℝ ↦ 1 - 2 * r ^ 2) r * (-4 * r)) := by
-    intro r _
-    rw [hJ1 r, hJ2 r]
-    simp only [g, Function.comp_apply, Real.rpow_natCast, Real.rpow_zero, mul_one]
-    have h1x : 1 - (1 - 2 * r ^ 2) = 2 * r ^ 2 := by ring
-    rw [h1x, mul_pow, ← pow_mul]
-    have hpowr : r * r ^ q * r ^ q = r ^ (2 * q) * r := by ring
-    have hpow2 : (2 : ℝ) ^ (q + 2) ≠ 0 := by positivity
-    rw [pow_add (-1 : ℝ) j₁ j₂]
-    calc r * ((-1 : ℝ) ^ j₁ * r ^ q *
-            (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₁).eval (1 - 2 * r ^ 2)) *
-          ((-1 : ℝ) ^ j₂ * r ^ q *
-            (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₂).eval (1 - 2 * r ^ 2))
-        = (-1 : ℝ) ^ j₁ * (-1 : ℝ) ^ j₂ * (r * r ^ q * r ^ q) *
-            (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₁).eval (1 - 2 * r ^ 2) *
-            (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₂).eval (1 - 2 * r ^ 2) := by ring
-      _ = -((-1 : ℝ) ^ j₁ * (-1 : ℝ) ^ j₂ * (1 / 2 ^ (q + 2))) *
-            ((2 ^ q * r ^ (2 * q)) *
-              (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₁).eval (1 - 2 * r ^ 2) *
-              (Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₂).eval (1 - 2 * r ^ 2) * (-4 * r)) := by
-          rw [hpowr, pow_add (2 : ℝ) q 2]
-          field_simp [hpow2]
-          ring
-  have hderiv : ∀ r ∈ Set.uIcc (0 : ℝ) 1,
-      HasDerivAt (fun t : ℝ ↦ 1 - 2 * t ^ 2) (-4 * r) r := by
-    intro r _
-    convert ((hasDerivAt_pow 2 r).const_mul 2).const_sub 1 using 1
-    ring
-  have hderivCont : ContinuousOn (fun r : ℝ ↦ -4 * r) (Set.uIcc (0 : ℝ) 1) := by fun_prop
-  have hgCont : Continuous g := by
-    have h1 : Continuous (fun x : ℝ ↦ (1 - x) ^ (q : ℝ)) := by
-      simp_rw [Real.rpow_natCast]
-      fun_prop
-    have h2 : Continuous (fun x : ℝ ↦ (1 + x) ^ (0 : ℝ)) := by
-      simp_rw [Real.rpow_zero]
-      exact continuous_const
-    exact ((h1.mul h2).mul (Polynomial.continuous _)).mul (Polynomial.continuous _)
-  have hint := intervalIntegral.integral_comp_mul_deriv hderiv hderivCont hgCont
-  have h0 : (1 : ℝ) - 2 * 0 ^ 2 = 1 := by norm_num
-  have h1 : (1 : ℝ) - 2 * 1 ^ 2 = -1 := by norm_num
-  rw [h0, h1, intervalIntegral.integral_symm (-1) 1] at hint
-  rw [intervalIntegral.integral_congr hsub, intervalIntegral.integral_const_mul, hint]
-  have hα : (-1 : ℝ) < (q : ℝ) := by
-    have : (0 : ℝ) ≤ (q : ℝ) := Nat.cast_nonneg q
-    linarith
-  have hβ : (-1 : ℝ) < (0 : ℝ) := by norm_num
-  split_ifs with hnp
-  · subst hnp
-    have hj_eq : j₂ = j₁ := rfl
-    rw [hj_eq]
-    have hsq : ∫ x in (-1 : ℝ)..1, g x =
-        ∫ x in (-1 : ℝ)..1, (1 - x) ^ (q : ℝ) * (1 + x) ^ (0 : ℝ) *
-          ((Polynomial.jacobiPoly ℝ (q : ℝ) 0 j₁).eval x) ^ 2 := by
-      refine intervalIntegral.integral_congr fun x _ ↦ ?_
-      simp only [g, sq]
-      ring
-    rw [hsq]
-    have hsign : (-1 : ℝ) ^ (j₁ + j₁) = 1 := by
-      rw [← two_mul, pow_mul, neg_one_sq, one_pow]
-    rw [hsign, one_mul]
-    rcases eq_or_ne j₁ 0 with hj0 | hj0
-    · rw [hj0, Polynomial.integral_jacobiPoly_zero_sq hα hβ, ProbabilityTheory.beta]
-      have hq1 : (q : ℝ) + 1 ≠ 0 := by positivity
-      have hq2 : (q : ℝ) + 2 ≠ 0 := by positivity
-      have hΓ : Real.Gamma ((q : ℝ) + 1 + 1) = ((q : ℝ) + 1) * Real.Gamma ((q : ℝ) + 1) :=
-        Real.Gamma_add_one hq1
-      have hΓ1 : Real.Gamma ((0 : ℝ) + 1) = 1 := by rw [zero_add, Real.Gamma_one]
-      have hΓne : Real.Gamma ((q : ℝ) + 1) ≠ 0 := (Real.Gamma_pos_of_pos (by linarith)).ne'
-      have h2q : (2 : ℝ) ^ (q + 2) ≠ 0 := by positivity
-      have hn_cast : (n : ℝ) = (q : ℝ) := by
-        have : n = q := by omega
-        exact_mod_cast this
-      have hqcast0 : (2 : ℝ) ^ ((q : ℝ) + 0 + 1) = (2 : ℝ) ^ (q + 1) := by
-        have h1 : (q : ℝ) + 0 + 1 = ((q + 1 : ℕ) : ℝ) := by push_cast; ring
-        rw [h1, Real.rpow_natCast]
-      rw [hΓ1, mul_one, zero_add, hΓ, hn_cast, hqcast0, pow_add (2 : ℝ) q 2]
-      field_simp [hq1, hq2, hΓne, h2q]
-      ring
-    · rw [Polynomial.integral_jacobiPoly_sq hα hβ j₁ (Or.inl hj0)]
-      have hΓq : Real.Gamma ((j₁ : ℝ) + (q : ℝ) + 1) ≠ 0 :=
-        (Real.Gamma_pos_of_pos (by positivity)).ne'
-      have hΓ1 : Real.Gamma ((j₁ : ℝ) + 0 + 1) = (j₁.factorial : ℝ) := by
-        rw [add_zero, Real.Gamma_nat_eq_factorial]
-      have h2j : 2 * (j₁ : ℝ) + (q : ℝ) + 0 + 1 = (n : ℝ) + 1 := by
-        have : 2 * j₁ + q + 1 = n + 1 := by omega
-        exact_mod_cast this
-      have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
-      have hfac : (j₁.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr j₁.factorial_ne_zero
-      have h2q : (2 : ℝ) ^ (q + 2) ≠ 0 := by positivity
-      have hqcast : (2 : ℝ) ^ ((q : ℝ) + 1) = (2 : ℝ) ^ (q + 1) := by
-        have h1 : (q : ℝ) + 1 = ((q + 1 : ℕ) : ℝ) := by push_cast; ring
-        rw [h1, Real.rpow_natCast]
-      rw [hΓ1, h2j, show (j₁ : ℝ) + (q : ℝ) + 0 + 1 = (j₁ : ℝ) + (q : ℝ) + 1 by ring,
-        add_zero, hqcast, pow_add (2 : ℝ) q 2]
-      field_simp [hΓq, hn1, hfac, h2q]
-      ring
-  · have hjne : j₁ ≠ j₂ := by omega
-    rw [Polynomial.integral_jacobiPoly_mul_eq_zero hα hβ hjne, neg_zero, mul_zero]
-
 /-- **Unit-disk $L^2$ orthonormality** of valid Zernike basis functions:
 $$\int_{|z| \le 1} \overline{Z_n^m(z)}\, Z_p^q(z)\,\mathrm{d}A(z) =
 \delta_{n, p}\,\delta_{m, q}.$$ -/
@@ -583,106 +484,27 @@ theorem integral_conj_basis_mul_basis {n p : ℕ} {m q : ℤ}
     (hn : Admissible n m) (hp : Admissible p q) :
     (∫ z in Metric.closedBall (0 : ℂ) 1, starRingEnd ℂ (basis n m z) * basis p q z) =
       if n = p ∧ m = q then 1 else 0 := by
-  rw [closedBall_zero_eq_annulus]
-  have hcont : ContinuousOn (fun z : ℂ ↦ starRingEnd ℂ (basis n m z) * basis p q z)
-      {z : ℂ | 0 ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ 1} :=
-    ContinuousOn.mul
-      (Complex.conjCLE.continuous.comp (continuous_basis n m)).continuousOn
-      (continuous_basis p q).continuousOn
-  rw [TauCeti.integral_annulus_eq_integral_circleMap (le_rfl (a := (0 : ℝ))) zero_le_one hcont]
-  set c : ℂ := ((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
-      Real.sqrt (((p : ℝ) + 1) / Real.pi) : ℝ) : ℂ)
-  have hcongr : ∀ r ∈ Set.uIcc (0 : ℝ) 1,
-      r • (∫ θ in -Real.pi..Real.pi,
-        starRingEnd ℂ (basis n m (circleMap 0 r θ)) * basis p q (circleMap 0 r θ)) =
-      (c * ((r * (radialPoly ℝ n m).eval r *
-          (radialPoly ℝ p q).eval r : ℝ) : ℂ)) *
-        ∫ θ in -Real.pi..Real.pi, Complex.exp (Complex.I * ((q - m : ℤ) : ℂ) * (θ : ℂ)) := by
-    intro r hr
-    rw [Set.uIcc_of_le zero_le_one] at hr
-    have hθ : (fun θ : ℝ ↦
-          starRingEnd ℂ (basis n m (circleMap 0 r θ)) * basis p q (circleMap 0 r θ)) =
-        fun θ : ℝ ↦
-          (((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
-              (radialPoly ℝ n m).eval r : ℝ) : ℂ) *
-            ((Real.sqrt (((p : ℝ) + 1) / Real.pi) *
-              (radialPoly ℝ p q).eval r : ℝ) : ℂ)) *
-            Complex.exp (Complex.I * ((q - m : ℤ) : ℂ) * (θ : ℂ)) := by
-      ext θ
-      rw [basis_circleMap hr.1 θ, basis_circleMap hr.1 θ, map_mul, Complex.conj_ofReal,
-        ← Complex.exp_conj]
-      simp only [map_mul, Complex.conj_I, Complex.conj_ofReal, map_intCast]
-      have hexp : Complex.exp (-Complex.I * (m : ℂ) * (θ : ℂ)) *
-            Complex.exp (Complex.I * (q : ℂ) * (θ : ℂ)) =
-          Complex.exp (Complex.I * ((q - m : ℤ) : ℂ) * (θ : ℂ)) := by
-        rw [← Complex.exp_add]
-        congr 1
-        push_cast
-        ring
-      calc (((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
-              (radialPoly ℝ n m).eval r : ℝ) : ℂ) *
-            Complex.exp (-Complex.I * (m : ℂ) * (θ : ℂ))) *
-          (((Real.sqrt (((p : ℝ) + 1) / Real.pi) *
-              (radialPoly ℝ p q).eval r : ℝ) : ℂ) *
-            Complex.exp (Complex.I * (q : ℂ) * (θ : ℂ)))
-          = (((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
-                (radialPoly ℝ n m).eval r : ℝ) : ℂ) *
-              ((Real.sqrt (((p : ℝ) + 1) / Real.pi) *
-                (radialPoly ℝ p q).eval r : ℝ) : ℂ)) *
-              (Complex.exp (-Complex.I * (m : ℂ) * (θ : ℂ)) *
-                Complex.exp (Complex.I * (q : ℂ) * (θ : ℂ))) := by ring
-        _ = _ := by rw [hexp]
-    rw [hθ, intervalIntegral.integral_const_mul, Complex.real_smul]
-    simp only [c, Complex.ofReal_mul]
-    ring
-  rw [intervalIntegral.integral_congr hcongr, integral_exp_I_int_mul_negPi_pi (q - m)]
-  by_cases hmq : m = q
-  · subst hmq
-    rw [sub_self]
-    simp only [↓reduceIte, and_true]
-    have hconst_mul : ∀ r : ℝ,
-        c * (((r * (radialPoly ℝ n m).eval r *
-            (radialPoly ℝ p m).eval r : ℝ) : ℂ)) * (2 * Real.pi : ℂ) =
-          (c * (2 * Real.pi : ℂ)) *
-            (RCLike.ofRealCLM (K := ℂ) (r * (radialPoly ℝ n m).eval r *
-              (radialPoly ℝ p m).eval r)) := by
-      intro r
-      change c * (((r * (radialPoly ℝ n m).eval r *
-          (radialPoly ℝ p m).eval r : ℝ) : ℂ)) * (2 * Real.pi : ℂ) =
-        (c * (2 * Real.pi : ℂ)) *
-          (((r * (radialPoly ℝ n m).eval r *
-            (radialPoly ℝ p m).eval r : ℝ) : ℂ))
-      ring
-    have hint_r : IntervalIntegrable (fun r : ℝ ↦
-        r * (radialPoly ℝ n m).eval r *
-          (radialPoly ℝ p m).eval r) volume 0 1 :=
-      Continuous.intervalIntegrable (by fun_prop) 0 1
-    simp_rw [hconst_mul]
-    rw [intervalIntegral.integral_const_mul,
-      (RCLike.ofRealCLM (K := ℂ)).intervalIntegral_comp_comm hint_r]
-    change (c * (2 * Real.pi : ℂ)) *
-        ((∫ r in (0 : ℝ)..1,
-          r * (radialPoly ℝ n m).eval r *
-            (radialPoly ℝ p m).eval r : ℝ) : ℂ) =
-      if n = p then 1 else 0
-    rw [integral_r_mul_radialPoly_mul_eq hn hp]
-    split_ifs with hnp
-    · subst hnp
-      have hpi : (2 * Real.pi : ℝ) ≠ 0 := by positivity
-      have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
-      have hsq : Real.sqrt (((n : ℝ) + 1) / Real.pi) * Real.sqrt (((n : ℝ) + 1) / Real.pi) =
-          ((n : ℝ) + 1) / Real.pi :=
-        Real.mul_self_sqrt (by positivity)
-      change ((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
-          Real.sqrt (((n : ℝ) + 1) / Real.pi) : ℝ) : ℂ) * (2 * Real.pi : ℂ) *
-        ((1 / (2 * ((n : ℝ) + 1)) : ℝ) : ℂ) = 1
-      rw [hsq]
-      simp only [Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_add,
-        Complex.ofReal_natCast, Complex.ofReal_one, Complex.ofReal_ofNat]
-      field_simp [hpi, hn1]
-    · simp
-  · have hsub : q - m ≠ 0 := sub_ne_zero.mpr (Ne.symm hmq)
-    simp [hsub, hmq]
+  have heq_int : (∫ z in Metric.closedBall (0 : ℂ) 1,
+        starRingEnd ℂ (basis n m z) * basis p q z) =
+      ∫ z, Complex.orthonormalZernike 0 (Complex.zernikeValidIndexEquiv ⟨p, q, hp⟩) z *
+        starRingEnd ℂ
+          (Complex.orthonormalZernike 0 (Complex.zernikeValidIndexEquiv ⟨n, m, hn⟩) z)
+        ∂Complex.zernikeDiskMeasure 0 := by
+    rw [Complex.zernikeDiskMeasure_zero_eq_closedBall]
+    congr 1
+    ext z
+    rw [basis_of_admissible hn z, basis_of_admissible hp z, mul_comm]
+  rw [heq_int, Complex.integral_orthonormalZernike_mul_conj (by norm_num : (-1 : ℝ) < 0)]
+  split_ifs with h1 h2 h2
+  · rfl
+  · exfalso
+    have hinj := Complex.zernikeValidIndexEquiv.injective h1
+    exact h2 ⟨(congrArg Complex.ZernikeValidIndex.deg hinj).symm,
+      (congrArg Complex.ZernikeValidIndex.order hinj).symm⟩
+  · exfalso
+    rcases h2 with ⟨rfl, rfl⟩
+    exact h1 rfl
+  · rfl
 
 /-- Unconditional unit-disk $L^2$ inner-product formula for `Zernike.basis` for arbitrary indices
 `n, p : ℕ` and `m, q : ℤ` (vanishing automatically if either index pair is inadmissible). -/
@@ -710,7 +532,7 @@ theorem integral_conj_basis_mul_basis_general (n p : ℕ) (m q : ℤ) :
 `Metric.closedBall (0 : ℂ) 1` as a continuous map. -/
 @[expose] def basisContinuousMap (n : ℕ) (m : ℤ) : C(Metric.closedBall (0 : ℂ) 1, ℂ) where
   toFun z := basis n m z
-  continuous_toFun := (continuous_basis n m).comp continuous_subtype_val
+  continuous_toFun := (continuous_basis n m).comp continuous_subtypeVal
 
 /-- Pointwise evaluation of `Zernike.basisContinuousMap`. -/
 @[simp, grind =]
@@ -726,13 +548,13 @@ theorem memLp_basis (n : ℕ) (m : ℤ) :
 
 /-- The $L^2(\overline{\mathbb{D}})$ element represented by `Zernike.basis idx.1.1 idx.1.2`. -/
 @[expose] def basisLp (idx : Index) : Lp ℂ 2 (volume.restrict (Metric.closedBall (0 : ℂ) 1)) :=
-  (memLp_basis idx.1.1 idx.1.2).toLp (basis idx.1.1 idx.1.2)
+  (memLp_basis idx.val.1 idx.val.2).toLp (basis idx.val.1 idx.val.2)
 
 /-- Almost-everywhere representative of `Zernike.basisLp idx`. -/
 theorem coeFn_basisLp (idx : Index) :
     ⇑(basisLp idx) =ᵐ[volume.restrict (Metric.closedBall (0 : ℂ) 1)]
-      basis idx.1.1 idx.1.2 :=
-  (memLp_basis idx.1.1 idx.1.2).coeFn_toLp
+      basis idx.val.1 idx.val.2 :=
+  (memLp_basis idx.val.1 idx.val.2).coeFn_toLp
 
 /-- Inner product of two Zernike $L^2(\overline{\mathbb{D}})$ basis vectors. -/
 theorem inner_basisLp_basisLp (i j : Index) :
@@ -740,14 +562,14 @@ theorem inner_basisLp_basisLp (i j : Index) :
   rw [MeasureTheory.L2.inner_def]
   have hcongr : (fun z : ℂ ↦ ⟪basisLp i z, basisLp j z⟫_ℂ) =ᵐ[
         volume.restrict (Metric.closedBall (0 : ℂ) 1)]
-      fun z : ℂ ↦ starRingEnd ℂ (basis i.1.1 i.1.2 z) * basis j.1.1 j.1.2 z := by
+      fun z : ℂ ↦ starRingEnd ℂ (basis i.val.1 i.val.2 z) * basis j.val.1 j.val.2 z := by
     filter_upwards [coeFn_basisLp i, coeFn_basisLp j] with z hzi hzj
     rw [hzi, hzj, RCLike.inner_apply, mul_comm]
-  rw [integral_congr_ae hcongr, integral_conj_basis_mul_basis i.2 j.2]
+  rw [integral_congr_ae hcongr, integral_conj_basis_mul_basis i.property j.property]
   by_cases hij : i = j
   · subst hij
     simp
-  · have hpair : ¬ (i.1.1 = j.1.1 ∧ i.1.2 = j.1.2) := by
+  · have hpair : ¬ (i.val.1 = j.val.1 ∧ i.val.2 = j.val.2) := by
       rintro ⟨h1, h2⟩
       exact hij (Subtype.ext (Prod.ext h1 h2))
     simp [hij, hpair]
@@ -759,382 +581,134 @@ theorem orthonormal_basisLp :
   intro i j
   exact inner_basisLp_basisLp i j
 
-private def diskCoord : C(Metric.closedBall (0 : ℂ) 1, ℂ) where
-  toFun z := (z : ℂ)
-  continuous_toFun := continuous_subtype_val
-
-private def monomialContinuousMap (a b : ℕ) : C(Metric.closedBall (0 : ℂ) 1, ℂ) :=
-  diskCoord ^ a * (star diskCoord) ^ b
-
-private lemma monomialContinuousMap_apply (a b : ℕ) (z : Metric.closedBall (0 : ℂ) 1) :
-    monomialContinuousMap a b z = (z : ℂ) ^ a * (starRingEnd ℂ (z : ℂ)) ^ b := by
-  simp [monomialContinuousMap, diskCoord]
-
-private def monomialSubmodule : Submodule ℂ C(Metric.closedBall (0 : ℂ) 1, ℂ) :=
-  Submodule.span ℂ (Set.range fun p : ℕ × ℕ ↦ monomialContinuousMap p.1 p.2)
-
-private lemma monomialContinuousMap_mem_monomialSubmodule (a b : ℕ) :
-    monomialContinuousMap a b ∈ monomialSubmodule :=
-  Submodule.subset_span ⟨(a, b), rfl⟩
-
-private lemma monomialContinuousMap_mul (a₁ b₁ a₂ b₂ : ℕ) :
-    monomialContinuousMap a₁ b₁ * monomialContinuousMap a₂ b₂ =
-      monomialContinuousMap (a₁ + a₂) (b₁ + b₂) := by
-  ext z
-  simp only [ContinuousMap.mul_apply, monomialContinuousMap_apply, pow_add]
-  ring
-
-private lemma star_monomialContinuousMap (a b : ℕ) :
-    star (monomialContinuousMap a b) = monomialContinuousMap b a := by
-  ext z
-  simp only [ContinuousMap.star_apply, monomialContinuousMap_apply, Complex.star_def,
-    map_mul, map_pow, Complex.conj_conj, mul_comm]
-
-private def monomialStarSubalgebra : StarSubalgebra ℂ C(Metric.closedBall (0 : ℂ) 1, ℂ) where
-  carrier := monomialSubmodule
-  zero_mem' := monomialSubmodule.zero_mem
-  add_mem' ha hb := monomialSubmodule.add_mem ha hb
-  one_mem' := by
-    simpa [monomialContinuousMap] using monomialContinuousMap_mem_monomialSubmodule 0 0
-  mul_mem' {f g} hf hg := by
-    induction hf using Submodule.span_induction with
-    | mem x hx =>
-      rcases hx with ⟨⟨a₁, b₁⟩, rfl⟩
-      induction hg using Submodule.span_induction with
-      | mem y hy =>
-        rcases hy with ⟨⟨a₂, b₂⟩, rfl⟩
-        rw [monomialContinuousMap_mul]
-        exact monomialContinuousMap_mem_monomialSubmodule _ _
-      | zero => simp
-      | add y₁ y₂ _ _ ihy₁ ihy₂ =>
-        rw [mul_add]
-        exact monomialSubmodule.add_mem ihy₁ ihy₂
-      | smul c y _ ihy =>
-        rw [mul_smul_comm]
-        exact monomialSubmodule.smul_mem c ihy
-    | zero => simp
-    | add x₁ x₂ _ _ ihx₁ ihx₂ =>
-      rw [add_mul]
-      exact monomialSubmodule.add_mem ihx₁ ihx₂
-    | smul c x _ ihx =>
-      rw [smul_mul_assoc]
-      exact monomialSubmodule.smul_mem c ihx
-  algebraMap_mem' c := by
-    rw [Algebra.algebraMap_eq_smul_one]
-    refine monomialSubmodule.smul_mem c ?_
-    simpa [monomialContinuousMap] using monomialContinuousMap_mem_monomialSubmodule 0 0
-  star_mem' {f} hf := by
-    induction hf using Submodule.span_induction with
-    | mem x hx =>
-      rcases hx with ⟨⟨a, b⟩, rfl⟩
-      rw [star_monomialContinuousMap]
-      exact monomialContinuousMap_mem_monomialSubmodule _ _
-    | zero => simp
-    | add x y _ _ ihx ihy =>
-      rw [star_add]
-      exact monomialSubmodule.add_mem ihx ihy
-    | smul c x _ ihx =>
-      rw [star_smul]
-      exact monomialSubmodule.smul_mem (star c) ihx
-
-private lemma diskCoord_mem_monomialStarSubalgebra : diskCoord ∈ monomialStarSubalgebra := by
-  change diskCoord ∈ monomialSubmodule
-  simpa [monomialContinuousMap] using monomialContinuousMap_mem_monomialSubmodule 1 0
-
-private lemma radialPowAzimuth_mem_span (k : ℕ) (m : ℤ) :
-    (⟨fun z : Metric.closedBall (0 : ℂ) 1 ↦
-        ((Complex.normSq (z : ℂ) ^ k : ℝ) : ℂ) *
-          (if 0 ≤ m then (z : ℂ) ^ m.natAbs else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs),
-      by
-        have hnsq : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-            ((Complex.normSq (z : ℂ) ^ k : ℝ) : ℂ)) := by fun_prop
-        have haz : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-            if 0 ≤ m then (z : ℂ) ^ m.natAbs else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs) := by
-          by_cases hm : 0 ≤ m
-          · simp only [hm, ↓reduceIte]; fun_prop
-          · simp only [hm, ↓reduceIte]; fun_prop
-        exact hnsq.mul haz⟩ : C(Metric.closedBall (0 : ℂ) 1, ℂ)) ∈
-      Submodule.span ℂ (Set.range fun idx : Index ↦ basisContinuousMap idx.1.1 idx.1.2) := by
-  set S := Submodule.span ℂ (Set.range fun idx : Index ↦ basisContinuousMap idx.1.1 idx.1.2)
-  induction k using Nat.strong_induction_on with
-  | ind k ih =>
-    let n : ℕ := m.natAbs + 2 * k
-    have hn : Admissible n m := ⟨by omega, ⟨k, by omega⟩⟩
-    have hndiv : (n - m.natAbs) / 2 = k := by omega
-    have hcoeff0 : radialCoeff n m.natAbs 0 = n.choose k := by
-      rw [radialCoeff_zero_idx hn.1 hn.2, hndiv]
-    have hc_ne : ((Real.sqrt (((n : ℝ) + 1) / Real.pi) * (n.choose k : ℝ) : ℝ) : ℂ) ≠ 0 := by
-      have hpos : 0 < Real.sqrt (((n : ℝ) + 1) / Real.pi) * (n.choose k : ℝ) := by
-        have hch : 0 < n.choose k := Nat.choose_pos (by omega)
-        positivity
-      exact Complex.ofReal_ne_zero.mpr hpos.ne'
-    have hbas : basisContinuousMap n m ∈ S :=
-      Submodule.subset_span ⟨⟨(n, m), hn⟩, rfl⟩
-    let lead : C(Metric.closedBall (0 : ℂ) 1, ℂ) :=
-      ⟨fun z ↦ ((Complex.normSq (z : ℂ) ^ k : ℝ) : ℂ) *
-        (if 0 ≤ m then (z : ℂ) ^ m.natAbs else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs), by
-        have hnsq : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-            ((Complex.normSq (z : ℂ) ^ k : ℝ) : ℂ)) := by fun_prop
-        have haz : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-            if 0 ≤ m then (z : ℂ) ^ m.natAbs else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs) := by
-          by_cases hm : 0 ≤ m
-          · simp only [hm, ↓reduceIte]; fun_prop
-          · simp only [hm, ↓reduceIte]; fun_prop
-        exact hnsq.mul haz⟩
-    let tail : C(Metric.closedBall (0 : ℂ) 1, ℂ) :=
-      ∑ j ∈ Finset.Ico 1 (k + 1),
-        (((Real.sqrt (((n : ℝ) + 1) / Real.pi) *
-            ((-1 : ℝ) ^ j * (radialCoeff n m.natAbs j : ℝ)) : ℝ) : ℂ)) •
-          ⟨fun z ↦ ((Complex.normSq (z : ℂ) ^ (k - j) : ℝ) : ℂ) *
-            (if 0 ≤ m then (z : ℂ) ^ m.natAbs else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs), by
-            have hnsq : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-                ((Complex.normSq (z : ℂ) ^ (k - j) : ℝ) : ℂ)) := by fun_prop
-            have haz : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-                if 0 ≤ m then (z : ℂ) ^ m.natAbs else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs) := by
-              by_cases hm : 0 ≤ m
-              · simp only [hm, ↓reduceIte]; fun_prop
-              · simp only [hm, ↓reduceIte]; fun_prop
-            exact hnsq.mul haz⟩
-    have htail_mem : tail ∈ S := by
-      refine Submodule.sum_mem S fun j hj ↦ ?_
-      have hj1 : 1 ≤ j := (Finset.mem_Ico.mp hj).1
-      have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_Ico.mp hj).2
-      exact Submodule.smul_mem S _ (ih (k - j) (by omega))
-    have hdecomp : basisContinuousMap n m =
-        (((Real.sqrt (((n : ℝ) + 1) / Real.pi) * (n.choose k : ℝ) : ℝ) : ℂ)) • lead + tail := by
-      ext z
-      simp only [basisContinuousMap_apply, basis_def, radialSqPart_def,
-        hn.1, hn.2, and_self, ↓reduceIte, hndiv, ContinuousMap.add_apply,
-        ContinuousMap.smul_apply, ContinuousMap.coe_sum, Finset.sum_apply, smul_eq_mul,
-        lead, tail]
-      rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (Nat.zero_lt_succ k),
-        ← Polynomial.coe_evalRingHom, map_add, map_sum]
-      simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
-        Polynomial.eval_pow, Polynomial.eval_X, Nat.sub_zero, pow_zero, one_mul, hcoeff0,
-        zero_add, Nat.succ_eq_add_one, ContinuousMap.coe_mk, Complex.ofReal_add,
-        Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_natCast]
-      rw [mul_add, add_mul]
-      congr 1
-      · ring
-      · rw [Finset.mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        ring
-    have hsmul_mem :
-        (((Real.sqrt (((n : ℝ) + 1) / Real.pi) * (n.choose k : ℝ) : ℝ) : ℂ)) • lead ∈ S := by
-      have hsub := S.sub_mem hbas htail_mem
-      rwa [hdecomp, add_sub_cancel_right] at hsub
-    have hfin := S.smul_mem
-      (((Real.sqrt (((n : ℝ) + 1) / Real.pi) * (n.choose k : ℝ) : ℝ) : ℂ))⁻¹ hsmul_mem
-    rwa [inv_smul_smul₀ hc_ne] at hfin
-
-private lemma monomialContinuousMap_mem_span (a b : ℕ) :
-    monomialContinuousMap a b ∈
-      Submodule.span ℂ (Set.range fun idx : Index ↦ basisContinuousMap idx.1.1 idx.1.2) := by
-  by_cases hba : b ≤ a
-  · have heq : monomialContinuousMap a b =
-        ⟨fun z : Metric.closedBall (0 : ℂ) 1 ↦
-          ((Complex.normSq (z : ℂ) ^ b : ℝ) : ℂ) *
-            (if 0 ≤ ((a - b : ℕ) : ℤ) then (z : ℂ) ^ ((a - b : ℕ) : ℤ).natAbs
-              else (starRingEnd ℂ (z : ℂ)) ^ ((a - b : ℕ) : ℤ).natAbs), by
-          have hnsq : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-              ((Complex.normSq (z : ℂ) ^ b : ℝ) : ℂ)) := by fun_prop
-          have haz : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-              if 0 ≤ ((a - b : ℕ) : ℤ) then (z : ℂ) ^ ((a - b : ℕ) : ℤ).natAbs
-              else (starRingEnd ℂ (z : ℂ)) ^ ((a - b : ℕ) : ℤ).natAbs) := by
-            have hm0 : (0 : ℤ) ≤ ((a - b : ℕ) : ℤ) := Nat.cast_nonneg _
-            simp only [hm0, ↓reduceIte]; fun_prop
-          exact hnsq.mul haz⟩ := by
-      ext z
-      have hm0 : (0 : ℤ) ≤ ((a - b : ℕ) : ℤ) := Nat.cast_nonneg _
-      simp only [monomialContinuousMap_apply, hm0, ↓reduceIte, Int.natAbs_natCast,
-        Complex.ofReal_pow, Complex.normSq_eq_conj_mul_self, mul_pow]
-      calc (z : ℂ) ^ a * (starRingEnd ℂ (z : ℂ)) ^ b
-          = (starRingEnd ℂ (z : ℂ)) ^ b * (z : ℂ) ^ (b + (a - b)) := by
-              rw [Nat.add_sub_of_le hba]; ring
-        _ = (starRingEnd ℂ (z : ℂ)) ^ b * ((z : ℂ) ^ b * (z : ℂ) ^ (a - b)) := by rw [pow_add]
-        _ = (starRingEnd ℂ (z : ℂ)) ^ b * (z : ℂ) ^ b * (z : ℂ) ^ (a - b) := by ring
-    rw [heq]
-    exact radialPowAzimuth_mem_span b ((a - b : ℕ) : ℤ)
-  · have hab : a < b := Nat.lt_of_not_ge hba
-    let m : ℤ := (a : ℤ) - (b : ℤ)
-    have hm : ¬ 0 ≤ m := by omega
-    have hmabs : m.natAbs = b - a := by omega
-    have heq : monomialContinuousMap a b =
-        ⟨fun z : Metric.closedBall (0 : ℂ) 1 ↦
-          ((Complex.normSq (z : ℂ) ^ a : ℝ) : ℂ) *
-            (if 0 ≤ m then (z : ℂ) ^ m.natAbs
-              else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs), by
-          have hnsq : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-              ((Complex.normSq (z : ℂ) ^ a : ℝ) : ℂ)) := by fun_prop
-          have haz : Continuous (fun z : Metric.closedBall (0 : ℂ) 1 ↦
-              if 0 ≤ m then (z : ℂ) ^ m.natAbs
-              else (starRingEnd ℂ (z : ℂ)) ^ m.natAbs) := by
-            simp only [hm, ↓reduceIte]; fun_prop
-          exact hnsq.mul haz⟩ := by
-      ext z
-      simp only [monomialContinuousMap_apply, hm, ↓reduceIte, hmabs, Complex.ofReal_pow,
-        Complex.normSq_eq_conj_mul_self, mul_pow]
-      calc (z : ℂ) ^ a * (starRingEnd ℂ (z : ℂ)) ^ b
-          = (z : ℂ) ^ a * (starRingEnd ℂ (z : ℂ)) ^ (a + (b - a)) := by
-              rw [Nat.add_sub_of_le hab.le]
-        _ = (z : ℂ) ^ a * ((starRingEnd ℂ (z : ℂ)) ^ a * (starRingEnd ℂ (z : ℂ)) ^ (b - a)) := by
-              rw [pow_add]
-        _ = (starRingEnd ℂ (z : ℂ)) ^ a * (z : ℂ) ^ a * (starRingEnd ℂ (z : ℂ)) ^ (b - a) := by
-              ring
-    rw [heq]
-    exact radialPowAzimuth_mem_span a m
-
 /-- **Uniform Stone–Weierstrass density** of the complex linear span of valid Zernike basis
 functions in $C(\overline{\mathbb{D}}, \mathbb{C})$. -/
 theorem topologicalClosure_span_basisContinuousMap_eq_top :
     (Submodule.span ℂ
-      (Set.range fun idx : Index ↦ basisContinuousMap idx.1.1 idx.1.2)).topologicalClosure =
+      (Set.range fun idx : Index ↦ basisContinuousMap idx.val.1 idx.val.2)).topologicalClosure =
       ⊤ := by
-  let S := Submodule.span ℂ (Set.range fun idx : Index ↦ basisContinuousMap idx.1.1 idx.1.2)
-  have hsep : monomialStarSubalgebra.SeparatesPoints := by
-    intro z₁ z₂ hne
-    refine ⟨diskCoord, Set.mem_image_of_mem _ diskCoord_mem_monomialStarSubalgebra, ?_⟩
-    exact Subtype.coe_ne_coe.mpr hne
-  have hSW : monomialStarSubalgebra.topologicalClosure = ⊤ :=
-    ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints
-      monomialStarSubalgebra hsep
-  have hsub : monomialSubmodule ≤ S := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨⟨a, b⟩, rfl⟩
-    exact monomialContinuousMap_mem_span a b
+  classical
+  set K : Set ℂ := Metric.closedBall (0 : ℂ) 1
+  have : CompactSpace K := isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : ℂ) 1)
+  set S : Submodule ℂ C(K, ℂ) :=
+    Submodule.span ℂ (Set.range fun idx : Index ↦ basisContinuousMap idx.val.1 idx.val.2)
+  let mon : ℕ → ℕ → C(K, ℂ) := fun a b ↦
+    ⟨fun w ↦ starRingEnd ℂ (w : ℂ) ^ a * (w : ℂ) ^ b,
+      ((Complex.conjCLE.continuous.comp continuous_subtypeVal).pow a).mul
+        (continuous_subtypeVal.pow b)⟩
+  have hmon_mem : ∀ a b : ℕ, mon a b ∈ S := fun a b ↦ by
+    have hsp := Complex.conj_pow_mul_pow_mem_span_zernikePoly (by norm_num : (-1 : ℝ) < 0) a b
+    have hex : ∃ g ∈ S, ∀ z : K, (starRingEnd ℂ (z : ℂ) ^ a * (z : ℂ) ^ b) = g z := by
+      refine Submodule.span_induction
+        (p := fun f _ ↦ ∃ g ∈ S, ∀ z : K, f (z : ℂ) = g z) ?_ ?_ ?_ ?_ hsp
+      · rintro _ ⟨m, n, _, rfl⟩
+        set idx' : Complex.ZernikeValidIndex := Complex.zernikeValidIndexEquiv.symm (m, n)
+        set idx : Index := ⟨(idx'.deg, idx'.order), idx'.valid⟩
+        refine ⟨((Real.sqrt (Complex.zernikeNormSq 0 m n) : ℝ) : ℂ) •
+            basisContinuousMap idx.val.1 idx.val.2,
+          S.smul_mem _ (Submodule.subset_span ⟨idx, rfl⟩), fun z ↦ ?_⟩
+        rw [smul_apply, basisContinuousMap_apply, basis_of_admissible idx.property z,
+          smul_eq_mul]
+        have heqv : Complex.zernikeValidIndexEquiv ⟨idx.val.1, idx.val.2, idx.property⟩ = (m, n) :=
+          Complex.zernikeValidIndexEquiv.apply_symm_apply (m, n)
+        rw [heqv, Complex.orthonormalZernike_def]
+        dsimp only
+        have hsq_ne : (Real.sqrt (Complex.zernikeNormSq 0 m n) : ℂ) ≠ 0 :=
+          Complex.ofReal_ne_zero.mpr
+            (Real.sqrt_pos.mpr (Complex.zernikeNormSq_pos (by norm_num : (-1 : ℝ) < 0) m n)).ne'
+        rw [← mul_assoc, mul_inv_cancel₀ hsq_ne, one_mul]
+      · exact ⟨0, S.zero_mem, fun _ ↦ rfl⟩
+      · rintro _ _ _ _ ⟨gx, hgx, hfx⟩ ⟨gy, hgy, hfy⟩
+        exact ⟨gx + gy, S.add_mem hgx hgy, fun z ↦ by simp [hfx z, hfy z]⟩
+      · rintro c _ _ ⟨gx, hgx, hfx⟩
+        exact ⟨c • gx, S.smul_mem c hgx, fun z ↦ by simp [hfx z]⟩
+    rcases hex with ⟨g, hgS, hg⟩
+    rwa [show mon a b = g from ContinuousMap.ext hg]
+  have hmul_mon : ∀ a b a' b' : ℕ, mon a b * mon a' b' = mon (a + a') (b + b') := by
+    intro a b a' b'
+    ext w
+    change (starRingEnd ℂ (w : ℂ) ^ a * (w : ℂ) ^ b) *
+        (starRingEnd ℂ (w : ℂ) ^ a' * (w : ℂ) ^ b') =
+      starRingEnd ℂ (w : ℂ) ^ (a + a') * (w : ℂ) ^ (b + b')
+    simp only [pow_add]
+    ring
+  set M := Submodule.span ℂ {F : C(K, ℂ) | ∃ a b : ℕ, F = mon a b}
+  have hM_le : M ≤ S := by
+    rw [Submodule.span_le]
+    rintro _ ⟨a, b, rfl⟩
+    exact hmon_mem a b
+  have hmul_M : ∀ f ∈ M, ∀ g ∈ M, f * g ∈ M := fun f hf ↦ by
+    refine Submodule.span_induction ?_ (fun _ _ ↦ by simp)
+      (fun x y _ _ hx hy g hg ↦ by rw [add_mul]; exact M.add_mem (hx g hg) (hy g hg))
+      (fun c x _ hx g hg ↦ by rw [smul_mul_assoc]; exact M.smul_mem c (hx g hg)) hf
+    rintro _ ⟨a, b, rfl⟩ g hg
+    refine Submodule.span_induction ?_ (by simp)
+      (fun x y _ _ hx hy ↦ by rw [mul_add]; exact M.add_mem hx hy)
+      (fun c x _ hx ↦ by rw [mul_smul_comm]; exact M.smul_mem c hx) hg
+    rintro _ ⟨a', b', rfl⟩
+    rw [hmul_mon]
+    exact Submodule.subset_span ⟨a + a', b + b', rfl⟩
+  have hstar_le : ((polynomialFunctions K).starClosure : Set C(K, ℂ)) ⊆
+      (M : Set C(K, ℂ)) := by
+    intro f hf
+    rw [polynomialFunctions.starClosure_eq_adjoin_X] at hf
+    induction hf using Algebra.adjoin_induction with
+    | mem g hg =>
+      push _ ∈ _ at hg
+      rw [star_eq_iff_star_eq, eq_comm (b := g)] at hg
+      obtain (rfl | rfl) := hg
+      · rw [show Polynomial.toContinuousMapOnAlgHom K Polynomial.X = mon 0 1 by
+          ext w; simp [mon]]
+        exact Submodule.subset_span ⟨0, 1, rfl⟩
+      · rw [show star (Polynomial.toContinuousMapOnAlgHom K Polynomial.X) = mon 1 0 by
+          ext w; simp [mon]]
+        exact Submodule.subset_span ⟨1, 0, rfl⟩
+    | algebraMap r =>
+      rw [show algebraMap ℂ C(K, ℂ) r = r • mon 0 0 by
+        ext w; simp [Algebra.algebraMap_eq_smul_one, mon]]
+      exact M.smul_mem r (Submodule.subset_span ⟨0, 0, rfl⟩)
+    | add _ _ _ _ hx hy => exact M.add_mem hx hy
+    | mul _ _ _ _ hx hy => exact hmul_M _ hx _ hy
   rw [eq_top_iff]
   rintro f -
-  have hf : f ∈ (monomialStarSubalgebra.topologicalClosure :
-      Set C(Metric.closedBall (0 : ℂ) 1, ℂ)) := by
-    rw [hSW]
+  have hf_top : f ∈ (polynomialFunctions K).starClosure.topologicalClosure := by
+    rw [polynomialFunctions.starClosure_topologicalClosure K]
     trivial
-  rw [StarSubalgebra.topologicalClosure_coe] at hf
-  have hcl : closure (monomialSubmodule : Set C(Metric.closedBall (0 : ℂ) 1, ℂ)) ⊆
-      closure (S : Set C(Metric.closedBall (0 : ℂ) 1, ℂ)) :=
-    closure_mono hsub
+  rw [← SetLike.mem_coe, StarSubalgebra.topologicalClosure_coe] at hf_top
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe]
-  exact hcl hf
+  exact closure_mono (hstar_le.trans hM_le) hf_top
 
 /-- **Completeness of Zernike basis functions in $L^2(\overline{\mathbb{D}})$**: the orthogonal
 complement of their complex linear span is trivial. -/
 theorem orthogonal_span_basisLp_eq_bot :
     (Submodule.span ℂ (Set.range basisLp))ᗮ = ⊥ := by
-  classical
-  let μ : Measure ℂ := volume.restrict (Metric.closedBall (0 : ℂ) 1)
-  have hμfin : IsFiniteMeasure μ := by
-    refine ⟨?_⟩
-    rw [Measure.restrict_apply_univ]
-    exact (isCompact_closedBall (0 : ℂ) 1).measure_lt_top
   rw [Submodule.eq_bot_iff]
   intro g hg
-  rw [Submodule.mem_orthogonal] at hg
-  let toLpMap : BoundedContinuousFunction ℂ ℂ →L[ℂ] Lp ℂ 2 μ :=
-    BoundedContinuousFunction.toLp 2 μ ℂ
-  suffices hinner : ∀ φ : BoundedContinuousFunction ℂ ℂ, ⟪toLpMap φ, g⟫_ℂ = 0 by
-    have hd : DenseRange toLpMap :=
-      BoundedContinuousFunction.toLp_denseRange ℂ μ (p := 2) ℂ ENNReal.ofNat_ne_top
-    have horth : ∀ v : Lp ℂ 2 μ, ⟪v, g⟫_ℂ = 0 := by
-      intro v
-      have hcont : Continuous fun u : Lp ℂ 2 μ ↦ ⟪u, g⟫_ℂ :=
-        Continuous.inner continuous_id continuous_const
-      have hvan : ∀ u ∈ Set.range toLpMap, ⟪u, g⟫_ℂ = 0 := by
-        rintro _ ⟨φ, rfl⟩
-        exact hinner φ
-      have hclosure := hd.closure_range
-      have hmem : v ∈ closure (Set.range toLpMap) := by
-        rw [hclosure]
-        trivial
-      exact (isClosed_eq hcont continuous_const).closure_subset_iff.mpr hvan hmem
-    exact inner_self_eq_zero.mp (horth g)
-  intro φ
-  let φD : C(Metric.closedBall (0 : ℂ) 1, ℂ) :=
-    φ.toContinuousMap.restrict (Metric.closedBall (0 : ℂ) 1)
-  have hφD_mem : φD ∈
-      (Submodule.span ℂ
-        (Set.range fun idx : Index ↦ basisContinuousMap idx.1.1 idx.1.2)).topologicalClosure := by
-    rw [topologicalClosure_span_basisContinuousMap_eq_top]
-    trivial
-  rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe] at hφD_mem
-  have hnorm_zero : ‖⟪toLpMap φ, g⟫_ℂ‖ = 0 := by
-    refine le_antisymm ?_ (norm_nonneg _)
-    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-    rw [zero_add]
-    let C : ℝ := (μ.real Set.univ) ^ ((1 : ℝ) / 2) * ‖g‖ + 1
-    have hCpos : 0 < C := by
-      dsimp [C]
-      positivity
-    have hlift : ∀ q ∈ Submodule.span ℂ
-        (Set.range fun idx : Index ↦ basisContinuousMap idx.1.1 idx.1.2),
-        ∃ P ∈ Submodule.span ℂ (Set.range basisLp),
-          ∀ᵐ z ∂μ, P z = if hz : z ∈ Metric.closedBall (0 : ℂ) 1 then q ⟨z, hz⟩ else 0 := by
-      intro q hqS
-      induction hqS using Submodule.span_induction with
-      | mem x hx =>
-        rcases hx with ⟨idx, rfl⟩
-        refine ⟨basisLp idx, Submodule.subset_span ⟨idx, rfl⟩, ?_⟩
-        filter_upwards [coeFn_basisLp idx, ae_restrict_mem measurableSet_closedBall] with z hz hmem
-        simp only [hz, hmem, ↓reduceDIte, basisContinuousMap_apply]
-      | zero =>
-        refine ⟨0, Submodule.zero_mem _, ?_⟩
-        filter_upwards [Lp.coeFn_zero ℂ 2 μ] with z hz
-        simp only [hz, Pi.zero_apply, ContinuousMap.zero_apply, dite_eq_ite, ite_self]
-      | add x y _ _ ihx ihy =>
-        rcases ihx with ⟨P₁, hP₁, hae₁⟩
-        rcases ihy with ⟨P₂, hP₂, hae₂⟩
-        refine ⟨P₁ + P₂, Submodule.add_mem _ hP₁ hP₂, ?_⟩
-        filter_upwards [Lp.coeFn_add P₁ P₂, hae₁, hae₂] with z hadd h1 h2
-        rw [Pi.add_apply] at hadd
-        rw [hadd, h1, h2]
-        split_ifs <;> simp
-      | smul c x _ ihx =>
-        rcases ihx with ⟨P₁, hP₁, hae₁⟩
-        refine ⟨c • P₁, Submodule.smul_mem _ c hP₁, ?_⟩
-        filter_upwards [Lp.coeFn_smul c P₁, hae₁] with z hsmul h1
-        rw [Pi.smul_apply, smul_eq_mul] at hsmul
-        rw [hsmul, h1]
-        split_ifs <;> simp
-    obtain ⟨p, hpS, hpdist⟩ := Metric.mem_closure_iff.mp hφD_mem (ε / C) (div_pos hε hCpos)
-    rcases hlift p hpS with ⟨P, hP, hae⟩
-    have hPg : ⟪P, g⟫_ℂ = 0 := hg P hP
-    have hbound : ∀ᵐ z ∂μ,
-        ‖(toLpMap φ - P) z‖ ≤ ε / C := by
-      filter_upwards [Lp.coeFn_sub (toLpMap φ) P,
-        BoundedContinuousFunction.coeFn_toLp 2 μ ℂ φ, hae,
-        ae_restrict_mem measurableSet_closedBall] with z hsub hφ hPeq hmem
-      rw [hsub, Pi.sub_apply]
-      dsimp only [toLpMap]
-      rw [hφ, hPeq]
-      split_ifs
-      have hpt : ‖φD ⟨z, hmem⟩ - p ⟨z, hmem⟩‖ ≤ ‖φD - p‖ :=
-        ContinuousMap.norm_coe_le_norm (φD - p) ⟨z, hmem⟩
-      have hφeq : φD ⟨z, hmem⟩ = φ z := rfl
-      rw [← hφeq]
-      exact hpt.trans (by simpa [dist_eq_norm] using hpdist.le)
-    have hLp_le : ‖toLpMap φ - P‖ ≤
-        (μ.real Set.univ) ^ ((1 : ℝ) / 2) * (ε / C) := by
-      rw [Lp.norm_def]
-      have heLp : eLpNorm (toLpMap φ - P) 2 μ ≤
-          μ Set.univ ^ (2 : ENNReal).toReal⁻¹ * ENNReal.ofReal (ε / C) :=
-        eLpNorm_le_of_ae_bound (Lp.aestronglyMeasurable (toLpMap φ - P)) hbound
-      have htoReal := ENNReal.toReal_mono
-        (ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by norm_num) (measure_ne_top μ _))
-          ENNReal.ofReal_ne_top) heLp
-      rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow,
-        ENNReal.toReal_ofReal (div_pos hε hCpos).le] at htoReal
-      simpa [Measure.real] using htoReal
-    calc ‖⟪toLpMap φ, g⟫_ℂ‖
-        = ‖⟪toLpMap φ - P, g⟫_ℂ‖ := by
-            rw [inner_sub_left, hPg, sub_zero]
-      _ ≤ ‖toLpMap φ - P‖ * ‖g‖ := norm_inner_le_norm _ _
-      _ ≤ ((μ.real Set.univ) ^ ((1 : ℝ) / 2) * (ε / C)) * ‖g‖ :=
-            mul_le_mul_of_nonneg_right hLp_le (norm_nonneg _)
-      _ = ((μ.real Set.univ) ^ ((1 : ℝ) / 2) * ‖g‖) * (ε / C) := by ring
-      _ ≤ C * (ε / C) := by
-            refine mul_le_mul_of_nonneg_right ?_ (div_pos hε hCpos).le
-            dsimp [C]
-            linarith
-      _ = ε := mul_div_cancel₀ _ hCpos.ne'
-  exact norm_eq_zero.mp hnorm_zero
+  let b := Complex.zernikeHilbertBasis (by norm_num : (-1 : ℝ) < 0)
+  let G : Lp ℂ 2 (Complex.zernikeDiskMeasure 0) := Complex.lpZeroEquivClosedBall.symm g
+  have hrepr : b.repr G = 0 := by
+    ext p
+    rw [b.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
+    set idx' : Complex.ZernikeValidIndex := Complex.zernikeValidIndexEquiv.symm p
+    set idx : Index := ⟨(idx'.deg, idx'.order), idx'.valid⟩
+    have hcoe : ⇑(b p) =ᵐ[volume.restrict (Metric.closedBall (0 : ℂ) 1)]
+        Complex.orthonormalZernike 0 p := by
+      rw [← Complex.zernikeDiskMeasure_zero_eq_closedBall]
+      exact Complex.coeFn_zernikeHilbertBasis (by norm_num : (-1 : ℝ) < 0) p
+    have hmap : Complex.lpZeroEquivClosedBall (b p) = basisLp idx := by
+      refine MeasureTheory.Lp.ext ?_
+      filter_upwards [Complex.lpZeroEquivClosedBall_apply (b p), hcoe,
+        coeFn_basisLp idx] with z hz1 hz2 hz3
+      rw [hz1, hz2, hz3, basis_of_admissible idx.property z,
+        show Complex.zernikeValidIndexEquiv ⟨idx.val.1, idx.val.2, idx.property⟩ = p from
+          Complex.zernikeValidIndexEquiv.apply_symm_apply p]
+    have hinn : ⟪b p, G⟫_ℂ = ⟪basisLp idx, g⟫_ℂ := by
+      rw [← hmap, ← Complex.lpZeroEquivClosedBall.inner_map_map (b p) G]
+      simp [G]
+    rw [hinn]
+    exact (Submodule.mem_orthogonal _ _).mp hg _ (Submodule.subset_span ⟨idx, rfl⟩)
+  have hG : G = 0 := b.repr.injective (hrepr.trans (map_zero b.repr).symm)
+  simpa [G] using congrArg Complex.lpZeroEquivClosedBall hG
 
 /-- Complete orthonormal Hilbert basis of $L^2(\overline{\mathbb{D}}, \mathrm{d}A)$ consisting
 of the complex Zernike disk functions $Z_n^m$ for valid indices $(n, m)$. -/
@@ -1151,7 +725,7 @@ theorem coe_hilbertBasis : ⇑hilbertBasis = basisLp :=
 /-- Inner product with `Zernike.basisLp idx` equals the Zernike moment `Zernike.moment`. -/
 theorem inner_basisLp_eq_moment (idx : Index)
     (f : Lp ℂ 2 (volume.restrict (Metric.closedBall (0 : ℂ) 1))) :
-    ⟪basisLp idx, f⟫_ℂ = moment idx.1.1 idx.1.2 f := by
+    ⟪basisLp idx, f⟫_ℂ = moment idx.val.1 idx.val.2 f := by
   rw [MeasureTheory.L2.inner_def, moment_def]
   refine integral_congr_ae ?_
   filter_upwards [coeFn_basisLp idx] with z hz
@@ -1161,10 +735,10 @@ theorem inner_basisLp_eq_moment (idx : Index)
 $f \in L^2(\overline{\mathbb{D}})$ equals $\sum_{(n, m)} c_n^m(f)\, Z_n^m$ unconditionally in
 $L^2(\overline{\mathbb{D}})$. -/
 theorem hasSum_repr (f : Lp ℂ 2 (volume.restrict (Metric.closedBall (0 : ℂ) 1))) :
-    HasSum (fun idx : Index ↦ moment idx.1.1 idx.1.2 f • basisLp idx) f := by
+    HasSum (fun idx : Index ↦ moment idx.val.1 idx.val.2 f • basisLp idx) f := by
   have h := hilbertBasis.hasSum_repr f
   have hfn : (fun idx : Index ↦ hilbertBasis.repr f idx • hilbertBasis idx) =
-      fun idx : Index ↦ moment idx.1.1 idx.1.2 f • basisLp idx := by
+      fun idx : Index ↦ moment idx.val.1 idx.val.2 f • basisLp idx := by
     ext idx
     rw [hilbertBasis.repr_apply_apply, coe_hilbertBasis, inner_basisLp_eq_moment]
   rwa [hfn] at h

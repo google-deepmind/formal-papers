@@ -49,6 +49,12 @@ minimality, weighted maximum likelihood optimality, and a 1D Gaussian location w
   `ProbabilityTheory.expFamilyMeanParam_gaussianLoc`,
   `ProbabilityTheory.expFamilyCovMatrix_gaussianLoc`,
   `ProbabilityTheory.isMinimalExpFamily_gaussianLoc`.
+
+## References
+
+* Djemel Ziou, Issam Fakir, *Deriving Lehmer and H\"older means as maximum weighted likelihood
+  estimates for the multivariate exponential family*, arXiv:2405.00964 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -341,7 +347,7 @@ private lemma abs_pow_le_exp_add_exp_neg {δ : ℝ} (hδ : 0 < δ) (m : ℕ) :
     have hpow : (ε * |t|) ^ m ≤ Real.exp (δ * |t|) := by
       calc (ε * |t|) ^ m ≤ (Real.exp (ε * |t|)) ^ m := pow_le_pow_left₀ (by positivity)
             ((le_add_of_le_of_nonneg le_rfl zero_le_one).trans (Real.add_one_le_exp _)) m
-        _ = Real.exp (δ * |t|) := by rw [← Real.exp_nat_mul]; congr 1; simp only [ε]; field_simp
+        _ = Real.exp (δ * |t|) := by rw [← Real.exp_natCast_mul]; congr 1; simp only [ε]; field_simp
     have hexp_abs : Real.exp (δ * |t|) ≤ Real.exp (δ * t) + Real.exp (-δ * t) := by
       rcases le_total 0 t with ht | ht
       · rw [abs_of_nonneg ht]; linarith [Real.exp_pos (-δ * t)]

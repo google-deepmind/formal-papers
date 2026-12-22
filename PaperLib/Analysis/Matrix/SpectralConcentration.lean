@@ -1,6 +1,5 @@
 module
 
-public import PaperLib.Analysis.Convex.Majorization
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.Analysis.Matrix.Normed
@@ -8,8 +7,10 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.UnitaryGroup
+public import TauCeti.Algebra.Order.BigOperators.Majorization
 
 import Mathlib.Analysis.Convex.Jensen
+import TauCeti.Analysis.Convex.Majorization
 import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
@@ -17,7 +18,9 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Singular Value Tuples, Spectral Entropy, and Spectral Concentration
@@ -34,13 +37,18 @@ For a finite matrix $A \in M_{m \times n}(\mathbb{K})$ over `[RCLike 𝕜]` ($\m
    invariance, and rank-one / `Matrix.vecMulVec` characterizations.
 3. **Spectral entropy (`Matrix.spectralEntropy`)**: $H(A) = \sum_i \mathrm{negMulLog}(p_i(A))$,
    vanishing iff `A.rank ≤ 1`, bounds $H(A) \le \log(\mathrm{rank}(A)) \le \log \min(|m|, |n|)$
-   with equality characterizations, invariances, and Schur-concavity (`TauCeti.MajorizedBy`).
+   with equality characterizations, invariances, and Schur-concavity (`TauCeti.Majorizes`).
 4. **Spectral concentration & min-entropy (`Matrix.spectralConcentration`,
    `Matrix.spectralMinEntropy`)**: $C(A) = p_0(A) = \|A\|_{\mathrm{op}}^2 / \|A\|_{\mathrm{F}}^2$,
    bounds $1 / \mathrm{rank}(A) \le C(A) \le 1$, PSD trace formula, $H_\infty(A) = -\log C(A)$, and
    two-sided entropy-concentration bounds.
 5. **Concrete `Fin 2` witnesses**: rank-1 outer product, scaled identity, orthogonal matrix,
    unequal diagonal, non-diagonal PSD, and strict Schur-concavity witnesses.
+
+## References
+
+* Ronald Katende, *A Unified Matrix-Spectral Framework for Stability and Interpretability in
+  Deep Learning*, arXiv:2602.01136 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,7 +110,7 @@ theorem singularValuesFin_smul (c : 𝕜) (A : Matrix m n 𝕜) :
     (c • A).singularValuesFin = fun i ↦ ‖c‖ * A.singularValuesFin i := by
   classical
   ext i; rw [singularValuesFin_apply, singularValuesFin_apply, map_smul,
-    LinearMap.singularValues_smul, Finsupp.smul_apply, smul_eq_mul]
+    LinearMap.singularValues_smul, smul_apply, smul_eq_mul]
 
 /-- Scaling a matrix by a real scalar `c : ℝ` scales its singular values by `|c|`. -/
 theorem singularValuesFin_real_smul (c : ℝ) (A : Matrix m n 𝕜) :
@@ -220,22 +228,9 @@ theorem singularValuesFin_eq_zero_iff (A : Matrix m n 𝕜) : A.singularValuesFi
     (Finset.mem_univ b)
   exact norm_eq_zero.mp (sq_eq_zero_iff.mp hb)
 
-omit [Fintype m] in
-private lemma rank_eq_zero_iff_eq_zero (A : Matrix m n 𝕜) : A.rank = 0 ↔ A = 0 := by
-  classical
-  refine ⟨fun hr ↦ ?_, fun h ↦ h ▸ Matrix.rank_zero⟩
-  by_contra hA
-  obtain ⟨a, b, hab⟩ : ∃ a b, A a b ≠ 0 := by
-    by_contra h0; push Not at h0; exact hA (Matrix.ext h0)
-  have hcol : A.col b ≠ 0 := fun hc ↦ hab (congrFun hc a)
-  have hmem : A.col b ∈ LinearMap.range A.mulVecLin := ⟨Pi.single b 1, by ext i; simp⟩
-  have hbot : LinearMap.range A.mulVecLin = ⊥ :=
-    Submodule.finrank_eq_zero.mp (by simpa [Matrix.rank] using hr)
-  rw [hbot] at hmem; exact hcol hmem
-
-omit [Fintype m] in
-private lemma rank_pos_of_ne_zero {A : Matrix m n 𝕜} (hA : A ≠ 0) : 0 < A.rank :=
-  Nat.pos_of_ne_zero (mt (rank_eq_zero_iff_eq_zero A).mp hA)
+omit [Fintype m] [Fintype n] in
+private lemma rank_pos_of_ne_zero [Finite n] {A : Matrix m n 𝕜} (hA : A ≠ 0) : 0 < A.rank :=
+  Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hA)
 
 private lemma min_card_pos_of_ne_zero {A : Matrix m n 𝕜} (hA : A ≠ 0) :
     0 < min (Fintype.card m) (Fintype.card n) := by
@@ -516,9 +511,9 @@ theorem spectralWeights_eq_single_zero_iff {A : Matrix m n 𝕜}
     · simpa using hsum
     · rw [Pi.single_eq_of_ne hi, hall i hi]
 
-omit [Fintype m] in
+omit [Fintype m] [Fintype n] in
 /-- Any rank-one outer product `Matrix.vecMulVec u v` with `u ≠ 0` and `v ≠ 0` has rank `1`. -/
-theorem rank_vecMulVec_eq_one {u : m → 𝕜} {v : n → 𝕜} (hu : u ≠ 0) (hv : v ≠ 0) :
+theorem rank_vecMulVec_eq_one [Finite n] {u : m → 𝕜} {v : n → 𝕜} (hu : u ≠ 0) (hv : v ≠ 0) :
     (vecMulVec u v).rank = 1 := by
   obtain ⟨a, ha⟩ := Function.ne_iff.mp hu; obtain ⟨b, hb⟩ := Function.ne_iff.mp hv
   have hne : vecMulVec u v ≠ 0 := fun h0 ↦ by
@@ -668,7 +663,7 @@ theorem spectralEntropy_eq_zero_iff (A : Matrix m n 𝕜) : A.spectralEntropy = 
         (Finset.mem_univ i0)
     linarith [negMulLog_pos_of_mem_Ioo hi0_pos (by linarith)]
   · intro hle; rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hle with hr0 | hr1
-    · rw [(rank_eq_zero_iff_eq_zero A).mp hr0, spectralEntropy_zero]
+    · rw [Matrix.rank_eq_zero_iff.mp hr0, spectralEntropy_zero]
     · have hne : A ≠ 0 := fun h0 ↦ by simp [h0] at hr1
       have hmn := min_card_pos_of_ne_zero hne
       rw [spectralEntropy_def, (spectralWeights_eq_single_zero_iff hmn).mpr hr1]
@@ -678,7 +673,7 @@ theorem spectralEntropy_eq_zero_iff (A : Matrix m n 𝕜) : A.spectralEntropy = 
 /-- Spectral entropy vanishes if and only if `A = 0` or `A.rank = 1`. -/
 theorem spectralEntropy_eq_zero_iff_zero_or_rank_one (A : Matrix m n 𝕜) :
     A.spectralEntropy = 0 ↔ A = 0 ∨ A.rank = 1 := by
-  rw [spectralEntropy_eq_zero_iff, Nat.le_one_iff_eq_zero_or_eq_one, rank_eq_zero_iff_eq_zero]
+  rw [spectralEntropy_eq_zero_iff, Nat.le_one_iff_eq_zero_or_eq_one, Matrix.rank_eq_zero_iff]
 
 /-- Spectral entropy is bounded above by `Real.log (A.rank : ℝ)` for every nonzero matrix `A`. -/
 theorem spectralEntropy_le_log_rank {A : Matrix m n 𝕜} (hA : A ≠ 0) :
@@ -868,10 +863,15 @@ then `B.spectralEntropy ≤ A.spectralEntropy`. -/
 theorem spectralEntropy_ge_of_majorizedBy_finCongr {𝕜' m' n' : Type*} [RCLike 𝕜']
     [Fintype m'] [Fintype n'] {A : Matrix m n 𝕜} {B : Matrix m' n' 𝕜'}
     (hdim : min (Fintype.card m) (Fintype.card n) = min (Fintype.card m') (Fintype.card n'))
-    (hmaj : TauCeti.MajorizedBy A.spectralWeights (B.spectralWeights ∘ finCongr hdim)) :
+    (hmaj : TauCeti.Majorizes A.spectralWeights (B.spectralWeights ∘ finCongr hdim)) :
     B.spectralEntropy ≤ A.spectralEntropy := by
-  have hkar := hmaj.sum_comp_ge_of_concaveOn Real.concaveOn_negMulLog
-    fun i ↦ B.spectralWeights_nonneg (finCongr hdim i)
+  have hBanti : Antitone (B.spectralWeights ∘ finCongr hdim) :=
+    fun _ _ hij ↦ B.spectralWeights_antitone hij
+  obtain ⟨hpref, hsum⟩ :=
+    (TauCeti.majorizes_iff_prefixSum_of_antitone A.spectralWeights_antitone hBanti).mp hmaj
+  have hkar := TauCeti.sum_comp_le_of_prefixSum_le_of_sum_eq A.spectralWeights_antitone hpref hsum
+    Real.concaveOn_negMulLog.neg fun i ↦ B.spectralWeights_nonneg (finCongr hdim i)
+  simp only [Pi.neg_apply, Finset.sum_neg_distrib, neg_le_neg_iff] at hkar
   have hB : ∑ i : Fin (min (Fintype.card m) (Fintype.card n)),
       Real.negMulLog ((B.spectralWeights ∘ finCongr hdim) i) = B.spectralEntropy :=
     Fintype.sum_equiv (finCongr hdim) _ _ fun _ ↦ rfl
@@ -880,7 +880,7 @@ theorem spectralEntropy_ge_of_majorizedBy_finCongr {𝕜' m' n' : Type*} [RCLike
 /-- **Schur-concavity of spectral entropy**: if `A.spectralWeights` is majorized by
 `B.spectralWeights`, then `B.spectralEntropy ≤ A.spectralEntropy`. -/
 theorem spectralEntropy_ge_of_majorizedBy {A B : Matrix m n 𝕜}
-    (hmaj : TauCeti.MajorizedBy A.spectralWeights B.spectralWeights) :
+    (hmaj : TauCeti.Majorizes A.spectralWeights B.spectralWeights) :
     B.spectralEntropy ≤ A.spectralEntropy :=
   spectralEntropy_ge_of_majorizedBy_finCongr rfl hmaj
 
@@ -1434,7 +1434,7 @@ theorem spectralConcentration_non_diag_psd_witness_fin_two :
 theorem spectralEntropy_strict_schur_concavity_witness_fin_two :
     let A : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![2, (1 : ℝ)]
     let B : Matrix (Fin 2) (Fin 2) ℝ := Matrix.diagonal ![3, (1 : ℝ)]
-    TauCeti.MajorizedBy A.spectralWeights B.spectralWeights ∧
+    TauCeti.Majorizes A.spectralWeights B.spectralWeights ∧
       B.spectralEntropy < A.spectralEntropy ∧
       A.spectralConcentration < B.spectralConcentration := by
   intro A B
@@ -1450,14 +1450,21 @@ theorem spectralEntropy_strict_schur_concavity_witness_fin_two :
     rw [(spectralWeights_fin2_of_sv hsB0 hsB1).1]; norm_num
   have hwB1 : B.spectralWeights ⟨1, by decide⟩ = 1 / 10 := by
     rw [(spectralWeights_fin2_of_sv hsB0 hsB1).2]; norm_num
-  have hmaj : TauCeti.MajorizedBy A.spectralWeights B.spectralWeights := by
-    have hfin2 : TauCeti.MajorizedBy (A.spectralWeights ∘ finCongr fin_two_min_eq.symm)
+  have hmaj : TauCeti.Majorizes A.spectralWeights B.spectralWeights := by
+    have hfin2 : TauCeti.Majorizes (A.spectralWeights ∘ finCongr fin_two_min_eq.symm)
         (B.spectralWeights ∘ finCongr fin_two_min_eq.symm) := by
       have h1 : A.spectralWeights ∘ finCongr fin_two_min_eq.symm = ![4 / 5, 1 / 5] := by
         ext i; fin_cases i <;> [exact hwA0; exact hwA1]
       have h2 : B.spectralWeights ∘ finCongr fin_two_min_eq.symm = ![9 / 10, 1 / 10] := by
         ext i; fin_cases i <;> [exact hwB0; exact hwB1]
-      rw [h1, h2, TauCeti.majorizedBy_fin2_iff]; norm_num
+      rw [h1, h2, TauCeti.majorizes_iff_prefixSum_of_antitone
+        (fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all; norm_num)
+        (fun i j hij ↦ by fin_cases i <;> fin_cases j <;> simp_all; norm_num)]
+      refine ⟨fun k ↦ ?_, by simp [Fin.sum_univ_two]; norm_num⟩
+      rcases k with _ | _ | k
+      · simp [TauCeti.prefixSum_zero]
+      · simp [TauCeti.prefixSum_one]; norm_num
+      · simp [TauCeti.prefixSum_of_le (by omega : 2 ≤ k + 2), Fin.sum_univ_two]; norm_num
     cases fin_two_min_eq; exact hfin2
   have hC : A.spectralConcentration < B.spectralConcentration := by
     rw [spectralConcentration_eq_spectralWeights_zero (by decide),

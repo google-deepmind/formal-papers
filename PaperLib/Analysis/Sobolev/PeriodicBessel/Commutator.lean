@@ -11,6 +11,7 @@ import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Normed.Lp.DiscreteConvolution
 import TauCeti.Analysis.PSeries
+import TauCeti.Analysis.PSeries.Shifted
 
 /-!
 # Bessel Multipliers, Bilinear Multiplication, and Lannes–Kato–Ponce Commutators
@@ -43,6 +44,12 @@ with Bessel shift multipliers, negative/fractional Sobolev multiplication, and c
   `PeriodicBessel.exists_pos_norm_besselCommutatorCLM_le`,
   `PeriodicBessel.exists_pos_norm_besselCommutator_taylor_le`,
   `PeriodicBessel.exists_pos_norm_besselCommutatorCLM_tame_le`
+
+## References
+
+* Nilay Duruk Mutlubas, Igor Leite Freire, *Existence and uniqueness of periodic pseudospherical
+  surfaces emanating from Cauchy problems*, arXiv:2309.06291 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -340,7 +347,7 @@ private lemma bessel_conv_bound {T s : ℝ} (term : ℤ → ℤ → ℂ) (hs : �
       fun n ↦ by
         rw [← besselWeight_sq, ← mul_pow,
           ENNReal.ofReal_pow (mul_nonneg (besselWeight_nonneg T s n) (norm_nonneg _)) 2]
-        exact pow_le_pow_left' (hnpt n) 2).trans hsum
+        exact pow_le_pow_left (hnpt n) 2).trans hsum
   refine ⟨(ENNReal.summable_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top htsum)).congr
     fun n ↦ ENNReal.toReal_ofReal (mul_nonneg (Real.rpow_nonneg
       (one_add_besselFreq_sq_pos T n).le s) (sq_nonneg _)), fun w hw ↦ ?_⟩
@@ -450,11 +457,11 @@ theorem norm_besselShiftCLM_eq (T σ : ℝ) {r s : ℝ} (hrs : r + σ = s)
 /-- Continuous linear isomorphism `Λ^σ : H^s ≃L[ℝ] H^r` when `r + σ = s`. -/
 def besselShiftCLE (T σ : ℝ) {r s : ℝ} (hrs : r + σ = s) :
     CircleBesselSobolev T s ≃L[ℝ] CircleBesselSobolev T r :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (besselShiftCLM T σ hrs.le)
     (besselShiftCLM T (-σ) (by linarith : s + (-σ) ≤ r))
-    (fun u ↦ by rw [besselShiftCLM_besselShiftCLM]; ext n; simp [show -σ + σ = 0 by ring])
-    (fun v ↦ by rw [besselShiftCLM_besselShiftCLM]; ext n; simp [show σ + -σ = 0 by ring])
+    (by ext v n; simp [show σ + -σ = 0 by ring])
+    (by ext u n; simp [show -σ + σ = 0 by ring])
 
 @[simp] theorem besselShiftCLE_apply (T σ : ℝ) {r s : ℝ} (hrs : r + σ = s)
     (u : CircleBesselSobolev T s) :

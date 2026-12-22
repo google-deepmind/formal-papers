@@ -45,6 +45,12 @@ primitivity, and invertibility from strictly positive real spectrum
   `isAperiodic_birthDeathFinThree`, `isPrimitive_birthDeathFinThree`,
   `neg_one_mem_spectrum_swapMatrixFinTwo`, `matrixPeriod_swapMatrixFinTwo`,
   `zero_mem_spectrum_lazyChain_swapMatrixFinTwo`).
+
+## References
+
+* Roberto Fernandez, Francesco Manzo, Matteo Quattropani, Elisabetta Scoppola, *Quasi-stationary
+  distributions of non-absorbing Markov chains*, arXiv:2409.19246 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -178,7 +184,7 @@ theorem leftEigenvec_dotProduct_one (hP : IsStochasticMatrix P)
     (j : Fin (Module.finrank ℝ (meanZeroSubmodule π))) :
     leftEigenvec hP hrev hπ j ⬝ᵥ (fun _ ↦ 1) = 0 := by
   simp only [dotProduct, leftEigenvec_apply, mul_one]
-  exact mem_meanZeroSubmodule_iff_sum.mp (meanZeroEigenvectorBasis hP hrev hπ j).2
+  exact mem_meanZeroSubmodule_iff_sum.mp (meanZeroEigenvectorBasis hP hrev hπ j).property
 
 /-- Every `rightEigenvec` is $\pi$-mean-zero: $\pi \cdot \psi_j = 0$. -/
 @[simp]
@@ -255,7 +261,7 @@ theorem spectral_expansion_vec (hP : IsStochasticMatrix P) (hrev : IsReversibleM
     rw [Submodule.coe_inner]
     have horth : ⟪(b j : EuclideanSpace ℝ S), sqrtVec π⟫ = 0 := by
       rw [real_inner_comm]
-      exact mem_meanZeroSubmodule_iff.mp (b j).2
+      exact mem_meanZeroSubmodule_iff.mp (b j).property
     change ⟪(b j : EuclideanSpace ℝ S), v - c • sqrtVec π⟫ = α ⬝ᵥ rightEigenvec hP hrev hπ j
     rw [inner_sub_right, inner_smul_right, horth, mul_zero, sub_zero,
       EuclideanSpace.inner_eq_star_dotProduct, dotProduct]

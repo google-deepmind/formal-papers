@@ -39,6 +39,11 @@ convex joint numerical range (`Matrix.convex_jointNumericalRange_of_isDoublyComm
   `Matrix.IsDoublyCommuting.convex_jointNumericalRange`,
   `ContinuousLinearMap.convex_jointNumericalRange_of_isDoublyCommuting`: convexity of the joint
   numerical range for finite doubly commuting matrix and finite-dimensional operator families.
+
+## References
+
+* Priyanka Grover, Sushil Singla, *A distance formula for tuples of operators*, arXiv:2206.01503
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -154,7 +159,8 @@ private lemma coe_subspaceRestrict_apply {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] {Y : V →L[ℂ] V}
     {W : Submodule ℂ V} (hW : ∀ w ∈ W, Y w ∈ W) (w : W) :
     (subspaceRestrict Y W w : V) = Y (w : V) :=
-  congrArg Subtype.val (W.orthogonalProjectionOnto_mem_subspace_eq_self ⟨Y (w : V), hW w w.2⟩)
+  congrArg Subtype.val (W.orthogonalProjectionOnto_mem_subspace_eq_self ⟨Y
+      (w : V), hW w w.property⟩)
 
 private lemma starInvariant_orthogonal {V : Type*} [NormedAddCommGroup V]
     [InnerProductSpace ℂ V] [CompleteSpace V] {Y : V →L[ℂ] V} {W : Submodule ℂ V}
@@ -241,7 +247,7 @@ private lemma exists_starIrreducible_orthog_decomp :
               let w₁ := Ψ₁ (proj₁ x)
               let w₂ := Ψ₂ (proj₂ x)
               have horth : ⟪(w₁ : H), (w₂ : H)⟫_ℂ = 0 :=
-                (W.mem_orthogonal w₂.1).mp w₂.2 w₁.1 w₁.2
+                (W.mem_orthogonal w₂.val).mp w₂.property w₁.val w₁.property
               change ‖(w₁ : H) + (w₂ : H)‖ ^ 2 = ‖x‖ ^ 2
               rw [sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth, ← sq, ← sq,
                 Submodule.norm_coe, Submodule.norm_coe, Ψ₁.norm_map, Ψ₂.norm_map,
@@ -381,13 +387,14 @@ private lemma exists_grouped_starIrreducible_decomp {H : Type*} [NormedAddCommGr
   have hF_nonempty : ∀ α : Q, Nonempty (F α) := fun α ↦
     let ⟨a, ha⟩ := Quotient.exists_rep α; ⟨⟨a, ha⟩⟩
   let rep : ∀ α : Q, F α := fun α ↦ Classical.arbitrary (F α)
-  let m' : Q → ℕ := fun α ↦ m (rep α).1
-  let W_mat : ∀ α : Q, Matrix (Fin (m' α)) (Fin (m' α)) ℂ := fun α ↦ Z (rep α).1
+  let m' : Q → ℕ := fun α ↦ m (rep α).val
+  let W_mat : ∀ α : Q, Matrix (Fin (m' α)) (Fin (m' α)) ℂ := fun α ↦ Z (rep α).val
   let q : Q → ℕ := fun α ↦ Fintype.card (F α)
   have hq_pos : ∀ α : Q, 0 < q α := fun α ↦ @Fintype.card_pos (F α) _ (hF_nonempty α)
   let eF : ∀ α : Q, Fin (q α) ≃ F α := fun α ↦ (Fintype.equivFin (F α)).symm
   choose U_inter hU_inter using fun (α : Q) (u : Fin (q α)) ↦
-    (Quotient.exact ((eF α u).2.trans (rep α).2.symm) : IntertwinesMat (Z (eF α u).1) (W_mat α))
+    (Quotient.exact ((eF α u).property.trans (rep α).property.symm) : IntertwinesMat (Z
+        (eF α u).val) (W_mat α))
   let e_fib : (Σ α : Q, Fin (q α)) ≃ κ :=
     (Equiv.sigmaCongrRight eF).trans (Equiv.sigmaFiberEquiv (Quotient.mk s_rel))
   let G_cur : PiLp 2 (fun α : Q ↦ PiLp 2 (fun _ : Fin (q α) ↦ EuclideanSpace ℂ (Fin (m' α))))
@@ -414,9 +421,9 @@ private lemma exists_grouped_starIrreducible_decomp {H : Type*} [NormedAddCommGr
         by ext ⟨α, u⟩ i; exact congrFun (congrArg WithLp.ofLp ((U_inter α u).symm_apply_apply _)) i⟩
   let P_fib := (piLpPullback (fun a : κ ↦ EuclideanSpace ℂ (Fin (m a))) e_fib).symm
   let Ξ := (G_cur.trans P_fib).trans Ψ
-  refine ⟨Q, inferInstance, q, m', W_mat, Ξ, hq_pos, fun α ↦ hm (rep α).1,
-    fun α ↦ hZ (rep α).1, fun α β hne h_int ↦
-      hne ((rep α).2.symm.trans ((Quotient.sound h_int).trans (rep β).2)), fun x ↦ ?_⟩
+  refine ⟨Q, inferInstance, q, m', W_mat, Ξ, hq_pos, fun α ↦ hm (rep α).val,
+    fun α ↦ hZ (rep α).val, fun α β hne h_int ↦
+      hne ((rep α).property.symm.trans ((Quotient.sound h_int).trans (rep β).property)), fun x ↦ ?_⟩
   change Y (Ψ (P_fib (G_cur x))) = Ψ (P_fib (G_cur _))
   rw [hΨ]
   congr 1
@@ -426,12 +433,12 @@ private lemma exists_grouped_starIrreducible_decomp {H : Type*} [NormedAddCommGr
       (P_fib (G_cur x) (e_fib ⟨α, u⟩)) i =
     (P_fib (G_cur _) (e_fib ⟨α, u⟩)) i
   rw [piLpPullback_symm_apply, piLpPullback_symm_apply]
-  change Matrix.toEuclideanCLM (𝕜 := ℂ) (Z (eF α u).1) ((U_inter α u).symm (x α u)) i =
+  change Matrix.toEuclideanCLM (𝕜 := ℂ) (Z (eF α u).val) ((U_inter α u).symm (x α u)) i =
     (U_inter α u).symm (Matrix.toEuclideanCLM (𝕜 := ℂ) (W_mat α) (x α u)) i
   have hsymm := (U_inter α u).injective (by
     rw [(U_inter α u).apply_symm_apply, hU_inter, (U_inter α u).apply_symm_apply] :
     U_inter α u ((U_inter α u).symm (Matrix.toEuclideanCLM (𝕜 := ℂ) (W_mat α) (x α u))) =
-      U_inter α u (Matrix.toEuclideanCLM (𝕜 := ℂ) (Z (eF α u).1) ((U_inter α u).symm (x α u))))
+      U_inter α u (Matrix.toEuclideanCLM (𝕜 := ℂ) (Z (eF α u).val) ((U_inter α u).symm (x α u))))
   rw [hsymm]
 
 private noncomputable def embedGrouped {Q : Type*} [Fintype Q] [DecidableEq Q] {q m' : Q → ℕ}

@@ -46,6 +46,11 @@ concludes with a sharp `C_4` witness and the concrete `5`-regular `Fin 12` circu
   `SimpleGraph.fin12Circulant`, `SimpleGraph.fin12Circulant_adj_iff`,
   `SimpleGraph.fin12Circulant_isGraphNontriviallyUnstable`,
   `SimpleGraph.exists_nonDiagonal_isSigmaAut_fin12Circulant_cycleGraph_six`.
+
+## References
+
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +245,7 @@ theorem exists_pairAut_of_connected_nonDiagonal_isSigmaAut (hH : H.Connected)
 
 end ProductLifting
 
-/-! ### 3. Vertex-Transitive Non-Bipartite Rigidity (under standard Lean axioms)-/
+/-! ### 3. Vertex-Transitive Non-Bipartite Rigidity (under standard Lean axioms) -/
 
 section VertexTransitiveRigidity
 

@@ -59,6 +59,12 @@ expansion.
   `MeasureTheory.integral_complexSphere_fin_two_rayleigh_sq`: multinomial matrix-entry expansion of
   $\int_{S^{2n-1}} \langle \xi, A \xi \rangle^k \, \mathrm{d}\sigma(\xi)$ and concrete `Fin 2`
   evaluations.
+
+## References
+
+* H. A. Issa, B. Mourad, H. Abbas, *New applications to combinatorics and invariant matrix norms
+  of an integral representation of natural powers of the numerical values*, arXiv:2106.03810
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -161,8 +167,8 @@ theorem complexSphereMeasure_eq_map_uniformSphereMeasure (n : ℕ) :
   rcases Nat.eq_zero_or_pos n with rfl | _hn
   · have hempty : IsEmpty (Metric.sphere (0 : EuclideanSpace ℂ (Fin 0)) 1) :=
       ⟨fun ξ ↦ by
-        have h := mem_sphere_zero_iff_norm.mp ξ.2
-        rw [Subsingleton.elim ξ.1 0, norm_zero] at h
+        have h := mem_sphere_zero_iff_norm.mp ξ.property
+        rw [Subsingleton.elim ξ.val 0, norm_zero] at h
         norm_num at h⟩
     ext s
     rw [Set.eq_empty_of_isEmpty s, measure_empty, measure_empty]
@@ -211,7 +217,7 @@ instance instIsFiniteMeasureComplexSphereMeasure (n : ℕ) :
 @[fun_prop]
 private lemma continuous_sphere_coord {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] (i : ι) :
     Continuous (fun ξ : Metric.sphere (0 : EuclideanSpace 𝕜 ι) 1 ↦ ξ.val i) :=
-  (PiLp.continuous_apply 2 (fun _ : ι ↦ 𝕜) i).comp continuous_subtype_val
+  (PiLp.continuous_apply 2 (fun _ : ι ↦ 𝕜) i).comp continuous_subtypeVal
 
 /-- Every continuous map on the complex unit sphere $S^{2n-1} \subset \mathbb{C}^n$ into a normed
 additive group is integrable with respect to `complexSphereMeasure n`. -/
@@ -275,8 +281,8 @@ theorem map_linearIsometryEquiv_complexSphereMeasure {n : ℕ}
 private def unitaryLinearIsometryEquiv {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
     EuclideanSpace ℂ (Fin n) ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin n) where
   toLinearEquiv :=
-    { toFun := fun x ↦ WithLp.toLp 2 (U.1 *ᵥ x)
-      invFun := fun x ↦ WithLp.toLp 2 ((star U.1) *ᵥ x)
+    { toFun := fun x ↦ WithLp.toLp 2 (U.val *ᵥ x)
+      invFun := fun x ↦ WithLp.toLp 2 ((star U.val) *ᵥ x)
       map_add' := fun x y ↦ by
         ext i
         simp [Matrix.mulVec_add]
@@ -285,20 +291,20 @@ private def unitaryLinearIsometryEquiv {n : ℕ} (U : Matrix.unitaryGroup (Fin n
         simp [Matrix.mulVec_smul]
       left_inv := fun x ↦ by
         ext i
-        change ((star U.1) *ᵥ (U.1 *ᵥ x)) i = x i
-        rw [Matrix.mulVec_mulVec, U.2.1, Matrix.one_mulVec]
+        change ((star U.val) *ᵥ (U.val *ᵥ x)) i = x i
+        rw [Matrix.mulVec_mulVec, U.property.1, Matrix.one_mulVec]
       right_inv := fun x ↦ by
         ext i
-        change (U.1 *ᵥ ((star U.1) *ᵥ x)) i = x i
-        rw [Matrix.mulVec_mulVec, U.2.2, Matrix.one_mulVec] }
+        change (U.val *ᵥ ((star U.val) *ᵥ x)) i = x i
+        rw [Matrix.mulVec_mulVec, U.property.2, Matrix.one_mulVec] }
   norm_map' := fun x ↦ by
-    change ‖WithLp.toLp 2 (U.1 *ᵥ x)‖ = ‖x‖
+    change ‖WithLp.toLp 2 (U.val *ᵥ x)‖ = ‖x‖
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← RCLike.ofReal_inj (K := ℂ)]
     push_cast
     rw [← inner_self_eq_norm_sq_to_K, ← inner_self_eq_norm_sq_to_K,
       EuclideanSpace.inner_eq_star_dotProduct, EuclideanSpace.inner_eq_star_dotProduct,
       WithLp.ofLp_toLp, dotProduct_comm, Matrix.star_mulVec, Matrix.dotProduct_mulVec,
-      Matrix.vecMul_vecMul, ← Matrix.star_eq_conjTranspose, U.2.1, Matrix.vecMul_one,
+      Matrix.vecMul_vecMul, ← Matrix.star_eq_conjTranspose, U.property.1, Matrix.vecMul_one,
       dotProduct_comm]
 
 /-- Unit-sphere self-map on $S^{2n-1} \subset \mathbb{C}^n$ induced by a unitary matrix
@@ -313,7 +319,7 @@ def unitarySphere {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ) :
 @[simp, grind =]
 theorem unitarySphere_val {n : ℕ} (U : Matrix.unitaryGroup (Fin n) ℂ)
     (ξ : Metric.sphere (0 : EuclideanSpace ℂ (Fin n)) 1) :
-    (unitarySphere U ξ).val = WithLp.toLp 2 (U.1 *ᵥ ξ.val) := by
+    (unitarySphere U ξ).val = WithLp.toLp 2 (U.val *ᵥ ξ.val) := by
   rfl
 
 /-- Continuity of the unitary sphere action `unitarySphere U`. -/
@@ -520,7 +526,7 @@ theorem integral_complexSphere_prod_pow_mul_conj_pow {n : ℕ} (hn : 0 < n) (α 
           · rw [ite_eq_right_iff.mpr fun h ↦ absurd h hi]
             simp [θ, hi]
         rw [phaseRotSphere_val_apply, mul_pow, mul_pow, star_mul, star_pow, star_pow, hexp_star,
-          ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+          ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
         have hrearr : Complex.exp ((α i : ℂ) * ((θ i : ℂ) * Complex.I)) * ξ.val i ^ α i *
             (star (ξ.val i) ^ β i * Complex.exp ((β i : ℂ) * -((θ i : ℂ) * Complex.I))) =
             (Complex.exp ((α i : ℂ) * ((θ i : ℂ) * Complex.I)) *

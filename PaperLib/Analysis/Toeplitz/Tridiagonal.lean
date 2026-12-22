@@ -6,7 +6,7 @@ public import PaperLib.NumericalAnalysis.FiniteDifference.DirichletLaplacian
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Spectral Theory of Tridiagonal Toeplitz Matrices
@@ -47,6 +47,11 @@ tridiagonal Toeplitz matrices `(n; 1; σ₁, δ, τ₁)`:
   `Matrix.psdDist_tridiagToeplitz_zero_diag_sq`,
   `Matrix.not_exists_tridiagToeplitz_eigenvalues₀_eq_posSemidefPart_zero_diag`,
   `Matrix.posSemidefPart_tridiagToeplitz_two_zero_diag`.
+
+## References
+
+* Silvia Noschese, Lothar Reichel, *On the banded Toeplitz structured distance to symmetric
+  positive semidefiniteness*, arXiv:2204.05812 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -82,17 +87,17 @@ theorem tridiagToeplitz_def (n : ℕ) {R : Type*} [Zero R] (σ₁ δ τ₁ : R) 
   bandedToeplitz_apply_self _ δ _ i
 
 theorem tridiagToeplitz_apply_upper {n : ℕ} {R : Type*} [Zero R] (σ₁ δ τ₁ : R)
-    {i j : Fin n} (hij : i.1 + 1 = j.1) :
+    {i j : Fin n} (hij : i.val + 1 = j.val) :
     tridiagToeplitz n σ₁ δ τ₁ i j = τ₁ :=
   bandedToeplitz_apply_upper _ δ _ (by omega) (by omega)
 
 theorem tridiagToeplitz_apply_lower {n : ℕ} {R : Type*} [Zero R] (σ₁ δ τ₁ : R)
-    {i j : Fin n} (hij : j.1 + 1 = i.1) :
+    {i j : Fin n} (hij : j.val + 1 = i.val) :
     tridiagToeplitz n σ₁ δ τ₁ i j = σ₁ :=
   bandedToeplitz_apply_lower _ δ _ (by omega) (by omega)
 
 theorem tridiagToeplitz_apply_of_dist_gt {n : ℕ} {R : Type*} [Zero R] (σ₁ δ τ₁ : R)
-    {i j : Fin n} (hij : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1) :
+    {i j : Fin n} (hij : i.val + 1 < j.val ∨ j.val + 1 < i.val) :
     tridiagToeplitz n σ₁ δ τ₁ i j = 0 :=
   bandedToeplitz_apply_of_dist_gt _ δ _ hij
 
@@ -133,14 +138,14 @@ theorem tridiagToeplitz_symm_eq_smul_one_sub_smul_poissonTridiag (n : ℕ) (s δ
     simp [Matrix.one_apply_eq]
     ring
   · rw [Matrix.one_apply_ne h0, mul_zero, zero_sub]
-    have hne : i.1 ≠ j.1 := Fin.val_ne_of_ne h0
-    by_cases hup : i.1 + 1 = j.1
+    have hne : i.val ≠ j.val := Fin.val_ne_of_ne h0
+    by_cases hup : i.val + 1 = j.val
     · rw [tridiagToeplitz_apply_upper s δ s hup]
       simp [hne, hup]
-    · by_cases hlo : j.1 + 1 = i.1
+    · by_cases hlo : j.val + 1 = i.val
       · rw [tridiagToeplitz_apply_lower s δ s hlo]
         simp [hne, hup, hlo]
-      · have hgt : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 := by omega
+      · have hgt : i.val + 1 < j.val ∨ j.val + 1 < i.val := by omega
         rw [tridiagToeplitz_apply_of_dist_gt s δ s hgt]
         simp [hne, hup, hlo]
 
@@ -150,7 +155,7 @@ theorem tridiagToeplitz_symm_eq_dstOneMatrix_mul_diagonal (n : ℕ) (s δ : ℝ)
     tridiagToeplitz n s δ s =
       dstOneMatrix n *
         diagonal (fun j : Fin n ↦
-          δ + 2 * s * Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1))) *
+          δ + 2 * s * Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1))) *
         dstOneMatrix n := by
   rw [tridiagToeplitz_symm_eq_smul_one_sub_smul_poissonTridiag,
     poissonTridiag_eq_dstOneMatrix_mul_diagonal]
@@ -169,8 +174,8 @@ theorem tridiagToeplitz_symm_eq_dstOneMatrix_mul_diagonal (n : ℕ) (s δ : ℝ)
   congr 2
   refine congrArg diagonal (funext fun j ↦ ?_)
   rw [poissonTridiagEig_eq_two_sub_two_cos,
-    show ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
-      (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) by push_cast; rfl]
+    show ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
+      (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) by push_cast; rfl]
   ring
 
 end TridiagBasic
@@ -182,24 +187,24 @@ section RealSpectrum
 /-- Decreasingly ordered `j`-th eigenvalue `δ + 2 |s| cos((j + 1) π / (n + 1))` of a real
 symmetric tridiagonal Toeplitz matrix `(n; 1; s, δ, s)`. -/
 def tridiagSymmEig (n : ℕ) (s δ : ℝ) (j : Fin n) : ℝ :=
-  δ + 2 * |s| * Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1))
+  δ + 2 * |s| * Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1))
 
 theorem tridiagSymmEig_def (n : ℕ) (s δ : ℝ) (j : Fin n) :
     tridiagSymmEig n s δ j =
-      δ + 2 * |s| * Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := rfl
+      δ + 2 * |s| * Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := rfl
 
 @[simp] theorem tridiagSymmEig_zero_offdiag (n : ℕ) (δ : ℝ) (j : Fin n) :
     tridiagSymmEig n 0 δ j = δ := by
   simp [tridiagSymmEig_def]
 
 private lemma cos_rev_eq_neg_cos (n : ℕ) (j : Fin n) :
-    Real.cos ((((Fin.rev j).1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) =
-      -Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
-  have hjlt : j.1 < n := j.isLt
-  have hrev : (Fin.rev j).1 = n - (j.1 + 1) := Fin.val_rev j
-  have hnum : ((((Fin.rev j).1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) =
-      Real.pi - (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
-    rw [hrev, show n - (j.1 + 1) + 1 = n - j.1 by omega, Nat.cast_sub hjlt.le]
+    Real.cos ((((Fin.rev j).val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) =
+      -Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
+  have hjlt : j.val < n := j.isLt
+  have hrev : (Fin.rev j).val = n - (j.val + 1) := Fin.val_rev j
+  have hnum : ((((Fin.rev j).val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) =
+      Real.pi - (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
+    rw [hrev, show n - (j.val + 1) + 1 = n - j.val by omega, Nat.cast_sub hjlt.le]
     have hden : (n : ℝ) + 1 ≠ 0 := by positivity
     push_cast
     field_simp
@@ -230,14 +235,15 @@ theorem tridiagSymmEig_zero_diag_ne_zero {n : ℕ} (hn : Even n) {s : ℝ} (hs :
   rw [tridiagSymmEig_def, zero_add]
   intro h0
   have hs_nz : 2 * |s| ≠ 0 := by positivity
-  have hcos : Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) = 0 :=
+  have hcos : Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) = 0 :=
     (mul_eq_zero.mp h0).resolve_left hs_nz
-  let θ : ℝ := ((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)
+  let θ : ℝ := ((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)
   have hθ_mem : θ ∈ Set.Icc 0 Real.pi := by
     refine ⟨by dsimp [θ]; positivity, ?_⟩
     dsimp [θ]
     rw [div_le_iff₀ (by positivity)]
-    have hlt : ((j.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast (by omega : j.1 + 1 ≤ n + 1)
+    have hlt : ((j.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
+        exact_mod_cast (by omega : j.val + 1 ≤ n + 1)
     nlinarith [Real.pi_pos]
   have hpi2 : Real.pi / 2 ∈ Set.Icc 0 Real.pi :=
     ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
@@ -245,12 +251,12 @@ theorem tridiagSymmEig_zero_diag_ne_zero {n : ℕ} (hn : Even n) {s : ℝ} (hs :
     Real.strictAntiOn_cos.injOn hθ_mem hpi2 (by simpa [θ, Real.cos_pi_div_two] using hcos)
   have hpi_nz : Real.pi ≠ 0 := Real.pi_ne_zero
   have hden_nz : (n : ℝ) + 1 ≠ 0 := by positivity
-  have hcross : (2 : ℝ) * ((j.1 + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by
+  have hcross : (2 : ℝ) * ((j.val + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by
     dsimp [θ] at heq
     have h1 := congrArg (fun t ↦ t * (2 * ((n : ℝ) + 1))) heq
     field_simp at h1
     linarith
-  have hnat : 2 * (j.1 + 1) = n + 1 := by exact_mod_cast hcross
+  have hnat : 2 * (j.val + 1) = n + 1 := by exact_mod_cast hcross
   obtain ⟨m, hm⟩ := hn
   omega
 
@@ -258,18 +264,20 @@ theorem tridiagSymmEig_zero_diag_ne_zero {n : ℕ} (hn : Even n) {s : ℝ} (hs :
 theorem antitone_tridiagSymmEig (n : ℕ) (s δ : ℝ) : Antitone (tridiagSymmEig n s δ) := by
   intro j₁ j₂ hj
   rw [tridiagSymmEig_def, tridiagSymmEig_def]
-  have hmem₁ : (((j₁.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
+  have hmem₁ : (((j₁.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
     refine ⟨by positivity, ?_⟩
     rw [div_le_iff₀ (by positivity)]
-    have hlt : ((j₁.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast (by omega : j₁.1 + 1 ≤ n + 1)
+    have hlt : ((j₁.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
+        exact_mod_cast (by omega : j₁.val + 1 ≤ n + 1)
     nlinarith [Real.pi_pos]
-  have hmem₂ : (((j₂.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
+  have hmem₂ : (((j₂.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
     refine ⟨by positivity, ?_⟩
     rw [div_le_iff₀ (by positivity)]
-    have hlt : ((j₂.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast (by omega : j₂.1 + 1 ≤ n + 1)
+    have hlt : ((j₂.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
+        exact_mod_cast (by omega : j₂.val + 1 ≤ n + 1)
     nlinarith [Real.pi_pos]
-  have hle : (((j₁.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ≤
-      (((j₂.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
+  have hle : (((j₁.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ≤
+      (((j₂.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
     gcongr
     exact Fin.val_le_of_le hj
   have hcos := Real.strictAntiOn_cos.antitoneOn hmem₁ hmem₂ hle
@@ -282,18 +290,20 @@ theorem strictAnti_tridiagSymmEig (n : ℕ) {s : ℝ} (hs : s ≠ 0) (δ : ℝ) 
     StrictAnti (tridiagSymmEig n s δ) := by
   intro j₁ j₂ hj
   rw [tridiagSymmEig_def, tridiagSymmEig_def]
-  have hmem₁ : (((j₁.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
+  have hmem₁ : (((j₁.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
     refine ⟨by positivity, ?_⟩
     rw [div_le_iff₀ (by positivity)]
-    have hlt : ((j₁.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast (by omega : j₁.1 + 1 ≤ n + 1)
+    have hlt : ((j₁.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
+        exact_mod_cast (by omega : j₁.val + 1 ≤ n + 1)
     nlinarith [Real.pi_pos]
-  have hmem₂ : (((j₂.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
+  have hmem₂ : (((j₂.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ∈ Set.Icc 0 Real.pi := by
     refine ⟨by positivity, ?_⟩
     rw [div_le_iff₀ (by positivity)]
-    have hlt : ((j₂.1 + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast (by omega : j₂.1 + 1 ≤ n + 1)
+    have hlt : ((j₂.val + 1 : ℕ) : ℝ) ≤ (n : ℝ) + 1 := by
+        exact_mod_cast (by omega : j₂.val + 1 ≤ n + 1)
     nlinarith [Real.pi_pos]
-  have hlt : (((j₁.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) <
-      (((j₂.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
+  have hlt : (((j₁.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) <
+      (((j₂.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) := by
     gcongr
     exact Fin.lt_def.mp hj
   have hcos := Real.strictAntiOn_cos hmem₁ hmem₂ hlt
@@ -313,7 +323,7 @@ theorem charpoly_tridiagToeplitz_symm (n : ℕ) (s δ : ℝ) :
     refine Fintype.prod_equiv Fin.revPerm _ _ fun j ↦ ?_
     change Polynomial.X - Polynomial.C (tridiagSymmEig n s δ j) =
       Polynomial.X - Polynomial.C (δ + 2 * s *
-        Real.cos ((((Fin.rev j).1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)))
+        Real.cos ((((Fin.rev j).val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)))
     rw [tridiagSymmEig_def, cos_rev_eq_neg_cos, abs_of_neg hs]
     congr 2
     ring
@@ -361,7 +371,7 @@ theorem posSemidef_tridiagToeplitz_iff {n : ℕ} (hn : 1 ≤ n) (s δ : ℝ) :
   have hiff : (∀ i : Fin n, 0 ≤ hT.eigenvalues i) ↔ ∀ j : Fin n, 0 ≤ tridiagSymmEig n s δ j := by
     constructor
     · intro h j
-      have h1 := h (e ⟨j.1, by simp⟩)
+      have h1 := h (e ⟨j.val, by simp⟩)
       rw [hT.eigenvalues_apply_equivOfCardEq, eigenvalues₀_tridiagToeplitz_symm] at h1
       exact h1
     · intro h i
@@ -404,7 +414,7 @@ theorem posDef_tridiagToeplitz_iff {n : ℕ} (hn : 1 ≤ n) (s δ : ℝ) :
   have hiff : (∀ i : Fin n, 0 < hT.eigenvalues i) ↔ ∀ j : Fin n, 0 < tridiagSymmEig n s δ j := by
     constructor
     · intro h j
-      have h1 := h (e ⟨j.1, by simp⟩)
+      have h1 := h (e ⟨j.val, by simp⟩)
       rw [hT.eigenvalues_apply_equivOfCardEq, eigenvalues₀_tridiagToeplitz_symm] at h1
       exact h1
     · intro h i
@@ -445,8 +455,8 @@ section ComplexCharpoly
 private lemma tridiagToeplitz_isUpperTriangular {n : ℕ} {R : Type*} [Zero R] (δ τ₁ : R) :
     (tridiagToeplitz n 0 δ τ₁).IsUpperTriangular := by
   intro i j hij
-  have hij' : j.1 < i.1 := hij
-  by_cases h1 : j.1 + 1 = i.1
+  have hij' : j.val < i.val := hij
+  by_cases h1 : j.val + 1 = i.val
   · exact tridiagToeplitz_apply_lower 0 δ τ₁ h1
   · exact tridiagToeplitz_apply_of_dist_gt 0 δ τ₁ (Or.inr (by omega))
 
@@ -456,7 +466,7 @@ for any `σ₁, δ, τ₁, s : ℂ` with `s² = σ₁ * τ₁`,
 theorem charpoly_tridiagToeplitz_complex (n : ℕ) (σ₁ δ τ₁ s : ℂ) (hs : s ^ 2 = σ₁ * τ₁) :
     (tridiagToeplitz n σ₁ δ τ₁).charpoly =
       ∏ j : Fin n, (Polynomial.X - Polynomial.C (δ + 2 * s *
-        ((Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) : ℝ) : ℂ))) := by
+        ((Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) : ℝ) : ℂ))) := by
   by_cases hprod0 : σ₁ * τ₁ = 0
   · have hs0 : s = 0 := by
       have : s ^ 2 = 0 := hs.trans hprod0
@@ -483,8 +493,8 @@ theorem charpoly_tridiagToeplitz_complex (n : ℕ) (σ₁ δ τ₁ s : ℂ) (hs 
       calc τ₁ * (σ₁ / s) = (σ₁ * τ₁) / s := by ring
         _ = s ^ 2 / s := by rw [← hs]
         _ = s := by rw [sq, mul_div_cancel_right₀ s hs_ne]
-    let D : Matrix (Fin n) (Fin n) ℂ := diagonal (fun j : Fin n ↦ r ^ j.1)
-    let Dinv : Matrix (Fin n) (Fin n) ℂ := diagonal (fun j : Fin n ↦ (r⁻¹) ^ j.1)
+    let D : Matrix (Fin n) (Fin n) ℂ := diagonal (fun j : Fin n ↦ r ^ j.val)
+    let Dinv : Matrix (Fin n) (Fin n) ℂ := diagonal (fun j : Fin n ↦ (r⁻¹) ^ j.val)
     have hDDinv : D * Dinv = 1 := by
       rw [diagonal_mul_diagonal, ← diagonal_one]
       refine congrArg diagonal (funext fun j ↦ ?_)
@@ -496,26 +506,26 @@ theorem charpoly_tridiagToeplitz_complex (n : ℕ) (σ₁ δ τ₁ s : ℂ) (hs 
       · subst h0
         simp only [tridiagToeplitz_apply_self]
         rw [mul_left_comm, ← mul_pow, mul_inv_cancel₀ hr_ne, one_pow, mul_one]
-      · by_cases hup : i.1 + 1 = j.1
+      · by_cases hup : i.val + 1 = j.val
         · rw [tridiagToeplitz_apply_upper σ₁ δ τ₁ hup, tridiagToeplitz_apply_upper s δ s hup]
-          have hpow : (r⁻¹) ^ j.1 = r⁻¹ * (r⁻¹) ^ i.1 := by
+          have hpow : (r⁻¹) ^ j.val = r⁻¹ * (r⁻¹) ^ i.val := by
             rw [← hup, pow_succ']
           rw [hpow]
-          calc r ^ i.1 * (τ₁ * (r⁻¹ * (r⁻¹) ^ i.1))
-              = (τ₁ * r⁻¹) * (r * r⁻¹) ^ i.1 := by rw [mul_pow]; ring
-            _ = s * 1 ^ i.1 := by rw [hτr, mul_inv_cancel₀ hr_ne]
+          calc r ^ i.val * (τ₁ * (r⁻¹ * (r⁻¹) ^ i.val))
+              = (τ₁ * r⁻¹) * (r * r⁻¹) ^ i.val := by rw [mul_pow]; ring
+            _ = s * 1 ^ i.val := by rw [hτr, mul_inv_cancel₀ hr_ne]
             _ = s := by simp
-        · by_cases hlo : j.1 + 1 = i.1
+        · by_cases hlo : j.val + 1 = i.val
           · rw [tridiagToeplitz_apply_lower σ₁ δ τ₁ hlo, tridiagToeplitz_apply_lower s δ s hlo]
-            have hpow : r ^ i.1 = r * r ^ j.1 := by
+            have hpow : r ^ i.val = r * r ^ j.val := by
               rw [← hlo, pow_succ']
             rw [hpow]
-            calc r * r ^ j.1 * (σ₁ * (r⁻¹) ^ j.1)
-                = (σ₁ * r) * (r * r⁻¹) ^ j.1 := by rw [mul_pow]; ring
-              _ = s * 1 ^ j.1 := by rw [hσr, mul_inv_cancel₀ hr_ne]
+            calc r * r ^ j.val * (σ₁ * (r⁻¹) ^ j.val)
+                = (σ₁ * r) * (r * r⁻¹) ^ j.val := by rw [mul_pow]; ring
+              _ = s * 1 ^ j.val := by rw [hσr, mul_inv_cancel₀ hr_ne]
               _ = s := by simp
-          · have hgt : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 := by
-              have hne : i.1 ≠ j.1 := Fin.val_ne_of_ne h0
+          · have hgt : i.val + 1 < j.val ∨ j.val + 1 < i.val := by
+              have hne : i.val ≠ j.val := Fin.val_ne_of_ne h0
               omega
             rw [tridiagToeplitz_apply_of_dist_gt σ₁ δ τ₁ hgt,
               tridiagToeplitz_apply_of_dist_gt s δ s hgt]
@@ -538,7 +548,7 @@ theorem charpoly_tridiagToeplitz_complex (n : ℕ) (σ₁ δ τ₁ s : ℂ) (hs 
       simpa only [map_mul, ← hdiag] using h
     have hT_c : tridiagToeplitz n s δ s =
         Q * diagonal (fun j : Fin n ↦ δ + 2 * s *
-          ((Real.cos (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) : ℝ) : ℂ)) * Q := by
+          ((Real.cos (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) : ℝ) : ℂ)) * Q := by
       have hsplit : tridiagToeplitz n s δ s =
           (δ + 2 * s) • (1 : Matrix (Fin n) (Fin n) ℂ) -
             s • Complex.ofRealHom.mapMatrix (poissonTridiag n) := by
@@ -548,12 +558,12 @@ theorem charpoly_tridiagToeplitz_complex (n : ℕ) (σ₁ δ τ₁ s : ℂ) (hs 
         by_cases h0 : i = j
         · subst h0; simp [Matrix.one_apply_eq]; ring
         · rw [Matrix.one_apply_ne h0, mul_zero, zero_sub]
-          have hne : i.1 ≠ j.1 := Fin.val_ne_of_ne h0
-          by_cases hup : i.1 + 1 = j.1
+          have hne : i.val ≠ j.val := Fin.val_ne_of_ne h0
+          by_cases hup : i.val + 1 = j.val
           · rw [tridiagToeplitz_apply_upper s δ s hup]; simp [hne, hup]
-          · by_cases hlo : j.1 + 1 = i.1
+          · by_cases hlo : j.val + 1 = i.val
             · rw [tridiagToeplitz_apply_lower s δ s hlo]; simp [hne, hup, hlo]
-            · have hgt : i.1 + 1 < j.1 ∨ j.1 + 1 < i.1 := by omega
+            · have hgt : i.val + 1 < j.val ∨ j.val + 1 < i.val := by omega
               rw [tridiagToeplitz_apply_of_dist_gt s δ s hgt]; simp [hne, hup, hlo]
       have h1_c : (δ + 2 * s) • (1 : Matrix (Fin n) (Fin n) ℂ) =
           Q * diagonal (fun _ : Fin n ↦ δ + 2 * s) * Q := by
@@ -570,8 +580,8 @@ theorem charpoly_tridiagToeplitz_complex (n : ℕ) (σ₁ δ τ₁ s : ℂ) (hs 
       congr 2
       refine congrArg diagonal (funext fun j ↦ ?_)
       rw [poissonTridiagEig_eq_two_sub_two_cos,
-        show ((j.1 : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
-          (((j.1 + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) by push_cast; rfl]
+        show ((j.val : ℝ) + 1) * Real.pi / ((n : ℝ) + 1) =
+          (((j.val + 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) by push_cast; rfl]
       push_cast
       ring
     rw [hcp1, hT_c, Matrix.charpoly_mul_comm, ← Matrix.mul_assoc, hQQ, Matrix.one_mul,
@@ -734,7 +744,7 @@ theorem not_exists_tridiagToeplitz_eigenvalues₀_eq_posSemidefPart_zero_diag {n
       · rw [div_lt_div_iff₀ (by positivity) two_pos]
         have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
         nlinarith [Real.pi_pos]
-    have harg : ((((Fin.cast (Fintype.card_fin n) k0).1 + 1 : ℕ) : ℝ) * Real.pi /
+    have harg : ((((Fin.cast (Fintype.card_fin n) k0).val + 1 : ℕ) : ℝ) * Real.pi /
         ((n : ℝ) + 1)) = Real.pi / ((n : ℝ) + 1) := by
       simp [k0]
     rw [harg]
@@ -757,7 +767,7 @@ theorem not_exists_tridiagToeplitz_eigenvalues₀_eq_posSemidefPart_zero_diag {n
       nlinarith [Real.pi_pos]
     have hcos : Real.cos (((n - 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1)) ≤ 0 :=
       Real.cos_nonpos_of_pi_div_two_le_of_le hle hlt_pi
-    have harg : ((((Fin.cast (Fintype.card_fin n) k1).1 + 1 : ℕ) : ℝ) * Real.pi /
+    have harg : ((((Fin.cast (Fintype.card_fin n) k1).val + 1 : ℕ) : ℝ) * Real.pi /
         ((n : ℝ) + 1)) = ((n - 1 : ℕ) : ℝ) * Real.pi / ((n : ℝ) + 1) := by
       simp only [k1, Fin.val_cast]
       have : n - 2 + 1 = n - 1 := by omega

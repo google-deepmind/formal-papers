@@ -34,6 +34,11 @@ Analytic and Probabilistic Approach to Balayage*, Springer, 1986, Chapter III, �
   `PaperLib.MeasureTheory.iInf_iSup_setLIntegral_kernel_compl_eq_zero`,
   `PaperLib.MeasureTheory.equicontinuous_lintegral_kernel_mul`,
   `PaperLib.MeasureTheory.isCompactOperator_weightedKernel_of_isCompact_support`.
+
+## References
+
+* Wolfhard Hansen, *Compactness of integral operators and uniform integrability on measure
+  spaces*, arXiv:2201.09080 (2022) (source licensed under CC BY 4.0).
 -/
 
 open Filter Function MeasureTheory Set TopologicalSpace
@@ -960,7 +965,7 @@ private lemma exists_sigmaFinite_kernel_support_measure
     obtain ⟨φ, hφ⟩ := exists_surjective_nat (D × ℕ)
     let U : ℕ → Set X := fun n ↦ match n with
       | 0 => Sᶜ
-      | m + 1 => {y : X | ENNReal.ofReal (((φ m).2 : ℝ) + 1)⁻¹ ≤ G (φ m).1.1 y}
+      | m + 1 => {y : X | ENNReal.ofReal (((φ m).2 : ℝ) + 1)⁻¹ ≤ G (φ m).1.val y}
     refine Measure.sigmaFinite_of_countable (countable_range U)
       (forall_mem_range.mpr fun n ↦ ?_) ((sUnion_range (f := U)).trans ?_)
     · cases n with
@@ -973,17 +978,17 @@ private lemma exists_sigmaFinite_kernel_support_measure
         have hpos : (0 : ℝ≥0∞) < ENNReal.ofReal (((φ m).2 : ℝ) + 1)⁻¹ :=
           ENNReal.ofReal_pos.mpr (by positivity)
         have hmul : ENNReal.ofReal (((φ m).2 : ℝ) + 1)⁻¹ * ν (U (m + 1)) ≤
-            ∫⁻ y, G (φ m).1.1 y ∂ν := by
+            ∫⁻ y, G (φ m).1.val y ∂ν := by
           rw [← setLIntegral_const]
           exact (setLIntegral_mono'
             (measurableSet_le measurable_const (hG.comp measurable_prodMk_left))
             fun _ hy ↦ hy).trans (setLIntegral_le_lintegral _ _)
         by_contra htop
         rw [not_lt, top_le_iff] at htop
-        have h1 := hν_eq (φ m).1.1 1 measurable_const
+        have h1 := hν_eq (φ m).1.val 1 measurable_const
         simp only [Pi.one_apply, one_mul, mul_one] at h1
         rw [htop, ENNReal.mul_top hpos.ne', ← h1] at hmul
-        exact (hq_fin (φ m).1.1).not_ge hmul
+        exact (hq_fin (φ m).1.val).not_ge hmul
     · ext y
       simp only [mem_iUnion, mem_univ, iff_true]
       by_cases hyS : y ∈ S
@@ -991,7 +996,7 @@ private lemma exists_sigmaFinite_kernel_support_measure
         obtain ⟨k, hk⟩ := exists_nat_gt (G d y)⁻¹.toReal
         obtain ⟨m, hm⟩ := hφ (⟨d, hdD⟩, k)
         refine ⟨m + 1, ?_⟩
-        change ENNReal.ofReal (((φ m).2 : ℝ) + 1)⁻¹ ≤ G (φ m).1.1 y
+        change ENNReal.ofReal (((φ m).2 : ℝ) + 1)⁻¹ ≤ G (φ m).1.val y
         rw [hm]
         rcases eq_top_or_lt_top (G d y) with htop | hfin
         · simp [htop]
@@ -1328,7 +1333,7 @@ theorem isCompactOperator_weightedKernel_of_isCompact_support
     have : Nonempty L := ⟨⟨zL, hzL⟩⟩
     let res : BoundedBorelMap X ℝ → (L →ᵇ ℝ) := fun f ↦
       BoundedContinuousFunction.mkOfCompact
-        ⟨fun z : L ↦ T f z.1, (hT_cont f).comp continuous_subtype_val⟩
+        ⟨fun z : L ↦ T f z.val, (hT_cont f).comp continuous_subtypeVal⟩
     let p : X → ℝ := fun x ↦ (∫⁻ y, G x y * q y ∂μ).toReal
     have hT_le_p : ∀ {g : BoundedBorelMap X ℝ}, ‖g‖ ≤ 1 → ∀ x : X, |T g x| ≤ p x := by
       intro g hg1 x
@@ -1344,23 +1349,23 @@ theorem isCompactOperator_weightedKernel_of_isCompact_support
         fun y ↦ ?_).trans_eq (integral_toReal hm.aemeasurable (ae_lt_top hm (hq_fin x).ne)))
       simp only [Real.norm_eq_abs, abs_mul, abs_of_nonneg ENNReal.toReal_nonneg]
       exact mul_le_of_le_one_left ENNReal.toReal_nonneg ((g.norm_coe_le_norm y).trans hg1)
-    have hp_cont_L : Continuous (fun z : L ↦ p z.1) := hq_cont.comp continuous_subtype_val
+    have hp_cont_L : Continuous (fun z : L ↦ p z.val) := hq_cont.comp continuous_subtypeVal
     obtain ⟨z_max, hz_max⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hp_cont_L.continuousOn
     let M : ℝ := max (p z_max) 0
     let A : Set (L →ᵇ ℝ) := res '' Metric.closedBall 0 1
     have hA_in : ∀ g ∈ A, ∀ z : L, g z ∈ Set.Icc (-M) M := by
       rintro _ ⟨f, hf, rfl⟩ z
-      have habs : |T f z.1| ≤ p z.1 := hT_le_p (by simpa using hf) z.1
+      have habs : |T f z.val| ≤ p z.val := hT_le_p (by simpa using hf) z.val
       exact abs_le.mp (habs.trans ((hz_max.2 (mem_univ z)).trans (le_max_left _ _)))
     have hA_equi : Equicontinuous ((↑) : A → L → ℝ) := fun z₀ ↦
       Metric.equicontinuousAt_iff_right.mpr fun η hη ↦ by
         obtain ⟨U, hU, hU_bound⟩ := equicontinuous_lintegral_kernel_mul hG hG_lsc hq_meas
-          hq_fin hq_cont z₀.1 (half_pos hη)
-        filter_upwards [continuous_subtype_val.continuousAt hU] with z hz ⟨_, f, hf, rfl⟩
+          hq_fin hq_cont z₀.val (half_pos hη)
+        filter_upwards [continuous_subtypeVal.continuousAt hU] with z hz ⟨_, f, hf, rfl⟩
         have hf1 : ‖f‖ ≤ 1 := by simpa using hf
-        change dist (T f z₀.1) (T f z.1) < η
-        rw [Real.dist_eq, abs_sub_comm, hT f z.1, hT f z₀.1]
-        exact (hU_bound z.1 hz f hf1).trans_lt (half_lt_self hη)
+        change dist (T f z₀.val) (T f z.val) < η
+        rw [Real.dist_eq, abs_sub_comm, hT f z.val, hT f z₀.val]
+        exact (hU_bound z.val hz f hf1).trans_lt (half_lt_self hη)
     have hA_tb : TotallyBounded A :=
       (isCompact_iff_totallyBounded_isComplete.mp
         (BoundedContinuousFunction.arzela_ascoli (Set.Icc (-M) M) isCompact_Icc A
@@ -1371,7 +1376,7 @@ theorem isCompactOperator_weightedKernel_of_isCompact_support
     let sA_hit : Set (L →ᵇ ℝ) := {g ∈ sA | (A ∩ Metric.ball g δ).Nonempty}
     have hsA_hit_fin : sA_hit.Finite := hsA_fin.subset fun _ h ↦ h.1
     have : Finite sA_hit := hsA_hit_fin.to_subtype
-    choose witness hwit_mem using fun g : sA_hit ↦ g.2.2
+    choose witness hwit_mem using fun g : sA_hit ↦ g.property.2
     let t₀ : Set (BoundedBorelMap X ℝ) := range fun g : sA_hit ↦ (hwit_mem g).1.choose
     refine ⟨T '' t₀, (finite_range _).image T, ?_⟩
     rintro _ ⟨f, hf, rfl⟩

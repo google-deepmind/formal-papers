@@ -97,7 +97,7 @@ theorem mem_span_invParam_pow_iff {I : Ideal R} (k : ℕ) (f : extendedReesAlgeb
         AddMonoidAlgebra.coeff_mul_single_apply, mul_one]
       congr 1; omega
     rw [hcoeff]
-    exact mem_extendedReesAlgebra_iff_nat.mp g.2 m
+    exact mem_extendedReesAlgebra_iff_nat.mp g.property m
   · have hg : (f : R[T;T⁻¹]) * LaurentPolynomial.T (k : ℤ) ∈ extendedReesAlgebra I := by
       rw [mem_extendedReesAlgebra_iff_nat]
       intro m
@@ -185,17 +185,17 @@ variable {R : Type*} [CommRing R]
 private def toAssociatedGradedFun (I : Ideal R) (f : extendedReesAlgebra I) : I.AssociatedGraded :=
   ∑ n ∈ (LaurentPolynomial.trunc (f : R[T;T⁻¹])).support,
     Ideal.AssociatedGraded.mk I n
-      ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.2 n⟩
+      ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.property n⟩
 
 private lemma toAssociatedGradedFun_eq_sum_of_subset {I : Ideal R} (f : extendedReesAlgebra I)
     {s : Finset ℕ} (hs : (LaurentPolynomial.trunc (f : R[T;T⁻¹])).support ⊆ s) :
     toAssociatedGradedFun I f =
       ∑ n ∈ s, Ideal.AssociatedGraded.mk I n
-        ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.2 n⟩ := by
+        ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.property n⟩ := by
   refine Finset.sum_subset hs fun n _ hn ↦ ?_
   have h0 : (f : R[T;T⁻¹]).coeff (n : ℤ) = 0 := by
     rw [← LaurentPolynomial.coeff_trunc]; exact Polynomial.notMem_support_iff.mp hn
-  have hsub : (⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.2 n⟩ :
+  have hsub : (⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.property n⟩ :
       ↥(I ^ n)) = 0 := Subtype.ext h0
   rw [hsub, map_zero]
 
@@ -212,13 +212,13 @@ private lemma toAssociatedGradedFun_add (I : Ideal R) (f g : extendedReesAlgebra
     toAssociatedGradedFun_eq_sum_of_subset g Finset.subset_union_right, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   have hadd : (⟨((f + g : extendedReesAlgebra I) : R[T;T⁻¹]).coeff (n : ℤ),
-      mem_extendedReesAlgebra_iff_nat.mp (f + g).2 n⟩ : ↥(I ^ n)) =
-    ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.2 n⟩ +
-      ⟨(g : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp g.2 n⟩ := by
+      mem_extendedReesAlgebra_iff_nat.mp (f + g).property n⟩ : ↥(I ^ n)) =
+    ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.property n⟩ +
+      ⟨(g : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp g.property n⟩ := by
     apply Subtype.ext
     change ((f + g : extendedReesAlgebra I) : R[T;T⁻¹]).coeff (n : ℤ) =
       (f : R[T;T⁻¹]).coeff (n : ℤ) + (g : R[T;T⁻¹]).coeff (n : ℤ)
-    rw [Subalgebra.coe_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [Subalgebra.coe_add, AddMonoidAlgebra.coeff_add, _root_.add_apply]
   rw [hadd, map_add]
 
 private lemma toAssociatedGradedFun_single_natCast (I : Ideal R) (n : ℕ) {a : R}
@@ -317,7 +317,7 @@ lemma toAssociatedGraded_def (I : Ideal R) (f : extendedReesAlgebra I) :
     toAssociatedGraded I f =
       ∑ n ∈ (LaurentPolynomial.trunc (f : R[T;T⁻¹])).support,
         Ideal.AssociatedGraded.mk I n
-          ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.2 n⟩ := (rfl)
+          ⟨(f : R[T;T⁻¹]).coeff (n : ℤ), mem_extendedReesAlgebra_iff_nat.mp f.property n⟩ := (rfl)
 
 @[simp]
 theorem toAssociatedGraded_single_natCast {I : Ideal R} {n : ℕ} {a : R}
@@ -353,7 +353,7 @@ theorem toAssociatedGraded_invParam (I : Ideal R) : toAssociatedGraded I (invPar
 @[simp, grind =]
 theorem toAssociatedGraded_toExtended (I : Ideal R) (f : reesAlgebra I) :
     toAssociatedGraded I (reesAlgebra.toExtended I f) = reesAlgebra.toAssociatedGraded I f := by
-  rw [toAssociatedGraded_def, reesAlgebra.toAssociatedGraded_apply]
+  rw [toAssociatedGraded_def, reesAlgebra.toAssociatedGraded_eq_sum_support]
   have htrunc : LaurentPolynomial.trunc ((reesAlgebra.toExtended I f : extendedReesAlgebra I) :
       R[T;T⁻¹]) = (f : R[X]) := by
     rw [reesAlgebra.coe_toExtended_apply, Polynomial.trunc_toLaurent]
@@ -410,7 +410,7 @@ theorem quotientInvParamEquivAssociatedGraded_mk (I : Ideal R) (f : extendedRees
 @[simp]
 theorem quotientInvParamEquivAssociatedGraded_symm_mk (I : Ideal R) {n : ℕ} (a : ↥(I ^ n)) :
     (quotientInvParamEquivAssociatedGraded I).symm (Ideal.AssociatedGraded.mk I n a) =
-      Ideal.Quotient.mk _ (single (Ideal.mem_extendedReesPiece_natCast a.2)) := by
+      Ideal.Quotient.mk _ (single (Ideal.mem_extendedReesPiece_natCast a.property)) := by
   rw [AlgEquiv.symm_apply_eq, quotientInvParamEquivAssociatedGraded_mk,
     toAssociatedGraded_single_natCast]
 

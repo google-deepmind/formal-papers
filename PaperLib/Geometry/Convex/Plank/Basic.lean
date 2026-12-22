@@ -51,6 +51,11 @@ Reusable Euclidean plank-covering infrastructure in general real inner product s
   `Convex.Plank.two_notMem_closedSet_unitHorizPlank2`,
   `Convex.Plank.closedCovers_singleton_unitHorizPlank2_closedBall`,
   `Convex.Plank.not_openCovers_singleton_unitHorizPlank2_closedBall`.
+
+## References
+
+* Oscar Ortega-Moreno, *The complex plank problem, revisited*, arXiv:2111.03961 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -663,13 +668,13 @@ lemma finite_bangSetFamily {ι : Type*} [Fintype ι] (P : ι → Plank E) :
 
 /-- The finite set of Bang points associated to a `Finset` of planks `C`. -/
 noncomputable def bangSet (C : Finset (Plank E)) : Set E :=
-  bangSetFamily (fun P : C ↦ P.1)
+  bangSetFamily (fun P : C ↦ P.val)
 
 lemma bangSet_def (C : Finset (Plank E)) :
-    bangSet C = bangSetFamily (fun P : C ↦ P.1) := rfl
+    bangSet C = bangSetFamily (fun P : C ↦ P.val) := rfl
 
 @[simp, grind =] lemma mem_bangSet_iff (C : Finset (Plank E)) (x : E) :
-    x ∈ bangSet C ↔ ∃ ε : C → Bool, bangPoint (fun P : C ↦ P.1) ε = x := Iff.rfl
+    x ∈ bangSet C ↔ ∃ ε : C → Bool, bangPoint (fun P : C ↦ P.val) ε = x := Iff.rfl
 
 lemma nonempty_bangSet (C : Finset (Plank E)) : (bangSet C).Nonempty := nonempty_bangSetFamily _
 
@@ -715,9 +720,9 @@ theorem diam_bangSet_le_totalWidth (C : Finset (Plank E)) :
   intro x hx y hy
   rcases (mem_bangSet_iff C x).mp hx with ⟨ε₁, rfl⟩
   rcases (mem_bangSet_iff C y).mp hy with ⟨ε₂, rfl⟩
-  have hsum : (∑ P : C, P.1.width) = totalWidth C := by
+  have hsum : (∑ P : C, P.val.width) = totalWidth C := by
     rw [totalWidth, Finset.sum_coe_sort C (fun P ↦ P.width)]
-  exact (dist_bangPoint_le_totalWidth (fun P : C ↦ P.1) ε₁ ε₂).trans_eq hsum
+  exact (dist_bangPoint_le_totalWidth (fun P : C ↦ P.val) ε₁ ε₂).trans_eq hsum
 
 end BangNormed
 
@@ -814,7 +819,7 @@ theorem exists_mem_vadd_bangSetFamily_notMem_openSet {ι : Type*} [Fintype ι]
 theorem not_openCovers_vadd_bangSet (C : Finset (Plank E)) (c : E) :
     ¬ OpenCovers C (c +ᵥ bangSet C) := by
   intro hcov
-  rcases exists_mem_vadd_bangSetFamily_notMem_openSet (fun P : C ↦ P.1) c with ⟨x, hx, hnot⟩
+  rcases exists_mem_vadd_bangSetFamily_notMem_openSet (fun P : C ↦ P.val) c with ⟨x, hx, hnot⟩
   rcases (openCovers_iff C (c +ᵥ bangSet C)).mp hcov x hx with ⟨P, hP, hxP⟩
   exact hnot ⟨P, hP⟩ hxP
 
@@ -831,12 +836,12 @@ theorem two_mul_le_totalWidth_of_closedCovers_closedBall {c : E} {r : ℝ} {C : 
     rintro y ⟨x, hx, rfl⟩
     rcases (mem_bangSet_iff C' x).mp hx with ⟨ε, rfl⟩
     rw [Metric.mem_closedBall]
-    change dist (c + bangPoint (fun P : C' ↦ P.1) ε) c ≤ r
+    change dist (c + bangPoint (fun P : C' ↦ P.val) ε) c ≤ r
     rw [dist_eq_norm, add_sub_cancel_left]
-    have hnorm : ‖bangPoint (fun P : C' ↦ P.1) ε‖ ≤ totalWidth C' / 2 := by
-      have hsum : (∑ P : C', P.1.width) = totalWidth C' := by
+    have hnorm : ‖bangPoint (fun P : C' ↦ P.val) ε‖ ≤ totalWidth C' / 2 := by
+      have hsum : (∑ P : C', P.val.width) = totalWidth C' := by
         rw [totalWidth, Finset.sum_coe_sort C' (fun P ↦ P.width)]
-      exact (norm_bangPoint_le_half_totalWidth (fun P : C' ↦ P.1) ε).trans_eq
+      exact (norm_bangPoint_le_half_totalWidth (fun P : C' ↦ P.val) ε).trans_eq
         (congrArg (· / 2) hsum)
     linarith
   exact not_openCovers_vadd_bangSet C' c (hC'.mono_right hsub)

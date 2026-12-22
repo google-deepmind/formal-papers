@@ -58,6 +58,12 @@ $z(t)^\top = z(t + 1)^\top Q(t)$:
   `PaperLib.Matrix.backwardProd_mono_of_Ico`, `PaperLib.Matrix.backwardProd_mono`,
   `PaperLib.Matrix.backwardProd_eq_zero_of_mem_of_not_mem`,
   `PaperLib.Matrix.backwardProd_eq_zero_of_mem_finset_of_not_mem`.
+
+## References
+
+* Rohit Parasnis, Ashwin Verma, Massimo Franceschetti, Behrouz Touri, *A Random Adaptation
+  Perspective on Distributed Averaging*, arXiv:2206.12709 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

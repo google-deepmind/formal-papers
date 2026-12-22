@@ -72,6 +72,11 @@ Noetherian local ring by a square matrix:
   column-vector `W *ᵥ u` counterparts.
 * `IsLocalRing.wiebe_mvPowerSeries_fin_two_rat`,
   `IsLocalRing.not_isArtinianRing_powerSeries_rat_zero_matrix`: concrete witnesses and sharpness.
+
+## References
+
+* Sylvain Brochard, *Independent sequences and freeness criteria*, arXiv:2204.07006 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -312,7 +317,7 @@ private theorem wiebe_of_isRegularLocalRing {T : Type*} [CommRing T] [IsRegularL
       push Not at hnotArt
       obtain ⟨q, hq_prime, hq_not_max⟩ := hnotArt
       let P : Ideal T := q.comap (Ideal.Quotient.mk I)
-      have hP_prime : P.IsPrime := Ideal.comap_isPrime (Ideal.Quotient.mk I) q
+      have hP_prime : P.IsPrime := q.comap_isPrime (Ideal.Quotient.mk I)
       have hI_le_P : I ≤ P := fun x hx ↦ by
         rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
         exact q.zero_mem
@@ -405,11 +410,11 @@ private theorem wiebe_of_isRegularLocalRing {T : Type*} [CommRing T] [IsRegularL
         have : Module.Free T (⋀[T]^k (Fin (m + 1) → T)) :=
           Module.Free.of_basis ((Pi.basisFun T (Fin (m + 1))).exteriorPower k)
         infer_instance
-      let g_lin : (Fin (m + 1) → T) →ₗ[T] (Fin (m + 1) → T) := W.toLin'
+      let g_lin : (Fin (m + 1) → T) →ₗ[T] (Fin (m + 1) → T) := W.mulVecLin
       have hg_comm : φ_t.comp g_lin = φ_f := by
         refine LinearMap.ext fun v ↦ ?_
         simp only [LinearMap.comp_apply, φ_t, φ_f, g_lin, f, Fintype.linearCombination_apply,
-          Matrix.toLin'_apply, Matrix.vecMul, dotProduct, mulVec, smul_eq_mul,
+          Matrix.mulVecLin_apply, Matrix.vecMul, dotProduct, mulVec, smul_eq_mul,
           Finset.sum_mul, Finset.mul_sum]
         rw [Finset.sum_comm]
         exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
@@ -456,9 +461,9 @@ private theorem wiebe_of_isRegularLocalRing {T : Type*} [CommRing T] [IsRegularL
       have hSub_top : Subsingleton (⋀[T]^(m + 1 + 1) (Fin (m + 1) → T)) := by
         have : IsEmpty (Set.powersetCard (Fin (m + 1)) (m + 1 + 1)) :=
           ⟨fun s ↦ by
-            have hle : s.1.card ≤ m + 1 :=
-              (Finset.card_le_univ s.1).trans_eq (Fintype.card_fin (m + 1))
-            have heq : s.1.card = m + 1 + 1 := s.2
+            have hle : s.val.card ≤ m + 1 :=
+              (Finset.card_le_univ s.val).trans_eq (Fintype.card_fin (m + 1))
+            have heq : s.val.card = m + 1 + 1 := s.property
             omega⟩
         exact ((Pi.basisFun T (Fin (m + 1))).exteriorPower (m + 1 + 1)).repr.injective.subsingleton
       have hd_top_zero : K_t.d (m + 1 + 1) (m + 1) = 0 := by
@@ -513,7 +518,7 @@ private theorem wiebe_of_isRegularLocalRing {T : Type*} [CommRing T] [IsRegularL
         exact h1.symm.trans ((DFunLike.congr_fun happ ω).trans h2)
       have hdet_ω : b_std.exteriorPowerTopEquiv (exteriorPower.map (m + 1) g_lin ω) = W.det := by
         rw [b_std.map_exteriorPower_top_eq_det_smul g_lin, LinearMap.smul_apply,
-          LinearMap.id_apply, map_smul, smul_eq_mul, LinearMap.det_toLin',
+          LinearMap.id_apply, map_smul, smul_eq_mul, Matrix.det_mulVecLin,
           b_std.exteriorPowerTopEquiv_apply_ιMulti, Module.Basis.det_self, mul_one]
       have hd_mem : TauCeti.koszulDifferential φ_f m ω ∈
           I • (⊤ : Submodule T (⋀[T]^m (Fin (m + 1) → T))) := by
@@ -636,7 +641,7 @@ private theorem wiebe_core {A : Type*} [CommRing A] [IsLocalRing A] [IsNoetheria
   let ι := algebraMap A Ah
   let Ih : Ideal Ah := I.map ι
   have hff : Module.FaithfullyFlat A Ah :=
-    AdicCompletion.faithfullyFlat_of_le_jacobson (maximalIdeal_le_jacobson ⊥)
+    AdicCompletion.faithfullyFlat_of_le_jacobson (ringJacobson_eq_maximalIdeal A).ge
   have hcomap_Ih : Ih.comap ι = I := Ideal.comap_map_eq_self_of_faithfullyFlat I
   have hdet_Ah : (W.map ι).det ∉ Ih := by
     have hmapdet : ι W.det = (W.map ι).det := RingHom.map_det ι W
@@ -723,7 +728,7 @@ private theorem wiebe_core {A : Type*} [CommRing A] [IsLocalRing A] [IsNoetheria
     have hp_inj : Function.Injective p_lin := by
       rw [LinearMap.injective_iff_socleMap_maximalIdeal_injective, injective_iff_map_eq_zero]
       intro v hv
-      have hv_soc : v.1 ∈ Ideal.span {Ideal.Quotient.mk I₀ W_T.det} := hsoc_I₀ ▸ v.2
+      have hv_soc : v.val ∈ Ideal.span {Ideal.Quotient.mk I₀ W_T.det} := hsoc_I₀ ▸ v.property
       rw [Ideal.mem_span_singleton] at hv_soc
       obtain ⟨c, hc⟩ := hv_soc
       by_cases hc_max : c ∈ maximalIdeal (T ⧸ I₀)
@@ -733,7 +738,7 @@ private theorem wiebe_core {A : Type*} [CommRing A] [IsLocalRing A] [IsNoetheria
           exact hmem_soc c hc_max
         exact Subtype.ext (hc.trans (by simpa [mul_comm] using h0))
       · have hc_unit : IsUnit c := notMem_maximalIdeal.mp hc_max
-        have hpv : p_lin v.1 = 0 := congrArg Subtype.val hv
+        have hpv : p_lin v.val = 0 := congrArg Subtype.val hv
         rw [hc, show Ideal.Quotient.mk I₀ W_T.det * c = c • Ideal.Quotient.mk I₀ W_T.det from
           mul_comm _ _, map_smul] at hpv
         obtain ⟨u_c, rfl⟩ := hc_unit

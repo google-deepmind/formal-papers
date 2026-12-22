@@ -96,8 +96,8 @@ theorem dvd_of_sq_dvd_sq_mul_of_squarefree {b a k : ℕ} (ha : Squarefree a)
   intro p
   have h1 := (Nat.factorization_le_iff_dvd (pow_ne_zero 2 hk0)
     (mul_ne_zero (pow_ne_zero 2 hb) ha.ne_zero)).mpr hk p
-  simp only [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
-    Nat.factorization_mul (pow_ne_zero 2 hb) ha.ne_zero, Finsupp.coe_add, Pi.add_apply] at h1
+  simp only [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+    Nat.factorization_mul (pow_ne_zero 2 hb) ha.ne_zero, FunLike.coe_add, Pi.add_apply] at h1
   have h2 := ha.natFactorization_le_one p
   omega
 

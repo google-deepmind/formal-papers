@@ -228,7 +228,8 @@ theorem IsSubspaceProj.congr {L : BilinForm R M} {W : Submodule R M} {P : M →�
   · rintro _ ⟨y, rfl⟩
     exact ⟨P (e.symm y), hP.apply_mem (e.symm y), by simp [LinearEquiv.conj_apply]⟩
   · rcases hw with ⟨u, hu, rfl⟩
-    simp only [congr_apply, LinearEquiv.conj_apply, LinearEquiv.coe_coe, LinearMap.comp_apply,
+    simp only [congr_apply, LinearEquiv.conj_apply, LinearEquiv.coe_toLinearMap,
+      LinearMap.comp_apply,
       LinearEquiv.symm_apply_apply]
     exact hP.apply_eq (e.symm x) hu
 
@@ -516,7 +517,7 @@ theorem IsPosSemidef.subspaceProj_mem (hL : L.IsPosSemidef) (W : Submodule ℝ V
     hL.subspaceProj W x ∈ W := by
   rw [hL.subspaceProj_apply]
   exact Submodule.sum_mem W fun i _ ↦
-    Submodule.smul_mem W _ ((hL.restrict W).oneZeroOrthoBasis i).2
+    Submodule.smul_mem W _ ((hL.restrict W).oneZeroOrthoBasis i).property
 
 /-- The range of `LinearMap.BilinForm.IsPosSemidef.subspaceProj` is contained in $W$. -/
 theorem IsPosSemidef.range_subspaceProj_le (hL : L.IsPosSemidef) (W : Submodule ℝ V) :
@@ -567,7 +568,7 @@ theorem IsPosSemidef.ker_subspaceProj (hL : L.IsPosSemidef) (W : Submodule ℝ V
     refine Finset.sum_eq_zero fun i _ ↦ ?_
     have hi : L x ((hL.restrict W).oneZeroOrthoBasis i : V) = 0 := by
       rw [hL.isSymm.eq]
-      exact hx _ ((hL.restrict W).oneZeroOrthoBasis i).2
+      exact hx _ ((hL.restrict W).oneZeroOrthoBasis i).property
     rw [hi, zero_smul]
 
 /-- `LinearMap.BilinForm.IsPosSemidef.subspaceProj` vanishes on $x$ if and only if $L(x, w) = 0$

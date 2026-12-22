@@ -61,6 +61,11 @@ normalized rank-density LYM and unconditional $k$-Sperner inequalities on finite
   `Order.card_le_sum_centralRankIndices_of_isChainFree_chainProd`.
 - `Order.exists_hasNormalizedMatching_and_not_fin_two_three`,
   `Order.exists_lym_eq_one_and_chain_gt_one_fin_two_three`.
+
+## References
+
+* Tomas Juškevičius, *The sharp form of the Kolmogorov--Rogozin inequality and a conjecture of
+  Leader--Radcliffe*, arXiv:2201.09861 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -234,35 +239,35 @@ private lemma isModeOfFin_half_of_symm {N : ℕ} {w : Fin (N + 1) → ℕ}
     (hunim : IsUnimodalFin w) :
     IsModeOfFin w ⟨N / 2, Nat.lt_succ_of_le (Nat.div_le_self N 2)⟩ := by
   have hrev : ∀ i : Fin (N + 1), w i.rev = w i := fun i ↦ by
-    have hi : i.1 ≤ N := Nat.le_of_lt_succ i.isLt
-    have hrev_eq : i.rev = ⟨N - i.1, by omega⟩ := by
+    have hi : i.val ≤ N := Nat.le_of_lt_succ i.isLt
+    have hrev_eq : i.rev = ⟨N - i.val, by omega⟩ := by
       simp only [Fin.ext_iff, Fin.val_rev]; omega
-    rw [hrev_eq, ← hsymm i.1 hi]
+    rw [hrev_eq, ← hsymm i.val hi]
   obtain ⟨m, hm⟩ := hunim
-  obtain ⟨m', hm'_ge, hm'_mode⟩ : ∃ m' : Fin (N + 1), N / 2 ≤ m'.1 ∧ IsModeOfFin w m' := by
-    rcases le_or_gt (N / 2) m.1 with hge | hlt
+  obtain ⟨m', hm'_ge, hm'_mode⟩ : ∃ m' : Fin (N + 1), N / 2 ≤ m'.val ∧ IsModeOfFin w m' := by
+    rcases le_or_gt (N / 2) m.val with hge | hlt
     · exact ⟨m, hge, hm⟩
-    · have hm_lt : m.1 < N + 1 := m.isLt
+    · have hm_lt : m.val < N + 1 := m.isLt
       refine ⟨m.rev, by rw [Fin.val_rev]; omega, ?_⟩
       rw [← isModeOfFin_comp_rev_iff]
       simpa only [Function.comp_def, hrev] using hm
   refine ⟨fun i j hij hjk ↦ hm'_mode.mono_left hij (Fin.mk_le_mk.mpr (hjk.trans hm'_ge)),
     fun i j hki hij ↦ ?_⟩
-  have hiN : i.1 ≤ N := Nat.le_of_lt_succ i.isLt
-  have hjN : j.1 ≤ N := Nat.le_of_lt_succ j.isLt
-  have hki' : N / 2 ≤ i.1 := Fin.val_le_of_le hki
-  have hij' : i.1 ≤ j.1 := Fin.val_le_of_le hij
-  by_cases hNi : N - i.1 ≤ N / 2
+  have hiN : i.val ≤ N := Nat.le_of_lt_succ i.isLt
+  have hjN : j.val ≤ N := Nat.le_of_lt_succ j.isLt
+  have hki' : N / 2 ≤ i.val := Fin.val_le_of_le hki
+  have hij' : i.val ≤ j.val := Fin.val_le_of_le hij
+  by_cases hNi : N - i.val ≤ N / 2
   · rw [← hrev j, ← hrev i]
     exact hm'_mode.mono_left (Fin.rev_le_rev.mpr hij)
       (Fin.le_iff_val_le_val.mpr (by rw [Fin.val_rev]; omega))
-  · have hi_eq : i.1 = N / 2 := by omega
-    by_cases hNj : N - j.1 ≤ N / 2
+  · have hi_eq : i.val = N / 2 := by omega
+    by_cases hNj : N - j.val ≤ N / 2
     · rw [← hrev j]
       exact hm'_mode.mono_left (Fin.le_iff_val_le_val.mpr (by rw [Fin.val_rev]; omega))
         (Fin.le_iff_val_le_val.mpr (by omega))
-    · rcases show j.1 = i.1 ∨ j = i.rev from
-        (show j.1 = N / 2 ∨ j.1 = N - N / 2 by omega).imp
+    · rcases show j.val = i.val ∨ j = i.rev from
+        (show j.val = N / 2 ∨ j.val = N - N / 2 by omega).imp
           (fun h ↦ h.trans hi_eq.symm)
           (fun h ↦ by simp only [Fin.ext_iff, Fin.val_rev]; omega) with hj_eq | rfl
       · rw [Fin.ext hj_eq]
@@ -270,7 +275,7 @@ private lemma isModeOfFin_half_of_symm {N : ℕ} {w : Fin (N + 1) → ℕ}
 
 private lemma card_rankLayer_le_of_mem_centralRankIndices {α : Type*} [Fintype α]
     {ρ : α → ℕ} {N : ℕ} (hsymm : ∀ r ≤ N, #(rankLayer ρ r) = #(rankLayer ρ (N - r)))
-    (hmode : IsModeOfFin (fun r : Fin (N + 1) ↦ #(rankLayer ρ r.1))
+    (hmode : IsModeOfFin (fun r : Fin (N + 1) ↦ #(rankLayer ρ r.val))
       ⟨N / 2, Nat.lt_succ_of_le (Nat.div_le_self N 2)⟩)
     {k r : ℕ} (hk : k ≤ N + 1) (hr : r ∈ centralRankIndices N k) :
     #(rankLayer ρ ((N + 1 - k) / 2)) ≤ #(rankLayer ρ r) := by
@@ -285,7 +290,7 @@ private lemma card_rankLayer_le_of_mem_centralRankIndices {α : Type*} [Fintype 
 
 private lemma card_rankLayer_le_of_notMem_centralRankIndices {α : Type*} [Fintype α]
     {ρ : α → ℕ} {N : ℕ} (hsymm : ∀ r ≤ N, #(rankLayer ρ r) = #(rankLayer ρ (N - r)))
-    (hmode : IsModeOfFin (fun r : Fin (N + 1) ↦ #(rankLayer ρ r.1))
+    (hmode : IsModeOfFin (fun r : Fin (N + 1) ↦ #(rankLayer ρ r.val))
       ⟨N / 2, Nat.lt_succ_of_le (Nat.div_le_self N 2)⟩)
     {k s : ℕ} (hk₀ : 1 ≤ k) (hk : k ≤ N + 1) (hsN : s ≤ N)
     (hs_not : s ∉ centralRankIndices N k) :
@@ -440,7 +445,7 @@ private lemma card_eq_sum_card_inter_rankLayer [DecidableEq α]
 theorem HasNormalizedMatching.card_le_sum_centralRankIndices_of_isChainFree
     (hNMP : HasNormalizedMatching ρ N)
     (hsymm : ∀ r ≤ N, #(rankLayer ρ r) = #(rankLayer ρ (N - r)))
-    (hunim : IsUnimodalFin (fun r : Fin (N + 1) ↦ #(rankLayer ρ r.1)))
+    (hunim : IsUnimodalFin (fun r : Fin (N + 1) ↦ #(rankLayer ρ r.val)))
     {k : ℕ} {𝒜 : Finset α} (h𝒜 : (𝒜 : Set α).IsChainFree k) :
     #𝒜 ≤ ∑ r ∈ centralRankIndices N k, #(rankLayer ρ r) := by
   classical
@@ -727,7 +732,7 @@ private lemma subset_shift_mul_le (s : ℕ) {c : Fin (s + 2) → R}
                 (Finset.sum_nonneg fun _ _ ↦ hC0 _)
 
 private def maxShift {s : ℕ} (d : Fin (s + 1) → R) (j : Fin (s + 1)) : R :=
-  if hj : j.1 = 0 then d j else max (d j) (d ⟨j.1 - 1, by omega⟩)
+  if hj : j.val = 0 then d j else max (d j) (d ⟨j.val - 1, by omega⟩)
 
 private lemma max_shift_mul_le (s : ℕ) {c : Fin (s + 2) → R}
     (hc0 : ∀ i, 0 ≤ c i) (hnoz : HasNoInternalZerosFin c) (hlc : IsLogConcaveFin c) :
@@ -781,17 +786,17 @@ private lemma max_shift_mul_le (s : ℕ) {c : Fin (s + 2) → R}
       let S : Finset ℕ := posSet.map ⟨Fin.val, Fin.val_injective⟩
       have hS_sub : S ⊆ Finset.range (s + 1) := fun k hk ↦ by
         rcases Finset.mem_map.mp hk with ⟨j, _, rfl⟩; exact Finset.mem_range.mpr j.isLt
-      have hmem_S : ∀ j : Fin (s + 1), j.1 ∈ S ↔ j ∈ posSet := fun j ↦ by simp [S]
+      have hmem_S : ∀ j : Fin (s + 1), j.val ∈ S ↔ j ∈ posSet := fun j ↦ by simp [S]
       have hmax_decomp : ∀ j : Fin (s + 1),
-          maxShift d j = maxShift d' j + t * (if j.1 ∈ expandSet s S then 1 else 0) := by
+          maxShift d j = maxShift d' j + t * (if j.val ∈ expandSet s S then 1 else 0) := by
         intro j
-        by_cases hj0 : j.1 = 0
+        by_cases hj0 : j.val = 0
         · have hexp_iff : 0 ∈ expandSet s S ↔ j ∈ posSet := by
             rw [← hj0, expandSet, Finset.mem_filter, Finset.mem_range, ← hmem_S]; simp [hj0]
           simp only [maxShift, hj0, ↓reduceDIte, hexp_iff]
           exact hd_decomp j
-        · let j' : Fin (s + 1) := ⟨j.1 - 1, by omega⟩
-          have hexp_iff : j.1 ∈ expandSet s S ↔ j ∈ posSet ∨ j' ∈ posSet := by
+        · let j' : Fin (s + 1) := ⟨j.val - 1, by omega⟩
+          have hexp_iff : j.val ∈ expandSet s S ↔ j ∈ posSet ∨ j' ∈ posSet := by
             rw [expandSet, Finset.mem_filter, Finset.mem_range, ← hmem_S j, ← hmem_S j']
             exact ⟨fun h ↦ h.2.imp_right And.right,
               fun h ↦ ⟨j.isLt, h.imp_right fun hp ↦ ⟨by omega, hp⟩⟩⟩
@@ -824,21 +829,21 @@ private lemma max_shift_mul_le (s : ℕ) {c : Fin (s + 2) → R}
         Finset.sum_nbij Fin.val (fun i _ ↦ Finset.mem_range.mpr i.isLt)
           (fun _ _ _ _ h ↦ Fin.ext h)
           (fun k hk ↦ ⟨⟨k, Finset.mem_range.mp hk⟩, Finset.mem_univ _, rfl⟩) fun i _ ↦
-          (zeroExtendFin_natCast c (by omega : i.1 < s + 2)).symm
+          (zeroExtendFin_natCast c (by omega : i.val < s + 2)).symm
       have hsum_c1 : ∑ i : Fin (s + 1), c i.succ =
           ∑ i ∈ Finset.range (s + 1), zeroExtendFin c ((i + 1 : ℕ) : ℤ) :=
         Finset.sum_nbij Fin.val (fun i _ ↦ Finset.mem_range.mpr i.isLt)
           (fun _ _ _ _ h ↦ Fin.ext h)
           (fun k hk ↦ ⟨⟨k, Finset.mem_range.mp hk⟩, Finset.mem_univ _, rfl⟩) fun i _ ↦
-          (zeroExtendFin_natCast c (by omega : i.1 + 1 < s + 2)).symm
+          (zeroExtendFin_natCast c (by omega : i.val + 1 < s + 2)).symm
       have hsum_S : ∑ j : Fin (s + 1), (if j ∈ posSet then (1 : R) else 0) * c j.succ =
           ∑ k ∈ S, zeroExtendFin c ((k + 1 : ℕ) : ℤ) := by
         rw [Finset.sum_map]; simp only [Function.Embedding.coeFn_mk, ite_mul, one_mul, zero_mul]
         rw [← Finset.sum_filter]
         exact Finset.sum_congr (by ext j; simp [posSet]) fun j _ ↦
-          (zeroExtendFin_natCast c (by omega : j.1 + 1 < s + 2)).symm
+          (zeroExtendFin_natCast c (by omega : j.val + 1 < s + 2)).symm
       have hsum_exp : ∑ j : Fin (s + 1),
-          (if j.1 ∈ expandSet s S then (1 : R) else 0) * c j.castSucc =
+          (if j.val ∈ expandSet s S then (1 : R) else 0) * c j.castSucc =
           ∑ k ∈ expandSet s S, zeroExtendFin c (k : ℤ) := by
         simp only [ite_mul, one_mul, zero_mul, ← Finset.sum_filter]
         refine Finset.sum_nbij Fin.val (fun j hj ↦ (Finset.mem_filter.mp hj).2)
@@ -846,7 +851,7 @@ private lemma max_shift_mul_le (s : ℕ) {c : Fin (s + 2) → R}
         · have hk_lt : k < s + 1 := Finset.mem_range.mp (Finset.filter_subset _ _ hk)
           exact ⟨⟨k, hk_lt⟩, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk⟩),
             rfl⟩
-        · exact (zeroExtendFin_natCast c (by omega : j.1 < s + 2)).symm
+        · exact (zeroExtendFin_natCast c (by omega : j.val < s + 2)).symm
       have hlhs_eq : ∑ j : Fin (s + 1), d j * c j.succ =
           (∑ j : Fin (s + 1), d' j * c j.succ) +
             t * ∑ k ∈ S, zeroExtendFin c ((k + 1 : ℕ) : ℤ) := by
@@ -867,11 +872,11 @@ private lemma max_shift_mul_le (s : ℕ) {c : Fin (s + 2) → R}
 private lemma isLogConcaveFin_sliding_sum {N : ℕ} {W : Fin (N + 1) → ℤ}
     (hW0 : ∀ i, 0 ≤ W i) (hnoz : HasNoInternalZerosFin W) (hlc : IsLogConcaveFin W) (s : ℕ) :
     IsLogConcaveFin (fun r : Fin (N + s + 1) ↦
-      ∑ j : Fin (s + 1), zeroExtendFin W ((r.1 : ℤ) - (j.1 : ℤ))) := by
+      ∑ j : Fin (s + 1), zeroExtendFin W ((r.val : ℤ) - (j.val : ℤ))) := by
   rcases Nat.eq_zero_or_pos s with rfl | hs_pos
   · intro r hr; dsimp only
     have hval : ∀ (k : ℕ) (hk : k < N + 1),
-        (∑ j : Fin 1, zeroExtendFin W ((k : ℤ) - (j.1 : ℤ))) = W ⟨k, hk⟩ := fun k hk ↦ by
+        (∑ j : Fin 1, zeroExtendFin W ((k : ℤ) - (j.val : ℤ))) = W ⟨k, hk⟩ := fun k hk ↦ by
       rw [Fin.sum_univ_one, Fin.val_zero, Int.ofNat_zero, sub_zero]
       exact zeroExtendFin_natCast W hk
     rw [hval r (by omega), hval (r + 2) (by omega), hval (r + 1) (by omega)]
@@ -879,16 +884,16 @@ private lemma isLogConcaveFin_sliding_sum {N : ℕ} {W : Fin (N + 1) → ℤ}
   · intro r hr; dsimp only
     let u : ℕ → ℤ := fun q ↦ zeroExtendFin W ((r : ℤ) + (q : ℤ) - (s : ℤ))
     have hrew : ∀ m : ℕ,
-        (∑ j : Fin (s + 1), zeroExtendFin W (((r + m : ℕ) : ℤ) - (j.1 : ℤ))) =
+        (∑ j : Fin (s + 1), zeroExtendFin W (((r + m : ℕ) : ℤ) - (j.val : ℤ))) =
           ∑ p ∈ Finset.range (s + 1), u (p + m) := fun m ↦ by
       rw [← Fintype.sum_equiv Fin.revPerm _ _ (fun _ ↦ rfl)]
       refine Finset.sum_nbij Fin.val (fun i _ ↦ Finset.mem_range.mpr i.isLt)
         (fun _ _ _ _ h ↦ Fin.ext h)
         (fun k hk ↦ ⟨⟨k, Finset.mem_range.mp hk⟩, Finset.mem_univ _, rfl⟩) fun i _ ↦ ?_
       dsimp only [u]; rw [Fin.revPerm_apply, Fin.val_rev]
-      have hi : i.1 ≤ s := Nat.le_of_lt_succ i.isLt
+      have hi : i.val ≤ s := Nat.le_of_lt_succ i.isLt
       congr 1; omega
-    have hrew0 : (∑ j : Fin (s + 1), zeroExtendFin W ((r : ℤ) - (j.1 : ℤ))) =
+    have hrew0 : (∑ j : Fin (s + 1), zeroExtendFin W ((r : ℤ) - (j.val : ℤ))) =
         ∑ p ∈ Finset.range (s + 1), u p := by simpa only [Nat.add_zero] using hrew 0
     rw [hrew0, hrew 1, hrew 2]
     let B := ∑ p ∈ Finset.range (s + 1), u p
@@ -955,31 +960,32 @@ private lemma card_rankLayer_prod_fin_eq_sliding_sum {α : Type*} [Fintype α] [
     {ρ : α → ℕ} {N : ℕ} (hNMP : HasNormalizedMatching ρ N) (s r : ℕ) :
     (#(rankLayer (fun p : α × Fin (s + 1) ↦ ρ p.1 + p.2.val) r) : ℤ) =
       ∑ j : Fin (s + 1),
-        zeroExtendFin (fun k : Fin (N + 1) ↦ (#(rankLayer ρ k.1) : ℤ)) ((r : ℤ) - (j.1 : ℤ)) := by
+        zeroExtendFin (fun k : Fin (N +
+            1) ↦ (#(rankLayer ρ k.val) : ℤ)) ((r : ℤ) - (j.val : ℤ)) := by
   classical
   rw [card_prod_fin_eq_sum_slices, Nat.cast_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  by_cases hjr : j.1 ≤ r
-  · by_cases hrN : r - j.1 ≤ N
+  by_cases hjr : j.val ≤ r
+  · by_cases hrN : r - j.val ≤ N
     · have hfilt : (Finset.univ.filter fun x : α ↦
           (x, j) ∈ rankLayer (fun p : α × Fin (s + 1) ↦ ρ p.1 + p.2.val) r) =
-          rankLayer ρ (r - j.1) := by
+          rankLayer ρ (r - j.val) := by
         ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_rankLayer_iff]; omega
-      rw [hfilt, show ((r : ℤ) - (j.1 : ℤ)) = ((r - j.1 : ℕ) : ℤ) by omega,
-        zeroExtendFin_natCast _ (by omega : r - j.1 < N + 1)]
+      rw [hfilt, show ((r : ℤ) - (j.val : ℤ)) = ((r - j.val : ℕ) : ℤ) by omega,
+        zeroExtendFin_natCast _ (by omega : r - j.val < N + 1)]
     · have hempty : (Finset.univ.filter fun x : α ↦
           (x, j) ∈ rankLayer (fun p : α × Fin (s + 1) ↦ ρ p.1 + p.2.val) r) = ∅ :=
         Finset.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_rankLayer_iff] at hx
           have := hNMP.rank_le x; omega
       rw [hempty, Finset.card_empty, Nat.cast_zero,
-        zeroExtendFin_of_le _ (by omega : ((N + 1 : ℕ) : ℤ) ≤ (r : ℤ) - (j.1 : ℤ))]
+        zeroExtendFin_of_le _ (by omega : ((N + 1 : ℕ) : ℤ) ≤ (r : ℤ) - (j.val : ℤ))]
   · have hempty : (Finset.univ.filter fun x : α ↦
         (x, j) ∈ rankLayer (fun p : α × Fin (s + 1) ↦ ρ p.1 + p.2.val) r) = ∅ :=
       Finset.eq_empty_iff_forall_notMem.mpr fun x hx ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_rankLayer_iff] at hx; omega
     rw [hempty, Finset.card_empty, Nat.cast_zero,
-      zeroExtendFin_of_neg _ (by omega : (r : ℤ) - (j.1 : ℤ) < 0)]
+      zeroExtendFin_of_neg _ (by omega : (r : ℤ) - (j.val : ℤ) < 0)]
 
 /-- **Harper's product theorem**: if a finite preordered type `(α, ρ, N)` satisfies
 `HasNormalizedMatching ρ N` and its rank-layer cardinalities are log-concave (`IsLogConcaveFin`),
@@ -987,23 +993,23 @@ then for every `s : ℕ`, `α × Fin (s + 1)` with rank `fun p ↦ ρ p.1 + p.2.
 also satisfies both `HasNormalizedMatching` and rank-size log-concavity. -/
 theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {ρ : α → ℕ} {N : ℕ}
     (hNMP : HasNormalizedMatching ρ N)
-    (hlc : IsLogConcaveFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.1))) (s : ℕ) :
+    (hlc : IsLogConcaveFin (fun k : Fin (N + 1) ↦ #(rankLayer ρ k.val))) (s : ℕ) :
     HasNormalizedMatching (fun p : α × Fin (s + 1) ↦ ρ p.1 + p.2.val) (N + s) ∧
       IsLogConcaveFin (fun r : Fin (N + s + 1) ↦
-        #(rankLayer (fun p : α × Fin (s + 1) ↦ ρ p.1 + p.2.val) r.1)) := by
+        #(rankLayer (fun p : α × Fin (s + 1) ↦ ρ p.1 + p.2.val) r.val)) := by
   classical
   let ρ' : α × Fin (s + 1) → ℕ := fun p ↦ ρ p.1 + p.2.val
-  let W : Fin (N + 1) → ℤ := fun k ↦ (#(rankLayer ρ k.1) : ℤ)
+  let W : Fin (N + 1) → ℤ := fun k ↦ (#(rankLayer ρ k.val) : ℤ)
   have hW_pos : ∀ k : Fin (N + 1), 0 < W k := fun k ↦
     Nat.cast_pos.mpr (hNMP.card_rankLayer_pos (Nat.le_of_lt_succ k.isLt))
   have hW0 : ∀ k, 0 ≤ W k := fun k ↦ (hW_pos k).le
   have hnoz_W : HasNoInternalZerosFin W := hasNoInternalZerosFin_of_pos hW_pos
   have hlc_W : IsLogConcaveFin W := isLogConcaveFin_intCast_iff.mpr hlc
-  have hlc' : IsLogConcaveFin (fun r : Fin (N + s + 1) ↦ #(rankLayer ρ' r.1)) := by
+  have hlc' : IsLogConcaveFin (fun r : Fin (N + s + 1) ↦ #(rankLayer ρ' r.val)) := by
     rw [← isLogConcaveFin_intCast_iff]
-    have hfun : (fun r : Fin (N + s + 1) ↦ (#(rankLayer ρ' r.1) : ℤ)) =
-        fun r : Fin (N + s + 1) ↦ ∑ j : Fin (s + 1), zeroExtendFin W ((r.1 : ℤ) - (j.1 : ℤ)) :=
-      funext fun r ↦ card_rankLayer_prod_fin_eq_sliding_sum hNMP s r.1
+    have hfun : (fun r : Fin (N + s + 1) ↦ (#(rankLayer ρ' r.val) : ℤ)) =
+        fun r : Fin (N + s + 1) ↦ ∑ j : Fin (s + 1), zeroExtendFin W ((r.val : ℤ) - (j.val : ℤ)) :=
+      funext fun r ↦ card_rankLayer_prod_fin_eq_sliding_sum hNMP s r.val
     rw [hfun]; exact isLogConcaveFin_sliding_sum hW0 hnoz_W hlc_W s
   refine ⟨⟨fun p ↦ add_le_add (hNMP.rank_le p.1) (Nat.le_of_lt_succ p.2.isLt),
     fun r hr ↦ ?_, fun r hr A hA ↦ ?_⟩, hlc'⟩
@@ -1011,7 +1017,7 @@ theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {
     obtain ⟨x, hx⟩ := hNMP.rankLayer_nonempty (k := r - j₀) (by omega)
     refine ⟨(x, ⟨j₀, by omega⟩), mem_rankLayer_iff.mpr ?_⟩
     change ρ x + j₀ = r; rw [mem_rankLayer_iff.mp hx]; omega
-  · let WQ : Fin (N + 1) → ℚ := fun k ↦ (#(rankLayer ρ k.1) : ℚ)
+  · let WQ : Fin (N + 1) → ℚ := fun k ↦ (#(rankLayer ρ k.val) : ℚ)
     have hWQ_pos : ∀ k : Fin (N + 1), 0 < WQ k := fun k ↦
       Nat.cast_pos.mpr (hNMP.card_rankLayer_pos (Nat.le_of_lt_succ k.isLt))
     have hWQ0 : ∀ k, 0 ≤ WQ k := fun k ↦ (hWQ_pos k).le
@@ -1025,11 +1031,11 @@ theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {
         · obtain ⟨k, rfl⟩ := Int.eq_ofNat_of_zero_le hz0
           have hk : k < N + 1 := Int.ofNat_lt.mp hzN
           rw [zeroExtendFin_natCast WQ hk, zeroExtendFin_natCast W hk]; simp [WQ, W]
-    let c : Fin (s + 2) → ℚ := fun m ↦ zeroExtendFin WQ ((r : ℤ) + 1 - (m.1 : ℤ))
+    let c : Fin (s + 2) → ℚ := fun m ↦ zeroExtendFin WQ ((r : ℤ) + 1 - (m.val : ℤ))
     have hc0 : ∀ m, 0 ≤ c m := fun m ↦ zeroExtendFin_nonneg hWQ0 _
     have hc_noz : HasNoInternalZerosFin c := fun m₁ m₂ m₃ h12 h23 hm1 hm3 ↦ by
-      have h12' : m₁.1 ≤ m₂.1 := Fin.val_le_of_le h12
-      have h23' : m₂.1 ≤ m₃.1 := Fin.val_le_of_le h23
+      have h12' : m₁.val ≤ m₂.val := Fin.val_le_of_le h12
+      have h23' : m₂.val ≤ m₃.val := Fin.val_le_of_le h23
       exact hnoz_WQ.zeroExtendFin (by omega) (by omega) hm3 hm1
     have hc_lc : IsLogConcaveFin c := fun m hm ↦ by
       dsimp only [c]
@@ -1052,7 +1058,7 @@ theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {
       have hxN : ρ x ≤ N := hNMP.rank_le x
       have hc_eq : c j.succ = WQ ⟨ρ x, by omega⟩ := by
         dsimp only [c]
-        rw [Fin.val_succ, show (r : ℤ) + 1 - ((j.1 + 1 : ℕ) : ℤ) = (ρ x : ℤ) by omega]
+        rw [Fin.val_succ, show (r : ℤ) + 1 - ((j.val + 1 : ℕ) : ℤ) = (ρ x : ℤ) by omega]
         exact zeroExtendFin_natCast WQ (by omega)
       exact (hWQ_pos ⟨ρ x, by omega⟩).ne' (hc_eq ▸ hcj)
     have hdc_eq : ∀ j : Fin (s + 1), d j * c j.succ = (#(B j) : ℚ) := fun j ↦ by
@@ -1064,13 +1070,13 @@ theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {
       · simp only [d, ← hcs0, div_zero, zero_mul, Nat.cast_nonneg]
       · rcases eq_or_lt_of_le (hc0 j.castSucc) with hcc0 | hcc_pos
         · rw [← hcc0, mul_zero]; exact Nat.cast_nonneg _
-        · have hjr : j.1 ≤ r := by
+        · have hjr : j.val ≤ r := by
             by_contra hgt
             exact hcs_pos.ne' (zeroExtendFin_of_neg WQ (by simp only [Fin.val_succ]; omega))
-          have hrjN : r - j.1 < N := by
+          have hrjN : r - j.val < N := by
             by_contra hge
             exact hcc_pos.ne' (zeroExtendFin_of_le WQ (by simp only [Fin.val_castSucc]; omega))
-          let k := r - j.1
+          let k := r - j.val
           have hBj_sub : B j ⊆ rankLayer ρ k := fun x hx ↦ by
             have hrank := mem_rankLayer_iff.mp (hA (Finset.mem_filter.mp hx).2)
             dsimp only at hrank
@@ -1081,11 +1087,11 @@ theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {
               ⟨by dsimp only [ρ']; omega, (x, j), (Finset.mem_filter.mp hxB).2, ⟨hxy, le_rfl⟩⟩⟩
           have hc_succ_eq : c j.succ = (#(rankLayer ρ k) : ℚ) := by
             dsimp only [c]; rw [Fin.val_succ,
-              show (r : ℤ) + 1 - ((j.1 + 1 : ℕ) : ℤ) = (k : ℤ) by omega,
+              show (r : ℤ) + 1 - ((j.val + 1 : ℕ) : ℤ) = (k : ℤ) by omega,
               zeroExtendFin_natCast WQ (by omega)]
           have hc_cast_eq : c j.castSucc = (#(rankLayer ρ (k + 1)) : ℚ) := by
             dsimp only [c]; rw [Fin.val_castSucc,
-              show (r : ℤ) + 1 - (j.1 : ℤ) = ((k + 1 : ℕ) : ℤ) by omega,
+              show (r : ℤ) + 1 - (j.val : ℤ) = ((k + 1 : ℕ) : ℤ) by omega,
               zeroExtendFin_natCast WQ (by omega)]
           have hdiv := hNMP.div_le_div_rankUpShadow (𝕜 := ℚ) hrjN hBj_sub
           have hk1_pos : (0 : ℚ) < (#(rankLayer ρ (k + 1)) : ℚ) :=
@@ -1096,10 +1102,10 @@ theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {
           exact hdiv.trans (mul_le_mul_of_nonneg_right
             (Nat.cast_le.mpr (Finset.card_le_card hsh_sub)) (Nat.cast_nonneg _))
     have hslice_max : ∀ j : Fin (s + 1), maxShift d j * c j.castSucc ≤ (#(U j) : ℚ) := fun j ↦ by
-      by_cases hj0 : j.1 = 0
+      by_cases hj0 : j.val = 0
       · simp only [maxShift, hj0, ↓reduceDIte]; exact hslice1 j
       · simp only [maxShift, hj0, ↓reduceDIte]
-        let j' : Fin (s + 1) := ⟨j.1 - 1, by omega⟩
+        let j' : Fin (s + 1) := ⟨j.val - 1, by omega⟩
         have hstep2 : d j' * c j.castSucc ≤ (#(U j) : ℚ) := by
           have hc_eq : c j.castSucc = c j'.succ := by
             dsimp only [c, j']; congr 1; simp only [Fin.val_castSucc, Fin.val_succ]; omega
@@ -1116,14 +1122,14 @@ theorem HasNormalizedMatching.prod_fin {α : Type*} [Fintype α] [Preorder α] {
         · rw [max_eq_left hge]; exact hslice1 j
     have hsum_c_cast : ∑ i : Fin (s + 1), c i.castSucc = (#(rankLayer ρ' (r + 1)) : ℚ) := by
       have hQ : ((#(rankLayer ρ' (r + 1)) : ℤ) : ℚ) =
-          ∑ j : Fin (s + 1), ((zeroExtendFin W (((r + 1 : ℕ) : ℤ) - (j.1 : ℤ)) : ℤ) : ℚ) := by
+          ∑ j : Fin (s + 1), ((zeroExtendFin W (((r + 1 : ℕ) : ℤ) - (j.val : ℤ)) : ℤ) : ℚ) := by
         exact_mod_cast card_rankLayer_prod_fin_eq_sliding_sum hNMP s (r + 1)
       rw [Int.cast_natCast] at hQ; rw [hQ]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       dsimp only [c]; rw [Fin.val_castSucc, ← hWQ_ext]; congr 1
     have hsum_c_succ : ∑ i : Fin (s + 1), c i.succ = (#(rankLayer ρ' r) : ℚ) := by
       have hQ : ((#(rankLayer ρ' r) : ℤ) : ℚ) =
-          ∑ j : Fin (s + 1), ((zeroExtendFin W ((r : ℤ) - (j.1 : ℤ)) : ℤ) : ℚ) := by
+          ∑ j : Fin (s + 1), ((zeroExtendFin W ((r : ℤ) - (j.val : ℤ)) : ℤ) : ℚ) := by
         exact_mod_cast card_rankLayer_prod_fin_eq_sliding_sum hNMP s r
       rw [Int.cast_natCast] at hQ; rw [hQ]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -1223,7 +1229,7 @@ private def piCongrOrderIso' {ι κ : Type*} (e : ι ≃ κ) (s : κ → ℕ) :
 
 private lemma hasNormalizedMatching_and_isLogConcaveFin_fin (n : ℕ) (s : Fin n → ℕ) :
     HasNormalizedMatching (chainProdRank s) (∑ i, s i) ∧
-      IsLogConcaveFin (fun r : Fin ((∑ i, s i) + 1) ↦ #(rankLayer (chainProdRank s) r.1)) := by
+      IsLogConcaveFin (fun r : Fin ((∑ i, s i) + 1) ↦ #(rankLayer (chainProdRank s) r.val)) := by
   induction n with
   | zero =>
     refine ⟨⟨fun x ↦ chainProdRank_le_sum s x, fun k hk ↦ rankLayer_chainProdRank_nonempty hk,
@@ -1261,7 +1267,7 @@ theorem hasNormalizedMatching_chainProd {ι : Type*} [Fintype ι] [DecidableEq �
 of finite chains `(i : ι) → Fin (s i + 1)` is log-concave (`IsLogConcaveFin`). -/
 theorem isLogConcaveFin_card_rankLayer_chainProd {ι : Type*} [Fintype ι] [DecidableEq ι]
     (s : ι → ℕ) :
-    IsLogConcaveFin (fun r : Fin ((∑ i, s i) + 1) ↦ #(rankLayer (chainProdRank s) r.1)) := by
+    IsLogConcaveFin (fun r : Fin ((∑ i, s i) + 1) ↦ #(rankLayer (chainProdRank s) r.val)) := by
   let e : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
   obtain ⟨_, hlc₀⟩ := hasNormalizedMatching_and_isLogConcaveFin_fin (Fintype.card ι) (s ∘ e)
   have hrank : ∀ x, chainProdRank s (piCongrOrderIso' e s x) = chainProdRank (s ∘ e) x := fun x ↦ by

@@ -66,6 +66,11 @@ commutative group `G`:
   `Complex.not_isNegativeDefiniteFun_neg_one`, `Complex.not_isNegativeDefiniteFun_neg_sq_ofReal`,
   `Complex.not_norm_neg_I_mul_add_sub_sub_le`, `Complex.not_abs_sq_add_sq_sub_add_sq_le`,
   `Complex.sq_ofReal_abs_re_add_sub_add_eq`.
+
+## References
+
+* Vitaly Makogin, Evgeny Spodarev, *A short memory condition for infinitely divisible random
+  fields*, arXiv:2407.09205 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -450,12 +455,13 @@ theorem IsNegativeDefiniteFun.isPositiveDefiniteSub_exp_neg_mul (hψ : IsNegativ
       (fun x y : G ↦ Complex.exp ((t : ℂ) * (ψ x + star (ψ y) - ψ (x - y)))) :=
     (hψ.posSemidef.smul ht').complex_exp
   let g : G → ℂ := fun x ↦ Complex.exp (-(t : ℂ) * star (ψ x))
-  have hhad := (posSemidef_rankOne g).hadamard hexpK
-  have heq : (Matrix.of fun x y : G ↦ star (g x) * g y) ⊙
+  have hhad := (Matrix.posSemidef_vecMulVec_star_self g).hadamard hexpK
+  have heq : Matrix.vecMulVec (star g) g ⊙
       Matrix.of (fun x y : G ↦ Complex.exp ((t : ℂ) * (ψ x + star (ψ y) - ψ (x - y)))) =
       fun x y : G ↦ Complex.exp (-(t : ℂ) * ψ (x - y)) := by
     ext x y
-    simp only [Matrix.hadamard_apply, Matrix.of_apply, g, Complex.star_def, ← Complex.exp_conj]
+    simp only [Matrix.hadamard_apply, Matrix.vecMulVec_apply, Pi.star_apply, Matrix.of_apply,
+      g, Complex.star_def, ← Complex.exp_conj]
     simp only [← Complex.exp_add, map_mul, _root_.map_neg, Complex.conj_ofReal, Complex.conj_conj]
     congr 1; ring
   exact heq ▸ hhad

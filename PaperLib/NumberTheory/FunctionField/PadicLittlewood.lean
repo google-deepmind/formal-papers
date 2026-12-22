@@ -30,6 +30,11 @@ invariance of $t$-LC, and Robertson's polynomial-substitution theorem.
   `LaurentSeries.padicLittlewoodInf_substInv_eq_pow`,
   `LaurentSeries.padicLittlewoodInf_substInv_eq_zpow`,
   `LaurentSeries.not_satisfiesPadicLittlewood_substInv`
+
+## References
+
+* Samuel Garrett, Steven Robertson, *Counterexamples to the $p(t)$-adic Littlewood Conjecture
+  Over Small Finite Fields*, arXiv:2405.14454 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -58,11 +63,12 @@ theorem satisfiesPadicLittlewood_iff_forall_pos {p : ℕ} {α : ℝ} :
   let f : ℕ+ → ℝ := fun n ↦
     (n : ℝ) * (p : ℝ) ^ (-(padicValNat p n : ℤ)) * |(n : ℝ) * α - round ((n : ℝ) * α)|
   have hf : ∀ n : ℕ+, 0 ≤ f n := fun n ↦
-    mul_nonneg (mul_nonneg (Nat.cast_nonneg n.1) (zpow_nonneg (Nat.cast_nonneg p) _)) (abs_nonneg _)
+    mul_nonneg (mul_nonneg (Nat.cast_nonneg n.val) (zpow_nonneg (Nat.cast_nonneg p) _))
+        (abs_nonneg _)
   rw [satisfiesPadicLittlewood_def]
   refine ⟨fun hs ε hε ↦ ?_, fun h ↦ le_antisymm ?_ (Real.sInf_nonneg fun _ ⟨n, hn⟩ ↦ hn ▸ hf n)⟩
   · obtain ⟨_, ⟨n, rfl⟩, hn⟩ := exists_lt_of_csInf_lt (Set.range_nonempty f) (hs ▸ hε)
-    exact ⟨n.1, n.2, hn⟩
+    exact ⟨n.val, n.property, hn⟩
   · refine le_of_forall_pos_le_add fun ε hε ↦ ?_; obtain ⟨n, hn, hfn⟩ := h ε hε; rw [zero_add]
     exact (csInf_le ⟨0, Set.forall_mem_range.mpr hf⟩ ⟨⟨n, hn⟩, rfl⟩).trans hfn.le
 
@@ -235,10 +241,10 @@ theorem padicLittlewoodProd_nonneg {q : ℝ} (hq : 0 ≤ q) (p : k[X]) (Θ : Lau
 
 /-- The $p(t)$-adic Littlewood infimum over nonzero $N \in k[X]$. -/
 noncomputable def padicLittlewoodInf (q : ℝ) (p : k[X]) (Θ : LaurentSeries k) : ℝ :=
-  sInf (Set.range (fun N : {f : k[X] // f ≠ 0} ↦ padicLittlewoodProd q p Θ N.1))
+  sInf (Set.range (fun N : {f : k[X] // f ≠ 0} ↦ padicLittlewoodProd q p Θ N.val))
 
 lemma padicLittlewoodInf_def (q : ℝ) (p : k[X]) (Θ : LaurentSeries k) : padicLittlewoodInf q p Θ =
-    sInf (Set.range (fun N : {f : k[X] // f ≠ 0} ↦ padicLittlewoodProd q p Θ N.1)) := rfl
+    sInf (Set.range (fun N : {f : k[X] // f ≠ 0} ↦ padicLittlewoodProd q p Θ N.val)) := rfl
 
 /-- The $t$-adic Littlewood infimum (`p = X`). -/
 noncomputable def tAdicLittlewoodInf (q : ℝ) (Θ : LaurentSeries k) : ℝ :=
@@ -272,29 +278,29 @@ lemma functionFieldPadicLittlewoodConjecture_def : FunctionFieldPadicLittlewoodC
 
 theorem padicLittlewoodInf_nonneg {q : ℝ} (hq : 0 ≤ q) (p : k[X]) (Θ : LaurentSeries k) :
     0 ≤ padicLittlewoodInf q p Θ :=
-  Real.sInf_nonneg fun _ ⟨N, hN⟩ ↦ hN ▸ padicLittlewoodProd_nonneg hq p Θ N.1
+  Real.sInf_nonneg fun _ ⟨N, hN⟩ ↦ hN ▸ padicLittlewoodProd_nonneg hq p Θ N.val
 
 theorem le_padicLittlewoodInf_iff {q : ℝ} (hq : 0 ≤ q) (p : k[X]) (Θ : LaurentSeries k) {c : ℝ} :
     c ≤ padicLittlewoodInf q p Θ ↔ ∀ N : k[X], N ≠ 0 → c ≤ padicLittlewoodProd q p Θ N := by
-  let f : {f : k[X] // f ≠ 0} → ℝ := fun N ↦ padicLittlewoodProd q p Θ N.1
+  let f : {f : k[X] // f ≠ 0} → ℝ := fun N ↦ padicLittlewoodProd q p Θ N.val
   have hbdd : BddBelow (Set.range f) :=
-    ⟨0, Set.forall_mem_range.mpr fun N ↦ padicLittlewoodProd_nonneg hq p Θ N.1⟩
+    ⟨0, Set.forall_mem_range.mpr fun N ↦ padicLittlewoodProd_nonneg hq p Θ N.val⟩
   have hne : (Set.range f).Nonempty := ⟨f ⟨1, one_ne_zero⟩, ⟨⟨1, one_ne_zero⟩, rfl⟩⟩
   rw [padicLittlewoodInf_def]; change c ≤ sInf (Set.range f) ↔ _; rw [le_csInf_iff hbdd hne]
-  exact ⟨fun h N hN ↦ h (f ⟨N, hN⟩) ⟨⟨N, hN⟩, rfl⟩, fun h _ ⟨N, hN⟩ ↦ hN ▸ h N.1 N.2⟩
+  exact ⟨fun h N hN ↦ h (f ⟨N, hN⟩) ⟨⟨N, hN⟩, rfl⟩, fun h _ ⟨N, hN⟩ ↦ hN ▸ h N.val N.property⟩
 
 theorem padicLittlewoodInf_le_of_ne_zero {q : ℝ} (hq : 0 ≤ q) (p : k[X]) (Θ : LaurentSeries k)
     {N : k[X]} (hN : N ≠ 0) : padicLittlewoodInf q p Θ ≤ padicLittlewoodProd q p Θ N :=
-  csInf_le ⟨0, fun _ ⟨M, hM⟩ ↦ hM ▸ padicLittlewoodProd_nonneg hq p Θ M.1⟩ ⟨⟨N, hN⟩, rfl⟩
+  csInf_le ⟨0, fun _ ⟨M, hM⟩ ↦ hM ▸ padicLittlewoodProd_nonneg hq p Θ M.val⟩ ⟨⟨N, hN⟩, rfl⟩
 
 theorem satisfiesPadicLittlewood_iff_forall_pos {q : ℝ} (hq : 0 ≤ q) (p : k[X])
     (Θ : LaurentSeries k) : SatisfiesPadicLittlewood q p Θ ↔
       ∀ ε > (0 : ℝ), ∃ N : k[X], N ≠ 0 ∧ padicLittlewoodProd q p Θ N < ε := by
-  let f : {f : k[X] // f ≠ 0} → ℝ := fun N ↦ padicLittlewoodProd q p Θ N.1
+  let f : {f : k[X] // f ≠ 0} → ℝ := fun N ↦ padicLittlewoodProd q p Θ N.val
   have hne : (Set.range f).Nonempty := ⟨f ⟨1, one_ne_zero⟩, ⟨⟨1, one_ne_zero⟩, rfl⟩⟩
   rw [satisfiesPadicLittlewood_def]
   refine ⟨fun h ε hε ↦ ?_, fun h ↦ le_antisymm ?_ (padicLittlewoodInf_nonneg hq p Θ)⟩
-  · obtain ⟨_, ⟨N, rfl⟩, hN⟩ := exists_lt_of_csInf_lt hne (h ▸ hε); exact ⟨N.1, N.2, hN⟩
+  · obtain ⟨_, ⟨N, rfl⟩, hN⟩ := exists_lt_of_csInf_lt hne (h ▸ hε); exact ⟨N.val, N.property, hN⟩
   · refine le_of_forall_pos_le_add fun ε hε ↦ ?_; obtain ⟨N, hN, hprod⟩ := h ε hε; rw [zero_add]
     exact (padicLittlewoodInf_le_of_ne_zero hq p Θ hN).trans hprod.le
 
@@ -432,7 +438,7 @@ theorem tAdicLittlewoodInf_map_eq {k K : Type*} [Field k] [Field K] (φ : k →+
       dsimp only [N']; rw [← Polynomial.lcoeff_apply, map_sum]
       simp_rw [Polynomial.lcoeff_apply, Polynomial.coeff_monomial, Finsupp.single_apply]
       by_cases hi : i < N.natDegree + 1
-      · rw [Finset.sum_eq_single i (fun _ _ hj ↦ ite_eq_right hj)
+      · rw [Finset.sum_eq_single i (fun _ _ hj ↦ ite_eq_right hj.symm)
           (fun h ↦ absurd (Finset.mem_range.mpr hi) h), ite_eq_left rfl]
       · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), map_zero,
           Finset.sum_eq_zero fun _ hj ↦ ite_eq_right (by have := Finset.mem_range.mp hj; omega)]
@@ -721,32 +727,32 @@ private lemma sum_ne_zero_and_deg_le {α D ι : Type*} [AddCommGroup α] [Linear
 $N = \sum_{j < \deg p} X^j N_j(p)$ for nonconstant `p : k[X]`. -/
 theorem exists_basePDecomp {p : k[X]} (hp : 0 < p.natDegree) (N : k[X]) :
     ∃ f : Fin p.natDegree → k[X],
-      N = ∑ j : Fin p.natDegree, Polynomial.X ^ j.1 * (f j).comp p := by
+      N = ∑ j : Fin p.natDegree, Polynomial.X ^ j.val * (f j).comp p := by
   classical
   suffices ∀ n : ℕ, ∀ N : k[X], N.natDegree ≤ n → ∃ f : Fin p.natDegree → k[X],
-      N = ∑ j : Fin p.natDegree, Polynomial.X ^ j.1 * (f j).comp p from this N.natDegree N le_rfl
+      N = ∑ j : Fin p.natDegree, Polynomial.X ^ j.val * (f j).comp p from this N.natDegree N le_rfl
   intro n; induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro N hNn; rcases eq_or_ne N 0 with rfl | hN; · exact ⟨fun _ ↦ 0, by simp⟩
     have hmod : N % p = ∑ j : Fin p.natDegree,
-        Polynomial.X ^ j.1 * (Polynomial.C ((N % p).coeff j.1)).comp p := by
+        Polynomial.X ^ j.val * (Polynomial.C ((N % p).coeff j.val)).comp p := by
       conv_lhs => rw [Polynomial.as_sum_range' (N % p) p.natDegree
         (Polynomial.natDegree_mod_lt N hp.ne')]
       rw [← Fin.sum_univ_eq_sum_range]; exact Finset.sum_congr rfl fun j _ ↦ by
         rw [Polynomial.C_comp, ← Polynomial.C_mul_X_pow_eq_monomial, mul_comm]
     by_cases hdiv0 : N / p = 0
-    · refine ⟨fun j ↦ Polynomial.C ((N % p).coeff j.1), ?_⟩
+    · refine ⟨fun j ↦ Polynomial.C ((N % p).coeff j.val), ?_⟩
       have hNp := (EuclideanDomain.div_add_mod N p).symm
       rwa [hdiv0, mul_zero, zero_add, hmod] at hNp
     · have hd := Polynomial.degree_div_lt hN (Polynomial.natDegree_pos_iff_degree_pos.mp hp)
       rw [Polynomial.degree_eq_natDegree hdiv0, Polynomial.degree_eq_natDegree hN,
         Nat.cast_lt] at hd
       obtain ⟨g, hg⟩ := ih (N / p).natDegree (hd.trans_le hNn) (N / p) le_rfl
-      refine ⟨fun j ↦ Polynomial.C ((N % p).coeff j.1) + Polynomial.X * g j, ?_⟩
+      refine ⟨fun j ↦ Polynomial.C ((N % p).coeff j.val) + Polynomial.X * g j, ?_⟩
       calc N = p * (N / p) + N % p := (EuclideanDomain.div_add_mod N p).symm
-        _ = p * (∑ j : Fin p.natDegree, Polynomial.X ^ j.1 * (g j).comp p) +
-              ∑ j : Fin p.natDegree, Polynomial.X ^ j.1 *
-                (Polynomial.C ((N % p).coeff j.1)).comp p := by conv_lhs => rw [hg, hmod]
+        _ = p * (∑ j : Fin p.natDegree, Polynomial.X ^ j.val * (g j).comp p) +
+              ∑ j : Fin p.natDegree, Polynomial.X ^ j.val *
+                (Polynomial.C ((N % p).coeff j.val)).comp p := by conv_lhs => rw [hg, hmod]
         _ = _ := by
             rw [Finset.mul_sum, ← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun j _ ↦ by
               rw [Polynomial.add_comp, Polynomial.mul_comp, Polynomial.X_comp, mul_add]; ring
@@ -759,38 +765,38 @@ private lemma comp_ne_zero_of_natDegree_pos {p f : k[X]} (hp : 0 < p.natDegree) 
 
 private lemma basePDecomp_inj {p : k[X]} (hp : 0 < p.natDegree) (f : Fin p.natDegree → k[X]) :
     ∀ a ∈ (Finset.univ : Finset (Fin p.natDegree)), ∀ b ∈ (Finset.univ : Finset (Fin p.natDegree)),
-      Polynomial.X ^ a.1 * (f a).comp p ≠ 0 → Polynomial.X ^ b.1 * (f b).comp p ≠ 0 →
-      a ≠ b → (Polynomial.X ^ a.1 * (f a).comp p).natDegree ≠
-        (Polynomial.X ^ b.1 * (f b).comp p).natDegree := by
+      Polynomial.X ^ a.val * (f a).comp p ≠ 0 → Polynomial.X ^ b.val * (f b).comp p ≠ 0 →
+      a ≠ b → (Polynomial.X ^ a.val * (f a).comp p).natDegree ≠
+        (Polynomial.X ^ b.val * (f b).comp p).natDegree := by
   intro a _ b _ ha0 hb0 hab heq
   have hdeg (c : Fin p.natDegree) (hc : f c ≠ 0) :
-      (Polynomial.X ^ c.1 * (f c).comp p).natDegree = c.1 + p.natDegree * (f c).natDegree := by
-    rw [Polynomial.natDegree_mul (pow_ne_zero c.1 Polynomial.X_ne_zero)
+      (Polynomial.X ^ c.val * (f c).comp p).natDegree = c.val + p.natDegree * (f c).natDegree := by
+    rw [Polynomial.natDegree_mul (pow_ne_zero c.val Polynomial.X_ne_zero)
         (comp_ne_zero_of_natDegree_pos hp hc), Polynomial.natDegree_X_pow,
       Polynomial.natDegree_comp, mul_comm]
   rw [hdeg a fun h ↦ ha0 (by simp [h]), hdeg b fun h ↦ hb0 (by simp [h])] at heq
   have hmod := congrArg (· % p.natDegree) heq
-  rw [Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt a.2,
-    Nat.mod_eq_of_lt b.2] at hmod
+  rw [Nat.add_mul_mod_self_left, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt a.isLt,
+    Nat.mod_eq_of_lt b.isLt] at hmod
   exact hab (Fin.ext hmod)
 
 private lemma basePDecomp_sum_ne_zero_and_deg_le {p : k[X]} (hp : 0 < p.natDegree)
     (f : Fin p.natDegree → k[X]) {j : Fin p.natDegree} (hj : f j ≠ 0) :
-    ∑ i : Fin p.natDegree, Polynomial.X ^ i.1 * (f i).comp p ≠ 0 ∧
-      j.1 + p.natDegree * (f j).natDegree ≤
-        (∑ i : Fin p.natDegree, Polynomial.X ^ i.1 * (f i).comp p).natDegree := by
-  have hj0 := mul_ne_zero (pow_ne_zero j.1 Polynomial.X_ne_zero)
+    ∑ i : Fin p.natDegree, Polynomial.X ^ i.val * (f i).comp p ≠ 0 ∧
+      j.val + p.natDegree * (f j).natDegree ≤
+        (∑ i : Fin p.natDegree, Polynomial.X ^ i.val * (f i).comp p).natDegree := by
+  have hj0 := mul_ne_zero (pow_ne_zero j.val Polynomial.X_ne_zero)
     (comp_ne_zero_of_natDegree_pos hp hj)
   have hlt_add (x y : k[X]) (_ : x ≠ 0) (_ : y ≠ 0) (hlt : y.natDegree < x.natDegree) :
       x + y ≠ 0 ∧ (x + y).natDegree = x.natDegree :=
     ⟨fun h0 ↦ by rw [eq_neg_of_add_eq_zero_left h0, Polynomial.natDegree_neg] at hlt; omega,
       Polynomial.natDegree_add_eq_left_of_natDegree_lt hlt⟩
   obtain ⟨hne, hle⟩ := sum_ne_zero_and_deg_le (α := k[X]) (D := ℕ) Polynomial.natDegree hlt_add
-    Finset.univ (fun i : Fin p.natDegree ↦ Polynomial.X ^ i.1 * (f i).comp p)
+    Finset.univ (fun i : Fin p.natDegree ↦ Polynomial.X ^ i.val * (f i).comp p)
     (basePDecomp_inj hp f) (Finset.mem_univ j) hj0
-  have hdeg : (Polynomial.X ^ j.1 * (f j).comp p).natDegree =
-      j.1 + p.natDegree * (f j).natDegree := by
-    rw [Polynomial.natDegree_mul (pow_ne_zero j.1 Polynomial.X_ne_zero)
+  have hdeg : (Polynomial.X ^ j.val * (f j).comp p).natDegree =
+      j.val + p.natDegree * (f j).natDegree := by
+    rw [Polynomial.natDegree_mul (pow_ne_zero j.val Polynomial.X_ne_zero)
       (comp_ne_zero_of_natDegree_pos hp hj), Polynomial.natDegree_X_pow,
       Polynomial.natDegree_comp, Nat.mul_comm]
   exact ⟨hne, hdeg ▸ hle⟩
@@ -798,22 +804,23 @@ private lemma basePDecomp_sum_ne_zero_and_deg_le {p : k[X]} (hp : 0 < p.natDegre
 /-- Uniqueness of the base-`p` polynomial decomposition. -/
 theorem eq_of_sum_X_pow_mul_comp_eq {p : k[X]} (hp : 0 < p.natDegree)
     {f g : Fin p.natDegree → k[X]}
-    (h : ∑ j : Fin p.natDegree, Polynomial.X ^ j.1 * (f j).comp p =
-         ∑ j : Fin p.natDegree, Polynomial.X ^ j.1 * (g j).comp p) : f = g := by
+    (h : ∑ j : Fin p.natDegree, Polynomial.X ^ j.val * (f j).comp p =
+         ∑ j : Fin p.natDegree, Polynomial.X ^ j.val * (g j).comp p) : f = g := by
   ext1 j; by_contra hne
-  have h0 : ∑ i : Fin p.natDegree, Polynomial.X ^ i.1 * (f i - g i).comp p = 0 := by
+  have h0 : ∑ i : Fin p.natDegree, Polynomial.X ^ i.val * (f i - g i).comp p = 0 := by
     simp_rw [Polynomial.sub_comp, mul_sub, Finset.sum_sub_distrib, h, sub_self]
   exact (basePDecomp_sum_ne_zero_and_deg_le hp (fun i ↦ f i - g i) (sub_ne_zero.mpr hne)).1 h0
 
 private lemma basePDecomp_natDegree_and_polyVal {p N : k[X]} (hp : 0 < p.natDegree)
-    {f : Fin p.natDegree → k[X]} (hN : N = ∑ j : Fin p.natDegree, Polynomial.X ^ j.1 * (f j).comp p)
+    {f : Fin p.natDegree →
+        k[X]} (hN : N = ∑ j : Fin p.natDegree, Polynomial.X ^ j.val * (f j).comp p)
     {j : Fin p.natDegree} (hj : f j ≠ 0) :
-    j.1 + p.natDegree * (f j).natDegree ≤ N.natDegree ∧
+    j.val + p.natDegree * (f j).natDegree ≤ N.natDegree ∧
       polyVal p N ≤ polyVal (Polynomial.X : k[X]) (f j) := by
   refine ⟨hN ▸ (basePDecomp_sum_ne_zero_and_deg_le hp f hj).2, ?_⟩
   obtain ⟨M, hM⟩ := pow_polyVal_dvd p N; obtain ⟨g, hg⟩ := exists_basePDecomp hp M
-  have hN' : ∑ i : Fin p.natDegree, Polynomial.X ^ i.1 * (f i).comp p =
-      ∑ i : Fin p.natDegree, Polynomial.X ^ i.1 * (Polynomial.X ^ polyVal p N * g i).comp p := by
+  have hN' : ∑ i : Fin p.natDegree, Polynomial.X ^ i.val * (f i).comp p =
+      ∑ i : Fin p.natDegree, Polynomial.X ^ i.val * (Polynomial.X ^ polyVal p N * g i).comp p := by
     conv_lhs => rw [← hN, hM, hg]
     rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ ↦ by
       rw [Polynomial.mul_comp, Polynomial.X_pow_comp]; ring
@@ -867,12 +874,12 @@ private lemma padicLittlewoodInf_substInv_le {q : ℝ} (hq : 1 < q) {p : k[X]}
     (((continuous_pow p.natDegree).continuousAt :
       Filter.Tendsto (fun x : ℝ ↦ x ^ p.natDegree) (nhds s) (nhds (s ^ p.natDegree))).eventually
       (gt_mem_nhds (lt_of_not_ge hgt)))
-  let g : {f : k[X] // f ≠ 0} → ℝ := fun M ↦ padicLittlewoodProd q Polynomial.X Θ M.1
+  let g : {f : k[X] // f ≠ 0} → ℝ := fun M ↦ padicLittlewoodProd q Polynomial.X Θ M.val
   have hg_ne : (Set.range g).Nonempty := ⟨g ⟨1, one_ne_zero⟩, ⟨⟨1, one_ne_zero⟩, rfl⟩⟩
   obtain ⟨_, ⟨M, rfl⟩, hMlt⟩ := exists_lt_of_csInf_lt hg_ne
     (show sInf (Set.range g) < s + δ by change tAdicLittlewoodInf q Θ < s + δ; linarith)
-  have hs_le : s ≤ g M := padicLittlewoodInf_le_of_ne_zero hq0.le Polynomial.X Θ M.2
-  exact (hbound M.1 M.2).not_gt <| hδ <| by
+  have hs_le : s ≤ g M := padicLittlewoodInf_le_of_ne_zero hq0.le Polynomial.X Θ M.property
+  exact (hbound M.val M.property).not_gt <| hδ <| by
     rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hs_le)]; linarith
 
 private lemma le_padicLittlewoodInf_substInv {q : ℝ} (hq : 1 < q) {p : k[X]}
@@ -882,14 +889,14 @@ private lemma le_padicLittlewoodInf_substInv {q : ℝ} (hq : 1 < q) {p : k[X]}
   rw [le_padicLittlewoodInf_iff hq0.le]; intro N hN; obtain ⟨f, hNeq⟩ := exists_basePDecomp hp N
   let Q (j : Fin p.natDegree) := infPolyPart k (toInf k (f j) * Θ)
   let R (j : Fin p.natDegree) := infFracPart k (toInf k (f j) * Θ)
-  let T (j : Fin p.natDegree) := toInf k (Polynomial.X ^ j.1) * substInv p (R j)
+  let T (j : Fin p.natDegree) := toInf k (Polynomial.X ^ j.val) * substInv p (R j)
   have hR_frac (j : Fin p.natDegree) : ∀ n ≤ 0, (R j).coeff n = 0 := fun n hn ↦ by
     rw [coeff_infFracPart, ite_eq_right (by omega)]
   have hT_deg (j : Fin p.natDegree) (hRj : R j ≠ 0) :
-      T j ≠ 0 ∧ infDeg (T j) = (j.1 : ℤ) + p.natDegree * infDeg (R j) := by
+      T j ≠ 0 ∧ infDeg (T j) = (j.val : ℤ) + p.natDegree * infDeg (R j) := by
     obtain ⟨hsub_ne, hsub_deg⟩ := infDeg_substInv hp (hR_frac j) hRj
-    have hX_ne : toInf k (Polynomial.X ^ j.1) ≠ 0 := by
-      rw [map_pow]; exact pow_ne_zero j.1 (toInf_ne_zero (by simp))
+    have hX_ne : toInf k (Polynomial.X ^ j.val) ≠ 0 := by
+      rw [map_pow]; exact pow_ne_zero j.val (toInf_ne_zero (by simp))
     exact ⟨mul_ne_zero hX_ne hsub_ne, by rw [infDeg_mul hX_ne hsub_ne, toInf_apply,
       infDeg_toLaurentInf_poly, Polynomial.natDegree_X_pow, hsub_deg]⟩
   have hT_frac (j : Fin p.natDegree) : ∀ n ≤ 0, (T j).coeff n = 0 := by
@@ -899,17 +906,17 @@ private lemma le_padicLittlewoodInf_substInv {q : ℝ} (hq : 1 < q) {p : k[X]}
       have h0 := (hR_frac j) (R j).order (by rw [infDeg_def] at hlt; omega)
       rwa [← infSgn_def, infSgn_eq_zero_iff] at h0
     have hTdeg_le : infDeg (T j) ≤ -1 := by
-      rw [hTdeg]; have hj_lt : (j.1 : ℤ) < p.natDegree := Int.ofNat_lt.mpr j.2; nlinarith
+      rw [hTdeg]; have hj_lt : (j.val : ℤ) < p.natDegree := Int.ofNat_lt.mpr j.isLt; nlinarith
     exact fun n hn ↦ (infDeg_le_iff_forall_coeff_eq_zero hTne).mp hTdeg_le n (by omega)
   have hsplit : toInf k N * substInv p Θ =
-      toInf k (∑ j : Fin p.natDegree, Polynomial.X ^ j.1 * (Q j).comp p) +
+      toInf k (∑ j : Fin p.natDegree, Polynomial.X ^ j.val * (Q j).comp p) +
         ∑ j : Fin p.natDegree, T j := by
     calc toInf k N * substInv p Θ
-        = ∑ j : Fin p.natDegree, toInf k (Polynomial.X ^ j.1) *
+        = ∑ j : Fin p.natDegree, toInf k (Polynomial.X ^ j.val) *
             (toInf k ((f j).comp p) * substInv p Θ) := by
           conv_lhs => rw [hNeq]
           simp_rw [map_sum, map_mul, Finset.sum_mul, mul_assoc]
-      _ = ∑ j : Fin p.natDegree, (toInf k (Polynomial.X ^ j.1 * (Q j).comp p) + T j) :=
+      _ = ∑ j : Fin p.natDegree, (toInf k (Polynomial.X ^ j.val * (Q j).comp p) + T j) :=
           Finset.sum_congr rfl fun j _ ↦ by
             rw [toInf_apply ((f j).comp p), toLaurentInf_comp_mul_substInv hp hΘ (f j), mul_add]
             simp_rw [← toInf_apply]; rw [← map_mul]
@@ -927,8 +934,8 @@ private lemma le_padicLittlewoodInf_substInv {q : ℝ} (hq : 1 < q) {p : k[X]}
         (hT_deg b fun h ↦ hb0 (by simp [T, h])).2] at heq
       have hmod := congrArg (· % (p.natDegree : ℤ)) heq
       rw [Int.add_mul_emod_self_left, Int.add_mul_emod_self_left,
-        Int.emod_eq_of_lt (Int.natCast_nonneg a.1) (Int.ofNat_lt.mpr a.2),
-        Int.emod_eq_of_lt (Int.natCast_nonneg b.1) (Int.ofNat_lt.mpr b.2)] at hmod
+        Int.emod_eq_of_lt (Int.natCast_nonneg a.val) (Int.ofNat_lt.mpr a.isLt),
+        Int.emod_eq_of_lt (Int.natCast_nonneg b.val) (Int.ofNat_lt.mpr b.isLt)] at hmod
       exact hab (Fin.ext (Int.ofNat.inj hmod))
     obtain ⟨hRtot_ne, hRtot_deg⟩ := sum_ne_zero_and_deg_le infDeg
       (fun x y hx hy h ↦ ⟨add_ne_zero_of_infDeg_lt h, infDeg_add_eq_left hx hy h⟩) Finset.univ T
@@ -957,7 +964,7 @@ private lemma le_padicLittlewoodInf_substInv {q : ℝ} (hq : 1 < q) {p : k[X]}
     have h2 : (p.natDegree : ℤ) * polyVal p N ≤
         (p.natDegree : ℤ) * polyVal (Polynomial.X : k[X]) (f j) := by
       exact_mod_cast Nat.mul_le_mul_left p.natDegree hval_le
-    linarith [Int.natCast_nonneg j.1]
+    linarith [Int.natCast_nonneg j.val]
   · push Not at hR_ex
     obtain ⟨j, hfj⟩ : ∃ j : Fin p.natDegree, f j ≠ 0 := by
       by_contra h_all; push Not at h_all

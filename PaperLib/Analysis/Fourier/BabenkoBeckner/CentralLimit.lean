@@ -6,12 +6,15 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.BooleanFunction.ComplexSpectral
-public import Mathlib.MeasureTheory.Measure.LevyConvergence
+public import PaperLib.Analysis.Fourier.BecknerHardy.BecknerHypercontractivity
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.RingTheory.Polynomial.Hermite.Real
 
 import PaperLib.Analysis.BooleanFunction.ComplexHypercontractivity
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
@@ -22,8 +25,11 @@ This module develops the discrete-to-Gaussian half of Beckner's (1975) proof of 
 one-dimensional Hausdorff–Young inequality:
 
 1. **Sharp Babenko–Beckner constant**: `MeasureTheory.babenkoBecknerConst`
-   $A_p = \bigl(p^{1/p} / (p')^{1/p'}\bigr)^{1/2}$ ($1/p + 1/p' = 1$), positivity, endpoint values
-   at $p = 1, 2$, strict inequality $A_p < 1$ for $1 < p < 2$, and conjugate-exponent formulas.
+   $A_p = \bigl(p^{1/p} / (p')^{1/p'}\bigr)^{1/2}$ ($1/p + 1/p' = 1$), defined directly via the
+   canonical `MeasureTheory.becknerConst (ENNReal.ofReal p)` from
+   `PaperLib.Analysis.Fourier.BecknerHardy.BecknerHypercontractivity`, together with bridge
+   identities, positivity, endpoint values at $p = 1, 2$, strict inequality $A_p < 1$ for
+   $1 < p < 2$, and conjugate-exponent formulas.
 2. **De Moivre–Laplace weak convergence & uniform sub-Gaussian moments**:
    `MeasureTheory.rademacherSum`, characteristic function `(cos (t / √n)) ^ n`, convergence in
    distribution to `ProbabilityTheory.gaussianReal 0 1`, and uniform exponential and polynomial
@@ -39,7 +45,8 @@ one-dimensional Hausdorff–Young inequality:
 
 ## Main declarations
 
-* `MeasureTheory.babenkoBecknerConst`, `MeasureTheory.babenkoBecknerConst_pos`,
+* `MeasureTheory.babenkoBecknerConst`, `MeasureTheory.babenkoBecknerConst_eq_becknerConst`,
+  `MeasureTheory.becknerConst_eq_babenkoBecknerConst`, `MeasureTheory.babenkoBecknerConst_pos`,
   `MeasureTheory.babenkoBecknerConst_le_one`, `MeasureTheory.babenkoBecknerConst_lt_one`,
   `MeasureTheory.babenkoBecknerConst_eq_of_conjExponent`,
   `MeasureTheory.babenkoBecknerConst_mul_conjExponent`.
@@ -51,9 +58,14 @@ one-dimensional Hausdorff–Young inequality:
   `MeasureTheory.isWalshHomogeneous_symWalsh`, `MeasureTheory.symWalsh_eq_eval_krawtchoukPoly`,
   `MeasureTheory.tendstoUniformlyOn_eval_krawtchoukPoly`.
 * `MeasureTheory.rpow_integral_hermite_gaussianReal_le`.
+
+## References
+
+* Iñaki Garrido, Filippo Persico, Denis Zelent, *A Note on the Norm of the Embedding of
+  $\text{PW}^2$ into $\text{PW}^q$*, arXiv:2609.02541 (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -67,89 +79,72 @@ namespace MeasureTheory
 section BabenkoBecknerConst
 
 /-- The sharp Babenko–Beckner constant $A_p = \bigl(p^{1/p} / (p')^{1/p'}\bigr)^{1/2}$
-for $p > 1$ ($p' = p / (p - 1)$), extended continuously to $1$ for $p \le 1$. -/
-def babenkoBecknerConst (p : ℝ) : ℝ :=
-  if 1 < p then Real.sqrt (p ^ (1 / p) / (p / (p - 1)) ^ (1 / (p / (p - 1)))) else 1
+for $p > 1$ ($p' = p / (p - 1)$), extended continuously to $1$ for $p \le 1$, unified with
+`MeasureTheory.becknerConst (ENNReal.ofReal p)`. -/
+@[expose] def babenkoBecknerConst (p : ℝ) : ℝ :=
+  becknerConst (ENNReal.ofReal p)
+
+/-- Bridge identifying `MeasureTheory.babenkoBecknerConst p` with
+`MeasureTheory.becknerConst (ENNReal.ofReal p)`. -/
+theorem babenkoBecknerConst_eq_becknerConst (p : ℝ) :
+    babenkoBecknerConst p = becknerConst (ENNReal.ofReal p) := rfl
+
+/-- Bridge identifying `MeasureTheory.becknerConst p` with
+`MeasureTheory.babenkoBecknerConst p.toReal` for every `p : ℝ≥0∞`. -/
+theorem becknerConst_eq_babenkoBecknerConst (p : ℝ≥0∞) :
+    becknerConst p = babenkoBecknerConst p.toReal := by
+  rw [babenkoBecknerConst_eq_becknerConst]
+  rcases le_or_gt p 1 with hp1 | hp1
+  · have hp_r : p.toReal ≤ 1 := by
+      simpa only [ENNReal.toReal_one] using ENNReal.toReal_mono ENNReal.one_ne_top hp1
+    simp only [becknerConst_def, becknerRatio_def, hp1, true_or, ↓reduceIte,
+      ENNReal.ofReal_le_one.mpr hp_r]
+  · rcases eq_or_ne p ⊤ with rfl | hp_top
+    · simp only [becknerConst_top, ENNReal.toReal_top, ENNReal.ofReal_zero]
+      simp only [becknerConst_def, becknerRatio_def, zero_le_one, true_or, ↓reduceIte,
+        Real.sqrt_one]
+    · rw [ENNReal.ofReal_toReal hp_top]
 
 /-- Definitional unfolding of `MeasureTheory.babenkoBecknerConst`. -/
 lemma babenkoBecknerConst_def (p : ℝ) : babenkoBecknerConst p =
-    if 1 < p then Real.sqrt (p ^ (1 / p) / (p / (p - 1)) ^ (1 / (p / (p - 1)))) else 1 := rfl
+    if 1 < p then Real.sqrt (p ^ (1 / p) / (p / (p - 1)) ^ (1 / (p / (p - 1)))) else 1 := by
+  rw [babenkoBecknerConst_eq_becknerConst]
+  split_ifs with hlt
+  · have hp0 : 0 < p := zero_lt_one.trans hlt
+    have h1 : (1 : ℝ≥0∞) < ENNReal.ofReal p := by
+      simpa only [ENNReal.ofReal_one] using (ENNReal.ofReal_lt_ofReal_iff hp0).mpr hlt
+    have hconj : (ENNReal.ofReal p).conjExponent.toReal = p / (p - 1) := by
+      have : Fact (1 ≤ ENNReal.ofReal p) := ⟨h1.le⟩
+      have htop : (ENNReal.ofReal p).conjExponent ≠ ⊤ :=
+        ((ENNReal.HolderConjugate.lt_top_iff_one_lt _ _).mpr h1).ne
+      have hq := (ENNReal.HolderConjugate.toReal_of_ne_top
+        (p := ENNReal.ofReal p) ENNReal.ofReal_ne_top htop)
+      rw [ENNReal.toReal_ofReal hp0.le] at hq
+      exact (Real.holderConjugate_iff_eq_conjExponent hlt).mp hq
+    rw [becknerConst_def, becknerRatio_of_one_lt h1 ENNReal.ofReal_ne_top,
+      ENNReal.toReal_ofReal hp0.le, hconj]
+  · have hle : ENNReal.ofReal p ≤ 1 := ENNReal.ofReal_le_one.mpr (not_lt.mp hlt)
+    simp only [becknerConst_def, becknerRatio_def, hle, true_or, ↓reduceIte, Real.sqrt_one]
 
 @[simp, grind =] lemma babenkoBecknerConst_one : babenkoBecknerConst 1 = 1 := by
-  rw [babenkoBecknerConst_def, ite_eq_right]; exact fun h ↦ absurd h (lt_irrefl 1)
+  rw [babenkoBecknerConst_eq_becknerConst, ENNReal.ofReal_one, becknerConst_one]
 
 @[simp, grind =] lemma babenkoBecknerConst_two : babenkoBecknerConst 2 = 1 := by
-  rw [babenkoBecknerConst_def, ite_eq_left (by norm_num)]; norm_num
+  rw [babenkoBecknerConst_eq_becknerConst, ENNReal.ofReal_ofNat, becknerConst_two]
 
 /-- Positivity of `babenkoBecknerConst p` for `1 ≤ p`. -/
 theorem babenkoBecknerConst_pos {p : ℝ} (_hp : 1 ≤ p) : 0 < babenkoBecknerConst p := by
-  rw [babenkoBecknerConst_def]; split_ifs with hlt
-  · exact Real.sqrt_pos.mpr (div_pos (Real.rpow_pos_of_pos (zero_lt_one.trans hlt) _)
-      (Real.rpow_pos_of_pos (div_pos (zero_lt_one.trans hlt) (sub_pos.mpr hlt)) _))
-  · exact zero_lt_one
-
-private lemma log_one_add_lt_two_mul_div {y : ℝ} (hy0 : 0 < y) (hy1 : y < 1) :
-    Real.log (1 + y) < 2 * y / (1 + y) := by
-  let ψ : ℝ → ℝ := fun t ↦ 2 * t / (1 + t) - Real.log (1 + t)
-  have hderiv : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivAt ψ ((1 - t) / (1 + t) ^ 2) t := fun t ht ↦ by
-    have h1t : 0 < 1 + t := by linarith [ht.1]
-    have hlin : HasDerivAt (fun s : ℝ ↦ 1 + s) 1 t := by
-      simpa using (hasDerivAt_id' t).const_add (1 : ℝ)
-    convert (((hasDerivAt_id' t).const_mul (2 : ℝ)).div hlin h1t.ne').sub
-      (hlin.log h1t.ne') using 1; field_simp [h1t.ne']; ring
-  have h0 := strictMonoOn_of_deriv_pos (convex_Ico 0 1)
-    (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt) (fun t ht ↦ by
-      have hi : t ∈ Ioo (0 : ℝ) 1 := by simpa only [interior_Ico] using ht
-      rw [(hderiv t (Ioo_subset_Ico_self hi)).deriv]
-      exact div_pos (sub_pos.mpr hi.2) (sq_pos_of_pos (by linarith [hi.1])))
-    (left_mem_Ico.mpr zero_lt_one) ⟨hy0.le, hy1⟩ hy0
-  rw [show ψ 0 = 0 by simp [ψ]] at h0; dsimp [ψ] at h0; linarith
-
-private lemma mul_log_sub_pred_mul_log_add_one_pos {x : ℝ} (hx : 1 < x) :
-    0 < x * Real.log x - (x - 1) * Real.log (x + 1) := by
-  let h : ℝ → ℝ := fun t ↦ t * Real.log t - (t - 1) * Real.log (t + 1)
-  have hderiv : ∀ t ∈ Ici (1 : ℝ),
-      HasDerivAt h (2 / (t + 1) - Real.log (1 + 1 / t)) t := fun t ht ↦ by
-    have ht0 : 0 < t := lt_of_lt_of_le zero_lt_one ht
-    have ht1 : 0 < t + 1 := by linarith
-    convert ((hasDerivAt_id' t).mul (Real.hasDerivAt_log ht0.ne')).sub
-      (((hasDerivAt_id' t).sub_const 1).mul (((hasDerivAt_id' t).add_const 1).log ht1.ne')) using 1
-    rw [one_add_div ht0.ne', Real.log_div ht1.ne' ht0.ne']; field_simp [ht0.ne', ht1.ne']; ring
-  have hres := strictMonoOn_of_deriv_pos (convex_Ici 1)
-    (fun t ht ↦ (hderiv t ht).continuousAt.continuousWithinAt) (fun t ht ↦ by
-      have hi : 1 < t := by simpa [interior_Ici] using ht
-      rw [(hderiv t hi.le).deriv]
-      have hlt := log_one_add_lt_two_mul_div (one_div_pos.mpr (zero_lt_one.trans hi))
-        ((div_lt_one (zero_lt_one.trans hi)).mpr hi)
-      rw [show 2 * (1 / t) / (1 + 1 / t) = 2 / (t + 1) by
-        field_simp [(zero_lt_one.trans hi).ne']] at hlt; linarith) self_mem_Ici hx.le hx
-  rw [show h 1 = 0 by simp [h]] at hres; exact hres
+  rw [babenkoBecknerConst_eq_becknerConst]
+  exact becknerConst_pos _
 
 /-- Strict Babenko–Beckner bound `babenkoBecknerConst p < 1` for `1 < p < 2`. -/
 theorem babenkoBecknerConst_lt_one {p : ℝ} (hp1 : 1 < p) (hp2 : p < 2) :
     babenkoBecknerConst p < 1 := by
-  rw [babenkoBecknerConst_def, ite_eq_left hp1, Real.sqrt_lt' zero_lt_one, one_pow]
-  have hp_sub : 0 < p - 1 := sub_pos.mpr hp1
-  have hp0 : 0 < p := zero_lt_one.trans hp1
-  set q : ℝ := p / (p - 1)
-  have hq0 : 0 < q := div_pos hp0 hp_sub
-  rw [div_lt_one (Real.rpow_pos_of_pos hq0 _)]
-  let x : ℝ := 1 / (p - 1)
-  have hx : 1 < x := (one_lt_div hp_sub).mpr (by linarith)
-  have hx0 : 0 < x := zero_lt_one.trans hx
-  have hp_eq : p = (x + 1) / x := by dsimp [x]; field_simp [hp_sub.ne']; ring
-  have hpos := mul_log_sub_pred_mul_log_add_one_pos hx
-  have hlog : (1 / p) * Real.log p < (1 / q) * Real.log q := by
-    refine lt_of_mul_lt_mul_left ?_ hx0.le
-    rw [show x * ((1 / p) * Real.log p) =
-          (x / (x + 1)) * (x * (Real.log (x + 1) - Real.log x)) by
-        rw [hp_eq, Real.log_div (by positivity) hx0.ne']
-        field_simp [hx0.ne', (show x + 1 ≠ 0 by positivity)],
-      show x * ((1 / q) * Real.log q) = (x / (x + 1)) * Real.log (x + 1) by
-        rw [show q = x + 1 by dsimp [q, x]; field_simp [hp_sub.ne']; ring]; ring]
-    exact mul_lt_mul_of_pos_left (by linarith) (by positivity)
-  rw [Real.rpow_def_of_pos hp0, Real.rpow_def_of_pos hq0]
-  exact Real.exp_lt_exp.mpr (by simpa only [mul_comm (Real.log _)] using hlog)
+  rw [babenkoBecknerConst_eq_becknerConst]
+  refine becknerConst_lt_one ?_ ?_
+  · simpa only [ENNReal.ofReal_one] using
+      (ENNReal.ofReal_lt_ofReal_iff (zero_lt_one.trans hp1)).mpr hp1
+  · simpa only [ENNReal.ofReal_ofNat] using (ENNReal.ofReal_lt_ofReal_iff zero_lt_two).mpr hp2
 
 /-- Non-strict Babenko–Beckner bound `babenkoBecknerConst p ≤ 1` for `1 ≤ p ≤ 2`. -/
 theorem babenkoBecknerConst_le_one {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) :
@@ -164,7 +159,8 @@ theorem babenkoBecknerConst_eq_of_conjExponent {p p' : ℝ} (hp : 1 < p) (hpq : 
     babenkoBecknerConst p = Real.sqrt (p ^ (1 / p) / p' ^ (1 / p')) := by
   have hp0 : 0 < p := zero_lt_one.trans hp
   have h1 : 1 / p' = (p - 1) / p := by rw [eq_sub_of_add_eq' hpq]; field_simp [hp0.ne']
-  rw [babenkoBecknerConst_def, ite_eq_left hp,
+  rw [babenkoBecknerConst_def]
+  simp only [hp, ↓reduceIte,
     (by simpa [one_div, inv_div] using congrArg Inv.inv h1 : p' = p / (p - 1))]
 
 /-- Product identity for conjugate exponents: `babenkoBecknerConst p * babenkoBecknerConst p' = 1`
@@ -172,17 +168,22 @@ whenever `1 < p` and `1 / p + 1 / p' = 1`. -/
 theorem babenkoBecknerConst_mul_conjExponent {p p' : ℝ} (hp : 1 < p) (hpq : 1 / p + 1 / p' = 1) :
     babenkoBecknerConst p * babenkoBecknerConst p' = 1 := by
   have hp0 : 0 < p := zero_lt_one.trans hp
-  have hp' : 1 < p' := by
-    have hlt : 1 / p < 1 := (div_lt_one hp0).mpr hp
-    have hpos : 0 < 1 / p := one_div_pos.mpr hp0
-    exact (div_lt_one (one_div_pos.mp (by linarith))).mp (by linarith)
-  rw [babenkoBecknerConst_eq_of_conjExponent hp hpq,
-    babenkoBecknerConst_eq_of_conjExponent hp' (by rw [add_comm]; exact hpq),
-    ← Real.sqrt_mul (div_nonneg (Real.rpow_nonneg hp0.le _)
-      (Real.rpow_nonneg (zero_lt_one.trans hp').le _)),
-    div_mul_div_comm, mul_comm (p ^ (1 / p)) (p' ^ (1 / p')),
-    div_self (mul_pos (Real.rpow_pos_of_pos (zero_lt_one.trans hp') _)
-      (Real.rpow_pos_of_pos hp0 _)).ne', Real.sqrt_one]
+  have h1 : 1 / p' = (p - 1) / p := by rw [eq_sub_of_add_eq' hpq]; field_simp [hp0.ne']
+  have hp' : p' = p / (p - 1) := by simpa [one_div, inv_div] using congrArg Inv.inv h1
+  rw [babenkoBecknerConst_eq_becknerConst, babenkoBecknerConst_eq_becknerConst]
+  have h1e : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := ENNReal.one_le_ofReal.mpr hp.le
+  have hlt : (1 : ℝ≥0∞) < ENNReal.ofReal p := by
+    simpa only [ENNReal.ofReal_one] using (ENNReal.ofReal_lt_ofReal_iff hp0).mpr hp
+  have : Fact (1 ≤ ENNReal.ofReal p) := ⟨h1e⟩
+  have htop : (ENNReal.ofReal p).conjExponent ≠ ⊤ :=
+    ((ENNReal.HolderConjugate.lt_top_iff_one_lt _ _).mpr hlt).ne
+  have hr := ENNReal.HolderConjugate.toReal_of_ne_top
+    (p := ENNReal.ofReal p) ENNReal.ofReal_ne_top htop
+  rw [ENNReal.toReal_ofReal hp0.le] at hr
+  have hconj : (ENNReal.ofReal p).conjExponent = ENNReal.ofReal p' := by
+    rw [← ENNReal.ofReal_toReal htop, (Real.holderConjugate_iff_eq_conjExponent hp).mp hr, hp']
+  rw [← hconj]
+  exact becknerConst_mul_conjExponent h1e
 
 end BabenkoBecknerConst
 
@@ -192,7 +193,7 @@ section DeMoivreLaplace
 
 /-- Normalized Rademacher sum $S_n(\omega) := n^{-1/2} \sum_{k=0}^{n-1} \varepsilon_k(\omega)$ on
 the Boolean hypercube $\mathrm{Fin}\, n \to \mathrm{Bool}$. -/
-def rademacherSum (n : ℕ) (ω : Fin n → Bool) : ℝ :=
+@[expose] def rademacherSum (n : ℕ) (ω : Fin n → Bool) : ℝ :=
   ((n : ℝ).sqrt)⁻¹ * ∑ k : Fin n, if ω k then (1 : ℝ) else -1
 
 /-- Definitional unfolding of `MeasureTheory.rademacherSum`. -/
@@ -324,7 +325,7 @@ theorem integral_exp_mul_rademacherSum_le (n : ℕ) (t : ℝ) :
   rw [show (Real.exp (t / Real.sqrt n * -1) + Real.exp (t / Real.sqrt n * 1)) / 2 =
       Real.cosh (t / Real.sqrt n) by rw [Real.cosh_eq, mul_one, mul_neg_one, add_comm]]
   exact (pow_le_pow_left₀ (Real.cosh_pos _).le (Real.cosh_le_exp_half_sq _) n).trans_eq (by
-    rw [← Real.exp_nat_mul, div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
+    rw [← Real.exp_natCast_mul, div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
     congr 1; field_simp [Nat.cast_ne_zero.mpr hn.ne'])
 
 /-- Uniform $K$-th absolute moment bound $\mathbb{E}_{\omega}[|S_n(\omega)|^K] \le 2 K! e^{1/2}$. -/
@@ -359,7 +360,7 @@ end DeMoivreLaplace
 section SymmetricWalshAndKrawtchouk
 
 /-- Degree-$m$ elementary symmetric Walsh polynomial on $\mathrm{Fin}\, n \to \mathrm{Bool}$. -/
-def elemSymWalsh (n m : ℕ) (ω : Fin n → Bool) : ℝ :=
+@[expose] def elemSymWalsh (n m : ℕ) (ω : Fin n → Bool) : ℝ :=
   ∑ s ∈ Finset.powersetCard m (Finset.univ : Finset (Fin n)),
     ∏ k ∈ s, if ω k then (1 : ℝ) else -1
 
@@ -381,7 +382,7 @@ private lemma elemSymWalsh_of_lt {n m : ℕ} (hnm : n < m) (ω : Fin n → Bool)
 
 /-- Normalized degree-$m$ elementary symmetric Walsh polynomial
 $w_m^n(\omega) := n^{-m/2} m!\, e_m^n(\omega)$. -/
-def symWalsh (n m : ℕ) (ω : Fin n → Bool) : ℝ :=
+@[expose] def symWalsh (n m : ℕ) (ω : Fin n → Bool) : ℝ :=
   (n : ℝ) ^ (-(m : ℝ) / 2) * (m.factorial : ℝ) * elemSymWalsh n m ω
 
 /-- Definitional unfolding of `MeasureTheory.symWalsh`. -/
@@ -489,7 +490,7 @@ lemma elemSymWalsh_mul_sum {n m : ℕ} (hm : 1 ≤ m) (ω : Fin n → Bool) :
 
 /-- Krawtchouk polynomials `krawtchoukPoly n m ∈ ℝ[X]` matching `symWalsh n m`
 on `rademacherSum n`. -/
-def krawtchoukPoly (n : ℕ) : ℕ → Polynomial ℝ
+@[expose] def krawtchoukPoly (n : ℕ) : ℕ → Polynomial ℝ
   | 0 => 1
   | 1 => Polynomial.X
   | m + 2 => Polynomial.X * krawtchoukPoly n (m + 1) -
@@ -603,8 +604,7 @@ private lemma exists_abs_eval_krawtchoukPoly_sub_hermite_le (m : ℕ) {R : ℝ} 
           (pow_le_pow_left₀ (by positivity) (by linarith) m) hA₀)
       have hh2 : (TauCeti.hermiteℝ (m + 2)).eval x =
           x * (TauCeti.hermiteℝ (m + 1)).eval x - ((m : ℝ) + 1) * (TauCeti.hermiteℝ m).eval x := by
-        simp only [TauCeti.eval_hermiteℝ, Polynomial.hermite_add_two, map_sub, map_mul,
-          Polynomial.aeval_X, nsmul_eq_mul, map_natCast]; push_cast; ring
+        simp only [TauCeti.eval_hermiteℝ, Polynomial.aeval_hermite_add_two]
       rw [krawtchoukPoly_add_two, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X,
         Polynomial.eval_mul, Polynomial.eval_C, hh2, show x * (krawtchoukPoly n (m + 1)).eval x -
           ((m : ℝ) + 1) * (1 - (m : ℝ) / n) * (krawtchoukPoly n m).eval x -

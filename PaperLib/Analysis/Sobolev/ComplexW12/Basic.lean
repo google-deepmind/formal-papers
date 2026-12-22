@@ -4,6 +4,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 public import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+public import TauCeti.Analysis.Sobolev.W1p.ContDiff
 public import TauCeti.Analysis.Sobolev.W1p.LevelSet
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 
@@ -32,6 +33,11 @@ This module develops the complex Hilbert Sobolev space `W^{1,2}(Ω; ℂ)` on an 
   `TauCeti.mixedSubmodule`, `TauCeti.w12ZeroSubmodule_le_mixedSubmodule`.
 * `TauCeti.W12Complex.grad_ae_eq_zero_of_value_eq_zero`: locality of the complex weak gradient.
 * `TauCeti.exists_nonzero_w12ZeroSubmodule_real`: non-vacuity witness.
+
+## References
+
+* Jay Gopalakrishnan, Michael Neunteufel, *Guided modes of helical waveguides*, arXiv:2506.03276
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -124,10 +130,10 @@ def imL : W12Complex mu Omega →L[ℝ] W1p mu Omega 2 :=
   simp [imL, im_def]
 
 /-- Weak gradient of the real part as a continuous `ℝ`-linear map. -/
-def gradReL : W12Complex mu Omega →L[ℝ] Lp E 2 (mu.restrict Omega) := W1p.gradientL.comp reL
+def gradReL : W12Complex mu Omega →L[ℝ] Lp E 2 (mu.restrict Omega) := W1p.gradient.comp reL
 
 /-- Weak gradient of the imaginary part as a continuous `ℝ`-linear map. -/
-def gradImL : W12Complex mu Omega →L[ℝ] Lp E 2 (mu.restrict Omega) := W1p.gradientL.comp imL
+def gradImL : W12Complex mu Omega →L[ℝ] Lp E 2 (mu.restrict Omega) := W1p.gradient.comp imL
 
 /-- Weak gradient of the real part of `u`. -/
 def gradRe (u : W12Complex mu Omega) : Lp E 2 (mu.restrict Omega) := gradReL u
@@ -170,8 +176,8 @@ private lemma coeFn_iMulOfRealLpCLM (f : Lp ℝ 2 (mu.restrict Omega)) :
 
 /-- Continuous `ℝ`-linear value embedding `W^{1,2}(Ω, μ; ℂ) →L[ℝ] L²(Ω, μ; ℂ)`. -/
 def valueRealL : W12Complex mu Omega →L[ℝ] Lp ℂ 2 (mu.restrict Omega) :=
-  ((ofRealLpCLM mu Omega).comp (W1p.valueL.comp reL)) +
-    ((iMulOfRealLpCLM mu Omega).comp (W1p.valueL.comp imL))
+  ((ofRealLpCLM mu Omega).comp (W1p.value.comp reL)) +
+    ((iMulOfRealLpCLM mu Omega).comp (W1p.value.comp imL))
 
 private lemma valueRealL_apply_eq (u : W12Complex mu Omega) :
     valueRealL u = ofRealLpCLM mu Omega (W1p.value u.re) +
@@ -352,14 +358,15 @@ theorem w12ZeroSubmodule_dense_in_L2 :
   have hd := Metric.dense_iff.mp (W1p0.denseRange_valueL_two (mu := mu) (Omega := Omega))
   obtain ⟨_, hRe, ⟨uRe, rfl⟩⟩ := hd fRe (ε / 2) (half_pos hε)
   obtain ⟨_, hIm, ⟨uIm, rfl⟩⟩ := hd fIm (ε / 2) (half_pos hε)
-  refine ⟨W12Complex.value (W12Complex.mk uRe.1 uIm.1), ?_,
-    ⟨W12Complex.mk uRe.1 uIm.1, (mem_w12ZeroSubmodule_iff _).mpr ⟨uRe.2, uIm.2⟩, rfl⟩⟩
+  refine ⟨W12Complex.value (W12Complex.mk uRe.val uIm.val), ?_,
+    ⟨W12Complex.mk uRe.val uIm.val, (mem_w12ZeroSubmodule_iff _).mpr ⟨uRe.property, uIm.property⟩,
+      rfl⟩⟩
   rw [Metric.mem_ball, dist_eq_norm] at hRe hIm ⊢
   have hdiff : ∀ᵐ x ∂mu.restrict Omega,
-      ‖(W12Complex.value (W12Complex.mk uRe.1 uIm.1) - f) x‖ ≤
+      ‖(W12Complex.value (W12Complex.mk uRe.val uIm.val) - f) x‖ ≤
         1 * ‖(W1p0.valueL uRe - fRe) x‖ + 1 * ‖(W1p0.valueL uIm - fIm) x‖ := by
-    filter_upwards [Lp.coeFn_sub (W12Complex.value (W12Complex.mk uRe.1 uIm.1)) f,
-      W12Complex.value_apply_ae (W12Complex.mk uRe.1 uIm.1),
+    filter_upwards [Lp.coeFn_sub (W12Complex.value (W12Complex.mk uRe.val uIm.val)) f,
+      W12Complex.value_apply_ae (W12Complex.mk uRe.val uIm.val),
       Lp.coeFn_sub (W1p0.valueL uRe) fRe, Lp.coeFn_sub (W1p0.valueL uIm) fIm,
       Complex.reCLM.coeFn_compLpL (p := 2) (μ := mu.restrict Omega) f,
       Complex.imCLM.coeFn_compLpL (p := 2) (μ := mu.restrict Omega) f]
@@ -367,14 +374,14 @@ theorem w12ZeroSubmodule_dense_in_L2 :
     rw [one_mul, one_mul, hsub, Pi.sub_apply, hval, hsubRe, Pi.sub_apply, hsubIm, Pi.sub_apply]
     simp only [W12Complex.re_mk, W12Complex.im_mk, W1p0.valueL_apply, fRe, fIm]
     rw [hre, him, Complex.reCLM_apply, Complex.imCLM_apply]
-    have hsplit : ((W1p.value uRe.1 x : ℂ) + Complex.I * (W1p.value uIm.1 x : ℂ)) - f x =
-        ((W1p.value uRe.1 x - (f x).re : ℝ) : ℂ) +
-          Complex.I * ((W1p.value uIm.1 x - (f x).im : ℝ) : ℂ) := by
+    have hsplit : ((W1p.value uRe.val x : ℂ) + Complex.I * (W1p.value uIm.val x : ℂ)) - f x =
+        ((W1p.value uRe.val x - (f x).re : ℝ) : ℂ) +
+          Complex.I * ((W1p.value uIm.val x - (f x).im : ℝ) : ℂ) := by
       apply Complex.ext <;> simp
     rw [hsplit]
     exact (norm_add_le _ _).trans_eq (by
       rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Complex.norm_real])
-  have hle : ‖W12Complex.value (W12Complex.mk uRe.1 uIm.1) - f‖ ≤
+  have hle : ‖W12Complex.value (W12Complex.mk uRe.val uIm.val) - f‖ ≤
       ‖W1p0.valueL uRe - fRe‖ + ‖W1p0.valueL uIm - fIm‖ := by
     simpa using Lp.norm_le_add_of_ae_norm_le zero_le_one zero_le_one hdiff
   linarith
@@ -463,7 +470,7 @@ theorem w12ZeroSubmodule_le_mixedSubmodule {Γ₀ : Set E} (hΓ : Γ₀ ⊆ fron
     have heq : W12Complex.mk (W1p.ofTestFunctionₗ mu Omega 2 φ) 0 =
         W12Complex.ofSmoothCompactSupport (mu := mu) (Omega := Omega) hψ hψcpt := by
       refine W12Complex.ext_value (Lp.ext ?_)
-      have hzero_val : W1p.value (0 : W1p mu Omega 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+      have hzero_val : W1p.value (0 : W1p mu Omega 2) = 0 := map_zero _
       filter_upwards [W12Complex.value_apply_ae
           (W12Complex.mk (W1p.ofTestFunctionₗ mu Omega 2 φ) 0),
         W12Complex.value_ofSmoothCompactSupport_ae (mu := mu) (Omega := Omega) hψ hψcpt,
@@ -515,12 +522,14 @@ theorem exists_nonzero_w12ZeroSubmodule_real :
         W12Complex.value u ≠ 0 := by
   obtain ⟨w, hw⟩ := W1p0.exists_value_ne_zero (mu := (volume : Measure ℝ))
     (Omega := (⊤ : Opens ℝ)) (p := 2) ⟨(0 : ℝ), trivial⟩
-  refine ⟨W12Complex.mk w.1 0,
-    (mem_w12ZeroSubmodule_iff _).mpr ⟨w.2, (w1p0Submodule (volume : Measure ℝ) ⊤ 2).zero_mem⟩, ?_⟩
+  refine ⟨W12Complex.mk w.val 0,
+    (mem_w12ZeroSubmodule_iff _).mpr ⟨w.property,
+      (w1p0Submodule (volume : Measure ℝ) ⊤ 2).zero_mem⟩,
+      ?_⟩
   intro h0
   apply hw
   apply Lp.ext
-  filter_upwards [W12Complex.re_value_apply_ae (W12Complex.mk w.1 0),
+  filter_upwards [W12Complex.re_value_apply_ae (W12Complex.mk w.val 0),
     Lp.ext_iff.mp h0, Lp.coeFn_zero ℂ 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)),
     Lp.coeFn_zero ℝ 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))]
     with x hre hv hzC hzR

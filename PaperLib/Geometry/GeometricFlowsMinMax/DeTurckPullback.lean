@@ -4,6 +4,7 @@ public import PaperLib.Geometry.GeometricFlowsMinMax.CurvatureVariation
 public import PaperLib.Geometry.GeometricFlowsMinMax.DeTurckField
 public import PaperLib.Geometry.GeometricFlowsMinMax.SeeleyExtension
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 
 import Mathlib.Analysis.Calculus.TangentCone.Prod
@@ -11,7 +12,7 @@ import Mathlib.Analysis.MeanInequalities
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.Riemannian.Section
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -58,63 +59,18 @@ theorem metricRicciCLM_pullback_of_isInvertible [T2Space M] [T2Space N]
     metricRicciCLM (g.pullback f hf fun y ↦ (hinv y).injective) x v w =
       metricRicciCLM g (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
   let g₁ := g.pullback f hf fun y ↦ (hinv y).injective
-  let _ : T2Space (WithMetric g₁) := (WithMetric.homeomorph g₁).symm.t2Space
-  let _ : T2Space (WithMetric g) := (WithMetric.homeomorph g).symm.t2Space
-  let Φ : WithMetric g₁ → WithMetric g :=
-    fun p ↦ WithMetric.toWithMetric g (f p.ofWithMetric)
-  have hf_inf : ContMDiff I J ∞ f := hf.of_le le_self_add
-  have hΦ_cm : ContMDiff I J ∞ Φ :=
-    WithMetric.contMDiff_toWithMetric.comp (hf_inf.comp WithMetric.contMDiff_ofWithMetric)
-  have hΦ_mfderiv (p : WithMetric g₁) :
-      mfderiv I J Φ p =
-        (mfderiv J J (WithMetric.toWithMetric g) (f p.ofWithMetric)).comp
-          ((mfderiv I J f p.ofWithMetric).comp (mfderiv I I WithMetric.ofWithMetric p)) := by
-    have h1 : MDifferentiableAt J J (WithMetric.toWithMetric g) (f p.ofWithMetric) :=
-      (WithMetric.contMDiff_toWithMetric (g := g) (k := ∞)).mdifferentiableAt (by simp)
-    have h2 : MDifferentiableAt I J f p.ofWithMetric := hf_inf.mdifferentiableAt (by simp)
-    have h3 : MDifferentiableAt I I (WithMetric.ofWithMetric : WithMetric g₁ → M) p :=
-      (WithMetric.contMDiff_ofWithMetric (g := g₁) (k := ∞)).mdifferentiableAt (by simp)
-    rw [show Φ = (WithMetric.toWithMetric g) ∘ (f ∘ WithMetric.ofWithMetric) from rfl,
-      mfderiv_comp p h1 (h2.comp p h3), mfderiv_comp p h2 h3]
-    rfl
-  have hΦ_inv (p : WithMetric g₁) : (mfderiv I J Φ p).IsInvertible := by
-    rw [hΦ_mfderiv]
-    obtain ⟨e, he⟩ := hinv p.ofWithMetric
-    refine ⟨((ContinuousLinearEquiv.refl ℝ _).trans e).trans (ContinuousLinearEquiv.refl ℝ _), ?_⟩
-    ext u
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-      WithMetric.mfderiv_ofWithMetric_apply, WithMetric.mfderiv_toWithMetric_apply, ← he]
-    rfl
-  have hΦ_isom : TauCeti.IsLocalRiemannianIsometry I J Φ :=
-    { contMDiff := hΦ_cm
-      isInvertible_mfderiv := hΦ_inv
-      inner_mfderiv := fun p u₁ u₂ ↦ by
-        rw [hΦ_mfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-          ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-          WithMetric.inner_def, WithMetric.inner_def,
-          WithMetric.mfderiv_ofWithMetric_mfderiv_toWithMetric,
-          WithMetric.mfderiv_ofWithMetric_mfderiv_toWithMetric]
-        exact (g.pullback_inner f hf _ p.ofWithMetric _ _).symm }
-  have hric := hΦ_isom.ricciTensor_mfderiv (WithMetric.toWithMetric g₁ x)
-    (mfderiv I I (WithMetric.toWithMetric g₁) x v)
-    (mfderiv I I (WithMetric.toWithMetric g₁) x w)
-  have hvΦ : mfderiv I J Φ (WithMetric.toWithMetric g₁ x)
-      (mfderiv I I (WithMetric.toWithMetric g₁) x v) =
-      mfderiv J J (WithMetric.toWithMetric g) (f x) (mfderiv I J f x v) := by
-    rw [hΦ_mfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      WithMetric.mfderiv_ofWithMetric_mfderiv_toWithMetric, WithMetric.ofWithMetric_toWithMetric]
-  have hwΦ : mfderiv I J Φ (WithMetric.toWithMetric g₁ x)
-      (mfderiv I I (WithMetric.toWithMetric g₁) x w) =
-      mfderiv J J (WithMetric.toWithMetric g) (f x) (mfderiv I J f x w) := by
-    rw [hΦ_mfderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      WithMetric.mfderiv_ofWithMetric_mfderiv_toWithMetric, WithMetric.ofWithMetric_toWithMetric]
-  have hpt : Φ (WithMetric.toWithMetric g₁ x) = WithMetric.toWithMetric g (f x) := rfl
-  rw [hpt, hvΦ, hwΦ] at hric
-  rw [metricRicciCLM_eq_toNondegenerateMetric, metricRicciCLM_eq_toNondegenerateMetric,
-    ricciTensor_toNondegenerateMetric_eq_withMetric g₁ x v w,
-    ricciTensor_toNondegenerateMetric_eq_withMetric g (f x)
-      (mfderiv I J f x v) (mfderiv I J f x w)]
-  exact hric.symm
+  have h1 : metricRicciCLM g₁ x v w =
+      (let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g₁.toRiemannianMetric⟩
+       (leviCivitaConnection I M).ricciTensor x v w) := by
+    let _ : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g₁.toRiemannianMetric⟩
+    rw [metricRicciCLM_eq_ricciTensorCLM g₁ (fun _ _ _ ↦ rfl), ricciTensorCLM_apply]
+  have h2 : metricRicciCLM g (f x) (mfderiv I J f x v) (mfderiv I J f x w) =
+      (let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+       (leviCivitaConnection J N).ricciTensor (f x) (mfderiv I J f x v) (mfderiv I J f x w)) := by
+    let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g.toRiemannianMetric⟩
+    rw [metricRicciCLM_eq_ricciTensorCLM g (fun _ _ _ ↦ rfl), ricciTensorCLM_apply]
+  rw [h1, h2]
+  exact g.ricciTensor_pullback_of_isInvertible hf hinv x v w
 
 /-- **Diffeomorphism invariance of `metricRicciCLM`**: for any `C^∞` diffeomorphism `φ`,
 `Ric(φ^* g)_x(v, w) = Ric(g)_{φ x}(dφ_x v, dφ_x w)`. -/
@@ -221,7 +177,7 @@ theorem lieDerivMetric_eq_chartFormula [I.Boundaryless]
   have hbase : y ∈ e.baseSet := mem_baseSet_trivializationAt _ _ y
   have hint : z₀ ∈ interior (range I) := by rw [I.range_eq_univ, interior_univ]; exact mem_univ _
   have hframe_self (j : ι) : e.localFrame b j y = e.symm y (b j) := by
-    rw [← symmL_basis_eq_localFrame b hbase j, e.symmL_apply hbase]
+    rw [← symmL_basis_eq_localFrame b j, e.symmL_apply hbase]
   have hWch_ev : Wch =ᶠ[𝓝 z₀]
       fun z ↦ (e ⟨(extChartAt I y).symm z, W ((extChartAt I y).symm z)⟩).2 := by
     filter_upwards [extChartAt_target_mem_nhds y] with z hz
@@ -1051,8 +1007,7 @@ theorem isSmoothRicciFlowOn_pullback_of_ricciDeTurck
     (W := fun t x ↦ -deTurckField (g_D t) g₀ x) hT hnegW_cm
   -- 2. Complete time-dependent flow on compact `M` and pulled-back metrics `g_raw`.
   have hcomplete : IsCompleteVectorField (timeDependentSuspensionField X) :=
-    isCompleteVectorField_timeDependentSuspensionField (hX.of_le (by simp)) isCompact_univ
-      fun _ _ hy ↦ (hy (mem_univ _)).elim
+    isCompleteVectorField_timeDependentSuspensionField_of_compactSpace (hX.of_le (by simp))
   let φ : ℝ → M ≃ₘ^(⊤ : ℕ∞)⟮I, I⟯ M :=
     fun t ↦ timeDependentFlowDiffeomorph (n := ⊤) hcomplete le_top hX 0 t
   let g_raw (t : ℝ) : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x) :=

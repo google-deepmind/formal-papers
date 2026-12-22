@@ -168,7 +168,7 @@ private theorem contDiff_correctorKernel2 (m : ℕ) : ContDiff ℝ ∞ (correcto
   have hleft : ContDiff ℝ ∞ (fun z ↦
       ContinuousLinearMap.smulRight (normalProjL (EuclideanSpace ℝ (Fin m)))
         ((1 - (m : ℝ)) • correctorKernel1 m z - fderiv ℝ (correctorKernel1 m) z z)) :=
-    (ContinuousLinearMap.smulRightL ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin m)))
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin m)))
       (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin m)) →L[ℝ] ℝ)
       (normalProjL (EuclideanSpace ℝ (Fin m)))).contDiff.comp h1
   have hright : ContDiff ℝ ∞ (fun z ↦

@@ -93,11 +93,11 @@ section LinearTorusStructures
 /-- Real $2 \times 2$ period matrix of a point `p : TorusPeriodCone`, with columns
 `(p.1.1 0, p.1.2 0)` and `(p.1.1 1, p.1.2 1)`. -/
 def torusPeriodMatrix (p : TorusPeriodCone) : Matrix (Fin 2) (Fin 2) ℝ :=
-  Matrix.of fun i j : Fin 2 ↦ if i = 0 then p.1.1 j else p.1.2 j
+  Matrix.of fun i j : Fin 2 ↦ if i = 0 then p.val.1 j else p.val.2 j
 
 /-- Definitional formula for `Dynamics.torusPeriodMatrix`. -/
 lemma torusPeriodMatrix_def (p : TorusPeriodCone) :
-    torusPeriodMatrix p = Matrix.of fun i j : Fin 2 ↦ if i = 0 then p.1.1 j else p.1.2 j := rfl
+    torusPeriodMatrix p = Matrix.of fun i j : Fin 2 ↦ if i = 0 then p.val.1 j else p.val.2 j := rfl
 
 /-- The determinant of `Dynamics.torusPeriodMatrix p` equals `Dynamics.torusConeArea p`. -/
 @[simp] lemma torusPeriodMatrix_det (p : TorusPeriodCone) :
@@ -106,7 +106,7 @@ lemma torusPeriodMatrix_def (p : TorusPeriodCone) :
 
 /-- Left $\mathrm{SL}_2(\mathbb{R})$-equivariance of `Dynamics.torusPeriodMatrix`. -/
 @[simp] lemma torusPeriodMatrix_sl2_smul (B : SL(2, ℝ)) (p : TorusPeriodCone) :
-    torusPeriodMatrix (B • p) = B.1 * torusPeriodMatrix p := by
+    torusPeriodMatrix (B • p) = B.val * torusPeriodMatrix p := by
   ext i j; rw [Matrix.mul_apply, Fin.sum_univ_two]
   fin_cases i <;> fin_cases j <;>
     simp [torusPeriodMatrix, prodMatTwoRealAct_apply, HSMul.hSMul, SMul.smul]
@@ -201,25 +201,27 @@ def torusPeriodCLE (p : TorusPeriodCone) : ℂ ≃L[ℝ] ℂ :=
     { toLinearMap := matRealLM (torusPeriodMatrix p)
       invFun := matRealLM (torusPeriodMatrix p)⁻¹
       left_inv := fun z ↦ by
-        have hM : (torusPeriodMatrix p).det ≠ 0 := by rw [torusPeriodMatrix_det]; exact p.2.ne'
+        have hM : (torusPeriodMatrix p).det ≠ 0 := by
+            rw [torusPeriodMatrix_det]; exact p.property.ne'
         change (matRealCLM (torusPeriodMatrix p)⁻¹).comp (matRealCLM (torusPeriodMatrix p)) z = z
         rw [← matRealCLM_mul, Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hM),
           matRealCLM_one]; rfl
       right_inv := fun z ↦ by
-        have hM : (torusPeriodMatrix p).det ≠ 0 := by rw [torusPeriodMatrix_det]; exact p.2.ne'
+        have hM : (torusPeriodMatrix p).det ≠ 0 := by
+            rw [torusPeriodMatrix_det]; exact p.property.ne'
         change (matRealCLM (torusPeriodMatrix p)).comp (matRealCLM (torusPeriodMatrix p)⁻¹) z = z
         rw [← matRealCLM_mul, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hM),
           matRealCLM_one]; rfl }
 
 /-- Real part of `Dynamics.torusPeriodCLE p z`. -/
 @[simp] lemma torusPeriodCLE_re (p : TorusPeriodCone) (z : ℂ) :
-    (torusPeriodCLE p z).re = p.1.1 0 * z.re + p.1.1 1 * z.im := by
+    (torusPeriodCLE p z).re = p.val.1 0 * z.re + p.val.1 1 * z.im := by
   change (matRealCLM (torusPeriodMatrix p) z).re = _
   simp [torusPeriodMatrix]
 
 /-- Imaginary part of `Dynamics.torusPeriodCLE p z`. -/
 @[simp] lemma torusPeriodCLE_im (p : TorusPeriodCone) (z : ℂ) :
-    (torusPeriodCLE p z).im = p.1.2 0 * z.re + p.1.2 1 * z.im := by
+    (torusPeriodCLE p z).im = p.val.2 0 * z.re + p.val.2 1 * z.im := by
   change (matRealCLM (torusPeriodMatrix p) z).im = _
   simp [torusPeriodMatrix]
 
@@ -605,26 +607,26 @@ lemma isContinuousFamily_torusTranslationStructure {T : Type*} [TopologicalSpace
   intro c hc v
   refine ContinuousOn.congr ?_ fun tz htz ↦
     torusTranslationStructure_realCovector_chartSymm (φ tz.1) hc htz.2 v
-  have h1 : Continuous fun tz : T × ℂ ↦ (φ tz.1).1.1 0 :=
-    (continuous_apply 0).comp (continuous_fst.comp (continuous_subtype_val.comp
+  have h1 : Continuous fun tz : T × ℂ ↦ (φ tz.1).val.1 0 :=
+    (continuous_apply 0).comp (continuous_fst.comp (continuous_subtypeVal.comp
       (hφ.comp continuous_fst)))
-  have h2 : Continuous fun tz : T × ℂ ↦ (φ tz.1).1.1 1 :=
-    (continuous_apply 1).comp (continuous_fst.comp (continuous_subtype_val.comp
+  have h2 : Continuous fun tz : T × ℂ ↦ (φ tz.1).val.1 1 :=
+    (continuous_apply 1).comp (continuous_fst.comp (continuous_subtypeVal.comp
       (hφ.comp continuous_fst)))
-  have h3 : Continuous fun tz : T × ℂ ↦ (φ tz.1).1.2 0 :=
-    (continuous_apply 0).comp (continuous_snd.comp (continuous_subtype_val.comp
+  have h3 : Continuous fun tz : T × ℂ ↦ (φ tz.1).val.2 0 :=
+    (continuous_apply 0).comp (continuous_snd.comp (continuous_subtypeVal.comp
       (hφ.comp continuous_fst)))
-  have h4 : Continuous fun tz : T × ℂ ↦ (φ tz.1).1.2 1 :=
-    (continuous_apply 1).comp (continuous_snd.comp (continuous_subtype_val.comp
+  have h4 : Continuous fun tz : T × ℂ ↦ (φ tz.1).val.2 1 :=
+    (continuous_apply 1).comp (continuous_snd.comp (continuous_subtypeVal.comp
       (hφ.comp continuous_fst)))
   refine (continuous_pi fun i ↦ ?_).continuousOn
   fin_cases i
   · have heq : (fun tz : T × ℂ ↦ (torusPeriodMatrix (φ tz.1)).mulVec ![v.re, v.im] 0) =
-        fun tz ↦ (φ tz.1).1.1 0 * v.re + (φ tz.1).1.1 1 * v.im := by
+        fun tz ↦ (φ tz.1).val.1 0 * v.re + (φ tz.1).val.1 1 * v.im := by
       ext tz; simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, torusPeriodMatrix]
     rw [Fin.zero_eta, heq]; fun_prop
   · have heq : (fun tz : T × ℂ ↦ (torusPeriodMatrix (φ tz.1)).mulVec ![v.re, v.im] 1) =
-        fun tz ↦ (φ tz.1).1.2 0 * v.re + (φ tz.1).1.2 1 * v.im := by
+        fun tz ↦ (φ tz.1).val.2 0 * v.re + (φ tz.1).val.2 1 * v.im := by
       ext tz; simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, torusPeriodMatrix]
     rw [Fin.mk_one, heq]; fun_prop
 
@@ -634,9 +636,9 @@ lemma descend_torusProj_sound {Φ : ℂ → ℂ}
     {z₁ z₂ : ℂ} (h : (AddAction.orbitRel gaussianLattice ℂ) z₁ z₂) :
     torusProj (Φ z₁) = torusProj (Φ z₂) := by
   obtain ⟨l, hl⟩ := h
-  have hzeq : z₁ = z₂ + l.1 := by change l.1 + z₂ = z₁ at hl; linear_combination -hl
+  have hzeq : z₁ = z₂ + l.val := by change l.val + z₂ = z₁ at hl; linear_combination -hl
   rw [hzeq, gaussianLattice.orbitRelQuotient_mk_eq_mk_iff]
-  exact hlat z₂ l.1 l.2
+  exact hlat z₂ l.val l.property
 
 /-- Smoothness ($C^1$) of a lattice-equivariant map `ℂ → ℂ` descended to
 `Dynamics.GaussianTorus`. -/
@@ -725,19 +727,19 @@ lemma tangentSpaceCastModel_mfderiv_torusDiffeoOfLift (Φ : ℂ ≃ₜ ℂ)
 
 private lemma torusPeriodMatrix_eq_smul_posSL2 (p : TorusPeriodCone) :
     torusPeriodMatrix p =
-      ((torusPeriodConeToPosSL2 p).1 : ℝ) • (torusPeriodConeToPosSL2 p).2.1 := by
+      ((torusPeriodConeToPosSL2 p).1 : ℝ) • (torusPeriodConeToPosSL2 p).2.val := by
   have hsymm := torusPeriodConeToPosSL2.symm_apply_apply p
   have hcol (j : Fin 2) :
-      p.1.1 j = (torusPeriodConeToPosSL2 p).1 * (torusPeriodConeToPosSL2 p).2.1 0 j ∧
-      p.1.2 j = (torusPeriodConeToPosSL2 p).1 * (torusPeriodConeToPosSL2 p).2.1 1 j := by
-    have h1 := congrArg (fun q : TorusPeriodCone ↦ q.1.1 j) hsymm
-    have h2 := congrArg (fun q : TorusPeriodCone ↦ q.1.2 j) hsymm
+      p.val.1 j = (torusPeriodConeToPosSL2 p).1 * (torusPeriodConeToPosSL2 p).2.val 0 j ∧
+      p.val.2 j = (torusPeriodConeToPosSL2 p).1 * (torusPeriodConeToPosSL2 p).2.val 1 j := by
+    have h1 := congrArg (fun q : TorusPeriodCone ↦ q.val.1 j) hsymm
+    have h2 := congrArg (fun q : TorusPeriodCone ↦ q.val.2 j) hsymm
     fin_cases j <;> exact ⟨h1.symm, h2.symm⟩
   ext i j; fin_cases i <;> [exact (hcol j).1; exact (hcol j).2]
 
 private lemma torusPeriodConeProj_eq_iff {p₁ p₂ : TorusPeriodCone} :
     torusPeriodConeProj p₁ = torusPeriodConeProj p₂ ↔
-      ∃ γ : SL(2, ℤ), torusPeriodMatrix p₂ = torusPeriodMatrix p₁ * γ.1.map Int.cast := by
+      ∃ γ : SL(2, ℤ), torusPeriodMatrix p₂ = torusPeriodMatrix p₁ * γ.val.map Int.cast := by
   constructor
   · intro h
     have hr : (torusPeriodConeToPosSL2 p₁).1 = (torusPeriodConeToPosSL2 p₂).1 :=
@@ -752,24 +754,24 @@ private lemma torusPeriodConeProj_eq_iff {p₁ p₂ : TorusPeriodCone} :
   · rintro ⟨γ, hγ⟩
     have hdet : torusConeArea p₂ = torusConeArea p₁ := by
       rw [← torusPeriodMatrix_det, ← torusPeriodMatrix_det, hγ, Matrix.det_mul,
-        show (γ.1.map (Int.cast : ℤ → ℝ)).det = ((γ.1.det : ℤ) : ℝ) from
-          (RingHom.map_det (Int.castRingHom ℝ) γ.1).symm, γ.2, Int.cast_one, mul_one]
+        show (γ.val.map (Int.cast : ℤ → ℝ)).det = ((γ.val.det : ℤ) : ℝ) from
+          (RingHom.map_det (Int.castRingHom ℝ) γ.val).symm, γ.property, Int.cast_one, mul_one]
     have hr : (torusPeriodConeToPosSL2 p₁).1 = (torusPeriodConeToPosSL2 p₂).1 :=
       Subtype.ext (by change √(torusConeArea p₁) = √(torusConeArea p₂); rw [hdet])
     refine Prod.ext hr (QuotientGroup.eq.mpr ?_)
     rw [TauCeti.Lie.mem_integralSL2Subgroup]
     refine ⟨γ, Subtype.ext ?_⟩
-    have hpos : (0 : ℝ) < (torusPeriodConeToPosSL2 p₁).1 := (torusPeriodConeToPosSL2 p₁).1.2
-    have hmul : (torusPeriodConeToPosSL2 p₂).2.1 =
-        (torusPeriodConeToPosSL2 p₁).2.1 * γ.1.map Int.cast := by
-      have h1 : ((torusPeriodConeToPosSL2 p₁).1 : ℝ) • (torusPeriodConeToPosSL2 p₂).2.1 =
+    have hpos : (0 : ℝ) < (torusPeriodConeToPosSL2 p₁).1 := (torusPeriodConeToPosSL2 p₁).1.property
+    have hmul : (torusPeriodConeToPosSL2 p₂).2.val =
+        (torusPeriodConeToPosSL2 p₁).2.val * γ.val.map Int.cast := by
+      have h1 : ((torusPeriodConeToPosSL2 p₁).1 : ℝ) • (torusPeriodConeToPosSL2 p₂).2.val =
           ((torusPeriodConeToPosSL2 p₁).1 : ℝ) •
-            ((torusPeriodConeToPosSL2 p₁).2.1 * γ.1.map Int.cast) := by
+            ((torusPeriodConeToPosSL2 p₁).2.val * γ.val.map Int.cast) := by
         rw [← Matrix.smul_mul, ← torusPeriodMatrix_eq_smul_posSL2 p₁, ← hγ,
           torusPeriodMatrix_eq_smul_posSL2 p₂, ← hr]
       exact smul_right_injective _ hpos.ne' h1
-    change (γ : SL(2, ℝ)).1 =
-      (torusPeriodConeToPosSL2 p₁).2⁻¹.1 * (torusPeriodConeToPosSL2 p₂).2.1
+    change (γ : SL(2, ℝ)).val =
+      (torusPeriodConeToPosSL2 p₁).2⁻¹.val * (torusPeriodConeToPosSL2 p₂).2.val
     rw [hmul, ← Matrix.mul_assoc, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
       Matrix.SpecialLinearGroup.coe_one, Matrix.one_mul]; rfl
 
@@ -809,8 +811,8 @@ theorem isMarkedDiffeoEquiv_torusTranslationStructure_iff {p₁ p₂ : TorusPeri
       ⟨f ∘ torusProj, f.continuous.comp continuous_quotient_mk'⟩ 0 0 hf0.symm
     have hF_eq (z : ℂ) : torusProj (F z) = f (torusProj z) := congrFun hFπ z
     have hF_md : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 F :=
-      ContMDiff.of_comp_isLocalDiffeomorph (TauCeti.isLocalDiffeomorph_addQuotientMk
-        (G := gaussianLattice) (M := ℂ) (I := 𝓘(ℝ, ℂ)) (n := (1 : WithTop ℕ∞))) F.continuous
+      ((TauCeti.isLocalDiffeomorph_addQuotientMk (G := gaussianLattice) (M := ℂ)
+        (I := 𝓘(ℝ, ℂ)) (n := (1 : WithTop ℕ∞))).comp_contMDiff_iff F.continuous).mp
         (by rw [show torusProj ∘ F = f ∘ torusProj from funext hF_eq]
             exact f.contMDiff.comp contMDiff_torusProj)
     have hF_diff : Differentiable ℝ F :=
@@ -863,8 +865,10 @@ theorem isMarkedDiffeoEquiv_torusTranslationStructure_iff {p₁ p₂ : TorusPeri
     have hLinv_lat : ∀ l ∈ gaussianLattice, matRealCLM Minv l ∈ gaussianLattice := fun l hl ↦ by
       have hL_Linv : L (matRealCLM Minv l) = l := by
         rw [hL_mat, ← ContinuousLinearMap.comp_apply, ← matRealCLM_mul]
-        have hdet1 : (torusPeriodMatrix p₁).det ≠ 0 := by rw [torusPeriodMatrix_det]; exact p₁.2.ne'
-        have hdet2 : (torusPeriodMatrix p₂).det ≠ 0 := by rw [torusPeriodMatrix_det]; exact p₂.2.ne'
+        have hdet1 : (torusPeriodMatrix p₁).det ≠ 0 := by
+            rw [torusPeriodMatrix_det]; exact p₁.property.ne'
+        have hdet2 : (torusPeriodMatrix p₂).det ≠ 0 := by
+            rw [torusPeriodMatrix_det]; exact p₂.property.ne'
         have h1 : M * Minv = 1 := by
           dsimp [M, Minv]
           rw [Matrix.mul_assoc, ← Matrix.mul_assoc (torusPeriodMatrix p₁),
@@ -878,8 +882,10 @@ theorem isMarkedDiffeoEquiv_torusTranslationStructure_iff {p₁ p₂ : TorusPeri
       simpa using gaussianLattice.orbitRelQuotient_mk_eq_mk_iff.mp h0
     obtain ⟨A, hMA⟩ := exists_int_matrix_of_maps_lattice hL_lat
     obtain ⟨B, hMB⟩ := exists_int_matrix_of_maps_lattice hLinv_lat
-    have hdet1 : (torusPeriodMatrix p₁).det ≠ 0 := by rw [torusPeriodMatrix_det]; exact p₁.2.ne'
-    have hdet2 : (torusPeriodMatrix p₂).det ≠ 0 := by rw [torusPeriodMatrix_det]; exact p₂.2.ne'
+    have hdet1 : (torusPeriodMatrix p₁).det ≠ 0 := by
+        rw [torusPeriodMatrix_det]; exact p₁.property.ne'
+    have hdet2 : (torusPeriodMatrix p₂).det ≠ 0 := by
+        rw [torusPeriodMatrix_det]; exact p₂.property.ne'
     have hAB_real : (A.map (Int.cast : ℤ → ℝ)) * (B.map Int.cast) = 1 := by
       rw [← hMA, ← hMB]; dsimp [M, Minv]
       rw [Matrix.mul_assoc, ← Matrix.mul_assoc (torusPeriodMatrix p₁),
@@ -893,7 +899,7 @@ theorem isMarkedDiffeoEquiv_torusTranslationStructure_iff {p₁ p₂ : TorusPeri
       rw [← hdetA_cast, ← hMA]; dsimp [M]
       rw [Matrix.det_mul, Matrix.det_nonsing_inv, Ring.inverse_eq_inv',
         torusPeriodMatrix_det, torusPeriodMatrix_det]
-      exact mul_pos (inv_pos.mpr p₂.2) p₁.2
+      exact mul_pos (inv_pos.mpr p₂.property) p₁.property
     have hdetB_eq : B.det = 1 := by
       rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hdet_mul with ⟨_, h⟩ | ⟨h, _⟩
       · exact h
@@ -903,20 +909,20 @@ theorem isMarkedDiffeoEquiv_torusTranslationStructure_iff {p₁ p₂ : TorusPeri
     rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet1), Matrix.one_mul]
   · rintro ⟨γ, hγ⟩
     let γInv : SL(2, ℤ) := γ⁻¹
-    have hdetInv : (γInv.1.map (Int.cast : ℤ → ℝ)).det ≠ 0 := by
-      rw [show (γInv.1.map (Int.cast : ℤ → ℝ)).det = ((γInv.1.det : ℤ) : ℝ) from
-        (RingHom.map_det (Int.castRingHom ℝ) γInv.1).symm, γInv.2]; norm_num
-    have hmul : (γ.1.map (Int.cast : ℤ → ℝ)) * (γInv.1.map Int.cast) = 1 := by
-      change ((Int.castRingHom ℝ).mapMatrix γ.1) * ((Int.castRingHom ℝ).mapMatrix γInv.1) = 1
-      rw [← map_mul, show γ.1 * γInv.1 = (γ * γ⁻¹).1 from rfl, mul_inv_cancel]; simp
-    let L := matRealCLE (γInv.1.map Int.cast) hdetInv
+    have hdetInv : (γInv.val.map (Int.cast : ℤ → ℝ)).det ≠ 0 := by
+      rw [show (γInv.val.map (Int.cast : ℤ → ℝ)).det = ((γInv.val.det : ℤ) : ℝ) from
+        (RingHom.map_det (Int.castRingHom ℝ) γInv.val).symm, γInv.property]; norm_num
+    have hmul : (γ.val.map (Int.cast : ℤ → ℝ)) * (γInv.val.map Int.cast) = 1 := by
+      change ((Int.castRingHom ℝ).mapMatrix γ.val) * ((Int.castRingHom ℝ).mapMatrix γInv.val) = 1
+      rw [← map_mul, show γ.val * γInv.val = (γ * γ⁻¹).val from rfl, mul_inv_cancel]; simp
+    let L := matRealCLE (γInv.val.map Int.cast) hdetInv
     have hL_lat : ∀ z l, l ∈ gaussianLattice → L (z + l) - L z ∈ gaussianLattice := fun z l hl ↦ by
-      rw [map_add, add_sub_cancel_left]; exact matRealCLM_int_maps_lattice γInv.1 hl
+      rw [map_add, add_sub_cancel_left]; exact matRealCLM_int_maps_lattice γInv.val hl
     have hLinv_lat : ∀ z l, l ∈ gaussianLattice → L.symm (z + l) - L.symm z ∈ gaussianLattice :=
       fun z l hl ↦ by
         rw [map_add, add_sub_cancel_left]
-        change matRealCLM (γInv.1.map (Int.cast : ℤ → ℝ))⁻¹ l ∈ gaussianLattice
-        rw [Matrix.inv_eq_left_inv hmul]; exact matRealCLM_int_maps_lattice γ.1 hl
+        change matRealCLM (γInv.val.map (Int.cast : ℤ → ℝ))⁻¹ l ∈ gaussianLattice
+        rw [Matrix.inv_eq_left_inv hmul]; exact matRealCLM_int_maps_lattice γ.val hl
     let f := torusDiffeoOfLift L.toHomeomorph L.contDiff L.symm.contDiff hL_lat hLinv_lat
     refine ⟨f, fun i ↦ by
       fin_cases i; change torusProj (L 0) = torusProj 0; rw [map_zero], fun x v ↦ ?_⟩
@@ -928,7 +934,8 @@ theorem isMarkedDiffeoEquiv_torusTranslationStructure_iff {p₁ p₂ : TorusPeri
         (tangentSpaceCastModel_mfderiv_torusProj z w).symm
     have hcast_f := tangentSpaceCastModel_mfderiv_torusDiffeoOfLift L.toHomeomorph
       L.contDiff L.symm.contDiff hL_lat hLinv_lat z w
-    have hfderivL : fderiv ℝ (L.toHomeomorph : ℂ → ℂ) z w = matRealCLM (γInv.1.map Int.cast) w := by
+    have hfderivL : fderiv ℝ (L.toHomeomorph : ℂ →
+        ℂ) z w = matRealCLM (γInv.val.map Int.cast) w := by
       change fderiv ℝ L z w = _; rw [L.fderiv]; rfl
     rw [hv_eq, torusTranslationStructure_realCovector, torusTranslationStructure_realCovector]
     dsimp only [f] at hcast_f ⊢
@@ -996,11 +1003,11 @@ lemma mfderiv_torusLoop (j : Fin 2) (t : ℝ) :
 /-- The period of `Dynamics.torusTranslationStructure p` along `Dynamics.torusLoop j` equals the
 `j`-th complex period coordinate of `p`. -/
 theorem torusTranslationStructure_pathPeriod_torusLoop (p : TorusPeriodCone) (j : Fin 2) :
-    (torusTranslationStructure p).pathPeriod (torusLoop j) = periodSpaceToComplex 2 p.1 j := by
+    (torusTranslationStructure p).pathPeriod (torusLoop j) = periodSpaceToComplex 2 p.val j := by
   rw [TranslationStructure.pathPeriod_def]
   have hfun : ∀ t : ℝ, (torusTranslationStructure p).complexCovector (torusLoop j t)
       (mfderiv 𝓘(ℝ) 𝓘(ℝ, ℂ) (torusLoop j) t ((NormedSpace.fromTangentSpace t).symm 1)) =
-      periodSpaceToComplex 2 p.1 j := fun t ↦ by
+      periodSpaceToComplex 2 p.val j := fun t ↦ by
     rw [mfderiv_torusLoop]
     change (torusTranslationStructure p).complexCovector (torusProj (t • torusDir j))
       (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) torusProj (t • torusDir j)
@@ -1084,7 +1091,7 @@ theorem isAffineInvariantMeasure_torusStratum :
   let μTop : Measure (complexifiedSubspace (⊤ : Submodule ℝ (Fin 2 → ℝ))) :=
     Measure.map topEquiv.symm (volume : Measure (PeriodSpace 2))
   have hμTop_map : Measure.map Subtype.val μTop = (volume : Measure (PeriodSpace 2)) := by
-    rw [Measure.map_map continuous_subtype_val.measurable topEquiv.symm.continuous.measurable,
+    rw [Measure.map_map continuous_subtypeVal.measurable topEquiv.symm.continuous.measurable,
       show (Subtype.val ∘ topEquiv.symm : PeriodSpace 2 → PeriodSpace 2) = id from rfl,
       Measure.map_id]
   have hcone_univ : radialConeMap torusStratumArea ''

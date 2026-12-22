@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Module.Convex
 
 import Mathlib.Topology.MetricSpace.Contracting
@@ -8,15 +9,21 @@ import TauCeti.Analysis.Convex.SchauderFixedPoint
 /-!
 # Krasnosel'skii's Sum Fixed-Point Theorem
 
-This module develops the parameterized Banach contraction resolvent for Lipschitz perturbations
-$x \mapsto P(x) + z$ on nonempty closed subsets $M$ of complete normed additive commutative groups,
-proves Krasnosel'skii's sum fixed-point theorem for $P + Q$ on arbitrary (not necessarily bounded)
-nonempty closed convex subsets of real Banach spaces via
-`TauCeti.schauderFixedPoint_closedConvex_continuousOn`, derives norm-contraction and closed-ball
-specializations, and provides non-vacuity witnesses and sharpness counterexamples.
+This module develops the locus of admissible shifts and the parameterized Banach contraction
+resolvent for Lipschitz perturbations $x \mapsto P(x) + z$ on nonempty closed subsets $M$ of
+complete normed additive commutative groups, proves Krasnosel'skii's sum fixed-point theorem for
+$P + Q$ on arbitrary (not necessarily bounded) nonempty closed convex subsets of real Banach spaces
+via `TauCeti.schauderFixedPoint_closedConvex_continuousOn`, derives norm-contraction and
+closed-ball specializations, and provides non-vacuity checks and sharpness counterexamples (all
+proved under standard Lean axioms).
 
 ## Main declarations
 
+- `FixedPoint.admissibleShifts`, `FixedPoint.admissibleShifts_def`,
+  `FixedPoint.mem_admissibleShifts_iff`, `FixedPoint.isClosed_admissibleShifts`,
+  `FixedPoint.closure_image_subset_admissibleShifts`: the admissible-shift locus
+  $\{z \in E : \forall x \in M,\, P(x) + z \in M\}$, its closedness, and inclusion of
+  $\overline{Q(M)}$.
 - `FixedPoint.closure_image_add_mem`, `FixedPoint.dist_of_add_eq_self_le`,
   `FixedPoint.norm_sub_of_add_eq_self_le`: closure-invariance under the closedness of $M$ and
   $(1 - K)^{-1}$-Lipschitz stability bounds for solutions of $P(u) + z = u$ in $M$.
@@ -35,12 +42,24 @@ specializations, and provides non-vacuity witnesses and sharpness counterexample
   `FixedPoint.krasnoselskiiFixedPoint_closedBall_of_norm_sub_le`,
   `FixedPoint.krasnoselskiiFixedPoint_closedBall_zero_of_bounds`: norm-contraction and closed-ball
   specializations.
-- `FixedPoint.exists_witness_krasnoselskiiFixedPoint_closedBall`,
-  `FixedPoint.exists_counterexample_krasnoselskii_nonexpansive`,
+- `FixedPoint.exists_counterexample_krasnoselskii_nonexpansive`,
+  `FixedPoint.exists_bounded_closedConvex_nonexpansive_no_fixedPt`,
   `FixedPoint.exists_counterexample_krasnoselskii_not_closed`,
-  `FixedPoint.exists_counterexample_krasnoselskii_not_convex`: non-vacuity witness in every
-  nontrivial real Banach space and one-dimensional counterexamples showing sharpness of $K < 1$,
-  closedness of $M$, and convexity of $M$.
+  `FixedPoint.exists_counterexample_krasnoselskii_not_convex`: sharpness counterexamples on
+  $[0, \infty) \subseteq \mathbb{R}$, the unit simplex in $\ell^1(\mathbb{N})$, $(0, 1)$, and
+  $\{-1, 1\}$ showing necessity of $K < 1$, closedness of $M$, and convexity of $M$.
+
+## References
+
+* M. A. Krasnosel'skii, "Two remarks on the method of successive approximations",
+  *Uspekhi Mat. Nauk* 10(1), 1955, 123–127.
+* R. P. Agarwal, M. Meehan, and D. O'Regan, *Fixed Point Theory and Applications*, Cambridge
+  University Press, 2001 (DOI: `10.1017/cbo9780511543005`).
+* A. Granas and J. Dugundji, *Fixed Point Theory*, Springer, 2003
+  (DOI: `10.1007/978-0-387-21593-8`).
+* Ashwini D. Mali, Kishor D. Kucche, *Nonlocal Boundary Value Problem for Generalized Hilfer
+  Implicit Fractional Differential Equations*, arXiv:2001.08479 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -48,6 +67,57 @@ public section
 open Metric Set TauCeti
 
 namespace FixedPoint
+
+section AdmissibleShifts
+
+section Defs
+
+variable {E : Type*} [Add E]
+
+/-- The locus of **admissible shifts** for a subset `M : Set E` and an operator `P : E → E`:
+those vectors `z : E` such that `x ↦ P x + z` maps `M` into `M`. -/
+@[expose] def admissibleShifts (M : Set E) (P : E → E) : Set E :=
+  {z : E | ∀ x ∈ M, P x + z ∈ M}
+
+/-- Definitional unfolding of `FixedPoint.admissibleShifts`. -/
+theorem admissibleShifts_def (M : Set E) (P : E → E) :
+    admissibleShifts M P = {z : E | ∀ x ∈ M, P x + z ∈ M} :=
+  rfl
+
+/-- Membership characterization of `FixedPoint.admissibleShifts`. -/
+@[grind =]
+theorem mem_admissibleShifts_iff {M : Set E} {P : E → E} {z : E} :
+    z ∈ admissibleShifts M P ↔ ∀ x ∈ M, P x + z ∈ M :=
+  Iff.rfl
+
+end Defs
+
+section Topology
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- If `M` is closed in a normed additive commutative group, then `admissibleShifts M P` is
+closed for any map `P : E → E` (since each slice `z ↦ P x + z` is a continuous translation). -/
+theorem isClosed_admissibleShifts {M : Set E} (hM : IsClosed M) (P : E → E) :
+    IsClosed (admissibleShifts M P) := by
+  have heq : admissibleShifts M P = ⋂ x ∈ M, (fun z ↦ P x + z) ⁻¹' M := by
+    ext z
+    simp only [mem_iInter, mem_preimage, mem_admissibleShifts_iff]
+  rw [heq]
+  exact isClosed_biInter fun x _ ↦ hM.preimage (continuous_const_add (P x))
+
+/-- If `M` is closed and `P x + Q y ∈ M` for all `x, y ∈ M`, then `closure (Q '' M)` is contained
+in `admissibleShifts M P`. -/
+theorem closure_image_subset_admissibleShifts {M : Set E} (hM : IsClosed M) {P Q : E → E}
+    (hPQ : ∀ x ∈ M, ∀ y ∈ M, P x + Q y ∈ M) :
+    closure (Q '' M) ⊆ admissibleShifts M P := by
+  refine closure_minimal ?_ (isClosed_admissibleShifts hM P)
+  rintro _ ⟨y, hy, rfl⟩
+  exact mem_admissibleShifts_iff.mpr fun x hx ↦ hPQ x hx y hy
+
+end Topology
+
+end AdmissibleShifts
 
 section BanachResolvent
 
@@ -58,14 +128,9 @@ commutative group and $P(x) + Q(y) \in M$ for all $x, y \in M$, then $P(x) + z \
 $x \in M$ and all $z \in \overline{Q(M)}$. -/
 theorem closure_image_add_mem {M : Set E} (hM : IsClosed M) {P Q : E → E}
     (hPQ : ∀ x ∈ M, ∀ y ∈ M, P x + Q y ∈ M) :
-    ∀ x ∈ M, ∀ z ∈ closure (Q '' M), P x + z ∈ M := by
-  intro x hx z hz
-  have hcl : IsClosed {w : E | P x + w ∈ M} :=
-    hM.preimage (continuous_const.add continuous_id)
-  have hsub : Q '' M ⊆ {w : E | P x + w ∈ M} := by
-    rintro _ ⟨y, hy, rfl⟩
-    exact hPQ x hx y hy
-  exact closure_minimal hsub hcl hz
+    ∀ x ∈ M, ∀ z ∈ closure (Q '' M), P x + z ∈ M :=
+  fun x hx _ hz ↦ (mem_admissibleShifts_iff.mp
+    (closure_image_subset_admissibleShifts hM hPQ hz)) x hx
 
 /-- Quantitative $(1 - K)^{-1}$-Lipschitz stability in metric distance for solutions of
 $P(u) + z = u$ in $M$: if $P$ is $K$-Lipschitz on $M$ with $K < 1$ and $u_1, u_2 \in M$ satisfy
@@ -109,15 +174,15 @@ theorem existsUnique_add_fixedPoint_on {M : Set E} (hM : IsClosed M) (hne : M.No
     ∃! x : E, x ∈ M ∧ P x + z = x := by
   have : Nonempty M := hne.to_subtype
   have : CompleteSpace M := hM.completeSpace_coe
-  let F : M → M := fun x ↦ ⟨P x.1 + z, hz x.1 x.2⟩
+  let F : M → M := fun x ↦ ⟨P x.val + z, hz x.val x.property⟩
   have hF : ContractingWith K F := by
     refine ⟨hK, fun x y ↦ ?_⟩
-    change edist (P x.1 + z) (P y.1 + z) ≤ K * edist x.1 y.1
+    change edist (P x.val + z) (P y.val + z) ≤ K * edist x.val y.val
     rw [edist_add_right]
-    exact hP x.2 y.2
+    exact hP x.property y.property
   let x₀ : M := hF.fixedPoint F
-  have hx₀ : P x₀.1 + z = x₀.1 := congrArg Subtype.val hF.fixedPoint_isFixedPt.eq
-  refine ⟨x₀.1, ⟨x₀.2, hx₀⟩, fun y ⟨hyM, hyeq⟩ ↦ ?_⟩
+  have hx₀ : P x₀.val + z = x₀.val := congrArg Subtype.val hF.fixedPoint_isFixedPt.eq
+  refine ⟨x₀.val, ⟨x₀.property, hx₀⟩, fun y ⟨hyM, hyeq⟩ ↦ ?_⟩
   have hy_fix : Function.IsFixedPt F ⟨y, hyM⟩ := Subtype.ext hyeq
   exact congrArg Subtype.val (hF.fixedPoint_unique hy_fix)
 
@@ -201,8 +266,8 @@ theorem krasnoselskiiFixedPoint_closedConvex {M : Set E} (hM : IsClosed M)
     ∃ x ∈ M, P x + Q x = x := by
   classical
   set K₀ : Set E := closure (Q '' M)
-  have hz : ∀ z : K₀, ∀ x ∈ M, P x + z.1 ∈ M := fun z x hx ↦
-    closure_image_add_mem hM hPQ x hx z.1 z.2
+  have hz : ∀ z : K₀, ∀ x ∈ M, P x + z.val ∈ M := fun z x hx ↦
+    closure_image_add_mem hM hPQ x hx z.val z.property
   let R : K₀ → E := fun z ↦ addFixedPointOn hM hne hK hP (hz z)
   have hpos : (0 : ℝ) < 1 - (K : ℝ) := sub_pos.mpr (NNReal.coe_lt_one.mpr hK)
   have hR_lip : LipschitzWith (Real.toNNReal (1 - (K : ℝ))⁻¹) R := by
@@ -223,10 +288,10 @@ theorem krasnoselskiiFixedPoint_closedConvex {M : Set E} (hM : IsClosed M)
     exact addFixedPointOn_mem hM hne hK hP (hz _)
   have hS_cont : ContinuousOn S M := by
     rw [continuousOn_iff_continuous_domRestrict]
-    let g : M → K₀ := fun y ↦ ⟨Q y.1, subset_closure (mem_image_of_mem Q y.2)⟩
+    let g : M → K₀ := fun y ↦ ⟨Q y.val, subset_closure (mem_image_of_mem Q y.property)⟩
     have hg_cont : Continuous g :=
       (continuousOn_iff_continuous_domRestrict.mp hQ_cont).subtype_mk _
-    exact (hR_cont.comp hg_cont).congr fun y ↦ (hS_eq y.2).symm
+    exact (hR_cont.comp hg_cont).congr fun y ↦ (hS_eq y.property).symm
   have hS_sub : S '' M ⊆ Set.range R := by
     rintro _ ⟨y, hy, rfl⟩
     rw [hS_eq hy]
@@ -324,7 +389,7 @@ private lemma isCompact_closure_image_const {E : Type*} [TopologicalSpace E] [T2
 $P, Q : E \to E$ with $P$ non-constant satisfying all hypotheses of
 `krasnoselskiiFixedPoint_closedBall` on $\overline{B}_1(0)$ with $K = 1/3$ and admitting a fixed
 point in $\overline{B}_1(0)$. -/
-theorem exists_witness_krasnoselskiiFixedPoint_closedBall {E : Type*}
+private theorem exists_witness_krasnoselskiiFixedPoint_closedBall {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Nontrivial E] :
     ∃ P Q : E → E, P ≠ 0 ∧ (¬ ∀ x y : E, P x = P y) ∧ Q ≠ 0 ∧
       LipschitzOnWith (1 / 3 : NNReal) P (closedBall (0 : E) 1) ∧
@@ -396,6 +461,124 @@ theorem exists_counterexample_krasnoselskii_nonexpansive :
   · intro x _ h
     change x + 1 = x at h
     linarith
+
+/-- Coordinatewise right shift on sequences `ℕ → ℝ`: sends index `0` to `0` and `n + 1` to
+`f n`. -/
+private def rightShiftSeq (f : ℕ → ℝ) : ℕ → ℝ
+  | 0 => 0
+  | n + 1 => f n
+
+private lemma memℓp_one_rightShiftSeq (x : lp (fun _ : ℕ ↦ ℝ) 1) :
+    Memℓp (rightShiftSeq x) 1 := by
+  apply memℓp_gen
+  rw [← summable_nat_add_iff 1]
+  simpa [rightShiftSeq] using x.memℓp.summable (by simp)
+
+/-- Right shift on `ℓ¹(ℕ, ℝ)` as an operator `lp (fun _ : ℕ ↦ ℝ) 1 → lp (fun _ : ℕ ↦ ℝ) 1`. -/
+private noncomputable def lpOneRightShift (x : lp (fun _ : ℕ ↦ ℝ) 1) : lp (fun _ : ℕ ↦ ℝ) 1 :=
+  ⟨rightShiftSeq x, memℓp_one_rightShiftSeq x⟩
+
+private lemma isometry_lpOneRightShift : Isometry lpOneRightShift := by
+  refine Isometry.of_dist_eq fun x y ↦ ?_
+  rw [dist_eq_norm, dist_eq_norm, lp.norm_eq_tsum_rpow (by simp), lp.norm_eq_tsum_rpow (by simp)]
+  simp only [ENNReal.toReal_one, Real.rpow_one, one_div_one]
+  have hsum : Summable fun n ↦ ‖(lpOneRightShift x - lpOneRightShift y) n‖ := by
+    simpa using (lpOneRightShift x - lpOneRightShift y).memℓp.summable (by simp)
+  rw [hsum.tsum_eq_zero_add]
+  have hzero : ‖(lpOneRightShift x - lpOneRightShift y) 0‖ = 0 := by
+    change ‖rightShiftSeq x 0 - rightShiftSeq y 0‖ = 0
+    simp [rightShiftSeq]
+  have hsucc : (fun n ↦ ‖(lpOneRightShift x - lpOneRightShift y) (n + 1)‖) =
+      fun n ↦ ‖(x - y) n‖ := by
+    ext n
+    rfl
+  rw [hzero, zero_add, hsucc]
+
+/-- **Sharpness of `K < 1` on a bounded domain**: on the real Banach space
+`lp (fun _ : ℕ ↦ ℝ) 1`, the unit positive simplex
+`C = {x | (∀ n, 0 ≤ x n) ∧ ∑' n, x n = 1}` is nonempty, closed, convex, and bounded; the right
+shift `G₁` is a global isometry (hence `1`-Lipschitz on `C`) mapping `C` into `C`; and `G₂ = 0` is
+continuous with compactly-closed image such that `G₁ x + G₂ y ∈ C` for all `x, y ∈ C`, yet
+`G₁ + G₂` has no fixed point in `C`. -/
+theorem exists_bounded_closedConvex_nonexpansive_no_fixedPt :
+    ∃ (C : Set (lp (fun _ : ℕ ↦ ℝ) 1))
+      (G₁ G₂ : lp (fun _ : ℕ ↦ ℝ) 1 → lp (fun _ : ℕ ↦ ℝ) 1),
+      IsClosed C ∧
+      Convex ℝ C ∧
+      C.Nonempty ∧
+      Bornology.IsBounded C ∧
+      Isometry G₁ ∧
+      LipschitzOnWith 1 G₁ C ∧
+      ContinuousOn G₂ C ∧
+      IsCompact (closure (G₂ '' C)) ∧
+      (∀ x ∈ C, ∀ y ∈ C, G₁ x + G₂ y ∈ C) ∧
+      ¬ ∃ z ∈ C, G₁ z + G₂ z = z := by
+  let C : Set (lp (fun _ : ℕ ↦ ℝ) 1) := {x | (∀ n, 0 ≤ x n) ∧ ∑' n, x n = 1}
+  let G₁ : lp (fun _ : ℕ ↦ ℝ) 1 → lp (fun _ : ℕ ↦ ℝ) 1 := lpOneRightShift
+  let G₂ : lp (fun _ : ℕ ↦ ℝ) 1 → lp (fun _ : ℕ ↦ ℝ) 1 := fun _ ↦ 0
+  have hC_closed : IsClosed C := by
+    have heq : C = (⋂ n : ℕ, (fun x : lp (fun _ : ℕ ↦ ℝ) 1 ↦ x n) ⁻¹' Ici 0) ∩
+        {x : lp (fun _ : ℕ ↦ ℝ) 1 | lp.tsumCLM ℝ ℕ ℝ x = 1} := by
+      ext x
+      simp [C]
+    rw [heq]
+    refine IsClosed.inter ?_ (isClosed_eq (lp.tsumCLM ℝ ℕ ℝ).continuous continuous_const)
+    exact isClosed_iInter fun n ↦ isClosed_Ici.preimage (lp.lipschitzWith_one_eval 1 n).continuous
+  have hC_conv : Convex ℝ C := by
+    rintro x ⟨hx_nn, hx_sum⟩ y ⟨hy_nn, hy_sum⟩ a b ha hb hab
+    refine ⟨fun n ↦ add_nonneg (mul_nonneg ha (hx_nn n)) (mul_nonneg hb (hy_nn n)), ?_⟩
+    have hlin := (lp.tsumCLM ℝ ℕ ℝ).map_add (a • x) (b • y)
+    rw [map_smul, map_smul] at hlin
+    simpa [hx_sum, hy_sum, hab] using hlin
+  have hC_ne : C.Nonempty := by
+    refine ⟨lp.single 1 0 (1 : ℝ), fun n ↦ ?_, ?_⟩
+    · rcases eq_or_ne n 0 with rfl | hn
+      · simp
+      · simp [Pi.single_eq_of_ne hn]
+    · rw [tsum_eq_single 0 fun n hn ↦ by simp [Pi.single_eq_of_ne hn]]
+      simp
+  have hC_bdd : Bornology.IsBounded C := by
+    refine (isBounded_closedBall (x := (0 : lp (fun _ : ℕ ↦ ℝ) 1)) (r := 1)).subset
+      fun x ⟨hx_nn, hx_sum⟩ ↦ ?_
+    rw [mem_closedBall_zero_iff, lp.norm_eq_tsum_rpow (by simp)]
+    simp only [ENNReal.toReal_one, Real.rpow_one, one_div_one]
+    have hnorm : (fun n ↦ ‖x n‖) = fun n ↦ x n := by
+      ext n
+      exact Real.norm_of_nonneg (hx_nn n)
+    rw [hnorm, hx_sum]
+  have hG₁_iso : Isometry G₁ := isometry_lpOneRightShift
+  have hG₁_lip : LipschitzOnWith 1 G₁ C := hG₁_iso.lipschitzWith.lipschitzOnWith
+  have hG₂_cont : ContinuousOn G₂ C := continuousOn_const
+  have hG₂_comp : IsCompact (closure (G₂ '' C)) := isCompact_closure_image_const C 0
+  have hsum : ∀ x ∈ C, ∀ y ∈ C, G₁ x + G₂ y ∈ C := by
+    rintro x ⟨hx_nn, hx_sum⟩ y -
+    change G₁ x + 0 ∈ C
+    rw [add_zero]
+    refine ⟨fun n ↦ ?_, ?_⟩
+    · cases n with
+      | zero => exact le_rfl
+      | succ n => exact hx_nn n
+    · have hs : Summable fun n ↦ G₁ x n := (G₁ x).memℓp.summable_of_one
+      rw [hs.tsum_eq_zero_add]
+      change 0 + ∑' n, x n = 1
+      rw [zero_add, hx_sum]
+  have hno_fix : ¬ ∃ z ∈ C, G₁ z + G₂ z = z := by
+    rintro ⟨z, ⟨-, hz_sum⟩, hz_eq⟩
+    change G₁ z + 0 = z at hz_eq
+    rw [add_zero] at hz_eq
+    have hz_zero : ∀ n, z n = 0 := by
+      intro n
+      induction n with
+      | zero =>
+        rw [← hz_eq]
+        rfl
+      | succ n ih =>
+        have hstep : z (n + 1) = G₁ z (n + 1) :=
+          congrArg (fun w : lp (fun _ : ℕ ↦ ℝ) 1 ↦ w (n + 1)) hz_eq.symm
+        exact hstep.trans ih
+    simp [hz_zero] at hz_sum
+  exact ⟨C, G₁, G₂, hC_closed, hC_conv, hC_ne, hC_bdd, hG₁_iso, hG₁_lip, hG₂_cont, hG₂_comp,
+    hsum, hno_fix⟩
 
 /-- Sharpness counterexample showing that closedness of $M$ cannot be dropped: on the bounded
 convex open interval $M = (0, 1) \subseteq \mathbb{R}$, $P(x) = x / 2$ ($1/2$-Lipschitz) and

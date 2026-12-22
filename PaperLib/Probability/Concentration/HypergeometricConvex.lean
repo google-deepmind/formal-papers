@@ -62,6 +62,8 @@ inequalities, all strictly under standard Lean axioms (`propext`, `Classical.cho
 - W. Hoeffding, *Probability inequalities for sums of bounded random variables*, Journal of the
   American Statistical Association **58** (1963), no. 301, 13–30,
   doi:10.1080/01621459.1963.10500830.
+* Prashanth Amireddy, Srikanth Srinivasan, Madhu Sudan, *Low-Degree Testing Over Grids*,
+  arXiv:2305.04983 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -80,24 +82,24 @@ namespace PaperLib.ProbabilityTheory
 /-! ### 1. Permutation Extensions and Coordinate Symmetry -/
 
 private def liftPerm {n k : ℕ} (hk : k ≤ n) (τ : Equiv.Perm (Fin k)) : Equiv.Perm (Fin n) where
-  toFun x := if h : x.1 < k then Fin.castLE hk (τ ⟨x.1, h⟩) else x
-  invFun x := if h : x.1 < k then Fin.castLE hk (τ.symm ⟨x.1, h⟩) else x
+  toFun x := if h : x.val < k then Fin.castLE hk (τ ⟨x.val, h⟩) else x
+  invFun x := if h : x.val < k then Fin.castLE hk (τ.symm ⟨x.val, h⟩) else x
   left_inv x := by
     dsimp only
-    by_cases h : x.1 < k
-    · have h' : (Fin.castLE hk (τ ⟨x.1, h⟩)).1 < k := (τ ⟨x.1, h⟩).2
+    by_cases h : x.val < k
+    · have h' : (Fin.castLE hk (τ ⟨x.val, h⟩)).val < k := (τ ⟨x.val, h⟩).isLt
       simp only [h, ↓reduceDIte, h']
-      have h_eta : (⟨(Fin.castLE hk (τ ⟨x.1, h⟩)).1, h'⟩ : Fin k) = τ ⟨x.1, h⟩ :=
+      have h_eta : (⟨(Fin.castLE hk (τ ⟨x.val, h⟩)).val, h'⟩ : Fin k) = τ ⟨x.val, h⟩ :=
         Fin.ext rfl
       rw [h_eta, Equiv.symm_apply_apply]
       exact Fin.ext rfl
     · simp only [h, ↓reduceDIte]
   right_inv x := by
     dsimp only
-    by_cases h : x.1 < k
-    · have h' : (Fin.castLE hk (τ.symm ⟨x.1, h⟩)).1 < k := (τ.symm ⟨x.1, h⟩).2
+    by_cases h : x.val < k
+    · have h' : (Fin.castLE hk (τ.symm ⟨x.val, h⟩)).val < k := (τ.symm ⟨x.val, h⟩).isLt
       simp only [h, ↓reduceDIte, h']
-      have h_eta : (⟨(Fin.castLE hk (τ.symm ⟨x.1, h⟩)).1, h'⟩ : Fin k) = τ.symm ⟨x.1, h⟩ :=
+      have h_eta : (⟨(Fin.castLE hk (τ.symm ⟨x.val, h⟩)).val, h'⟩ : Fin k) = τ.symm ⟨x.val, h⟩ :=
         Fin.ext rfl
       rw [h_eta, Equiv.apply_symm_apply]
       exact Fin.ext rfl
@@ -105,7 +107,7 @@ private def liftPerm {n k : ℕ} (hk : k ≤ n) (τ : Equiv.Perm (Fin k)) : Equi
 
 private lemma liftPerm_castLE {n k : ℕ} (hk : k ≤ n) (τ : Equiv.Perm (Fin k)) (j : Fin k) :
     liftPerm hk τ (Fin.castLE hk j) = Fin.castLE hk (τ j) := by
-  simp [liftPerm, j.2]
+  simp [liftPerm, j.isLt]
 
 private lemma exists_perm_finset_eq {n w : ℕ} {A B : Finset (Fin n)}
     (hA : A.card = w) (hB : B.card = w) :
@@ -128,19 +130,19 @@ private lemma exists_perm_finset_eq {n w : ℕ} {A B : Finset (Fin n)}
   constructor
   · rintro ⟨x, hx, rfl⟩
     have hx' : x ∈ (A : Set (Fin n)) := hx
-    have hσ : σ x = (e₁ ⟨x, hx⟩).1 := by
+    have hσ : σ x = (e₁ ⟨x, hx⟩).val := by
       simp only [σ, Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_mem hx',
         Equiv.sumCongr_apply, Sum.map_inl]
       rfl
     rw [hσ]
-    exact (e₁ ⟨x, hx⟩).2
+    exact (e₁ ⟨x, hx⟩).property
   · intro hy
     let xsub := e₁.symm ⟨y, hy⟩
-    refine ⟨xsub.1, xsub.2, ?_⟩
-    have hx' : xsub.1 ∈ (A : Set (Fin n)) := xsub.2
+    refine ⟨xsub.val, xsub.property, ?_⟩
+    have hx' : xsub.val ∈ (A : Set (Fin n)) := xsub.property
     simp only [σ, Equiv.trans_apply, Equiv.Set.sumCompl_symm_apply_of_mem hx',
       Equiv.sumCongr_apply, Sum.map_inl]
-    have heta : (⟨xsub.1, hx'⟩ : {x // x ∈ A}) = xsub := rfl
+    have heta : (⟨xsub.val, hx'⟩ : {x // x ∈ A}) = xsub := rfl
     rw [heta]
     dsimp only [xsub]
     rw [Equiv.apply_symm_apply]
@@ -156,7 +158,7 @@ private lemma exists_perm_sending_into_prefix {n k : ℕ} (hk : k ≤ n) (u : Fi
   have hBk : B.card = k := by
     rw [Finset.card_image_of_injective _ (Fin.castLE_injective hk), Finset.card_fin]
   obtain ⟨σ, hσAB⟩ := exists_perm_finset_eq hAk hBk
-  have hlt : ∀ r : Fin k, (σ (u r)).1 < k := by
+  have hlt : ∀ r : Fin k, (σ (u r)).val < k := by
     intro r
     have hmemA : u r ∈ A := hSA (Finset.mem_image_of_mem u (Finset.mem_univ r))
     have hmemB : σ (u r) ∈ B := by
@@ -164,8 +166,8 @@ private lemma exists_perm_sending_into_prefix {n k : ℕ} (hk : k ≤ n) (u : Fi
       exact Finset.mem_image_of_mem σ hmemA
     rcases Finset.mem_image.mp hmemB with ⟨j, _, hj⟩
     rw [← hj]
-    exact j.2
-  refine ⟨σ, fun r ↦ ⟨(σ (u r)).1, hlt r⟩, fun r ↦ ?_⟩
+    exact j.isLt
+  refine ⟨σ, fun r ↦ ⟨(σ (u r)).val, hlt r⟩, fun r ↦ ?_⟩
   ext
   rfl
 
@@ -388,18 +390,18 @@ theorem expect_powersetCard_inter_convex_le {n w : ℕ} (hw : w ≤ n) (J : Fins
         ∑ I ∈ (Finset.univ : Finset (Fin n)).powersetCard w, φ ((J ∩ I).card : ℝ) ≤
       (1 / ((n : ℝ) ^ J.card)) *
         ∑ u : Fin J.card → Fin n,
-          φ (∑ r : Fin J.card, if (u r).1 < w then (1 : ℝ) else 0) := by
+          φ (∑ r : Fin J.card, if (u r).val < w then (1 : ℝ) else 0) := by
   let k := J.card
   have hk : k ≤ n := by
     simpa only [Finset.card_univ, Fintype.card_fin] using Finset.card_le_univ J
   let I₀ : Finset (Fin n) := Finset.image (Fin.castLE hw) Finset.univ
-  have hmem_I₀ : ∀ x : Fin n, x ∈ I₀ ↔ x.1 < w := by
+  have hmem_I₀ : ∀ x : Fin n, x ∈ I₀ ↔ x.val < w := by
     intro x
     simp only [I₀, Finset.mem_image, Finset.mem_univ, true_and]
     constructor
-    · rintro ⟨j, rfl⟩; exact j.2
-    · intro hx; exact ⟨⟨x.1, hx⟩, by ext; rfl⟩
-  let v₀ : Fin n → ℝ := fun x ↦ if x.1 < w then 1 else 0
+    · rintro ⟨j, rfl⟩; exact j.isLt
+    · intro hx; exact ⟨⟨x.val, hx⟩, by ext; rfl⟩
+  let v₀ : Fin n → ℝ := fun x ↦ if x.val < w then 1 else 0
   let J₀ : Finset (Fin n) := Finset.image (Fin.castLE hk) Finset.univ
   have hJ₀_card : J₀.card = k := by
     rw [Finset.card_image_of_injective _ (Fin.castLE_injective hk), Finset.card_fin]
@@ -448,7 +450,7 @@ theorem expect_powersetCard_inter_convex_le {n w : ℕ} (hw : w ≤ n) (J : Fins
     rw [hcard]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have hiff : σJ (Fin.castLE hk j) ∈ Finset.image π I₀ ↔
-        ((e π) (Fin.castLE hk j)).1 < w := by
+        ((e π) (Fin.castLE hk j)).val < w := by
       have he_app : (e π) (Fin.castLE hk j) = π⁻¹ (σJ (Fin.castLE hk j)) := rfl
       rw [← hmem_I₀, he_app, Finset.mem_image]
       constructor
@@ -460,7 +462,7 @@ theorem expect_powersetCard_inter_convex_le {n w : ℕ} (hw : w ≤ n) (J : Fins
     by_cases h : σJ (Fin.castLE hk j) ∈ Finset.image π I₀
     · have h' := hiff.mp h
       simp [v₀, h, h']
-    · have h' : ¬ ((e π) (Fin.castLE hk j)).1 < w := fun hc ↦ h (hiff.mpr hc)
+    · have h' : ¬ ((e π) (Fin.castLE hk j)).val < w := fun hc ↦ h (hiff.mpr hc)
       simp [v₀, h, h']
   rw [hperm_eq]
   exact sum_perm_convex_le_sum_pi hk v₀ hφ
@@ -608,11 +610,11 @@ theorem card_powersetCard_inter_le_sub_le_exp {n w : ℕ} (hn : 0 < n) (hw : w �
     have hdom := expect_powersetCard_inter_convex_le hw J hφ
     -- Factor the i.i.d. sum on the RHS.
     have hiid : (1 / ((n : ℝ) ^ k)) *
-        ∑ u : Fin k → Fin n, φ (∑ r : Fin k, if (u r).1 < w then (1 : ℝ) else 0) =
+        ∑ u : Fin k → Fin n, φ (∑ r : Fin k, if (u r).val < w then (1 : ℝ) else 0) =
           ((1 - ν) * Real.exp (t * ν) + ν * Real.exp (-t * (1 - ν))) ^ k := by
       have hprod : ∀ u : Fin k → Fin n,
-          φ (∑ r : Fin k, if (u r).1 < w then (1 : ℝ) else 0) =
-            ∏ r : Fin k, Real.exp (-t * ((if (u r).1 < w then (1 : ℝ) else 0) - ν)) := by
+          φ (∑ r : Fin k, if (u r).val < w then (1 : ℝ) else 0) =
+            ∏ r : Fin k, Real.exp (-t * ((if (u r).val < w then (1 : ℝ) else 0) - ν)) := by
         intro u
         dsimp [φ]
         rw [← Real.exp_sum]
@@ -623,41 +625,41 @@ theorem card_powersetCard_inter_le_sub_le_exp {n w : ℕ} (hn : 0 < n) (hw : w �
         ring
       simp_rw [hprod]
       have hfintype_prod : ∑ u : Fin k → Fin n,
-          ∏ r : Fin k, Real.exp (-t * ((if (u r).1 < w then (1 : ℝ) else 0) - ν)) =
-            (∑ x : Fin n, Real.exp (-t * ((if x.1 < w then (1 : ℝ) else 0) - ν))) ^ k := by
+          ∏ r : Fin k, Real.exp (-t * ((if (u r).val < w then (1 : ℝ) else 0) - ν)) =
+            (∑ x : Fin n, Real.exp (-t * ((if x.val < w then (1 : ℝ) else 0) - ν))) ^ k := by
         rw [← Fintype.prod_sum (fun (_ : Fin k) (x : Fin n) ↦
-          Real.exp (-t * ((if x.1 < w then (1 : ℝ) else 0) - ν)))]
+          Real.exp (-t * ((if x.val < w then (1 : ℝ) else 0) - ν)))]
         simp
       rw [hfintype_prod, one_div, inv_mul_eq_div, ← div_pow]
       congr 1
-      have hcard_lt : ((Finset.univ.filter fun x : Fin n ↦ x.1 < w).card : ℝ) = (w : ℝ) := by
-        have heq : (Finset.univ.filter fun x : Fin n ↦ x.1 < w) =
+      have hcard_lt : ((Finset.univ.filter fun x : Fin n ↦ x.val < w).card : ℝ) = (w : ℝ) := by
+        have heq : (Finset.univ.filter fun x : Fin n ↦ x.val < w) =
             Finset.image (Fin.castLE hw) Finset.univ := by
           ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image]
-          exact ⟨fun hx ↦ ⟨⟨x.1, hx⟩, by ext; rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.2⟩
+          exact ⟨fun hx ↦ ⟨⟨x.val, hx⟩, by ext; rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
         rw [heq, Finset.card_image_of_injective _ (Fin.castLE_injective hw), Finset.card_fin]
-      have hcard_ge : ((Finset.univ.filter fun x : Fin n ↦ ¬ x.1 < w).card : ℝ) =
+      have hcard_ge : ((Finset.univ.filter fun x : Fin n ↦ ¬ x.val < w).card : ℝ) =
           (n : ℝ) - (w : ℝ) := by
         have hcomp := Finset.card_filter_add_card_filter_not (s := Finset.univ)
-          (p := fun x : Fin n ↦ x.1 < w)
-        have hcomp_real : ((Finset.univ.filter fun x : Fin n ↦ x.1 < w).card : ℝ) +
-            ((Finset.univ.filter fun x : Fin n ↦ ¬ x.1 < w).card : ℝ) = (n : ℝ) := by
+          (p := fun x : Fin n ↦ x.val < w)
+        have hcomp_real : ((Finset.univ.filter fun x : Fin n ↦ x.val < w).card : ℝ) +
+            ((Finset.univ.filter fun x : Fin n ↦ ¬ x.val < w).card : ℝ) = (n : ℝ) := by
           simpa using congrArg (Nat.cast (R := ℝ)) hcomp
         linarith
-      have hsum_x : ∑ x : Fin n, Real.exp (-t * ((if x.1 < w then (1 : ℝ) else 0) - ν)) =
+      have hsum_x : ∑ x : Fin n, Real.exp (-t * ((if x.val < w then (1 : ℝ) else 0) - ν)) =
           ((n : ℝ) - (w : ℝ)) * Real.exp (t * ν) + (w : ℝ) * Real.exp (-t * (1 - ν)) := by
-        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun x : Fin n ↦ x.1 < w)]
-        have h1 : ∑ x ∈ Finset.univ.filter (fun x : Fin n ↦ x.1 < w),
-            Real.exp (-t * ((if x.1 < w then (1 : ℝ) else 0) - ν)) =
+        rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun x : Fin n ↦ x.val < w)]
+        have h1 : ∑ x ∈ Finset.univ.filter (fun x : Fin n ↦ x.val < w),
+            Real.exp (-t * ((if x.val < w then (1 : ℝ) else 0) - ν)) =
               (w : ℝ) * Real.exp (-t * (1 - ν)) := by
-          trans (∑ _x ∈ Finset.univ.filter (fun x : Fin n ↦ x.1 < w), Real.exp (-t * (1 - ν)))
+          trans (∑ _x ∈ Finset.univ.filter (fun x : Fin n ↦ x.val < w), Real.exp (-t * (1 - ν)))
           · refine Finset.sum_congr rfl fun x hx ↦ ?_
             simp [(Finset.mem_filter.mp hx).2]
           · rw [Finset.sum_const, nsmul_eq_mul, hcard_lt]
-        have h2 : ∑ x ∈ Finset.univ.filter (fun x : Fin n ↦ ¬ x.1 < w),
-            Real.exp (-t * ((if x.1 < w then (1 : ℝ) else 0) - ν)) =
+        have h2 : ∑ x ∈ Finset.univ.filter (fun x : Fin n ↦ ¬ x.val < w),
+            Real.exp (-t * ((if x.val < w then (1 : ℝ) else 0) - ν)) =
               ((n : ℝ) - (w : ℝ)) * Real.exp (t * ν) := by
-          trans (∑ _x ∈ Finset.univ.filter (fun x : Fin n ↦ ¬ x.1 < w), Real.exp (t * ν))
+          trans (∑ _x ∈ Finset.univ.filter (fun x : Fin n ↦ ¬ x.val < w), Real.exp (t * ν))
           · refine Finset.sum_congr rfl fun x hx ↦ ?_
             have hnx := (Finset.mem_filter.mp hx).2
             simp only [hnx, ↓reduceIte]
@@ -702,7 +704,7 @@ theorem card_powersetCard_inter_le_sub_le_exp {n w : ℕ} (hn : 0 < n) (hw : w �
         _ ≤ (Real.exp (t ^ 2 / 8)) ^ k :=
             pow_le_pow_left₀ (by positivity) (bernoulli_centered_mgf_le hν0 hν1 t) k
         _ = Real.exp ((k : ℝ) * t ^ 2 / 8) := by
-            rw [← Real.exp_nat_mul]
+            rw [← Real.exp_natCast_mul]
             congr 1
             ring
     have hcomb : (((PW.filter fun I ↦ ((J ∩ I).card : ℝ) ≤ (ν - ε) * (k : ℝ)).card : ℝ) /

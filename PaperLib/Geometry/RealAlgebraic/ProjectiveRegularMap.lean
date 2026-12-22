@@ -7,7 +7,7 @@ module
 
 public import PaperLib.Geometry.RealAlgebraic.AffineRegularChart
 
-import all PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
+import PaperLib.AlgebraicGeometry.Analytification.ProjectiveSpace
 import Mathlib.AlgebraicGeometry.Restrict
 
 /-!
@@ -30,6 +30,11 @@ Lean axioms:
    `areBiregularlyIsomorphic_realProjectiveOpenImage_of_isIso_restrict`): if `f : Z₁ ⟶ Z₂` over
    `Spec ℝ` restricts to an isomorphism over `U : Z₂.Opens`, then the real open images of
    `f ⁻¹ᵁ U` and `U` are biregularly isomorphic.
+
+## References
+
+* Juliusz Banecki, *Homotopy properties of regular mappings into real retract rational
+  varieties*, arXiv:2505.11203 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,6 +67,67 @@ private lemma isOver_specMap_algHom' {K A B : Type u} [CommRing K] [CommRing A] 
     rw [specOverSpec_over, specOverSpec_over, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     exact congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext φ.commutes))⟩
 
+private lemma projectiveSpaceChartAnalytificationEquiv_apply {K : Type u} [CommRing K]
+    (n : ℕ) (i : Fin (n + 1))
+    (q : (projectiveSpaceBasicOpen K n i : Scheme.{u}).Analytification K) (j : Fin n) :
+    projectiveSpaceChartAnalytificationEquiv K n i q j =
+      Spec.analytificationEquivAlgHom ((projectiveSpaceChartIsoSpec K n i).hom.analytificationMap q)
+        (MvPolynomial.X j) := by
+  let I : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) K) := ⊥
+  let w := projectiveSpaceChartAnalytificationEquiv K n i q
+  let pSpec := (projectiveSpaceChartIsoSpec K n i).hom.analytificationMap q
+  let ψ := Spec.analytificationEquivAlgHom pSpec
+  have hq_hom : q.hom =
+      Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ (projectiveSpaceChartIsoSpec K n i).inv := by
+    have hq := Scheme.Iso.inv_analytificationMap_hom_analytificationMap
+      (projectiveSpaceChartIsoSpec K n i) q
+    calc q.hom
+        = ((projectiveSpaceChartIsoSpec K n i).inv.analytificationMap pSpec).hom :=
+          congrArg (·.hom) hq.symm
+      _ = pSpec.hom ≫ (projectiveSpaceChartIsoSpec K n i).inv :=
+          Scheme.Hom.analytificationMap_hom _ _
+      _ = Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ (projectiveSpaceChartIsoSpec K n i).inv := by
+          rw [← Spec.analytificationEquivAlgHom.symm_apply_apply pSpec,
+            Spec.analytificationEquivAlgHom_symm_hom]
+  have hhom : (projectiveSpaceChartEmbedding K n i w).hom =
+      q.hom ≫ projectiveSpaceChartι K n i := by
+    rw [← Scheme.Hom.analytificationMap_hom]
+    exact congrArg (·.hom) (projectiveSpaceChartEmbedding_chartAnalytificationEquiv q)
+  rw [projectiveSpaceChartEmbedding_hom, hq_hom] at hhom
+  change Spec.map _ ≫ Proj.awayι I.quotientGrading _ _ _ =
+    (Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫
+      (Spec.map (CommRingCat.ofHom (chartAwayEquivMvPolynomial K n i).toRingHom) ≫
+        (Proj.basicOpenIsoSpec I.quotientGrading _
+          (I.mk_X_mem_quotientGrading i) Nat.one_pos).inv)) ≫
+      (Proj.basicOpen I.quotientGrading _).ι at hhom
+  rw [← Proj.basicOpenIsoSpec_inv_ι] at hhom
+  simp only [← Category.assoc] at hhom
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp] at hhom
+  have hspec :
+      Spec.map (CommRingCat.ofHom
+        (HomogeneousLocalization.Away.lift I.quotientGrading
+          (quotientEvalRingHom K n (Fin.insertNth (α := fun _ ↦ K) i 1 w))
+          (isUnit_quotientEvalRingHom_self K n i w))) =
+      Spec.map (CommRingCat.ofHom
+        (ψ.toRingHom.comp (chartAwayEquivMvPolynomial K n i).toRingHom)) :=
+    (cancel_mono (Proj.basicOpenIsoSpec I.quotientGrading _
+        (I.mk_X_mem_quotientGrading i) Nat.one_pos).inv).mp
+      ((cancel_mono (Proj.basicOpen I.quotientGrading _).ι).mp hhom)
+  have hring := Spec.map_injective hspec
+  have heval := ConcreteCategory.congr_hom hring
+    (HomogeneousLocalization.Away.mk I.quotientGrading (I.mk_X_mem_quotientGrading i) 1
+      (Ideal.Quotient.mk I.toIdeal (MvPolynomial.X (i.succAbove j)))
+      (by simpa using I.mk_X_mem_quotientGrading (i.succAbove j)))
+  have hu : (isUnit_quotientEvalRingHom_self K n i w).unit = 1 :=
+    Units.ext (by
+      rw [IsUnit.unit_spec, quotientEvalRingHom_mk, MvPolynomial.aeval_X,
+        Fin.insertNth_apply_same, Units.val_one])
+  change HomogeneousLocalization.Away.lift _ _ _ _ = ψ (chartAwayEquivMvPolynomial K n i _) at heval
+  rw [HomogeneousLocalization.Away.lift_mk, quotientEvalRingHom_mk, MvPolynomial.aeval_X,
+    Fin.insertNth_apply_succAbove, hu, one_pow, inv_one, Units.val_one, mul_one,
+    chartAwayEquivMvPolynomial_mk, TauCeti.dehomogenize_X, Fin.insertNth_apply_succAbove] at heval
+  exact heval
+
 
 /-! ### 4. Zariski-open subsets, regular maps from scheme morphisms, and open isomorphisms -/
 
@@ -81,14 +147,15 @@ private lemma chart_inv_toScheme {M : ℕ}
 private lemma isZariskiOpenIn_realProjectiveOpenImage_projQuotientGrading {M : ℕ}
     (P : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) ℝ))
     (V : (Proj P.quotientGrading).Opens) :
-    MvPolynomial.IsZariskiOpenIn (realProjectiveOpenImage (projQuotientGradingι P) V)
-      (realProjectiveImage (projQuotientGradingι P)) := by
-  rw [realProjectiveImage_projQuotientGradingι]
+    MvPolynomial.IsZariskiOpenIn (realProjectiveOpenImage (projQuotClosedImm P) V)
+      (realProjectiveImage (projQuotClosedImm P)) := by
+  rw [realProjectiveImage_projQuotClosedImm]
   let Vk : Fin (M + 1) → (Proj P.quotientGrading).Opens := fun k ↦
     Proj.basicOpen P.quotientGrading (Ideal.Quotient.mk P.toIdeal (MvPolynomial.X k))
   let Wk : Fin (M + 1) → Set ((Fin (M + 1) × Fin (M + 1)) → ℝ) := fun k ↦
-    realProjectiveOpenImage (projQuotientGradingι P) (V ⊓ Vk k)
-  have hcov : realProjectiveOpenImage (projQuotientGradingι P) V = ⋃ k : Fin (M + 1), Wk k := by
+    realProjectiveOpenImage (projQuotClosedImm P) (V ⊓ Vk k)
+  have hcov :
+      realProjectiveOpenImage (projQuotClosedImm P) V = ⋃ k : Fin (M + 1), Wk k := by
     ext A; constructor
     · intro h
       obtain ⟨p, hpV, rfl⟩ := mem_realProjectiveOpenImage_iff.mp h
@@ -102,7 +169,7 @@ private lemma isZariskiOpenIn_realProjectiveOpenImage_projQuotientGrading {M : �
       exact mem_realProjectiveOpenImage_iff.mpr ⟨p, hpV, rfl⟩
   rw [hcov]
   refine MvPolynomial.IsZariskiOpenIn.iUnion fun k ↦ ?_
-  let J := P.toIdeal.map (TauCeti.dehomogenize k)
+  let J := P.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := ℝ) k))
   let Uk := {A ∈ MvPolynomial.projModelZeroLocus M P | A (k, k) ≠ 0}
   refine MvPolynomial.IsZariskiOpenIn.trans ?_ (isZariskiOpenIn_projModelChart P k)
   let O : (Spec (.of (MvPolynomial (Fin M) ℝ ⧸ J))).Opens :=
@@ -116,7 +183,7 @@ private lemma isZariskiOpenIn_realProjectiveOpenImage_projQuotientGrading {M : �
     fun A hA ↦ (MvPolynomial.mem_projModelZeroLocus_iff_projMatrixChartBackward_mem
       (MvPolynomial.mem_projModelZeroLocus_iff.mp hA.1).1 hA.2).mp hA.1
   let back : Uk → MvPolynomial.zeroLocus ℝ J :=
-    fun A ↦ ⟨MvPolynomial.projMatrixChartBackward M k A.1, hTS A.1 A.2⟩
+    fun A ↦ ⟨MvPolynomial.projMatrixChartBackward M k A.val, hTS A.val A.property⟩
   have hpre := (isRegularMap_projMatrixChartBackward_subset k (T := Uk) (fun _ hA ↦ hA.2)
     hTS).preimage_isZariskiOpenIn hopen_aff
   have heq : Subtype.val '' (back ⁻¹'
@@ -125,7 +192,8 @@ private lemma isZariskiOpenIn_realProjectiveOpenImage_projQuotientGrading {M : �
     · rintro ⟨⟨A, hAUk⟩, hAback, rfl⟩
       obtain ⟨q, hq⟩ := exists_chart_point_of_mem_zeroLocus P k (hTS A hAUk)
       let p := (Vk k).ι.analytificationMap q
-      have hp_pt : realProjectivePoint M ((projQuotientGradingι P).analytificationMap p) = A := by
+      have hp_pt :
+          realProjectivePoint M ((projQuotClosedImm P).analytificationMap p) = A := by
         rw [hq, MvPolynomial.projMatrixChartForward_projMatrixChartBackward
           (MvPolynomial.mem_projModelZeroLocus_iff.mp hAUk.1).1 hAUk.2]
       have hpVk : p.toScheme ∈ Vk k := by
@@ -175,14 +243,16 @@ private lemma isZariskiOpenIn_realProjectiveOpenImage_projQuotientGrading {M : �
       obtain ⟨_, _, _, hpt_q⟩ := chart_analytification_eval P k q
       obtain ⟨hJw, hqSpec_eq⟩ := chart_qSpec_toScheme_eq_quotientSpecPoint P k q
       have hAUk : realProjectivePoint M
-          ((projQuotientGradingι P).analytificationMap ((Vk k).ι.analytificationMap q)) ∈ Uk := by
+          ((projQuotClosedImm P).analytificationMap
+            ((Vk k).ι.analytificationMap q)) ∈ Uk := by
         dsimp only [Uk]
-        rw [← realProjectiveOpenImage_projQuotientGradingι_basicOpen P k]
+        rw [← realProjectiveOpenImage_projQuotClosedImm_basicOpen P k]
         exact mem_realProjectiveOpenImage_iff.mpr ⟨(Vk k).ι.analytificationMap q, hpVk, rfl⟩
       refine ⟨⟨_, hAUk⟩, ⟨hTS _ hAUk, fun hmemI' ↦ ?_⟩, rfl⟩
       have hw_eq : MvPolynomial.projMatrixChartBackward M k
           (realProjectivePoint M
-            ((projQuotientGradingι P).analytificationMap ((Vk k).ι.analytificationMap q))) =
+            ((projQuotClosedImm P).analytificationMap
+              ((Vk k).ι.analytificationMap q))) =
           (fun j ↦ Spec.analytificationEquivAlgHom
             ((projQuotientGradingChartIsoSpec ℝ P k).hom.analytificationMap q)
             (Ideal.Quotient.mk J (MvPolynomial.X j))) := by
@@ -214,9 +284,8 @@ theorem isZariskiOpenIn_realProjectiveOpenImage {M : ℕ} {Z : Scheme.{0}} [IsIn
     [Z.Over (Spec (.of ℝ))] (i : Z ⟶ projectiveSpace ℝ M) [IsClosedImmersion i]
     [i.IsOver (Spec (.of ℝ))] (V : Z.Opens) :
     MvPolynomial.IsZariskiOpenIn (realProjectiveOpenImage i V) (realProjectiveImage i) := by
-  obtain ⟨P, _, e, hcomm, hover, -⟩ := exists_iso_proj_quotientGrading_over_of_isIntegral i
+  obtain ⟨P, _, e, hcomm, hover⟩ := exists_iso_projQuotClosedImm_over_of_isIntegral i
   have : e.hom.IsOver (Spec (.of ℝ)) := ⟨hover⟩
-  rw [projQuotientClosedImmersion_eq_projQuotientGradingι] at hcomm
   rw [realProjectiveOpenImage_of_iso e hcomm V, realProjectiveImage_of_iso e hcomm]
   exact isZariskiOpenIn_realProjectiveOpenImage_projQuotientGrading P (e.inv ⁻¹ᵁ V)
 
@@ -229,8 +298,8 @@ noncomputable def realProjectiveMapOnOpen {M N : ℕ} {Z : Scheme.{0}} [Z.Over (
     MvPolynomial.projMatrixModel N := by
   classical
   have hp : ∃ p : Z.Analytification ℝ,
-      p.toScheme ∈ V ∧ realProjectivePoint M (i.analytificationMap p) = x.1 :=
-    mem_realProjectiveOpenImage_iff.mp x.2
+      p.toScheme ∈ V ∧ realProjectivePoint M (i.analytificationMap p) = x.val :=
+    mem_realProjectiveOpenImage_iff.mp x.property
   have hlift : hp.choose ∈ Set.range (V.ι.analytificationMap (K := ℝ)) := by
     rw [V.ι.range_analytificationMap_of_isOpenImmersion, V.opensRange_ι]
     exact hp.choose_spec.1
@@ -266,26 +335,27 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
     (P : HomogeneousIdeal (MvPolynomial.homogeneousSubmodule (Fin (M + 1)) ℝ))
     (V : (Proj P.quotientGrading).Opens)
     (g : (V : Scheme.{0}) ⟶ projectiveSpace ℝ N) [g.IsOver (Spec (.of ℝ))] :
-    MvPolynomial.IsRegularMap (realProjectiveMapOnOpen (projQuotientGradingι P) V g) := by
-  let i := projQuotientGradingι P
+    MvPolynomial.IsRegularMap (realProjectiveMapOnOpen (projQuotClosedImm P) V g) := by
+  let i := projQuotClosedImm P
   let F := realProjectiveMapOnOpen i V g
   have hlocal : ∀ x₀ : realProjectiveOpenImage i V,
       ∃ (W : Set ((Fin (M + 1) × Fin (M + 1)) → ℝ)) (hW : MvPolynomial.IsZariskiOpenIn W
         (realProjectiveOpenImage i V)),
-        x₀.1 ∈ W ∧ MvPolynomial.IsRegularMap (F ∘ Set.inclusion hW.subset) := by
+        x₀.val ∈ W ∧ MvPolynomial.IsRegularMap (F ∘ Set.inclusion hW.subset) := by
     intro x₀
-    obtain ⟨p₀, hp₀V, hx₀_eq⟩ := mem_realProjectiveOpenImage_iff.mp x₀.2
+    obtain ⟨p₀, hp₀V, hx₀_eq⟩ := mem_realProjectiveOpenImage_iff.mp x₀.property
     have hp₀_range : p₀ ∈ Set.range (V.ι.analytificationMap (K := ℝ)) := by
       rw [V.ι.range_analytificationMap_of_isOpenImmersion, V.opensRange_ι]; exact hp₀V
     obtain ⟨pV₀, rfl⟩ := hp₀_range
     obtain ⟨k, hk⟩ := MvPolynomial.exists_diag_ne_zero_of_mem_projMatrixModel
-      (realProjectiveImage_subset_projMatrixModel i (realProjectiveOpenImage_subset i V x₀.2))
+      (realProjectiveImage_subset_projMatrixModel i
+        (realProjectiveOpenImage_subset i V x₀.property))
     let Vk := Proj.basicOpen P.quotientGrading (Ideal.Quotient.mk P.toIdeal (MvPolynomial.X k))
     have hp₀Vk : (V.ι.analytificationMap pV₀).toScheme ∈ Vk := by
-      have hx₀Uk : x₀.1 ∈ realProjectiveOpenImage i Vk := by
-        rw [realProjectiveOpenImage_projQuotientGradingι_basicOpen]
-        exact ⟨by rw [← realProjectiveImage_projQuotientGradingι P]
-                  exact realProjectiveOpenImage_subset i V x₀.2, hk⟩
+      have hx₀Uk : x₀.val ∈ realProjectiveOpenImage i Vk := by
+        rw [realProjectiveOpenImage_projQuotClosedImm_basicOpen]
+        exact ⟨by rw [← realProjectiveImage_projQuotClosedImm P]
+                  exact realProjectiveOpenImage_subset i V x₀.property, hk⟩
       obtain ⟨p', hp'Vk, hp'_eq⟩ := mem_realProjectiveOpenImage_iff.mp hx₀Uk
       rwa [← i.analytificationMap_injective
         (realProjectivePoint_injective M (hp'_eq.trans hx₀_eq.symm))]
@@ -294,7 +364,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
       rw [iSup_projectiveSpaceBasicOpen]; trivial
     obtain ⟨l, hl⟩ := TopologicalSpace.Opens.mem_iSup.mp hcovN
     let Ul := projectiveSpaceBasicOpen ℝ N l
-    let J := P.toIdeal.map (TauCeti.dehomogenize k)
+    let J := P.toIdeal.map (RingHomClass.toRingHom (TauCeti.dehomogenize (R := ℝ) k))
     let A := MvPolynomial (Fin M) ℝ ⧸ J
     let ek := projQuotientGradingChartIsoSpec ℝ P k
     have hek_inv : ek.inv.IsOver (Spec (.of ℝ)) := isOver_projQuotientGradingChartIsoSpec_inv' P k
@@ -329,7 +399,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
       PrimeSpectrum.isTopologicalBasis_basic_opens.exists_subset_of_mem_open hqSpec₀_Ol Ol.isOpen
     obtain ⟨h, rfl⟩ := Ideal.Quotient.mk_surjective fbar
     let Dh : (Spec (.of A)).Opens := PrimeSpectrum.basicOpen (Ideal.Quotient.mk J h)
-    have hDh_OV : Dh ≤ OV := fun y hy ↦ let ⟨z, _, hz⟩ := hfbar_sub hy; hz ▸ z.2
+    have hDh_OV : Dh ≤ OV := fun y hy ↦ let ⟨z, _, hz⟩ := hfbar_sub hy; hz ▸ z.property
     let ιh : (Dh : Scheme.{0}) ⟶ (OV : Scheme.{0}) := (Spec (.of A)).homOfLE hDh_OV
     have hιh_ι : ιh ≫ OV.ι = Dh.ι := Scheme.homOfLE_ι _ hDh_OV
     have hιh_over : ιh.IsOver (Spec (.of ℝ)) := ⟨by
@@ -338,7 +408,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
     have hDh_range : Set.range (ιh ≫ φV ≫ g) ⊆ Set.range Ul.ι := by
       rintro _ ⟨z, rfl⟩
       rw [Ul.range_ι]
-      obtain ⟨y, hyUl, hyz⟩ := hfbar_sub z.2
+      obtain ⟨y, hyUl, hyz⟩ := hfbar_sub z.property
       have hy_eq : ιh z = y := OV.ι.isOpenEmbedding.injective (by
         rw [← Scheme.Hom.comp_apply, hιh_ι]; exact hyz.symm)
       change (φV ≫ g) (ιh z) ∈ Ul; rwa [hy_eq]
@@ -393,7 +463,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
       A' (k, k) ≠ 0 ∧ MvPolynomial.eval (MvPolynomial.projMatrixChartBackward M k A') h ≠ 0}
     have hUkV_open : MvPolynomial.IsZariskiOpenIn UkV (realProjectiveOpenImage i V) := by
       have hsub : realProjectiveOpenImage i V ⊆ MvPolynomial.projModelZeroLocus M P := by
-        rw [← realProjectiveImage_projQuotientGradingι P]
+        rw [← realProjectiveImage_projQuotClosedImm P]
         exact realProjectiveOpenImage_subset i V
       have h := (isZariskiOpenIn_projModelChart P k).mono_inter hsub
       have heq : realProjectiveOpenImage i V ∩
@@ -402,7 +472,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
       rwa [heq] at h
     have hW_open_UkV : MvPolynomial.IsZariskiOpenIn W UkV := by
       let back : UkV → (Set.univ : Set (Fin M → ℝ)) :=
-        fun A' ↦ ⟨MvPolynomial.projMatrixChartBackward M k A'.1, trivial⟩
+        fun A' ↦ ⟨MvPolynomial.projMatrixChartBackward M k A'.val, trivial⟩
       have hWh : MvPolynomial.IsZariskiOpenIn
           (Set.univ \ MvPolynomial.zeroLocus ℝ (Ideal.span {h})) Set.univ :=
         ⟨MvPolynomial.zeroLocus ℝ (Ideal.span {h}), ⟨Ideal.span {h}, rfl⟩, rfl⟩
@@ -424,10 +494,10 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
       rwa [heq] at hpre
     have hW_open : MvPolynomial.IsZariskiOpenIn W (realProjectiveOpenImage i V) :=
       hW_open_UkV.trans hUkV_open
-    have hx₀_W : x₀.1 ∈ W := by
-      refine ⟨x₀.2, hk, ?_⟩
+    have hx₀_W : x₀.val ∈ W := by
+      refine ⟨x₀.property, hk, ?_⟩
       obtain ⟨heval₀, _, _, hpt₀⟩ := chart_analytification_eval P k q₀
-      have hw₀_eq : MvPolynomial.projMatrixChartBackward M k x₀.1 =
+      have hw₀_eq : MvPolynomial.projMatrixChartBackward M k x₀.val =
           fun j ↦ Spec.analytificationEquivAlgHom qSpec₀
             (Ideal.Quotient.mk J (MvPolynomial.X j)) := by
         rw [← hx₀_eq, ← hq₀_eq, hpt₀, MvPolynomial.projMatrixChartBackward_projMatrixChartForward]
@@ -437,19 +507,20 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
         rw [toScheme_specAnalytification_asIdeal]; exact h0
       exact hfbar_mem hmem_ker
     let Wh : Set (Fin M → ℝ) := {w | MvPolynomial.eval w h ≠ 0}
-    let backW : W → Wh := fun A' ↦ ⟨MvPolynomial.projMatrixChartBackward M k A'.1, A'.2.2.2⟩
+    let backW : W → Wh := fun A' ↦
+      ⟨MvPolynomial.projMatrixChartBackward M k A'.val, A'.property.2.2⟩
     let rat : Wh → (Set.univ : Set (Fin N → ℝ)) := fun w ↦
-      ⟨fun j ↦ MvPolynomial.eval w.1 (num j) / (MvPolynomial.eval w.1 h) ^ (exp j), trivial⟩
+      ⟨fun j ↦ MvPolynomial.eval w.val (num j) / (MvPolynomial.eval w.val h) ^ (exp j), trivial⟩
     let fwdN : ↑(Set.univ : Set (Fin N → ℝ)) → MvPolynomial.projMatrixModel N := fun y ↦
-      ⟨MvPolynomial.projMatrixChartForward N l y.1,
-        (MvPolynomial.projMatrixChartForward_mem N l y.1).1⟩
+      ⟨MvPolynomial.projMatrixChartForward N l y.val,
+        (MvPolynomial.projMatrixChartForward_mem N l y.val).1⟩
     have hreg_comp : MvPolynomial.IsRegularMap (fwdN ∘ rat ∘ backW) := by
       have h1 : MvPolynomial.IsRegularMap backW :=
         isRegularMap_projMatrixChartBackward_subset k (T := W) (fun _ hA ↦ hA.2.1)
           (fun _ hA ↦ hA.2.2)
       have h2 : MvPolynomial.IsRegularMap rat := fun j ↦
         (MvPolynomial.IsRegularFunction.div_mvPolynomial (P := num j) (Q := h ^ exp j)
-          fun w ↦ by simpa using pow_ne_zero (exp j) w.2).congr fun w ↦ by simp [rat]
+          fun w ↦ by simpa using pow_ne_zero (exp j) w.property).congr fun w ↦ by simp [rat]
       have h3 : MvPolynomial.IsRegularMap fwdN :=
         isRegularMap_projMatrixChartForward_subset l
           (fun y _ ↦ (MvPolynomial.projMatrixChartForward_mem N l y).1)
@@ -457,14 +528,14 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
     refine ⟨W, hW_open, hx₀_W, ?_⟩
     have hFeq : F ∘ Set.inclusion hW_open.subset = fwdN ∘ rat ∘ backW := by
       funext x
-      obtain ⟨p, hpV, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.2.1
+      obtain ⟨p, hpV, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.property.1
       obtain ⟨pV, rfl⟩ : p ∈ Set.range (V.ι.analytificationMap (K := ℝ)) := by
         rw [V.ι.range_analytificationMap_of_isOpenImmersion, V.opensRange_ι]; exact hpV
       have hpVk : (V.ι.analytificationMap pV).toScheme ∈ Vk := by
-        have hxUk : x.1 ∈ realProjectiveOpenImage i Vk := by
-          rw [realProjectiveOpenImage_projQuotientGradingι_basicOpen]
-          exact ⟨by rw [← realProjectiveImage_projQuotientGradingι P]
-                    exact realProjectiveOpenImage_subset i V x.2.1, x.2.2.1⟩
+        have hxUk : x.val ∈ realProjectiveOpenImage i Vk := by
+          rw [realProjectiveOpenImage_projQuotClosedImm_basicOpen]
+          exact ⟨by rw [← realProjectiveImage_projQuotClosedImm P]
+                    exact realProjectiveOpenImage_subset i V x.property.1, x.property.2.1⟩
         obtain ⟨p', hp'Vk, hp'_eq⟩ := mem_realProjectiveOpenImage_iff.mp hxUk
         rwa [← i.analytificationMap_injective
           (realProjectivePoint_injective M (hp'_eq.trans hpx.symm))]
@@ -473,15 +544,15 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
         rw [Vk.ι.range_analytificationMap_of_isOpenImmersion, Vk.opensRange_ι]; exact hpVk
       let qSpec := ek.hom.analytificationMap q
       obtain ⟨heval, _, _, hpt⟩ := chart_analytification_eval P k q
-      have hw_eq : (backW x).1 = fun j ↦
+      have hw_eq : (backW x).val = fun j ↦
           Spec.analytificationEquivAlgHom qSpec (Ideal.Quotient.mk J (MvPolynomial.X j)) := by
-        change MvPolynomial.projMatrixChartBackward M k x.1 = _
+        change MvPolynomial.projMatrixChartBackward M k x.val = _
         rw [← hpx, ← hq_eq, hpt, MvPolynomial.projMatrixChartBackward_projMatrixChartForward]
       have hqSpec_Dh : qSpec.toScheme ∈ Dh := by
         change Ideal.Quotient.mk J h ∉ qSpec.toScheme.asIdeal
         rw [toScheme_specAnalytification_asIdeal, RingHom.mem_ker]
         change Spec.analytificationEquivAlgHom qSpec (Ideal.Quotient.mk J h) ≠ 0
-        rw [heval h, ← hw_eq]; exact x.2.2.2
+        rw [heval h, ← hw_eq]; exact x.property.2.2
       have hDh_ι_over : Dh.ι.IsOver (Spec (.of ℝ)) := ⟨rfl⟩
       obtain ⟨qDh, hqDh_eq⟩ : qSpec ∈ Set.range (Dh.ι.analytificationMap (K := ℝ)) := by
         rw [Dh.ι.range_analytificationMap_of_isOpenImmersion, Dh.opensRange_ι]; exact hqSpec_Dh
@@ -501,7 +572,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
         rw [hspec_loc'] at hcomp
         exact (congrArg (fun f : A →ₐ[ℝ] ℝ ↦ f a) hcomp).symm
       have hcoord : projectiveSpaceChartAnalytificationEquiv ℝ N l
-          (map_Ul.analytificationMap qDh) = (rat (backW x)).1 := by
+          (map_Ul.analytificationMap qDh) = (rat (backW x)).val := by
         funext j
         have h1 : (projectiveSpaceChartIsoSpec ℝ N l).hom.analytificationMap
             (map_Ul.analytificationMap qDh) =
@@ -509,10 +580,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
           rw [analytificationMap_congr' hφ_map,
             Scheme.Hom.analytificationMap_comp, Scheme.Hom.analytificationMap_comp,
             Scheme.Iso.inv_analytificationMap_hom_analytificationMap]
-        change Spec.analytificationEquivAlgHom
-          ((projectiveSpaceChartIsoSpec ℝ N l).hom.analytificationMap
-            (map_Ul.analytificationMap qDh)) (MvPolynomial.X j) = _
-        rw [h1]
+        rw [projectiveSpaceChartAnalytificationEquiv_apply, h1]
         have hcomp := analytificationEquivAlgHom_specMap φ_alg qAway
         have hval :=
           congrArg (fun f : MvPolynomial (Fin N) ℝ →ₐ[ℝ] ℝ ↦ f (MvPolynomial.X j)) hcomp
@@ -521,9 +589,9 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
         rw [hval]
         have hmul := congrArg (Spec.analytificationEquivAlgHom qAway) (hclear_eq j)
         rw [map_mul, haway_alg, haway_alg, map_pow, heval h, heval (num j), ← hw_eq] at hmul
-        exact eq_div_of_mul_eq (pow_ne_zero (exp j) x.2.2.2) hmul
+        exact eq_div_of_mul_eq (pow_ne_zero (exp j) x.property.2.2) hmul
       have hg_eq : g.analytificationMap pV =
-          projectiveSpaceChartEmbedding ℝ N l (rat (backW x)).1 := by
+          projectiveSpaceChartEmbedding ℝ N l (rat (backW x)).val := by
         have hpV_eq : (ιh ≫ φV).analytificationMap qDh = pV := V.ι.analytificationMap_injective (by
           have hcomp_eq : (ιh ≫ φV) ≫ V.ι = Dh.ι ≫ ek.inv ≫ Vk.ι := by
             rw [Category.assoc, hφV_ι, ← Category.assoc, hιh_ι]
@@ -537,7 +605,7 @@ private lemma isRegularMap_realProjectiveMapOnOpen_projQuotientGrading {M N : �
           Scheme.Hom.analytificationMap_comp, hpV_eq]
       have hx_sub : Set.inclusion hW_open.subset x =
           ⟨realProjectivePoint M (i.analytificationMap (V.ι.analytificationMap pV)),
-            by rw [hpx]; exact x.2.1⟩ := Subtype.ext hpx.symm
+            by rw [hpx]; exact x.property.1⟩ := Subtype.ext hpx.symm
       rw [Function.comp_apply, hx_sub]
       dsimp only [F]
       rw [realProjectiveMapOnOpen_apply, hg_eq]
@@ -555,26 +623,27 @@ theorem isRegularMap_realProjectiveMapOnOpen {M N : ℕ} {Z : Scheme.{0}} [IsInt
     [Scheme.Hom.IsOver i (Spec (.of ℝ))] (V : Z.Opens)
     (g : (V : Scheme.{0}) ⟶ projectiveSpace ℝ N) [Scheme.Hom.IsOver g (Spec (.of ℝ))] :
     MvPolynomial.IsRegularMap (realProjectiveMapOnOpen i V g) := by
-  obtain ⟨P, _, e, hcomm, hover, -⟩ := exists_iso_proj_quotientGrading_over_of_isIntegral i
+  obtain ⟨P, _, e, hcomm, hover⟩ := exists_iso_projQuotClosedImm_over_of_isIntegral i
   have : e.hom.IsOver (Spec (.of ℝ)) := ⟨hover⟩
   have heinv : e.inv.IsOver (Spec (.of ℝ)) :=
     ⟨by rw [Iso.inv_comp_eq, ← comp_over e.hom (Spec (.of ℝ))]⟩
-  rw [projQuotientClosedImmersion_eq_projQuotientGradingι] at hcomm
   let V' : (Proj P.quotientGrading).Opens := e.inv ⁻¹ᵁ V
   let eV : (V' : Scheme.{0}) ⟶ (V : Scheme.{0}) := e.inv.resLE V V' le_rfl
   have heV_ι : eV ≫ V.ι = V'.ι ≫ e.inv := Scheme.Hom.resLE_comp_ι e.inv le_rfl
   have : eV.IsOver (Spec (.of ℝ)) := ⟨by
     change eV ≫ V.ι ≫ (Z ↘ Spec (.of ℝ)) = V'.ι ≫ (Proj P.quotientGrading ↘ Spec (.of ℝ))
     rw [← Category.assoc, heV_ι, Category.assoc, comp_over]⟩
-  have hdom : realProjectiveOpenImage i V = realProjectiveOpenImage (projQuotientGradingι P) V' :=
+  have hdom :
+      realProjectiveOpenImage i V = realProjectiveOpenImage (projQuotClosedImm P) V' :=
     realProjectiveOpenImage_of_iso e hcomm V
   have hregP := isRegularMap_realProjectiveMapOnOpen_projQuotientGrading P V' (eV ≫ g)
   have hincl : MvPolynomial.IsRegularMap (Set.inclusion hdom.le) :=
     fun p ↦ MvPolynomial.IsRegularFunction.coord p
   have heq : realProjectiveMapOnOpen i V g =
-      realProjectiveMapOnOpen (projQuotientGradingι P) V' (eV ≫ g) ∘ Set.inclusion hdom.le := by
+      realProjectiveMapOnOpen (projQuotClosedImm P) V' (eV ≫ g) ∘
+        Set.inclusion hdom.le := by
     funext x
-    obtain ⟨p, hpV, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.2
+    obtain ⟨p, hpV, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.property
     obtain ⟨pV, rfl⟩ : p ∈ Set.range (V.ι.analytificationMap (K := ℝ)) := by
       rw [V.ι.range_analytificationMap_of_isOpenImmersion, V.opensRange_ι]; exact hpV
     have hpV'_range : e.hom.analytificationMap (V.ι.analytificationMap pV) ∈
@@ -590,17 +659,18 @@ theorem isRegularMap_realProjectiveMapOnOpen {M N : ℕ} {Z : Scheme.{0}} [IsInt
         Scheme.Hom.analytificationMap_comp, hpV'_eq,
         Scheme.Iso.inv_analytificationMap_hom_analytificationMap])
     have hpt_eq : realProjectivePoint M
-        ((projQuotientGradingι P).analytificationMap (V'.ι.analytificationMap pV')) = x.1 := by
+        ((projQuotClosedImm P).analytificationMap (V'.ι.analytificationMap pV')) =
+          x.val := by
       rw [hpV'_eq, ← Scheme.Hom.analytificationMap_comp, analytificationMap_congr' hcomm, hpx]
     have hx1 : x = ⟨realProjectivePoint M (i.analytificationMap (V.ι.analytificationMap pV)),
-        by rw [hpx]; exact x.2⟩ := Subtype.ext hpx.symm
+        by rw [hpx]; exact x.property⟩ := Subtype.ext hpx.symm
     have hx2 : Set.inclusion hdom.le x =
         ⟨realProjectivePoint M
-          ((projQuotientGradingι P).analytificationMap (V'.ι.analytificationMap pV')),
-          by rw [hpt_eq]; exact hdom.le x.2⟩ := Subtype.ext hpt_eq.symm
-    have h1 := realProjectiveMapOnOpen_apply i V g pV (by rw [hpx]; exact x.2)
-    have h2 := realProjectiveMapOnOpen_apply (projQuotientGradingι P) V' (eV ≫ g) pV'
-      (by rw [hpt_eq]; exact hdom.le x.2)
+          ((projQuotClosedImm P).analytificationMap (V'.ι.analytificationMap pV')),
+          by rw [hpt_eq]; exact hdom.le x.property⟩ := Subtype.ext hpt_eq.symm
+    have h1 := realProjectiveMapOnOpen_apply i V g pV (by rw [hpx]; exact x.property)
+    have h2 := realProjectiveMapOnOpen_apply (projQuotClosedImm P) V' (eV ≫ g) pV'
+      (by rw [hpt_eq]; exact hdom.le x.property)
     rw [Function.comp_apply, hx2, h2, hx1, h1, Scheme.Hom.analytificationMap_comp, heV_pV']
   rw [heq]; exact hregP.comp hincl
 
@@ -611,7 +681,7 @@ noncomputable def realProjectiveMap {M N : ℕ} {Z : Scheme.{0}} [Z.Over (Spec (
     (g : Z ⟶ projectiveSpace ℝ N) [Scheme.Hom.IsOver g (Spec (.of ℝ))]
     (x : realProjectiveImage i) : MvPolynomial.projMatrixModel N :=
   realProjectiveMapOnOpen i ⊤ ((⊤ : Z.Opens).ι ≫ g)
-    ⟨x.1, by rw [realProjectiveOpenImage_top]; exact x.2⟩
+    ⟨x.val, by rw [realProjectiveOpenImage_top]; exact x.property⟩
 
 /-- Evaluation of `realProjectiveMap i g` at the image of `p : Z.Analytification ℝ`. -/
 @[simp]
@@ -655,14 +725,15 @@ private lemma realProjectiveMapOnOpen_morphismRestrict_mem {M N : ℕ} {Z₁ Z�
     (f : Z₁ ⟶ Z₂) [Scheme.Hom.IsOver f (Spec (.of ℝ))] (U : Z₂.Opens)
     (x : realProjectiveOpenImage i₁ (f ⁻¹ᵁ U)) :
     let _ : (f ∣_ U).IsOver (Spec (.of ℝ)) := isOver_morphismRestrict f U
-    (realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).1 ∈
+    (realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).val ∈
       realProjectiveOpenImage i₂ U := by
   intro _
-  obtain ⟨p, hpU, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.2
+  obtain ⟨p, hpU, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.property
   obtain ⟨pV, rfl⟩ : p ∈ Set.range ((f ⁻¹ᵁ U).ι.analytificationMap (K := ℝ)) := by
     rw [(f ⁻¹ᵁ U).ι.range_analytificationMap_of_isOpenImmersion, (f ⁻¹ᵁ U).opensRange_ι]; exact hpU
   have hx' : x = ⟨realProjectivePoint M
-      (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap pV)), by rw [hpx]; exact x.2⟩ :=
+      (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap pV)),
+      by rw [hpx]; exact x.property⟩ :=
     Subtype.ext hpx.symm
   rw [hx', realProjectiveMapOnOpen_apply, Scheme.Hom.analytificationMap_comp,
     Scheme.Hom.analytificationMap_comp]
@@ -681,14 +752,14 @@ private lemma realProjectiveMapOnOpen_inv_morphismRestrict_mem {M N : ℕ} {Z₁
     let _ : (f ∣_ U).IsOver (Spec (.of ℝ)) := isOver_morphismRestrict f U
     let _ : (inv (f ∣_ U)).IsOver (Spec (.of ℝ)) :=
       ⟨by rw [IsIso.inv_comp_eq, ← comp_over (f ∣_ U) (Spec (.of ℝ))]⟩
-    (realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).1 ∈
+    (realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).val ∈
       realProjectiveOpenImage i₁ (f ⁻¹ᵁ U) := by
   intro _ _
-  obtain ⟨q, hqU, hqy⟩ := mem_realProjectiveOpenImage_iff.mp y.2
+  obtain ⟨q, hqU, hqy⟩ := mem_realProjectiveOpenImage_iff.mp y.property
   obtain ⟨qU, rfl⟩ : q ∈ Set.range (U.ι.analytificationMap (K := ℝ)) := by
     rw [U.ι.range_analytificationMap_of_isOpenImmersion, U.opensRange_ι]; exact hqU
   have hy' : y = ⟨realProjectivePoint N (i₂.analytificationMap (U.ι.analytificationMap qU)),
-      by rw [hqy]; exact y.2⟩ := Subtype.ext hqy.symm
+      by rw [hqy]; exact y.property⟩ := Subtype.ext hqy.symm
   rw [hy', realProjectiveMapOnOpen_apply, Scheme.Hom.analytificationMap_comp,
     Scheme.Hom.analytificationMap_comp]
   refine mem_realProjectiveOpenImage_iff.mpr
@@ -710,22 +781,23 @@ noncomputable def realProjectiveOpenEquivOfIsIsoRestrict {M N : ℕ} {Z₁ Z₂ 
   have : (inv (f ∣_ U)).IsOver (Spec (.of ℝ)) :=
     ⟨by rw [IsIso.inv_comp_eq, ← comp_over (f ∣_ U) (Spec (.of ℝ))]⟩
   refine
-    { toFun := fun x ↦ ⟨(realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).1,
+    { toFun := fun x ↦ ⟨(realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).val,
         realProjectiveMapOnOpen_morphismRestrict_mem i₁ i₂ f U x⟩
-      invFun := fun y ↦ ⟨(realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).1,
+      invFun := fun y ↦ ⟨(realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).val,
         realProjectiveMapOnOpen_inv_morphismRestrict_mem i₁ i₂ f U y⟩
       left_inv := fun x ↦ ?_
       right_inv := fun y ↦ ?_ }
-  · obtain ⟨p, hpU, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.2
+  · obtain ⟨p, hpU, hpx⟩ := mem_realProjectiveOpenImage_iff.mp x.property
     obtain ⟨pV, rfl⟩ : p ∈ Set.range ((f ⁻¹ᵁ U).ι.analytificationMap (K := ℝ)) := by
       rw [(f ⁻¹ᵁ U).ι.range_analytificationMap_of_isOpenImmersion, (f ⁻¹ᵁ U).opensRange_ι]
       exact hpU
     have hx' : x = ⟨realProjectivePoint M
-        (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap pV)), by rw [hpx]; exact x.2⟩ :=
+        (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap pV)),
+        by rw [hpx]; exact x.property⟩ :=
       Subtype.ext hpx.symm
     apply Subtype.ext
     dsimp only
-    have hstep : (realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).1 =
+    have hstep : (realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).val =
         realProjectivePoint N (i₂.analytificationMap (U.ι.analytificationMap
           ((f ∣_ U).analytificationMap pV))) := by
       rw [hx', realProjectiveMapOnOpen_apply, Scheme.Hom.analytificationMap_comp,
@@ -733,7 +805,7 @@ noncomputable def realProjectiveOpenEquivOfIsIsoRestrict {M N : ℕ} {Z₁ Z₂ 
     have hmem2 : realProjectivePoint N (i₂.analytificationMap (U.ι.analytificationMap
         ((f ∣_ U).analytificationMap pV))) ∈ realProjectiveOpenImage i₂ U := by
       rw [← hstep]; exact realProjectiveMapOnOpen_morphismRestrict_mem i₁ i₂ f U x
-    have hsub : (⟨(realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).1,
+    have hsub : (⟨(realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂) x).val,
         realProjectiveMapOnOpen_morphismRestrict_mem i₁ i₂ f U x⟩ :
         realProjectiveOpenImage i₂ U) =
         ⟨realProjectivePoint N (i₂.analytificationMap (U.ι.analytificationMap
@@ -744,14 +816,14 @@ noncomputable def realProjectiveOpenEquivOfIsIsoRestrict {M N : ℕ} {Z₁ Z₂ 
       analytificationMap_congr' (IsIso.hom_inv_id (f ∣_ U)), Scheme.Hom.analytificationMap_id,
       ← realProjectivePoint_def]
     exact hpx
-  · obtain ⟨q, hqU, hqy⟩ := mem_realProjectiveOpenImage_iff.mp y.2
+  · obtain ⟨q, hqU, hqy⟩ := mem_realProjectiveOpenImage_iff.mp y.property
     obtain ⟨qU, rfl⟩ : q ∈ Set.range (U.ι.analytificationMap (K := ℝ)) := by
       rw [U.ι.range_analytificationMap_of_isOpenImmersion, U.opensRange_ι]; exact hqU
     have hy' : y = ⟨realProjectivePoint N (i₂.analytificationMap (U.ι.analytificationMap qU)),
-        by rw [hqy]; exact y.2⟩ := Subtype.ext hqy.symm
+        by rw [hqy]; exact y.property⟩ := Subtype.ext hqy.symm
     apply Subtype.ext
     dsimp only
-    have hstep : (realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).1 =
+    have hstep : (realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).val =
         realProjectivePoint M (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap
           ((inv (f ∣_ U)).analytificationMap qU))) := by
       rw [hy', realProjectiveMapOnOpen_apply, Scheme.Hom.analytificationMap_comp,
@@ -759,7 +831,7 @@ noncomputable def realProjectiveOpenEquivOfIsIsoRestrict {M N : ℕ} {Z₁ Z₂ 
     have hmem1 : realProjectivePoint M (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap
         ((inv (f ∣_ U)).analytificationMap qU))) ∈ realProjectiveOpenImage i₁ (f ⁻¹ᵁ U) := by
       rw [← hstep]; exact realProjectiveMapOnOpen_inv_morphismRestrict_mem i₁ i₂ f U y
-    have hsub : (⟨(realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).1,
+    have hsub : (⟨(realProjectiveMapOnOpen i₂ U (inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι ≫ i₁) y).val,
         realProjectiveMapOnOpen_inv_morphismRestrict_mem i₁ i₂ f U y⟩ :
         realProjectiveOpenImage i₁ (f ⁻¹ᵁ U)) =
         ⟨realProjectivePoint M (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap
@@ -783,7 +855,7 @@ theorem realProjectiveOpenEquivOfIsIsoRestrict_apply_val {M N : ℕ} {Z₁ Z₂ 
     (hx : realProjectivePoint M (i₁.analytificationMap p) ∈
       realProjectiveOpenImage i₁ (f ⁻¹ᵁ U)) :
     (realProjectiveOpenEquivOfIsIsoRestrict i₁ i₂ f U
-        ⟨realProjectivePoint M (i₁.analytificationMap p), hx⟩).1 =
+        ⟨realProjectivePoint M (i₁.analytificationMap p), hx⟩).val =
       realProjectivePoint N (i₂.analytificationMap (f.analytificationMap p)) := by
   have : (f ∣_ U).IsOver (Spec (.of ℝ)) := isOver_morphismRestrict f U
   obtain ⟨pV, hpV⟩ : p ∈ Set.range ((f ⁻¹ᵁ U).ι.analytificationMap (K := ℝ)) := by
@@ -791,7 +863,7 @@ theorem realProjectiveOpenEquivOfIsIsoRestrict_apply_val {M N : ℕ} {Z₁ Z₂ 
     exact hp
   subst hpV
   change (realProjectiveMapOnOpen i₁ (f ⁻¹ᵁ U) ((f ∣_ U) ≫ U.ι ≫ i₂)
-    ⟨realProjectivePoint M (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap pV)), hx⟩).1 = _
+    ⟨realProjectivePoint M (i₁.analytificationMap ((f ⁻¹ᵁ U).ι.analytificationMap pV)), hx⟩).val = _
   rw [realProjectiveMapOnOpen_apply, ← realProjectivePoint_def,
     Scheme.Hom.analytificationMap_comp, Scheme.Hom.analytificationMap_comp,
     ← Scheme.Hom.analytificationMap_comp (f ∣_ U) U.ι,

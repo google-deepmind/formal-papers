@@ -41,6 +41,12 @@ self-centered graphs $\mathrm{SCC}(t)$.
 - **Nontrivial witnesses**: `SimpleGraph.isCompSelfCentered_cycleGraph_five`,
   `SimpleGraph.not_isCompSelfCentered_top_fin_three`,
   `SimpleGraph.not_isCompSelfCentered_bot_fin_three`.
+
+## References
+
+* Subramanian Arumugam, Suresh Manjanath Hegde, Shashanka Kulamarva, *An improved upper bound
+  for the domination number of a graph*, arXiv:2401.02765 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -263,8 +269,8 @@ private lemma core_degree_bound [Fintype V] (G : SimpleGraph V)
     rw [G.card_neighborFinset_eq_degree u]; omega
   obtain ⟨ℱ, hℱcard, hℱprop, hℱcov⟩ :=
     exists_finset_cover_of_card_le_mul (Gᶜ.dominationNumber - 2) (by omega) A hAcard
-  have hmiss : ∀ S : ℱ, ∃ z : V, z ∉ S.1 ∧ ∀ x ∈ S.1, ¬ G.Adj z x := fun S ↦
-    exists_not_adj_of_card_lt G (lt_of_le_of_lt (hℱprop S.1 S.2).2.2 (by omega))
+  have hmiss : ∀ S : ℱ, ∃ z : V, z ∉ S.val ∧ ∀ x ∈ S.val, ¬ G.Adj z x := fun S ↦
+    exists_not_adj_of_card_lt G (lt_of_le_of_lt (hℱprop S.val S.property).2.2 (by omega))
   choose z hz using hmiss
   set T : Finset V := insert u (ℱ.attach.image fun S ↦ z S)
   have hT_le : T.card ≤ 1 + ℱ.card := calc
@@ -343,7 +349,8 @@ private lemma jaeger_payan_three_sublemma_a [Fintype V] (G : SimpleGraph V)
     · by_cases hadj : G.Adj u v
       · exact Or.inr (Or.inl ((G.mem_neighborFinset u v).mpr hadj))
       · exact Or.inr (Or.inr ((Gᶜ.mem_neighborFinset u v).mpr ⟨Ne.symm hvu, hadj⟩))
-  have hp_exists : ∀ x : R, ∃ z ∈ A, z ≠ x.1 ∧ ¬ G.Adj x.1 z ∧ ∀ y ∈ R, y ≠ x.1 → G.Adj z y := by
+  have hp_exists : ∀ x : R, ∃ z ∈ A, z ≠ x.val ∧ ¬ G.Adj x.val z ∧ ∀ y ∈ R, y ≠ x.val →
+      G.Adj z y := by
     intro ⟨x, hxR⟩
     have hcard_lt : (R.erase x).card < Gᶜ.dominationNumber := by
       rw [Finset.card_erase_of_mem hxR, hRcard]; omega
@@ -373,8 +380,8 @@ private lemma jaeger_payan_three_sublemma_a [Fintype V] (G : SimpleGraph V)
   choose p hpA hpne hpnadj hpadj using hp_exists
   have hp_inj : Function.Injective p := fun x₁ x₂ heq ↦ by
     by_contra hne
-    have hx_ne : x₂.1 ≠ x₁.1 := fun h ↦ hne (Subtype.ext h.symm)
-    have h1 := hpadj x₁ x₂.1 x₂.2 hx_ne
+    have hx_ne : x₂.val ≠ x₁.val := fun h ↦ hne (Subtype.ext h.symm)
+    have h1 := hpadj x₁ x₂.val x₂.property hx_ne
     rw [heq] at h1
     exact hpnadj x₂ h1.symm
   set P : Finset V := R.attach.image p
@@ -432,8 +439,8 @@ private lemma jaeger_payan_three_sublemma_b_pair [Fintype V] (G : SimpleGraph V)
     rw [Finset.card_erase_of_mem ha₀', Finset.card_sdiff_of_subset hPA', hAcard', hPcard]; omega
   obtain ⟨𝒬, h𝒬card, h𝒬prop, h𝒬cov⟩ :=
     exists_finset_cover_of_card_le_mul (Gᶜ.dominationNumber - 3) (by decide) M hMcard
-  have hmiss : ∀ Q : 𝒬, ∃ q : V, q ∉ Q.1 ∧ ∀ x ∈ Q.1, ¬ G.Adj q x := fun Q ↦
-    exists_not_adj_of_card_lt G (lt_of_le_of_lt (h𝒬prop Q.1 Q.2).2.2 (by rw [hr]; decide))
+  have hmiss : ∀ Q : 𝒬, ∃ q : V, q ∉ Q.val ∧ ∀ x ∈ Q.val, ¬ G.Adj q x := fun Q ↦
+    exists_not_adj_of_card_lt G (lt_of_le_of_lt (h𝒬prop Q.val Q.property).2.2 (by rw [hr]; decide))
   choose q hq using hmiss
   set T : Finset V := insert u (insert z (𝒬.attach.image fun Q ↦ q Q))
   have hT_le : T.card ≤ 2 + 𝒬.card := calc

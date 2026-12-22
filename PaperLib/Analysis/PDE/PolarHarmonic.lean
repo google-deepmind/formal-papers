@@ -50,6 +50,11 @@ planar harmonic maps into real normed and inner product spaces.
   `InnerProductSpace.not_harmonicAt_normSq`,
   `InnerProductSpace.not_hasDerivAt_deriv_normSq_polar`: positive `[Nontrivial]` and negative
   sharpness witnesses.
+
+## References
+
+* Thomas Hillen, Maria R. D'Orsogna, Jacob C. Mantooth, Alan E. Lindsay, *Mean First Passage
+  Times for Transport Equations*, arXiv:2404.00400 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

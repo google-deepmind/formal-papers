@@ -86,6 +86,11 @@ product representation theorem:
   `not_isDistributiveModule_int_prod_int`,
   `faithfulSMul_and_isNoetherian_and_not_isDistributiveModule_int_prod_int`:
   positive non-vacuity and sharpness witnesses over $\mathbb{Z}$.
+
+## References
+
+* Volodymyr Bavula, *Classification of multiplication modules over multiplication rings with
+  finitely many minimal primes*, arXiv:2312.17170 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -941,8 +946,8 @@ private lemma localized_multiset_maximal_prod_smul_top {R M : Type*} [CommRing R
     rw [Multiset.map_cons, Multiset.prod_cons, Ideal.map_mul, ih]
     rcases eq_or_ne n ⟨m, hm⟩ with rfl | hne
     · rw [Multiset.count_cons_self, pow_succ', Localization.AtPrime.map_eq_maximalIdeal]
-    · have hval_ne : n.1 ≠ m := fun h ↦ hne (Subtype.ext h)
-      have := n.2
+    · have hval_ne : n.val ≠ m := fun h ↦ hne (Subtype.ext h)
+      have := n.property
       rw [Multiset.count_cons_of_ne hne.symm, map_atPrime_of_isMaximal_ne hval_ne,
         ← Ideal.one_eq_top, one_mul]
 
@@ -1056,7 +1061,7 @@ private lemma eq_of_isPrime_le_isMaximal_quotient_annihilator {R M : Type*} [Com
   have hv_not_q : π (v_prod : R) ∉ q := fun hvq ↦ by
     have hmem_comap : (v_prod : R) ∈ mbar.comap π := hle hvq
     rw [hm_eq] at hmem_comap
-    exact v_prod.2 hmem_comap
+    exact v_prod.property hmem_comap
   have hpow_q : (π x) ^ k ∈ q := (hq.mem_or_mem hprod_q).resolve_left hv_not_q
   rcases eq_or_ne k 0 with rfl | _
   · rw [pow_zero] at hpow_q
@@ -1082,7 +1087,7 @@ theorem IsDistributiveModule.existsUnique_multiset_maximal_prod_smul_top_eq {R M
     have : IsNoetherian (Localization.AtPrime m) (LocalizedModule m.primeCompl M) :=
       isNoetherian_localizedModule m.primeCompl (LocalizedModule.mkLinearMap m.primeCompl M)
     exact IsDistributiveModule.existsUnique_maximalIdeal_pow_smul_top_eq_of_ne_bot (hN m)
-  let k : { m : Ideal R // m.IsMaximal } → ℕ := fun m ↦ (@hlocal_ex m.1 m.2).choose
+  let k : { m : Ideal R // m.IsMaximal } → ℕ := fun m ↦ (@hlocal_ex m.val m.property).choose
   have hk_spec : ∀ (m : Ideal R) [hm : m.IsMaximal],
       (IsLocalRing.maximalIdeal (Localization.AtPrime m) ^ k ⟨m, hm⟩) •
           (⊤ : Submodule (Localization.AtPrime m) (LocalizedModule m.primeCompl M)) =
@@ -1096,7 +1101,7 @@ theorem IsDistributiveModule.existsUnique_multiset_maximal_prod_smul_top_eq {R M
   let S_ring := R ⧸ ann
   let π : R →+* S_ring := Ideal.Quotient.mk ann
   have : IsNoetherianRing S_ring := isNoetherianRing_quotient_annihilator
-  have hann_le_of_ne_zero : ∀ m : { m : Ideal R // m.IsMaximal }, k m ≠ 0 → ann ≤ m.1 := by
+  have hann_le_of_ne_zero : ∀ m : { m : Ideal R // m.IsMaximal }, k m ≠ 0 → ann ≤ m.val := by
     intro m hkm
     by_contra hnot_le
     obtain ⟨a, ha_ann, ha_not_m⟩ := Set.not_subset.mp hnot_le
@@ -1104,27 +1109,27 @@ theorem IsDistributiveModule.existsUnique_multiset_maximal_prod_smul_top_eq {R M
       rw [← Submodule.Quotient.mk_eq_zero N]
       change a • (Submodule.Quotient.mk w : M ⧸ N) = 0
       exact Module.mem_annihilator.mp ha_ann (Submodule.Quotient.mk w)
-    have := m.2
-    have hloc_top : N.localized m.1.primeCompl = ⊤ := by
+    have := m.property
+    have hloc_top : N.localized m.val.primeCompl = ⊤ := by
       rw [eq_top_iff]
       intro z _
       obtain ⟨⟨w, s⟩, rfl⟩ :=
-        IsLocalizedModule.mk'_surjective m.1.primeCompl
-          (LocalizedModule.mkLinearMap m.1.primeCompl M) z
-      refine ⟨a • w, ha_mem_N w, (⟨a, ha_not_m⟩ : m.1.primeCompl) * s, ?_⟩
-      exact IsLocalizedModule.mk'_cancel_left _ _ (⟨a, ha_not_m⟩ : m.1.primeCompl) s
-    exact hkm (hk_uniq m.1 0 (by simp [hloc_top])).symm
+        IsLocalizedModule.mk'_surjective m.val.primeCompl
+          (LocalizedModule.mkLinearMap m.val.primeCompl M) z
+      refine ⟨a • w, ha_mem_N w, (⟨a, ha_not_m⟩ : m.val.primeCompl) * s, ?_⟩
+      exact IsLocalizedModule.mk'_cancel_left _ _ (⟨a, ha_not_m⟩ : m.val.primeCompl) s
+    exact hkm (hk_uniq m.val 0 (by simp [hloc_top])).symm
   have hsupp_fin : { m : { m : Ideal R // m.IsMaximal } | k m ≠ 0 }.Finite := by
-    refine Set.Finite.of_injOn (f := fun m ↦ m.1.map π) ?_ ?_
+    refine Set.Finite.of_injOn (f := fun m ↦ m.val.map π) ?_ ?_
       (minimalPrimes.finite_of_isNoetherianRing S_ring)
     · intro m hkm
-      have := m.2
-      have hann_le : ann ≤ m.1 := hann_le_of_ne_zero m hkm
-      have hmax_map : (m.1.map π).IsMaximal := isMaximal_map_quotient_mk_of_le hann_le
+      have := m.property
+      have hann_le : ann ≤ m.val := hann_le_of_ne_zero m hkm
+      have hmax_map : (m.val.map π).IsMaximal := isMaximal_map_quotient_mk_of_le hann_le
       rw [minimalPrimes_eq_minimals]
       refine ⟨hmax_map.isPrime, fun q hq hq_le ↦ ?_⟩
       exact (eq_of_isPrime_le_isMaximal_quotient_annihilator (hq := hq) hq_le
-        (comap_map_quotient_mk_of_le hann_le) (hk_spec m.1)).ge
+        (comap_map_quotient_mk_of_le hann_le) (hk_spec m.val)).ge
     · intro m₁ hm₁ m₂ hm₂ heq
       dsimp only at heq
       apply Subtype.ext
@@ -1160,12 +1165,12 @@ theorem IsDistributiveModule.existsUnique_multiset_maximal_prod_smul_top_eq {R M
     convert hk_spec m
     exact hcount_S₀ ⟨m, hm⟩
   refine ⟨S₀, hS₀_eq, fun S' hS' ↦ Multiset.ext.mpr fun m ↦ ?_⟩
-  have := m.2
-  have hloc_S' : (((S'.map Subtype.val).prod • (⊤ : Submodule R M)).localized m.1.primeCompl) =
-      N.localized m.1.primeCompl := congrArg (Submodule.localized m.1.primeCompl) hS'
-  rw [localized_multiset_maximal_prod_smul_top S' m.1] at hloc_S'
+  have := m.property
+  have hloc_S' : (((S'.map Subtype.val).prod • (⊤ : Submodule R M)).localized m.val.primeCompl) =
+      N.localized m.val.primeCompl := congrArg (Submodule.localized m.val.primeCompl) hS'
+  rw [localized_multiset_maximal_prod_smul_top S' m.val] at hloc_S'
   have hcount_S' : Multiset.count m S' = k m := by
-    refine hk_uniq m.1 (Multiset.count m S') ?_
+    refine hk_uniq m.val (Multiset.count m S') ?_
     convert hloc_S'
   rw [hcount_S', hcount_S₀ m]
 
@@ -1258,7 +1263,7 @@ theorem existsUnique_multiset_maximal_prod_smul_top_eq_span_six_int :
   have hu6 : (u : ℤ) * 6 = 0 := by
     simpa only [Submonoid.smul_def, one_smul, smul_zero, smul_eq_mul] using hu
   have hu0 : (u : ℤ) = 0 := by omega
-  exact u.2 (hu0 ▸ m.zero_mem)
+  exact u.property (hu0 ▸ m.zero_mem)
 
 /-- The rank-2 free `ℤ`-module `ℤ × ℤ` is not a distributive `ℤ`-module: for `M₁ = ℤ ∙ (1, 0)`,
 `M₂ = ℤ ∙ (0, 1)`, and `N = ℤ ∙ (1, 1)`, `(M₁ ⊔ M₂) ⊓ N = N` whereas `(M₁ ⊓ N) ⊔ (M₂ ⊓ N) = ⊥`. -/

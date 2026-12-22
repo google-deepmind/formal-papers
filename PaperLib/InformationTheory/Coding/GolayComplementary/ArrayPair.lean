@@ -49,6 +49,9 @@ with a rectangular or square *two-dimensional periodic zero correlation zone* (Z
   Amsterdam, 1977, ISBN 0-444-85193-3.
 * J. Jedwab and M. G. Parker, *Golay complementary array pairs*, Des. Codes Cryptogr. **44**
   (2007), no. 1–3, 209–216, doi:10.1007/s10623-007-9088-z.
+* Zhi Gu, Zhengchun Zhou, Avik Ranjan Adhikary, Yanghe Feng, Pingzhi Fan, *New Constructions of
+  Golay Complementary Pair/Array with Large Zero Correlation Zone*, arXiv:2108.05657 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,39 +72,39 @@ private lemma mul_star_eq_ofReal_norm_sq (z : ℂ) :
 private lemma sum_fin_shift_pos {M : ℕ} {τ : ℤ} (h₀ : 0 ≤ τ) (hM : τ < (M : ℤ))
     (f : Fin M → Fin M → ℂ) :
     (∑ i : Fin M, ∑ i' : Fin M, if (i' : ℤ) = (i : ℤ) + τ then f i i' else 0) =
-      ∑ i : Fin (M - τ.toNat), f ⟨i.1, by omega⟩ ⟨i.1 + τ.toNat, by omega⟩ := by
-  have hinner_pos : ∀ i : Fin M, ∀ h : i.1 + τ.toNat < M,
+      ∑ i : Fin (M - τ.toNat), f ⟨i.val, by omega⟩ ⟨i.val + τ.toNat, by omega⟩ := by
+  have hinner_pos : ∀ i : Fin M, ∀ h : i.val + τ.toNat < M,
       (∑ i' : Fin M, if (i' : ℤ) = (i : ℤ) + τ then f i i' else 0) =
-        f i ⟨i.1 + τ.toNat, h⟩ := by
+        f i ⟨i.val + τ.toNat, h⟩ := by
     intro i h
-    let i₀ : Fin M := ⟨i.1 + τ.toNat, h⟩
+    let i₀ : Fin M := ⟨i.val + τ.toNat, h⟩
     rw [Finset.sum_eq_single i₀]
     · have heq : ((i₀ : Fin M) : ℤ) = (i : ℤ) + τ := by
         dsimp only [i₀]
         omega
       rw [ite_eq_left heq]
     · intro i' _ hne
-      have hne' : i'.1 ≠ i.1 + τ.toNat := fun h' ↦ hne (Fin.ext h')
+      have hne' : i'.val ≠ i.val + τ.toNat := fun h' ↦ hne (Fin.ext h')
       have hdiff : (i' : ℤ) ≠ (i : ℤ) + τ := by omega
       rw [ite_eq_right hdiff]
     · intro hi₀
       exact absurd (Finset.mem_univ i₀) hi₀
-  have hinner_neg : ∀ i : Fin M, ¬ (i.1 + τ.toNat < M) →
+  have hinner_neg : ∀ i : Fin M, ¬ (i.val + τ.toNat < M) →
       (∑ i' : Fin M, if (i' : ℤ) = (i : ℤ) + τ then f i i' else 0) = 0 := by
     intro i h
     refine Finset.sum_eq_zero fun i' _ ↦ ?_
-    have hi' : i'.1 < M := i'.2
+    have hi' : i'.val < M := i'.isLt
     have hdiff : (i' : ℤ) ≠ (i : ℤ) + τ := by omega
     rw [ite_eq_right hdiff]
   rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin M))
-    (fun i : Fin M ↦ i.1 + τ.toNat < M)]
+    (fun i : Fin M ↦ i.val + τ.toNat < M)]
   have hzero :
-      (∑ i ∈ Finset.univ.filter (fun i : Fin M ↦ ¬ (i.1 + τ.toNat < M)),
+      (∑ i ∈ Finset.univ.filter (fun i : Fin M ↦ ¬ (i.val + τ.toNat < M)),
         ∑ i' : Fin M, if (i' : ℤ) = (i : ℤ) + τ then f i i' else 0) = 0 :=
     Finset.sum_eq_zero fun i hi ↦ hinner_neg i (Finset.mem_filter.mp hi).2
   rw [hzero, add_zero]
   symm
-  refine Finset.sum_bij (fun i _ ↦ (⟨i.1, by omega⟩ : Fin M)) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun i _ ↦ (⟨i.val, by omega⟩ : Fin M)) ?_ ?_ ?_ ?_
   · intro i _
     refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
     dsimp only
@@ -110,17 +113,17 @@ private lemma sum_fin_shift_pos {M : ℕ} {τ : ℤ} (h₀ : 0 ≤ τ) (hM : τ 
     exact Fin.ext (Fin.mk.inj h)
   · intro i hi
     rcases Finset.mem_filter.mp hi with ⟨_, hi_lt⟩
-    exact ⟨⟨i.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    exact ⟨⟨i.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩
   · intro i _
-    have hik : (⟨i.1, by omega⟩ : Fin M).1 + τ.toNat < M := by
+    have hik : (⟨i.val, by omega⟩ : Fin M).val + τ.toNat < M := by
       dsimp only
       omega
-    exact (hinner_pos ⟨i.1, by omega⟩ hik).symm
+    exact (hinner_pos ⟨i.val, by omega⟩ hik).symm
 
 private lemma sum_fin_shift_neg {M : ℕ} {τ : ℤ} (hM : -(M : ℤ) < τ) (h₀ : τ < 0)
     (f : Fin M → Fin M → ℂ) :
     (∑ i : Fin M, ∑ i' : Fin M, if (i' : ℤ) = (i : ℤ) + τ then f i i' else 0) =
-      ∑ i' : Fin (M - (-τ).toNat), f ⟨i'.1 + (-τ).toNat, by omega⟩ ⟨i'.1, by omega⟩ := by
+      ∑ i' : Fin (M - (-τ).toNat), f ⟨i'.val + (-τ).toNat, by omega⟩ ⟨i'.val, by omega⟩ := by
   rw [Finset.sum_comm]
   have hrew : ∀ i' : Fin M,
       (∑ i : Fin M, if (i' : ℤ) = (i : ℤ) + τ then f i i' else 0) =
@@ -217,8 +220,8 @@ theorem aperiodicCrossCorr2D_eq_zero_of_le_left (A B : Matrix (Fin M) (Fin N) �
   rw [aperiodicCrossCorr2D_apply]
   refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦
     Finset.sum_eq_zero fun i' _ ↦ Finset.sum_eq_zero fun j' _ ↦ ?_
-  have hi : (i : ℤ) < M := Nat.cast_lt.mpr i.2
-  have hi' : (i' : ℤ) < M := Nat.cast_lt.mpr i'.2
+  have hi : (i : ℤ) < M := Nat.cast_lt.mpr i.isLt
+  have hi' : (i' : ℤ) < M := Nat.cast_lt.mpr i'.isLt
   have hne : ¬ ((i' : ℤ) = (i : ℤ) + τ₁ ∧ (j' : ℤ) = (j : ℤ) + τ₂) := by
     rintro ⟨h1, _⟩
     rcases le_abs.mp hτ₁ with hpos | hneg <;> omega
@@ -231,8 +234,8 @@ theorem aperiodicCrossCorr2D_eq_zero_of_le_right (A B : Matrix (Fin M) (Fin N) �
   rw [aperiodicCrossCorr2D_apply]
   refine Finset.sum_eq_zero fun i _ ↦ Finset.sum_eq_zero fun j _ ↦
     Finset.sum_eq_zero fun i' _ ↦ Finset.sum_eq_zero fun j' _ ↦ ?_
-  have hj : (j : ℤ) < N := Nat.cast_lt.mpr j.2
-  have hj' : (j' : ℤ) < N := Nat.cast_lt.mpr j'.2
+  have hj : (j : ℤ) < N := Nat.cast_lt.mpr j.isLt
+  have hj' : (j' : ℤ) < N := Nat.cast_lt.mpr j'.isLt
   have hne : ¬ ((i' : ℤ) = (i : ℤ) + τ₁ ∧ (j' : ℤ) = (j : ℤ) + τ₂) := by
     rintro ⟨_, h2⟩
     rcases le_abs.mp hτ₂ with hpos | hneg <;> omega
@@ -244,13 +247,13 @@ theorem aperiodicCrossCorr2D_of_nonneg_nonneg (A B : Matrix (Fin M) (Fin N) ℂ)
     {τ₁ τ₂ : ℤ} (h₁₀ : 0 ≤ τ₁) (h₁M : τ₁ < (M : ℤ)) (h₂₀ : 0 ≤ τ₂) (h₂N : τ₂ < (N : ℤ)) :
     aperiodicCrossCorr2D A B τ₁ τ₂ =
       ∑ i : Fin (M - τ₁.toNat), ∑ j : Fin (N - τ₂.toNat),
-        A ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ *
-          star (B ⟨i.1 + τ₁.toNat, by omega⟩ ⟨j.1 + τ₂.toNat, by omega⟩) := by
+        A ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ *
+          star (B ⟨i.val + τ₁.toNat, by omega⟩ ⟨j.val + τ₂.toNat, by omega⟩) := by
   rw [aperiodicCrossCorr2D_eq_sep_sum]
   rw [sum_fin_shift_pos h₁₀ h₁M]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   exact sum_fin_shift_pos h₂₀ h₂N
-    (fun j j' ↦ A ⟨i.1, by omega⟩ j * star (B ⟨i.1 + τ₁.toNat, by omega⟩ j'))
+    (fun j j' ↦ A ⟨i.val, by omega⟩ j * star (B ⟨i.val + τ₁.toNat, by omega⟩ j'))
 
 /-- Shifted-window expansion of `PaperLib.Matrix.aperiodicCrossCorr2D` in the quadrant
 `-M < τ₁ < 0` and `0 ≤ τ₂ < N`. -/
@@ -258,13 +261,13 @@ theorem aperiodicCrossCorr2D_of_neg_nonneg (A B : Matrix (Fin M) (Fin N) ℂ)
     {τ₁ τ₂ : ℤ} (h₁M : -(M : ℤ) < τ₁) (h₁₀ : τ₁ < 0) (h₂₀ : 0 ≤ τ₂) (h₂N : τ₂ < (N : ℤ)) :
     aperiodicCrossCorr2D A B τ₁ τ₂ =
       ∑ i : Fin (M - (-τ₁).toNat), ∑ j : Fin (N - τ₂.toNat),
-        A ⟨i.1 + (-τ₁).toNat, by omega⟩ ⟨j.1, by omega⟩ *
-          star (B ⟨i.1, by omega⟩ ⟨j.1 + τ₂.toNat, by omega⟩) := by
+        A ⟨i.val + (-τ₁).toNat, by omega⟩ ⟨j.val, by omega⟩ *
+          star (B ⟨i.val, by omega⟩ ⟨j.val + τ₂.toNat, by omega⟩) := by
   rw [aperiodicCrossCorr2D_eq_sep_sum]
   rw [sum_fin_shift_neg h₁M h₁₀]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   exact sum_fin_shift_pos h₂₀ h₂N
-    (fun j j' ↦ A ⟨i.1 + (-τ₁).toNat, by omega⟩ j * star (B ⟨i.1, by omega⟩ j'))
+    (fun j j' ↦ A ⟨i.val + (-τ₁).toNat, by omega⟩ j * star (B ⟨i.val, by omega⟩ j'))
 
 /-- Shifted-window expansion of `PaperLib.Matrix.aperiodicCrossCorr2D` in the quadrant
 `0 ≤ τ₁ < M` and `-N < τ₂ < 0`. -/
@@ -272,13 +275,13 @@ theorem aperiodicCrossCorr2D_of_nonneg_neg (A B : Matrix (Fin M) (Fin N) ℂ)
     {τ₁ τ₂ : ℤ} (h₁₀ : 0 ≤ τ₁) (h₁M : τ₁ < (M : ℤ)) (h₂N : -(N : ℤ) < τ₂) (h₂₀ : τ₂ < 0) :
     aperiodicCrossCorr2D A B τ₁ τ₂ =
       ∑ i : Fin (M - τ₁.toNat), ∑ j : Fin (N - (-τ₂).toNat),
-        A ⟨i.1, by omega⟩ ⟨j.1 + (-τ₂).toNat, by omega⟩ *
-          star (B ⟨i.1 + τ₁.toNat, by omega⟩ ⟨j.1, by omega⟩) := by
+        A ⟨i.val, by omega⟩ ⟨j.val + (-τ₂).toNat, by omega⟩ *
+          star (B ⟨i.val + τ₁.toNat, by omega⟩ ⟨j.val, by omega⟩) := by
   rw [aperiodicCrossCorr2D_eq_sep_sum]
   rw [sum_fin_shift_pos h₁₀ h₁M]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   exact sum_fin_shift_neg h₂N h₂₀
-    (fun j j' ↦ A ⟨i.1, by omega⟩ j * star (B ⟨i.1 + τ₁.toNat, by omega⟩ j'))
+    (fun j j' ↦ A ⟨i.val, by omega⟩ j * star (B ⟨i.val + τ₁.toNat, by omega⟩ j'))
 
 /-- Shifted-window expansion of `PaperLib.Matrix.aperiodicCrossCorr2D` in the quadrant
 `-M < τ₁ < 0` and `-N < τ₂ < 0`. -/
@@ -286,13 +289,13 @@ theorem aperiodicCrossCorr2D_of_neg_neg (A B : Matrix (Fin M) (Fin N) ℂ)
     {τ₁ τ₂ : ℤ} (h₁M : -(M : ℤ) < τ₁) (h₁₀ : τ₁ < 0) (h₂N : -(N : ℤ) < τ₂) (h₂₀ : τ₂ < 0) :
     aperiodicCrossCorr2D A B τ₁ τ₂ =
       ∑ i : Fin (M - (-τ₁).toNat), ∑ j : Fin (N - (-τ₂).toNat),
-        A ⟨i.1 + (-τ₁).toNat, by omega⟩ ⟨j.1 + (-τ₂).toNat, by omega⟩ *
-          star (B ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) := by
+        A ⟨i.val + (-τ₁).toNat, by omega⟩ ⟨j.val + (-τ₂).toNat, by omega⟩ *
+          star (B ⟨i.val, by omega⟩ ⟨j.val, by omega⟩) := by
   rw [aperiodicCrossCorr2D_eq_sep_sum]
   rw [sum_fin_shift_neg h₁M h₁₀]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   exact sum_fin_shift_neg h₂N h₂₀
-    (fun j j' ↦ A ⟨i.1 + (-τ₁).toNat, by omega⟩ j * star (B ⟨i.1, by omega⟩ j'))
+    (fun j j' ↦ A ⟨i.val + (-τ₁).toNat, by omega⟩ j * star (B ⟨i.val, by omega⟩ j'))
 
 /-- Four-branch piecewise shifted-window characterization of `PaperLib.Matrix.aperiodicCrossCorr2D`
 for `-M < τ₁ < M` and `-N < τ₂ < N`. -/
@@ -303,21 +306,21 @@ theorem aperiodicCrossCorr2D_eq_sum_window (A B : Matrix (Fin M) (Fin N) ℂ)
       if h₁ : 0 ≤ τ₁ then
         if h₂ : 0 ≤ τ₂ then
           ∑ i : Fin (M - τ₁.toNat), ∑ j : Fin (N - τ₂.toNat),
-            A ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ *
-              star (B ⟨i.1 + τ₁.toNat, by omega⟩ ⟨j.1 + τ₂.toNat, by omega⟩)
+            A ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ *
+              star (B ⟨i.val + τ₁.toNat, by omega⟩ ⟨j.val + τ₂.toNat, by omega⟩)
         else
           ∑ i : Fin (M - τ₁.toNat), ∑ j : Fin (N - (-τ₂).toNat),
-            A ⟨i.1, by omega⟩ ⟨j.1 + (-τ₂).toNat, by omega⟩ *
-              star (B ⟨i.1 + τ₁.toNat, by omega⟩ ⟨j.1, by omega⟩)
+            A ⟨i.val, by omega⟩ ⟨j.val + (-τ₂).toNat, by omega⟩ *
+              star (B ⟨i.val + τ₁.toNat, by omega⟩ ⟨j.val, by omega⟩)
       else
         if h₂ : 0 ≤ τ₂ then
           ∑ i : Fin (M - (-τ₁).toNat), ∑ j : Fin (N - τ₂.toNat),
-            A ⟨i.1 + (-τ₁).toNat, by omega⟩ ⟨j.1, by omega⟩ *
-              star (B ⟨i.1, by omega⟩ ⟨j.1 + τ₂.toNat, by omega⟩)
+            A ⟨i.val + (-τ₁).toNat, by omega⟩ ⟨j.val, by omega⟩ *
+              star (B ⟨i.val, by omega⟩ ⟨j.val + τ₂.toNat, by omega⟩)
         else
           ∑ i : Fin (M - (-τ₁).toNat), ∑ j : Fin (N - (-τ₂).toNat),
-            A ⟨i.1 + (-τ₁).toNat, by omega⟩ ⟨j.1 + (-τ₂).toNat, by omega⟩ *
-              star (B ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) := by
+            A ⟨i.val + (-τ₁).toNat, by omega⟩ ⟨j.val + (-τ₂).toNat, by omega⟩ *
+              star (B ⟨i.val, by omega⟩ ⟨j.val, by omega⟩) := by
   split_ifs with h₁ h₂ h₃
   · exact aperiodicCrossCorr2D_of_nonneg_nonneg A B h₁ h₁M' h₂ h₂N'
   · exact aperiodicCrossCorr2D_of_nonneg_neg A B h₁ h₁M' h₂N (not_le.mp h₂)
@@ -426,14 +429,14 @@ theorem aperiodicCrossCorr2D_zero (A B : Matrix (Fin M) (Fin N) ℂ) :
   · rw [Finset.sum_eq_single j]
     · simp only [add_zero, and_self, ↓reduceIte]
     · intro j' _ hne
-      have hne' : j'.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+      have hne' : j'.val ≠ j.val := fun h ↦ hne (Fin.ext h)
       have hdiff : ¬ ((j' : ℤ) = (j : ℤ) + 0) := by omega
       simp only [hdiff, and_false, ↓reduceIte]
     · intro hj
       exact absurd (Finset.mem_univ j) hj
   · intro i' _ hne
     refine Finset.sum_eq_zero fun j' _ ↦ ?_
-    have hne' : i'.1 ≠ i.1 := fun h ↦ hne (Fin.ext h)
+    have hne' : i'.val ≠ i.val := fun h ↦ hne (Fin.ext h)
     have hdiff : ¬ ((i' : ℤ) = (i : ℤ) + 0) := by omega
     simp only [hdiff, false_and, ↓reduceIte]
   · intro hi
@@ -530,9 +533,9 @@ theorem aperiodicCrossCorr2D_one_row (a b : Fin N → ℂ) (τ₁ τ₂ : ℤ) :
     · rw [InformationTheory.GolayComplementary.aperiodicCrossCorr_of_nonneg a b h₂.1 h₂.2]
       rw [sum_fin_shift_pos h₂.1 h₂.2 (fun j j' ↦ a j * star (b j'))]
       have habs : τ₂.natAbs = τ₂.toNat := by omega
-      refine Finset.sum_bij (fun j _ ↦ (⟨j.1, by omega⟩ : Fin (N - τ₂.natAbs)))
+      refine Finset.sum_bij (fun j _ ↦ (⟨j.val, by omega⟩ : Fin (N - τ₂.natAbs)))
         (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-        (fun j _ ↦ ⟨⟨j.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+        (fun j _ ↦ ⟨⟨j.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
         (fun j _ ↦ ?_)
       congr 3
       exact Fin.ext (by dsimp only; omega)
@@ -540,9 +543,9 @@ theorem aperiodicCrossCorr2D_one_row (a b : Fin N → ℂ) (τ₁ τ₂ : ℤ) :
       · rw [InformationTheory.GolayComplementary.aperiodicCrossCorr_of_neg a b h₂neg.1 h₂neg.2]
         rw [sum_fin_shift_neg h₂neg.1 h₂neg.2 (fun j j' ↦ a j * star (b j'))]
         have habs : τ₂.natAbs = (-τ₂).toNat := by omega
-        refine Finset.sum_bij (fun j _ ↦ (⟨j.1, by omega⟩ : Fin (N - τ₂.natAbs)))
+        refine Finset.sum_bij (fun j _ ↦ (⟨j.val, by omega⟩ : Fin (N - τ₂.natAbs)))
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Fin.ext (Fin.mk.inj h))
-          (fun j _ ↦ ⟨⟨j.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+          (fun j _ ↦ ⟨⟨j.val, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
           (fun j _ ↦ ?_)
         congr 2
         exact Fin.ext (by dsimp only; omega)
@@ -556,8 +559,8 @@ theorem aperiodicCrossCorr2D_one_row (a b : Fin N → ℂ) (τ₁ τ₂ : ℤ) :
             exact this
         rw [InformationTheory.GolayComplementary.aperiodicCrossCorr_eq_zero_of_abs_le a b hle]
         refine Finset.sum_eq_zero fun j _ ↦ Finset.sum_eq_zero fun j' _ ↦ ?_
-        have hj : (j : ℤ) < N := Nat.cast_lt.mpr j.2
-        have hj' : (j' : ℤ) < N := Nat.cast_lt.mpr j'.2
+        have hj : (j : ℤ) < N := Nat.cast_lt.mpr j.isLt
+        have hj' : (j' : ℤ) < N := Nat.cast_lt.mpr j'.isLt
         have hne : (j' : ℤ) ≠ (j : ℤ) + τ₂ := by
           rcases le_abs.mp hle with hpos | hneg <;> omega
         rw [ite_eq_right hne]
@@ -729,10 +732,10 @@ theorem aperiodicCrossCorr2D_arrayReverseConj (A B : Matrix (Fin M) (Fin N) ℂ)
   rw [arrayReverseConj_apply, arrayReverseConj_apply, star_star]
   have hiff : (i' : ℤ) = (i : ℤ) + τ₁ ∧ (j' : ℤ) = (j : ℤ) + τ₂ ↔
       (i.rev : ℤ) = (i'.rev : ℤ) + τ₁ ∧ (j.rev : ℤ) = (j'.rev : ℤ) + τ₂ := by
-    have hi : i.1 < M := i.2
-    have hi' : i'.1 < M := i'.2
-    have hj : j.1 < N := j.2
-    have hj' : j'.1 < N := j'.2
+    have hi : i.val < M := i.isLt
+    have hi' : i'.val < M := i'.isLt
+    have hj : j.val < N := j.isLt
+    have hj' : j'.val < N := j'.isLt
     simp only [Fin.val_rev]
     constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by omega, by omega⟩
   by_cases hc : (i' : ℤ) = (i : ℤ) + τ₁ ∧ (j' : ℤ) = (j : ℤ) + τ₂
@@ -775,10 +778,10 @@ theorem aperiodicCrossCorr2D_self_arrayReverseConj (A B : Matrix (Fin M) (Fin N)
     Fin.rev_rev, Fin.rev_rev]
   have hiff : (i' : ℤ) = (i : ℤ) + τ₁ ∧ (j' : ℤ) = (j : ℤ) + τ₂ ↔
       (i.rev : ℤ) = (i'.rev : ℤ) + τ₁ ∧ (j.rev : ℤ) = (j'.rev : ℤ) + τ₂ := by
-    have hi : i.1 < M := i.2
-    have hi' : i'.1 < M := i'.2
-    have hj : j.1 < N := j.2
-    have hj' : j'.1 < N := j'.2
+    have hi : i.val < M := i.isLt
+    have hi' : i'.val < M := i'.isLt
+    have hj : j.val < N := j.isLt
+    have hj' : j'.val < N := j'.isLt
     simp only [Fin.val_rev]
     constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by omega, by omega⟩
   by_cases hc : (i' : ℤ) = (i : ℤ) + τ₁ ∧ (j' : ℤ) = (j : ℤ) + τ₂

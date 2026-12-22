@@ -41,6 +41,12 @@ circle diffeomorphisms from lifts (`diffeomorphOfCircleLift`), smooth conjugacy
   `Dynamics.sinCosExpandingMap`, `Dynamics.isExpandingCircleMap_sinCosExpandingMap`,
   `Dynamics.not_isSmoothlyConjugate_sinCosExpandingMap`: linear, identity, and real-analytic
   non-linearizable witnesses.
+
+## References
+
+* Kostiantyn Drach, Zhi Fu, Vadim Kaloshin, Zhiqiang Li, Carlangelo Liverani, *Normal
+  distribution of Lyapunov exponents of periodic orbits for expanding circle maps*,
+  arXiv:2511.15662 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -502,7 +508,7 @@ theorem expandingCircleLiftInv_add_mul_degree {F : ℝ → ℝ} (hderiv : ∀ x 
     expandingCircleLiftInv F (y + k * K) = expandingCircleLiftInv F y + k := by
   refine (expandingCircleLiftInv_apply_eq hderiv).mpr ?_
   have hmul : F (expandingCircleLiftInv F y + k * 1) = F (expandingCircleLiftInv F y) + k * K :=
-    AddCircle.lift_add_int_mul_of_degree (T := 1) hper (expandingCircleLiftInv F y) k
+    AddCircle.lift_add_int_mul (T := 1) hper (expandingCircleLiftInv F y) k
   simpa only [mul_one] using hmul.trans (by rw [rightInverse_expandingCircleLiftInv hderiv y])
 
 /-- Differentiability and exact inverse derivative of `expandingCircleLiftInv F`. -/
@@ -696,13 +702,13 @@ noncomputable def diffeomorphOfCircleLift (r : ℕ∞ω) (hr : r ≠ 0) (F : ℝ
     Function.Periodic.lift (f := fun x : ℝ ↦ (F x : UnitAddCircle)) fun x ↦ by
       dsimp; rw [hper, AddCircle.coe_add_period]
   let φ : UnitAddCircle ≃ₜ UnitAddCircle :=
-    AddCircle.homeomorphOfLift (T := 1) φ₀ hsm hF.continuous hper fun _ ↦ rfl
+    AddCircle.homeomorphOfLift φ₀ one_ne_zero hsm.injective hF.continuous hper fun _ ↦ rfl
   have hφ_coe : ∀ x : ℝ, φ (x : UnitAddCircle) = (F x : UnitAddCircle) := fun x ↦
-    congrFun (AddCircle.coe_homeomorphOfLift (T := 1) (φ := φ₀) hsm hF.continuous hper
-      fun _ ↦ rfl) x
+    congrFun (AddCircle.coe_homeomorphOfLift (φ := φ₀) one_ne_zero hsm.injective hF.continuous
+      hper fun _ ↦ rfl) x
   have hcont_symm : ContMDiff 𝓘(ℝ) 𝓘(ℝ) r φ.symm := by
-    obtain ⟨G, -, hFG, -, -⟩ := AddCircle.exists_lift_inverse (T := (1 : ℝ))
-      (fun x ↦ (hF_diff x).hasDerivAt) hper hpos
+    obtain ⟨G, -, hFG, -, -⟩ := AddCircle.exists_lift_inverse (p := (1 : ℝ)) (q := (1 : ℝ))
+      one_ne_zero (fun x ↦ (hF_diff x).hasDerivAt) hper fun x ↦ (hpos x).ne'
     have hψ_coe : ∀ y : ℝ, φ.symm (y : UnitAddCircle) = (G y : UnitAddCircle) := fun y ↦ by
       apply φ.injective; rw [φ.apply_symm_apply, hφ_coe (G y), hFG y]
     exact AddCircle.contMDiff_of_comp_coe_eq (funext hψ_coe)
@@ -717,7 +723,9 @@ noncomputable def diffeomorphOfCircleLift (r : ℕ∞ω) (hr : r ≠ 0) (F : ℝ
     (hpos : ∀ x : ℝ, 0 < deriv F x) (u : ℝ) :
     diffeomorphOfCircleLift r hr F hF hper hpos (u : UnitAddCircle) = (F u : UnitAddCircle) := by
   dsimp only [diffeomorphOfCircleLift]
-  exact congrFun (AddCircle.coe_homeomorphOfLift (T := 1) _ hF.continuous hper fun _ ↦ rfl) u
+  exact congrFun
+    (AddCircle.coe_homeomorphOfLift one_ne_zero (strictMono_of_deriv_pos hpos).injective
+      hF.continuous hper fun _ ↦ rfl) u
 
 /-- Two circle maps $f, g : \mathbb{S} \to \mathbb{S}$ are $C^r$ smoothly conjugate if there
 exists $\varphi \in \mathrm{Diff}^r(\mathbb{S})$ satisfying $\varphi \circ f = g \circ \varphi$. -/

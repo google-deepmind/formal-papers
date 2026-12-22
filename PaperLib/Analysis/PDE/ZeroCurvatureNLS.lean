@@ -27,6 +27,11 @@ Zakharov–Shabat Lax pair with its algebraic and analytic zero-curvature equiva
   `PDE.isNLSSolution_iff_zsZeroCurvature`, `PDE.isShiftedNLSSolution_iff_zsShiftedZeroCurvature`.
 - `PDE.exists_nonconstant_isLinearizedShiftedNLS`,
   `PDE.exists_contDiff_not_isLinearizedShiftedNLS`.
+
+## References
+
+* P. G. Grinevich, P. M. Santini, *The linear and nonlinear instability of the Akhmediev
+  breather*, arXiv:2011.11402 (2020) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition
+public import TauCeti.Analysis.SpecialFunctions.JacobiElliptic.Addition.Basic
 public import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
@@ -36,6 +36,11 @@ For a real elliptic modulus `k : ℝ` with `k ^ 2 < 1`, `TauCeti.Real` defines `
 * `Real.jacobiDn_legendreK_div_two`, `Real.jacobiSn_legendreK_div_two_sq`,
   `Real.jacobiCn_legendreK_div_two_sq`, `Real.jacobiSn_legendreK_div_two`,
   `Real.jacobiCn_legendreK_div_two`: exact values at `legendreK k / 2`.
+
+## References
+
+* Avinash Khare, Avadh Saxena, *Nonlocal Superposed Solutions II: Coupled Nonlinear Equations*,
+  arXiv:2209.06976 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

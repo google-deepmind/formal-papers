@@ -60,6 +60,11 @@ Golay code:
 * `TauCeti.isPerfectCode_punctureAt_binaryGolay`,
   `TauCeti.natCard_punctureAt_binaryGolay_mul_hammingBallVolume_three`,
   `TauCeti.coveringRadius_punctureAt_binaryGolay`.
+
+## References
+
+* Gyanendra K. Verma, Nupur Patanker, Abhay Kumar Singh, *Code size constraints in b-symbol read
+  channels: A bound analysis*, arXiv:2504.10088 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -329,9 +334,9 @@ theorem hammingNorm_projectiveEvalLinearMap [Nontrivial V] {φ : Module.Dual F V
       rw [Projectivization.map_mk]
       obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep F (W.subtype w) (by simpa using hw)
       have hrep :
-          (Projectivization.mk F (W.subtype w) (by simpa using hw)).rep = (a : F) • w.1 := by
+          (Projectivization.mk F (W.subtype w) (by simpa using hw)).rep = (a : F) • w.val := by
         simpa [Units.smul_def] using ha.symm
-      rw [hrep, map_smul, smul_eq_mul, w.2, mul_zero]
+      rw [hrep, map_smul, smul_eq_mul, w.property, mul_zero]
     · intro hp
       exact ⟨Projectivization.mk F ⟨p.rep, hp⟩ (by simpa [Subtype.ext_iff] using p.rep_ne_zero),
         by simp [ιW, Projectivization.map_mk]⟩

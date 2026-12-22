@@ -127,7 +127,7 @@ theorem lid_rTensor_lcoact_comp (f g : TauCeti.ConvolutionDual R C) (m : M) :
   rw [← lid_rTensor_lTensor g.ofConv (lcoact (R := R) (C := C) (M := M)), ← lcoassoc_apply]
   have h1 := LinearMap.congr_fun hmul
     ((Coalgebra.comul (R := R) (A := C)).rTensor M (lcoact (R := R) (C := C) m))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at h1; rw [h1]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h1; rw [h1]
   have h2 : (LinearMap.mul' R R ∘ₗ _root_.TensorProduct.map g.ofConv f.ofConv).rTensor M ∘ₗ
       (Coalgebra.comul (R := R) (A := C)).rTensor M = (g * f).ofConv.rTensor M := by
     rw [← LinearMap.rTensor_comp]; rfl
@@ -150,7 +150,7 @@ noncomputable instance instModuleConvDual :
         ((_root_.TensorProduct.lid R R).toLinearMap ∘ₗ _root_.TensorProduct.map g.ofConv φ ∘ₗ
           lcoact (R := R) (C := C) (M := M))) (lcoact m)
     rw [lid_map_eq_comp_rTensor, lid_map_eq_comp_rTensor]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ← LinearMap.comp_assoc,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← LinearMap.comp_assoc,
       lid_map_eq_comp_rTensor, lid_rTensor_lcoact_comp]
   smul_zero f := LinearMap.ext fun _ ↦ by
     change _root_.TensorProduct.lid R R (_root_.TensorProduct.map f.ofConv 0 _) = 0; simp
@@ -172,7 +172,7 @@ noncomputable instance instModuleConvDual :
 theorem smul_dual_apply_eq_rTensor (f : TauCeti.ConvolutionDual R C) (φ : Module.Dual R M)
     (m : M) : (f • φ) m = φ (_root_.TensorProduct.lid R M
       (f.ofConv.rTensor M (lcoact (R := R) (C := C) m))) := by
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_coe, smul_dual_apply] using
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, smul_dual_apply] using
     LinearMap.congr_fun (lid_map_eq_comp_rTensor f.ofConv φ) (lcoact (R := R) (C := C) m)
 
 /-- The `TauCeti.ConvolutionDual R C`-module structure on `Module.Dual R M` extends `Module R`. -/

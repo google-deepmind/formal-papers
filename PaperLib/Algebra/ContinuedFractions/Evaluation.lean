@@ -51,6 +51,11 @@ fraction evaluation over `ℝ`:
   `eq_infEvalInt_of_one_le_cfDigit`, `irrational_of_one_le_cfDigit`,
   `irrational_iff_forall_one_le_cfDigit`, `finEvalList_witness`, `galois_reversal_witness`,
   `golden_ratio_infEval_witness`, `cfDigit_witness`.
+
+## References
+
+* Dmitry Gayfulin, *On the derivative of the Minkowski question-mark function*, arXiv:2107.00461
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section

@@ -55,6 +55,11 @@ identities, and Borel measurability of `Matrix.pinv`, `Matrix.pinvProjLeft`, and
 * `Matrix.measurable_pinv_real`, `Matrix.measurable_pinvProjLeft`,
   `Matrix.measurable_one_sub_pinvProjLeft`.
 * `Matrix.exists_pinvProjComplement_witness_fin_two`.
+
+## References
+
+* Andreas Bock, Martin S. Andersen, *Preconditioner Design via the Bregman Divergence*,
+  arXiv:2304.12162 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

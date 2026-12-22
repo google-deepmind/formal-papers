@@ -246,7 +246,7 @@ theorem IsCanonicalPartitionTree.finite_tree_orbits {H : SimpleGraph V} [H.Local
       IsCanonicalPartitionTree.finite_directedEdge_orbits hqt hPT hequiv
     let S : Set I := Prod.fst '' E₀
     have : Finite S := (hE₀fin.image _).to_subtype
-    refine Finite.of_surjective (fun x : S ↦ (⟦x.1⟧ : MulAction.orbitRel.Quotient (H ≃g H) I))
+    refine Finite.of_surjective (fun x : S ↦ (⟦x.val⟧ : MulAction.orbitRel.Quotient (H ≃g H) I))
       fun q ↦ ?_
     rcases Quotient.exists_rep q with ⟨t, rfl⟩
     have : Nontrivial I := not_subsingleton_iff_nontrivial.mp hsub
@@ -272,16 +272,16 @@ abbrev SubtreeVertex (T : SimpleGraph I) (R : I → Set V) (F : Set I) :=
 /-- Branch set in `V` represented by each vertex of `SubtreeVertex T R F`. -/
 def subtreeBranch (T : SimpleGraph I) (R : I → Set V) (F : Set I) :
     SubtreeVertex T R F → Set V
-  | .inl v => {v.1}
-  | .inr e => branchSide T R e.1.2 e.1.1
+  | .inl v => {v.val}
+  | .inr e => branchSide T R e.val.2 e.val.1
 
 @[simp] lemma subtreeBranch_inl {T : SimpleGraph I} {R : I → Set V} {F : Set I}
     (v : {v : V // ∃ t ∈ F, v ∈ R t}) :
-    subtreeBranch T R F (.inl v) = {v.1} := rfl
+    subtreeBranch T R F (.inl v) = {v.val} := rfl
 
 @[simp] lemma subtreeBranch_inr {T : SimpleGraph I} {R : I → Set V} {F : Set I}
     (e : {e : I × I // e.1 ∈ F ∧ e.2 ∉ F ∧ T.Adj e.1 e.2}) :
-    subtreeBranch T R F (.inr e) = branchSide T R e.1.2 e.1.1 := rfl
+    subtreeBranch T R F (.inr e) = branchSide T R e.val.2 e.val.1 := rfl
 
 /-- The exact contraction minor `H_F^+` of `H` obtained by contracting each external branch
 `branchSide T R s t` (`t ∈ F, s ∉ F, T.Adj t s`) to a single vertex. -/
@@ -311,13 +311,13 @@ private lemma subtree_ext_disjoint {T : SimpleGraph I} (hT : T.IsTree) {F : Set 
   have hnot_in : ∀ {a c : I}, a ∈ F → c ∉ F → T.Adj a c → ∀ t ∈ F, t ∈ treeSide T a c := by
     intro a c ha hc _ t ht
     rw [mem_treeSide_iff]
-    obtain ⟨w⟩ := hTF.1.preconnected ⟨a, ha⟩ ⟨t, ht⟩
+    obtain ⟨w⟩ := hTF.connected.preconnected ⟨a, ha⟩ ⟨t, ht⟩
     let ι : T.induce F →g T := { toFun := Subtype.val, map_rel' := id }
     refine reachable_deleteEdges_iff_exists_walk.mpr ⟨w.map ι, fun hm ↦ ?_⟩
     have hc_supp := Walk.snd_mem_support_of_mem_edges (w.map ι) hm
     rw [Walk.support_map] at hc_supp
     obtain ⟨z, -, hz⟩ := List.mem_map.mp hc_supp
-    exact hc (hz ▸ z.2)
+    exact hc (hz ▸ z.property)
   have he2_side : e₂.2 ∈ treeSide T e₁.1 e₁.2 := by
     have he21 : e₂.1 ∈ treeSide T e₁.1 e₁.2 := hnot_in h1.1 h1.2.1 h1.2.2 e₂.1 h2.1
     rw [mem_treeSide_iff] at he21 ⊢
@@ -355,7 +355,7 @@ theorem IsPartitionTree.subtreeBranch_partition {H : SimpleGraph V} {T : SimpleG
   classical
   have hnot_in : ∀ {a c : I}, a ∈ F → c ∉ F → T.Adj a c → ∀ t ∈ F, t ∉ treeSide T c a := by
     intro a c ha hc hac t ht hmem
-    obtain ⟨w⟩ := hTF.1.preconnected ⟨a, ha⟩ ⟨t, ht⟩
+    obtain ⟨w⟩ := hTF.connected.preconnected ⟨a, ha⟩ ⟨t, ht⟩
     let ι : T.induce F →g T := { toFun := Subtype.val, map_rel' := id }
     have ht_in : t ∈ treeSide T a c := by
       rw [mem_treeSide_iff]
@@ -363,17 +363,17 @@ theorem IsPartitionTree.subtreeBranch_partition {H : SimpleGraph V} {T : SimpleG
       have hc_supp := Walk.snd_mem_support_of_mem_edges (w.map ι) hm
       rw [Walk.support_map] at hc_supp
       obtain ⟨z, -, hz⟩ := List.mem_map.mp hc_supp
-      exact hc (hz ▸ z.2)
+      exact hc (hz ▸ z.property)
     exact Set.disjoint_left.mp (hPT.isTree.disjoint_treeSide hac) ht_in hmem
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro (v | e)
-    · exact ⟨v.1, rfl⟩
-    · exact let ⟨x⟩ := (hPT.connected_branch e.2.2.2.symm).nonempty; ⟨x.1, x.2⟩
+    · exact ⟨v.val, rfl⟩
+    · exact let ⟨x⟩ := (hPT.connected_branch e.property.2.2.symm).nonempty; ⟨x.val, x.property⟩
   · rintro (v | e)
-    · refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨v.1, rfl⟩⟩⟩
-      have hxy : x = y := Subtype.ext (x.2.trans y.2.symm)
+    · refine (connected_iff _).mpr ⟨fun x y ↦ ?_, ⟨⟨v.val, rfl⟩⟩⟩
+      have hxy : x = y := Subtype.ext (x.property.trans y.property.symm)
       rw [hxy]
-    · exact hPT.connected_branch e.2.2.2.symm
+    · exact hPT.connected_branch e.property.2.2.symm
   · intro a b hne
     rw [Set.disjoint_left]
     intro v hva hvb
@@ -401,7 +401,7 @@ theorem IsPartitionTree.subtreeBranch_partition {H : SimpleGraph V} {T : SimpleG
     obtain ⟨t, hvt, _⟩ := hPT.exists_unique_part v
     by_cases htF : t ∈ F
     · exact ⟨.inl ⟨v, t, htF, hvt⟩, rfl⟩
-    · obtain ⟨⟨r, hrF⟩⟩ := hTF.1.nonempty
+    · obtain ⟨⟨r, hrF⟩⟩ := hTF.connected.nonempty
       obtain ⟨p, hp, -⟩ := hPT.isTree.existsUnique_path r t
       have hex_exit : ∀ {a b : I} (w : T.Walk a b), w.IsPath → a ∈ F → b ∉ F →
           ∃ x y : I, x ∈ F ∧ y ∉ F ∧ T.Adj x y ∧ b ∈ treeSide T y x := by
@@ -433,7 +433,7 @@ theorem IsPartitionTree.isMinor_branchContract {H : SimpleGraph V} {T : SimpleGr
     IsMinor (branchContract H T R t) H := by
   have hTsing : (T.induce ({t} : Set I)).IsTree :=
     ⟨(connected_iff _).mpr ⟨fun a b ↦ by
-      have : a = b := Subtype.ext (a.2.trans b.2.symm); rw [this], ⟨⟨t, rfl⟩⟩⟩,
+      have : a = b := Subtype.ext (a.property.trans b.property.symm); rw [this], ⟨⟨t, rfl⟩⟩⟩,
       hPT.isTree.isAcyclic.induce _⟩
   exact hPT.isMinor_subtreeContract hTsing
 
@@ -455,37 +455,38 @@ noncomputable def IsPartitionTree.locallyFiniteSubtreeContract {H : SimpleGraph 
     by_contra hne
     exact Set.disjoint_left.mp (hdisj hne) (hmem_part _) hw
   let Nset : Set V := match a with
-    | .inl v => H.neighborSet v.1
-    | .inr e => Prod.snd '' cutEdges H T R e.1.2 e.1.1
+    | .inl v => H.neighborSet v.val
+    | .inr e => Prod.snd '' cutEdges H T R e.val.2 e.val.1
   have hNfin : Nset.Finite := by
     cases a with
     | inl v =>
-      change (H.neighborSet v.1).Finite
-      rw [← H.coe_neighborFinset v.1]; exact (H.neighborFinset v.1).finite_toSet
-    | inr e => exact (hPT.finite_cut e.2.2.2.symm).image _
+      change (H.neighborSet v.val).Finite
+      rw [← H.coe_neighborFinset v.val]; exact (H.neighborFinset v.val).finite_toSet
+    | inr e => exact (hPT.finite_cut e.property.2.2.symm).image _
   have hsub : ∀ b : (subtreeContract H T R F).neighborSet a,
-      ∃ w ∈ Nset, partOf w = b.1 := by
+      ∃ w ∈ Nset, partOf w = b.val := by
     rintro ⟨b, hne, u, hu, w, hw, huw⟩
     refine ⟨w, ?_, hpart_eq hw⟩
     cases a with
     | inl v =>
-      change w ∈ H.neighborSet v.1
-      have huv : u = v.1 := hu
+      change w ∈ H.neighborSet v.val
+      have huv : u = v.val := hu
       exact huv ▸ huw
     | inr e =>
       refine ⟨(u, w), ⟨huw, hu, ?_⟩, rfl⟩
-      have hw_not : w ∉ branchSide T R e.1.2 e.1.1 :=
+      have hw_not : w ∉ branchSide T R e.val.2 e.val.1 :=
         fun h0 ↦ Set.disjoint_left.mp (hdisj hne) h0 hw
-      have hw_all : w ∈ branchSide T R e.1.2 e.1.1 ∪ branchSide T R e.1.1 e.1.2 :=
-        hPT.branchSide_union_eq_univ e.2.2.2.symm ▸ Set.mem_univ w
+      have hw_all : w ∈ branchSide T R e.val.2 e.val.1 ∪ branchSide T R e.val.1 e.val.2 :=
+        hPT.branchSide_union_eq_univ e.property.2.2.symm ▸ Set.mem_univ w
       exact hw_all.elim (fun h ↦ (hw_not h).elim) id
   have : Finite Nset := hNfin.to_subtype
-  let φ : Nset → SubtreeVertex T R F := fun w ↦ partOf w.1
+  let φ : Nset → SubtreeVertex T R F := fun w ↦ partOf w.val
   have : Finite (Set.range φ) := inferInstance
   have : Finite ((subtreeContract H T R F).neighborSet a) :=
     Finite.of_injective
       (fun b : (subtreeContract H T R F).neighborSet a ↦
-        (⟨b.1, ⟨⟨(hsub b).choose, (hsub b).choose_spec.1⟩, (hsub b).choose_spec.2⟩⟩ : Set.range φ))
+        (⟨b.val, ⟨⟨(hsub b).choose, (hsub b).choose_spec.1⟩,
+            (hsub b).choose_spec.2⟩⟩ : Set.range φ))
       (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : Set.range φ → _) h))
   exact Fintype.ofFinite _
 
@@ -496,24 +497,24 @@ def branchStabilizerAction {H : SimpleGraph V} {T : SimpleGraph I} {R : I → Se
     (hequiv : ∀ (g : H ≃g H) (s : I), R (g • s) = (g : V → V) '' R s) (t : I) :
     MulAction (MulAction.stabilizer (H ≃g H) t) (SubtreeVertex T R {t}) where
   smul g
-    | .inl v => .inl ⟨g.1 v.1, t, rfl, by
-        obtain ⟨s, hs, hvs⟩ := v.2
+    | .inl v => .inl ⟨g.val v.val, t, rfl, by
+        obtain ⟨s, hs, hvs⟩ := v.property
         have hst : s = t := hs
         subst hst
-        have h1 : g.1 v.1 ∈ R (g.1 • s) := (hequiv g.1 s).symm ▸ ⟨v.1, hvs, rfl⟩
-        rwa [g.2] at h1⟩
-    | .inr e => .inr ⟨(t, g.1 • e.1.2), rfl,
-        fun h ↦ e.2.2.1 (by
-          have h1 : g.1 • e.1.2 = g.1 • t := h.trans g.2.symm
-          exact smul_left_cancel g.1 h1),
+        have h1 : g.val v.val ∈ R (g.val • s) := (hequiv g.val s).symm ▸ ⟨v.val, hvs, rfl⟩
+        rwa [g.property] at h1⟩
+    | .inr e => .inr ⟨(t, g.val • e.val.2), rfl,
+        fun h ↦ e.property.2.1 (by
+          have h1 : g.val • e.val.2 = g.val • t := h.trans g.property.symm
+          exact smul_left_cancel g.val h1),
         by
-          have h1 : e.1.1 = t := e.2.1
-          have hadj := (T.adj_smul g.1 e.1.1 e.1.2).mpr e.2.2.2
-          rwa [h1, g.2] at hadj⟩
+          have h1 : e.val.1 = t := e.property.1
+          have hadj := (T.adj_smul g.val e.val.1 e.val.2).mpr e.property.2.2
+          rwa [h1, g.property] at hadj⟩
   one_smul x := by
     cases x with
     | inl v => exact congrArg Sum.inl (Subtype.ext rfl)
-    | inr e => exact congrArg Sum.inr (Subtype.ext (Prod.ext e.2.1.symm (one_smul _ _)))
+    | inr e => exact congrArg Sum.inr (Subtype.ext (Prod.ext e.property.1.symm (one_smul _ _)))
   mul_smul g₁ g₂ x := by
     cases x with
     | inl v => exact congrArg Sum.inl (Subtype.ext rfl)
@@ -530,38 +531,38 @@ theorem IsCanonicalPartitionTree.isQuasiTransitive_branchContract {H : SimpleGra
   let _ := branchStabilizerAction (T := T) hequiv t
   let Γ := MulAction.stabilizer (H ≃g H) t
   have hbranch_smul : ∀ (g : Γ) (a : SubtreeVertex T R {t}),
-      subtreeBranch T R {t} (g • a) = (g.1 : V → V) '' subtreeBranch T R {t} a := by
+      subtreeBranch T R {t} (g • a) = (g.val : V → V) '' subtreeBranch T R {t} a := by
     intro g a
     cases a with
     | inl v =>
-      change {g.1 v.1} = (g.1 : V → V) '' {v.1}
+      change {g.val v.val} = (g.val : V → V) '' {v.val}
       simp
     | inr e =>
-      change branchSide T R (g.1 • e.1.2) t = (g.1 : V → V) '' branchSide T R e.1.2 e.1.1
-      have hg1 : g.1 • e.1.1 = t := by
-        have he1 : e.1.1 = t := e.2.1
-        rw [he1]; exact g.2
-      calc branchSide T R (g.1 • e.1.2) t
-          = branchSide T R (g.1 • e.1.2) (g.1 • e.1.1) :=
-              congrArg (branchSide T R (g.1 • e.1.2)) hg1.symm
-        _ = (g.1 : V → V) '' branchSide T R e.1.2 e.1.1 :=
-              IsCanonicalPartitionTree.branchSide_smul hequiv g.1 e.1.2 e.1.1
+      change branchSide T R (g.val • e.val.2) t = (g.val : V → V) '' branchSide T R e.val.2 e.val.1
+      have hg1 : g.val • e.val.1 = t := by
+        have he1 : e.val.1 = t := e.property.1
+        rw [he1]; exact g.property
+      calc branchSide T R (g.val • e.val.2) t
+          = branchSide T R (g.val • e.val.2) (g.val • e.val.1) :=
+              congrArg (branchSide T R (g.val • e.val.2)) hg1.symm
+        _ = (g.val : V → V) '' branchSide T R e.val.2 e.val.1 :=
+              IsCanonicalPartitionTree.branchSide_smul hequiv g.val e.val.2 e.val.1
   have hiso : (branchContract H T R t).IsIsometricAction Γ := by
     refine ⟨fun g a b ↦ ?_⟩
     simp only [subtreeContract_adj, ne_eq, smul_left_cancel_iff, hbranch_smul]
     refine and_congr Iff.rfl ⟨?_, ?_⟩
     · rintro ⟨_, ⟨u, hu, rfl⟩, _, ⟨v, hv, rfl⟩, huv⟩
-      exact ⟨u, hu, v, hv, g.1.map_adj_iff.mp huv⟩
+      exact ⟨u, hu, v, hv, g.val.map_adj_iff.mp huv⟩
     · rintro ⟨u, hu, v, hv, huv⟩
-      exact ⟨g.1 u, ⟨u, hu, rfl⟩, g.1 v, ⟨v, hv, rfl⟩, g.1.map_adj_iff.mpr huv⟩
+      exact ⟨g.val u, ⟨u, hu, rfl⟩, g.val v, ⟨v, hv, rfl⟩, g.val.map_adj_iff.mpr huv⟩
   have : Finite (MulAction.orbitRel.Quotient (H ≃g H) V) := hqt
   obtain ⟨E₀, hE₀fin, _, hE₀orb⟩ :=
     IsCanonicalPartitionTree.finite_directedEdge_orbits hqt hPT hequiv
   have : Finite E₀ := hE₀fin.to_subtype
   let Q := MulAction.orbitRel.Quotient (H ≃g H) V
   let tag : SubtreeVertex T R {t} → Q ⊕ E₀
-    | .inl v => .inl ⟦v.1⟧
-    | .inr e => .inr ⟨_, (hE₀orb e.1.1 e.1.2 e.2.2.2).choose_spec⟩
+    | .inl v => .inl ⟦v.val⟧
+    | .inr e => .inr ⟨_, (hE₀orb e.val.1 e.val.2 e.property.2.2).choose_spec⟩
   have hsame : ∀ a b : SubtreeVertex T R {t}, tag a = tag b → ∃ g : Γ, g • b = a := by
     intro a b hab
     rcases a with ⟨va, sa, hsa, hvsa⟩ | ⟨ea, hea⟩ <;>
@@ -598,13 +599,13 @@ theorem IsCanonicalPartitionTree.isQuasiTransitive_branchContract {H : SimpleGra
   have : Finite (Set.range tag) := inferInstance
   have hfin_orb : Finite (MulAction.orbitRel.Quotient Γ (SubtreeVertex T R {t})) :=
     Finite.of_surjective
-      (fun p : Set.range tag ↦ (⟦p.2.choose⟧ :
+      (fun p : Set.range tag ↦ (⟦p.property.choose⟧ :
         MulAction.orbitRel.Quotient Γ (SubtreeVertex T R {t})))
       fun q ↦ by
         rcases Quotient.exists_rep q with ⟨x, rfl⟩
         refine ⟨⟨tag x, ⟨x, rfl⟩⟩, Quotient.sound ?_⟩
-        obtain ⟨g, hg⟩ := hsame (⟨tag x, ⟨x, rfl⟩⟩ : Set.range tag).2.choose x
-          (⟨tag x, ⟨x, rfl⟩⟩ : Set.range tag).2.choose_spec
+        obtain ⟨g, hg⟩ := hsame (⟨tag x, ⟨x, rfl⟩⟩ : Set.range tag).property.choose x
+          (⟨tag x, ⟨x, rfl⟩⟩ : Set.range tag).property.choose_spec
         exact ⟨g, hg⟩
   exact IsQuasiTransitiveAction.isQuasiTransitive (G := branchContract H T R t) (Γ := Γ)
     ⟨hfin_orb, hiso⟩
@@ -617,53 +618,55 @@ def IsCanonicalPartitionTree.branchContractIso {H : SimpleGraph V} {T : SimpleGr
     (g : H ≃g H) (t : I) :
     branchContract H T R t ≃g branchContract H T R (g • t) where
   toFun
-    | .inl v => .inl ⟨g v.1, g • t, rfl, by
-        obtain ⟨s, hs, hvs⟩ := v.2
+    | .inl v => .inl ⟨g v.val, g • t, rfl, by
+        obtain ⟨s, hs, hvs⟩ := v.property
         have hst : s = t := hs
-        exact (hequiv g t).symm ▸ ⟨v.1, hst ▸ hvs, rfl⟩⟩
-    | .inr e => .inr ⟨(g • e.1.1, g • e.1.2),
-        by have h : e.1.1 = t := e.2.1; exact congrArg (g • ·) h,
-        fun h ↦ e.2.2.1 (smul_left_cancel g (Set.mem_singleton_iff.mp h)),
-        (T.adj_smul g e.1.1 e.1.2).mpr e.2.2.2⟩
+        exact (hequiv g t).symm ▸ ⟨v.val, hst ▸ hvs, rfl⟩⟩
+    | .inr e => .inr ⟨(g • e.val.1, g • e.val.2),
+        by have h : e.val.1 = t := e.property.1; exact congrArg (g • ·) h,
+        fun h ↦ e.property.2.1 (smul_left_cancel g (Set.mem_singleton_iff.mp h)),
+        (T.adj_smul g e.val.1 e.val.2).mpr e.property.2.2⟩
   invFun
-    | .inl v => .inl ⟨g⁻¹ v.1, t, rfl, by
-        obtain ⟨s, hs, hvs⟩ := v.2
+    | .inl v => .inl ⟨g⁻¹ v.val, t, rfl, by
+        obtain ⟨s, hs, hvs⟩ := v.property
         have hst : s = g • t := hs
-        have h1 : g⁻¹ v.1 ∈ R (g⁻¹ • (g • t)) := (hequiv g⁻¹ (g • t)).symm ▸ ⟨v.1, hst ▸ hvs, rfl⟩
+        have h1 : g⁻¹ v.val ∈ R (g⁻¹ • (g • t)) :=
+            (hequiv g⁻¹ (g • t)).symm ▸ ⟨v.val, hst ▸ hvs, rfl⟩
         rwa [inv_smul_smul] at h1⟩
-    | .inr e => .inr ⟨(g⁻¹ • e.1.1, g⁻¹ • e.1.2),
-        by have h : e.1.1 = g • t := e.2.1; exact (congrArg (g⁻¹ • ·) h).trans (inv_smul_smul g t),
-        fun h ↦ e.2.2.1 (by
-          have h1 : g⁻¹ • e.1.2 = g⁻¹ • (g • t) :=
+    | .inr e => .inr ⟨(g⁻¹ • e.val.1, g⁻¹ • e.val.2),
+        by have h : e.val.1 = g • t :=
+            e.property.1; exact (congrArg (g⁻¹ • ·) h).trans (inv_smul_smul g t),
+        fun h ↦ e.property.2.1 (by
+          have h1 : g⁻¹ • e.val.2 = g⁻¹ • (g • t) :=
             (Set.mem_singleton_iff.mp h).trans (inv_smul_smul g t).symm
           exact smul_left_cancel g⁻¹ h1),
-        (T.adj_smul g⁻¹ e.1.1 e.1.2).mpr e.2.2.2⟩
+        (T.adj_smul g⁻¹ e.val.1 e.val.2).mpr e.property.2.2⟩
   left_inv x := by
     cases x with
-    | inl v => exact congrArg Sum.inl (Subtype.ext (g.symm_apply_apply v.1))
-    | inr e => exact congrArg Sum.inr (Subtype.ext (Prod.ext (inv_smul_smul g e.1.1)
-        (inv_smul_smul g e.1.2)))
+    | inl v => exact congrArg Sum.inl (Subtype.ext (g.symm_apply_apply v.val))
+    | inr e => exact congrArg Sum.inr (Subtype.ext (Prod.ext (inv_smul_smul g e.val.1)
+        (inv_smul_smul g e.val.2)))
   right_inv x := by
     cases x with
-    | inl v => exact congrArg Sum.inl (Subtype.ext (g.apply_symm_apply v.1))
-    | inr e => exact congrArg Sum.inr (Subtype.ext (Prod.ext (smul_inv_smul g e.1.1)
-        (smul_inv_smul g e.1.2)))
+    | inl v => exact congrArg Sum.inl (Subtype.ext (g.apply_symm_apply v.val))
+    | inr e => exact congrArg Sum.inr (Subtype.ext (Prod.ext (smul_inv_smul g e.val.1)
+        (smul_inv_smul g e.val.2)))
   map_rel_iff' {a b} := by
     let f : SubtreeVertex T R {t} → SubtreeVertex T R {g • t}
-      | .inl v => .inl ⟨g v.1, g • t, rfl, by
-          obtain ⟨s, hs, hvs⟩ := v.2
+      | .inl v => .inl ⟨g v.val, g • t, rfl, by
+          obtain ⟨s, hs, hvs⟩ := v.property
           have hst : s = t := hs
-          exact (hequiv g t).symm ▸ ⟨v.1, hst ▸ hvs, rfl⟩⟩
-      | .inr e => .inr ⟨(g • e.1.1, g • e.1.2),
-          by have h : e.1.1 = t := e.2.1; exact congrArg (g • ·) h,
-          fun h ↦ e.2.2.1 (smul_left_cancel g (Set.mem_singleton_iff.mp h)),
-          (T.adj_smul g e.1.1 e.1.2).mpr e.2.2.2⟩
+          exact (hequiv g t).symm ▸ ⟨v.val, hst ▸ hvs, rfl⟩⟩
+      | .inr e => .inr ⟨(g • e.val.1, g • e.val.2),
+          by have h : e.val.1 = t := e.property.1; exact congrArg (g • ·) h,
+          fun h ↦ e.property.2.1 (smul_left_cancel g (Set.mem_singleton_iff.mp h)),
+          (T.adj_smul g e.val.1 e.val.2).mpr e.property.2.2⟩
     have hbr : ∀ x : SubtreeVertex T R {t},
         subtreeBranch T R {g • t} (f x) = (g : V → V) '' subtreeBranch T R {t} x := by
       intro x
       cases x with
       | inl v => simp [f, subtreeBranch]
-      | inr e => exact IsCanonicalPartitionTree.branchSide_smul hequiv g e.1.2 e.1.1
+      | inr e => exact IsCanonicalPartitionTree.branchSide_smul hequiv g e.val.2 e.val.1
     have hinj : Function.Injective f := by
       rintro (va | ea) (vb | eb) h
       · exact congrArg Sum.inl (Subtype.ext (g.injective (congrArg Subtype.val (Sum.inl.inj h))))
@@ -695,7 +698,7 @@ lemma isChain_map {α β : Type*} {R : α → α → Prop} {S : β → β → Pr
 
 lemma isChain_walkStep_of_induce_walk {H : SimpleGraph V} {S : Set V}
     {x y : S} (w : (H.induce S).Walk x y) :
-    (x.1 :: w.support.map Subtype.val ++ [y.1]).IsChain H.WalkStep ∧
+    (x.val :: w.support.map Subtype.val ++ [y.val]).IsChain H.WalkStep ∧
     ∀ z ∈ w.support.map Subtype.val, z ∈ S := by
   have hch_supp : (w.support.map Subtype.val).IsChain H.WalkStep := by
     induction w with
@@ -708,25 +711,25 @@ lemma isChain_walkStep_of_induce_walk {H : SimpleGraph V} {S : Set V}
   have hmem : ∀ z ∈ w.support.map Subtype.val, z ∈ S := by
     intro z hz
     obtain ⟨u, _, rfl⟩ := List.mem_map.mp hz
-    exact u.2
+    exact u.property
   have hne : w.support.map Subtype.val ≠ [] := List.map_eq_nil_iff.not.mpr (Walk.support_ne_nil w)
-  have hhead : (w.support.map Subtype.val).head hne = x.1 := by
+  have hhead : (w.support.map Subtype.val).head hne = x.val := by
     rw [List.head_map, Walk.head_support]
-  have hlast : (w.support.map Subtype.val).getLast hne = y.1 := by
+  have hlast : (w.support.map Subtype.val).getLast hne = y.val := by
     rw [List.getLast_map, Walk.getLast_support]
   refine ⟨?_, hmem⟩
   cases hs : w.support.map Subtype.val with
   | nil => exact (hne hs).elim
   | cons a rest =>
-    have hax : a = x.1 := by simpa [hs] using hhead
-    have hch1 : (x.1 :: a :: rest).IsChain H.WalkStep :=
+    have hax : a = x.val := by simpa [hs] using hhead
+    have hch1 : (x.val :: a :: rest).IsChain H.WalkStep :=
       List.isChain_cons_cons.mpr ⟨.inl hax.symm, hs ▸ hch_supp⟩
     rw [List.cons_append]
-    refine List.isChain_append.mpr ⟨hch1, List.isChain_singleton y.1, fun u hu v hv ↦ ?_⟩
+    refine List.isChain_append.mpr ⟨hch1, List.isChain_singleton y.val, fun u hu v hv ↦ ?_⟩
     rw [List.getLast?_eq_some_getLast (List.cons_ne_nil _ _), List.getLast_cons (by simp),
       Option.mem_def, Option.some.injEq] at hu
     rw [List.head?_cons, Option.mem_def, Option.some.injEq] at hv
-    have huy : u = y.1 := hu.symm.trans (by simpa [hs] using hlast)
+    have huy : u = y.val := hu.symm.trans (by simpa [hs] using hlast)
     rw [huy, hv]; exact .inl rfl
 
 /-- Uniform diameter bound on the cut-boundary vertices inside every branch side `B(a, c)` of a

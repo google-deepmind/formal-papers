@@ -61,6 +61,11 @@ multiplication operator from `PaperLib.Analysis.PDE.SobolevGreen`, we prove:
   `L²` bound, and time-primitive `W^{2,2}(E)` regularity and integral energy identity.
 * `PotentialParabolic.exists_real_gaussian_const_potential_strict_decay`: one-dimensional Gaussian
   strict-decay witness for constant positive potential.
+
+## References
+
+* Ryo Ikehata, *A role of potential on L^{2}-estimates for some evolution equations*,
+  arXiv:2211.03389 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,12 +78,6 @@ open Filter InnerProductSpace MeasureTheory Metric Set TopologicalSpace SobolevG
 open scoped BoundedContinuousFunction ContDiff ENNReal NNReal Real RealInnerProductSpace Topology
 
 universe u
-
-private lemma linearPMap_congr_apply {𝕜 X Y : Type*} [Ring 𝕜] [AddCommGroup X]
-    [AddCommGroup Y] [Module 𝕜 X] [Module 𝕜 Y] {A B : X →ₗ.[𝕜] Y} (h : A = B) {x : X}
-    (hxA : x ∈ A.domain) (hxB : x ∈ B.domain) :
-    A ⟨x, hxA⟩ = B ⟨x, hxB⟩ := by
-  subst h; rfl
 
 section BoundedPotentialParabolic
 
@@ -141,8 +140,8 @@ private lemma realParabolicGen_apply_w22 (V : E →ᵇ ℝ)
 private lemma realParabolicGen_symm (V : E →ᵇ ℝ) (x y : (realParabolicGen V).domain) :
     ⟪realParabolicGen V x, (y : Lp ℝ 2 volume)⟫_ℝ =
       ⟪(x : Lp ℝ 2 volume), realParabolicGen V y⟫_ℝ := by
-  obtain ⟨u, hu⟩ := x.2
-  obtain ⟨w, hw⟩ := y.2
+  obtain ⟨u, hu⟩ := x.property
+  obtain ⟨w, hw⟩ := y.property
   have hx : x = ⟨w22ValueL2 u, mem_realParabolicGen_domain V u⟩ := Subtype.ext hu.symm
   have hy : y = ⟨w22ValueL2 w, mem_realParabolicGen_domain V w⟩ := Subtype.ext hw.symm
   rw [hx, hy, realParabolicGen_apply_w22, realParabolicGen_apply_w22, inner_sub_left,
@@ -160,7 +159,7 @@ private lemma realParabolicGen_symm (V : E →ᵇ ℝ) (x y : (realParabolicGen 
 private lemma realParabolicGen_nonpos {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ V x)
     (x : (realParabolicGen V).domain) :
     ⟪realParabolicGen V x, (x : Lp ℝ 2 volume)⟫_ℝ ≤ 0 := by
-  obtain ⟨u, hu⟩ := x.2
+  obtain ⟨u, hu⟩ := x.property
   have hx : x = ⟨w22ValueL2 u, mem_realParabolicGen_domain V u⟩ := Subtype.ext hu.symm
   rw [hx, realParabolicGen_apply_w22, inner_sub_left]
   dsimp only
@@ -174,7 +173,7 @@ private lemma norm_smul_sub_complexifyL2_ge {V : E →ᵇ ℝ} (hV : ∀ x, 0 �
     ‖z‖ * ‖(x : WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E))))‖ ≤
       ‖z • (x : WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E)))) -
         (realParabolicGen V).complexifyL2 x‖ := by
-  set xv : WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E))) := x.1
+  set xv : WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E))) := x.val
   set Gx : WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E))) :=
     (realParabolicGen V).complexifyL2 x
   have hre_nonpos : (⟪Gx, xv⟫_ℂ).re ≤ 0 := by
@@ -186,11 +185,12 @@ private lemma norm_smul_sub_complexifyL2_ge {V : E →ᵇ ℝ} (hV : ∀ x, 0 �
     rw [WithLp.complexification_im_inner, LinearPMap.complexifyL2_apply_re,
       LinearPMap.complexifyL2_apply_im]
     have hsym := realParabolicGen_symm V
-      ⟨x.1.ofLp.re, ((LinearPMap.mem_complexifyL2_domain _ _).mp x.2).1⟩
-      ⟨x.1.ofLp.im, ((LinearPMap.mem_complexifyL2_domain _ _).mp x.2).2⟩
+      ⟨x.val.ofLp.re, ((LinearPMap.mem_complexifyL2_domain _ _).mp x.property).1⟩
+      ⟨x.val.ofLp.im, ((LinearPMap.mem_complexifyL2_domain _ _).mp x.property).2⟩
     dsimp only at hsym
-    have hc := real_inner_comm (x.1.ofLp.re)
-      (realParabolicGen V ⟨x.1.ofLp.im, ((LinearPMap.mem_complexifyL2_domain _ _).mp x.2).2⟩)
+    have hc := real_inner_comm (x.val.ofLp.re)
+      (realParabolicGen V ⟨x.val.ofLp.im,
+          ((LinearPMap.mem_complexifyL2_domain _ _).mp x.property).2⟩)
     linarith
   have hpair' : ⟪xv, z • xv - Gx⟫_ℂ = z * ((‖xv‖ ^ 2 : ℝ) : ℂ) - ⟪xv, Gx⟫_ℂ := by
     rw [inner_sub_right, inner_smul_right, inner_self_eq_norm_sq_to_K]
@@ -305,7 +305,7 @@ private lemma exists_real_resolvent_pos (V : E →ᵇ ℝ) :
   have hleft : ∀ x : (realParabolicGen V).domain,
       R (c • (x : Lp ℝ 2 volume) - realParabolicGen V x) = (x : Lp ℝ 2 volume) := by
     intro x
-    obtain ⟨v, hv⟩ := x.2
+    obtain ⟨v, hv⟩ := x.property
     have hx : x = ⟨w22ValueL2 v, mem_realParabolicGen_domain V v⟩ := Subtype.ext hv.symm
     rw [hx, realParabolicGen_apply_w22]
     dsimp only
@@ -357,7 +357,7 @@ private lemma exists_parabolic_semigroup {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ V
     · obtain ⟨xr, hxr⟩ := hR.smul_sub_surjective y.ofLp.re
       obtain ⟨xi, hxi⟩ := hR.smul_sub_surjective y.ofLp.im
       refine ⟨⟨WithLp.toLp 2 ⟨(xr : Lp ℝ 2 volume), (xi : Lp ℝ 2 volume)⟩,
-        by simp [G, xr.2, xi.2]⟩, ?_⟩
+        by simp [G, xr.property, xi.property]⟩, ?_⟩
       apply WithLp.ofLp_injective 2
       apply TauCeti.Complexification.ext
       · simpa only [G, WithLp.ofLp_sub, WithLp.ofLp_smul, TauCeti.Complexification.sub_re,
@@ -372,14 +372,17 @@ private lemma exists_parabolic_semigroup {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ V
           ContinuousLinearMap.complexify_apply_re, WithLp.ofLp_sub, WithLp.ofLp_smul,
           TauCeti.Complexification.sub_re, TauCeti.Complexification.smul_re, Complex.ofReal_re,
           Complex.ofReal_im, zero_smul, sub_zero, LinearPMap.complexifyL2_apply_re] using
-          hR.apply_smul_sub ⟨x.1.ofLp.re, ((LinearPMap.mem_complexifyL2_domain _ _).mp x.2).1⟩
+          hR.apply_smul_sub ⟨x.val.ofLp.re,
+              ((LinearPMap.mem_complexifyL2_domain _ _).mp x.property).1⟩
       · simpa only [G, ContinuousLinearMap.ofLp_complexifyL2_apply,
           ContinuousLinearMap.complexify_apply_im, WithLp.ofLp_sub, WithLp.ofLp_smul,
           TauCeti.Complexification.sub_im, TauCeti.Complexification.smul_im, Complex.ofReal_re,
           Complex.ofReal_im, zero_smul, zero_add, LinearPMap.complexifyL2_apply_im] using
-          hR.apply_smul_sub ⟨x.1.ofLp.im, ((LinearPMap.mem_complexifyL2_domain _ _).mp x.2).2⟩
+          hR.apply_smul_sub ⟨x.val.ofLp.im,
+              ((LinearPMap.mem_complexifyL2_domain _ _).mp x.property).2⟩
   refine exists_stronglyContinuousSemigroup_isAnalyticSemigroup_of_mem_resolventSet_re_gt
-    (r₀ := 0) (z₀ := (c : ℂ)) hdense le_rfl hRc.mem_resolventSet (by simpa using hc) ⟨1, ?_⟩
+    (r₀ := 0) (z₀ := (c : ℂ)) hdense le_rfl hRc.mem_continuousResolventSet (by simpa using hc)
+    ⟨1, ?_⟩
   intro z hz_res hz_re
   refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ ?_
   rw [one_mul, smul_apply, norm_smul]
@@ -446,8 +449,8 @@ private lemma parabolic_semigroup_im_zero {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ 
       exact hx
     rw [← S.complexGenerator_apply hS ⟨conjL2CLM x, hcx'⟩,
       ← S.complexGenerator_apply hS ⟨x, hx'⟩]
-    have h1 := linearPMap_congr_apply hgen hcx' (by rwa [← hgen])
-    have h2 := linearPMap_congr_apply hgen hx' (by rwa [← hgen])
+    have h1 := LinearPMap.congr_fun hgen hcx' (by rwa [← hgen])
+    have h2 := LinearPMap.congr_fun hgen hx' (by rwa [← hgen])
     rw [h1, h2]
     apply WithLp.ofLp_injective 2
     apply TauCeti.Complexification.ext
@@ -479,31 +482,13 @@ private lemma parabolic_semigroup_im_zero {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ 
       _ = 0 := neg_add_cancel _
   exact (smul_eq_zero.mp h2).resolve_left two_ne_zero
 
-/-- The real-part projection from `WithLp 2 (Complexification (L²(E)))` to `L²(E)`. -/
-private def reL2CLM :
-    WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E))) →L[ℝ]
-      Lp ℝ 2 (volume : Measure E) :=
-  ({ toFun := fun z ↦ z.ofLp.re
-     map_add' := fun x y ↦ by rw [WithLp.ofLp_add, TauCeti.Complexification.add_re]
-     map_smul' := fun _ _ ↦ by simp } :
-      WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E))) →ₗ[ℝ]
-        Lp ℝ 2 (volume : Measure E)).mkContinuous 1 fun z ↦ by
-    change ‖z.ofLp.re‖ ≤ 1 * ‖z‖
-    rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.complexification_norm_sq_eq]
-    exact le_add_of_nonneg_right (sq_nonneg _)
-
-@[simp]
-private lemma reL2CLM_apply
-    (z : WithLp 2 (TauCeti.Complexification (Lp ℝ 2 (volume : Measure E)))) :
-    reL2CLM z = z.ofLp.re :=
-  LinearMap.mkContinuous_apply _ _ _ z
-
 /-- The canonical classical `L²(E)` solution of `∂_t u - Δ_w u + V u = 0`, `u(0) = u₀`,
 constructed from the analytic semigroup generated by `Δ_w - V`. -/
 def classicalSolution (V : E →ᵇ ℝ) (hV : ∀ x, 0 ≤ V x)
     (u₀ : Lp ℝ 2 (volume : Measure E)) (t : ℝ) : Lp ℝ 2 (volume : Measure E) :=
-  reL2CLM ((exists_parabolic_semigroup hV).choose.realOperator t
-    (WithLp.toLp 2 (TauCeti.Complexification.ofReal u₀)))
+  WithLp.complexificationReCLM (Lp ℝ 2 (volume : Measure E))
+    ((exists_parabolic_semigroup hV).choose.realOperator t
+      (WithLp.toLp 2 (TauCeti.Complexification.ofReal u₀)))
 
 private lemma classicalSolution_mem_range_w22 {V : E →ᵇ ℝ} (hV : ∀ x, 0 ≤ V x)
     (u₀ : Lp ℝ 2 (volume : Measure E)) {t : ℝ} (ht : 0 < t) :
@@ -527,7 +512,8 @@ private lemma classicalSolution_mem_range_w22 {V : E →ᵇ ℝ} (hV : ∀ x, 0 
     rwa [← RCLike.real_smul_eq_coe_smul (K := ℂ), smul_smul, ← Real.exp_add, add_neg_cancel,
       Real.exp_zero, one_smul] at hinv
   rw [hgen, LinearPMap.mem_complexifyL2_domain] at hmem
-  simpa only [classicalSolution, reL2CLM_apply, realParabolicGen_domain] using hmem.1
+  simpa only [classicalSolution, WithLp.complexificationReCLM_apply, realParabolicGen_domain] using
+    hmem.1
 
 /-- The `W^{2,2}(E)` lift of `classicalSolution V hV u₀` for `t > 0` (and `0` for `t ≤ 0`). -/
 def classicalSolutionH2 (V : E →ᵇ ℝ) (hV : ∀ x, 0 ≤ V x)
@@ -596,16 +582,17 @@ theorem isClassicalSolution_classicalSolution {V : E →ᵇ ℝ} (hV : ∀ x, 0 
     (exists_parabolic_semigroup hV).choose_spec.choose_spec.2
   set z₀ := WithLp.toLp 2 (TauCeti.Complexification.ofReal u₀)
   have hcont_Ici : ContinuousOn (classicalSolution V hV u₀) (Set.Ici 0) :=
-    reL2CLM.continuous.comp_continuousOn (S.realOperator_continuousOn_Ici z₀)
+    (WithLp.complexificationReCLM (Lp ℝ 2 (volume : Measure E))).continuous.comp_continuousOn
+      (S.realOperator_continuousOn_Ici z₀)
   have hu0 : classicalSolution V hV u₀ 0 = u₀ := by
-    rw [classicalSolution, S.realOperator_zero_apply, reL2CLM_apply]
+    rw [classicalSolution, S.realOperator_zero_apply, WithLp.complexificationReCLM_apply]
     simp
   have hmem_dom : ∀ t > 0, S.realOperator t z₀ ∈ S.domain := fun t ht ↦ by
     rw [← S.mem_complexDomain_iff hS, ← S.complexGenerator_domain hS, hgen,
       LinearPMap.mem_complexifyL2_domain]
     refine ⟨?_, ?_⟩
-    · simpa only [classicalSolution, reL2CLM_apply, realParabolicGen_domain] using
-        classicalSolution_mem_range_w22 hV u₀ ht
+    · simpa only [classicalSolution, WithLp.complexificationReCLM_apply,
+        realParabolicGen_domain] using classicalSolution_mem_range_w22 hV u₀ ht
     · rw [parabolic_semigroup_im_zero hV u₀ t]
       exact Submodule.zero_mem _
   have hderiv : ∀ t > 0,
@@ -632,7 +619,9 @@ theorem isClassicalSolution_classicalSolution {V : E →ᵇ ℝ} (hV : ∀ x, 0 
       have hsε : 0 ≤ s - ε := sub_nonneg.mpr (le_of_lt hs)
       rw [← S.realOperator_add_apply (s - ε) ε hsε hε.le, sub_add_cancel]
     have hd_z := hcomp.congr_of_eventuallyEq hcongr.symm
-    have hd_re := reL2CLM.hasFDerivAt.comp_hasDerivAt t hd_z
+    have hd_re :=
+      (WithLp.complexificationReCLM (Lp ℝ 2 (volume : Measure E))).hasFDerivAt.comp_hasDerivAt t
+        hd_z
     refine hd_re.congr_deriv ?_
     have hst : S.realOperator (t - ε) (S.realOperator ε z₀) = S.realOperator t z₀ := by
       rw [← S.realOperator_add_apply (t - ε) ε htε.le hε.le, sub_add_cancel]
@@ -647,8 +636,8 @@ theorem isClassicalSolution_classicalSolution {V : E →ᵇ ℝ} (hV : ∀ x, 0 
         rw [S.complexGenerator_apply hS]
         exact congrArg S.generator (Subtype.ext hst)
       rw [h1]
-      exact linearPMap_congr_apply hgen hst_dom (by rwa [← hgen])
-    rw [hgen_eq, reL2CLM_apply, LinearPMap.complexifyL2_apply_re]
+      exact LinearPMap.congr_fun hgen hst_dom (by rwa [← hgen])
+    rw [hgen_eq, WithLp.complexificationReCLM_apply, LinearPMap.complexifyL2_apply_re]
     have hval := w22ValueL2_classicalSolutionH2 hV u₀ ht
     have hsub : (⟨(S.realOperator t z₀).ofLp.re,
         ((LinearPMap.mem_complexifyL2_domain _ _).mp (by rwa [← hgen])).1⟩ :
@@ -656,7 +645,7 @@ theorem isClassicalSolution_classicalSolution {V : E →ᵇ ℝ} (hV : ∀ x, 0 
         ⟨w22ValueL2 (classicalSolutionH2 V hV u₀ t),
           mem_realParabolicGen_domain V (classicalSolutionH2 V hV u₀ t)⟩ := by
       apply Subtype.ext
-      simpa only [classicalSolution, reL2CLM_apply] using hval.symm
+      simpa only [classicalSolution, WithLp.complexificationReCLM_apply] using hval.symm
     rw [hsub, realParabolicGen_apply_w22, hval]
   have hderiv_cont : ContinuousOn (fun t ↦ deriv (classicalSolution V hV u₀) t) (Set.Ioi 0) := by
     intro t ht
@@ -667,7 +656,9 @@ theorem isClassicalSolution_classicalSolution {V : E →ᵇ ℝ} (hV : ∀ x, 0 
     have hεt : ε < t := by dsimp only [ε]; linarith
     have hε_dom : S.realOperator ε z₀ ∈ S.domain := hmem_dom ε hε
     let gε := S.generator ⟨S.realOperator ε z₀, by rw [S.generator_domain]; exact hε_dom⟩
-    have hcont_orb : ContinuousAt (fun s : ℝ ↦ reL2CLM (S.realOperator (s - ε) gε)) t := by
+    have hcont_orb : ContinuousAt (fun s : ℝ ↦
+        WithLp.complexificationReCLM (Lp ℝ 2 (volume : Measure E))
+          (S.realOperator (s - ε) gε)) t := by
       have h1 : ContinuousAt (fun r ↦ S.realOperator r gε) (t - ε) :=
         (S.realOperator_continuousOn_Ici gε).continuousAt
           (Filter.mem_of_superset (Ioi_mem_nhds htε) Set.Ioi_subset_Ici_self)
@@ -676,7 +667,7 @@ theorem isClassicalSolution_classicalSolution {V : E →ᵇ ℝ} (hV : ∀ x, 0 
       have h3 : ContinuousAt (fun s : ℝ ↦ S.realOperator (s - ε) gε) t :=
         ContinuousAt.comp (f := fun s : ℝ ↦ s - ε) (x := t) h1 h2
       exact ContinuousAt.comp (f := fun s : ℝ ↦ S.realOperator (s - ε) gε) (x := t)
-        reL2CLM.continuous.continuousAt h3
+        (WithLp.complexificationReCLM (Lp ℝ 2 (volume : Measure E))).continuous.continuousAt h3
     refine (hcont_orb.congr ?_).continuousWithinAt
     filter_upwards [Ioi_mem_nhds hεt] with s hs
     have hsε : 0 < s - ε := sub_pos.mpr hs
@@ -694,7 +685,8 @@ theorem isClassicalSolution_classicalSolution {V : E →ᵇ ℝ} (hV : ∀ x, 0 
       have hrε : 0 ≤ r - ε := sub_nonneg.mpr (le_of_lt hr)
       rw [← S.realOperator_add_apply (r - ε) ε hrε hε.le, sub_add_cancel]
     have hd_re : HasDerivAt (classicalSolution V hV u₀) _ s :=
-      reL2CLM.hasFDerivAt.comp_hasDerivAt s (hd_at.congr_of_eventuallyEq hcongr.symm)
+      (WithLp.complexificationReCLM (Lp ℝ 2 (volume : Measure E))).hasFDerivAt.comp_hasDerivAt s
+        (hd_at.congr_of_eventuallyEq hcongr.symm)
     rw [hd_re.deriv, S.realOperator_generator_map ⟨S.realOperator ε z₀, hε_dom⟩]
   have hC1 : ContDiffOn ℝ 1 (classicalSolution V hV u₀) (Set.Ioi 0) := by
     rw [contDiffOn_one_iff_derivWithin (uniqueDiffOn_Ioi 0)]

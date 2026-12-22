@@ -40,6 +40,11 @@ Bernstein-basis cubic Bézier curves (`NumericalAnalysis.cubicBezier`,
   for nonzero tension `τ ≠ 0`.
 * Endpoint tangent preservation, `C¹` concatenation across single joins and multi-segment chains,
   cubic Hermite uniqueness, and characterization of the zero-tension (`τ = 0`) degeneracy.
+
+## References
+
+* Soroosh Tayebi Arasteh, Adam Kalisz, *Conversion Between Cubic Bezier Curves and Catmull-Rom
+  Splines*, arXiv:2011.08232 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,21 +242,22 @@ theorem cubicBezier_eq_catmullRom_iff_matrix_eq {K : Type*} [Field K] [CharZero 
 /-- Explicit inverse of `cubicBezierMatrix` over a field `K`. -/
 def cubicBezierInvMatrix (K : Type*) [Field K] : Matrix (Fin 4) (Fin 4) K :=
   Matrix.of fun i j ↦
-    if i.1 = 0 then (if j.1 = 0 then 1 else 0)
-    else if i.1 = 1 then (if j.1 = 0 then 1 else if j.1 = 1 then (3 : K)⁻¹ else 0)
-    else if i.1 = 2 then
-      (if j.1 = 0 then 1 else if j.1 = 1 then 2 * (3 : K)⁻¹ else if j.1 = 2 then (3 : K)⁻¹ else 0)
+    if i.val = 0 then (if j.val = 0 then 1 else 0)
+    else if i.val = 1 then (if j.val = 0 then 1 else if j.val = 1 then (3 : K)⁻¹ else 0)
+    else if i.val = 2 then
+      (if j.val = 0 then 1 else if j.val = 1 then 2 * (3 : K)⁻¹ else if j.val =
+          2 then (3 : K)⁻¹ else 0)
     else 1
 
 /-- Definitional unfolding of `cubicBezierInvMatrix`. -/
 theorem cubicBezierInvMatrix_def (K : Type*) [Field K] :
     cubicBezierInvMatrix K = Matrix.of fun i j ↦
-      if i.1 = 0 then (if j.1 = 0 then 1 else 0)
-      else if i.1 = 1 then (if j.1 = 0 then 1 else if j.1 = 1 then (3 : K)⁻¹ else 0)
-      else if i.1 = 2 then
-        (if j.1 = 0 then 1
-        else if j.1 = 1 then 2 * (3 : K)⁻¹
-        else if j.1 = 2 then (3 : K)⁻¹
+      if i.val = 0 then (if j.val = 0 then 1 else 0)
+      else if i.val = 1 then (if j.val = 0 then 1 else if j.val = 1 then (3 : K)⁻¹ else 0)
+      else if i.val = 2 then
+        (if j.val = 0 then 1
+        else if j.val = 1 then 2 * (3 : K)⁻¹
+        else if j.val = 2 then (3 : K)⁻¹
         else 0)
       else 1 := by
   unfold cubicBezierInvMatrix; rfl
@@ -260,12 +266,12 @@ theorem cubicBezierInvMatrix_def (K : Type*) [Field K] :
 @[simp, grind =]
 theorem cubicBezierInvMatrix_apply (K : Type*) [Field K] (i j : Fin 4) :
     cubicBezierInvMatrix K i j =
-      if i.1 = 0 then (if j.1 = 0 then 1 else 0)
-      else if i.1 = 1 then (if j.1 = 0 then 1 else if j.1 = 1 then (3 : K)⁻¹ else 0)
-      else if i.1 = 2 then
-        (if j.1 = 0 then 1
-        else if j.1 = 1 then 2 * (3 : K)⁻¹
-        else if j.1 = 2 then (3 : K)⁻¹
+      if i.val = 0 then (if j.val = 0 then 1 else 0)
+      else if i.val = 1 then (if j.val = 0 then 1 else if j.val = 1 then (3 : K)⁻¹ else 0)
+      else if i.val = 2 then
+        (if j.val = 0 then 1
+        else if j.val = 1 then 2 * (3 : K)⁻¹
+        else if j.val = 2 then (3 : K)⁻¹
         else 0)
       else 1 := by
   unfold cubicBezierInvMatrix; rfl
@@ -306,32 +312,34 @@ theorem inv_cubicBezierMatrix (K : Type*) [Field K] [CharZero K] :
 tension `τ`. -/
 def catmullRomToBezierMatrix (K : Type*) [Field K] (τ : K) : Matrix (Fin 4) (Fin 4) K :=
   (6 : K)⁻¹ • Matrix.of fun i j ↦
-    if i.1 = 0 then (if j.1 = 1 then 6 else 0)
-    else if i.1 = 1 then (if j.1 = 0 then -τ else if j.1 = 1 then 6 else if j.1 = 2 then τ else 0)
-    else if i.1 = 2 then (if j.1 = 1 then τ else if j.1 = 2 then 6 else if j.1 = 3 then -τ else 0)
-    else (if j.1 = 2 then 6 else 0)
+    if i.val = 0 then (if j.val = 1 then 6 else 0)
+    else if i.val = 1 then (if j.val = 0 then -τ else if j.val = 1 then 6 else if j.val =
+        2 then τ else 0)
+    else if i.val = 2 then (if j.val = 1 then τ else if j.val = 2 then 6 else if j.val =
+        3 then -τ else 0)
+    else (if j.val = 2 then 6 else 0)
 
 /-- Definitional unfolding of `catmullRomToBezierMatrix`. -/
 theorem catmullRomToBezierMatrix_def (K : Type*) [Field K] (τ : K) :
     catmullRomToBezierMatrix K τ = (6 : K)⁻¹ • Matrix.of fun i j ↦
-      if i.1 = 0 then (if j.1 = 1 then 6 else 0)
-      else if i.1 = 1 then
-        (if j.1 = 0 then -τ else if j.1 = 1 then 6 else if j.1 = 2 then τ else 0)
-      else if i.1 = 2 then
-        (if j.1 = 1 then τ else if j.1 = 2 then 6 else if j.1 = 3 then -τ else 0)
-      else (if j.1 = 2 then 6 else 0) := by
+      if i.val = 0 then (if j.val = 1 then 6 else 0)
+      else if i.val = 1 then
+        (if j.val = 0 then -τ else if j.val = 1 then 6 else if j.val = 2 then τ else 0)
+      else if i.val = 2 then
+        (if j.val = 1 then τ else if j.val = 2 then 6 else if j.val = 3 then -τ else 0)
+      else (if j.val = 2 then 6 else 0) := by
   unfold catmullRomToBezierMatrix; rfl
 
 /-- Entrywise evaluation of `catmullRomToBezierMatrix`. -/
 @[simp, grind =]
 theorem catmullRomToBezierMatrix_apply (K : Type*) [Field K] (τ : K) (i j : Fin 4) :
     catmullRomToBezierMatrix K τ i j = (6 : K)⁻¹ *
-      if i.1 = 0 then (if j.1 = 1 then 6 else 0)
-      else if i.1 = 1 then
-        (if j.1 = 0 then -τ else if j.1 = 1 then 6 else if j.1 = 2 then τ else 0)
-      else if i.1 = 2 then
-        (if j.1 = 1 then τ else if j.1 = 2 then 6 else if j.1 = 3 then -τ else 0)
-      else (if j.1 = 2 then 6 else 0) := by
+      if i.val = 0 then (if j.val = 1 then 6 else 0)
+      else if i.val = 1 then
+        (if j.val = 0 then -τ else if j.val = 1 then 6 else if j.val = 2 then τ else 0)
+      else if i.val = 2 then
+        (if j.val = 1 then τ else if j.val = 2 then 6 else if j.val = 3 then -τ else 0)
+      else (if j.val = 2 then 6 else 0) := by
   unfold catmullRomToBezierMatrix; rfl
 
 /-- Explicit product `cubicBezierInvMatrix K * catmullRomMatrix K τ = catmullRomToBezierMatrix K τ`.
@@ -379,18 +387,18 @@ private theorem fin4_eq_iff {α : Type*} (f g : Fin 4 → α) :
 def catmullRomToBezierPoints {K : Type*} {V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (τ : K) (P' : Fin 4 → V) : Fin 4 → V :=
   fun i ↦
-    if i.1 = 0 then P' 1
-    else if i.1 = 1 then P' 1 + (τ / 6) • (P' 2 - P' 0)
-    else if i.1 = 2 then P' 2 - (τ / 6) • (P' 3 - P' 1)
+    if i.val = 0 then P' 1
+    else if i.val = 1 then P' 1 + (τ / 6) • (P' 2 - P' 0)
+    else if i.val = 2 then P' 2 - (τ / 6) • (P' 3 - P' 1)
     else P' 2
 
 /-- Definitional unfolding of `catmullRomToBezierPoints`. -/
 theorem catmullRomToBezierPoints_def {K : Type*} {V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (τ : K) (P' : Fin 4 → V) :
     catmullRomToBezierPoints τ P' = fun i ↦
-      if i.1 = 0 then P' 1
-      else if i.1 = 1 then P' 1 + (τ / 6) • (P' 2 - P' 0)
-      else if i.1 = 2 then P' 2 - (τ / 6) • (P' 3 - P' 1)
+      if i.val = 0 then P' 1
+      else if i.val = 1 then P' 1 + (τ / 6) • (P' 2 - P' 0)
+      else if i.val = 2 then P' 2 - (τ / 6) • (P' 3 - P' 1)
       else P' 2 := by
   unfold catmullRomToBezierPoints; rfl
 
@@ -399,9 +407,9 @@ theorem catmullRomToBezierPoints_def {K : Type*} {V : Type*} [Field K] [AddCommG
 theorem catmullRomToBezierPoints_apply {K : Type*} {V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (τ : K) (P' : Fin 4 → V) (i : Fin 4) :
     catmullRomToBezierPoints τ P' i =
-      if i.1 = 0 then P' 1
-      else if i.1 = 1 then P' 1 + (τ / 6) • (P' 2 - P' 0)
-      else if i.1 = 2 then P' 2 - (τ / 6) • (P' 3 - P' 1)
+      if i.val = 0 then P' 1
+      else if i.val = 1 then P' 1 + (τ / 6) • (P' 2 - P' 0)
+      else if i.val = 2 then P' 2 - (τ / 6) • (P' 3 - P' 1)
       else P' 2 := by
   unfold catmullRomToBezierPoints; rfl
 
@@ -563,7 +571,7 @@ section BezierToCatmullRom
 /-- Inverse conversion matrix from cubic Bézier control points to Catmull–Rom control points for
 nonzero tension `τ`. -/
 def bezierToCatmullRomMatrix (K : Type*) [Field K] (τ : K) : Matrix (Fin 4) (Fin 4) K :=
-  Matrix.of fun i j ↦ match i.1, j.1 with
+  Matrix.of fun i j ↦ match i.val, j.val with
     | 0, 0 => 6 / τ | 0, 1 => -(6 / τ) | 0, 3 => 1
     | 1, 0 => (1 : K)
     | 2, 3 => 1
@@ -572,7 +580,7 @@ def bezierToCatmullRomMatrix (K : Type*) [Field K] (τ : K) : Matrix (Fin 4) (Fi
 
 /-- Definitional unfolding of `bezierToCatmullRomMatrix`. -/
 theorem bezierToCatmullRomMatrix_def (K : Type*) [Field K] (τ : K) :
-    bezierToCatmullRomMatrix K τ = Matrix.of fun i j ↦ match i.1, j.1 with
+    bezierToCatmullRomMatrix K τ = Matrix.of fun i j ↦ match i.val, j.val with
       | 0, 0 => 6 / τ | 0, 1 => -(6 / τ) | 0, 3 => 1
       | 1, 0 => (1 : K)
       | 2, 3 => 1
@@ -583,7 +591,7 @@ theorem bezierToCatmullRomMatrix_def (K : Type*) [Field K] (τ : K) :
 /-- Entrywise evaluation of `bezierToCatmullRomMatrix`. -/
 @[simp, grind =]
 theorem bezierToCatmullRomMatrix_apply (K : Type*) [Field K] (τ : K) (i j : Fin 4) :
-    bezierToCatmullRomMatrix K τ i j = match i.1, j.1 with
+    bezierToCatmullRomMatrix K τ i j = match i.val, j.val with
       | 0, 0 => 6 / τ | 0, 1 => -(6 / τ) | 0, 3 => 1
       | 1, 0 => (1 : K)
       | 2, 3 => 1
@@ -620,18 +628,18 @@ Catmull–Rom control points. -/
 def bezierToCatmullRomPoints {K : Type*} {V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (τ : K) (P : Fin 4 → V) : Fin 4 → V :=
   fun i ↦
-    if i.1 = 0 then P 3 + (6 / τ) • (P 0 - P 1)
-    else if i.1 = 1 then P 0
-    else if i.1 = 2 then P 3
+    if i.val = 0 then P 3 + (6 / τ) • (P 0 - P 1)
+    else if i.val = 1 then P 0
+    else if i.val = 2 then P 3
     else P 0 + (6 / τ) • (P 3 - P 2)
 
 /-- Definitional unfolding of `bezierToCatmullRomPoints`. -/
 theorem bezierToCatmullRomPoints_def {K : Type*} {V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (τ : K) (P : Fin 4 → V) :
     bezierToCatmullRomPoints τ P = fun i ↦
-      if i.1 = 0 then P 3 + (6 / τ) • (P 0 - P 1)
-      else if i.1 = 1 then P 0
-      else if i.1 = 2 then P 3
+      if i.val = 0 then P 3 + (6 / τ) • (P 0 - P 1)
+      else if i.val = 1 then P 0
+      else if i.val = 2 then P 3
       else P 0 + (6 / τ) • (P 3 - P 2) := by
   unfold bezierToCatmullRomPoints; rfl
 
@@ -640,9 +648,9 @@ theorem bezierToCatmullRomPoints_def {K : Type*} {V : Type*} [Field K] [AddCommG
 theorem bezierToCatmullRomPoints_apply {K : Type*} {V : Type*} [Field K] [AddCommGroup V]
     [Module K V] (τ : K) (P : Fin 4 → V) (i : Fin 4) :
     bezierToCatmullRomPoints τ P i =
-      if i.1 = 0 then P 3 + (6 / τ) • (P 0 - P 1)
-      else if i.1 = 1 then P 0
-      else if i.1 = 2 then P 3
+      if i.val = 0 then P 3 + (6 / τ) • (P 0 - P 1)
+      else if i.val = 1 then P 0
+      else if i.val = 2 then P 3
       else P 0 + (6 / τ) • (P 3 - P 2) := by
   unfold bezierToCatmullRomPoints; rfl
 

@@ -505,7 +505,7 @@ private lemma sum_expCircle_pairing_eq [Fintype A] [DecidableEq A]
   classical
   have h := CharacterModule.sum_expCircle (A.toFiniteBilinearModule.pairing u)
   rw [h, Nat.card_eq_fintype_card]
-  exact if_congr ⟨fun hu ↦ FiniteBilinearModule.IsNondegenerate.injective _ hA
+  exact if_congr ⟨fun hu ↦ FiniteBilinearModule.IsNondegenerate.injective hA
     (hu.trans (map_zero _).symm), fun hu ↦ hu ▸ map_zero _⟩ rfl rfl
 
 /-- **Fourier inversion** for a nondegenerate finite quadratic module: `𝓕_A ∘ 𝓕_A = |A| • C_A`. -/
@@ -641,7 +641,7 @@ variable (A : FiniteQuadraticModule)
     A.toFiniteBilinearModule.pairing (g • x) (g • y) =
       A.toFiniteBilinearModule.pairing x y := by
   rw [← A.polar_eq_pairing, ← A.polar_eq_pairing]
-  exact TauCeti.QuadraticMap.polar_apply_of_mem_orthogonalGroup g.2 x y
+  exact TauCeti.QuadraticMap.polar_apply_of_mem_orthogonalGroup g.property x y
 
 /-- The permutation action of `O(A)` commutes with charge conjugation `chargeConj`. -/
 theorem orthogonalAction_comp_chargeConj (g : orthogonalGroup A) :
@@ -708,11 +708,11 @@ private lemma finsum_orthogonalComplement_eq (hH : A.IsIsotropic H)
   obtain ⟨x₀, rfl⟩ := A.orthogonalQuotientMk_surjective H hH q
   rw [hφ x₀, finsum_eq_sum_of_fintype,
     (A.orthogonalQuotientMk H hH).sum_fiber_eq_sum_ker_add_left rfl (fun x ↦ Ψ x)]
-  have hle := hH.le_orthogonalComplement A
+  have hle := hH.le_orthogonalComplement
   let e : (A.orthogonalQuotientMk H hH).ker ≃ H :=
-    { toFun := fun t ↦ ⟨(t.1 : A), (A.orthogonalQuotientMk_eq_zero_iff H hH t.1).mp t.2⟩
-      invFun := fun h ↦ ⟨⟨h.1, hle h.2⟩,
-        (A.orthogonalQuotientMk_eq_zero_iff H hH ⟨h.1, hle h.2⟩).mpr h.2⟩
+    { toFun := fun t ↦ ⟨(t.val : A), (A.orthogonalQuotientMk_eq_zero_iff H hH t.val).mp t.property⟩
+      invFun := fun h ↦ ⟨⟨h.val, hle h.property⟩,
+        (A.orthogonalQuotientMk_eq_zero_iff H hH ⟨h.val, hle h.property⟩).mpr h.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   exact Fintype.sum_equiv e _ _ fun _ ↦ rfl
@@ -720,10 +720,10 @@ private lemma finsum_orthogonalComplement_eq (hH : A.IsIsotropic H)
 private lemma orthogonalQuotientMk_add_mem (hH : A.IsIsotropic H)
     (x : A.toFiniteBilinearModule.orthogonalComplement H) (h : H) :
     A.orthogonalQuotientMk H hH
-        ⟨(x : A) + h, (A.toFiniteBilinearModule.orthogonalComplement H).add_mem x.2
-          (hH.le_orthogonalComplement A h.2)⟩ =
+        ⟨(x : A) + h, (A.toFiniteBilinearModule.orthogonalComplement H).add_mem x.property
+          (hH.le_orthogonalComplement h.property)⟩ =
       A.orthogonalQuotientMk H hH x := by
-  rw [A.orthogonalQuotientMk_eq_iff H hH]; simpa only [add_sub_cancel_left] using h.2
+  rw [A.orthogonalQuotientMk_eq_iff H hH]; simpa only [add_sub_cancel_left] using h.property
 
 /-- **Hermitian adjointness of `isotropicInd` and `isotropicRes`**: without any nondegeneracy
 assumption on `A`, `⟨Ind_H^A φ, f⟩_A = ⟨φ, Res_H^A f⟩_{H⊥ / H}`. -/
@@ -741,8 +741,8 @@ theorem weilInner_isotropicInd (hH : A.IsIsotropic H)
   cases nonempty_fintype H
   rw [A.isotropicRes_orthogonalQuotientMk_eq_sum hH f x, Finset.mul_sum, finsum_eq_sum_of_fintype]
   refine Finset.sum_congr rfl fun h _ ↦ ?_
-  have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem x.2
-    (hH.le_orthogonalComplement A h.2)
+  have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem x.property
+    (hH.le_orthogonalComplement h.property)
   rw [A.isotropicInd_apply_of_mem hH φ hmem, A.orthogonalQuotientMk_add_mem hH x h]
 
 /-- Composing `isotropicRes` with `isotropicInd` scales the identity on `H⊥ / H → ℂ` by `|H|`. -/
@@ -756,8 +756,8 @@ theorem weilInner_isotropicInd (hH : A.IsIsotropic H)
       smul_eq_mul, isotropicRes_orthogonalQuotientMk_eq_sum]
     have hconst (h : H) :
         A.isotropicInd hH φ ((x : A) + h) = φ (A.orthogonalQuotientMk H hH x) := by
-      have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem x.2
-        (hH.le_orthogonalComplement A h.2)
+      have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem x.property
+        (hH.le_orthogonalComplement h.property)
       rw [A.isotropicInd_apply_of_mem hH φ hmem, A.orthogonalQuotientMk_add_mem hH x h]
     simp [hconst, Nat.card_eq_fintype_card]
 
@@ -830,8 +830,9 @@ theorem isotropicRes_comp_weilT (hH : A.IsIsotropic H) :
       A.orthogonalQuotient_quadratic_mk H hH x, Finset.mul_sum]
     refine Finset.sum_congr rfl fun h _ ↦ ?_
     have hq : A.quadratic ((x : A) + h) = A.quadratic x := by
-      rw [QuadraticMap.map_add A.quadratic, A.polar_eq_pairing, (A.isIsotropic_def.mp hH) h h.2,
-        (A.toFiniteBilinearModule.mem_orthogonalComplement_iff H x).mp x.2 h h.2,
+      rw [QuadraticMap.map_add A.quadratic, A.polar_eq_pairing,
+        (A.isIsotropic_def.mp hH) h h.property,
+        (A.toFiniteBilinearModule.mem_orthogonalComplement_iff H x).mp x.property h h.property,
         add_zero, add_zero]
     rw [hq]
 
@@ -863,11 +864,11 @@ theorem weilFourier_comp_isotropicInd (hH : A.IsIsotropic H) : A.weilFourier ∘
               A.isotropicInd hH φ ((y : A) + h) =
             expCircle (-A.toFiniteBilinearModule.pairing x y) *
               φ (A.orthogonalQuotientMk H hH y) := by
-        have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem y.2
-          (hH.le_orthogonalComplement A h.2)
+        have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem y.property
+          (hH.le_orthogonalComplement h.property)
         rw [A.isotropicInd_apply_of_mem hH φ hmem, A.orthogonalQuotientMk_add_mem hH y h,
           FiniteBilinearModule.pairing_add_right,
-          (A.toFiniteBilinearModule.mem_orthogonalComplement_iff H x).mp hx h h.2, add_zero]
+          (A.toFiniteBilinearModule.mem_orthogonalComplement_iff H x).mp hx h h.property, add_zero]
       simp_rw [hterm]
       simp [Nat.card_eq_fintype_card]
   · rw [A.isotropicInd_apply_of_notMem hH _ hx, mul_zero,
@@ -892,8 +893,8 @@ theorem weilFourier_comp_isotropicInd (hH : A.IsIsotropic H) : A.weilFourier ∘
             (expCircle (-A.toFiniteBilinearModule.pairing x y) *
               φ (A.orthogonalQuotientMk H hH y)) *
               expCircle (A.toFiniteBilinearModule.pairing (-x) h) := by
-        have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem y.2
-          (hH.le_orthogonalComplement A h.2)
+        have hmem := (A.toFiniteBilinearModule.orthogonalComplement H).add_mem y.property
+          (hH.le_orthogonalComplement h.property)
         rw [A.isotropicInd_apply_of_mem hH φ hmem, A.orthogonalQuotientMk_add_mem hH y h,
           FiniteBilinearModule.pairing_add_right, FiniteBilinearModule.pairing_neg_left, neg_add,
           AddChar.map_add_eq_mul]
@@ -930,7 +931,7 @@ variable {A : FiniteQuadraticModule} {H : AddSubgroup A}
 private lemma inv_sqrt_natCard_mul_card_eq (hA : A.IsNondegenerate) (hH : A.IsIsotropic H) :
     (√(Nat.card A) : ℂ)⁻¹ * (Nat.card H : ℂ) =
       (√(Nat.card (A.orthogonalQuotient H hH)) : ℂ)⁻¹ := by
-  have hc := hA.card_orthogonalQuotient_mul_card_sq A hH
+  have hc := hA.card_orthogonalQuotient_mul_card_sq hH
   have hs : (√(Nat.card A) : ℂ) =
       (Nat.card H : ℂ) * (√(Nat.card (A.orthogonalQuotient H hH)) : ℂ) := by
     rw [← hc, Nat.cast_mul, Nat.cast_pow, Real.sqrt_mul (Nat.cast_nonneg _),

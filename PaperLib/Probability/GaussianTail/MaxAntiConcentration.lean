@@ -8,17 +8,17 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
-# Multivariate Gaussian Stein Identity, Slepian–Stein Comparison, and Max Anti-Concentration
+# Multivariate Gaussian Slepian–Stein Comparison and Max Anti-Concentration
 
 This module develops two self-contained pillars of high-dimensional Gaussian probability:
 
-1. **Multivariate Gaussian integration by parts (Stein's identity) and Slepian–Stein `C²`
-   comparison**: for a centered multivariate Gaussian on `EuclideanSpace ℝ ι` with positive
-   semidefinite covariance `S`, `𝔼[x_i f(x)] = ∑_k S_{ik} 𝔼[∂_k f(x)]` for bounded `C¹` functions
-   with bounded gradient; Gaussian interpolation along `√t • x + √(1 - t) • y` yields
+1. **Slepian–Stein `C²` comparison**: using multivariate Gaussian integration by parts
+   (`TauCeti.Probability.integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian`),
+   Gaussian interpolation along `√t • x + √(1 - t) • y` yields
    `|𝔼_{S₁}[f] - 𝔼_{S₂}[f]| ≤ (1 / 2) Δ M₂`.
 2. **Gaussian anti-concentration for maxima**: combining the global Mills-ratio upper bound
    `φ(z) ≤ (max z 0 + 1) Q(z)` with 1D conditioning and orthogonal-residual independence gives
@@ -27,9 +27,8 @@ This module develops two self-contained pillars of high-dimensional Gaussian pro
 
 ## Main declarations
 
-- `ProbabilityTheory.integral_eval_mul_eq_sum_cov_integral_fderiv_multivariateGaussian`,
-  `ProbabilityTheory.abs_integral_sub_integral_multivariateGaussian_le`: multivariate Gaussian
-  Stein's identity and Slepian–Stein `C²` comparison inequality.
+- `ProbabilityTheory.abs_integral_sub_integral_multivariateGaussian_le`: Slepian–Stein `C²`
+  comparison inequality.
 - `ProbabilityTheory.gaussianPDFReal_le_max_add_one_mul_gaussianQ`,
   `ProbabilityTheory.measureReal_sup'_add_Ioc_le_of_diag_eq_one`,
   `ProbabilityTheory.measureReal_abs_sup'_sub_le_multivariateGaussian`,
@@ -44,6 +43,12 @@ This module develops two self-contained pillars of high-dimensional Gaussian pro
   `ProbabilityTheory.exists_hasLaw_gaussian_max_abs_antiConcentration`,
   `ProbabilityTheory.exists_hasLaw_sSup_gaussian_max_abs_antiConcentration`: uniform
   dimension-free anti-concentration bounds in pointwise, `sSup`, and `HasLaw` forms.
+
+## References
+
+* Yunyi Zhang, Efstathios Paparoditis, Dimitris N. Politis, *Simultaneous statistical inference
+  for second order parameters of time series under weak conditions*, arXiv:2110.14067 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,111 +85,9 @@ private lemma norm_euclideanSpace_single_one {ι : Type*} [Fintype ι] [Decidabl
     ‖EuclideanSpace.single i (1 : ℝ)‖ = 1 := by
   rw [PiLp.norm_eq_of_L2]; simp
 
-private lemma toLp_update_eq_add_smul {ι : Type*} [DecidableEq ι] (z : ι → ℝ) (j : ι) (s : ℝ) :
-    (WithLp.toLp 2 (Function.update z j s) : EuclideanSpace ℝ ι) =
-      (WithLp.toLp 2 (Function.update z j 0) : EuclideanSpace ℝ ι) +
-        s • EuclideanSpace.single j (1 : ℝ) := by
-  ext r
-  by_cases hr : r = j
-  · subst hr; simp
-  · simp [hr]
-
-/-! ### Part 1: Multivariate Gaussian Stein's Identity and Slepian–Stein Comparison -/
+/-! ### Part 1: Multivariate Gaussian Slepian–Stein Comparison -/
 
 section SteinAndSlepian
-
-/-- **Multivariate Gaussian integration by parts (Stein's identity).** For a centered multivariate
-Gaussian law `multivariateGaussian 0 S` with positive semidefinite covariance `S` and a `C¹`
-function `f : EuclideanSpace ℝ ι → ℝ` with globally bounded value and Fréchet derivative, every
-coordinate `i : ι` satisfies `𝔼[x_i f(x)] = ∑ k, S i k * 𝔼[fderiv ℝ f x (e_k)]`. -/
-theorem integral_eval_mul_eq_sum_cov_integral_fderiv_multivariateGaussian
-    {ι : Type*} [Fintype ι] [DecidableEq ι] {S : Matrix ι ι ℝ} (hS : S.PosSemidef)
-    {f : EuclideanSpace ℝ ι → ℝ} {M₀ M₁ : ℝ} (hf : ContDiff ℝ 1 f)
-    (hf₀ : ∀ x, |f x| ≤ M₀) (hf₁ : ∀ x, ‖fderiv ℝ f x‖ ≤ M₁) (i : ι) :
-    ∫ x, x i * f x ∂multivariateGaussian 0 S =
-      ∑ k : ι, S i k * ∫ x, fderiv ℝ f x (EuclideanSpace.single k 1) ∂multivariateGaussian 0 S := by
-  set R : Matrix ι ι ℝ := CFC.sqrt S
-  set A : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι := Matrix.toEuclideanCLM (𝕜 := ℝ) R
-  set μ_pi : Measure (ι → ℝ) := Measure.pi fun _ : ι ↦ gaussianReal 0 1
-  set T : (ι → ℝ) → EuclideanSpace ℝ ι := fun z ↦ A (WithLp.toLp 2 z)
-  have htoLp : Continuous (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) := by fun_prop
-  have hT_cont : Continuous T := A.continuous.comp htoLp
-  have hlaw : multivariateGaussian 0 S = μ_pi.map T := by
-    rw [TauCeti.Probability.multivariateGaussian_zero_eq_map_stdGaussian_sqrt S,
-      ← map_pi_eq_stdGaussian, Measure.map_map A.continuous.measurable htoLp.measurable]; rfl
-  have hAe (j : ι) : A (EuclideanSpace.single j (1 : ℝ)) =
-      ∑ k : ι, R k j • EuclideanSpace.single k (1 : ℝ) := by
-    rw [euclideanSpace_eq_sum_single (A (EuclideanSpace.single j 1))]
-    refine Finset.sum_congr rfl fun k _ ↦ congrArg (· • _) ?_
-    rw [Matrix.toEuclideanCLM_apply_apply]; simp
-  have hf_cont : Continuous f := hf.continuous
-  have hpartial_cont (v : EuclideanSpace ℝ ι) : Continuous fun x ↦ fderiv ℝ f x v :=
-    (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp (hf.continuous_fderiv one_ne_zero)
-  have hpartial_bdd (v x : EuclideanSpace ℝ ι) : |fderiv ℝ f x v| ≤ M₁ * ‖v‖ := by
-    rw [← Real.norm_eq_abs]
-    exact ((fderiv ℝ f x).le_opNorm v).trans (mul_le_mul_of_nonneg_right (hf₁ x) (norm_nonneg v))
-  have hpartial_int (k : ι) :
-      Integrable (fun z : ι → ℝ ↦ fderiv ℝ f (T z) (EuclideanSpace.single k 1)) μ_pi :=
-    (integrable_const (M₁ * ‖EuclideanSpace.single k (1 : ℝ)‖)).mono'
-      ((hpartial_cont _).comp hT_cont).aestronglyMeasurable
-      (ae_of_all _ fun z ↦ by rw [Real.norm_eq_abs]; exact hpartial_bdd _ _)
-  have hzf_int (j : ι) : Integrable (fun z : ι → ℝ ↦ R i j * (z j * f (T z))) μ_pi := by
-    have hz : Integrable (fun z : ι → ℝ ↦ ‖z j‖) μ_pi :=
-      ((measurePreserving_eval (fun _ : ι ↦ gaussianReal 0 1) j).integrable_comp
-        (IsGaussian.integrable_id (μ := gaussianReal 0 1)).norm.aestronglyMeasurable).mpr
-        (IsGaussian.integrable_id (μ := gaussianReal 0 1)).norm
-    have hcont : Continuous fun z : ι → ℝ ↦ z j * f (T z) :=
-      (continuous_apply j).mul (hf_cont.comp hT_cont)
-    refine ((hz.const_mul M₀).mono' hcont.aestronglyMeasurable (ae_of_all _ fun z ↦ ?_)).const_mul _
-    rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs, mul_comm M₀]
-    exact mul_le_mul_of_nonneg_left (hf₀ _) (abs_nonneg _)
-  have hibp (j : ι) : ∫ z, z j * f (T z) ∂μ_pi =
-      ∑ k : ι, R k j * ∫ z, fderiv ℝ f (T z) (EuclideanSpace.single k 1) ∂μ_pi := by
-    have h1 := TauCeti.Probability.integral_eval_mul_eq_integral_deriv_pi_gaussianReal j
-      (f := fun z ↦ f (T z)) (g := fun z ↦ fderiv ℝ f (T z) (A (EuclideanSpace.single j 1)))
-      (M := M₀) (B := M₁ * ‖A (EuclideanSpace.single j 1)‖)
-      (hf_cont.comp hT_cont) ((hpartial_cont _).comp hT_cont)
-      (fun z ↦ hf₀ (T z)) (fun z ↦ hpartial_bdd _ (T z)) (fun z t ↦ ?_)
-    · rw [h1]
-      have hlin (z : ι → ℝ) : fderiv ℝ f (T z) (A (EuclideanSpace.single j 1)) =
-          ∑ k : ι, R k j * fderiv ℝ f (T z) (EuclideanSpace.single k 1) := by
-        rw [hAe j, map_sum]; exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, smul_eq_mul]
-      simp_rw [hlin]
-      rw [integral_finsetSum Finset.univ fun k _ ↦ (hpartial_int k).const_mul (R k j)]
-      exact Finset.sum_congr rfl fun k _ ↦ integral_const_mul _ _
-    · have hline : HasDerivAt
-          (fun s : ℝ ↦ (WithLp.toLp 2 (Function.update z j s) : EuclideanSpace ℝ ι))
-          (EuclideanSpace.single j (1 : ℝ)) t := by
-        have h := ((hasDerivAt_id' t).smul_const (EuclideanSpace.single j (1 : ℝ))).const_add
-          (WithLp.toLp 2 (Function.update z j 0) : EuclideanSpace ℝ ι)
-        rw [one_smul] at h
-        exact h.congr_of_eventuallyEq (Eventually.of_forall (toLp_update_eq_add_smul z j))
-      exact (hf.differentiable one_ne_zero _).hasFDerivAt.comp_hasDerivAt t
-        (A.hasFDerivAt.comp_hasDerivAt t hline)
-  have hLHS : ∫ x, x i * f x ∂multivariateGaussian 0 S =
-      ∑ j : ι, R i j * ∫ z, z j * f (T z) ∂μ_pi := by
-    have hxf_cont : Continuous fun x : EuclideanSpace ℝ ι ↦ x i * f x :=
-      (continuous_eval_euclideanSpace i).mul hf_cont
-    rw [hlaw, integral_map hT_cont.measurable.aemeasurable hxf_cont.aestronglyMeasurable,
-      show (fun z : ι → ℝ ↦ (T z) i * f (T z)) = fun z ↦ ∑ j : ι, R i j * (z j * f (T z)) by
-        funext z
-        rw [show (T z) i = ∑ j : ι, R i j * z j from Matrix.toEuclideanCLM_apply_apply R _ i,
-          Finset.sum_mul]
-        exact Finset.sum_congr rfl fun j _ ↦ by ring,
-      integral_finsetSum Finset.univ fun j _ ↦ hzf_int j]
-    exact Finset.sum_congr rfl fun j _ ↦ integral_const_mul _ _
-  have hRHS_int (k : ι) :
-      ∫ x, fderiv ℝ f x (EuclideanSpace.single k 1) ∂multivariateGaussian 0 S =
-        ∫ z, fderiv ℝ f (T z) (EuclideanSpace.single k 1) ∂μ_pi := by
-    rw [hlaw, integral_map hT_cont.measurable.aemeasurable (hpartial_cont _).aestronglyMeasurable]
-  rw [hLHS]; simp_rw [hibp, hRHS_int, Finset.mul_sum]; rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  have hRRT : ∑ j : ι, R i j * R k j = S i k := by
-    simpa [R, Matrix.mul_apply, Matrix.transpose_apply] using
-      congrFun (congrFun hS.sqrt_mul_transpose_sqrt i) k
-  rw [show (∑ j : ι, R i j * (R k j * ∫ z, fderiv ℝ f (T z) (EuclideanSpace.single k 1) ∂μ_pi)) =
-      (∑ j : ι, R i j * R k j) * ∫ z, fderiv ℝ f (T z) (EuclideanSpace.single k 1) ∂μ_pi by
-    rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun j _ ↦ by ring, hRRT]
 
 private lemma stein_affine_shift {ι : Type*} [Fintype ι] [DecidableEq ι]
     {S : Matrix ι ι ℝ} (hS : S.PosSemidef) {g : EuclideanSpace ℝ ι → ℝ} {M₁ M₂ : ℝ}
@@ -205,8 +108,29 @@ private lemma stein_affine_shift {ι : Type*} [Fintype ι] [DecidableEq ι]
     exact (ContinuousLinearMap.opNorm_comp_le _ _).trans <|
       mul_le_mul (hg₁ _) hid (norm_nonneg _) ((norm_nonneg _).trans (hg₁ 0))
   have hh_c1 : ContDiff ℝ 1 h := hg.comp ((contDiff_id.const_smul s).add contDiff_const)
-  refine (integral_eval_mul_eq_sum_cov_integral_fderiv_multivariateGaussian hS hh_c1
-    (fun _ ↦ hg₀ _) hh_bdd1 i).trans ?_
+  have hxh : Integrable (fun x : EuclideanSpace ℝ ι ↦
+      (x i - (0 : EuclideanSpace ℝ ι) i) • h x) (multivariateGaussian 0 S) := by
+    have hxi : Integrable (fun x : EuclideanSpace ℝ ι ↦ ‖x i‖) (multivariateGaussian 0 S) :=
+      ((EuclideanSpace.proj (𝕜 := ℝ) i).integrable_comp
+        (IsGaussian.integrable_id (μ := multivariateGaussian 0 S))).norm
+    refine (hxi.const_mul M₁).mono'
+      (((continuous_eval_euclideanSpace i).sub continuous_const).smul
+        hh_c1.continuous).aestronglyMeasurable
+      (ae_of_all _ fun x ↦ ?_)
+    simp only [PiLp.zero_apply, sub_zero, smul_eq_mul, Real.norm_eq_abs, abs_mul, mul_comm M₁]
+    exact mul_le_mul_of_nonneg_left (hg₀ _) (abs_nonneg _)
+  have hdh (k : ι) : Integrable (fun x : EuclideanSpace ℝ ι ↦
+      fderiv ℝ h x (EuclideanSpace.single k 1)) (multivariateGaussian 0 S) :=
+    Integrable.of_bound
+      (((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k (1 : ℝ))).continuous.comp
+        (hh_c1.continuous_fderiv one_ne_zero)).aestronglyMeasurable) (M₂ * s)
+      (ae_of_all _ fun x ↦ ((fderiv ℝ h x).le_opNorm _).trans <| by
+        rw [norm_euclideanSpace_single_one, mul_one]; exact hh_bdd1 x)
+  have hibp :=
+    TauCeti.Probability.integral_sub_smul_eq_sum_smul_integral_fderiv_multivariateGaussian
+      0 hS h (hh_c1.differentiable one_ne_zero) i hxh hdh
+  simp only [PiLp.zero_apply, sub_zero, smul_eq_mul] at hibp
+  refine hibp.trans ?_
   rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
   have heval (x : EuclideanSpace ℝ ι) : fderiv ℝ h x (EuclideanSpace.single k 1) =
       s * fderiv ℝ g (s • x + shift) (EuclideanSpace.single k 1) := by
@@ -605,7 +529,7 @@ private lemma indepFun_residual_sup'_eval_multivariateGaussian
       (fun x : EuclideanSpace ℝ ι ↦ x j) (multivariateGaussian 0 S) := by
   let κ := {k : ι // k ∈ T.erase j}
   let A : Matrix κ ι ℝ := Matrix.of fun k r ↦
-    (if r = k.1 then (1 : ℝ) else 0) - S k.1 j * (if r = j then 1 else 0)
+    (if r = k.val then (1 : ℝ) else 0) - S k.val j * (if r = j then 1 else 0)
   let B : Matrix (Fin 1) ι ℝ := Matrix.of fun _ r ↦ if r = j then (1 : ℝ) else 0
   have hcross : A * S * Bᵀ = 0 := by
     ext k _
@@ -615,7 +539,7 @@ private lemma indepFun_residual_sup'_eval_multivariateGaussian
     rw [hdiag j, mul_one, sub_self]
   let gU : EuclideanSpace ℝ κ → ℝ := fun v ↦
     Finset.univ.sup' (by obtain ⟨k₀, hk₀⟩ := hT'; exact ⟨⟨k₀, hk₀⟩, Finset.mem_univ _⟩)
-      fun k : κ ↦ (v k + (c k.1 - c j)) / (1 - S k.1 j)
+      fun k : κ ↦ (v k + (c k.val - c j)) / (1 - S k.val j)
   let gX : EuclideanSpace ℝ (Fin 1) → ℝ := fun w ↦ w 0
   have hgU_meas : Measurable gU :=
     (Continuous.finset_sup'_apply _ fun k _ ↦
@@ -627,15 +551,16 @@ private lemma indepFun_residual_sup'_eval_multivariateGaussian
         (T.erase j).sup' hT' fun k ↦ ((x k - S k j * x j) + (c k - c j)) / (1 - S k j) := by
     funext x
     simp only [Function.comp_apply, gU]
-    have hAv (k : κ) : (A.toEuclideanLin x) k = x k.1 - S k.1 j * x j := by
+    have hAv (k : κ) : (A.toEuclideanLin x) k = x k.val - S k.val j * x j := by
       simp [Matrix.toEuclideanLin, Matrix.mulVec, dotProduct, A, sub_mul, ite_mul,
         Finset.sum_sub_distrib]
     simp_rw [hAv]
     exact le_antisymm
       (Finset.sup'_le _ _ fun k _ ↦ Finset.le_sup' (f := fun r ↦
-        ((x r - S r j * x j) + (c r - c j)) / (1 - S r j)) k.2)
+        ((x r - S r j * x j) + (c r - c j)) / (1 - S r j)) k.property)
       (Finset.sup'_le _ _ fun r hr ↦ Finset.le_sup' (f := fun k : κ ↦
-        ((x k.1 - S k.1 j * x j) + (c k.1 - c j)) / (1 - S k.1 j)) (Finset.mem_univ ⟨r, hr⟩))
+        ((x k.val - S k.val j * x j) +
+            (c k.val - c j)) / (1 - S k.val j)) (Finset.mem_univ ⟨r, hr⟩))
   have hX_eq : gX ∘ (fun x : EuclideanSpace ℝ ι ↦ B.toEuclideanLin x) =
       fun x : EuclideanSpace ℝ ι ↦ x j := by
     funext x; simp [gX, Matrix.toEuclideanLin, Matrix.mulVec, dotProduct, B]
@@ -681,7 +606,7 @@ private lemma measureReal_sup'_add_Ioc_le_of_strict_cov
   · have hcard2 : 2 ≤ T.card := by have := hT.card_pos; omega
     let M : EuclideanSpace ℝ ι → ℝ := fun x ↦ T.sup' hT (fun i ↦ x i + c i)
     have hT'_ne (j : ι) (hj : j ∈ T) : (T.erase j).Nonempty := by
-      rw [Finset.nonempty_iff_ne_empty]; intro hemp
+      rw [← Finset.ne_empty_iff_nonempty]; intro hemp
       have h1 := Finset.card_erase_of_mem hj; rw [hemp, Finset.card_empty] at h1; omega
     let U (j : ι) (hj : j ∈ T) : EuclideanSpace ℝ ι → ℝ := fun x ↦
       (T.erase j).sup' (hT'_ne j hj) fun k ↦
@@ -769,34 +694,40 @@ private lemma measureReal_sup'_add_Ioc_le_of_strict_cov
       rw [← measureReal_biUnion_finset₀ haedisj (fun j _ ↦ (hmeas j).nullMeasurableSet)]
       exact measureReal_le_one_of_prob μ _
     have hcover : {x : EuclideanSpace ℝ ι | a < M x ∧ M x ≤ b} ⊆
-        ⋃ j : T, {x | U j.1 j.2 x ≤ x j.1 ∧ a < x j.1 + c j.1 ∧ x j.1 + c j.1 ≤ b} := by
+        ⋃ j : T, {x | U j.val j.property x ≤ x j.val ∧ a < x j.val + c j.val ∧
+            x j.val + c j.val ≤ b} := by
       intro x ⟨ha, hb⟩
       obtain ⟨j, hj, hMeq⟩ := Finset.exists_mem_eq_sup' hT (fun i ↦ x i + c i)
       refine Set.mem_iUnion.mpr ⟨⟨j, hj⟩, (hU_iff j hj x).mpr hMeq, ?_, ?_⟩ <;> linarith
     have hint_j (j : T) : IntegrableOn (fun y : ℝ ↦
-        gaussianPDFReal 0 1 (y - c j.1) * (μ.map (U j.1 j.2)).real (Set.Iic (y - c j.1)))
+        gaussianPDFReal 0 1 (y - c j.val) * (μ.map (U j.val j.property)).real (Set.Iic (y -
+            c j.val)))
         (Set.Ioc a b) volume := by
-      have : IsProbabilityMeasure (μ.map (U j.1 j.2)) :=
-        (Measure.isProbabilityMeasure_map_iff (hU_meas j.1 j.2).aemeasurable).mpr inferInstance
-      exact ((integrable_gaussianPDFReal_mul_cdf (μ.map (U j.1 j.2))).comp_sub_right
-        (c j.1)).integrableOn
+      have : IsProbabilityMeasure (μ.map (U j.val j.property)) :=
+        (Measure.isProbabilityMeasure_map_iff
+            (hU_meas j.val j.property).aemeasurable).mpr inferInstance
+      exact ((integrable_gaussianPDFReal_mul_cdf (μ.map (U j.val j.property))).comp_sub_right
+        (c j.val)).integrableOn
     have hpt_sum (y : ℝ) (hy : y ∈ Set.Ioc a b) :
-        ∑ j : T, gaussianPDFReal 0 1 (y - c j.1) *
-            (μ.map (U j.1 j.2)).real (Set.Iic (y - c j.1)) ≤ M₀ + 1 := by
-      calc ∑ j : T, gaussianPDFReal 0 1 (y - c j.1) *
-              (μ.map (U j.1 j.2)).real (Set.Iic (y - c j.1))
-          ≤ ∑ j : T, (M₀ + 1) * μ.real {x | M x = x j.1 + c j.1 ∧ y < x j.1 + c j.1} :=
+        ∑ j : T, gaussianPDFReal 0 1 (y - c j.val) *
+            (μ.map (U j.val j.property)).real (Set.Iic (y - c j.val)) ≤ M₀ + 1 := by
+      calc ∑ j : T, gaussianPDFReal 0 1 (y - c j.val) *
+              (μ.map (U j.val j.property)).real (Set.Iic (y - c j.val))
+          ≤ ∑ j : T, (M₀ + 1) * μ.real {x | M x = x j.val + c j.val ∧ y < x j.val + c j.val} :=
             Finset.sum_le_sum fun j _ ↦ by
-              have hmax : max (y - c j.1) 0 ≤ M₀ := max_le (by linarith [hy.2, hc j.1 j.2]) hM₀
-              have hmills : gaussianPDFReal 0 1 (y - c j.1) ≤ (M₀ + 1) * gaussianQ (y - c j.1) :=
-                (gaussianPDFReal_le_max_add_one_mul_gaussianQ (y - c j.1)).trans
+              have hmax : max (y - c j.val) 0 ≤ M₀ :=
+                  max_le (by linarith [hy.2, hc j.val j.property]) hM₀
+              have hmills : gaussianPDFReal 0 1 (y - c j.val) ≤
+                  (M₀ + 1) * gaussianQ (y - c j.val) :=
+                (gaussianPDFReal_le_max_add_one_mul_gaussianQ (y - c j.val)).trans
                   (mul_le_mul_of_nonneg_right (by linarith) (gaussianQ_nonneg _))
-              calc gaussianPDFReal 0 1 (y - c j.1) * (μ.map (U j.1 j.2)).real (Set.Iic (y - c j.1))
-                  ≤ (M₀ + 1) * (gaussianQ (y - c j.1) *
-                      (μ.map (U j.1 j.2)).real (Set.Iic (y - c j.1))) := by
+              calc gaussianPDFReal 0 1 (y -
+                  c j.val) * (μ.map (U j.val j.property)).real (Set.Iic (y - c j.val))
+                  ≤ (M₀ + 1) * (gaussianQ (y - c j.val) *
+                      (μ.map (U j.val j.property)).real (Set.Iic (y - c j.val))) := by
                     rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hmills measureReal_nonneg
-                _ ≤ (M₀ + 1) * μ.real {x | M x = x j.1 + c j.1 ∧ y < x j.1 + c j.1} :=
-                    mul_le_mul_of_nonneg_left (hF_ge j.1 j.2 y) (by linarith)
+                _ ≤ (M₀ + 1) * μ.real {x | M x = x j.val + c j.val ∧ y < x j.val + c j.val} :=
+                    mul_le_mul_of_nonneg_left (hF_ge j.val j.property y) (by linarith)
         _ = (M₀ + 1) * ∑ j ∈ T, μ.real {x | M x = x j + c j ∧ y < x j + c j} := by
             rw [← Finset.mul_sum]; congr 1
             exact Finset.sum_coe_sort T fun j ↦ μ.real {x | M x = x j + c j ∧ y < x j + c j}
@@ -804,9 +735,10 @@ private lemma measureReal_sup'_add_Ioc_le_of_strict_cov
             simpa only [mul_one] using mul_le_mul_of_nonneg_left (hsum_F_le_one y) (by linarith)
     calc μ.real {x | a < M x ∧ M x ≤ b}
         ≤ ∫ y in Set.Ioc a b, ∑ j : T,
-            gaussianPDFReal 0 1 (y - c j.1) * (μ.map (U j.1 j.2)).real (Set.Iic (y - c j.1)) :=
+            gaussianPDFReal 0 1 (y - c j.val) * (μ.map (U j.val j.property)).real (Set.Iic (y -
+                c j.val)) :=
           (((measureReal_mono hcover).trans (measureReal_iUnion_fintype_le _)).trans_eq
-            (Finset.sum_congr rfl fun j _ ↦ hE_eq j.1 j.2)).trans_eq
+            (Finset.sum_congr rfl fun j _ ↦ hE_eq j.val j.property)).trans_eq
             (integral_finsetSum Finset.univ fun j _ ↦ hint_j j).symm
       _ ≤ ∫ _y in Set.Ioc a b, (M₀ + 1) :=
           setIntegral_mono_on (integrable_finsetSum Finset.univ fun j _ ↦ hint_j j)

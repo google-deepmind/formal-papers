@@ -37,6 +37,11 @@ proves that the exact intrinsic Riemannian distance is
   `ComplexProjective.cos_dist_unitCP`, `ComplexProjective.dist_unitCP_eq_pi_iff`,
   `ComplexProjective.dist_unitCPGeodesic_zero`, `ComplexProjective.diam_unitCP_eq_pi`: exact
   Riemannian distance and diameter `π`.
+
+## References
+
+* Mikhail G. Katz, *Mutually unbiased bases via complex projective trigonometry*,
+  arXiv:2405.20873 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -708,11 +713,9 @@ private theorem abs_mvfderiv_heightZero_le {d : ℕ} (p : UnitCurvatureCP d)
             (tangentSpaceCastModel 𝓘(ℝ, Fin d → ℂ) z w) := by
       have h1 : mvfderiv 𝓘(ℝ, Fin d → ℂ) (heightZero d ∘ unitCPAffineMap 0) z w =
           mvfderiv 𝓘(ℝ, Fin d → ℂ) (heightZero d) (unitCPAffineMap 0 z)
-            (mfderiv 𝓘(ℝ, Fin d → ℂ) 𝓘(ℝ, Fin d → ℂ) (unitCPAffineMap 0) z w) := by
-        rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
-          mfderiv_comp z ((contMDiff_heightZero d).mdifferentiable one_ne_zero _)
-            ((contMDiff_unitCPAffineMap (d := d) 0).mdifferentiable (by simp) z),
-          ContinuousLinearMap.comp_apply]
+            (mfderiv 𝓘(ℝ, Fin d → ℂ) 𝓘(ℝ, Fin d → ℂ) (unitCPAffineMap 0) z w) :=
+        mvfderiv_comp_apply z ((contMDiff_heightZero d).mdifferentiable one_ne_zero _)
+          ((contMDiff_unitCPAffineMap (d := d) 0).mdifferentiable (by simp) z) w
       rw [← h1, hcomp_fun, mvfderiv_eq_fderiv]; rfl
     let w₀ : Fin d → ℂ := tangentSpaceCastModel 𝓘(ℝ, Fin d → ℂ) z w
     have hr2_fderiv : fderiv ℝ (fun q : Fin d → ℂ ↦ 2 * (fsR2 q)⁻¹ - 1) z w₀ =
@@ -970,7 +973,7 @@ theorem riemannianEDist_unitCP_eq {d : ℕ} {u v : EuclideanSpace ℂ (Fin (d + 
       have hw_norm : ‖w‖ = 1 := (norm_unitary_mulVec Ustar v).trans hv
       have hUU : (U : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) *
           (Ustar : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) = 1 :=
-        Unitary.mul_star_self_of_mem U.2
+        Unitary.mul_star_self_of_mem U.property
       have hΦp₂_eq : Φ p₂ = unitCPMk w (by intro h; simp [h] at hw_norm) := by
         apply (unitaryUnitCP d U).injective
         change (unitaryUnitCP d U) ((unitaryUnitCP d U).symm p₂) =
@@ -1041,13 +1044,13 @@ theorem riemannianEDist_unitCP_eq {d : ℕ} {u v : EuclideanSpace ℂ (Fin (d + 
         have hcomp := congrArg (fun M ↦ M w)
           (TauCeti.mvfderiv_scalar_comp hlin_md
             (Real.hasDerivAt_arccos hrc.1 hrc.2).differentiableAt)
-        rw [smul_apply, smul_eq_mul, (Real.hasDerivAt_arccos hrc.1 hrc.2).deriv] at hcomp
+        rw [_root_.smul_apply, smul_eq_mul, (Real.hasDerivAt_arccos hrc.1 hrc.2).deriv] at hcomp
         have hmul_d : mvfderiv 𝓘(ℝ, Fin d → ℂ) (fun x ↦ r * heightZero d x) q w =
             r * mvfderiv 𝓘(ℝ, Fin d → ℂ) (heightZero d) q w := by
           have hw' := congrArg (fun M ↦ M w) <| mvfderiv_fun_mul (I := 𝓘(ℝ, Fin d → ℂ))
             (mdifferentiableAt_const (c := r))
             ((contMDiff_heightZero d).mdifferentiable one_ne_zero q)
-          simp only [mvfderiv_const, smul_apply, smul_zero, add_zero, smul_eq_mul] at hw'
+          simp only [mvfderiv_const, _root_.smul_apply, smul_zero, add_zero, smul_eq_mul] at hw'
           exact hw'
         change ‖mvfderiv 𝓘(ℝ, Fin d → ℂ) (Real.arccos ∘ fun x ↦ r * heightZero d x) q w‖ ≤ ‖w‖
         rw [hcomp, hmul_d]

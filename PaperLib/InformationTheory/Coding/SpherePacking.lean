@@ -808,11 +808,11 @@ theorem exists_mem_hammingDist_le_card_sub_finrank (C : LinearCode F ι) (y : ι
     ∃ c ∈ C, hammingDist y c ≤ Fintype.card ι - Module.finrank F C := by
   classical
   obtain ⟨s, -, hs⟩ := exists_isInformationSet C
-  let c := hs.equiv.symm (fun i : s ↦ y i.1)
+  let c := hs.equiv.symm (fun i : s ↦ y i.val)
   have hsub : (Finset.univ.filter fun i : ι ↦ y i ≠ (c : ι → F) i) ⊆ sᶜ.toFinset := fun i hi ↦
     Set.mem_toFinset.mpr fun his ↦
-      (Finset.mem_filter.mp hi).2 (hs.equiv_symm_apply (fun j : s ↦ y j.1) ⟨i, his⟩).symm
-  refine ⟨c.1, c.2, (Finset.card_le_card hsub).trans_eq ?_⟩
+      (Finset.mem_filter.mp hi).2 (hs.equiv_symm_apply (fun j : s ↦ y j.val) ⟨i, his⟩).symm
+  refine ⟨c.val, c.property, (Finset.card_le_card hsub).trans_eq ?_⟩
   rw [Set.toFinset_card, Fintype.card_compl_set, Set.fintypeCard_eq_ncard, hs.ncard_eq_finrank]
 
 /-- **Redundancy upper bound on covering radius**: over a finite field `F`, the covering radius of
@@ -909,10 +909,10 @@ private lemma exists_parityCheck_columns_step {F : Type*} [Field F] [Fintype F] 
 private lemma exists_parityCheck_columns_fin {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     {n r d : ℕ} (hrn : r ≤ n) (hd2 : 2 ≤ d)
     (hvol : hammingBallVolume (Fintype.card F) (n - 1) (d - 2) < Fintype.card F ^ r) :
-    ∃ h : Fin n → (Fin r → F), (∀ i : Fin r, h ⟨i.1, i.2.trans_le hrn⟩ = Pi.single i 1) ∧
+    ∃ h : Fin n → (Fin r → F), (∀ i : Fin r, h ⟨i.val, i.isLt.trans_le hrn⟩ = Pi.single i 1) ∧
       (∀ a : Fin n → F, hammingNorm a ≤ d - 1 → ∑ j, a j • h j = 0 → a = 0) := by
   suffices ∀ m (hmn : m ≤ n) (hrm : r ≤ m),
-      ∃ h : Fin m → (Fin r → F), (∀ i : Fin r, h ⟨i.1, i.2.trans_le hrm⟩ = Pi.single i 1) ∧
+      ∃ h : Fin m → (Fin r → F), (∀ i : Fin r, h ⟨i.val, i.isLt.trans_le hrm⟩ = Pi.single i 1) ∧
         (∀ a : Fin m → F, hammingNorm a ≤ d - 1 → ∑ j, a j • h j = 0 → a = 0) from this n le_rfl hrn
   intro m hmn hrm; obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hrm
   induction t with
@@ -926,8 +926,8 @@ private lemma exists_parityCheck_columns_fin {F : Type*} [Field F] [Fintype F] [
     obtain ⟨h, hbasis, hli⟩ := ih htn.le hrt
     obtain ⟨v, hv⟩ := exists_parityCheck_columns_step hd2 htn hvol h hli
     refine ⟨Fin.snoc (α := fun _ ↦ Fin r → F) h v, fun i ↦ ?_, hv⟩
-    have hcast : (⟨i.1, i.2.trans_le hrm⟩ : Fin (r + (t + 1))) =
-        Fin.castSucc ⟨i.1, i.2.trans_le hrt⟩ := rfl
+    have hcast : (⟨i.val, i.isLt.trans_le hrm⟩ : Fin (r + (t + 1))) =
+        Fin.castSucc ⟨i.val, i.isLt.trans_le hrt⟩ := rfl
     rw [hcast, Fin.snoc_castSucc, hbasis i]
 
 namespace LinearCode
@@ -952,17 +952,17 @@ theorem exists_linearCode_varshamov_gilbert {F ι : Type*} [Field F] [Fintype F]
     subst hy_eq; rw [Equiv.hammingNorm_comp]; exact hwt₀ x hx fun h0 ↦ hy0 (by simp [h0])
   rcases eq_or_lt_of_le hd1 with rfl | hd2
   · let G : Matrix (Fin k) (Fin n) F :=
-      Matrix.of fun r j ↦ (Pi.single ⟨r.1, r.2.trans_le hk⟩ (1 : F) : Fin n → F) j
+      Matrix.of fun r j ↦ (Pi.single ⟨r.val, r.isLt.trans_le hk⟩ (1 : F) : Fin n → F) j
     have hli_row : LinearIndependent F G.row := by
       rw [Fintype.linearIndependent_iff]; intro c hc r
-      have hsum : ∑ x : Fin k, c x * G x ⟨r.1, r.2.trans_le hk⟩ = 0 := by
+      have hsum : ∑ x : Fin k, c x * G x ⟨r.val, r.isLt.trans_le hk⟩ = 0 := by
         simpa [Pi.zero_apply, Finset.sum_apply, Pi.smul_apply, Matrix.row_apply] using
-          congrFun hc ⟨r.1, r.2.trans_le hk⟩
+          congrFun hc ⟨r.val, r.isLt.trans_le hk⟩
       have hterm : ∀ x : Fin k,
-          c x * G x ⟨r.1, r.2.trans_le hk⟩ = if x = r then c r else 0 := fun x ↦ by
+          c x * G x ⟨r.val, r.isLt.trans_le hk⟩ = if x = r then c r else 0 := fun x ↦ by
         by_cases hxr : x = r
         · subst hxr; simp [G, Pi.single_apply]
-        · have hval : (⟨r.1, r.2.trans_le hk⟩ : Fin n) ≠ ⟨x.1, x.2.trans_le hk⟩ :=
+        · have hval : (⟨r.val, r.isLt.trans_le hk⟩ : Fin n) ≠ ⟨x.val, x.isLt.trans_le hk⟩ :=
             fun heq ↦ hxr (Fin.ext (congrArg Fin.val heq).symm)
           simp [G, Pi.single_apply, hxr, hval]
       simp_rw [hterm] at hsum; rw [Finset.sum_ite_eq' Finset.univ r] at hsum; simpa using hsum
@@ -974,29 +974,28 @@ theorem exists_linearCode_varshamov_gilbert {F ι : Type*} [Field F] [Fintype F]
     obtain ⟨h, hbasis, hdep⟩ := exists_parityCheck_columns_fin hrn hd2 hvol
     let H : Matrix (Fin r) (Fin n) F := Matrix.of fun i j ↦ h j i
     have hsurj : Function.Surjective H.mulVecLin := fun y ↦ by
-      refine ⟨fun j ↦ if hj : j.1 < r then y ⟨j.1, hj⟩ else 0, ?_⟩
+      refine ⟨fun j ↦ if hj : j.val < r then y ⟨j.val, hj⟩ else 0, ?_⟩
       ext i; rw [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct]
-      have hterm : ∀ j : Fin n, H i j * (if hj : j.1 < r then y ⟨j.1, hj⟩ else 0) =
-          if j = ⟨i.1, i.2.trans_le hrn⟩ then y i else 0 := fun j ↦ by
-        by_cases hj : j.1 < r
+      have hterm : ∀ j : Fin n, H i j * (if hj : j.val < r then y ⟨j.val, hj⟩ else 0) =
+          if j = ⟨i.val, i.isLt.trans_le hrn⟩ then y i else 0 := fun j ↦ by
+        by_cases hj : j.val < r
         · simp only [hj, ↓reduceDIte, H, Matrix.of_apply]
-          rw [congrFun (hbasis ⟨j.1, hj⟩) i, Pi.single_apply]
-          by_cases hij : i.1 = j.1
-          · have hij_fin : i = ⟨j.1, hj⟩ := Fin.ext hij
-            have hji_fin : j = ⟨i.1, i.2.trans_le hrn⟩ := Fin.ext hij.symm
+          rw [congrFun (hbasis ⟨j.val, hj⟩) i, Pi.single_apply]
+          by_cases hij : i.val = j.val
+          · have hij_fin : i = ⟨j.val, hj⟩ := Fin.ext hij
+            have hji_fin : j = ⟨i.val, i.isLt.trans_le hrn⟩ := Fin.ext hij.symm
             rw [ite_eq_left_iff.mpr fun hne ↦ absurd hij_fin hne,
               ite_eq_left_iff.mpr fun hne ↦ absurd hji_fin hne, one_mul, hij_fin]
-          · have hij_fin : i ≠ ⟨j.1, hj⟩ := fun heq ↦ hij (congrArg Fin.val heq)
-            have hji_fin : j ≠ ⟨i.1, i.2.trans_le hrn⟩ := fun h ↦ hij (congrArg Fin.val h).symm
+          · have hij_fin : i ≠ ⟨j.val, hj⟩ := fun heq ↦ hij (congrArg Fin.val heq)
+            have hji_fin : j ≠ ⟨i.val, i.isLt.trans_le hrn⟩ := fun h ↦ hij (congrArg Fin.val h).symm
             rw [ite_eq_right_iff.mpr fun heq ↦ absurd heq hij_fin,
               ite_eq_right_iff.mpr fun heq ↦ absurd heq hji_fin, zero_mul]
-        · simp [hj, show j ≠ ⟨i.1, i.2.trans_le hrn⟩ from fun heq ↦ hj (heq ▸ i.2)]
+        · simp [hj, show j ≠ ⟨i.val, i.isLt.trans_le hrn⟩ from fun heq ↦ hj (heq ▸ i.isLt)]
       simp_rw [hterm]; simp
     refine ⟨H.checkedBy, ?_, fun x hx hx0 ↦ ?_⟩
     · rw [Matrix.finrank_checkedBy, Fintype.card_fin]
-      have hrank : H.rank = r := by
-        rw [Matrix.rank, LinearMap.range_eq_top.mpr hsurj, finrank_top,
-          Module.finrank_fintype_fun_eq_card, Fintype.card_fin]
+      have hrank : H.rank = r :=
+        (Matrix.mulVec_surjective_iff_rank_eq_card.mp hsurj).trans (Fintype.card_fin r)
       rw [hrank]; omega
     · by_contra hlt; push Not at hlt
       have hx_ker : H *ᵥ x = 0 := Matrix.mem_checkedBy_iff.mp hx

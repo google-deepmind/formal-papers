@@ -33,6 +33,12 @@ families of pairwise Rudin–Keisler incomparable selective ultrafilters on $\ma
 - `Ultrafilter.exists_mem_sep_two_of_not_rudinKeislerEquiv`,
   `Ultrafilter.exists_mem_pairwise_sep_two_of_isPPoint`
 - `Ultrafilter.exists_disjoint_Icc_of_pairwiseRKIncomparable_isSelective`
+
+## References
+
+* J. L. J. Fuentes-Maguiña, A. H. Tomita, *Comfort's question on powers in $\mathbb Q
+  ^{(2^\mathfrak c)}$ and a Wallace semigroup whose cube is countably compact*, arXiv:2210.08688
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

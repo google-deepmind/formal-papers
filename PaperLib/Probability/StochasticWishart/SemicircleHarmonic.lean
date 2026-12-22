@@ -5,6 +5,7 @@ public import Mathlib.MeasureTheory.Integral.CircleIntegral
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 
 /-!
@@ -25,6 +26,11 @@ evaluations used for double semicircle contour kernels.
   `ProbabilityTheory.semicircleHarmonic_eq_zero_of_lt`,
   `ProbabilityTheory.circleIntegral_add_two_re_pow_mul_pow`: semicircle sine harmonics
   `I_p(m; μ, ν) = r^{m - 1} W_{p, m}(μ, ν)` and full-circle polynomial evaluations.
+
+## References
+
+* Jeffrey Kuan, Zhengye Zhou, *Three-dimensional Gaussian fluctuations of spectra of overlapping
+  stochastic Wishart matrices*, arXiv:2112.13728 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -335,10 +341,10 @@ private lemma integral_neg_pi_pi_add_two_sqrt_cos_pow_mul_exp
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     have hexp1 : (Complex.exp ((θ : ℂ) * Complex.I)) ^ a =
         Complex.exp ((a : ℂ) * (θ : ℂ) * Complex.I) := by
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     have hexp2 : (Complex.exp (-(θ : ℂ) * Complex.I)) ^ b =
         Complex.exp (-(b : ℂ) * (θ : ℂ) * Complex.I) := by
-      rw [← Complex.exp_nat_mul]; congr 1; ring
+      rw [← Complex.exp_natCast_mul]; congr 1; ring
     have hexp3 : Complex.exp ((a : ℂ) * (θ : ℂ) * Complex.I) *
         Complex.exp (-(b : ℂ) * (θ : ℂ) * Complex.I) *
         Complex.exp ((m : ℂ) * (θ : ℂ) * Complex.I) =
@@ -557,7 +563,7 @@ theorem circleIntegral_add_two_re_pow_mul_pow {p : ℕ} (hp : 1 ≤ p) (m : ℕ)
     rw [deriv_circleMap, circleMap_zero_re, circleMap_zero, smul_eq_mul]
     have hexp : (Complex.exp ((θ : ℂ) * Complex.I)) ^ m * Complex.exp ((θ : ℂ) * Complex.I) =
         Complex.exp (((m + 1 : ℕ) : ℂ) * (θ : ℂ) * Complex.I) := by
-      rw [← pow_succ, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [← pow_succ, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     calc
       ((r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) * Complex.I) *
           (((μ + ν + 2 * (r * Real.cos θ) : ℝ) : ℂ) ^ p *

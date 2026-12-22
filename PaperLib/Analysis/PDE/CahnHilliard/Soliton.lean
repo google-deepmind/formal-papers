@@ -42,6 +42,12 @@ measure space.
   `sech4Kernel` over symmetric intervals `-(a ε)..(a ε)` with `ε / a ε → 0⁺`.
 * `CahnHilliard.tendsto_tubular_ginzburgLandau_integral`: sharp-interface concentration of the
   tubular Ginzburg--Landau energy integral over a finite measure space `(Γ, μΓ)`.
+
+## References
+
+* T. H. B. Demont, S. K. F. Stoter, C. Diddens, E. H. van Brummelen, *On the Consistency of
+  Dynamic Wetting Boundary Conditions for the Navier-Stokes-Cahn-Hilliard Equations*,
+  arXiv:2407.06049 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

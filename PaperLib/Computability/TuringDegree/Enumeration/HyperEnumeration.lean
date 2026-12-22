@@ -84,6 +84,11 @@ hyper-cototal sets and enumeration degrees, and non-degenerate computably enumer
   `PaperLib.Computability.isUniformlyIntroenumerable_diagonalHaltingSet`,
   `PaperLib.Computability.isIntroenumerable_diagonalHaltingSet`: non-degenerate witnesses and
   separation.
+
+## References
+
+* Ang Li, *Introenumerability, Autoreducibility, and Randomness*, arXiv:2402.08247 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

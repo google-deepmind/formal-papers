@@ -7,7 +7,8 @@ public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
 
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Exponential Random Graph Models and Independent-Edge Graph PMFs
@@ -332,7 +333,7 @@ private noncomputable def simpleGraphEquivTopPowerset (V : Type*) [Fintype V] [D
   toFun G :=
     let _ := Classical.decRel G.Adj
     ⟨G.edgeFinset, Finset.mem_powerset.mpr (edgeFinset_subset_edgeFinset.mpr le_top)⟩
-  invFun E := fromEdgeSet (E.1 : Set (Sym2 V))
+  invFun E := fromEdgeSet (E.val : Set (Sym2 V))
   left_inv G := by
     classical
     simp
@@ -343,7 +344,7 @@ private noncomputable def simpleGraphEquivTopPowerset (V : Type*) [Fintype V] [D
     induction e using Sym2.ind with | _ u v =>
     simp only [mem_edgeSet, fromEdgeSet_adj, Finset.mem_coe]
     refine ⟨fun h ↦ h.1, fun he ↦ ⟨he, ?_⟩⟩
-    have htop := Finset.mem_powerset.mp E.2 he
+    have htop := Finset.mem_powerset.mp E.property he
     simpa [mem_edgeFinset] using htop
 
 private theorem sum_indepEdgeWeight_eq_one_classical {V : Type*} [Fintype V] [DecidableEq V]
@@ -356,19 +357,19 @@ private theorem sum_indepEdgeWeight_eq_one_classical {V : Type*} [Fintype V] [De
   rw [← hprod, Finset.prod_add]
   refine (Fintype.sum_equiv (simpleGraphEquivTopPowerset V) _
     (fun E : (⊤ : SimpleGraph V).edgeFinset.powerset ↦
-      (∏ e ∈ E.1, f e) * ∏ e ∈ (⊤ : SimpleGraph V).edgeFinset \ E.1, g e)
+      (∏ e ∈ E.val, f e) * ∏ e ∈ (⊤ : SimpleGraph V).edgeFinset \ E.val, g e)
     fun G ↦ ?_).trans ?_
   · rw [indepEdgeWeight_def, Finset.prod_ite]
     have h1 : (⊤ : SimpleGraph V).edgeFinset.filter
         (· ∈ @edgeFinset V G (@fintypeEdgeSet V G _ (Classical.decRel G.Adj))) =
-        (simpleGraphEquivTopPowerset V G).1 := by
+        (simpleGraphEquivTopPowerset V G).val := by
       ext e
       simp only [Finset.mem_filter, mem_edgeFinset, simpleGraphEquivTopPowerset,
         Equiv.coe_fn_mk]
       exact ⟨fun h ↦ h.2, fun h ↦ ⟨by simpa using G.not_isDiag_of_mem_edgeSet h, h⟩⟩
     have h2 : (⊤ : SimpleGraph V).edgeFinset.filter
         (· ∉ @edgeFinset V G (@fintypeEdgeSet V G _ (Classical.decRel G.Adj))) =
-        (⊤ : SimpleGraph V).edgeFinset \ (simpleGraphEquivTopPowerset V G).1 := by
+        (⊤ : SimpleGraph V).edgeFinset \ (simpleGraphEquivTopPowerset V G).val := by
       ext e
       simp only [Finset.mem_filter, Finset.mem_sdiff, mem_edgeFinset,
         simpleGraphEquivTopPowerset, Equiv.coe_fn_mk]
@@ -455,12 +456,12 @@ section ErdosRenyi
 edge probability `p ∈ [0, 1]`. -/
 noncomputable def erdosRenyiPMF (V : Type*) [Fintype V] [DecidableEq V]
     (p : unitInterval) : PMF (SimpleGraph V) :=
-  indepEdgePMF (fun _ _ : V ↦ (p : ℝ)) (fun _ _ ↦ rfl) (fun _ _ ↦ p.2)
+  indepEdgePMF (fun _ _ : V ↦ (p : ℝ)) (fun _ _ ↦ rfl) (fun _ _ ↦ p.property)
 
 /-- Definitional unfolding of `SimpleGraph.erdosRenyiPMF`. -/
 theorem erdosRenyiPMF_def (V : Type*) [Fintype V] [DecidableEq V] (p : unitInterval) :
     erdosRenyiPMF V p =
-      indepEdgePMF (fun _ _ : V ↦ (p : ℝ)) (fun _ _ ↦ rfl) (fun _ _ ↦ p.2) := by rfl
+      indepEdgePMF (fun _ _ : V ↦ (p : ℝ)) (fun _ _ ↦ rfl) (fun _ _ ↦ p.property) := by rfl
 
 /-- Real-valued probability mass of a graph `G` under `SimpleGraph.erdosRenyiPMF`. -/
 theorem erdosRenyiPMF_toReal_apply {V : Type*} [Fintype V] [DecidableEq V]
@@ -482,8 +483,8 @@ theorem erdosRenyiPMF_toMeasure_eq_binomialRandom (V : Type*) [Fintype V] [Decid
     indepEdgePMF_apply, indepEdgeWeight_const]
   have hcard : G.edgeFinset.card = G.edgeSet.ncard := by
     rw [← Set.ncard_coe_finset, coe_edgeFinset]
-  have hp0 : (0 : ℝ) ≤ p := p.2.1
-  have h1p0 : (0 : ℝ) ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.2.2
+  have hp0 : (0 : ℝ) ≤ p := p.property.1
+  have h1p0 : (0 : ℝ) ≤ 1 - (p : ℝ) := sub_nonneg.mpr p.property.2
   rw [ENNReal.ofReal_mul (pow_nonneg hp0 _), ENNReal.ofReal_pow hp0, ENNReal.ofReal_pow h1p0,
     hcard, Nat.card_eq_fintype_card]
   congr 1

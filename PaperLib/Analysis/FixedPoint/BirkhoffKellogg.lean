@@ -39,6 +39,12 @@ realization and hypothesis-sharpness counterexamples.
   `not_exists_pos_eigenvalue_birkhoffKellogg_const_zero_Ici`,
   `not_exists_pos_eigenvalue_coneTranslate_of_vertex_notMem`: concrete two-dimensional affine-cone
   realization and hypothesis-sharpness counterexamples.
+
+## References
+
+* Alessandro Calamai, Gennaro Infante, *On fourth order retarded equations with functional
+  boundary conditions: a unified approach*, arXiv:2209.04619 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -179,7 +185,7 @@ theorem isClosed_relFrontier {K : Set X} (hK : IsClosed K) (U : Set X) :
 theorem relFrontier_open_inter_eq_diff {K D : Set X} (hD : IsOpen D) :
     relFrontier K (D ∩ K) = relClosure K (D ∩ K) \ (D ∩ K) := by
   have hs_open : IsOpen (((↑) : K → X) ⁻¹' (D ∩ K)) := by
-    rw [subtypeVal_preimage_inter_self]; exact hD.preimage continuous_subtype_val
+    rw [subtypeVal_preimage_inter_self]; exact hD.preimage continuous_subtypeVal
   rw [relFrontier_def, hs_open.frontier_eq, image_sdiff Subtype.coe_injective, ← relClosure_def,
     Subtype.image_preimage_coe, inter_eq_right.mpr inter_subset_right]
 
@@ -195,7 +201,7 @@ theorem nonempty_relFrontier_of_isOpen_of_mem_of_ne {E : Type*} [SeminormedAddCo
   by_contra h_empty
   rw [not_nonempty_iff_eq_empty, sdiff_eq_empty] at h_empty
   let s : Set K := ((↑) : K → E) ⁻¹' D
-  have hs_open : IsOpen s := hD.preimage continuous_subtype_val
+  have hs_open : IsOpen s := hD.preimage continuous_subtypeVal
   have hs_closed : IsClosed s := isClosed_of_closure_subset fun z hz ↦ by
     have hz_mem : (z : E) ∈ relClosure K (D ∩ K) := by
       rw [relClosure_inter_self]; exact ⟨z, hz, rfl⟩
@@ -264,15 +270,15 @@ section TopologicalAddCommGroup
 variable {E : Type*} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
 
 private def coneTranslateHomeomorph (y : E) (K : Set E) : K ≃ₜ coneTranslate y K where
-  toFun v := ⟨y + v.1, add_mem_coneTranslate_iff.mpr v.2⟩
-  invFun x := ⟨x.1 - y, x.2⟩
-  left_inv v := Subtype.ext (add_sub_cancel_left y v.1)
-  right_inv x := Subtype.ext (add_sub_cancel y x.1)
-  continuous_toFun := (continuous_const.add continuous_subtype_val).subtype_mk _
-  continuous_invFun := (continuous_subtype_val.sub continuous_const).subtype_mk _
+  toFun v := ⟨y + v.val, add_mem_coneTranslate_iff.mpr v.property⟩
+  invFun x := ⟨x.val - y, x.property⟩
+  left_inv v := Subtype.ext (add_sub_cancel_left y v.val)
+  right_inv x := Subtype.ext (add_sub_cancel y x.val)
+  continuous_toFun := (continuous_const.add continuous_subtypeVal).subtype_mk _
+  continuous_invFun := (continuous_subtypeVal.sub continuous_const).subtype_mk _
 
 private lemma coneTranslateHomeomorph_apply (y : E) (K : Set E) (v : K) :
-    coneTranslateHomeomorph y K v = ⟨y + v.1, add_mem_coneTranslate_iff.mpr v.2⟩ := rfl
+    coneTranslateHomeomorph y K v = ⟨y + v.val, add_mem_coneTranslate_iff.mpr v.property⟩ := rfl
 
 private lemma coneTranslateHomeomorph_image_preimage (y : E) (K D : Set E) :
     coneTranslateHomeomorph y K '' (((↑) : K → E) ⁻¹' (((y + ·) ⁻¹' D) ∩ K)) =

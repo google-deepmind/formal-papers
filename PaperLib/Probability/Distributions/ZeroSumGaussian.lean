@@ -6,7 +6,8 @@ import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Distributions.Gaussian.Sum
+import TauCeti.Probability.Distributions.Gaussian.Sum.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Sum.Real
 import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
@@ -58,6 +59,11 @@ hyperplane `{x | ∑ i, x i = 0}`.
 * `ProbabilityTheory.zeroSumGaussian_fin_four_witness`,
   `ProbabilityTheory.zeroSumCovMatrix_fin_two_sharpness`: positive witness on `Fin 4` and negative
   sharpness witnesses on `Fin 2`.
+
+## References
+
+* Erik Lager, Gilles Mordant, Amit Moscovich, *Quantifying the noise sensitivity of the
+  Wasserstein metric for images*, arXiv:2510.01015 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -236,8 +242,7 @@ theorem inner_toEuclideanLin_zeroSumCovMatrix (hcard : 1 < Fintype.card ι) (σ 
         ((Fintype.card ι : ℝ) * ∑ i, q i ^ 2 - (∑ i, q i) ^ 2) := by
   have hinner : ⟪q, (zeroSumCovMatrix ι σ).toEuclideanLin q⟫ =
       q.ofLp ⬝ᵥ (zeroSumCovMatrix ι σ) *ᵥ q.ofLp := by
-    simpa only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-      Matrix.ofLp_toLpLin, Matrix.toLin'_apply] using
+    simpa only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin] using
       dotProduct_comm ((zeroSumCovMatrix ι σ) *ᵥ q.ofLp) q.ofLp
   rw [hinner]
   exact dotProduct_mulVec_zeroSumCovMatrix hcard σ q.ofLp
@@ -617,8 +622,7 @@ theorem zeroSumCovMatrix_fin_two_sharpness :
     funext hinner
   have hqS : ⟪q, S_pos.toEuclideanLin q⟫ = 4 := by
     have h1 : ⟪q, S_pos.toEuclideanLin q⟫ = q.ofLp ⬝ᵥ S_pos *ᵥ q.ofLp := by
-      simpa only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
-        Matrix.ofLp_toLpLin, Matrix.toLin'_apply] using
+      simpa only [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, Matrix.ofLp_toLpLin] using
         dotProduct_comm (S_pos *ᵥ q.ofLp) q.ofLp
     rw [h1]
     simp only [S_pos, q, dotProduct, mulVec, Matrix.of_apply, Fin.sum_univ_two]

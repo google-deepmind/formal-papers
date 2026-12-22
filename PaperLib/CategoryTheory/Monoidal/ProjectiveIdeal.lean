@@ -621,7 +621,7 @@ theorem not_projective_unit_fdRep_zmod_two :
         · simp [hg]
         · have h10 : (1 : ZMod 2) ≠ 0 := by decide
           simp only [hg, h10, ↓reduceIte, swapLin, sumLin, LinearMap.add_apply,
-            LinearEquiv.coe_coe, LinearEquiv.prodComm_apply, Prod.swap_prod_mk,
+            LinearEquiv.coe_toLinearMap, LinearEquiv.prodComm_apply, Prod.swap_prod_mk,
             LinearMap.fst_apply, LinearMap.snd_apply]
           exact add_comm b a }
   have hsurj : Function.Surjective π.hom.hom.hom := fun (r : ZMod 2) ↦

@@ -35,6 +35,11 @@ integrability on smooth bounded Euclidean domains in `TauCeti.PDE`.
   `TauCeti.PDE.integrable_fractionalMeanCurvature`: principal-value existence, uniform boundary
   convergence (for both hard ball truncations and smooth regularized kernels), continuity along
   `frontier Ω`, and `surfaceMeasure` integrability on smooth bounded domains (`2 ≤ n`, `0 < s < 1`).
+
+## References
+
+* Vesa Julin, Giampiero Palatucci, *A counterexample to the fractional Michael-Simon
+  inequality*, arXiv:2610.27973 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

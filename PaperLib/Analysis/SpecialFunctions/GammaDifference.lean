@@ -54,6 +54,12 @@ summability theory for ratios of Euler's complex Gamma function along integer sh
 ## Formalization notes
 
 None.
+
+## References
+
+* Parameshwar R. Pasnoori, *Quantum Knizhnik-Zamolodchikov Equations and Integrability of
+  Quantum Field Theories with Time-dependent Interaction Strength*, arXiv:2510.14764 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,7 +406,7 @@ theorem norm_Gamma_add_natCast_div_le {a b : ℂ}
           (by ring)
       have hexp_eq : Real.exp (2 * d * Real.log (1 + (n : ℝ)) + M) =
           (Real.exp (M / 2) * (1 + (n : ℝ)) ^ d) ^ 2 := by
-        rw [Real.rpow_def_of_pos h1n_pos, mul_pow, ← Real.exp_nat_mul, ← Real.exp_nat_mul,
+        rw [Real.rpow_def_of_pos h1n_pos, mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
           ← Real.exp_add]
         congr 1; ring
       exact ((hstep1.trans_eq hstep2).trans (Real.exp_le_exp.mpr

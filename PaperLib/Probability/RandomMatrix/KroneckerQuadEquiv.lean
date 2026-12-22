@@ -22,16 +22,22 @@ identities in `KroneckerQuadIBP`. All results are proved under standard Lean axi
 ## Main results (in `PaperLib.ProbabilityTheory`)
 
 *
-  (`\label{sec:kqe-overview}`):
-  * `\label{thm:kqe-general}`:
+:
+  *
     `kroneckerQuadEquivConst`, `kroneckerQuadEquivConst_def`,
     `kroneckerQuadEquivConst_nonneg`,
     `norm_integral_trace_mul_kroneckerLeftRes_mul_kroneckerLeftRes_sub_le`,
     `norm_integral_trace_kroneckerLeftRes_channel_quad_sub_le`.
-  * `\label{thm:kqe-special}`:
+  *
     `norm_integral_trace_kroneckerLeftRes_channel_quad_DR_sub_le`,
     `norm_integral_trace_kroneckerLeftRes_channel_quad_DR2_sub_le`,
     `norm_integral_trace_kroneckerRightRes_channel_quad_DT2_sub_le`.
+
+## References
+
+* Anastasios Papazafeiropoulos, Pandelis Kourtessis, Dimitra I. Kaklamani, Iakovos S. Venieris,
+  *Ergodic Mutual Information and Outage Probability for SIM-Assisted Holographic MIMO
+  Communications*, arXiv:2510.20307 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

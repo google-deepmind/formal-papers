@@ -66,6 +66,11 @@ where $P_n \in \mathbb{Q}[X]$ denotes the $n$-th classical Legendre polynomial
   `Polynomial.koornwinderDerivCoeff_two`, `Polynomial.koornwinderDerivCoeff_three`,
   `Polynomial.koornwinderDerivCoeff_four`, `Polynomial.koornwinderDerivCoeff_five`,
   `Polynomial.sum_koornwinderReal_flip_sign_ne_derivative_two`.
+
+## References
+
+* Mickaël D. Chekroun, Honghu Liu, *Galerkin-Koornwinder approximations of delay differential
+  equations for physicists*, arXiv:2304.02228 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -36,6 +36,11 @@ equivalence `Order.geaHomEquivUniversalHom`, and principal interval cutting isom
   `Order.geaHomEquivUniversalHom`, `Order.mundiciAdjunctionBarHom`,
   `Order.mundiciAdjunctionBar`, `Order.intervalUniversalHomIso`: internal GEA hom `[A, B]_GEA`,
   `GEAHom E (Γ(B)) ≃ [Gr(E), B]_GEA`, and `[0, h̄] ≃ Γ([Gr(E), B]_h)`.
+
+## References
+
+* Dominik Lachman, *Tensor Product in the Category of Effect Algebras*, arXiv:2503.01365 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,12 +313,14 @@ theorem mundiciFunctor_obj (A : POGUnitCat.{u}) :
 theorem mundiciFunctor_map {A B : POGUnitCat.{u}} (f : A ⟶ B) :
     mundiciFunctor.map f = EffectCat.ofHom (POInterval.mapHom f.hom.toPointedPOGroupHom) := by rfl
 
-private noncomputable def maxUnitSubgroupIsoObj (P : POGPointedCat.{u}) :
+/-- Auxiliary definition `maxUnitSubgroupIsoObj`. -/
+@[expose] noncomputable def maxUnitSubgroupIsoObj (P : POGPointedCat.{u}) :
     EffectAlgebraIso ↑((POGUnitCat.maxUnitSubgroup.{u} ⋙ mundiciFunctor.{u}).obj P)
       ↑(mundiciPointedFunctor.{u}.obj P) :=
   POInterval.maxUnitSubgroupIso P
 
-private noncomputable def maxUnitSubgroupComponent (P : POGPointedCat.{u}) :
+/-- Auxiliary definition `maxUnitSubgroupComponent`. -/
+@[expose] noncomputable def maxUnitSubgroupComponent (P : POGPointedCat.{u}) :
     (POGUnitCat.maxUnitSubgroup.{u} ⋙ mundiciFunctor.{u}).obj P ≅
       mundiciPointedFunctor.{u}.obj P :=
   EffectCat.isoMk (maxUnitSubgroupIsoObj P)
@@ -341,7 +348,7 @@ private lemma mundiciPointedFunctor_map_val {P Q : POGPointedCat.{u}} (f : P ⟶
 
 /-- Natural isomorphism `POGUnitCat.maxUnitSubgroup ⋙ mundiciFunctor ≅ mundiciPointedFunctor`
 expressing that Mundici's interval depends only on the maximal order-unit subgroup. -/
-noncomputable def mundiciMaxUnitSubgroupIso :
+@[expose] noncomputable def mundiciMaxUnitSubgroupIso :
     POGUnitCat.maxUnitSubgroup.{u} ⋙ mundiciFunctor.{u} ≅ mundiciPointedFunctor.{u} :=
   NatIso.ofComponents maxUnitSubgroupComponent fun {P Q} f ↦ EffectCat.ext fun x ↦
     POInterval.ext <| by
@@ -356,29 +363,29 @@ end IntervalEffectAlgebra
 
 section UniversalGroup
 
-private def relSet (E : Type u) [EffectAlgebra E] : Set (FreeAbelianGroup E) :=
+private def relSet (E : Type u) [EffectAlgebra E] : Set (FreeAddCommGroup E) :=
   { z | ∃ a b : E, GeneralizedEffectAlgebra.Ortho a b ∧
-    z = FreeAbelianGroup.of (GeneralizedEffectAlgebra.oadd a b) -
-      FreeAbelianGroup.of a - FreeAbelianGroup.of b }
+    z = FreeAddCommGroup.of (GeneralizedEffectAlgebra.oadd a b) -
+      FreeAddCommGroup.of a - FreeAddCommGroup.of b }
 
-private def relSubgroup (E : Type u) [EffectAlgebra E] : AddSubgroup (FreeAbelianGroup E) :=
+private def relSubgroup (E : Type u) [EffectAlgebra E] : AddSubgroup (FreeAddCommGroup E) :=
   AddSubgroup.closure (relSet E)
 
 private abbrev RelQuot (E : Type u) [EffectAlgebra E] : Type u :=
-  FreeAbelianGroup E ⧸ relSubgroup E
+  FreeAddCommGroup E ⧸ relSubgroup E
 
 private def of₁ (E : Type u) [EffectAlgebra E] (a : E) : RelQuot E :=
-  QuotientAddGroup.mk' (relSubgroup E) (FreeAbelianGroup.of a)
+  QuotientAddGroup.mk' (relSubgroup E) (FreeAddCommGroup.of a)
 
 private lemma of₁_oadd {E : Type u} [EffectAlgebra E] {a b : E}
     (h : GeneralizedEffectAlgebra.Ortho a b) :
     of₁ E (GeneralizedEffectAlgebra.oadd a b) = of₁ E a + of₁ E b := by
-  have hmem : FreeAbelianGroup.of (GeneralizedEffectAlgebra.oadd a b) -
-      FreeAbelianGroup.of a - FreeAbelianGroup.of b ∈ relSubgroup E :=
+  have hmem : FreeAddCommGroup.of (GeneralizedEffectAlgebra.oadd a b) -
+      FreeAddCommGroup.of a - FreeAddCommGroup.of b ∈ relSubgroup E :=
     AddSubgroup.subset_closure ⟨a, b, h, rfl⟩
   have hq : QuotientAddGroup.mk' (relSubgroup E)
-      (FreeAbelianGroup.of (GeneralizedEffectAlgebra.oadd a b) -
-        (FreeAbelianGroup.of a + FreeAbelianGroup.of b)) = 0 := by
+      (FreeAddCommGroup.of (GeneralizedEffectAlgebra.oadd a b) -
+        (FreeAddCommGroup.of a + FreeAddCommGroup.of b)) = 0 := by
     rw [sub_add_eq_sub_sub]
     exact (QuotientAddGroup.eq_zero_iff _).mpr hmem
   rw [map_sub, map_add] at hq
@@ -456,7 +463,7 @@ private lemma addSubgroup_closure_range_ofGrAux_eq_top (E : Type u) [EffectAlgeb
       x ∈ AddSubgroup.closure (Set.range (ofGrAux E)) from eq_top_iff.mpr fun x _ ↦ h x
   intro x
   obtain ⟨w, rfl⟩ := quotFreeMap_surjective E x
-  induction w using FreeAbelianGroup.induction_on with
+  induction w using FreeAddCommGroup.induction_on with
   | zero => rw [map_zero]; exact zero_mem _
   | of a => exact AddSubgroup.subset_closure ⟨a, rfl⟩
   | neg _ ha => rw [map_neg]; exact neg_mem ha
@@ -466,7 +473,7 @@ private lemma isOrderUnit_ofGrAux_one (E : Type u) [EffectAlgebra E] :
     Order.IsOrderUnit (ofGrAux E 1) := by
   refine Order.IsOrderUnit.of_forall_exists_le_nsmul (ofGrAux_nonneg E 1) fun x ↦ ?_
   obtain ⟨w, rfl⟩ := quotFreeMap_surjective E x
-  induction w using FreeAbelianGroup.induction_on with
+  induction w using FreeAddCommGroup.induction_on with
   | zero => exact ⟨0, by simp⟩
   | of a => exact ⟨1, by rw [one_nsmul]; exact ofGrAux_le_one E a⟩
   | neg a _ => exact ⟨0, by rw [zero_nsmul, map_neg]; exact neg_nonpos.mpr (ofGrAux_nonneg E a)⟩
@@ -477,13 +484,13 @@ private lemma isOrderUnit_ofGrAux_one (E : Type u) [EffectAlgebra E] :
 
 private noncomputable def liftOrderHomAux {E : Type u} [EffectAlgebra E] {P : PointedPOGroup.{v}}
     (f : EffectAlgebraHom E (POInterval P)) : Order.WithCone (universalCone E) →+o P :=
-  let φ₀ : FreeAbelianGroup E →+ P := FreeAbelianGroup.lift (fun a : E ↦ (f a : P))
+  let φ₀ : FreeAddCommGroup E →+ P := FreeAddCommGroup.lift (fun a : E ↦ (f a : P))
   have hrel : relSubgroup E ≤ φ₀.ker := by
     rw [relSubgroup, AddSubgroup.closure_le]
     rintro _ ⟨a, b, hab, rfl⟩
     rw [SetLike.mem_coe, AddMonoidHom.mem_ker, map_sub, map_sub,
-      FreeAbelianGroup.lift_apply_of _ (GeneralizedEffectAlgebra.oadd a b),
-      FreeAbelianGroup.lift_apply_of _ a, FreeAbelianGroup.lift_apply_of _ b,
+      FreeAddCommGroup.lift_apply_of _ (GeneralizedEffectAlgebra.oadd a b),
+      FreeAddCommGroup.lift_apply_of _ a, FreeAddCommGroup.lift_apply_of _ b,
       f.map_oadd hab, POInterval.coe_oadd (f.map_ortho hab)]
     abel
   let φ₁ : RelQuot E →+ P := QuotientAddGroup.lift (relSubgroup E) φ₀ hrel
@@ -491,8 +498,8 @@ private noncomputable def liftOrderHomAux {E : Type u} [EffectAlgebra E] {P : Po
     induction hz using AddSubmonoid.closure_induction with
     | mem y hy =>
       obtain ⟨a, rfl⟩ := hy
-      change 0 ≤ φ₀ (FreeAbelianGroup.of a)
-      rw [FreeAbelianGroup.lift_apply_of]
+      change 0 ≤ φ₀ (FreeAddCommGroup.of a)
+      rw [FreeAddCommGroup.lift_apply_of]
       exact (f a).nonneg
     | zero => rw [map_zero]
     | add _ _ _ _ hx hy => rw [map_add]; exact add_nonneg hx hy
@@ -627,8 +634,8 @@ noncomputable def liftOrderHom {E : Type u} [EffectAlgebra E] {P : PointedPOGrou
 @[simp, grind =] theorem liftOrderHom_ofGr {E : Type u} [EffectAlgebra E] {P : PointedPOGroup.{v}}
     (f : EffectAlgebraHom E (POInterval P)) (a : E) :
     liftOrderHom f (ofGr E a) = f a := by
-  change FreeAbelianGroup.lift (fun x : E ↦ (f x : P)) (FreeAbelianGroup.of a) = (f a : P)
-  exact FreeAbelianGroup.lift_apply_of (fun x : E ↦ (f x : P)) a
+  change FreeAddCommGroup.lift (fun x : E ↦ (f x : P)) (FreeAddCommGroup.of a) = (f a : P)
+  exact FreeAddCommGroup.lift_apply_of (fun x : E ↦ (f x : P)) a
 
 @[simp, grind =] theorem liftOrderHom_unit {E : Type u} [EffectAlgebra E] {P : PointedPOGroup.{v}}
     (f : EffectAlgebraHom E (POInterval P)) :
@@ -685,6 +692,7 @@ theorem lift_unique {E : Type u} [EffectAlgebra E] {A : UnitalPOGroup.{u}}
 
 /-- Universal equivalence between `EffectAlgebraHom E (POInterval P)` and
 `PointedPOGroupHom (universalGroup E).toPointedPOGroup P`. -/
+@[expose]
 noncomputable def homEquivPointed (E : Type u) [EffectAlgebra E] (P : PointedPOGroup.{u}) :
     EffectAlgebraHom E (POInterval P) ≃
       PointedPOGroupHom (universalGroup E).toPointedPOGroup P where
@@ -698,7 +706,7 @@ noncomputable def homEquivPointed (E : Type u) [EffectAlgebra E] (P : PointedPOG
 
 /-- Universal equivalence between `EffectAlgebraHom E (POInterval A.toPointedPOGroup)` and
 `UnitalPOGroupHom (universalGroup E) A`. -/
-noncomputable def homEquiv (E : Type u) [EffectAlgebra E] (A : UnitalPOGroup.{u}) :
+@[expose] noncomputable def homEquiv (E : Type u) [EffectAlgebra E] (A : UnitalPOGroup.{u}) :
     EffectAlgebraHom E (POInterval A.toPointedPOGroup) ≃
       UnitalPOGroupHom (universalGroup E) A where
   toFun := lift
@@ -735,7 +743,7 @@ noncomputable def mapHom {E F : Type u} [EffectAlgebra E] [EffectAlgebra F]
       EffectAlgebraHom.comp_apply, unitHom_coe]).symm
 
 /-- Every element of `[0, unit]` in `universalGroup E` is a finite orthogonal sum of elements in
-the image of `unitHom E : E → POInterval (universalGroup E)` (`\label{prop:upog-mundici-gen}`). -/
+the image of `unitHom E: E → POInterval (universalGroup E)`. -/
 theorem unit_listOrthoSum (E : Type u) [EffectAlgebra E]
     (y : POInterval (universalGroup E).toPointedPOGroup) :
     ∃ as : List E, ListOrthoSum (as.map (unitHom E)) y := by
@@ -877,7 +885,7 @@ noncomputable def universalGroupTwoIso :
   exact UnitalPOGroupHom.uliftIntHom_apply (universalGroup (ULift.{u} Bool)) k
 
 /-- `universalGroupFunctor.obj EffectCat.twoObj.{u}` is initial in `POGUnitCat.{u}`. -/
-noncomputable def universalGroupTwoInitial :
+@[expose] noncomputable def universalGroupTwoInitial :
     Limits.IsInitial (universalGroupFunctor.obj EffectCat.twoObj.{u}) :=
   POGUnitCat.uliftIntInitial.ofIso universalGroupTwoIso.{u}.symm
 
@@ -1146,7 +1154,7 @@ private lemma universalHomToGEAHom_apply_coe {E : Type u} [EffectAlgebra E]
     ((universalHomToGEAHom B g a : POInterval B.toPointedPOGroup) : B) =
       g (universalGroup.ofGr E a) := rfl
 
-/-- Internal generalized effect algebra isomorphism (`\label{thm:upog-mundici-internal-adj}`):
+/-- Internal generalized effect algebra isomorphism:
 `GEAHom E (POInterval B.toPointedPOGroup) ≃ [Gr(E), B]_GEA`. -/
 noncomputable def geaHomEquivUniversalHom (E : Type u) [EffectAlgebra E]
     (B : UnitalPOGroup.{v}) :

@@ -58,6 +58,8 @@ topological two-sided expansivity.
   (1971), `doi:10.1090/s0002-9947-1971-0274707-x`.
 - Rufus Bowen, *Entropy-expansive maps*, Trans. Amer. Math. Soc. **164** (1972), 323–331,
   `doi:10.1090/s0002-9947-1972-0285689-x`.
+* Gabriel Lacerda, *Typical expansive measures for infinite-dimensional maps*, arXiv:2610.09482
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -381,18 +383,18 @@ private lemma exists_finpartition_measureReal_le_inv {α : Type*} [MetricSpace �
     exact Set.empty_ne_univ
       (by rwa [Set.not_nonempty_iff_eq_empty.mp h_emp, Set.biUnion_empty] at ht_cov)
   obtain ⟨f, hf_surj⟩ := (Set.countable_iff_exists_surjective ht_ne).mp ht_count
-  let V : ℕ → Set α := fun j ↦ U (f j).1
+  let V : ℕ → Set α := fun j ↦ U (f j).val
   have hV_cov : (⋃ j : ℕ, V j) = Set.univ := by
     rw [← ht_cov]; ext y; simp only [Set.mem_iUnion, V]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(f j).1, (f j).2, hj⟩,
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(f j).val, (f j).property, hj⟩,
       fun ⟨z, hzt, hy⟩ ↦ let ⟨j, hj⟩ := hf_surj ⟨z, hzt⟩; ⟨j, by simpa [hj] using hy⟩⟩
   let A : ℕ → Set α := disjointed V
   have hA_meas : ∀ j : ℕ, MeasurableSet (A j) :=
-    MeasurableSet.disjointed fun j ↦ (hU_open (f j).1).measurableSet
+    MeasurableSet.disjointed fun j ↦ (hU_open (f j).val).measurableSet
   have hA_disj : Pairwise (Disjoint on A) := disjoint_disjointed V
   have hA_cov : (⋃ j : ℕ, A j) = Set.univ := iUnion_disjointed.trans hV_cov
   have hA_le : ∀ j : ℕ, ν (A j) ≤ ENNReal.ofReal η :=
-    fun j ↦ (measure_mono (disjointed_subset V j)).trans (hU_le (f j).1)
+    fun j ↦ (measure_mono (disjointed_subset V j)).trans (hU_le (f j).val)
   obtain ⟨M, hM_tail⟩ : ∃ M : ℕ, ν (⋃ j ∈ Finset.range M, A j)ᶜ < ENNReal.ofReal η := by
     have hexh := @tendsto_measure_biUnion_Ici_zero_of_pairwise_disjoint α _ ν _
       A (fun j ↦ (hA_meas j).nullMeasurableSet) hA_disj
@@ -574,7 +576,7 @@ private lemma sum_abs_sub_le_one_of_mono_or_anti {m : ℕ} (x : ℕ → unitInte
       Finset.sum_congr rfl fun j hj ↦ abs_of_nonneg <| sub_nonneg.mpr <|
         Subtype.coe_le_coe.mpr (hmono (hx j (Finset.mem_range.mp hj))).le
     rw [hsum, Finset.sum_range_sub (fun j ↦ ((f (x j) : unitInterval) : ℝ)) (m - 1)]
-    linarith [(f (x (m - 1))).2.2, (f (x 0)).2.1]
+    linarith [(f (x (m - 1))).property.2, (f (x 0)).property.1]
   · have hsum : (∑ j ∈ Finset.range (m - 1),
         |((f (x (j + 1)) : unitInterval) : ℝ) - ((f (x j) : unitInterval) : ℝ)|) =
         ∑ j ∈ Finset.range (m - 1),
@@ -584,7 +586,7 @@ private lemma sum_abs_sub_le_one_of_mono_or_anti {m : ℕ} (x : ℕ → unitInte
         exact abs_of_nonneg <| sub_nonneg.mpr <|
           Subtype.coe_le_coe.mpr (hanti (hx j (Finset.mem_range.mp hj))).le
     rw [hsum, Finset.sum_range_sub' (fun j ↦ ((f (x j) : unitInterval) : ℝ)) (m - 1)]
-    linarith [(f (x 0)).2.2, (f (x (m - 1))).2.1]
+    linarith [(f (x 0)).property.2, (f (x (m - 1))).property.1]
 
 private lemma expGrowthSup_natCast_le_zero :
     ExpGrowth.expGrowthSup (fun n : ℕ ↦ (n : ℝ≥0∞)) ≤ 0 := by
@@ -618,8 +620,9 @@ theorem sepSubsetEntropy_homeomorph_unitInterval (g : unitInterval ≃ₜ unitIn
     · push Not at hm
       let m : ℕ := s.card
       let e : Fin m ≃o s := s.orderIsoOfFin rfl
-      let x : ℕ → unitInterval := fun j ↦ if hj : j < m then (e ⟨j, hj⟩).1 else 0
-      have hx_mem : ∀ j < m, x j ∈ s := fun j hj ↦ by simp only [x, dite_eq_left hj]; exact (e _).2
+      let x : ℕ → unitInterval := fun j ↦ if hj : j < m then (e ⟨j, hj⟩).val else 0
+      have hx_mem : ∀ j < m, x j ∈ s :=
+          fun j hj ↦ by simp only [x, dite_eq_left hj]; exact (e _).property
       have hx_lt : ∀ j < m - 1, x j < x (j + 1) := fun j hj ↦ by
         have hj0 : j < m := by omega
         have hj1 : j + 1 < m := by omega
@@ -692,10 +695,10 @@ theorem isLowerMmdExpansive_homeomorph_unitInterval (g : unitInterval ≃ₜ uni
   (isUpperMmdExpansive_homeomorph_unitInterval g).isLowerMmdExpansive
 
 private lemma unitInterval_le_one (x : unitInterval) : x ≤ 1 :=
-  Subtype.coe_le_coe.mp (by simpa using x.2.2)
+  Subtype.coe_le_coe.mp (by simpa using x.property.2)
 
 private lemma unitInterval_zero_le (x : unitInterval) : 0 ≤ x :=
-  Subtype.coe_le_coe.mp (by simpa using x.2.1)
+  Subtype.coe_le_coe.mp (by simpa using x.property.1)
 
 private lemma not_isTwoSidedExpansive_of_strictMono_Ioo {h : unitInterval ≃ₜ unitInterval}
     {a x₀ : unitInterval} (hax₀ : a < x₀) (hx₀1 : x₀ < 1) (hmono : StrictMono ⇑h)
@@ -707,7 +710,7 @@ private lemma not_isTwoSidedExpansive_of_strictMono_Ioo {h : unitInterval ≃ₜ
     have hz_lt : z < h z := lt_of_le_of_ne hle (hnofix z hz).symm
     let φ : unitInterval → ℝ := fun t ↦ (h t : ℝ) - (t : ℝ)
     have hφ_cont : Continuous φ :=
-      (continuous_subtype_val.comp h.continuous).sub continuous_subtype_val
+      (continuous_subtypeVal.comp h.continuous).sub continuous_subtypeVal
     have hφ_x₀ : φ x₀ < 0 := sub_lt_zero.mpr (Subtype.coe_lt_coe.mpr hx₀_lt)
     have hφ_z : 0 < φ z := sub_pos.mpr (Subtype.coe_lt_coe.mpr hz_lt)
     rcases le_total x₀ z with hxz | hzx
@@ -789,8 +792,8 @@ private lemma not_isTwoSidedExpansive_of_strictMono_Ioo {h : unitInterval ≃ₜ
   have hε_pos : 0 < ε :=
     lt_min (half_pos hr) (half_pos (sub_pos.mpr (Subtype.coe_lt_coe.mpr hax₀)))
   let y : unitInterval := ⟨(x₀ : ℝ) - ε,
-    ⟨by linarith [a.2.1, min_le_right (r / 2) (((x₀ : ℝ) - (a : ℝ)) / 2)],
-      by linarith [x₀.2.2]⟩⟩
+    ⟨by linarith [a.property.1, min_le_right (r / 2) (((x₀ : ℝ) - (a : ℝ)) / 2)],
+      by linarith [x₀.property.2]⟩⟩
   have hy_ne : x₀ ≠ y := fun hxy ↦ by
     have := congrArg (Subtype.val : unitInterval → ℝ) hxy; dsimp only [y] at this; linarith
   have hyW : y ∈ W := hrW <| by
@@ -874,7 +877,8 @@ theorem not_isTwoSidedExpansive_homeomorph_unitInterval (g : unitInterval ≃ₜ
     hz.1.not_ge <| Finset.le_max' F₀ z <| Finset.mem_erase.mpr
       ⟨hz.2.ne, hfin.mem_toFinset.mpr
         (by simpa [Function.IsPeriodicPt, Function.IsFixedPt] using hfix)⟩
-  let x₀ : unitInterval := ⟨((a : ℝ) + 1) / 2, ⟨by linarith [a.2.1], by linarith [a.2.2]⟩⟩
+  let x₀ : unitInterval :=
+      ⟨((a : ℝ) + 1) / 2, ⟨by linarith [a.property.1], by linarith [a.property.2]⟩⟩
   have hax₀ : a < x₀ := Subtype.coe_lt_coe.mp (by dsimp only [x₀]; linarith)
   have hx₀1 : x₀ < 1 := Subtype.coe_lt_coe.mp (by dsimp only [x₀]; simpa using by linarith)
   rcases lt_trichotomy (h x₀) x₀ with hlt | heq | hgt

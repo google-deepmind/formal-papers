@@ -51,11 +51,11 @@ theorem Subgroup.exists_isCyclic_normal_sylow_of_isCyclic_of_index_lt {G : Type*
     [Finite G] {p : ℕ} [Fact p.Prime] {C : Subgroup G} [IsCyclic C] (hlt : C.index < p) :
     ∃ P : Sylow p G, (P : Subgroup G) ≤ C ∧ IsCyclic P ∧ (P : Subgroup G).Normal := by
   let Q : Sylow p C := Sylow.nonempty.some
-  let P₀ : Subgroup G := Q.1.map C.subtype
-  have hP₀_le : P₀ ≤ C := Subgroup.map_subtype_le Q.1
+  let P₀ : Subgroup G := Q.toSubgroup.map C.subtype
+  have hP₀_le : P₀ ≤ C := Subgroup.map_subtype_le Q.toSubgroup
   have hC_pos : 0 < C.index := by rw [Subgroup.index_eq_card]; exact Nat.card_pos
   have hP₀_ndvd : ¬ p ∣ P₀.index := by
-    rw [Subgroup.index_map_subtype Q.1]
+    rw [Subgroup.index_map_subtype Q.toSubgroup]
     exact (Fact.out : p.Prime).not_dvd_mul Q.not_dvd_index (Nat.not_dvd_of_pos_of_lt hC_pos hlt)
   let P : Sylow p G := (Q.isPGroup.map C.subtype).toSylow hP₀_ndvd
   have hP_le : (P : Subgroup G) ≤ C := hP₀_le
@@ -147,7 +147,7 @@ private lemma sum_orderOf_mul_of_mem_centralizer {G : Type*} [Group G]
     ∑ a : P, orderOf (y * (a : G)) = orderOf y * Monoid.elementOrderSum P := by
   rw [Monoid.elementOrderSum_eq_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  have hcomm : Commute y (a : G) := (hy (a : G) a.2).symm
+  have hcomm : Commute y (a : G) := (hy (a : G) a.property).symm
   obtain ⟨k, hk⟩ := hP a
   have ha_dvd : orderOf (a : G) ∣ p ^ k := by
     rw [Subgroup.orderOf_coe]; exact orderOf_dvd_of_pow_eq_one hk
@@ -178,7 +178,8 @@ private lemma sum_orderOf_mul_of_not_mem_centralizer {G : Type*} [Group G] [Fini
     have hz' : g ^ (z % (orderOf g : ℤ)).toNat = a := by
       rw [← zpow_natCast, Int.toNat_of_nonneg (Int.emod_nonneg z hpos.ne'), zpow_mod_orderOf, hz]
     exact_mod_cast congrArg Subtype.val hz'
-  obtain ⟨r, hr⟩ := hg_gen ⟨y⁻¹ * (g : G) * y, by simpa using ‹P.Normal›.conj_mem' (g : G) g.2 y⟩
+  obtain ⟨r, hr⟩ :=
+      hg_gen ⟨y⁻¹ * (g : G) * y, by simpa using ‹P.Normal›.conj_mem' (g : G) g.property y⟩
   dsimp only at hr
   have hconj_all : ∀ a : P, y⁻¹ * (a : G) * y = (a : G) ^ r := fun a ↦ by
     obtain ⟨s, hs⟩ := hg_gen a
@@ -223,7 +224,8 @@ private lemma sum_orderOf_mul_of_not_mem_centralizer {G : Type*} [Group G] [Fini
         (by have h1 := orderOf_dvd_natCard a; rwa [← Subgroup.orderOf_coe, hk] at h1)
         hpk_dvd_sum)))
     (by
-      have ha1 : QuotientGroup.mk' P (a : G) = 1 := (QuotientGroup.eq_one_iff (a : G)).mpr a.2
+      have ha1 : QuotientGroup.mk' P (a : G) = 1 :=
+          (QuotientGroup.eq_one_iff (a : G)).mpr a.property
       have hq : QuotientGroup.mk' P (y * (a : G)) = QuotientGroup.mk' P y := by
         rw [map_mul, ha1, mul_one]
       have hdvd := orderOf_map_dvd (QuotientGroup.mk' P) (y * (a : G))
@@ -237,13 +239,14 @@ private lemma sum_subgroup_filter_eq_elementOrderSum_inf {G : Type*} [Group G] [
       Monoid.elementOrderSum ↥(K ⊓ H) := by
   let _ := Fintype.ofFinite ↥(K ⊓ H)
   rw [Monoid.elementOrderSum_eq_sum]
-  refine Finset.sum_bij (fun y hy ↦ ⟨(y : G), (Finset.mem_filter.mp hy).2, y.2⟩)
+  refine Finset.sum_bij (fun y hy ↦ ⟨(y : G), (Finset.mem_filter.mp hy).2, y.property⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : ↥(K ⊓ H) → G) h))
-    (fun z _ ↦ ⟨⟨(z : G), z.2.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, z.2.1⟩, rfl⟩)
+    (fun z _ ↦ ⟨⟨(z : G), z.property.2⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, z.property.1⟩,
+        rfl⟩)
     (fun y hy ↦ by
       rw [← Subgroup.orderOf_coe (H := H) y,
-        ← Subgroup.orderOf_coe (H := K ⊓ H) ⟨(y : G), (Finset.mem_filter.mp hy).2, y.2⟩])
+        ← Subgroup.orderOf_coe (H := K ⊓ H) ⟨(y : G), (Finset.mem_filter.mp hy).2, y.property⟩])
 
 /-- Exact semidirect-product formula for $\psi(G)$ when $P \unlhd G$ is a cyclic $p$-subgroup
 with complement $H$ of order coprime to $p$. -/
@@ -350,7 +353,7 @@ private lemma elementOrderSum_subgroup_lt_of_lt {G : Type*} [Group G] [Finite G]
     Monoid.elementOrderSum K < Monoid.elementOrderSum H := by
   classical
   let _ := Fintype.ofFinite K; let _ := Fintype.ofFinite H
-  obtain ⟨x, hxH, hxK⟩ := IsConcreteLE.exists_of_lt hKH
+  obtain ⟨x, hxH, hxK⟩ := exists_mem_notMem_of_lt hKH
   let f : K →* H := Subgroup.inclusion hKH.le
   have hf : Function.Injective f := Subgroup.inclusion_injective hKH.le
   rw [Monoid.elementOrderSum_eq_sum, Monoid.elementOrderSum_eq_sum]
@@ -359,7 +362,7 @@ private lemma elementOrderSum_subgroup_lt_of_lt {G : Type*} [Group G] [Finite G]
     exact Finset.sum_congr rfl fun y _ ↦ (orderOf_injective f hf y).symm
   have hx_not_mem : (⟨x, hxH⟩ : H) ∉ Finset.univ.image f := by
     simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-    intro y hy; have hval : (y : G) = x := congrArg Subtype.val hy; exact hxK (hval ▸ y.2)
+    intro y hy; have hval : (y : G) = x := congrArg Subtype.val hy; exact hxK (hval ▸ y.property)
   rw [heq]
   exact lt_of_le_of_lt (Finset.sum_le_sum_of_subset
     (Finset.subset_erase.mpr ⟨Finset.subset_univ _, hx_not_mem⟩))

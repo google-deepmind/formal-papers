@@ -41,6 +41,11 @@ left/right divisors and multiples (`IsLeftDivisor`, `IsRightDivisor`, `IsRightMu
 * `Matrix.isGcld_and_bezout_of_mul_fromCols_mul_eq`, `Matrix.exists_smith_gcld_bezout`,
   `Matrix.isLcrm_mul_of_isRightCoprime`, `Matrix.isLcrm_of_smith_scaled_inv`,
   `Matrix.noncomm_isGcld_isLcrm_fin_two_witness`.
+
+## References
+
+* Li Xiao, Haiye Huo, Xiang-Gen Xia, *Robust Multidimentional Chinese Remainder Theorem for
+  Integer Vector Reconstruction*, arXiv:2311.11804 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -564,7 +569,7 @@ private lemma det_ne_zero_of_finiteIndex_intLatticeSubgroup {A : Matrix ι ι �
     (hfin : A.intLatticeSubgroup.FiniteIndex) : A.det ≠ 0 := by
   intro hdet
   have hlin : LinearMap.det A.mulVecLin = 0 := by
-    rw [← Matrix.toLin'_apply', LinearMap.det_toLin', hdet]
+    rw [Matrix.det_mulVecLin, hdet]
   have : Infinite ((ι → ℤ) ⧸ LinearMap.range A.mulVecLin) :=
     LinearMap.infinite_quotient_range_of_det_eq_zero hlin
   have : Finite ((ι → ℤ) ⧸ LinearMap.range A.mulVecLin) := by
@@ -706,11 +711,11 @@ theorem isLcrmFamily_fin_succ_iff {L : ℕ} {M : Fin (L + 1) → Matrix ι ι �
 /-- Redundant modulus deletion in `Matrix.IsLcrmFamily` when `M i₂` left-divides `M i₁`. -/
 theorem isLcrmFamily_subtype_ne_iff {κ : Type*} {M : κ → Matrix ι ι ℤ} {R : Matrix ι ι ℤ}
     {i₁ i₂ : κ} (hne : i₁ ≠ i₂) (hdvd : (M i₂).IsLeftDivisor (M i₁)) :
-    IsLcrmFamily M R ↔ IsLcrmFamily (fun j : {k // k ≠ i₂} ↦ M j.1) R := by
+    IsLcrmFamily M R ↔ IsLcrmFamily (fun j : {k // k ≠ i₂} ↦ M j.val) R := by
   classical
   have hchar : ∀ X : Matrix ι ι ℤ,
-      (∀ k : κ, (M k).IsLeftDivisor X) ↔ ∀ j : {k // k ≠ i₂}, (M j.1).IsLeftDivisor X :=
-    fun X ↦ ⟨fun h j ↦ h j.1, fun h k ↦ if hk : k = i₂ then hk ▸ hdvd.trans (h ⟨i₁, hne⟩)
+      (∀ k : κ, (M k).IsLeftDivisor X) ↔ ∀ j : {k // k ≠ i₂}, (M j.val).IsLeftDivisor X :=
+    fun X ↦ ⟨fun h j ↦ h j.val, fun h k ↦ if hk : k = i₂ then hk ▸ hdvd.trans (h ⟨i₁, hne⟩)
       else h ⟨k, hk⟩⟩
   simp only [isLcrmFamily_iff, hchar]
 

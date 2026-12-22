@@ -47,6 +47,11 @@ sharpness witnesses.
 * `GenContFract.goldenRatio_tendsto_convs`, `GenContFract.goldenRatio_dominant_witness`,
   `GenContFract.diagDom_concrete_witness`: concrete golden-ratio positive and sharpness witnesses
   and diagonally-dominant witness.
+
+## References
+
+* David Berenstein, Upamanyu Moitra, *Analytic Bootstrap Solution for Quantum Mechanics on a
+  Circle*, arXiv:2610.36031 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

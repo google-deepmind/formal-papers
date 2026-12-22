@@ -2,37 +2,34 @@ module
 
 public import PaperLib.Combinatorics.SpectralGraph.ParvareshVardyArithmetic
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.BitString
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.List
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Div
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Log
-import CslibFrontier.Computability.PolyTime.BinaryField
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Data.Nat.Log
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.Combinators
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 
 /-!
 # Explicit Guruswami–Umans–Vadhan Lossless Bipartite Expanders
 
-This module instantiates the Parvaresh–Vardy construction over `Cslib.BinaryField t` modulo the
-irreducible cyclotomic trinomials `X ^ (2 * 3 ^ k) + X ^ (3 ^ k) + 1` to establish the explicit
-unbalanced lossless bipartite vertex expander theorem of Guruswami, Umans, and Vadhan (2009), under
-standard Lean axioms:
+This module instantiates the Parvaresh–Vardy construction over explicit binary fields `𝔽_{2^t}`
+modulo the irreducible cyclotomic trinomials `X ^ (2 * 3 ^ k) + X ^ (3 ^ k) + 1` to establish the
+explicit unbalanced lossless bipartite vertex expander theorem of Guruswami, Umans, and Vadhan
+(2009), under standard Lean axioms:
 
 * `guruswami_umans_vadhan_expander`: for all real `γ > 0`, all `M r : ℕ` with `r ≤ M`, and all real
   `0 < ε < 1`, constructs an `(r, d, (1 - ε) * d)`-expander on `Fin M` and `Fin N` with
   `d ≤ C_γ * (max 1 (log₂ M) * max 1 (log₂ r) / ε) ^ (1 + 1 / γ)`, `N ≤ d ^ 2 * r ^ (1 + γ)`, and
-  a De Morgan neighbor-list circuit of size at most `C₀ * (d + Nat.clog 2 M + 2) ^ K₀` for universal
-  constants `C₀ K₀ : ℕ`.
+  a De Morgan neighbor-list circuit (`BooleanCircuit.MultiCircuit`) of size at most
+  `C₀ * (d + Nat.clog 2 M + 2) ^ K₀` for universal constants `C₀ K₀ : ℕ`.
 * `guruswami_umans_vadhan_explicit_family`: for all positive rationals `γ = p / q` and
   `ε = 1 / B ∈ (0, 1)` and any polynomial-time parameter `rFn : ℕ → ℕ`, constructs a uniform
-  zero-advice `ExplicitBipartiteFamily` (`Turing.MultiTapeTM.ComputableInPolyTime`) realizing these
-  bounds.
+  zero-advice `ExplicitBipartiteFamily` (`MultiTapePolyTime`) realizing these bounds.
 
 ## Main results
 
@@ -51,8 +48,8 @@ public section
 
 namespace PaperLib.ParvareshVardy
 
-open PaperLib.ProofComplexity
-open Cslib Cslib.BinaryField Turing.MultiTapeTM ComputableInPolyTime
+open PaperLib.ProofComplexity BooleanCircuit
+open _root_.Computability PaperLib.Computability PaperLib.Computability.PolyCombinators
 
 /-! ### Parameter Selection and Shared Numerical Verification -/
 
@@ -245,7 +242,7 @@ private theorem one_le_guv_deg_bound {γ ε : ℝ} (hγ : 0 < γ) (hε0 : 0 < ε
 `C₀ K₀ : ℕ` such that for every real `γ > 0`, there is a constant `C_γ > 0` such that for all
 `M r : ℕ` with `r ≤ M` and all real `0 < ε < 1`, there exist `N d : ℕ`, a neighbor function
 `neighbor : Fin M → Fin d → Fin N`, and a De Morgan circuit
-`c : Circuit Boolean.signature (Nat.clog 2 M) (d * Nat.clog 2 N)` satisfying:
+`c : MultiCircuit (Fin (Nat.clog 2 M)) (Fin (d * Nat.clog 2 N))` satisfying:
 1. `fun u v ↦ ∃ j, neighbor u j = v` is an `(r, d, (1 - ε) * d)`-expander;
 2. `(N : ℝ) ≤ (d : ℝ) ^ 2 * (r : ℝ) ^ (1 + γ)`, with `1 ≤ d` and `N = 2 ^ Nat.clog 2 N` whenever
    `1 ≤ r`;
@@ -257,7 +254,7 @@ theorem guruswami_umans_vadhan_expander :
       ∃ Cγ : ℝ, 0 < Cγ ∧
         ∀ (M r : ℕ), r ≤ M → ∀ {ε : ℝ}, 0 < ε → ε < 1 →
           ∃ (N d : ℕ) (neighbor : Fin M → Fin d → Fin N)
-            (c : Circuits.Circuit Circuits.Boolean.signature (Nat.clog 2 M) (d * Nat.clog 2 N)),
+            (c : MultiCircuit (Fin (Nat.clog 2 M)) (Fin (d * Nat.clog 2 N))),
             IsBipartiteExpander (fun u v ↦ ∃ j : Fin d, neighbor u j = v)
               r d ((1 - ε) * (d : ℝ)) ∧
             (N : ℝ) ≤ (d : ℝ) ^ 2 * (r : ℝ) ^ (1 + γ) ∧
@@ -268,35 +265,33 @@ theorem guruswami_umans_vadhan_expander :
             ∀ (x : BitString (Nat.clog 2 M)) (hx : lsbValue (List.ofFn x) < M)
               (j : Fin d) (b : Fin (Nat.clog 2 N)) (idx : Fin (d * Nat.clog 2 N)),
               idx.val = j.val * Nat.clog 2 N + b.val →
-              c.eval Circuits.Boolean.interpretation x idx =
+              c.eval x idx =
                 (neighbor ⟨lsbValue (List.ofFn x), hx⟩ j).val.testBit b.val := by
   classical
   obtain ⟨C₀, K₀, hcirc⟩ := exists_circuit_pvNeighborNat
   refine ⟨max 1 C₀, K₀, fun {γ} hγ ↦ ⟨2 * (288 : ℝ) ^ (1 + 1 / γ), by positivity,
     fun M r hrM {ε} hε0 hε1 ↦ ?_⟩⟩
-  have emptySize (w : ℕ) : (Circuits.Circuit.pi fun i : Fin 0 ↦
-      (i.elim0 : Circuits.Circuit Circuits.Boolean.signature w 1)).size = 0 := by simp
   have hbound_nn : 0 ≤ 2 * (288 : ℝ) ^ (1 + 1 / γ) *
       (max 1 (Real.logb 2 M) * max 1 (Real.logb 2 r) / ε) ^ (1 + 1 / γ) :=
     le_trans zero_le_one (one_le_guv_deg_bound hγ hε0 hε1 M r)
   rcases eq_or_ne r 0 with rfl | hr0
   · refine ⟨0, 0, fun _ j ↦ j.elim0,
-      show Circuits.Circuit _ _ (0 * Nat.clog 2 0) from Circuits.Circuit.pi fun i ↦ i.elim0,
+      MultiCircuit.constBool (fun _ ↦ false),
       ⟨fun u ↦ by
         have he : bipartiteNeighbors (fun (_ : Fin M) (v : Fin 0) ↦
             ∃ j : Fin 0, (j.elim0 : Fin 0) = v) u = ∅ := by ext v; exact v.elim0
         rw [he, Finset.card_empty],
        fun W hW ↦ by simp [Nat.eq_zero_of_le_zero hW]⟩,
       by simp [Real.zero_rpow (show (1 : ℝ) + γ ≠ 0 by linarith)],
-      fun h ↦ by omega, by simpa using hbound_nn, ?_, fun _ _ j ↦ j.elim0⟩
-    change (Circuits.Circuit.pi fun i : Fin 0 ↦ i.elim0).size ≤ _
-    rw [emptySize]; exact Nat.zero_le _
+      fun h ↦ by omega, by simpa using hbound_nn,
+      by simp, fun _ _ j ↦ j.elim0⟩
   rcases eq_or_ne r 1 with rfl | hr1
   · refine ⟨1, 1, fun _ _ ↦ 0,
-      show Circuits.Circuit _ _ (1 * Nat.clog 2 1) from Circuits.Circuit.pi fun i ↦ i.elim0,
+      MultiCircuit.constBool (fun _ ↦ false),
       ⟨fun u ↦ ?_, fun W hW ↦ ?_⟩,
       by simp, fun _ ↦ ⟨le_rfl, by simp⟩,
-      by simpa using one_le_guv_deg_bound hγ hε0 hε1 M 1, ?_,
+      by simpa using one_le_guv_deg_bound hγ hε0 hε1 M 1,
+      by simp,
       fun _ _ _ b ↦ by have := b.isLt; simp at this⟩
     · have he : bipartiteNeighbors
           (fun (_ : Fin M) (v : Fin 1) ↦ ∃ _ : Fin 1, (0 : Fin 1) = v) u = Finset.univ := by
@@ -314,8 +309,6 @@ theorem guruswami_umans_vadhan_expander :
             (fun (_ : Fin M) (v : Fin 1) ↦ ∃ _ : Fin 1, (0 : Fin 1) = v) W).card : ℝ) := by
           exact_mod_cast Finset.card_pos.2 ⟨0, hmem⟩
         rw [show W.card = 1 by omega]; simp only [Nat.cast_one, mul_one]; linarith
-    · change (Circuits.Circuit.pi fun i : Fin 0 ↦ i.elim0).size ≤ _
-      rw [emptySize]; exact Nat.zero_le _
   have hr2 : 2 ≤ r := by omega
   set wU := Nat.clog 2 M
   set wR := Nat.clog 2 r
@@ -396,25 +389,20 @@ theorem guruswami_umans_vadhan_expander :
   obtain ⟨c₀, hc₀_sz, hc₀_ev⟩ :=
     hcirc M t k m h ht1 hm1 hh_d hdeg (hm_le.trans (Nat.clog_mono_right 2 hrM))
   have hdout : d * Nat.clog 2 N = d * ((m + 1) * t) := by rw [hclogN]
-  let cOut : Circuits.Circuit Circuits.Boolean.signature wU (d * Nat.clog 2 N) :=
-    (Circuits.Circuit.wiring Circuits.Boolean.signature (Fin.cast hdout)).comp c₀
+  let cOut : MultiCircuit (Fin wU) (Fin (d * Nat.clog 2 N)) := c₀.mapOutput (Fin.cast hdout)
   refine ⟨N, d, fun u j ↦ ⟨pvNeighborNat wU t k m h u.val j.val, hltN u.val u.isLt j.val j.isLt⟩,
     cOut, by simpa only [Fin.ext_iff] using hexp, hN_le,
     fun _ ↦ ⟨Nat.one_le_pow _ _ (by decide), by rw [hclogN, hN_pow]⟩, hd_le, ?_, ?_⟩
-  · have hsz : cOut.size = c₀.size := by simp [cOut]
-    rw [hsz]
-    exact hc₀_sz.trans (Nat.mul_le_mul_right _ (le_max_right 1 C₀))
+  · exact (MultiCircuit.size_mapOutput (Fin.cast hdout) c₀).le.trans
+      (hc₀_sz.trans (Nat.mul_le_mul_right _ (le_max_right 1 C₀)))
   · intro x hx j b idx hidx
-    have hev : cOut.eval Circuits.Boolean.interpretation x idx =
-        c₀.eval Circuits.Boolean.interpretation x (idx.cast hdout) := by simp [cOut]
-    rw [hev]
+    rw [show cOut.eval x idx = c₀.eval x (idx.cast hdout) from
+      MultiCircuit.eval_mapOutput (Fin.cast hdout) c₀ x idx]
     exact hc₀_ev x j (b.cast hclogN) (idx.cast hdout) (by simpa [hclogN] using hidx)
 
 /-! ### Uniform Polynomial-Time `ExplicitBipartiteFamily` for Rational `γ` and `ε` -/
 
 section UniformFamily
-
-attribute [local irreducible] ComputableInPolyTime
 
 private def execClog2 (n : ℕ) : ℕ := (n - 1).size
 
@@ -454,9 +442,9 @@ private def execGuvNeighbor (p q B : ℕ) (rFn : ℕ → ℕ) (M u j : ℕ) : �
   if decide (rFn M ≤ 1 ∨ M < rFn M) then 0
   else
     let par := execGuvParams p q B M (rFn M)
-    lsbValue (pvNeighborBits (BitString.lowBits par.1 u)
+    lsbValue (pvNeighborBits (lowBits par.1 u)
       par.2.1 par.2.2.1 par.2.2.2.1 par.2.2.2.2.1 par.2.2.2.2.2.bits
-      (BitString.lowBits par.2.2.1 j))
+      (lowBits par.2.2.1 j))
 
 private theorem execFindH_spec {p q A : ℕ} (hp : 1 ≤ p) (hq : 1 ≤ q) (hA : 72 ≤ A) :
     let h := execFindH p q A
@@ -593,194 +581,407 @@ private theorem execFindS_spec {wU t : ℕ} (hwU : 1 ≤ wU) (ht : 1 ≤ t) :
   have heq := hpow hlt
   nlinarith
 
+private theorem poly_unaryPow (k : ℕ) :
+    ComputableInPolyTime unaryUnit unaryUnit (fun n : ℕ ↦ n ^ k) := by
+  induction k with
+  | zero => exact pconst 1
+  | succ k ih => exact (pmul ih (computableInPolyTime_id unaryUnit)).of_eq fun n ↦ by dsimp; ring
+
+private theorem findRange_eq_count {N d : ℕ} {P : ℕ → Bool} :
+    ((List.range N).find? P).getD d =
+      if (List.range N).any P then
+        ((List.range N).filter fun i ↦ (List.range (i + 1)).all fun j ↦ !(P j)).length
+      else d := by
+  by_cases h : (List.range N).any P = true
+  · rw [ite_eq_left h]
+    obtain ⟨j, hj, hjP⟩ := List.any_eq_true.1 h
+    have hex : ∃ m, m < N ∧ P m = true := ⟨j, List.mem_range.1 hj, hjP⟩
+    set m := Nat.find hex
+    have hm_lt : m < N := (Nat.find_spec hex).1
+    have hm_P : P m = true := (Nat.find_spec hex).2
+    have hlt_false : ∀ k < m, P k = false := fun k hk ↦
+      Bool.eq_false_iff.2 fun hPk ↦ Nat.find_min hex hk ⟨lt_trans hk hm_lt, hPk⟩
+    have hfind : (List.range N).find? P = some m := by
+      rw [List.find?_eq_some_iff_append]
+      refine ⟨hm_P, List.range m, (List.range (N - (m + 1))).map (m + 1 + ·), ?_, fun b hb ↦ ?_⟩
+      · have hN : N = (m + 1) + (N - (m + 1)) := by omega
+        conv_lhs => rw [hN, List.range_add, List.range_succ]
+        simp [List.append_assoc]
+      · rw [hlt_false b (List.mem_range.1 hb)]; rfl
+    have hfilt : (List.range N).filter (fun i ↦ (List.range (i + 1)).all fun j ↦ !(P j)) =
+        (List.range N).filter fun i ↦ decide (i < m) := by
+      refine List.filter_congr fun i hi ↦ ?_
+      apply Bool.eq_iff_iff.2
+      simp only [List.all_eq_true, List.mem_range, Bool.not_eq_true', decide_eq_true_eq]
+      constructor
+      · intro hall; by_contra hge
+        have := hall m (by omega); rw [hm_P] at this; cases this
+      · intro hilt k hk; exact hlt_false k (by omega)
+    rw [hfind, Option.getD_some, hfilt, length_filter_range_lt N m hm_lt.le]
+  · rw [ite_eq_right h]
+    have hnone : (List.range N).find? P = none := by
+      rw [List.find?_eq_none]
+      intro a ha hPa
+      exact h (List.any_eq_true.2 ⟨a, ha, hPa⟩)
+    rw [hnone]; rfl
+
+private theorem poly_findRange {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ}
+    {N d : α → ℕ} {P : α × ℕ → Bool}
+    (hN : ComputableInPolyTime ea unaryUnit N) (hd : ComputableInPolyTime ea unaryUnit d)
+    (hP : ComputableInPolyTime (encodeProdList ea unaryUnit) encodeBool P) :
+    ComputableInPolyTime ea unaryUnit
+      (fun x ↦ ((List.range (N x)).find? fun i ↦ P (x, i)).getD (d x)) := by
+  let enc1 := encodeProdList ea unaryUnit
+  have hany := hN.exists_lt hP
+  have hprefix : ComputableInPolyTime enc1 encodeBool
+      (fun q : α × ℕ ↦ (List.range (q.2 + 1)).all fun j ↦ !(P (q.1, j))) :=
+    (psnd.comp computableInPolyTime_succ_unary).forall_lt
+      (((pfst.comp pfst).prodMk psnd).comp hP).not
+  have hcnt := hN.count_lt hprefix
+  exact (ComputableInPolyTime.ite hany hcnt hd).of_eq fun x ↦ findRange_eq_count.symm
+
+private def leadTrue (w : List Bool) : ℕ :=
+  ((List.range w.length).filter fun i ↦ (List.range (i + 1)).all fun j ↦ w.getD j false).length
+
+private theorem leadTrue_rep_false_append (b : ℕ) (u : List Bool) :
+    leadTrue (List.replicate b true ++ false :: u) = b := by
+  set w := List.replicate b true ++ false :: u
+  have hb_lt : b < w.length := by simp [w]
+  have hfilt : (List.range w.length).filter (fun i ↦ (List.range (i + 1)).all fun j ↦
+      w.getD j false) = (List.range w.length).filter fun i ↦ decide (i < b) := by
+    refine List.filter_congr fun i _ ↦ ?_
+    apply Bool.eq_iff_iff.2
+    simp only [List.all_eq_true, List.mem_range, decide_eq_true_eq]
+    constructor
+    · intro hall; by_contra hge
+      have hbf := hall b (by omega)
+      have hwb : w.getD b false = false := by
+        simp [w, List.getD_eq_getElem?_getD]
+      rw [hwb] at hbf; cases hbf
+    · intro hilt j hj
+      have hj_lt : j < b := by omega
+      simp [w, List.getD_eq_getElem?_getD, List.getElem?_append_left, hj_lt]
+  rw [leadTrue, hfilt, length_filter_range_lt w.length b hb_lt.le]
+
+private theorem poly_leadTrue :
+    ComputableInPolyTime (id : List Bool → List Bool) unaryUnit leadTrue :=
+  (plen (computableInPolyTime_id (id : List Bool → List Bool))).count_lt
+    ((psnd.comp computableInPolyTime_succ_unary).forall_lt
+      (pget_d (pfst.comp pfst) psnd))
+
+private theorem poly_powTwoClog :
+    ComputableInPolyTime unaryUnit unaryUnit (fun Q : ℕ ↦ 2 ^ Nat.clog 2 Q) := by
+  have hclogBin : ComputableInPolyTime encodeBinaryNat unaryUnit execClog2 :=
+    ((((computableInPolyTime_id encodeBinaryNat).prodMk (pconst 1)).comp
+      computableInPolyTime_sub_bin).comp computableInPolyTime_bitLen_bin).of_eq fun n ↦ by
+      simp [execClog2, encodeBinaryNat_def, Nat.size_eq_bits_len]
+  have hclogU : ComputableInPolyTime unaryUnit unaryUnit (fun Q : ℕ ↦ Nat.clog 2 Q) :=
+    (computableInPolyTime_unary_to_bin.comp hclogBin).of_eq fun Q ↦ execClog2_eq Q
+  let step : (ℕ × ℕ) × List Bool → List Bool := fun p ↦ p.2 ++ p.2
+  have hinv : ∀ Q j, iterUnary step (fun _ ↦ [true]) Q j = List.replicate (2 ^ j) true := by
+    intro Q j
+    induction j with
+    | zero => simp [iterUnary_zero]
+    | succ j ih =>
+      rw [iterUnary_succ, ih]
+      dsimp only [step]
+      rw [← List.replicate_add, pow_succ, mul_two]
+  have hiter := hclogU.iterate_unary (pconst [true]) (papp psnd psnd)
+    (Polynomial.C 2 * Polynomial.X + Polynomial.C 1) fun Q j hj ↦ by
+      rw [hinv Q j, List.length_replicate]
+      simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X,
+        unaryUnit_def, List.length_replicate]
+      have hpow_le : 2 ^ j ≤ 2 ^ Nat.clog 2 Q := Nat.pow_le_pow_right (by decide) hj
+      have h2Q : 2 ^ Nat.clog 2 Q ≤ 2 * Q + 1 := by
+        rcases le_or_gt Q 1 with hQ1 | hQ2
+        · rcases eq_or_ne Q 0 with rfl | hQ0
+          · decide
+          · have hQeq : Q = 1 := by omega
+            subst hQeq; decide
+        · have hpos : 1 ≤ Nat.clog 2 Q := clog_two_pos hQ2
+          have hlt : 2 ^ (Nat.clog 2 Q - 1) < Q :=
+            (Nat.lt_clog_iff_pow_lt (by decide : 1 < 2)).1 (by omega)
+          have heq : 2 ^ Nat.clog 2 Q = 2 * 2 ^ (Nat.clog 2 Q - 1) := by
+            conv_lhs => rw [show Nat.clog 2 Q = (Nat.clog 2 Q - 1) + 1 by omega, pow_succ']
+          omega
+      omega
+  exact (plen hiter).of_eq fun Q ↦ by
+    rw [hinv Q (Nat.clog 2 Q), List.length_replicate]
+
 private theorem poly_execGuvNeighbor (p q B : ℕ) {rFn : ℕ → ℕ}
-    (hrFn : ComputableInPolyTime rFn encNat encNat) :
-    ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ execGuvNeighbor p q B rFn x.1 x.2.1 x.2.2)
+    (hrFn : MultiTapePolyTime rFn encNat encNat) :
+    MultiTapePolyTime (fun x : ℕ × ℕ × ℕ ↦ execGuvNeighbor p q B rFn x.1 x.2.1 x.2.2)
       encNat3 encNat := by
-  have hM : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ x.1) encNat3 encNat := fst _ _
-  have hu : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ x.2.1) encNat3 encNat :=
-    (fst _ _).comp (snd _ _)
-  have hj : ComputableInPolyTime (fun x : ℕ × ℕ × ℕ ↦ x.2.2) encNat3 encNat :=
-    (snd _ _).comp (snd _ _)
-  have hr := hrFn.comp hM
-  have hclog : ComputableInPolyTime execClog2 encNat encUnary :=
-    binary_size.comp (binary_sub' id' (const 1))
-  have hwU := hclog.comp hM
-  have hwR := hclog.comp hr
-  have hA : ComputableInPolyTime
-      (fun x : ℕ × ℕ × ℕ ↦ 72 * B * execClog2 x.1 * execClog2 (rFn x.1)) encNat3 encUnary := by
-    fun_prop
-  have hfindH : ComputableInPolyTime (execFindH p q) encUnary encUnary := by
-    unfold execFindH
-    have hp_fn := unary_pow p
-    have hq_fn := unary_pow q
-    have htest : ComputableInPolyTime (fun s : ℕ × ℕ ↦ decide (2 ≤ s.2 ∧ s.1 ^ q ≤ s.2 ^ p))
-        (encPair encUnary encUnary) encBool := by
-      have h1 : ComputableInPolyTime
-          (fun s : ℕ × ℕ ↦ decide (2 ≤ s.2) && decide (s.1 ^ q ≤ s.2 ^ p))
-          (encPair encUnary encUnary) encBool := by fun_prop
-      convert h1 using 1
-    have hlist : ComputableInPolyTime (fun A : ℕ ↦ List.range (A ^ q + 1))
-        encUnary (encList encUnary) := by fun_prop
-    have hopt := findWith htest id' hlist
-    have hdef : ComputableInPolyTime (fun A : ℕ ↦ max 2 (A ^ q)) encUnary encUnary := by fun_prop
-    fun_prop
-  have hh := hfindH.comp hA
-  have hfindM : ComputableInPolyTime (fun g : (ℕ × ℕ) × ℕ ↦ execFindM g.1.1 g.1.2 g.2)
-      (encPair (encPair encNat encUnary) encUnary) encUnary := by
-    unfold execFindM
-    let encG := encPair (encPair encNat encUnary) encUnary
-    let encPar := encPair encNat encUnary
-    let encSt := encPair encNat encUnary
-    let encStep := encPair (encPair encPar encSt) encUnary
-    have sr : ComputableInPolyTime (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦ s.1.1.1)
-        encStep encNat := by fun_prop
-    have sh : ComputableInPolyTime (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦ s.1.1.2)
-        encStep encUnary := by fun_prop
-    have sa : ComputableInPolyTime (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦ s.1.2.1)
-        encStep encNat := by fun_prop
-    have sst : ComputableInPolyTime (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦ s.1.2)
-        encStep encSt := by fun_prop
-    have si : ComputableInPolyTime (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦ s.2 + 2)
-        encStep encUnary := by fun_prop
-    have hcond : ComputableInPolyTime
-        (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦ decide (s.1.1.1 ≤ s.1.2.1)) encStep encBool := by
-      have hlt := binary_lt' sa sr
-      have hneg : ComputableInPolyTime
-          (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦ !(decide (s.1.2.1 < s.1.1.1))) encStep encBool := by
-        fun_prop
-      convert hneg using 1
-      funext s; exact Bool.eq_iff_iff.2 (by simp)
-    have hstep : ComputableInPolyTime
-        (fun s : ((ℕ × ℕ) × (ℕ × ℕ)) × ℕ ↦
-          if s.1.1.1 ≤ s.1.2.1 then s.1.2 else (s.1.2.1 * s.1.1.2, s.2 + 2))
-        encStep encSt := by
-      have hmul := binary_mul.comp (sa.prod (unary_to_binary.comp sh))
-      convert ComputableInPolyTime.ite' hcond sst (hmul.prod si) using 1
-      funext s; by_cases hc : s.1.1.1 ≤ s.1.2.1 <;> simp [hc]
-    have gr : ComputableInPolyTime (fun g : (ℕ × ℕ) × ℕ ↦ g.1.1) encG encNat := by fun_prop
-    have gh : ComputableInPolyTime (fun g : (ℕ × ℕ) × ℕ ↦ g.1.2) encG encUnary := by fun_prop
-    have gw : ComputableInPolyTime (fun g : (ℕ × ℕ) × ℕ ↦ g.2) encG encUnary := by fun_prop
-    let bnd (g : (ℕ × ℕ) × ℕ) : ℕ := 2 * (g.1.1.size + g.1.2 + 1) + g.2 + 5
-    have hbnd : PolyBounded (fun g ↦ (encG g).length) bnd := by
-      have pr : PolyBounded (fun g ↦ (encG g).length) (fun g ↦ g.1.1.size) := by
-        simpa using (binary_size.comp gr).polyBounded_length
-      have ph : PolyBounded (fun g ↦ (encG g).length) (fun g ↦ g.1.2) := by
-        simpa using gh.polyBounded_length
-      have pw : PolyBounded (fun g ↦ (encG g).length) (fun g ↦ g.2) := by
-        simpa using gw.polyBounded_length
-      exact (((PolyBounded.of_forall_le 2 0 (by simp)).mul
-        ((pr.add ph).add (.of_forall_le 1 0 (by simp)))).add pw).add
-        (.of_forall_le 5 0 (by simp))
-    exact (snd encNat encUnary).comp
-      (foldlWith_spec (encA := encUnary) (encL := encList encUnary)
-        (encP := encPar) (encB := encSt)
-        (par := Prod.fst) (list := fun g ↦ List.range g.2) (init := fun g ↦ (g.1.2, 1))
-        (step := fun par st i ↦ if par.1 ≤ st.1 then st else (st.1 * par.2, i + 2))
-        (fst _ _) (unary_range' gw) ((unary_to_binary.comp gh).prod (const 1)) hstep
-        (fun g _ st ↦ st.1 ≤ max g.1.2 (g.1.1 * g.1.2) ∧ st.2 ≤ g.2 + 2)
-        (fun g ↦ ⟨le_max_left _ _, by omega⟩)
-        (fun g _ st i hpref hinv ↦ by
-          split_ifs with hle
-          · exact hinv
-          · have hi := List.mem_range.1
-              (hpref.subset (List.mem_append_right _ (List.mem_singleton_self i)))
-            exact ⟨(Nat.mul_le_mul_right _ (le_of_not_ge hle)).trans (le_max_right _ _), by omega⟩)
-        hbnd
-        (fun g _ st _ hinv ↦ by
-          have hsz : (encNat st.1).length ≤ g.1.1.size + g.1.2 := by
-            rw [encNat_apply, Nat.size_eq_bits_len]
-            rcases eq_or_ne st.1 0 with h0 | _
-            · simp [h0]
-            · rw [Nat.size_le]
-              have h1 : g.1.1 < 2 ^ g.1.1.size := Nat.lt_size_self g.1.1
-              have h2 : g.1.2 < 2 ^ g.1.2 := Nat.lt_two_pow_self
-              have h3 : g.1.1 * g.1.2 < 2 ^ (g.1.1.size + g.1.2) := by
-                rw [pow_add]; exact Nat.mul_lt_mul'' h1 h2
-              exact lt_of_le_of_lt hinv.1
-                (max_lt (lt_of_lt_of_le h2 (Nat.pow_le_pow_right (by decide) (by omega))) h3)
-          simp only [encSt, length_encPair, encUnary_apply, List.length_replicate, bnd]
-          omega)).1
-  have hm := hfindM.comp ((hr.prod hh).prod hwR)
+  let eRaw : List Bool → List Bool := id
+  let eNat3 := encodeProdList encodeBinaryNat (encodeProdList encodeBinaryNat encodeBinaryNat)
+  have hbNat : HasCslibEncoding encodeBinaryNat encNat := HasCslibEncoding.of_eq fun _ ↦ rfl
+  have hbNat3 : HasCslibEncoding eNat3 encNat3 := inferInstance
+  have hM : ComputableInPolyTime eNat3 encodeBinaryNat (fun x : ℕ × ℕ × ℕ ↦ x.1) := pfst
+  have hu : ComputableInPolyTime eNat3 encodeBinaryNat (fun x : ℕ × ℕ × ℕ ↦ x.2.1) :=
+    psnd.comp pfst
+  have hj : ComputableInPolyTime eNat3 encodeBinaryNat (fun x : ℕ × ℕ × ℕ ↦ x.2.2) :=
+    psnd.comp psnd
+  have hrFnBin : ComputableInPolyTime encodeBinaryNat encodeBinaryNat rFn :=
+    computableInPolyTime_of_encode_eq (hbNat.to_cslib.comp hrFn) fun _ ↦ rfl
+  have hr : ComputableInPolyTime eNat3 encodeBinaryNat (fun x : ℕ × ℕ × ℕ ↦ rFn x.1) :=
+    hM.comp hrFnBin
+  have hclog : ComputableInPolyTime encodeBinaryNat unaryUnit execClog2 :=
+    ((((computableInPolyTime_id encodeBinaryNat).prodMk (pconst 1)).comp
+      computableInPolyTime_sub_bin).comp computableInPolyTime_bitLen_bin).of_eq fun n ↦ by
+      simp [execClog2, encodeBinaryNat_def, Nat.size_eq_bits_len]
+  have hwU : ComputableInPolyTime eNat3 unaryUnit (fun x ↦ execClog2 x.1) := hM.comp hclog
+  have hwR : ComputableInPolyTime eNat3 unaryUnit (fun x ↦ execClog2 (rFn x.1)) := hr.comp hclog
+  have hA : ComputableInPolyTime eNat3 unaryUnit
+      (fun x : ℕ × ℕ × ℕ ↦ 72 * B * execClog2 x.1 * execClog2 (rFn x.1)) :=
+    pmul (pmul (pconst (72 * B)) hwU) hwR
+  have hfindH : ComputableInPolyTime unaryUnit unaryUnit (execFindH p q) := by
+    have hAq : ComputableInPolyTime unaryUnit unaryUnit (fun A : ℕ ↦ A ^ q) := poly_unaryPow q
+    have hN : ComputableInPolyTime unaryUnit unaryUnit (fun A : ℕ ↦ A ^ q + 1) :=
+      padd hAq (pconst 1)
+    have hd : ComputableInPolyTime unaryUnit unaryUnit (fun A : ℕ ↦ max 2 (A ^ q)) :=
+      (ComputableInPolyTime.ite (ple (pconst 2) hAq) hAq (pconst 2)).of_eq fun A ↦ by
+        by_cases h : 2 ≤ A ^ q <;> simp [h, le_of_not_ge]
+    have hP : ComputableInPolyTime (encodeProdList unaryUnit unaryUnit) encodeBool
+        (fun s : ℕ × ℕ ↦ decide (2 ≤ s.2 ∧ s.1 ^ q ≤ s.2 ^ p)) :=
+      ((ple (pconst 2) psnd).and (ple (pfst.comp (poly_unaryPow q))
+        (psnd.comp (poly_unaryPow p)))).of_eq fun s ↦ by
+        apply Bool.eq_iff_iff.2; simp
+    exact (poly_findRange hN hd hP).of_eq fun _ ↦ rfl
+  have hh : ComputableInPolyTime eNat3 unaryUnit
+      (fun x ↦ execFindH p q (72 * B * execClog2 x.1 * execClog2 (rFn x.1))) := hA.comp hfindH
+  have hfindM : ComputableInPolyTime
+      (encodeProdList (encodeProdList encodeBinaryNat unaryUnit) unaryUnit) unaryUnit
+      (fun g : (ℕ × ℕ) × ℕ ↦ execFindM g.1.1 g.1.2 g.2) := by
+    let eG := encodeProdList (encodeProdList encodeBinaryNat unaryUnit) unaryUnit
+    let eSt := encodeProdList (encodeProdList eG unaryUnit) eRaw
+    let encPairM (st : ℕ × ℕ) : List Bool :=
+      List.replicate st.2 true ++ false :: encodeBinaryNat st.1
+    let decPairM (w : List Bool) : ℕ × ℕ :=
+      (evalBits (w.drop (leadTrue w + 1)), leadTrue w)
+    have hdec_enc : ∀ st : ℕ × ℕ, decPairM (encPairM st) = st := fun ⟨a, b⟩ ↦ by
+      simp [decPairM, encPairM, leadTrue_rep_false_append, List.drop_append]
+    let stepM (r h : ℕ) (st : ℕ × ℕ) (i : ℕ) : ℕ × ℕ :=
+      if r ≤ st.1 then st else (st.1 * h, i + 2)
+    let initRaw (g : (ℕ × ℕ) × ℕ) : List Bool := encPairM (g.1.2, 1)
+    let stepRaw (s : (((ℕ × ℕ) × ℕ) × ℕ) × List Bool) : List Bool :=
+      encPairM (stepM s.1.1.1.1 s.1.1.1.2 (decPairM s.2) s.1.2)
+    have hinit : ComputableInPolyTime eG eRaw initRaw :=
+      (papp (pconst [true, false])
+        (((pfst.comp psnd).comp computableInPolyTime_unary_to_bin).comp
+          computableInPolyTime_encodeBinaryNat_raw)).of_eq fun _ ↦ rfl
+    have hstep : ComputableInPolyTime eSt eRaw stepRaw := by
+      have sr : ComputableInPolyTime eSt encodeBinaryNat (fun s ↦ s.1.1.1.1) :=
+        ((pfst.comp pfst).comp pfst).comp pfst
+      have sh : ComputableInPolyTime eSt unaryUnit (fun s ↦ s.1.1.1.2) :=
+        ((pfst.comp pfst).comp pfst).comp psnd
+      have si : ComputableInPolyTime eSt unaryUnit (fun s ↦ s.1.2) := pfst.comp psnd
+      have sw : ComputableInPolyTime eSt eRaw (fun s ↦ s.2) := psnd
+      have sb : ComputableInPolyTime eSt unaryUnit (fun s ↦ leadTrue s.2) :=
+        sw.comp poly_leadTrue
+      have sa : ComputableInPolyTime eSt encodeBinaryNat
+          (fun s ↦ evalBits (s.2.drop (leadTrue s.2 + 1))) :=
+        computableInPolyTime_of_raw
+          ((polyTime_list_drop sw (padd sb (pconst 1))).comp computableInPolyTime_normBits)
+          fun _ ↦ normBits_eq_encodeBinaryNat _
+      have hcond : ComputableInPolyTime eSt encodeBool
+          (fun s ↦ decide (s.1.1.1.1 ≤ evalBits (s.2.drop (leadTrue s.2 + 1)))) :=
+        (sr.prodMk sa).comp computableInPolyTime_le_bin
+      have hkeep : ComputableInPolyTime eSt eRaw
+          (fun s ↦ List.replicate (leadTrue s.2) true ++
+            false :: encodeBinaryNat (evalBits (s.2.drop (leadTrue s.2 + 1)))) :=
+        papp (polyTime_list_replicate sb (pconst true))
+          (polyTime_list_cons (pconst false) (sa.comp computableInPolyTime_encodeBinaryNat_raw))
+      have hmul : ComputableInPolyTime eSt encodeBinaryNat
+          (fun s ↦ evalBits (s.2.drop (leadTrue s.2 + 1)) * s.1.1.1.2) :=
+        (sa.prodMk (sh.comp computableInPolyTime_unary_to_bin)).comp computableInPolyTime_mul_bin
+      have hupd : ComputableInPolyTime eSt eRaw
+          (fun s ↦ List.replicate (s.1.2 + 2) true ++
+            false :: encodeBinaryNat (evalBits (s.2.drop (leadTrue s.2 + 1)) * s.1.1.1.2)) :=
+        papp (polyTime_list_replicate (padd si (pconst 2)) (pconst true))
+          (polyTime_list_cons (pconst false) (hmul.comp computableInPolyTime_encodeBinaryNat_raw))
+      exact (ComputableInPolyTime.ite hcond hkeep hupd).of_eq fun s ↦ by
+        dsimp only [stepRaw, stepM, decPairM, encPairM]
+        by_cases hc : s.1.1.1.1 ≤ evalBits (s.2.drop (leadTrue s.2 + 1)) <;> simp [hc]
+    have hinv : ∀ (g : (ℕ × ℕ) × ℕ) (j : ℕ), j ≤ g.2 →
+        let st := (List.range j).foldl (stepM g.1.1 g.1.2) (g.1.2, 1)
+        iterUnary stepRaw initRaw g j = encPairM st ∧
+          st.1 ≤ max g.1.2 (g.1.1 * g.1.2) ∧ st.2 ≤ g.2 + 2 := by
+      intro g j hj
+      induction j with
+      | zero => exact ⟨by simp [iterUnary_zero, initRaw], le_max_left _ _, by dsimp; omega⟩
+      | succ j ih =>
+        obtain ⟨h1, h2, h3⟩ := ih (Nat.le_of_succ_le hj)
+        rw [iterUnary_succ, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, h1]
+        set st := (List.range j).foldl (stepM g.1.1 g.1.2) (g.1.2, 1)
+        refine ⟨by simp [stepRaw, hdec_enc], ?_⟩
+        dsimp only [stepM]
+        split_ifs with hle
+        · exact ⟨h2, h3⟩
+        · exact ⟨(Nat.mul_le_mul_right _ (le_of_not_ge hle)).trans (le_max_right _ _), by omega⟩
+    have hbound : ComputableInPolyTime eG unaryUnit (fun g : (ℕ × ℕ) × ℕ ↦ g.2) := psnd
+    have hiter := hbound.iterate_unary
+      hinit hstep (Polynomial.X + Polynomial.C 3) fun g j hj ↦ by
+        obtain ⟨h1, h2, h3⟩ := hinv g j hj
+        rw [h1]
+        have hlenG : (encodeProdList (encodeProdList encodeBinaryNat unaryUnit) unaryUnit g).length
+            = (encodeBinaryNat g.1.1).length + g.1.2 + g.2 := by
+          simp [unaryUnit_def]
+        have hsz : (encodeBinaryNat
+            ((List.range j).foldl (stepM g.1.1 g.1.2) (g.1.2, 1)).1).length ≤
+            (encodeBinaryNat g.1.1).length + g.1.2 := by
+          refine length_encodeBinaryNat_le_of_lt_two_pow _ _ ?_
+          have hb1 : g.1.1 < 2 ^ (encodeBinaryNat g.1.1).length :=
+            lt_two_pow_length_encodeBinaryNat g.1.1
+          have hb2 : g.1.2 < 2 ^ g.1.2 := Nat.lt_two_pow_self
+          have hb3 : g.1.1 * g.1.2 < 2 ^ ((encodeBinaryNat g.1.1).length + g.1.2) := by
+            rw [pow_add]; exact Nat.mul_lt_mul'' hb1 hb2
+          exact lt_of_le_of_lt h2
+            (max_lt (lt_of_lt_of_le hb2 (Nat.pow_le_pow_right (by decide) (by omega))) hb3)
+        simp only [encPairM, List.length_append, List.length_replicate, List.length_cons,
+          Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_C]
+        rw [hlenG]
+        omega
+    exact (hiter.comp poly_leadTrue).of_eq fun g ↦ by
+      dsimp only [Function.comp_apply, execFindM]
+      rw [(hinv g g.2 le_rfl).1, leadTrue_rep_false_append]
+  have hm : ComputableInPolyTime eNat3 unaryUnit
+      (fun x ↦ execFindM (rFn x.1)
+        (execFindH p q (72 * B * execClog2 x.1 * execClog2 (rFn x.1))) (execClog2 (rFn x.1))) :=
+    ((hr.prodMk hh).prodMk hwR).comp hfindM
   let qFn (x : ℕ × ℕ × ℕ) : ℕ :=
     3 * B * execFindM (rFn x.1)
       (execFindH p q (72 * B * execClog2 x.1 * execClog2 (rFn x.1))) (execClog2 (rFn x.1)) *
       execClog2 x.1 * execFindH p q (72 * B * execClog2 x.1 * execClog2 (rFn x.1))
-  have hQ : ComputableInPolyTime qFn encNat3 encUnary :=
-    unary_mul' (unary_mul' (unary_mul' (const (3 * B)) hm) hwU) hh
-  have ht₀ := (unary_clog_const 2).comp hQ
-  have hpowT₀ := unary_pow_clog_const hQ 2 2
-  have hoff_fn : ComputableInPolyTime coprimeOffset encUnary encUnary := by
-    unfold coprimeOffset; fun_prop
-  have hoff := hoff_fn.comp ht₀
-  have ht := unary_add' ht₀ hoff
-  have hBnd : ComputableInPolyTime
-      (fun x ↦ 2 ^ (coprimeOffset (Nat.clog 2 (qFn x)) + 1) * 2 ^ Nat.clog 2 (qFn x))
-      encNat3 encUnary := by
-    have hfac : ComputableInPolyTime _ encNat3 encUnary :=
-      ComputableInPolyTime.ite' (unary_beq hoff (const 0)) (const 2)
-        (ComputableInPolyTime.ite' (unary_beq hoff (const 1)) (const 4)
-          (ComputableInPolyTime.ite' (unary_beq hoff (const 2)) (const 8) (const 16)))
-    convert unary_mul' hfac hpowT₀ using 1
-    funext x
-    congr 1
-    have := coprimeOffset_le_three (Nat.clog 2 (qFn x))
-    set o := coprimeOffset (Nat.clog 2 (qFn x)) with ho
-    rcases (show o = 0 ∨ o = 1 ∨ o = 2 ∨ o = 3 by omega) with h | h | h | h <;>
-      simp [Function.comp_apply, ← ho, h]
-  have hfindS : ComputableInPolyTime (fun g : ℕ × ℕ ↦ execFindS g.1 g.2)
-      (encPair encUnary encUnary) encUnary := by
-    unfold execFindS
-    let encG := encPair encUnary encUnary
-    let encStep := encPair (encPair encG encUnary) encUnary
-    have hstep : ComputableInPolyTime
-        (fun s : ((ℕ × ℕ) × ℕ) × ℕ ↦
-          if s.1.1.1 ≤ 2 * s.1.2 * max 1 s.1.1.2 then s.1.2 else 3 * s.1.2)
-        encStep encUnary := by
-      have hd : ComputableInPolyTime
-          (fun s : ((ℕ × ℕ) × ℕ) × ℕ ↦
-            if decide (s.1.1.1 ≤ 2 * s.1.2 * max 1 s.1.1.2) then s.1.2 else 3 * s.1.2)
-          encStep encUnary := by fun_prop
-      convert hd using 1
-      funext s; by_cases hc : s.1.1.1 ≤ 2 * s.1.2 * max 1 s.1.1.2 <;> simp [hc]
-    exact (foldlWith_spec (encA := encUnary) (encL := encList encUnary)
-      (encP := encG) (encB := encUnary)
-      (par := id) (list := fun g ↦ List.range g.1) (init := fun _ ↦ 1)
-      (step := fun par s _ ↦ if par.1 ≤ 2 * s * max 1 par.2 then s else 3 * s)
-      id' (unary_range' (fst _ _)) (const 1) hstep
-      (fun g _ s ↦ s ≤ 3 * g.1 + 1) (fun _ ↦ by omega)
-      (fun g _ s _ _ hinv ↦ by
+  have hQ : ComputableInPolyTime eNat3 unaryUnit qFn :=
+    pmul (pmul (pmul (pconst (3 * B)) hm) hwU) hh
+  have ht₀ : ComputableInPolyTime eNat3 unaryUnit (fun x ↦ Nat.clog 2 (qFn x)) :=
+    (hQ.comp (computableInPolyTime_unary_to_bin.comp hclog)).of_eq fun x ↦ execClog2_eq (qFn x)
+  have hpowT₀ : ComputableInPolyTime eNat3 unaryUnit (fun x ↦ 2 ^ Nat.clog 2 (qFn x)) :=
+    hQ.comp poly_powTwoClog
+  have hoff_fn : ComputableInPolyTime unaryUnit unaryUnit coprimeOffset := by
+    have hm6 : ComputableInPolyTime unaryUnit unaryUnit (fun t₀ : ℕ ↦ t₀ % 6) :=
+      pmod (computableInPolyTime_id unaryUnit) (pconst 6)
+    have h01 := (peq hm6 (pconst 1)).or (peq hm6 (pconst 5))
+    have h02 := (peq hm6 (pconst 0)).or (peq hm6 (pconst 4))
+    have h03 := peq hm6 (pconst 3)
+    exact (ComputableInPolyTime.ite h01 (pconst 0)
+      (ComputableInPolyTime.ite h02 (pconst 1)
+        (ComputableInPolyTime.ite h03 (pconst 2) (pconst 3)))).of_eq fun t₀ ↦ by
+      unfold coprimeOffset
+      have hbe (a b : ℕ) : (a == b) = decide (a = b) := by apply Bool.eq_iff_iff.2; simp
+      simp [hbe]
+  have hoff : ComputableInPolyTime eNat3 unaryUnit (fun x ↦ coprimeOffset (Nat.clog 2 (qFn x))) :=
+    ht₀.comp hoff_fn
+  have ht : ComputableInPolyTime eNat3 unaryUnit
+      (fun x ↦ Nat.clog 2 (qFn x) + coprimeOffset (Nat.clog 2 (qFn x))) := padd ht₀ hoff
+  have hBnd : ComputableInPolyTime eNat3 unaryUnit
+      (fun x ↦ 2 ^ (coprimeOffset (Nat.clog 2 (qFn x)) + 1) * 2 ^ Nat.clog 2 (qFn x)) := by
+    have hfac : ComputableInPolyTime eNat3 unaryUnit _ :=
+      ComputableInPolyTime.ite (peq hoff (pconst 0)) (pconst 2)
+        (ComputableInPolyTime.ite (peq hoff (pconst 1)) (pconst 4)
+          (ComputableInPolyTime.ite (peq hoff (pconst 2)) (pconst 8) (pconst 16)))
+    exact (pmul hfac hpowT₀).of_eq fun x ↦ by
+      congr 1
+      have := coprimeOffset_le_three (Nat.clog 2 (qFn x))
+      set o := coprimeOffset (Nat.clog 2 (qFn x)) with ho
+      rcases (show o = 0 ∨ o = 1 ∨ o = 2 ∨ o = 3 by omega) with h | h | h | h <;>
+        simp [h]
+  have hfindS : ComputableInPolyTime (encodeProdList unaryUnit unaryUnit) unaryUnit
+      (fun g : ℕ × ℕ ↦ execFindS g.1 g.2) := by
+    let eG := encodeProdList unaryUnit unaryUnit
+    let eSt := encodeProdList (encodeProdList eG unaryUnit) eRaw
+    let stepS (g : ℕ × ℕ) (s : ℕ) (_ : ℕ) : ℕ :=
+      if g.1 ≤ 2 * s * max 1 g.2 then s else 3 * s
+    let stepRaw (p : ((ℕ × ℕ) × ℕ) × List Bool) : List Bool :=
+      if p.1.1.1 ≤ 2 * p.2.length * max 1 p.1.1.2 then p.2 else p.2 ++ p.2 ++ p.2
+    have hstep : ComputableInPolyTime eSt eRaw stepRaw := by
+      have swU : ComputableInPolyTime eSt unaryUnit (fun p ↦ p.1.1.1) := (pfst.comp pfst).comp pfst
+      have st : ComputableInPolyTime eSt unaryUnit (fun p ↦ p.1.1.2) := (pfst.comp pfst).comp psnd
+      have smax : ComputableInPolyTime eSt unaryUnit (fun p ↦ max 1 p.1.1.2) :=
+        (ComputableInPolyTime.ite (ple (pconst 1) st) st (pconst 1)).of_eq fun p ↦ by
+          by_cases h : 1 ≤ p.1.1.2 <;> simp [h, le_of_not_ge]
+      have hs : ComputableInPolyTime eSt unaryUnit (fun p ↦ p.2.length) := plen psnd
+      have hcond := ple swU (pmul (pmul (pconst 2) hs) smax)
+      exact (ComputableInPolyTime.ite hcond psnd (papp (papp psnd psnd) psnd)).of_eq fun p ↦ by
+        dsimp only [stepRaw]; by_cases hc : p.1.1.1 ≤ 2 * p.2.length * max 1 p.1.1.2 <;> simp [hc]
+    have hinv : ∀ (g : ℕ × ℕ) (j : ℕ),
+        let s := (List.range j).foldl (stepS g) 1
+        iterUnary stepRaw (fun _ ↦ [true]) g j = List.replicate s true ∧ s ≤ 3 * g.1 + 1 := by
+      intro g j
+      induction j with
+      | zero => exact ⟨by simp [iterUnary_zero], by dsimp; omega⟩
+      | succ j ih =>
+        obtain ⟨h1, h2⟩ := ih
+        rw [iterUnary_succ, List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, h1]
+        set s := (List.range j).foldl (stepS g) 1
+        dsimp only [stepRaw, stepS]
+        rw [List.length_replicate]
         split_ifs with hle
-        · exact hinv
+        · exact ⟨rfl, h2⟩
         · have hlt : 2 * s * max 1 g.2 < g.1 := lt_of_not_ge hle
           have hm1 : 1 ≤ max 1 g.2 := le_max_left 1 g.2
           have hs_lt : 2 * s < g.1 := by nlinarith
-          omega)
-      (size := fun g ↦ 3 * g.1 + 1)
-      (by
-        have pg : PolyBounded (fun g ↦ (encG g).length) (fun g ↦ g.1) := by
-          have hp0 := (fst encUnary encUnary).polyBounded_length
-          simpa only [encUnary_apply, List.length_replicate] using hp0
-        exact ((PolyBounded.of_forall_le 3 0 (by simp)).mul pg).add (.of_forall_le 1 0 (by simp)))
-      (fun g _ s _ hinv ↦ by
-        rw [encUnary_apply, List.length_replicate]
-        exact hinv)).1
-  have hs := hfindS.comp (hwU.prod ht)
-  have hval := computableInPolyTime_lsbValue.comp (computableInPolyTime_pvNeighborBits.comp
-    ((bitsLow hwU hu).prod (hBnd.prod (ht.prod (hs.prod (hm.prod
-      ((computableInPolyTime_bits_unary.comp hh).prod (bitsLow ht hj))))))))
-  have hguard : ComputableInPolyTime
-      (fun x : ℕ × ℕ × ℕ ↦ decide (rFn x.1 ≤ 1 ∨ x.1 < rFn x.1)) encNat3 encBool := by
-    have hor : ComputableInPolyTime
-        (fun x : ℕ × ℕ × ℕ ↦ decide (rFn x.1 < 2) || decide (x.1 < rFn x.1)) encNat3 encBool := by
-      have := binary_lt' hr (const 2); have := binary_lt' hM hr; fun_prop
-    have heq : (fun x : ℕ × ℕ × ℕ ↦ decide (rFn x.1 ≤ 1 ∨ x.1 < rFn x.1)) =
-        fun x ↦ decide (rFn x.1 < 2) || decide (x.1 < rFn x.1) := by
-      funext x
-      rw [← Bool.decide_or]
-      exact decide_eq_decide.2 (by omega)
-    rwa [heq]
-  exact ComputableInPolyTime.ite' hguard (const 0) hval
+          refine ⟨by rw [← List.replicate_add, ← List.replicate_add]; congr 1; omega, by omega⟩
+    have hiter := (pfst (ea := unaryUnit) (eb := unaryUnit)).iterate_unary (pconst [true]) hstep
+      (Polynomial.C 3 * Polynomial.X + Polynomial.C 1) fun g j _ ↦ by
+        obtain ⟨h1, h2⟩ := hinv g j
+        rw [h1, List.length_replicate]
+        have hlenG : g.1 ≤ (encodeProdList unaryUnit unaryUnit g).length := by simp [unaryUnit_def]
+        simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+        omega
+    exact (plen hiter).of_eq fun g ↦ by
+      dsimp only [Function.comp_apply, execFindS]
+      rw [(hinv g g.1).1, List.length_replicate]
+  have hs : ComputableInPolyTime eNat3 unaryUnit
+      (fun x ↦ execFindS (execClog2 x.1)
+        (Nat.clog 2 (qFn x) + coprimeOffset (Nat.clog 2 (qFn x)))) := (hwU.prodMk ht).comp hfindS
+  have hbitsLow : ∀ {w n : ℕ × ℕ × ℕ → ℕ},
+      ComputableInPolyTime eNat3 unaryUnit w → ComputableInPolyTime eNat3 encodeBinaryNat n →
+      ComputableInPolyTime eNat3 eRaw (fun x ↦ lowBits (w x) (n x)) := fun {w n} hw hn ↦
+    (hw.build_bool_list (((pfst.comp hn).prodMk psnd).comp computableInPolyTime_testBit_bin)).of_eq
+      fun x ↦ by
+        refine List.ext_getElem (by simp [lowBits]) fun i hi _ ↦ ?_
+        simp only [lowBits, List.getElem_map, List.getElem_range, Function.comp_apply]
+        have htb := testBit_lsbValue (encodeBinaryNat (n x)) i
+        simpa only [lsbValue, evalBits_encodeBinaryNat] using htb.symm
+  have hhBits : ComputableInPolyTime eNat3 eRaw
+      (fun x ↦ (execFindH p q (72 * B * execClog2 x.1 * execClog2 (rFn x.1))).bits) :=
+    ((hh.comp computableInPolyTime_unary_to_bin).comp
+      computableInPolyTime_encodeBinaryNat_raw).of_eq fun _ ↦ encodeBinaryNat_def _
+  let ePar := encodeProdList unaryUnit (encodeProdList unaryUnit (encodeProdList unaryUnit
+    (encodeProdList unaryUnit (encodeProdList eRaw eRaw))))
+  let ePvIn := encodeProdList eRaw ePar
+  have hbPar : HasCslibEncoding ePar encPvParam := inferInstance
+  have hbPvIn : HasCslibEncoding ePvIn (encPair encBits encPvParam) := inferInstance
+  have hPack : ComputableInPolyTime eNat3 ePvIn
+      (fun x ↦ (lowBits (execClog2 x.1) x.2.1,
+        (2 ^ (coprimeOffset (Nat.clog 2 (qFn x)) + 1) * 2 ^ Nat.clog 2 (qFn x),
+         (Nat.clog 2 (qFn x) + coprimeOffset (Nat.clog 2 (qFn x)),
+          (execFindS (execClog2 x.1) (Nat.clog 2 (qFn x) + coprimeOffset (Nat.clog 2 (qFn x))),
+           (execFindM (rFn x.1)
+              (execFindH p q (72 * B * execClog2 x.1 * execClog2 (rFn x.1))) (execClog2 (rFn x.1)),
+            ((execFindH p q (72 * B * execClog2 x.1 * execClog2 (rFn x.1))).bits,
+             lowBits (Nat.clog 2 (qFn x) + coprimeOffset (Nat.clog 2 (qFn x))) x.2.2))))))) :=
+    (hbitsLow hwU hu).prodMk (hBnd.prodMk (ht.prodMk (hs.prodMk (hm.prodMk
+      (hhBits.prodMk (hbitsLow ht hj))))))
+  have hval : ComputableInPolyTime eNat3 encodeBinaryNat
+      (fun x ↦
+        let par := execGuvParams p q B x.1 (rFn x.1)
+        lsbValue (pvNeighborBits (lowBits par.1 x.2.1)
+          par.2.1 par.2.2.1 par.2.2.2.1 par.2.2.2.2.1 par.2.2.2.2.2.bits
+          (lowBits par.2.2.1 x.2.2))) :=
+    computableInPolyTime_of_encode_eq
+      (((hPack.comp hbPvIn.to_cslib).comp computableInPolyTime_pvNeighborBits).comp
+        computableInPolyTime_lsbValue) fun _ ↦ rfl
+  have hguard : ComputableInPolyTime eNat3 encodeBool
+      (fun x : ℕ × ℕ × ℕ ↦ decide (rFn x.1 ≤ 1 ∨ x.1 < rFn x.1)) :=
+    (((hr.prodMk (pconst 2)).comp computableInPolyTime_lt_bin).or
+      ((hM.prodMk hr).comp computableInPolyTime_lt_bin)).of_eq fun x ↦ by
+        dsimp only [Function.comp_apply]
+        rw [← Bool.decide_or]
+        exact decide_eq_decide.2 (by omega)
+  exact computableInPolyTime_of_encode_eq
+    (hbNat3.of_cslib.comp (ComputableInPolyTime.ite hguard (pconst 0) hval)) fun _ ↦ rfl
 
 /-- **Uniform Guruswami–Umans–Vadhan `ExplicitBipartiteFamily`**: for every positive rational
 `γ = p / q` (`1 ≤ p`, `1 ≤ q`), rational `ε = 1 / B` (`2 ≤ B`), and polynomial-time function
@@ -788,7 +989,7 @@ private theorem poly_execGuvNeighbor (p q B : ℕ) {rFn : ℕ → ℕ}
 vertex count `M` (`G.leftSize M = M`) realizing the Guruswami–Umans–Vadhan lossless expansion,
 right vertex count, and left degree bounds at every `M` with `rFn M ≤ M`. -/
 theorem guruswami_umans_vadhan_explicit_family {p q B : ℕ} (hp : 1 ≤ p) (hq : 1 ≤ q) (hB : 2 ≤ B)
-    {rFn : ℕ → ℕ} (hrFn : ComputableInPolyTime rFn encNat encNat) :
+    {rFn : ℕ → ℕ} (hrFn : MultiTapePolyTime rFn encNat encNat) :
     let γ : ℝ := (p : ℝ) / (q : ℝ)
     let ε : ℝ := 1 / (B : ℝ)
     ∃ (G : ExplicitBipartiteFamily) (Cγ : ℝ),

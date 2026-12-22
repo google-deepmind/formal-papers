@@ -66,6 +66,8 @@ results in this module are proved under standard Lean axioms.
   doi:10.1109/tit.2009.2021379.
 - F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland
   Mathematical Library 16, North-Holland, Amsterdam, 1977, ISBN 0-444-85193-3.
+* Yixin Wang, Xiao Ma, *Coding Theorems for Repetition and Superposition Codes over Binary-Input
+  Output-Symmetric Channels*, arXiv:2402.13603 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

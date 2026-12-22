@@ -7,7 +7,8 @@ public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.ZMod.Basic
 
 import Mathlib.Algebra.MvPolynomial.CommRing
-import TauCeti.Algebra.MvPolynomial.Monad
+import Mathlib.Algebra.MvPolynomial.Variables
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Razborov--Smolensky Parity Lower Bound for $\mathsf{AC}^0$
@@ -33,6 +34,11 @@ $\mathsf{NC}^1$ from $\mathsf{AC}^0$.
   `BooleanCircuit.parity_not_in_ac0`, `BooleanCircuit.nc1_not_subset_ac0`: quantitative
   finite-$n$ parity lower bound, $\mathrm{PARITY} \notin \mathsf{AC}^0$, and
   $\mathsf{NC}^1 \not\subseteq \mathsf{AC}^0$.
+
+## References
+
+* Karen Sargsyan, *Functorial Neural Architectures from Higher Inductive Types*,
+  arXiv:2603.16123 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -96,22 +102,22 @@ private lemma card_linear_kernel_eq {α : Type*} [Fintype α] [DecidableEq α]
       Fintype.card (α → ZMod 3) := by
   let rest := {w : α // w ≠ w₀}
   let e : (α → ZMod 3) ≃ ZMod 3 × (rest → ZMod 3) :=
-    { toFun := fun f ↦ (∑ w : α, f w * a w, fun w ↦ f w.1)
+    { toFun := fun f ↦ (∑ w : α, f w * a w, fun w ↦ f w.val)
       invFun := fun p w ↦
-        if hw : w = w₀ then p.1 - ∑ u : rest, p.2 u * a u.1 else p.2 ⟨w, hw⟩
+        if hw : w = w₀ then p.1 - ∑ u : rest, p.2 u * a u.val else p.2 ⟨w, hw⟩
       left_inv := fun f ↦ by
         ext w
         by_cases hw : w = w₀
         · subst hw
           simp only [↓reduceDIte]
-          have hsum : ∑ u : α, f u * a u = f w + ∑ u : rest, f u.1 * a u.1 := by
+          have hsum : ∑ u : α, f u * a u = f w + ∑ u : rest, f u.val * a u.val := by
             rw [← Finset.add_sum_erase Finset.univ (fun u ↦ f u * a u) (Finset.mem_univ w),
               hw₀, mul_one]
             congr 1
             refine Finset.sum_bij (fun u hu ↦ ⟨u, (Finset.mem_erase.mp hu).1⟩)
               (fun _ _ ↦ Finset.mem_univ _)
               (fun _ _ _ _ h ↦ by simpa using congrArg Subtype.val h)
-              (fun u _ ↦ ⟨u.1, Finset.mem_erase.mpr ⟨u.2, Finset.mem_univ _⟩, rfl⟩)
+              (fun u _ ↦ ⟨u.val, Finset.mem_erase.mpr ⟨u.property, Finset.mem_univ _⟩, rfl⟩)
               (fun _ _ ↦ rfl)
           rw [hsum]; ring
         · simp [hw]
@@ -122,15 +128,15 @@ private lemma card_linear_kernel_eq {α : Type*} [Fintype α] [DecidableEq α]
           simp only [↓reduceDIte, hw₀, mul_one]
           have hrest :
               ∑ u ∈ Finset.univ.erase w₀,
-                (if hu : u = w₀ then p.1 - ∑ v : rest, p.2 v * a v.1 else p.2 ⟨u, hu⟩) * a u =
-              ∑ u : rest, p.2 u * a u.1 := by
+                (if hu : u = w₀ then p.1 - ∑ v : rest, p.2 v * a v.val else p.2 ⟨u, hu⟩) * a u =
+              ∑ u : rest, p.2 u * a u.val := by
             refine Finset.sum_bij (fun u hu ↦ ⟨u, (Finset.mem_erase.mp hu).1⟩)
               (fun _ _ ↦ Finset.mem_univ _)
               (fun _ _ _ _ h ↦ by simpa using congrArg Subtype.val h)
-              (fun u _ ↦ ⟨u.1, Finset.mem_erase.mpr ⟨u.2, Finset.mem_univ _⟩, rfl⟩)
+              (fun u _ ↦ ⟨u.val, Finset.mem_erase.mpr ⟨u.property, Finset.mem_univ _⟩, rfl⟩)
               (fun u hu ↦ by simp [(Finset.mem_erase.mp hu).1])
           rw [hrest]; ring
-        · simp [x.2] }
+        · simp [x.property] }
   let S := Finset.univ.filter (fun f : α → ZMod 3 ↦ ∑ w : α, f w * a w = 0)
   let T : Finset (ZMod 3 × (rest → ZMod 3)) := Finset.univ.filter (fun p ↦ p.1 = 0)
   have hST : S.card = T.card := by
@@ -161,18 +167,18 @@ private lemma card_sup_poly_bad_le {n ℓ : ℕ} {α : Type*} [DecidableEq α]
       boolToZMod3 (val w)) :
     (Finset.univ.filter (fun r : Fin ℓ → s → ZMod 3 ↦
       MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-        (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.1) ^ 2)) ≠
+        (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.val) ^ 2)) ≠
         boolToZMod3 (s.sup val))).card * 3 ^ ℓ ≤ Fintype.card (Fin ℓ → s → ZMod 3) := by
   by_cases htrue : ∃ w₀ ∈ s, val w₀ = true
   · rcases htrue with ⟨w₀, hw₀, hval₀⟩
     have hsup : s.sup val = true :=
       le_antisymm (Bool.le_true _) (by simpa [hval₀] using Finset.le_sup (f := val) hw₀)
     let badOne : Finset (s → ZMod 3) :=
-      Finset.univ.filter (fun f : s → ZMod 3 ↦ ∑ w : s, f w * boolToZMod3 (val w.1) = 0)
+      Finset.univ.filter (fun f : s → ZMod 3 ↦ ∑ w : s, f w * boolToZMod3 (val w.val) = 0)
     have hsub :
         Finset.univ.filter (fun r : Fin ℓ → s → ZMod 3 ↦
           MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-            (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.1) ^ 2)) ≠
+            (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.val) ^ 2)) ≠
             boolToZMod3 (s.sup val)) ⊆
         Finset.univ.filter (fun r : Fin ℓ → s → ZMod 3 ↦ ∀ t : Fin ℓ, r t ∈ badOne) := by
       intro r hr
@@ -182,20 +188,20 @@ private lemma card_sup_poly_bad_le {n ℓ : ℕ} {α : Type*} [DecidableEq α]
       simp only [badOne, Finset.mem_filter, Finset.mem_univ, true_and]
       by_contra hnz
       have hsq :
-          (∑ w : s, r t w * MvPolynomial.eval (fun i ↦ boolToZMod3 (v i)) (P w.1)) ^ 2 = 1 := by
-        have heq : ∑ w : s, r t w * MvPolynomial.eval (fun i ↦ boolToZMod3 (v i)) (P w.1) =
-            ∑ w : s, r t w * boolToZMod3 (val w.1) :=
-          Finset.sum_congr rfl fun w _ ↦ by rw [hP w.1 w.2]
+          (∑ w : s, r t w * MvPolynomial.eval (fun i ↦ boolToZMod3 (v i)) (P w.val)) ^ 2 = 1 := by
+        have heq : ∑ w : s, r t w * MvPolynomial.eval (fun i ↦ boolToZMod3 (v i)) (P w.val) =
+            ∑ w : s, r t w * boolToZMod3 (val w.val) :=
+          Finset.sum_congr rfl fun w _ ↦ by rw [hP w.val w.property]
         rw [heq]
         exact zmod3_sq_eq_one_of_ne_zero hnz
       have hzero : MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-          (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.1) ^ 2) = 0 := by
+          (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.val) ^ 2) = 0 := by
         rw [map_sub, map_one, map_pow, map_sum]
         simp_rw [map_mul, MvPolynomial.eval_C]
         rw [hsq, sub_self]
       exact hr (by rw [Finset.prod_eq_zero (Finset.mem_univ t) hzero, sub_zero])
     have hcard_one : badOne.card * 3 = Fintype.card (s → ZMod 3) :=
-      card_linear_kernel_eq (fun w : s ↦ boolToZMod3 (val w.1)) (w₀ := ⟨w₀, hw₀⟩)
+      card_linear_kernel_eq (fun w : s ↦ boolToZMod3 (val w.val)) (w₀ := ⟨w₀, hw₀⟩)
         (by simp [hval₀])
     have hcard_pi :
         (Finset.univ.filter (fun r : Fin ℓ → s → ZMod 3 ↦ ∀ t : Fin ℓ, r t ∈ badOne)).card =
@@ -205,7 +211,8 @@ private lemma card_sup_poly_bad_le {n ℓ : ℕ} {α : Type*} [DecidableEq α]
             Fintype.card (Fin ℓ → badOne) := by
         refine Finset.card_bij (fun r hr t ↦ ⟨r t, (Finset.mem_filter.mp hr).2 t⟩)
           (fun _ _ ↦ Finset.mem_univ _) ?_
-          (fun f _ ↦ ⟨fun t ↦ (f t).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun t ↦ (f t).2⟩,
+          (fun f _ ↦ ⟨fun t ↦ (f t).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, fun t ↦
+              (f t).property⟩,
             rfl⟩)
         intro r₁ r₂ _ _ h
         ext t w
@@ -214,7 +221,7 @@ private lemma card_sup_poly_bad_le {n ℓ : ℕ} {α : Type*} [DecidableEq α]
     calc
       (Finset.univ.filter (fun r : Fin ℓ → s → ZMod 3 ↦
         MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-          (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.1) ^ 2)) ≠
+          (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.val) ^ 2)) ≠
           boolToZMod3 (s.sup val))).card * 3 ^ ℓ
           ≤ badOne.card ^ ℓ * 3 ^ ℓ := by
             rw [← hcard_pi]
@@ -229,20 +236,21 @@ private lemma card_sup_poly_bad_le {n ℓ : ℕ} {α : Type*} [DecidableEq α]
     have hempty :
         Finset.univ.filter (fun r : Fin ℓ → s → ZMod 3 ↦
           MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-            (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.1) ^ 2)) ≠
+            (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.val) ^ 2)) ≠
             boolToZMod3 (s.sup val)) = ∅ := by
       rw [Finset.filter_eq_empty_iff]
       intro r _
       push Not
       rw [hsup, boolToZMod3_false, map_sub, map_one, map_prod]
       have hprod : ∏ t : Fin ℓ, MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-          (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.1) ^ 2) = 1 := by
+          (1 - (∑ w : s, MvPolynomial.C (r t w) * P w.val) ^ 2) = 1 := by
         refine Finset.prod_eq_one fun t _ ↦ ?_
         rw [map_sub, map_one, map_pow, map_sum]
         have hzero : ∑ w : s, MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-            (MvPolynomial.C (r t w) * P w.1) = 0 := by
+            (MvPolynomial.C (r t w) * P w.val) = 0 := by
           refine Finset.sum_eq_zero fun w _ ↦ ?_
-          rw [map_mul, MvPolynomial.eval_C, hP w.1 w.2, hfalse w.1 w.2, boolToZMod3_false, mul_zero]
+          rw [map_mul, MvPolynomial.eval_C, hP w.val w.property, hfalse w.val w.property,
+              boolToZMod3_false, mul_zero]
         rw [hzero]; norm_num
       rw [hprod, sub_self]
     rw [hempty, Finset.card_empty, zero_mul]
@@ -266,9 +274,9 @@ private noncomputable def gatePolyStep {n ℓ k : ℕ} :
     MvPolynomial (Fin n) (ZMod 3)
   | .compl w, wireP, _ => 1 - wireP w
   | .sup s, wireP, rk =>
-    1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * wireP w.1) ^ 2)
+    1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * wireP w.val) ^ 2)
   | .inf s, wireP, rk =>
-    ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 - wireP w.1)) ^ 2)
+    ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 - wireP w.val)) ^ 2)
 
 private noncomputable def gatePoly {n : ℕ} (C : UnboundedCircuit (Fin n)) (ℓ : ℕ)
     (r : (k : Fin C.size) → GateChoice C ℓ k) (k : Fin C.size) :
@@ -331,12 +339,12 @@ private lemma totalDegree_gatePolyStep_le {n ℓ k : ℕ} (hℓ : 1 ≤ ℓ)
   have hdeg_prod : ∀ {M : ℕ} (s : Finset (Wire (Fin n) k))
       (f : Wire (Fin n) k → MvPolynomial (Fin n) (ZMod 3))
       (hf : ∀ w ∈ s, (f w).totalDegree ≤ M) (c : Fin ℓ → s → ZMod 3),
-      (∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (c t w) * f w.1) ^ 2)).totalDegree ≤
+      (∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (c t w) * f w.val) ^ 2)).totalDegree ≤
         2 * ℓ * M := by
     intro M s f hf c
     refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
     calc
-      ∑ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (c t w) * f w.1) ^ 2).totalDegree
+      ∑ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (c t w) * f w.val) ^ 2).totalDegree
           ≤ ∑ _t : Fin ℓ, (2 * M) := by
             refine Finset.sum_le_sum fun t _ ↦ (MvPolynomial.totalDegree_sub _ _).trans
               (max_le (by simp) ?_)
@@ -344,7 +352,7 @@ private lemma totalDegree_gatePolyStep_le {n ℓ k : ℕ} (hℓ : 1 ≤ ℓ)
             refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun w _ ↦ ?_)
             refine (MvPolynomial.totalDegree_mul _ _).trans ?_
             rw [MvPolynomial.totalDegree_C, zero_add]
-            exact hf w.1 w.2
+            exact hf w.val w.property
       _ = 2 * ℓ * M := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]; ring
   cases g with
@@ -420,7 +428,7 @@ private lemma card_bad_gatePolyStep_le {n ℓ k : ℕ} (g : UnboundedGate (Fin n
         (MvPolynomial.eval (fun i ↦ boolToZMod3 (v i)) (gatePolyStep (.inf s) wireP rk) ≠
           boolToZMod3 ((UnboundedGate.inf s).evalVal v prev)) ↔
         (MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-          (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 - wireP w.1)) ^ 2)) ≠
+          (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 - wireP w.val)) ^ 2)) ≠
           boolToZMod3 (s.sup fun w ↦ !(w.evalVal v prev))) := by
       intro rk
       have hcompl : boolToZMod3 ((UnboundedGate.inf s).evalVal v prev) =
@@ -428,7 +436,8 @@ private lemma card_bad_gatePolyStep_le {n ℓ k : ℕ} (g : UnboundedGate (Fin n
         rw [UnboundedGate.evalVal_inf, ← not_finset_inf_bool, hbool (s.inf _)]
       have hev : MvPolynomial.eval (fun i ↦ boolToZMod3 (v i)) (gatePolyStep (.inf s) wireP rk) =
           1 - MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
-            (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 - wireP w.1)) ^ 2)) := by
+            (1 - ∏ t : Fin ℓ, (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 -
+                wireP w.val)) ^ 2)) := by
         simp only [gatePolyStep, map_sub, map_one]; ring
       rw [hev, hcompl]
       exact not_congr sub_right_inj
@@ -439,7 +448,7 @@ private lemma card_bad_gatePolyStep_le {n ℓ k : ℕ} (g : UnboundedGate (Fin n
           (Finset.univ.filter (fun rk : Fin ℓ → s → ZMod 3 ↦
             MvPolynomial.eval (fun i ↦ boolToZMod3 (v i))
               (1 - ∏ t : Fin ℓ,
-                (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 - wireP w.1)) ^ 2)) ≠
+                (1 - (∑ w : s, MvPolynomial.C (rk t w) * (1 - wireP w.val)) ^ 2)) ≠
               boolToZMod3 (s.sup fun w ↦ !(w.evalVal v prev)))).card := by
       refine Finset.card_bij (fun rk _ ↦ rk) ?_ (fun _ _ _ _ h ↦ h) ?_
       · intro rk hr
@@ -504,7 +513,7 @@ theorem exists_mvPolynomial_zmod3_approx_unboundedCircuit (n : ℕ)
     intro k
     let Other := (j : {j : Fin C.size // j ≠ k}) → GateChoice C ℓ j
     let eR : R ≃ GateChoice C ℓ k × Other :=
-      { toFun := fun r ↦ (r k, fun j ↦ r j.1)
+      { toFun := fun r ↦ (r k, fun j ↦ r j.val)
         invFun := fun p j ↦ if h : j = k then h ▸ p.1 else p.2 ⟨j, h⟩
         left_inv := fun r ↦ by
           ext j
@@ -514,13 +523,13 @@ theorem exists_mvPolynomial_zmod3_approx_unboundedCircuit (n : ℕ)
         right_inv := fun p ↦ by
           ext x
           · simp
-          · simp [x.2] }
+          · simp [x.property] }
     let eProd : R × (Fin n → Bool) ≃ (Other × (Fin n → Bool)) × GateChoice C ℓ k :=
-      { toFun := fun p ↦ ((fun j ↦ p.1 j.1, p.2), p.1 k)
+      { toFun := fun p ↦ ((fun j ↦ p.1 j.val, p.2), p.1 k)
         invFun := fun q ↦ (eR.symm (q.2, q.1.1), q.1.2)
         left_inv := fun p ↦ Prod.ext (eR.left_inv p.1) rfl
         right_inv := fun ⟨⟨r', v⟩, rk⟩ ↦
-          Prod.ext (Prod.ext (funext fun j ↦ by simp [eR, j.2]) rfl) (by simp [eR]) }
+          Prod.ext (Prod.ext (funext fun j ↦ by simp [eR, j.property]) rfl) (by simp [eR]) }
     have hcard_eq : (localBad k).card =
         ∑ q : Other × (Fin n → Bool),
           (Finset.univ.filter (fun rk : GateChoice C ℓ k ↦
@@ -774,15 +783,6 @@ private lemma eval_lagrange_indicator {n : ℕ} (w v : Fin n → Bool) :
     · decide
     · exfalso; exact hi₀ (hv.trans hw.symm)
 
-private lemma eval_bind₁_zmod3 {σ τ R : Type*} [CommSemiring R]
-    (f : σ → MvPolynomial τ R) (x : τ → R) (p : MvPolynomial σ R) :
-    MvPolynomial.eval x (MvPolynomial.bind₁ f p) =
-      MvPolynomial.eval (fun i ↦ MvPolynomial.eval x (f i)) p := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [map_add, hp, hq]
-  | mul_X p i hp => simp [map_mul, hp]
-
 /-- **Smolensky Dimension Bound**: Any polynomial `P : MvPolynomial (Fin n) (ZMod 3)` of total
 degree at most `Δ` agrees with `BooleanFunction.parity` on at most the number of subsets of
 `Fin n` of size at most `n / 2 + Δ`. -/
@@ -797,25 +797,27 @@ theorem card_agree_parity_mvPolynomial_zmod3_le (n Δ : ℕ)
       boolToZMod3 (BooleanFunction.parity v))
   let S := Finset.univ.filter (fun I : Finset (Fin n) ↦ I.card ≤ n / 2 + Δ)
   let Q : MvPolynomial (Fin n) (ZMod 3) :=
-    1 + MvPolynomial.bind₁ (fun i ↦ MvPolynomial.C 2 + MvPolynomial.X i) P
+    1 + MvPolynomial.aeval (fun i ↦ MvPolynomial.C 2 + MvPolynomial.X i) P
   have hQ_deg : Q.totalDegree ≤ Δ := by
     refine (MvPolynomial.totalDegree_add _ _).trans (max_le (by simp) ?_)
-    have hsub := MvPolynomial.totalDegree_bind₁_le
-      (f := fun i : Fin n ↦ MvPolynomial.C (2 : ZMod 3) + MvPolynomial.X i) (D := 1)
-      (fun i ↦ (MvPolynomial.totalDegree_add _ _).trans
-        (max_le (by simp) (by rw [MvPolynomial.totalDegree_X]))) P
+    have hsub := MvPolynomial.totalDegree_aeval_le
+      (f := fun i : Fin n ↦ MvPolynomial.C (2 : ZMod 3) + MvPolynomial.X i) (D := 1) P
+      (fun i _ ↦ (MvPolynomial.totalDegree_add _ _).trans
+        (max_le (by simp) (by rw [MvPolynomial.totalDegree_X])))
     exact le_trans hsub (by simpa using hP)
   have hQ_eval : ∀ v ∈ G,
       MvPolynomial.eval (fun i ↦ boolToSignZMod3 (v i)) Q =
         ∏ i : Fin n, boolToSignZMod3 (v i) := by
     intro v hv
     simp only [G, Finset.mem_filter, Finset.mem_univ, true_and] at hv
-    simp only [Q, map_add, map_one, eval_bind₁_zmod3, MvPolynomial.eval_C, MvPolynomial.eval_X]
+    simp only [Q, map_add, map_one]
+    rw [← MvPolynomial.aeval_eq_eval, MvPolynomial.comp_aeval_apply]
+    simp only [MvPolynomial.aeval_eq_eval, map_add, MvPolynomial.eval_C, MvPolynomial.eval_X]
     have hsub : (fun i ↦ (2 : ZMod 3) + boolToSignZMod3 (v i)) =
         (fun i ↦ boolToZMod3 (v i)) := funext fun i ↦ two_add_boolToSignZMod3 (v i)
     rw [hsub, hv, one_add_boolToZMod3_parity]
   let evalSubset : (S → ZMod 3) → (G → ZMod 3) :=
-    fun c v ↦ ∑ I : S, c I * ∏ i ∈ I.1, boolToSignZMod3 (v.1 i)
+    fun c v ↦ ∑ I : S, c I * ∏ i ∈ I.val, boolToSignZMod3 (v.val i)
   have hsurj : Function.Surjective evalSubset := by
     intro f
     let fExt : (Fin n → Bool) → ZMod 3 := fun v ↦ if hv : v ∈ G then f ⟨v, hv⟩ else 0
@@ -866,9 +868,9 @@ theorem card_agree_parity_mvPolynomial_zmod3_le (n Δ : ℕ)
         Finset.prod_eq_one fun i _ ↦ by rw [← sq, boolToSignZMod3_sq]
       rw [hones, mul_one]
     let c : S → ZMod 3 := fun J ↦
-      (if J.1.card ≤ n / 2 then mlCoeffs R J.1 else 0) +
+      (if J.val.card ≤ n / 2 then mlCoeffs R J.val else 0) +
       ∑ I : Finset (Fin n),
-        if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.1 else 0
+        if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.val else 0
     refine ⟨c, funext fun ⟨v, hv⟩ ↦ ?_⟩
     have hbig :
         ∑ I : Finset (Fin n), mlCoeffs R I * ∏ i ∈ I, boolToSignZMod3 (v i) =
@@ -884,8 +886,8 @@ theorem card_agree_parity_mvPolynomial_zmod3_le (n Δ : ℕ)
     have hlow :
         (∑ I : Finset (Fin n),
           if I.card ≤ n / 2 then mlCoeffs R I * ∏ i ∈ I, boolToSignZMod3 (v i) else 0) =
-          ∑ J : S, (if J.1.card ≤ n / 2 then mlCoeffs R J.1 else 0) *
-            ∏ i ∈ J.1, boolToSignZMod3 (v i) := by
+          ∑ J : S, (if J.val.card ≤ n / 2 then mlCoeffs R J.val else 0) *
+            ∏ i ∈ J.val, boolToSignZMod3 (v i) := by
       rw [Finset.sum_coe_sort S (fun I ↦ (if I.card ≤ n / 2 then mlCoeffs R I else 0) *
         ∏ i ∈ I, boolToSignZMod3 (v i))]
       refine (Finset.sum_subset (Finset.subset_univ S) fun I _ hIS ↦ ?_).symm.trans
@@ -897,14 +899,14 @@ theorem card_agree_parity_mvPolynomial_zmod3_le (n Δ : ℕ)
         (∑ I : Finset (Fin n),
           if n / 2 < I.card then mlCoeffs R I * ∏ i ∈ I, boolToSignZMod3 (v i) else 0) =
           ∑ J : S, (∑ I : Finset (Fin n),
-            if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.1 else 0) *
-            ∏ i ∈ J.1, boolToSignZMod3 (v i) := by
+            if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.val else 0) *
+            ∏ i ∈ J.val, boolToSignZMod3 (v i) := by
       calc
         (∑ I : Finset (Fin n),
             if n / 2 < I.card then mlCoeffs R I * ∏ i ∈ I, boolToSignZMod3 (v i) else 0)
             = ∑ I : Finset (Fin n), ∑ J : S,
-                (if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.1 else 0) *
-                  ∏ i ∈ J.1, boolToSignZMod3 (v i) := by
+                (if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.val else 0) *
+                  ∏ i ∈ J.val, boolToSignZMod3 (v i) := by
               refine Finset.sum_congr rfl fun I _ ↦ ?_
               by_cases hI : n / 2 < I.card
               · simp only [hI, ↓reduceIte]
@@ -920,19 +922,19 @@ theorem card_agree_parity_mvPolynomial_zmod3_le (n Δ : ℕ)
                 rw [mlCoeffs_eq_zero_of_totalDegree_lt _ hgt, zero_mul, mul_zero]
               · simp [hI]
         _ = ∑ J : S, ∑ I : Finset (Fin n),
-              (if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.1 else 0) *
-                ∏ i ∈ J.1, boolToSignZMod3 (v i) := Finset.sum_comm
+              (if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.val else 0) *
+                ∏ i ∈ J.val, boolToSignZMod3 (v i) := Finset.sum_comm
         _ = ∑ J : S, (∑ I : Finset (Fin n),
-              if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.1 else 0) *
-              ∏ i ∈ J.1, boolToSignZMod3 (v i) :=
+              if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.val else 0) *
+              ∏ i ∈ J.val, boolToSignZMod3 (v i) :=
             Finset.sum_congr rfl fun J _ ↦ by rw [← Finset.sum_mul]
     calc
       evalSubset c ⟨v, hv⟩
-          = (∑ J : S, (if J.1.card ≤ n / 2 then mlCoeffs R J.1 else 0) *
-              ∏ i ∈ J.1, boolToSignZMod3 (v i)) +
+          = (∑ J : S, (if J.val.card ≤ n / 2 then mlCoeffs R J.val else 0) *
+              ∏ i ∈ J.val, boolToSignZMod3 (v i)) +
             (∑ J : S, (∑ I : Finset (Fin n),
-              if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.1 else 0) *
-              ∏ i ∈ J.1, boolToSignZMod3 (v i)) := by
+              if n / 2 < I.card then mlCoeffs R I * mlCoeffs (polyCompl I) J.val else 0) *
+              ∏ i ∈ J.val, boolToSignZMod3 (v i)) := by
             rw [← Finset.sum_add_distrib]
             refine Finset.sum_congr rfl fun J _ ↦ ?_
             dsimp [c]; ring

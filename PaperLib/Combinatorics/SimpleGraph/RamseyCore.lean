@@ -40,6 +40,11 @@ into degenerate color classes, and Bickle's multicolor Ramsey core number formul
   `SimpleGraph.hasNonemptyCore_witness_cycleGraph_four`,
   `SimpleGraph.ramseyCore_pair_one_three`, `SimpleGraph.ramseyCore_pair_two_two`,
   `SimpleGraph.ramseyCore_pair_two_three`, `SimpleGraph.ramseyCore_triple_two`
+
+## References
+
+* Benoit Cloitre, *Counting with Hiccup Sequences*, arXiv:2610.13908 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,7 +312,7 @@ private lemma exists_distinct_tail_edges {B : Type*} [Finite B]
     have hpos : 0 < #M.edgeFinset := by omega
     obtain ⟨e, he⟩ := Finset.card_pos.mp hpos
     induction e using Sym2.ind with
-    | h v w₀ =>
+    | mk v w₀ =>
       have hadj₀ : M.Adj v w₀ := mem_edgeFinset.mp he
       by_cases hdeg : m + 1 ≤ M.degree v
       · have henc : ((m + 1 : ℕ) : ENat) ≤ (M.neighborFinset v : Set B).encard := by
@@ -371,15 +376,15 @@ and whose initial vertices `(g ⟨m, a⟩).1` are pairwise distinct on each leve
 private lemma exists_peeled_distinct_tails {B : Type*} [Finite B]
     {r : ℕ} (hr : 1 ≤ r) (M : SimpleGraph B) [Fintype M.edgeSet]
     (hM : r.choose 2 ≤ #M.edgeFinset) :
-    ∃ g : (Σ m : Fin r, Fin m.1) → B × B,
+    ∃ g : (Σ m : Fin r, Fin m.val) → B × B,
       (∀ p, M.Adj (g p).1 (g p).2) ∧
       Function.Injective (fun p ↦ s((g p).1, (g p).2)) ∧
-      ∀ m : Fin r, Function.Injective (fun a : Fin m.1 ↦ (g ⟨m, a⟩).1) := by
+      ∀ m : Fin r, Function.Injective (fun a : Fin m.val ↦ (g ⟨m, a⟩).1) := by
   classical
   have : Fintype B := Fintype.ofFinite B
   induction r, hr using Nat.le_induction generalizing M with
   | base =>
-    have hempty : ∀ p : Σ m : Fin 1, Fin m.1, False := fun ⟨m, a⟩ ↦ by
+    have hempty : ∀ p : Σ m : Fin 1, Fin m.val, False := fun ⟨m, a⟩ ↦ by
       have := m.isLt; have := a.isLt; omega
     exact ⟨fun p ↦ (hempty p).elim, fun p ↦ (hempty p).elim,
       fun p ↦ (hempty p).elim, fun m a ↦ (hempty ⟨m, a⟩).elim⟩
@@ -400,33 +405,33 @@ private lemma exists_peeled_distinct_tails {B : Type*} [Finite B]
       have hc : (k + 1).choose 2 = k.choose 2 + k := choose_two_succ k
       omega
     obtain ⟨g', hg'_adj, hg'_edge, hg'_tail⟩ := ih M' hM'_card
-    let g : (Σ m : Fin (k + 1), Fin m.1) → B × B := fun ⟨m, a⟩ ↦
-      if hm : m.1 < k then g' ⟨⟨m.1, hm⟩, a⟩
+    let g : (Σ m : Fin (k + 1), Fin m.val) → B × B := fun ⟨m, a⟩ ↦
+      if hm : m.val < k then g' ⟨⟨m.val, hm⟩, a⟩
       else f (Fin.cast (by omega) a)
     have hg_adj : ∀ p, M.Adj (g p).1 (g p).2 := by
       rintro ⟨m, a⟩
       dsimp only [g]
       split_ifs with hm
-      · exact (deleteEdges_adj.mp (hg'_adj ⟨⟨m.1, hm⟩, a⟩)).1
+      · exact (deleteEdges_adj.mp (hg'_adj ⟨⟨m.val, hm⟩, a⟩)).1
       · exact hf_adj _
     have hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)) := by
       rintro ⟨m₁, a₁⟩ ⟨m₂, a₂⟩ heq
       dsimp only [g] at heq
-      by_cases hm₁ : m₁.1 < k <;> by_cases hm₂ : m₂.1 < k
+      by_cases hm₁ : m₁.val < k <;> by_cases hm₂ : m₂.val < k
       · simp only [hm₁, hm₂, ↓reduceDIte] at heq
         have hp := hg'_edge heq
-        have hm_eq : m₁ = m₂ := Fin.ext (congrArg (fun q ↦ q.1.1) hp)
+        have hm_eq : m₁ = m₂ := Fin.ext (congrArg (fun q ↦ q.1.val) hp)
         subst hm_eq
         exact Sigma.ext rfl (Sigma.mk.inj hp).2
       · simp only [hm₁, hm₂, ↓reduceDIte] at heq
-        have hnotMem : s((g' ⟨⟨m₁.1, hm₁⟩, a₁⟩).1, (g' ⟨⟨m₁.1, hm₁⟩, a₁⟩).2) ∉ S := by
-          simpa using (deleteEdges_adj.mp (hg'_adj ⟨⟨m₁.1, hm₁⟩, a₁⟩)).2
+        have hnotMem : s((g' ⟨⟨m₁.val, hm₁⟩, a₁⟩).1, (g' ⟨⟨m₁.val, hm₁⟩, a₁⟩).2) ∉ S := by
+          simpa using (deleteEdges_adj.mp (hg'_adj ⟨⟨m₁.val, hm₁⟩, a₁⟩)).2
         have hmem : s((f (Fin.cast (by omega) a₂)).1, (f (Fin.cast (by omega) a₂)).2) ∈ S :=
           Finset.mem_image_of_mem _ (Finset.mem_univ _)
         exact absurd (heq ▸ hmem) hnotMem
       · simp only [hm₁, hm₂, ↓reduceDIte] at heq
-        have hnotMem : s((g' ⟨⟨m₂.1, hm₂⟩, a₂⟩).1, (g' ⟨⟨m₂.1, hm₂⟩, a₂⟩).2) ∉ S := by
-          simpa using (deleteEdges_adj.mp (hg'_adj ⟨⟨m₂.1, hm₂⟩, a₂⟩)).2
+        have hnotMem : s((g' ⟨⟨m₂.val, hm₂⟩, a₂⟩).1, (g' ⟨⟨m₂.val, hm₂⟩, a₂⟩).2) ∉ S := by
+          simpa using (deleteEdges_adj.mp (hg'_adj ⟨⟨m₂.val, hm₂⟩, a₂⟩)).2
         have hmem : s((f (Fin.cast (by omega) a₁)).1, (f (Fin.cast (by omega) a₁)).2) ∈ S :=
           Finset.mem_image_of_mem _ (Finset.mem_univ _)
         exact absurd (heq.symm ▸ hmem) hnotMem
@@ -434,11 +439,11 @@ private lemma exists_peeled_distinct_tails {B : Type*} [Finite B]
         have hm_eq : m₁ = m₂ := Fin.ext (by omega)
         subst hm_eq
         exact Sigma.ext rfl (heq_of_eq (Fin.cast_injective _ (hf_edge heq)))
-    have hg_tail : ∀ m : Fin (k + 1), Function.Injective (fun a : Fin m.1 ↦ (g ⟨m, a⟩).1) := by
+    have hg_tail : ∀ m : Fin (k + 1), Function.Injective (fun a : Fin m.val ↦ (g ⟨m, a⟩).1) := by
       intro m a₁ a₂ heq
       dsimp only [g] at heq
       split_ifs at heq with hm
-      · exact hg'_tail ⟨m.1, hm⟩ heq
+      · exact hg'_tail ⟨m.val, hm⟩ heq
       · exact Fin.cast_injective _ (hf_tail heq)
     exact ⟨g, hg_adj, hg_edge, hg_tail⟩
 
@@ -471,7 +476,7 @@ private lemma card_edgeFinset_multipartiteGraph {ℓ : ℕ} (d : Fin ℓ → ℕ
       · exact absurd (h12 ▸ h21 ▸ hlt₁) (lt_asymm hlt₂)
     · intro e he
       induction e using Sym2.ind with
-      | h x y =>
+      | mk x y =>
         have hne : x.1 ≠ y.1 := mem_edgeFinset.mp he
         rcases lt_or_gt_of_ne hne with hlt | hlt
         · exact ⟨(x, y), Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt⟩, rfl⟩
@@ -507,20 +512,20 @@ private def labelGraphIsoPullback {V V' K : Type*} (C : TopEdgeLabeling V K)
   map_rel_iff' := (labelGraphEmbeddingPullback C e.toEmbedding k).map_rel_iff'
 
 private noncomputable def ksColCross {ℓ r : ℕ} {d : Fin ℓ → ℕ}
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (m : Fin r) (x : Σ i : Fin ℓ, Fin (d i)) : Fin ℓ :=
-  if ha : ∃ a : Fin m.1, (g ⟨m, a⟩).1 = x then (g ⟨m, ha.choose⟩).2.1 else x.1
+  if ha : ∃ a : Fin m.val, (g ⟨m, a⟩).1 = x then (g ⟨m, ha.choose⟩).2.1 else x.1
 
 private noncomputable def ksColBlock {ℓ r : ℕ} {d : Fin ℓ → ℕ}
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (x y : Σ i : Fin ℓ, Fin (d i)) : Fin ℓ :=
   if x.1 = y.1 then x.1
-  else if hp' : ∃ p : Σ m : Fin r, Fin m.1, s((g p).1, (g p).2) = s(x, y) then
+  else if hp' : ∃ p : Σ m : Fin r, Fin m.val, s((g p).1, (g p).2) = s(x, y) then
     (g hp'.choose).1.1
   else max x.1 y.1
 
 private lemma ksColBlock_symm {ℓ r : ℕ} {d : Fin ℓ → ℕ}
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
     (x y : Σ i : Fin ℓ, Fin (d i)) :
     ksColBlock g y x = ksColBlock g x y := by
@@ -540,17 +545,17 @@ private lemma ksColBlock_symm {ℓ r : ℕ} {d : Fin ℓ → ℕ}
 /-- Constructive Klein–Schönheim edge coloring on `Fin r ⊕ (Σ i : Fin ℓ, Fin (d i))` from peeled
 cross-block pairs `g`. -/
 private noncomputable def ksEdgeLabeling {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2))) :
     TopEdgeLabeling (Fin r ⊕ Σ i : Fin ℓ, Fin (d i)) (Fin ℓ) :=
   EdgeLabeling.mk
     (fun x y h ↦ match x, y, h with
       | Sum.inl a, Sum.inl m, h =>
-          if ham : a < m then (g ⟨m, ⟨a.1, ham⟩⟩).1.1
+          if ham : a < m then (g ⟨m, ⟨a.val, ham⟩⟩).1.1
           else
             have hma : m < a := lt_of_le_of_ne (not_lt.mp ham)
               (fun heq ↦ h (congrArg Sum.inl heq.symm))
-            (g ⟨a, ⟨m.1, hma⟩⟩).1.1
+            (g ⟨a, ⟨m.val, hma⟩⟩).1.1
       | Sum.inl m, Sum.inr x, _ => ksColCross g m x
       | Sum.inr x, Sum.inl m, _ => ksColCross g m x
       | Sum.inr x, Sum.inr y, _ => ksColBlock g x y)
@@ -571,14 +576,14 @@ private noncomputable def ksEdgeLabeling {ℓ r : ℕ} (d : Fin ℓ → ℕ)
         | inr y => exact ksColBlock_symm g hg_edge x y)
 
 private lemma ksEdgeLabeling_get_inl_lt {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
     {a m : Fin r} (ham : a < m) (h : (Sum.inl a : Fin r ⊕ Σ i, Fin (d i)) ≠ Sum.inl m) :
-    (ksEdgeLabeling d g hg_edge).get (Sum.inl a) (Sum.inl m) h = (g ⟨m, ⟨a.1, ham⟩⟩).1.1 := by
+    (ksEdgeLabeling d g hg_edge).get (Sum.inl a) (Sum.inl m) h = (g ⟨m, ⟨a.val, ham⟩⟩).1.1 := by
   simp [ksEdgeLabeling, EdgeLabeling.get_mk, ham]
 
 private lemma ksEdgeLabeling_get_inl_inr {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
     (m : Fin r) (x : Σ i : Fin ℓ, Fin (d i))
     (h : (Sum.inl m : Fin r ⊕ Σ i, Fin (d i)) ≠ Sum.inr x) :
@@ -586,7 +591,7 @@ private lemma ksEdgeLabeling_get_inl_inr {ℓ r : ℕ} (d : Fin ℓ → ℕ)
   rfl
 
 private lemma ksEdgeLabeling_get_inr_inl {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
     (x : Σ i : Fin ℓ, Fin (d i)) (m : Fin r)
     (h : (Sum.inr x : Fin r ⊕ Σ i, Fin (d i)) ≠ Sum.inl m) :
@@ -594,7 +599,7 @@ private lemma ksEdgeLabeling_get_inr_inl {ℓ r : ℕ} (d : Fin ℓ → ℕ)
   rfl
 
 private lemma ksEdgeLabeling_get_inr_inr {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
     (x y : Σ i : Fin ℓ, Fin (d i))
     (h : (Sum.inr x : Fin r ⊕ Σ i, Fin (d i)) ≠ Sum.inr y) :
@@ -607,7 +612,7 @@ private def ksEquivW {ℓ : ℕ} (d : Fin ℓ → ℕ) (r : ℕ) (c : Fin ℓ)
   toFun
     | Sum.inl (Sum.inl t) => Sum.inr ⟨c, t⟩
     | Sum.inl (Sum.inr m) => Sum.inl m
-    | Sum.inr k => Sum.inr (eR k).1
+    | Sum.inr k => Sum.inr (eR k).val
   invFun
     | Sum.inl m => Sum.inl (Sum.inr m)
     | Sum.inr ⟨i, t⟩ =>
@@ -619,7 +624,7 @@ private def ksEquivW {ℓ : ℕ} (d : Fin ℓ → ℕ) (r : ℕ) (c : Fin ℓ)
     · rfl
     · dsimp only
       split_ifs with hic
-      · exact absurd hic (eR k).2
+      · exact absurd hic (eR k).property
       · exact congrArg Sum.inr (eR.symm_apply_apply k)
   right_inv := by
     rintro (m | ⟨i, t⟩)
@@ -631,16 +636,16 @@ private def ksEquivW {ℓ : ℕ} (d : Fin ℓ → ℕ) (r : ℕ) (c : Fin ℓ)
 private lemma ks_card_block_eq {ℓ : ℕ} (d : Fin ℓ → ℕ) (c : Fin ℓ) :
     Fintype.card {z : Σ i : Fin ℓ, Fin (d i) // z.1 = c} = d c :=
   (Fintype.card_congr
-    { toFun := fun z ↦ z.2 ▸ z.1.2
+    { toFun := fun z ↦ z.property ▸ z.val.2
       invFun := fun t ↦ ⟨⟨c, t⟩, rfl⟩
       left_inv := fun ⟨⟨i, _⟩, hi⟩ ↦ by subst hi; rfl
       right_inv := fun _ ↦ rfl }).trans (Fintype.card_fin (d c))
 
 private lemma ks_card_apex_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_adj : ∀ p, (g p).1.1 ≠ (g p).2.1)
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
-    (hg_tail : ∀ m : Fin r, Function.Injective (fun a : Fin m.1 ↦ (g ⟨m, a⟩).1))
+    (hg_tail : ∀ m : Fin r, Function.Injective (fun a : Fin m.val ↦ (g ⟨m, a⟩).1))
     (c : Fin ℓ) (m : Fin r)
     (S : Finset (Fin (d c) ⊕ Fin r))
     (hS : ∀ s ∈ S, match s with
@@ -651,12 +656,12 @@ private lemma ks_card_apex_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
   let B := Σ i : Fin ℓ, Fin (d i)
   let Bc := {z : B // z.1 = c}
   have hcol_a : ∀ {a : Fin r} (hs : Sum.inr a ∈ S),
-      (g ⟨m, ⟨a.1, (hS _ hs).1⟩⟩).1.1 = c := by
+      (g ⟨m, ⟨a.val, (hS _ hs).1⟩⟩).1.1 = c := by
     intro a hs
     obtain ⟨hlt, hadj⟩ := hS _ hs
     obtain ⟨hne, hget⟩ := (TopEdgeLabeling.labelGraph_adj (Sum.inl a) (Sum.inl m)).mp hadj
     rwa [ksEdgeLabeling_get_inl_lt d g hg_edge hlt hne] at hget
-  have hmiss : ∀ {t : Fin (d c)}, Sum.inl t ∈ S → ∀ a' : Fin m.1, (g ⟨m, a'⟩).1 ≠ ⟨c, t⟩ := by
+  have hmiss : ∀ {t : Fin (d c)}, Sum.inl t ∈ S → ∀ a' : Fin m.val, (g ⟨m, a'⟩).1 ≠ ⟨c, t⟩ := by
     intro t hs a' heq_u
     obtain ⟨hne, hget⟩ :=
       (TopEdgeLabeling.labelGraph_adj (Sum.inr (⟨c, t⟩ : B)) (Sum.inl m)).mp (hS _ hs)
@@ -668,7 +673,7 @@ private lemma ks_card_apex_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
     · exact hex ⟨a', heq_u⟩
   let φ : S → Bc
     | ⟨Sum.inl t, _⟩ => ⟨⟨c, t⟩, rfl⟩
-    | ⟨Sum.inr a, hs⟩ => ⟨(g ⟨m, ⟨a.1, (hS _ hs).1⟩⟩).1, hcol_a hs⟩
+    | ⟨Sum.inr a, hs⟩ => ⟨(g ⟨m, ⟨a.val, (hS _ hs).1⟩⟩).1, hcol_a hs⟩
   have hφ_inj : Function.Injective φ := by
     rintro ⟨t₁ | a₁, hs₁⟩ ⟨t₂ | a₂, hs₂⟩ heq
     · have hval : (⟨c, t₁⟩ : B) = ⟨c, t₂⟩ := congrArg Subtype.val heq
@@ -676,13 +681,13 @@ private lemma ks_card_apex_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
     · exact (hmiss hs₁ _ (congrArg Subtype.val heq).symm).elim
     · exact (hmiss hs₂ _ (congrArg Subtype.val heq)).elim
     · have ha_eq := hg_tail m (congrArg Subtype.val heq)
-      exact Subtype.ext (congrArg Sum.inr (Fin.ext (congrArg (fun z : Fin m.1 ↦ z.1) ha_eq)))
+      exact Subtype.ext (congrArg Sum.inr (Fin.ext (congrArg (fun z : Fin m.val ↦ z.val) ha_eq)))
   calc #S = Fintype.card S := (Fintype.card_coe S).symm
     _ ≤ Fintype.card Bc := Fintype.card_le_of_injective φ hφ_inj
     _ = d c := ks_card_block_eq d c
 
 private lemma ks_card_outside_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
     (c : Fin ℓ) {x : Σ i : Fin ℓ, Fin (d i)} (hx_ne : x.1 ≠ c)
     (S : Finset (Fin (d c) ⊕ Fin r))
@@ -692,7 +697,7 @@ private lemma ks_card_outside_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
     #S ≤ d c := by
   let B := Σ i : Fin ℓ, Fin (d i)
   let Bc := {z : B // z.1 = c}
-  have hex_m : ∀ {m : Fin r}, Sum.inr m ∈ S → ∃ a : Fin m.1, (g ⟨m, a⟩).1 = x := by
+  have hex_m : ∀ {m : Fin r}, Sum.inr m ∈ S → ∃ a : Fin m.val, (g ⟨m, a⟩).1 = x := by
     intro m hs
     obtain ⟨hne, hget⟩ := (TopEdgeLabeling.labelGraph_adj (Sum.inl m) (Sum.inr x)).mp (hS _ hs)
     rw [ksEdgeLabeling_get_inl_inr] at hget
@@ -706,7 +711,7 @@ private lemma ks_card_outside_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
     rw [ksEdgeLabeling_get_inl_inr] at hget
     simpa [ksColCross, hex_m hs] using hget
   have hmiss : ∀ {t : Fin (d c)}, Sum.inl t ∈ S →
-      ∀ (m : Fin r) (a : Fin m.1), (g ⟨m, a⟩).1 = x → (g ⟨m, a⟩).2 ≠ ⟨c, t⟩ := by
+      ∀ (m : Fin r) (a : Fin m.val), (g ⟨m, a⟩).1 = x → (g ⟨m, a⟩).2 ≠ ⟨c, t⟩ := by
     intro t hs m a hu_eq hw_eq
     obtain ⟨hne, hget⟩ :=
       (TopEdgeLabeling.labelGraph_adj (Sum.inr (⟨c, t⟩ : B)) (Sum.inr x)).mp (hS _ hs)
@@ -736,7 +741,7 @@ private lemma ks_card_outside_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
       have hu₁ : (g ⟨m₁, a₁⟩).1 = x := (hex_m hs₁).choose_spec
       have hu₂ : (g ⟨m₂, a₂⟩).1 = x := (hex_m hs₂).choose_spec
       have hw₁₂ : (g ⟨m₁, a₁⟩).2 = (g ⟨m₂, a₂⟩).2 := congrArg Subtype.val heq
-      have hp_eq : (⟨m₁, a₁⟩ : Σ m : Fin r, Fin m.1) = ⟨m₂, a₂⟩ := hg_edge <| by
+      have hp_eq : (⟨m₁, a₁⟩ : Σ m : Fin r, Fin m.val) = ⟨m₂, a₂⟩ := hg_edge <| by
         change s((g ⟨m₁, a₁⟩).1, (g ⟨m₁, a₁⟩).2) = s((g ⟨m₂, a₂⟩).1, (g ⟨m₂, a₂⟩).2)
         rw [hu₁, hu₂, hw₁₂]
       exact Subtype.ext (congrArg Sum.inr (congrArg Sigma.fst hp_eq))
@@ -746,10 +751,10 @@ private lemma ks_card_outside_le {ℓ r : ℕ} (d : Fin ℓ → ℕ)
 
 /-- Color-`c` degeneracy verification for `ksEdgeLabeling`. -/
 private lemma isDegenerate_ksEdgeLabeling {ℓ r : ℕ} (d : Fin ℓ → ℕ)
-    (g : (Σ m : Fin r, Fin m.1) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
+    (g : (Σ m : Fin r, Fin m.val) → (Σ i : Fin ℓ, Fin (d i)) × (Σ i : Fin ℓ, Fin (d i)))
     (hg_adj : ∀ p, (g p).1.1 ≠ (g p).2.1)
     (hg_edge : Function.Injective (fun p ↦ s((g p).1, (g p).2)))
-    (hg_tail : ∀ m : Fin r, Function.Injective (fun a : Fin m.1 ↦ (g ⟨m, a⟩).1))
+    (hg_tail : ∀ m : Fin r, Function.Injective (fun a : Fin m.val ↦ (g ⟨m, a⟩).1))
     (c : Fin ℓ) :
     ((ksEdgeLabeling d g hg_edge).labelGraph c).IsDegenerate (d c) := by
   let B := Σ i : Fin ℓ, Fin (d i)
@@ -779,17 +784,17 @@ private lemma isDegenerate_ksEdgeLabeling {ℓ r : ℕ} (d : Fin ℓ → ℕ)
   set s := eFin.symm idx with hs_def
   have hidx : idx = eFin s := (eFin.apply_symm_apply idx).symm
   rcases s with ((t₀ | m) | k)
-  · have hlt : idx.1 < d c := by rw [hidx]; simp [eFin]
+  · have hlt : idx.val < d c := by rw [hidx]; simp [eFin]
     exact ((C₀.labelGraph c).card_earlierNeighborFinset_le ord idx).trans hlt.le
   · have hord_idx : ord idx = Sum.inl m := by rw [hidx, hord_eFin]; rfl
-    have hidx_val : idx.1 = d c + m.1 := by rw [hidx]; simp [eFin]
+    have hidx_val : idx.val = d c + m.val := by rw [hidx]; simp [eFin]
     let S₂ : Finset (Fin (d c) ⊕ Fin r) := E'.preimage Sum.inl Sum.inl_injective.injOn
     have hsub : E' ⊆ S₂.map ⟨Sum.inl, Sum.inl_injective⟩ := by
       intro s' hs'
       rcases s' with s₀ | k'
       · exact Finset.mem_map.mpr ⟨s₀, Finset.mem_preimage.mpr hs', rfl⟩
       · have hlt := Fin.lt_def.mp ((hmem_E' _).mp hs').1
-        have hkv : (eFin (Sum.inr k')).1 = (d c + r) + k'.1 := by simp [eFin]
+        have hkv : (eFin (Sum.inr k')).val = (d c + r) + k'.val := by simp [eFin]
         have := m.isLt; omega
     refine ((Finset.card_map _).symm.le.trans ((Finset.card_le_card hsub).trans ?_)).trans
       (ks_card_apex_le d g hg_adj hg_edge hg_tail c m S₂ ?_)
@@ -798,18 +803,18 @@ private lemma isDegenerate_ksEdgeLabeling {ℓ r : ℕ} (d : Fin ℓ → ℕ)
       · have hadj := ((hmem_E' _).mp (Finset.mem_preimage.mp hs₀)).2
         rwa [hord_idx] at hadj
       · obtain ⟨hlt, hadj⟩ := (hmem_E' _).mp (Finset.mem_preimage.mp hs₀)
-        have hav : (eFin (Sum.inl (Sum.inr a))).1 = d c + a.1 := by simp [eFin]
+        have hav : (eFin (Sum.inl (Sum.inr a))).val = d c + a.val := by simp [eFin]
         exact ⟨Fin.lt_def.mpr (by have := Fin.lt_def.mp hlt; omega), by rwa [hord_idx] at hadj⟩
-  · let x : B := (eR k).1
-    have hx_ne : x.1 ≠ c := (eR k).2
+  · let x : B := (eR k).val
+    have hx_ne : x.1 ≠ c := (eR k).property
     have hord_idx : ord idx = Sum.inr x := by rw [hidx, hord_eFin]; rfl
     let S₃ : Finset (Fin (d c) ⊕ Fin r) := E'.preimage Sum.inl Sum.inl_injective.injOn
     have hsub : E' ⊆ S₃.map ⟨Sum.inl, Sum.inl_injective⟩ := by
       intro s' hs'
       rcases s' with s₀ | k'
       · exact Finset.mem_map.mpr ⟨s₀, Finset.mem_preimage.mpr hs', rfl⟩
-      · let y : B := (eR k').1
-        have hy_ne : y.1 ≠ c := (eR k').2
+      · let y : B := (eR k').val
+        have hy_ne : y.1 ≠ c := (eR k').property
         have hadj := ((hmem_E' _).mp hs').2
         rw [hord_idx] at hadj
         obtain ⟨_, hget⟩ := (TopEdgeLabeling.labelGraph_adj (Sum.inr y) (Sum.inr x)).mp hadj
@@ -902,7 +907,7 @@ private lemma sum_card_edgeFinset_labelGraph {V K : Type*} [Fintype V] [Decidabl
   simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, mem_edgeFinset]
   refine ⟨fun ⟨k, hk⟩ ↦ edgeSet_mono C.labelGraph_le hk, fun he ↦ ⟨C ⟨e, he⟩, ?_⟩⟩
   induction e using Sym2.ind with
-  | h x y =>
+  | mk x y =>
     exact (EdgeLabeling.labelGraph_adj x y).mpr ⟨he, rfl⟩
 
 /-- Upper-bound half of Bickle's theorem: if `1 ≤ t i` for all `i` and

@@ -841,7 +841,7 @@ theorem flat_pullback_cutoff_w1p0 {m : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (h
     hΨmaps hright hΦcd hΨcd hΨL hΨdet hflat hu0 hv_val hζy_cd hζy_cpt hζy_V₀
   have hw₂_mem : W1p.compAffineIsometryEquivL e.toAffineIsometryEquiv hH_z (w₁ : W1p volume H_V p) ∈
       w1p0Submodule volume H_z p :=
-    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e.toAffineIsometryEquiv hH_z w₁.2
+    W1p.compAffineIsometryEquivL_mem_w1p0Submodule e.toAffineIsometryEquiv hH_z w₁.property
   have hmp_e : MeasurePreserving e (volume.restrict (H_z : Set _))
       (volume.restrict (H_V : Set _)) := by
     rw [hH_z]

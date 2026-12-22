@@ -32,6 +32,11 @@ for flows on real normed and topological spaces.
   attainment at finite hitting time under continuity.
 - `Dynamics.expFlow`, `Dynamics.saddleFlow`, and nontrivial active/negative witnesses separating
   stationary systems, non-reachable transient centers, and reachable transient centers.
+
+## References
+
+* Anthony Pasion, Felicia Magpantay, *Nonequilibrium Transient Centers in Continuous-Time
+  Systems*, arXiv:2610.41930 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

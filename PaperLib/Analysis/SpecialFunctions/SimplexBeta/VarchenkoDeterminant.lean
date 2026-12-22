@@ -52,6 +52,11 @@ with two hypothesis-sharpness counterexamples.
   $\mathrm{Re}(\alpha_k) > -1$.
 * `Complex.varchenko_arrangement_beta_determinant_succ`: shifted-column minor on columns
   $r = 1, \dots, n - 1$ carrying the $(-1)^{n - 1}$ sign factor.
+
+## References
+
+* Alexander Varchenko, *Determinant of $\mathbb F_p$-hypergeometric solutions under ample
+  reduction*, arXiv:2010.11275 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,23 +344,23 @@ private lemma norm_rayPowerBranch_ones_eq {α : ℂ} {u : ℝ} (hu : u ≠ 0) :
   rw [rayPowerBranch_ones_eq_abs hu, Complex.norm_cpow_eq_rpow_re_of_pos (abs_pos.mpr hu)]
 
 private lemma sub_ne_zero_of_mem_Ioo {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
-    (j : Fin (n - 1)) {t : ℝ} (ht : t ∈ Ioo (z ⟨j.1, by omega⟩) (z ⟨j.1 + 1, by omega⟩))
+    (j : Fin (n - 1)) {t : ℝ} (ht : t ∈ Ioo (z ⟨j.val, by omega⟩) (z ⟨j.val + 1, by omega⟩))
     (k : Fin n) : t - z k ≠ 0 := by
-  rcases le_or_gt k.1 j.1 with hk | hk
-  · have hzk : z k ≤ z ⟨j.1, by omega⟩ := hz.monotone (Fin.le_def.mpr hk)
+  rcases le_or_gt k.val j.val with hk | hk
+  · have hzk : z k ≤ z ⟨j.val, by omega⟩ := hz.monotone (Fin.le_def.mpr hk)
     linarith [ht.1]
-  · have hzk : z ⟨j.1 + 1, by omega⟩ ≤ z k := hz.monotone (Fin.le_def.mpr (by dsimp; omega))
+  · have hzk : z ⟨j.val + 1, by omega⟩ ≤ z k := hz.monotone (Fin.le_def.mpr (by dsimp; omega))
     linarith [ht.2]
 
 private lemma differentiableOn_integral_master_mul {n : ℕ} {z : Fin n → ℝ} (hz : StrictMono z)
     {α : Fin n → ℂ} (hα : ∀ k, -1 < (α k).re) (k₀ : Fin n) (j : Fin (n - 1))
-    {q : ℝ → ℂ} (hq_cont : ContinuousOn q (Icc (z ⟨j.1, by omega⟩) (z ⟨j.1 + 1, by omega⟩))) :
+    {q : ℝ → ℂ} (hq_cont : ContinuousOn q (Icc (z ⟨j.val, by omega⟩) (z ⟨j.val + 1, by omega⟩))) :
     DifferentiableOn ℂ
-      (fun w : ℂ ↦ ∫ t in z ⟨j.1, by omega⟩..z ⟨j.1 + 1, by omega⟩,
+      (fun w : ℂ ↦ ∫ t in z ⟨j.val, by omega⟩..z ⟨j.val + 1, by omega⟩,
         arrangementMasterFn z (Function.update α k₀ w) 1 1 t * q t)
       {w : ℂ | -1 < w.re} := by
-  let j₀ : Fin n := ⟨j.1, by omega⟩
-  let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+  let j₀ : Fin n := ⟨j.val, by omega⟩
+  let j₁ : Fin n := ⟨j.val + 1, by omega⟩
   have hz_lt : z j₀ < z j₁ := hz (by simp [j₀, j₁, Fin.lt_def])
   intro w₀ hw₀
   have hw₀_re : -1 < w₀.re := hw₀
@@ -533,8 +538,8 @@ private lemma differentiableOn_regArrangementBetaEntry_update {n : ℕ} {z : Fin
     DifferentiableOn ℂ
       (fun w : ℂ ↦ regArrangementBetaEntry z (Function.update α k₀ w) 1 1 j r)
       {w : ℂ | -1 < w.re} := by
-  let j₀ : Fin n := ⟨j.1, by omega⟩
-  let j₁ : Fin n := ⟨j.1 + 1, by omega⟩
+  let j₀ : Fin n := ⟨j.val, by omega⟩
+  let j₁ : Fin n := ⟨j.val + 1, by omega⟩
   have hz_lt : z j₀ < z j₁ := hz (by simp [j₀, j₁, Fin.lt_def])
   have hcoord : ∀ k : Fin n, DifferentiableOn ℂ (fun w : ℂ ↦ Function.update α k₀ w k)
       {w : ℂ | -1 < w.re} := fun k ↦ by
@@ -543,7 +548,7 @@ private lemma differentiableOn_regArrangementBetaEntry_update {n : ℕ} {z : Fin
       simpa only [Function.update_self] using differentiable_fun_id.differentiableOn
     · simp_rw [Function.update_of_ne hk]
       exact differentiableOn_const _
-  have hinv_cont : ∀ k : Fin n, k.1 ≠ j.1 → k.1 ≠ j.1 + 1 →
+  have hinv_cont : ∀ k : Fin n, k.val ≠ j.val → k.val ≠ j.val + 1 →
       ContinuousOn (fun t : ℝ ↦ (((t - z k : ℝ) : ℂ))⁻¹) (Icc (z j₀) (z j₁)) := by
     intro k hk₀ hk₁
     refine ContinuousOn.inv₀
@@ -559,7 +564,7 @@ private lemma differentiableOn_regArrangementBetaEntry_update {n : ℕ} {z : Fin
         omega
       have hzk : z j₁ < z k := hz hkj₁
       linarith [ht.2]
-  by_cases hr : r.1 ≠ j.1 ∧ r.1 ≠ j.1 + 1
+  by_cases hr : r.val ≠ j.val ∧ r.val ≠ j.val + 1
   · have heq : (fun w : ℂ ↦ regArrangementBetaEntry z (Function.update α k₀ w) 1 1 j r) =
         fun w : ℂ ↦ Function.update α k₀ w r *
           ∫ t in z j₀..z j₁,
@@ -570,7 +575,7 @@ private lemma differentiableOn_regArrangementBetaEntry_update {n : ℕ} {z : Fin
       rfl
     rw [heq]
     exact (hcoord r).mul (differentiableOn_integral_master_mul hz hα k₀ j (hinv_cont r hr.1 hr.2))
-  · by_cases hr₁ : r.1 = j.1 + 1
+  · by_cases hr₁ : r.val = j.val + 1
     · have heq : (fun w : ℂ ↦ regArrangementBetaEntry z (Function.update α k₀ w) 1 1 j r) =
           fun w : ℂ ↦ -(((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) *
             ((1 + Function.update α k₀ w j₀ + Function.update α k₀ w j₁) *
@@ -589,14 +594,14 @@ private lemma differentiableOn_regArrangementBetaEntry_update {n : ℕ} {z : Fin
       · simpa only [mul_one] using
           differentiableOn_integral_master_mul hz hα k₀ j (q := fun _ ↦ 1) continuousOn_const
       · rw [Finset.mem_erase, Finset.mem_erase] at hk
-        have hk₀ : k.1 ≠ j.1 := fun h ↦ hk.2.1 (Fin.ext h)
-        have hk₁ : k.1 ≠ j.1 + 1 := fun h ↦ hk.1 (Fin.ext h)
+        have hk₀ : k.val ≠ j.val := fun h ↦ hk.2.1 (Fin.ext h)
+        have hk₁ : k.val ≠ j.val + 1 := fun h ↦ hk.1 (Fin.ext h)
         have hq : ContinuousOn (fun t : ℝ ↦ ((t - z j₀ : ℝ) : ℂ) * (((t - z k : ℝ) : ℂ))⁻¹)
             (Icc (z j₀) (z j₁)) :=
           (continuous_ofReal.comp (continuous_id.sub continuous_const)).continuousOn.mul
             (hinv_cont k hk₀ hk₁)
         exact differentiableOn_integral_master_mul hz hα k₀ j hq
-    · have hr₀ : r.1 = j.1 := by tauto
+    · have hr₀ : r.val = j.val := by tauto
       have heq : (fun w : ℂ ↦ regArrangementBetaEntry z (Function.update α k₀ w) 1 1 j r) =
           fun w : ℂ ↦ (((z j₁ - z j₀ : ℝ) : ℂ)⁻¹) *
             ((1 + Function.update α k₀ w j₀ + Function.update α k₀ w j₁) *
@@ -615,8 +620,8 @@ private lemma differentiableOn_regArrangementBetaEntry_update {n : ℕ} {z : Fin
       · simpa only [mul_one] using
           differentiableOn_integral_master_mul hz hα k₀ j (q := fun _ ↦ 1) continuousOn_const
       · rw [Finset.mem_erase, Finset.mem_erase] at hk
-        have hk₀ : k.1 ≠ j.1 := fun h ↦ hk.2.1 (Fin.ext h)
-        have hk₁ : k.1 ≠ j.1 + 1 := fun h ↦ hk.1 (Fin.ext h)
+        have hk₀ : k.val ≠ j.val := fun h ↦ hk.2.1 (Fin.ext h)
+        have hk₁ : k.val ≠ j.val + 1 := fun h ↦ hk.1 (Fin.ext h)
         have hq : ContinuousOn (fun t : ℝ ↦ ((t - z j₁ : ℝ) : ℂ) * (((t - z k : ℝ) : ℂ))⁻¹)
             (Icc (z j₀) (z j₁)) :=
           (continuous_ofReal.comp (continuous_id.sub continuous_const)).continuousOn.mul
@@ -683,20 +688,20 @@ private lemma differentiableOn_varchenko_rhs_update {n : ℕ} {z : Fin n → ℝ
 private lemma varchenko_ones_of_real_gt_two {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ}
     (hz : StrictMono z) {a : Fin n → ℝ} (ha : ∀ k, 2 < a k) :
     (Matrix.of fun j l : Fin (n - 1) ↦
-        regArrangementBetaEntry z (fun k ↦ (a k : ℂ)) 1 1 j ⟨l.1, by omega⟩).det =
+        regArrangementBetaEntry z (fun k ↦ (a k : ℂ)) 1 1 j ⟨l.val, by omega⟩).det =
       (∏ k : Fin n, Complex.Gamma ((a k : ℂ) + 1)) *
         reciprocalGamma ((∑ k : Fin n, (a k : ℂ)) + 1) *
         ∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
           rayPowerBranch (a l : ℂ) 1 1 (z j - z l) := by
   have ha1 : ∀ k, 1 < a k := fun k ↦ by linarith [ha k]
   let M_real : Matrix (Fin (n - 1)) (Fin (n - 1)) ℝ :=
-    Matrix.of fun j l ↦ Real.arrangementBetaEntry z a j ⟨l.1, by omega⟩
+    Matrix.of fun j l ↦ Real.arrangementBetaEntry z a j ⟨l.val, by omega⟩
   have hmat : (Matrix.of fun j l : Fin (n - 1) ↦
-        regArrangementBetaEntry z (fun k ↦ (a k : ℂ)) 1 1 j ⟨l.1, by omega⟩) =
+        regArrangementBetaEntry z (fun k ↦ (a k : ℂ)) 1 1 j ⟨l.val, by omega⟩) =
       M_real.map Complex.ofRealHom := by
     ext j l
     simp only [Matrix.of_apply, Matrix.map_apply, Complex.ofRealHom_eq_coe, M_real]
-    exact Complex.regArrangementBetaEntry_ofReal_eq hz ha1 j ⟨l.1, by omega⟩
+    exact Complex.regArrangementBetaEntry_ofReal_eq hz ha1 j ⟨l.val, by omega⟩
   have hdet_real := Real.det_arrangementBetaEntry_eq hn hz ha
   have hsum_pos : 0 < (∑ k : Fin n, a k) + 1 := by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
@@ -724,9 +729,9 @@ private lemma varchenko_ones_of_real_gt_two {n : ℕ} (hn : 2 ≤ n) {z : Fin n 
 
 private lemma varchenko_ones_partial {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ} (hz : StrictMono z) :
     ∀ d : ℕ, d ≤ n → ∀ α : Fin n → ℂ, (∀ k, -1 < (α k).re) →
-      (∀ k : Fin n, d ≤ k.1 → ∃ r : ℝ, 2 < r ∧ α k = (r : ℂ)) →
+      (∀ k : Fin n, d ≤ k.val → ∃ r : ℝ, 2 < r ∧ α k = (r : ℂ)) →
       (Matrix.of fun j l : Fin (n - 1) ↦
-          regArrangementBetaEntry z α 1 1 j ⟨l.1, by omega⟩).det =
+          regArrangementBetaEntry z α 1 1 j ⟨l.val, by omega⟩).det =
         (∏ k : Fin n, Complex.Gamma (α k + 1)) *
           reciprocalGamma ((∑ k : Fin n, α k) + 1) *
           ∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
@@ -735,10 +740,10 @@ private lemma varchenko_ones_partial {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ
   induction d with
   | zero =>
     intro _ α _ hreal
-    have hchoose : ∀ k : Fin n, 2 < Classical.choose (hreal k (Nat.zero_le k.1)) ∧
-        α k = ((Classical.choose (hreal k (Nat.zero_le k.1)) : ℝ) : ℂ) :=
-      fun k ↦ Classical.choose_spec (hreal k (Nat.zero_le k.1))
-    let a : Fin n → ℝ := fun k ↦ Classical.choose (hreal k (Nat.zero_le k.1))
+    have hchoose : ∀ k : Fin n, 2 < Classical.choose (hreal k (Nat.zero_le k.val)) ∧
+        α k = ((Classical.choose (hreal k (Nat.zero_le k.val)) : ℝ) : ℂ) :=
+      fun k ↦ Classical.choose_spec (hreal k (Nat.zero_le k.val))
+    let a : Fin n → ℝ := fun k ↦ Classical.choose (hreal k (Nat.zero_le k.val))
     have hα_eq : α = fun k ↦ (a k : ℂ) := funext fun k ↦ (hchoose k).2
     rw [hα_eq]
     exact varchenko_ones_of_real_gt_two hn hz fun k ↦ (hchoose k).1
@@ -750,7 +755,7 @@ private lemma varchenko_ones_partial {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ
     have hU_pre : IsPreconnected U := (convex_halfSpace_re_gt (-1 : ℝ)).isPreconnected
     let lhsFn : ℂ → ℂ := fun w ↦
       (Matrix.of fun j l : Fin (n - 1) ↦
-        regArrangementBetaEntry z (Function.update α k₀ w) 1 1 j ⟨l.1, by omega⟩).det
+        regArrangementBetaEntry z (Function.update α k₀ w) 1 1 j ⟨l.val, by omega⟩).det
     let rhsFn : ℂ → ℂ := fun w ↦
       (∏ k : Fin n, Complex.Gamma (Function.update α k₀ w k + 1)) *
         reciprocalGamma ((∑ k : Fin n, Function.update α k₀ w k) + 1) *
@@ -760,7 +765,7 @@ private lemma varchenko_ones_partial {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ
       have hdet_eq : lhsFn = fun w : ℂ ↦ ∑ σ : Equiv.Perm (Fin (n - 1)),
           ((Equiv.Perm.sign σ : ℤ) : ℂ) *
             ∏ l : Fin (n - 1),
-              regArrangementBetaEntry z (Function.update α k₀ w) 1 1 (σ l) ⟨l.1, by omega⟩ := by
+              regArrangementBetaEntry z (Function.update α k₀ w) 1 1 (σ l) ⟨l.val, by omega⟩ := by
         funext w
         dsimp only [lhsFn]
         rw [Matrix.det_apply']
@@ -769,7 +774,7 @@ private lemma varchenko_ones_partial {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ
       rw [hdet_eq]
       refine DifferentiableOn.fun_sum fun σ _ ↦ (differentiableOn_const _).mul
         (DifferentiableOn.fun_finsetProd fun l _ ↦
-          differentiableOn_regArrangementBetaEntry_update hz hα k₀ (σ l) ⟨l.1, by omega⟩)
+          differentiableOn_regArrangementBetaEntry_update hz hα k₀ (σ l) ⟨l.val, by omega⟩)
     have hrhs_diff : DifferentiableOn ℂ rhsFn U :=
       differentiableOn_varchenko_rhs_update hz α k₀
     have heq_gt_two : ∀ r : ℝ, 2 < r → lhsFn (r : ℂ) = rhsFn (r : ℂ) := by
@@ -779,13 +784,13 @@ private lemma varchenko_ones_partial {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ
         by_cases hk : k = k₀
         · subst hk; simp only [Function.update_self, Complex.ofReal_re]; linarith
         · rw [Function.update_of_ne hk]; exact hα k
-      have hβ_real : ∀ k : Fin n, d ≤ k.1 →
+      have hβ_real : ∀ k : Fin n, d ≤ k.val →
           ∃ s : ℝ, 2 < s ∧ Function.update α k₀ (r : ℂ) k = (s : ℂ) := by
         intro k hk
         by_cases hkk₀ : k = k₀
         · subst hkk₀; exact ⟨r, hr, Function.update_self _ _ _⟩
-        · have hk_succ : d + 1 ≤ k.1 := by
-            have hk_ne : k.1 ≠ d := fun h ↦ hkk₀ (Fin.ext h)
+        · have hk_succ : d + 1 ≤ k.val := by
+            have hk_ne : k.val ≠ d := fun h ↦ hkk₀ (Fin.ext h)
             omega
           rw [Function.update_of_ne hkk₀]
           exact hreal k hk_succ
@@ -839,12 +844,12 @@ $\left(\prod_{k=0}^{n-1} \Gamma(\alpha_k + 1)\right)
 theorem varchenko_arrangement_beta_determinant {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ}
     (hz : StrictMono z) {α cNeg cPos : Fin n → ℂ} (hα : ∀ k, -1 < (α k).re) :
     (Matrix.of fun j l : Fin (n - 1) ↦
-      regArrangementBetaEntry z α cNeg cPos j ⟨l.1, by omega⟩).det =
+      regArrangementBetaEntry z α cNeg cPos j ⟨l.val, by omega⟩).det =
       (∏ k : Fin n, Complex.Gamma (α k + 1)) *
         reciprocalGamma ((∑ k : Fin n, α k) + 1) *
         ∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
           rayPowerBranch (α l) (cNeg l) (cPos l) (z j - z l) := by
-  have hones := varchenko_ones_partial hn hz n le_rfl α hα fun k hk ↦ absurd k.2 (not_lt.mpr hk)
+  have hones := varchenko_ones_partial hn hz n le_rfl α hα fun k hk ↦ absurd k.isLt (not_lt.mpr hk)
   have hfac := det_regArrangementBetaEntry_eq_branch_mul_ones hz α cNeg cPos
   rw [hfac.1, hfac.2, hones]
   ring
@@ -895,9 +900,9 @@ private lemma det_succ_eq_neg_one_pow_mul_det_castSucc {m : ℕ} (B : Fin m → 
       by_cases hl : l = Fin.last k
       · subst hl
         simp [u₀]
-      · have hlt : l.1 < k := by
-          have := l.2
-          have hval : l.1 ≠ k := fun h ↦ hl (Fin.ext h)
+      · have hlt : l.val < k := by
+          have := l.isLt
+          have hval : l.val ≠ k := fun h ↦ hl (Fin.ext h)
           omega
         simp [Function.update_of_ne hl, finRotate_of_lt hlt, u₁, u₀, w, Fin.succ, Fin.castSucc]
     rw [hD_upd, hrot, D.map_perm, sign_finRotate (k + 1)]
@@ -911,7 +916,7 @@ $r = 0, \dots, n - 2$ by $(-1)^{n - 1}$. -/
 theorem varchenko_arrangement_beta_determinant_succ {n : ℕ} (hn : 2 ≤ n) {z : Fin n → ℝ}
     (hz : StrictMono z) {α cNeg cPos : Fin n → ℂ} (hα : ∀ k, -1 < (α k).re) :
     (Matrix.of fun j l : Fin (n - 1) ↦
-      regArrangementBetaEntry z α cNeg cPos j ⟨l.1 + 1, by omega⟩).det =
+      regArrangementBetaEntry z α cNeg cPos j ⟨l.val + 1, by omega⟩).det =
       (-1 : ℂ) ^ (n - 1) * (∏ k : Fin n, Complex.Gamma (α k + 1)) *
         reciprocalGamma ((∑ k : Fin n, α k) + 1) *
         ∏ j : Fin n, ∏ l ∈ Finset.univ.erase j,
@@ -922,11 +927,11 @@ theorem varchenko_arrangement_beta_determinant_succ {n : ℕ} (hn : 2 ≤ n) {z 
   have hshift := det_succ_eq_neg_one_pow_mul_det_castSucc
     (fun j : Fin (k + 1) ↦ fun r : Fin (k + 2) ↦ regArrangementBetaEntry z α cNeg cPos j r) hB
   have hmat₁ : (Matrix.of fun j l : Fin (k + 2 - 1) ↦
-      regArrangementBetaEntry z α cNeg cPos j ⟨l.1 + 1, by omega⟩) =
+      regArrangementBetaEntry z α cNeg cPos j ⟨l.val + 1, by omega⟩) =
       (Matrix.of fun j l : Fin (k + 1) ↦ regArrangementBetaEntry z α cNeg cPos j l.succ) := by
     rfl
   have hmat₀ : (Matrix.of fun j l : Fin (k + 2 - 1) ↦
-      regArrangementBetaEntry z α cNeg cPos j ⟨l.1, by omega⟩) =
+      regArrangementBetaEntry z α cNeg cPos j ⟨l.val, by omega⟩) =
       (Matrix.of fun j l : Fin (k + 1) ↦ regArrangementBetaEntry z α cNeg cPos j l.castSucc) := by
     rfl
   rw [hmat₁, hshift, ← hmat₀, varchenko_arrangement_beta_determinant hn hz hα]

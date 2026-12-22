@@ -43,6 +43,11 @@ $L^s$ means.
    - `Complex.hasSum_cesaroLikeOp_taylor`.
 5. **Minkowski integral inequality for circle radial means (`Complex`)**:
    - `Complex.radialMean_integral_le_integral_radialMean`.
+
+## References
+
+* Fangmei Sun, Fangqin Ye, Liuchang Zhou, *A Cesàro-like operator from Besov spaces to some
+  spaces of analytic functions*, arXiv:2305.02717 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -773,17 +778,17 @@ theorem radialMean_integral_le_integral_radialMean {s : ℝ} (hs : 1 ≤ s)
             (fun t : Set.Icc (0 : ℝ) 1 ↦ Filter.Eventually.of_forall fun θ ↦ ?_)
             (integrable_const (C ^ s))
             (Filter.Eventually.of_forall fun θ ↦ ?_)
-          · have hg_t_cont : Continuous (fun θ : AddCircle (1 : ℝ) ↦ g t.1 θ) :=
+          · have hg_t_cont : Continuous (fun θ : AddCircle (1 : ℝ) ↦ g t.val θ) :=
               (radialSlice_continuousOn hr0 hK).comp_continuous
                 (continuous_const.prodMk continuous_id)
-                fun θ ↦ ⟨t.2, Set.mem_univ _⟩
+                fun θ ↦ ⟨t.property, Set.mem_univ _⟩
             exact (hg_t_cont.norm.rpow_const fun _ ↦ Or.inr hs_pos.le).aestronglyMeasurable
           · rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) s)]
-            exact Real.rpow_le_rpow (norm_nonneg _) (hg_bound t.1 t.2 θ) hs_pos.le
-          · have hslice_θ : Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦ ‖g t.1 θ‖) :=
+            exact Real.rpow_le_rpow (norm_nonneg _) (hg_bound t.val t.property θ) hs_pos.le
+          · have hslice_θ : Continuous (fun t : Set.Icc (0 : ℝ) 1 ↦ ‖g t.val θ‖) :=
               ((radialSlice_continuousOn hr0 hK).comp_continuous
-                (continuous_subtype_val.prodMk continuous_const)
-                fun x ↦ ⟨x.2, Set.mem_univ _⟩).norm
+                (continuous_subtypeVal.prodMk continuous_const)
+                fun x ↦ ⟨x.property, Set.mem_univ _⟩).norm
             exact hslice_θ.rpow_const fun _ ↦ Or.inr hs_pos.le
         exact hmean_cont.rpow_const fun _ _ ↦ Or.inr (by positivity)
       have hstep2 : ∫ t, (∫ θ, ‖g t θ‖ * φ θ ∂σ) ∂ν ≤

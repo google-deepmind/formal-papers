@@ -43,6 +43,11 @@ sequences in separable complex Hilbert spaces, all under standard Lean axioms.
 * `OperatorDilation.witness_coord_zero_bidisc_unitaryRealization`,
   `OperatorDilation.witness_const_two_ando_not_schurAgler`,
   `OperatorDilation.witness_tridisc_prod_isSchurAgler`
+
+## References
+
+* Jim Agler, Connor Evans, Zinaida Lykova, N. J. Young, *Boundary behavior of functions in the
+  Schur-Agler class of the polydisc*, arXiv:2508.13742 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,16 +216,16 @@ private lemma degFinset_zero (d : ℕ) : degFinset d 0 = {0} := by
 
 private def degFiberEquiv (d n : ℕ) :
     {α : Fin d → ℕ // ∑ j, α j = n} ≃ {α // α ∈ degFinset d n} :=
-  ⟨fun p ↦ ⟨p.1, mem_degFinset.mpr p.2⟩, fun p ↦ ⟨p.1, mem_degFinset.mp p.2⟩,
+  ⟨fun p ↦ ⟨p.val, mem_degFinset.mpr p.property⟩, fun p ↦ ⟨p.val, mem_degFinset.mp p.property⟩,
    fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 private lemma hasSum_degFiber {d n : ℕ} {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
     (f : (Fin d → ℕ) → E) :
-    HasSum (fun c : {α : Fin d → ℕ // ∑ j, α j = n} ↦ f c.1) (∑ α ∈ degFinset d n, f α) := by
+    HasSum (fun c : {α : Fin d → ℕ // ∑ j, α j = n} ↦ f c.val) (∑ α ∈ degFinset d n, f α) := by
   have := Fintype.ofEquiv _ (degFiberEquiv d n).symm
-  convert hasSum_fintype fun c : {α : Fin d → ℕ // ∑ j, α j = n} ↦ f c.1
+  convert hasSum_fintype fun c : {α : Fin d → ℕ // ∑ j, α j = n} ↦ f c.val
   rw [← Finset.sum_attach (degFinset d n)]
-  exact ((degFiberEquiv d n).sum_comp fun c : {α // α ∈ degFinset d n} ↦ f c.1).symm
+  exact ((degFiberEquiv d n).sum_comp fun c : {α // α ∈ degFinset d n} ↦ f c.val).symm
 
 private lemma hasSum_by_deg {d : ℕ} {E : Type*} [AddCommMonoid E] [TopologicalSpace E]
     [RegularSpace E] [ContinuousAdd E] {f : (Fin d → ℕ) → E} {s : E} (hf : HasSum f s) :
@@ -324,7 +329,8 @@ private lemma realDegCoeff_eq_holomorphicTaylorCoeff {d : ℕ} {φ : (Fin d → 
       simpa [pow_succ', mul_assoc] using ((summable_geometric_of_lt_one (r := (1 / 4 : ℝ))
         (by norm_num) (by norm_num)).mul_left (1 / 4 : ℝ)).mul_left (‖r.β‖ * ‖r.γ‖)
     refine Summable.of_nonneg_of_le (fun _ ↦ tsum_nonneg fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hmaj
-    change (∑' y : {β : Fin d → ℕ // ∑ j, β j = n}, ‖(∏ j, (ρ : ℂ) ^ y.1 j) • realDegCoeff r y.1‖)
+    change (∑' y : {β : Fin d → ℕ // ∑ j, β j = n},
+        ‖(∏ j, (ρ : ℂ) ^ y.val j) • realDegCoeff r y.val‖)
       ≤ _
     rw [(hasSum_degFiber (n := n) fun β ↦ ‖(∏ j, (ρ : ℂ) ^ β j) • realDegCoeff r β‖).tsum_eq]
     cases n with
@@ -797,8 +803,9 @@ private lemma exists_interp_polydiscAglerDecomp {d n : ℕ} (hd : 0 < d) {φ : (
   have hF₂_eq : ∀ {c₁ c₂}, F₁ c₁ = F₁ c₂ → F₂ c₁ = F₂ c₂ := fun {c₁ c₂} h ↦ sub_eq_zero.mp <|
     norm_eq_zero.mp <| by rw [← map_sub, ← hnorm_F, map_sub, h, sub_self, norm_zero]
   let S₁ := LinearMap.range F₁; let S₂ := LinearMap.range F₂
-  let pick : S₁ → (Fin n → ℂ) := fun y ↦ (LinearMap.mem_range.mp y.2).choose
-  have hpick : ∀ y : S₁, F₁ (pick y) = y.1 := fun y ↦ (LinearMap.mem_range.mp y.2).choose_spec
+  let pick : S₁ → (Fin n → ℂ) := fun y ↦ (LinearMap.mem_range.mp y.property).choose
+  have hpick : ∀ y : S₁, F₁ (pick y) = y.val :=
+    fun y ↦ (LinearMap.mem_range.mp y.property).choose_spec
   let U₀_isom : S₁ →ₗᵢ[ℂ] S₂ :=
     { toFun := fun y ↦ ⟨F₂ (pick y), ⟨pick y, rfl⟩⟩
       map_add' := fun y₁ y₂ ↦ Subtype.ext <| by
@@ -807,7 +814,7 @@ private lemma exists_interp_polydiscAglerDecomp {d n : ℕ} (hd : 0 < d) {φ : (
       map_smul' := fun c y ↦ Subtype.ext <| by
         change F₂ (pick (c • y)) = c • F₂ (pick y); rw [← map_smul]
         exact hF₂_eq (by rw [map_smul, hpick, hpick, Submodule.coe_smul])
-      norm_map' := fun y ↦ by change ‖F₂ (pick y)‖ = ‖y.1‖; rw [← hnorm_F, hpick] }
+      norm_map' := fun y ↦ by change ‖F₂ (pick y)‖ = ‖y.val‖; rw [← hnorm_F, hpick] }
   let U₀ : S₁ ≃ₗᵢ[ℂ] S₂ := LinearIsometryEquiv.ofSurjective U₀_isom fun ⟨w, c, hc⟩ ↦
     ⟨⟨F₁ c, ⟨c, rfl⟩⟩, Subtype.ext (hc ▸ hF₂_eq (hpick ⟨F₁ c, ⟨c, rfl⟩⟩))⟩
   have hdim : Module.finrank ℂ S₁ᗮ = Module.finrank ℂ S₂ᗮ := by
@@ -897,18 +904,19 @@ private lemma separableSpace_of_dense_span_countable {E ι : Type*} [NormedAddCo
         (mul_lt_mul_of_pos_left (by linarith) (by positivity))
     rwa [div_mul_eq_mul_div, mul_div_mul_right _ _ (by positivity : (‖f i‖ + 1) ≠ 0)] at hmul
   choose k hk using happrox
-  let l : List (ι × ℕ) := w.support.attach.toList.map fun i ↦ (i.1, k i + 1)
+  let l : List (ι × ℕ) := w.support.attach.toList.map fun i ↦ (i.val, k i + 1)
   refine ⟨(l.map fun p ↦ q0 p.2 • f p.1).sum, ⟨l, rfl⟩,
     (dist_triangle x (w.sum fun i a ↦ a • f i) _).trans_lt ?_⟩
-  have hl_sum : (l.map fun p ↦ q0 p.2 • f p.1).sum = ∑ i ∈ w.support.attach, q (k i) • f i.1 := by
+  have hl_sum : (l.map fun p ↦ q0 p.2 • f p.1).sum =
+      ∑ i ∈ w.support.attach, q (k i) • f i.val := by
     simp only [l, List.map_map, Function.comp_def, q0]
-    exact Finset.sum_map_toList w.support.attach fun i ↦ q (k i) • f i.1
-  have hws : (w.sum fun i a ↦ a • f i) = ∑ i ∈ w.support.attach, w i.1 • f i.1 :=
+    exact Finset.sum_map_toList w.support.attach fun i ↦ q (k i) • f i.val
+  have hws : (w.sum fun i a ↦ a • f i) = ∑ i ∈ w.support.attach, w i.val • f i.val :=
     (Finset.sum_attach w.support fun i ↦ w i • f i).symm
   have hdist : dist (w.sum fun i a ↦ a • f i) (l.map fun p ↦ q0 p.2 • f p.1).sum < ε / 2 := by
     rw [dist_eq_norm, norm_sub_rev, hl_sum, hws, ← Finset.sum_sub_distrib]
-    calc ‖∑ i ∈ w.support.attach, (q (k i) • f i.1 - w i.1 • f i.1)‖
-        ≤ ∑ i ∈ w.support.attach, ‖q (k i) - w i.1‖ * ‖f i.1‖ :=
+    calc ‖∑ i ∈ w.support.attach, (q (k i) • f i.val - w i.val • f i.val)‖
+        ≤ ∑ i ∈ w.support.attach, ‖q (k i) - w i.val‖ * ‖f i.val‖ :=
           (norm_sum_le _ _).trans <| Finset.sum_le_sum fun i _ ↦ by rw [← sub_smul, norm_smul]
       _ ≤ ∑ _ ∈ w.support.attach, (ε / (2 * (w.support.card + 1 : ℝ))) :=
           Finset.sum_le_sum fun i _ ↦ (hk i).le
@@ -995,7 +1003,7 @@ theorem IsSchurAgler.exists_separable_polydiscAglerDecomp {d : ℕ} (hd : 0 < d)
       (_ : PolydiscAglerDecomp f (PiLp 2 fun _ : Fin d ↦ EuclideanSpace ℂ (Fin (k + 1)))),
       ∀ i : Fin (k + 1), f (seq i : Fin d → ℂ) = φ (seq i : Fin d → ℂ) := fun k ↦
     exists_interp_polydiscAglerDecomp hd hφ (z := fun i : Fin (k + 1) ↦ (seq i : Fin d → ℂ))
-      fun i ↦ (seq i).2
+      fun i ↦ (seq i).property
   choose fk mk hinterp using happrox
   let ak : ℕ → (Fin d → ℕ) → ℂ := fun k α ↦ Complex.holomorphicTaylorCoeff (fk k) 0 α
   let ck : ∀ k, Fin d → (Fin d → ℕ) → PiLp 2 fun _ : Fin d ↦ EuclideanSpace ℂ (Fin (k + 1)) :=
@@ -1060,7 +1068,7 @@ theorem IsSchurAgler.exists_separable_polydiscAglerDecomp {d : ℕ} (hd : 0 < d)
     have ha_eq : polydiscSeries a z = φ z := congrFun (hseq.equalizer
       (differentiableOn_polydiscSeries ha_bd).continuousOn.domRestrict
       hφ.1.continuousOn.domRestrict (funext fun i ↦
-        tendsto_nhds_unique (hfk_lim (seq i).1 (seq i).2)
+        tendsto_nhds_unique (hfk_lim (seq i).val (seq i).property)
           (tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨i, fun n hn ↦
             (hinterp (σ n) ⟨i, Nat.lt_succ_of_le (hn.trans (hσ_mono.id_le n))⟩).symm⟩)))) ⟨z, hz⟩
     exact ha_eq ▸ hfk_lim z hz

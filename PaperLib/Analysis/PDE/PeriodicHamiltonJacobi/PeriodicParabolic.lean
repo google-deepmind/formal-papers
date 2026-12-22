@@ -3,13 +3,13 @@ Copyright (c) 2026 The PaperLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
-
 public import PaperLib.Analysis.ParabolicCauchyRegularity.DivergenceSystem
 public import PaperLib.Analysis.ParabolicCauchyRegularity.ParabolicHolderDiff
 public import PaperLib.Dynamics.AubryMather.Torus
 public import PaperLib.MeasureTheory.Integral.PeriodicCube
 public import TauCeti.Analysis.Holder.MeanValue
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Backward
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Translation
 
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -17,7 +17,6 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Periodic Classical Parabolic Solvers and Transport-Adjoint Bounds
-
 $\mathbb{Z}^d$-periodic classical parabolic Cauchy and terminal-value solvers on closed space-time
 slabs `EuclideanSpace ℝ (Fin d) × [t₀, t₁]`.
 
@@ -26,9 +25,9 @@ slabs `EuclideanSpace ℝ (Fin d) × [t₀, t₁]`.
 - `TauCeti.PDE.holderSpaceOfPeriodicSlab`, `holderSpaceOfPeriodicContDiffSlab`,
   `holderSpaceOfPeriodicLipschitz`, `ckHolderSpaceOfBoundedC3`,
   `ckHolderSpaceOfPeriodicContDiff`: periodic smooth-to-Hölder constructors.
-- `TauCeti.ParabolicC2HolderSpace.parabolicTranslate_eq_self_of_euclideanBackwardParabolic`,
-  `parabolicTranslate_eq_self_of_euclideanParabolic`,
-  `isLatticePeriodic_euclideanTerminalDataCLE_symm`,
+- `TauCeti.ParabolicC2HolderSpace.translateLIE_eq_self_of_euclideanBackwardParabolic`,
+  `translateLIE_eq_self_of_euclideanParabolic`,
+  `isLatticePeriodic_euclideanSlabTerminalDataCLE_symm`,
   `isLatticePeriodic_euclideanCauchyDataCLE_symm`: lattice invariance and uniqueness.
 - `TauCeti.ParabolicC2HolderSpace.parabolicDiffusionCoeff`, `periodicBackwardAdjoint`,
   `isLatticePeriodic_periodicBackwardAdjoint`, `abs_periodicBackwardAdjoint_le`,
@@ -42,7 +41,9 @@ slabs `EuclideanSpace ℝ (Fin d) × [t₀, t₁]`.
 - `TauCeti.ParabolicC2HolderSpace.exists_nontrivial_periodicBackwardAdjoint_zero_drift`,
   `exists_sharp_growth_periodicBackwardAdjoint`, `exists_sharp_growth_periodicForwardAdjoint`:
   non-vacuity and sharpness witnesses (`d = 1`).
--/
+## References
+* Alessio Basti, Fabio Camilli, *$L^p$ Estimates for Numerical Approximation of
+  Convex Hamilton-Jacobi Equations*, arXiv:2512.24051 (2025) (CC BY 4.0). -/
 
 @[expose] public section
 noncomputable section
@@ -74,12 +75,13 @@ def holderSpaceOfPeriodicSlab : HolderSpace α (slab (E := EuclideanSpace ℝ (F
       let x₀ := (p : ParabolicSpaceTime (EuclideanSpace ℝ (Fin d))).space
       obtain ⟨k, hk⟩ := Dynamics.exists_intShift_mem_fundamentalCube x₀
       have hm := hM (Dynamics.intShift k x₀, (slabTime p : ℝ))
-        ⟨fun i ↦ Ico_subset_Icc_self (hk i), (slabTime p).2⟩
+        ⟨fun i ↦ Ico_subset_Icc_self (hk i), (slabTime p).property⟩
       change ‖f (slabMk (Dynamics.intShift k x₀) (projIcc t₀ t₁ ht (slabTime p : ℝ)))‖ ≤ M at hm
-      rw [projIcc_of_mem ht (slabTime p).2, show f (slabMk (Dynamics.intShift k x₀) (slabTime p)) =
+      rw [projIcc_of_mem ht (slabTime p).property, show f (slabMk (Dynamics.intShift k x₀)
+          (slabTime p)) =
         f p from by simpa [slabMk_space_slabTime, x₀] using hf_per (slabTime p) x₀ k] at hm
       exact hm.trans (le_max_left _ _)
-    · exact ⟨0, le_rfl, fun p ↦ (ht ((slabTime p).2.1.trans (slabTime p).2.2)).elim⟩
+    · exact ⟨0, le_rfl, fun p ↦ (ht ((slabTime p).property.1.trans (slabTime p).property.2)).elim⟩
   HolderSpace.ofBoundedContinuousFunction
     (BoundedContinuousFunction.ofNormedAddCommGroup f hcont hbd.choose hbd.choose_spec.2) hf_hol
 lemma holderSpaceOfPeriodicSlab_def : (holderSpaceOfPeriodicSlab hα f hf_per hf_hol :
@@ -131,17 +133,18 @@ def holderSpaceOfPeriodicContDiffSlab :
         have hpx := hf_per (slabTime p : ℝ) (p : ParabolicSpaceTime _).space k
         dsimp only at hpx; change ‖f _‖ ≤ M; rw [← hpx]
         exact (hexM.choose_spec (Dynamics.intShift k (p : ParabolicSpaceTime _).space,
-          (slabTime p : ℝ)) ⟨fun i ↦ Ico_subset_Icc_self (hk i), (slabTime p).2⟩).trans
+          (slabTime p : ℝ)) ⟨fun i ↦ Ico_subset_Icc_self (hk i), (slabTime p).property⟩).trans
             (le_max_left _ _))
       (fun t x y ↦ by
         simpa [g, Prod.norm_def, dist_eq_norm, sub_self] using
-          hmv (x, (t : ℝ)) (y, (t : ℝ)) t.2 t.2)
+          hmv (x, (t : ℝ)) (y, (t : ℝ)) t.property t.property)
       (fun x t s ↦ by
         simpa [g, Prod.norm_def, Real.norm_eq_abs, sub_self] using
-          hmv (x, (t : ℝ)) (x, (s : ℝ)) t.2 s.2)
+          hmv (x, (t : ℝ)) (x, (s : ℝ)) t.property s.property)
   else holderSpaceOfBoundedSlab hα g (M := 0) (Lx := 0) (Lt := 0) le_rfl le_rfl le_rfl
-    (fun p ↦ (ht ((slabTime p).2.1.trans (slabTime p).2.2)).elim)
-    (fun t ↦ (ht (t.2.1.trans t.2.2)).elim) (fun _ t ↦ (ht (t.2.1.trans t.2.2)).elim)
+    (fun p ↦ (ht ((slabTime p).property.1.trans (slabTime p).property.2)).elim)
+    (fun t ↦ (ht (t.property.1.trans t.property.2)).elim) (fun _ t ↦ (ht
+        (t.property.1.trans t.property.2)).elim)
 
 @[simp, grind =] theorem holderSpaceOfPeriodicContDiffSlab_apply
     (p : slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) :
@@ -207,43 +210,44 @@ end TauCeti.PDE
 namespace TauCeti.ParabolicC2HolderSpace
 section LatticeInvariance
 variable {d : ℕ} {α : ℝ≥0} {t₀ t₁ : ℝ} {ht : t₀ < t₁}
-private lemma isLatticePeriodic_fields_of_parabolicTranslate_eq_self
+private lemma isLatticePeriodic_fields_of_translateLIE_eq_self
     {u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ ht}
-    (htrans : ∀ k : Fin d → ℤ, parabolicTranslate (Dynamics.intLatticeVec k) u = u)
+    (htrans : ∀ k : Fin d → ℤ, translateLIE α ℝ ht (Dynamics.intLatticeVec k) u = u)
     (t : Icc t₀ t₁) :
     Dynamics.IsLatticePeriodic (fun x ↦ u (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ timeDerivL u (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ spatialFDerivL u (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ spatialSecondFDerivL u (slabMk x t)) :=
   ⟨fun x k ↦ by
-      simpa [parabolicTranslate_apply, Dynamics.intShift_def] using
+      simpa [translateLIE_apply, slabSpaceMap_slabMk, Dynamics.intShift_def] using
         congrArg (fun v : ParabolicC2HolderSpace α _ ℝ ht ↦ v (slabMk x t)) (htrans k),
    fun x k ↦ by
-      simpa [timeDerivL_parabolicTranslate, Dynamics.intShift_def] using
+      simpa [timeDerivL_translateLIE, slabSpaceMap_slabMk, Dynamics.intShift_def] using
         congrArg (fun v : ParabolicC2HolderSpace α _ ℝ ht ↦ timeDerivL v (slabMk x t)) (htrans k),
    fun x k ↦ by
-      simpa [spatialFDerivL_parabolicTranslate, Dynamics.intShift_def] using
+      simpa [spatialFDerivL_translateLIE, slabSpaceMap_slabMk, Dynamics.intShift_def] using
         congrArg (fun v : ParabolicC2HolderSpace α _ ℝ ht ↦ spatialFDerivL v (slabMk x t))
           (htrans k),
    fun x k ↦ by
-      simpa [spatialSecondFDerivL_parabolicTranslate, Dynamics.intShift_def] using
+      simpa [spatialSecondFDerivL_translateLIE, slabSpaceMap_slabMk, Dynamics.intShift_def] using
         congrArg (fun v : ParabolicC2HolderSpace α _ ℝ ht ↦ spatialSecondFDerivL v (slabMk x t))
           (htrans k)⟩
-private lemma slab_periodic_eval {f : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
-    (hf : ∀ t : Icc t₀ t₁, Dynamics.IsLatticePeriodic (fun x ↦ f (slabMk x t)))
-    (k : Fin d → ℤ) (p : slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) :
-    f p = f (slabMk ((p : ParabolicSpaceTime (EuclideanSpace ℝ (Fin d))).space +
-      Dynamics.intLatticeVec k) (slabTime p)) := by
-  conv_lhs => rw [← slabMk_space_slabTime p]
-  simpa [Dynamics.intShift_def] using
-    (hf (slabTime p) (p : ParabolicSpaceTime (EuclideanSpace ℝ (Fin d))).space k).symm
-private lemma isLatticePeriodic_of_spatialTrace_eq
+private lemma compIsometryEquivLIE_eq_self_of_periodic
+    {f : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
+    (hf : ∀ t : Icc t₀ t₁, Dynamics.IsLatticePeriodic (fun x ↦ f (slabMk x t))) (k : Fin d → ℤ) :
+    HolderSpace.compIsometryEquivLIE α ℝ
+      (slabSpaceIsometryEquiv (a := t₀) (b := t₁)
+        (IsometryEquiv.addRight (Dynamics.intLatticeVec k))) f = f := by
+  ext p; obtain ⟨x, t, rfl⟩ : ∃ x t, slabMk x t = p := ⟨_, _, slabMk_space_slabTime p⟩
+  simpa [HolderSpace.compIsometryEquivLIE_apply, slabSpaceIsometryEquiv_apply,
+    slabSpaceMap_slabMk, Dynamics.intShift_def] using hf t x k
+private lemma isLatticePeriodic_of_spatialTraceL_eq
     {u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ ht} {t : Icc t₀ t₁}
-    {g : CkHolderSpace 2 α (EuclideanSpace ℝ (Fin d)) ℝ} (hu_tr : u.spatialTrace t = g)
+    {g : CkHolderSpace 2 α (EuclideanSpace ℝ (Fin d)) ℝ} (hu_tr : spatialTraceL t u = g)
     (hg_per : Dynamics.IsLatticePeriodic (g : EuclideanSpace ℝ (Fin d) → ℝ)) :
     Dynamics.IsLatticePeriodic (fun x ↦ u (slabMk x t)) := fun x k ↦ by
   have h1 (y) : u (slabMk y t) = g y := by
-    simpa only [spatialTrace_apply] using congrArg (· y) hu_tr
+    simpa only [spatialTraceL_apply] using congrArg (· y) hu_tr
   dsimp only; rw [h1, h1, hg_per x k]
 section TranslateUniq
 variable {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
@@ -251,7 +255,7 @@ variable {a : Fin d → Fin d → HolderSpace α (slab (E := EuclideanSpace ℝ 
   {c f : HolderSpace α (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ}
   {u : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin d)) ℝ ht}
 /-- **Lattice-translation invariance for backward parabolic terminal-value problems.** -/
-theorem parabolicTranslate_eq_self_of_euclideanBackwardParabolic (hα : α ≤ 1)
+theorem translateLIE_eq_self_of_euclideanBackwardParabolic (hα : α ≤ 1)
     (ha_deg : ∀ p (ξ : EuclideanSpace ℝ (Fin d)),
       0 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
     (ha_per : ∀ i j (t : Icc t₀ t₁), Dynamics.IsLatticePeriodic (fun x ↦ a i j (slabMk x t)))
@@ -260,20 +264,17 @@ theorem parabolicTranslate_eq_self_of_euclideanBackwardParabolic (hα : α ≤ 1
     (hf_per : ∀ t : Icc t₀ t₁, Dynamics.IsLatticePeriodic (fun x ↦ f (slabMk x t)))
     (hu_pde : euclideanBackwardParabolicOperatorL hα a b c u = f)
     (hu_term : Dynamics.IsLatticePeriodic (fun x ↦ u (slabMk x ⟨t₁, right_mem_Icc.2 ht.le⟩)))
-    (k : Fin d → ℤ) : parabolicTranslate (Dynamics.intLatticeVec k) u = u := by
+    (k : Fin d → ℤ) : translateLIE α ℝ ht (Dynamics.intLatticeVec k) u = u := by
   refine eq_of_euclideanBackwardParabolicOperatorL_eq hα (b := b) (c := c) ha_deg ?_ fun x ↦ by
-    simpa [parabolicTranslate_apply, Dynamics.intShift_def] using hu_term x k
-  ext p; have hp0 := congrArg (fun w : HolderSpace α _ ℝ ↦ w p) hu_pde
-  have hp := congrArg (fun w : HolderSpace α _ ℝ ↦ w (slabMk ((p : ParabolicSpaceTime
-    (EuclideanSpace ℝ (Fin d))).space + Dynamics.intLatticeVec k) (slabTime p))) hu_pde
-  have ha' (i j : Fin d) := (slab_periodic_eval (ha_per i j) k p).symm
-  have hb' (i : Fin d) := (slab_periodic_eval (hb_per i) k p).symm
-  simp only [euclideanBackwardParabolicOperatorL_apply] at hp hp0 ⊢
-  simp only [ha', hb', ← slab_periodic_eval hc_per k p, ← slab_periodic_eval hf_per k p] at hp
-  rw [timeDerivL_parabolicTranslate, spatialSecondFDerivL_parabolicTranslate,
-    spatialFDerivL_parabolicTranslate, parabolicTranslate_apply, hp, ← hp0]
+    simpa [translateLIE_apply, slabSpaceMap_slabMk, Dynamics.intShift_def] using hu_term x k
+  have htr := euclideanBackwardParabolicOperatorL_translateLIE hα (Dynamics.intLatticeVec k) a b c u
+  simp only [compIsometryEquivLIE_eq_self_of_periodic (ha_per _ _) k,
+    compIsometryEquivLIE_eq_self_of_periodic (hb_per _) k,
+    compIsometryEquivLIE_eq_self_of_periodic hc_per k, hu_pde,
+    compIsometryEquivLIE_eq_self_of_periodic hf_per k] at htr
+  exact htr.trans hu_pde.symm
 /-- **Lattice-translation invariance for forward parabolic Cauchy problems.** -/
-theorem parabolicTranslate_eq_self_of_euclideanParabolic (hα : α ≤ 1)
+theorem translateLIE_eq_self_of_euclideanParabolic (hα : α ≤ 1)
     (ha_deg : ∀ p (ξ : EuclideanSpace ℝ (Fin d)),
       0 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
     (ha_per : ∀ i j (t : Icc t₀ t₁), Dynamics.IsLatticePeriodic (fun x ↦ a i j (slabMk x t)))
@@ -282,18 +283,15 @@ theorem parabolicTranslate_eq_self_of_euclideanParabolic (hα : α ≤ 1)
     (hf_per : ∀ t : Icc t₀ t₁, Dynamics.IsLatticePeriodic (fun x ↦ f (slabMk x t)))
     (hu_pde : euclideanParabolicOperatorL hα a b c u = f)
     (hu_init : Dynamics.IsLatticePeriodic (fun x ↦ u (slabMk x ⟨t₀, left_mem_Icc.2 ht.le⟩)))
-    (k : Fin d → ℤ) : parabolicTranslate (Dynamics.intLatticeVec k) u = u := by
+    (k : Fin d → ℤ) : translateLIE α ℝ ht (Dynamics.intLatticeVec k) u = u := by
   refine eq_of_euclideanParabolicOperatorL_eq hα (b := b) (c := c) ha_deg ?_ fun x ↦ by
-    simpa [parabolicTranslate_apply, Dynamics.intShift_def] using hu_init x k
-  ext p; have hp0 := congrArg (fun w : HolderSpace α _ ℝ ↦ w p) hu_pde
-  have hp := congrArg (fun w : HolderSpace α _ ℝ ↦ w (slabMk ((p : ParabolicSpaceTime
-    (EuclideanSpace ℝ (Fin d))).space + Dynamics.intLatticeVec k) (slabTime p))) hu_pde
-  have ha' (i j : Fin d) := (slab_periodic_eval (ha_per i j) k p).symm
-  have hb' (i : Fin d) := (slab_periodic_eval (hb_per i) k p).symm
-  simp only [euclideanParabolicOperatorL_apply] at hp hp0 ⊢
-  simp only [ha', hb', ← slab_periodic_eval hc_per k p, ← slab_periodic_eval hf_per k p] at hp
-  rw [timeDerivL_parabolicTranslate, spatialSecondFDerivL_parabolicTranslate,
-    spatialFDerivL_parabolicTranslate, parabolicTranslate_apply, hp, ← hp0]
+    simpa [translateLIE_apply, slabSpaceMap_slabMk, Dynamics.intShift_def] using hu_init x k
+  have htr := euclideanParabolicOperatorL_translateLIE hα (Dynamics.intLatticeVec k) a b c u
+  simp only [compIsometryEquivLIE_eq_self_of_periodic (ha_per _ _) k,
+    compIsometryEquivLIE_eq_self_of_periodic (hb_per _) k,
+    compIsometryEquivLIE_eq_self_of_periodic hc_per k, hu_pde,
+    compIsometryEquivLIE_eq_self_of_periodic hf_per k] at htr
+  exact htr.trans hu_pde.symm
 end TranslateUniq
 section LatticeCLE
 variable (hα : 0 < α) (hα1 : α < 1)
@@ -303,25 +301,26 @@ variable (hα : 0 < α) (hα1 : α < 1)
   (ha_low : ∀ p (ξ : EuclideanSpace ℝ (Fin d)),
     lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
 /-- If `(a, b, c)`, `f`, and `g` are `ℤ^d`-periodic in space, then
-`(euclideanTerminalDataCLE ...).symm (f, g)` and all derivatives are `ℤ^d`-periodic on slices. -/
-theorem isLatticePeriodic_euclideanTerminalDataCLE_symm
+`(euclideanSlabTerminalDataCLE ...).symm (f, g)` and all derivatives are `ℤ^d`-periodic on
+slices. -/
+theorem isLatticePeriodic_euclideanSlabTerminalDataCLE_symm
     (ha_per : ∀ i j (t : Icc t₀ t₁), Dynamics.IsLatticePeriodic (fun x ↦ a i j (slabMk x t)))
     (hb_per : ∀ i (t : Icc t₀ t₁), Dynamics.IsLatticePeriodic (fun x ↦ b i (slabMk x t)))
     (hc_per : ∀ t : Icc t₀ t₁, Dynamics.IsLatticePeriodic (fun x ↦ c (slabMk x t)))
     (hf_per : ∀ t : Icc t₀ t₁, Dynamics.IsLatticePeriodic (fun x ↦ f (slabMk x t)))
     (g : CkHolderSpace 2 α (EuclideanSpace ℝ (Fin d)) ℝ)
     (hg_per : Dynamics.IsLatticePeriodic (g : EuclideanSpace ℝ (Fin d) → ℝ)) (t : Icc t₀ t₁) :
-    let u := (euclideanTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, g)
+    let u := (euclideanSlabTerminalDataCLE ht hα hα1 a b c hlam ha_low).symm (f, g)
     Dynamics.IsLatticePeriodic (fun x ↦ u (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ timeDerivL u (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ spatialFDerivL u (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ spatialSecondFDerivL u (slabMk x t)) := by
   intro u; obtain ⟨hu_pde, hu_tr⟩ :=
-    (euclideanTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f g u).mp rfl
-  exact isLatticePeriodic_fields_of_parabolicTranslate_eq_self (fun k ↦
-    parabolicTranslate_eq_self_of_euclideanBackwardParabolic hα1.le (fun p ξ ↦
+    (euclideanSlabTerminalDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f g u).mp rfl
+  exact isLatticePeriodic_fields_of_translateLIE_eq_self (fun k ↦
+    translateLIE_eq_self_of_euclideanBackwardParabolic hα1.le (fun p ξ ↦
       (mul_nonneg hlam.le (sq_nonneg ‖ξ‖)).trans (ha_low p ξ)) ha_per hb_per hc_per hf_per
-      hu_pde (isLatticePeriodic_of_spatialTrace_eq hu_tr hg_per) k) t
+      hu_pde (isLatticePeriodic_of_spatialTraceL_eq hu_tr hg_per) k) t
 /-- If `(a, b, c)`, `f`, and `g` are `ℤ^d`-periodic in space, then
 `(euclideanCauchyDataCLE ...).symm (f, g)` and all derivatives are `ℤ^d`-periodic on slices. -/
 theorem isLatticePeriodic_euclideanCauchyDataCLE_symm
@@ -338,10 +337,10 @@ theorem isLatticePeriodic_euclideanCauchyDataCLE_symm
     Dynamics.IsLatticePeriodic (fun x ↦ spatialSecondFDerivL u (slabMk x t)) := by
   intro u; obtain ⟨hu_pde, hu_tr⟩ :=
     (euclideanCauchyDataCLE_symm_eq_iff ht hα hα1 a b c hlam ha_low f g u).mp rfl
-  exact isLatticePeriodic_fields_of_parabolicTranslate_eq_self (fun k ↦
-    parabolicTranslate_eq_self_of_euclideanParabolic hα1.le (fun p ξ ↦
+  exact isLatticePeriodic_fields_of_translateLIE_eq_self (fun k ↦
+    translateLIE_eq_self_of_euclideanParabolic hα1.le (fun p ξ ↦
       (mul_nonneg hlam.le (sq_nonneg ‖ξ‖)).trans (ha_low p ξ)) ha_per hb_per hc_per hf_per
-      hu_pde (isLatticePeriodic_of_spatialTrace_eq hu_tr hg_per) k) t
+      hu_pde (isLatticePeriodic_of_spatialTraceL_eq hu_tr hg_per) k) t
 end LatticeCLE
 end LatticeInvariance
 
@@ -633,18 +632,18 @@ variable {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀ < t₁) {η : ℝ} (hη : 0 < η
 `∂ₜρ + η Δρ + ⟨b, ∇_x ρ⟩ + (div_x b) ρ = 0` on `ℝ^d × [t₀, t₁]` with `ρ(·, t₁) = ρT`. -/
 def periodicBackwardAdjoint :
     ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin d)) ℝ ht :=
-  (euclideanTerminalDataCLE ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
+  (euclideanSlabTerminalDataCLE ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
     (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb hη
     (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge)).symm (0, ρT)
 theorem periodicBackwardAdjoint_def : periodicBackwardAdjoint ht hη b divb ρT =
-    (euclideanTerminalDataCLE ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
+    (euclideanSlabTerminalDataCLE ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
       (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb hη
       (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge)).symm (0, ρT) := rfl
 /-- `periodicBackwardAdjoint` solves the homogeneous backward parabolic operator equation. -/
 theorem periodicBackwardAdjoint_pde :
     euclideanBackwardParabolicOperatorL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
       (parabolicDiffusionCoeff η) b divb (periodicBackwardAdjoint ht hη b divb ρT) = 0 :=
-  ((euclideanTerminalDataCLE_symm_eq_iff ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
+  ((euclideanSlabTerminalDataCLE_symm_eq_iff ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
     (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb hη
     (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge) 0 ρT _).mp rfl).1
 /-- Pointwise classical PDE `∂ₜρ + η Δρ + ⟨b, ∇_x ρ⟩ + (div_x b) ρ = 0`. -/
@@ -660,10 +659,10 @@ theorem periodicBackwardAdjoint_pde_laplacian (x : EuclideanSpace ℝ (Fin d)) (
   rw [laplacian_spatialSlice_eq_sum, inner_gradient_spatialSlice_eq_sum]; simpa [add_assoc] using hp
 @[simp] theorem periodicBackwardAdjoint_terminal (x : EuclideanSpace ℝ (Fin d)) :
     periodicBackwardAdjoint ht hη b divb ρT (slabMk x ⟨t₁, right_mem_Icc.2 ht.le⟩) = ρT x := by
-  have htr := ((euclideanTerminalDataCLE_symm_eq_iff ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
+  have htr := ((euclideanSlabTerminalDataCLE_symm_eq_iff ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
     (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb hη
     (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge) 0 ρT _).mp rfl).2
-  rw [periodicBackwardAdjoint_def]; simpa only [spatialTrace_apply] using congrArg (· x) htr
+  rw [periodicBackwardAdjoint_def]; simpa only [spatialTraceL_apply] using congrArg (· x) htr
 /-- Uniqueness for `periodicBackwardAdjoint`. -/
 theorem periodicBackwardAdjoint_unique
     {u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin d)) ℝ ht}
@@ -686,7 +685,7 @@ theorem isLatticePeriodic_periodicBackwardAdjoint
     Dynamics.IsLatticePeriodic (fun x ↦ timeDerivL ρ (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ spatialFDerivL ρ (slabMk x t)) ∧
     Dynamics.IsLatticePeriodic (fun x ↦ spatialSecondFDerivL ρ (slabMk x t)) :=
-  isLatticePeriodic_euclideanTerminalDataCLE_symm (by norm_num : (0 : ℝ≥0) < 1 / 2)
+  isLatticePeriodic_euclideanSlabTerminalDataCLE_symm (by norm_num : (0 : ℝ≥0) < 1 / 2)
     (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb 0 hη
     (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge)
     (isLatticePeriodic_parabolicDiffusionCoeff η) hb_per hdiv_per (fun _ _ _ ↦ rfl) ρT hρT_per t
@@ -819,7 +818,7 @@ theorem l2_gradient_integral_periodicBackwardAdjoint_le
       (abs_periodicBackwardAdjoint_le ht hη b divb ρT hCdiv hdiv_le hM x _).trans
         (by have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM 0); gcongr; exact htmem.1)
     have hρ_sq : ρ (slabMk x ⟨t, htmem⟩) ^ 2 ≤ Real.exp (2 * C_div * (t₁ - t₀)) * M ^ 2 := by
-      simpa [sq_abs, mul_pow, ← Real.exp_nat_mul, mul_assoc] using
+      simpa [sq_abs, mul_pow, ← Real.exp_natCast_mul, mul_assoc] using
         pow_le_pow_left₀ (abs_nonneg _) hρ_le 2
     exact ((mul_le_mul_of_nonneg_right (hdiv_le _) (sq_nonneg _)).trans
       (mul_le_mul_of_nonneg_left hρ_sq hCdiv)).trans_eq (by ring)
@@ -854,12 +853,12 @@ private lemma exists_velocityHolder_bridge {d : ℕ} {t₀ t₁ : ℝ} {ht : t�
         inner ℝ (b (x, (t : ℝ))) (gradient (fun y ↦ u (slabMk y t)) x)) := by
   have hdiv_per_raw (t : Icc t₀ t₁) :
       Dynamics.IsLatticePeriodic (fun x ↦ pointwiseDiv (fun y ↦ b (y, (t : ℝ))) x) := fun x k ↦ by
-    dsimp only; rw [pointwiseDiv_eq_sum ((hb_cd t t.2).differentiable one_ne_zero _),
-      pointwiseDiv_eq_sum ((hb_cd t t.2).differentiable one_ne_zero _),
+    dsimp only; rw [pointwiseDiv_eq_sum ((hb_cd t t.property).differentiable one_ne_zero _),
+      pointwiseDiv_eq_sum ((hb_cd t t.property).differentiable one_ne_zero _),
       Dynamics.intShift_def, Dynamics.intLatticeVec_def]
     exact Finset.sum_congr rfl fun i _ ↦ congrArg (fun L : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ ↦
       L (EuclideanSpace.single i 1)) ((isZPeriodic_of_isLatticePeriodic fun y m ↦
-        congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) (hb_per t t.2 y m)).fderiv x k)
+        congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) (hb_per t t.property y m)).fderiv x k)
   let bFun (i : Fin d) (p : slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) : ℝ :=
     b ((p : ParabolicSpaceTime (EuclideanSpace ℝ (Fin d))).space, (slabTime p : ℝ)) i
   let divFun (p : slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) : ℝ :=
@@ -868,7 +867,7 @@ private lemma exists_velocityHolder_bridge {d : ℕ} {t₀ t₁ : ℝ} {ht : t�
   have hb_slab_per (i : Fin d) (t : Icc t₀ t₁) :
       Dynamics.IsLatticePeriodic (fun x ↦ bFun i (slabMk x t)) := fun x k ↦ by
     simpa [bFun, Dynamics.intShift_def] using
-      congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) (hb_per t t.2 x k)
+      congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) (hb_per t t.property x k)
   have hdiv_slab_per (t : Icc t₀ t₁) :
       Dynamics.IsLatticePeriodic (fun x ↦ divFun (slabMk x t)) := fun x k ↦ by
     simpa [divFun] using hdiv_per_raw t x k
@@ -884,11 +883,12 @@ private lemma exists_velocityHolder_bridge {d : ℕ} {t₀ t₁ : ℝ} {ht : t�
     funext fun x ↦ by simp [hbH_eval, bFun]
   refine ⟨bH, divbH, fun i t x k ↦ by
       rw [hslice]; simpa [Dynamics.intShift_def] using
-        congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) (hb_per t t.2 x k),
-    fun i t ↦ by rw [hslice]; exact (EuclideanSpace.proj (𝕜 := ℝ) i).contDiff.comp (hb_cd t t.2),
+        congrArg (fun v : EuclideanSpace ℝ (Fin d) ↦ v i) (hb_per t t.property x k),
+    fun i t ↦ by rw [hslice]; exact (EuclideanSpace.proj (𝕜 :=
+        ℝ) i).contDiff.comp (hb_cd t t.property),
     fun t x ↦ by
       simp only [hdiv_eval, divFun, space_slabMk, slabTime_slabMk]
-      rw [pointwiseDiv_eq_sum ((hb_cd t t.2).differentiable one_ne_zero x)]
+      rw [pointwiseDiv_eq_sum ((hb_cd t t.property).differentiable one_ne_zero x)]
       exact Finset.sum_congr rfl fun i _ ↦ by rw [hslice],
     fun t ↦ by
       simpa only [show (fun x ↦ divbH (slabMk x t)) = fun x ↦ pointwiseDiv
@@ -933,7 +933,7 @@ theorem existsUnique_periodicBackwardAdjoint {d : ℕ} {t₀ t₁ : ℝ} (ht : t
           (1 / 2 : ℝ) * C_div * (t₁ - t₀) * Real.exp (2 * C_div * (t₁ - t₀)) * M ^ 2 := by
   obtain ⟨bH, divbH, hbH_per, hbH_cd, hdivH_sum, hdivH_per, hvec_eq, hdiv_eq, hinner_eq⟩ :=
     exists_velocityHolder_bridge (ht := ht) b hb_per hb_cd hb_hol hdiv_hol
-  have hdivH_le (p) : divbH p ≤ C_div := hdiv_eq p ▸ hdiv_le _ _ (slabTime p).2
+  have hdivH_le (p) : divbH p ≤ C_div := hdiv_eq p ▸ hdiv_le _ _ (slabTime p).property
   refine ⟨periodicBackwardAdjoint ht hη bH divbH ρT, ⟨fun x t ↦ ?_,
     periodicBackwardAdjoint_terminal ht hη bH divbH ρT,
     isLatticePeriodic_periodicBackwardAdjoint ht hη bH divbH ρT hbH_per hdivH_per hρT_per,
@@ -951,13 +951,11 @@ theorem existsUnique_periodicBackwardAdjoint {d : ℕ} {t₀ t₁ : ℝ} (ht : t
       slabTime_slabMk]; simpa [add_assoc] using hu_pde x t
 
 /-! #### 4b. Forward conservative transport-adjoint solver -/
-
 section ForwardAdjoint
 variable {d : ℕ} {t₀ t₁ : ℝ} (ht : t₀ < t₁) {η : ℝ} (hη : 0 < η)
   (b : Fin d → HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
   (divb : HolderSpace (1 / 2 : ℝ≥0) (slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁) ℝ)
   (ρ₀ : CkHolderSpace 2 (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin d)) ℝ)
-
 /-- Unique classical solution `ρ ∈ C_b^{2+1/2, 1+1/4}` of
 `∂ₜρ - η Δρ - ⟨b, ∇_x ρ⟩ - (div_x b) ρ = 0` on `ℝ^d × [t₀, t₁]` with `ρ(·, t₀) = ρ₀`. -/
 def periodicForwardAdjoint :
@@ -969,7 +967,6 @@ theorem periodicForwardAdjoint_def : periodicForwardAdjoint ht hη b divb ρ₀ 
     (euclideanCauchyDataCLE ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
       (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb hη
       (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge)).symm (0, ρ₀) := rfl
-
 /-- `periodicForwardAdjoint` solves the homogeneous forward parabolic operator equation. -/
 theorem periodicForwardAdjoint_pde :
     euclideanParabolicOperatorL (by norm_num : (1 / 2 : ℝ≥0) ≤ 1)
@@ -977,7 +974,6 @@ theorem periodicForwardAdjoint_pde :
   ((euclideanCauchyDataCLE_symm_eq_iff ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
     (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb hη
     (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge) 0 ρ₀ _).mp rfl).1
-
 /-- Pointwise classical PDE `∂ₜρ - η Δρ - ⟨b, ∇_x ρ⟩ - (div_x b) ρ = 0`. -/
 theorem periodicForwardAdjoint_pde_laplacian (x : EuclideanSpace ℝ (Fin d)) (t : Icc t₀ t₁) :
     let ρ := periodicForwardAdjoint ht hη b divb ρ₀
@@ -994,8 +990,7 @@ theorem periodicForwardAdjoint_pde_laplacian (x : EuclideanSpace ℝ (Fin d)) (t
   have htr := ((euclideanCauchyDataCLE_symm_eq_iff ht (by norm_num : (0 : ℝ≥0) < 1 / 2)
     (by norm_num : (1 / 2 : ℝ≥0) < 1) (parabolicDiffusionCoeff η) b divb hη
     (fun p ξ ↦ (parabolicDiffusionCoeff_toQuadraticForm' η p ξ).ge) 0 ρ₀ _).mp rfl).2
-  rw [periodicForwardAdjoint_def]; simpa only [spatialTrace_apply] using congrArg (· x) htr
-
+  rw [periodicForwardAdjoint_def]; simpa only [spatialTraceL_apply] using congrArg (· x) htr
 /-- Uniqueness for `periodicForwardAdjoint`. -/
 theorem periodicForwardAdjoint_unique
     {u : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) (EuclideanSpace ℝ (Fin d)) ℝ ht}
@@ -1008,7 +1003,6 @@ theorem periodicForwardAdjoint_unique
       mul_nonneg hη.le (sq_nonneg _))
     (hu_pde.trans (periodicForwardAdjoint_pde ht hη b divb ρ₀).symm)
     (fun x ↦ (hu_init x).trans (periodicForwardAdjoint_initial ht hη b divb ρ₀ x).symm)
-
 /-- Time-reversal duality: `periodicForwardAdjoint` is the `t₀ + t₁` time reversal of
 `periodicBackwardAdjoint` with time-reversed coefficients. -/
 theorem periodicForwardAdjoint_eq_timeReverseLIE :
@@ -1039,7 +1033,6 @@ theorem periodicForwardAdjoint_eq_timeReverseLIE :
   rw [hA, show (fun i ↦ HolderSpace.compLipschitzL _ R.isometry.lipschitzWith (bR i)) = b from
     funext fun i ↦ hcomp (b i), hcomp divb, periodicBackwardAdjoint_pde, map_zero, neg_zero] at hrev
   exact hrev
-
 /-- Spatial `ℤ^d`-periodicity of `periodicForwardAdjoint` and all of its parabolic derivatives. -/
 theorem isLatticePeriodic_periodicForwardAdjoint
     (hb_per : ∀ i (t : Icc t₀ t₁), Dynamics.IsLatticePeriodic (fun x ↦ b i (slabMk x t)))
@@ -1070,7 +1063,8 @@ theorem abs_periodicForwardAdjoint_le {C_div : ℝ} (hCdiv : 0 ≤ C_div)
     (fun y ↦ by rw [periodicForwardAdjoint_initial]; exact hM y) (slabMk x t)
 private lemma timeReverse_double_integral_eq (F G : slab (E := EuclideanSpace ℝ (Fin d)) t₀ t₁ → ℝ)
     (hFG : ∀ x (s : Icc t₀ t₁),
-      F (slabMk x s) = G (slabMk x ⟨t₀ + t₁ - s, by constructor <;> linarith [s.2.1, s.2.2]⟩)) :
+      F (slabMk x s) =
+          G (slabMk x ⟨t₀ + t₁ - s, by constructor <;> linarith [s.property.1, s.property.2]⟩)) :
     (∫ s in t₀..t₁, ∫ x in Dynamics.fundamentalCube d, F (slabMk x (projIcc t₀ t₁ ht.le s))) =
       ∫ s in t₀..t₁, ∫ x in Dynamics.fundamentalCube d, G (slabMk x (projIcc t₀ t₁ ht.le s)) := by
   have hcomp := intervalIntegral.integral_comp_sub_left (a := t₀) (b := t₁) (f := fun s ↦
@@ -1218,7 +1212,7 @@ theorem existsUnique_periodicForwardAdjoint {d : ℕ} {t₀ t₁ : ℝ} (ht : t�
           (1 / 2 : ℝ) * C_div * (t₁ - t₀) * Real.exp (2 * C_div * (t₁ - t₀)) * M ^ 2 := by
   obtain ⟨bH, divbH, hbH_per, hbH_cd, hdivH_sum, hdivH_per, hvec_eq, hdiv_eq, hinner_eq⟩ :=
     exists_velocityHolder_bridge (ht := ht) b hb_per hb_cd hb_hol hdiv_hol
-  have hdivH_le (p) : divbH p ≤ C_div := hdiv_eq p ▸ hdiv_le _ _ (slabTime p).2
+  have hdivH_le (p) : divbH p ≤ C_div := hdiv_eq p ▸ hdiv_le _ _ (slabTime p).property
   refine ⟨periodicForwardAdjoint ht hη bH divbH ρ₀, ⟨fun x t ↦ ?_,
     periodicForwardAdjoint_initial ht hη bH divbH ρ₀,
     isLatticePeriodic_periodicForwardAdjoint ht hη bH divbH ρ₀ hbH_per hdivH_per hρ₀_per,
@@ -1350,7 +1344,7 @@ private def cosHeat1 : ParabolicC2HolderSpace (1 / 2 : ℝ≥0) E1 ℝ zero_lt_o
           (by simp only [heatFactor, id_eq]; ring)
       exact (hd1.mul_const (Real.cos (2 * Real.pi * x 0))).hasDerivWithinAt.congr_of_mem
         (f₁ := timeExtension zero_le_one cosHeatU.toBoundedContinuousFunction x)
-        (fun s hs ↦ by simp [timeExtension_def, projIcc_of_mem zero_le_one hs]) t.2
+        (fun s hs ↦ by simp [timeExtension_def, projIcc_of_mem zero_le_one hs]) t.property
         |>.congr_deriv (by simp))
 @[simp] private lemma cosHeat1_apply (p : slab (E := E1) 0 1) : cosHeat1 p =
     heatFactor (slabTime p : ℝ) * Real.cos (2 * Real.pi * (p : ParabolicSpaceTime E1).space 0) := by

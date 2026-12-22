@@ -69,6 +69,11 @@ covers of simple graphs on top of `Mathlib.Combinatorics.SimpleGraph.VertexCover
   `SimpleGraph.card_vertexCoversOfCard_completeGraph_fin_three_two`,
   `SimpleGraph.card_vertexCoversOfCard_completeGraph_fin_three_one`,
   `SimpleGraph.vertexCoverKernel_completeGraph_fin_two_empty`.
+
+## References
+
+* Pat Devlin, Leo Douhovnikoff, *Diametric problem for permutations with the Ulam metric
+  (optimal anticodes)*, arXiv:2403.02276 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

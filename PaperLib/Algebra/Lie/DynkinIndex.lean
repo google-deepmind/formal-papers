@@ -34,6 +34,12 @@ adjoint Dynkin index of `sl n R`.
   `LieAlgebra.SpecialLinear.traceBilinForm`, `killingForm_eq_smul_traceBilinForm`,
   `hasFormRatio_ad_traceBilinForm`, `slEmbedding`, `hasFormRatio_slEmbedding`.
 * Concrete `[Nontrivial]` witnesses on `sl (Fin 2) ℚ` and `sl (Fin 3) ℚ`.
+
+## References
+
+* Indranil Biswas, Swarnava Mukhopadhyay, Richard Wentworth, *A Hitchin connection on non
+  abelian theta functions for parabolic G-bundles*, arXiv:2103.03792 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -293,7 +299,7 @@ theorem dual_adjointRetractRaw (hν₁ : ∀ x y, ν₁ x y = κ₁ x y) (hν₂
     (hκ₁ : κ₁.IsSymm) (hκ₂ : κ₂.IsSymm) (f : M₁ →ₗ[R] M₂) :
     ν₂.symm.toLinearMap ∘ₗ (adjointRetractRaw ν₁ ν₂ f).dualMap ∘ₗ ν₁.toLinearMap = f := by
   ext x; apply ν₂.injective; ext y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     LinearMap.dualMap_apply, hν₁, hν₂]
   rw [hκ₁.eq x (adjointRetractRaw ν₁ ν₂ f y), bilin_adjointRetractRaw_left hν₁ hν₂, hκ₂.eq]
 
@@ -302,7 +308,8 @@ theorem ker_dualMap_comp_eq_orthogonal (hν₂ : ∀ x y, ν₂ x y = κ₂ x y)
     (f : M₁ →ₗ[R] M₂) :
     LinearMap.ker (f.dualMap ∘ₗ ν₂.toLinearMap) = κ₂.orthogonal (LinearMap.range f) := by
   ext y
-  simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.ext_iff,
+  simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.ext_iff,
     LinearMap.dualMap_apply, LinearMap.zero_apply, mem_orthogonal_iff, LinearMap.mem_range,
     forall_exists_index, forall_apply_eq_imp_iff, hν₂]
   exact forall_congr' fun x ↦ hκ₂.eq_iff
@@ -657,7 +664,7 @@ theorem traceBilinForm_nondegenerate (hn : IsUnit (Fintype.card n : R)) :
     have hXY : ((X : Matrix n n R) * Y).trace = 0 := by
       simpa [traceBilinForm_apply] using hX ⟨Y, hY_mem⟩
     have hX1 : ((X : Matrix n n R) * (c • (1 : Matrix n n R))).trace = 0 := by
-      rw [Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul, mem_sl_iff.mp X.2, smul_zero]
+      rw [Matrix.mul_smul, Matrix.mul_one, Matrix.trace_smul, mem_sl_iff.mp X.property, smul_zero]
     rw [TauCeti.traceBilinForm_apply, show Z = Y + c • (1 : Matrix n n R) by simp [Y],
       Matrix.mul_add, Matrix.trace_add, hXY, hX1, add_zero]
   exact (traceBilinForm_isSymm n R).isRefl.nondegenerate_iff_separatingLeft.mpr hsep
@@ -691,7 +698,7 @@ theorem killingForm_eq_smul_traceBilinForm :
     rw [killingForm_apply_apply, ← hrestrict, ← LinearMap.comp_assoc,
       LinearMap.trace_comp_comm', hproj_L]
     have hgl := Matrix.killingForm_apply (X : Matrix n n R) (Y : Matrix n n R)
-    rw [killingForm_apply_apply] at hgl; rw [hgl, mem_sl_iff.mp X.2]; ring
+    rw [killingForm_apply_apply] at hgl; rw [hgl, mem_sl_iff.mp X.property]; ring
 
 /-- **Adjoint Dynkin index of `sl n R`**: `LieAlgebra.ad R (sl n R)` has form ratio
 `2 * Fintype.card n` from `traceBilinForm n R` to `endTraceForm R (sl n R)`. -/
@@ -738,15 +745,15 @@ private theorem glEmbedding_mul (f : m ↪ n) (A B : Matrix m m R) :
 /-- The **corner embedding** `sl m R →ₗ⁅R⁆ sl n R` induced by an injection `f : m ↪ n`,
 restricting `TauCeti.glEmbedding R f` to traceless matrices. -/
 def slEmbedding (f : m ↪ n) : sl m R →ₗ⁅R⁆ sl n R where
-  toFun X := ⟨TauCeti.glEmbedding R f X.1, by
-    rw [mem_sl_iff, trace_glEmbedding]; exact mem_sl_iff.mp X.2⟩
-  map_add' X Y := Subtype.ext (map_add (TauCeti.glEmbedding R f) X.1 Y.1)
-  map_smul' c X := Subtype.ext (map_smul (TauCeti.glEmbedding R f) c X.1)
-  map_lie' {X Y} := Subtype.ext ((TauCeti.glEmbedding R f).map_lie X.1 Y.1)
+  toFun X := ⟨TauCeti.glEmbedding R f X.val, by
+    rw [mem_sl_iff, trace_glEmbedding]; exact mem_sl_iff.mp X.property⟩
+  map_add' X Y := Subtype.ext (map_add (TauCeti.glEmbedding R f) X.val Y.val)
+  map_smul' c X := Subtype.ext (map_smul (TauCeti.glEmbedding R f) c X.val)
+  map_lie' {X Y} := Subtype.ext ((TauCeti.glEmbedding R f).map_lie X.val Y.val)
 
 @[simp, grind =]
 theorem val_slEmbedding (f : m ↪ n) (X : sl m R) :
-    (slEmbedding R f X : Matrix n n R) = TauCeti.glEmbedding R f X.1 := by rfl
+    (slEmbedding R f X : Matrix n n R) = TauCeti.glEmbedding R f X.val := by rfl
 
 /-- The corner embedding `slEmbedding R f : sl m R →ₗ⁅R⁆ sl n R` is injective. -/
 theorem slEmbedding_injective (f : m ↪ n) : Function.Injective (slEmbedding R f) :=
@@ -809,7 +816,7 @@ theorem adjointRetract_sl2ToSl3_witness :
     rintro _ ⟨X, rfl⟩
     simp only [LieHom.coe_toLinearMap, traceBilinForm_apply, φ, val_slEmbedding, E02, val_single,
       Matrix.trace_mul_single, MulOpposite.op_one, one_smul]
-    exact TauCeti.glEmbedding_apply_apply_of_notMem_range_left emb X.1
+    exact TauCeti.glEmbedding_apply_apply_of_notMem_range_left emb X.val
       (by rintro ⟨i, hi⟩; fin_cases i <;> simp [emb] at hi) 0
   exact ⟨hcomp, hH_ne, hrH, hE02_ne, hrE02⟩
 

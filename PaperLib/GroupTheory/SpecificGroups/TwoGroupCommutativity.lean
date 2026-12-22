@@ -89,7 +89,7 @@ private lemma natCard_eq_two_of_iff_or {α : Type*} {P : α → Prop} {a b : α}
   let e : Bool ≃ {x : α // P x} :=
     { toFun := fun t ↦
         if t then ⟨b, (hP b).mpr (Or.inr rfl)⟩ else ⟨a, (hP a).mpr (Or.inl rfl)⟩
-      invFun := fun x ↦ decide (x.1 ≠ a)
+      invFun := fun x ↦ decide (x.val ≠ a)
       left_inv := fun t ↦ by cases t with | false => simp | true => exact decide_eq_true hab
       right_inv := fun ⟨x, hx⟩ ↦ by
         rcases (hP x).mp hx with rfl | rfl
@@ -201,20 +201,20 @@ private noncomputable def normalSublatticeEquivOptionOfSurjective {G G' : Type*}
         else
           some ⟨(N : Subgroup G).map f,
             Subgroup.mem_normalSublattice_iff.mpr
-              (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.2) f hf)⟩
+              (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.property) f hf)⟩
       invFun
         | none => ⟨⊥, Subgroup.mem_normalSublattice_iff.mpr inferInstance⟩
         | some K =>
             ⟨(K : Subgroup G').comap f,
               Subgroup.mem_normalSublattice_iff.mpr
-                (let _ : (K : Subgroup G').Normal := Subgroup.mem_normalSublattice_iff.mp K.2
+                (let _ : (K : Subgroup G').Normal := Subgroup.mem_normalSublattice_iff.mp K.property
                  Subgroup.normal_comap f)⟩
       left_inv := fun N ↦ by
         by_cases hN : (N : Subgroup G) = ⊥
         · simp only [hN, ↓reduceDIte]; exact Subtype.ext hN.symm
         · simp only [hN, ↓reduceDIte]
           exact Subtype.ext (Subgroup.comap_map_eq_self
-            (hker_le _ (Subgroup.mem_normalSublattice_iff.mp N.2) hN))
+            (hker_le _ (Subgroup.mem_normalSublattice_iff.mp N.property) hN))
       right_inv := by
         rintro (rfl | K)
         · simp
@@ -237,7 +237,7 @@ private lemma exists_orderOf_eq_two_of_ne_bot {G : Type*} [Group G] {m : ℕ}
     exact dvd_pow_self 2 (by omega)
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨x, hx⟩ := exists_prime_orderOf_dvd_card 2 h2_dvd
-  exact ⟨x.1, x.2, by rwa [Subgroup.orderOf_coe]⟩
+  exact ⟨x.val, x.property, by rwa [Subgroup.orderOf_coe]⟩
 
 private lemma natCard_permutablePairs_eq_sum {G : Type*} [Group G] [Fintype (Subgroup G)] :
     Nat.card {p : Subgroup G × Subgroup G // Subgroup.ArePermutable p.1 p.2} =
@@ -415,7 +415,7 @@ theorem normalSublatticeEquivOptionDihedral_of_ne_bot {k : ℕ}
     normalSublatticeEquivOptionDihedral k N =
       some ⟨(N : Subgroup (QuaternionGroup (2 ^ k))).map (toDihedralHom (2 ^ k)),
         Subgroup.mem_normalSublattice_iff.mpr
-          (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.2)
+          (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.property)
             (toDihedralHom (2 ^ k)) (toDihedralHom_surjective (2 ^ k)))⟩ := by
   dsimp only [normalSublatticeEquivOptionDihedral, normalSublatticeEquivOptionOfSurjective]
   exact dite_eq_right hN
@@ -778,7 +778,7 @@ theorem eq_bot_or_eq_cosetInvolutionSubgroup_of_not_center_le {k : ℕ}
       rw [h1, orderOf_one] at hx_ord; exact absurd hx_ord (by decide)
     have hx_right : (x : SemidihedralGroup k).right = Multiplicative.ofAdd 1 :=
       (Multiplicative.eq_one_or_eq_ofAdd_one _).resolve_left fun hr1 ↦ hx_ne1 (by
-        have : (x : SemidihedralGroup k) ∈ H ⊓ B := ⟨x.2, hr1⟩; rwa [hHB, mem_bot] at this)
+        have : (x : SemidihedralGroup k) ∈ H ⊓ B := ⟨x.property, hr1⟩; rwa [hHB, mem_bot] at this)
     let i : ZMod (2 ^ (k + 3)) := Multiplicative.toAdd (x : SemidihedralGroup k).left
     have hx_eq : (x : SemidihedralGroup k) = ⟨Multiplicative.ofAdd i, Multiplicative.ofAdd 1⟩ :=
       SemidirectProduct.ext (by simp [i]) hx_right
@@ -794,7 +794,7 @@ theorem eq_bot_or_eq_cosetInvolutionSubgroup_of_not_center_le {k : ℕ}
       congr 1; rw [hj_val, Nat.two_mul_div_two_of_even hi_even, ZMod.natCast_zmod_val]
     refine ⟨j, (Subgroup.eq_of_le_of_card_ge ?_
       (by rw [h2, natCard_cosetInvolutionSubgroup])).symm⟩
-    rw [cosetInvolutionSubgroup_def, Subgroup.zpowers_le, ← hx_ci]; exact x.2
+    rw [cosetInvolutionSubgroup_def, Subgroup.zpowers_le, ← hx_ci]; exact x.property
 
 private lemma comap_toDihedralHom_center_le (k : ℕ)
     (K : Subgroup (DihedralGroup (2 ^ (k + 2)))) :
@@ -941,7 +941,7 @@ theorem normalSublatticeEquivOptionDihedral_of_ne_bot {k : ℕ}
     normalSublatticeEquivOptionDihedral k N =
       some ⟨(N : Subgroup (SemidihedralGroup k)).map (toDihedralHom k),
         Subgroup.mem_normalSublattice_iff.mpr
-          (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.2)
+          (Subgroup.Normal.map (Subgroup.mem_normalSublattice_iff.mp N.property)
             (toDihedralHom k) (toDihedralHom_surjective k))⟩ := by
   dsimp only [normalSublatticeEquivOptionDihedral, normalSublatticeEquivOptionOfSurjective]
   exact dite_eq_right hN

@@ -3,7 +3,10 @@ module
 public import PaperLib.Combinatorics.HereditaryGraph.ChiBounded
 public import PaperLib.Combinatorics.HereditaryGraph.Speed
 public import PaperLib.Combinatorics.SimpleGraph.VertexCritical
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 import PaperLib.Combinatorics.SimpleGraph.Chordal.Perfection
@@ -41,6 +44,11 @@ $\overline{n C_5}$ and $\overline{n C_5} \vee K_1$.
   `SimpleGraph.p5KiteGraphClass_complSumCycleFiveJoinUnit`,
   `SimpleGraph.cliqueNum_complSumCycleFiveJoinUnit`,
   `SimpleGraph.chromaticNumber_complSumCycleFiveJoinUnit`
+
+## References
+
+* Shenwei Huang, Yiao Ju, T. Karthick, *Coloring ($P_5$, kite)-free graphs*, arXiv:2204.08631
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -616,17 +624,18 @@ theorem cliqueNum_complSumCycleFive (n : ℕ) :
           have htri : ∀ a b c : Fin 5, a ≠ b → a ≠ c → b ≠ c →
               (cycleGraph 5).Adj a b → (cycleGraph 5).Adj a c → ¬ (cycleGraph 5).Adj b c := by
             decide
-          rcases Finset.card_eq_three.mp hs.2 with ⟨a, b, c, hab, hac, hbc, rfl⟩
+          rcases Finset.card_eq_three.mp hs.card_eq with ⟨a, b, c, hab, hac, hbc, rfl⟩
           exact htri a b c hab hac hbc
-            (hs.1 (by simp) (by simp) hab)
-            (hs.1 (by simp) (by simp) hac)
-            (hs.1 (by simp) (by simp) hbc)
+            (hs.isClique (by simp) (by simp) hab)
+            (hs.isClique (by simp) (by simp) hac)
+            (hs.isClique (by simp) (by simp) hbc)
         have hle2 : (cycleGraph 5).cliqueNum ≤ 2 := by
           obtain ⟨s, hs⟩ := (cycleGraph 5).exists_isNClique_cliqueNum
           by_contra! hgt
-          obtain ⟨t, hts, hcard⟩ := Finset.exists_subset_card_eq (by rw [hs.2]; omega : 3 ≤ s.card)
+          obtain ⟨t, hts, hcard⟩ :=
+              Finset.exists_subset_card_eq (by rw [hs.card_eq]; omega : 3 ≤ s.card)
           have htc : (cycleGraph 5).IsClique (t : Set (Fin 5)) :=
-            fun a ha b hb hab ↦ hs.1 (hts ha) (hts hb) hab
+            fun a ha b hb hab ↦ hs.isClique (hts ha) (hts hb) hab
           exact hc5_le t ⟨htc, hcard⟩
         have hge2 : 2 ≤ (cycleGraph 5).cliqueNum := by
           refine (IsClique.card_le_cliqueNum (t := {(0 : Fin 5), 1}) (tc := ?_)).trans_eq' ?_
@@ -881,7 +890,7 @@ theorem chromaticNumber_complSumCycleFiveJoinUnit (n : ℕ) :
         { toFun := fun c ↦ if h : c = C (.inr ()) then none else some (g ⟨c, h⟩)
           invFun := fun
             | none => C (.inr ())
-            | some x => (g.symm x).1
+            | some x => (g.symm x).val
           left_inv := fun c ↦ by
             by_cases h : c = C (.inr ())
             · simp [h]
@@ -889,7 +898,7 @@ theorem chromaticNumber_complSumCycleFiveJoinUnit (n : ℕ) :
           right_inv := by
             rintro (_ | x)
             · simp
-            · simp [(g.symm x).2] }
+            · simp [(g.symm x).property] }
       have hsub : (complSumCycleFive n).Colorable (3 * n - 1) := by
         refine ⟨Coloring.mk (fun v ↦ (e (C (.inl v))).get (Option.isSome_iff_ne_none.mpr fun h ↦
             hne v (e.injective (h.trans (by simp [e]))))) ?_⟩

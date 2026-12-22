@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import PaperLib.Analysis.Fourier.Uncertainty.Heisenberg
 import PaperLib.Analysis.Fourier.Uncertainty.MellinPolar
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.SpecialFunctions.Gamma.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Gamma.GaussSeries
 
 /-!
@@ -96,19 +97,6 @@ theorem re_digamma_ge_re_digamma_one_half {a b : ℝ} (ha : 1 / 2 ≤ a) :
       ≤ (a + (n : ℝ)) / ((a + (n : ℝ)) * (a + (n : ℝ))) := by gcongr; nlinarith
     _ = (a + (n : ℝ))⁻¹ := by field_simp
     _ ≤ (1 / 2 + (n : ℝ))⁻¹ := inv_anti₀ hn_half (by linarith)
-
-private lemma digamma_conj_of_re_pos {s : ℂ} (hs : 0 < s.re) :
-    digamma (star s) = star (digamma s) := by
-  have hsc : 0 < (star s).re := by simpa using hs
-  rw [digamma_eq_gaussSeries (nonpole_of_re_pos hsc),
-    digamma_eq_gaussSeries (nonpole_of_re_pos hs)]
-  have hmap : star (∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (s + n))) =
-      ∑' n : ℕ, star (1 / ((n : ℂ) + 1) - 1 / (s + n)) :=
-    Complex.conjCLE.toContinuousLinearMap.map_tsum (summable_gaussSeries s)
-  rw [star_add, star_neg, Complex.star_def, Complex.conj_ofReal, ← Complex.star_def, hmap]
-  congr 1
-  refine tsum_congr fun n ↦ ?_
-  simp
 
 end Complex
 
@@ -327,9 +315,8 @@ private lemma gamma_integral_scaled {a : ℂ} (ha : 0 < a.re) {c : ℝ} (hc : 0 
       (c : ℂ) ^ (a - 1) *
         ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (a - 1) * Complex.exp (-((c * t : ℝ) : ℂ)) := by
     rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ ?_
-    have ht0 : 0 < t := ht
-    rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg hc.le ht0.le,
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
+    rw [Complex.ofReal_mul, Complex.ofReal_mul_cpow hc.le,
       Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_mul]
     ring
   rw [hpull] at hscale
@@ -590,7 +577,7 @@ private lemma mellinMode_fourier_neg (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ))
       refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
       dsimp only [HL]; rw [show π * t * ‖x‖ ^ 2 = π * ‖x‖ ^ 2 * t by ring]; ring
     rw [hpull, gamma_integral_scaled ha_pos hc, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg Real.pi_pos.le (sq_nonneg ‖x‖), hsq_cpow ‖x‖ hnpos (-a),
+      Complex.ofReal_mul_cpow Real.pi_pos.le, hsq_cpow ‖x‖ hnpos (-a),
       show (2 : ℂ) * (-a) = -((m + 1 : ℂ) + Complex.I * (τ : ℂ)) by dsimp [a]; ring]
     ring
   have hRHS_eval : (∫ ξ : EuclideanSpace ℝ (Fin 2), ∫ t in Ioi (0 : ℝ), HR t ξ) =
@@ -608,7 +595,7 @@ private lemma mellinMode_fourier_neg (f : 𝓢(EuclideanSpace ℝ (Fin 2), ℂ))
       refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
       dsimp only [HR]; ring
     rw [hpull, gamma_integral_inv_scaled hb_pos hc, Complex.ofReal_mul,
-      Complex.mul_cpow_ofReal_nonneg Real.pi_pos.le (sq_nonneg ‖ξ‖), hsq_cpow ‖ξ‖ hnpos (-b),
+      Complex.ofReal_mul_cpow Real.pi_pos.le, hsq_cpow ‖ξ‖ hnpos (-b),
       show (2 : ℂ) * (-b) = -((m + 1 : ℂ) + Complex.I * ((-τ : ℝ) : ℂ)) by
         dsimp [b]; push_cast; ring]
     ring
@@ -699,7 +686,7 @@ private lemma hasDerivAt_becknerPhase (m : ℕ) (τ : ℝ) :
   have hb_star : b τ = star (a τ) := by simp [a, b, RCLike.star_def, sub_eq_add_neg]
   have hpsi_sum : Complex.digamma (a τ) + Complex.digamma (b τ) =
       2 * ((Complex.digamma (a τ)).re : ℂ) := by
-    rw [hb_star, Complex.digamma_conj_of_re_pos ha_pos, RCLike.star_def, Complex.add_conj]
+    rw [hb_star, RCLike.star_def, Complex.digamma_conj, Complex.add_conj]
     push_cast; ring
   have hpsi_eq : Complex.digamma (((m + 1 : ℂ) - Complex.I * (τ : ℂ)) / 2) =
       2 * ((Complex.digamma (((m + 1 : ℂ) + Complex.I * (τ : ℂ)) / 2)).re : ℂ) -
@@ -857,7 +844,7 @@ theorem integral_log_norm_mul_norm_gaussian_pi_sq_finTwo :
         ∫ x : EuclideanSpace ℝ (Fin 2), ‖g x‖ ^ 2 := by
   intro g
   have hg_norm (x : EuclideanSpace ℝ (Fin 2)) : ‖g x‖ ^ 2 = Real.exp (-(2 * π * ‖x‖ ^ 2)) := by
-    rw [gaussian_apply, Complex.norm_exp, ← Real.exp_nat_mul]
+    rw [gaussian_apply, Complex.norm_exp, ← Real.exp_natCast_mul]
     have hre : (-(π : ℂ) * (‖x‖ : ℂ) ^ 2).re = -(π * ‖x‖ ^ 2) := by
       rw [← Complex.ofReal_pow, ← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.ofReal_re]
       ring
@@ -943,7 +930,7 @@ theorem beckner_log_gaussian_eval :
     have hdiv2 : π ^ 2 / π = π := by field_simp [Real.pi_ne_zero]
     simp only [g, gaussian_apply] at h ⊢
     rw [hdiv1, hdiv2] at h
-    simpa using h
+    simp
   rw [hFg, integral_log_norm_mul_norm_gaussian_pi_sq_finTwo]
   ring
 

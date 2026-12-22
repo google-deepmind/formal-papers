@@ -52,6 +52,12 @@ well-foundedness `∀ j : B, Acc (fun i k ↦ parent k = some i) j`:
   `Optimization.isLinDistFlowFeasible_tree_iff`.
 - `Optimization.dotProduct_linDistFlowMatrix_mulVec`,
   `Optimization.posSemidef_linDistFlowMatrix`, `Optimization.posDef_linDistFlowMatrix`.
+
+## References
+
+* Ahmed S. Alahmed, Guido Cavraro, Andrey Bernstein, Lang Tong, *Network-Aware and
+  Welfare-Maximizing Dynamic Pricing for Energy Sharing*, arXiv:2404.02458 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

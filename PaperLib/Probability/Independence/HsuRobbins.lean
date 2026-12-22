@@ -39,6 +39,12 @@ moment without finite second moment fails complete convergence.
 - `ProbabilityTheory.exists_nontrivial_hsu_robbins_witness`,
   `ProbabilityTheory.exists_integrable_not_summable_complete_convergence`: Rademacher witness and
   $L^2$-sharpness counterexample.
+
+## References
+
+* Yousef Oleyaeimotlagh, Taposh Banerjee, Ahmad Taha, Eugene John, *Quickest Change Detection in
+  Statistically Periodic Processes with Unknown Post-Change Distribution*, arXiv:2303.02826
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -55,10 +61,10 @@ section FourthMomentInequality
 private lemma indepFun_sum_range_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {Y : ℕ → Ω → ℝ} (hY : iIndepFun Y μ) {k : ℕ} (hm : ∀ j < k + 1, AEMeasurable (Y j) μ) :
     IndepFun (fun ω ↦ ∑ j ∈ Finset.range k, Y j ω) (Y k) μ := by
-  let Z : Fin (k + 1) → Ω → ℝ := fun i ↦ Y i.1
+  let Z : Fin (k + 1) → Ω → ℝ := fun i ↦ Y i.val
   let s : Finset (Fin (k + 1)) := Finset.univ.map ⟨Fin.castSucc, Fin.castSucc_injective k⟩
   have hind := (hY.precomp Fin.val_injective).indepFun_finsetSum_of_notMem₀
-    (f := Z) (fun i ↦ hm i.1 i.2) (show Fin.last k ∉ s by simp [s])
+    (f := Z) (fun i ↦ hm i.val i.isLt) (show Fin.last k ∉ s by simp [s])
   have hsum_eq : (∑ j ∈ s, Z j) = fun ω ↦ ∑ j ∈ Finset.range k, Y j ω := by
     ext ω
     simp only [Finset.sum_apply, s, Finset.sum_map, Function.Embedding.coeFn_mk, Z,

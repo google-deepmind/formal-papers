@@ -1,8 +1,7 @@
 module
 
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
-
-import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Topology.Algebra.Ring.Real
 
 /-!
 # Filter Convergence Spaces and Continuous Convergence
@@ -18,8 +17,9 @@ and non-vacuity witnesses on $\mathbb{R}$.
 ## Main definitions
 
 - `PaperLib.ConvergenceSpace`, `PaperLib.ConvergenceSpace.Converges`,
-  `PaperLib.ConvergenceSpace.IsContinuous`, `PaperLib.ConvergenceSpace.ContinuousMap`: axiomatic
-  filter convergence spaces, filter convergence, continuity, and bundled continuous maps.
+  `PaperLib.ConvergenceSpace.limitOp`, `PaperLib.ConvergenceSpace.IsContinuous`,
+  `PaperLib.ConvergenceSpace.ContinuousMap`: axiomatic filter convergence spaces, filter
+  convergence, limit operator, continuity, and bundled continuous maps.
 - `PaperLib.ConvergenceSpace.instConvergenceSpaceULiftPUnit`,
   `PaperLib.ConvergenceSpace.instConvergenceSpaceProd`,
   `PaperLib.ConvergenceSpace.instConvergenceSpaceContinuousMap`: terminal convergence, product
@@ -31,9 +31,11 @@ and non-vacuity witnesses on $\mathbb{R}$.
 ## Main results
 
 - `PaperLib.ConvergenceSpace.ext`, `PaperLib.ConvergenceSpace.converges_bot`,
+  `PaperLib.ConvergenceSpace.limitOp_def`, `PaperLib.ConvergenceSpace.mem_limitOp_iff`,
   `PaperLib.ConvergenceSpace.isContinuous_eval`, `PaperLib.ConvergenceSpace.isContinuous_curry`,
   `PaperLib.ConvergenceSpace.isContinuous_uncurry`: extensionality, improper-filter convergence,
-  and continuity of evaluation, currying, and uncurrying under continuous convergence.
+  limit operator unfolding, and continuity of evaluation, currying, and uncurrying under continuous
+  convergence.
 - `PaperLib.ConvergenceSpace.isContinuous_ofTopologicalSpace_iff`,
   `PaperLib.ConvergenceSpace.isContinuous_induced_iff`,
   `PaperLib.ConvergenceSpace.eq_induced_of_isContinuous_iff`,
@@ -162,6 +164,20 @@ space $X$ converges to $x \in X$ and every set in $\mathfrak{x}$ belongs to $\ma
 lemma converges_of_sets_subset {𝔵 𝔶 : Filter X} {x : X}
     (h𝔵 : Converges 𝔵 x) (hsub : 𝔵.sets ⊆ 𝔶.sets) : Converges 𝔶 x :=
   converges_of_le h𝔵 hsub
+
+variable (X) in
+/-- Filter limit operator `Filter X → Set X` associated to a relational `ConvergenceSpace X`. -/
+@[expose] def limitOp (F : Filter X) : Set X := {x : X | Converges F x}
+
+variable (X) in
+/-- Definitional unfolding of `PaperLib.ConvergenceSpace.limitOp`. -/
+lemma limitOp_def (F : Filter X) : limitOp X F = {x : X | Converges F x} :=
+  rfl
+
+/-- Membership characterization for `PaperLib.ConvergenceSpace.limitOp`. -/
+@[simp, grind =]
+lemma mem_limitOp_iff {F : Filter X} {x : X} : x ∈ limitOp X F ↔ Converges F x :=
+  Iff.rfl
 
 /-- A map $f : X \to Y$ between convergence spaces $X$ and $Y$ is *continuous* if for every filter
 $\mathfrak{x}$ on $X$ and every $x \in X$ such that $\mathfrak{x}$ converges to $x$, the

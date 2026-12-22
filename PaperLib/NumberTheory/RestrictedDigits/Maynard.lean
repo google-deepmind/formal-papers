@@ -42,6 +42,11 @@ standard Lean axioms live in `PaperLib.NumberTheory.RestrictedDigits.Basic`.
   arbitrarily large primes omitting `d` in base `10`.
 * `Nat.infinite_primes_notMem_digits_ten_seven`, `Nat.infinite_primes_notMem_digits_ten_zero`:
   specializations to digits `7` and `0`.
+
+## References
+
+* Kannan Soundararajan, *The work of James Maynard*, arXiv:2207.03463 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -35,6 +35,11 @@ Radial distance-density integration formulas for expectations under `(ν.prod ν
   `ProbabilityTheory.rcmAvgEdgeProb_eq_integral_density`,
   `ProbabilityTheory.map_dist_volume_restrict_Icc_zero_one`,
   `ProbabilityTheory.rcmLaw_finTwo_unif_half_adj`.
+
+## References
+
+* O. K. Kazemi, S. M. Taheri, *Entropy of spatial network with applications to non-extensive
+  statistical mechanics*, arXiv:2502.13225 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -163,7 +168,7 @@ theorem rcmAvgEdgeProb_eq_integral_density {{X : Type*}} [PseudoMetricSpace X]
     (rcmAvgEdgeProb ν g : ℝ) = ∫ r in (0 : ℝ)..D, f r * (g r : ℝ) := by
   rw [coe_rcmAvgEdgeProb]
   exact integral_comp_dist_eq_intervalIntegral hD hf_meas hf_nonneg hmap
-    (continuous_subtype_val.measurable.comp hg)
+    (continuous_subtypeVal.measurable.comp hg)
 
 end RadialDensity
 

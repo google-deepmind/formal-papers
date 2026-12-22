@@ -65,6 +65,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * E. Grädel, W. Thomas, and T. Wilke (eds.), *Automata, Logics, and Infinite Games: A Guide to
   Current Research*, Lecture Notes in Computer Science **2500**, Springer, 2002,
   `doi:10.1007/3-540-36387-4`.
+* Michaël Cadilhac, Guillermo A. Pérez, *Acacia-Bonsai: A Modern Implementation of Downset-Based
+  LTL Realizability*, arXiv:2204.06079 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

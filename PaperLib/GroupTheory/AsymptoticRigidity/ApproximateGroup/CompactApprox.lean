@@ -164,7 +164,7 @@ theorem exists_compact_normal_hasNoSmallSubgroups_subset {K : Type*} [Group K]
   classical
   obtain ⟨U₀, hU₀U, hU₀open, h1U₀⟩ := mem_nhds_iff.mp hU
   have hCcomp : IsCompact (U₀ᶜ) := hU₀open.isClosed_compl.isCompact
-  have hex : ∀ x : ↥(U₀ᶜ), ∃ M : TauCeti.IrrepModel ℂ K, M.rep x.1 ≠ 1 := fun ⟨x, hx⟩ ↦
+  have hex : ∀ x : ↥(U₀ᶜ), ∃ M : TauCeti.IrrepModel ℂ K, M.rep x.val ≠ 1 := fun ⟨x, hx⟩ ↦
     TauCeti.exists_irrepModel_apply_ne_one (fun hx1 : x = 1 ↦ hx (hx1 ▸ h1U₀))
   choose MX hMX_ne using hex
   let V : ↥(U₀ᶜ) → Set K := fun x ↦ {g : K | (MX x).rep g ≠ 1}
@@ -173,7 +173,7 @@ theorem exists_compact_normal_hasNoSmallSubgroups_subset {K : Type*} [Group K]
   have hcov : U₀ᶜ ⊆ ⋃ x : ↥(U₀ᶜ), V x := fun g hg ↦ Set.mem_iUnion.mpr ⟨⟨g, hg⟩, hMX_ne ⟨g, hg⟩⟩
   obtain ⟨S, hScov⟩ := hCcomp.elim_finite_subcover V hVopen hcov
   let e := S.equivFin
-  let Δ : Fin S.card → TauCeti.IrrepModel ℂ K := fun m ↦ MX (e.symm m).1
+  let Δ : Fin S.card → TauCeti.IrrepModel ℂ K := fun m ↦ MX (e.symm m).val
   let N : Subgroup K := irrepJointKernel Δ
   have hNclosed : IsClosed (N : Set K) := isClosed_irrepJointKernel Δ
   have hNcomp : CompactSpace N := isCompact_iff_compactSpace.mp hNclosed.isCompact
@@ -182,7 +182,7 @@ theorem exists_compact_normal_hasNoSmallSubgroups_subset {K : Type*} [Group K]
     obtain ⟨y, hyS, hxy⟩ := Set.mem_iUnion₂.mp (hScov hxU₀)
     have hm : (Δ (e ⟨y, hyS⟩)).rep x = 1 :=
       MonoidHom.mem_ker.mp (Subgroup.mem_iInf.mp hxN (e ⟨y, hyS⟩))
-    have hyeq : (e.symm (e ⟨y, hyS⟩)).1 = y :=
+    have hyeq : (e.symm (e ⟨y, hyS⟩)).val = y :=
       congrArg Subtype.val (e.symm_apply_apply ⟨y, hyS⟩)
     exact (hyeq ▸ hxy) hm)
   exact ⟨N, instNormalIrrepJointKernel Δ, hNclosed, hNcomp, hNU,
@@ -267,11 +267,12 @@ theorem isCompact_preimage_quotient_mk (N : Subgroup G) [N.Normal]
     obtain ⟨s, hs⟩ := hcomp_fiber.elim_finite_subcover U hUopen hcov_fiber
     exact ⟨s, ⋃ i ∈ s, U i, isOpen_biUnion fun i _ ↦ hUopen i, hs, Subset.rfl⟩
   let V : ↥C → Set (G ⧸ N) := fun q ↦
-    let W := Classical.choose (Classical.choose_spec (hfiber q.1 q.2))
+    let W := Classical.choose (Classical.choose_spec (hfiber q.val q.property))
     (mk '' Wᶜ)ᶜ
   have hVopen : ∀ q : ↥C, IsOpen (V q) := fun q ↦ by
-    let W := Classical.choose (Classical.choose_spec (hfiber q.1 q.2))
-    have hWopen : IsOpen W := (Classical.choose_spec (Classical.choose_spec (hfiber q.1 q.2))).1
+    let W := Classical.choose (Classical.choose_spec (hfiber q.val q.property))
+    have hWopen : IsOpen W :=
+        (Classical.choose_spec (Classical.choose_spec (hfiber q.val q.property))).1
     have hopen_compl : IsOpen ((N : Set G) * Wᶜ)ᶜ := by
       rw [isOpen_iff_mem_nhds]
       intro x hx
@@ -309,22 +310,23 @@ theorem isCompact_preimage_quotient_mk (N : Subgroup G) [N.Normal]
     change IsOpen (mk '' Wᶜ)ᶜ
     rw [← hsurj]
     exact hopen _ hopen_pre
-  have hqmem : ∀ q : ↥C, q.1 ∈ V q := fun q ↦ by
-    change q.1 ∉ mk '' (Classical.choose (Classical.choose_spec (hfiber q.1 q.2)))ᶜ
+  have hqmem : ∀ q : ↥C, q.val ∈ V q := fun q ↦ by
+    change q.val ∉ mk '' (Classical.choose (Classical.choose_spec (hfiber q.val q.property)))ᶜ
     rintro ⟨x, hxW, hxq⟩
-    have hpre : mk ⁻¹' {q.1} ⊆ Classical.choose (Classical.choose_spec (hfiber q.1 q.2)) :=
-      (Classical.choose_spec (Classical.choose_spec (hfiber q.1 q.2))).2.1
+    have hpre : mk ⁻¹' {q.val} ⊆ Classical.choose (Classical.choose_spec
+        (hfiber q.val q.property)) :=
+      (Classical.choose_spec (Classical.choose_spec (hfiber q.val q.property))).2.1
     exact hxW (hpre (by simpa [Set.mem_preimage, Set.mem_singleton_iff] using hxq))
   have hcovC : C ⊆ ⋃ q : ↥C, V q := fun q hq ↦ Set.mem_iUnion.mpr ⟨⟨q, hq⟩, hqmem ⟨q, hq⟩⟩
   obtain ⟨F, hFC⟩ := hC.elim_finite_subcover V hVopen hcovC
-  refine ⟨F.biUnion fun q ↦ Classical.choose (hfiber q.1 q.2), fun x hx ↦ ?_⟩
+  refine ⟨F.biUnion fun q ↦ Classical.choose (hfiber q.val q.property), fun x hx ↦ ?_⟩
   obtain ⟨q, hqF, hqx⟩ := Set.mem_iUnion₂.mp (hFC hx)
-  have hxW : x ∈ Classical.choose (Classical.choose_spec (hfiber q.1 q.2)) := by
+  have hxW : x ∈ Classical.choose (Classical.choose_spec (hfiber q.val q.property)) := by
     by_contra hxnot
     exact hqx ⟨x, hxnot, rfl⟩
-  have hWsub : Classical.choose (Classical.choose_spec (hfiber q.1 q.2)) ⊆
-      ⋃ i ∈ Classical.choose (hfiber q.1 q.2), U i :=
-    (Classical.choose_spec (Classical.choose_spec (hfiber q.1 q.2))).2.2
+  have hWsub : Classical.choose (Classical.choose_spec (hfiber q.val q.property)) ⊆
+      ⋃ i ∈ Classical.choose (hfiber q.val q.property), U i :=
+    (Classical.choose_spec (Classical.choose_spec (hfiber q.val q.property))).2.2
   obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hWsub hxW)
   exact Set.mem_iUnion₂.mpr ⟨i, Finset.mem_biUnion.mpr ⟨q, hqF, hi⟩, hxi⟩
 

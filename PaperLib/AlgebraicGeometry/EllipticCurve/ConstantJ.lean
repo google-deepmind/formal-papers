@@ -2,10 +2,12 @@ module
 
 public import PaperLib.AlgebraicGeometry.EllipticCurve.EisensteinCM
 public import PaperLib.AlgebraicGeometry.EllipticCurve.SpecialAut
+public import TauCeti.NumberTheory.Zsqrtd.Basic
 
 import Mathlib.LinearAlgebra.Dimension.Domain
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.TwoTorsion
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.NagellLutz
+import TauCeti.AlgebraicGeometry.EllipticCurve.NormalForms
 
 /-!
 # Even-Rank Parity, Exact Low-Order Torsion, and Rational-Function Integrality for Constant-$j$
@@ -36,9 +38,8 @@ short Weierstrass models over rational function fields $F(t)$ of characteristic 
 
 ## Main declarations
 
-* `GaussianInt.linearEquivProd`, `GaussianInt.instModuleFiniteInt`,
-  `GaussianInt.finrank_int_eq_two`: finiteness and $\mathbb{Z}$-rank $2$ of the Gaussian integers
-  $\mathbb{Z}[i]$.
+* `GaussianInt.linearEquivProd`, `GaussianInt.finrank_int_eq_two`: computable $\mathbb{Z}$-linear
+  equivalence and $\mathbb{Z}$-rank $2$ of the Gaussian integers $\mathbb{Z}[i]$.
 * `Module.rank_int_eq_two_mul_of_finrank_eq_two`, `Module.finrank_int_eq_two_mul_of_finrank_eq_two`,
   `Module.even_finrank_int_of_finrank_eq_two`, `Module.even_finrank_int_of_module_gaussianInt`,
   `Module.even_finrank_int_of_module_eisensteinInt`: unconditional cardinal-rank identity and
@@ -113,10 +114,6 @@ theorem linearEquivProd_apply (z : GaussianInt) : linearEquivProd z = (z.re, z.i
 @[simp]
 theorem linearEquivProd_symm_apply (p : ℤ × ℤ) :
     linearEquivProd.symm p = (⟨p.1, p.2⟩ : GaussianInt) := (rfl)
-
-/-- The Gaussian integers $\mathbb{Z}[i]$ form a finitely generated $\mathbb{Z}$-module. -/
-instance instModuleFiniteInt : Module.Finite ℤ GaussianInt :=
-  Module.Finite.equiv linearEquivProd.symm
 
 /-- The Gaussian integers $\mathbb{Z}[i]$ have $\mathbb{Z}$-rank $2$. -/
 theorem finrank_int_eq_two : Module.finrank ℤ GaussianInt = 2 := by
@@ -615,7 +612,7 @@ theorem shortCurve_addOrderOf_eq_two_iff [NeZero (2 : K)] (A B : K)
   constructor
   · rintro ⟨h2P, hP0⟩
     obtain ⟨x, y, h, rfl⟩ := Affine.Point.exists_eq_some_of_ne_zero hP0
-    have hy : y = 0 := y_eq_zero_of_order_two (NeZero.ne (2 : K)) h h2P
+    have hy : y = 0 := (Affine.Point.two_nsmul_some_eq_zero_iff (NeZero.ne (2 : K)) h).mp h2P
     subst hy
     exact ⟨x, h, rfl⟩
   · rintro ⟨x, h, rfl⟩
@@ -973,7 +970,7 @@ theorem shortCurve_zero_left_addOrderOf_eq_three_iff [NeZero (2 : K)] [NeZero (3
           Affine.evalEval_polynomialY, shortCurve_a₁, shortCurve_a₂, shortCurve_a₃, shortCurve_a₄,
           hx0]
         simp
-      rcases Affine.Point.eq_or_eq_neg_of_xCoord_eq h2ne (Affine.Point.some_ne_zero h) hx2P with
+      rcases (Affine.Point.xCoord_eq_xCoord_iff h2ne (Affine.Point.some_ne_zero h)).mp hx2P with
         heq | hneg
       · exfalso
         have h0 : (Affine.Point.some x y h : (shortCurve 0 B).toAffine.Point) = 0 := by
@@ -999,7 +996,7 @@ theorem shortCurve_zero_left_addOrderOf_eq_three_iff [NeZero (2 : K)] [NeZero (3
         simp only [zero_mul, add_zero, sub_zero, div_pow]
         rw [sub_eq_iff_eq_add, sub_eq_iff_eq_add, div_eq_iff (pow_ne_zero 2 h2y)]
         linear_combination 9 * x * hx3 - 12 * x * hy2
-      rcases Affine.Point.eq_or_eq_neg_of_xCoord_eq h2ne (Affine.Point.some_ne_zero h) hx2P with
+      rcases (Affine.Point.xCoord_eq_xCoord_iff h2ne (Affine.Point.some_ne_zero h)).mp hx2P with
         heq | hneg
       · exfalso
         have h0 : (Affine.Point.some x y h : (shortCurve 0 B).toAffine.Point) = 0 := by
@@ -1121,7 +1118,7 @@ theorem shortCurve_ratFunc_isInteger_of_isOfFinAddOrder (A B : F[X]) {x y : RatF
     have hy : y = 0 := by
       have : ((shortCurve A B).baseChange (RatFunc F)).IsCharNeTwoNF := by
         rw [baseChange_shortCurve]; infer_instance
-      exact y_eq_zero_of_order_two h2R hns h2P
+      exact (Affine.Point.two_nsmul_some_eq_zero_iff h2R hns).mp h2P
     refine ⟨?_, hy ▸ ⟨0, map_zero _⟩⟩
     have hmonic : (X ^ 3 + C A * X + C B : (F[X])[X]).Monic := by
       have hdeg : (C A * X + C B : (F[X])[X]).degree < (3 : ℕ) := by

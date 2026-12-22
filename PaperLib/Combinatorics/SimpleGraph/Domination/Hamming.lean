@@ -1,11 +1,9 @@
 module
 
-public import CslibFrontier.Foundations.Combinatorics.SimpleGraph.DominatingSet
+public import PaperLib.Combinatorics.Domination.Basic
 public import PaperLib.Combinatorics.SimpleGraph.HammingGraph
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Basic.Real.Basic
-
-import CslibFrontier.Foundations.Combinatorics.SimpleGraph.IndepNum
 
 /-!
 # Complement Domination in Regular Graphs and Rodemich's Rook-Domain Bound
@@ -77,17 +75,17 @@ the cardinality of `G.neighborFinset v.1 ∩ S`. -/
 theorem degree_induce_eq_card_neighborFinset_inter [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V)
     [DecidableRel (G.induce (S : Set V)).Adj] (v : (S : Set V)) :
-    (G.induce (S : Set V)).degree v = (G.neighborFinset v.1 ∩ S).card := by
+    (G.induce (S : Set V)).degree v = (G.neighborFinset v.val ∩ S).card := by
   rw [← card_neighborFinset_eq_degree]
-  refine Finset.card_bij (fun (w : (S : Set V)) _ ↦ w.1) ?_ ?_ ?_
+  refine Finset.card_bij (fun (w : (S : Set V)) _ ↦ w.val) ?_ ?_ ?_
   · intro w hw
     exact Finset.mem_inter.mpr
-      ⟨(mem_neighborFinset G v.1 w.1).mpr ((mem_neighborFinset _ v w).mp hw), w.2⟩
+      ⟨(mem_neighborFinset G v.val w.val).mpr ((mem_neighborFinset _ v w).mp hw), w.property⟩
   · intro _ _ _ _ h
     exact Subtype.ext h
   · intro u hu
     obtain ⟨hadj, huS⟩ := Finset.mem_inter.mp hu
-    exact ⟨⟨u, huS⟩, (mem_neighborFinset _ v ⟨u, huS⟩).mpr ((mem_neighborFinset G v.1 u).mp hadj),
+    exact ⟨⟨u, huS⟩, (mem_neighborFinset _ v ⟨u, huS⟩).mpr ((mem_neighborFinset G v.val u).mp hadj),
       rfl⟩
 
 /-- The induced subgraph `G.induce (S : Set V)` has maximum degree at most `d` if and only if
@@ -100,7 +98,7 @@ theorem maxDegree_induce_le_iff [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     exact ((G.induce (S : Set V)).degree_le_maxDegree ⟨v, hv⟩).trans h
   · refine (G.induce (S : Set V)).maxDegree_le_of_forall_degree_le d fun v ↦ ?_
     rw [degree_induce_eq_card_neighborFinset_inter G S v]
-    exact h v.1 v.2
+    exact h v.val v.property
 
 /-- For every vertex `v ∈ S`, the number of neighbors of `v` inside `S` is at most
 `(G.induce (S : Set V)).maxDegree`. -/
@@ -139,7 +137,7 @@ theorem exists_isDominatingSet_card_eq_dominationNumber [Finite V] (G : SimpleGr
     ∃ S : Finset V, G.IsDominatingSet (S : Set V) ∧ S.card = dominationNumber G := by
   cases nonempty_fintype V
   have hne : ({k : ℕ | ∃ S : Finset V, G.IsDominatingSet (S : Set V) ∧ S.card = k}).Nonempty :=
-    ⟨Finset.univ.card, Finset.univ, by simpa using G.isDominatingSet_univ, rfl⟩
+    ⟨Finset.univ.card, Finset.univ, by simp [G.isDominatingSet_univ], rfl⟩
   exact Nat.sInf_mem hne
 
 /-- Every finite dominating set `S` of `G` satisfies `dominationNumber G ≤ S.card`. -/
@@ -151,7 +149,7 @@ theorem dominationNumber_le_of_isDominatingSet (G : SimpleGraph V) {S : Finset V
 theorem dominationNumber_le_card [Fintype V] (G : SimpleGraph V) :
     dominationNumber G ≤ Fintype.card V :=
   (dominationNumber_le_of_isDominatingSet G (S := Finset.univ)
-    (by simpa using G.isDominatingSet_univ)).trans_eq Finset.card_univ
+    (by simp [G.isDominatingSet_univ])).trans_eq Finset.card_univ
 
 /-- Every nonempty finite simple graph has domination number at least `1`. -/
 theorem one_le_dominationNumber_of_nonempty [Finite V] [Nonempty V] (G : SimpleGraph V) :
@@ -322,11 +320,30 @@ theorem indepNum_uniformHammingGraph {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
       have hcardZ : Z.card = m ^ k := by simp [Z, Fintype.card_pi]
       simpa [hcardZ] using hind.card_le_indepNum
 
+private lemma indepNum_le_of_iso {V W : Type*} [Finite V] [Finite W]
+    {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) : G.indepNum ≤ H.indepNum := by
+  classical
+  have := Fintype.ofFinite V
+  have := Fintype.ofFinite W
+  obtain ⟨I, hI⟩ := G.exists_isNIndepSet_indepNum
+  have hind : H.IsIndepSet ((I.image e : Finset W) : Set W) := by
+    rintro _ hx _ hy hne hadj
+    obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
+    obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hy)
+    exact hI.isIndepSet ha hb (fun h ↦ hne (congrArg e h)) (e.map_rel_iff.mp hadj)
+  have hcard : (I.image e).card = G.indepNum := by
+    rw [Finset.card_image_of_injective _ e.injective, hI.card_eq]
+  exact hcard ▸ hind.card_le_indepNum
+
+private lemma indepNum_eq_of_iso {V W : Type*} [Finite V] [Finite W]
+    {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) : G.indepNum = H.indepNum :=
+  le_antisymm (indepNum_le_of_iso e) (indepNum_le_of_iso e.symm)
+
 /-- For `1 ≤ n`, the `n`-dimensional hypercube graph `hypercubeGraph n` has exact independence
 number `2 ^ (n - 1)`. -/
 theorem indepNum_hypercubeGraph {n : ℕ} (hn : 1 ≤ n) :
     (hypercubeGraph n).indepNum = 2 ^ (n - 1) := by
-  rw [← Iso.indepNum_eq (uniformHammingGraphTwoIsoHypercubeGraph n),
+  rw [← indepNum_eq_of_iso (uniformHammingGraphTwoIsoHypercubeGraph n),
     indepNum_uniformHammingGraph hn (by decide)]
 
 end IndependenceNumber

@@ -56,6 +56,11 @@ entangled characterizations and local unitary invariance.
   `QuantumInformation.qubitSpaceConcurrence_twoQubitSingletState`,
   `QuantumInformation.qubitSpaceConcurrence_twoQubitTripletState`,
   `QuantumInformation.twoQubitConcurrence_kronecker_unitary`.
+
+## References
+
+* Yusef Maleki, *Stereographic Geometry of Coherence and Which-path Information*,
+  arXiv:2106.06884 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,23 +551,23 @@ private lemma unflattenBipartite_kronecker_toEuclideanLin (M₁ M₂ : Matrix (F
     Matrix.transpose_apply]
   ring
 
-private lemma norm_det_unitaryGroup (U : Matrix.unitaryGroup (Fin 2) ℂ) : ‖U.1.det‖ = 1 := by
-  have hu : U.1 * U.1ᴴ = 1 := by
-    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.mp U.2
-  have hdet : U.1.det * star U.1.det = 1 := by
+private lemma norm_det_unitaryGroup (U : Matrix.unitaryGroup (Fin 2) ℂ) : ‖U.val.det‖ = 1 := by
+  have hu : U.val * U.valᴴ = 1 := by
+    simpa [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroup_iff.mp U.property
+  have hdet : U.val.det * star U.val.det = 1 := by
     rw [← Matrix.det_conjTranspose, ← Matrix.det_mul, hu, Matrix.det_one]
-  have hsq : ‖U.1.det‖ ^ 2 = 1 := by
+  have hsq : ‖U.val.det‖ ^ 2 = 1 := by
     have hre := congrArg Complex.re hdet
     rw [Complex.star_def, Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq,
       Complex.one_re] at hre
     exact hre
-  nlinarith [norm_nonneg U.1.det]
+  nlinarith [norm_nonneg U.val.det]
 
 /-- **Local unitary invariance of two-qubit concurrence**: for any single-qubit unitaries
 `U₁, U₂ ∈ U(2)` and any two-qubit state `ψ`, `C((U₁ ⊗ U₂) ψ) = C(ψ)`. -/
 theorem twoQubitConcurrence_kronecker_unitary (U₁ U₂ : Matrix.unitaryGroup (Fin 2) ℂ)
     (ψ : EuclideanSpace ℂ (Fin 2 × Fin 2)) :
-    twoQubitConcurrence ((U₁.1 ⊗ₖ U₂.1).toEuclideanLin ψ) = twoQubitConcurrence ψ := by
+    twoQubitConcurrence ((U₁.val ⊗ₖ U₂.val).toEuclideanLin ψ) = twoQubitConcurrence ψ := by
   rw [twoQubitConcurrence_eq_two_mul_norm_det, twoQubitConcurrence_eq_two_mul_norm_det,
     unflattenBipartite_kronecker_toEuclideanLin, Matrix.det_mul, Matrix.det_mul,
     Matrix.det_transpose, norm_mul, norm_mul, norm_det_unitaryGroup U₁,

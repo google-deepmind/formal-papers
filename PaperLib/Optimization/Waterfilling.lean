@@ -83,6 +83,12 @@ Separable constrained resource allocation over finite index sets `s : Finset ι`
 - `Optimization.exists_waterfilling_witness_fin2`, `Optimization.exists_quadResource_witness_fin2`,
   `Optimization.exists_strictConvexResource_witness_fin2`,
   `Optimization.exists_strictConvexResource_boundary_witness_fin2`.
+
+## References
+
+* Cheol Jeong, Chang-Jae Chun, Won-Yong Shin, Il-Min Kim, *Transport Capacity Optimization for
+  Resource Allocation in Tera-IoT Networks*, arXiv:2201.12548 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

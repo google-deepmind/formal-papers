@@ -62,6 +62,8 @@ $\sum_{k \in S} F_k = n$.
   `doi:10.1016/j.dam.2006.10.010`.
 * A. V. Sills, *Compositions, Partitions, and Fibonacci Numbers*, The Fibonacci Quarterly **49**
   (2011), no. 4, 348–354, `doi:10.1080/00150517.2011.12428035`.
+* Michel Dekking, Ad van Loon, *Counting base phi representations*, arXiv:2304.11387 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +103,7 @@ theorem fibPartitions_zero : fibPartitions 0 = {∅} := by
   constructor
   · rintro ⟨h2, hsum⟩
     by_contra hne
-    obtain ⟨k, hk⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨k, hk⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hpos : 0 < fib k := fib_pos.mpr (by have := h2 k hk; omega)
     have hle : fib k ≤ 0 := hsum ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hk
     omega
@@ -129,8 +131,8 @@ def fibPartitionsEquivValueSets (n : ℕ) :
     { S // S ∈ fibPartitions n } ≃
       { T : Finset ℕ // (∀ x ∈ T, 0 < x ∧ ∃ k, x = fib k) ∧ T.sum id = n } where
   toFun S :=
-    ⟨S.1.image fib, by
-      have hS := mem_fibPartitions_iff.mp S.2
+    ⟨S.val.image fib, by
+      have hS := mem_fibPartitions_iff.mp S.property
       refine ⟨?_, ?_⟩
       · intro x hx
         obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hx
@@ -140,25 +142,25 @@ def fibPartitionsEquivValueSets (n : ℕ) :
         · intro a ha b hb hab
           exact fib_strictMonoOn.injOn (hS.1 a ha) (hS.1 b hb) hab⟩
   invFun T :=
-    ⟨T.1.image greatestFib, by
+    ⟨T.val.image greatestFib, by
       rw [mem_fibPartitions_iff]
       refine ⟨?_, ?_⟩
       · intro k hk
         obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hk
-        exact two_le_greatestFib_of_pos (T.2.1 x hx).1
+        exact two_le_greatestFib_of_pos (T.property.1 x hx).1
       · rw [Finset.sum_image]
         · calc
-            ∑ x ∈ T.1, fib (greatestFib x) = ∑ x ∈ T.1, x := by
+            ∑ x ∈ T.val, fib (greatestFib x) = ∑ x ∈ T.val, x := by
               refine Finset.sum_congr rfl fun x hx ↦ ?_
-              exact fib_greatestFib_eq_of_exists (T.2.1 x hx).1 (T.2.1 x hx).2
-            _ = n := T.2.2
+              exact fib_greatestFib_eq_of_exists (T.property.1 x hx).1 (T.property.1 x hx).2
+            _ = n := T.property.2
         · intro x hx y hy hxy
-          have hfx := fib_greatestFib_eq_of_exists (T.2.1 x hx).1 (T.2.1 x hx).2
-          have hfy := fib_greatestFib_eq_of_exists (T.2.1 y hy).1 (T.2.1 y hy).2
+          have hfx := fib_greatestFib_eq_of_exists (T.property.1 x hx).1 (T.property.1 x hx).2
+          have hfy := fib_greatestFib_eq_of_exists (T.property.1 y hy).1 (T.property.1 y hy).2
           rw [← hfx, hxy, hfy]⟩
   left_inv S := by
     apply Subtype.ext
-    have hS := mem_fibPartitions_iff.mp S.2
+    have hS := mem_fibPartitions_iff.mp S.property
     ext k
     simp only [Finset.mem_image]
     constructor
@@ -173,21 +175,21 @@ def fibPartitionsEquivValueSets (n : ℕ) :
     simp only [Finset.mem_image]
     constructor
     · rintro ⟨k, ⟨y, hy, rfl⟩, rfl⟩
-      rw [fib_greatestFib_eq_of_exists (T.2.1 y hy).1 (T.2.1 y hy).2]
+      rw [fib_greatestFib_eq_of_exists (T.property.1 y hy).1 (T.property.1 y hy).2]
       exact hy
     · intro hx
-      exact ⟨greatestFib x, ⟨x, hx, rfl⟩, fib_greatestFib_eq_of_exists (T.2.1 x hx).1
-        (T.2.1 x hx).2⟩
+      exact ⟨greatestFib x, ⟨x, hx, rfl⟩, fib_greatestFib_eq_of_exists (T.property.1 x hx).1
+        (T.property.1 x hx).2⟩
 
 @[simp]
 theorem coe_fibPartitionsEquivValueSets_apply (n : ℕ) (S : { S // S ∈ fibPartitions n }) :
-    (fibPartitionsEquivValueSets n S : Finset ℕ) = S.1.image fib := by
+    (fibPartitionsEquivValueSets n S : Finset ℕ) = S.val.image fib := by
   rfl
 
 @[simp]
 theorem coe_fibPartitionsEquivValueSets_symm_apply (n : ℕ)
     (T : { T : Finset ℕ // (∀ x ∈ T, 0 < x ∧ ∃ k, x = fib k) ∧ T.sum id = n }) :
-    ((fibPartitionsEquivValueSets n).symm T : Finset ℕ) = T.1.image greatestFib := by
+    ((fibPartitionsEquivValueSets n).symm T : Finset ℕ) = T.val.image greatestFib := by
   rfl
 
 /-- Explicit bijection between Fibonacci partition index sets of `n` and strictly increasing lists
@@ -198,32 +200,32 @@ def fibPartitionsEquivLists (n : ℕ) :
         l.Pairwise (· < ·) ∧ (∀ x ∈ l, 0 < x ∧ ∃ k, x = fib k) ∧ l.sum = n } where
   toFun S :=
     let T := fibPartitionsEquivValueSets n S
-    ⟨T.1.sort (· ≤ ·), by
-      refine ⟨T.1.sortedLT_sort.pairwise, ?_, ?_⟩
+    ⟨T.val.sort (· ≤ ·), by
+      refine ⟨T.val.sortedLT_sort.pairwise, ?_, ?_⟩
       · intro x hx
-        exact T.2.1 x ((Finset.mem_sort (· ≤ ·)).mp hx)
+        exact T.property.1 x ((Finset.mem_sort (· ≤ ·)).mp hx)
       · calc
-          (T.1.sort (· ≤ ·)).sum = (↑(T.1.sort (· ≤ ·)) : Multiset ℕ).sum := rfl
-          _ = T.1.val.sum := by rw [Finset.sort_eq]
-          _ = T.1.sum id := by simp only [Finset.sum_eq_multiset_sum, Multiset.map_id]
-          _ = n := T.2.2⟩
+          (T.val.sort (· ≤ ·)).sum = (↑(T.val.sort (· ≤ ·)) : Multiset ℕ).sum := rfl
+          _ = T.val.val.sum := by rw [Finset.sort_eq]
+          _ = T.val.sum id := by simp only [Finset.sum_eq_multiset_sum, Multiset.map_id]
+          _ = n := T.property.2⟩
   invFun l :=
     (fibPartitionsEquivValueSets n).symm
-      ⟨l.1.toFinset, by
-        refine ⟨fun x hx ↦ l.2.2.1 x (List.mem_toFinset.mp hx), ?_⟩
-        have hnodup : l.1.Nodup := l.2.1.imp (fun h ↦ ne_of_lt h)
+      ⟨l.val.toFinset, by
+        refine ⟨fun x hx ↦ l.property.2.1 x (List.mem_toFinset.mp hx), ?_⟩
+        have hnodup : l.val.Nodup := l.property.1.imp (fun h ↦ ne_of_lt h)
         rw [List.sum_toFinset _ hnodup, List.map_id]
-        exact l.2.2.2⟩
+        exact l.property.2.2⟩
   left_inv S := by
     apply Subtype.ext
-    have hT : ((fibPartitionsEquivValueSets n S).1.sort (· ≤ ·)).toFinset =
-        (fibPartitionsEquivValueSets n S).1 := Finset.sort_toFinset _ _
+    have hT : ((fibPartitionsEquivValueSets n S).val.sort (· ≤ ·)).toFinset =
+        (fibPartitionsEquivValueSets n S).val := Finset.sort_toFinset _ _
     have hEq :
-        (⟨((fibPartitionsEquivValueSets n S).1.sort (· ≤ ·)).toFinset, by
-          refine ⟨fun x hx ↦ (fibPartitionsEquivValueSets n S).2.1 x
+        (⟨((fibPartitionsEquivValueSets n S).val.sort (· ≤ ·)).toFinset, by
+          refine ⟨fun x hx ↦ (fibPartitionsEquivValueSets n S).property.1 x
             ((Finset.mem_sort (· ≤ ·)).mp (List.mem_toFinset.mp hx)), ?_⟩
           rw [hT]
-          exact (fibPartitionsEquivValueSets n S).2.2⟩ :
+          exact (fibPartitionsEquivValueSets n S).property.2⟩ :
           { T : Finset ℕ // (∀ x ∈ T, 0 < x ∧ ∃ k, x = fib k) ∧ T.sum id = n }) =
         fibPartitionsEquivValueSets n S := Subtype.ext hT
     exact congrArg Subtype.val
@@ -233,20 +235,20 @@ def fibPartitionsEquivLists (n : ℕ) :
     apply Subtype.ext
     dsimp only
     rw [Equiv.apply_symm_apply]
-    have hnodup : l.1.Nodup := l.2.1.imp (fun h ↦ ne_of_lt h)
-    have hle : l.1.Pairwise (· ≤ ·) := l.2.1.imp (fun h ↦ le_of_lt h)
+    have hnodup : l.val.Nodup := l.property.1.imp (fun h ↦ ne_of_lt h)
+    have hle : l.val.Pairwise (· ≤ ·) := l.property.1.imp (fun h ↦ le_of_lt h)
     exact (List.toFinset_sort (· ≤ ·) hnodup).mpr hle
 
 @[simp]
 theorem coe_fibPartitionsEquivLists_apply (n : ℕ) (S : { S // S ∈ fibPartitions n }) :
-    (fibPartitionsEquivLists n S : List ℕ) = (S.1.image fib).sort (· ≤ ·) := by
+    (fibPartitionsEquivLists n S : List ℕ) = (S.val.image fib).sort (· ≤ ·) := by
   rfl
 
 @[simp]
 theorem coe_fibPartitionsEquivLists_symm_apply (n : ℕ)
     (l : { l : List ℕ //
       l.Pairwise (· < ·) ∧ (∀ x ∈ l, 0 < x ∧ ∃ k, x = fib k) ∧ l.sum = n }) :
-    ((fibPartitionsEquivLists n).symm l : Finset ℕ) = l.1.toFinset.image greatestFib := by
+    ((fibPartitionsEquivLists n).symm l : Finset ℕ) = l.val.toFinset.image greatestFib := by
   rfl
 
 /-- The Fibonacci partition function $R(n)$ (OEIS A000119), counting representations of $n$ as a
@@ -333,7 +335,7 @@ theorem fibPartitionsBelow_zero (M : ℕ) : fibPartitionsBelow M 0 = {∅} := by
   constructor
   · rintro ⟨h2, hsum⟩
     by_contra hne
-    obtain ⟨k, hk⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨k, hk⟩ := Finset.ne_empty_iff_nonempty.mp hne
     have hpos : 0 < fib k := fib_pos.mpr (by have := (h2 k hk).1; omega)
     have hle : fib k ≤ 0 := hsum ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) hk
     omega

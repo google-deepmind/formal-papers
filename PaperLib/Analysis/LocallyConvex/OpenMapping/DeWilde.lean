@@ -6,9 +6,12 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 
 import PaperLib.Analysis.LocallyConvex.Bornological
+import Mathlib.Analysis.LocallyConvex.Barrelled
 import Mathlib.Analysis.LocallyConvex.ContinuousOfBounded
 import Mathlib.Analysis.LocallyConvex.WeakSpace
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Analysis.LocallyConvex.Separation
 
 /-!
 # De Wilde's Closed Graph and Open Mapping Theorems and Separation Witnesses
@@ -91,11 +94,12 @@ private lemma closure_mem_nhds_zero_of_absConvex_not_isMeagre
     (hA_abs : AbsConvex 𝕜 A) (hA_nm : ¬ IsMeagre A) :
     closure A ∈ 𝓝 (0 : F) := by
   have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
-  have hne : (interior (closure A)).Nonempty := nonempty_iff_ne_empty.mpr fun h ↦
+  have hne : (interior (closure A)).Nonempty := ne_empty_iff_nonempty.mp fun h ↦
     hA_nm (isMeagre_iff_countable_union_isNowhereDense.mpr
       ⟨{A}, by simp [IsNowhereDense, h], countable_singleton A, by simp⟩)
-  exact mem_interior_iff_mem_nhds.mp ((hA_abs.2.lift ℝ).closure.zero_mem_interior_of_symmetric
-    (fun _ hx ↦ by simpa using hA_abs.1.closure.smul_mem (a := (-1 : 𝕜)) (by simp) hx) hne)
+  exact mem_interior_iff_mem_nhds.mp
+    (((hA_abs.2.lift ℝ).closure.zero_mem_interior_iff_interior_nonempty
+      fun _ hx ↦ by simpa using hA_abs.1.closure.smul_mem (a := (-1 : 𝕜)) (by simp) hx).mpr hne)
 
 private lemma exists_nonmeagre_strand
     {𝕜 F E : Type*} [SeminormedRing 𝕜] [PartialOrder 𝕜]
@@ -118,18 +122,19 @@ private lemma exists_nonmeagre_strand
     exact hnm (isMeagre_iUnion hall)
   let build : ∀ k : ℕ, {t : Fin (k + 1) → ℕ // ¬ IsMeagre (T ⁻¹' W.sets k t)} :=
     Nat.rec ⟨fun _ ↦ h0_ex.choose, h0_ex.choose_spec⟩ fun k prev ↦
-      ⟨Fin.snoc prev.1 (hstep k prev.1 prev.2).choose, (hstep k prev.1 prev.2).choose_spec⟩
-  let s : ℕ → ℕ := fun k ↦ (build k).1 (Fin.last k)
-  have hbuild_eq : ∀ (k : ℕ) (i : Fin (k + 1)), (build k).1 i = s i := fun k ↦ by
+      ⟨Fin.snoc prev.val (hstep k prev.val prev.property).choose,
+          (hstep k prev.val prev.property).choose_spec⟩
+  let s : ℕ → ℕ := fun k ↦ (build k).val (Fin.last k)
+  have hbuild_eq : ∀ (k : ℕ) (i : Fin (k + 1)), (build k).val i = s i := fun k ↦ by
     induction k with
     | zero => intro i; fin_cases i; rfl
     | succ k ih =>
       refine Fin.lastCases rfl fun j ↦ ?_
-      change Fin.snoc (α := fun _ ↦ ℕ) (build k).1 _ j.castSucc = s j
+      change Fin.snoc (α := fun _ ↦ ℕ) (build k).val _ j.castSucc = s j
       rw [Fin.snoc_castSucc, ih j]
   refine ⟨s, fun k ↦ ?_⟩
-  have hfun : (fun i : Fin (k + 1) ↦ s i) = (build k).1 := funext fun i ↦ (hbuild_eq k i).symm
-  rw [W.strand_apply, hfun]; exact (build k).2
+  have hfun : (fun i : Fin (k + 1) ↦ s i) = (build k).val := funext fun i ↦ (hbuild_eq k i).symm
+  rw [W.strand_apply, hfun]; exact (build k).property
 
 private lemma exists_strand_eventually_subset_nhds
     {𝕜 E : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
@@ -167,7 +172,7 @@ theorem LinearMap.continuous_of_isClosed_graph_webbed {𝕜 F E : Type*} [RCLike
     (T : F →ₗ[𝕜] E) (hT_closed : IsClosed (T.graph : Set (F × E))) :
     Continuous T := by
   classical
-  have : LocallyConvexSpace 𝕜 E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace 𝕜 E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul 𝕜
   obtain ⟨W⟩ := WebbedSpace.nonempty_completingWeb (𝕜 := 𝕜) (E := E)
   obtain ⟨s, hs_nm⟩ := exists_nonmeagre_strand W T
@@ -175,7 +180,7 @@ theorem LinearMap.continuous_of_isClosed_graph_webbed {𝕜 F E : Type*} [RCLike
   have hA_abs : ∀ k, AbsConvex 𝕜 (A k) := fun k ↦ by
     simpa [A, W.strand_apply] using (W.absConvex k (fun i ↦ s i)).linear_preimage T
   have hW_zero : ∀ k, (0 : E) ∈ W.sets k (fun i ↦ s i) := fun k ↦ by
-    obtain ⟨x, hx⟩ : (A k).Nonempty := nonempty_iff_ne_empty.mpr fun h ↦ by
+    obtain ⟨x, hx⟩ : (A k).Nonempty := ne_empty_iff_nonempty.mp fun h ↦ by
       have h' : T ⁻¹' W.strand s k = ∅ := h; exact hs_nm k (h' ▸ IsMeagre.empty)
     exact (W.absConvex k _).1.zero_mem ⟨T x, (W.strand_apply s k) ▸ hx⟩
   obtain ⟨lam, hlam_pos, hlam_sum⟩ := W.exists_pos_summable s
@@ -203,12 +208,12 @@ theorem LinearMap.continuous_of_isClosed_graph_webbed {𝕜 F E : Type*} [RCLike
     exact ⟨u, huA, hw_in⟩
   let stepRec : ∀ j : ℕ, {r : F // r ∈ closure (M (K + j))} :=
     Nat.rec ⟨x, by simpa using hx⟩ fun j prev ↦
-      ⟨prev.1 - (α (K + j) : 𝕜) • (hstep_choice j prev.1 prev.2).choose,
-       (hstep_choice j prev.1 prev.2).choose_spec.2.1⟩
-  let useq : ℕ → F := fun j ↦ (hstep_choice j (stepRec j).1 (stepRec j).2).choose
+      ⟨prev.val - (α (K + j) : 𝕜) • (hstep_choice j prev.val prev.property).choose,
+       (hstep_choice j prev.val prev.property).choose_spec.2.1⟩
+  let useq : ℕ → F := fun j ↦ (hstep_choice j (stepRec j).val (stepRec j).property).choose
   have huseq_A : ∀ j, useq j ∈ A (K + j) :=
-    fun j ↦ (hstep_choice j (stepRec j).1 (stepRec j).2).choose_spec.1
-  have htele : ∀ n : ℕ, x - ∑ j ∈ Finset.range n, (α (K + j) : 𝕜) • useq j = (stepRec n).1 :=
+    fun j ↦ (hstep_choice j (stepRec j).val (stepRec j).property).choose_spec.1
+  have htele : ∀ n : ℕ, x - ∑ j ∈ Finset.range n, (α (K + j) : 𝕜) • useq j = (stepRec n).val :=
     Nat.rec (by simp [stepRec]) fun n ih ↦ by rw [Finset.sum_range_succ, ← sub_sub, ih]
   have hconv_F : Tendsto (fun n ↦ ∑ j ∈ Finset.range n, (α (K + j) : 𝕜) • useq j)
       atTop (𝓝 x) := by
@@ -217,7 +222,7 @@ theorem LinearMap.continuous_of_isClosed_graph_webbed {𝕜 F E : Type*} [RCLike
       simp_rw [htele]
       exact hB_basis.toHasBasis.tendsto_right_iff.mpr fun i _ ↦ eventually_atTop.mpr
         ⟨i, fun j hj ↦ hB_basis.antitone hj
-          (hstep_choice j (stepRec j).1 (stepRec j).2).choose_spec.2.2⟩
+          (hstep_choice j (stepRec j).val (stepRec j).property).choose_spec.2.2⟩
     have h1 : Tendsto (fun j ↦ x - (x - ∑ i ∈ Finset.range (j + 1), (α (K + i) : 𝕜) • useq i))
         atTop (𝓝 (x - 0)) := tendsto_const_nhds.sub hdiff
     simp only [sub_sub_cancel, sub_zero] at h1
@@ -322,7 +327,8 @@ theorem LinearMap.isOpenMap_of_webbedSpace
   have hgraph_closed : IsClosed (e.symm.toLinearMap.graph : Set (F × (E ⧸ N))) := by
     have heq : (e.symm.toLinearMap.graph : Set (F × (E ⧸ N))) = {p | e p.2 = p.1} := by
       ext ⟨y, q⟩
-      simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, LinearEquiv.coe_coe, mem_ofPred_eq]
+      simp only [SetLike.mem_coe, LinearMap.mem_graph_iff, LinearEquiv.coe_toLinearMap,
+          mem_ofPred_eq]
       exact ⟨fun h ↦ by rw [h, e.apply_symm_apply], fun h ↦ by rw [← h, e.symm_apply_apply]⟩
     exact heq ▸ isClosed_eq (he_cont.comp continuous_snd) continuous_fst
   have hsymm_cont : Continuous e.symm :=
@@ -403,7 +409,7 @@ theorem exists_not_isNearlyOpen_lp_two :
   have hcl : closure (e '' Metric.closedBall 0 1) = e '' Metric.closedBall 0 1 := by
     simpa [Metric.isClosed_closedBall.closure_eq] using
       ((convex_closedBall (0 : lp (fun _ : ℕ ↦ ℝ) 2) 1).toWeakSpace_closure ℝ).symm
-  rw [LinearEquiv.coe_coe, hcl] at hmem
+  rw [LinearEquiv.coe_toLinearMap, hcl] at hmem
   have hb : IsVonNBounded ℝ (e.symm '' (e '' Metric.closedBall 0 1)) :=
     (e.toEquiv.symm_image_image _).symm ▸
       NormedSpace.isVonNBounded_closedBall ℝ (lp (fun _ : ℕ ↦ ℝ) 2) 1
@@ -444,7 +450,7 @@ theorem exists_not_isAlmostWeakStarClosed_euclideanSpace :
         ((PiLp.norm_apply_le x 0).trans (by simpa using hx))
         (norm_nonneg _) zero_le_one).trans_eq (mul_one 1)
   have htend : Tendsto seq atTop (𝓝 0) :=
-    tendsto_iff_forall_eval_tendsto_topDualPairing.mpr fun x ↦ by
+    WeakDual.tendsto_iff_forall_eval_tendsto.mpr fun x ↦ by
       have hinv : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 3)⁻¹ * φ₀ x) atTop (𝓝 0) := by
         simpa using (tendsto_inv_atTop_zero.comp
           (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)).mul_const (φ₀ x)
@@ -464,7 +470,7 @@ theorem nontrivial_t2_locallyConvex_finest_lp_two :
       @LocallyConvexSpace ℝ (lp (fun _ : ℕ ↦ ℝ) 2) _ _ _ _
         (TauCeti.finestLocallyConvexTopology (lp (fun _ : ℕ ↦ ℝ) 2)) :=
   ⟨⟨0, lp.single (E := fun _ : ℕ ↦ ℝ) 2 0 1, fun h ↦ by
-      have h0 := congr_fun (congr_arg Subtype.val h.symm) 0; simp at h0⟩,
+      have h0 := congr_fun (lp.eq_zero_iff_coeFn_eq_zero.mp h.symm) 0; simp at h0⟩,
    @T2Space.of_injective_continuous _ _
      (TauCeti.finestLocallyConvexTopology (lp (fun _ : ℕ ↦ ℝ) 2)) inferInstance _
      LinearMap.id injective_id (TauCeti.FinestLocallyConvexTopology.continuous LinearMap.id),

@@ -41,6 +41,12 @@ witness:
 * `NormedSpace.isLocallyMinimal_zeroAtInfty`
 * `NormedSpace.isLocallyMinimal_lp`
 * `NormedSpace.not_isLocallyMinimal_zeroAtInfty_prod_l2`
+
+## References
+
+* François Netillard, *Almost bi-Lipschitz embeddings and proper subsets of a Banach space -- An
+  extension of a theorem by M.I. Ostrovskii*, arXiv:2209.11828 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 open Filter Finset Function Set Topology
@@ -107,7 +113,8 @@ private lemma not_finite_inf_ker_of_not_finite {𝕜 X Y : Type*} [DivisionRing 
     ¬ Module.Finite 𝕜 (M ⊓ LinearMap.ker f : Submodule 𝕜 X) := fun _ ↦ by
   let g : M →ₗ[𝕜] Y := f.comp M.subtype
   have hker_eq : LinearMap.ker g ≃ₗ[𝕜] (M ⊓ LinearMap.ker f : Submodule 𝕜 X) :=
-    { toFun := fun x ↦ ⟨x.1.1, x.1.2, x.2⟩, invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.val.property, x.property⟩, invFun :=
+        fun x ↦ ⟨⟨x.val, x.property.1⟩, x.property.2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have : Module.Finite 𝕜 (LinearMap.ker g) := Module.Finite.equiv hker_eq.symm
@@ -135,7 +142,7 @@ private lemma exists_gliding_block_step {𝕜 Y : Type*} [RCLike 𝕜]
       z = b.proj (Finset.Ico n m) x ∧ ‖x - z‖ < ε ∧ 1 / 2 ≤ ‖z‖ ∧
       ‖z‖ ≤ b.nnNormProjBound := by
   let f : Y →ₗ[𝕜] (Fin n → 𝕜) :=
-    { toFun := fun y i ↦ b.coord i.1 y
+    { toFun := fun y i ↦ b.coord i.val y
       map_add' := fun _ _ ↦ by ext i; simp
       map_smul' := fun _ _ ↦ by ext i; simp }
   obtain ⟨x, hxM, hxnorm, hfx⟩ := exists_unit_mem_ker_of_not_finite hM_inf f
@@ -241,15 +248,16 @@ theorem isLocallyMinimal_of_blockEquivalent_unconditionalBasis
     have hex := exists_gliding_block_step b hW_inf n (div_pos (by positivity) hKpos : 0 < ε k)
     exact ⟨(hex.choose, hex.choose_spec.choose, hex.choose_spec.choose_spec.choose),
       hex.choose_spec.choose_spec.choose_spec⟩
-  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).1.1
-  let x : ℕ → X := fun k ↦ (step k (m k)).1.2.1
-  let z : ℕ → X := fun k ↦ (step k (m k)).1.2.2
-  have hm : ∀ k, m k < m (k + 1) := fun k ↦ (step k (m k)).2.1
-  have hz_ge : ∀ k, 1 / 2 ≤ ‖z k‖ := fun k ↦ (step k (m k)).2.2.2.2.2.2.1
+  let m : ℕ → ℕ := Nat.rec 0 fun k mk ↦ (step k mk).val.1
+  let x : ℕ → X := fun k ↦ (step k (m k)).val.2.1
+  let z : ℕ → X := fun k ↦ (step k (m k)).val.2.2
+  have hm : ∀ k, m k < m (k + 1) := fun k ↦ (step k (m k)).property.1
+  have hz_ge : ∀ k, 1 / 2 ≤ ‖z k‖ := fun k ↦ (step k (m k)).property.2.2.2.2.2.1
   have hz_le1 : ∀ k, ‖z k‖ ≤ 1 := fun k ↦
-    (step k (m k)).2.2.2.2.2.2.2.trans (mod_cast hb_norm)
+    (step k (m k)).property.2.2.2.2.2.2.trans (mod_cast hb_norm)
   have hz_proj : ∀ k, b.proj (Finset.Ico (m k) (m (k + 1))) (z k) = z k := fun k ↦ by
-    have hz_eq : z k = b.proj (Finset.Ico (m k) (m (k + 1))) (x k) := (step k (m k)).2.2.2.2.1
+    have hz_eq : z k = b.proj (Finset.Ico (m k) (m (k + 1))) (x k) :=
+        (step k (m k)).property.2.2.2.1
     rw [hz_eq]; simp only [GeneralSchauderBasis.proj_apply, map_sum, map_smul]
     exact Finset.sum_congr rfl fun i hi ↦ by congr 1; simp [b.ortho, Pi.single_apply, hi]
   obtain ⟨bz, hbz_coe, hbz_coord⟩ :=
@@ -261,7 +269,7 @@ theorem isLocallyMinimal_of_blockEquivalent_unconditionalBasis
     rw [show jZ (bz k) = z k from hbz_coe k]
     have hcoord2 : ‖bz.coord k‖ ≤ 2 * b.nnNormProjBound := by
       simpa [show ((1 / 2 : ℝ)⁻¹ : ℝ) = 2 by norm_num] using hbz_coord k
-    have hxz : ‖x k - z k‖ < ε k := (step k (m k)).2.2.2.2.2.1
+    have hxz : ‖x k - z k‖ < ε k := (step k (m k)).property.2.2.2.2.1
     calc ‖bz.coord k‖ * ‖x k - z k‖
         ≤ (2 * (b.nnNormProjBound : ℝ) + 1) * ε k :=
           (mul_le_mul hcoord2 hxz.le (norm_nonneg _) (by positivity)).trans
@@ -275,10 +283,11 @@ theorem isLocallyMinimal_of_blockEquivalent_unconditionalBasis
   have hθ : (∑' k, ‖bz.coord k‖ * ‖x k - jZ (bz k)‖) < 1 := hsum_le.trans_lt (by norm_num)
   let N : Submodule 𝕜 X := (Submodule.span 𝕜 (Set.range x)).topologicalClosure
   have hNW : N ≤ W := Submodule.topologicalClosure_minimal _
-    (Submodule.span_le.2 (by rintro _ ⟨k, rfl⟩; exact (step k (m k)).2.2.1)) hWc
+    (Submodule.span_le.2 (by rintro _ ⟨k, rfl⟩; exact (step k (m k)).property.2.1)) hWc
   let U : Submodule 𝕜 W := N.comap W.subtype
   let eNU : N ≃ₗᵢ[𝕜] U :=
-    { toFun := fun y ↦ ⟨⟨y.1, hNW y.2⟩, y.2⟩, invFun := fun y ↦ ⟨y.1.1, y.2⟩,
+    { toFun := fun y ↦ ⟨⟨y.val, hNW y.property⟩, y.property⟩, invFun :=
+        fun y ↦ ⟨y.val.val, y.property⟩,
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, norm_map' := fun _ ↦ rfl }
   let eZN : Z ≃L[𝕜] N := bz.ambientSmallPerturbationEquiv jZ x hs hθ
@@ -353,7 +362,7 @@ private lemma norm_sum_disjoint_lp' {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞
     ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
   rw [lp.norm_rpow_eq_tsum hp0]
   have hpoint (k : ℕ) : ‖(∑ i ∈ s, u i) k‖ ^ p.toReal = ∑ i ∈ s, ‖u i k‖ ^ p.toReal := by
-    rw [lp.coeFn_sum, Finset.sum_apply]
+    rw [FunLike.coe_sum, Finset.sum_apply]
     by_cases hex : ∃ i ∈ s, u i k ≠ 0
     · obtain ⟨i₀, hi₀, hne⟩ := hex
       rw [Finset.sum_eq_single i₀ (fun j hj hji ↦ (hdisj j hj i₀ hi₀ hji k).resolve_right hne)
@@ -482,7 +491,7 @@ theorem not_isLocallyMinimal_zeroAtInfty_prod_l2 :
   let Z : Submodule ℝ (C₀(ℕ, ℝ) × lp (fun _ : ℕ ↦ ℝ) 2) := LinearMap.ker fstCLM.toLinearMap
   have hZc : IsClosed (Z : Set (C₀(ℕ, ℝ) × lp (fun _ : ℕ ↦ ℝ) 2)) := fstCLM.isClosed_ker
   let eZ : lp (fun _ : ℕ ↦ ℝ) 2 ≃ₗᵢ[ℝ] Z :=
-    { toFun := fun y ↦ ⟨(0, y), rfl⟩, invFun := fun z ↦ z.1.2,
+    { toFun := fun y ↦ ⟨(0, y), rfl⟩, invFun := fun z ↦ z.val.2,
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext (add_zero (0 : C₀(ℕ, ℝ))).symm rfl),
       map_smul' := fun c _ ↦ Subtype.ext (Prod.ext (smul_zero c).symm rfl),
       left_inv := fun _ ↦ rfl,
@@ -502,14 +511,14 @@ theorem not_isLocallyMinimal_zeroAtInfty_prod_l2 :
     linarith
   let u : Fin m → C₀(ℕ, ℝ) := fun j ↦
     ∑ r : Fin (2 ^ m),
-      (if r.1.testBit j.1 then (1 : ℝ) else -1) • ZeroAtInftyContinuousMap.single r.1 (1 : ℝ)
+      (if r.val.testBit j.val then (1 : ℝ) else -1) • ZeroAtInftyContinuousMap.single r.val (1 : ℝ)
   have hu_norm : ∀ j : Fin m, ‖u j‖ ≤ 1 := fun j ↦ by
     refine (ZeroAtInftyContinuousMap.norm_le zero_le_one).2 fun k ↦ ?_
     dsimp [u]
     rw [← ZeroAtInftyContinuousMap.evalCLM_apply (𝕜 := ℝ) k, map_sum]
     by_cases hk : k < 2 ^ m
     · rw [Finset.sum_eq_single ⟨k, hk⟩ (fun r _ hr ↦ by
-            have hne : k ≠ r.1 := fun h ↦ hr (Fin.ext h.symm)
+            have hne : k ≠ r.val := fun h ↦ hr (Fin.ext h.symm)
             simp only [ZeroAtInftyContinuousMap.evalCLM_apply]
             split_ifs <;> simp [ZeroAtInftyContinuousMap.single_apply, hne])
           (fun hnot ↦ (hnot (Finset.mem_univ _)).elim)]
@@ -517,7 +526,7 @@ theorem not_isLocallyMinimal_zeroAtInfty_prod_l2 :
         ZeroAtInftyContinuousMap.single_apply, ↓reduceIte, mul_one]
       split_ifs <;> norm_num
     · rw [Finset.sum_eq_zero fun r _ ↦ by
-        have hne : k ≠ r.1 := fun h ↦ hk (h ▸ r.2)
+        have hne : k ≠ r.val := fun h ↦ hk (h ▸ r.isLt)
         simp only [ZeroAtInftyContinuousMap.evalCLM_apply]
         split_ifs <;> simp [ZeroAtInftyContinuousMap.single_apply, hne]]; simp
   let e : Fin m → C₀(ℕ, ℝ) × lp (fun _ : ℕ ↦ ℝ) 2 := fun j ↦ (u j, 0)
@@ -538,11 +547,11 @@ theorem not_isLocallyMinimal_zeroAtInfty_prod_l2 :
       _ ≤ c * (‖(T : E →L[ℝ] F)‖ * 1) := by gcongr
       _ = ‖(T : E →L[ℝ] F)‖ * c := by ring
       _ ≤ K := hT.le
-  · let r₀ : ℕ := ∑ j : Fin m, if s j = 1 then 2 ^ j.1 else 0
+  · let r₀ : ℕ := ∑ j : Fin m, if s j = 1 then 2 ^ j.val else 0
     have hr₀_lt : r₀ < 2 ^ m := by
-      have hsum_le : r₀ ≤ ∑ j : Fin m, 2 ^ j.1 :=
+      have hsum_le : r₀ ≤ ∑ j : Fin m, 2 ^ j.val :=
         Finset.sum_le_sum fun j _ ↦ by split_ifs <;> simp
-      have hgeom : (∑ j : Fin m, 2 ^ j.1) = 2 ^ m - 1 := by
+      have hgeom : (∑ j : Fin m, 2 ^ j.val) = 2 ^ m - 1 := by
         rw [Fin.sum_univ_eq_sum_range]
         induction m with
         | zero => simp
@@ -552,42 +561,42 @@ theorem not_isLocallyMinimal_zeroAtInfty_prod_l2 :
           omega
       have hpos : 1 ≤ 2 ^ m := Nat.one_le_two_pow
       omega
-    have hr₀_bit : ∀ j : Fin m, r₀.testBit j.1 = decide (s j = 1) := by
+    have hr₀_bit : ∀ j : Fin m, r₀.testBit j.val = decide (s j = 1) := by
       intro j
-      let f : Fin m → ℕ := fun i ↦ if s i = 1 then 2 ^ i.1 else 0
-      let lo : ℕ := ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.1 < j.1), f i
-      let hi : ℕ := ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ j.1 < i.1), f i
+      let f : Fin m → ℕ := fun i ↦ if s i = 1 then 2 ^ i.val else 0
+      let lo : ℕ := ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < j.val), f i
+      let hi : ℕ := ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ j.val < i.val), f i
       have hpart : r₀ = lo + f j + hi := by
         have h1 := (Finset.sum_filter_add_sum_filter_not
-          (Finset.univ : Finset (Fin m)) (fun i : Fin m ↦ i.1 < j.1) f).symm
-        have hnot : (Finset.univ.filter fun i : Fin m ↦ ¬ i.1 < j.1) =
-            insert j (Finset.univ.filter fun i : Fin m ↦ j.1 < i.1) := by
+          (Finset.univ : Finset (Fin m)) (fun i : Fin m ↦ i.val < j.val) f).symm
+        have hnot : (Finset.univ.filter fun i : Fin m ↦ ¬ i.val < j.val) =
+            insert j (Finset.univ.filter fun i : Fin m ↦ j.val < i.val) := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff]; omega
         rw [hnot, Finset.sum_insert (by simp)] at h1
         change r₀ = lo + (f j + hi) at h1
         omega
-      have hlo_lt : lo < 2 ^ j.1 := by
-        have hle1 : lo ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.1 < j.1), 2 ^ i.1 :=
+      have hlo_lt : lo < 2 ^ j.val := by
+        have hle1 : lo ≤ ∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < j.val), 2 ^ i.val :=
           Finset.sum_le_sum fun i _ ↦ by dsimp [f]; split_ifs <;> simp
-        have hle2 : (∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.1 < j.1), 2 ^ i.1) ≤
-            ∑ k ∈ Finset.range j.1, 2 ^ k := by
-          refine Finset.sum_le_sum_of_injOn (fun i : Fin m ↦ i.1)
+        have hle2 : (∑ i ∈ Finset.univ.filter (fun i : Fin m ↦ i.val < j.val), 2 ^ i.val) ≤
+            ∑ k ∈ Finset.range j.val, 2 ^ k := by
+          refine Finset.sum_le_sum_of_injOn (fun i : Fin m ↦ i.val)
             (fun _ _ _ _ h ↦ Fin.ext h)
             (fun k hk ↦ by
               rcases Finset.mem_image.mp hk with ⟨i, hi, rfl⟩
               exact Finset.mem_range.mpr (Finset.mem_filter.mp hi).2)
             (fun _ _ ↦ le_rfl) (fun _ _ _ ↦ Nat.zero_le _)
-        have hgeom : (∑ k ∈ Finset.range j.1, 2 ^ k) = 2 ^ j.1 - 1 := by
-          induction j.1 with
+        have hgeom : (∑ k ∈ Finset.range j.val, 2 ^ k) = 2 ^ j.val - 1 := by
+          induction j.val with
           | zero => simp
           | succ k ih =>
             rw [Finset.sum_range_succ, ih, pow_succ]
             have hpos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
             omega
-        have hpos : 1 ≤ 2 ^ j.1 := Nat.one_le_two_pow
+        have hpos : 1 ≤ 2 ^ j.val := Nat.one_le_two_pow
         omega
-      obtain ⟨q, hq⟩ : 2 ^ (j.1 + 1) ∣ hi :=
+      obtain ⟨q, hq⟩ : 2 ^ (j.val + 1) ∣ hi :=
         Finset.dvd_sum fun i hi' ↦ by
           rw [Finset.mem_filter] at hi'
           dsimp [f]; split_ifs
@@ -595,15 +604,15 @@ theorem not_isLocallyMinimal_zeroAtInfty_prod_l2 :
           · exact dvd_zero _
       simp only [Nat.testBit, Nat.shiftRight_eq_div_pow]
       by_cases hsj : s j = 1
-      · have hr_eq : r₀ = 2 ^ j.1 * (2 * q + 1) + lo := by
-          have hfj : f j = 2 ^ j.1 := by simp [f, hsj]
+      · have hr_eq : r₀ = 2 ^ j.val * (2 * q + 1) + lo := by
+          have hfj : f j = 2 ^ j.val := by simp [f, hsj]
           rw [hpart, hfj, hq, pow_succ]; ring
-        rw [hr_eq, Nat.mul_add_div (Nat.two_pow_pos j.1), Nat.div_eq_of_lt hlo_lt, add_zero]
+        rw [hr_eq, Nat.mul_add_div (Nat.two_pow_pos j.val), Nat.div_eq_of_lt hlo_lt, add_zero]
         simp [hsj]
-      · have hr_eq : r₀ = 2 ^ j.1 * (2 * q) + lo := by
+      · have hr_eq : r₀ = 2 ^ j.val * (2 * q) + lo := by
           have hfj : f j = 0 := by simp [f, hsj]
           rw [hpart, hfj, hq, pow_succ]; ring
-        rw [hr_eq, Nat.mul_add_div (Nat.two_pow_pos j.1), Nat.div_eq_of_lt hlo_lt, add_zero]
+        rw [hr_eq, Nat.mul_add_div (Nat.two_pow_pos j.val), Nat.div_eq_of_lt hlo_lt, add_zero]
         simp [hsj]
     have hnorm_u : (m : ℝ) ≤ ‖∑ j : Fin m, s j • u j‖ := by
       have heval : (∑ j : Fin m, s j • u j) r₀ = (m : ℝ) := by
@@ -613,7 +622,7 @@ theorem not_isLocallyMinimal_zeroAtInfty_prod_l2 :
           rw [map_smul, smul_eq_mul]
           dsimp [u]
           rw [map_sum, Finset.sum_eq_single ⟨r₀, hr₀_lt⟩ (fun r _ hr ↦ by
-                have hne : r₀ ≠ r.1 := fun h ↦ hr (Fin.ext h.symm)
+                have hne : r₀ ≠ r.val := fun h ↦ hr (Fin.ext h.symm)
                 simp only [ZeroAtInftyContinuousMap.evalCLM_apply]
                 split_ifs <;> simp [ZeroAtInftyContinuousMap.single_apply, hne])
               (fun hnot ↦ (hnot (Finset.mem_univ _)).elim)]

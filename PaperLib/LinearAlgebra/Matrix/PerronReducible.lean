@@ -32,6 +32,11 @@ geometric decay via Gelfand's formula, and concrete `Fin 2` upper-triangular wit
 * Concrete `Fin 2` witnesses: `Matrix.stateHeight_fin_two_jordan`,
   `Matrix.not_isCesaroBoundedMatrix_fin_two_jordan`, `Matrix.stateHeight_fin_two_id`,
   `Matrix.isCesaroBoundedMatrix_fin_two_id`, `Matrix.not_hasBasicClassAccess_fin_two_nilpotent`.
+
+## References
+
+* James Evans, *The Entropy and Hausdorff Dimension of self-similar sets*, arXiv:2012.00177
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,7 +62,7 @@ theorem submatrixClass_def (A : Matrix ι ι R) (J : Set ι) :
 
 @[simp, grind =]
 theorem submatrixClass_apply (A : Matrix ι ι R) (J : Set ι) (i j : J) :
-    submatrixClass A J i j = A i.1 j.1 := rfl
+    submatrixClass A J i j = A i.val j.val := rfl
 
 end Submatrix
 
@@ -131,55 +136,56 @@ theorem IsCommunicatingClass.eq_communicatingClass {A : Matrix ι ι R} (hA : �
 /-- Powers of any principal submatrix of a nonnegative matrix are entrywise bounded by the powers
 of the ambient matrix. -/
 theorem pow_submatrixClass_le_of_nonneg {A : Matrix ι ι R} (hA : ∀ i j, 0 ≤ A i j) (J : Set ι)
-    [Fintype J] (k : ℕ) (i j : J) : ((submatrixClass A J) ^ k) i j ≤ (A ^ k) i.1 j.1 := by
+    [Fintype J] (k : ℕ) (i j : J) : ((submatrixClass A J) ^ k) i j ≤ (A ^ k) i.val j.val := by
   induction k generalizing i j with
   | zero =>
     by_cases h : i = j
     · subst h; simp
-    · have h' : i.1 ≠ j.1 := fun heq ↦ h (Subtype.ext heq)
+    · have h' : i.val ≠ j.val := fun heq ↦ h (Subtype.ext heq)
       simp [h, h']
   | succ k ih =>
     rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
-    have hnn : ∀ l : ι, 0 ≤ (A ^ k) i.1 l * A l j.1 := fun l ↦
-      mul_nonneg (pow_apply_nonneg hA k i.1 l) (hA l j.1)
+    have hnn : ∀ l : ι, 0 ≤ (A ^ k) i.val l * A l j.val := fun l ↦
+      mul_nonneg (pow_apply_nonneg hA k i.val l) (hA l j.val)
     calc ∑ l : J, ((submatrixClass A J) ^ k) i l * submatrixClass A J l j
-        ≤ ∑ l : J, (A ^ k) i.1 l.1 * A l.1 j.1 :=
-          Finset.sum_le_sum fun l _ ↦ mul_le_mul_of_nonneg_right (ih i l) (hA l.1 j.1)
-      _ = ∑ l ∈ Finset.univ.map ⟨Subtype.val, Subtype.coe_injective⟩, (A ^ k) i.1 l * A l j.1 := by
+        ≤ ∑ l : J, (A ^ k) i.val l.val * A l.val j.val :=
+          Finset.sum_le_sum fun l _ ↦ mul_le_mul_of_nonneg_right (ih i l) (hA l.val j.val)
+      _ = ∑ l ∈ Finset.univ.map ⟨Subtype.val, Subtype.coe_injective⟩,
+          (A ^ k) i.val l * A l j.val := by
           rw [Finset.sum_map]; rfl
-      _ ≤ ∑ l : ι, (A ^ k) i.1 l * A l j.1 :=
+      _ ≤ ∑ l : ι, (A ^ k) i.val l * A l j.val :=
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun l _ _ ↦ hnn l)
 
 /-- Powers of the principal submatrix on a communicating class agree entrywise with the ambient
 matrix powers. -/
 theorem pow_submatrixClass_eq_of_isCommunicatingClass {A : Matrix ι ι R} (hA : ∀ i j, 0 ≤ A i j)
     {J : Set ι} (hJ : IsCommunicatingClass A J) [Fintype J] (k : ℕ) (i j : J) :
-    ((submatrixClass A J) ^ k) i j = (A ^ k) i.1 j.1 := by
+    ((submatrixClass A J) ^ k) i j = (A ^ k) i.val j.val := by
   induction k generalizing i j with
   | zero =>
     by_cases h : i = j
     · subst h; simp
-    · have h' : i.1 ≠ j.1 := fun heq ↦ h (Subtype.ext heq)
+    · have h' : i.val ≠ j.val := fun heq ↦ h (Subtype.ext heq)
       simp [h, h']
   | succ k ih =>
     rw [pow_succ, pow_succ, Matrix.mul_apply, Matrix.mul_apply]
-    have hzero : ∀ l : ι, l ∉ J → (A ^ k) i.1 l * A l j.1 = 0 := fun l hl ↦ by
-      have hnn1 : 0 ≤ (A ^ k) i.1 l := pow_apply_nonneg hA k i.1 l
-      have hnn2 : 0 ≤ A l j.1 := hA l j.1
+    have hzero : ∀ l : ι, l ∉ J → (A ^ k) i.val l * A l j.val = 0 := fun l hl ↦ by
+      have hnn1 : 0 ≤ (A ^ k) i.val l := pow_apply_nonneg hA k i.val l
+      have hnn2 : 0 ≤ A l j.val := hA l j.val
       by_contra hne
-      have hpos1 : 0 < (A ^ k) i.1 l := lt_of_le_of_ne hnn1 fun h0 ↦ hne (by rw [← h0, zero_mul])
-      have hpos2 : 0 < A l j.1 := lt_of_le_of_ne hnn2 fun h0 ↦ hne (by rw [← h0, mul_zero])
+      have hpos1 : 0 < (A ^ k) i.val l := lt_of_le_of_ne hnn1 fun h0 ↦ hne (by rw [← h0, zero_mul])
+      have hpos2 : 0 < A l j.val := lt_of_le_of_ne hnn2 fun h0 ↦ hne (by rw [← h0, mul_zero])
       rcases Nat.eq_zero_or_pos k with rfl | hk
-      · by_cases heq : i.1 = l
-        · exact hl (heq ▸ i.2)
+      · by_cases heq : i.val = l
+        · exact hl (heq ▸ i.property)
         · simp [heq] at hpos1
-      · have hil : HasAccess A i.1 l := ⟨k, hk, hpos1⟩
-        have hlj : HasAccess A l j.1 := hasAccess_of_pos hpos2
-        have hli : HasAccess A l i.1 := hlj.trans hA (hJ.2.1 j.1 j.2 i.1 i.2).1
-        exact hJ.2.2 i.1 i.2 l hl ⟨hil, hli⟩
+      · have hil : HasAccess A i.val l := ⟨k, hk, hpos1⟩
+        have hlj : HasAccess A l j.val := hasAccess_of_pos hpos2
+        have hli : HasAccess A l i.val := hlj.trans hA (hJ.2.1 j.val j.property i.val i.property).1
+        exact hJ.2.2 i.val i.property l hl ⟨hil, hli⟩
     have hmap : ∑ l : J, ((submatrixClass A J) ^ k) i l * submatrixClass A J l j =
         ∑ l ∈ (Finset.univ : Finset J).map ⟨Subtype.val, Subtype.coe_injective⟩,
-          (A ^ k) i.1 l * A l j.1 := by
+          (A ^ k) i.val l * A l j.val := by
       rw [Finset.sum_map]
       exact Finset.sum_congr rfl fun l _ ↦ by rw [ih i l, submatrixClass_apply]; rfl
     rw [hmap]
@@ -198,10 +204,10 @@ theorem isIrreducible_submatrixClass {A : Matrix ι ι R} (hA : ∀ i j, 0 ≤ A
     (submatrixClass A J).IsIrreducible := by
   classical
   have _ : Fintype J := Fintype.ofFinite J
-  have hnn : ∀ i j : J, 0 ≤ submatrixClass A J i j := fun i j ↦ hA i.1 j.1
+  have hnn : ∀ i j : J, 0 ≤ submatrixClass A J i j := fun i j ↦ hA i.val j.val
   rw [isIrreducible_iff_forall_hasAccess hnn]
   intro i j
-  obtain ⟨m, hm1, hm⟩ := (hJ.2.1 i.1 i.2 j.1 j.2).1
+  obtain ⟨m, hm1, hm⟩ := (hJ.2.1 i.val i.property j.val j.property).1
   refine ⟨m, hm1, ?_⟩
   rwa [pow_submatrixClass_eq_of_isCommunicatingClass hA hJ m i j]
 
@@ -296,22 +302,22 @@ theorem perronRoot_submatrixClass_le {A : Matrix ι ι ℝ} (hA : ∀ i j, 0 ≤
     NNReal.coe_le_coe]
   refine Finset.sup_le fun i _ ↦ ?_
   refine le_trans ?_ (Finset.le_sup (f := fun x : ι ↦
-    ∑ j : ι, ‖((A ^ k).map Complex.ofReal) x j‖₊) (Finset.mem_univ i.1))
+    ∑ j : ι, ‖((A ^ k).map Complex.ofReal) x j‖₊) (Finset.mem_univ i.val))
   rw [← NNReal.coe_le_coe, NNReal.coe_sum, NNReal.coe_sum]
-  have hnnA (l : ι) : 0 ≤ (A ^ k) i.1 l := pow_apply_nonneg hA k i.1 l
+  have hnnA (l : ι) : 0 ≤ (A ^ k) i.val l := pow_apply_nonneg hA k i.val l
   have hnnJ (l : J) : 0 ≤ ((submatrixClass A J) ^ k) i l :=
-    pow_apply_nonneg (A := submatrixClass A J) (fun a b ↦ hA a.1 b.1) k i l
+    pow_apply_nonneg (A := submatrixClass A J) (fun a b ↦ hA a.val b.val) k i l
   calc ∑ j : J, (‖(((submatrixClass A J) ^ k).map Complex.ofReal) i j‖₊ : ℝ)
       = ∑ j : J, ((submatrixClass A J) ^ k) i j :=
         Finset.sum_congr rfl fun j _ ↦ by
           rw [coe_nnNorm, Matrix.map_apply, Complex.norm_real, Real.norm_of_nonneg (hnnJ j)]
-    _ ≤ ∑ j : J, (A ^ k) i.1 j.1 :=
+    _ ≤ ∑ j : J, (A ^ k) i.val j.val :=
         Finset.sum_le_sum fun j _ ↦ pow_submatrixClass_le_of_nonneg hA J k i j
-    _ = ∑ j ∈ Finset.univ.map ⟨Subtype.val, Subtype.coe_injective⟩, (A ^ k) i.1 j := by
+    _ = ∑ j ∈ Finset.univ.map ⟨Subtype.val, Subtype.coe_injective⟩, (A ^ k) i.val j := by
         rw [Finset.sum_map]; rfl
-    _ ≤ ∑ j : ι, (A ^ k) i.1 j :=
+    _ ≤ ∑ j : ι, (A ^ k) i.val j :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun l _ _ ↦ hnnA l)
-    _ = ∑ j : ι, (‖((A ^ k).map Complex.ofReal) i.1 j‖₊ : ℝ) :=
+    _ = ∑ j : ι, (‖((A ^ k).map Complex.ofReal) i.val j‖₊ : ℝ) :=
         Finset.sum_congr rfl fun j _ ↦ by
           rw [coe_nnNorm, Matrix.map_apply, Complex.norm_real, Real.norm_of_nonneg (hnnA j)]
 
@@ -500,7 +506,8 @@ private theorem isBasicClass_of_rowSum_ge_one {A : Matrix ι ι ℝ} (hA : ∀ i
     (hJ : IsCommunicatingClass A J)
     (hrowJ : ∀ a : J, 1 ≤ ∑ b : J, submatrixClass A J a b) : IsBasicClass A J := by
   have hge1 : 1 ≤ perronRoot (submatrixClass A J) :=
-    le_perronRoot_of_le_rowSum (A := submatrixClass A J) (fun a b ↦ hA a.1 b.1) zero_le_one hrowJ
+    le_perronRoot_of_le_rowSum (A :=
+        submatrixClass A J) (fun a b ↦ hA a.val b.val) zero_le_one hrowJ
   have hle1 : perronRoot (submatrixClass A J) ≤ 1 :=
     (perronRoot_submatrixClass_le hA J).trans_eq hρ
   exact (isBasicClass_iff_of_fintype A J).mpr ⟨hJ, (le_antisymm hle1 hge1).trans hρ.symm⟩
@@ -522,11 +529,11 @@ theorem hasBasicClassAccess_of_perronRoot_eq_one {A : Matrix ι ι ℝ} (hA : �
   have _ : Fintype (communicatingClass A x) := Fintype.ofFinite _
   have hrowJ : ∀ a : communicatingClass A x,
       1 ≤ ∑ b : communicatingClass A x, submatrixClass A (communicatingClass A x) a b := fun a ↦ by
-    obtain ⟨b, hab⟩ := hrow a.1
-    have hbJ : b ∈ communicatingClass A x := hclosed a.1 a.2 b hab
+    obtain ⟨b, hab⟩ := hrow a.val
+    have hbJ : b ∈ communicatingClass A x := hclosed a.val a.property b hab
     have h1 : 1 ≤ submatrixClass A (communicatingClass A x) a ⟨b, hbJ⟩ :=
-      (h01 a.1 b).resolve_left hab.ne'
-    exact h1.trans (Finset.single_le_sum (fun c _ ↦ hA a.1 c.1)
+      (h01 a.val b).resolve_left hab.ne'
+    exact h1.trans (Finset.single_le_sum (fun c _ ↦ hA a.val c.val)
       (Finset.mem_univ (⟨b, hbJ⟩ : communicatingClass A x)))
   exact ⟨communicatingClass A x, isBasicClass_of_rowSum_ge_one hA hρ hJ hrowJ, x, hxJ, hjx⟩
 
@@ -578,14 +585,14 @@ theorem IsBasicChain.nodup {A : Matrix ι ι ℝ} (hA : ∀ i j, 0 ≤ A i j)
 /-- Every basic chain of a nonnegative matrix has length at most `Fintype.card ι`. -/
 theorem IsBasicChain.length_le_card {A : Matrix ι ι ℝ} (hA : ∀ i j, 0 ≤ A i j)
     {L : List (Set ι)} (hL : IsBasicChain A L) : L.length ≤ Fintype.card ι := by
-  have hrep : ∀ k : Fin L.length, ∃ x : ι, x ∈ L[k.1] := fun k ↦
-    (hL.2.1 L[k.1] (List.getElem_mem k.2)).1.1
+  have hrep : ∀ k : Fin L.length, ∃ x : ι, x ∈ L[k.val] := fun k ↦
+    (hL.2.1 L[k.val] (List.getElem_mem k.isLt)).1.1
   choose f hf using hrep
   have hinj : Function.Injective f := fun a b hab ↦ by
     have hnodup := List.nodup_iff_injective_getElem.mp (hL.nodup hA)
-    have hcl : L[a.1] = L[b.1] :=
-      (hL.2.1 L[a.1] (List.getElem_mem a.2)).1.eq_of_mem_of_mem
-        (hL.2.1 L[b.1] (List.getElem_mem b.2)).1 (hf a) (hab ▸ hf b)
+    have hcl : L[a.val] = L[b.val] :=
+      (hL.2.1 L[a.val] (List.getElem_mem a.isLt)).1.eq_of_mem_of_mem
+        (hL.2.1 L[b.val] (List.getElem_mem b.isLt)).1 (hf a) (hab ▸ hf b)
     exact hnodup hcl
   simpa using Fintype.card_le_of_injective f hinj
 
@@ -690,7 +697,7 @@ theorem stateHeight_lt_card [Nonempty ι] {A : Matrix ι ι ℝ} (hA : ∀ i j, 
     have hcard := hL.length_le_card hA
     rw [stateHeight_def, ← hm]
     omega
-  · rw [stateHeight_def, Set.not_nonempty_iff_eq_empty.mp hne, csSup_empty]
+  · rw [stateHeight_def, Set.not_nonempty_iff_eq_empty.mp hne, sSup_empty]
     exact Fintype.card_pos
 
 /-- The least common multiple of the periods of all basic classes accessible from state `j`. -/
@@ -838,11 +845,11 @@ private theorem perronRoot_singleton_one (A : Matrix (Fin 2) (Fin 2) ℝ) {x : F
     (hxx : A x x = 1) : perronRoot (submatrixClass A {x}) = 1 := by
   have hirr : (submatrixClass A {x}).IsIrreducible := by
     have hnn : ∀ a b : ({x} : Set (Fin 2)), 0 ≤ submatrixClass A {x} a b := fun a b ↦ by
-      rw [submatrixClass_apply, a.2, b.2, hxx]; exact zero_le_one
+      rw [submatrixClass_apply, a.property, b.property, hxx]; exact zero_le_one
     rw [isIrreducible_iff_forall_hasAccess hnn]
     intro a b
     refine ⟨1, le_rfl, ?_⟩
-    rw [pow_one, submatrixClass_apply, a.2, b.2, hxx]
+    rw [pow_one, submatrixClass_apply, a.property, b.property, hxx]
     exact zero_lt_one
   refine perronRoot_eq_of_isIrreducible_mulVec hirr zero_le_one (u := fun _ ↦ 1)
     (fun _ ↦ zero_lt_one) ?_
@@ -851,7 +858,7 @@ private theorem perronRoot_singleton_one (A : Matrix (Fin 2) (Fin 2) ℝ) {x : F
     ext b; simp [Subtype.ext_iff]
   simp only [mulVec, dotProduct, huniv, Finset.sum_singleton, submatrixClass_apply,
     Pi.smul_apply, smul_eq_mul, mul_one]
-  rw [a.2, hxx]
+  rw [a.property, hxx]
 
 /-- The Jordan block `[[1, 1], [0, 1]]` has Perron root `1`. -/
 theorem perronRoot_fin_two_jordan :

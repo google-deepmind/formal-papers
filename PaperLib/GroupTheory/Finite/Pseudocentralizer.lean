@@ -64,6 +64,9 @@ homomorphisms and group extensions, proved unconditionally under standard Lean a
   Mathematical Society, Providence, RI, 2008, `doi:10.1090/gsm/092`.
 - R. Schmidt, *Subgroup Lattices of Groups*, De Gruyter Expositions in Mathematics **14**, Walter
   de Gruyter, Berlin, 1994, `doi:10.1515/9783110868647`.
+* David Allen, José J. La Luz, Stephen Majewicz, Marcos Zyman, *Pseudocentralizers and the
+  Chermak Delgado Measure of the Mod $p^{n}$ Heisenberg Group*, arXiv:2405.07080 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -288,7 +291,7 @@ theorem natCard_subgroup_eq_mul {G₁ G G₂ : Type*} [Group G₁] [Group G] [Gr
       map_one' := Subtype.ext (Subtype.ext (map_one E.inl))
       map_mul' := fun ⟨a, _⟩ ⟨b, _⟩ ↦ Subtype.ext (Subtype.ext (map_mul E.inl a b)) }
   have hf_bij : Function.Bijective f :=
-    ⟨fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (E.inl_injective (congrArg (fun u ↦ (u.1 : G)) h)),
+    ⟨fun ⟨_, _⟩ ⟨_, _⟩ h ↦ Subtype.ext (E.inl_injective (congrArg (fun u ↦ (u.val : G)) h)),
       fun ⟨⟨x, hxH⟩, hxker⟩ ↦ by
         have hmem : x ∈ E.inl.range := E.range_inl_eq_ker_rightHom ▸
           congrArg Subtype.val (MonoidHom.mem_ker.mp hxker)

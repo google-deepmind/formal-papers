@@ -8,9 +8,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.CurveInTotalSpace
+import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.DoubleDual
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.DoubleDual
 
@@ -86,6 +87,8 @@ definitions and results are formalized under standard Lean axioms.
 - Partha Guha, *Metriplectic structure, Leibniz dynamics and dissipative systems*, Journal of
   Mathematical Analysis and Applications 326 (2006), no. 1, 121–136,
   `doi:10.1016/j.jmaa.2006.02.023`.
+* Philip J. Morrison, Yong-Geun Oh, *Metriplectic dynamical systems on contact manifolds*,
+  arXiv:2605.09482 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -112,7 +115,7 @@ trivialization at `z.proj`. -/
 def fiberDeriv (f : TotalSpace F V → ℝ) (z : TotalSpace F V) : V z.proj →L[ℝ] ℝ :=
   (fderiv ℝ (fun v : F ↦
       f (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-    ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2)).comp
+    ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd)).comp
       ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj)
 
 /-- Defining formula for `PaperLib.Metriplectic.fiberDeriv` in the preferred trivialization at
@@ -121,7 +124,7 @@ theorem fiberDeriv_def (f : TotalSpace F V → ℝ) (z : TotalSpace F V) :
     fiberDeriv f z =
       (fderiv ℝ (fun v : F ↦
           f (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-        ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2)).comp
+        ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd)).comp
           ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj) := by
   rfl
 
@@ -131,12 +134,12 @@ theorem fiberDeriv_def (f : TotalSpace F V → ℝ) (z : TotalSpace F V) :
 theorem fiberDeriv_apply_eq_deriv {f : TotalSpace F V → ℝ} {z : TotalSpace F V}
     (hf : DifferentiableAt ℝ (fun v : F ↦
       f (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2))
+      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (η : V z.proj) :
-    fiberDeriv f z η = deriv (fun s : ℝ ↦ f ⟨z.proj, z.2 + s • η⟩) 0 := by
+    fiberDeriv f z η = deriv (fun s : ℝ ↦ f ⟨z.proj, z.snd + s • η⟩) 0 := by
   set e := trivializationAt F V z.proj
   have hx : z.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V z.proj
-  let v₀ : F := e.continuousLinearMapAt ℝ z.proj z.2
+  let v₀ : F := e.continuousLinearMapAt ℝ z.proj z.snd
   let ξ : F := e.continuousLinearMapAt ℝ z.proj η
   have hline : HasDerivAt (fun s : ℝ ↦ v₀ + s • ξ) ξ 0 := by
     simpa only [one_smul] using ((hasDerivAt_id' (0 : ℝ)).smul_const ξ).const_add v₀
@@ -145,7 +148,7 @@ theorem fiberDeriv_apply_eq_deriv {f : TotalSpace F V → ℝ} {z : TotalSpace F
     simpa only [zero_smul, add_zero] using hf
   have hcomp := hf0.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hline
   have hEq : ((fun v : F ↦ f (TotalSpace.mk' F z.proj (e.symmL ℝ z.proj v))) ∘
-      fun s : ℝ ↦ v₀ + s • ξ) = fun s : ℝ ↦ f ⟨z.proj, z.2 + s • η⟩ := by
+      fun s : ℝ ↦ v₀ + s • ξ) = fun s : ℝ ↦ f ⟨z.proj, z.snd + s • η⟩ := by
     funext s
     simp only [Function.comp_apply, v₀, ξ, map_add, map_smul, e.symmL_continuousLinearMapAt hx]
   rw [hEq] at hcomp
@@ -170,10 +173,10 @@ theorem fiberDeriv_comp_proj (g : B → ℝ) (z : TotalSpace F V) :
 theorem fiberDeriv_add {f g : TotalSpace F V → ℝ} {z : TotalSpace F V}
     (hf : DifferentiableAt ℝ (fun v : F ↦
       f (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2))
+      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hg : DifferentiableAt ℝ (fun v : F ↦
       g (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberDeriv (f + g) z = fiberDeriv f z + fiberDeriv g z := by
   rw [fiberDeriv_def, fiberDeriv_def, fiberDeriv_def]
   have hsum : (fun v : F ↦ (f + g) (TotalSpace.mk' F z.proj
@@ -207,15 +210,15 @@ fiber at `z`. -/
 theorem fiberDeriv_mul {f g : TotalSpace F V → ℝ} {z : TotalSpace F V}
     (hf : DifferentiableAt ℝ (fun v : F ↦
       f (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2))
+      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hg : DifferentiableAt ℝ (fun v : F ↦
       g (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberDeriv (f * g) z = f z • fiberDeriv g z + g z • fiberDeriv f z := by
   set e := trivializationAt F V z.proj
   have hx : z.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V z.proj
   have hz : TotalSpace.mk' F z.proj
-      (e.symmL ℝ z.proj (e.continuousLinearMapAt ℝ z.proj z.2)) = z := by
+      (e.symmL ℝ z.proj (e.continuousLinearMapAt ℝ z.proj z.snd)) = z := by
     rw [e.symmL_continuousLinearMapAt hx]
   rw [fiberDeriv_def, fiberDeriv_def, fiberDeriv_def]
   have hmul : (fun v : F ↦ (f * g) (TotalSpace.mk' F z.proj (e.symmL ℝ z.proj v))) =
@@ -236,7 +239,7 @@ variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace 
 `PaperLib.Metriplectic.fiberDeriv f z` coincides with the Fréchet derivative of the fiber
 restriction `v ↦ f (TotalSpace.mk' F z.proj v)` at `z.2`. -/
 theorem fiberDeriv_eq_fderiv (f : TotalSpace F V → ℝ) (z : TotalSpace F V) :
-    fiberDeriv f z = fderiv ℝ (fun v : V z.proj ↦ f (TotalSpace.mk' F z.proj v)) z.2 := by
+    fiberDeriv f z = fderiv ℝ (fun v : V z.proj ↦ f (TotalSpace.mk' F z.proj v)) z.snd := by
   set e := trivializationAt F V z.proj
   have hx : z.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V z.proj
   let A : V z.proj ≃L[ℝ] F := e.continuousLinearEquivAt ℝ z.proj hx
@@ -251,16 +254,16 @@ theorem fiberDeriv_eq_fderiv (f : TotalSpace F V → ℝ) (z : TotalSpace F V) :
   ext η
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
   rw [show (trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj η = A η from
-    (congrFun hA η).symm, A.symm_apply_apply z.2, A.symm_apply_apply η]
+    (congrFun hA η).symm, A.symm_apply_apply z.snd, A.symm_apply_apply η]
 
 /-- When the fibers carry compatible norms and `v ↦ f (TotalSpace.mk' F z.proj v)` is
 differentiable at `z.2`, `fiberDeriv f z η` equals
 `deriv (fun s : ℝ ↦ f ⟨z.proj, z.2 + s • η⟩) 0`. -/
 theorem fiberDeriv_apply_eq_deriv_of_differentiableAt
     {f : TotalSpace F V → ℝ} {z : TotalSpace F V}
-    (hf : DifferentiableAt ℝ (fun v : V z.proj ↦ f (TotalSpace.mk' F z.proj v)) z.2)
+    (hf : DifferentiableAt ℝ (fun v : V z.proj ↦ f (TotalSpace.mk' F z.proj v)) z.snd)
     (η : V z.proj) :
-    fiberDeriv f z η = deriv (fun s : ℝ ↦ f ⟨z.proj, z.2 + s • η⟩) 0 := by
+    fiberDeriv f z η = deriv (fun s : ℝ ↦ f ⟨z.proj, z.snd + s • η⟩) 0 := by
   set e := trivializationAt F V z.proj
   have hx : z.proj ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt F V z.proj
   let A : V z.proj ≃L[ℝ] F := e.continuousLinearEquivAt ℝ z.proj hx
@@ -269,12 +272,12 @@ theorem fiberDeriv_apply_eq_deriv_of_differentiableAt
   have hA : (A : V z.proj → F) = e.continuousLinearMapAt ℝ z.proj :=
     e.coe_continuousLinearEquivAt_eq hx
   have hf' : DifferentiableAt ℝ (fun v : F ↦ f (TotalSpace.mk' F z.proj (e.symmL ℝ z.proj v)))
-      (e.continuousLinearMapAt ℝ z.proj z.2) := by
+      (e.continuousLinearMapAt ℝ z.proj z.snd) := by
     have hfun : (fun v : F ↦ f (TotalSpace.mk' F z.proj (e.symmL ℝ z.proj v))) =
         (fun u : V z.proj ↦ f (TotalSpace.mk' F z.proj u)) ∘ A.symm := by
       funext v; simp [← hAsymm]
     rw [hfun, ← hA]
-    exact (A.symm_apply_apply z.2 ▸ hf).comp _ A.symm.differentiableAt
+    exact (A.symm_apply_apply z.snd ▸ hf).comp _ A.symm.differentiableAt
   exact fiberDeriv_apply_eq_deriv hf' η
 
 end NormedFiberDeriv
@@ -309,13 +312,13 @@ theorem verticalLift_apply (z : TotalSpace F V) (η : V z.proj) :
 the manifold derivative at `0` sends `1` to `verticalLift IB z η`. -/
 theorem hasMFDerivAt_totalSpaceMk_add_smul_eq_verticalLift (z : TotalSpace F V) (η : V z.proj) :
     HasMFDerivAt 𝓘(ℝ) (IB.prod 𝓘(ℝ, F))
-      (fun s : ℝ ↦ TotalSpace.mk' F z.proj (z.2 + s • η)) 0
+      (fun s : ℝ ↦ TotalSpace.mk' F z.proj (z.snd + s • η)) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight (verticalLift IB z η)) :=
-  TauCeti.Manifold.hasMFDerivAt_totalSpaceMk_add_smul (IB := IB) z.proj z.2 η
+  TauCeti.Manifold.hasMFDerivAt_totalSpaceMk_add_smul (IB := IB) z.proj z.snd η
 
 private lemma totalSpaceMk_symmL_continuousLinearMapAt (z : TotalSpace F V) :
     TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj
-      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2)) = z := by
+      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd)) = z := by
   have hb : z.proj ∈ (trivializationAt F V z.proj).baseSet :=
     FiberBundle.mem_baseSet_trivializationAt F V z.proj
   rw [(trivializationAt F V z.proj).symmL_continuousLinearMapAt hb]
@@ -338,9 +341,9 @@ theorem differentiableAt_fiber_of_mdifferentiableAt {f : TotalSpace F V → ℝ}
     {z : TotalSpace F V} (hf : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) 𝓘(ℝ) f z) :
     DifferentiableAt ℝ (fun v : F ↦
       f (TotalSpace.mk' F z.proj ((trivializationAt F V z.proj).symmL ℝ z.proj v)))
-      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.2) := by
+      ((trivializationAt F V z.proj).continuousLinearMapAt ℝ z.proj z.snd) := by
   set e := trivializationAt F V z.proj
-  let v₀ : F := e.continuousLinearMapAt ℝ z.proj z.2
+  let v₀ : F := e.continuousLinearMapAt ℝ z.proj z.snd
   have hz0 : TotalSpace.mk' F z.proj (e.symmL ℝ z.proj v₀) = z :=
     totalSpaceMk_symmL_continuousLinearMapAt z
   have hι : MDifferentiableAt 𝓘(ℝ, F) (IB.prod 𝓘(ℝ, F))
@@ -354,7 +357,7 @@ theorem mvfderiv_verticalLift_eq_fiberDeriv {f : TotalSpace F V → ℝ} {z : To
     (hf : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) 𝓘(ℝ) f z) (η : V z.proj) :
     mvfderiv (IB.prod 𝓘(ℝ, F)) f z (verticalLift IB z η) = fiberDeriv f z η := by
   have hγ := hasMFDerivAt_totalSpaceMk_add_smul_eq_verticalLift (IB := IB) z η
-  have hz0 : TotalSpace.mk' F z.proj (z.2 + (0 : ℝ) • η) = z := by simp
+  have hz0 : TotalSpace.mk' F z.proj (z.snd + (0 : ℝ) • η) = z := by simp
   have hd := TauCeti.Manifold.hasDerivAt_comp_curve (g := f) (t := (0 : ℝ))
     (hz0.symm ▸ hf) hγ
   have hderiv := hd.deriv
@@ -368,7 +371,7 @@ theorem mfderiv_proj_verticalLift (z : TotalSpace F V) (η : V z.proj) :
     mfderiv (IB.prod 𝓘(ℝ, F)) IB TotalSpace.proj z (verticalLift IB z η) = 0 := by
   have hγ := hasMFDerivAt_totalSpaceMk_add_smul_eq_verticalLift (IB := IB) z η
   have h1 : mfderiv 𝓘(ℝ) (IB.prod 𝓘(ℝ, F))
-      (fun s : ℝ ↦ TotalSpace.mk' F z.proj (z.2 + s • η)) 0
+      (fun s : ℝ ↦ TotalSpace.mk' F z.proj (z.snd + s • η)) 0
       ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℝ)).symm 1) = verticalLift IB z η := by
     rw [hγ.mfderiv]
     change ((1 : ℝ →L[ℝ] ℝ).smulRight (verticalLift IB z η)) (1 : ℝ) = verticalLift IB z η
@@ -378,7 +381,7 @@ theorem mfderiv_proj_verticalLift (z : TotalSpace F V) (η : V z.proj) :
     hγ.mdifferentiableAt (by simp)
     ((NormedSpace.fromTangentSpace (𝕜 := ℝ) (0 : ℝ)).symm 1)
   rw [h1] at h
-  rw [show (TotalSpace.proj ∘ fun s : ℝ ↦ TotalSpace.mk' F z.proj (z.2 + s • η)) =
+  rw [show (TotalSpace.proj ∘ fun s : ℝ ↦ TotalSpace.mk' F z.proj (z.snd + s • η)) =
       fun _ ↦ z.proj from rfl, mfderiv_const] at h
   exact h.symm.trans (zero_apply _)
 
@@ -422,9 +425,9 @@ private lemma fiberDeriv_comp_symmL_eq_fderiv {z₀ z : TotalSpace F V}
       change e.symmL ℝ z.proj (A (A₀ u)) = e₀.symmL ℝ z.proj u
       rw [hA, e.symmL_continuousLinearMapAt hbz, hA₀]
     rw [Function.comp_apply, hL]
-  have hLval : L (e₀ z).2 = e.continuousLinearMapAt ℝ z.proj z.2 := by
+  have hLval : L (e₀ z).2 = e.continuousLinearMapAt ℝ z.proj z.snd := by
     change A (A₀ (e₀ z).2) = _
-    rw [hA₀, ← e₀.continuousLinearMapAt_apply_of_mem (R := ℝ) hz z.2,
+    rw [hA₀, ← e₀.continuousLinearMapAt_apply_of_mem (R := ℝ) hz z.snd,
       e₀.symmL_continuousLinearMapAt hz, hA]
   rw [hfun, ContinuousLinearEquiv.comp_right_fderiv, hLval]
   ext u
@@ -509,7 +512,7 @@ theorem contMDiff_verticalLift_section {n : WithTop ℕ∞}
     simpa [eT, TangentBundle.trivializationAt_baseSet] using hz
   rw [← eT.continuousLinearMapAt_apply_of_mem (R := ℝ) hzT,
     TangentBundle.continuousLinearMapAt_trivializationAt hz]
-  let γ : ℝ → TotalSpace F V := fun t ↦ TotalSpace.mk' F z.proj (z.2 + t • s z)
+  let γ : ℝ → TotalSpace F V := fun t ↦ TotalSpace.mk' F z.proj (z.snd + t • s z)
   have hγ := hasMFDerivAt_totalSpaceMk_add_smul_eq_verticalLift (IB := IB) z (s z)
   have hext : MDifferentiableAt (IB.prod 𝓘(ℝ, F)) 𝓘(ℝ, EB × F)
       (extChartAt (IB.prod 𝓘(ℝ, F)) z₀) z :=
@@ -542,7 +545,7 @@ theorem contMDiff_verticalLift_section {n : WithTop ℕ∞}
           (e₀ z).2
     simpa using (h1.prodMk h2'.hasFDerivAt).hasDerivAt
   have huniq := hd1.unique hd2
-  have hz0' : TotalSpace.mk' F z.proj (z.2 + (0 : ℝ) • s z) = z := hz0
+  have hz0' : TotalSpace.mk' F z.proj (z.snd + (0 : ℝ) • s z) = z := hz0
   rw [hz0'] at huniq
   have hfin : ((0 : EB), e₀.continuousLinearMapAt ℝ z.proj (s z)) =
       ((0 : EB), (e₀ ⟨z.proj, s z⟩).2) :=
@@ -557,11 +560,11 @@ theorem contMDiff_verticalLift_comp {n : WithTop ℕ∞}
     {σ : TotalSpace F V → TotalSpace F V} (hproj : ∀ z, (σ z).proj = z.proj)
     (hσ : ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)) n σ) :
     ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F)).tangent n
-      (fun z ↦ (⟨z, verticalLift IB z (hproj z ▸ (σ z).2)⟩ :
+      (fun z ↦ (⟨z, verticalLift IB z (hproj z ▸ (σ z).snd)⟩ :
         TangentBundle (IB.prod 𝓘(ℝ, F)) (TotalSpace F V))) := by
-  refine contMDiff_verticalLift_section (IB := IB) (s := fun z ↦ hproj z ▸ (σ z).2) ?_
+  refine contMDiff_verticalLift_section (IB := IB) (s := fun z ↦ hproj z ▸ (σ z).snd) ?_
   refine hσ.congr fun z ↦ ?_
-  exact TotalSpace.ext (hproj z).symm (eqRec_heq (hproj z) (σ z).2)
+  exact TotalSpace.ext (hproj z).symm (eqRec_heq (hproj z) (σ z).snd)
 
 end VerticalLift
 
@@ -625,12 +628,12 @@ theorem fiberDerivVec_add {f g : CotangentBundle I N → ℝ} {z : CotangentBund
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2))
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hg : DifferentiableAt ℝ (fun v : E →L[ℝ] ℝ ↦ g (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberDerivVec (f + g) z = fiberDerivVec f z + fiberDerivVec g z := by
   symm
   rw [eq_fiberDerivVec_iff]
@@ -671,12 +674,12 @@ theorem fiberDerivVec_mul {f g : CotangentBundle I N → ℝ} {z : CotangentBund
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2))
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hg : DifferentiableAt ℝ (fun v : E →L[ℝ] ℝ ↦ g (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberDerivVec (f * g) z = f z • fiberDerivVec g z + g z • fiberDerivVec f z := by
   symm
   rw [eq_fiberDerivVec_iff]
@@ -804,12 +807,12 @@ theorem fiberMetricPairing_add_left {f₁ f₂ : CotangentBundle I N → ℝ}
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2))
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hf₂ : DifferentiableAt ℝ (fun v : E →L[ℝ] ℝ ↦ f₂ (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberMetricPairing (f₁ + f₂) g z =
       fiberMetricPairing f₁ g z + fiberMetricPairing f₂ g z := by
   rw [fiberMetricPairing_def, fiberDerivVec_add hf₁ hf₂, inner_add_left,
@@ -822,12 +825,12 @@ theorem fiberMetricPairing_add_right (f : CotangentBundle I N → ℝ)
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2))
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hg₂ : DifferentiableAt ℝ (fun v : E →L[ℝ] ℝ ↦ g₂ (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberMetricPairing f (g₁ + g₂) z =
       fiberMetricPairing f g₁ z + fiberMetricPairing f g₂ z := by
   rw [fiberMetricPairing_symm, fiberMetricPairing_add_left f hg₁ hg₂, fiberMetricPairing_symm f g₁,
@@ -876,12 +879,12 @@ theorem fiberMetricPairing_mul_left {f₁ f₂ : CotangentBundle I N → ℝ}
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2))
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hf₂ : DifferentiableAt ℝ (fun v : E →L[ℝ] ℝ ↦ f₂ (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberMetricPairing (f₁ * f₂) g z =
       f₁ z * fiberMetricPairing f₂ g z + f₂ z * fiberMetricPairing f₁ g z := by
   rw [fiberMetricPairing_def, fiberDerivVec_mul hf₁ hf₂, inner_add_left, real_inner_smul_left,
@@ -895,12 +898,12 @@ theorem fiberMetricPairing_mul_right (f : CotangentBundle I N → ℝ)
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2))
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd))
     (hg₂ : DifferentiableAt ℝ (fun v : E →L[ℝ] ℝ ↦ g₂ (TotalSpace.mk' (E →L[ℝ] ℝ) z.proj
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ) z.proj).symmL
         ℝ z.proj v)))
       ((trivializationAt (E →L[ℝ] ℝ) (fun x : N ↦ TangentSpace I x →L[ℝ] ℝ)
-        z.proj).continuousLinearMapAt ℝ z.proj z.2)) :
+        z.proj).continuousLinearMapAt ℝ z.proj z.snd)) :
     fiberMetricPairing f (g₁ * g₂) z =
       g₁ z * fiberMetricPairing f g₂ z + g₂ z * fiberMetricPairing f g₁ z := by
   rw [fiberMetricPairing_symm, fiberMetricPairing_mul_left f hg₁ hg₂, fiberMetricPairing_symm f g₂,
@@ -1009,8 +1012,7 @@ theorem chartDualCovector_chartLocalFrame (a : N) {x : N} (hx : x ∈ (chartAt H
     simpa only [TangentBundle.trivializationAt_baseSet] using hx
   rw [chartDualCovector_apply, Riemannian.Tensor.chartLocalFrame_def,
     TauCeti.Manifold.continuousLinearMapAt_localFrame (Module.finBasis ℝ E) hxb j,
-    Module.Basis.repr_self, Finsupp.single_apply, eq_comm]
-  simp [eq_comm]
+    Module.Basis.repr_self, Finsupp.single_apply]
 
 /-- On `(chartAt H a).source`, any tangent vector expands in `chartLocalFrame` with coefficients
 given by `chartDualCovector`. -/
@@ -1088,10 +1090,10 @@ theorem fiberMetricPairing_euclidean_eq_sum_deriv {n : ℕ}
       (𝓘(ℝ, EuclideanSpace ℝ (Fin n)).prod 𝓘(ℝ, EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)) 𝓘(ℝ) g z) :
     fiberMetricPairing f g z =
       ∑ i : Fin n,
-        deriv (fun s : ℝ ↦ f ⟨z.proj, z.2 + s •
+        deriv (fun s : ℝ ↦ f ⟨z.proj, z.snd + s •
           ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).comp
             (NormedSpace.fromTangentSpace z.proj).toContinuousLinearMap)⟩) 0 *
-        deriv (fun s : ℝ ↦ g ⟨z.proj, z.2 + s •
+        deriv (fun s : ℝ ↦ g ⟨z.proj, z.snd + s •
           ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ).comp
             (NormedSpace.fromTangentSpace z.proj).toContinuousLinearMap)⟩) 0 := by
   rw [fiberMetricPairing_euclidean]

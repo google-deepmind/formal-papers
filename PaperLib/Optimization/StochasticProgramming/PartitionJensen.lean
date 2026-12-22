@@ -60,6 +60,12 @@ refinement (Huang–Ziemba–Ben-Tal 1977; Cormican–Morton–Wood 1998):
 - `Optimization.exists_nontrivial_partitionBound_strict_tightening`,
   `Optimization.exists_nontrivial_concave_partitionBound_strict_tightening`,
   `Optimization.exists_nonconvex_partitionBound_refinement_fails`.
+
+## References
+
+* Samuel Affar, Hugh Medal, *A Successive Refinement Algorithm for Tri-Level Stochastic
+  Defender-Attacker Problems with Decision-Dependent Probability Distributions*,
+  arXiv:2409.08385 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -290,7 +296,7 @@ theorem sum_parts_eq_sum_coarse [DecidableEq E] {M : Type*} [AddCommMonoid M] {�
     rw [Finset.disjoint_left]
     intro Δ₁ h1 h2
     rw [Finset.mem_filter] at h1 h2
-    obtain ⟨ξ, hξ⟩ := Finset.nonempty_iff_ne_empty.mpr (Φ₁.ne_bot h1.1)
+    obtain ⟨ξ, hξ⟩ := Finset.ne_empty_iff_nonempty.mp (Φ₁.ne_bot h1.1)
     exact Finset.disjoint_left.mp (Φ₂.supIndep.pairwiseDisjoint hΔ₂ hΔ₂' hne)
       (h1.2 hξ) (h2.2 hξ)
   have hcover : Φ₂.parts.biUnion (fun Δ₂ ↦ Φ₁.parts.filter fun Δ₁ ↦ Δ₁ ⊆ Δ₂) = Φ₁.parts := by

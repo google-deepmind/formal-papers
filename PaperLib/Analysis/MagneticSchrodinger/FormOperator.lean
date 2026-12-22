@@ -164,22 +164,25 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     (hι_inj : Function.Injective ι) (hι_dense : DenseRange ι) : H →ₗ.[ℂ] H where
   domain := formOperatorDomain ι q
   toFun :=
-    { toFun := fun u ↦ (u.2.choose_spec.2).choose
+    { toFun := fun u ↦ (u.property.choose_spec.2).choose
       map_add' := fun u₁ u₂ ↦ by
-        have hx : (u₁ + u₂).2.choose = u₁.2.choose + u₂.2.choose := hι_inj (by
-          rw [(u₁ + u₂).2.choose_spec.1, map_add, u₁.2.choose_spec.1, u₂.2.choose_spec.1,
+        have hx : (u₁ + u₂).property.choose = u₁.property.choose + u₂.property.choose := hι_inj (by
+          rw [(u₁ + u₂).property.choose_spec.1, map_add, u₁.property.choose_spec.1,
+              u₂.property.choose_spec.1,
             Submodule.coe_add])
         refine sub_eq_zero.mp (eq_zero_of_forall_inner_map_eq_zero hι_dense fun v ↦ ?_)
-        rw [inner_sub_right, ← (u₁ + u₂).2.choose_spec.2.choose_spec v, hx, map_add,
-          u₁.2.choose_spec.2.choose_spec v, u₂.2.choose_spec.2.choose_spec v, inner_add_right,
+        rw [inner_sub_right, ← (u₁ + u₂).property.choose_spec.2.choose_spec v, hx, map_add,
+          u₁.property.choose_spec.2.choose_spec v, u₂.property.choose_spec.2.choose_spec v,
+              inner_add_right,
           sub_self]
       map_smul' := fun c u ↦ by
-        have hx : (c • u).2.choose = c • u.2.choose :=
-          hι_inj (by rw [(c • u).2.choose_spec.1, map_smul, u.2.choose_spec.1, Submodule.coe_smul])
+        have hx : (c • u).property.choose = c • u.property.choose :=
+          hι_inj (by rw [(c • u).property.choose_spec.1, map_smul, u.property.choose_spec.1,
+              Submodule.coe_smul])
         simp only [RingHom.id_apply]
         refine sub_eq_zero.mp (eq_zero_of_forall_inner_map_eq_zero hι_dense fun v ↦ ?_)
-        rw [inner_sub_right, ← (c • u).2.choose_spec.2.choose_spec v, hx, map_smul,
-          u.2.choose_spec.2.choose_spec v, inner_smul_right, smul_eq_mul, sub_self] }
+        rw [inner_sub_right, ← (c • u).property.choose_spec.2.choose_spec v, hx, map_smul,
+          u.property.choose_spec.2.choose_spec v, inner_smul_right, smul_eq_mul, sub_self] }
 
 section FormOperatorProps
 
@@ -195,7 +198,7 @@ theorem mem_formOperator_domain_iff (u : H) :
 `∀ v, q v x = ⟪ι v, formOperator u⟫_ℂ`. -/
 theorem exists_preimage_formOperator (u : (formOperator ι q hι_inj hι_dense).domain) :
     ∃ x : V, ι x = (u : H) ∧ ∀ v : V, q v x = ⟪ι v, formOperator ι q hι_inj hι_dense u⟫_ℂ :=
-  ⟨u.2.choose, u.2.choose_spec.1, u.2.choose_spec.2.choose_spec⟩
+  ⟨u.property.choose, u.property.choose_spec.1, u.property.choose_spec.2.choose_spec⟩
 
 /-- Uniqueness characterization of `formOperator` on its domain. -/
 theorem formOperator_apply_eq (u : (formOperator ι q hι_inj hι_dense).domain) {x : V} {f : H}
@@ -525,7 +528,7 @@ private theorem isMDissipative_neg_formOperator :
     let _ : InnerProductSpace ℝ H := InnerProductSpace.rclikeToReal ℂ H
     refine (TauCeti.Semigroups.isDissipative_iff_real_inner_nonpos _).mpr fun x ↦ ?_
     have hxA : (x : H) ∈ (formOperator ι q hι_inj hι_dense).domain :=
-      (LinearPMap.mem_restrictScalars_domain ℝ (-formOperator ι q hι_inj hι_dense)).mp x.2
+      (LinearPMap.mem_restrictScalars_domain ℝ (-formOperator ι q hι_inj hι_dense)).mp x.property
     rw [real_inner_eq_re_inner, LinearPMap.restrictScalars_apply, LinearPMap.neg_apply,
       inner_neg_left, RCLike.re_to_complex, Complex.neg_re, neg_nonpos, ← Complex.conj_re,
       inner_conj_symm]
@@ -628,22 +631,25 @@ theorem hasDerivWithinAt_formSemigroup (u₀ : (formOperator ι q hι_inj hι_de
       (fun s : ℝ ↦ formSemigroup ι q hι_inj hι_dense hq_herm hq_nonneg hq_shift s.toNNReal (u₀ : H))
       (-formOperator ι q hι_inj hι_dense
         ⟨formSemigroup ι q hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal (u₀ : H),
-          formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal u₀.2⟩)
+          formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal
+              u₀.property⟩)
       (Set.Ici 0) t := by
   let S := formRealSemigroup hι_inj hι_dense hq_herm hq_nonneg hq_shift
   have hgen := formRealSemigroup_generator hι_inj hι_dense hq_herm hq_nonneg hq_shift
   have huS : (u₀ : H) ∈ S.domain :=
-    (S.mem_domain_iff_of_generator_eq_restrictScalars hgen).mpr u₀.2
+    (S.mem_domain_iff_of_generator_eq_restrictScalars hgen).mpr u₀.property
   have hreal : ∀ s : ℝ, formSemigroup ι q hι_inj hι_dense hq_herm hq_nonneg hq_shift s.toNNReal
       (u₀ : H) = S.realOperator s (u₀ : H) := fun s ↦ by
     rw [S.realOperator_def, formSemigroup_apply_eq]
   have hmem_t : S.realOperator t (u₀ : H) ∈ (formOperator ι q hι_inj hι_dense).domain := by
-    rw [← hreal t]; exact formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift _ u₀.2
+    rw [← hreal t]; exact formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift _
+        u₀.property
   have hcongr := LinearPMap.congr_fun_restrictScalars ℝ hgen
     (by rw [S.generator_domain]; exact S.realOperator_mem_domain huS) hmem_t
   have hsub : (⟨S.realOperator t (u₀ : H), hmem_t⟩ : (formOperator ι q hι_inj hι_dense).domain) =
       ⟨formSemigroup ι q hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal (u₀ : H),
-        formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal u₀.2⟩ :=
+        formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal
+            u₀.property⟩ :=
     Subtype.ext (hreal t).symm
   rw [LinearPMap.neg_apply, hsub] at hcongr
   rw [funext hreal, ← hcongr]; exact S.realOperator_hasDerivWithinAt_Ici ⟨(u₀ : H), huS⟩ ht
@@ -682,7 +688,8 @@ theorem hasDerivAt_formSemigroup (u₀ : (formOperator ι q hι_inj hι_dense).d
       (fun s : ℝ ↦ formSemigroup ι q hι_inj hι_dense hq_herm hq_nonneg hq_shift s.toNNReal (u₀ : H))
       (-formOperator ι q hι_inj hι_dense
         ⟨formSemigroup ι q hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal (u₀ : H),
-          formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal u₀.2⟩)
+          formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal
+              u₀.property⟩)
       t :=
   (hasDerivWithinAt_formSemigroup hι_inj hι_dense hq_herm hq_nonneg hq_shift u₀ ht.le).hasDerivAt
     (Ici_mem_nhds ht)
@@ -719,7 +726,7 @@ theorem hasDerivWithinAt_norm_sq_formSemigroup
   rw [hnorm]; refine (hu.inner ℝ hu).congr_deriv ?_
   let ut : (formOperator ι q hι_inj hι_dense).domain :=
     ⟨formSemigroup ι q hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal (u₀ : H),
-      formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal u₀.2⟩
+      formSemigroup_mem_domain hι_inj hι_dense hq_herm hq_nonneg hq_shift t.toNNReal u₀.property⟩
   have hq : ⟪(ut : H), formOperator ι q hι_inj hι_dense ut⟫_ℂ = q x x := by
     have hval : ι x = (ut : H) := hx
     rw [← hval]; exact inner_formOperator_apply hι_inj hι_dense ut hval x
@@ -837,7 +844,8 @@ theorem hasCompactResolvent_formOperator (hι_inj : Function.Injective ι) (hι_
     (hq_shift : ∃ α > 0, ∀ u : V, α * ‖u‖ ^ 2 ≤ (q u u).re + ‖ι u‖ ^ 2) :
     (formOperator ι q hι_inj hι_dense).HasCompactResolvent := by
   have hres := isResolventAt_neg_formResolvent hq_herm hq_nonneg hq_shift 1 one_pos hι_inj hι_dense
-  refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent hres.mem_resolventSet ?_
+  refine LinearPMap.HasCompactResolvent.of_isCompactOperator_resolvent
+    hres.mem_continuousResolventSet ?_
   rw [LinearPMap.resolvent_eq_of_isResolventAt hres, FunLike.coe_neg]
   exact (isCompactOperator_formResolvent hι_comp hq_herm hq_nonneg hq_shift 1 one_pos).neg
 
@@ -1187,7 +1195,7 @@ theorem spectrum_eq_range_of_hilbertBasis [CompleteSpace H] {κ : Type*}
         rw [norm_sub_rev, Complex.norm_real,
           Real.norm_of_nonneg (by linarith [norm_nonneg z])] at htri
         exact (min_le_left _ _).trans (by linarith)
-    refine hz_not (hA.mem_resolventSet_of_norm_le hc_pos fun u ↦ ?_)
+    refine hz_not (hA.mem_continuousResolventSet_of_norm_le hc_pos fun u ↦ ?_)
     have hAu_inner : ∀ k, ⟪b k, z • (u : H) - A u⟫_ℂ = (z - (ev k : ℂ)) * ⟪b k, (u : H)⟫_ℂ := by
       intro k; obtain ⟨hk, hAbk⟩ := hAb k
       rw [inner_sub_right, inner_smul_right, ← hA.isFormalAdjoint ⟨b k, hk⟩ u, hAbk,

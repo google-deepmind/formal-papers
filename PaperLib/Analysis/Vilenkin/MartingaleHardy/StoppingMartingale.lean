@@ -17,6 +17,11 @@ Vilenkin groups (`Vilenkin.fejerMaximal_weakLp_half_of_zero`).
 
 - `Vilenkin.fejerMaximal_weakLp_half_of_zero`: Weisz's $(H_{1/2}, \mathrm{weak}\text{-}L_{1/2})$
   inequality for martingales $g$ with $g^{(0)} = 0$.
+
+## References
+
+* G. Tutberidze, *Maximal operators of $T$ means with respect to the Vilenkin system*,
+  arXiv:2509.19321 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -496,14 +501,15 @@ private lemma dyadic_tsum_rpow_le {p : ℝ} (hp : 0 < p) (t : ℝ≥0∞) :
   simp_rw [hiff, two_zpow_rpow _ p]; let s : Set ℤ := {j : ℤ | j ≤ M}
   let e : ℕ ≃ s :=
     ⟨fun n ↦ ⟨M - (n : ℤ), Int.sub_le_self M (Int.natCast_nonneg n)⟩,
-      fun j ↦ (M - j.1).toNat,
+      fun j ↦ (M - j.val).toNat,
       fun n ↦ by dsimp only; rw [show M - (M - (n : ℤ)) = (n : ℤ) by ring, Int.toNat_natCast],
-      fun j ↦ Subtype.ext (by dsimp only; rw [Int.toNat_of_nonneg (sub_nonneg.2 j.2)]; ring)⟩
+      fun j ↦ Subtype.ext (by
+        dsimp only; rw [Int.toNat_of_nonneg (sub_nonneg.2 j.property)]; ring)⟩
   have hbij : ∑' j : ℤ, (if j ≤ M then ENNReal.ofReal (((2 : ℝ) ^ j) ^ p) else 0) =
       ∑' n : ℕ, ENNReal.ofReal (((2 : ℝ) ^ (M - (n : ℤ))) ^ p) :=
     ((tsum_congr fun j ↦ by by_cases hj : j ≤ M <;> simp [s, hj]).trans
       (tsum_subtype s (fun j ↦ ENNReal.ofReal (((2 : ℝ) ^ j) ^ p))).symm).trans
-      (e.tsum_eq (fun j : s ↦ ENNReal.ofReal (((2 : ℝ) ^ j.1) ^ p))).symm
+      (e.tsum_eq (fun j : s ↦ ENNReal.ofReal (((2 : ℝ) ^ j.val) ^ p))).symm
   have h2Mp : (0 : ℝ) < (2 : ℝ) ^ M := zpow_pos (by norm_num) M
   have hreq : ∀ n : ℕ, ((2 : ℝ) ^ (M - (n : ℤ))) ^ p =
       ((2 : ℝ) ^ M) ^ p * ((2 : ℝ) ^ (-p)) ^ n := fun n ↦ by
@@ -530,7 +536,7 @@ private lemma stopCyl_meas_le {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) {B : ℕ
   let ν := haarMeasure m hm; have hmp : ∀ k, 0 < m k := fun k ↦ lt_of_lt_of_le (by norm_num) (hm k)
   let P := Σ k : ℕ, {w : ∀ r : Finset.range k, ZMod (m r) // w ∈ stopCyl m hm f j k}
   choose yc hy_sub hy_eq using fun p : P ↦ exists_cyl_predMaj hm (hdep (p.1 +
-    1)) (embPref m p.1 p.2.1)
+    1)) (embPref m p.1 p.2.val)
   have hy_mem : ∀ p : P, cylinder m (p.1 + 1) (yc p) ⊆
       {z : Group m | (2 : ℝ≥0∞) ^ j < martingaleMaximal f z} := by
     rintro ⟨k, ⟨w, hw⟩⟩ z hz; rw [Set.mem_ofPred_eq]
@@ -546,7 +552,7 @@ private lemma stopCyl_meas_le {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) {B : ℕ
     exact (disjoint_stopCyl hm hdep j hw₁ hw₂ fun heq ↦ hne (by cases heq; rfl)).mono
       (hy_sub ⟨k₁, ⟨w₁, hw₁⟩⟩) (hy_sub ⟨k₂, ⟨w₂, hw₂⟩⟩)
   have hmc : ∀ p : P,
-      ν (cylinder m p.1 (embPref m p.1 p.2.1)) ≤ (B : ℝ≥0∞) * ν (cylinder m (p.1 + 1) (yc p)) :=
+      ν (cylinder m p.1 (embPref m p.1 p.2.val)) ≤ (B : ℝ≥0∞) * ν (cylinder m (p.1 + 1) (yc p)) :=
     fun ⟨k, ⟨w, _⟩⟩ ↦ by
       rw [haarMeasure_cylinder hm k _, haarMeasure_cylinder hm (k + 1) _, radix_succ, Nat.cast_mul,
         ENNReal.mul_inv (Or.inr (natCast_ne_top _)) (Or.inl (natCast_ne_top _)), ← mul_assoc]
@@ -556,7 +562,7 @@ private lemma stopCyl_meas_le {m : ℕ → ℕ} (hm : ∀ k, 2 ≤ m k) {B : ℕ
         exact Nat.cast_le.2 (hB k)
       exact (one_mul _).symm.trans_le (by gcongr)
   have hsig : (∑' k : ℕ, ∑ w ∈ stopCyl m hm f j k, ν (cylinder m k (embPref m k w))) =
-      ∑' p : P, ν (cylinder m p.1 (embPref m p.1 p.2.1)) := by
+      ∑' p : P, ν (cylinder m p.1 (embPref m p.1 p.2.val)) := by
     rw [tsum_sigma']
     exact tsum_congr fun k ↦ by
       rw [tsum_fintype,

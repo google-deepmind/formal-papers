@@ -1,7 +1,8 @@
 module
 
-public import TauCeti.Analysis.Distribution.SmulLeft
+public import Mathlib.Analysis.Distribution.Distribution
 
+import TauCeti.Analysis.Distribution.SmulLeft
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 
 /-!
@@ -16,11 +17,10 @@ differentiated Dirac distributions:
    Fréchet derivative `Dg(x)(v)` pointwise, preserves smoothness (`ContDiff.lineDerivFun`,
    `ContDiff.iterate_lineDerivFun`), and satisfies linearity and affine-functional reduction laws.
 2. **Smooth multiplier algebra and regular-distribution compatibility**: ring-action laws for
-   `TestFunction.smulLeftCLM` and `Distribution.smulLeftCLM`, commutation with continuous linear
-   postcomposition (`Distribution.mapCLM_smulLeftCLM_leibniz`, `Distribution.lineDerivOp_mapCLM`),
-     and
-   compatibility with regular distributions (`Distribution.locallyIntegrableOn_smul_of_contDiff`,
-   `Distribution.smulLeftCLM_ofFun`).
+   `TestFunction.smulLeftCLM` and `Distribution.smulLeftCLM`, commutation of directional
+   differentiation with continuous linear postcomposition (`Distribution.lineDerivCLM_mapCLM`,
+   `Distribution.lineDerivOp_mapCLM`), and compatibility with regular distributions
+   (`Distribution.locallyIntegrableOn_smul_of_contDiff`, `Distribution.smulLeftCLM_ofFun`).
 3. **Commutativity of directional derivatives and Leibniz rules**: symmetry of mixed directional
    derivatives (`Distribution.lineDerivOp_comm`), first-order and iterated binomial Leibniz rules on
    test functions (`TestFunction.lineDerivOp_smulLeftCLM`,
@@ -41,15 +41,11 @@ differentiated Dirac distributions:
 
 * `Distribution.lineDerivFun`, `ContDiff.lineDerivFun`, `ContDiff.iterate_lineDerivFun`
 * `TestFunction.smulLeftCLM_zero`, `TestFunction.smulLeftCLM_one`,
-  `TestFunction.smulLeftCLM_const`, `TestFunction.smulLeftCLM_add`,
-  `TestFunction.smulLeftCLM_neg`, `TestFunction.smulLeftCLM_sub`,
-  `TestFunction.smulLeftCLM_smul`, `TestFunction.smulLeftCLM_comm`
+  `TestFunction.smulLeftCLM_comm`
 * `Distribution.smulLeftCLM_zero`, `Distribution.smulLeftCLM_one`,
-  `Distribution.smulLeftCLM_add`, `Distribution.smulLeftCLM_neg`,
-  `Distribution.smulLeftCLM_sub`, `Distribution.smulLeftCLM_smul`,
-  `Distribution.smulLeftCLM_comm`, `Distribution.mapCLM_smulLeftCLM_leibniz`,
-  `Distribution.lineDerivOp_mapCLM`, `Distribution.locallyIntegrableOn_smul_of_contDiff`,
-  `Distribution.smulLeftCLM_ofFun`
+  `Distribution.smulLeftCLM_smul`, `Distribution.smulLeftCLM_comm`,
+  `Distribution.lineDerivCLM_mapCLM`, `Distribution.lineDerivOp_mapCLM`,
+  `Distribution.locallyIntegrableOn_smul_of_contDiff`, `Distribution.smulLeftCLM_ofFun`
 * `TestFunction.lineDerivOp_smulLeftCLM`, `TestFunction.iterate_lineDerivOp_smulLeftCLM`,
   `Distribution.lineDerivOp_comm`, `Distribution.lineDerivOp_smulLeftCLM`,
   `Distribution.iterate_lineDerivOp_smulLeftCLM`,
@@ -231,55 +227,28 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {n : ℕ∞} {g h : E → ℝ}
 
 /-- Multiplying a test function by the zero scalar function yields `0`. -/
-theorem smulLeftCLM_zero (h0 : ContDiff ℝ n (0 : E → ℝ)) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM h0 φ = 0 := by
-  ext x
+theorem smulLeftCLM_zero (φ : 𝓓^{n}(Ω, F)) :
+    smulLeftCLM Ω F n (0 : E → ℝ) φ = 0 := by
+  rw [show (0 : E → ℝ) = fun _ ↦ (0 : ℝ) from rfl, smulLeftCLM_const]
   simp
 
 /-- Multiplying a test function by the unit scalar function `1` acts as the identity. -/
-theorem smulLeftCLM_one (h1 : ContDiff ℝ n (1 : E → ℝ)) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM h1 φ = φ := by
-  ext x
+theorem smulLeftCLM_one (φ : 𝓓^{n}(Ω, F)) :
+    smulLeftCLM Ω F n (1 : E → ℝ) φ = φ := by
+  rw [show (1 : E → ℝ) = fun _ ↦ (1 : ℝ) from rfl, smulLeftCLM_const]
   simp
-
-/-- Multiplying a test function by the constant function `c` coincides with scalar multiplication
-by `c`. -/
-@[simp]
-theorem smulLeftCLM_const (c : ℝ) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM (contDiff_const (c := c)) φ = c • φ := by
-  ext x
-  simp
-
-/-- Smooth multiplication on test functions distributes over addition of multipliers. -/
-theorem smulLeftCLM_add (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM (hg.add hh) φ = smulLeftCLM hg φ + smulLeftCLM hh φ := by
-  ext x
-  simp [add_smul]
-
-/-- Smooth multiplication on test functions commutes with negating the multiplier. -/
-theorem smulLeftCLM_neg (hg : ContDiff ℝ n g) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM hg.neg φ = -smulLeftCLM hg φ := by
-  ext x
-  simp
-
-/-- Smooth multiplication on test functions distributes over subtraction of multipliers. -/
-theorem smulLeftCLM_sub (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM (hg.sub hh) φ = smulLeftCLM hg φ - smulLeftCLM hh φ := by
-  ext x
-  simp [sub_smul]
-
-/-- Smooth multiplication by a scalar multiple `c • g` scales the multiplied test function
-by `c`. -/
-theorem smulLeftCLM_smul (c : ℝ) (hg : ContDiff ℝ n g) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM (hg.const_smul c) φ = c • smulLeftCLM hg φ := by
-  ext x
-  simp [mul_smul]
 
 /-- Smooth scalar multipliers commute on test functions. -/
-theorem smulLeftCLM_comm (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) (φ : 𝓓^{n}(Ω, F)) :
-    smulLeftCLM hg (smulLeftCLM hh φ) = smulLeftCLM hh (smulLeftCLM hg φ) := by
-  ext x
-  simp [mul_comm]
+theorem smulLeftCLM_comm (g h : E → ℝ) (φ : 𝓓^{n}(Ω, F)) :
+    smulLeftCLM Ω F n g (smulLeftCLM Ω F n h φ) =
+      smulLeftCLM Ω F n h (smulLeftCLM Ω F n g φ) := by
+  by_cases hg : ContDiff ℝ n g
+  · by_cases hh : ContDiff ℝ n h
+    · ext x
+      rw [smulLeftCLM_apply_apply hg, smulLeftCLM_apply_apply hh,
+        smulLeftCLM_apply_apply hh, smulLeftCLM_apply_apply hg, smul_comm]
+    · simp [smulLeftCLM_of_not_contDiff hh]
+  · simp [smulLeftCLM_of_not_contDiff hg]
 
 end SmulAlgebra
 
@@ -295,60 +264,32 @@ variable {E F F' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens
   [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
   [ContinuousSMul ℝ F]
   [AddCommGroup F'] [Module ℝ F'] [TopologicalSpace F'] [IsTopologicalAddGroup F']
-  [ContinuousSMul ℝ F'] {g h : E → ℝ}
+  [ContinuousSMul ℝ F'] {g : E → ℝ}
 
 /-- Multiplying a distribution by the zero scalar function yields `0`. -/
-theorem smulLeftCLM_zero (h0 : ContDiff ℝ n (0 : E → ℝ)) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM h0 T = 0 := by
-  ext φ
-  rw [smulLeftCLM_apply, TestFunction.smulLeftCLM_zero, map_zero, zero_apply]
+theorem smulLeftCLM_zero (T : 𝓓'^{n}(Ω, F)) :
+    smulLeftCLM Ω F n (0 : E → ℝ) T = 0 := by
+  rw [show (0 : E → ℝ) = fun _ ↦ (0 : ℝ) from rfl, smulLeftCLM_const, zero_smul]
 
 /-- Multiplying a distribution by the unit scalar function `1` acts as the identity. -/
-theorem smulLeftCLM_one (h1 : ContDiff ℝ n (1 : E → ℝ)) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM h1 T = T := by
-  ext φ
-  rw [smulLeftCLM_apply, TestFunction.smulLeftCLM_one]
-
-/-- Smooth multiplication on distributions distributes over addition of multipliers. -/
-theorem smulLeftCLM_add (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM (hg.add hh) T = smulLeftCLM hg T + smulLeftCLM hh T := by
-  ext φ
-  rw [smulLeftCLM_apply, TestFunction.smulLeftCLM_add, map_add, add_apply,
-    smulLeftCLM_apply, smulLeftCLM_apply]
-
-/-- Smooth multiplication on distributions commutes with negating the multiplier. -/
-theorem smulLeftCLM_neg (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM hg.neg T = -smulLeftCLM hg T := by
-  ext φ
-  rw [smulLeftCLM_apply, TestFunction.smulLeftCLM_neg, map_neg, neg_apply, smulLeftCLM_apply]
-
-/-- Smooth multiplication on distributions distributes over subtraction of multipliers. -/
-theorem smulLeftCLM_sub (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM (hg.sub hh) T = smulLeftCLM hg T - smulLeftCLM hh T := by
-  ext φ
-  rw [smulLeftCLM_apply, TestFunction.smulLeftCLM_sub, map_sub, sub_apply,
-    smulLeftCLM_apply, smulLeftCLM_apply]
+theorem smulLeftCLM_one (T : 𝓓'^{n}(Ω, F)) :
+    smulLeftCLM Ω F n (1 : E → ℝ) T = T := by
+  rw [show (1 : E → ℝ) = fun _ ↦ (1 : ℝ) from rfl, smulLeftCLM_const, one_smul]
 
 /-- Smooth multiplication by `c • g` scales the multiplied distribution by `c`. -/
 theorem smulLeftCLM_smul (c : ℝ) (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM (hg.const_smul c) T = c • smulLeftCLM hg T := by
+    smulLeftCLM Ω F n (c • g) T = c • smulLeftCLM Ω F n g T := by
   ext φ
-  rw [smulLeftCLM_apply, TestFunction.smulLeftCLM_smul, map_smul, smul_apply, smulLeftCLM_apply]
+  rw [smulLeftCLM_apply_apply, TestFunction.smulLeftCLM_smul hg c]
+  simp [smulLeftCLM_apply_apply]
 
 /-- Smooth scalar multipliers commute on distributions. -/
-theorem smulLeftCLM_comm (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h) (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM hg (smulLeftCLM hh T) = smulLeftCLM hh (smulLeftCLM hg T) := by
+theorem smulLeftCLM_comm (g h : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
+    smulLeftCLM Ω F n g (smulLeftCLM Ω F n h T) =
+      smulLeftCLM Ω F n h (smulLeftCLM Ω F n g T) := by
   ext φ
-  rw [smulLeftCLM_apply, smulLeftCLM_apply, smulLeftCLM_apply, smulLeftCLM_apply,
-    TestFunction.smulLeftCLM_comm]
-
-/-- Postcomposition of distributions with a continuous linear map `A : F →L[ℝ] F'` commutes with
-smooth scalar multiplication. -/
-@[simp]
-theorem mapCLM_smulLeftCLM_leibniz (A : F →L[ℝ] F') (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
-    mapCLM A (smulLeftCLM hg T) = smulLeftCLM hg (mapCLM A T) := by
-  ext φ
-  simp
+  rw [smulLeftCLM_apply_apply, smulLeftCLM_apply_apply, smulLeftCLM_apply_apply,
+    smulLeftCLM_apply_apply, TestFunction.smulLeftCLM_comm]
 
 /-- Directional differentiation of distributions at any regularity orders commutes with continuous
 linear postcomposition. -/
@@ -406,13 +347,13 @@ integrable function `f` on `Ω` equals the regular distribution of the pointwise
 `x ↦ g x • f x`. -/
 theorem smulLeftCLM_ofFun (hg : ContDiff ℝ n g) {f : E → F} {μ : Measure E}
     (hf : LocallyIntegrableOn f Ω μ) :
-    smulLeftCLM hg (ofFun Ω f μ n) = ofFun Ω (fun x ↦ g x • f x) μ n := by
+    smulLeftCLM Ω F n g (ofFun Ω f μ n) = ofFun Ω (fun x ↦ g x • f x) μ n := by
   ext φ
-  rw [smulLeftCLM_apply, ofFun_apply hf,
+  rw [smulLeftCLM_apply_apply, ofFun_apply hf,
     ofFun_apply (locallyIntegrableOn_smul_of_contDiff hg hf)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   dsimp only
-  rw [TestFunction.smulLeftCLM_apply, smul_eq_mul, mul_comm, mul_smul]
+  rw [TestFunction.smulLeftCLM_apply_apply hg, smul_eq_mul, mul_comm, mul_smul]
 
 end OfFun
 
@@ -424,48 +365,39 @@ section AbstractLeibniz
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private theorem smulOp_congr {M : Type*} {n : ℕ∞}
-    (S : ∀ {g : E → ℝ}, ContDiff ℝ n g → M → M)
-    {g₁ g₂ : E → ℝ} (h : g₁ = g₂) (hg₁ : ContDiff ℝ n g₁)
-    (hg₂ : ContDiff ℝ n g₂) (x : M) :
-    S hg₁ x = S hg₂ x := by
-  subst h
-  rfl
-
 /-- Operator-level binomial Leibniz induction shared by test functions and distributions. -/
 private theorem iterate_lineDerivOp_smulOp {M : Type*}
     [AddCommGroup M] [Module ℝ M] [LineDeriv E M M]
     [LineDerivAdd E M M] [LineDerivSMul ℝ E M M]
-    (S : ∀ {g : E → ℝ}, ContDiff ℝ (⊤ : ℕ∞) g → M → M) (v : E)
-    (hS : ∀ {g : E → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (x : M),
-      ∂_{v} (S hg x) = S (hg.lineDerivFun v) x + S hg (∂_{v} x))
+    (S : (E → ℝ) → M → M) (v : E)
+    (hS : ∀ {g : E → ℝ}, ContDiff ℝ (⊤ : ℕ∞) g → ∀ x : M,
+      ∂_{v} (S g x) = S (Distribution.lineDerivFun v g) x + S g (∂_{v} x))
     {g : E → ℝ} (hg : ContDiff ℝ (⊤ : ℕ∞) g) (x : M) (k : ℕ) :
-    ((LineDeriv.lineDerivOp v)^[k] (S hg x)) =
+    ((LineDeriv.lineDerivOp v)^[k] (S g x)) =
       ∑ j ∈ Finset.range (k + 1),
-        (k.choose j : ℝ) • S (hg.iterate_lineDerivFun v (k - j))
+        (k.choose j : ℝ) • S ((Distribution.lineDerivFun v)^[k - j] g)
           ((LineDeriv.lineDerivOp v)^[j] x) := by
   induction k with
   | zero => simp
   | succ k ih =>
     let F : ℕ → M := fun m ↦
-      S (hg.iterate_lineDerivFun v (k + 1 - m)) ((LineDeriv.lineDerivOp v)^[m] x)
+      S ((Distribution.lineDerivFun v)^[k + 1 - m] g) ((LineDeriv.lineDerivOp v)^[m] x)
     rw [Function.iterate_succ_apply', ih, LineDeriv.lineDerivOp_sum]
     have hstep : ∀ j ∈ Finset.range (k + 1),
         ∂_{v} ((k.choose j : ℝ) •
-            S (hg.iterate_lineDerivFun v (k - j)) ((LineDeriv.lineDerivOp v)^[j] x)) =
+            S ((Distribution.lineDerivFun v)^[k - j] g) ((LineDeriv.lineDerivOp v)^[j] x)) =
           (k.choose j : ℝ) • F j + (k.choose j : ℝ) • F (j + 1) := by
       intro j hj
       have hjk : j ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      rw [LineDeriv.lineDerivOp_smul, hS, smul_add]
+      rw [LineDeriv.lineDerivOp_smul, hS (hg.iterate_lineDerivFun v (k - j)), smul_add]
       congr 1
-      · congr 1
-        refine smulOp_congr S ?_ _ _ _
+      · congr 2
         rw [← Function.iterate_succ_apply' (Distribution.lineDerivFun v),
           Nat.sub_add_comm hjk]
       · congr 1
-        rw [← Function.iterate_succ_apply' (LineDeriv.lineDerivOp v)]
-        refine smulOp_congr S ?_ _ _ _
-        rw [Nat.succ_sub_succ_eq_sub]
+        dsimp only [F]
+        rw [← Function.iterate_succ_apply' (LineDeriv.lineDerivOp v),
+          Nat.succ_sub_succ_eq_sub]
     rw [Finset.sum_congr rfl hstep, Finset.sum_add_distrib,
       Finset.sum_range_succ' (fun j ↦ (k.choose j : ℝ) • F j),
       Finset.sum_range_succ (fun j ↦ (k.choose j : ℝ) • F (j + 1))]
@@ -508,26 +440,29 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **First-order Leibniz rule on test functions**: for a smooth function `g : E → ℝ`,
 `∂_{v} (g • φ) = (∂_{v} g) • φ + g • ∂_{v} φ`. -/
 theorem lineDerivOp_smulLeftCLM (hg : ContDiff ℝ (⊤ : ℕ∞) g) (φ : 𝓓(Ω, F)) (v : E) :
-    ∂_{v} (smulLeftCLM hg φ) =
-      smulLeftCLM (hg.lineDerivFun v) φ + smulLeftCLM hg (∂_{v} φ) := by
+    ∂_{v} (smulLeftCLM Ω F ⊤ g φ) =
+      smulLeftCLM Ω F ⊤ (Distribution.lineDerivFun v g) φ +
+        smulLeftCLM Ω F ⊤ g (∂_{v} φ) := by
   ext x
   have hgx : DifferentiableAt ℝ g x := hg.differentiable (by simp) x
   have hφx : DifferentiableAt ℝ (φ : E → F) x := φ.contDiff.differentiable (by simp) x
-  rw [lineDerivOp_apply_eq_fderiv, coe_smulLeftCLM]
+  rw [lineDerivOp_apply_eq_fderiv, smulLeftCLM_apply hg]
   change (fderiv ℝ (fun y ↦ g y • φ y) x) v = _
   rw [fderiv_fun_smul hgx hφx]
-  simp [hφx.lineDeriv_eq_fderiv, add_comm]
+  simp [smulLeftCLM_apply_apply hg, smulLeftCLM_apply_apply (hg.lineDerivFun v),
+    hφx.lineDeriv_eq_fderiv, add_comm]
 
 /-- **Iterated binomial Leibniz rule on test functions**: the `k`-th iterated directional
 derivative along `v` of `g • φ` expands binomially over the iterated directional derivatives
 of `g` and `φ`. -/
 theorem iterate_lineDerivOp_smulLeftCLM (hg : ContDiff ℝ (⊤ : ℕ∞) g) (φ : 𝓓(Ω, F))
     (v : E) (k : ℕ) :
-    ((LineDeriv.lineDerivOp v)^[k] (smulLeftCLM hg φ)) =
+    ((LineDeriv.lineDerivOp v)^[k] (smulLeftCLM Ω F ⊤ g φ)) =
       ∑ j ∈ Finset.range (k + 1),
         (k.choose j : ℝ) •
-          smulLeftCLM (hg.iterate_lineDerivFun v (k - j)) ((LineDeriv.lineDerivOp v)^[j] φ) :=
-  iterate_lineDerivOp_smulOp (fun h ψ ↦ smulLeftCLM h ψ) v
+          smulLeftCLM Ω F ⊤ ((Distribution.lineDerivFun v)^[k - j] g)
+            ((LineDeriv.lineDerivOp v)^[j] φ) :=
+  iterate_lineDerivOp_smulOp (fun f ψ ↦ smulLeftCLM Ω F ⊤ f ψ) v
     (fun h ψ ↦ lineDerivOp_smulLeftCLM h ψ v) hg φ k
 
 end Leibniz
@@ -554,41 +489,36 @@ theorem lineDerivOp_comm (T : 𝓓'(Ω, F)) (v w : E) :
 /-- **First-order Leibniz rule for distributions**: for a smooth function `g : E → ℝ`,
 `∂_{v} (g T) = (∂_{v} g) T + g (∂_{v} T)`. -/
 theorem lineDerivOp_smulLeftCLM (hg : ContDiff ℝ (⊤ : ℕ∞) g) (T : 𝓓'(Ω, F)) (v : E) :
-    ∂_{v} (smulLeftCLM hg T) =
-      smulLeftCLM (hg.lineDerivFun v) T + smulLeftCLM hg (∂_{v} T) := by
+    ∂_{v} (smulLeftCLM Ω F ⊤ g T) =
+      smulLeftCLM Ω F ⊤ (lineDerivFun v g) T + smulLeftCLM Ω F ⊤ g (∂_{v} T) := by
   ext φ
-  simp [TestFunction.lineDerivOp_smulLeftCLM hg φ v]
+  simp only [lineDerivOp_eq_lineDerivCLM, lineDerivCLM_apply, add_apply, smulLeftCLM_apply_apply]
+  change -T (TestFunction.smulLeftCLM Ω ℝ ⊤ g (∂_{v} φ)) =
+    T (TestFunction.smulLeftCLM Ω ℝ ⊤ (lineDerivFun v g) φ) +
+      -T (∂_{v} (TestFunction.smulLeftCLM Ω ℝ ⊤ g φ))
+  rw [TestFunction.lineDerivOp_smulLeftCLM hg φ v, map_add]
+  abel
 
 /-- **Iterated binomial Leibniz rule for distributions**: for every `k : ℕ` and smooth scalar
 multiplier `g : E → ℝ`, `(∂_{v})^[k] (g T)` expands binomially over `(∂_{v})^[k - j] g` and
 `(∂_{v})^[j] T`. -/
 theorem iterate_lineDerivOp_smulLeftCLM (hg : ContDiff ℝ (⊤ : ℕ∞) g) (T : 𝓓'(Ω, F))
     (v : E) (k : ℕ) :
-    ((LineDeriv.lineDerivOp v)^[k] (smulLeftCLM hg T)) =
+    ((LineDeriv.lineDerivOp v)^[k] (smulLeftCLM Ω F ⊤ g T)) =
       ∑ j ∈ Finset.range (k + 1),
         (k.choose j : ℝ) •
-          smulLeftCLM (hg.iterate_lineDerivFun v (k - j)) ((LineDeriv.lineDerivOp v)^[j] T) :=
-  iterate_lineDerivOp_smulOp (fun h S ↦ smulLeftCLM h S) v
-    (fun h S ↦ lineDerivOp_smulLeftCLM h S v) hg T k
+          smulLeftCLM Ω F ⊤ ((lineDerivFun v)^[k - j] g) ((LineDeriv.lineDerivOp v)^[j] T) :=
+  iterate_lineDerivOp_smulOp (fun f S ↦ smulLeftCLM Ω F ⊤ f S) v
+    (fun hf S ↦ lineDerivOp_smulLeftCLM hf S v) hg T k
 
 /-- First-order Leibniz rule for multiplication of a distribution by the shifted continuous linear
 functional `x ↦ L (x - a)`. -/
 theorem lineDerivOp_smulLeftCLM_sub_const (L : E →L[ℝ] ℝ) (a : E) (T : 𝓓'(Ω, F)) (v : E) :
-    ∂_{v}
-        (smulLeftCLM
-          (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-            ContDiff ℝ (⊤ : ℕ∞) fun x ↦ L (x - a)) T) =
-      L v • T +
-        smulLeftCLM
-          (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-            ContDiff ℝ (⊤ : ℕ∞) fun x ↦ L (x - a)) (∂_{v} T) := by
-  let hL : ContDiff ℝ (⊤ : ℕ∞) (fun x ↦ L (x - a)) :=
+    ∂_{v} (smulLeftCLM Ω F ⊤ (fun x ↦ L (x - a)) T) =
+      L v • T + smulLeftCLM Ω F ⊤ (fun x ↦ L (x - a)) (∂_{v} T) := by
+  have hL : ContDiff ℝ (⊤ : ℕ∞) (fun x ↦ L (x - a)) :=
     L.contDiff.comp (contDiff_id.sub contDiff_const)
-  change ∂_{v} (smulLeftCLM hL T) = L v • T + smulLeftCLM hL (∂_{v} T)
-  rw [lineDerivOp_smulLeftCLM hL T v]
-  congr 1
-  exact (smulOp_congr (fun h S ↦ smulLeftCLM h S) (lineDerivFun_sub_const L a v)
-    (hL.lineDerivFun v) (contDiff_const (c := L v)) T).trans (smulLeftCLM_const (L v) T)
+  rw [lineDerivOp_smulLeftCLM hL T v, lineDerivFun_sub_const, smulLeftCLM_const]
 
 /-- Iterated Leibniz rule for multiplication of a distribution by the shifted continuous linear
 functional `x ↦ L (x - a)`:
@@ -596,14 +526,8 @@ functional `x ↦ L (x - a)`:
 ((k + 1) * L v) • (∂_{v})^[k] T`. -/
 theorem iterate_lineDerivOp_smulLeftCLM_sub_const (L : E →L[ℝ] ℝ) (a : E) (T : 𝓓'(Ω, F))
     (v : E) (k : ℕ) :
-    (LineDeriv.lineDerivOp v)^[k + 1]
-        (smulLeftCLM
-          (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-            ContDiff ℝ (⊤ : ℕ∞) fun x ↦ L (x - a)) T) =
-      smulLeftCLM
-          (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-            ContDiff ℝ (⊤ : ℕ∞) fun x ↦ L (x - a))
-          ((LineDeriv.lineDerivOp v)^[k + 1] T) +
+    (LineDeriv.lineDerivOp v)^[k + 1] (smulLeftCLM Ω F ⊤ (fun x ↦ L (x - a)) T) =
+      smulLeftCLM Ω F ⊤ (fun x ↦ L (x - a)) ((LineDeriv.lineDerivOp v)^[k + 1] T) +
         ((k + 1 : ℝ) * L v) • (LineDeriv.lineDerivOp v)^[k] T := by
   induction k with
   | zero =>
@@ -620,30 +544,23 @@ theorem iterate_lineDerivOp_smulLeftCLM_sub_const (L : E →L[ℝ] ℝ) (a : E) 
 /-- First-order Leibniz rule for multiplication of a distribution by a continuous linear functional
 `L : E →L[ℝ] ℝ`. -/
 theorem lineDerivOp_smulLeftCLM_clm (L : E →L[ℝ] ℝ) (T : 𝓓'(Ω, F)) (v : E) :
-    ∂_{v} (smulLeftCLM (L.contDiff : ContDiff ℝ (⊤ : ℕ∞) L) T) =
-      L v • T + smulLeftCLM (L.contDiff : ContDiff ℝ (⊤ : ℕ∞) L) (∂_{v} T) := by
+    ∂_{v} (smulLeftCLM Ω F ⊤ L T) = L v • T + smulLeftCLM Ω F ⊤ L (∂_{v} T) := by
   have h0 : (fun x ↦ L (x - 0)) = L := by
     ext x
     simp
-  have h1 := lineDerivOp_smulLeftCLM_sub_const L 0 T v
-  rwa [smulOp_congr (fun h S ↦ smulLeftCLM h S) h0 _ L.contDiff T,
-    smulOp_congr (fun h S ↦ smulLeftCLM h S) h0 _ L.contDiff (∂_{v} T)] at h1
+  simpa [h0] using lineDerivOp_smulLeftCLM_sub_const L 0 T v
 
 /-- Iterated Leibniz rule for multiplication of a distribution by a continuous linear functional
 `L : E →L[ℝ] ℝ`. -/
 theorem iterate_lineDerivOp_smulLeftCLM_clm (L : E →L[ℝ] ℝ) (T : 𝓓'(Ω, F)) (v : E)
     (k : ℕ) :
-    (LineDeriv.lineDerivOp v)^[k + 1] (smulLeftCLM (L.contDiff : ContDiff ℝ (⊤ : ℕ∞) L) T) =
-      smulLeftCLM (L.contDiff : ContDiff ℝ (⊤ : ℕ∞) L)
-          ((LineDeriv.lineDerivOp v)^[k + 1] T) +
+    (LineDeriv.lineDerivOp v)^[k + 1] (smulLeftCLM Ω F ⊤ L T) =
+      smulLeftCLM Ω F ⊤ L ((LineDeriv.lineDerivOp v)^[k + 1] T) +
         ((k + 1 : ℝ) * L v) • (LineDeriv.lineDerivOp v)^[k] T := by
   have h0 : (fun x ↦ L (x - 0)) = L := by
     ext x
     simp
-  have h1 := iterate_lineDerivOp_smulLeftCLM_sub_const L 0 T v k
-  rwa [smulOp_congr (fun h S ↦ smulLeftCLM h S) h0 _ L.contDiff T,
-    smulOp_congr (fun h S ↦ smulLeftCLM h S) h0 _ L.contDiff
-      ((LineDeriv.lineDerivOp v)^[k + 1] T)] at h1
+  simpa [h0] using iterate_lineDerivOp_smulLeftCLM_sub_const L 0 T v k
 
 end Leibniz
 
@@ -658,23 +575,23 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E} {
 evaluates `g` at `a`, whether `a ∈ Ω` or `a ∉ Ω`. -/
 @[simp]
 theorem smulLeftCLM_delta (hg : ContDiff ℝ n g) (a : E) :
-    smulLeftCLM hg (delta a : 𝓓'^{n}(Ω, ℝ)) = g a • delta a := by
+    smulLeftCLM Ω ℝ n g (delta a) = g a • delta a := by
   ext φ
-  simp
+  simp [smulLeftCLM_apply_apply, TestFunction.smulLeftCLM_apply_apply hg]
 
 /-- A `C^n` scalar function vanishing at `a` annihilates the Dirac mass `delta a`. -/
 theorem smulLeftCLM_delta_eq_zero (hg : ContDiff ℝ n g) {a : E} (ha : g a = 0) :
-    smulLeftCLM hg (delta a : 𝓓'^{n}(Ω, ℝ)) = 0 := by
-  rw [smulLeftCLM_delta, ha, zero_smul]
+    smulLeftCLM Ω ℝ n g (delta a) = 0 := by
+  rw [smulLeftCLM_delta hg, ha, zero_smul]
 
 /-- **First-order Dirac derivative multiplier law**:
 `g • ∂_{v} (delta a) = g a • ∂_{v} (delta a) - (∂_{v} g)(a) • delta a`. -/
 @[simp]
 theorem smulLeftCLM_lineDerivOp_delta (hg : ContDiff ℝ (⊤ : ℕ∞) g) (a v : E) :
-    smulLeftCLM hg (∂_{v} (delta a : 𝓓'(Ω, ℝ))) =
+    smulLeftCLM Ω ℝ ⊤ g (∂_{v} (delta a : 𝓓'(Ω, ℝ))) =
       g a • ∂_{v} (delta a : 𝓓'(Ω, ℝ)) - lineDerivFun v g a • delta a := by
   have h := lineDerivOp_smulLeftCLM hg (delta a : 𝓓'(Ω, ℝ)) v
-  have hd : smulLeftCLM hg (delta a : 𝓓'(Ω, ℝ)) = g a • (delta a : 𝓓'(Ω, ℝ)) :=
+  have hd : smulLeftCLM Ω ℝ ⊤ g (delta a) = g a • (delta a : 𝓓'(Ω, ℝ)) :=
     smulLeftCLM_delta hg a
   have hd' :
       ∂_{v} (g a • (delta a : 𝓓'(Ω, ℝ))) = g a • ∂_{v} (delta a : 𝓓'(Ω, ℝ)) :=
@@ -686,44 +603,31 @@ theorem smulLeftCLM_lineDerivOp_delta (hg : ContDiff ℝ (⊤ : ℕ∞) g) (a v 
 `-(∂_{v} g)(a) • delta a`. -/
 theorem smulLeftCLM_lineDerivOp_delta_of_eq_zero (hg : ContDiff ℝ (⊤ : ℕ∞) g) {a : E}
     (ha : g a = 0) (v : E) :
-    smulLeftCLM hg (∂_{v} (delta a : 𝓓'(Ω, ℝ))) = -(lineDerivFun v g a • delta a) := by
-  rw [smulLeftCLM_lineDerivOp_delta, ha, zero_smul, zero_sub]
+    smulLeftCLM Ω ℝ ⊤ g (∂_{v} (delta a : 𝓓'(Ω, ℝ))) = -(lineDerivFun v g a • delta a) := by
+  rw [smulLeftCLM_lineDerivOp_delta hg, ha, zero_smul, zero_sub]
 
 /-- Any shifted continuous linear functional `x ↦ L (x - a)` annihilates `delta a`. -/
 theorem smulLeftCLM_sub_const_delta (L : E →L[ℝ] ℝ) (a : E) :
-    smulLeftCLM
-        (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-          ContDiff ℝ n fun x ↦ L (x - a))
-        (delta a : 𝓓'^{n}(Ω, ℝ)) = 0 :=
-  smulLeftCLM_delta_eq_zero _ (by simp)
+    smulLeftCLM Ω ℝ n (fun x ↦ L (x - a)) (delta a) = 0 :=
+  smulLeftCLM_delta_eq_zero (L.contDiff.comp (contDiff_id.sub contDiff_const)) (by simp)
 
 /-- Multiplying `∂_{v} (delta a)` by `x ↦ L (x - a)` yields `-(L v • delta a)`. -/
 theorem smulLeftCLM_sub_const_lineDerivOp_delta (L : E →L[ℝ] ℝ) (a v : E) :
-    smulLeftCLM
-        (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-          ContDiff ℝ (⊤ : ℕ∞) fun x ↦ L (x - a))
-        (∂_{v} (delta a : 𝓓'(Ω, ℝ))) =
-      -(L v • delta a) := by
-  let hL : ContDiff ℝ (⊤ : ℕ∞) (fun x ↦ L (x - a)) :=
+    smulLeftCLM Ω ℝ ⊤ (fun x ↦ L (x - a)) (∂_{v} (delta a : 𝓓'(Ω, ℝ))) = -(L v • delta a) := by
+  have hL : ContDiff ℝ (⊤ : ℕ∞) (fun x ↦ L (x - a)) :=
     L.contDiff.comp (contDiff_id.sub contDiff_const)
-  change smulLeftCLM hL (∂_{v} (delta a : 𝓓'(Ω, ℝ))) = -(L v • delta a)
   rw [smulLeftCLM_lineDerivOp_delta_of_eq_zero hL (by simp), lineDerivFun_sub_const]
 
 /-- Multiplying the `(k + 1)`-th iterated directional derivative `(∂_{v})^[k + 1] (delta a)` by
 `x ↦ L (x - a)` lowers the order to `-(((k + 1) * L v) • (∂_{v})^[k] (delta a))`. -/
 theorem smulLeftCLM_sub_const_iterate_lineDerivOp_delta (L : E →L[ℝ] ℝ) (a v : E) (k : ℕ) :
-    smulLeftCLM
-        (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-          ContDiff ℝ (⊤ : ℕ∞) fun x ↦ L (x - a))
-        ((LineDeriv.lineDerivOp v)^[k + 1] (delta a : 𝓓'(Ω, ℝ))) =
+    smulLeftCLM Ω ℝ ⊤ (fun x ↦ L (x - a))
+        ((LineDeriv.lineDerivOp v)^[k + 1] (delta a)) =
       -(((k + 1 : ℝ) * L v) • (LineDeriv.lineDerivOp v)^[k] (delta a)) := by
   have h := iterate_lineDerivOp_smulLeftCLM_sub_const L a (delta a : 𝓓'(Ω, ℝ)) v k
   have hzero :
       (LineDeriv.lineDerivOp v)^[k + 1]
-          (smulLeftCLM
-            (L.contDiff.comp (contDiff_id.sub contDiff_const) :
-              ContDiff ℝ (⊤ : ℕ∞) fun x ↦ L (x - a))
-            (delta a : 𝓓'(Ω, ℝ))) = 0 := by
+          (smulLeftCLM Ω ℝ ⊤ (fun x ↦ L (x - a)) (delta a)) = 0 := by
     rw [smulLeftCLM_sub_const_delta]
     clear h
     induction k with
@@ -743,8 +647,8 @@ variable {Ω : Opens ℝ}
 /-- On the real line, multiplying `(∂_{1})^[k + 1] (delta a)` by `x ↦ x - a` yields
 `-((k + 1) • (∂_{1})^[k] (delta a))`. -/
 theorem smulLeftCLM_sub_iterate_lineDerivOp_succ_delta (a : ℝ) (k : ℕ) :
-    smulLeftCLM (contDiff_id.sub contDiff_const : ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ x - a)
-        ((LineDeriv.lineDerivOp (1 : ℝ))^[k + 1] (delta a : 𝓓'(Ω, ℝ))) =
+    smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ x - a)
+        ((LineDeriv.lineDerivOp (1 : ℝ))^[k + 1] (delta a)) =
       -((k + 1 : ℝ) • (LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a)) := by
   have h := smulLeftCLM_sub_const_iterate_lineDerivOp_delta (Ω := Ω)
     (ContinuousLinearMap.id ℝ ℝ) a 1 k
@@ -753,10 +657,8 @@ theorem smulLeftCLM_sub_iterate_lineDerivOp_succ_delta (a : ℝ) (k : ℕ) :
 /-- **Coordinate-power Dirac derivative identity (`m ≤ k`, descending factorial form)**: on `ℝ`,
 `(x - a)^m • ∂_1^k δ_a = ((-1)^m * k.descFactorial m) • ∂_1^(k - m) δ_a` for `m ≤ k`. -/
 theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_le (a : ℝ) {m k : ℕ} (hmk : m ≤ k) :
-    smulLeftCLM
-        ((contDiff_id.sub contDiff_const).pow m :
-          ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ (x - a) ^ m)
-        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a : 𝓓'(Ω, ℝ))) =
+    smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ (x - a) ^ m)
+        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a)) =
       ((-1 : ℝ) ^ m * (Nat.descFactorial k m : ℝ)) •
         (LineDeriv.lineDerivOp (1 : ℝ))^[k - m] (delta a) := by
   induction m generalizing k with
@@ -764,8 +666,7 @@ theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_le (a : ℝ) {m k : ℕ
     have hpow0 : (fun x : ℝ ↦ (x - a) ^ 0) = fun _ ↦ (1 : ℝ) := by
       ext x
       simp
-    rw [smulOp_congr (fun h S ↦ smulLeftCLM h S) hpow0 _ (contDiff_const (c := (1 : ℝ))) _,
-      smulLeftCLM_const]
+    rw [hpow0, smulLeftCLM_const]
     simp
   | succ m ih =>
     obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
@@ -779,8 +680,7 @@ theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_le (a : ℝ) {m k : ℕ
       (contDiff_id.sub contDiff_const).pow m
     have h1 : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ x - a) :=
       contDiff_id.sub contDiff_const
-    rw [smulOp_congr (fun h S ↦ smulLeftCLM h S) hpow _ (hm.mul h1) _,
-      ← smulLeftCLM_smulLeftCLM hm h1,
+    rw [hpow, ← smulLeftCLM_smulLeftCLM hm h1,
       smulLeftCLM_sub_iterate_lineDerivOp_succ_delta a k',
       map_neg, map_smul, ih hmk', Nat.succ_sub_succ_eq_sub, Nat.succ_descFactorial_succ,
       smul_smul, ← neg_smul]
@@ -792,10 +692,8 @@ theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_le (a : ℝ) {m k : ℕ
 `(x - a)^m • ∂_1^k δ_a = ((-1)^m * (k! / (k - m)!)) • ∂_1^(k - m) δ_a` for `m ≤ k`. -/
 theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_eq_div_factorial (a : ℝ) {m k : ℕ}
     (hmk : m ≤ k) :
-    smulLeftCLM
-        ((contDiff_id.sub contDiff_const).pow m :
-          ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ (x - a) ^ m)
-        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a : 𝓓'(Ω, ℝ))) =
+    smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ (x - a) ^ m)
+        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a)) =
       ((-1 : ℝ) ^ m * ((k.factorial : ℝ) / ((k - m).factorial : ℝ))) •
         (LineDeriv.lineDerivOp (1 : ℝ))^[k - m] (delta a) := by
   rw [smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_le a hmk, Nat.descFactorial_eq_div hmk,
@@ -805,10 +703,8 @@ theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_eq_div_factorial (a : ℝ)
 /-- **Diagonal Dirac derivative evaluation (`m = k`)**: on `ℝ`,
 `(x - a)^k • ∂_1^k δ_a = ((-1)^k * k!) • δ_a`. -/
 theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_self (a : ℝ) (k : ℕ) :
-    smulLeftCLM
-        ((contDiff_id.sub contDiff_const).pow k :
-          ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ (x - a) ^ k)
-        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a : 𝓓'(Ω, ℝ))) =
+    smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ (x - a) ^ k)
+        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a)) =
       ((-1 : ℝ) ^ k * (k.factorial : ℝ)) • delta a := by
   simpa [Nat.descFactorial_self] using
     smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_le (Ω := Ω) a (le_refl k)
@@ -816,10 +712,8 @@ theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_self (a : ℝ) (k : ℕ) :
 /-- **Coordinate-power Dirac derivative annihilation (`k < m`)**: on `ℝ`, `(x - a)^m` annihilates
 `∂_1^k δ_a` whenever `k < m`. -/
 theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_lt (a : ℝ) {m k : ℕ} (hkm : k < m) :
-    smulLeftCLM
-        ((contDiff_id.sub contDiff_const).pow m :
-          ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ (x - a) ^ m)
-        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a : 𝓓'(Ω, ℝ))) = 0 := by
+    smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ (x - a) ^ m)
+        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a)) = 0 := by
   have hpow :
       (fun x : ℝ ↦ (x - a) ^ m) =
         (fun x : ℝ ↦ (x - a) ^ (m - (k + 1))) *
@@ -833,8 +727,9 @@ theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_lt (a : ℝ) {m k : ℕ
     contDiff_id.sub contDiff_const
   have hk : ContDiff ℝ (⊤ : ℕ∞) (fun x : ℝ ↦ (x - a) ^ k) :=
     (contDiff_id.sub contDiff_const).pow k
-  rw [smulOp_congr (fun h S ↦ smulLeftCLM h S) hpow _ (hrest.mul (h1.mul hk)) _,
-    ← smulLeftCLM_smulLeftCLM hrest (h1.mul hk),
+  have h1k : ContDiff ℝ (⊤ : ℕ∞) ((fun x : ℝ ↦ x - a) * (fun x : ℝ ↦ (x - a) ^ k)) :=
+    h1.mul hk
+  rw [hpow, ← smulLeftCLM_smulLeftCLM hrest h1k,
     ← smulLeftCLM_smulLeftCLM h1 hk,
     smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_self a k,
     map_smul, smulLeftCLM_delta_eq_zero h1 (sub_self a), smul_zero, map_zero]
@@ -843,10 +738,8 @@ theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta_of_lt (a : ℝ) {m k : ℕ
 `m k : ℕ`, `(x - a)^m • ∂_1^k δ_a` equals
 `((-1)^m * k.descFactorial m) • ∂_1^(k - m) δ_a` when `m ≤ k` and `0` when `k < m`. -/
 theorem smulLeftCLM_sub_pow_iterate_lineDerivOp_delta (a : ℝ) (m k : ℕ) :
-    smulLeftCLM
-        ((contDiff_id.sub contDiff_const).pow m :
-          ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ (x - a) ^ m)
-        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a : 𝓓'(Ω, ℝ))) =
+    smulLeftCLM Ω ℝ ⊤ (fun x : ℝ ↦ (x - a) ^ m)
+        ((LineDeriv.lineDerivOp (1 : ℝ))^[k] (delta a)) =
       if m ≤ k then
         ((-1 : ℝ) ^ m * (Nat.descFactorial k m : ℝ)) •
           (LineDeriv.lineDerivOp (1 : ℝ))^[k - m] (delta a)
@@ -884,16 +777,17 @@ theorem delta_ne_zero_of_mem {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
 /-- Concrete specialization on `ℝ`: multiplying `∂_{1} (delta 0)` by `x ↦ x` yields
 `-delta 0`. -/
 theorem smulLeftCLM_id_lineDerivOp_delta_zero :
-    smulLeftCLM (contDiff_id : ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ x)
+    smulLeftCLM (⊤ : Opens ℝ) ℝ ⊤ (fun x : ℝ ↦ x)
         (∂_{(1 : ℝ)} (delta 0 : 𝓓'((⊤ : Opens ℝ), ℝ))) =
       -delta 0 := by
+  rw [smulLeftCLM_lineDerivOp_delta (g := fun x : ℝ ↦ x) contDiff_id]
   simp
 
 /-- Non-vacuity witness on `𝓓'((⊤ : Opens ℝ), ℝ)` exhibiting a classical distribution `T`
 whose coordinate multiple `x • T` equals `-delta 0 ≠ 0`. -/
 theorem exists_smulLeftCLM_lineDerivOp_delta_ne_zero :
     ∃ T : 𝓓'((⊤ : Opens ℝ), ℝ),
-      smulLeftCLM (contDiff_id : ContDiff ℝ (⊤ : ℕ∞) fun x : ℝ ↦ x) T = -delta 0 ∧
+      smulLeftCLM (⊤ : Opens ℝ) ℝ ⊤ (fun x : ℝ ↦ x) T = -delta 0 ∧
         -(delta 0 : 𝓓'((⊤ : Opens ℝ), ℝ)) ≠ 0 :=
   ⟨∂_{(1 : ℝ)} (delta 0), smulLeftCLM_id_lineDerivOp_delta_zero,
     neg_ne_zero.mpr (delta_ne_zero_of_mem trivial)⟩

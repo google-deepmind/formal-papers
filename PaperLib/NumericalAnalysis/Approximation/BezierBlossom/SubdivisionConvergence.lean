@@ -22,6 +22,12 @@ convex-hull sharpness obstruction when an interior or boundary point is strictly
 - `Bezier.subdivideVolControl_sub_evalVol_greville_le`
 - `Bezier.exists_subdivideVolControl_pos_of_pos`
 - `Bezier.exists_subdivideVolControl_not_pos_of_interior_neg`
+
+## References
+
+* Yingying Yu, Yashu Liu, Jiaxuan Li, Xin Li, Ye Ji, et al., *Regularity analysis and
+  verification of Coons volume mappings*, arXiv:2512.21656 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

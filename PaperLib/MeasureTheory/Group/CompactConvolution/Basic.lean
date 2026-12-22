@@ -36,6 +36,11 @@ probability measure on compact Hausdorff topological groups.
   combinations and finite-support characterization.
 * `MeasureTheory.RegularProbabilityMeasure.haarProb`,
   `MeasureTheory.RegularProbabilityMeasure.support_haarProb`: normalized Haar probability measure.
+
+## References
+
+* M. N. N. Namboodiri, *Regularity Of The Semi-group Of Regular Probability Measures On Compact
+  Hausdorff Topological Groups*, arXiv:2204.09478 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

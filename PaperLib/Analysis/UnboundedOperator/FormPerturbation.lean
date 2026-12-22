@@ -9,6 +9,7 @@ public import PaperLib.Analysis.MagneticSchrodinger.FormOperator
 public import PaperLib.Analysis.UnboundedOperator.SpectralTheorem
 
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 
 /-!
 # KLMN Form Perturbation, Norm-Resolvent Form Convergence, and Trotter–Kato Unitary Dynamics
@@ -26,9 +27,9 @@ dynamics, and unitary-conjugation / scalar-shift theory on complex Hilbert space
    factorization, strong/norm resolvent-point transfer from any common resolvent point `z₀`
    (including real shifts `-μ`) to nonreal `z`, and general-filter strong convergence of the
    bounded continuous functional calculus and `pvmUnitaryGroup`.
-4. **Unitary Conjugation & Real Scalar Shifts**: domain, resolvent, and unitary-group conjugation
-   for `LinearPMap.unitaryConj`, strong resolvent / unitary-group convergence under strongly
-   convergent unitary equivalences, and unitary-group phase factorization for `subScalar`.
+4. **Unitary Conjugation & Real Scalar Shifts**: strong resolvent / unitary-group convergence
+   under strongly convergent unitary equivalences (`LinearPMap.conj`), unitary-group conjugation,
+   and unitary-group phase factorization for `subScalar`.
 5. **Non-vacuity witness** on `EuclideanSpace ℂ (Fin 2)`.
 
 ## Main declarations
@@ -47,8 +48,7 @@ dynamics, and unitary-conjugation / scalar-shift theory on complex Hilbert space
   `tendsto_norm_resolvent_of_tendsto_norm_resolvent_at`,
   `tendsto_integral_realSpectralPVM_of_tendsto_resolvent`,
   `tendsto_pvmUnitaryGroup_of_tendsto_resolvent`, `tendsto_pvmUnitaryGroup_of_tendsto_resolvent_at`,
-  `coe_unitaryConj_domain`, `isResolventAt_unitaryConj`, `mem_resolventSet_unitaryConj_iff`,
-  `resolvent_unitaryConj`, `tendsto_symm_of_tendsto_linearIsometryEquiv`,
+  `tendsto_symm_of_tendsto_linearIsometryEquiv`,
   `tendsto_resolvent_unitaryConj`, `pvmUnitaryGroup_realSpectralPVM_unitaryConj`,
   `tendsto_pvmUnitaryGroup_unitaryConj`, `isSelfAdjoint_subScalar_ofReal`,
   `realSpectralPVM_subScalar_ofReal`, `pvmUnitaryGroup_realSpectralPVM_subScalar_ofReal`,
@@ -174,17 +174,19 @@ theorem isResolventAt_neg_formInv_shiftedForm [CompleteSpace V] {ι : V →L[ℂ
     exact (hshift (R F) (hmem_s F) (hmem F)).symm.trans
       (formOperator_formInv (shiftedForm_herm hq_herm μ) hq_coer hι_inj hι_dense F)
   · set u' : (formOperator ι (shiftedForm ι q μ) hι_inj hι_dense).domain :=
-      ⟨(u : H), (formOperator_shiftedForm_domain hι_inj hι_dense μ).symm ▸ u.2⟩
-    rw [neg_apply, neg_smul, ← neg_add', map_neg, neg_neg, add_comm, ← hshift (u : H) u'.2 u.2]
+      ⟨(u : H), (formOperator_shiftedForm_domain hι_inj hι_dense μ).symm ▸ u.property⟩
+    rw [neg_apply, neg_smul, ← neg_add', map_neg, neg_neg, add_comm, ← hshift
+        (u : H) u'.property u.property]
     exact formInv_formOperator (shiftedForm_herm hq_herm μ) hq_coer hι_inj hι_dense u'
 
-/-- When `shiftedForm ι q μ` is coercive, `-(μ : ℂ)` lies in `(formOperator ι q).resolventSet`. -/
+/-- When `shiftedForm ι q μ` is coercive, `-(μ : ℂ)` lies in
+`(formOperator ι q).continuousResolventSet`. -/
 theorem neg_ofReal_mem_resolventSet_formOperator [CompleteSpace V] {ι : V →L[ℂ] H}
     {q : V →L⋆[ℂ] V →L[ℂ] ℂ} (hι_inj : Function.Injective ι) (hι_dense : DenseRange ι)
     (hq_herm : ∀ u v : V, conj (q u v) = q v u) {μ : ℝ}
     (hq_coer : (shiftedForm ι q μ).IsSesqCoercive) :
-    -(μ : ℂ) ∈ (formOperator ι q hι_inj hι_dense).resolventSet :=
-  (isResolventAt_neg_formInv_shiftedForm hι_inj hι_dense hq_herm hq_coer).mem_resolventSet
+    -(μ : ℂ) ∈ (formOperator ι q hι_inj hι_dense).continuousResolventSet :=
+  (isResolventAt_neg_formInv_shiftedForm hι_inj hι_dense hq_herm hq_coer).mem_continuousResolventSet
 
 /-- Explicit formula for the resolvent of a semibounded `formOperator` at `-(μ : ℂ)`. -/
 theorem resolvent_formOperator_neg_of_shiftedForm_coercive [CompleteSpace V] {ι : V →L[ℂ] H}
@@ -605,8 +607,8 @@ common resolvent points `z, z₀`, `T₁.resolvent z - T₂.resolvent z =
 (1 + (z₀ - z) • T₁.resolvent z) * (T₁.resolvent z₀ - T₂.resolvent z₀) *
 (1 + (z₀ - z) • T₂.resolvent z)`, with no smallness condition on `z₀ - z`. -/
 theorem resolvent_sub_resolvent_factor {T₁ T₂ : E →ₗ.[𝕜] E} {z z₀ : 𝕜}
-    (hz₁ : z ∈ T₁.resolventSet) (hz₀₁ : z₀ ∈ T₁.resolventSet)
-    (hz₂ : z ∈ T₂.resolventSet) (hz₀₂ : z₀ ∈ T₂.resolventSet) :
+    (hz₁ : z ∈ T₁.continuousResolventSet) (hz₀₁ : z₀ ∈ T₁.continuousResolventSet)
+    (hz₂ : z ∈ T₂.continuousResolventSet) (hz₀₂ : z₀ ∈ T₂.continuousResolventSet) :
     T₁.resolvent z - T₂.resolvent z =
       (1 + (z₀ - z) • T₁.resolvent z) * (T₁.resolvent z₀ - T₂.resolvent z₀) *
         (1 + (z₀ - z) • T₂.resolvent z) := by
@@ -632,11 +634,11 @@ theorem resolvent_sub_resolvent_factor {T₁ T₂ : E →ₗ.[𝕜] E} {z z₀ :
 variable [CompleteSpace E]
 
 /-- Every real point `lam < γ` strictly below a lower bound `γ` of a self-adjoint operator `A`
-belongs to `A.resolventSet`. -/
+belongs to `A.continuousResolventSet`. -/
 theorem HasLowerBound.ofReal_mem_resolventSet {A : E →ₗ.[𝕜] E} {γ lam : ℝ}
     (hA_lb : A.HasLowerBound γ) (hA : IsSelfAdjoint A) (hlam : lam < γ) :
-    (lam : 𝕜) ∈ A.resolventSet :=
-  hA.mem_resolventSet_of_norm_le (sub_pos.mpr hlam) fun x ↦ by
+    (lam : 𝕜) ∈ A.continuousResolventSet :=
+  hA.mem_continuousResolventSet_of_norm_le (sub_pos.mpr hlam) fun x ↦ by
     rw [norm_sub_rev]; exact hA_lb.mul_norm_le_norm_sub_smul lam x
 
 private lemma norm_one_add_smul_resolvent_le {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A)
@@ -652,7 +654,8 @@ along `l`, then `(T i).resolvent z → T₀.resolvent z` strongly at every nonre
 theorem tendsto_resolvent_of_tendsto_resolvent_at {α : Type*} {l : Filter α}
     {T : α → E →ₗ.[𝕜] E} {T₀ : E →ₗ.[𝕜] E}
     (hT : ∀ᶠ i in l, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
-    {z₀ : 𝕜} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : 𝕜} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : ∀ x : E, Tendsto (fun i ↦ (T i).resolvent z₀ x) l (𝓝 (T₀.resolvent z₀ x)))
     {z : 𝕜} (hz : RCLike.im z ≠ 0) (x : E) :
     Tendsto (fun i ↦ (T i).resolvent z x) l (𝓝 (T₀.resolvent z x)) := by
@@ -664,8 +667,8 @@ theorem tendsto_resolvent_of_tendsto_resolvent_at {α : Type*} {l : Filter α}
   refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
   filter_upwards [hT, hz₀] with i hi_sa hi_z₀
   have hfac := congrArg (fun M : E →L[𝕜] E ↦ M x)
-    (resolvent_sub_resolvent_factor (hi_sa.mem_resolventSet_of_im_ne_zero hz) hi_z₀
-      (hT₀.mem_resolventSet_of_im_ne_zero hz) hz₀_0)
+    (resolvent_sub_resolvent_factor (hi_sa.mem_continuousResolventSet_of_im_ne_zero hz) hi_z₀
+      (hT₀.mem_continuousResolventSet_of_im_ne_zero hz) hz₀_0)
   rw [show (T i).resolvent z x - T₀.resolvent z x =
       (1 + (z₀ - z) • (T i).resolvent z) ((T i).resolvent z₀ w - T₀.resolvent z₀ w) by
     simpa [w, _root_.sub_apply, mul_apply_eq_comp] using hfac]
@@ -678,7 +681,8 @@ theorem tendsto_resolvent_of_tendsto_resolvent_at {α : Type*} {l : Filter α}
 theorem tendsto_norm_resolvent_of_tendsto_norm_resolvent_at {α : Type*} {l : Filter α}
     {T : α → E →ₗ.[𝕜] E} {T₀ : E →ₗ.[𝕜] E}
     (hT : ∀ᶠ i in l, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
-    {z₀ : 𝕜} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : 𝕜} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : Tendsto (fun i ↦ ‖(T i).resolvent z₀ - T₀.resolvent z₀‖) l (𝓝 0))
     {z : 𝕜} (hz : RCLike.im z ≠ 0) :
     Tendsto (fun i ↦ ‖(T i).resolvent z - T₀.resolvent z‖) l (𝓝 0) := by
@@ -687,8 +691,8 @@ theorem tendsto_norm_resolvent_of_tendsto_norm_resolvent_at {α : Type*} {l : Fi
   refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
     (by simpa using hconv.const_mul (K ^ 2))
   filter_upwards [hT, hz₀] with i hi_sa hi_z₀
-  rw [resolvent_sub_resolvent_factor (hi_sa.mem_resolventSet_of_im_ne_zero hz) hi_z₀
-    (hT₀.mem_resolventSet_of_im_ne_zero hz) hz₀_0]
+  rw [resolvent_sub_resolvent_factor (hi_sa.mem_continuousResolventSet_of_im_ne_zero hz) hi_z₀
+    (hT₀.mem_continuousResolventSet_of_im_ne_zero hz) hz₀_0]
   exact ((ContinuousLinearMap.opNorm_comp_le _ _).trans
     (mul_le_mul ((ContinuousLinearMap.opNorm_comp_le _ _).trans
       (mul_le_mul_of_nonneg_right (norm_one_add_smul_resolvent_le hi_sa z₀ hz) (norm_nonneg _)))
@@ -784,7 +788,7 @@ private lemma tendsto_integral_comp_cayleyUnitSphere {α : Type*} {l : Filter α
     ((T i).realSpectralPVM (hT i)).map cayleyUnitSphere continuous_cayleyUnitSphere.measurable
   let Pc₀ := (T₀.realSpectralPVM hT₀).map cayleyUnitSphere continuous_cayleyUnitSphere.measurable
   obtain ⟨hcay, hstar⟩ := tendsto_cayley_and_star_of_tendsto_resolvent_neg_I hT hT₀ hres
-  let zId : C(Metric.sphere (0 : ℂ) 1, ℂ) := ⟨fun z ↦ (z : ℂ), continuous_subtype_val⟩
+  let zId : C(Metric.sphere (0 : ℂ) 1, ℂ) := ⟨fun z ↦ (z : ℂ), continuous_subtypeVal⟩
   have hzId_eq (A : H →ₗ.[ℂ] H) (hA : IsSelfAdjoint A) :
       Φ ((A.realSpectralPVM hA).map cayleyUnitSphere continuous_cayleyUnitSphere.measurable) zId =
         A.cayley := by
@@ -897,21 +901,21 @@ private lemma exists_continuousMap_sphere_comp_eq_mul_rNegI (f : BoundedBorelFun
               div_lt_div_of_pos_right (mul_lt_mul_of_pos_left hdist (by positivity)) two_pos
         _ = ε := by field_simp [hne]
     · have hopen : IsOpen {w : Metric.sphere (0 : ℂ) 1 | (w : ℂ) ≠ 1} :=
-        isOpen_ne.preimage continuous_subtype_val
+        isOpen_ne.preimage continuous_subtypeVal
       have hkay : ContinuousAt (fun w : Metric.sphere (0 : ℂ) 1 ↦ cayleyInv (w : ℂ)) w₀ := by
         simp only [cayleyInv_def]
         exact Complex.continuous_re.continuousAt.comp
-          (((continuous_const.mul (continuous_const.add continuous_subtype_val)).continuousAt).div
-            (continuous_const.sub continuous_subtype_val).continuousAt
+          (((continuous_const.mul (continuous_const.add continuous_subtypeVal)).continuousAt).div
+            (continuous_const.sub continuous_subtypeVal).continuousAt
             (sub_ne_zero.mpr (Ne.symm hw₀)))
       exact ((((hf.continuousAt.comp hkay).mul
-        (continuous_subtype_val.sub (continuous_const (y := (1 : ℂ)))).continuousAt).div_const
+        (continuous_subtypeVal.sub (continuous_const (y := (1 : ℂ)))).continuousAt).div_const
         (2 * Complex.I))).congr (Filter.Eventually.mono (hopen.mem_nhds hw₀) fun w hw ↦ by
           simp [F_fun, show (w : ℂ) ≠ 1 from hw])
   refine ⟨⟨F_fun, hF_cont⟩, ?_⟩; ext t
   simp only [BoundedBorelFunction.compStarAlgHom'_apply, BoundedBorelFunction.ofContinuousMap_apply,
     ContinuousMap.coe_mk, cayleyUnitSphere, F_fun, cayleyMap_ne_one t, ↓reduceIte,
-    cayleyInv_cayleyMap, BoundedBorelFunction.mul_apply, rNegISym_apply]
+    cayleyInv_cayleyMap, _root_.mul_apply, rNegISym_apply]
   rw [cayleyMap_eq_one_add, add_sub_cancel_left]; field_simp [Complex.I_ne_zero]
 
 /-- **General-filter strong convergence of the bounded continuous functional calculus**:
@@ -946,7 +950,7 @@ theorem tendsto_integral_realSpectralPVM_of_tendsto_resolvent {α : Type*} {l : 
         (𝓝 ((T₀.realSpectralPVM hT₀).integral f (u : H))) := by
     set y : H := (-Complex.I) • (u : H) - T₀ u
     have hu_eq : (u : H) = T₀.resolvent (-Complex.I) y :=
-      (resolvent_smul_sub_apply hT₀.neg_I_mem_resolventSet u).symm
+      (resolvent_smul_sub_apply hT₀.neg_I_mem_continuousResolventSet u).symm
     rw [tendsto_iff_norm_sub_tendsto_zero]
     have h1 : Tendsto (fun i ↦ ‖f‖ * ‖(u : H) - (T i).resolvent (-Complex.I) y‖) l (𝓝 0) := by
       rw [hu_eq]; simpa only [mul_zero, norm_sub_rev] using
@@ -1012,7 +1016,8 @@ for every `t : ℝ` and `x : H`. -/
 theorem tendsto_pvmUnitaryGroup_of_tendsto_resolvent_at {α : Type*} {l : Filter α}
     {T : α → H →ₗ.[ℂ] H} {T₀ : H →ₗ.[ℂ] H}
     (hT : ∀ i, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
-    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : ∀ x : H, Tendsto (fun i ↦ (T i).resolvent z₀ x) l (𝓝 (T₀.resolvent z₀ x)))
     (t : ℝ) (x : H) :
     Tendsto (fun i ↦ pvmUnitaryGroup ((T i).realSpectralPVM (hT i)) t x) l
@@ -1033,48 +1038,6 @@ variable {𝕜 H H' : Type*} [RCLike 𝕜]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H']
 
-/-- The domain carrier of `unitaryConj U A` is the image `U '' A.domain`. -/
-theorem coe_unitaryConj_domain (U : H ≃ₗᵢ[𝕜] H') (A : H →ₗ.[𝕜] H) :
-    ((unitaryConj U A).domain : Set H') = U '' (A.domain : Set H) := by
-  ext y; simp only [SetLike.mem_coe, mem_unitaryConj_domain_iff, Set.mem_image]
-  exact ⟨fun hy ↦ ⟨U.symm y, hy, U.apply_symm_apply y⟩,
-    by rintro ⟨x, hx, rfl⟩; rwa [U.symm_apply_apply]⟩
-
-/-- Conjugating a continuous resolvent witness `IsResolventAt A z R` by `U : H ≃ₗᵢ[𝕜] H'`. -/
-theorem isResolventAt_unitaryConj {U : H ≃ₗᵢ[𝕜] H'} {A : H →ₗ.[𝕜] H} {z : 𝕜} {R : H →L[𝕜] H}
-    (hR : IsResolventAt A z R) :
-    IsResolventAt (unitaryConj U A) z ((U : H →L[𝕜] H') ∘L R ∘L (U.symm : H' →L[𝕜] H)) := by
-  have hmem (y : H') : ((U : H →L[𝕜] H') ∘L R ∘L (U.symm : H' →L[𝕜] H)) y ∈
-      (unitaryConj U A).domain := by
-    rw [mem_unitaryConj_domain_iff]; simpa using hR.mem_domain (U.symm y)
-  refine ⟨hmem, fun y ↦ ?_, fun x ↦ ?_⟩
-  · set v : A.domain := ⟨R (U.symm y), hR.mem_domain (U.symm y)⟩
-    have hsub : (⟨((U : H →L[𝕜] H') ∘L R ∘L (U.symm : H' →L[𝕜] H)) y, hmem y⟩ :
-        (unitaryConj U A).domain) = ⟨U (v : H), map_mem_unitaryConj_domain U A v⟩ := Subtype.ext rfl
-    rw [hsub, unitaryConj_apply_map]; change z • U (v : H) - U (A v) = y
-    rw [← U.map_smul, ← U.map_sub, hR.smul_sub_apply (U.symm y), U.apply_symm_apply]
-  · set u : A.domain := ⟨U.symm (x : H'), (mem_unitaryConj_domain_iff).mp x.2⟩
-    change U (R (U.symm (z • (x : H') - unitaryConj U A x))) = (x : H')
-    rw [unitaryConj_apply, U.symm.map_sub, U.symm.map_smul, U.symm_apply_apply]
-    change U (R (z • (u : H) - A u)) = (x : H'); rw [hR.apply_smul_sub u, U.apply_symm_apply]
-
-/-- Unitary conjugation preserves the resolvent set at every spectral parameter `z`. -/
-@[simp] theorem mem_resolventSet_unitaryConj_iff (U : H ≃ₗᵢ[𝕜] H') (A : H →ₗ.[𝕜] H) (z : 𝕜) :
-    z ∈ (unitaryConj U A).resolventSet ↔ z ∈ A.resolventSet := by
-  refine ⟨fun hz ↦ ?_,
-    fun hz ↦ (isResolventAt_unitaryConj (isResolventAt_resolvent hz)).mem_resolventSet⟩
-  have hsym := isResolventAt_unitaryConj (U := U.symm) (isResolventAt_resolvent hz)
-  rw [show unitaryConj U.symm (unitaryConj U A) = A from
-    LinearPMap.ext (by ext x; simp) fun _ _ _ ↦ by simp] at hsym
-  exact hsym.mem_resolventSet
-
-/-- **Resolvent conjugation**: `(unitaryConj U A).resolvent z = U ∘L A.resolvent z ∘L U⁻¹`. -/
-theorem resolvent_unitaryConj (U : H ≃ₗᵢ[𝕜] H') {A : H →ₗ.[𝕜] H} {z : 𝕜}
-    (hz : z ∈ A.resolventSet) :
-    (unitaryConj U A).resolvent z =
-      (U : H →L[𝕜] H') ∘L A.resolvent z ∘L (U.symm : H' →L[𝕜] H) :=
-  resolvent_eq_of_isResolventAt (isResolventAt_unitaryConj (isResolventAt_resolvent hz))
-
 /-- Strong convergence of linear isometric equivalences `U i → U₀` automatically implies strong
 convergence of their inverses `(U i).symm → U₀.symm`. -/
 theorem tendsto_symm_of_tendsto_linearIsometryEquiv {α : Type*} {l : Filter α}
@@ -1088,19 +1051,19 @@ theorem tendsto_symm_of_tendsto_linearIsometryEquiv {α : Type*} {l : Filter α}
   simp_rw [hnorm]; exact tendsto_iff_norm_sub_tendsto_zero.mp (hU (U₀.symm y))
 
 /-- **Strong resolvent convergence under unitary conjugation**: if `U i → U₀` strongly and
-`T i → T₀` strongly at nonreal `z`, then `(unitaryConj (U i) (T i)).resolvent z →
-(unitaryConj U₀ T₀).resolvent z` strongly. -/
+`T i → T₀` strongly at nonreal `z`, then `((T i).conj (U i)).resolvent z →
+(T₀.conj U₀).resolvent z` strongly. -/
 theorem tendsto_resolvent_unitaryConj [CompleteSpace H]
     {α : Type*} {l : Filter α}
     {U : α → H ≃ₗᵢ[𝕜] H'} {U₀ : H ≃ₗᵢ[𝕜] H'} {T : α → H →ₗ.[𝕜] H} {T₀ : H →ₗ.[𝕜] H}
     (hT : ∀ᶠ i in l, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
     (hU : ∀ x : H, Tendsto (fun i ↦ U i x) l (𝓝 (U₀ x))) {z : 𝕜} (hz : RCLike.im z ≠ 0)
     (hres : ∀ x : H, Tendsto (fun i ↦ (T i).resolvent z x) l (𝓝 (T₀.resolvent z x))) (y : H') :
-    Tendsto (fun i ↦ (unitaryConj (U i) (T i)).resolvent z y) l
-      (𝓝 ((unitaryConj U₀ T₀).resolvent z y)) := by
+    Tendsto (fun i ↦ ((T i).conj ((U i : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).resolvent z y) l
+      (𝓝 ((T₀.conj ((U₀ : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).resolvent z y)) := by
   have hUsym := tendsto_symm_of_tendsto_linearIsometryEquiv hU y; set x₀ : H := U₀.symm y
-  rw [show (unitaryConj U₀ T₀).resolvent z y = U₀ (T₀.resolvent z x₀) by
-    rw [resolvent_unitaryConj U₀ (hT₀.mem_resolventSet_of_im_ne_zero hz)]; rfl,
+  rw [show (T₀.conj ((U₀ : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).resolvent z y = U₀ (T₀.resolvent z x₀) by
+    rw [resolvent_conj (U₀ : H ≃L[𝕜] H') (hT₀.mem_continuousResolventSet_of_im_ne_zero hz)]; rfl,
     tendsto_iff_norm_sub_tendsto_zero]
   have hlim1 : Tendsto (fun i ↦ |RCLike.im z|⁻¹ * ‖(U i).symm y - x₀‖) l (𝓝 0) := by
     simpa using (tendsto_iff_norm_sub_tendsto_zero.mp hUsym).const_mul |RCLike.im z|⁻¹
@@ -1111,8 +1074,10 @@ theorem tendsto_resolvent_unitaryConj [CompleteSpace H]
       (tendsto_iff_norm_sub_tendsto_zero.mp (hU (T₀.resolvent z x₀)))
   refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hsum
   filter_upwards [hT] with i hi_sa
-  rw [show (unitaryConj (U i) (T i)).resolvent z y = U i ((T i).resolvent z ((U i).symm y)) by
-    rw [resolvent_unitaryConj (U i) (hi_sa.mem_resolventSet_of_im_ne_zero hz)]; rfl]
+  rw [show ((T i).conj ((U i : H ≃L[𝕜] H') : H ≃ₗ[𝕜] H')).resolvent z y =
+      U i ((T i).resolvent z ((U i).symm y)) by
+    rw [resolvent_conj (U i : H ≃L[𝕜] H') (hi_sa.mem_continuousResolventSet_of_im_ne_zero hz)]
+    rfl]
   have htri : ‖U i ((T i).resolvent z ((U i).symm y)) - U₀ (T₀.resolvent z x₀)‖ ≤
       ‖U i ((T i).resolvent z ((U i).symm y)) - U i ((T i).resolvent z x₀)‖ +
         ‖U i ((T i).resolvent z x₀) - U i (T₀.resolvent z x₀)‖ +
@@ -1138,7 +1103,7 @@ variable {H H' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [Comple
 `U : H ≃ₗᵢ[ℂ] H'` conjugates its unitary group `pvmUnitaryGroup (A.realSpectralPVM hA) t`. -/
 theorem pvmUnitaryGroup_realSpectralPVM_unitaryConj (U : H ≃ₗᵢ[ℂ] H') {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (t : ℝ) (y : H') :
-    pvmUnitaryGroup ((unitaryConj U A).realSpectralPVM (isSelfAdjoint_unitaryConj hA)) t y =
+    pvmUnitaryGroup ((A.conj ((U : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).realSpectralPVM (hA.conj U)) t y =
       U (pvmUnitaryGroup (A.realSpectralPVM hA) t (U.symm y)) := by
   rw [TauCeti.ProjValMeasure.pvmUnitaryGroup_apply, TauCeti.ProjValMeasure.pvmUnitaryGroup_apply,
     realSpectralPVM_unitaryConj, ProjValMeasure.integral_unitaryConj,
@@ -1146,20 +1111,21 @@ theorem pvmUnitaryGroup_realSpectralPVM_unitaryConj (U : H ≃ₗᵢ[ℂ] H') {A
 
 /-- **Strong unitary-group convergence under unitary conjugation**: if `U i → U₀` strongly and
 `(T i).resolvent z₀ → T₀.resolvent z₀` strongly at any common resolvent point `z₀`, then the
-unitary groups of `unitaryConj (U i) (T i)` converge strongly to that of `unitaryConj U₀ T₀`. -/
+unitary groups of `(T i).conj (U i)` converge strongly to that of `T₀.conj U₀`. -/
 theorem tendsto_pvmUnitaryGroup_unitaryConj {α : Type*} {l : Filter α}
     {U : α → H ≃ₗᵢ[ℂ] H'} {U₀ : H ≃ₗᵢ[ℂ] H'} {T : α → H →ₗ.[ℂ] H} {T₀ : H →ₗ.[ℂ] H}
     (hT : ∀ i, IsSelfAdjoint (T i)) (hT₀ : IsSelfAdjoint T₀)
     (hU : ∀ x : H, Tendsto (fun i ↦ U i x) l (𝓝 (U₀ x)))
-    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).resolventSet) (hz₀_0 : z₀ ∈ T₀.resolventSet)
+    {z₀ : ℂ} (hz₀ : ∀ᶠ i in l, z₀ ∈ (T i).continuousResolventSet)
+    (hz₀_0 : z₀ ∈ T₀.continuousResolventSet)
     (hconv : ∀ x : H, Tendsto (fun i ↦ (T i).resolvent z₀ x) l (𝓝 (T₀.resolvent z₀ x)))
     (t : ℝ) (y : H') :
-    Tendsto (fun i ↦ pvmUnitaryGroup ((unitaryConj (U i) (T i)).realSpectralPVM
-      (isSelfAdjoint_unitaryConj (hT i))) t y) l
-      (𝓝 (pvmUnitaryGroup ((unitaryConj U₀ T₀).realSpectralPVM
-        (isSelfAdjoint_unitaryConj hT₀)) t y)) :=
+    Tendsto (fun i ↦ pvmUnitaryGroup (((T i).conj
+      ((U i : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).realSpectralPVM ((hT i).conj (U i))) t y) l
+      (𝓝 (pvmUnitaryGroup ((T₀.conj ((U₀ : H ≃L[ℂ] H') : H ≃ₗ[ℂ] H')).realSpectralPVM
+        (hT₀.conj U₀)) t y)) :=
   tendsto_pvmUnitaryGroup_of_tendsto_resolvent
-    (fun i ↦ isSelfAdjoint_unitaryConj (hT i)) (isSelfAdjoint_unitaryConj hT₀)
+    (fun i ↦ (hT i).conj (U i)) (hT₀.conj U₀)
     (fun v ↦ tendsto_resolvent_unitaryConj (Eventually.of_forall hT) hT₀ hU neg_I_im_ne_zero'
       (fun x ↦ tendsto_resolvent_of_tendsto_resolvent_at (Eventually.of_forall hT) hT₀ hz₀ hz₀_0
         hconv neg_I_im_ne_zero' x) v) t y
@@ -1171,7 +1137,7 @@ theorem isSelfAdjoint_subScalar_ofReal {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoin
     LinearPMap.ext (by simp) fun x _ hx₂ ↦ by
       rw [subScalar_apply, vadd_apply]
       change A ⟨x, hx₂⟩ - (c : ℂ) • x = ((-(c : ℂ)) • (1 : H →L[ℂ] H)) x + A ⟨x, hx₂⟩
-      rw [_root_.smul_apply, one_apply_eq_self, neg_smul]; abel]
+      rw [_root_.smul_apply, one_apply_eq_self]; module]
   refine isSelfAdjoint_perturb_bounded hA ?_
   rw [IsSelfAdjoint, star_smul, star_one, RCLike.star_def, _root_.map_neg, Complex.conj_ofReal]
 
@@ -1191,7 +1157,7 @@ theorem realSpectralPVM_subScalar_ofReal {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjo
   change ((A.realSpectralPVM hA).map (fun s : ℝ ↦ s - c) _).integral rNegISym = _
   rw [ProjValMeasure.integral_map, hpull, ← resolvent_eq_integral_realSpectralPVM hA hz']
   exact (resolvent_eq_of_isResolventAt (TauCeti.LinearPMap.isResolventAt_subScalar_iff.mpr
-    (isResolventAt_resolvent (hA.mem_resolventSet_of_im_ne_zero hz')))).symm
+    (isResolventAt_resolvent (hA.mem_continuousResolventSet_of_im_ne_zero hz')))).symm
 
 /-- **Unitary-group phase law under real scalar shifts**: for `c : ℝ`,
 `pvmUnitaryGroup ((A.subScalar c).realSpectralPVM _) t x =
@@ -1208,8 +1174,8 @@ theorem pvmUnitaryGroup_realSpectralPVM_subScalar_ofReal {A : H →ₗ.[ℂ] H} 
       (continuous_id.sub continuous_const).measurable (expISymbol t) =
       Complex.exp (-Complex.I * (t : ℂ) * (c : ℂ)) • expISymbol t := by
     ext s; simp only [BoundedBorelFunction.compStarAlgHom'_apply,
-      TauCeti.ProjValMeasure.expISymbol_apply, BoundedBorelFunction.smul_apply, Complex.ofReal_sub,
-      ← Complex.exp_add]; congr 1; ring
+      TauCeti.ProjValMeasure.expISymbol_apply, _root_.smul_apply, smul_eq_mul,
+      ← Complex.exp_add, Complex.ofReal_sub]; congr 1; ring
   rw [hfun, _root_.map_smul, _root_.smul_apply]
 
 end ComplexUnitaryAndShift
@@ -1270,11 +1236,16 @@ theorem exists_klmn_trotterKato_euclideanSpace_witness :
             (q₀ + ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) • b) hι_inj hι_dense))
           (hsa₀ : IsSelfAdjoint (MagneticSchrodinger.formOperator ι q₀ hι_inj hι_dense)),
           Tendsto (fun n : ℕ ↦ pvmUnitaryGroup
-            ((unitaryConj U (MagneticSchrodinger.formOperator ι
-              (q₀ + ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) • b) hι_inj hι_dense)).realSpectralPVM
-              (isSelfAdjoint_unitaryConj (hsa n))) t x) atTop
-            (𝓝 (pvmUnitaryGroup ((unitaryConj U (MagneticSchrodinger.formOperator ι q₀
-              hι_inj hι_dense)).realSpectralPVM (isSelfAdjoint_unitaryConj hsa₀)) t x)) := by
+            (((MagneticSchrodinger.formOperator ι
+              (q₀ + ((((n : ℝ) + 1)⁻¹ : ℝ) : ℂ) • b) hι_inj hι_dense).conj
+                ((U : EuclideanSpace ℂ (Fin 2) ≃L[ℂ] EuclideanSpace ℂ (Fin 2)) :
+                  EuclideanSpace ℂ (Fin 2) ≃ₗ[ℂ] EuclideanSpace ℂ (Fin 2))).realSpectralPVM
+              ((hsa n).conj U)) t x) atTop
+            (𝓝 (pvmUnitaryGroup (((MagneticSchrodinger.formOperator ι q₀
+              hι_inj hι_dense).conj
+                ((U : EuclideanSpace ℂ (Fin 2) ≃L[ℂ] EuclideanSpace ℂ (Fin 2)) :
+                  EuclideanSpace ℂ (Fin 2) ≃ₗ[ℂ] EuclideanSpace ℂ (Fin 2))).realSpectralPVM
+              (hsa₀.conj U)) t x)) := by
   let ι : EuclideanSpace ℂ (Fin 2) →L[ℂ] EuclideanSpace ℂ (Fin 2) := ContinuousLinearMap.id ℂ _
   have hι_inj : Function.Injective ι := Function.injective_id
   have hι_dense : DenseRange ι := Function.Surjective.denseRange Function.surjective_id
@@ -1330,12 +1301,13 @@ theorem exists_klmn_trotterKato_euclideanSpace_witness :
           refine mul_le_mul_of_nonneg_left ?_ hnn
           rw [abs_le]; constructor <;> nlinarith [sq_nonneg ‖v 0‖, sq_nonneg ‖v 1‖])
   have hmem_n (n : ℕ) : -(1 : ℂ) ∈
-      (MagneticSchrodinger.formOperator ι (qn n) hι_inj hι_dense).resolventSet := by
+      (MagneticSchrodinger.formOperator ι (qn n) hι_inj hι_dense).continuousResolventSet := by
     simpa only [Complex.ofReal_one] using
       MagneticSchrodinger.neg_ofReal_mem_resolventSet_formOperator hι_inj hι_dense (hqn_herm n)
         (μ := 1) ⟨1, zero_lt_one, hqn_coer n⟩
   have hmem_0 : -(1 : ℂ) ∈
-      (MagneticSchrodinger.formOperator ι (diagSesqForm 2 4) hι_inj hι_dense).resolventSet := by
+      (MagneticSchrodinger.formOperator ι (diagSesqForm 2 4)
+        hι_inj hι_dense).continuousResolventSet := by
     simpa only [Complex.ofReal_one] using
       MagneticSchrodinger.neg_ofReal_mem_resolventSet_formOperator hι_inj hι_dense
         (diagSesqForm_herm 2 4) (μ := 1) ⟨1, zero_lt_one, hq₀_coer1⟩

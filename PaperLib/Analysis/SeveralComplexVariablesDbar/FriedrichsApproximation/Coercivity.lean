@@ -253,7 +253,7 @@ theorem friedrichs_weighted_l2_estimate {φ c : (ι → ℂ) → ℝ} (hφ : Con
   obtain ⟨C, -, hcut⟩ := exists_cutoff_fderiv_bound (E := ι → ℂ)
   let Rn (n : ℕ) : ℝ := (n : ℝ) + 1
   have hRn_pos (n : ℕ) : 0 < Rn n := by positivity
-  choose χ χ' hχ_sm hχ_01 hχ_one hχ_zero hχ_fd hχ_norm using fun n ↦ hcut 0 (Rn n) (hRn_pos n)
+  choose χ χ' hχ_sm hχ_01 hχ_one hχ_zero hχ_fd hχ_norm _ _ using fun n ↦ hcut 0 (Rn n) (hRn_pos n)
   have hχ_cpt (n : ℕ) : HasCompactSupport (χ n) :=
     HasCompactSupport.intro (isCompact_closedBall 0 (2 * Rn n)) fun z hz ↦
       hχ_zero n z (by simpa using hz)

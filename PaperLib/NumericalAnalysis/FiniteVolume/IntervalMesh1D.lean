@@ -41,6 +41,12 @@ vertex-centered staggered dual half-cells under standard Lean axioms:
   `NumericalAnalysis.FiniteVolume.rightCellCoeff`, `NumericalAnalysis.FiniteVolume.halfCellAvg`,
   `NumericalAnalysis.FiniteVolume.integral_piecewiseConst_halfCell`,
   `NumericalAnalysis.FiniteVolume.exists_intervalMesh1D_halfCellAvg_witness`.
+
+## References
+
+* Caleb A. Shaw, Dmitriy Y. Anistratov, *Hybrid Weight Window Method for Global Time-Dependent
+  Monte Carlo Particle Transport Calculations*, arXiv:2512.19925 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -109,11 +115,11 @@ theorem cellMid_strictMono (m : IntervalMesh1D I) : StrictMono m.cellMid := fun 
 
 /-- Width of the cell immediately to the left of node `i : Fin (I + 1)`, or `0` at `i = 0`. -/
 @[expose] def leftCellWidth (m : IntervalMesh1D I) (i : Fin (I + 1)) : ℝ :=
-  if h : 0 < i.1 then m.cellWidth ⟨i.1 - 1, by omega⟩ else 0
+  if h : 0 < i.val then m.cellWidth ⟨i.val - 1, by omega⟩ else 0
 
 /-- Definitional unfolding of `IntervalMesh1D.leftCellWidth`. -/
 theorem leftCellWidth_def (m : IntervalMesh1D I) (i : Fin (I + 1)) :
-    m.leftCellWidth i = if h : 0 < i.1 then m.cellWidth ⟨i.1 - 1, by omega⟩ else 0 := rfl
+    m.leftCellWidth i = if h : 0 < i.val then m.cellWidth ⟨i.val - 1, by omega⟩ else 0 := rfl
 
 /-- At left boundary node `i = 0`, `leftCellWidth` vanishes. -/
 @[simp, grind =] theorem leftCellWidth_zero (m : IntervalMesh1D I) : m.leftCellWidth 0 = 0 := by
@@ -129,11 +135,11 @@ theorem leftCellWidth_nonneg (m : IntervalMesh1D I) (i : Fin (I + 1)) : 0 ≤ m.
 
 /-- Width of the cell immediately to the right of node `i : Fin (I + 1)`, or `0` at `i = I`. -/
 @[expose] def rightCellWidth (m : IntervalMesh1D I) (i : Fin (I + 1)) : ℝ :=
-  if h : i.1 < I then m.cellWidth ⟨i.1, h⟩ else 0
+  if h : i.val < I then m.cellWidth ⟨i.val, h⟩ else 0
 
 /-- Definitional unfolding of `IntervalMesh1D.rightCellWidth`. -/
 theorem rightCellWidth_def (m : IntervalMesh1D I) (i : Fin (I + 1)) :
-    m.rightCellWidth i = if h : i.1 < I then m.cellWidth ⟨i.1, h⟩ else 0 := rfl
+    m.rightCellWidth i = if h : i.val < I then m.cellWidth ⟨i.val, h⟩ else 0 := rfl
 
 /-- At `k.castSucc`, `rightCellWidth` equals the width of cell `k`. -/
 @[simp, grind =] theorem rightCellWidth_castSucc (m : IntervalMesh1D I) (k : Fin I) :
@@ -160,11 +166,11 @@ theorem halfCellWidth_def (m : IntervalMesh1D I) (i : Fin (I + 1)) :
 /-- Every dual half-cell has strictly positive width. -/
 theorem halfCellWidth_pos (m : IntervalMesh1D I) (i : Fin (I + 1)) : 0 < m.halfCellWidth i := by
   rw [halfCellWidth_def]; have hI : 0 < I := NeZero.pos I
-  by_cases hi : i.1 < I
+  by_cases hi : i.val < I
   · have hr : 0 < m.rightCellWidth i := by
       rw [rightCellWidth_def]; split_ifs; exact m.cellWidth_pos _
     linarith [m.leftCellWidth_nonneg i]
-  · have h0 : 0 < i.1 := by omega
+  · have h0 : 0 < i.val := by omega
     have hl : 0 < m.leftCellWidth i := by
       rw [leftCellWidth_def]; split_ifs; exact m.cellWidth_pos _
     linarith [m.rightCellWidth_nonneg i]
@@ -179,37 +185,37 @@ theorem halfCellWidth_pos (m : IntervalMesh1D I) (i : Fin (I + 1)) : 0 < m.halfC
 @[simp, grind =] theorem halfCellWidth_last (m : IntervalMesh1D I) :
     m.halfCellWidth (Fin.last I) =
       m.cellWidth ⟨I - 1, Nat.sub_lt (NeZero.pos I) one_pos⟩ / 2 := by
-  have hpos : 0 < (Fin.last I : Fin (I + 1)).1 := by simpa using NeZero.pos I
+  have hpos : 0 < (Fin.last I : Fin (I + 1)).val := by simpa using NeZero.pos I
   rw [halfCellWidth_def, rightCellWidth_last, zero_add, leftCellWidth_def]; split_ifs; rfl
 
 /-- At interior node `0 < i < I`, `halfCellWidth` equals the average of adjacent cell widths. -/
 theorem halfCellWidth_interior (m : IntervalMesh1D I) {i : Fin (I + 1)}
-    (h0 : 0 < i.1) (hI : i.1 < I) :
-    m.halfCellWidth i = (m.cellWidth ⟨i.1, hI⟩ + m.cellWidth ⟨i.1 - 1, by omega⟩) / 2 := by
+    (h0 : 0 < i.val) (hI : i.val < I) :
+    m.halfCellWidth i = (m.cellWidth ⟨i.val, hI⟩ + m.cellWidth ⟨i.val - 1, by omega⟩) / 2 := by
   rw [halfCellWidth_def, rightCellWidth_def, leftCellWidth_def]; split_ifs; rfl
 
 /-- Left endpoint of the staggered dual half-cell centered at node `i : Fin (I + 1)`. -/
 @[expose] def halfCellLeft (m : IntervalMesh1D I) (i : Fin (I + 1)) : ℝ :=
-  if h : 0 < i.1 then m.cellMid ⟨i.1 - 1, by omega⟩ else m.x 0
+  if h : 0 < i.val then m.cellMid ⟨i.val - 1, by omega⟩ else m.x 0
 
 /-- Right endpoint of the staggered dual half-cell centered at node `i : Fin (I + 1)`. -/
 @[expose] def halfCellRight (m : IntervalMesh1D I) (i : Fin (I + 1)) : ℝ :=
-  if h : i.1 < I then m.cellMid ⟨i.1, h⟩ else m.x (Fin.last I)
+  if h : i.val < I then m.cellMid ⟨i.val, h⟩ else m.x (Fin.last I)
 
 /-- Definitional unfolding of `IntervalMesh1D.halfCellLeft`. -/
 theorem halfCellLeft_def (m : IntervalMesh1D I) (i : Fin (I + 1)) :
-    m.halfCellLeft i = if h : 0 < i.1 then m.cellMid ⟨i.1 - 1, by omega⟩ else m.x 0 := rfl
+    m.halfCellLeft i = if h : 0 < i.val then m.cellMid ⟨i.val - 1, by omega⟩ else m.x 0 := rfl
 
 /-- Definitional unfolding of `IntervalMesh1D.halfCellRight`. -/
 theorem halfCellRight_def (m : IntervalMesh1D I) (i : Fin (I + 1)) :
-    m.halfCellRight i = if h : i.1 < I then m.cellMid ⟨i.1, h⟩ else m.x (Fin.last I) := rfl
+    m.halfCellRight i = if h : i.val < I then m.cellMid ⟨i.val, h⟩ else m.x (Fin.last I) := rfl
 
 /-- Left dual half-cell endpoint satisfies `halfCellLeft i ≤ x_i`. -/
 theorem halfCellLeft_le_node (m : IntervalMesh1D I) (i : Fin (I + 1)) : m.halfCellLeft i ≤
     m.x i := by
   rw [halfCellLeft_def]; split_ifs with h
-  · have hsucc : (⟨i.1 - 1, by omega⟩ : Fin I).succ = i := by ext; simp; omega
-    exact (hsucc ▸ m.cellMid_lt_x_succ ⟨i.1 - 1, by omega⟩).le
+  · have hsucc : (⟨i.val - 1, by omega⟩ : Fin I).succ = i := by ext; simp; omega
+    exact (hsucc ▸ m.cellMid_lt_x_succ ⟨i.val - 1, by omega⟩).le
   · have hi0 : i = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
     rw [hi0]
 
@@ -217,8 +223,8 @@ theorem halfCellLeft_le_node (m : IntervalMesh1D I) (i : Fin (I + 1)) : m.halfCe
 theorem node_le_halfCellRight (m : IntervalMesh1D I) (i : Fin (I + 1)) :
     m.x i ≤ m.halfCellRight i := by
   rw [halfCellRight_def]; split_ifs with h
-  · have hcs : (⟨i.1, h⟩ : Fin I).castSucc = i := by ext; rfl
-    exact (hcs ▸ m.x_castSucc_lt_cellMid ⟨i.1, h⟩).le
+  · have hcs : (⟨i.val, h⟩ : Fin I).castSucc = i := by ext; rfl
+    exact (hcs ▸ m.x_castSucc_lt_cellMid ⟨i.val, h⟩).le
   · have hiI : i = Fin.last I := Fin.ext (by simp only [Fin.val_last]; omega)
     rw [hiI]
 
@@ -227,7 +233,7 @@ theorem node_sub_halfCellLeft (m : IntervalMesh1D I) (i : Fin (I + 1)) :
     m.x i - m.halfCellLeft i = m.leftCellWidth i / 2 := by
   rw [halfCellLeft_def, leftCellWidth_def]; split_ifs with h
   · rw [cellMid_def, cellWidth_def]
-    have hsucc : (⟨i.1 - 1, by omega⟩ : Fin I).succ = i := by ext; simp; omega
+    have hsucc : (⟨i.val - 1, by omega⟩ : Fin I).succ = i := by ext; simp; omega
     rw [hsucc]; ring
   · have hi0 : i = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
     rw [hi0]; ring
@@ -237,7 +243,7 @@ theorem halfCellRight_sub_node (m : IntervalMesh1D I) (i : Fin (I + 1)) :
     m.halfCellRight i - m.x i = m.rightCellWidth i / 2 := by
   rw [halfCellRight_def, rightCellWidth_def]; split_ifs with h
   · rw [cellMid_def, cellWidth_def]
-    have hcs : (⟨i.1, h⟩ : Fin I).castSucc = i := by ext; rfl
+    have hcs : (⟨i.val, h⟩ : Fin I).castSucc = i := by ext; rfl
     rw [hcs]; ring
   · have hiI : i = Fin.last I := Fin.ext (by simp only [Fin.val_last]; omega)
     rw [hiI]; ring
@@ -253,15 +259,15 @@ namespace IntervalMesh1D
 
 /-- Uniform 1D interval mesh partitioning `[a, b]` (`a < b`) into `I` equal-width cells. -/
 def uniform (a b : ℝ) (hab : a < b) (I : ℕ) [NeZero I] : IntervalMesh1D I where
-  x i := a + (i.1 : ℝ) * ((b - a) / (I : ℝ))
+  x i := a + (i.val : ℝ) * ((b - a) / (I : ℝ))
   strictMono_x i j hij := by
     have hdx : 0 < (b - a) / (I : ℝ) :=
       div_pos (sub_pos.mpr hab) (Nat.cast_pos.mpr (NeZero.pos I))
-    linarith [mul_lt_mul_of_pos_right (Nat.cast_lt.mpr hij : (i.1 : ℝ) < j.1) hdx]
+    linarith [mul_lt_mul_of_pos_right (Nat.cast_lt.mpr hij : (i.val : ℝ) < j.val) hdx]
 
 /-- Node coordinate formula for `IntervalMesh1D.uniform`. -/
 @[simp, grind =] theorem uniform_x (a b : ℝ) (hab : a < b) (I : ℕ) [NeZero I] (i : Fin (I + 1)) :
-    (uniform a b hab I).x i = a + (i.1 : ℝ) * ((b - a) / (I : ℝ)) := by unfold uniform; rfl
+    (uniform a b hab I).x i = a + (i.val : ℝ) * ((b - a) / (I : ℝ)) := by unfold uniform; rfl
 
 /-- Every cell of `IntervalMesh1D.uniform a b hab I` has constant width `(b - a) / I`. -/
 @[simp, grind =] theorem uniform_cellWidth (a b : ℝ) (hab : a < b) (I : ℕ) [NeZero I] (k : Fin I) :
@@ -275,14 +281,14 @@ end IntervalMesh1D
 
 /-- Maps cell index `k : Fin I` into extended boundary-node and cell-center index `Fin (I + 2)`. -/
 @[expose] def cellExtIdx {I : ℕ} (k : Fin I) : Fin (I + 2) :=
-  ⟨k.1 + 1, Nat.succ_lt_succ (Nat.lt_succ_of_lt k.isLt)⟩
+  ⟨k.val + 1, Nat.succ_lt_succ (Nat.lt_succ_of_lt k.isLt)⟩
 
 /-- Definitional unfolding of `cellExtIdx`. -/
 theorem cellExtIdx_def {I : ℕ} (k : Fin I) :
-    cellExtIdx k = ⟨k.1 + 1, Nat.succ_lt_succ (Nat.lt_succ_of_lt k.isLt)⟩ := rfl
+    cellExtIdx k = ⟨k.val + 1, Nat.succ_lt_succ (Nat.lt_succ_of_lt k.isLt)⟩ := rfl
 
 /-- Underlying natural-number value of `cellExtIdx k` is `k.1 + 1`. -/
-@[simp, grind =] theorem cellExtIdx_val {I : ℕ} (k : Fin I) : (cellExtIdx k).1 = k.1 + 1 := rfl
+@[simp, grind =] theorem cellExtIdx_val {I : ℕ} (k : Fin I) : (cellExtIdx k).val = k.val + 1 := rfl
 
 /-- Embedding `(k.castSucc : Fin (I + 1)).succ` equals `cellExtIdx k`. -/
 @[simp, grind =] theorem cellExtIdx_castSucc {I : ℕ} (k : Fin I) :
@@ -346,18 +352,18 @@ theorem intervalCellAvg_affine {x₀ x₁ : ℝ} (h : x₀ ≠ x₁) (a b : ℝ)
 /-- Extended finite-volume grid vector on `Fin (I + 2)` combining boundary point evaluations
 `f x₀`, `f x_I` with primal cell averages over `[x_k, x_{k+1}]` at `cellExtIdx k`. -/
 def fvNodeAndAvgGrid {I : ℕ} [NeZero I] (m : IntervalMesh1D I) (f : ℝ → ℝ) : Fin (I + 2) → ℝ :=
-  fun j ↦ if h0 : j.1 = 0 then f (m.x 0)
-    else if hI : j.1 = I + 1 then f (m.x (Fin.last I))
-    else intervalCellAvg (m.x (⟨j.1 - 1, by omega⟩ : Fin I).castSucc)
-      (m.x (⟨j.1 - 1, by omega⟩ : Fin I).succ) f
+  fun j ↦ if h0 : j.val = 0 then f (m.x 0)
+    else if hI : j.val = I + 1 then f (m.x (Fin.last I))
+    else intervalCellAvg (m.x (⟨j.val - 1, by omega⟩ : Fin I).castSucc)
+      (m.x (⟨j.val - 1, by omega⟩ : Fin I).succ) f
 
 /-- Definitional unfolding of `fvNodeAndAvgGrid`. -/
 theorem fvNodeAndAvgGrid_def {I : ℕ} [NeZero I] (m : IntervalMesh1D I) (f : ℝ → ℝ)
     (j : Fin (I + 2)) :
-    fvNodeAndAvgGrid m f j = if h0 : j.1 = 0 then f (m.x 0)
-      else if hI : j.1 = I + 1 then f (m.x (Fin.last I))
-      else intervalCellAvg (m.x (⟨j.1 - 1, by omega⟩ : Fin I).castSucc)
-        (m.x (⟨j.1 - 1, by omega⟩ : Fin I).succ) f := by unfold fvNodeAndAvgGrid; rfl
+    fvNodeAndAvgGrid m f j = if h0 : j.val = 0 then f (m.x 0)
+      else if hI : j.val = I + 1 then f (m.x (Fin.last I))
+      else intervalCellAvg (m.x (⟨j.val - 1, by omega⟩ : Fin I).castSucc)
+        (m.x (⟨j.val - 1, by omega⟩ : Fin I).succ) f := by unfold fvNodeAndAvgGrid; rfl
 
 /-- Evaluation of `fvNodeAndAvgGrid` at left boundary index `0`. -/
 @[simp, grind =] theorem fvNodeAndAvgGrid_zero {I : ℕ} [NeZero I] (m : IntervalMesh1D I)
@@ -372,8 +378,8 @@ theorem fvNodeAndAvgGrid_def {I : ℕ} [NeZero I] (m : IntervalMesh1D I) (f : �
 @[simp, grind =] theorem fvNodeAndAvgGrid_cell {I : ℕ} [NeZero I] (m : IntervalMesh1D I)
     (f : ℝ → ℝ) (k : Fin I) :
     fvNodeAndAvgGrid m f (cellExtIdx k) = intervalCellAvg (m.x k.castSucc) (m.x k.succ) f := by
-  have hk0 : (cellExtIdx k).1 ≠ 0 := by simp
-  have hkI : (cellExtIdx k).1 ≠ I + 1 := by simp; omega
+  have hk0 : (cellExtIdx k).val ≠ 0 := by simp
+  have hkI : (cellExtIdx k).val ≠ I + 1 := by simp; omega
   rw [fvNodeAndAvgGrid_def]; simp only [hk0, ↓reduceDIte, hkI]; rfl
 
 /-- Evaluation of a midpoint-exact function `f` at `m.halfCellLeft i` equals
@@ -382,7 +388,7 @@ theorem fvNodeAndAvgGrid_halfCellLeft {I : ℕ} [NeZero I] (m : IntervalMesh1D I
     (hmid : ∀ k : Fin I, f (m.cellMid k) = intervalCellAvg (m.x k.castSucc) (m.x k.succ) f)
     (i : Fin (I + 1)) : f (m.halfCellLeft i) = fvNodeAndAvgGrid m f i.castSucc := by
   rw [IntervalMesh1D.halfCellLeft_def]; split_ifs with h0
-  · have hext : i.castSucc = cellExtIdx ⟨i.1 - 1, by omega⟩ := by
+  · have hext : i.castSucc = cellExtIdx ⟨i.val - 1, by omega⟩ := by
       ext; simp only [Fin.val_castSucc, cellExtIdx_val]; omega
     rw [hext, fvNodeAndAvgGrid_cell, hmid]
   · have hi0 : i = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
@@ -394,7 +400,7 @@ theorem fvNodeAndAvgGrid_halfCellRight {I : ℕ} [NeZero I] (m : IntervalMesh1D 
     (hmid : ∀ k : Fin I, f (m.cellMid k) = intervalCellAvg (m.x k.castSucc) (m.x k.succ) f)
     (i : Fin (I + 1)) : f (m.halfCellRight i) = fvNodeAndAvgGrid m f i.succ := by
   rw [IntervalMesh1D.halfCellRight_def]; split_ifs with hI
-  · have hext : i.succ = cellExtIdx ⟨i.1, hI⟩ := by ext; rfl
+  · have hext : i.succ = cellExtIdx ⟨i.val, hI⟩ := by ext; rfl
     rw [hext, fvNodeAndAvgGrid_cell, hmid]
   · have hiI : i = Fin.last I := Fin.ext (by simp only [Fin.val_last]; omega)
     simp [hiI]
@@ -403,11 +409,11 @@ theorem fvNodeAndAvgGrid_halfCellRight {I : ℕ} [NeZero I] (m : IntervalMesh1D 
 
 /-- Cell-wise coefficient immediately to the left of node `i : Fin (I + 1)`, or `0` at `i = 0`. -/
 @[expose] def leftCellCoeff {I : ℕ} (c : Fin I → ℝ) (i : Fin (I + 1)) : ℝ :=
-  if h : 0 < i.1 then c ⟨i.1 - 1, by omega⟩ else 0
+  if h : 0 < i.val then c ⟨i.val - 1, by omega⟩ else 0
 
 /-- Definitional unfolding of `leftCellCoeff`. -/
 theorem leftCellCoeff_def {I : ℕ} (c : Fin I → ℝ) (i : Fin (I + 1)) :
-    leftCellCoeff c i = if h : 0 < i.1 then c ⟨i.1 - 1, by omega⟩ else 0 := rfl
+    leftCellCoeff c i = if h : 0 < i.val then c ⟨i.val - 1, by omega⟩ else 0 := rfl
 
 /-- At `i = 0`, `leftCellCoeff` vanishes. -/
 @[simp, grind =] theorem leftCellCoeff_zero {I : ℕ} (c : Fin I → ℝ) :
@@ -420,11 +426,11 @@ theorem leftCellCoeff_def {I : ℕ} (c : Fin I → ℝ) (i : Fin (I + 1)) :
 /-- Cell-wise coefficient immediately to the right of node `i : Fin (I + 1)`, or `0` at `i = I`.
 -/
 @[expose] def rightCellCoeff {I : ℕ} (c : Fin I → ℝ) (i : Fin (I + 1)) : ℝ :=
-  if h : i.1 < I then c ⟨i.1, h⟩ else 0
+  if h : i.val < I then c ⟨i.val, h⟩ else 0
 
 /-- Definitional unfolding of `rightCellCoeff`. -/
 theorem rightCellCoeff_def {I : ℕ} (c : Fin I → ℝ) (i : Fin (I + 1)) :
-    rightCellCoeff c i = if h : i.1 < I then c ⟨i.1, h⟩ else 0 := rfl
+    rightCellCoeff c i = if h : i.val < I then c ⟨i.val, h⟩ else 0 := rfl
 
 /-- At `k.castSucc`, `rightCellCoeff` equals `c k`. -/
 @[simp, grind =] theorem rightCellCoeff_castSucc {I : ℕ} (c : Fin I → ℝ) (k : Fin I) :
@@ -454,11 +460,11 @@ private lemma rightPlusLeft_pos {I : ℕ} [NeZero I] (m : IntervalMesh1D I) (i :
 /-- At interior node `0 < i < I`, `halfCellAvg` reduces to the width-weighted average of `c i`
 and `c (i - 1)`. -/
 theorem halfCellAvg_interior {I : ℕ} [NeZero I] (m : IntervalMesh1D I) (c : Fin I → ℝ)
-    {i : Fin (I + 1)} (h0 : 0 < i.1) (hI : i.1 < I) :
+    {i : Fin (I + 1)} (h0 : 0 < i.val) (hI : i.val < I) :
     halfCellAvg m c i =
-      (c ⟨i.1, hI⟩ * m.cellWidth ⟨i.1, hI⟩ +
-        c ⟨i.1 - 1, by omega⟩ * m.cellWidth ⟨i.1 - 1, by omega⟩) /
-        (m.cellWidth ⟨i.1, hI⟩ + m.cellWidth ⟨i.1 - 1, by omega⟩) := by
+      (c ⟨i.val, hI⟩ * m.cellWidth ⟨i.val, hI⟩ +
+        c ⟨i.val - 1, by omega⟩ * m.cellWidth ⟨i.val - 1, by omega⟩) /
+        (m.cellWidth ⟨i.val, hI⟩ + m.cellWidth ⟨i.val - 1, by omega⟩) := by
   rw [halfCellAvg_def, rightCellCoeff, leftCellCoeff, IntervalMesh1D.rightCellWidth_def,
     IntervalMesh1D.leftCellWidth_def]
   split_ifs; rfl
@@ -476,7 +482,7 @@ theorem halfCellAvg_interior {I : ℕ} [NeZero I] (m : IntervalMesh1D I) (c : Fi
 @[simp, grind =] theorem halfCellAvg_last {I : ℕ} [NeZero I] (m : IntervalMesh1D I)
     (c : Fin I → ℝ) :
     halfCellAvg m c (Fin.last I) = c ⟨I - 1, Nat.sub_lt (NeZero.pos I) one_pos⟩ := by
-  have hpos : 0 < (Fin.last I : Fin (I + 1)).1 := by simpa using NeZero.pos I
+  have hpos : 0 < (Fin.last I : Fin (I + 1)).val := by simpa using NeZero.pos I
   have hl : leftCellCoeff c (Fin.last I) = c ⟨I - 1, Nat.sub_lt (NeZero.pos I) one_pos⟩ := by
     rw [leftCellCoeff_def]; split_ifs; rfl
   have hlw : m.leftCellWidth (Fin.last I) =
@@ -513,44 +519,44 @@ theorem integral_piecewiseConst_halfCell {I : ℕ} [NeZero I] (m : IntervalMesh1
     (i : Fin (I + 1)) :
     ∫ x in m.halfCellLeft i..m.halfCellRight i, f x = halfCellAvg m c i * m.halfCellWidth i := by
   have hL_le := m.halfCellLeft_le_node i; have hR_le := m.node_le_halfCellRight i
-  have hEqL : ∀ h0 : 0 < i.1,
+  have hEqL : ∀ h0 : 0 < i.val,
       Set.EqOn f (fun _ ↦ leftCellCoeff c i) (Set.Ioo (m.halfCellLeft i) (m.x i)) := by
     intro h0 x hx
-    have ha : m.x (⟨i.1 - 1, by omega⟩ : Fin I).castSucc < m.halfCellLeft i := by
+    have ha : m.x (⟨i.val - 1, by omega⟩ : Fin I).castSucc < m.halfCellLeft i := by
       rw [IntervalMesh1D.halfCellLeft_def]; split_ifs; exact m.x_castSucc_lt_cellMid _
-    have hb : (⟨i.1 - 1, by omega⟩ : Fin I).succ = i := by ext; simp; omega
-    rw [hf ⟨i.1 - 1, by omega⟩ x ⟨ha.trans hx.1, by rw [hb]; exact hx.2⟩, leftCellCoeff_def]
+    have hb : (⟨i.val - 1, by omega⟩ : Fin I).succ = i := by ext; simp; omega
+    rw [hf ⟨i.val - 1, by omega⟩ x ⟨ha.trans hx.1, by rw [hb]; exact hx.2⟩, leftCellCoeff_def]
     split_ifs; rfl
-  have hEqR : ∀ hI : i.1 < I,
+  have hEqR : ∀ hI : i.val < I,
       Set.EqOn f (fun _ ↦ rightCellCoeff c i) (Set.Ioo (m.x i) (m.halfCellRight i)) := by
     intro hI x hx
-    have ha : (⟨i.1, hI⟩ : Fin I).castSucc = i := by ext; rfl
-    have hb : m.halfCellRight i < m.x (⟨i.1, hI⟩ : Fin I).succ := by
+    have ha : (⟨i.val, hI⟩ : Fin I).castSucc = i := by ext; rfl
+    have hb : m.halfCellRight i < m.x (⟨i.val, hI⟩ : Fin I).succ := by
       rw [IntervalMesh1D.halfCellRight_def]; split_ifs; exact m.cellMid_lt_x_succ _
-    rw [hf ⟨i.1, hI⟩ x ⟨by rw [ha]; exact hx.1, hx.2.trans hb⟩, rightCellCoeff_def]
+    rw [hf ⟨i.val, hI⟩ x ⟨by rw [ha]; exact hx.1, hx.2.trans hb⟩, rightCellCoeff_def]
     split_ifs; rfl
   have h_left : ∫ x in m.halfCellLeft i..m.x i, f x =
       leftCellCoeff c i * (m.leftCellWidth i / 2) := by
-    by_cases h0 : 0 < i.1
+    by_cases h0 : 0 < i.val
     · rw [intervalIntegral.integral_congr_Ioo_of_le hL_le (hEqL h0),
         intervalIntegral.integral_const, smul_eq_mul, m.node_sub_halfCellLeft i, mul_comm]
     · have hi0 : i = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
       simp [hi0, IntervalMesh1D.halfCellLeft_def]
   have h_right : ∫ x in m.x i..m.halfCellRight i, f x =
       rightCellCoeff c i * (m.rightCellWidth i / 2) := by
-    by_cases hI : i.1 < I
+    by_cases hI : i.val < I
     · rw [intervalIntegral.integral_congr_Ioo_of_le hR_le (hEqR hI),
         intervalIntegral.integral_const, smul_eq_mul, m.halfCellRight_sub_node i, mul_comm]
     · have hiI : i = Fin.last I := Fin.ext (by simp only [Fin.val_last]; omega)
       simp [hiI, IntervalMesh1D.halfCellRight_def]
   have hintL : IntervalIntegrable f volume (m.halfCellLeft i) (m.x i) := by
-    by_cases h0 : 0 < i.1
+    by_cases h0 : 0 < i.val
     · exact (intervalIntegrable_const (c := leftCellCoeff c i)).congr_uIoo
         (by rw [Set.uIoo_of_le hL_le]; exact (hEqL h0).symm)
     · have hi0 : i = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
       simp [hi0, IntervalMesh1D.halfCellLeft_def]
   have hintR : IntervalIntegrable f volume (m.x i) (m.halfCellRight i) := by
-    by_cases hI : i.1 < I
+    by_cases hI : i.val < I
     · exact (intervalIntegrable_const (c := rightCellCoeff c i)).congr_uIoo
         (by rw [Set.uIoo_of_le hR_le]; exact (hEqR hI).symm)
     · have hiI : i = Fin.last I := Fin.ext (by simp only [Fin.val_last]; omega)
@@ -580,16 +586,16 @@ theorem exists_intervalMesh1D_halfCellAvg_witness :
   have hhw0 : m.halfCellWidth 0 = 1 / 2 := by rw [IntervalMesh1D.halfCellWidth_zero, hw0]
   have hhw1 : m.halfCellWidth 1 = 3 / 2 := by
     rw [IntervalMesh1D.halfCellWidth_interior _ (by norm_num) (by norm_num)]
-    have ha : m.cellWidth ⟨(1 : Fin 3).1, by norm_num⟩ = 2 := hw1
-    have hb : m.cellWidth ⟨(1 : Fin 3).1 - 1, by omega⟩ = 1 := hw0
+    have ha : m.cellWidth ⟨(1 : Fin 3).val, by norm_num⟩ = 2 := hw1
+    have hb : m.cellWidth ⟨(1 : Fin 3).val - 1, by omega⟩ = 1 := hw0
     rw [ha, hb]; norm_num
   have hhw2 : m.halfCellWidth (Fin.last 2) = 1 := by
     rw [IntervalMesh1D.halfCellWidth_last]; change m.cellWidth 1 / 2 = 1; rw [hw1]; norm_num
   have havg0 : halfCellAvg m c 0 = 1 := by rw [halfCellAvg_zero]; norm_num [c]
   have havg1 : halfCellAvg m c 1 = 5 / 3 := by
     rw [halfCellAvg_interior _ _ (by norm_num) (by norm_num)]
-    have ha : m.cellWidth ⟨(1 : Fin 3).1, by norm_num⟩ = 2 := hw1
-    have hb : m.cellWidth ⟨(1 : Fin 3).1 - 1, by omega⟩ = 1 := hw0
+    have ha : m.cellWidth ⟨(1 : Fin 3).val, by norm_num⟩ = 2 := hw1
+    have hb : m.cellWidth ⟨(1 : Fin 3).val - 1, by omega⟩ = 1 := hw0
     rw [ha, hb]; norm_num [c]
   have havg2 : halfCellAvg m c (Fin.last 2) = 2 := by
     rw [halfCellAvg_last]; change c 1 = 2; norm_num [c]

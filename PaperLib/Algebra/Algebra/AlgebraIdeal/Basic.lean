@@ -39,6 +39,11 @@ with closure under scalar multiplication by `F`.
 - `Algebra.AlgebraIdeal.ratProdLeftIdeal`, `Algebra.AlgebraIdeal.ratProdLeftIdeal_isMaximal`,
   `Algebra.AlgebraIdeal.idealClosure_top_singleton_eq_ratProdLeftIdeal`: concrete non-vacuity and
   properness witnesses on `ℚ × ℚ` under standard Lean axioms.
+
+## References
+
+* Hasan M S Shlaka, *Local Systems of Simple Locally Finite Associative Algebras*,
+  arXiv:2101.02276 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -563,7 +568,7 @@ theorem idealClosure_def (B : NonUnitalSubalgebra F A) (s : Set A) :
 theorem idealClosure_le (B : NonUnitalSubalgebra F A) (s : Set A) :
     B.idealClosure s ≤ B := by
   rintro x ⟨y, _, rfl⟩
-  exact y.2
+  exact y.property
 
 /-- A subset contained in `B` lies in its ideal closure inside `B`. -/
 theorem subset_idealClosure {B : NonUnitalSubalgebra F A} {s : Set A} (hs : s ⊆ B) :

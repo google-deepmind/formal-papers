@@ -58,6 +58,12 @@ unique up to unit-norm scalars. This module develops:
   `Projectivization.alphaSet_pi_div_two_singleton_euclidean_basis_zero`,
   `Projectivization.exists_isOrthogonal_and_not_isOrthogonal_euclidean_two`,
   `Projectivization.exists_isWignerSymmetry_and_not_isWignerSymmetry_euclidean_two`.
+
+## References
+
+* György Pál Gehér, Michiya Mori, *The structure of maps on the space of all quantum pure states
+  that preserve a fixed quantum angle*, arXiv:2102.05780 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -339,15 +345,16 @@ theorem continuous_overlap : Continuous fun x : ℙ 𝕜 V × ℙ 𝕜 V ↦ ove
     (isOpenQuotientMap_mk' (K := 𝕜) (V := V))
   rw [← hq.continuous_comp_iff]
   have heq : (fun x : ℙ 𝕜 V × ℙ 𝕜 V ↦ overlap x.1 x.2) ∘ Prod.map (mk' 𝕜) (mk' 𝕜) =
-      fun y : {v : V // v ≠ 0} × {v : V // v ≠ 0} ↦ ‖⟪y.1.1, y.2.1⟫_𝕜‖ / (‖y.1.1‖ * ‖y.2.1‖) := by
+      fun y : {v : V // v ≠ 0} × {v : V // v ≠ 0} ↦ ‖⟪y.1.val, y.2.val⟫_𝕜‖ /
+          (‖y.1.val‖ * ‖y.2.val‖) := by
     ext y; simp [mk'_eq_mk, overlap_mk]
   rw [heq]
-  have h1 : Continuous fun y : {v : V // v ≠ 0} × {v : V // v ≠ 0} ↦ y.1.1 :=
-    continuous_subtype_val.comp continuous_fst
-  have h2 : Continuous fun y : {v : V // v ≠ 0} × {v : V // v ≠ 0} ↦ y.2.1 :=
-    continuous_subtype_val.comp continuous_snd
+  have h1 : Continuous fun y : {v : V // v ≠ 0} × {v : V // v ≠ 0} ↦ y.1.val :=
+    continuous_subtypeVal.comp continuous_fst
+  have h2 : Continuous fun y : {v : V // v ≠ 0} × {v : V // v ≠ 0} ↦ y.2.val :=
+    continuous_subtypeVal.comp continuous_snd
   exact (h1.inner h2).norm.div (h1.norm.mul h2.norm) fun y ↦
-    mul_ne_zero (norm_ne_zero_iff.mpr y.1.2) (norm_ne_zero_iff.mpr y.2.2)
+    mul_ne_zero (norm_ne_zero_iff.mpr y.1.property) (norm_ne_zero_iff.mpr y.2.property)
 
 /-- Joint continuity of `Projectivization.quantumAngle` in the projective quotient topology. -/
 @[continuity, fun_prop] theorem continuous_quantumAngle :
@@ -671,13 +678,13 @@ variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpac
   rintro ⟨q, hq⟩; induction q using ind with | h u hu =>
   rw [map_mk] at hq
   obtain ⟨c, rfl⟩ := (mk_eq_mk_iff' 𝕜 v u hv (map_zero M.subtype ▸ hf.ne hu)).mp hq.symm
-  exact M.smul_mem c u.2
+  exact M.smul_mem c u.property
 
 /-- The projectivization of any finite-dimensional submodule `M ≤ V` is compact in `ℙ 𝕜 V`. -/
 theorem isCompact_projectivization (M : Submodule 𝕜 V) [FiniteDimensional 𝕜 M] :
     IsCompact (M.projectivization : Set (ℙ 𝕜 V)) := by
   rw [← range_map_subtype M (hf := M.subtype_injective)]
-  exact isCompact_range (continuous_map M.subtype_injective continuous_subtype_val)
+  exact isCompact_range (continuous_map M.subtype_injective continuous_subtypeVal)
 end SubmoduleInclusion
 
 section EuclideanCoordinateBridge
@@ -890,7 +897,7 @@ theorem quantumAngle_euclidean_basis_zero_one :
       (mk ℂ (EuclideanSpace.single (0 : Fin 2) (1 : ℂ)) (by simp))
       (mk ℂ (EuclideanSpace.single (1 : Fin 2) (1 : ℂ)) (by simp)) = Real.pi / 2 := by
   rw [quantumAngle_eq_pi_div_two_iff, isOrthogonal_mk_iff]
-  simp [EuclideanSpace.inner_single_left]
+  simp
 
 /-- On `EuclideanSpace ℂ (Fin 2)`, `[e₀]` and `[(√2)⁻¹ • (e₀ + e₁)]` have quantum angle `π / 4`. -/
 theorem quantumAngle_euclidean_basis_zero_superposition :
@@ -908,7 +915,7 @@ theorem quantumAngle_euclidean_basis_zero_superposition :
       mk ℂ (e₀ + e₁) (right_ne_zero_of_smul hsup) :=
     (mk_eq_mk_iff' ℂ _ _ _ _).mpr ⟨((√2 : ℝ) : ℂ)⁻¹, rfl⟩
   rw [he, overlap_mk, Real.cos_pi_div_four]
-  have hinner : ⟪e₀, e₀ + e₁⟫_ℂ = 1 := by simp [e₀, e₁, EuclideanSpace.inner_single_left]
+  have hinner : ⟪e₀, e₀ + e₁⟫_ℂ = 1 := by simp [e₀, e₁]
   have hnorm_sum : ‖e₀ + e₁‖ = √2 := by
     rw [PiLp.norm_eq_of_L2]; simp [e₀, e₁, Fin.sum_univ_two]; norm_num
   rw [hinner, norm_one, norm_euclidean_single_complex 0, hnorm_sum, one_mul, one_div]

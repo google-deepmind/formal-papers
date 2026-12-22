@@ -3,7 +3,6 @@ module
 public import PaperLib.RingTheory.Jacobson.DeltaRadical.Matrix
 
 import PaperLib.RingTheory.Jacobson.Quotient
-import TauCeti.RingTheory.Idempotents.Corner.Jacobson
 
 /-!
 # Hierarchy of $\Delta$-Clean, Uniquely Clean, and Quasipolar Rings
@@ -85,6 +84,11 @@ hierarchies over arbitrary associative unital rings:
   `PaperLib.Matrix.not_isUniqueCleanRing_upperTriangularSubring_fin_two_zmod_two`,
   `PaperLib.Matrix.not_isUniquelyDeltaCleanRing_upperTriangularSubring_fin_two_zmod_two`,
   `PaperLib.Matrix.exists_ne_deltaClean_decomp_upperTriangularSubring_fin_two_zmod_two`.
+
+## References
+
+* Tugce Pekacar Calci, Serhat Emirhan Soycan, *Rings with $Δ$-quasipolarity Property*,
+  arXiv:2509.13885 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -193,9 +197,8 @@ theorem IsStronglyDeltaCleanElem.isDeltaCleanElem {a : R} (ha : IsStronglyDeltaC
   exact isDeltaCleanElem_iff.mpr ⟨e, d, he, hd, hsum⟩
 
 /-- Every uniquely clean element of a ring `R` is clean. -/
-theorem IsUniqueCleanElem.isCleanElem {a : R} (ha : IsUniqueCleanElem a) : IsCleanElem a := by
-  obtain ⟨e, ⟨he, hu⟩, _⟩ := isUniqueCleanElem_iff.mp ha
-  exact isCleanElem_iff.mpr ⟨e, a - e, he, hu, (add_sub_cancel e a).symm⟩
+theorem IsUniqueCleanElem.isCleanElem {a : R} (ha : IsUniqueCleanElem a) : IsCleanElem a :=
+  _root_.Ring.IsUniquelyCleanElem.isCleanElem ha
 
 /-- Every uniquely $\Delta$-clean element of a ring `R` is $\Delta$-clean. -/
 theorem IsUniquelyDeltaCleanElem.isDeltaCleanElem {a : R} (ha : IsUniquelyDeltaCleanElem a) :
@@ -313,9 +316,9 @@ instance (priority := 100) IsStronglyDeltaCleanRing.toIsStronglyCleanRing
     (IsStronglyDeltaCleanRing.isStronglyDeltaCleanElem a).isStronglyCleanElem
 
 /-- Every uniquely clean ring is a clean ring. -/
-instance (priority := 100) IsUniqueCleanRing.toIsCleanRing [IsUniqueCleanRing R] :
+theorem IsUniqueCleanRing.toIsCleanRing [IsUniqueCleanRing R] :
     IsCleanRing R :=
-  isCleanRing_iff.mpr fun a ↦ (IsUniqueCleanRing.isUniqueCleanElem a).isCleanElem
+  inferInstance
 
 /-- Every $J$-quasipolar ring is a $\Delta$-quasipolar ring. -/
 instance (priority := 100) IsJQuasipolarRing.toIsDeltaQuasipolarRing [IsJQuasipolarRing R] :
@@ -406,42 +409,9 @@ variable {R : Type*} [Ring R]
 
 /-- **Nicholson–Zhou abelianness theorem**: every uniquely clean ring is abelian
 (`IsIdempotentCentral R`). -/
-instance (priority := 100) IsUniqueCleanRing.isIdempotentCentral [IsUniqueCleanRing R] :
-    IsIdempotentCentral R := by
-  refine isIdempotentCentral_iff_mul_mul_one_sub_eq_zero.mpr fun e x he ↦ ?_
-  have hae : IsUnit ((e + 1) - e) := (add_sub_cancel_left e (1 : R)).symm ▸ isUnit_one
-  have haf : IsUnit ((e + 1) - IsIdempotentElem.leftShear e x) := by
-    have hf_sub : (e + 1) - IsIdempotentElem.leftShear e x = (↑(he.leftShearUnit x)⁻¹ : R) := by
-      rw [IsIdempotentElem.val_inv_leftShearUnit, IsIdempotentElem.leftShear_def]; noncomm_ring
-    exact hf_sub ▸ (he.leftShearUnit x)⁻¹.isUnit
-  have hfeq : IsIdempotentElem.leftShear e x = e :=
-    (isUniqueCleanElem_iff.mp (IsUniqueCleanRing.isUniqueCleanElem (e + 1))).unique
-      ⟨he.isIdempotentElem_leftShear x, haf⟩ ⟨he, hae⟩
-  rw [IsIdempotentElem.leftShear_def] at hfeq
-  exact add_left_cancel (hfeq.trans (add_zero e).symm)
-
-private def centralCornerHom {e : R} (he : IsIdempotentElem e) (hc : e ∈ Subring.center R) :
-    R →+* he.Corner where
-  toFun := he.compress
-  map_one' := Subtype.ext (by simp [he.eq])
-  map_mul' x y := Subtype.ext <| by
-    simp only [IsIdempotentElem.Corner.val_mul, IsIdempotentElem.val_compress]
-    have hce : y * e = e * y := Subring.mem_center_iff.mp hc y
-    calc e * (x * y) * e = e * x * (y * e) := by simp only [mul_assoc]
-      _ = e * x * ((e * e) * y) := by rw [he.eq, hce]
-      _ = (e * x * e) * (e * y) := by simp only [mul_assoc]
-      _ = (e * x * e) * (e * (y * e)) := by rw [hce, ← mul_assoc e e y, he.eq]
-      _ = (e * x * e) * (e * y * e) := by simp only [mul_assoc]
-  map_zero' := he.compress_zero
-  map_add' := he.compress_add
-
-private lemma centralCornerHom_surjective {e : R} (he : IsIdempotentElem e)
-    (hc : e ∈ Subring.center R) : Function.Surjective (centralCornerHom he hc) :=
-  fun b ↦ ⟨b.1, he.compress_val b⟩
-
-private lemma centralCornerHom_self {e : R} (he : IsIdempotentElem e)
-    (hc : e ∈ Subring.center R) : centralCornerHom he hc e = 1 :=
-  Subtype.ext ((he.val_compress e).trans (by rw [he.eq, he.eq]; rfl))
+theorem IsUniqueCleanRing.isIdempotentCentral [IsUniqueCleanRing R] :
+    IsIdempotentCentral R :=
+  inferInstance
 
 end UniquelyCleanStructure
 
@@ -457,29 +427,13 @@ variable {R : Type*} [Ring R]
 (`e R e`) is uniquely clean. -/
 theorem isUniqueCleanRing_corner_of_mem_center [Ring.IsUniqueCleanRing R]
     {e : R} (he : IsIdempotentElem e) (hc : e ∈ Subring.center R) :
-    Ring.IsUniqueCleanRing he.Corner := by
-  have hclean : IsCleanRing he.Corner :=
-    IsCleanRing.of_surjective (Ring.centralCornerHom he hc)
-      (Ring.centralCornerHom_surjective he hc)
-  refine Ring.isUniqueCleanRing_iff.mpr fun y ↦ ?_
-  obtain ⟨f, u, hf, hu, hsum⟩ := isCleanElem_iff.mp (hclean.isCleanElem y)
-  have hyf : y - f = u := (eq_sub_of_add_eq' hsum.symm).symm
-  refine Ring.isUniqueCleanElem_iff.mpr
-    ⟨f, ⟨hf, hyf.symm ▸ hu⟩, fun g ⟨hg, hug⟩ ↦ Subtype.ext ?_⟩
-  have hufR : IsUnit ((1 - e + y.1) - f.1) :=
-    (show 1 - e + (y - f).1 = (1 - e + y.1) - f.1 by rw [Corner.val_sub]; abel) ▸
-      he.isUnit_corner_iff.mp (hyf.symm ▸ hu)
-  have hugR : IsUnit ((1 - e + y.1) - g.1) :=
-    (show 1 - e + (y - g).1 = (1 - e + y.1) - g.1 by rw [Corner.val_sub]; abel) ▸
-      he.isUnit_corner_iff.mp hug
-  exact (Ring.isUniqueCleanElem_iff.mp
-    (Ring.IsUniqueCleanRing.isUniqueCleanElem (1 - e + y.1))).unique
-    ⟨congrArg Subtype.val hg.eq, hugR⟩ ⟨congrArg Subtype.val hf.eq, hufR⟩
+    Ring.IsUniqueCleanRing he.Corner :=
+  _root_.IsIdempotentElem.isUniquelyCleanRing_corner_of_mem_center he hc
 
 /-- Every idempotent corner `he.Corner` of a uniquely clean ring `R` is uniquely clean. -/
 theorem isUniqueCleanRing_corner [Ring.IsUniqueCleanRing R] {e : R}
     (he : IsIdempotentElem e) : Ring.IsUniqueCleanRing he.Corner :=
-  isUniqueCleanRing_corner_of_mem_center he (IsIdempotentCentral.mem_subring_center he)
+  _root_.IsIdempotentElem.isUniquelyCleanRing_corner he
 
 end IsIdempotentElem
 
@@ -490,99 +444,16 @@ open _root_.Ring
 section UniquelyCleanStructure
 variable {R : Type*} [Ring R]
 
-private lemma one_eq_zero_of_isUnit_of_isUnit_sub_one {S : Type*} [Ring S] [IsUniqueCleanRing S]
-    {v : S} (hv : IsUnit v) (hv1 : IsUnit (v - 1)) : (1 : S) = 0 :=
-  (isUniqueCleanElem_iff.mp (IsUniqueCleanRing.isUniqueCleanElem v)).unique
-    ⟨IsIdempotentElem.one, hv1⟩ ⟨IsIdempotentElem.zero, by simpa only [sub_zero] using hv⟩
-
 variable (R) in
 /-- Over any uniquely clean ring `R`, `(2 : R)` belongs to `Ring.jacobson R`. -/
 theorem two_mem_jacobson_of_isUniqueCleanRing [IsUniqueCleanRing R] :
-    (2 : R) ∈ Ring.jacobson R := by
-  refine TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mpr fun r ↦ ?_
-  obtain ⟨e, w, he, hw, hsum⟩ := isCleanElem_iff.mp (IsCleanRing.isCleanElem (1 + 2 * r))
-  have hc : e ∈ Subring.center R := IsIdempotentCentral.mem_subring_center he
-  have hUC : IsUniqueCleanRing he.Corner :=
-    IsIdempotentElem.isUniqueCleanRing_corner_of_mem_center he hc
-  let φ := centralCornerHom he hc
-  have hφ : 2 * φ r = φ w := by
-    have hmap : φ (1 + 2 * r) = φ (e + w) := congrArg φ hsum
-    rw [map_add, map_one, map_mul, map_ofNat, map_add, centralCornerHom_self he hc] at hmap
-    exact add_left_cancel hmap
-  have hu2 : IsUnit (2 : he.Corner) :=
-    ((Commute.ofNat_left 2 (φ r)).isUnit_mul_iff.mp (hφ.symm ▸ hw.map φ)).1
-  have hu2_sub : IsUnit ((2 : he.Corner) - 1) := by
-    have h21 : (1 : he.Corner) = (2 : he.Corner) - 1 := by
-      rw [← one_add_one_eq_two, add_sub_cancel_right]
-    exact h21 ▸ isUnit_one
-  have h10 : (1 : he.Corner) = 0 := @one_eq_zero_of_isUnit_of_isUnit_sub_one _ _ hUC _ hu2 hu2_sub
-  have he0 : e = 0 := by
-    simpa only [IsIdempotentElem.Corner.val_one, IsIdempotentElem.Corner.val_zero] using
-      congrArg Subtype.val h10
-  rw [he0, zero_add] at hsum
-  exact hsum.symm ▸ hw
-
-private lemma one_eq_zero_of_isUnit_of_sub_one_mul_eq_one {S : Type*} [Ring S]
-    [IsUniqueCleanRing S] {v y : S} (hv : IsUnit v) (hvy : (v - 1) * y = 1) : (1 : S) = 0 := by
-  obtain ⟨f, t, hf, ht, rfl⟩ := isCleanElem_iff.mp (IsCleanRing.isCleanElem y)
-  have hg : IsIdempotentElem (1 - f) := hf.one_sub
-  have hgc : 1 - f ∈ Subring.center S := IsIdempotentCentral.mem_subring_center hg
-  have hUC : IsUniqueCleanRing hg.Corner :=
-    IsIdempotentElem.isUniqueCleanRing_corner_of_mem_center hg hgc
-  let ψ := centralCornerHom hg hgc
-  have hψf : ψ f = 0 := by
-    have hmap : ψ f + ψ (1 - f) = 1 := by rw [← map_add, add_sub_cancel, map_one]
-    rw [centralCornerHom_self hg hgc] at hmap
-    exact add_right_cancel (hmap.trans (zero_add 1).symm)
-  have hψprod : (ψ v - 1) * ψ t = 1 := by
-    have hmap := congrArg ψ hvy
-    rwa [map_mul, map_sub, map_one, map_add, hψf, zero_add] at hmap
-  obtain ⟨t₀, ht₀⟩ := ht.map ψ
-  have hψv1 : IsUnit (ψ v - 1) := by
-    have heq : ↑t₀⁻¹ = ψ v - 1 := by
-      calc (↑t₀⁻¹ : hg.Corner) = 1 * ↑t₀⁻¹ := (one_mul _).symm
-        _ = ((ψ v - 1) * ↑t₀) * ↑t₀⁻¹ := by rw [ht₀, hψprod]
-        _ = ψ v - 1 := by rw [mul_assoc, t₀.mul_inv, mul_one]
-    exact heq ▸ t₀⁻¹.isUnit
-  have hg10 : (1 : hg.Corner) = 0 :=
-    @one_eq_zero_of_isUnit_of_isUnit_sub_one _ _ hUC _ (hv.map ψ) hψv1
-  have hf1 : f = 1 := (sub_eq_zero.mp (congrArg Subtype.val hg10)).symm
-  rw [hf1] at hvy
-  have hvt : (v - 1) * t = 2 + -v := by
-    have key : (v - 1) * t - (1 + 1 + -v) = (v - 1) * (1 + t) - 1 := by noncomm_ring
-    rw [one_add_one_eq_two] at key
-    exact sub_eq_zero.mp (by rw [key, hvy, sub_self])
-  have h2mem : (2 : S) ∈ deltaRadical S :=
-    mem_deltaRadical_of_mem_jacobson (two_mem_jacobson_of_isUniqueCleanRing S)
-  have hu2v : IsUnit (2 + -v) := mem_deltaRadical_iff.mp h2mem (-v) hv.neg
-  obtain ⟨t₁, rfl⟩ := ht
-  have hv1 : IsUnit (v - 1) :=
-    (show ((v - 1) * ↑t₁) * ↑t₁⁻¹ = v - 1 by rw [mul_assoc, t₁.mul_inv, mul_one]) ▸
-      (hvt.symm ▸ hu2v).mul t₁⁻¹.isUnit
-  exact one_eq_zero_of_isUnit_of_isUnit_sub_one hv hv1
+    (2 : R) ∈ Ring.jacobson R :=
+  _root_.Ring.two_mem_jacobson_of_isUniquelyCleanRing
 
 /-- Over any uniquely clean ring `R`, every unit `u : R` satisfies `u - 1 ∈ Ring.jacobson R`. -/
 theorem sub_one_mem_jacobson_of_isUnit_of_isUniqueCleanRing [IsUniqueCleanRing R] {u : R}
-    (hu : IsUnit u) : u - 1 ∈ Ring.jacobson R := by
-  refine TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_right.mpr fun r ↦ ?_
-  obtain ⟨e, w, he, hw, hsum⟩ := isCleanElem_iff.mp (IsCleanRing.isCleanElem (1 + (u - 1) * r))
-  have hc : e ∈ Subring.center R := IsIdempotentCentral.mem_subring_center he
-  have hUC : IsUniqueCleanRing he.Corner :=
-    IsIdempotentElem.isUniqueCleanRing_corner_of_mem_center he hc
-  let φ := centralCornerHom he hc
-  have hφ : (φ u - 1) * φ r = φ w := by
-    have hmap : φ (1 + (u - 1) * r) = φ (e + w) := congrArg φ hsum
-    rw [map_add, map_one, map_mul, map_sub, map_one, map_add, centralCornerHom_self he hc] at hmap
-    exact add_left_cancel hmap
-  obtain ⟨w₀, hw₀⟩ := hw.map φ
-  have hprod : (φ u - 1) * (φ r * ↑w₀⁻¹) = 1 := by rw [← mul_assoc, hφ, ← hw₀, w₀.mul_inv]
-  have h10 : (1 : he.Corner) = 0 :=
-    @one_eq_zero_of_isUnit_of_sub_one_mul_eq_one _ _ hUC _ _ (hu.map φ) hprod
-  have he0 : e = 0 := by
-    simpa only [IsIdempotentElem.Corner.val_one, IsIdempotentElem.Corner.val_zero] using
-      congrArg Subtype.val h10
-  rw [he0, zero_add] at hsum
-  exact hsum.symm ▸ hw
+    (hu : IsUnit u) : u - 1 ∈ Ring.jacobson R :=
+  _root_.Ring.IsUniquelyCleanRing.sub_one_mem_jacobson_of_isUnit hu
 
 /-- Every uniquely clean ring is $J$-quasipolar (hence quasipolar, $\Delta$-quasipolar, strongly
 $J$-clean, and strongly $\Delta$-clean). -/
@@ -965,10 +836,10 @@ instance (priority := 100) IsUniquelyDeltaCleanRing.ofSubsingleton [Subsingleton
     IsUniquelyDeltaCleanRing R :=
   isUniquelyDeltaCleanRing_of_subsingleton
 
-/-- Every subsingleton ring is an instance of `IsUniqueCleanRing`. -/
-instance (priority := 100) IsUniqueCleanRing.ofSubsingleton [Subsingleton R] :
+/-- Every subsingleton ring is uniquely clean. -/
+theorem IsUniqueCleanRing.ofSubsingleton [Subsingleton R] :
     IsUniqueCleanRing R :=
-  @IsUniquelyDeltaCleanRing.toIsUniqueCleanRing R _ IsUniquelyDeltaCleanRing.ofSubsingleton
+  _root_.Ring.IsUniquelyCleanRing.ofSubsingleton
 
 /-- Every subsingleton ring is $\Delta$-quasipolar. -/
 theorem isDeltaQuasipolarRing_of_subsingleton [Subsingleton R] : IsDeltaQuasipolarRing R :=
@@ -1018,21 +889,10 @@ theorem isStronglyDeltaCleanRing_iff (σ : R ≃+* S) :
   Ring.isStronglyDeltaCleanRing_iff_isStronglyJCleanRing.trans
     ((isStronglyJCleanRing_iff σ).trans Ring.isStronglyDeltaCleanRing_iff_isStronglyJCleanRing.symm)
 
-private lemma isUniqueCleanRing_of_ringEquiv {A B : Type*} [Ring A] [Ring B] (τ : A ≃+* B)
-    (h : Ring.IsUniqueCleanRing A) : Ring.IsUniqueCleanRing B :=
-  Ring.isUniqueCleanRing_iff.mpr fun b ↦ by
-    obtain ⟨e, ⟨he, hu⟩, huniq⟩ :=
-      Ring.isUniqueCleanElem_iff.mp (h.isUniqueCleanElem (τ.symm b))
-    refine Ring.isUniqueCleanElem_iff.mpr
-      ⟨τ e, ⟨he.map τ, by simpa only [map_sub, τ.apply_symm_apply] using hu.map τ⟩,
-        fun f ⟨hf, huf⟩ ↦ ?_⟩
-    have hfeq := huniq (τ.symm f) ⟨hf.map τ.symm, by simpa only [map_sub] using huf.map τ.symm⟩
-    simpa only [τ.apply_symm_apply] using congrArg τ hfeq
-
 /-- Isomorphism invariance of `Ring.IsUniqueCleanRing`. -/
 theorem isUniqueCleanRing_iff (σ : R ≃+* S) :
     Ring.IsUniqueCleanRing R ↔ Ring.IsUniqueCleanRing S :=
-  ⟨isUniqueCleanRing_of_ringEquiv σ, isUniqueCleanRing_of_ringEquiv σ.symm⟩
+  _root_.RingEquiv.isUniquelyCleanRing_iff σ
 
 /-- Isomorphism invariance of `Ring.IsUniquelyDeltaCleanRing`. -/
 theorem isUniquelyDeltaCleanRing_iff (σ : R ≃+* S) :
@@ -1267,13 +1127,13 @@ section UpperTriangularFinTwoZModTwo
 entries equal `1`. -/
 theorem isUnit_upperTriangularSubring_fin_two_zmod_two_iff
     {A : upperTriangularSubring (Fin 2) (ZMod 2)} :
-    IsUnit A ↔ A.1 0 0 = 1 ∧ A.1 1 1 = 1 := by
+    IsUnit A ↔ A.val 0 0 = 1 ∧ A.val 1 1 = 1 := by
   refine ⟨fun hA ↦ ?_, fun ⟨h00, h11⟩ ↦ ?_⟩
   · obtain ⟨u, rfl⟩ := hA
-    let U : Matrix (Fin 2) (Fin 2) (ZMod 2) := (u : upperTriangularSubring (Fin 2) (ZMod 2)).1
-    let B : Matrix (Fin 2) (Fin 2) (ZMod 2) := (↑u⁻¹ : upperTriangularSubring (Fin 2) (ZMod 2)).1
-    have hU : U.IsUpperTriangular := mem_upperTriangularSubring.mp u.1.2
-    have hB : B.IsUpperTriangular := mem_upperTriangularSubring.mp u⁻¹.1.2
+    let U : Matrix (Fin 2) (Fin 2) (ZMod 2) := (u : upperTriangularSubring (Fin 2) (ZMod 2)).val
+    let B : Matrix (Fin 2) (Fin 2) (ZMod 2) := (↑u⁻¹ : upperTriangularSubring (Fin 2) (ZMod 2)).val
+    have hU : U.IsUpperTriangular := mem_upperTriangularSubring.mp u.val.property
+    have hB : B.IsUpperTriangular := mem_upperTriangularSubring.mp u⁻¹.val.property
     have hmul : U * B = 1 := congrArg Subtype.val u.mul_inv
     have h0 : U 0 0 * B 0 0 = 1 := by
       simpa only [one_apply_eq] using
@@ -1283,10 +1143,11 @@ theorem isUnit_upperTriangularSubring_fin_two_zmod_two_iff
         (mul_apply_diag_of_isUpperTriangular hU hB 1).symm.trans (congrFun (congrFun hmul 1) 1)
     have hunit1 : ∀ x y : ZMod 2, x * y = 1 → x = 1 := by decide
     exact ⟨hunit1 _ _ h0, hunit1 _ _ h1⟩
-  · have h10 : A.1 1 0 = 0 := (mem_upperTriangularSubring.mp A.2) (by decide : (0 : Fin 2) < 1)
+  · have h10 : A.val 1 0 = 0 :=
+      (mem_upperTriangularSubring.mp A.property) (by decide : (0 : Fin 2) < 1)
     have hAA : A * A = 1 := by
       ext i j
-      change (A.1 * A.1) i j = (1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) i j
+      change (A.val * A.val) i j = (1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) i j
       rw [Matrix.mul_apply, Fin.sum_univ_two]
       fin_cases i <;> fin_cases j <;> simp [h00, h11, h10, CharTwo.add_self_eq_zero]
     exact isUnit_iff_exists.mpr ⟨A, hAA, hAA⟩
@@ -1296,34 +1157,35 @@ main diagonal entries vanish (`A ∈ strictUpperIdeal2 (ZMod 2)`). -/
 theorem mem_jacobson_upperTriangularSubring_fin_two_zmod_two_iff
     {A : upperTriangularSubring (Fin 2) (ZMod 2)} :
     A ∈ Ring.jacobson (upperTriangularSubring (Fin 2) (ZMod 2)) ↔
-      A.1 0 0 = 0 ∧ A.1 1 1 = 0 := by
+      A.val 0 0 = 0 ∧ A.val 1 1 = 0 := by
   rw [TauCeti.Ring.mem_jacobson_iff_isUnit_one_add_mul_left]
   refine ⟨fun h ↦ ?_, fun ⟨h00, h11⟩ B ↦ ?_⟩
   · have h1A : IsUnit (1 + A) := by simpa only [one_mul] using h 1
     obtain ⟨h0, h1⟩ := isUnit_upperTriangularSubring_fin_two_zmod_two_iff.mp h1A
-    change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + A.1) 0 0 = 1 at h0
-    change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + A.1) 1 1 = 1 at h1
+    change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + A.val) 0 0 = 1 at h0
+    change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + A.val) 1 1 = 1 at h1
     simp only [Matrix.add_apply, one_apply_eq] at h0 h1
     exact ⟨add_left_cancel (h0.trans (add_zero 1).symm),
       add_left_cancel (h1.trans (add_zero 1).symm)⟩
-  · have hA : A.1.IsUpperTriangular := mem_upperTriangularSubring.mp A.2
-    have hB : B.1.IsUpperTriangular := mem_upperTriangularSubring.mp B.2
+  · have hA : A.val.IsUpperTriangular := mem_upperTriangularSubring.mp A.property
+    have hB : B.val.IsUpperTriangular := mem_upperTriangularSubring.mp B.property
     refine isUnit_upperTriangularSubring_fin_two_zmod_two_iff.mpr ⟨?_, ?_⟩
-    · change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + B.1 * A.1) 0 0 = 1
+    · change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + B.val * A.val) 0 0 = 1
       rw [Matrix.add_apply, one_apply_eq, mul_apply_diag_of_isUpperTriangular hB hA 0, h00,
         mul_zero, add_zero]
-    · change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + B.1 * A.1) 1 1 = 1
+    · change ((1 : Matrix (Fin 2) (Fin 2) (ZMod 2)) + B.val * A.val) 1 1 = 1
       rw [Matrix.add_apply, one_apply_eq, mul_apply_diag_of_isUpperTriangular hB hA 1, h11,
         mul_zero, add_zero]
 
 private lemma isIdempotentElem_upperTriangular_of_diag_ne
     {A : upperTriangularSubring (Fin 2) (ZMod 2)}
-    (hd : (A.1 0 0 = 1 ∧ A.1 1 1 = 0) ∨ (A.1 0 0 = 0 ∧ A.1 1 1 = 1)) :
+    (hd : (A.val 0 0 = 1 ∧ A.val 1 1 = 0) ∨ (A.val 0 0 = 0 ∧ A.val 1 1 = 1)) :
     IsIdempotentElem A := by
-  have h10 : A.1 1 0 = 0 := (mem_upperTriangularSubring.mp A.2) (by decide : (0 : Fin 2) < 1)
+  have h10 : A.val 1 0 = 0 :=
+      (mem_upperTriangularSubring.mp A.property) (by decide : (0 : Fin 2) < 1)
   refine Subtype.ext ?_
   ext i j
-  change (A.1 * A.1) i j = A.1 i j
+  change (A.val * A.val) i j = A.val i j
   rw [Matrix.mul_apply, Fin.sum_univ_two]
   rcases hd with ⟨h00, h11⟩ | ⟨h00, h11⟩ <;>
     (fin_cases i <;> fin_cases j <;> simp [h00, h11, h10])
@@ -1335,8 +1197,8 @@ instance instIsJQuasipolarRingUpperTriangularFinTwoZModTwo :
     Ring.IsJQuasipolarRing (upperTriangularSubring (Fin 2) (ZMod 2)) := by
   refine Ring.isJQuasipolarRing_iff.mpr fun A ↦ ?_
   have h01 : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
-  have hAA0 : A + A = 0 := by ext i j; exact CharTwo.add_self_eq_zero (A.1 i j)
-  rcases h01 (A.1 0 0) with h00 | h00 <;> rcases h01 (A.1 1 1) with h11 | h11
+  have hAA0 : A + A = 0 := by ext i j; exact CharTwo.add_self_eq_zero (A.val i j)
+  rcases h01 (A.val 0 0) with h00 | h00 <;> rcases h01 (A.val 1 1) with h11 | h11
   · refine Ring.isJQuasipolarElem_iff.mpr ⟨0, Ring.isJSpectralIdempotent_iff.mpr
       ⟨IsIdempotentElem.zero, (Ring.doubleCommutant A).zero_mem, ?_⟩⟩
     rw [add_zero, mem_jacobson_upperTriangularSubring_fin_two_zmod_two_iff]; exact ⟨h00, h11⟩
@@ -1350,9 +1212,9 @@ instance instIsJQuasipolarRingUpperTriangularFinTwoZModTwo :
       ⟨IsIdempotentElem.one, (Ring.doubleCommutant A).one_mem, ?_⟩⟩
     rw [mem_jacobson_upperTriangularSubring_fin_two_zmod_two_iff]
     refine ⟨?_, ?_⟩
-    · change (A.1 + (1 : Matrix (Fin 2) (Fin 2) (ZMod 2))) 0 0 = 0
+    · change (A.val + (1 : Matrix (Fin 2) (Fin 2) (ZMod 2))) 0 0 = 0
       rw [Matrix.add_apply, h00, one_apply_eq]; decide
-    · change (A.1 + (1 : Matrix (Fin 2) (Fin 2) (ZMod 2))) 1 1 = 0
+    · change (A.val + (1 : Matrix (Fin 2) (Fin 2) (ZMod 2))) 1 1 = 0
       rw [Matrix.add_apply, h11, one_apply_eq]; decide
 
 /-- `upperTriangularSubring (Fin 2) (ZMod 2)` has equal $\Delta$-radical and Jacobson radical. -/
@@ -1366,7 +1228,7 @@ diagonal entries vanish. -/
 theorem mem_deltaRadical_upperTriangularSubring_fin_two_zmod_two_iff
     {A : upperTriangularSubring (Fin 2) (ZMod 2)} :
     A ∈ Ring.deltaRadical (upperTriangularSubring (Fin 2) (ZMod 2)) ↔
-      A.1 0 0 = 0 ∧ A.1 1 1 = 0 := by
+      A.val 0 0 = 0 ∧ A.val 1 1 = 0 := by
   rw [deltaRadical_upperTriangularSubring_fin_two_zmod_two, Ideal.mem_asNonUnitalSubring,
     mem_jacobson_upperTriangularSubring_fin_two_zmod_two_iff]
 
@@ -1381,7 +1243,7 @@ theorem not_isIdempotentCentral_upperTriangularSubring_fin_two_zmod_two :
   have hE₀₀ : IsIdempotentElem E₀₀ := Subtype.ext <| by
     change single (0 : Fin 2) (0 : Fin 2) (1 : ZMod 2) * single 0 0 1 = single 0 0 1
     rw [single_mul_single_same, mul_one]
-  have hcomm : E₀₀.1 * E₀₁.1 = E₀₁.1 * E₀₀.1 := congrArg Subtype.val
+  have hcomm : E₀₀.val * E₀₁.val = E₀₁.val * E₀₀.val := congrArg Subtype.val
     (@Ring.IsIdempotentCentral.commute_of_isIdempotentElem _ _ hab E₀₀ hE₀₀ E₀₁).eq
   have h01 := congrFun (congrFun hcomm 0) 1
   dsimp only [E₀₀, E₀₁] at h01
@@ -1419,11 +1281,11 @@ theorem exists_ne_deltaClean_decomp_upperTriangularSubring_fin_two_zmod_two :
       Ring.IsDeltaSpectralIdempotent A A ∧
       ¬ Ring.IsDeltaSpectralIdempotent A E₀₀ := by
   intro E₀₀ A
-  have hA00 : A.1 0 0 = 1 := by
+  have hA00 : A.val 0 0 = 1 := by
     change (single (0 : Fin 2) (0 : Fin 2) (1 : ZMod 2) +
       single (0 : Fin 2) (1 : Fin 2) (1 : ZMod 2)) 0 0 = 1
     simp
-  have hA11 : A.1 1 1 = 0 := by
+  have hA11 : A.val 1 1 = 0 := by
     change (single (0 : Fin 2) (0 : Fin 2) (1 : ZMod 2) +
       single (0 : Fin 2) (1 : Fin 2) (1 : ZMod 2)) 1 1 = 0
     simp
@@ -1437,17 +1299,17 @@ theorem exists_ne_deltaClean_decomp_upperTriangularSubring_fin_two_zmod_two :
   have hAE_mem : A - E₀₀ ∈ Ring.deltaRadical (upperTriangularSubring (Fin 2) (ZMod 2)) := by
     rw [mem_deltaRadical_upperTriangularSubring_fin_two_zmod_two_iff]
     refine ⟨?_, ?_⟩
-    · change (A.1 - E₀₀.1) 0 0 = 0
+    · change (A.val - E₀₀.val) 0 0 = 0
       rw [Matrix.sub_apply, hA00]; dsimp only [E₀₀]; rw [single_apply_same, sub_self]
-    · change (A.1 - E₀₀.1) 1 1 = 0
+    · change (A.val - E₀₀.val) 1 1 = 0
       rw [Matrix.sub_apply, hA11]; dsimp only [E₀₀]; simp
   have hne : A ≠ E₀₀ := fun h ↦ by
-    have h01 : A.1 0 1 = E₀₀.1 0 1 := congrFun (congrFun (congrArg Subtype.val h) 0) 1
+    have h01 : A.val 0 1 = E₀₀.val 0 1 := congrFun (congrFun (congrArg Subtype.val h) 0) 1
     dsimp only [A, E₀₀] at h01
     simp at h01
   have hnot_uniq : ¬ Ring.IsUniquelyDeltaCleanElem A := fun hu ↦
     hne ((Ring.isUniquelyDeltaCleanElem_iff.mp hu).unique ⟨hA_idem, hAA_mem⟩ ⟨hE_idem, hAE_mem⟩)
-  have hAA0 : A + A = 0 := by ext i j; exact CharTwo.add_self_eq_zero (A.1 i j)
+  have hAA0 : A + A = 0 := by ext i j; exact CharTwo.add_self_eq_zero (A.val i j)
   have hspec_A : Ring.IsDeltaSpectralIdempotent A A :=
     Ring.isDeltaSpectralIdempotent_iff.mpr
       ⟨hA_idem, Ring.self_mem_doubleCommutant A, hAA0 ▸ (Ring.deltaRadical _).zero_mem⟩

@@ -49,6 +49,12 @@ $\lim_{\lambda \to 0} \mathcal{E}_{n, \lambda} = E_n(0)$. All results use standa
   `PaperLib.PadicInt.volkenbornIntegral_exp_mul_eq_tsum`,
   `PaperLib.PadicInt.fermionicIntegral_exp_mul`,
   `PaperLib.PadicInt.fermionicIntegral_exp_mul_eq_tsum`.
+
+## References
+
+* Taekyun Kim, Dae San Kim, Hye Kyung Kim, *Some identities on degenerate hyperbolic functions
+  arising from $p$-adic integrals on $\mathbb{Z}_p$*, arXiv:2303.02295 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -474,7 +480,7 @@ theorem volkenbornIntegral_degenerateDescFactorial [Algebra ℚ K] (lam : K) (n 
       (t ^ k / (k.factorial : K)) • _root_.Padic.degDescFactorialQuotient (p := p) lam 0 k
     have hΦ_spec : ∀ k u v, u ≠ v →
         Φk k (u, v) = ((u - v : ℤ_[p]) : ℚ_[p])⁻¹ • (fk k u - fk k v) := fun k u v huv ↦ by
-      simp only [Φk, fk, ContinuousMap.smul_apply]
+      simp only [Φk, fk, smul_apply]
       have hsub := _root_.Padic.sub_degenerateDescFactorial_eq_smul_quotient (p := p) lam 0 k u v
       simp only [zero_add] at hsub; rw [← sub_mul, hsub, smul_mul_assoc, mul_comm]
       exact (inv_smul_smul₀
@@ -539,7 +545,7 @@ theorem fermionicIntegral_degenerateExp (hp2 : p ≠ 2) {lam t : K}
     ext x
     have hx : ‖algebraMap ℚ_[p] K (x : ℚ_[p])‖ ≤ 1 := by
       rw [norm_algebraMap']; exact x.norm_le_one
-    simp only [f, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.smul_apply,
+    simp only [f, ContinuousMap.comp_apply, ContinuousMap.coe_mk, smul_apply,
       smul_eq_mul, _root_.PadicInt.coe_add, _root_.PadicInt.coe_one, map_add, map_one]
     rw [add_comm, _root_.Padic.degenerateExp_add (p := p) (by rwa [norm_one])
       ((mul_le_mul_of_nonneg_right (max_le_max_right ‖lam‖ hx) (norm_nonneg t)).trans_lt ht)]
@@ -650,7 +656,7 @@ theorem fermionicIntegral_degenerateDescFactorial [Algebra ℚ K] (hp2 : p ≠ 2
           _root_.Padic.expRadius p :=
         (mul_le_mul_of_nonneg_right (max_le_max_right ‖lam‖ hx) (norm_nonneg t)).trans_lt ht_M
       exact ((ContinuousMap.evalCLM K x).hasSum hsumm.hasSum).unique (by
-        simpa only [f_exp, term, g, ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply,
+        simpa only [f_exp, term, g, ContinuousMap.evalCLM_apply, smul_apply,
           ContinuousMap.coe_mk, smul_eq_mul, mul_comm (t ^ _ / _)] using
           _root_.Padic.hasSum_degenerateExp (p := p) hx_conv)
     have hlhs : ∑' k : ℕ, a k * t ^ k =

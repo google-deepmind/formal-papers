@@ -4,6 +4,7 @@ public import PaperLib.Optimization.LinearProgramming.StrongDuality
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Max
+import Mathlib.Data.Fintype.Sigma
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -38,9 +39,10 @@ subproblems inside `namespace LinearProgramming`:
 
 ## Main declarations
 
-- `LinearProgramming.IsSimplexWeight`, `LinearProgramming.masterObj`,
-  `LinearProgramming.masterUsage`, `LinearProgramming.IsDWMasterFeasible`,
-  `LinearProgramming.IsDWMasterOptimal`, `LinearProgramming.existsUnique_eq_single_of_binary`,
+- `LinearProgramming.IsSimplexWeight`, `LinearProgramming.existsUnique_eq_one_of_binary`,
+  `LinearProgramming.masterObj`, `LinearProgramming.masterUsage`,
+  `LinearProgramming.IsDWMasterFeasible`, `LinearProgramming.IsDWMasterOptimal`,
+  `LinearProgramming.existsUnique_eq_single_of_binary`,
   `LinearProgramming.le_masterObj_of_isDWMasterOptimal_of_single`.
 - `LinearProgramming.dwDualObj`, `LinearProgramming.dwReducedCost`,
   `LinearProgramming.IsDWDualFeasible`, `LinearProgramming.IsDWDualOptimal`,
@@ -64,10 +66,29 @@ subproblems inside `namespace LinearProgramming`:
   `LinearProgramming.dwReducedCost_separable_eq`,
   `LinearProgramming.forall_dwReducedCost_le_of_local_max`,
   `LinearProgramming.exists_separable_pricing_maximizer`.
-- `LinearProgramming.exists_isDWMasterOptimal_and_columnGeneration_witness_fin3`.
+- `LinearProgramming.dwMultiObj`, `LinearProgramming.dwMultiUsage`,
+  `LinearProgramming.IsDWMultiFeasible`, `LinearProgramming.IsDWMultiOptimal`,
+  `LinearProgramming.dwMultiDualObj`, `LinearProgramming.dwMultiReducedCost`,
+  `LinearProgramming.IsDWMultiDualFeasible`, `LinearProgramming.IsDWMultiDualOptimal`,
+  `LinearProgramming.dwMultiObj_sub_dwMultiDualObj_eq`,
+  `LinearProgramming.dwMulti_weak_duality`,
+  `LinearProgramming.dwMulti_complementary_slackness_iff`,
+  `LinearProgramming.isDWMultiOptimal_of_eq_dual`,
+  `LinearProgramming.isDWMultiDualOptimal_of_eq_primal`,
+  `LinearProgramming.dwMulti_lagrangian_lower_bound`,
+  `LinearProgramming.exists_isDWMultiDualFeasible_of_nonempty`,
+  `LinearProgramming.exists_isDWMultiDualOptimal_of_isDWMultiOptimal`,
+  `LinearProgramming.exists_isDWMultiOptimal_and_isDWMultiDualOptimal_of_feasible`,
+  `LinearProgramming.exists_isDWMultiOptimal_and_isDWMultiDualOptimal_of_primalFeasible`.
+
+## References
+
+* Nawaf Nazir, Shushman Choudhury, Stephen Zoepf, Ke Ma, Chase Dowling, *Optimal, centralized
+  dynamic curbside parking space zoning*, arXiv:2207.10232 (2022) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped Matrix
 
@@ -79,10 +100,10 @@ section SimplexAndMaster
 variable {m Q K : Type*} [Fintype Q]
 
 section SemiringDefs
-variable [CommSemiring K]
+variable [Semiring K]
 
 /-- Objective value `∑ q, z q * val q` of a convex-combination master LP weight vector `z`. -/
-def masterObj (val : Q → K) (z : Q → K) : K :=
+@[expose] def masterObj (val : Q → K) (z : Q → K) : K :=
   ∑ q, z q * val q
 
 lemma masterObj_def (val : Q → K) (z : Q → K) :
@@ -97,7 +118,7 @@ theorem masterObj_single [DecidableEq Q] (val : Q → K) (q₀ : Q) :
   simp [Pi.single_apply]
 
 /-- Aggregated linking-constraint usage `∑ q, z q * res q i` for constraint `i : m`. -/
-def masterUsage (res : Q → m → K) (z : Q → K) (i : m) : K :=
+@[expose] def masterUsage (res : Q → m → K) (z : Q → K) (i : m) : K :=
   ∑ q, z q * res q i
 
 lemma masterUsage_def (res : Q → m → K) (z : Q → K) (i : m) :
@@ -114,11 +135,11 @@ theorem masterUsage_single [DecidableEq Q] (res : Q → m → K) (q₀ : Q) (i :
 end SemiringDefs
 
 section SemiringOrder
-variable [CommSemiring K] [PartialOrder K]
+variable [Semiring K] [PartialOrder K]
 
 /-- A vector `z : Q → K` is a simplex weight if every coordinate is nonnegative and
 `∑ q, z q = 1`. -/
-def IsSimplexWeight (z : Q → K) : Prop :=
+@[expose] def IsSimplexWeight (z : Q → K) : Prop :=
   (∀ q, 0 ≤ z q) ∧ ∑ q, z q = 1
 
 lemma isSimplexWeight_def (z : Q → K) :
@@ -149,7 +170,7 @@ theorem isSimplexWeight_single [DecidableEq Q] [ZeroLEOneClass K] (q₀ : Q) :
 
 /-- Primal feasibility of `z : Q → K` for the Dantzig–Wolfe convex-combination master LP:
 `z` is a simplex weight and satisfies `masterUsage res z i ≤ rhs i` for every constraint `i`. -/
-def IsDWMasterFeasible (res : Q → m → K) (rhs : m → K) (z : Q → K) : Prop :=
+@[expose] def IsDWMasterFeasible (res : Q → m → K) (rhs : m → K) (z : Q → K) : Prop :=
   IsSimplexWeight z ∧ ∀ i, masterUsage res z i ≤ rhs i
 
 lemma isDWMasterFeasible_def (res : Q → m → K) (rhs : m → K) (z : Q → K) :
@@ -181,7 +202,8 @@ theorem isDWMasterFeasible_single_iff [DecidableEq Q] [ZeroLEOneClass K]
     exact h i
 
 /-- Primal optimality for the maximization Dantzig–Wolfe master LP. -/
-def IsDWMasterOptimal (val : Q → K) (res : Q → m → K) (rhs : m → K) (z : Q → K) : Prop :=
+@[expose] def IsDWMasterOptimal (val : Q → K) (res : Q → m → K) (rhs : m → K)
+    (z : Q → K) : Prop :=
   IsDWMasterFeasible res rhs z ∧
     ∀ z', IsDWMasterFeasible res rhs z' → masterObj val z' ≤ masterObj val z
 
@@ -219,18 +241,17 @@ theorem le_masterObj_of_isDWMasterOptimal_of_single [ZeroLEOneClass K]
 
 end SemiringOrder
 
-section ConvexityAndBinary
-variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+section BinarySemiring
+variable [Semiring K] [PartialOrder K] [IsStrictOrderedRing K]
 
-/-- Any binary simplex weight (`z q ∈ {0, 1}` with `∑ q, z q = 1`) equals `Pi.single q₀ 1` for a
-unique column `q₀ : Q`. -/
-theorem existsUnique_eq_single_of_binary [DecidableEq Q] {z : Q → K}
+/-- Any binary simplex weight (`z q ∈ {0, 1}` with `∑ q, z q = 1`) over a strictly ordered
+semiring admits a unique column `q₀ : Q` with `z q₀ = 1`. -/
+theorem existsUnique_eq_one_of_binary {z : Q → K}
     (hbin : ∀ q, z q = 0 ∨ z q = 1) (hsum : ∑ q, z q = 1) :
-    ∃! q₀ : Q, z = Pi.single q₀ (1 : K) := by
+    ∃! q₀ : Q, z q₀ = 1 := by
+  classical
   have hnonneg : ∀ q, 0 ≤ z q := fun q ↦ by
-    rcases hbin q with h0 | h1
-    · simp [h0]
-    · simp [h1]
+    rcases hbin q with h0 | h1 <;> simp [*]
   have hex : ∃ q₀ : Q, z q₀ = 1 := by
     by_contra hnone
     push Not at hnone
@@ -239,27 +260,31 @@ theorem existsUnique_eq_single_of_binary [DecidableEq Q] {z : Q → K}
     rw [hzero] at hsum
     exact zero_ne_one hsum
   obtain ⟨q₀, hq₀⟩ := hex
-  refine ⟨q₀, ?_, ?_⟩
-  · funext q
-    by_cases hq : q = q₀
+  refine ⟨q₀, hq₀, fun q₁ hq₁ ↦ ?_⟩
+  by_contra hne
+  have hsub : ({q₀, q₁} : Finset Q) ⊆ Finset.univ := Finset.subset_univ _
+  have hle : ∑ r ∈ ({q₀, q₁} : Finset Q), z r ≤ ∑ r : Q, z r :=
+    Finset.sum_le_sum_of_subset_of_nonneg hsub fun r _ _ ↦ hnonneg r
+  rw [Finset.sum_pair (Ne.symm hne), hq₀, hq₁, hsum] at hle
+  exact not_lt_of_ge hle (lt_add_of_pos_right (1 : K) zero_lt_one)
+
+end BinarySemiring
+
+section ConvexityAndBinary
+variable [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- Any binary simplex weight (`z q ∈ {0, 1}` with `∑ q, z q = 1`) equals `Pi.single q₀ 1` for a
+unique column `q₀ : Q`. -/
+theorem existsUnique_eq_single_of_binary [DecidableEq Q] {z : Q → K}
+    (hbin : ∀ q, z q = 0 ∨ z q = 1) (hsum : ∑ q, z q = 1) :
+    ∃! q₀ : Q, z = Pi.single q₀ (1 : K) := by
+  obtain ⟨q₀, hq₀, huniq⟩ := existsUnique_eq_one_of_binary hbin hsum
+  refine ⟨q₀, funext fun q ↦ ?_, fun q₁ hq₁ ↦ huniq q₁ ?_⟩
+  · by_cases hq : q = q₀
     · subst hq; simp [hq₀]
     · simp only [Pi.single_eq_of_ne hq]
-      by_contra hne0
-      have hq1 : z q = 1 := (hbin q).resolve_left hne0
-      have htwo : (2 : K) ≤ ∑ r : Q, z r := by
-        have hsub : ({q₀, q} : Finset Q) ⊆ Finset.univ := Finset.subset_univ _
-        calc (2 : K) = z q₀ + z q := by rw [hq₀, hq1]; norm_num
-          _ = ∑ r ∈ ({q₀, q} : Finset Q), z r := by
-                rw [Finset.sum_pair (Ne.symm hq)]
-          _ ≤ ∑ r : Q, z r :=
-                Finset.sum_le_sum_of_subset_of_nonneg hsub fun r _ _ ↦ hnonneg r
-      rw [hsum] at htwo
-      linarith
-  · intro q₁ hq₁
-    by_contra hne
-    have h1 := congrFun hq₁ q₀
-    rw [hq₀, Pi.single_eq_of_ne (Ne.symm hne)] at h1
-    exact one_ne_zero h1
+      exact (hbin q).resolve_right fun hq1 ↦ hq (huniq q hq1)
+  · simpa using congrFun hq₁ q₁
 
 /-- Convexity of the Dantzig–Wolfe master feasible set over `ℝ`. -/
 theorem convex_isDWMasterFeasible (res : Q → m → ℝ) (rhs : m → ℝ) :
@@ -293,7 +318,7 @@ section DualDefs
 variable [CommRing K]
 
 /-- Dual objective `(∑ i, lam i * rhs i) + mu` for the Dantzig–Wolfe master LP. -/
-def dwDualObj (rhs : m → K) (lam : m → K) (mu : K) : K :=
+@[expose] def dwDualObj (rhs : m → K) (lam : m → K) (mu : K) : K :=
   (∑ i, lam i * rhs i) + mu
 
 lemma dwDualObj_def (rhs : m → K) (lam : m → K) (mu : K) :
@@ -306,7 +331,8 @@ lemma dwDualObj_def (rhs : m → K) (lam : m → K) (mu : K) :
 linking dual multipliers `lam : m → K` and convexity multiplier `mu : K`. Positive reduced cost
 indicates a column that can improve the maximization master LP; nonpositivity for all `q`
 characterizes dual feasibility. -/
-def dwReducedCost (val : Q → K) (res : Q → m → K) (lam : m → K) (mu : K) (q : Q) : K :=
+@[expose] def dwReducedCost (val : Q → K) (res : Q → m → K) (lam : m → K) (mu : K)
+    (q : Q) : K :=
   val q - (∑ i, lam i * res q i) - mu
 
 lemma dwReducedCost_def (val : Q → K) (res : Q → m → K) (lam : m → K) (mu : K) (q : Q) :
@@ -321,7 +347,7 @@ variable [PartialOrder K]
 
 /-- Dual feasibility for the Dantzig–Wolfe master LP: `0 ≤ lam i` for all linking constraints `i`
 and `dwReducedCost val res lam mu q ≤ 0` for all columns `q`. -/
-def IsDWDualFeasible (val : Q → K) (res : Q → m → K) (lam : m → K) (mu : K) : Prop :=
+@[expose] def IsDWDualFeasible (val : Q → K) (res : Q → m → K) (lam : m → K) (mu : K) : Prop :=
   (∀ i, 0 ≤ lam i) ∧ ∀ q, dwReducedCost val res lam mu q ≤ 0
 
 lemma isDWDualFeasible_def (val : Q → K) (res : Q → m → K) (lam : m → K) (mu : K) :
@@ -342,7 +368,7 @@ theorem IsDWDualFeasible.reducedCost_nonpos {val : Q → K} {res : Q → m → K
     (h : IsDWDualFeasible val res lam mu) (q : Q) : dwReducedCost val res lam mu q ≤ 0 := h.2 q
 
 /-- Dual optimality for the Dantzig–Wolfe master LP. -/
-def IsDWDualOptimal (val : Q → K) (res : Q → m → K) (rhs : m → K)
+@[expose] def IsDWDualOptimal (val : Q → K) (res : Q → m → K) (rhs : m → K)
     (lam : m → K) (mu : K) : Prop :=
   IsDWDualFeasible val res lam mu ∧
     ∀ lam' mu', IsDWDualFeasible val res lam' mu' → dwDualObj rhs lam mu ≤ dwDualObj rhs lam' mu'
@@ -682,7 +708,8 @@ variable [Fintype Q] [CommSemiring K] [PartialOrder K]
 
 /-- Feasibility for the Dantzig–Wolfe restricted master problem (RMP) supported on a column subset
 `S : Finset Q`. -/
-def IsDWRestrictedFeasible (res : Q → m → K) (rhs : m → K) (S : Finset Q) (z : Q → K) : Prop :=
+@[expose] def IsDWRestrictedFeasible (res : Q → m → K) (rhs : m → K) (S : Finset Q)
+    (z : Q → K) : Prop :=
   IsDWMasterFeasible res rhs z ∧ ∀ q, q ∉ S → z q = 0
 
 lemma isDWRestrictedFeasible_def (res : Q → m → K) (rhs : m → K) (S : Finset Q) (z : Q → K) :
@@ -711,7 +738,7 @@ theorem IsDWRestrictedFeasible.mono {res : Q → m → K} {rhs : m → K}
   ⟨hz.1, fun q hq ↦ hz.2 q fun hmem ↦ hq (hsub hmem)⟩
 
 /-- Optimality for the restricted master LP on column pool `S : Finset Q`. -/
-def IsDWRestrictedOptimal (val : Q → K) (res : Q → m → K) (rhs : m → K)
+@[expose] def IsDWRestrictedOptimal (val : Q → K) (res : Q → m → K) (rhs : m → K)
     (S : Finset Q) (z : Q → K) : Prop :=
   IsDWRestrictedFeasible res rhs S z ∧
     ∀ z', IsDWRestrictedFeasible res rhs S z' → masterObj val z' ≤ masterObj val z
@@ -832,7 +859,7 @@ variable {α m K : Type*} {P : α → Type*} [Fintype m] [CommRing K]
 
 /-- Local per-agent pricing subproblem objective
 `valLoc a p - ∑ i, lam i * resLoc a p i` for agent `a : α` and local plan `p : P a`. -/
-def dwSeparableSubproblemObj (valLoc : ∀ a, P a → K) (resLoc : ∀ a, P a → m → K)
+@[expose] def dwSeparableSubproblemObj (valLoc : ∀ a, P a → K) (resLoc : ∀ a, P a → m → K)
     (lam : m → K) (a : α) (p : P a) : K :=
   valLoc a p - ∑ i, lam i * resLoc a p i
 
@@ -898,7 +925,495 @@ theorem exists_separable_pricing_maximizer [LinearOrder K] [IsOrderedAddMonoid K
 
 end SeparablePricing
 
-/-! ### 5. Nontrivial finite-dimensional witnesses -/
+/-! ### 5. Multi-block simplex-weight master LP, duality, and Lagrangian bounds -/
+
+section MultiBlockMaster
+variable {G C K : Type*} {I : G → Type*}
+
+section MultiSemiringDefs
+variable [Fintype G] [∀ g, Fintype (I g)] [Semiring K]
+
+/-- Minimization multi-block simplex-weight LP objective `∑ g, ∑ i, p g i * cost g i`. -/
+@[expose] def dwMultiObj (cost : ∀ g, I g → K) (p : ∀ g, I g → K) : K :=
+  ∑ g, ∑ i, p g i * cost g i
+
+@[simp, grind =] lemma dwMultiObj_apply (cost : ∀ g, I g → K) (p : ∀ g, I g → K) :
+    dwMultiObj cost p = ∑ g, ∑ i, p g i * cost g i := rfl
+
+/-- Multi-block linking-constraint usage `∑ g, ∑ i, p g i * res g i r` on constraint `r : C`. -/
+@[expose] def dwMultiUsage (res : ∀ g, I g → C → K) (p : ∀ g, I g → K) (r : C) : K :=
+  ∑ g, ∑ i, p g i * res g i r
+
+@[simp, grind =] lemma dwMultiUsage_apply (res : ∀ g, I g → C → K) (p : ∀ g, I g → K) (r : C) :
+    dwMultiUsage res p r = ∑ g, ∑ i, p g i * res g i r := rfl
+
+variable [PartialOrder K]
+
+/-- Primal feasibility for a multi-block simplex-weight LP with linking inequality constraints
+`dwMultiUsage res p r ≤ cap r`. -/
+@[expose] def IsDWMultiFeasible (res : ∀ g, I g → C → K) (cap : C → K)
+    (p : ∀ g, I g → K) : Prop :=
+  (∀ g, IsSimplexWeight (p g)) ∧ ∀ r, dwMultiUsage res p r ≤ cap r
+
+@[simp, grind =] lemma isDWMultiFeasible_iff {res : ∀ g, I g → C → K} {cap : C → K}
+    {p : ∀ g, I g → K} :
+    IsDWMultiFeasible res cap p ↔
+      (∀ g, IsSimplexWeight (p g)) ∧ ∀ r, dwMultiUsage res p r ≤ cap r := .rfl
+
+theorem IsDWMultiFeasible.isSimplexWeight {res : ∀ g, I g → C → K} {cap : C → K}
+    {p : ∀ g, I g → K} (hp : IsDWMultiFeasible res cap p) (g : G) :
+    IsSimplexWeight (p g) := hp.1 g
+
+theorem IsDWMultiFeasible.usage_le {res : ∀ g, I g → C → K} {cap : C → K}
+    {p : ∀ g, I g → K} (hp : IsDWMultiFeasible res cap p) (r : C) :
+    dwMultiUsage res p r ≤ cap r := hp.2 r
+
+/-- Primal optimality for the minimization multi-block simplex-weight LP. -/
+@[expose] def IsDWMultiOptimal (cost : ∀ g, I g → K) (res : ∀ g, I g → C → K) (cap : C → K)
+    (p : ∀ g, I g → K) : Prop :=
+  IsDWMultiFeasible res cap p ∧
+    ∀ p', IsDWMultiFeasible res cap p' → dwMultiObj cost p ≤ dwMultiObj cost p'
+
+@[simp, grind =] lemma isDWMultiOptimal_iff {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {cap : C → K} {p : ∀ g, I g → K} :
+    IsDWMultiOptimal cost res cap p ↔
+      IsDWMultiFeasible res cap p ∧
+        ∀ p', IsDWMultiFeasible res cap p' → dwMultiObj cost p ≤ dwMultiObj cost p' := .rfl
+
+theorem IsDWMultiOptimal.isDWMultiFeasible {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {cap : C → K} {p : ∀ g, I g → K} (hp : IsDWMultiOptimal cost res cap p) :
+    IsDWMultiFeasible res cap p := hp.1
+
+theorem IsDWMultiOptimal.dwMultiObj_le {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {cap : C → K} {p p' : ∀ g, I g → K} (hp : IsDWMultiOptimal cost res cap p)
+    (hp' : IsDWMultiFeasible res cap p') : dwMultiObj cost p ≤ dwMultiObj cost p' := hp.2 p' hp'
+
+end MultiSemiringDefs
+
+section MultiDualDefs
+variable [Fintype C] [CommRing K]
+
+/-- Dual objective `(∑ r, lam r * cap r) + ∑ g, mu g` for a multi-block simplex-weight LP. -/
+@[expose] def dwMultiDualObj [Fintype G] (cap : C → K) (lam : C → K) (mu : G → K) : K :=
+  (∑ r, lam r * cap r) + ∑ g, mu g
+
+@[simp, grind =] lemma dwMultiDualObj_apply [Fintype G] (cap : C → K) (lam : C → K)
+    (mu : G → K) :
+    dwMultiDualObj cap lam mu = (∑ r, lam r * cap r) + ∑ g, mu g := rfl
+
+/-- Minimization reduced cost `cost g i - (∑ r, lam r * res g i r) - mu g` of column `(g, i)`. -/
+@[expose] def dwMultiReducedCost (cost : ∀ g, I g → K) (res : ∀ g, I g → C → K)
+    (lam : C → K) (mu : G → K) (g : G) (i : I g) : K :=
+  cost g i - (∑ r, lam r * res g i r) - mu g
+
+@[simp, grind =] lemma dwMultiReducedCost_apply (cost : ∀ g, I g → K) (res : ∀ g, I g → C → K)
+    (lam : C → K) (mu : G → K) (g : G) (i : I g) :
+    dwMultiReducedCost cost res lam mu g i = cost g i - (∑ r, lam r * res g i r) - mu g := rfl
+
+section MultiDualOrder
+variable [PartialOrder K]
+
+/-- Dual feasibility for a minimization multi-block simplex-weight LP:
+`lam r ≤ 0` and `0 ≤ dwMultiReducedCost cost res lam mu g i`. -/
+@[expose] def IsDWMultiDualFeasible (cost : ∀ g, I g → K) (res : ∀ g, I g → C → K)
+    (lam : C → K) (mu : G → K) : Prop :=
+  (∀ r, lam r ≤ 0) ∧ ∀ g i, 0 ≤ dwMultiReducedCost cost res lam mu g i
+
+@[simp, grind =] lemma isDWMultiDualFeasible_iff {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {lam : C → K} {mu : G → K} :
+    IsDWMultiDualFeasible cost res lam mu ↔
+      (∀ r, lam r ≤ 0) ∧ ∀ g i, 0 ≤ dwMultiReducedCost cost res lam mu g i := .rfl
+
+theorem IsDWMultiDualFeasible.lam_nonpos {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {lam : C → K} {mu : G → K} (h : IsDWMultiDualFeasible cost res lam mu) (r : C) :
+    lam r ≤ 0 := h.1 r
+
+theorem IsDWMultiDualFeasible.reducedCost_nonneg {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {lam : C → K} {mu : G → K} (h : IsDWMultiDualFeasible cost res lam mu) (g : G) (i : I g) :
+    0 ≤ dwMultiReducedCost cost res lam mu g i := h.2 g i
+
+/-- Dual optimality for the minimization multi-block simplex-weight LP. -/
+@[expose] def IsDWMultiDualOptimal [Fintype G] (cost : ∀ g, I g → K)
+    (res : ∀ g, I g → C → K) (cap : C → K) (lam : C → K) (mu : G → K) : Prop :=
+  IsDWMultiDualFeasible cost res lam mu ∧
+    ∀ lam' mu', IsDWMultiDualFeasible cost res lam' mu' →
+      dwMultiDualObj cap lam' mu' ≤ dwMultiDualObj cap lam mu
+
+@[simp, grind =] lemma isDWMultiDualOptimal_iff [Fintype G] {cost : ∀ g, I g → K}
+    {res : ∀ g, I g → C → K} {cap : C → K} {lam : C → K} {mu : G → K} :
+    IsDWMultiDualOptimal cost res cap lam mu ↔
+      IsDWMultiDualFeasible cost res lam mu ∧
+        ∀ lam' mu', IsDWMultiDualFeasible cost res lam' mu' →
+          dwMultiDualObj cap lam' mu' ≤ dwMultiDualObj cap lam mu := .rfl
+
+theorem IsDWMultiDualOptimal.isDWMultiDualFeasible [Fintype G] {cost : ∀ g, I g → K}
+    {res : ∀ g, I g → C → K} {cap : C → K} {lam : C → K} {mu : G → K}
+    (h : IsDWMultiDualOptimal cost res cap lam mu) :
+    IsDWMultiDualFeasible cost res lam mu := h.1
+
+theorem IsDWMultiDualOptimal.le_dwMultiDualObj [Fintype G] {cost : ∀ g, I g → K}
+    {res : ∀ g, I g → C → K} {cap : C → K} {lam lam' : C → K} {mu mu' : G → K}
+    (h : IsDWMultiDualOptimal cost res cap lam mu)
+    (h' : IsDWMultiDualFeasible cost res lam' mu') :
+    dwMultiDualObj cap lam' mu' ≤ dwMultiDualObj cap lam mu := h.2 lam' mu' h'
+
+end MultiDualOrder
+
+section MultiGapAndWeak
+variable [Fintype G] [∀ g, Fintype (I g)]
+
+/-- **Exact multi-block duality-gap identity**: for any `p` satisfying `∀ g, ∑ i, p g i = 1` and
+any `(lam, mu)`, `dwMultiObj cost p - dwMultiDualObj cap lam mu` equals the reduced-cost term plus
+the capacity-slack term. -/
+theorem dwMultiObj_sub_dwMultiDualObj_eq (cost : ∀ g, I g → K) (res : ∀ g, I g → C → K)
+    (cap : C → K) {p : ∀ g, I g → K} (hsum : ∀ g, ∑ i, p g i = 1)
+    (lam : C → K) (mu : G → K) :
+    dwMultiObj cost p - dwMultiDualObj cap lam mu =
+      (∑ g, ∑ i, p g i * dwMultiReducedCost cost res lam mu g i) +
+        ∑ r, (-lam r) * (cap r - dwMultiUsage res p r) := by
+  have hcomm : ∑ r : C, lam r * dwMultiUsage res p r =
+      ∑ g : G, ∑ i : I g, p g i * ∑ r : C, lam r * res g i r := by
+    simp only [dwMultiUsage_apply, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun g _ ↦ ?_
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun r _ ↦ mul_left_comm _ _ _
+  have h1 : ∑ g : G, ∑ i : I g, p g i * dwMultiReducedCost cost res lam mu g i =
+      dwMultiObj cost p - (∑ g : G, ∑ i : I g, p g i * ∑ r : C, lam r * res g i r) -
+        ∑ g : G, mu g := by
+    have hblk : ∀ g : G, ∑ i : I g, p g i * dwMultiReducedCost cost res lam mu g i =
+        (∑ i : I g, p g i * cost g i) -
+          (∑ i : I g, p g i * ∑ r : C, lam r * res g i r) - mu g := fun g ↦ by
+      have hpt : ∀ i : I g, p g i * dwMultiReducedCost cost res lam mu g i =
+          p g i * cost g i - p g i * (∑ r : C, lam r * res g i r) - p g i * mu g := fun i ↦ by
+        simp only [dwMultiReducedCost_apply]; ring
+      simp only [hpt, Finset.sum_sub_distrib, ← Finset.sum_mul, hsum g, one_mul]
+    simp only [hblk, Finset.sum_sub_distrib, dwMultiObj_apply]
+  have h2 : ∑ r : C, (-lam r) * (cap r - dwMultiUsage res p r) =
+      -(∑ r : C, lam r * cap r) + ∑ r : C, lam r * dwMultiUsage res p r := by
+    simp only [neg_mul, mul_sub, sub_neg_eq_add, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+  rw [h1, h2, hcomm, dwMultiDualObj_apply]
+  ring
+
+variable [PartialOrder K] [IsOrderedRing K]
+
+/-- **Multi-block weak duality**: for any `IsDWMultiFeasible` primal `p` and
+`IsDWMultiDualFeasible` dual `(lam, mu)`, `dwMultiDualObj cap lam mu ≤ dwMultiObj cost p`. -/
+theorem dwMulti_weak_duality {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K} {cap : C → K}
+    {p : ∀ g, I g → K} {lam : C → K} {mu : G → K}
+    (hp : IsDWMultiFeasible res cap p) (hd : IsDWMultiDualFeasible cost res lam mu) :
+    dwMultiDualObj cap lam mu ≤ dwMultiObj cost p := by
+  have hgap := dwMultiObj_sub_dwMultiDualObj_eq cost res cap (fun g ↦ (hp.isSimplexWeight g).2)
+    lam mu
+  have h1 : 0 ≤ ∑ g, ∑ i, p g i * dwMultiReducedCost cost res lam mu g i :=
+    Finset.sum_nonneg fun g _ ↦ Finset.sum_nonneg fun i _ ↦
+      mul_nonneg ((hp.isSimplexWeight g).nonneg i) (hd.reducedCost_nonneg g i)
+  have h2 : 0 ≤ ∑ r, (-lam r) * (cap r - dwMultiUsage res p r) :=
+    Finset.sum_nonneg fun r _ ↦
+      mul_nonneg (neg_nonneg.mpr (hd.lam_nonpos r)) (sub_nonneg.mpr (hp.usage_le r))
+  exact sub_nonneg.mp (hgap ▸ add_nonneg h1 h2)
+
+/-- **Multi-block complementary slackness characterization**. -/
+theorem dwMulti_complementary_slackness_iff {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {cap : C → K} {p : ∀ g, I g → K} {lam : C → K} {mu : G → K}
+    (hp : IsDWMultiFeasible res cap p) (hd : IsDWMultiDualFeasible cost res lam mu) :
+    dwMultiObj cost p = dwMultiDualObj cap lam mu ↔
+      (∀ g i, p g i * dwMultiReducedCost cost res lam mu g i = 0) ∧
+        (∀ r, lam r * (cap r - dwMultiUsage res p r) = 0) := by
+  have hgap := dwMultiObj_sub_dwMultiDualObj_eq cost res cap (fun g ↦ (hp.isSimplexWeight g).2)
+    lam mu
+  have h1 : ∀ g ∈ Finset.univ, ∀ i ∈ Finset.univ,
+      0 ≤ p g i * dwMultiReducedCost cost res lam mu g i := fun g _ i _ ↦
+    mul_nonneg ((hp.isSimplexWeight g).nonneg i) (hd.reducedCost_nonneg g i)
+  have h2 : ∀ r ∈ Finset.univ, 0 ≤ (-lam r) * (cap r - dwMultiUsage res p r) := fun r _ ↦
+    mul_nonneg (neg_nonneg.mpr (hd.lam_nonpos r)) (sub_nonneg.mpr (hp.usage_le r))
+  have hsum1 : 0 ≤ ∑ g, ∑ i, p g i * dwMultiReducedCost cost res lam mu g i :=
+    Finset.sum_nonneg fun g hg ↦ Finset.sum_nonneg fun i hi ↦ h1 g hg i hi
+  have hsum2 : 0 ≤ ∑ r, (-lam r) * (cap r - dwMultiUsage res p r) := Finset.sum_nonneg h2
+  rw [← sub_eq_zero, hgap, add_eq_zero_iff_of_nonneg hsum1 hsum2,
+    Finset.sum_eq_zero_iff_of_nonneg fun g hg ↦ Finset.sum_nonneg fun i hi ↦ h1 g hg i hi,
+    Finset.sum_eq_zero_iff_of_nonneg h2]
+  refine and_congr ⟨fun h g i ↦ ?_, fun h g _ ↦ ?_⟩ ⟨fun h r ↦ ?_, fun h r _ ↦ ?_⟩
+  · exact (Finset.sum_eq_zero_iff_of_nonneg fun i' hi' ↦
+      h1 g (Finset.mem_univ g) i' hi').mp (h g (Finset.mem_univ g)) i (Finset.mem_univ i)
+  · exact Finset.sum_eq_zero fun i _ ↦ h g i
+  · have hr := h r (Finset.mem_univ r)
+    rwa [neg_mul, neg_eq_zero] at hr
+  · rw [neg_mul, neg_eq_zero]; exact h r
+
+/-- Zero duality gap certifies multi-block primal optimality. -/
+theorem isDWMultiOptimal_of_eq_dual {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {cap : C → K} {p : ∀ g, I g → K} {lam : C → K} {mu : G → K}
+    (hp : IsDWMultiFeasible res cap p) (hd : IsDWMultiDualFeasible cost res lam mu)
+    (hEq : dwMultiObj cost p = dwMultiDualObj cap lam mu) :
+    IsDWMultiOptimal cost res cap p :=
+  ⟨hp, fun _ hp' ↦ hEq.trans_le (dwMulti_weak_duality hp' hd)⟩
+
+/-- Zero duality gap certifies multi-block dual optimality. -/
+theorem isDWMultiDualOptimal_of_eq_primal {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {cap : C → K} {p : ∀ g, I g → K} {lam : C → K} {mu : G → K}
+    (hp : IsDWMultiFeasible res cap p) (hd : IsDWMultiDualFeasible cost res lam mu)
+    (hEq : dwMultiObj cost p = dwMultiDualObj cap lam mu) :
+    IsDWMultiDualOptimal cost res cap lam mu :=
+  ⟨hd, fun _ _ hd' ↦ (dwMulti_weak_duality hp hd').trans_eq hEq⟩
+
+/-- **Multi-block Lagrangian lower bound**: for any `lam ≤ 0`, `mu : G → K`, and per-block
+reduced-cost lower bounds `z g ≤ dwMultiReducedCost cost res lam mu g i`, every feasible `p`
+satisfies `dwMultiDualObj cap lam mu + ∑ g, z g ≤ dwMultiObj cost p`. -/
+theorem dwMulti_lagrangian_lower_bound {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K}
+    {cap : C → K} {p : ∀ g, I g → K} {lam : C → K} {mu z : G → K}
+    (hlam : ∀ r, lam r ≤ 0) (hz : ∀ g i, z g ≤ dwMultiReducedCost cost res lam mu g i)
+    (hp : IsDWMultiFeasible res cap p) :
+    dwMultiDualObj cap lam mu + ∑ g, z g ≤ dwMultiObj cost p := by
+  have hd : IsDWMultiDualFeasible cost res lam (fun g ↦ mu g + z g) := by
+    refine ⟨hlam, fun g i ↦ ?_⟩
+    have hg := hz g i
+    rw [dwMultiReducedCost_apply] at hg ⊢
+    calc 0 ≤ cost g i - (∑ r, lam r * res g i r) - mu g - z g := sub_nonneg.mpr hg
+      _ = cost g i - (∑ r, lam r * res g i r) - (mu g + z g) := by ring
+  simpa [dwMultiDualObj_apply, Finset.sum_add_distrib, add_assoc] using dwMulti_weak_duality hp hd
+
+end MultiGapAndWeak
+end MultiDualDefs
+
+section MultiDualFeasFinite
+variable [Fintype C] [CommRing K] [LinearOrder K] [IsOrderedRing K]
+  [∀ g, Finite (I g)] [∀ g, Nonempty (I g)]
+
+/-- On nonempty finite block column pools, the multi-block dual is automatically feasible
+(taking `lam = 0` and `mu g = min_i cost g i`). -/
+theorem exists_isDWMultiDualFeasible_of_nonempty (cost : ∀ g, I g → K)
+    (res : ∀ g, I g → C → K) :
+    ∃ (lam : C → K) (mu : G → K), IsDWMultiDualFeasible cost res lam mu := by
+  have : ∀ g, Fintype (I g) := fun g ↦ Fintype.ofFinite (I g)
+  refine ⟨0, fun g ↦ Finset.univ.inf' Finset.univ_nonempty (cost g), fun _ ↦ le_rfl, fun g i ↦ ?_⟩
+  simp only [dwMultiReducedCost_apply, Pi.zero_apply, zero_mul, Finset.sum_const_zero, sub_zero,
+    sub_nonneg]
+  exact Finset.inf'_le (cost g) (Finset.mem_univ i)
+
+end MultiDualFeasFinite
+
+section MultiStrongDuality
+variable [Fintype C] [Fintype G]
+
+private def dwMultiStdMatrix [CommRing K] [DecidableEq C] [DecidableEq G]
+    (res : ∀ g, I g → C → K) : Matrix (C ⊕ G) ((Σ g, I g) ⊕ C) K :=
+  Matrix.of fun r col ↦
+    match r, col with
+    | .inl row, .inl ⟨g, i⟩ => res g i row
+    | .inl row, .inr row' => if row = row' then 1 else 0
+    | .inr g', .inl ⟨g, _⟩ => if g' = g then 1 else 0
+    | .inr _, .inr _ => 0
+
+private def dwMultiStdRhs [CommRing K] (cap : C → K) : C ⊕ G → K :=
+  Sum.elim cap (fun _ ↦ 1)
+
+private def dwMultiStdCost [CommRing K] (cost : ∀ g, I g → K) : (Σ g, I g) ⊕ C → K :=
+  Sum.elim (fun ⟨g, i⟩ ↦ cost g i) 0
+
+private def dwMultiFromStd (z : (Σ g, I g) ⊕ C → K) (g : G) (i : I g) : K :=
+  z (.inl ⟨g, i⟩)
+
+private lemma dwMultiStd_rhs_dotProduct [CommRing K] (cap : C → K) (y : C ⊕ G → K) :
+    dwMultiStdRhs cap ⬝ᵥ y = dwMultiDualObj cap (fun r ↦ y (.inl r)) (fun g ↦ y (.inr g)) := by
+  simp only [dwMultiStdRhs, dwMultiDualObj_apply, dotProduct, Fintype.sum_sum_type, Sum.elim_inl,
+    Sum.elim_inr, one_mul]
+  congr 1
+  exact Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
+
+private lemma dwMultiStd_isDualFeasible_iff [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    [DecidableEq C] [DecidableEq G]
+    (cost : ∀ g, I g → K) (res : ∀ g, I g → C → K) (y : C ⊕ G → K) :
+    IsDualFeasible (dwMultiStdMatrix res) (dwMultiStdCost cost) y ↔
+      IsDWMultiDualFeasible cost res (fun r ↦ y (.inl r)) (fun g ↦ y (.inr g)) := by
+  rw [isDualFeasible_iff, isDWMultiDualFeasible_iff]
+  constructor
+  · intro hy
+    refine ⟨fun r ↦ ?_, fun g i ↦ ?_⟩
+    · have hr := hy (.inr r)
+      simp only [dwMultiStdMatrix, dwMultiStdCost, Matrix.mulVec, dotProduct,
+        Matrix.transpose_apply, Matrix.of_apply, Fintype.sum_sum_type, Sum.elim_inr,
+        Pi.zero_apply, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
+        ↓reduceIte, Finset.sum_const_zero, add_zero] at hr
+      exact hr
+    · have hgi := hy (.inl ⟨g, i⟩)
+      simp only [dwMultiStdMatrix, dwMultiStdCost, Matrix.mulVec, dotProduct,
+        Matrix.transpose_apply, Matrix.of_apply, Fintype.sum_sum_type, Sum.elim_inl, ite_mul,
+        one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hgi
+      have hcomm : (∑ r : C, res g i r * y (.inl r)) = ∑ r : C, y (.inl r) * res g i r :=
+        Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
+      rw [dwMultiReducedCost_apply]; linarith
+  · rintro ⟨hlam, hrc⟩ (⟨g, i⟩ | r)
+    · have hgi := hrc g i
+      rw [dwMultiReducedCost_apply] at hgi
+      simp only [dwMultiStdMatrix, dwMultiStdCost, Matrix.mulVec, dotProduct,
+        Matrix.transpose_apply, Matrix.of_apply, Fintype.sum_sum_type, Sum.elim_inl, ite_mul,
+        one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      have hcomm : (∑ r : C, res g i r * y (.inl r)) = ∑ r : C, y (.inl r) * res g i r :=
+        Finset.sum_congr rfl fun r _ ↦ mul_comm _ _
+      linarith
+    · simpa [dwMultiStdMatrix, dwMultiStdCost, Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
+        using hlam r
+
+variable [∀ g, Fintype (I g)]
+
+private def dwMultiToStd [CommRing K] (res : ∀ g, I g → C → K) (cap : C → K)
+    (p : ∀ g, I g → K) : (Σ g, I g) ⊕ C → K :=
+  Sum.elim (fun ⟨g, i⟩ ↦ p g i) (fun r ↦ cap r - dwMultiUsage res p r)
+
+private lemma dwMultiStd_cost_dotProduct [CommRing K] (cost : ∀ g, I g → K)
+    (z : (Σ g, I g) ⊕ C → K) :
+    dwMultiStdCost cost ⬝ᵥ z = dwMultiObj cost (dwMultiFromStd z) := by
+  simp only [dwMultiStdCost, dwMultiObj_apply, dotProduct, Fintype.sum_sum_type,
+    Fintype.sum_sigma, Sum.elim_inl, Sum.elim_inr, Pi.zero_apply, zero_mul, Finset.sum_const_zero,
+    add_zero]
+  refine Finset.sum_congr rfl fun g _ ↦ Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+
+variable [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+private lemma dwMultiStd_isPrimalFeasible_iff [DecidableEq C] [DecidableEq G]
+    (res : ∀ g, I g → C → K) (cap : C → K) (z : (Σ g, I g) ⊕ C → K) :
+    IsPrimalFeasible (dwMultiStdMatrix res) (dwMultiStdRhs cap) z ↔
+      IsDWMultiFeasible res cap (dwMultiFromStd z) ∧
+        z = dwMultiToStd res cap (dwMultiFromStd z) := by
+  rw [isPrimalFeasible_iff, isDWMultiFeasible_iff]
+  constructor
+  · rintro ⟨hAx, hz0⟩
+    have hsum : ∀ g : G, ∑ i : I g, dwMultiFromStd z g i = 1 := fun g ↦ by
+      have hg := congrFun hAx (.inr g)
+      simp only [dwMultiStdMatrix, dwMultiStdRhs, Matrix.mulVec, dotProduct, Matrix.of_apply,
+        Fintype.sum_sum_type, Fintype.sum_sigma, Sum.elim_inr, zero_mul, Finset.sum_const_zero,
+        add_zero, ite_mul, one_mul] at hg
+      rw [Finset.sum_eq_single g] at hg
+      · simpa [dwMultiFromStd] using hg
+      · intro g' _ hg'; simp [hg'.symm]
+      · intro hg'; exact False.elim (hg' (Finset.mem_univ g))
+    have hslack : ∀ r : C, z (.inr r) = cap r - dwMultiUsage res (dwMultiFromStd z) r := fun r ↦ by
+      have hr := congrFun hAx (.inl r)
+      simp only [dwMultiStdMatrix, dwMultiStdRhs, Matrix.mulVec, dotProduct, Matrix.of_apply,
+        Fintype.sum_sum_type, Fintype.sum_sigma, Sum.elim_inl, ite_mul, one_mul, zero_mul,
+        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hr
+      have hcomm : (∑ g : G, ∑ i : I g, res g i r * z (.inl ⟨g, i⟩)) =
+          dwMultiUsage res (dwMultiFromStd z) r := by
+        simp only [dwMultiUsage_apply]
+        exact Finset.sum_congr rfl fun g _ ↦ Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+      linarith
+    have hfeas : IsDWMultiFeasible res cap (dwMultiFromStd z) :=
+      ⟨fun g ↦ ⟨fun i ↦ hz0 (.inl ⟨g, i⟩), hsum g⟩,
+        fun r ↦ sub_nonneg.mp (hslack r ▸ hz0 (.inr r))⟩
+    refine ⟨hfeas, funext fun col ↦ ?_⟩
+    cases col with
+    | inl gi => rfl
+    | inr r => exact hslack r
+  · rintro ⟨⟨hsim, hcap⟩, hz⟩
+    rw [hz]
+    refine ⟨funext fun row ↦ ?_, ?_⟩
+    · cases row with
+      | inl r =>
+        simp only [dwMultiStdMatrix, dwMultiStdRhs, dwMultiToStd, Matrix.mulVec, dotProduct,
+          Matrix.of_apply, Fintype.sum_sum_type, Fintype.sum_sigma, Sum.elim_inl, Sum.elim_inr,
+          ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+        have hcomm : (∑ g : G, ∑ i : I g, res g i r * dwMultiFromStd z g i) =
+            dwMultiUsage res (dwMultiFromStd z) r := by
+          simp only [dwMultiUsage_apply]
+          exact Finset.sum_congr rfl fun g _ ↦ Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+        rw [hcomm, add_sub_cancel]
+      | inr g =>
+        simp only [dwMultiStdMatrix, dwMultiStdRhs, dwMultiToStd, Matrix.mulVec, dotProduct,
+          Matrix.of_apply, Fintype.sum_sum_type, Fintype.sum_sigma, Sum.elim_inl, Sum.elim_inr,
+          zero_mul, Finset.sum_const_zero, add_zero, ite_mul, one_mul]
+        rw [Finset.sum_eq_single g]
+        · simpa [dwMultiFromStd] using (hsim g).sum_eq_one
+        · intro g' _ hg'; simp [hg'.symm]
+        · intro hg'; exact False.elim (hg' (Finset.mem_univ g))
+    · rintro (⟨g, i⟩ | r)
+      · exact (hsim g).nonneg i
+      · exact sub_nonneg.mpr (hcap r)
+
+/-- **Multi-block strong duality (primal optimal to dual optimal)**: over any linearly ordered
+field `K`, every multi-block primal optimal `p` admits a dual optimal pair `(lam, mu)` with
+`dwMultiObj cost p = dwMultiDualObj cap lam mu`. -/
+theorem exists_isDWMultiDualOptimal_of_isDWMultiOptimal
+    {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K} {cap : C → K} {p : ∀ g, I g → K}
+    (hp : IsDWMultiOptimal cost res cap p) :
+    ∃ (lam : C → K) (mu : G → K),
+      IsDWMultiDualOptimal cost res cap lam mu ∧
+        dwMultiObj cost p = dwMultiDualObj cap lam mu := by
+  classical
+  have hzOpt : IsPrimalOptimal (dwMultiStdMatrix res) (dwMultiStdRhs cap) (dwMultiStdCost cost)
+      (dwMultiToStd res cap p) := by
+    rw [isPrimalOptimal_iff]
+    refine ⟨(dwMultiStd_isPrimalFeasible_iff res cap _).mpr ⟨hp.isDWMultiFeasible, rfl⟩,
+      fun z' hz' ↦ ?_⟩
+    obtain ⟨hp', -⟩ := (dwMultiStd_isPrimalFeasible_iff res cap z').mp hz'
+    simpa [dwMultiStd_cost_dotProduct, dwMultiFromStd, dwMultiToStd] using hp.dwMultiObj_le hp'
+  obtain ⟨y, hy, hEq⟩ := exists_isDualFeasible_of_isPrimalOptimal hzOpt
+  let lam : C → K := fun r ↦ y (.inl r)
+  let mu : G → K := fun g ↦ y (.inr g)
+  have hdFeas : IsDWMultiDualFeasible cost res lam mu :=
+    (dwMultiStd_isDualFeasible_iff cost res y).mp hy
+  have hValEq : dwMultiObj cost p = dwMultiDualObj cap lam mu := by
+    have hL : dwMultiStdCost cost ⬝ᵥ dwMultiToStd res cap p = dwMultiObj cost p := by
+      simpa [dwMultiFromStd, dwMultiToStd] using
+        dwMultiStd_cost_dotProduct cost (dwMultiToStd res cap p)
+    have hR : dwMultiStdRhs cap ⬝ᵥ y = dwMultiDualObj cap lam mu :=
+      dwMultiStd_rhs_dotProduct cap y
+    linarith
+  exact ⟨lam, mu, isDWMultiDualOptimal_of_eq_primal hp.isDWMultiFeasible hdFeas hValEq, hValEq⟩
+
+/-- **Unconditional multi-block strong duality from primal and dual feasibility**. -/
+theorem exists_isDWMultiOptimal_and_isDWMultiDualOptimal_of_feasible
+    {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K} {cap : C → K}
+    (hP : ∃ p, IsDWMultiFeasible res cap p)
+    (hD : ∃ (lam : C → K) (mu : G → K), IsDWMultiDualFeasible cost res lam mu) :
+    ∃ (pStar : ∀ g, I g → K) (lamStar : C → K) (muStar : G → K),
+      IsDWMultiOptimal cost res cap pStar ∧
+        IsDWMultiDualOptimal cost res cap lamStar muStar ∧
+        dwMultiObj cost pStar = dwMultiDualObj cap lamStar muStar := by
+  classical
+  obtain ⟨p₀, hp₀⟩ := hP
+  obtain ⟨lam₀, mu₀, hd₀⟩ := hD
+  have hStdP : ∃ z, IsPrimalFeasible (dwMultiStdMatrix res) (dwMultiStdRhs cap) z :=
+    ⟨dwMultiToStd res cap p₀, (dwMultiStd_isPrimalFeasible_iff res cap _).mpr ⟨hp₀, rfl⟩⟩
+  have hStdD : ∃ y, IsDualFeasible (dwMultiStdMatrix res) (dwMultiStdCost cost) y :=
+    ⟨Sum.elim lam₀ mu₀, (dwMultiStd_isDualFeasible_iff cost res _).mpr (by simpa using hd₀)⟩
+  obtain ⟨zStar, yStar, hzOpt, hyOpt, hEq⟩ :=
+    exists_isPrimalOptimal_and_isDualOptimal_of_feasible hStdP hStdD
+  let pStar : ∀ g, I g → K := dwMultiFromStd zStar
+  let lamStar : C → K := fun r ↦ yStar (.inl r)
+  let muStar : G → K := fun g ↦ yStar (.inr g)
+  have hpFeas : IsDWMultiFeasible res cap pStar :=
+    ((dwMultiStd_isPrimalFeasible_iff res cap zStar).mp hzOpt.isPrimalFeasible).1
+  have hdFeas : IsDWMultiDualFeasible cost res lamStar muStar :=
+    (dwMultiStd_isDualFeasible_iff cost res yStar).mp hyOpt.isDualFeasible
+  have hValEq : dwMultiObj cost pStar = dwMultiDualObj cap lamStar muStar := by
+    rw [dwMultiStd_cost_dotProduct, dwMultiStd_rhs_dotProduct] at hEq
+    exact hEq
+  exact ⟨pStar, lamStar, muStar, isDWMultiOptimal_of_eq_dual hpFeas hdFeas hValEq,
+    isDWMultiDualOptimal_of_eq_primal hpFeas hdFeas hValEq, hValEq⟩
+
+/-- **Unconditional multi-block strong duality from primal feasibility alone**: feasibility forces
+every block pool `I g` to be nonempty, making the dual automatically feasible. -/
+theorem exists_isDWMultiOptimal_and_isDWMultiDualOptimal_of_primalFeasible
+    {cost : ∀ g, I g → K} {res : ∀ g, I g → C → K} {cap : C → K}
+    (hP : ∃ p, IsDWMultiFeasible res cap p) :
+    ∃ (pStar : ∀ g, I g → K) (lamStar : C → K) (muStar : G → K),
+      IsDWMultiOptimal cost res cap pStar ∧
+        IsDWMultiDualOptimal cost res cap lamStar muStar ∧
+        dwMultiObj cost pStar = dwMultiDualObj cap lamStar muStar := by
+  obtain ⟨p₀, hp₀⟩ := hP
+  have hne : ∀ g : G, Nonempty (I g) := fun g ↦ by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    have h0 : ∑ i : I g, p₀ g i = 0 := Finset.sum_eq_zero fun i _ ↦ (IsEmpty.false i).elim
+    exact zero_ne_one (h0.symm.trans (hp₀.isSimplexWeight g).sum_eq_one)
+  exact exists_isDWMultiOptimal_and_isDWMultiDualOptimal_of_feasible ⟨p₀, hp₀⟩
+    (exists_isDWMultiDualFeasible_of_nonempty cost res)
+
+end MultiStrongDuality
+end MultiBlockMaster
+
+/-! ### 6. Nontrivial finite-dimensional witnesses -/
 
 section Witnesses
 
@@ -908,7 +1423,7 @@ section Witnesses
    reduced cost (forcing `2 ∉ {0, 1}`), and
 3. Global primal and dual optimality after inserting column `2`, attaining objective value `3` with
    fractional convex combination `(0, 1/2, 1/2)` strictly beating every feasible integer column. -/
-theorem exists_isDWMasterOptimal_and_columnGeneration_witness_fin3 :
+private theorem exists_isDWMasterOptimal_and_columnGeneration_witness_fin3 :
     let val : Fin 3 → ℝ := ![0, 2, 4]
     let res : Fin 3 → Fin 1 → ℝ := fun q _ ↦ (![0, 1, 3] : Fin 3 → ℝ) q
     let rhs : Fin 1 → ℝ := ![2]

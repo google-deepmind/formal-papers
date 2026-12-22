@@ -39,6 +39,11 @@ uniform ball measure.
 * `ProbabilityTheory.map_smul_prod_uniformSphereMeasure_betaMeasure`,
   `ProbabilityTheory.norm_rpow_le_integral_uniformBallMeasure`: polar factorization and lower
   moment bound for `uniformBallMeasure`.
+
+## References
+
+* Jacek Jakimiuk, Colin Tang, Tomasz Tkocz, *Khinchin inequalities for uniforms on spheres with
+  a deficit*, arXiv:2506.22040 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -115,7 +120,7 @@ theorem continuous_shiftedSphereRegMoment (v : E) (p : ℝ) {δ : ℝ} (hδ : 0 
       regRadialPow p δ (v + Real.sqrt t • (u : E))).uncurry :=
     (contDiff_regRadialPow p hδ (n := 0)).continuous.comp
       (continuous_const.add ((Real.continuous_sqrt.comp continuous_fst).smul
-        (continuous_subtype_val.comp continuous_snd)))
+        (continuous_subtypeVal.comp continuous_snd)))
   have heq : shiftedSphereRegMoment v p δ =
       fun t ↦ ∫ u in Set.univ, regRadialPow p δ (v + Real.sqrt t • (u : E))
         ∂uniformSphereMeasure E := by
@@ -138,7 +143,7 @@ theorem continuous_shiftedSphereMoment (v : E) {p : ℝ} (hp : 0 ≤ p) :
   have hcont : Continuous (fun (t : ℝ) (u : sphere (0 : E) 1) ↦
       ‖v + Real.sqrt t • (u : E)‖ ^ p).uncurry :=
     hrpow.comp (continuous_const.add ((Real.continuous_sqrt.comp continuous_fst).smul
-      (continuous_subtype_val.comp continuous_snd)))
+      (continuous_subtypeVal.comp continuous_snd)))
   have heq : shiftedSphereMoment v p =
       fun t ↦ ∫ u in Set.univ, ‖v + Real.sqrt t • (u : E)‖ ^ p ∂uniformSphereMeasure E := by
     ext t
@@ -167,7 +172,7 @@ theorem tendsto_shiftedSphereRegMoment_nhdsGT_zero (v : E) {p : ℝ} (hp : 0 ≤
     refine tendsto_integral_filter_of_dominated_convergence (bound := fun _ ↦ B)
       (Filter.eventually_of_mem (Ioo_mem_nhdsGT one_pos) fun δ _ ↦
         (((continuous_norm.pow 2).comp
-          (continuous_const.add (continuous_const.smul continuous_subtype_val))
+          (continuous_const.add (continuous_const.smul continuous_subtypeVal))
           |>.add continuous_const).rpow_const fun _ ↦ Or.inr hhp).aestronglyMeasurable)
       (Filter.eventually_of_mem (Ioo_mem_nhdsGT one_pos) fun δ hδ ↦
         ae_of_all _ fun u ↦ by
@@ -350,7 +355,7 @@ theorem shiftedSphereMoment_le_shiftedSphereMoment_of_norm_le (hd : 2 ≤ finran
           (fun u : sphere (0 : E) 1 ↦ ‖w₂ + Real.sqrt t₂ • (u : E)‖ ^ q)
           ((uniformSphereMeasure E).map g) :=
         ((continuous_norm.rpow_const fun _ ↦ Or.inr hq).comp
-          (continuous_const.add (continuous_const.smul continuous_subtype_val)))
+          (continuous_const.add (continuous_const.smul continuous_subtypeVal)))
           |>.aestronglyMeasurable
       rw [shiftedSphereMoment_def, shiftedSphereMoment_def]
       conv_rhs => rw [← hmap, integral_map hg.aemeasurable hmeas_int]
@@ -378,8 +383,8 @@ theorem shiftedSphereMoment_le_shiftedSphereMoment_of_norm_le (hd : 2 ≤ finran
         fun p ↦ ‖Real.sqrt t₂ • (p.1 : E) + Real.sqrt a • (p.2 : E)‖ ^ q
       have hg_cont : Continuous g_avg :=
         (continuous_norm.rpow_const fun _ ↦ Or.inr hq).comp
-          ((continuous_const.smul (continuous_subtype_val.comp continuous_fst)).add
-            (continuous_const.smul (continuous_subtype_val.comp continuous_snd)))
+          ((continuous_const.smul (continuous_subtypeVal.comp continuous_fst)).add
+            (continuous_const.smul (continuous_subtypeVal.comp continuous_snd)))
       have hg_int : Integrable g_avg ((uniformSphereMeasure E).prod (uniformSphereMeasure E)) :=
         hg_cont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
       have hswap : ∫ u : sphere (0 : E) 1, shiftedSphereMoment (Real.sqrt t₂ • (u : E)) q a
@@ -418,8 +423,8 @@ theorem shiftedSphereMoment_le_shiftedSphereMoment_of_norm_le (hd : 2 ≤ finran
       have hjoint : Continuous (fun (u₁ u₂ : sphere (0 : E) 1) ↦
           ‖Real.sqrt t₂ • (u₁ : E) + Real.sqrt a • (u₂ : E)‖ ^ q).uncurry :=
         (continuous_norm.rpow_const fun _ ↦ Or.inr hq).comp
-          ((continuous_const.smul (continuous_subtype_val.comp continuous_fst)).add
-            (continuous_const.smul (continuous_subtype_val.comp continuous_snd)))
+          ((continuous_const.smul (continuous_subtypeVal.comp continuous_fst)).add
+            (continuous_const.smul (continuous_subtypeVal.comp continuous_snd)))
       have heq : (fun u : sphere (0 : E) 1 ↦ shiftedSphereMoment (Real.sqrt t₂ • (u : E)) q a) =
           fun u₁ : sphere (0 : E) 1 ↦
             ∫ u₂ in Set.univ, ‖Real.sqrt t₂ • (u₁ : E) + Real.sqrt a • (u₂ : E)‖ ^ q
@@ -473,7 +478,7 @@ theorem map_smul_prod_uniformSphereMeasure_betaMeasure [Nontrivial E] :
   have h1 := map_sphereDirection_prod_uniformBallMeasure e (0 : E) one_pos
   simp only [sub_zero, div_one] at h1
   have hmeas_smul : Measurable (fun p : sphere (0 : E) 1 × ℝ ↦ p.2 • (p.1 : E)) :=
-    (continuous_snd.smul (continuous_subtype_val.comp continuous_fst)).measurable
+    (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)).measurable
   rw [← h1, Measure.map_map hmeas_smul
     ((TauCeti.measurable_sphereDirection e).prodMk measurable_norm)]
   have hid : ((fun p : sphere (0 : E) 1 × ℝ ↦ p.2 • (p.1 : E)) ∘
@@ -495,7 +500,7 @@ theorem norm_rpow_le_integral_uniformBallMeasure (hd : 2 ≤ finrank ℝ E) (v :
   have : IsProbabilityMeasure (betaMeasure (finrank ℝ E) 1) :=
     isProbabilityMeasureBeta hd_pos one_pos
   have hmeas_smul : Measurable (fun p : sphere (0 : E) 1 × ℝ ↦ p.2 • (p.1 : E)) :=
-    (continuous_snd.smul (continuous_subtype_val.comp continuous_fst)).measurable
+    (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)).measurable
   have hmeas_f : AEStronglyMeasurable (fun x : E ↦ ‖v + c • x‖ ^ q)
       (((uniformSphereMeasure E).prod (betaMeasure (finrank ℝ E) 1)).map
         (fun p : sphere (0 : E) 1 × ℝ ↦ p.2 • (p.1 : E))) :=
@@ -511,7 +516,7 @@ theorem norm_rpow_le_integral_uniformBallMeasure (hd : 2 ≤ finrank ℝ E) (v :
     have hcont : Continuous G :=
       (continuous_norm.rpow_const fun _ ↦ Or.inr hq).comp
         (continuous_const.add ((continuous_const.mul continuous_snd).smul
-          (continuous_subtype_val.comp continuous_fst)))
+          (continuous_subtypeVal.comp continuous_fst)))
     obtain ⟨B, hB⟩ := ((isCompact_univ : IsCompact (Set.univ : Set (sphere (0 : E) 1))).prod
       (isCompact_Icc (a := (0 : ℝ)) (b := 1))).exists_bound_of_continuousOn hcont.continuousOn
     refine Integrable.of_bound hcont.aestronglyMeasurable B ?_
@@ -541,7 +546,7 @@ theorem norm_rpow_le_integral_uniformBallMeasure (hd : 2 ≤ finrank ℝ E) (v :
             (fun u : sphere (0 : E) 1 ↦ ‖v + (c * r) • (u : E)‖ ^ q)
             ((uniformSphereMeasure E).map g) :=
           ((continuous_norm.rpow_const fun _ ↦ Or.inr hq).comp
-            (continuous_const.add (continuous_const.smul continuous_subtype_val)))
+            (continuous_const.add (continuous_const.smul continuous_subtypeVal)))
               |>.aestronglyMeasurable
         conv_lhs =>
           rw [← negL.map_uniformSphereMeasure, integral_map hg.aemeasurable hmeas_neg]

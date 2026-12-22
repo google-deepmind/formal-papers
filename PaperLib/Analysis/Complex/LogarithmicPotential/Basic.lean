@@ -14,7 +14,9 @@ import Mathlib.Analysis.Complex.Harmonic.MeanValue
 import Mathlib.Analysis.Complex.Harmonic.Poisson
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.Complex.Laurent.Basic
+import TauCeti.Analysis.Contour.Cauchy.Circle
 
 /-!
 # Logarithmic Potentials on `[-1, 1]` and Banach-Valued Hermite Interpolation
@@ -334,7 +336,7 @@ private noncomputable def truncLogKernel (p : ℂ) (M : ℕ) : ℝ →ᵇ ℝ :=
         set u : ℝ := (Set.projIcc (-1 : ℝ) 1 (by norm_num) t : ℝ)
         have hu : ‖(u : ℂ)‖ ≤ 1 := by
           rw [Complex.norm_real, Real.norm_eq_abs]
-          exact abs_le.mpr (Set.projIcc (-1 : ℝ) 1 (by norm_num) t).2
+          exact abs_le.mpr (Set.projIcc (-1 : ℝ) 1 (by norm_num) t).property
         set v := max (Real.exp (-(M : ℝ))) ‖p - (u : ℂ)‖
         have hv_lo : Real.exp (-(M : ℝ)) ≤ v := le_max_left _ _
         have hexp_le : Real.exp (-(M : ℝ)) ≤ 1 :=
@@ -814,7 +816,7 @@ theorem two_pi_I_inv_smul_circleIntegral_joukowsky_eq {E : Type*} [NormedAddComm
     fun _ hw ↦ ⟨ball_subset_closedBall hw.1, fun h ↦ hw.2 (ball_subset_closedBall h)⟩
   have hcauchy {c : ℂ} (hc : c ∈ ball (0 : ℂ) ρ' \ closedBall (0 : ℂ) ρ'⁻¹) :=
     two_pi_I_inv_smul_circleIntegral_sub_inv_smul_sub_of_differentiable_on_annulus_off_countable
-      hρ'_inv_pos Set.countable_empty hc hg_cont fun w hw ↦
+      hρ'_inv_pos.le Set.countable_empty hc hg_cont fun w hw ↦
       hg_diff w (hAnn_sub (hAnn_open hw.1)).1 (hAnn_sub (hAnn_open hw.1)).2
   have hne0 (w : ℂ) (hw : w ∈ closedBall (0 : ℂ) ρ' \ ball (0 : ℂ) ρ'⁻¹) : w ≠ 0 :=
     norm_pos_iff.mp ((inv_pos.mpr (hρ'0.trans hlt)).trans (hAnn_sub hw).1)

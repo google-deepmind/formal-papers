@@ -290,18 +290,18 @@ variable {P : Type*} [Preorder P]
 /-- Two nonzero regular open elements `u, v : NonzeroRegularOpen P` are compatible as forcing
 conditions if and only if their meet `u.1 ⊓ v.1` in `RegularOpenAlgebra P` is nonzero. -/
 theorem compat_nonzeroRegularOpen_iff_inf_ne_bot {u v : NonzeroRegularOpen P} :
-    Compat u v ↔ u.1 ⊓ v.1 ≠ ⊥ := by
+    Compat u v ↔ u.val ⊓ v.val ≠ ⊥ := by
   rw [compat_iff]
   refine ⟨fun ⟨w, hwu, hwv⟩ hbot ↦ ?_, fun hne ↦ ?_⟩
-  · exact w.2 (le_bot_iff.mp ((le_inf (Subtype.coe_le_coe.mpr hwu)
+  · exact w.property (le_bot_iff.mp ((le_inf (Subtype.coe_le_coe.mpr hwu)
       (Subtype.coe_le_coe.mpr hwv)).trans_eq hbot))
-  · exact ⟨⟨u.1 ⊓ v.1, hne⟩, Subtype.coe_le_coe.mp inf_le_left,
+  · exact ⟨⟨u.val ⊓ v.val, hne⟩, Subtype.coe_le_coe.mp inf_le_left,
       Subtype.coe_le_coe.mp inf_le_right⟩
 
 /-- Two nonzero regular open elements `u, v : NonzeroRegularOpen P` are compatible as forcing
 conditions if and only if `u.1` and `v.1` are not disjoint in `RegularOpenAlgebra P`. -/
 theorem compat_nonzeroRegularOpen_iff {u v : NonzeroRegularOpen P} :
-    Compat u v ↔ ¬ Disjoint u.1 v.1 := by
+    Compat u v ↔ ¬ Disjoint u.val v.val := by
   rw [compat_nonzeroRegularOpen_iff_inf_ne_bot, disjoint_iff]
 
 /-- A subset `U ⊆ NonzeroRegularOpen P` is a forcing antichain if and only if its underlying
@@ -461,7 +461,7 @@ theorem exists_toRegularOpen_le {u : RegularOpenAlgebra P} (hu : u ≠ ⊥) :
 `toNonzeroRegularOpen` (`Set.range toNonzeroRegularOpen` is dense in `NonzeroRegularOpen P`). -/
 theorem exists_toNonzeroRegularOpen_le (u : NonzeroRegularOpen P) :
     ∃ p : P, toNonzeroRegularOpen p ≤ u :=
-  exists_toRegularOpen_le u.2
+  exists_toRegularOpen_le u.property
 
 /-- Every element `u : RegularOpenAlgebra P` is the supremum in `RegularOpenAlgebra P` of
 `toRegularOpen p` over all conditions `p ∈ u`. -/

@@ -22,6 +22,11 @@ All proofs use standard Lean axioms.
   `{(x, y) | x ≠ 0 ∧ y ≠ 0} ∪ {(0, 0)}` and on the multiplicity-`1` locus of a `3`-line-free
   parabolic family of `p - 1` affine lines can satisfy
   `(A * A^{(-1)} + C * C^{(-1)})(g) = p^2 δ_{g,0}`.
+
+## References
+
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

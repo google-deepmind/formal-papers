@@ -6,7 +6,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.EReal.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
@@ -90,6 +91,13 @@ convex, differentiable, affinely equality-coupled lower-level parametric program
 - `Optimization.Bilevel.exists_strongDual_five_formulations_fin2`,
   `Optimization.Bilevel.exists_positive_dualityGap_lifting_fin2`,
   `Optimization.Bilevel.exists_empty_response_certifiable_eq_bilevel_fin2`.
+
+## References
+
+* Novel Kumar Dey, Afrooz Jalilzadeh, Erfan Yazdandoost Hamedani, Saif R. Kazi, Anatoly Zlotnik,
+  *A Bilevel Market Equilibrium Model for Natural Gas Pipeline Network Operations: Convex
+  Relaxations and Single-level Reformulations*, arXiv:2610.14339 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

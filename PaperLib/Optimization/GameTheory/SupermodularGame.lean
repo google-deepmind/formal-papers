@@ -55,6 +55,12 @@ games over preordered and lattice-ordered strategy spaces:
   `GameTheory.isSupermodularGameOn_bilinearCoordinationPayoff`,
   `GameTheory.exists_not_hasIncreasingDifferencesOn`: two-player coordination and anti-coordination
   witnesses.
+
+## References
+
+* Zhongyu Wang, Tiejun Lv, Jie Zeng, Wei Ni, *Placement and Resource Allocation of
+  Wireless-Powered Multiantenna UAV for Energy-Efficient Multiuser NOMA*, arXiv:2204.09350
+  (2022) (source licensed under CC0 1.0).
 -/
 
 public section

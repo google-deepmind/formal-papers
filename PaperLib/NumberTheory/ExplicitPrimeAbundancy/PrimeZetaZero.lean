@@ -333,17 +333,16 @@ private lemma re_digamma_half_upper {σ t : ℝ} (hσ0 : 0 < σ) (ht : 20 ≤ t)
   have hz_norm_ge : t / 2 ≤ ‖z‖ := by
     calc t / 2 = |z.im| := by rw [hz_im, abs_of_pos (by linarith)]
       _ ≤ ‖z‖ := Complex.abs_im_le_norm z
-  have harg : |z.arg| ≤ π - π / 2 := by
-    have := Complex.abs_arg_le_pi_div_two_iff.mpr (by rw [hz_re]; linarith : 0 ≤ z.re)
-    linarith
-  have hdg := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
-    (s := z) (δ := π / 2) (by positivity) (by linarith [Real.pi_pos]) harg
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdg
+  have hdg := Complex.abs_re_digamma_sub_le_of_re_nonneg (z := z) (by rw [hz_re]; linarith)
   have hre_diff :
       (Complex.digamma z).re - Real.log ‖z‖ + ((2 * z)⁻¹).re ≤ 2 / ‖z‖ ^ 2 := by
-    have h1 := Complex.re_le_norm (Complex.digamma z - Complex.log z + (2 * z)⁻¹)
-    simp only [Complex.add_re, Complex.sub_re, Complex.log_re] at h1
-    exact h1.trans hdg
+    have hsqrt : (1 : ℝ) ≤ 2 * Real.sqrt 2 := by
+      nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
+    have hz_pos : 0 < ‖z‖ := by linarith
+    have hbd : 1 / (2 * Real.sqrt 2 * ‖z‖ ^ 2) ≤ 2 / ‖z‖ ^ 2 :=
+      div_le_div₀ (by norm_num) (by norm_num) (by positivity)
+        (le_mul_of_one_le_left (sq_nonneg _) hsqrt)
+    linarith [(abs_le.mp (hdg.trans hbd)).2]
   have hinv_nn : 0 ≤ ((2 * z)⁻¹).re := by
     rw [Complex.inv_re]
     have h2z : 2 * z = (σ : ℂ) + (t : ℂ) * I := by
@@ -380,17 +379,16 @@ private lemma re_digamma_half_lower {σ t : ℝ} (hσ0 : 0 < σ) (ht : 20 ≤ t)
   have hz_norm_ge : t / 2 ≤ ‖z‖ := by
     calc t / 2 = |z.im| := by rw [hz_im, abs_of_pos (by linarith)]
       _ ≤ ‖z‖ := Complex.abs_im_le_norm z
-  have harg : |z.arg| ≤ π - π / 2 := by
-    have := Complex.abs_arg_le_pi_div_two_iff.mpr (by rw [hz_re]; linarith : 0 ≤ z.re)
-    linarith
-  have hdg := Complex.norm_digamma_sub_log_add_inv_two_mul_le_of_abs_arg_le
-    (s := z) (δ := π / 2) (by positivity) (by linarith [Real.pi_pos]) harg
-  rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul] at hdg
+  have hdg := Complex.abs_re_digamma_sub_le_of_re_nonneg (z := z) (by rw [hz_re]; linarith)
   have hre_diff :
       -(2 / ‖z‖ ^ 2) ≤ (Complex.digamma z).re - Real.log ‖z‖ + ((2 * z)⁻¹).re := by
-    have h1 := neg_le_of_abs_le ((Complex.abs_re_le_norm _).trans hdg)
-    simp only [Complex.add_re, Complex.sub_re, Complex.log_re] at h1
-    exact h1
+    have hsqrt : (1 : ℝ) ≤ 2 * Real.sqrt 2 := by
+      nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
+    have hz_pos : 0 < ‖z‖ := by linarith
+    have hbd : 1 / (2 * Real.sqrt 2 * ‖z‖ ^ 2) ≤ 2 / ‖z‖ ^ 2 :=
+      div_le_div₀ (by norm_num) (by norm_num) (by positivity)
+        (le_mul_of_one_le_left (sq_nonneg _) hsqrt)
+    linarith [(abs_le.mp (hdg.trans hbd)).1]
   have hlog_ge : Real.log (t / 2) ≤ Real.log ‖z‖ :=
     Real.log_le_log (by linarith) hz_norm_ge
   have hinv_le : ((2 * z)⁻¹).re ≤ σ / t ^ 2 := by
@@ -423,7 +421,7 @@ private lemma real_log_bounds_stechkin :
   have hlog20 : (17 / 6 : ℝ) < Real.log 20 := by
     have hpow : Real.exp (17 : ℝ) < (20 : ℝ) ^ (6 : ℕ) := by
       have h1 : Real.exp (17 : ℝ) = Real.exp 1 ^ (17 : ℕ) := by
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← Real.exp_natCast_mul]; norm_num
       rw [h1]
       have h2 : Real.exp 1 ^ (17 : ℕ) < (272 / 100 : ℝ) ^ (17 : ℕ) :=
         pow_lt_pow_left₀ he_lt (Real.exp_pos 1).le (by norm_num)
@@ -438,7 +436,7 @@ private lemma real_log_bounds_stechkin :
   have h1 : Real.log (1 / (2 * π)) < -(3 / 2 : ℝ) := by
     have hpow : Real.exp (3 : ℝ) < (2 * π) ^ (2 : ℕ) := by
       have ha : Real.exp (3 : ℝ) = Real.exp 1 ^ (3 : ℕ) := by
-        rw [← Real.exp_nat_mul]; norm_num
+        rw [← Real.exp_natCast_mul]; norm_num
       rw [ha]
       have hb : Real.exp 1 ^ (3 : ℕ) < (272 / 100 : ℝ) ^ (3 : ℕ) :=
         pow_lt_pow_left₀ he_lt (Real.exp_pos 1).le (by norm_num)

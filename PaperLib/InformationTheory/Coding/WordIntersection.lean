@@ -62,6 +62,11 @@ This module develops foundational combinatorial machinery for nonzero agreement 
   `InformationTheory.isWordTIntersecting_valueCompress`: generalized symbol compression.
 - `InformationTheory.wordTIntersecting_basic_witness_fin_four_zmod_three`: nontrivial concrete
   witness.
+
+## References
+
+* Xuan Wang, Tuvi Etzion, Denis Krotov, Minjia Shi, *Maximum Size $t$-Intersecting Families and
+  Anticodes*, arXiv:2503.15116 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -257,7 +262,7 @@ theorem IsWordTIntersecting.t_inter_supports [DecidableEq ι]
 when `x` is nonzero on `S`. -/
 lemma hammingNorm_eq_card_add_compl [DecidableEq ι] {x : ι → α} {S : Finset ι}
     (hxS : ∀ i ∈ S, x i ≠ 0) :
-    hammingNorm x = #S + (Finset.univ.filter fun r : {i : ι // i ∉ S} ↦ x r.1 ≠ 0).card := by
+    hammingNorm x = #S + (Finset.univ.filter fun r : {i : ι // i ∉ S} ↦ x r.val ≠ 0).card := by
   have hpart : (Finset.univ.filter fun i : ι ↦ x i ≠ 0) =
       S ∪ (Finset.univ.filter fun i : ι ↦ i ∉ S ∧ x i ≠ 0) := by
     ext i; simp only [mem_filter, mem_univ, true_and, mem_union]
@@ -266,19 +271,19 @@ lemma hammingNorm_eq_card_add_compl [DecidableEq ι] {x : ι → α} {S : Finset
   have hd : Disjoint S (Finset.univ.filter fun i : ι ↦ i ∉ S ∧ x i ≠ 0) :=
     Finset.disjoint_left.mpr fun _ hi h ↦ (mem_filter.mp h).2.1 hi
   have hsub : (Finset.univ.filter fun i : ι ↦ i ∉ S ∧ x i ≠ 0).card =
-      (Finset.univ.filter fun r : {i : ι // i ∉ S} ↦ x r.1 ≠ 0).card := by
+      (Finset.univ.filter fun r : {i : ι // i ∉ S} ↦ x r.val ≠ 0).card := by
     refine Finset.card_bij (fun i hi ↦ ⟨i, (mem_filter.mp hi).2.1⟩) (fun i hi ↦ ?_)
       (fun _ _ _ _ h ↦ congrArg Subtype.val h) (fun r hr ↦ ?_)
     · simp only [mem_filter, mem_univ, true_and] at hi ⊢; exact hi.2
     · simp only [mem_filter, mem_univ, true_and] at hr ⊢
-      exact ⟨r.1, ⟨r.2, hr⟩, rfl⟩
+      exact ⟨r.val, ⟨r.property, hr⟩, rfl⟩
   rw [hammingNorm, hpart, card_union_of_disjoint hd, hsub]
 
 private lemma fun_heq_of_set_eq {R β : Type*} {S T : Finset R} (hST : S = T)
     {f : S → β} {g : T → β} (hfg : ∀ r (hS : r ∈ S) (hT : r ∈ T), f ⟨r, hS⟩ = g ⟨r, hT⟩) :
     HEq f g := by
   subst hST
-  exact heq_of_eq (funext fun r ↦ hfg r.1 r.2 r.2)
+  exact heq_of_eq (funext fun r ↦ hfg r.val r.property r.property)
 
 /-- Exact enumeration of functions `f : R → β` of weight `m` taking nonzero values inside `E`. -/
 theorem card_filter_fun_weight_subset {R β : Type*} [Fintype R] [DecidableEq R]
@@ -293,12 +298,12 @@ theorem card_filter_fun_weight_subset {R β : Type*} [Fintype R] [DecidableEq R]
           (Finset.univ.filter fun r : R ↦ f r ≠ 0).card = m ∧ ∀ r, f r ≠ 0 → f r ∈ E) =
         #dom := by
     refine Finset.card_bij'
-      (fun f _ ↦ ⟨Finset.univ.filter fun r : R ↦ f r ≠ 0, fun r ↦ f r.1⟩)
+      (fun f _ ↦ ⟨Finset.univ.filter fun r : R ↦ f r ≠ 0, fun r ↦ f r.val⟩)
       (fun p _ r ↦ if hr : r ∈ p.1 then p.2 ⟨r, hr⟩ else 0) ?_ ?_ ?_ ?_
     · intro f hf
       simp only [mem_filter, mem_univ, true_and] at hf
       simp only [dom, mem_sigma, mem_powersetCard, subset_univ, true_and, Fintype.mem_piFinset]
-      exact ⟨hf.1, fun r ↦ hf.2 r.1 (mem_filter.mp r.2).2⟩
+      exact ⟨hf.1, fun r ↦ hf.2 r.val (mem_filter.mp r.property).2⟩
     · intro p hp
       simp only [dom, mem_sigma, mem_powersetCard, subset_univ, true_and,
         Fintype.mem_piFinset] at hp
@@ -354,7 +359,7 @@ theorem card_filter_weightShell_fixed_and_nonzero [Fintype α] [DecidableEq ι]
       #((weightShell ι α k).filter fun x ↦ (∀ i ∈ T, x i = c i) ∧ (∀ i ∈ M, x i ≠ 0)) =
         #(NZM ×ˢ WR) := by
     refine Finset.card_bij'
-      (fun x _ ↦ (fun i : M ↦ x i.1, fun i : R ↦ x i.1))
+      (fun x _ ↦ (fun i : M ↦ x i.val, fun i : R ↦ x i.val))
       (fun p _ i ↦ if hiT : i ∈ T then c i else if hiM : i ∈ M then p.1 ⟨i, hiM⟩ else
         p.2 ⟨i, fun h ↦ (mem_union.mp h).elim hiT hiM⟩)
       ?_ ?_ ?_ ?_
@@ -366,9 +371,9 @@ theorem card_filter_weightShell_fixed_and_nonzero [Fintype α] [DecidableEq ι]
         (fun hT ↦ hxT i hT ▸ hc i hT) (fun hM ↦ hxM i hM)
       have hwt := hammingNorm_eq_card_add_compl hxTM
       rw [card_union_of_disjoint hTM, hxnorm] at hwt
-      have hr_card : (Finset.univ.filter fun r : R ↦ x r.1 ≠ 0).card = k - #T - #M := by
+      have hr_card : (Finset.univ.filter fun r : R ↦ x r.val ≠ 0).card = k - #T - #M := by
         dsimp only [R] at *; omega
-      exact ⟨fun i ↦ mem_erase.mpr ⟨hxM i.1 i.2, mem_univ _⟩, mem_univ _, hr_card,
+      exact ⟨fun i ↦ mem_erase.mpr ⟨hxM i.val i.property, mem_univ _⟩, mem_univ _, hr_card,
         fun r hr ↦ mem_erase.mpr ⟨hr, mem_univ _⟩⟩
     · intro p hp
       rw [mem_product, Fintype.mem_piFinset, mem_filter] at hp
@@ -382,11 +387,11 @@ theorem card_filter_weightShell_fixed_and_nonzero [Fintype α] [DecidableEq ι]
       have hfTM : ∀ i ∈ T ∪ M, f i ≠ 0 := fun i hi ↦
         (mem_union.mp hi).elim (fun hT ↦ hfT i hT ▸ hc i hT) (hfM i)
       have hwt := hammingNorm_eq_card_add_compl hfTM
-      have hsub : (Finset.univ.filter fun r : R ↦ f r.1 ≠ 0).card =
+      have hsub : (Finset.univ.filter fun r : R ↦ f r.val ≠ 0).card =
           (Finset.univ.filter fun r : R ↦ p.2 r ≠ 0).card := by
         congr 1; ext r
-        have hnT : r.1 ∉ T := fun h ↦ r.2 (mem_union_left M h)
-        have hnM : r.1 ∉ M := fun h ↦ r.2 (mem_union_right T h)
+        have hnT : r.val ∉ T := fun h ↦ r.property (mem_union_left M h)
+        have hnM : r.val ∉ M := fun h ↦ r.property (mem_union_right T h)
         simp [f, hnT, hnM]
       rw [card_union_of_disjoint hTM, hsub, hp.2.2.1] at hwt
       exact ⟨by change hammingNorm f = k; omega, hfT, hfM⟩
@@ -398,9 +403,9 @@ theorem card_filter_weightShell_fixed_and_nonzero [Fintype α] [DecidableEq ι]
       · by_cases hiM : i ∈ M <;> simp [hiT, hiM]
     · intro p _
       ext1 <;> funext i
-      · simp [Finset.disjoint_right.mp hTM i.2, i.2]
-      · have hnT : i.1 ∉ T := fun h ↦ i.2 (mem_union_left M h)
-        have hnM : i.1 ∉ M := fun h ↦ i.2 (mem_union_right T h)
+      · simp [Finset.disjoint_right.mp hTM i.property, i.property]
+      · have hnT : i.val ∉ T := fun h ↦ i.property (mem_union_left M h)
+        have hnM : i.val ∉ M := fun h ↦ i.property (mem_union_right T h)
         simp [hnT, hnM]
   have hcardR : Fintype.card R = Fintype.card ι - #T - #M := by
     have hRcompl : Fintype.card R = (T ∪ M)ᶜ.card := by

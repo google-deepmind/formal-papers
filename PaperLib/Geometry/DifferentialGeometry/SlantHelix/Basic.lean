@@ -32,6 +32,11 @@ three-way characterization.
   `InnerProductGeometry.hasDerivAt_menningerVector_eq_zero_of_neg`,
   `InnerProductGeometry.hasDerivAt_menningerVector_neg_eq_zero_of_pos`,
   `InnerProductGeometry.isProperSlantHelixOn_Ioo_tfae`.
+
+## References
+
+* Cetin Camci, Levent Kula, Mesut Altinok, *On Spherical Slant Helices in Euclidean 3-Space*,
+  arXiv:1308.5532 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section

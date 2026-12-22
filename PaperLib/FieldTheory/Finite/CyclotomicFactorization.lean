@@ -50,6 +50,12 @@ fields:
 * `PaperLib.Polynomial.polyDivisorBoundFive`, `PaperLib.Polynomial.polySqfreeDivCount_pow_five_le`,
   `PaperLib.Polynomial.polyDivisorBoundFive_le`: fifth-power bound on polynomial squarefree divisor
   counts and the universal constant bound `262144`.
+
+## References
+
+* Shikhamoni Nath, Arpan Chandra Mazumder, Dhiren Kumar Basnet, *Primitive normal pairs with
+  prescribed traces over finite fields*, arXiv:2405.19068 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -97,10 +103,10 @@ theorem exists_isPrimitiveRoot_and_isNormalElement_of_finrank_eq_two
   let idx0 : Fin (Module.finrank F E) := ⟨0, hdeg ▸ by decide⟩
   let idx1 : Fin (Module.finrank F E) := ⟨1, hdeg ▸ by decide⟩
   have h01 : ∀ k : Fin (Module.finrank F E), k = idx0 ∨ k = idx1 := fun k ↦ by
-    have hk : k.1 < 2 := hdeg ▸ k.2
-    rcases eq_or_ne k.1 0 with hk0 | hk0
+    have hk : k.val < 2 := hdeg ▸ k.isLt
+    rcases eq_or_ne k.val 0 with hk0 | hk0
     · exact Or.inl (Fin.ext hk0)
-    · exact Or.inr (Fin.ext (show k.1 = 1 from by omega))
+    · exact Or.inr (Fin.ext (show k.val = 1 from by omega))
   let c0 : F := g idx0
   let c1 : F := g idx1
   have hsum2 : c0 • α + c1 • α ^ q = 0 := by
@@ -331,7 +337,6 @@ theorem monicIrredFactors_X_pow_mul_prime_pow {F : Type*} [Field F] (p : ℕ) [C
     monicIrredFactors (X ^ (n' * p ^ a) - 1 : F[X]) =
       monicIrredFactors (X ^ n' - 1 : F[X]) := by
   have hp_pos : 1 ≤ p ^ a := Nat.one_le_pow a p (Fact.out : p.Prime).pos
-  have _ : CharP F[X] p := Polynomial.charP
   have hpow : (X ^ (n' * p ^ a) - 1 : F[X]) = (X ^ n' - 1 : F[X]) ^ (p ^ a) := by
     rw [sub_pow_char_pow (R := F[X]) (p := p) (n := a) (X ^ n') 1, one_pow, ← pow_mul]
   rw [hpow, monicIrredFactors_pow _ hp_pos]

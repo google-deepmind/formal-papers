@@ -38,6 +38,9 @@ establishing Corollary 1 of Yaskov (2018).
   Matrix Theory*, Journal of Theoretical Probability 31 (2018), doi:10.1007/s10959-017-0767-z.
 * J. Davidson, *Stochastic Limit Theory: An Introduction for Econometricians*, Oxford University
   Press, 1994, doi:10.1093/0198774036.001.0001.
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -228,18 +231,18 @@ private lemma bandedQuadForm_l1_eventually_le {Ω : Type*} [MeasurableSpace Ω]
       fun _ ↦ ∫ ω, X 0 ω * X k ω ∂P)
     {Bmat : ∀ n : ℕ, Matrix (Fin n) (Fin n) ℝ} (hB_norm : ∀ n : ℕ, ‖Bmat n‖ ≤ 1)
     {q : ℕ} (hq_pos : 0 < q)
-    (hB_off : ∀ n (i j : Fin n), q ≤ Int.natAbs ((i.1 : ℤ) - (j.1 : ℤ)) → Bmat n i j = 0)
+    (hB_off : ∀ n (i j : Fin n), q ≤ Int.natAbs ((i.val : ℤ) - (j.val : ℤ)) → Bmat n i j = 0)
     {δ : ℝ} (hδ : 0 < δ) :
     ∀ᶠ n : ℕ in atTop,
-      (n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P ≤ δ := by
+      (n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P ≤ δ := by
   let offsets : Finset ℤ := Finset.Icc (-(q : ℤ) + 1) ((q : ℤ) - 1)
   have hX_memLp : ∀ k : ℤ, MemLp (X k) 2 P := fun k ↦
     (identDistrib_of_isTwoSidedStationary hX k).symm.memLp_snd hX_L2
   have hpt_k : ∀ k ∈ offsets, ∀ᶠ n : ℕ in atTop,
       (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-        (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-          (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P ≤
+        (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+          (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P ≤
         δ / (offsets.card + 1 : ℕ) := by
     intro k _
     have hlln := tendsto_l1_diag_offset_lln hX hX_L2 hX_cov zero_le_one Bmat
@@ -247,48 +250,48 @@ private lemma bandedQuadForm_l1_eventually_le {Ω : Type*} [MeasurableSpace Ω]
     exact ((tendsto_order.1 hlln).2 _ (by positivity)).mono fun _ hn ↦ hn.le
   have hall_k : ∀ᶠ n : ℕ in atTop, ∀ k ∈ offsets,
       (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-        (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-          (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P ≤
+        (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+          (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P ≤
         δ / (offsets.card + 1 : ℕ) :=
     (eventually_all_finset offsets).mpr hpt_k
   filter_upwards [hall_k] with n hnB
   have hdiag_int : ∀ (k : ℤ) (i j : Fin n),
       Integrable (fun ω ↦
-        (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-          (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω)) P := fun k i j ↦
-    (((hX_memLp (i.1 : ℤ)).integrable_mul (hX_memLp (j.1 : ℤ))).const_mul
-      (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0))
+        (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+          (X (i.val : ℤ) ω * X (j.val : ℤ) ω)) P := fun k i j ↦
+    (((hX_memLp (i.val : ℤ)).integrable_mul (hX_memLp (j.val : ℤ))).const_mul
+      (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0))
   have hB_eq_sum : ∀ ω : Ω,
-      realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) =
+      realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) =
         ∑ k ∈ offsets, ∑ i : Fin n, ∑ j : Fin n,
-          (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-            (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω) := by
+          (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+            (X (i.val : ℤ) ω * X (j.val : ℤ) ω) := by
     intro ω
     rw [realQuadForm_apply]
     have hswap : (∑ k ∈ offsets, ∑ i : Fin n, ∑ j : Fin n,
-        (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-          (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω)) =
+        (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+          (X (i.val : ℤ) ω * X (j.val : ℤ) ω)) =
         ∑ i : Fin n, ∑ j : Fin n, ∑ k ∈ offsets,
-          (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-            (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω) := by
+          (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+            (X (i.val : ℤ) ω * X (j.val : ℤ) ω) := by
       rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
     rw [hswap]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    by_cases hij : (j.1 : ℤ) - (i.1 : ℤ) ∈ offsets
-    · rw [Finset.sum_eq_single ((j.1 : ℤ) - (i.1 : ℤ))
+    by_cases hij : (j.val : ℤ) - (i.val : ℤ) ∈ offsets
+    · rw [Finset.sum_eq_single ((j.val : ℤ) - (i.val : ℤ))
         (fun k _ hne ↦ by simp [Ne.symm hne]) (fun hmem ↦ absurd hij hmem)]
       simp [mul_assoc]
-    · have hge : q ≤ Int.natAbs ((i.1 : ℤ) - (j.1 : ℤ)) := by
+    · have hge : q ≤ Int.natAbs ((i.val : ℤ) - (j.val : ℤ)) := by
         simp only [offsets, Finset.mem_Icc, not_and, not_le] at hij
         omega
       simp [hB_off n i j hge]
   have hdiff_rew : ∀ ω : Ω,
-      realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P =
+      realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P =
       ∑ k ∈ offsets, ∑ i : Fin n, ∑ j : Fin n,
-        (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-          (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P) := by
+        (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+          (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P) := by
     intro ω
     simp_rw [hB_eq_sum]
     rw [integral_finsetSum offsets fun k _ ↦
@@ -303,31 +306,31 @@ private lemma bandedQuadForm_l1_eventually_le {Ω : Type*} [MeasurableSpace Ω]
     rw [integral_finsetSum Finset.univ fun j _ ↦ hdiag_int k i j, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [integral_const_mul]
-    by_cases hjk : (j.1 : ℤ) - (i.1 : ℤ) = k
-    · simp [hjk, integral_mul_shift_eq hX (i.1 : ℤ) (j.1 : ℤ), mul_sub]
+    by_cases hjk : (j.val : ℤ) - (i.val : ℤ) = k
+    · simp [hjk, integral_mul_shift_eq hX (i.val : ℤ) (j.val : ℤ), mul_sub]
     · simp [hjk]
   simp_rw [hdiff_rew]
   have hsum_abs_int : ∀ k ∈ offsets, Integrable (fun ω ↦
       |∑ i : Fin n, ∑ j : Fin n,
-        (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-          (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)|) P := fun k _ ↦
+        (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+          (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)|) P := fun k _ ↦
     (integrable_finsetSum Finset.univ fun i _ ↦
       integrable_finsetSum Finset.univ fun j _ ↦
-        (((hX_memLp (i.1 : ℤ)).integrable_mul (hX_memLp (j.1 : ℤ))).sub
+        (((hX_memLp (i.val : ℤ)).integrable_mul (hX_memLp (j.val : ℤ))).sub
           (integrable_const _)).const_mul _).abs
   calc (n : ℝ)⁻¹ * ∫ ω, |∑ k ∈ offsets, ∑ i : Fin n, ∑ j : Fin n,
-          (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-            (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P
+          (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+            (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P
       ≤ (n : ℝ)⁻¹ * ∫ ω, ∑ k ∈ offsets, |∑ i : Fin n, ∑ j : Fin n,
-          (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-            (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P := by
+          (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+            (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P := by
         refine mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
           (ae_of_all _ fun _ ↦ abs_nonneg _)
           (integrable_finsetSum offsets hsum_abs_int)
           (ae_of_all _ fun ω ↦ Finset.abs_sum_le_sum_abs _ _)) (by positivity)
     _ = ∑ k ∈ offsets, (n : ℝ)⁻¹ * ∫ ω, |∑ i : Fin n, ∑ j : Fin n,
-          (if (j.1 : ℤ) - (i.1 : ℤ) = k then Bmat n i j else 0) *
-            (X (i.1 : ℤ) ω * X (j.1 : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P := by
+          (if (j.val : ℤ) - (i.val : ℤ) = k then Bmat n i j else 0) *
+            (X (i.val : ℤ) ω * X (j.val : ℤ) ω - ∫ ω', X 0 ω' * X k ω' ∂P)| ∂P := by
         rw [integral_finsetSum offsets hsum_abs_int, Finset.mul_sum]
     _ ≤ ∑ _k ∈ offsets, (δ / (offsets.card + 1 : ℕ)) :=
         Finset.sum_le_sum fun k hk ↦ hnB k hk
@@ -343,9 +346,9 @@ private lemma strictSubDiag_martingaleDiff_l1_le {Ω : Type*} [mΩ : MeasurableS
     {F : ℤ → MeasurableSpace Ω} (hF_le : ∀ k, F k ≤ mΩ) (hF_mono : Monotone F)
     {n m₀ : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (hM : ‖M‖ ≤ 2)
     {d_fin : Fin m₀ → Fin n → Ω → ℝ} {C_md : ℝ} (hC_md : 0 ≤ C_md)
-    (hd_sm : ∀ s : Fin m₀, ∀ i : Fin n, StronglyMeasurable[F ((i.1 : ℤ) - s.1)] (d_fin s i))
+    (hd_sm : ∀ s : Fin m₀, ∀ i : Fin n, StronglyMeasurable[F ((i.val : ℤ) - s.val)] (d_fin s i))
     (hd_bd : ∀ s : Fin m₀, ∀ i ω, |d_fin s i ω| ≤ C_md)
-    (hd_cond : ∀ s : Fin m₀, ∀ i : Fin n, P[d_fin s i | F ((i.1 : ℤ) - s.1 - 1)] =ᵐ[P] 0) :
+    (hd_cond : ∀ s : Fin m₀, ∀ i : Fin n, P[d_fin s i | F ((i.val : ℤ) - s.val - 1)] =ᵐ[P] 0) :
     ∫ ω, |realQuadForm (M ⊙ strictSubDiagMask n (m₀ : ℤ))
         (fun i : Fin n ↦ ∑ s : Fin m₀, d_fin s i ω)| ∂P ≤
       (m₀ : ℝ) ^ 2 * Real.sqrt (n : ℝ) * C_md ^ 2 *
@@ -372,8 +375,8 @@ theorem tendsto_l1_quadraticForm_sub_expectation {Ω : Type*} [mΩ : MeasurableS
       fun _ ↦ ∫ ω, X 0 ω * X k ω ∂P)
     (A : ∀ n : ℕ, Matrix (Fin n) (Fin n) ℝ) (hA : ∀ n : ℕ, ‖A n‖ ≤ 1) :
     Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∫ ω,
-        |realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-          ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P)
+        |realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+          ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P)
       atTop (𝓝 0) := by
   rw [Metric.tendsto_atTop]
   intro ε hε
@@ -474,18 +477,18 @@ theorem tendsto_l1_quadraticForm_sub_expectation {Ω : Type*} [mΩ : MeasurableS
           simp only [Pi.sub_apply, Pi.zero_apply] at ha hb ⊢
           rw [ha, hb, congr_fun h2 ω, sub_self]
       exact (condExp_congr_ae (hd_ae s i)).trans htower
-  have hY_tele : ∀ i : ℤ, Y i =ᵐ[P] fun ω ↦ U i ω + ∑ s : Fin m₀, d_md s.1 i ω := fun i ↦ by
+  have hY_tele : ∀ i : ℤ, Y i =ᵐ[P] fun ω ↦ U i ω + ∑ s : Fin m₀, d_md s.val i ω := fun i ↦ by
     have hall : ∀ᵐ ω ∂P, ∀ s : Fin m₀,
-        d_md s.1 i ω = P[Y i | pastSigmaInt X (i - (s.1 : ℤ))] ω -
-          P[Y i | pastSigmaInt X (i - (s.1 : ℤ) - 1)] ω :=
-      ae_all_iff.mpr fun s ↦ hd_ae s.1 i
+        d_md s.val i ω = P[Y i | pastSigmaInt X (i - (s.val : ℤ))] ω -
+          P[Y i | pastSigmaInt X (i - (s.val : ℤ) - 1)] ω :=
+      ae_all_iff.mpr fun s ↦ hd_ae s.val i
     have hY_sm : StronglyMeasurable[pastSigmaInt X i] (Y i) :=
       ((measurable_truncAt R).comp (measurable_pastSigmaInt_of_le X le_rfl)).stronglyMeasurable
     have hself := condExp_of_stronglyMeasurable (pastSigmaInt_le mΩ X hX.1 i) hY_sm
       (MemLp.integrable (by norm_num) (hY_memLp i))
     filter_upwards [hall] with ω hω_s
-    have hsum : ∑ s : Fin m₀, (P[Y i | pastSigmaInt X (i - (s.1 : ℤ))] ω -
-        P[Y i | pastSigmaInt X (i - (s.1 : ℤ) - 1)] ω) =
+    have hsum : ∑ s : Fin m₀, (P[Y i | pastSigmaInt X (i - (s.val : ℤ))] ω -
+        P[Y i | pastSigmaInt X (i - (s.val : ℤ) - 1)] ω) =
         P[Y i | pastSigmaInt X i] ω - P[Y i | pastSigmaInt X (i - (m₀ : ℤ))] ω := by
       rw [Fin.sum_univ_eq_sum_range (fun s : ℕ ↦ P[Y i | pastSigmaInt X (i - (s : ℤ))] ω -
         P[Y i | pastSigmaInt X (i - (s : ℤ) - 1)] ω)]
@@ -542,52 +545,52 @@ theorem tendsto_l1_quadraticForm_sub_expectation {Ω : Type*} [mΩ : MeasurableS
   have hnL : N_L ≤ n := le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hn)
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn1
   have hB_err := hN_B n hnB
-  let V : Fin n → Ω → ℝ := fun i ω ↦ ∑ s : Fin m₀, d_md s.1 (i.1 : ℤ) ω
+  let V : Fin n → Ω → ℝ := fun i ω ↦ ∑ s : Fin m₀, d_md s.val (i.val : ℤ) ω
   have hV_bd_pw : ∀ i ω, |V i ω| ≤ (m₀ : ℝ) * C_md := fun i ω ↦ by
-    calc |∑ s : Fin m₀, d_md s.1 (i.1 : ℤ) ω|
+    calc |∑ s : Fin m₀, d_md s.val (i.val : ℤ) ω|
         ≤ ∑ _s : Fin m₀, C_md := (Finset.abs_sum_le_sum_abs _ _).trans
-            (Finset.sum_le_sum fun s _ ↦ hd_bd s.1 (i.1 : ℤ) ω)
+            (Finset.sum_le_sum fun s _ ↦ hd_bd s.val (i.val : ℤ) ω)
       _ = (m₀ : ℝ) * C_md := by simp [Finset.sum_const]
   have hV_memLp : ∀ i : Fin n, MemLp (V i) 2 P := fun i ↦ by
     have hV_sm : StronglyMeasurable (V i) := by
       have hsum := Finset.stronglyMeasurable_sum Finset.univ fun (s : Fin m₀) _ ↦
-        (hd_sm s.1 (i.1 : ℤ)).mono (pastSigmaInt_le mΩ X hX.1 _)
+        (hd_sm s.val (i.val : ℤ)).mono (pastSigmaInt_le mΩ X hX.1 _)
       convert hsum using 1
       ext ω
       simp [V]
     exact MemLp.of_bound hV_sm.aestronglyMeasurable (m₀ * C_md) (ae_of_all _ (hV_bd_pw i))
   have hV_sq_le : ∀ i : Fin n, ∫ ω, V i ω ^ 2 ∂P ≤ (2 * σ + 1) ^ 2 := fun i ↦ by
-    have hae_sub : V i =ᵐ[P] fun ω ↦ Y (i.1 : ℤ) ω - U (i.1 : ℤ) ω := by
-      filter_upwards [hY_tele (i.1 : ℤ)] with ω hω
+    have hae_sub : V i =ᵐ[P] fun ω ↦ Y (i.val : ℤ) ω - U (i.val : ℤ) ω := by
+      filter_upwards [hY_tele (i.val : ℤ)] with ω hω
       simp only [V] at hω ⊢
       linarith
-    have hL2 := eLpNorm_sub_le (μ := P) (f := Y (i.1 : ℤ)) (g := U (i.1 : ℤ)) one_le_two
-    have hY_norm : (eLpNorm (Y (i.1 : ℤ)) 2 P).toReal ≤ σ := by
-      rw [toReal_eLpNorm_two_eq_sqrt_integral_sq (hY_memLp (i.1 : ℤ))]
-      exact (Real.sqrt_le_sqrt (hY_sq_le (i.1 : ℤ))).trans_eq (Real.sqrt_sq hσ_nonneg)
-    have hU_norm : (eLpNorm (U (i.1 : ℤ)) 2 P).toReal ≤ ε₀ / (64 * (σ + 1)) := by
-      rw [toReal_eLpNorm_two_eq_sqrt_integral_sq (hU_memLp (i.1 : ℤ))]
-      exact (Real.sqrt_le_sqrt (hU_sq_le (i.1 : ℤ))).trans_eq (Real.sqrt_sq (by positivity))
+    have hL2 := eLpNorm_sub_le (μ := P) (f := Y (i.val : ℤ)) (g := U (i.val : ℤ)) one_le_two
+    have hY_norm : (eLpNorm (Y (i.val : ℤ)) 2 P).toReal ≤ σ := by
+      rw [toReal_eLpNorm_two_eq_sqrt_integral_sq (hY_memLp (i.val : ℤ))]
+      exact (Real.sqrt_le_sqrt (hY_sq_le (i.val : ℤ))).trans_eq (Real.sqrt_sq hσ_nonneg)
+    have hU_norm : (eLpNorm (U (i.val : ℤ)) 2 P).toReal ≤ ε₀ / (64 * (σ + 1)) := by
+      rw [toReal_eLpNorm_two_eq_sqrt_integral_sq (hU_memLp (i.val : ℤ))]
+      exact (Real.sqrt_le_sqrt (hU_sq_le (i.val : ℤ))).trans_eq (Real.sqrt_sq (by positivity))
     have hε₀_small : ε₀ / (64 * (σ + 1)) ≤ 1 :=
       (div_le_one (by positivity)).mpr (by linarith [hε₀_le_one, hσ_nonneg])
     have hr : (eLpNorm (V i) 2 P).toReal ≤
-        (eLpNorm (Y (i.1 : ℤ)) 2 P).toReal + (eLpNorm (U (i.1 : ℤ)) 2 P).toReal := by
-      rw [eLpNorm_congr_ae hae_sub, ← ENNReal.toReal_add (hY_memLp (i.1 : ℤ)).eLpNorm_ne_top
-        (hU_memLp (i.1 : ℤ)).eLpNorm_ne_top]
+        (eLpNorm (Y (i.val : ℤ)) 2 P).toReal + (eLpNorm (U (i.val : ℤ)) 2 P).toReal := by
+      rw [eLpNorm_congr_ae hae_sub, ← ENNReal.toReal_add (hY_memLp (i.val : ℤ)).eLpNorm_ne_top
+        (hU_memLp (i.val : ℤ)).eLpNorm_ne_top]
       exact ENNReal.toReal_mono (ENNReal.add_ne_top.mpr
-        ⟨(hY_memLp (i.1 : ℤ)).eLpNorm_ne_top, (hU_memLp (i.1 : ℤ)).eLpNorm_ne_top⟩) hL2
+        ⟨(hY_memLp (i.val : ℤ)).eLpNorm_ne_top, (hU_memLp (i.val : ℤ)).eLpNorm_ne_top⟩) hL2
     rw [toReal_eLpNorm_two_eq_sqrt_integral_sq (hV_memLp i)] at hr
     rw [← Real.sqrt_le_left (by positivity)]
     linarith [hr, hY_norm, hU_norm, hσ_nonneg, hε₀_small]
-  have hE_XY_int : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-      realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω)| ∂P ≤ (n : ℝ) * (ε₀ / 16) := by
-    have h1 := l1_realQuadForm_sub_le (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ))
-      (fun i : Fin n ↦ Y (i.1 : ℤ)) σ σ δ_XY hσ_nonneg hσ_nonneg hδ_XY_nonneg
+  have hE_XY_int : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+      realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω)| ∂P ≤ (n : ℝ) * (ε₀ / 16) := by
+    have h1 := l1_realQuadForm_sub_le (Emat n) (fun i : Fin n ↦ X (i.val : ℤ))
+      (fun i : Fin n ↦ Y (i.val : ℤ)) σ σ δ_XY hσ_nonneg hσ_nonneg hδ_XY_nonneg
       (fun i ↦ hX_memLp _) (fun i ↦ hY_memLp _) (fun i ↦ (hX_sq_eq _).le)
       (fun i ↦ hY_sq_le _)
       (fun i ↦ by rw [hXY_sq_eq, Real.sq_sqrt (integral_nonneg fun _ ↦ sq_nonneg _)])
-    calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-          realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω)| ∂P
+    calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+          realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω)| ∂P
         ≤ (n : ℝ) * ‖Emat n‖ * δ_XY * (σ + σ) := h1
       _ ≤ (n : ℝ) * 2 * (ε₀ / (128 * (σ + 1))) * (2 * (σ + 1)) := by
           refine mul_le_mul (mul_le_mul (mul_le_mul_of_nonneg_left (hE_norm n)
@@ -597,20 +600,20 @@ theorem tendsto_l1_quadraticForm_sub_expectation {Ω : Type*} [mΩ : MeasurableS
           have hne : σ + 1 ≠ 0 := by linarith
           field_simp [hne]; ring
       _ ≤ (n : ℝ) * (ε₀ / 16) := mul_le_mul_of_nonneg_left (by linarith) (Nat.cast_nonneg n)
-  have hE_YV_int : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω) -
+  have hE_YV_int : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω) -
       realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)| ∂P ≤ (n : ℝ) * (3 * ε₀ / 16) := by
-    let D_YV : Fin n → Ω → ℝ := fun i ω ↦ Y (i.1 : ℤ) ω - V i ω
-    have hD_YV_eq : ∀ i : Fin n, D_YV i =ᵐ[P] U (i.1 : ℤ) := fun i ↦ by
-      filter_upwards [hY_tele (i.1 : ℤ)] with ω hω
+    let D_YV : Fin n → Ω → ℝ := fun i ω ↦ Y (i.val : ℤ) ω - V i ω
+    have hD_YV_eq : ∀ i : Fin n, D_YV i =ᵐ[P] U (i.val : ℤ) := fun i ↦ by
+      filter_upwards [hY_tele (i.val : ℤ)] with ω hω
       simp only [D_YV, V] at hω ⊢
       linarith
     have hD_YV_sq : ∀ i : Fin n, ∫ ω, D_YV i ω ^ 2 ∂P ≤ (ε₀ / (64 * (σ + 1))) ^ 2 := fun i ↦ by
       rw [integral_congr_ae ((hD_YV_eq i).mono fun ω hω ↦ by rw [hω])]
       exact hU_sq_le _
-    have h1 := l1_realQuadForm_sub_le (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ)) V
+    have h1 := l1_realQuadForm_sub_le (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ)) V
       σ (2 * σ + 1) (ε₀ / (64 * (σ + 1))) hσ_nonneg (by positivity) (by positivity)
       (fun i ↦ hY_memLp _) hV_memLp (fun i ↦ hY_sq_le _) hV_sq_le hD_YV_sq
-    calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω) -
+    calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω) -
           realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)| ∂P
         ≤ (n : ℝ) * ‖Emat n‖ * (ε₀ / (64 * (σ + 1))) * (σ + (2 * σ + 1)) := h1
       _ ≤ (n : ℝ) * 2 * (ε₀ / (64 * (σ + 1))) * (3 * (σ + 1)) := by
@@ -624,32 +627,33 @@ theorem tendsto_l1_quadraticForm_sub_expectation {Ω : Type*} [mΩ : MeasurableS
   let F_x : ℤ → MeasurableSpace Ω := pastSigmaInt X
   have hF_le : ∀ k, F_x k ≤ mΩ := fun k ↦ pastSigmaInt_le mΩ X hX.1 k
   have hF_mono : Monotone F_x := pastSigmaInt_mono X
-  let d_fin : Fin m₀ → Fin n → Ω → ℝ := fun s i ω ↦ d_md s.1 (i.1 : ℤ) ω
+  let d_fin : Fin m₀ → Fin n → Ω → ℝ := fun s i ω ↦ d_md s.val (i.val : ℤ) ω
   have hd_fin_sm : ∀ s : Fin m₀, ∀ i : Fin n,
-      StronglyMeasurable[F_x ((i.1 : ℤ) - s.1)] (d_fin s i) :=
-    fun s i ↦ hd_sm s.1 (i.1 : ℤ)
-  have hd_fin_bd : ∀ s : Fin m₀, ∀ i ω, |d_fin s i ω| ≤ C_md := fun s i ω ↦ hd_bd s.1 (i.1 : ℤ) ω
+      StronglyMeasurable[F_x ((i.val : ℤ) - s.val)] (d_fin s i) :=
+    fun s i ↦ hd_sm s.val (i.val : ℤ)
+  have hd_fin_bd : ∀ s : Fin m₀, ∀ i ω, |d_fin s i ω| ≤ C_md :=
+    fun s i ω ↦ hd_bd s.val (i.val : ℤ) ω
   have hd_fin_cond : ∀ s : Fin m₀, ∀ i : Fin n,
-      P[d_fin s i | F_x ((i.1 : ℤ) - s.1 - 1)] =ᵐ[P] 0 :=
-    fun s i ↦ hd_cond s.1 (i.1 : ℤ)
+      P[d_fin s i | F_x ((i.val : ℤ) - s.val - 1)] =ᵐ[P] 0 :=
+    fun s i ↦ hd_cond s.val (i.val : ℤ)
   let B_band : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun i j : Fin n ↦
-    if Int.natAbs ((j.1 : ℤ) - (i.1 : ℤ)) ≤ m₀ then Emat n i j else 0
+    if Int.natAbs ((j.val : ℤ) - (i.val : ℤ)) ≤ m₀ then Emat n i j else 0
   let L_sub : Matrix (Fin n) (Fin n) ℝ := Emat n ⊙ strictSubDiagMask n (m₀ : ℤ)
   let U_sup : Matrix (Fin n) (Fin n) ℝ := (Emat n)ᵀ ⊙ strictSubDiagMask n (m₀ : ℤ)
   have hE_decomp : Emat n = B_band + L_sub + U_supᵀ := by
     ext i j
     simp only [B_band, L_sub, U_sup, Matrix.add_apply, Matrix.transpose_apply,
       Matrix.hadamard_apply, Matrix.of_apply, strictSubDiagMask_apply]
-    by_cases hij : Int.natAbs ((j.1 : ℤ) - (i.1 : ℤ)) ≤ m₀
-    · have h1 : ¬ ((j.1 : ℤ) + (m₀ : ℤ) < (i.1 : ℤ)) := by omega
-      have h2 : ¬ ((i.1 : ℤ) + (m₀ : ℤ) < (j.1 : ℤ)) := by omega
+    by_cases hij : Int.natAbs ((j.val : ℤ) - (i.val : ℤ)) ≤ m₀
+    · have h1 : ¬ ((j.val : ℤ) + (m₀ : ℤ) < (i.val : ℤ)) := by omega
+      have h2 : ¬ ((i.val : ℤ) + (m₀ : ℤ) < (j.val : ℤ)) := by omega
       simp [hij, h1, h2]
-    · rcases le_or_gt (i.1 : ℤ) (j.1 : ℤ) with hle | hlt
-      · have h1 : ¬ ((j.1 : ℤ) + (m₀ : ℤ) < (i.1 : ℤ)) := by omega
-        have h2 : (i.1 : ℤ) + (m₀ : ℤ) < (j.1 : ℤ) := by omega
+    · rcases le_or_gt (i.val : ℤ) (j.val : ℤ) with hle | hlt
+      · have h1 : ¬ ((j.val : ℤ) + (m₀ : ℤ) < (i.val : ℤ)) := by omega
+        have h2 : (i.val : ℤ) + (m₀ : ℤ) < (j.val : ℤ) := by omega
         simp [hij, h1, h2]
-      · have h1 : (j.1 : ℤ) + (m₀ : ℤ) < (i.1 : ℤ) := by omega
-        have h2 : ¬ ((i.1 : ℤ) + (m₀ : ℤ) < (j.1 : ℤ)) := by omega
+      · have h1 : (j.val : ℤ) + (m₀ : ℤ) < (i.val : ℤ) := by omega
+        have h2 : ¬ ((i.val : ℤ) + (m₀ : ℤ) < (j.val : ℤ)) := by omega
         simp [hij, h1, h2]
   have hB_band_int : ∫ ω, |realQuadForm B_band (fun i ↦ V i ω)| ∂P ≤ (n : ℝ) * (ε₀ / 128) := by
     have hpw : ∀ ω : Ω, |realQuadForm B_band (fun i ↦ V i ω)| ≤ (n : ℝ) * (ε₀ / 128) := fun ω ↦ by
@@ -724,83 +728,83 @@ theorem tendsto_l1_quadraticForm_sub_expectation {Ω : Type*} [mΩ : MeasurableS
       _ ≤ (n : ℝ) * (ε₀ / 128) + (n : ℝ) * (ε₀ / 64) + (n : ℝ) * (ε₀ / 64) :=
           add_le_add (add_le_add hB_band_int hL_sub_int) hU_sup_int
       _ = (n : ℝ) * (5 * ε₀ / 128) := by ring
-  have hEX_int : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)| ∂P ≤
+  have hEX_int : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)| ∂P ≤
       (n : ℝ) * (37 * ε₀ / 128) := by
-    have hi1 : Integrable (fun ω ↦ |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω)|) P :=
+    have hi1 : Integrable (fun ω ↦ |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω)|) P :=
       ((integrable_realQuadForm_of_memLp (Emat n) fun i ↦ hX_memLp _).sub
         (integrable_realQuadForm_of_memLp (Emat n) fun i ↦ hY_memLp _)).abs
-    have hi2 : Integrable (fun ω ↦ |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω) -
+    have hi2 : Integrable (fun ω ↦ |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω) -
         realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)|) P :=
       ((integrable_realQuadForm_of_memLp (Emat n) fun i ↦ hY_memLp _).sub
         (integrable_realQuadForm_of_memLp (Emat n) hV_memLp)).abs
     have hi3 : Integrable (fun ω ↦ |realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)|) P :=
       (integrable_realQuadForm_of_memLp (Emat n) hV_memLp).abs
-    calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)| ∂P
-        ≤ ∫ ω, (|realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-            realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω)| +
-          |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω) -
+    calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)| ∂P
+        ≤ ∫ ω, (|realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+            realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω)| +
+          |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω) -
             realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)| +
           |realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)|) ∂P := by
           refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ abs_nonneg _)
             ((hi1.add hi2).add hi3) (ae_of_all _ fun ω ↦ ?_)
           dsimp only
-          have htri : |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)| =
-              |(realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-                realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω)) +
-               (realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω) -
+          have htri : |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)| =
+              |(realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+                realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω)) +
+               (realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω) -
                 realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)) +
                realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)| := by congr 1; ring
           rw [htri]
           exact (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
-      _ = (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-            realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω)| ∂P) +
-          (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.1 : ℤ) ω) -
+      _ = (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+            realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω)| ∂P) +
+          (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ Y (i.val : ℤ) ω) -
             realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)| ∂P) +
           (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ V i ω)| ∂P) :=
           (integral_add (hi1.add hi2) hi3).trans (congrArg (· + _) (integral_add hi1 hi2))
       _ ≤ (n : ℝ) * (ε₀ / 16) + (n : ℝ) * (3 * ε₀ / 16) + (n : ℝ) * (5 * ε₀ / 128) :=
           add_le_add (add_le_add hE_XY_int hE_YV_int) hEV_int
       _ = (n : ℝ) * (37 * ε₀ / 128) := by ring
-  have hE_err : (n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-      ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P ≤ 37 * ε₀ / 64 := by
-    have hZ_int : Integrable (fun ω ↦ realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)) P :=
+  have hE_err : (n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+      ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P ≤ 37 * ε₀ / 64 := by
+    have hZ_int : Integrable (fun ω ↦ realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)) P :=
       integrable_realQuadForm_of_memLp (Emat n) fun i ↦ hX_memLp _
-    have h1 : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P ≤
-        (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)| ∂P) +
-          |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| :=
-      calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-              ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P
-          ≤ ∫ ω, (|realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)| +
-              |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P|) ∂P :=
+    have h1 : ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P ≤
+        (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)| ∂P) +
+          |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| :=
+      calc ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+              ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P
+          ≤ ∫ ω, (|realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)| +
+              |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P|) ∂P :=
             integral_mono_of_nonneg (ae_of_all _ fun _ ↦ abs_nonneg _)
               (hZ_int.abs.add (integrable_const _)) (ae_of_all _ fun ω ↦ abs_sub _ _)
-        _ = (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)| ∂P) +
-              |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| := by
+        _ = (∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)| ∂P) +
+              |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| := by
             rw [integral_add hZ_int.abs (integrable_const _)]; simp
-    have h2 : |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ≤
-        ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω)| ∂P := by
+    have h2 : |∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ≤
+        ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω)| ∂P := by
       simpa only [Real.norm_eq_abs] using norm_integral_le_integral_norm
-        (fun ω ↦ realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω))
-    calc (n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-            ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P
+        (fun ω ↦ realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω))
+    calc (n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+            ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P
         ≤ (n : ℝ)⁻¹ * (2 * ((n : ℝ) * (37 * ε₀ / 128))) :=
           mul_le_mul_of_nonneg_left (by linarith [h1, h2, hEX_int]) (by positivity)
       _ = 37 * ε₀ / 64 := by field_simp [hn_pos.ne']; ring
   -- Step 5: Combine the `Bmat n` and `Emat n` bounds by linearity of `realQuadForm`.
   have hA_eq : ∀ ω : Ω,
-      realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P =
-      (realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P) +
-      (realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P) := by
+      realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P =
+      (realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P) +
+      (realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P) := by
     intro ω
     have hq_add : ∀ ω' : Ω,
-        realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') =
-          realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') +
-            realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') := by
+        realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω') =
+          realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') +
+            realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') := by
       intro ω'
       rw [show A n = Bmat n + Emat n by simp [Emat]]
       simp only [realQuadForm_apply, Matrix.add_apply, add_mul, Finset.sum_add_distrib]
@@ -810,35 +814,35 @@ theorem tendsto_l1_quadraticForm_sub_expectation {Ω : Type*} [mΩ : MeasurableS
       (integrable_realQuadForm_of_memLp (Emat n) fun i ↦ hX_memLp _)]
     ring
   have hA_le : (n : ℝ)⁻¹ * ∫ ω,
-      |realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P ≤
+      |realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P ≤
       ε₀ / 8 + 37 * ε₀ / 64 := by
     simp_rw [hA_eq]
-    have hiB : Integrable (fun ω ↦ |realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P|) P :=
+    have hiB : Integrable (fun ω ↦ |realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P|) P :=
       ((integrable_realQuadForm_of_memLp (Bmat n) fun i ↦ hX_memLp _).sub
         (integrable_const _)).abs
-    have hiE : Integrable (fun ω ↦ |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P|) P :=
+    have hiE : Integrable (fun ω ↦ |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P|) P :=
       ((integrable_realQuadForm_of_memLp (Emat n) fun i ↦ hX_memLp _).sub
         (integrable_const _)).abs
     calc (n : ℝ)⁻¹ * ∫ ω,
-          |(realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-            ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P) +
-           (realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-            ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P)| ∂P
+          |(realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+            ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P) +
+           (realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+            ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P)| ∂P
         ≤ (n : ℝ)⁻¹ * ∫ ω,
-            (|realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-              ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| +
-             |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-              ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P|) ∂P :=
+            (|realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+              ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| +
+             |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+              ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P|) ∂P :=
           mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
             (ae_of_all _ fun _ ↦ abs_nonneg _) (hiB.add hiE)
             (ae_of_all _ fun ω ↦ abs_add_le _ _)) (by positivity)
-      _ = ((n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-            ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P) +
-          ((n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-            ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P| ∂P) := by
+      _ = ((n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+            ∫ ω', realQuadForm (Bmat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P) +
+          ((n : ℝ)⁻¹ * ∫ ω, |realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+            ∫ ω', realQuadForm (Emat n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P| ∂P) := by
           rw [integral_add hiB hiE, mul_add]
       _ ≤ ε₀ / 8 + 37 * ε₀ / 64 := add_le_add hB_err hE_err
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (by positivity)
@@ -857,12 +861,12 @@ theorem tendstoInMeasure_quadraticForm_sub_expectation {Ω : Type*} [MeasurableS
       fun _ ↦ ∫ ω, X 0 ω * X k ω ∂P)
     (A : ∀ n : ℕ, Matrix (Fin n) (Fin n) ℝ) (hA : ∀ n : ℕ, ‖A n‖ ≤ 1) :
     TendstoInMeasure P
-      (fun (n : ℕ) (ω : Ω) ↦ (n : ℝ)⁻¹ * (realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-        ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P))
+      (fun (n : ℕ) (ω : Ω) ↦ (n : ℝ)⁻¹ * (realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+        ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P))
       atTop (0 : Ω → ℝ) := by
   let Z : ℕ → Ω → ℝ := fun n ω ↦ (n : ℝ)⁻¹ *
-    (realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω) -
-      ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.1 : ℤ) ω') ∂P)
+    (realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω) -
+      ∫ ω', realQuadForm (A n) (fun i : Fin n ↦ X (i.val : ℤ) ω') ∂P)
   have hX_memLp : ∀ k : ℤ, MemLp (X k) 2 P := fun k ↦
     (identDistrib_of_isTwoSidedStationary hX k).symm.memLp_snd hX_L2
   have hZ_int : ∀ n : ℕ, Integrable (Z n) P := fun n ↦

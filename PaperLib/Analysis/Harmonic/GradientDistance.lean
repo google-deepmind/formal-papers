@@ -55,6 +55,11 @@ $\|\nabla u(x)\| \to 0$ as $\mathrm{dist}(x, \partial D) \to \infty$ inside $D$.
 * `InnerProductSpace.exists_mem_ball_infDist_frontier_pos`,
   `InnerProductSpace.exists_harmonicOnNhd_univ_gradient_ne_zero`: concrete planar boundary-distance
   and unboundedness-necessity witnesses.
+
+## References
+
+* Marijan Markovic, *A condition equivalent to the Hölder continuity of harmonic functions on
+  unbounded Lipschitz domains*, arXiv:2507.14511 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

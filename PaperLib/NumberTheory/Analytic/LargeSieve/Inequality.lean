@@ -23,6 +23,11 @@ sieve inequalities from Gallagher's Sobolev–Fourier inequality:
 - `DirichletCharacter.instDecidablePredIsPrimitive`.
 - `LargeSieve.additive_large_sieve`, `LargeSieve.farey_large_sieve`,
   `LargeSieve.multiplicative_large_sieve`, `LargeSieve.bilinear_large_sieve`.
+
+## References
+
+* Sean Prendiville, *Solving equations in dense Sidon sets*, arXiv:2005.03484 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,20 +209,20 @@ theorem farey_large_sieve {Q : ℕ} (hQ : 1 ≤ Q) (c : ℤ → ℂ) (M : ℤ) {
     have : (1 : ℝ) ≤ Q := by exact_mod_cast hQ
     nlinarith
   have hα : IsWellSpacedModOne (((Q : ℝ) ^ 2)⁻¹)
-      (fun p : {p // p ∈ idxSet} ↦ (p.1.2 : ℝ) / p.1.1) :=
+      (fun p : {p // p ∈ idxSet} ↦ (p.val.2 : ℝ) / p.val.1) :=
     isWellSpacedModOne_iff.mpr fun p p' hne ↦ by
-    obtain ⟨hq, ha⟩ := Finset.mem_sigma.mp p.2
-    obtain ⟨hq', ha'⟩ := Finset.mem_sigma.mp p'.2
+    obtain ⟨hq, ha⟩ := Finset.mem_sigma.mp p.property
+    obtain ⟨hq', ha'⟩ := Finset.mem_sigma.mp p'.property
     obtain ⟨ha_I, hcop⟩ := Finset.mem_filter.mp ha
     obtain ⟨ha'_I, hcop'⟩ := Finset.mem_filter.mp ha'
     rw [Finset.mem_Icc] at hq hq' ha_I ha'_I
-    have hne_pair : (p.1.1, p.1.2) ≠ (p'.1.1, p'.1.2) := fun heq ↦
+    have hne_pair : (p.val.1, p.val.2) ≠ (p'.val.1, p'.val.2) := fun heq ↦
       hne (Subtype.ext (Sigma.ext (Prod.mk.inj heq).1 (heq_of_eq (Prod.mk.inj heq).2)))
-    have hqq'_le : (p.1.1 : ℝ) * p'.1.1 ≤ (Q : ℝ) ^ 2 := by
-      have : (p.1.1 : ℝ) ≤ Q := by exact_mod_cast hq.2
-      have : (p'.1.1 : ℝ) ≤ Q := by exact_mod_cast hq'.2
+    have hqq'_le : (p.val.1 : ℝ) * p'.val.1 ≤ (Q : ℝ) ^ 2 := by
+      have : (p.val.1 : ℝ) ≤ Q := by exact_mod_cast hq.2
+      have : (p'.val.1 : ℝ) ≤ Q := by exact_mod_cast hq'.2
       nlinarith
-    exact (one_div ((p.1.1 : ℝ) * p'.1.1) ▸ inv_anti₀
+    exact (one_div ((p.val.1 : ℝ) * p'.val.1) ▸ inv_anti₀
       (mul_pos (Nat.cast_pos.mpr hq.1) (Nat.cast_pos.mpr hq'.1)) hqq'_le).trans
       (CircleMethod.inv_mul_le_distInt_div_sub_div
         hq.1 hq'.1 ha_I.1 ha_I.2 ha'_I.1 ha'_I.2 hcop hcop' hne_pair)

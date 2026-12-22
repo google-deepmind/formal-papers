@@ -71,6 +71,8 @@ This module provides the foundational definitions and API for:
 ## References
 
 - S. Kuhlmann, *Ordered Exponential Fields*, Fields Institute Monographs 12, AMS, 2000.
+* Salma Kuhlmann, Michele Serra, *Automorphisms of valued Hahn groups*, arXiv:2302.06290 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -153,7 +155,7 @@ theorem toMulEquivHom_injective : Function.Injective (toMulEquivHom (α := α)) 
   map_mul' _ _ := rfl
 
 @[simp]
-theorem toOrderIsoHom_apply (f : α ≃*o α) : toOrderIsoHom f = (f : α ≃o α) := rfl
+theorem toOrderIsoHom_apply (f : α ≃*o α) : toOrderIsoHom f = f.toOrderIso := rfl
 
 /-- `OrderMonoidIso.toOrderIsoHom` is injective. -/
 theorem toOrderIsoHom_injective : Function.Injective (toOrderIsoHom (α := α)) :=
@@ -236,7 +238,7 @@ theorem toAddAutHom_injective : Function.Injective (toAddAutHom (α := α)) :=
   map_mul' _ _ := rfl
 
 @[simp]
-theorem toOrderIsoHom_apply (f : α ≃+o α) : toOrderIsoHom f = (f : α ≃o α) := rfl
+theorem toOrderIsoHom_apply (f : α ≃+o α) : toOrderIsoHom f = f.toOrderIso := rfl
 
 /-- `OrderAddMonoidIso.toOrderIsoHom` is injective. -/
 theorem toOrderIsoHom_injective : Function.Injective (toOrderIsoHom (α := α)) :=
@@ -296,7 +298,7 @@ variable {Γ : Type*} {A : Γ → Type*} [PartialOrder Γ] [∀ γ, Zero (A γ)]
 
 /-- `DFunLike` instance viewing a `HahnProduct Γ A` as a dependent function `∀ γ, A γ`. -/
 instance instDFunLike : DFunLike (HahnProduct Γ A) Γ A where
-  coe x := x.1
+  coe x := x.val
   coe_injective _ _ h := Subtype.ext h
 
 /-- Two Hahn products are equal if they agree at every index `γ : Γ`. -/
@@ -342,7 +344,7 @@ theorem mem_support (x : HahnProduct Γ A) (γ : Γ) : γ ∈ x.support ↔ x γ
 
 @[simp]
 theorem isPWO_support (x : HahnProduct Γ A) : x.support.IsPWO :=
-  x.2
+  x.property
 
 @[simp]
 theorem isWF_support (x : HahnProduct Γ A) : x.support.IsWF :=
@@ -386,7 +388,7 @@ theorem support_eq_empty_iff {x : HahnProduct Γ A} : x.support = ∅ ↔ x = 0 
 
 @[simp]
 theorem support_nonempty_iff {x : HahnProduct Γ A} : x.support.Nonempty ↔ x ≠ 0 := by
-  rw [Set.nonempty_iff_ne_empty, Ne, support_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, Ne, support_eq_empty_iff]
 
 /-- `single γ a` is the Hahn product taking value `a` at `γ` and `0` elsewhere. -/
 @[expose] noncomputable def single (γ : Γ) : ZeroHom (A γ) (HahnProduct Γ A) where
@@ -675,7 +677,7 @@ theorem mem_addSubgroup_iff {f : ∀ γ, A γ} :
 
 /-- Canonical additive isomorphism between `addSubgroup Γ A` and `HahnProduct Γ A`. -/
 @[expose] def addSubgroupEquiv : addSubgroup Γ A ≃+ HahnProduct Γ A where
-  toFun f := mk f.1 f.2
+  toFun f := mk f.val f.property
   invFun x := ⟨x, x.isPWO_support⟩
   left_inv _ := rfl
   right_inv _ := rfl
@@ -936,11 +938,11 @@ theorem single_mem_hahnSumSubgroup (γ : Γ) (a : A γ) :
 /-- Additive isomorphism between the Hahn sum `hahnSumSubgroup Γ A` and `Π₀ γ, A γ`. -/
 @[expose] noncomputable def hahnSumEquivDFinsupp : hahnSumSubgroup Γ A ≃+ Π₀ γ, A γ where
   toFun x :=
-    { toFun := x.1
-      support' := Trunc.mk ⟨x.2.toFinset.val, fun γ ↦ by
+    { toFun := x.val
+      support' := Trunc.mk ⟨x.property.toFinset.val, fun γ ↦ by
         by_cases h : (x : HahnProduct Γ A) γ = 0
         · exact Or.inr h
-        · exact Or.inl (Finset.mem_val.mpr (x.2.mem_toFinset.2 ((mem_support _ _).2 h)))⟩ }
+        · exact Or.inl (Finset.mem_val.mpr (x.property.mem_toFinset.2 ((mem_support _ _).2 h)))⟩ }
   invFun f := ⟨mk f f.finite_support.isPWO, f.finite_support⟩
   left_inv x := Subtype.ext (ext fun _ ↦ rfl)
   right_inv f := DFinsupp.ext fun _ ↦ rfl
@@ -1158,7 +1160,7 @@ theorem isValPresEquiv_iff_val_le_iff
   constructor
   · rintro ⟨ρΓ, hρ⟩ x y
     rw [← hρ x, ← hρ y]
-    exact (WithTop.map_le_iff ρΓ fun {_ _} ↦ ρΓ.map_rel_iff).symm
+    exact (WithTop.map_le_map_iff ρΓ fun {_ _} ↦ ρΓ.map_rel_iff).symm
   · intro hmono
     have hmono' : ∀ x y : G₂,
         (x : HahnProduct Γ₂ A₂).val ≤ (y : HahnProduct Γ₂ A₂).val ↔
@@ -1261,41 +1263,42 @@ automorphism of `Γ`. -/
 noncomputable def valAutRankHom [∀ γ, Nontrivial (A γ)]
     {G : AddSubgroup (HahnProduct Γ A)} (hG : IsHahnGroup G) :
     valAutSubgroup G →* (Γ ≃o Γ) where
-  toFun σ := σ.2.rankIso
+  toFun σ := σ.property.rankIso
   map_one' := by
     refine IsValPresEquiv.rankIso_eq hG _ fun g ↦ ?_
     change WithTop.map (OrderIso.refl Γ) (g : HahnProduct Γ A).val = (g : HahnProduct Γ A).val
     simp
   map_mul' σ₁ σ₂ := by
     refine IsValPresEquiv.rankIso_eq hG _ fun g ↦ ?_
-    change WithTop.map ((σ₂.2.rankIso).trans (σ₁.2.rankIso)) (g : HahnProduct Γ A).val =
-      ((σ₁.1.toAdd (σ₂.1.toAdd g) : G) : HahnProduct Γ A).val
-    change WithTop.map (σ₁.2.rankIso ∘ σ₂.2.rankIso) (g : HahnProduct Γ A).val = _
-    rw [← WithTop.map_map, σ₂.2.rankIso_spec g, σ₁.2.rankIso_spec (σ₂.1.toAdd g)]
+    change WithTop.map ((σ₂.property.rankIso).trans (σ₁.property.rankIso))
+      (g : HahnProduct Γ A).val =
+      ((σ₁.val.toAdd (σ₂.val.toAdd g) : G) : HahnProduct Γ A).val
+    change WithTop.map (σ₁.property.rankIso ∘ σ₂.property.rankIso) (g : HahnProduct Γ A).val = _
+    rw [← WithTop.map_map, σ₂.property.rankIso_spec g, σ₁.property.rankIso_spec (σ₂.val.toAdd g)]
 
 /-- `valAutRankHom hG σ` intertwines the canonical valuation with the action of `σ`. -/
 theorem valAutRankHom_spec [∀ γ, Nontrivial (A γ)]
     {G : AddSubgroup (HahnProduct Γ A)} (hG : IsHahnGroup G)
     (σ : valAutSubgroup G) (g : G) :
     WithTop.map (valAutRankHom hG σ) (g : HahnProduct Γ A).val =
-      ((σ.1 g : G) : HahnProduct Γ A).val :=
-  σ.2.rankIso_spec g
+      ((σ.val g : G) : HahnProduct Γ A).val :=
+  σ.property.rankIso_spec g
 
 /-- Uniqueness of the induced rank automorphism `valAutRankHom hG σ`. -/
 theorem valAutRankHom_eq [∀ γ, Nontrivial (A γ)]
     {G : AddSubgroup (HahnProduct Γ A)} (hG : IsHahnGroup G)
     (σ : valAutSubgroup G) {τ : Γ ≃o Γ}
     (hτ : ∀ g : G,
-      WithTop.map τ (g : HahnProduct Γ A).val = ((σ.1 g : G) : HahnProduct Γ A).val) :
+      WithTop.map τ (g : HahnProduct Γ A).val = ((σ.val g : G) : HahnProduct Γ A).val) :
     valAutRankHom hG σ = τ :=
-  σ.2.rankIso_eq hG hτ
+  σ.property.rankIso_eq hG hτ
 
 /-- Value of `valAutRankHom hG σ` at `γ : Γ` evaluated on any nonzero singleton at `γ`. -/
 theorem valAutRankHom_single [∀ γ, Nontrivial (A γ)]
     {G : AddSubgroup (HahnProduct Γ A)} (hG : IsHahnGroup G)
     (σ : valAutSubgroup G) {γ : Γ} {a : A γ} (ha : a ≠ 0) :
     (valAutRankHom hG σ γ : WithTop Γ) =
-      ((σ.1 ⟨single γ a, hG.single_mem γ a⟩ : G) : HahnProduct Γ A).val := by
+      ((σ.val ⟨single γ a, hG.single_mem γ a⟩ : G) : HahnProduct Γ A).val := by
   have h := valAutRankHom_spec hG σ ⟨single γ a, hG.single_mem γ a⟩
   simpa only [val_single ha, WithTop.map_coe] using h
 

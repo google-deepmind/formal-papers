@@ -55,6 +55,11 @@ closure filtrations, together with separation witnesses over `ℤ` and `ZMod 4`.
   `Ideal.not_isAsymptoticallyNormal_bot_zmod_four`,
   `Ideal.not_isAsymptoticIntegralClosure_pow_bot_zmod_four`: positive witnesses over `ℤ` and
   negative nilpotent witnesses over `ZMod 4`.
+
+## References
+
+* Shiya Duan, Guangjun Zhu, Yijun Cui, Jiaxin Li, *Integral closure and normality of edge ideals
+  of some edge-weighted graphs*, arXiv:2308.06016 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +152,7 @@ theorem integralClosureIdeal_idem (I : Ideal R) :
   have : IsScalarTower (reesAlgebra I) (reesAlgebra I.integralClosureIdeal) R[X] :=
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : Algebra.IsIntegral (reesAlgebra I) (reesAlgebra I.integralClosureIdeal) :=
-    ⟨fun z ↦ IsIntegral.tower_bot (B := R[X]) Subtype.val_injective (hle z.2)⟩
+    ⟨fun z ↦ IsIntegral.tower_bot (B := R[X]) Subtype.val_injective (hle z.property)⟩
   exact isIntegral_trans (A := reesAlgebra I.integralClosureIdeal) (Polynomial.monomial 1 x) hx
 
 variable (R) in
@@ -243,7 +248,7 @@ theorem integralClosureIdeal_bot : (⊥ : Ideal R).integralClosureIdeal = nilrad
     have hzero : ∑ i ∈ Finset.range m, ((P.coeff i : R[X]).coeff (m - i)) * x ^ i = 0 := by
       refine Finset.sum_eq_zero fun i hi ↦ ?_
       have hmem : (P.coeff i : R[X]).coeff (m - i) ∈ (⊥ : Ideal R) ^ (m - i) :=
-        (P.coeff i).2 (m - i)
+        (P.coeff i).property (m - i)
       have hpos : m - i ≠ 0 := by have := Finset.mem_range.mp hi; omega
       rw [Ideal.bot_pow hpos, Ideal.mem_bot] at hmem
       rw [hmem, zero_mul]
@@ -268,61 +273,67 @@ section RingEquivTransport
 
 variable {R S : Type*} [CommRing R] [CommRing S]
 
-private lemma map_symm_map_ideal (e : R ≃+* S) (I : Ideal R) : (I.map e).map e.symm = I := by
+private lemma map_symm_map_ideal (e : R ≃+* S) (I : Ideal R) :
+    (I.map (e : R →+* S)).map (e.symm : S →+* R) = I := by
   refine le_antisymm ?_ (fun x hx ↦ ?_)
   · rw [Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
     intro x hx
-    simpa only [Ideal.mem_comap, RingEquiv.symm_apply_apply] using hx
-  · simpa only [RingEquiv.symm_apply_apply] using
-      Ideal.mem_map_of_mem e.symm (Ideal.mem_map_of_mem e hx)
+    rw [Ideal.mem_comap, Ideal.mem_comap]
+    change e.symm (e x) ∈ I
+    rwa [RingEquiv.symm_apply_apply]
+  · have h : e.symm (e x) ∈ (I.map (e : R →+* S)).map (e.symm : S →+* R) :=
+      Ideal.mem_map_of_mem (e.symm : S →+* R) (Ideal.mem_map_of_mem (e : R →+* S) hx)
+    rwa [RingEquiv.symm_apply_apply] at h
 
 private lemma map_integralClosureIdeal_le (e : R ≃+* S) (I : Ideal R) :
-    I.integralClosureIdeal.map e ≤ (I.map e).integralClosureIdeal := by
+    I.integralClosureIdeal.map (e : R →+* S) ≤ (I.map (e : R →+* S)).integralClosureIdeal := by
   rw [Ideal.map_le_iff_le_comap]
   intro x hx
   rw [Ideal.mem_comap, mem_integralClosureIdeal_iff]
   rw [mem_integralClosureIdeal_iff] at hx
   obtain ⟨P, hPmonic, hPeval⟩ := hx
   let pe : R[X] ≃+* S[X] := Polynomial.mapEquiv e
-  have hpe_mem : ∀ f : reesAlgebra I, pe f.1 ∈ reesAlgebra (I.map e) := fun f n ↦ by
-    change (Polynomial.map e.toRingHom f.1).coeff n ∈ (I.map e) ^ n
+  have hpe_mem : ∀ f : reesAlgebra I, pe f.val ∈ reesAlgebra (I.map (e : R →+* S)) := fun f n ↦ by
+    change (Polynomial.map e.toRingHom f.val).coeff n ∈ (I.map (e : R →+* S)) ^ n
     rw [Polynomial.coeff_map, ← Ideal.map_pow]
-    exact Ideal.mem_map_of_mem e (f.2 n)
-  let ψ : reesAlgebra I →+* reesAlgebra (I.map e) :=
-    { toFun := fun f ↦ ⟨pe f.1, hpe_mem f⟩
+    exact Ideal.mem_map_of_mem (e : R →+* S) (f.property n)
+  let ψ : reesAlgebra I →+* reesAlgebra (I.map (e : R →+* S)) :=
+    { toFun := fun f ↦ ⟨pe f.val, hpe_mem f⟩
       map_one' := Subtype.ext pe.map_one
-      map_mul' := fun f g ↦ Subtype.ext (pe.map_mul f.1 g.1)
+      map_mul' := fun f g ↦ Subtype.ext (pe.map_mul f.val g.val)
       map_zero' := Subtype.ext pe.map_zero
-      map_add' := fun f g ↦ Subtype.ext (pe.map_add f.1 g.1) }
+      map_add' := fun f g ↦ Subtype.ext (pe.map_add f.val g.val) }
   refine ⟨P.map ψ, hPmonic.map ψ, ?_⟩
-  have hcomm : (algebraMap (reesAlgebra (I.map e)) S[X]).comp ψ =
+  have hcomm : (algebraMap (reesAlgebra (I.map (e : R →+* S))) S[X]).comp ψ =
       pe.toRingHom.comp (algebraMap (reesAlgebra I) R[X]) := by ext; rfl
-  have hmon : Polynomial.monomial 1 (e x) = pe.toRingHom (Polynomial.monomial 1 x) := by
+  have hmon : Polynomial.monomial 1 ((e : R →+* S) x) = pe.toRingHom (Polynomial.monomial 1 x) := by
     change Polynomial.monomial 1 (e x) = Polynomial.map e.toRingHom (Polynomial.monomial 1 x)
     rw [Polynomial.map_monomial]; rfl
   rw [Polynomial.eval₂_map, hcomm, hmon, ← Polynomial.hom_eval₂, hPeval, map_zero]
 
 /-- Ring equivalences commute with `Ideal.integralClosureIdeal`. -/
 theorem integralClosureIdeal_map (e : R ≃+* S) (I : Ideal R) :
-    (I.map e).integralClosureIdeal = I.integralClosureIdeal.map e := by
+    (I.map (e : R →+* S)).integralClosureIdeal = I.integralClosureIdeal.map (e : R →+* S) := by
   refine le_antisymm ?_ (map_integralClosureIdeal_le e I)
-  have h := map_integralClosureIdeal_le e.symm (I.map e)
+  have h := map_integralClosureIdeal_le e.symm (I.map (e : R →+* S))
   rw [map_symm_map_ideal e I] at h
   calc
-    (I.map e).integralClosureIdeal =
-        ((I.map e).integralClosureIdeal.map e.symm).map e :=
-      (map_symm_map_ideal e.symm (I.map e).integralClosureIdeal).symm
-    _ ≤ I.integralClosureIdeal.map e := Ideal.map_mono h
+    (I.map (e : R →+* S)).integralClosureIdeal =
+        ((I.map (e : R →+* S)).integralClosureIdeal.map (e.symm : S →+* R)).map
+          (e : R →+* S) :=
+      (map_symm_map_ideal e.symm (I.map (e : R →+* S)).integralClosureIdeal).symm
+    _ ≤ I.integralClosureIdeal.map (e : R →+* S) := Ideal.map_mono h
 
 /-- Transport of `Ideal.IsIntegrallyClosedIdeal` across a ring equivalence `e : R ≃+* S`. -/
 theorem isIntegrallyClosedIdeal_map_iff (e : R ≃+* S) (I : Ideal R) :
-    (I.map e).IsIntegrallyClosedIdeal ↔ I.IsIntegrallyClosedIdeal := by
+    (I.map (e : R →+* S)).IsIntegrallyClosedIdeal ↔ I.IsIntegrallyClosedIdeal := by
   rw [isIntegrallyClosedIdeal_iff, isIntegrallyClosedIdeal_iff, integralClosureIdeal_map]
-  refine ⟨fun h ↦ ?_, fun h ↦ congr_arg (Ideal.map e) h⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ congr_arg (Ideal.map (e : R →+* S)) h⟩
   calc
-    I.integralClosureIdeal = (I.integralClosureIdeal.map e).map e.symm :=
+    I.integralClosureIdeal = (I.integralClosureIdeal.map (e : R →+* S)).map (e.symm : S →+* R) :=
       (map_symm_map_ideal e I.integralClosureIdeal).symm
-    _ = (I.map e).map e.symm := congr_arg (Ideal.map e.symm) h
+    _ = (I.map (e : R →+* S)).map (e.symm : S →+* R) :=
+      congr_arg (Ideal.map (e.symm : S →+* R)) h
     _ = I := map_symm_map_ideal e I
 
 end RingEquivTransport
@@ -346,7 +357,7 @@ noncomputable def reesSubalgebraOver (F : ℕ → Ideal R) [IsMulFiltration F] {
   add_mem' {f g} hf hg i := by
     rw [Polynomial.coeff_add]
     exact (F i).add_mem (hf i) (hg i)
-  algebraMap_mem' r i := IsMulFiltration.pow_le hI i (r.2 i)
+  algebraMap_mem' r i := IsMulFiltration.pow_le hI i (r.property i)
 
 /-- Definitional unfolding of `Ideal.reesSubalgebraOver`. -/
 lemma reesSubalgebraOver_def (F : ℕ → Ideal R) [IsMulFiltration F] {I : Ideal R} (hI : I ≤ F 1) :
@@ -360,7 +371,7 @@ lemma reesSubalgebraOver_def (F : ℕ → Ideal R) [IsMulFiltration F] {I : Idea
         add_mem' := fun {f g} hf hg i ↦ by
           rw [Polynomial.coeff_add]
           exact (F i).add_mem (hf i) (hg i)
-        algebraMap_mem' := fun r i ↦ IsMulFiltration.pow_le hI i (r.2 i) } := (rfl)
+        algebraMap_mem' := fun r i ↦ IsMulFiltration.pow_le hI i (r.property i) } := (rfl)
 
 /-- Membership characterization of `Ideal.reesSubalgebraOver`. -/
 @[grind =]
@@ -538,7 +549,7 @@ theorem isIntegrallyClosedIdeal_span_singleton [IsDomain R] [IsIntegrallyClosed 
     let m := P.natDegree
     have hsum := eval₂_reesAlgebra_monomial_one_coeff_natDegree (Ideal.span {a}) hPmonic hPeval
     choose r hr using fun i : ℕ ↦ Ideal.mem_span_singleton.mp
-      (Ideal.span_singleton_pow a (m - i) ▸ (P.coeff i).2 (m - i))
+      (Ideal.span_singleton_pow a (m - i) ▸ (P.coeff i).property (m - i))
     let K := FractionRing R
     have haK : algebraMap R K a ≠ 0 :=
       (map_ne_zero_iff (algebraMap R K) (IsFractionRing.injective R K)).mpr ha
@@ -650,14 +661,14 @@ variable {R S : Type*} [CommRing R] [CommRing S]
 
 /-- Transport of `Ideal.IsNormalIdeal` across a ring equivalence `e : R ≃+* S`. -/
 theorem isNormalIdeal_map_iff (e : R ≃+* S) (I : Ideal R) :
-    (I.map e).IsNormalIdeal ↔ I.IsNormalIdeal := by
+    (I.map (e : R →+* S)).IsNormalIdeal ↔ I.IsNormalIdeal := by
   rw [isNormalIdeal_iff, isNormalIdeal_iff]
   refine forall₂_congr fun n _ ↦ ?_
   rw [← Ideal.map_pow, isIntegrallyClosedIdeal_map_iff]
 
 /-- Transport of `Ideal.IsAsymptoticallyNormal` across a ring equivalence `e : R ≃+* S`. -/
 theorem isAsymptoticallyNormal_map_iff (e : R ≃+* S) (I : Ideal R) :
-    (I.map e).IsAsymptoticallyNormal ↔ I.IsAsymptoticallyNormal := by
+    (I.map (e : R →+* S)).IsAsymptoticallyNormal ↔ I.IsAsymptoticallyNormal := by
   rw [isAsymptoticallyNormal_iff, isAsymptoticallyNormal_iff]
   refine exists_congr fun n₀ ↦ forall₂_congr fun n _ ↦ ?_
   rw [← Ideal.map_pow, isIntegrallyClosedIdeal_map_iff]

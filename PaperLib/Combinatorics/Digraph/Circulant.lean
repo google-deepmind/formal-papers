@@ -65,6 +65,12 @@ with multiplicative Cayley digraphs (`Digraph.cayley`), undirected circulant gra
   `Digraph.isLoopless_twoArcCirculant`, `Digraph.outDegree_twoArcCirculant`,
   `Digraph.inDegree_twoArcCirculant`, `Digraph.isRegularOfDegree_twoArcCirculant`,
   `Digraph.isVertexTransitive_twoArcCirculant`, `Digraph.twoArcCirculant_seven_witness`
+
+## References
+
+* Lauren Engelthaler, Isaac Hellerman, Tori Hudgins, *A combinatorial approach to counting
+  primitive periodic and primitive pseudo orbits on circulant graphs*, arXiv:2107.13051 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

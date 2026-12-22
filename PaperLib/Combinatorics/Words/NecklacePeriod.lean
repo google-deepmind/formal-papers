@@ -76,6 +76,11 @@ and the Moreau–Meštrović fixed-weight aperiodic necklace formula:
   `Necklace.card_bool_four_zero_isAperiodic`, `Necklace.isAperiodic_mk_0011`,
   `Necklace.not_isAperiodic_mk_0101`, `Necklace.not_isAperiodic_mk_false`:
   concrete positive, negative, and boundary witnesses.
+
+## References
+
+* Steven S Poon, *Partition function of the cyclic group*, arXiv:1906.00366 (2019) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -118,12 +123,12 @@ theorem wordFreq_eq_card_filter {n : ℕ} [NeZero n] {α : Type*} [DecidableEq �
     wordFreq n v = (Finset.univ.filter fun k : ZMod n ↦ wordRotate n k.val v = v).card := by
   let e : MulAction.stabilizer (Multiplicative (ZMod n)) v ≃
       {k : ZMod n // wordRotate n k.val v = v} :=
-    { toFun := fun g ↦ ⟨g.1.toAdd, by
-        have hg := MulAction.mem_stabilizer_iff.mp g.2
+    { toFun := fun g ↦ ⟨g.val.toAdd, by
+        have hg := MulAction.mem_stabilizer_iff.mp g.property
         rwa [cyclicRotateMulAction_smul] at hg⟩
-      invFun := fun k ↦ ⟨Multiplicative.ofAdd k.1, by
+      invFun := fun k ↦ ⟨Multiplicative.ofAdd k.val, by
         rw [MulAction.mem_stabilizer_iff, cyclicRotateMulAction_smul]
-        exact k.2⟩
+        exact k.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   rw [wordFreq_def, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -163,7 +168,7 @@ theorem wordFreq_const {n : ℕ} [NeZero n] {α : Type*} (a : α) :
     wordFreq n (fun _ : Fin n ↦ a) = n := by
   let e : MulAction.stabilizer (Multiplicative (ZMod n)) (fun _ : Fin n ↦ a) ≃
       Multiplicative (ZMod n) :=
-    { toFun := fun g ↦ g.1
+    { toFun := fun g ↦ g.val
       invFun := fun g ↦ ⟨g, by
         rw [MulAction.mem_stabilizer_iff]
         ext i
@@ -384,7 +389,7 @@ theorem dvd_wordFreq_iff_forall_mod {α : Type*} {n d : ℕ} [NeZero n] (hd : d 
     (v : Fin n → α) :
     d ∣ wordFreq n v ↔
       ∀ k : Fin n,
-        v k = v ⟨k.1 % (n / d),
+        v k = v ⟨k.val % (n / d),
           Nat.lt_of_lt_of_le (Nat.mod_lt _ (Necklace.neZero_div_of_dvd hd).pos)
             (Nat.div_le_self n d)⟩ := by
   rw [dvd_wordFreq_iff hd, wordRotate_eq_self_iff_mod_gcd]
@@ -424,12 +429,12 @@ theorem dvd_freq_iff_exists_segment {α : Type*} {n d : ℕ} [NeZero n] (hd : d 
     d ∣ x.freq ↔
       ∃ w : Fin (n / d) → α,
         x = Necklace.mk (fun k : Fin n ↦
-          w ⟨k.1 % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩) := by
+          w ⟨k.val % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩) := by
   refine x.ind fun u ↦ ?_
   constructor
   · intro h
     have hmod := (dvd_wordFreq_iff_forall_mod hd u).mp h
-    refine ⟨fun j : Fin (n / d) ↦ u ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩, ?_⟩
+    refine ⟨fun j : Fin (n / d) ↦ u ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩, ?_⟩
     congr 1
     ext k
     exact hmod k
@@ -446,7 +451,7 @@ theorem freq_eq_max {α : Type*} {n : ℕ} [NeZero n] (x : Necklace α n) :
     IsGreatest
       {d : ℕ | ∃ hd : d ∣ n, ∃ w : Fin (n / d) → α,
         x = Necklace.mk (fun k : Fin n ↦
-          w ⟨k.1 % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩)}
+          w ⟨k.val % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩)}
       x.freq := by
   refine ⟨⟨x.freq_dvd, (dvd_freq_iff_exists_segment x.freq_dvd x).mp dvd_rfl⟩, ?_⟩
   rintro d ⟨hd, hw⟩
@@ -493,49 +498,49 @@ section CuttingAndStitching
 private lemma cyclicShiftPerm_symm_pow_mod {n m : ℕ} [NeZero n] [NeZero m] (hm : m ∣ n)
     (k : ℕ) (i : Fin n) :
     ((((TauCeti.cyclicShiftPerm n) ^ k).symm i : ℕ) % m) =
-      (((TauCeti.cyclicShiftPerm m) ^ k).symm ⟨i.1 % m, Nat.mod_lt _ (NeZero.pos m)⟩ : ℕ) := by
+      (((TauCeti.cyclicShiftPerm m) ^ k).symm ⟨i.val % m, Nat.mod_lt _ (NeZero.pos m)⟩ : ℕ) := by
   let y : Fin n := ((TauCeti.cyclicShiftPerm n) ^ k).symm i
-  let z : Fin m := ((TauCeti.cyclicShiftPerm m) ^ k).symm ⟨i.1 % m, Nat.mod_lt _ (NeZero.pos m)⟩
-  have hy : (((TauCeti.cyclicShiftPerm n) ^ k) y : ℕ) = i.1 := by
+  let z : Fin m := ((TauCeti.cyclicShiftPerm m) ^ k).symm ⟨i.val % m, Nat.mod_lt _ (NeZero.pos m)⟩
+  have hy : (((TauCeti.cyclicShiftPerm n) ^ k) y : ℕ) = i.val := by
     change (((TauCeti.cyclicShiftPerm n) ^ k) (((TauCeti.cyclicShiftPerm n) ^ k).symm i) : ℕ) = _
     rw [Equiv.apply_symm_apply]
-  have hz : (((TauCeti.cyclicShiftPerm m) ^ k) z : ℕ) = i.1 % m := by
+  have hz : (((TauCeti.cyclicShiftPerm m) ^ k) z : ℕ) = i.val % m := by
     change (((TauCeti.cyclicShiftPerm m) ^ k)
-      (((TauCeti.cyclicShiftPerm m) ^ k).symm ⟨i.1 % m, Nat.mod_lt _ (NeZero.pos m)⟩) : ℕ) = _
+      (((TauCeti.cyclicShiftPerm m) ^ k).symm ⟨i.val % m, Nat.mod_lt _ (NeZero.pos m)⟩) : ℕ) = _
     rw [Equiv.apply_symm_apply]
   have hpow : ∀ (N : ℕ) [NeZero N] (r : ℕ) (j : Fin N),
       (((TauCeti.cyclicShiftPerm N) ^ r) j : ℕ) = ((j : ℕ) + r) % N := by
     intro N _ r
     induction r with
-    | zero => intro j; simp [Nat.mod_eq_of_lt j.2]
+    | zero => intro j; simp [Nat.mod_eq_of_lt j.isLt]
     | succ r ih =>
       intro j
       rw [pow_succ', Equiv.Perm.mul_apply, TauCeti.cyclicShiftPerm_apply_val, ih, Nat.mod_add_mod,
         Nat.add_assoc]
-  have hy_val : ((y : ℕ) + k) % n = i.1 := by rw [← hpow n k y, hy]
-  have hz_val : ((z : ℕ) + k) % m = i.1 % m := by rw [← hpow m k z, hz]
-  have hy_mod : ((y : ℕ) + k) % m = i.1 % m := by rw [← hy_val, Nat.mod_mod_of_dvd _ hm]
+  have hy_val : ((y : ℕ) + k) % n = i.val := by rw [← hpow n k y, hy]
+  have hz_val : ((z : ℕ) + k) % m = i.val % m := by rw [← hpow m k z, hz]
+  have hy_mod : ((y : ℕ) + k) % m = i.val % m := by rw [← hy_val, Nat.mod_mod_of_dvd _ hm]
   have hzmod : ((y : ℕ) : ZMod m) + (k : ZMod m) = ((z : ℕ) : ZMod m) + (k : ZMod m) := by
     rw [← Nat.cast_add, ← Nat.cast_add, ZMod.natCast_eq_natCast_iff, Nat.ModEq, hy_mod, hz_val]
   have heq_zmod : ((y : ℕ) : ZMod m) = ((z : ℕ) : ZMod m) := add_right_cancel hzmod
   have heq_mod : (y : ℕ) % m = (z : ℕ) % m := (ZMod.natCast_eq_natCast_iff _ _ m).mp heq_zmod
-  simpa only [y, z, Nat.mod_eq_of_lt z.2] using heq_mod
+  simpa only [y, z, Nat.mod_eq_of_lt z.isLt] using heq_mod
 
 private lemma cutWord_wordRotate {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
     {u : Fin n → α} (hu : d ∣ wordFreq n u) (k : ℕ) :
     (fun j : Fin (n / d) ↦
-      wordRotate n k u ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩) =
+      wordRotate n k u ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩) =
       wordRotate (n / d) k
-        (fun j : Fin (n / d) ↦ u ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩) := by
+        (fun j : Fin (n / d) ↦ u ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩) := by
   have hne : NeZero (n / d) := Necklace.neZero_div_of_dvd hd
   have hmod_u := (dvd_wordFreq_iff_forall_mod hd u).mp hu
   ext j
   rw [wordRotate_apply, wordRotate_apply]
   have hidx := cyclicShiftPerm_symm_pow_mod (Nat.div_dvd_of_dvd hd) k
-    ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩
-  have hj_mod : j.1 % (n / d) = j.1 := Nat.mod_eq_of_lt j.2
+    ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩
+  have hj_mod : j.val % (n / d) = j.val := Nat.mod_eq_of_lt j.isLt
   rw [hmod_u (((TauCeti.cyclicShiftPerm n) ^ k).symm
-    ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩)]
+    ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩)]
   congr 1
   refine Fin.ext ?_
   dsimp only
@@ -547,9 +552,9 @@ private lemma stitchWord_wordRotate {α : Type*} {n d : ℕ} [NeZero n] (hd : d 
     (w : Fin (n / d) → α) (k : ℕ) :
     (fun i : Fin n ↦
       wordRotate (n / d) k w
-        ⟨i.1 % (n / d), Nat.mod_lt _ (Necklace.neZero_div_of_dvd hd).pos⟩) =
+        ⟨i.val % (n / d), Nat.mod_lt _ (Necklace.neZero_div_of_dvd hd).pos⟩) =
       wordRotate n k (fun i : Fin n ↦
-        w ⟨i.1 % (n / d), Nat.mod_lt _ (Necklace.neZero_div_of_dvd hd).pos⟩) := by
+        w ⟨i.val % (n / d), Nat.mod_lt _ (Necklace.neZero_div_of_dvd hd).pos⟩) := by
   have hne : NeZero (n / d) := Necklace.neZero_div_of_dvd hd
   ext i
   rw [wordRotate_apply, wordRotate_apply]
@@ -573,7 +578,7 @@ def cutEquiv (α : Type*) {n d : ℕ} [NeZero n] (hd : d ∣ n) :
       (motive := fun q : Quotient (necklaceSetoid α n) ↦
         d ∣ Necklace.freq (q : Necklace α n) → Necklace α (n / d))
       (fun u _ ↦ Necklace.mk (fun j : Fin (n / d) ↦
-        u ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩))
+        u ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩))
       (fun u v huv ↦ by
         funext hv
         rw [eq_ndrec_imp (P := fun q : Quotient (necklaceSetoid α n) ↦
@@ -583,11 +588,11 @@ def cutEquiv (α : Type*) {n d : ℕ} [NeZero n] (hd : d ∣ n) :
           change d ∣ wordFreq n (wordRotate n k u) at hv
           rwa [wordFreq_wordRotate] at hv
         rw [cutWord_wordRotate hd hu k, mk_wordRotate])
-      x.1 x.2
+      x.val x.property
   invFun := Quotient.lift
     (fun w ↦
       ⟨Necklace.mk (fun i : Fin n ↦
-        w ⟨i.1 % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩), by
+        w ⟨i.val % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩), by
         rw [freq_mk, dvd_wordFreq_iff_forall_mod hd]
         intro k
         congr 1
@@ -603,7 +608,7 @@ def cutEquiv (α : Type*) {n d : ℕ} [NeZero n] (hd : d ∣ n) :
     refine x.ind (fun v hv ↦ ?_) hx
     apply Subtype.ext
     change Necklace.mk (fun i : Fin n ↦
-      v ⟨i.1 % (n / d), Nat.lt_of_lt_of_le (Nat.mod_lt _ (neZero_div_of_dvd hd).pos)
+      v ⟨i.val % (n / d), Nat.lt_of_lt_of_le (Nat.mod_lt _ (neZero_div_of_dvd hd).pos)
         (Nat.div_le_self n d)⟩) = Necklace.mk v
     have hv' : d ∣ wordFreq n v := by simpa only [freq_mk] using hv
     congr 1
@@ -612,12 +617,12 @@ def cutEquiv (α : Type*) {n d : ℕ} [NeZero n] (hd : d ∣ n) :
   right_inv y := by
     refine y.ind fun w ↦ ?_
     change Necklace.mk (fun j : Fin (n / d) ↦
-      w ⟨j.1 % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩) = Necklace.mk w
+      w ⟨j.val % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩) = Necklace.mk w
     congr 1
     ext j
     congr 1
     refine Fin.ext ?_
-    exact Nat.mod_eq_of_lt j.2
+    exact Nat.mod_eq_of_lt j.isLt
 
 /-- Evaluating `Necklace.cutEquiv` on a representative `Necklace.mk v`. -/
 @[simp, grind =]
@@ -625,41 +630,41 @@ theorem cutEquiv_mk {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (v : Fin n → α) (hv : d ∣ (Necklace.mk v).freq) :
     cutEquiv α hd ⟨Necklace.mk v, hv⟩ =
       Necklace.mk (fun j : Fin (n / d) ↦
-        v ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩) :=
+        v ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩) :=
   rfl
 
 /-- Evaluating `(Necklace.cutEquiv α hd).symm` on a representative `Necklace.mk w`. -/
 @[simp, grind =]
 theorem cutEquiv_symm_mk {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (w : Fin (n / d) → α) :
-    ((cutEquiv α hd).symm (Necklace.mk w)).1 =
+    ((cutEquiv α hd).symm (Necklace.mk w)).val =
       Necklace.mk (fun k : Fin n ↦
-        w ⟨k.1 % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩) :=
+        w ⟨k.val % (n / d), Nat.mod_lt _ (neZero_div_of_dvd hd).pos⟩) :=
   rfl
 
 /-- Cutting by `d` divides rotational frequency by `d`: `(cutEquiv α hd x).freq * d = x.1.freq`. -/
 theorem freq_cutEquiv {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (x : {x : Necklace α n // d ∣ x.freq}) :
-    @Necklace.freq α (n / d) (neZero_div_of_dvd hd) (cutEquiv α hd x) * d = x.1.freq := by
+    @Necklace.freq α (n / d) (neZero_div_of_dvd hd) (cutEquiv α hd x) * d = x.val.freq := by
   have hne : NeZero (n / d) := neZero_div_of_dvd hd
   rcases x with ⟨x, hx⟩
   refine x.ind (fun v hv ↦ ?_) hx
   rw [cutEquiv_mk hd v hv, freq_mk, freq_mk]
   have hv' : d ∣ wordFreq n v := by simpa only [freq_mk] using hv
-  let w : Fin (n / d) → α := fun j ↦ v ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩
+  let w : Fin (n / d) → α := fun j ↦ v ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩
   have hper_iff : ∀ i : ℕ, wordRotate (n / d) i w = w ↔ wordRotate n i v = v := by
     intro i
     constructor
     · intro hi
       have hvw : v = fun k : Fin n ↦
-          w ⟨k.1 % (n / d), Nat.mod_lt _ hne.pos⟩ := by
+          w ⟨k.val % (n / d), Nat.mod_lt _ hne.pos⟩ := by
         ext k
         exact (dvd_wordFreq_iff_forall_mod hd v).mp hv' k
       conv_lhs => rw [hvw]
       rw [← stitchWord_wordRotate hd w i, hi, ← hvw]
     · intro hi
       have hcut : w = fun j : Fin (n / d) ↦
-          (wordRotate n i v) ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩ := by
+          (wordRotate n i v) ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩ := by
         rw [hi]
       rw [cutWord_wordRotate hd hv' i] at hcut
       exact hcut.symm
@@ -685,7 +690,7 @@ theorem freq_cutEquiv {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
 /-- Explicit division formula for frequency under `Necklace.cutEquiv`. -/
 theorem freq_cutEquiv_eq_div {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (x : {x : Necklace α n // d ∣ x.freq}) :
-    @Necklace.freq α (n / d) (neZero_div_of_dvd hd) (cutEquiv α hd x) = x.1.freq / d := by
+    @Necklace.freq α (n / d) (neZero_div_of_dvd hd) (cutEquiv α hd x) = x.val.freq / d := by
   have hd_pos : 0 < d := Nat.pos_of_dvd_of_pos hd (NeZero.pos n)
   exact Nat.eq_div_of_mul_eq_left hd_pos.ne' (freq_cutEquiv hd x)
 
@@ -695,41 +700,41 @@ noncomputable def cutAperiodicEquiv (α : Type*) {n d : ℕ} [NeZero n] (hd : d 
     {x : Necklace α n // x.freq = d} ≃
       {y : Necklace α (n / d) // @Necklace.IsAperiodic α (n / d) (neZero_div_of_dvd hd) y} where
   toFun x :=
-    ⟨cutEquiv α hd ⟨x.1, by rw [x.2]⟩, by
+    ⟨cutEquiv α hd ⟨x.val, by rw [x.property]⟩, by
       let _ : NeZero (n / d) := neZero_div_of_dvd hd
       have hd_pos : 0 < d := Nat.pos_of_dvd_of_pos hd (NeZero.pos n)
       rw [isAperiodic_iff]
-      have hmul := freq_cutEquiv hd ⟨x.1, by rw [x.2]⟩
-      have hmul' : (cutEquiv α hd ⟨x.1, by rw [x.2]⟩).freq * d = 1 * d := by
-        simpa only [one_mul, x.2] using hmul
+      have hmul := freq_cutEquiv hd ⟨x.val, by rw [x.property]⟩
+      have hmul' : (cutEquiv α hd ⟨x.val, by rw [x.property]⟩).freq * d = 1 * d := by
+        simpa only [one_mul, x.property] using hmul
       exact (Nat.mul_left_inj hd_pos.ne').mp hmul'⟩
   invFun y :=
-    ⟨((cutEquiv α hd).symm y.1).1, by
+    ⟨((cutEquiv α hd).symm y.val).val, by
       let _ : NeZero (n / d) := neZero_div_of_dvd hd
-      have hmul := freq_cutEquiv hd ((cutEquiv α hd).symm y.1)
-      rw [Equiv.apply_symm_apply, isAperiodic_iff.mp y.2, one_mul] at hmul
+      have hmul := freq_cutEquiv hd ((cutEquiv α hd).symm y.val)
+      rw [Equiv.apply_symm_apply, isAperiodic_iff.mp y.property, one_mul] at hmul
       exact hmul.symm⟩
   left_inv x := by
     apply Subtype.ext
     dsimp only
-    exact congrArg Subtype.val ((cutEquiv α hd).left_inv ⟨x.1, by rw [x.2]⟩)
+    exact congrArg Subtype.val ((cutEquiv α hd).left_inv ⟨x.val, by rw [x.property]⟩)
   right_inv y := by
     apply Subtype.ext
     dsimp only
-    exact (cutEquiv α hd).right_inv y.1
+    exact (cutEquiv α hd).right_inv y.val
 
 /-- Forward evaluation of `Necklace.cutAperiodicEquiv`. -/
 @[simp, grind =]
 theorem cutAperiodicEquiv_apply {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (x : {x : Necklace α n // x.freq = d}) :
-    (cutAperiodicEquiv α hd x).1 = cutEquiv α hd ⟨x.1, by rw [x.2]⟩ :=
+    (cutAperiodicEquiv α hd x).val = cutEquiv α hd ⟨x.val, by rw [x.property]⟩ :=
   rfl
 
 /-- Inverse evaluation of `Necklace.cutAperiodicEquiv`. -/
 @[simp, grind =]
 theorem cutAperiodicEquiv_symm_apply {α : Type*} {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (y : {y : Necklace α (n / d) // @Necklace.IsAperiodic α (n / d) (neZero_div_of_dvd hd) y}) :
-    ((cutAperiodicEquiv α hd).symm y).1 = ((cutEquiv α hd).symm y.1).1 :=
+    ((cutAperiodicEquiv α hd).symm y).val = ((cutEquiv α hd).symm y.val).val :=
   rfl
 
 end CuttingAndStitching
@@ -808,7 +813,7 @@ theorem weight_le {n : ℕ} (x : Necklace Bool n) : x.weight ≤ n :=
 by `1 / d`: `(cutEquiv α hd x).letterCount a * d = x.1.letterCount a`. -/
 theorem letterCount_cutEquiv {α : Type*} [DecidableEq α] {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (a : α) (x : {x : Necklace α n // d ∣ x.freq}) :
-    (cutEquiv α hd x).letterCount a * d = x.1.letterCount a := by
+    (cutEquiv α hd x).letterCount a * d = x.val.letterCount a := by
   rcases x with ⟨x, hx⟩
   refine x.ind (fun v hv ↦ ?_) hx
   rw [cutEquiv_mk hd v hv, letterCount_mk, letterCount_mk]
@@ -818,40 +823,40 @@ theorem letterCount_cutEquiv {α : Type*} [DecidableEq α] {n d : ℕ} [NeZero n
   set m := n / d
   have hm_pos : 0 < m := hne.pos
   have hmd : m * d = n := Nat.div_mul_cancel hd
-  let w : Fin m → α := fun j ↦ v ⟨j.1, Nat.lt_of_lt_of_le j.2 (Nat.div_le_self n d)⟩
+  let w : Fin m → α := fun j ↦ v ⟨j.val, Nat.lt_of_lt_of_le j.isLt (Nat.div_le_self n d)⟩
   let e : {j : Fin m // w j = a} × Fin d ≃ {k : Fin n // v k = a} :=
     { toFun := fun ⟨j, q⟩ ↦
-        have hlt_n : m * q.1 + j.1.1 < n := by
+        have hlt_n : m * q.val + j.val.val < n := by
           calc
-            m * q.1 + j.1.1 < m * q.1 + m := Nat.add_lt_add_left j.1.2 _
-            _ = m * (q.1 + 1) := by rw [Nat.mul_succ]
-            _ ≤ m * d := Nat.mul_le_mul_left m q.2
+            m * q.val + j.val.val < m * q.val + m := Nat.add_lt_add_left j.val.isLt _
+            _ = m * (q.val + 1) := by rw [Nat.mul_succ]
+            _ ≤ m * d := Nat.mul_le_mul_left m q.isLt
             _ = n := hmd
-        ⟨⟨m * q.1 + j.1.1, hlt_n⟩, by
-          have hmod_eq : (m * q.1 + j.1.1) % m = j.1.1 := by
-            rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.1.2]
-          have hvw := hmod ⟨m * q.1 + j.1.1, hlt_n⟩
+        ⟨⟨m * q.val + j.val.val, hlt_n⟩, by
+          have hmod_eq : (m * q.val + j.val.val) % m = j.val.val := by
+            rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.val.isLt]
+          have hvw := hmod ⟨m * q.val + j.val.val, hlt_n⟩
           dsimp only at hvw
           rw [hvw]
-          convert j.2 using 2
+          convert j.property using 2
           exact Fin.ext hmod_eq⟩
       invFun := fun k ↦
-        (⟨⟨k.1.1 % m, Nat.mod_lt _ hm_pos⟩, by
-          change v ⟨k.1.1 % m, _⟩ = a
-          rw [← hmod k.1]
-          exact k.2⟩,
-         ⟨k.1.1 / m, (Nat.div_lt_iff_lt_mul hm_pos).mpr
-           (by rw [mul_comm, hmd]; exact k.1.2)⟩)
+        (⟨⟨k.val.val % m, Nat.mod_lt _ hm_pos⟩, by
+          change v ⟨k.val.val % m, _⟩ = a
+          rw [← hmod k.val]
+          exact k.property⟩,
+         ⟨k.val.val / m, (Nat.div_lt_iff_lt_mul hm_pos).mpr
+           (by rw [mul_comm, hmd]; exact k.val.isLt)⟩)
       left_inv := fun ⟨⟨j, hj⟩, ⟨q, hq⟩⟩ ↦ by
         ext
-        · change (m * q + j.1) % m = j.1
-          rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.2]
-        · change (m * q + j.1) / m = q
-          rw [Nat.mul_add_div hm_pos, Nat.div_eq_of_lt j.2, add_zero]
+        · change (m * q + j.val) % m = j.val
+          rw [Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt]
+        · change (m * q + j.val) / m = q
+          rw [Nat.mul_add_div hm_pos, Nat.div_eq_of_lt j.isLt, add_zero]
       right_inv := fun ⟨k, hk⟩ ↦ by
         apply Subtype.ext
         refine Fin.ext ?_
-        change m * (k.1 / m) + k.1 % m = k.1
+        change m * (k.val / m) + k.val % m = k.val
         rw [Nat.div_add_mod] }
   have hcard := Fintype.card_congr e
   rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_subtype, Fintype.card_subtype] at hcard
@@ -869,13 +874,13 @@ theorem dvd_letterCount_of_dvd_freq {α : Type*} [DecidableEq α] {n d : ℕ} [N
 `1 / d`: `(cutEquiv Bool hd x).weight * d = x.1.weight`. -/
 theorem weight_cutEquiv_mul {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (x : {x : Necklace Bool n // d ∣ x.freq}) :
-    (cutEquiv Bool hd x).weight * d = x.1.weight :=
+    (cutEquiv Bool hd x).weight * d = x.val.weight :=
   letterCount_cutEquiv hd true x
 
 /-- Explicit division formula for binary Hamming weight under `Necklace.cutEquiv`. -/
 theorem weight_cutEquiv {n d : ℕ} [NeZero n] (hd : d ∣ n)
     (x : {x : Necklace Bool n // d ∣ x.freq}) :
-    (cutEquiv Bool hd x).weight = x.1.weight / d := by
+    (cutEquiv Bool hd x).weight = x.val.weight / d := by
   have hd_pos : 0 < d := Nat.pos_of_dvd_of_pos hd (NeZero.pos n)
   exact Nat.eq_div_of_mul_eq_left hd_pos.ne' (weight_cutEquiv_mul hd x)
 
@@ -895,15 +900,15 @@ theorem card_fiber_mk {α : Type*} {n : ℕ} [NeZero n] (x : Necklace α n)
   let e : {v : Fin n → α // Necklace.mk v = Necklace.mk u} ≃
       MulAction.orbit (Multiplicative (ZMod n)) u :=
     { toFun := fun v ↦
-        ⟨v.1, by
-          change MulAction.orbitRel (Multiplicative (ZMod n)) (Fin n → α) v.1 u
+        ⟨v.val, by
+          change MulAction.orbitRel (Multiplicative (ZMod n)) (Fin n → α) v.val u
           rw [orbitRel_cyclicRotate_eq_necklaceSetoid]
-          exact Quotient.exact v.2⟩
+          exact Quotient.exact v.property⟩
       invFun := fun v ↦
-        ⟨v.1, by
+        ⟨v.val, by
           apply Quotient.sound
           rw [← orbitRel_cyclicRotate_eq_necklaceSetoid]
-          exact v.2⟩
+          exact v.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have he_quot : MulAction.orbit (Multiplicative (ZMod n)) u ≃
@@ -935,30 +940,30 @@ theorem card_weight_freq_eq {m d : ℕ} [NeZero m] (hd : d ∣ m) (t : ℕ) :
   · let e : {x : Necklace Bool m // x.weight = t ∧ x.freq = d} ≃
         {y : Necklace Bool (m / d) // y.weight = t / d ∧ y.IsAperiodic} :=
       { toFun := fun x ↦
-          ⟨(Necklace.cutAperiodicEquiv Bool hd ⟨x.1, x.2.2⟩).1,
+          ⟨(Necklace.cutAperiodicEquiv Bool hd ⟨x.val, x.property.2⟩).val,
             ⟨by
-              rw [Necklace.cutAperiodicEquiv_apply, Necklace.weight_cutEquiv, x.2.1],
-              (Necklace.cutAperiodicEquiv Bool hd ⟨x.1, x.2.2⟩).2⟩⟩
+              rw [Necklace.cutAperiodicEquiv_apply, Necklace.weight_cutEquiv, x.property.1],
+              (Necklace.cutAperiodicEquiv Bool hd ⟨x.val, x.property.2⟩).property⟩⟩
         invFun := fun y ↦
-          ⟨((Necklace.cutAperiodicEquiv Bool hd).symm ⟨y.1, y.2.2⟩).1,
+          ⟨((Necklace.cutAperiodicEquiv Bool hd).symm ⟨y.val, y.property.2⟩).val,
             ⟨by
-              have hw := Necklace.weight_cutEquiv_mul hd ((Necklace.cutEquiv Bool hd).symm y.1)
-              rw [Equiv.apply_symm_apply, y.2.1, Nat.div_mul_cancel hdt] at hw
+              have hw := Necklace.weight_cutEquiv_mul hd ((Necklace.cutEquiv Bool hd).symm y.val)
+              rw [Equiv.apply_symm_apply, y.property.1, Nat.div_mul_cancel hdt] at hw
               simpa only [Necklace.cutAperiodicEquiv_symm_apply] using hw.symm,
-              ((Necklace.cutAperiodicEquiv Bool hd).symm ⟨y.1, y.2.2⟩).2⟩⟩
+              ((Necklace.cutAperiodicEquiv Bool hd).symm ⟨y.val, y.property.2⟩).property⟩⟩
         left_inv := fun x ↦ by
           apply Subtype.ext
           simp only [Necklace.cutAperiodicEquiv_apply, Necklace.cutAperiodicEquiv_symm_apply]
-          have := (Necklace.cutEquiv Bool hd).left_inv ⟨x.1, by rw [x.2.2]⟩
+          have := (Necklace.cutEquiv Bool hd).left_inv ⟨x.val, by rw [x.property.2]⟩
           exact congrArg Subtype.val this
         right_inv := fun y ↦ by
           apply Subtype.ext
           simp only [Necklace.cutAperiodicEquiv_apply, Necklace.cutAperiodicEquiv_symm_apply]
-          exact (Necklace.cutEquiv Bool hd).right_inv y.1 }
+          exact (Necklace.cutEquiv Bool hd).right_inv y.val }
     exact Fintype.card_congr e
   · refine @Fintype.card_eq_zero _ _ ⟨fun x ↦ hdt ?_⟩
-    have hxwt : x.1.weight = t := x.2.1
-    exact hxwt ▸ Necklace.dvd_weight_of_dvd_freq hd (by rw [x.2.2])
+    have hxwt : x.val.weight = t := x.property.1
+    exact hxwt ▸ Necklace.dvd_weight_of_dvd_freq hd (by rw [x.property.2])
 
 /-- Decomposition of fixed-weight, divisor-frequency binary necklaces into fixed-weight aperiodic
 necklaces over common divisors of `m`, `t`, and `n`. -/
@@ -974,17 +979,18 @@ theorem card_weight_freq_dvd {m : ℕ} [NeZero m] (t : ℕ) {n : ℕ} (hn : 0 < 
   have htn_pos : 0 < Nat.gcd t n := Nat.gcd_pos_of_pos_right t hn
   have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right m htn_pos
   let e : {x : Necklace Bool m // x.weight = t ∧ x.freq ∣ n} ≃
-      Σ d : g.divisors, {x : Necklace Bool m // x.weight = t ∧ x.freq = d.1} :=
+      Σ d : g.divisors, {x : Necklace Bool m // x.weight = t ∧ x.freq = d.val} :=
     { toFun := fun x ↦
-        ⟨⟨x.1.freq, Nat.mem_divisors.mpr
-          ⟨Nat.dvd_gcd x.1.freq_dvd
+        ⟨⟨x.val.freq, Nat.mem_divisors.mpr
+          ⟨Nat.dvd_gcd x.val.freq_dvd
             (Nat.dvd_gcd
-              (by simpa [x.2.1] using Necklace.dvd_weight_of_dvd_freq x.1.freq_dvd dvd_rfl)
-              x.2.2),
+              (by simpa [x.property.1] using Necklace.dvd_weight_of_dvd_freq x.val.freq_dvd dvd_rfl)
+              x.property.2),
             hg_pos.ne'⟩⟩,
-          ⟨x.1, x.2.1, rfl⟩⟩
+          ⟨x.val, x.property.1, rfl⟩⟩
       invFun := fun ⟨d, x⟩ ↦
-        ⟨x.1, ⟨x.2.1, by rw [x.2.2]; exact ((Nat.dvd_gcd_iff.mp (Nat.dvd_of_mem_divisors d.2)).2 |>
+        ⟨x.val, ⟨x.property.1, by rw [x.property.2]; exact ((Nat.dvd_gcd_iff.mp
+            (Nat.dvd_of_mem_divisors d.property)).2 |>
           Nat.dvd_gcd_iff.mp).2⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨d, hd⟩, ⟨x, hwt, hfreq⟩⟩ ↦ by
@@ -1010,16 +1016,16 @@ private lemma card_words_weight_eq (m t : ℕ) :
       m.choose t := by
   let e : {v : Fin m → Bool // (Finset.univ.filter fun i : Fin m ↦ v i = true).card = t} ≃
       {s : Finset (Fin m) // s.card = t} :=
-    { toFun := fun v ↦ ⟨Finset.univ.filter fun i ↦ v.1 i = true, v.2⟩
+    { toFun := fun v ↦ ⟨Finset.univ.filter fun i ↦ v.val i = true, v.property⟩
       invFun := fun s ↦
-        ⟨fun i ↦ decide (i ∈ s.1), by
-          convert s.2
+        ⟨fun i ↦ decide (i ∈ s.val), by
+          convert s.property
           ext i
           simp⟩
       left_inv := fun v ↦ by
         apply Subtype.ext
         ext i
-        cases h : v.1 i <;> simp [h]
+        cases h : v.val i <;> simp [h]
       right_inv := fun s ↦ by
         apply Subtype.ext
         ext i
@@ -1050,13 +1056,13 @@ private lemma choose_eq_sum_divisors_aperiodic (m₀ t₀ k : ℕ) (hm₀ : 0 < 
   let e₁ : {v : Fin (k * m₀) → Bool //
       (Finset.univ.filter fun i : Fin (k * m₀) ↦ v i = true).card = k * t₀} ≃
       Σ x : {x : Necklace Bool (k * m₀) // x.weight = k * t₀},
-        {v : Fin (k * m₀) → Bool // Necklace.mk v = x.1} :=
+        {v : Fin (k * m₀) → Bool // Necklace.mk v = x.val} :=
     { toFun := fun v ↦
-        ⟨⟨Necklace.mk v.1, by simpa only [Necklace.weight_mk] using v.2⟩, ⟨v.1, rfl⟩⟩
+        ⟨⟨Necklace.mk v.val, by simpa only [Necklace.weight_mk] using v.property⟩, ⟨v.val, rfl⟩⟩
       invFun := fun ⟨x, v⟩ ↦
-        ⟨v.1, by
-          have hw := x.2
-          rw [← v.2, Necklace.weight_mk] at hw
+        ⟨v.val, by
+          have hw := x.property
+          rw [← v.property, Necklace.weight_mk] at hw
           exact hw⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨x, hx⟩, ⟨v, hv⟩⟩ ↦ by
@@ -1064,23 +1070,23 @@ private lemma choose_eq_sum_divisors_aperiodic (m₀ t₀ k : ℕ) (hm₀ : 0 < 
         subst x
         rfl }
   have hstep1 : (k * m₀).choose (k * t₀) =
-      ∑ x : {x : Necklace Bool (k * m₀) // x.weight = k * t₀}, x.1.period := by
+      ∑ x : {x : Necklace Bool (k * m₀) // x.weight = k * t₀}, x.val.period := by
     rw [← card_words_weight_eq (k * m₀) (k * t₀), Fintype.card_congr e₁, Fintype.card_sigma]
-    refine Finset.sum_congr rfl fun x _ ↦ Necklace.card_fiber_mk x.1
+    refine Finset.sum_congr rfl fun x _ ↦ Necklace.card_fiber_mk x.val
   let e₂ : {x : Necklace Bool (k * m₀) // x.weight = k * t₀} ≃
-      Σ d : k.divisors, {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d.1} :=
+      Σ d : k.divisors, {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d.val} :=
     { toFun := fun x ↦
-        ⟨⟨x.1.freq, Nat.mem_divisors.mpr ⟨by
+        ⟨⟨x.val.freq, Nat.mem_divisors.mpr ⟨by
           calc
-            x.1.freq ∣ Nat.gcd (k * m₀) (k * t₀) :=
-              Nat.dvd_gcd x.1.freq_dvd
+            x.val.freq ∣ Nat.gcd (k * m₀) (k * t₀) :=
+              Nat.dvd_gcd x.val.freq_dvd
                 (by
-                  have hdv := Necklace.dvd_weight_of_dvd_freq x.1.freq_dvd dvd_rfl
-                  rwa [x.2] at hdv)
+                  have hdv := Necklace.dvd_weight_of_dvd_freq x.val.freq_dvd dvd_rfl
+                  rwa [x.property] at hdv)
             _ = k := hgcd_eq,
           hk.ne'⟩⟩,
-          ⟨x.1, x.2, rfl⟩⟩
-      invFun := fun ⟨_, x⟩ ↦ ⟨x.1, x.2.1⟩
+          ⟨x.val, x.property, rfl⟩⟩
+      invFun := fun ⟨_, x⟩ ↦ ⟨x.val, x.property.1⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨d, hd⟩, ⟨x, hwt, hfreq⟩⟩ ↦ by
         dsimp only at hfreq
@@ -1091,18 +1097,18 @@ private lemma choose_eq_sum_divisors_aperiodic (m₀ t₀ k : ℕ) (hm₀ : 0 < 
         ((k * m₀) / d) *
           Fintype.card {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d} := by
     rw [hstep1]
-    rw [Fintype.sum_equiv e₂ (fun x ↦ x.1.period)
+    rw [Fintype.sum_equiv e₂ (fun x ↦ x.val.period)
       (fun p : Σ d : k.divisors,
-          {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d.1} ↦
-        p.2.1.period)
+          {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d.val} ↦
+        p.2.val.period)
       (fun _ ↦ rfl),
       Fintype.sum_sigma, Finset.univ_eq_attach]
     rw [Finset.sum_attach (s := k.divisors) (f := fun d ↦
-      ∑ x : {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d}, x.1.period)]
+      ∑ x : {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d}, x.val.period)]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     have hconst : ∀ x : {x : Necklace Bool (k * m₀) // x.weight = k * t₀ ∧ x.freq = d},
-        x.1.period = (k * m₀) / d := fun x ↦ by
-      rw [Necklace.period_def, x.2.2]
+        x.val.period = (k * m₀) / d := fun x ↦ by
+      rw [Necklace.period_def, x.property.2]
     simp_rw [hconst, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
   rw [hstep2]
   refine Finset.sum_bij (fun d _ ↦ k / d) ?_ ?_ ?_ ?_
@@ -1250,13 +1256,13 @@ theorem card_bool_four_zero_isAperiodic :
 
 /-- Positive aperiodicity witness: the binary necklace `0011` of length `4` is aperiodic. -/
 theorem isAperiodic_mk_0011 :
-    Necklace.IsAperiodic (Necklace.mk (fun i : Fin 4 ↦ decide (2 ≤ i.1))) := by
+    Necklace.IsAperiodic (Necklace.mk (fun i : Fin 4 ↦ decide (2 ≤ i.val))) := by
   decide
 
 /-- Negative aperiodicity witness: the alternating binary necklace `0101` of length `4` is not
 aperiodic. -/
 theorem not_isAperiodic_mk_0101 :
-    ¬ Necklace.IsAperiodic (Necklace.mk (fun i : Fin 4 ↦ decide (i.1 % 2 = 1))) := by
+    ¬ Necklace.IsAperiodic (Necklace.mk (fun i : Fin 4 ↦ decide (i.val % 2 = 1))) := by
   decide
 
 /-- Boundary non-aperiodicity witness: the monochromatic necklace `0000` of length `4` is not

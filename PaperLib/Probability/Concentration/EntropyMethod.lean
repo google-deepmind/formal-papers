@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # The Entropy Method and Variance-Sensitive Empirical-Process Concentration
@@ -336,36 +337,6 @@ private lemma mul_finset_sup'_of_nonneg {ι : Type*} (s : Finset ι) (hs : s.Non
   obtain ⟨i, hi, hEq⟩ := Finset.exists_mem_eq_sup' hs f
   rw [hEq]; exact le_finset_sup'_real (fun j ↦ c * f j) hi
 
-private lemma measurePreserving_update_prod_pi {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
-    (μ : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (μ i)] (p : ι) :
-    MeasurePreserving (fun q : (∀ i, α i) × α p ↦ Function.update q.1 p q.2)
-      ((Measure.pi μ).prod (μ p)) (Measure.pi μ) := by
-  have hmeas : Measurable (fun q : (∀ i, α i) × α p ↦ Function.update q.1 p q.2) :=
-    measurable_update' (a := p)
-  refine ⟨hmeas, (Measure.pi_eq fun s hs ↦ ?_).symm⟩
-  rw [Measure.map_apply hmeas (MeasurableSet.univ_pi hs)]
-  have hpre :
-      (fun q : (∀ i, α i) × α p ↦ Function.update q.1 p q.2) ⁻¹' (Set.univ.pi s) =
-        Set.univ.pi (Function.update s p Set.univ) ×ˢ s p := by
-    ext ⟨u, a⟩
-    simp only [Set.mem_preimage, Set.mem_univ_pi, Set.mem_prod]
-    refine ⟨fun h ↦ ⟨fun i ↦ ?_, by simpa using h p⟩, fun ⟨hu, ha⟩ i ↦ ?_⟩
-    · by_cases hij : i = p
-      · subst hij; simp
-      · simpa [Function.update_of_ne hij] using h i
-    · by_cases hij : i = p
-      · subst hij; simpa using ha
-      · simpa [Function.update_of_ne hij] using hu i
-  rw [hpre, Measure.prod_prod, Measure.pi_pi]
-  have hprod : ∏ i : ι, μ i (Function.update s p Set.univ i) =
-      ∏ i ∈ Finset.univ.erase p, μ i (s i) := by
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ p), Function.update_self,
-      measure_univ, one_mul]
-    exact Finset.prod_congr rfl fun i hi ↦ by rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
-  rw [hprod, mul_comm]
-  exact Finset.mul_prod_erase Finset.univ (fun i ↦ μ i (s i)) (Finset.mem_univ p)
-
 private lemma nonneg_of_mem_finset_nonneg_int {α : Type*} [MeasurableSpace α]
     {Q : Measure α} {ℱ : Finset (α → ℝ)} (hℱ : ℱ.Nonempty) {v : ℝ}
     (hnn : ∀ h ∈ ℱ, ∀ z, 0 ≤ h z) (hint : ∀ h ∈ ℱ, ∫ z, h z ∂Q ≤ v) :
@@ -593,31 +564,28 @@ theorem hasSubGammaMGF_finset_abs_empirical_sub_integral_of_nonneg
         (∫ y, (max (Z x - Z (Function.update x i y)) 0) ^ 2 ∂Q)) P :=
       integrable_exp_mul_coord_jump hZ_meas hZ_nonneg hZ_le_n hlam.le
     have hslice_le : ∀ i : Fin n,
-        ∫ x, Q.entropy (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ∂P ≤
+        ∫ x, TauCeti.entropyAlong (fun _ : Fin n ↦ Q) (fun x ↦ Real.exp (lam * Z x)) i x ∂P ≤
           lam ^ 2 * ∫ x, Real.exp (lam * Z x) *
             (∫ y, (max (Z x - Z (Function.update x i y)) 0) ^ 2 ∂Q) ∂P := fun i ↦ by
       have hlhs_int : Integrable
-          (fun x ↦ Q.entropy (fun y ↦ Real.exp (lam * Z (Function.update x i y)))) P :=
-        Measure.integrable_entropy_update_pi (fun _ : Fin n ↦ Q)
-          (fun x ↦ (Real.exp_pos _).le) hE_int hElog_int i
+          (TauCeti.entropyAlong (fun _ : Fin n ↦ Q) (fun x ↦ Real.exp (lam * Z x)) i) P :=
+        TauCeti.integrable_entropyAlong (fun _ : Fin n ↦ Q) hE_int.aestronglyMeasurable
+          hElog_int i
       let hfn : (Fin n → α) → ℝ := fun x ↦
         Real.exp (lam * Z x) * (∫ y', (max (Z x - Z (Function.update x i y')) 0) ^ 2 ∂Q)
       let H : (Fin n → α) × α → ℝ := fun p ↦ hfn (Function.update p.1 i p.2)
-      have hmp := measurePreserving_update_prod_pi (fun _ : Fin n ↦ Q) i
+      have hmp := TauCeti.measurePreserving_update_prod_pi (fun _ : Fin n ↦ Q) i
       have hH_int : Integrable H (P.prod Q) := hmp.integrable_comp_of_integrable (hterm_int i)
-      have hpt : ∀ x, Q.entropy (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ≤
-          lam ^ 2 * ∫ y, H (x, y) ∂Q := fun x ↦ by
+      have hpt : ∀ x,
+          TauCeti.entropyAlong (fun _ : Fin n ↦ Q) (fun x ↦ Real.exp (lam * Z x)) i x ≤
+            lam ^ 2 * ∫ y, H (x, y) ∂Q := fun x ↦ by
+        rw [TauCeti.entropyAlong_def]
         simpa only [H, hfn, Function.update_idem] using entropy_exp_le_sq_posPart_sub (μ := Q)
           (Z := fun y ↦ Z (Function.update x i y)) (M := (n : ℝ))
           (hZ_meas.comp (measurable_update x)) (fun y ↦ hZ_abs _) hlam.le
-      have hrhs_eq : ∫ x, (∫ y, H (x, y) ∂Q) ∂P = ∫ x, hfn x ∂P := by
-        rw [← integral_prod _ hH_int]
-        have hmap : ∫ x, hfn x ∂((P.prod Q).map (fun p ↦ Function.update p.1 i p.2)) =
-            ∫ p, H p ∂(P.prod Q) :=
-          integral_map (measurable_update' (a := i)).aemeasurable
-            (by rw [hmp.map_eq]; exact (hterm_int i).aestronglyMeasurable)
-        rw [← hmap, hmp.map_eq]
-      calc ∫ x, Q.entropy (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ∂P
+      have hrhs_eq : ∫ x, (∫ y, H (x, y) ∂Q) ∂P = ∫ x, hfn x ∂P :=
+        TauCeti.integral_integral_update_pi (fun _ : Fin n ↦ Q) i (hterm_int i)
+      calc ∫ x, TauCeti.entropyAlong (fun _ : Fin n ↦ Q) (fun x ↦ Real.exp (lam * Z x)) i x ∂P
           ≤ ∫ x, lam ^ 2 * (∫ y, H (x, y) ∂Q) ∂P :=
             integral_mono hlhs_int (hH_int.integral_prod_left.const_mul (lam ^ 2)) hpt
         _ = lam ^ 2 * ∫ x, hfn x ∂P := by rw [integral_const_mul, hrhs_eq]
@@ -631,8 +599,10 @@ theorem hasSubGammaMGF_finset_abs_empirical_sub_integral_of_nonneg
           rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_nonneg _) hnn_rhs)]
           exact mul_le_mul (hE_hi x) (by linarith [hZ_le_n x]) hnn_rhs (Real.exp_nonneg _))
     calc P.entropy (fun x ↦ Real.exp (lam * Z x))
-        ≤ ∑ i : Fin n, ∫ x, Q.entropy (fun y ↦ Real.exp (lam * Z (Function.update x i y))) ∂P :=
-          Measure.entropy_pi_le (fun _ : Fin n ↦ Q) (fun _ ↦ (Real.exp_pos _).le) hE_int hElog_int
+        ≤ ∑ i : Fin n,
+            ∫ x, TauCeti.entropyAlong (fun _ : Fin n ↦ Q) (fun x ↦ Real.exp (lam * Z x)) i x ∂P :=
+          TauCeti.entropy_pi_le_sum_integral (fun _ : Fin n ↦ Q)
+            (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) hE_int.aestronglyMeasurable hElog_int
       _ ≤ lam ^ 2 * ∫ x, ∑ i : Fin n, Real.exp (lam * Z x) *
             (∫ y, (max (Z x - Z (Function.update x i y)) 0) ^ 2 ∂Q) ∂P := by
           rw [integral_finsetSum _ fun i _ ↦ hterm_int i, Finset.mul_sum]
@@ -735,7 +705,7 @@ private lemma measureReal_finset_scaled_abs_ge_le_exp
 /-- **Variance-sensitive empirical-process concentration for countable nonnegative bounded
 classes**: for any nonempty countable class `D : Set (α → ℝ)` of measurable functions satisfying
 `0 ≤ h z ≤ B` (`0 < B`) and `∫ z, h z ∂Q ≤ v`, setting
-`Z x := ⨆ h : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, h.1 (x i) - ∫ z, h.1 z ∂Q|`, for every `u ≥ 0` and
+`Z x := ⨆ h : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, h.val (x i) - ∫ z, h.val z ∂Q|`, for every `u ≥ 0` and
 every `E_Z ≥ 0` with `∫ x, Z x ∂P ≤ E_Z`,
 `P.real {x | E_Z + u ≤ Z x} ≤ exp (-n * u ^ 2 / (2 * B * (2 * (E_Z + 3 * v) + u)))`. -/
 theorem measureReal_iSup_abs_empirical_sub_integral_ge_le_exp_of_nonneg
@@ -744,16 +714,16 @@ theorem measureReal_iSup_abs_empirical_sub_integral_ge_le_exp_of_nonneg
     {B v E_Z u : ℝ} (hB : 0 < B) (hE0 : 0 ≤ E_Z) (hu : 0 ≤ u)
     (hmeas : ∀ h ∈ D, Measurable h) (hnn : ∀ h ∈ D, ∀ z, 0 ≤ h z)
     (hbdd : ∀ h ∈ D, ∀ z, h z ≤ B) (hint : ∀ h ∈ D, ∫ z, h z ∂Q ≤ v)
-    (hEZ : ∫ x, (⨆ h : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, h.1 (x i) - ∫ z, h.1 z ∂Q|)
+    (hEZ : ∫ x, (⨆ h : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, h.val (x i) - ∫ z, h.val z ∂Q|)
       ∂(Measure.pi fun _ : Fin n ↦ Q) ≤ E_Z) :
     (Measure.pi fun _ : Fin n ↦ Q).real
-        {x | E_Z + u ≤ ⨆ h : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, h.1 (x i) - ∫ z, h.1 z ∂Q|} ≤
+        {x | E_Z + u ≤ ⨆ h : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, h.val (x i) - ∫ z, h.val z ∂Q|} ≤
       Real.exp (-(n : ℝ) * u ^ 2 / (2 * B * (2 * (E_Z + 3 * v) + u))) := by
   classical
   set P : Measure (Fin n → α) := Measure.pi fun _ : Fin n ↦ Q
   let f : (α → ℝ) → (Fin n → α) → ℝ :=
     fun h x ↦ |(n : ℝ)⁻¹ * ∑ i : Fin n, h (x i) - ∫ z, h z ∂Q|
-  let Z : (Fin n → α) → ℝ := fun x ↦ ⨆ h : D, f h.1 x
+  let Z : (Fin n → α) → ℝ := fun x ↦ ⨆ h : D, f h.val x
   change P.real {x | E_Z + u ≤ Z x} ≤ _
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp only [Nat.cast_zero, neg_zero, zero_mul, zero_div, Real.exp_zero]; exact measureReal_le_one
@@ -776,22 +746,22 @@ theorem measureReal_iSup_abs_empirical_sub_integral_ge_le_exp_of_nonneg
       simpa using integral_mono (integrable_of_nonneg_le (Q := Q) (hmeas h hh)
         (hnn h hh) (hbdd h hh)) (integrable_const B) (hbdd h hh)
     dsimp only [f]; rw [abs_le]; constructor <;> linarith
-  have hZ_bdd : ∀ x, BddAbove (range fun h : D ↦ f h.1 x) := fun x ↦
-    ⟨B, by rintro _ ⟨h, rfl⟩; exact hf_bdd h.1 h.2 x⟩
+  have hZ_bdd : ∀ x, BddAbove (range fun h : D ↦ f h.val x) := fun x ↦
+    ⟨B, by rintro _ ⟨h, rfl⟩; exact hf_bdd h.val h.property x⟩
   have hf_meas : ∀ h ∈ D, Measurable (f h) := fun h hh ↦ continuous_abs.measurable.comp <|
     (measurable_const.mul (Finset.measurable_sum Finset.univ fun i _ ↦
       (hmeas h hh).comp (measurable_pi_apply i))).sub measurable_const
-  have hZ_meas : Measurable Z := Measurable.iSup fun h ↦ hf_meas h.1 h.2
+  have hZ_meas : Measurable Z := Measurable.iSup fun h ↦ hf_meas h.val h.property
   have hZ_int : Integrable Z P := Integrable.of_bound hZ_meas.aestronglyMeasurable B
     (ae_of_all _ fun x ↦ by
       have h0 : 0 ≤ Z x := le_ciSup_of_le (hZ_bdd x) (Classical.arbitrary D) (abs_nonneg _)
-      rw [Real.norm_of_nonneg h0]; exact ciSup_le fun h ↦ hf_bdd h.1 h.2 x)
+      rw [Real.norm_of_nonneg h0]; exact ciSup_le fun h ↦ hf_bdd h.val h.property x)
   obtain ⟨e, he_surj⟩ := exists_surjective_nat D
-  let ℱ : ℕ → Finset (α → ℝ) := fun k ↦ (Finset.range (k + 1)).image (fun j ↦ (e j).1)
+  let ℱ : ℕ → Finset (α → ℝ) := fun k ↦ (Finset.range (k + 1)).image (fun j ↦ (e j).val)
   have hℱ_ne : ∀ k, (ℱ k).Nonempty := fun k ↦
     (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero k)).image _
   have hℱ_sub : ∀ k, ∀ h ∈ ℱ k, h ∈ D := fun k h hh ↦ by
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hh; exact (e j).2
+    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hh; exact (e j).property
   let Zk : ℕ → (Fin n → α) → ℝ := fun k x ↦ (ℱ k).sup' (hℱ_ne k) (fun h ↦ f h x)
   have hZk_le_Z : ∀ k x, Zk k x ≤ Z x := fun k x ↦
     Finset.sup'_le (hℱ_ne k) _ fun h hh ↦ le_ciSup_of_le (hZ_bdd x) ⟨h, hℱ_sub k h hh⟩ le_rfl
@@ -800,13 +770,15 @@ theorem measureReal_iSup_abs_empirical_sub_integral_ge_le_exp_of_nonneg
       (Finset.image_subset_image (Finset.range_mono (Nat.succ_le_succ hk)) hh)
   have hZk_tend : ∀ x, Tendsto (fun k ↦ Zk k x) atTop (𝓝 (Z x)) := fun x ↦ by
     have hbdd_k : BddAbove (range fun k ↦ Zk k x) :=
-      ⟨B, by rintro _ ⟨k, rfl⟩; exact (hZk_le_Z k x).trans (ciSup_le fun h ↦ hf_bdd h.1 h.2 x)⟩
+      ⟨B, by
+        rintro _ ⟨k, rfl⟩
+        exact (hZk_le_Z k x).trans (ciSup_le fun h ↦ hf_bdd h.val h.property x)⟩
     have hsup_eq : (⨆ k, Zk k x) = Z x := by
       refine le_antisymm (ciSup_le fun k ↦ hZk_le_Z k x) (ciSup_le fun h ↦ ?_)
       obtain ⟨j, rfl⟩ := he_surj h
-      have hmem : (e j).1 ∈ ℱ j :=
+      have hmem : (e j).val ∈ ℱ j :=
         Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (Nat.lt_succ_self j), rfl⟩
-      have hstep : f (e j).1 x ≤ Zk j x :=
+      have hstep : f (e j).val x ≤ Zk j x :=
         le_finset_sup'_real (hs := hℱ_ne j) (fun h' ↦ f h' x) hmem
       exact le_ciSup_of_le hbdd_k j hstep
     rw [← hsup_eq]; exact tendsto_atTop_ciSup (fun k₁ k₂ hk ↦ hZk_mono k₁ k₂ hk x) hbdd_k
@@ -818,7 +790,7 @@ theorem measureReal_iSup_abs_empirical_sub_integral_ge_le_exp_of_nonneg
     have h0 : 0 ≤ Zk k x :=
       (abs_nonneg _).trans (le_finset_sup'_real (hs := hℱ_ne k) (fun h ↦ f h x) hh)
     rw [Real.norm_of_nonneg h0]
-    exact (hZk_le_Z k x).trans (ciSup_le fun h ↦ hf_bdd h.1 h.2 x)
+    exact (hZk_le_Z k x).trans (ciSup_le fun h ↦ hf_bdd h.val h.property x)
   have hbound_eps : ∀ ε : ℝ, 0 < ε → ε < u →
       P.real {x | E_Z + u ≤ Z x} ≤ Real.exp (-(n : ℝ) * (u - ε) ^ 2 /
         (2 * B * (2 * (E_Z + 3 * v) + (u - ε)))) := fun ε _ hεu ↦ by
@@ -929,7 +901,7 @@ theorem measureReal_finset_abs_sq_empirical_ge_le_exp
 /-- **Variance-sensitive empirical-process concentration for countable squared function classes**:
 for any nonempty countable class `D : Set (α → ℝ)` of measurable functions with `|g z| ≤ b`
 (`0 < b`) and `∫ z, g z ^ 2 ∂Q ≤ v`, setting
-`Z x := ⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.1 (x i) ^ 2 - ∫ z, g.1 z ^ 2 ∂Q|`, for every
+`Z x := ⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.val (x i) ^ 2 - ∫ z, g.val z ^ 2 ∂Q|`, for every
 `u ≥ 0` and every `E_Z ≥ 0` with `∫ x, Z x ∂P ≤ E_Z`,
 `P.real {x | E_Z + u ≤ Z x} ≤ exp (-n * u ^ 2 / (2 * b ^ 2 * (2 * (E_Z + 3 * v) + u)))`. -/
 theorem measureReal_iSup_abs_sq_empirical_sub_integral_ge_le_exp
@@ -938,10 +910,11 @@ theorem measureReal_iSup_abs_sq_empirical_sub_integral_ge_le_exp
     {b v E_Z u : ℝ} (hb : 0 < b) (hE0 : 0 ≤ E_Z) (hu : 0 ≤ u)
     (hmeas : ∀ g ∈ D, Measurable g) (hbdd : ∀ g ∈ D, ∀ z, |g z| ≤ b)
     (hvar : ∀ g ∈ D, ∫ z, g z ^ 2 ∂Q ≤ v)
-    (hEZ : ∫ x, (⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.1 (x i) ^ 2 - ∫ z, g.1 z ^ 2 ∂Q|)
+    (hEZ : ∫ x, (⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.val (x i) ^ 2 - ∫ z, g.val z ^ 2 ∂Q|)
       ∂(Measure.pi fun _ : Fin n ↦ Q) ≤ E_Z) :
     (Measure.pi fun _ : Fin n ↦ Q).real
-        {x | E_Z + u ≤ ⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.1 (x i) ^ 2 - ∫ z, g.1 z ^ 2 ∂Q|} ≤
+        {x | E_Z + u ≤
+          ⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.val (x i) ^ 2 - ∫ z, g.val z ^ 2 ∂Q|} ≤
       Real.exp (-(n : ℝ) * u ^ 2 / (2 * b ^ 2 * (2 * (E_Z + 3 * v) + u))) := by
   let sqMap : (α → ℝ) → (α → ℝ) := fun g z ↦ g z ^ 2
   let D' : Set (α → ℝ) := sqMap '' D
@@ -958,8 +931,8 @@ theorem measureReal_iSup_abs_sq_empirical_sub_integral_ge_le_exp
   have : Nonempty D := hD_ne.to_subtype
   have : Nonempty D' := hD'_ne.to_subtype
   have hsup_eq : ∀ x : Fin n → α,
-      (⨆ h : D', |(n : ℝ)⁻¹ * ∑ i : Fin n, h.1 (x i) - ∫ z, h.1 z ∂Q|) =
-        ⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.1 (x i) ^ 2 - ∫ z, g.1 z ^ 2 ∂Q| := fun x ↦ by
+      (⨆ h : D', |(n : ℝ)⁻¹ * ∑ i : Fin n, h.val (x i) - ∫ z, h.val z ∂Q|) =
+        ⨆ g : D, |(n : ℝ)⁻¹ * ∑ i : Fin n, g.val (x i) ^ 2 - ∫ z, g.val z ^ 2 ∂Q| := fun x ↦ by
     have hterm_bdd : ∀ h ∈ D', |(n : ℝ)⁻¹ * ∑ i : Fin n, h (x i) - ∫ z, h z ∂Q| ≤ b ^ 2 :=
       fun h hh ↦ by
       have hint_nn : 0 ≤ ∫ z, h z ∂Q := integral_nonneg (hnn' h hh)
@@ -977,15 +950,15 @@ theorem measureReal_iSup_abs_sq_empirical_sub_integral_ge_le_exp
             (by positivity)).trans_eq (by simp [inv_mul_cancel_left₀ hn_pos.ne'])
       rw [abs_le]; constructor <;> linarith
     have hbdd1 : BddAbove (range fun h : D' ↦
-        |(n : ℝ)⁻¹ * ∑ i : Fin n, h.1 (x i) - ∫ z, h.1 z ∂Q|) :=
-      ⟨b ^ 2, by rintro _ ⟨h, rfl⟩; exact hterm_bdd h.1 h.2⟩
+        |(n : ℝ)⁻¹ * ∑ i : Fin n, h.val (x i) - ∫ z, h.val z ∂Q|) :=
+      ⟨b ^ 2, by rintro _ ⟨h, rfl⟩; exact hterm_bdd h.val h.property⟩
     have hbdd2 : BddAbove (range fun g : D ↦
-        |(n : ℝ)⁻¹ * ∑ i : Fin n, g.1 (x i) ^ 2 - ∫ z, g.1 z ^ 2 ∂Q|) :=
-      ⟨b ^ 2, by rintro _ ⟨g, rfl⟩; exact hterm_bdd (sqMap g.1) ⟨g.1, g.2, rfl⟩⟩
+        |(n : ℝ)⁻¹ * ∑ i : Fin n, g.val (x i) ^ 2 - ∫ z, g.val z ^ 2 ∂Q|) :=
+      ⟨b ^ 2, by rintro _ ⟨g, rfl⟩; exact hterm_bdd (sqMap g.val) ⟨g.val, g.property, rfl⟩⟩
     refine le_antisymm (ciSup_le fun h ↦ ?_) (ciSup_le fun g ↦ ?_)
-    · obtain ⟨g, hg, hge⟩ := h.2
+    · obtain ⟨g, hg, hge⟩ := h.property
       exact le_ciSup_of_le hbdd2 ⟨g, hg⟩ (by simp only [← hge]; rfl)
-    · exact le_ciSup_of_le hbdd1 ⟨sqMap g.1, ⟨g.1, g.2, rfl⟩⟩ le_rfl
+    · exact le_ciSup_of_le hbdd1 ⟨sqMap g.val, ⟨g.val, g.property, rfl⟩⟩ le_rfl
   simp_rw [← hsup_eq] at hEZ ⊢
   exact measureReal_iSup_abs_empirical_sub_integral_ge_le_exp_of_nonneg
     hD'_count hD'_ne (sq_pos_of_pos hb) hE0 hu hmeas' hnn' hbdd' hint' hEZ
@@ -1000,7 +973,7 @@ example :
     IsProbabilityMeasure Q ∧
       (Measure.pi fun _ : Fin 1 ↦ Q).real
           {x | (1 / 2 : ℝ) + (1 / 2 : ℝ) ≤
-            ⨆ h : D, |(1 : ℝ)⁻¹ * ∑ i : Fin 1, h.1 (x i) - ∫ z, h.1 z ∂Q|} ≤
+            ⨆ h : D, |(1 : ℝ)⁻¹ * ∑ i : Fin 1, h.val (x i) - ∫ z, h.val z ∂Q|} ≤
         Real.exp (-(1 : ℝ) * (1 / 2 : ℝ) ^ 2 /
           (2 * 1 * (2 * ((1 / 2 : ℝ) + 3 * (1 / 2 : ℝ)) + (1 / 2 : ℝ)))) ∧
       Real.exp (-(1 : ℝ) * (1 / 2 : ℝ) ^ 2 /
@@ -1017,13 +990,13 @@ example :
     rw [integral_fintype hint]
     simp [Q, measureReal_def, h₀]
   have hsup_eq : ∀ x : Fin 1 → Bool,
-      (⨆ h : D, |(1 : ℝ)⁻¹ * ∑ i : Fin 1, h.1 (x i) - ∫ z, h.1 z ∂Q|) = 1 / 2 := fun x ↦ by
+      (⨆ h : D, |(1 : ℝ)⁻¹ * ∑ i : Fin 1, h.val (x i) - ∫ z, h.val z ∂Q|) = 1 / 2 := fun x ↦ by
     have : Unique D := ⟨⟨⟨h₀, rfl⟩⟩, fun ⟨h, hh⟩ ↦ Subtype.ext hh⟩
-    rw [ciSup_unique, show (default : D).1 = h₀ from Set.mem_singleton_iff.mp (default : D).2,
-      hh₀_int]
+    rw [ciSup_unique,
+      show (default : D).val = h₀ from Set.mem_singleton_iff.mp (default : D).property, hh₀_int]
     simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton, inv_one, one_mul, h₀]
     cases x 0 <;> norm_num
-  have hEZ : ∫ x, (⨆ h : D, |(1 : ℝ)⁻¹ * ∑ i : Fin 1, h.1 (x i) - ∫ z, h.1 z ∂Q|)
+  have hEZ : ∫ x, (⨆ h : D, |(1 : ℝ)⁻¹ * ∑ i : Fin 1, h.val (x i) - ∫ z, h.val z ∂Q|)
       ∂(Measure.pi fun _ : Fin 1 ↦ Q) ≤ (1 / 2 : ℝ) := by
     simp_rw [hsup_eq]; simp
   have htail := measureReal_iSup_abs_empirical_sub_integral_ge_le_exp_of_nonneg (n := 1)

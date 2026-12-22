@@ -95,11 +95,11 @@ section CantorCylinders
 /-- Left endpoint $\sum_{i=0}^{n-1} (2 w_i) / 3^{i+1}$ of the ternary cylinder indexed by
 $w : \mathrm{Fin}\ n \to \mathrm{Bool}$. -/
 noncomputable def cantorWordVal {n : ℕ} (w : Fin n → Bool) : ℝ :=
-  ∑ i : Fin n, (if w i then (2 : ℝ) else 0) / (3 : ℝ) ^ (i.1 + 1)
+  ∑ i : Fin n, (if w i then (2 : ℝ) else 0) / (3 : ℝ) ^ (i.val + 1)
 
 /-- Definitional unfolding of `MeasureTheory.cantorWordVal`. -/
 theorem cantorWordVal_def {n : ℕ} (w : Fin n → Bool) :
-    cantorWordVal w = ∑ i : Fin n, (if w i then (2 : ℝ) else 0) / (3 : ℝ) ^ (i.1 + 1) := rfl
+    cantorWordVal w = ∑ i : Fin n, (if w i then (2 : ℝ) else 0) / (3 : ℝ) ^ (i.val + 1) := rfl
 
 @[simp, grind =] theorem cantorWordVal_zero (w : Fin 0 → Bool) : cantorWordVal w = 0 := by
   simp [cantorWordVal]
@@ -119,7 +119,7 @@ private def extendWord {n : ℕ} (w : Fin n → Bool) (b : Bool) : ℕ → Bool 
   fun k ↦ if h : k < n then w ⟨k, h⟩ else b
 
 private lemma sum_ofDigitsTerm_eq_cantorWordVal {n : ℕ} {w : Fin n → Bool} {s : ℕ → Bool}
-    (hs : ∀ i : Fin n, s i.1 = w i) :
+    (hs : ∀ i : Fin n, s i.val = w i) :
     ∑ i ∈ Finset.range n, Real.ofDigitsTerm (fun k ↦ cond (s k) (2 : Fin 3) 0) i =
       cantorWordVal w := by
   rw [cantorWordVal_def]; simp_rw [← hs]
@@ -128,7 +128,7 @@ private lemma sum_ofDigitsTerm_eq_cantorWordVal {n : ℕ} {w : Fin n → Bool} {
   simp only [Real.ofDigitsTerm, div_eq_mul_inv]; cases s i <;> simp
 
 private lemma cantorSetEquivNatToBool_symm_eq_cantorWordVal_add {n : ℕ} {w : Fin n → Bool}
-    {s : ℕ → Bool} (hs : ∀ i : Fin n, s i.1 = w i) :
+    {s : ℕ → Bool} (hs : ∀ i : Fin n, s i.val = w i) :
     (cantorSetEquivNatToBool.symm s : ℝ) = cantorWordVal w +
       ((3 : ℝ) ^ n)⁻¹ * Real.ofDigits (fun i ↦ cond (s (i + n)) (2 : Fin 3) 0) := by
   change Real.ofDigits (fun k ↦ cond (s k) (2 : Fin 3) 0) = _
@@ -137,7 +137,7 @@ private lemma cantorSetEquivNatToBool_symm_eq_cantorWordVal_add {n : ℕ} {w : F
 private lemma cantorSetEquivNatToBool_symm_extendFalse {n : ℕ} (w : Fin n → Bool) :
     (cantorSetEquivNatToBool.symm (extendWord w false) : ℝ) = cantorWordVal w := by
   rw [cantorSetEquivNatToBool_symm_eq_cantorWordVal_add (w := w)
-    (fun i ↦ by simp [extendWord, i.2])]
+    (fun i ↦ by simp [extendWord, i.isLt])]
   have htail : (fun i : ℕ ↦ cond (extendWord w false (i + n)) (2 : Fin 3) 0) = fun _ ↦ 0 := by
     funext i; simp [extendWord]
   rw [htail, Real.ofDigits_const_zero, mul_zero, add_zero]
@@ -146,13 +146,13 @@ private lemma cantorSetEquivNatToBool_symm_extendTrue {n : ℕ} (w : Fin n → B
     (cantorSetEquivNatToBool.symm (extendWord w true) : ℝ) =
       cantorWordVal w + ((3 : ℝ) ^ n)⁻¹ := by
   rw [cantorSetEquivNatToBool_symm_eq_cantorWordVal_add (w := w)
-    (fun i ↦ by simp [extendWord, i.2])]
+    (fun i ↦ by simp [extendWord, i.isLt])]
   have htail : (fun i : ℕ ↦ cond (extendWord w true (i + n)) (2 : Fin 3) 0) =
       fun _ ↦ Fin.last 2 := by funext i; simp [extendWord]
   rw [htail, Real.ofDigits_const_last_eq_one, mul_one]
 
 private lemma cantorSetEquivNatToBool_symm_mem_cantorCylinder {n : ℕ} {w : Fin n → Bool}
-    {s : ℕ → Bool} (hs : ∀ i : Fin n, s i.1 = w i) :
+    {s : ℕ → Bool} (hs : ∀ i : Fin n, s i.val = w i) :
     (cantorSetEquivNatToBool.symm s : ℝ) ∈ cantorCylinder w := by
   rw [cantorCylinder_def, Set.mem_Icc, cantorSetEquivNatToBool_symm_eq_cantorWordVal_add hs]
   exact ⟨le_add_of_nonneg_right (mul_nonneg (by positivity) (Real.ofDigits_nonneg _)),
@@ -162,17 +162,17 @@ private lemma extendWord_mem_cantorCylinder_of_prefix {m n : ℕ} {w₁ : Fin m 
     {w₂ : Fin n → Bool} (hmn : m ≤ n) (hp : ∀ i : Fin m, w₁ i = w₂ (Fin.castLE hmn i))
     (b : Bool) : (cantorSetEquivNatToBool.symm (extendWord w₂ b) : ℝ) ∈ cantorCylinder w₁ :=
   cantorSetEquivNatToBool_symm_mem_cantorCylinder fun i ↦ by
-    simp only [extendWord, lt_of_lt_of_le i.2 hmn, ↓reduceDIte]; exact (hp i).symm
+    simp only [extendWord, lt_of_lt_of_le i.isLt hmn, ↓reduceDIte]; exact (hp i).symm
 
 /-- The left endpoint of a ternary cylinder belongs to `cantorSet`. -/
 theorem cantorWordVal_mem_cantorSet {n : ℕ} (w : Fin n → Bool) :
     cantorWordVal w ∈ cantorSet :=
-  cantorSetEquivNatToBool_symm_extendFalse w ▸ (cantorSetEquivNatToBool.symm _).2
+  cantorSetEquivNatToBool_symm_extendFalse w ▸ (cantorSetEquivNatToBool.symm _).property
 
 /-- The right endpoint of a ternary cylinder belongs to `cantorSet`. -/
 theorem cantorWordVal_add_inv_pow_mem_cantorSet {n : ℕ} (w : Fin n → Bool) :
     cantorWordVal w + ((3 : ℝ) ^ n)⁻¹ ∈ cantorSet :=
-  cantorSetEquivNatToBool_symm_extendTrue w ▸ (cantorSetEquivNatToBool.symm _).2
+  cantorSetEquivNatToBool_symm_extendTrue w ▸ (cantorSetEquivNatToBool.symm _).property
 
 /-- Every ternary cylinder left endpoint is nonnegative. -/
 theorem cantorWordVal_nonneg {n : ℕ} (w : Fin n → Bool) : 0 ≤ cantorWordVal w :=
@@ -247,7 +247,7 @@ theorem inv_three_pow_le_abs_sub_of_mem_cantorCylinder {n : ℕ} {w₁ w₂ : Fi
     ((3 : ℝ) ^ n)⁻¹ ≤ |x - y| := by
   classical
   have hex : ∃ k : ℕ, ∃ hk : k < n, w₁ ⟨k, hk⟩ ≠ w₂ ⟨k, hk⟩ := by
-    by_contra! hall; exact hne (funext fun i ↦ hall i.1 i.2)
+    by_contra! hall; exact hne (funext fun i ↦ hall i.val i.isLt)
   set k := Nat.find hex
   obtain ⟨hk, hkne⟩ : ∃ hk : k < n, w₁ ⟨k, hk⟩ ≠ w₂ ⟨k, hk⟩ := Nat.find_spec hex
   have hmin : ∀ i < k, ∀ hi : i < n, w₁ ⟨i, hi⟩ = w₂ ⟨i, hi⟩ := fun i hik hi ↦ by
@@ -260,7 +260,7 @@ theorem inv_three_pow_le_abs_sub_of_mem_cantorCylinder {n : ℕ} {w₁ w₂ : Fi
     have hagree : ∀ i < k, cond (extendWord u true i) (2 : Fin 3) 0 =
         cond (extendWord v false i) (2 : Fin 3) 0 := fun i hik ↦ by
       simp [extendWord, hik.trans hk, hpre i hik (hik.trans hk)]
-    have hof := Real.ofDigits_add_le_ofDigits hagree
+    have hof := Real.ofDigits_add_le_ofDigits (fun i hi ↦ (hagree i hi).le)
     have hku : cond (extendWord u true k) (2 : Fin 3) 0 = 0 := by simp [extendWord, hk, hu]
     have hkv : cond (extendWord v false k) (2 : Fin 3) 0 = 2 := by simp [extendWord, hk, hv]
     rw [show Real.ofDigits (fun i ↦ cond (extendWord u true i) (2 : Fin 3) 0) =
@@ -290,10 +290,10 @@ of its canonical code `cantorSetEquivNatToBool` match `w`. -/
 @[simp, grind =]
 theorem mem_cantorCylinder_iff_cantorSetEquivNatToBool {n : ℕ} {w : Fin n → Bool} {x : ℝ}
     (hx : x ∈ cantorSet) :
-    x ∈ cantorCylinder w ↔ ∀ i : Fin n, cantorSetEquivNatToBool ⟨x, hx⟩ i.1 = w i := by
+    x ∈ cantorCylinder w ↔ ∀ i : Fin n, cantorSetEquivNatToBool ⟨x, hx⟩ i.val = w i := by
   constructor
   · intro hxw
-    let w' : Fin n → Bool := fun i ↦ cantorSetEquivNatToBool ⟨x, hx⟩ i.1
+    let w' : Fin n → Bool := fun i ↦ cantorSetEquivNatToBool ⟨x, hx⟩ i.val
     have hxw' : x ∈ cantorCylinder w' := by
       simpa using cantorSetEquivNatToBool_symm_mem_cantorCylinder (w := w')
         (s := cantorSetEquivNatToBool ⟨x, hx⟩) (fun _ ↦ rfl)
@@ -307,10 +307,10 @@ theorem mem_cantorCylinder_iff_cantorSetEquivNatToBool {n : ℕ} {w : Fin n → 
 /-- Exact coding characterization of `cantorSet ∩ cantorCylinder w`. -/
 theorem mem_cantorSet_inter_cantorCylinder_iff {n : ℕ} {w : Fin n → Bool} {x : ℝ} :
     x ∈ cantorSet ∩ cantorCylinder w ↔
-      ∃ s : ℕ → Bool, (∀ i : Fin n, s i.1 = w i) ∧ (cantorSetEquivNatToBool.symm s : ℝ) = x :=
+      ∃ s : ℕ → Bool, (∀ i : Fin n, s i.val = w i) ∧ (cantorSetEquivNatToBool.symm s : ℝ) = x :=
   ⟨fun ⟨hx, hxw⟩ ↦ ⟨cantorSetEquivNatToBool ⟨x, hx⟩,
       (mem_cantorCylinder_iff_cantorSetEquivNatToBool hx).mp hxw, by simp⟩,
-    fun ⟨s, hs, h⟩ ↦ h ▸ ⟨(cantorSetEquivNatToBool.symm s).2,
+    fun ⟨s, hs, h⟩ ↦ h ▸ ⟨(cantorSetEquivNatToBool.symm s).property,
       cantorSetEquivNatToBool_symm_mem_cantorCylinder hs⟩⟩
 
 end CantorCylinders
@@ -393,15 +393,15 @@ section CantorPrefixes
 
 /-- The length-$n$ ternary prefix of a point $x \in \mathrm{cantorSet}$. -/
 noncomputable def cantorPrefix {n : ℕ} {x : ℝ} (hx : x ∈ cantorSet) : Fin n → Bool :=
-  fun i ↦ cantorSetEquivNatToBool ⟨x, hx⟩ i.1
+  fun i ↦ cantorSetEquivNatToBool ⟨x, hx⟩ i.val
 
 /-- Definitional unfolding of `MeasureTheory.cantorPrefix`. -/
 theorem cantorPrefix_def {n : ℕ} {x : ℝ} (hx : x ∈ cantorSet) :
-    cantorPrefix (n := n) hx = fun i ↦ cantorSetEquivNatToBool ⟨x, hx⟩ i.1 := rfl
+    cantorPrefix (n := n) hx = fun i ↦ cantorSetEquivNatToBool ⟨x, hx⟩ i.val := rfl
 
 @[simp, grind =]
 theorem cantorPrefix_apply {n : ℕ} {x : ℝ} (hx : x ∈ cantorSet) (i : Fin n) :
-    cantorPrefix hx i = cantorSetEquivNatToBool ⟨x, hx⟩ i.1 := rfl
+    cantorPrefix hx i = cantorSetEquivNatToBool ⟨x, hx⟩ i.val := rfl
 
 /-- If $w_1$ is a prefix of $w_2$, then the cylinder of $w_2$ is contained in that of $w_1$. -/
 theorem cantorCylinder_subset_of_prefix {m n : ℕ} {w₁ : Fin m → Bool} {w₂ : Fin n → Bool}

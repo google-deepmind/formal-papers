@@ -62,24 +62,24 @@ omit [T1Space S] in
 /-- An `O`-arc is nonempty. -/
 theorem IsOArc.nonempty {F : Set S} (hF : IsOArc F) : F.Nonempty := by
   obtain ⟨φ⟩ := hF
-  exact ⟨(φ 1).1, (φ 1).2⟩
+  exact ⟨(φ 1).val, (φ 1).property⟩
 
 omit [T1Space S] in
 /-- An open disc is nonempty. -/
 theorem IsOpenDisc.nonempty {D : Set S} (hD : IsOpenDisc D) : D.Nonempty := by
   obtain ⟨φ⟩ := hD.2
   have h0 : (0 : EuclideanPlane) ∈ OpenUnitDisc := by simp [OpenUnitDisc]
-  exact ⟨(φ ⟨0, h0⟩).1, (φ ⟨0, h0⟩).2⟩
+  exact ⟨(φ ⟨0, h0⟩).val, (φ ⟨0, h0⟩).property⟩
 
 omit [T1Space S] in
 /-- An `O`-arc is preconnected. -/
 theorem IsOArc.isPreconnected {F : Set S} (hF : IsOArc F) : IsPreconnected F := by
   obtain ⟨φ⟩ := hF
-  have h : F = range (fun z : Circle => (φ z).1) := by
+  have h : F = range (fun z : Circle => (φ z).val) := by
     ext x
-    exact ⟨fun hx => ⟨φ.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ z).2⟩
+    exact ⟨fun hx => ⟨φ.symm ⟨x, hx⟩, by simp⟩, fun ⟨z, hz⟩ => hz ▸ (φ z).property⟩
   rw [h]
-  exact isPreconnected_range (continuous_subtype_val.comp φ.continuous)
+  exact isPreconnected_range (continuous_subtypeVal.comp φ.continuous)
 
 omit [T1Space S] in
 /-- An `O`-arc minus one of its points is path-connected. -/

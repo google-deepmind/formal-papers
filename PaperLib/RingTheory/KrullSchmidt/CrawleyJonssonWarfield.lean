@@ -61,6 +61,11 @@ direct sums of countably generated modules:
   `Module.isCountablyGenerated_directSum_nat_rat`,
   `Module.exists_isCompl_directSum_nat_zmod_four`,
   `Module.exists_isCompl_directSum_nat_rat`: concrete infinite direct-sum examples.
+
+## References
+
+* Jesús Efrén Pérez Terrazas, Luis Fernando Tzec Poot, *A second note on homological systems*,
+  arXiv:2401.10069 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -160,7 +165,7 @@ private lemma isCompl_comap_sup {P Q : Submodule A M} (hdisj : Disjoint P Q) :
   refine ⟨Submodule.disjoint_def.mpr fun z h1 h2 ↦ Subtype.ext
       (Submodule.disjoint_def.mp hdisj (z : M) h1 h2),
     codisjoint_iff.mpr (Submodule.eq_top_iff'.mpr fun z ↦ ?_)⟩
-  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp z.2
+  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp z.property
   exact Submodule.mem_sup.mpr ⟨⟨a, Submodule.mem_sup_left ha⟩, ha,
     ⟨b, Submodule.mem_sup_right hb⟩, hb, Subtype.ext hab⟩
 
@@ -249,24 +254,25 @@ private lemma support_subset_of_mem_directSumSubmodule {ι : Type w} [DecidableE
 private lemma directSumSubmodule_linearEquiv {ι : Type w} [DecidableEq ι] {G : ι → Type y}
     [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)]
     (eM : M ≃ₗ[A] ⨁ i, G i) (J : Set ι) :
-    Nonempty (directSumSubmodule eM J ≃ₗ[A] ⨁ j : J, G j.1) := by
+    Nonempty (directSumSubmodule eM J ≃ₗ[A] ⨁ j : J, G j.val) := by
   let Q : J → Submodule A ↥(directSumSubmodule eM J) := fun j ↦
-    ((LinearMap.range (DirectSum.lof A ι G j.1)).map eM.symm.toLinearMap).comap
+    ((LinearMap.range (DirectSum.lof A ι G j.val)).map eM.symm.toLinearMap).comap
       (directSumSubmodule eM J).subtype
   have hInt : DirectSum.IsInternal Q :=
     DirectSum.isInternal_biSup_submodule_of_iSupIndep J
       ((iSupIndep_directSum_range eM).comp Subtype.val_injective)
   let e₁ : ↥(directSumSubmodule eM J) ≃ₗ[A] ⨁ j : J, ↥(Q j) :=
     (LinearEquiv.ofBijective (DirectSum.coeLinearMap Q) hInt).symm
-  let e₂ : (⨁ j : J, ↥(Q j)) ≃ₗ[A] ⨁ j : J, G j.1 :=
+  let e₂ : (⨁ j : J, ↥(Q j)) ≃ₗ[A] ⨁ j : J, G j.val :=
     DirectSum.congrLinearEquiv fun j ↦
-      let f1 : G j.1 ≃ₗ[A] LinearMap.range (DirectSum.lof A ι G j.1) :=
-        LinearEquiv.ofInjective (DirectSum.lof A ι G j.1) (fun _ _ h ↦ DFinsupp.single_injective h)
-      let f2 : LinearMap.range (DirectSum.lof A ι G j.1) ≃ₗ[A]
-          (LinearMap.range (DirectSum.lof A ι G j.1)).map eM.symm.toLinearMap :=
+      let f1 : G j.val ≃ₗ[A] LinearMap.range (DirectSum.lof A ι G j.val) :=
+        LinearEquiv.ofInjective (DirectSum.lof A ι G j.val)
+          (fun _ _ h ↦ DFinsupp.single_injective h)
+      let f2 : LinearMap.range (DirectSum.lof A ι G j.val) ≃ₗ[A]
+          (LinearMap.range (DirectSum.lof A ι G j.val)).map eM.symm.toLinearMap :=
         Submodule.equivMapOfInjective (eM.symm : (⨁ i, G i) →ₗ[A] M) eM.symm.injective _
-      let f3 : Q j ≃ₗ[A] (LinearMap.range (DirectSum.lof A ι G j.1)).map eM.symm.toLinearMap :=
-        Submodule.comapSubtypeEquivOfLe (le_iSup₂_of_le j.1 j.2 le_rfl)
+      let f3 : Q j ≃ₗ[A] (LinearMap.range (DirectSum.lof A ι G j.val)).map eM.symm.toLinearMap :=
+        Submodule.comapSubtypeEquivOfLe (le_iSup₂_of_le j.val j.property le_rfl)
       f3.trans (f1.trans f2).symm
   exact ⟨e₁.trans e₂⟩
 
@@ -277,7 +283,7 @@ private lemma directSumSubmodule_isCountablyGenerated {ι : Type w} [DecidableEq
     IsCountablyGenerated A (directSumSubmodule eM J) := by
   have : Countable J := hJ.to_subtype
   obtain ⟨eJ⟩ := directSumSubmodule_linearEquiv eM J
-  exact (isCountablyGenerated_congr eJ).mpr (IsCountablyGenerated.directSum fun j ↦ hG j.1)
+  exact (isCountablyGenerated_congr eJ).mpr (IsCountablyGenerated.directSum fun j ↦ hG j.val)
 
 private lemma exists_countable_directSumSubmodule_le {ι : Type w} [DecidableEq ι]
     {G : ι → Type y} [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)]
@@ -307,9 +313,9 @@ variable {A : Type u} [Ring A]
 
 private lemma directSum_finset_equiv_fin {ι : Type w} {G : ι → Type v}
     [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)] (F : Finset ι) :
-    ∃ f : Fin F.card → ι, Nonempty ((⨁ i : F, G i.1) ≃ₗ[A] ⨁ k : Fin F.card, G (f k)) :=
+    ∃ f : Fin F.card → ι, Nonempty ((⨁ i : F, G i.val) ≃ₗ[A] ⨁ k : Fin F.card, G (f k)) :=
   let e : ↥F ≃ Fin F.card := F.equivFin
-  ⟨fun k ↦ (e.symm k).1, ⟨DirectSum.lequivCongrLeft A e⟩⟩
+  ⟨fun k ↦ (e.symm k).val, ⟨DirectSum.lequivCongrLeft A e⟩⟩
 
 private lemma refine_half_split {Y : Type v} [AddCommGroup Y] [Module A Y]
     {B₁ R S R' S' : Submodule A Y} (hRS : Disjoint R S) (hR' : R' ≤ R) (hS' : S' ≤ S)
@@ -379,7 +385,7 @@ private structure CJWStepData (A : Type u) [Ring A] (M : Type v) (ι : Type w) (
   (K R L S : Submodule A M)
   (K_le : K ≤ C) (R_le : R ≤ C) (disj_KR : Disjoint K R) (sup_KR : K ⊔ R = C)
   (L_le : L ≤ D) (S_le : S ≤ D) (disj_LS : Disjoint L S) (sup_LS : L ⊔ S = D)
-  remEquiv : Nonempty (↥(R ⊔ S) ≃ₗ[A] ⨁ i : {i : ι // i ∉ F}, G i.1)
+  remEquiv : Nonempty (↥(R ⊔ S) ≃ₗ[A] ⨁ i : {i : ι // i ∉ F}, G i.val)
 
 section CountableCJW
 
@@ -387,12 +393,12 @@ variable {A : Type u} [Ring A]
 
 private lemma cjw_step_rem {ι : Type w} [DecidableEq ι] {M : Type v} [AddCommGroup M] [Module A M]
     {G : ι → Type v} [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)]
-    {F₀ : Finset ι} {Y : Submodule A M} (eY : Y ≃ₗ[A] ⨁ i : {i : ι // i ∉ F₀}, G i.1)
+    {F₀ : Finset ι} {Y : Submodule A M} (eY : Y ≃ₗ[A] ⨁ i : {i : ι // i ∉ F₀}, G i.val)
     (F_sub : Finset {i : ι // i ∉ F₀}) (F' : Finset ι) (hF' : F' = F_sub.image Subtype.val)
     {R₁ S₁ : Submodule A Y}
     (hRS_eq : Nonempty (↥(R₁ ⊔ S₁) ≃ₗ[A] ↥(directSumSubmodule eY (F_sub : Set _)ᶜ))) :
     Nonempty (↥(R₁.map Y.subtype ⊔ S₁.map Y.subtype) ≃ₗ[A]
-      ⨁ i : {i : ι // i ∉ F₀ ∪ F'}, G i.1) := by
+      ⨁ i : {i : ι // i ∉ F₀ ∪ F'}, G i.val) := by
   classical
   obtain ⟨eRS'_B₂⟩ := hRS_eq
   have hRS_map : (R₁ ⊔ S₁).map Y.subtype = R₁.map Y.subtype ⊔ S₁.map Y.subtype :=
@@ -410,27 +416,27 @@ private lemma cjw_step_rem {ι : Type w} [DecidableEq ι] {M : Type v} [AddCommG
       left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   obtain ⟨eB₂_sub⟩ := directSumSubmodule_linearEquiv eY (F_sub : Set _)ᶜ
-  have hval : ∀ k : {i : ι // i ∉ F₀ ∪ F'}, (eqIdx.symm k).1.1 = k.1 := fun ⟨_, _⟩ ↦ rfl
+  have hval : ∀ k : {i : ι // i ∉ F₀ ∪ F'}, (eqIdx.symm k).val.val = k.val := fun ⟨_, _⟩ ↦ rfl
   exact ⟨eRS_B₂.trans (eB₂_sub.trans ((DirectSum.lequivCongrLeft A eqIdx).trans
     (DirectSum.congrLinearEquiv fun k ↦ linearEquivOfIndexEq G (hval k))))⟩
 
 private lemma cjw_step_B₁_equiv {ι : Type w} [DecidableEq ι] {M : Type v} [AddCommGroup M]
     [Module A M] {G : ι → Type v} [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)]
-    {F₀ : Finset ι} {Y : Submodule A M} (eY : Y ≃ₗ[A] ⨁ i : {i : ι // i ∉ F₀}, G i.1)
+    {F₀ : Finset ι} {Y : Submodule A M} (eY : Y ≃ₗ[A] ⨁ i : {i : ι // i ∉ F₀}, G i.val)
     (F_sub : Finset {i : ι // i ∉ F₀}) :
     Nonempty (↥(directSumSubmodule eY (F_sub : Set _)) ≃ₗ[A]
-      ⨁ i : F_sub.image Subtype.val, G i.1) := by
+      ⨁ i : F_sub.image Subtype.val, G i.val) := by
   classical
   let eF' : ↥(F_sub : Set {i : ι // i ∉ F₀}) ≃ ↥(F_sub.image Subtype.val) :=
-    { toFun := fun i ↦ ⟨i.1.1, Finset.mem_image_of_mem _ i.2⟩
-      invFun := fun i ↦ ⟨(Finset.mem_image.mp i.2).choose,
-        (Finset.mem_image.mp i.2).choose_spec.1⟩
+    { toFun := fun i ↦ ⟨i.val.val, Finset.mem_image_of_mem _ i.property⟩
+      invFun := fun i ↦ ⟨(Finset.mem_image.mp i.property).choose,
+        (Finset.mem_image.mp i.property).choose_spec.1⟩
       left_inv := fun ⟨⟨_, _⟩, ha⟩ ↦ Subtype.ext (Subtype.ext
         (Finset.mem_image.mp (Finset.mem_image_of_mem Subtype.val ha)).choose_spec.2)
       right_inv := fun ⟨_, ha⟩ ↦ Subtype.ext (Finset.mem_image.mp ha).choose_spec.2 }
   obtain ⟨eB₁_sub⟩ := directSumSubmodule_linearEquiv eY (F_sub : Set _)
-  have hval : ∀ k : ↥(F_sub.image Subtype.val), (eF'.symm k).1.1 = k.1 := fun k ↦
-    (Finset.mem_image.mp k.2).choose_spec.2
+  have hval : ∀ k : ↥(F_sub.image Subtype.val), (eF'.symm k).val.val = k.val := fun k ↦
+    (Finset.mem_image.mp k.property).choose_spec.2
   exact ⟨eB₁_sub.trans ((DirectSum.lequivCongrLeft A eF').trans
     (DirectSum.congrLinearEquiv fun k ↦ linearEquivOfIndexEq G (hval k)))⟩
 
@@ -439,8 +445,8 @@ private lemma cjw_step_L {ι : Type w} {M : Type v} [AddCommGroup M] [Module A M
     {Y : Submodule A M} {F' : Finset ι} {B₁ C'_piece D'_piece : Submodule A Y}
     (hdisj : Disjoint C'_piece D'_piece)
     (eCD'_B₁ : ↥(C'_piece ⊔ D'_piece) ≃ₗ[A] ↥B₁)
-    (eB₁F' : ↥B₁ ≃ₗ[A] ⨁ i : F', G i.1) :
-    ∃ (L₁ L₂ : Submodule A (⨁ i : F', G i.1)), IsCompl L₁ L₂ ∧
+    (eB₁F' : ↥B₁ ≃ₗ[A] ⨁ i : F', G i.val) :
+    ∃ (L₁ L₂ : Submodule A (⨁ i : F', G i.val)), IsCompl L₁ L₂ ∧
       Nonempty (↥(C'_piece.map Y.subtype) ≃ₗ[A] L₁) := by
   let eAll := eCD'_B₁.trans eB₁F'
   let L₁ := (C'_piece.comap (C'_piece ⊔ D'_piece).subtype).map eAll.toLinearMap
@@ -479,7 +485,7 @@ private lemma cjw_step_half {M : Type v} [AddCommGroup M] [Module A M]
 
 private lemma hasTwoExchange_finset_directSum {ι : Type w} {G : ι → Type v}
     [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)] (hG : ∀ i, HasTwoExchange A (G i))
-    (F : Finset ι) {B : Type v} [AddCommGroup B] [Module A B] (e : B ≃ₗ[A] ⨁ i : F, G i.1) :
+    (F : Finset ι) {B : Type v} [AddCommGroup B] [Module A B] (e : B ≃ₗ[A] ⨁ i : F, G i.val) :
     HasTwoExchange A B := by
   obtain ⟨f, ⟨ef⟩⟩ := directSum_finset_equiv_fin (A := A) (G := G) F
   exact (HasTwoExchange.fin_directSum (A := A) (M := fun k ↦ G (f k))
@@ -488,14 +494,14 @@ private lemma hasTwoExchange_finset_directSum {ι : Type w} {G : ι → Type v}
 private lemma cjw_step_from_split {ι : Type w} [DecidableEq ι] {M : Type v} [AddCommGroup M]
     [Module A M] {G : ι → Type v} [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)]
     (hG : ∀ i, HasTwoExchange A (G i)) {C D : Submodule A M} (hCD : IsCompl C D)
-    (st : CJWStepData A M ι G C D) (eY : ↥(st.R ⊔ st.S) ≃ₗ[A] ⨁ i : {i : ι // i ∉ st.F}, G i.1)
+    (st : CJWStepData A M ι G C D) (eY : ↥(st.R ⊔ st.S) ≃ₗ[A] ⨁ i : {i : ι // i ∉ st.F}, G i.val)
     (F_sub : Finset {i : ι // i ∉ st.F}) (r : M) (hrR : r ∈ st.R)
     (hrY_B₁ : (⟨r, Submodule.mem_sup_left hrR⟩ : ↥(st.R ⊔ st.S)) ∈
       directSumSubmodule eY (F_sub : Set _)) :
     ∃ (F' : Finset ι) (C_piece : Submodule A M) (st' : CJWStepData A M ι G C D),
       st'.R ≤ st.R ∧ C_piece ≤ st.R ∧ C_piece ⊓ st'.R = ⊥ ∧ C_piece ⊔ st'.R = st.R ∧
       r ∈ C_piece ∧ st'.K = st.K ⊔ C_piece ∧
-      ∃ (L₁ L₂ : Submodule A (⨁ i : F', G i.1)), IsCompl L₁ L₂ ∧ Nonempty (C_piece ≃ₗ[A] L₁) := by
+      ∃ (L₁ L₂ : Submodule A (⨁ i : F', G i.val)), IsCompl L₁ L₂ ∧ Nonempty (C_piece ≃ₗ[A] L₁) := by
   let Y : Submodule A M := st.R ⊔ st.S
   let F' : Finset ι := F_sub.image Subtype.val
   have hB := directSumSubmodule_isCompl eY (F_sub : Set _)
@@ -514,7 +520,7 @@ private lemma cjw_step_from_split {ι : Type w} [DecidableEq ι] {M : Type v} [A
   have hD_half :=
     cjw_step_half st.L_le st.S_le st.disj_LS le_sup_right hD'_sub hS₁ hDS₁_inf hDS₁_sup
   have hrem : Nonempty (↥(R₁.map Y.subtype ⊔ S₁.map Y.subtype) ≃ₗ[A]
-      ⨁ i : {i : ι // i ∉ st.F ∪ F'}, G i.1) :=
+      ⨁ i : {i : ι // i ∉ st.F ∪ F'}, G i.val) :=
     cjw_step_rem eY F_sub F' rfl ⟨eRS'_B₂⟩
   have hr_mem : r ∈ C'_piece.map Y.subtype :=
     ⟨⟨r, Submodule.mem_sup_left hrR⟩, hRB₁ ⟨hrR, hrY_B₁⟩, rfl⟩
@@ -534,7 +540,7 @@ private lemma cjw_step {ι : Type w} {M : Type v} [AddCommGroup M] [Module A M]
     ∃ (F' : Finset ι) (C_piece : Submodule A M) (st' : CJWStepData A M ι G C D),
       st'.R ≤ st.R ∧ C_piece ≤ st.R ∧ C_piece ⊓ st'.R = ⊥ ∧ C_piece ⊔ st'.R = st.R ∧
       x ∈ st.K ⊔ C_piece ∧ st'.K = st.K ⊔ C_piece ∧
-      ∃ (L₁ L₂ : Submodule A (⨁ i : F', G i.1)), IsCompl L₁ L₂ ∧ Nonempty (C_piece ≃ₗ[A] L₁) := by
+      ∃ (L₁ L₂ : Submodule A (⨁ i : F', G i.val)), IsCompl L₁ L₂ ∧ Nonempty (C_piece ≃ₗ[A] L₁) := by
   classical
   obtain ⟨k, hkK, r, hrR, hkr⟩ := Submodule.mem_sup.mp (st.sup_KR.symm ▸ hxC)
   obtain ⟨eY⟩ := st.remEquiv
@@ -554,7 +560,7 @@ theorem exists_linearEquiv_directSum_of_isCountablyGenerated_of_isCompl {ι : Ty
     {C D : Submodule A M} (hCD : IsCompl C D) (hC : IsCountablyGenerated A C) :
     ∃ (F : ℕ → Finset ι) (K : ℕ → Submodule A C),
       iSupIndep K ∧ ⨆ n, K n = ⊤ ∧
-      ∀ n, ∃ L₁ L₂ : Submodule A (⨁ i : F n, G i.1),
+      ∀ n, ∃ L₁ L₂ : Submodule A (⨁ i : F n, G i.val),
         IsCompl L₁ L₂ ∧ Nonempty (K n ≃ₗ[A] L₁) := by
   classical
   obtain ⟨x, hx⟩ := isCountablyGenerated_iff.mp hC
@@ -569,7 +575,7 @@ theorem exists_linearEquiv_directSum_of_isCountablyGenerated_of_isCompl {ι : Ty
         (eM.trans (DirectSum.lequivCongrLeft A eEmpty))⟩ }
   let stepFn : ℕ → CJWStepData A M ι G C D × Finset ι × Submodule A M :=
     Nat.rec (st0, ∅, ⊥) fun n prev ↦
-      let res := cjw_step hG hCD prev.1 (x n : M) (x n).2
+      let res := cjw_step hG hCD prev.1 (x n : M) (x n).property
       (res.choose_spec.choose_spec.choose, res.choose, res.choose_spec.choose)
   let st : ℕ → CJWStepData A M ι G C D := fun n ↦ (stepFn n).1
   let F : ℕ → Finset ι := fun n ↦ (stepFn (n + 1)).2.1
@@ -578,9 +584,9 @@ theorem exists_linearEquiv_directSum_of_isCountablyGenerated_of_isCompl {ι : Ty
       (st (n + 1)).R ≤ (st n).R ∧ C_piece n ≤ (st n).R ∧
       C_piece n ⊓ (st (n + 1)).R = ⊥ ∧ C_piece n ⊔ (st (n + 1)).R = (st n).R ∧
       (x n : M) ∈ (st n).K ⊔ C_piece n ∧ (st (n + 1)).K = (st n).K ⊔ C_piece n ∧
-      ∃ (L₁ L₂ : Submodule A (⨁ i : F n, G i.1)),
+      ∃ (L₁ L₂ : Submodule A (⨁ i : F n, G i.val)),
         IsCompl L₁ L₂ ∧ Nonempty (C_piece n ≃ₗ[A] L₁) := fun n ↦
-    (cjw_step hG hCD (st n) (x n : M) (x n).2).choose_spec.choose_spec.choose_spec
+    (cjw_step hG hCD (st n) (x n : M) (x n).property).choose_spec.choose_spec.choose_spec
   have hK_eq_iSup : ∀ n, (st n).K = ⨆ m < n, C_piece m := by
     intro n
     induction n with
@@ -647,7 +653,7 @@ theorem exists_linearEquiv_directSum_of_countable_of_isCompl {ι : Type w} [Coun
     (eM : M ≃ₗ[A] ⨁ i, G i) {C D : Submodule A M} (hCD : IsCompl C D) :
     ∃ (F : ℕ → Finset ι) (K : ℕ → Submodule A C),
       iSupIndep K ∧ ⨆ n, K n = ⊤ ∧
-      ∀ n, ∃ L₁ L₂ : Submodule A (⨁ i : F n, G i.1),
+      ∀ n, ∃ L₁ L₂ : Submodule A (⨁ i : F n, G i.val),
         IsCompl L₁ L₂ ∧ Nonempty (K n ≃ₗ[A] L₁) := by
   have hM : IsCountablyGenerated A M :=
     (isCountablyGenerated_congr eM).mpr (IsCountablyGenerated.directSum hGcg)
@@ -659,7 +665,7 @@ private theorem exists_sub_linearEquiv_of_isCompl_finite_aux :
       {G : ι → Type y} [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)],
       Nat.card ι = n → (∀ i, IsLocalRing (Module.End A (G i))) →
       (M ≃ₗ[A] ⨁ i, G i) → ∀ {P Q : Submodule A M}, IsCompl P Q →
-      ∃ p : ι → Prop, Nonempty (P ≃ₗ[A] ⨁ i : {i // p i}, G i.1) := by
+      ∃ p : ι → Prop, Nonempty (P ≃ₗ[A] ⨁ i : {i // p i}, G i.val) := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
@@ -668,16 +674,16 @@ private theorem exists_sub_linearEquiv_of_isCompl_finite_aux :
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨i₀⟩⟩
   · have : Subsingleton M :=
       eM.toEquiv.subsingleton (α := M) (β := ⨁ i : ι, G i)
-    refine ⟨fun _ ↦ False, ⟨LinearEquiv.ofSubsingleton P (⨁ i : {i // False}, G i.1)⟩⟩
+    refine ⟨fun _ ↦ False, ⟨LinearEquiv.ofSubsingleton P (⨁ i : {i // False}, G i.val)⟩⟩
   · have : Nonempty ι := ⟨i₀⟩
     let B₁ : Submodule A M := directSumSubmodule eM {i₀}
     let B₂ : Submodule A M := directSumSubmodule eM {i₀}ᶜ
     have hB : IsCompl B₁ B₂ := directSumSubmodule_isCompl eM {i₀}
-    let eSing : G i₀ ≃ₗ[A] ⨁ i : ({i₀} : Set ι), G i.1 :=
-      (LinearEquiv.ofInjective (DirectSum.lof A ({i₀} : Set ι) (fun i ↦ G i.1) ⟨i₀, rfl⟩)
+    let eSing : G i₀ ≃ₗ[A] ⨁ i : ({i₀} : Set ι), G i.val :=
+      (LinearEquiv.ofInjective (DirectSum.lof A ({i₀} : Set ι) (fun i ↦ G i.val) ⟨i₀, rfl⟩)
         (fun _ _ h ↦ DFinsupp.single_injective (i := (⟨i₀, rfl⟩ : ({i₀} : Set ι))) h)).trans
         (LinearEquiv.ofTop _ (eq_top_iff.mpr <| (DFinsupp.iSup_range_lsingle (R := A)
-          (M := fun i : ({i₀} : Set ι) ↦ G i.1)).symm.trans_le
+          (M := fun i : ({i₀} : Set ι) ↦ G i.val)).symm.trans_le
             (iSup_le fun ⟨i, hi⟩ ↦ by subst hi; exact le_rfl)))
     obtain ⟨eB₁_ds⟩ := directSumSubmodule_linearEquiv eM {i₀}
     let heB₁ : G i₀ ≃ₗ[A] ↥B₁ := eSing.trans eB₁_ds.symm
@@ -703,8 +709,8 @@ private theorem exists_sub_linearEquiv_of_isCompl_finite_aux :
       have : Fintype ι := Fintype.ofFinite ι
       simp only [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, Fintype.card_unique]
       exact Nat.sub_lt Fintype.card_pos Nat.zero_lt_one
-    obtain ⟨p', ⟨eP'⟩⟩ := ih _ hcard_lt rfl (fun j ↦ hGloc j.1) (ePQ'_B₂.trans eB₂_ds) hPQ'_sub
-    have hP'_eq : P' ≃ₗ[A] ⨁ j : {j : {j : ι // j ≠ i₀} // p' j}, G j.1.1 :=
+    obtain ⟨p', ⟨eP'⟩⟩ := ih _ hcard_lt rfl (fun j ↦ hGloc j.val) (ePQ'_B₂.trans eB₂_ds) hPQ'_sub
+    have hP'_eq : P' ≃ₗ[A] ⨁ j : {j : {j : ι // j ≠ i₀} // p' j}, G j.val.val :=
       (Submodule.comapSubtypeEquivOfLe le_sup_left).symm.trans eP'
     rcases hP₀_or_Q₀ with hP0 | hQ0
     · let p : ι → Prop := fun i ↦ if hi : i = i₀ then False else p' ⟨i, hi⟩
@@ -728,20 +734,20 @@ private theorem exists_sub_linearEquiv_of_isCompl_finite_aux :
         (Submodule.prodEquivOfIsCompl (P₀.comap P.subtype) (P'.comap P.subtype) hsubPP').symm.trans
           (LinearEquiv.prodCongr
             (Submodule.comapSubtypeEquivOfLe hP₀_le) (Submodule.comapSubtypeEquivOfLe hP'))
-      have hP_prod : P ≃ₗ[A] G i₀ × (⨁ j : {j : {j : ι // j ≠ i₀} // p' j}, G j.1.1) :=
+      have hP_prod : P ≃ₗ[A] G i₀ × (⨁ j : {j : {j : ι // j ≠ i₀} // p' j}, G j.val.val) :=
         hePP'.trans (LinearEquiv.prodCongr
           (((LinearEquiv.ofEq _ _ (by rw [hQ0, sup_bot_eq])).trans ePQ₀_B₁).trans heB₁.symm)
           hP'_eq)
       let optIdx : Option {j : {j : ι // j ≠ i₀} // p' j} ≃ {i : ι // p i} :=
         { toFun := fun o ↦ match o with
             | none => ⟨i₀, by simp [p]⟩
-            | some j => ⟨j.1.1, by simp [p, j.1.2, j.2]⟩
+            | some j => ⟨j.val.val, by simp [p, j.val.property, j.property]⟩
           invFun := fun ⟨i, hi⟩ ↦
             if h : i = i₀ then none else some ⟨⟨i, h⟩, by simpa [p, h] using hi⟩
-          left_inv := fun o ↦ by cases o with | none => simp | some j => simp [j.1.2]
+          left_inv := fun o ↦ by cases o with | none => simp | some j => simp [j.val.property]
           right_inv := fun ⟨i, hi⟩ ↦ by by_cases h : i = i₀ <;> simp [h] }
-      let f_opt : Option {j : {j : ι // j ≠ i₀} // p' j} → ι := Option.elim' i₀ (fun j ↦ j.1.1)
-      have hf_opt : ∀ k : {i : ι // p i}, f_opt (optIdx.symm k) = k.1 := fun ⟨i, hi⟩ ↦ by
+      let f_opt : Option {j : {j : ι // j ≠ i₀} // p' j} → ι := Option.elim' i₀ (fun j ↦ j.val.val)
+      have hf_opt : ∀ k : {i : ι // p i}, f_opt (optIdx.symm k) = k.val := fun ⟨i, hi⟩ ↦ by
         by_cases h : i = i₀ <;> simp [optIdx, f_opt, h]
       have hds_opt :=
         (DirectSum.lequivProdDirectSum (R := A) (α := fun o ↦ G (f_opt o))).symm.trans
@@ -756,7 +762,7 @@ theorem exists_sub_linearEquiv_of_isCompl_finite {ι : Type w} [Finite ι]
     [∀ i, AddCommGroup (G i)] [∀ i, Module A (G i)]
     (hGloc : ∀ i, IsLocalRing (Module.End A (G i))) (eM : M ≃ₗ[A] ⨁ i, G i)
     {P Q : Submodule A M} (hPQ : IsCompl P Q) :
-    ∃ p : ι → Prop, Nonempty (P ≃ₗ[A] ⨁ i : {i // p i}, G i.1) :=
+    ∃ p : ι → Prop, Nonempty (P ≃ₗ[A] ⨁ i : {i // p i}, G i.val) :=
   exists_sub_linearEquiv_of_isCompl_finite_aux (Nat.card ι) rfl hGloc eM hPQ
 
 end CountableCJW
@@ -820,9 +826,9 @@ private lemma kaplansky_extend {ι : Type w} [DecidableEq ι] {M : Type v} [AddC
       directSumSubmodule_isCountablyGenerated hGcg eM hScnt
     let C : Submodule A M := (directSumSubmodule eM S).map (πB₀ ∘ₗ πP)
     let fC : directSumSubmodule eM S →ₗ[A] C :=
-      { toFun := fun z ↦ ⟨(πB₀ ∘ₗ πP) z.1, z.1, z.2, rfl⟩
-        map_add' := fun a b ↦ Subtype.ext (map_add _ a.1 b.1)
-        map_smul' := fun r a ↦ Subtype.ext (map_smul _ r a.1) }
+      { toFun := fun z ↦ ⟨(πB₀ ∘ₗ πP) z.val, z.val, z.property, rfl⟩
+        map_add' := fun a b ↦ Subtype.ext (map_add _ a.val b.val)
+        map_smul' := fun r a ↦ Subtype.ext (map_smul _ r a.val) }
     have hCcg : IsCountablyGenerated A C :=
       hScg.of_surjective fC fun ⟨_, z, hz, hy⟩ ↦ ⟨⟨z, hz⟩, Subtype.ext hy⟩
     obtain ⟨T, hTcnt, hCT⟩ := exists_countable_directSumSubmodule_le eM hCcg
@@ -839,15 +845,15 @@ private lemma kaplansky_extend {ι : Type w} [DecidableEq ι] {M : Type v} [AddC
       (mem_directSumSubmodule_support eM y)
   let seq : ℕ → {S : Set ι // S ⊆ J₀ᶜ ∧ S.Countable} :=
     Nat.rec ⟨K0, hK0_sub, hK0_cnt⟩ fun _ prev ↦
-      let res := hstep prev.1 prev.2.1 prev.2.2
+      let res := hstep prev.val prev.property.1 prev.property.2
       ⟨res.choose, res.choose_spec.2.1, res.choose_spec.2.2.1⟩
-  let K : ℕ → Set ι := fun n ↦ (seq n).1
+  let K : ℕ → Set ι := fun n ↦ (seq n).val
   have hK_map : ∀ n, (directSumSubmodule eM (K n)).map (πB₀ ∘ₗ πP) ≤
       directSumSubmodule eM (K (n + 1)) := fun n ↦
-    (hstep (K n) (seq n).2.1 (seq n).2.2).choose_spec.2.2.2
+    (hstep (K n) (seq n).property.1 (seq n).property.2).choose_spec.2.2.2
   let ΔJ : Set ι := ⋃ n, K n
-  refine ⟨ΔJ, Set.iUnion_subset fun n ↦ (seq n).2.1,
-    Set.countable_iUnion fun n ↦ (seq n).2.2, ?_, ?_⟩
+  refine ⟨ΔJ, Set.iUnion_subset fun n ↦ (seq n).property.1,
+    Set.countable_iUnion fun n ↦ (seq n).property.2, ?_, ?_⟩
   · have hxsum : πA₀ x + πB₀ x = x := Submodule.projection_add_projection_eq_self hA₀B₀ x
     rw [← hxsum, directSumSubmodule_union]
     exact Submodule.add_mem_sup (Submodule.projection_apply_mem hA₀B₀ x)
@@ -897,7 +903,7 @@ private lemma kaplansky_step_split {ι : Type w} [DecidableEq ι] {M : Type v} [
       Subtype.ext (Submodule.disjoint_def.mp hAB_disj (x : M) hxA hxB),
       codisjoint_iff.mpr (Submodule.eq_top_iff'.mpr fun x ↦ ?_)⟩
     obtain ⟨a, ha, b, hb, hab⟩ :=
-      Submodule.mem_sup.mp (show (x : M) ∈ A₀ ⊔ B by rw [hA₁_eq]; exact x.2)
+      Submodule.mem_sup.mp (show (x : M) ∈ A₀ ⊔ B by rw [hA₁_eq]; exact x.property)
     exact Submodule.mem_sup.mpr ⟨⟨a, hA₀_le ha⟩, ha, ⟨b, hB_le hb⟩, hb, Subtype.ext hab⟩
   let P₁ : Submodule A A₁ := P.comap A₁.subtype
   let Q₁ : Submodule A A₁ := Q.comap A₁.subtype
@@ -905,11 +911,11 @@ private lemma kaplansky_step_split {ι : Type w} [DecidableEq ι] {M : Type v} [
     refine ⟨Submodule.disjoint_def.mpr fun x hxP hxQ ↦
       Subtype.ext (Submodule.disjoint_def.mp hPQ.disjoint (x : M) hxP hxQ),
       codisjoint_iff.mpr (Submodule.eq_top_iff'.mpr fun x ↦ ?_)⟩
-    have hxP : (⟨πP (x : M), hJ₁ (x : M) x.2⟩ : A₁) ∈ P₁ :=
+    have hxP : (⟨πP (x : M), hJ₁ (x : M) x.property⟩ : A₁) ∈ P₁ :=
       Submodule.projection_apply_mem hPQ (x : M)
     have hqA₁ : πQ (x : M) ∈ A₁ := by
       rw [show πQ (x : M) = (x : M) - πP (x : M) from eq_sub_of_add_eq' (hPQ_sum (x : M))]
-      exact A₁.sub_mem x.2 (hJ₁ (x : M) x.2)
+      exact A₁.sub_mem x.property (hJ₁ (x : M) x.property)
     have hxQ : (⟨πQ (x : M), hqA₁⟩ : A₁) ∈ Q₁ := Submodule.projection_apply_mem hPQ.symm (x : M)
     exact Submodule.mem_sup.mpr ⟨_, hxP, _, hxQ, Subtype.ext (hPQ_sum (x : M))⟩
   let P₀' : Submodule A A₁ := (A₀ ⊓ P).comap A₁.subtype
@@ -926,17 +932,17 @@ private lemma kaplansky_step_split {ι : Type w} [DecidableEq ι] {M : Type v} [
       (∀ z ∈ A₀, π z ∈ A₀) → (∀ m, π m ∈ U) →
       ↥(U.comap A₁.subtype) →ₗ[A]
         ↥(((A₀ ⊓ U).comap A₁.subtype).comap (U.comap A₁.subtype).subtype) := fun {U} π hπA hπU ↦
-    { toFun := fun p ↦ ⟨⟨⟨π (A₀'.subtype (ρ p.1) : M), hA₀_le (hπA _ (ρ p.1).2)⟩, hπU _⟩,
-        ⟨hπA _ (ρ p.1).2, hπU _⟩⟩
+    { toFun := fun p ↦ ⟨⟨⟨π (A₀'.subtype (ρ p.val) : M), hA₀_le (hπA _ (ρ p.val).property)⟩, hπU _⟩,
+        ⟨hπA _ (ρ p.val).property, hπU _⟩⟩
       map_add' := fun p q ↦ by
         ext1; ext1; ext1
-        change π ((A₀'.subtype (ρ (p.1 + q.1)) : A₁) : M) =
-          π ((A₀'.subtype (ρ p.1) : A₁) : M) + π ((A₀'.subtype (ρ q.1) : A₁) : M)
+        change π ((A₀'.subtype (ρ (p.val + q.val)) : A₁) : M) =
+          π ((A₀'.subtype (ρ p.val) : A₁) : M) + π ((A₀'.subtype (ρ q.val) : A₁) : M)
         simp only [map_add, Submodule.coe_add]
       map_smul' := fun r p ↦ by
         ext1; ext1; ext1
-        change π ((A₀'.subtype (ρ (r • p.1)) : A₁) : M) =
-          r • π ((A₀'.subtype (ρ p.1) : A₁) : M)
+        change π ((A₀'.subtype (ρ (r • p.val)) : A₁) : M) =
+          r • π ((A₀'.subtype (ρ p.val) : A₁) : M)
         simp only [map_smul, Submodule.coe_smul] }
   let σ : P₁ →ₗ[A] ↥(P₀'.comap P₁.subtype) := mkProj πP hJ₀ (Submodule.projection_apply_mem hPQ)
   let τ : Q₁ →ₗ[A] ↥(Q₀'.comap Q₁.subtype) :=
@@ -946,9 +952,10 @@ private lemma kaplansky_step_split {ι : Type w} [DecidableEq ι] {M : Type v} [
       (x : ↥(((A₀ ⊓ U).comap A₁.subtype).comap (U.comap A₁.subtype).subtype)),
       mkProj π hπA hπU x = x := fun π _ _ hπL x ↦ by
     apply Subtype.ext; apply Subtype.ext; apply Subtype.ext
-    have hρ : ρ x.1.1 = ⟨x.1.1, x.2.1⟩ := Submodule.projectionOnto_apply_of_mem_left hA₀B' x.2.1
-    change π ((A₀'.subtype (ρ x.1.1) : A₁) : M) = ((x.1.1 : A₁) : M)
-    rw [hρ]; exact hπL _ x.2.2
+    have hρ : ρ x.val.val = ⟨x.val.val, x.property.1⟩ :=
+      Submodule.projectionOnto_apply_of_mem_left hA₀B' x.property.1
+    change π ((A₀'.subtype (ρ x.val.val) : A₁) : M) = ((x.val.val : A₁) : M)
+    rw [hρ]; exact hπL _ x.property.2
   have hσ_idem : ∀ x : ↥(P₀'.comap P₁.subtype), σ x = x :=
     hmkProj_idem πP hJ₀ _ fun _ h ↦ Submodule.projection_apply_of_mem_left hPQ h
   have hτ_idem : ∀ x : ↥(Q₀'.comap Q₁.subtype), τ x = x :=
@@ -968,7 +975,7 @@ private lemma kaplansky_step_split {ι : Type w} [DecidableEq ι] {M : Type v} [
     · have hy0 : y ∈ U₀'.comap U₁.subtype := by change U₁.subtype y ∈ U₀'; rw [hyx]; exact hx0
       have h0 := hf ⟨y, hy0⟩
       rw [LinearMap.mem_ker.mp hyker] at h0
-      exact hyx ▸ congrArg (fun t : ↥(U₀'.comap U₁.subtype) ↦ (t.1.1 : A₁)) h0.symm
+      exact hyx ▸ congrArg (fun t : ↥(U₀'.comap U₁.subtype) ↦ (t.val.val : A₁)) h0.symm
     · obtain ⟨u, hu, v, hv, huv⟩ :=
         Submodule.mem_sup.mp (hcompl.sup_eq_top.symm ▸ (Submodule.mem_top : (⟨x, hxU⟩ : U₁) ∈ ⊤))
       have hxuv : (u : A₁) + (v : A₁) = x := congrArg (fun t : U₁ ↦ (t : A₁)) huv
@@ -1009,7 +1016,7 @@ private lemma kaplansky_step_split {ι : Type w} [DecidableEq ι] {M : Type v} [
   let K : Submodule A P := K_M.comap P.subtype
   refine ⟨K, Submodule.disjoint_def.mpr fun ⟨x, hxP⟩ hxA₀ ⟨y, hy, hyx⟩ ↦ ?_,
       le_antisymm (sup_le (fun ⟨x, hxP⟩ hxA₀ ↦ hA₀_le hxA₀)
-        fun ⟨x, hxP⟩ ⟨y, hy, hyx⟩ ↦ by change P.subtype ⟨x, hxP⟩ ∈ A₁; rw [← hyx]; exact y.2)
+        fun ⟨x, hxP⟩ ⟨y, hy, hyx⟩ ↦ by change P.subtype ⟨x, hxP⟩ ∈ A₁; rw [← hyx]; exact y.property)
         fun ⟨x, hxP⟩ hxA₁ ↦ ?_,
       (isCountablyGenerated_congr ((Submodule.comapSubtypeEquivOfLe hK_M_le_P).trans
         (Submodule.equivMapOfInjective _ A₁.injective_subtype K').symm)).mpr hK'_cg⟩
@@ -1040,21 +1047,24 @@ theorem kaplansky_directSum_decomposition {ι : Type w} {M : Type v}
     rw [directSumSubmodule_empty, Submodule.mem_bot] at ha ⊢; rw [ha, map_zero]
   let stepNext : Ordinal.{v} → State → State := fun a prev ↦
     if ha : a < θ then
-      let ext := kaplansky_extend hGcg eM hPQ prev.1 prev.2
+      let ext := kaplansky_extend hGcg eM hPQ prev.val prev.property
         (Ordinal.enum (WellOrderingRel (α := M)) ⟨a, ha⟩)
-      ⟨prev.1 ∪ ext.choose, ext.choose_spec.2.2.2⟩
+      ⟨prev.val ∪ ext.choose, ext.choose_spec.2.2.2⟩
     else prev
   let stepLim : ∀ a : Ordinal.{v}, Order.IsSuccLimit a → (∀ b < a, State) → State :=
-    fun a _ f ↦ ⟨⋃ b : Set.Iio a, (f b.1 b.2).1, fun x hx ↦ by
+    fun a _ f ↦ ⟨⋃ b : Set.Iio a, (f b.val b.property).val, fun x hx ↦ by
       rw [directSumSubmodule_iUnion] at hx ⊢
-      have hle : (⨆ b : Set.Iio a, directSumSubmodule eM (f b.1 b.2).1).map (P.projection Q hPQ) ≤
-          ⨆ b : Set.Iio a, directSumSubmodule eM (f b.1 b.2).1 := by
+      have hle :
+          (⨆ b : Set.Iio a, directSumSubmodule eM (f b.val b.property).val).map
+            (P.projection Q hPQ) ≤
+          ⨆ b : Set.Iio a, directSumSubmodule eM (f b.val b.property).val := by
         rw [Submodule.map_iSup]
-        exact iSup_le fun b ↦ le_iSup_of_le b (fun y ⟨z, hz, hy⟩ ↦ hy ▸ (f b.1 b.2).2 z hz)
+        exact iSup_le fun b ↦
+          le_iSup_of_le b (fun y ⟨z, hz, hy⟩ ↦ hy ▸ (f b.val b.property).property z hz)
       exact hle (Submodule.mem_map_of_mem hx)⟩
   let stepFn : Ordinal.{v} → State := fun o ↦ Ordinal.limitRecOn o ⟨∅, hInv0⟩ stepNext stepLim
-  let J : Ordinal.{v} → Set ι := fun o ↦ (stepFn o).1
-  have hJ_inv : ∀ o, KaplanskyInv eM hPQ (J o) := fun o ↦ (stepFn o).2
+  let J : Ordinal.{v} → Set ι := fun o ↦ (stepFn o).val
+  have hJ_inv : ∀ o, KaplanskyInv eM hPQ (J o) := fun o ↦ (stepFn o).property
   have hJ_zero : J 0 = ∅ := by dsimp [J, stepFn]; rw [Ordinal.limitRecOn_zero]
   have hJ_succ : ∀ (a : Ordinal.{v}) (ha : a < θ),
       ∃ ΔJ : Set ι, ΔJ ⊆ (J a)ᶜ ∧ ΔJ.Countable ∧
@@ -1067,12 +1077,12 @@ theorem kaplansky_directSum_decomposition {ι : Type w} {M : Type v}
     dsimp only [J, stepFn]; rw [Ordinal.limitRecOn_add_one]; dsimp only [stepNext]
     split_ifs
     rfl
-  have hJ_limit : ∀ o : Ordinal.{v}, Order.IsSuccLimit o → J o = ⋃ b : Set.Iio o, J b.1 := by
+  have hJ_limit : ∀ o : Ordinal.{v}, Order.IsSuccLimit o → J o = ⋃ b : Set.Iio o, J b.val := by
     intro o ho; dsimp only [J, stepFn]; rw [Ordinal.limitRecOn_limit _ _ _ _ ho]
   have hJ_mono : Monotone J := by
     intro a b hab
     induction b using Ordinal.limitRecOn generalizing a with
-    | zero => rw [le_zero_iff.mp hab]
+    | zero => rw [nonpos_iff_eq_zero.mp hab]
     | add_one b ih =>
       have hstep : J b ⊆ J (b + 1) := by
         by_cases hb : b < θ
@@ -1085,7 +1095,7 @@ theorem kaplansky_directSum_decomposition {ι : Type w} {M : Type v}
       · exact Set.Subset.rfl
     | limit b hb _ =>
       rcases lt_or_eq_of_le hab with hlt | rfl
-      · rw [hJ_limit b hb]; exact Set.subset_iUnion (fun c : Set.Iio b ↦ J c.1) ⟨a, hlt⟩
+      · rw [hJ_limit b hb]; exact Set.subset_iUnion (fun c : Set.Iio b ↦ J c.val) ⟨a, hlt⟩
       · exact Set.Subset.rfl
   let A_ord : Ordinal.{v} → Submodule A M := fun o ↦ directSumSubmodule eM (J o)
   have hA_mono : Monotone A_ord := fun _ _ hab ↦ directSumSubmodule_mono eM (hJ_mono hab)
@@ -1096,16 +1106,16 @@ theorem kaplansky_directSum_decomposition {ι : Type w} {M : Type v}
     rw [Ordinal.enum_typein _ m, ← hJ_eq] at hm_mem
     exact hA_mono (Order.add_one_le_of_lt ha) hm_mem
   have hstep_split : ∀ α : Set.Iio θ,
-      ∃ K : Submodule A P, Disjoint ((A_ord α.1).comap P.subtype) K ∧
-        ((A_ord α.1).comap P.subtype) ⊔ K = (A_ord (α.1 + 1)).comap P.subtype ∧
+      ∃ K : Submodule A P, Disjoint ((A_ord α.val).comap P.subtype) K ∧
+        ((A_ord α.val).comap P.subtype) ⊔ K = (A_ord (α.val + 1)).comap P.subtype ∧
         IsCountablyGenerated A K := fun α ↦ by
-    obtain ⟨ΔJ, hΔsub, hΔcnt, _, hJ_eq⟩ := hJ_succ α.1 α.2
+    obtain ⟨ΔJ, hΔsub, hΔcnt, _, hJ_eq⟩ := hJ_succ α.val α.property
     obtain ⟨K, hdisj, hsup, hcg⟩ := kaplansky_step_split hGcg eM hPQ
-      (disjoint_compl_right.mono_right hΔsub) hΔcnt (hJ_inv α.1) (hJ_eq ▸ hJ_inv (α.1 + 1))
+      (disjoint_compl_right.mono_right hΔsub) hΔcnt (hJ_inv α.val) (hJ_eq ▸ hJ_inv (α.val + 1))
     exact ⟨K, hdisj, by simpa [A_ord, hJ_eq] using hsup, hcg⟩
   let K_ord : Set.Iio θ → Submodule A P := fun α ↦ (hstep_split α).choose
   have hP_prefix : ∀ o : Ordinal.{v}, o ≤ θ →
-      (⨆ (α : Set.Iio θ) (_ : α.1 < o), K_ord α) = (A_ord o).comap P.subtype := by
+      (⨆ (α : Set.Iio θ) (_ : α.val < o), K_ord α) = (A_ord o).comap P.subtype := by
     intro o ho
     induction o using Ordinal.limitRecOn with
     | zero =>
@@ -1114,8 +1124,8 @@ theorem kaplansky_directSum_decomposition {ι : Type w} {M : Type v}
     | add_one a ih =>
       have haθ : a < θ := lt_of_lt_of_le (Order.lt_add_one_iff.mpr le_rfl) ho
       let α₀ : Set.Iio θ := ⟨a, haθ⟩
-      have hset : (⨆ (α : Set.Iio θ) (_ : α.1 < a + 1), K_ord α) =
-          (⨆ (α : Set.Iio θ) (_ : α.1 < a), K_ord α) ⊔ K_ord α₀ := by
+      have hset : (⨆ (α : Set.Iio θ) (_ : α.val < a + 1), K_ord α) =
+          (⨆ (α : Set.Iio θ) (_ : α.val < a), K_ord α) ⊔ K_ord α₀ := by
         refine le_antisymm (iSup₂_le fun α hα ↦ ?_) (sup_le (iSup₂_le fun α hα ↦ ?_) ?_)
         · rcases lt_or_eq_of_le (Order.lt_add_one_iff.mp hα) with hlt | heq
           · exact le_sup_of_le_left (le_iSup₂_of_le α hlt le_rfl)
@@ -1125,33 +1135,33 @@ theorem kaplansky_directSum_decomposition {ι : Type w} {M : Type v}
       rw [hset, ih haθ.le, (hstep_split α₀).choose_spec.2.1]
     | limit o ho_lim ih =>
       have hA_comap : (A_ord o).comap P.subtype =
-          ⨆ b : Set.Iio o, (A_ord b.1).comap P.subtype := by
-        refine le_antisymm ?_ (iSup_le fun b x hx ↦ hA_mono b.2.le hx)
+          ⨆ b : Set.Iio o, (A_ord b.val).comap P.subtype := by
+        refine le_antisymm ?_ (iSup_le fun b x hx ↦ hA_mono b.property.le hx)
         rintro ⟨x, hxP⟩ hxA
-        have hxAo : x ∈ ⨆ b : Set.Iio o, A_ord b.1 := by
+        have hxAo : x ∈ ⨆ b : Set.Iio o, A_ord b.val := by
           change x ∈ A_ord o at hxA
-          rwa [show A_ord o = ⨆ b : Set.Iio o, A_ord b.1 by
+          rwa [show A_ord o = ⨆ b : Set.Iio o, A_ord b.val by
             simp only [A_ord, hJ_limit o ho_lim, directSumSubmodule_iUnion]] at hxA
         have : Nonempty (Set.Iio o) := ho_lim.nonempty_Iio.to_subtype
-        have hdir : Directed (· ≤ ·) fun b : Set.Iio o ↦ A_ord b.1 :=
-          fun a b ↦ ⟨max a b, hA_mono (le_max_left a.1 b.1), hA_mono (le_max_right a.1 b.1)⟩
+        have hdir : Directed (· ≤ ·) fun b : Set.Iio o ↦ A_ord b.val :=
+          fun a b ↦ ⟨max a b, hA_mono (le_max_left a.val b.val), hA_mono (le_max_right a.val b.val)⟩
         obtain ⟨b, hxb⟩ := (Submodule.mem_iSup_of_directed _ hdir).mp hxAo
         exact Submodule.mem_iSup_of_mem b hxb
-      have hK_split : (⨆ (α : Set.Iio θ) (_ : α.1 < o), K_ord α) =
-          ⨆ b : Set.Iio o, ⨆ (α : Set.Iio θ) (_ : α.1 < b.1), K_ord α := by
+      have hK_split : (⨆ (α : Set.Iio θ) (_ : α.val < o), K_ord α) =
+          ⨆ b : Set.Iio o, ⨆ (α : Set.Iio θ) (_ : α.val < b.val), K_ord α := by
         refine le_antisymm (iSup₂_le fun α hα ↦ ?_) (iSup_le fun b ↦ iSup₂_le fun α hα ↦ ?_)
-        · have hsucc : α.1 + 1 < o := by rw [← Order.succ_eq_add_one]; exact ho_lim.succ_lt hα
-          exact le_iSup_of_le ⟨α.1 + 1, hsucc⟩
+        · have hsucc : α.val + 1 < o := by rw [← Order.succ_eq_add_one]; exact ho_lim.succ_lt hα
+          exact le_iSup_of_le ⟨α.val + 1, hsucc⟩
             (le_iSup₂_of_le α (Order.lt_add_one_iff.mpr le_rfl) le_rfl)
-        · exact le_iSup₂_of_le α (lt_trans hα b.2) le_rfl
+        · exact le_iSup₂_of_le α (lt_trans hα b.property) le_rfl
       rw [hK_split, hA_comap]
-      exact iSup_congr fun b ↦ ih b.1 b.2 (b.2.le.trans ho)
+      exact iSup_congr fun b ↦ ih b.val b.property (b.property.le.trans ho)
   have hK_indep : iSupIndep K_ord := iSupIndep_of_disjoint_iSup_lt fun α ↦ by
-    have hlt : (⨆ β < α, K_ord β) = ⨆ (β : Set.Iio θ) (_ : β.1 < α.1), K_ord β := rfl
-    rw [hlt, hP_prefix α.1 α.2.le]; exact (hstep_split α).choose_spec.1.symm
+    have hlt : (⨆ β < α, K_ord β) = ⨆ (β : Set.Iio θ) (_ : β.val < α.val), K_ord β := rfl
+    rw [hlt, hP_prefix α.val α.property.le]; exact (hstep_split α).choose_spec.1.symm
   have hK_top : ⨆ α : Set.Iio θ, K_ord α = ⊤ := by
-    have heq : (⨆ α : Set.Iio θ, K_ord α) = ⨆ (α : Set.Iio θ) (_ : α.1 < θ), K_ord α :=
-      le_antisymm (iSup_le fun α ↦ le_iSup₂_of_le α α.2 le_rfl)
+    have heq : (⨆ α : Set.Iio θ, K_ord α) = ⨆ (α : Set.Iio θ) (_ : α.val < θ), K_ord α :=
+      le_antisymm (iSup_le fun α ↦ le_iSup₂_of_le α α.property le_rfl)
         (iSup₂_le fun α _ ↦ le_iSup_of_le α le_rfl)
     rw [heq, hP_prefix θ le_rfl, hA_top, Submodule.comap_top]
   let eIdx : M ≃ Set.Iio θ := (Ordinal.enum (WellOrderingRel (α := M))).toEquiv.symm
@@ -1231,7 +1241,8 @@ private lemma exists_linearEquiv_directSum_of_isCompl_cjw {ι : Type w} {M : Typ
         obtain ⟨_, ⟨b, hb, rfl⟩, q, hq, hbq⟩ := Submodule.mem_sup.mp hx'
         have hbq' : (b : M) + q = (a : M) := hbq
         have hsub : (a : M) - (b : M) = q := (eq_sub_of_add_eq' hbq').symm
-        have hq0 : q = 0 := Submodule.disjoint_def.mp hPQ.disjoint q (hsub ▸ P.sub_mem a.2 b.2) hq
+        have hq0 : q = 0 := Submodule.disjoint_def.mp hPQ.disjoint q
+          (hsub ▸ P.sub_mem a.property b.property) hq
         have ha0 : a = 0 := Submodule.disjoint_def.mp hP_sub.disjoint a ha
           ((Subtype.ext (sub_eq_zero.mp (hsub.trans hq0))) ▸ hb)
         simp [ha0]
@@ -1261,20 +1272,20 @@ private lemma exists_linearEquiv_directSum_of_isCompl_cjw {ι : Type w} {M : Typ
       exists_linearEquiv_directSum_of_isCountablyGenerated_of_isCompl hG_u2ex eM_u hKu_compl
         ((isCountablyGenerated_congr heK_u).mp (hKcg k))
     have hpiece : ∀ n : ℕ, ∃ p : F n → Prop,
-        Nonempty (K_sub n ≃ₗ[A] ⨁ i : {i : F n // p i}, G i.1) := by
+        Nonempty (K_sub n ≃ₗ[A] ⨁ i : {i : F n // p i}, G i.val) := by
       intro n
       obtain ⟨L₁, L₂, hL, ⟨heKL⟩⟩ := hKsn n
-      let eFG : (⨁ i : F n, G_u i.1) ≃ₗ[A] ⨁ i : F n, G i.1 :=
-        DirectSum.congrLinearEquiv fun i ↦ e_G i.1
-      let L₁' : Submodule A (⨁ i : F n, G i.1) := L₁.map eFG.toLinearMap
-      let L₂' : Submodule A (⨁ i : F n, G i.1) := L₂.map eFG.toLinearMap
+      let eFG : (⨁ i : F n, G_u i.val) ≃ₗ[A] ⨁ i : F n, G i.val :=
+        DirectSum.congrLinearEquiv fun i ↦ e_G i.val
+      let L₁' : Submodule A (⨁ i : F n, G i.val) := L₁.map eFG.toLinearMap
+      let L₂' : Submodule A (⨁ i : F n, G i.val) := L₂.map eFG.toLinearMap
       have hL' : IsCompl L₁' L₂' := (Submodule.orderIsoMapComap eFG).isCompl hL
       obtain ⟨p, ⟨eLp⟩⟩ := exists_sub_linearEquiv_of_isCompl_finite
-        (fun i : F n ↦ hGloc i.1) (LinearEquiv.refl A _) hL'
+        (fun i : F n ↦ hGloc i.val) (LinearEquiv.refl A _) hL'
       exact ⟨p, ⟨heKL.trans ((Submodule.equivMapOfInjective _ eFG.injective L₁).trans eLp)⟩⟩
     choose p hp using hpiece
     let β := Σ n : ℕ, {j : F n // p n j}
-    let f : β → ι := fun t ↦ t.2.1.1
+    let f : β → ι := fun t ↦ t.2.val.val
     have hK_u_eq : K_u ≃ₗ[A] ⨁ t : β, G (f t) := by
       have hInt : DirectSum.IsInternal K_sub :=
         (DirectSum.isInternal_submodule_iff_iSupIndep_and_iSup_eq_top K_sub).mpr ⟨hKsi, hKst⟩
@@ -1302,7 +1313,7 @@ theorem crawleyJonssonWarfield {ι : Type w} {M : Type v} [AddCommGroup M] [Modu
     (hGloc : ∀ i, IsLocalRing (Module.End A (G i)))
     (eM : M ≃ₗ[A] ⨁ i, G i) {P Q : Submodule A M} (hPQ : IsCompl P Q) :
     ∃ S : Set ι,
-      Nonempty (P ≃ₗ[A] ⨁ i : S, G i.1) ∧ Nonempty (Q ≃ₗ[A] ⨁ i : (Sᶜ : Set ι), G i.1) := by
+      Nonempty (P ≃ₗ[A] ⨁ i : S, G i.val) ∧ Nonempty (Q ≃ₗ[A] ⨁ i : (Sᶜ : Set ι), G i.val) := by
   classical
   obtain ⟨αP, fP, ⟨eP⟩⟩ := exists_linearEquiv_directSum_of_isCompl_cjw hGcg hGloc eM hPQ
   obtain ⟨αQ, fQ, ⟨eQ⟩⟩ := exists_linearEquiv_directSum_of_isCompl_cjw hGcg hGloc eM hPQ.symm
@@ -1319,9 +1330,9 @@ theorem crawleyJonssonWarfield {ι : Type w} {M : Type v} [AddCommGroup M] [Modu
   let equivRange : ∀ {γ : Type (max v w)} (g : γ → ι), Function.Injective g → (γ ≃ Set.range g) :=
     fun g hg ↦
       { toFun := fun x ↦ ⟨g x, ⟨x, rfl⟩⟩
-        invFun := fun i ↦ i.2.choose
+        invFun := fun i ↦ i.property.choose
         left_inv := fun x ↦ hg (⟨x, rfl⟩ : ∃ y, g y = g x).choose_spec
-        right_inv := fun i ↦ Subtype.ext i.2.choose_spec }
+        right_inv := fun i ↦ Subtype.ext i.property.choose_spec }
   have hSc_eq : (Sᶜ : Set ι) = Set.range (σ ∘ Sum.inr) := Set.ext fun i ↦ by
     constructor
     · intro hi; rcases hσi : σ.symm i with a | b
@@ -1331,7 +1342,7 @@ theorem crawleyJonssonWarfield {ι : Type w} {M : Type v} [AddCommGroup M] [Modu
   let hmk : ∀ {U : Type v} [AddCommGroup U] [Module A U] {β : Type (max v w)}
       {f g : β → ι} (hg : Function.Injective g) (eU : U ≃ₗ[A] ⨁ b : β, G (f b))
       (hcomp : ∀ b, Nonempty (G (f b) ≃ₗ[A] G (g b))),
-      Nonempty (U ≃ₗ[A] ⨁ i : Set.range g, G i.1) := by
+      Nonempty (U ≃ₗ[A] ⨁ i : Set.range g, G i.val) := by
     intro U _ _ β f g hg eU hcomp
     let eR : β ≃ Set.range g := equivRange g hg
     exact ⟨eU.trans ((DirectSum.congrLinearEquiv fun b ↦ (hcomp b).some).trans
@@ -1352,7 +1363,7 @@ theorem crawleyJonssonWarfield_of_finite {ι : Type w} {M : Type v} [AddCommGrou
     (hGloc : ∀ i, IsLocalRing (Module.End A (G i)))
     (eM : M ≃ₗ[A] ⨁ i, G i) {P Q : Submodule A M} (hPQ : IsCompl P Q) :
     ∃ S : Set ι,
-      Nonempty (P ≃ₗ[A] ⨁ i : S, G i.1) ∧ Nonempty (Q ≃ₗ[A] ⨁ i : (Sᶜ : Set ι), G i.1) :=
+      Nonempty (P ≃ₗ[A] ⨁ i : S, G i.val) ∧ Nonempty (Q ≃ₗ[A] ⨁ i : (Sᶜ : Set ι), G i.val) :=
   crawleyJonssonWarfield (fun i ↦ @IsCountablyGenerated.of_finite A _ (G i) _ _ (hGfin i))
     hGloc eM hPQ
 

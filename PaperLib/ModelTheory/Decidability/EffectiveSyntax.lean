@@ -36,6 +36,12 @@ witnesses.
 
 - Layer 3 effective first-order syntax and theory decidability infrastructure, aligned with
   Tarski–Mostowski–Robinson and Ershov–Lavrov.
+
+## References
+
+* Émilie Charlier, Pierre Popoli, Michel Rigo, *Computing Expansions in Infinitely Many Cantor
+  Real Bases via a Single Transducer*, arXiv:2507.04848 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

@@ -8,7 +8,10 @@ import Mathlib.Analysis.InnerProductSpace.LinearMap
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
 import TauCeti.Analysis.Normed.Lp.Dual
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Opial and Uniform Opial Properties

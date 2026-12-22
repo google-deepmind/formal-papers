@@ -40,6 +40,12 @@ polynomials `antitoneRecurrencePoly m a` (`2 ≤ m`, `a₀ ≥ a₁ ≥ ⋯ ≥ 
   `Polynomial.not_lt_antitoneDominantRoot_half_half`,
   `Polynomial.not_exists_pos_isRoot_one_neg_one`: positive golden-ratio witness and hypothesis
   sharpness witnesses when `1 < ∑ a j` or `0 < a (m - 1)` fails.
+
+## References
+
+* Gersica Freitas, Alessandra Kreutz, Jean Lelis, Elaine Silva, *On the Sequences of
+  $(q,k)$-Generalized Fibonacci Numbers*, arXiv:2211.08941 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section

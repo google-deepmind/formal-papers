@@ -72,6 +72,11 @@ the origin:
   `Matrix.hasFDerivAt_colSoftmax_completeConsensus`,
   `Matrix.hasFDerivAt_colSoftmax_comp_rowSoftmax_zero`,
   `Matrix.isLittleO_colSoftmax_comp_rowSoftmax_zero`.
+
+## References
+
+* Michela Lapenna, Rita Fioresi, Bahman Gharesifard, *Sinkhorn doubly stochastic attention rank
+  decay analysis*, arXiv:2604.07925 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -620,7 +625,7 @@ theorem hasFDerivAt_softmax_zero {ι : Type*} [Fintype ι] [DecidableEq ι] :
         (HasFDerivAt.sum (u := Finset.univ) fun j _ ↦ hden_j j).congr_of_eventuallyEq
           (Filter.Eventually.of_forall fun x ↦ by simp)
       have hden0 : (∑ j : ι, Real.exp ((0 : ι → ℝ) j)) ≠ 0 :=
-        (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+        (Finset.sum_exp_pos Finset.univ Finset.univ_nonempty _).ne'
       have hmul : HasFDerivAt (fun x : ι → ℝ ↦ Finset.univ.softmax x i) _ 0 :=
         hnum.mul ((hasDerivAt_inv hden0).comp_hasFDerivAt 0 hden)
       refine hmul.congr_fderiv ?_

@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Complex.WeightedBanach.MoebiusKernels
 public import PaperLib.Analysis.UnconditionalBasisRigidity.PolydiscHardyCore
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
@@ -39,6 +40,11 @@ polar-coordinate integration `Complex.lintegral_normalizedWeightedDiskAreaMeasur
   `Complex.normalizedWeightedDiskAreaMeasure_univ`.
 * `Complex.hasSum_norm_sq_unitCircle`.
 * `Complex.guardedEnormRpow`, `Complex.measurable_guardedEnormRpow`.
+
+## References
+
+* Aakriti Sharma, Ajay K. Sharma, *Compact and order bounded sum of weighted differentiation
+  composition operators*, arXiv:2211.08845 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -565,12 +571,13 @@ theorem normalizedWeightedDiskAreaMeasure_univ {α : ℝ} (hα : -1 < α) :
   exact measure_univ
 
 private lemma integral_fourier_eq_zero_bh {n : ℤ} (hn : n ≠ 0) :
-    ∫ ψ : AddCircle (1 : ℝ), fourier (T := 1) n ψ ∂PolydiscHardyCore.unitCircleMeasure = 0 := by
+    ∫ ψ : AddCircle (1 : ℝ), AddCircle.fourier (T :=
+        1) n ψ ∂PolydiscHardyCore.unitCircleMeasure = 0 := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  have hfc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-n)
-  simp only [Pi.single_apply, neg_eq_zero, hn, ↓reduceIte, fourierCoeff, neg_neg, smul_eq_mul,
-    mul_one] at hfc
-  exact hfc
+  have hfc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-n)
+  simp only [AddCircle.fourierCoeff, Pi.single_apply, neg_eq_zero, hn, ↓reduceIte, neg_neg,
+    smul_eq_mul, mul_one] at hfc
+  rwa [PolydiscHardyCore.unitCircleMeasure_def]
 
 /-- Parseval identity on `AddCircle (1 : ℝ)` for analytic power series `f(θ) = ∑' m, b_m e^{2πimθ}`
 with `Summable (fun m ↦ ‖b m‖)`. -/
@@ -658,7 +665,7 @@ theorem hasSum_norm_sq_unitCircle {b : ℕ → ℂ} (hb : Summable fun m : ℕ �
       have hrew : ∀ θ : AddCircle (1 : ℝ),
           (b m * PolydiscHardyCore.circleChar θ ^ m) *
             (star (b n) * PolydiscHardyCore.circleChar (-θ) ^ n) =
-          (b m * star (b n)) * fourier (T := 1) ((m : ℤ) - n) θ := fun θ ↦ by
+          (b m * star (b n)) * AddCircle.fourier (T := 1) ((m : ℤ) - n) θ := fun θ ↦ by
         calc (b m * PolydiscHardyCore.circleChar θ ^ m) *
               (star (b n) * PolydiscHardyCore.circleChar (-θ) ^ n)
             = (b m * star (b n)) *
@@ -667,7 +674,7 @@ theorem hasSum_norm_sq_unitCircle {b : ℕ → ℂ} (hb : Summable fun m : ℕ �
               rw [PolydiscHardyCore.circleChar_neg, ← PolydiscHardyCore.circleChar_inv, inv_pow]
               simp only [zpow_natCast]
               ring
-          _ = (b m * star (b n)) * fourier (T := 1) ((m : ℤ) - n) θ := by
+          _ = (b m * star (b n)) * AddCircle.fourier (T := 1) ((m : ℤ) - n) θ := by
               rw [← zpow_sub₀ (PolydiscHardyCore.circleChar_ne_zero θ),
                 PolydiscHardyCore.circleChar_zpow]
       simp_rw [hrew, integral_const_mul]
@@ -676,7 +683,7 @@ theorem hasSum_norm_sq_unitCircle {b : ℕ → ℂ} (hb : Summable fun m : ℕ �
         have hbn2 : b n * star (b n) = ((‖b n‖ ^ 2 : ℝ) : ℂ) := by
           rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
         rw [hbn2]
-        simp only [sub_self, fourier_zero, integral_const,
+        simp only [sub_self, AddCircle.fourier_zero, integral_const,
           MeasureTheory.probReal_univ, one_smul, mul_one, ↓reduceIte]
       · have hne : (m : ℤ) - n ≠ 0 := by omega
         rw [integral_fourier_eq_zero_bh hne, mul_zero]

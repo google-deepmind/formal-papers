@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Normed.AsymmetricNorm.DualCone
 public import Mathlib.Analysis.Convex.Basic
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.Data.EReal.Quantale
 
 /-!
 # Asymmetric Fenchel Conjugates, Preconjugates, and Right Cone Derivatives
@@ -98,6 +99,8 @@ and asymmetrically normed real vector spaces:
   Normed Linear Space*, Quaestiones Mathematicae (2003), DOI: `10.2989/16073600309486046`.
 - S. Romaguera and M. Sanchis, *Properties of the normed cone of semi-Lipschitz functions*,
   Acta Math. Hungar. 108 (2005), 55–70, DOI: `10.1007/s10474-005-0208-9`.
+* Jan Fischer, Jobst Ziebell, *Tikhonov Well-Posedness and Differentiability on Asymmetrically
+  Normed Spaces*, arXiv:2504.00675 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,7 +179,7 @@ theorem isEpigraphConvex_iff_convex_real {E : Type*} [AddCommGroup E] [Module �
   refine ⟨fun h q₁ hq₁ q₂ hq₂ a b ha hb hab ↦ ?_, fun h q₁ hq₁ q₂ hq₂ a b _ _ hab ↦ ?_⟩
   · let a' : ℝ≥0 := ⟨a, ha⟩
     let b' : ℝ≥0 := ⟨b, hb⟩
-    have hab' : a' + b' = 1 := Subtype.ext hab
+    have hab' : a' + b' = 1 := NNReal.eq hab
     have hmem := h hq₁ hq₂ a'.coe_nonneg b'.coe_nonneg hab'
     have hsmul : a' • q₁ + b' • q₂ = a • q₁ + b • q₂ := rfl
     rwa [hsmul] at hmem
@@ -425,8 +428,8 @@ theorem fenchelConj_add_const (p : AsymmetricNorm E) (f : E → EReal) (r : ℝ)
     (φ : DualCone (conj p)) :
     fenchelConj p (fun x ↦ f x + (r : EReal)) φ = fenchelConj p f φ - (r : EReal) := by
   simp only [fenchelConj_apply]
-  rw [← EReal.iSup_sub_coe]
-  exact iSup_congr fun x ↦ EReal.coe_sub_add_coe (f x) (φ x) r
+  conv_rhs => rw [sub_eq_add_neg, AddQuantale.iSup_add_distrib]
+  exact iSup_congr fun x ↦ (EReal.coe_sub_add_coe (f x) (φ x) r).trans (sub_eq_add_neg _ _)
 
 /-- Adding a real constant $r$ to $g$ subtracts $r$ from the asymmetric Fenchel preconjugate:
 $(g + r)^*(x) = g^*(x) - r$. -/
@@ -434,8 +437,8 @@ theorem fenchelPreconj_add_const (p : AsymmetricNorm E) (g : DualCone (conj p) �
     (x : E) :
     fenchelPreconj p (fun φ ↦ g φ + (r : EReal)) x = fenchelPreconj p g x - (r : EReal) := by
   simp only [fenchelPreconj_apply]
-  rw [← EReal.iSup_sub_coe]
-  exact iSup_congr fun φ ↦ EReal.coe_sub_add_coe (g φ) (φ x) r
+  conv_rhs => rw [sub_eq_add_neg, AddQuantale.iSup_add_distrib]
+  exact iSup_congr fun φ ↦ (EReal.coe_sub_add_coe (g φ) (φ x) r).trans (sub_eq_add_neg _ _)
 
 /-- The asymmetric Fenchel conjugate $f^*$ has $\mathbb{R}_{\ge 0}$-convex real epigraph on
 $\mathrm{DualCone}(p^*)$ for every $f : E \to \overline{\mathbb{R}}$. -/

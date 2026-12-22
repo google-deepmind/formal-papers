@@ -114,8 +114,8 @@ private theorem contDiffAt_splittingCLM {i ξ : V → E} {x : V} {n : WithTop �
     (hi : ContDiffAt ℝ (n + 1) i x) (hξ : ContDiffAt ℝ n ξ x) :
     ContDiffAt ℝ n (splittingCLM i ξ) x := by
   have hsmul : ContDiffAt ℝ n (fun y ↦ (ContinuousLinearMap.id ℝ ℝ).smulRight (ξ y)) x :=
-    (ContinuousLinearMap.smulRightL ℝ ℝ E (ContinuousLinearMap.id ℝ ℝ)).contDiff.contDiffAt.comp x
-      hξ
+    (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ E
+      (ContinuousLinearMap.id ℝ ℝ)).contDiff.contDiffAt.comp x hξ
   have heq : splittingCLM i ξ = fun y ↦ (ContinuousLinearMap.coprodEquivL ℝ :
       ((V →L[ℝ] E) × (ℝ →L[ℝ] E)) ≃L[ℝ] ((V × ℝ) →L[ℝ] E))
         (fderiv ℝ i y, (ContinuousLinearMap.id ℝ ℝ).smulRight (ξ y)) :=

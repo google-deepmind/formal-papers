@@ -40,6 +40,11 @@ genealogical trees on the canonical Ulam–Harris word space `List ℕ`:
 - `ProbabilityTheory.immunizedAliveSet`, `ProbabilityTheory.immunizedTreeGraph`,
   `ProbabilityTheory.immunizedToTruncEmb`, `ProbabilityTheory.immunizedToAliveEmb`: vertex
   immunization at degree cutoff $t$ and bounded-degree tree structure.
+
+## References
+
+* Moumanti Podder, Dhruv Bhasin, *Combinatorial games on Galton-Watson trees involving
+  several-generation-jump moves*, arXiv:2205.02124 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -561,21 +566,21 @@ def aliveTreeGraph (ω : List ℕ → ℕ) : SimpleGraph (ulamHarrisAliveSet ω)
 words in `ProbabilityTheory.ulamHarrisGraph`. -/
 @[simp, grind =]
 theorem aliveTreeGraph_adj {ω : List ℕ → ℕ} {u v : ulamHarrisAliveSet ω} :
-    (aliveTreeGraph ω).Adj u v ↔ ulamHarrisGraph.Adj u.1 v.1 := by
+    (aliveTreeGraph ω).Adj u v ↔ ulamHarrisGraph.Adj u.val v.val := by
   rw [aliveTreeGraph, SimpleGraph.induce_adj, configTreeGraph_adj]
-  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨u.2, v.2, h⟩⟩
+  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨u.property, v.property, h⟩⟩
 
 /-- Computable decidability of adjacency in `ProbabilityTheory.aliveTreeGraph`. -/
 @[instance_reducible]
 def instDecidableRelAliveTreeGraphAdj (ω : List ℕ → ℕ) :
     DecidableRel (aliveTreeGraph ω).Adj :=
-  fun u v ↦ decidable_of_iff (ulamHarrisGraph.Adj u.1 v.1) aliveTreeGraph_adj.symm
+  fun u v ↦ decidable_of_iff (ulamHarrisGraph.Adj u.val v.val) aliveTreeGraph_adj.symm
 
 attribute [instance] instDecidableRelAliveTreeGraphAdj
 
 private def rootedSubtreeWalkAux {ω : List ℕ → ℕ} {S : Set (List ℕ)}
     (hS : IsRootedUlamHarrisSubtree S (ulamHarrisAliveSet ω)) :
-    ∀ u : S, {p : ((configTreeGraph ω).induce S).Walk ⟨[], hS.1⟩ u // p.length = u.1.length}
+    ∀ u : S, {p : ((configTreeGraph ω).induce S).Walk ⟨[], hS.1⟩ u // p.length = u.val.length}
   | ⟨w, hw⟩ =>
     List.reverseRecOn w
       (motive := fun x ↦ ∀ hx : x ∈ S,
@@ -585,22 +590,22 @@ private def rootedSubtreeWalkAux {ω : List ℕ → ℕ} {S : Set (List ℕ)}
         have hv : v ∈ S := hS.2.2 ⟨[i], rfl⟩ hvi
         have hadj : ((configTreeGraph ω).induce S).Adj ⟨v, hv⟩ ⟨v ++ [i], hvi⟩ :=
           ⟨hS.2.1 hv, hS.2.1 hvi, ulamHarrisGraph_adj_snoc v i⟩
-        exact ⟨(ih hv).1.append (SimpleGraph.Walk.cons hadj SimpleGraph.Walk.nil),
-          by simp [(ih hv).2]⟩)
+        exact ⟨(ih hv).val.append (SimpleGraph.Walk.cons hadj SimpleGraph.Walk.nil),
+          by simp [(ih hv).property]⟩)
       hw
 
 private lemma length_rootedSubtreeWalkAux {ω : List ℕ → ℕ} {S : Set (List ℕ)}
     (hS : IsRootedUlamHarrisSubtree S (ulamHarrisAliveSet ω)) (u : S) :
-    (rootedSubtreeWalkAux hS u).1.length = u.1.length :=
-  (rootedSubtreeWalkAux hS u).2
+    (rootedSubtreeWalkAux hS u).val.length = u.val.length :=
+  (rootedSubtreeWalkAux hS u).property
 
 private lemma edist_induce_root {ω : List ℕ → ℕ} {S : Set (List ℕ)}
     (hS : IsRootedUlamHarrisSubtree S (ulamHarrisAliveSet ω)) (u : S) :
-    ((configTreeGraph ω).induce S).edist ⟨[], hS.1⟩ u = u.1.length := by
+    ((configTreeGraph ω).induce S).edist ⟨[], hS.1⟩ u = u.val.length := by
   refine le_antisymm ?_ (le_iInf fun p ↦ ?_)
   · simpa only [length_rootedSubtreeWalkAux] using
-      SimpleGraph.edist_le (rootedSubtreeWalkAux hS u).1
-  · let q : (configTreeGraph ω).Walk [] u.1 := p.map (SimpleGraph.Embedding.induce S).toHom
+      SimpleGraph.edist_le (rootedSubtreeWalkAux hS u).val
+  · let q : (configTreeGraph ω).Walk [] u.val := p.map (SimpleGraph.Embedding.induce S).toHom
     have hwalk := length_le_add_walk_length (configTreeGraph_le_ulamHarrisGraph ω) q
     have hlen : q.length = p.length := SimpleGraph.Walk.length_map _ _
     rw [List.length_nil, zero_add, hlen] at hwalk
@@ -615,12 +620,12 @@ private lemma isRootedUlamHarrisSubtree_alive (ω : List ℕ → ℕ) :
 `ProbabilityTheory.aliveTreeGraph` $\omega$. -/
 @[no_expose] def aliveRootWalk (ω : List ℕ → ℕ) (u : ulamHarrisAliveSet ω) :
     (aliveTreeGraph ω).Walk (aliveRoot ω) u :=
-  (rootedSubtreeWalkAux (isRootedUlamHarrisSubtree_alive ω) u).1
+  (rootedSubtreeWalkAux (isRootedUlamHarrisSubtree_alive ω) u).val
 
 /-- The canonical ancestral walk `ProbabilityTheory.aliveRootWalk` $\omega\;u$ has length $|u|$. -/
 @[simp, grind =]
 theorem length_aliveRootWalk (ω : List ℕ → ℕ) (u : ulamHarrisAliveSet ω) :
-    (aliveRootWalk ω u).length = u.1.length :=
+    (aliveRootWalk ω u).length = u.val.length :=
   length_rootedSubtreeWalkAux (isRootedUlamHarrisSubtree_alive ω) u
 
 /-- `ProbabilityTheory.aliveTreeGraph` $\omega$ is connected. -/
@@ -640,22 +645,22 @@ theorem isTree_aliveTreeGraph (ω : List ℕ → ℕ) : (aliveTreeGraph ω).IsTr
 `ProbabilityTheory.aliveTreeGraph` $\omega$. -/
 @[simp, grind =]
 theorem edist_aliveRoot (ω : List ℕ → ℕ) (u : ulamHarrisAliveSet ω) :
-    (aliveTreeGraph ω).edist (aliveRoot ω) u = u.1.length :=
+    (aliveTreeGraph ω).edist (aliveRoot ω) u = u.val.length :=
   edist_induce_root (isRootedUlamHarrisSubtree_alive ω) u
 
 /-- Exact geodesic distance $\mathrm{dist}(o_\omega, u) = |u|$ in `ProbabilityTheory.aliveTreeGraph`
 $\omega$. -/
 @[simp, grind =]
 theorem dist_aliveRoot (ω : List ℕ → ℕ) (u : ulamHarrisAliveSet ω) :
-    (aliveTreeGraph ω).dist (aliveRoot ω) u = u.1.length := by
+    (aliveTreeGraph ω).dist (aliveRoot ω) u = u.val.length := by
   rw [SimpleGraph.dist, edist_aliveRoot, ENat.toNat_natCast]
 
 /-- Equivalence between the neighbor set of $u$ in `ProbabilityTheory.aliveTreeGraph` $\omega$ and
 that of $u.1$ in `ProbabilityTheory.configTreeGraph` $\omega$. -/
 def aliveTreeNeighborSetEquiv (ω : List ℕ → ℕ) (u : ulamHarrisAliveSet ω) :
-    (aliveTreeGraph ω).neighborSet u ≃ (configTreeGraph ω).neighborSet u.1 where
-  toFun v := ⟨v.1.1, v.2⟩
-  invFun w := ⟨⟨w.1, w.2.2.1⟩, w.2⟩
+    (aliveTreeGraph ω).neighborSet u ≃ (configTreeGraph ω).neighborSet u.val where
+  toFun v := ⟨v.val.val, v.property⟩
+  invFun w := ⟨⟨w.val, w.property.2.1⟩, w.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -671,7 +676,7 @@ attribute [instance] instLocallyFiniteAliveTreeGraph
 degree of its underlying word in `ProbabilityTheory.configTreeGraph` $\omega$. -/
 @[simp, grind =]
 theorem degree_aliveTreeGraph_eq (ω : List ℕ → ℕ) (u : ulamHarrisAliveSet ω) :
-    (aliveTreeGraph ω).degree u = (configTreeGraph ω).degree u.1 := by
+    (aliveTreeGraph ω).degree u = (configTreeGraph ω).degree u.val := by
   rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
   exact Fintype.card_congr (aliveTreeNeighborSetEquiv ω u)
 
@@ -683,15 +688,15 @@ theorem degree_aliveTreeGraph_root (ω : List ℕ → ℕ) :
 
 /-- Non-root degree $\deg_{T(\omega)}(u) = \omega(u) + 1$ in $T(\omega)$. -/
 theorem degree_aliveTreeGraph_of_ne_root {ω : List ℕ → ℕ} {u : ulamHarrisAliveSet ω}
-    (hne : u.1 ≠ []) : (aliveTreeGraph ω).degree u = ω u.1 + 1 :=
-  (degree_aliveTreeGraph_eq ω u).trans (degree_configTreeGraph_of_alive_ne_nil u.2 hne)
+    (hne : u.val ≠ []) : (aliveTreeGraph ω).degree u = ω u.val + 1 :=
+  (degree_aliveTreeGraph_eq ω u).trans (degree_configTreeGraph_of_alive_ne_nil u.property hne)
 
 /-- Coordinatewise domination $\omega_1 \le \omega_2$ induces a root-preserving induced graph
 embedding `ProbabilityTheory.aliveTreeGraph` $\omega_1 \hookrightarrow_g$
 `ProbabilityTheory.aliveTreeGraph` $\omega_2$. -/
 def aliveTreeGraphMonoEmb {ω₁ ω₂ : List ℕ → ℕ} (hle : ω₁ ≤ ω₂) :
     aliveTreeGraph ω₁ ↪g aliveTreeGraph ω₂ where
-  toFun u := ⟨u.1, ulamHarrisAliveSet_mono hle u.2⟩
+  toFun u := ⟨u.val, ulamHarrisAliveSet_mono hle u.property⟩
   inj' _ _ h := Subtype.ext (Subtype.mk.inj h)
   map_rel_iff' {a b} :=
     aliveTreeGraph_adj.trans (aliveTreeGraph_adj (ω := ω₁) (u := a) (v := b)).symm
@@ -700,7 +705,7 @@ def aliveTreeGraphMonoEmb {ω₁ ω₂ : List ℕ → ℕ} (hle : ω₁ ≤ ω�
 @[simp, grind =]
 theorem aliveTreeGraphMonoEmb_apply_coe {ω₁ ω₂ : List ℕ → ℕ} (hle : ω₁ ≤ ω₂)
     (u : ulamHarrisAliveSet ω₁) :
-    ((aliveTreeGraphMonoEmb hle u : ulamHarrisAliveSet ω₂) : List ℕ) = u.1 := rfl
+    ((aliveTreeGraphMonoEmb hle u : ulamHarrisAliveSet ω₂) : List ℕ) = u.val := rfl
 
 /-- `ProbabilityTheory.aliveTreeGraphMonoEmb` maps the root of $T(\omega_1)$ to the root of
 $T(\omega_2)$. -/
@@ -713,18 +718,18 @@ theorem aliveTreeGraphMonoEmb_root {ω₁ ω₂ : List ℕ → ℕ} (hle : ω₁
 $\omega$ at any alive vertex $v \in \mathcal{T}(\omega)$. -/
 def subtreeAliveEmb {ω : List ℕ → ℕ} {v : List ℕ} (hv : v ∈ ulamHarrisAliveSet ω) :
     aliveTreeGraph (ulamHarrisShift v ω) ↪g aliveTreeGraph ω where
-  toFun u := ⟨v ++ u.1, mem_ulamHarrisAliveSet_append_iff.mpr ⟨hv, u.2⟩⟩
+  toFun u := ⟨v ++ u.val, mem_ulamHarrisAliveSet_append_iff.mpr ⟨hv, u.property⟩⟩
   inj' _ _ h := Subtype.ext (List.append_cancel_left (Subtype.mk.inj h))
   map_rel_iff' {a b} := by
     rw [aliveTreeGraph_adj, aliveTreeGraph_adj]
-    exact ulamHarrisGraph_adj_append_iff v a.1 b.1
+    exact ulamHarrisGraph_adj_append_iff v a.val b.val
 
 /-- `ProbabilityTheory.subtreeAliveEmb` acts on underlying Ulam–Harris words by left concatenation
 with $v$. -/
 @[simp, grind =]
 theorem subtreeAliveEmb_apply_coe {ω : List ℕ → ℕ} {v : List ℕ}
     (hv : v ∈ ulamHarrisAliveSet ω) (u : ulamHarrisAliveSet (ulamHarrisShift v ω)) :
-    (subtreeAliveEmb hv u : List ℕ) = v ++ u.1 := rfl
+    (subtreeAliveEmb hv u : List ℕ) = v ++ u.val := rfl
 
 /-- `ProbabilityTheory.subtreeAliveEmb` sends the shifted root $o_{\theta_v \omega}$ to
 $\langle v, hv \rangle$. -/
@@ -743,7 +748,7 @@ def truncToAliveEmb (ω : List ℕ → ℕ) (t : ℕ) :
 @[simp, grind =]
 theorem truncToAliveEmb_apply_coe (ω : List ℕ → ℕ) (t : ℕ)
     (u : ulamHarrisAliveSet (truncOffspringConfig t ω)) :
-    (truncToAliveEmb ω t u : List ℕ) = u.1 := rfl
+    (truncToAliveEmb ω t u : List ℕ) = u.val := rfl
 
 /-- `ProbabilityTheory.truncToAliveEmb` maps the root of $T(\omega^{\le t})$ to the root of
 $T(\omega)$. -/
@@ -771,7 +776,7 @@ private lemma degree_configTreeGraph_truncOffspringConfig_le (ω : List ℕ → 
 theorem degree_aliveTreeGraph_truncOffspringConfig_le (ω : List ℕ → ℕ) (t : ℕ)
     (u : ulamHarrisAliveSet (truncOffspringConfig t ω)) :
     (aliveTreeGraph (truncOffspringConfig t ω)).degree u ≤ t + 1 := by
-  rw [degree_aliveTreeGraph_eq]; exact degree_configTreeGraph_truncOffspringConfig_le ω t u.1
+  rw [degree_aliveTreeGraph_eq]; exact degree_configTreeGraph_truncOffspringConfig_le ω t u.val
 
 /-- Characterization of aliveness under indicator truncation: $u \in \mathcal{T}(\omega^{\le t})$
 if and only if $u \in \mathcal{T}(\omega)$ and every strict prefix $v \prec u$ satisfies
@@ -877,15 +882,15 @@ def immunizedTreeGraph (ω : List ℕ → ℕ) (t : ℕ) : SimpleGraph (immunize
 underlying words in `ProbabilityTheory.ulamHarrisGraph`. -/
 @[simp, grind =]
 theorem immunizedTreeGraph_adj {ω : List ℕ → ℕ} {t : ℕ} {u v : immunizedAliveSet ω t} :
-    (immunizedTreeGraph ω t).Adj u v ↔ ulamHarrisGraph.Adj u.1 v.1 := by
+    (immunizedTreeGraph ω t).Adj u v ↔ ulamHarrisGraph.Adj u.val v.val := by
   rw [immunizedTreeGraph, SimpleGraph.induce_adj, configTreeGraph_adj]
-  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨u.2.1, v.2.1, h⟩⟩
+  exact ⟨fun h ↦ h.2.2, fun h ↦ ⟨u.property.1, v.property.1, h⟩⟩
 
 /-- Computable decidability of adjacency in `ProbabilityTheory.immunizedTreeGraph`. -/
 @[instance_reducible]
 def instDecidableRelImmunizedTreeGraphAdj (ω : List ℕ → ℕ) (t : ℕ) :
     DecidableRel (immunizedTreeGraph ω t).Adj :=
-  fun u v ↦ decidable_of_iff (ulamHarrisGraph.Adj u.1 v.1) immunizedTreeGraph_adj.symm
+  fun u v ↦ decidable_of_iff (ulamHarrisGraph.Adj u.val v.val) immunizedTreeGraph_adj.symm
 
 attribute [instance] instDecidableRelImmunizedTreeGraphAdj
 
@@ -902,7 +907,7 @@ theorem immunizedRoot_coe {ω : List ℕ → ℕ} {t : ℕ} (hroot : ω [] ≤ t
 `ProbabilityTheory.aliveTreeGraph` $(\omega^{\le t})$. -/
 def immunizedToTruncEmb (ω : List ℕ → ℕ) (t : ℕ) :
     immunizedTreeGraph ω t ↪g aliveTreeGraph (truncOffspringConfig t ω) where
-  toFun u := ⟨u.1, immunizedAliveSet_subset_truncOffspringConfig ω t u.2⟩
+  toFun u := ⟨u.val, immunizedAliveSet_subset_truncOffspringConfig ω t u.property⟩
   inj' _ _ h := Subtype.ext (Subtype.mk.inj h)
   map_rel_iff' := aliveTreeGraph_adj.trans immunizedTreeGraph_adj.symm
 
@@ -915,12 +920,12 @@ def immunizedToAliveEmb (ω : List ℕ → ℕ) (t : ℕ) :
 /-- `ProbabilityTheory.immunizedToTruncEmb` preserves the underlying Ulam–Harris word. -/
 @[simp, grind =]
 theorem immunizedToTruncEmb_apply_coe (ω : List ℕ → ℕ) (t : ℕ) (u : immunizedAliveSet ω t) :
-    (immunizedToTruncEmb ω t u : List ℕ) = u.1 := rfl
+    (immunizedToTruncEmb ω t u : List ℕ) = u.val := rfl
 
 /-- `ProbabilityTheory.immunizedToAliveEmb` preserves the underlying Ulam–Harris word. -/
 @[simp, grind =]
 theorem immunizedToAliveEmb_apply_coe (ω : List ℕ → ℕ) (t : ℕ) (u : immunizedAliveSet ω t) :
-    (immunizedToAliveEmb ω t u : List ℕ) = u.1 := rfl
+    (immunizedToAliveEmb ω t u : List ℕ) = u.val := rfl
 
 /-- `ProbabilityTheory.immunizedToTruncEmb` maps `ProbabilityTheory.immunizedRoot` to
 `ProbabilityTheory.aliveRoot` $(\omega^{\le t})$. -/
@@ -950,13 +955,13 @@ private lemma isRootedUlamHarrisSubtree_immunized {ω : List ℕ → ℕ} {t : �
 @[no_expose] def immunizedRootWalk {ω : List ℕ → ℕ} {t : ℕ} (hroot : ω [] ≤ t)
     (u : immunizedAliveSet ω t) :
     (immunizedTreeGraph ω t).Walk (immunizedRoot hroot) u :=
-  (rootedSubtreeWalkAux (isRootedUlamHarrisSubtree_immunized hroot) u).1
+  (rootedSubtreeWalkAux (isRootedUlamHarrisSubtree_immunized hroot) u).val
 
 /-- The canonical ancestral walk `ProbabilityTheory.immunizedRootWalk` to $u$ has length $|u|$. -/
 @[simp, grind =]
 theorem length_immunizedRootWalk {ω : List ℕ → ℕ} {t : ℕ} (hroot : ω [] ≤ t)
     (u : immunizedAliveSet ω t) :
-    (immunizedRootWalk hroot u).length = u.1.length :=
+    (immunizedRootWalk hroot u).length = u.val.length :=
   length_rootedSubtreeWalkAux (isRootedUlamHarrisSubtree_immunized hroot) u
 
 /-- When $\omega([]) \le t$, `ProbabilityTheory.immunizedTreeGraph` $\omega\;t$ is connected. -/
@@ -977,7 +982,7 @@ theorem isTree_immunizedTreeGraph {ω : List ℕ → ℕ} {t : ℕ} (hroot : ω 
 @[simp, grind =]
 theorem edist_immunizedRoot {ω : List ℕ → ℕ} {t : ℕ} (hroot : ω [] ≤ t)
     (u : immunizedAliveSet ω t) :
-    (immunizedTreeGraph ω t).edist (immunizedRoot hroot) u = u.1.length :=
+    (immunizedTreeGraph ω t).edist (immunizedRoot hroot) u = u.val.length :=
   edist_induce_root (isRootedUlamHarrisSubtree_immunized hroot) u
 
 /-- Exact geodesic distance $\mathrm{dist}(o_\omega, u) = |u|$ in
@@ -985,7 +990,7 @@ theorem edist_immunizedRoot {ω : List ℕ → ℕ} {t : ℕ} (hroot : ω [] ≤
 @[simp, grind =]
 theorem dist_immunizedRoot {ω : List ℕ → ℕ} {t : ℕ} (hroot : ω [] ≤ t)
     (u : immunizedAliveSet ω t) :
-    (immunizedTreeGraph ω t).dist (immunizedRoot hroot) u = u.1.length := by
+    (immunizedTreeGraph ω t).dist (immunizedRoot hroot) u = u.val.length := by
   rw [SimpleGraph.dist, edist_immunizedRoot hroot, ENat.toNat_natCast]
 
 /-- `SimpleGraph.LocallyFinite` instance on `ProbabilityTheory.immunizedTreeGraph` $\omega\;t$. -/

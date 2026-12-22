@@ -60,6 +60,8 @@ counting measure:
 * C. Bachoc, G. Nebe, F. M. de Oliveira Filho, and F. Vallentin, *Lower bounds for measurable
   chromatic numbers*, Geom. Funct. Anal. **19** (2009), no. 3, 645–661,
   `doi:10.1007/s00039-009-0013-7`.
+* K. Castillo, *A proof of the Szegő conjecture on Jacobi extrema*, arXiv:2608.01404 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -247,7 +249,7 @@ theorem isPosSemidefKernel_fst_mul_snd (f : C(V, ℝ)) :
 theorem IsPosSemidefKernel.add {K₁ K₂ : C(V × V, ℝ)} (h₁ : IsPosSemidefKernel K₁)
     (h₂ : IsPosSemidefKernel K₂) : IsPosSemidefKernel (K₁ + K₂) := by
   refine ⟨fun x y ↦ by simp [h₁.symm x y, h₂.symm x y], fun n x c ↦ ?_⟩
-  simp only [ContinuousMap.add_apply, mul_add, Finset.sum_add_distrib]
+  simp only [add_apply, mul_add, Finset.sum_add_distrib]
   exact add_nonneg (h₁.sum_nonneg x c) (h₂.sum_nonneg x c)
 
 /-- The cone of continuous positive-semidefinite kernels is closed under nonnegative real
@@ -260,7 +262,7 @@ theorem IsPosSemidefKernel.smul {K : C(V × V, ℝ)} {a : ℝ} (ha : 0 ≤ a)
         a * ∑ i : Fin n, ∑ j : Fin n, c i * c j * K (x i, x j) := by
     simp only [Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
-  simpa [ContinuousMap.smul_apply, smul_eq_mul, hfactor] using
+  simpa [smul_apply, smul_eq_mul, hfactor] using
     mul_nonneg ha (hK.sum_nonneg x c)
 
 /-- Pulling back a positive-semidefinite kernel along a continuous map `φ : C(W, V)` preserves
@@ -330,7 +332,7 @@ theorem IsPosSemidefKernel.mul {K₁ K₂ : C(V × V, ℝ)} (h₁ : IsPosSemidef
       _ = ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n,
             hM.isHermitian.eigenvalues k * ((c i * U i k) * (c j * U j k) * K₁ (x i, x j)) := by
           refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-          simp only [ContinuousMap.mul_apply, hentry, Finset.mul_sum]
+          simp only [mul_apply, hentry, Finset.mul_sum]
           exact Finset.sum_congr rfl fun _ _ ↦ by ring
       _ = ∑ i : Fin n, ∑ k : Fin n, ∑ j : Fin n,
             hM.isHermitian.eigenvalues k * ((c i * U i k) * (c j * U j k) * K₁ (x i, x j)) :=
@@ -495,7 +497,7 @@ theorem IsPosSemidefKernel.integral_mul_nonneg {K : C(V × V, ℝ)} (hK : IsPosS
       have hQ_nonneg :
           0 ≤ iterIntegral ν (N + 1) (∑ i : Fin (N + 1), ∑ j : Fin (N + 1), F i j) := by
         refine iterIntegral_nonneg ν (N + 1) _ fun x ↦ ?_
-        simpa [F, ContinuousMap.sum_apply] using hH_psd.sum_nonneg x (fun _ ↦ 1)
+        simpa [F, sum_apply] using hH_psd.sum_nonneg x (fun _ ↦ 1)
       have hQ_eval :
           iterIntegral ν (N + 1) (∑ i : Fin (N + 1), ∑ j : Fin (N + 1), F i j) =
             (N + 1 : ℝ) * (D + (N : ℝ) * I) := by
@@ -520,7 +522,7 @@ theorem IsPosSemidefKernel.integral_mul_nonneg {K : C(V × V, ℝ)} (hK : IsPosS
       ENNReal.toReal_pos (ENNReal.inv_ne_zero.mpr (measure_ne_top μ Set.univ))
         (ENNReal.inv_ne_top.mpr hμ0)
     have hI_scale : I = c.toReal ^ 2 * ∫ x : V, ∫ y : V, K (x, y) * f x * f y ∂μ ∂μ := by
-      simp only [I, ν, H, ContinuousMap.mul_apply, outerProdKernel_apply, integral_smul_measure,
+      simp only [I, ν, H, mul_apply, outerProdKernel_apply, integral_smul_measure,
         smul_eq_mul, integral_const_mul]
       ring_nf
     rw [hI_scale] at hI_nonneg
@@ -636,16 +638,16 @@ theorem compactLovaszTheta_ennreal_smul_measure (G : SimpleGraph V) (μ : Measur
     · rintro ⟨K, ⟨hpsd, hdiag, hadj⟩, rfl⟩
       refine ⟨_, ⟨r • K, ⟨hpsd.smul hr_pos.le, ?_, fun x y hxy ↦ by simp [hadj x y hxy]⟩, rfl⟩,
         ?_⟩
-      · simp only [ContinuousMap.smul_apply, smul_eq_mul, integral_const_mul]
+      · simp only [smul_apply, smul_eq_mul, integral_const_mul]
         simpa [r, integral_smul_measure, smul_eq_mul] using hdiag
-      · simp [ContinuousMap.smul_apply, smul_eq_mul, integral_smul_measure, integral_const_mul, r]
+      · simp [smul_apply, smul_eq_mul, integral_smul_measure, integral_const_mul, r]
     · rintro ⟨_, ⟨K₀, ⟨hpsd, hdiag, hadj⟩, rfl⟩, rfl⟩
       refine ⟨r⁻¹ • K₀, ⟨hpsd.smul (inv_nonneg.mpr hr_pos.le), ?_,
         fun x y hxy ↦ by simp [hadj x y hxy]⟩, ?_⟩
-      · simp only [ContinuousMap.smul_apply, smul_eq_mul, integral_smul_measure,
+      · simp only [smul_apply, smul_eq_mul, integral_smul_measure,
           integral_const_mul, r, hdiag, mul_one]
         exact inv_mul_cancel₀ hr_ne
-      · simp only [ContinuousMap.smul_apply, smul_eq_mul, integral_smul_measure,
+      · simp only [smul_apply, smul_eq_mul, integral_smul_measure,
           integral_const_mul, r]
         field_simp [hr_ne]
   rw [compactLovaszTheta_def, compactLovaszTheta_def, himg, sSup_image_mul_pos hr_pos]
@@ -669,7 +671,7 @@ private lemma image_compactLovaszThetaSet_subset_of_homeomorph {A B : Type*}
         compactLovaszThetaSet HB νB) := by
   rintro _ ⟨K, ⟨hpsd, hdiag, hadj⟩, rfl⟩
   let fm : A ≃ᵐ B := f.toMeasurableEquiv
-  let K' : C(B × B, ℝ) := K.comp ((f.symm : C(B, A)).prodMap (f.symm : C(B, A)))
+  let K' : C(B × B, ℝ) := K.comp (f.symm.toContinuousMap.prodMap f.symm.toContinuousMap)
   refine ⟨K', ⟨hpsd.comp_prodMap _, ?_, fun b₁ b₂ hb ↦
     hadj _ _ ((hf_adj _ _).mpr (by simpa using hb))⟩, ?_⟩
   · have hcomp := hf_meas.integral_comp fm.measurableEmbedding (fun b : B ↦ K' (b, b))
@@ -819,7 +821,7 @@ theorem measureReal_le_compactLovaszTheta_of_isCompact_isIndepSet (G : SimpleGra
     μ.real C ≤ compactLovaszTheta G μ := by
   by_cases hμC : μ C = 0
   · simpa [Measure.real, hμC] using compactLovaszTheta_nonneg G μ
-  · have hC_ne : C.Nonempty := Set.nonempty_iff_ne_empty.mpr fun h ↦ hμC (by simp [h])
+  · have hC_ne : C.Nonempty := Set.ne_empty_iff_nonempty.mp fun h ↦ hμC (by simp [h])
     have hμC_pos : 0 < μ.real C :=
       lt_of_le_of_ne measureReal_nonneg
         (Ne.symm ((measureReal_ne_zero_iff (measure_ne_top μ C)).mpr hμC))
@@ -888,7 +890,7 @@ theorem measureReal_le_compactLovaszTheta_of_isCompact_isIndepSet (G : SimpleGra
         · simp [Kf, ContinuousMap.outerProdKernel_apply, hf_edge x y hxy]
       have hKf_obj : (∫ x : V, ∫ y : V, Kf (x, y) ∂μ ∂μ) = α⁻¹ * (∫ x : V, f x ∂μ) ^ 2 := by
         have hinner : ∀ x : V, (∫ y : V, Kf (x, y) ∂μ) = (α⁻¹ * f x) * ∫ y : V, f y ∂μ := fun x ↦ by
-          simp only [Kf, ContinuousMap.smul_apply, ContinuousMap.outerProdKernel_apply, smul_eq_mul]
+          simp only [Kf, smul_apply, ContinuousMap.outerProdKernel_apply, smul_eq_mul]
           rw [show (fun y : V ↦ α⁻¹ * (f x * f y)) = fun y : V ↦ (α⁻¹ * f x) * f y by
             ext y; ring, integral_const_mul]
         simp_rw [hinner, integral_mul_const, integral_const_mul, sq]

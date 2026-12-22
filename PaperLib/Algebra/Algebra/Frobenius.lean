@@ -73,6 +73,11 @@ theory of Frobenius and symmetric Frobenius functionals (`LinearMap.IsFrobeniusF
   `Matrix.nakayamaAut_shearTraceFinTwoRat_mem_innerAlgAut`,
   `Matrix.not_isFrobeniusFunctional_zero_finTwo_rat`: concrete witnesses on
   `Matrix (Fin 2) (Fin 2) ℚ`.
+
+## References
+
+* Andrea Taccani, *Integral trace duality and the Witt filtration on Lubin--Tate space*,
+  arXiv:2610.18246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -106,17 +111,6 @@ theorem IsSymmetricFrobeniusFunctional.op {φ : A →ₗ[k] k}
     where
   isFrobeniusFunctional := hφ.isFrobeniusFunctional.op
   apply_mul_comm a b := by simpa using hφ.apply_mul_comm b.unop a.unop
-
-/-- Left-twisting a Frobenius functional by a unit `u : Aˣ` yields a Frobenius functional. -/
-theorem IsFrobeniusFunctional.comp_mulLeft_unit {φ : A →ₗ[k] k}
-    (hφ : φ.IsFrobeniusFunctional) (u : Aˣ) :
-    (φ ∘ₗ LinearMap.mulLeft k (u : A)).IsFrobeniusFunctional := by
-  refine isFrobeniusFunctional_iff.mpr ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · have hua : (u : A) * a = 0 := hφ.eq_zero_of_forall_left fun b ↦ by
-      simpa [mul_assoc] using ha b
-    simpa [← mul_assoc] using congrArg ((↑u⁻¹ : A) * ·) hua
-  · refine hφ.eq_zero_of_forall_right fun c ↦ ?_
-    simpa [← mul_assoc] using hb ((↑u⁻¹ : A) * c)
 
 /-- Left-twisting a linear functional by a unit `u : Aˣ` yields a Frobenius functional if and only
 if the original functional is Frobenius. -/

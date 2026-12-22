@@ -85,6 +85,11 @@ damped differential hierarchy `(d/dt + lam)^m e = 0` in an arbitrary real normed
 * `ODE.dampedError_succ_separation_witness`, `ODE.dampedError_two_separation_witness`,
   `ODE.dampedError_two_euclidean_witness`, `ODE.dampedError_three_euclidean_witness`,
   `ODE.dampedError_sharpness_lam_zero_euclidean`, `ODE.dampedError_sharpness_lam_neg`.
+
+## References
+
+* Angela Monti, Fasma Diele, *Exponential Consensus through Z-Control in High-Order Multi-Agent
+  Systems*, arXiv:2511.19252 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

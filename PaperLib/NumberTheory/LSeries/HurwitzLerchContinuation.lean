@@ -399,7 +399,10 @@ private lemma laplaceMellin_step {z a w : ℂ} (hz : ‖z‖ ≤ 1) (hz1 : z ≠
     have hcpow : HasDerivAt (fun u : ℝ ↦ (u : ℂ) ^ w) (w * (t : ℂ) ^ (w - 1)) t := by
       have hslit : ((t : ℝ) : ℂ) ∈ Complex.slitPlane :=
         Complex.mem_slitPlane_iff.mpr (Or.inl (by exact_mod_cast ht))
-      simpa using (differentiableAt_id.hasDerivAt.cpow_const (c := w) hslit).comp_ofReal
+      have h := (differentiableAt_id.hasDerivAt.cpow_const (c := w) hslit).comp_ofReal
+      rw [hasDerivAt_iff_tendsto_slope_zero] at h ⊢
+      have ht_eq : ({ re := t, im := 0 } : ℂ) = (t : ℂ) := Complex.ext rfl rfl
+      simpa [Complex.real_smul, mul_one, ht_eq] using h
     have hprod := hcpow.mul (hderiv_h t ht.le)
     refine hprod.congr_of_eventuallyEq ?_
     filter_upwards [isOpen_ne.mem_nhds ht.ne'] with u hu
@@ -627,7 +630,7 @@ private lemma integral_cpow_mul_exp_neg_complex_Ioi {s w : ℂ} (hs : 0 < s.re) 
     have hpow_ne : (r : ℂ) ^ s ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl hr_ne)
     have hmul : (1 / (r : ℂ)) ^ s * (r : ℂ) ^ s = 1 := by
       rw [one_div, ← Complex.ofReal_inv,
-        ← Complex.mul_cpow_ofReal_nonneg (inv_nonneg.mpr hr0.le) hr0.le s,
+        ← Complex.ofReal_mul_cpow (inv_nonneg.mpr hr0.le) (r : ℂ) s,
         ← Complex.ofReal_mul, inv_mul_cancel₀ hr0.ne', Complex.ofReal_one, Complex.one_cpow]
     have hmul2 : (r : ℂ) ^ (-s) * (r : ℂ) ^ s = 1 := by
       rw [Complex.cpow_neg, inv_mul_cancel₀ hpow_ne]
@@ -696,7 +699,7 @@ private lemma laplaceMellin_eq_hurwitzLerchZeta {z s a : ℂ} (hz : ‖z‖ ≤ 
         (t : ℂ) ^ (s - 1) * Complex.exp (-a * (t : ℂ)) * (z * Complex.exp (-(t : ℂ))) ^ n := by
       intro n
       dsimp only [F]
-      rw [mul_pow, ← Complex.exp_nat_mul]
+      rw [mul_pow, ← exp_natCast_mul]
       have hexp : Complex.exp (-((n : ℂ) + a) * (t : ℂ)) =
           Complex.exp (-a * (t : ℂ)) * Complex.exp ((n : ℂ) * -(t : ℂ)) := by
         rw [← Complex.exp_add]; congr 1; ring
@@ -1287,7 +1290,7 @@ theorem exp_mul_hurwitzLerchPhi_one_half {m : ℂ} (hm0 : 0 < m.re) (hm1 : m.re 
     rw [← hw2]
     have hsq_exp : w ^ 2 * Complex.exp (-(t : ℂ)) = e t ^ 2 := by
       dsimp only [e]
-      rw [mul_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+      rw [mul_pow, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
       congr 2; push_cast; ring
     rw [hsq_exp]
     have hsq_fac : 1 - e t ^ 2 = (1 - e t) * (1 + e t) := by ring
@@ -1383,7 +1386,7 @@ theorem hurwitzLerchPhi_neg_one_eq_two_cpow_mul_sub {a : ℝ} (ha0 : 0 < a) (ha1
       have hsplit : (((2 * k : ℕ) : ℂ) + (a : ℂ)) = ((2 : ℝ) : ℂ) * ((k + a / 2 : ℝ) : ℂ) := by
         push_cast; ring
       rw [pow_mul, neg_one_sq, one_pow, hsplit,
-        Complex.mul_cpow_ofReal_nonneg zero_le_two (by linarith [Nat.cast_nonneg (α := ℝ) k]) w,
+        Complex.ofReal_mul_cpow zero_le_two _ w,
         Complex.cpow_neg, Complex.ofReal_ofNat]
       ring
     have h_odd : HasSum (fun k : ℕ ↦ (-1 : ℂ) ^ (2 * k + 1) / (((2 * k + 1 : ℕ) : ℂ) + (a : ℂ)) ^ w)
@@ -1393,7 +1396,7 @@ theorem hurwitzLerchPhi_neg_one_eq_two_cpow_mul_sub {a : ℝ} (ha0 : 0 < a) (ha1
           ((2 : ℝ) : ℂ) * ((k + (a + 1) / 2 : ℝ) : ℂ) := by
         push_cast; ring
       rw [pow_succ, pow_mul, neg_one_sq, one_pow, one_mul, hsplit,
-        Complex.mul_cpow_ofReal_nonneg zero_le_two (by linarith [Nat.cast_nonneg (α := ℝ) k]) w,
+        Complex.ofReal_mul_cpow zero_le_two _ w,
         Complex.cpow_neg, Complex.ofReal_ofNat]
       ring
     have hpart : ∀ K : ℕ, ∑ n ∈ Finset.range (2 * K), (-1 : ℂ) ^ n / ((n : ℂ) + (a : ℂ)) ^ w =

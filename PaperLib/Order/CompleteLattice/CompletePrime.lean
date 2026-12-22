@@ -53,6 +53,11 @@ Alexandroff-discrete topologies
   (`Order.exists_completeSupIrred_not_completeSupPrime`,
   `Order.exists_isSupSpatial_and_isEmpty_completelyDistribLattice`,
   `DedekindCut.not_isSupSpatial_rat`).
+
+## References
+
+* Jouni Järvinen, Sándor Radeleczki, *The structure of rough sets defined by reflexive
+  relations*, arXiv:2412.10863 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -357,8 +362,8 @@ variable (P) in
 and `LowerSet P`. -/
 def opensOrderIsoLowerSet :
     @TopologicalSpace.Opens P (alexandrovTopology P) ≃o LowerSet P where
-  toFun U := ⟨U.1, U.2⟩
-  invFun I := ⟨I.1, I.2⟩
+  toFun U := ⟨U.carrier, U.is_open'⟩
+  invFun I := ⟨I.carrier, I.lower'⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -409,7 +414,7 @@ def orderIsoLowerSetOfIsSupDenseCompleteSupPrime
     ext p
     simp only [LowerSet.coe_mk, mem_ofPred_eq]
     refine ⟨fun hp ↦ ?_, fun hp ↦ le_sSup (mem_image_of_mem Subtype.val hp)⟩
-    obtain ⟨y, ⟨q, hqI, rfl⟩, hpq⟩ := p.2 _ hp
+    obtain ⟨y, ⟨q, hqI, rfl⟩, hpq⟩ := p.property _ hp
     exact I.lower hpq hqI
   map_rel_iff' {x y} := by
     refine ⟨fun hxy ↦ ?_, fun hxy p hp ↦ le_trans hp hxy⟩

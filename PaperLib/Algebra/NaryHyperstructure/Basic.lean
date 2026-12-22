@@ -49,6 +49,11 @@ isomorphisms, bijection transport, and `(m, n)`-hypermodules:
   `NaryHyper.NaryHypermodule.eq_zero_of_univ_eq_smulBinSet_of_iterNmul_eq_zero`,
   `NaryHyper.NaryHypermodule.IsUnital`, `NaryHyper.NaryHypermodule.smulN_perm`,
   `NaryHyper.NaryHypermodule.self`, `NaryHyper.NaryHypermodule.self_smulBin_eq`
+
+## References
+
+* Mahdi Anbarloei, *Merging N-hyperideals and J-hyperideals in one frame*, arXiv:2405.01294
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

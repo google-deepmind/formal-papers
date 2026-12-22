@@ -20,6 +20,11 @@ This module establishes, under standard Lean axioms:
 2. Full Phragmén–Lindelöf critical-line convexity bounds for all primitive nonprincipal Dirichlet
    characters (both even and odd) and for all Dirichlet characters of modulus `l`
    (`exists_norm_LFunction_half_add_mul_I_le`, `exists_norm_LFunction_half_add_mul_I_all_le`).
+
+## References
+
+* Carl Pomerance, *A note on Carmichael numbers in residue classes*, arXiv:2101.09906 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

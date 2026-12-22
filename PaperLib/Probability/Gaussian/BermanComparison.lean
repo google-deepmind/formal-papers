@@ -46,6 +46,12 @@ differences `|Σ^V_{ij} - Σ^U_{ij}|` and the correlation envelope
   `Fin 2` comparing `I₂` against `[[1, 1/2], [1/2, 1]]` at `u = 0`.
 - `ProbabilityTheory.berman_comparison_eq_of_cov_eq`: sharpness when `U` and `V` share identical
   covariances (both sides vanish).
+
+## References
+
+* Nikita Karagodin, Mikhail Lifshits, *On the distribution of the last exit time over a slowly
+  growing linear boundary for a Gaussian process*, arXiv:2012.03222 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -1171,12 +1177,12 @@ private lemma hasGaussianLaw_of_isGaussianProcess {I Ω : Type*} [Finite I]
     (hU : IsGaussianProcess U P) : HasGaussianLaw (fun ω i ↦ U i ω) P := by
   have := Fintype.ofFinite I
   let e : (↥(Finset.univ : Finset I) → ℝ) ≃L[ℝ] (I → ℝ) :=
-    { toFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩, invFun := fun f i ↦ f i.1
+    { toFun := fun f i ↦ f ⟨i, Finset.mem_univ i⟩, invFun := fun f i ↦ f i.val
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       continuous_toFun := continuous_pi fun i ↦
         continuous_apply (⟨i, Finset.mem_univ i⟩ : ↥(Finset.univ : Finset I))
-      continuous_invFun := continuous_pi fun i ↦ continuous_apply i.1 }
+      continuous_invFun := continuous_pi fun i ↦ continuous_apply i.val }
   exact (hU.hasGaussianLaw Finset.univ).map_equiv_fun e
 
 private lemma measurableSet_forall_le_const {I : Type*} [Finite I] (u : ℝ) :

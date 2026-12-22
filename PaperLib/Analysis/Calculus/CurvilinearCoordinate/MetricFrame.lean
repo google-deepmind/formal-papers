@@ -46,6 +46,12 @@ on open sets.
   integrals for $C^1$ compactly supported maps on open domains.
 * `PaperLib.Curvilinear.christoffelSecond_nonlinearShearMap_ne_zero`: concrete non-vacuity witness
   on `nonlinearShearMap` exhibiting a nonvanishing Christoffel symbol $\Gamma^0_{11} = 1 \ne 0$.
+
+## References
+
+* M. S. Shikakhwa, *The Vector and Canonical Components of the Momentum Operator in 3D Euclidean
+  Space Spanned by General Curvilinear Coordinates*, arXiv:2606.24572 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

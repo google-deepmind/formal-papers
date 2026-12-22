@@ -8,14 +8,17 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import Mathlib.Algebra.CharP.Two
 import Mathlib.FieldTheory.RatFunc.Basic
 import Mathlib.LinearAlgebra.Dimension.RankNullity
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
@@ -51,6 +54,11 @@ $|K| \ge 4$, and scalar extension $K \hookrightarrow K(X)$ via `QuadraticForm.ch
   `QuadraticForm.dicksonInvariant_surjective`, `QuadraticForm.dicksonKer`,
   `QuadraticForm.dicksonKerSubgroup`, `QuadraticForm.index_dicksonKer`,
   `QuadraticForm.commutator_le_dicksonKer`, `QuadraticForm.charTwoHyperbolicFormFour`.
+
+## References
+
+* Coen del Valle, Nick Gill, Pablo Spiga, *On the maximum relational complexity of affine
+  groups*, arXiv:2610.20077 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -78,9 +86,9 @@ theorem polarBilin_eq_zero_of_mem_range_sub_id_of_mem_ker_sub_id {Q : QuadraticF
     Q.polarBilin u w = 0 := by
   obtain ⟨x, rfl⟩ := hu
   have hgw : (g : M ≃ₗ[R] M) w = w := sub_eq_zero.mp (by simpa using hw)
-  simp only [LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.id_apply, map_sub,
+  simp only [LinearMap.sub_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply, map_sub,
     QuadraticMap.polarBilin_apply_apply]
-  rw [← hgw, polar_apply_of_mem_orthogonalGroup g.2, hgw, sub_self]
+  rw [← hgw, polar_apply_of_mem_orthogonalGroup g.property, hgw, sub_self]
 
 end ResidualFixedDuality
 
@@ -228,7 +236,7 @@ theorem dicksonRank_mul_reflectionOrthogonal [FiniteDimensional K V] [CharP K 2]
     change 1 + Module.finrank K W = Module.finrank K V at hrn; omega
   have hinf : K₂ ⊓ W = K₁ ⊓ W := by
     ext w; simp only [Submodule.mem_inf, K₁, K₂, W, LinearMap.mem_ker, T₁, T₂, LinearMap.sub_apply,
-      LinearEquiv.coe_coe, LinearMap.id_apply, Subgroup.coe_mul, mul_apply_eq_comp,
+      LinearEquiv.coe_toLinearMap, LinearMap.id_apply, Subgroup.coe_mul, mul_apply_eq_comp,
       QuadraticMap.polarBilin_apply_apply]
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨by rwa [coe_reflectionOrthogonal,
       reflection_apply_of_polar_eq_zero Q v h2] at h1, h2⟩, fun ⟨h1, h2⟩ ↦
@@ -244,7 +252,7 @@ theorem dicksonRank_mul_reflectionOrthogonal [FiniteDimensional K V] [CharP K 2]
           mul_one, invOf_mul_self, one_smul]
       have hgu' : (g : V ≃ₗ[K] V) (s • u + v) = s • u := by
         have h : T₂ (s • u) = 0 := K₂.smul_mem s huK₂
-        simp only [T₂, ρ, LinearMap.sub_apply, LinearEquiv.coe_coe, LinearMap.id_apply,
+        simp only [T₂, ρ, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap, LinearMap.id_apply,
           Subgroup.coe_mul, mul_apply_eq_comp, coe_reflectionOrthogonal, hρu', sub_eq_zero] at h
         exact h
       exact ⟨s • u + v, by
@@ -254,7 +262,7 @@ theorem dicksonRank_mul_reflectionOrthogonal [FiniteDimensional K V] [CharP K 2]
         have h : (g : V ≃ₗ[K] V) y + y = v := by rwa [← sub_vec_eq_add K]
         rw [← add_zero ((g : V ≃ₗ[K] V) y), ← add_self_vec_eq_zero K y, ← add_assoc, h, add_comm]
       have hQeq : Q y + Q v + Q.polarBilin y v = Q y :=
-        map_add_polarBilin Q y v ▸ hgy ▸ map_app_of_mem_orthogonalGroup g.2 y
+        map_add_polarBilin Q y v ▸ hgy ▸ map_app_of_mem_orthogonalGroup g.property y
       have hByv : Q.polarBilin v y = Q v := polarBilin_symm Q v y ▸ (eq_of_add_eq_zero_vec K
         (add_left_cancel ((by rwa [add_assoc] at hQeq : Q y + (Q v + Q.polarBilin y v) = Q y).trans
           (add_zero (Q y)).symm))).symm
@@ -344,7 +352,7 @@ private lemma lift_reflections_orthogonal {K V : Type*} [Field K] [AddCommGroup 
     ∃ l : List (orthogonalGroup Q), IsReflList Q l ∧
       (∀ p ∈ P, (l.prod : V ≃ₗ[K] V) p = p) ∧
       (∀ u : LinearMap.BilinForm.orthogonal Q.polarBilin P,
-        (l.prod : V ≃ₗ[K] V) u.1 =
+        (l.prod : V ≃ₗ[K] V) u.val =
           ((lU.prod : (LinearMap.BilinForm.orthogonal Q.polarBilin P) ≃ₗ[K]
             (LinearMap.BilinForm.orthogonal Q.polarBilin P)) u : V)) := by
   induction lU with
@@ -352,13 +360,13 @@ private lemma lift_reflections_orthogonal {K V : Type*} [Field K] [AddCommGroup 
   | cons r tl ih =>
     obtain ⟨w, hw, rfl⟩ := hlU r (List.mem_cons_self ..)
     obtain ⟨l, hl_mem, hl_P, hl_U⟩ := ih (fun s hs ↦ hlU s (List.mem_cons_of_mem _ hs))
-    let _ : Invertible (Q w.1) := hw
-    refine ⟨reflectionOrthogonal Q w.1 :: l, fun s hs ↦ ?_, fun p hp ↦ ?_, fun u ↦ ?_⟩
-    · rcases List.mem_cons.mp hs with rfl | hs; exacts [⟨w.1, inferInstance, rfl⟩, hl_mem s hs]
+    let _ : Invertible (Q w.val) := hw
+    refine ⟨reflectionOrthogonal Q w.val :: l, fun s hs ↦ ?_, fun p hp ↦ ?_, fun u ↦ ?_⟩
+    · rcases List.mem_cons.mp hs with rfl | hs; exacts [⟨w.val, inferInstance, rfl⟩, hl_mem s hs]
     · simp only [List.prod_cons, Subgroup.coe_mul, mul_apply_eq_comp, coe_reflectionOrthogonal,
         hl_P p hp]
-      exact reflection_apply_of_polar_eq_zero Q w.1
-        (by rw [← QuadraticMap.polarBilin_apply_apply, polarBilin_symm]; exact w.2 p hp)
+      exact reflection_apply_of_polar_eq_zero Q w.val
+        (by rw [← QuadraticMap.polarBilin_apply_apply, polarBilin_symm]; exact w.property p hp)
     · simp only [List.prod_cons, Subgroup.coe_mul, mul_apply_eq_comp, coe_reflectionOrthogonal,
         hl_U u]; rw [reflection_apply, reflection_apply]; rfl
 
@@ -402,7 +410,7 @@ private lemma cartanDieudonne_stepA {V : Type*} [AddCommGroup V] [Module K V]
       ((l.prod * g : orthogonalGroup Q) : V ≃ₗ[K] V) x = x := by
   classical
   by_cases hfix : (g : V ≃ₗ[K] V) x = x; · exact ⟨[], by simp, by simp [hfix]⟩
-  have hQgx : Q ((g : V ≃ₗ[K] V) x) = Q x := map_app_of_mem_orthogonalGroup g.2 x
+  have hQgx : Q ((g : V ≃ₗ[K] V) x) = Q x := map_app_of_mem_orthogonalGroup g.property x
   by_cases hQsum : Q ((g : V ≃ₗ[K] V) x + x) ≠ 0
   · let _ : Invertible (Q ((g : V ≃ₗ[K] V) x + x)) := invertibleOfNonzero hQsum
     exact ⟨[reflectionOrthogonal Q ((g : V ≃ₗ[K] V) x + x)],
@@ -470,9 +478,9 @@ private lemma cartanDieudonne_stepB {V : Type*} [AddCommGroup V] [Module K V]
       ((l.prod * h : orthogonalGroup Q) : V ≃ₗ[K] V) y = y := by
   classical
   set z : V := (h : V ≃ₗ[K] V) y + y
-  have hQhy : Q ((h : V ≃ₗ[K] V) y) = Q y := map_app_of_mem_orthogonalGroup h.2 y
+  have hQhy : Q ((h : V ≃ₗ[K] V) y) = Q y := map_app_of_mem_orthogonalGroup h.property y
   have hBxhy : Q.polarBilin x ((h : V ≃ₗ[K] V) y) = 1 := by
-    rw [← hhx, QuadraticMap.polarBilin_apply_apply, polar_apply_of_mem_orthogonalGroup h.2]
+    rw [← hhx, QuadraticMap.polarBilin_apply_apply, polar_apply_of_mem_orthogonalGroup h.property]
     exact hBxy
   have hBxz : Q.polarBilin x z = 0 := by rw [map_add, hBxhy, hBxy, CharTwo.add_self_eq_zero]
   by_cases hz0 : z = 0
@@ -575,18 +583,19 @@ private lemma cartanDieudonne_charTwo_aux (n : ℕ) :
         LinearMap.BilinForm.ext fun _ _ ↦ rfl]
       exact LinearMap.BilinForm.IsAlt.restrict_nondegenerate_orthogonal_span_pair hB_alt hByx hQ
     have hU_dim : Module.finrank K U + 2 = n :=
-      hn ▸ LinearMap.BilinForm.IsAlt.finrank_orthogonal_span_pair_add_two hB_alt hByx
+      hn ▸ LinearMap.BilinForm.IsAlt.finrank_orthogonal_span_pair_add_two hB_alt
+        (hBxy ▸ one_ne_zero)
     have hP_fix : ∀ p ∈ P, (h' : V ≃ₗ[K] V) p = p := fun p hp ↦
       Submodule.span_induction (fun v hv ↦ by rcases hv with rfl | rfl <;> assumption)
         (map_zero _) (fun _ _ _ _ ha hb ↦ by rw [map_add, ha, hb])
         (fun _ _ _ ha ↦ by rw [map_smul, ha]) hp
     have hU_inv : U.map (h' : V ≃ₗ[K] V).toLinearMap = U := by
-      ext v; simp only [Submodule.mem_map, LinearEquiv.coe_coe]
+      ext v; simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap]
       refine ⟨fun ⟨u, hu, hvu⟩ p hp ↦ hvu ▸ ?_, fun hv ↦ ⟨(h' : V ≃ₗ[K] V).symm v, fun p hp ↦ ?_,
         (h' : V ≃ₗ[K] V).apply_symm_apply v⟩⟩
-      · have h1 := polar_apply_of_mem_orthogonalGroup h'.2 p u
+      · have h1 := polar_apply_of_mem_orthogonalGroup h'.property p u
         rw [hP_fix p hp] at h1; exact h1.trans (hu p hp)
-      · have h1 := polar_apply_of_mem_orthogonalGroup h'.2 p ((h' : V ≃ₗ[K] V).symm v)
+      · have h1 := polar_apply_of_mem_orthogonalGroup h'.property p ((h' : V ≃ₗ[K] V).symm v)
         rw [hP_fix p hp, (h' : V ≃ₗ[K] V).apply_symm_apply v] at h1; exact h1.symm.trans (hv p hp)
     obtain ⟨lU, hlU_mem, hlU_prod⟩ := ih (Module.finrank K U) (by omega) hU_nd hK rfl
       (orthogonalGroup.restrict h' hU_inv)
@@ -661,7 +670,8 @@ theorem mem_orthogonalGroup_charFreeBaseChange (Q : QuadraticForm R M) (g : orth
       orthogonalGroup (QuadraticForm.charFreeBaseChange A Q) := by
   refine mem_orthogonalGroup_iff.mpr fun z ↦ ?_
   induction z using TensorProduct.inductionOn with
-  | tmul a x => simp [QuadraticForm.charFreeBaseChange_tmul, map_app_of_mem_orthogonalGroup g.2]
+  | tmul a x => simp [QuadraticForm.charFreeBaseChange_tmul, map_app_of_mem_orthogonalGroup
+      g.property]
   | add x y hx hy =>
     simp only [map_add, map_add_polarBilin, hx, hy, QuadraticMap.polarBilin_apply_apply]
     congr 1; clear hx hy
@@ -669,7 +679,8 @@ theorem mem_orthogonalGroup_charFreeBaseChange (Q : QuadraticForm R M) (g : orth
     | tmul a m =>
       induction y using TensorProduct.inductionOn with
       | tmul b n =>
-        simp [QuadraticForm.polar_charFreeBaseChange_tmul, polar_apply_of_mem_orthogonalGroup g.2]
+        simp [QuadraticForm.polar_charFreeBaseChange_tmul, polar_apply_of_mem_orthogonalGroup
+            g.property]
       | add _ _ hy₁ hy₂ =>
         rw [map_add, QuadraticMap.polar_add_right, QuadraticMap.polar_add_right, hy₁, hy₂]
     | add _ _ hx₁ hx₂ =>
@@ -715,7 +726,7 @@ theorem dicksonRank_orthogonalGroupBaseChange (Q : QuadraticForm K V)
   have hT_eq : ((orthogonalGroupBaseChange L Q g : (L ⊗[K] V) ≃ₗ[L] (L ⊗[K] V)).toLinearMap -
       LinearMap.id) = T.baseChange L := by
     apply LinearMap.restrictScalars_injective K; apply TensorProduct.ext'; intro a x; simp [T]
-  rw [hT_eq, ← LinearMap.baseChange_range]
+  rw [hT_eq, LinearMap.range_baseChange]
   set W : Submodule K V := LinearMap.range T
   have hinj := Module.Flat.lTensor_preserves_injective_linearMap (M := L) W.subtype
     Subtype.val_injective
@@ -837,7 +848,7 @@ theorem mem_dicksonKerSubgroup_iff {Q : QuadraticForm K V} (hQ : Q.polarBilin.No
       f ∈ orthogonalGroup Q ∧
         Even (Module.finrank K (LinearMap.range (f.toLinearMap - LinearMap.id))) := by
   rw [dicksonKerSubgroup_def, Subgroup.mem_map]
-  exact ⟨fun ⟨g, hg, hfg⟩ ↦ hfg ▸ ⟨g.2, (mem_dicksonKer_iff hQ g).mp hg⟩,
+  exact ⟨fun ⟨g, hg, hfg⟩ ↦ hfg ▸ ⟨g.property, (mem_dicksonKer_iff hQ g).mp hg⟩,
     fun ⟨hf, hev⟩ ↦ ⟨⟨f, hf⟩, (mem_dicksonKer_iff hQ ⟨f, hf⟩).mpr hev, rfl⟩⟩
 
 /-- `dicksonKerSubgroup Q hQ` is contained in `orthogonalGroup Q`. -/
@@ -934,7 +945,8 @@ theorem charTwoHyperbolicForm_dickson_witness :
   have hz2 (a : ZMod 2) : a = 0 ∨ a = 1 := by fin_cases a; exacts [Or.inl rfl, Or.inr rfl]
   have hg11 : (g : (Fin 2 → ZMod 2) ≃ₗ[ZMod 2] (Fin 2 → ZMod 2)) ![1, 1] = ![1, 1] := by
     set v := (g : (Fin 2 → ZMod 2) ≃ₗ[ZMod 2] (Fin 2 → ZMod 2)) ![1, 1]
-    have hval : v 0 * v 1 = 1 := by simpa [v] using map_app_of_mem_orthogonalGroup g.2 ![1, 1]
+    have hval : v 0 * v 1 = 1 := by
+        simpa [v] using map_app_of_mem_orthogonalGroup g.property ![1, 1]
     have hv0 : v 0 = 1 := (hz2 (v 0)).elim (fun h ↦ by simp [h] at hval) id
     have hv1 : v 1 = 1 := by simpa [hv0] using hval
     ext i; fin_cases i <;> simp [hv0, hv1]
@@ -945,7 +957,7 @@ theorem charTwoHyperbolicForm_dickson_witness :
       ext j; fin_cases j <;> simp [add_assoc, CharTwo.add_self_eq_zero]
     rw [hx, map_add, map_add, map_smul, map_smul, map_smul, map_smul, h1, h2]
   set u := (g : (Fin 2 → ZMod 2) ≃ₗ[ZMod 2] (Fin 2 → ZMod 2)) ![1, 0]
-  have hQu : u 0 * u 1 = 0 := by simpa [u] using map_app_of_mem_orthogonalGroup g.2 ![1, 0]
+  have hQu : u 0 * u 1 = 0 := by simpa [u] using map_app_of_mem_orthogonalGroup g.property ![1, 0]
   rcases hz2 (u 0) with h0 | h0 <;> rcases hz2 (u 1) with h1 | h1
   · have hu0 : u = 0 := by ext i; fin_cases i <;> assumption
     have h0' := congrFun ((g : (Fin 2 → ZMod 2) ≃ₗ[ZMod 2] (Fin 2 → ZMod 2)).injective

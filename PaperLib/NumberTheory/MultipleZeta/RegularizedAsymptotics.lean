@@ -162,15 +162,15 @@ private lemma multipleZeta_sub_finStrictAnti_sum_le {l : List ℕ} (hl : ∀ c �
     (hhead : ∀ hne : l ≠ [], 2 ≤ l.head hne) {M : ℕ} (hM : 1 ≤ M) :
     0 ≤ multipleZeta l -
         (∑ u : {u : Fin l.length → Fin M // StrictAnti u},
-          ∏ i : Fin l.length, 1 / (((u.1 i : ℕ) + 1 : ℝ) ^ l[i])) ∧
+          ∏ i : Fin l.length, 1 / (((u.val i : ℕ) + 1 : ℝ) ^ l[i])) ∧
       multipleZeta l -
         (∑ u : {u : Fin l.length → Fin M // StrictAnti u},
-          ∏ i : Fin l.length, 1 / (((u.1 i : ℕ) + 1 : ℝ) ^ l[i])) ≤
+          ∏ i : Fin l.length, 1 / (((u.val i : ℕ) + 1 : ℝ) ^ l[i])) ≤
         (2 ^ l.length : ℝ) / Real.sqrt (M : ℝ) := by
   rcases l with _ | ⟨c, t⟩
   · rw [multipleZeta_nil]
     have hempty : (∑ u : {u : Fin ([] : List ℕ).length → Fin M // StrictAnti u},
-        ∏ i : Fin ([] : List ℕ).length, 1 / (((u.1 i : ℕ) + 1 : ℝ) ^ ([] : List ℕ)[i])) = 1 := by
+        ∏ i : Fin ([] : List ℕ).length, 1 / (((u.val i : ℕ) + 1 : ℝ) ^ ([] : List ℕ)[i])) = 1 := by
       have huniq : Unique {u : Fin 0 → Fin M // StrictAnti u} :=
         { default := ⟨Fin.elim0, fun i ↦ Fin.elim0 i⟩
           uniq := fun u ↦ Subtype.ext (funext fun i ↦ Fin.elim0 i) }
@@ -182,77 +182,79 @@ private lemma multipleZeta_sub_finStrictAnti_sum_le {l : List ℕ} (hl : ∀ c �
     have ht1 : ∀ x ∈ t, 1 ≤ x := fun x hx ↦ hl x (List.mem_cons_of_mem c hx)
     let r := t.length
     let term : {u : Fin (c :: t).length → ℕ // StrictAnti u} → ℝ :=
-      fun u ↦ ∏ i : Fin (c :: t).length, 1 / ((u.1 i + 1 : ℝ) ^ (c :: t)[i])
+      fun u ↦ ∏ i : Fin (c :: t).length, 1 / ((u.val i + 1 : ℝ) ^ (c :: t)[i])
     have hsum_term : Summable term := summable_multipleZeta hl hhead
     let U := {u : Fin (c :: t).length → ℕ // StrictAnti u}
     let emb : {u : Fin (c :: t).length → Fin M // StrictAnti u} ↪ U :=
-      ⟨fun u ↦ ⟨fun i ↦ (u.1 i : ℕ), fun _ _ hij ↦ u.2 hij⟩,
+      ⟨fun u ↦ ⟨fun i ↦ (u.val i : ℕ), fun _ _ hij ↦ u.property hij⟩,
         fun u₁ u₂ h ↦ Subtype.ext (funext fun i ↦ Fin.ext (congrFun (Subtype.mk.inj h) i))⟩
     let S : Finset U := Finset.univ.map emb
     have hmzv_eq : multipleZeta (c :: t) = ∑' u : U, term u := multipleZeta_def (c :: t)
     have hint_eq : (∑ u : {u : Fin (c :: t).length → Fin M // StrictAnti u},
-        ∏ i : Fin (c :: t).length, 1 / (((u.1 i : ℕ) + 1 : ℝ) ^ (c :: t)[i])) =
+        ∏ i : Fin (c :: t).length, 1 / (((u.val i : ℕ) + 1 : ℝ) ^ (c :: t)[i])) =
         ∑ u ∈ S, term u := by
       simp only [S, Finset.sum_map]; rfl
     rw [hmzv_eq, hint_eq]
-    have hcompl : (∑' u : U, term u) = (∑ u ∈ S, term u) + ∑' u : ↥(S : Set U)ᶜ, term u.1 :=
+    have hcompl : (∑' u : U, term u) = (∑ u ∈ S, term u) + ∑' u : ↥(S : Set U)ᶜ, term u.val :=
       (hsum_term.sum_add_tsum_compl (s := S)).symm
-    have htail_eq : (∑' u : U, term u) - ∑ u ∈ S, term u = ∑' u : ↥(S : Set U)ᶜ, term u.1 := by
+    have htail_eq : (∑' u : U, term u) - ∑ u ∈ S, term u = ∑' u : ↥(S : Set U)ᶜ, term u.val := by
       linarith
     rw [htail_eq]
     have hterm_nn : ∀ u : U, 0 ≤ term u := fun u ↦ Finset.prod_nonneg fun _ _ ↦ by positivity
-    refine ⟨tsum_nonneg fun u ↦ hterm_nn u.1, ?_⟩
+    refine ⟨tsum_nonneg fun u ↦ hterm_nn u.val, ?_⟩
     let starTerm : {v : Fin (r + 1) → ℕ // Antitone v} → ℝ :=
-      fun v ↦ if M ≤ v.1 0 then
-        (1 / ((v.1 0 + 1 : ℝ) ^ 2)) * ∏ i : Fin r, (1 / (v.1 i.succ + 1 : ℝ))
+      fun v ↦ if M ≤ v.val 0 then
+        (1 / ((v.val 0 + 1 : ℝ) ^ 2)) * ∏ i : Fin r, (1 / (v.val i.succ + 1 : ℝ))
       else 0
     have hstar_sum : Summable starTerm := by
       refine Summable.of_nonneg_of_le (fun v ↦ by dsimp only [starTerm]; split_ifs <;> positivity)
         (fun v ↦ by dsimp only [starTerm]; split_ifs <;> [exact le_rfl; positivity])
         (summable_multipleZetaStar_two_cons_replicate r)
     let toAntitone : ↥(S : Set U)ᶜ → {v : Fin (r + 1) → ℕ // Antitone v} :=
-      fun u ↦ ⟨u.1.1, u.1.2.antitone⟩
+      fun u ↦ ⟨u.val.val, u.val.property.antitone⟩
     have hto_inj : Function.Injective toAntitone :=
       fun u₁ u₂ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h))
-    have hle_star : ∀ u : ↥(S : Set U)ᶜ, term u.1 ≤ starTerm (toAntitone u) := fun u ↦ by
-      have hgeM : M ≤ u.1.1 0 := by
+    have hle_star : ∀ u : ↥(S : Set U)ᶜ, term u.val ≤ starTerm (toAntitone u) := fun u ↦ by
+      have hgeM : M ≤ u.val.val 0 := by
         by_contra hlt
-        have hlt' : u.1.1 0 < M := not_le.mp hlt
-        have hall : ∀ i : Fin (r + 1), u.1.1 i < M := fun i ↦ by
+        have hlt' : u.val.val 0 < M := not_le.mp hlt
+        have hall : ∀ i : Fin (r + 1), u.val.val i < M := fun i ↦ by
           rcases Fin.eq_zero_or_eq_succ i with rfl | ⟨j, rfl⟩
           · exact hlt'
-          · exact (u.1.2 (Fin.succ_pos j)).trans hlt'
-        have hmemS : u.1 ∈ S := Finset.mem_map.mpr
-          ⟨⟨fun i ↦ ⟨u.1.1 i, hall i⟩, fun _ _ hij ↦ u.1.2 hij⟩, Finset.mem_univ _, rfl⟩
-        exact u.2 hmemS
+          · exact (u.val.property (Fin.succ_pos j)).trans hlt'
+        have hmemS : u.val ∈ S := Finset.mem_map.mpr
+          ⟨⟨fun i ↦ ⟨u.val.val i, hall i⟩, fun _ _ hij ↦ u.val.property hij⟩, Finset.mem_univ _,
+              rfl⟩
+        exact u.property hmemS
       dsimp only [starTerm, toAntitone]
       rw [ite_eq_left hgeM]
       dsimp only [term, List.length_cons]
       rw [Fin.prod_univ_succ]
       refine mul_le_mul ?_ ?_ (Finset.prod_nonneg fun _ _ ↦ by positivity) (by positivity)
-      · have h1 : (1 : ℝ) ≤ u.1.1 0 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (u.1.1 0)]
+      · have h1 : (1 : ℝ) ≤ u.val.val 0 + 1 := by linarith [Nat.cast_nonneg (α := ℝ) (u.val.val 0)]
         exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ h1 hc2)
       · refine Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun i _ ↦ ?_
-        have h1 : (1 : ℝ) ≤ u.1.1 i.succ + 1 :=
-          by linarith [Nat.cast_nonneg (α := ℝ) (u.1.1 i.succ)]
+        have h1 : (1 : ℝ) ≤ u.val.val i.succ + 1 :=
+          by linarith [Nat.cast_nonneg (α := ℝ) (u.val.val i.succ)]
         have hti : 1 ≤ t[i] := ht1 t[i] (List.getElem_mem _)
-        have hpow : (u.1.1 i.succ + 1 : ℝ) ^ 1 ≤ (u.1.1 i.succ + 1 : ℝ) ^ t[i] :=
+        have hpow : (u.val.val i.succ + 1 : ℝ) ^ 1 ≤ (u.val.val i.succ + 1 : ℝ) ^ t[i] :=
           pow_le_pow_right₀ h1 hti
         rw [pow_one] at hpow
         exact one_div_le_one_div_of_le (by positivity) hpow
     have hcomp_sum : Summable (starTerm ∘ toAntitone) := hstar_sum.comp_injective hto_inj
-    have hstep1 : (∑' u : ↥(S : Set U)ᶜ, term u.1) ≤ ∑' v, starTerm v := by
-      have h1 : (∑' u : ↥(S : Set U)ᶜ, term u.1) ≤ ∑' u : ↥(S : Set U)ᶜ, starTerm (toAntitone u) :=
-        Summable.tsum_le_tsum hle_star (hcomp_sum.of_nonneg_of_le (fun u ↦ hterm_nn u.1) hle_star)
+    have hstep1 : (∑' u : ↥(S : Set U)ᶜ, term u.val) ≤ ∑' v, starTerm v := by
+      have h1 : (∑' u : ↥(S : Set U)ᶜ, term u.val) ≤
+          ∑' u : ↥(S : Set U)ᶜ, starTerm (toAntitone u) :=
+        Summable.tsum_le_tsum hle_star (hcomp_sum.of_nonneg_of_le (fun u ↦ hterm_nn u.val) hle_star)
           hcomp_sum
       let T : Set {v : Fin (r + 1) → ℕ // Antitone v} := Set.range toAntitone
-      have heq_range : (∑' u : ↥(S : Set U)ᶜ, starTerm (toAntitone u)) = ∑' v : T, starTerm v.1 :=
-        (Equiv.ofInjective toAntitone hto_inj).tsum_eq (fun v : T ↦ starTerm v.1)
+      have heq_range : (∑' u : ↥(S : Set U)ᶜ, starTerm (toAntitone u)) = ∑' v : T, starTerm v.val :=
+        (Equiv.ofInjective toAntitone hto_inj).tsum_eq (fun v : T ↦ starTerm v.val)
       have hstar_nn : ∀ v, 0 ≤ starTerm v := fun v ↦ by
         dsimp only [starTerm]; split_ifs <;> positivity
       have hle_ind : ∀ v, T.indicator starTerm v ≤ starTerm v := fun v ↦
         Set.indicator_le_self' (fun _ _ ↦ hstar_nn _) v
-      have h2 : (∑' v : T, starTerm v.1) ≤ ∑' v, starTerm v := by
+      have h2 : (∑' v : T, starTerm v.val) ≤ ∑' v, starTerm v := by
         rw [_root_.tsum_subtype]
         exact Summable.tsum_le_tsum hle_ind (hstar_sum.indicator T) hstar_sum
       exact h1.trans (heq_range.trans_le h2)
@@ -272,14 +274,14 @@ private lemma multipleZeta_sub_finStrictAnti_sum_le {l : List ℕ} (hl : ∀ c �
           by_cases hx : M ≤ x
           · rw [ite_eq_left hx, boundedAntitoneSum_def, Finset.mul_sum, Finset.sum_div]
             refine Finset.sum_congr rfl fun y _ ↦ ?_
-            have hx0 : M ≤ ((antitoneSuccEquiv r).symm ⟨x, y⟩).1 0 := by
+            have hx0 : M ≤ ((antitoneSuccEquiv r).symm ⟨x, y⟩).val 0 := by
               simpa [antitoneSuccEquiv_symm_apply_zero] using hx
             rw [ite_eq_left hx0]
             simp only [antitoneSuccEquiv_symm_apply_zero, antitoneSuccEquiv_symm_apply_succ]
             rw [sq, ← div_div, div_mul_eq_mul_div]
           · rw [ite_eq_right hx]
             refine Finset.sum_eq_zero fun y _ ↦ ?_
-            have hx0 : ¬ M ≤ ((antitoneSuccEquiv r).symm ⟨x, y⟩).1 0 := by
+            have hx0 : ¬ M ≤ ((antitoneSuccEquiv r).symm ⟨x, y⟩).val 0 := by
               simpa [antitoneSuccEquiv_symm_apply_zero] using hx
             exact ite_eq_right hx0
       simp_rw [hinner]
@@ -326,7 +328,7 @@ private lemma multipleZeta_sub_finStrictAnti_sum_le {l : List ℕ} (hl : ∀ c �
       · exact ((summable_nat_add_iff M).mpr (summable_boundedAntitoneSum_div_pow le_rfl r)).congr
           fun k ↦ by rw [pow_one]
     calc
-      (∑' u : ↥(S : Set U)ᶜ, term u.1)
+      (∑' u : ↥(S : Set U)ᶜ, term u.val)
         ≤ (2 ^ r : ℝ) * ∑' k : ℕ, ((k + M + 1 : ℝ) ^ (-(3 / 2 : ℝ))) := hstep1.trans hstep2
       _ ≤ (2 ^ r : ℝ) * (2 / Real.sqrt (M : ℝ)) :=
           mul_le_mul_of_nonneg_left (tsum_rpow_neg_three_halves_le hM) (by positivity)
@@ -681,7 +683,7 @@ private lemma mkPNatSucc_add_one (j : ℕ) : mkPNatSucc j + 1 = mkPNatSucc (j + 
   PNat.eq (by change j + 1 + 1 = j + 1 + 1; rfl)
 
 private lemma hoffmanPosIndexEquiv_replicate_one (m : ℕ) :
-    (hoffmanPosIndexEquiv (List.replicate m (1 : ℕ+))).1 =
+    (hoffmanPosIndexEquiv (List.replicate m (1 : ℕ+))).val =
       hoffmanWordOfIndex (List.replicate m 1) := by
   rw [hoffmanPosIndexEquiv_apply]
   congr 1
@@ -692,12 +694,12 @@ private lemma hoffmanPosIndexEquiv_replicate_one (m : ℕ) :
 private lemma indexStuffle_singleton_replicate_one (k : ℕ+) (m : ℕ) :
     1 ≤ m →
       ((indexStuffle [k] (List.replicate m 1)).map fun ms ↦
-          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum =
-        MonoidAlgebra.single (hoffmanPosIndexEquiv (k :: List.replicate m 1)).1 (1 : ℚ) +
+          MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum =
+        MonoidAlgebra.single (hoffmanPosIndexEquiv (k :: List.replicate m 1)).val (1 : ℚ) +
           hoffmanY *
             ((indexStuffle [k] (List.replicate (m - 1) 1)).map fun ms ↦
-              MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum +
-          MonoidAlgebra.single (hoffmanPosIndexEquiv ((k + 1) :: List.replicate (m - 1) 1)).1
+              MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum +
+          MonoidAlgebra.single (hoffmanPosIndexEquiv ((k + 1) :: List.replicate (m - 1) 1)).val
             (1 : ℚ) := by
   cases m with
   | zero => intro h; omega
@@ -708,8 +710,8 @@ private lemma indexStuffle_singleton_replicate_one (k : ℕ+) (m : ℕ) :
     simp only [List.map_singleton, List.sum_singleton, List.map_map]
     congr 2
     have hmul : ∀ ms : List ℕ+,
-        MonoidAlgebra.single (hoffmanPosIndexEquiv ((1 : ℕ+) :: ms)).1 (1 : ℚ) =
-          hoffmanY * MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ) := fun ms ↦ by
+        MonoidAlgebra.single (hoffmanPosIndexEquiv ((1 : ℕ+) :: ms)).val (1 : ℚ) =
+          hoffmanY * MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ) := fun ms ↦ by
       rw [hoffmanPosIndexEquiv_apply, List.map_cons, PNat.one_coe, hoffmanWordOfIndex_cons,
         Nat.sub_self, pow_zero, mul_one, ← hoffmanPosIndexEquiv_apply, hoffmanY_def,
         MonoidAlgebra.single_mul_single, one_mul]
@@ -721,12 +723,12 @@ private lemma indexStuffle_singleton_replicate_one (k : ℕ+) (m : ℕ) :
 
 private lemma newton_girard_hoffman_replicate_one (n : ℕ) :
     ((n + 1 : ℚ) •
-        MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n + 1) (1 : ℕ+))).1 (1 : ℚ)) =
+        MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n + 1) (1 : ℕ+))).val (1 : ℚ)) =
       ∑ j ∈ Finset.range (n + 1),
         ((-1 : ℚ) ^ j) •
           hoffmanStuffle
-            (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc j]).1 1)
-            (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n - j) 1)).1 1) := by
+            (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc j]).val 1)
+            (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n - j) 1)).val 1) := by
   induction n with
   | zero =>
     rw [Finset.range_one, Finset.sum_singleton, pow_zero, one_smul, Nat.sub_self,
@@ -736,14 +738,14 @@ private lemma newton_girard_hoffman_replicate_one (n : ℕ) :
   | succ n ih =>
     let S (j m : ℕ) : HoffmanAlgebra :=
       ((indexStuffle [mkPNatSucc j] (List.replicate m 1)).map fun ms ↦
-        MonoidAlgebra.single (hoffmanPosIndexEquiv ms).1 (1 : ℚ)).sum
+        MonoidAlgebra.single (hoffmanPosIndexEquiv ms).val (1 : ℚ)).sum
     let W (j m : ℕ) : HoffmanAlgebra :=
       MonoidAlgebra.single
-        (hoffmanPosIndexEquiv (mkPNatSucc j :: List.replicate m 1)).1 (1 : ℚ)
+        (hoffmanPosIndexEquiv (mkPNatSucc j :: List.replicate m 1)).val (1 : ℚ)
     have hst : ∀ j m,
         hoffmanStuffle
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc j]).1 1)
-          (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate m 1)).1 1) = S j m :=
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc j]).val 1)
+          (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate m 1)).val 1) = S j m :=
       fun j m ↦ hoffmanStuffle_posIndex_single _ _
     simp_rw [hst] at ih ⊢
     rw [Finset.sum_range_succ]
@@ -808,7 +810,7 @@ private lemma newton_girard_hoffman_replicate_one (n : ℕ) :
     have hy_mul :
         hoffmanY *
           ((n + 1 : ℚ) •
-            MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n + 1) (1 : ℕ+))).1
+            MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n + 1) (1 : ℕ+))).val
               (1 : ℚ)) =
         (n + 1 : ℚ) • W 0 (n + 1) := by
       rw [Algebra.mul_smul_comm]
@@ -818,7 +820,7 @@ private lemma newton_girard_hoffman_replicate_one (n : ℕ) :
         hoffmanWordOfIndex_cons, Nat.sub_self, pow_zero, mul_one, ← hoffmanPosIndexEquiv_apply,
         hoffmanY_def, MonoidAlgebra.single_mul_single, one_mul]
     have hW0 : W 0 (n + 1) =
-        MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n + 2) (1 : ℕ+))).1
+        MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n + 2) (1 : ℕ+))).val
           (1 : ℚ) := by
       dsimp only [W]
       rw [mkPNatSucc_zero, ← List.replicate_succ]
@@ -848,12 +850,12 @@ theorem harmonicRegList_replicate_one_recurrence (n : ℕ) :
           harmonicRegList (List.replicate (n + 1 - k) 1) := by
   have hId := congrArg harmonicReg (newton_girard_hoffman_replicate_one n)
   have hsingle_rep (m : ℕ) :
-      harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate m (1 : ℕ+))).1 1) =
+      harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate m (1 : ℕ+))).val 1) =
         harmonicRegList (List.replicate m 1) := by
     rw [hoffmanPosIndexEquiv_replicate_one, harmonicRegList_def,
       ite_eq_left (fun c hc ↦ by rw [(List.mem_replicate.mp hc).2])]
   have hsingle_singleton (j : ℕ) :
-      harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc j]).1 1) =
+      harmonicReg (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc j]).val 1) =
         harmonicRegList [j + 1] := by
     rw [hoffmanPosIndexEquiv_apply, List.map_singleton, mkPNatSucc_val, harmonicRegList_def,
       ite_eq_left (fun c hc ↦ by simp only [List.mem_singleton] at hc; subst hc; omega)]
@@ -866,11 +868,12 @@ theorem harmonicRegList_replicate_one_recurrence (n : ℕ) :
       harmonicReg
         ((-1 : ℚ) ^ 0 •
           hoffmanStuffle
-            (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc 0]).1 1)
-            (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n - 0) 1)).1 1)) = 0 := by
+            (MonoidAlgebra.single (hoffmanPosIndexEquiv [mkPNatSucc 0]).val 1)
+            (MonoidAlgebra.single (hoffmanPosIndexEquiv (List.replicate (n - 0) 1)).val 1)) =
+                0 := by
     rw [pow_zero, one_smul,
-      harmonicReg_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).2 1)
-        (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).2 1),
+      harmonicReg_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).property 1)
+        (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).property 1),
       hsingle_singleton 0, zero_add, harmonicRegList_singleton_one, zero_mul]
   rw [hzero_term, add_zero]
   refine Finset.sum_bij (fun j _ ↦ j + 2) ?_ ?_ ?_ ?_
@@ -881,8 +884,8 @@ theorem harmonicRegList_replicate_one_recurrence (n : ℕ) :
   · intro j hj
     rw [Finset.mem_range] at hj
     rw [map_smul,
-      harmonicReg_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).2 1)
-        (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).2 1),
+      harmonicReg_stuffle (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).property 1)
+        (single_mem_hoffmanOne (hoffmanPosIndexEquiv _).property 1),
       hsingle_singleton (j + 1), hsingle_rep (n - (j + 1)), Algebra.smul_def, map_pow, map_neg,
       map_one]
     have hsub1 : j + 2 - 1 = j + 1 := by omega

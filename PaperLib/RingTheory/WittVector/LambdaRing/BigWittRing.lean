@@ -72,6 +72,8 @@ endomorphisms over an arbitrary commutative ring $A$ in standard Lean axioms:
   Mathematics 50 (1983), no. 2, 95–125. DOI: `10.1016/0001-8708(83)90035-x`.
 - D. Knutson, *$\lambda$-Rings and the Representation Theory of the Symmetric Group*, Lecture Notes
   in Mathematics 308, Springer-Verlag, 1973. DOI: `10.1007/bfb0069217`.
+* Jonathan A. Huang, *A MacDonald formula for zeta functions of varieties over finite fields*,
+  arXiv:1707.03479 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -137,7 +139,7 @@ private abbrev SymSubring (N : ℕ) (R : Type*) [CommRing R] :=
 
 private noncomputable def evalSym {A R : Type*} [CommRing A] [CommRing R] (N : ℕ)
     (g : R →+* A) (P : BigWittVector A) : SymSubring N R →+* A :=
-  (MvPolynomial.eval₂Hom g (fun i : Fin N ↦ (-1 : A) ^ (i.1 + 1) * coeff (i.1 + 1) (-P))).comp
+  (MvPolynomial.eval₂Hom g (fun i : Fin N ↦ (-1 : A) ^ (i.val + 1) * coeff (i.val + 1) (-P))).comp
     (MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)).symm.toAlgHom.toRingHom
 
 private lemma evalSym_esymm {A R : Type*} [CommRing A] [CommRing R] (N : ℕ) (g : R →+* A)
@@ -145,11 +147,11 @@ private lemma evalSym_esymm {A R : Type*} [CommRing A] [CommRing R] (N : ℕ) (g
     evalSym N g P ⟨MvPolynomial.esymm (Fin N) R k, MvPolynomial.esymm_isSymmetric (Fin N) R k⟩ =
       (-1 : A) ^ k * coeff k (-P) := by
   let i : Fin N := ⟨k - 1, by omega⟩
-  have hi : i.1 + 1 = k := by dsimp [i]; omega
+  have hi : i.val + 1 = k := by dsimp [i]; omega
   have heq : (⟨MvPolynomial.esymm (Fin N) R k, MvPolynomial.esymm_isSymmetric (Fin N) R k⟩ :
       SymSubring N R) =
-      ⟨MvPolynomial.esymm (Fin N) R (i.1 + 1),
-        MvPolynomial.esymm_isSymmetric (Fin N) R (i.1 + 1)⟩ := by ext; rw [hi]
+      ⟨MvPolynomial.esymm (Fin N) R (i.val + 1),
+        MvPolynomial.esymm_isSymmetric (Fin N) R (i.val + 1)⟩ := by ext; rw [hi]
   rw [heq, evalSym, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toAlgHom, MvPolynomial.esymmAlgEquiv_symm_apply, MvPolynomial.eval₂Hom_X', hi]
 
@@ -160,9 +162,9 @@ private lemma comp_evalSym {A B R : Type*} [CommRing A] [CommRing B] [CommRing R
   dsimp only [evalSym, RingHom.comp_apply]
   set q := (MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)).symm x
   have hhom : f.comp (MvPolynomial.eval₂Hom g
-      (fun i : Fin N ↦ (-1 : A) ^ (i.1 + 1) * coeff (i.1 + 1) (-P))) =
+      (fun i : Fin N ↦ (-1 : A) ^ (i.val + 1) * coeff (i.val + 1) (-P))) =
     MvPolynomial.eval₂Hom (f.comp g)
-      (fun i : Fin N ↦ (-1 : B) ^ (i.1 + 1) * coeff (i.1 + 1) (-mapAddHom f P)) := by
+      (fun i : Fin N ↦ (-1 : B) ^ (i.val + 1) * coeff (i.val + 1) (-mapAddHom f P)) := by
     refine MvPolynomial.ringHom_ext (fun r ↦ by simp) (fun i ↦ ?_)
     dsimp only [RingHom.comp_apply]
     rw [MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂Hom_X', map_mul, map_pow, map_neg, map_one,
@@ -742,7 +744,7 @@ variable (A) in
 /-- Total ghost map `ghostMap A : BigWittVector A →+* (ℕ+ → A)` sending $P$ to
 $n \mapsto b_n(P)$. -/
 noncomputable def ghostMap : BigWittVector A →+* (ℕ+ → A) :=
-  RingHom.pi fun n : ℕ+ ↦ ghostRingHom (n : ℕ) n.2
+  RingHom.pi fun n : ℕ+ ↦ ghostRingHom (n : ℕ) n.property
 
 /-- Coordinate evaluation of `BigWittVector.ghostMap`. -/
 @[simp, grind =]
@@ -808,7 +810,7 @@ noncomputable def ghostRatEquiv [Algebra ℚ A] : BigWittVector A ≃+* (ℕ+ �
   RingEquiv.ofBijective (ghostMap A)
     ⟨ghostMap_injective, fun c ↦ ⟨ghostInvFun c, funext fun n ↦ by
       rw [ghostMap_apply]
-      exact ghostComponent_ghostInvFun c n.2⟩⟩
+      exact ghostComponent_ghostInvFun c n.property⟩⟩
 
 /-- Forward evaluation of `ghostRatEquiv A` coincides with `ghostMap A`. -/
 @[simp, grind =]
@@ -825,7 +827,7 @@ theorem ghostRatEquiv_symm_coeff [Algebra ℚ A] (c : ℕ+ → A) (n : ℕ) :
     rw [RingEquiv.apply_symm_apply]
     ext n
     rw [ghostRatEquiv_apply, ghostMap_apply]
-    exact (ghostComponent_ghostInvFun c n.2).symm
+    exact (ghostComponent_ghostInvFun c n.property).symm
   rw [heq, coeff_ghostInvFun]
 
 /-- Positive-index ghost components of `(ghostRatEquiv A).symm c` recover `c`. -/

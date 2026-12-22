@@ -34,6 +34,11 @@ covariance sequences built on `PaperLib.Analysis.Asymptotics.RegularVariation`,
   `ProbabilityTheory.eventually_one_le_and_two_mul_le_of_isBigO_rpow`,
   `ProbabilityTheory.IsLRDCovarianceSeq.exists_block_variance_ratio_le_rpow`,
   `ProbabilityTheory.IsLRDCovarianceSeq.tendsto_avg_crossBlock_diagram_zero`.
+
+## References
+
+* Andrew Feutrill, Matthew Roughan, *NPD Entropy: A Non-Parametric Differential Entropy Rate
+  Estimator*, arXiv:2105.11580 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -161,13 +166,13 @@ theorem isCovarianceKernel_fbmIncrementCorr {H : ℝ} (hH0 : 0 < H) (hH1 : H ≤
     I.image (fun i : ℕ ↦ ((i + 1 : ℕ) : ℝ≥0)) ∪ I.image (fun i : ℕ ↦ (i : ℝ≥0))
   refine Matrix.PosSemidef.of_dotProduct_mulVec_nonneg (Matrix.IsHermitian.ext fun i j ↦ by
     simp only [Matrix.of_apply, star_trivial]
-    rw [show Int.natAbs ((j.1 : ℤ) - i.1) = Int.natAbs ((i.1 : ℤ) - j.1) by
+    rw [show Int.natAbs ((j.val : ℤ) - i.val) = Int.natAbs ((i.val : ℤ) - j.val) by
       rw [← Int.natAbs_neg, neg_sub]]) fun c ↦ ?_
   let d : J → ℝ := fun t ↦
-    (∑ i : I, if ((i.1 + 1 : ℕ) : ℝ≥0) = t.1 then c i else 0) -
-    (∑ i : I, if (i.1 : ℝ≥0) = t.1 then c i else 0)
+    (∑ i : I, if ((i.val + 1 : ℕ) : ℝ≥0) = t.val then c i else 0) -
+    (∑ i : I, if (i.val : ℝ≥0) = t.val then c i else 0)
   have hdirac : ∀ (g : ℝ≥0 → ℝ) (f : I → ℝ≥0), (∀ i : I, f i ∈ J) →
-      ∑ t : J, (∑ i : I, if f i = t.1 then c i else 0) * g t.1 = ∑ i : I, c i * g (f i) := by
+      ∑ t : J, (∑ i : I, if f i = t.val then c i else 0) * g t.val = ∑ i : I, c i * g (f i) := by
     intro g f hf
     simp_rw [Finset.sum_mul, ite_mul, zero_mul]; rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -175,22 +180,22 @@ theorem isCovarianceKernel_fbmIncrementCorr {H : ℝ} (hH0 : 0 < H) (hH1 : H ≤
       (fun _ _ hne ↦ ite_eq_right fun h ↦ hne (Subtype.ext h.symm))
       (fun h ↦ (h (Finset.mem_univ _)).elim)]
     simp
-  have hmem1 : ∀ i : I, ((i.1 + 1 : ℕ) : ℝ≥0) ∈ J :=
-    fun i ↦ Finset.mem_union_left _ (Finset.mem_image_of_mem _ i.2)
-  have hmem0 : ∀ i : I, (i.1 : ℝ≥0) ∈ J :=
-    fun i ↦ Finset.mem_union_right _ (Finset.mem_image_of_mem _ i.2)
+  have hmem1 : ∀ i : I, ((i.val + 1 : ℕ) : ℝ≥0) ∈ J :=
+    fun i ↦ Finset.mem_union_left _ (Finset.mem_image_of_mem _ i.property)
+  have hmem0 : ∀ i : I, (i.val : ℝ≥0) ∈ J :=
+    fun i ↦ Finset.mem_union_right _ (Finset.mem_image_of_mem _ i.property)
   have hquad : star c ⬝ᵥ
-      ((Matrix.of fun i j : I ↦ fbmIncrementCorr H (Int.natAbs ((i.1 : ℤ) - j.1))) *ᵥ c) =
-      star d ⬝ᵥ ((Matrix.of fun s t : J ↦ fbmCov H s.1 t.1) *ᵥ d) := by
+      ((Matrix.of fun i j : I ↦ fbmIncrementCorr H (Int.natAbs ((i.val : ℤ) - j.val))) *ᵥ c) =
+      star d ⬝ᵥ ((Matrix.of fun s t : J ↦ fbmCov H s.val t.val) *ᵥ d) := by
     simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial]
-    have hinner : ∀ s : J, ∑ t : J, fbmCov H s.1 t.1 * d t =
-        (∑ j : I, c j * fbmCov H s.1 ((j.1 + 1 : ℕ) : ℝ≥0)) -
-        (∑ j : I, c j * fbmCov H s.1 (j.1 : ℝ≥0)) := fun s ↦ by
-      simp_rw [d, mul_sub, Finset.sum_sub_distrib, mul_comm (fbmCov H s.1 _)]
+    have hinner : ∀ s : J, ∑ t : J, fbmCov H s.val t.val * d t =
+        (∑ j : I, c j * fbmCov H s.val ((j.val + 1 : ℕ) : ℝ≥0)) -
+        (∑ j : I, c j * fbmCov H s.val (j.val : ℝ≥0)) := fun s ↦ by
+      simp_rw [d, mul_sub, Finset.sum_sub_distrib, mul_comm (fbmCov H s.val _)]
       rw [hdirac _ _ hmem1, hdirac _ _ hmem0]
     simp_rw [hinner, d, sub_mul, Finset.sum_sub_distrib]
     let Φ : ℝ≥0 → ℝ := fun x ↦
-      (∑ j : I, c j * fbmCov H x ((j.1 + 1 : ℕ) : ℝ≥0)) - ∑ j : I, c j * fbmCov H x (j.1 : ℝ≥0)
+      (∑ j : I, c j * fbmCov H x ((j.val + 1 : ℕ) : ℝ≥0)) - ∑ j : I, c j * fbmCov H x (j.val : ℝ≥0)
     rw [hdirac Φ _ hmem1, hdirac Φ _ hmem0]
     simp_rw [Φ, ← Finset.sum_sub_distrib, Finset.mul_sum, fbmIncrementCorr_eq_fbmCov_diff]
     refine Finset.sum_congr rfl fun i _ ↦ ?_

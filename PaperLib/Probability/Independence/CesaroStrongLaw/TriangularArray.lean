@@ -14,6 +14,7 @@ import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Distributions.Rademacher.Basic
+import TauCeti.Probability.Process.EmpiricalMeasure
 
 /-!
 # Strong Laws of Large Numbers and Glivenko–Cantelli Theory for Triangular Arrays
@@ -53,6 +54,11 @@ independent triangular arrays `(X n i)_{n ∈ ℕ, i < k n}` with no cross-row i
   `PaperLib.ProbabilityTheory.ae_prod_tendsto_of_ae_slice_aemeasurable`,
   `PaperLib.ProbabilityTheory.exists_monotone_tendsto_atTop_not_ae_rowAvg_zero`,
   `PaperLib.ProbabilityTheory.exists_strictMono_ae_rowAvg_zero`.
+
+## References
+
+* Youri Davydov, Arkady Tempelman, *Randomized limit theorems for stationary ergodic random
+  processes and fields*, arXiv:2201.08981 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -322,8 +328,8 @@ theorem integral_rpow_abs_sum_le_of_iIndepFun {ι : Type*} {Z : ι → Ω → �
     have hsum_eq : (fun ω ↦ ∑ i : ↥s, Y i ω) = fun ω ↦ ∑ i ∈ s, Z i ω :=
       funext fun ω ↦ Finset.sum_coe_sort s fun i ↦ Z i ω
     have hY_pow : ∀ i : ↥s, eLpNorm (Y i) (ENNReal.ofReal p) P ^ p ≤ ENNReal.ofReal M :=
-      fun i ↦ eLpNorm_rpow_eq_ofReal_integral hp_pos (hLp i.1 i.2) ▸
-        ENNReal.ofReal_le_ofReal (hmoment i.1 i.2)
+      fun i ↦ eLpNorm_rpow_eq_ofReal_integral hp_pos (hLp i.val i.property) ▸
+        ENNReal.ofReal_le_ofReal (hmoment i.val i.property)
     have hY_eLp : ∀ i : ↥s,
         eLpNorm (Y i) (ENNReal.ofReal p) P ≤ ENNReal.ofReal (M ^ (1 / p)) := fun i ↦ by
       have h1 := ENNReal.rpow_le_rpow (hY_pow i) (by positivity : 0 ≤ 1 / p)
@@ -331,8 +337,8 @@ theorem integral_rpow_abs_sum_le_of_iIndepFun {ι : Type*} {Z : ι → Ω → �
         ENNReal.ofReal_rpow_of_nonneg hM (by positivity)] at h1
     have hL2 : eLpNorm (fun ω ↦ ∑ i ∈ s, Z i ω) 2 P ≤
         ENNReal.ofReal ((s.card : ℝ) ^ (1 / 2 : ℝ) * M ^ (1 / p)) := by
-      rw [← hsum_eq, hindep.eLpNorm_sum_two_eq (fun i _ ↦ hmean i.1 i.2)
-        fun i _ ↦ (hLp i.1 i.2).mono_exponent h2le]
+      rw [← hsum_eq, hindep.eLpNorm_sum_two_eq (fun i _ ↦ hmean i.val i.property)
+        fun i _ ↦ (hLp i.val i.property).mono_exponent h2le]
       refine (ENNReal.rpow_le_rpow (Finset.sum_le_sum fun i _ ↦ (ENNReal.rpow_le_rpow
         ((eLpNorm_le_eLpNorm_of_exponent_le (μ := P) h2le (f := Y i)).trans (hY_eLp i))
         (by norm_num : (0 : ℝ) ≤ 2)).trans_eq (by rw [ENNReal.ofReal_rpow_of_nonneg
@@ -354,7 +360,8 @@ theorem integral_rpow_abs_sum_le_of_iIndepFun {ι : Type*} {Z : ι → Ω → �
       exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_exponent_le
         hs_ge1 (one_div_le_one_div_of_le (by norm_num) hp2)) (Real.rpow_nonneg hM _))
     have hpow := ENNReal.rpow_le_rpow ((hsum_eq ▸ eLpNorm_sum_le_explicit_rosenthal hp2 hindep
-      (fun i _ ↦ hmean i.1 i.2) (fun i _ ↦ hLp i.1 i.2)).trans ((mul_le_mul_of_nonneg_left
+      (fun i _ ↦ hmean i.val i.property) (fun i _ ↦ hLp i.val i.property)).trans
+          ((mul_le_mul_of_nonneg_left
       (max_le hL2 hLp_sum) bot_le).trans_eq (ENNReal.ofReal_mul hC_nn).symm)) hp_pos.le
     rw [eLpNorm_rpow_eq_ofReal_integral hp_pos (memLp_finsetSum s hLp),
       ENNReal.ofReal_rpow_of_nonneg (by positivity) hp_pos.le] at hpow
@@ -490,7 +497,7 @@ theorem summable_exp_neg_mul_of_strictMono {k : ℕ → ℕ} (hk : StrictMono k)
   refine (summable_geometric_of_lt_one (Real.exp_pos (-c)).le
     (Real.exp_lt_one_iff.mpr (by linarith))).of_nonneg_of_le
     (fun _ ↦ (Real.exp_pos _).le) fun n ↦ ?_
-  rw [← Real.exp_nat_mul (-c)]
+  rw [← Real.exp_natCast_mul]
   have hkn : (n : ℝ) ≤ (k n : ℝ) := Nat.cast_le.mpr (hk.id_le n)
   exact Real.exp_le_exp.mpr (by nlinarith)
 
@@ -517,13 +524,13 @@ theorem measureReal_abs_rowAvg_sub_ge_le_of_mem_Icc {a b ε : ℝ} (hab : a < b)
       2 * Real.exp (-2 * ε ^ 2 * (k n : ℝ) / (b - a) ^ 2) := by
   have hk_pos : (0 : ℝ) < k n := Nat.cast_pos.mpr hk
   let Z : ↥(Finset.range (k n)) → Ω → ℝ :=
-    fun i ω ↦ X n i.1 ω - ∫ ω', X n i.1 ω' ∂P
+    fun i ω ↦ X n i.val ω - ∫ ω', X n i.val ω' ∂P
   let c₀ : ℝ≥0 := (‖b - a‖₊ / 2) ^ 2
   have hZ_indep : iIndepFun Z P := hindep.comp
-    (fun i x ↦ x - ∫ ω', X n i.1 ω' ∂P) fun _ ↦ measurable_id.sub measurable_const
+    (fun i x ↦ x - ∫ ω', X n i.val ω' ∂P) fun _ ↦ measurable_id.sub measurable_const
   have hZ_subG : ∀ i ∈ (Finset.univ : Finset ↥(Finset.range (k n))),
       HasSubgaussianMGF (Z i) c₀ P := fun i _ ↦ hasSubgaussianMGF_of_mem_Icc
-    (hmeas i.1 (Finset.mem_range.mp i.2)) (hbdd i.1 (Finset.mem_range.mp i.2))
+    (hmeas i.val (Finset.mem_range.mp i.property)) (hbdd i.val (Finset.mem_range.mp i.property))
   have hcard : (∑ _ ∈ (Finset.univ : Finset ↥(Finset.range (k n))), (c₀ : ℝ)) =
       (k n : ℝ) * ((b - a) ^ 2 / 4) := by
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, Finset.card_range, nsmul_eq_mul]
@@ -685,33 +692,26 @@ theorem rowAvgLaw_eq_of_map_eq {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Meas
     Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← mul_assoc,
     ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr hk.ne') (ENNReal.natCast_ne_top _), one_mul]
 
-private noncomputable def rowEmpiricalMeasure {Ω α : Type*} [MeasurableSpace α] (k : ℕ → ℕ)
-    (Y : ℕ → ℕ → Ω → α) (n : ℕ) (ω : Ω) : Measure α :=
-  (k n : ℝ≥0∞)⁻¹ • ∑ i ∈ Finset.range (k n), Measure.dirac (Y n i ω)
-
-private lemma isProbabilityMeasure_rowEmpiricalMeasure {Ω α : Type*} [MeasurableSpace α]
-    {k : ℕ → ℕ} (Y : ℕ → ℕ → Ω → α) {n : ℕ} (hk : 0 < k n) (ω : Ω) :
-    IsProbabilityMeasure (rowEmpiricalMeasure k Y n ω) := by
-  refine ⟨?_⟩; rw [rowEmpiricalMeasure, smul_apply, finset_sum_measure_apply, smul_eq_mul]
-  simp only [Measure.dirac_apply' _ MeasurableSet.univ, Set.indicator_univ, Pi.one_apply,
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-  exact ENNReal.inv_mul_cancel (Nat.cast_ne_zero.mpr hk.ne') (ENNReal.natCast_ne_top _)
-
-private lemma rowEmpiricalMeasure_real_apply {Ω α : Type*} [MeasurableSpace α]
+private lemma empiricalFiniteMeasure_fin_real_apply {Ω α : Type*} [MeasurableSpace α]
     {k : ℕ → ℕ} (Y : ℕ → ℕ → Ω → α) {n : ℕ} (ω : Ω) {S : Set α} (hS : MeasurableSet S) :
-    (rowEmpiricalMeasure k Y n ω).real S = (k n : ℝ)⁻¹ *
-      ∑ i ∈ Finset.range (k n), S.indicator (fun _ ↦ (1 : ℝ)) (Y n i ω) := by
-  rw [Measure.real_def, rowEmpiricalMeasure, smul_apply, finset_sum_measure_apply, smul_eq_mul,
-    ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_natCast,
-    ENNReal.toReal_sum (fun _ _ ↦ measure_ne_top _ _)]
+    (empiricalFiniteMeasure (fun i : Fin (k n) ↦ Y n i.val ω) : Measure α).real S =
+      (k n : ℝ)⁻¹ * ∑ i ∈ Finset.range (k n), S.indicator (fun _ ↦ (1 : ℝ)) (Y n i ω) := by
+  rw [Measure.real_def, empiricalFiniteMeasure_apply hS, Fintype.card_fin, ENNReal.toReal_mul,
+    ENNReal.toReal_inv, ENNReal.toReal_natCast,
+    ENNReal.toReal_sum fun i _ ↦ by by_cases h : Y n i.val ω ∈ S <;> simp [h],
+    Fin.sum_univ_eq_sum_range fun i ↦ (S.indicator (1 : α → ℝ≥0∞) (Y n i ω)).toReal]
   congr 1; refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Measure.dirac_apply' _ hS]; by_cases hi : Y n i ω ∈ S <;> simp [hi]
+  by_cases hi : Y n i ω ∈ S <;> simp [hi]
 
-private lemma cdf_rowEmpiricalMeasure_eq {Ω : Type*} {k : ℕ → ℕ}
+private lemma cdf_empiricalFiniteMeasure_fin_eq {Ω : Type*} {k : ℕ → ℕ}
     (Y : ℕ → ℕ → Ω → ℝ) {n : ℕ} (hk : 0 < k n) (ω : Ω) (x : ℝ) :
-    (cdf (rowEmpiricalMeasure k Y n ω) x : ℝ) = rowEmpiricalCdf k Y n ω x := by
-  have := isProbabilityMeasure_rowEmpiricalMeasure Y hk ω
-  rw [cdf_eq_real, rowEmpiricalMeasure_real_apply Y ω measurableSet_Iic, rowEmpiricalCdf_def]
+    (cdf (empiricalFiniteMeasure (fun i : Fin (k n) ↦ Y n i.val ω) : Measure ℝ) x : ℝ) =
+      rowEmpiricalCdf k Y n ω x := by
+  have : Nonempty (Fin (k n)) := Fin.pos_iff_nonempty.mp hk
+  have : IsProbabilityMeasure
+      (empiricalFiniteMeasure (fun i : Fin (k n) ↦ Y n i.val ω) : Measure ℝ) := by
+    rw [← empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]; infer_instance
+  rw [cdf_eq_real, empiricalFiniteMeasure_fin_real_apply Y ω measurableSet_Iic, rowEmpiricalCdf_def]
   congr 1
 
 /-- **Deterministic quantile-grid bracketing inequality**: for Borel probability measures
@@ -822,13 +822,14 @@ private lemma measureReal_rowAvg_indicator_sub_ge_le {β : Type*} [MeasurableSpa
 
 variable {Y : ℕ → ℕ → Ω → ℝ}
 
-private lemma measureReal_set_rowEmpirical_sub_ge_le {n : ℕ} (hk : 0 < k n)
+private lemma measureReal_set_empiricalFiniteMeasure_sub_ge_le {n : ℕ} (hk : 0 < k n)
     (hmeas : ∀ i < k n, AEMeasurable (Y n i) P)
     (hindep : iIndepFun ((Finset.range (k n)).restrict (Y n)) P) {S : Set ℝ}
     (hS : MeasurableSet S) {t : ℝ} (ht : 0 ≤ t) :
-    P.real {ω | t ≤ |(rowEmpiricalMeasure k Y n ω).real S - (rowAvgLaw P k Y n).real S|} ≤
+    P.real {ω | t ≤ |(empiricalFiniteMeasure (fun i : Fin (k n) ↦ Y n i.val ω) : Measure ℝ).real S
+        - (rowAvgLaw P k Y n).real S|} ≤
       2 * Real.exp (-2 * t ^ 2 * (k n : ℝ)) := by
-  simpa only [rowEmpiricalMeasure_real_apply Y _ hS, rowAvgLaw_real_apply hk hmeas hS,
+  simpa only [empiricalFiniteMeasure_fin_real_apply Y _ hS, rowAvgLaw_real_apply hk hmeas hS,
     rowAvg_real_eq] using measureReal_rowAvg_indicator_sub_ge_le hk hmeas hindep hS ht
 
 /-- **1D uniform row-wise Glivenko–Cantelli concentration inequality**: under row-wise mutual
@@ -841,31 +842,35 @@ theorem measureReal_iSup_abs_rowEmpiricalCdf_sub_ge_le {n m : ℕ} {ε : ℝ}
     P.real {ω | ε ≤ ⨆ x : ℝ, |rowEmpiricalCdf k Y n ω x - cdf (rowAvgLaw P k Y n) x|} ≤
       (4 * (m : ℝ) + 2) * Real.exp (-2 * (ε / 2) ^ 2 * (k n : ℝ)) := by
   have := isProbabilityMeasure_rowAvgLaw hmeas
+  have : Nonempty (Fin (k n)) := Fin.pos_iff_nonempty.mp hk
   set ν := rowAvgLaw P k Y n; set q : ℕ → ℝ := fun j ↦ ν.quantile ((j : ℝ) / (m : ℝ))
+  let emp : Ω → Measure ℝ := fun ω ↦
+    (empiricalFiniteMeasure (fun i : Fin (k n) ↦ Y n i.val ω) : Measure ℝ)
   have hsub : {ω | ε ≤ ⨆ x : ℝ, |rowEmpiricalCdf k Y n ω x - cdf ν x|} ⊆
       ⋃ j ∈ Finset.Ico 1 m,
-        ({ω | ε / 2 ≤ |(rowEmpiricalMeasure k Y n ω).real (Set.Iic (q j)) -
-            ν.real (Set.Iic (q j))|}
-         ∪ {ω | ε / 2 ≤ |(rowEmpiricalMeasure k Y n ω).real (Set.Iio (q j)) -
-            ν.real (Set.Iio (q j))|}) := fun ω hω ↦ by
-    rw [Set.mem_ofPred_eq] at hω; have := isProbabilityMeasure_rowEmpiricalMeasure Y hk ω
-    have hks := iSup_abs_cdf_sub_le_inv_add_sup_quantile (rowEmpiricalMeasure k Y n ω) ν hm
-    simp_rw [cdf_rowEmpiricalMeasure_eq Y hk ω] at hks
+        ({ω | ε / 2 ≤ |(emp ω).real (Set.Iic (q j)) - ν.real (Set.Iic (q j))|}
+         ∪ {ω | ε / 2 ≤ |(emp ω).real (Set.Iio (q j)) - ν.real (Set.Iio (q j))|}) := fun ω hω ↦ by
+    rw [Set.mem_ofPred_eq] at hω
+    have : IsProbabilityMeasure (emp ω) := by
+      dsimp only [emp]
+      rw [← empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]; infer_instance
+    have hks := iSup_abs_cdf_sub_le_inv_add_sup_quantile (emp ω) ν hm
+    simp_rw [emp, cdf_empiricalFiniteMeasure_fin_eq Y hk ω] at hks
     obtain ⟨j, hj, hj_ge⟩ := (Finset.le_sup'_iff (Finset.nonempty_Ico.mpr (by omega))).mp
       (by linarith : ε / 2 ≤ (Finset.Ico 1 m).sup' (Finset.nonempty_Ico.mpr (by omega)) fun j ↦
-        max |(rowEmpiricalMeasure k Y n ω).real (Set.Iic (q j)) - ν.real (Set.Iic (q j))|
-            |(rowEmpiricalMeasure k Y n ω).real (Set.Iio (q j)) - ν.real (Set.Iio (q j))|)
+        max |(emp ω).real (Set.Iic (q j)) - ν.real (Set.Iic (q j))|
+            |(emp ω).real (Set.Iio (q j)) - ν.real (Set.Iio (q j))|)
     exact Set.mem_iUnion₂.mpr ⟨j, hj, le_max_iff.mp hj_ge⟩
   refine ((measureReal_mono hsub (measure_ne_top P _)).trans
     ((measureReal_biUnion_finset_le _ _).trans
       (Finset.sum_le_sum fun _ _ ↦ measureReal_union_le _ _))).trans
     ((Finset.sum_le_sum (g := fun _ ↦ 4 * Real.exp (-2 * (ε / 2) ^ 2 * (k n : ℝ)))
       fun j _ ↦ by
-        have h1 := measureReal_set_rowEmpirical_sub_ge_le hk hmeas hindep (S := Set.Iic (q j))
-          measurableSet_Iic (half_pos hε).le (t := ε / 2)
-        have h2 := measureReal_set_rowEmpirical_sub_ge_le hk hmeas hindep (S := Set.Iio (q j))
-          measurableSet_Iio (half_pos hε).le (t := ε / 2)
-        dsimp only [ν]; linarith).trans ?_)
+        have h1 := measureReal_set_empiricalFiniteMeasure_sub_ge_le hk hmeas hindep
+          (S := Set.Iic (q j)) measurableSet_Iic (half_pos hε).le (t := ε / 2)
+        have h2 := measureReal_set_empiricalFiniteMeasure_sub_ge_le hk hmeas hindep
+          (S := Set.Iio (q j)) measurableSet_Iio (half_pos hε).le (t := ε / 2)
+        dsimp only [ν, emp]; linarith).trans ?_)
   rw [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right
     (by linarith [(by exact_mod_cast Nat.sub_le m 1 : ((m - 1 : ℕ) : ℝ) ≤ m)])
@@ -1057,7 +1062,7 @@ private lemma box_grid_bracket {l : ℕ} {a b η : ℝ} (hab : a < b) (hη : 0 <
   let grid : (Fin l → Fin (m + 1)) → (Fin l → ℝ) := fun g j ↦ a + ((g j : ℝ) / m) * (b - a)
   have hmem : ∀ g j, grid g j ∈ Set.Icc a b := fun g j ↦
     ⟨by nlinarith [div_nonneg (Nat.cast_nonneg (g j : ℕ)) hm_pos.le],
-      by nlinarith [(div_le_one hm_pos).mpr (Nat.cast_le.mpr (Nat.lt_succ_iff.mp (g j).2))]⟩
+      by nlinarith [(div_le_one hm_pos).mpr (Nat.cast_le.mpr (Nat.lt_succ_iff.mp (g j).isLt))]⟩
   refine ⟨m, grid, hmem, fun F hF_mono hgrid x hx ↦ ?_⟩
   let u : Fin l → ℝ := fun j ↦ (x j - a) / (b - a)
   let g₀ : Fin l → Fin (m + 1) := fun j ↦ ⟨min ⌊u j * m⌋₊ m, Nat.lt_succ_of_le (min_le_right _ _)⟩
@@ -1113,7 +1118,7 @@ theorem ae_tendsto_iSup_abs_rowEmpiricalCdfMV_sub_unitCube {J : (Fin l → unitI
     hJ_mono fun j ↦ Set.monotone_projIcc (a := (0 : ℝ)) (b := 1) zero_le_one (hxy j)
   have hJext_eq : ∀ u : Fin l → unitInterval, Jext (fun j ↦ (u j : ℝ)) = J u := fun u ↦ by
     dsimp only [Jext]; congr 1; ext j
-    exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one (u j).2)
+    exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one (u j).property)
   refine ae_tendsto_iSup_abs_rowEmpiricalCdfMV_sub_of_pts Jext hmeas hindep hexp fun ε hε ↦ ?_
   obtain ⟨_, grid, hmem, hbracket⟩ := box_grid_bracket (l := l) zero_lt_one (by positivity :
     0 < ε / 4) hJext_mono (hJ_cont.comp <| continuous_pi fun j ↦ (continuous_projIcc
@@ -1126,7 +1131,7 @@ theorem ae_tendsto_iSup_abs_rowEmpiricalCdfMV_sub_unitCube {J : (Fin l → unitI
   · rw [← hJext_eq u]
     exact (hbracket (rowEmpiricalCdfMV k Y n ω) (monotone_rowEmpiricalCdfMV k Y n ω) (fun g ↦
       (hpts (grid g) (Finset.mem_image_of_mem _ (Finset.mem_univ g))).trans_eq (by ring))
-      (fun j ↦ (u j : ℝ)) fun j ↦ (u j).2).trans_eq (by ring)
+      (fun j ↦ (u j : ℝ)) fun j ↦ (u j).property).trans_eq (by ring)
 
 private lemma mv_cdf_tail_bounds {l : ℕ} (μ : Measure (Fin l → ℝ)) [IsProbabilityMeasure μ]
     (R : ℝ) (x : Fin l → ℝ) :
@@ -1231,14 +1236,19 @@ theorem ae_tendsto_iSup_abs_rowEmpiricalCdfMV_sub_of_continuous_cdf
   have hpts' : ∀ z ∈ pts, |rowEmpiricalCdfMV k Y n ω z - J z| ≤ η := fun z hz ↦
     (hpts z hz).trans_eq (by ring)
   let F := rowEmpiricalCdfMV k Y n ω; change |F x - J x| ≤ ε / 2
-  have := isProbabilityMeasure_rowEmpiricalMeasure (α := Fin l → ℝ) Y hn ω
+  have : Nonempty (Fin (k n)) := Fin.pos_iff_nonempty.mp hn
+  let emp : Measure (Fin l → ℝ) :=
+    (empiricalFiniteMeasure (fun i : Fin (k n) ↦ Y n i.val ω) : Measure (Fin l → ℝ))
+  have : IsProbabilityMeasure emp := by
+    dsimp only [emp]
+    rw [← empiricalMeasureOfFintype_toMeasure_eq_empiricalFiniteMeasure]; infer_instance
   have hFxR := abs_le.mp (hpts' xR (Finset.mem_insert_self _ _))
   have _h1 : 1 - F xR ≤ 2 * η := by linarith [hFxR.1]
   rcases Classical.em (∃ j, x j < -R) with ⟨j, hxj⟩ | hx_ge
   · have hFt : F x ≤ F (xneg j) + (1 - F xR) := by
-      simpa only [rowEmpiricalMeasure_real_apply _ _ (measurableSet_box _),
+      simpa only [emp, empiricalFiniteMeasure_fin_real_apply _ _ (measurableSet_box _),
         Set.indicator_apply, Set.mem_ofPred_eq, ← rowEmpiricalCdfMV_def] using
-        (mv_cdf_tail_bounds (rowEmpiricalMeasure k Y n ω) R x).1 j hxj
+        (mv_cdf_tail_bounds emp R x).1 j hxj
     have hFxneg := (abs_le.mp (hpts' (xneg j) (Finset.mem_insert_of_mem
       (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ _)))))).2
     have h2 : F (xneg j) ≤ 2 * η := by linarith [hJ_xneg j]
@@ -1252,9 +1262,9 @@ theorem ae_tendsto_iSup_abs_rowEmpiricalCdfMV_sub_of_continuous_cdf
         (Finset.mem_image_of_mem _ (Finset.mem_univ _))))) x'
       fun i ↦ ⟨le_min (hx_ge i) (by linarith), min_le_right _ _⟩)
     have hFt : F x - F x' ≤ 1 - F xR := by
-      simpa only [rowEmpiricalMeasure_real_apply _ _ (measurableSet_box _),
+      simpa only [emp, empiricalFiniteMeasure_fin_real_apply _ _ (measurableSet_box _),
         Set.indicator_apply, Set.mem_ofPred_eq, ← rowEmpiricalCdfMV_def] using
-        (mv_cdf_tail_bounds (rowEmpiricalMeasure k Y n ω) R x).2 hx_ge
+        (mv_cdf_tail_bounds emp R x).2 hx_ge
     exact abs_le.mpr
       ⟨by linarith [(mv_cdf_tail_bounds ν R x).2 hx_ge,
          sub_nonneg.mpr (monotone_rowEmpiricalCdfMV k Y n ω fun i ↦ min_le_left (x i) R)],
@@ -1347,7 +1357,7 @@ private lemma rademacherArray_props :
       change ∫ ω, id (X n i ω) ∂P = 0
       rw [← integral_map (φ := X n i) (f := id) (by fun_prop) aestronglyMeasurable_id, hmap n i]
       simp [integral_id_rademacherMeasure],
-    fun k n ↦ h_all.precomp (g := fun i : ↥(Finset.range (k n)) ↦ (n, i.1))
+    fun k n ↦ h_all.precomp (g := fun i : ↥(Finset.range (k n)) ↦ (n, i.val))
       fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).2,
     iIndepFun_infinitePi (X := fun _ (v : ℕ → ℝ) ↦ v) fun _ ↦ measurable_id⟩
 

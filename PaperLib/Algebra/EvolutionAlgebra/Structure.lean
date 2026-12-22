@@ -14,25 +14,25 @@ import Mathlib.Tactic.Ring
 # Structure Theory of Evolution Algebras: Simplicity, Fragmentation, and Nilpotency
 
 This module develops the structural classification theorems for finite-dimensional evolution
-algebras over an arbitrary field `K` with natural basis `b : Module.Basis ι K A`, together with
+algebras over an arbitrary field `K` with natural basis `b: Module.Basis ι K A`, together with
 specializations to the canonical matrix model `EvolutionAlgebra.OfMatrix ω`:
 
-1. **Simplicity and absolute simplicity (`\label{thm:evo_simplicity}`)**:
+1. **Simplicity and absolute simplicity**:
    A finite-dimensional evolution `K`-algebra `A` is simple if and only if `Nonempty ι`, `A` is
    perfect (`A² = A`), and its associated digraph `assocDigraph b` is strongly connected. In the
    matrix model `OfMatrix ω`, simplicity is equivalent to `Nonempty ι ∧ ω.det ≠ 0 ∧
    (matrixDigraph ω).IsStronglyConnected`, and is therefore invariant under arbitrary field
    extensions `K →+* L` (absolute simplicity).
-2. **Connected-component fragmentation and indecomposability (`\label{thm:evo_fragmentation}`)**:
-   The submodules `componentSubmodule b C := Submodule.span K (b '' C.carrier)` indexed by the
-   weakly connected components `C : (assocDigraph b).WCC` are pairwise orthogonal two-sided ideals
+2. **Connected-component fragmentation and indecomposability**:
+   The submodules `componentSubmodule b C:= Submodule.span K (b '' C.carrier)` indexed by the
+   weakly connected components `C: (assocDigraph b).WCC` are pairwise orthogonal two-sided ideals
    forming an internal direct sum decomposition `DirectSum.IsInternal (componentSubmodule b)`. For
    a non-degenerate evolution algebra with `Nonempty ι`, the inclusive underlying simple graph
    `(assocDigraph b).toSimpleGraphInclusive` is connected if and only if `A` is indecomposable as a
    direct sum of two proper nonzero two-sided ideals, and every nonzero indecomposable direct
    summand ideal coincides with a unique `componentSubmodule b C`.
 3. **Nilpotency equivalences and the sharp `2^{n - 1} + 1` bound
-   (`\label{thm:evo_nilpotency_tfae}`, `\label{thm:evo_nilpotency_bound}`)**:
+**:
    Over any field `K`, principal-nilness, right-nilpotency, nilpotency, directed acyclicity of
    `assocDigraph b`, and existence of a strictly upper-triangular relabeling of `structureMatrix b`
    are equivalent (`nilpotent_tfae`). Every nilpotent `n`-dimensional evolution algebra (`1 ≤ n`)
@@ -55,6 +55,11 @@ specializations to the canonical matrix model `EvolutionAlgebra.OfMatrix ω`:
   `isNilpotentOfIndex_nilpotentPathMatrix`
 - **Nontrivial witnesses**: `isSimple_ofMatrix_cyclic_fin2_rat`,
   `not_isSimple_ofMatrix_diag_fin2_rat`
+
+## References
+
+* Farrukh Mukhamedov, Otabek Khakimov, Izzat Qaralleh, *On $\exp(Der(E))$ of nilpotent evolution
+  algebras*, arXiv:2207.02684 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -64,12 +69,6 @@ namespace EvolutionAlgebra
 /-! ### 1. Coordinate multiplication and span-ideal helpers -/
 
 section Helpers
-
-private theorem finsupp_sum_apply {α β M : Type*} [AddCommMonoid M]
-    (s : Finset β) (f : β → α →₀ M) (a : α) :
-    (∑ x ∈ s, f x) a = ∑ x ∈ s, f x a := by
-  change Finsupp.applyAddHom a (∑ x ∈ s, f x) = ∑ x ∈ s, Finsupp.applyAddHom a (f x)
-  exact map_sum (Finsupp.applyAddHom a) f s
 
 private theorem mem_span_image_iff {ι R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
     (b : Module.Basis ι R A) (S : Set ι) (x : A) :
@@ -106,7 +105,7 @@ private theorem exists_adj_of_repr_mul_ne_zero {ι R A : Type*} [CommRing R]
     {b : Module.Basis ι R A} (hb : IsNaturalBasis b) {x y : A} {j : ι}
     (hj : b.repr (x * y) j ≠ 0) :
     ∃ i : ι, b.repr x i ≠ 0 ∧ (assocDigraph b).Adj i j := by
-  rw [hb.mul_eq_sum_repr, map_sum, finsupp_sum_apply] at hj
+  rw [hb.mul_eq_sum_repr, map_sum, sum_apply] at hj
   have hne : ∃ i ∈ (b.repr x).support,
       b.repr ((b.repr x i * b.repr y i) • (b i * b i)) j ≠ 0 := by
     by_contra hall; push Not at hall; exact hj (Finset.sum_eq_zero fun i hi ↦ hall i hi)
@@ -295,7 +294,7 @@ private theorem span_image_inf_eq_bot (b : Module.Basis ι R A) {S T : Set ι}
   refine le_bot_iff.mp fun x ⟨hxS, hxT⟩ ↦ (Submodule.mem_bot R).mpr ?_
   have hS := (mem_span_image_iff b S x).mp hxS
   have hT := (mem_span_image_iff b T x).mp hxT
-  apply b.repr.injective; ext i; rw [map_zero, Finsupp.zero_apply]
+  apply b.repr.injective; ext i; rw [map_zero, zero_apply]
   by_contra hi; exact Set.disjoint_left.mp hdisj (hS i hi) (hT i hi)
 
 /-- **Connected-component direct sum decomposition**: an evolution algebra decomposes as the
@@ -332,7 +331,7 @@ private theorem mul_self_mem_left_or_right_of_directSum {b : Module.Basis ι K A
     (b j * b j ∈ I ∧ b j * b j ∉ J) ∨ (b j * b j ∈ J ∧ b j * b j ∉ I) := by
   obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : b j ∈ I ⊔ J)
   have hsum : b.repr x j + b.repr y j = 1 := by
-    simpa only [map_add, Finsupp.add_apply, b.repr_self, Finsupp.single_eq_same] using
+    simpa only [map_add, add_apply, b.repr_self, Finsupp.single_eq_same] using
       congrArg (fun z ↦ b.repr z j) hxy
   have hnot_both : ¬ (b j * b j ∈ I ∧ b j * b j ∈ J) := fun ⟨h1, h2⟩ ↦
     (isNonDegenerate_iff_forall_mul_self_ne_zero b hb).mp hnd j
@@ -348,7 +347,7 @@ private theorem eq_bot_of_forall_mul_self_notMem {b : Module.Basis ι K A} (hb :
     {I : Submodule K A} (hI : NonAssocAlgebra.IsTwoSidedIdealSubmodule K I)
     (h : ∀ j : ι, b j * b j ∉ I) : I = ⊥ := by
   refine le_bot_iff.mp fun u hu ↦ (Submodule.mem_bot K).mpr ?_
-  apply b.repr.injective; ext j; rw [map_zero, Finsupp.zero_apply]
+  apply b.repr.injective; ext j; rw [map_zero, zero_apply]
   by_contra huj; exact h j (mul_self_mem_of_repr_ne_zero hb hI hu huj)
 
 /-- **Indecomposability characterization (Cabrera Casado–Siles Molina–Velasco)**: a non-degenerate
@@ -375,7 +374,7 @@ theorem isConnected_toSimpleGraphInclusive_iff_indecomposable [Nonempty ι]
           ((Submodule.mem_bot K).mp (hinf ▸ (⟨hI_j, hj⟩ : b j * b j ∈ I ⊓ J)))
       · exfalso
         obtain ⟨u, huS, v, hvS, huv | hvu⟩ := Digraph.exists_adj_mem_notMem_of_preconnected
-          hconn.preconnected (Set.nonempty_iff_ne_empty.mpr hSempty) hSuniv
+          hconn.preconnected (Set.ne_empty_iff_nonempty.mp hSempty) hSuniv
         · exact hvS (mul_self_mem_of_adj hb hI huS huv)
         · have hvJ : b v * b v ∈ J :=
             (mul_self_mem_left_or_right_of_directSum hb hnd hI hJ hsup hinf v).elim
@@ -436,7 +435,7 @@ theorem eq_componentSubmodule_of_indecomposable_directSum
     rintro _ ⟨i, hiS, rfl⟩
     obtain ⟨x, hx, y, hy, hxy⟩ := Submodule.mem_sup.mp (hsup ▸ Submodule.mem_top : b i ∈ I ⊔ J)
     have hy0 : y = 0 := by
-      apply b.repr.injective; ext j; rw [map_zero, Finsupp.zero_apply]
+      apply b.repr.injective; ext j; rw [map_zero, zero_apply]
       by_contra hyj
       have hjnotS : j ∉ S := fun hjI ↦
         (isNonDegenerate_iff_forall_mul_self_ne_zero b hb).mp hnd j ((Submodule.mem_bot K).mp
@@ -444,7 +443,7 @@ theorem eq_componentSubmodule_of_indecomposable_directSum
       have hxj0 : b.repr x j = 0 := by_contra fun hxj ↦
         hjnotS (mul_self_mem_of_repr_ne_zero hb hI hx hxj)
       have hsum : b.repr y j = b.repr (b i) j := by
-        simpa only [map_add, Finsupp.add_apply, hxj0, zero_add] using
+        simpa only [map_add, add_apply, hxj0, zero_add] using
           congrArg (fun z ↦ b.repr z j) hxy
       by_cases hji : j = i
       · exact hjnotS (hji ▸ hiS)
@@ -604,7 +603,7 @@ private theorem isAcyclic_of_isPrincipalNil {ι K A : Type*} [Field K] [NonUnita
   let x : A := ∑ r : Fin m, b (v r)
   have hx_repr : ∀ i : ι, b.repr x i = if i ∈ Set.range v then 1 else 0 := fun i ↦ by
     change b.repr (∑ r : Fin m, b (v r)) i = _
-    rw [map_sum, finsupp_sum_apply]
+    rw [map_sum, sum_apply]
     by_cases hi : i ∈ Set.range v
     · obtain ⟨r, rfl⟩ := hi
       have hmem : v r ∈ Set.range v := ⟨r, rfl⟩
@@ -626,7 +625,7 @@ private theorem isAcyclic_of_isPrincipalNil {ι K A : Type*} [Field K] [NonUnita
     | succ n ih =>
       intro s
       rw [NonAssocAlgebra.principalPow_succ x (by omega), hb.mul_eq_sum_repr, map_sum,
-        finsupp_sum_apply]
+        sum_apply]
       let r : Fin m := ⟨(s.val + m - 1) % m, Nat.mod_lt _ hm_pos⟩
       have hrs : s.val = (r.val + 1) % m := by
         by_cases hs0 : s.val = 0
@@ -641,7 +640,7 @@ private theorem isAcyclic_of_isPrincipalNil {ι K A : Type*} [Field K] [NonUnita
           rw [hrval, show s.val - 1 + 1 = s.val by omega, Nat.mod_eq_of_lt s.isLt]
       rw [Finset.sum_eq_single (v r)]
       · have hmem : v r ∈ Set.range v := ⟨r, rfl⟩
-        simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, hx_repr (v r), hmem, ite_true,
+        simp only [map_smul, smul_apply, smul_eq_mul, hx_repr (v r), hmem, ite_true,
           mul_one]
         have hstep_r : (assocDigraph b).Adj (v r) (v s) := by
           have hs' := hstep r
@@ -649,7 +648,7 @@ private theorem isAcyclic_of_isPrincipalNil {ι K A : Type*} [Field K] [NonUnita
             Fin.ext hrs.symm] at hs'
         exact mul_ne_zero (ih r) hstep_r
       · intro i _ hivr
-        simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+        simp only [map_smul, smul_apply, smul_eq_mul]
         by_cases hi : i ∈ Set.range v
         · obtain ⟨t, rfl⟩ := hi
           have hnadj : ¬ (assocDigraph b).Adj (v t) (v s) := fun hadj ↦ hivr <| congrArg v <|
@@ -665,7 +664,7 @@ private theorem isAcyclic_of_isPrincipalNil {ι K A : Type*} [Field K] [NonUnita
       · intro hnot; exact (hnot (Finsupp.mem_support_iff.mpr (ih r))).elim
   obtain ⟨k, hk, h0⟩ := hnil x
   have hne := hpow k hk ⟨0, hm_pos⟩
-  rw [h0, map_zero, Finsupp.zero_apply] at hne
+  rw [h0, map_zero, zero_apply] at hne
   exact hne rfl
 
 section TailFiltration
@@ -720,7 +719,7 @@ private theorem lowerPower_eq_bot_of_equiv (b : Module.Basis ι K A) (hb : IsNat
   refine le_bot_iff.mp (le_trans (lowerPower_le_tailSubmodule b hb e he (Fintype.card ι - 1)
     (2 ^ (Fintype.card ι - 1) + 1) (by omega)) fun x hx ↦ (Submodule.mem_bot K).mpr ?_)
   rw [tailSubmodule, mem_span_image_iff] at hx
-  apply b.repr.injective; ext i; rw [map_zero, Finsupp.zero_apply]
+  apply b.repr.injective; ext i; rw [map_zero, zero_apply]
   by_contra hxi; have hle : Fintype.card ι - 1 + 1 ≤ (e i).val := hx i hxi
   have hlt := (e i).isLt; omega
 

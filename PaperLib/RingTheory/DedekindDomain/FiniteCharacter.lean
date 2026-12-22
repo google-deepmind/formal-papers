@@ -27,6 +27,11 @@ property: every nonzero element lies in only finitely many nonzero maximal ideal
 - `Int.hasFiniteMaxCharacter`, `Int.isDedekindDomain_and_hasFiniteMaxCharacter`,
   `Polynomial.not_hasFiniteMaxCharacter_int`, `exists_nontrivial_hasFiniteMaxCharacter`,
   `exists_nontrivial_not_hasFiniteMaxCharacter`: positive and negative nontrivial witnesses.
+
+## References
+
+* Giulio Peruginelli, *Polynomial Dedekind domains with finite residue fields of prime
+  characteristic*, arXiv:2207.04280 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -151,7 +156,7 @@ theorem isNoetherianRing_of_isAlmostDedekindDomain_and_hasFiniteMaxCharacter
     · exact map_mono ((span_singleton_le_iff_mem I).mpr htb)
     · rw [hx, span_le, Set.singleton_subset_iff]
       obtain ⟨u, hu⟩ := IsLocalization.map_units (Localization.AtPrime M)
-        ⟨t * s, M.primeCompl.mul_mem htM s.2⟩
+        ⟨t * s, M.primeCompl.mul_mem htM s.property⟩
       have hmul : algebraMap R (Localization.AtPrime M) (t * s) * x =
           algebraMap R (Localization.AtPrime M) (t * b) := by
         rw [map_mul, map_mul, mul_assoc, ← hxs, IsLocalization.mul_mk'_eq_mk'_of_mul,
@@ -162,10 +167,10 @@ theorem isNoetherianRing_of_isAlmostDedekindDomain_and_hasFiniteMaxCharacter
       rw [hx_eq, map_span, Set.image_singleton]
       exact Ideal.mul_mem_left _ _ (subset_span rfl)
   let hex' : ∀ M : hS.toFinset, ∃ b ∈ I,
-      let _ : M.1.IsPrime := (hS.mem_toFinset.mp M.2).1.1.isPrime
-      (span {b}).map (algebraMap R (Localization.AtPrime M.1)) =
-        I.map (algebraMap R (Localization.AtPrime M.1)) :=
-    fun M ↦ @hex M.1 M.2 (hS.mem_toFinset.mp M.2).1.1.isPrime
+      let _ : M.val.IsPrime := (hS.mem_toFinset.mp M.property).1.1.isPrime
+      (span {b}).map (algebraMap R (Localization.AtPrime M.val)) =
+        I.map (algebraMap R (Localization.AtPrime M.val)) :=
+    fun M ↦ @hex M.val M.property (hS.mem_toFinset.mp M.property).1.1.isPrime
   choose b hbI hbmap using hex'
   let T : Finset R := insert a (hS.toFinset.attach.image fun M ↦ b M)
   let J : Ideal R := span (T : Set R)

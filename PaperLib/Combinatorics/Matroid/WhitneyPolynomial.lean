@@ -24,6 +24,11 @@ across both `Matroid.disjointSum` and `Matroid.sum`.
   `Matroid.whitneyPoly_eq_aeval_tuttePoly`, `Matroid.dual_whitneyPoly`,
   `Matroid.disjointSum_whitneyPoly`, `Matroid.sum_whitneyPoly`: dual-corank expansion,
   Tutte--Whitney coordinate translations, matroid duality, and direct-sum multiplicativity.
+
+## References
+
+* Graham Farr, Kerri Morgan, *Graph polynomials: some questions on the edge*, arXiv:2406.15746
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

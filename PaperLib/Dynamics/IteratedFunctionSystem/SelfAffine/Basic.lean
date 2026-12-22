@@ -237,7 +237,7 @@ lemma selfAffineAttractor_def (T : Matrix (Fin n) (Fin n) ℝ) (A : Set (Fin n �
     x ∈ selfAffineAttractor T A ↔
       ∃ ω : ℕ → Fin n → ℝ, (∀ i, ω i ∈ A) ∧ radixCodingMap T ω = x := by
   simp only [selfAffineAttractor, Set.mem_range, selfAffineCodingMap]
-  exact ⟨fun ⟨ω, h⟩ ↦ ⟨fun i ↦ (ω i : Fin n → ℝ), fun i ↦ (ω i).2, h⟩,
+  exact ⟨fun ⟨ω, h⟩ ↦ ⟨fun i ↦ (ω i : Fin n → ℝ), fun i ↦ (ω i).property, h⟩,
     fun ⟨ω, hω, h⟩ ↦ ⟨fun i ↦ ⟨ω i, hω i⟩, h⟩⟩
 
 /-- The level-$k$ digit $d_{T, k}(w) := \sum_{i = 0}^{k - 1} T^{k - 1 - i} w_i \in \mathbb{R}^n$. -/
@@ -367,12 +367,12 @@ theorem continuous_selfAffineCodingMap {T : Matrix (Fin n) (Fin n) ℝ} (hT : Is
   rcases hT.exists_norm_bound with ⟨c, hc, η, hη, hbound⟩
   refine continuous_tsum (fun i ↦ ?_)
     ((summable_geometric_inv_pow hη).mul_left (c * max M 0 * η⁻¹)) fun i ω ↦
-      norm_inv_pow_succ_mulVec_le hc hη hbound ((hM (ω i) (ω i).2).trans (le_max_left M 0)) i
+      norm_inv_pow_succ_mulVec_le hc hη hbound ((hM (ω i) (ω i).property).trans (le_max_left M 0)) i
   have hstep : (fun ω : ℕ → A ↦ (T⁻¹ ^ (i + 1)) *ᵥ (ω i : Fin n → ℝ)) =
       fun ω : ℕ → A ↦ (matrixInvCLM T ^ (i + 1)) (ω i : Fin n → ℝ) := by
     ext ω j; rw [matrixInvCLM_pow_apply]
   exact hstep ▸ (matrixInvCLM T ^ (i + 1)).continuous.comp
-    (continuous_subtype_val.comp (continuous_apply i))
+    (continuous_subtypeVal.comp (continuous_apply i))
 
 /-- Prepending $a \in \mathbb{R}^n$ to a bounded sequence $\omega : \mathbb{N} \to \mathbb{R}^n$
 satisfies $\pi_T(a :: \omega) = f_{T, a}(\pi_T(\omega))$. -/
@@ -401,7 +401,7 @@ theorem selfAffineCodingMap_cons {T : Matrix (Fin n) (Fin n) ℝ} (hT : IsExpand
       fun i : ℕ ↦ Nat.casesOn i (a : Fin n → ℝ) (fun k ↦ (ω k : Fin n → ℝ)) := by
     ext i j; cases i <;> rfl
   rw [selfAffineCodingMap, hcoe,
-    radixCodingMap_cons hT (a : Fin n → ℝ) (fun i ↦ hM (ω i) (ω i).2), selfAffineCodingMap]
+    radixCodingMap_cons hT (a : Fin n → ℝ) (fun i ↦ hM (ω i) (ω i).property), selfAffineCodingMap]
 
 /-- For expanding $T$ with $\det(T - I_n)$ invertible, $\pi_T(\mathrm{const}\,a) =
 (T - I_n)^{-1} a$. -/
@@ -445,7 +445,7 @@ theorem selfAffineAttractor_eq_biUnion_affineIFSMap {T : Matrix (Fin n) (Fin n) 
   ext x; simp only [selfAffineAttractor, mem_range, mem_iUnion, mem_image, exists_prop]
   refine ⟨?_, ?_⟩
   · rintro ⟨ω, rfl⟩
-    refine ⟨(ω 0 : Fin n → ℝ), (ω 0).2, _, ⟨fun i ↦ ω (i + 1), rfl⟩, ?_⟩
+    refine ⟨(ω 0 : Fin n → ℝ), (ω 0).property, _, ⟨fun i ↦ ω (i + 1), rfl⟩, ?_⟩
     rw [← selfAffineCodingMap_cons hT hA (ω 0) (fun i ↦ ω (i + 1))]
     congr 1; ext k; cases k <;> rfl
   · rintro ⟨a, ha, _, ⟨ω, rfl⟩, rfl⟩
@@ -462,14 +462,14 @@ theorem eq_selfAffineAttractor_of_isCompact_fixed {T : Matrix (Fin n) (Fin n) �
   rcases hK_compact.isBounded.exists_norm_le with ⟨B, hB⟩
   rcases hK_ne with ⟨x₀, hx₀⟩
   refine Subset.antisymm (fun x hx ↦ ?_) (fun x hx ↦ ?_)
-  · have hex : ∀ y : K, ∃ p : A × K, (y : Fin n → ℝ) = affineIFSMap T p.1.1 p.2.1 := fun y ↦ by
-      have hy : (y : Fin n → ℝ) ∈ ⋃ a ∈ A, affineIFSMap T a '' K := hK_fixed ▸ y.2
+  · have hex : ∀ y : K, ∃ p : A × K, (y : Fin n → ℝ) = affineIFSMap T p.1.val p.2.val := fun y ↦ by
+      have hy : (y : Fin n → ℝ) ∈ ⋃ a ∈ A, affineIFSMap T a '' K := hK_fixed ▸ y.property
       simp only [mem_iUnion, mem_image, exists_prop] at hy
       rcases hy with ⟨a, ha, z, hz, hy_eq⟩; exact ⟨(⟨a, ha⟩, ⟨z, hz⟩), hy_eq.symm⟩
     choose stepFn hstepFn using hex
     let zSeq : ℕ → K := fun m ↦ (fun y : K ↦ (stepFn y).2)^[m] ⟨x, hx⟩
     let ωSeq : ℕ → Fin n → ℝ := fun i ↦ ((stepFn (zSeq i)).1 : Fin n → ℝ)
-    have hωA : ∀ i, ωSeq i ∈ A := fun i ↦ ((stepFn (zSeq i)).1).2
+    have hωA : ∀ i, ωSeq i ∈ A := fun i ↦ ((stepFn (zSeq i)).1).property
     have h_iter : ∀ m : ℕ,
         x = radixPartialSum T m ωSeq + (T⁻¹ ^ m) *ᵥ (zSeq m : Fin n → ℝ) := fun m ↦ by
       induction m with
@@ -483,7 +483,7 @@ theorem eq_selfAffineAttractor_of_isCompact_fixed {T : Matrix (Fin n) (Fin n) �
           ← _root_.pow_succ, mulVec_mulVec, ← _root_.pow_succ, add_assoc,
           add_comm ((T⁻¹ ^ (m + 1)) *ᵥ (ωSeq m))]
     have hconv := tendsto_radixPartialSum_add hT (fun i ↦ hM (ωSeq i) (hωA i))
-      (fun m ↦ hB (zSeq m) (zSeq m).2)
+      (fun m ↦ hB (zSeq m) (zSeq m).property)
     exact mem_selfAffineAttractor_iff.mpr ⟨ωSeq, hωA,
       tendsto_nhds_unique hconv (by simp only [← h_iter, tendsto_const_nhds])⟩
   · rcases mem_selfAffineAttractor_iff.mp hx with ⟨ω, hω, rfl⟩
@@ -505,7 +505,7 @@ theorem isHyperbolicIFSWith_affineIFSMap {T : Matrix (Fin n) (Fin n) ℝ}
     (hT : ‖matrixInvCLM T‖ < 1) (A : Set (Fin n → ℝ)) :
     IsHyperbolicIFSWith ‖matrixInvCLM T‖₊ (fun a : A ↦ affineIFSMap T (a : Fin n → ℝ)) := by
   rw [isHyperbolicIFSWith_iff]
-  refine ⟨Subtype.mk_lt_mk.mpr hT, fun a ↦ LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_one.mp hT, fun a ↦ LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
   rw [dist_eq_norm, dist_eq_norm, coe_nnNorm, affineIFSMap_apply, affineIFSMap_apply,
     ← mulVec_sub, add_sub_add_right_eq_sub, ← matrixInvCLM_apply]
   exact (matrixInvCLM T).le_opNorm (x - y)

@@ -33,6 +33,12 @@ entropy rate bounds, infinite product entropy, and conditional-entropy rigidity.
 - `MeasureTheory.kolmogorovSinaiEntropy_shift_nat_geom`,
   `MeasureTheory.exists_nontrivial_countable_shift_strict_lt_shannonEntropy`: explicit infinite-`ℕ`
   shift entropy computation and strict gap witness.
+
+## References
+
+* Farhod Haydarov, Shirali Kadyrov, Mirmukhsin Makhmudov, Khudoyor Mamayusupov, *Effective
+  Intrinsic Ergodicity for renewal-type potentials on S-gap shifts*, arXiv:2606.17031 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -62,8 +68,8 @@ namespace Finpartition
 private lemma preimage_ofFibers {X Y κ : Type*} [Finite κ] (g : Y → κ) (f : X → Y) :
     (ofFibers g).preimage f = ofFibers (g ∘ f) := by
   ext B; simp only [mem_parts_preimage_iff, mem_ofFibers_parts, Function.comp_apply]
-  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
-  rintro ⟨hB, -, ⟨y, rfl⟩, rfl⟩; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, ⟨f x, rfl⟩, h ▸ rfl⟩⟩
+  rintro ⟨hB, -, ⟨y, rfl⟩, rfl⟩; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
   exact ⟨x, by ext z; simp [show g (f x) = g y by simpa using hx]⟩
 
 private lemma ofFibers_inf {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂]
@@ -71,10 +77,10 @@ private lemma ofFibers_inf {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂]
     ofFibers g₁ ⊓ ofFibers g₂ = ofFibers fun x ↦ (g₁ x, g₂ x) := by
   ext C; simp only [parts_inf, mem_erase, Set.bot_eq_empty, Finset.mem_image, mem_product,
     Prod.exists, mem_ofFibers_parts]
-  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, _, _,
+  refine ⟨?_, fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, _, _,
     ⟨⟨x, rfl⟩, ⟨x, rfl⟩⟩, by rw [← h]; ext z; simp [Prod.ext_iff]⟩⟩
   rintro ⟨hC, -, -, ⟨⟨x₁, rfl⟩, ⟨x₂, rfl⟩⟩, rfl⟩
-  obtain ⟨x, hx₁, hx₂⟩ := Set.nonempty_iff_ne_empty.2 hC
+  obtain ⟨x, hx₁, hx₂⟩ := Set.ne_empty_iff_nonempty.mp hC
   exact ⟨x, by simp only [Set.mem_preimage, Set.mem_singleton_iff] at hx₁ hx₂; ext; simp [hx₁, hx₂]⟩
 
 private lemma ofFibers_comp_injective {X κ₁ κ₂ : Type*} [Finite κ₁] [Finite κ₂]
@@ -103,19 +109,17 @@ private lemma generateFrom_parts_mono_of_le {X : Type*} {P Q : Finpartition (Set
     @measurableSet_of_mem_of_le X (MeasurableSpace.generateFrom (Q.parts : Set (Set X)))
       Set.univ P Q (fun _ hB ↦ MeasurableSpace.measurableSet_generateFrom hB) hQP A hA
 
-private lemma le_bipartition_of_measurableSet_generateFrom {X : Type*}
+private lemma le_splitPartition_of_measurableSet_generateFrom {X : Type*}
     {P : Finpartition (Set.univ : Set X)}
     {A : Set X} (hA : MeasurableSet[MeasurableSpace.generateFrom (P.parts : Set (Set X))] A) :
-    P ≤ bipartition A := by
-  classical rw [← comap_indexedPartition_index_top] at hA; obtain ⟨S, -, rfl⟩ := hA; intro C hC
+    P ≤ splitPartition Set.univ A := by
+  classical rw [← comap_indexedPartition_index_top] at hA; obtain ⟨S, -, rfl⟩ := hA
+  rw [le_splitPartition_iff]; intro C hC
   have hidx (x : X) (hx : x ∈ C) : P.indexedPartition.index x = ⟨C, hC⟩ :=
     P.indexedPartition.mem_iff_index_eq.mp hx
   by_cases hmem : (⟨C, hC⟩ : P.parts) ∈ S
-  · have hsub : C ⊆ P.indexedPartition.index ⁻¹' S := fun x hx ↦ by simpa [hidx x hx] using hmem
-    exact ⟨_, mem_bipartition_of_ne_bot (ne_bot_of_le_ne_bot (P.ne_bot hC) hsub), hsub⟩
-  · have hsub : C ⊆ (P.indexedPartition.index ⁻¹' S)ᶜ := fun x hx ↦ by simpa [hidx x hx] using hmem
-    exact ⟨_, parts_bipartition (P.indexedPartition.index ⁻¹' S) ▸ mem_erase.mpr
-      ⟨ne_bot_of_le_ne_bot (P.ne_bot hC) hsub, mem_insert_of_mem (mem_singleton_self _)⟩, hsub⟩
+  · exact Or.inl fun x hx ↦ by simpa [hidx x hx] using hmem
+  · exact Or.inr (Set.disjoint_left.mpr fun x hx hS ↦ hmem (by simpa [hidx x hx] using hS))
 
 end Finpartition
 
@@ -193,9 +197,9 @@ private lemma condPartTerm_mono_of_le {X : Type*} [MeasurableSpace X]
     exact (sum_congr rfl fun C _ ↦ by
       simp only [smul_eq_mul]; rw [← mul_assoc, mul_div_cancel₀ _ hB0]).le.trans hmul
 
-private lemma condPartTerm_bipartition_le {X : Type*} [MeasurableSpace X]
+private lemma condPartTerm_splitPartition_le {X : Type*} [MeasurableSpace X]
     {μ : Measure X} [IsProbabilityMeasure μ] {B A : Set X} (hB : MeasurableSet B) :
-    ∑ E ∈ (Finpartition.bipartition A).parts,
+    ∑ E ∈ (Finpartition.splitPartition Set.univ A).parts,
         μ.real E * Real.negMulLog (μ.real (B ∩ E) / μ.real E) ≤
       μ.real (B ∆ A) + Real.negMulLog (μ.real (B \ A)) := by
   classical
@@ -203,9 +207,11 @@ private lemma condPartTerm_bipartition_le {X : Type*} [MeasurableSpace X]
   have hf_nn (E : Set X) : 0 ≤ f E := mul_nonneg measureReal_nonneg
     (Real.negMulLog_nonneg (div_nonneg measureReal_nonneg measureReal_nonneg)
       (div_le_one_of_le₀ (measureReal_mono (μ := μ) Set.inter_subset_right) measureReal_nonneg))
-  have hsum_le : ∑ E ∈ (Finpartition.bipartition A).parts, f E ≤ f A + f Aᶜ := by
-    refine (sum_le_sum_of_subset_of_nonneg
-      (Finpartition.parts_bipartition A ▸ erase_subset _ _) fun E _ _ ↦ hf_nn E).trans ?_
+  have hsum_le : ∑ E ∈ (Finpartition.splitPartition Set.univ A).parts, f E ≤ f A + f Aᶜ := by
+    have hsub : (Finpartition.splitPartition (Set.univ : Set X) A).parts ⊆ {A, Aᶜ} := by
+      rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff]
+      exact erase_subset _ _
+    refine (sum_le_sum_of_subset_of_nonneg hsub fun E _ _ ↦ hf_nn E).trans ?_
     by_cases hAA : A = Aᶜ <;> [simp [← hAA, hf_nn A]; rw [sum_pair hAA]]
   have hfA : f A ≤ μ.real (B ∆ A) := by
     by_cases hA0 : μ.real A = 0
@@ -275,8 +281,8 @@ private lemma partitionEntropy_ofFibers {X κ : Type*} [MeasurableSpace X] [Fint
   have hparts : (Finpartition.ofFibers g).parts = (univ.image fun w : κ ↦ g ⁻¹' {w}).erase ∅ := by
     ext B; simp only [Finpartition.mem_ofFibers_parts, mem_erase, Finset.mem_image,
       mem_univ, true_and]
-    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.nonempty_iff_ne_empty.mp ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
-    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hB
+    refine ⟨fun ⟨x, h⟩ ↦ ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, h ▸ rfl⟩, g x, h⟩, ?_⟩
+    rintro ⟨hB, w, rfl⟩; obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hB
     exact ⟨x, by simpa using hx ▸ rfl⟩
   rw [partitionEntropy_def, hparts]
   exact sum_erase_empty_image univ (fun w : κ ↦ g ⁻¹' {w})
@@ -290,12 +296,12 @@ private noncomputable def cutoff {A : Type*} (s : Finset A) (a : A) : Option s :
   by classical exact if h : a ∈ s then some ⟨a, h⟩ else none
 
 private lemma cutoff_eq_some_iff {A : Type*} (s : Finset A) (a : A) (b : s) :
-    cutoff s a = some b ↔ a = b.1 := by
+    cutoff s a = some b ↔ a = b.val := by
   classical
   dsimp only [cutoff]
   split_ifs with ha
   · simp [Subtype.ext_iff]
-  · exact ⟨fun h ↦ by simp at h, fun hab ↦ False.elim (ha (hab ▸ b.2))⟩
+  · exact ⟨fun h ↦ by simp at h, fun hab ↦ False.elim (ha (hab ▸ b.property))⟩
 
 private lemma cutoff_eq_none_iff {A : Type*} (s : Finset A) (a : A) :
     cutoff s a = none ↔ a ∉ s := by
@@ -331,7 +337,7 @@ private lemma dynamicalRefinement_cutoffPartition {A : Type*} [Nonempty A]
   induction m with
   | zero =>
     have huniv : (Set.univ : Set (ℕ → A)) ≠ ⊥ :=
-      Set.nonempty_iff_ne_empty.mp ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
+      Set.ne_empty_iff_nonempty.mpr ⟨fun _ ↦ Classical.arbitrary A, Set.mem_univ _⟩
     ext B
     rw [Finpartition.dynamicalRefinement_zero, Finpartition.parts_top huniv,
       Finset.mem_singleton, Finpartition.mem_ofFibers_parts]
@@ -405,7 +411,7 @@ private lemma kolmogorovSinaiEntropy_shift_le_iSup_cutoff
       (((cutoffPartition s₂).dynamicalRefinement_antitone (shift A) hm).trans
         (Finpartition.dynamicalRefinement_mono (cutoffPartition_anti hs) (shift A) m₁))
   let C : Set (Set (ℕ → A)) :=
-    ⋃ p : {p : Finset A × ℕ // 1 ≤ p.2}, {B | MeasurableSet[mGen p.1.1 p.1.2] B}
+    ⋃ p : {p : Finset A × ℕ // 1 ≤ p.2}, {B | MeasurableSet[mGen p.val.1 p.val.2] B}
   have hop {op : Set (ℕ → A) → Set (ℕ → A) → Set (ℕ → A)}
       (h : ∀ s m B₁ B₂, MeasurableSet[mGen s m] B₁ → MeasurableSet[mGen s m] B₂ →
         MeasurableSet[mGen s m] (op B₁ B₂))
@@ -459,26 +465,26 @@ private lemma kolmogorovSinaiEntropy_shift_le_iSup_cutoff
   obtain ⟨δ₁, hδ₁, hη⟩ := Metric.continuousAt_iff.mp
     (Real.continuous_negMulLog.continuousAt (x := 0)) (ε' / 2) (half_pos hε')
   choose AB hAB_C hAB_lt using fun B : R.parts ↦
-    exists_measure_symmDiff_lt_of_generateFrom_isSetRing hC_ring hC_cov hm_eq (hR B.1 B.2)
+    exists_measure_symmDiff_lt_of_generateFrom_isSetRing hC_ring hC_cov hm_eq (hR B.val B.property)
       (ENNReal.ofReal_pos.mpr (lt_min (half_pos hε') hδ₁))
   choose pB hAB_meas using fun B : R.parts ↦ Set.mem_iUnion.mp (hAB_C B)
-  let s : Finset A := s₀ ∪ Finset.univ.sup fun B : R.parts ↦ (pB B).1.1
-  let m : ℕ := (Finset.univ.sup fun B : R.parts ↦ (pB B).1.2) ⊔ 1
+  let s : Finset A := s₀ ∪ Finset.univ.sup fun B : R.parts ↦ (pB B).val.1
+  let m : ℕ := (Finset.univ.sup fun B : R.parts ↦ (pB B).val.2) ⊔ 1
   let Q := (cutoffPartition s).dynamicalRefinement (shift A) m
   have hQm : ∀ C ∈ Q.parts, MeasurableSet C := fun _ ↦ hdyn_meas s m _
   have hlt_each (B : R.parts) : ∑ C ∈ Q.parts,
-      ν.real C * Real.negMulLog (ν.real (B.1 ∩ C) / ν.real C) < ε' := by
+      ν.real C * Real.negMulLog (ν.real (B.val ∩ C) / ν.real C) < ε' := by
     have hAB_m : MeasurableSet[mGen s m] (AB B) :=
       hm_mono ((Finset.le_sup (Finset.mem_univ B)).trans Finset.subset_union_right)
         ((Finset.le_sup (Finset.mem_univ B)).trans (le_sup_left : _ ≤ m)) _ (hAB_meas B)
-    have hterm_le := (condPartTerm_mono_of_le ν (hR B.1 B.2) hQm
-      (Finpartition.le_bipartition_of_measurableSet_generateFrom hAB_m)).trans
-      (condPartTerm_bipartition_le (hR B.1 B.2))
-    have hreal_lt : ν.real (B.1 ∆ AB B) < min (ε' / 2) δ₁ :=
-      ENNReal.toReal_lt_of_lt_ofReal (symmDiff_comm (B.1 : Set (ℕ → A)) (AB B) ▸ hAB_lt B)
-    have hd := hη (x := ν.real (B.1 \ AB B)) (by
+    have hterm_le := (condPartTerm_mono_of_le ν (hR B.val B.property) hQm
+      (Finpartition.le_splitPartition_of_measurableSet_generateFrom hAB_m)).trans
+      (condPartTerm_splitPartition_le (hR B.val B.property))
+    have hreal_lt : ν.real (B.val ∆ AB B) < min (ε' / 2) δ₁ :=
+      ENNReal.toReal_lt_of_lt_ofReal (symmDiff_comm (B.val : Set (ℕ → A)) (AB B) ▸ hAB_lt B)
+    have hd := hη (x := ν.real (B.val \ AB B)) (by
       rw [Real.dist_eq, sub_zero, abs_of_nonneg measureReal_nonneg]
-      exact ((measureReal_mono (μ := ν) (s₁ := B.1 \ AB B) (s₂ := B.1 ∆ AB B)
+      exact ((measureReal_mono (μ := ν) (s₁ := B.val \ AB B) (s₂ := B.val ∆ AB B)
         fun _ hx ↦ Or.inl hx).trans_lt hreal_lt).trans_le (min_le_right _ _))
     rw [Real.dist_eq, Real.negMulLog_zero, sub_zero] at hd
     linarith [(le_abs_self _).trans_lt hd, hreal_lt.trans_le (min_le_left (ε' / 2) δ₁)]
@@ -650,7 +656,7 @@ private lemma cutoff_good_sum_le
       Real.negMulLog_nonneg (div_nonneg measureReal_nonneg measureReal_nonneg)
         (div_le_one_of_le₀ (measureReal_mono (μ := ν) Set.inter_subset_right) measureReal_nonneg))
   rw [ENNReal.ofReal_sum_of_nonneg fun a _ ↦ hterm_nn a]
-  let lift : (Fin n → s) → (Fin n → A) := fun a i ↦ (a i).1
+  let lift : (Fin n → s) → (Fin n → A) := fun a i ↦ (a i).val
   have hinj_lift : Function.Injective lift := fun a₁ a₂ h ↦
     funext fun i ↦ Subtype.ext (congrFun h i)
   let _ : MeasurableSpace (Option s) := ⊤
@@ -827,10 +833,10 @@ private lemma cutoff_bad_sum_lt
   have hnone_le : ν.real E_bad * Real.negMulLog (u none) ≤ ν.real E_bad :=
     mul_le_of_le_one_right hp_pos.le
       ((Real.negMulLog_le_one_sub_self (hu_nn none)).trans (by linarith [hu_nn none]))
-  have hsome_mul_le (a : s) : ν.real E_bad * u (some a) ≤ q.real {a.1} := by
+  have hsome_mul_le (a : s) : ν.real E_bad * u (some a) ≤ q.real {a.val} := by
     have hmul : ν.real E_bad * u (some a) = ν.real (f ⁻¹' {some a} ∩ E_bad) :=
       mul_div_cancel₀ _ hp0
-    have hpre : f ⁻¹' {some a} = (fun y : ℕ → A ↦ y n) ⁻¹' {a.1} := by
+    have hpre : f ⁻¹' {some a} = (fun y : ℕ → A ↦ y n) ⁻¹' {a.val} := by
       ext y; simp [f, cutoff_eq_some_iff]
     have hmar : ν.map (fun y : ℕ → A ↦ y n) = q := by
       have hcomp : (fun y : ℕ → A ↦ y n) = (fun y : ℕ → A ↦ y 0) ∘ (shift A)^[n] := by
@@ -840,15 +846,15 @@ private lemma cutoff_bad_sum_lt
     rw [hmul]
     calc ν.real (f ⁻¹' {some a} ∩ E_bad)
         ≤ ν.real (f ⁻¹' {some a}) := measureReal_mono Set.inter_subset_left
-      _ = (ν.map fun y : ℕ → A ↦ y n).real {a.1} := by
+      _ = (ν.map fun y : ℕ → A ↦ y n).real {a.val} := by
             rw [hpre, Measure.real, Measure.real,
               Measure.map_apply (measurable_pi_apply n) (measurableSet_singleton _)]
-      _ = q.real {a.1} := by rw [hmar]
+      _ = q.real {a.val} := by rw [hmar]
   have hsome_split : ∑ a : s, ν.real E_bad * Real.negMulLog (u (some a)) ≤
       (K.card : ℝ) * ν.real E_bad + (∑' a : A, t a) - ∑ a ∈ K, t a := by
     have hsum_filter := (Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset s)
-      (fun a : s ↦ a.1 ∈ K) (fun a : s ↦ ν.real E_bad * Real.negMulLog (u (some a)))).symm
-    have hK_le : ∑ a ∈ Finset.univ.filter (fun a : s ↦ a.1 ∈ K),
+      (fun a : s ↦ a.val ∈ K) (fun a : s ↦ ν.real E_bad * Real.negMulLog (u (some a)))).symm
+    have hK_le : ∑ a ∈ Finset.univ.filter (fun a : s ↦ a.val ∈ K),
         ν.real E_bad * Real.negMulLog (u (some a)) ≤ (K.card : ℝ) * ν.real E_bad := by
       have hpt : ∀ a : s, ν.real E_bad * Real.negMulLog (u (some a)) ≤ ν.real E_bad := fun a ↦
         mul_le_of_le_one_right hp_pos.le
@@ -857,27 +863,28 @@ private lemma cutoff_bad_sum_lt
       rw [Finset.sum_const, nsmul_eq_mul]
       refine mul_le_mul_of_nonneg_right ?_ hp_pos.le
       norm_cast
-      have hinj : Function.Injective (fun a : {a : s // a.1 ∈ K} ↦ (⟨a.1.1, a.2⟩ : K)) :=
-        fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun x : K ↦ x.1) h))
-      rw [← Fintype.card_coe K, ← Fintype.card_subtype (fun a : s ↦ a.1 ∈ K)]
+      have hinj : Function.Injective (fun a : {a : s // a.val ∈ K} ↦
+          (⟨a.val.val, a.property⟩ : K)) :=
+        fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (fun x : K ↦ x.val) h))
+      rw [← Fintype.card_coe K, ← Fintype.card_subtype (fun a : s ↦ a.val ∈ K)]
       exact Fintype.card_le_of_injective _ hinj
-    have htail_le : ∑ a ∈ Finset.univ.filter (fun a : s ↦ ¬ a.1 ∈ K),
+    have htail_le : ∑ a ∈ Finset.univ.filter (fun a : s ↦ ¬ a.val ∈ K),
         ν.real E_bad * Real.negMulLog (u (some a)) ≤ (∑' a : A, t a) - ∑ a ∈ K, t a := by
-      have hpt (a : s) (ha : ¬ a.1 ∈ K) :
-          ν.real E_bad * Real.negMulLog (u (some a)) ≤ t a.1 := by
-        have hq_exp : q.real {a.1} ≤ Real.exp (-1) := by
+      have hpt (a : s) (ha : ¬ a.val ∈ K) :
+          ν.real E_bad * Real.negMulLog (u (some a)) ≤ t a.val := by
+        have hq_exp : q.real {a.val} ≤ Real.exp (-1) := by
           by_contra hlt
           push Not at hlt
           exact ha (Finset.mem_union_right _ (hbig_fin.mem_toFinset.mpr (not_lt.mpr hlt.le)))
         have hmul_nn : 0 ≤ ν.real E_bad * u (some a) := mul_nonneg hp_pos.le (hu_nn _)
         exact (mul_negMulLog_le_negMulLog_mul hp_pos.le hp_le1 (hu_nn _)).trans
           (monotoneOn_negMulLog ⟨hmul_nn, (hsome_mul_le a).trans hq_exp⟩
-            ⟨hq_nn a.1, hq_exp⟩ (hsome_mul_le a))
+            ⟨hq_nn a.val, hq_exp⟩ (hsome_mul_le a))
       refine (Finset.sum_le_sum fun a ha ↦ hpt a (Finset.mem_filter.mp ha).2).trans ?_
-      have hmap : ∑ a ∈ Finset.univ.filter (fun a : s ↦ a.1 ∉ K), t a.1 =
+      have hmap : ∑ a ∈ Finset.univ.filter (fun a : s ↦ a.val ∉ K), t a.val =
           ∑ x ∈ s \ K, t x := by
-        have hinj : ∀ a₁ ∈ Finset.univ.filter (fun a : s ↦ a.1 ∉ K),
-            ∀ a₂ ∈ Finset.univ.filter (fun a : s ↦ a.1 ∉ K), a₁.1 = a₂.1 → a₁ = a₂ :=
+        have hinj : ∀ a₁ ∈ Finset.univ.filter (fun a : s ↦ a.val ∉ K),
+            ∀ a₂ ∈ Finset.univ.filter (fun a : s ↦ a.val ∉ K), a₁.val = a₂.val → a₁ = a₂ :=
           fun _ _ _ _ h ↦ Subtype.ext h
         rw [← Finset.sum_image (f := t) (g := Subtype.val) hinj]
         refine Finset.sum_congr ?_ fun _ _ ↦ rfl
@@ -1089,7 +1096,7 @@ theorem kolmogorovSinaiEntropy_shift_infinitePi_of_countable
       refine le_trans ?_ le_add_self
       rw [← Finset.sum_attach s]
       refine le_of_eq (Finset.sum_congr rfl fun a _ ↦ ?_)
-      have hpre : cutoff s ⁻¹' {some a} = {a.1} := by
+      have hpre : cutoff s ⁻¹' {some a} = {a.val} := by
         ext x; simp [cutoff_eq_some_iff]
       rw [Measure.real, Measure.real,
         Measure.map_apply (measurable_cutoff s) (measurableSet_singleton _), hpre]
@@ -1153,7 +1160,7 @@ theorem infinitePi_eq_of_kolmogorovSinaiEntropy_eq_shannonEntropy
   let valid (a : Fin n → A) : Prop := ∀ j : Fin n, j.val ∈ s → a j ∈ t j.val
   have hsub (i : ℕ) (hi : i ∈ s) : i < n := Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)
   have hunion : (s : Set ℕ).pi t =
-      ⋃ a : {a : Fin n → A // valid a}, prefixProj A n ⁻¹' {a.1} := by
+      ⋃ a : {a : Fin n → A // valid a}, prefixProj A n ⁻¹' {a.val} := by
     ext y
     simp only [Set.mem_pi, Finset.mem_coe, Set.mem_iUnion, Set.mem_preimage,
       Set.mem_singleton_iff, Subtype.exists]
@@ -1163,10 +1170,10 @@ theorem infinitePi_eq_of_kolmogorovSinaiEntropy_eq_shannonEntropy
     have hval := ha ⟨i, hsub i hi⟩ hcoe
     rwa [← hya, prefixProj_apply] at hval
   have hdisj : Pairwise (Disjoint on fun a : {a : Fin n → A // valid a} ↦
-      prefixProj A n ⁻¹' {a.1}) := fun a₁ a₂ hne ↦
+      prefixProj A n ⁻¹' {a.val}) := fun a₁ a₂ hne ↦
     (Set.disjoint_singleton.mpr (fun h ↦ hne (Subtype.ext h))).preimage (prefixProj A n)
-  have hmeas (a : {a : Fin n → A // valid a}) : MeasurableSet (prefixProj A n ⁻¹' {a.1}) :=
-    (measurable_prefixProj n) (measurableSet_singleton a.1)
+  have hmeas (a : {a : Fin n → A // valid a}) : MeasurableSet (prefixProj A n ⁻¹' {a.val}) :=
+    (measurable_prefixProj n) (measurableSet_singleton a.val)
   have hpi_cyl (a : Fin n → A) :
       (Measure.infinitePi fun _ : ℕ ↦ p) (prefixProj A n ⁻¹' {a}) = ∏ i : Fin n, p {a i} := by
     have hpre : prefixProj A n ⁻¹' {a} =
@@ -1182,13 +1189,13 @@ theorem infinitePi_eq_of_kolmogorovSinaiEntropy_eq_shannonEntropy
       ← Fin.prod_univ_eq_prod_range]
     exact Finset.prod_congr rfl fun i _ ↦ by rw [dite_eq_left i.isLt]
   calc ν ((s : Set ℕ).pi t)
-      = ∑' a : {a : Fin n → A // valid a}, ν (prefixProj A n ⁻¹' {a.1}) := by
+      = ∑' a : {a : Fin n → A // valid a}, ν (prefixProj A n ⁻¹' {a.val}) := by
           rw [hunion, measure_iUnion hdisj hmeas]
-    _ = ∑' a : {a : Fin n → A // valid a}, ∏ i : Fin n, p {a.1 i} :=
-          tsum_congr fun a ↦ hcyl n a.1
+    _ = ∑' a : {a : Fin n → A // valid a}, ∏ i : Fin n, p {a.val i} :=
+          tsum_congr fun a ↦ hcyl n a.val
     _ = ∑' a : {a : Fin n → A // valid a},
-          (Measure.infinitePi fun _ : ℕ ↦ p) (prefixProj A n ⁻¹' {a.1}) :=
-          tsum_congr fun a ↦ (hpi_cyl a.1).symm
+          (Measure.infinitePi fun _ : ℕ ↦ p) (prefixProj A n ⁻¹' {a.val}) :=
+          tsum_congr fun a ↦ (hpi_cyl a.val).symm
     _ = (Measure.infinitePi fun _ : ℕ ↦ p) ((s : Set ℕ).pi t) := by
           rw [hunion, measure_iUnion hdisj hmeas]
     _ = ∏ i ∈ s, p (t i) := Measure.infinitePi_pi _ fun _ _ ↦ MeasurableSet.of_discrete

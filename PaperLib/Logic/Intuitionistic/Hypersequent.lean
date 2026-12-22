@@ -44,6 +44,14 @@ prelinear Heyting algebras, upward-linear and linear Kripke completeness via
   `IntFormula.hljCom_proves_iff_gdProvable`, `IntFormula.hlj'Com_proves_iff_gdProvable`,
   `IntFormula.hljCom_proves_iff_forall_upwardLinear_kripkeValidOn`,
   `IntFormula.hlj'Com_proves_iff_forall_upwardLinear_kripkeValidOn`.
+
+## References
+
+* M. Dummett (1959), 'A propositional calculus with denumerable matrix', J. Symbolic Logic
+  24(2), 97-106 — classical reference for Gödel-Dummett logic (GDProvable) missing in
+  Hypersequent.lean.
+* Takuma Imamura, Shuya Matsumoto, Shin Quawai, *Hypersequent Calculi for Intermediate Predicate
+  Logics*, arXiv:2109.09591 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -384,7 +392,7 @@ theorem forces_of_forall_forces {W : Type*} [Preorder W] (hlin : Order.IsUpwardL
     {V : P → UpperSet W} {w₀ : W} (hprov : GDProvable Γ φ)
     (hΓ : ∀ ψ ∈ Γ, Forces V w₀ ψ) : Forces V w₀ φ := by
   let V₀ : P → UpperSet (Set.Ici w₀) :=
-    fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p)
+    fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p)
   have hlin₀ : Order.IsUpwardLinear (Set.Ici w₀) := fun _ _ _ hwu hwv ↦ hlin hwu hwv
   have hvalid : ∀ θ ∈ Γ ∪ dummettSet P, Forces V₀ ⟨w₀, le_rfl⟩ θ := by
     rintro θ (hθ | ⟨α, β, rfl⟩)
@@ -457,11 +465,11 @@ theorem iff_forall_linearOrder_validInKripke : GDProvable Γ φ ↔
   refine iff_forall_upwardLinear_partialOrder_validInKripke.mpr fun W _ hlin V hΓ w ↦ ?_
   let instLin : LinearOrder (Set.Ici w) :=
     { (inferInstance : PartialOrder (Set.Ici w)) with
-      le_total := fun u v ↦ hlin u.2 v.2, toDecidableLE := Classical.decRel _ }
+      le_total := fun u v ↦ hlin u.property v.property, toDecidableLE := Classical.decRel _ }
   let V₀ : P → UpperSet (Set.Ici w) :=
-    fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p)
+    fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p)
   exact (forces_subtype_Ici_iff V w ⟨w, le_rfl⟩ φ).mp
-    (@h (Set.Ici w) instLin V₀ (fun ψ hψ u ↦ (forces_subtype_Ici_iff V w u ψ).mpr (hΓ ψ hψ u.1))
+    (@h (Set.Ici w) instLin V₀ (fun ψ hψ u ↦ (forces_subtype_Ici_iff V w u ψ).mpr (hΓ ψ hψ u.val))
       ⟨w, le_rfl⟩)
 
 /-- Frame soundness and completeness of `GDProvable ∅ φ` over linear orders `W : Type u`. -/

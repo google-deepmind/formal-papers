@@ -47,6 +47,12 @@ linearly in state norm and parameter amplitude.
   `FixedPoint.realQuadMap_not_exists_fixedPoint_of_gt_quarter`,
   `FixedPoint.realQuadMap_exists_two_fixedPoints_at_zero`: concrete positive realization and
   sharpness witnesses for $F(x, a) = a + x^2$ on $\mathbb{R}$.
+
+## References
+
+* Timothy E. Faver, Hermen Jan Hupkes, J. Douglas Wright, *Small-amplitude periodic traveling
+  waves in dimer Fermi-Pasta-Ulam-Tsingou lattices*, arXiv:2412.17733 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -263,8 +269,10 @@ theorem parametricContraction_contractingWith_of_mapsTo {F : ∀ i, X i → ℝ 
         (Metric.closedBall (0 : X i) (parametricContractionRadius C₀ b₀))
         (Metric.closedBall (0 : X i) (parametricContractionRadius C₀ b₀))) := by
   refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-  change dist (F i x.1 a) (F i y.1 a) ≤ ((3 / 4 : ℝ≥0) : ℝ) * dist x.1 y.1
-  have h := (parametricContraction_lipschitzOnWith hC₀ hLip i ha).dist_le_mul x.1 x.2 y.1 y.2
+  change dist (F i x.val a) (F i y.val a) ≤ ((3 / 4 : ℝ≥0) : ℝ) * dist x.val y.val
+  have h :=
+    (parametricContraction_lipschitzOnWith hC₀ hLip i ha).dist_le_mul x.val x.property y.val
+    y.property
   exact h
 
 /-- For $|a| \le a_1$, the restriction of $F_i(\cdot, a)$ to $\overline{B}(0, r_1)$ is
@@ -429,8 +437,9 @@ theorem parametricContraction_existsUnique_fixedPoint_on [∀ i, CompleteSpace (
     ∃ a₁ > 0, ∃ r₁ > 0, a₁ ≤ a₀ ∧ r₁ ≤ b₀ ∧
       ∀ i ∈ s, ∀ a : ℝ, |a| ≤ a₁ → ∃! x : X i, ‖x‖ ≤ r₁ ∧ F i x a = x := by
   obtain ⟨a₁, ha₁, r₁, hr₁, ha₁_le, hr₁_le, hfp⟩ :=
-    parametricContraction_existsUnique_fixedPoint (ι := s) (X := fun i ↦ X i.1)
-      (F := fun i ↦ F i.1) hC₀ ha₀ hb₀ (fun i ↦ hMap i.1 i.2) (fun i ↦ hLip i.1 i.2)
+    parametricContraction_existsUnique_fixedPoint (ι := s) (X := fun i ↦ X i.val)
+      (F := fun i ↦ F i.val) hC₀ ha₀ hb₀ (fun i ↦ hMap i.val i.property)
+        (fun i ↦ hLip i.val i.property)
   exact ⟨a₁, ha₁, r₁, hr₁, ha₁_le, hr₁_le, fun i hi a ha ↦ hfp ⟨i, hi⟩ a ha⟩
 
 /-- Subset-indexed specialization of `parametricContraction_existsUnique_fixedPoint_lip` for
@@ -451,9 +460,9 @@ theorem parametricContraction_existsUnique_fixedPoint_on_lip [∀ i, CompleteSpa
         ‖x‖ ≤ r₁ → F i x a = x → ‖x'‖ ≤ r₁ → F i x' a' = x' →
         ‖x - x'‖ ≤ L₁ * |a - a'|) := by
   obtain ⟨a₁, ha₁, r₁, hr₁, L₁, hL₁, ha₁_le, hr₁_le, hfp, hamp, hlip⟩ :=
-    parametricContraction_existsUnique_fixedPoint_lip (ι := s) (X := fun i ↦ X i.1)
-      (F := fun i ↦ F i.1) hC₀ ha₀ hb₀ hL₀ (fun i ↦ hMap i.1 i.2)
-      (fun i ↦ hLip i.1 i.2) (fun i ↦ hLipA i.1 i.2)
+    parametricContraction_existsUnique_fixedPoint_lip (ι := s) (X := fun i ↦ X i.val)
+      (F := fun i ↦ F i.val) hC₀ ha₀ hb₀ hL₀ (fun i ↦ hMap i.val i.property)
+      (fun i ↦ hLip i.val i.property) (fun i ↦ hLipA i.val i.property)
   exact ⟨a₁, ha₁, r₁, hr₁, L₁, hL₁, ha₁_le, hr₁_le,
     fun i hi a ha ↦ hfp ⟨i, hi⟩ a ha,
     fun i hi a x ha hx hfix ↦ hamp ⟨i, hi⟩ a x ha hx hfix,

@@ -495,7 +495,7 @@ theorem integral_inner_gradient_mul_eq_weightedDriftLaplacian {ρ : Measure E} [
     (hψ : ContDiff ℝ 1 ψ) (hψc : HasCompactSupport ψ) :
     ∫ x, ⟪∇ φ x, ∇ ψ x⟫_ℝ * w x ∂ρ = ∫ x, weightedDriftLaplacian w φ x * ψ x * w x ∂ρ := by
   have hgreen := TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := ρ)
-    hφ (hw.mul hψ) hψc.mul_left
+    (fun _ _ ↦ hφ.contDiffAt) (hw.mul hψ) hψc.mul_left
   have hdw := hw.differentiable one_ne_zero; have hdψ := hψ.differentiable one_ne_zero
   have hprod_grad (x : E) : ∇ (fun y ↦ w y * ψ y) x = w x • ∇ ψ x + ψ x • ∇ w x :=
     ext_inner_right ℝ fun v ↦ by
@@ -649,10 +649,10 @@ theorem exists_memLp_inner_gradient_eq_integral_of_weightedSobolevENorm_ne_top
       exact integral_sub (IsSmoothBoundedTest.integrableOn_mul hh hφ)
         (IsSmoothBoundedTest.integrableOn_mul hh hψ)] at hz; linarith
   let Λ₀ : StrongDual ℝ V := LinearMap.mkContinuous
-    { toFun := fun u ↦ ∫ x in T, h x * (Classical.choose u.2) x ∂μ
+    { toFun := fun u ↦ ∫ x in T, h x * (Classical.choose u.property) x ∂μ
       map_add' := fun u v ↦ by
-        have hu := Classical.choose_spec u.2; have hv := Classical.choose_spec v.2
-        have huv := Classical.choose_spec (u + v).2
+        have hu := Classical.choose_spec u.property; have hv := Classical.choose_spec v.property
+        have huv := Classical.choose_spec (u + v).property
         rw [hwell (Classical.choose huv) ((Classical.choose hu).add (Classical.choose hv)) (by
           rw [Classical.choose_spec huv, hgradLp_add (Classical.choose hu) (Classical.choose hv),
             Classical.choose_spec hu, Classical.choose_spec hv]; rfl)]
@@ -660,13 +660,14 @@ theorem exists_memLp_inner_gradient_eq_integral_of_weightedSobolevENorm_ne_top
         exact integral_add (IsSmoothBoundedTest.integrableOn_mul hh (Classical.choose hu))
           (IsSmoothBoundedTest.integrableOn_mul hh (Classical.choose hv))
       map_smul' := fun c u ↦ by
-        have hu := Classical.choose_spec u.2; have hcu := Classical.choose_spec (c • u).2
+        have hu := Classical.choose_spec u.property; have hcu :=
+          Classical.choose_spec (c • u).property
         rw [hwell (Classical.choose hcu) ((Classical.choose hu).const_smul c) (by
           rw [Classical.choose_spec hcu, hgradLp_smul c (Classical.choose hu),
             Classical.choose_spec hu]; rfl)]
         simp only [RingHom.id_apply, smul_eq_mul, setIntegral_mul_const_smul] }
     C fun u ↦ by
-      have hu := Classical.choose_spec u.2
+      have hu := Classical.choose_spec u.property
       simpa [Classical.choose_spec hu] using hpair_real _ (Classical.choose hu)
   obtain ⟨Λ, hΛ_ext, hΛ_norm⟩ := exists_extension_norm_eq V Λ₀
   let GLp : Lp E 2 μw := (InnerProductSpace.toDual ℝ (Lp E 2 μw)).symm Λ

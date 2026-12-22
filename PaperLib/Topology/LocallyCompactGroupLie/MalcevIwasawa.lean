@@ -26,7 +26,8 @@ import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
-import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph
+import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Basic
+import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Path
 import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.FundamentalGroup
 import TauCeti.Geometry.Lie.Adjoint.Representation.Basic
@@ -37,8 +38,7 @@ import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 import TauCeti.Topology.Homotopy.SerreFibration.Exact
 import TauCeti.Topology.Homotopy.SerreFibration.FiberBundle
 
-/-!
-# Malcev--Iwasawa Structure Theory, Fundamental Group Exactness, and Maximal-Compact Dimension
+/-! # Malcev--Iwasawa Structure Theory, Fundamental Group Exactness, and Maximal-Compact Dimension
 
 This module develops the induced homomorphism on fundamental groups of topological groups at the
 identity, proves under standard Lean axioms unconditional base cases, sharpness counterexamples,
@@ -78,7 +78,11 @@ and injectivity of `π₁`, maximal-compact dimension additivity, and the identi
   `TopologicalGroup.maxCompactDim_eq_freeRank_fundamentalGroup_of_isSolvable`,
   `TopologicalGroup.maxCompactDim_eq_zero_of_simplyConnected_isSolvable`,
   `TopologicalGroup.isCentral_of_isCompact_of_isNilpotent`.
--/
+
+## References
+
+* Takashi Satomi, *Inequality on the optimal constant of Young's convolution inequality for
+  locally compact groups and their closed subgroups*, arXiv:2302.01084 (2023) (CC BY 4.0). -/
 
 public section
 
@@ -216,7 +220,7 @@ private theorem finite_and_finrank_rat_tensor_eq_freeRank (G : Type*) [CommGroup
     change QuotientGroup.mk' T (Additive.toMul x) = 1 ↔ x ∈ Set.range ιZ
     rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk']
     exact ⟨fun hx ↦ ⟨Additive.ofMul ⟨Additive.toMul x, hx⟩, rfl⟩,
-      fun ⟨y, hy⟩ ↦ hy ▸ (Additive.toMul y).2⟩
+      fun ⟨y, hy⟩ ↦ hy ▸ (Additive.toMul y).property⟩
   have hsurj_l : Function.Surjective (πZ.lTensor ℚ) :=
     LinearMap.lTensor_surjective ℚ (QuotientGroup.mk'_surjective T)
   have hex_l : Function.Exact (ιZ.lTensor ℚ) (πZ.lTensor ℚ) :=
@@ -225,7 +229,7 @@ private theorem finite_and_finrank_rat_tensor_eq_freeRank (G : Type*) [CommGroup
     have hz : ∀ w : ℚ ⊗[ℤ] Additive T, w = 0 := fun w ↦
       TensorProduct.inductionOn (motive := fun z ↦ z = 0) w (fun q t ↦ by
         obtain ⟨m, hm_pos, htm⟩ := isOfFinOrder_iff_pow_eq_one.mp
-          ((CommGroup.mem_torsion (G := G) (Additive.toMul t).val).mp (Additive.toMul t).2)
+          ((CommGroup.mem_torsion (G := G) (Additive.toMul t).val).mp (Additive.toMul t).property)
         have hmt : (m : ℤ) • t = 0 := by
           rw [natCast_zsmul]
           exact Additive.toMul.injective (by rw [toMul_nsmul, toMul_zero]; exact Subtype.ext htm)
@@ -338,10 +342,12 @@ private theorem le_center_of_isCompact_of_nilpotencyClass :
             Subgroup.mem_center_iff.mp (hY_Z t) k
         have hpow : ∀ m : ℕ, TauCeti.Lie.Ad (I := 𝓡 d) (k ^ m) X = X + (m : ℝ) • Y := fun m ↦ by
           induction m with
-          | zero => simp [TauCeti.Lie.Ad_one]
+          | zero =>
+              rw [pow_zero, map_one, LieEquiv.one_eq_refl, LieEquiv.refl_apply, Nat.cast_zero,
+                zero_smul, add_zero]
           | succ m ih =>
-              rw [pow_succ', TauCeti.Lie.Ad_mul, LieEquiv.trans_apply, ih, map_add, map_smul,
-                hAdY]
+              rw [pow_succ', map_mul, LieEquiv.mul_eq_trans, LieEquiv.trans_apply, ih, map_add,
+                map_smul, hAdY]
               have hX : TauCeti.Lie.Ad (I := 𝓡 d) k X = X + Y := (add_sub_cancel X _).symm
               rw [hX, Nat.cast_add, Nat.cast_one, add_smul, one_smul]; abel
         let fX : G → 𝔤 := fun g ↦ TauCeti.Lie.continuousAdjointRepresentation (I := 𝓡 d) g X
@@ -390,11 +396,11 @@ private theorem serreFibration_quotient_mk {G : Type u} [Group G] [TopologicalSp
   let B : Set (G ⧸ H) := { y : G ⧸ H | b⁻¹ * y ∈ V }
   have hB_open : IsOpen B := hV_open.preimage (continuous_const.mul continuous_id)
   have hb_mem : b ∈ B := by change b⁻¹ * b ∈ V; rwa [inv_mul_cancel]
-  let sec : B → G := fun y ↦ g₀ * s ⟨b⁻¹ * y.val, y.2⟩
+  let sec : B → G := fun y ↦ g₀ * s ⟨b⁻¹ * y.val, y.property⟩
   have hsec_cont : Continuous sec :=
-    continuous_const.mul (hs_cont.comp ((continuous_const.mul continuous_subtype_val).subtype_mk _))
+    continuous_const.mul (hs_cont.comp ((continuous_const.mul continuous_subtypeVal).subtype_mk _))
   have hsec_proj : ∀ y : B, QuotientGroup.mk' H (sec y) = y.val := fun y ↦ by
-    change QuotientGroup.mk' H (g₀ * s ⟨b⁻¹ * y.val, y.2⟩) = y.val
+    change QuotientGroup.mk' H (g₀ * s ⟨b⁻¹ * y.val, y.property⟩) = y.val
     rw [map_mul, hs_sec]; change (g₀ : G ⧸ H) * (b⁻¹ * y.val) = y.val
     rw [hg₀, mul_inv_cancel_left]
   have hmemH : ∀ (x : G) (hx : QuotientGroup.mk' H x ∈ B),
@@ -411,20 +417,20 @@ private theorem serreFibration_quotient_mk {G : Type u} [Group G] [TopologicalSp
     rw [continuousOn_iff_continuous_domRestrict]
     have heq : Set.domRestrict (QuotientGroup.mk' H ⁻¹' B) toF = fun x ↦
         (QuotientGroup.mk' H x.val,
-          ⟨(sec ⟨QuotientGroup.mk' H x.val, x.2⟩)⁻¹ * x.val, hmemH x.val x.2⟩) :=
-      funext fun x ↦ Prod.ext rfl (dite_eq_left x.2)
+          ⟨(sec ⟨QuotientGroup.mk' H x.val, x.property⟩)⁻¹ * x.val, hmemH x.val x.property⟩) :=
+      funext fun x ↦ Prod.ext rfl (dite_eq_left x.property)
     rw [heq]
-    exact (continuous_quotient_mk'.comp continuous_subtype_val).prodMk
-      (((hsec_cont.comp ((continuous_quotient_mk'.comp continuous_subtype_val).subtype_mk
-        _)).inv.mul continuous_subtype_val).subtype_mk _)
+    exact (continuous_quotient_mk'.comp continuous_subtypeVal).prodMk
+      (((hsec_cont.comp ((continuous_quotient_mk'.comp continuous_subtypeVal).subtype_mk
+        _)).inv.mul continuous_subtypeVal).subtype_mk _)
   have hinv_cont : ContinuousOn invF (B ×ˢ Set.univ) := by
     rw [continuousOn_iff_continuous_domRestrict]
     have heq : Set.domRestrict (B ×ˢ Set.univ) invF =
-        fun q ↦ sec ⟨q.val.1, q.2.1⟩ * q.val.2.val :=
-      funext fun q ↦ dite_eq_left q.2.1
+        fun q ↦ sec ⟨q.val.1, q.property.1⟩ * q.val.2.val :=
+      funext fun q ↦ dite_eq_left q.property.1
     rw [heq]
-    exact (hsec_cont.comp ((continuous_fst.comp continuous_subtype_val).subtype_mk _)).mul
-      (continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val))
+    exact (hsec_cont.comp ((continuous_fst.comp continuous_subtypeVal).subtype_mk _)).mul
+      (continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal))
   refine ⟨{
     toFun := toF
     invFun := invF
@@ -441,7 +447,7 @@ private theorem serreFibration_quotient_mk {G : Type u} [Group G] [TopologicalSp
     map_target' := fun q hq ↦ by
       change QuotientGroup.mk' H (invF q) ∈ B
       have hq1 : q.1 ∈ B := hq.1
-      have hmk : QuotientGroup.mk' H q.2.val = 1 := (QuotientGroup.eq_one_iff _).mpr q.2.2
+      have hmk : QuotientGroup.mk' H q.2.val = 1 := (QuotientGroup.eq_one_iff _).mpr q.2.property
       simp only [invF, hq1, ↓reduceDIte, map_mul, hsec_proj, hmk, mul_one]
     left_inv' := fun x hx ↦ by
       have hx' : QuotientGroup.mk' H x ∈ B := hx
@@ -450,7 +456,7 @@ private theorem serreFibration_quotient_mk {G : Type u} [Group G] [TopologicalSp
       rw [dite_eq_left hx', dite_eq_left hx', mul_inv_cancel_left]
     right_inv' := fun q hq ↦ by
       have hq1 : q.1 ∈ B := hq.1
-      have hmk : QuotientGroup.mk' H q.2.val = 1 := (QuotientGroup.eq_one_iff _).mpr q.2.2
+      have hmk : QuotientGroup.mk' H q.2.val = 1 := (QuotientGroup.eq_one_iff _).mpr q.2.property
       have hprod : QuotientGroup.mk' H (sec ⟨q.1, hq1⟩ * q.2.val) = q.1 := by
         rw [map_mul, hsec_proj, hmk, mul_one]
       have hprodB : QuotientGroup.mk' H (sec ⟨q.1, hq1⟩ * q.2.val) ∈ B := by rwa [hprod]
@@ -475,7 +481,7 @@ theorem surjective_and_exact_fundamentalGroup_normal_quotient {G : Type u} [Grou
     [TopologicalSpace G] (hG : IsFiniteDimRealLieGroup G) (H : Subgroup G) [H.Normal]
     (hH : IsClosed (H : Set G)) [ConnectedSpace H] :
     Function.Surjective (fundamentalGroupHom (QuotientGroup.mk' H) continuous_quotient_mk') ∧
-      (fundamentalGroupHom H.subtype continuous_subtype_val).range =
+      (fundamentalGroupHom H.subtype continuous_subtypeVal).range =
         (fundamentalGroupHom (QuotientGroup.mk' H) continuous_quotient_mk').ker := by
   let qHom : G →* G ⧸ H := QuotientGroup.mk' H
   let p : TopCat.of G ⟶ TopCat.of (G ⧸ H) := TopCat.ofHom ⟨qHom, continuous_quotient_mk'⟩
@@ -487,9 +493,9 @@ theorem surjective_and_exact_fundamentalGroup_normal_quotient {G : Type u} [Grou
       change qHom x = 1 ↔ x ∈ H
       rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk'])
   have hφ : φ e = (1 : H) := rfl
-  let i : C(H, G) := ⟨H.subtype, continuous_subtype_val⟩
-  have hi : ∀ y : H, i y = (φ.symm y).1 := fun _ ↦ rfl
-  have hi₀ : i 1 = e.1 := rfl
+  let i : C(H, G) := ⟨H.subtype, continuous_subtypeVal⟩
+  have hi : ∀ y : H, i y = (φ.symm y).val := fun _ ↦ rfl
+  have hi₀ : i 1 = e.val := rfl
   have hH_lie := hG.isClosed_subgroup hH
   obtain ⟨_, dH, csH, hLieH⟩ := hH_lie
   let _ := csH
@@ -506,37 +512,38 @@ theorem surjective_and_exact_fundamentalGroup_normal_quotient {G : Type u} [Grou
   · let a1 : π_ 1 (G ⧸ H) 1 := ePiQ.symm γ
     let eqOpt : Option (Fin 0) ≃ Fin 1 := (finSuccEquiv 0).symm
     let a0 : HomotopyGroup (Option (Fin 0)) (G ⧸ H) 1 := (HomotopyGroup.congrEquiv eqOpt).symm a1
-    have hmem : a0 ∈ Set.range (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.2)) :=
+    have hmem : a0 ∈ Set.range (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property)) :=
       (TauCeti.TopCat.mem_range_homotopyGroupMap_iff_fibrationBoundaryOfHomeomorph_eq
         (N := Fin 0) hp hφ).mpr (Subsingleton.elim _ _)
     obtain ⟨b0, hb0⟩ := hmem
     let b1 : π_ 1 G 1 := HomotopyGroup.congrEquiv eqOpt b0
     refine ⟨ePiG b1, ?_⟩
-    change FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.2) (ePiG b1) = γ
+    change FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.property) (ePiG b1) = γ
     rw [← HomotopyGroup.pi1EquivFundamentalGroup_map]
     apply ePiQ.symm.injective
-    change ePiQ.symm (ePiQ (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.2) b1)) =
+    change ePiQ.symm (ePiQ (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property) b1)) =
         ePiQ.symm γ
     rw [ePiQ.symm_apply_apply]
-    change HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.2)
+    change HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property)
         (HomotopyGroup.congrEquiv eqOpt b0) = a1
-    rw [HomotopyGroup.map_congrEquiv p.hom (Set.mem_singleton_iff.1 e.2) eqOpt b0, hb0]
+    rw [HomotopyGroup.map_congrEquiv p.hom (Set.mem_singleton_iff.1 e.property) eqOpt b0, hb0]
     exact Equiv.apply_symm_apply _ a1
   · ext γ
     rw [MonoidHom.mem_range, MonoidHom.mem_ker]
     let d1 : π_ 1 G 1 := ePiG.symm γ
     have hex := TauCeti.TopCat.mem_range_homotopyGroupMap_of_homeomorph_iff
       (N := Fin 1) hp hφ hi hi₀ (d := d1)
-    have hrhs : (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.2) d1 =
+    have hrhs : (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property) d1 =
         (⟦GenLoop.const⟧ : π_ 1 (G ⧸ H) 1)) ↔
         fundamentalGroupHom (QuotientGroup.mk' H) continuous_quotient_mk' γ = 1 := by
       rw [HomotopyGroup.mk_const_eq_one]
-      change HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.2) d1 = 1 ↔
-        FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.2) γ = 1
+      change HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property) d1 = 1 ↔
+        FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.property) γ = 1
       have hmap := HomotopyGroup.pi1EquivFundamentalGroup_map p.hom
-        (Set.mem_singleton_iff.1 e.2) d1
-      change ePiQ (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.2) d1) =
-        FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.2) (ePiG (ePiG.symm γ)) at hmap
+        (Set.mem_singleton_iff.1 e.property) d1
+      change ePiQ (HomotopyGroup.map p.hom (Set.mem_singleton_iff.1 e.property) d1) =
+        FundamentalGroup.mapOfEq p.hom (Set.mem_singleton_iff.1 e.property) (ePiG
+            (ePiG.symm γ)) at hmap
       rw [ePiG.apply_symm_apply] at hmap
       have h1 : ePiQ (1 : π_ 1 (G ⧸ H) 1) = 1 := by
         rw [← HomotopyGroup.mk_const_eq_one]; rfl
@@ -583,10 +590,10 @@ theorem iwasawa_noncompact_connected_exists_closed_real
         have heq : { p : K × ((i : Fin (r' + 1)) → H i) |
             ∀ j : Fin (r' + 1), j ≠ 0 → p.2 j = 1 } =
             ⋂ j : { j : Fin (r' + 1) // j ≠ 0 },
-              { p : K × ((i : Fin (r' + 1)) → H i) | p.2 j.1 = 1 } := by ext p; simp
+              { p : K × ((i : Fin (r' + 1)) → H i) | p.2 j.val = 1 } := by ext p; simp
         rw [heq]
         exact isClosed_iInter fun j ↦
-          isClosed_singleton.preimage ((continuous_apply j.1).comp continuous_snd)
+          isClosed_singleton.preimage ((continuous_apply j.val).comp continuous_snd)
       exact h1.inter h2
     have hImg : hPhi.homeomorph '' S = (H 0 : Set G) := by
       ext g; constructor
@@ -597,7 +604,7 @@ theorem iwasawa_noncompact_connected_exists_closed_real
           refine List.prod_eq_one fun x hx ↦ ?_
           rcases List.mem_ofFn.mp hx with ⟨i, rfl⟩
           rw [hp2 i.succ (Fin.succ_ne_zero i)]; rfl
-        rw [htail, mul_one]; exact (p.2 0).2
+        rw [htail, mul_one]; exact (p.2 0).property
       · intro hg
         let q : (i : Fin (r' + 1)) → H i := fun i ↦ if hi : i = 0 then hi ▸ ⟨g, hg⟩ else 1
         refine ⟨(1, q), ⟨rfl, fun j hj ↦ by simp [q, hj]⟩, ?_⟩
@@ -654,10 +661,7 @@ theorem malcev_iwasawa_conjugate_maxCompact
   have hEq₂ : K₂ = K.map (MulAut.conj g₂).toMonoidHom :=
     (Subgroup.isMaximalCompact_iff.mp hK₂).2 _ (hconj_comp g₂) hg₂
   refine ⟨g₂ * g₁⁻¹, ?_⟩
-  rw [hEq₁, hEq₂, Subgroup.map_map]
-  congr 1
-  ext x
-  simp [MulAut.conj_apply, mul_assoc]
+  rw [hEq₁, hEq₂, Subgroup.map_map]; congr 1; ext x; simp [MulAut.conj_apply, mul_assoc]
 
 /-- **Global Iwasawa Decomposition for Connected Semisimple Lie Groups with Finite Center**
 (Iwasawa 1949, *Ann. of Math.* (2) 50, 507--558; Knapp 2002, *Lie Groups Beyond an Introduction*,
@@ -711,16 +715,16 @@ theorem cartan_subsingleton_secondHomotopyGroup
 private def conjSubgroupContinuousMulEquiv {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (K : Subgroup G) (g : G) :
     K ≃ₜ* K.map (MulAut.conj g).toMonoidHom where
-  toFun x := ⟨MulAut.conj g x.val, x.val, x.2, rfl⟩
+  toFun x := ⟨MulAut.conj g x.val, x.val, x.property, rfl⟩
   invFun y := ⟨(MulAut.conj g).symm y.val, by
-    rcases y.2 with ⟨x, hx, hxy⟩; rw [← hxy]
+    rcases y.property with ⟨x, hx, hxy⟩; rw [← hxy]
     exact ((MulAut.conj g).symm_apply_apply x).symm ▸ hx⟩
   left_inv _ := Subtype.ext ((MulAut.conj g).symm_apply_apply _)
   right_inv _ := Subtype.ext ((MulAut.conj g).apply_symm_apply _)
   map_mul' a b := Subtype.ext (map_mul (MulAut.conj g) a.val b.val)
-  continuous_toFun := ((continuous_const.mul continuous_subtype_val).mul
+  continuous_toFun := ((continuous_const.mul continuous_subtypeVal).mul
     continuous_const).subtype_mk _
-  continuous_invFun := ((continuous_const.mul continuous_subtype_val).mul
+  continuous_invFun := ((continuous_const.mul continuous_subtypeVal).mul
     continuous_const).subtype_mk _
 
 /-- **Malcev--Iwasawa existence, connectedness, and conjugacy of maximal compact subgroups**,
@@ -764,7 +768,7 @@ private theorem eq_top_of_isClosed_compact_continuousMulEquiv {M : Type*} [Group
     rcases hx with ⟨y, hy, rfl⟩
     change (y : M) ∈ connectedComponent (1 : M)
     have hconn : IsConnected (N.subtype '' (connectedComponent (1 : N))) :=
-      isConnected_connectedComponent.image N.subtype continuous_subtype_val.continuousOn
+      isConnected_connectedComponent.image N.subtype continuous_subtypeVal.continuousOn
     exact hconn.subset_connectedComponent ⟨1, mem_connectedComponent, rfl⟩ ⟨y, hy, rfl⟩
   let P : Subgroup M₀ := (N₀.map N.subtype).subgroupOf M₀
   have hN_comp : CompactSpace N := isCompact_iff_compactSpace.mp hN.isCompact
@@ -776,25 +780,26 @@ private theorem eq_top_of_isClosed_compact_continuousMulEquiv {M : Type*} [Group
       · rintro ⟨a, ⟨y, hy, hay⟩, rfl⟩; exact ⟨y, hy, hay⟩
       · rintro ⟨y, hy, rfl⟩; exact ⟨⟨(y : M), hN₀_le_M₀ ⟨y, hy, rfl⟩⟩, ⟨y, hy, rfl⟩, rfl⟩
     exact Subgroup.isClosed_connectedComponentOfOne.isClosedEmbedding_subtypeVal.isCompact_iff.mpr
-      (himg ▸ hN₀_comp.image continuous_subtype_val)
+      (himg ▸ hN₀_comp.image continuous_subtypeVal)
   have hP_closed : IsClosed (P : Set M₀) := hP_comp.isClosed
   let eqNP : N₀ ≃ₜ* P :=
-    { toFun := fun y ↦ ⟨⟨y.val.val, hN₀_le_M₀ ⟨y.val, y.2, rfl⟩⟩, ⟨y.val, y.2, rfl⟩⟩
+    { toFun := fun y ↦ ⟨⟨y.val.val, hN₀_le_M₀ ⟨y.val, y.property, rfl⟩⟩, ⟨y.val, y.property, rfl⟩⟩
       invFun := fun z ↦ ⟨⟨z.val.val, by
-        rcases z.2 with ⟨y, _, hyz⟩; change (y : M) = z.val.val at hyz; rw [← hyz]; exact y.2⟩, by
-        rcases z.2 with ⟨y, hy, hyz⟩
+        rcases z.property with ⟨y, _, hyz⟩; change (y : M) =
+            z.val.val at hyz; rw [← hyz]; exact y.property⟩, by
+        rcases z.property with ⟨y, hy, hyz⟩
         change (y : M) = z.val.val at hyz
-        have hy_eq : (⟨z.val.val, by rw [← hyz]; exact y.2⟩ : N) = y := Subtype.ext hyz.symm
+        have hy_eq : (⟨z.val.val, by rw [← hyz]; exact y.property⟩ : N) = y := Subtype.ext hyz.symm
         rw [hy_eq]; exact hy⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       map_mul' := fun _ _ ↦ Subtype.ext (Subtype.ext rfl)
       continuous_toFun :=
-        (((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _)
+        (((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _)
       continuous_invFun := by
         rw [Topology.IsInducing.subtypeVal.continuous_iff,
           Topology.IsInducing.subtypeVal.continuous_iff]
-        exact continuous_id.subtype_val.subtype_val }
+        exact continuous_id.subtypeVal.subtypeVal }
   have _ : ConnectedSpace N₀ := Subtype.connectedSpace (by
     rw [Subgroup.coe_connectedComponentOfOne]; exact isConnected_connectedComponent)
   have _ : ConnectedSpace P :=
@@ -808,15 +813,14 @@ private theorem eq_top_of_isClosed_compact_continuousMulEquiv {M : Type*} [Group
   have hP_top : P = ⊤ := eq_top_of_isClosed_connected_lieDim_eq hM₀_lie hP_closed hP_dim
   have hM₀_le_N : M₀ ≤ N := fun m hm ↦ by
     have hmP : (⟨m, hm⟩ : M₀) ∈ P := hP_top ▸ Subgroup.mem_top _
-    rcases hmP with ⟨y, _, hy⟩; change (y : M) = m at hy; exact hy ▸ y.2
+    rcases hmP with ⟨y, _, hy⟩; change (y : M) = m at hy; exact hy ▸ y.property
   have hmem_N₀ : ∀ x : N, x ∈ N₀ ↔ (x : M) ∈ M₀ := fun x ↦
     ⟨fun hx ↦ hN₀_le_M₀ ⟨x, hx, rfl⟩, fun hx ↦ by
       have hmP : (⟨(x : M), hx⟩ : M₀) ∈ P := hP_top ▸ Subgroup.mem_top _
       rcases hmP with ⟨y, hy, hyx⟩
       exact (Subtype.ext hyx : y = x) ▸ hy⟩
   have he_conn : N₀.map e.toMulEquiv.toMonoidHom = M₀ := by
-    ext m
-    simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom]
+    ext m; simp only [Subgroup.mem_map, MulEquiv.coe_toMonoidHom]
     refine ⟨?_, fun hm ↦ ⟨e.symm m, ?_, e.apply_symm_apply m⟩⟩
     · rintro ⟨x, hx, rfl⟩
       have hconn : IsConnected (e '' (connectedComponent (1 : N))) :=
@@ -843,26 +847,21 @@ private theorem eq_top_of_isClosed_compact_continuousMulEquiv {M : Type*} [Group
   have _ : Finite (N ⧸ N₀) := Finite.of_equiv (M ⧸ M₀) eqQuot.symm.toEquiv
   let f : (N ⧸ N₀) →* (M ⧸ M₀) := QuotientGroup.map N₀ M₀ N.subtype (fun x hx ↦ (hmem_N₀ x).mp hx)
   have hf_inj : Function.Injective f := by
-    rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
-    intro q hq
-    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [MonoidHom.mem_ker] at hq
+    rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]; intro q hq
+    obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q; rw [MonoidHom.mem_ker] at hq
     have hf_mk : f (QuotientGroup.mk x) = QuotientGroup.mk (N.subtype x) := rfl
     rw [hf_mk, QuotientGroup.eq_one_iff] at hq
     exact Subgroup.mem_bot.mpr ((QuotientGroup.eq_one_iff x).mpr ((hmem_N₀ x).mpr hq))
   have hf_surj : Function.Surjective f := by
     have hbij : Function.Bijective (eqQuot.symm ∘ f) :=
       Finite.injective_iff_bijective.mp (eqQuot.symm.injective.comp hf_inj)
-    intro q
-    obtain ⟨z, hz⟩ := hbij.2 (eqQuot.symm q)
-    exact ⟨z, eqQuot.symm.injective hz⟩
+    intro q; obtain ⟨z, hz⟩ := hbij.2 (eqQuot.symm q); exact ⟨z, eqQuot.symm.injective hz⟩
   refine top_unique fun m _ ↦ ?_
   obtain ⟨q, hq⟩ := hf_surj (QuotientGroup.mk m)
   obtain ⟨x, rfl⟩ := QuotientGroup.mk_surjective q
   have hrel : (x : M)⁻¹ * m ∈ M₀ := QuotientGroup.eq.mp hq
   have hm_eq : m = (x : M) * ((x : M)⁻¹ * m) := (mul_inv_cancel_left (x : M) m).symm
-  rw [hm_eq]
-  exact N.mul_mem x.2 (hM₀_le_N hrel)
+  rw [hm_eq]; exact N.mul_mem x.property (hM₀_le_N hrel)
 
 /-- **Maximal compact intersection with any closed normal subgroup**: for a connected
 finite-dimensional real Lie group `G`, any closed normal subgroup `H ◁ G` (connected or not), and
@@ -880,55 +879,50 @@ theorem maxCompact_subgroupOf_normal {G : Type u} [Group G] [TopologicalSpace G]
     have himg : ((↑) : H → G) '' ((K.subgroupOf H : Subgroup H) : Set H) =
         (K : Set G) ∩ (H : Set G) := by
       ext x
-      exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨hy, y.2⟩, fun ⟨hxK, hxH⟩ ↦ ⟨⟨x, hxH⟩, hxK, rfl⟩⟩
+      exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨hy, y.property⟩, fun ⟨hxK, hxH⟩ ↦ ⟨⟨x, hxH⟩, hxK, rfl⟩⟩
     exact himg ▸ hK.isCompact.inter_right hH
   refine Subgroup.isMaximalCompact_iff.mpr ⟨hKH_comp, fun C' hC' hle ↦ ?_⟩
   let C : Subgroup G := C'.map H.subtype
   have hC_comp : IsCompact (C : Set G) := by
-    rw [Subgroup.coe_map]; exact hC'.image continuous_subtype_val
+    rw [Subgroup.coe_map]; exact hC'.image continuous_subtypeVal
   obtain ⟨L, hCL, hL, _⟩ := malcev_iwasawa_exists_maxCompact_prod_euclidean hG hC_comp
   obtain ⟨g, hgL⟩ := malcev_iwasawa_conjugate_maxCompact hG hK hL
   let M : Subgroup G := L ⊓ H
   let N : Subgroup G := K ⊓ H
   have hNM : N ≤ M := fun x hx ↦ ⟨hCL ⟨⟨x, hx.2⟩, hle hx.1, rfl⟩, hx.2⟩
   have hCM : C ≤ M := fun x hx ↦ by
-    rcases hx with ⟨y, hy, rfl⟩; exact ⟨hCL ⟨y, hy, rfl⟩, y.2⟩
+    rcases hx with ⟨y, hy, rfl⟩; exact ⟨hCL ⟨y, hy, rfl⟩, y.property⟩
   have hmap_NM : N.map (MulAut.conj g).toMonoidHom = M := by
     ext x; simp only [N, M, Subgroup.mem_map, Subgroup.mem_inf, MulEquiv.coe_toMonoidHom,
       MulAut.conj_apply]
     refine ⟨?_, fun ⟨hxL, hxH⟩ ↦ ?_⟩
     · rintro ⟨y, ⟨hyK, hyH⟩, rfl⟩
-      refine ⟨?_, ‹H.Normal›.conj_mem y hyH g⟩
-      rw [hgL]; exact ⟨y, hyK, rfl⟩
-    · rw [hgL] at hxL; rcases hxL with ⟨y, hyK, rfl⟩
-      refine ⟨y, ⟨hyK, ?_⟩, rfl⟩
-      have hconj := ‹H.Normal›.conj_mem (g * y * g⁻¹) hxH g⁻¹
-      simpa [mul_assoc] using hconj
+      refine ⟨?_, ‹H.Normal›.conj_mem y hyH g⟩; rw [hgL]; exact ⟨y, hyK, rfl⟩
+    · rw [hgL] at hxL; rcases hxL with ⟨y, hyK, rfl⟩; refine ⟨y, ⟨hyK, ?_⟩, rfl⟩
+      simpa [mul_assoc] using ‹H.Normal›.conj_mem (g * y * g⁻¹) hxH g⁻¹
   have hM_comp : IsCompact (M : Set G) := hL.isCompact.inter_right hH
   have hM_closed : IsClosed (M : Set G) := hM_comp.isClosed
   have _ : CompactSpace M := isCompact_iff_compactSpace.mp hM_comp
   have hM_lie := hG.isClosed_subgroup hM_closed
   let N' : Subgroup M := N.subgroupOf M
   have hN_closed : IsClosed (N : Set G) := (hK.isCompact.inter_right hH).isClosed
-  have hN'_closed : IsClosed (N' : Set M) := hN_closed.preimage continuous_subtype_val
+  have hN'_closed : IsClosed (N' : Set M) := hN_closed.preimage continuous_subtypeVal
   let eqNN' : N' ≃ₜ* N :=
-    { toFun := fun x ↦ ⟨x.val.val, x.2⟩
-      invFun := fun y ↦ ⟨⟨y.val, hNM y.2⟩, y.2⟩
+    { toFun := fun x ↦ ⟨x.val.val, x.property⟩
+      invFun := fun y ↦ ⟨⟨y.val, hNM y.property⟩, y.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext rfl
       map_mul' := fun _ _ ↦ Subtype.ext rfl
-      continuous_toFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.subtype_mk _).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _ }
   let eqMapM : N.map (MulAut.conj g).toMonoidHom ≃ₜ* M :=
     { MulEquiv.subgroupCongr hmap_NM with
-      continuous_toFun := continuous_subtype_val.subtype_mk _
-      continuous_invFun := continuous_subtype_val.subtype_mk _ }
+      continuous_toFun := continuous_subtypeVal.subtype_mk _
+      continuous_invFun := continuous_subtypeVal.subtype_mk _ }
   let eqN'M : N' ≃ₜ* M := eqNN'.trans ((conjSubgroupContinuousMulEquiv N g).trans eqMapM)
   have hN'_top : N' = ⊤ := eq_top_of_isClosed_compact_continuousMulEquiv hM_lie N' hN'_closed eqN'M
-  refine le_antisymm hle fun y hy ↦ ?_
-  have hyM : (y : G) ∈ M := hCM ⟨y, hy, rfl⟩
-  have hyN' : (⟨(y : G), hyM⟩ : M) ∈ N' := hN'_top ▸ Subgroup.mem_top _
-  exact hyN'.1
+  refine le_antisymm hle fun y hy ↦ ?_; have hyM : (y : G) ∈ M := hCM ⟨y, hy, rfl⟩
+  have hyN' : (⟨(y : G), hyM⟩ : M) ∈ N' := hN'_top ▸ Subgroup.mem_top _; exact hyN'.1
 
 private theorem pathConnectedSpace_of_lieGroup {X : Type*} [Group X] [TopologicalSpace X]
     (hX : IsFiniteDimRealLieGroup X) [ConnectedSpace X] : PathConnectedSpace X := by
@@ -972,41 +966,41 @@ theorem hilgert_neeb_maxCompact_map_quotient
     rw [(QuotientGroup.eq_one_iff h).mpr hh]; exact M'.one_mem
   have hK_le_M : K ≤ M := fun k hk ↦ hKQM' ⟨k, hk, rfl⟩
   let qM : M →* M' :=
-    { toFun := fun m ↦ ⟨qHom m.1, m.2⟩
+    { toFun := fun m ↦ ⟨qHom m.val, m.property⟩
       map_one' := Subtype.ext (map_one qHom)
-      map_mul' := fun a b ↦ Subtype.ext (map_mul qHom a.1 b.1) }
+      map_mul' := fun a b ↦ Subtype.ext (map_mul qHom a.val b.val) }
   have hqM_cont : Continuous qM :=
-    (continuous_quotient_mk'.comp continuous_subtype_val).subtype_mk _
+    (continuous_quotient_mk'.comp continuous_subtypeVal).subtype_mk _
   have hqM_surj : Function.Surjective qM := fun y ↦ by
-    obtain ⟨g, hg⟩ := QuotientGroup.mk'_surjective H y.1
-    exact ⟨⟨g, by change qHom g ∈ M'; rw [hg]; exact y.2⟩, Subtype.ext hg⟩
+    obtain ⟨g, hg⟩ := QuotientGroup.mk'_surjective H y.val
+    exact ⟨⟨g, by change qHom g ∈ M'; rw [hg]; exact y.property⟩, Subtype.ext hg⟩
   have hqM_open : IsOpenMap qM := fun U hU ↦ by
     rcases isOpen_induced_iff.mp hU with ⟨V, hV, rfl⟩
     rw [isOpen_induced_iff]
     refine ⟨qHom '' V, (QuotientGroup.isOpenQuotientMap_mk (N := H)).isOpenMap V hV, ?_⟩
     ext y; simp only [Set.mem_preimage, Set.mem_image]
-    exact ⟨fun ⟨g, hgV, hgy⟩ ↦ ⟨⟨g, by change qHom g ∈ M'; rw [hgy]; exact y.2⟩, hgV,
-      Subtype.ext hgy⟩, fun ⟨m, hmV, hmy⟩ ↦ ⟨m.1, hmV, congrArg Subtype.val hmy⟩⟩
+    exact ⟨fun ⟨g, hgV, hgy⟩ ↦ ⟨⟨g, by change qHom g ∈ M'; rw [hgy]; exact y.property⟩, hgV,
+      Subtype.ext hgy⟩, fun ⟨m, hmV, hmy⟩ ↦ ⟨m.val, hmV, congrArg Subtype.val hmy⟩⟩
   have _ : ConnectedSpace M :=
     PaperLib.TopologicalGroup.connectedSpace_of_open_surjective_connected_fibers
       hqM_open hqM_surj fun y ↦ by
       obtain ⟨m₀, rfl⟩ := hqM_surj y
-      have hfib : qM ⁻¹' {qM m₀} = (fun h : H ↦ (⟨m₀.1 * h.1,
-          M.mul_mem m₀.2 (hH_le_M h.2)⟩ : M)) '' Set.univ := by
+      have hfib : qM ⁻¹' {qM m₀} = (fun h : H ↦ (⟨m₀.val * h.val,
+          M.mul_mem m₀.property (hH_le_M h.property)⟩ : M)) '' Set.univ := by
         ext m; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_image, Set.mem_univ,
           true_and]
-        refine ⟨fun hm ↦ ⟨⟨m₀.1⁻¹ * m.1, QuotientGroup.eq.mp (congrArg Subtype.val hm).symm⟩,
-          Subtype.ext (mul_inv_cancel_left m₀.1 m.1)⟩, fun ⟨h, hh⟩ ↦ by
+        refine ⟨fun hm ↦ ⟨⟨m₀.val⁻¹ * m.val, QuotientGroup.eq.mp (congrArg Subtype.val hm).symm⟩,
+          Subtype.ext (mul_inv_cancel_left m₀.val m.val)⟩, fun ⟨h, hh⟩ ↦ by
             rw [← hh]; apply Subtype.ext
-            change (QuotientGroup.mk (m₀.1 * h.1) : G ⧸ H) = QuotientGroup.mk m₀.1
-            rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff h.1).mpr h.2, mul_one]⟩
+            change (QuotientGroup.mk (m₀.val * h.val) : G ⧸ H) = QuotientGroup.mk m₀.val
+            rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff h.val).mpr h.property, mul_one]⟩
       rw [hfib]
       exact isConnected_univ.image _
-        ((continuous_const.mul continuous_subtype_val).subtype_mk _).continuousOn
+        ((continuous_const.mul continuous_subtypeVal).subtype_mk _).continuousOn
   let KM : Subgroup M := K.subgroupOf M
   let HM : Subgroup M := H.subgroupOf M
   have _ : HM.Normal := Subgroup.normal_subgroupOf
-  have hHM_closed : IsClosed (HM : Set M) := hH.preimage continuous_subtype_val
+  have hHM_closed : IsClosed (HM : Set M) := hH.preimage continuous_subtypeVal
   have hKM_max : KM.IsMaximalCompact := by
     rw [Subgroup.isMaximalCompact_iff]
     refine ⟨?_, fun C hC hKMC ↦ ?_⟩
@@ -1015,7 +1009,7 @@ theorem hilgert_neeb_maxCompact_map_quotient
         exact ⟨fun ⟨m, hm, hmg⟩ ↦ hmg ▸ hm, fun hk ↦ ⟨⟨g, hK_le_M hk⟩, hk, rfl⟩⟩
       exact hM_closed.isClosedEmbedding_subtypeVal.isCompact_iff.mpr (himg ▸ hK.isCompact)
     · have hCM_comp : IsCompact ((C.map M.subtype : Subgroup G) : Set G) := by
-        rw [Subgroup.coe_map]; exact hC.image continuous_subtype_val
+        rw [Subgroup.coe_map]; exact hC.image continuous_subtypeVal
       have hEq := (Subgroup.isMaximalCompact_iff.mp hK).2 _ hCM_comp
         (fun k hk ↦ ⟨⟨k, hK_le_M hk⟩, hKMC hk, rfl⟩)
       exact le_antisymm hKMC fun m hm ↦ by have : (m : G) ∈ K := hEq ▸ ⟨m, hm, rfl⟩; exact this
@@ -1028,16 +1022,16 @@ theorem hilgert_neeb_maxCompact_map_quotient
   have _ : ConnectedSpace KH := (malcev_iwasawa_exists_conjugate_maxCompact H hH_lie).2.1 KH hKH_max
   let KHM : Subgroup KM := HM.subgroupOf KM
   have _ : KHM.Normal := Subgroup.normal_subgroupOf
-  have hKHM_closed : IsClosed (KHM : Set KM) := hHM_closed.preimage continuous_subtype_val
+  have hKHM_closed : IsClosed (KHM : Set KM) := hHM_closed.preimage continuous_subtypeVal
   let p₁ : TopCat.of KM ⟶ TopCat.of (KM ⧸ KHM) :=
     TopCat.ofHom ⟨QuotientGroup.mk' KHM, continuous_quotient_mk'⟩
   let p₂ : TopCat.of M ⟶ TopCat.of (M ⧸ HM) :=
     TopCat.ofHom ⟨QuotientGroup.mk' HM, continuous_quotient_mk'⟩
-  let fE : TopCat.of KM ⟶ TopCat.of M := TopCat.ofHom ⟨KM.subtype, continuous_subtype_val⟩
+  let fE : TopCat.of KM ⟶ TopCat.of M := TopCat.ofHom ⟨KM.subtype, continuous_subtypeVal⟩
   let fB : TopCat.of (KM ⧸ KHM) ⟶ TopCat.of (M ⧸ HM) :=
     TopCat.ofHom ⟨QuotientGroup.map KHM HM KM.subtype (fun _ hx ↦ hx),
       (QuotientGroup.isOpenQuotientMap_mk (N := KHM)).isQuotientMap.continuous_iff.mpr
-        (continuous_quotient_mk'.comp continuous_subtype_val)⟩
+        (continuous_quotient_mk'.comp continuous_subtypeVal)⟩
   have hsq : CategoryTheory.CommSq fE p₁ p₂ fB := ⟨by ext x; rfl⟩
   have hKM_quot_lie := hKM_lie.quotient_normal KHM hKHM_closed
   have hM_quot_lie := hM_lie.quotient_normal HM hHM_closed
@@ -1049,23 +1043,26 @@ theorem hilgert_neeb_maxCompact_map_quotient
   have _ : PathConnectedSpace (M ⧸ HM) := pathConnectedSpace_of_lieGroup hM_quot_lie
   let eF₁ : KH ≃ₜ p₁.fiber (1 : KM ⧸ KHM) :=
     { toFun := fun x ↦
-        ⟨⟨⟨x.1.1, hK_le_M x.2⟩, x.2⟩, (QuotientGroup.eq_one_iff (N := KHM) _).mpr x.1.2⟩
-      invFun := fun y ↦ ⟨⟨y.1.1.1, (QuotientGroup.eq_one_iff (N := KHM) y.1).mp y.2⟩, y.1.2⟩
+        ⟨⟨⟨x.val.val, hK_le_M x.property⟩, x.property⟩, (QuotientGroup.eq_one_iff (N :=
+            KHM) _).mpr x.val.property⟩
+      invFun := fun y ↦ ⟨⟨y.val.val.val, (QuotientGroup.eq_one_iff (N :=
+          KHM) y.val).mp y.property⟩, y.val.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext (Subtype.ext rfl))
       continuous_toFun :=
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ |>.subtype_mk _
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ |>.subtype_mk _
           |>.subtype_mk _)
       continuous_invFun :=
-        (((continuous_subtype_val.comp continuous_subtype_val).comp continuous_subtype_val
+        (((continuous_subtypeVal.comp continuous_subtypeVal).comp continuous_subtypeVal
           |>.subtype_mk _).subtype_mk _) }
   let eF₂ : H ≃ₜ p₂.fiber (fB (1 : KM ⧸ KHM)) :=
-    { toFun := fun x ↦ ⟨⟨x.1, hH_le_M x.2⟩, (QuotientGroup.eq_one_iff (N := HM) _).mpr x.2⟩
-      invFun := fun y ↦ ⟨y.1.1, (QuotientGroup.eq_one_iff (N := HM) y.1).mp y.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val, hH_le_M x.property⟩, (QuotientGroup.eq_one_iff (N :=
+        HM) _).mpr x.property⟩
+      invFun := fun y ↦ ⟨y.val.val, (QuotientGroup.eq_one_iff (N := HM) y.val).mp y.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
-      continuous_toFun := (continuous_subtype_val.subtype_mk _).subtype_mk _
-      continuous_invFun := (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _ }
+      continuous_toFun := (continuous_subtypeVal.subtype_mk _).subtype_mk _
+      continuous_invFun := (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _ }
   have _ : PathConnectedSpace KH :=
     pathConnectedSpace_of_lieGroup (hH_lie.isClosed_subgroup hKH_max.isClosed)
   have _ : PathConnectedSpace H := pathConnectedSpace_of_lieGroup hH_lie
@@ -1075,7 +1072,7 @@ theorem hilgert_neeb_maxCompact_map_quotient
     eF₂.surjective.pathConnectedSpace eF₂.continuous
   have hfF_whe : (hsq.fiberMap (1 : KM ⧸ KHM)).hom.IsWeakHomotopyEquivalence := by
     have hcomp : (hsq.fiberMap (1 : KM ⧸ KHM)).hom.comp eF₁.toHomotopyEquiv.toFun =
-        eF₂.toHomotopyEquiv.toFun.comp ⟨KH.subtype, continuous_subtype_val⟩ := by
+        eF₂.toHomotopyEquiv.toFun.comp ⟨KH.subtype, continuous_subtypeVal⟩ := by
       ext x
       have hval := hsq.fiberMap_apply_coe (1 : KM ⧸ KHM) (eF₁ x)
       exact congrArg Subtype.val hval
@@ -1094,7 +1091,7 @@ theorem hilgert_neeb_maxCompact_map_quotient
   have _ : CompactSpace (KM ⧸ KHM) :=
     (QuotientGroup.mk'_surjective KHM).compactSpace continuous_quotient_mk'
   have hker_qM : qM.ker = HM := by
-    ext m; rw [MonoidHom.mem_ker, Subtype.ext_iff]; exact QuotientGroup.eq_one_iff m.1
+    ext m; rw [MonoidHom.mem_ker, Subtype.ext_iff]; exact QuotientGroup.eq_one_iff m.val
   let eMAlg : (M ⧸ HM) ≃* M' := (QuotientGroup.quotientMulEquivOfEq hker_qM.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective qM hqM_surj)
   let eqMQuot : (M ⧸ HM) ≃ₜ* M' :=
@@ -1122,18 +1119,19 @@ theorem hilgert_neeb_maxCompact_map_quotient
   have hdim_le : lieDim (M ⧸ HM) ≤ lieDim (KM ⧸ KHM) :=
     PaperLib.TopologicalGroup.finrank_le_of_isWeakHomotopyEquivalence_compact_connected hfB_whe
   let KQ' : Subgroup M' := KQ.subgroupOf M'
-  have hKQ'_closed : IsClosed (KQ' : Set M') := hKQ_comp.isClosed.preimage continuous_subtype_val
+  have hKQ'_closed : IsClosed (KQ' : Set M') := hKQ_comp.isClosed.preimage continuous_subtypeVal
   let qK : KM →* KQ' :=
-    { toFun := fun k ↦ ⟨⟨qHom k.1.1, hKQM' ⟨k.1.1, k.2, rfl⟩⟩, ⟨k.1.1, k.2, rfl⟩⟩
+    { toFun := fun k ↦ ⟨⟨qHom k.val.val, hKQM' ⟨k.val.val, k.property, rfl⟩⟩, ⟨k.val.val,
+        k.property, rfl⟩⟩
       map_one' := Subtype.ext (Subtype.ext (map_one qHom))
-      map_mul' := fun a b ↦ Subtype.ext (Subtype.ext (map_mul qHom a.1.1 b.1.1)) }
+      map_mul' := fun a b ↦ Subtype.ext (Subtype.ext (map_mul qHom a.val.val b.val.val)) }
   have hqK_cont : Continuous qK := ((continuous_quotient_mk'.comp
-    (continuous_subtype_val.comp continuous_subtype_val)).subtype_mk _).subtype_mk _
+    (continuous_subtypeVal.comp continuous_subtypeVal)).subtype_mk _).subtype_mk _
   have hqK_surj : Function.Surjective qK := fun ⟨_, ⟨k, hk, hky⟩⟩ ↦
     ⟨⟨⟨k, hK_le_M hk⟩, hk⟩, Subtype.ext (Subtype.ext hky)⟩
   have hker_qK : qK.ker = KHM := by
     ext k; rw [MonoidHom.mem_ker, Subtype.ext_iff, Subtype.ext_iff]
-    exact QuotientGroup.eq_one_iff k.1.1
+    exact QuotientGroup.eq_one_iff k.val.val
   let eKAlg : (KM ⧸ KHM) ≃* KQ' := (QuotientGroup.quotientMulEquivOfEq hker_qK.symm).trans
     (QuotientGroup.quotientKerEquivOfSurjective qK hqK_surj)
   have heK_cont : Continuous eKAlg :=
@@ -1174,9 +1172,9 @@ theorem cartan_exact_fundamentalGroup_normal_quotient
     (hG : IsFiniteDimRealLieGroup G) [ConnectedSpace G] :
     Group.FG (FundamentalGroup G 1) ∧
     ∀ (H : Subgroup G) [H.Normal], IsClosed (H : Set G) → ConnectedSpace H →
-      Function.Injective (fundamentalGroupHom H.subtype continuous_subtype_val) ∧
+      Function.Injective (fundamentalGroupHom H.subtype continuous_subtypeVal) ∧
       Function.Surjective (fundamentalGroupHom (QuotientGroup.mk' H) continuous_quotient_mk') ∧
-      (fundamentalGroupHom H.subtype continuous_subtype_val).range =
+      (fundamentalGroupHom H.subtype continuous_subtypeVal).range =
         (fundamentalGroupHom (QuotientGroup.mk' H) continuous_quotient_mk').ker := by
   have _ : T2Space G := hG.1
   have _ : IsTopologicalGroup G := hG.2.choose_spec.choose_spec.isTopologicalGroup
@@ -1223,9 +1221,9 @@ theorem cartan_exact_fundamentalGroup_normal_quotient
         change qHom x = 1 ↔ x ∈ H
         rw [← MonoidHom.mem_ker, QuotientGroup.ker_mk'])
     have hφ : φ e = (1 : H) := rfl
-    let i : C(H, G) := ⟨H.subtype, continuous_subtype_val⟩
-    have hi : ∀ y : H, i y = (φ.symm y).1 := fun _ ↦ rfl
-    have hi₀ : i 1 = e.1 := rfl
+    let i : C(H, G) := ⟨H.subtype, continuous_subtypeVal⟩
+    have hi : ∀ y : H, i y = (φ.symm y).val := fun _ ↦ rfl
+    have hi₀ : i 1 = e.val := rfl
     have hQ_lie := IsFiniteDimRealLieGroup.quotient_normal hG H hH
     have _ : Subsingleton (π_ 2 (G ⧸ H) (1 : G ⧸ H)) :=
       cartan_subsingleton_secondHomotopyGroup (G ⧸ H) hQ_lie
@@ -1235,7 +1233,7 @@ theorem cartan_exact_fundamentalGroup_normal_quotient
     let ePiH := HomotopyGroup.pi1EquivFundamentalGroup (X := H) (x := 1)
     intro γ₁ γ₂ hγ_eq
     have hγ : FundamentalGroup.mapOfEq i hi₀ (γ₁ * γ₂⁻¹) = 1 := by
-      change fundamentalGroupHom H.subtype continuous_subtype_val (γ₁ * γ₂⁻¹) = 1
+      change fundamentalGroupHom H.subtype continuous_subtypeVal (γ₁ * γ₂⁻¹) = 1
       rw [map_mul, map_inv, hγ_eq, mul_inv_cancel]
     let c1 : π_ 1 H 1 := ePiH.symm (γ₁ * γ₂⁻¹)
     have hc_triv : HomotopyGroup.map i hi₀ c1 = (⟦GenLoop.const⟧ : π_ 1 G 1) := by
@@ -1252,9 +1250,7 @@ theorem cartan_exact_fundamentalGroup_normal_quotient
       rw [← ha, Subsingleton.elim a ⟦GenLoop.const⟧,
         TauCeti.TopCat.fibrationBoundaryOfHomeomorph_const]
     have hmul_one : γ₁ * γ₂⁻¹ = 1 := by
-      rw [← ePiH.apply_symm_apply (γ₁ * γ₂⁻¹)]
-      change ePiH c1 = 1
-      rw [hc1_const]; rfl
+      rw [← ePiH.apply_symm_apply (γ₁ * γ₂⁻¹)]; change ePiH c1 = 1; rw [hc1_const]; rfl
     exact mul_inv_eq_one.mp hmul_one
 
 /-- Every maximal compact subgroup `K` of a connected real Lie group `G` has `lieDim K =
@@ -1312,10 +1308,10 @@ theorem maxCompactDim_eq_add_quotient {G : Type*} [Group G] [TopologicalSpace G]
     maxCompactDim_eq_lieDim_of_isMaximalCompact hQ_lie hKQ]
   let qHom := QuotientGroup.mk' H
   let φ : K →* K.map qHom :=
-    { toFun := fun k ↦ ⟨qHom k.val, k.val, k.2, rfl⟩, map_one' := Subtype.ext (map_one qHom),
+    { toFun := fun k ↦ ⟨qHom k.val, k.val, k.property, rfl⟩, map_one' := Subtype.ext (map_one qHom),
       map_mul' := fun a b ↦ Subtype.ext (map_mul qHom a.val b.val) }
   have hφ_cont : Continuous φ :=
-    (continuous_quotient_mk'.comp continuous_subtype_val).subtype_mk _
+    (continuous_quotient_mk'.comp continuous_subtypeVal).subtype_mk _
   have hφ_surj : Function.Surjective φ := fun ⟨_, k, hk, rfl⟩ ↦ ⟨⟨k, hk⟩, rfl⟩
   have _ : CompactSpace K := hK.compactSpace
   have hφ_quot : IsQuotientMap φ := (hφ_cont.isClosedMap).isQuotientMap hφ_cont hφ_surj
@@ -1331,15 +1327,16 @@ theorem maxCompactDim_eq_add_quotient {G : Type*} [Group G] [TopologicalSpace G]
     change Subtype.mk (qHom k.val) _ = 1 ↔ k.val ∈ H
     rw [Subtype.ext_iff, Subgroup.coe_one, ← MonoidHom.mem_ker, QuotientGroup.ker_mk']
   let eqKer : φ.ker ≃ₜ* K.subgroupOf H :=
-    { toFun := fun x ↦ ⟨⟨x.val.val, (hker_eq x.val).mp x.2⟩, x.val.2⟩
-      invFun := fun y ↦ ⟨⟨y.val.val, y.2⟩, (hker_eq ⟨y.val.val, y.2⟩).mpr y.val.2⟩
+    { toFun := fun x ↦ ⟨⟨x.val.val, (hker_eq x.val).mp x.property⟩, x.val.property⟩
+      invFun := fun y ↦ ⟨⟨y.val.val, y.property⟩,
+          (hker_eq ⟨y.val.val, y.property⟩).mpr y.val.property⟩
       left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
       map_mul' := fun _ _ ↦ Subtype.ext (Subtype.ext rfl)
       continuous_toFun :=
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
       continuous_invFun :=
-        ((continuous_subtype_val.comp continuous_subtype_val).subtype_mk _).subtype_mk _ }
+        ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _ }
   have hK_lie := hG'.isClosed_subgroup hK.isClosed
   have hker_closed : IsClosed (φ.ker : Set K) := isClosed_singleton.preimage hφ_cont
   rw [lieDim_eq_add_quotient hK_lie φ.ker hker_closed, lieDim_congr eqKer, lieDim_congr eqQuot]
@@ -1364,7 +1361,7 @@ theorem freeRank_fundamentalGroup_eq_add_quotient {G : Type*} [Group G] [Topolog
         CommGroup.freeRank (FundamentalGroup (G ⧸ H) 1) := by
   intro _ _ _ _
   obtain ⟨hinj, hsurj, hex⟩ := (cartan_exact_fundamentalGroup_normal_quotient G hG).2 H hH hpH
-  exact freeRank_eq_add_of_shortExact (fundamentalGroupHom H.subtype continuous_subtype_val)
+  exact freeRank_eq_add_of_shortExact (fundamentalGroupHom H.subtype continuous_subtypeVal)
     (fundamentalGroupHom (QuotientGroup.mk' H) continuous_quotient_mk') hinj hsurj hex
 
 private theorem freeRank_fundamentalGroup_multiplicative_real
@@ -1421,7 +1418,7 @@ private theorem maxCompactDim_eq_freeRank_of_lieDim (d : ℕ) :
             CommGroup.freeRank (FundamentalGroup (G ⧸ H) 1) := by
         obtain ⟨hinj, hsurj, hex⟩ :=
           (cartan_exact_fundamentalGroup_normal_quotient G hG).2 H hHcl inferInstance
-        exact freeRank_eq_add_of_shortExact (fundamentalGroupHom H.subtype continuous_subtype_val)
+        exact freeRank_eq_add_of_shortExact (fundamentalGroupHom H.subtype continuous_subtypeVal)
           (fundamentalGroupHom (QuotientGroup.mk' H) continuous_quotient_mk') hinj hsurj hex
       have hIH := ih hH_lie (by omega)
       have hQ_eq : maxCompactDim (G ⧸ H) = CommGroup.freeRank (FundamentalGroup (G ⧸ H) 1) := by

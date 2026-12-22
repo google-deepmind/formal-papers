@@ -439,11 +439,12 @@ theorem physicistsHermite_map_eq_hermite_comp {R : Type*} [CommRing R] {a : R}
     rw [physicistsHermite_add_two, zsmul_eq_mul, ← C_eq_intCast]
     simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_ofNat, map_X,
       Polynomial.map_C, Int.coe_castRingHom]
-    rw [ih1, ih2, hermite_add_two, nsmul_eq_mul, ← C_eq_natCast]
-    simp only [Polynomial.map_sub, Polynomial.map_mul, map_X, Polynomial.map_C,
-      sub_comp, mul_comp, C_comp, X_comp, Int.coe_castRingHom]
+    rw [ih1, ih2, hermite_add_two, ← C_eq_natCast]
+    simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_add, Polynomial.map_one,
+      map_X, Polynomial.map_C, sub_comp, mul_comp, add_comp, one_comp, C_comp, X_comp,
+      Int.coe_castRingHom]
     rw [show (2 : R[X]) = C (a ^ 2) by rw [ha, C_ofNat]]
-    push_cast; rw [← ha]; simp only [C_pow, C_mul, C_add]; ring
+    push_cast; rw [← ha]; simp only [C_pow, C_mul, C_add, map_one]; ring
 
 /-- Evaluation bridge over any commutative ring `R` with `a ^ 2 = 2`:
 `Hₙ(x) = aⁿ · Heₙ(a · x)`. -/

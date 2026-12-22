@@ -111,41 +111,41 @@ lemma ProjectiveLimit_def {G : Type*} [Group G] {J : Type*} [Preorder J] (N : J 
 @[ext]
 theorem ProjectiveLimit.ext {G : Type*} [Group G] {J : Type*} [Preorder J] {N : J → Subgroup G}
     [∀ j, (N j).Normal] {hanti : Antitone N} {x y : ProjectiveLimit N hanti}
-    (h : ∀ j : J, x.1 j = y.1 j) : x = y :=
+    (h : ∀ j : J, x.val j = y.val j) : x = y :=
   Subtype.ext (funext h)
 
 /-- Componentwise group structure on `Subgroup.ProjectiveLimit`. -/
 instance instGroupProjectiveLimit {G : Type*} [Group G] {J : Type*} [Preorder J]
     (N : J → Subgroup G) [∀ j, (N j).Normal] (hanti : Antitone N) :
     Group (ProjectiveLimit N hanti) where
-  mul x y := ⟨x.1 * y.1, fun _ _ hij ↦ by
-    change towerTransitionMap N hanti hij (x.1 _ * y.1 _) = x.1 _ * y.1 _
-    rw [map_mul, x.2 hij, y.2 hij]⟩
+  mul x y := ⟨x.val * y.val, fun _ _ hij ↦ by
+    change towerTransitionMap N hanti hij (x.val _ * y.val _) = x.val _ * y.val _
+    rw [map_mul, x.property hij, y.property hij]⟩
   one := ⟨1, fun _ _ hij ↦ map_one (towerTransitionMap N hanti hij)⟩
-  inv x := ⟨x.1⁻¹, fun _ _ hij ↦ by
-    change towerTransitionMap N hanti hij (x.1 _)⁻¹ = (x.1 _)⁻¹
-    rw [map_inv, x.2 hij]⟩
-  mul_assoc a b c := Subtype.ext (mul_assoc a.1 b.1 c.1)
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
-  inv_mul_cancel a := Subtype.ext (inv_mul_cancel a.1)
+  inv x := ⟨x.val⁻¹, fun _ _ hij ↦ by
+    change towerTransitionMap N hanti hij (x.val _)⁻¹ = (x.val _)⁻¹
+    rw [map_inv, x.property hij]⟩
+  mul_assoc a b c := Subtype.ext (mul_assoc a.val b.val c.val)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
+  inv_mul_cancel a := Subtype.ext (inv_mul_cancel a.val)
 
 @[simp]
 theorem ProjectiveLimit.coe_one {G : Type*} [Group G] {J : Type*} [Preorder J]
     (N : J → Subgroup G) [∀ j, (N j).Normal] (hanti : Antitone N) :
-    ((1 : ProjectiveLimit N hanti).1) = 1 := rfl
+    ((1 : ProjectiveLimit N hanti).val) = 1 := rfl
 
 @[simp, grind =]
 theorem ProjectiveLimit.coe_mul {G : Type*} [Group G] {J : Type*} [Preorder J]
     (N : J → Subgroup G) [∀ j, (N j).Normal] (hanti : Antitone N)
     (x y : ProjectiveLimit N hanti) :
-    ((x * y : ProjectiveLimit N hanti).1) = x.1 * y.1 := rfl
+    ((x * y : ProjectiveLimit N hanti).val) = x.val * y.val := rfl
 
 @[simp, grind =]
 theorem ProjectiveLimit.coe_inv {G : Type*} [Group G] {J : Type*} [Preorder J]
     (N : J → Subgroup G) [∀ j, (N j).Normal] (hanti : Antitone N)
     (x : ProjectiveLimit N hanti) :
-    ((x⁻¹ : ProjectiveLimit N hanti).1) = x.1⁻¹ := rfl
+    ((x⁻¹ : ProjectiveLimit N hanti).val) = x.val⁻¹ := rfl
 
 /-- Subspace topology on `Subgroup.ProjectiveLimit` inherited from $\prod_{j \in J} G / N_j$. -/
 instance instTopologicalSpaceProjectiveLimit {G : Type*} [Group G] [TopologicalSpace G]
@@ -159,9 +159,9 @@ instance instIsTopologicalGroupProjectiveLimit {G : Type*} [Group G] [Topologica
     (hanti : Antitone N) :
     IsTopologicalGroup (ProjectiveLimit N hanti) where
   continuous_mul := Continuous.subtype_mk
-    ((continuous_subtype_val.comp continuous_fst).mul
-      (continuous_subtype_val.comp continuous_snd)) _
-  continuous_inv := Continuous.subtype_mk continuous_subtype_val.inv _
+    ((continuous_subtypeVal.comp continuous_fst).mul
+      (continuous_subtypeVal.comp continuous_snd)) _
+  continuous_inv := Continuous.subtype_mk continuous_subtypeVal.inv _
 
 /-- **Cantor compact-kernel concentration**: in any Hausdorff group $G$ with topology, if an
 antitone family $(N_j)_{j \in J}$ of compact subgroups over a nonempty upward-directed preorder
@@ -282,9 +282,9 @@ noncomputable def continuousMulEquivProjectiveLimit {G : Type*} [Group G] [Topol
     let Wj : Set (G ⧸ N j) := QuotientGroup.mk '' ((g • V) : Set G)
     have hWj_open : IsOpen Wj :=
       QuotientGroup.isOpenMap_coe _ ((Homeomorph.mulLeft g).isOpenMap _ hVo)
-    let Ω : Set (ProjectiveLimit N hanti) := (fun z : ProjectiveLimit N hanti ↦ z.1 j) ⁻¹' Wj
+    let Ω : Set (ProjectiveLimit N hanti) := (fun z : ProjectiveLimit N hanti ↦ z.val j) ⁻¹' Wj
     have hΩ_open : IsOpen Ω :=
-      hWj_open.preimage ((continuous_apply j).comp continuous_subtype_val)
+      hWj_open.preimage ((continuous_apply j).comp continuous_subtypeVal)
     refine Filter.mem_of_superset (hΩ_open.mem_nhds ⟨g, ⟨1, h1V, mul_one g⟩, rfl⟩) fun z hz ↦ ?_
     obtain ⟨h, rfl⟩ := hφ_surj z
     obtain ⟨_, ⟨v, hvV, rfl⟩, hmk_eq⟩ := hz
@@ -308,7 +308,7 @@ lemma continuousMulEquivProjectiveLimit_def {G : Type*} [Group G] [TopologicalSp
     (hcomp : ∀ j : J, CompactSpace (N j)) [∀ j, T2Space (G ⧸ N j)]
     (hiInf : (⨅ j : J, N j) = ⊥)
     (hnhds : ∀ U ∈ 𝓝 (1 : G), ∃ j : J, (N j : Set G) ⊆ U) (g : G) :
-    (continuousMulEquivProjectiveLimit N hanti hcomp hiInf hnhds g).1 =
+    (continuousMulEquivProjectiveLimit N hanti hcomp hiInf hnhds g).val =
       fun j ↦ QuotientGroup.mk (s := N j) g := rfl
 
 @[simp, grind =]
@@ -318,7 +318,7 @@ theorem continuousMulEquivProjectiveLimit_apply_coe {G : Type*} [Group G] [Topol
     (hcomp : ∀ j : J, CompactSpace (N j)) [∀ j, T2Space (G ⧸ N j)]
     (hiInf : (⨅ j : J, N j) = ⊥)
     (hnhds : ∀ U ∈ 𝓝 (1 : G), ∃ j : J, (N j : Set G) ⊆ U) (g : G) (j : J) :
-    (continuousMulEquivProjectiveLimit N hanti hcomp hiInf hnhds g).1 j =
+    (continuousMulEquivProjectiveLimit N hanti hcomp hiInf hnhds g).val j =
       QuotientGroup.mk (s := N j) g := rfl
 
 /-- A family $(N_j)_{j \in J}$ of subgroups over a nonempty upward-directed preorder $(J, \le)$ is

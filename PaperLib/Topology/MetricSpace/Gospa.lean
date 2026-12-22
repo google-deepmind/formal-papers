@@ -48,6 +48,12 @@ evaluations on empty and singleton finite sets, and concrete nontrivial witnesse
 - `Metric.gospaDist_real_pair_witness`, `Metric.gospaDist_real_cutoff_witness`,
   `Metric.gospaDist_real_triangle_strict_witness`:
   concrete nontrivial computations and strict triangle-inequality witnesses on $\mathbb{R}$.
+
+## References
+
+* Marcel Hernandez, Angel Garcia-Fernandez, Simon Maskell, *Non-Myopic Sensor Control for Target
+  Search and Track Using a Sample-Based GOSPA Implementation*, arXiv:2308.07088 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

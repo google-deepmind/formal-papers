@@ -61,6 +61,11 @@ $\mathbb{Z}^2$ confined weakly above the main diagonal $y = x$:
   `DyckWord.length_steps_equivUpperLatticePath`,
   `DyckWord.count_false_take_drop_equivUpperLatticePath`: $\pi/4$-rotation bijection between Dyck
   words and diagonal upper lattice paths with subword step-count preservation.
+
+## References
+
+* Jan Petr, Pavel Turek, *Intervals in Dyck paths and the wreath conjecture*, arXiv:2501.07277
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -348,12 +353,12 @@ namespace UpperLatticePath
 /-- Diagonal translation `(x, y) ↦ (x + j, y + j)` as an equivalence on `UpperLatticePath`. -/
 def translateDiagEquiv (A E : ℤ × ℤ) (j : ℤ) :
     UpperLatticePath A E ≃ UpperLatticePath (A.1 + j, A.2 + j) (E.1 + j, E.2 + j) where
-  toFun P := ⟨P.1.translate (j, j), (P.1.isUpper_translate_diag_iff j).mpr P.2⟩
+  toFun P := ⟨P.val.translate (j, j), (P.val.isUpper_translate_diag_iff j).mpr P.property⟩
   invFun Q :=
-    ⟨Q.1.translateCast (-j, -j) (by ext <;> omega) (by ext <;> omega), by
+    ⟨Q.val.translateCast (-j, -j) (by ext <;> omega) (by ext <;> omega), by
       intro k hk
       rw [LatticePath.translateCast_steps] at hk
-      have hQ := Q.2 k hk
+      have hQ := Q.property k hk
       rw [LatticePath.vertex_def] at hQ ⊢
       rw [LatticePath.translateCast_steps]
       simp only [endPoint_def] at hQ ⊢
@@ -363,49 +368,51 @@ def translateDiagEquiv (A E : ℤ × ℤ) (j : ℤ) :
 
 @[simp, grind =]
 theorem translateDiagEquiv_steps (A E : ℤ × ℤ) (j : ℤ) (P : UpperLatticePath A E) :
-    (translateDiagEquiv A E j P).1.steps = P.1.steps := rfl
+    (translateDiagEquiv A E j P).val.steps = P.val.steps := rfl
 
 @[simp, grind =]
 theorem translateDiagEquiv_symm_steps (A E : ℤ × ℤ) (j : ℤ)
     (Q : UpperLatticePath (A.1 + j, A.2 + j) (E.1 + j, E.2 + j)) :
-    ((translateDiagEquiv A E j).symm Q).1.steps = Q.1.steps := rfl
+    ((translateDiagEquiv A E j).symm Q).val.steps = Q.val.steps := rfl
 
 /-- Fixed-vertex step-splitting equivalence: when `A.1 + A.2 + s = B.1 + B.2`, upper paths from `A`
 to `E` passing through `B` at step `s` correspond bijectively to pairs in
 `UpperLatticePath A B × UpperLatticePath B E`. -/
 def splitAtVertexEquiv {A B E : ℤ × ℤ} {s : ℕ} (hs : A.1 + A.2 + (s : ℤ) = B.1 + B.2) :
-    { P : UpperLatticePath A E // s ≤ P.1.steps.length ∧ P.1.vertex s = B } ≃
+    { P : UpperLatticePath A E // s ≤ P.val.steps.length ∧ P.val.vertex s = B } ≃
       UpperLatticePath A B × UpperLatticePath B E where
   toFun P :=
-    (⟨⟨P.1.1.steps.take s, by
-          have hvB : P.1.1.vertex s = B := P.2.2
-          rw [← P.1.1.vertex_def s, hvB]⟩,
+    (⟨⟨P.val.val.steps.take s, by
+          have hvB : P.val.val.vertex s = B := P.property.2
+          rw [← P.val.val.vertex_def s, hvB]⟩,
        by
          intro k hk
-         have hhead := P.1.2.head s k hk
+         have hhead := P.val.property.head s k hk
          rw [LatticePath.vertex_def] at hhead ⊢
          rwa [LatticePath.head_steps] at hhead⟩,
-     ⟨⟨P.1.1.steps.drop s, by
-          have hend : endPoint (P.1.1.vertex s) (P.1.1.steps.drop s) = E :=
-            (P.1.1.tail s).endPoint_eq
-          rwa [P.2.2] at hend⟩,
+     ⟨⟨P.val.val.steps.drop s, by
+          have hend : endPoint (P.val.val.vertex s) (P.val.val.steps.drop s) = E :=
+            (P.val.val.tail s).endPoint_eq
+          rwa [P.property.2] at hend⟩,
        by
          intro k hk
-         have htail := P.1.2.tail s k hk
+         have htail := P.val.property.tail s k hk
          rw [LatticePath.vertex_def] at htail ⊢
-         rwa [LatticePath.tail_steps, P.2.2] at htail⟩)
+         rwa [LatticePath.tail_steps, P.property.2] at htail⟩)
   invFun PQ :=
-    ⟨⟨PQ.1.1.append PQ.2.1, (PQ.1.1.isUpper_append_iff PQ.2.1).mpr ⟨PQ.1.2, PQ.2.2⟩⟩,
+    ⟨⟨PQ.1.val.append PQ.2.val,
+        (PQ.1.val.isUpper_append_iff PQ.2.val).mpr ⟨PQ.1.property, PQ.2.property⟩⟩,
       by
-        have hlen : PQ.1.1.steps.length = s := by
-          have hv := PQ.1.1.vertex_fst_add_snd le_rfl
-          rw [PQ.1.1.vertex_length] at hv
+        have hlen : PQ.1.val.steps.length = s := by
+          have hv := PQ.1.val.vertex_fst_add_snd le_rfl
+          rw [PQ.1.val.vertex_length] at hv
           omega
         refine ⟨by rw [LatticePath.append_steps, List.length_append]; omega, ?_⟩
-        rw [← hlen, LatticePath.vertex_append_left PQ.1.1 PQ.2.1 le_rfl, PQ.1.1.vertex_length]⟩
+        rw [← hlen, LatticePath.vertex_append_left PQ.1.val PQ.2.val le_rfl,
+            PQ.1.val.vertex_length]⟩
   left_inv P := by
     apply Subtype.ext; apply Subtype.ext; apply LatticePath.ext
-    exact List.take_append_drop s P.1.1.steps
+    exact List.take_append_drop s P.val.val.steps
   right_inv PQ := by
     rcases PQ with ⟨⟨P₁, hP₁⟩, ⟨P₂, hP₂⟩⟩
     have hlen : P₁.steps.length = s := by
@@ -419,20 +426,20 @@ def splitAtVertexEquiv {A B E : ℤ × ℤ} {s : ℕ} (hs : A.1 + A.2 + (s : ℤ
 @[simp, grind =]
 theorem splitAtVertexEquiv_fst_steps {A B E : ℤ × ℤ} {s : ℕ}
     (hs : A.1 + A.2 + (s : ℤ) = B.1 + B.2)
-    (P : { P : UpperLatticePath A E // s ≤ P.1.steps.length ∧ P.1.vertex s = B }) :
-    (splitAtVertexEquiv hs P).1.1.steps = P.1.1.steps.take s := rfl
+    (P : { P : UpperLatticePath A E // s ≤ P.val.steps.length ∧ P.val.vertex s = B }) :
+    (splitAtVertexEquiv hs P).1.val.steps = P.val.val.steps.take s := rfl
 
 @[simp, grind =]
 theorem splitAtVertexEquiv_snd_steps {A B E : ℤ × ℤ} {s : ℕ}
     (hs : A.1 + A.2 + (s : ℤ) = B.1 + B.2)
-    (P : { P : UpperLatticePath A E // s ≤ P.1.steps.length ∧ P.1.vertex s = B }) :
-    (splitAtVertexEquiv hs P).2.1.steps = P.1.1.steps.drop s := rfl
+    (P : { P : UpperLatticePath A E // s ≤ P.val.steps.length ∧ P.val.vertex s = B }) :
+    (splitAtVertexEquiv hs P).2.val.steps = P.val.val.steps.drop s := rfl
 
 @[simp, grind =]
 theorem splitAtVertexEquiv_symm_steps {A B E : ℤ × ℤ} {s : ℕ}
     (hs : A.1 + A.2 + (s : ℤ) = B.1 + B.2)
     (PQ : UpperLatticePath A B × UpperLatticePath B E) :
-    ((splitAtVertexEquiv hs).symm PQ).1.1.steps = PQ.1.1.steps ++ PQ.2.1.steps := rfl
+    ((splitAtVertexEquiv hs).symm PQ).val.val.steps = PQ.1.val.steps ++ PQ.2.val.steps := rfl
 
 end UpperLatticePath
 
@@ -620,10 +627,10 @@ below the diagonal $y = x$. -/
 def notIsUpperEquiv {A E : ℤ × ℤ} (hA : A.1 ≤ A.2) (hE : E.1 ≤ E.2 + 1) :
     { P : LatticePath A E // ¬ P.IsUpper } ≃ LatticePath A (E.2 + 1, E.1 - 1) where
   toFun P :=
-    ⟨reflectSteps A P.1.steps, by
-      have hnot : ¬ AllUpper A P.1.steps := by
-        rw [allUpper_iff]; simpa only [isUpper_def, vertex_def] using P.2
-      rw [(endPoint_reflectSteps hA hnot).1, P.1.endPoint_eq]⟩
+    ⟨reflectSteps A P.val.steps, by
+      have hnot : ¬ AllUpper A P.val.steps := by
+        rw [allUpper_iff]; simpa only [isUpper_def, vertex_def] using P.property
+      rw [(endPoint_reflectSteps hA hnot).1, P.val.endPoint_eq]⟩
   invFun Q :=
     ⟨⟨reflectSteps A Q.steps, by
         have hQnot : ¬ Q.IsUpper := fun hQ ↦ by have := hQ.end_le; dsimp only at this; omega
@@ -637,27 +644,27 @@ def notIsUpperEquiv {A E : ℤ × ℤ} (hA : A.1 ≤ A.2) (hE : E.1 ≤ E.2 + 1)
          rw [allUpper_iff]; simpa only [isUpper_def, vertex_def] using hQnot
        rw [isUpper_def]
        simpa only [allUpper_iff, vertex_def] using (endPoint_reflectSteps hA hnot).2⟩
-  left_inv P := Subtype.ext <| LatticePath.ext <| reflectSteps_involutive A P.1.steps
+  left_inv P := Subtype.ext <| LatticePath.ext <| reflectSteps_involutive A P.val.steps
   right_inv Q := LatticePath.ext <| reflectSteps_involutive A Q.steps
 
 @[simp, grind =]
 theorem notIsUpperEquiv_steps {A E : ℤ × ℤ} (hA : A.1 ≤ A.2) (hE : E.1 ≤ E.2 + 1)
     (P : { P : LatticePath A E // ¬ P.IsUpper }) :
-    (notIsUpperEquiv hA hE P).steps = reflectSteps A P.1.steps := rfl
+    (notIsUpperEquiv hA hE P).steps = reflectSteps A P.val.steps := rfl
 
 @[simp, grind =]
 theorem notIsUpperEquiv_symm_steps {A E : ℤ × ℤ} (hA : A.1 ≤ A.2) (hE : E.1 ≤ E.2 + 1)
     (Q : LatticePath A (E.2 + 1, E.1 - 1)) :
-    ((notIsUpperEquiv hA hE).symm Q).1.steps = reflectSteps A Q.steps := rfl
+    ((notIsUpperEquiv hA hE).symm Q).val.steps = reflectSteps A Q.steps := rfl
 
 /-- Explicit prefix-retention and suffix-complement formula for `LatticePath.notIsUpperEquiv` at the
 first vertex index `k₀` strictly below $y = x$. -/
 theorem notIsUpperEquiv_steps_of_first_below {A E : ℤ × ℤ} (hA : A.1 ≤ A.2)
     (hE : E.1 ≤ E.2 + 1) (P : { P : LatticePath A E // ¬ P.IsUpper }) {k₀ : ℕ}
-    (hk₀ : k₀ ≤ P.1.steps.length) (hbelow : (P.1.vertex k₀).2 < (P.1.vertex k₀).1)
-    (hfirst : ∀ j < k₀, (P.1.vertex j).1 ≤ (P.1.vertex j).2) :
-    (notIsUpperEquiv hA hE P).steps = P.1.steps.take k₀ ++ (P.1.steps.drop k₀).map (!·) :=
-  reflectSteps_eq_take_append_map P.1.steps hk₀ hbelow hfirst
+    (hk₀ : k₀ ≤ P.val.steps.length) (hbelow : (P.val.vertex k₀).2 < (P.val.vertex k₀).1)
+    (hfirst : ∀ j < k₀, (P.val.vertex j).1 ≤ (P.val.vertex j).2) :
+    (notIsUpperEquiv hA hE P).steps = P.val.steps.take k₀ ++ (P.val.steps.drop k₀).map (!·) :=
+  reflectSteps_eq_take_append_map P.val.steps hk₀ hbelow hfirst
 
 end LatticePath
 
@@ -838,59 +845,61 @@ def equivUpperLatticePath (k : ℕ) :
     { p : DyckWord // p.semilength =
       k } ≃ PaperLib.CylindricPartition.UpperLatticePath (0, 0) (k, k) where
   toFun p :=
-    ⟨⟨p.1.toList.map DyckStep.toUpperBool, by
-        have hU : p.1.toList.count DyckStep.U = k := p.2
-        have hD : p.1.toList.count DyckStep.D = k := p.1.semilength_eq_count_D.symm.trans p.2
+    ⟨⟨p.val.toList.map DyckStep.toUpperBool, by
+        have hU : p.val.toList.count DyckStep.U = k := p.property
+        have hD : p.val.toList.count DyckStep.D = k :=
+            p.val.semilength_eq_count_D.symm.trans p.property
         ext <;> simp [PaperLib.CylindricPartition.endPoint_def, count_false_map_toUpperBool,
           count_true_map_toUpperBool, hU, hD]⟩,
      fun i _ ↦ by
        rw [PaperLib.CylindricPartition.LatticePath.vertex_def, ← List.map_take]
        simp only [PaperLib.CylindricPartition.endPoint_def, zero_add, count_false_map_toUpperBool,
          count_true_map_toUpperBool]
-       exact Nat.cast_le.mpr (p.1.count_D_le_count_U i)⟩
+       exact Nat.cast_le.mpr (p.val.count_D_le_count_U i)⟩
   invFun P :=
-    ⟨⟨P.1.steps.map DyckStep.ofUpperBool,
+    ⟨⟨P.val.steps.map DyckStep.ofUpperBool,
       by
-        have hcf := P.1.count_false; have hct := P.1.count_true
+        have hcf := P.val.count_false; have hct := P.val.count_true
         rw [count_U_map_ofUpperBool, count_D_map_ofUpperBool]; omega,
       fun i ↦ by
         rw [← List.map_take, count_D_map_ofUpperBool, count_U_map_ofUpperBool]
-        by_cases hi : i ≤ P.1.steps.length
-        · have hP := P.2 i hi
+        by_cases hi : i ≤ P.val.steps.length
+        · have hP := P.property i hi
           rw [PaperLib.CylindricPartition.LatticePath.vertex_def] at hP
           simpa only [PaperLib.CylindricPartition.endPoint_def, zero_add, Nat.cast_le] using hP
-        · rw [List.take_of_length_le (by omega), ← List.take_length (l := P.1.steps)]
-          have hP := P.2 P.1.steps.length le_rfl
+        · rw [List.take_of_length_le (by omega), ← List.take_length (l := P.val.steps)]
+          have hP := P.property P.val.steps.length le_rfl
           rw [PaperLib.CylindricPartition.LatticePath.vertex_def] at hP
           simpa only [PaperLib.CylindricPartition.endPoint_def, zero_add, Nat.cast_le] using hP⟩,
      by
-       change (P.1.steps.map DyckStep.ofUpperBool).count DyckStep.U = k
-       have hct := P.1.count_true; rw [count_U_map_ofUpperBool]; omega⟩
+       change (P.val.steps.map DyckStep.ofUpperBool).count DyckStep.U = k
+       have hct := P.val.count_true; rw [count_U_map_ofUpperBool]; omega⟩
   left_inv _ := Subtype.ext <| DyckWord.ext <| by simp [List.map_map, Function.comp_def]
   right_inv _ := Subtype.ext <| PaperLib.CylindricPartition.LatticePath.ext <| by
     simp [List.map_map, Function.comp_def]
 
 @[simp, grind =]
 theorem equivUpperLatticePath_steps (k : ℕ) (p : { p : DyckWord // p.semilength = k }) :
-    (equivUpperLatticePath k p).1.steps = p.1.toList.map DyckStep.toUpperBool := rfl
+    (equivUpperLatticePath k p).val.steps = p.val.toList.map DyckStep.toUpperBool := rfl
 
 @[simp, grind =]
 theorem equivUpperLatticePath_symm_toList (k : ℕ)
     (P : PaperLib.CylindricPartition.UpperLatticePath (0, 0) (k, k)) :
-    ((equivUpperLatticePath k).symm P).1.toList = P.1.steps.map DyckStep.ofUpperBool := rfl
+    ((equivUpperLatticePath k).symm P).val.toList = P.val.steps.map DyckStep.ofUpperBool := rfl
 
 /-- Every path in the image of `DyckWord.equivUpperLatticePath k` has step length `2 * k`. -/
 theorem length_steps_equivUpperLatticePath (k : ℕ) (p : { p : DyckWord // p.semilength = k }) :
-    (equivUpperLatticePath k p).1.steps.length = 2 * k := by
-  rw [equivUpperLatticePath_steps, List.length_map, ← p.1.two_mul_semilength_eq_length, p.2]
+    (equivUpperLatticePath k p).val.steps.length = 2 * k := by
+  rw [equivUpperLatticePath_steps, List.length_map, ← p.val.two_mul_semilength_eq_length,
+      p.property]
 
 /-- Subword fall-to-East-step preservation: the number of East (`false`) steps in any contiguous
 subword `(drop s).take m` of `equivUpperLatticePath k p` equals the number of down-steps `D` in the
 corresponding contiguous subword of `p`. -/
 theorem count_false_take_drop_equivUpperLatticePath (k : ℕ)
     (p : { p : DyckWord // p.semilength = k }) (s m : ℕ) :
-    (((equivUpperLatticePath k p).1.steps.drop s).take m).count false =
-      ((p.1.toList.drop s).take m).count DyckStep.D := by
+    (((equivUpperLatticePath k p).val.steps.drop s).take m).count false =
+      ((p.val.toList.drop s).take m).count DyckStep.D := by
   rw [equivUpperLatticePath_steps, ← List.map_drop, ← List.map_take, count_false_map_toUpperBool]
 
 /-- Subword rise-to-North-step preservation: the number of North (`true`) steps in any contiguous
@@ -898,8 +907,8 @@ subword `(drop s).take m` of `equivUpperLatticePath k p` equals the number of up
 corresponding contiguous subword of `p`. -/
 theorem count_true_take_drop_equivUpperLatticePath (k : ℕ)
     (p : { p : DyckWord // p.semilength = k }) (s m : ℕ) :
-    (((equivUpperLatticePath k p).1.steps.drop s).take m).count true =
-      ((p.1.toList.drop s).take m).count DyckStep.U := by
+    (((equivUpperLatticePath k p).val.steps.drop s).take m).count true =
+      ((p.val.toList.drop s).take m).count DyckStep.U := by
   rw [equivUpperLatticePath_steps, ← List.map_drop, ← List.map_take, count_true_map_toUpperBool]
 
 end DyckWord

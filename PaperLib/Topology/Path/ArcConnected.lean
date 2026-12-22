@@ -68,7 +68,7 @@ private lemma exists_mem_Ioo_Icc_subset {γ : Path x y} {W : Set X} (hW : IsOpen
   let m : ℝ := min (((a : ℝ) + b) / 2) ((a : ℝ) + ε / 2)
   have ham : (a : ℝ) < m := lt_min (by linarith [show (a : ℝ) < b from hab]) (by linarith)
   have hmb : m < (b : ℝ) := (min_le_left _ _).trans_lt (by linarith [show (a : ℝ) < b from hab])
-  let a' : I := ⟨m, a.2.1.trans ham.le, hmb.le.trans b.2.2⟩
+  let a' : I := ⟨m, a.property.1.trans ham.le, hmb.le.trans b.property.2⟩
   refine ⟨a', ⟨ham, hmb⟩, fun t ht ↦ hball ?_⟩
   rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq,
     abs_of_nonneg (sub_nonneg.mpr (show (a : ℝ) ≤ t from ht.1))]
@@ -85,7 +85,7 @@ private lemma exists_mem_Ioo_Icc_subset_right {γ : Path x y} {W : Set X} (hW : 
   have ham : (a : ℝ) < m := lt_of_lt_of_le (by linarith [show (a : ℝ) < b from hab])
     (le_max_left _ _)
   have hmb : m < (b : ℝ) := max_lt (by linarith [show (a : ℝ) < b from hab]) (by linarith)
-  let b' : I := ⟨m, a.2.1.trans ham.le, hmb.le.trans b.2.2⟩
+  let b' : I := ⟨m, a.property.1.trans ham.le, hmb.le.trans b.property.2⟩
   refine ⟨b', ⟨ham, hmb⟩, fun t ht ↦ hball ?_⟩
   rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq,
     abs_of_nonpos (sub_nonpos.mpr (show (t : ℝ) ≤ b from ht.2))]
@@ -174,8 +174,8 @@ private lemma isLoopOpen_union_Ioo (γ : Path x y) {U : Set I} (hU : IsLoopOpen 
     {s t : I} (hst : s < t) (hs : s ∉ U) (ht : t ∉ U) (hγ : γ s = γ t) :
     IsLoopOpen γ (U ∪ Ioo s t) := by
   refine ⟨hU.1.union isOpen_Ioo,
-    fun h ↦ h.elim hU.2.1 (fun h0 ↦ not_lt_of_ge s.2.1 h0.1),
-    fun h ↦ h.elim hU.2.2.1 (fun h1 ↦ not_lt_of_ge t.2.2 h1.2), ?_⟩
+    fun h ↦ h.elim hU.2.1 (fun h0 ↦ not_lt_of_ge s.property.1 h0.1),
+    fun h ↦ h.elim hU.2.2.1 (fun h1 ↦ not_lt_of_ge t.property.2 h1.2), ?_⟩
   intro a b hab ha hb hsub
   have haU : a ∉ U := fun h ↦ ha (Or.inl h)
   have hbU : b ∉ U := fun h ↦ hb (Or.inl h)
@@ -222,15 +222,16 @@ private lemma exists_iso_ratIoo {α : Type*} [LinearOrder α] [Countable α] [No
     Nonempty (α ≃o ↥(Ioo (0 : ℚ) 1)) := by
   have : Nonempty ↥(Ioo (0 : ℚ) 1) := ⟨⟨1 / 2, by norm_num, by norm_num⟩⟩
   have : DenselyOrdered ↥(Ioo (0 : ℚ) 1) := ⟨fun a b hab ↦
-    ⟨⟨(a.1 + b.1) / 2, by linarith [a.2.1, b.2.1], by linarith [a.2.2, b.2.2]⟩,
-      by change a.1 < _; linarith [show a.1 < b.1 from hab],
-      by change _ < b.1; linarith [show a.1 < b.1 from hab]⟩⟩
+    ⟨⟨(a.val + b.val) / 2, by linarith [a.property.1, b.property.1], by linarith [a.property.2,
+        b.property.2]⟩,
+      by change a.val < _; linarith [show a.val < b.val from hab],
+      by change _ < b.val; linarith [show a.val < b.val from hab]⟩⟩
   have : NoMinOrder ↥(Ioo (0 : ℚ) 1) := ⟨fun a ↦
-    ⟨⟨a.1 / 2, by linarith [a.2.1], by linarith [a.2.1, a.2.2]⟩,
-      by change _ < a.1; linarith [a.2.1]⟩⟩
+    ⟨⟨a.val / 2, by linarith [a.property.1], by linarith [a.property.1, a.property.2]⟩,
+      by change _ < a.val; linarith [a.property.1]⟩⟩
   have : NoMaxOrder ↥(Ioo (0 : ℚ) 1) := ⟨fun a ↦
-    ⟨⟨(a.1 + 1) / 2, by linarith [a.2.1], by linarith [a.2.2]⟩,
-      by change a.1 < _; linarith [a.2.2]⟩⟩
+    ⟨⟨(a.val + 1) / 2, by linarith [a.property.1], by linarith [a.property.2]⟩,
+      by change a.val < _; linarith [a.property.2]⟩⟩
   exact Order.iso_of_countable_dense α ↥(Ioo (0 : ℚ) 1)
 
 /-- Given a closed subset `K ⊆ I`, a monotone retraction `π : ↥K → ↥K₀` onto a subset `K₀ ⊆ K`
@@ -238,28 +239,28 @@ with `s₀ < s₁`, and a countable order-dense subset `D ⊆ (s₀, s₁) ∩ K
 isomorphism `D ≃o (0, 1) ∩ ℚ` by Dedekind cuts to a strictly increasing surjection `φ : ↥K₀ → I`
 sending `s₀ ↦ 0` and `s₁ ↦ 1`. -/
 private lemma exists_strictMono_surj_unitInterval {K K₀ : Set I} (hKclosed : IsClosed K)
-    (hK₀K : K₀ ⊆ K) {π : ↥K → ↥K₀} (hπ_mono : Monotone π) (hπ_le : ∀ t : ↥K, (π t).1 ≤ t.1)
-    (hπ_self : ∀ s : ↥K₀, π ⟨s.1, hK₀K s.2⟩ = s)
+    (hK₀K : K₀ ⊆ K) {π : ↥K → ↥K₀} (hπ_mono : Monotone π) (hπ_le : ∀ t : ↥K, (π t).val ≤ t.val)
+    (hπ_self : ∀ s : ↥K₀, π ⟨s.val, hK₀K s.property⟩ = s)
     {s₀ s₁ : ↥K₀} (hs₀_lt_s₁ : s₀ < s₁)
     {D : Set ↥K₀} (hD_cnt : Countable ↥D)
-    (hD_sub : ∀ d : ↥D, s₀ < d.1 ∧ d.1 < s₁)
-    (hD_btwn : ∀ a b : ↥K₀, a < b → ∃ d : ↥D, a < d.1 ∧ d.1 < b) :
+    (hD_sub : ∀ d : ↥D, s₀ < d.val ∧ d.val < s₁)
+    (hD_btwn : ∀ a b : ↥K₀, a < b → ∃ d : ↥D, a < d.val ∧ d.val < b) :
     ∃ φ : ↥K₀ → I, StrictMono φ ∧ Surjective φ ∧ φ s₀ = 0 ∧ φ s₁ = 1 := by
   have : Countable ↥D := hD_cnt
   have : Nonempty ↥D := let ⟨d, _, _⟩ := hD_btwn s₀ s₁ hs₀_lt_s₁; ⟨d⟩
   have : DenselyOrdered ↥D := ⟨fun d₁ d₂ hlt ↦
-    let ⟨d, h1, h2⟩ := hD_btwn d₁.1 d₂.1 hlt; ⟨d, h1, h2⟩⟩
+    let ⟨d, h1, h2⟩ := hD_btwn d₁.val d₂.val hlt; ⟨d, h1, h2⟩⟩
   have : NoMinOrder ↥D := ⟨fun d ↦
-    let ⟨d', _, h2⟩ := hD_btwn s₀ d.1 (hD_sub d).1; ⟨d', h2⟩⟩
+    let ⟨d', _, h2⟩ := hD_btwn s₀ d.val (hD_sub d).1; ⟨d', h2⟩⟩
   have : NoMaxOrder ↥D := ⟨fun d ↦
-    let ⟨d', h1, _⟩ := hD_btwn d.1 s₁ (hD_sub d).2; ⟨d', h1⟩⟩
+    let ⟨d', h1, _⟩ := hD_btwn d.val s₁ (hD_sub d).2; ⟨d', h1⟩⟩
   obtain ⟨e⟩ := exists_iso_ratIoo (α := ↥D)
-  let f : ↥D → ℝ := fun d ↦ ((e d).1 : ℝ)
+  let f : ↥D → ℝ := fun d ↦ ((e d).val : ℝ)
   have hf_strict : StrictMono f := fun d₁ d₂ h ↦ by
-    dsimp only [f]; exact_mod_cast (e.strictMono h : (e d₁).1 < (e d₂).1)
-  have hf_pos : ∀ d : ↥D, 0 < f d := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).2.1
-  have hf_lt_one : ∀ d : ↥D, f d < 1 := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).2.2
-  let cutSet : ↥K₀ → Set ℝ := fun s ↦ insert (0 : ℝ) (f '' {d : ↥D | d.1 ≤ s})
+    dsimp only [f]; exact_mod_cast (e.strictMono h : (e d₁).val < (e d₂).val)
+  have hf_pos : ∀ d : ↥D, 0 < f d := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).property.1
+  have hf_lt_one : ∀ d : ↥D, f d < 1 := fun d ↦ by dsimp only [f]; exact_mod_cast (e d).property.2
+  let cutSet : ↥K₀ → Set ℝ := fun s ↦ insert (0 : ℝ) (f '' {d : ↥D | d.val ≤ s})
   let φR : ↥K₀ → ℝ := fun s ↦ sSup (cutSet s)
   have hcut_bdd : ∀ s : ↥K₀, BddAbove (cutSet s) := fun s ↦ ⟨1, by
     rintro r (rfl | ⟨d, -, rfl⟩)
@@ -299,7 +300,7 @@ private lemma exists_strictMono_surj_unitInterval {K K₀ : Set I} (hKclosed : I
     intro a b hab
     rw [← Subtype.coe_lt_coe]
     obtain ⟨d₁, ha₁, h₁b⟩ := hD_btwn a b hab
-    obtain ⟨d₂, h₁₂, h₂b⟩ := hD_btwn d₁.1 b h₁b
+    obtain ⟨d₂, h₁₂, h₂b⟩ := hD_btwn d₁.val b h₁b
     have hle₁ : φR a ≤ f d₁ := csSup_le (insert_nonempty 0 _) (by
       rintro r (rfl | ⟨d, hd, rfl⟩)
       · exact (hf_pos d₁).le
@@ -308,27 +309,27 @@ private lemma exists_strictMono_surj_unitInterval {K K₀ : Set I} (hKclosed : I
     exact (hle₁.trans_lt (hf_strict h₁₂)).trans_le hle₂
   have hφ_surj : Surjective φ := by
     intro r
-    rcases eq_or_lt_of_le r.2.1 with hr0 | hr0
+    rcases eq_or_lt_of_le r.property.1 with hr0 | hr0
     · exact ⟨s₀, hφ_zero.trans (Subtype.ext hr0)⟩
-    rcases eq_or_lt_of_le r.2.2 with hr1 | hr1
+    rcases eq_or_lt_of_le r.property.2 with hr1 | hr1
     · exact ⟨s₁, hφ_one.trans (Subtype.ext hr1.symm)⟩
-    let A : Set I := {x : I | ∃ d : ↥D, d.1.1 = x ∧ f d < (r : ℝ)}
+    let A : Set I := {x : I | ∃ d : ↥D, d.val.val = x ∧ f d < (r : ℝ)}
     have hA_ne : A.Nonempty := by
       obtain ⟨q, h0q, hqr⟩ := exists_rat_btwn hr0
       have hq_mem : q ∈ Ioo (0 : ℚ) 1 :=
         ⟨by exact_mod_cast h0q, by exact_mod_cast hqr.trans hr1⟩
       let d : ↥D := e.symm ⟨q, hq_mem⟩
-      exact ⟨d.1.1, d, rfl, by simpa [f, d] using hqr⟩
-    have hA_bdd : BddAbove A := ⟨1, fun x _ ↦ x.2.2⟩
+      exact ⟨d.val.val, d, rfl, by simpa [f, d] using hqr⟩
+    have hA_bdd : BddAbove A := ⟨1, fun x _ ↦ x.property.2⟩
     let t : I := sSup A
     have htK : t ∈ K := by
-      have hsubK : A ⊆ K := by rintro _ ⟨d, rfl, -⟩; exact hK₀K d.1.2
+      have hsubK : A ⊆ K := by rintro _ ⟨d, rfl, -⟩; exact hK₀K d.val.property
       exact hKclosed.closure_subset_iff.mpr hsubK (csSup_mem_closure hA_ne hA_bdd)
     let s : ↥K₀ := π ⟨t, htK⟩
     refine ⟨s, Subtype.ext (le_antisymm ?_ ?_)⟩
     · refine csSup_le (insert_nonempty 0 _) ?_
       rintro y (rfl | ⟨d, hd, rfl⟩)
-      · exact r.2.1
+      · exact r.property.1
       · by_contra hgt
         push Not at hgt
         obtain ⟨q, hrq, hqf⟩ := exists_rat_btwn hgt
@@ -337,9 +338,9 @@ private lemma exists_strictMono_surj_unitInterval {K K₀ : Set I} (hKclosed : I
         let d₀ : ↥D := e.symm ⟨q, hq_mem⟩
         have hfd₀ : f d₀ = (q : ℝ) := by simp [f, d₀]
         have hd₀_lt : d₀ < d := hf_strict.lt_iff_lt.mp (hfd₀.symm ▸ hqf)
-        have hd₀_lt_t : d₀.1.1 < t :=
-          (show d₀.1.1 < d.1.1 from hd₀_lt).trans_le
-            ((show d.1.1 ≤ s.1 from hd).trans (hπ_le ⟨t, htK⟩))
+        have hd₀_lt_t : d₀.val.val < t :=
+          (show d₀.val.val < d.val.val from hd₀_lt).trans_le
+            ((show d.val.val ≤ s.val from hd).trans (hπ_le ⟨t, htK⟩))
         obtain ⟨x, ⟨d', rfl, hd'r⟩, hd₀x⟩ := exists_lt_of_lt_csSup hA_ne hd₀_lt_t
         have hlt_f : f d₀ < f d' := hf_strict (show d₀ < d' from hd₀x)
         linarith
@@ -351,10 +352,10 @@ private lemma exists_strictMono_surj_unitInterval {K K₀ : Set I} (hKclosed : I
         ⟨by exact_mod_cast (le_max_left 0 r').trans_lt hmq, by exact_mod_cast hqr.trans hr1⟩
       let d : ↥D := e.symm ⟨q, hq_mem⟩
       have hfd : f d = (q : ℝ) := by simp [f, d]
-      have hd_le_t : d.1.1 ≤ t := le_csSup hA_bdd ⟨d, rfl, hfd.symm ▸ hqr⟩
-      have hd_le_s : d.1 ≤ s := by
-        have h := hπ_mono (show (⟨d.1.1, hK₀K d.1.2⟩ : ↥K) ≤ ⟨t, htK⟩ from hd_le_t)
-        rwa [hπ_self d.1] at h
+      have hd_le_t : d.val.val ≤ t := le_csSup hA_bdd ⟨d, rfl, hfd.symm ▸ hqr⟩
+      have hd_le_s : d.val ≤ s := by
+        have h := hπ_mono (show (⟨d.val.val, hK₀K d.val.property⟩ : ↥K) ≤ ⟨t, htK⟩ from hd_le_t)
+        rwa [hπ_self d.val] at h
       exact ((le_max_right 0 r').trans_lt hmq).trans_le
         (hfd ▸ le_csSup (hcut_bdd s) (Or.inr ⟨d, hd_le_s, rfl⟩))
   exact ⟨φ, hφ_strict, hφ_surj, hφ_zero, hφ_one⟩
@@ -372,150 +373,153 @@ private lemma exists_continuous_order_factor [T2Space X] (hxy : x ≠ y) (γ : P
     (hmax : ∀ ⦃s t : I⦄, s < t → s ∉ U → t ∉ U → (γ s = γ t ↔ Ioo s t ⊆ U)) :
     ∃ (p : ↥(Uᶜ : Set I) → I), Continuous p ∧ Surjective p ∧
       p ⟨0, hU.2.1⟩ = 0 ∧ p ⟨1, hU.2.2.1⟩ = 1 ∧
-      ∀ s t : ↥(Uᶜ : Set I), p s = p t ↔ γ s.1 = γ t.1 := by
+      ∀ s t : ↥(Uᶜ : Set I), p s = p t ↔ γ s.val = γ t.val := by
   classical
   let K : Set I := Uᶜ
   let K₀ : Set I := {s : I | s ∈ K ∧ ∀ t ∈ K, γ t = γ s → s ≤ t}
   have hKclosed : IsClosed K := hU.1.isClosed_compl
   have hK₀K : K₀ ⊆ K := fun _ hs ↦ hs.1
-  have hfiber_least : ∀ t : ↥K, ∃ s : ↥K₀, γ s.1 = γ t.1 := fun t ↦ by
-    have hclosed : IsClosed {s : I | s ∈ K ∧ γ s = γ t.1} :=
+  have hfiber_least : ∀ t : ↥K, ∃ s : ↥K₀, γ s.val = γ t.val := fun t ↦ by
+    have hclosed : IsClosed {s : I | s ∈ K ∧ γ s = γ t.val} :=
       hKclosed.inter (isClosed_singleton.preimage γ.continuous)
-    obtain ⟨s, ⟨hsK, hsγ⟩, hsmin⟩ := hclosed.isCompact.exists_isLeast ⟨t.1, t.2, rfl⟩
+    obtain ⟨s, ⟨hsK, hsγ⟩, hsmin⟩ := hclosed.isCompact.exists_isLeast ⟨t.val, t.property, rfl⟩
     exact ⟨⟨s, hsK, fun u hu huγ ↦ hsmin ⟨hu, huγ.trans hsγ⟩⟩, hsγ⟩
   let π : ↥K → ↥K₀ := fun t ↦ Classical.choose (hfiber_least t)
-  have hπ_γ : ∀ t : ↥K, γ (π t).1 = γ t.1 := fun t ↦ Classical.choose_spec (hfiber_least t)
-  have hπ_le : ∀ t : ↥K, (π t).1 ≤ t.1 := fun t ↦ (π t).2.2 t.1 t.2 (hπ_γ t).symm
-  have hπ_eq_self : ∀ s : ↥K₀, π ⟨s.1, hK₀K s.2⟩ = s := fun s ↦ by
+  have hπ_γ : ∀ t : ↥K, γ (π t).val = γ t.val := fun t ↦ Classical.choose_spec (hfiber_least t)
+  have hπ_le : ∀ t : ↥K, (π t).val ≤ t.val :=
+      fun t ↦ (π t).property.2 t.val t.property (hπ_γ t).symm
+  have hπ_eq_self : ∀ s : ↥K₀, π ⟨s.val, hK₀K s.property⟩ = s := fun s ↦ by
     apply Subtype.ext
-    exact le_antisymm (hπ_le ⟨s.1, s.2.1⟩) (s.2.2 (π ⟨s.1, s.2.1⟩).1 (π ⟨s.1, s.2.1⟩).2.1 (hπ_γ _))
-  have hπ_eq_iff : ∀ s t : ↥K, π s = π t ↔ γ s.1 = γ t.1 := fun s t ↦ by
+    exact le_antisymm (hπ_le ⟨s.val, s.property.1⟩) (s.property.2 (π ⟨s.val, s.property.1⟩).val
+        (π ⟨s.val, s.property.1⟩).property.1 (hπ_γ _))
+  have hπ_eq_iff : ∀ s t : ↥K, π s = π t ↔ γ s.val = γ t.val := fun s t ↦ by
     constructor
     · intro h; rw [← hπ_γ s, ← hπ_γ t, h]
     · intro h
       apply Subtype.ext
       exact le_antisymm
-        ((π s).2.2 (π t).1 (π t).2.1 ((hπ_γ t).trans (h.symm.trans (hπ_γ s).symm)))
-        ((π t).2.2 (π s).1 (π s).2.1 ((hπ_γ s).trans (h.trans (hπ_γ t).symm)))
+        ((π s).property.2 (π t).val (π t).property.1 ((hπ_γ t).trans (h.symm.trans (hπ_γ s).symm)))
+        ((π t).property.2 (π s).val (π s).property.1 ((hπ_γ s).trans (h.trans (hπ_γ t).symm)))
   have hπ_mono : Monotone π := by
     intro s t hst
-    change (π s).1 ≤ (π t).1
+    change (π s).val ≤ (π t).val
     by_contra hgt
     push Not at hgt
-    have hlt : (π t).1 < t.1 := hgt.trans_le ((hπ_le s).trans hst)
-    have hIoo : Ioo (π t).1 t.1 ⊆ U := (hmax hlt (π t).2.1 t.2).mp (hπ_γ t)
+    have hlt : (π t).val < t.val := hgt.trans_le ((hπ_le s).trans hst)
+    have hIoo : Ioo (π t).val t.val ⊆ U := (hmax hlt (π t).property.1 t.property).mp (hπ_γ t)
     rcases eq_or_lt_of_le ((hπ_le s).trans hst) with heq | hlt'
-    · have hγst : γ s.1 = γ t.1 := (hπ_γ s).symm.trans (congrArg γ heq)
+    · have hγst : γ s.val = γ t.val := (hπ_γ s).symm.trans (congrArg γ heq)
       have hπeq : π s = π t := (hπ_eq_iff s t).mpr hγst
       exact hgt.ne (congrArg Subtype.val hπeq.symm)
-    · exact (π s).2.1 (hIoo ⟨hgt, hlt'⟩)
-  let s₀ : ↥K₀ := ⟨0, hU.2.1, fun t _ _ ↦ t.2.1⟩
+    · exact (π s).property.1 (hIoo ⟨hgt, hlt'⟩)
+  let s₀ : ↥K₀ := ⟨0, hU.2.1, fun t _ _ ↦ t.property.1⟩
   let s₁ : ↥K₀ := π ⟨1, hU.2.2.1⟩
-  have hs₀_le : ∀ s : ↥K₀, s₀ ≤ s := fun s ↦ s.1.2.1
+  have hs₀_le : ∀ s : ↥K₀, s₀ ≤ s := fun s ↦ s.val.property.1
   have hs_le_s₁ : ∀ s : ↥K₀, s ≤ s₁ := fun s ↦ by
-    have h := hπ_mono (show (⟨s.1, s.2.1⟩ : ↥K) ≤ ⟨1, hU.2.2.1⟩ from s.1.2.2)
+    have h := hπ_mono (show (⟨s.val, s.property.1⟩ : ↥K) ≤ ⟨1, hU.2.2.1⟩ from s.val.property.2)
     rwa [hπ_eq_self s] at h
   have hs₀_lt_s₁ : s₀ < s₁ := lt_of_le_of_ne (hs₀_le s₁) fun h ↦ by
     have h01 : γ 0 = γ 1 := by
-      calc γ 0 = γ s₀.1 := rfl
-        _ = γ s₁.1 := congrArg (fun u : ↥K₀ ↦ γ u.1) h
+      calc γ 0 = γ s₀.val := rfl
+        _ = γ s₁.val := congrArg (fun u : ↥K₀ ↦ γ u.val) h
         _ = γ 1 := hπ_γ ⟨1, hU.2.2.1⟩
     exact hxy (γ.source.symm.trans (h01.trans γ.target))
   have hK₀_dense : ∀ a b : ↥K₀, a < b → ∃ c : ↥K₀, a < c ∧ c < b := by
     intro a b hab
-    have hne : γ a.1 ≠ γ b.1 := fun h ↦ hab.not_ge (b.2.2 a.1 a.2.1 h)
-    have hnot : ¬ Ioo a.1 b.1 ⊆ U := fun h ↦ hne ((hmax hab a.2.1 b.2.1).mpr h)
+    have hne : γ a.val ≠ γ b.val := fun h ↦ hab.not_ge (b.property.2 a.val a.property.1 h)
+    have hnot : ¬ Ioo a.val b.val ⊆ U := fun h ↦ hne ((hmax hab a.property.1 b.property.1).mpr h)
     rw [not_subset] at hnot
     obtain ⟨t, ⟨hat, htb⟩, htK⟩ := hnot
-    by_cases hta : γ t = γ a.1
-    · have hnot' : ¬ Ioo t b.1 ⊆ U := fun h ↦ hne (hta.symm.trans ((hmax htb htK b.2.1).mpr h))
+    by_cases hta : γ t = γ a.val
+    · have hnot' : ¬ Ioo t b.val ⊆ U :=
+        fun h ↦ hne (hta.symm.trans ((hmax htb htK b.property.1).mpr h))
       rw [not_subset] at hnot'
       obtain ⟨t', ⟨htt', ht'b⟩, ht'K⟩ := hnot'
       refine ⟨π ⟨t', ht'K⟩, ?_, (hπ_le ⟨t', ht'K⟩).trans_lt ht'b⟩
       refine lt_of_le_of_ne ?_ fun heq ↦ ?_
-      · have h := hπ_mono (show (⟨a.1, a.2.1⟩ : ↥K) ≤ ⟨t', ht'K⟩ from (hat.trans htt').le)
+      · have h := hπ_mono (show (⟨a.val, a.property.1⟩ : ↥K) ≤ ⟨t', ht'K⟩ from (hat.trans htt').le)
         rwa [hπ_eq_self a] at h
-      · have hγeq : γ a.1 = γ t' :=
-          (congrArg (fun u : ↥K₀ ↦ γ u.1) heq).trans (hπ_γ ⟨t', ht'K⟩)
-        exact htK ((hmax (hat.trans htt') a.2.1 ht'K).mp hγeq ⟨hat, htt'⟩)
+      · have hγeq : γ a.val = γ t' :=
+          (congrArg (fun u : ↥K₀ ↦ γ u.val) heq).trans (hπ_γ ⟨t', ht'K⟩)
+        exact htK ((hmax (hat.trans htt') a.property.1 ht'K).mp hγeq ⟨hat, htt'⟩)
     · refine ⟨π ⟨t, htK⟩, ?_, (hπ_le ⟨t, htK⟩).trans_lt htb⟩
       refine lt_of_le_of_ne ?_ fun heq ↦ hta ?_
-      · have h := hπ_mono (show (⟨a.1, a.2.1⟩ : ↥K) ≤ ⟨t, htK⟩ from hat.le)
+      · have h := hπ_mono (show (⟨a.val, a.property.1⟩ : ↥K) ≤ ⟨t, htK⟩ from hat.le)
         rwa [hπ_eq_self a] at h
-      · exact (hπ_γ ⟨t, htK⟩).symm.trans (congrArg (fun u : ↥K₀ ↦ γ u.1) heq.symm)
+      · exact (hπ_γ ⟨t, htK⟩).symm.trans (congrArg (fun u : ↥K₀ ↦ γ u.val) heq.symm)
   let hit : ℚ × ℚ → Set ↥K₀ := fun pq ↦
-    {s : ↥K₀ | s₀ < s ∧ s < s₁ ∧ (pq.1 : ℝ) < (s.1 : ℝ) ∧ (s.1 : ℝ) < (pq.2 : ℝ)}
+    {s : ↥K₀ | s₀ < s ∧ s < s₁ ∧ (pq.1 : ℝ) < (s.val : ℝ) ∧ (s.val : ℝ) < (pq.2 : ℝ)}
   let D : Set ↥K₀ :=
     {s : ↥K₀ | ∃ pq : ℚ × ℚ, ∃ h : (hit pq).Nonempty, s = Classical.choose h}
   have hD_cnt : Countable ↥D := by
     let g : {pq : ℚ × ℚ // (hit pq).Nonempty} → ↥D :=
-      fun x ↦ ⟨Classical.choose x.2, x.1, x.2, rfl⟩
+      fun x ↦ ⟨Classical.choose x.property, x.val, x.property, rfl⟩
     have hg : Surjective g := fun ⟨s, pq, h, hs⟩ ↦ ⟨⟨pq, h⟩, Subtype.ext hs.symm⟩
     exact hg.countable
-  have hD_sub : ∀ d : ↥D, s₀ < d.1 ∧ d.1 < s₁ := by
+  have hD_sub : ∀ d : ↥D, s₀ < d.val ∧ d.val < s₁ := by
     rintro ⟨s, pq, h, rfl⟩
     exact ⟨(Classical.choose_spec h).1, (Classical.choose_spec h).2.1⟩
-  have hD_btwn : ∀ a b : ↥K₀, a < b → ∃ d : ↥D, a < d.1 ∧ d.1 < b := by
+  have hD_btwn : ∀ a b : ↥K₀, a < b → ∃ d : ↥D, a < d.val ∧ d.val < b := by
     intro a b hab
     obtain ⟨c, hac, hcb⟩ := hK₀_dense a b hab
-    obtain ⟨p, hap, hpc⟩ := exists_rat_btwn (show (a.1 : ℝ) < (c.1 : ℝ) from hac)
-    obtain ⟨q, hcq, hqb⟩ := exists_rat_btwn (show (c.1 : ℝ) < (b.1 : ℝ) from hcb)
+    obtain ⟨p, hap, hpc⟩ := exists_rat_btwn (show (a.val : ℝ) < (c.val : ℝ) from hac)
+    obtain ⟨q, hcq, hqb⟩ := exists_rat_btwn (show (c.val : ℝ) < (b.val : ℝ) from hcb)
     have hne : (hit (p, q)).Nonempty :=
       ⟨c, (hs₀_le a).trans_lt hac, hcb.trans_le (hs_le_s₁ b), hpc, hcq⟩
     let d : ↥D := ⟨Classical.choose hne, (p, q), hne, rfl⟩
     have hd := Classical.choose_spec hne
-    exact ⟨d, show (a.1 : ℝ) < (d.1.1 : ℝ) from hap.trans hd.2.2.1,
-      show (d.1.1 : ℝ) < (b.1 : ℝ) from hd.2.2.2.trans hqb⟩
+    exact ⟨d, show (a.val : ℝ) < (d.val.val : ℝ) from hap.trans hd.2.2.1,
+      show (d.val.val : ℝ) < (b.val : ℝ) from hd.2.2.2.trans hqb⟩
   obtain ⟨φ, hφ_strict, hφ_surj, hφ_zero, hφ_one⟩ :=
     exists_strictMono_surj_unitInterval hKclosed hK₀K hπ_mono hπ_le hπ_eq_self hs₀_lt_s₁
       hD_cnt hD_sub hD_btwn
   let p : ↥K → I := fun t ↦ φ (π t)
   have hp_surj : Surjective p := fun r ↦
     let ⟨s, hs⟩ := hφ_surj r
-    ⟨⟨s.1, s.2.1⟩, by dsimp only [p]; rw [hπ_eq_self s, hs]⟩
+    ⟨⟨s.val, s.property.1⟩, by dsimp only [p]; rw [hπ_eq_self s, hs]⟩
   have hp_cont : Continuous p := by
     refine continuous_to_orderTopology fun r ↦ ?_
     obtain ⟨s, rfl⟩ := hφ_surj r
     constructor
     · rw [← isClosed_compl_iff]
-      have hclosed : IsClosed {t : I | t ∈ K ∧ γ t = γ s.1} :=
+      have hclosed : IsClosed {t : I | t ∈ K ∧ γ t = γ s.val} :=
         hKclosed.inter (isClosed_singleton.preimage γ.continuous)
       obtain ⟨tMax, ⟨htMaxK, htMaxγ⟩, htMax_ge⟩ :=
-        hclosed.isCompact.exists_isGreatest ⟨s.1, s.2.1, rfl⟩
+        hclosed.isCompact.exists_isGreatest ⟨s.val, s.property.1, rfl⟩
       have hpre : (p ⁻¹' Ioi (φ s))ᶜ = Subtype.val ⁻¹' Iic tMax := by
         ext t
         simp only [mem_compl_iff, mem_preimage, mem_Ioi, not_lt, mem_Iic, p, hφ_strict.le_iff_le]
         constructor
         · intro hle
           rcases eq_or_lt_of_le hle with heq | hlt
-          · exact htMax_ge ⟨t.2, (hπ_γ t).symm.trans (congrArg (fun u : ↥K₀ ↦ γ u.1) heq)⟩
-          · have hts : t.1 ≤ s.1 := by
+          · exact htMax_ge ⟨t.property, (hπ_γ t).symm.trans (congrArg (fun u : ↥K₀ ↦ γ u.val) heq)⟩
+          · have hts : t.val ≤ s.val := by
               by_contra hgt
               push Not at hgt
-              have h := hπ_mono (show (⟨s.1, s.2.1⟩ : ↥K) ≤ t from hgt.le)
+              have h := hπ_mono (show (⟨s.val, s.property.1⟩ : ↥K) ≤ t from hgt.le)
               rw [hπ_eq_self s] at h
               exact hlt.not_ge h
-            exact hts.trans (htMax_ge ⟨s.2.1, rfl⟩)
+            exact hts.trans (htMax_ge ⟨s.property.1, rfl⟩)
         · intro hle
           have h := hπ_mono (show t ≤ ⟨tMax, htMaxK⟩ from hle)
           have hπ_max : π ⟨tMax, htMaxK⟩ = s := by
-            have := (hπ_eq_iff ⟨tMax, htMaxK⟩ ⟨s.1, s.2.1⟩).mpr htMaxγ
+            have := (hπ_eq_iff ⟨tMax, htMaxK⟩ ⟨s.val, s.property.1⟩).mpr htMaxγ
             rwa [hπ_eq_self s] at this
           exact h.trans_eq hπ_max
       rw [hpre]
-      exact isClosed_Iic.preimage continuous_subtype_val
+      exact isClosed_Iic.preimage continuous_subtypeVal
     · rw [← isClosed_compl_iff]
-      have hpre : (p ⁻¹' Iio (φ s))ᶜ = Subtype.val ⁻¹' Ici s.1 := by
+      have hpre : (p ⁻¹' Iio (φ s))ᶜ = Subtype.val ⁻¹' Ici s.val := by
         ext t
         simp only [mem_compl_iff, mem_preimage, mem_Iio, not_lt, mem_Ici, p, hφ_strict.le_iff_le]
         constructor
         · intro hle
-          exact (show s.1 ≤ (π t).1 from hle).trans (hπ_le t)
+          exact (show s.val ≤ (π t).val from hle).trans (hπ_le t)
         · intro hle
-          have h := hπ_mono (show (⟨s.1, s.2.1⟩ : ↥K) ≤ t from hle)
+          have h := hπ_mono (show (⟨s.val, s.property.1⟩ : ↥K) ≤ t from hle)
           rwa [hπ_eq_self s] at h
       rw [hpre]
-      exact isClosed_Ici.preimage continuous_subtype_val
+      exact isClosed_Ici.preimage continuous_subtypeVal
   refine ⟨p, hp_cont, hp_surj, ?_, hφ_one, fun s t ↦ ?_⟩
   · dsimp only [p]
     have h0 : π ⟨0, hU.2.1⟩ = s₀ := hπ_eq_self s₀
@@ -540,13 +544,13 @@ theorem exists_injective_of_ne (hxy : x ≠ y) (γ : Path x y) :
   have : CompactSpace ↥(Uᶜ : Set I) :=
     isCompact_iff_compactSpace.mp hU.1.isClosed_compl.isCompact
   have hp_quot : IsQuotientMap p := hp_cont.isClosedMap.isQuotientMap hp_cont hp_surj
-  let g : I → X := fun r ↦ γ (Classical.choose (hp_surj r)).1
-  have hgp : g ∘ p = fun t : ↥(Uᶜ : Set I) ↦ γ t.1 := by
+  let g : I → X := fun r ↦ γ (Classical.choose (hp_surj r)).val
+  have hgp : g ∘ p = fun t : ↥(Uᶜ : Set I) ↦ γ t.val := by
     funext t
     exact (hp_eq _ t).mp (Classical.choose_spec (hp_surj (p t)))
   have hg_cont : Continuous g := by
     rw [hp_quot.continuous_iff, hgp]
-    exact γ.continuous.comp continuous_subtype_val
+    exact γ.continuous.comp continuous_subtypeVal
   have hg0 : g 0 = x := by
     have h := congrFun hgp ⟨0, hU.2.1⟩
     simp only [comp_apply, hp0] at h
@@ -578,9 +582,9 @@ private lemma exists_isJordanCurve_of_not_subset {α₁ α₂ : Path x y}
   obtain ⟨_, ⟨t₀, rfl⟩, ht₀⟩ := hnot
   have hF : IsClosed (range α₂) := (α₂.isClosedEmbedding_of_injective h₂).isClosed_range
   have h0F : (0 : I) ∈ α₁ ⁻¹' range α₂ ∩ Iic t₀ :=
-    ⟨by simp [α₁.source], t₀.2.1⟩
+    ⟨by simp [α₁.source], t₀.property.1⟩
   have h1F : (1 : I) ∈ α₁ ⁻¹' range α₂ ∩ Ici t₀ :=
-    ⟨by simp [α₁.target], t₀.2.2⟩
+    ⟨by simp [α₁.target], t₀.property.2⟩
   obtain ⟨a, ⟨haF, ha_le⟩, ha_max⟩ :=
     ((hF.preimage α₁.continuous).inter isClosed_Iic).isCompact.exists_isGreatest ⟨0, h0F⟩
   obtain ⟨b, ⟨hbF, hb_ge⟩, hb_min⟩ :=
@@ -611,9 +615,9 @@ private lemma exists_isJordanCurve_of_not_subset {α₁ α₂ : Path x y}
       have hu_mem : Icc.convexComb a b u ∈ Icc a b := by
         constructor
         · rw [← Subtype.coe_le_coe, Icc.coe_convexComb]
-          nlinarith [u.2.1, u.2.2, show (a : ℝ) ≤ b from hab.le]
+          nlinarith [u.property.1, u.property.2, show (a : ℝ) ≤ b from hab.le]
         · rw [← Subtype.coe_le_coe, Icc.coe_convexComb]
-          nlinarith [u.2.1, u.2.2, show (a : ℝ) ≤ b from hab.le]
+          nlinarith [u.property.1, u.property.2, show (a : ℝ) ≤ b from hab.le]
       rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hu_mem with h | h | h
       · exact Or.inl (congrArg α₁ h)
       · exact Or.inr (congrArg α₁ h)
@@ -666,7 +670,7 @@ theorem arc_to_source_initial_segment_of_no_isJordanCurve
       ∀ ⦃s₁ s₂ t₁ t₂ : I⦄, s₁ < s₂ → B s₁ = A t₁ → B s₂ = A t₂ → t₂ < t₁ := by
   let A₀ : Path (A τ) x := (A.subpath 0 τ).symm.cast rfl A.source.symm
   have hA₀_inj : Injective A₀ :=
-    (injective_cast_iff _ _ _).mpr ((injective_symm_iff _).mpr
+    (injective_cast_iff _ _ _).mpr (injective_symm_iff.mpr
       ((injective_subpath_iff hA 0 τ).mpr hτ.ne))
   have hA₀_range : range A₀ = A '' Iic τ := by
     ext z
@@ -675,10 +679,10 @@ theorem arc_to_source_initial_segment_of_no_isJordanCurve
     · rintro ⟨u, rfl⟩
       refine ⟨Icc.convexComb 0 τ u, ?_, rfl⟩
       rw [← Subtype.coe_le_coe, Icc.coe_convexComb, Icc.coe_zero, mul_zero, zero_add]
-      exact mul_le_of_le_one_left τ.2.1 u.2.2
+      exact mul_le_of_le_one_left τ.property.1 u.property.2
     · rintro ⟨t, ht, rfl⟩
-      let u : I := ⟨(t : ℝ) / τ, div_nonneg t.2.1 τ.2.1,
-        div_le_one_of_le₀ (show (t : ℝ) ≤ τ from ht) τ.2.1⟩
+      let u : I := ⟨(t : ℝ) / τ, div_nonneg t.property.1 τ.property.1,
+        div_le_one_of_le₀ (show (t : ℝ) ≤ τ from ht) τ.property.1⟩
       refine ⟨u, congrArg A (Subtype.ext ?_)⟩
       simp only [Icc.coe_convexComb, Icc.coe_zero, mul_zero, zero_add, u]
       exact div_mul_cancel₀ (t : ℝ) (show (0 : ℝ) < τ from hτ).ne'
@@ -769,7 +773,7 @@ private lemma not_isJordanCurve_real (C : Set ℝ) : ¬ TauCeti.IsJordanCurve C 
         exact congrArg Subtype.val (e.injective h)
     rw [← himg]
     exact (hcirc.image e.symm e.symm.continuous.continuousOn).image _
-      continuous_subtype_val.continuousOn
+      continuous_subtypeVal.continuousOn
   have hcov : C \ {m} ⊆ Iio m ∪ Ioi m := fun r hr ↦ lt_or_gt_of_ne hr.2
   have ha_mem : ((C \ {m}) ∩ Iio m).Nonempty := ⟨a, ⟨haC, ham.ne⟩, ham⟩
   have hb_mem : ((C \ {m}) ∩ Ioi m).Nonempty := ⟨b, ⟨hbC, hmb.ne'⟩, hmb⟩
@@ -802,13 +806,13 @@ theorem exists_distinct_arcs_circle :
     simp [Circle.coe_exp, Complex.exp_pi_mul_I]
   let α₁ : Path (1 : Circle) (-1) :=
     { toFun := fun t ↦ Circle.exp (Real.pi * t)
-      continuous_toFun := Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)
+      continuous_toFun := Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)
       source' := by simp
       target' := by simpa using hexp_pi }
   let α₂ : Path (1 : Circle) (-1) :=
     { toFun := fun t ↦ Circle.exp (-(Real.pi * t))
       continuous_toFun :=
-        Circle.exp.continuous.comp ((continuous_const.mul continuous_subtype_val).neg)
+        Circle.exp.continuous.comp ((continuous_const.mul continuous_subtypeVal).neg)
       source' := by simp
       target' := by simp [Circle.exp_neg, hexp_pi] }
   have hα₁ : Injective α₁ := by
@@ -816,8 +820,8 @@ theorem exists_distinct_arcs_circle :
     obtain ⟨n, hn⟩ := Circle.exp_eq_exp.mp hst
     have hpi : (Real.pi : ℝ) ≠ 0 := Real.pi_pos.ne'
     have hdiff : (s : ℝ) - t = 2 * n := mul_left_cancel₀ hpi (by linarith)
-    have hlo : (-1 : ℝ) ≤ 2 * n := by linarith [s.2.1, t.2.2]
-    have hhi : (2 * n : ℝ) ≤ 1 := by linarith [s.2.2, t.2.1]
+    have hlo : (-1 : ℝ) ≤ 2 * n := by linarith [s.property.1, t.property.2]
+    have hhi : (2 * n : ℝ) ≤ 1 := by linarith [s.property.2, t.property.1]
     have hn0 : n = 0 := by
       have h1 : (-1 : ℤ) ≤ 2 * n := by exact_mod_cast hlo
       have h2 : 2 * n ≤ (1 : ℤ) := by exact_mod_cast hhi
@@ -828,8 +832,8 @@ theorem exists_distinct_arcs_circle :
     obtain ⟨n, hn⟩ := Circle.exp_eq_exp.mp hst
     have hpi : (Real.pi : ℝ) ≠ 0 := Real.pi_pos.ne'
     have hdiff : (t : ℝ) - s = 2 * n := mul_left_cancel₀ hpi (by linarith)
-    have hlo : (-1 : ℝ) ≤ 2 * n := by linarith [s.2.2, t.2.1]
-    have hhi : (2 * n : ℝ) ≤ 1 := by linarith [s.2.1, t.2.2]
+    have hlo : (-1 : ℝ) ≤ 2 * n := by linarith [s.property.2, t.property.1]
+    have hhi : (2 * n : ℝ) ≤ 1 := by linarith [s.property.1, t.property.2]
     have hn0 : n = 0 := by
       have h1 : (-1 : ℤ) ≤ 2 * n := by exact_mod_cast hlo
       have h2 : 2 * n ≤ (1 : ℤ) := by exact_mod_cast hhi
@@ -847,8 +851,8 @@ theorem exists_distinct_arcs_circle :
       rw [show Real.pi * (1 / 2 : ℝ) = Real.pi / 2 by ring, Real.sin_pi_div_two]
       exact zero_lt_one
     have hnonneg : (0 : ℝ) ≤ Real.sin (Real.pi * t) :=
-      Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le t.2.1)
-        (mul_le_of_le_one_right Real.pi_pos.le t.2.2)
+      Real.sin_nonneg_of_nonneg_of_le_pi (mul_nonneg Real.pi_pos.le t.property.1)
+        (mul_le_of_le_one_right Real.pi_pos.le t.property.2)
     linarith
   exact ⟨isPathConnected_univ, ⟨α₁, α₂, hα₁, hα₂, hne⟩,
     TauCeti.isJordanCurve_iff.mpr ⟨Homeomorph.Set.univ Circle⟩⟩

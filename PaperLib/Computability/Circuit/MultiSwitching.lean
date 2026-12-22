@@ -1,9 +1,6 @@
 module
 
-public import CslibFrontier.Computability.DecisionTree.CanonicalTree
 public import PaperLib.Computability.Circuit.RandomRestriction
-import CslibFrontier.Computability.DecisionTree.Switching
-import CslibFrontier.Foundations.Data.BitString.PartialAssignment.Counting
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
@@ -47,12 +44,54 @@ public section
 
 noncomputable section
 
-open Finset Cslib Cslib.BitString Cslib.DecisionTree Cslib.Logic.PL
+open Finset PaperLib.BooleanFunction
 open scoped BigOperators
 
 namespace PaperLib.Computability
 
 section MultiSwitching
+
+private lemma mem_free_iff {ι : Type*} [Fintype ι] {ρ : PartialAssignment ι} {i : ι} :
+    i ∈ ρ.free ↔ ρ i = none := by simp [PartialAssignment.free]
+
+private lemma assign_of_mem {ι : Type*} [DecidableEq ι] {ρ : PartialAssignment ι} {S : Finset ι}
+    {i : ι} (hi : i ∈ S) (x : ι → Bool) : ρ.assign S x i = some (x i) := by
+  simp [PartialAssignment.assign, hi]
+
+private lemma assign_of_notMem {ι : Type*} [DecidableEq ι] {ρ : PartialAssignment ι} {S : Finset ι}
+    {i : ι} (hi : i ∉ S) (x : ι → Bool) : ρ.assign S x i = ρ i := by
+  simp [PartialAssignment.assign, hi]
+
+private def paUnassign {ι : Type*} [DecidableEq ι] (ρ : PartialAssignment ι) (S : Finset ι) :
+    PartialAssignment ι := fun i ↦ if i ∈ S then none else ρ i
+
+private lemma paUnassign_of_mem {ι : Type*} [DecidableEq ι] {ρ : PartialAssignment ι}
+    {S : Finset ι} {i : ι} (hi : i ∈ S) : paUnassign ρ S i = none := by simp [paUnassign, hi]
+
+private lemma paUnassign_of_notMem {ι : Type*} [DecidableEq ι] {ρ : PartialAssignment ι}
+    {S : Finset ι} {i : ι} (hi : i ∉ S) : paUnassign ρ S i = ρ i := by simp [paUnassign, hi]
+
+private lemma extends_refl {ι : Type*} (ρ : PartialAssignment ι) : ρ.Extends ρ := fun _ _ h ↦ h
+
+private lemma extends_trans {ι : Type*} {ρ₁ ρ₂ ρ₃ : PartialAssignment ι}
+    (h₁ : ρ₁.Extends ρ₂) (h₂ : ρ₂.Extends ρ₃) : ρ₁.Extends ρ₃ :=
+  fun i b h ↦ h₁ i b (h₂ i b h)
+
+private lemma extends_assign {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ : PartialAssignment ι}
+    {S : Finset ι} (hS : S ⊆ ρ.free) (x : ι → Bool) : (ρ.assign S x).Extends ρ := fun i b hi ↦ by
+  have hni : i ∉ S := fun h ↦ by have := mem_free_iff.mp (hS h); rw [hi] at this; cases this
+  rw [assign_of_notMem hni, hi]
+
+private def termSatisfying {ι : Type*} [DecidableEq ι] (t : Term ι) (v : ι) : Bool :=
+  (t.lookup v).getD false
+
+private lemma mem_freeVars_iff {ι : Type*} {t : Term ι} {ρ : PartialAssignment ι} {v : ι} :
+    v ∈ t.freeVars ρ ↔ ∃ b, (v, b) ∈ t ∧ ρ v = none := by
+  simp [Term.freeVars]
+
+private lemma term_falsified_iff {ι : Type*} {t : Term ι} {ρ : PartialAssignment ι} :
+    t.falsified ρ = true ↔ ∃ l ∈ t, ρ l.1 = some (!l.2) := by
+  simp [Term.falsified]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -183,14 +222,14 @@ private lemma ptreeValid_graftPartial {P : PartialAssignment ι → Prop}
   | cons v vs ih =>
     obtain ⟨hv_not, hvs_nd⟩ := List.nodup_cons.1 hnd
     have hv_free : ρ v = none :=
-      PartialAssignment.mem_free.1 (hsub (List.mem_toFinset.2 List.mem_cons_self))
+      mem_free_iff.1 (hsub (List.mem_toFinset.2 List.mem_cons_self))
     have hsub_upd (b : Bool) :
         vs.toFinset ⊆ PartialAssignment.free (Function.update ρ v (some b)) := by
       intro w hw
       have hw_ne : w ≠ v := fun h ↦ hv_not (h ▸ List.mem_toFinset.1 hw)
-      have hw_free : ρ w = none := PartialAssignment.mem_free.1
+      have hw_free : ρ w = none := mem_free_iff.1
         (hsub (List.mem_toFinset.2 (List.mem_cons_of_mem v (List.mem_toFinset.1 hw))))
-      exact PartialAssignment.mem_free.2 (by simp [hw_ne, hw_free])
+      exact mem_free_iff.2 (by simp [hw_ne, hw_free])
     have hass (b : Bool) (a : ι → Bool) :
         PartialAssignment.assign (Function.update ρ v (some b)) vs.toFinset a =
           ρ.assign (v :: vs).toFinset (Function.update a v b) := by
@@ -198,16 +237,16 @@ private lemma ptreeValid_graftPartial {P : PartialAssignment ι → Prop}
       by_cases hiv : i = v
       · subst hiv
         have hivs : i ∉ vs.toFinset := by simpa using hv_not
-        rw [PartialAssignment.assign_of_notMem hivs,
-          PartialAssignment.assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
+        rw [assign_of_notMem hivs,
+          assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
         simp
       · by_cases hivs : i ∈ vs.toFinset
-        · rw [PartialAssignment.assign_of_mem hivs,
-            PartialAssignment.assign_of_mem
+        · rw [assign_of_mem hivs,
+            assign_of_mem
               (List.mem_toFinset.2 (List.mem_cons_of_mem v (List.mem_toFinset.1 hivs)))]
           simp [hiv]
         · have hi_all : i ∉ (v :: vs).toFinset := by simp [hiv, List.mem_toFinset.not.1 hivs]
-          rw [PartialAssignment.assign_of_notMem hivs, PartialAssignment.assign_of_notMem hi_all]
+          rw [assign_of_notMem hivs, assign_of_notMem hi_all]
           simp [hiv]
     refine ⟨hv_free, ?_, ?_⟩
     · refine ih hvs_nd (hsub_upd false) fun a ↦ ?_
@@ -241,16 +280,16 @@ private lemma exists_branch_of_le_depth_graftPartial {W : List ι} (hnd : W.Nodu
       funext i
       by_cases hiv : i = v
       · subst hiv; have hivs : i ∉ vs.toFinset := by simpa using hv_not
-        rw [PartialAssignment.assign_of_notMem hivs,
-          PartialAssignment.assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
+        rw [assign_of_notMem hivs,
+          assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
         simp
       · by_cases hivs : i ∈ vs.toFinset
-        · rw [PartialAssignment.assign_of_mem hivs,
-            PartialAssignment.assign_of_mem
+        · rw [assign_of_mem hivs,
+            assign_of_mem
               (List.mem_toFinset.2 (List.mem_cons_of_mem v (List.mem_toFinset.1 hivs)))]
           simp [hiv]
         · have hi_all : i ∉ (v :: vs).toFinset := by simp [hiv, List.mem_toFinset.not.1 hivs]
-          rw [PartialAssignment.assign_of_notMem hivs, PartialAssignment.assign_of_notMem hi_all]
+          rw [assign_of_notMem hivs, assign_of_notMem hi_all]
           simp [hiv]
     rw [← hass]
     simpa [List.length_cons, Nat.sub_sub, Nat.add_comm] using ha
@@ -323,26 +362,26 @@ theorem depth_commonPartialTree_le_card_free {m : ℕ} {ℱ : Fin m → DNF ι}
             vs.toFinset ⊆ PartialAssignment.free (Function.update σ v (some b)) := by
           intro u hu
           have huv : u ≠ v := fun h' ↦ hv_not (h' ▸ List.mem_toFinset.1 hu)
-          have huf : σ u = none := PartialAssignment.mem_free.1
+          have huf : σ u = none := mem_free_iff.1
             (hLsub (List.mem_toFinset.2 (List.mem_cons_of_mem v (List.mem_toFinset.1 hu))))
-          exact PartialAssignment.mem_free.2 (by simp [huv, huf])
+          exact mem_free_iff.2 (by simp [huv, huf])
         have hass (b : Bool) (a : ι → Bool) :
             PartialAssignment.assign (Function.update σ v (some b)) vs.toFinset a =
               σ.assign (v :: vs).toFinset (Function.update a v b) := by
           funext i
           by_cases hiv : i = v
           · subst hiv; have hivs : i ∉ vs.toFinset := by simpa using hv_not
-            rw [PartialAssignment.assign_of_notMem hivs,
-              PartialAssignment.assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
+            rw [assign_of_notMem hivs,
+              assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
             simp
           · by_cases hivs : i ∈ vs.toFinset
-            · rw [PartialAssignment.assign_of_mem hivs,
-                PartialAssignment.assign_of_mem
+            · rw [assign_of_mem hivs,
+                assign_of_mem
                   (List.mem_toFinset.2 (List.mem_cons_of_mem v (List.mem_toFinset.1 hivs)))]
               simp [hiv]
             · have hi_all : i ∉ (v :: vs).toFinset := by simp [hiv, List.mem_toFinset.not.1 hivs]
-              rw [PartialAssignment.assign_of_notMem hivs,
-                PartialAssignment.assign_of_notMem hi_all]
+              rw [assign_of_notMem hivs,
+                assign_of_notMem hi_all]
               simp [hiv]
         have h0 := ih hvs_nd (Function.update σ v (some false)) (hsub_upd false) cont d
           (fun a ↦ by rw [hass false a]; exact hd (Function.update a v false))
@@ -383,27 +422,27 @@ private lemma fst_lt_of_mem_stageCodeA {t : Term ι} {y a : ι → Bool} {W : Li
 
 omit [Fintype ι] in
 private lemma satisfying_of_mem {t : Term ι} (hndt : (t.map Prod.fst).Nodup) {l : Literal ι}
-    (hl : l ∈ t) : t.satisfying l.1 = l.2 := by
+    (hl : l ∈ t) : (termSatisfying t) l.1 = l.2 := by
   induction t with
   | nil => simp at hl
   | cons u ts ih =>
     obtain ⟨w, c⟩ := u
     obtain ⟨hwt, hts⟩ := List.nodup_cons.1 hndt
     rcases List.mem_cons.1 hl with rfl | hl'
-    · simp [Term.satisfying]
-    · simpa [Term.satisfying, List.lookup_cons, beq_eq_false_iff_ne.2 fun h ↦
+    · simp [termSatisfying]
+    · simpa [termSatisfying, List.lookup_cons, beq_eq_false_iff_ne.2 fun h ↦
         hwt (List.mem_map.2 ⟨l, hl', h⟩)] using ih hts hl'
 
 omit [Fintype ι] in
 private lemma firstTerm_eq_of_extends_of_sat {F : DNF ι} (hnd : ∀ t ∈ F, (t.map Prod.fst).Nodup)
     {ρ θ : PartialAssignment ι} {t : Term ι} (ht : F.firstTerm ρ = some t)
-    (hext : θ.Extends ρ) (hsat : ∀ v ∈ F.queried ρ, θ v = some (t.satisfying v)) :
+    (hext : θ.Extends ρ) (hsat : ∀ v ∈ F.queried ρ, θ v = some ((termSatisfying t) v)) :
     F.firstTerm θ = some t := by
   rw [DNF.firstTerm, List.find?_eq_some_iff_append] at ht ⊢
   obtain ⟨hnotf, as, bs, rfl, has⟩ := ht
   have ht_mem : t ∈ as ++ t :: bs := by simp
   refine ⟨?_, as, bs, rfl, fun a ha ↦ ?_⟩
-  · simp only [Bool.not_eq_true', decide_eq_false_iff_not]
+  · rw [Bool.not_eq_true', Bool.eq_false_iff, ne_eq, term_falsified_iff]
     rintro ⟨l, hl, hθl⟩
     cases hρl : ρ l.1 with
     | none =>
@@ -411,9 +450,9 @@ private lemma firstTerm_eq_of_extends_of_sat {F : DNF ι} (hnd : ∀ t ∈ F, (t
         have hft : DNF.firstTerm (as ++ t :: bs) ρ = some t := by
           rw [DNF.firstTerm, List.find?_eq_some_iff_append]
           exact ⟨hnotf, as, bs, rfl, has⟩
-        simp only [DNF.queried, hft, Option.map_some, Option.getD_some]
-        exact Term.mem_freeVars.2 ⟨l.2, hl, hρl⟩
-      have htsat : t.satisfying l.1 = l.2 := satisfying_of_mem (hnd t ht_mem) hl
+        simp only [DNF.queried, hft]
+        exact mem_freeVars_iff.2 ⟨l.2, hl, hρl⟩
+      have htsat : termSatisfying t l.1 = l.2 := satisfying_of_mem (hnd t ht_mem) hl
       rw [hsat l.1 hv, htsat] at hθl
       simp at hθl
     | some c =>
@@ -421,10 +460,12 @@ private lemma firstTerm_eq_of_extends_of_sat {F : DNF ι} (hnd : ∀ t ∈ F, (t
         have h1 := hext l.1 c hρl
         rw [hθl] at h1
         exact Option.some.inj h1.symm
-      have hfals : t.FalsifiedBy ρ := ⟨l, hl, hc ▸ hρl⟩
+      have hfals : t.falsified ρ = true := term_falsified_iff.mpr ⟨l, hl, hc ▸ hρl⟩
       simp [hfals] at hnotf
-  · have haρ : a.FalsifiedBy ρ := by simpa using has a ha
-    simpa using haρ.mono hext
+  · have haρ : a.falsified ρ = true := by simpa using has a ha
+    obtain ⟨l, hl, hρl⟩ := term_falsified_iff.mp haρ
+    have haθ : a.falsified θ = true := term_falsified_iff.mpr ⟨l, hl, hext l.1 (!l.2) hρl⟩
+    simp [haθ]
 
 private def encodeRound (F : DNF ι) (q : ℕ) (ρ : PartialAssignment ι) (y a : ι → Bool)
     (θ_tail : PartialAssignment ι) : PartialAssignment ι × List MLetter :=
@@ -435,7 +476,7 @@ private def encodeRound (F : DNF ι) (q : ℕ) (ρ : PartialAssignment ι) (y a 
     let V := F.queried ρ
     let t := (F.firstTerm ρ).getD []
     let recRes := encodeRound F (q - V.length) (ρ.assign V.toFinset y) y a θ_tail
-    (recRes.1.assign V.toFinset t.satisfying, stageCodeA t y a V ++ recRes.2)
+    (recRes.1.assign V.toFinset (termSatisfying t), stageCodeA t y a V ++ recRes.2)
 termination_by #ρ.free
 decreasing_by exact this
 
@@ -474,15 +515,15 @@ private lemma decodeRoundAux_stageCodeA {F : DNF ι} {t : Term ι} {V : List ι}
           θ.assign (v :: W).toFinset y := by
       funext i
       by_cases hi : i ∈ W.toFinset
-      · rw [PartialAssignment.assign_of_mem hi,
-          PartialAssignment.assign_of_mem
+      · rw [assign_of_mem hi,
+          assign_of_mem
             (List.mem_toFinset.2 (List.mem_cons_of_mem v (List.mem_toFinset.1 hi)))]
       · rcases eq_or_ne i v with rfl | hne'
-        · rw [PartialAssignment.assign_of_notMem hi,
-            PartialAssignment.assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
+        · rw [assign_of_notMem hi,
+            assign_of_mem (List.mem_toFinset.2 List.mem_cons_self)]
           simp
         · have hi' : i ∉ (v :: W).toFinset := by simp [hne', List.mem_toFinset.not.1 hi]
-          rw [PartialAssignment.assign_of_notMem hi, PartialAssignment.assign_of_notMem hi']
+          rw [assign_of_notMem hi, assign_of_notMem hi']
           simp [hne']
     have hmap (W : List ι) :
         W.toFinset.piecewise a (Function.update aMap v (a v)) =
@@ -520,7 +561,7 @@ private lemma encodeRound_eq_outside {F : DNF ι} {q : ℕ} {ρ : PartialAssignm
   rw [roundVars_step hq h, List.toFinset_append, mem_union, not_or] at hi
   rw [encodeRound, ite_eq_right hq, dite_eq_right h]
   dsimp only
-  rw [PartialAssignment.assign_of_notMem hi.1]
+  rw [assign_of_notMem hi.1]
   exact encodeRound_eq_outside hi.2
 termination_by #ρ.free
 decreasing_by exact DNF.card_free_assign_lt h y
@@ -537,10 +578,10 @@ private lemma encodeRound_mem_isSome {F : DNF ι} {q : ℕ} {ρ : PartialAssignm
   rw [encodeRound, ite_eq_right hq, dite_eq_right h]
   dsimp only
   rcases hi with hiV | hiR
-  · simp [PartialAssignment.assign_of_mem hiV]
+  · simp [assign_of_mem hiV]
   · by_cases hiV : i ∈ (F.queried ρ).toFinset
-    · simp [PartialAssignment.assign_of_mem hiV]
-    · rw [PartialAssignment.assign_of_notMem hiV]
+    · simp [assign_of_mem hiV]
+    · rw [assign_of_notMem hiV]
       exact encodeRound_mem_isSome hiR
 termination_by #ρ.free
 decreasing_by exact DNF.card_free_assign_lt h y
@@ -550,7 +591,7 @@ private lemma encodeRound_extends {F : DNF ι} {q : ℕ} {ρ : PartialAssignment
     (encodeRound F q ρ y a θ_tail).1.Extends ρ := by
   intro i b hb
   have hi_not : i ∉ (roundVars F q ρ y).toFinset := fun hi ↦ by
-    have hf := PartialAssignment.mem_free.1 (toFinset_roundVars_subset_free F q ρ y hi)
+    have hf := mem_free_iff.1 (toFinset_roundVars_subset_free F q ρ y hi)
     simp [hb] at hf
   rw [encodeRound_eq_outside hi_not]
   exact hext i b hb
@@ -561,12 +602,12 @@ private lemma card_free_encodeRound {F : DNF ι} {q : ℕ} {ρ : PartialAssignme
     #(encodeRound F q ρ y a θ_tail).1.free = #θ_tail.free := by
   congr 1
   ext i
-  simp only [PartialAssignment.mem_free]
+  simp only [mem_free_iff]
   by_cases hi : i ∈ (roundVars F q ρ y).toFinset
   · have h1 : (encodeRound F q ρ y a θ_tail).1 i ≠ none :=
       Option.isSome_iff_ne_none.1 (encodeRound_mem_isSome hi)
     have h2 : θ_tail i = some (a i) :=
-      hext i (a i) (by simp [PartialAssignment.assign_of_mem hi])
+      hext i (a i) (by simp [assign_of_mem hi])
     simp [h1, h2]
   · rw [encodeRound_eq_outside hi]
 
@@ -602,8 +643,8 @@ private lemma fst_lt_of_mem_encodeRound {F : DNF ι} {w : ℕ} (hk : ∀ t ∈ F
       rw [ht, Option.getD_some] at he1
       have hV : ∀ v ∈ F.queried ρ, v ∈ t.map Prod.fst := by
         intro v hv
-        simp only [DNF.queried, ht, Option.map_some, Option.getD_some] at hv
-        obtain ⟨b, hb, -⟩ := Term.mem_freeVars.1 hv
+        simp only [DNF.queried, ht] at hv
+        obtain ⟨b, hb, -⟩ := mem_freeVars_iff.1 hv
         exact List.mem_map.2 ⟨_, hb, rfl⟩
       exact (fst_lt_of_mem_stageCodeA hV he1).trans_le (hk t (List.mem_of_find?_eq_some ht))
   · exact fst_lt_of_mem_encodeRound hk _ _ y a θ_tail he2
@@ -635,31 +676,31 @@ private lemma decodeRoundAux_encodeRound {F : DNF ι} (hnd : ∀ t ∈ F, (t.map
     set θ_rec := (encodeRound F (q - V.length) ρ' y a θ_tail).1
     set c_rec := (encodeRound F (q - V.length) ρ' y a θ_tail).2
     have hstep_enc : encodeRound F q ρ y a θ_tail =
-        (θ_rec.assign V.toFinset t.satisfying, stageCodeA t y a V ++ c_rec) := by
+        (θ_rec.assign V.toFinset (termSatisfying t), stageCodeA t y a V ++ c_rec) := by
       rw [encodeRound, ite_eq_right hq, dite_eq_right h, ht, Option.getD_some]
     rw [hstep_enc]
     have hV_mem : ∀ v ∈ V, v ∈ t.map Prod.fst := by
       intro v hv
-      simp only [V, DNF.queried, ht, Option.map_some, Option.getD_some] at hv
-      obtain ⟨b, hb, -⟩ := Term.mem_freeVars.1 hv
+      simp only [V, DNF.queried, ht] at hv
+      obtain ⟨b, hb, -⟩ := mem_freeVars_iff.1 hv
       exact List.mem_map.2 ⟨_, hb, rfl⟩
     have hhead_ne : stageCodeA t y a V ++ c_rec ≠ [] := by
       intro hnil
       have := congrArg List.length hnil
       simp only [List.length_append, length_stageCodeA, List.length_nil] at this
       exact h (List.eq_nil_of_length_eq_zero (by omega))
-    have hft : F.firstTerm (θ_rec.assign V.toFinset t.satisfying) = some t := by
+    have hft : F.firstTerm (θ_rec.assign V.toFinset (termSatisfying t)) = some t := by
       refine firstTerm_eq_of_extends_of_sat hnd ht ?_ (fun v hv ↦
-        PartialAssignment.assign_of_mem (List.mem_toFinset.2 hv) t.satisfying)
+        assign_of_mem (List.mem_toFinset.2 hv) (termSatisfying t))
       intro i b hb
       have hiV : i ∉ V.toFinset := fun hiV ↦ by
-        have := DNF.free_of_mem_queried (List.mem_toFinset.1 hiV)
+        have := mem_free_iff.mp (DNF.toFinset_queried_subset_free hiV)
         simp [hb] at this
-      rw [PartialAssignment.assign_of_notMem hiV]
+      rw [assign_of_notMem hiV]
       have hiR : i ∉ (roundVars F (q - V.length) ρ' y).toFinset := fun hiR ↦ by
         have hf := toFinset_roundVars_subset_free F (q - V.length) ρ' y hiR
         rw [PartialAssignment.free_assign, mem_sdiff] at hf
-        have := PartialAssignment.mem_free.1 hf.1
+        have := mem_free_iff.1 hf.1
         simp [hb] at this
       dsimp only [θ_rec]
       rw [encodeRound_eq_outside hiR]
@@ -670,8 +711,11 @@ private lemma decodeRoundAux_encodeRound {F : DNF ι} (hnd : ∀ t ∈ F, (t.map
       intro θ₀ c₀ hc₀
       obtain ⟨⟨j, yb, e, ab⟩, c₁, rfl⟩ := List.exists_cons_of_ne_nil hc₀
       simp [decodeRoundAux]
+    have hassign_assign : (θ_rec.assign V.toFinset (termSatisfying t)).assign V.toFinset y =
+        θ_rec.assign V.toFinset y := by
+      funext i; by_cases hi : i ∈ V.toFinset <;> simp [PartialAssignment.assign, hi]
     rw [hnone_step _ _ hhead_ne, hft, Option.getD_some,
-      decodeRoundAux_stageCodeA hV_mem h y a _ aMap Q c_rec, PartialAssignment.assign_assign]
+      decodeRoundAux_stageCodeA hV_mem h y a _ aMap Q c_rec, hassign_assign]
     let θ_mid := θ_tail.assign V.toFinset y
     have hV_disj : Disjoint V.toFinset (roundVars F (q - V.length) ρ' y).toFinset := by
       rw [disjoint_left]
@@ -699,19 +743,19 @@ private lemma decodeRoundAux_encodeRound {F : DNF ι} (hnd : ∀ t ∈ F, (t.map
               encodeRound, ite_eq_right hq', dite_eq_right hnil']
             dsimp only
             by_cases hiq : i ∈ (F.queried σ).toFinset
-            · simp [PartialAssignment.assign_of_mem hiq]
-            · rw [PartialAssignment.assign_of_notMem hiq, PartialAssignment.assign_of_notMem hiq]
+            · simp [assign_of_mem hiq]
+            · rw [assign_of_notMem hiq, assign_of_notMem hiq]
               exact ihn _ (hcard ▸ DNF.card_free_assign_lt hnil' y) _ _ (hiR.resolve_left hiq) rfl
         · rw [encodeRound_eq_outside hiR, encodeRound_eq_outside hiR, hτ i hi]
       funext i
       by_cases hiV : i ∈ V.toFinset
       · have hiR : i ∉ (roundVars F (q - V.length) ρ' y).toFinset :=
           disjoint_left.1 hV_disj hiV
-        rw [PartialAssignment.assign_of_mem hiV, encodeRound_eq_outside hiR]
-        simp [θ_mid, PartialAssignment.assign_of_mem hiV]
-      · rw [PartialAssignment.assign_of_notMem hiV]
+        rw [assign_of_mem hiV, encodeRound_eq_outside hiR]
+        simp [θ_mid, assign_of_mem hiV]
+      · rw [assign_of_notMem hiV]
         exact hrec_congr _ _ _ _ (fun j hj ↦ by simp [θ_mid,
-          PartialAssignment.assign_of_notMem hj]) i hiV
+          assign_of_notMem hj]) i hiV
     have hc_eq : c_rec = (encodeRound F (q - V.length) ρ' y a θ_mid).2 := by
       have hcongr : ∀ (q' : ℕ) (σ τ₁ τ₂ : PartialAssignment ι),
           (encodeRound F q' σ y a τ₁).2 = (encodeRound F q' σ y a τ₂).2 := by
@@ -732,11 +776,11 @@ private lemma decodeRoundAux_encodeRound {F : DNF ι} (hnd : ∀ t ∈ F, (t.map
     have hext_mid : θ_mid.Extends ρ' := by
       intro i b hb
       by_cases hiV : i ∈ V.toFinset
-      · simp only [ρ', PartialAssignment.assign_of_mem hiV] at hb
-        simp [θ_mid, PartialAssignment.assign_of_mem hiV, hb]
-      · simp only [ρ', PartialAssignment.assign_of_notMem hiV] at hb
+      · simp only [ρ', assign_of_mem hiV] at hb
+        simp [θ_mid, assign_of_mem hiV, hb]
+      · simp only [ρ', assign_of_notMem hiV] at hb
         dsimp only [θ_mid]
-        rw [PartialAssignment.assign_of_notMem hiV]
+        rw [assign_of_notMem hiV]
         exact hext i b hb
     rw [hθ_eq, hc_eq,
       decodeRoundAux_encodeRound hnd (q - V.length) ρ' y a θ_mid hext_mid
@@ -748,14 +792,14 @@ private lemma decodeRoundAux_encodeRound {F : DNF ι} (hnd : ∀ t ∈ F, (t.map
     congr 1
     funext i
     by_cases hiW : i ∈ Q ∪ (V.toFinset ∪ (roundVars F (q - V.length) ρ' y).toFinset)
-    · rw [PartialAssignment.assign_of_mem hiW, PartialAssignment.assign_of_mem hiW]
+    · rw [assign_of_mem hiW, assign_of_mem hiW]
       congr 1
       by_cases hiR : i ∈ (roundVars F (q - V.length) ρ' y).toFinset
       · simp [Finset.piecewise, hiR]
       · by_cases hiV : i ∈ V.toFinset <;> simp [Finset.piecewise, hiR, hiV]
-    · rw [PartialAssignment.assign_of_notMem hiW, PartialAssignment.assign_of_notMem hiW]
+    · rw [assign_of_notMem hiW, assign_of_notMem hiW]
       have hiV : i ∉ V.toFinset := fun hV ↦ hiW (mem_union_right _ (mem_union_left _ hV))
-      simp [θ_mid, PartialAssignment.assign_of_notMem hiV]
+      simp [θ_mid, assign_of_notMem hiV]
 termination_by #ρ.free
 decreasing_by exact DNF.card_free_assign_lt h y
 
@@ -765,15 +809,15 @@ private lemma decodeRound_encodeRound {F : DNF ι} (hnd : ∀ t ∈ F, (t.map Pr
     decodeRound F (encodeRound F q ρ y a θ_tail).1 (encodeRound F q ρ y a θ_tail).2 =
       (θ_tail, (roundVars F q ρ y).toFinset) := by
   have hextρ : θ_tail.Extends ρ :=
-    hext.trans (PartialAssignment.extends_assign (toFinset_roundVars_subset_free F q ρ y) a)
+    extends_trans hext (extends_assign (toFinset_roundVars_subset_free F q ρ y) a)
   rw [decodeRound, decodeRoundAux_encodeRound hnd q ρ y a θ_tail hextρ (fun _ ↦ false) ∅,
     empty_union]
   congr 1
   funext i
   by_cases hi : i ∈ (roundVars F q ρ y).toFinset
-  · rw [PartialAssignment.assign_of_mem hi, Finset.piecewise_eq_of_mem _ _ _ hi]
-    exact (hext i (a i) (PartialAssignment.assign_of_mem hi a)).symm
-  · rw [PartialAssignment.assign_of_notMem hi]
+  · rw [assign_of_mem hi, Finset.piecewise_eq_of_mem _ _ _ hi]
+    exact (hext i (a i) (assign_of_mem hi a)).symm
+  · rw [assign_of_notMem hi]
 
 private noncomputable def encodeMulti {m : ℕ} (ℱ : Fin m → DNF ι)
     (hnd : ∀ r, ∀ t ∈ ℱ r, (t.map Prod.fst).Nodup) (q : ℕ) (hq : 1 ≤ q)
@@ -815,7 +859,7 @@ private def decodeMulti {m : ℕ} (ℱ : Fin m → DNF ι) :
   | θ, [] => θ
   | θ, (r, c) :: rest =>
     let p := decodeRound (ℱ r) θ c
-    (decodeMulti ℱ p.1 rest).unassign p.2
+    paUnassign (decodeMulti ℱ p.1 rest) p.2
 
 private def totalCodeLen {m : ℕ} : List (Fin m × List MLetter) → ℕ
   | [] => 0
@@ -836,7 +880,7 @@ private lemma encodeMulti_specs {m : ℕ} {ℱ : Fin m → DNF ι} {w : ℕ}
   by_cases hs0 : s = 0
   · subst hs0
     rw [encodeMulti, dite_eq_left rfl]
-    simp [decodeMulti, totalCodeLen, PartialAssignment.Extends.refl]
+    simp [decodeMulti, totalCodeLen, extends_refl]
   have hex : ∃ r : Fin m, ∃ y : ι → Bool, q ≤ (ℱ r).pathLength ρ y := by
     by_contra hno
     have hleaf : commonPartialTree ℱ q ρ = .leaf () := by
@@ -882,17 +926,17 @@ private lemma encodeMulti_specs {m : ℕ} {ℱ : Fin m → DNF ι} {w : ℕ}
   have hlen_round : (encodeRound (ℱ r) q ρ y a θ_tail).2.length = W.length :=
     length_encodeRound (ℱ r) q ρ y a θ_tail
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · change (decodeMulti ℱ (decodeRound (ℱ r) (encodeRound (ℱ r) q ρ y a θ_tail).1
-        (encodeRound (ℱ r) q ρ y a θ_tail).2).1 rest).unassign
+  · change paUnassign (decodeMulti ℱ (decodeRound (ℱ r) (encodeRound (ℱ r) q ρ y a θ_tail).1
+        (encodeRound (ℱ r) q ρ y a θ_tail).2).1 rest)
       (decodeRound (ℱ r) (encodeRound (ℱ r) q ρ y a θ_tail).1
         (encodeRound (ℱ r) q ρ y a θ_tail).2).2 = ρ
     rw [hdec_round, hdec_rec]
     funext i
     by_cases hi : i ∈ W.toFinset
-    · rw [PartialAssignment.unassign_of_mem hi]
-      exact (PartialAssignment.mem_free.1 (hW_sub hi)).symm
-    · rw [PartialAssignment.unassign_of_notMem hi, PartialAssignment.assign_of_notMem hi]
-  · exact encodeRound_extends (hext_rec.trans (PartialAssignment.extends_assign hW_sub a))
+    · rw [paUnassign_of_mem hi]
+      exact (mem_free_iff.1 (hW_sub hi)).symm
+    · rw [paUnassign_of_notMem hi, assign_of_notMem hi]
+  · exact encodeRound_extends (extends_trans hext_rec (extends_assign hW_sub a))
   · change s ≤ (encodeRound (ℱ r) q ρ y a θ_tail).2.length + totalCodeLen rest
     rw [hlen_round]; omega
   · change (encodeRound (ℱ r) q ρ y a θ_tail).2.length + totalCodeLen rest ≤ #ρ.free
@@ -1056,19 +1100,19 @@ private lemma card_filter_encodeMulti_len_le {m w q : ℕ} (hm : m ≤ 2 ^ q) (h
     let res := encodeMulti ℱ hnd q hq s ρ
     let fl := flattenRounds res.2
     let fA : Fin S → A := fun i ↦
-      match fl.1[i.1]? with
+      match fl.1[i.val]? with
       | none => (⟨0, hw_pos⟩, false, false, false, false)
       | some ((j, yb, et, ab), er) =>
         (if hj : j < w then ⟨j, hj⟩ else ⟨0, hw_pos⟩, yb, et, ab, er)
     let fM : Fin (S / q) → Fin m := fun i ↦
-      (fl.2[i.1]?).getD r₀
+      (fl.2[i.val]?).getD r₀
     (res.1, fA, fM)
   let dec : PartialAssignment ι × (Fin S → A) × (Fin (S / q) → Fin m) → PartialAssignment ι :=
     fun ⟨θ, fA, fM⟩ ↦
       let flatList : List (MLetter × Bool) :=
         List.ofFn fun i : Fin S ↦
           let (j, yb, et, ab, er) := fA i
-          ((j.1, yb, et, ab), er)
+          ((j.val, yb, et, ab), er)
       let rList : List (Fin m) := List.ofFn fM
       decodeMulti ℱ θ (unflattenRounds flatList rList [])
   have hdec_enc : ∀ ρ ∈ (ρ₀.extensions ℓ).filter (fun ρ ↦
@@ -1082,7 +1126,7 @@ private lemma card_filter_encodeMulti_len_le {m w q : ℕ} (hm : m ≤ 2 ^ q) (h
     obtain ⟨hlen1, hlen2, hlt_w⟩ := flattenRounds_lengths hq res.2 hmem
     have hflat_eq : (List.ofFn fun i : Fin S ↦
         let (j, yb, et, ab, er) := (enc ρ).2.1 i
-        ((j.1, yb, et, ab), er)) = (flattenRounds res.2).1 := by
+        ((j.val, yb, et, ab), er)) = (flattenRounds res.2).1 := by
       refine List.ext_getElem (by simp [hlen1, hS_eq]) fun i hi1 hi2 ↦ ?_
       simp only [List.getElem_ofFn, enc, res]
       rw [List.getElem?_eq_getElem hi2]
@@ -1115,7 +1159,7 @@ private lemma card_filter_encodeMulti_len_le {m w q : ℕ} (hm : m ≤ 2 ^ q) (h
     obtain ⟨hρe, hs, hS_eq⟩ := mem_filter.1 hρ
     obtain ⟨hext₀, hℓ_eq⟩ := PartialAssignment.mem_extensions.1 hρe
     obtain ⟨-, hext_res, -, -, hfree_res, -⟩ := encodeMulti_specs hk hnd hq s ρ hs
-    refine mem_product.2 ⟨PartialAssignment.mem_extensions.2 ⟨hext_res.trans hext₀, ?_⟩,
+    refine mem_product.2 ⟨PartialAssignment.mem_extensions.2 ⟨extends_trans hext_res hext₀, ?_⟩,
       mem_product.2 ⟨mem_univ _, mem_univ _⟩⟩
     rw [hfree_res, hℓ_eq, hS_eq]
   have hcard_le : #((ρ₀.extensions ℓ).filter fun ρ ↦

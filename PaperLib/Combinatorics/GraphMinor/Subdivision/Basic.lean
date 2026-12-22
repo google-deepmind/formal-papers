@@ -62,6 +62,12 @@ monotonicity at branch vertices:
   `SimpleGraph.IsTopologicalMinorModel.degree_le`,
   `SimpleGraph.not_isTopologicalMinor_completeGraph_fin2_bot_fin2`: minor domination, branch-vertex
   degree bounds, and negative witness.
+
+## References
+
+* Jan Dreier, Philipp Kuinke, Ba Le Xuan, Peter Rossmanith, *Local Structure Theorems for
+  Erdős–Rényi Graphs and their Algorithmic Applications*, arXiv:1709.09152 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -773,30 +779,32 @@ noncomputable def IsTopologicalMinorModel.neighborSetEmbedding {H : SimpleGraph 
   let P := hf.2.choose
   have hP_path : ∀ ⦃u v : W⦄ (h : H.Adj u v), (P h).IsPath := hf.2.choose_spec.2.1
   have hP_disj := hf.2.choose_spec.2.2.2
-  refine ⟨fun u ↦ ⟨(P u.2).snd, ?_⟩, ?_⟩
-  · have hnot_nil : ¬ (P u.2).Nil := fun hnil ↦ hf.injective.ne u.2.ne hnil.eq
+  refine ⟨fun u ↦ ⟨(P u.property).snd, ?_⟩, ?_⟩
+  · have hnot_nil : ¬ (P u.property).Nil := fun hnil ↦ hf.injective.ne u.property.ne hnil.eq
     exact Walk.adj_snd hnot_nil
   · intro u₁ u₂ heq
     apply Subtype.ext
     by_contra hne
-    have hval : (P u₁.2).snd = (P u₂.2).snd := congrArg Subtype.val heq
-    have hnot_nil₁ : ¬ (P u₁.2).Nil := fun hnil ↦ hf.injective.ne u₁.2.ne hnil.eq
-    have hnot_nil₂ : ¬ (P u₂.2).Nil := fun hnil ↦ hf.injective.ne u₂.2.ne hnil.eq
-    have hadj_snd₁ : G.Adj (f w) (P u₁.2).snd := Walk.adj_snd hnot_nil₁
-    have hsnd_ne_fw : (P u₁.2).snd ≠ f w := hadj_snd₁.ne.symm
-    have hsnd_mem₁ : (P u₁.2).snd ∈ (P u₁.2).support := (P u₁.2).getVert_mem_support 1
-    have hsnd_mem₂ : (P u₁.2).snd ∈ (P u₂.2).support := by
+    have hval : (P u₁.property).snd = (P u₂.property).snd := congrArg Subtype.val heq
+    have hnot_nil₁ : ¬ (P u₁.property).Nil := fun hnil ↦ hf.injective.ne u₁.property.ne hnil.eq
+    have hnot_nil₂ : ¬ (P u₂.property).Nil := fun hnil ↦ hf.injective.ne u₂.property.ne hnil.eq
+    have hadj_snd₁ : G.Adj (f w) (P u₁.property).snd := Walk.adj_snd hnot_nil₁
+    have hsnd_ne_fw : (P u₁.property).snd ≠ f w := hadj_snd₁.ne.symm
+    have hsnd_mem₁ : (P u₁.property).snd ∈ (P u₁.property).support :=
+        (P u₁.property).getVert_mem_support 1
+    have hsnd_mem₂ : (P u₁.property).snd ∈ (P u₂.property).support := by
       rw [hval]
-      exact (P u₂.2).getVert_mem_support 1
-    have hedge_ne : s(w, u₁.1) ≠ s(w, u₂.1) := by
+      exact (P u₂.property).getVert_mem_support 1
+    have hedge_ne : s(w, u₁.val) ≠ s(w, u₂.val) := by
       intro hsym
       rw [Sym2.eq_iff] at hsym
       rcases hsym with ⟨_, h12⟩ | ⟨hw₂, hu₁w⟩
       · exact hne h12
-      · exact u₂.2.ne hw₂
-    obtain ⟨hend₁, hend₂⟩ := hP_disj u₁.2 u₂.2 hedge_ne (P u₁.2).snd hsnd_mem₁ hsnd_mem₂
-    have heq₁ : (P u₁.2).snd = f u₁.1 := hend₁.resolve_left hsnd_ne_fw
-    have heq₂ : (P u₁.2).snd = f u₂.1 := hend₂.resolve_left hsnd_ne_fw
+      · exact u₂.property.ne hw₂
+    obtain ⟨hend₁, hend₂⟩ :=
+        hP_disj u₁.property u₂.property hedge_ne (P u₁.property).snd hsnd_mem₁ hsnd_mem₂
+    have heq₁ : (P u₁.property).snd = f u₁.val := hend₁.resolve_left hsnd_ne_fw
+    have heq₂ : (P u₁.property).snd = f u₂.val := hend₂.resolve_left hsnd_ne_fw
     exact hne (hf.injective (heq₁.symm.trans heq₂))
 
 /-- Underlying vertex value of `SimpleGraph.IsTopologicalMinorModel.neighborSetEmbedding`. -/
@@ -804,7 +812,7 @@ noncomputable def IsTopologicalMinorModel.neighborSetEmbedding {H : SimpleGraph 
 lemma IsTopologicalMinorModel.neighborSetEmbedding_apply_coe {H : SimpleGraph W}
     {G : SimpleGraph V} {f : W → V} (hf : IsTopologicalMinorModel H G f) (w : W)
     (u : H.neighborSet w) :
-    ((hf.neighborSetEmbedding w u : G.neighborSet (f w)) : V) = (hf.2.choose u.2).snd := rfl
+    ((hf.neighborSetEmbedding w u : G.neighborSet (f w)) : V) = (hf.2.choose u.property).snd := rfl
 
 /-- Extended-cardinality neighborhood monotonicity at every branch vertex of a topological minor
 model: $|N_H(w)| \le |N_G(f(w))|$ in `ℕ∞` without finiteness assumptions. -/
@@ -838,7 +846,7 @@ minor of the edgeless graph on `Fin 2`. -/
 theorem not_isTopologicalMinor_completeGraph_fin2_bot_fin2 :
     ¬ IsTopologicalMinor (completeGraph (Fin 2)) (⊥ : SimpleGraph (Fin 2)) := by
   rintro ⟨f, hf⟩
-  have h := (hf.neighborSetEmbedding (0 : Fin 2) ⟨1, by decide⟩).2
+  have h := (hf.neighborSetEmbedding (0 : Fin 2) ⟨1, by decide⟩).property
   exact h
 
 end BasicProperties

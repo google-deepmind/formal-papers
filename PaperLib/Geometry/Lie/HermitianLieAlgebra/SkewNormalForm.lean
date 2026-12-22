@@ -23,6 +23,11 @@ inner product spaces:
 
 * `PaperLib.LieAlgebra.isLieAbelian_of_isSolvable_of_skewAdjoint`.
 * `PaperLib.LieAlgebra.exists_orthonormalBasis_skewAdjoint_family`.
+
+## References
+
+* Dongmei Zhang, Fangyang Zheng, *Flat Hermitian Lie algebras are Kähler*, arXiv:2504.08512
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ private lemma isLieAbelian_of_derivedSeries_one_abelian {E : Type*} [NormedAddCo
     IsLieAbelian K := by
   have hcomm_mem : ∀ X : K, ∀ Z : derivedSeries ℝ K 1, ⁅X, (Z : K)⁆ = 0 := by
     intro X Z
-    have hXZ : ⁅X, (Z : K)⁆ ∈ derivedSeries ℝ K 1 := (derivedSeries ℝ K 1).lie_mem Z.2
+    have hXZ : ⁅X, (Z : K)⁆ ∈ derivedSeries ℝ K 1 := (derivedSeries ℝ K 1).lie_mem Z.property
     let W : derivedSeries ℝ K 1 := ⟨⁅X, (Z : K)⁆, hXZ⟩
     have hZ_XZ : ⁅(Z : K), (W : K)⁆ = 0 := by
       have h0 : ⁅Z, W⁆ = 0 := LieModule.IsTrivial.trivial Z W
@@ -97,7 +102,7 @@ private lemma isLieAbelian_of_derivedSeries_one_abelian {E : Type*} [NormedAddCo
           ((W : K) : Module.End ℝ E) ∘ₗ ((Z : K) : Module.End ℝ E) = 0 :=
         congrArg (fun a : K ↦ (a : Module.End ℝ E)) hZ_XZ
       rw [hbr1, trace_bracket_comp_eq, ← hbr1, hbr2, LinearMap.comp_zero, map_zero]
-    exact Subtype.ext (eq_zero_of_trace_comp_self_eq_zero (hskew _ (W : K).2) htr)
+    exact Subtype.ext (eq_zero_of_trace_comp_self_eq_zero (hskew _ (W : K).property) htr)
   have hder_bot : derivedSeries ℝ K 1 = ⊥ := by
     rw [eq_bot_iff]; intro Z hZ
     rw [LieSubmodule.mem_bot]
@@ -124,7 +129,7 @@ private lemma isLieAbelian_of_derivedSeries_one_abelian {E : Type*} [NormedAddCo
       | smul c u _ hu =>
         change LinearMap.trace ℝ E ((c • (u : Module.End ℝ E)) ∘ₗ (Z : Module.End ℝ E)) = 0
         rw [LinearMap.smul_comp, map_smul, hu, smul_zero]
-    exact Subtype.ext (eq_zero_of_trace_comp_self_eq_zero (hskew _ Z.2) (htr_left Z hZspan))
+    exact Subtype.ext (eq_zero_of_trace_comp_self_eq_zero (hskew _ Z.property) (htr_left Z hZspan))
   rw [← LieAlgebra.abelian_iff_derived_one_eq_bot,
     lie_abelian_iff_equiv_lie_abelian LieIdeal.topEquiv] at hder_bot
   exact hder_bot
@@ -151,7 +156,7 @@ theorem isLieAbelian_of_isSolvable_of_skewAdjoint {E : Type*} [NormedAddCommGrou
       let Ksub : LieSubalgebra ℝ (Module.End ℝ E) := ι.range
       have hKsub_skew : ∀ A ∈ Ksub, ∀ x y : E, ⟪A x, y⟫ + ⟪x, A y⟫ = 0 := by
         rintro A ⟨a, rfl⟩ x y
-        exact hskew a.1.1 a.1.2 x y
+        exact hskew a.val.val a.val.property x y
       have heq_I : I ≃ₗ⁅ℝ⁆ Ksub :=
         LieEquiv.ofInjective ι (Subtype.val_injective.comp Subtype.val_injective)
       have hI_ab : IsLieAbelian Ksub := by
@@ -163,7 +168,7 @@ theorem isLieAbelian_of_isSolvable_of_skewAdjoint {E : Type*} [NormedAddCommGrou
             rw [LieAlgebra.derivedSeriesOfIdeal_succ, LieAlgebra.derivedSeriesOfIdeal_zero,
               LieAlgebra.derivedSeries_def, LieAlgebra.derivedSeriesOfIdeal_succ]
           let f : derivedSeries ℝ I 1 →ₗ⁅ℝ⁆ derivedSeries ℝ K (k + 1) :=
-            { toFun := fun x ↦ ⟨x.1.1, LieIdeal.mem_comap.mp (hle x.2)⟩
+            { toFun := fun x ↦ ⟨x.val.val, LieIdeal.mem_comap.mp (hle x.property)⟩
               map_add' := fun _ _ ↦ rfl
               map_smul' := fun _ _ ↦ rfl
               map_lie' := fun {a b} ↦ rfl }
@@ -171,15 +176,15 @@ theorem isLieAbelian_of_isSolvable_of_skewAdjoint {E : Type*} [NormedAddCommGrou
             Subtype.ext (Subtype.ext (congrArg (fun z : derivedSeries ℝ K (k + 1) ↦ (z : K)) hab))
           exact hfinj.isLieAbelian hk1
         let g : derivedSeries ℝ Ksub 1 →ₗ⁅ℝ⁆ derivedSeries ℝ I 1 :=
-          { toFun := fun x ↦ ⟨heq_I.symm x.1, by
+          { toFun := fun x ↦ ⟨heq_I.symm x.val, by
               have hmem := (LieIdeal.derivedSeries_map_le (f := heq_I.symm.toLieHom) 1)
-                (LieIdeal.mem_map x.2)
+                (LieIdeal.mem_map x.property)
               exact hmem⟩
-            map_add' := fun a b ↦ Subtype.ext (map_add heq_I.symm a.1 b.1)
-            map_smul' := fun c a ↦ Subtype.ext (map_smul heq_I.symm c a.1)
-            map_lie' := fun {a b} ↦ Subtype.ext (LieHom.map_lie heq_I.symm.toLieHom a.1 b.1) }
+            map_add' := fun a b ↦ Subtype.ext (map_add heq_I.symm a.val b.val)
+            map_smul' := fun c a ↦ Subtype.ext (map_smul heq_I.symm c a.val)
+            map_lie' := fun {a b} ↦ Subtype.ext (LieHom.map_lie heq_I.symm.toLieHom a.val b.val) }
         have hginj : Function.Injective g := fun a b hab ↦ by
-          have hab' : heq_I.symm a.1 = heq_I.symm b.1 :=
+          have hab' : heq_I.symm a.val = heq_I.symm b.val :=
             congrArg (fun z : derivedSeries ℝ I 1 ↦ (z : I)) hab
           exact Subtype.ext (heq_I.symm.injective hab')
         exact hginj.isLieAbelian hI1_ab
@@ -272,44 +277,44 @@ private lemma combine_orthonormalBasis_of_submodules {E : Type*} [NormedAddCommG
     {p₁ p₂ : ℕ} (ε₁ : OrthonormalBasis (Fin (2 * p₁)) ℝ W)
     (ε₂ : OrthonormalBasis (Fin (2 * p₂)) ℝ Wᗮ) :
     ∃ ε : OrthonormalBasis (Fin (2 * (p₁ + p₂))) ℝ E,
-      (∀ i : Fin p₁, (ε ⟨2 * i.1, by omega⟩ : E) = (ε₁ ⟨2 * i.1, by omega⟩ : E) ∧
-        (ε ⟨2 * i.1 + 1, by omega⟩ : E) = (ε₁ ⟨2 * i.1 + 1, by omega⟩ : E)) ∧
-      (∀ i : Fin p₂, (ε ⟨2 * (p₁ + i.1), by omega⟩ : E) = (ε₂ ⟨2 * i.1, by omega⟩ : E) ∧
-        (ε ⟨2 * (p₁ + i.1) + 1, by omega⟩ : E) = (ε₂ ⟨2 * i.1 + 1, by omega⟩ : E)) := by
+      (∀ i : Fin p₁, (ε ⟨2 * i.val, by omega⟩ : E) = (ε₁ ⟨2 * i.val, by omega⟩ : E) ∧
+        (ε ⟨2 * i.val + 1, by omega⟩ : E) = (ε₁ ⟨2 * i.val + 1, by omega⟩ : E)) ∧
+      (∀ i : Fin p₂, (ε ⟨2 * (p₁ + i.val), by omega⟩ : E) = (ε₂ ⟨2 * i.val, by omega⟩ : E) ∧
+        (ε ⟨2 * (p₁ + i.val) + 1, by omega⟩ : E) = (ε₂ ⟨2 * i.val + 1, by omega⟩ : E)) := by
   let v : Fin (2 * (p₁ + p₂)) → E := fun k ↦
-    if hk : k.1 < 2 * p₁ then (ε₁ ⟨k.1, hk⟩ : E)
-    else (ε₂ ⟨k.1 - 2 * p₁, by omega⟩ : E)
+    if hk : k.val < 2 * p₁ then (ε₁ ⟨k.val, hk⟩ : E)
+    else (ε₂ ⟨k.val - 2 * p₁, by omega⟩ : E)
   have hon : Orthonormal ℝ v := by
     rw [orthonormal_iff_ite]; intro i j
-    by_cases hi : i.1 < 2 * p₁ <;> by_cases hj : j.1 < 2 * p₁
+    by_cases hi : i.val < 2 * p₁ <;> by_cases hj : j.val < 2 * p₁
     · simp only [v, hi, hj, ↓reduceDIte]
-      change ⟪ε₁ ⟨i.1, hi⟩, ε₁ ⟨j.1, hj⟩⟫ = if i = j then 1 else 0
+      change ⟪ε₁ ⟨i.val, hi⟩, ε₁ ⟨j.val, hj⟩⟫ = if i = j then 1 else 0
       by_cases hij : i = j
       · subst hij; simp
-      · have hij' : (⟨i.1, hi⟩ : Fin (2 * p₁)) ≠ ⟨j.1, hj⟩ := fun h ↦
-          hij (Fin.ext (congrArg (fun x : Fin (2 * p₁) ↦ x.1) h))
+      · have hij' : (⟨i.val, hi⟩ : Fin (2 * p₁)) ≠ ⟨j.val, hj⟩ := fun h ↦
+          hij (Fin.ext (congrArg (fun x : Fin (2 * p₁) ↦ x.val) h))
         simp [hij, hij']
     · simp only [v, hi, hj, ↓reduceDIte]
       have hij : i ≠ j := fun h ↦ by subst h; exact hj hi
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hij)]
-      exact (Submodule.mem_orthogonal W _).mp (ε₂ ⟨j.1 - 2 * p₁, by omega⟩).2 _
-        (ε₁ ⟨i.1, hi⟩).2
+      exact (Submodule.mem_orthogonal W _).mp (ε₂ ⟨j.val - 2 * p₁, by omega⟩).property _
+        (ε₁ ⟨i.val, hi⟩).property
     · simp only [v, hi, hj, ↓reduceDIte]
       have hij : i ≠ j := fun h ↦ by subst h; exact hi hj
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h hij), real_inner_comm]
-      exact (Submodule.mem_orthogonal W _).mp (ε₂ ⟨i.1 - 2 * p₁, by omega⟩).2 _
-        (ε₁ ⟨j.1, hj⟩).2
+      exact (Submodule.mem_orthogonal W _).mp (ε₂ ⟨i.val - 2 * p₁, by omega⟩).property _
+        (ε₁ ⟨j.val, hj⟩).property
     · simp only [v, hi, hj, ↓reduceDIte]
-      change ⟪ε₂ ⟨i.1 - 2 * p₁, by omega⟩, ε₂ ⟨j.1 - 2 * p₁, by omega⟩⟫ =
+      change ⟪ε₂ ⟨i.val - 2 * p₁, by omega⟩, ε₂ ⟨j.val - 2 * p₁, by omega⟩⟫ =
         if i = j then 1 else 0
       rw [ε₂.inner_eq_ite]
       split_ifs with hij1 hij2 hij2
       · rfl
       · exfalso; apply hij2; refine Fin.ext ?_
-        have h1 : i.1 - 2 * p₁ = j.1 - 2 * p₁ := congrArg Fin.val hij1
+        have h1 : i.val - 2 * p₁ = j.val - 2 * p₁ := congrArg Fin.val hij1
         omega
       · exfalso; apply hij1; refine Fin.ext ?_
-        have : i.1 = j.1 := congrArg Fin.val hij2
+        have : i.val = j.val := congrArg Fin.val hij2
         dsimp; omega
       · rfl
   have hsp : ⊤ ≤ Submodule.span ℝ (Set.range v) := by
@@ -322,7 +327,7 @@ private lemma combine_orthonormalBasis_of_submodules {E : Type*} [NormedAddCommG
         simpa using congrArg (fun z : W ↦ (z : E)) hw₁_sum
       rw [hw₁_E]
       refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
-      refine Submodule.subset_span ⟨⟨i.1, by omega⟩, ?_⟩
+      refine Submodule.subset_span ⟨⟨i.val, by omega⟩, ?_⟩
       simp [v, i.isLt]
     · have hw₂_sum : (⟨w₂, hw₂⟩ : Wᗮ) =
           ∑ i : Fin (2 * p₂), ε₂.repr ⟨w₂, hw₂⟩ i • ε₂ i := (ε₂.sum_repr ⟨w₂, hw₂⟩).symm
@@ -330,8 +335,8 @@ private lemma combine_orthonormalBasis_of_submodules {E : Type*} [NormedAddCommG
         simpa using congrArg (fun z : Wᗮ ↦ (z : E)) hw₂_sum
       rw [hw₂_E]
       refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ ?_
-      refine Submodule.subset_span ⟨⟨2 * p₁ + i.1, by omega⟩, ?_⟩
-      have hlt : ¬ (2 * p₁ + i.1 < 2 * p₁) := by omega
+      refine Submodule.subset_span ⟨⟨2 * p₁ + i.val, by omega⟩, ?_⟩
+      have hlt : ¬ (2 * p₁ + i.val < 2 * p₁) := by omega
       simp [v, hlt]
   let ε := OrthonormalBasis.mk hon hsp
   refine ⟨ε, fun i ↦ ?_, fun i ↦ ?_⟩
@@ -360,8 +365,8 @@ private lemma combine_two_dim_and_complement {E : Type*} [NormedAddCommGroup E]
     ∃ ε : OrthonormalBasis (Fin (2 * (1 + p₂))) ℝ E,
       (ε ⟨0, by omega⟩ : E) = (ε₁ ⟨0, by omega⟩ : E) ∧
       (ε ⟨1, by omega⟩ : E) = (ε₁ ⟨1, by omega⟩ : E) ∧
-      (∀ i : Fin p₂, (ε ⟨2 * (1 + i.1), by omega⟩ : E) = (ε₂ ⟨2 * i.1, by omega⟩ : E) ∧
-        (ε ⟨2 * (1 + i.1) + 1, by omega⟩ : E) = (ε₂ ⟨2 * i.1 + 1, by omega⟩ : E)) := by
+      (∀ i : Fin p₂, (ε ⟨2 * (1 + i.val), by omega⟩ : E) = (ε₂ ⟨2 * i.val, by omega⟩ : E) ∧
+        (ε ⟨2 * (1 + i.val) + 1, by omega⟩ : E) = (ε₂ ⟨2 * i.val + 1, by omega⟩ : E)) := by
   let ε₁' : OrthonormalBasis (Fin (2 * 1)) ℝ W := ε₁.reindex (finCongr rfl)
   obtain ⟨ε, h1, h2⟩ := combine_orthonormalBasis_of_submodules (W := W) ε₁' ε₂
   refine ⟨ε, ?_, ?_, h2⟩
@@ -414,10 +419,10 @@ private lemma two_dim_orthonormalBasis_of_complex {E : Type*} [NormedAddCommGrou
 private lemma combine_linearMaps {H : Type*} [AddCommGroup H] [Module ℝ H] {p₁ p₂ : ℕ}
     (f₁ : H →ₗ[ℝ] (Fin p₁ → ℝ)) (f₂ : H →ₗ[ℝ] (Fin p₂ → ℝ)) :
     ∃ f : H →ₗ[ℝ] (Fin (p₁ + p₂) → ℝ),
-      (∀ x : H, ∀ i : Fin p₁, f x ⟨i.1, by omega⟩ = f₁ x i) ∧
-      (∀ x : H, ∀ i : Fin p₂, f x ⟨p₁ + i.1, by omega⟩ = f₂ x i) := by
+      (∀ x : H, ∀ i : Fin p₁, f x ⟨i.val, by omega⟩ = f₁ x i) ∧
+      (∀ x : H, ∀ i : Fin p₂, f x ⟨p₁ + i.val, by omega⟩ = f₂ x i) := by
   let f : H →ₗ[ℝ] (Fin (p₁ + p₂) → ℝ) :=
-    { toFun := fun x j ↦ if hj : j.1 < p₁ then f₁ x ⟨j.1, hj⟩ else f₂ x ⟨j.1 - p₁, by omega⟩
+    { toFun := fun x j ↦ if hj : j.val < p₁ then f₁ x ⟨j.val, hj⟩ else f₂ x ⟨j.val - p₁, by omega⟩
       map_add' := fun x y ↦ by
         ext j; dsimp only [Pi.add_apply]
         split_ifs <;> simp
@@ -425,15 +430,15 @@ private lemma combine_linearMaps {H : Type*} [AddCommGroup H] [Module ℝ H] {p�
         ext j; dsimp only [RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
         split_ifs <;> simp }
   refine ⟨f, fun x i ↦ ?_, fun x i ↦ ?_⟩
-  · change (if hj : i.1 < p₁ then f₁ x ⟨i.1, hj⟩ else f₂ x ⟨i.1 - p₁, by omega⟩) = f₁ x i
+  · change (if hj : i.val < p₁ then f₁ x ⟨i.val, hj⟩ else f₂ x ⟨i.val - p₁, by omega⟩) = f₁ x i
     split_ifs with h
     · rfl
     · exact absurd i.isLt h
-  · change (if hj : p₁ + i.1 < p₁ then f₁ x ⟨p₁ + i.1, hj⟩
-      else f₂ x ⟨p₁ + i.1 - p₁, by omega⟩) = f₂ x i
+  · change (if hj : p₁ + i.val < p₁ then f₁ x ⟨p₁ + i.val, hj⟩
+      else f₂ x ⟨p₁ + i.val - p₁, by omega⟩) = f₂ x i
     split_ifs with h
     · exfalso; omega
-    · have : (⟨p₁ + i.1 - p₁, by omega⟩ : Fin p₂) = i := Fin.ext (by dsimp; omega)
+    · have : (⟨p₁ + i.val - p₁, by omega⟩ : Fin p₂) = i := Fin.ext (by dsimp; omega)
       rw [this]
 
 private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
@@ -447,8 +452,8 @@ private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
       ∃ (p : ℕ) (ε : OrthonormalBasis (Fin (2 * p)) ℝ E) (f : H →ₗ[ℝ] (Fin p → ℝ)),
         (∀ i : Fin p, ∃ x : H, f x i ≠ 0) ∧
         ∀ (x : H) (i : Fin p),
-          ρ x (ε ⟨2 * i.1, by omega⟩) = f x i • ε ⟨2 * i.1 + 1, by omega⟩ ∧
-          ρ x (ε ⟨2 * i.1 + 1, by omega⟩) = -(f x i) • ε ⟨2 * i.1, by omega⟩ := by
+          ρ x (ε ⟨2 * i.val, by omega⟩) = f x i • ε ⟨2 * i.val + 1, by omega⟩ ∧
+          ρ x (ε ⟨2 * i.val + 1, by omega⟩) = -(f x i) • ε ⟨2 * i.val, by omega⟩ := by
   intro n
   induction n with
   | zero =>
@@ -472,8 +477,8 @@ private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
         ∃ (p : ℕ) (ε : OrthonormalBasis (Fin (2 * p)) ℝ E) (f : H →ₗ[ℝ] (Fin p → ℝ)),
           (∀ i : Fin p, ∃ x : H, f x i ≠ 0) ∧
           ∀ (x : H) (i : Fin p),
-            ρ x (ε ⟨2 * i.1, by omega⟩) = f x i • ε ⟨2 * i.1 + 1, by omega⟩ ∧
-            ρ x (ε ⟨2 * i.1 + 1, by omega⟩) = -(f x i) • ε ⟨2 * i.1, by omega⟩ := by
+            ρ x (ε ⟨2 * i.val, by omega⟩) = f x i • ε ⟨2 * i.val + 1, by omega⟩ ∧
+            ρ x (ε ⟨2 * i.val + 1, by omega⟩) = -(f x i) • ε ⟨2 * i.val, by omega⟩ := by
       intro W hWbot hWtop hWinv
       have hW_orth_inv : ∀ x : H, ∀ v ∈ Wᗮ, ρ x v ∈ Wᗮ := fun x ↦
         skew_orthogonal_invariant (hskew x) (hWinv x)
@@ -494,68 +499,68 @@ private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
       have hle1 : Module.finrank ℝ W ≤ n := by omega
       have hle2 : Module.finrank ℝ Wᗮ ≤ n := by omega
       obtain ⟨p₁, ε₁, f₁, hf₁_ne, hf₁⟩ := ih hle1 ρ₁
-        (fun x u v ↦ hskew x u.1 v.1)
+        (fun x u v ↦ hskew x u.val v.val)
         (fun x y ↦ by ext ⟨w, hw⟩; exact LinearMap.congr_fun (hcomm x y) w)
-        (fun v hv ↦ Subtype.ext (hker v.1 fun x ↦ congrArg Subtype.val (hv x)))
+        (fun v hv ↦ Subtype.ext (hker v.val fun x ↦ congrArg Subtype.val (hv x)))
       obtain ⟨p₂, ε₂, f₂, hf₂_ne, hf₂⟩ := ih hle2 ρ₂
-        (fun x u v ↦ hskew x u.1 v.1)
+        (fun x u v ↦ hskew x u.val v.val)
         (fun x y ↦ by ext ⟨w, hw⟩; exact LinearMap.congr_fun (hcomm x y) w)
-        (fun v hv ↦ Subtype.ext (hker v.1 fun x ↦ congrArg Subtype.val (hv x)))
+        (fun v hv ↦ Subtype.ext (hker v.val fun x ↦ congrArg Subtype.val (hv x)))
       obtain ⟨ε, hε1, hε2⟩ := combine_orthonormalBasis_of_submodules ε₁ ε₂
       obtain ⟨f, hf1, hf2⟩ := combine_linearMaps f₁ f₂
       refine ⟨p₁ + p₂, ε, f, fun i ↦ ?_, fun x i ↦ ?_⟩
-      · by_cases hi : i.1 < p₁
-        · obtain ⟨x, hx⟩ := hf₁_ne ⟨i.1, hi⟩
+      · by_cases hi : i.val < p₁
+        · obtain ⟨x, hx⟩ := hf₁_ne ⟨i.val, hi⟩
           refine ⟨x, ?_⟩
-          have hi' : i = ⟨i.1, by omega⟩ := Fin.ext rfl
-          rw [hi', hf1 x ⟨i.1, hi⟩]; exact hx
-        · obtain ⟨x, hx⟩ := hf₂_ne ⟨i.1 - p₁, by omega⟩
+          have hi' : i = ⟨i.val, by omega⟩ := Fin.ext rfl
+          rw [hi', hf1 x ⟨i.val, hi⟩]; exact hx
+        · obtain ⟨x, hx⟩ := hf₂_ne ⟨i.val - p₁, by omega⟩
           refine ⟨x, ?_⟩
-          have hi' : i = ⟨p₁ + (i.1 - p₁), by omega⟩ := Fin.ext (by dsimp; omega)
-          rw [hi', hf2 x ⟨i.1 - p₁, by omega⟩]; exact hx
-      · by_cases hi : i.1 < p₁
-        · obtain ⟨ha, hb⟩ := hε1 ⟨i.1, hi⟩
-          obtain ⟨hfa, hfb⟩ := hf₁ x ⟨i.1, hi⟩
-          have hfa' : ρ x (ε₁ ⟨2 * i.1, by omega⟩ : E) =
-              f₁ x ⟨i.1, hi⟩ • (ε₁ ⟨2 * i.1 + 1, by omega⟩ : E) := by
+          have hi' : i = ⟨p₁ + (i.val - p₁), by omega⟩ := Fin.ext (by dsimp; omega)
+          rw [hi', hf2 x ⟨i.val - p₁, by omega⟩]; exact hx
+      · by_cases hi : i.val < p₁
+        · obtain ⟨ha, hb⟩ := hε1 ⟨i.val, hi⟩
+          obtain ⟨hfa, hfb⟩ := hf₁ x ⟨i.val, hi⟩
+          have hfa' : ρ x (ε₁ ⟨2 * i.val, by omega⟩ : E) =
+              f₁ x ⟨i.val, hi⟩ • (ε₁ ⟨2 * i.val + 1, by omega⟩ : E) := by
             simpa [ρ₁] using congrArg Subtype.val hfa
-          have hfb' : ρ x (ε₁ ⟨2 * i.1 + 1, by omega⟩ : E) =
-              -(f₁ x ⟨i.1, hi⟩) • (ε₁ ⟨2 * i.1, by omega⟩ : E) := by
+          have hfb' : ρ x (ε₁ ⟨2 * i.val + 1, by omega⟩ : E) =
+              -(f₁ x ⟨i.val, hi⟩) • (ε₁ ⟨2 * i.val, by omega⟩ : E) := by
             simpa [ρ₁] using congrArg Subtype.val hfb
-          have hfeq : f x i = f₁ x ⟨i.1, hi⟩ := by
-            have hi' : i = ⟨(⟨i.1, hi⟩ : Fin p₁).1, by omega⟩ := Fin.ext rfl
+          have hfeq : f x i = f₁ x ⟨i.val, hi⟩ := by
+            have hi' : i = ⟨(⟨i.val, hi⟩ : Fin p₁).val, by omega⟩ := Fin.ext rfl
             calc
-              f x i = f x ⟨(⟨i.1, hi⟩ : Fin p₁).1, by omega⟩ := congrArg (f x) hi'
-              _ = f₁ x ⟨i.1, hi⟩ := hf1 x ⟨i.1, hi⟩
-          rw [show (⟨2 * i.1, by omega⟩ : Fin (2 * (p₁ + p₂))) =
-              ⟨2 * (⟨i.1, hi⟩ : Fin p₁).1, by omega⟩ from rfl,
-            show (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * (p₁ + p₂))) =
-              ⟨2 * (⟨i.1, hi⟩ : Fin p₁).1 + 1, by omega⟩ from rfl,
+              f x i = f x ⟨(⟨i.val, hi⟩ : Fin p₁).val, by omega⟩ := congrArg (f x) hi'
+              _ = f₁ x ⟨i.val, hi⟩ := hf1 x ⟨i.val, hi⟩
+          rw [show (⟨2 * i.val, by omega⟩ : Fin (2 * (p₁ + p₂))) =
+              ⟨2 * (⟨i.val, hi⟩ : Fin p₁).val, by omega⟩ from rfl,
+            show (⟨2 * i.val + 1, by omega⟩ : Fin (2 * (p₁ + p₂))) =
+              ⟨2 * (⟨i.val, hi⟩ : Fin p₁).val + 1, by omega⟩ from rfl,
             ha, hb, hfa', hfb', hfeq]
           exact ⟨rfl, rfl⟩
-        · obtain ⟨ha, hb⟩ := hε2 ⟨i.1 - p₁, by omega⟩
-          obtain ⟨hfa, hfb⟩ := hf₂ x ⟨i.1 - p₁, by omega⟩
-          have hfa' : ρ x (ε₂ ⟨2 * (i.1 - p₁), by omega⟩ : E) =
-              f₂ x ⟨i.1 - p₁, by omega⟩ • (ε₂ ⟨2 * (i.1 - p₁) + 1, by omega⟩ : E) := by
+        · obtain ⟨ha, hb⟩ := hε2 ⟨i.val - p₁, by omega⟩
+          obtain ⟨hfa, hfb⟩ := hf₂ x ⟨i.val - p₁, by omega⟩
+          have hfa' : ρ x (ε₂ ⟨2 * (i.val - p₁), by omega⟩ : E) =
+              f₂ x ⟨i.val - p₁, by omega⟩ • (ε₂ ⟨2 * (i.val - p₁) + 1, by omega⟩ : E) := by
             simpa [ρ₂] using congrArg Subtype.val hfa
-          have hfb' : ρ x (ε₂ ⟨2 * (i.1 - p₁) + 1, by omega⟩ : E) =
-              -(f₂ x ⟨i.1 - p₁, by omega⟩) • (ε₂ ⟨2 * (i.1 - p₁), by omega⟩ : E) := by
+          have hfb' : ρ x (ε₂ ⟨2 * (i.val - p₁) + 1, by omega⟩ : E) =
+              -(f₂ x ⟨i.val - p₁, by omega⟩) • (ε₂ ⟨2 * (i.val - p₁), by omega⟩ : E) := by
             simpa [ρ₂] using congrArg Subtype.val hfb
-          have ha' : (ε ⟨2 * i.1, by omega⟩ : E) =
-              (ε₂ ⟨2 * (i.1 - p₁), by omega⟩ : E) := by
-            rw [show (⟨2 * i.1, by omega⟩ : Fin (2 * (p₁ + p₂))) =
-              ⟨2 * (p₁ + (i.1 - p₁)), by omega⟩ from Fin.ext (by dsimp; omega)]
+          have ha' : (ε ⟨2 * i.val, by omega⟩ : E) =
+              (ε₂ ⟨2 * (i.val - p₁), by omega⟩ : E) := by
+            rw [show (⟨2 * i.val, by omega⟩ : Fin (2 * (p₁ + p₂))) =
+              ⟨2 * (p₁ + (i.val - p₁)), by omega⟩ from Fin.ext (by dsimp; omega)]
             exact ha
-          have hb' : (ε ⟨2 * i.1 + 1, by omega⟩ : E) =
-              (ε₂ ⟨2 * (i.1 - p₁) + 1, by omega⟩ : E) := by
-            rw [show (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * (p₁ + p₂))) =
-              ⟨2 * (p₁ + (i.1 - p₁)) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
+          have hb' : (ε ⟨2 * i.val + 1, by omega⟩ : E) =
+              (ε₂ ⟨2 * (i.val - p₁) + 1, by omega⟩ : E) := by
+            rw [show (⟨2 * i.val + 1, by omega⟩ : Fin (2 * (p₁ + p₂))) =
+              ⟨2 * (p₁ + (i.val - p₁)) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
             exact hb
-          have hfeq : f x i = f₂ x ⟨i.1 - p₁, by omega⟩ := by
-            have hi' : i = ⟨p₁ + (i.1 - p₁), by omega⟩ := Fin.ext (by dsimp; omega)
+          have hfeq : f x i = f₂ x ⟨i.val - p₁, by omega⟩ := by
+            have hi' : i = ⟨p₁ + (i.val - p₁), by omega⟩ := Fin.ext (by dsimp; omega)
             calc
-              f x i = f x ⟨p₁ + (i.1 - p₁), by omega⟩ := congrArg (f x) hi'
-              _ = f₂ x ⟨i.1 - p₁, by omega⟩ := hf2 x ⟨i.1 - p₁, by omega⟩
+              f x i = f x ⟨p₁ + (i.val - p₁), by omega⟩ := congrArg (f x) hi'
+              _ = f₂ x ⟨i.val - p₁, by omega⟩ := hf2 x ⟨i.val - p₁, by omega⟩
           rw [ha', hb', hfa', hfb', hfeq]
           exact ⟨rfl, rfl⟩
     obtain ⟨v₀, hv₀⟩ := exists_ne (0 : E)
@@ -702,9 +707,9 @@ private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
         have hdim_sum := Submodule.finrank_add_finrank_orthogonal W
         have hle2 : Module.finrank ℝ Wᗮ ≤ n := by omega
         obtain ⟨p₂, ε₂, f₂, hf₂_ne, hf₂⟩ := ih hle2 ρ₂
-          (fun x u v ↦ hskew x u.1 v.1)
+          (fun x u v ↦ hskew x u.val v.val)
           (fun x y ↦ by ext ⟨w, hw⟩; exact LinearMap.congr_fun (hcomm x y) w)
-          (fun v hv ↦ Subtype.ext (hker v.1 fun x ↦ congrArg Subtype.val (hv x)))
+          (fun v hv ↦ Subtype.ext (hker v.val fun x ↦ congrArg Subtype.val (hv x)))
         obtain ⟨ε₁, hε₁0, hε₁1⟩ := two_dim_orthonormalBasis_of_complex hJ₀_skew hJ₀_sq he₀_norm
         obtain ⟨ε, hε0, hε1, hε2⟩ := combine_two_dim_and_complement ε₁ ε₂
         let f₁ : H →ₗ[ℝ] (Fin 1 → ℝ) :=
@@ -713,7 +718,7 @@ private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
             map_smul' := fun r x ↦ by ext; simp }
         obtain ⟨f, hf1, hf2'⟩ := combine_linearMaps f₁ f₂
         refine ⟨1 + p₂, ε, f, fun i ↦ ?_, fun x i ↦ ?_⟩
-        · by_cases hi : i.1 = 0
+        · by_cases hi : i.val = 0
           · have hi0 : i = ⟨0, by omega⟩ := Fin.ext hi
             refine ⟨x₀, ?_⟩
             rw [hi0, hf1 x₀ ⟨0, by omega⟩]
@@ -723,19 +728,19 @@ private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
             rw [hg0, zero_smul] at hρ0
             have hv0' : ρ x₀ v₀ = 0 := by rw [hρ0]; rfl
             exact hx₀v₀ hv0'
-          · obtain ⟨x, hx⟩ := hf₂_ne ⟨i.1 - 1, by omega⟩
+          · obtain ⟨x, hx⟩ := hf₂_ne ⟨i.val - 1, by omega⟩
             refine ⟨x, ?_⟩
-            have hfeq : f x i = f₂ x ⟨i.1 - 1, by omega⟩ := by
-              have hi' : i = ⟨1 + (i.1 - 1), by omega⟩ := Fin.ext (by dsimp; omega)
+            have hfeq : f x i = f₂ x ⟨i.val - 1, by omega⟩ := by
+              have hi' : i = ⟨1 + (i.val - 1), by omega⟩ := Fin.ext (by dsimp; omega)
               calc
-                f x i = f x ⟨1 + (i.1 - 1), by omega⟩ := congrArg (f x) hi'
-                _ = f₂ x ⟨i.1 - 1, by omega⟩ := hf2' x ⟨i.1 - 1, by omega⟩
+                f x i = f x ⟨1 + (i.val - 1), by omega⟩ := congrArg (f x) hi'
+                _ = f₂ x ⟨i.val - 1, by omega⟩ := hf2' x ⟨i.val - 1, by omega⟩
             rw [hfeq]; exact hx
-        · by_cases hi : i.1 = 0
+        · by_cases hi : i.val = 0
           · have hi0 : i = ⟨0, by omega⟩ := Fin.ext hi
-            have ha0 : (⟨2 * i.1, by omega⟩ : Fin (2 * (1 + p₂))) = ⟨0, by omega⟩ :=
+            have ha0 : (⟨2 * i.val, by omega⟩ : Fin (2 * (1 + p₂))) = ⟨0, by omega⟩ :=
               Fin.ext (by dsimp; omega)
-            have hb0 : (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * (1 + p₂))) = ⟨1, by omega⟩ :=
+            have hb0 : (⟨2 * i.val + 1, by omega⟩ : Fin (2 * (1 + p₂))) = ⟨1, by omega⟩ :=
               Fin.ext (by dsimp; omega)
             have hJJ : J₀ (J₀ e₀) = -e₀ := by
               simpa [LinearMap.comp_apply] using LinearMap.congr_fun hJ₀_sq e₀
@@ -745,36 +750,36 @@ private lemma exists_orthonormalBasis_skewAdjoint_family_aux :
               rw [hε1]; exact hε₁1
             have hfg : f x i = g x := by
               calc
-                f x i = f x ⟨(⟨0, by omega⟩ : Fin 1).1, by omega⟩ := congrArg (f x) hi0
+                f x i = f x ⟨(⟨0, by omega⟩ : Fin 1).val, by omega⟩ := congrArg (f x) hi0
                 _ = f₁ x ⟨0, by omega⟩ := hf1 x ⟨0, by omega⟩
                 _ = g x := rfl
             rw [ha0, hb0, hε0', hε1', hfg]
             constructor
             · rw [hρ_eq x, LinearMap.smul_apply]
             · rw [hρ_eq x, LinearMap.smul_apply, hJJ, smul_neg, neg_smul]
-          · obtain ⟨ha, hb⟩ := hε2 ⟨i.1 - 1, by omega⟩
-            obtain ⟨hfa, hfb⟩ := hf₂ x ⟨i.1 - 1, by omega⟩
-            have hfa' : ρ x (ε₂ ⟨2 * (i.1 - 1), by omega⟩ : E) =
-                f₂ x ⟨i.1 - 1, by omega⟩ • (ε₂ ⟨2 * (i.1 - 1) + 1, by omega⟩ : E) := by
+          · obtain ⟨ha, hb⟩ := hε2 ⟨i.val - 1, by omega⟩
+            obtain ⟨hfa, hfb⟩ := hf₂ x ⟨i.val - 1, by omega⟩
+            have hfa' : ρ x (ε₂ ⟨2 * (i.val - 1), by omega⟩ : E) =
+                f₂ x ⟨i.val - 1, by omega⟩ • (ε₂ ⟨2 * (i.val - 1) + 1, by omega⟩ : E) := by
               simpa [ρ₂] using congrArg Subtype.val hfa
-            have hfb' : ρ x (ε₂ ⟨2 * (i.1 - 1) + 1, by omega⟩ : E) =
-                -(f₂ x ⟨i.1 - 1, by omega⟩) • (ε₂ ⟨2 * (i.1 - 1), by omega⟩ : E) := by
+            have hfb' : ρ x (ε₂ ⟨2 * (i.val - 1) + 1, by omega⟩ : E) =
+                -(f₂ x ⟨i.val - 1, by omega⟩) • (ε₂ ⟨2 * (i.val - 1), by omega⟩ : E) := by
               simpa [ρ₂] using congrArg Subtype.val hfb
-            have ha' : (ε ⟨2 * i.1, by omega⟩ : E) =
-                (ε₂ ⟨2 * (i.1 - 1), by omega⟩ : E) := by
-              rw [show (⟨2 * i.1, by omega⟩ : Fin (2 * (1 + p₂))) =
-                ⟨2 * (1 + (i.1 - 1)), by omega⟩ from Fin.ext (by dsimp; omega)]
+            have ha' : (ε ⟨2 * i.val, by omega⟩ : E) =
+                (ε₂ ⟨2 * (i.val - 1), by omega⟩ : E) := by
+              rw [show (⟨2 * i.val, by omega⟩ : Fin (2 * (1 + p₂))) =
+                ⟨2 * (1 + (i.val - 1)), by omega⟩ from Fin.ext (by dsimp; omega)]
               exact ha
-            have hb' : (ε ⟨2 * i.1 + 1, by omega⟩ : E) =
-                (ε₂ ⟨2 * (i.1 - 1) + 1, by omega⟩ : E) := by
-              rw [show (⟨2 * i.1 + 1, by omega⟩ : Fin (2 * (1 + p₂))) =
-                ⟨2 * (1 + (i.1 - 1)) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
+            have hb' : (ε ⟨2 * i.val + 1, by omega⟩ : E) =
+                (ε₂ ⟨2 * (i.val - 1) + 1, by omega⟩ : E) := by
+              rw [show (⟨2 * i.val + 1, by omega⟩ : Fin (2 * (1 + p₂))) =
+                ⟨2 * (1 + (i.val - 1)) + 1, by omega⟩ from Fin.ext (by dsimp; omega)]
               exact hb
-            have hfeq : f x i = f₂ x ⟨i.1 - 1, by omega⟩ := by
-              have hi' : i = ⟨1 + (i.1 - 1), by omega⟩ := Fin.ext (by dsimp; omega)
+            have hfeq : f x i = f₂ x ⟨i.val - 1, by omega⟩ := by
+              have hi' : i = ⟨1 + (i.val - 1), by omega⟩ := Fin.ext (by dsimp; omega)
               calc
-                f x i = f x ⟨1 + (i.1 - 1), by omega⟩ := congrArg (f x) hi'
-                _ = f₂ x ⟨i.1 - 1, by omega⟩ := hf2' x ⟨i.1 - 1, by omega⟩
+                f x i = f x ⟨1 + (i.val - 1), by omega⟩ := congrArg (f x) hi'
+                _ = f₂ x ⟨i.val - 1, by omega⟩ := hf2' x ⟨i.val - 1, by omega⟩
             rw [ha', hb', hfa', hfb', hfeq]
             exact ⟨rfl, rfl⟩
 
@@ -793,8 +798,8 @@ theorem exists_orthonormalBasis_skewAdjoint_family {E H : Type*} [NormedAddCommG
     ∃ (p : ℕ) (ε : OrthonormalBasis (Fin (2 * p)) ℝ E) (f : H →ₗ[ℝ] (Fin p → ℝ)),
       (∀ i : Fin p, ∃ x : H, f x i ≠ 0) ∧
       ∀ (x : H) (i : Fin p),
-        ρ x (ε ⟨2 * i.1, by omega⟩) = f x i • ε ⟨2 * i.1 + 1, by omega⟩ ∧
-        ρ x (ε ⟨2 * i.1 + 1, by omega⟩) = -(f x i) • ε ⟨2 * i.1, by omega⟩ :=
+        ρ x (ε ⟨2 * i.val, by omega⟩) = f x i • ε ⟨2 * i.val + 1, by omega⟩ ∧
+        ρ x (ε ⟨2 * i.val + 1, by omega⟩) = -(f x i) • ε ⟨2 * i.val, by omega⟩ :=
   exists_orthonormalBasis_skewAdjoint_family_aux (Module.finrank ℝ E) le_rfl ρ hskew hcomm hker
 
 end CommutingSkewAdjoint

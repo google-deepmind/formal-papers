@@ -343,10 +343,10 @@ private lemma exists_psl2R_of_unitDisc_params (u : Circle) (a : Complex.UnitDisc
     ⟨Matrix.GeneralLinearGroup.mkOfDetNeZero B hB_det_pos.ne', by
       simpa [Matrix.GeneralLinearGroup.val_det_apply, Matrix.GeneralLinearGroup.mkOfDetNeZero]
         using hB_det_pos⟩
-  refine ⟨glPosToPSL2R gGL, fun z ↦ ?_⟩
-  rw [UpperHalfPlane.glPosToPSL2R_smul]
+  refine ⟨Matrix.GLPos.toPSL gGL, fun z ↦ ?_⟩
+  rw [Matrix.GLPos.toPSL_smul]
   change (((gGL : GL (Fin 2) ℝ) • z : ℍ) : ℂ) = _
-  rw [UpperHalfPlane.coe_smul_of_det_pos gGL.2]
+  rw [UpperHalfPlane.coe_smul_of_det_pos gGL.property]
   have hzI : (z : ℂ) + Complex.I ≠ 0 := fun h0 ↦ by
     have him := congrArg Complex.im h0
     simp only [Complex.add_im, Complex.I_im, Complex.zero_im, UpperHalfPlane.coe_im] at him
@@ -411,10 +411,10 @@ theorem exists_psl2R_smul_eq_of_biholomorph_upperHalfPlane (φ : ℍ ≃ₘ^ω�
     simp only [g, hw, ↓reduceDIte]
   have hf_maps : MapsTo f (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1) := fun w hw ↦
     hf_eq w hw ▸ (cayleyBiholomorphBallUpperHalfPlane.symm
-      (φ (cayleyBiholomorphBallUpperHalfPlane ⟨w, hw⟩))).2
+      (φ (cayleyBiholomorphBallUpperHalfPlane ⟨w, hw⟩))).property
   have hg_maps : MapsTo g (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1) := fun w hw ↦
     hg_eq w hw ▸ (cayleyBiholomorphBallUpperHalfPlane.symm
-      (φ.symm (cayleyBiholomorphBallUpperHalfPlane ⟨w, hw⟩))).2
+      (φ.symm (cayleyBiholomorphBallUpperHalfPlane ⟨w, hw⟩))).property
   have hgf : LeftInvOn g f (Metric.ball (0 : ℂ) 1) := fun w hw ↦ by
     rw [hg_eq (f w) (hf_maps hw),
       show (⟨f w, hf_maps hw⟩ : Metric.ball (0 : ℂ) 1) =
@@ -1072,15 +1072,15 @@ private theorem not_hasTransitiveBiholomorphAut_of_universalCover_upperHalfPlane
         (fun _ ↦ isOpen_discrete _) (fun x ↦ ⟨x, rfl⟩)
         (fun _ _ hxy ↦ Set.disjoint_singleton.mpr hxy)
     refine Function.Injective.countable
-      (f := fun γ : Γ ↦ (⟨γ.1 • UpperHalfPlane.I, γ.2 UpperHalfPlane.I⟩ :
+      (f := fun γ : Γ ↦ (⟨γ.val • UpperHalfPlane.I, γ.property UpperHalfPlane.I⟩ :
         p ⁻¹' {p UpperHalfPlane.I}))
       fun g₁ g₂ heq ↦ ?_
-    have hact : (g₂.1⁻¹ * g₁.1) • UpperHalfPlane.I = UpperHalfPlane.I := by
-      rw [mul_smul, show g₁.1 • UpperHalfPlane.I = g₂.1 • UpperHalfPlane.I from
+    have hact : (g₂.val⁻¹ * g₁.val) • UpperHalfPlane.I = UpperHalfPlane.I := by
+      rw [mul_smul, show g₁.val • UpperHalfPlane.I = g₂.val • UpperHalfPlane.I from
         congrArg Subtype.val heq, inv_smul_smul]
     by_contra hne
-    have hmul_ne : g₂.1⁻¹ * g₁.1 ≠ 1 := fun h0 ↦ hne (Subtype.ext (inv_mul_eq_one.mp h0).symm)
-    exact hfree _ (Γ.mul_mem (Γ.inv_mem g₂.2) g₁.2) hmul_ne UpperHalfPlane.I hact
+    have hmul_ne : g₂.val⁻¹ * g₁.val ≠ 1 := fun h0 ↦ hne (Subtype.ext (inv_mul_eq_one.mp h0).symm)
+    exact hfree _ (Γ.mul_mem (Γ.inv_mem g₂.property) g₁.property) hmul_ne UpperHalfPlane.I hact
   have hlift : ∀ w : ℍ, ∃ h : PSL(2, ℝ), h • UpperHalfPlane.I = w ∧
       ∀ γ ∈ Γ, h * γ * h⁻¹ ∈ Γ := by
     intro w
@@ -1112,11 +1112,9 @@ private theorem not_hasTransitiveBiholomorphAut_of_universalCover_upperHalfPlane
             invFun := G
             left_inv := fun z ↦ congrFun hGF z
             right_inv := fun z ↦ congrFun hFG z }
-        contMDiff_toFun := ContMDiff.of_comp_isLocalDiffeomorph hp_loc F.continuous (by
-          change ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (p ∘ F)
+        contMDiff_toFun := (hp_loc.comp_contMDiff_iff F.continuous).mp (by
           rw [hFp]; exact Φ.contMDiff.comp hp_loc.contMDiff)
-        contMDiff_invFun := ContMDiff.of_comp_isLocalDiffeomorph hp_loc G.continuous (by
-          change ContMDiff 𝓘(ℂ) 𝓘(ℂ) ω (p ∘ G)
+        contMDiff_invFun := (hp_loc.comp_contMDiff_iff G.continuous).mp (by
           rw [hGp]; exact Φ.symm.contMDiff.comp hp_loc.contMDiff) }
     obtain ⟨h, hh, -⟩ := exists_psl2R_smul_eq_of_biholomorph_upperHalfPlane ψ
     refine ⟨h, (hh UpperHalfPlane.I).symm.trans hF0, fun γ hγ z ↦ ?_⟩
@@ -1141,12 +1139,12 @@ private theorem not_hasTransitiveBiholomorphAut_of_universalCover_upperHalfPlane
     hw_ne (by rw [← hw_act w₁, ← hw_act w₂, (inv_mul_eq_one.mp hh1).symm])
   have hcomm1 : γ₁ * h = h * γ₁ := by
     have h1 : hw w₁ * γ₁ * (hw w₁)⁻¹ = hw w₂ * γ₁ * (hw w₂)⁻¹ :=
-      congrArg (fun x : Γ × Γ ↦ x.1.1) hF_eq
+      congrArg (fun x : Γ × Γ ↦ x.1.val) hF_eq
     simpa [h, mul_assoc] using
       (congrArg (fun x : PSL(2, ℝ) ↦ (hw w₂)⁻¹ * x * hw w₁) h1).symm
   have hcomm2 : γ₂ * h = h * γ₂ := by
     have h1 : hw w₁ * γ₂ * (hw w₁)⁻¹ = hw w₂ * γ₂ * (hw w₂)⁻¹ :=
-      congrArg (fun x : Γ × Γ ↦ x.2.1) hF_eq
+      congrArg (fun x : Γ × Γ ↦ x.2.val) hF_eq
     simpa [h, mul_assoc] using
       (congrArg (fun x : PSL(2, ℝ) ↦ (hw w₂)⁻¹ * x * hw w₁) h1).symm
   exact hnc (psl2R_comm_of_comm_ne_one hh_ne hcomm1 hcomm2)

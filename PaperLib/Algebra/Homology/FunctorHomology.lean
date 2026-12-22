@@ -51,6 +51,11 @@ working in the module category `ModuleCat.{r} k` for an independent universe lev
   `k[Hom_C(c, -)]`, enough projectives in `CMod`, left-derived functor homology `Tor_n^C(G, -)`,
   resolution computation, degree-zero identification, projective vanishing, naturality, and
   equivalence invariance.
+
+## References
+
+* Daniel Graves, *Pirashvili--Richter-type theorems for the reflexive and dihedral homology
+  theories*, arXiv:2401.12884 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -910,7 +915,7 @@ private noncomputable def freeRepHomTo.{r₁, v₁, u₁, w₁} (C : Type u₁) 
     change ((Finsupp.lsum k _) ((freeRep.{r₁} C k c).map f (Finsupp.single s a))) =
       F.map f ((Finsupp.lsum k _) (Finsupp.single s a))
     rw [freeRep_map_single, Finsupp.lsum_single, Finsupp.lsum_single]
-    simp only [LinearEquiv.coe_coe, LinearMap.toSpanSingleton_apply, Equiv.symm_apply_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LinearMap.toSpanSingleton_apply, Equiv.symm_apply_apply,
       Functor.map_comp, ModuleCat.hom_comp, LinearMap.comp_apply, map_smul]
 
 private lemma freeRepHomTo_app_single.{r₁, v₁, u₁, w₁} (C : Type u₁) [Category.{v₁} C]

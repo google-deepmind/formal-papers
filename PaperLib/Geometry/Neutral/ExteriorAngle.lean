@@ -198,9 +198,9 @@ lemma exists_mem_line_sdiff (hM : IsMetricGeometry L d) {l : Set P} (hl : l ∈ 
   obtain ⟨f, hf⟩ := hM.hasRulerPostulate l hl
   obtain ⟨x₀, hx₀⟩ := hf.surjective 0; obtain ⟨x₁, hx₁⟩ := hf.surjective 1
   by_cases h0 : (x₀ : P) = p
-  · exact ⟨x₁, x₁.2, fun h1 ↦ by
+  · exact ⟨x₁, x₁.property, fun h1 ↦ by
       linarith [congrArg f (Subtype.ext (h0.trans (Set.mem_singleton_iff.mp h1).symm))]⟩
-  · exact ⟨x₀, x₀.2, h0⟩
+  · exact ⟨x₀, x₀.property, h0⟩
 
 private lemma mem_ray_or_metricBetween_of_mem_line_sdiff (hM : IsMetricGeometry L d)
     {l : Set P} (hl : l ∈ L) {a b x : P} (ha : a ∈ l) (hb : b ∈ l \ {a}) (hx : x ∈ l \ {a}) :

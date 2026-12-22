@@ -33,6 +33,12 @@ theorems for `2`-trees.
 * **Concrete witnesses**: `SimpleGraph.isTwoTree_diamondGraph`,
   `SimpleGraph.maxDegree_diamondGraph`, `SimpleGraph.isTwoTree_top_fin_three`,
   `SimpleGraph.not_isTwoTree_top_fin_four`, `SimpleGraph.isKTree_three_top_fin_four`.
+
+## References
+
+* MacKenzie Carr, Eun-Kyung Cho, Nicholas Crawford, Vesna Iršič, Leilani Pai, et al., *On the
+  interval coloring impropriety of graphs*, arXiv:2312.14881 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -149,10 +155,10 @@ private lemma isKTree_of_iso_aux :
         have hab : a ≠ b := fun h ↦ hxy (congrArg e h)
         exact e.map_adj_iff.mpr (hUcl ha hb hab)
       · let e' : G.induce {x : V | x ≠ v} ≃g H.induce {y : W | y ≠ e v} :=
-          { toFun := fun x ↦ ⟨e x.1, fun h ↦ x.2 (e.injective h)⟩
-            invFun := fun y ↦ ⟨e.symm y.1, fun h ↦ y.2 (by simpa using congrArg e h)⟩
-            left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-            right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
+          { toFun := fun x ↦ ⟨e x.val, fun h ↦ x.property (e.injective h)⟩
+            invFun := fun y ↦ ⟨e.symm y.val, fun h ↦ y.property (by simpa using congrArg e h)⟩
+            left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+            right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
             map_rel_iff' := by
               intro a b
               exact e.map_rel_iff }
@@ -202,7 +208,7 @@ theorem IsKTree.exists_simplicial_degree_eq {V : Type*} [Fintype V] {G : SimpleG
 
 private lemma degree_induce_ne {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (v : V) (u : {x : V | x ≠ v}) :
-    (G.induce {x : V | x ≠ v}).degree u = ((G.neighborFinset u.1).erase v).card := by
+    (G.induce {x : V | x ≠ v}).degree u = ((G.neighborFinset u.val).erase v).card := by
   let s : Set V := {x : V | x ≠ v}
   have hmap := congrArg Finset.card (G.map_neighborFinset_induce (s := s) u)
   rw [Finset.card_map] at hmap
@@ -213,22 +219,22 @@ private lemma degree_induce_ne {V : Type*} [Fintype V] [DecidableEq V] {G : Simp
 
 private lemma degree_induce_ne_add_one_of_adj {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} {u : {x : V | x ≠ v}}
-    (hadj : G.Adj v u.1) :
-    (G.induce {x : V | x ≠ v}).degree u + 1 = G.degree u.1 := by
-  rw [degree_induce_ne, Finset.card_erase_add_one ((mem_neighborFinset G u.1 v).mpr hadj.symm),
+    (hadj : G.Adj v u.val) :
+    (G.induce {x : V | x ≠ v}).degree u + 1 = G.degree u.val := by
+  rw [degree_induce_ne, Finset.card_erase_add_one ((mem_neighborFinset G u.val v).mpr hadj.symm),
     card_neighborFinset_eq_degree]
 
 private lemma degree_induce_ne_eq_of_not_adj {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {v : V} {u : {x : V | x ≠ v}}
-    (hnadj : ¬ G.Adj v u.1) :
-    (G.induce {x : V | x ≠ v}).degree u = G.degree u.1 := by
+    (hnadj : ¬ G.Adj v u.val) :
+    (G.induce {x : V | x ≠ v}).degree u = G.degree u.val := by
   rw [degree_induce_ne,
     Finset.erase_eq_of_notMem (by simpa [mem_neighborFinset] using fun h ↦ hnadj h.symm),
     card_neighborFinset_eq_degree]
 
 private lemma degree_induce_ne_le {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (v : V) (u : {x : V | x ≠ v}) :
-    (G.induce {x : V | x ≠ v}).degree u ≤ G.degree u.1 := by
+    (G.induce {x : V | x ≠ v}).degree u ≤ G.degree u.val := by
   rw [degree_induce_ne, ← card_neighborFinset_eq_degree]
   exact Finset.card_le_card (Finset.erase_subset _ _)
 
@@ -238,9 +244,9 @@ private lemma card_edgeFinset_eq_induce_ne_add_degree {V : Type*} [Fintype V] [D
   classical
   have hsum :
       ∑ u : V, G.degree u =
-        G.degree v + ∑ u : {x : V | x ≠ v}, G.degree u.1 := by
+        G.degree v + ∑ u : {x : V | x ≠ v}, G.degree u.val := by
     let e : Option {x : V | x ≠ v} ≃ V :=
-      { toFun := fun | none => v | some x => x.1
+      { toFun := fun | none => v | some x => x.val
         invFun := fun x ↦ if hx : x = v then none else some ⟨x, hx⟩
         left_inv := by
           rintro (_ | ⟨x, hx⟩)
@@ -254,22 +260,22 @@ private lemma card_edgeFinset_eq_induce_ne_add_degree {V : Type*} [Fintype V] [D
       Fintype.sum_option]
     rfl
   have hsumSub :
-      ∑ u : {x : V | x ≠ v}, G.degree u.1 =
+      ∑ u : {x : V | x ≠ v}, G.degree u.val =
         (∑ u : {x : V | x ≠ v}, (G.induce {x : V | x ≠ v}).degree u) + G.degree v := by
     have hterm (u : {x : V | x ≠ v}) :
-        G.degree u.1 =
-          (G.induce {x : V | x ≠ v}).degree u + if G.Adj v u.1 then 1 else 0 := by
-      by_cases hadj : G.Adj v u.1
+        G.degree u.val =
+          (G.induce {x : V | x ≠ v}).degree u + if G.Adj v u.val then 1 else 0 := by
+      by_cases hadj : G.Adj v u.val
       · rw [ite_eq_left_iff.mpr (fun h ↦ (h hadj).elim), degree_induce_ne_add_one_of_adj hadj]
       · rw [ite_eq_right_iff.mpr (fun h ↦ (hadj h).elim), degree_induce_ne_eq_of_not_adj hadj,
           add_zero]
     simp_rw [hterm, Finset.sum_add_distrib]
     congr 1
     rw [← card_neighborFinset_eq_degree, Finset.sum_boole, Nat.cast_id]
-    refine Finset.card_bij (fun u _ ↦ u.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun u _ ↦ u.val) ?_ ?_ ?_
     · intro u hu
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
-      exact (mem_neighborFinset G v u.1).mpr hu
+      exact (mem_neighborFinset G v u.val).mpr hu
     · intro _ _ _ _ h
       exact Subtype.ext h
     · intro w hw

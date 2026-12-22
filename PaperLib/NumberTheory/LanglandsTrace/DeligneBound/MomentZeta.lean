@@ -428,7 +428,7 @@ private lemma frobX2k_fix_iff {p d n k m : ℕ} [Fact p.Prime] (hm : 1 ≤ m)
     rw [hfix, hpow_eq] at hiter
     let mkU : ∀ u : (AlgebraicClosure (ZMod p))ˣ,
         (u : AlgebraicClosure (ZMod p)) ∈ FqSubfield p d m → (FqSubfield p d m)ˣ :=
-      fun u hu => Units.mk0 ⟨u.1, hu⟩ fun h0 => u.ne_zero (congr_arg Subtype.val h0)
+      fun u hu => Units.mk0 ⟨u.val, hu⟩ fun h0 => u.ne_zero (congr_arg Subtype.val h0)
     refine ⟨{
       a := mkU x.a ((mem_fqSubfield).mpr hiter.1.symm)
       u := fun r i => mkU (x.u r i) ((mem_fqSubfield).mpr (hiter.2.1 r i).symm)
@@ -446,11 +446,15 @@ private lemma frobX2k_fix_iff {p d n k m : ℕ} [Fact p.Prime] (hm : 1 ≤ m)
   · rintro ⟨y, rfl⟩
     have hiter := frobX2k_iterate_map p d n k m (y.map (FqSubfield p d m).subtype)
     ext1
-    · exact Units.ext (by rw [hiter.1, hpow_eq]; exact mem_fqSubfield.mp (y.a : FqSubfield p d m).2)
+    · exact Units.ext (by
+        rw [hiter.1, hpow_eq]
+        exact mem_fqSubfield.mp (y.a : FqSubfield p d m).property)
     · ext r i
-      rw [hiter.2.1 r i, hpow_eq]; exact mem_fqSubfield.mp (y.u r i : FqSubfield p d m).2
+      rw [hiter.2.1 r i, hpow_eq]
+      exact mem_fqSubfield.mp (y.u r i : FqSubfield p d m).property
     · ext r i
-      rw [hiter.2.2 r i, hpow_eq]; exact mem_fqSubfield.mp (y.v r i : FqSubfield p d m).2
+      rw [hiter.2.2 r i, hpow_eq]
+      exact mem_fqSubfield.mp (y.v r i : FqSubfield p d m).property
 
 /-- **Finite Euler-product approximation for moments**: for every `N : ℕ`, there is an explicit
 integer power series `G ∈ ℤ[[X]]` with `constantCoeff G = 1` whose logarithmic derivative matches
@@ -884,7 +888,7 @@ theorem exists_euler_approx_moment (p d n k : ℕ) [Fact p.Prime] (N : ℕ) :
             let qu : (ZMod p)ˣ := Units.mk0 ((j / per y : ℕ) : ZMod p) hq0
             have hperm : (∑ c : (ZMod p)ˣ, ω ^ (((j / per y : ℕ) : ZMod p) * (c : ZMod p)).val) =
                 ∑ t ∈ Finset.univ.erase (0 : ZMod p), ω ^ t.val := by
-              refine Finset.sum_bij (fun c _ => (qu * c : (ZMod p)ˣ).1)
+              refine Finset.sum_bij (fun c _ => (qu * c : (ZMod p)ˣ).val)
                 (fun c _ => Finset.mem_erase.mpr ⟨(qu * c).ne_zero, Finset.mem_univ _⟩)
                 (fun c₁ _ c₂ _ h => mul_left_cancel (Units.ext h))
                 (fun t ht => ⟨qu⁻¹ * Units.mk0 t (Finset.mem_erase.mp ht).1, Finset.mem_univ _,
@@ -916,7 +920,7 @@ def expSeriesCoeff (M : ℕ → ℤ) : ℕ → ℚ
   | 0 => 1
   | n + 1 =>
     ((n + 1 : ℕ) : ℚ)⁻¹ *
-      ∑ j : Fin (n + 1), (M (j.1 + 1) : ℚ) * expSeriesCoeff M (n - j.1)
+      ∑ j : Fin (n + 1), (M (j.val + 1) : ℚ) * expSeriesCoeff M (n - j.val)
 termination_by n => n
 
 @[simp]
@@ -926,7 +930,7 @@ lemma expSeriesCoeff_zero (M : ℕ → ℤ) : expSeriesCoeff M 0 = 1 := by
 lemma expSeriesCoeff_succ (M : ℕ → ℤ) (n : ℕ) :
     expSeriesCoeff M (n + 1) =
       ((n + 1 : ℕ) : ℚ)⁻¹ *
-        ∑ j : Fin (n + 1), (M (j.1 + 1) : ℚ) * expSeriesCoeff M (n - j.1) := by
+        ∑ j : Fin (n + 1), (M (j.val + 1) : ℚ) * expSeriesCoeff M (n - j.val) := by
   rw [expSeriesCoeff]
 
 /-- The moment zeta series `Z_{2k}(T) = exp(∑_{m ≥ 1} M_{2k}(m) T^m / m) ∈ ℚ[[T]]`. -/
@@ -1017,37 +1021,37 @@ theorem abs_momentZetaCoeff_le (p d n k : ℕ) [Fact p.Prime] :
         have hrec_q : ((momentZetaCoeff p d n k (r + 1) : ℤ) : ℚ) =
             ((r + 1 : ℕ) : ℚ)⁻¹ *
               ∑ j : Fin (r + 1),
-                (hyperKloostermanMoment p d n k (j.1 + 1) : ℚ) *
-                  ((momentZetaCoeff p d n k (r - j.1) : ℤ) : ℚ) := by
+                (hyperKloostermanMoment p d n k (j.val + 1) : ℚ) *
+                  ((momentZetaCoeff p d n k (r - j.val) : ℤ) : ℚ) := by
           have h1 := coeff_momentZetaSeries_eq_intCast p d n k (r + 1)
           rw [momentZetaSeries, PowerSeries.coeff_mk, expSeriesCoeff_succ] at h1
           rw [← h1]
           congr 1
           refine Finset.sum_congr rfl fun j _ => ?_
-          have h2 := coeff_momentZetaSeries_eq_intCast p d n k (r - j.1)
+          have h2 := coeff_momentZetaSeries_eq_intCast p d n k (r - j.val)
           rw [momentZetaSeries, PowerSeries.coeff_mk] at h2
           rw [h2]
         have hrec : (momentZetaCoeff p d n k (r + 1) : ℝ) =
             ((r + 1 : ℕ) : ℝ)⁻¹ *
               ∑ j : Fin (r + 1),
-                (hyperKloostermanMoment p d n k (j.1 + 1) : ℝ) *
-                  (momentZetaCoeff p d n k (r - j.1) : ℝ) := by
+                (hyperKloostermanMoment p d n k (j.val + 1) : ℝ) *
+                  (momentZetaCoeff p d n k (r - j.val) : ℝ) := by
           simpa using congr_arg (Rat.cast (K := ℝ)) hrec_q
         rw [hrec]
         have hr_pos : (0 : ℝ) < ((r + 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos r)
         calc
           ((r + 1 : ℕ) : ℝ)⁻¹ *
               ∑ j : Fin (r + 1),
-                (hyperKloostermanMoment p d n k (j.1 + 1) : ℝ) *
-                  (momentZetaCoeff p d n k (r - j.1) : ℝ)
+                (hyperKloostermanMoment p d n k (j.val + 1) : ℝ) *
+                  (momentZetaCoeff p d n k (r - j.val) : ℝ)
             ≤ ((r + 1 : ℕ) : ℝ)⁻¹ * ∑ _j : Fin (r + 1), C ^ (r + 1) := by
               refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => ?_)
                 (inv_nonneg.mpr hr_pos.le)
               calc
-                (hyperKloostermanMoment p d n k (j.1 + 1) : ℝ) *
-                    (momentZetaCoeff p d n k (r - j.1) : ℝ)
-                  ≤ C ^ (j.1 + 1) * C ^ (r - j.1) :=
-                    mul_le_mul (hM_le (j.1 + 1)) (ih (r - j.1) (by omega)) (hnonneg _)
+                (hyperKloostermanMoment p d n k (j.val + 1) : ℝ) *
+                    (momentZetaCoeff p d n k (r - j.val) : ℝ)
+                  ≤ C ^ (j.val + 1) * C ^ (r - j.val) :=
+                    mul_le_mul (hM_le (j.val + 1)) (ih (r - j.val) (by omega)) (hnonneg _)
                       (pow_nonneg (le_trans zero_le_one hC) _)
                 _ = C ^ (r + 1) := by rw [← pow_add]; congr 1; omega
           _ = C ^ (r + 1) := by

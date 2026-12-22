@@ -228,7 +228,7 @@ instance instGradedSMulKoszulExteriorGrading (p : ℕ) :
   smul_mem {i q} a z ha hz := by
     rw [mem_koszulExteriorGrading_piece_iff] at hz ⊢
     intro s
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul, vadd_eq_add, add_sub_assoc]
+    rw [map_smul, smul_apply, smul_eq_mul, vadd_eq_add, add_sub_assoc]
     exact SetLike.mul_mem_graded ha (hz s)
 
 /-- `⋀[A]^p (Fin n → A)` equipped with `koszulExteriorGrading 𝒜 d p` as an object of
@@ -377,7 +377,7 @@ theorem exact_koszulDifferential_koszulAugmentation :
     rw [Fintype.range_linearCombination]
     ext z
     rw [LinearMap.mem_ker, koszulAugmentation_apply, Ideal.Quotient.eq_zero_iff_mem,
-      Submodule.mem_comap, LinearEquiv.coe_coe]
+      Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
   rw [hker, ← map_zeroEquiv_range_koszulDifferential_zero (Fintype.linearCombination A x),
     Submodule.comap_map_eq_of_injective (exteriorPower.zeroEquiv A (Fin n → A)).injective]
 
@@ -408,14 +408,14 @@ theorem isHomogeneous_koszulDifferential (x : Fin n → A) (hx_deg : ∀ i, x i 
     rw [hφ]
     have hcoeff : (b.exteriorPower (p + 1)).repr z s ∈ 𝒜 (q - koszulSubsetDeg d s) :=
       (mem_koszulExteriorGrading_piece_iff 𝒜 d).1 hz s
-    let t : Set.powersetCard (Fin n) p := Set.powersetCard.ofCard (s := s.val.erase i)
-      (by simp [Finset.card_erase_of_mem his, Set.powersetCard.card_eq])
+    let t : Set.powersetCard (Fin n) p := Set.powersetCard.eraseOfMem s his
     have ht_mem : (b.exteriorPower p) t ∈
         (koszulExteriorGrading 𝒜 d p).piece (koszulSubsetDeg d t) :=
       basis_mem_koszulExteriorGrading_piece 𝒜 d p t
     have hdeg : (q - koszulSubsetDeg d s) + (d i + koszulSubsetDeg d t) = q := by
-      have hs_sum : koszulSubsetDeg d s = d i + koszulSubsetDeg d t :=
-        koszulSubsetDeg_eq_add_erase d s his
+      have hs_sum : koszulSubsetDeg d s = d i + koszulSubsetDeg d t := by
+        rw [koszulSubsetDeg_apply, koszulSubsetDeg_apply, Set.powersetCard.val_eraseOfMem,
+          ← Finset.add_sum_erase _ _ his]
       omega
     rw [← smul_assoc, smul_eq_mul]
     have hprod : (b.exteriorPower (p + 1)).repr z s * x i ∈

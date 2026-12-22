@@ -2,6 +2,7 @@ module
 
 public import PaperLib.RingTheory.CohenMacaulay.Koszul.CoefficientComplex.Basic
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
+import Mathlib.RingTheory.Finiteness.Nakayama
 
 /-!
 # Structural isomorphisms and homotopy annihilation for coefficient Koszul complexes
@@ -287,7 +288,7 @@ theorem linearCombination_comp_funCongrLeft {α β : Type v} [Fintype α] [Finty
     Fintype.linearCombination R x ∘ₗ (LinearEquiv.funCongrLeft R R e.symm).toLinearMap =
       Fintype.linearCombination R (x ∘ e) := by
   ext v
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.funCongrLeft_apply, Fintype.linearCombination_apply]
   rw [← e.sum_comp]
   simp
@@ -425,7 +426,8 @@ theorem sup_annihilator_le_annihilator_homology (n : ℕ) :
 @[simp]
 theorem primaryComponent_homology_eq_top (n : ℕ) :
     Ideal.primaryComponent ((koszulModuleComplex φ N).homology n) (LinearMap.range φ) = ⊤ :=
-  Ideal.primaryComponent_eq_top_of_le_annihilator _ (range_le_annihilator_homology φ N n)
+  Ideal.primaryComponent_eq_top_of_le_annihilator _ (n := 1)
+    ((pow_one _).trans_le (range_le_annihilator_homology φ N n))
 
 variable {φ N}
 

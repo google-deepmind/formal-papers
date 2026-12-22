@@ -6,6 +6,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Combinatorics.SimpleGraph.UniversalVerts
 
 import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
+import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Vertex Similarity and Pseudosimilarity in Simple Graphs
@@ -52,6 +53,11 @@ Lean axioms.
 - **Complete & empty graph benchmarks**: `SimpleGraph.not_isPseudosimilar_top`,
   `SimpleGraph.not_isPseudosimilar_bot`, `SimpleGraph.not_hasPseudosimilarMate_top`,
   `SimpleGraph.not_hasPseudosimilarMate_bot`.
+
+## References
+
+* Sergey Ivanov, *Graphs with Long Pseudosimilarity Chains under Consecutive Vertex Deletions*,
+  arXiv:2609.00394 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,12 +96,12 @@ theorem Iso.induceComplOfBij_symm_apply {V W : Type*} {G : SimpleGraph V} {H : S
 `H.induce (insert x S)ᶜ`. -/
 def Iso.induceComplInsert {V : Type*} (H : SimpleGraph V) (S : Set V) (x : V) (hx : x ∉ S) :
     (H.induce Sᶜ).induce ({⟨x, hx⟩}ᶜ : Set (Sᶜ : Set V)) ≃g H.induce (insert x S)ᶜ where
-  toFun v := ⟨v.1.1, fun h ↦ by
+  toFun v := ⟨v.val.val, fun h ↦ by
     rcases Set.mem_insert_iff.mp h with hvx | hv
-    · exact v.2 (Subtype.ext hvx)
-    · exact v.1.2 hv⟩
-  invFun v := ⟨⟨v.1, fun hv ↦ v.2 (Set.mem_insert_of_mem x hv)⟩, fun h ↦
-    v.2 (congrArg Subtype.val h ▸ Set.mem_insert x S)⟩
+    · exact v.property (Subtype.ext hvx)
+    · exact v.val.property hv⟩
+  invFun v := ⟨⟨v.val, fun hv ↦ v.property (Set.mem_insert_of_mem x hv)⟩, fun h ↦
+    v.property (congrArg Subtype.val h ▸ Set.mem_insert x S)⟩
   left_inv v := by ext; rfl
   right_inv v := by ext; rfl
   map_rel_iff' := Iff.rfl
@@ -104,20 +110,20 @@ def Iso.induceComplInsert {V : Type*} (H : SimpleGraph V) (S : Set V) (x : V) (h
 @[simp]
 theorem Iso.induceComplInsert_apply {V : Type*} (H : SimpleGraph V) (S : Set V) (x : V)
     (hx : x ∉ S) (v : ({⟨x, hx⟩}ᶜ : Set (Sᶜ : Set V))) :
-    (Iso.induceComplInsert H S x hx v : V) = v.1.1 := by rfl
+    (Iso.induceComplInsert H S x hx v : V) = v.val.val := by rfl
 
 /-- Inverse evaluation of `SimpleGraph.Iso.induceComplInsert` on underlying vertices. -/
 @[simp]
 theorem Iso.induceComplInsert_symm_apply {V : Type*} (H : SimpleGraph V) (S : Set V) (x : V)
     (hx : x ∉ S) (v : ((insert x S)ᶜ : Set V)) :
-    ((Iso.induceComplInsert H S x hx).symm v : V) = v.1 := by rfl
+    ((Iso.induceComplInsert H S x hx).symm v : V) = v.val := by rfl
 
 /-- Deleting `⟨x, Set.notMem_empty x⟩` from `H.induce (∅ : Set V)ᶜ` is canonically isomorphic to
 `H.induce ({x}ᶜ : Set V)`. -/
 def Iso.induceComplSingleton {V : Type*} (H : SimpleGraph V) (x : V) :
     (H.induce (∅ : Set V)ᶜ).induce ({⟨x, Set.notMem_empty x⟩}ᶜ) ≃g H.induce ({x}ᶜ : Set V) where
-  toFun v := ⟨v.1.1, fun h ↦ v.2 (Subtype.ext h)⟩
-  invFun v := ⟨⟨v.1, Set.notMem_empty v.1⟩, fun h ↦ v.2 (congrArg Subtype.val h)⟩
+  toFun v := ⟨v.val.val, fun h ↦ v.property (Subtype.ext h)⟩
+  invFun v := ⟨⟨v.val, Set.notMem_empty v.val⟩, fun h ↦ v.property (congrArg Subtype.val h)⟩
   left_inv v := by ext; rfl
   right_inv v := by ext; rfl
   map_rel_iff' := Iff.rfl
@@ -126,38 +132,19 @@ def Iso.induceComplSingleton {V : Type*} (H : SimpleGraph V) (x : V) :
 @[simp]
 theorem Iso.induceComplSingleton_apply {V : Type*} (H : SimpleGraph V) (x : V)
     (v : ({⟨x, Set.notMem_empty x⟩}ᶜ : Set ((∅ : Set V)ᶜ : Set V))) :
-    (Iso.induceComplSingleton H x v : V) = v.1.1 := by rfl
+    (Iso.induceComplSingleton H x v : V) = v.val.val := by rfl
 
 /-- Inverse evaluation of `SimpleGraph.Iso.induceComplSingleton` on underlying vertices. -/
 @[simp]
 theorem Iso.induceComplSingleton_symm_apply {V : Type*} (H : SimpleGraph V) (x : V)
     (v : ({x}ᶜ : Set V)) :
-    ((Iso.induceComplSingleton H x).symm v : V) = v.1 := by rfl
+    ((Iso.induceComplSingleton H x).symm v : V) = v.val := by rfl
 
 end InducedComplement
 
 section SimilarityAndPseudosimilarity
 
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-
-private def isoComplEquiv {G : SimpleGraph V} {H : SimpleGraph W} :
-    (G ≃g H) ≃ (Gᶜ ≃g Hᶜ) where
-  toFun φ :=
-    { toEquiv := φ.toEquiv
-      map_rel_iff' := by simp [φ.map_adj_iff] }
-  invFun φ :=
-    { toEquiv := φ.toEquiv
-      map_rel_iff' := fun {a b} ↦ by
-        obtain rfl | hab := eq_or_ne a b
-        · simp
-        · simpa [hab, φ.injective.ne hab, not_iff_not] using φ.map_adj_iff (v := a) (w := b) }
-  left_inv φ := by ext; rfl
-  right_inv φ := by ext; rfl
-
-private lemma induce_compl (G : SimpleGraph V) (s : Set V) :
-    Gᶜ.induce s = (G.induce s)ᶜ := by
-  ext u v
-  simp [Subtype.coe_inj]
 
 /-! ### 2. Vertex Similarity -/
 
@@ -212,8 +199,10 @@ theorem Iso.isSimilar_iff (e : G ≃g H) (u v : V) :
 /-- Vertex similarity is invariant under taking the graph complement. -/
 @[simp]
 theorem isSimilar_compl_iff (G : SimpleGraph V) (u v : V) :
-    Gᶜ.IsSimilar u v ↔ G.IsSimilar u v :=
-  ⟨fun ⟨φ, hφ⟩ ↦ ⟨isoComplEquiv.symm φ, hφ⟩, fun ⟨φ, hφ⟩ ↦ ⟨isoComplEquiv φ, hφ⟩⟩
+    Gᶜ.IsSimilar u v ↔ G.IsSimilar u v := by
+  have h (G : SimpleGraph V) : G.IsSimilar u v → Gᶜ.IsSimilar u v :=
+    fun ⟨φ, hφ⟩ ↦ ⟨φ.compl, (φ.compl_apply u).trans hφ⟩
+  exact ⟨fun h' ↦ compl_compl G ▸ h Gᶜ h', h G⟩
 
 /-- Similar vertices have equal degrees. -/
 theorem IsSimilar.degree_eq {G : SimpleGraph V} {u v : V}
@@ -297,8 +286,10 @@ theorem Iso.isRemovalSimilar_iff (e : G ≃g H) (u v : V) :
 @[simp]
 theorem isRemovalSimilar_compl_iff (G : SimpleGraph V) (u v : V) :
     Gᶜ.IsRemovalSimilar u v ↔ G.IsRemovalSimilar u v := by
-  rw [isRemovalSimilar_iff, isRemovalSimilar_iff, induce_compl, induce_compl]
-  exact ⟨fun ⟨φ⟩ ↦ ⟨isoComplEquiv.symm φ⟩, fun ⟨φ⟩ ↦ ⟨isoComplEquiv φ⟩⟩
+  have h (G : SimpleGraph V) : G.IsRemovalSimilar u v → Gᶜ.IsRemovalSimilar u v := by
+    rw [isRemovalSimilar_iff, isRemovalSimilar_iff, induce_compl, induce_compl]
+    exact fun ⟨φ⟩ ↦ ⟨φ.compl⟩
+  exact ⟨fun h' ↦ compl_compl G ▸ h Gᶜ h', h G⟩
 
 /-- In a finite graph, removal-similar vertices have equal degrees. -/
 theorem IsRemovalSimilar.degree_eq [Fintype V] [DecidableRel G.Adj] {u v : V}
@@ -423,8 +414,14 @@ theorem isAsymmetric_iff {G : SimpleGraph V} :
 @[simp]
 theorem isAsymmetric_compl_iff (G : SimpleGraph V) :
     PaperLib.SimpleGraph.IsAsymmetric Gᶜ ↔ PaperLib.SimpleGraph.IsAsymmetric G := by
-  rw [isAsymmetric_iff, isAsymmetric_iff]
-  exact Equiv.subsingleton_congr isoComplEquiv.symm
+  have h (G : SimpleGraph V) :
+      PaperLib.SimpleGraph.IsAsymmetric Gᶜ → PaperLib.SimpleGraph.IsAsymmetric G := by
+    rw [isAsymmetric_iff, isAsymmetric_iff]
+    intro hG
+    refine ⟨fun φ ψ ↦ RelIso.ext fun v ↦ ?_⟩
+    have h' := congrArg (fun f : Gᶜ ≃g Gᶜ ↦ f v) (hG.elim φ.compl ψ.compl)
+    rwa [Iso.compl_apply, Iso.compl_apply] at h'
+  exact ⟨h G, fun h' ↦ h Gᶜ (by rwa [compl_compl])⟩
 
 end SimilarityAndPseudosimilarity
 

@@ -36,6 +36,11 @@ Birkhoff closure of locally and uniformly finite Heyting algebras (`HeytingAlgeb
   subdirect irreducibility.
 - `HeytingAlgebra.Term`, `HeytingAlgebra.heytingSpan`, `HeytingAlgebra.heytingBoundedSpan`,
   `HeytingAlgebra.IsLocallyFinite`, `HeytingAlgebra.IsUniformlyFinite`: terms, spans, finiteness.
+
+## References
+
+* Dafina Trufaş, *Intuitionistic Propositional Logic in Lean*, arXiv:2410.23765 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -73,6 +73,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - F. Rassoul-Agha and T. Seppäläinen, *A Course on Large Deviations with an Introduction to Gibbs
   Measures*, Graduate Studies in Mathematics 162, American Mathematical Society, Providence, 2015,
   doi:10.1090/gsm/162.
+* Rangel Baldasso, Roberto I. Oliveira, Alan Pereira, Guilherme Reis, *A proof of Sanov's
+  Theorem via discretizations*, arXiv:2112.04280 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,7 +254,7 @@ theorem exists_subseq_hasWeakLDP {X : Type*} [TopologicalSpace X] [SecondCountab
           simpa using EReal.neg_lt_neg_iff.2 hz
         have hcover : ∀ x : K, ∃ k : ℕ, (x : X) ∈ B k ∧ L k ≤ (z : EReal) := fun x ↦ by
           have hlt_x : ENNReal.ofReal (-z) < I x :=
-            hrz.trans_le (sInf_le (Set.mem_image_of_mem _ x.2))
+            hrz.trans_le (sInf_le (Set.mem_image_of_mem _ x.property))
           obtain ⟨k, hk⟩ := lt_iSup_iff.1 hlt_x
           have hxBk : (x : X) ∈ B k := by
             by_contra hnot
@@ -524,14 +526,14 @@ theorem comap_subtype_of_isClosed {ι X : Type*} [TopologicalSpace X] [Measurabl
     {I : X → ℝ≥0∞} (h : HasLDP l ε (fun i ↦ (ν i).map Subtype.val) I) :
     HasLDP l ε ν (I ∘ Subtype.val) := by
   have hsupp : ∀ i, ((ν i).map Subtype.val) Fᶜ = 0 := fun i ↦ by
-    rw [Measure.map_apply measurable_subtype_coe hF.isOpen_compl.measurableSet]
+    rw [Measure.map_apply measurable_subtypeVal hF.isOpen_compl.measurableSet]
     simp
   have htop : ∀ x, x ∉ F → I x = ⊤ := fun x hx ↦
     eq_top_of_notMem_of_hasLDP hε_pos h hF hsupp hx
-  refine ⟨h.lowerSemicontinuous.comp continuous_subtype_val, fun G_F hGF ↦ ?_, fun K_F hKF ↦ ?_⟩
+  refine ⟨h.lowerSemicontinuous.comp continuous_subtypeVal, fun G_F hGF ↦ ?_, fun K_F hKF ↦ ?_⟩
   · obtain ⟨G, hG, rfl⟩ := isOpen_induced_iff.1 hGF
     have hmeas : ∀ i, ((ν i).map Subtype.val) G = ν i ((Subtype.val : F → X) ⁻¹' G) := fun i ↦
-      Measure.map_apply measurable_subtype_coe hG.measurableSet
+      Measure.map_apply measurable_subtypeVal hG.measurableSet
     have hinf : (⨅ x ∈ G, I x) = ⨅ y ∈ (Subtype.val : F → X) ⁻¹' G, (I ∘ Subtype.val) y := by
       refine le_antisymm (le_iInf₂ fun y hy ↦ biInf_le I hy) (le_iInf₂ fun x hx ↦ ?_)
       by_cases hxF : x ∈ F
@@ -544,7 +546,7 @@ theorem comap_subtype_of_isClosed {ι X : Type*} [TopologicalSpace X] [Measurabl
     have hpre : Subtype.val ⁻¹' (Subtype.val '' K_F) = K_F :=
       Subtype.coe_injective.preimage_image K_F
     have hmeas : ∀ i, ((ν i).map Subtype.val) (Subtype.val '' K_F) = ν i K_F := fun i ↦ by
-      rw [Measure.map_apply measurable_subtype_coe himg_closed.measurableSet, hpre]
+      rw [Measure.map_apply measurable_subtypeVal himg_closed.measurableSet, hpre]
     have hinf : (⨅ x ∈ Subtype.val '' K_F, I x) = ⨅ y ∈ K_F, (I ∘ Subtype.val) y := by
       refine le_antisymm (le_iInf₂ fun y hy ↦ biInf_le I (Set.mem_image_of_mem _ hy)) ?_
       refine le_iInf₂ fun x hx ↦ ?_
@@ -725,7 +727,7 @@ theorem hasLDP_map_subtypeVal_Ici_zero :
       · simp [J, hy, hα]
     rw [hsub]
     exact isCompact_singleton
-  exact hJ_ldp.map_injective hJ_good continuous_subtype_val Subtype.coe_injective
+  exact hJ_ldp.map_injective hJ_good continuous_subtypeVal Subtype.coe_injective
 
 end Witnesses
 

@@ -57,6 +57,11 @@ building on `PaperLib.Combinatorics.Digraph.Acyclic`:
   `Digraph.PortGraph.BorderedPortGraph.compatible_induce_compl`,
   `Digraph.PortGraph.BorderedPortGraph.compatible_iff_of_disjoint_internal`
 - `Digraph.exists_fin_three_borderedPortGraph_split`
+
+## References
+
+* Pablo Arrighi, Marin Costes, Luidnel Maignan, *Causal graph rewriting*, arXiv:2609.25188
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,55 +209,55 @@ section Basic
 variable {V Pi Sigma : Type*}
 
 /-- Underlying raw `PortGraph` of a `BorderedPortGraph`. -/
-@[coe] def toPortGraph (G : BorderedPortGraph V Pi Sigma) : PortGraph V Pi Sigma := G.1
+@[coe] def toPortGraph (G : BorderedPortGraph V Pi Sigma) : PortGraph V Pi Sigma := G.val
 
 /-- Canonical coercion from `BorderedPortGraph` to `PortGraph`. -/
 instance instCoeOutPortGraph : CoeOut (BorderedPortGraph V Pi Sigma) (PortGraph V Pi Sigma) :=
   ⟨toPortGraph⟩
 
 /-- Every `BorderedPortGraph` satisfies `IsBorderedPortGraph` on its underlying `PortGraph`. -/
-instance instIsBorderedPortGraph (G : BorderedPortGraph V Pi Sigma) : IsBorderedPortGraph G.1 :=
-  G.2
+instance instIsBorderedPortGraph (G : BorderedPortGraph V Pi Sigma) : IsBorderedPortGraph G.val :=
+  G.property
 
 /-- Internal vertex set of a bordered port digraph. -/
-def internal (G : BorderedPortGraph V Pi Sigma) : Set V := G.1.internal
+def internal (G : BorderedPortGraph V Pi Sigma) : Set V := G.val.internal
 
 /-- Border vertex set of a bordered port digraph. -/
-def border (G : BorderedPortGraph V Pi Sigma) : Set V := G.1.border
+def border (G : BorderedPortGraph V Pi Sigma) : Set V := G.val.border
 
 /-- Directed port-to-port edge set of a bordered port digraph. -/
-def edges (G : BorderedPortGraph V Pi Sigma) : Set (PortRef V Pi × PortRef V Pi) := G.1.edges
+def edges (G : BorderedPortGraph V Pi Sigma) : Set (PortRef V Pi × PortRef V Pi) := G.val.edges
 
 /-- Partial state assignment of a bordered port digraph. -/
-def state (G : BorderedPortGraph V Pi Sigma) : V → Option Sigma := G.1.state
+def state (G : BorderedPortGraph V Pi Sigma) : V → Option Sigma := G.val.state
 
 /-- Total vertex set `internal ∪ border` of a bordered port digraph. -/
-def verts (G : BorderedPortGraph V Pi Sigma) : Set V := G.1.verts
+def verts (G : BorderedPortGraph V Pi Sigma) : Set V := G.val.verts
 
 /-- Directed vertex adjacency in a bordered port digraph. -/
-def Adj (G : BorderedPortGraph V Pi Sigma) (u v : V) : Prop := G.1.Adj u v
+def Adj (G : BorderedPortGraph V Pi Sigma) (u v : V) : Prop := G.val.Adj u v
 
 /-- Underlying `Digraph V` of a bordered port digraph. -/
-def toDigraph (G : BorderedPortGraph V Pi Sigma) : Digraph V := G.1.toDigraph
+def toDigraph (G : BorderedPortGraph V Pi Sigma) : Digraph V := G.val.toDigraph
 
 /-- Past (source-internal) vertex set of a bordered port digraph. -/
-def past (G : BorderedPortGraph V Pi Sigma) : Set V := G.1.past
+def past (G : BorderedPortGraph V Pi Sigma) : Set V := G.val.past
 
 /-- Set of dangling (border-incident) edges of a bordered port digraph. -/
 def danglingEdges (G : BorderedPortGraph V Pi Sigma) : Set (PortRef V Pi × PortRef V Pi) :=
-  G.1.danglingEdges
+  G.val.danglingEdges
 
 /-- Definitional unfolding of `BorderedPortGraph.internal`. -/
-theorem internal_def (G : BorderedPortGraph V Pi Sigma) : G.internal = G.1.internal := by rfl
+theorem internal_def (G : BorderedPortGraph V Pi Sigma) : G.internal = G.val.internal := by rfl
 
 /-- Definitional unfolding of `BorderedPortGraph.border`. -/
-theorem border_def (G : BorderedPortGraph V Pi Sigma) : G.border = G.1.border := by rfl
+theorem border_def (G : BorderedPortGraph V Pi Sigma) : G.border = G.val.border := by rfl
 
 /-- Definitional unfolding of `BorderedPortGraph.edges`. -/
-theorem edges_def (G : BorderedPortGraph V Pi Sigma) : G.edges = G.1.edges := by rfl
+theorem edges_def (G : BorderedPortGraph V Pi Sigma) : G.edges = G.val.edges := by rfl
 
 /-- Definitional unfolding of `BorderedPortGraph.state`. -/
-theorem state_def (G : BorderedPortGraph V Pi Sigma) : G.state = G.1.state := by rfl
+theorem state_def (G : BorderedPortGraph V Pi Sigma) : G.state = G.val.state := by rfl
 
 /-- Expansion of `BorderedPortGraph.verts` as `G.internal ∪ G.border`. -/
 theorem verts_def (G : BorderedPortGraph V Pi Sigma) : G.verts = G.internal ∪ G.border := by rfl
@@ -287,7 +292,7 @@ theorem danglingEdges_def (G : BorderedPortGraph V Pi Sigma) :
 
 /-- Membership characterization for `BorderedPortGraph.past`. -/
 @[simp, grind =] theorem mem_past_iff {G : BorderedPortGraph V Pi Sigma} {u : V} :
-    u ∈ G.past ↔ u ∈ G.internal ∧ ∀ v : V, ¬ G.Adj v u := G.1.mem_past_iff
+    u ∈ G.past ↔ u ∈ G.internal ∧ ∀ v : V, ¬ G.Adj v u := G.val.mem_past_iff
 
 /-- Membership characterization for `BorderedPortGraph.danglingEdges`. -/
 @[simp, grind =] theorem mem_danglingEdges_iff {G : BorderedPortGraph V Pi Sigma}
@@ -296,11 +301,11 @@ theorem danglingEdges_def (G : BorderedPortGraph V Pi Sigma) :
 
 /-- Outside `G.internal`, the state assignment of `G` takes value `none`. -/
 theorem state_eq_none (G : BorderedPortGraph V Pi Sigma) {u : V} (hu : u ∉ G.internal) :
-    G.state u = none := G.2.state_none u hu
+    G.state u = none := G.property.state_none u hu
 
 /-- The internal and border vertex sets of a bordered port digraph are disjoint. -/
 theorem disjoint_internal_border (G : BorderedPortGraph V Pi Sigma) :
-    Disjoint G.internal G.border := G.2.disjoint_internal_border
+    Disjoint G.internal G.border := G.property.disjoint_internal_border
 
 /-- No internal vertex belongs to `G.border`. -/
 theorem not_mem_border_of_mem_internal (G : BorderedPortGraph V Pi Sigma) {u : V}
@@ -315,23 +320,23 @@ theorem not_mem_internal_of_mem_border (G : BorderedPortGraph V Pi Sigma) {u : V
 /-- Both endpoints of every edge of `G` belong to `G.verts`. -/
 theorem edges_mem_verts (G : BorderedPortGraph V Pi Sigma) {e : PortRef V Pi × PortRef V Pi}
     (he : e ∈ G.edges) : e.1.vertex ∈ G.verts ∧ e.2.vertex ∈ G.verts :=
-  G.2.edges_mem_verts e he
+  G.property.edges_mem_verts e he
 
 /-- Every edge of `G` has at least one endpoint in `G.internal`. -/
 theorem edges_not_both_border (G : BorderedPortGraph V Pi Sigma) {e : PortRef V Pi × PortRef V Pi}
     (he : e ∈ G.edges) : e.1.vertex ∈ G.internal ∨ e.2.vertex ∈ G.internal :=
-  G.2.edges_not_both_border e he
+  G.property.edges_not_both_border e he
 
 /-- Every border vertex of `G` is incident to at least one edge in `G.edges`. -/
 theorem border_attached (G : BorderedPortGraph V Pi Sigma) {u : V} (hu : u ∈ G.border) :
     ∃ e ∈ G.edges, e.1.vertex = u ∨ e.2.vertex = u :=
-  G.2.border_attached u hu
+  G.property.border_attached u hu
 
 /-- Port saturation law for edges of `G`. -/
 theorem port_saturated (G : BorderedPortGraph V Pi Sigma) {e₁ e₂ : PortRef V Pi × PortRef V Pi}
     (he₁ : e₁ ∈ G.edges) (he₂ : e₂ ∈ G.edges) :
     e₁.1 ≠ e₂.2 ∧ (e₁.1 = e₂.1 ↔ e₁.2 = e₂.2) :=
-  G.2.port_saturated e₁ he₁ e₂ he₂
+  G.property.port_saturated e₁ he₁ e₂ he₂
 
 /-- Extensionality for bordered port digraphs: equality of `internal`, `border`, `edges`, and
 `state` on `internal` implies equality. -/
@@ -426,9 +431,9 @@ variable {V Pi Sigma : Type*}
 private theorem edges_fst_vertex_finite [Finite Pi] (G : BorderedPortGraph V Pi Sigma) (u : V) :
     {e ∈ G.edges | e.1.vertex = u}.Finite := by
   have hinj : Function.Injective
-      (fun e : {e : PortRef V Pi × PortRef V Pi // e ∈ G.edges ∧ e.1.vertex = u} ↦ e.1.1.port) :=
-    fun e₁ e₂ hp ↦ Subtype.ext (G.eq_of_fst_eq e₁.2.1 e₂.2.1
-      (PortRef.ext (e₁.2.2.trans e₂.2.2.symm) hp))
+      (fun e : {e : PortRef V Pi × PortRef V Pi // e ∈ G.edges ∧ e.1.vertex = u} ↦ e.val.1.port) :=
+    fun e₁ e₂ hp ↦ Subtype.ext (G.eq_of_fst_eq e₁.property.1 e₂.property.1
+      (PortRef.ext (e₁.property.2.trans e₂.property.2.symm) hp))
   have : Finite {e : PortRef V Pi × PortRef V Pi // e ∈ G.edges ∧ e.1.vertex = u} :=
     Finite.of_injective _ hinj
   exact Set.toFinite _
@@ -436,9 +441,9 @@ private theorem edges_fst_vertex_finite [Finite Pi] (G : BorderedPortGraph V Pi 
 private theorem edges_snd_vertex_finite [Finite Pi] (G : BorderedPortGraph V Pi Sigma) (u : V) :
     {e ∈ G.edges | e.2.vertex = u}.Finite := by
   have hinj : Function.Injective
-      (fun e : {e : PortRef V Pi × PortRef V Pi // e ∈ G.edges ∧ e.2.vertex = u} ↦ e.1.2.port) :=
-    fun e₁ e₂ hp ↦ Subtype.ext (G.eq_of_snd_eq e₁.2.1 e₂.2.1
-      (PortRef.ext (e₁.2.2.trans e₂.2.2.symm) hp))
+      (fun e : {e : PortRef V Pi × PortRef V Pi // e ∈ G.edges ∧ e.2.vertex = u} ↦ e.val.2.port) :=
+    fun e₁ e₂ hp ↦ Subtype.ext (G.eq_of_snd_eq e₁.property.1 e₂.property.1
+      (PortRef.ext (e₁.property.2.trans e₂.property.2.symm) hp))
   have : Finite {e : PortRef V Pi × PortRef V Pi // e ∈ G.edges ∧ e.2.vertex = u} :=
     Finite.of_injective _ hinj
   exact Set.toFinite _

@@ -42,6 +42,11 @@ subgraphs, refuting any uniform `n ^ (1 - ε)` independence lower bound for ever
   `SimpleGraph.not_forall_indepNum_ge_rpow_cycleGraph_four`,
   `SimpleGraph.exists_nontrivial_power_girth_cycleGraph_witnesses`: concrete `[Nontrivial]`
   witnesses on `cycleGraph 3` and `cycleGraph 4`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Trees and near-linear stable sets*, arXiv:2409.09397
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +189,7 @@ private lemma power_indepSets_lt_half {g s n a : ℕ} {p : ℝ}
   have h_na_exp : (n : ℝ) ^ a * Real.exp (- ((a : ℝ) * ((s : ℝ) / 4))) < 1 / 2 := by
     have hexp_pow : Real.exp (- ((a : ℝ) * ((s : ℝ) / 4))) =
         (Real.exp ((s : ℝ) / 4))⁻¹ ^ a := by
-      rw [← Real.exp_neg, ← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_neg, ← Real.exp_natCast_mul]; congr 1; ring
     rw [hexp_pow, ← mul_pow]
     have hbase_le : (n : ℝ) * (Real.exp ((s : ℝ) / 4))⁻¹ ≤ 1 / 2 := by
       rw [← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]; linarith

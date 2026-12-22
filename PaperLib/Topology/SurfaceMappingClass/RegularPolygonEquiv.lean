@@ -37,8 +37,8 @@ private lemma regularPolyParam_eq (n : ℕ) [NeZero n] (i : Fin n) (t : I) :
 private lemma commPolygonRel_iff (g : ℕ) [NeZero g] (x y : regularPolygon (4 * g)) :
     commPolygonRel g x y ↔
       ∃ (i : Fin (4 * g)) (t : I),
-        x.1 = regularPolyParam (4 * g) i t ∧
-        y.1 = regularPolyParam (4 * g) (commPair g i) (unitInterval.symm t) := Iff.rfl
+        x.val = regularPolyParam (4 * g) i t ∧
+        y.val = regularPolyParam (4 * g) (commPair g i) (unitInterval.symm t) := Iff.rfl
 
 private lemma commPolygonSetoid_r_iff (g : ℕ) [NeZero g] (x y : regularPolygon (4 * g)) :
     (commPolygonSetoid g).r x y ↔ Relation.EqvGen (commPolygonRel g) x y := Iff.rfl
@@ -60,7 +60,7 @@ private lemma continuous_of_finite_closed_cover {X Y : Type*} {ι : Type*} [Fini
   have hpre : IsClosed ((S i).domRestrict f ⁻¹' t) :=
     ht.preimage (continuousOn_iff_continuous_domRestrict.mp (hcont i))
   have hcl : IsClosed ((Subtype.val : S i → X) '' ((S i).domRestrict f ⁻¹' t)) :=
-    (hclosed i).isClosedMap_subtype_val _ hpre
+    (hclosed i).isClosedMap_subtypeVal _ hpre
   convert hcl using 1
   ext x
   simp only [mem_inter_iff, mem_preimage, mem_image, Subtype.exists]
@@ -290,9 +290,9 @@ private def polyBoundary (n : ℕ) [NeZero n] (u : I) : ℂ :=
       have hnu : (n : ℝ) * (u : ℝ) < (n : ℝ) := by
         have hn : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (NeZero.pos n)
         nlinarith
-      exact (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.2.1)).mpr hnu
+      exact (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.property.1)).mpr hnu
     have ht0 : 0 ≤ (n : ℝ) * (u : ℝ) - (i : ℝ) :=
-      sub_nonneg.mpr (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) u.2.1))
+      sub_nonneg.mpr (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) u.property.1))
     have ht1 : (n : ℝ) * (u : ℝ) - (i : ℝ) ≤ 1 := by
       have := Nat.lt_floor_add_one ((n : ℝ) * (u : ℝ))
       linarith
@@ -312,16 +312,17 @@ private lemma polyBoundary_eq_on_piece (n : ℕ) [NeZero n] (i : Fin n) (u : I)
     have := (le_div_iff₀ hn).mp hhi; linarith
   by_cases hlt : (n : ℝ) * (u : ℝ) < (i.val : ℝ) + 1
   · have hu1 : (u : ℝ) < 1 := by
-      have hin : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.2
+      have hin : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.isLt
       nlinarith
     have hfl : Nat.floor ((n : ℝ) * (u : ℝ)) = i.val := by
-      rw [Nat.floor_eq_iff (mul_nonneg (Nat.cast_nonneg n) u.2.1)]
+      rw [Nat.floor_eq_iff (mul_nonneg (Nat.cast_nonneg n) u.property.1)]
       exact ⟨hlo', hlt⟩
     unfold polyBoundary
     simp only [hu1, ↓reduceDIte]
     rw [regularPolyParam_eq]
     have hfin : (⟨Nat.floor ((n : ℝ) * (u : ℝ)),
-        (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.2.1)).mpr (by nlinarith)⟩ : Fin n) = i :=
+        (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.property.1)).mpr
+            (by nlinarith)⟩ : Fin n) = i :=
       Fin.ext hfl
     simp only [hfl]
   · have heq : (n : ℝ) * (u : ℝ) = (i.val : ℝ) + 1 := le_antisymm hhi' (not_lt.mp hlt)
@@ -337,7 +338,8 @@ private lemma polyBoundary_eq_on_piece (n : ℕ) [NeZero n] (i : Fin n) (u : I)
       simp only [hu1, ↓reduceDIte]
       rw [regularPolyParam_eq]
       have hfin : (⟨Nat.floor ((n : ℝ) * (u : ℝ)),
-          (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.2.1)).mpr (by nlinarith)⟩ : Fin n) =
+          (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.property.1)).mpr
+              (by nlinarith)⟩ : Fin n) =
           i + 1 := by
         apply Fin.ext
         change Nat.floor ((n : ℝ) * (u : ℝ)) = (i + 1 : Fin n).val
@@ -346,7 +348,7 @@ private lemma polyBoundary_eq_on_piece (n : ℕ) [NeZero n] (i : Fin n) (u : I)
       have hzero : (n : ℝ) * (u : ℝ) - (Nat.floor ((n : ℝ) * (u : ℝ)) : ℝ) = 0 := by
         rw [hfl, heq]; push_cast; ring
       simp [hfin, hzero]
-    · have hu_eq : (u : ℝ) = 1 := le_antisymm u.2.2 (not_lt.mp hu1)
+    · have hu_eq : (u : ℝ) = 1 := le_antisymm u.property.2 (not_lt.mp hu1)
       have hi1 : i.val + 1 = n := by
         have hEq : (i.val : ℝ) + 1 = (n : ℝ) := by
           calc (i.val : ℝ) + 1 = (n : ℝ) * (u : ℝ) := heq.symm
@@ -365,14 +367,14 @@ private lemma polyBoundary_arc (n : ℕ) [NeZero n] (i : Fin n) (t : I) :
     polyBoundary n ⟨((i.val : ℝ) + (t : ℝ)) / n, by
       have hn : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (NeZero.pos n)
       constructor
-      · exact div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) hn.le
+      · exact div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) hn.le
       · rw [div_le_one hn]
-        have hi : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.2
-        linarith [t.2.2]⟩ = regularPolyParam n i t := by
+        have hi : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.isLt
+        linarith [t.property.2]⟩ = regularPolyParam n i t := by
   have hn : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (NeZero.pos n)
   rw [polyBoundary_eq_on_piece n i _
-    (div_le_div_of_nonneg_right (by linarith [t.2.1]) hn.le)
-    (div_le_div_of_nonneg_right (by linarith [t.2.2]) hn.le)]
+    (div_le_div_of_nonneg_right (by linarith [t.property.1]) hn.le)
+    (div_le_div_of_nonneg_right (by linarith [t.property.2]) hn.le)]
   rw [regularPolyParam_eq]
   have hmul : (n : ℝ) * (((i.val : ℝ) + (t : ℝ)) / (n : ℝ)) - (i.val : ℝ) = (t : ℝ) := by
     field_simp [hn.ne']; ring
@@ -391,19 +393,19 @@ private lemma polyBoundary_continuous (n : ℕ) [NeZero n] : Continuous (polyBou
     (S := fun i : Fin n ↦
       {u : I | (i.val : ℝ) / n ≤ (u : ℝ) ∧ (u : ℝ) ≤ ((i.val : ℝ) + 1) / n}) ?_ ?_ ?_
   · intro i
-    exact (isClosed_le continuous_const continuous_subtype_val).inter
-      (isClosed_le continuous_subtype_val continuous_const)
+    exact (isClosed_le continuous_const continuous_subtypeVal).inter
+      (isClosed_le continuous_subtypeVal continuous_const)
   · intro u
     by_cases hu1 : (u : ℝ) < 1
     · let i : ℕ := Nat.floor ((n : ℝ) * (u : ℝ))
       have hi : i < n :=
-        (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.2.1)).mpr (by nlinarith)
+        (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.property.1)).mpr (by nlinarith)
       refine ⟨⟨i, hi⟩, ?_, ?_⟩
       · rw [div_le_iff₀ hn]
-        have := Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) u.2.1); linarith
+        have := Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) u.property.1); linarith
       · rw [le_div_iff₀ hn]
         have := Nat.lt_floor_add_one ((n : ℝ) * (u : ℝ)); linarith
-    · have hu_eq : (u : ℝ) = 1 := le_antisymm u.2.2 (not_lt.mp hu1)
+    · have hu_eq : (u : ℝ) = 1 := le_antisymm u.property.2 (not_lt.mp hu1)
       refine ⟨⟨n - 1, Nat.sub_lt (NeZero.pos n) Nat.one_pos⟩, ?_, ?_⟩
       · rw [hu_eq, div_le_one hn]
         exact_mod_cast Nat.sub_le n 1
@@ -456,7 +458,7 @@ private lemma sum_exp_roots_of_unity {n : ℕ} (hn : 3 ≤ n) (s : ℝ) (hs : s 
   have hgeom_n := hgeom n
   have hζn : ζ ^ n = 1 := by
     dsimp only [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     rcases hs with rfl | rfl
     · have : (n : ℂ) * (2 * ↑Real.pi * Complex.I * (1 : ℝ) / (n : ℂ)) =
@@ -477,7 +479,7 @@ private def polyPolarMap (n : ℕ) [NeZero n] (hn : 3 ≤ n) (ru : I × I) : reg
         have hzero : (∑ k : Fin n, regularPolyVertex n k) = 0 := by
           have hpow : ∀ k : Fin n, regularPolyVertex n k =
               (Complex.exp (2 * Real.pi * Complex.I * (1 : ℝ) / n)) ^ k.val := fun k ↦ by
-            rw [regularPolyVertex_eq, ← Complex.exp_nat_mul]
+            rw [regularPolyVertex_eq, ← Complex.exp_natCast_mul]
             congr 1; push_cast; ring
           simp_rw [hpow]
           exact sum_exp_roots_of_unity hn 1 (Or.inl rfl)
@@ -490,14 +492,14 @@ private def polyPolarMap (n : ℕ) [NeZero n] (hn : 3 ≤ n) (ru : I × I) : reg
       simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin, mul_inv_cancel₀ hnR]
     have hconv : Convex ℝ (regularPolygon n) := convex_convexHull ℝ _
     have hcomb := hconv h0 (polyBoundary_mem n ru.2)
-      (sub_nonneg.mpr ru.1.2.2) ru.1.2.1 (sub_add_cancel 1 (ru.1 : ℝ))
+      (sub_nonneg.mpr ru.1.property.2) ru.1.property.1 (sub_add_cancel 1 (ru.1 : ℝ))
     simpa only [smul_zero, zero_add] using hcomb⟩
 
 private lemma polyPolarMap_continuous (n : ℕ) [NeZero n] (hn : 3 ≤ n) :
     Continuous (polyPolarMap n hn) := by
   unfold polyPolarMap
   refine Continuous.subtype_mk ?_ _
-  exact (continuous_subtype_val.comp continuous_fst).smul
+  exact (continuous_subtypeVal.comp continuous_fst).smul
     ((polyBoundary_continuous n).comp continuous_snd)
 
 private lemma polyPolarMap_surjective (n : ℕ) [NeZero n] (hn : 3 ≤ n) :
@@ -541,7 +543,7 @@ private lemma polyPolarMap_surjective (n : ℕ) [NeZero n] (hn : 3 ≤ n) :
               Complex.exp (-2 * ↑Real.pi * Complex.I * (((k.val : ℝ) : ℂ) + 1 / 2) / ↑n) =
                 Complex.exp (-Real.pi * Complex.I / n) *
                   (Complex.exp (2 * Real.pi * Complex.I * (-1 : ℝ) / n)) ^ k.val := fun k ↦ by
-            rw [← Complex.exp_nat_mul, ← Complex.exp_add]
+            rw [← Complex.exp_natCast_mul, ← Complex.exp_add]
             congr 1; push_cast; ring
           simp_rw [hfact, ← Finset.mul_sum]
           rw [sum_exp_roots_of_unity hn (-1) (Or.inr rfl), mul_zero]
@@ -705,7 +707,7 @@ private lemma polyPolarMap_surjective (n : ℕ) [NeZero n] (hn : 3 ≤ n) :
       constructor
       · exact div_nonneg (add_nonneg (Nat.cast_nonneg _) ht_mem.1) hnR.le
       · rw [div_le_one hnR]
-        have hi : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.2
+        have hi : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.isLt
         linarith [ht_mem.2]⟩
     refine ⟨(⟨r, hr0.le, hr1⟩, u), Subtype.ext ?_⟩
     change r • polyBoundary n u = z
@@ -736,14 +738,14 @@ private lemma polyPolarMap_eq_iff (n : ℕ) [NeZero n] (hn : 3 ≤ n) (a b : I �
     by_cases hu1 : (u : ℝ) < 1
     · let i : ℕ := Nat.floor ((n : ℝ) * (u : ℝ))
       have hi : i < n :=
-        (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.2.1)).mpr (by nlinarith)
+        (Nat.floor_lt (mul_nonneg (Nat.cast_nonneg n) u.property.1)).mpr (by nlinarith)
       let t : I := ⟨(n : ℝ) * (u : ℝ) - (i : ℝ),
-        sub_nonneg.mpr (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) u.2.1)),
+        sub_nonneg.mpr (Nat.floor_le (mul_nonneg (Nat.cast_nonneg n) u.property.1)),
         by have := Nat.lt_floor_add_one ((n : ℝ) * (u : ℝ)); linarith⟩
       refine ⟨⟨i, hi⟩, t, ?_, ?_⟩
       · unfold polyBoundary; simp [hu1, i, t]
       · dsimp only [t]; field_simp [hnR.ne']; ring
-    · have hu_eq : (u : ℝ) = 1 := le_antisymm u.2.2 (not_lt.mp hu1)
+    · have hu_eq : (u : ℝ) = 1 := le_antisymm u.property.2 (not_lt.mp hu1)
       let i : Fin n := ⟨n - 1, Nat.sub_lt (by omega) Nat.one_pos⟩
       have hi1 : i + 1 = 0 := by
         apply Fin.ext
@@ -768,7 +770,8 @@ private lemma polyPolarMap_eq_iff (n : ℕ) [NeZero n] (hn : 3 ≤ n) (a b : I �
           _ = polySideFunc n i ((b.1 : ℝ) • regularPolyParam n j t₂) := by rw [h]
           _ = (b.1 : ℝ) * polySideFunc n i (regularPolyParam n j t₂) := polySideFunc_smul _ _ _ _
           _ ≤ (b.1 : ℝ) * Real.cos (Real.pi / n) := mul_le_mul_of_nonneg_left
-                (polySideFunc_le_of_mem hn i (regularPolyParam_mem_regularPolygon n j t₂)) b.1.2.1
+                (polySideFunc_le_of_mem hn i
+                    (regularPolyParam_mem_regularPolygon n j t₂)) b.1.property.1
       have h2 : (b.1 : ℝ) * Real.cos (Real.pi / n) ≤ (a.1 : ℝ) * Real.cos (Real.pi / n) := by
         calc (b.1 : ℝ) * Real.cos (Real.pi / n)
             = polySideFunc n j ((b.1 : ℝ) • regularPolyParam n j t₂) := by
@@ -776,7 +779,8 @@ private lemma polyPolarMap_eq_iff (n : ℕ) [NeZero n] (hn : 3 ≤ n) (a b : I �
           _ = polySideFunc n j ((a.1 : ℝ) • regularPolyParam n i t₁) := by rw [← h]
           _ = (a.1 : ℝ) * polySideFunc n j (regularPolyParam n i t₁) := polySideFunc_smul _ _ _ _
           _ ≤ (a.1 : ℝ) * Real.cos (Real.pi / n) := mul_le_mul_of_nonneg_left
-                (polySideFunc_le_of_mem hn j (regularPolyParam_mem_regularPolygon n i t₁)) a.1.2.1
+                (polySideFunc_le_of_mem hn j
+                    (regularPolyParam_mem_regularPolygon n i t₁)) a.1.property.1
       exact le_antisymm (le_of_mul_le_mul_right h1 hcos_pos) (le_of_mul_le_mul_right h2 hcos_pos)
     have hr : a.1 = b.1 := Subtype.ext hr_eq
     by_cases ha0 : (a.1 : ℝ) = 0
@@ -801,8 +805,8 @@ private lemma polyPolarMap_eq_iff (n : ℕ) [NeZero n] (hn : 3 ≤ n) (a b : I �
         rw [regularPolyParam_eq, polySideFunc_add, polySideFunc_smul, polySideFunc_smul] at hside_eq
         have hj0_le := polySideFunc_vertex_le hn i j
         have hj1_le := polySideFunc_vertex_le hn i (j + 1)
-        have ht2_0 : 0 ≤ (t₂ : ℝ) := t₂.2.1
-        have ht2_1 : 0 ≤ 1 - (t₂ : ℝ) := sub_nonneg.mpr t₂.2.2
+        have ht2_0 : 0 ≤ (t₂ : ℝ) := t₂.property.1
+        have ht2_1 : 0 ≤ 1 - (t₂ : ℝ) := sub_nonneg.mpr t₂.property.2
         by_cases hj_eq : j = i + 1
         · have hj1_ne1 : j + 1 ≠ i := by
             intro heq
@@ -913,18 +917,18 @@ def diskToRegularPolygon (n : ℕ) (hn : 3 ≤ n) :
 
 @[simp]
 theorem diskToRegularPolygon_diskArc (n : ℕ) [NeZero n] (hn : 3 ≤ n) (i : Fin n) (t : I) :
-    (diskToRegularPolygon n hn ⟨diskArc n i t, diskArc_mem_closedBall n i t⟩).1 =
+    (diskToRegularPolygon n hn ⟨diskArc n i t, diskArc_mem_closedBall n i t⟩).val =
       regularPolyParam n i t := by
   have hnR : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
   let u : I := ⟨((i.val : ℝ) + (t : ℝ)) / n, by
     constructor
-    · exact div_nonneg (add_nonneg (Nat.cast_nonneg _) t.2.1) hnR.le
+    · exact div_nonneg (add_nonneg (Nat.cast_nonneg _) t.property.1) hnR.le
     · rw [div_le_one hnR]
-      have hi : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.2
-      linarith [t.2.2]⟩
+      have hi : (i.val : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast i.isLt
+      linarith [t.property.2]⟩
   have hp : diskPolarMap (1, u) = ⟨diskArc n i t, diskArc_mem_closedBall n i t⟩ := by
     apply Subtype.ext
-    change (diskPolarMap (1, u)).1 = diskArc n i t
+    change (diskPolarMap (1, u)).val = diskArc n i t
     rw [diskPolarMap_val, diskArc_def]
     simp only [Set.Icc.coe_one, one_smul, u]
     congr 1; push_cast; ring

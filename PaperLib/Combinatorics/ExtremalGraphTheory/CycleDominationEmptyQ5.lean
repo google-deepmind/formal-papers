@@ -46,7 +46,7 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
     (hQ₀_disj_D : ∀ x ∈ Q₀, x ∉ D.support)
     (hS_2conn : (B.induce (S : Set V)).IsVertexConnected 2)
     (hS_deg_eq : ∀ x : (S : Set V),
-      (B.induce (S : Set V)).degree x = (B.neighborFinset x.1 ∩ S).card)
+      (B.induce (S : Set V)).degree x = (B.neighborFinset x.val ∩ S).card)
     (hS_all_or_ext : (∀ x ∈ Q₀, x ∈ S) ∨ (∃ y ∈ Q₀, y ∉ S ∧ ∃ p, B.Adj y (dv D hD p)))
     {k : ℕ} {a b r : Fin k → V} {P : ∀ i : Fin k, B.Walk (a i) (b i)}
     {Rout : Finset V}
@@ -1129,7 +1129,7 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
         have hst_c : B.Adj c (dv D hD (idxA istar)) := hc_adj_H' _ (Finset.mem_insert_self _ _)
         by_cases hd3 : 3 ≤ d
         · rcases exists_isPath_length_ge_sub_one_erase_or_add_one hS_2conn hd3
-            (fun x ↦ by rw [hS_deg_eq x]; exact hS_deg_ge_all hS_all x.1 x.2)
+            (fun x ↦ by rw [hS_deg_eq x]; exact hS_deg_ge_all hS_all x.val x.property)
             (s := ⟨v, hvS⟩) (u := ⟨s, hsS⟩) (v := ⟨c, hcS⟩)
             (fun h ↦ hs_ne_v (congrArg Subtype.val h).symm)
             (fun h ↦ hc_ne_v (congrArg Subtype.val h).symm)
@@ -1139,7 +1139,8 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
             let pB : B.Walk s c := p.map (Embedding.induce (G := B) (S : Set V)).toHom
             have hpB_p : pB.IsPath := hp.map (Embedding.induce (G := B) (S : Set V)).injective
             have hpB_out : ∀ z ∈ pB.support, z ∉ D.support := fun z hz ↦ by
-              obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact hS_disj_D x.1 x.2
+              obtain ⟨x, _, rfl⟩ :=
+                  mem_support_map_induce_menger hz; exact hS_disj_D x.val x.property
             refine hclose_extra_H' fun h hh ↦ ?_
             have hne : h ≠ idxA istar := fun hEq ↦ histar_notH (hEq ▸ hh)
             have hsh : B.Adj s (dv D hD h) := hs_adj_H' h (Finset.mem_insert_of_mem hh)
@@ -1153,7 +1154,7 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
             let pB : B.Walk s c := p.map (Embedding.induce (G := B) (S : Set V)).toHom
             have hpB_p : pB.IsPath := hp.map (Embedding.induce (G := B) (S : Set V)).injective
             have hpB_S : ∀ z ∈ pB.support, z ∈ S := fun z hz ↦ by
-              obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact x.2
+              obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact x.property
             have hpB_nov : v ∉ pB.support := fun hv ↦ by
               obtain ⟨x, hx, hxv⟩ := mem_support_map_induce_menger hv
               exact hp_nov ((Subtype.ext hxv : x = ⟨v, hvS⟩) ▸ hx)
@@ -1195,8 +1196,8 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
           have hc_mem : (⟨c, hcS⟩ : (S : Set V)) ∈ ({⟨v, hvS⟩}ᶜ : Set (S : Set V)) :=
             fun h ↦ hc_ne_v (congrArg Subtype.val h)
           obtain ⟨p0⟩ := hpre_mv ⟨⟨s, hsS⟩, hs_mem⟩ ⟨⟨c, hcS⟩, hc_mem⟩
-          let p := p0.toPath.1
-          have hp_p : p.IsPath := p0.toPath.2
+          let p := p0.toPath.val
+          have hp_p : p.IsPath := p0.toPath.property
           let pS : (B.induce (S : Set V)).Walk ⟨s, hsS⟩ ⟨c, hcS⟩ :=
             p.map (Embedding.induce ({⟨v, hvS⟩}ᶜ : Set (S : Set V))).toHom
           let pB : B.Walk s c := pS.map (Embedding.induce (G := B) (S : Set V)).toHom
@@ -1207,11 +1208,11 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
             by_contra h0l
             exact hc_ne_s (Walk.eq_of_length_eq_zero (p := pB) (by omega)).symm
           have hpB_S : ∀ z ∈ pB.support, z ∈ S := fun z hz ↦ by
-            obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact x.2
+            obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz; exact x.property
           have hpB_nov : v ∉ pB.support := fun hv ↦ by
             obtain ⟨x, hx, hxv⟩ := mem_support_map_induce_menger hv
             obtain ⟨y, _, hyx⟩ := mem_support_map_induce_menger hx
-            exact y.2 (Subtype.ext (by change y.1.1 = v; rw [hyx, hxv]))
+            exact y.property (Subtype.ext (by change y.val.val = v; rw [hyx, hxv]))
           let L : B.Walk v c := Walk.cons hi0_sv.2 (Walk.cons hi0_ss.2.symm pB)
           have hL_p : L.IsPath := by
             refine Walk.IsPath.cons (Walk.IsPath.cons hpB_p fun hr ↦
@@ -1249,12 +1250,12 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
         have hSplus_deg : ∀ x : (S_plus : Set V), x ≠ ⟨r i0, Finset.mem_insert_self _ _⟩ →
             d + 1 ≤ (B.induce (S_plus : Set V)).degree x := by
           intro x hx_ne
-          have hxS : x.1 ∈ S := by
-            have hxM := x.2
+          have hxS : x.val ∈ S := by
+            have hxM := x.property
             rw [Finset.mem_coe, Finset.mem_insert] at hxM
             exact hxM.resolve_left fun h ↦ hx_ne (Subtype.ext h)
           have hdeg_eq : (B.induce (S_plus : Set V)).degree x =
-              (B.neighborFinset x.1 ∩ S_plus).card := by
+              (B.neighborFinset x.val ∩ S_plus).card := by
             classical
             rw [SimpleGraph.degree, ← Finset.card_map
               ⟨Subtype.val, Subtype.val_injective⟩]
@@ -1265,8 +1266,9 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
             · rintro ⟨w, hw, hxw, rfl⟩; exact ⟨hxw, hw⟩
             · rintro ⟨hxz, hz⟩; exact ⟨z, hz, hxz, rfl⟩
           rw [hdeg_eq]
-          by_cases hxv : x.1 = v
-          · have hsub : insert (r i0) (B.neighborFinset v ∩ S) ⊆ B.neighborFinset x.1 ∩ S_plus := by
+          by_cases hxv : x.val = v
+          · have hsub : insert (r i0)
+              (B.neighborFinset v ∩ S) ⊆ B.neighborFinset x.val ∩ S_plus := by
               intro z hz; rw [Finset.mem_insert] at hz
               rcases hz with rfl | hz'
               · exact Finset.mem_inter.mpr ⟨(SimpleGraph.mem_neighborFinset _ _ _).mpr
@@ -1277,8 +1279,8 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
             have hge := hS_deg_ge_all hS_all v hvS
             have hc := Finset.card_le_card hsub
             rw [Finset.card_insert_of_notMem hnot] at hc; omega
-          · by_cases hxs : x.1 = s
-            · have hsub : insert (r i0) (B.neighborFinset s ∩ S) ⊆ B.neighborFinset x.1 ∩ S_plus
+          · by_cases hxs : x.val = s
+            · have hsub : insert (r i0) (B.neighborFinset s ∩ S) ⊆ B.neighborFinset x.val ∩ S_plus
               := by
                 intro z hz; rw [Finset.mem_insert] at hz
                 rcases hz with rfl | hz'
@@ -1289,10 +1291,10 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
               have hnot : r i0 ∉ B.neighborFinset s ∩ S := fun h ↦ hr_notS (Finset.mem_inter.mp h).2
               have hc := Finset.card_le_card hsub
               rw [Finset.card_insert_of_notMem hnot, hs_deg_d] at hc; omega
-            · have hsub : B.neighborFinset x.1 ∩ S ⊆ B.neighborFinset x.1 ∩ S_plus :=
+            · have hsub : B.neighborFinset x.val ∩ S ⊆ B.neighborFinset x.val ∩ S_plus :=
                 Finset.inter_subset_inter_left (Finset.subset_insert _ _)
-              have hge := hS_deg_ge_all hS_all x.1 hxS
-              have hne := hex_c x.1 hxS hxv hxs
+              have hge := hS_deg_ge_all hS_all x.val hxS
+              have hne := hex_c x.val hxS hxv hxs
               have hc := Finset.card_le_card hsub; omega
         obtain ⟨p, hp, hplen⟩ := exists_isPath_length_ge_of_isVertexConnected_two_except_one
           hSplus_2conn ⟨r i0, Finset.mem_insert_self _ _⟩ (by omega : 2 ≤ d + 1) hSplus_deg
@@ -1302,11 +1304,11 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
         have hpB_p : pB.IsPath := hp.map (Embedding.induce (G := B) (S_plus : Set V)).injective
         have hpB_out : ∀ z ∈ pB.support, z ∉ D.support := fun z hz ↦ by
           obtain ⟨x, _, rfl⟩ := mem_support_map_induce_menger hz
-          have hxM := x.2
+          have hxM := x.property
           rw [Finset.mem_coe, Finset.mem_insert] at hxM
           rcases hxM with hxEq | hxS
           · exact hxEq ▸ hRout_disj_D (r i0) hi0_sv.1
-          · exact hS_disj_D x.1 hxS
+          · exact hS_disj_D x.val hxS
         have hst_s : B.Adj s (dv D hD (idxA istar)) := hs_adj_H' _ (Finset.mem_insert_self _ _)
         refine hclose_extra_H' fun h hh ↦ ?_
         have hne : h ≠ idxA istar := fun hEq ↦ histar_notH (hEq ▸ hh)
@@ -1327,14 +1329,14 @@ theorem false_of_case2b_nz_tight [Fintype V] [DecidableEq V] [DecidableRel B.Adj
           hS_2conn ⟨v, hvS⟩ (by omega : 2 ≤ d + 1)
           (fun x hx ↦ by
             rw [hS_deg_eq x]
-            have hge := hS_deg_ge_all hS_all x.1 x.2
-            have hne := hex_eqd x.1 x.2 (fun h ↦ hx (Subtype.ext h))
+            have hge := hS_deg_ge_all hS_all x.val x.property
+            have hne := hex_eqd x.val x.property (fun h ↦ hx (Subtype.ext h))
             omega)
           (x := ⟨u, hu⟩) (y := ⟨w, hw⟩) (fun h ↦ huw (congrArg Subtype.val h))
         let pB : B.Walk u w := p.map (Embedding.induce (S : Set V)).toHom
         have hpB_len : pB.length = p.length := Walk.length_map _ p
         refine ⟨pB, hp.map Subtype.val_injective, by rw [hpB_len]; exact hplen, fun z hz ↦ ?_⟩
-        obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.2
+        obtain ⟨y, _, rfl⟩ := mem_support_map_induce_menger hz; exact y.property
       have hHH1 : ∀ h1 ∈ Hset, ∀ h2 ∈ Hset, h1 ≠ h2 → d + 3 ≤ (h2 - h1).val := by
         intro h1 hh1 h2 hh2 hne
         rw [hHset_def] at hh1 hh2

@@ -71,7 +71,7 @@ lemma betaTransferSum_zero_of_mem_Ico (β : ℝ) (φ : ℝ → ℝ) {x : ℝ} (h
 Fin ⌈β⌉₊`. -/
 lemma exists_fin_word_mem_betaCylinder {β : ℝ} (hβ : 0 < β) (n : ℕ) {y : ℝ}
     (hy : y ∈ Ico (0 : ℝ) 1) :
-    ∃ w : Fin n → Fin (Nat.ceil β), y ∈ betaCylinder β n (fun i ↦ (w i).1) := by
+    ∃ w : Fin n → Fin (Nat.ceil β), y ∈ betaCylinder β n (fun i ↦ (w i).val) := by
   obtain ⟨w, hw⟩ := mem_iUnion.mp ((iUnion_betaCylinder hβ n) ▸ hy)
   exact ⟨fun i ↦ ⟨w i, by_contra fun hge ↦ by
     have hmem := (mem_betaCylinder_iff.mp hw).2 i
@@ -81,9 +81,9 @@ lemma exists_fin_word_mem_betaCylinder {β : ℝ} (hβ : 0 < β) (n : ℕ) {y : 
 lemma finite_preimage_iterate_betaMap {β : ℝ} (hβ : 0 < β) (n : ℕ) (x : ℝ) :
     Set.Finite {y ∈ Ico (0 : ℝ) 1 | (betaMap β)^[n] y = x} := by
   let S (w : Fin n → Fin (Nat.ceil β)) : Set ℝ :=
-    {y ∈ betaCylinder β n (fun i ↦ (w i).1) | (betaMap β)^[n] y = x}
+    {y ∈ betaCylinder β n (fun i ↦ (w i).val) | (betaMap β)^[n] y = x}
   exact (finite_iUnion (f := S) fun w ↦
-    (betaCylinder β n (fun i ↦ (w i).1)).eq_empty_or_nonempty.elim
+    (betaCylinder β n (fun i ↦ (w i).val)).eq_empty_or_nonempty.elim
       (fun h ↦ by dsimp [S]; rw [h]; simp)
       fun hne ↦ let ⟨_, _, _, _, _, _, hbij⟩ := exists_Ico_eq_betaCylinder_of_nonempty hβ n _ hne
         Set.Subsingleton.finite fun _ h₁ _ h₂ ↦ hbij.injOn h₁.1 h₂.1 (h₁.2.trans h₂.2.symm)).subset
@@ -93,7 +93,7 @@ lemma finite_preimage_iterate_betaMap {β : ℝ} (hβ : 0 < β) (n : ℕ) (x : �
 private lemma sum_le_betaTransferSum_of_lists {α : Type*} {β : ℝ} (hβ : 0 < β) (φ : ℝ → ℝ)
     (n : ℕ) (x : ℝ) {S : Finset α} {toList : α → List ℕ} {y : α → ℝ}
     (hinj_l : Set.InjOn toList (S : Set α)) (hlen : ∀ a ∈ S, (toList a).length = n)
-    (hyC : ∀ a ∈ S, y a ∈ betaCylinder β n (fun i : Fin n ↦ (toList a)[i.1]?.getD 0))
+    (hyC : ∀ a ∈ S, y a ∈ betaCylinder β n (fun i : Fin n ↦ (toList a)[i.val]?.getD 0))
     (hyx : ∀ a ∈ S, (betaMap β)^[n] (y a) = x) :
     ∑ a ∈ S, Real.exp (∑ k ∈ Finset.range n, φ (((betaMap β)^[k]) (y a))) ≤
       betaTransferSum β φ n x := by
@@ -127,16 +127,16 @@ private lemma exists_betaTransferSum_cylinder_decomp {β : ℝ} (hβ : 0 < β) (
       (∀ {M : ℝ}, (∀ z ∈ Ico (0 : ℝ) 1, |φ z| ≤ M) →
         ∀ t ∈ Ico 0 (upperBetaOrbit β m), 0 ≤ g t ∧ g t ≤ Real.exp ((n : ℝ) * M)) ∧
       (∀ x ∈ Ico (0 : ℝ) 1,
-        (∑ᶠ y ∈ {y ∈ betaCylinder β n (fun i ↦ (w i).1) | (betaMap β)^[n] y = x},
+        (∑ᶠ y ∈ {y ∈ betaCylinder β n (fun i ↦ (w i).val) | (betaMap β)^[n] y = x},
           Real.exp (∑ k ∈ Finset.range n, φ (((betaMap β)^[k]) y))) =
         if x < upperBetaOrbit β m then g x else 0) := by
-    rcases (betaCylinder β n (fun i ↦ (w i).1)).eq_empty_or_nonempty with hemp | hne
+    rcases (betaCylinder β n (fun i ↦ (w i).val)).eq_empty_or_nonempty with hemp | hne
     · exact ⟨0, fun _ ↦ 0, Nat.zero_le n, fun _ ↦ continuousOn_const,
         fun _ _ _ ↦ ⟨le_rfl, (Real.exp_pos _).le⟩, fun _ _ ↦ by split_ifs <;> simp [hemp]⟩
     · obtain ⟨a, _, m, hmn, hC, haff, hbij⟩ := exists_Ico_eq_betaCylinder_of_nonempty hβ n _ hne
       have hbn : 0 < β ^ n := pow_pos hβ n; let inv : ℝ → ℝ := fun t ↦ a + t / β ^ n
       have hinv_mem : ∀ t ∈ Ico 0 (upperBetaOrbit β m),
-          inv t ∈ betaCylinder β n (fun i ↦ (w i).1) := fun t ht ↦ hC.symm ▸
+          inv t ∈ betaCylinder β n (fun i ↦ (w i).val) := fun t ht ↦ hC.symm ▸
         ⟨by linarith [div_nonneg ht.1 hbn.le], by linarith [div_lt_div_of_pos_right ht.2 hbn]⟩
       have hinv_map : ∀ t ∈ Ico 0 (upperBetaOrbit β m), (betaMap β)^[n] (inv t) = t := fun t ht ↦ by
         rw [haff _ (hinv_mem t ht)]; dsimp [inv]
@@ -148,25 +148,26 @@ private lemma exists_betaTransferSum_cylinder_decomp {β : ℝ} (hβ : 0 < β) (
             (betaCylinder_subset_Ico β n _ (hinv_mem t ht))))).trans (by simp)⟩, fun x hx ↦ ?_⟩
       · have hkn : k < n := Finset.mem_range.mp hk; obtain ⟨y₀, hy₀⟩ := hne
         obtain ⟨_, _, _, _, _, haffk, _⟩ := exists_Ico_eq_betaCylinder_of_nonempty hβ k
-          (fun j : Fin k ↦ (w ⟨j.1, lt_trans j.2 hkn⟩).1)
-          ⟨y₀, hy₀.1, fun j ↦ hy₀.2 ⟨j.1, lt_trans j.2 hkn⟩⟩
+          (fun j : Fin k ↦ (w ⟨j.val, lt_trans j.isLt hkn⟩).val)
+          ⟨y₀, hy₀.1, fun j ↦ hy₀.2 ⟨j.val, lt_trans j.isLt hkn⟩⟩
         exact hφc.comp ((Continuous.continuousOn (by fun_prop)).congr fun t ht ↦
-            haffk (inv t) ⟨(hinv_mem t ht).1, fun j ↦ (hinv_mem t ht).2 ⟨j.1, lt_trans j.2 hkn⟩⟩)
+            haffk (inv t) ⟨(hinv_mem t ht).1, fun j ↦
+                (hinv_mem t ht).2 ⟨j.val, lt_trans j.isLt hkn⟩⟩)
           fun t ht ↦ ((mapsTo_betaMap_Ico β).iterate k)
             (betaCylinder_subset_Ico β n _ (hinv_mem t ht))
       · split_ifs with hlt
-        · rw [show {y ∈ betaCylinder β n (fun i ↦ (w i).1) | (betaMap β)^[n] y = x} = {inv x} by
+        · rw [show {y ∈ betaCylinder β n (fun i ↦ (w i).val) | (betaMap β)^[n] y = x} = {inv x} by
             ext y; simp only [mem_ofPred_eq, mem_singleton_iff]
             exact ⟨fun hy ↦ hbij.injOn hy.1 (hinv_mem x ⟨hx.1, hlt⟩)
               (hy.2.trans (hinv_map x ⟨hx.1, hlt⟩).symm),
               fun hy ↦ hy ▸ ⟨hinv_mem x ⟨hx.1, hlt⟩, hinv_map x ⟨hx.1, hlt⟩⟩⟩, finsum_mem_singleton]
-        · rw [show {y ∈ betaCylinder β n (fun i ↦ (w i).1) | (betaMap β)^[n] y = x} = ∅ by
+        · rw [show {y ∈ betaCylinder β n (fun i ↦ (w i).val) | (betaMap β)^[n] y = x} = ∅ by
             ext y; simp only [mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
             exact fun hy heq ↦ hlt (heq ▸ (hbij.mapsTo hy).2), finsum_mem_empty]
   choose mOf gOf hm hg_cont hg_bd hg_sum using hspec
   refine ⟨mOf, gOf, hm, fun hφc w ↦ hg_cont w hφc, fun hM w ↦ hg_bd w hM, fun x hx ↦ ?_⟩
   let piece (w : Fin n → Fin (Nat.ceil β)) : Set ℝ :=
-    {y ∈ betaCylinder β n (fun i ↦ (w i).1) | (betaMap β)^[n] y = x}
+    {y ∈ betaCylinder β n (fun i ↦ (w i).val) | (betaMap β)^[n] y = x}
   rw [betaTransferSum_def, show {y ∈ Ico (0 : ℝ) 1 | (betaMap β)^[n] y = x} = ⋃ w, piece w by
       ext y; simp only [piece, mem_ofPred_eq, mem_iUnion]
       exact ⟨fun ⟨hI, hx⟩ ↦ let ⟨w, hw⟩ := exists_fin_word_mem_betaCylinder hβ n hI; ⟨w, hw, hx⟩,
@@ -202,19 +203,19 @@ theorem integrableOn_betaTransferSum {β : ℝ} (hβ : 0 < β) {φ : ℝ → ℝ
 /-- For $\beta > 0$ and any nonempty `betaCylinder β n (fun i ↦ (w i).1) = Ico a b`, its open
 interior `Ioo a b` is contained in `openCylinder (betaMap β) (betaBreakpoint β) n w`. -/
 lemma Ioo_subset_openCylinder_betaMap {β : ℝ} (hβ : 0 < β) {n : ℕ} (w : Fin n → Fin (Nat.ceil β))
-    {a b : ℝ} (hC : betaCylinder β n (fun i ↦ (w i).1) = Ico a b) :
+    {a b : ℝ} (hC : betaCylinder β n (fun i ↦ (w i).val) = Ico a b) :
     Ioo a b ⊆ openCylinder (betaMap β) (betaBreakpoint β) n w := fun y hy ↦ by
-  have haC : a ∈ betaCylinder β n (fun i ↦ (w i).1) := hC ▸ ⟨le_rfl, hy.1.trans hy.2⟩
-  have hyC : y ∈ betaCylinder β n (fun i ↦ (w i).1) := hC ▸ ⟨hy.1.le, hy.2⟩
+  have haC : a ∈ betaCylinder β n (fun i ↦ (w i).val) := hC ▸ ⟨le_rfl, hy.1.trans hy.2⟩
+  have hyC : y ∈ betaCylinder β n (fun i ↦ (w i).val) := hC ▸ ⟨hy.1.le, hy.2⟩
   refine mem_openCylinder_iff.mpr ⟨betaCylinder_subset_Ico β n _ hyC, fun k ↦ ?_⟩
-  let wk : Fin k.1 → ℕ := fun j ↦ (w ⟨j.1, lt_trans j.2 k.2⟩).1
-  have haCk : a ∈ betaCylinder β k.1 wk := ⟨haC.1, fun j ↦ haC.2 ⟨j.1, lt_trans j.2 k.2⟩⟩
-  have hyCk : y ∈ betaCylinder β k.1 wk := ⟨hyC.1, fun j ↦ hyC.2 ⟨j.1, lt_trans j.2 k.2⟩⟩
-  obtain ⟨ak, _, _, _, _, haff, _⟩ := exists_Ico_eq_betaCylinder_of_nonempty hβ k.1 wk ⟨a, haCk⟩
+  let wk : Fin k.val → ℕ := fun j ↦ (w ⟨j.val, lt_trans j.isLt k.isLt⟩).val
+  have haCk : a ∈ betaCylinder β k.val wk := ⟨haC.1, fun j ↦ haC.2 ⟨j.val, lt_trans j.isLt k.isLt⟩⟩
+  have hyCk : y ∈ betaCylinder β k.val wk := ⟨hyC.1, fun j ↦ hyC.2 ⟨j.val, lt_trans j.isLt k.isLt⟩⟩
+  obtain ⟨ak, _, _, _, _, haff, _⟩ := exists_Ico_eq_betaCylinder_of_nonempty hβ k.val wk ⟨a, haCk⟩
   exact mem_openBranch_iff.mpr
     ⟨((branchAtom_betaBreakpoint hβ (w k)).symm ▸ haC.2 k).1.trans_lt (by
         rw [haff a haCk, haff y hyCk]
-        exact mul_lt_mul_of_pos_left (sub_lt_sub_right hy.1 ak) (pow_pos hβ k.1)),
+        exact mul_lt_mul_of_pos_left (sub_lt_sub_right hy.1 ak) (pow_pos hβ k.val)),
       ((branchAtom_betaBreakpoint hβ (w k)).symm ▸ hyC.2 k).2⟩
 
 /-- For a right-continuous bounded observable $\varphi$ on $[0, 1)$, its oscillation on any
@@ -223,8 +224,8 @@ lemma abs_sub_le_cylinderVariation_of_mem_betaCylinder {β : ℝ} (hβ : 0 < β)
     (hbdd : BddAbove ((fun z ↦ |φ z|) '' Ico (0 : ℝ) 1))
     (hrc : ∀ z ∈ Ico (0 : ℝ) 1, ContinuousWithinAt φ (Ici z) z)
     {n : ℕ} (w : Fin n → Fin (Nat.ceil β)) {x y : ℝ}
-    (hx : x ∈ betaCylinder β n (fun i ↦ (w i).1))
-    (hy : y ∈ betaCylinder β n (fun i ↦ (w i).1)) :
+    (hx : x ∈ betaCylinder β n (fun i ↦ (w i).val))
+    (hy : y ∈ betaCylinder β n (fun i ↦ (w i).val)) :
     |φ x - φ y| ≤ cylinderVariation (betaMap β) (betaBreakpoint β) φ n := by
   obtain ⟨a, _, m, _, hC, _, _⟩ := exists_Ico_eq_betaCylinder_of_nonempty hβ n _ ⟨x, hx⟩
   have hxI : x ∈ Ico a (a + upperBetaOrbit β m / β ^ n) := hC ▸ hx
@@ -464,16 +465,17 @@ private lemma card_fiber_resetLastBlock_le {r₀ q N : ℕ} (B₀ : List ℕ) (�
     (ℱ.filter (fun V ↦ resetLastBlock B₀ V = U)).card ≤ q * N ^ r₀ + 1 := by
   classical
   let img := (Finset.univ : Finset (Fin q × (Fin r₀ → Fin N))).image
-    (fun p ↦ U.set p.1.1 (List.ofFn fun j : Fin r₀ ↦ (p.2 j).1))
+    (fun p ↦ U.set p.1.val (List.ofFn fun j : Fin r₀ ↦ (p.2 j).val))
   have hsub : ℱ.filter (fun V ↦ resetLastBlock B₀ V = U) ⊆ insert U img := fun V hV ↦ by
     have ⟨hVℱ, hEq⟩ := Finset.mem_filter.mp hV
     rcases resetLastBlock_eq_or_set B₀ V with h | ⟨k, hk, h⟩
     · rw [← hEq, h]; exact Finset.mem_insert_self _ _
     · have hBk : V[k].length = r₀ := hBlen V hVℱ _ (List.getElem_mem hk)
       refine Finset.mem_insert_of_mem (Finset.mem_image.mpr
-        ⟨(⟨k, (hlen V hVℱ) ▸ hk⟩, fun j : Fin r₀ ↦ ⟨V[k][j.1]'(by rw [hBk]; exact j.2),
+        ⟨(⟨k, (hlen V hVℱ) ▸ hk⟩, fun j : Fin r₀ ↦ ⟨V[k][j.val]'(by rw [hBk]; exact j.isLt),
           hlt V hVℱ _ (List.getElem_mem hk) _ (List.getElem_mem _)⟩), Finset.mem_univ _, ?_⟩)
-      rw [← hEq, h, show (List.ofFn fun j : Fin r₀ ↦ V[k][j.1]'(by rw [hBk]; exact j.2)) = V[k] from
+      rw [← hEq, h, show (List.ofFn fun j : Fin r₀ ↦ V[k][j.val]'(by rw [hBk]; exact j.isLt)) =
+          V[k] from
         List.ext_getElem (by simp [hBk]) fun _ _ _ ↦ by simp, List.set_set, List.set_getElem_self]
   exact ((Finset.card_le_card hsub).trans (Finset.card_insert_le U img)).trans <|
     (Nat.add_le_add_right Finset.card_image_le 1).trans_eq (by simp [Fintype.card_prod])
@@ -726,9 +728,9 @@ private lemma abs_sum_sub_le_of_agree_list {β : ℝ} (hβ : 0 < β) {φ : ℝ �
       (hzl : ∀ i (hi : i < l.length), (betaMap β)^[i] z ∈ betaBranch β l[i])
       (k : ℕ) (hkm : k < l.length) :
       (betaMap β)^[k] z ∈ betaCylinder β ((l.length - 1 - k) + 1)
-        (fun j ↦ l[k + j.1]'(by omega)) :=
+        (fun j ↦ l[k + j.val]'(by omega)) :=
     ⟨((mapsTo_betaMap_Ico β).iterate k) hz, fun j ↦ by
-      rw [← iterate_add_apply, Nat.add_comm j.1 k]; exact hzl (k + j.1) (by omega)⟩
+      rw [← iterate_add_apply, Nat.add_comm j.val k]; exact hzl (k + j.val) (by omega)⟩
   calc _ ≤ ∑ k ∈ Finset.range l.length, |φ (((betaMap β)^[k]) x) - φ (((betaMap β)^[k]) y)| :=
           Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ k ∈ Finset.range l.length,
@@ -737,7 +739,7 @@ private lemma abs_sum_sub_le_of_agree_list {β : ℝ} (hβ : 0 < β) {φ : ℝ �
           let hkm := Finset.mem_range.mp hk
           abs_sub_le_cylinderVariation_of_mem_betaCylinder hβ hφ.bddAbove hrc
             (fun j : Fin ((l.length - 1 - k) + 1) ↦
-              ⟨l[k + j.1]'(by omega), hlt _ (List.getElem_mem (by omega))⟩)
+              ⟨l[k + j.val]'(by omega), hlt _ (List.getElem_mem (by omega))⟩)
             (hmem x hx hxl k hkm) (hmem y hy hyl k hkm)
     _ = ∑ k ∈ Finset.range l.length,
           cylinderVariation (betaMap β) (betaBreakpoint β) φ (k + 1) := by
@@ -892,16 +894,16 @@ private lemma betaTransferSum_hyperbolic_gap_pointwise {β : ℝ} (hβ : 1 < β)
   have hu1 : u ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
   set Sstar : ℝ := ∑ k ∈ Finset.range n, φ (((betaMap β)^[k]) xstar)
   obtain ⟨wstar, hxstar_cyl⟩ := exists_fin_word_mem_betaCylinder hβ0 n hxstar
-  let lstar : List ℕ := List.ofFn fun i : Fin n ↦ (wstar i).1
+  let lstar : List ℕ := List.ofFn fun i : Fin n ↦ (wstar i).val
   have hlstar_len : lstar.length = n := by simp [lstar]
   have hlstar_pos : 0 < betaWordState β 1 lstar :=
     have himg : (betaMap β)^[n] xstar ∈ Ico 0 (betaWordState β 1 lstar) :=
-      (image_iterate_betaMap_betaCylinder hβ0 n (fun i ↦ (wstar i).1)) ▸ ⟨xstar, hxstar_cyl, rfl⟩
+      (image_iterate_betaMap_betaCylinder hβ0 n (fun i ↦ (wstar i).val)) ▸ ⟨xstar, hxstar_cyl, rfl⟩
     himg.1.trans_lt himg.2
   obtain ⟨W, tail, hlstar_eq, hW_len_q, htail_lt, hW_Blen⟩ := split_list_blocks r₀ hr₀_pos lstar
   have hW_lt : ∀ B ∈ W, ∀ d ∈ B, d < Nat.ceil β := fun B hB d hd ↦
     let ⟨i, hi⟩ := List.mem_ofFn.mp (hlstar_eq ▸ List.mem_append_left tail
-      (List.mem_flatten.mpr ⟨B, hB, hd⟩)); hi ▸ (wstar i).2
+      (List.mem_flatten.mpr ⟨B, hB, hd⟩)); hi ▸ (wstar i).isLt
   have hW_pos : 0 < betaWordState β 1 W.flatten :=
     betaWordState_pos_left zero_le_one (hlstar_eq ▸ hlstar_pos)
   obtain ⟨ℱ, hℱ_meta, hℱ_st, hℱ_sum⟩ :=
@@ -923,12 +925,12 @@ private lemma betaTransferSum_hyperbolic_gap_pointwise {β : ℝ} (hβ : 1 < β)
     flatten_inj_of_block_len ((him_meta U₁ hU₁).1.trans (him_meta U₂ hU₂).1.symm)
       (him_meta U₁ hU₁).2.1 (him_meta U₂ hU₂).2.1 ((List.append_left_inj _).mp hEq)
   have hfull (U : List (List ℕ)) : ∃ z, U ∈ im →
-      z ∈ betaCylinder β n (fun i : Fin n ↦ (toFull U)[i.1]?.getD 0) ∧ (betaMap β)^[n] z = x := by
+      z ∈ betaCylinder β n (fun i : Fin n ↦ (toFull U)[i.val]?.getD 0) ∧ (betaMap β)^[n] z = x := by
     by_cases hU : U ∈ im
-    · have himg : (betaMap β)^[n] '' betaCylinder β n (fun i : Fin n ↦ (toFull U)[i.1]?.getD 0) =
+    · have himg : (betaMap β)^[n] '' betaCylinder β n (fun i : Fin n ↦ (toFull U)[i.val]?.getD 0) =
           Ico 0 1 := by
         rw [image_iterate_betaMap_betaCylinder hβ0,
-          show List.ofFn (fun i : Fin n ↦ (toFull U)[i.1]?.getD 0) = toFull U from
+          show List.ofFn (fun i : Fin n ↦ (toFull U)[i.val]?.getD 0) = toFull U from
             List.ext_getElem (by simp [htoFull_len U hU]) fun _ _ hi₂ ↦ by simp [hi₂],
           betaWordState_append, (him_meta U hU).2.2, betaWordState_replicate_zero_of_one hβ.le]
       obtain ⟨z, hzC, hzx⟩ := himg.symm.subset hx; exact ⟨z, fun _ ↦ ⟨hzC, hzx⟩⟩
@@ -949,8 +951,8 @@ private lemma betaTransferSum_hyperbolic_gap_pointwise {β : ℝ} (hβ : 1 < β)
       (fun i hi ↦ by
         have hin : i < n := by omega
         have hmem := hxstar_cyl.2 ⟨i, hin⟩; dsimp only at hmem
-        rwa [show (wstar ⟨i, hin⟩).1 = W.flatten[i] by
-          rw [show (wstar ⟨i, hin⟩).1 = lstar[i]'(hlstar_len ▸ hin) by simp [lstar]]
+        rwa [show (wstar ⟨i, hin⟩).val = W.flatten[i] by
+          rw [show (wstar ⟨i, hin⟩).val = lstar[i]'(hlstar_len ▸ hin) by simp [lstar]]
           simp only [hlstar_eq, List.getElem_append_left hi]] at hmem)
       (fun i hi ↦ by
         have hin : i < n := by omega
@@ -971,7 +973,7 @@ private lemma betaTransferSum_hyperbolic_gap_pointwise {β : ℝ} (hβ : 1 < β)
         (show (blockDiff U W : ℝ) ≤ (blockDiff V W : ℝ) + 1 by exact_mod_cast hU_diff) hD_nn
       dsimp [D, V_var] at h1 h2 hm ⊢; nlinarith
     rw [show u ^ blockDiff V W = Real.exp (-(blockDiff V W : ℝ) * D) by
-          rw [show u = Real.exp (-D) from rfl, ← Real.exp_nat_mul]; congr 1; ring,
+          rw [show u = Real.exp (-D) from rfl, ← Real.exp_natCast_mul]; congr 1; ring,
       ← Real.exp_add, ← Real.exp_add]
     exact Real.exp_le_exp.mpr (by linarith)
   have hsum_lower : Real.exp (-(V_var + 2 * D)) * (1 + u ^ 2) ^ ((W.length : ℝ) / 2) *
@@ -1182,30 +1184,30 @@ private lemma finsum_betaMap_preimage_eq_sum {β : ℝ} (hβ : 0 < β) (w : ℝ 
     (hx : x ∈ Ico (0 : ℝ) 1) :
     ∑ᶠ y ∈ {y ∈ Ico (0 : ℝ) 1 | betaMap β y = x}, w y =
       ∑ k : Fin (Nat.ceil β), if (x + (k : ℝ)) / β < 1 then w ((x + (k : ℝ)) / β) else 0 := by
-  let P : Fin (Nat.ceil β) → Set ℝ := fun k ↦ {y ∈ betaBranch β k.1 | betaMap β y = x}
+  let P : Fin (Nat.ceil β) → Set ℝ := fun k ↦ {y ∈ betaBranch β k.val | betaMap β y = x}
   have hunion : {y ∈ Ico (0 : ℝ) 1 | betaMap β y = x} = ⋃ k, P k := by
     ext y; simp only [P, mem_ofPred_eq, mem_iUnion]
     exact ⟨fun ⟨hyI, hyx⟩ ↦ let ⟨k, hk⟩ := mem_iUnion.mp ((iUnion_fin_betaBranch hβ) ▸ hyI)
-        ⟨k, hk, hyx⟩, fun ⟨k, hk, hyx⟩ ↦ ⟨betaBranch_subset_Ico β k.1 hk, hyx⟩⟩
+        ⟨k, hk, hyx⟩, fun ⟨k, hk, hyx⟩ ↦ ⟨betaBranch_subset_Ico β k.val hk, hyx⟩⟩
   rw [hunion, finsum_mem_iUnion (t := P) (fun _ _ hne ↦
       (pairwise_disjoint_betaBranch β (Fin.val_ne_of_ne hne)).mono (fun _ h ↦ h.1) (fun _ h ↦ h.1))
     (fun k ↦ (finite_preimage_iterate_betaMap hβ 1 x).subset
-      fun _ hy ↦ ⟨betaBranch_subset_Ico β k.1 hy.1, hy.2⟩), finsum_eq_sum_of_fintype]
+      fun _ hy ↦ ⟨betaBranch_subset_Ico β k.val hy.1, hy.2⟩), finsum_eq_sum_of_fintype]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   split_ifs with hlt
-  · have hy0Br := (mem_betaBranch_div_iff hβ hx k.1).mpr hlt
+  · have hy0Br := (mem_betaBranch_div_iff hβ hx k.val).mpr hlt
     have hy0map : betaMap β ((x + (k : ℝ)) / β) = x := by
-      rw [betaMap_eq_on_betaBranch β k.1 hy0Br, mul_div_cancel₀ _ hβ.ne']; ring
+      rw [betaMap_eq_on_betaBranch β k.val hy0Br, mul_div_cancel₀ _ hβ.ne']; ring
     rw [show P k = {(x + (k : ℝ)) / β} by
       ext y; simp only [P, mem_ofPred_eq, mem_singleton_iff]
-      exact ⟨fun hy ↦ (bijOn_betaMap_betaBranch hβ k.1).injOn hy.1 hy0Br (hy.2.trans hy0map.symm),
+      exact ⟨fun hy ↦ (bijOn_betaMap_betaBranch hβ k.val).injOn hy.1 hy0Br (hy.2.trans hy0map.symm),
         fun hy ↦ hy ▸ ⟨hy0Br, hy0map⟩⟩, finsum_mem_singleton]
   · rw [show P k = ∅ by
       ext y; simp only [P, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
       intro hyBr hyx
       have hy_eq : (x + (k : ℝ)) / β = y := by
-        rw [← hyx, betaMap_eq_on_betaBranch β k.1 hyBr]; field_simp [hβ.ne']; ring
-      exact hlt (hy_eq.symm ▸ (betaBranch_subset_Ico β k.1 hyBr).2), finsum_mem_empty]
+        rw [← hyx, betaMap_eq_on_betaBranch β k.val hyBr]; field_simp [hβ.ne']; ring
+      exact hlt (hy_eq.symm ▸ (betaBranch_subset_Ico β k.val hyBr).2), finsum_mem_empty]
 private lemma finsum_preimage_iterate_succ {β : ℝ} (hβ : 0 < β) (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
     ∑ᶠ y ∈ {y ∈ Ico (0 : ℝ) 1 | (betaMap β)^[n + 1] y = x}, f y =
       ∑ᶠ z ∈ {z ∈ Ico (0 : ℝ) 1 | betaMap β z = x},
@@ -1229,32 +1231,32 @@ theorem setIntegral_betaTransferSum_one_weight {β : ℝ} (hβ : 0 < β) {w : �
       β * ∫ x in Ico (0 : ℝ) 1, w x := by
   have hcongr : EqOn (fun x ↦ ∑ᶠ y ∈ {y ∈ Ico (0 : ℝ) 1 | betaMap β y = x}, w y)
       (fun x ↦ ∑ k : Fin (Nat.ceil β),
-        (betaBranch β k.1).indicator w ((x + (k : ℝ)) / β)) (Ico (0 : ℝ) 1) := fun x hx ↦ by
+        (betaBranch β k.val).indicator w ((x + (k : ℝ)) / β)) (Ico (0 : ℝ) 1) := fun x hx ↦ by
     dsimp only; rw [finsum_betaMap_preimage_eq_sum hβ w hx]
     exact Finset.sum_congr rfl fun k _ ↦ by
-      by_cases hlt : (x + (k : ℝ)) / β < 1 <;> simp [hlt, mem_betaBranch_div_iff hβ hx k.1]
+      by_cases hlt : (x + (k : ℝ)) / β < 1 <;> simp [hlt, mem_betaBranch_div_iff hβ hx k.val]
   have hpiece (k : Fin (Nat.ceil β)) :
-      ∫ x in Ico (0 : ℝ) 1, (betaBranch β k.1).indicator w ((x + (k : ℝ)) / β) =
-        β * ∫ y in betaBranch β k.1, w y := by
-    have hzero : ∀ x ∉ Ico (0 : ℝ) 1, (betaBranch β k.1).indicator w ((x + (k : ℝ)) / β) = 0 :=
+      ∫ x in Ico (0 : ℝ) 1, (betaBranch β k.val).indicator w ((x + (k : ℝ)) / β) =
+        β * ∫ y in betaBranch β k.val, w y := by
+    have hzero : ∀ x ∉ Ico (0 : ℝ) 1, (betaBranch β k.val).indicator w ((x + (k : ℝ)) / β) = 0 :=
       fun x hx ↦ indicator_of_notMem (fun hmem ↦ hx <| by
         rw [betaBranch_of_pos hβ] at hmem
         exact ⟨by linarith [(div_le_div_iff_of_pos_right hβ).mp hmem.1],
           by linarith [(div_lt_div_iff_of_pos_right hβ).mp (hmem.2.trans_le (min_le_left _ _))]⟩) w
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
-      integral_add_right_eq_self (fun u ↦ (betaBranch β k.1).indicator w (u / β)) (k : ℝ),
-      Measure.integral_comp_div ((betaBranch β k.1).indicator w) β, abs_of_pos hβ,
-      smul_eq_mul, integral_indicator ((betaBranch_of_pos hβ k.1).symm ▸ measurableSet_Ico)]
+      integral_add_right_eq_self (fun u ↦ (betaBranch β k.val).indicator w (u / β)) (k : ℝ),
+      Measure.integral_comp_div ((betaBranch β k.val).indicator w) β, abs_of_pos hβ,
+      smul_eq_mul, integral_indicator ((betaBranch_of_pos hβ k.val).symm ▸ measurableSet_Ico)]
   rw [setIntegral_congr_fun measurableSet_Ico hcongr,
     integral_finsetSum (Finset.univ : Finset (Fin (Nat.ceil β))) fun k _ ↦
-      ((((hw.mono_set (betaBranch_subset_Ico β k.1)).integrable_indicator
-        ((betaBranch_of_pos hβ k.1).symm ▸ measurableSet_Ico)).comp_div hβ.ne').comp_add_right
+      ((((hw.mono_set (betaBranch_subset_Ico β k.val)).integrable_indicator
+        ((betaBranch_of_pos hβ k.val).symm ▸ measurableSet_Ico)).comp_div hβ.ne').comp_add_right
         (k : ℝ)).integrableOn]
   simp_rw [hpiece, ← Finset.mul_sum]; congr 1
   rw [← integral_biUnion_finset (Finset.univ : Finset (Fin (Nat.ceil β)))
-      (fun k _ ↦ (betaBranch_of_pos hβ k.1).symm ▸ measurableSet_Ico)
+      (fun k _ ↦ (betaBranch_of_pos hβ k.val).symm ▸ measurableSet_Ico)
       (fun _ _ _ _ hne ↦ pairwise_disjoint_betaBranch β (Fin.val_ne_of_ne hne))
-      (fun k _ ↦ hw.mono_set (betaBranch_subset_Ico β k.1))]
+      (fun k _ ↦ hw.mono_set (betaBranch_subset_Ico β k.val))]
   congr 2; simpa [Set.iUnion_coe_set] using iUnion_fin_betaBranch hβ
 
 /-- Exact Lebesgue integral of the zero-potential transfer sum: $\int_0^1 \mathcal{L}_0^n 1 =

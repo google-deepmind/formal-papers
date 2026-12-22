@@ -12,7 +12,8 @@ import Mathlib.Analysis.Complex.OpenMapping
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Complex.Conformal.Hyperbolic.Triangle
 import TauCeti.Analysis.Complex.Conformal.Moebius
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
+import TauCeti.Analysis.Complex.Herglotz.WeakConvergence
 
 /-!
 # Unconditional Doering–Mañé Recurrence-Implies-Ergodicity for Inner Functions

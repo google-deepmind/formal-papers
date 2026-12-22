@@ -3,7 +3,8 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Monotone Graph Properties, Asymptotic Domination, and Threshold Functions
@@ -631,7 +632,7 @@ private lemma one_sub_pow_choose_two_le_exp {n : ℕ} (hn2 : 2 ≤ n) {p : ℝ} 
   · rw [Set.projIcc_of_mem zero_le_one ⟨hp0, hle⟩]; dsimp only
     calc (1 - p) ^ (n.choose 2) ≤ (Real.exp (-p)) ^ (n.choose 2) :=
           pow_le_pow_left₀ (by linarith) (Real.one_sub_le_exp_neg _) _
-      _ = Real.exp (-((n.choose 2 : ℝ) * p)) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp (-((n.choose 2 : ℝ) * p)) := by rw [← Real.exp_natCast_mul]; congr 1; ring
 
 /-- `{G | G ≠ ⊥}` in `G(Fin n, ·)` (clamped to `[0, 1]`) has rising weak threshold `n⁻²`. -/
 theorem isGraphPropertyRisingWeakThreshold_ne_bot_binomialRandom :
@@ -646,8 +647,8 @@ theorem isGraphPropertyRisingWeakThreshold_ne_bot_binomialRandom :
       have : (1 : ℝ) ≤ (n : ℝ) ^ 2 := by exact_mod_cast Nat.one_le_pow 2 n hn1
       nlinarith
     refine squeeze_zero' (Eventually.of_forall fun n ↦ sub_nonneg.mpr <| pow_le_one₀
-      (sub_nonneg.mpr (Set.projIcc 0 1 zero_le_one (δ n)).2.2)
-      (sub_le_self 1 (Set.projIcc 0 1 zero_le_one (δ n)).2.1)) ?_ hprod
+      (sub_nonneg.mpr (Set.projIcc 0 1 zero_le_one (δ n)).property.2)
+      (sub_le_self 1 (Set.projIcc 0 1 zero_le_one (δ n)).property.1)) ?_ hprod
     filter_upwards [hδ, hδlt1] with n hn0 hn1
     rw [Set.projIcc_of_mem zero_le_one ⟨hn0.le, hn1⟩]; dsimp only
     have hbern : 1 - (n.choose 2 : ℝ) * δ n ≤ (1 - δ n) ^ (n.choose 2) := by
@@ -666,7 +667,7 @@ theorem isGraphPropertyRisingWeakThreshold_ne_bot_binomialRandom :
       have hb := two_le_choose_two_bound hn2; nlinarith
     simpa only [sub_zero] using tendsto_const_nhds (x := (1 : ℝ)).sub (squeeze_zero'
       (Eventually.of_forall fun n ↦ pow_nonneg (by
-        linarith [(Set.projIcc 0 1 zero_le_one (δ n)).2.2]) _)
+        linarith [(Set.projIcc 0 1 zero_le_one (δ n)).property.2]) _)
       (by filter_upwards [eventually_ge_atTop 2, hδ] with n hn2 hn0
           exact one_sub_pow_choose_two_le_exp hn2 hn0.le)
       (Real.tendsto_exp_atBot.comp hexp_arg))

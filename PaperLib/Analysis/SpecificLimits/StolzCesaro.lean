@@ -34,6 +34,11 @@ witnesses.
   `Filter.exists_isRegularMatrix_and_not_isRegularMatrix`,
   `Filter.exists_not_tendsto_and_tendsto_cesaroKernel`,
   `Real.exists_tendsto_rpow_inv_and_not_tendsto_div`: non-vacuity and converse-sharpness witnesses.
+
+## References
+
+* Manwah Lilian Wong, *Point mass insertion on the real line and non-exponential perturbation of
+  the recursion coefficients*, arXiv:1009.1631 (2010) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -230,29 +235,30 @@ private lemma exists_row_l1_le_of_forall_tendsto_zero {W : ℕ → ℕ → ℝ}
   have : CompleteSpace S := @IsClosed.completeSpace_coe _ _ _ _ hS_closed
   have : Nonempty S := ⟨⟨0, tendsto_const_nhds⟩⟩
   let F : ℕ → Set S := fun m ↦
-    ⋂ n : ℕ, {u : S | |∑ k ∈ Finset.range n, W n k * u.1 k| ≤ (m : ℝ)}
+    ⋂ n : ℕ, {u : S | |∑ k ∈ Finset.range n, W n k * u.val k| ≤ (m : ℝ)}
   have hF_closed : ∀ m : ℕ, IsClosed (F m) := fun m ↦ isClosed_iInter fun n ↦ isClosed_le
     (by
       have hc : Continuous fun u : S ↦ ∑ k ∈ Finset.range n,
-          W n k * (BoundedContinuousFunction.evalCLM ℝ k u.1) := by fun_prop
+          W n k * (BoundedContinuousFunction.evalCLM ℝ k u.val) := by fun_prop
       exact hc.abs)
     continuous_const
   have hF_cover : ⋃ m : ℕ, F m = Set.univ := by
     ext u
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true, F, Set.mem_iInter, Set.mem_ofPred_eq]
-    have ht : Tendsto (fun n ↦ |∑ k ∈ Finset.range n, W n k * u.1 k|) atTop (𝓝 0) := by
-      simpa only [toeplitzTransform, smul_eq_mul, abs_zero] using (h (fun k ↦ u.1 k) u.2).abs
+    have ht : Tendsto (fun n ↦ |∑ k ∈ Finset.range n, W n k * u.val k|) atTop (𝓝 0) := by
+      simpa only [toeplitzTransform, smul_eq_mul,
+        abs_zero] using (h (fun k ↦ u.val k) u.property).abs
     obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp ht 1 zero_lt_one
     obtain ⟨m, hm⟩ := exists_nat_ge (1 + ∑ i ∈ Finset.range N,
-      |∑ k ∈ Finset.range i, W i k * u.1 k|)
+      |∑ k ∈ Finset.range i, W i k * u.val k|)
     refine ⟨m, fun n ↦ le_trans ?_ hm⟩
     by_cases hn : n < N
-    · linarith [single_le_sum (fun i _ ↦ abs_nonneg (∑ k ∈ Finset.range i, W i k * u.1 k))
+    · linarith [single_le_sum (fun i _ ↦ abs_nonneg (∑ k ∈ Finset.range i, W i k * u.val k))
         (mem_range.mpr hn)]
-    · have hlt : |∑ k ∈ Finset.range n, W n k * u.1 k| < 1 := by
+    · have hlt : |∑ k ∈ Finset.range n, W n k * u.val k| < 1 := by
         simpa [Real.dist_eq, abs_of_nonneg (abs_nonneg _)] using hN n (not_lt.mp hn)
       linarith [sum_nonneg fun i (_ : i ∈ Finset.range N) ↦
-        abs_nonneg (∑ k ∈ Finset.range i, W i k * u.1 k)]
+        abs_nonneg (∑ k ∈ Finset.range i, W i k * u.val k)]
   obtain ⟨m₀, u₀, hu₀⟩ := nonempty_interior_of_iUnion_of_closed hF_closed hF_cover
   obtain ⟨r, hr_pos, hr_sub⟩ := Metric.mem_nhds_iff.mp (mem_interior_iff_mem_nhds.mp hu₀)
   set δ : ℝ := r / 2
@@ -270,18 +276,18 @@ private lemma exists_row_l1_le_of_forall_tendsto_zero {W : ℕ → ℕ → ℝ}
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [eventually_ge_atTop n] with k hk
     rw [hv_apply]; simp [f, not_lt.mpr hk]
-  let w : S := ⟨u₀.1 + δ • v_bcf, by simpa [S] using u₀.2.add (hv_null.const_smul δ)⟩
+  let w : S := ⟨u₀.val + δ • v_bcf, by simpa [S] using u₀.property.add (hv_null.const_smul δ)⟩
   have hw_ball : w ∈ Metric.ball u₀ r := by
     rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm, add_sub_cancel_left, norm_smul,
       Real.norm_eq_abs, abs_of_pos hδ_pos]
     have hle := mul_le_mul_of_nonneg_left hv_norm hδ_pos.le
     dsimp only [δ] at hle ⊢; linarith
-  have hw_Fm : |∑ k ∈ Finset.range n, W n k * (u₀.1 k + δ * f k)| ≤ m₀ := by
-    have hmem : |∑ k ∈ Finset.range n, W n k * w.1 k| ≤ m₀ :=
+  have hw_Fm : |∑ k ∈ Finset.range n, W n k * (u₀.val k + δ * f k)| ≤ m₀ := by
+    have hmem : |∑ k ∈ Finset.range n, W n k * w.val k| ≤ m₀ :=
       Set.mem_iInter.mp (hr_sub hw_ball) n
     simpa only [w, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       hv_apply] using hmem
-  have hu₀_Fm : |∑ k ∈ Finset.range n, W n k * u₀.1 k| ≤ m₀ :=
+  have hu₀_Fm : |∑ k ∈ Finset.range n, W n k * u₀.val k| ≤ m₀ :=
     Set.mem_iInter.mp (interior_subset hu₀) n
   have hsign : ∑ k ∈ Finset.range n, W n k * f k = ∑ k ∈ Finset.range n, |W n k| := by
     refine sum_congr rfl fun k hk ↦ ?_
@@ -290,8 +296,8 @@ private lemma exists_row_l1_le_of_forall_tendsto_zero {W : ℕ → ℕ → ℝ}
     · simp [abs_of_nonneg hw]
     · rw [abs_of_neg (not_le.mp hw)]; ring
   have hlin : δ * ∑ k ∈ Finset.range n, |W n k| =
-      (∑ k ∈ Finset.range n, W n k * (u₀.1 k + δ * f k)) -
-        ∑ k ∈ Finset.range n, W n k * u₀.1 k := by
+      (∑ k ∈ Finset.range n, W n k * (u₀.val k + δ * f k)) -
+        ∑ k ∈ Finset.range n, W n k * u₀.val k := by
     rw [← hsign, mul_sum, ← sum_sub_distrib]
     exact sum_congr rfl fun _ _ ↦ by ring
   have hprod : δ * ∑ k ∈ Finset.range n, |W n k| ≤ 2 * (m₀ : ℝ) := by

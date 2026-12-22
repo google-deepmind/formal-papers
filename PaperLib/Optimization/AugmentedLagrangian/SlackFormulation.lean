@@ -644,7 +644,7 @@ theorem exists_contDiff_one_not_differentiableAt_fderiv_eliminatedAugLag :
       ext t
       rw [(hasDerivAt_scalarUpperZeroSq t).hasFDerivAt.fderiv]
     rw [hfderiv_eq]
-    exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
+    exact (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
       continuous_scalarUpperZeroSqDeriv
   have hC1 : ContDiff ℝ 1
       (eliminatedAugLag (fun _ : Fin 1 → ℝ ↦ 0) (fun u ↦ u) 0 1 (fun _ ↦ -1) 0) :=

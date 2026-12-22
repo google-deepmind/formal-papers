@@ -586,7 +586,7 @@ theorem sum_eval_mul_eval_div_c2_mul_deriv_sq_eq_zero {c₂ c₁ : F[X]} {P : �
         (c₂.eval (η j) * ((P N).derivative.eval (η j)) ^ 2) = 0 := by
   let Q : F[X] := Lagrange.nodal univ η; let Q' : Fin N → F := fun k ↦ Q.derivative.eval (η k)
   have hQ'_ne : ∀ k, Q' k ≠ 0 :=
-    fun k ↦ Lagrange.eval_derivative_nodal_ne_zero hη.injOn (mem_univ k)
+    fun k ↦ PaperLib.Algebra.eval_derivative_nodal_ne_zero hη.injOn (mem_univ k)
   have hPN' : ∀ k, (P N).derivative.eval (η k) = c * Q' k :=
     fun k ↦ by rw [hPN, derivative_C_mul, eval_mul, eval_C]
   have hc1_eq : ∀ k, c₁.eval (η k) = -(c₂.eval (η k) * ((derivative^[2] Q).eval (η k) / Q' k)) :=
@@ -738,7 +738,8 @@ private lemma sturmLiouville_real_package {I : ℝ[X] →ₗ[ℝ] ℝ} {c₂ c�
       (fun r hr ↦ hdeg r hr.le) (fun l ↦ (hc2 l).ne') hE horth0
       (sum_pos (fun l _ ↦ inv_pos.mpr (mul_pos (hc2 l) (sq_pos_of_ne_zero (by
         rw [hPN, derivative_C_mul, eval_mul, eval_C]
-        exact mul_ne_zero hc (Lagrange.eval_derivative_nodal_ne_zero hη.injOn (mem_univ l))))))
+        exact mul_ne_zero hc (PaperLib.Algebra.eval_derivative_nodal_ne_zero hη.injOn
+          (mem_univ l))))))
         ⟨j, mem_univ j⟩).ne' j⟩
 
 /-! #### 4.1 Physicists' Hermite (`η(x) = x`, `c₂ = 1`) -/

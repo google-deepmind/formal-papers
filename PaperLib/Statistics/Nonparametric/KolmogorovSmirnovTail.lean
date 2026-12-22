@@ -56,6 +56,8 @@ families of mutually independent identically distributed real random variables `
   2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`.
 - G. R. Shorack and J. A. Wellner, *Empirical Processes with Applications to Statistics*, SIAM,
   2009, `doi:10.1137/1.9780898719017`, `ISBN 978-0-89871-684-9`.
+* Siyi Wang, Zifan Wang, Karl Henrik Johansson, Sandra Hirche, *Risk-averse learning with
+  delayed feedback*, arXiv:2409.16866 (2024) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -250,7 +252,7 @@ private lemma measureReal_kolmogorovSmirnovDist_rv_ge_eq
 
 private lemma one_half_lt_log_two : (1 / 2 : ℝ) < Real.log 2 := by
   have hexp_sq : Real.exp (1 / 2) ^ 2 < (2 : ℝ) ^ 2 := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     norm_num
     linarith [Real.exp_one_lt_d9]
   have hexp_lt : Real.exp (1 / 2) < 2 := by

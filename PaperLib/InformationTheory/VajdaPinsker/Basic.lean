@@ -38,6 +38,12 @@ monotonicity on `[0, 1]`, and convexity of its real value on `[0, 1)`).
   `InformationTheory.convexOn_toReal_vajdaLowerBound`,
   `InformationTheory.exists_vajdaLowerBound_pos_lt_top`: structural, Pinsker, monotonicity,
   convexity, and non-vacuity theorems.
+
+## References
+
+* Michele Caprio, *Refined Pinsker's and reverse Pinsker's inequalities for probability
+  distributions of different dimensions*, arXiv:2203.00500 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -245,7 +251,7 @@ section StructuralProperties
 /-- At total-variation distance `0`, Vajda's lower bound vanishes: `vajdaLowerBound 0 = 0`. -/
 @[simp]
 theorem vajdaLowerBound_zero : vajdaLowerBound 0 = 0 := by
-  rw [← le_zero_iff]
+  rw [← nonpos_iff_eq_zero]
   have h00 : |((0 : unitInterval) : ℝ) - ((0 : unitInterval) : ℝ)| = 0 := by simp
   have hle : vajdaLowerBound 0 ≤ binaryKL 0 0 := by
     rw [vajdaLowerBound_eq_iInf_binaryKL 0]

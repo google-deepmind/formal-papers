@@ -53,6 +53,11 @@ and Toint, 2025):
   `Optimization.complexity_min_norm_le_of_sum_div_le`,
   `Optimization.complexity_inf_norm_le_of_sum_div_le`,
   `Optimization.exists_inexactTaylorPoly_witness`.
+
+## References
+
+* Coralia Cartis, Sadok Jerad, Karl Welzel, *On Global Rates for Regularization Methods based on
+  Secant Derivative Approximations*, arXiv:2509.07580 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

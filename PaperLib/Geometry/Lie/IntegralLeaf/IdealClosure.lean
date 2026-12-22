@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 
-import Mathlib.Analysis.Normed.Operator.NormedSpace
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
 import PaperLib.Geometry.Lie.IntegralLeaf.Correspondence
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
@@ -48,6 +48,8 @@ This module establishes foundational Lie subgroup results under standard Lean ax
   Mathematics, Springer, New York, 2012, DOI: `10.1007/978-0-387-84794-8`.
 * F. W. Warner, *Foundations of Differentiable Manifolds and Lie Groups*, Springer, 1983,
   DOI: `10.1007/978-1-4757-1799-0`.
+* Oleg Aristov, *The structure of the linearizer of a connected complex Lie group*,
+  arXiv:2203.04145 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,89 +63,6 @@ section NormalIdeal
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-private lemma Ad_lieExp_mem_of_lieIdeal
-    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-    [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G]
-    (J : LieIdeal ℝ (LeftInvariantDerivation I G))
-    (Y : LeftInvariantDerivation I G) {X : LeftInvariantDerivation I G} (hX : X ∈ J) :
-    TauCeti.Lie.Ad (I := I) (lieExp Y) X ∈ J := by
-  let V := LeftInvariantDerivation I G
-  have _ : FiniteDimensional ℝ V :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  have _ : CompleteSpace (V →L[ℝ] V) := FiniteDimensional.completeSpace ℝ (V →L[ℝ] V)
-  let T : V →L[ℝ] V := LinearMap.toContinuousLinearMap (LieAlgebra.ad ℝ V Y)
-  have hpow : ∀ n : ℕ, (T ^ n) X ∈ J := by
-    intro n
-    induction n with
-    | zero => simpa using hX
-    | succ n ih =>
-      rw [pow_succ', ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
-      exact LieSubmodule.lie_mem J ih
-  have hsum : HasSum (fun n : ℕ ↦ (NormedSpace.expSeries ℝ (V →L[ℝ] V) n fun _ ↦ T) X)
-      (NormedSpace.exp T X) := by
-    have hseries := NormedSpace.expSeries_hasSum_exp (𝕂 := ℝ) T
-    exact hseries.map (ContinuousLinearMap.apply ℝ V X)
-      (ContinuousLinearMap.apply ℝ V X).continuous
-  have htend : Tendsto
-      (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (NormedSpace.expSeries ℝ (V →L[ℝ] V) n fun _ ↦ T) X)
-      atTop (𝓝 (NormedSpace.exp T X)) :=
-    hsum.tendsto_sum_nat
-  have hmem_partial : ∀ N : ℕ,
-      (∑ n ∈ Finset.range N, (NormedSpace.expSeries ℝ (V →L[ℝ] V) n fun _ ↦ T) X) ∈
-        (J.toSubmodule : Set V) := by
-    intro N
-    refine J.toSubmodule.sum_mem fun n _ ↦ ?_
-    rw [NormedSpace.expSeries_apply_eq]
-    exact J.toSubmodule.smul_mem _ (hpow n)
-  have hJ_closed : IsClosed (J.toSubmodule : Set V) :=
-    Submodule.isClosed_of_finiteDimensional J.toSubmodule
-  have hmem_exp : NormedSpace.exp T X ∈ (J.toSubmodule : Set V) :=
-    hJ_closed.mem_of_tendsto htend (Eventually.of_forall hmem_partial)
-  have hAd := DFunLike.congr_fun (LeftInvariantDerivation.Ad_lieExp (I := I) Y) X
-  simpa only [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
-    LieEquiv.coe_toLinearEquiv] using hAd ▸ hmem_exp
-
-private lemma Ad_mem_of_lieIdeal
-    {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    (G : Type*) [TopologicalSpace G] [ChartedSpace H G] [Group G]
-    [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G] [PreconnectedSpace G]
-    (J : LieIdeal ℝ (LeftInvariantDerivation I G))
-    (g : G) {X : LeftInvariantDerivation I G} (hX : X ∈ J) :
-    TauCeti.Lie.Ad (I := I) g X ∈ J := by
-  let V := LeftInvariantDerivation I G
-  have _ : FiniteDimensional ℝ V :=
-    finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
-  let H_stab : Subgroup G :=
-    { carrier := {g : G | ∀ X ∈ J, TauCeti.Lie.Ad (I := I) g X ∈ J}
-      one_mem' := fun X hX ↦ by
-        rw [TauCeti.Lie.Ad_one, LieEquiv.refl_apply]
-        exact hX
-      mul_mem' := fun {a b} ha hb X hX ↦ by
-        rw [TauCeti.Lie.Ad_mul, LieEquiv.trans_apply]
-        exact ha _ (hb X hX)
-      inv_mem' := fun {a} ha X hX ↦ by
-        let f : J.toSubmodule →ₗ[ℝ] J.toSubmodule :=
-          { toFun := fun x ↦ ⟨TauCeti.Lie.Ad (I := I) a x.1, ha x.1 x.2⟩
-            map_add' := fun x y ↦ Subtype.ext ((TauCeti.Lie.Ad (I := I) a).map_add x.1 y.1)
-            map_smul' := fun r x ↦ Subtype.ext ((TauCeti.Lie.Ad (I := I) a).map_smul r x.1) }
-        have hf_inj : Function.Injective f := fun x y hxy ↦
-          Subtype.ext ((TauCeti.Lie.Ad (I := I) a).injective (congrArg Subtype.val hxy))
-        have hf_surj : Function.Surjective f := LinearMap.surjective_of_injective hf_inj
-        obtain ⟨y, hy⟩ := hf_surj ⟨X, hX⟩
-        have hy' : TauCeti.Lie.Ad (I := I) a y.1 = X := congrArg Subtype.val hy
-        rw [TauCeti.Lie.Ad_inv, ← hy', LieEquiv.symm_apply_apply]
-        exact y.2 }
-  have hgen : Subgroup.closure (Set.range (lieExp (I := I) (G := G))) = ⊤ :=
-    TauCeti.closure_range_lieExp_eq_top
-  have htop : ⊤ ≤ H_stab := by
-    rw [← hgen, Subgroup.closure_le]
-    rintro _ ⟨Y, rfl⟩ X hX
-    exact Ad_lieExp_mem_of_lieIdeal J Y hX
-  exact htop (Subgroup.mem_top g) X hX
-
 /-- In a finite-dimensional Hausdorff preconnected real Lie group `G`, the subgroup algebraically
 generated by the exponential image of any Lie ideal `J` of `LeftInvariantDerivation I G` is normal
 in `G`. -/
@@ -154,12 +73,34 @@ theorem normal_closure_lieExp_lieIdeal
     [LieGroup I ∞ G] [T2Space G] [BoundarylessManifold I G] [PreconnectedSpace G]
     (J : LieIdeal ℝ (LeftInvariantDerivation I G)) :
     (Subgroup.closure (lieExp (I := I) '' (J : Set (LeftInvariantDerivation I G)))).Normal := by
+  have hAd : ∀ g : G, ∀ X ∈ J, TauCeti.Lie.Ad (I := I) g X ∈ J := by
+    intro g
+    have hg : g ∈ Subgroup.closure (Set.range (lieExp (I := I) (G := G))) := by
+      rw [TauCeti.closure_range_lieExp_eq_top]
+      exact Subgroup.mem_top g
+    induction hg using Subgroup.closure_induction'' with
+    | mem x hx =>
+      obtain ⟨Y, rfl⟩ := hx
+      exact fun X hX ↦
+        TauCeti.Lie.Ad_lieExp_mem_of_forall_lie_mem (S := J.toSubmodule)
+          (fun _ hZ ↦ LieSubmodule.lie_mem J hZ) hX
+    | inv_mem x hx =>
+      obtain ⟨Y, rfl⟩ := hx
+      rw [← lieExp_neg]
+      exact fun X hX ↦
+        TauCeti.Lie.Ad_lieExp_mem_of_forall_lie_mem (S := J.toSubmodule)
+          (fun _ hZ ↦ LieSubmodule.lie_mem J hZ) hX
+    | one => simp
+    | mul x y _ _ hx hy =>
+      intro X hX
+      rw [map_mul]
+      exact hx _ (hy X hX)
   refine Subgroup.Normal.mk fun n hn g ↦ ?_
   induction hn using Subgroup.closure_induction with
   | mem x hx =>
     rcases hx with ⟨X, hX, rfl⟩
     rw [TauCeti.Lie.conj_lieExp (I := I) g X]
-    exact Subgroup.subset_closure ⟨_, Ad_mem_of_lieIdeal G J g hX, rfl⟩
+    exact Subgroup.subset_closure ⟨_, hAd g X hX, rfl⟩
   | one => simp
   | mul a b _ _ ha hb =>
     have hmul : g * (a * b) * g⁻¹ = (g * a * g⁻¹) * (g * b * g⁻¹) := by group
@@ -188,11 +129,11 @@ private lemma countable_subgroup_closure {α : Type*} [Group α] {s : Set α} (h
     rcases ha with ⟨la, rfl⟩; rcases hb with ⟨lb, rfl⟩; exact ⟨la ++ lb, by simp⟩
   | inv _ _ ha =>
     rcases ha with ⟨la, rfl⟩
-    have hinv_mem : ∀ u : B, u.1⁻¹ ∈ B := fun u ↦ by
-      rcases u.2 with hu | ⟨w, hw, hw_eq⟩
-      · exact Or.inr ⟨u.1, hu, rfl⟩
+    have hinv_mem : ∀ u : B, u.val⁻¹ ∈ B := fun u ↦ by
+      rcases u.property with hu | ⟨w, hw, hw_eq⟩
+      · exact Or.inr ⟨u.val, hu, rfl⟩
       · exact Or.inl (by rw [← hw_eq, inv_inv]; exact hw)
-    refine ⟨la.reverse.map (fun u ↦ ⟨u.1⁻¹, hinv_mem u⟩), ?_⟩
+    refine ⟨la.reverse.map (fun u ↦ ⟨u.val⁻¹, hinv_mem u⟩), ?_⟩
     dsimp only; rw [List.map_map, List.map_reverse]
     simpa [Function.comp_def] using (List.prod_inv_reverse (la.map Subtype.val)).symm
 
@@ -255,9 +196,9 @@ private lemma lieSubalgebraOfSubgroup_closure_lieExp_eq_of_isClosed_of_boundaryl
   change TauCeti.Lie.lieSubalgebraOfSubgroup (I := I) K = S
   have hK_eq : K = S.integralLeafSubgroup (I := I) :=
     (S.integralLeafSubgroup_eq_closure_lieExp (I := I)).symm
-  have hle : S ≤ TauCeti.Lie.lieSubalgebraOfSubgroup (I := I) K := by
-    rw [hK_eq]
-    exact S.le_lieSubalgebraOfSubgroup_integralLeafSubgroup
+  have hle : S ≤ TauCeti.Lie.lieSubalgebraOfSubgroup (I := I) K := fun X hX ↦
+    TauCeti.Lie.mem_lieSubalgebraOfSubgroup_of_forall fun t ↦
+      Subgroup.subset_closure ⟨t • X, S.smul_mem t hX, rfl⟩
   refine le_antisymm ?_ hle
   let dImm := S.integralLeafImmersedData (I := I)
   let _ : Group dImm.X := dImm.group
@@ -278,13 +219,13 @@ private lemma lieSubalgebraOfSubgroup_closure_lieExp_eq_of_isClosed_of_boundaryl
   let _ : LieGroup 𝓘(ℝ, E') ∞ K := dK.lieGroup
   have _ : BoundarylessManifold 𝓘(ℝ, E') K := ContMDiffMul.boundarylessManifold
   let _ : FiniteDimensional ℝ E' := TauCeti.Lie.finiteDimensional_lieSubalgebraOfSubgroup K
-  have hK_range : ∀ k : K, ∃ x : dImm.X, dImm.toHom x = k.1 := fun k ↦ by
-    have hk : k.1 ∈ MonoidHom.range dImm.toHom := by
+  have hK_range : ∀ k : K, ∃ x : dImm.X, dImm.toHom x = k.val := fun k ↦ by
+    have hk : k.val ∈ MonoidHom.range dImm.toHom := by
       rw [dImm.range_eq, ← hK_eq]
-      exact k.2
+      exact k.property
     exact hk
   let φ_fun : K → dImm.X := fun k ↦ Classical.choose (hK_range k)
-  have hφ_spec : ∀ k : K, dImm.toHom (φ_fun k) = k.1 :=
+  have hφ_spec : ∀ k : K, dImm.toHom (φ_fun k) = k.val :=
     fun k ↦ Classical.choose_spec (hK_range k)
   let φ : K →* dImm.X :=
     { toFun := φ_fun
@@ -338,15 +279,16 @@ private lemma lieSubalgebraOfSubgroup_closure_lieExp_eq_of_isClosed_of_boundaryl
     let B_K := Metric.ball (0 : 𝔤_K) r_K
     have _ : Nonempty B_K := ⟨⟨0, Metric.mem_ball_self hr_K_pos⟩⟩
     have _ : BaireSpace B_K := Metric.isOpen_ball.baireSpace
-    let α : B_K → K := fun z ↦ Φ_K z.1
+    let α : B_K → K := fun z ↦ Φ_K z.val
     have hα_openEmb : Topology.IsOpenEmbedding α := by
       refine Topology.IsOpenEmbedding.of_continuous_injective_isOpenMap
-        (Φ_K.continuousOn.comp_continuous continuous_subtype_val fun z ↦ hr_K_sub z.2)
-        (fun z₁ z₂ hz ↦ Subtype.ext (Φ_K.injOn (hr_K_sub z₁.2) (hr_K_sub z₂.2) hz)) fun O hO ↦ ?_
+        (Φ_K.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ hr_K_sub z.property)
+        (fun z₁ z₂ hz ↦ Subtype.ext (Φ_K.injOn (hr_K_sub z₁.property)
+            (hr_K_sub z₂.property) hz)) fun O hO ↦ ?_
       have himg : α '' O = Φ_K '' (Subtype.val '' O) := by ext x; simp [α]
       rw [himg]
-      exact Φ_K.isOpen_image_of_subset_source (Metric.isOpen_ball.isOpenMap_subtype_val O hO)
-        (by rintro _ ⟨z, -, rfl⟩; exact hr_K_sub z.2)
+      exact Φ_K.isOpen_image_of_subset_source (Metric.isOpen_ball.isOpenMap_subtypeVal O hO)
+        (by rintro _ ⟨z, -, rfl⟩; exact hr_K_sub z.property)
     let K_set : C → Set dImm.X := fun c ↦ (fun w ↦ (c : dImm.X) * w) '' W
     let F : C → Set B_K := fun c ↦ (φ ∘ α) ⁻¹' K_set c
     have hK_compact : ∀ c : C, IsCompact (K_set c) :=
@@ -362,30 +304,31 @@ private lemma lieSubalgebraOfSubgroup_closure_lieExp_eq_of_isClosed_of_boundaryl
     have hF_closed : ∀ c : C, IsClosed (F c) := fun c ↦ by
       rw [hF_eq c]
       exact ((hK_compact c).image hdImm_cont).isClosed.preimage
-        (continuous_subtype_val.comp hα_openEmb.continuous)
+        (continuous_subtypeVal.comp hα_openEmb.continuous)
     have hF_iUnion : (⋃ c : C, F c) = Set.univ := by rw [← preimage_iUnion, hcover_d, preimage_univ]
     obtain ⟨c₀, z₀, hz₀⟩ := nonempty_interior_of_iUnion_of_closed hF_closed hF_iUnion
     let O₀ : Set B_K := interior (F c₀)
     let _ : CompactSpace (K_set c₀) := isCompact_iff_compactSpace.mp (hK_compact c₀)
     have hcont_O₀ : ContinuousOn (φ ∘ α) O₀ := by
-      let g : O₀ → K_set c₀ := fun z ↦ ⟨φ (α z.1), interior_subset (s := F c₀) z.2⟩
+      let g : O₀ → K_set c₀ := fun z ↦ ⟨φ (α z.val), interior_subset (s := F c₀) z.property⟩
       have hg_cont : Continuous g := by
         rw [continuous_iff_isClosed]
         intro A hA
         have himg_closed : IsClosed (dImm.toHom '' (Subtype.val '' A : Set dImm.X)) :=
-          ((hA.isCompact.image continuous_subtype_val).image hdImm_cont).isClosed
+          ((hA.isCompact.image continuous_subtypeVal).image hdImm_cont).isClosed
         have hpre_eq : g ⁻¹' A =
-            (fun z : O₀ ↦ ((α z.1 : K) : G)) ⁻¹' (dImm.toHom '' (Subtype.val '' A)) := by
+            (fun z : O₀ ↦ ((α z.val : K) : G)) ⁻¹' (dImm.toHom '' (Subtype.val '' A)) := by
           ext z
           simp only [mem_preimage, mem_image]
-          refine ⟨fun hz ↦ ⟨φ (α z.1), ⟨g z, hz, rfl⟩, hφ_spec (α z.1)⟩, ?_⟩
+          refine ⟨fun hz ↦ ⟨φ (α z.val), ⟨g z, hz, rfl⟩, hφ_spec (α z.val)⟩, ?_⟩
           rintro ⟨_, ⟨u, huA, rfl⟩, hu_eq⟩
-          exact (Subtype.ext (dImm.injective (hu_eq.trans (hφ_spec (α z.1)).symm)) : u = g z) ▸ huA
+          exact (Subtype.ext (dImm.injective (hu_eq.trans (hφ_spec (α z.val)).symm)) : u =
+              g z) ▸ huA
         rw [hpre_eq]
         exact himg_closed.preimage
-          (continuous_subtype_val.comp (hα_openEmb.continuous.comp continuous_subtype_val))
+          (continuous_subtypeVal.comp (hα_openEmb.continuous.comp continuous_subtypeVal))
       rw [continuousOn_iff_continuous_domRestrict]
-      exact continuous_subtype_val.comp hg_cont
+      exact continuous_subtypeVal.comp hg_cont
     have hcontAt_z₀ : ContinuousAt (φ ∘ α) z₀ :=
       hcont_O₀.continuousAt (isOpen_interior.mem_nhds hz₀)
     let ψ := hα_openEmb.toOpenPartialHomeomorph α

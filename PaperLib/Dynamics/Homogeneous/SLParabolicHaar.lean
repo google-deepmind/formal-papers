@@ -39,6 +39,11 @@ standard Lean axioms.
 - `Dynamics.parabolicUnipotent_haar_decomp`, `Dynamics.ae_parabolic_unipotent_of_ae_sl`:
   product-measure decomposition of Haar measure on the Bruhat cell via Haar uniqueness and
   Fubini pullback of almost-everywhere properties.
+
+## References
+
+* Mahbub Alam, Anish Ghosh, Shucheng Yu, *Quantitative Diophantine approximation with congruence
+  conditions*, arXiv:2011.06360 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -260,43 +265,43 @@ private lemma continuous_blockMat {X : Type*} [TopologicalSpace X] {m n : ℕ}
 consisting of matrices whose upper-right $m \times n$ block vanishes. -/
 def blockLowerParabolic (m n : ℕ) : Subgroup SL(m + n, ℝ) where
   carrier := {g : SL(m + n, ℝ) |
-    ∀ (i : Fin m) (j : Fin n), g.1 (Fin.castAdd n i) (Fin.natAdd m j) = 0}
+    ∀ (i : Fin m) (j : Fin n), g.val (Fin.castAdd n i) (Fin.natAdd m j) = 0}
   one_mem' i j := by
     have hne : Fin.castAdd n i ≠ Fin.natAdd m j := fun h ↦ by
       have hv := congrArg Fin.val h; simp only [Fin.val_castAdd, Fin.val_natAdd] at hv; omega
     simp [Matrix.one_apply_ne hne]
   mul_mem' {g h} hg hh i j := by
     simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_add]
-    have h1 : ∑ k : Fin m, g.1 (Fin.castAdd n i) (Fin.castAdd n k) *
-        h.1 (Fin.castAdd n k) (Fin.natAdd m j) = 0 :=
+    have h1 : ∑ k : Fin m, g.val (Fin.castAdd n i) (Fin.castAdd n k) *
+        h.val (Fin.castAdd n k) (Fin.natAdd m j) = 0 :=
       Finset.sum_eq_zero fun k _ ↦ by rw [hh k j, mul_zero]
-    have h2 : ∑ k : Fin n, g.1 (Fin.castAdd n i) (Fin.natAdd m k) *
-        h.1 (Fin.natAdd m k) (Fin.natAdd m j) = 0 :=
+    have h2 : ∑ k : Fin n, g.val (Fin.castAdd n i) (Fin.natAdd m k) *
+        h.val (Fin.natAdd m k) (Fin.natAdd m j) = 0 :=
       Finset.sum_eq_zero fun k _ ↦ by rw [hg i k, zero_mul]
     rw [h1, h2, add_zero]
   inv_mem' {g} hg := by
-    let α := g.1.submatrix (Fin.castAdd n) (Fin.castAdd n)
-    let β := g.1.submatrix (Fin.natAdd m) (Fin.castAdd n)
-    let γ := g.1.submatrix (Fin.natAdd m) (Fin.natAdd m)
-    have hzero : g.1.submatrix (Fin.castAdd n) (Fin.natAdd m) = 0 := by ext i j; exact hg i j
-    have hg_eq : g.1 = blockMat α 0 β γ := by simpa [α, β, γ, hzero] using eq_blockMat g.1
+    let α := g.val.submatrix (Fin.castAdd n) (Fin.castAdd n)
+    let β := g.val.submatrix (Fin.natAdd m) (Fin.castAdd n)
+    let γ := g.val.submatrix (Fin.natAdd m) (Fin.natAdd m)
+    have hzero : g.val.submatrix (Fin.castAdd n) (Fin.natAdd m) = 0 := by ext i j; exact hg i j
+    have hg_eq : g.val = blockMat α 0 β γ := by simpa [α, β, γ, hzero] using eq_blockMat g.val
     have hdet : α.det * γ.det = 1 := by
-      have h1 : g.1.det = 1 := g.2
+      have h1 : g.val.det = 1 := g.property
       rw [hg_eq, det_blockMat, Matrix.det_fromBlocks_zero₁₂] at h1; exact h1
     have hαu : IsUnit α.det := IsUnit.of_mul_eq_one _ hdet
     have hγu : IsUnit γ.det := IsUnit.of_mul_eq_one_right _ hdet
-    have hinv_mul : g.1 * blockMat α⁻¹ 0 (-γ⁻¹ * β * α⁻¹) γ⁻¹ = 1 := by
+    have hinv_mul : g.val * blockMat α⁻¹ 0 (-γ⁻¹ * β * α⁻¹) γ⁻¹ = 1 := by
       rw [hg_eq, blockMat_mul, Matrix.mul_nonsing_inv α hαu, Matrix.mul_nonsing_inv γ hγu]
       simp only [Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
       have hbot : β * α⁻¹ + γ * (-γ⁻¹ * β * α⁻¹) = 0 := by
         rw [Matrix.neg_mul, Matrix.neg_mul, Matrix.mul_neg, ← Matrix.mul_assoc,
           ← Matrix.mul_assoc, Matrix.mul_nonsing_inv γ hγu, Matrix.one_mul, add_neg_cancel]
       rw [hbot, blockMat_one]
-    have hginv : g⁻¹.1 = blockMat α⁻¹ 0 (-γ⁻¹ * β * α⁻¹) γ⁻¹ := by
-      have hmul : g⁻¹.1 * g.1 = 1 := by
-        have h := congrArg (fun x : SL(m + n, ℝ) ↦ x.1) (inv_mul_cancel g)
+    have hginv : g⁻¹.val = blockMat α⁻¹ 0 (-γ⁻¹ * β * α⁻¹) γ⁻¹ := by
+      have hmul : g⁻¹.val * g.val = 1 := by
+        have h := congrArg (fun x : SL(m + n, ℝ) ↦ x.val) (inv_mul_cancel g)
         rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_one] at h; exact h
-      calc g⁻¹.1 = g⁻¹.1 * (g.1 * blockMat α⁻¹ 0 (-γ⁻¹ * β * α⁻¹) γ⁻¹) := by
+      calc g⁻¹.val = g⁻¹.val * (g.val * blockMat α⁻¹ 0 (-γ⁻¹ * β * α⁻¹) γ⁻¹) := by
             rw [hinv_mul, Matrix.mul_one]
         _ = blockMat α⁻¹ 0 (-γ⁻¹ * β * α⁻¹) γ⁻¹ := by
             rw [← Matrix.mul_assoc, hmul, Matrix.one_mul]
@@ -306,7 +311,7 @@ def blockLowerParabolic (m n : ℕ) : Subgroup SL(m + n, ℝ) where
 @[simp, grind =]
 theorem mem_blockLowerParabolic_iff {m n : ℕ} {g : SL(m + n, ℝ)} :
     g ∈ blockLowerParabolic m n ↔
-      ∀ (i : Fin m) (j : Fin n), g.1 (Fin.castAdd n i) (Fin.natAdd m j) = 0 := by rfl
+      ∀ (i : Fin m) (j : Fin n), g.val (Fin.castAdd n i) (Fin.natAdd m j) = 0 := by rfl
 
 /-- The block lower-triangular parabolic subgroup is closed in
 $\mathrm{SL}(m + n, \mathbb{R})$. -/
@@ -314,12 +319,12 @@ theorem isClosed_blockLowerParabolic (m n : ℕ) :
     IsClosed (blockLowerParabolic m n : Set SL(m + n, ℝ)) := by
   have hset : (blockLowerParabolic m n : Set SL(m + n, ℝ)) =
       ⋂ i : Fin m, ⋂ j : Fin n,
-        (fun g : SL(m + n, ℝ) ↦ g.1 (Fin.castAdd n i) (Fin.natAdd m j)) ⁻¹' {0} := by
+        (fun g : SL(m + n, ℝ) ↦ g.val (Fin.castAdd n i) (Fin.natAdd m j)) ⁻¹' {0} := by
     ext g; simp [mem_blockLowerParabolic_iff]
   rw [hset]
   refine isClosed_iInter fun i ↦ isClosed_iInter fun j ↦ isClosed_singleton.preimage ?_
   exact (continuous_apply_apply (Fin.castAdd n i) (Fin.natAdd m j)).comp
-    (continuous_subtype_val : Continuous (fun g : SL(m + n, ℝ) ↦ g.1))
+    (continuous_subtypeVal : Continuous (fun g : SL(m + n, ℝ) ↦ g.val))
 
 /-- The block lower-triangular parabolic subgroup is locally compact. -/
 theorem locallyCompactSpace_blockLowerParabolic (m n : ℕ) :
@@ -335,61 +340,62 @@ theorem sigmaCompactSpace_blockLowerParabolic (m n : ℕ) :
 /-- Upper-left $m \times m$ diagonal block of an element of `Dynamics.blockLowerParabolic`. -/
 def blockLowerParabolicAlpha {m n : ℕ} (h : blockLowerParabolic m n) :
     Matrix (Fin m) (Fin m) ℝ :=
-  h.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n)
+  h.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n)
 
 /-- Definitional unfolding of `Dynamics.blockLowerParabolicAlpha`. -/
 theorem blockLowerParabolicAlpha_def {m n : ℕ} :
     (blockLowerParabolicAlpha (m := m) (n := n)) =
-      fun h ↦ h.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n) := by rfl
+      fun h ↦ h.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n) := by rfl
 
 /-- Entry evaluation of `Dynamics.blockLowerParabolicAlpha`. -/
 @[simp, grind =]
 theorem blockLowerParabolicAlpha_apply {m n : ℕ} (h : blockLowerParabolic m n) (i j : Fin m) :
-    blockLowerParabolicAlpha h i j = h.1.1 (Fin.castAdd n i) (Fin.castAdd n j) := by rfl
+    blockLowerParabolicAlpha h i j = h.val.val (Fin.castAdd n i) (Fin.castAdd n j) := by rfl
 
 /-- Lower-left $n \times m$ block of an element of `Dynamics.blockLowerParabolic`. -/
 def blockLowerParabolicBeta {m n : ℕ} (h : blockLowerParabolic m n) :
     Matrix (Fin n) (Fin m) ℝ :=
-  h.1.1.submatrix (Fin.natAdd m) (Fin.castAdd n)
+  h.val.val.submatrix (Fin.natAdd m) (Fin.castAdd n)
 
 /-- Definitional unfolding of `Dynamics.blockLowerParabolicBeta`. -/
 theorem blockLowerParabolicBeta_def {m n : ℕ} :
     (blockLowerParabolicBeta (m := m) (n := n)) =
-      fun h ↦ h.1.1.submatrix (Fin.natAdd m) (Fin.castAdd n) := by rfl
+      fun h ↦ h.val.val.submatrix (Fin.natAdd m) (Fin.castAdd n) := by rfl
 
 /-- Entry evaluation of `Dynamics.blockLowerParabolicBeta`. -/
 @[simp, grind =]
 theorem blockLowerParabolicBeta_apply {m n : ℕ} (h : blockLowerParabolic m n)
     (i : Fin n) (j : Fin m) :
-    blockLowerParabolicBeta h i j = h.1.1 (Fin.natAdd m i) (Fin.castAdd n j) := by rfl
+    blockLowerParabolicBeta h i j = h.val.val (Fin.natAdd m i) (Fin.castAdd n j) := by rfl
 
 /-- Lower-right $n \times n$ diagonal block of an element of `Dynamics.blockLowerParabolic`. -/
 def blockLowerParabolicGamma {m n : ℕ} (h : blockLowerParabolic m n) :
     Matrix (Fin n) (Fin n) ℝ :=
-  h.1.1.submatrix (Fin.natAdd m) (Fin.natAdd m)
+  h.val.val.submatrix (Fin.natAdd m) (Fin.natAdd m)
 
 /-- Definitional unfolding of `Dynamics.blockLowerParabolicGamma`. -/
 theorem blockLowerParabolicGamma_def {m n : ℕ} :
     (blockLowerParabolicGamma (m := m) (n := n)) =
-      fun h ↦ h.1.1.submatrix (Fin.natAdd m) (Fin.natAdd m) := by rfl
+      fun h ↦ h.val.val.submatrix (Fin.natAdd m) (Fin.natAdd m) := by rfl
 
 /-- Entry evaluation of `Dynamics.blockLowerParabolicGamma`. -/
 @[simp, grind =]
 theorem blockLowerParabolicGamma_apply {m n : ℕ} (h : blockLowerParabolic m n) (i j : Fin n) :
-    blockLowerParabolicGamma h i j = h.1.1 (Fin.natAdd m i) (Fin.natAdd m j) := by rfl
+    blockLowerParabolicGamma h i j = h.val.val (Fin.natAdd m i) (Fin.natAdd m j) := by rfl
 
 private lemma blockLowerParabolic_val_eq_blockMat {m n : ℕ} (h : blockLowerParabolic m n) :
-    h.1.1 = blockMat (blockLowerParabolicAlpha h) 0
+    h.val.val = blockMat (blockLowerParabolicAlpha h) 0
       (blockLowerParabolicBeta h) (blockLowerParabolicGamma h) := by
-  have hzero : h.1.1.submatrix (Fin.castAdd n) (Fin.natAdd m) = 0 := by ext i j; exact h.2 i j
+  have hzero : h.val.val.submatrix (Fin.castAdd n) (Fin.natAdd m) = 0 := by
+      ext i j; exact h.property i j
   simpa [blockLowerParabolicAlpha, blockLowerParabolicBeta, blockLowerParabolicGamma, hzero] using
-    eq_blockMat h.1.1
+    eq_blockMat h.val.val
 
 /-- For every $h \in P_{m, n}$, the determinants of its two diagonal blocks satisfy
 $\det(\alpha) \det(\gamma) = 1$. -/
 theorem det_blockLowerParabolicAlpha_mul_det_gamma {m n : ℕ} (h : blockLowerParabolic m n) :
     (blockLowerParabolicAlpha h).det * (blockLowerParabolicGamma h).det = 1 := by
-  have hdet : h.1.1.det = 1 := h.1.2
+  have hdet : h.val.val.det = 1 := h.val.property
   rw [blockLowerParabolic_val_eq_blockMat h, det_blockMat, Matrix.det_fromBlocks_zero₁₂] at hdet
   exact hdet
 
@@ -407,7 +413,7 @@ theorem isUnit_det_blockLowerParabolicGamma {m n : ℕ} (h : blockLowerParabolic
 `Fin.append x y`. -/
 theorem blockLowerParabolic_mulVec_append {m n : ℕ} (h : blockLowerParabolic m n)
     (x : Fin m → ℝ) (y : Fin n → ℝ) :
-    h.1.1.mulVec (Fin.append x y) =
+    h.val.val.mulVec (Fin.append x y) =
       Fin.append ((blockLowerParabolicAlpha h).mulVec x)
         ((blockLowerParabolicBeta h).mulVec x + (blockLowerParabolicGamma h).mulVec y) := by
   rw [blockLowerParabolic_val_eq_blockMat h, blockMat_mulVec_append, Matrix.zero_mulVec, add_zero]
@@ -421,14 +427,14 @@ def blockUpperUnipotent (m n : ℕ) (ϑ : Matrix (Fin m) (Fin n) ℝ) : SL(m + n
 
 /-- Definitional unfolding of `Dynamics.blockUpperUnipotent` at the matrix level. -/
 theorem blockUpperUnipotent_def (m n : ℕ) (ϑ : Matrix (Fin m) (Fin n) ℝ) :
-    (blockUpperUnipotent m n ϑ).1 =
+    (blockUpperUnipotent m n ϑ).val =
       Matrix.reindex finSumFinEquiv finSumFinEquiv (Matrix.fromBlocks 1 ϑ 0 1) := by rfl
 
 /-- Upper-left block entry of `Dynamics.blockUpperUnipotent`. -/
 @[simp, grind =]
 theorem blockUpperUnipotent_castAdd_castAdd (m n : ℕ) (ϑ : Matrix (Fin m) (Fin n) ℝ)
     (i j : Fin m) :
-    (blockUpperUnipotent m n ϑ).1 (Fin.castAdd n i) (Fin.castAdd n j) =
+    (blockUpperUnipotent m n ϑ).val (Fin.castAdd n i) (Fin.castAdd n j) =
       (1 : Matrix (Fin m) (Fin m) ℝ) i j :=
   blockMat_castAdd_castAdd 1 ϑ 0 1 i j
 
@@ -436,21 +442,21 @@ theorem blockUpperUnipotent_castAdd_castAdd (m n : ℕ) (ϑ : Matrix (Fin m) (Fi
 @[simp, grind =]
 theorem blockUpperUnipotent_castAdd_natAdd (m n : ℕ) (ϑ : Matrix (Fin m) (Fin n) ℝ)
     (i : Fin m) (j : Fin n) :
-    (blockUpperUnipotent m n ϑ).1 (Fin.castAdd n i) (Fin.natAdd m j) = ϑ i j :=
+    (blockUpperUnipotent m n ϑ).val (Fin.castAdd n i) (Fin.natAdd m j) = ϑ i j :=
   blockMat_castAdd_natAdd 1 ϑ 0 1 i j
 
 /-- Lower-left block entry of `Dynamics.blockUpperUnipotent`. -/
 @[simp, grind =]
 theorem blockUpperUnipotent_natAdd_castAdd (m n : ℕ) (ϑ : Matrix (Fin m) (Fin n) ℝ)
     (i : Fin n) (j : Fin m) :
-    (blockUpperUnipotent m n ϑ).1 (Fin.natAdd m i) (Fin.castAdd n j) = 0 :=
+    (blockUpperUnipotent m n ϑ).val (Fin.natAdd m i) (Fin.castAdd n j) = 0 :=
   blockMat_natAdd_castAdd 1 ϑ 0 1 i j
 
 /-- Lower-right block entry of `Dynamics.blockUpperUnipotent`. -/
 @[simp, grind =]
 theorem blockUpperUnipotent_natAdd_natAdd (m n : ℕ) (ϑ : Matrix (Fin m) (Fin n) ℝ)
     (i j : Fin n) :
-    (blockUpperUnipotent m n ϑ).1 (Fin.natAdd m i) (Fin.natAdd m j) =
+    (blockUpperUnipotent m n ϑ).val (Fin.natAdd m i) (Fin.natAdd m j) =
       (1 : Matrix (Fin n) (Fin n) ℝ) i j :=
   blockMat_natAdd_natAdd 1 ϑ 0 1 i j
 
@@ -476,7 +482,7 @@ theorem continuous_blockUpperUnipotent (m n : ℕ) : Continuous (blockUpperUnipo
 /-- Action of `Dynamics.blockUpperUnipotent` on concatenated vectors `Fin.append p q`. -/
 theorem blockUpperUnipotent_mulVec_append (m n : ℕ) (ϑ : Matrix (Fin m) (Fin n) ℝ)
     (p : Fin m → ℝ) (q : Fin n → ℝ) :
-    (blockUpperUnipotent m n ϑ).1.mulVec (Fin.append p q) =
+    (blockUpperUnipotent m n ϑ).val.mulVec (Fin.append p q) =
       Fin.append (p + ϑ.mulVec q) q := by
   change (blockMat 1 ϑ 0 1).mulVec (Fin.append p q) = _
   rw [blockMat_mulVec_append, Matrix.one_mulVec, Matrix.zero_mulVec, Matrix.one_mulVec, zero_add]
@@ -484,30 +490,30 @@ theorem blockUpperUnipotent_mulVec_append (m n : ℕ) (ϑ : Matrix (Fin m) (Fin 
 /-- The big Bruhat open cell in $\mathrm{SL}(m + n, \mathbb{R})$, consisting of matrices whose
 upper-left $m \times m$ submatrix is invertible. -/
 def bruhatOpenCell (m n : ℕ) : Set SL(m + n, ℝ) :=
-  {g : SL(m + n, ℝ) | (g.1.submatrix (Fin.castAdd n) (Fin.castAdd n)).det ≠ 0}
+  {g : SL(m + n, ℝ) | (g.val.submatrix (Fin.castAdd n) (Fin.castAdd n)).det ≠ 0}
 
 /-- Definitional unfolding of `Dynamics.bruhatOpenCell`. -/
 theorem bruhatOpenCell_def (m n : ℕ) :
     bruhatOpenCell m n =
-      {g : SL(m + n, ℝ) | (g.1.submatrix (Fin.castAdd n) (Fin.castAdd n)).det ≠ 0} := by rfl
+      {g : SL(m + n, ℝ) | (g.val.submatrix (Fin.castAdd n) (Fin.castAdd n)).det ≠ 0} := by rfl
 
 /-- Membership characterization of `Dynamics.bruhatOpenCell`. -/
 @[simp, grind =]
 theorem mem_bruhatOpenCell_iff {m n : ℕ} {g : SL(m + n, ℝ)} :
-    g ∈ bruhatOpenCell m n ↔ (g.1.submatrix (Fin.castAdd n) (Fin.castAdd n)).det ≠ 0 := by rfl
+    g ∈ bruhatOpenCell m n ↔ (g.val.submatrix (Fin.castAdd n) (Fin.castAdd n)).det ≠ 0 := by rfl
 
 /-- The big Bruhat cell is open in $\mathrm{SL}(m + n, \mathbb{R})$. -/
 theorem isOpen_bruhatOpenCell (m n : ℕ) : IsOpen (bruhatOpenCell m n) := by
   have hcont : Continuous (fun g : SL(m + n, ℝ) ↦
-      (g.1.submatrix (Fin.castAdd n) (Fin.castAdd n)).det) :=
+      (g.val.submatrix (Fin.castAdd n) (Fin.castAdd n)).det) :=
     Continuous.matrix_det (continuous_matrix fun i j ↦
       (continuous_apply_apply (Fin.castAdd n i) (Fin.castAdd n j)).comp
-        (continuous_subtype_val : Continuous (fun g : SL(m + n, ℝ) ↦ g.1)))
+        (continuous_subtypeVal : Continuous (fun g : SL(m + n, ℝ) ↦ g.val)))
   exact isOpen_ne.preimage hcont
 
 /-- The identity matrix lies in `Dynamics.bruhatOpenCell`. -/
 theorem one_mem_bruhatOpenCell (m n : ℕ) : (1 : SL(m + n, ℝ)) ∈ bruhatOpenCell m n := by
-  have hsub : ((1 : SL(m + n, ℝ)).1.submatrix (Fin.castAdd n) (Fin.castAdd n)) = 1 := by
+  have hsub : ((1 : SL(m + n, ℝ)).val.submatrix (Fin.castAdd n) (Fin.castAdd n)) = 1 := by
     ext i j; simp [Matrix.one_apply]
   rw [mem_bruhatOpenCell_iff, hsub, Matrix.det_one]
   exact one_ne_zero
@@ -521,32 +527,32 @@ $(h, \vartheta) \mapsto h \cdot u(\vartheta)$ from $P_{m, n} \times \mathbb{R}^{
 $\mathrm{SL}(m + n, \mathbb{R})$. -/
 def parabolicUnipotentMap (m n : ℕ) :
     blockLowerParabolic m n × Matrix (Fin m) (Fin n) ℝ → SL(m + n, ℝ) :=
-  fun p ↦ p.1.1 * blockUpperUnipotent m n p.2
+  fun p ↦ p.1.val * blockUpperUnipotent m n p.2
 
 /-- Definitional unfolding of `Dynamics.parabolicUnipotentMap`. -/
 theorem parabolicUnipotentMap_def (m n : ℕ) :
-    parabolicUnipotentMap m n = fun p ↦ p.1.1 * blockUpperUnipotent m n p.2 := by rfl
+    parabolicUnipotentMap m n = fun p ↦ p.1.val * blockUpperUnipotent m n p.2 := by rfl
 
 /-- Pointwise evaluation of `Dynamics.parabolicUnipotentMap`. -/
 @[simp, grind =]
 theorem parabolicUnipotentMap_apply (m n : ℕ)
     (h : blockLowerParabolic m n) (ϑ : Matrix (Fin m) (Fin n) ℝ) :
-    parabolicUnipotentMap m n (h, ϑ) = h.1 * blockUpperUnipotent m n ϑ := by rfl
+    parabolicUnipotentMap m n (h, ϑ) = h.val * blockUpperUnipotent m n ϑ := by rfl
 
 /-- The parabolic–unipotent multiplication map is continuous. -/
 @[fun_prop]
 theorem continuous_parabolicUnipotentMap (m n : ℕ) :
     Continuous (parabolicUnipotentMap m n) :=
-  (continuous_subtype_val.comp continuous_fst).mul
+  (continuous_subtypeVal.comp continuous_fst).mul
     ((continuous_blockUpperUnipotent m n).comp continuous_snd)
 
 private lemma parabolicUnipotentMap_val_eq_blockMat {m n : ℕ}
     (h : blockLowerParabolic m n) (ϑ : Matrix (Fin m) (Fin n) ℝ) :
-    (parabolicUnipotentMap m n (h, ϑ)).1 =
+    (parabolicUnipotentMap m n (h, ϑ)).val =
       blockMat (blockLowerParabolicAlpha h) (blockLowerParabolicAlpha h * ϑ)
         (blockLowerParabolicBeta h)
         (blockLowerParabolicBeta h * ϑ + blockLowerParabolicGamma h) := by
-  change h.1.1 * blockMat 1 ϑ 0 1 = _
+  change h.val.val * blockMat 1 ϑ 0 1 = _
   rw [blockLowerParabolic_val_eq_blockMat h, blockMat_mul]
   simp [Matrix.mul_one, Matrix.mul_zero]
 
@@ -554,7 +560,7 @@ private lemma parabolicUnipotentMap_mem_bruhatOpenCell (m n : ℕ)
     (p : blockLowerParabolic m n × Matrix (Fin m) (Fin n) ℝ) :
     parabolicUnipotentMap m n p ∈ bruhatOpenCell m n := by
   rcases p with ⟨h, ϑ⟩
-  have hsub : (parabolicUnipotentMap m n (h, ϑ)).1.submatrix (Fin.castAdd n) (Fin.castAdd n) =
+  have hsub : (parabolicUnipotentMap m n (h, ϑ)).val.submatrix (Fin.castAdd n) (Fin.castAdd n) =
       blockLowerParabolicAlpha h := by
     ext i j
     rw [Matrix.submatrix_apply, parabolicUnipotentMap_val_eq_blockMat, blockMat_castAdd_castAdd]
@@ -567,31 +573,31 @@ noncomputable def parabolicUnipotentHomeomorph (m n : ℕ) :
     blockLowerParabolic m n × Matrix (Fin m) (Fin n) ℝ ≃ₜ bruhatOpenCell m n where
   toFun p := ⟨parabolicUnipotentMap m n p, parabolicUnipotentMap_mem_bruhatOpenCell m n p⟩
   invFun g :=
-    let α := g.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n)
-    let δ := g.1.1.submatrix (Fin.castAdd n) (Fin.natAdd m)
-    let β := g.1.1.submatrix (Fin.natAdd m) (Fin.castAdd n)
-    let γ := g.1.1.submatrix (Fin.natAdd m) (Fin.natAdd m)
+    let α := g.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n)
+    let δ := g.val.val.submatrix (Fin.castAdd n) (Fin.natAdd m)
+    let β := g.val.val.submatrix (Fin.natAdd m) (Fin.castAdd n)
+    let γ := g.val.val.submatrix (Fin.natAdd m) (Fin.natAdd m)
     let hSL : SL(m + n, ℝ) := ⟨blockMat α 0 β (γ - β * α⁻¹ * δ), by
-      have hαu : IsUnit α.det := isUnit_iff_ne_zero.mpr g.2
+      have hαu : IsUnit α.det := isUnit_iff_ne_zero.mpr g.property
       let _ : Invertible α := Matrix.invertibleOfIsUnitDet α hαu
-      have hdetg : g.1.1.det = 1 := g.1.2
-      rw [eq_blockMat g.1.1, det_blockMat, Matrix.det_fromBlocks₁₁,
+      have hdetg : g.val.val.det = 1 := g.val.property
+      rw [eq_blockMat g.val.val, det_blockMat, Matrix.det_fromBlocks₁₁,
         Matrix.invOf_eq_nonsing_inv] at hdetg
       rw [det_blockMat, Matrix.det_fromBlocks_zero₁₂]; exact hdetg⟩
     (⟨hSL, fun i j ↦ blockMat_castAdd_natAdd α 0 β (γ - β * α⁻¹ * δ) i j⟩, α⁻¹ * δ)
   left_inv p := by
     rcases p with ⟨h, ϑ⟩
     have hmul := parabolicUnipotentMap_val_eq_blockMat h ϑ
-    have hα : (parabolicUnipotentMap m n (h, ϑ)).1.submatrix (Fin.castAdd n) (Fin.castAdd n) =
+    have hα : (parabolicUnipotentMap m n (h, ϑ)).val.submatrix (Fin.castAdd n) (Fin.castAdd n) =
         blockLowerParabolicAlpha h := by
       ext i j; rw [Matrix.submatrix_apply, hmul, blockMat_castAdd_castAdd]
-    have hδ : (parabolicUnipotentMap m n (h, ϑ)).1.submatrix (Fin.castAdd n) (Fin.natAdd m) =
+    have hδ : (parabolicUnipotentMap m n (h, ϑ)).val.submatrix (Fin.castAdd n) (Fin.natAdd m) =
         blockLowerParabolicAlpha h * ϑ := by
       ext i j; rw [Matrix.submatrix_apply, hmul, blockMat_castAdd_natAdd]
-    have hβ : (parabolicUnipotentMap m n (h, ϑ)).1.submatrix (Fin.natAdd m) (Fin.castAdd n) =
+    have hβ : (parabolicUnipotentMap m n (h, ϑ)).val.submatrix (Fin.natAdd m) (Fin.castAdd n) =
         blockLowerParabolicBeta h := by
       ext i j; rw [Matrix.submatrix_apply, hmul, blockMat_natAdd_castAdd]
-    have hγ : (parabolicUnipotentMap m n (h, ϑ)).1.submatrix (Fin.natAdd m) (Fin.natAdd m) =
+    have hγ : (parabolicUnipotentMap m n (h, ϑ)).val.submatrix (Fin.natAdd m) (Fin.natAdd m) =
         blockLowerParabolicBeta h * ϑ + blockLowerParabolicGamma h := by
       ext i j; rw [Matrix.submatrix_apply, hmul, blockMat_natAdd_natAdd]
     have hϑ : (blockLowerParabolicAlpha h)⁻¹ * (blockLowerParabolicAlpha h * ϑ) = ϑ := by
@@ -607,39 +613,39 @@ noncomputable def parabolicUnipotentHomeomorph (m n : ℕ) :
   right_inv g := by
     apply Subtype.ext; apply Subtype.ext
     dsimp only [parabolicUnipotentMap]
-    change blockMat _ 0 _ _ * blockMat 1 _ 0 1 = g.1.1
+    change blockMat _ 0 _ _ * blockMat 1 _ 0 1 = g.val.val
     rw [blockMat_mul]
-    have hαu : IsUnit (g.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n)).det :=
-      isUnit_iff_ne_zero.mpr g.2
+    have hαu : IsUnit (g.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n)).det :=
+      isUnit_iff_ne_zero.mpr g.property
     simp only [Matrix.mul_one, Matrix.mul_zero, add_zero]
     rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hαu, Matrix.one_mul,
       ← Matrix.mul_assoc, add_sub_cancel]
-    exact (eq_blockMat g.1.1).symm
+    exact (eq_blockMat g.val.val).symm
   continuous_toFun := (continuous_parabolicUnipotentMap m n).subtype_mk _
   continuous_invFun := by
-    have hg : Continuous (fun g : bruhatOpenCell m n ↦ g.1.1) :=
-      (continuous_subtype_val : Continuous (fun x : SL(m + n, ℝ) ↦ x.1)).comp
-        continuous_subtype_val
+    have hg : Continuous (fun g : bruhatOpenCell m n ↦ g.val.val) :=
+      (continuous_subtypeVal : Continuous (fun x : SL(m + n, ℝ) ↦ x.val)).comp
+        continuous_subtypeVal
     have hα : Continuous (fun g : bruhatOpenCell m n ↦
-        g.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n)) := continuous_matrix fun i j ↦
+        g.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n)) := continuous_matrix fun i j ↦
       (continuous_apply_apply (Fin.castAdd n i) (Fin.castAdd n j)).comp hg
     have hδ : Continuous (fun g : bruhatOpenCell m n ↦
-        g.1.1.submatrix (Fin.castAdd n) (Fin.natAdd m)) := continuous_matrix fun i j ↦
+        g.val.val.submatrix (Fin.castAdd n) (Fin.natAdd m)) := continuous_matrix fun i j ↦
       (continuous_apply_apply (Fin.castAdd n i) (Fin.natAdd m j)).comp hg
     have hβ : Continuous (fun g : bruhatOpenCell m n ↦
-        g.1.1.submatrix (Fin.natAdd m) (Fin.castAdd n)) := continuous_matrix fun i j ↦
+        g.val.val.submatrix (Fin.natAdd m) (Fin.castAdd n)) := continuous_matrix fun i j ↦
       (continuous_apply_apply (Fin.natAdd m i) (Fin.castAdd n j)).comp hg
     have hγ : Continuous (fun g : bruhatOpenCell m n ↦
-        g.1.1.submatrix (Fin.natAdd m) (Fin.natAdd m)) := continuous_matrix fun i j ↦
+        g.val.val.submatrix (Fin.natAdd m) (Fin.natAdd m)) := continuous_matrix fun i j ↦
       (continuous_apply_apply (Fin.natAdd m i) (Fin.natAdd m j)).comp hg
     have hαinv : Continuous (fun g : bruhatOpenCell m n ↦
-        (g.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n))⁻¹) := by
+        (g.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n))⁻¹) := by
       have heq : (fun g : bruhatOpenCell m n ↦
-          (g.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n))⁻¹) =
-          fun g ↦ ((g.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n)).det)⁻¹ •
-            (g.1.1.submatrix (Fin.castAdd n) (Fin.castAdd n)).adjugate := by
+          (g.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n))⁻¹) =
+          fun g ↦ ((g.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n)).det)⁻¹ •
+            (g.val.val.submatrix (Fin.castAdd n) (Fin.castAdd n)).adjugate := by
         ext g i j; simp [Matrix.inv_def, Ring.inverse_eq_inv]
-      rw [heq]; exact ((hα.matrix_det).inv₀ fun g ↦ g.2).smul hα.matrix_adjugate
+      rw [heq]; exact ((hα.matrix_det).inv₀ fun g ↦ g.property).smul hα.matrix_adjugate
     refine Continuous.prodMk ?_ (hαinv.matrix_mul hδ)
     exact ((continuous_blockMat hα continuous_const hβ
       (hγ.sub ((hβ.matrix_mul hαinv).matrix_mul hδ))).subtype_mk _).subtype_mk _
@@ -772,11 +778,11 @@ theorem parabolicUnipotent_haar_decomp (m n : ℕ)
     rw [hψ_measEmb.comap_apply]
     exact (hψ_open.isOpenMap V hVo).measure_ne_zero μG (hVne.image ψ)⟩
   have hψ_mul : ∀ (g₀ x : blockLowerParabolic m n × Multiplicative (Matrix (Fin m) (Fin n) ℝ)),
-      ψ (g₀ * x) = g₀.1.1 * ψ x * blockUpperUnipotent m n (Multiplicative.toAdd g₀.2) := by
+      ψ (g₀ * x) = g₀.1.val * ψ x * blockUpperUnipotent m n (Multiplicative.toAdd g₀.2) := by
     intro g₀ x
-    change (g₀.1 * x.1).1 *
+    change (g₀.1 * x.1).val *
         blockUpperUnipotent m n (Multiplicative.toAdd (g₀.2 * x.2)) =
-      g₀.1.1 * (x.1.1 * blockUpperUnipotent m n (Multiplicative.toAdd x.2)) *
+      g₀.1.val * (x.1.val * blockUpperUnipotent m n (Multiplicative.toAdd x.2)) *
         blockUpperUnipotent m n (Multiplicative.toAdd g₀.2)
     rw [Subgroup.coe_mul, toAdd_mul, add_comm (Multiplicative.toAdd g₀.2),
       blockUpperUnipotent_add, mul_assoc, mul_assoc, mul_assoc]
@@ -785,7 +791,7 @@ theorem parabolicUnipotent_haar_decomp (m n : ℕ)
     rw [hψ_measEmb.comap_apply, hψ_measEmb.comap_apply]
     let v₀ : SL(m + n, ℝ) := blockUpperUnipotent m n (Multiplicative.toAdd g₀.2)
     have himg : ψ '' ((fun x ↦ g₀ * x) ⁻¹' A) =
-        (fun z : SL(m + n, ℝ) ↦ z * v₀) ⁻¹' ((fun z ↦ g₀.1.1 * z) ⁻¹' (ψ '' A)) := by
+        (fun z : SL(m + n, ℝ) ↦ z * v₀) ⁻¹' ((fun z ↦ g₀.1.val * z) ⁻¹' (ψ '' A)) := by
       ext z
       simp only [Set.mem_image, Set.mem_preimage]
       constructor
@@ -793,12 +799,12 @@ theorem parabolicUnipotent_haar_decomp (m n : ℕ)
         exact ⟨g₀ * x, hxA, by rw [hψ_mul g₀ x, mul_assoc]⟩
       · rintro ⟨y, hyA, hyz⟩
         refine ⟨g₀⁻¹ * y, by simpa using hyA, ?_⟩
-        have h1 : g₀.1.1 * ψ (g₀⁻¹ * y) * v₀ = ψ y := by
+        have h1 : g₀.1.val * ψ (g₀⁻¹ * y) * v₀ = ψ y := by
           simpa [v₀] using (hψ_mul g₀ (g₀⁻¹ * y)).symm
-        have h2 : g₀.1.1 * (ψ (g₀⁻¹ * y) * v₀) = g₀.1.1 * (z * v₀) := by
+        have h2 : g₀.1.val * (ψ (g₀⁻¹ * y) * v₀) = g₀.1.val * (z * v₀) := by
           rw [← mul_assoc, h1, ← hyz]
         exact mul_right_cancel (mul_left_cancel h2)
-    rw [himg, measure_preimage_mul_right μG v₀, measure_preimage_mul μG g₀.1.1]
+    rw [himg, measure_preimage_mul_right μG v₀, measure_preimage_mul μG g₀.1.val]
   have _ : ν.IsHaarMeasure := ⟨⟩
   let c : ℝ≥0 := Measure.haarScalarFactor μ₁ ν
   have hc_pos : 0 < c := Measure.haarScalarFactor_pos_of_isHaarMeasure μ₁ ν
@@ -826,7 +832,7 @@ theorem ae_parabolic_unipotent_of_ae_sl {m n : ℕ}
     {μH : Measure (blockLowerParabolic m n)} [μH.IsHaarMeasure]
     {P : SL(m + n, ℝ) → Prop} (hP : ∀ᵐ g ∂μG, P g) :
     ∀ᵐ h ∂μH, ∀ᵐ ϑ ∂(volume : Measure (Matrix (Fin m) (Fin n) ℝ)),
-      P (h.1 * blockUpperUnipotent m n ϑ) := by
+      P (h.val * blockUpperUnipotent m n ϑ) := by
   obtain ⟨c, _, hmap⟩ := parabolicUnipotent_haar_decomp m n μG μH
   have hPc : ∀ᵐ g ∂((c : ℝ≥0∞) • μG.restrict (bruhatOpenCell m n)), P g :=
     Measure.ae_smul_measure (ae_restrict_of_ae hP) (c : ℝ≥0∞)

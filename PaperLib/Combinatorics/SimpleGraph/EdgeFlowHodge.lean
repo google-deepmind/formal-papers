@@ -38,6 +38,11 @@ divergence-free (perfectly cyclic) component $F_c$.
   `SimpleGraph.isAcyclic_edgeFlowToStrictDigraph_finThree_of_norm_sq_le`,
   `SimpleGraph.isAcyclic_edgeFlowToDigraph_finThree_of_ne_zero`:
   triangular network transitivity criterion (`‖F_c‖^2 ≤ (1/3) ‖F‖^2`) and tie counterexample.
+
+## References
+
+* Christopher Cebra, Alexander Strang, *The Almost Sure Evolution of Hierarchy Among Similar
+  Competitors*, arXiv:2402.06005 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

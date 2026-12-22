@@ -49,6 +49,11 @@ product spaces, built on `TauCeti.fullSimplex`, `Convex.IsConvexBody`,
   `Convex.symmetricMahlerConjecture_zero`, `Convex.symmetricMahlerConjecture_one`,
   `Convex.MakaiConjecture`, `Convex.makaiConjecture_def`, `Convex.makaiConjecture_iff`,
   `Convex.makaiConjecture_zero`, `Convex.makaiConjecture_one`.
+
+## References
+
+* Martin Winter, *A relation between Mahler volume and flag number for convex polytopes*,
+  arXiv:2610.09990 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

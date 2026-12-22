@@ -32,6 +32,11 @@ $\Delta_q = \prod_p (1 - 1/p)^q (1 + q/p)$.
 - `Nat.squarefreeTupleBoxCount`, `Nat.squarefreeTupleBoxCount_eq_card_filter_piFinset`,
   `Nat.tendsto_squarefreeTupleBoxCount_div`, `Nat.tendsto_squarefreeTupleBoxCount_div_one`,
   `Nat.tendsto_squarefreeTupleBoxCount_div_two`
+
+## References
+
+* Quan-Hui Yang, Lilu Zhao, *Products of Two Integers Avoiding Perfect Powers*, arXiv:2608.11921
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,8 +94,8 @@ theorem sum_moebius_sq_dvd_eq_ite_squarefree {u : ℕ} (hu : 0 < u) :
     have ht0 : t ≠ 0 := by omega
     rw [← Nat.factorization_le_iff_dvd ht0 hb.ne']; intro p
     have hfac := (Nat.factorization_le_iff_dvd (pow_ne_zero 2 ht0) hu.ne').mpr htd p
-    rw [← hab, Nat.factorization_mul (pow_ne_zero 2 hb.ne') ha.ne', Finsupp.add_apply,
-      Nat.factorization_pow, Nat.factorization_pow, Finsupp.smul_apply, Finsupp.smul_apply,
+    rw [← hab, Nat.factorization_mul (pow_ne_zero 2 hb.ne') ha.ne', add_apply,
+      Nat.factorization_pow, Nat.factorization_pow, smul_apply, smul_apply,
       smul_eq_mul, smul_eq_mul] at hfac
     have hsqp := hsq.natFactorization_le_one p; omega
   rw [hfilter, ← ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.moebius_mul_coe_zeta,
@@ -223,8 +228,8 @@ theorem card_subtype_pos_prod_eq (q m : ℕ) :
   classical
   let e : {d : Fin q → ℕ // (∀ i, 0 < d i) ∧ ∏ i, d i = m} ≃
       {d : Fin q → ℕ // d ∈ divisorTupleFinset q m} :=
-    ⟨fun d ↦ ⟨d.1, mem_divisorTupleFinset.mpr d.2⟩,
-      fun d ↦ ⟨d.1, mem_divisorTupleFinset.mp d.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun d ↦ ⟨d.val, mem_divisorTupleFinset.mpr d.property⟩,
+      fun d ↦ ⟨d.val, mem_divisorTupleFinset.mp d.property⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
 
 /-- Subpolynomial bound $O_q(t^{1/2})$ for `divisorTupleFinset q (t ^ 2)`. -/
@@ -319,9 +324,9 @@ private lemma card_filter_dvd_val_zmod_sq {p : ℕ} (hp : p.Prime) [NeZero (p ^ 
         rw [← Nat.mul_div_cancel' (Finset.mem_filter.mp hx₁).2,
           ← Nat.mul_div_cancel' (Finset.mem_filter.mp hx₂).2, hdiv])
     · intro k _
-      have hlt : p * k.1 < p ^ 2 := by rw [sq]; exact Nat.mul_lt_mul_of_pos_left k.2 hp.pos
-      refine ⟨((p * k.1 : ℕ) : ZMod (p ^ 2)), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        by rw [ZMod.val_natCast_of_lt hlt]; exact dvd_mul_right p k.1⟩, ?_⟩
+      have hlt : p * k.val < p ^ 2 := by rw [sq]; exact Nat.mul_lt_mul_of_pos_left k.isLt hp.pos
+      refine ⟨((p * k.val : ℕ) : ZMod (p ^ 2)), Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+        by rw [ZMod.val_natCast_of_lt hlt]; exact dvd_mul_right p k.val⟩, ?_⟩
       ext; dsimp only; rw [ZMod.val_natCast_of_lt hlt, Nat.mul_div_right _ hp.pos]
   simpa using hbij
 
@@ -628,8 +633,8 @@ private lemma summable_norm_moebius_sqDivDensityTerm_complex (q : ℕ) :
 
 private lemma one_sub_sqDivDensityTerm_eq_factor (q : ℕ) (p : Nat.Primes) :
     1 - sqDivDensityTerm q p = (1 - 1 / (p : ℝ)) ^ q * (1 + (q : ℝ) / (p : ℝ)) := by
-  rw [sqDivDensityTerm, ite_eq_right p.2.ne_zero]
-  exact Nat.one_sub_sqDivTupleCount_prime_sq_div q p.2
+  rw [sqDivDensityTerm, ite_eq_right p.property.ne_zero]
+  exact Nat.one_sub_sqDivTupleCount_prime_sq_div q p.property
 
 /-- For $q \in \mathbb{N}$, `EulerProduct.squarefreeBoxDelta q` is multipliable in $\mathbb{R}$. -/
 theorem multipliable_squarefreeBoxDelta (q : ℕ) :
@@ -681,7 +686,7 @@ theorem squarefreeBoxDelta_pos (q : ℕ) : 0 < squarefreeBoxDelta q := by
   have hne : ∀ p : Nat.Primes, ((sqDivDensityTerm q p : ℝ) : ℂ) ≠ 1 := fun p hp ↦ by
     have hre := congrArg Complex.re hp; simp only [Complex.ofReal_re, Complex.one_re] at hre
     have hfac := one_sub_sqDivDensityTerm_eq_factor q p; rw [hre, sub_self] at hfac
-    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.2.two_le
+    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.property.two_le
     have h1 : 0 < 1 - 1 / (p : ℝ) := by
       have : 1 / (p : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hp2; linarith
     linarith [mul_pos (pow_pos h1 q) (by positivity : 0 < 1 + (q : ℝ) / (p : ℝ))]
@@ -692,7 +697,7 @@ theorem squarefreeBoxDelta_pos (q : ℕ) : 0 < squarefreeBoxDelta q := by
     refine le_of_tendsto_of_tendsto tendsto_const_nhds
       (multipliable_squarefreeBoxDelta q).hasProd ?_
     filter_upwards with s; refine Finset.prod_nonneg fun p _ ↦ ?_
-    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.2.two_le
+    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.property.two_le
     have h1 : 0 ≤ 1 - 1 / (p : ℝ) := by
       have : 1 / (p : ℝ) ≤ 1 / 2 := one_div_le_one_div_of_le (by norm_num) hp2; linarith
     exact mul_nonneg (pow_nonneg h1 q) (by positivity)
@@ -764,19 +769,20 @@ theorem squarefreeTupleBoxCount_eq_card_filter_piFinset {q : ℕ} {A : Fin q →
       Squarefree (∏ i, u i)} ≃ {u : Fin q → ℕ //
         u ∈ (Fintype.piFinset fun i : Fin q ↦ Finset.Ioc ⌊A i⌋₊ ⌊lam * A i⌋₊).filter
           fun u ↦ Squarefree (∏ i, u i)} :=
-    { toFun := fun u ↦ ⟨u.1, Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun i ↦
-        Finset.mem_Ioc.mpr ⟨(Nat.floor_lt (hA i)).mpr (u.2.1 i).1,
+    { toFun := fun u ↦ ⟨u.val, Finset.mem_filter.mpr ⟨Fintype.mem_piFinset.mpr fun i ↦
+        Finset.mem_Ioc.mpr ⟨(Nat.floor_lt (hA i)).mpr (u.property.1 i).1,
           (Nat.le_floor_iff (lt_of_le_of_lt (hA i)
-            ((u.2.1 i).1.trans_le (u.2.1 i).2)).le).mpr (u.2.1 i).2⟩, u.2.2⟩⟩
-      invFun := fun u ↦ ⟨u.1, fun i ↦ by
-        have hm := Finset.mem_Ioc.mp (Fintype.mem_piFinset.mp (Finset.mem_filter.mp u.2).1 i)
+            ((u.property.1 i).1.trans_le (u.property.1 i).2)).le).mpr
+                (u.property.1 i).2⟩, u.property.2⟩⟩
+      invFun := fun u ↦ ⟨u.val, fun i ↦ by
+        have hm := Finset.mem_Ioc.mp (Fintype.mem_piFinset.mp (Finset.mem_filter.mp u.property).1 i)
         have hfl_pos : 0 < ⌊lam * A i⌋₊ :=
           (lt_of_le_of_lt (Nat.zero_le _) hm.1).trans_le hm.2
         have hlam : 0 ≤ lam * A i := by
           by_contra hneg
           have h0 : ⌊lam * A i⌋₊ = 0 := Nat.floor_of_nonpos (le_of_not_ge hneg); omega
         exact ⟨(Nat.floor_lt (hA i)).mp hm.1, (Nat.le_floor_iff hlam).mp hm.2⟩,
-        (Finset.mem_filter.mp u.2).2⟩
+        (Finset.mem_filter.mp u.property).2⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [squarefreeTupleBoxCount_def, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
 
@@ -1157,7 +1163,7 @@ private lemma box_head_sum_le {q : ℕ} {A : Fin q → ℝ} {lam η ε : ℝ} {D
           (sub_nonneg.mpr (one_le_pow₀ (by linarith)))).trans hS_bound) hprod_N_nn
 
 /-- **Uniform Squarefree Sieve in Multiplicative Boxes**
-(`\label{thm:uniform-squarefree-box-sieve}`): for fixed $q \ge 1$ and $\lambda > 1$, uniformly as
+: for fixed $q \ge 1$ and $\lambda > 1$, uniformly as
 $\min_i A_i \to \infty$,
 $\#\{u \in \prod_{i} (A_i, \lambda A_i] \cap \mathbb{N}^q \mid \mathrm{Squarefree}(\prod_i u_i)\}
 = (\Delta_q + o_{q, \lambda}(1)) \prod_i \#((A_i, \lambda A_i] \cap \mathbb{N})$. -/

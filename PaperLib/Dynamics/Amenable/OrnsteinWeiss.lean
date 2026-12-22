@@ -35,6 +35,11 @@ witnesses.
   `AddCircle.exists_isFolnerInvariantSet_sqrtTwoMulAction`,
   `MeasureTheory.not_exists_isFolnerInvariantSet_zmod_two`,
   `MeasureTheory.not_exists_isFolnerInvariantSet_trivial_dirac`.
+
+## References
+
+* Valery V. Ryzhikov, *Slow convergence of ergodic averages for actions of amenable groups*,
+  arXiv:2505.16987 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -51,7 +56,7 @@ atomless. -/
 theorem isAtomless_of_nullSingletonClass {X : Type*} [MeasurableSpace X]
     [MeasurableSpace.CountablySeparated X] (μ : Measure X) [IsFiniteMeasure μ]
     [NullSingletonClass μ] : IsAtomless μ :=
-  isAtomless_iff_forall_not_isAtom.mpr Measure.not_isAtom_of_nullSingletonClass
+  isAtomless_iff_forall_not_isAtom.mpr fun A ↦ Measure.not_isAtom_of_nullSingletonClass A
 
 end MeasureTheory
 
@@ -214,12 +219,12 @@ private lemma exists_disjointifying_cover [Countable G] [MeasurableSpace X]
   classical
   obtain ⟨φ, hφ_meas, hφ_inj⟩ :=
     MeasurableSpace.measurable_injection_nat_bool_of_countablySeparated X
-  let π (L : ℕ) (x : X) : Fin L → Bool := fun j ↦ φ x j.1
+  let π (L : ℕ) (x : X) : Fin L → Bool := fun j ↦ φ x j.val
   have hmeas_eq (L : ℕ) (g : G) (u : Fin L → Bool) : MeasurableSet {x : X | π L (g • x) = u} := by
-    rw [show {x : X | π L (g • x) = u} = ⋂ j : Fin L, {x : X | φ (g • x) j.1 = u j} by
+    rw [show {x : X | π L (g • x) = u} = ⋂ j : Fin L, {x : X | φ (g • x) j.val = u j} by
       ext x; simp [π, funext_iff]]
     exact MeasurableSet.iInter fun j ↦
-      ((measurable_pi_apply j.1).comp (hφ_meas.comp (measurable_const_smul g)))
+      ((measurable_pi_apply j.val).comp (hφ_meas.comp (measurable_const_smul g)))
         (measurableSet_singleton (u j))
   let A (L : ℕ) (u : Fin L → Bool) : Set X :=
     freeLocus G X ∩ {x : X | π L x = u} ∩
@@ -1335,8 +1340,8 @@ private lemma countablySeparated_unitAddCircle :
     MeasurableSpace.CountablySeparated (AddCircle (1 : ℝ)) := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   let e := AddCircle.measurableEquivIco (1 : ℝ) 0
-  let f : AddCircle (1 : ℝ) → ℝ := fun x ↦ (e x).1
-  have hf_meas : Measurable f := measurable_subtype_coe.comp e.measurable
+  let f : AddCircle (1 : ℝ) → ℝ := fun x ↦ (e x).val
+  have hf_meas : Measurable f := measurable_subtypeVal.comp e.measurable
   refine ⟨⟨Set.range (fun q : ℚ ↦ f ⁻¹' Set.Iio (q : ℝ)), Set.countable_range _,
     fun _ ⟨_, hq⟩ ↦ hq ▸ hf_meas measurableSet_Iio, fun x _ y _ hsep ↦
       Subtype.val_injective.comp e.injective ?_⟩⟩

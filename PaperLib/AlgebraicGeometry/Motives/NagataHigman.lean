@@ -1,9 +1,11 @@
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.RingTheory.TwoSidedIdeal.Quotient
 
 import Mathlib.Tactic.NoncommRing
+import TauCeti.RingTheory.TwoSidedIdeal.Operations
 import TauCeti.RingTheory.TwoSidedIdeal.Span
 
 /-!
@@ -35,6 +37,11 @@ two-sided ideals:
   `TwoSidedIdeal.not_isNilpotentOfBound_strictUpperIdeal3Rat_two`,
   `TwoSidedIdeal.not_isNilpotentOfBound_top_rat`
 - `TwoSidedIdeal.exists_idempotent_lift_of_isNilpotent`
+
+## References
+
+* Leandro Cioletti, José Antônio Freitas, Dimas José Gonçalves, *Multihomogeneous Normed
+  Algebras and Polynomial Identities*, arXiv:1304.2451 (2013) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -65,7 +72,7 @@ theorem isNilpotentOfBound_iff_ofFn {J : TwoSidedIdeal R} {N : ℕ} :
     fun h l hl hlen ↦ ?_⟩
   · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hx; exact hf i
   · subst hlen; simpa only [List.ofFn_getElem] using
-      h (fun i : Fin l.length ↦ l[i.1]) (fun i ↦ hl _ (List.getElem_mem i.2))
+      h (fun i : Fin l.length ↦ l[i.val]) (fun i ↦ hl _ (List.getElem_mem i.isLt))
 
 /-- Monotonicity of `TwoSidedIdeal.IsNilpotentOfBound` in the exponent bound. -/
 theorem IsNilpotentOfBound.mono {J : TwoSidedIdeal R} {M N : ℕ}
@@ -83,30 +90,6 @@ theorem IsNilpotentOfBound.pow_eq_zero {J : TwoSidedIdeal R} {N : ℕ}
 theorem IsNilpotentOfBound.isNilpotent {J : TwoSidedIdeal R} {N : ℕ}
     (hJ : J.IsNilpotentOfBound N) {x : R} (hx : x ∈ J) : IsNilpotent x := ⟨N, hJ.pow_eq_zero hx⟩
 
-/-- Image of a two-sided ideal $J$ along a surjective ring homomorphism $\varphi : R \to S$. -/
-@[expose] def mapSurjective (φ : R →+* S) (hφ : Function.Surjective φ) (J : TwoSidedIdeal R) :
-    TwoSidedIdeal S :=
-  TwoSidedIdeal.mk' (φ '' J) ⟨0, J.zero_mem, map_zero φ⟩
-    (by rintro _ _ ⟨a, ha, rfl⟩ ⟨b, hb, rfl⟩; exact ⟨a + b, J.add_mem ha hb, map_add φ a b⟩)
-    (by rintro _ ⟨a, ha, rfl⟩; exact ⟨-a, J.neg_mem ha, map_neg φ a⟩)
-    (by rintro x _ ⟨b, hb, rfl⟩; obtain ⟨a, rfl⟩ := hφ x
-        exact ⟨a * b, J.mul_mem_left a b hb, map_mul φ a b⟩)
-    (by rintro _ y ⟨a, ha, rfl⟩; obtain ⟨b, rfl⟩ := hφ y
-        exact ⟨a * b, J.mul_mem_right a b ha, map_mul φ a b⟩)
-
-/-- Underlying carrier characterization of `TwoSidedIdeal.mapSurjective`. -/
-lemma mapSurjective_def (φ : R →+* S) (hφ : Function.Surjective φ) (J : TwoSidedIdeal R) :
-    (mapSurjective φ hφ J : Set S) = φ '' J := Set.ext fun y ↦ TwoSidedIdeal.mem_mk' _ _ _ _ _ _ y
-
-/-- Membership characterization of the image ideal `TwoSidedIdeal.mapSurjective`. -/
-@[simp, grind =]
-lemma mem_mapSurjective_iff {φ : R →+* S} {hφ : Function.Surjective φ} {J : TwoSidedIdeal R}
-    {y : S} : y ∈ mapSurjective φ hφ J ↔ ∃ x ∈ J, φ x = y := TwoSidedIdeal.mem_mk' _ _ _ _ _ _ y
-
-/-- Surjectivity of `TwoSidedIdeal.Quotient.mkRingHom I`. -/
-theorem mkRingHom_surjective (I : TwoSidedIdeal R) : Function.Surjective (Quotient.mkRingHom I) :=
-  Quotient.coe_mkRingHom I ▸ Quotient.mk_surjective I
-
 /-- Transport of `IsNilpotentOfBound` across a ring equivalence. -/
 theorem isNilpotentOfBound_comap_ringEquiv_iff (e : R ≃+* S) (J : TwoSidedIdeal S) (N : ℕ) :
     (J.comap e.toRingHom).IsNilpotentOfBound N ↔ J.IsNilpotentOfBound N := by
@@ -123,16 +106,17 @@ theorem isNilpotentOfBound_comap_ringEquiv_iff (e : R ≃+* S) (J : TwoSidedIdea
 /-- Quotient transport for `IsNilpotentOfBound`: the image ideal of $J$ in $R \mathbin{/\!/} I$ is
 word-nilpotent of bound $N$ if and only if every product of $N$ elements of $J$ lies in $I$. -/
 theorem isNilpotentOfBound_quotient_iff (I J : TwoSidedIdeal R) (N : ℕ) :
-    (mapSurjective (Quotient.mkRingHom I) (mkRingHom_surjective I) J).IsNilpotentOfBound N ↔
+    (TwoSidedIdeal.map (Quotient.mkRingHom I) J).IsNilpotentOfBound N ↔
       ∀ l : List R, (∀ x ∈ l, x ∈ J) → l.length = N → l.prod ∈ I := by
   let π : R →+* R ⧸ I := Quotient.mkRingHom I
+  have hπ : Function.Surjective π := Quotient.coe_mkRingHom I ▸ Quotient.mk_surjective I
   refine ⟨fun h l hl hlen ↦ ?_, fun h lbar hlbar hlen ↦ ?_⟩
   · rw [← Quotient.eq_zero_iff_mem, ← Quotient.coe_mkRingHom, map_list_prod]
     exact h (l.map π) (fun y hy ↦ by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-      exact mem_mapSurjective_iff.mpr ⟨x, hl x hx, rfl⟩) (by simp [hlen])
+      exact (TwoSidedIdeal.mem_map_iff_of_surjective hπ).mpr ⟨x, hl x hx, rfl⟩) (by simp [hlen])
   · choose liftFn hlift_mem hlift_eq using fun y : {y // y ∈ lbar} ↦
-      mem_mapSurjective_iff.mp (hlbar y.1 y.2)
+      (TwoSidedIdeal.mem_map_iff_of_surjective hπ).mp (hlbar y.val y.property)
     let l : List R := lbar.attach.map liftFn
     have hl_map : l.map π = lbar := by
       rw [List.map_map]; conv_rhs => rw [← List.attach_map_subtype_val lbar]
@@ -322,10 +306,11 @@ theorem list_prod_eq_zero_of_pow_eq_zero :
   | m + 2, _, R, _, _, J, hnil, l, hl, hlen => by
     let m' := m + 1
     let I : TwoSidedIdeal R := TwoSidedIdeal.span {t : R | ∃ z ∈ J, t = z ^ m'}
-    let Jbar : TwoSidedIdeal (R ⧸ I) :=
-      mapSurjective (Quotient.mkRingHom I) (mkRingHom_surjective I) J
+    let Jbar : TwoSidedIdeal (R ⧸ I) := TwoSidedIdeal.map (Quotient.mkRingHom I) J
+    have hπ : Function.Surjective (Quotient.mkRingHom I) :=
+      Quotient.coe_mkRingHom I ▸ Quotient.mk_surjective I
     have hJbar_nil : ∀ y ∈ Jbar, y ^ m' = 0 := fun y hy ↦ by
-      obtain ⟨z, hz, rfl⟩ := mem_mapSurjective_iff.mp hy
+      obtain ⟨z, hz, rfl⟩ := (TwoSidedIdeal.mem_map_iff_of_surjective hπ).mp hy
       rw [← map_pow, Quotient.coe_mkRingHom, Quotient.eq_zero_iff_mem]
       exact TwoSidedIdeal.subset_span ⟨z, hz, rfl⟩
     let N := 2 ^ m' - 1
@@ -384,33 +369,36 @@ abbrev UpperTriangular3Rat : Type := Matrix.blockTriangularSubalgebra ℚ ℚ (i
 /-- The two-sided ideal of strictly upper-triangular $3 \times 3$ matrices inside
 `UpperTriangular3Rat`. -/
 @[expose] def strictUpperIdeal3Rat : TwoSidedIdeal UpperTriangular3Rat :=
-  TwoSidedIdeal.mk' {M : UpperTriangular3Rat | ∀ i : Fin 3, M.1 i i = 0} (fun _ ↦ rfl)
-    (fun {A B} hA hB i ↦ by change (A.1 + B.1) i i = 0; rw [Matrix.add_apply, hA i, hB i, add_zero])
-    (fun {A} hA i ↦ by change (-A.1) i i = 0; rw [Matrix.neg_apply, hA i, neg_zero])
+  TwoSidedIdeal.mk' {M : UpperTriangular3Rat | ∀ i : Fin 3, M.val i i = 0} (fun _ ↦ rfl)
+    (fun {A B} hA hB i ↦ by
+      change (A.val + B.val) i i = 0; rw [Matrix.add_apply, hA i, hB i, add_zero])
+    (fun {A} hA i ↦ by change (-A.val) i i = 0; rw [Matrix.neg_apply, hA i, neg_zero])
     (fun {A B} hB i ↦ by
-      change (A.1 * B.1) i i = 0; rw [Matrix.mul_apply]
-      refine Finset.sum_eq_zero fun j _ ↦ (lt_trichotomy i j).elim (fun h ↦ by rw [B.2 h, mul_zero])
-        (·.elim (fun h ↦ by subst h; rw [hB i, mul_zero]) (fun h ↦ by rw [A.2 h, zero_mul])))
+      change (A.val * B.val) i i = 0; rw [Matrix.mul_apply]
+      refine Finset.sum_eq_zero fun j _ ↦ (lt_trichotomy i j).elim (fun h ↦ by rw [B.property h,
+        mul_zero])
+        (·.elim (fun h ↦ by subst h; rw [hB i, mul_zero]) (fun h ↦ by rw [A.property h, zero_mul])))
     (fun {A B} hA i ↦ by
-      change (A.1 * B.1) i i = 0; rw [Matrix.mul_apply]
-      refine Finset.sum_eq_zero fun j _ ↦ (lt_trichotomy i j).elim (fun h ↦ by rw [B.2 h, mul_zero])
-        (·.elim (fun h ↦ by subst h; rw [hA i, zero_mul]) (fun h ↦ by rw [A.2 h, zero_mul])))
+      change (A.val * B.val) i i = 0; rw [Matrix.mul_apply]
+      refine Finset.sum_eq_zero fun j _ ↦ (lt_trichotomy i j).elim (fun h ↦ by rw [B.property h,
+        mul_zero])
+        (·.elim (fun h ↦ by subst h; rw [hA i, zero_mul]) (fun h ↦ by rw [A.property h, zero_mul])))
 
 /-- Explicit membership characterization of `strictUpperIdeal3Rat` by vanishing diagonal entries. -/
 lemma strictUpperIdeal3Rat_def (M : UpperTriangular3Rat) :
-    M ∈ strictUpperIdeal3Rat ↔ ∀ i : Fin 3, M.1 i i = 0 := TwoSidedIdeal.mem_mk' _ _ _ _ _ _ M
+    M ∈ strictUpperIdeal3Rat ↔ ∀ i : Fin 3, M.val i i = 0 := TwoSidedIdeal.mem_mk' _ _ _ _ _ _ M
 
 /-- A matrix in `UpperTriangular3Rat` lies in `strictUpperIdeal3Rat` iff its diagonal vanishes. -/
 @[simp, grind =] lemma mem_strictUpperIdeal3Rat_iff {M : UpperTriangular3Rat} :
-    M ∈ strictUpperIdeal3Rat ↔ ∀ i : Fin 3, M.1 i i = 0 := TwoSidedIdeal.mem_mk' _ _ _ _ _ _ M
+    M ∈ strictUpperIdeal3Rat ↔ ∀ i : Fin 3, M.val i i = 0 := TwoSidedIdeal.mem_mk' _ _ _ _ _ _ M
 
 /-- Every matrix in `strictUpperIdeal3Rat` has cube zero ($M^3 = 0$). -/
 theorem pow_three_eq_zero_of_mem_strictUpperIdeal3Rat {M : UpperTriangular3Rat}
     (hM : M ∈ strictUpperIdeal3Rat) : M ^ 3 = 0 := by
-  have hstrict : ∀ i j : Fin 3, j ≤ i → M.1 i j = 0 := fun i j hij ↦
-    (lt_or_eq_of_le hij).elim (fun hlt ↦ M.2 hlt)
+  have hstrict : ∀ i j : Fin 3, j ≤ i → M.val i j = 0 := fun i j hij ↦
+    (lt_or_eq_of_le hij).elim (fun hlt ↦ M.property hlt)
       (fun heq ↦ heq ▸ mem_strictUpperIdeal3Rat_iff.mp hM j)
-  apply Subtype.ext; change M.1 ^ 3 = 0; ext i j
+  apply Subtype.ext; change M.val ^ 3 = 0; ext i j
   rw [pow_succ, pow_two, Matrix.mul_apply, Matrix.zero_apply]
   refine Finset.sum_eq_zero fun k _ ↦ ?_
   rw [Matrix.mul_apply, Finset.sum_mul]; refine Finset.sum_eq_zero fun l _ ↦ ?_
@@ -444,7 +432,7 @@ theorem not_isNilpotentOfBound_strictUpperIdeal3Rat_two :
     mem_strictUpperIdeal3Rat_iff.mpr fun i ↦ by fin_cases i <;> simp [e12]
   have hprod_ne : e01 * e12 ≠ 0 := fun h ↦ by
     have h02 := congrFun (congrFun (congrArg Subtype.val h) 0) 2
-    have hmul : (e01 * e12).1 = Matrix.single (0 : Fin 3) 2 (1 : ℚ) := by
+    have hmul : (e01 * e12).val = Matrix.single (0 : Fin 3) 2 (1 : ℚ) := by
       change Matrix.single 0 1 (1 : ℚ) * Matrix.single 1 2 1 = _; simp
     rw [hmul] at h02; simp at h02
   have hrev_zero : e12 * e01 = 0 := Subtype.ext <| by

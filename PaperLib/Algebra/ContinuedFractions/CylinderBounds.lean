@@ -58,6 +58,12 @@ over `ℝ`, extending `PaperLib.Algebra.ContinuedFractions.Cylinders` and
   `GenContFract.exists_Icc_superset_biUnion_cylinder_Icc`,
   `GenContFract.toReal_volume_biUnion_cylinder_Icc_le`,
   `GenContFract.not_exists_Ico_superset_biUnion_cylinder_Icc_of_zero_one`.
+
+## References
+
+* Satyadev Nandakumar, Akhil S, Prateek Vishnoi, *Effective Continued Fraction Dimension versus
+  Effective Hausdorff Dimension of Reals*, arXiv:2308.07594 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -293,15 +299,15 @@ theorem gaussMeasure_real_cylinder_le_one_div_log_two_mul {a : ℕ → ℕ} {n :
     (cylinderRight_le_one ha)).2
 
 private lemma iUnion_pnat_cylinder_update (a : ℕ → ℕ) (n : ℕ) :
-    (⋃ m : ℕ+, cylinder (Function.update a (n + 1) m.1) (n + 1)) = cylinderTailUnion a n 1 := by
+    (⋃ m : ℕ+, cylinder (Function.update a (n + 1) m.val) (n + 1)) = cylinderTailUnion a n 1 := by
   ext x
   simp only [mem_iUnion, cylinderTailUnion_def, exists_prop]
-  exact ⟨fun ⟨m, hm⟩ ↦ ⟨m.1, m.2, hm⟩, fun ⟨m, hm1, hm⟩ ↦ ⟨⟨m, hm1⟩, hm⟩⟩
+  exact ⟨fun ⟨m, hm⟩ ↦ ⟨m.val, m.property, hm⟩, fun ⟨m, hm1, hm⟩ ↦ ⟨⟨m, hm1⟩, hm⟩⟩
 
 private lemma pairwise_disjoint_pnat_cylinder_update {a : ℕ → ℕ} {n : ℕ}
     (ha : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j) :
-    Pairwise (Disjoint on fun m : ℕ+ ↦ cylinder (Function.update a (n + 1) m.1) (n + 1)) :=
-  fun m₁ m₂ hne ↦ pairwise_disjoint_cylinder_update ha m₁.2 m₂.2
+    Pairwise (Disjoint on fun m : ℕ+ ↦ cylinder (Function.update a (n + 1) m.val) (n + 1)) :=
+  fun m₁ m₂ hne ↦ pairwise_disjoint_cylinder_update ha m₁.property m₂.property
     (fun h ↦ hne (PNat.coe_injective h))
 
 private lemma gaussMeasure_cylinderTailUnion_one {a : ℕ → ℕ} {n : ℕ}
@@ -340,11 +346,11 @@ private lemma hasSum_toReal_of_hasSum_ennreal {ι : Type*} {f : ι → ℝ≥0�
 /-- Countable child-cylinder splitting for `ENNReal` Gauss measure over `ℕ+`. -/
 theorem hasSum_gaussMeasure_cylinder_update {a : ℕ → ℕ} {n : ℕ}
     (ha : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j) :
-    HasSum (fun m : ℕ+ ↦ gaussMeasure (cylinder (Function.update a (n + 1) m.1) (n + 1)))
+    HasSum (fun m : ℕ+ ↦ gaussMeasure (cylinder (Function.update a (n + 1) m.val) (n + 1)))
       (gaussMeasure (cylinder a n)) := by
   have htsum :
       gaussMeasure (cylinder a n) =
-        ∑' m : ℕ+, gaussMeasure (cylinder (Function.update a (n + 1) m.1) (n + 1)) := by
+        ∑' m : ℕ+, gaussMeasure (cylinder (Function.update a (n + 1) m.val) (n + 1)) := by
     rw [← gaussMeasure_cylinderTailUnion_one ha, ← iUnion_pnat_cylinder_update,
       measure_iUnion (pairwise_disjoint_pnat_cylinder_update ha)
         fun _ ↦ measurableSet_cylinder _ _]
@@ -353,7 +359,7 @@ theorem hasSum_gaussMeasure_cylinder_update {a : ℕ → ℕ} {n : ℕ}
 /-- Countable child-cylinder splitting for real-valued Gauss measure over `ℕ+`. -/
 theorem hasSum_gaussMeasure_real_cylinder_update {a : ℕ → ℕ} {n : ℕ}
     (ha : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j) :
-    HasSum (fun m : ℕ+ ↦ gaussMeasure.real (cylinder (Function.update a (n + 1) m.1) (n + 1)))
+    HasSum (fun m : ℕ+ ↦ gaussMeasure.real (cylinder (Function.update a (n + 1) m.val) (n + 1)))
       (gaussMeasure.real (cylinder a n)) :=
   hasSum_toReal_of_hasSum_ennreal (gaussMeasure_cylinder_ne_top a n)
     (hasSum_gaussMeasure_cylinder_update ha)
@@ -362,11 +368,11 @@ theorem hasSum_gaussMeasure_real_cylinder_update {a : ℕ → ℕ} {n : ℕ}
 theorem hasSum_toReal_volume_cylinder_update {a : ℕ → ℕ} {n : ℕ}
     (ha : ∀ j, 1 ≤ j → j ≤ n → 1 ≤ a j) :
     HasSum
-      (fun m : ℕ+ ↦ (volume (cylinder (Function.update a (n + 1) m.1) (n + 1))).toReal)
+      (fun m : ℕ+ ↦ (volume (cylinder (Function.update a (n + 1) m.val) (n + 1))).toReal)
       (volume (cylinder a n)).toReal := by
   have htsum :
       volume (cylinder a n) =
-        ∑' m : ℕ+, volume (cylinder (Function.update a (n + 1) m.1) (n + 1)) := by
+        ∑' m : ℕ+, volume (cylinder (Function.update a (n + 1) m.val) (n + 1)) := by
     rw [← volume_cylinderTailUnion_one ha, ← iUnion_pnat_cylinder_update,
       measure_iUnion (pairwise_disjoint_pnat_cylinder_update ha)
         fun _ ↦ measurableSet_cylinder _ _]

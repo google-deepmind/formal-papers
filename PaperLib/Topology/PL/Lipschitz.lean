@@ -23,11 +23,10 @@ affine germs).
   `TauCeti.lipschitzOnWith_sup_of_isConvexPolyhedron_cover`,
   `TauCeti.lipschitzOnWith_univ_sup_of_isConvexPolyhedron_cover`: sharp max-norm `LipschitzOnWith`
   bounds on a convex set covered by finitely many closed sets or convex polyhedra.
-* `TauCeti.IsPLOn.exists_mem_nhdsWithin_lipschitzOnWith`, `TauCeti.IsPLOn.locallyLipschitzOn`,
+* `TauCeti.IsPLOn.exists_mem_nhdsWithin_lipschitzOnWith`,
   `TauCeti.IsPLWithinAt.exists_mem_nhds_lipschitzOnWith`, `TauCeti.IsPLOn.locallyLipschitz`:
   local Lipschitz regularity of piecewise-linear maps on convex domains and around interior points.
-* `TauCeti.IsPLOn.exists_lipschitzOnWith_of_isCompact_of_finiteDimensional`,
-  `TauCeti.IsPLOn.uniformContinuousOn_of_isCompact_of_finiteDimensional`: global Lipschitz and
+* `TauCeti.IsPLOn.uniformContinuousOn_of_isCompact_of_finiteDimensional`:
   uniform continuity on compact convex subsets of finite-dimensional real normed spaces.
 * `TauCeti.eq_of_positivelyHomogeneous_of_eventually_eq_add`,
   `TauCeti.IsPLWithinAt.existsUnique_positivelyHomogeneous_eventually_eq_add`: uniqueness of
@@ -49,6 +48,12 @@ affine germs).
 * `TauCeti.lipschitzOnWith_one_abs_univ`, `TauCeti.conicalGerm_abs_zero`,
   `TauCeti.not_exists_continuousLinearMap_eq_conicalGerm_abs_zero`: concrete examples on `ℝ`
   for `abs`, illustrating sharp `1`-Lipschitz gluing and a non-linear conical germ at `0`.
+
+## References
+
+* Francesco Cordiano, Matin Jafarian, Bart De Schutter, *Uncertainty Partitioning with
+  Probabilistic Feasibility and Performance Guarantees for Chance-Constrained Optimization*,
+  arXiv:2505.20927 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -71,16 +76,17 @@ theorem lipschitzOnWith_sup_of_isClosed_cover {ι : Type*} {I : Finset ι}
     (hs : Convex ℝ s) (hC : ∀ i ∈ I, IsClosed (C i)) (hcov : s ⊆ ⋃ i ∈ I, C i)
     (heq : ∀ i ∈ I, EqOn f (A i) (s ∩ C i)) :
     LipschitzOnWith (I.sup fun i ↦ ‖(A i).contLinear‖₊) f s := by
-  refine hs.lipschitzOnWith_of_finite_closed_cover (fun i : I ↦ C i.1) (fun i ↦ hC i.1 i.2)
+  refine hs.lipschitzOnWith_of_finite_closed_cover (fun i : I ↦ C i.val)
+    (fun i ↦ hC i.val i.property)
     (fun x hx ↦ ?_) fun i ↦ ?_
   · obtain ⟨j, hjI, hjC⟩ := mem_iUnion₂.mp (hcov hx)
     exact mem_iUnion.mpr ⟨⟨j, hjI⟩, hjC⟩
   · refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
-    rw [heq i.1 i.2 hx, heq i.1 i.2 hy, dist_eq_norm, dist_eq_norm,
-      ← vsub_eq_sub (A i.1 x) (A i.1 y), ← (A i.1).contLinear_apply_vsub, vsub_eq_sub]
-    exact ((A i.1).contLinear.le_opNorm (x - y)).trans <|
+    rw [heq i.val i.property hx, heq i.val i.property hy, dist_eq_norm, dist_eq_norm,
+      ← vsub_eq_sub (A i.val x) (A i.val y), ← (A i.val).contLinear_apply_vsub, vsub_eq_sub]
+    exact ((A i.val).contLinear.le_opNorm (x - y)).trans <|
       mul_le_mul_of_nonneg_right
-        (by exact_mod_cast Finset.le_sup (f := fun j ↦ ‖(A j).contLinear‖₊) i.2)
+        (by exact_mod_cast Finset.le_sup (f := fun j ↦ ‖(A j).contLinear‖₊) i.property)
         (norm_nonneg _)
 
 /-- If a convex set `s` is covered by a finite family `(C i)_{i ∈ I}` of convex polyhedra on each
@@ -118,12 +124,6 @@ theorem IsPLOn.exists_mem_nhdsWithin_lipschitzOnWith {f : E → F} {s : Set E} {
     inter_mem self_mem_nhdsWithin (nhdsWithin_le_nhds (Metric.ball_mem_nhds x hr)),
     K, hconv, hlip⟩
 
-/-- Every map that is piecewise linear on a convex domain `s` is locally Lipschitz on `s`. -/
-theorem IsPLOn.locallyLipschitzOn {f : E → F} {s : Set E}
-    (hf : IsPLOn f s) (hs : Convex ℝ s) : LocallyLipschitzOn s f := fun _ hx ↦ by
-  obtain ⟨W, hW, K, -, hlip⟩ := hf.exists_mem_nhdsWithin_lipschitzOnWith hs hx
-  exact ⟨K, W, hW, hlip⟩
-
 /-- If `f` is piecewise linear within `s` at `x` and `s ∈ 𝓝 x`, then `f` is Lipschitz on a convex
 neighbourhood of `x` in `E`. -/
 theorem IsPLWithinAt.exists_mem_nhds_lipschitzOnWith {f : E → F} {s : Set E} {x : E}
@@ -140,18 +140,11 @@ theorem IsPLOn.locallyLipschitz {f : E → F} (hf : IsPLOn f univ) : LocallyLips
   locallyLipschitzOn_univ.mp (hf.locallyLipschitzOn convex_univ)
 
 /-- On a compact convex subset of a finite-dimensional real normed space, every piecewise-linear
-map is globally Lipschitz. -/
-theorem IsPLOn.exists_lipschitzOnWith_of_isCompact_of_finiteDimensional
-    [FiniteDimensional ℝ E] {f : E → F} {s : Set E} (hf : IsPLOn f s)
-    (hcompact : IsCompact s) (hconv : Convex ℝ s) : ∃ K : ℝ≥0, LipschitzOnWith K f s :=
-  (hf.isPiecewiseAffineOn_of_isCompact_of_finiteDimensional hcompact).exists_lipschitzOnWith hconv
-
-/-- On a compact convex subset of a finite-dimensional real normed space, every piecewise-linear
 map is uniformly continuous. -/
 theorem IsPLOn.uniformContinuousOn_of_isCompact_of_finiteDimensional
     [FiniteDimensional ℝ E] {f : E → F} {s : Set E} (hf : IsPLOn f s)
     (hcompact : IsCompact s) (hconv : Convex ℝ s) : UniformContinuousOn f s := by
-  obtain ⟨K, hlip⟩ := hf.exists_lipschitzOnWith_of_isCompact_of_finiteDimensional hcompact hconv
+  obtain ⟨K, hlip⟩ := hf.exists_lipschitzOnWith_of_isCompact hcompact hconv
   exact hlip.uniformContinuousOn
 
 end LipschitzBounds

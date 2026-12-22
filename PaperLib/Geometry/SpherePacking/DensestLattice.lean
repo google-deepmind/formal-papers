@@ -266,12 +266,12 @@ theorem packingDensity_le_one {n : ℕ} {r : ℝ}
     (inferInstance : VAddInvariantMeasure L.toAddSubgroup (EuclideanSpace ℝ (Fin n)) volume)
   have hvol_le : volume (ball (0 : EuclideanSpace ℝ (Fin n)) r) ≤
       volume (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ L)) := by
-    refine hFD.measure_le_of_disjoint_vadd measurableSet_ball.nullMeasurableSet fun g hg ↦
-      Set.disjoint_left.mpr ?_
+    refine hFD.measure_le_of_aedisjoint_vadd measurableSet_ball.nullMeasurableSet fun g hg ↦
+      (Set.disjoint_left.mpr ?_).aedisjoint
     rintro _ ⟨u, hu, rfl⟩ hz
     have hg0 : (g : EuclideanSpace ℝ (Fin n)) ≠ 0 := fun h0 ↦ hg (Subtype.ext h0)
     have hdist : 2 * r ≤ ‖(g : EuclideanSpace ℝ (Fin n))‖ := by
-      simpa [dist_zero_right] using hP.dist_le g.2 L.zero_mem hg0
+      simpa [dist_zero_right] using hP.dist_le g.property L.zero_mem hg0
     have hu_lt : ‖u‖ < r := by simpa using hu
     change (g : EuclideanSpace ℝ (Fin n)) + u ∈ ball 0 r at hz; rw [mem_ball_zero_iff] at hz
     linarith [show ‖(g : EuclideanSpace ℝ (Fin n))‖ ≤ ‖(g : EuclideanSpace ℝ (Fin n)) + u‖ + ‖u‖
@@ -459,7 +459,7 @@ theorem AreSimilar.of_comap_linearIsometryEquiv (L : Submodule ℤ E) (U : E ≃
     AreSimilar (ZLattice.comap ℝ L U.toLinearEquiv.toLinearMap) L := by
   refine ⟨1, one_pos, U.symm, ?_⟩
   rw [one_smul]; ext x
-  simp only [ZLattice.coe_comap, LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+  simp only [ZLattice.coe_comap, LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
     Set.mem_preimage, Set.mem_image]
   exact ⟨fun hx ↦ ⟨U x, hx, U.symm_apply_apply x⟩, fun ⟨y, hy, hyx⟩ ↦ by simpa [← hyx] using hy⟩
 
@@ -478,7 +478,7 @@ private theorem eq_smul_comap_of_similarity {L₁ L₂ : Submodule ℤ E} {c : �
     L₁ = c • ZLattice.comap ℝ L₂ U.symm.toLinearEquiv.toLinearMap := by
   apply SetLike.coe_injective
   rw [hL, Submodule.coe_pointwise_smul]; congr 1; ext x
-  simp only [Set.mem_image, ZLattice.coe_comap, LinearEquiv.coe_coe,
+  simp only [Set.mem_image, ZLattice.coe_comap, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv, Set.mem_preimage]
   exact ⟨fun ⟨y, hy, hyx⟩ ↦ by simpa [← hyx] using hy,
     fun hx ↦ ⟨U.symm x, hx, U.apply_symm_apply x⟩⟩
@@ -533,9 +533,9 @@ theorem covolume_eq_pow_mul_of_similarity [FiniteDimensional ℝ E] [MeasurableS
     covolume L₁ = c ^ finrank ℝ E * covolume L₂ := by
   classical
   let e : L₂ ≃ₗ[ℤ] L₁ :=
-    { toFun y := ⟨c • U (y : E), SetLike.mem_coe.mp (hL ▸ ⟨U y, ⟨y, y.2, rfl⟩, rfl⟩)⟩
+    { toFun y := ⟨c • U (y : E), SetLike.mem_coe.mp (hL ▸ ⟨U y, ⟨y, y.property, rfl⟩, rfl⟩)⟩
       invFun x := ⟨U.symm (c⁻¹ • (x : E)), by
-        rcases hL ▸ SetLike.mem_coe.mpr x.2 with ⟨_, ⟨w, hw, rfl⟩, hwx⟩
+        rcases hL ▸ SetLike.mem_coe.mpr x.property with ⟨_, ⟨w, hw, rfl⟩, hwx⟩
         dsimp only at hwx; rwa [← hwx, inv_smul_smul₀ hc.ne', U.symm_apply_apply]⟩
       map_add' _ _ := by ext; simp [smul_add]
       map_smul' k _ := by ext; simp [map_zsmul, smul_comm k c]

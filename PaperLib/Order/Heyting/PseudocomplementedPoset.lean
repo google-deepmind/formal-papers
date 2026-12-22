@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Order.BooleanAlgebra.Defs
 public import Mathlib.Order.Bounds.Basic
+public import Mathlib.Order.Hom.Basic
 
 /-!
 # Distributive Posets, Pseudocomplemented Posets, and Stone Posets
@@ -23,10 +24,22 @@ joins or meets.
   `Order.IsPseudocomplementedPoset`, `Order.IsStonePoset`,
   `Order.isPseudocomplementedQuadruple_iff_three`, `Order.isPseudocomplementedPoset_iff_two`,
   `Order.lowerBounds_pair_eq_singleton_bot_iff_isGLB`,
+  `Order.lowerBounds_pair_eq_singleton_bot_iff_disjoint`,
+  `Order.isPseudocomplementedPoset_iff_disjoint`, `Order.isPseudocomplementedPoset_unique_at`,
+  `Order.IsPseudocomplementedPoset.unique`, `Order.IsPseudocomplementedPoset.orderIso`,
+  `Order.isPseudocomplementedPoset_exists_iff_of_orderIso`,
+  `Order.IsPseudocomplementedPoset.map_star_of_orderIso`,
   `Order.isPseudocomplementedPoset_iff_of_isDistribPoset`,
   `Order.isPseudocomplementedPoset_compl`, `Order.isStonePoset_compl`:
-  unary pseudocomplemented and Stone posets, characterizations, directedness/antitonicity, and
-  triple-star laws, distributive cone characterization, and Heyting/Boolean algebra bridges.
+  unary pseudocomplemented and Stone posets, characterizations (including disjointness and
+  uniqueness), directedness/antitonicity, boundary values, triple-star laws, order-isomorphism
+  invariance, distributive cone characterization, and Heyting/Boolean algebra bridges.
+
+## References
+
+* Ivan Chajda, Helmut Länger, *Algebras describing pseudocomplemented, relatively
+  pseudocomplemented and sectionally pseudocomplemented posets*, arXiv:2103.12582 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,7 +442,128 @@ theorem IsPseudocomplementedPoset.star_star_star (h : IsPseudocomplementedPoset 
     star (star (star x)) = star x :=
   (isPseudocomplementedQuadruple_bot_iff.mpr h).star_star_star x
 
+/-- In a poset with bottom `⊥`, `lowerBounds {x, y} = {⊥}` holds if and only if `Disjoint x y`. -/
+theorem lowerBounds_pair_eq_singleton_bot_iff_disjoint {x y : P} :
+    lowerBounds ({x, y} : Set P) = {⊥} ↔ Disjoint x y := by
+  constructor
+  · intro h z hzx hzy
+    exact (mem_singleton_iff.mp (h ▸ mem_lowerBounds_pair.mpr ⟨hzx, hzy⟩)).le
+  · intro h
+    ext z
+    simp only [mem_lowerBounds_pair, mem_singleton_iff]
+    exact ⟨fun ⟨hzx, hzy⟩ ↦ le_bot_iff.mp (h hzx hzy), fun hz ↦ hz.symm ▸ ⟨bot_le, bot_le⟩⟩
+
+/-- Disjointness characterization of `Order.IsPseudocomplementedPoset`: `P` is pseudocomplemented
+by `star` if and only if `y ≤ star x ↔ Disjoint y x` for all `x y : P`. -/
+theorem isPseudocomplementedPoset_iff_disjoint :
+    IsPseudocomplementedPoset P star ↔ ∀ x y : P, y ≤ star x ↔ Disjoint y x := by
+  rw [isPseudocomplementedPoset_iff_two]
+  constructor
+  · rintro ⟨h1, h2⟩ x y
+    refine ⟨fun hy ↦ ?_, fun hy ↦ h2 x y ?_⟩
+    · have hxs := lowerBounds_pair_eq_singleton_bot_iff_disjoint.mp (h1 x)
+      exact (hxs.symm).mono_left hy
+    · exact lowerBounds_pair_eq_singleton_bot_iff_disjoint.mpr hy.symm
+  · intro h
+    refine ⟨fun x ↦ lowerBounds_pair_eq_singleton_bot_iff_disjoint.mpr
+        ((h x (star x)).mp le_rfl).symm,
+      fun x y hxy ↦ (h x y).mpr (lowerBounds_pair_eq_singleton_bot_iff_disjoint.mp hxy).symm⟩
+
+/-- Uniqueness of pseudocomplements at a given element in any poset with bottom `⊥`. -/
+theorem isPseudocomplementedPoset_unique_at {x c₁ c₂ : P}
+    (h₁ : ∀ y : P, y ≤ c₁ ↔ Disjoint y x) (h₂ : ∀ y : P, y ≤ c₂ ↔ Disjoint y x) : c₁ = c₂ :=
+  eq_of_forall_le_iff fun y ↦ (h₁ y).trans (h₂ y).symm
+
+/-- Fundamental adjunction of `Order.IsPseudocomplementedPoset`:
+`y ≤ star x ↔ Disjoint y x`. -/
+theorem IsPseudocomplementedPoset.le_star_iff_disjoint (h : IsPseudocomplementedPoset P star)
+    {y x : P} : y ≤ star x ↔ Disjoint y x :=
+  isPseudocomplementedPoset_iff_disjoint.mp h x y
+
+/-- Equality characterization for `star x` in a pseudocomplemented poset. -/
+theorem IsPseudocomplementedPoset.eq_star_iff_disjoint (h : IsPseudocomplementedPoset P star)
+    {x c : P} : c = star x ↔ ∀ y : P, y ≤ c ↔ Disjoint y x :=
+  ⟨fun hc _ ↦ hc ▸ h.le_star_iff_disjoint,
+    fun hc ↦ isPseudocomplementedPoset_unique_at hc fun _ ↦ h.le_star_iff_disjoint⟩
+
+/-- In a pseudocomplemented poset, `star x` is the greatest element of `{y : P | Disjoint y x}`. -/
+theorem IsPseudocomplementedPoset.isGreatest_disjoint (h : IsPseudocomplementedPoset P star)
+    (x : P) : IsGreatest {y : P | Disjoint y x} (star x) :=
+  ⟨h.le_star_iff_disjoint.mp le_rfl, fun _ hy ↦ h.le_star_iff_disjoint.mpr hy⟩
+
+/-- Uniqueness of the pseudocomplementation operation in `Order.IsPseudocomplementedPoset`. -/
+theorem IsPseudocomplementedPoset.unique {star₁ star₂ : P → P}
+    (h₁ : IsPseudocomplementedPoset P star₁) (h₂ : IsPseudocomplementedPoset P star₂) :
+    star₁ = star₂ :=
+  funext fun _ ↦ isPseudocomplementedPoset_unique_at
+    (fun _ ↦ h₁.le_star_iff_disjoint) (fun _ ↦ h₂.le_star_iff_disjoint)
+
+/-- Every element is disjoint from its pseudocomplement on the right. -/
+theorem IsPseudocomplementedPoset.disjoint_self_star (h : IsPseudocomplementedPoset P star)
+    (x : P) : Disjoint x (star x) :=
+  (h.le_star_iff_disjoint.mp le_rfl).symm
+
+/-- Every element is disjoint from its pseudocomplement on the left. -/
+theorem IsPseudocomplementedPoset.disjoint_star_self (h : IsPseudocomplementedPoset P star)
+    (x : P) : Disjoint (star x) x :=
+  h.le_star_iff_disjoint.mp le_rfl
+
+/-- Contraposition symmetry in a pseudocomplemented poset: `x ≤ star y ↔ y ≤ star x`. -/
+theorem IsPseudocomplementedPoset.le_star_comm (h : IsPseudocomplementedPoset P star) {x y : P} :
+    x ≤ star y ↔ y ≤ star x := by
+  simp only [h.le_star_iff_disjoint, disjoint_comm]
+
+/-- In a bounded pseudocomplemented poset, `star ⊥ = ⊤`. -/
+theorem IsPseudocomplementedPoset.star_bot [OrderTop P] (h : IsPseudocomplementedPoset P star) :
+    star (⊥ : P) = ⊤ :=
+  h.isTop_star_bot.eq_top
+
+/-- In a bounded pseudocomplemented poset, `star ⊤ = ⊥`. -/
+theorem IsPseudocomplementedPoset.star_top [OrderTop P] (h : IsPseudocomplementedPoset P star) :
+    star (⊤ : P) = ⊥ :=
+  le_bot_iff.mp (h.disjoint_star_self ⊤ le_rfl le_top)
+
 end PseudocomplementedPoset
+
+section PseudocomplementedPosetOrderIso
+variable {P Q : Type*} [PartialOrder P] [OrderBot P] [PartialOrder Q] [OrderBot Q]
+
+private lemma disjoint_map_iff_of_orderIso (e : P ≃o Q) {x y : P} :
+    Disjoint (e x) (e y) ↔ Disjoint x y := by
+  constructor
+  · intro h z hzx hzy
+    have hle : e z ≤ ⊥ := h (e.monotone hzx) (e.monotone hzy)
+    rw [← e.map_bot, e.le_iff_le] at hle
+    exact hle
+  · intro h w hwx hwy
+    have hle : e.symm w ≤ ⊥ := h (e.symm_apply_le.mpr hwx) (e.symm_apply_le.mpr hwy)
+    rw [← e.apply_symm_apply w, ← e.map_bot, e.le_iff_le]
+    exact hle
+
+/-- Transfer `Order.IsPseudocomplementedPoset` forward along an order isomorphism `P ≃o Q`. -/
+theorem IsPseudocomplementedPoset.orderIso {star : P → P} (h : IsPseudocomplementedPoset P star)
+    (e : P ≃o Q) : IsPseudocomplementedPoset Q (fun y ↦ e (star (e.symm y))) := by
+  rw [isPseudocomplementedPoset_iff_disjoint]
+  intro a x
+  rw [← e.symm_apply_le, h.le_star_iff_disjoint, ← disjoint_map_iff_of_orderIso e,
+    e.apply_symm_apply, e.apply_symm_apply]
+
+/-- Existence of a pseudocomplementation operation is invariant under order isomorphism. -/
+theorem isPseudocomplementedPoset_exists_iff_of_orderIso (e : P ≃o Q) :
+    (∃ star : P → P, IsPseudocomplementedPoset P star) ↔
+      (∃ star : Q → Q, IsPseudocomplementedPoset Q star) :=
+  ⟨fun ⟨_, h⟩ ↦ ⟨_, h.orderIso e⟩, fun ⟨_, h⟩ ↦ ⟨_, h.orderIso e.symm⟩⟩
+
+/-- Every order isomorphism between pseudocomplemented posets intertwines their pseudocomplement
+operations. -/
+theorem IsPseudocomplementedPoset.map_star_of_orderIso {starP : P → P} {starQ : Q → Q}
+    (hP : IsPseudocomplementedPoset P starP) (hQ : IsPseudocomplementedPoset Q starQ)
+    (e : P ≃o Q) (a : P) : e (starP a) = starQ (e a) := by
+  refine hQ.eq_star_iff_disjoint.mpr fun y ↦ ?_
+  rw [← e.symm_apply_le, hP.le_star_iff_disjoint, ← disjoint_map_iff_of_orderIso e,
+    e.apply_symm_apply]
+
+end PseudocomplementedPosetOrderIso
 
 /-- Every Heyting algebra is a pseudocomplemented poset under Heyting complementation `(·ᶜ)`. -/
 theorem isPseudocomplementedPoset_compl {P : Type*} [HeytingAlgebra P] :

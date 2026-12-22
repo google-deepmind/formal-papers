@@ -49,6 +49,11 @@ decomposition, and matrix lifts (`kappaMatrix`, `piMatrix`).
 * `InformationTheory.Coding.FineRingE.kappaMatrix`,
   `InformationTheory.Coding.FineRingE.piMatrix`: matrix lifts and projections between `ZMod 2`
   and `FineRingE`.
+
+## References
+
+* Anup Kushwaha, Om Prakash, *Hulls of Free Linear Codes over a Non-Unital Ring*,
+  arXiv:2512.12335 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

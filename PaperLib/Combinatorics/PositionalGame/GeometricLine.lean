@@ -63,6 +63,11 @@ achievement game with its soft existential first-player-win criteria.
   `Combinatorics.moverWins_ticTacToe_of_forall_isHalvingColoring`,
   `Combinatorics.moverWins_ticTacToe_halvingHalesJewett`,
   `Combinatorics.moverWins_ticTacToe_of_geometricHalesJewett_le`
+
+## References
+
+* Pranav Avadhanam, Siddhartha G. Jena, *Restricted Positional Games*, arXiv:2108.12839 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,19 +127,19 @@ theorem column_arithProg_iff_cases {n : ℕ} (hn : 1 ≤ n) (u : Fin n → Fin n
   constructor
   · rintro ⟨a, δ, hδ, hk⟩
     have h0 := hk ⟨0, hn⟩
-    have h0_lt : (u ⟨0, hn⟩ : ℕ) < n := (u ⟨0, hn⟩).2
+    have h0_lt : (u ⟨0, hn⟩ : ℕ) < n := (u ⟨0, hn⟩).isLt
     have hlast := hk ⟨n - 1, by omega⟩
-    have hlast_lt : (u ⟨n - 1, by omega⟩ : ℕ) < n := (u ⟨n - 1, by omega⟩).2
+    have hlast_lt : (u ⟨n - 1, by omega⟩ : ℕ) < n := (u ⟨n - 1, by omega⟩).isLt
     dsimp only at h0 hlast
     rcases hδ with rfl | rfl | rfl
     · exact Or.inr (Or.inl fun k ↦ Fin.ext (by
-        have hk' := hk k; have hk_lt := k.2; rw [Fin.val_rev]; omega))
+        have hk' := hk k; have hk_lt := k.isLt; rw [Fin.val_rev]; omega))
     · exact Or.inr (Or.inr ⟨u ⟨0, hn⟩, fun k ↦ Fin.ext (by have hk' := hk k; omega)⟩)
     · exact Or.inl fun k ↦ Fin.ext (by have hk' := hk k; omega)
   · rintro (hId | hRev | ⟨c, hConst⟩)
     · exact ⟨0, 1, Or.inr (Or.inr rfl), fun k ↦ by rw [hId k]; omega⟩
     · exact ⟨(n : ℤ) - 1, -1, Or.inl rfl, fun k ↦ by
-        have hk_lt := k.2; rw [hRev k, Fin.val_rev]; omega⟩
+        have hk_lt := k.isLt; rw [hRev k, Fin.val_rev]; omega⟩
     · exact ⟨((c : ℕ) : ℤ), 0, Or.inr (Or.inl rfl), fun k ↦ by rw [hConst k]; omega⟩
 
 /-- The parameterized map $[n] \to [n]^d$ associated with a direction word
@@ -269,10 +274,10 @@ theorem isGeometricLine_iff_exists_word {n d : ℕ} (hn : 2 ≤ n) {g : Finset (
 private lemma geometricLineOfWord_injective {n d : ℕ} (hn : 2 ≤ n) :
     Function.Injective (geometricLineOfWord (n := n) (d := d)) := by
   intro w₁ w₂ hEq; funext j
-  have h0 : (geometricLineOfWord w₁ ⟨0, by omega⟩ j).1 =
-      (geometricLineOfWord w₂ ⟨0, by omega⟩ j).1 := by rw [hEq]
-  have h1 : (geometricLineOfWord w₁ ⟨1, by omega⟩ j).1 =
-      (geometricLineOfWord w₂ ⟨1, by omega⟩ j).1 := by rw [hEq]
+  have h0 : (geometricLineOfWord w₁ ⟨0, by omega⟩ j).val =
+      (geometricLineOfWord w₂ ⟨0, by omega⟩ j).val := by rw [hEq]
+  have h1 : (geometricLineOfWord w₁ ⟨1, by omega⟩ j).val =
+      (geometricLineOfWord w₂ ⟨1, by omega⟩ j).val := by rw [hEq]
   rcases hw₁ : w₁ j with (_ | _) | c₁ <;> rcases hw₂ : w₂ j with (_ | _) | c₂ <;>
     simp only [geometricLineOfWord_def, hw₁, hw₂, Fin.val_rev] at h0 h1
   all_goals first | rfl | exact congr_arg Sum.inr (Fin.ext h0) | omega
@@ -691,16 +696,16 @@ theorem two_le_halvingHalesJewett {n : ℕ} (hn : 2 ≤ n) : 2 ≤ halvingHalesJ
   have hGe1 := one_le_halvingHalesJewett n
   suffices hNe1 : halvingHalesJewett n ≠ 1 by omega
   intro hEq1
-  let c : (Fin 1 → Fin n) → Bool := fun x ↦ decide (Even (x 0).1)
+  let c : (Fin 1 → Fin n) → Bool := fun x ↦ decide (Even (x 0).val)
   have hcHalving : IsHalvingColoring c := by
     rw [isHalvingColoring_def]; simp only [Fintype.card_fun, Fintype.card_fin, pow_one]
     have hBij : (Finset.univ.filter (fun x : Fin 1 → Fin n ↦ c x = false)).card =
         ((Finset.range n).filter (fun m ↦ ¬ Even m)).card := by
-      refine Finset.card_bij (fun x _ ↦ (x 0).1) ?_ ?_ ?_
+      refine Finset.card_bij (fun x _ ↦ (x 0).val) ?_ ?_ ?_
       · intro x hx
         have hxF := (Finset.mem_filter.mp hx).2
         simp only [c, decide_eq_false_iff_not] at hxF
-        exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (x 0).2, hxF⟩
+        exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (x 0).isLt, hxF⟩
       · exact fun x₁ _ x₂ _ hVal ↦ funext fun i ↦ Subsingleton.elim i 0 ▸ Fin.ext hVal
       · intro m hm
         obtain ⟨hmR, hmOdd⟩ := Finset.mem_filter.mp hm
@@ -750,7 +755,7 @@ theorem two_le_geometricHalesJewett {n : ℕ} (hn : 2 ≤ n) : 2 ≤ geometricHa
         exact absurd hEq.symm huv
     · refine ⟨((u j : ℕ) : ℤ), ((v j : ℕ) : ℤ) - ((u j : ℕ) : ℤ), ?_,
         fun k ↦ by fin_cases k <;> simp [f]⟩
-      have hu := (u j).2; have hv := (v j).2; omega
+      have hu := (u j).isLt; have hv := (v j).isLt; omega
   · intro x hx; obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp hx; fin_cases k <;> simp [f, hcuv]
 
 /-- Exact base value $\mathrm{HJ}_{1/2}(2) = 2$. -/
@@ -764,15 +769,15 @@ theorem not_isProperGeometricColoring_of_le {n d d' : ℕ} (hdd' : d ≤ d') (hn
     (h : ∀ c : (Fin d → Fin n) → Bool, ¬ IsProperGeometricColoring c)
     (c' : (Fin d' → Fin n) → Bool) : ¬ IsProperGeometricColoring c' := by
   let emb : (Fin d → Fin n) → (Fin d' → Fin n) :=
-    fun x j ↦ if hj : j.1 < d then x ⟨j.1, hj⟩ else ⟨0, hn⟩
+    fun x j ↦ if hj : j.val < d then x ⟨j.val, hj⟩ else ⟨0, hn⟩
   have hEmbInj : Function.Injective emb := fun x₁ x₂ hEq ↦ funext fun i ↦ by
-    simpa [emb, i.2] using congr_fun hEq ⟨i.1, i.2.trans_le hdd'⟩
+    simpa [emb, i.isLt] using congr_fun hEq ⟨i.val, i.isLt.trans_le hdd'⟩
   obtain ⟨g, hg, b, hb⟩ := not_isProperGeometricColoring_iff.mp (h (c' ∘ emb))
   obtain ⟨v, hv, rfl, hcol⟩ := mem_geometricLines.mp hg
   refine not_isProperGeometricColoring_iff.mpr ⟨Finset.univ.image (emb ∘ v), ?_, b, ?_⟩
   · refine mem_geometricLines.mpr ⟨emb ∘ v, hEmbInj.comp hv, rfl, fun j ↦ ?_⟩
-    by_cases hj : j.1 < d
-    · obtain ⟨a, δ, hδ, hk⟩ := hcol ⟨j.1, hj⟩
+    by_cases hj : j.val < d
+    · obtain ⟨a, δ, hδ, hk⟩ := hcol ⟨j.val, hj⟩
       exact ⟨a, δ, hδ, fun k ↦ by simpa [emb, hj] using hk k⟩
     · exact ⟨0, 0, Or.inr (Or.inl rfl), fun k ↦ by simp [emb, hj]⟩
   · intro y hy; obtain ⟨k, -, rfl⟩ := Finset.mem_image.mp hy

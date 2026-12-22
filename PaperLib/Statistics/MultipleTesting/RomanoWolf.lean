@@ -67,6 +67,9 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   **35** (2007), no. 4, 1378–1408, `doi:10.1214/009053606000001622`.
 - E. L. Lehmann and J. P. Romano, *Testing Statistical Hypotheses*, 3rd ed., Springer, New York,
   2005, `doi:10.1007/0-387-27605-x`.
+* Damian Kozbur, *Dimension-Free Anticoncentration Bounds for Gaussian Order Statistics with
+  Discussion of Applications to Multiple Testing*, arXiv:2107.10766 (2021) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -154,7 +157,7 @@ theorem kFWER_one_eq_fwer (H : ι → Set (Measure 𝒳)) (μ : Measure 𝒳) (R
   congr 1
   ext x
   simp only [Set.mem_ofPred_eq, falseDiscoveries_def, Nat.one_le_iff_ne_zero, ne_eq,
-    Finset.card_eq_zero, ← Finset.nonempty_iff_ne_empty]
+    Finset.card_eq_zero, Finset.ne_empty_iff_nonempty]
 
 end kFWER
 
@@ -166,9 +169,9 @@ variable {ι : Type*}
 
 private lemma card_filter_subtype_eq {ι : Type*} (K : Finset ι) (p : ι → Prop)
     [DecidablePred p] :
-    #(Finset.univ.filter fun i : K ↦ p i.1) = #(K.filter p) :=
-  Finset.card_bij (fun i _ ↦ i.1)
-    (fun i hi ↦ Finset.mem_filter.mpr ⟨i.2, (Finset.mem_filter.mp hi).2⟩)
+    #(Finset.univ.filter fun i : K ↦ p i.val) = #(K.filter p) :=
+  Finset.card_bij (fun i _ ↦ i.val)
+    (fun i hi ↦ Finset.mem_filter.mpr ⟨i.property, (Finset.mem_filter.mp hi).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun i hi ↦ ⟨⟨i, (Finset.mem_filter.mp hi).1⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩, rfl⟩)
@@ -178,17 +181,17 @@ for `1 ≤ k ≤ #K`, `t < descOrderStat (fun i : K ↦ T i.1) k` if and only if
 of `T` on `K` strictly exceed `t`. -/
 theorem lt_descOrderStat_subtype_iff_card_ge (K : Finset ι) {k : ℕ} (hk₁ : 1 ≤ k) (hk₂ : k ≤ #K)
     (T : ι → ℝ) (t : ℝ) :
-    t < descOrderStat (fun i : K ↦ T i.1) k ↔ k ≤ #(K.filter fun i ↦ t < T i) := by
+    t < descOrderStat (fun i : K ↦ T i.val) k ↔ k ≤ #(K.filter fun i ↦ t < T i) := by
   classical
   have hk₂' : k ≤ Fintype.card K := by simpa using hk₂
   constructor
   · intro hlt
     have hcard :
-        k ≤ #(Finset.univ.filter fun i : K ↦ descOrderStat (fun j : K ↦ T j.1) k ≤ T i.1) :=
-      (le_descOrderStat_iff_card_ge (fun i : K ↦ T i.1) hk₁ hk₂' _).mp le_rfl
+        k ≤ #(Finset.univ.filter fun i : K ↦ descOrderStat (fun j : K ↦ T j.val) k ≤ T i.val) :=
+      (le_descOrderStat_iff_card_ge (fun i : K ↦ T i.val) hk₁ hk₂' _).mp le_rfl
     have hsub :
-        (Finset.univ.filter fun i : K ↦ descOrderStat (fun j : K ↦ T j.1) k ≤ T i.1) ⊆
-          Finset.univ.filter fun i : K ↦ t < T i.1 := fun i hi ↦
+        (Finset.univ.filter fun i : K ↦ descOrderStat (fun j : K ↦ T j.val) k ≤ T i.val) ⊆
+          Finset.univ.filter fun i : K ↦ t < T i.val := fun i hi ↦
       Finset.mem_filter.mpr ⟨Finset.mem_univ i, hlt.trans_le (Finset.mem_filter.mp hi).2⟩
     exact (hcard.trans (Finset.card_le_card hsub)).trans_eq (card_filter_subtype_eq K (t < T ·))
   · intro hcard
@@ -198,8 +201,8 @@ theorem lt_descOrderStat_subtype_iff_card_ge (K : Finset ι) {k : ℕ} (hk₁ : 
     have htd : t < d := (Finset.lt_inf'_iff hFne).mpr fun i hi ↦ (Finset.mem_filter.mp hi).2
     have hF_sub : F ⊆ K.filter fun i ↦ d ≤ T i := fun i hi ↦
       Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hi).1, Finset.inf'_le T hi⟩
-    have hd_le : d ≤ descOrderStat (fun i : K ↦ T i.1) k :=
-      (le_descOrderStat_iff_card_ge (fun i : K ↦ T i.1) hk₁ hk₂' d).mpr
+    have hd_le : d ≤ descOrderStat (fun i : K ↦ T i.val) k :=
+      (le_descOrderStat_iff_card_ge (fun i : K ↦ T i.val) hk₁ hk₂' d).mpr
         ((hcard.trans (Finset.card_le_card hF_sub)).trans_eq
           (card_filter_subtype_eq K (d ≤ T ·)).symm)
     exact htd.trans_le hd_le
@@ -209,25 +212,25 @@ theorem lt_descOrderStat_subtype_iff_card_ge (K : Finset ι) {k : ℕ} (hk₁ : 
 entries of `T` on `K` exceed `t`. -/
 theorem descOrderStat_subtype_le_iff_card_lt (K : Finset ι) {k : ℕ} (hk₁ : 1 ≤ k) (hk₂ : k ≤ #K)
     (T : ι → ℝ) (t : ℝ) :
-    descOrderStat (fun i : K ↦ T i.1) k ≤ t ↔ #(K.filter fun i ↦ t < T i) < k := by
+    descOrderStat (fun i : K ↦ T i.val) k ≤ t ↔ #(K.filter fun i ↦ t < T i) < k := by
   classical
   rw [← not_lt, lt_descOrderStat_subtype_iff_card_ge K hk₁ hk₂ T t, not_le]
 
 /-- Subset monotonicity of `Statistics.descOrderStat` when `1 ≤ k ≤ #K₁`. -/
 theorem descOrderStat_subtype_mono {K₁ K₂ : Finset ι} (hK : K₁ ⊆ K₂) {k : ℕ} (hk₁ : 1 ≤ k)
     (hk₂ : k ≤ #K₁) (T : ι → ℝ) :
-    descOrderStat (fun i : K₁ ↦ T i.1) k ≤ descOrderStat (fun i : K₂ ↦ T i.1) k := by
+    descOrderStat (fun i : K₁ ↦ T i.val) k ≤ descOrderStat (fun i : K₂ ↦ T i.val) k := by
   classical
   have hk₂' : k ≤ #K₂ := hk₂.trans (Finset.card_le_card hK)
   by_contra hlt
   rw [not_le] at hlt
-  have hcard1 : k ≤ #(K₁.filter fun i ↦ descOrderStat (fun j : K₂ ↦ T j.1) k < T i) :=
+  have hcard1 : k ≤ #(K₁.filter fun i ↦ descOrderStat (fun j : K₂ ↦ T j.val) k < T i) :=
     (lt_descOrderStat_subtype_iff_card_ge K₁ hk₁ hk₂ T _).mp hlt
-  have hcard2 : #(K₂.filter fun i ↦ descOrderStat (fun j : K₂ ↦ T j.1) k < T i) < k :=
+  have hcard2 : #(K₂.filter fun i ↦ descOrderStat (fun j : K₂ ↦ T j.val) k < T i) < k :=
     (descOrderStat_subtype_le_iff_card_lt K₂ hk₁ hk₂' T _).mp le_rfl
   have hsub :
-      K₁.filter (fun i ↦ descOrderStat (fun j : K₂ ↦ T j.1) k < T i) ⊆
-        K₂.filter (fun i ↦ descOrderStat (fun j : K₂ ↦ T j.1) k < T i) :=
+      K₁.filter (fun i ↦ descOrderStat (fun j : K₂ ↦ T j.val) k < T i) ⊆
+        K₂.filter (fun i ↦ descOrderStat (fun j : K₂ ↦ T j.val) k < T i) :=
     Finset.filter_subset_filter _ hK
   have hle := Finset.card_le_card hsub
   omega
@@ -235,23 +238,23 @@ theorem descOrderStat_subtype_mono {K₁ K₂ : Finset ι} (hK : K₁ ⊆ K₂) 
 /-- Borel measurability of `fun T : ι → ℝ ↦ descOrderStat (fun i : K ↦ T i.1) k`. -/
 @[fun_prop]
 theorem measurable_descOrderStat_subtype (K : Finset ι) (k : ℕ) :
-    Measurable (fun T : ι → ℝ ↦ descOrderStat (fun i : K ↦ T i.1) k) := by
+    Measurable (fun T : ι → ℝ ↦ descOrderStat (fun i : K ↦ T i.val) k) := by
   classical
   by_cases h : 1 ≤ k ∧ k ≤ #K
   · have h1 : 1 ≤ k := h.1
     have h2 : k ≤ Fintype.card K := by simpa using h.2
     refine measurable_of_Ici fun c ↦ ?_
-    have hpre : (fun T : ι → ℝ ↦ descOrderStat (fun i : K ↦ T i.1) k) ⁻¹' Set.Ici c =
-        {T : ι → ℝ | k ≤ ∑ i : K, if c ≤ T i.1 then (1 : ℕ) else 0} := by
+    have hpre : (fun T : ι → ℝ ↦ descOrderStat (fun i : K ↦ T i.val) k) ⁻¹' Set.Ici c =
+        {T : ι → ℝ | k ≤ ∑ i : K, if c ≤ T i.val then (1 : ℕ) else 0} := by
       ext T
       simp only [Set.mem_preimage, Set.mem_Ici, Set.mem_ofPred_eq,
-        le_descOrderStat_iff_card_ge (fun i : K ↦ T i.1) h1 h2 c, Finset.card_filter]
+        le_descOrderStat_iff_card_ge (fun i : K ↦ T i.val) h1 h2 c, Finset.card_filter]
     rw [hpre]
     refine measurableSet_le measurable_const (Finset.measurable_sum Finset.univ fun i _ ↦ ?_)
-    exact Measurable.ite (measurableSet_le measurable_const (measurable_pi_apply i.1))
+    exact Measurable.ite (measurableSet_le measurable_const (measurable_pi_apply i.val))
       measurable_const measurable_const
   · have hk' : ¬ (1 ≤ k ∧ k ≤ Fintype.card K) := by simpa using h
-    have heq : (fun T : ι → ℝ ↦ descOrderStat (fun i : K ↦ T i.1) k) = fun _ ↦ 0 := by
+    have heq : (fun T : ι → ℝ ↦ descOrderStat (fun i : K ↦ T i.val) k) = fun _ ↦ 0 := by
       ext T
       rw [descOrderStat_def, dite_eq_right hk']
       rfl
@@ -264,15 +267,15 @@ statistic vector `T : Ω → ι → ℝ`). -/
 theorem quantile_map_descOrderStat_subtype_mono {Ω : Type*} [MeasurableSpace Ω] (ν : Measure Ω)
     [IsProbabilityMeasure ν] {K₁ K₂ : Finset ι} (hK : K₁ ⊆ K₂) {k : ℕ} (hk₁ : 1 ≤ k)
     (hk₂ : k ≤ #K₁) {T : Ω → ι → ℝ} (hT : Measurable T) {u : ℝ} (hu₀ : 0 < u) (hu₁ : u < 1) :
-    (ν.map fun x ↦ descOrderStat (fun i : K₁ ↦ T x i.1) k).quantile u ≤
-      (ν.map fun x ↦ descOrderStat (fun i : K₂ ↦ T x i.1) k).quantile u := by
-  have hm₁ : Measurable fun x ↦ descOrderStat (fun i : K₁ ↦ T x i.1) k :=
+    (ν.map fun x ↦ descOrderStat (fun i : K₁ ↦ T x i.val) k).quantile u ≤
+      (ν.map fun x ↦ descOrderStat (fun i : K₂ ↦ T x i.val) k).quantile u := by
+  have hm₁ : Measurable fun x ↦ descOrderStat (fun i : K₁ ↦ T x i.val) k :=
     (measurable_descOrderStat_subtype K₁ k).comp hT
-  have hm₂ : Measurable fun x ↦ descOrderStat (fun i : K₂ ↦ T x i.1) k :=
+  have hm₂ : Measurable fun x ↦ descOrderStat (fun i : K₂ ↦ T x i.val) k :=
     (measurable_descOrderStat_subtype K₂ k).comp hT
   refine (Measure.cdf_le_iff_quantile_le
-    (ν.map fun x ↦ descOrderStat (fun i : K₁ ↦ T x i.1) k)
-    (ν.map fun x ↦ descOrderStat (fun i : K₂ ↦ T x i.1) k)).mp ?_ u hu₀ hu₁
+    (ν.map fun x ↦ descOrderStat (fun i : K₁ ↦ T x i.val) k)
+    (ν.map fun x ↦ descOrderStat (fun i : K₂ ↦ T x i.val) k)).mp ?_ u hu₀ hu₁
   intro t
   rw [Measure.cdf_map ν _ hm₁.aemeasurable t, Measure.cdf_map ν _ hm₂.aemeasurable t]
   refine measureReal_mono fun x hx ↦ ?_
@@ -283,8 +286,8 @@ subset on `ι → ℝ`. -/
 theorem quantile_map_descOrderStat_subtype_id_mono (ν : Measure (ι → ℝ))
     [IsProbabilityMeasure ν] {K₁ K₂ : Finset ι} (hK : K₁ ⊆ K₂) {k : ℕ} (hk₁ : 1 ≤ k)
     (hk₂ : k ≤ #K₁) {u : ℝ} (hu₀ : 0 < u) (hu₁ : u < 1) :
-    (ν.map fun T ↦ descOrderStat (fun i : K₁ ↦ T i.1) k).quantile u ≤
-      (ν.map fun T ↦ descOrderStat (fun i : K₂ ↦ T i.1) k).quantile u :=
+    (ν.map fun T ↦ descOrderStat (fun i : K₁ ↦ T i.val) k).quantile u ≤
+      (ν.map fun T ↦ descOrderStat (fun i : K₂ ↦ T i.val) k).quantile u :=
   quantile_map_descOrderStat_subtype_mono ν hK hk₁ hk₂ measurable_id hu₀ hu₁
 
 end DescOrderStatSubtype
@@ -480,7 +483,7 @@ private theorem measurable_romanoWolfStep {𝒳 : Type*} [MeasurableSpace 𝒳]
     exact measurableSet_le measurable_const hcard_meas
   have hne_meas : MeasurableSet {x | (R_new x).Nonempty} := by
     have hne_eq : {x | (R_new x).Nonempty} = {x | R_new x ≠ ∅} := by
-      ext x; exact Finset.nonempty_iff_ne_empty
+      ext x; exact Finset.ne_empty_iff_nonempty.symm
     rw [hne_eq]
     exact (measurableSet_eq_fun hR_new measurable_const).compl
   have hcond : MeasurableSet {x | k ≤ #(R x) ∧ (R_new x).Nonempty} := hk_meas.inter hne_meas
@@ -594,7 +597,7 @@ theorem romanoWolf_false_rejections_imp_lt_descOrderStat (k : ℕ) (T : ι → �
     (I : Finset ι) (hk₁ : 1 ≤ k) (hkI : k ≤ #I)
     (hmono : ∀ K : Finset ι, I ⊆ K → k ≤ #K → c I ≤ c K)
     (hrej : k ≤ #(romanoWolfRejectionSet k T c ∩ I)) :
-    c I < descOrderStat (fun i : I ↦ T i.1) k := by
+    c I < descOrderStat (fun i : I ↦ T i.val) k := by
   rw [lt_descOrderStat_subtype_iff_card_ge I hk₁ hkI T (c I)]
   let R₁ := Finset.univ.filter fun i ↦ c Finset.univ < T i
   have hR₁_inv : ∀ i ∈ R₁ ∩ I, c I < T i := by
@@ -627,7 +630,7 @@ theorem kFWER_romanoWolfRejectionSet_le {𝒳 : Type*} [MeasurableSpace 𝒳]
     (hmono : ∀ x K, trueNulls H μ ⊆ K → k ≤ #K → c x (trueNulls H μ) ≤ c x K) :
     kFWER H μ k (fun x ↦ romanoWolfRejectionSet k (T x) (c x)) ≤
       μ.real {x | c x (trueNulls H μ) <
-        descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k} := by
+        descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k} := by
   by_cases hlt : #(trueNulls H μ) < k
   · rw [kFWER_eq_zero_of_card_trueNulls_lt H μ hlt]
     exact measureReal_nonneg
@@ -647,18 +650,18 @@ theorem kFWER_romanoWolfRejectionSet_le_of_cdf_le {𝒳 : Type*} [MeasurableSpac
     {k : ℕ} (hk₁ : 1 ≤ k) (T : 𝒳 → ι → ℝ) (hT : Measurable T)
     (c : Finset ι → ℝ) (hmono : ∀ K, trueNulls H μ ⊆ K → k ≤ #K → c (trueNulls H μ) ≤ c K)
     {α : ℝ} (hcdf : 1 - α ≤ cdf (μ.map fun x ↦
-      descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k) (c (trueNulls H μ))) :
+      descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k) (c (trueNulls H μ))) :
     kFWER H μ k (fun x ↦ romanoWolfRejectionSet k (T x) c) ≤ α := by
   have h1 := kFWER_romanoWolfRejectionSet_le H μ hk₁ T (fun _ ↦ c) (fun _ ↦ hmono)
-  have hm : Measurable fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k :=
+  have hm : Measurable fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k :=
     (measurable_descOrderStat_subtype (trueNulls H μ) k).comp hT
   have h2 :
-      μ.real {x | c (trueNulls H μ) < descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k} =
-        1 - cdf (μ.map fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k)
+      μ.real {x | c (trueNulls H μ) < descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k} =
+        1 - cdf (μ.map fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k)
           (c (trueNulls H μ)) := by
     have hpre :
-        {x | c (trueNulls H μ) < descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k} =
-          (fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k) ⁻¹'
+        {x | c (trueNulls H μ) < descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k} =
+          (fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k) ⁻¹'
             Ioi (c (trueNulls H μ)) := rfl
     rw [hpre, ← map_measureReal_apply hm measurableSet_Ioi,
       Measure.measureReal_Ioi_eq_one_sub_cdf]
@@ -677,28 +680,28 @@ theorem kFWER_romanoWolfRejectionSet_quantile_le {𝒳 Ω : Type*} [MeasurableSp
     (T : 𝒳 → ι → ℝ) (hT : Measurable T) (S : Ω → ι → ℝ) (hS : Measurable S)
     {α : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1)
     (hcdf :
-      cdf (ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.1) k)
-          ((ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.1) k).quantile (1 - α)) ≤
-        cdf (μ.map fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k)
-          ((ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.1) k).quantile
+      cdf (ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.val) k)
+          ((ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.val) k).quantile (1 - α)) ≤
+        cdf (μ.map fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k)
+          ((ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.val) k).quantile
             (1 - α))) :
     kFWER H μ k (fun x ↦ romanoWolfRejectionSet k (T x)
-      fun K ↦ (ν.map fun y ↦ descOrderStat (fun i : K ↦ S y i.1) k).quantile (1 - α)) ≤ α := by
+      fun K ↦ (ν.map fun y ↦ descOrderStat (fun i : K ↦ S y i.val) k).quantile (1 - α)) ≤ α := by
   by_cases hlt : #(trueNulls H μ) < k
   · rw [kFWER_eq_zero_of_card_trueNulls_lt H μ hlt]
     exact hα₀.le
   · have hkI : k ≤ #(trueNulls H μ) := Nat.le_of_not_lt hlt
     have hmono : ∀ K, trueNulls H μ ⊆ K → k ≤ #K →
-        (ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.1) k).quantile (1 - α) ≤
-          (ν.map fun y ↦ descOrderStat (fun i : K ↦ S y i.1) k).quantile (1 - α) :=
+        (ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.val) k).quantile (1 - α) ≤
+          (ν.map fun y ↦ descOrderStat (fun i : K ↦ S y i.val) k).quantile (1 - α) :=
       fun K hK _ ↦
         quantile_map_descOrderStat_subtype_mono ν hK hk₁ hkI hS (by linarith) (by linarith)
     have hle_cdf :
-        1 - α ≤ cdf (μ.map fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.1) k)
-          ((ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.1) k).quantile (1 - α)) :=
+        1 - α ≤ cdf (μ.map fun x ↦ descOrderStat (fun i : trueNulls H μ ↦ T x i.val) k)
+          ((ν.map fun y ↦ descOrderStat (fun i : trueNulls H μ ↦ S y i.val) k).quantile (1 - α)) :=
       (Measure.le_cdf_quantile _ (by linarith)).trans hcdf
     exact kFWER_romanoWolfRejectionSet_le_of_cdf_le H μ hk₁ T hT
-      (fun K ↦ (ν.map fun y ↦ descOrderStat (fun i : K ↦ S y i.1) k).quantile (1 - α))
+      (fun K ↦ (ν.map fun y ↦ descOrderStat (fun i : K ↦ S y i.val) k).quantile (1 - α))
       hmono hle_cdf
 
 end RomanoWolf
@@ -724,8 +727,8 @@ theorem romanoWolfWitness_stepDown :
       romanoWolfRejectionSet 2 T c = Finset.univ ∧
       kFWER H μ 2 (fun _ ↦ romanoWolfRejectionSet 2 T c) ≤
         μ.real {_x | c (trueNulls H μ) <
-          descOrderStat (fun i : trueNulls H μ ↦ T i.1) 2} ∧
-      c {1, 2} < descOrderStat (fun i : ({1, 2} : Finset (Fin 3)) ↦ T i.1) 2 := by
+          descOrderStat (fun i : trueNulls H μ ↦ T i.val) 2} ∧
+      c {1, 2} < descOrderStat (fun i : ({1, 2} : Finset (Fin 3)) ↦ T i.val) 2 := by
   classical
   intro T c R₁ μ H
   have htn : trueNulls H μ = {1, 2} := by
@@ -785,10 +788,10 @@ theorem romanoWolfWitness_stepDown :
   have hbound :
       kFWER H μ 2 (fun _ ↦ romanoWolfRejectionSet 2 T c) ≤
         μ.real {_x | c (trueNulls H μ) <
-          descOrderStat (fun i : trueNulls H μ ↦ T i.1) 2} :=
+          descOrderStat (fun i : trueNulls H μ ↦ T i.val) 2} :=
     kFWER_romanoWolfRejectionSet_le H μ (by decide : 1 ≤ 2) (fun _ ↦ T) (fun _ ↦ c)
       fun _ K hK _ ↦ Nat.cast_le.mpr (Finset.card_le_card hK)
-  have hsubK : c {1, 2} < descOrderStat (fun i : ({1, 2} : Finset (Fin 3)) ↦ T i.1) 2 := by
+  have hsubK : c {1, 2} < descOrderStat (fun i : ({1, 2} : Finset (Fin 3)) ↦ T i.val) 2 := by
     have hc12 : c {1, 2} = 2 := by simp [c]
     rw [hc12, lt_descOrderStat_subtype_iff_card_ge {1, 2} (by decide) (by decide)]
     have hfilt : ({1, 2} : Finset (Fin 3)).filter (fun i ↦ (2 : ℝ) < T i) = {1, 2} := by

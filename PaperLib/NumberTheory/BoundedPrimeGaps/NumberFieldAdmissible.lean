@@ -87,6 +87,11 @@ standard Lean axioms:
   `NumberField.RingOfIntegers.not_isIdealAdmissible_zero_one_gaussian`,
   `NumberField.RingOfIntegers.not_exists_prime_norm_pair_zero_one_gaussian`: prime-norm bridge,
   Hardy–Littlewood predicate, unconditional base cases, and sharpness counterexamples.
+
+## References
+
+* Daniel Shiu, *Admissible sets of integers in imaginary quadratic fields of class number 1*,
+  arXiv:2610.34556 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -691,7 +696,7 @@ theorem idealAdmissible_prime_norm_clusters_one_rat {H : Finset (𝓞 ℚ)} (hca
   intro _ N
   obtain ⟨h₀, hh₀⟩ := Finset.card_eq_one.mp hcard
   let e : 𝓞 ℚ ≃ₐ[ℤ] ℤ :=
-    AlgEquiv.ofRingEquiv (f := Rat.ringOfIntegersEquiv) fun z ↦ by
+    AlgEquiv.ofCommutes Rat.ringOfIntegersEquiv fun z ↦ by
       simp
   let m₀ : ℤ := e h₀
   obtain ⟨p, hp_ge, hp⟩ := Nat.exists_infinite_primes (N + m₀.natAbs)

@@ -198,24 +198,24 @@ noncomputable def ietEquiv {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → �
     (hl : IsPosLengthVec l) : Equiv.Perm (ietInterval l) where
   toFun := ietRestrictedMap (stdPermPair σ) hl.nonneg
   invFun := ietRestrictedMap (stdPermPair σ).swap hl.nonneg
-  left_inv x := Subtype.ext (ietMap_swap_ietMap (stdPermPair σ) hl.nonneg x.1)
-  right_inv x := Subtype.ext (ietMap_ietMap_swap (stdPermPair σ) hl.nonneg x.1)
+  left_inv x := Subtype.ext (ietMap_swap_ietMap (stdPermPair σ) hl.nonneg x.val)
+  right_inv x := Subtype.ext (ietMap_ietMap_swap (stdPermPair σ) hl.nonneg x.val)
 
 lemma ietEquiv_def {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → ℝ) (hl : IsPosLengthVec l) :
     ietEquiv σ l hl =
       { toFun := ietRestrictedMap (stdPermPair σ) hl.nonneg
         invFun := ietRestrictedMap (stdPermPair σ).swap hl.nonneg
-        left_inv := fun x ↦ Subtype.ext (ietMap_swap_ietMap (stdPermPair σ) hl.nonneg x.1)
-        right_inv := fun x ↦ Subtype.ext (ietMap_ietMap_swap (stdPermPair σ) hl.nonneg x.1) } :=
+        left_inv := fun x ↦ Subtype.ext (ietMap_swap_ietMap (stdPermPair σ) hl.nonneg x.val)
+        right_inv := fun x ↦ Subtype.ext (ietMap_ietMap_swap (stdPermPair σ) hl.nonneg x.val) } :=
   rfl
 
 @[simp, grind =] lemma coe_ietEquiv_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → ℝ)
     (hl : IsPosLengthVec l) (x : ietInterval l) :
-    (ietEquiv σ l hl x : ℝ) = ietMap (stdPermPair σ) l x.1 := rfl
+    (ietEquiv σ l hl x : ℝ) = ietMap (stdPermPair σ) l x.val := rfl
 
 @[simp, grind =] lemma coe_ietEquiv_symm_apply {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → ℝ)
     (hl : IsPosLengthVec l) (x : ietInterval l) :
-    ((ietEquiv σ l hl).symm x : ℝ) = ietMap (stdPermPair σ).swap l x.1 := rfl
+    ((ietEquiv σ l hl).symm x : ℝ) = ietMap (stdPermPair σ).swap l x.val := rfl
 
 lemma ietEquiv_toFun_eq {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → ℝ) (hl : IsPosLengthVec l) :
     (ietEquiv σ l hl : ietInterval l → ietInterval l) =
@@ -434,35 +434,35 @@ theorem baireSpace_ietPositiveCone (n : ℕ) : BaireSpace (ietPositiveCone n) :=
 theorem dense_ietPositiveCone_of_ae_volume {n : ℕ}
     {P : (l : Fin n → ℝ) → IsPosLengthVec l → Prop}
     (hae : ∀ᵐ l : Fin n → ℝ ∂volume, ∀ hl : IsPosLengthVec l, P l hl) :
-    Dense {l : ietPositiveCone n | P l.1 l.2} := by
+    Dense {l : ietPositiveCone n | P l.val l.property} := by
   rw [dense_iff_inter_open]; intro U hUopen hUne
   have hVpos : volume (Subtype.val '' U) ≠ 0 :=
-    ((isOpen_ietPositiveCone n).isOpenMap_subtype_val U hUopen).measure_ne_zero volume
+    ((isOpen_ietPositiveCone n).isOpenMap_subtypeVal U hUopen).measure_ne_zero volume
       (hUne.image Subtype.val)
   have hnot_sub : ¬ Subtype.val '' U ⊆ {l : Fin n → ℝ | ¬ ∀ hl : IsPosLengthVec l, P l hl} :=
     fun hsub ↦ hVpos (measure_mono_null hsub (mem_ae_iff.mp hae))
   rcases not_subset.mp hnot_sub with ⟨_, ⟨u, huU, rfl⟩, huP⟩
   rw [Set.mem_ofPred_eq, not_not] at huP
-  exact ⟨u, huU, huP (mem_ietPositiveCone_iff.mp u.2)⟩
+  exact ⟨u, huU, huP (mem_ietPositiveCone_iff.mp u.property)⟩
 
 /-- Any property holding for Lebesgue a.e. positive length vector holds at some point of
 `ietPositiveCone n`. -/
 theorem nonempty_ietPositiveCone_of_ae_volume {n : ℕ}
     {P : (l : Fin n → ℝ) → IsPosLengthVec l → Prop}
     (hae : ∀ᵐ l : Fin n → ℝ ∂volume, ∀ hl : IsPosLengthVec l, P l hl) :
-    {l : ietPositiveCone n | P l.1 l.2}.Nonempty := by
+    {l : ietPositiveCone n | P l.val l.property}.Nonempty := by
   have : Nonempty (ietPositiveCone n) := (nonempty_ietPositiveCone n).to_subtype
   exact (dense_ietPositiveCone_of_ae_volume hae).nonempty
 
 private lemma ae_dot_ne_zero_of_ne_zero {n : ℕ} (c : {c : Fin n → ℚ // c ≠ 0}) :
-    ∀ᵐ l : Fin n → ℝ ∂volume, ∑ i : Fin n, (c.1 i : ℝ) * l i ≠ 0 := by
-  let φ : (Fin n → ℝ) →ₗ[ℝ] ℝ := ∑ i : Fin n, (c.1 i : ℝ) • LinearMap.proj i
+    ∀ᵐ l : Fin n → ℝ ∂volume, ∑ i : Fin n, (c.val i : ℝ) * l i ≠ 0 := by
+  let φ : (Fin n → ℝ) →ₗ[ℝ] ℝ := ∑ i : Fin n, (c.val i : ℝ) • LinearMap.proj i
   have hne : LinearMap.ker φ ≠ ⊤ := fun htop ↦ by
-    obtain ⟨i₀, hi₀⟩ : ∃ i₀, c.1 i₀ ≠ 0 := Function.ne_iff.mp c.2
+    obtain ⟨i₀, hi₀⟩ : ∃ i₀, c.val i₀ ≠ 0 := Function.ne_iff.mp c.property
     have hmem : Pi.single i₀ (1 : ℝ) ∈ LinearMap.ker φ := htop ▸ Submodule.mem_top
     simp [φ, LinearMap.mem_ker, Pi.single_apply, hi₀] at hmem
   rw [eventually_iff, mem_ae_iff]
-  have heq : ({l : Fin n → ℝ | ∑ i : Fin n, (c.1 i : ℝ) * l i ≠ 0})ᶜ =
+  have heq : ({l : Fin n → ℝ | ∑ i : Fin n, (c.val i : ℝ) * l i ≠ 0})ᶜ =
       (LinearMap.ker φ : Set (Fin n → ℝ)) := by ext l; simp [φ, LinearMap.mem_ker]
   rw [heq]; exact Measure.addHaar_submodule volume (LinearMap.ker φ) hne
 
@@ -483,55 +483,58 @@ theorem ae_restrict_ietPositiveCone_linearIndependent_rat (n : ℕ) :
 /-- For every `n : ℕ`, the set of `ℚ`-linearly independent positive length vectors is Baire
 residual in `ietPositiveCone n`. -/
 theorem linearIndependent_rat_mem_residual_ietPositiveCone (n : ℕ) :
-    {l : ietPositiveCone n | LinearIndependent ℚ l.1} ∈ residual (ietPositiveCone n) := by
-  have heq : {l : ietPositiveCone n | LinearIndependent ℚ l.1} =
+    {l : ietPositiveCone n | LinearIndependent ℚ l.val} ∈ residual (ietPositiveCone n) := by
+  have heq : {l : ietPositiveCone n | LinearIndependent ℚ l.val} =
       ⋂ c : {c : Fin n → ℚ // c ≠ 0},
-        {l : ietPositiveCone n | ∑ i : Fin n, (c.1 i : ℝ) * l.1 i ≠ 0} := by
+        {l : ietPositiveCone n | ∑ i : Fin n, (c.val i : ℝ) * l.val i ≠ 0} := by
     ext l; simp only [Set.mem_ofPred_eq, mem_iInter, Fintype.linearIndependent_iff]
     refine ⟨fun h c hc0 ↦ ?_, fun h c hc i ↦ ?_⟩
-    · obtain ⟨i₀, hi₀⟩ : ∃ i₀, c.1 i₀ ≠ 0 := Function.ne_iff.mp c.2
-      exact hi₀ (h c.1 (by simpa [Rat.smul_def] using hc0) i₀)
+    · obtain ⟨i₀, hi₀⟩ : ∃ i₀, c.val i₀ ≠ 0 := Function.ne_iff.mp c.property
+      exact hi₀ (h c.val (by simpa [Rat.smul_def] using hc0) i₀)
     · by_contra hci
       exact h ⟨c, fun h0 ↦ hci (congr_fun h0 i)⟩ (by simpa [Rat.smul_def] using hc)
   rw [heq]
   refine countable_iInter_mem.mpr fun c ↦ residual_of_dense_open ?_ ?_
-  · let φ : (Fin n → ℝ) →ₗ[ℝ] ℝ := ∑ i : Fin n, (c.1 i : ℝ) • LinearMap.proj i
-    have hφ : (fun l : ietPositiveCone n ↦ ∑ i : Fin n, (c.1 i : ℝ) * l.1 i) =
-        fun l ↦ φ l.1 := by ext l; simp [φ]
-    rw [show {l : ietPositiveCone n | ∑ i : Fin n, (c.1 i : ℝ) * l.1 i ≠ 0} =
-        (fun l : ietPositiveCone n ↦ φ l.1) ⁻¹' {0}ᶜ by ext l; simp [φ]]
-    exact isOpen_ne.preimage (φ.continuous_of_finiteDimensional.comp continuous_subtype_val)
+  · let φ : (Fin n → ℝ) →ₗ[ℝ] ℝ := ∑ i : Fin n, (c.val i : ℝ) • LinearMap.proj i
+    have hφ : (fun l : ietPositiveCone n ↦ ∑ i : Fin n, (c.val i : ℝ) * l.val i) =
+        fun l ↦ φ l.val := by ext l; simp [φ]
+    rw [show {l : ietPositiveCone n | ∑ i : Fin n, (c.val i : ℝ) * l.val i ≠ 0} =
+        (fun l : ietPositiveCone n ↦ φ l.val) ⁻¹' {0}ᶜ by ext l; simp [φ]]
+    exact isOpen_ne.preimage (φ.continuous_of_finiteDimensional.comp continuous_subtypeVal)
   · refine dense_ietPositiveCone_of_ae_volume
-      (P := fun l _ ↦ ∑ i : Fin n, (c.1 i : ℝ) * l i ≠ 0) ?_
+      (P := fun l _ ↦ ∑ i : Fin n, (c.val i : ℝ) * l i ≠ 0) ?_
     filter_upwards [ae_dot_ne_zero_of_ne_zero c] with l hl _; exact hl
 
 /-- The positive-cone locus `𝒰_n(σ) ⊆ ietPositiveCone n` of length vectors whose interval exchange
 `T_{(σ, l)}` is both uniquely ergodic and topologically minimal. -/
 def ietGenericLocus {n : ℕ} (σ : Equiv.Perm (Fin n)) : Set (ietPositiveCone n) :=
-  {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.1 l.2 ∧ IsMinimalIET σ l.1 l.2}
+  {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.val l.property ∧
+      IsMinimalIET σ l.val l.property}
 
 lemma ietGenericLocus_def {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     ietGenericLocus σ =
-      {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.1 l.2 ∧ IsMinimalIET σ l.1 l.2} := rfl
+      {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.val l.property ∧
+          IsMinimalIET σ l.val l.property} := rfl
 
 @[simp, grind =] lemma mem_ietGenericLocus_iff {n : ℕ} {σ : Equiv.Perm (Fin n)}
     {l : ietPositiveCone n} :
-    l ∈ ietGenericLocus σ ↔ IsUniquelyErgodicIET σ l.1 l.2 ∧ IsMinimalIET σ l.1 l.2 := Iff.rfl
+    l ∈ ietGenericLocus σ ↔
+        IsUniquelyErgodicIET σ l.val l.property ∧ IsMinimalIET σ l.val l.property := Iff.rfl
 
 /-- The universal generic locus `𝒰_n^{univ} ⊆ ietPositiveCone n` of `ℚ`-linearly independent
 positive length vectors belonging to `ietGenericLocus σ` for every irreducible permutation `σ`. -/
 def ietUniversalGenericLocus (n : ℕ) : Set (ietPositiveCone n) :=
-  {l : ietPositiveCone n | LinearIndependent ℚ l.1 ∧
+  {l : ietPositiveCone n | LinearIndependent ℚ l.val ∧
     ∀ σ : Equiv.Perm (Fin n), IsIrreducibleIETPerm σ → l ∈ ietGenericLocus σ}
 
 lemma ietUniversalGenericLocus_def (n : ℕ) :
     ietUniversalGenericLocus n =
-      {l : ietPositiveCone n | LinearIndependent ℚ l.1 ∧
+      {l : ietPositiveCone n | LinearIndependent ℚ l.val ∧
         ∀ σ : Equiv.Perm (Fin n), IsIrreducibleIETPerm σ → l ∈ ietGenericLocus σ} := rfl
 
 @[simp, grind =] lemma mem_ietUniversalGenericLocus_iff {n : ℕ} {l : ietPositiveCone n} :
     l ∈ ietUniversalGenericLocus n ↔
-      LinearIndependent ℚ l.1 ∧
+      LinearIndependent ℚ l.val ∧
         ∀ σ : Equiv.Perm (Fin n), IsIrreducibleIETPerm σ → l ∈ ietGenericLocus σ := Iff.rfl
 
 /-- The Masur–Veech generic unique ergodicity and minimality property for `σ ∈ Perm (Fin n)`:
@@ -592,13 +595,14 @@ theorem MasurVeechIntervalExchangeFor.ietGenericLocus_mem_residual {n : ℕ}
 /-- Baire residuality of uniquely ergodic positive length vectors. -/
 theorem MasurVeechIntervalExchangeFor.uniquelyErgodic_mem_residual {n : ℕ}
     {σ : Equiv.Perm (Fin n)} (h : MasurVeechIntervalExchangeFor σ) :
-    {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.1 l.2} ∈ residual (ietPositiveCone n) :=
+    {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.val l.property} ∈ residual
+        (ietPositiveCone n) :=
   mem_of_superset h.ietGenericLocus_mem_residual fun _ hl ↦ hl.1
 
 /-- Baire residuality of minimal positive length vectors. -/
 theorem MasurVeechIntervalExchangeFor.minimal_mem_residual {n : ℕ}
     {σ : Equiv.Perm (Fin n)} (h : MasurVeechIntervalExchangeFor σ) :
-    {l : ietPositiveCone n | IsMinimalIET σ l.1 l.2} ∈ residual (ietPositiveCone n) :=
+    {l : ietPositiveCone n | IsMinimalIET σ l.val l.property} ∈ residual (ietPositiveCone n) :=
   mem_of_superset h.ietGenericLocus_mem_residual fun _ hl ↦ hl.2
 
 /-- Under `MasurVeechIntervalExchangeFor σ`, `ietGenericLocus σ` is dense in `ietPositiveCone n`. -/
@@ -609,13 +613,13 @@ theorem MasurVeechIntervalExchangeFor.dense_ietGenericLocus {n : ℕ} {σ : Equi
 /-- Under `MasurVeechIntervalExchangeFor σ`, uniquely ergodic positive length vectors are dense. -/
 theorem MasurVeechIntervalExchangeFor.dense_uniquelyErgodic {n : ℕ} {σ : Equiv.Perm (Fin n)}
     (h : MasurVeechIntervalExchangeFor σ) :
-    Dense {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.1 l.2} :=
+    Dense {l : ietPositiveCone n | IsUniquelyErgodicIET σ l.val l.property} :=
   dense_ietPositiveCone_of_ae_volume h.ae_isUniquelyErgodicIET
 
 /-- Under `MasurVeechIntervalExchangeFor σ`, minimal positive length vectors are dense. -/
 theorem MasurVeechIntervalExchangeFor.dense_minimal {n : ℕ} {σ : Equiv.Perm (Fin n)}
     (h : MasurVeechIntervalExchangeFor σ) :
-    Dense {l : ietPositiveCone n | IsMinimalIET σ l.1 l.2} :=
+    Dense {l : ietPositiveCone n | IsMinimalIET σ l.val l.property} :=
   dense_ietPositiveCone_of_ae_volume h.ae_isMinimalIET
 
 /-- Under `MasurVeechIntervalExchangeFor σ`, `ietGenericLocus σ` is nonempty. -/
@@ -627,7 +631,7 @@ theorem MasurVeechIntervalExchangeFor.nonempty_ietGenericLocus {n : ℕ} {σ : E
 independent vectors is Baire residual in `ietPositiveCone n`. -/
 theorem MasurVeechIntervalExchangeFor.inter_linearIndependent_mem_residual {n : ℕ}
     {σ : Equiv.Perm (Fin n)} (h : MasurVeechIntervalExchangeFor σ) :
-    ietGenericLocus σ ∩ {l : ietPositiveCone n | LinearIndependent ℚ l.1} ∈
+    ietGenericLocus σ ∩ {l : ietPositiveCone n | LinearIndependent ℚ l.val} ∈
       residual (ietPositiveCone n) :=
   inter_mem h.ietGenericLocus_mem_residual (linearIndependent_rat_mem_residual_ietPositiveCone n)
 
@@ -635,7 +639,7 @@ theorem MasurVeechIntervalExchangeFor.inter_linearIndependent_mem_residual {n : 
 independent vectors is dense in `ietPositiveCone n`. -/
 theorem MasurVeechIntervalExchangeFor.dense_inter_linearIndependent {n : ℕ}
     {σ : Equiv.Perm (Fin n)} (h : MasurVeechIntervalExchangeFor σ) :
-    Dense (ietGenericLocus σ ∩ {l : ietPositiveCone n | LinearIndependent ℚ l.1}) := by
+    Dense (ietGenericLocus σ ∩ {l : ietPositiveCone n | LinearIndependent ℚ l.val}) := by
   have : BaireSpace (ietPositiveCone n) := baireSpace_ietPositiveCone n
   exact dense_of_mem_residual h.inter_linearIndependent_mem_residual
 
@@ -663,15 +667,15 @@ private lemma isPosLengthVec_comp {n : ℕ} {l : Fin n → ℝ} (hl : IsPosLengt
 private def ietDomainCompSymmHomeomorph {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → ℝ) :
     ietInterval l ≃ₜ ietInterval (l ∘ σ.symm) where
   toEquiv := Set.equivOfEq (by rw [ietInterval_def, ietInterval_def, ietTotalLength_comp_perm])
-  continuous_toFun := continuous_subtype_val.subtype_mk _
-  continuous_invFun := continuous_subtype_val.subtype_mk _
+  continuous_toFun := continuous_subtypeVal.subtype_mk _
+  continuous_invFun := continuous_subtypeVal.subtype_mk _
 
 private lemma ietDomainCompSymmHomeomorph_conj {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → ℝ)
     {hl : IsPosLengthVec l} (x : ietInterval l) :
     ietDomainCompSymmHomeomorph σ l ((ietEquiv σ l hl).symm x) =
       ietEquiv σ.symm (l ∘ σ.symm) (isPosLengthVec_comp hl σ.symm)
         (ietDomainCompSymmHomeomorph σ l x) :=
-  Subtype.ext (ietMap_swap_stdPermPair_eq σ hl.nonneg x.1)
+  Subtype.ext (ietMap_swap_stdPermPair_eq σ hl.nonneg x.val)
 
 private lemma zpow_ietDomainCompSymmHomeomorph {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : Fin n → ℝ)
     {hl : IsPosLengthVec l} (x : ietInterval l) (m : ℤ) :
@@ -761,15 +765,15 @@ theorem isUniquelyErgodicIET_symm_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) (l : F
 
 private def ietPositiveConePermHomeomorph {n : ℕ} (σ : Equiv.Perm (Fin n)) :
     ietPositiveCone n ≃ₜ ietPositiveCone n where
-  toFun l := ⟨fun k ↦ l.1 (σ.symm k), isPosLengthVec_comp l.2 σ.symm⟩
-  invFun l := ⟨fun k ↦ l.1 (σ k), isPosLengthVec_comp l.2 σ⟩
+  toFun l := ⟨fun k ↦ l.val (σ.symm k), isPosLengthVec_comp l.property σ.symm⟩
+  invFun l := ⟨fun k ↦ l.val (σ k), isPosLengthVec_comp l.property σ⟩
   left_inv l := by ext i; simp
   right_inv l := by ext i; simp
   continuous_toFun := (continuous_pi fun k ↦ (continuous_apply (σ.symm k)).comp
-    (continuous_subtype_val : Continuous (Subtype.val : ietPositiveCone n → Fin n → ℝ))).subtype_mk
+    (continuous_subtypeVal : Continuous (Subtype.val : ietPositiveCone n → Fin n → ℝ))).subtype_mk
     _
   continuous_invFun := (continuous_pi fun k ↦ (continuous_apply (σ k)).comp
-    (continuous_subtype_val : Continuous (Subtype.val : ietPositiveCone n → Fin n → ℝ))).subtype_mk
+    (continuous_subtypeVal : Continuous (Subtype.val : ietPositiveCone n → Fin n → ℝ))).subtype_mk
     _
 
 /-- Symmetry of `MasurVeechIntervalExchangeFor` under permutation inversion: `σ⁻¹` satisfies
@@ -803,7 +807,7 @@ theorem masurVeechIntervalExchangeFor_symm_iff {n : ℕ} (σ : Equiv.Perm (Fin n
     · let Φ := ietPositiveConePermHomeomorph τ.symm
       have hpre : Φ ⁻¹' ietGenericLocus τ = ietGenericLocus τ.symm := by
         ext l; simp only [mem_preimage, mem_ietGenericLocus_iff]
-        exact hpair (Φ l).2 l.2 τ (by ext k; simp [Φ, ietPositiveConePermHomeomorph])
+        exact hpair (Φ l).property l.property τ (by ext k; simp [Φ, ietPositiveConePermHomeomorph])
       rw [← hpre]; exact tendsto_residual_of_isOpenMap Φ.continuous Φ.isOpenMap h.2
   exact ⟨fun h ↦ (masurVeechIntervalExchangeFor_iff).mpr
     (by simpa using (masurVeechIntervalExchangeFor_iff).mp (hf σ.symm h)), hf σ⟩
@@ -826,7 +830,7 @@ theorem not_isUniquelyErgodicIET_fin_zero (σ : Equiv.Perm (Fin 0)) (l : Fin 0 �
 /-- On `Fin 0`, `ietGenericLocus σ` is empty. -/
 theorem ietGenericLocus_fin_zero_eq_empty (σ : Equiv.Perm (Fin 0)) : ietGenericLocus σ = ∅ := by
   ext l; simp only [mem_ietGenericLocus_iff, mem_empty_iff_false, iff_false, not_and]
-  exact fun hue _ ↦ not_isUniquelyErgodicIET_fin_zero σ l.1 l.2 hue
+  exact fun hue _ ↦ not_isUniquelyErgodicIET_fin_zero σ l.val l.property hue
 
 /-- No permutation on `Fin 0` satisfies `MasurVeechIntervalExchangeFor`. -/
 theorem not_masurVeechIntervalExchangeFor_fin_zero (σ : Equiv.Perm (Fin 0)) :
@@ -838,7 +842,7 @@ theorem not_masurVeechIntervalExchangeFor_fin_zero (σ : Equiv.Perm (Fin 0)) :
 theorem ietEquiv_fin_one_apply (σ : Equiv.Perm (Fin 1)) (l : Fin 1 → ℝ) (hl : IsPosLengthVec l)
     (x : ietInterval l) : ietEquiv σ l hl x = x := by
   have hx : (x : ℝ) ∈ ⋃ i : Fin 1, ietTopSubinterval (stdPermPair σ) l i := by
-    rw [iUnion_ietTopSubinterval (stdPermPair σ) hl.nonneg]; exact x.2
+    rw [iUnion_ietTopSubinterval (stdPermPair σ) hl.nonneg]; exact x.property
   rcases mem_iUnion.mp hx with ⟨i, hi⟩; rw [Subsingleton.elim i 0] at hi
   have hzero : ∀ π : PermPair (Fin 1), ietTopLeft π l 0 = 0 := fun π ↦ by
     rw [ietTopLeft_def]
@@ -857,12 +861,12 @@ theorem not_isMinimalIET_fin_one (σ : Equiv.Perm (Fin 1)) (l : Fin 1 → ℝ)
   have hid : ietEquiv σ l hl = 1 := Equiv.ext (ietEquiv_fin_one_apply σ l hl)
   have htot : ietTotalLength l = l 0 := by simp [ietTotalLength_apply]
   let x₀ : ietInterval l := ⟨0, mem_ietInterval_iff.mpr ⟨le_rfl, hl.ietTotalLength_pos⟩⟩
-  let U : Set (ietInterval l) := {y : ietInterval l | l 0 / 2 < y.1}
+  let U : Set (ietInterval l) := {y : ietInterval l | l 0 / 2 < y.val}
   have hUne : U.Nonempty :=
     ⟨⟨3 * l 0 / 4, mem_ietInterval_iff.mpr ⟨by linarith [hl.pos 0], by linarith [hl.pos 0]⟩⟩,
       by change l 0 / 2 < 3 * l 0 / 4; linarith [hl.pos 0]⟩
   obtain ⟨y, hyU, ⟨k, hk⟩⟩ := dense_iff_inter_open.mp (hmin x₀) U
-    (isOpen_Ioi.preimage continuous_subtype_val) hUne
+    (isOpen_Ioi.preimage continuous_subtypeVal) hUne
   simp only [hid, one_zpow, Equiv.Perm.coe_one, id_eq] at hk
   subst hk; change l 0 / 2 < (0 : ℝ) at hyU; linarith [hl.pos 0]
 
@@ -887,7 +891,7 @@ theorem not_isUniquelyErgodicIET_fin_one (σ : Equiv.Perm (Fin 1)) (l : Fin 1 �
 /-- On `Fin 1`, `ietGenericLocus σ` is empty. -/
 theorem ietGenericLocus_fin_one_eq_empty (σ : Equiv.Perm (Fin 1)) : ietGenericLocus σ = ∅ := by
   ext l; simp only [mem_ietGenericLocus_iff, mem_empty_iff_false, iff_false, not_and]
-  exact fun hue _ ↦ not_isUniquelyErgodicIET_fin_one σ l.1 l.2 hue
+  exact fun hue _ ↦ not_isUniquelyErgodicIET_fin_one σ l.val l.property hue
 
 /-- No permutation on `Fin 1` satisfies `MasurVeechIntervalExchangeFor`. -/
 theorem not_masurVeechIntervalExchangeFor_fin_one (σ : Equiv.Perm (Fin 1)) :
@@ -898,7 +902,7 @@ theorem not_masurVeechIntervalExchangeFor_fin_one (σ : Equiv.Perm (Fin 1)) :
 private lemma exists_invariant_prefix_of_not_isIrreducibleIETPerm {n : ℕ} {σ : Equiv.Perm (Fin n)}
     (hred : ¬ IsIrreducibleIETPerm σ) {l : Fin n → ℝ} (hl : IsPosLengthVec l) :
     ∃ c : ℝ, 0 < c ∧ c < ietTotalLength l ∧
-      (ietEquiv σ l hl) ⁻¹' {x : ietInterval l | x.1 < c} = {x : ietInterval l | x.1 < c} := by
+      (ietEquiv σ l hl) ⁻¹' {x : ietInterval l | x.val < c} = {x : ietInterval l | x.val < c} := by
   rw [isIrreducibleIETPerm_def, isIrreduciblePermPair_iff] at hred; push Not at hred
   rcases hred with ⟨k, hk1, hkn, hset⟩; rw [Fintype.card_fin] at hkn
   have hiff : ∀ i : Fin n, (i : ℕ) < k ↔ (σ i : ℕ) < k := fun i ↦ by
@@ -935,7 +939,7 @@ private lemma exists_invariant_prefix_of_not_isIrreducibleIETPerm {n : ℕ} {σ 
   obtain ⟨hbot_lt, hbot_ge⟩ := hbound (stdPermPair σ).swap fun j ↦ (hiff j).symm
   refine ⟨c, hc_pos, hc_lt, Set.ext fun x ↦ ?_⟩
   have hxmem : (x : ℝ) ∈ ⋃ i : Fin n, ietTopSubinterval (stdPermPair σ) l i := by
-    rw [iUnion_ietTopSubinterval (stdPermPair σ) hl.nonneg]; exact x.2
+    rw [iUnion_ietTopSubinterval (stdPermPair σ) hl.nonneg]; exact x.property
   rcases mem_iUnion.mp hxmem with ⟨i, hxi⟩
   have hTxi := ietMap_mem_ietBotSubinterval hl.nonneg hxi
   rw [← ietTopSubinterval_swap, mem_ietTopSubinterval_iff] at hTxi
@@ -954,8 +958,8 @@ theorem IsUniquelyErgodicIET.isIrreducibleIETPerm {n : ℕ} {σ : Equiv.Perm (Fi
   obtain ⟨c, hc0, hcL, hinv⟩ := exists_invariant_prefix_of_not_isIrreducibleIETPerm hred hl
   have hne : NeZero n := ⟨by rintro rfl; exact not_isUniquelyErgodicIET_fin_zero σ l hl hue⟩
   have herg := ergodic_ietProbMeasure_of_isUniquelyErgodicIET hue
-  let A : Set (ietInterval l) := {x : ietInterval l | x.1 < c}
-  have hAm : MeasurableSet A := measurableSet_lt measurable_subtype_coe measurable_const
+  let A : Set (ietInterval l) := {x : ietInterval l | x.val < c}
+  have hAm : MeasurableSet A := measurableSet_lt measurable_subtypeVal measurable_const
   rcases herg.measure_self_or_compl_eq_zero hAm.nullMeasurableSet (by rw [hinv]) with hA0 | hAc0
   · have hval : Subtype.val '' A = Set.Ico 0 c := by
       ext y
@@ -980,7 +984,7 @@ theorem IsMinimalIET.isIrreducibleIETPerm {n : ℕ} {σ : Equiv.Perm (Fin n)}
     IsIrreducibleIETPerm σ := by
   by_contra hred
   obtain ⟨c, hc0, hcL, hinv⟩ := exists_invariant_prefix_of_not_isIrreducibleIETPerm hred hl
-  let A : Set (ietInterval l) := {x : ietInterval l | x.1 < c}
+  let A : Set (ietInterval l) := {x : ietInterval l | x.val < c}
   have hmaps : ∀ x : ietInterval l, (ietEquiv σ l hl x ∈ A) ↔ (x ∈ A) := fun x ↦ by
     simpa only [mem_preimage] using Set.ext_iff.mp hinv x
   have hzpow : ∀ (m : ℤ) (x : ietInterval l), x ∈ A → ((ietEquiv σ l hl) ^ m) x ∈ A := by
@@ -994,14 +998,14 @@ theorem IsMinimalIET.isIrreducibleIETPerm {n : ℕ} {σ : Equiv.Perm (Fin n)}
         Equiv.Perm.inv_def]
       exact (hmaps _).mp (by simpa only [Equiv.apply_symm_apply] using ih)
   let x₀ : ietInterval l := ⟨0, mem_ietInterval_iff.mpr ⟨le_rfl, hc0.trans hcL⟩⟩
-  let U : Set (ietInterval l) := {y : ietInterval l | c < y.1}
+  let U : Set (ietInterval l) := {y : ietInterval l | c < y.val}
   have hUne : U.Nonempty := ⟨⟨(c + ietTotalLength l) / 2,
     mem_ietInterval_iff.mpr ⟨by linarith, by linarith⟩⟩,
     by change c < (c + ietTotalLength l) / 2; linarith⟩
   obtain ⟨y, hyU, ⟨k, hk⟩⟩ := dense_iff_inter_open.mp (hmin.2 x₀) U
-    (isOpen_Ioi.preimage continuous_subtype_val) hUne
+    (isOpen_Ioi.preimage continuous_subtypeVal) hUne
   have hyA : y ∈ A := hk ▸ hzpow k x₀ hc0
-  change y.1 < c at hyA; change c < y.1 at hyU; linarith
+  change y.val < c at hyA; change c < y.val at hyU; linarith
 
 /-- For any reducible permutation `σ`, `ietGenericLocus σ` is empty. -/
 theorem ietGenericLocus_eq_empty_of_not_isIrreducibleIETPerm {n : ℕ} {σ : Equiv.Perm (Fin n)}
@@ -1091,33 +1095,33 @@ private lemma ietMap_swap_fin_two_of_le {l : Fin 2 → ℝ} (hl : IsPosLengthVec
 `[0, l 0 + l 1) → AddCircle (l 0 + l 1)` semiconjugates `ietEquiv (Equiv.swap 0 1) l hl` to
 rotation by `l 1`. -/
 theorem semiconj_fin_two_swap_addCircle (l : Fin 2 → ℝ) (hl : IsPosLengthVec l) :
-    Semiconj (fun x : ietInterval l ↦ (x.1 : AddCircle (l 0 + l 1)))
+    Semiconj (fun x : ietInterval l ↦ (x.val : AddCircle (l 0 + l 1)))
       (ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl)
       (((l 1 : ℝ) : AddCircle (l 0 + l 1)) + ·) := by
   intro x
-  have hx := x.2; rw [mem_ietInterval_iff, ietTotalLength_fin_two] at hx
+  have hx := x.property; rw [mem_ietInterval_iff, ietTotalLength_fin_two] at hx
   dsimp only; rw [coe_ietEquiv_apply]
-  by_cases hlt : x.1 < l 0
+  by_cases hlt : x.val < l 0
   · rw [ietMap_swap_fin_two_of_lt hl hx.1 hlt, QuotientAddGroup.mk_add]
     exact add_comm _ _
   · rw [ietMap_swap_fin_two_of_le hl (not_lt.mp hlt) hx.2,
-      show x.1 - l 0 = (l 1 + x.1) - (l 0 + l 1) by ring, QuotientAddGroup.mk_sub,
+      show x.val - l 0 = (l 1 + x.val) - (l 0 + l 1) by ring, QuotientAddGroup.mk_sub,
       QuotientAddGroup.mk_add, AddCircle.coe_period (l 0 + l 1), sub_zero]
 
 private noncomputable def finTwoAddCircleMeasurableEquiv (l : Fin 2 → ℝ)
     [Fact (0 < l 0 + l 1)] : ietInterval l ≃ᵐ AddCircle (l 0 + l 1) where
-  toFun x := (x.1 : AddCircle (l 0 + l 1))
-  invFun y := ⟨(AddCircle.equivIco (l 0 + l 1) 0 y).1, by
-    have h := (AddCircle.equivIco (l 0 + l 1) 0 y).2
+  toFun x := (x.val : AddCircle (l 0 + l 1))
+  invFun y := ⟨(AddCircle.equivIco (l 0 + l 1) 0 y).val, by
+    have h := (AddCircle.equivIco (l 0 + l 1) 0 y).property
     rw [mem_ietInterval_iff, ietTotalLength_fin_two]
     exact ⟨h.1, by linarith [h.2]⟩⟩
   left_inv x := Subtype.ext (AddCircle.equivIco_coe_of_mem (p := l 0 + l 1) (a := 0) (by
-    have hx := x.2; rw [mem_ietInterval_iff, ietTotalLength_fin_two] at hx
+    have hx := x.property; rw [mem_ietInterval_iff, ietTotalLength_fin_two] at hx
     exact ⟨hx.1, by linarith [hx.2]⟩))
   right_inv _ := AddCircle.coe_equivIco (p := l 0 + l 1) (a := 0)
-  measurable_toFun := AddCircle.measurable_mk'.comp measurable_subtype_coe
+  measurable_toFun := AddCircle.measurable_mk'.comp measurable_subtypeVal
   measurable_invFun :=
-    (measurable_subtype_coe.comp (AddCircle.measurableEquivIco (l 0 + l 1) 0).measurable).subtype_mk
+    (measurable_subtypeVal.comp (AddCircle.measurableEquivIco (l 0 + l 1) 0).measurable).subtype_mk
 
 private lemma measurePreserving_finTwoAddCircleMeasurableEquiv (l : Fin 2 → ℝ)
     [hp : Fact (0 < l 0 + l 1)] :
@@ -1130,7 +1134,7 @@ private lemma measurePreserving_finTwoAddCircleMeasurableEquiv (l : Fin 2 → �
       volume.restrict (Set.Ioc (0 : ℝ) (0 + (l 0 + l 1))) := by
     rw [zero_add]
     exact Measure.restrict_congr_set Ico_ae_eq_Ioc
-  rw [hcomp, ← Measure.map_map AddCircle.measurable_mk' measurable_subtype_coe,
+  rw [hcomp, ← Measure.map_map AddCircle.measurable_mk' measurable_subtypeVal,
     map_subtype_ietSubtypeNormalizedVolume, ietNormalizedVolume_def,
     Measure.map_smul (hf := AddCircle.measurable_mk'.aemeasurable), ietInterval_def,
     ietTotalLength_fin_two, hico, (AddCircle.measurePreserving_mk (l 0 + l 1) 0).map_eq,
@@ -1158,11 +1162,11 @@ private lemma isUniquelyErgodic_of_measurableEquiv {X Y : Type*} [MeasurableSpac
 
 private lemma zpow_semiconj_fin_two_swap_addCircle (l : Fin 2 → ℝ) (hl : IsPosLengthVec l)
     (x : ietInterval l) (k : ℤ) :
-    (((ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x).1 : AddCircle (l 0 + l 1)) =
-      k • ((l 1 : ℝ) : AddCircle (l 0 + l 1)) + (x.1 : AddCircle (l 0 + l 1)) := by
+    (((ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x).val : AddCircle (l 0 + l 1)) =
+      k • ((l 1 : ℝ) : AddCircle (l 0 + l 1)) + (x.val : AddCircle (l 0 + l 1)) := by
   let T := ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl
   let a : AddCircle (l 0 + l 1) := (l 1 : ℝ)
-  change (((T ^ k) x).1 : AddCircle (l 0 + l 1)) = k • a + (x.1 : AddCircle (l 0 + l 1))
+  change (((T ^ k) x).val : AddCircle (l 0 + l 1)) = k • a + (x.val : AddCircle (l 0 + l 1))
   induction k using Int.induction_on with
   | zero => simp
   | succ m ih =>
@@ -1171,7 +1175,7 @@ private lemma zpow_semiconj_fin_two_swap_addCircle (l : Fin 2 → ℝ) (hl : IsP
     have hsc := semiconj_fin_two_swap_addCircle l hl ((T ^ (m : ℤ)) x)
     dsimp only at hsc
     rw [h1, hsc, ih, add_smul, one_smul]
-    change a + ((m : ℤ) • a + (x.1 : AddCircle (l 0 + l 1))) = _
+    change a + ((m : ℤ) • a + (x.val : AddCircle (l 0 + l 1))) = _
     abel
   | pred m ih =>
     have hstep := semiconj_fin_two_swap_addCircle l hl ((T ^ (-(m : ℤ) - 1)) x)
@@ -1215,13 +1219,13 @@ theorem irrational_div_tfae_fin_two (l : Fin 2 → ℝ) (hl : IsPosLengthVec l) 
   tfae_have 2 → 1 := by
     intro ⟨_, hmin⟩
     let x₀ : ietInterval l := ⟨0, mem_ietInterval_iff.mpr ⟨le_rfl, hl.ietTotalLength_pos⟩⟩
-    have hcont : Continuous e := (AddCircle.continuous_mk' (l 0 + l 1)).comp continuous_subtype_val
+    have hcont : Continuous e := (AddCircle.continuous_mk' (l 0 + l 1)).comp continuous_subtypeVal
     have hd := e.surjective.denseRange.dense_image hcont (hmin x₀)
     have himg : e '' Set.range (fun k : ℤ ↦ (ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x₀) =
         Set.range (fun k : ℤ ↦ k • a) := by
       ext y; simp only [mem_image, mem_range, exists_exists_eq_and]
       exact exists_congr fun k ↦ by
-        change (((ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x₀).1 : AddCircle (l 0 + l 1)) = y
+        change (((ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x₀).val : AddCircle (l 0 + l 1)) = y
           ↔ _
         rw [zpow_semiconj_fin_two_swap_addCircle]; simp [x₀, a]
     rw [himg] at hd; exact AddCircle.denseRange_zsmul_coe_iff.mp hd
@@ -1256,16 +1260,16 @@ theorem irrational_div_tfae_fin_two (l : Fin 2 → ℝ) (hl : IsPosLengthVec l) 
     have hcontAt : ContinuousAt e.symm (e z') := by
       have hca := AddCircle.continuousAt_equivIco (l 0 + l 1) 0 (x := e z') (by simpa using hne0)
       have hval : ContinuousAt (fun w : AddCircle (l 0 + l 1) ↦ (e.symm w : ℝ)) (e z') :=
-        (continuous_subtype_val : Continuous
+        (continuous_subtypeVal : Continuous
           (Subtype.val : Set.Ico 0 (0 + (l 0 + l 1)) → ℝ)).continuousAt.comp hca
       exact tendsto_subtype_rng.mpr hval
     have hnhds : e.symm ⁻¹' U ∈ 𝓝 (e z') := hcontAt.preimage_mem_nhds (by
       rw [e.symm_apply_apply]
-      exact (hVU ▸ hVopen.preimage continuous_subtype_val).mem_nhds hz'U)
+      exact (hVU ▸ hVopen.preimage continuous_subtypeVal).mem_nhds hz'U)
     obtain ⟨w, hwU, ⟨k, hk⟩⟩ := dense_iff_inter_open.mp hdax (interior (e.symm ⁻¹' U))
       isOpen_interior ⟨e z', mem_interior_iff_mem_nhds.mpr hnhds⟩
     have hk_eq : e ((ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x) = w := by
-      change (((ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x).1 : AddCircle (l 0 + l 1)) = w
+      change (((ietEquiv (Equiv.swap (0 : Fin 2) 1) l hl ^ k) x).val : AddCircle (l 0 + l 1)) = w
       rw [zpow_semiconj_fin_two_swap_addCircle]; exact hk
     have hw : w ∈ e.symm ⁻¹' U := interior_subset hwU
     rw [mem_preimage, ← hk_eq, e.symm_apply_apply] at hw
@@ -1333,10 +1337,10 @@ theorem masurVeechIntervalExchangeFor_swap_fin_two :
     exact ⟨(isUniquelyErgodicIET_swap_fin_two_iff_irrational l hl).mpr hirr,
       (isMinimalIET_swap_fin_two_iff_irrational l hl).mpr hirr⟩
   · refine mem_of_superset (linearIndependent_rat_mem_residual_ietPositiveCone 2) fun l hli ↦ ?_
-    have hirr := (irrational_div_iff_linearIndependent_rat_fin_two l.2).mpr hli
+    have hirr := (irrational_div_iff_linearIndependent_rat_fin_two l.property).mpr hli
     exact mem_ietGenericLocus_iff.mpr
-      ⟨(isUniquelyErgodicIET_swap_fin_two_iff_irrational l.1 l.2).mpr hirr,
-       (isMinimalIET_swap_fin_two_iff_irrational l.1 l.2).mpr hirr⟩
+      ⟨(isUniquelyErgodicIET_swap_fin_two_iff_irrational l.val l.property).mpr hirr,
+       (isMinimalIET_swap_fin_two_iff_irrational l.val l.property).mpr hirr⟩
 
 /-- The identity permutation on `Fin 2` fails `MasurVeechIntervalExchangeFor`. -/
 theorem not_masurVeechIntervalExchangeFor_refl_fin_two :

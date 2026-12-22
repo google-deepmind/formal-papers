@@ -336,13 +336,13 @@ theorem IsAlternating.allALoopCount_add_allBLoopCount {D : PDCode n} (hAlt : D.I
         (fun x ↦ by rw [hAlt.halfEdgeIsOver_facePerm]) =
       (D.statePerm (fun _ ↦ false))⁻¹.subtypePerm (p := (D.halfEdgeIsOver · = true))
         (fun x ↦ by rw [hinv_over]) :=
-    Equiv.ext fun x ↦ Subtype.ext (D.facePerm_of_halfEdgeIsOver_eq_true x.2)
+    Equiv.ext fun x ↦ Subtype.ext (D.facePerm_of_halfEdgeIsOver_eq_true x.property)
   have heq_f : D.facePerm.subtypePerm (p := (¬ D.halfEdgeIsOver · = true))
         (fun x ↦ by rw [hAlt.halfEdgeIsOver_facePerm]) =
       (D.statePerm (fun _ ↦ true))⁻¹.subtypePerm (p := (¬ D.halfEdgeIsOver · = true))
         (fun x ↦ by rw [hinv_over]) :=
     Equiv.ext fun x ↦ Subtype.ext
-      (D.facePerm_of_halfEdgeIsOver_eq_false (Bool.eq_false_iff.mpr x.2))
+      (D.facePerm_of_halfEdgeIsOver_eq_false (Bool.eq_false_iff.mpr x.property))
   have hconj (b : Bool) :
       orbitCount ((D.statePerm (fun _ ↦ b))⁻¹.subtypePerm
         (p := (D.halfEdgeIsOver · = true)) (fun x ↦ by rw [hinv_over])) =
@@ -356,9 +356,9 @@ theorem IsAlternating.allALoopCount_add_allBLoopCount {D : PDCode n} (hAlt : D.I
           (p := (D.halfEdgeIsOver · = true))
           (fun x ↦ by rw [hAlt.halfEdgeIsOver_statePerm_const])) := by
       refine Equiv.ext fun y ↦ Subtype.ext ?_
-      change (D.statePerm (fun _ ↦ b))⁻¹ y.1 =
-        D.edgePair.val (D.statePerm (fun _ ↦ b) (D.edgePair.val.symm y.1))
-      rw [(symm_apply_eq _).mpr (D.edgePair.apply_apply y.1).symm, statePerm_def, mul_inv_rev,
+      change (D.statePerm (fun _ ↦ b))⁻¹ y.val =
+        D.edgePair.val (D.statePerm (fun _ ↦ b) (D.edgePair.val.symm y.val))
+      rw [(symm_apply_eq _).mpr (D.edgePair.apply_apply y.val).symm, statePerm_def, mul_inv_rev,
         Perm.mul_apply, Perm.mul_apply,
         inv_eq_of_mul_eq_one_right (Equiv.ext fun x ↦ D.edgePair.apply_apply x),
         inv_eq_of_mul_eq_one_right (Equiv.ext fun x ↦ D.smoothingTurn_apply_apply _ x),
@@ -496,7 +496,7 @@ theorem IsAlternating.kauffmanSpread_eq_four_mul_of_isConnected {D : PDCode n}
   refine hAlt.kauffmanSpread_eq_four_mul hRed hPlan hc₀ ?_
   by_cases hn : n = 0
   · subst hn
-    have : IsEmpty D.toPermutationTriple.MonodromyOrbit := ⟨Quotient.ind' fun x ↦ x.elim0⟩
+    have : IsEmpty D.toPermutationTriple.MonodromyOrbit := ⟨Quotient.ind fun x ↦ x.elim0⟩
     rw [Nat.card_of_isEmpty]; exact Nat.zero_le 1
   · have := (hConn hn).isPretransitive
     have : Nonempty (Fin (4 * n)) := ⟨⟨0, by omega⟩⟩

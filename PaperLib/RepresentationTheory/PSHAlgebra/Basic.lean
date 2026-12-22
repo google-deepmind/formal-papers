@@ -43,6 +43,11 @@ two-factor tensor product decomposition across any partition of primitives.
   `RepresentationTheory.PSHAlgebra.inner_mul_of_disjoint`,
   `RepresentationTheory.PSHAlgebra.exists_unique_mul_of_partition`: primitive support sets,
   disjoint-support factorization, and unique two-factor tensor product decomposition.
+
+## References
+
+* Ehud Meir, *The Image of Functor Morphing*, arXiv:2603.26368 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -83,13 +88,15 @@ structure PSHAlgebra where
     (χ₁ : Ω c) (χ₂ : Ω d) (ψ₁ : Ω a) (ψ₂ : Ω b),
     ∑ ω : Ω (c + d), mult χ₁ χ₂ ω * mult ψ₁ ψ₂ (h.symm ▸ ω) =
     ∑ k ∈ (Finset.Icc (a - d) (min a c)).attach,
-      ∑ α₁ : Ω k.1, ∑ α₂ : Ω (c - k.1), ∑ α₃ : Ω (a - k.1), ∑ α₄ : Ω (d - (a - k.1)),
-        mult α₁ α₂ ((by have := Finset.mem_Icc.mp k.2; omega : c = k.1 + (c - k.1)) ▸ χ₁) *
-        mult α₃ α₄ ((by have := Finset.mem_Icc.mp k.2; omega :
-          d = (a - k.1) + (d - (a - k.1))) ▸ χ₂) *
-        mult α₁ α₃ ((by have := Finset.mem_Icc.mp k.2; omega : a = k.1 + (a - k.1)) ▸ ψ₁) *
-        mult α₂ α₄ ((by have := Finset.mem_Icc.mp k.2; omega :
-          b = (c - k.1) + (d - (a - k.1))) ▸ ψ₂)
+      ∑ α₁ : Ω k.val, ∑ α₂ : Ω (c - k.val), ∑ α₃ : Ω (a - k.val), ∑ α₄ : Ω (d - (a - k.val)),
+        mult α₁ α₂ ((by have :=
+          Finset.mem_Icc.mp k.property; omega : c = k.val + (c - k.val)) ▸ χ₁) *
+        mult α₃ α₄ ((by have := Finset.mem_Icc.mp k.property; omega :
+          d = (a - k.val) + (d - (a - k.val))) ▸ χ₂) *
+        mult α₁ α₃ ((by have :=
+          Finset.mem_Icc.mp k.property; omega : a = k.val + (a - k.val)) ▸ ψ₁) *
+        mult α₂ α₄ ((by have := Finset.mem_Icc.mp k.property; omega :
+          b = (c - k.val) + (d - (a - k.val))) ▸ ψ₂)
 
 namespace PSHAlgebra
 
@@ -176,12 +183,12 @@ lemma structConst_hopf (P : PSHAlgebra) (χ₁ χ₂ ψ₁ ψ₂ : Σ n, P.Ω n)
     ∑ ω : P.Ω (χ₁.1 + χ₂.1), P.structConst χ₁ χ₂ ⟨χ₁.1 + χ₂.1, ω⟩ *
         P.structConst ψ₁ ψ₂ ⟨χ₁.1 + χ₂.1, ω⟩ =
       ∑ k ∈ (Finset.Icc (ψ₁.1 - χ₂.1) (min ψ₁.1 χ₁.1)).attach,
-        ∑ α₁ : P.Ω k.1, ∑ α₂ : P.Ω (χ₁.1 - k.1),
-        ∑ α₃ : P.Ω (ψ₁.1 - k.1), ∑ α₄ : P.Ω (χ₂.1 - (ψ₁.1 - k.1)),
-          P.structConst ⟨k.1, α₁⟩ ⟨χ₁.1 - k.1, α₂⟩ χ₁ *
-          P.structConst ⟨ψ₁.1 - k.1, α₃⟩ ⟨χ₂.1 - (ψ₁.1 - k.1), α₄⟩ χ₂ *
-          P.structConst ⟨k.1, α₁⟩ ⟨ψ₁.1 - k.1, α₃⟩ ψ₁ *
-          P.structConst ⟨χ₁.1 - k.1, α₂⟩ ⟨χ₂.1 - (ψ₁.1 - k.1), α₄⟩ ψ₂ := by
+        ∑ α₁ : P.Ω k.val, ∑ α₂ : P.Ω (χ₁.1 - k.val),
+        ∑ α₃ : P.Ω (ψ₁.1 - k.val), ∑ α₄ : P.Ω (χ₂.1 - (ψ₁.1 - k.val)),
+          P.structConst ⟨k.val, α₁⟩ ⟨χ₁.1 - k.val, α₂⟩ χ₁ *
+          P.structConst ⟨ψ₁.1 - k.val, α₃⟩ ⟨χ₂.1 - (ψ₁.1 - k.val), α₄⟩ χ₂ *
+          P.structConst ⟨k.val, α₁⟩ ⟨ψ₁.1 - k.val, α₃⟩ ψ₁ *
+          P.structConst ⟨χ₁.1 - k.val, α₂⟩ ⟨χ₂.1 - (ψ₁.1 - k.val), α₄⟩ ψ₂ := by
   rcases χ₁ with ⟨c, χ₁⟩; rcases χ₂ with ⟨d, χ₂⟩
   rcases ψ₁ with ⟨a, ψ₁⟩; rcases ψ₂ with ⟨b, ψ₂⟩
   by_cases h : a + b = c + d
@@ -190,11 +197,11 @@ lemma structConst_hopf (P : PSHAlgebra) (χ₁ χ₂ ψ₁ ψ₂ : Σ n, P.Ω n)
     · refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun α₁ _ ↦
         Finset.sum_congr rfl fun α₂ _ ↦ Finset.sum_congr rfl fun α₃ _ ↦
         Finset.sum_congr rfl fun α₄ _ ↦ ?_
-      have hk : a - d ≤ k.1 ∧ k.1 ≤ min a c := Finset.mem_Icc.mp k.2
-      rw [structConst_eq_mult P (by omega : k.1 + (c - k.1) = c),
-        structConst_eq_mult P (by omega : (a - k.1) + (d - (a - k.1)) = d),
-        structConst_eq_mult P (by omega : k.1 + (a - k.1) = a),
-        structConst_eq_mult P (by omega : (c - k.1) + (d - (a - k.1)) = b)]
+      have hk : a - d ≤ k.val ∧ k.val ≤ min a c := Finset.mem_Icc.mp k.property
+      rw [structConst_eq_mult P (by omega : k.val + (c - k.val) = c),
+        structConst_eq_mult P (by omega : (a - k.val) + (d - (a - k.val)) = d),
+        structConst_eq_mult P (by omega : k.val + (a - k.val) = a),
+        structConst_eq_mult P (by omega : (c - k.val) + (d - (a - k.val)) = b)]
   · rw [Finset.sum_eq_zero fun ω _ ↦ by
         rw [structConst_eq_zero_of_ne P (α := ⟨a, ψ₁⟩) (β := ⟨b, ψ₂⟩) (γ := ⟨c + d, ω⟩) h,
           mul_zero]]
@@ -202,8 +209,8 @@ lemma structConst_hopf (P : PSHAlgebra) (χ₁ χ₂ ψ₁ ψ₂ : Σ n, P.Ω n)
     refine Finset.sum_eq_zero fun k _ ↦ Finset.sum_eq_zero fun α₁ _ ↦
       Finset.sum_eq_zero fun α₂ _ ↦ Finset.sum_eq_zero fun α₃ _ ↦
       Finset.sum_eq_zero fun α₄ _ ↦ ?_
-    have hk : a - d ≤ k.1 ∧ k.1 ≤ min a c := Finset.mem_Icc.mp k.2
-    rw [structConst_eq_zero_of_ne P (α := ⟨c - k.1, α₂⟩) (β := ⟨d - (a - k.1), α₄⟩)
+    have hk : a - d ≤ k.val ∧ k.val ≤ min a c := Finset.mem_Icc.mp k.property
+    rw [structConst_eq_zero_of_ne P (α := ⟨c - k.val, α₂⟩) (β := ⟨d - (a - k.val), α₄⟩)
       (γ := ⟨b, ψ₂⟩) (by dsimp; omega), mul_zero]
 
 /-- The trivial PSH-algebra having a single basis element in degree $0$ and empty higher degrees,
@@ -238,7 +245,7 @@ def trivial : PSHAlgebra.{0} where
             rw [Finset.sum_eq_single (⟨0, by simp⟩ : {k // k ∈ Finset.Icc (0 - 0) (min 0 0)})]
             · simp
             · intro k _ hne
-              have hk : k.1 = 0 := by have := Finset.mem_Icc.mp k.2; omega
+              have hk : k.val = 0 := by have := Finset.mem_Icc.mp k.property; omega
               exact absurd (Subtype.ext hk) hne
             · intro h; exact absurd (Finset.mem_attach _ _) h
           | succ _ => exact Empty.elim χ₂
@@ -266,7 +273,7 @@ private lemma finsupp_sum_apply {ι α : Type*} (s : Finset ι) (f : ι → (α 
   classical
   induction s using Finset.induction_on with
   | empty => simp
-  | insert x s hx ih => rw [Finset.sum_insert hx, Finsupp.add_apply, ih, Finset.sum_insert hx]
+  | insert x s hx ih => rw [Finset.sum_insert hx, add_apply, ih, Finset.sum_insert hx]
 
 private lemma addMonoidHom_sum_apply {A B ι : Type*} [AddCommMonoid A] [AddCommMonoid B]
     (s : Finset ι) (f : ι → A →+ B) (x : A) : (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
@@ -298,15 +305,15 @@ lemma mulLin_ofBasis (P : PSHAlgebra) (α β : Σ n, P.Ω n) :
 lemma mulLin_ofBasis_apply (P : PSHAlgebra) (α β δ : Σ n, P.Ω n) :
     P.mulLin (P.ofBasis α) (P.ofBasis β) δ = (P.structConst α β δ : ℤ) := by
   rw [mulLin_ofBasis, finsupp_sum_apply]
-  simp only [ofBasis, Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
+  simp only [ofBasis, smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one,
     mul_zero]
   rcases δ with ⟨d, δ⟩
   by_cases h : α.1 + β.1 = d
   · subst h; rw [structConst_mk_add, Finset.sum_eq_single δ
-      (fun _ _ hγ ↦ ite_eq_right fun heq ↦ hγ (eq_of_heq (Sigma.mk.inj heq).2))
+      (fun _ _ hγ ↦ ite_eq_right fun heq ↦ hγ (eq_of_heq (Sigma.mk.inj heq).2).symm)
       (fun hmem ↦ absurd (Finset.mem_univ δ) hmem), ite_eq_left rfl]
   · rw [structConst_eq_zero_of_ne P h, Nat.cast_zero]
-    exact Finset.sum_eq_zero fun _ _ ↦ ite_eq_right fun heq ↦ h (congrArg Sigma.fst heq)
+    exact Finset.sum_eq_zero fun _ _ ↦ ite_eq_right fun heq ↦ h (congrArg Sigma.fst heq).symm
 
 private lemma single_eq_zsmul_ofBasis (P : PSHAlgebra) (ω : Σ n, P.Ω n) (c : ℤ) :
     Finsupp.single ω c = c • P.ofBasis ω := by simp [ofBasis, Finsupp.smul_single]
@@ -319,7 +326,7 @@ lemma mulLin_one_left (P : PSHAlgebra) (x : P.Carrier) :
   | single β b =>
     rw [single_eq_zsmul_ofBasis, map_zsmul]; congr 1; ext δ
     rw [mulLin_ofBasis_apply, structConst_unit_left, ofBasis, Finsupp.single_apply]
-    split_ifs <;> simp
+    by_cases h : β = δ <;> simp [h, eq_comm]
 
 lemma mulLin_comm (P : PSHAlgebra) (x y : P.Carrier) : P.mulLin x y = P.mulLin y x := by
   induction x using Finsupp.induction_linear with
@@ -354,7 +361,7 @@ lemma mulLin_assoc (P : PSHAlgebra) (x y z : P.Carrier) :
         congr 3; ext δ
         rw [mulLin_ofBasis, mulLin_ofBasis, map_sum, addMonoidHom_sum_apply, map_sum,
           finsupp_sum_apply, finsupp_sum_apply]
-        simp_rw [map_zsmul, AddMonoidHom.zsmul_apply, Finsupp.smul_apply, smul_eq_mul,
+        simp_rw [map_zsmul, AddMonoidHom.zsmul_apply, smul_apply, smul_eq_mul,
           mulLin_ofBasis_apply]
         rcases α with ⟨a, α⟩; rcases β with ⟨b, β⟩; rcases γ with ⟨c, γ⟩
         simpa only [Nat.cast_sum, Nat.cast_mul, structConst_mk_add] using
@@ -380,11 +387,12 @@ lemma ofBasis_unit (P : PSHAlgebra) : P.ofBasis ⟨0, P.unit⟩ = 1 := rfl
 
 @[simp, grind =]
 lemma ofBasis_apply (P : PSHAlgebra) (α β : Σ n, P.Ω n) :
-    P.ofBasis α β = if α = β then 1 else 0 := Finsupp.single_apply
+    P.ofBasis α β = if α = β then 1 else 0 :=
+  Finsupp.single_apply.trans (if_congr eq_comm rfl rfl)
 
 lemma ofBasis_ne_zero (P : PSHAlgebra) (ω : Σ n, P.Ω n) : P.ofBasis ω ≠ 0 := fun h0 ↦ by
   have h := congrArg (fun z : P.Carrier ↦ z ω) h0
-  rw [ofBasis_apply, ite_eq_left rfl, Finsupp.coe_zero, Pi.zero_apply] at h; omega
+  rw [ofBasis_apply, ite_eq_left rfl, FunLike.coe_zero, Pi.zero_apply] at h; omega
 
 /-- Every PSH-algebra has a nontrivial carrier ring ($1 \ne 0$). -/
 instance instNontrivialCarrier (P : PSHAlgebra) : Nontrivial P.Carrier :=
@@ -398,7 +406,7 @@ lemma support_ofBasis (P : PSHAlgebra) (ω : Σ n, P.Ω n) : (P.ofBasis ω).supp
 
 lemma eq_sum_support (x : P.Carrier) : x = ∑ ω ∈ x.support, x ω • P.ofBasis ω := by
   ext η; rw [finsupp_sum_apply]
-  simp only [Finsupp.smul_apply, ofBasis_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  simp only [smul_apply, ofBasis_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
   by_cases hη : η ∈ x.support
   · rw [Finset.sum_eq_single η (fun _ _ h ↦ ite_eq_right h) (fun h ↦ absurd hη h),
       ite_eq_left rfl]
@@ -422,7 +430,7 @@ lemma mul_apply (x y : P.Carrier) (δ : Σ n, P.Ω n) :
   refine Finset.sum_congr rfl fun α _ ↦ ?_
   rw [Finset.mul_sum, finsupp_sum_apply]
   refine Finset.sum_congr rfl fun β _ ↦ ?_
-  rw [smul_mul_assoc, mul_smul_comm, Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul,
+  rw [smul_mul_assoc, mul_smul_comm, smul_apply, smul_apply, smul_eq_mul,
     smul_eq_mul, ofBasis_mul_apply]; ring
 
 lemma ofBasis_injective (P : PSHAlgebra) : Function.Injective P.ofBasis := fun α β h ↦ by
@@ -450,10 +458,10 @@ lemma isPos_ofBasis (P : PSHAlgebra) (ω : Σ n, P.Ω n) : IsPos (P.ofBasis ω) 
 lemma isPos_one : IsPos (1 : P.Carrier) := isPos_ofBasis P ⟨0, P.unit⟩
 
 lemma isPos_add {x y : P.Carrier} (hx : IsPos x) (hy : IsPos y) : IsPos (x + y) := fun ω ↦ by
-  rw [Finsupp.add_apply]; linarith [hx ω, hy ω]
+  rw [add_apply]; linarith [hx ω, hy ω]
 
 lemma isPos_zsmul {c : ℤ} {x : P.Carrier} (hc : 0 ≤ c) (hx : IsPos x) : IsPos (c • x) :=
-  fun ω ↦ by rw [Finsupp.smul_apply, smul_eq_mul]; exact mul_nonneg hc (hx ω)
+  fun ω ↦ by rw [smul_apply, smul_eq_mul]; exact mul_nonneg hc (hx ω)
 
 lemma isPos_sum {ι : Type*} {s : Finset ι} {f : ι → P.Carrier} (hf : ∀ i ∈ s, IsPos (f i)) :
     IsPos (∑ i ∈ s, f i) := fun ω ↦ by
@@ -479,20 +487,20 @@ lemma add_eq_zero_iff_of_isPos {x y : P.Carrier} (hx : IsPos x) (hy : IsPos y) :
   refine ⟨fun h ↦ ⟨Finsupp.ext fun ω ↦ ?_, Finsupp.ext fun ω ↦ ?_⟩,
     fun ⟨h1, h2⟩ ↦ by simp [h1, h2]⟩
   · have hω := congrArg (fun z : P.Carrier ↦ z ω) h
-    simp only [Finsupp.add_apply, Finsupp.coe_zero, Pi.zero_apply] at hω ⊢
+    simp only [add_apply, FunLike.coe_zero, Pi.zero_apply] at hω ⊢
     linarith [hx ω, hy ω]
   · have hω := congrArg (fun z : P.Carrier ↦ z ω) h
-    simp only [Finsupp.add_apply, Finsupp.coe_zero, Pi.zero_apply] at hω ⊢
+    simp only [add_apply, FunLike.coe_zero, Pi.zero_apply] at hω ⊢
     linarith [hx ω, hy ω]
 
 lemma add_eq_ofBasis_of_isPos {x y : P.Carrier} {ω : Σ n, P.Ω n}
     (hx : IsPos x) (hy : IsPos y) (h : x + y = P.ofBasis ω) :
     (x = P.ofBasis ω ∧ y = 0) ∨ (x = 0 ∧ y = P.ofBasis ω) := by
   have hω := congrArg (fun z : P.Carrier ↦ z ω) h
-  rw [Finsupp.add_apply, ofBasis_apply, ite_eq_left rfl] at hω
+  rw [add_apply, ofBasis_apply, ite_eq_left rfl] at hω
   have h0 : ∀ η ≠ ω, x η = 0 ∧ y η = 0 := fun η hη ↦ by
     have h1 := congrArg (fun z : P.Carrier ↦ z η) h
-    rw [Finsupp.add_apply, ofBasis_apply, ite_eq_right (Ne.symm hη)] at h1
+    rw [add_apply, ofBasis_apply, ite_eq_right (Ne.symm hη)] at h1
     exact ⟨by linarith [hx η, hy η], by linarith [hx η, hy η]⟩
   have hxω := hx ω; have hyω := hy ω
   rcases (by omega : (x ω = 1 ∧ y ω = 0) ∨ (x ω = 0 ∧ y ω = 1)) with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -502,11 +510,11 @@ lemma add_eq_ofBasis_of_isPos {x y : P.Carrier} {ω : Σ n, P.Ω n}
       · rw [ofBasis_apply, ite_eq_right (Ne.symm hη), (h0 η hη).1]
     · by_cases hη : η = ω
       · subst hη; simp [h2]
-      · rw [Finsupp.coe_zero, Pi.zero_apply, (h0 η hη).2]
+      · rw [FunLike.coe_zero, Pi.zero_apply, (h0 η hη).2]
   · right; refine ⟨Finsupp.ext fun η ↦ ?_, Finsupp.ext fun η ↦ ?_⟩
     · by_cases hη : η = ω
       · subst hη; simp [h1]
-      · rw [Finsupp.coe_zero, Pi.zero_apply, (h0 η hη).1]
+      · rw [FunLike.coe_zero, Pi.zero_apply, (h0 η hη).1]
     · by_cases hη : η = ω
       · subst hη; simp [h2]
       · rw [ofBasis_apply, ite_eq_right (Ne.symm hη), (h0 η hη).2]
@@ -515,17 +523,17 @@ lemma add_eq_ofBasis_of_isPos {x y : P.Carrier} {ω : Σ n, P.Ω n}
 elements `P.ofBasis ω` form an orthonormal basis. -/
 noncomputable def inner (P : PSHAlgebra) : P.Carrier →+ P.Carrier →+ ℤ :=
   (Finsupp.linearCombination ℤ fun ω : Σ n, P.Ω n ↦
-    (Finsupp.applyAddHom (M := ℤ) ω : P.Carrier →+ ℤ)).toAddMonoidHom
+    FunLike.evalAddMonoidHom P.Carrier ω).toAddMonoidHom
 
 lemma inner_def (P : PSHAlgebra) :
     P.inner = (Finsupp.linearCombination ℤ fun ω : Σ n, P.Ω n ↦
-      (Finsupp.applyAddHom (M := ℤ) ω : P.Carrier →+ ℤ)).toAddMonoidHom := rfl
+      FunLike.evalAddMonoidHom P.Carrier ω).toAddMonoidHom := rfl
 
 @[simp, grind =]
 lemma inner_ofBasis_left (P : PSHAlgebra) (ω : Σ n, P.Ω n) (y : P.Carrier) :
     P.inner (P.ofBasis ω) y = y ω := by
   simp only [inner, ofBasis, LinearMap.toAddMonoidHom_coe, Finsupp.linearCombination_single,
-    one_smul, Finsupp.applyAddHom_apply]
+    one_smul, FunLike.evalAddMonoidHom_apply]
 
 lemma inner_apply (x y : P.Carrier) : P.inner x y = ∑ ω ∈ x.support, x ω * y ω := by
   conv_lhs => rw [eq_sum_support x]
@@ -578,7 +586,7 @@ lemma inner_self_nonneg (x : P.Carrier) : 0 ≤ P.inner x x := by
 @[simp, grind =]
 lemma inner_self_eq_zero_iff (x : P.Carrier) : P.inner x x = 0 ↔ x = 0 := by
   refine ⟨fun h ↦ Finsupp.ext fun ω ↦ ?_, fun h ↦ by simp [h]⟩
-  rw [Finsupp.coe_zero, Pi.zero_apply]
+  rw [FunLike.coe_zero, Pi.zero_apply]
   by_cases hω : ω ∈ x.support
   · rw [inner_apply] at h
     exact mul_self_eq_zero.mp
@@ -652,7 +660,7 @@ lemma adjBasis_apply (P : PSHAlgebra) (α γ β : Σ n, P.Ω n) :
   rw [adjBasis_def]; rcases β with ⟨b, β⟩
   by_cases hle : α.1 ≤ γ.1
   · rw [ite_eq_left hle, finsupp_sum_apply]
-    simp only [Finsupp.smul_apply, ofBasis_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    simp only [smul_apply, ofBasis_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
     by_cases hb : γ.1 - α.1 = b
     · subst hb
       rw [Finset.sum_eq_single β (fun _ _ hη ↦ ite_eq_right fun h ↦
@@ -660,7 +668,7 @@ lemma adjBasis_apply (P : PSHAlgebra) (α γ β : Σ n, P.Ω n) :
         (fun h ↦ absurd (Finset.mem_univ β) h), ite_eq_left rfl]
     · rw [structConst_eq_zero_of_ne P (by dsimp; omega), Nat.cast_zero]
       exact Finset.sum_eq_zero fun _ _ ↦ ite_eq_right fun h ↦ hb (congrArg Sigma.fst h)
-  · rw [ite_eq_right hle, Finsupp.coe_zero, Pi.zero_apply,
+  · rw [ite_eq_right hle, FunLike.coe_zero, Pi.zero_apply,
       structConst_eq_zero_of_ne P (by dsimp; omega), Nat.cast_zero]
 
 /-- The adjoint operator `P.adj y : P.Carrier →+ P.Carrier` satisfying
@@ -729,7 +737,7 @@ lemma isPos_adj {x y : P.Carrier} (hy : IsPos y) (hx : IsPos x) : IsPos (P.adj y
 
 lemma adj_ofBasis_eq_zero_of_lt (P : PSHAlgebra) {α γ : Σ n, P.Ω n} (h : γ.1 < α.1) :
     P.adj (P.ofBasis α) (P.ofBasis γ) = 0 := Finsupp.ext fun β ↦ by
-  rw [adj_ofBasis_apply, Finsupp.coe_zero, Pi.zero_apply,
+  rw [adj_ofBasis_apply, FunLike.coe_zero, Pi.zero_apply,
     structConst_eq_zero_of_ne P (by omega), Nat.cast_zero]
 
 lemma adj_ofBasis_of_deg_eq (P : PSHAlgebra) {α γ : Σ n, P.Ω n} (h : α.1 = γ.1) :
@@ -741,7 +749,7 @@ lemma adj_ofBasis_of_deg_eq (P : PSHAlgebra) {α γ : Σ n, P.Ω n} (h : α.1 = 
     by_cases hαγ : α = γ
     · subst hαγ; rw [ite_eq_left rfl, ite_eq_left rfl, ← ofBasis_unit, ofBasis_apply,
         ite_eq_left rfl, Nat.cast_one]
-    · rw [ite_eq_right hαγ, ite_eq_right hαγ, Finsupp.coe_zero, Pi.zero_apply, Nat.cast_zero]
+    · rw [ite_eq_right hαγ, ite_eq_right hαγ, FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero]
   · rw [structConst_eq_zero_of_ne P (by omega), Nat.cast_zero]
     split_ifs
     · rw [← ofBasis_unit, ofBasis_apply, ite_eq_right fun heq ↦ hβ0 (congrArg Sigma.fst heq).symm]
@@ -771,7 +779,7 @@ lemma adj_eq_zero_of_adj_le_zero {y v x : P.Carrier}
 
 lemma isPos_sub_ofBasis_of_mem_support {x : P.Carrier} {ω : Σ n, P.Ω n}
     (hx : IsPos x) (hω : ω ∈ x.support) : IsPos (x - P.ofBasis ω) := fun η ↦ by
-  rw [Finsupp.sub_apply, ofBasis_apply]
+  rw [sub_apply, ofBasis_apply]
   by_cases h : ω = η
   · subst h; rw [ite_eq_left rfl]; have := hx ω; have := Finsupp.mem_support_iff.mp hω; omega
   · rw [ite_eq_right h, sub_zero]; exact hx η
@@ -851,7 +859,7 @@ theorem adj_ofBasis_mul (P : PSHAlgebra) (α : Σ n, P.Ω n) (x y : P.Carrier) :
         ← Finset.sum_attach (Finset.Icc (α.1 - χ₂.1) (min α.1 χ₁.1))]
       push_cast
       refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun α₁ _ ↦ ?_
-      have hk := Finset.mem_Icc.mp k.2
+      have hk := Finset.mem_Icc.mp k.property
       symm; rw [Finset.sum_comm]; symm
       refine Finset.sum_congr rfl fun α₃ _ ↦ ?_
       rw [ite_eq_left (by omega), Finset.mul_sum]
@@ -1009,25 +1017,26 @@ theorem adj_ofBasis_mul_of_isPrimitive (P : PSHAlgebra) {ρ : Σ n, P.Ω n} (hρ
     add_comm]
 
 lemma adj_primitive_primitive (P : PSHAlgebra) (τ ρ : P.Primitive) :
-    P.adj (P.ofBasis τ.1) (P.ofBasis ρ.1) = if τ = ρ then 1 else 0 := by
+    P.adj (P.ofBasis τ.val) (P.ofBasis ρ.val) = if τ = ρ then 1 else 0 := by
   by_cases h : τ = ρ
   · subst h; rw [ite_eq_left rfl, adj_ofBasis_self]
   · rw [ite_eq_right h]
-    rcases lt_trichotomy τ.1.1 ρ.1.1 with hlt | heq | hgt
+    rcases lt_trichotomy τ.val.1 ρ.val.1 with hlt | heq | hgt
     · refine Finsupp.ext fun β ↦ ?_
-      rw [adj_ofBasis_apply, Finsupp.coe_zero, Pi.zero_apply]
+      rw [adj_ofBasis_apply, FunLike.coe_zero, Pi.zero_apply]
       by_cases hβ : β.1 = 0
       · rw [structConst_eq_zero_of_ne P (by omega), Nat.cast_zero]
-      · rw [ρ.2.2 τ.1.1 β.1 (by have := τ.2.1; omega) (by omega) τ.1.2 β.2, Nat.cast_zero]
+      · rw [ρ.property.2 τ.val.1 β.1 (by have := τ.property.1; omega) (by omega)
+          τ.val.2 β.2, Nat.cast_zero]
     · rw [adj_ofBasis_of_deg_eq P heq, ite_eq_right (fun heq' ↦ h (Subtype.ext heq'))]
     · exact adj_ofBasis_eq_zero_of_lt P hgt
 
 /-- Every basis element of degree at least $1$ has a nonzero adjoint image under some
 primitive. -/
 theorem exists_primitive_adj_ne_zero (P : PSHAlgebra) (ω : Σ n, P.Ω n) (hω : 1 ≤ ω.1) :
-    ∃ ρ : P.Primitive, P.adj (P.ofBasis ρ.1) (P.ofBasis ω) ≠ 0 := by
+    ∃ ρ : P.Primitive, P.adj (P.ofBasis ρ.val) (P.ofBasis ω) ≠ 0 := by
   suffices ∀ n (ω : P.Ω n), 1 ≤ n →
-      ∃ ρ : P.Primitive, P.adj (P.ofBasis ρ.1) (P.ofBasis ⟨n, ω⟩) ≠ 0 from this ω.1 ω.2 hω
+      ∃ ρ : P.Primitive, P.adj (P.ofBasis ρ.val) (P.ofBasis ⟨n, ω⟩) ≠ 0 from this ω.1 ω.2 hω
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
@@ -1045,22 +1054,22 @@ theorem exists_primitive_adj_ne_zero (P : PSHAlgebra) (ω : Σ n, P.Ω n) (hω :
           (P.adj (P.ofBasis ⟨b, β⟩) (P.ofBasis ⟨n, ω⟩)).support := by
         rw [Finsupp.mem_support_iff, adj_ofBasis_apply, structConst_comm]
         exact Nat.cast_ne_zero.mpr hne
-      exact adj_eq_zero_of_le_of_isPos (isPos_ofBasis P ρ.1) (isPos_ofBasis P ⟨a, α⟩)
+      exact adj_eq_zero_of_le_of_isPos (isPos_ofBasis P ρ.val) (isPos_ofBasis P ⟨a, α⟩)
         (isPos_sub_ofBasis_of_mem_support (isPos_adj (isPos_ofBasis P ⟨b, β⟩)
           (isPos_ofBasis P ⟨n, ω⟩)) hmem) (by rw [adj_comm, hzero, map_zero])
 
 /-- A basis element $\omega$ is supported on a subset $S$ of primitives if every primitive outside
 $S$ annihilates $\omega$ under `P.adj`. -/
 def IsSupportedOn (P : PSHAlgebra) (S : P.Primitive → Prop) (ω : Σ n, P.Ω n) : Prop :=
-  ∀ ρ : P.Primitive, ¬ S ρ → P.adj (P.ofBasis ρ.1) (P.ofBasis ω) = 0
+  ∀ ρ : P.Primitive, ¬ S ρ → P.adj (P.ofBasis ρ.val) (P.ofBasis ω) = 0
 
 lemma isSupportedOn_def (P : PSHAlgebra) (S : P.Primitive → Prop) (ω : Σ n, P.Ω n) :
     P.IsSupportedOn S ω ↔
-      ∀ ρ : P.Primitive, ¬ S ρ → P.adj (P.ofBasis ρ.1) (P.ofBasis ω) = 0 := Iff.rfl
+      ∀ ρ : P.Primitive, ¬ S ρ → P.adj (P.ofBasis ρ.val) (P.ofBasis ω) = 0 := Iff.rfl
 
 lemma isSupportedOn_iff (P : PSHAlgebra) (S : P.Primitive → Prop) (ω : Σ n, P.Ω n) :
     P.IsSupportedOn S ω ↔
-      ∀ ρ : P.Primitive, ¬ S ρ → P.adj (P.ofBasis ρ.1) (P.ofBasis ω) = 0 := Iff.rfl
+      ∀ ρ : P.Primitive, ¬ S ρ → P.adj (P.ofBasis ρ.val) (P.ofBasis ω) = 0 := Iff.rfl
 
 /-- A basis element $\omega$ is purely supported on a single primitive $\rho$. -/
 def IsPurePrim (P : PSHAlgebra) (ρ : P.Primitive) (ω : Σ n, P.Ω n) : Prop :=
@@ -1070,17 +1079,17 @@ lemma isPurePrim_def (P : PSHAlgebra) (ρ : P.Primitive) (ω : Σ n, P.Ω n) :
     P.IsPurePrim ρ ω ↔ P.IsSupportedOn (· = ρ) ω := Iff.rfl
 
 lemma isPurePrim_iff (P : PSHAlgebra) (ρ : P.Primitive) (ω : Σ n, P.Ω n) :
-    P.IsPurePrim ρ ω ↔ ∀ τ : P.Primitive, τ ≠ ρ → P.adj (P.ofBasis τ.1) (P.ofBasis ω) = 0 :=
+    P.IsPurePrim ρ ω ↔ ∀ τ : P.Primitive, τ ≠ ρ → P.adj (P.ofBasis τ.val) (P.ofBasis ω) = 0 :=
   Iff.rfl
 
 @[simp]
 lemma isSupportedOn_unit (P : PSHAlgebra) (S : P.Primitive → Prop) :
     P.IsSupportedOn S ⟨0, P.unit⟩ := fun ρ _ ↦ by
-  rw [ofBasis_unit]; exact adj_ofBasis_unit P ρ.2.1
+  rw [ofBasis_unit]; exact adj_ofBasis_unit P ρ.property.1
 
 @[simp, grind =]
 lemma isSupportedOn_primitive_iff (P : PSHAlgebra) (S : P.Primitive → Prop) (ρ : P.Primitive) :
-    P.IsSupportedOn S ρ.1 ↔ S ρ := by
+    P.IsSupportedOn S ρ.val ↔ S ρ := by
   refine ⟨fun h ↦ by
     by_contra hnot; have h0 := h ρ hnot
     rw [adj_ofBasis_self, ← ofBasis_unit] at h0
@@ -1093,12 +1102,12 @@ lemma isPurePrim_unit (P : PSHAlgebra) (ρ : P.Primitive) :
 
 @[simp]
 lemma isPurePrim_self (P : PSHAlgebra) (ρ : P.Primitive) :
-    P.IsPurePrim ρ ρ.1 := (isSupportedOn_primitive_iff P (· = ρ) ρ).mpr rfl
+    P.IsPurePrim ρ ρ.val := (isSupportedOn_primitive_iff P (· = ρ) ρ).mpr rfl
 
 lemma isSupportedOn_of_mem_support_adj (P : PSHAlgebra) {S : P.Primitive → Prop}
     {α ω η : Σ n, P.Ω n} (hω : P.IsSupportedOn S ω)
     (hη : η ∈ (P.adj (P.ofBasis α) (P.ofBasis ω)).support) : P.IsSupportedOn S η := fun ρ hρ ↦
-  adj_eq_zero_of_le_of_isPos (isPos_ofBasis P ρ.1) (isPos_ofBasis P η)
+  adj_eq_zero_of_le_of_isPos (isPos_ofBasis P ρ.val) (isPos_ofBasis P η)
     (isPos_sub_ofBasis_of_mem_support (isPos_adj (isPos_ofBasis P α) (isPos_ofBasis P ω)) hη)
     (by rw [adj_comm, hω ρ hρ, map_zero])
 
@@ -1118,9 +1127,10 @@ lemma isSupportedOn_right_of_structConst_ne_zero (P : PSHAlgebra) {S : P.Primiti
 lemma isSupportedOn_of_mem_support_mul (P : PSHAlgebra) {S : P.Primitive → Prop}
     {α β ω : Σ n, P.Ω n} (hα : P.IsSupportedOn S α) (hβ : P.IsSupportedOn S β)
     (hω : ω ∈ (P.ofBasis α * P.ofBasis β).support) : P.IsSupportedOn S ω := fun ρ hρ ↦
-  adj_eq_zero_of_le_of_isPos (isPos_ofBasis P ρ.1) (isPos_ofBasis P ω)
+  adj_eq_zero_of_le_of_isPos (isPos_ofBasis P ρ.val) (isPos_ofBasis P ω)
     (isPos_sub_ofBasis_of_mem_support (isPos_mul (isPos_ofBasis P α) (isPos_ofBasis P β)) hω)
-    (by rw [adj_ofBasis_mul_of_isPrimitive P ρ.2, hα ρ hρ, hβ ρ hρ, zero_mul, mul_zero, add_zero])
+    (by rw [adj_ofBasis_mul_of_isPrimitive P ρ.property, hα ρ hρ, hβ ρ hρ, zero_mul, mul_zero,
+      add_zero])
 
 lemma adj_ofBasis_eq_zero_of_disjoint (P : PSHAlgebra) {S T : P.Primitive → Prop}
     (hdisj : ∀ ρ, ¬ (S ρ ∧ T ρ)) {α β : Σ n, P.Ω n} (hα : P.IsSupportedOn S α)
@@ -1204,14 +1214,14 @@ theorem exists_unique_mul_of_partition (P : PSHAlgebra) (S : P.Primitive → Pro
         obtain ⟨⟨m, η⟩, hη⟩ := Finsupp.support_nonempty_iff.mpr hne
         have hη_deg : m < n := by
           rw [Finsupp.mem_support_iff, adj_ofBasis_apply] at hη
-          have hsum : ρ.1.1 + m = n := by
+          have hsum : ρ.val.1 + m = n := by
             by_contra hne'; exact hη (by rw [structConst_eq_zero_of_ne P hne', Nat.cast_zero])
-          have := ρ.2.1; omega
+          have := ρ.property.1; omega
         obtain ⟨α₀, β, hα₀, hβ, hη_eq⟩ := ih m hη_deg η
-        set z := P.ofBasis ρ.1 * P.ofBasis α₀
+        set z := P.ofBasis ρ.val * P.ofBasis α₀
         have hpos_in : 0 < P.inner (P.ofBasis ⟨n, ω⟩) (z * P.ofBasis β) := by
           rw [mul_assoc, ← hη_eq, ← inner_adj, inner_ofBasis_right]
-          have := isPos_adj (isPos_ofBasis P ρ.1) (isPos_ofBasis P ⟨n, ω⟩) ⟨m, η⟩
+          have := isPos_adj (isPos_ofBasis P ρ.val) (isPos_ofBasis P ⟨n, ω⟩) ⟨m, η⟩
           have := Finsupp.mem_support_iff.mp hη; omega
         rw [eq_sum_support z, Finset.sum_mul, inner_sum_right] at hpos_in
         have hex_α : ∃ α ∈ z.support,
@@ -1222,7 +1232,7 @@ theorem exists_unique_mul_of_partition (P : PSHAlgebra) (S : P.Primitive → Pro
             Finset.sum_nonpos fun α hα ↦ by
               rw [smul_mul_assoc, inner_zsmul_right]
               exact mul_nonpos_of_nonneg_of_nonpos
-                (isPos_mul (isPos_ofBasis P ρ.1) (isPos_ofBasis P α₀) α) (hnone α hα)
+                (isPos_mul (isPos_ofBasis P ρ.val) (isPos_ofBasis P α₀) α) (hnone α hα)
           linarith
         obtain ⟨α, hαz, hpos_α⟩ := hex_α
         have hαS := isSupportedOn_of_mem_support_mul P

@@ -94,6 +94,12 @@ products for groups acting on themselves by conjugation:
   `NonabelianExteriorSquare.mul_comm_of_commGroup`,
   `NonabelianExteriorSquare.instIsMulCommutative`, `NonabelianExteriorSquare.instCommGroup`,
   `NonabelianExteriorSquare.wedge_mul_left_of_commGroup`.
+
+## References
+
+* Ammu E. Antony, Sathasivam K, Viji Z. Thomas, *Invariance of Schur multiplier, Bogomolov
+  multiplier and the minimal number of generators under a variant of isoclinism*,
+  arXiv:2207.06005 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -484,9 +490,9 @@ $G \to G \to Q$. -/
 def liftEquiv :
     (NonabelianExteriorSquare G →* Q) ≃ {f : G → G → Q // IsCrossedAlternating f} where
   toFun Φ := ⟨fun g h ↦ Φ (wedge g h), isCrossedAlternating_comp_wedge Φ⟩
-  invFun f := lift f.1 f.2
+  invFun f := lift f.val f.property
   left_inv Φ := (lift_unique (isCrossedAlternating_comp_wedge Φ) fun _ _ ↦ rfl).symm
-  right_inv f := Subtype.ext <| funext₂ fun g h ↦ lift_wedge f.1 f.2 g h
+  right_inv f := Subtype.ext <| funext₂ fun g h ↦ lift_wedge f.val f.property g h
 
 @[simp, grind =]
 theorem liftEquiv_apply_coe (Φ : NonabelianExteriorSquare G →* Q) (g h : G) :
@@ -500,7 +506,7 @@ theorem liftEquiv_apply (Φ : NonabelianExteriorSquare G →* Q) :
 
 @[simp, grind =]
 theorem liftEquiv_symm_apply (f : {f : G → G → Q // IsCrossedAlternating f}) :
-    liftEquiv.symm f = lift f.1 f.2 :=
+    liftEquiv.symm f = lift f.val f.property :=
   rfl
 
 end Universal

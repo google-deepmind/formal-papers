@@ -21,6 +21,11 @@ $\mathcal{G}_k$ decay geometrically in $L^1(\mu)$.
 - `MeasureTheory.exists_approx_filtration_subseq`: inductive extraction of a subsequence, discrete
   filtration, and $L^2$-approximating adapted simple functions with geometrically decaying
   conditional expectations.
+
+## References
+
+* Jan Fischer, Jobst Ziebell, *Tikhonov Well-Posedness and Differentiability on Asymmetrically
+  Normed Spaces*, arXiv:2504.00675 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,13 +174,13 @@ theorem exists_approx_filtration_subseq
         (∀ s : Fin (k + 1), StronglyMeasurable[MeasurableSpace.comap next.proj ⊤] (sfs s)) ∧
         (∀ s : Fin (k + 1), MemLp (sfs s) 2 μ) ∧
         (∀ s : Fin (k + 1),
-          μ.real {ω | (s.1 : ℝ) < |f' (φ₀ next.idx) ω|} ≤ F s.1 + (1 / 2 : ℝ) ^ k) ∧
+          μ.real {ω | (s.val : ℝ) < |f' (φ₀ next.idx) ω|} ≤ F s.val + (1 / 2 : ℝ) ^ k) ∧
         (∀ s : Fin (k + 1),
-          ∫ ω, |μ[fun ω' ↦ trunc s.1 (f' (φ₀ next.idx) ω') - (gLp s.1 : Ω → ℝ) ω' |
+          ∫ ω, |μ[fun ω' ↦ trunc s.val (f' (φ₀ next.idx) ω') - (gLp s.val : Ω → ℝ) ω' |
             MeasurableSpace.comap prev.proj ⊤] ω| ∂μ ≤ (1 / 2 : ℝ) ^ k) ∧
         (∀ s : Fin (k + 1),
-          eLpNorm (fun ω ↦ trunc s.1 (f' (φ₀ next.idx) ω) - (gLp s.1 : Ω → ℝ) ω - sfs s ω) 2 μ ≤
-            ENNReal.ofReal ((1 / 2 : ℝ) ^ k)) := by
+          eLpNorm (fun ω ↦ trunc s.val (f' (φ₀ next.idx) ω) - (gLp s.val : Ω → ℝ) ω - sfs s ω)
+            2 μ ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ k)) := by
     intro k prev
     let _ : Fintype prev.Carrier := prev.fintypeCarrier
     let _ : DecidableEq prev.Carrier := prev.decEqCarrier
@@ -204,12 +209,12 @@ theorem exists_approx_filtration_subseq
           ((eventually_all_finset (Finset.range (k + 1))).mpr hev2))
     obtain ⟨nk, hnk_gt, hnk1, hnk2⟩ := hall.exists
     have hsf_ex : ∀ s : Fin (k + 1), ∃ sf_s : SimpleFunc Ω ℝ,
-        eLpNorm ((fun ω ↦ trunc s.1 (f' (φ₀ nk) ω) - (gLp s.1 : Ω → ℝ) ω) - ⇑sf_s) 2 μ <
+        eLpNorm ((fun ω ↦ trunc s.val (f' (φ₀ nk) ω) - (gLp s.val : Ω → ℝ) ω) - ⇑sf_s) 2 μ <
           ENNReal.ofReal ((1 / 2 : ℝ) ^ k) ∧ MemLp sf_s 2 μ := by
       intro s
       have heps : ENNReal.ofReal ((1 / 2 : ℝ) ^ k) ≠ 0 :=
         (ENNReal.ofReal_pos.mpr (by positivity)).ne'
-      exact (hu_mem s.1 nk).exists_simpleFunc_eLpNorm_sub_lt (by simp) heps
+      exact (hu_mem s.val nk).exists_simpleFunc_eLpNorm_sub_lt (by simp) heps
     choose sfs hsfs_lt hsfs_mem using hsf_ex
     let R : Finset ℝ := Finset.univ.biUnion fun s : Fin (k + 1) ↦ (sfs s).range
     let next : FiltrationStep mΩ :=
@@ -225,7 +230,7 @@ theorem exists_approx_filtration_subseq
               ⟨sfs s ω, Finset.mem_biUnion.mpr
                 ⟨s, Finset.mem_univ s, (sfs s).mem_range_self ω⟩⟩)) ⁻¹' U =
               ⋃ p ∈ (U.toFinite.toFinset),
-                (prev.proj ⁻¹' {p.1}) ∩ ⋂ s : Fin (k + 1), (sfs s) ⁻¹' {(p.2 s).1} := by
+                (prev.proj ⁻¹' {p.1}) ∩ ⋂ s : Fin (k + 1), (sfs s) ⁻¹' {(p.2 s).val} := by
             ext ω
             simp only [Set.mem_preimage, Set.Finite.mem_toFinset, Set.mem_iUnion, Set.mem_inter_iff,
               Set.mem_iInter, Set.mem_singleton_iff, exists_prop]
@@ -249,13 +254,13 @@ theorem exists_approx_filtration_subseq
       obtain ⟨t, _, rfl⟩ := hA
       exact ⟨Prod.fst ⁻¹' t, trivial, rfl⟩
     · intro s
-      have heq : (sfs s : Ω → ℝ) = fun ω ↦ ((next.proj ω).2 s).1 := rfl
+      have heq : (sfs s : Ω → ℝ) = fun ω ↦ ((next.proj ω).2 s).val := rfl
       rw [heq]
-      exact stronglyMeasurable_comp_of_finite next.proj fun p ↦ (p.2 s).1
+      exact stronglyMeasurable_comp_of_finite next.proj fun p ↦ (p.2 s).val
     · intro s
-      exact hnk1 s.1 (Finset.mem_range.mpr s.2)
+      exact hnk1 s.val (Finset.mem_range.mpr s.isLt)
     · intro s
-      exact hnk2 s.1 (Finset.mem_range.mpr s.2)
+      exact hnk2 s.val (Finset.mem_range.mpr s.isLt)
     · intro s
       exact (hsfs_lt s).le
   let base : FiltrationStep mΩ :=
@@ -313,12 +318,12 @@ theorem exists_approx_filtration_subseq
       (∀ s : Fin (k + 1), StronglyMeasurable[𝒢 (k + 1)] (sfs k s)) ∧
       (∀ s : Fin (k + 1), MemLp (sfs k s) 2 μ) ∧
       (∀ s : Fin (k + 1),
-        μ.real {ω | (s.1 : ℝ) < |f' (φ k) ω|} ≤ F s.1 + (1 / 2 : ℝ) ^ k) ∧
+        μ.real {ω | (s.val : ℝ) < |f' (φ k) ω|} ≤ F s.val + (1 / 2 : ℝ) ^ k) ∧
       (∀ s : Fin (k + 1),
-        ∫ ω, |μ[fun ω' ↦ trunc s.1 (f' (φ k) ω') - (gLp s.1 : Ω → ℝ) ω' | 𝒢 k] ω| ∂μ ≤
+        ∫ ω, |μ[fun ω' ↦ trunc s.val (f' (φ k) ω') - (gLp s.val : Ω → ℝ) ω' | 𝒢 k] ω| ∂μ ≤
           (1 / 2 : ℝ) ^ k) ∧
       (∀ s : Fin (k + 1),
-        eLpNorm (fun ω ↦ trunc s.1 (f' (φ k) ω) - (gLp s.1 : Ω → ℝ) ω - sfs k s ω) 2 μ ≤
+        eLpNorm (fun ω ↦ trunc s.val (f' (φ k) ω) - (gLp s.val : Ω → ℝ) ω - sfs k s ω) 2 μ ≤
           ENNReal.ofReal ((1 / 2 : ℝ) ^ k)) := by
     intro k
     cases k with

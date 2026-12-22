@@ -72,9 +72,14 @@ theorem, and canonical discrete exponential-family sufficiency characterizations
   `ProbabilityTheory.not_isSufficientStatistic_weighted_fin3_fin2`,
   `ProbabilityTheory.isSufficientStatistic_base_encoding_categorical`: canonical discrete
   exponential-family sufficiency theorems and concrete witnesses.
+
+## References
+
+* Mark J. Meyer, *Sign and signed rank tests for paired functions*, arXiv:2509.24170 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -90,15 +95,16 @@ section Defs
 variable {Θ Ω S : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
 
 /-- A statistic `T : Ω → S` is **sufficient** for a family of measures `P : Θ → Measure Ω` if
-there exists a parameter-free Markov kernel `κ : Kernel S Ω` such that `κ ∘ₘ ((P θ).map T) = P θ`
-for every `θ : Θ`. -/
-def IsSufficientStatistic (P : Θ → Measure Ω) (T : Ω → S) : Prop :=
+there exists a parameter-free Markov kernel `κ : Kernel S Ω` such that
+`κ ∘ₘ ((P θ).map T) = P θ` for every `θ : Θ`. -/
+@[expose] def IsSufficientStatistic (P : Θ → Measure Ω) (T : Ω → S) : Prop :=
   ∃ κ : Kernel S Ω, IsMarkovKernel κ ∧ ∀ θ : Θ, κ ∘ₘ ((P θ).map T) = P θ
 
 /-- Definitional unfolding of `ProbabilityTheory.IsSufficientStatistic`. -/
 lemma isSufficientStatistic_def (P : Θ → Measure Ω) (T : Ω → S) :
     IsSufficientStatistic P T =
-      (∃ κ : Kernel S Ω, IsMarkovKernel κ ∧ ∀ θ : Θ, κ ∘ₘ ((P θ).map T) = P θ) := rfl
+      (∃ κ : Kernel S Ω, IsMarkovKernel κ ∧
+        ∀ θ : Θ, κ ∘ₘ ((P θ).map T) = P θ) := rfl
 
 /-- Characterization of `ProbabilityTheory.IsSufficientStatistic` via existence of a Markov
 reconstruction kernel. -/
@@ -175,7 +181,7 @@ private lemma measure_eq_tsum_range_fiber {Ω S : Type*}
     [MeasurableSpace S] [MeasurableSingletonClass S]
     (μ : Measure Ω) {T : Ω → S} (hT : Measurable T)
     (f : S → ℝ≥0∞) (hf : Measurable f) :
-    ∫⁻ s, f s ∂(μ.map T) = ∑' y : range T, (μ.map T) {y.1} * f y.1 := by
+    ∫⁻ s, f s ∂(μ.map T) = ∑' y : range T, (μ.map T) {y.val} * f y.val := by
   rw [lintegral_map hf hT]
   conv_lhs => rw [← Measure.restrict_univ (μ := μ)]
   have hunion : (univ : Set Ω) = ⋃ y ∈ range T, T ⁻¹' {y} := by
@@ -186,10 +192,11 @@ private lemma measure_eq_tsum_range_fiber {Ω S : Type*}
     (fun y₁ _ y₂ _ hne ↦ Set.disjoint_left.mpr fun ω h₁ h₂ ↦
       hne (h₁.symm.trans h₂))]
   exact tsum_congr fun y ↦ by
-    have hcongr : ∫⁻ ω in T ⁻¹' {y.1}, f (T ω) ∂μ = ∫⁻ _ in T ⁻¹' {y.1}, f y.1 ∂μ :=
-      setLIntegral_congr_fun (hT (measurableSet_singleton y.1))
-        fun ω (hω : T ω = y.1) ↦ by rw [hω]
-    rw [hcongr, setLIntegral_const, mul_comm, Measure.map_apply hT (measurableSet_singleton y.1)]
+    have hcongr : ∫⁻ ω in T ⁻¹' {y.val}, f (T ω) ∂μ =
+        ∫⁻ _ in T ⁻¹' {y.val}, f y.val ∂μ :=
+      setLIntegral_congr_fun (hT (measurableSet_singleton y.val))
+        fun ω (hω : T ω = y.val) ↦ by rw [hω]
+    rw [hcongr, setLIntegral_const, mul_comm, Measure.map_apply hT (measurableSet_singleton y.val)]
 
 private lemma tsum_ennreal_eq_of_le_of_tsum_eq {α : Type*} {f g : α → ℝ≥0∞}
     (hle : ∀ a, g a ≤ f a) (hsum : ∑' a, g a = ∑' a, f a) (hg_top : ∑' a, g a ≠ ⊤) :
@@ -268,9 +275,10 @@ theorem IsSufficientStatistic.comp_of_injective {Θ Ω S S' : Type*} [Measurable
     IsSufficientStatistic P (f ∘ T) :=
   hT.comp_of_injectiveOn hT_meas countable_univ univ_nonempty (fun _ ↦ mem_univ _) hf hf_inj.injOn
 
-/-- Pushforward functoriality: if `T : Ω → S` is sufficient for `P`, `Φ : Ω → Ω'` is measurable,
-and `T' : Ω' → S'` satisfies `T' ∘ Φ = Ψ ∘ T` for a measurable map `Ψ` injective on a countable
-nonempty set `s` containing `Set.range T`, then `T'` is sufficient for `fun θ ↦ (P θ).map Φ`. -/
+/-- Pushforward functoriality: if `T : Ω → S` is sufficient for `P`, `Φ : Ω → Ω'` is
+measurable, and `T' : Ω' → S'` satisfies `T' ∘ Φ = Ψ ∘ T` for a measurable map `Ψ`
+injective on a countable nonempty set `s` containing `Set.range T`, then `T'` is sufficient
+for `fun θ ↦ (P θ).map Φ`. -/
 theorem IsSufficientStatistic.map_sampleSpace_of_injectiveOn {Θ Ω Ω' S S' : Type*}
     [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace S]
     [MeasurableSpace S'] [MeasurableSingletonClass S']
@@ -292,7 +300,7 @@ theorem IsSufficientStatistic.map_sampleSpace_of_injectiveOn {Θ Ω Ω' S S' : T
     comap_comp_map_eq κ hT_meas hΨ hg (ae_of_all _ fun ω ↦ hgΨ (T ω) (hTs ω)), hP θ]
 
 /-- A kernel `κ : Kernel Θ Ω` and its pushforward `κ.map T` along a measurable statistic `T`
-satisfy `IsBlackwellSufficient (κ.map T) κ` if and only if `T` is sufficient for `fun θ ↦ κ θ`. -/
+satisfy `IsBlackwellSufficient (κ.map T) κ` iff `T` is sufficient for `fun θ ↦ κ θ`. -/
 theorem isBlackwellSufficient_map_iff_isSufficientStatistic
     {Θ Ω S : Type*} [MeasurableSpace Θ] [MeasurableSpace Ω] [MeasurableSpace S]
     (κ : Kernel Θ Ω) {T : Ω → S} (hT : Measurable T) :
@@ -309,8 +317,8 @@ theorem isBlackwellSufficient_map_iff_isSufficientStatistic
     ext θ : 1
     rw [Kernel.comp_apply, Kernel.map_apply κ hT, hcomp θ]
 
-/-- If `T` is sufficient for a measurable family `P : Θ → Measure Ω`, then the induced experiment
-`θ ↦ (P θ).map T` is Blackwell sufficient for `θ ↦ P θ`. -/
+/-- If `T` is sufficient for a measurable family `P : Θ → Measure Ω`, then the induced
+experiment `θ ↦ (P θ).map T` is Blackwell sufficient for `θ ↦ P θ`. -/
 theorem IsSufficientStatistic.isBlackwellSufficient
     {Θ Ω S : Type*} [MeasurableSpace Θ] [MeasurableSpace Ω] [MeasurableSpace S]
     {P : Θ → Measure Ω} {T : Ω → S} (hSuff : IsSufficientStatistic P T)
@@ -338,7 +346,8 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
     [MeasurableSpace S] [MeasurableSingletonClass S]
     {P : Θ → Measure Ω} [∀ θ, IsProbabilityMeasure (P θ)]
     {T : Ω → S} (hSuff : IsSufficientStatistic P T) (hT : Measurable T)
-    {θ₁ θ₂ : Θ} {t : S} (ht₁ : (P θ₁).map T {t} ≠ 0) (ht₂ : (P θ₂).map T {t} ≠ 0)
+    {θ₁ θ₂ : Θ} {t : S}
+    (ht₁ : (P θ₁).map T {t} ≠ 0) (ht₂ : (P θ₂).map T {t} ≠ 0)
     {A : Set Ω} (hA : MeasurableSet A) :
     (P θ₁)[A | T ⁻¹' {t}] = (P θ₂)[A | T ⁻¹' {t}] := by
   obtain ⟨κ, hκ, hP⟩ := hSuff
@@ -355,24 +364,24 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
   let t₀ : range T := ⟨t, ht_mem⟩
   let μ₁ : Measure S := (P θ₁).map T
   let μ₂ : Measure S := (P θ₂).map T
-  let q₁ : range T → ℝ := fun y ↦ (μ₁ {y.1}).toReal
-  let q₂ : range T → ℝ := fun y ↦ (μ₂ {y.1}).toReal
-  let M : range T → range T → ℝ := fun y z ↦ (κ y.1 (T ⁻¹' {z.1})).toReal
+  let q₁ : range T → ℝ := fun y ↦ (μ₁ {y.val}).toReal
+  let q₂ : range T → ℝ := fun y ↦ (μ₂ {y.val}).toReal
+  let M : range T → range T → ℝ := fun y z ↦ (κ y.val (T ⁻¹' {z.val})).toReal
   have hq₁_nn : ∀ y : range T, 0 ≤ q₁ y := fun _ ↦ ENNReal.toReal_nonneg
   have hq₂_nn : ∀ y : range T, 0 ≤ q₂ y := fun _ ↦ ENNReal.toReal_nonneg
   have hM_nn : ∀ y z : range T, 0 ≤ M y z := fun _ _ ↦ ENNReal.toReal_nonneg
   have hM_le_one : ∀ y z : range T, M y z ≤ 1 := fun y z ↦ by
-    have hle : κ y.1 (T ⁻¹' {z.1}) ≤ 1 := prob_le_one
+    have hle : κ y.val (T ⁻¹' {z.val}) ≤ 1 := prob_le_one
     exact (ENNReal.toReal_mono ENNReal.one_ne_top hle).trans_eq ENNReal.toReal_one
   have hfiber_sum : ∀ (θ : Θ) [IsProbabilityMeasure (P θ)] {B : Set Ω} (hB : MeasurableSet B),
-      P θ B = ∑' y : range T, ((P θ).map T) {y.1} * κ y.1 B := by
+      P θ B = ∑' y : range T, ((P θ).map T) {y.val} * κ y.val B := by
     intro θ _ B hB
     conv_lhs => rw [← hP θ]
     rw [Measure.bind_apply hB κ.aemeasurable]
     exact measure_eq_tsum_range_fiber (P θ) hT _ (Kernel.measurable_coe κ hB)
-  have hrow_sum : ∀ y : range T, ∑' z : range T, κ y.1 (T ⁻¹' {z.1}) = 1 := by
+  have hrow_sum : ∀ y : range T, ∑' z : range T, κ y.val (T ⁻¹' {z.val}) = 1 := by
     intro y
-    have hunion : (⋃ z : range T, T ⁻¹' {z.1}) = univ := by
+    have hunion : (⋃ z : range T, T ⁻¹' {z.val}) = univ := by
       ext ω
       simp only [mem_iUnion, mem_preimage, mem_singleton_iff, mem_univ, iff_true]
       exact ⟨⟨T ω, mem_range_self ω⟩, rfl⟩
@@ -384,32 +393,32 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
       simp only [mem_preimage, mem_singleton_iff] at h₁ h₂
       exact hne (Subtype.ext (h₁.symm.trans h₂))
     · intro z
-      exact hT (measurableSet_singleton z.1)
+      exact hT (measurableSet_singleton z.val)
   have hq_sum_one : ∀ (θ : Θ) [IsProbabilityMeasure (P θ)],
-      ∑' y : range T, ((P θ).map T) {y.1} = 1 := by
+      ∑' y : range T, ((P θ).map T) {y.val} = 1 := by
     intro θ _
     have h1 := hfiber_sum θ MeasurableSet.univ
     simp_rw [measure_univ, mul_one] at h1
     exact h1.symm
   have hq₁_summ : Summable q₁ := by
-    have hne : ∑' y : range T, μ₁ {y.1} ≠ ⊤ := by
+    have hne : ∑' y : range T, μ₁ {y.val} ≠ ⊤ := by
       rw [hq_sum_one θ₁]
       exact ENNReal.one_ne_top
     exact NNReal.summable_coe.mpr (ENNReal.summable_toNNReal_of_tsum_ne_top hne)
   have hq₂_summ : Summable q₂ := by
-    have hne : ∑' y : range T, μ₂ {y.1} ≠ ⊤ := by
+    have hne : ∑' y : range T, μ₂ {y.val} ≠ ⊤ := by
       rw [hq_sum_one θ₂]
       exact ENNReal.one_ne_top
     exact NNReal.summable_coe.mpr (ENNReal.summable_toNNReal_of_tsum_ne_top hne)
   have hinv_enn : ∀ (θ : Θ) [IsProbabilityMeasure (P θ)] (z : range T),
-      ((P θ).map T) {z.1} = ∑' y : range T, ((P θ).map T) {y.1} * κ y.1 (T ⁻¹' {z.1}) := by
+      ((P θ).map T) {z.val} = ∑' y : range T, ((P θ).map T) {y.val} * κ y.val (T ⁻¹' {z.val}) := by
     intro θ _ z
-    rw [Measure.map_apply hT (measurableSet_singleton z.1)]
-    exact hfiber_sum θ (hT (measurableSet_singleton z.1))
+    rw [Measure.map_apply hT (measurableSet_singleton z.val)]
+    exact hfiber_sum θ (hT (measurableSet_singleton z.val))
   have hinv_real : ∀ (q : range T → ℝ) (μ : Measure S) (hq_summ : Summable q)
-      (hq_def : ∀ y : range T, q y = (μ {y.1}).toReal)
-      (hμ_fin : ∀ y : range T, μ {y.1} ≠ ⊤)
-      (hinv : ∀ z : range T, μ {z.1} = ∑' y : range T, μ {y.1} * κ y.1 (T ⁻¹' {z.1}))
+      (hq_def : ∀ y : range T, q y = (μ {y.val}).toReal)
+      (hμ_fin : ∀ y : range T, μ {y.val} ≠ ⊤)
+      (hinv : ∀ z : range T, μ {z.val} = ∑' y : range T, μ {y.val} * κ y.val (T ⁻¹' {z.val}))
       (z : range T),
       q z = ∑' y : range T, q y * M y z := by
     intro q μ hq_summ hq_def hμ_fin hinv z
@@ -419,7 +428,7 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
       calc q y * M y z ≤ q y * 1 :=
             mul_le_mul_of_nonneg_left (hM_le_one y z) (hq_def y ▸ ENNReal.toReal_nonneg)
         _ = q y := mul_one _
-    have hcoe : (∑' y : range T, μ {y.1} * κ y.1 (T ⁻¹' {z.1})) =
+    have hcoe : (∑' y : range T, μ {y.val} * κ y.val (T ⁻¹' {z.val})) =
         ENNReal.ofReal (∑' y : range T, q y * M y z) := by
       rw [ENNReal.ofReal_tsum_of_nonneg
         (fun y ↦ mul_nonneg (hq_def y ▸ ENNReal.toReal_nonneg) (hM_nn y z)) hsumm_prod]
@@ -429,9 +438,11 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
     rw [hq_def z, hinv z, hcoe, ENNReal.toReal_ofReal
       (tsum_nonneg fun y ↦ mul_nonneg (hq_def y ▸ ENNReal.toReal_nonneg) (hM_nn y z))]
   have hinv₁ : ∀ z, q₁ z = ∑' y : range T, q₁ y * M y z :=
-    hinv_real q₁ μ₁ hq₁_summ (fun _ ↦ rfl) (fun y ↦ measure_ne_top μ₁ _) (hinv_enn θ₁)
+    hinv_real q₁ μ₁ hq₁_summ (fun _ ↦ rfl)
+      (fun y ↦ measure_ne_top μ₁ _) (hinv_enn θ₁)
   have hinv₂ : ∀ z, q₂ z = ∑' y : range T, q₂ y * M y z :=
-    hinv_real q₂ μ₂ hq₂_summ (fun _ ↦ rfl) (fun y ↦ measure_ne_top μ₂ _) (hinv_enn θ₂)
+    hinv_real q₂ μ₂ hq₂_summ (fun _ ↦ rfl)
+      (fun y ↦ measure_ne_top μ₂ _) (hinv_enn θ₂)
   have hq₂_pos : 0 < q₂ t₀ :=
     ENNReal.toReal_pos ht₂ (measure_ne_top μ₂ {t})
   let c : ℝ := q₁ t₀ / q₂ t₀
@@ -459,7 +470,7 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
       _ = ∑' y, (q₁ y * M y z - (c * q₂ y) * M y z) := (hs₁.tsum_sub hs₂).symm
       _ = ∑' y, u y * M y z := tsum_congr fun y ↦ by simp [u, sub_mul]
   let U : range T → ℝ≥0∞ := fun y ↦ ENNReal.ofReal |u y|
-  have hU_le : ∀ z : range T, U z ≤ ∑' y : range T, U y * κ y.1 (T ⁻¹' {z.1}) := by
+  have hU_le : ∀ z : range T, U z ≤ ∑' y : range T, U y * κ y.val (T ⁻¹' {z.val}) := by
     intro z
     have hprod_summ : Summable (fun y : range T ↦ |u y| * M y z) :=
       Summable.of_nonneg_of_le (fun y ↦ mul_nonneg (abs_nonneg _) (hM_nn y z))
@@ -476,11 +487,12 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
       _ ≤ ENNReal.ofReal (∑' y, |u y| * M y z) := ENNReal.ofReal_le_ofReal habs_le
       _ = ∑' y, ENNReal.ofReal (|u y| * M y z) :=
           ENNReal.ofReal_tsum_of_nonneg (fun y ↦ mul_nonneg (abs_nonneg _) (hM_nn y z)) hprod_summ
-      _ = ∑' y, U y * κ y.1 (T ⁻¹' {z.1}) := by
+      _ = ∑' y, U y * κ y.val (T ⁻¹' {z.val}) := by
           refine tsum_congr fun y ↦ ?_
           rw [ENNReal.ofReal_mul (abs_nonneg _), ENNReal.ofReal_toReal (measure_ne_top _ _)]
   have hU_sum_eq :
-      ∑' z : range T, U z = ∑' z : range T, ∑' y : range T, U y * κ y.1 (T ⁻¹' {z.1}) := by
+      ∑' z : range T, U z =
+        ∑' z : range T, ∑' y : range T, U y * κ y.val (T ⁻¹' {z.val}) := by
     refine le_antisymm (tsum_le_tsum hU_le) ?_
     rw [tsum_comm]
     refine tsum_le_tsum fun y ↦ ?_
@@ -494,19 +506,22 @@ theorem IsSufficientStatistic.cond_eq_of_mem_support
     simp [U, this]
   rw [hut₀, eq_comm, tsum_eq_zero_iff] at hU_eq
   have hfiber_rel : ∀ y : range T,
-      μ₁ {y.1} * κ y.1 (T ⁻¹' {t} ∩ A) = ENNReal.ofReal c * (μ₂ {y.1} * κ y.1 (T ⁻¹' {t} ∩ A)) := by
+      μ₁ {y.val} * κ y.val (T ⁻¹' {t} ∩ A) =
+        ENNReal.ofReal c * (μ₂ {y.val} * κ y.val (T ⁻¹' {t} ∩ A)) := by
     intro y
     rcases mul_eq_zero.mp (hU_eq y) with hUy | hκy
-    · have huy : u y = 0 := abs_eq_zero.mp ((ENNReal.ofReal_eq_zero.mp hUy).antisymm (abs_nonneg _))
+    · have huy : u y = 0 :=
+        abs_eq_zero.mp ((ENNReal.ofReal_eq_zero.mp hUy).antisymm (abs_nonneg _))
       have hqy : q₁ y = c * q₂ y := sub_eq_zero.mp huy
-      have hμy : μ₁ {y.1} = ENNReal.ofReal c * μ₂ {y.1} := by
-        rw [← ENNReal.ofReal_toReal (measure_ne_top μ₁ {y.1}),
-          ← ENNReal.ofReal_toReal (measure_ne_top μ₂ {y.1}), ← ENNReal.ofReal_mul hc_nn]
+      have hμy : μ₁ {y.val} = ENNReal.ofReal c * μ₂ {y.val} := by
+        rw [← ENNReal.ofReal_toReal (measure_ne_top μ₁ {y.val}),
+          ← ENNReal.ofReal_toReal (measure_ne_top μ₂ {y.val}), ← ENNReal.ofReal_mul hc_nn]
         exact congrArg ENNReal.ofReal hqy
       rw [hμy, mul_assoc]
-    · have hnull : κ y.1 (T ⁻¹' {t} ∩ A) = 0 := measure_mono_null inter_subset_left hκy
+    · have hnull : κ y.val (T ⁻¹' {t} ∩ A) = 0 := measure_mono_null inter_subset_left hκy
       simp [hnull]
-  have hinter_eq : P θ₁ (T ⁻¹' {t} ∩ A) = ENNReal.ofReal c * P θ₂ (T ⁻¹' {t} ∩ A) := by
+  have hinter_eq :
+      P θ₁ (T ⁻¹' {t} ∩ A) = ENNReal.ofReal c * P θ₂ (T ⁻¹' {t} ∩ A) := by
     rw [hfiber_sum θ₁ ((hT (measurableSet_singleton t)).inter hA),
       hfiber_sum θ₂ ((hT (measurableSet_singleton t)).inter hA), ← ENNReal.tsum_mul_left]
     exact tsum_congr hfiber_rel
@@ -528,8 +543,8 @@ end Structural
 section Factorization
 
 /-- **Discrete Fisher–Neyman Factorization Theorem**: on a countable discrete sample space `Ω`,
-if the singleton masses of `P θ` factor as `P θ {ω} = h ω * g θ (T ω)` with `h ω < ⊤` for all
-`ω : Ω`, then `T` is a sufficient statistic for `P`. -/
+if the singleton masses of `P θ` factor as `P θ {ω} = h ω * g θ (T ω)` with `h ω < ⊤` for
+all `ω : Ω`, then `T` is a sufficient statistic for `P`. -/
 theorem isSufficientStatistic_of_factorization
     {Θ Ω S : Type*} [MeasurableSpace Ω] [Countable Ω] [MeasurableSingletonClass Ω]
     [Nonempty Ω] [MeasurableSpace S] [MeasurableSingletonClass S]
@@ -541,21 +556,22 @@ theorem isSufficientStatistic_of_factorization
   classical
   obtain ⟨h, g, _, hfac⟩ := hfac
   let ω₀ : Ω := Classical.arbitrary Ω
-  let Z : S → ℝ≥0∞ := fun t ↦ ∑' ω : {ω : Ω // T ω = t}, h ω.1
+  let Z : S → ℝ≥0∞ := fun t ↦ ∑' ω : {ω : Ω // T ω = t}, h ω.val
   let κ₀ : S → Measure Ω := fun t ↦
     if hZ : 0 < Z t ∧ Z t ≠ ⊤ then
-      Measure.sum (fun ω : {ω : Ω // T ω = t} ↦ (h ω.1 / Z t) • Measure.dirac ω.1)
+      Measure.sum (fun ω : {ω : Ω // T ω = t} ↦ (h ω.val / Z t) • Measure.dirac ω.val)
     else
       Measure.dirac ω₀
   have hR_count : {t : S | 0 < Z t ∧ Z t ≠ ⊤}.Countable := by
     refine (countable_range T).mono fun t ht ↦ ?_
     by_contra hnot
-    have hemp : IsEmpty {ω : Ω // T ω = t} := ⟨fun x ↦ hnot ⟨x.1, x.2⟩⟩
+    have hemp : IsEmpty {ω : Ω // T ω = t} := ⟨fun x ↦ hnot ⟨x.val, x.property⟩⟩
     have hZ0 : Z t = 0 := tsum_empty
     exact ht.1.ne' hZ0
   have hκ₀_meas : Measurable κ₀ := by
     refine Measure.measurable_of_measurable_coe κ₀ fun A _ ↦ ?_
-    refine measurable_of_eq_on_countable_compl hR_count (c₀ := Measure.dirac ω₀ A) fun t ht ↦ ?_
+    refine measurable_of_eq_on_countable_compl hR_count (c₀ := Measure.dirac ω₀ A)
+      fun t ht ↦ ?_
     simp only [κ₀, mem_ofPred_eq] at ht ⊢
     rw [dite_eq_right fun hZ ↦ absurd hZ ht]
   let κ : Kernel S Ω := ⟨κ₀, hκ₀_meas⟩
@@ -572,12 +588,12 @@ theorem isSufficientStatistic_of_factorization
   refine ⟨κ, hκ_markov, fun θ ↦ Measure.ext_of_singleton fun ω ↦ ?_⟩
   have hfiber_mass : ∀ s : S, P θ (T ⁻¹' {s}) = Z s * g θ s := by
     intro s
-    have hunion : T ⁻¹' {s} = ⋃ x : {x : Ω // T x = s}, ({x.1} : Set Ω) := by
+    have hunion : T ⁻¹' {s} = ⋃ x : {x : Ω // T x = s}, ({x.val} : Set Ω) := by
       ext x
       simp [eq_comm]
     rw [hunion, measure_iUnion]
-    · have hterm : ∀ x : {x : Ω // T x = s}, P θ {x.1} = h x.1 * g θ s :=
-        fun x ↦ by rw [hfac θ x.1, x.2]
+    · have hterm : ∀ x : {x : Ω // T x = s}, P θ {x.val} = h x.val * g θ s :=
+        fun x ↦ by rw [hfac θ x.val, x.property]
       simp_rw [hterm, ENNReal.tsum_mul_right]
       rfl
     · intro x₁ x₂ hne
@@ -586,15 +602,16 @@ theorem isSufficientStatistic_of_factorization
       simp only [mem_singleton_iff] at h₁ h₂
       exact hne (Subtype.ext (h₁.symm.trans h₂))
     · intro x
-      exact measurableSet_singleton x.1
-  have hZ_good_of_ne_zero : ∀ {ω' : Ω}, P θ {ω'} ≠ 0 → 0 < Z (T ω') ∧ Z (T ω') ≠ ⊤ := by
+      exact measurableSet_singleton x.val
+  have hZ_good_of_ne_zero :
+      ∀ {ω' : Ω}, P θ {ω'} ≠ 0 → 0 < Z (T ω') ∧ Z (T ω') ≠ ⊤ := by
     intro ω' hω'
     rw [hfac θ ω'] at hω'
     have hh_ne : h ω' ≠ 0 := left_ne_zero_of_mul hω'
     have hg_ne : g θ (T ω') ≠ 0 := right_ne_zero_of_mul hω'
     have hZ_pos : 0 < Z (T ω') :=
       lt_of_lt_of_le (pos_iff_ne_zero.mpr hh_ne)
-        (le_tsum (f := fun x : {x : Ω // T x = T ω'} ↦ h x.1) ⟨ω', rfl⟩)
+        (le_tsum (f := fun x : {x : Ω // T x = T ω'} ↦ h x.val) ⟨ω', rfl⟩)
     have hZ_lt : Z (T ω') * g θ (T ω') < ⊤ := by
       rw [← hfiber_mass (T ω')]
       exact measure_lt_top (P θ) _
@@ -607,9 +624,10 @@ theorem isSufficientStatistic_of_factorization
     lintegral_map (Kernel.measurable_coe κ (measurableSet_singleton ω)) hT, lintegral_countable']
   have htsum_fiber :
       (∑' ω' : Ω, κ (T ω') {ω} * P θ {ω'}) =
-        ∑' ω' : {ω' : Ω // T ω' = T ω}, κ (T ω) {ω} * P θ {ω'.1} := by
+        ∑' ω' : {ω' : Ω // T ω' = T ω}, κ (T ω) {ω} * P θ {ω'.val} := by
     have hind : (∑' ω' : Ω, κ (T ω') {ω} * P θ {ω'}) =
-        ∑' ω' : Ω, {ω' : Ω | T ω' = T ω}.indicator (fun ω' ↦ κ (T ω') {ω} * P θ {ω'}) ω' := by
+        ∑' ω' : Ω,
+          {ω' : Ω | T ω' = T ω}.indicator (fun ω' ↦ κ (T ω') {ω} * P θ {ω'}) ω' := by
       refine tsum_congr fun ω' ↦ ?_
       by_cases hmem : ω' ∈ {ω' : Ω | T ω' = T ω}
       · rw [indicator_of_mem hmem]
@@ -623,20 +641,20 @@ theorem isSufficientStatistic_of_factorization
             dsimp only [κ₀]
             rw [dite_eq_left hZ, Measure.sum_apply _ (measurableSet_singleton ω), tsum_eq_zero_iff]
             intro x
-            have hne : x.1 ≠ ω := fun heq ↦ hmem (x.2.symm.trans (congrArg T heq))
+            have hne : x.val ≠ ω := fun heq ↦ hmem (x.property.symm.trans (congrArg T heq))
             simp [hne]
           simp [hκ_zero]
     rw [hind, ← tsum_subtype {ω' : Ω | T ω' = T ω} (fun ω' ↦ κ (T ω') {ω} * P θ {ω'})]
     refine tsum_congr fun ω' ↦ ?_
-    rw [ω'.2]
+    rw [ω'.property]
   rw [htsum_fiber]
   by_cases hpre : P θ (T ⁻¹' {T ω}) = 0
   · have hω_zero : P θ {ω} = 0 :=
       measure_mono_null (singleton_subset_iff.mpr rfl) hpre
     rw [hω_zero, tsum_eq_zero_iff]
     intro ω'
-    have hω'_zero : P θ {ω'.1} = 0 :=
-      measure_mono_null (singleton_subset_iff.mpr ω'.2) hpre
+    have hω'_zero : P θ {ω'.val} = 0 :=
+      measure_mono_null (singleton_subset_iff.mpr ω'.property) hpre
     simp [hω'_zero]
   · have hZ_good : 0 < Z (T ω) ∧ Z (T ω) ≠ ⊤ := by
       rw [hfiber_mass (T ω)] at hpre
@@ -655,10 +673,11 @@ theorem isSufficientStatistic_of_factorization
         tsum_eq_single ⟨ω, rfl⟩]
       · simp
       · intro x hx
-        have hne : x.1 ≠ ω := fun heq ↦ hx (Subtype.ext heq)
+        have hne : x.val ≠ ω := fun heq ↦ hx (Subtype.ext heq)
         simp [hne]
-    have hsum_pre : (∑' ω' : {ω' : Ω // T ω' = T ω}, P θ {ω'.1}) = P θ (T ⁻¹' {T ω}) := by
-      have hunion : T ⁻¹' {T ω} = ⋃ x : {x : Ω // T x = T ω}, ({x.1} : Set Ω) := by
+    have hsum_pre :
+        (∑' ω' : {ω' : Ω // T ω' = T ω}, P θ {ω'.val}) = P θ (T ⁻¹' {T ω}) := by
+      have hunion : T ⁻¹' {T ω} = ⋃ x : {x : Ω // T x = T ω}, ({x.val} : Set Ω) := by
         ext x
         simp [eq_comm]
       rw [hunion, measure_iUnion]
@@ -668,7 +687,7 @@ theorem isSufficientStatistic_of_factorization
         simp only [mem_singleton_iff] at h₁ h₂
         exact hne (Subtype.ext (h₁.symm.trans h₂))
       · intro x
-        exact measurableSet_singleton x.1
+        exact measurableSet_singleton x.val
     simp_rw [hκ_val]
     rw [ENNReal.tsum_mul_left, hsum_pre, hfiber_mass (T ω), div_eq_mul_inv]
     calc (h ω * (Z (T ω))⁻¹) * (Z (T ω) * g θ (T ω))
@@ -704,7 +723,7 @@ private lemma exists_sample_of_counts {n : ℕ} {I : Type*} [Fintype I] [Decidab
   let e : Fin n ≃ Σ k : I, Fin (c k) := Fintype.equivOfCardEq hcard
   refine ⟨fun i ↦ (e i).1, fun k ↦ ?_⟩
   have hbij : #{i : Fin n | (e i).1 = k} = Fintype.card (Fin (c k)) := by
-    refine Finset.card_bij (fun i hi ↦ ⟨(e i).2, (Finset.mem_filter.mp hi).2 ▸ (e i).2.2⟩)
+    refine Finset.card_bij (fun i hi ↦ ⟨(e i).2, (Finset.mem_filter.mp hi).2 ▸ (e i).2.isLt⟩)
       ?_ ?_ ?_
     · intro i _
       exact Finset.mem_univ _
@@ -774,7 +793,8 @@ theorem isSufficientStatistic_sum_bernoulli (n : ℕ) :
         omega
       have hunion : S₁ ∪ S₀ = Finset.univ := by
         ext i
-        simp only [S₁, S₀, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
+        simp only [S₁, S₀, Finset.mem_union, Finset.mem_filter,
+          Finset.mem_univ, true_and, iff_true]
         exact (hx i).symm
       have hcard_sum : #S₁ + #S₀ = n := by
         rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.card_univ, Fintype.card_fin]
@@ -792,16 +812,18 @@ theorem isSufficientStatistic_sum_bernoulli (n : ℕ) :
       rw [← hunion, Finset.prod_union hdisj]
       have hp1 : ∏ i ∈ S₁, Ber((1 : ℕ), 0, p) {x i} =
           (unitInterval.toNNReal p : ℝ≥0∞) ^ (∑ i : Fin n, x i) := by
-        have hconst : ∀ i ∈ S₁, Ber((1 : ℕ), 0, p) {x i} = (unitInterval.toNNReal p : ℝ≥0∞) := by
+        have hconst : ∀ i ∈ S₁,
+            Ber((1 : ℕ), 0, p) {x i} = (unitInterval.toNNReal p : ℝ≥0∞) := by
           intro i hi
           rw [(Finset.mem_filter.mp hi).2]
           exact bernoulliMeasure_apply_of_mem_of_notMem p (measurableSet_singleton 1) rfl
             (by norm_num)
         rw [Finset.prod_congr rfl hconst, Finset.prod_const, hsum_eq]
       have hp0 : ∏ i ∈ S₀, Ber((1 : ℕ), 0, p) {x i} =
-          (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) ^ (n - ∑ i : Fin n, x i) := by
-        have hconst : ∀ i ∈ S₀,
-            Ber((1 : ℕ), 0, p) {x i} = (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) := by
+          (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) ^
+            (n - ∑ i : Fin n, x i) := by
+        have hconst : ∀ i ∈ S₀, Ber((1 : ℕ), 0, p) {x i} =
+            (unitInterval.toNNReal (unitInterval.symm p) : ℝ≥0∞) := by
           intro i hi
           rw [(Finset.mem_filter.mp hi).2]
           exact bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton 0)
@@ -856,13 +878,14 @@ theorem isSufficientStatistic_sum_generalizedRademacher (n : ℕ) :
 theorem isSufficientStatistic_sum_generalizedRademacher_Ioo (n : ℕ) :
     IsSufficientStatistic
       (fun p : {p : ℝ // 0 < p ∧ p < 1} ↦
-        Measure.pi (fun _ : Fin n ↦ Ber((1 : ℝ), -1, ⟨p.1, p.2.1.le, p.2.2.le⟩)))
+        Measure.pi (fun _ : Fin n ↦ Ber((1 : ℝ), -1, ⟨p.val, p.property.1.le, p.property.2.le⟩)))
       (fun x : Fin n → ℝ ↦ ∑ i, x i) :=
   (isSufficientStatistic_sum_generalizedRademacher n).comp_param
-    (fun p : {p : ℝ // 0 < p ∧ p < 1} ↦ (⟨p.1, p.2.1.le, p.2.2.le⟩ : unitInterval))
+    (fun p : {p : ℝ // 0 < p ∧ p < 1} ↦ (⟨p.val, p.property.1.le, p.property.2.le⟩ : unitInterval))
 
 /-- The category-count vector `x ↦ (fun k ↦ #{i | x i = k})` is sufficient for `n` i.i.d.
-categorical trials `TauCeti.Probability.categoricalMeasure p` over `Convexity.StdSimplex ℝ≥0 I`. -/
+categorical trials `TauCeti.Probability.categoricalMeasure p` over
+`Convexity.StdSimplex ℝ≥0 I`. -/
 theorem isSufficientStatistic_counts_categorical (n : ℕ) {I : Type*}
     [Fintype I] [DecidableEq I] [MeasurableSpace I] [MeasurableSingletonClass I]
     [Nonempty I] :
@@ -879,22 +902,23 @@ theorem isSufficientStatistic_counts_categorical (n : ℕ) {I : Type*}
   · intro p x
     rw [pi_categoricalMeasure_singleton, one_mul]
 
-/-- A scalar weighted sum `x ↦ ∑ i, w (x i)` is sufficient for `n` i.i.d. interior categorical
-trials over `{p : Convexity.StdSimplex ℝ≥0 I // ∀ k, 0 < p.weights k}` if and only if the induced
-linear functional `c ↦ ∑ k, w k * (c k : ℝ)` is injective on the count simplex
+/-- A scalar weighted sum `x ↦ ∑ i, w (x i)` is sufficient for `n` i.i.d. interior
+categorical trials over `{p : Convexity.StdSimplex ℝ≥0 I // ∀ k, 0 < p.weights k}` if and only
+if the induced linear functional `c ↦ ∑ k, w k * (c k : ℝ)` is injective on the count simplex
 `{c : I → ℕ | ∑ k, c k = n}`. -/
 theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
     [Fintype I] [MeasurableSpace I] [MeasurableSingletonClass I]
     [Nonempty I] (w : I → ℝ) :
     IsSufficientStatistic
       (fun p : {p : Convexity.StdSimplex ℝ≥0 I // ∀ k, 0 < p.weights k} ↦
-        Measure.pi (fun _ : Fin n ↦ TauCeti.Probability.categoricalMeasure p.1))
+        Measure.pi (fun _ : Fin n ↦ TauCeti.Probability.categoricalMeasure p.val))
       (fun x : Fin n → I ↦ ∑ i, w (x i)) ↔
-    Set.InjOn (fun c : I → ℕ ↦ ∑ k, w k * (c k : ℝ)) {c : I → ℕ | ∑ k, c k = n} := by
+    Set.InjOn (fun c : I → ℕ ↦ ∑ k, w k * (c k : ℝ))
+      {c : I → ℕ | ∑ k, c k = n} := by
   classical
   let Θ := {p : Convexity.StdSimplex ℝ≥0 I // ∀ k, 0 < p.weights k}
   let P : Θ → Measure (Fin n → I) :=
-    fun p ↦ Measure.pi (fun _ : Fin n ↦ TauCeti.Probability.categoricalMeasure p.1)
+    fun p ↦ Measure.pi (fun _ : Fin n ↦ TauCeti.Probability.categoricalMeasure p.val)
   let C : (Fin n → I) → (I → ℕ) := fun x k ↦ #{i | x i = k}
   let f : (I → ℕ) → ℝ := fun c ↦ ∑ k, w k * (c k : ℝ)
   let Δ : Set (I → ℕ) := {c : I → ℕ | ∑ k, c k = n}
@@ -924,7 +948,7 @@ theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
       rw [pi_categoricalMeasure_singleton]
       rw [Finset.prod_ne_zero_iff]
       intro k _
-      exact pow_ne_zero _ (ENNReal.coe_ne_zero.mpr (θ.2 k).ne')
+      exact pow_ne_zero _ (ENNReal.coe_ne_zero.mpr (θ.property k).ne')
     have hsupp_t : ∀ θ : Θ, (P θ).map (f ∘ C) {t} ≠ 0 := by
       intro θ
       rw [Measure.map_apply hfC_meas (measurableSet_singleton t)]
@@ -947,7 +971,8 @@ theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
     have hθ₀_eq : P θ₀ {x₁} = P θ₀ {x₂} := by
       rw [pi_categoricalMeasure_singleton, pi_categoricalMeasure_singleton]
       have hconst : ∀ (c : I → ℕ), ∑ k, c k = n →
-          (∏ k : I, (p₀.weights k : ℝ≥0∞) ^ c k) = ((1 : ℝ≥0∞) / (m : ℝ≥0∞)) ^ n := by
+          (∏ k : I, (p₀.weights k : ℝ≥0∞) ^ c k) =
+            ((1 : ℝ≥0∞) / (m : ℝ≥0∞)) ^ n := by
         intro c hc
         have hterm : ∀ k : I,
             (p₀.weights k : ℝ≥0∞) ^ c k = ((1 : ℝ≥0∞) / (m : ℝ≥0∞)) ^ c k := by
@@ -962,7 +987,8 @@ theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
       inter_eq_right.mpr (singleton_subset_iff.mpr rfl)
     have hi₂ : (f ∘ C) ⁻¹' {t} ∩ {x₂} = {x₂} :=
       inter_eq_right.mpr (singleton_subset_iff.mpr hf_val.symm)
-    have hcond₀ : (P θ₀)[{x₁} | (f ∘ C) ⁻¹' {t}] = (P θ₀)[{x₂} | (f ∘ C) ⁻¹' {t}] := by
+    have hcond₀ :
+        (P θ₀)[{x₁} | (f ∘ C) ⁻¹' {t}] = (P θ₀)[{x₂} | (f ∘ C) ⁻¹' {t}] := by
       rw [cond_apply (hfC_meas (measurableSet_singleton t)),
         cond_apply (hfC_meas (measurableSet_singleton t)), hi₁, hi₂, hθ₀_eq]
     have hP_eq : ∀ θ : Θ, P θ {x₁} = P θ {x₂} := by
@@ -971,7 +997,8 @@ theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
         (measurableSet_singleton x₁)
       have hc₂_cond := hSuff.cond_eq_of_mem_support hfC_meas (hsupp_t θ₀) (hsupp_t θ)
         (measurableSet_singleton x₂)
-      have hcond_eq : (P θ)[{x₁} | (f ∘ C) ⁻¹' {t}] = (P θ)[{x₂} | (f ∘ C) ⁻¹' {t}] :=
+      have hcond_eq :
+          (P θ)[{x₁} | (f ∘ C) ⁻¹' {t}] = (P θ)[{x₂} | (f ∘ C) ⁻¹' {t}] :=
         hc₁_cond.trans (hcond₀.trans hc₂_cond)
       have hm₁ := cond_mul_eq_inter (hfC_meas (measurableSet_singleton t)) {x₁} (P θ)
       have hm₂ := cond_mul_eq_inter (hfC_meas (measurableSet_singleton t)) {x₂} (P θ)
@@ -979,15 +1006,17 @@ theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
       rw [hi₂] at hm₂
       rw [← hm₁, ← hm₂, hcond_eq]
     have hprod_real : ∀ θ : Θ,
-        (∏ k : I, (θ.1.weights k : ℝ) ^ c₁ k) = ∏ k : I, (θ.1.weights k : ℝ) ^ c₂ k := by
+        (∏ k : I, (θ.val.weights k : ℝ) ^ c₁ k) =
+          ∏ k : I, (θ.val.weights k : ℝ) ^ c₂ k := by
       intro θ
       have h := congrArg ENNReal.toReal (hP_eq θ)
       rw [pi_categoricalMeasure_singleton, pi_categoricalMeasure_singleton] at h
-      change (∏ k : I, (θ.1.weights k : ℝ≥0∞) ^ C x₁ k).toReal =
-        (∏ k : I, (θ.1.weights k : ℝ≥0∞) ^ C x₂ k).toReal at h
+      change (∏ k : I, (θ.val.weights k : ℝ≥0∞) ^ C x₁ k).toReal =
+        (∏ k : I, (θ.val.weights k : ℝ≥0∞) ^ C x₂ k).toReal at h
       rw [hCx₁, hCx₂] at h
       have htoReal : ∀ c : I → ℕ,
-          (∏ k : I, (θ.1.weights k : ℝ≥0∞) ^ c k).toReal = ∏ k : I, (θ.1.weights k : ℝ) ^ c k := by
+          (∏ k : I, (θ.val.weights k : ℝ≥0∞) ^ c k).toReal =
+            ∏ k : I, (θ.val.weights k : ℝ) ^ c k := by
         intro c
         rw [ENNReal.toReal_prod]
         refine Finset.prod_congr rfl fun k _ ↦ ?_
@@ -1039,7 +1068,7 @@ theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
         · exact ha₀_pos
         · exact hb₀_pos⟩
       have heval : ∀ c : I → ℕ, ∑ k : I, c k = n →
-          (∏ k : I, (θ_k.1.weights k : ℝ) ^ c k) =
+          (∏ k : I, (θ_k.val.weights k : ℝ) ^ c k) =
             ((1 : ℝ) / ((m : ℝ) + 2)) ^ n *
               (((m : ℝ) + 1) / ((m : ℝ) - 1)) ^ (n - c k₀) := by
         intro c hc
@@ -1049,10 +1078,10 @@ theorem isSufficientStatistic_weighted_categorical_iff (n : ℕ) {I : Type*}
           have := Finset.add_sum_erase Finset.univ c (Finset.mem_univ k₀)
           omega
         rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ k₀)]
-        have hw₀ : (θ_k.1.weights k₀ : ℝ) = 1 / ((m : ℝ) + 2) := by
+        have hw₀ : (θ_k.val.weights k₀ : ℝ) = 1 / ((m : ℝ) + 2) := by
           simp [θ_k, p_k, a₀]
         have hw_other : ∀ k ∈ Finset.univ.erase k₀,
-            (θ_k.1.weights k : ℝ) =
+            (θ_k.val.weights k : ℝ) =
               (1 / ((m : ℝ) + 2)) * (((m : ℝ) + 1) / ((m : ℝ) - 1)) := by
           intro k hk
           have hne : k ≠ k₀ := Finset.ne_of_mem_erase hk
@@ -1096,7 +1125,7 @@ vectors `![1, 0, 1]` and `![0, 2, 0]` both yield weighted sum `0`. -/
 theorem not_isSufficientStatistic_weighted_fin3_fin2 :
     ¬ IsSufficientStatistic
       (fun p : {p : Convexity.StdSimplex ℝ≥0 (Fin 3) // ∀ k, 0 < p.weights k} ↦
-        Measure.pi (fun _ : Fin 2 ↦ TauCeti.Probability.categoricalMeasure p.1))
+        Measure.pi (fun _ : Fin 2 ↦ TauCeti.Probability.categoricalMeasure p.val))
       (fun x : Fin 2 → Fin 3 ↦ ∑ i, (![-1, 0, 1] : Fin 3 → ℝ) (x i)) := by
   rw [isSufficientStatistic_weighted_categorical_iff]
   intro hinj
@@ -1139,18 +1168,20 @@ private lemma base_digits_inj :
       ext k
       refine Fin.cases hmod (fun j ↦ congrFun htail j) k
 
-/-- Positive base-encoding witness: for `n` i.i.d. categorical trials on `Fin m` (`m ≠ 0`), the
-scalar base-`(n + 1)` statistic `x ↦ ∑ i, (n + 1 : ℝ) ^ (x i : ℕ)` is sufficient over the entire
-standard simplex `Convexity.StdSimplex ℝ≥0 (Fin m)`. -/
+/-- Positive base-encoding witness: for `n` i.i.d. categorical trials on `Fin m` (`m ≠ 0`),
+the scalar base-`(n + 1)` statistic `x ↦ ∑ i, (n + 1 : ℝ) ^ (x i : ℕ)` is sufficient over
+the entire standard simplex `Convexity.StdSimplex ℝ≥0 (Fin m)`. -/
 theorem isSufficientStatistic_base_encoding_categorical (m n : ℕ) [NeZero m] :
     IsSufficientStatistic
       (fun p : Convexity.StdSimplex ℝ≥0 (Fin m) ↦
         Measure.pi (fun _ : Fin n ↦ TauCeti.Probability.categoricalMeasure p))
       (fun x : Fin n → Fin m ↦ ∑ i, (((n + 1 : ℕ) : ℝ) ^ (x i : ℕ))) := by
   let C : (Fin n → Fin m) → (Fin m → ℕ) := fun x k ↦ #{i | x i = k}
-  let f : (Fin m → ℕ) → ℝ := fun c ↦ ∑ k : Fin m, (((n + 1 : ℕ) : ℝ) ^ (k : ℕ)) * (c k : ℝ)
+  let f : (Fin m → ℕ) → ℝ :=
+    fun c ↦ ∑ k : Fin m, (((n + 1 : ℕ) : ℝ) ^ (k : ℕ)) * (c k : ℝ)
   let Δ : Set (Fin m → ℕ) := {c : Fin m → ℕ | ∑ k, c k = n}
-  have hcomp_eq : (fun x : Fin n → Fin m ↦ ∑ i, (((n + 1 : ℕ) : ℝ) ^ (x i : ℕ))) = f ∘ C := by
+  have hcomp_eq :
+      (fun x : Fin n → Fin m ↦ ∑ i, (((n + 1 : ℕ) : ℝ) ^ (x i : ℕ))) = f ∘ C := by
     ext x
     simp only [Function.comp_apply, f, C]
     rw [← Finset.sum_fiberwise Finset.univ x (fun i ↦ (((n + 1 : ℕ) : ℝ) ^ (x i : ℕ)))]

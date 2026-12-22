@@ -199,7 +199,7 @@ theorem actHomog_smul (M : GradedP2Module) (d : ℕ) (c : ℂ) (P : MvPolynomial
   · intro e _ he
     have hc : (c • P).coeff e = 0 := MvPolynomial.notMem_support_iff.mp he
     split_ifs
-    · simp only [MvPolynomial.coeff_smul, smul_eq_mul, mul_eq_zero] at hc
+    · simp only [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, mul_eq_zero] at hc
       rcases hc with rfl | h0
       · simp
       · simp [h0]
@@ -273,7 +273,7 @@ theorem actHomog_mul (M : GradedP2Module) {d₁ d₂ : ℕ} {P Q : MvPolynomial 
   have hd1 := hdegP e1 he1
   have hd2 := hdegQ e2 he2
   rw [MvPolynomial.monomial_mul_monomial, M.actHomog_monomial (d₁ + d₂) (e1 + e2) _
-      (by simp only [Finsupp.coe_add, Pi.add_apply]; omega),
+      (by simp only [FunLike.coe_add, Pi.add_apply]; omega),
     M.actHomog_monomial d₂ e2 _ hd2, map_smul, M.actHomog_monomial d₁ e1 _ hd1, map_smul, map_smul]
   rw [smul_smul, mul_comm (Q.coeff e2)]
   congr 1
@@ -399,8 +399,8 @@ def GradedP2Submodule.toModule {M : GradedP2Module} (N : GradedP2Submodule M) : 
   addCommGroup _ := inferInstance
   module _ := inferInstance
   act i k := LinearMap.codRestrict (N.sub (k + 1)) ((M.act i k).comp (N.sub k).subtype)
-    fun x ↦ N.act_mem i k x.2
-  act_comm i j k x := Subtype.ext (M.act_comm i j k x.1)
+    fun x ↦ N.act_mem i k x.property
+  act_comm i j k x := Subtype.ext (M.act_comm i j k x.val)
 
 /-- Inclusion morphism `N → M` of a graded submodule. -/
 def GradedP2Submodule.inclusion {M : GradedP2Module} (N : GradedP2Submodule M) :
@@ -1310,16 +1310,16 @@ theorem cechComplex_pi_eulerChar {ι : Type} [Fintype ι] (M : ι → GradedP2Mo
       (cechComplex (gradedPi M)).eulerChar = ∑ i, (cechComplex (M i)).eulerChar := by
   classical
   suffices hsub : ∀ s : Finset ι,
-      (cechComplex (gradedPi fun i : s ↦ M i.1)).IsFiniteCohomology ∧
-      (cechComplex (gradedPi fun i : s ↦ M i.1)).eulerChar =
+      (cechComplex (gradedPi fun i : s ↦ M i.val)).IsFiniteCohomology ∧
+      (cechComplex (gradedPi fun i : s ↦ M i.val)).eulerChar =
         ∑ i ∈ s, (cechComplex (M i)).eulerChar by
-    let f : GradedP2Hom (gradedPi M) (gradedPi fun i : (Finset.univ : Finset ι) ↦ M i.1) :=
+    let f : GradedP2Hom (gradedPi M) (gradedPi fun i : (Finset.univ : Finset ι) ↦ M i.val) :=
       { map := fun _ ↦
-          { toFun := fun x i ↦ x i.1,
+          { toFun := fun x i ↦ x i.val,
             map_add' := fun _ _ ↦ rfl,
             map_smul' := fun _ _ ↦ rfl },
         map_act := fun _ _ _ ↦ rfl }
-    let g : GradedP2Hom (gradedPi fun i : (Finset.univ : Finset ι) ↦ M i.1) (gradedPi M) :=
+    let g : GradedP2Hom (gradedPi fun i : (Finset.univ : Finset ι) ↦ M i.val) (gradedPi M) :=
       { map := fun _ ↦
           { toFun := fun x i ↦ x ⟨i, Finset.mem_univ i⟩,
             map_add' := fun _ _ ↦ rfl,
@@ -1331,57 +1331,63 @@ theorem cechComplex_pi_eulerChar {ι : Type} [Fintype ι] (M : ι → GradedP2Mo
   intro s
   induction s using Finset.induction with
   | empty =>
-    have hsub0 : ∀ x : (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.1)).H0, x = 0 := by
+    have hsub0 : ∀ x : (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.val)).H0, x = 0 := by
       rintro ⟨⟨a, b, c⟩, _⟩; apply Subtype.ext; apply Prod.ext
       · induction a using Quotient.ind with | _ p =>
         change GradedLoc.mk _ _ = GradedLoc.mk _ _
         rw [GradedLoc.mk_eq_iff]
-        exact ⟨p.1, le_rfl, Nat.zero_le _, funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+        exact ⟨p.1, le_rfl, Nat.zero_le _, funext fun i ↦
+            (Finset.notMem_empty i.val i.property).elim⟩
       · apply Prod.ext
         · induction b using Quotient.ind with | _ p =>
           change GradedLoc.mk _ _ = GradedLoc.mk _ _
           rw [GradedLoc.mk_eq_iff]
-          exact ⟨p.1, le_rfl, Nat.zero_le _, funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+          exact ⟨p.1, le_rfl, Nat.zero_le _, funext fun i ↦
+              (Finset.notMem_empty i.val i.property).elim⟩
         · induction c using Quotient.ind with | _ p =>
           change GradedLoc.mk _ _ = GradedLoc.mk _ _
           rw [GradedLoc.mk_eq_iff]
-          exact ⟨p.1, le_rfl, Nat.zero_le _, funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
-    have hsub1 : ∀ x : (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.1)).H1, x = 0 := by
+          exact ⟨p.1, le_rfl, Nat.zero_le _, funext fun i ↦
+              (Finset.notMem_empty i.val i.property).elim⟩
+    have hsub1 : ∀ x : (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.val)).H1, x = 0 := by
       intro x; obtain ⟨⟨⟨a, b, c⟩, _⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
       rw [Submodule.Quotient.mk_eq_zero]; refine ⟨0, ?_⟩
       rw [map_zero]; apply Prod.ext
       · induction a using Quotient.ind with | _ p =>
         change GradedLoc.mk _ _ = GradedLoc.mk _ _
         rw [GradedLoc.mk_eq_iff]
-        exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+        exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦
+            (Finset.notMem_empty i.val i.property).elim⟩
       · apply Prod.ext
         · induction b using Quotient.ind with | _ p =>
           change GradedLoc.mk _ _ = GradedLoc.mk _ _
           rw [GradedLoc.mk_eq_iff]
-          exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+          exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦
+              (Finset.notMem_empty i.val i.property).elim⟩
         · induction c using Quotient.ind with | _ p =>
           change GradedLoc.mk _ _ = GradedLoc.mk _ _
           rw [GradedLoc.mk_eq_iff]
-          exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
-    have hsub2 : ∀ x : (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.1)).H2, x = 0 := by
+          exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦
+              (Finset.notMem_empty i.val i.property).elim⟩
+    have hsub2 : ∀ x : (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.val)).H2, x = 0 := by
       intro x; obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ x
       rw [Submodule.Quotient.mk_eq_zero]; refine ⟨0, ?_⟩
       rw [map_zero]
       induction a using Quotient.ind with | _ p =>
       change GradedLoc.mk _ _ = GradedLoc.mk _ _
       rw [GradedLoc.mk_eq_iff]
-      exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦ (Finset.notMem_empty i.1 i.2).elim⟩
+      exact ⟨p.1, Nat.zero_le _, le_rfl, funext fun i ↦ (Finset.notMem_empty i.val i.property).elim⟩
     have h0 := finite_eulerChar_zero_of_subsingleton
-      (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.1))
+      (cechComplex (gradedPi fun i : (∅ : Finset ι) ↦ M i.val))
       ⟨fun x y ↦ (hsub0 x).trans (hsub0 y).symm⟩
       ⟨fun x y ↦ (hsub1 x).trans (hsub1 y).symm⟩
       ⟨fun x y ↦ (hsub2 x).trans (hsub2 y).symm⟩
     simpa [Finset.sum_empty] using h0
   | insert a s ha ih =>
-    let f : GradedP2Hom (M a) (gradedPi fun i : (insert a s : Finset ι) ↦ M i.1) :=
+    let f : GradedP2Hom (M a) (gradedPi fun i : (insert a s : Finset ι) ↦ M i.val) :=
       { map := fun k ↦
           { toFun := fun x i ↦
-              if h : i.1 = a then Eq.rec (motive := fun c _ ↦ (M c).piece k) x h.symm else 0,
+              if h : i.val = a then Eq.rec (motive := fun c _ ↦ (M c).piece k) x h.symm else 0,
             map_add' := fun x y ↦ funext fun i ↦ by
               rcases i with ⟨j, hj⟩
               change (if h : j = a then Eq.rec (motive := fun c _ ↦ (M c).piece k) (x + y) h.symm
@@ -1408,10 +1414,10 @@ theorem cechComplex_pi_eulerChar {ι : Type} [Fintype ι] (M : ι → GradedP2Mo
           by_cases h : l = a
           · subst h; simp
           · simp [h] }
-    let g : GradedP2Hom (gradedPi fun i : (insert a s : Finset ι) ↦ M i.1)
-        (gradedPi fun i : s ↦ M i.1) :=
+    let g : GradedP2Hom (gradedPi fun i : (insert a s : Finset ι) ↦ M i.val)
+        (gradedPi fun i : s ↦ M i.val) :=
       { map := fun _ ↦
-          { toFun := fun x i ↦ x ⟨i.1, Finset.mem_insert_of_mem i.2⟩,
+          { toFun := fun x i ↦ x ⟨i.val, Finset.mem_insert_of_mem i.property⟩,
             map_add' := fun _ _ ↦ rfl,
             map_smul' := fun _ _ ↦ rfl },
         map_act := fun _ _ _ ↦ rfl }
@@ -1424,8 +1430,8 @@ theorem cechComplex_pi_eulerChar {ι : Type} [Fintype ι] (M : ι → GradedP2Mo
             at h
           simpa using h)
         (fun k x ↦ funext fun i ↦ by
-          have hne : i.1 ≠ a := fun h ↦ ha (h ▸ i.2)
-          change (if h : i.1 = a then Eq.rec (motive := fun c _ ↦ (M c).piece k) x h.symm
+          have hne : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
+          change (if h : i.val = a then Eq.rec (motive := fun c _ ↦ (M c).piece k) x h.symm
             else 0) = 0
           simp [hne])
         (fun k y hy ↦ by
@@ -1440,12 +1446,12 @@ theorem cechComplex_pi_eulerChar {ι : Type} [Fintype ι] (M : ι → GradedP2Mo
             have h0 := congr_fun hy ⟨j, hi⟩
             simp only [h, ↓reduceDIte]
             exact h0.symm)
-        (fun j k c ↦ ⟨0, fun i ↦ if h : i.1 ∈ s then (M i.1).castPiece (by omega)
-            (c ⟨i.1, h⟩) else 0,
+        (fun j k c ↦ ⟨0, fun i ↦ if h : i.val ∈ s then (M i.val).castPiece (by omega)
+            (c ⟨i.val, h⟩) else 0,
           funext fun i ↦ by
-            change (if h : i.1 ∈ s then (M i.1).castPiece (by omega) (c ⟨i.1, h⟩) else 0) =
-              (M i.1).actPow j 0 k (c i)
-            simp only [i.2, ↓reduceDIte, GradedP2Module.actPow_zero]⟩)
+            change (if h : i.val ∈ s then (M i.val).castPiece (by omega) (c ⟨i.val, h⟩) else 0) =
+              (M i.val).actPow j 0 k (c i)
+            simp only [i.property, ↓reduceDIte, GradedP2Module.actPow_zero]⟩)
     have hBfin := ThreeTermComplex.isFiniteCohomology_mid hses (hfin a) ih.1
     refine ⟨hBfin, ?_⟩
     rw [ThreeTermComplex.eulerChar_ses hses (hfin a) hBfin ih.1, ih.2, Finset.sum_insert ha]

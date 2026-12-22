@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 public import PaperLib.Combinatorics.GraphMinor.Contraction
 public import Mathlib.Topology.MetricSpace.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
@@ -10,8 +11,7 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Constructions
 Algorithmic and metric-coarsening primitives on `SimpleGraph`:
 
 1. **Maximal independent sets and greedy neighbor-marking**: neighbor-domination
-   characterization of `Maximal G.IsIndepSet`, the independent-set degree-sum bound
-   `∑ v ∈ S, G.degree v ≤ G.edgeFinset.card`, greedy neighbor-marking independent sets
+   characterization of `Maximal G.IsIndepSet`, greedy neighbor-marking independent sets
    (`greedyIndepSetAux`, `greedyIndepSet`), inspection counting (`greedyMarkInspectionsAux`,
    `greedyMarkInspections`), exact equality with the selected degree sum, and the sharp
    $O(|V| + |E|)$ work bound.
@@ -31,7 +31,6 @@ Algorithmic and metric-coarsening primitives on `SimpleGraph`:
 
 * `SimpleGraph.maximal_isIndepSet_iff_forall_exists_adj`,
   `SimpleGraph.maximal_isIndepSet_coe_iff`,
-  `SimpleGraph.IsIndepSet.sum_degree_le_card_edgeFinset`,
   `SimpleGraph.greedyIndepSetAux`, `SimpleGraph.greedyIndepSet`,
   `SimpleGraph.greedyMarkInspectionsAux`, `SimpleGraph.greedyMarkInspections`,
   `SimpleGraph.greedyIndepSet_subset_toFinset`, `SimpleGraph.isIndepSet_greedyIndepSet`,
@@ -114,29 +113,6 @@ theorem maximal_isIndepSet_coe_iff {G : SimpleGraph V} {S : Finset V} :
     Maximal G.IsIndepSet (S : Set V) ↔
       G.IsIndepSet (S : Set V) ∧ ∀ w, w ∉ S → ∃ u ∈ S, G.Adj u w := by
   simpa only [Finset.mem_coe] using maximal_isIndepSet_iff_forall_exists_adj (G := G) (S := S)
-
-/-- For any independent finset `S` in a finite simple graph `G`, the sum of degrees of vertices in
-`S` is at most the number of edges of `G`, because no edge has both endpoints in `S`. -/
-theorem IsIndepSet.sum_degree_le_card_edgeFinset [Fintype V]
-    {G : SimpleGraph V} [DecidableRel G.Adj] [Fintype G.edgeSet]
-    {S : Finset V} (hS : G.IsIndepSet (S : Set V)) :
-    ∑ v ∈ S, G.degree v ≤ G.edgeFinset.card := by
-  have hcard : ∑ v ∈ S, G.degree v = (S.sigma fun v ↦ G.neighborFinset v).card := by
-    rw [Finset.card_sigma]
-    exact Finset.sum_congr rfl fun v _ ↦ (G.card_neighborFinset_eq_degree v).symm
-  rw [hcard]
-  refine Finset.card_le_card_of_injOn (fun p ↦ s(p.1, p.2)) ?_ ?_
-  · intro p hp
-    rcases Finset.mem_sigma.mp hp with ⟨_, hp2⟩
-    exact G.mem_edgeFinset.mpr (G.mem_edgeSet.mpr ((G.mem_neighborFinset p.1 p.2).mp hp2))
-  · intro p₁ hp₁ p₂ hp₂ heq
-    rcases Finset.mem_sigma.mp hp₁ with ⟨hp₁S, hp₁N⟩
-    rcases Finset.mem_sigma.mp hp₂ with ⟨hp₂S, hp₂N⟩
-    have hadj₁ : G.Adj p₁.1 p₁.2 := (G.mem_neighborFinset p₁.1 p₁.2).mp hp₁N
-    rcases Sym2.eq_iff.mp heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · cases p₁; cases p₂; simp_all
-    · exact False.elim (hS (Finset.mem_coe.mpr hp₁S) (Finset.mem_coe.mpr hp₂S)
-        (h2 ▸ hadj₁.ne) (h2 ▸ hadj₁))
 
 end MaximalIndepSet
 
@@ -649,7 +625,7 @@ noncomputable def contractIntoInduceIsoContractEdge (G : SimpleGraph V) {v_keep 
     (hne : v_keep ≠ v_drop) :
     (G.contractInto v_keep v_drop).induce {u : V | u ≠ v_drop} ≃g
       G.contractEdge s(v_keep, v_drop) where
-  toFun u := contractProj s(v_keep, v_drop) u.1
+  toFun u := contractProj s(v_keep, v_drop) u.val
   invFun := by
     classical
     refine Quotient.lift (fun x ↦ if h : x = v_drop then ⟨v_keep, hne⟩ else ⟨x, h⟩) ?_
@@ -659,15 +635,15 @@ noncomputable def contractIntoInduceIsoContractEdge (G : SimpleGraph V) {v_keep 
     · rcases Sym2.eq_iff.mp hpair with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [hne]
   left_inv u := by
     classical
-    change (if h : u.1 = v_drop then ⟨v_keep, hne⟩ else ⟨u.1, h⟩) = u
+    change (if h : u.val = v_drop then ⟨v_keep, hne⟩ else ⟨u.val, h⟩) = u
     split_ifs with h
-    · exact False.elim (u.2 h)
+    · exact False.elim (u.property h)
     · rfl
   right_inv c := by
     classical
     obtain ⟨x, rfl⟩ := Quotient.exists_rep c
     change contractProj s(v_keep, v_drop)
-      (if h : x = v_drop then (⟨v_keep, hne⟩ : {u : V | u ≠ v_drop}) else ⟨x, h⟩).1 =
+      (if h : x = v_drop then (⟨v_keep, hne⟩ : {u : V | u ≠ v_drop}) else ⟨x, h⟩).val =
       contractProj s(v_keep, v_drop) x
     by_cases hx : x = v_drop
     · subst hx; simp [contractProj_eq_iff]
@@ -675,34 +651,34 @@ noncomputable def contractIntoInduceIsoContractEdge (G : SimpleGraph V) {v_keep 
   map_rel_iff' := by
     intro u v
     change (G.contractEdge s(v_keep, v_drop)).Adj
-        (contractProj s(v_keep, v_drop) u.1) (contractProj s(v_keep, v_drop) v.1) ↔
-      (G.contractInto v_keep v_drop).Adj u.1 v.1
+        (contractProj s(v_keep, v_drop) u.val) (contractProj s(v_keep, v_drop) v.val) ↔
+      (G.contractInto v_keep v_drop).Adj u.val v.val
     rw [contractEdge_adj_iff, contractInto_adj_iff]
     have hproj_ne :
-        contractProj s(v_keep, v_drop) u.1 ≠ contractProj s(v_keep, v_drop) v.1 ↔
-          u.1 ≠ v.1 := by
-      rw [not_iff_not, contractProj_eq_of_ne_drop v.2]
-      exact ⟨fun h ↦ h.elim id fun ⟨_, h⟩ ↦ False.elim (u.2 h), Or.inl⟩
+        contractProj s(v_keep, v_drop) u.val ≠ contractProj s(v_keep, v_drop) v.val ↔
+          u.val ≠ v.val := by
+      rw [not_iff_not, contractProj_eq_of_ne_drop v.property]
+      exact ⟨fun h ↦ h.elim id fun ⟨_, h⟩ ↦ False.elim (u.property h), Or.inl⟩
     constructor
     · rintro ⟨hcne, x, y, hxy, hx, hy⟩
-      refine ⟨hproj_ne.mp hcne, u.2, v.2, ?_⟩
-      rcases (contractProj_eq_of_ne_drop u.2).mp hx with rfl | ⟨hu_keep, hx_drop⟩ <;>
-        rcases (contractProj_eq_of_ne_drop v.2).mp hy with rfl | ⟨hv_keep, hy_drop⟩
+      refine ⟨hproj_ne.mp hcne, u.property, v.property, ?_⟩
+      rcases (contractProj_eq_of_ne_drop u.property).mp hx with rfl | ⟨hu_keep, hx_drop⟩ <;>
+        rcases (contractProj_eq_of_ne_drop v.property).mp hy with rfl | ⟨hv_keep, hy_drop⟩
       · exact Or.inl hxy
       · exact Or.inr (Or.inr ⟨hv_keep, hy_drop ▸ hxy⟩)
       · exact Or.inr (Or.inl ⟨hu_keep, hx_drop ▸ hxy⟩)
       · subst hx_drop; subst hy_drop; exact False.elim (G.loopless.irrefl _ hxy)
     · rintro ⟨huv, _, _, hadj | ⟨hu_keep, hadj⟩ | ⟨hv_keep, hadj⟩⟩
-      · exact ⟨hproj_ne.mpr huv, u.1, v.1, hadj, rfl, rfl⟩
-      · exact ⟨hproj_ne.mpr huv, v_drop, v.1, hadj,
-          (contractProj_eq_of_ne_drop u.2).mpr (Or.inr ⟨hu_keep, rfl⟩), rfl⟩
-      · exact ⟨hproj_ne.mpr huv, u.1, v_drop, hadj, rfl,
-          (contractProj_eq_of_ne_drop v.2).mpr (Or.inr ⟨hv_keep, rfl⟩)⟩
+      · exact ⟨hproj_ne.mpr huv, u.val, v.val, hadj, rfl, rfl⟩
+      · exact ⟨hproj_ne.mpr huv, v_drop, v.val, hadj,
+          (contractProj_eq_of_ne_drop u.property).mpr (Or.inr ⟨hu_keep, rfl⟩), rfl⟩
+      · exact ⟨hproj_ne.mpr huv, u.val, v_drop, hadj, rfl,
+          (contractProj_eq_of_ne_drop v.property).mpr (Or.inr ⟨hv_keep, rfl⟩)⟩
 
 @[simp, grind =]
 theorem contractIntoInduceIsoContractEdge_apply (G : SimpleGraph V) {v_keep v_drop : V}
     (hne : v_keep ≠ v_drop) (u : {u : V | u ≠ v_drop}) :
-    G.contractIntoInduceIsoContractEdge hne u = contractProj s(v_keep, v_drop) u.1 := rfl
+    G.contractIntoInduceIsoContractEdge hne u = contractProj s(v_keep, v_drop) u.val := rfl
 
 @[simp, grind =]
 theorem contractIntoInduceIsoContractEdge_symm_apply_of_ne (G : SimpleGraph V) {v_keep v_drop : V}
@@ -738,10 +714,10 @@ private lemma ncard_edgeSet_contractInto_eq_induce (G : SimpleGraph V)
       ((G.contractInto v_keep v_drop).induce {u : V | u ≠ v_drop}).edgeSet.ncard := by
   symm
   refine Set.BijOn.ncard_eq (f := Sym2.map Subtype.val) ⟨?_, ?_, ?_⟩
-  · intro e he; induction e with | h x y => simpa [Sym2.map_mk] using he
+  · intro e he; induction e with | mk x y => simpa [Sym2.map_mk] using he
   · intro _ _ _ _ heq; exact Sym2.map.injective Subtype.val_injective heq
   · intro e he
-    induction e with | h x y =>
+    induction e with | mk x y =>
       have hadj : (G.contractInto v_keep v_drop).Adj x y :=
         (G.contractInto v_keep v_drop).mem_edgeSet.mp he
       exact ⟨s(⟨x, hadj.2.1⟩, ⟨y, hadj.2.2.1⟩), hadj, rfl⟩
@@ -755,10 +731,10 @@ theorem ncard_edgeSet_contractInto_eq_ncard_contractEdge (G : SimpleGraph V)
   rw [ncard_edgeSet_contractInto_eq_induce G v_keep v_drop]
   let φ := G.contractIntoInduceIsoContractEdge hne
   refine Set.BijOn.ncard_eq (f := Sym2.map φ) ⟨?_, ?_, ?_⟩
-  · intro e he; induction e with | h x y => simpa [Sym2.map_mk] using φ.map_rel_iff.mpr he
+  · intro e he; induction e with | mk x y => simpa [Sym2.map_mk] using φ.map_rel_iff.mpr he
   · intro _ _ _ _ heq; exact Sym2.map.injective φ.injective heq
   · intro e he
-    induction e with | h c₁ c₂ =>
+    induction e with | mk c₁ c₂ =>
       refine ⟨s(φ.symm c₁, φ.symm c₂), ?_, by simp [Sym2.map_mk]⟩
       simpa using φ.symm.map_rel_iff.mpr ((G.contractEdge s(v_keep, v_drop)).mem_edgeSet.mp he)
 
@@ -785,7 +761,7 @@ theorem card_edgeFinset_contractInto_le (G : SimpleGraph V) (v_keep v_drop : V)
       e ∈ (G.contractInto v_keep v_drop).edgeSet → e ∉ G.edgeSet →
         ∃ u, u ≠ v_keep ∧ u ≠ v_drop ∧ e = s(v_keep, u) ∧ G.Adj v_drop u := by
     intro e he hG
-    induction e with | h x y =>
+    induction e with | mk x y =>
       rcases (G.contractInto v_keep v_drop).mem_edgeSet.mp he with
         ⟨hxy, hx, hy, hadj | ⟨rfl, hadj⟩ | ⟨rfl, hadj⟩⟩
       · exact False.elim (hG (G.mem_edgeSet.mpr hadj))
@@ -794,7 +770,7 @@ theorem card_edgeFinset_contractInto_le (G : SimpleGraph V) (v_keep v_drop : V)
   have hnot_mem_drop : ∀ {e : Sym2 V},
       e ∈ (G.contractInto v_keep v_drop).edgeSet → v_drop ∉ e := by
     intro e he
-    induction e with | h a b =>
+    induction e with | mk a b =>
       have hadj := (G.contractInto v_keep v_drop).mem_edgeSet.mp he
       exact fun hmem ↦ (Sym2.mem_iff.mp hmem).elim (fun h ↦ hadj.2.1 h.symm)
         fun h ↦ hadj.2.2.1 h.symm
@@ -927,8 +903,8 @@ theorem nearestNeighborSpacing_real_finset_witness :
         (⊤ : SimpleGraph S).nearestNeighborSpacing_le_dist_of_adj hadj
     · rw [(⊤ : SimpleGraph S).le_nearestNeighborSpacing_iff hne]
       intro w hadj
-      have hw : w.1 = 0 ∨ w.1 = 1 ∨ w.1 = 4 := by
-        simpa only [S, Finset.mem_insert, Finset.mem_singleton] using w.2
+      have hw : w.val = 0 ∨ w.val = 1 ∨ w.val = 4 := by
+        simpa only [S, Finset.mem_insert, Finset.mem_singleton] using w.property
       rcases hw with h0 | h1 | h4
       · exact False.elim (hadj (Subtype.ext h0.symm))
       · simp [v₀, Subtype.dist_eq, Real.dist_eq, h1]

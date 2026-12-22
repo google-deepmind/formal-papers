@@ -2,11 +2,10 @@ module
 
 public import PaperLib.LinearAlgebra.ExteriorAlgebra.PluckerQuadric.Basic
 public import Mathlib.LinearAlgebra.ExteriorPower.HodgeStar
+public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 
-import PaperLib.LinearAlgebra.ExteriorAlgebra.HodgeStar.Algebra
 import PaperLib.LinearAlgebra.ExteriorAlgebra.HodgeStar.BilinearExtension
-import PaperLib.LinearAlgebra.ExteriorAlgebra.HodgeStar.Discriminant
-import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.BilinearForm.BasisToDual
 
 /-!
 # Rank-`4` Hodge Star, Self-Dual/Anti-Self-Dual Splitting, and Non-Decomposability Witnesses
@@ -21,16 +20,16 @@ identity when `2 ∈ Rˣ`, and rank-`4` non-decomposability and separation witne
 
 ## Main declarations
 
-- `Module.Basis.orthonormalBilinForm`, `Module.Basis.rankFourHodgeStar`,
-  `Module.Basis.rankFourHodgeStar_eq_hodgeStar`, `Module.Basis.rankFourHodgeStar_rankFourHodgeStar`,
-  `Module.Basis.rankFourHodgeStar_trans_self`
+- `Module.Basis.toDual_exteriorPower_bivector`, `Module.Basis.toDual_exteriorPower_two_apply`,
+  `Module.Basis.rankFourHodgeStar`, `Module.Basis.rankFourHodgeStar_eq_hodgeStar`,
+  `Module.Basis.rankFourHodgeStar_rankFourHodgeStar`, `Module.Basis.rankFourHodgeStar_trans_self`
 - `Module.Basis.selfDualBivectors`, `Module.Basis.antiSelfDualBivectors`,
   `Module.Basis.selfDualGen`, `Module.Basis.antiSelfDualGen`,
   `Module.Basis.selfDualBasis`, `Module.Basis.antiSelfDualBasis`
-- `Module.Basis.orthonormalBilinForm_exteriorPower_eq_zero_of_selfDual`,
+- `Module.Basis.toDual_exteriorPower_eq_zero_of_selfDual`,
   `Module.Basis.orthogonalBilin_selfDualBivectors`,
   `Module.Basis.isCompl_selfDualBivectors_antiSelfDualBivectors`,
-  `Module.Basis.orthonormalBilinForm_exteriorPower_eq_add_proj`,
+  `Module.Basis.toDual_exteriorPower_eq_add_proj`,
   `Module.Basis.two_mul_pluckerQuadraticForm_eq_sub_selfDual_antiSelfDual`
 - `Module.Basis.not_exists_ιMulti_eq_bivector_zero_one_add_two_three`,
   `Module.Basis.bivector_zero_one_notMem_selfDual_and_antiSelfDual`,
@@ -47,64 +46,27 @@ noncomputable section RankFourHodgeStar
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
-/-- **The `b`-orthonormal symmetric bilinear form** `B_b : LinearMap.BilinForm R M` attached to any
-basis `b : Module.Basis ι R M`, characterized by `B_b (b i) (b j) = δ_{i, j}`. -/
-def orthonormalBilinForm {ι : Type*} (b : Module.Basis ι R M) : LinearMap.BilinForm R M :=
-  b.constr R b.coord
+/-- For any finite basis `b` with decidable index equality, `b.toDual` is bijective. -/
+theorem bijective_toDual {ι : Type*} [DecidableEq ι] [Finite ι] (b : Module.Basis ι R M) :
+    Function.Bijective b.toDual :=
+  b.toDualEquiv.bijective
 
-/-- Definitional unfolding of `Module.Basis.orthonormalBilinForm`. -/
-theorem orthonormalBilinForm_def {ι : Type*} (b : Module.Basis ι R M) :
-    b.orthonormalBilinForm = b.constr R b.coord :=
-  rfl
-
-private theorem orthonormalBilinForm_eq_toDual {ι : Type*} [DecidableEq ι]
-    (b : Module.Basis ι R M) :
-    (b.orthonormalBilinForm : M →ₗ[R] Module.Dual R M) = b.toDual :=
-  b.ext fun i ↦ by rw [orthonormalBilinForm_def, Module.Basis.constr_basis, b.coe_toDual_self]
-
-/-- Evaluation of `b.orthonormalBilinForm` on basis vectors `b i` and `b j` equals `δ_{i, j}`. -/
-@[simp, grind =]
-theorem orthonormalBilinForm_basis {ι : Type*} [DecidableEq ι] (b : Module.Basis ι R M)
-    (i j : ι) :
-    b.orthonormalBilinForm (b i) (b j) = if i = j then 1 else 0 := by
-  rw [b.orthonormalBilinForm_eq_toDual, b.toDual_apply]
-
-/-- Coordinate sum expansion `b.orthonormalBilinForm x y = ∑ i, b.coord i x * b.coord i y`. -/
-theorem orthonormalBilinForm_apply {ι : Type*} [Fintype ι] (b : Module.Basis ι R M) (x y : M) :
-    b.orthonormalBilinForm x y = ∑ i : ι, b.coord i x * b.coord i y := by
-  conv_lhs => rw [← b.sum_repr x]
-  simp [orthonormalBilinForm_def, LinearMap.sum_apply, LinearMap.smul_apply,
-    Module.Basis.coord_apply, smul_eq_mul]
-
-/-- The `b`-orthonormal bilinear form `b.orthonormalBilinForm` is symmetric. -/
-theorem isSymm_orthonormalBilinForm {ι : Type*} (b : Module.Basis ι R M) :
-    b.orthonormalBilinForm.IsSymm := by
-  classical
-  exact LinearMap.isSymm_iff_eq_flip.mpr (b.ext fun i ↦ b.ext fun j ↦ by simp [eq_comm])
-
-/-- For any finite basis `b`, `b.orthonormalBilinForm` is bijective as a map `M →ₗ[R] Dual R M`. -/
-theorem bijective_orthonormalBilinForm {ι : Type*} [Finite ι] (b : Module.Basis ι R M) :
-    Function.Bijective b.orthonormalBilinForm := by
-  classical
-  rw [b.orthonormalBilinForm_eq_toDual]
-  exact b.toDualEquiv.bijective
-
-/-- Evaluation of `b.orthonormalBilinForm.exteriorPower 2` on standard basis bivectors
+/-- Evaluation of `LinearMap.BilinForm.exteriorPower b.toDual 2` on standard basis bivectors
 `b.bivector i j` and `b.bivector k l`. -/
 @[simp, grind =]
-theorem orthonormalBilinForm_exteriorPower_bivector (b : Module.Basis (Fin 4) R M)
+theorem toDual_exteriorPower_bivector (b : Module.Basis (Fin 4) R M)
     (i j k l : Fin 4) :
-    b.orthonormalBilinForm.exteriorPower 2 (b.bivector i j) (b.bivector k l) =
+    LinearMap.BilinForm.exteriorPower b.toDual 2 (b.bivector i j) (b.bivector k l) =
       (if i = k then 1 else 0) * (if j = l then 1 else 0) -
         (if i = l then 1 else 0) * (if j = k then 1 else 0) := by
-  rw [bivector_def, bivector_def, b.orthonormalBilinForm.exteriorPower_ιMulti_ιMulti,
+  rw [bivector_def, bivector_def, LinearMap.BilinForm.exteriorPower_ιMulti_ιMulti,
     Matrix.det_fin_two]
-  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, orthonormalBilinForm_basis]
+  simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, b.toDual_apply]
 
-/-- Coordinate formula for `b.orthonormalBilinForm.exteriorPower 2` on `⋀[R]^2 M`. -/
-theorem orthonormalBilinForm_exteriorPower_two_apply (b : Module.Basis (Fin 4) R M)
+/-- Coordinate formula for `LinearMap.BilinForm.exteriorPower b.toDual 2` on `⋀[R]^2 M`. -/
+theorem toDual_exteriorPower_two_apply (b : Module.Basis (Fin 4) R M)
     (x y : ⋀[R]^2 M) :
-    b.orthonormalBilinForm.exteriorPower 2 x y =
+    LinearMap.BilinForm.exteriorPower b.toDual 2 x y =
       b.bivectorCoord 0 1 (by decide) x * b.bivectorCoord 0 1 (by decide) y +
         b.bivectorCoord 0 2 (by decide) x * b.bivectorCoord 0 2 (by decide) y +
         b.bivectorCoord 0 3 (by decide) x * b.bivectorCoord 0 3 (by decide) y +
@@ -113,20 +75,20 @@ theorem orthonormalBilinForm_exteriorPower_two_apply (b : Module.Basis (Fin 4) R
         b.bivectorCoord 2 3 (by decide) x * b.bivectorCoord 2 3 (by decide) y := by
   conv_lhs => rw [b.eq_sum_bivectorCoord_smul_bivector x, b.eq_sum_bivectorCoord_smul_bivector y]
   simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-    orthonormalBilinForm_exteriorPower_bivector, Fin.isValue, Fin.reduceEq, ↓reduceIte]
+    toDual_exteriorPower_bivector, Fin.isValue, Fin.reduceEq, ↓reduceIte]
   ring
 
-/-- The induced form `b.orthonormalBilinForm.exteriorPower 2` on `⋀[R]^2 M` is symmetric. -/
-theorem isSymm_orthonormalBilinForm_exteriorPower_two (b : Module.Basis (Fin 4) R M) :
-    (b.orthonormalBilinForm.exteriorPower 2).IsSymm :=
-  b.isSymm_orthonormalBilinForm.exteriorPower 2
+/-- The induced form `LinearMap.BilinForm.exteriorPower b.toDual 2` on `⋀[R]^2 M` is symmetric. -/
+theorem isSymm_toDual_exteriorPower_two (b : Module.Basis (Fin 4) R M) :
+    (LinearMap.BilinForm.exteriorPower b.toDual 2).IsSymm :=
+  LinearMap.IsSymm.exteriorPower (B := b.toDual) ⟨b.toDual_comm⟩ 2
 
-/-- Symmetry of `b.orthonormalBilinForm.exteriorPower 2` in two-argument form. -/
-theorem orthonormalBilinForm_exteriorPower_two_comm (b : Module.Basis (Fin 4) R M)
+/-- Symmetry of `LinearMap.BilinForm.exteriorPower b.toDual 2` in two-argument form. -/
+theorem toDual_exteriorPower_two_comm (b : Module.Basis (Fin 4) R M)
     (x y : ⋀[R]^2 M) :
-    b.orthonormalBilinForm.exteriorPower 2 x y =
-      b.orthonormalBilinForm.exteriorPower 2 y x :=
-  (b.isSymm_orthonormalBilinForm_exteriorPower_two).eq x y
+    LinearMap.BilinForm.exteriorPower b.toDual 2 x y =
+      LinearMap.BilinForm.exteriorPower b.toDual 2 y x :=
+  (b.isSymm_toDual_exteriorPower_two).eq x y
 
 /-- For any `4`-element basis `b`, wedging on `⋀[R]^2 M` followed by `b.exteriorPowerTopEquiv`
 gives a bijective pairing `⋀[R]^2 M →ₗ[R] Module.Dual R (⋀[R]^2 M)`. -/
@@ -150,15 +112,15 @@ theorem bijective_wedge_compr₂_exteriorPowerTopEquiv (b : Module.Basis (Fin 4)
 /-- **The rank-`4` Hodge star equivalence** `b.rankFourHodgeStar : ⋀[R]^2 M ≃ₗ[R] ⋀[R]^2 M`,
 defined unconditionally over every commutative ring `R` (with zero `Module.finrank` cast) via
 `(_root_.exteriorPower.wedge R M 2 2).compr₂ b.exteriorPowerTopEquiv.toLinearMap` and
-`b.orthonormalBilinForm.exteriorPower 2`. -/
+`LinearMap.BilinForm.exteriorPower b.toDual 2`. -/
 def rankFourHodgeStar (b : Module.Basis (Fin 4) R M) : ⋀[R]^2 M ≃ₗ[R] ⋀[R]^2 M :=
   have : Module.Free R M := Module.Free.of_basis b
   have : Module.Finite R M := Module.Finite.of_basis b
   (LinearEquiv.ofBijective
       ((_root_.exteriorPower.wedge R M 2 2).compr₂ b.exteriorPowerTopEquiv.toLinearMap)
       (bijective_wedge_compr₂_exteriorPowerTopEquiv b)).trans
-    (LinearEquiv.ofBijective (b.orthonormalBilinForm.exteriorPower 2)
-      (b.orthonormalBilinForm.bijective_exteriorPower 2 b.bijective_orthonormalBilinForm)).symm
+    (LinearEquiv.ofBijective (LinearMap.BilinForm.exteriorPower b.toDual 2)
+      (LinearMap.BilinForm.bijective_exteriorPower b.toDual 2 b.bijective_toDual)).symm
 
 /-- Definitional unfolding of `Module.Basis.rankFourHodgeStar`. -/
 theorem rankFourHodgeStar_def (b : Module.Basis (Fin 4) R M) :
@@ -168,48 +130,52 @@ theorem rankFourHodgeStar_def (b : Module.Basis (Fin 4) R M) :
       (LinearEquiv.ofBijective
           ((_root_.exteriorPower.wedge R M 2 2).compr₂ b.exteriorPowerTopEquiv.toLinearMap)
           (bijective_wedge_compr₂_exteriorPowerTopEquiv b)).trans
-        (LinearEquiv.ofBijective (b.orthonormalBilinForm.exteriorPower 2)
-          (b.orthonormalBilinForm.bijective_exteriorPower 2
-            b.bijective_orthonormalBilinForm)).symm :=
+        (LinearEquiv.ofBijective (LinearMap.BilinForm.exteriorPower b.toDual 2)
+          (LinearMap.BilinForm.bijective_exteriorPower b.toDual 2
+            b.bijective_toDual)).symm :=
   rfl
 
 /-- Defining adjunction `B_{b, ∧²}(⋆_b x, y) = vol_b(x ∧ y)` for `b.rankFourHodgeStar`. -/
 @[simp, grind =]
-theorem orthonormalBilinForm_exteriorPower_rankFourHodgeStar (b : Module.Basis (Fin 4) R M)
+theorem toDual_exteriorPower_rankFourHodgeStar (b : Module.Basis (Fin 4) R M)
     (x : ⋀[R]^2 M) :
-    b.orthonormalBilinForm.exteriorPower 2 (b.rankFourHodgeStar x) =
+    LinearMap.BilinForm.exteriorPower b.toDual 2 (b.rankFourHodgeStar x) =
       ((_root_.exteriorPower.wedge R M 2 2).compr₂ b.exteriorPowerTopEquiv.toLinearMap) x := by
   have : Module.Free R M := Module.Free.of_basis b
   have : Module.Finite R M := Module.Finite.of_basis b
-  change (LinearEquiv.ofBijective (b.orthonormalBilinForm.exteriorPower 2)
-    (b.orthonormalBilinForm.bijective_exteriorPower 2 b.bijective_orthonormalBilinForm))
+  change (LinearEquiv.ofBijective (LinearMap.BilinForm.exteriorPower b.toDual 2)
+    (LinearMap.BilinForm.bijective_exteriorPower b.toDual 2 b.bijective_toDual))
       (b.rankFourHodgeStar x) = _
   simp [rankFourHodgeStar_def]
 
 /-- Pointwise adjunction `B_{b, ∧²}(⋆_b x, y) = b.exteriorPowerTopEquiv (x ∧ y)`. -/
-theorem orthonormalBilinForm_exteriorPower_rankFourHodgeStar_apply (b : Module.Basis (Fin 4) R M)
+theorem toDual_exteriorPower_rankFourHodgeStar_apply (b : Module.Basis (Fin 4) R M)
     (x y : ⋀[R]^2 M) :
-    b.orthonormalBilinForm.exteriorPower 2 (b.rankFourHodgeStar x) y =
+    LinearMap.BilinForm.exteriorPower b.toDual 2 (b.rankFourHodgeStar x) y =
       b.exteriorPowerTopEquiv (_root_.exteriorPower.wedge R M 2 2 x y) := by
-  rw [orthonormalBilinForm_exteriorPower_rankFourHodgeStar, LinearMap.compr₂_apply,
-    LinearEquiv.coe_coe]
+  rw [toDual_exteriorPower_rankFourHodgeStar, LinearMap.compr₂_apply,
+    LinearEquiv.coe_toLinearMap]
 
 /-- **Bridge to `exteriorPower.hodgeStar`**: over any nontrivial commutative ring `R`,
 `b.rankFourHodgeStar` coincides with `exteriorPower.hodgeStar` associated to
-`b.orthonormalBilinForm` and `b.exteriorPowerTopEquiv`. -/
+`b.toDual` and `b.exteriorPowerTopEquiv`. -/
 theorem rankFourHodgeStar_eq_hodgeStar [Nontrivial R] [Module.Free R M] [Module.Finite R M]
     (b : Module.Basis (Fin 4) R M) :
     b.rankFourHodgeStar =
-      _root_.exteriorPower.hodgeStar b.orthonormalBilinForm b.bijective_orthonormalBilinForm
+      _root_.exteriorPower.hodgeStar b.toDual b.bijective_toDual
         ((LinearEquiv.ofEq _ _ (by simp [Module.finrank_eq_card_basis b])).trans
           b.exteriorPowerTopEquiv)
         (by simp [Module.finrank_eq_card_basis b]) := by
   have hfin : Module.finrank R M = 4 := by simp [Module.finrank_eq_card_basis b]
   ext x : 1
-  apply (b.orthonormalBilinForm.bijective_exteriorPower 2
-    b.bijective_orthonormalBilinForm).injective
-  rw [orthonormalBilinForm_exteriorPower_rankFourHodgeStar]
-  simpa using (LinearMap.congr_fun
+  apply (LinearMap.BilinForm.bijective_exteriorPower b.toDual 2
+    b.bijective_toDual).injective
+  rw [toDual_exteriorPower_rankFourHodgeStar]
+  change _ = (LinearEquiv.ofBijective (LinearMap.BilinForm.exteriorPower b.toDual 2)
+    (LinearMap.BilinForm.bijective_exteriorPower b.toDual 2 b.bijective_toDual))
+      (_root_.exteriorPower.hodgeStar b.toDual b.bijective_toDual _ _ x)
+  rw [_root_.exteriorPower.hodgeStar_apply, LinearEquiv.apply_symm_apply]
+  exact (LinearMap.congr_fun
     (_root_.exteriorPower.wedgePairing_eq_compr₂_of_finrank_eq 4 hfin (k := 2) (l := 2) rfl
       b.exteriorPowerTopEquiv) x).symm
 
@@ -223,13 +189,14 @@ theorem rankFourHodgeStar_apply (b : Module.Basis (Fin 4) R M) (x : ⋀[R]^2 M) 
         b.bivectorCoord 0 2 (by decide) x • b.bivector 1 3 +
         b.bivectorCoord 0 1 (by decide) x • b.bivector 2 3 := by
   have hcoord : ∀ {i j : Fin 4} (h : i < j) (z : ⋀[R]^2 M),
-      b.bivectorCoord i j h z = b.orthonormalBilinForm.exteriorPower 2 z (b.bivector i j) := by
+      b.bivectorCoord i j h z =
+        LinearMap.BilinForm.exteriorPower b.toDual 2 z (b.bivector i j) := by
     intro i j h z
-    rw [b.orthonormalBilinForm_exteriorPower_two_apply z (b.bivector i j)]
+    rw [b.toDual_exteriorPower_two_apply z (b.bivector i j)]
     fin_cases i <;> fin_cases j <;> first | exact absurd h (by decide) | simp
   refine b.ext_bivectorCoord ?_ ?_ ?_ ?_ ?_ ?_ <;>
     · rw [hcoord _ (b.rankFourHodgeStar x),
-        orthonormalBilinForm_exteriorPower_rankFourHodgeStar_apply, b.exteriorPowerTopEquiv_wedge]
+        toDual_exteriorPower_rankFourHodgeStar_apply, b.exteriorPowerTopEquiv_wedge]
       simp
 
 /-- `b.rankFourHodgeStar` maps `b.bivector 0 1` to `b.bivector 2 3`. -/
@@ -286,14 +253,14 @@ theorem rankFourHodgeStar_symm (b : Module.Basis (Fin 4) R M) :
     b.rankFourHodgeStar.symm = b.rankFourHodgeStar :=
   LinearEquiv.ext fun x ↦ b.rankFourHodgeStar.injective (by simp)
 
-/-- Pairing `x` against `b.rankFourHodgeStar x` under `b.orthonormalBilinForm.exteriorPower 2`
+/-- Pairing `x` against `b.rankFourHodgeStar x` under `LinearMap.BilinForm.exteriorPower b.toDual 2`
 equals `2 * b.pluckerQuadraticForm x`. -/
-theorem orthonormalBilinForm_exteriorPower_self_rankFourHodgeStar (b : Module.Basis (Fin 4) R M)
+theorem toDual_exteriorPower_self_rankFourHodgeStar (b : Module.Basis (Fin 4) R M)
     (x : ⋀[R]^2 M) :
-    b.orthonormalBilinForm.exteriorPower 2 x (b.rankFourHodgeStar x) =
+    LinearMap.BilinForm.exteriorPower b.toDual 2 x (b.rankFourHodgeStar x) =
       2 * b.pluckerQuadraticForm x := by
-  rw [b.orthonormalBilinForm_exteriorPower_two_comm x (b.rankFourHodgeStar x),
-    orthonormalBilinForm_exteriorPower_rankFourHodgeStar_apply, b.exteriorPowerTopEquiv_wedge x x,
+  rw [b.toDual_exteriorPower_two_comm x (b.rankFourHodgeStar x),
+    toDual_exteriorPower_rankFourHodgeStar_apply, b.exteriorPowerTopEquiv_wedge x x,
     pluckerQuadraticForm_apply]
   ring
 
@@ -309,7 +276,7 @@ theorem selfDualBivectors_def (b : Module.Basis (Fin 4) R M) :
 @[simp, grind =]
 theorem mem_selfDualBivectors_iff (b : Module.Basis (Fin 4) R M) {x : ⋀[R]^2 M} :
     x ∈ b.selfDualBivectors ↔ b.rankFourHodgeStar x = x := by
-  rw [selfDualBivectors_def, LinearMap.mem_ker, LinearMap.sub_apply, LinearEquiv.coe_coe,
+  rw [selfDualBivectors_def, LinearMap.mem_ker, LinearMap.sub_apply, LinearEquiv.coe_toLinearMap,
     LinearMap.id_apply, sub_eq_zero]
 
 /-- **Anti-self-dual bivector submodule** `b.antiSelfDualBivectors = ker (⋆_b + id) ≤ ⋀[R]^2 M`. -/
@@ -325,7 +292,8 @@ theorem antiSelfDualBivectors_def (b : Module.Basis (Fin 4) R M) :
 @[simp, grind =]
 theorem mem_antiSelfDualBivectors_iff (b : Module.Basis (Fin 4) R M) {x : ⋀[R]^2 M} :
     x ∈ b.antiSelfDualBivectors ↔ b.rankFourHodgeStar x = -x := by
-  rw [antiSelfDualBivectors_def, LinearMap.mem_ker, LinearMap.add_apply, LinearEquiv.coe_coe,
+  rw [antiSelfDualBivectors_def, LinearMap.mem_ker, LinearMap.add_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearMap.id_apply, add_eq_zero_iff_eq_neg]
 
 /-- **Standard self-dual generators** `(e₀₁ + e₂₃, e₀₂ - e₁₃, e₀₃ + e₁₂)` in `⋀[R]^2 M`. -/
@@ -458,14 +426,14 @@ private def eigenspaceBasis (b : Module.Basis (Fin 4) R M) {S : Submodule R (⋀
     Module.Basis (Fin 3) R S :=
   Module.Basis.ofRepr
     { toFun := fun x ↦ Finsupp.equivFunOnFinite.symm
-        ![b.bivectorCoord 0 1 (by decide) x.1, b.bivectorCoord 0 2 (by decide) x.1,
-          b.bivectorCoord 0 3 (by decide) x.1]
+        ![b.bivectorCoord 0 1 (by decide) x.val, b.bivectorCoord 0 2 (by decide) x.val,
+          b.bivectorCoord 0 3 (by decide) x.val]
       invFun := fun f ↦ ⟨f 0 • g 0 + f 1 • g 1 + f 2 • g 2,
         add_mem (add_mem (Submodule.smul_mem _ _ (hg 0)) (Submodule.smul_mem _ _ (hg 1)))
           (Submodule.smul_mem _ _ (hg 2))⟩
       map_add' := fun _ _ ↦ by ext i; fin_cases i <;> simp
       map_smul' := fun _ _ ↦ by ext i; fin_cases i <;> simp
-      left_inv := fun x ↦ Subtype.ext (hexp x.1 x.2).symm
+      left_inv := fun x ↦ Subtype.ext (hexp x.val x.property).symm
       right_inv := fun f ↦ by
         obtain ⟨h0, h1, h2⟩ := hcoord f; ext i; fin_cases i <;> simp [h0, h1, h2] }
 
@@ -494,12 +462,12 @@ theorem coe_antiSelfDualBasis_apply (b : Module.Basis (Fin 4) R M) (i : Fin 3) :
 
 /-- **Characteristic-free orthogonality of self-dual and anti-self-dual bivectors**: for every
 `u ∈ b.selfDualBivectors` and `w ∈ b.antiSelfDualBivectors`,
-`b.orthonormalBilinForm.exteriorPower 2 u w = 0`. -/
-theorem orthonormalBilinForm_exteriorPower_eq_zero_of_selfDual (b : Module.Basis (Fin 4) R M)
+`LinearMap.BilinForm.exteriorPower b.toDual 2 u w = 0`. -/
+theorem toDual_exteriorPower_eq_zero_of_selfDual (b : Module.Basis (Fin 4) R M)
     {u w : ⋀[R]^2 M} (hu : u ∈ b.selfDualBivectors) (hw : w ∈ b.antiSelfDualBivectors) :
-    b.orthonormalBilinForm.exteriorPower 2 u w = 0 := by
+    LinearMap.BilinForm.exteriorPower b.toDual 2 u w = 0 := by
   rw [eq_of_mem_selfDualBivectors b hu, eq_of_mem_antiSelfDualBivectors b hw,
-    b.orthonormalBilinForm_exteriorPower_two_apply]
+    b.toDual_exteriorPower_two_apply]
   simp only [selfDualGen_zero, selfDualGen_one, selfDualGen_two, antiSelfDualGen_zero,
     antiSelfDualGen_one, antiSelfDualGen_two, map_add, map_sub, map_smul, bivectorCoord_bivector,
     Fin.isValue, Fin.reduceEq, and_self, and_false, false_and, ↓reduceIte, smul_eq_mul]
@@ -508,16 +476,16 @@ theorem orthonormalBilinForm_exteriorPower_eq_zero_of_selfDual (b : Module.Basis
 /-- The `B_{b, ∧²}`-orthogonal complement of `b.selfDualBivectors` is `b.antiSelfDualBivectors`. -/
 @[simp, grind =]
 theorem orthogonalBilin_selfDualBivectors (b : Module.Basis (Fin 4) R M) :
-    b.selfDualBivectors.orthogonalBilin (b.orthonormalBilinForm.exteriorPower 2) =
+    b.selfDualBivectors.orthogonalBilin (LinearMap.BilinForm.exteriorPower b.toDual 2) =
       b.antiSelfDualBivectors := by
   ext y
   rw [Submodule.mem_orthogonalBilin]
   refine ⟨fun hy ↦ ?_,
-    fun hy x hx ↦ b.orthonormalBilinForm_exteriorPower_eq_zero_of_selfDual hx hy⟩
+    fun hy x hx ↦ b.toDual_exteriorPower_eq_zero_of_selfDual hx hy⟩
   have h0 := hy (b.selfDualGen 0) (b.selfDualGen_mem 0)
   have h1 := hy (b.selfDualGen 1) (b.selfDualGen_mem 1)
   have h2 := hy (b.selfDualGen 2) (b.selfDualGen_mem 2)
-  rw [b.orthonormalBilinForm_exteriorPower_two_apply] at h0 h1 h2
+  rw [b.toDual_exteriorPower_two_apply] at h0 h1 h2
   simp only [selfDualGen_zero, selfDualGen_one, selfDualGen_two, map_add, map_sub,
     bivectorCoord_bivector, Fin.isValue, Fin.reduceEq, and_self, and_false, false_and,
     ↓reduceIte, one_mul, zero_mul, neg_one_mul, add_zero, zero_add, sub_zero, zero_sub] at h0 h1 h2
@@ -550,14 +518,14 @@ private theorem selfDualProj_decomp [Invertible (2 : R)] (b : Module.Basis (Fin 
     let xPos := ⅟(2 : R) • (x + b.rankFourHodgeStar x)
     let xNeg := ⅟(2 : R) • (x - b.rankFourHodgeStar x)
     x = xPos + xNeg ∧ b.rankFourHodgeStar x = xPos - xNeg ∧
-      b.orthonormalBilinForm.exteriorPower 2 xPos xNeg = 0 ∧
-      b.orthonormalBilinForm.exteriorPower 2 xNeg xPos = 0 := by
+      LinearMap.BilinForm.exteriorPower b.toDual 2 xPos xNeg = 0 ∧
+      LinearMap.BilinForm.exteriorPower b.toDual 2 xNeg xPos = 0 := by
   dsimp only
-  have horth : b.orthonormalBilinForm.exteriorPower 2
+  have horth : LinearMap.BilinForm.exteriorPower b.toDual 2
       (⅟(2 : R) • (x + b.rankFourHodgeStar x)) (⅟(2 : R) • (x - b.rankFourHodgeStar x)) = 0 :=
-    b.orthonormalBilinForm_exteriorPower_eq_zero_of_selfDual
+    b.toDual_exteriorPower_eq_zero_of_selfDual
       (b.selfDualProj_mem_selfDualBivectors x) (b.antiSelfDualProj_mem_antiSelfDualBivectors x)
-  refine ⟨?_, ?_, horth, by rw [b.orthonormalBilinForm_exteriorPower_two_comm, horth]⟩
+  refine ⟨?_, ?_, horth, by rw [b.toDual_exteriorPower_two_comm, horth]⟩
   · rw [← smul_add, add_add_sub_cancel, ← two_smul R x, smul_smul, invOf_mul_self, one_smul]
   · rw [← smul_sub, add_sub_sub_cancel, ← two_smul R, smul_smul, invOf_mul_self, one_smul]
 
@@ -583,13 +551,13 @@ theorem isCompl_selfDualBivectors_antiSelfDualBivectors [Invertible (2 : R)]
 projections `x_+ = ⅟(2 : R) • (x + b.rankFourHodgeStar x)` and
 `x_- = ⅟(2 : R) • (x - b.rankFourHodgeStar x)`,
 `B_{b, ∧²}(x, x) = B_{b, ∧²}(x_+, x_+) + B_{b, ∧²}(x_-, x_-)`. -/
-theorem orthonormalBilinForm_exteriorPower_eq_add_proj [Invertible (2 : R)]
+theorem toDual_exteriorPower_eq_add_proj [Invertible (2 : R)]
     (b : Module.Basis (Fin 4) R M) (x : ⋀[R]^2 M) :
-    b.orthonormalBilinForm.exteriorPower 2 x x =
-      b.orthonormalBilinForm.exteriorPower 2
+    LinearMap.BilinForm.exteriorPower b.toDual 2 x x =
+      LinearMap.BilinForm.exteriorPower b.toDual 2
           (⅟(2 : R) • (x + b.rankFourHodgeStar x))
           (⅟(2 : R) • (x + b.rankFourHodgeStar x)) +
-        b.orthonormalBilinForm.exteriorPower 2
+        LinearMap.BilinForm.exteriorPower b.toDual 2
           (⅟(2 : R) • (x - b.rankFourHodgeStar x))
           (⅟(2 : R) • (x - b.rankFourHodgeStar x)) := by
   obtain ⟨hx, _, horth₁, horth₂⟩ := b.selfDualProj_decomp x
@@ -603,15 +571,15 @@ theorem orthonormalBilinForm_exteriorPower_eq_add_proj [Invertible (2 : R)]
 theorem two_mul_pluckerQuadraticForm_eq_sub_selfDual_antiSelfDual [Invertible (2 : R)]
     (b : Module.Basis (Fin 4) R M) (x : ⋀[R]^2 M) :
     2 * b.pluckerQuadraticForm x =
-      b.orthonormalBilinForm.exteriorPower 2
+      LinearMap.BilinForm.exteriorPower b.toDual 2
           (⅟(2 : R) • (x + b.rankFourHodgeStar x))
           (⅟(2 : R) • (x + b.rankFourHodgeStar x)) -
-        b.orthonormalBilinForm.exteriorPower 2
+        LinearMap.BilinForm.exteriorPower b.toDual 2
           (⅟(2 : R) • (x - b.rankFourHodgeStar x))
           (⅟(2 : R) • (x - b.rankFourHodgeStar x)) := by
   obtain ⟨hx, hstar, horth₁, horth₂⟩ := b.selfDualProj_decomp x
-  rw [← b.orthonormalBilinForm_exteriorPower_self_rankFourHodgeStar,
-    congrArg₂ (b.orthonormalBilinForm.exteriorPower 2 · ·) hx hstar]
+  rw [← b.toDual_exteriorPower_self_rankFourHodgeStar,
+    congrArg₂ (LinearMap.BilinForm.exteriorPower b.toDual 2 · ·) hx hstar]
   simp only [map_add, map_sub, LinearMap.add_apply, horth₁, horth₂, add_zero, zero_add]
 
 /-! ### 3. Nontriviality and Non-Decomposability Witnesses in Rank `4` -/

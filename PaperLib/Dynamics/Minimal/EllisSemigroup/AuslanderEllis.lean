@@ -496,8 +496,8 @@ theorem zeroConst_mem_ellisSemigroupSet_sqIccHalf :
       atTop (𝓝 (fun _ ↦ ⟨0, by norm_num⟩)) := by
     rw [tendsto_pi_nhds]; intro x
     refine Topology.IsInducing.subtypeVal.tendsto_nhds_iff.mpr ?_
-    have hx : Tendsto (fun n : ℕ ↦ x.1 ^ (2 ^ n)) atTop (𝓝 0) :=
-      (tendsto_pow_atTop_nhds_zero_of_lt_one x.2.1 (by linarith [x.2.2])).comp
+    have hx : Tendsto (fun n : ℕ ↦ x.val ^ (2 ^ n)) atTop (𝓝 0) :=
+      (tendsto_pow_atTop_nhds_zero_of_lt_one x.property.1 (by linarith [x.property.2])).comp
         (tendsto_pow_atTop_atTop_of_one_lt Nat.one_lt_two)
     convert hx using 1; ext n; exact coe_iterate_sqIccHalf n x
   exact mem_closure_of_tendsto htend (Eventually.of_forall fun n ↦ ⟨Multiplicative.ofAdd n, rfl⟩)

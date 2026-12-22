@@ -59,6 +59,12 @@ and greedy Gilbert–Varshamov overlap packings on uniform set families in the J
   `Finset.exists_isMaximalOverlapPacking_fin_four`,
   `Finset.exists_isOverlapPacking_fin_six`: greedy Gilbert–Varshamov packing theorem, hypothesis
   sharpness, and non-vacuity witnesses.
+
+## References
+
+* Luca Corinzia, Paolo Penna, Wojciech Szpankowski, Joachim M. Buhmann, *Statistical and
+  computational thresholds for the planted $k$-densest sub-hypergraph problem*, arXiv:2011.11500
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 namespace Finset
@@ -105,7 +111,7 @@ private lemma choose_mul_pow_le_exp_mul_pow {a b : ℕ} (hab : a ≤ b) (hb_pos 
       ((a : ℝ) / (b : ℝ) + 1) ^ b
           ≤ (Real.exp ((a : ℝ) / (b : ℝ))) ^ b :=
             pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) b
-      _ = Real.exp ((b : ℝ) * ((a : ℝ) / (b : ℝ))) := by rw [← Real.exp_nat_mul]
+      _ = Real.exp ((b : ℝ) * ((a : ℝ) / (b : ℝ))) := by rw [← Real.exp_natCast_mul]
       _ = Real.exp a := by rw [mul_div_cancel₀ _ hb_pos.ne']
   have hbp_pos : (0 : ℝ) < (b : ℝ) ^ a := pow_pos hb_pos a
   calc

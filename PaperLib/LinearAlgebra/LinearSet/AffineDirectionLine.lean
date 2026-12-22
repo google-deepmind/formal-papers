@@ -27,6 +27,11 @@ cardinality sharpness under standard Lean axioms.
 * `Projectivization.hasDirectionLineProperty_of_finrank_eq_two`,
   `Projectivization.hasDirectionLineProperty_zmod_two_fin_four`,
   `Projectivization.exists_ncard_two_not_line_subset_affineDirectionSet_zmod_two`
+
+## References
+
+* Tim Alderson, *On the Maximality of Additive Codes*, arXiv:2607.22297 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -338,13 +343,13 @@ theorem exists_ncard_two_not_line_subset_affineDirectionSet_zmod_two :
   let P₁ := mk (ZMod 2) (bL 0 : Fin 4 → ZMod 2) hw₀
   let P₂ := mk (ZMod 2) (bL 1 : Fin 4 → ZMod 2) hw₁
   have hP₁ : P₁ ∈ (L : Set (ℙ (ZMod 2) (Fin 4 → ZMod 2))) :=
-    (Subspace.mem_submodule_iff L hw₀).mp (bL 0).2
+    (Subspace.mem_submodule_iff L hw₀).mp (bL 0).property
   have hP₂ : P₂ ∈ (L : Set (ℙ (ZMod 2) (Fin 4 → ZMod 2))) :=
-    (Subspace.mem_submodule_iff L hw₁).mp (bL 1).2
+    (Subspace.mem_submodule_iff L hw₁).mp (bL 1).property
   have hP12 : P₁ ≠ P₂ := fun heq ↦ by
     obtain ⟨c, hc⟩ := (mk_eq_mk_iff _ _ _ hw₀ hw₁).mp heq
     have hc1 : (c : ZMod 2) = 1 :=
-      (zmod_two_eq_zero_or_one c.1).resolve_left fun h0 ↦ c.ne_zero h0
+      (zmod_two_eq_zero_or_one c.val).resolve_left fun h0 ↦ c.ne_zero h0
     rw [Units.smul_def, hc1, one_smul] at hc
     exact absurd (bL.injective (Subtype.ext hc)) (by decide : (1 : Fin 2) ≠ 0)
   have _ : Finite (ℙ (ZMod 2) (Fin 4 → ZMod 2)) := by

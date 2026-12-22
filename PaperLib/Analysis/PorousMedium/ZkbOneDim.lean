@@ -44,6 +44,11 @@ antiderivative.
 - `PorousMedium.zkbAntiderivEps`: integrated time-shifted ZKB profile `∫_{-∞}^x Û(y, t + ε; θ) dy`
   with tail values, spatial monotonicity and Lipschitz continuity, joint continuity, and `ε → 0⁺`
   limit.
+
+## References
+
+* Louigi Addario-Berry, Erin Beckman, Jessica Lin, *Symmetric cooperative motion in one
+  dimension*, arXiv:2204.03689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

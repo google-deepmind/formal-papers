@@ -40,6 +40,11 @@ This module develops bi-ideals and one-sided ideals of arbitrary semigroups:
   `Semigroup.sUnion_minimalRightIdeals_isMinimalTwoSidedIdeal`,
   `Semigroup.isCompletelySimple_iff_isSimple_and_exists_minimal_ideals`,
   `Semigroup.IsCompletelySimple.isRegular`.
+
+## References
+
+* Craig Miller, *The $\mathcal{R}$-height of semigroups and their bi-ideals*, arXiv:2204.03377
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -635,8 +640,8 @@ theorem BiIdeal.greenRLE_iff_of_hasLocalRightIdentity (B : BiIdeal S) {b c : B}
       exact hu'
   have hmem : WithOne.recOneCoe ((v : S) * (u : S)) (fun s ↦ (v : S) * s * (u : S)) w ∈ B := by
     cases w with
-    | one => exact B.mul_mem' v.2 u.2
-    | coe s => exact B.mul_mul_mem s v.2 u.2
+    | one => exact B.mul_mem' v.property u.property
+    | coe s => exact B.mul_mul_mem s v.property u.property
   refine greenRLE_iff.mpr ⟨(⟨_, hmem⟩ : B), ?_⟩
   rw [← WithOne.coe_mul, WithOne.coe_inj]
   apply Subtype.ext
@@ -776,12 +781,12 @@ theorem IsMinimalTwoSidedIdeal.isSimple (K : TwoSidedIdeal S)
         simpa only [mul_assoc] using congrArg (s * ·) hxy⟩,
      fun _ s ⟨x, hx, y, hy, hxy⟩ ↦ ⟨x, hx, y * s, K.mul_right_mem hy s, by
         simpa only [mul_assoc] using congrArg (· * s) hxy⟩⟩
-  have hKak_ne : Kak.Nonempty := ⟨a.1 * a.1 * a.1, a.1, a.2, a.1, a.2, rfl⟩
+  have hKak_ne : Kak.Nonempty := ⟨a.val * a.val * a.val, a.val, a.property, a.val, a.property, rfl⟩
   have hKak_sub : Kak ⊆ K := by
     rintro _ ⟨x, hx, y, hy, rfl⟩
-    exact K.mul_right_mem (K.mul_left_mem x a.2) y
+    exact K.mul_right_mem (K.mul_left_mem x a.property) y
   have hEq : Kak = K := hK.2.2 Kak hKak_id hKak_ne hKak_sub
-  have hb : (b : S) ∈ Kak := hEq ▸ b.2
+  have hb : (b : S) ∈ Kak := hEq ▸ b.property
   obtain ⟨x, hx, y, hy, hxy⟩ := hb
   exact ⟨⟨x, hx⟩, ⟨y, hy⟩, Subtype.ext hxy⟩
 
@@ -793,10 +798,10 @@ theorem IsMinimalRightIdealSet.isRightSimple (R : RightIdeal S)
   let aR : Set S := {z : S | ∃ x ∈ R, (a : S) * x = z}
   have haR_id : IsRightIdealSet aR := fun _ s ⟨x, hx, hax⟩ ↦
     ⟨x * s, R.mul_right_mem hx s, by rw [← mul_assoc, hax]⟩
-  have haR_ne : aR.Nonempty := ⟨a.1 * a.1, a.1, a.2, rfl⟩
-  have haR_sub : aR ⊆ R := by rintro _ ⟨x, hx, rfl⟩; exact R.mul_right_mem a.2 x
+  have haR_ne : aR.Nonempty := ⟨a.val * a.val, a.val, a.property, rfl⟩
+  have haR_sub : aR ⊆ R := by rintro _ ⟨x, hx, rfl⟩; exact R.mul_right_mem a.property x
   have hEq : aR = R := hR.2.2 aR haR_id haR_ne haR_sub
-  obtain ⟨x, hx, hax⟩ := (hEq ▸ b.2 : (b : S) ∈ aR)
+  obtain ⟨x, hx, hax⟩ := (hEq ▸ b.property : (b : S) ∈ aR)
   exact ⟨⟨x, hx⟩, Subtype.ext hax⟩
 
 /-- Dual of Clifford (1948), Theorem 2.4: every minimal left ideal of $S$, regarded as a semigroup,
@@ -807,10 +812,10 @@ theorem IsMinimalLeftIdealSet.isLeftSimple (L : LeftIdeal S)
   let La : Set S := {z : S | ∃ x ∈ L, x * (a : S) = z}
   have hLa_id : IsLeftIdealSet La := fun s _ ⟨x, hx, hxa⟩ ↦
     ⟨s * x, L.mul_left_mem s hx, by rw [mul_assoc, hxa]⟩
-  have hLa_ne : La.Nonempty := ⟨a.1 * a.1, a.1, a.2, rfl⟩
-  have hLa_sub : La ⊆ L := by rintro _ ⟨x, hx, rfl⟩; exact L.mul_left_mem x a.2
+  have hLa_ne : La.Nonempty := ⟨a.val * a.val, a.val, a.property, rfl⟩
+  have hLa_sub : La ⊆ L := by rintro _ ⟨x, hx, rfl⟩; exact L.mul_left_mem x a.property
   have hEq : La = L := hL.2.2 La hLa_id hLa_ne hLa_sub
-  obtain ⟨x, hx, hxa⟩ := (hEq ▸ b.2 : (b : S) ∈ La)
+  obtain ⟨x, hx, hxa⟩ := (hEq ▸ b.property : (b : S) ∈ La)
   exact ⟨⟨x, hx⟩, Subtype.ext hxa⟩
 
 /-- Every minimal right ideal of $S$ contained in a right ideal $A$ of $S$ restricts to a minimal
@@ -818,7 +823,7 @@ right ideal of $A$. -/
 theorem IsMinimalRightIdealSet.isMinimalRightIdealSet_subtype {A : RightIdeal S} {R : Set S}
     (hR : IsMinimalRightIdealSet R) (hRA : R ⊆ A) :
     IsMinimalRightIdealSet ((Subtype.val : A → S) ⁻¹' R) := by
-  refine ⟨fun x s hx ↦ hR.1 x.1 s.1 hx, ?_, fun T hT hTne hTR ↦ ?_⟩
+  refine ⟨fun x s hx ↦ hR.1 x.val s.val hx, ?_, fun T hT hTne hTR ↦ ?_⟩
   · obtain ⟨r, hr⟩ := hR.2.1; exact ⟨⟨r, hRA hr⟩, hr⟩
   · have hR_rs : IsRightSimple (RightIdeal.ofSet R hR.1) :=
       IsMinimalRightIdealSet.isRightSimple _ hR
@@ -826,11 +831,11 @@ theorem IsMinimalRightIdealSet.isMinimalRightIdealSet_subtype {A : RightIdeal S}
     ext r
     refine ⟨fun hr ↦ hTR hr, fun hrR ↦ ?_⟩
     obtain ⟨y, hy⟩ := isRightSimple_iff_forall_exists_mul.mp hR_rs
-      ⟨t.1, hTR htT⟩ ⟨r.1, hrR⟩
-    have hyA : y.1 ∈ A := hRA y.2
-    have hmem : t * ⟨y.1, hyA⟩ ∈ T := hT t ⟨y.1, hyA⟩ htT
-    have hEq : t * ⟨y.1, hyA⟩ = r :=
-      Subtype.ext (congrArg (fun z : RightIdeal.ofSet R hR.1 ↦ z.1) hy)
+      ⟨t.val, hTR htT⟩ ⟨r.val, hrR⟩
+    have hyA : y.val ∈ A := hRA y.property
+    have hmem : t * ⟨y.val, hyA⟩ ∈ T := hT t ⟨y.val, hyA⟩ htT
+    have hEq : t * ⟨y.val, hyA⟩ = r :=
+      Subtype.ext (congrArg (fun z : RightIdeal.ofSet R hR.1 ↦ z.val) hy)
     exact hEq ▸ hmem
 
 private lemma isRightIdealSet_rightPrincipalIdeal_local (a : S) :
@@ -1077,30 +1082,30 @@ theorem isCompletelySimple_iff_isSimple_and_exists_minimal_ideals :
       (⟨a, haR⟩ * ⟨a, haR⟩) ⟨a, haR⟩
     obtain ⟨l, hl⟩ := isLeftSimple_iff_forall_exists_mul.mp hL_ls
       (⟨a, haL⟩ * ⟨a, haL⟩) ⟨a, haL⟩
-    have haar : a * a * r.1 = a := congrArg Subtype.val hr
-    have hlaa : l.1 * (a * a) = a := congrArg Subtype.val hl
-    have he_eq : a * r.1 = l.1 * a := by
-      calc a * r.1 = (l.1 * (a * a)) * r.1 := by rw [hlaa]
-        _ = l.1 * (a * a * r.1) := by simp only [mul_assoc]
-        _ = l.1 * a := by rw [haar]
-    let e := a * r.1
+    have haar : a * a * r.val = a := congrArg Subtype.val hr
+    have hlaa : l.val * (a * a) = a := congrArg Subtype.val hl
+    have he_eq : a * r.val = l.val * a := by
+      calc a * r.val = (l.val * (a * a)) * r.val := by rw [hlaa]
+        _ = l.val * (a * a * r.val) := by simp only [mul_assoc]
+        _ = l.val * a := by rw [haar]
+    let e := a * r.val
     have hea : e * a = a := by
-      calc e * a = (a * r.1) * a := rfl
-        _ = (l.1 * a) * a := by rw [he_eq]
-        _ = l.1 * (a * a) := mul_assoc _ _ _
+      calc e * a = (a * r.val) * a := rfl
+        _ = (l.val * a) * a := by rw [he_eq]
+        _ = l.val * (a * a) := mul_assoc _ _ _
         _ = a := hlaa
-    have hae : a * e = a := by change a * (a * r.1) = a; rw [← mul_assoc]; exact haar
+    have hae : a * e = a := by change a * (a * r.val) = a; rw [← mul_assoc]; exact haar
     have he_idem : IsIdempotentElem e := by
-      change e * (a * r.1) = e; rw [← mul_assoc, hea]
-    have heR : e ∈ R := hR.1 a r.1 haR
+      change e * (a * r.val) = e; rw [← mul_assoc, hea]
+    have heR : e ∈ R := hR.1 a r.val haR
     refine ⟨hne, hSimp, e, he_idem, fun f hf hfe_id hef ↦ ?_⟩
     have hfR : f ∈ R := hef ▸ hR.1 e f heR
     obtain ⟨y, hy⟩ := isRightSimple_iff_forall_exists_mul.mp hR_rs ⟨f, hfR⟩ ⟨e, heR⟩
-    have hfy : f * y.1 = e := congrArg Subtype.val hy
+    have hfy : f * y.val = e := congrArg Subtype.val hy
     calc f = f * e := hfe_id.symm
-      _ = f * (f * y.1) := by rw [hfy]
-      _ = (f * f) * y.1 := by rw [mul_assoc]
-      _ = f * y.1 := by rw [hf.eq]
+      _ = f * (f * y.val) := by rw [hfy]
+      _ = (f * f) * y.val := by rw [mul_assoc]
+      _ = f * y.val := by rw [hf.eq]
       _ = e := hfy
 
 /-- Every completely simple semigroup is regular. -/
@@ -1122,16 +1127,16 @@ theorem IsCompletelySimple.isRegular (hCS : IsCompletelySimple S) : IsRegular S 
   obtain ⟨l, hl⟩ :=
     isLeftSimple_iff_forall_exists_mul.mp (IsMinimalLeftIdealSet.isLeftSimple Lb hL)
       (⟨a, haL⟩ * ⟨a, haL⟩) ⟨a, haL⟩
-  have haar : a * a * r.1 = a := congrArg Subtype.val hr
-  have hlaa : l.1 * (a * a) = a := congrArg Subtype.val hl
-  have he_eq : a * r.1 = l.1 * a := by
-    calc a * r.1 = (l.1 * (a * a)) * r.1 := by rw [hlaa]
-      _ = l.1 * (a * a * r.1) := by simp only [mul_assoc]
-      _ = l.1 * a := by rw [haar]
-  refine ⟨r.1 * l.1 * a, ?_⟩
-  change a * (r.1 * l.1 * a) * a = a
-  calc a * (r.1 * l.1 * a) * a = (a * r.1) * (l.1 * (a * a)) := by simp only [mul_assoc]
-    _ = (l.1 * a) * a := by rw [he_eq, hlaa]
+  have haar : a * a * r.val = a := congrArg Subtype.val hr
+  have hlaa : l.val * (a * a) = a := congrArg Subtype.val hl
+  have he_eq : a * r.val = l.val * a := by
+    calc a * r.val = (l.val * (a * a)) * r.val := by rw [hlaa]
+      _ = l.val * (a * a * r.val) := by simp only [mul_assoc]
+      _ = l.val * a := by rw [haar]
+  refine ⟨r.val * l.val * a, ?_⟩
+  change a * (r.val * l.val * a) * a = a
+  calc a * (r.val * l.val * a) * a = (a * r.val) * (l.val * (a * a)) := by simp only [mul_assoc]
+    _ = (l.val * a) * a := by rw [he_eq, hlaa]
     _ = a := by rw [mul_assoc]; exact hlaa
 
 /-- If $K$ is a completely simple two-sided ideal of $S$ and $B$ is a bi-ideal of $S$, then every
@@ -1140,38 +1145,39 @@ theorem BiIdeal.hasLocalRightIdentity_of_mem_kernel_cs {K : TwoSidedIdeal S}
     (hCS : IsCompletelySimple K) (B : BiIdeal S) {b : B}
     (hbK : (b : S) ∈ K) : HasLocalRightIdentity b := by
   have hRegK : IsRegular K := hCS.isRegular
-  obtain ⟨x, hx⟩ := hRegK ⟨b.1, hbK⟩
-  have hxb : (b : S) * x.1 * (b : S) = (b : S) := congrArg Subtype.val hx.eq
+  obtain ⟨x, hx⟩ := hRegK ⟨b.val, hbK⟩
+  have hxb : (b : S) * x.val * (b : S) = (b : S) := congrArg Subtype.val hx.eq
   have hexR : ∃ R : Set K, IsMinimalRightIdealSet R :=
     (isCompletelySimple_iff_isSimple_and_exists_minimal_ideals.mp hCS).2.2.1
   have hKmin : IsMinimalTwoSidedIdeal (Set.univ : Set K) :=
     ⟨isTwoSidedIdeal_univ, let ⟨y⟩ := hCS.1; ⟨y, trivial⟩, fun I hI hIne _ ↦
       (isSimple_iff_forall_isTwoSidedIdeal_eq_univ.mp hCS.isSimple) I hI hIne⟩
-  have hMinB : IsMin (GreenRPoset.mk (⟨b.1, hbK⟩ : K)) :=
+  have hMinB : IsMin (GreenRPoset.mk (⟨b.val, hbK⟩ : K)) :=
     hKmin.isMin_greenRPoset_of_exists_isMinimalRightIdealSet hexR trivial
-  have hsq : GreenRLE (⟨b.1, hbK⟩ * ⟨b.1, hbK⟩ : K) ⟨b.1, hbK⟩ := greenRLE_mul_right _ _
-  have hb_sq : GreenRLE (⟨b.1, hbK⟩ : K) (⟨b.1, hbK⟩ * ⟨b.1, hbK⟩) :=
+  have hsq : GreenRLE (⟨b.val, hbK⟩ * ⟨b.val, hbK⟩ : K) ⟨b.val, hbK⟩ := greenRLE_mul_right _ _
+  have hb_sq : GreenRLE (⟨b.val, hbK⟩ : K) (⟨b.val, hbK⟩ * ⟨b.val, hbK⟩) :=
     GreenRPoset.le_iff.mp (hMinB (GreenRPoset.le_iff.mpr hsq))
   obtain ⟨u, hu⟩ := greenRLE_iff.mp hb_sq
-  let s : S := WithOne.recOneCoe x.1 (fun t : K ↦ t.1 * x.1) u
+  let s : S := WithOne.recOneCoe x.val (fun t : K ↦ t.val * x.val) u
   have hbsb : (b : S) * ((b : S) * s * (b : S)) = (b : S) := by
     cases u with
     | one =>
       have hbb : (b : S) * (b : S) = (b : S) :=
         congrArg Subtype.val (WithOne.coe_inj.mp ((mul_one _).symm.trans hu))
-      change (b : S) * ((b : S) * x.1 * (b : S)) = (b : S)
+      change (b : S) * ((b : S) * x.val * (b : S)) = (b : S)
       rw [hxb]
       exact hbb
     | coe t =>
-      have hbbt : (b : S) * (b : S) * t.1 = (b : S) := by
-        have hEq := WithOne.coe_inj.mp ((WithOne.coe_mul (⟨b.1, hbK⟩ * ⟨b.1, hbK⟩ : K) t).trans hu)
+      have hbbt : (b : S) * (b : S) * t.val = (b : S) := by
+        have hEq := WithOne.coe_inj.mp ((WithOne.coe_mul
+            (⟨b.val, hbK⟩ * ⟨b.val, hbK⟩ : K) t).trans hu)
         exact congrArg Subtype.val hEq
-      change (b : S) * ((b : S) * (t.1 * x.1) * (b : S)) = (b : S)
-      calc (b : S) * ((b : S) * (t.1 * x.1) * (b : S))
-          = ((b : S) * (b : S) * t.1) * x.1 * (b : S) := by simp only [mul_assoc]
-        _ = (b : S) * x.1 * (b : S) := by rw [hbbt]
+      change (b : S) * ((b : S) * (t.val * x.val) * (b : S)) = (b : S)
+      calc (b : S) * ((b : S) * (t.val * x.val) * (b : S))
+          = ((b : S) * (b : S) * t.val) * x.val * (b : S) := by simp only [mul_assoc]
+        _ = (b : S) * x.val * (b : S) := by rw [hbbt]
         _ = (b : S) := hxb
-  exact ⟨⟨(b : S) * s * (b : S), B.mul_mul_mem s b.2 b.2⟩, Subtype.ext hbsb⟩
+  exact ⟨⟨(b : S) * s * (b : S), B.mul_mul_mem s b.property b.property⟩, Subtype.ext hbsb⟩
 
 /-- **Corollary**: If $K = K(S)$ is a completely simple two-sided ideal (kernel) of $S$ and $B$ is a
 bi-ideal of $S$, then for all $b, c \in B \cap K$ we have $b \le_B c \iff b \le_S c$. -/

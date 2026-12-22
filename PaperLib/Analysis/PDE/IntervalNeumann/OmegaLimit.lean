@@ -35,6 +35,12 @@ Neumann resolvent representation, under standard Lean axioms.
   bounds and homogeneous Neumann boundary conditions.
 * `PaperLib.PDE.exists_omegaLimit_neumann_steadyState`: Arzelà–Ascoli precompactness and
   `C²([0, L])` Neumann `ω`-limit steady state with `neumannEnergy L d₁ F w = E_inf`.
+
+## References
+
+* Subrata Dey, S Ghorai, Malay Banerjee, *Analytical detection of stationary and dynamic
+  patterns in a prey-predator model with reproductive Allee effect in prey growth*,
+  arXiv:2302.02582 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -308,19 +314,20 @@ private lemma exists_subseq_tendsto_of_bdd_lipschitz {L C K : ℝ} (hL : 0 < L)
     ∃ (w₀ : ℝ → ℝ) (φ : ℕ → ℕ), StrictMono φ ∧ ContinuousOn w₀ (Icc 0 L) ∧
       ∃ d : ℕ → ℝ, Tendsto d atTop (𝓝 0) ∧ ∀ k, ∀ x ∈ Icc 0 L, |U (φ k) x - w₀ x| ≤ d k := by
   let F : ℕ → (Icc 0 L →ᵇ ℝ) := fun k ↦ BoundedContinuousFunction.mkOfBound
-    ⟨fun x ↦ U k x.1, (hcont k).comp_continuous continuous_subtype_val fun x ↦ x.2⟩
+    ⟨fun x ↦ U k x.val, (hcont k).comp_continuous continuous_subtypeVal fun x ↦ x.property⟩
     (2 * C) fun x y ↦ by
-      change |U k x.1 - U k y.1| ≤ 2 * C
-      exact (abs_sub _ _).trans (by linarith [hbdd k x.1 x.2, hbdd k y.1 y.2])
-  have hF_apply : ∀ k (x : Icc 0 L), F k x = U k x.1 := fun _ _ ↦ rfl
+      change |U k x.val - U k y.val| ≤ 2 * C
+      exact (abs_sub _ _).trans (by linarith [hbdd k x.val x.property, hbdd k y.val y.property])
+  have hF_apply : ∀ k (x : Icc 0 L), F k x = U k x.val := fun _ _ ↦ rfl
   have hcomp : IsCompact (closure (Set.range F)) := BoundedContinuousFunction.arzela_ascoli
     (Metric.closedBall (0 : ℝ) C) (isCompact_closedBall 0 C) (Set.range F)
     (by rintro _ x ⟨k, rfl⟩; rw [Metric.mem_closedBall, Real.dist_eq, sub_zero, hF_apply]
-        exact hbdd k x.1 x.2)
+        exact hbdd k x.val x.property)
     (Metric.equicontinuous_of_continuity_modulus (fun t ↦ K * t)
       (by simpa only [mul_zero] using (continuous_const_mul K).tendsto 0) _
       fun x y ⟨_, ⟨k, rfl⟩⟩ ↦ by
-        simpa only [Real.dist_eq, Subtype.dist_eq, hF_apply] using hlip k x.1 x.2 y.1 y.2)
+        simpa only [Real.dist_eq, Subtype.dist_eq, hF_apply] using hlip k x.val x.property y.val
+            y.property)
   obtain ⟨wb, _, φ, hφ, hlim⟩ := hcomp.tendsto_subseq fun k ↦ subset_closure ⟨k, rfl⟩
   refine ⟨Set.IccExtend hL.le wb, φ, hφ, (wb.continuous.comp continuous_projIcc).continuousOn,
     fun k ↦ dist (F (φ k)) wb, tendsto_iff_dist_tendsto_zero.mp hlim, fun k x hx ↦ ?_⟩

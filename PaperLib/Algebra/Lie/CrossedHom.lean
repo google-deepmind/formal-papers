@@ -69,6 +69,12 @@ non-vacuity and sharpness witnesses on the three-dimensional Heisenberg Lie alge
   `LieAlgebra.CrossedHom.twistedActionLinear_zero_heisenbergWeightOneMap_map_lie`,
   `LieAlgebra.CrossedHom.twistedActionLinear_zero_heisenbergWeightOneMap_ne_zero`,
   `LieAlgebra.CrossedHom.not_twistLinearEquiv_map_lie_heisenbergWeightOneMap`.
+
+## References
+
+* Yufeng Pei, Yunhe Sheng, Rong Tang, Kaiming Zhao, *Actions of monoidal categories and
+  representations of Cartan type Lie algebras*, arXiv:1908.02549 (2019) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -935,15 +941,15 @@ def CrossedHom.sectionEquiv (ρ : g →ₗ⁅R⁆ LieDerivation R h h) :
     CrossedHom ρ ≃ { s : g →ₗ⁅R⁆ h ⋊⁅ρ⁆ g // (SemiDirectSum.projr ρ).comp s = LieHom.id } where
   toFun H := ⟨H.isCrossedHom.graphLieHom, H.isCrossedHom.projr_comp_graphLieHom⟩
   invFun s :=
-    { toLinearMap := (SemiDirectSum.projl ρ).comp s.1.toLinearMap
+    { toLinearMap := (SemiDirectSum.projl ρ).comp s.val.toLinearMap
       map_lie_crossed' := fun x y ↦ by
-        have hs : ∀ z : g, (s.1 z).right = z := fun z ↦ by
-          simpa using LieHom.congr_fun s.2 z
-        have hsec : graphSection ρ ((SemiDirectSum.projl ρ).comp s.1.toLinearMap) =
-            s.1.toLinearMap := by
+        have hs : ∀ z : g, (s.val z).right = z := fun z ↦ by
+          simpa using LieHom.congr_fun s.property z
+        have hsec : graphSection ρ ((SemiDirectSum.projl ρ).comp s.val.toLinearMap) =
+            s.val.toLinearMap := by
           ext z <;> simp [hs]
         refine (isCrossedHom_iff_graphSection_map_lie ρ _).mpr (fun a b ↦ ?_) x y
-        rw [hsec]; exact s.1.map_lie' }
+        rw [hsec]; exact s.val.map_lie' }
   left_inv H := by
     ext x
     change (graphSection ρ H.toLinearMap x).left = H x
@@ -951,18 +957,18 @@ def CrossedHom.sectionEquiv (ρ : g →ₗ⁅R⁆ LieDerivation R h h) :
   right_inv s := by
     apply Subtype.ext; ext x
     · simp
-    · simpa using (LieHom.congr_fun s.2 x).symm
+    · simpa using (LieHom.congr_fun s.property x).symm
 
 @[simp, grind =]
 theorem CrossedHom.sectionEquiv_apply_coe (ρ : g →ₗ⁅R⁆ LieDerivation R h h)
     (H : CrossedHom ρ) (x : g) :
-    (CrossedHom.sectionEquiv ρ H).1 x = ⟨H x, x⟩ :=
+    (CrossedHom.sectionEquiv ρ H).val x = ⟨H x, x⟩ :=
   H.isCrossedHom.graphLieHom_apply x
 
 @[simp, grind =]
 theorem CrossedHom.sectionEquiv_symm_apply (ρ : g →ₗ⁅R⁆ LieDerivation R h h)
     (s : { s : g →ₗ⁅R⁆ h ⋊⁅ρ⁆ g // (SemiDirectSum.projr ρ).comp s = LieHom.id }) (x : g) :
-    (CrossedHom.sectionEquiv ρ).symm s x = (s.1 x).left := rfl
+    (CrossedHom.sectionEquiv ρ).symm s x = (s.val x).left := rfl
 
 /-- Candidate `R`-linear shear equivalence `(h ⋊⁅ρ'⁆ g) ≃ₗ[R] (h ⋊⁅ρ⁆ g)` sending
 `⟨u, x⟩ ↦ ⟨H x + u, x⟩` with inverse `⟨u, x⟩ ↦ ⟨u - H x, x⟩`. -/

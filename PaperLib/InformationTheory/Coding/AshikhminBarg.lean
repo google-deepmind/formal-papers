@@ -54,6 +54,11 @@ linear codes.
 ## Formalization Notes
 
 None.
+
+## References
+
+* Vidya Sagar, Ritumoni Sarma, *Codes Over the Non-Unital Non-Commutative Ring E Using
+  Simplicial Complexes*, arXiv:2304.06758 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ theorem hammingMaxWeight_eq_zero_of_forall_eq_zero (h : ∀ x ∈ C, x = 0) :
     C.hammingMaxWeight = 0 := by
   have hemp : {d | ∃ x ∈ C, x ≠ 0 ∧ hammingNorm x = d} = ∅ :=
     eq_empty_of_forall_notMem fun _ ⟨x, hx, hx0, _⟩ ↦ hx0 (h x hx)
-  rw [hammingMaxWeight_def, hemp, csSup_empty]; rfl
+  rw [hammingMaxWeight_def, hemp, sSup_empty]; rfl
 
 @[simp] theorem hammingMaxWeight_empty : hammingMaxWeight (∅ : Set (∀ i, β i)) = 0 :=
   hammingMaxWeight_eq_zero_of_forall_eq_zero fun _ hx ↦ False.elim hx
@@ -126,7 +131,7 @@ theorem hammingMaxWeight_le_iff {M : ℕ} :
     C.hammingMaxWeight ≤ M ↔ ∀ x ∈ C, x ≠ 0 → hammingNorm x ≤ M := by
   refine ⟨fun h x hx hx0 ↦ (hammingNorm_le_hammingMaxWeight hx hx0).trans h, fun h ↦ ?_⟩
   rcases Set.eq_empty_or_nonempty {d | ∃ x ∈ C, x ≠ 0 ∧ hammingNorm x = d} with hemp | hne
-  · rw [hammingMaxWeight_def, hemp, csSup_empty]; exact Nat.zero_le M
+  · rw [hammingMaxWeight_def, hemp, sSup_empty]; exact Nat.zero_le M
   · exact csSup_le hne fun _ ⟨x, hx, hx0, hd⟩ ↦ hd ▸ h x hx hx0
 
 /-- `C.hammingMaxWeight` never exceeds the number of coordinates `Fintype.card ι`. -/
@@ -529,7 +534,7 @@ private lemma card_finsetCoordSupport_eq_of_isMonomialEquivalent {F ι κ : Type
       Submodule.mem_map_of_mem hx, ?_⟩
     rw [monomialEquiv_apply, Equiv.symm_apply_apply]; exact mul_ne_zero (u i).ne_zero hxi
   · intro j hj; obtain ⟨_, ⟨x, hx, rfl⟩, hyj⟩ := Submodule.mem_finsetCoordSupport_iff.mp hj
-    rw [LinearEquiv.coe_coe, monomialEquiv_apply] at hyj
+    rw [LinearEquiv.coe_toLinearMap, monomialEquiv_apply] at hyj
     exact ⟨e.symm j, Submodule.mem_finsetCoordSupport_iff.mpr
       ⟨x, hx, right_ne_zero_of_mul hyj⟩, e.apply_symm_apply j⟩
 

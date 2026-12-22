@@ -37,6 +37,12 @@ monotone on any compact subinterval.
   `MountainClimbing.isPiecewiseStrictMonoOn_of_analyticOnNhd`: finiteness of critical points on
   compact subsets for nonconstant analytic maps on preconnected domains and the resulting piecewise
   strict monotonicity of nonconstant real-analytic functions.
+
+## References
+
+* Julián López-Gómez, Eduardo Muñoz-Hernández, Fabio Zanolin, *Global multiplicity results in a
+  Moore–Nehari type problem with a spectral parameter*, arXiv:2505.00431 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

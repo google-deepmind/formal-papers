@@ -119,12 +119,13 @@ lemma infSlice_add (w : ℕ → α) (i m n : ℕ) :
     a ∈ infSlice w i n ↔ ∃ j < n, w (i + j) = a := by simp only [infSlice, mem_map, mem_range]
 
 /-- Representation of `infPrefix w n` via `List.ofFn`. -/
-lemma infPrefix_eq_ofFn (w : ℕ → α) (n : ℕ) : infPrefix w n = ofFn (fun j : Fin n ↦ w j.1) :=
+lemma infPrefix_eq_ofFn (w : ℕ → α) (n : ℕ) : infPrefix w n = ofFn (fun j : Fin n ↦ w j.val) :=
   ext_getElem (by simp) fun _ _ _ ↦ by simp
 
 /-- Representation of `infSlice w i n` via `List.ofFn`. -/
 lemma infSlice_eq_ofFn (w : ℕ → α) (i n : ℕ) :
-    infSlice w i n = ofFn (fun j : Fin n ↦ w (i + j.1)) := ext_getElem (by simp) fun _ _ _ ↦ by simp
+    infSlice w i n = ofFn (fun j : Fin n ↦ w (i + j.val)) :=
+      ext_getElem (by simp) fun _ _ _ ↦ by simp
 
 /-- Taking the first `m` letters of `infSlice w i n` yields `infSlice w i (min m n)`. -/
 @[simp, grind =] lemma infSlice_take (w : ℕ → α) (i n m : ℕ) :
@@ -621,7 +622,7 @@ lemma wordsOfLength_def (α : Type*) [Fintype α] [DecidableEq α] (ℓ : ℕ) :
     {ℓ : ℕ} {w : List α} : w ∈ wordsOfLength α ℓ ↔ w.length = ℓ := by
   rw [wordsOfLength_def, Finset.mem_image]
   exact ⟨fun ⟨_, _, hw⟩ ↦ hw ▸ length_ofFn,
-    fun hw ↦ ⟨fun i ↦ w[i.1]'(by omega), Finset.mem_univ _, ext_getElem (by simp [hw]) (by simp)⟩⟩
+    fun hw ↦ ⟨fun i ↦ w[i.val]'(by omega), Finset.mem_univ _, ext_getElem (by simp [hw]) (by simp)⟩⟩
 
 @[simp] lemma card_wordsOfLength (α : Type*) [Fintype α] [DecidableEq α] (ℓ : ℕ) :
     (wordsOfLength α ℓ).card = Fintype.card α ^ ℓ := by

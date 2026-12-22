@@ -51,6 +51,11 @@ commutative rings and modular residue rings:
 * `PaperLib.PowerSeries.coeff_one_etaFactor_one`, `PaperLib.PowerSeries.coeff_one_invEtaFactor_sq`,
   `PaperLib.PowerSeries.etaFactor_sq_ne_etaFactor_two_zmod_four`,
   `PaperLib.PowerSeries.etaFactor_pow_four_ne_etaFactor_four_zmod_four`.
+
+## References
+
+* M. P. Thejitha, S. N. Fathima, *Arithmetic Properties of Overcolored Odd Partitions*,
+  arXiv:2605.21321 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

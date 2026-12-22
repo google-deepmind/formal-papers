@@ -6,6 +6,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 
 import TauCeti.Analysis.InnerProductSpace.Coercive
+import TauCeti.Analysis.InnerProductSpace.Positive.Trace
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Positive
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -50,6 +51,11 @@ approximation-number API (`TauCeti.Analysis.OperatorIdeal.Nuclear.Basic`).
 * `RKHS.exists_scalarId_polyKernel_witness`, `RKHS.exists_not_isScalarIdKernel_finTwo`,
   `RKHS.exists_nontrivial_krrEstimator_finTwo`: concrete non-vacuity and non-tautology witnesses on
   `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Yongkang Huo, Thomas Chaffey, Rodolphe Sepulchre, *Kernel Modelling of Fading Memory Systems*,
+  arXiv:2403.11945 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,7 +200,8 @@ theorem effectiveDim_eq_trace [FiniteDimensional ℝ H] (T : H →L[ℝ] H) (hT 
   rw [kyFanGauge_eq_kyFanSum]
   refine le_antisymm ?_ ?_
   · obtain ⟨v, hv, hsum⟩ := hApos.toLinearMap.exists_orthonormal_sum_re_inner_eq_kyFanSum le_rfl
-    have hle := hApos.toLinearMap.sum_re_inner_le_re_trace hv
+    have hle := (A : H →ₗ[ℝ] H).sum_re_inner_le_re_trace_of_re_inner_nonneg
+      hApos.toLinearMap.re_inner_nonneg_right hv
     rw [← hsum]
     simpa only [RCLike.re_to_real] using hle
   · let b := stdOrthonormalBasis ℝ H

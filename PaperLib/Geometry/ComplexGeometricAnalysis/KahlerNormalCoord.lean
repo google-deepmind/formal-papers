@@ -124,7 +124,7 @@ private lemma exists_simultaneous_diagonalizer {n : ℕ} {H Htilde : Matrix (Fin
       (∀ i j : Fin n, ‖L i j‖ ≤ Real.sqrt (c₀⁻¹)) := by
   have hHh : H.IsHermitian := hH.isHermitian
   let U : Matrix (Fin n) (Fin n) ℂ := hHh.eigenvectorUnitary
-  have hU_mem : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hHh.eigenvectorUnitary.2
+  have hU_mem : U ∈ Matrix.unitaryGroup (Fin n) ℂ := hHh.eigenvectorUnitary.property
   have hU_star_mul : star U * U = 1 := Unitary.star_mul_self_of_mem hU_mem
   have hU_mul_star : U * star U = 1 := Unitary.mul_star_self_of_mem hU_mem
   let μ : Fin n → ℝ := hHh.eigenvalues
@@ -184,7 +184,7 @@ private lemma exists_simultaneous_diagonalizer {n : ℕ} {H Htilde : Matrix (Fin
   let M_tilde : Matrix (Fin n) (Fin n) ℂ := Sᴴ * Htilde * S
   have hM_pd : M_tilde.PosDef := hHt.conjTranspose_mul_mul_same hS_inj
   let V : Matrix (Fin n) (Fin n) ℂ := hM_pd.isHermitian.eigenvectorUnitary
-  have hV_mem : V ∈ Matrix.unitaryGroup (Fin n) ℂ := hM_pd.isHermitian.eigenvectorUnitary.2
+  have hV_mem : V ∈ Matrix.unitaryGroup (Fin n) ℂ := hM_pd.isHermitian.eigenvectorUnitary.property
   have hV_star_mul : star V * V = 1 := Unitary.star_mul_self_of_mem hV_mem
   have hV_mul_star : V * star V = 1 := Unitary.mul_star_self_of_mem hV_mem
   let L : Matrix (Fin n) (Fin n) ℂ := S * V
@@ -607,36 +607,36 @@ private lemma holoJac_quad_map {n : ℕ} {W U : Opens (Fin n → ℂ)}
     (z₀ : Fin n → ℂ) (L : Matrix (Fin n) (Fin n) ℂ) (a : Fin n → Fin n → Fin n → ℂ)
     (ha_symm : ∀ k p q : Fin n, a k p q = a k q p)
     (ΦW : W → U)
-    (hΦW : ∀ w : W, (ΦW w : Fin n → ℂ) = z₀ + L *ᵥ w.1 +
-      ∑ p : Fin n, ∑ q : Fin n, (w.1 p * w.1 q) • (-((2 : ℂ)⁻¹) • (L *ᵥ fun k ↦ a k p q)))
+    (hΦW : ∀ w : W, (ΦW w : Fin n → ℂ) = z₀ + L *ᵥ w.val +
+      ∑ p : Fin n, ∑ q : Fin n, (w.val p * w.val q) • (-((2 : ℂ)⁻¹) • (L *ᵥ fun k ↦ a k p q)))
     (w : W) :
-    holoJac ΦW w = L * (1 - Matrix.of fun k s ↦ ∑ p : Fin n, a k p s * w.1 p) := by
+    holoJac ΦW w = L * (1 - Matrix.of fun k s ↦ ∑ p : Fin n, a k p s * w.val p) := by
   let cVec : Fin n → Fin n → (Fin n → ℂ) := fun p q ↦ -((2 : ℂ)⁻¹) • (L *ᵥ fun k ↦ a k p q)
   let Φ : (Fin n → ℂ) → (Fin n → ℂ) :=
     fun u ↦ z₀ + L *ᵥ u + ∑ p : Fin n, ∑ q : Fin n, (u p * u q) • cVec p q
-  have hΦ_ev : extZero (F := Fin n → ℂ) (fun y : W ↦ (ΦW y : Fin n → ℂ)) =ᶠ[nhds w.1] Φ := by
-    filter_upwards [W.isOpen.mem_nhds w.2] with u hu
+  have hΦ_ev : extZero (F := Fin n → ℂ) (fun y : W ↦ (ΦW y : Fin n → ℂ)) =ᶠ[nhds w.val] Φ := by
+    filter_upwards [W.isOpen.mem_nhds w.property] with u hu
     rw [extZero_of_mem _ hu]; exact hΦW ⟨u, hu⟩
   let JQ (u : Fin n → ℂ) : Matrix (Fin n) (Fin n) ℂ :=
     1 - Matrix.of fun k s ↦ ∑ p : Fin n, a k p s * u p
   let L_clmR : (Fin n → ℂ) →L[ℝ] (Fin n → ℂ) :=
     (Matrix.mulVecLin L).toContinuousLinearMap.restrictScalars ℝ
   have hfd_Φ : HasFDerivAt Φ
-      ((Matrix.mulVecLin (L * JQ w.1)).toContinuousLinearMap.restrictScalars ℝ) w.1 := by
+      ((Matrix.mulVecLin (L * JQ w.val)).toContinuousLinearMap.restrictScalars ℝ) w.val := by
     have hterm (p q : Fin n) :
         HasFDerivAt (fun u : Fin n → ℂ ↦ (u p * u q) • cVec p q)
           (((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) p).smulRight
-              (w.1 q • cVec p q) +
+              (w.val q • cVec p q) +
             (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) q).smulRight
-              (w.1 p • cVec p q)).restrictScalars ℝ)
-          w.1 := by
+              (w.val p • cVec p q)).restrictScalars ℝ)
+          w.val := by
       let Lp : (Fin n → ℂ) →L[ℝ] ℂ :=
         (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) p).restrictScalars ℝ
       let Lq : (Fin n → ℂ) →L[ℝ] ℂ :=
         (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) q).restrictScalars ℝ
       have hmul : HasFDerivAt (fun u : Fin n → ℂ ↦ u p * u q)
-          (w.1 p • Lq + w.1 q • Lp) w.1 := by
-        have h := (Lp.hasFDerivAt (x := w.1)).mul (Lq.hasFDerivAt (x := w.1))
+          (w.val p • Lq + w.val q • Lp) w.val := by
+        have h := (Lp.hasFDerivAt (x := w.val)).mul (Lq.hasFDerivAt (x := w.val))
         convert h using 1
         · funext u; rfl
         · ext v; simp [Lp, Lq, mul_comm]
@@ -647,17 +647,17 @@ private lemma holoJac_quad_map {n : ℕ} {W U : Opens (Fin n → ℂ)}
         ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.proj_apply, Lp, Lq,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul]
       ring
-    have htot := ((hasFDerivAt_const z₀ w.1).fun_add L_clmR.hasFDerivAt).fun_add
+    have htot := ((hasFDerivAt_const z₀ w.val).fun_add L_clmR.hasFDerivAt).fun_add
       (HasFDerivAt.fun_sum fun p (_ : p ∈ Finset.univ) ↦
         HasFDerivAt.fun_sum fun q (_ : q ∈ Finset.univ) ↦ hterm p q)
     have hderiv_eq :
         ((0 : (Fin n → ℂ) →L[ℝ] (Fin n → ℂ)) + L_clmR) +
           ∑ p : Fin n, ∑ q : Fin n,
             (((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) p).smulRight
-                (w.1 q • cVec p q) +
+                (w.val q • cVec p q) +
               (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Fin n ↦ ℂ) q).smulRight
-                (w.1 p • cVec p q)).restrictScalars ℝ) =
-        (Matrix.mulVecLin (L * JQ w.1)).toContinuousLinearMap.restrictScalars ℝ := by
+                (w.val p • cVec p q)).restrictScalars ℝ) =
+        (Matrix.mulVecLin (L * JQ w.val)).toContinuousLinearMap.restrictScalars ℝ := by
       ext v r
       simp only [add_apply, zero_add, sum_apply,
         ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.smulRight_apply,
@@ -666,33 +666,33 @@ private lemma holoJac_quad_map {n : ℕ} {W U : Opens (Fin n → ℂ)}
         Matrix.one_mulVec, Matrix.mulVec_sub, Pi.sub_apply, Pi.add_apply, Finset.sum_apply,
         Pi.smul_apply, smul_eq_mul, cVec]
       have hL_lin : ∀ u : Fin n → ℂ, (L *ᵥ u) r = ∑ k : Fin n, L r k * u k := fun _ ↦ rfl
-      rw [hL_lin (Matrix.of (fun k s ↦ ∑ p, a k p s * w.1 p) *ᵥ v)]
+      rw [hL_lin (Matrix.of (fun k s ↦ ∑ p, a k p s * w.val p) *ᵥ v)]
       simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Finset.mul_sum, Finset.sum_mul]
       have hsym_sum :
           ∑ p : Fin n, ∑ q : Fin n,
-            (v p * (w.1 q * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q)) +
-             v q * (w.1 p * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q))) =
-          -∑ k : Fin n, ∑ s : Fin n, ∑ p : Fin n, L r k * (a k p s * w.1 p * v s) := by
+            (v p * (w.val q * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q)) +
+             v q * (w.val p * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q))) =
+          -∑ k : Fin n, ∑ s : Fin n, ∑ p : Fin n, L r k * (a k p s * w.val p * v s) := by
         simp_rw [Finset.sum_add_distrib]
         have hswap :
             ∑ p : Fin n, ∑ q : Fin n,
-              v q * (w.1 p * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q)) =
+              v q * (w.val p * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q)) =
             ∑ p : Fin n, ∑ q : Fin n,
-              v p * (w.1 q * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q)) := by
+              v p * (w.val q * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q)) := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
           congr 3; refine Finset.sum_congr rfl fun k _ ↦ by rw [ha_symm k q p]
         rw [hswap, ← two_mul, Finset.mul_sum]
         calc ∑ p : Fin n, 2 * ∑ q : Fin n,
-                v p * (w.1 q * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q))
-            = ∑ p : Fin n, ∑ q : Fin n, ∑ k : Fin n, -(L r k * (a k q p * w.1 q * v p)) := by
+                v p * (w.val q * (-(2 : ℂ)⁻¹ * ∑ k : Fin n, L r k * a k p q))
+            = ∑ p : Fin n, ∑ q : Fin n, ∑ k : Fin n, -(L r k * (a k q p * w.val q * v p)) := by
               refine Finset.sum_congr rfl fun p _ ↦ ?_
               rw [Finset.mul_sum]
               refine Finset.sum_congr rfl fun q _ ↦ ?_
               rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
               refine Finset.sum_congr rfl fun k _ ↦ ?_
               rw [ha_symm k p q]; ring
-          _ = -∑ k : Fin n, ∑ s : Fin n, ∑ p : Fin n, L r k * (a k p s * w.1 p * v s) := by
+          _ = -∑ k : Fin n, ∑ s : Fin n, ∑ p : Fin n, L r k * (a k p s * w.val p * v s) := by
               simp_rw [Finset.sum_neg_distrib]
               congr 1
               conv_lhs =>
@@ -720,18 +720,18 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
     {n : ℕ} (cov : HolomorphicCover E M n)
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E)
     {r c₀ C₀ C_H : ℝ} (hr1 : 1 ≤ r) (hr2 : r ≤ 2) (hc₀ : 0 < c₀) (hCH : 1 ≤ C_H)
-    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ r →
+    (hcov_bounds : ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ r →
       (∀ v : Fin n → ℂ,
         c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
         (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re) ∧
       (∀ k ≤ 3, ∀ a b : Fin n,
-        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤
+        ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.val‖ ≤
           C_H)) :
     ∃ C_geom C_fun : ℝ, 0 < C_geom ∧ 0 < C_fun ∧
       ∀ (x₀ : M) (τ : SmoothTwoForm 𝓘(ℝ, E) M) (_hτ : τ.IsKahlerForm E),
         ∃ (W : Opens (Fin n → ℂ)) (w₀ : W) (Ψ : W → M)
           (hΨ : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ Ψ) (lam : Fin n → ℝ),
-          w₀.1 = 0 ∧ Ψ w₀ = x₀ ∧ (∀ j, 0 < lam j) ∧
+          w₀.val = 0 ∧ Ψ w₀ = x₀ ∧ (∀ j, 0 < lam j) ∧
           let σ₂ := SmoothForm.mpullback Ψ (hΨ.restrictScalars ℝ).contMDiff σ
           let τ₂ := SmoothForm.mpullback Ψ (hΨ.restrictScalars ℝ).contMDiff τ
           let hσ₂ := hσ.mpullback_of_isLocalDiffeomorph hΨ
@@ -743,9 +743,9 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
           (∀ k ≤ 3, ∀ a b : Fin n,
             ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat σ₂) w a b) 0‖ ≤ C_geom) ∧
           (∀ (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (C_f : ℝ), 0 ≤ C_f →
-            (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ r →
+            (∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ r →
               ∀ k ≤ 3, ‖iteratedFDeriv ℝ k
-                (extZero (F := ℝ) (fun y : cov.dom i ↦ f (cov.chart i y))) z.1‖ ≤ C_f) →
+                (extZero (F := ℝ) (fun y : cov.dom i ↦ f (cov.chart i y))) z.val‖ ≤ C_f) →
             ∀ k ≤ 3, ‖iteratedFDeriv ℝ k
               (extZero (F := ℝ) (fun w : W ↦ f (Ψ w))) 0‖ ≤ C_fun * C_f) := by
   classical
@@ -766,7 +766,7 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
   refine ⟨C_geom, C_fun, lt_of_lt_of_le zero_lt_one (le_max_left _ _), hCfun_pos,
     fun x₀ τ hτ ↦ ?_⟩
   obtain ⟨i, z₀, hz₀_lt, hchart_z₀⟩ := cov.cover x₀
-  have hz₀_le : ‖z₀.1‖ ≤ r := hz₀_lt.le.trans hr1
+  have hz₀_le : ‖z₀.val‖ ≤ r := hz₀_lt.le.trans hr1
   let σi := cov.pullbackForm σ i
   let τi := cov.pullbackForm τ i
   have hσi : σi.IsKahlerForm (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
@@ -801,14 +801,14 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
     ContinuousLinearMap.opNorm_le_bound _ hML_pos.le fun v ↦ hL_op_ML v
   -- Step 2: Pull back along `u ↦ z₀.1 + L *ᵥ u` on a neighborhood of `0` to get `a k p q`.
   let U1 : Opens (Fin n → ℂ) :=
-    ⟨(fun u : Fin n → ℂ ↦ z₀.1 + L *ᵥ u) ⁻¹' (cov.dom i : Set (Fin n → ℂ)),
+    ⟨(fun u : Fin n → ℂ ↦ z₀.val + L *ᵥ u) ⁻¹' (cov.dom i : Set (Fin n → ℂ)),
       (cov.dom i).isOpen.preimage (continuous_const.add L_cle.continuous)⟩
-  have h0_U1 : (0 : Fin n → ℂ) ∈ U1 := by change z₀.1 + L *ᵥ 0 ∈ cov.dom i; simp [z₀.2]
-  let A_aff : U1 → cov.dom i := fun u ↦ ⟨z₀.1 + L *ᵥ u.1, u.2⟩
+  have h0_U1 : (0 : Fin n → ℂ) ∈ U1 := by change z₀.val + L *ᵥ 0 ∈ cov.dom i; simp [z₀.property]
+  let A_aff : U1 → cov.dom i := fun u ↦ ⟨z₀.val + L *ᵥ u.val, u.property⟩
   have hA_aff_ld : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ A_aff := by
     let T : (Fin n → ℂ) ≃ₜ (Fin n → ℂ) :=
-      { toFun := fun u ↦ z₀.1 + L_cle u
-        invFun := fun y ↦ L_cle.symm (y - z₀.1)
+      { toFun := fun u ↦ z₀.val + L_cle u
+        invFun := fun y ↦ L_cle.symm (y - z₀.val)
         left_inv := fun u ↦ by simp
         right_inv := fun y ↦ by simp
         continuous_toFun := continuous_const.add L_cle.continuous
@@ -819,24 +819,24 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
       (L_cle.symm.contDiff.comp (contDiff_id.sub contDiff_const)).contMDiff
     let P : PartialDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) U1 (cov.dom i) ∞ :=
       { toFun := A_aff
-        invFun := fun y ↦ ⟨T.symm y.1, by
-          change z₀.1 + L *ᵥ (T.symm y.1) ∈ cov.dom i
-          have : z₀.1 + L *ᵥ (T.symm y.1) = T (T.symm y.1) := rfl
-          rw [this, T.apply_symm_apply]; exact y.2⟩
+        invFun := fun y ↦ ⟨T.symm y.val, by
+          change z₀.val + L *ᵥ (T.symm y.val) ∈ cov.dom i
+          have : z₀.val + L *ᵥ (T.symm y.val) = T (T.symm y.val) := rfl
+          rw [this, T.apply_symm_apply]; exact y.property⟩
         source := Set.univ
         target := Set.univ
         map_source' := fun _ _ ↦ mem_univ _
         map_target' := fun _ _ ↦ mem_univ _
-        left_inv' := fun u _ ↦ Subtype.ext (T.symm_apply_apply u.1)
-        right_inv' := fun y _ ↦ Subtype.ext (T.apply_symm_apply y.1)
+        left_inv' := fun u _ ↦ Subtype.ext (T.symm_apply_apply u.val)
+        right_inv' := fun y _ ↦ Subtype.ext (T.apply_symm_apply y.val)
         open_source := isOpen_univ
         open_target := isOpen_univ
         contMDiffOn_toFun := fun u _ ↦
           ((TauCeti.ContMDiffAt.subtypeVal_comp_iff (cov.dom i) A_aff u).mp
-            ((hT_cd u.1).comp u (contMDiff_subtype_val (U := U1) u))).contMDiffWithinAt
+            ((hT_cd u.val).comp u (contMDiff_subtypeVal (U := U1) u))).contMDiffWithinAt
         contMDiffOn_invFun := fun y _ ↦
           ((TauCeti.ContMDiffAt.subtypeVal_comp_iff U1 _ y).mp
-            ((hTinv_cd y.1).comp y (contMDiff_subtype_val (U := cov.dom i) y))).contMDiffWithinAt }
+            ((hTinv_cd y.val).comp y (contMDiff_subtypeVal (U := cov.dom i) y))).contMDiffWithinAt }
     exact fun u ↦ P.isLocalDiffeomorphAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ (mem_univ u)
   let σ₁ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U1 :=
     SmoothForm.mpullback A_aff (hA_aff_ld.restrictScalars ℝ).contMDiff σi
@@ -844,11 +844,12 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
   have hJ_aff (u : U1) : holoJac A_aff u = L := by
     ext r s
     rw [holoJac_apply]
-    have hev : extZero (F := Fin n → ℂ) (fun y : U1 ↦ (A_aff y : Fin n → ℂ)) =ᶠ[nhds u.1]
-        fun w ↦ z₀.1 + L_clmR w := by
-      filter_upwards [U1.isOpen.mem_nhds u.2] with w hw
+    have hev : extZero (F := Fin n → ℂ) (fun y : U1 ↦ (A_aff y : Fin n → ℂ)) =ᶠ[nhds u.val]
+        fun w ↦ z₀.val + L_clmR w := by
+      filter_upwards [U1.isOpen.mem_nhds u.property] with w hw
       rw [extZero_of_mem _ hw]; rfl
-    rw [hev.fderiv_eq, ((hasFDerivAt_const z₀.1 u.1).fun_add L_clmR.hasFDerivAt).fderiv, zero_add]
+    rw [hev.fderiv_eq, ((hasFDerivAt_const z₀.val u.val).fun_add L_clmR.hasFDerivAt).fderiv,
+        zero_add]
     change (L *ᵥ stdReVec s) r = L r s
     simp [Matrix.mulVec, dotProduct, stdReVec_apply]
   have hH₁_eq (u : U1) : hermMat σ₁ u = Lᴴ * hermMat σi (A_aff u) * L := by
@@ -866,72 +867,73 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
   have ha_bound (k p q : Fin n) : ‖a k p q‖ ≤ M_a := by
     have hH₁_ev : (fun u ↦ extZero (hermMat σ₁) u k q) =ᶠ[nhds (0 : Fin n → ℂ)]
         fun u ↦ ∑ r : Fin n, ∑ s : Fin n,
-          star (L r k) * extZero (hermMat σi) (z₀.1 + L_clmR u) r s * L s q := by
+          star (L r k) * extZero (hermMat σi) (z₀.val + L_clmR u) r s * L s q := by
       filter_upwards [U1.isOpen.mem_nhds h0_U1] with u hu
-      have hu' : z₀.1 + L_clmR u ∈ cov.dom i := hu
-      have hAeq : A_aff ⟨u, hu⟩ = ⟨z₀.1 + L_clmR u, hu'⟩ := rfl
+      have hu' : z₀.val + L_clmR u ∈ cov.dom i := hu
+      have hAeq : A_aff ⟨u, hu⟩ = ⟨z₀.val + L_clmR u, hu'⟩ := rfl
       rw [extZero_of_mem _ hu, hH₁_eq ⟨u, hu⟩, hAeq, extZero_of_mem _ hu']
       simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Finset.sum_mul]
       rw [Finset.sum_comm]
     have hterm_cd (r s : Fin n) :
-        ContDiffAt ℝ 1 (fun u ↦ extZero (hermMat σi) (z₀.1 + L_clmR u) r s) 0 := by
-      have hcdi : ContDiffAt ℝ 1 (fun w ↦ extZero (hermMat σi) w r s) (z₀.1 + L_clmR 0) := by
+        ContDiffAt ℝ 1 (fun u ↦ extZero (hermMat σi) (z₀.val + L_clmR u) r s) 0 := by
+      have hcdi : ContDiffAt ℝ 1 (fun w ↦ extZero (hermMat σi) w r s) (z₀.val + L_clmR 0) := by
         simpa using (contDiffAt_extZero_hermMat_entry σi z₀ r s).of_le (by simp)
       exact hcdi.comp 0 (contDiffAt_const.add L_clmR.contDiff.contDiffAt)
     have hterm_diff (r s : Fin n) :
-        DifferentiableAt ℝ (fun u ↦ star (L r k) * extZero (hermMat σi) (z₀.1 + L_clmR u) r s *
+        DifferentiableAt ℝ (fun u ↦ star (L r k) * extZero (hermMat σi) (z₀.val + L_clmR u) r s *
           L s q) 0 :=
       (((hterm_cd r s).differentiableAt one_ne_zero).const_mul _).mul_const _
     rw [show a k p q = _ from wirtDel_congr_of_eventuallyEq hH₁_ev p,
       wirtDel_sum Finset.univ fun r _ ↦ DifferentiableAt.fun_sum fun s _ ↦ hterm_diff r s]
     calc ‖∑ r : Fin n, wirtDel (fun u ↦ ∑ s : Fin n,
-            star (L r k) * extZero (hermMat σi) (z₀.1 + L_clmR u) r s * L s q) 0 p‖
+            star (L r k) * extZero (hermMat σi) (z₀.val + L_clmR u) r s * L s q) 0 p‖
         ≤ ∑ r : Fin n, ‖wirtDel (fun u ↦ ∑ s : Fin n,
-            star (L r k) * extZero (hermMat σi) (z₀.1 + L_clmR u) r s * L s q) 0 p‖ :=
+            star (L r k) * extZero (hermMat σi) (z₀.val + L_clmR u) r s * L s q) 0 p‖ :=
           norm_sum_le _ _
       _ ≤ ∑ _r : Fin n, ((n : ℝ) * M_L ^ 3 * C_H) := by
           refine Finset.sum_le_sum fun r _ ↦ ?_
           rw [wirtDel_sum Finset.univ fun s _ ↦ hterm_diff r s]
           calc ‖∑ s : Fin n, wirtDel (fun u ↦
-                  star (L r k) * extZero (hermMat σi) (z₀.1 + L_clmR u) r s * L s q) 0 p‖
+                  star (L r k) * extZero (hermMat σi) (z₀.val + L_clmR u) r s * L s q) 0 p‖
               ≤ ∑ s : Fin n, ‖wirtDel (fun u ↦
-                  star (L r k) * extZero (hermMat σi) (z₀.1 + L_clmR u) r s * L s q) 0 p‖ :=
+                  star (L r k) * extZero (hermMat σi) (z₀.val + L_clmR u) r s * L s q) 0 p‖ :=
                 norm_sum_le _ _
             _ ≤ ∑ _s : Fin n, (M_L ^ 3 * C_H) := by
                 refine Finset.sum_le_sum fun s _ ↦ ?_
-                have hrew : (fun u ↦ star (L r k) * extZero (hermMat σi) (z₀.1 + L_clmR u) r s *
+                have hrew : (fun u ↦ star (L r k) * extZero (hermMat σi) (z₀.val + L_clmR u) r s *
                     L s q) = fun u ↦ (star (L r k) * L s q) •
-                      extZero (hermMat σi) (z₀.1 + L_clmR u) r s := by
+                      extZero (hermMat σi) (z₀.val + L_clmR u) r s := by
                   funext u; simp [smul_eq_mul]; ring
                 rw [hrew, wirtDel_const_smul _ ((hterm_cd r s).differentiableAt one_ne_zero),
                   norm_smul, norm_mul, norm_star]
-                have hw_le : ‖wirtDel (fun u ↦ extZero (hermMat σi) (z₀.1 + L_clmR u) r s) 0 p‖ ≤
+                have hw_le : ‖wirtDel (fun u ↦ extZero (hermMat σi) (z₀.val + L_clmR u) r s) 0 p‖ ≤
                     M_L * C_H := by
                   have h1 := norm_wirtDel_le (hterm_cd r s) p
                   rw [norm_iteratedFDeriv_one] at h1
                   have hcomp_fd :
-                      fderiv ℝ (fun u ↦ extZero (hermMat σi) (z₀.1 + L_clmR u) r s) 0 =
-                        (fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.1).comp L_clmR := by
+                      fderiv ℝ (fun u ↦ extZero (hermMat σi) (z₀.val + L_clmR u) r s) 0 =
+                        (fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.val).comp L_clmR := by
                     have hfd1 := ((contDiffAt_extZero_hermMat_entry σi z₀ r s).differentiableAt
                       (by simp)).hasFDerivAt
                     have hfd1' : HasFDerivAt (fun w ↦ extZero (hermMat σi) w r s)
-                        (fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.1) (z₀.1 + L_clmR 0) := by
+                        (fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.val) (z₀.val +
+                            L_clmR 0) := by
                       simpa using hfd1
-                    have hfd2 : HasFDerivAt (fun u ↦ z₀.1 + L_clmR u) L_clmR 0 := by
+                    have hfd2 : HasFDerivAt (fun u ↦ z₀.val + L_clmR u) L_clmR 0 := by
                       simpa using
-                        (hasFDerivAt_const z₀.1 (0 : Fin n → ℂ)).fun_add L_clmR.hasFDerivAt
+                        (hasFDerivAt_const z₀.val (0 : Fin n → ℂ)).fun_add L_clmR.hasFDerivAt
                     exact (hfd1'.comp (0 : Fin n → ℂ) hfd2).fderiv
                   rw [hcomp_fd] at h1
                   have hC := hder_z₀ 1 (by omega) r s
                   rw [norm_iteratedFDeriv_one] at hC
-                  calc ‖wirtDel (fun u ↦ extZero (hermMat σi) (z₀.1 + L_clmR u) r s) 0 p‖
-                      ≤ ‖(fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.1).comp L_clmR‖ := h1
-                    _ ≤ ‖fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.1‖ * ‖L_clmR‖ :=
+                  calc ‖wirtDel (fun u ↦ extZero (hermMat σi) (z₀.val + L_clmR u) r s) 0 p‖
+                      ≤ ‖(fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.val).comp L_clmR‖ := h1
+                    _ ≤ ‖fderiv ℝ (fun w ↦ extZero (hermMat σi) w r s) z₀.val‖ * ‖L_clmR‖ :=
                         ContinuousLinearMap.opNorm_comp_le _ _
                     _ ≤ C_H * M_L := mul_le_mul hC hLclmR_norm (norm_nonneg _) (by linarith)
                     _ = M_L * C_H := mul_comm _ _
                 calc ‖L r k‖ * ‖L s q‖ *
-                      ‖wirtDel (fun u ↦ extZero (hermMat σi) (z₀.1 + L_clmR u) r s) 0 p‖
+                      ‖wirtDel (fun u ↦ extZero (hermMat σi) (z₀.val + L_clmR u) r s) 0 p‖
                     ≤ M_L * M_L * (M_L * C_H) :=
                       mul_le_mul (mul_le_mul (hL_ent_ML r k) (hL_ent_ML s q)
                         (norm_nonneg _) hML_pos.le) hw_le (norm_nonneg _) (by positivity)
@@ -944,11 +946,11 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
   let Q : (Fin n → ℂ) → (Fin n → ℂ) :=
     fun w ↦ w + ∑ p : Fin n, ∑ q : Fin n, (w p * w q) • (-(2 : ℂ)⁻¹ • fun k ↦ a k p q)
   let Φ : (Fin n → ℂ) → (Fin n → ℂ) :=
-    fun w ↦ z₀.1 + L_cle w + ∑ p : Fin n, ∑ q : Fin n, (w p * w q) • cVec p q
-  have hΦ_eq_Q (w : Fin n → ℂ) : Φ w = z₀.1 + L *ᵥ Q w := by
+    fun w ↦ z₀.val + L_cle w + ∑ p : Fin n, ∑ q : Fin n, (w p * w q) • cVec p q
+  have hΦ_eq_Q (w : Fin n → ℂ) : Φ w = z₀.val + L *ᵥ Q w := by
     simp only [Φ, Q, cVec, hLcle_apply, Matrix.mulVec_add, Matrix.mulVec_sum, Matrix.mulVec_smul,
       add_assoc, smul_comm (w _ * w _)]
-  have hΦ_zero : Φ 0 = z₀.1 := by simp [Φ]
+  have hΦ_zero : Φ 0 = z₀.val := by simp [Φ]
   have hQ_zero : Q 0 = 0 := by simp [Q]
   have hΦ_cdC : ContDiff ℂ ∞ Φ := by
     refine (contDiff_const.add L_cle.contDiff).add ?_
@@ -980,7 +982,7 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
         HasFDerivAt.fun_sum fun q (_ : q ∈ Finset.univ) ↦ hquad_fdC p q (cVec p q)
       simpa only [Finset.sum_const_zero] using h
     simpa only [Φ, zero_add, add_zero] using
-      ((hasFDerivAt_const z₀.1 (0 : Fin n → ℂ)).fun_add L_cle.hasFDerivAt).fun_add hsum
+      ((hasFDerivAt_const z₀.val (0 : Fin n → ℂ)).fun_add L_cle.hasFDerivAt).fun_add hsum
   -- Step 4: Build open neighborhood `W` of `0` where `Φ` is a biholomorphism into `ball 0 r`.
   let eΦ := (hΦ_cdC.contDiffAt (x := 0)).toOpenPartialHomeomorph Φ hΦ_fdC0 (by simp)
   have h0_eΦ : (0 : Fin n → ℂ) ∈ eΦ.source :=
@@ -1004,23 +1006,23 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
     exact hz₀_lt.trans_le hr1
   let W : Opens (Fin n → ℂ) := ⟨Wset, hW_open⟩
   let w₀ : W := ⟨0, h0_W⟩
-  have hΦ_maps_dom (w : W) : Φ w.1 ∈ cov.dom i :=
+  have hΦ_maps_dom (w : W) : Φ w.val ∈ cov.dom i :=
     cov.mem_dom_of_norm_le_two i (by
-      have hr_lt : ‖Φ w.1‖ < r := by
-        simpa [Metric.mem_ball, dist_zero_right] using w.2.2
+      have hr_lt : ‖Φ w.val‖ < r := by
+        simpa [Metric.mem_ball, dist_zero_right] using w.property.2
       exact hr_lt.le.trans hr2)
-  let ΦW : W → cov.dom i := fun w ↦ ⟨Φ w.1, hΦ_maps_dom w⟩
+  let ΦW : W → cov.dom i := fun w ↦ ⟨Φ w.val, hΦ_maps_dom w⟩
   -- Show `ΦW` is `IsLocalDiffeomorph 𝓘(ℂ, _) 𝓘(ℂ, _) ∞`.
   have hΦW_ld : IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞ ΦW := by
     let Tset : Set (Fin n → ℂ) := eΦ '' Wset
     have hT_open : IsOpen Tset :=
       eΦ.isOpen_image_of_subset_source hW_open (fun w hw ↦ hw.1.1)
     let Tsub : Set (cov.dom i) := Subtype.val ⁻¹' Tset
-    have hTsub_open : IsOpen Tsub := hT_open.preimage continuous_subtype_val
+    have hTsub_open : IsOpen Tsub := hT_open.preimage continuous_subtypeVal
     let invW : cov.dom i → W := fun y ↦
-      if hy : y ∈ Tsub then ⟨eΦ.symm y.1, by
+      if hy : y ∈ Tsub then ⟨eΦ.symm y.val, by
         obtain ⟨w, hw, hwy⟩ := hy
-        have h1 : eΦ.symm y.1 = w := by rw [← hwy]; exact eΦ.left_inv hw.1.1
+        have h1 : eΦ.symm y.val = w := by rw [← hwy]; exact eΦ.left_inv hw.1.1
         rwa [h1]⟩
       else w₀
     let P : PartialDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) W (cov.dom i) ∞ :=
@@ -1028,38 +1030,38 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
         invFun := invW
         source := Set.univ
         target := Tsub
-        map_source' := fun w _ ↦ ⟨w.1, w.2, rfl⟩
+        map_source' := fun w _ ↦ ⟨w.val, w.property, rfl⟩
         map_target' := fun _ _ ↦ mem_univ _
         left_inv' := fun w _ ↦ by
-          have hmem : ΦW w ∈ Tsub := ⟨w.1, w.2, rfl⟩
+          have hmem : ΦW w ∈ Tsub := ⟨w.val, w.property, rfl⟩
           simp only [invW, hmem, ↓reduceDIte]
-          exact Subtype.ext (eΦ.left_inv w.2.1.1)
+          exact Subtype.ext (eΦ.left_inv w.property.1.1)
         right_inv' := fun y hy ↦ by
           simp only [invW, hy, ↓reduceDIte]
           obtain ⟨w, hw, hwy⟩ := hy
           apply Subtype.ext
-          change eΦ (eΦ.symm y.1) = y.1
+          change eΦ (eΦ.symm y.val) = y.val
           exact eΦ.right_inv (hwy ▸ eΦ.map_source hw.1.1)
         open_source := isOpen_univ
         open_target := hTsub_open
         contMDiffOn_toFun := fun w _ ↦
           ((TauCeti.ContMDiffAt.subtypeVal_comp_iff (cov.dom i) ΦW w).mp
             (hΦ_cdC.contMDiff.contMDiffAt.comp w
-              (contMDiff_subtype_val (U := W) w))).contMDiffWithinAt
+              (contMDiff_subtypeVal (U := W) w))).contMDiffWithinAt
         contMDiffOn_invFun := fun y hy ↦ by
           obtain ⟨w, hw, hwy⟩ := hy
-          have hyt : y.1 ∈ eΦ.target := hwy ▸ eΦ.map_source hw.1.1
-          have hsym_eq : eΦ.symm y.1 = w := by rw [← hwy]; exact eΦ.left_inv hw.1.1
+          have hyt : y.val ∈ eΦ.target := hwy ▸ eΦ.map_source hw.1.1
+          have hsym_eq : eΦ.symm y.val = w := by rw [← hwy]; exact eΦ.left_inv hw.1.1
           obtain ⟨e_w, he_w⟩ := hVinv_sub hw.1.2
-          have hfd_w : HasFDerivAt eΦ (e_w : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ)) (eΦ.symm y.1) := by
+          have hfd_w : HasFDerivAt eΦ (e_w : (Fin n → ℂ) →L[ℂ] (Fin n → ℂ)) (eΦ.symm y.val) := by
             rw [hsym_eq, he_w]
             exact (hΦ_cdC.differentiable (by simp) w).hasFDerivAt
-          have hsym_cd : ContDiffAt ℂ ∞ eΦ.symm y.1 :=
-            eΦ.contDiffAt_symm hyt hfd_w (hΦ_cdC.contDiffAt (x := eΦ.symm y.1))
+          have hsym_cd : ContDiffAt ℂ ∞ eΦ.symm y.val :=
+            eΦ.contDiffAt_symm hyt hfd_w (hΦ_cdC.contDiffAt (x := eΦ.symm y.val))
           refine ((TauCeti.ContMDiffAt.subtypeVal_comp_iff W invW y).mp ?_).contMDiffWithinAt
           have hcomp : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ∞
-              (fun u : cov.dom i ↦ eΦ.symm u.1) y :=
-            hsym_cd.contMDiffAt.comp y (contMDiff_subtype_val (U := cov.dom i) y)
+              (fun u : cov.dom i ↦ eΦ.symm u.val) y :=
+            hsym_cd.contMDiffAt.comp y (contMDiff_subtypeVal (U := cov.dom i) y)
           refine hcomp.congr_of_eventuallyEq ?_
           filter_upwards [hTsub_open.mem_nhds ⟨w, hw, hwy⟩] with u hu
           simp only [Function.comp_apply, invW, hu, ↓reduceDIte] }
@@ -1073,8 +1075,8 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
     rw [hΦ0]; exact hchart_z₀
   -- Step 5: Compute `holoJac ΦW w` explicitly via `holoJac_quad_map`.
   have hJ_ΦW (w : W) : holoJac ΦW w =
-      L * (1 - Matrix.of fun k s ↦ ∑ p : Fin n, a k p s * w.1 p) :=
-    holoJac_quad_map z₀.1 L a ha_symm ΦW (fun y ↦ by simp [ΦW, Φ, hLcle_apply, cVec]) w
+      L * (1 - Matrix.of fun k s ↦ ∑ p : Fin n, a k p s * w.val p) :=
+    holoJac_quad_map z₀.val L a ha_symm ΦW (fun y ↦ by simp [ΦW, Φ, hLcle_apply, cVec]) w
   have hJ_ΦW0 : holoJac ΦW w₀ = L := by
     rw [hJ_ΦW w₀]; ext r s
     simp [w₀, Matrix.mul_apply, Matrix.sub_apply, Matrix.one_apply]
@@ -1227,9 +1229,9 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
     have h1inv : (1 : Matrix (Fin n) (Fin n) ℂ)⁻¹ = 1 :=
       Matrix.inv_eq_right_inv (Matrix.mul_one 1)
     rw [h1inv, Matrix.one_mulVec]
-    ext k; simp only [Pi.zero_apply, show w₀.1 = 0 from rfl]; exact hdel_H₂ k b c
+    ext k; simp only [Pi.zero_apply, show w₀.val = 0 from rfl]; exact hdel_H₂ k b c
   -- Step 7: Uniform `k ≤ 3` composition bound via `quad_map_comp_c3_bound`.
-  have hΦ_eq_mulVec : Φ = fun w : Fin n → ℂ ↦ z₀.1 + L *ᵥ w +
+  have hΦ_eq_mulVec : Φ = fun w : Fin n → ℂ ↦ z₀.val + L *ᵥ w +
       ∑ p : Fin n, ∑ q : Fin n, (w p * w q) • (-((2 : ℂ)⁻¹) • (L *ᵥ fun k ↦ a k p q)) := by
     funext w; simp only [Φ, hLcle_apply, cVec]
   -- Step 8: Uniform `C³` bound for `H₂` at `0` via `hermMat_pullback_quad_c3_bound`.
@@ -1252,7 +1254,7 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
           exact this.le.trans hr2)⟩ j l).of_le (by simp)).contDiffWithinAt
       change ‖iteratedFDeriv ℝ m ((fun u ↦ extZero (hermMat σi) u j l) ∘ Φ) 0‖ ≤ C_fun * C_H
       rw [hΦ_eq_mulVec]
-      exact quad_map_comp_c3_bound z₀.1 L a (lt_of_lt_of_le zero_lt_one hr1) hML_pos hMa_nn
+      exact quad_map_comp_c3_bound z₀.val L a (lt_of_lt_of_le zero_lt_one hr1) hML_pos hMa_nn
         hDΦ_ge1 (by linarith) (le_max_left _ _) ((le_max_right 1 _).trans (le_max_right _ _))
         hL_op_ML ha_bound hW_open h0_W (fun w hw ↦ by rw [← hΦ_eq_mulVec]; exact hw.2)
         (fun u ↦ extZero (hermMat σi) u j l) hg_cd (fun j' hj' ↦ hder_z₀ j' hj' j l) m hm
@@ -1289,7 +1291,7 @@ theorem exists_simultaneous_kahler_normal_coords [FiniteDimensional ℂ E]
     exact ((contDiffAt_extZero_of_contMDiffAt (k := ∞) (hmd ⟨u, hu_dom⟩)).of_le
       (by simp)).contDiffWithinAt
   rw [(hf_ev.iteratedFDeriv ℝ k).eq_of_nhds, hΦ_eq_mulVec]
-  exact quad_map_comp_c3_bound z₀.1 L a (lt_of_lt_of_le zero_lt_one hr1) hML_pos hMa_nn hDΦ_ge1
+  exact quad_map_comp_c3_bound z₀.val L a (lt_of_lt_of_le zero_lt_one hr1) hML_pos hMa_nn hDΦ_ge1
     hCf_nn (le_max_left _ _) ((le_max_right 1 _).trans (le_max_right _ _)) hL_op_ML ha_bound
     hW_open h0_W (fun w hw ↦ by rw [← hΦ_eq_mulVec]; exact hw.2) g hg_cd
     (fun j hj ↦ hf_bd i z₀ hz₀_le j hj) k hk

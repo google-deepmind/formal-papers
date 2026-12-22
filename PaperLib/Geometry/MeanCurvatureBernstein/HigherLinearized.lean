@@ -775,7 +775,7 @@ private theorem linearized_energyForm_testFunction_eq_zero {n : ℕ} {M : ℝ}
       (Lp.memLp (W1p.gradient u))
   have htrans_lim : Tendsto (fun t : ℝ ↦
       eLpNorm (fun x ↦ p_ext (x + t • ek) - p_ext x) 2 volume) (𝓝[≠] 0) (𝓝 0) :=
-    ((hp_ext_mem.tendsto_eLpNorm_comp_add_sub (by norm_num) (by simp)).comp
+    ((hp_ext_mem.tendsto_eLpNorm_comp_add_sub (by simp)).comp
       (by simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).smul_const ek)).mono_left nhdsWithin_le_nhds
   have hev_all : ∀ᶠ t in 𝓝[≠] (0 : ℝ),
       |t| < min δt (δK / 2) ∧

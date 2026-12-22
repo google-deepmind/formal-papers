@@ -9,7 +9,10 @@ import Mathlib.Analysis.Analytic.OfScalars
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.Function.JacobianOneDim
+import Mathlib.MeasureTheory.Integral.Gamma
 import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Two-Parameter Complex and Real Wright Special Functions
@@ -39,17 +42,22 @@ representations under standard Lean axioms.
 - `Real.summable_norm_wrightFn_term`, `Real.hasSum_wrightFn`, `Real.contDiff_wrightFn`,
   `Real.hasDerivAt_wrightFn`, `Real.mul_wrightFn_add_sub_one_mul_wrightFn`: real convergence,
   $C^\infty$-smoothness, derivative, and recurrence for $\lambda > -1$.
-- `Real.integrableOn_rpow_mul_exp_neg_mul`, `Real.integral_rpow_mul_exp_neg_mul`,
-  `Complex.integral_cpow_mul_exp_neg_mul`, `Complex.exp_cpow_of_abs_im_lt_pi`,
+- `Complex.integral_cpow_mul_exp_neg_mul`,
   `Complex.hankelContourIntegral_eq_hankelLogPolarIntegral`,
   `Complex.hankelLogPolarIntegral_congr_of_abs_im_lt_pi`,
   `Complex.hankelContourIntegral_cpow_neg_mul_exp`, `Real.integrableOn_exp_mul_sub_mul_exp`,
-  `Real.integral_exp_mul_sub_mul_exp_le`, `Complex.wrightFn_eq_hankelContourIntegral`: scaled
-  Laplace--Gamma integrals, log-polar Hankel contour bridges, reciprocal Gamma Hankel
-  representation, ray majorants, and Hankel contour representation of $W_{\lambda, \mu}(z)$.
+  `Real.integral_exp_mul_sub_mul_exp_le`, `Complex.wrightFn_eq_hankelContourIntegral`: right
+  half-plane complex Laplace--Gamma integral, log-polar Hankel contour bridges, reciprocal Gamma
+  Hankel representation, ray majorants, and Hankel contour representation of $W_{\lambda, \mu}(z)$.
 - `Real.wrightFn_pos`, `Real.not_summable_norm_wrightFn_term_neg_one`,
   `Real.not_summable_wrightFn_term_neg_one_two`: positivity on $[0, \infty)$ and critical-line
   divergence at $\lambda = -1$.
+
+## References
+
+* Luciano Abadias, Edgardo Alvarez, Stiven Díaz, *Subordination principle, Wright functions and
+  large-time behaviour for the discrete in time fractional diffusion equation*, arXiv:2102.10105
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -255,10 +263,10 @@ theorem summable_pow_mul_norm_Gamma_div_factorial {lam' : ℂ} (hlam_ne : lam' �
         have hre : (w n).re = lam'.re * (n : ℝ) + w₀.re := by simp [w]
         linarith [neg_le_of_abs_le (Complex.abs_re_le_norm w₀),
           mul_nonneg hlam₀ (Nat.cast_nonneg n)])
-      have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (s := w n) (δ := π / 3)
-        (by positivity) (by linarith [Real.pi_pos]) harg (norm_ne_zero_iff.mp hwn_pos.ne')
-      have herr : 2 / ((1 - Real.cos (π / 3)) ^ 3 * ‖w n‖) ≤ 16 := by
-        rw [Real.cos_pi_div_three, div_le_iff₀ (by positivity)]
+      have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (s := w n) (δ := π / 3)
+        (by positivity) harg (norm_ne_zero_iff.mp hwn_pos.ne')
+      have herr : 1 / (12 * Real.sin (π / 3 / 2) ^ 2 * ‖w n‖) ≤ 16 := by
+        rw [show π / 3 / 2 = π / 6 by ring, Real.sin_pi_div_six, div_le_iff₀ (by positivity)]
         nlinarith [show (1 : ℝ) ≤ ‖w n‖ by linarith [norm_nonneg w₀]]
       have hwn_upper : ‖w n‖ ≤ (2 * ‖lam'‖ + 1) * (n : ℝ) := by
         have hn_w0 : ‖w₀‖ ≤ (n : ℝ) :=
@@ -300,7 +308,7 @@ theorem summable_pow_mul_norm_Gamma_div_factorial {lam' : ℂ} (hlam_ne : lam' �
           lam'.re * (n : ℝ) * Real.log (n : ℝ) + C₂ * (n : ℝ) := by
         have h2pi := (le_abs_self (Real.log (2 * π) / 2)).trans
           (le_mul_of_one_le_right (abs_nonneg _) hn_ge1)
-        dsimp only [C₂]; linarith [(abs_le.mp hst).2]
+        dsimp only [C₂]; linarith [(abs_lt.mp hst).2]
       have hdom : K * (n : ℝ) ≤ (1 - lam'.re) * (n : ℝ) * Real.log (n : ℝ) := by
         have hmul := mul_le_mul_of_nonneg_left hlogn (mul_nonneg hη.le (Nat.cast_nonneg n))
         calc K * (n : ℝ) = ((1 - lam'.re) * (n : ℝ)) * (K / (1 - lam'.re)) := by
@@ -374,7 +382,7 @@ theorem summable_norm_wrightFn_term {lam : ℂ} (hlam : -1 < lam.re) (mu z : ℂ
           exact (abs_add_le _ _).trans (by rw [abs_mul, Nat.abs_cast])
         have hexp_im : Real.exp (π * |w.im|) ≤
             Real.exp (π * |w₀.im|) * (Real.exp (π * |lam'.im|)) ^ n := by
-          rw [← Real.exp_nat_mul, ← Real.exp_add]
+          rw [← Real.exp_natCast_mul, ← Real.exp_add]
           exact Real.exp_le_exp.mpr (by nlinarith [Real.pi_pos])
         rw [show lam * (n : ℂ) + mu = 1 - w by dsimp only [w, lam', w₀]; ring,
           norm_div, norm_pow, norm_mul, Complex.norm_natCast, div_mul_eq_div_div,
@@ -404,10 +412,10 @@ theorem analyticOnNhd_wrightFn {lam : ℂ} (hlam : -1 < lam.re) (mu : ℂ) :
     ((n.factorial : ℂ) * Complex.Gamma (lam * n + mu))⁻¹
   have hrad : p.radius = ⊤ := by
     refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ p.le_radius_of_summable_norm ?_
-    refine (summable_norm_wrightFn_term hlam mu (r.1 : ℂ)).congr fun n ↦ ?_
+    refine (summable_norm_wrightFn_term hlam mu (r.val : ℂ)).congr fun n ↦ ?_
     dsimp only [p]
     rw [FormalMultilinearSeries.ofScalars_norm, norm_div, norm_pow, norm_inv, Complex.norm_real,
-      Real.norm_of_nonneg r.2, div_eq_inv_mul]
+      Real.norm_of_nonneg r.val_nonneg, div_eq_inv_mul]
     rfl
   have hp : HasFPowerSeriesOnBall (wrightFn lam mu) p 0 ⊤ := by
     have h0 := p.hasFPowerSeriesOnBall (by simp [hrad])
@@ -661,42 +669,7 @@ theorem not_summable_wrightFn_term_neg_one_two :
     ge_of_tendsto' hlim hlb
   linarith [inv_pos.mpr hGhalf]
 
-/-! ### Real and Complex Laplace--Gamma Integrals and Log-Polar Ray Majorants -/
-
-/-- Integrability of $s \mapsto s^\gamma \mathrm{e}^{-c s}$ on $(0, \infty)$ for $\gamma > -1$
-and $c > 0$. -/
-theorem integrableOn_rpow_mul_exp_neg_mul {γ c : ℝ} (hγ : -1 < γ) (hc : 0 < c) :
-    IntegrableOn (fun s : ℝ ↦ s ^ γ * Real.exp (-c * s)) (Ioi 0) := by
-  have hγ1 : 0 < γ + 1 := by linarith
-  refine IntegrableOn.congr_fun
-    (((integrableOn_Ioi_comp_mul_left_iff
-        (fun x : ℝ ↦ Real.exp (-x) * x ^ ((γ + 1) - 1)) 0 hc).mpr
-      (by simpa [mul_zero] using Real.GammaIntegral_convergent hγ1)).const_mul (c ^ (-γ)))
-    (fun s hs ↦ ?_) measurableSet_Ioi
-  rw [add_sub_cancel_right, Real.mul_rpow hc.le (mem_Ioi.mp hs).le, ← neg_mul]
-  have hcc : c ^ (-γ) * c ^ γ = 1 := by
-    rw [← Real.rpow_add hc, neg_add_cancel, Real.rpow_zero]
-  linear_combination Real.exp (-c * s) * s ^ γ * hcc
-
-/-- Scaled Euler Gamma integral $\int_0^\infty s^\gamma \mathrm{e}^{-c s}\,\mathrm{d}s =
-\Gamma(\gamma + 1) c^{-(\gamma + 1)}$ for $\gamma > -1$ and $c > 0$. -/
-theorem integral_rpow_mul_exp_neg_mul {γ c : ℝ} (hγ : -1 < γ) (hc : 0 < c) :
-    (∫ s in Ioi (0 : ℝ), s ^ γ * Real.exp (-c * s)) = Real.Gamma (γ + 1) * c ^ (-(γ + 1)) := by
-  have hγ1 : 0 < γ + 1 := by linarith
-  have hcomp := integral_comp_mul_left_Ioi (fun x : ℝ ↦ Real.exp (-x) * x ^ ((γ + 1) - 1)) 0 hc
-  rw [mul_zero, smul_eq_mul, ← Real.Gamma_eq_integral hγ1, add_sub_cancel_right,
-    show (∫ s in Ioi (0 : ℝ), Real.exp (-(c * s)) * (c * s) ^ γ) =
-      c ^ γ * ∫ s in Ioi (0 : ℝ), s ^ γ * Real.exp (-c * s) by
-      rw [← integral_const_mul]
-      exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ by
-        rw [Real.mul_rpow hc.le (mem_Ioi.mp hs).le, ← neg_mul]; ring] at hcomp
-  have hc_pow : c ^ (-γ) * c⁻¹ = c ^ (-(γ + 1)) := by
-    rw [← Real.rpow_neg_one c, ← Real.rpow_add hc]; congr 1; ring
-  calc ∫ s in Ioi (0 : ℝ), s ^ γ * Real.exp (-c * s)
-      = c ^ (-γ) * (c ^ γ * ∫ s in Ioi (0 : ℝ), s ^ γ * Real.exp (-c * s)) := by
-        rw [← mul_assoc, ← Real.rpow_add hc, neg_add_cancel, Real.rpow_zero, one_mul]
-    _ = c ^ (-γ) * (c⁻¹ * Real.Gamma (γ + 1)) := by rw [hcomp]
-    _ = Real.Gamma (γ + 1) * c ^ (-(γ + 1)) := by rw [← hc_pow]; ring
+/-! ### Complex Laplace--Gamma Integral and Log-Polar Ray Majorants -/
 
 /-- Integrability of $u \mapsto \exp(\gamma u - c \mathrm{e}^u)$ on $(a, \infty)$ for $c > 0$
 and $\gamma > 0$. -/
@@ -710,10 +683,13 @@ theorem integrableOn_exp_mul_sub_mul_exp {a c γ : ℝ} (hc : 0 < c) (hγ : 0 < 
     ext u; dsimp only [g]
     rw [abs_of_pos (Real.exp_pos u), smul_eq_mul, Real.rpow_def_of_pos (Real.exp_pos u),
       Real.log_exp, ← mul_assoc, ← Real.exp_add, ← Real.exp_add]; congr 1; ring
+  have hg_int : IntegrableOn g (Ioi 0) := by
+    simpa [g] using integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (by linarith : -1 < γ - 1)
+      zero_lt_one hc
   rw [hpull]
   exact (integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi
     (fun u _ ↦ (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn g).mp
-    (himg.symm ▸ (integrableOn_rpow_mul_exp_neg_mul (by linarith : -1 < γ - 1) hc).mono_set hsub)
+    (himg.symm ▸ hg_int.mono_set hsub)
 
 /-- Upper Gamma bound $\int_a^\infty \exp(\gamma u - c \mathrm{e}^u)\,\mathrm{d}u \le
 \Gamma(\gamma) c^{-\gamma}$ for $c > 0$ and $\gamma > 0$. -/
@@ -727,12 +703,15 @@ theorem integral_exp_mul_sub_mul_exp_le {a c γ : ℝ} (hc : 0 < c) (hγ : 0 < �
     ext u; dsimp only [g]
     rw [abs_of_pos (Real.exp_pos u), smul_eq_mul, Real.rpow_def_of_pos (Real.exp_pos u),
       Real.log_exp, ← mul_assoc, ← Real.exp_add, ← Real.exp_add]; congr 1; ring
-  have hval := integral_rpow_mul_exp_neg_mul (γ := γ - 1) (by linarith) hc
-  rw [sub_add_cancel] at hval
+  have hg_int : IntegrableOn g (Ioi 0) := by
+    simpa [g] using integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (by linarith : -1 < γ - 1)
+      zero_lt_one hc
+  have hval : ∫ r in Ioi (0 : ℝ), g r = Real.Gamma γ * c ^ (-γ) := by
+    simpa [g, mul_comm] using
+      integral_rpow_mul_exp_neg_mul_rpow (p := 1) (q := γ - 1) (b := c) zero_lt_one (by linarith) hc
   rw [hpull, ← integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi
     (fun u _ ↦ (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn g, himg, ← hval]
-  refine setIntegral_mono_set (integrableOn_rpow_mul_exp_neg_mul (by linarith) hc) ?_
-    (Eventually.of_forall hsub)
+  refine setIntegral_mono_set hg_int ?_ (Eventually.of_forall hsub)
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
   exact mul_nonneg (Real.rpow_nonneg (mem_Ioi.mp hr).le _) (Real.exp_pos _).le
 
@@ -771,6 +750,11 @@ theorem integral_cpow_mul_exp_neg_mul {w z : ℂ} (hw : -1 < w.re) (hz : 0 < z.r
     refine DifferentiableOn.analyticOnNhd (fun z₀ hz₀ ↦ ?_) hU_open
     have hz₀_pos : 0 < z₀.re := hz₀
     set c := z₀.re / 2; have hc : 0 < c := half_pos hz₀_pos
+    have hbd_int : IntegrableOn (fun s : ℝ ↦ s ^ (w.re + 1) * Real.exp (-c * s)) (Ioi 0) := by
+      simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) (by linarith : -1 < w.re + 1)
+        zero_lt_one hc
+    have hdom_int : IntegrableOn (fun s : ℝ ↦ s ^ w.re * Real.exp (-z₀.re * s)) (Ioi 0) := by
+      simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (p := 1) hw zero_lt_one hz₀_pos
     have hd := hasDerivAt_integral_of_dominated_loc_of_deriv_le
       (μ := volume.restrict (Ioi (0 : ℝ)))
       (F := fun ζ s ↦ (s : ℂ) ^ w * Complex.exp (-(s : ℂ) * ζ))
@@ -779,10 +763,9 @@ theorem integral_cpow_mul_exp_neg_mul {w z : ℂ} (hw : -1 < w.re) (hz : 0 < z.r
       ((isOpen_lt continuous_const Complex.continuous_re).mem_nhds (half_lt_self hz₀_pos))
       (Eventually.of_forall hF_meas) ?_
       ((Complex.continuous_ofReal.neg.continuousOn.aestronglyMeasurable measurableSet_Ioi).mul
-        (hF_meas z₀)) ?_
-      (Real.integrableOn_rpow_mul_exp_neg_mul (by linarith : -1 < w.re + 1) hc) ?_
+        (hF_meas z₀)) ?_ hbd_int ?_
     · exact hd.2.differentiableAt.differentiableWithinAt
-    · refine (Real.integrableOn_rpow_mul_exp_neg_mul hw hz₀_pos).mono' (hF_meas z₀) ?_
+    · refine hdom_int.mono' (hF_meas z₀) ?_
       filter_upwards [ae_restrict_mem measurableSet_Ioi] with s hs
       have hs_pos : 0 < s := mem_Ioi.mp hs
       rw [norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hs_pos, Complex.norm_exp]
@@ -805,38 +788,13 @@ theorem integral_cpow_mul_exp_neg_mul {w z : ℂ} (hw : -1 < w.re) (hz : 0 < z.r
       (Complex.mem_slitPlane_iff.mpr (Or.inl hζ))).const_mul _).differentiableWithinAt) hU_open
   have hreal : ∀ r : ℝ, 0 < r → L (r : ℂ) = R (r : ℂ) := by
     intro r hr
-    have hcomp := integral_comp_mul_left_Ioi
-      (fun x : ℝ ↦ (Real.exp (-x) : ℂ) * (x : ℂ) ^ ((w + 1) - 1)) 0 hr
-    have hG := Complex.Gamma_eq_integral (s := w + 1) (by simp; linarith)
-    rw [Complex.GammaIntegral] at hG
-    rw [mul_zero, Complex.real_smul, ← hG, add_sub_cancel_right] at hcomp
-    have hmul_cpow : ∀ s : ℝ, 0 < s → ((r * s : ℝ) : ℂ) ^ w = (r : ℂ) ^ w * (s : ℂ) ^ w := by
-      intro s hs
-      rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr (mul_pos hr hs).ne'),
-        Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hr.ne'),
-        Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hs.ne'),
-        ← Complex.ofReal_log (mul_pos hr hs).le, ← Complex.ofReal_log hr.le,
-        ← Complex.ofReal_log hs.le, Real.log_mul hr.ne' hs.ne', Complex.ofReal_add, add_mul,
-        Complex.exp_add]
-    have hcongr : (∫ s in Ioi (0 : ℝ), (Real.exp (-(r * s)) : ℂ) * ((r * s : ℝ) : ℂ) ^ w) =
-        (r : ℂ) ^ w * L (r : ℂ) := by
-      dsimp only [L]; rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun s hs ↦ ?_
-      rw [hmul_cpow s (mem_Ioi.mp hs), Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_mul,
-        mul_comm (r : ℂ) (s : ℂ), neg_mul]; ring
-    rw [hcongr] at hcomp
-    have hr_ne : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
-    have hrw_ne : (r : ℂ) ^ w ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl hr_ne)
-    have hr_pow : ((r : ℂ) ^ w)⁻¹ * ((r⁻¹ : ℝ) : ℂ) = (r : ℂ) ^ (-(w + 1)) := by
-      rw [Complex.ofReal_inv, Complex.cpow_def_of_ne_zero hr_ne,
-        Complex.cpow_def_of_ne_zero hr_ne, ← Complex.exp_neg,
-        show (r : ℂ)⁻¹ = Complex.exp (-Complex.log (r : ℂ)) by
-          rw [Complex.exp_neg, Complex.exp_log hr_ne], ← Complex.exp_add]; congr 1; ring
+    have hI := Complex.integral_cpow_mul_exp_neg_mul_Ioi (a := w + 1) (by simp; linarith) hr
+    have hcongr : L (r : ℂ) =
+        ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ ((w + 1) - 1) * Complex.exp (-((r : ℂ) * (s : ℂ))) :=
+      setIntegral_congr_fun measurableSet_Ioi fun s _ ↦ by
+        rw [add_sub_cancel_right, neg_mul, mul_comm (s : ℂ) (r : ℂ)]
     dsimp only [R]
-    calc L (r : ℂ) = ((r : ℂ) ^ w)⁻¹ * ((r : ℂ) ^ w * L (r : ℂ)) := by
-          rw [← mul_assoc, inv_mul_cancel₀ hrw_ne, one_mul]
-      _ = ((r : ℂ) ^ w)⁻¹ * (((r⁻¹ : ℝ) : ℂ) * Complex.Gamma (w + 1)) := by rw [hcomp]
-      _ = Complex.Gamma (w + 1) * (r : ℂ) ^ (-(w + 1)) := by rw [← mul_assoc, hr_pow, mul_comm]
+    rw [hcongr, hI, one_div, Complex.inv_cpow_ofReal_nonneg hr.le, ← Complex.cpow_neg, mul_comm]
   let xseq : ℕ → ℝ := fun n ↦ 1 + 1 / ((n : ℝ) + 1)
   have hlim_seq : Tendsto (fun n : ℕ ↦ (xseq n : ℂ)) atTop (𝓝[≠] (1 : ℂ)) := by
     refine tendsto_nhdsWithin_iff.mpr ⟨?_, Eventually.of_forall fun n ↦ ?_⟩
@@ -858,13 +816,6 @@ theorem integral_cpow_mul_exp_neg_mul {w z : ℂ} (hw : -1 < w.re) (hz : 0 < z.r
 private lemma exp_add_mul_I_eq_hankelRayPoint (u φ : ℝ) :
     Complex.exp ((u : ℂ) + (φ : ℂ) * I) = PaperLib.Complex.hankelRayPoint φ (Real.exp u) := by
   rw [PaperLib.Complex.hankelRayPoint_def, Complex.exp_add, Complex.ofReal_exp, mul_comm I]
-
-/-- Principal complex power identity $(\mathrm{e}^\zeta)^w = \mathrm{e}^{w \zeta}$ on the strip
-$|\mathrm{Im}(\zeta)| < \pi$. -/
-theorem exp_cpow_of_abs_im_lt_pi {ζ : ℂ} (hζ : |ζ.im| < π) (w : ℂ) :
-    (Complex.exp ζ) ^ w = Complex.exp (w * ζ) := by
-  rw [Complex.cpow_def_of_ne_zero (Complex.exp_ne_zero ζ),
-    Complex.log_exp (by linarith [(abs_lt.mp hζ).1]) (by linarith [(abs_lt.mp hζ).2]), mul_comm]
 
 private lemma image_exp_Ioi_log {κ : ℝ} (hκ : 0 < κ) :
     Real.exp '' Ioi (Real.log κ) = Ioi κ := by
@@ -950,7 +901,8 @@ theorem hankelContourIntegral_cpow_neg_mul_exp {θ κ : ℝ} (hκ : 0 < κ)
     inv_Gamma_eq_hankelLogPolarIntegral (Real.log κ) hθ₁ hθ₂ w]
   congr 1
   refine hankelLogPolarIntegral_congr_of_abs_im_lt_pi hθ₀ hθ₂ fun ζ hζ ↦ ?_
-  rw [exp_cpow_of_abs_im_lt_pi hζ, ← Complex.exp_add, ← Complex.exp_add]; congr 1; ring
+  rw [TauCeti.exp_cpow (abs_lt.mp hζ).1 (abs_lt.mp hζ).2.le, ← Complex.exp_add, ← Complex.exp_add]
+  congr 1; ring
 
 /-- **Hankel contour representation of `Complex.wrightFn`** for $\mathrm{Re}(\lambda) > -1$:
 for $\kappa > 0$, $\pi / 2 < \theta < \pi$, and all $\mu, z \in \mathbb{C}$,
@@ -969,11 +921,12 @@ theorem wrightFn_eq_hankelContourIntegral {lam : ℂ} (hlam : -1 < lam.re) {θ �
       Complex.exp ζ * (Complex.exp ζ ^ (-mu) *
         Complex.exp (Complex.exp ζ + z * Complex.exp ζ ^ (-lam))) = ∑' n : ℕ, term n ζ := by
     intro ζ hζ
-    rw [exp_cpow_of_abs_im_lt_pi hζ, exp_cpow_of_abs_im_lt_pi hζ, Complex.exp_add,
+    have hζ' := abs_lt.mp hζ
+    rw [TauCeti.exp_cpow hζ'.1 hζ'.2.le, TauCeti.exp_cpow hζ'.1 hζ'.2.le, Complex.exp_add,
       congrFun Complex.exp_eq_exp_ℂ (z * _), NormedSpace.exp_eq_tsum_div,
       ← tsum_mul_left, ← tsum_mul_left, ← tsum_mul_left]
     refine tsum_congr fun n ↦ ?_
-    dsimp only [term]; rw [mul_pow, ← Complex.exp_nat_mul]
+    dsimp only [term]; rw [mul_pow, ← exp_natCast_mul]
     calc Complex.exp ζ * (Complex.exp (-mu * ζ) * (Complex.exp (Complex.exp ζ) *
           (z ^ n * Complex.exp (↑n * (-lam * ζ)) / ↑n.factorial)))
         = (z ^ n / ↑n.factorial) * (Complex.exp (Complex.exp ζ) *
@@ -1013,7 +966,7 @@ theorem wrightFn_eq_hankelContourIntegral {lam : ℂ} (hlam : -1 < lam.re) {θ �
           (lam.im * (n : ℝ) + mu.im) * σ) ≤
         C₀ * (Real.exp ((-lam.re - p) * a + |lam.im| * θ)) ^ n *
           Real.exp ((p * (n : ℝ) + q) * u - (-Real.cos θ) * Real.exp u) := by
-      dsimp only [C₀]; rw [← Real.exp_nat_mul, ← Real.exp_add, ← Real.exp_add]
+      dsimp only [C₀]; rw [← Real.exp_natCast_mul, ← Real.exp_add, ← Real.exp_add]
       exact Real.exp_le_exp.mpr
         (by nlinarith [mul_le_mul_of_nonneg_left hp_le (Nat.cast_nonneg n)])
     exact (mul_le_mul_of_nonneg_left hexp_le (by positivity)).trans_eq
@@ -1095,7 +1048,7 @@ theorem wrightFn_eq_hankelContourIntegral {lam : ℂ} (hlam : -1 < lam.re) {θ �
         linarith
       exact (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hre) (by positivity)).trans_eq (by
         dsimp only [K_arc, R_arc]
-        rw [Real.exp_add, mul_comm (_ + _) (n : ℝ), Real.exp_nat_mul, mul_pow]; ring)
+        rw [Real.exp_add, mul_comm (_ + _) (n : ℝ), Real.exp_natCast_mul, mul_pow]; ring)
     refine hasSum_integral_of_summable_integral_norm
       (fun n ↦ (Continuous.continuousOn (by dsimp only [term]; fun_prop)).integrableOn_Icc.mono_set
         Ioc_subset_Icc_self)

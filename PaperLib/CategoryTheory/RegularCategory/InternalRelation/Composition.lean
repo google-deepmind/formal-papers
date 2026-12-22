@@ -41,6 +41,11 @@ following Carboni, Kelly, and Pedicchio:
   `CategoryTheory.EqRel.map`, `CategoryTheory.Functor.mapRel_relComp`,
   `CategoryTheory.Functor.rel_le_of_forall_mapRel_le`: functor category regularity, regular functor
   transport of relations, and jointly conservative order reflection.
+
+## References
+
+* Michael Hoefnagel, Diana Rodelo, *Categorical aspects of congruence distributivity*,
+  arXiv:2401.05325 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

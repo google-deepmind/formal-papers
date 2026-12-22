@@ -8,7 +8,13 @@ import PaperLib.GroupTheory.Presentation.FinitelyPresented.Basic
 import PaperLib.GroupTheory.Presentation.FinitelyPresented.Extension
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Tactic.FinCases
-import TauCeti.GroupTheory.HNNExtension
+import TauCeti.GroupTheory.HNNExtension.Basic
+import TauCeti.GroupTheory.HNNExtension.Centralizer
+import TauCeti.GroupTheory.HNNExtension.DehnTwist
+import TauCeti.GroupTheory.HNNExtension.Double
+import TauCeti.GroupTheory.HNNExtension.FreeFactor
+import TauCeti.GroupTheory.HNNExtension.Map
+import TauCeti.GroupTheory.HNNExtension.Torsion
 
 /-!
 # Higman's Embedding Theorem (1961)
@@ -50,6 +56,11 @@ The proof proceeds in four stages building on `Benign`, `RegisterMachine`, and `
   standard Lean axioms of a nontrivial, non-finitely-presented recursively presented group
   embedding into a
   finitely presented group.
+
+## References
+
+* Igor Dolinka, Robert D. Gray, *Prefix monoids of groups and right units of special inverse
+  monoids*, arXiv:2304.08084 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,18 +98,18 @@ section HaltingBenign
 /-- Encode a register-machine configuration `(q, reg)` as a vector in `Fin (r + 1) → ℤ`, placing
 register `j` at coordinate `j.castSucc` and control state `q` at `Fin.last r`. -/
 def configVec {m r : ℕ} (c : Config m r) : Fin (r + 1) → ℤ :=
-  Fin.snoc (fun j : Fin r ↦ (c.2 j : ℤ)) (c.1.1 : ℤ)
+  Fin.snoc (fun j : Fin r ↦ (c.2 j : ℤ)) (c.1.val : ℤ)
 
 /-- Definitional unfolding of `configVec`. -/
 theorem configVec_def {m r : ℕ} (c : Config m r) :
-    configVec c = Fin.snoc (fun j : Fin r ↦ (c.2 j : ℤ)) (c.1.1 : ℤ) := rfl
+    configVec c = Fin.snoc (fun j : Fin r ↦ (c.2 j : ℤ)) (c.1.val : ℤ) := rfl
 
 @[simp, grind =] theorem configVec_castSucc {m r : ℕ} (c : Config m r) (j : Fin r) :
     configVec c j.castSucc = (c.2 j : ℤ) := by
   simp [configVec_def]
 
 @[simp, grind =] theorem configVec_last {m r : ℕ} (c : Config m r) :
-    configVec c (Fin.last r) = (c.1.1 : ℤ) := by
+    configVec c (Fin.last r) = (c.1.val : ℤ) := by
   simp [configVec_def]
 
 /-- The configuration encoding `configVec` is injective. -/
@@ -148,14 +159,14 @@ private lemma map_translateAut_inv_conjSubgroup (m : ℕ) (v₀ : Fin m → ℤ)
   congr 1; exact Set.image_congr fun v _ ↦ translateAut_inv_conjC m v₀ v
 
 private lemma isBenignSet_forall_lt_nonneg (m : ℕ) :
-    ∀ k : ℕ, IsBenignSet {v : Fin m → ℤ | ∀ i : Fin m, i.1 < k → 0 ≤ v i}
+    ∀ k : ℕ, IsBenignSet {v : Fin m → ℤ | ∀ i : Fin m, i.val < k → 0 ≤ v i}
   | 0 => by
-    rw [show {v : Fin m → ℤ | ∀ i : Fin m, i.1 < 0 → 0 ≤ v i} = Set.univ by ext; simp]
+    rw [show {v : Fin m → ℤ | ∀ i : Fin m, i.val < 0 → 0 ≤ v i} = Set.univ by ext; simp]
     exact IsBenignSet.univ m
   | k + 1 => by
     by_cases hk : k < m
-    · rw [show {v : Fin m → ℤ | ∀ i : Fin m, i.1 < k + 1 → 0 ≤ v i} =
-          {v : Fin m → ℤ | ∀ i : Fin m, i.1 < k → 0 ≤ v i} ∩
+    · rw [show {v : Fin m → ℤ | ∀ i : Fin m, i.val < k + 1 → 0 ≤ v i} =
+          {v : Fin m → ℤ | ∀ i : Fin m, i.val < k → 0 ≤ v i} ∩
             {v : Fin m → ℤ | 0 ≤ v ⟨k, hk⟩} by
         ext v; simp only [Set.mem_ofPred_eq, Set.mem_inter_iff]; constructor
         · intro h; exact ⟨fun i hi ↦ h i (by omega), h ⟨k, hk⟩ (Nat.lt_succ_self k)⟩
@@ -164,41 +175,42 @@ private lemma isBenignSet_forall_lt_nonneg (m : ℕ) :
           · exact h1 i hlt
           · exact (show i = ⟨k, hk⟩ from Fin.ext heq) ▸ h2]
       exact (isBenignSet_forall_lt_nonneg m k).inter (IsBenignSet.coord_nonneg m ⟨k, hk⟩)
-    · rw [show {v : Fin m → ℤ | ∀ i : Fin m, i.1 < k + 1 → 0 ≤ v i} =
-          {v : Fin m → ℤ | ∀ i : Fin m, i.1 < k → 0 ≤ v i} by
+    · rw [show {v : Fin m → ℤ | ∀ i : Fin m, i.val < k + 1 → 0 ≤ v i} =
+          {v : Fin m → ℤ | ∀ i : Fin m, i.val < k → 0 ≤ v i} by
         ext v; simp only [Set.mem_ofPred_eq]
-        exact ⟨fun h i hi ↦ h i (by omega), fun h i _ ↦ h i (by have := i.2; omega)⟩]
+        exact ⟨fun h i hi ↦ h i (by omega), fun h i _ ↦ h i (by have := i.isLt; omega)⟩]
       exact isBenignSet_forall_lt_nonneg m k
 
 private lemma isBenignSet_allRegsNonneg (r : ℕ) :
     IsBenignSet {v : Fin (r + 1) → ℤ | ∀ j : Fin r, 0 ≤ v j.castSucc} := by
   rw [show {v : Fin (r + 1) → ℤ | ∀ j : Fin r, 0 ≤ v j.castSucc} =
-      {v : Fin (r + 1) → ℤ | ∀ i : Fin (r + 1), i.1 < r → 0 ≤ v i} by
+      {v : Fin (r + 1) → ℤ | ∀ i : Fin (r + 1), i.val < r → 0 ≤ v i} by
     ext v; simp only [Set.mem_ofPred_eq]
-    exact ⟨fun h i hi ↦ h ⟨i.1, hi⟩, fun h j ↦ h j.castSucc j.2⟩]
+    exact ⟨fun h i hi ↦ h ⟨i.val, hi⟩, fun h j ↦ h j.castSucc j.isLt⟩]
   exact isBenignSet_forall_lt_nonneg (r + 1) r
 
 private def ruleDomain {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Set (Fin (r + 1) → ℤ) :=
   let allNN : Set (Fin (r + 1) → ℤ) := {v | ∀ j : Fin r, 0 ≤ v j.castSucc}
   Fin.addCases
     (fun i ↦ match M i with
-      | .inc _ _ => {v | v (Fin.last r) = (i.1 : ℤ)} ∩ allNN
+      | .inc _ _ => {v | v (Fin.last r) = (i.val : ℤ)} ∩ allNN
       | .jzdec j _ _ =>
-        {v | v (Fin.last r) = (i.1 : ℤ)} ∩ ({v | v j.castSucc = 0} ∩ allNN))
+        {v | v (Fin.last r) = (i.val : ℤ)} ∩ ({v | v j.castSucc = 0} ∩ allNN))
     (fun i ↦ match M i with
-      | .inc _ _ => {v | v (Fin.last r) = (i.1 : ℤ)} ∩ allNN
+      | .inc _ _ => {v | v (Fin.last r) = (i.val : ℤ)} ∩ allNN
       | .jzdec j _ _ =>
-        {v | v (Fin.last r) = (i.1 : ℤ)} ∩ ({v | 1 ≤ v j.castSucc} ∩ allNN))
+        {v | v (Fin.last r) = (i.val : ℤ)} ∩ ({v | 1 ≤ v j.castSucc} ∩ allNN))
     idx
 
 private def ruleShift {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) : Fin (r + 1) → ℤ :=
   Fin.addCases
     (fun i ↦ match M i with
-      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.1 : ℤ) - i.1)
-      | .jzdec _ q₀ _ => Pi.single (Fin.last r) ((q₀.1 : ℤ) - i.1))
+      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.val : ℤ) - i.val)
+      | .jzdec _ q₀ _ => Pi.single (Fin.last r) ((q₀.val : ℤ) - i.val))
     (fun i ↦ match M i with
-      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.1 : ℤ) - i.1)
-      | .jzdec j _ q₁ => Pi.single j.castSucc (-1 : ℤ) + Pi.single (Fin.last r) ((q₁.1 : ℤ) - i.1))
+      | .inc j q' => Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.val : ℤ) - i.val)
+      | .jzdec j _ q₁ => Pi.single j.castSucc (-1 : ℤ) +
+          Pi.single (Fin.last r) ((q₁.val : ℤ) - i.val))
     idx
 
 private lemma isBenignSet_ruleDomain {m r : ℕ} (M : Program m r) (idx : Fin (m + m)) :
@@ -207,24 +219,24 @@ private lemma isBenignSet_ruleDomain {m r : ℕ} (M : Program m r) (idx : Fin (m
   · simp only [ruleDomain, Fin.addCases_left]
     cases M i with
     | inc j q' =>
-      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.1 : ℤ)).inter
+      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.val : ℤ)).inter
         (isBenignSet_allRegsNonneg r)
     | jzdec j q₀ q₁ =>
-      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.1 : ℤ)).inter
+      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.val : ℤ)).inter
         ((IsBenignSet.coord_eq (r + 1) j.castSucc 0).inter (isBenignSet_allRegsNonneg r))
   · simp only [ruleDomain, Fin.addCases_right]
     cases M i with
     | inc j q' =>
-      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.1 : ℤ)).inter
+      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.val : ℤ)).inter
         (isBenignSet_allRegsNonneg r)
     | jzdec j q₀ q₁ =>
-      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.1 : ℤ)).inter
+      exact (IsBenignSet.coord_eq (r + 1) (Fin.last r) (i.val : ℤ)).inter
         ((IsBenignSet.coord_pos (r + 1) j.castSucc).inter (isBenignSet_allRegsNonneg r))
 
 private lemma configVec_add_inc {m r : ℕ} (i : Fin m) (j : Fin r) (q' : Fin (m + 1))
     (reg : Fin r → ℕ) :
     configVec (i.castSucc, reg) +
-        (Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.1 : ℤ) - i.1)) =
+        (Pi.single j.castSucc (1 : ℤ) + Pi.single (Fin.last r) ((q'.val : ℤ) - i.val)) =
       configVec (q', Function.update reg j (reg j + 1)) := by
   ext l; refine Fin.lastCases (by simp) (fun a ↦ ?_) l
   by_cases haj : a = j
@@ -233,14 +245,14 @@ private lemma configVec_add_inc {m r : ℕ} (i : Fin m) (j : Fin r) (q' : Fin (m
 
 private lemma configVec_add_jzdec_zero {m r : ℕ} (i : Fin m) (q₀ : Fin (m + 1))
     (reg : Fin r → ℕ) :
-    configVec (i.castSucc, reg) + Pi.single (Fin.last r) ((q₀.1 : ℤ) - i.1) =
+    configVec (i.castSucc, reg) + Pi.single (Fin.last r) ((q₀.val : ℤ) - i.val) =
       configVec (q₀, reg) := by
   ext l; refine Fin.lastCases (by simp) (fun _ ↦ by simp) l
 
 private lemma configVec_add_jzdec_pos {m r : ℕ} (i : Fin m) (j : Fin r) (q₁ : Fin (m + 1))
     {reg : Fin r → ℕ} {k : ℕ} (hj : reg j = k + 1) :
     configVec (i.castSucc, reg) +
-        (Pi.single j.castSucc (-1 : ℤ) + Pi.single (Fin.last r) ((q₁.1 : ℤ) - i.1)) =
+        (Pi.single j.castSucc (-1 : ℤ) + Pi.single (Fin.last r) ((q₁.val : ℤ) - i.val)) =
       configVec (q₁, Function.update reg j k) := by
   ext l; refine Fin.lastCases (by simp) (fun a ↦ ?_) l
   by_cases haj : a = j
@@ -480,7 +492,7 @@ def wordBase (n : ℕ) : ℕ := 2 * n + 1
 
 /-- Nonzero digit in `{1, ..., 2n}` assigned to a signed letter `ℓ : Fin n × Bool`. -/
 def letterDigit {n : ℕ} (ℓ : Fin n × Bool) : ℕ :=
-  if ℓ.2 then 2 * ℓ.1.1 + 1 else 2 * ℓ.1.1 + 2
+  if ℓ.2 then 2 * ℓ.1.val + 1 else 2 * ℓ.1.val + 2
 
 /-- Every letter digit is at least `1`. -/
 lemma letterDigit_pos {n : ℕ} (ℓ : Fin n × Bool) : 1 ≤ letterDigit ℓ := by
@@ -488,18 +500,18 @@ lemma letterDigit_pos {n : ℕ} (ℓ : Fin n × Bool) : 1 ≤ letterDigit ℓ :=
 
 /-- Every letter digit is strictly less than `wordBase n = 2 * n + 1`. -/
 lemma letterDigit_lt_wordBase {n : ℕ} (ℓ : Fin n × Bool) : letterDigit ℓ < wordBase n := by
-  have := ℓ.1.2; unfold letterDigit wordBase; split_ifs <;> omega
+  have := ℓ.1.isLt; unfold letterDigit wordBase; split_ifs <;> omega
 
 /-- Distinct signed letters receive distinct digits in `{1, ..., 2n}`. -/
 lemma letterDigit_injective {n : ℕ} : Function.Injective (letterDigit (n := n)) := by
   rintro ⟨i₁, b₁⟩ ⟨i₂, b₂⟩ h
   cases b₁ <;> cases b₂
-  · change 2 * i₁.1 + 2 = 2 * i₂.1 + 2 at h
-    exact Prod.ext (Fin.ext (show i₁.1 = i₂.1 by omega)) rfl
-  · change 2 * i₁.1 + 2 = 2 * i₂.1 + 1 at h; omega
-  · change 2 * i₁.1 + 1 = 2 * i₂.1 + 2 at h; omega
-  · change 2 * i₁.1 + 1 = 2 * i₂.1 + 1 at h
-    exact Prod.ext (Fin.ext (show i₁.1 = i₂.1 by omega)) rfl
+  · change 2 * i₁.val + 2 = 2 * i₂.val + 2 at h
+    exact Prod.ext (Fin.ext (show i₁.val = i₂.val by omega)) rfl
+  · change 2 * i₁.val + 2 = 2 * i₂.val + 1 at h; omega
+  · change 2 * i₁.val + 1 = 2 * i₂.val + 2 at h; omega
+  · change 2 * i₁.val + 1 = 2 * i₂.val + 1 at h
+    exact Prod.ext (Fin.ext (show i₁.val = i₂.val by omega)) rfl
 
 /-- Injective base-`(2n + 1)` Gödel code of a signed word `w : List (Fin n × Bool)`. -/
 def wordCode {n : ℕ} : List (Fin n × Bool) → ℕ

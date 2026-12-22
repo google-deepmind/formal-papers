@@ -13,8 +13,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.CohenMacaulay
 
 import TauCeti.AlgebraicGeometry.AbelianVariety.End.BaseChange
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.MulBy
-import TauCeti.AlgebraicGeometry.Morphisms.Finite.FlatDegree
+import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
@@ -151,7 +152,7 @@ theorem topologicalKrullDim_eq_of_isFinite_of_isDominant {X Z : Scheme.{u}} (g :
   cases isEmpty_or_nonempty U with
   | inl _ =>
     have : IsEmpty (TopologicalSpace.IrreducibleCloseds U) :=
-      ⟨fun T ↦ isEmpty_iff.mp ‹_› T.2.nonempty.some⟩
+      ⟨fun T ↦ isEmpty_iff.mp ‹_› T.isIrreducible'.nonempty.some⟩
     simp [topologicalKrullDim, Order.krullDim_eq_bot]
   | inr _ =>
     have hV : IsAffineOpen (g ⁻¹ᵁ U) := hU.preimage g
@@ -208,7 +209,7 @@ theorem surjective_of_isFinite_of_topologicalKrullDim_eq {X Y : Scheme.{u}} (f :
   exact ((IrreducibleSpace.isIrreducible_univ Y).topologicalKrullDim_lt
     f.imageι.isClosedEmbedding.isClosed_range
     (ssubset_iff_subset_ne.mpr ⟨Set.subset_univ _, hne⟩)
-    (huniv.symm ▸ hfinY)).ne (hdim_range.trans huniv.symm)
+    (hdim_range ▸ hfinY)).ne (hdim_range.trans huniv.symm)
 
 /-- **Miracle flatness for schemes.** Every dominant locally quasi-finite morphism, locally of
 finite type, from a Cohen–Macaulay integral scheme `X` to a regular scheme `Y` is flat. -/

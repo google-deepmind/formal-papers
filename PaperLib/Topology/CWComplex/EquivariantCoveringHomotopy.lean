@@ -37,6 +37,8 @@ standard Lean axioms.
   **46**, Academic Press, 1972 (Ch. II, §7).
 * T. tom Dieck, *Transformation Groups*, De Gruyter Studies in Mathematics **8**, Walter de
   Gruyter, 1987.
+* Aleksandar Miladinović, *$G\operatorname{-CGWH}$ spaces and their (homotopy) colimits*,
+  arXiv:2508.19037 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,18 +58,19 @@ section Helpers
 
 private def interpI (a b s : unitInterval) : unitInterval :=
   ⟨(1 - (s : ℝ)) * (a : ℝ) + (s : ℝ) * (b : ℝ), by
-    have ⟨_, _⟩ := a.2; have ⟨_, _⟩ := b.2; have ⟨_, _⟩ := s.2; constructor <;> nlinarith⟩
+    have ⟨_, _⟩ := a.property; have ⟨_, _⟩ := b.property; have ⟨_, _⟩ :=
+        s.property; constructor <;> nlinarith⟩
 
 private theorem continuous_interpI :
     Continuous (fun p : (unitInterval × unitInterval) × unitInterval ↦
       interpI p.1.1 p.1.2 p.2) :=
   Continuous.subtype_mk (by
     have h1 : Continuous fun p : (unitInterval × unitInterval) × unitInterval ↦ (p.1.1 : ℝ) :=
-      continuous_subtype_val.comp (continuous_fst.comp continuous_fst)
+      continuous_subtypeVal.comp (continuous_fst.comp continuous_fst)
     have h2 : Continuous fun p : (unitInterval × unitInterval) × unitInterval ↦ (p.1.2 : ℝ) :=
-      continuous_subtype_val.comp (continuous_snd.comp continuous_fst)
+      continuous_subtypeVal.comp (continuous_snd.comp continuous_fst)
     have h3 : Continuous fun p : (unitInterval × unitInterval) × unitInterval ↦ (p.2 : ℝ) :=
-      continuous_subtype_val.comp continuous_snd
+      continuous_subtypeVal.comp continuous_snd
     exact ((continuous_const.sub h3).mul h1).add (h3.mul h2)) _
 
 private theorem interpI_zero (a b : unitInterval) : interpI a b 0 = a := by ext; simp [interpI]
@@ -77,11 +80,11 @@ private theorem interpI_self (a s : unitInterval) : interpI a a s = a := by
 
 private theorem interpI_le_of_le {a b s : unitInterval} {c : ℝ}
     (ha : (a : ℝ) ≤ c) (hb : (b : ℝ) ≤ c) : (interpI a b s : ℝ) ≤ c := by
-  have ⟨_, _⟩ := s.2; change (1 - (s : ℝ)) * (a : ℝ) + (s : ℝ) * (b : ℝ) ≤ c; nlinarith
+  have ⟨_, _⟩ := s.property; change (1 - (s : ℝ)) * (a : ℝ) + (s : ℝ) * (b : ℝ) ≤ c; nlinarith
 
 private theorem le_interpI_of_le {a b s : unitInterval} {c : ℝ}
     (ha : c ≤ (a : ℝ)) (hb : c ≤ (b : ℝ)) : c ≤ (interpI a b s : ℝ) := by
-  have ⟨_, _⟩ := s.2; change c ≤ (1 - (s : ℝ)) * (a : ℝ) + (s : ℝ) * (b : ℝ); nlinarith
+  have ⟨_, _⟩ := s.property; change c ≤ (1 - (s : ℝ)) * (a : ℝ) + (s : ℝ) * (b : ℝ); nlinarith
 
 private def fracI (a b m : unitInterval) (hab : a < b) (ham : a ≤ m) (hmb : m ≤ b) :
     unitInterval :=
@@ -102,11 +105,11 @@ private theorem interpI_fracI {a b m : unitInterval} (hab : a < b) (ham : a ≤ 
 private def preimageMulAction {G : Type u} {X : Type w} [Group G] [MulAction G X]
     (S : Set (MulAction.orbitRel.Quotient G X)) :
     MulAction G {x : X // Quotient.mk (MulAction.orbitRel G X) x ∈ S} where
-  smul g x := ⟨g • x.1, by
-    rw [show Quotient.mk (MulAction.orbitRel G X) (g • x.1) =
-      Quotient.mk (MulAction.orbitRel G X) x.1 from Quotient.sound ⟨g, rfl⟩]; exact x.2⟩
-  one_smul x := Subtype.ext (one_smul G x.1)
-  mul_smul g₁ g₂ x := Subtype.ext (mul_smul g₁ g₂ x.1)
+  smul g x := ⟨g • x.val, by
+    rw [show Quotient.mk (MulAction.orbitRel G X) (g • x.val) =
+      Quotient.mk (MulAction.orbitRel G X) x.val from Quotient.sound ⟨g, rfl⟩]; exact x.property⟩
+  one_smul x := Subtype.ext (one_smul G x.val)
+  mul_smul g₁ g₂ x := Subtype.ext (mul_smul g₁ g₂ x.val)
 
 private theorem preimageContinuousSMul {G : Type u} {X : Type w} [Group G] [TopologicalSpace G]
     [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]
@@ -114,7 +117,7 @@ private theorem preimageContinuousSMul {G : Type u} {X : Type w} [Group G] [Topo
     let _ := preimageMulAction S
     ContinuousSMul G {x : X // Quotient.mk (MulAction.orbitRel G X) x ∈ S} := by
   let _ := preimageMulAction S
-  exact ⟨Continuous.subtype_mk (continuous_fst.smul (continuous_subtype_val.comp continuous_snd)) _⟩
+  exact ⟨Continuous.subtype_mk (continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)) _⟩
 
 private def orbitRelQuotient_preimage_homeomorph {G : Type u} {X : Type w} [Group G]
     [TopologicalSpace X] [MulAction G X] [ContinuousConstSMul G X]
@@ -124,13 +127,14 @@ private def orbitRelQuotient_preimage_homeomorph {G : Type u} {X : Type w} [Grou
   let _ := preimageMulAction S
   let XS := {x : X // Quotient.mk (MulAction.orbitRel G X) x ∈ S}
   let _ : ContinuousConstSMul G XS :=
-    ⟨fun g ↦ Continuous.subtype_mk ((continuous_const_smul g).comp continuous_subtype_val) _⟩
+    ⟨fun g ↦ Continuous.subtype_mk ((continuous_const_smul g).comp continuous_subtypeVal) _⟩
   let toFun : MulAction.orbitRel.Quotient G XS → S :=
-    Quotient.lift (fun x ↦ ⟨Quotient.mk (MulAction.orbitRel G X) x.1, x.2⟩) fun _ _ ⟨g, hg⟩ ↦
+    Quotient.lift (fun x ↦ ⟨Quotient.mk
+        (MulAction.orbitRel G X) x.val, x.property⟩) fun _ _ ⟨g, hg⟩ ↦
       Subtype.ext (Quotient.sound ⟨g, congrArg Subtype.val hg⟩)
   have hcont : Continuous toFun :=
     continuous_quot_lift _ (Continuous.subtype_mk
-      (continuous_quotient_mk'.comp continuous_subtype_val) _)
+      (continuous_quotient_mk'.comp continuous_subtypeVal) _)
   have hbij : Function.Bijective toFun :=
     ⟨fun q₁ q₂ hq ↦ by
       obtain ⟨x₁, rfl⟩ := Quotient.exists_rep q₁; obtain ⟨x₂, rfl⟩ := Quotient.exists_rep q₂
@@ -145,15 +149,15 @@ private def orbitRelQuotient_preimage_homeomorph {G : Type u} {X : Type w} [Grou
       ext ⟨q, hq⟩; simp only [mem_image, mem_preimage]
       refine ⟨?_, ?_⟩
       · rintro ⟨q', hq'O, hqq'⟩; obtain ⟨x, rfl⟩ := Quotient.exists_rep q'
-        have hxU : x.1 ∈ U := by
+        have hxU : x.val ∈ U := by
           have h1 : x ∈ Quotient.mk' (s := MulAction.orbitRel G XS) ⁻¹' O := hq'O
           rwa [← hU_eq] at h1
-        exact ⟨x.1, hxU, congrArg Subtype.val hqq'⟩
+        exact ⟨x.val, hxU, congrArg Subtype.val hqq'⟩
       · rintro ⟨x, hxU, rfl⟩
         have hxO : Quotient.mk (MulAction.orbitRel G XS) (⟨x, hq⟩ : XS) ∈ O := by
           have h1 : (⟨x, hq⟩ : XS) ∈ Subtype.val ⁻¹' U := hxU; rwa [hU_eq] at h1
         exact ⟨Quotient.mk _ ⟨x, hq⟩, hxO, rfl⟩
-    exact hset ▸ himg.preimage continuous_subtype_val
+    exact hset ▸ himg.preimage continuous_subtypeVal
   exact (Equiv.ofBijective toFun hbij).toHomeomorphOfIsInducing
     (Topology.isOpenEmbedding_iff_continuous_injective_isOpenMap.mpr
       ⟨hcont, hbij.1, hopen⟩).isInducing
@@ -179,18 +183,18 @@ private theorem extend_lift_step
     (hH_cont : Continuous H)
     (hH_eq : ∀ (g : G) (x : {x : X // Quotient.mk (MulAction.orbitRel G X) x ∈ S})
       (s : unitInterval), let _ := preimageMulAction S; H (g • x, s) = g • H (x, s))
-    (hH_zero : ∀ x, H (x, 0) = L (x.1, 1))
+    (hH_zero : ∀ x, H (x, 0) = L (x.val, 1))
     (hH_lift : ∀ x s, Quotient.mk (MulAction.orbitRel G M) (H (x, s)) =
-      F (Quotient.mk (MulAction.orbitRel G X) x.1,
-        interpI (a (Quotient.mk (MulAction.orbitRel G X) x.1))
-          (b (Quotient.mk (MulAction.orbitRel G X) x.1)) s))
+      F (Quotient.mk (MulAction.orbitRel G X) x.val,
+        interpI (a (Quotient.mk (MulAction.orbitRel G X) x.val))
+          (b (Quotient.mk (MulAction.orbitRel G X) x.val)) s))
     (hH_stat : ∀ x,
-      (∀ s : unitInterval, F (Quotient.mk (MulAction.orbitRel G X) x.1,
-          interpI (a (Quotient.mk (MulAction.orbitRel G X) x.1))
-            (b (Quotient.mk (MulAction.orbitRel G X) x.1)) s) =
-        F (Quotient.mk (MulAction.orbitRel G X) x.1,
-          a (Quotient.mk (MulAction.orbitRel G X) x.1))) →
-      ∀ s : unitInterval, H (x, s) = L (x.1, 1)) :
+      (∀ s : unitInterval, F (Quotient.mk (MulAction.orbitRel G X) x.val,
+          interpI (a (Quotient.mk (MulAction.orbitRel G X) x.val))
+            (b (Quotient.mk (MulAction.orbitRel G X) x.val)) s) =
+        F (Quotient.mk (MulAction.orbitRel G X) x.val,
+          a (Quotient.mk (MulAction.orbitRel G X) x.val))) →
+      ∀ s : unitInterval, H (x, s) = L (x.val, 1)) :
     ∃ L' : X × unitInterval → M,
       Continuous L' ∧
       (∀ (g : G) (x : X) (t : unitInterval), L' (g • x, t) = g • L' (x, t)) ∧
@@ -218,7 +222,7 @@ private theorem extend_lift_step
     · exact not_lt_of_ge ht h2
     · exact h1.ne heq
   have hL_one_eq : ∀ x, L (x, 1) = L (x, a (πX x)) := fun x ↦ by
-    rw [hL_clamp x 1, min_eq_right (show a (πX x) ≤ 1 from (a (πX x)).2.2)]
+    rw [hL_clamp x 1, min_eq_right (show a (πX x) ≤ 1 from (a (πX x)).property.2)]
   have hL'_cont : Continuous L' := by
     rw [continuous_iff_continuousAt]; rintro ⟨x₀, t₀⟩
     by_cases hS0 : πX x₀ ∉ S
@@ -234,51 +238,52 @@ private theorem extend_lift_step
           isOpen_lt (ha_cont.comp (continuous_quotient_mk'.comp continuous_fst))
             (hb_cont.comp (continuous_quotient_mk'.comp continuous_fst))
         let sFun : U_lt → unitInterval := fun p ↦
-          fracI (a (πX p.1.1)) (b (πX p.1.1))
-            (max (a (πX p.1.1)) (min p.1.2 (b (πX p.1.1)))) p.2
-            (le_max_left _ _) (max_le p.2.le (min_le_right _ _))
+          fracI (a (πX p.val.1)) (b (πX p.val.1))
+            (max (a (πX p.val.1)) (min p.val.2 (b (πX p.val.1)))) p.property
+            (le_max_left _ _) (max_le p.property.le (min_le_right _ _))
         have hsFun_cont : Continuous sFun := Continuous.subtype_mk (by
-          have hval : Continuous (Subtype.val : U_lt → X × unitInterval) := continuous_subtype_val
-          have ha_c := continuous_subtype_val.comp (ha_cont.comp
+          have hval : Continuous (Subtype.val : U_lt → X × unitInterval) := continuous_subtypeVal
+          have ha_c := continuous_subtypeVal.comp (ha_cont.comp
             (continuous_quotient_mk'.comp (continuous_fst.comp hval)))
-          have hb_c := continuous_subtype_val.comp (hb_cont.comp
+          have hb_c := continuous_subtypeVal.comp (hb_cont.comp
             (continuous_quotient_mk'.comp (continuous_fst.comp hval)))
-          have ht_c := continuous_subtype_val.comp (continuous_snd.comp hval)
+          have ht_c := continuous_subtypeVal.comp (continuous_snd.comp hval)
           exact ((ha_c.max (ht_c.min hb_c)).sub ha_c).div (hb_c.sub ha_c) fun p ↦
-            (sub_pos.mpr (show (a (πX p.1.1) : ℝ) < (b (πX p.1.1) : ℝ) from p.2)).ne') _
-        let ψ : U_lt → M := fun p ↦ H (⟨p.1.1, hS_cov _ p.2⟩, sFun p)
+            (sub_pos.mpr (show (a (πX p.val.1) : ℝ) < (b (πX p.val.1) : ℝ) from p.property)).ne') _
+        let ψ : U_lt → M := fun p ↦ H (⟨p.val.1, hS_cov _ p.property⟩, sFun p)
         have hψ_cont : Continuous ψ := hH_cont.comp
-          ((Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _).prodMk hsFun_cont)
+          ((Continuous.subtype_mk (continuous_fst.comp continuous_subtypeVal) _).prodMk hsFun_cont)
         have hcont_U : Continuous (U_lt.domRestrict L') := by
-          let C₁ : Set U_lt := {p | p.1.2 ≤ a (πX p.1.1)}
-          let C₂ : Set U_lt := {p | a (πX p.1.1) ≤ p.1.2}
-          have ha_U : Continuous fun p : U_lt ↦ a (πX p.1.1) :=
-            ha_cont.comp (continuous_quotient_mk'.comp (continuous_fst.comp continuous_subtype_val))
+          let C₁ : Set U_lt := {p | p.val.2 ≤ a (πX p.val.1)}
+          let C₂ : Set U_lt := {p | a (πX p.val.1) ≤ p.val.2}
+          have ha_U : Continuous fun p : U_lt ↦ a (πX p.val.1) :=
+            ha_cont.comp (continuous_quotient_mk'.comp (continuous_fst.comp continuous_subtypeVal))
           have h1 : ContinuousOn (U_lt.domRestrict L') C₁ :=
-            (hL_cont.comp continuous_subtype_val).continuousOn.congr fun p hp ↦
-              hL'_eq_L p.1.1 p.1.2 (Or.inl hp)
+            (hL_cont.comp continuous_subtypeVal).continuousOn.congr fun p hp ↦
+              hL'_eq_L p.val.1 p.val.2 (Or.inl hp)
           have h2 : ContinuousOn (U_lt.domRestrict L') C₂ :=
             hψ_cont.continuousOn.congr fun p hp ↦ by
-              rcases lt_or_eq_of_le (show a (πX p.1.1) ≤ p.1.2 from hp) with hlt | heq
-              · dsimp only [Set.domRestrict, L', ψ, sFun]; rw [dite_eq_left ⟨p.2,
+              rcases lt_or_eq_of_le (show a (πX p.val.1) ≤ p.val.2 from hp) with hlt | heq
+              · dsimp only [Set.domRestrict, L', ψ, sFun]; rw [dite_eq_left ⟨p.property,
                 hlt⟩]; congr 2; ext
-                simp only [fracI]; rw [max_eq_right (le_min hlt.le p.2.le)]
-              · change L' p.1 = ψ p; rw [hL'_eq_L p.1.1 p.1.2 (Or.inl heq.ge)]
+                simp only [fracI]; rw [max_eq_right (le_min hlt.le p.property.le)]
+              · change L' p.val = ψ p; rw [hL'_eq_L p.val.1 p.val.2 (Or.inl heq.ge)]
                 have hs0 : sFun p = 0 := by
                   ext
-                  have hlt_ab : a (πX p.1.1) < b (πX p.1.1) := p.2
-                  have hmax : max (a (πX p.1.1)) (min p.1.2 (b (πX p.1.1))) = a (πX p.1.1) := by
+                  have hlt_ab : a (πX p.val.1) < b (πX p.val.1) := p.property
+                  have hmax : max (a (πX p.val.1)) (min p.val.2 (b (πX p.val.1))) =
+                      a (πX p.val.1) := by
                     rw [← heq, min_eq_left hlt_ab.le, max_self]
-                  change ((max (a (πX p.1.1)) (min p.1.2 (b (πX p.1.1))) : unitInterval) -
-                    (a (πX p.1.1) : ℝ)) / ((b (πX p.1.1) : ℝ) - (a (πX p.1.1) : ℝ)) = 0
+                  change ((max (a (πX p.val.1)) (min p.val.2 (b (πX p.val.1))) : unitInterval) -
+                    (a (πX p.val.1) : ℝ)) / ((b (πX p.val.1) : ℝ) - (a (πX p.val.1) : ℝ)) = 0
                   rw [hmax, sub_self, zero_div]
                 dsimp only [ψ]; rw [hs0, hH_zero, hL_one_eq, heq]
           have hunion : C₁ ∪ C₂ = univ := by
-            ext p; exact iff_of_true (le_total p.1.2 (a (πX p.1.1))) trivial
+            ext p; exact iff_of_true (le_total p.val.2 (a (πX p.val.1))) trivial
           rw [← continuousOn_univ, ← hunion]
           exact h1.union_of_isClosed h2
-            (isClosed_le (continuous_snd.comp continuous_subtype_val) ha_U)
-            (isClosed_le ha_U (continuous_snd.comp continuous_subtype_val))
+            (isClosed_le (continuous_snd.comp continuous_subtypeVal) ha_U)
+            (isClosed_le ha_U (continuous_snd.comp continuous_subtypeVal))
         exact (continuousOn_iff_continuous_domRestrict.mpr hcont_U).continuousAt
           (hU_open.mem_nhds hab0)
       · have hab_eq : a (πX x₀) = b (πX x₀) := le_antisymm (hab _) (not_lt.mp hab0)
@@ -481,7 +486,7 @@ theorem exists_equivariant_covering_homotopy
         let U : Set B := ⋂ t ∈ Tfin, Ut t
         have hU_open : IsOpen U := Tfin.finite_toSet.isOpen_biInter fun t _ ↦ hUt_open t
         obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric (s := (univ : Set unitInterval))
-          isCompact_univ (c := fun t : Tfin ↦ Jt t.1) (fun t ↦ hJt_open t.1) (fun s _ ↦ by
+          isCompact_univ (c := fun t : Tfin ↦ Jt t.val) (fun t ↦ hJt_open t.val) (fun s _ ↦ by
             rcases mem_iUnion₂.mp (hTfin (mem_univ s)) with ⟨t, ht, hst⟩
             exact mem_iUnion.mpr ⟨⟨t, ht⟩, hst⟩)
         obtain ⟨N', hN'⟩ := exists_nat_one_div_lt hδ_pos
@@ -489,7 +494,7 @@ theorem exists_equivariant_covering_homotopy
         have hN_pos : (0 : ℝ) < (N : ℝ) := by positivity
         have hchoose_j : ∀ j : Fin N, ∃ t_j : Tfin, ∀ s : unitInterval,
             ((j : ℕ) : ℝ) / (N : ℝ) ≤ (s : ℝ) →
-            (s : ℝ) ≤ (((j : ℕ) + 1 : ℕ) : ℝ) / (N : ℝ) → s ∈ Jt t_j.1 := fun j ↦ by
+            (s : ℝ) ≤ (((j : ℕ) + 1 : ℕ) : ℝ) / (N : ℝ) → s ∈ Jt t_j.val := fun j ↦ by
           let s_j : unitInterval := ⟨((j : ℕ) : ℝ) / (N : ℝ),
             by positivity, (div_le_one hN_pos).mpr (Nat.cast_le.mpr (le_of_lt j.isLt))⟩
           obtain ⟨t_j, ht_j⟩ := hleb s_j (mem_univ s_j)
@@ -500,9 +505,9 @@ theorem exists_equivariant_covering_homotopy
           have hinv_lt : (1 : ℝ) / (N : ℝ) < δ := by simpa [N] using hN'
           linarith
         choose tj htj using hchoose_j
-        exact ⟨U, N, fun j ↦ mt (tj j).1, hU_open, mem_iInter₂.mpr fun t _ ↦ hbUt t,
+        exact ⟨U, N, fun j ↦ mt (tj j).val, hU_open, mem_iInter₂.mpr fun t _ ↦ hbUt t,
           Nat.succ_le_succ (Nat.zero_le _), fun b' hb' j t ht1 ht2 ↦
-            hsub_t (tj j).1 ⟨mem_iInter₂.mp hb' (tj j).1 (tj j).2, htj j t ht1 ht2⟩⟩
+            hsub_t (tj j).val ⟨mem_iInter₂.mp hb' (tj j).val (tj j).property, htj j t ht1 ht2⟩⟩
       choose Ub Nb msb hUb_open hbUb hNb_ge hUb_cov using hlocal_grid
       -- Step 2: Countable open subcover indexed by `ℕ` and subordinate partition of unity
       obtain ⟨T, hT_count, hT_cov⟩ := TopologicalSpace.isOpen_iUnion_countable Ub hUb_open
@@ -571,7 +576,7 @@ theorem exists_equivariant_covering_homotopy
         have hτ_N : ∀ b, τ N b = μ (k + 1) b := fun b ↦ by
           ext; dsimp only [τ, gridPt]
           change max (μ k b : ℝ) (min (μ (k + 1) b : ℝ) (min ((N : ℝ) / (N : ℝ)) 1)) = _
-          rw [div_self hN_pos.ne', min_self, min_eq_left (μ (k + 1) b).2.2,
+          rw [div_self hN_pos.ne', min_self, min_eq_left (μ (k + 1) b).property.2,
             max_eq_right (show (μ k b : ℝ) ≤ (μ (k + 1) b : ℝ) from hμ_mono k b)]
         have hτ_mono : ∀ j b, τ j b ≤ τ (j + 1) b := fun j b ↦
           max_le_max le_rfl (min_le_min le_rfl (min_le_min
@@ -602,8 +607,8 @@ theorem exists_equivariant_covering_homotopy
               {b : B | (μ k b : ℝ) ≤ (((j + 1 : ℕ) : ℝ) / (N : ℝ)) ∧
                 ((j : ℝ) / (N : ℝ)) ≤ (μ (k + 1) b : ℝ)}
             have hSj_closed : IsClosed Sj := (isClosed_tsupport _).inter
-              ((isClosed_le (continuous_subtype_val.comp (hμ_cont k)) continuous_const).inter
-                (isClosed_le continuous_const (continuous_subtype_val.comp (hμ_cont (k + 1)))))
+              ((isClosed_le (continuous_subtypeVal.comp (hμ_cont k)) continuous_const).inter
+                (isClosed_le continuous_const (continuous_subtypeVal.comp (hμ_cont (k + 1)))))
             have hj1 : ((j : ℝ) / (N : ℝ)) ≤ 1 := (div_le_one hN_pos).mpr (Nat.cast_le.mpr hj_lt.le)
             have hj2 : (((j + 1 : ℕ) : ℝ) / (N : ℝ)) ≤ 1 :=
               (div_le_one hN_pos).mpr (Nat.cast_le.mpr hj_le)
@@ -660,14 +665,15 @@ theorem exists_equivariant_covering_homotopy
                 Topology.IsInducing (Subtype.val : XS → X)).secondCountableTopology
             let eXS := orbitRelQuotient_preimage_homeomorph Sj
             let m0 := msb (seq k) ⟨j, hj_lt⟩
-            let g₀ : XS → M := fun x ↦ Lj (x.1, 1)
+            let g₀ : XS → M := fun x ↦ Lj (x.val, 1)
             have hg₀_range : ∀ x : XS, g₀ x ∈ Vm m0 := fun x ↦ by
               have hmk : πM (g₀ x) ∈ Om m0 := by
-                rw [show πM (g₀ x) = F (πX x.1, τ j (πX x.1)) by
+                rw [show πM (g₀ x) = F (πX x.val, τ j (πX x.val)) by
                   dsimp only [g₀]
-                  rw [hLj_lift, min_eq_right (show τ j (πX x.1) ≤ 1 from (τ j (πX x.1)).2.2)],
-                  ← interpI_zero (τ j (πX x.1)) (τ (j + 1) (πX x.1))]
-                exact hSj_in_slice (πX x.1) x.2 0
+                  rw [hLj_lift, min_eq_right (show τ j (πX x.val) ≤
+                      1 from (τ j (πX x.val)).property.2)],
+                  ← interpI_zero (τ j (πX x.val)) (τ (j + 1) (πX x.val))]
+                exact hSj_in_slice (πX x.val) x.property 0
               rcases hmk with ⟨_, ⟨⟨g₁, v₁⟩, rfl⟩, hy⟩
               obtain ⟨g₂, hg₂⟩ := Quotient.exact hy
               refine ⟨(g₂⁻¹ * g₁, v₁), ?_⟩
@@ -677,15 +683,16 @@ theorem exists_equivariant_covering_homotopy
               rw [_root_.Manifold.sweptExpSliceMap_apply] at hsm; rw [← hsm, inv_smul_smul]
             let Hhom : MulAction.orbitRel.Quotient G XS × unitInterval →
                 MulAction.orbitRel.Quotient G M :=
-              fun p ↦ F ((eXS p.1).1, interpI (τ j (eXS p.1).1) (τ (j + 1) (eXS p.1).1) p.2)
+              fun p ↦ F ((eXS p.1).val, interpI (τ j (eXS p.1).val) (τ (j + 1) (eXS p.1).val) p.2)
             have hHhom_cont : Continuous Hhom :=
               have hbase : Continuous fun p : MulAction.orbitRel.Quotient G XS × unitInterval ↦
-                  (eXS p.1).1 :=
-                continuous_subtype_val.comp (eXS.continuous.comp continuous_fst)
+                  (eXS p.1).val :=
+                continuous_subtypeVal.comp (eXS.continuous.comp continuous_fst)
               hF_cont.comp (hbase.prodMk (continuous_interpI.comp
                 ((((hτ_cont j).comp hbase).prodMk ((hτ_cont (j + 1)).comp hbase)).prodMk
                   continuous_snd)))
-            have heXS_mk : ∀ x : XS, (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).1 = πX x.1 :=
+            have heXS_mk : ∀ x : XS, (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).val =
+                πX x.val :=
               fun _ ↦ rfl
             obtain ⟨Hj, hHj_cont, hHj_eq, hHj_zero, hHj_lift, _, hHj_stat⟩ :=
               exists_equivariant_covering_homotopy_sliceTube hinv m0 (hεm m0) (hnormDom_m m0)
@@ -693,33 +700,34 @@ theorem exists_equivariant_covering_homotopy
                 (fun m hm H _ _ _ _ dH _ _ N _ _ _ _ _ _ _ Y _ _ _ _ _ g₀ hg₀ hg₀_eq Hh hHh hHh0
                   hHho ↦ ih m hm (G := H) (d := dH) (M := N) (X := Y) g₀ hg₀ hg₀_eq Hh hHh hHh0
                     hHho)
-                g₀ (hLj_cont.comp (continuous_subtype_val.prodMk continuous_const))
-                (fun g x ↦ hLj_eq g x.1 1) hg₀_range Hhom hHhom_cont
+                g₀ (hLj_cont.comp (continuous_subtypeVal.prodMk continuous_const))
+                (fun g x ↦ hLj_eq g x.val 1) hg₀_range Hhom hHhom_cont
                 (fun x ↦ by
                   dsimp only [Hhom, g₀]
                   rw [heXS_mk, interpI_zero]
-                  change F (πX x.1, τ j (πX x.1)) = πM (Lj (x.1, 1))
-                  rw [hLj_lift, min_eq_right (show τ j (πX x.1) ≤ 1 from (τ j (πX x.1)).2.2)])
-                (fun q s ↦ hasSameOrbitType_trans (hF_orbit (eXS q).1 _)
-                  (hasSameOrbitType_symm (hF_orbit (eXS q).1 _)))
-                (fun q s ↦ hSj_in_slice (eXS q).1 (eXS q).2 s)
+                  change F (πX x.val, τ j (πX x.val)) = πM (Lj (x.val, 1))
+                  rw [hLj_lift, min_eq_right (show τ j (πX x.val) ≤
+                      1 from (τ j (πX x.val)).property.2)])
+                (fun q s ↦ hasSameOrbitType_trans (hF_orbit (eXS q).val _)
+                  (hasSameOrbitType_symm (hF_orbit (eXS q).val _)))
+                (fun q s ↦ hSj_in_slice (eXS q).val (eXS q).property s)
             obtain ⟨Lj', hLj'_cont, hLj'_eq, hLj'_clamp, hLj'_lift, hLj'_same_step, hLj'_stat⟩ :=
               extend_lift_step F (τ j) (τ (j + 1)) (hτ_cont j) (hτ_cont (j + 1)) (hτ_mono j)
                 Sj hSj_closed hSj_cov Lj hLj_cont hLj_eq hLj_clamp hLj_lift
                 Hj hHj_cont hHj_eq hHj_zero hHj_lift (fun x hconst s ↦
                   hHj_stat x (fun r ↦ by
-                    change F ((eXS (Quotient.mk (MulAction.orbitRel G XS) x)).1,
-                        interpI (τ j (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).1)
-                          (τ (j + 1) (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).1) r) =
-                      F ((eXS (Quotient.mk (MulAction.orbitRel G XS) x)).1,
-                        interpI (τ j (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).1)
-                          (τ (j + 1) (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).1) 0)
+                    change F ((eXS (Quotient.mk (MulAction.orbitRel G XS) x)).val,
+                        interpI (τ j (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).val)
+                          (τ (j + 1) (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).val) r) =
+                      F ((eXS (Quotient.mk (MulAction.orbitRel G XS) x)).val,
+                        interpI (τ j (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).val)
+                          (τ (j + 1) (eXS (Quotient.mk (MulAction.orbitRel G XS) x)).val) 0)
                     rw [heXS_mk, interpI_zero]
                     exact hconst r) s)
             exact ⟨Lj', hLj'_cont, hLj'_eq,
               fun x ↦ by
                 rw [hLj'_same_step x 0 (Or.inl (show (0 : unitInterval) ≤ τ j (πX x) from
-                  (τ j (πX x)).2.1)), hLj_zero],
+                  (τ j (πX x)).property.1)), hLj_zero],
               hLj'_clamp, hLj'_lift,
               fun x t h0 ↦ by
                 rw [hLj'_same_step x t (Or.inr (by
@@ -743,17 +751,19 @@ theorem exists_equivariant_covering_homotopy
         ⟨fun p ↦ f₀ p.1, hf₀_cont.comp continuous_fst, fun g x _ ↦ hf₀_eq g x, fun _ ↦ rfl,
           fun _ _ ↦ rfl,
           fun x t ↦ by
-            rw [hμ_zero, min_eq_right (show (0 : unitInterval) ≤ t from t.2.1), hF_zero],
+            rw [hμ_zero, min_eq_right (show (0 : unitInterval) ≤ t from t.property.1), hF_zero],
           fun _ _ _ ↦ rfl⟩
         fun k st ↦
-          let h := hstep_k k st.1 st.2.1 st.2.2.1 st.2.2.2.1 st.2.2.2.2.1 st.2.2.2.2.2.1
-            st.2.2.2.2.2.2
+          let h := hstep_k k st.val st.property.1 st.property.2.1 st.property.2.2.1
+              st.property.2.2.2.1 st.property.2.2.2.2.1
+            st.property.2.2.2.2.2
           ⟨h.choose, h.choose_spec.1, h.choose_spec.2.1, h.choose_spec.2.2.1,
             h.choose_spec.2.2.2.1, h.choose_spec.2.2.2.2.1, h.choose_spec.2.2.2.2.2.2⟩
       have hFseq_same : ∀ k x t, ρ_pu k (πX x) = 0 →
-          (Fseq (k + 1)).1 (x, t) = (Fseq k).1 (x, t) := fun k x t h0 ↦
-        (hstep_k k (Fseq k).1 (Fseq k).2.1 (Fseq k).2.2.1 (Fseq k).2.2.2.1
-          (Fseq k).2.2.2.2.1 (Fseq k).2.2.2.2.2.1 (Fseq k).2.2.2.2.2.2).choose_spec.2.2.2.2.2.1
+          (Fseq (k + 1)).val (x, t) = (Fseq k).val (x, t) := fun k x t h0 ↦
+        (hstep_k k (Fseq k).val (Fseq k).property.1 (Fseq k).property.2.1 (Fseq k).property.2.2.1
+          (Fseq k).property.2.2.2.1 (Fseq k).property.2.2.2.2.1
+              (Fseq k).property.2.2.2.2.2).choose_spec.2.2.2.2.2.1
           x t h0
       have hloc_stab : ∀ b : B, ∃ (O : Set B) (K : ℕ),
           IsOpen O ∧ b ∈ O ∧ ∀ b' ∈ O, ∀ k ≥ K, ρ_pu k b' = 0 := fun b ↦ by
@@ -772,34 +782,34 @@ theorem exists_equivariant_covering_homotopy
         exact (finsum_eq_sum_of_support_subset _ fun i hi ↦ Finset.mem_coe.mpr (Finset.mem_range.mpr
           (by by_contra hge; push Not at hge; exact hi (hzero i hge)))).symm
       have hFseq_stab : ∀ (x : X) (t : unitInterval) (K k : ℕ),
-          (∀ j ≥ K, ρ_pu j (πX x) = 0) → K ≤ k → (Fseq k).1 (x, t) = (Fseq K).1 (x, t) :=
+          (∀ j ≥ K, ρ_pu j (πX x) = 0) → K ≤ k → (Fseq k).val (x, t) = (Fseq K).val (x, t) :=
         fun x t K k hzero hKk ↦ by
           induction k, hKk using Nat.le_induction with
           | base => rfl
           | succ m hKm ihm => rw [hFseq_same m x t (hzero m hKm), ihm]
-      let Ftilde : X × unitInterval → M := fun p ↦ (Fseq (Kb (πX p.1))).1 p
+      let Ftilde : X × unitInterval → M := fun p ↦ (Fseq (Kb (πX p.1))).val p
       have hFtilde_eq_Fseq : ∀ (b : B) (x : X) (t : unitInterval), πX x ∈ Ob b →
-          Ftilde (x, t) = (Fseq (Kb b)).1 (x, t) := fun b x t hx ↦ by
+          Ftilde (x, t) = (Fseq (Kb b)).val (x, t) := fun b x t hx ↦ by
         dsimp only [Ftilde]
         rcases le_total (Kb (πX x)) (Kb b) with hle | hle
         · exact (hFseq_stab x t _ _ (hKb_zero (πX x) (πX x) (hbOb (πX x))) hle).symm
         · exact hFseq_stab x t _ _ (hKb_zero b (πX x) hx) hle
-      refine ⟨Ftilde, ?_, ?_, fun x ↦ (Fseq (Kb (πX x))).2.2.2.1 x, ?_,
-        fun x hconst t ↦ (Fseq (Kb (πX x))).2.2.2.2.2.2 x hconst t⟩
+      refine ⟨Ftilde, ?_, ?_, fun x ↦ (Fseq (Kb (πX x))).property.2.2.1 x, ?_,
+        fun x hconst t ↦ (Fseq (Kb (πX x))).property.2.2.2.2.2 x hconst t⟩
       · rw [continuous_iff_continuousAt]; rintro ⟨x₀, t₀⟩
         have hopen : IsOpen ((fun p : X × unitInterval ↦ πX p.1) ⁻¹' Ob (πX x₀)) :=
           (hOb_open (πX x₀)).preimage (continuous_quotient_mk'.comp continuous_fst)
-        refine ((Fseq (Kb (πX x₀))).2.1.continuousAt).congr (Filter.EventuallyEq.symm ?_)
+        refine ((Fseq (Kb (πX x₀))).property.1.continuousAt).congr (Filter.EventuallyEq.symm ?_)
         filter_upwards [hopen.mem_nhds (hbOb (πX x₀))] with ⟨x, t⟩ hx
         exact hFtilde_eq_Fseq (πX x₀) x t hx
       · intro g x t
         have hπ : πX (g • x) = πX x := Quotient.sound ⟨g, rfl⟩
-        dsimp only [Ftilde]; rw [hπ]; exact (Fseq (Kb (πX x))).2.2.1 g x t
+        dsimp only [Ftilde]; rw [hπ]; exact (Fseq (Kb (πX x))).property.2.1 g x t
       · intro x t
-        change πM ((Fseq (Kb (πX x))).1 (x, t)) = F (πX x, t)
-        rw [(Fseq (Kb (πX x))).2.2.2.2.2.1 x t,
+        change πM ((Fseq (Kb (πX x))).val (x, t)) = F (πX x, t)
+        rw [(Fseq (Kb (πX x))).property.2.2.2.2.1 x t,
           hμ_eq_one (πX x) (Kb (πX x)) (hKb_zero (πX x) (πX x) (hbOb (πX x))),
-          min_eq_left (show t ≤ 1 from t.2.2)]
+          min_eq_left (show t ≤ 1 from t.property.2)]
 
 end GlobalCoveringHomotopy
 
@@ -843,25 +853,25 @@ theorem exists_section_covering_homotopy
     (Topology.IsInducing.mk rfl :
       Topology.IsInducing (Subtype.val : X → Z × M)).secondCountableTopology
   let actX : MulAction G X :=
-    { smul := fun g x ↦ ⟨(x.1.1, g • x.1.2), by
-        rw [show πM (g • x.1.2) = πM x.1.2 from Quotient.sound ⟨g, rfl⟩, x.2]⟩
-      one_smul := fun x ↦ Subtype.ext (Prod.ext rfl (one_smul G x.1.2))
-      mul_smul := fun g₁ g₂ x ↦ Subtype.ext (Prod.ext rfl (mul_smul g₁ g₂ x.1.2)) }
+    { smul := fun g x ↦ ⟨(x.val.1, g • x.val.2), by
+        rw [show πM (g • x.val.2) = πM x.val.2 from Quotient.sound ⟨g, rfl⟩, x.property]⟩
+      one_smul := fun x ↦ Subtype.ext (Prod.ext rfl (one_smul G x.val.2))
+      mul_smul := fun g₁ g₂ x ↦ Subtype.ext (Prod.ext rfl (mul_smul g₁ g₂ x.val.2)) }
   let _ := actX
   have _ : ContinuousSMul G X :=
     ⟨Continuous.subtype_mk
-      ((continuous_fst.comp (continuous_subtype_val.comp continuous_snd)).prodMk
-        (continuous_fst.smul (continuous_snd.comp (continuous_subtype_val.comp continuous_snd)))) _⟩
+      ((continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)).prodMk
+        (continuous_fst.smul (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)))) _⟩
   let projZ : MulAction.orbitRel.Quotient G X → Z :=
-    Quotient.lift (fun x : X ↦ x.1.1) fun _ _ ⟨_, hg⟩ ↦ (congrArg (fun a : X ↦ a.1.1) hg).symm
+    Quotient.lift (fun x : X ↦ x.val.1) fun _ _ ⟨_, hg⟩ ↦ (congrArg (fun a : X ↦ a.val.1) hg).symm
   let F' : MulAction.orbitRel.Quotient G X × unitInterval → MulAction.orbitRel.Quotient G M :=
     fun p ↦ F (projZ p.1, p.2)
   obtain ⟨Ftilde, hFtilde_cont, hFtilde_eq, hFtilde_zero, hFtilde_lift, _⟩ :=
-    exists_equivariant_covering_homotopy (d := d) (n := n) (fun x : X ↦ x.1.2)
-      (continuous_snd.comp continuous_subtype_val) (fun _ _ ↦ rfl) F'
+    exists_equivariant_covering_homotopy (d := d) (n := n) (fun x : X ↦ x.val.2)
+      (continuous_snd.comp continuous_subtypeVal) (fun _ _ ↦ rfl) F'
       (hF_cont.comp (((continuous_quot_lift _
-        (continuous_fst.comp continuous_subtype_val)).comp continuous_fst).prodMk continuous_snd))
-      (fun x ↦ by change F (x.1.1, 0) = πM x.1.2; rw [hF_zero, x.2])
+        (continuous_fst.comp continuous_subtypeVal)).comp continuous_fst).prodMk continuous_snd))
+      (fun x ↦ by change F (x.val.1, 0) = πM x.val.2; rw [hF_zero, x.property])
       (fun q t ↦ hF_orbit (projZ q) t)
   let ιZ : Z → X := fun z ↦ ⟨(z, s₀ z), rfl⟩
   have hιZ_cont : Continuous ιZ := Continuous.subtype_mk (continuous_id.prodMk hs₀_cont) _

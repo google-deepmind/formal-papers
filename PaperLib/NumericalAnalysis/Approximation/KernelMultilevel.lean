@@ -72,6 +72,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 
 * K. Kempf and H. Wendland, *Numer. Math.* 154 (2023), 485–519.
 * H. Wendland, *Numer. Math.* 116 (2010), 493–517.
+* Markus Büttner, Rüdiger Kempf, Holger Wendland, *Numerical Aspects of the Tensor Product
+  Multilevel Method for High-dimensional, Kernel-based Reconstruction on Sparse Grids*,
+  arXiv:2502.03881 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -355,16 +358,16 @@ sorted elements of a finite level subset `u : Finset ℕ`. -/
 @[expose] def pathCoeff {N : ℕ → ℕ} (x : ∀ i, Fin (N i) → Ω) (χ : ∀ i, Fin (N i) → Ω → ℝ)
     (u : Finset ℕ) (k : (r : Fin u.card) → Fin (N (u.orderEmbOfFin rfl r))) : ℝ :=
   ∏ m : Fin (u.card - 1),
-    χ (u.orderEmbOfFin rfl ⟨m.1, by omega⟩) (k ⟨m.1, by omega⟩)
-      (x (u.orderEmbOfFin rfl ⟨m.1 + 1, by omega⟩) (k ⟨m.1 + 1, by omega⟩))
+    χ (u.orderEmbOfFin rfl ⟨m.val, by omega⟩) (k ⟨m.val, by omega⟩)
+      (x (u.orderEmbOfFin rfl ⟨m.val + 1, by omega⟩) (k ⟨m.val + 1, by omega⟩))
 
 /-- Definitional unfolding of `KernelMultilevel.pathCoeff`. -/
 theorem pathCoeff_def {N : ℕ → ℕ} (x : ∀ i, Fin (N i) → Ω) (χ : ∀ i, Fin (N i) → Ω → ℝ)
     (u : Finset ℕ) (k : (r : Fin u.card) → Fin (N (u.orderEmbOfFin rfl r))) :
     pathCoeff x χ u k =
       ∏ m : Fin (u.card - 1),
-        χ (u.orderEmbOfFin rfl ⟨m.1, by omega⟩) (k ⟨m.1, by omega⟩)
-          (x (u.orderEmbOfFin rfl ⟨m.1 + 1, by omega⟩) (k ⟨m.1 + 1, by omega⟩)) := rfl
+        χ (u.orderEmbOfFin rfl ⟨m.val, by omega⟩) (k ⟨m.val, by omega⟩)
+          (x (u.orderEmbOfFin rfl ⟨m.val + 1, by omega⟩) (k ⟨m.val + 1, by omega⟩)) := rfl
 
 /-- On a singleton level set `{i}`, `pathCoeff` equals `1`. -/
 @[simp, grind =]
@@ -412,8 +415,8 @@ private def chainSum (N : ℕ → ℕ) (x : ∀ i, Fin (N i) → Ω) (χ : ∀ i
     (p : ℕ) (hp : 0 < p) (g : Fin p → ℕ) (f : Ω → ℝ) (z : Ω) : ℝ :=
   ∑ k : (r : Fin p) → Fin (N (g r)),
     (∏ m : Fin (p - 1),
-      χ (g ⟨m.1, by omega⟩) (k ⟨m.1, by omega⟩)
-        (x (g ⟨m.1 + 1, by omega⟩) (k ⟨m.1 + 1, by omega⟩))) *
+      χ (g ⟨m.val, by omega⟩) (k ⟨m.val, by omega⟩)
+        (x (g ⟨m.val + 1, by omega⟩) (k ⟨m.val + 1, by omega⟩))) *
       f (x (g ⟨0, hp⟩) (k ⟨0, hp⟩)) *
       χ (g ⟨p - 1, Nat.sub_lt hp zero_lt_one⟩) (k ⟨p - 1, Nat.sub_lt hp zero_lt_one⟩) z
 
@@ -447,7 +450,7 @@ private theorem combinedOp_eq_chainSum (N : ℕ → ℕ) (x : ∀ i, Fin (N i) �
   congr 1
   · congr 1
     · refine Finset.prod_congr rfl fun j _ ↦ ?_
-      rw [hx_eq ⟨j.1 + 1, by omega⟩, hχ_eq ⟨j.1, by omega⟩]
+      rw [hx_eq ⟨j.val + 1, by omega⟩, hχ_eq ⟨j.val, by omega⟩]
     · rw [hx_eq ⟨0, hu.card_pos⟩]
   · exact (hχ_eq ⟨u.card - 1, Nat.sub_lt hu.card_pos zero_lt_one⟩ z).symm
 
@@ -523,23 +526,23 @@ private theorem chainSum_snoc (N : ℕ → ℕ) (x : ∀ i, Fin (N i) → Ω)
   -- Step 3: factor off the last transition weight `χ (g q) (k q) (x m km)` and match terms.
   have hprod :
       (∏ j : Fin (q + 1),
-        χ (g' ⟨j.1, by omega⟩) (e ⟨k, km⟩ ⟨j.1, by omega⟩)
-          (x (g' ⟨j.1 + 1, by omega⟩) (e ⟨k, km⟩ ⟨j.1 + 1, by omega⟩))) =
+        χ (g' ⟨j.val, by omega⟩) (e ⟨k, km⟩ ⟨j.val, by omega⟩)
+          (x (g' ⟨j.val + 1, by omega⟩) (e ⟨k, km⟩ ⟨j.val + 1, by omega⟩))) =
         (∏ j : Fin q,
-          χ (g ⟨j.1, by omega⟩) (k ⟨j.1, by omega⟩)
-            (x (g ⟨j.1 + 1, by omega⟩) (k ⟨j.1 + 1, by omega⟩))) *
+          χ (g ⟨j.val, by omega⟩) (k ⟨j.val, by omega⟩)
+            (x (g ⟨j.val + 1, by omega⟩) (k ⟨j.val + 1, by omega⟩))) *
           χ (g ⟨q, Nat.lt_succ_self q⟩) (k ⟨q, Nat.lt_succ_self q⟩) (x m km) := by
     rw [Fin.prod_univ_castSucc]
     congr 1
     · refine Finset.prod_congr rfl fun j _ ↦ ?_
-      have hi0 : (⟨(j.castSucc : Fin (q + 1)).1, by omega⟩ : Fin (q + 2)) =
-          (⟨j.1, by omega⟩ : Fin (q + 1)).castSucc := rfl
-      have hi1 : (⟨(j.castSucc : Fin (q + 1)).1 + 1, by omega⟩ : Fin (q + 2)) =
-          (⟨j.1 + 1, by omega⟩ : Fin (q + 1)).castSucc := rfl
+      have hi0 : (⟨(j.castSucc : Fin (q + 1)).val, by omega⟩ : Fin (q + 2)) =
+          (⟨j.val, by omega⟩ : Fin (q + 1)).castSucc := rfl
+      have hi1 : (⟨(j.castSucc : Fin (q + 1)).val + 1, by omega⟩ : Fin (q + 2)) =
+          (⟨j.val + 1, by omega⟩ : Fin (q + 1)).castSucc := rfl
       rw [hi0, hi1, he_cast_x, he_cast_χ]
-    · have hlast_idx0 : (⟨(Fin.last q : Fin (q + 1)).1, by omega⟩ : Fin (q + 2)) =
+    · have hlast_idx0 : (⟨(Fin.last q : Fin (q + 1)).val, by omega⟩ : Fin (q + 2)) =
           (⟨q, Nat.lt_succ_self q⟩ : Fin (q + 1)).castSucc := rfl
-      have hlast_idx1 : (⟨(Fin.last q : Fin (q + 1)).1 + 1, by omega⟩ : Fin (q + 2)) =
+      have hlast_idx1 : (⟨(Fin.last q : Fin (q + 1)).val + 1, by omega⟩ : Fin (q + 2)) =
           Fin.last (q + 1) := rfl
       rw [hlast_idx0, hlast_idx1, he_last_x, he_cast_χ]
   have hf0 :
@@ -554,8 +557,8 @@ private theorem chainSum_snoc (N : ℕ → ℕ) (x : ∀ i, Fin (N i) → Ω)
     have hlast : (⟨q + 1, Nat.lt_succ_self (q + 1)⟩ : Fin (q + 2)) = Fin.last (q + 1) := rfl
     rw [hlast, he_last_χ]
   change (∏ j : Fin (q + 1),
-      χ (g' ⟨j.1, by omega⟩) (e ⟨k, km⟩ ⟨j.1, by omega⟩)
-        (x (g' ⟨j.1 + 1, by omega⟩) (e ⟨k, km⟩ ⟨j.1 + 1, by omega⟩))) *
+      χ (g' ⟨j.val, by omega⟩) (e ⟨k, km⟩ ⟨j.val, by omega⟩)
+        (x (g' ⟨j.val + 1, by omega⟩) (e ⟨k, km⟩ ⟨j.val + 1, by omega⟩))) *
     f (x (g' ⟨0, Nat.succ_pos (q + 1)⟩) (e ⟨k, km⟩ ⟨0, Nat.succ_pos (q + 1)⟩)) *
     χ (g' ⟨q + 1, Nat.lt_succ_self (q + 1)⟩)
       (e ⟨k, km⟩ ⟨q + 1, Nat.lt_succ_self (q + 1)⟩) z = _

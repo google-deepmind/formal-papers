@@ -30,6 +30,11 @@ with Newton ultra-log-concavity and unimodality for general nonpositive real-roo
 - `Polynomial.HasSimpleNegRoots.hasStrictUltraLogConcaveCoeffsAt`,
   `Polynomial.IsNonposRealRooted.hasUltraLogConcaveCoeffsAt`,
   `Polynomial.IsNonposRealRooted.isUnimodalFin`
+
+## References
+
+* Olga Katkova, Boris Shapiro, Anna Vishnyakova, *In search of Newton-type inequalities*,
+  arXiv:2403.12200 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

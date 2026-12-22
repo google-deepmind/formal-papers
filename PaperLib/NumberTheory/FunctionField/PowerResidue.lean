@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.RingTheory.Norm.Defs
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+public import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import TauCeti.FieldTheory.Finite.EulerCriterion
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
@@ -16,9 +17,10 @@ in the Schmidt–Carlitz resultant formula, the general $d$-th power reciprocity
 Dedekind–Artin quadratic reciprocity law.
 
 1. **Residue fields and $d$-th roots of unity modulo monic irreducibles**:
-   we establish the $R$-algebra equivalence $(R[X] \mathbin{/} (B)) \simeq_R \mathrm{AdjoinRoot}(B)$
-   and cardinality formula $|R[X] \mathbin{/} (B)| = |R|^{\deg(B)}$ for monic $B$, prove that
-   $F \hookrightarrow F[X] \mathbin{/} (P)$ induces a group isomorphism
+   using the $R$-algebra equivalence $(R[X] \mathbin{/} (B)) \simeq_R \mathrm{AdjoinRoot}(B)$
+   (`Polynomial.quotientSpanAlgEquivAdjoinRoot` from `TauCeti.RingTheory.AdjoinRoot.Basic`), we
+   establish the cardinality formula $|R[X] \mathbin{/} (B)| = |R|^{\deg(B)}$ for monic $B$, prove
+   that $F \hookrightarrow F[X] \mathbin{/} (P)$ induces a group isomorphism
    $\mu_d(F) \xrightarrow{\sim} \mu_d(F[X] \mathbin{/} (P))$ of order $d$ for monic irreducible $P$,
    and deduce unique lifting of $(f \bmod P)^{(q^{\deg(P)} - 1) / d}$ to $\mu_d(F)$ when
    $P \nmid f$.
@@ -42,8 +44,6 @@ Dedekind–Artin quadratic reciprocity law.
 
 ## Main declarations
 
-- `Polynomial.quotientSpanAlgEquivAdjoinRoot`: canonical $R$-algebra isomorphism
-  $(R[X] \mathbin{/} (B)) \simeq_R \mathrm{AdjoinRoot}(B)$.
 - `Polynomial.natCard_quotient_span_of_monic`: $|R[X] \mathbin{/} (B)| = |R|^{\deg(B)}$ for monic
   $B \in R[X]$ over a finite commutative ring $R$.
 - `Polynomial.rootsOfUnityQuotientEquiv`: multiplicative isomorphism
@@ -86,34 +86,6 @@ namespace Polynomial
 section QuotientAndResultant
 
 variable {R : Type*} [CommRing R]
-
-/-- Canonical $R$-algebra isomorphism between the polynomial quotient $R[X] \mathbin{/} (B)$ and
-`AdjoinRoot B`. -/
-def quotientSpanAlgEquivAdjoinRoot (B : R[X]) :
-    (R[X] ⧸ Ideal.span {B}) ≃ₐ[R] AdjoinRoot B :=
-  AlgEquiv.ofAlgHom
-    (Ideal.Quotient.liftₐ (Ideal.span {B}) (AdjoinRoot.mkₐ B) fun g hg ↦ by
-      rw [Ideal.mem_span_singleton] at hg
-      exact AdjoinRoot.mk_eq_zero.mpr hg)
-    (AdjoinRoot.liftAlgHom B (Algebra.ofId R _) (Ideal.Quotient.mk (Ideal.span {B}) X) <| by
-      rw [Algebra.toRingHom_ofId, ← aeval_def]
-      change aeval (Ideal.Quotient.mkₐ R (Ideal.span {B}) X) B = 0
-      rw [aeval_algHom_apply, aeval_X_left_apply]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton B)))
-    (by ext; simp)
-    (by apply Ideal.Quotient.algHom_ext R; ext; simp)
-
-/-- `quotientSpanAlgEquivAdjoinRoot B` sends the quotient class of `f` to `AdjoinRoot.mk B f`. -/
-@[simp] theorem quotientSpanAlgEquivAdjoinRoot_mk (B f : R[X]) :
-    quotientSpanAlgEquivAdjoinRoot B (Ideal.Quotient.mk (Ideal.span {B}) f) = AdjoinRoot.mk B f :=
-  rfl
-
-/-- `(quotientSpanAlgEquivAdjoinRoot B).symm` sends `AdjoinRoot.mk B f` to the quotient class of
-`f`. -/
-@[simp] theorem quotientSpanAlgEquivAdjoinRoot_symm_mk (B f : R[X]) :
-    (quotientSpanAlgEquivAdjoinRoot B).symm (AdjoinRoot.mk B f) =
-      Ideal.Quotient.mk (Ideal.span {B}) f := by
-  rw [← quotientSpanAlgEquivAdjoinRoot_mk, AlgEquiv.symm_apply_apply]
 
 /-- `quotientSpanAlgEquivAdjoinRoot` commutes with `algebraMap R`. -/
 theorem quotientSpanAlgEquivAdjoinRoot_algebraMap (B : R[X]) (c : R) :
@@ -327,7 +299,7 @@ theorem existsUnique_pow_eq_one_and_dvd_pow_sub_C {d : ℕ} (hd : d ∣ Nat.card
       pow_card_pow_sub_one_div_mem_rootsOfUnity hd hPm hPi u⟩
   let ζ₀ : rootsOfUnity d F := (rootsOfUnityQuotientEquiv hd hPi).symm η
   refine ⟨((ζ₀ : Fˣ) : F), ⟨?_, ?_⟩, fun ζ ⟨hζ1, hζ2⟩ ↦ ?_⟩
-  · rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity d (ζ₀ : Fˣ)).mp ζ₀.2, Units.val_one]
+  · rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity d (ζ₀ : Fˣ)).mp ζ₀.property, Units.val_one]
   · rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, sub_eq_zero,
       map_pow]
     have hC : Ideal.Quotient.mk (Ideal.span {P}) (C (((ζ₀ : Fˣ) : F))) =

@@ -34,6 +34,11 @@ Ch. I).
   `ModuleCat.toModulePreradical_torsionPreradical_zero`,
   `ModuleCat.toModulePreradical_imagePreradical_eq_top_of_divisionRing_ne_zero`,
   `ModuleCat.bot_lt_toModulePreradical_torsionPreradical_lt_colon`.
+
+## References
+
+* Sebastian Pardo G., Gabriel A. Silva, *A category theory approach using preradicals to model
+  information flows in networks*, arXiv:2012.02886 (2020) (source licensed under CC BY 4.0).
 -/
 @[expose] public section
 
@@ -104,7 +109,7 @@ def ofSubmoduleFamily (S : ∀ X : ModuleCat.{v} R, Submodule R X)
   let F : ModuleCat.{v} R ⥤ ModuleCat.{v} R :=
     { obj X := ModuleCat.of R ↥(S X)
       map f := ModuleCat.ofHom <|
-        (f.hom.comp (S _).subtype).codRestrict (S _) fun x ↦ hS f x.2
+        (f.hom.comp (S _).subtype).codRestrict (S _) fun x ↦ hS f x.property
       map_id _ := by ext x; rfl
       map_comp _ _ := by ext x; rfl }
   let ι : F ⟶ 𝟭 (ModuleCat.{v} R) :=
@@ -450,7 +455,7 @@ noncomputable def orderIsoSubobjectId :
       have hx' : ((η.app X ≫ ModuleCat.ofHom (τ X).subtype).hom ⟨x, hx⟩) = x := by
         rw [hcomm]; rfl
       rw [← hx']
-      exact ((η.app X).hom ⟨x, hx⟩).2
+      exact ((η.app X).hom ⟨x, hx⟩).property
     · refine Subobject.mk_le_mk_of_comm
         { app X := ModuleCat.ofHom (Submodule.inclusion (h X))
           naturality _ _ _ := by ext x; rfl } ?_
@@ -473,7 +478,7 @@ def comp (σ τ : ModulePreradical.{v, u} R) : ModulePreradical.{v, u} R where
   map_mem' ⦃X Y⦄ f ⦃_⦄ hx := by
     rcases hx with ⟨y, hy, rfl⟩
     let fτ : ModuleCat.of R ↥(τ X) ⟶ ModuleCat.of R ↥(τ Y) :=
-      ModuleCat.ofHom ((f.hom.comp (τ X).subtype).codRestrict (τ Y) fun z ↦ τ.map_mem f z.2)
+      ModuleCat.ofHom ((f.hom.comp (τ X).subtype).codRestrict (τ Y) fun z ↦ τ.map_mem f z.property)
     exact ⟨fτ.hom y, σ.map_mem fτ hy, rfl⟩
 
 /-- Multiplication `σ * τ` on `ModulePreradical.{v, u} R` is `ModulePreradical.comp σ τ`. -/
@@ -628,25 +633,25 @@ noncomputable def colonQuotientEquiv (σ τ : ModulePreradical.{v, u} R) (X : Mo
       τ (ModuleCat.of R (X ⧸ σ X)) :=
   let C := (σ.colon τ) X
   let T := τ (ModuleCat.of R (X ⧸ σ X))
-  let p : ↥C →ₗ[R] ↥T := (((σ X).mkQ.comp C.subtype)).codRestrict T fun x ↦ x.2
+  let p : ↥C →ₗ[R] ↥T := (((σ X).mkQ.comp C.subtype)).codRestrict T fun x ↦ x.property
   have hker : (σ X).comap C.subtype = LinearMap.ker p := by
     ext x
-    change x.1 ∈ σ X ↔ p x = 0
+    change x.val ∈ σ X ↔ p x = 0
     rw [Subtype.ext_iff]
     exact (Submodule.Quotient.mk_eq_zero (σ X)).symm
   have hsurj : Function.Surjective p := fun y ↦ by
-    obtain ⟨x, hx⟩ := Submodule.mkQ_surjective (σ X) y.1
+    obtain ⟨x, hx⟩ := Submodule.mkQ_surjective (σ X) y.val
     have hxC : x ∈ C := by
       change (σ X).mkQ x ∈ T
       rw [hx]
-      exact y.2
+      exact y.property
     exact ⟨⟨x, hxC⟩, Subtype.ext hx⟩
   Submodule.quotEquivOfEq _ _ hker ≪≫ₗ LinearMap.quotKerEquivOfSurjective p hsurj
 
 /-- Evaluation of `colonQuotientEquiv` on a quotient class `Submodule.Quotient.mk x`. -/
 @[grind =] theorem colonQuotientEquiv_mk (σ τ : ModulePreradical.{v, u} R)
     (X : ModuleCat.{v} R) (x : (σ.colon τ) X) :
-    colonQuotientEquiv σ τ X (Submodule.Quotient.mk x) = ⟨(σ X).mkQ x.1, x.2⟩ := rfl
+    colonQuotientEquiv σ τ X (Submodule.Quotient.mk x) = ⟨(σ X).mkQ x.val, x.property⟩ := rfl
 
 /-- Naturality of `colonQuotientEquiv` with respect to any morphism `f : X ⟶ Y` in
 `ModuleCat.{v} R`. -/
@@ -655,14 +660,14 @@ theorem colonQuotientEquiv_naturality (σ τ : ModulePreradical.{v, u} R)
     (q : (σ.colon τ) X ⧸ (σ X).comap ((σ.colon τ) X).subtype) :
     let fColon : ↥((σ.colon τ) X) →ₗ[R] ↥((σ.colon τ) Y) :=
       (f.hom.comp ((σ.colon τ) X).subtype).codRestrict ((σ.colon τ) Y) fun x ↦
-        (σ.colon τ).map_mem f x.2
+        (σ.colon τ).map_mem f x.property
     let hcomap : (σ X).comap ((σ.colon τ) X).subtype ≤
         ((σ Y).comap ((σ.colon τ) Y).subtype).comap fColon := fun _ hx ↦ σ.map_mem f hx
     let fQuot : ModuleCat.of R (X ⧸ σ X) ⟶ ModuleCat.of R (Y ⧸ σ Y) :=
       ModuleCat.ofHom (Submodule.mapQ (σ X) (σ Y) f.hom (σ.le_comap f))
     let fTau : ↥(τ (ModuleCat.of R (X ⧸ σ X))) →ₗ[R] ↥(τ (ModuleCat.of R (Y ⧸ σ Y))) :=
       (fQuot.hom.comp (τ (ModuleCat.of R (X ⧸ σ X))).subtype).codRestrict
-        (τ (ModuleCat.of R (Y ⧸ σ Y))) fun z ↦ τ.map_mem fQuot z.2
+        (τ (ModuleCat.of R (Y ⧸ σ Y))) fun z ↦ τ.map_mem fQuot z.property
     colonQuotientEquiv σ τ Y (Submodule.mapQ _ _ fColon hcomap q) =
       fTau (colonQuotientEquiv σ τ X q) := by
   induction q using Submodule.Quotient.induction_on with | _ _ => rfl
@@ -708,7 +713,7 @@ theorem preradicalSubmodule_colon (σ τ : ModulePreradical.{v, u} R) (X : Modul
       rw [← heQ]
       rfl
     rw [hmk, Abelian.Preradical.colon_ι_app_π_app]
-    exact τ.map_mem eQ.hom (((Φ.colonπ Ψ).app X).hom w).2
+    exact τ.map_mem eQ.hom (((Φ.colonπ Ψ).app X).hom w).property
   · have hπx : (Φ.π.app X).hom x ∈ τ (Φ.quotient.obj X) := by
       have hinv : ModuleCat.ofHom (σ X).mkQ ≫ eQ.inv = Φ.π.app X :=
         (Iso.comp_inv_eq eQ).mpr heQ.symm
@@ -717,8 +722,8 @@ theorem preradicalSubmodule_colon (σ τ : ModulePreradical.{v, u} R) (X : Modul
       rwa [hinv] at hx'
     let S := Submodule.span R ({x} : Set X)
     let u : ModuleCat.of R ↥S ⟶ X := ModuleCat.ofHom S.subtype
-    have hu : ∀ z : ↥S, (Φ.π.app X).hom z.1 ∈ τ (Φ.quotient.obj X) := fun z ↦ by
-      rcases Submodule.mem_span_singleton.mp z.2 with ⟨r, hr⟩
+    have hu : ∀ z : ↥S, (Φ.π.app X).hom z.val ∈ τ (Φ.quotient.obj X) := fun z ↦ by
+      rcases Submodule.mem_span_singleton.mp z.property with ⟨r, hr⟩
       rw [← hr, map_smul]
       exact (τ (Φ.quotient.obj X)).smul_mem r hπx
     let v : ModuleCat.of R ↥S ⟶ Ψ.r.obj (Φ.quotient.obj X) :=
@@ -792,8 +797,8 @@ theorem isRadical_toAbelianPreradical_iff (σ : ModulePreradical.{v, u} R) :
       rw [h, Submodule.comap_bot, Submodule.ker_mkQ]
     have : Subsingleton ↥(σ (ModuleCat.of R (X ⧸ σ X))) := by
       refine ⟨fun a b ↦ Subtype.ext ?_⟩
-      have ha : a.1 = 0 := (Submodule.mem_bot R).mp (hbot ▸ a.2)
-      have hb : b.1 = 0 := (Submodule.mem_bot R).mp (hbot ▸ b.2)
+      have ha : a.val = 0 := (Submodule.mem_bot R).mp (hbot ▸ a.property)
+      have hb : b.val = 0 := (Submodule.mem_bot R).mp (hbot ▸ b.property)
       exact ha.trans hb.symm
     exact ModuleCat.isZero_of_subsingleton _
 

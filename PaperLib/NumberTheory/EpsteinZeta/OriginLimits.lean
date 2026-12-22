@@ -2,6 +2,7 @@ module
 
 public import PaperLib.NumberTheory.EpsteinZeta.Derivatives
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
@@ -32,6 +33,12 @@ $\partial_u^\alpha G_\nu(k, u)$ at $r = 0$ and $(k, r) = (0, 0)$.
   `Real.tendsto_partialDerivVec_incompleteBessel_zero_of_ne_zero`,
   `Real.tendsto_partialDerivVec_incompleteBessel_zero`: continuous origin limits at $r = 0$ and
   $(k, r) = (0, 0)$.
+
+## References
+
+* Andreas A. Buchheit, Jonathan K. Busse, Torsten Keßler, Filipp N. Rybakov, *Zeta expansion for
+  long-range interactions under periodic boundary conditions with applications to
+  micromagnetics*, arXiv:2509.26274 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -46,6 +46,12 @@ convolution calculus for fractional hyperbolic inverse Laplace kernels:
   `Real.laplace_sinhDiffCoshSinhKernel`, `Real.integral_sinhDiffCoshSinhKernel_Ioi`,
   `Real.sinhDiffCoshSinhKernel_nonneg_of_le`, `Real.sinhDiffCoshSinhKernel_nonpos_of_le`,
   `Real.integral_abs_sinhDiffCoshSinhKernel_Ioc_le`
+
+## References
+
+* Soura Sana, Bankim C. Mandal, *Dirichlet-Neumann Waveform Relaxation Algorithm for Time
+  Fractional Diffusion Equation in Heterogeneous Media*, arXiv:2301.12909 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

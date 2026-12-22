@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.LinearAlgebra.Multilinear.Radical
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Wedge
 public import TauCeti.LinearAlgebra.Alternating.Curry
 
 import TauCeti.LinearAlgebra.Alternating.TopDegree
@@ -41,7 +42,7 @@ Galois connection to joint radicals, and universal quotient descent along conorm
 * For a submodule `W ≤ M`, the **conormal submodule** `AlternatingMap.conormalSubmodule W ι N S`
   is defined as the preimage of `MultilinearMap.conormalSubmodule (fun _ ↦ W) N S` along
   `AlternatingMap.toMultilinearMapLM`, consisting of alternating maps `f` with `W ≤ f.radical`
-  (recovering `Submodule.conormalForms W ι` when `N = S = R`) and forming an antitone Galois
+  (recovering `Submodule.conormalForms W ι R` when `N = S = R`) and forming an antitone Galois
   connection with `AlternatingMap.jointRadical`.
 * Over a commutative ring with `[Finite ι]`, every `f` with `W ≤ f.radical` descends uniquely along
   `W.mkQ` to `AlternatingMap.liftQ f W hf : (M ⧸ W) [⋀^ι]→ₗ[R] N`, inducing an explicit `S`-linear
@@ -221,11 +222,11 @@ alternating maps in `n + 2` arguments and `AlternatingMap.squareZeroCurrySubmodu
 def curryLeftSubmoduleEquiv :
     (M [⋀^Fin (n + 2)]→ₗ[R] N) ≃ₗ[S] squareZeroCurrySubmodule R M N S n where
   toFun f := ⟨f.curryLeft, f.curryLeft_same⟩
-  invFun g := uncurryLeft g.1 g.2
+  invFun g := uncurryLeft g.val g.property
   map_add' _ _ := rfl
   map_smul' _ _ := by ext; rfl
   left_inv f := uncurryLeft_curryLeft f
-  right_inv g := Subtype.ext (curryLeft_uncurryLeft g.1 g.2)
+  right_inv g := Subtype.ext (curryLeft_uncurryLeft g.val g.property)
 
 variable {R M N S n}
 
@@ -258,7 +259,7 @@ theorem coe_curryLeftSubmoduleEquiv_apply (f : M [⋀^Fin (n + 2)]→ₗ[R] N) :
 `AlternatingMap.uncurryLeft g.1 g.2`. -/
 @[simp]
 theorem curryLeftSubmoduleEquiv_symm_apply (g : squareZeroCurrySubmodule R M N S n) :
-    (curryLeftSubmoduleEquiv R M N S n).symm g = uncurryLeft g.1 g.2 :=
+    (curryLeftSubmoduleEquiv R M N S n).symm g = uncurryLeft g.val g.property :=
   rfl
 
 end SquareZeroCurry
@@ -279,7 +280,8 @@ private lemma intDetTwoCurry_same (x : ℤ × ℤ) :
     (intDetTwoCurry x).curryLeft x = 0 := by
   ext v
   simp only [curryLeft_apply_apply, intDetTwoCurry, LinearMap.coe_comp, Function.comp_apply,
-    LinearEquiv.coe_coe, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero, intDetTwoBilin,
+    LinearEquiv.coe_toLinearMap, ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero,
+        intDetTwoBilin,
     LinearMap.mk₂_apply, zero_apply]
   ring
 
@@ -617,7 +619,7 @@ theorem exists_isNondegenerate_fin_two :
   rw [Submodule.mem_bot]
   have h1 : intDetTwoCurry x ![(0, 1)] = 0 := by rw [hx]; rfl
   have h2 : intDetTwoCurry x ![(1, 0)] = 0 := by rw [hx]; rfl
-  simp only [intDetTwoCurry, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_coe,
+  simp only [intDetTwoCurry, LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
     ofSubsingletonLinearEquiv_apply, Matrix.cons_val_zero, intDetTwoBilin,
     LinearMap.mk₂_apply, mul_one, mul_zero, sub_zero, zero_sub, neg_eq_zero] at h1 h2
   exact Prod.ext h1 h2
@@ -741,9 +743,9 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 `Submodule.conormalForms`. -/
 @[simp]
 theorem conormalSubmodule_self_eq_conormalForms {ι : Type*} (W : Submodule R M) :
-    conormalSubmodule W ι R R = W.conormalForms ι := by
+    conormalSubmodule W ι R R = W.conormalForms ι R := by
   ext α
-  simp only [mem_conormalSubmodule_iff, Submodule.mem_conormalForms, IsConcreteLE.le_iff,
+  simp only [mem_conormalSubmodule_iff, Submodule.mem_conormalForms, IsMemLE.le_iff_mem_imp_mem,
     mem_radical_iff]
   exact ⟨fun h v j hv ↦ h hv v j rfl, fun h x hx v j hv ↦ h v j (hv ▸ hx)⟩
 
@@ -858,11 +860,12 @@ noncomputable def conormalSubmoduleEquiv (W : Submodule R M) (ι N S : Type*)
     [Finite ι] [AddCommMonoid N] [Module R N] [Semiring S] [Module S N] [SMulCommClass R S N] :
     ((M ⧸ W) [⋀^ι]→ₗ[R] N) ≃ₗ[S] conormalSubmodule W ι N S where
   toFun g := ⟨g.compLinearMap W.mkQ, compLinearMap_mkQ_mem_conormalSubmodule W g⟩
-  invFun f := f.1.liftQ W (mem_conormalSubmodule_iff.mp f.2)
+  invFun f := f.val.liftQ W (mem_conormalSubmodule_iff.mp f.property)
   map_add' g₁ g₂ := Subtype.ext (add_compLinearMap g₁ g₂ W.mkQ)
   map_smul' _ _ := Subtype.ext (ext fun _ ↦ rfl)
   left_inv g := compLinearMap_mkQ_liftQ W g _
-  right_inv f := Subtype.ext (liftQ_compLinearMap_mkQ f.1 W (mem_conormalSubmodule_iff.mp f.2))
+  right_inv f := Subtype.ext (liftQ_compLinearMap_mkQ f.val W
+      (mem_conormalSubmodule_iff.mp f.property))
 
 section ConormalSubmoduleEquivLemmas
 
@@ -887,7 +890,8 @@ theorem coe_conormalSubmoduleEquiv_apply (W : Submodule R M) (g : (M ⧸ W) [⋀
 @[simp]
 theorem conormalSubmoduleEquiv_symm_apply (W : Submodule R M)
     (f : conormalSubmodule W ι N S) :
-    (conormalSubmoduleEquiv W ι N S).symm f = f.1.liftQ W (mem_conormalSubmodule_iff.mp f.2) :=
+    (conormalSubmoduleEquiv W ι N S).symm f =
+        f.val.liftQ W (mem_conormalSubmodule_iff.mp f.property) :=
   rfl
 
 /-- In the scalar specialization `N = S = R`, `AlternatingMap.conormalSubmoduleEquiv` agrees

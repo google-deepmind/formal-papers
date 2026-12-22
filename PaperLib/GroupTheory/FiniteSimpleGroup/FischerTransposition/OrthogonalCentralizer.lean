@@ -38,13 +38,15 @@ strictly under standard Lean axioms.
   Press, 1996.
 
 All anchors refer
-(`\label{subsec:fsg-fischer-orthogonal-centralizer}`):
+:
 
-- `\label{prop:fsg-fischer-closure-centralizer-quot-transport}`:
+-
   `PaperLib.Group.transpositionMulEquivClosureCentralizerQuot`.
-- `\label{thm:fsg-fischer-po-centralizer-quot}`:
+-
   `PaperLib.Group.projOrthPlusZMod3_eight_centralizerQuot_equiv`,
   `PaperLib.Group.projOrthMinusZMod3_seven_centralizerQuot_equiv`.
+* Albert Gevorgyan, *Towards the standard Majorana representations of 3-transposition groups*,
+  arXiv:2203.10801 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -159,7 +161,7 @@ private abbrev invOneZMod3 {a : ZMod 3} (ha : a = 1) : Invertible a :=
 private abbrev toLE {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
     {Q : QuadraticForm (ZMod 3) V} (g : TauCeti.QuadraticMap.orthogonalGroup Q) :
     V ≃ₗ[ZMod 3] V :=
-  g.1
+  g.val
 
 private lemma mem_zpowers_involution_iff {G : Type*} [Group G] {g : G} (hg : g ^ 2 = 1) (x : G) :
     x ∈ Subgroup.zpowers g ↔ x = 1 ∨ x = g := by
@@ -276,7 +278,7 @@ private noncomputable def orthRefl {V : Type*} [AddCommGroup V] [Module (ZMod 3)
 
 private lemma orthRefl_apply {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
     (Q : QuadraticForm (ZMod 3) V) (v : V) (hv : Q v = 1) (x : V) :
-    toLE (orthRefl Q v hv).1 x = x - (Q.polarBilin v x) • v := by
+    toLE (orthRefl Q v hv).val x = x - (Q.polarBilin v x) • v := by
   let _ := invOneZMod3 hv
   simp only [toLE, orthRefl, TauCeti.QuadraticMap.coe_reflectionOrthogonal,
     TauCeti.QuadraticMap.reflection_apply]
@@ -288,7 +290,7 @@ private lemma orthRefl_mem_proj {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
     (QuotientGroup.mk (orthRefl Q v hv) : ProjOrthGroupZMod3 Q 1) ∈
       projOrthReflectionSetZMod3 Q 1 :=
   ⟨orthRefl Q v hv, ⟨v, hv, fun x ↦ by
-    change toLE (orthRefl Q v hv).1 x = _
+    change toLE (orthRefl Q v hv).val x = _
     rw [orthRefl_apply, Units.val_one, one_mul]⟩, rfl⟩
 
 private lemma polar_self_zmod3 {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
@@ -302,7 +304,7 @@ private lemma orthRefl_mul_self {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
     (Q : QuadraticForm (ZMod 3) V) (v : V) (hv : Q v = 1) :
     orthRefl Q v hv * orthRefl Q v hv = 1 := by
   apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; intro x
-  change toLE (orthRefl Q v hv).1 (toLE (orthRefl Q v hv).1 x) = x
+  change toLE (orthRefl Q v hv).val (toLE (orthRefl Q v hv).val x) = x
   rw [orthRefl_apply, orthRefl_apply, map_sub, map_smul, polar_self_zmod3, hv, smul_eq_mul]
   have h3 : (3 : ZMod 3) = 0 := by decide
   calc x - Q.polarBilin v x • v - (Q.polarBilin v x - Q.polarBilin v x * -1) • v
@@ -313,10 +315,10 @@ private lemma orthRefl_mul_self {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
 private lemma orthRefl_eq_of_apply {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
     (Q : QuadraticForm (ZMod 3) V) {g : orthReflectionSubgroupZMod3 Q 1}
     {v : V} (hv : Q v = 1)
-    (hg : ∀ x : V, toLE g.1 x = x - ((1 : (ZMod 3)ˣ) * Q.polarBilin v x) • v) :
+    (hg : ∀ x : V, toLE g.val x = x - ((1 : (ZMod 3)ˣ) * Q.polarBilin v x) • v) :
     g = orthRefl Q v hv := by
   apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; intro x
-  change toLE g.1 x = toLE (orthRefl Q v hv).1 x
+  change toLE g.val x = toLE (orthRefl Q v hv).val x
   rw [hg x, orthRefl_apply, Units.val_one, one_mul]
 
 private lemma isometryEquiv_map_orthReflectionGenSet
@@ -329,9 +331,9 @@ private lemma isometryEquiv_map_orthReflectionGenSet
   ext g₂; constructor
   · rintro ⟨g₁, ⟨v, hv, hg₁⟩, rfl⟩
     have hev : Q₂ (e v) = 1 := (e.map_app v).trans hv
-    have h1 : g₁ = (orthRefl Q₁ v hv).1 := by
+    have h1 : g₁ = (orthRefl Q₁ v hv).val := by
       apply Subtype.ext; apply LinearEquiv.ext; intro x
-      change toLE g₁ x = toLE (orthRefl Q₁ v hv).1 x
+      change toLE g₁ x = toLE (orthRefl Q₁ v hv).val x
       rw [hg₁ x, orthRefl_apply, Units.val_one, one_mul]
     refine ⟨e v, hev, fun x ↦ ?_⟩
     let _ := invOneZMod3 hv
@@ -344,27 +346,27 @@ private lemma isometryEquiv_map_orthReflectionGenSet
     rfl
   · rintro ⟨w, hw, hg₂⟩
     have hvw : Q₁ (e.symm w) = 1 := (e.symm.map_app w).trans hw
-    have h2 : g₂ = (orthRefl Q₂ w hw).1 := by
+    have h2 : g₂ = (orthRefl Q₂ w hw).val := by
       apply Subtype.ext; apply LinearEquiv.ext; intro x
-      change toLE g₂ x = toLE (orthRefl Q₂ w hw).1 x
+      change toLE g₂ x = toLE (orthRefl Q₂ w hw).val x
       rw [hg₂ x, orthRefl_apply, Units.val_one, one_mul]
-    refine ⟨(orthRefl Q₁ (e.symm w) hvw).1,
+    refine ⟨(orthRefl Q₁ (e.symm w) hvw).val,
       ⟨e.symm w, hvw, fun x ↦ by
-        change toLE (orthRefl Q₁ (e.symm w) hvw).1 x = _
+        change toLE (orthRefl Q₁ (e.symm w) hvw).val x = _
         rw [orthRefl_apply, Units.val_one, one_mul]⟩, ?_⟩
     let _ := invOneZMod3 hvw
     let _ := invOneZMod3 ((e.map_app (e.symm w)).trans hvw)
     have heq := TauCeti.QuadraticMap.orthogonalGroupCongr_reflectionOrthogonal e (e.symm w)
     have hew : e (e.symm w) = w := e.apply_symm_apply w
     rw [h2]; apply Subtype.ext; apply LinearEquiv.ext; intro x
-    change toLE (e.orthogonalGroupCongr (orthRefl Q₁ (e.symm w) hvw).1) x =
-      toLE (orthRefl Q₂ w hw).1 x
-    have h3 : toLE (e.orthogonalGroupCongr (orthRefl Q₁ (e.symm w) hvw).1) x =
+    change toLE (e.orthogonalGroupCongr (orthRefl Q₁ (e.symm w) hvw).val) x =
+      toLE (orthRefl Q₂ w hw).val x
+    have h3 : toLE (e.orthogonalGroupCongr (orthRefl Q₁ (e.symm w) hvw).val) x =
         (TauCeti.QuadraticMap.reflectionOrthogonal Q₂ (e (e.symm w)) : V₂ ≃ₗ[ZMod 3] V₂) x :=
       congrArg (fun g : TauCeti.QuadraticMap.orthogonalGroup Q₂ ↦ toLE g x) heq
     rw [h3, TauCeti.QuadraticMap.coe_reflectionOrthogonal, TauCeti.QuadraticMap.reflection_apply]
     change x - ((1 : ZMod 3) * Q₂.polarBilin (e (e.symm w)) x) • e (e.symm w) =
-      toLE (orthRefl Q₂ w hw).1 x
+      toLE (orthRefl Q₂ w hw).val x
     rw [hew, orthRefl_apply, one_mul]
 
 private lemma isometryEquiv_map_orthReflectionSubgroup
@@ -417,11 +419,11 @@ private noncomputable def transpositionMulEquiv_projOrth_of_isometryEquiv
     rw [← hgen]; exact ⟨g₁, hg₁, rfl⟩
   · rintro ⟨g₂, hg₂, rfl⟩
     refine ⟨QuotientGroup.mk (eG.symm g₂), ⟨eG.symm g₂, ?_, rfl⟩, ?_⟩
-    · have hval : eO (eG.symm g₂).1 = g₂.1 := congrArg Subtype.val (eG.apply_symm_apply g₂)
-      have hmem : g₂.1 ∈ eO '' orthReflectionGenSetZMod3 Q₁ 1 := hgen.symm ▸ hg₂
+    · have hval : eO (eG.symm g₂).val = g₂.val := congrArg Subtype.val (eG.apply_symm_apply g₂)
+      have hmem : g₂.val ∈ eO '' orthReflectionGenSetZMod3 Q₁ 1 := hgen.symm ▸ hg₂
       rcases hmem with ⟨g₁, hg₁, hg₁2⟩
-      have h1 : (eG.symm g₂).1 = g₁ := eO.injective (hval.trans hg₁2.symm)
-      change (eG.symm g₂).1 ∈ orthReflectionGenSetZMod3 Q₁ 1
+      have h1 : (eG.symm g₂).val = g₁ := eO.injective (hval.trans hg₁2.symm)
+      change (eG.symm g₂).val ∈ orthReflectionGenSetZMod3 Q₁ 1
       rwa [h1]
     · exact congrArg QuotientGroup.mk (eG.apply_symm_apply g₂)
 
@@ -444,15 +446,15 @@ private lemma center_apply_scalar_of_map_eq_one {V : Type*} [AddCommGroup V] [Mo
     {z : orthReflectionSubgroupZMod3 Q 1}
     (hz : z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q 1))
     {v : V} (hv : Q v = 1) :
-    ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ toLE z.1 v = ε • v := by
-  let f : V ≃ₗ[ZMod 3] V := toLE z.1
+    ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ toLE z.val v = ε • v := by
+  let f : V ≃ₗ[ZMod 3] V := toLE z.val
   have hcomm := Subgroup.mem_center_iff.mp hz (orthRefl Q v hv)
   have hev : f v - Q.polarBilin v (f v) • v = -f v := by
-    have h := congrArg (fun g : orthReflectionSubgroupZMod3 Q 1 ↦ toLE g.1 v) hcomm
-    have hlhs : toLE (orthRefl Q v hv * z).1 v = f v - Q.polarBilin v (f v) • v :=
+    have h := congrArg (fun g : orthReflectionSubgroupZMod3 Q 1 ↦ toLE g.val v) hcomm
+    have hlhs : toLE (orthRefl Q v hv * z).val v = f v - Q.polarBilin v (f v) • v :=
       orthRefl_apply Q v hv (f v)
-    have hrhs : toLE (z * orthRefl Q v hv).1 v = -f v := by
-      change f (toLE (orthRefl Q v hv).1 v) = -f v
+    have hrhs : toLE (z * orthRefl Q v hv).val v = -f v := by
+      change f (toLE (orthRefl Q v hv).val v) = -f v
       rw [orthRefl_apply, polar_self_zmod3, hv, neg_one_smul, sub_neg_eq_add,
         ← two_smul (ZMod 3), map_smul]
       have h2 : (2 : ZMod 3) = -1 := by decide
@@ -470,7 +472,7 @@ private lemma center_apply_scalar_of_map_eq_one {V : Type*} [AddCommGroup V] [Mo
       _ = -(Q.polarBilin v (f v) • v) := congrArg Neg.neg h2f
       _ = (-Q.polarBilin v (f v)) • v := (neg_smul _ _).symm
   have hQ : Q (f v) = 1 :=
-    (TauCeti.QuadraticMap.map_app_of_mem_orthogonalGroup z.1.2 v).trans hv
+    (TauCeti.QuadraticMap.map_app_of_mem_orthogonalGroup z.val.property v).trans hv
   rw [hfeq, QuadraticMap.map_smul, hv, smul_eq_mul, mul_one, ← sq] at hQ
   have hsq : ∀ c : ZMod 3, c ^ 2 = 1 → c = 1 ∨ c = -1 := by decide
   exact ⟨-Q.polarBilin v (f v), hsq _ hQ, hfeq⟩
@@ -491,30 +493,31 @@ private lemma linear_eigenvector_eq {V : Type*} [AddCommGroup V] [Module (ZMod 3
 private lemma center_le_scalar_on_subbasis {n m : ℕ} (hm : 3 ≤ m) (hmn : m ≤ n)
     (Q : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hQp : ∀ i j : Fin m, i ≠ j →
-      Q (Pi.single ⟨i.1, by omega⟩ 1 + Pi.single ⟨j.1, by omega⟩ 1) = 1)
+      Q (Pi.single ⟨i.val, by omega⟩ 1 + Pi.single ⟨j.val, by omega⟩ 1) = 1)
     (hQm : ∀ i j : Fin m, i ≠ j →
-      Q (Pi.single ⟨i.1, by omega⟩ 1 - Pi.single ⟨j.1, by omega⟩ 1) = 1)
+      Q (Pi.single ⟨i.val, by omega⟩ 1 - Pi.single ⟨j.val, by omega⟩ 1) = 1)
     {z : orthReflectionSubgroupZMod3 Q 1}
     (hz : z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q 1)) :
     ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧
-      ∀ k : Fin m, toLE z.1 (Pi.single ⟨k.1, by omega⟩ 1) = ε • Pi.single ⟨k.1, by omega⟩ 1 := by
-  let f : (Fin n → ZMod 3) ≃ₗ[ZMod 3] (Fin n → ZMod 3) := toLE z.1
-  let e : Fin m → (Fin n → ZMod 3) := fun k ↦ Pi.single ⟨k.1, by omega⟩ 1
-  have hval : ∀ k j : Fin m, e k ⟨j.1, by omega⟩ = if k = j then 1 else 0 := fun k j ↦ by
+      ∀ k : Fin m, toLE z.val (Pi.single ⟨k.val, by omega⟩ 1) =
+          ε • Pi.single ⟨k.val, by omega⟩ 1 := by
+  let f : (Fin n → ZMod 3) ≃ₗ[ZMod 3] (Fin n → ZMod 3) := toLE z.val
+  let e : Fin m → (Fin n → ZMod 3) := fun k ↦ Pi.single ⟨k.val, by omega⟩ 1
+  have hval : ∀ k j : Fin m, e k ⟨j.val, by omega⟩ = if k = j then 1 else 0 := fun k j ↦ by
     dsimp [e]; by_cases hkj : k = j
     · subst hkj; simp
-    · simp [hkj, Pi.single_eq_of_ne (show (⟨j.1, by omega⟩ : Fin n) ≠ ⟨k.1, by omega⟩ from
+    · simp [hkj, Pi.single_eq_of_ne (show (⟨j.val, by omega⟩ : Fin n) ≠ ⟨k.val, by omega⟩ from
         fun h ↦ hkj (Fin.ext (by simpa [Fin.ext_iff] using h.symm)))]
   have hind_plus : ∀ a b c : Fin m, a ≠ b → b ≠ c → a ≠ c →
       ∀ c₁ c₂ : ZMod 3, c₁ • (e a + e b) + c₂ • (e b + e c) = 0 → c₁ = 0 ∧ c₂ = 0 := by
     intro a b c hab hbc hac c₁ c₂ hsum
-    exact ⟨by simpa [hval, hab.symm, hac.symm, hac, hbc] using congrFun hsum ⟨a.1, by omega⟩,
-      by simpa [hval, hab.symm, hac.symm, hac, hbc] using congrFun hsum ⟨c.1, by omega⟩⟩
+    exact ⟨by simpa [hval, hab.symm, hac.symm, hac, hbc] using congrFun hsum ⟨a.val, by omega⟩,
+      by simpa [hval, hab.symm, hac.symm, hac, hbc] using congrFun hsum ⟨c.val, by omega⟩⟩
   have hind_pm : ∀ a b c : Fin m, a ≠ b → b ≠ c → a ≠ c →
       ∀ c₁ c₂ : ZMod 3, c₁ • (e a + e c) + c₂ • (e a - e b) = 0 → c₁ = 0 ∧ c₂ = 0 := by
     intro a b c hab hbc hac c₁ c₂ hsum
-    exact ⟨by simpa [hval, hac, hbc, hbc.symm, hab] using congrFun hsum ⟨c.1, by omega⟩,
-      by simpa [hval, hac, hbc, hbc.symm, hab] using congrFun hsum ⟨b.1, by omega⟩⟩
+    exact ⟨by simpa [hval, hac, hbc, hbc.symm, hab] using congrFun hsum ⟨c.val, by omega⟩,
+      by simpa [hval, hac, hbc, hbc.symm, hab] using congrFun hsum ⟨b.val, by omega⟩⟩
   let i0 : Fin m := ⟨0, by omega⟩
   let i1 : Fin m := ⟨1, by omega⟩
   let i2 : Fin m := ⟨2, by omega⟩
@@ -587,14 +590,14 @@ private lemma stdOrthPlusZMod3_eval (n : ℕ) (x : Fin n → ZMod 3) :
 
 private lemma stdOrthMinusZMod3_eval (n : ℕ) (x : Fin n → ZMod 3) :
     stdOrthMinusZMod3 n x =
-      -∑ i : Fin n, (if i.1 + 1 = n then (-1 : ZMod 3) else 1) * (x i) ^ 2 := by
+      -∑ i : Fin n, (if i.val + 1 = n then (-1 : ZMod 3) else 1) * (x i) ^ 2 := by
   simp only [stdOrthMinusZMod3_def, QuadraticMap.comp_apply, QuadraticMap.sq_apply,
     LinearMap.proj_apply, neg_apply, sum_apply, smul_apply, smul_eq_mul, sq]
 
 private lemma center_le_scalar_stdOrthPlus {n : ℕ} (hn : 3 ≤ n)
     {z : orthReflectionSubgroupZMod3 (stdOrthPlusZMod3 n) 1}
     (hz : z ∈ Subgroup.center (orthReflectionSubgroupZMod3 (stdOrthPlusZMod3 n) 1)) :
-    ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : Fin n → ZMod 3, toLE z.1 x = ε • x := by
+    ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : Fin n → ZMod 3, toLE z.val x = ε • x := by
   have hQpm : ∀ (s : ZMod 3), s ^ 2 = 1 → ∀ i j : Fin n, i ≠ j →
       stdOrthPlusZMod3 n (Pi.single i 1 + s • Pi.single j 1) = 1 := by
     intro s hs i j hij
@@ -620,24 +623,24 @@ private lemma center_le_scalar_stdOrthPlus {n : ℕ} (hn : 3 ≤ n)
     (fun i j hij ↦ by
       have h := hQpm (-1) (by decide) i j hij
       rwa [neg_one_smul, ← sub_eq_add_neg] at h) hz
-  exact ⟨ε, hε, linear_eq_smul_of_basis (toLE z.1) ε hbasis⟩
+  exact ⟨ε, hε, linear_eq_smul_of_basis (toLE z.val) ε hbasis⟩
 
 private lemma center_le_scalar_stdOrthMinus_seven
     {z : orthReflectionSubgroupZMod3 (stdOrthMinusZMod3 7) 1}
     (hz : z ∈ Subgroup.center (orthReflectionSubgroupZMod3 (stdOrthMinusZMod3 7) 1)) :
-    ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : Fin 7 → ZMod 3, toLE z.1 x = ε • x := by
+    ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : Fin 7 → ZMod 3, toLE z.val x = ε • x := by
   let Q := stdOrthMinusZMod3 7
-  let f : (Fin 7 → ZMod 3) ≃ₗ[ZMod 3] (Fin 7 → ZMod 3) := toLE z.1
+  let f : (Fin 7 → ZMod 3) ≃ₗ[ZMod 3] (Fin 7 → ZMod 3) := toLE z.val
   have hQ7 : ∀ x : Fin 7 → ZMod 3, Q x =
       -(x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 + x 4 ^ 2 + x 5 ^ 2 - x 6 ^ 2) := fun x ↦ by
     rw [stdOrthMinusZMod3_eval]
     simp only [Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ, Fin.isValue]; norm_num; ring
   have hQp : ∀ i j : Fin 6, i ≠ j →
-      Q (Pi.single ⟨i.1, by omega⟩ 1 + Pi.single ⟨j.1, by omega⟩ 1) = 1 := by
+      Q (Pi.single ⟨i.val, by omega⟩ 1 + Pi.single ⟨j.val, by omega⟩ 1) = 1 := by
     intro i j hij; rw [hQ7]
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide
   have hQm : ∀ i j : Fin 6, i ≠ j →
-      Q (Pi.single ⟨i.1, by omega⟩ 1 - Pi.single ⟨j.1, by omega⟩ 1) = 1 := by
+      Q (Pi.single ⟨i.val, by omega⟩ 1 - Pi.single ⟨j.val, by omega⟩ 1) = 1 := by
     intro i j hij; rw [hQ7]
     fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide
   obtain ⟨ε01, hε01, hbasis6⟩ := center_le_scalar_on_subbasis (by omega) (by omega) Q hQp hQm hz
@@ -657,8 +660,8 @@ private lemma center_le_scalar_stdOrthMinus_seven
     (by simpa [w] using congrFun (hfw.symm.trans hfw_lin) 6 : γ = δ).symm.trans
       (by simpa [w] using congrFun (hfw.symm.trans hfw_lin) 0 : γ = ε01)
   have hbasis7 : ∀ k : Fin 7, f (Pi.single k 1) = ε01 • Pi.single k 1 := fun k ↦ by
-    by_cases hk : k.1 < 6
-    · exact hbasis6 ⟨k.1, hk⟩
+    by_cases hk : k.val < 6
+    · exact hbasis6 ⟨k.val, hk⟩
     · have hk6 : k = 6 := Fin.ext (by omega); subst hk6; rw [hf6, hδ]
   exact ⟨ε01, hε01, linear_eq_smul_of_basis f ε01 hbasis7⟩
 
@@ -686,7 +689,7 @@ private lemma prodPolarBilin_eq {n : ℕ} (Q' : QuadraticForm (ZMod 3) (Fin n �
 
 private lemma prodBaseRefl_apply {n : ℕ} (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (a : ZMod 3) (w : Fin n → ZMod 3) :
-    toLE (prodBaseRefl Q').1 (a, w) = (-a, w) := by
+    toLE (prodBaseRefl Q').val (a, w) = (-a, w) := by
   rw [prodBaseRefl, orthRefl_apply, prodPolarBilin_eq]
   simp only [one_mul, map_zero, LinearMap.zero_apply, add_zero, Prod.smul_mk, smul_eq_mul, mul_one,
     smul_zero, Prod.mk_sub_mk, sub_neg_eq_add, sub_zero]
@@ -703,7 +706,7 @@ private def prodExtOrth {n : ℕ} (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3
   toFun g :=
     ⟨LinearEquiv.prodCongr (LinearEquiv.refl (ZMod 3) (ZMod 3)) (toLE g), by
       rw [TauCeti.QuadraticMap.mem_orthogonalGroup_iff]; rintro ⟨a, w⟩
-      simp [toLE, TauCeti.QuadraticMap.map_app_of_mem_orthogonalGroup g.2 w]⟩
+      simp [toLE, TauCeti.QuadraticMap.map_app_of_mem_orthogonalGroup g.property w]⟩
   map_one' := by apply Subtype.ext; apply LinearEquiv.ext; rintro ⟨a, w⟩; rfl
   map_mul' _ _ := by apply Subtype.ext; apply LinearEquiv.ext; rintro ⟨a, w⟩; rfl
 
@@ -714,18 +717,18 @@ private lemma prodExtOrth_apply {n : ℕ} (Q' : QuadraticForm (ZMod 3) (Fin n �
 
 private lemma prodExtOrth_refl {n : ℕ} (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (w : Fin n → ZMod 3) (hw : Q' w = 1) :
-    prodExtOrth Q' (orthRefl Q' w hw).1 =
-      (orthRefl (QuadraticMap.sq.prod Q') (0, w) (by simp [hw])).1 := by
+    prodExtOrth Q' (orthRefl Q' w hw).val =
+      (orthRefl (QuadraticMap.sq.prod Q') (0, w) (by simp [hw])).val := by
   apply Subtype.ext; apply LinearEquiv.ext; rintro ⟨a, x⟩
-  change toLE (prodExtOrth Q' (orthRefl Q' w hw).1) (a, x) =
-    toLE (orthRefl (QuadraticMap.sq.prod Q') (0, w) _).1 (a, x)
+  change toLE (prodExtOrth Q' (orthRefl Q' w hw).val) (a, x) =
+    toLE (orthRefl (QuadraticMap.sq.prod Q') (0, w) _).val (a, x)
   rw [prodExtOrth_apply, orthRefl_apply, orthRefl_apply, prodPolarBilin_eq]
   ext <;> simp
 
 private lemma prodExtOrth_mem_reflSubgroup {n : ℕ}
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (g : orthReflectionSubgroupZMod3 Q' 1) :
-    prodExtOrth Q' g.1 ∈ orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1 := by
+    prodExtOrth Q' g.val ∈ orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1 := by
   rcases g with ⟨g, hg⟩
   refine Subgroup.closure_induction
     (p := fun x _ ↦ prodExtOrth Q' x ∈ orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1)
@@ -733,26 +736,26 @@ private lemma prodExtOrth_mem_reflSubgroup {n : ℕ}
     (fun x y _ _ hx hy ↦ by rw [map_mul]; exact mul_mem hx hy)
     (fun x _ hx ↦ by rw [map_inv]; exact inv_mem hx) hg
   rcases hx with ⟨w, hw, hxw⟩
-  have hx_eq : x = (orthRefl Q' w hw).1 := by
+  have hx_eq : x = (orthRefl Q' w hw).val := by
     apply Subtype.ext; apply LinearEquiv.ext; intro y
-    change toLE x y = toLE (orthRefl Q' w hw).1 y
+    change toLE x y = toLE (orthRefl Q' w hw).val y
     rw [hxw y, orthRefl_apply, Units.val_one, one_mul]
   rw [hx_eq, prodExtOrth_refl Q' w hw]
-  exact (orthRefl (QuadraticMap.sq.prod Q') (0, w) (by simp [hw])).2
+  exact (orthRefl (QuadraticMap.sq.prod Q') (0, w) (by simp [hw])).property
 
 private def prodExtSubgroup {n : ℕ} (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3)) :
     orthReflectionSubgroupZMod3 Q' 1 →*
       orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1 where
-  toFun g := ⟨prodExtOrth Q' g.1, prodExtOrth_mem_reflSubgroup Q' g⟩
+  toFun g := ⟨prodExtOrth Q' g.val, prodExtOrth_mem_reflSubgroup Q' g⟩
   map_one' := Subtype.ext (map_one (prodExtOrth Q'))
-  map_mul' g₁ g₂ := Subtype.ext (map_mul (prodExtOrth Q') g₁.1 g₂.1)
+  map_mul' g₁ g₂ := Subtype.ext (map_mul (prodExtOrth Q') g₁.val g₂.val)
 
 private lemma prodExtSubgroup_comm {n : ℕ} (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (g : orthReflectionSubgroupZMod3 Q' 1) :
     Commute (prodExtSubgroup Q' g) (prodBaseRefl Q') := by
   apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; rintro ⟨a, w⟩
-  change toLE (prodExtOrth Q' g.1) (toLE (prodBaseRefl Q').1 (a, w)) =
-    toLE (prodBaseRefl Q').1 (toLE (prodExtOrth Q' g.1) (a, w))
+  change toLE (prodExtOrth Q' g.val) (toLE (prodBaseRefl Q').val (a, w)) =
+    toLE (prodBaseRefl Q').val (toLE (prodExtOrth Q' g.val) (a, w))
   rw [prodBaseRefl_apply, prodExtOrth_apply, prodExtOrth_apply, prodBaseRefl_apply]
 
 private noncomputable def prodCentralizerHom {n : ℕ}
@@ -781,14 +784,14 @@ private noncomputable def prodCentralizerLift {n : ℕ}
 private lemma prodCentralizerLift_center {n : ℕ}
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hcen' : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.1 w = ε • w)
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.val w = ε • w)
     (z : orthReflectionSubgroupZMod3 Q' 1)
     (hz : z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1)) :
     prodCentralizerLift Q' z = 1 := by
   obtain ⟨ε, hε | hε, hzw⟩ := hcen' z hz
   · have hz1 : z = 1 := by
       apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; intro w
-      change toLE z.1 w = w
+      change toLE z.val w = w
       rw [hzw w, hε, one_smul]
     rw [hz1, map_one]
   · have hprod : prodBaseRefl Q' * prodExtSubgroup Q' z ∈
@@ -796,11 +799,11 @@ private lemma prodCentralizerLift_center {n : ℕ}
       rw [Subgroup.mem_center_iff]; intro k
       apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; rintro ⟨a, w⟩
       have hact : ∀ p : ZMod 3 × (Fin n → ZMod 3),
-          toLE (prodBaseRefl Q' * prodExtSubgroup Q' z).1 p = -p := fun ⟨a', w'⟩ ↦ by
-        change toLE (prodBaseRefl Q').1 (toLE (prodExtOrth Q' z.1) (a', w')) = -(a', w')
+          toLE (prodBaseRefl Q' * prodExtSubgroup Q' z).val p = -p := fun ⟨a', w'⟩ ↦ by
+        change toLE (prodBaseRefl Q').val (toLE (prodExtOrth Q' z.val) (a', w')) = -(a', w')
         rw [prodExtOrth_apply, hzw w', hε, neg_one_smul, prodBaseRefl_apply]; rfl
-      change toLE k.1 (toLE (prodBaseRefl Q' * prodExtSubgroup Q' z).1 (a, w)) =
-        toLE (prodBaseRefl Q' * prodExtSubgroup Q' z).1 (toLE k.1 (a, w))
+      change toLE k.val (toLE (prodBaseRefl Q' * prodExtSubgroup Q' z).val (a, w)) =
+        toLE (prodBaseRefl Q' * prodExtSubgroup Q' z).val (toLE k.val (a, w))
       rw [hact, hact, map_neg]
     have hmk : (QuotientGroup.mk (prodExtSubgroup Q' z) :
         ProjOrthGroupZMod3 (QuadraticMap.sq.prod Q') 1) = prodBaseProjRefl Q' := by
@@ -813,7 +816,7 @@ private lemma prodCentralizerLift_center {n : ℕ}
 private noncomputable def prodCentralizerMap {n : ℕ}
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hcen' : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.1 w = ε • w) :
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.val w = ε • w) :
     ProjOrthGroupZMod3 Q' 1 →*
       transpositionCentralizerQuot (ProjOrthGroupZMod3 (QuadraticMap.sq.prod Q') 1)
         (prodBaseProjRefl Q') :=
@@ -823,11 +826,11 @@ private noncomputable def prodCentralizerMap {n : ℕ}
 private lemma prodCentralizerMap_injective {n : ℕ}
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hcen' : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.1 w = ε • w)
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.val w = ε • w)
     (hcen0 : ∀ z ∈ Subgroup.center
         (orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1),
       ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧
-        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.1 x = ε • x) :
+        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.val x = ε • x) :
     Function.Injective (prodCentralizerMap Q' hcen') := by
   have hr₀_sq : (prodBaseProjRefl Q') ^ 2 = 1 := by
     change (QuotientGroup.mk (prodBaseRefl Q') :
@@ -845,12 +848,12 @@ private lemma prodCentralizerMap_injective {n : ℕ}
     obtain ⟨ε, _, hε⟩ := hcen0 _ hcent
     have hε1 : ε = 1 := by
       have := congrArg Prod.fst (hε (1, 0))
-      change (toLE (prodExtOrth Q' g.1) (1, 0)).1 = ε * 1 at this
+      change (toLE (prodExtOrth Q' g.val) (1, 0)).1 = ε * 1 at this
       rw [prodExtOrth_apply, mul_one] at this; exact this.symm
     have hg1 : g = 1 := by
       apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; intro w
       have := congrArg Prod.snd (hε (0, w))
-      change (toLE (prodExtOrth Q' g.1) (0, w)).2 = ε • w at this
+      change (toLE (prodExtOrth Q' g.val) (0, w)).2 = ε • w at this
       rw [prodExtOrth_apply, hε1, one_smul] at this; exact this
     rw [hg1]; rfl
   · have hcent : (prodBaseRefl Q')⁻¹ * prodExtSubgroup Q' g ∈
@@ -861,21 +864,21 @@ private lemma prodCentralizerMap_injective {n : ℕ}
     obtain ⟨ε, _, hε⟩ := hcen0 _ hcent
     have hεm1 : ε = -1 := by
       have h := congrArg Prod.fst (hε (1, 0))
-      have hl : (toLE (prodBaseRefl Q' * prodExtSubgroup Q' g).1 (1, 0)).1 = -1 := by
-        change (toLE (prodBaseRefl Q').1 (toLE (prodExtOrth Q' g.1) (1, 0))).1 = -1
+      have hl : (toLE (prodBaseRefl Q' * prodExtSubgroup Q' g).val (1, 0)).1 = -1 := by
+        change (toLE (prodBaseRefl Q').val (toLE (prodExtOrth Q' g.val) (1, 0))).1 = -1
         rw [prodExtOrth_apply, map_zero, prodBaseRefl_apply]
       rw [hl] at h; simpa using h.symm
-    have hgm : ∀ w, toLE g.1 w = -w := by
+    have hgm : ∀ w, toLE g.val w = -w := by
       intro w
       have h := congrArg Prod.snd (hε (0, w))
-      have hl : (toLE (prodBaseRefl Q' * prodExtSubgroup Q' g).1 (0, w)).2 = toLE g.1 w := by
-        change (toLE (prodBaseRefl Q').1 (toLE (prodExtOrth Q' g.1) (0, w))).2 = _
+      have hl : (toLE (prodBaseRefl Q' * prodExtSubgroup Q' g).val (0, w)).2 = toLE g.val w := by
+        change (toLE (prodBaseRefl Q').val (toLE (prodExtOrth Q' g.val) (0, w))).2 = _
         rw [prodExtOrth_apply, prodBaseRefl_apply]
       rw [hl, hεm1] at h; simpa using h
     refine (QuotientGroup.eq_one_iff g).mpr ?_
     rw [Subgroup.mem_center_iff]; intro k
     apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; intro w
-    change toLE k.1 (toLE g.1 w) = toLE g.1 (toLE k.1 w)
+    change toLE k.val (toLE g.val w) = toLE g.val (toLE k.val w)
     rw [hgm, hgm, map_neg]
 
 private lemma exists_polarBilin_zero_ne_zero {n : ℕ} (hn : 3 ≤ n)
@@ -892,11 +895,11 @@ private lemma exists_polarBilin_zero_ne_zero {n : ℕ} (hn : 3 ≤ n)
 private lemma prodCentralizerMap_mem_set {n : ℕ} (hn : 3 ≤ n)
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hcen' : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.1 w = ε • w)
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.val w = ε • w)
     (hcen0 : ∀ z ∈ Subgroup.center
         (orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1),
       ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧
-        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.1 x = ε • x)
+        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.val x = ε • x)
     {w : Fin n → ZMod 3} (hw : Q' w = 1) :
     prodCentralizerMap Q' hcen' (QuotientGroup.mk (orthRefl Q' w hw)) ∈
       transpositionCentralizerQuotSet
@@ -933,7 +936,7 @@ private lemma commute_prodBaseRefl_of_commute_mk {n : ℕ} (hn : 3 ≤ n)
     (hcen0 : ∀ z ∈ Subgroup.center
         (orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1),
       ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧
-        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.1 x = ε • x)
+        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.val x = ε • x)
     {a : ZMod 3} {w : Fin n → ZMod 3} (haw : (QuadraticMap.sq.prod Q') (a, w) = 1)
     (hcommP : Commute
       (QuotientGroup.mk (orthRefl (QuadraticMap.sq.prod Q') (a, w) haw) :
@@ -951,16 +954,16 @@ private lemma commute_prodBaseRefl_of_commute_mk {n : ℕ} (hn : 3 ≤ n)
     inv_eq_of_mul_eq_one_left (orthRefl_mul_self Q₀ (a, w) haw)
   have hinv0 : (prodBaseRefl Q')⁻¹ = prodBaseRefl Q' :=
     inv_eq_of_mul_eq_one_left (orthRefl_mul_self _ _ _)
-  have hfix0 : toLE (prodBaseRefl Q').1 (0, y) = (0, y) := by
+  have hfix0 : toLE (prodBaseRefl Q').val (0, y) = (0, y) := by
     rw [prodBaseRefl_apply, neg_zero]
-  have hfix1 : toLE (orthRefl Q₀ (a, w) haw).1 (0, y) = (0, y) := by
+  have hfix1 : toLE (orthRefl Q₀ (a, w) haw).val (0, y) = (0, y) := by
     rw [orthRefl_apply, prodPolarBilin_eq, mul_zero, neg_zero, zero_add, hpy, zero_smul, sub_zero]
   obtain ⟨ε, _, hε⟩ := hcen0 _ hcommC
   have hfixC : toLE (orthRefl Q₀ (a, w) haw * prodBaseRefl Q' *
-      (orthRefl Q₀ (a, w) haw)⁻¹ * (prodBaseRefl Q')⁻¹).1 (0, y) = (0, y) := by
+      (orthRefl Q₀ (a, w) haw)⁻¹ * (prodBaseRefl Q')⁻¹).val (0, y) = (0, y) := by
     rw [hinv1, hinv0]
-    change toLE (orthRefl Q₀ (a, w) haw).1 (toLE (prodBaseRefl Q').1
-      (toLE (orthRefl Q₀ (a, w) haw).1 (toLE (prodBaseRefl Q').1 (0, y)))) = (0, y)
+    change toLE (orthRefl Q₀ (a, w) haw).val (toLE (prodBaseRefl Q').val
+      (toLE (orthRefl Q₀ (a, w) haw).val (toLE (prodBaseRefl Q').val (0, y)))) = (0, y)
     rw [hfix0, hfix1, hfix0, hfix1]
   have hε1 : ε = 1 := by
     have h := congrArg Prod.snd (hfixC.symm.trans (hε (0, y)))
@@ -988,9 +991,9 @@ private lemma eq_prodBaseRefl_of_commute_fst_ne_zero {n : ℕ}
     orthRefl (QuadraticMap.sq.prod Q') (a, w) haw = prodBaseRefl Q' := by
   let Q₀ := QuadraticMap.sq.prod Q'
   have hev := congrArg (fun g : orthReflectionSubgroupZMod3 Q₀ 1 ↦
-    toLE g.1 ((1 : ZMod 3), (0 : Fin n → ZMod 3))) hcommR
-  change toLE (orthRefl Q₀ (a, w) haw).1 (toLE (prodBaseRefl Q').1 (1, 0)) =
-    toLE (prodBaseRefl Q').1 (toLE (orthRefl Q₀ (a, w) haw).1 (1, 0)) at hev
+    toLE g.val ((1 : ZMod 3), (0 : Fin n → ZMod 3))) hcommR
+  change toLE (orthRefl Q₀ (a, w) haw).val (toLE (prodBaseRefl Q').val (1, 0)) =
+    toLE (prodBaseRefl Q').val (toLE (orthRefl Q₀ (a, w) haw).val (1, 0)) at hev
   rw [prodBaseRefl_apply, orthRefl_apply, orthRefl_apply, prodPolarBilin_eq,
     prodPolarBilin_eq] at hev
   simp only [mul_one, mul_neg, map_zero, add_zero, neg_neg, prodBaseRefl_apply, Prod.mk_sub_mk,
@@ -1012,7 +1015,7 @@ private lemma eq_prodBaseRefl_of_commute_fst_ne_zero {n : ℕ}
       · exact absurd ha0' hane
       · exact hw0'
   apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; rintro ⟨b, x⟩
-  change toLE (orthRefl Q₀ (a, w) haw).1 (b, x) = toLE (prodBaseRefl Q').1 (b, x)
+  change toLE (orthRefl Q₀ (a, w) haw).val (b, x) = toLE (prodBaseRefl Q').val (b, x)
   rw [orthRefl_apply, prodPolarBilin_eq, prodBaseRefl_apply, hw0]
   simp only [map_zero, LinearMap.zero_apply, add_zero, Prod.smul_mk, smul_eq_mul, smul_zero,
     Prod.mk_sub_mk, sub_zero]
@@ -1027,11 +1030,11 @@ private lemma eq_prodBaseRefl_of_commute_fst_ne_zero {n : ℕ}
 private lemma prodCentralizerMap_image_reflections {n : ℕ} (hn : 3 ≤ n)
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hcen' : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.1 w = ε • w)
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.val w = ε • w)
     (hcen0 : ∀ z ∈ Subgroup.center
         (orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1),
       ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧
-        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.1 x = ε • x) :
+        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.val x = ε • x) :
     prodCentralizerMap Q' hcen' '' projOrthReflectionSetZMod3 Q' 1 =
       transpositionCentralizerQuotSet
         (projOrthReflectionSetZMod3 (QuadraticMap.sq.prod Q') 1) (prodBaseProjRefl Q') := by
@@ -1047,7 +1050,7 @@ private lemma prodCentralizerMap_image_reflections {n : ℕ} (hn : 3 ≤ n)
     subst hg₀_eq
     have hcommP : Commute (QuotientGroup.mk (orthRefl Q₀ (a, w) haw) : ProjOrthGroupZMod3 Q₀ 1)
         (prodBaseProjRefl Q') := by
-      have := Subgroup.mem_centralizer_iff.mp u.2 (prodBaseProjRefl Q') rfl
+      have := Subgroup.mem_centralizer_iff.mp u.property (prodBaseProjRefl Q') rfl
       rw [← hgu] at this; exact this.symm
     have hcommR := commute_prodBaseRefl_of_commute_mk hn Q' hcen0 haw hcommP
     have ha0 : a = 0 := by
@@ -1093,11 +1096,11 @@ private lemma projOrth_centralizerQuot_equiv_of_prod
     {n : ℕ} (hn : 3 ≤ n)
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hcen' : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.1 w = ε • w)
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.val w = ε • w)
     (hcen0 : ∀ z ∈ Subgroup.center
         (orthReflectionSubgroupZMod3 (QuadraticMap.sq.prod Q') 1),
       ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧
-        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.1 x = ε • x) :
+        ∀ x : ZMod 3 × (Fin n → ZMod 3), toLE z.val x = ε • x) :
     Nonempty (TranspositionMulEquiv
       (Subgroup.closure (transpositionCentralizerQuotSet
         (projOrthReflectionSetZMod3 (QuadraticMap.sq.prod Q') 1) (prodBaseProjRefl Q')))
@@ -1118,24 +1121,24 @@ private lemma center_le_scalar_of_isometryEquiv
     {Q₁ : QuadraticForm (ZMod 3) V₁} {Q₂ : QuadraticForm (ZMod 3) V₂}
     (e : Q₁.IsometryEquiv Q₂)
     (hcen : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q₁ 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : V₁, toLE z.1 x = ε • x) :
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : V₁, toLE z.val x = ε • x) :
     ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q₂ 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : V₂, toLE z.1 x = ε • x := by
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : V₂, toLE z.val x = ε • x := by
   intro z hz
   let eO := e.symm.orthogonalGroupCongr
-  have hmemQ : eO z.1 ∈ orthReflectionSubgroupZMod3 Q₁ 1 := by
+  have hmemQ : eO z.val ∈ orthReflectionSubgroupZMod3 Q₁ 1 := by
     rw [← isometryEquiv_map_orthReflectionSubgroup e.symm]
-    exact ⟨z.1, z.2, rfl⟩
-  let zQ : orthReflectionSubgroupZMod3 Q₁ 1 := ⟨eO z.1, hmemQ⟩
+    exact ⟨z.val, z.property, rfl⟩
+  let zQ : orthReflectionSubgroupZMod3 Q₁ 1 := ⟨eO z.val, hmemQ⟩
   have hzQ : zQ ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q₁ 1) := by
     rw [Subgroup.mem_center_iff]; intro g
-    have hg0 : e.orthogonalGroupCongr g.1 ∈ orthReflectionSubgroupZMod3 Q₂ 1 := by
+    have hg0 : e.orthogonalGroupCongr g.val ∈ orthReflectionSubgroupZMod3 Q₂ 1 := by
       rw [← isometryEquiv_map_orthReflectionSubgroup e]
-      exact ⟨g.1, g.2, rfl⟩
-    have hcomm := Subgroup.mem_center_iff.mp hz ⟨e.orthogonalGroupCongr g.1, hg0⟩
-    have hval := congrArg (fun k : orthReflectionSubgroupZMod3 Q₂ 1 ↦ eO k.1) hcomm
+      exact ⟨g.val, g.property, rfl⟩
+    have hcomm := Subgroup.mem_center_iff.mp hz ⟨e.orthogonalGroupCongr g.val, hg0⟩
+    have hval := congrArg (fun k : orthReflectionSubgroupZMod3 Q₂ 1 ↦ eO k.val) hcomm
     simp only [Subgroup.coe_mul, map_mul, eO] at hval
-    have hcancel : e.symm.orthogonalGroupCongr (e.orthogonalGroupCongr g.1) = g.1 := by
+    have hcancel : e.symm.orthogonalGroupCongr (e.orthogonalGroupCongr g.val) = g.val := by
       rw [← e.orthogonalGroupCongr_symm, MulEquiv.symm_apply_apply]
     rw [hcancel] at hval
     exact Subtype.ext hval
@@ -1143,8 +1146,8 @@ private lemma center_le_scalar_of_isometryEquiv
   refine ⟨ε, hε, fun x ↦ ?_⟩
   have h := congrArg e (hzx (e.symm x))
   rw [map_smul, e.apply_symm_apply] at h
-  have hcongr : toLE zQ.1 (e.symm x) = e.symm (toLE z.1 x) := by
-    change toLE (e.symm.orthogonalGroupCongr z.1) (e.symm x) = _
+  have hcongr : toLE zQ.val (e.symm x) = e.symm (toLE z.val x) := by
+    change toLE (e.symm.orthogonalGroupCongr z.val) (e.symm x) = _
     rw [toLE, e.symm.coe_orthogonalGroupCongr_apply, e.symm_symm, e.apply_symm_apply]
   rw [hcongr, e.apply_symm_apply] at h
   exact h
@@ -1174,7 +1177,7 @@ private lemma exists_transpositionMulEquiv_projOrth_map_refl
   rw [transpositionMulEquiv_projOrth_of_isometryEquiv_refl_apply eAll v hv]
   apply congrArg QuotientGroup.mk
   apply Subtype.ext; apply Subtype.ext; apply LinearEquiv.ext; intro x
-  change toLE (orthRefl _ (eAll v) _).1 x = toLE (prodBaseRefl Q').1 x
+  change toLE (orthRefl _ (eAll v) _).val x = toLE (prodBaseRefl Q').val x
   rw [prodBaseRefl, orthRefl_apply, orthRefl_apply, heAll_v]
 
 private lemma projOrth_centralizerQuot_equiv_of_split
@@ -1183,9 +1186,9 @@ private lemma projOrth_centralizerQuot_equiv_of_split
     (Q' : QuadraticForm (ZMod 3) (Fin n → ZMod 3))
     (hsplit : Q.IsometryEquiv (QuadraticMap.sq.prod Q'))
     (hcen : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : Fin m → ZMod 3, toLE z.1 x = ε • x)
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ x : Fin m → ZMod 3, toLE z.val x = ε • x)
     (hcen' : ∀ z ∈ Subgroup.center (orthReflectionSubgroupZMod3 Q' 1),
-      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.1 w = ε • w)
+      ∃ ε : ZMod 3, (ε = 1 ∨ ε = -1) ∧ ∀ w : Fin n → ZMod 3, toLE z.val w = ε • w)
     {r : ProjOrthGroupZMod3 Q 1} (hr : r ∈ projOrthReflectionSetZMod3 Q 1) :
     Nonempty (TranspositionMulEquiv
       (Subgroup.closure (transpositionCentralizerQuotSet (projOrthReflectionSetZMod3 Q 1) r))

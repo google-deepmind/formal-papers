@@ -36,6 +36,8 @@ Iksanov and Möhle (2008), Theorem 1.4 under standard Lean axioms.
 * N. H. Bingham, C. M. Goldie, and J. L. Teugels, *Regular Variation*, CUP, 1987.
 * A. Iksanov and M. Möhle, *On the number of jumps of random walks with a barrier*, Advances in
   Applied Probability **40** (2008), 206–228.
+* Laura Eslava, Sergio I. López, Marco L. Ortiz, *A degree-biased cutting process for random
+  recursive trees*, arXiv:2408.05168 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -983,13 +985,9 @@ theorem tendstoInDistribution_walkExceedTime_cauchyDomain {Ω : Type*} [Measurab
   have hY_dist : TendstoInDistribution (fun n ↦ W (k n)) atTop id (fun _ ↦ P)
       spectrallyNegOneStableMeasure := by
     refine ⟨fun n ↦ hW_neg.forall_aemeasurable (k n), measurable_id.aemeasurable, ?_⟩
-    have h2 : (⟨spectrallyNegOneStableMeasure.map id,
-        (Measure.isProbabilityMeasure_map_iff measurable_id.aemeasurable).mpr
-          inferInstance⟩ : ProbabilityMeasure ℝ) =
-        ⟨spectrallyNegOneStableMeasure.map ((fun a ↦ -a) ∘ fun x ↦ -x),
-          (Measure.isProbabilityMeasure_map_iff
-            (continuous_neg.measurable.comp continuous_neg.measurable).aemeasurable).mpr
-            inferInstance⟩ := by ext1; simp
+    have h2 : (spectrallyNegOneStableMeasure.map id).toProbabilityMeasure =
+        (spectrallyNegOneStableMeasure.map ((fun a ↦ -a) ∘ fun x ↦ -x)).toProbabilityMeasure := by
+      ext1; simp
     rw [h2]; exact hW_neg.tendsto.comp hk_top
   have hα : Tendsto α atTop (𝓝 z) := by
     have h_inv : Tendsto (fun n : ℕ ↦ (1 / 2 : ℝ) / c (k n : ℝ)) atTop (𝓝 0) :=

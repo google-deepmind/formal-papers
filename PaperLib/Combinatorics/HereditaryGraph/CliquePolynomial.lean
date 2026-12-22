@@ -40,6 +40,11 @@ pathwidth is exponentially bounded by the clique number yet admits no polynomial
 * `SimpleGraph.exists_isGraphClass_not_isHereditary_pathwidth_not_polyBounded`: isomorphism-closed
   non-hereditary graph class witnessing that hereditariness cannot be omitted from polynomial
   pathwidth bounds.
+
+## References
+
+* Maria Chudnovsky, Julien Codsi, Matjaž Krnc, Martin Milanič, *Excluding paths and bicliques*,
+  arXiv:2607.13995 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

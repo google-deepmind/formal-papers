@@ -2,9 +2,8 @@ module
 
 public import Mathlib.Topology.UniformSpace.Path
 public import TauCeti.Topology.Homotopy.Path
+public import TauCeti.Topology.Path.Map
 public import TauCeti.Topology.PathSpace.Loop
-
-import TauCeti.Topology.Path.Map
 
 /-!
 # Relative Functoriality, Subpath–Truncation Reparametrization, and Path Spaces
@@ -32,7 +31,7 @@ spaces:
 
 ## Main declarations
 
-- `Path.range_map'`, `Path.range_map`, `Path.extend_map'`, `Path.extend_map`, `Path.map'_refl`,
+- `Path.range_map'`, `Path.range_map`, `Path.extend_map'`, `Path.map'_refl`,
   `Path.map'_symm`, `Path.map'_trans`, `Path.map'_reparam`, `Path.map'_subpath`,
   `Path.map'_truncate`, `Path.map'_truncateOfLE`, `Path.map'_id`, `Path.map'_map'`,
   `Path.map_subpath`, `Path.map_truncate`, `Path.map_truncateOfLE`: relative and global
@@ -82,17 +81,6 @@ theorem extend_map'_apply (γ : Path x y) {f : X → Y} (h : ContinuousOn f (ran
 /-- Extending `γ.map' h` to `ℝ` coincides with post-composing `γ.extend` by `f`. -/
 theorem extend_map' (γ : Path x y) {f : X → Y} (h : ContinuousOn f (range γ)) :
     ⇑(γ.map' h).extend = f ∘ γ.extend :=
-  rfl
-
-/-- Pointwise evaluation of `(γ.map hf).extend` at `t : ℝ` equals `f (γ.extend t)`. -/
-@[simp, grind =]
-theorem extend_map_apply (γ : Path x y) {f : X → Y} (hf : Continuous f) (t : ℝ) :
-    (γ.map hf).extend t = f (γ.extend t) :=
-  rfl
-
-/-- Extending `γ.map hf` to `ℝ` coincides with post-composing `γ.extend` by `f`. -/
-theorem extend_map (γ : Path x y) {f : X → Y} (hf : Continuous f) :
-    ⇑(γ.map hf).extend = f ∘ γ.extend :=
   rfl
 
 /-- Relative mapping sends a constant path to the constant path at the image point. -/
@@ -368,7 +356,7 @@ theorem truncateReparam_zero (t₀ t₁ : I) : truncateReparam t₀ t₁ 0 = 0 :
   rw [truncateReparam_def]
   split_ifs with h
   · have hle : (((0 : I) : ℝ) - t₀) / (t₁ - t₀) ≤ 0 :=
-      div_nonpos_of_nonpos_of_nonneg (by simpa using t₀.2.1) (sub_pos.mpr h).le
+      div_nonpos_of_nonpos_of_nonneg (by simpa using t₀.property.1) (sub_pos.mpr h).le
     exact projIcc_of_le_left zero_le_one hle
   · rfl
 
@@ -379,7 +367,7 @@ theorem truncateReparam_one (t₀ t₁ : I) : truncateReparam t₀ t₁ 1 = 1 :=
   split_ifs with h
   · have hpos : 0 < (t₁ : ℝ) - t₀ := sub_pos.mpr h
     have hge : 1 ≤ (((1 : I) : ℝ) - t₀) / (t₁ - t₀) :=
-      (le_div_iff₀ hpos).mpr (by simp; linarith [t₁.2.2])
+      (le_div_iff₀ hpos).mpr (by simp; linarith [t₁.property.2])
     exact projIcc_of_right_le zero_le_one hge
   · rfl
 
@@ -524,7 +512,7 @@ theorem exists_reparam_truncateOfLE_eq_subpath_iff {γ : Path x y} (hγ : Inject
         rw [heq]
         simp only [coe_reparam, comp_apply, cast_coe, truncateOfLE, truncate, coe_mk_mk, h0,
           Icc.coe_zero]
-        rw [max_eq_right hψs, max_eq_right t₀.2.1]
+        rw [max_eq_right hψs, max_eq_right t₀.property.1]
       exact hs_ne (hinj hval)
     · by_contra ht₁
       have ht₁_lt : t₁ < (1 : I) := unitInterval.lt_one_iff_ne_one.mpr ht₁
@@ -545,13 +533,13 @@ theorem exists_reparam_truncateOfLE_eq_subpath_iff {γ : Path x y} (hγ : Inject
         rw [heq]
         simp only [coe_reparam, comp_apply, cast_coe, truncateOfLE, truncate, coe_mk_mk, h1,
           Icc.coe_one]
-        rw [max_eq_left (hlt.le.trans hψs), min_eq_right hψs, max_eq_left t₀.2.2,
-          min_eq_right t₁.2.2]
+        rw [max_eq_left (hlt.le.trans hψs), min_eq_right hψs, max_eq_left t₀.property.2,
+          min_eq_right t₁.property.2]
       exact hs_ne (hinj hval)
   · rintro ⟨rfl, rfl⟩
     refine ⟨id, continuous_id, rfl, rfl, ?_⟩
     ext s
-    simp [truncateOfLE, truncate, max_eq_left s.2.1, min_eq_left s.2.2]
+    simp [truncateOfLE, truncate, max_eq_left s.property.1, min_eq_left s.property.2]
 
 /-- Concrete `[Nontrivial I]` obstruction witness: on `[1/4, 3/4] ⊂ I`, `Path.id.subpath` is not an
 endpoint-fixing reparametrization of `Path.id.truncateOfLE`. -/
@@ -680,10 +668,10 @@ def pathCongr (e : X ≃ₜ Y) {x y : X} : Path x y ≃ₜ Path (e x) (e y) wher
   right_inv γ := by
     ext t
     simp
-  continuous_toFun := (e : C(X, Y)).pathMap.continuous
+  continuous_toFun := e.toContinuousMap.pathMap.continuous
   continuous_invFun :=
     (Path.continuous_cast (e.symm_apply_apply x).symm (e.symm_apply_apply y).symm).comp
-      (e.symm : C(Y, X)).pathMap.continuous
+      e.symm.toContinuousMap.pathMap.continuous
 
 /-- Pointwise evaluation of `e.pathCongr γ` at `t : I` equals `e (γ t)`. -/
 @[simp, grind =]

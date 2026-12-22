@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Star.Module
 public import Mathlib.RingTheory.OreLocalization.Ring
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Regular.Basic
 import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
@@ -117,15 +118,17 @@ Ore set in $A$. -/
 noncomputable def oreSetPowersOfQuasicommuting {α : A → A} {s : A}
     (hs : IsQuasicommutingVia α s) (hreg : IsRightRegular s) : OreSet (Submonoid.powers s) where
   ore_right_cancel r₁ r₂ t h := by
-    rcases t.2 with ⟨n, hn⟩
+    rcases t.property with ⟨n, hn⟩
     exact ⟨1, by rw [(hn ▸ IsRightRegular.pow n hreg : IsRightRegular (t : A)) h]⟩
-  oreNum r t := (α^[Classical.choose ((Submonoid.mem_powers_iff (t : A) s).mp t.2)]) r
+  oreNum r t := (α^[Classical.choose ((Submonoid.mem_powers_iff (t : A) s).mp t.property)]) r
   oreDenom _ t := t
   ore_eq r t := by
-    have ht := Classical.choose_spec ((Submonoid.mem_powers_iff (t : A) s).mp t.2)
-    calc (t : A) * r = s ^ Classical.choose ((Submonoid.mem_powers_iff (t : A) s).mp t.2) * r := by
+    have ht := Classical.choose_spec ((Submonoid.mem_powers_iff (t : A) s).mp t.property)
+    calc (t : A) * r =
+      s ^ Classical.choose ((Submonoid.mem_powers_iff (t : A) s).mp t.property) * r := by
           rw [ht]
-      _ = α^[Classical.choose ((Submonoid.mem_powers_iff (t : A) s).mp t.2)] r * (t : A) := by
+      _ = α^[Classical.choose ((Submonoid.mem_powers_iff (t : A) s).mp t.property)] r * (t : A)
+        := by
           rw [hs.pow_mul, ht]
 
 /-- Injectivity of the localization map at a regular quasicommuting element: if $s \in A$
@@ -143,7 +146,7 @@ theorem numeratorRingHom_injective_of_quasicommuting {α : A → A} {s : A}
   rw [numeratorRingHom_apply, numeratorRingHom_apply, oreDiv_eq_iff] at h
   rcases h with ⟨u, v, h₁, h₂⟩
   simp only [Submonoid.coe_one, mul_one, Submonoid.smul_def, smul_eq_mul] at h₁ h₂
-  rcases u.2 with ⟨n, hn⟩
+  rcases u.property with ⟨n, hn⟩
   exact ((hn ▸ IsLeftRegular.pow n hreg.left : IsLeftRegular (u : A)) (h₂ ▸ h₁)).symm
 
 end OreLocalization
@@ -327,7 +330,7 @@ theorem starOfSelfAdjoint_unique (hS : IsSelfAdjointSubmonoid S)
 
 private lemma mul_comm_of_le_center {M : Type*} [Monoid M] {T : Submonoid M}
     (hcenter : T ≤ Submonoid.center M) (s : T) (a : M) : (s : M) * a = a * (s : M) :=
-  (Submonoid.mem_center_iff.mp (hcenter s.2) a).symm
+  (Submonoid.mem_center_iff.mp (hcenter s.property) a).symm
 
 /-- Over a central self-adjoint Ore submonoid $S \subseteq A$, `OreLocalization.starOfSelfAdjoint`
 acts on fractions by $(a /_{\mathrm{o}} s)^* = a^* /_{\mathrm{o}} s$. -/

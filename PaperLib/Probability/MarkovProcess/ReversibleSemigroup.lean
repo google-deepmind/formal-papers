@@ -47,6 +47,11 @@ generator-semigroup entrywise and row-norm exponential decay bounds.
   `Matrix.markovSpectralGap_flipGeneratorFinTwo_pos`,
   `Matrix.abs_exp_smul_flipGeneratorFinTwo_sub_half_le`,
   `Matrix.not_tendsto_exp_smul_zero_sub_half`.
+
+## References
+
+* Adam Bobrowski, Elżbieta Ratajczyk, *From snapping out Brownian motions to Walsh's spider
+  processes on star-like graphs*, arXiv:2406.16800 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped BigOperators Matrix Pointwise Topology

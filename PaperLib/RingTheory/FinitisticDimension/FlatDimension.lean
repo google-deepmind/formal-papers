@@ -142,24 +142,24 @@ private lemma pullbackSnd_surjective {f₁ : F₁ →ₗ[R] M} (hf₁ : Function
 
 private def kerPullbackFstEquiv (f₁ : F₁ →ₗ[R] M) (f₂ : F₂ →ₗ[R] M) :
     LinearMap.ker (pullbackFst f₁ f₂) ≃ₗ[R] LinearMap.ker f₂ where
-  toFun p := ⟨p.1.1.2, by
-    have h1 : p.1.1.1 = 0 := p.2
-    simpa [h1] using (mem_pullbackSubmodule_iff.mp p.1.2).symm⟩
+  toFun p := ⟨p.val.val.2, by
+    have h1 : p.val.val.1 = 0 := p.property
+    simpa [h1] using (mem_pullbackSubmodule_iff.mp p.val.property).symm⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun y := ⟨⟨(0, y.1), mem_pullbackSubmodule_iff.mpr (by simp)⟩, rfl⟩
-  left_inv p := by ext <;> [exact p.2.symm; rfl]
+  invFun y := ⟨⟨(0, y.val), mem_pullbackSubmodule_iff.mpr (by simp)⟩, rfl⟩
+  left_inv p := by ext <;> [exact p.property.symm; rfl]
   right_inv _ := rfl
 
 private def kerPullbackSndEquiv (f₁ : F₁ →ₗ[R] M) (f₂ : F₂ →ₗ[R] M) :
     LinearMap.ker (pullbackSnd f₁ f₂) ≃ₗ[R] LinearMap.ker f₁ where
-  toFun p := ⟨p.1.1.1, by
-    have h1 : p.1.1.2 = 0 := p.2
-    simpa [h1] using mem_pullbackSubmodule_iff.mp p.1.2⟩
+  toFun p := ⟨p.val.val.1, by
+    have h1 : p.val.val.2 = 0 := p.property
+    simpa [h1] using mem_pullbackSubmodule_iff.mp p.val.property⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun x := ⟨⟨(x.1, 0), mem_pullbackSubmodule_iff.mpr (by simp)⟩, rfl⟩
-  left_inv p := by ext <;> [rfl; exact p.2.symm]
+  invFun x := ⟨⟨(x.val, 0), mem_pullbackSubmodule_iff.mpr (by simp)⟩, rfl⟩
+  left_inv p := by ext <;> [rfl; exact p.property.symm]
   right_inv _ := rfl
 
 end Pullback
@@ -187,9 +187,9 @@ variable {F B C : Type*} [AddCommGroup F] [Module R F]
 
 private def kerCompToKer (p : F →ₗ[R] B) (g : B →ₗ[R] C) :
     LinearMap.ker (g.comp p) →ₗ[R] LinearMap.ker g where
-  toFun x := ⟨p x.1, x.2⟩
+  toFun x := ⟨p x.val, x.property⟩
   map_add' _ _ := by ext; exact map_add p _ _
-  map_smul' r x := by ext; exact map_smul p r x.1
+  map_smul' r x := by ext; exact map_smul p r x.val
 
 private lemma kerCompToKer_surjective {p : F →ₗ[R] B} (hp : Function.Surjective p)
     (g : B →ₗ[R] C) : Function.Surjective (kerCompToKer p g) := fun ⟨b, hb⟩ ↦ by
@@ -198,25 +198,25 @@ private lemma kerCompToKer_surjective {p : F →ₗ[R] B} (hp : Function.Surject
 
 private lemma exact_incl_kerCompToKer (p : F →ₗ[R] B) (g : B →ₗ[R] C) :
     let iK : LinearMap.ker p →ₗ[R] LinearMap.ker (g.comp p) :=
-      { toFun := fun x ↦ ⟨x.1, by simp [LinearMap.mem_ker.mp x.2]⟩
+      { toFun := fun x ↦ ⟨x.val, by simp [LinearMap.mem_ker.mp x.property]⟩
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
     Function.Injective iK ∧ Function.Exact iK (kerCompToKer p g) := by
   intro iK
-  refine ⟨fun x y h ↦ Subtype.ext (congrArg (fun z : LinearMap.ker (g.comp p) ↦ z.1) h), ?_⟩
+  refine ⟨fun x y h ↦ Subtype.ext (congrArg (fun z : LinearMap.ker (g.comp p) ↦ z.val) h), ?_⟩
   rintro ⟨x, hx⟩
   simp only [Set.mem_range]
-  refine ⟨fun hpx ↦ ⟨⟨x, congrArg (fun z : LinearMap.ker g ↦ z.1) hpx⟩, rfl⟩, ?_⟩
+  refine ⟨fun hpx ↦ ⟨⟨x, congrArg (fun z : LinearMap.ker g ↦ z.val) hpx⟩, rfl⟩, ?_⟩
   rintro ⟨⟨y, hy⟩, hxy⟩
-  have hxy' : y = x := congrArg (fun z : LinearMap.ker (g.comp p) ↦ z.1) hxy
+  have hxy' : y = x := congrArg (fun z : LinearMap.ker (g.comp p) ↦ z.val) hxy
   exact Subtype.ext (by change p x = 0; rw [← hxy']; exact hy)
 
 private def kerKerCompToKerEquiv (p : F →ₗ[R] B) (g : B →ₗ[R] C) :
     LinearMap.ker (kerCompToKer p g) ≃ₗ[R] LinearMap.ker p where
-  toFun x := ⟨x.1.1, LinearMap.mem_ker.mpr (congrArg Subtype.val x.2)⟩
+  toFun x := ⟨x.val.val, LinearMap.mem_ker.mpr (congrArg Subtype.val x.property)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun x := ⟨⟨x.1, by simp [LinearMap.mem_ker.mp x.2]⟩,
-    LinearMap.mem_ker.mpr (Subtype.ext (LinearMap.mem_ker.mp x.2))⟩
+  invFun x := ⟨⟨x.val, by simp [LinearMap.mem_ker.mp x.property]⟩,
+    LinearMap.mem_ker.mpr (Subtype.ext (LinearMap.mem_ker.mp x.property))⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -245,14 +245,14 @@ private lemma horseshoe_free {A B C FA FC : Type*}
     · simp [pB, hfg.apply_apply_eq_zero]
     · change g (pB (0, x)) = pC x; simpa [pB] using LinearMap.congr_fun hs x
   let iK : LinearMap.ker pA →ₗ[R] LinearMap.ker pB :=
-    { toFun := fun x ↦ ⟨(x.1, 0), by simp [pB, LinearMap.mem_ker.mp x.2]⟩
+    { toFun := fun x ↦ ⟨(x.val, 0), by simp [pB, LinearMap.mem_ker.mp x.property]⟩
       map_add' := fun _ _ ↦ by ext <;> simp, map_smul' := fun _ _ ↦ by ext <;> simp }
   let qK : LinearMap.ker pB →ₗ[R] LinearMap.ker pC :=
-    { toFun := fun y ↦ ⟨y.1.2, by
-        have h0 : g (pB y.1) = 0 := by rw [LinearMap.mem_ker.mp y.2, map_zero]
-        simpa [LinearMap.comp_apply] using (LinearMap.congr_fun hgpB y.1).symm.trans h0⟩
+    { toFun := fun y ↦ ⟨y.val.2, by
+        have h0 : g (pB y.val) = 0 := by rw [LinearMap.mem_ker.mp y.property, map_zero]
+        simpa [LinearMap.comp_apply] using (LinearMap.congr_fun hgpB y.val).symm.trans h0⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
-  refine ⟨pB, iK, qK, hpB, fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.1.1) h), fun ⟨c, hc⟩ ↦ ?_,
+  refine ⟨pB, iK, qK, hpB, fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.val.1) h), fun ⟨c, hc⟩ ↦ ?_,
     fun ⟨⟨x, c⟩, hxc⟩ ↦ ?_⟩
   · have hsc : g (s c) = 0 := by
       simpa [LinearMap.comp_apply, LinearMap.mem_ker.mp hc] using LinearMap.congr_fun hs c
@@ -263,7 +263,7 @@ private lemma horseshoe_free {A B C FA FC : Type*}
     exact ⟨fun hc0 ↦ by
       have hc : c = 0 := congrArg Subtype.val hc0
       subst hc; exact ⟨⟨x, hf (by simpa [pB] using hxc)⟩, rfl⟩,
-      fun ⟨⟨x', hx'⟩, h⟩ ↦ Subtype.ext (congrArg (fun z ↦ z.1.2) h).symm⟩
+      fun ⟨⟨x', hx'⟩, h⟩ ↦ Subtype.ext (congrArg (fun z ↦ z.val.2) h).symm⟩
 
 section ULiftCover
 
@@ -278,12 +278,12 @@ private lemma uliftMap_surjective {f : M →ₗ[R] N} (hf : Function.Surjective 
 
 private def uliftKerEquiv (f : M →ₗ[R] N) :
     ULift.{w} (LinearMap.ker f) ≃ₗ[R] LinearMap.ker (uliftMap.{u, w} f) where
-  toFun x := ⟨ULift.up x.down.1, by
-    rw [LinearMap.mem_ker]; change ULift.up (f x.down.1) = ULift.up 0
-    rw [LinearMap.mem_ker.mp x.down.2]⟩
+  toFun x := ⟨ULift.up x.down.val, by
+    rw [LinearMap.mem_ker]; change ULift.up (f x.down.val) = ULift.up 0
+    rw [LinearMap.mem_ker.mp x.down.property]⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun y := ULift.up ⟨y.1.down, LinearMap.mem_ker.mpr (congrArg ULift.down y.2)⟩
+  invFun y := ULift.up ⟨y.val.down, LinearMap.mem_ker.mpr (congrArg ULift.down y.property)⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -385,7 +385,7 @@ theorem HasFlatDimensionLE.succ {M : Type v} [AddCommGroup M] [Module R M] {n : 
   | zero =>
     refine ⟨M, inferInstance, inferInstance, LinearMap.id, h, Function.surjective_id, ?_⟩
     have : Subsingleton (LinearMap.ker (LinearMap.id : M →ₗ[R] M)) :=
-      ⟨fun a b ↦ Subtype.ext ((a.2 : a.1 = 0).trans (b.2 : b.1 = 0).symm)⟩
+      ⟨fun a b ↦ Subtype.ext ((a.property : a.val = 0).trans (b.property : b.val = 0).symm)⟩
     exact hasFlatDimensionLE_of_subsingleton 0
   | succ k ihk =>
     obtain ⟨F, hAG, hMod, f, hF, hf, hker⟩ := h
@@ -605,12 +605,13 @@ private theorem hasFlatDimensionLE_of_ringEquiv_sameUniv {A : Type*} {B : Type*}
     let kp : Submodule A F := LinearMap.ker p
     let kp' : @Submodule B F _ hAG.toAddCommMonoid mB := let : Module B F := mB; LinearMap.ker p'
     let fKer : kp ≃+ kp' :=
-      { toFun := fun x ↦ ⟨x.1, by change f (p x.1) = 0; rw [LinearMap.mem_ker.mp x.2, map_zero]⟩
-        invFun := fun y ↦ ⟨y.1, LinearMap.mem_ker.mpr
-          (f.injective ((y.2 : f (p y.1) = 0).trans (map_zero f).symm))⟩
+      { toFun := fun x ↦ ⟨x.val, by
+          change f (p x.val) = 0; rw [LinearMap.mem_ker.mp x.property, map_zero]⟩
+        invFun := fun y ↦ ⟨y.val, LinearMap.mem_ker.mpr
+          (f.injective ((y.property : f (p y.val) = 0).trans (map_zero f).symm))⟩
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_add' := fun _ _ ↦ rfl }
     have hfKer : ∀ a (x : kp), fKer (a • x) = @HSMul.hSMul B kp' kp' _ (e a) (fKer x) :=
-      fun a x ↦ Subtype.ext (by change a • x.1 = e.symm (e a) • x.1; rw [e.symm_apply_apply])
+      fun a x ↦ Subtype.ext (by change a • x.val = e.symm (e a) • x.val; rw [e.symm_apply_apply])
     exact ⟨F, hAG, mB, p', hFB, f.surjective.comp hp, ih fKer hfKer hker⟩
 
 /-- Cross-universe invariance of `HasFlatDimensionLE` along a `RingEquiv` and a semilinear
@@ -901,7 +902,7 @@ theorem HasFlatDimensionLE.of_retract [Small.{v} R] {M N : Type v}
     let pM := smallFreeCover.{v} (R := R) M
     let pK := smallFreeCover.{v} (R := R) (LinearMap.ker r)
     let eN : (M × LinearMap.ker r) ≃ₗ[R] N :=
-      { toFun := fun x ↦ i x.1 + x.2.1
+      { toFun := fun x ↦ i x.1 + x.2.val
         map_add' := fun x y ↦ by simp [map_add]; abel
         map_smul' := fun a x ↦ by simp [map_smul]
         invFun := fun y ↦ (r y, ⟨y - i (r y), by
@@ -917,17 +918,17 @@ theorem HasFlatDimensionLE.of_retract [Small.{v} R] {M N : Type v}
     have hkerProd : HasFlatDimensionLE R (LinearMap.ker pProd) n :=
       (hasFlatDimensionLE_succ_iff_ker pProd hpProd n).mp hN
     let iKer : LinearMap.ker pM →ₗ[R] LinearMap.ker pProd :=
-      { toFun := fun x ↦ ⟨(x.1, 0), by
+      { toFun := fun x ↦ ⟨(x.val, 0), by
           rw [LinearMap.mem_ker]
-          change eN (pM x.1, pK 0) = 0
-          rw [LinearMap.mem_ker.mp x.2, map_zero]
+          change eN (pM x.val, pK 0) = 0
+          rw [LinearMap.mem_ker.mp x.property, map_zero]
           exact map_zero eN⟩
         map_add' := fun _ _ ↦ by ext <;> simp
         map_smul' := fun _ _ ↦ by ext <;> simp }
     let rKer : LinearMap.ker pProd →ₗ[R] LinearMap.ker pM :=
-      { toFun := fun y ↦ ⟨y.1.1, by
-          have hy : eN (pM y.1.1, pK y.1.2) = 0 := y.2
-          have hpair : (pM y.1.1, pK y.1.2) = (0, 0) :=
+      { toFun := fun y ↦ ⟨y.val.1, by
+          have hy : eN (pM y.val.1, pK y.val.2) = 0 := y.property
+          have hpair : (pM y.val.1, pK y.val.2) = (0, 0) :=
             eN.injective (hy.trans (map_zero eN).symm)
           exact LinearMap.mem_ker.mpr (congrArg Prod.fst hpair)⟩
         map_add' := fun _ _ ↦ rfl
@@ -1013,8 +1014,8 @@ theorem HasFlatDimensionLE.restrictScalars {S : Type u'} [CommRing S] [Algebra R
     have hFR : Module.Flat R F := Module.Flat.trans R S F
     let fR : F →ₗ[R] N := f.restrictScalars R
     let eKer : LinearMap.ker f ≃ₗ[R] LinearMap.ker fR :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
-        invFun := fun y ↦ ⟨y.1, y.2⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+      { toFun := fun x ↦ ⟨x.val, x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
+        invFun := fun y ↦ ⟨y.val, y.property⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     exact ⟨F, hAG, Module.compHom F (algebraMap R S), fR, hFR, hf,
       (hasFlatDimensionLE_congr eKer n).mp (ih hker)⟩
 
@@ -1090,46 +1091,50 @@ variable {R : Type u} {S : Type u'} [CommRing R] [CommRing S]
 /-- The idempotent `(1, 0)` fixes every element of `prodRingFstSubmodule R S M`. -/
 @[simp]
 theorem smul_fst_idem {M : Type v} [AddCommGroup M] [Module (R × S) M]
-    (x : prodRingFstSubmodule R S M) : ((1 : R), (0 : S)) • x.1 = x.1 := by
-  obtain ⟨m, hm⟩ := x.2; change ((1 : R), (0 : S)) • m = x.1 at hm; rw [← hm, ← mul_smul]; simp
+    (x : prodRingFstSubmodule R S M) : ((1 : R), (0 : S)) • x.val = x.val := by
+  obtain ⟨m, hm⟩ :=
+    x.property; change ((1 : R), (0 : S)) • m = x.val at hm; rw [← hm, ← mul_smul]; simp
 
 /-- The idempotent `(0, 1)` fixes every element of `prodRingSndSubmodule R S M`. -/
 @[simp]
 theorem smul_snd_idem {M : Type v} [AddCommGroup M] [Module (R × S) M]
-    (x : prodRingSndSubmodule R S M) : ((0 : R), (1 : S)) • x.1 = x.1 := by
-  obtain ⟨m, hm⟩ := x.2; change ((0 : R), (1 : S)) • m = x.1 at hm; rw [← hm, ← mul_smul]; simp
+    (x : prodRingSndSubmodule R S M) : ((0 : R), (1 : S)) • x.val = x.val := by
+  obtain ⟨m, hm⟩ :=
+    x.property; change ((0 : R), (1 : S)) • m = x.val at hm; rw [← hm, ← mul_smul]; simp
 
 /-- The natural `R`-module structure on `prodRingFstSubmodule R S M`, via `r ↦ (r, 0) • x`. -/
 instance instModuleProdRingFst {M : Type v} [AddCommGroup M] [Module (R × S) M] :
     Module R (prodRingFstSubmodule R S M) where
-  smul r x := ⟨(r, (0 : S)) • x.1, ⟨(r, (0 : S)) • x.1, by
-    change ((1 : R), (0 : S)) • ((r, (0 : S)) • x.1) = _; rw [← mul_smul]; simp⟩⟩
+  smul r x := ⟨(r, (0 : S)) • x.val, ⟨(r, (0 : S)) • x.val, by
+    change ((1 : R), (0 : S)) • ((r, (0 : S)) • x.val) = _; rw [← mul_smul]; simp⟩⟩
   one_smul x := Subtype.ext (smul_fst_idem x)
   mul_smul r₁ r₂ x := Subtype.ext (by
-    change (r₁ * r₂, (0 : S)) • x.1 = (r₁, (0 : S)) • ((r₂, (0 : S)) • x.1); rw [← mul_smul]; simp)
+    change (r₁ * r₂, (0 : S)) • x.val =
+      (r₁, (0 : S)) • ((r₂, (0 : S)) • x.val); rw [← mul_smul]; simp)
   smul_zero _ := Subtype.ext (smul_zero _)
   smul_add _ _ _ := Subtype.ext (smul_add _ _ _)
   add_smul r₁ r₂ x := Subtype.ext (by
-    change (r₁ + r₂, (0 : S)) • x.1 = (r₁, (0 : S)) • x.1 + (r₂, (0 : S)) • x.1
+    change (r₁ + r₂, (0 : S)) • x.val = (r₁, (0 : S)) • x.val + (r₂, (0 : S)) • x.val
     rw [← add_smul]; simp)
   zero_smul x := Subtype.ext (by
-    change ((0 : R), (0 : S)) • x.1 = 0; exact zero_smul (R × S) x.1)
+    change ((0 : R), (0 : S)) • x.val = 0; exact zero_smul (R × S) x.val)
 
 /-- The natural `S`-module structure on `prodRingSndSubmodule R S M`, via `s ↦ (0, s) • x`. -/
 instance instModuleProdRingSnd {M : Type v} [AddCommGroup M] [Module (R × S) M] :
     Module S (prodRingSndSubmodule R S M) where
-  smul s x := ⟨((0 : R), s) • x.1, ⟨((0 : R), s) • x.1, by
-    change ((0 : R), (1 : S)) • (((0 : R), s) • x.1) = _; rw [← mul_smul]; simp⟩⟩
+  smul s x := ⟨((0 : R), s) • x.val, ⟨((0 : R), s) • x.val, by
+    change ((0 : R), (1 : S)) • (((0 : R), s) • x.val) = _; rw [← mul_smul]; simp⟩⟩
   one_smul x := Subtype.ext (smul_snd_idem x)
   mul_smul s₁ s₂ x := Subtype.ext (by
-    change ((0 : R), s₁ * s₂) • x.1 = ((0 : R), s₁) • (((0 : R), s₂) • x.1); rw [← mul_smul]; simp)
+    change ((0 : R), s₁ * s₂) • x.val =
+      ((0 : R), s₁) • (((0 : R), s₂) • x.val); rw [← mul_smul]; simp)
   smul_zero _ := Subtype.ext (smul_zero _)
   smul_add _ _ _ := Subtype.ext (smul_add _ _ _)
   add_smul s₁ s₂ x := Subtype.ext (by
-    change ((0 : R), s₁ + s₂) • x.1 = ((0 : R), s₁) • x.1 + ((0 : R), s₂) • x.1
+    change ((0 : R), s₁ + s₂) • x.val = ((0 : R), s₁) • x.val + ((0 : R), s₂) • x.val
     rw [← add_smul]; simp)
   zero_smul x := Subtype.ext (by
-    change ((0 : R), (0 : S)) • x.1 = 0; exact zero_smul (R × S) x.1)
+    change ((0 : R), (0 : S)) • x.val = 0; exact zero_smul (R × S) x.val)
 
 private theorem flat_prodRing_fst :
     let _ : Algebra (R × S) R := (RingHom.fst R S).toAlgebra
@@ -1156,7 +1161,7 @@ private theorem isScalarTower_prodRing_fst {M : Type v} [AddCommGroup M] [Module
     IsScalarTower (R × S) R (prodRingFstSubmodule R S M) := by
   let : Algebra (R × S) R := (RingHom.fst R S).toAlgebra
   exact IsScalarTower.of_algebraMap_smul fun rs x ↦ Subtype.ext (by
-    change (rs.1, (0 : S)) • x.1 = rs • x.1
+    change (rs.1, (0 : S)) • x.val = rs • x.val
     conv_rhs => rw [← smul_fst_idem x]
     rw [← mul_smul, Prod.mk_mul_mk, mul_one, mul_zero])
 
@@ -1165,7 +1170,7 @@ private theorem isScalarTower_prodRing_snd {M : Type v} [AddCommGroup M] [Module
     IsScalarTower (R × S) S (prodRingSndSubmodule R S M) := by
   let : Algebra (R × S) S := (RingHom.snd R S).toAlgebra
   exact IsScalarTower.of_algebraMap_smul fun rs x ↦ Subtype.ext (by
-    change ((0 : R), rs.2) • x.1 = rs • x.1
+    change ((0 : R), rs.2) • x.val = rs • x.val
     conv_rhs => rw [← smul_snd_idem x]
     rw [← mul_smul, Prod.mk_mul_mk, mul_zero, mul_one])
 
@@ -1191,13 +1196,13 @@ private theorem hasFlatDimensionLE_prodRing_fst {M : Type v} [AddCommGroup M] [M
   let lift := TensorProduct.AlgebraTensorModule.lift bil
   let eBC : R ⊗[R × S] M ≃ₗ[R] prodRingFstSubmodule R S M :=
     { toFun := lift, map_add' := lift.map_add, map_smul' := lift.map_smul,
-      invFun := fun x ↦ (1 : R) ⊗ₜ[R × S] x.1
+      invFun := fun x ↦ (1 : R) ⊗ₜ[R × S] x.val
       left_inv := fun t ↦ TensorProduct.inductionOn t
         (fun r m ↦ by
           change (1 : R) ⊗ₜ[R × S] ((r, (0 : S)) • m) = r ⊗ₜ[R × S] m
           rw [← TensorProduct.smul_tmul]; congr 1; exact mul_one r)
         (fun x y hx hy ↦ by
-          rw [map_add]; change (1 : R) ⊗ₜ[R × S] ((lift x).1 + (lift y).1) = x + y
+          rw [map_add]; change (1 : R) ⊗ₜ[R × S] ((lift x).val + (lift y).val) = x + y
           rw [TensorProduct.tmul_add]; exact congrArg₂ (· + ·) hx hy)
       right_inv := fun x ↦ Subtype.ext (smul_fst_idem x) }
   exact (hasFlatDimensionLE_of_linearEquiv eBC n).mp hM.baseChange
@@ -1220,8 +1225,8 @@ theorem hasFlatDimensionLE_prodRing_iff [Small.{v} R] [Small.{v} S]
     have hM' : HasFlatDimensionLE (S × R) M n :=
       (hasFlatDimensionLE_of_ringEquiv eSwap (AddEquiv.refl M) (fun _ _ ↦ rfl) n).mp hM
     let eSub : prodRingFstSubmodule S R M ≃ₗ[S] prodRingSndSubmodule R S M :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
-        invFun := fun y ↦ ⟨y.1, y.2⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
+      { toFun := fun x ↦ ⟨x.val, x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
+        invFun := fun y ↦ ⟨y.val, y.property⟩, left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     exact (hasFlatDimensionLE_congr eSub n).mp (hasFlatDimensionLE_prodRing_fst hM')
   · rintro ⟨h₁, h₂⟩
     let : Algebra (R × S) R := (RingHom.fst R S).toAlgebra
@@ -1236,18 +1241,19 @@ theorem hasFlatDimensionLE_prodRing_iff [Small.{v} R] [Small.{v} S]
         map_smul' := fun rs m ↦ by
           ext <;> [change ((1 : R), (0 : S)) • (rs • m) = rs • (((1 : R), (0 : S)) • m);
             change ((0 : R), (1 : S)) • (rs • m) = rs • (((0 : R), (1 : S)) • m)] <;> rw [smul_comm]
-        invFun := fun p ↦ p.1.1 + p.2.1
+        invFun := fun p ↦ p.1.val + p.2.val
         left_inv := fun m ↦ by
           change ((1 : R), (0 : S)) • m + ((0 : R), (1 : S)) • m = m
           rw [← add_smul, Prod.mk_add_mk, add_zero, zero_add]; exact one_smul (R × S) m
         right_inv := fun ⟨x, y⟩ ↦ by
           ext
-          · change ((1 : R), (0 : S)) • (x.1 + y.1) = x.1
+          · change ((1 : R), (0 : S)) • (x.val + y.val) = x.val
             rw [smul_add, smul_fst_idem, ← smul_snd_idem y, ← mul_smul, Prod.mk_mul_mk, mul_zero,
-              zero_mul, show ((0 : R), (0 : S)) • y.1 = 0 from zero_smul (R × S) y.1, add_zero]
-          · change ((0 : R), (1 : S)) • (x.1 + y.1) = y.1
+              zero_mul, show ((0 : R), (0 : S)) • y.val = 0 from zero_smul (R × S) y.val, add_zero]
+          · change ((0 : R), (1 : S)) • (x.val + y.val) = y.val
             rw [smul_add, smul_snd_idem, ← smul_fst_idem x, ← mul_smul, Prod.mk_mul_mk, zero_mul,
-              mul_zero, show ((0 : R), (0 : S)) • x.1 = 0 from zero_smul (R × S) x.1, zero_add] }
+              mul_zero, show ((0 : R), (0 : S)) • x.val =
+                0 from zero_smul (R × S) x.val, zero_add] }
     exact (hasFlatDimensionLE_congr eDecomp n).mpr
       ((hasFlatDimensionLE_prod_iff n).mpr ⟨h₁.restrictScalars, h₂.restrictScalars⟩)
 
@@ -1303,7 +1309,7 @@ theorem Module.not_projective_int_rat : ¬ Module.Projective ℤ ℚ := by
       field_simp [hne]
     refine ⟨s ((1 : ℚ) / (2 : ℚ) ^ n) q, ?_⟩
     conv_lhs => rw [← hqeq]
-    rw [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    rw [map_smul, smul_apply, smul_eq_mul]
   have hd : (2 : ℕ) ^ ((s 1 q).natAbs + 1) ∣ (s 1 q).natAbs := by
     simpa using Int.natAbs_dvd_natAbs.mpr (hdvd ((s 1 q).natAbs + 1))
   have hle : (2 : ℕ) ^ ((s 1 q).natAbs + 1) ≤ (s 1 q).natAbs :=

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.HopfLemma
 
 /-!
@@ -19,9 +20,7 @@ For a function `u : E → ℝ` on a closed ball `Metric.closedBall c R` (`R > 0`
 product space that is strictly positive in `Metric.ball c R` and vanishes on `Metric.sphere c R`,
 this module establishes:
 
-1. Unique differentiability on `Metric.closedBall c R`
-   (`PaperLib.MovingPlanes.uniqueDiffOn_closedBall_of_pos`) and the boundary first-derivative
-   sign, tangential vanishing, and full-gradient vanishing criteria
+1. Boundary first-derivative sign, tangential vanishing, and full-gradient vanishing criteria
    (`PaperLib.MovingPlanes.fderivWithin_closedBall_nonpos_of_inner_pos`,
    `PaperLib.MovingPlanes.fderivWithin_closedBall_apply_orthog_eq_zero`,
    `PaperLib.MovingPlanes.fderivWithin_closedBall_eq_zero_of_apply_eq_zero`).
@@ -40,8 +39,6 @@ this module establishes:
 
 ## Main declarations
 
-* `PaperLib.MovingPlanes.uniqueDiffOn_closedBall_of_pos`:
-  `UniqueDiffOn ℝ (Metric.closedBall c R)` for `0 < R`.
 * `PaperLib.MovingPlanes.fderivWithin_closedBall_nonpos_of_inner_pos`: outward directional
   derivatives on the boundary sphere are nonpositive.
 * `PaperLib.MovingPlanes.fderivWithin_closedBall_apply_orthog_eq_zero`: tangential directional
@@ -63,6 +60,9 @@ this module establishes:
   Cambridge University Press, 2000 (`doi:10.1017/cbo9780511569203`).
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer, 2001 (`doi:10.1007/978-3-642-61798-0`).
+* Antonio Celentano, Alba Lia Masiello, Gloria Paoli, *A remark on solutions to semilinear
+  equations with Robin boundary conditions*, arXiv:2304.00806 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -221,13 +221,6 @@ section FirstDeriv
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Nontrivial E]
 
-/-- Every closed ball of positive radius in a nontrivial real inner product space has unique
-derivatives. -/
-theorem uniqueDiffOn_closedBall_of_pos (c : E) {R : ℝ} (hR : 0 < R) :
-    UniqueDiffOn ℝ (Metric.closedBall c R) :=
-  uniqueDiffOn_convex (convex_closedBall c R)
-    ⟨c, (interior_closedBall' c R).symm ▸ Metric.mem_ball_self hR⟩
-
 /-- At a boundary point `x₀ ∈ Metric.sphere c R` of a `C¹` function `u` that is positive on
 `Metric.ball c R` and vanishes on `Metric.sphere c R`, every outward directional derivative
 (`0 < ⟪x₀ - c, v⟫_ℝ`) is nonpositive. -/
@@ -357,7 +350,7 @@ theorem fderivWithin_fderivWithin_closedBall_eq_traceL_mul_inner
   let H := fderivWithin ℝ D₁ cball x₀
   let ν : E := R⁻¹ • (x₀ - c)
   have hD₁0 : D₁ x₀ = 0 := hgrad0
-  have hU : UniqueDiffOn ℝ cball := uniqueDiffOn_closedBall_of_pos c hR
+  have hU : UniqueDiffOn ℝ cball := TauCeti.uniqueDiffOn_closedBall c hR
   have hx₀_cb : x₀ ∈ cball := sphere_subset_closedBall hx₀
   have hu_c1 : ContDiffOn ℝ 1 u cball := hu_c2.of_le one_le_two
   have hD₁_c1 : ContDiffOn ℝ 1 D₁ cball := hu_c2.fderivWithin hU (m := 1) le_rfl
@@ -459,7 +452,7 @@ theorem fderivWithin_fderivWithin_closedBall_eq_traceL_mul_inner
       intro i
       rw [hH_rank1 (b i) (b i), real_inner_comm (b i) ν]
       ring
-    rw [TauCeti.traceL_apply, Finset.sum_congr rfl fun i _ ↦ hterm i, ← Finset.mul_sum,
+    rw [ContinuousLinearMap.traceL_apply, Finset.sum_congr rfl fun i _ ↦ hterm i, ← Finset.mul_sum,
       b.sum_sq_inner_left ν, hν_norm, one_pow, mul_one]
   rw [htrace]
   exact hH_rank1 v w
@@ -519,6 +512,7 @@ private lemma hopf_contradiction_of_super_zero_ext
   rw [hcRν, hfd_all.fderiv, zero_apply] at hhopf
   exact lt_irrefl 0 hhopf
 
+omit [Nontrivial E] in
 private lemma traceL_fderivWithin_fderivWithin_pos_of_fderivWithin_eq_zero
     {c : E} {R : ℝ} (hR : 0 < R)
     {f₁ f₂ : ℝ → ℝ} (hf₁ : LocallyLipschitz f₁) (hf₂ : Monotone f₂)
@@ -536,7 +530,7 @@ private lemma traceL_fderivWithin_fderivWithin_pos_of_fderivWithin_eq_zero
   let cball := Metric.closedBall c R
   let D₁ := fderivWithin ℝ u cball
   let D₂ := fderivWithin ℝ D₁ cball
-  have hU : UniqueDiffOn ℝ cball := uniqueDiffOn_closedBall_of_pos c hR
+  have hU : UniqueDiffOn ℝ cball := TauCeti.uniqueDiffOn_closedBall c hR
   have hx₀_cb : x₀ ∈ cball := sphere_subset_closedBall hx₀
   by_contra! htrace_le
   -- Step 1: Identify `-traceL (D₂ x₀) = f₁ 0 + sInf (f₂ '' Ioi 0)` along an inward radial sequence.
@@ -648,7 +642,7 @@ theorem exists_ball_fderiv_neg_of_mem_sphere_inner_pos
   let cball := Metric.closedBall c R
   let D₁ := fderivWithin ℝ u cball
   let D₂ := fderivWithin ℝ D₁ cball
-  have hU : UniqueDiffOn ℝ cball := uniqueDiffOn_closedBall_of_pos c hR
+  have hU : UniqueDiffOn ℝ cball := TauCeti.uniqueDiffOn_closedBall c hR
   have hx₀_cb : x₀ ∈ cball := sphere_subset_closedBall hx₀
   have hu_c1 : ContDiffOn ℝ 1 u cball := hu_c2.of_le one_le_two
   have hD₁_c1 : ContDiffOn ℝ 1 D₁ cball := hu_c2.fderivWithin hU (m := 1) le_rfl

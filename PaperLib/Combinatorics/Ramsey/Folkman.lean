@@ -57,6 +57,11 @@ This module develops two connected components of additive and multiplicative Ram
   `Combinatorics.hasMonoSumProd_zero_const`, `Combinatorics.twoAdicParityColoring`,
   `Combinatorics.not_hasMonoSumProd_twoAdicParityColoring_two_two`: Hindman's sum-product
   conjecture, equivalences, conditional implication, and sharpness witnesses.
+
+## References
+
+* Labib Haddad, *A combinatorial theorem of Schur implies infinitude of primes*,
+  arXiv:2106.03550 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -358,7 +363,7 @@ private lemma exists_mono_superincreasing_aux [Fintype κ] :
         obtain ⟨W, hW⟩ := Nat.exists_isArithProgRamsey (fun _ : κ ↦ 2 * M + 1)
         refine ⟨W, fun c ↦ ?_⟩
         obtain ⟨i₀, a, d, ha, hd, hprog⟩ :=
-          Nat.isArithProgRamsey_iff_iccOne.mp hW (fun y ↦ c y.1)
+          Nat.isArithProgRamsey_iff_iccOne.mp hW (fun y ↦ c y.val)
         obtain ⟨hlast_mem, _⟩ := hprog (2 * M) (by omega)
         have hMW : M * d ≤ W := by
           have h2 : M * d ≤ 2 * M * d := Nat.mul_le_mul_right d (by omega); omega
@@ -535,7 +540,7 @@ theorem folkmanNumber_one_right {r : ℕ} (hr : 0 < r) : folkmanNumber r 1 = 1 :
     have := hpos 0; omega
 
 private lemma two_mul_sum_fin_succ (k : ℕ) :
-    2 * (∑ j : Fin k, (j.1 + 1)) = k * (k + 1) := by
+    2 * (∑ j : Fin k, (j.val + 1)) = k * (k + 1) := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -544,7 +549,7 @@ private lemma two_mul_sum_fin_succ (k : ℕ) :
     rw [ih, ← Nat.add_mul, Nat.mul_comm]
 
 private lemma id_succ_le_of_strictMono_pos {k : ℕ} {x : Fin k → ℕ}
-    (hpos : ∀ j, 0 < x j) (hmono : StrictMono x) : ∀ j : Fin k, j.1 + 1 ≤ x j := by
+    (hpos : ∀ j, 0 < x j) (hmono : StrictMono x) : ∀ j : Fin k, j.val + 1 ≤ x j := by
   intro ⟨n, hn⟩
   induction n with
   | zero => exact hpos ⟨0, hn⟩
@@ -556,19 +561,19 @@ private lemma id_succ_le_of_strictMono_pos {k : ℕ} {x : Fin k → ℕ}
 
 /-- Exact evaluation `F(1, k) = k * (k + 1) / 2` for one color and every target length `k : ℕ`. -/
 @[simp] theorem folkmanNumber_one_left (k : ℕ) : folkmanNumber 1 k = k * (k + 1) / 2 := by
-  have htri : ∑ j : Fin k, (j.1 + 1) = k * (k + 1) / 2 := by
+  have htri : ∑ j : Fin k, (j.val + 1) = k * (k + 1) / 2 := by
     have := two_mul_sum_fin_succ k; omega
   apply le_antisymm
   · rw [folkmanNumber_le_iff]
     intro c
-    refine ⟨0, fun j ↦ j.1 + 1, fun j ↦ Nat.succ_pos j.1, fun _ _ hlt ↦ by simpa using hlt,
+    refine ⟨0, fun j ↦ j.val + 1, fun j ↦ Nat.succ_pos j.val, fun _ _ hlt ↦ by simpa using hlt,
       fun s _ ↦ ⟨htri ▸ Finset.sum_le_univ_sum_of_nonneg (fun _ ↦ Nat.zero_le _),
         Subsingleton.elim _ _⟩⟩
   · rcases Nat.eq_zero_or_pos k with rfl | hk
     · simp
     · obtain ⟨_, x, hpos, hmono, hsum⟩ := isFolkmanRamsey_folkmanNumber 1 k (fun _ ↦ 0)
       have huniv : (Finset.univ : Finset (Fin k)).Nonempty := ⟨⟨0, hk⟩, Finset.mem_univ _⟩
-      have hle : ∑ j : Fin k, (j.1 + 1) ≤ ∑ j : Fin k, x j :=
+      have hle : ∑ j : Fin k, (j.val + 1) ≤ ∑ j : Fin k, x j :=
         Finset.sum_le_sum fun j _ ↦ id_succ_le_of_strictMono_pos hpos hmono j
       exact le_trans (htri ▸ hle) (hsum Finset.univ huniv).1
 
@@ -818,7 +823,7 @@ theorem hindmanSumProdConjecture_iff_pnat :
       ∀ (n : ℕ), 2 ≤ n → ∀ (r : ℕ) (c : ℕ+ → Fin r),
         ∃ (col : Fin r) (x : Fin n → ℕ+),
           (∀ (s : Finset (Fin n)) (hs : s.Nonempty),
-            c ⟨∑ i ∈ s, (x i : ℕ), Finset.sum_pos (fun i _ ↦ (x i).2) hs⟩ = col) ∧
+            c ⟨∑ i ∈ s, (x i : ℕ), Finset.sum_pos (fun i _ ↦ (x i).property) hs⟩ = col) ∧
           (∀ s : Finset (Fin n), s.Nonempty → c (∏ i ∈ s, x i) = col) := by
   rw [hindmanSumProdConjecture_iff_fin]
   constructor
@@ -832,13 +837,13 @@ theorem hindmanSumProdConjecture_iff_pnat :
       · have hsum_pos : 0 < ∑ i ∈ s, x i := Finset.sum_pos (fun i _ ↦ hpos i) hs
         simpa [c', x', hsum_pos] using hmono.1 s hs
       · have hval : ((∏ i ∈ s, x' i : ℕ+) : ℕ) = ∏ i ∈ s, x i := pnat_coe_prod s x'
-        have hprod_pos : 0 < ∏ i ∈ s, x i := hval ▸ (∏ i ∈ s, x' i).2
+        have hprod_pos : 0 < ∏ i ∈ s, x i := hval ▸ (∏ i ∈ s, x' i).property
         have hmk : (⟨∏ i ∈ s, x i, hprod_pos⟩ : ℕ+) = ∏ i ∈ s, x' i := Subtype.ext hval.symm
         simpa [c', hprod_pos, hmk] using hmono.2 s hs
   · intro h n hn r c
-    obtain ⟨col, x, hsum, hprod⟩ := h n hn r (fun m ↦ c m.1)
-    refine ⟨col, fun i ↦ (x i).1, fun i ↦ (x i).2, fun s hs ↦ hsum s hs, fun s hs ↦ ?_⟩
-    have hval : (∏ i ∈ s, (x i).1) = (∏ i ∈ s, x i : ℕ+).1 := (pnat_coe_prod s x).symm
+    obtain ⟨col, x, hsum, hprod⟩ := h n hn r (fun m ↦ c m.val)
+    refine ⟨col, fun i ↦ (x i).val, fun i ↦ (x i).property, fun s hs ↦ hsum s hs, fun s hs ↦ ?_⟩
+    have hval : (∏ i ∈ s, (x i).val) = (∏ i ∈ s, x i : ℕ+).val := (pnat_coe_prod s x).symm
     rw [hval]
     exact hprod s hs
 

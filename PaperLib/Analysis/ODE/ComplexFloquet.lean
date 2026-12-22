@@ -307,50 +307,53 @@ private theorem continuous_periodic_lift {T : ℝ} {f : ℝ → ℂ} (hf : Conti
   continuous_coinduced_dom.2 (hf.congr fun x ↦ (hper.lift_coe x).symm)
 
 private theorem fourier_coe_eq_cexp_omega {T : ℝ} (m : ℤ) (t : ℝ) :
-    fourier m (t : AddCircle T) =
+    AddCircle.fourier m (t : AddCircle T) =
       Complex.exp (Complex.I * (m : ℝ) * ((2 * Real.pi / T : ℝ) : ℂ) * (t : ℂ)) := by
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   congr 1
   push_cast
   ring
 
 private theorem fourierCoeffOn_shift_exp {T : ℝ} (hT : 0 < T) (f : ℝ → ℂ) (r m : ℤ) :
-    fourierCoeffOn hT
+    AddCircle.fourierCoeffOn hT
         (fun t ↦ f t * Complex.exp (Complex.I * (r : ℝ) * ((2 * Real.pi / T : ℝ) : ℂ) * (t : ℂ)))
         m =
-      fourierCoeffOn hT f (m - r) := by
-  simp only [fourierCoeffOn_eq_integral, sub_zero, smul_eq_mul]
+      AddCircle.fourierCoeffOn hT f (m - r) := by
+  simp only [AddCircle.fourierCoeffOn_eq_integral, sub_zero, smul_eq_mul]
   congr 1
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
   have hexp : Complex.exp (Complex.I * (r : ℝ) * ((2 * Real.pi / T : ℝ) : ℂ) * (t : ℂ)) =
-      fourier r (t : AddCircle (T - 0)) := by
+      AddCircle.fourier r (t : AddCircle (T - 0)) := by
     rw [sub_zero, fourier_coe_eq_cexp_omega]
   rw [hexp]
-  calc fourier (-m) (t : AddCircle (T - 0)) * (f t * fourier r (t : AddCircle (T - 0)))
-      = (fourier (-m) (t : AddCircle (T - 0)) * fourier r (t : AddCircle (T - 0))) * f t := by ring
-    _ = fourier (-m + r) (t : AddCircle (T - 0)) * f t := by rw [← fourier_add]
-    _ = fourier (-(m - r)) (t : AddCircle (T - 0)) * f t := by
+  calc AddCircle.fourier (-m) (t : AddCircle (T - 0)) *
+          (f t * AddCircle.fourier r (t : AddCircle (T - 0)))
+      = (AddCircle.fourier (-m) (t : AddCircle (T - 0)) *
+          AddCircle.fourier r (t : AddCircle (T - 0))) * f t := by ring
+    _ = AddCircle.fourier (-m + r) (t : AddCircle (T - 0)) * f t := by
+        rw [← AddCircle.fourier_add]
+    _ = AddCircle.fourier (-(m - r)) (t : AddCircle (T - 0)) * f t := by
         have hidx : (-m + r : ℤ) = -(m - r) := by ring
         rw [hidx]
 
 private theorem fourierCoeffOn_const_mul_exp {T : ℝ} (hT : 0 < T) (c : ℂ) (r m : ℤ) :
-    fourierCoeffOn hT
+    AddCircle.fourierCoeffOn hT
         (fun t ↦ Complex.exp (Complex.I * (r : ℝ) * ((2 * Real.pi / T : ℝ) : ℂ) * (t : ℂ)) * c)
         m =
       if m = r then c else 0 := by
   have h1 : (fun t : ℝ ↦
       Complex.exp (Complex.I * (r : ℝ) * ((2 * Real.pi / T : ℝ) : ℂ) * (t : ℂ)) * c) =
-      fun t : ℝ ↦ c * fourier r (t : AddCircle (T - 0)) := by
+      fun t : ℝ ↦ c * AddCircle.fourier r (t : AddCircle (T - 0)) := by
     ext t
     rw [sub_zero, fourier_coe_eq_cexp_omega, mul_comm]
-  rw [h1, fourierCoeffOn.const_mul, TauCeti.fourierCoeffOn_fourier hT r m]
+  rw [h1, AddCircle.fourierCoeffOn_const_mul, TauCeti.fourierCoeffOn_fourier hT r m]
   simp only [Pi.single_apply]
   split_ifs <;> simp
 
 private theorem fourierCoeffOn_hasDerivAt_periodic {T : ℝ} (hT : 0 < T) {f g : ℝ → ℂ}
     (hf : ∀ t, HasDerivAt f (g t) t) (hg : Continuous g) (hper : Function.Periodic f T) (m : ℤ) :
-    fourierCoeffOn hT g m =
-      (2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) * fourierCoeffOn hT f m := by
+    AddCircle.fourierCoeffOn hT g m =
+      (2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) * AddCircle.fourierCoeffOn hT f m := by
   have : Fact (0 < T) := ⟨hT⟩
   have hper_g : Function.Periodic g T := fun t ↦ by
     have h1 := (hf (t + T)).comp_add_const t T
@@ -364,37 +367,37 @@ private theorem fourierCoeffOn_hasDerivAt_periodic {T : ℝ} (hT : 0 < T) {f g :
     intro x
     simpa [F, G, Function.Periodic.lift_coe] using hf x
   have hderiv := TauCeti.fourierCoeff_of_hasDerivAt (T := T) hFG hG_cont m
-  have hF_eq : fourierCoeff F m = fourierCoeffOn hT f m := by
+  have hF_eq : AddCircle.fourierCoeff F m = AddCircle.fourierCoeffOn hT f m := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn (T := T) 0 F m]
     have heq : (fun x : ℝ ↦ F (x : AddCircle T)) = f := funext fun x ↦ by
       simp [F, Function.Periodic.lift_coe]
-    rw [heq]; simp [fourierCoeffOn_eq_integral]
-  have hG_eq : fourierCoeff G m = fourierCoeffOn hT g m := by
+    rw [heq]; simp [AddCircle.fourierCoeffOn_eq_integral]
+  have hG_eq : AddCircle.fourierCoeff G m = AddCircle.fourierCoeffOn hT g m := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn (T := T) 0 G m]
     have heq : (fun x : ℝ ↦ G (x : AddCircle T)) = g := funext fun x ↦ by
       simp [G, Function.Periodic.lift_coe]
-    rw [heq]; simp [fourierCoeffOn_eq_integral]
+    rw [heq]; simp [AddCircle.fourierCoeffOn_eq_integral]
   rw [hF_eq, hG_eq, smul_eq_mul] at hderiv
   rw [hderiv]
   ring
 
 private theorem hasSum_fourierCoeffOn_of_periodic_hasDerivAt {T : ℝ} (hT : 0 < T) {f g : ℝ → ℂ}
     (hf : ∀ t, HasDerivAt f (g t) t) (hg : Continuous g) (hper : Function.Periodic f T) :
-    HasSum (fun m : ℤ ↦ fourierCoeffOn hT f m) (f 0) := by
+    HasSum (fun m : ℤ ↦ AddCircle.fourierCoeffOn hT f m) (f 0) := by
   have : Fact (0 < T) := ⟨hT⟩
   have hf_cont : Continuous f := continuous_iff_continuousAt.2 fun t ↦ (hf t).continuousAt
   let F : C(AddCircle T, ℂ) := ⟨hper.lift, continuous_periodic_lift hf_cont hper⟩
-  have hF_coeff (m : ℤ) : fourierCoeff F m = fourierCoeffOn hT f m := by
+  have hF_coeff (m : ℤ) : AddCircle.fourierCoeff F m = AddCircle.fourierCoeffOn hT f m := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn (T := T) 0 F m]
     have heq : (fun x : ℝ ↦ F (x : AddCircle T)) = f := funext fun x ↦ by
       simp [F, Function.Periodic.lift_coe]
     rw [heq]
-    simp [fourierCoeffOn_eq_integral]
+    simp [AddCircle.fourierCoeffOn_eq_integral]
   have hg_L2 : MemLp g 2 (volume.restrict (Ioc 0 T)) :=
     (hg.continuousOn.memLp_top_restrict_of_subset_isCompact isCompact_uIcc measurableSet_Ioc
       (Ioc_subset_Icc_self.trans Icc_subset_uIcc)).mono_exponent le_top
-  have hsum_g2 : Summable (fun m : ℤ ↦ ‖fourierCoeffOn hT g m‖ ^ 2) :=
-    (hasSum_sq_fourierCoeffOn hT hg_L2).summable
+  have hsum_g2 : Summable (fun m : ℤ ↦ ‖AddCircle.fourierCoeffOn hT g m‖ ^ 2) :=
+    (AddCircle.hasSum_sq_fourierCoeffOn hT hg_L2).summable
   have hsum_inv2 : Summable (fun m : ℤ ↦ (m : ℝ) ^ (-2 : ℤ)) := by
     rw [summable_int_iff_summable_nat_and_neg]
     constructor
@@ -402,12 +405,12 @@ private theorem hasSum_fourierCoeffOn_of_periodic_hasDerivAt {T : ℝ} (hT : 0 <
       simp [zpow_neg, zpow_ofNat]
     · refine (Real.summable_nat_pow_inv.2 one_lt_two).congr fun n ↦ ?_
       simp [zpow_neg, zpow_ofNat]
-  have hsum_norm : Summable (fun m : ℤ ↦ ‖fourierCoeffOn hT f m‖) := by
+  have hsum_norm : Summable (fun m : ℤ ↦ ‖AddCircle.fourierCoeffOn hT f m‖) := by
     set C : ℝ := T / (2 * Real.pi)
     have hC_pos : 0 < C := div_pos hT (mul_pos two_pos Real.pi_pos)
     have hbound : ∀ m : ℤ, m ≠ 0 →
-        ‖fourierCoeffOn hT f m‖ ≤
-          (C / 2) * (‖fourierCoeffOn hT g m‖ ^ 2 + (m : ℝ) ^ (-2 : ℤ)) := by
+        ‖AddCircle.fourierCoeffOn hT f m‖ ≤
+          (C / 2) * (‖AddCircle.fourierCoeffOn hT g m‖ ^ 2 + (m : ℝ) ^ (-2 : ℤ)) := by
       intro m hm
       have hd := fourierCoeffOn_hasDerivAt_periodic hT hf hg hper m
       have hnorm_d := congrArg norm hd
@@ -415,52 +418,53 @@ private theorem hasSum_fourierCoeffOn_of_periodic_hasDerivAt {T : ℝ} (hT : 0 <
         abs_of_pos Real.pi_pos, Complex.norm_I, mul_one, abs_of_pos hT,
         Complex.norm_intCast] at hnorm_d
       have hm_pos : (0 : ℝ) < |(m : ℝ)| := abs_pos.2 (Int.cast_ne_zero.2 hm)
-      have hfc : ‖fourierCoeffOn hT f m‖ = C * (‖fourierCoeffOn hT g m‖ * |(m : ℝ)|⁻¹) := by
-        have h1 : ‖fourierCoeffOn hT g m‖ =
-            (2 * Real.pi / T * |(m : ℝ)|) * ‖fourierCoeffOn hT f m‖ := by linarith
+      have hfc : ‖AddCircle.fourierCoeffOn hT f m‖ =
+          C * (‖AddCircle.fourierCoeffOn hT g m‖ * |(m : ℝ)|⁻¹) := by
+        have h1 : ‖AddCircle.fourierCoeffOn hT g m‖ =
+            (2 * Real.pi / T * |(m : ℝ)|) * ‖AddCircle.fourierCoeffOn hT f m‖ := by linarith
         dsimp only [C]
         field_simp [hT.ne', Real.pi_pos.ne', hm_pos.ne'] at h1 ⊢
         linarith
       rw [hfc]
-      have hamgm : ‖fourierCoeffOn hT g m‖ * |(m : ℝ)|⁻¹ ≤
-          (‖fourierCoeffOn hT g m‖ ^ 2 + (|(m : ℝ)|⁻¹) ^ 2) / 2 := by
-        nlinarith [sq_nonneg (‖fourierCoeffOn hT g m‖ - |(m : ℝ)|⁻¹)]
+      have hamgm : ‖AddCircle.fourierCoeffOn hT g m‖ * |(m : ℝ)|⁻¹ ≤
+          (‖AddCircle.fourierCoeffOn hT g m‖ ^ 2 + (|(m : ℝ)|⁻¹) ^ 2) / 2 := by
+        nlinarith [sq_nonneg (‖AddCircle.fourierCoeffOn hT g m‖ - |(m : ℝ)|⁻¹)]
       have hinv_sq : (|(m : ℝ)|⁻¹) ^ 2 = (m : ℝ) ^ (-2 : ℤ) := by
         rw [inv_pow, sq_abs, zpow_neg, zpow_ofNat]
       rw [hinv_sq] at hamgm
       have := mul_le_mul_of_nonneg_left hamgm hC_pos.le
       linarith
     have hdom : Summable (fun m : ℤ ↦
-        (C / 2) * (‖fourierCoeffOn hT g m‖ ^ 2 + (m : ℝ) ^ (-2 : ℤ))) :=
+        (C / 2) * (‖AddCircle.fourierCoeffOn hT g m‖ ^ 2 + (m : ℝ) ^ (-2 : ℤ))) :=
       (hsum_g2.add hsum_inv2).mul_left (C / 2)
     have hdom0 : Summable (fun m : ℤ ↦
-        (if m = 0 then ‖fourierCoeffOn hT f 0‖ else 0) +
-          (C / 2) * (‖fourierCoeffOn hT g m‖ ^ 2 + (m : ℝ) ^ (-2 : ℤ))) :=
+        (if m = 0 then ‖AddCircle.fourierCoeffOn hT f 0‖ else 0) +
+          (C / 2) * (‖AddCircle.fourierCoeffOn hT g m‖ ^ 2 + (m : ℝ) ^ (-2 : ℤ))) :=
       (summable_of_ne_finset_zero (s := {0}) fun m hm ↦ by
         simp [Finset.mem_singleton.not.mp hm]).add hdom
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun m ↦ ?_) hdom0
     by_cases hm : m = 0
     · subst hm
       simp only [↓reduceIte, Int.cast_zero, zero_zpow (-2 : ℤ) (by norm_num), add_zero]
-      have hnn : 0 ≤ (C / 2) * ‖fourierCoeffOn hT g 0‖ ^ 2 := by positivity
+      have hnn : 0 ≤ (C / 2) * ‖AddCircle.fourierCoeffOn hT g 0‖ ^ 2 := by positivity
       linarith
     · simp only [hm, ↓reduceIte, zero_add]
       exact hbound m hm
-  have hsum_F : Summable (fourierCoeff F) :=
+  have hsum_F : Summable (AddCircle.fourierCoeff F) :=
     hsum_norm.of_norm.congr fun m ↦ (hF_coeff m).symm
-  have hpt := has_pointwise_sum_fourier_series_of_summable hsum_F (0 : AddCircle T)
+  have hpt := AddCircle.hasSum_fourier_series_apply_of_summable hsum_F (0 : AddCircle T)
   have hF0 : F (0 : AddCircle T) = f 0 := by
     change hper.lift ((0 : ℝ) : AddCircle T) = f 0
     exact Function.Periodic.lift_coe hper 0
   rw [hF0] at hpt
   refine hpt.congr_fun fun m ↦ ?_
-  rw [hF_coeff m, smul_eq_mul, fourier_eval_zero, mul_one]
+  rw [hF_coeff m, smul_eq_mul, AddCircle.fourier_eval_zero, mul_one]
 
 private theorem hasSum_fourierCoeffOn_mul_periodic {T : ℝ} (hT : 0 < T) {f g : ℝ → ℂ}
     (hf : Continuous f) (hg : Continuous g) (hperf : Function.Periodic f T)
     (hperg : Function.Periodic g T) (r : ℤ) :
-    HasSum (fun m : ℤ ↦ fourierCoeffOn hT f m * fourierCoeffOn hT g (r - m))
-      (fourierCoeffOn hT (fun t ↦ f t * g t) r) := by
+    HasSum (fun m : ℤ ↦ AddCircle.fourierCoeffOn hT f m * AddCircle.fourierCoeffOn hT g (r - m))
+      (AddCircle.fourierCoeffOn hT (fun t ↦ f t * g t) r) := by
   have : Fact (0 < T) := ⟨hT⟩
   let F : AddCircle T → ℂ := hperf.lift
   let G : AddCircle T → ℂ := hperg.lift
@@ -473,21 +477,22 @@ private theorem hasSum_fourierCoeffOn_mul_periodic {T : ℝ} (hT : 0 < T) {f g :
     (hG_cont.memLp_top_of_hasCompactSupport (HasCompactSupport.of_compactSpace G) _).mono_exponent
       le_top
   have hconv := hF_L2.hasSum_fourierCoeff_mul hG_L2 r
-  have hF_eq (m : ℤ) : fourierCoeff F m = fourierCoeffOn hT f m := by
+  have hF_eq (m : ℤ) : AddCircle.fourierCoeff F m = AddCircle.fourierCoeffOn hT f m := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn (T := T) 0 F m]
     have heq : (fun x : ℝ ↦ F (x : AddCircle T)) = f := funext fun x ↦ by
       simp [F, Function.Periodic.lift_coe]
-    rw [heq]; simp [fourierCoeffOn_eq_integral]
-  have hG_eq (m : ℤ) : fourierCoeff G m = fourierCoeffOn hT g m := by
+    rw [heq]; simp [AddCircle.fourierCoeffOn_eq_integral]
+  have hG_eq (m : ℤ) : AddCircle.fourierCoeff G m = AddCircle.fourierCoeffOn hT g m := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn (T := T) 0 G m]
     have heq : (fun x : ℝ ↦ G (x : AddCircle T)) = g := funext fun x ↦ by
       simp [G, Function.Periodic.lift_coe]
-    rw [heq]; simp [fourierCoeffOn_eq_integral]
-  have hFG_eq : fourierCoeff (F * G) r = fourierCoeffOn hT (fun t ↦ f t * g t) r := by
+    rw [heq]; simp [AddCircle.fourierCoeffOn_eq_integral]
+  have hFG_eq : AddCircle.fourierCoeff (F * G) r =
+      AddCircle.fourierCoeffOn hT (fun t ↦ f t * g t) r := by
     rw [TauCeti.fourierCoeff_eq_fourierCoeffOn (T := T) 0 (F * G) r]
     have heq : (fun x : ℝ ↦ (F * G) (x : AddCircle T)) = fun x ↦ f x * g x := funext fun x ↦ by
       simp [F, G, Function.Periodic.lift_coe]
-    rw [heq]; simp [fourierCoeffOn_eq_integral]
+    rw [heq]; simp [AddCircle.fourierCoeffOn_eq_integral]
   rw [hFG_eq] at hconv
   exact hconv.congr_fun fun m ↦ by rw [hF_eq, hG_eq]
 
@@ -504,10 +509,11 @@ private theorem continuous_finset_sum_fun {ι : Type*} (s : Finset ι) (f : ι �
 
 private theorem fourierCoeffOn_sum {T : ℝ} (hT : 0 < T) {ι : Type*} (s : Finset ι)
     (f : ι → ℝ → ℂ) (hf : ∀ i ∈ s, Continuous (f i)) (m : ℤ) :
-    fourierCoeffOn hT (fun t ↦ ∑ i ∈ s, f i t) m = ∑ i ∈ s, fourierCoeffOn hT (f i) m := by
+    AddCircle.fourierCoeffOn hT (fun t ↦ ∑ i ∈ s, f i t) m =
+        ∑ i ∈ s, AddCircle.fourierCoeffOn hT (f i) m := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [fourierCoeffOn_eq_integral]
+  | empty => simp [AddCircle.fourierCoeffOn_eq_integral]
   | insert a s ha ih =>
     have ha_cont : Continuous (f a) := hf a (Finset.mem_insert_self a s)
     have hs_cont : ∀ i ∈ s, Continuous (f i) := fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)
@@ -570,10 +576,10 @@ period `T > 0`, and first-order periodic matrix perturbation `A₁`. -/
 noncomputable def floquetFirstOrderEntry {n : Type*} {T : ℝ} (hT : 0 < T) (A₀ F₀ : n → ℂ)
     (nₖ : n → ℤ) (A₁ : ℝ → Matrix n n ℂ) (k l : n) : ℂ :=
   if F₀ k = F₀ l then
-    fourierCoeffOn hT (fun t ↦ A₁ t k l) (nₖ k - nₖ l)
+    AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) (nₖ k - nₖ l)
   else
     (F₀ l - F₀ k) * ∑' m : ℤ,
-      fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
+      AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
         ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ k))
 
 /-- Unfolded piecewise formula for `TauCeti.floquetFirstOrderEntry`. -/
@@ -581,10 +587,10 @@ theorem floquetFirstOrderEntry_def {n : Type*} {T : ℝ} (hT : 0 < T) (A₀ F₀
     (A₁ : ℝ → Matrix n n ℂ) (k l : n) :
     floquetFirstOrderEntry hT A₀ F₀ nₖ A₁ k l =
       if F₀ k = F₀ l then
-        fourierCoeffOn hT (fun t ↦ A₁ t k l) (nₖ k - nₖ l)
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) (nₖ k - nₖ l)
       else
         (F₀ l - F₀ k) * ∑' m : ℤ,
-          fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
             ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ k)) := by rfl
 
 /-- In the degenerate case `F₀ k = F₀ l`, `TauCeti.floquetFirstOrderEntry` reduces to the
@@ -592,7 +598,7 @@ theorem floquetFirstOrderEntry_def {n : Type*} {T : ℝ} (hT : 0 < T) (A₀ F₀
 @[simp, grind =] theorem floquetFirstOrderEntry_of_eq {n : Type*} {T : ℝ} (hT : 0 < T)
     (A₀ F₀ : n → ℂ) (nₖ : n → ℤ) (A₁ : ℝ → Matrix n n ℂ) {k l : n} (hkl : F₀ k = F₀ l) :
     floquetFirstOrderEntry hT A₀ F₀ nₖ A₁ k l =
-      fourierCoeffOn hT (fun t ↦ A₁ t k l) (nₖ k - nₖ l) := by
+      AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) (nₖ k - nₖ l) := by
   simp [floquetFirstOrderEntry_def, hkl]
 
 /-- In the non-degenerate case `F₀ k ≠ F₀ l`, `TauCeti.floquetFirstOrderEntry` evaluates to the
@@ -601,7 +607,7 @@ theorem floquetFirstOrderEntry_of_ne {n : Type*} {T : ℝ} (hT : 0 < T) (A₀ F�
     (A₁ : ℝ → Matrix n n ℂ) {k l : n} (hkl : F₀ k ≠ F₀ l) :
     floquetFirstOrderEntry hT A₀ F₀ nₖ A₁ k l =
       (F₀ l - F₀ k) * ∑' m : ℤ,
-        fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
           ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ k)) := by
   simp [floquetFirstOrderEntry_def, hkl]
 
@@ -611,28 +617,28 @@ Floquet matrix `F₁`. -/
 noncomputable def floquetSecondOrderEntry {n : Type*} [Fintype n] {T : ℝ} (hT : 0 < T)
     (A₀ : n → ℂ) (nₖ : n → ℤ) (A₁ A₂ : ℝ → Matrix n n ℂ) (F₁ : Matrix n n ℂ) (k l : n) : ℂ :=
   (∑ j : n, ∑' m : {m : ℤ // m ≠ nₖ j - nₖ l},
-      (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.1) -
-          fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
-        fourierCoeffOn hT (fun t ↦ A₁ t j l) m.1 /
-        ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ l - A₀ j))) +
+      (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.val) -
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t j l) m.val /
+        ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ l - A₀ j))) +
     (∑ j : n, ∑' m : {m : ℤ // m ≠ nₖ k - nₖ j},
-      fourierCoeffOn hT (fun t ↦ A₁ t k j) m.1 * F₁ j l /
-        ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ j - A₀ k))) +
-    fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l)
+      AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) m.val * F₁ j l /
+        ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ j - A₀ k))) +
+    AddCircle.fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l)
 
 /-- Unfolded formula for `TauCeti.floquetSecondOrderEntry`. -/
 theorem floquetSecondOrderEntry_def {n : Type*} [Fintype n] {T : ℝ} (hT : 0 < T) (A₀ : n → ℂ)
     (nₖ : n → ℤ) (A₁ A₂ : ℝ → Matrix n n ℂ) (F₁ : Matrix n n ℂ) (k l : n) :
     floquetSecondOrderEntry hT A₀ nₖ A₁ A₂ F₁ k l =
       (∑ j : n, ∑' m : {m : ℤ // m ≠ nₖ j - nₖ l},
-          (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.1) -
-              fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
-            fourierCoeffOn hT (fun t ↦ A₁ t j l) m.1 /
-            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ l - A₀ j))) +
+          (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.val) -
+              AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
+            AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t j l) m.val /
+            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ l - A₀ j))) +
         (∑ j : n, ∑' m : {m : ℤ // m ≠ nₖ k - nₖ j},
-          fourierCoeffOn hT (fun t ↦ A₁ t k j) m.1 * F₁ j l /
-            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ j - A₀ k))) +
-        fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l) := by rfl
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) m.val * F₁ j l /
+            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ j - A₀ k))) +
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l) := by rfl
 
 end PerturbativeDefs
 
@@ -681,7 +687,7 @@ private theorem floquet_order1_entry_hasSum_zero {T : ℝ} (hT : 0 < T) {A₀ F�
       (Matrix.diagonal A₀ * P₁ t - P₁ t * Matrix.diagonal F₀ +
         A₁ t * floquetUnperturbedFactor T nₖ t - floquetUnperturbedFactor T nₖ t * F₁) t)
     (k l : n) :
-    HasSum (fun r : ℤ ↦ fourierCoeffOn hT (fun t ↦ P₁ t k l) r) 0 := by
+    HasSum (fun r : ℤ ↦ AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k l) r) 0 := by
   have hP₁_cont : Continuous P₁ :=
     continuous_iff_continuousAt.2 fun t ↦ (hP₁_ode t).continuousAt
   have hP₁kl_cont : Continuous (fun t ↦ P₁ t k l) :=
@@ -712,8 +718,8 @@ private theorem floquet_order1_fourier_eq {T : ℝ} (hT : 0 < T) {A₀ F₀ : n 
         A₁ t * floquetUnperturbedFactor T nₖ t - floquetUnperturbedFactor T nₖ t * F₁) t)
     (k l : n) (r : ℤ) :
     ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (r : ℂ) + (F₀ l - A₀ k)) *
-        fourierCoeffOn hT (fun t ↦ P₁ t k l) r =
-      fourierCoeffOn hT (fun t ↦ A₁ t k l) (r - nₖ l) -
+        AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k l) r =
+      AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) (r - nₖ l) -
         (if r = nₖ k then F₁ k l else 0) := by
   have hP₁_cont : Continuous P₁ :=
     continuous_iff_continuousAt.2 fun t ↦ (hP₁_ode t).continuousAt
@@ -750,11 +756,11 @@ private theorem floquet_order1_fourier_eq {T : ℝ} (hT : 0 < T) {A₀ F₀ : n 
   rw [TauCeti.fourierCoeffOn_sub hT ((hi1.sub hi2).add hi3) hi4,
     TauCeti.fourierCoeffOn_add hT (hi1.sub hi2) hi3,
     TauCeti.fourierCoeffOn_sub hT hi1 hi2,
-    fourierCoeffOn.const_mul,
-    show fourierCoeffOn hT (fun t ↦ P₁ t k l * F₀ l) r =
-        F₀ l * fourierCoeffOn hT (fun t ↦ P₁ t k l) r by
-      simpa only [mul_comm] using fourierCoeffOn.const_mul (hab := hT) (f := fun t ↦ P₁ t k l)
-        (c := F₀ l) (n := r),
+    AddCircle.fourierCoeffOn_const_mul,
+    show AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k l * F₀ l) r =
+        F₀ l * AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k l) r by
+      simpa only [mul_comm] using AddCircle.fourierCoeffOn_const_mul
+        (hab := hT) (f := fun t ↦ P₁ t k l) (c := F₀ l) (n := r),
     fourierCoeffOn_shift_exp hT (fun t ↦ A₁ t k l) (nₖ l) r,
     fourierCoeffOn_const_mul_exp hT (F₁ k l) (nₖ k) r] at hfc
   linear_combination -hfc
@@ -768,8 +774,8 @@ private theorem floquet_P1_fourier_shifted {T : ℝ} (hT : 0 < T) {A₀ F₀ : n
       (Matrix.diagonal A₀ * P₁ t - P₁ t * Matrix.diagonal F₀ +
         A₁ t * floquetUnperturbedFactor T nₖ t - floquetUnperturbedFactor T nₖ t * F₁) t)
     (k l : n) {m : ℤ} (hm : m ≠ nₖ k - nₖ l) :
-    fourierCoeffOn hT (fun t ↦ P₁ t k l) (m + nₖ l) =
-      fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
+    AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k l) (m + nₖ l) =
+      AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
         ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ k)) := by
   have hmode := floquet_order1_fourier_eq hT hA₁_cont hP₁_per hP₁_ode k l (m + nₖ l)
   have hne : m + nₖ l ≠ nₖ k := fun h ↦ hm (by omega)
@@ -807,11 +813,12 @@ theorem floquetFirstOrder_eq_of_ode {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → �
     exact (sub_eq_zero.mp hmode.symm).symm
   · rw [floquetFirstOrderEntry_of_ne hT A₀ F₀ nₖ A₁ hkl]
     have hsum0 := floquet_order1_entry_hasSum_zero hT hA₁_cont hP₁_per hP₁_zero hP₁_ode k l
-    have hsum_shift : HasSum (fun m : ℤ ↦ fourierCoeffOn hT (fun t ↦ P₁ t k l) (m + nₖ l)) 0 :=
+    have hsum_shift : HasSum (fun m : ℤ ↦ AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k l) (m +
+        nₖ l)) 0 :=
       (Equiv.addRight (nₖ l)).hasSum_iff.2 hsum0
     have hmode_all (m : ℤ) :
-        fourierCoeffOn hT (fun t ↦ P₁ t k l) (m + nₖ l) =
-          fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
+        AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k l) (m + nₖ l) =
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
             ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ k)) -
           (if m = nₖ k - nₖ l then F₁ k l / (F₀ l - F₀ k) else 0) := by
       have hmode := floquet_order1_fourier_eq hT hA₁_cont hP₁_per hP₁_ode k l (m + nₖ l)
@@ -841,7 +848,7 @@ theorem floquetFirstOrder_eq_of_ode {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → �
           (F₁ k l / (F₀ l - F₀ k)) :=
       hasSum_ite_eq (nₖ k - nₖ l) (F₁ k l / (F₀ l - F₀ k))
     have hsum_A :
-        HasSum (fun m : ℤ ↦ fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
+        HasSum (fun m : ℤ ↦ AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
             ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ k)))
           (F₁ k l / (F₀ l - F₀ k)) := by
       have hadd := hsum_shift.add hsum_single
@@ -863,9 +870,9 @@ theorem floquetFirstOrder_eq_of_ode_finset {T : ℝ} (hT : 0 < T) {A₀ F₀ : n
       (Matrix.diagonal A₀ * P₁ t - P₁ t * Matrix.diagonal F₀ +
         A₁ t * floquetUnperturbedFactor T nₖ t - floquetUnperturbedFactor T nₖ t * F₁) t)
     {k l : n} (hkl : F₀ k ≠ F₀ l) {S : Finset ℤ}
-    (hsupp : ∀ m ∉ S, fourierCoeffOn hT (fun t ↦ A₁ t k l) m = 0) :
+    (hsupp : ∀ m ∉ S, AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m = 0) :
     F₁ k l = (F₀ l - F₀ k) * ∑ m ∈ S,
-      fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
+      AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k l) m /
         ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ k)) := by
   rw [floquetFirstOrder_eq_of_ode hT hdecomp hF₀_im hA₁_cont hP₁_per hP₁_zero hP₁_ode k l,
     floquetFirstOrderEntry_of_ne hT A₀ F₀ nₖ A₁ hkl, tsum_eq_sum]
@@ -883,9 +890,9 @@ private theorem floquet_order2_raw_eq {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → 
         P₁ t * F₁ - floquetUnperturbedFactor T nₖ t * F₂) t)
     {k l : n} (hkl : F₀ k = F₀ l) :
     F₂ k l =
-      (∑ j : n, fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) -
-        (∑ j : n, fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l) +
-        fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l) := by
+      (∑ j : n, AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) -
+        (∑ j : n, AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l) +
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l) := by
   have hP₂_cont : Continuous P₂ :=
     continuous_iff_continuousAt.2 fun t ↦ (hP₂_ode t).continuousAt
   have hP₁_e (i j : n) : Continuous (fun t ↦ P₁ t i j) :=
@@ -948,11 +955,11 @@ private theorem floquet_order2_raw_eq {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → 
     TauCeti.fourierCoeffOn_add hT ((hi_a.sub hi_b).add hi_c) hi_d,
     TauCeti.fourierCoeffOn_add hT (hi_a.sub hi_b) hi_c,
     TauCeti.fourierCoeffOn_sub hT hi_a hi_b,
-    fourierCoeffOn.const_mul,
-    show fourierCoeffOn hT (fun t ↦ P₂ t k l * F₀ l) (nₖ k) =
-        F₀ l * fourierCoeffOn hT (fun t ↦ P₂ t k l) (nₖ k) by
-      simpa only [mul_comm] using fourierCoeffOn.const_mul (hab := hT) (f := fun t ↦ P₂ t k l)
-        (c := F₀ l) (n := nₖ k),
+    AddCircle.fourierCoeffOn_const_mul,
+    show AddCircle.fourierCoeffOn hT (fun t ↦ P₂ t k l * F₀ l) (nₖ k) =
+        F₀ l * AddCircle.fourierCoeffOn hT (fun t ↦ P₂ t k l) (nₖ k) by
+      simpa only [mul_comm] using AddCircle.fourierCoeffOn_const_mul
+        (hab := hT) (f := fun t ↦ P₂ t k l) (c := F₀ l) (n := nₖ k),
     fourierCoeffOn_shift_exp hT (fun t ↦ A₂ t k l) (nₖ l) (nₖ k),
     fourierCoeffOn_const_mul_exp hT (F₂ k l) (nₖ k) (nₖ k),
     fourierCoeffOn_sum hT Finset.univ (fun j t ↦ A₁ t k j * P₁ t j l)
@@ -962,13 +969,13 @@ private theorem floquet_order2_raw_eq {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → 
   simp only [↓reduceIte] at hfc₂
   have hcancel : (2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (nₖ k : ℂ) + (F₀ l - A₀ k) = 0 := by
     rw [hdecomp k, hkl]; push_cast; ring
-  have hsum_e : (∑ j : n, fourierCoeffOn hT (fun t ↦ P₁ t k j * F₁ j l) (nₖ k)) =
-      ∑ j : n, fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l := by
+  have hsum_e : (∑ j : n, AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j * F₁ j l) (nₖ k)) =
+      ∑ j : n, AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l := by
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simpa only [mul_comm] using fourierCoeffOn.const_mul (hab := hT) (f := fun t ↦ P₁ t k j)
-      (c := F₁ j l) (n := nₖ k)
+    simpa only [mul_comm] using AddCircle.fourierCoeffOn_const_mul
+      (hab := hT) (f := fun t ↦ P₁ t k j) (c := F₁ j l) (n := nₖ k)
   rw [hsum_e] at hfc₂
-  linear_combination -hfc₂ - hcancel * fourierCoeffOn hT (fun t ↦ P₂ t k l) (nₖ k)
+  linear_combination -hfc₂ - hcancel * AddCircle.fourierCoeffOn hT (fun t ↦ P₂ t k l) (nₖ k)
 
 /-- **Second-order perturbative Floquet matrix theorem.** Let `T > 0`, `Ω = 2π / T`, and suppose
 `A₀ j = F₀ j + i nₖ(j) Ω` with `Im(F₀ j) ∈ [-Ω / 2, Ω / 2)` for every `j`. Suppose `(P₁, F₁)` and
@@ -999,12 +1006,12 @@ theorem floquetSecondOrder_eq_of_ode {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → �
     (continuous_apply j).comp ((continuous_apply i).comp hA₁_cont)
   have hF₂_raw := floquet_order2_raw_eq hT hdecomp hA₁_cont hA₂_cont hP₁_cont hP₂_per hP₂_ode hkl
   have hterm1 (j : n) :
-      fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k) =
+      AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k) =
         ∑' m : {m : ℤ // m ≠ nₖ j - nₖ l},
-          (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.1) -
-              fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
-            fourierCoeffOn hT (fun t ↦ A₁ t j l) m.1 /
-            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ l - A₀ j)) := by
+          (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.val) -
+              AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
+            AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t j l) m.val /
+            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ l - A₀ j)) := by
     have hA₁kj_per : Function.Periodic (fun t ↦ A₁ t k j) T := fun t ↦ by
       simpa using congrArg (fun M : Matrix n n ℂ ↦ M k j) (hA₁_per t)
     have hP₁jl_per : Function.Periodic (fun t ↦ P₁ t j l) T := fun t ↦ by
@@ -1017,34 +1024,35 @@ theorem floquetSecondOrder_eq_of_ode {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → �
         left_inv := fun m ↦ by ring
         right_inv := fun r ↦ by ring }
     have hconv1 : HasSum (fun m : ℤ ↦
-        fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) *
-          fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l))
-        (fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) *
+          AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l))
+        (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
       have h1 := e.hasSum_iff.2 hconv
       refine h1.congr_fun fun m ↦ ?_
       have hidx : nₖ k - (nₖ k - nₖ l - m) = m + nₖ l := by ring
-      change fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) *
-          fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l) =
-        fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) *
-          fourierCoeffOn hT (fun t ↦ P₁ t j l) (nₖ k - (nₖ k - nₖ l - m))
+      change AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) *
+          AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l) =
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) *
+          AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t j l) (nₖ k - (nₖ k - nₖ l - m))
       rw [hidx]
     have hzero_shift : HasSum (fun m : ℤ ↦
-        fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j) *
-          fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l)) 0 := by
-      have hsh : HasSum (fun m : ℤ ↦ fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l)) 0 :=
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j) *
+          AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l)) 0 := by
+      have hsh : HasSum (fun m : ℤ ↦ AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l)) 0 :=
         (Equiv.addRight (nₖ l)).hasSum_iff.2
           (floquet_order1_entry_hasSum_zero hT hA₁_cont hP₁_per hP₁_zero hP₁_ode j l)
-      simpa only [mul_zero] using hsh.mul_left (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j))
+      simpa only [mul_zero] using hsh.mul_left (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j)
+          (nₖ k - nₖ j))
     let g : ℤ → ℂ := fun m ↦
-      (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) -
-          fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
-        fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l)
-    have hg_sum : HasSum g (fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
+      (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) -
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
+        AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t j l) (m + nₖ l)
+    have hg_sum : HasSum g (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
       have hdiff := hconv1.sub hzero_shift
       rw [sub_zero] at hdiff
       exact hdiff.congr_fun fun m ↦ by dsimp [g]; ring
-    have hsub_sum : HasSum (fun m : {m : ℤ // m ≠ nₖ j - nₖ l} ↦ g m.1)
-        (fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
+    have hsub_sum : HasSum (fun m : {m : ℤ // m ≠ nₖ j - nₖ l} ↦ g m.val)
+        (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
       refine (hasSum_subtype_iff_of_support_subset (f := g)
         (s := {m : ℤ | m ≠ nₖ j - nₖ l}) ?_).2 hg_sum
       intro m hm
@@ -1054,31 +1062,31 @@ theorem floquetSecondOrder_eq_of_ode {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → �
       have hidx : nₖ k - nₖ l - m = nₖ k - nₖ j := by omega
       simp [g, hidx]
     have hfinal : HasSum (fun m : {m : ℤ // m ≠ nₖ j - nₖ l} ↦
-        (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.1) -
-            fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
-          fourierCoeffOn hT (fun t ↦ A₁ t j l) m.1 /
-          ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ l - A₀ j)))
-        (fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
+        (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m.val) -
+            AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t j l) m.val /
+          ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ l - A₀ j)))
+        (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j * P₁ t j l) (nₖ k)) := by
       refine hsub_sum.congr_fun fun m ↦ ?_
       dsimp only [g]
-      rw [floquet_P1_fourier_shifted hT hdecomp hF₀_im hA₁_cont hP₁_per hP₁_ode j l m.2,
+      rw [floquet_P1_fourier_shifted hT hdecomp hF₀_im hA₁_cont hP₁_per hP₁_ode j l m.property,
         mul_div_assoc]
     exact hfinal.tsum_eq.symm
   have hterm2 (j : n) :
-      -(fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l) =
+      -(AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l) =
         ∑' m : {m : ℤ // m ≠ nₖ k - nₖ j},
-          fourierCoeffOn hT (fun t ↦ A₁ t k j) m.1 * F₁ j l /
-            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ j - A₀ k)) := by
-    have hsh : HasSum (fun m : ℤ ↦ fourierCoeffOn hT (fun t ↦ P₁ t k j) (m + nₖ j)) 0 :=
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) m.val * F₁ j l /
+            ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ j - A₀ k)) := by
+    have hsh : HasSum (fun m : ℤ ↦ AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (m + nₖ j)) 0 :=
       (Equiv.addRight (nₖ j)).hasSum_iff.2
         (floquet_order1_entry_hasSum_zero hT hA₁_cont hP₁_per hP₁_zero hP₁_ode k j)
     have hsingle : HasSum (fun m : ℤ ↦
-        if m = nₖ k - nₖ j then fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) else 0)
-        (fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k)) :=
-      hasSum_ite_eq (nₖ k - nₖ j) (fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k))
+        if m = nₖ k - nₖ j then AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) else 0)
+        (AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k)) :=
+      hasSum_ite_eq (nₖ k - nₖ j) (AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k))
     let g : ℤ → ℂ := fun m ↦
-      if m = nₖ k - nₖ j then 0 else fourierCoeffOn hT (fun t ↦ P₁ t k j) (m + nₖ j)
-    have hg_sum : HasSum g (-fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k)) := by
+      if m = nₖ k - nₖ j then 0 else AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (m + nₖ j)
+    have hg_sum : HasSum g (-AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k)) := by
       have hrest := hsh.sub hsingle
       rw [zero_sub] at hrest
       refine hrest.congr_fun fun m ↦ ?_
@@ -1088,8 +1096,8 @@ theorem floquetSecondOrder_eq_of_ode {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → �
         rw [ite_eq_left hm, ite_eq_left hm, hidx, sub_self]
       · simp [g, hm]
     have hsub_sum : HasSum (fun m : {m : ℤ // m ≠ nₖ k - nₖ j} ↦
-        fourierCoeffOn hT (fun t ↦ P₁ t k j) (m.1 + nₖ j))
-        (-fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k)) := by
+        AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (m.val + nₖ j))
+        (-AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k)) := by
       have hs := (hasSum_subtype_iff_of_support_subset (f := g)
         (s := {m : ℤ | m ≠ nₖ k - nₖ j}) fun m hm ↦ by
           rw [Set.mem_ofPred_eq]
@@ -1097,15 +1105,15 @@ theorem floquetSecondOrder_eq_of_ode {T : ℝ} (hT : 0 < T) {A₀ F₀ : n → �
           exact hm (by simp [g, heq])).2 hg_sum
       exact hs.congr_fun fun m ↦ by
         dsimp only [g, Function.comp_apply]
-        rw [ite_eq_right m.2]
+        rw [ite_eq_right m.property]
     have hmul := hsub_sum.mul_right (F₁ j l)
     rw [neg_mul] at hmul
     have hfinal : HasSum (fun m : {m : ℤ // m ≠ nₖ k - nₖ j} ↦
-        fourierCoeffOn hT (fun t ↦ A₁ t k j) m.1 * F₁ j l /
-          ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.1 : ℂ) + (A₀ j - A₀ k)))
-        (-(fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l)) := by
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) m.val * F₁ j l /
+          ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m.val : ℂ) + (A₀ j - A₀ k)))
+        (-(AddCircle.fourierCoeffOn hT (fun t ↦ P₁ t k j) (nₖ k) * F₁ j l)) := by
       refine hmul.congr_fun fun m ↦ ?_
-      rw [floquet_P1_fourier_shifted hT hdecomp hF₀_im hA₁_cont hP₁_per hP₁_ode k j m.2]
+      rw [floquet_P1_fourier_shifted hT hdecomp hF₀_im hA₁_cont hP₁_per hP₁_ode k j m.property]
       ring
     exact hfinal.tsum_eq.symm
   rw [hF₂_raw, floquetSecondOrderEntry_def, sub_eq_add_neg, ← Finset.sum_neg_distrib]
@@ -1132,45 +1140,46 @@ theorem floquetSecondOrder_eq_of_ode_finset {T : ℝ} (hT : 0 < T) {A₀ F₀ : 
         A₁ t * P₁ t + A₂ t * floquetUnperturbedFactor T nₖ t -
         P₁ t * F₁ - floquetUnperturbedFactor T nₖ t * F₂) t)
     {k l : n} (hkl : F₀ k = F₀ l) {S : Finset ℤ}
-    (hsupp : ∀ i j, ∀ m ∉ S, fourierCoeffOn hT (fun t ↦ A₁ t i j) m = 0) :
+    (hsupp : ∀ i j, ∀ m ∉ S, AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t i j) m = 0) :
     F₂ k l =
       (∑ j : n, ∑ m ∈ S.erase (nₖ j - nₖ l),
-          (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) -
-              fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
-            fourierCoeffOn hT (fun t ↦ A₁ t j l) m /
+          (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) -
+              AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
+            AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t j l) m /
             ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ j))) +
         (∑ j : n, ∑ m ∈ S.erase (nₖ k - nₖ j),
-          fourierCoeffOn hT (fun t ↦ A₁ t k j) m * F₁ j l /
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) m * F₁ j l /
             ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ j - A₀ k))) +
-        fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l) := by
+        AddCircle.fourierCoeffOn hT (fun t ↦ A₂ t k l) (nₖ k - nₖ l) := by
   rw [floquetSecondOrder_eq_of_ode hT hdecomp hF₀_im hA₁_cont hA₁_per hA₂_cont hP₁_per hP₁_zero
       hP₁_ode hP₂_per hP₂_ode hkl, floquetSecondOrderEntry_def]
   have hsub_fin (r : ℤ) (g : ℤ → ℂ) (hg : ∀ m ∉ S, g m = 0) :
-      (∑' m : {m : ℤ // m ≠ r}, g m.1) = ∑ m ∈ S.erase r, g m := by
+      (∑' m : {m : ℤ // m ≠ r}, g m.val) = ∑ m ∈ S.erase r, g m := by
     let emb : {x // x ∈ S.erase r} ↪ {m : ℤ // m ≠ r} :=
-      ⟨fun x ↦ ⟨x.1, (Finset.mem_erase.mp x.2).1⟩, fun a b hab ↦
+      ⟨fun x ↦ ⟨x.val, (Finset.mem_erase.mp x.property).1⟩, fun a b hab ↦
         Subtype.ext (by simpa using congrArg Subtype.val hab)⟩
     rw [tsum_eq_sum (s := (S.erase r).attach.map emb)]
     · rw [Finset.sum_map]
       exact Finset.sum_attach (S.erase r) g
     · intro m hm
-      by_cases hmS : m.1 ∈ S
+      by_cases hmS : m.val ∈ S
       · exfalso
         apply hm
-        exact Finset.mem_map.2 ⟨⟨m.1, Finset.mem_erase.2 ⟨m.2, hmS⟩⟩, Finset.mem_attach _ _, rfl⟩
-      · exact hg m.1 hmS
+        exact Finset.mem_map.2 ⟨⟨m.val, Finset.mem_erase.2 ⟨m.property, hmS⟩⟩, Finset.mem_attach _
+            _, rfl⟩
+      · exact hg m.val hmS
   congr 1
   congr 1
   · refine Finset.sum_congr rfl fun j _ ↦
       hsub_fin (nₖ j - nₖ l)
-        (fun m ↦ (fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) -
-            fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
-          fourierCoeffOn hT (fun t ↦ A₁ t j l) m /
+        (fun m ↦ (AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ l - m) -
+            AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) (nₖ k - nₖ j)) *
+          AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t j l) m /
           ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ l - A₀ j)))
         fun m hm ↦ by rw [hsupp j l m hm, mul_zero, zero_div]
   · refine Finset.sum_congr rfl fun j _ ↦
       hsub_fin (nₖ k - nₖ j)
-        (fun m ↦ fourierCoeffOn hT (fun t ↦ A₁ t k j) m * F₁ j l /
+        (fun m ↦ AddCircle.fourierCoeffOn hT (fun t ↦ A₁ t k j) m * F₁ j l /
           ((2 * (Real.pi : ℂ) * Complex.I / (T : ℂ)) * (m : ℂ) + (A₀ j - A₀ k)))
         fun m hm ↦ by rw [hsupp k j m hm, zero_mul, zero_div]
 

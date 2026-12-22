@@ -34,6 +34,11 @@ on `EuclideanSpace ℂ (Fin d)`:
   `OperatorSystemOrder.freeSpectrahedron_le_iff_exists_kraus`,
   `OperatorSystemOrder.freeSpectrahedron_le_tfae`:
   Helton–Klep–McCullough free spectrahedron containment and Kraus representation.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,14 +154,14 @@ def ProperCone.freeDualCone {d : ℕ}
           (coordHermMatrixEquiv d s A i : Matrix (Fin s) (Fin s) ℂ)))) (a, p) (b, q)
       simp only [Matrix.smul_apply, Matrix.kroneckerMap_apply, Complex.real_smul]
       ring
-    rw [hsmul]; exact (hA t B hB).smul c.2
+    rw [hsmul]; exact (hA t B hB).smul c.val_nonneg
   isClosed' := by
     have heq : OperatorSystemOrder.freeDualSet C s =
         ⋂ t : ℕ, ⋂ B : ↥(C.cone t : Set _),
           (ProperCone.freeSpectrahedralCone
-            (fun i ↦ (coordHermMatrixEquiv d t B.1 i : Matrix (Fin t) (Fin t) ℂ))
+            (fun i ↦ (coordHermMatrixEquiv d t B.val i : Matrix (Fin t) (Fin t) ℂ))
             (fun i ↦ Matrix.isHermitian_iff_isSelfAdjoint.mpr
-              (coordHermMatrixEquiv d t B.1 i).prop) s :
+              (coordHermMatrixEquiv d t B.val i).prop) s :
             Set (selfAdjoint (Matrix (Fin s) (Fin s) (EuclideanSpace ℂ (Fin d))))) := by
       ext A
       simp only [OperatorSystemOrder.mem_freeDualSet_iff, Set.mem_iInter,

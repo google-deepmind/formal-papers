@@ -59,6 +59,8 @@ selecting the $z^2$-inverting regime.
   (1995), 256–276.
 
 All results in this module are proved under standard Lean axioms.
+* Stephen P. Humphries, Nathan L. Nicholson, *Difference sets disjoint from a subgroup II:
+  groups of order $4p^2$*, arXiv:2103.09892 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

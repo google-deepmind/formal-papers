@@ -47,6 +47,11 @@ $b$-metric spaces, under standard Lean axioms:
   `RectangularBMetric.not_isBMetric_one_starDist`,
   `RectangularBMetric.convergesTo_starDist_some`,
   `RectangularBMetric.not_isCauchySeq_starDist_some`.
+
+## References
+
+* Mohamed Rossafi, Abdelkarim Kari, *New fixed point theorems for $(\phi, F)-$contraction on
+  rectangular b-metric spaces*, arXiv:2201.05689 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

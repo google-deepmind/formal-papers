@@ -60,6 +60,12 @@ $\kappa : \mathrm{Cardinal}.\{u\}$:
   `Topology.isGammaKappaSpace_iff_hasKappaSingleSelection_omega_gamma`,
   `Topology.isGammaKappaSpace_iff_forall_continuous_centered`,
   `Topology.nonKappaProp_isGammaKappaSpace_eq_kappaPseudoIntersectionNumber`.
+
+## References
+
+* Ayelet Amsalem, Adi Jarden, Michał Pawlikowski, Piotr Szewczak, Boaz Tsaban, et al.,
+  *Combinatorial covering properties in an uncountable setting: canonical examples*,
+  arXiv:2606.16937 (2026) (source licensed under CC BY 4.0).
 -/
 
 open Cardinal Function Order Ordinal Set
@@ -89,22 +95,22 @@ private lemma nonKappaProp_eq_of_witness {κ : Cardinal.{u}}
 private lemma eval_le_isOpenCover {κ : Cardinal.{u}} (hκ : κ.IsRegular) {X : Type u}
     [TopologicalSpace X] {f : X → {g : KappaBaire κ | StrictMono g}} (hf : Continuous f)
     (α : κ.ord.ToType) :
-    (Set.range fun β : κ.ord.ToType ↦ {x : X | (f x).1 α ≤ β}).IsOpenCover := by
+    (Set.range fun β : κ.ord.ToType ↦ {x : X | (f x).val α ≤ β}).IsOpenCover := by
   refine Set.isOpenCover_iff.mpr ⟨?_, Set.eq_univ_iff_forall.mpr fun x ↦
-    Set.mem_sUnion.mpr ⟨_, ⟨(f x).1 α, rfl⟩, show (f x).1 α ≤ (f x).1 α from le_rfl⟩⟩
+    Set.mem_sUnion.mpr ⟨_, ⟨(f x).val α, rfl⟩, show (f x).val α ≤ (f x).val α from le_rfl⟩⟩
   rintro _ ⟨β, rfl⟩
   have hbox : IsOpen {g : KappaBaire κ | ∀ γ ∈ ({α} : Set κ.ord.ToType), g γ ∈ Set.Iic β} :=
     KappaBaire.isOpen_box (by simpa using one_lt_aleph0.trans_le hκ.aleph0_le)
-  have hpre : {x : X | (f x).1 α ≤ β} = (Subtype.val ∘ f) ⁻¹'
+  have hpre : {x : X | (f x).val α ≤ β} = (Subtype.val ∘ f) ⁻¹'
       {g : KappaBaire κ | ∀ γ ∈ ({α} : Set κ.ord.ToType), g γ ∈ Set.Iic β} := by ext x; simp
-  change IsOpen {x : X | (f x).1 α ≤ β}
-  rw [hpre]; exact hbox.preimage (continuous_subtype_val.comp hf)
+  change IsOpen {x : X | (f x).val α ≤ β}
+  rw [hpre]; exact hbox.preimage (continuous_subtypeVal.comp hf)
 
 private lemma largePowerset_range_eq_baire_range {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {X : Type u} (f : X → {x : KappaPowerset κ | #x.toSet = κ}) :
     let e := largePowersetHomeomorphStrictMonoBaire hκ
-    (fun y : {x : KappaPowerset κ | #x.toSet = κ} ↦ y.1.toSet) '' Set.range f =
-      Set.range '' Set.range (fun x ↦ (e (f x)).1.toFun) := by
+    (fun y : {x : KappaPowerset κ | #x.toSet = κ} ↦ y.val.toSet) '' Set.range f =
+      Set.range '' Set.range (fun x ↦ (e (f x)).val.toFun) := by
   intro e; ext s; simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, (range_largePowersetHomeomorphStrictMonoBaire hκ (f x)).trans hx⟩,
     fun ⟨x, hx⟩ ↦ ⟨x, (range_largePowersetHomeomorphStrictMonoBaire hκ (f x)).symm.trans hx⟩⟩
@@ -112,8 +118,9 @@ private lemma largePowerset_range_eq_baire_range {κ : Cardinal.{u}} (hκ : κ.I
 private lemma baire_range_eq_largePowerset_range {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {X : Type u} (f : X → {g : KappaBaire κ | StrictMono g}) :
     let e := largePowersetHomeomorphStrictMonoBaire hκ
-    (fun y : {x : KappaPowerset κ | #x.toSet = κ} ↦ y.1.toSet) '' Set.range (fun x ↦ e.symm (f x)) =
-      Set.range '' Set.range (fun x ↦ (f x).1.toFun) := by
+    (fun y : {x : KappaPowerset κ | #x.toSet =
+        κ} ↦ y.val.toSet) '' Set.range (fun x ↦ e.symm (f x)) =
+      Set.range '' Set.range (fun x ↦ (f x).val.toFun) := by
   intro e; ext s; simp only [Set.mem_image, Set.mem_range, exists_exists_eq_and]
   exact ⟨fun ⟨x, hx⟩ ↦ ⟨x, by simpa [e] using hx⟩, fun ⟨x, hx⟩ ↦ ⟨x, by simpa [e] using hx⟩⟩
 
@@ -122,12 +129,13 @@ private lemma exists_continuous_range_eq_of_subset_largeSubsets {κ : Cardinal.{
     #(KappaPowerset.ofSet '' A) = #A ∧
       ∃ f : (KappaPowerset.ofSet '' A : Set (KappaPowerset κ)) →
         {y : KappaPowerset κ | #y.toSet = κ},
-      Continuous f ∧ (fun y ↦ y.1.toSet) '' Set.range f = A := by
+      Continuous f ∧ (fun y ↦ y.val.toSet) '' Set.range f = A := by
   let f : (KappaPowerset.ofSet '' A : Set (KappaPowerset κ)) →
       {y : KappaPowerset κ | #y.toSet = κ} := fun s ↦
-    ⟨s.1, by obtain ⟨a, ha, heq⟩ := s.2; exact heq ▸ Cardinal.mem_largeSubsets_iff.mp (hA ha)⟩
+    ⟨s.val, by obtain ⟨a, ha, heq⟩ :=
+        s.property; exact heq ▸ Cardinal.mem_largeSubsets_iff.mp (hA ha)⟩
   refine ⟨Cardinal.mk_image_eq fun _ _ h ↦ congrArg KappaPowerset.toSet h, f,
-    continuous_subtype_val.subtype_mk _, Set.ext fun a ↦
+    continuous_subtypeVal.subtype_mk _, Set.ext fun a ↦
       ⟨by rintro ⟨_, ⟨⟨_, ⟨a', ha', rfl⟩⟩, rfl⟩, rfl⟩; exact ha',
        fun ha ↦ ⟨f ⟨KappaPowerset.ofSet a, a, ha, rfl⟩, Set.mem_range_self _, rfl⟩⟩⟩
 
@@ -137,42 +145,44 @@ private lemma mk_sdiff_nonempty_of_lt {α : Type u} {A B : Set α} {κ : Cardina
   exact hB.not_ge (hA.symm.trans_le (Cardinal.mk_le_mk_of_subset hemp))
 
 private lemma card_subtype_notMem_eq {α : Type u} {S : Set (Set α)} (x : α) :
-    #{V : S | x ∉ V.1} = #{W ∈ S | x ∉ W} :=
+    #{V : S | x ∉ V.val} = #{W ∈ S | x ∉ W} :=
   Cardinal.mk_congr
-    { toFun := fun V ↦ ⟨V.1.1, V.1.2, V.2⟩, invFun := fun W ↦ ⟨⟨W.1, W.2.1⟩, W.2.2⟩,
+    { toFun := fun V ↦ ⟨V.val.val, V.val.property, V.property⟩, invFun :=
+        fun W ↦ ⟨⟨W.val, W.property.1⟩, W.property.2⟩,
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
 
 private lemma exists_cofinal_fiber_of_card_lt {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {α : Type u} {g : κ.ord.ToType → α} (hlt : #(Set.range g) < κ) :
     ∃ α₀ : κ.ord.ToType, IsCofinal {β : κ.ord.ToType | g β = g α₀} := by
-  obtain ⟨W₀, hW₀⟩ := isCofinal_of_isCofinal_iUnion (s := fun W : Set.range g ↦ {β | g β = W.1})
-    (by rw [show (⋃ W : Set.range g, {β | g β = W.1}) = Set.univ by
+  obtain ⟨W₀, hW₀⟩ := isCofinal_of_isCofinal_iUnion (s := fun W : Set.range g ↦ {β | g β = W.val})
+    (by rw [show (⋃ W : Set.range g, {β | g β = W.val}) = Set.univ by
           ext β; simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
           exact ⟨⟨g β, β, rfl⟩, rfl⟩]; exact IsCofinal.univ)
     (by rw [Ordinal.cof_toType, hκ.cof_ord]; exact hlt)
-  obtain ⟨α₀, hα₀⟩ := W₀.2; exact ⟨α₀, hα₀ ▸ hW₀⟩
+  obtain ⟨α₀, hα₀⟩ := W₀.property; exact ⟨α₀, hα₀ ▸ hW₀⟩
 
 private lemma exists_bound_sUnion_of_subset_eval_le {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {X : Type u} {f : X → {g : KappaBaire κ | StrictMono g}} {α : κ.ord.ToType}
-    {𝒱 : Set (Set X)} (h𝒱sub : 𝒱 ⊆ Set.range fun β ↦ {x : X | (f x).1 α ≤ β})
-    (h𝒱card : #𝒱 < κ) : ∃ c : κ.ord.ToType, ∀ V ∈ 𝒱, ∀ x ∈ V, (f x).1 α ≤ c := by
+    {𝒱 : Set (Set X)} (h𝒱sub : 𝒱 ⊆ Set.range fun β ↦ {x : X | (f x).val α ≤ β})
+    (h𝒱card : #𝒱 < κ) : ∃ c : κ.ord.ToType, ∀ V ∈ 𝒱, ∀ x ∈ V, (f x).val α ≤ c := by
   classical
-  choose β_ hβ_ using fun V : 𝒱 ↦ h𝒱sub V.2
+  choose β_ hβ_ using fun V : 𝒱 ↦ h𝒱sub V.property
   obtain ⟨c, hc⟩ := (Cardinal.bddAbove_iff_mk_lt_of_isRegular hκ).mpr
     (Cardinal.mk_range_le.trans_lt h𝒱card : #(Set.range β_) < κ)
   refine ⟨c, fun V hV x hxV ↦ ?_⟩
-  have hsub : {y : X | (f y).1 α ≤ β_ ⟨V, hV⟩} = V := hβ_ ⟨V, hV⟩
-  exact (by rw [← hsub] at hxV; exact hxV : (f x).1 α ≤ β_ ⟨V, hV⟩).trans
+  have hsub : {y : X | (f y).val α ≤ β_ ⟨V, hV⟩} = V := hβ_ ⟨V, hV⟩
+  exact (by rw [← hsub] at hxV; exact hxV : (f x).val α ≤ β_ ⟨V, hV⟩).trans
     (hc (Set.mem_range_self (⟨V, hV⟩ : 𝒱)))
 
 private lemma card_range_eq_of_fibers_lt {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {α β : Type u} (hα : #α = κ) {f : α → β} (hfib : ∀ y ∈ Set.range f, #{a : α | f a = y} < κ) :
     #(Set.range f) = κ := by
   refine le_antisymm (Cardinal.mk_range_le.trans_eq hα) (not_lt.mp fun hlt ↦ ?_)
-  have huniv : (⋃ y : Set.range f, {a : α | f a = y.1}) = Set.univ :=
+  have huniv : (⋃ y : Set.range f, {a : α | f a = y.val}) = Set.univ :=
     Set.eq_univ_iff_forall.mpr fun a ↦ Set.mem_iUnion.mpr ⟨⟨f a, Set.mem_range_self a⟩, rfl⟩
   have hlt' : #(Set.univ : Set α) < κ :=
-    huniv ▸ (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ hlt).mpr fun y ↦ hfib y.1 y.2
+    huniv ▸ (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ hlt).mpr fun y ↦ hfib y.val
+        y.property
   rw [Cardinal.mk_univ, hα] at hlt'; exact hlt'.false
 
 private noncomputable def makeStrictMonoStep {κ : Cardinal.{u}} (hκ : κ.IsRegular)
@@ -190,7 +200,7 @@ private noncomputable def makeStrictMonoStep {κ : Cardinal.{u}} (hκ : κ.IsReg
         _ = α := (Order.mem_range_succ_of_not_isSuccPrelimit hsucc).choose_spec
     max (Order.succ (ih β hβα)) (f α)
   else
-    max (sSup (Set.range fun β : Set.Iio α ↦ ih β.1 β.2)) (f α)
+    max (sSup (Set.range fun β : Set.Iio α ↦ ih β.val β.property)) (f α)
 
 end Helpers
 
@@ -226,20 +236,20 @@ theorem exists_pairwise_disjoint_clopen_refinement {κ : Cardinal.{u}}
     exact ⟨fun _ ↦ ∅, fun _ ↦ isClopen_empty, fun _ _ _ ↦ disjoint_empty _,
       by rw [Set.iUnion_empty, hemp], fun _ hne ↦ False.elim (Set.not_nonempty_empty hne)⟩
   · obtain ⟨φ, hφ_surj⟩ := exists_surjective_ord_toType h𝒱ne h𝒱card
-    let W : κ.ord.ToType → Set X := fun ξ ↦ (φ ξ).1
-    have hW_clopen : ∀ ξ, IsClopen (W ξ) := fun ξ ↦ (h𝒱sub (φ ξ).2).1
+    let W : κ.ord.ToType → Set X := fun ξ ↦ (φ ξ).val
+    have hW_clopen : ∀ ξ, IsClopen (W ξ) := fun ξ ↦ (h𝒱sub (φ ξ).property).1
     have hW_cov : ⋃ ξ, W ξ = Set.univ := Set.eq_univ_iff_forall.mpr fun x ↦ by
       obtain ⟨V, hV, hxV⟩ := Set.mem_sUnion.mp (h𝒱cov.symm ▸ Set.mem_univ x)
       obtain ⟨ξ, hξ⟩ := hφ_surj ⟨V, hV⟩
       have hWξ : W ξ = V := congrArg Subtype.val hξ
       exact Set.mem_iUnion.mpr ⟨ξ, hWξ.symm ▸ hxV⟩
-    let D : κ.ord.ToType → Set X := fun ξ ↦ W ξ \ ⋃ η : Set.Iio ξ, W η.1
+    let D : κ.ord.ToType → Set X := fun ξ ↦ W ξ \ ⋃ η : Set.Iio ξ, W η.val
     refine ⟨D, fun ξ ↦ ?_, fun ξ₁ ξ₂ hne ↦ ?_, Set.eq_univ_iff_forall.mpr fun x ↦ ?_,
-      fun ξ _ ↦ let ⟨U, hU, hWU⟩ := (h𝒱sub (φ ξ).2).2; ⟨U, hU, Set.sdiff_subset.trans hWU⟩⟩
-    · refine ⟨(hW_clopen ξ).isClosed.sdiff (isOpen_iUnion fun η ↦ (hW_clopen η.1).isOpen), ?_⟩
-      change IsOpen (W ξ \ ⋃ η : Set.Iio ξ, W η.1); rw [Set.sdiff_eq, Set.compl_iUnion]
+      fun ξ _ ↦ let ⟨U, hU, hWU⟩ := (h𝒱sub (φ ξ).property).2; ⟨U, hU, Set.sdiff_subset.trans hWU⟩⟩
+    · refine ⟨(hW_clopen ξ).isClosed.sdiff (isOpen_iUnion fun η ↦ (hW_clopen η.val).isOpen), ?_⟩
+      change IsOpen (W ξ \ ⋃ η : Set.Iio ξ, W η.val); rw [Set.sdiff_eq, Set.compl_iUnion]
       exact (hW_clopen ξ).isOpen.inter (TopologicalSpace.IsPKappaSpace.isOpen_iInter_of_card_lt
-        (Cardinal.mk_Iio_lt_ord_toType ξ) fun η ↦ (hW_clopen η.1).isClosed.isOpen_compl)
+        (Cardinal.mk_Iio_lt_ord_toType ξ) fun η ↦ (hW_clopen η.val).isClosed.isOpen_compl)
     · rw [Function.onFun, Set.disjoint_left]; intro x hx₁ hx₂
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · exact hx₂.2 (Set.mem_iUnion.mpr ⟨⟨ξ₁, hlt⟩, hx₁.1⟩)
@@ -249,7 +259,7 @@ theorem exists_pairwise_disjoint_clopen_refinement {κ : Cardinal.{u}}
       refine Set.mem_iUnion.mpr ⟨WellFounded.min wellFounded_lt _ hne,
         WellFounded.min_mem wellFounded_lt _ hne, fun hmem ↦ ?_⟩
       obtain ⟨η, hη⟩ := Set.mem_iUnion.mp hmem
-      exact WellFounded.not_lt_min wellFounded_lt {ξ : κ.ord.ToType | x ∈ W ξ} hη η.2
+      exact WellFounded.not_lt_min wellFounded_lt {ξ : κ.ord.ToType | x ∈ W ξ} hη η.property
 
 /-- On a nonempty zero-dimensional $\kappa$-Lindelöf $P_\kappa$-space, every open cover admits a
 pairwise disjoint clopen refinement `{D ξ}` with every `D ξ` contained in some member of `𝒰`. -/
@@ -312,7 +322,7 @@ theorem makeStrictMono_isSuccLimit {κ : Cardinal.{u}} (hκ : κ.IsRegular) (f :
   have : Nonempty κ.ord.ToType := Cardinal.nonempty_ord_toType_of_isRegular hκ
   let := WellFoundedLT.toOrderBot κ.ord.ToType
   let := WellFoundedLT.conditionallyCompleteLinearOrderBot κ.ord.ToType
-  let S : Set κ.ord.ToType := Set.range fun β : Set.Iio α ↦ makeStrictMono hκ f β.1
+  let S : Set κ.ord.ToType := Set.range fun β : Set.Iio α ↦ makeStrictMono hκ f β.val
   have hS_eq : S = (makeStrictMono hκ f : κ.ord.ToType → κ.ord.ToType) '' Set.Iio α := by
     ext y; simp [S]
   have hS_ne : S.Nonempty := let ⟨β, hβ⟩ := hα.nonempty_Iio; ⟨makeStrictMono hκ f β, ⟨β, hβ⟩, rfl⟩
@@ -398,7 +408,7 @@ private lemma exists_refining_continuous_strictMonoBaire {κ : Cardinal.{u}} (h�
     ∃ (U : κ.ord.ToType → κ.ord.ToType → Set X)
       (ψ : X → {g : KappaBaire κ | StrictMono g}),
       (∀ α ξ, U α ξ ∈ 𝒰 α) ∧ Continuous ψ ∧
-        (∀ x α, ∃ ξ ≤ (ψ x).1 α, x ∈ U α ξ) := by
+        (∀ x α, ∃ ξ ≤ (ψ x).val α, x ∈ U α ξ) := by
   classical
   choose D hD_cl hD_disj hD_cov hD_ref using fun α ↦
     exists_pairwise_disjoint_clopen_refinement_of_nonempty hL (h𝒰 α)
@@ -409,7 +419,7 @@ private lemma exists_refining_continuous_strictMonoBaire {κ : Cardinal.{u}} (h�
   have hφ_cont : Continuous φ_baire := by
     rw [(KappaBaire.isTopologicalBasis_boxes hκ).continuous_iff]; rintro _ ⟨S, V, hS, rfl⟩
     have hpre : φ_baire ⁻¹' {g : KappaBaire κ | ∀ α ∈ S, g α ∈ V α} =
-        ⋂ α : S, ⋃ ξ ∈ V α.1, D α.1 ξ := by
+        ⋂ α : S, ⋃ ξ ∈ V α.val, D α.val ξ := by
       ext x; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_iInter,
         Set.mem_iUnion, exists_prop, Subtype.forall, φ_baire, KappaBaire.toFun_ofFun]
       refine ⟨fun h α hα ↦ ⟨φ x α, h α hα, hφ x α⟩, fun h α hα ↦ ?_⟩
@@ -417,7 +427,7 @@ private lemma exists_refining_continuous_strictMonoBaire {κ : Cardinal.{u}} (h�
       have heq : φ x α = ξ := by_contra fun hne ↦ Set.disjoint_left.mp (hD_disj α hne) (hφ x α) hxD
       rwa [heq]
     exact hpre ▸ TopologicalSpace.IsPKappaSpace.isOpen_iInter_of_card_lt hS
-      fun α ↦ isOpen_biUnion fun ξ _ ↦ (hD_cl α.1 ξ).isOpen
+      fun α ↦ isOpen_biUnion fun ξ _ ↦ (hD_cl α.val ξ).isOpen
   exact ⟨U, fun x ↦ ⟨makeStrictMono hκ (φ_baire x), strictMono_makeStrictMono hκ (φ_baire x)⟩,
     hU_mem, ((continuous_makeStrictMono hκ).comp hφ_cont).subtype_mk _,
     fun x α ↦ ⟨φ x α, le_makeStrictMono hκ (φ_baire x) α, hU_sub α (φ x α) (hφ x α)⟩⟩
@@ -431,15 +441,15 @@ section HurewiczCharacterization
 private lemma isBoundedModSmall_of_isKappaHurewicz_aux {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {X : Type u} [TopologicalSpace X] (hH : IsKappaHurewicz κ X)
     {f : X → {g : KappaBaire κ | StrictMono g}} (hf : Continuous f) :
-    Cardinal.IsBoundedModSmall κ (Set.range fun x ↦ (f x).1.toFun) := by
+    Cardinal.IsBoundedModSmall κ (Set.range fun x ↦ (f x).val.toFun) := by
   classical
-  let U : κ.ord.ToType → κ.ord.ToType → Set X := fun α β ↦ {x : X | (f x).1 α ≤ β}
+  let U : κ.ord.ToType → κ.ord.ToType → Set X := fun α β ↦ {x : X | (f x).val α ≤ β}
   let 𝒰 : κ.ord.ToType → Set (Set X) := fun α ↦ Set.range (U α)
   have h𝒰 : ∀ α, (𝒰 α).IsOpenCover := fun α ↦ eval_le_isOpenCover hκ hf α
   let I : Set κ.ord.ToType := {α | ∃ 𝒱₀ ⊆ 𝒰 α, #𝒱₀ < κ ∧ ⋃₀ 𝒱₀ = Set.univ}
   let J : Set κ.ord.ToType := Iᶜ
   rcases J.eq_empty_or_nonempty with hJe | ⟨α₀, hα₀J⟩
-  · have hpt : ∀ α : κ.ord.ToType, ∃ bα : κ.ord.ToType, ∀ x : X, (f x).1 α ≤ bα := fun α ↦ by
+  · have hpt : ∀ α : κ.ord.ToType, ∃ bα : κ.ord.ToType, ∀ x : X, (f x).val α ≤ bα := fun α ↦ by
       have hαI : α ∈ I := by by_contra hnot; have hm : α ∈ J := hnot; rw [hJe] at hm; exact hm
       obtain ⟨𝒱₀, h𝒱₀sub, h𝒱₀card, h𝒱₀cov⟩ := hαI
       obtain ⟨bα, hbα⟩ := exists_bound_sUnion_of_subset_eval_le hκ h𝒱₀sub h𝒱₀card
@@ -455,7 +465,7 @@ private lemma isBoundedModSmall_of_isKappaHurewicz_aux {κ : Cardinal.{u}} (hκ 
         by simpa using one_lt_aleph0.trans_le hκ.aleph0_le, Set.eq_univ_iff_forall.mpr fun x ↦ ?_⟩
       obtain ⟨V, hV, hxV⟩ := Set.mem_sUnion.mp (h𝒱₀cov.symm ▸ Set.mem_univ x)
       exact Set.mem_sUnion.mpr ⟨U γ bα, Set.mem_singleton _,
-        ((f x).2.monotone hγα).trans (hbα V hV x hxV)⟩
+        ((f x).property.monotone hγα).trans (hbα V hV x hxV)⟩
     have hI_lt : #I < κ := (Cardinal.mk_le_mk_of_subset fun α hα ↦ by
       by_contra hle; exact hα₀J (hI_lower (not_lt.mp hle) hα)).trans_lt
       (Cardinal.mk_Iio_lt_ord_toType α₀)
@@ -463,26 +473,26 @@ private lemma isBoundedModSmall_of_isKappaHurewicz_aux {κ : Cardinal.{u}} (hκ 
       ⟨max γ α₀, fun hmem ↦ hα₀J (hI_lower (le_max_right γ α₀) hmem), le_max_left γ α₀⟩
     have : IsRegularCardinalOrder κ.ord.ToType := Cardinal.isRegularCardinalOrder_ord_toType hκ
     let j_iso : κ.ord.ToType ≃o J := Order.enum J hJ_cof
-    let j : κ.ord.ToType → κ.ord.ToType := fun ξ ↦ (j_iso ξ).1
+    let j : κ.ord.ToType → κ.ord.ToType := fun ξ ↦ (j_iso ξ).val
     obtain ⟨𝒱, h𝒱, hres⟩ := (isKappaHurewicz_iff.mp hH) (fun ξ ↦ 𝒰 (j ξ)) fun ξ ↦ h𝒰 (j ξ)
-    have hgam := hres.resolve_right fun ⟨ξ, hξ⟩ ↦ (j_iso ξ).2 ⟨𝒱 ξ, (h𝒱 ξ).1, (h𝒱 ξ).2, hξ⟩
+    have hgam := hres.resolve_right fun ⟨ξ, hξ⟩ ↦ (j_iso ξ).property ⟨𝒱 ξ, (h𝒱 ξ).1, (h𝒱 ξ).2, hξ⟩
     let R : Set (Set X) := Set.range fun ξ ↦ ⋃₀ 𝒱 ξ
     have hR_gam : IsGammaKappaCover κ R := (mem_gammaKappaCovers_iff.mp hgam).2
-    choose ψ hψ using fun W : R ↦ W.2
+    choose ψ hψ using fun W : R ↦ W.property
     have hψ_inj : Injective ψ := fun W₁ W₂ heq ↦
       Subtype.ext ((hψ W₁).symm.trans (by rw [heq]; exact hψ W₂))
     let A : Set κ.ord.ToType := Set.range ψ
     have hA_cof : IsCofinal A := (Cardinal.isCofinal_iff_mk_eq_of_isRegular hκ).mpr
       (by rw [Cardinal.mk_range_eq ψ hψ_inj, (isGammaKappaCover_iff.mp hR_gam).1])
     let φ : κ.ord.ToType → κ.ord.ToType := Subtype.val ∘ Order.enum A hA_cof
-    have hφ_mono : StrictMono φ := (Subtype.strictMono_coe _).comp (Order.enum A hA_cof).strictMono
+    have hφ_mono : StrictMono φ := (Subtype.val_strictMono _).comp (Order.enum A hA_cof).strictMono
     have hW_inj : Injective (fun η ↦ ⋃₀ 𝒱 (φ η)) := fun η₁ η₂ heq ↦ by
-      obtain ⟨W₁, hW₁⟩ := (Order.enum A hA_cof η₁).2
-      obtain ⟨W₂, hW₂⟩ := (Order.enum A hA_cof η₂).2
-      have h1 : ⋃₀ 𝒱 (φ η₁) = W₁.1 := by
-        change ⋃₀ 𝒱 (Order.enum A hA_cof η₁).1 = W₁.1; rw [← hW₁]; exact hψ W₁
-      have h2 : ⋃₀ 𝒱 (φ η₂) = W₂.1 := by
-        change ⋃₀ 𝒱 (Order.enum A hA_cof η₂).1 = W₂.1; rw [← hW₂]; exact hψ W₂
+      obtain ⟨W₁, hW₁⟩ := (Order.enum A hA_cof η₁).property
+      obtain ⟨W₂, hW₂⟩ := (Order.enum A hA_cof η₂).property
+      have h1 : ⋃₀ 𝒱 (φ η₁) = W₁.val := by
+        change ⋃₀ 𝒱 (Order.enum A hA_cof η₁).val = W₁.val; rw [← hW₁]; exact hψ W₁
+      have h2 : ⋃₀ 𝒱 (φ η₂) = W₂.val := by
+        change ⋃₀ 𝒱 (Order.enum A hA_cof η₂).val = W₂.val; rw [← hW₂]; exact hψ W₂
       exact hφ_mono.injective (hW₁.symm.trans
         (congrArg ψ (Subtype.ext (h1.symm.trans (heq.trans h2))) |>.trans hW₂))
     choose c hc using fun ξ ↦ exists_bound_sUnion_of_subset_eval_le hκ (h𝒱 ξ).1 (h𝒱 ξ).2
@@ -491,26 +501,27 @@ private lemma isBoundedModSmall_of_isKappaHurewicz_aux {κ : Cardinal.{u}} (hκ 
     refine ⟨b, fun _ ⟨x, hx⟩ ↦ hx ▸ (Cardinal.leModSmall_iff).mpr ?_⟩
     have hnot_lt : #{η : κ.ord.ToType | x ∉ ⋃₀ 𝒱 (φ η)} < κ := by
       let g : {η : κ.ord.ToType | x ∉ ⋃₀ 𝒱 (φ η)} → {W ∈ R | x ∉ W} :=
-        fun η ↦ ⟨⋃₀ 𝒱 (φ η.1), Set.mem_range_self _, η.2⟩
+        fun η ↦ ⟨⋃₀ 𝒱 (φ η.val), Set.mem_range_self _, η.property⟩
       have hg_inj : Injective g := fun _ _ heq ↦ Subtype.ext (hW_inj (congrArg Subtype.val heq))
       exact (Cardinal.mk_le_of_injective hg_inj).trans_lt ((isGammaKappaCover_iff.mp hR_gam).2 x)
-    have hJ_lt : #{α : κ.ord.ToType | α ∈ J ∧ b α < (f x).1 α} < κ := by
-      let g : {α : κ.ord.ToType | α ∈ J ∧ b α < (f x).1 α} →
+    have hJ_lt : #{α : κ.ord.ToType | α ∈ J ∧ b α < (f x).val α} < κ := by
+      let g : {α : κ.ord.ToType | α ∈ J ∧ b α < (f x).val α} →
           {η : κ.ord.ToType | x ∉ ⋃₀ 𝒱 (φ η)} := fun α ↦
-        ⟨j_iso.symm ⟨α.1, α.2.1⟩, fun hx ↦ by
-          let η := j_iso.symm ⟨α.1, α.2.1⟩
+        ⟨j_iso.symm ⟨α.val, α.property.1⟩, fun hx ↦ by
+          let η := j_iso.symm ⟨α.val, α.property.1⟩
           obtain ⟨V, hV, hxV⟩ := Set.mem_sUnion.mp hx
           have h1 := hc (φ η) V hV x hxV
-          have h2 : (f x).1 (j η) ≤ (f x).1 (j (φ η)) :=
-            (f x).2.monotone (j_iso.monotone (hφ_mono.id_le η))
-          have hjη : j η = α.1 := congrArg Subtype.val (j_iso.apply_symm_apply ⟨α.1, α.2.1⟩)
-          have hbα : b α.1 = c (φ η) := by simp [b, α.2.1, η]
-          exact (hbα ▸ α.2.2).not_ge ((hjη ▸ h2).trans h1)⟩
+          have h2 : (f x).val (j η) ≤ (f x).val (j (φ η)) :=
+            (f x).property.monotone (j_iso.monotone (hφ_mono.id_le η))
+          have hjη : j η = α.val :=
+              congrArg Subtype.val (j_iso.apply_symm_apply ⟨α.val, α.property.1⟩)
+          have hbα : b α.val = c (φ η) := by simp [b, α.property.1, η]
+          exact (hbα ▸ α.property.2).not_ge ((hjη ▸ h2).trans h1)⟩
       have hg_inj : Injective g := fun α₁ α₂ heq ↦ Subtype.ext <|
-        congrArg (fun p : J ↦ p.1) (j_iso.symm.injective (congrArg Subtype.val heq))
+        congrArg (fun p : J ↦ p.val) (j_iso.symm.injective (congrArg Subtype.val heq))
       exact (Cardinal.mk_le_of_injective hg_inj).trans_lt hnot_lt
-    have hsub : {α : κ.ord.ToType | b α < (f x).1 α} ⊆
-        I ∪ {α : κ.ord.ToType | α ∈ J ∧ b α < (f x).1 α} := fun α hlt ↦
+    have hsub : {α : κ.ord.ToType | b α < (f x).val α} ⊆
+        I ∪ {α : κ.ord.ToType | α ∈ J ∧ b α < (f x).val α} := fun α hlt ↦
       if hα : α ∈ J then Or.inr ⟨hα, hlt⟩ else Or.inl (not_not.mp hα)
     exact (Cardinal.mk_le_mk_of_subset hsub).trans_lt
       ((Cardinal.mk_union_le _ _).trans_lt (Cardinal.add_lt_of_lt hκ.aleph0_le hI_lt hJ_lt))
@@ -523,7 +534,7 @@ theorem isKappaHurewicz_iff_isKappaLindelof_and_bounded_baire {κ : Cardinal.{u}
     [TopologicalSpace.IsPKappaSpace κ X] :
     IsKappaHurewicz κ X ↔
       IsKappaLindelof κ X ∧ ∀ f : X → {g : KappaBaire κ | StrictMono g},
-        Continuous f → Cardinal.IsBoundedModSmall κ (Set.range fun x ↦ (f x).1.toFun) := by
+        Continuous f → Cardinal.IsBoundedModSmall κ (Set.range fun x ↦ (f x).val.toFun) := by
   refine ⟨fun hH ↦ ⟨hH.isKappaMenger.isKappaLindelof hκ,
     fun f hf ↦ isBoundedModSmall_of_isKappaHurewicz_aux hκ hH hf⟩, fun ⟨hL, hbdd⟩ ↦ ?_⟩
   rcases isEmpty_or_nonempty X with hXe | hXne
@@ -541,7 +552,7 @@ theorem isKappaHurewicz_iff_isKappaLindelof_and_bounded_baire {κ : Cardinal.{u}
        Cardinal.mk_image_le.trans_lt (Cardinal.mk_Iic_lt_of_isRegular hκ (b α))⟩
     let g : κ.ord.ToType → Set X := fun α ↦ ⋃₀ 𝒱 α
     have hx_lt : ∀ x : X, #{α : κ.ord.ToType | x ∉ g α} < κ := fun x ↦ by
-      have hsub : {α : κ.ord.ToType | x ∉ g α} ⊆ {α : κ.ord.ToType | b α < (ψ x).1 α} := by
+      have hsub : {α : κ.ord.ToType | x ∉ g α} ⊆ {α : κ.ord.ToType | b α < (ψ x).val α} := by
         intro α hx; by_contra hle; obtain ⟨ξ, hξψ, hxU⟩ := hU_cov x α
         exact hx (Set.mem_sUnion.mpr ⟨U α ξ, ⟨ξ, hξψ.trans (not_lt.mp hle), rfl⟩, hxU⟩)
       exact (Cardinal.mk_le_mk_of_subset hsub).trans_lt
@@ -576,14 +587,14 @@ theorem isKappaHurewicz_iff_isKappaLindelof_and_bounded {κ : Cardinal.{u}} (hκ
     IsKappaHurewicz κ X ↔
       IsKappaLindelof κ X ∧ ∀ f : X → {x : KappaPowerset κ | #x.toSet = κ},
         Continuous f →
-        Cardinal.IsBoundedLargeSubsets κ ((fun y ↦ y.1.toSet) '' Set.range f) := by
+        Cardinal.IsBoundedLargeSubsets κ ((fun y ↦ y.val.toSet) '' Set.range f) := by
   rw [isKappaHurewicz_iff_isKappaLindelof_and_bounded_baire hκ]
   let e := largePowersetHomeomorphStrictMonoBaire hκ
   refine and_congr_right fun _ ↦ ⟨fun h f hf ↦ ?_, fun h f hf ↦ ?_⟩
   · rw [largePowerset_range_eq_baire_range hκ f,
-      Cardinal.isBoundedLargeSubsets_range_iff (by rintro _ ⟨x, rfl⟩; exact (e (f x)).2)]
+      Cardinal.isBoundedLargeSubsets_range_iff (by rintro _ ⟨x, rfl⟩; exact (e (f x)).property)]
     exact h (fun x ↦ e (f x)) (e.continuous.comp hf)
-  · rw [← Cardinal.isBoundedLargeSubsets_range_iff (by rintro _ ⟨x, rfl⟩; exact (f x).2),
+  · rw [← Cardinal.isBoundedLargeSubsets_range_iff (by rintro _ ⟨x, rfl⟩; exact (f x).property),
       ← baire_range_eq_largePowerset_range hκ f]
     exact h (fun x ↦ e.symm (f x)) (e.symm.continuous.comp hf)
 
@@ -609,7 +620,7 @@ theorem isKappaHurewicz_iUnion {κ : Cardinal.{u}} (hκ : κ.IsRegular) {X : Typ
       obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.mp (h𝒱cov ξ hxξ)
       exact Set.mem_sUnion.mpr ⟨U, Set.mem_iUnion.mpr ⟨ξ, hU⟩, hxU⟩
   · choose b hb using fun ξ ↦
-      isBoundedModSmall_of_isKappaHurewicz_aux hκ (hS ξ) (hf.comp continuous_subtype_val)
+      isBoundedModSmall_of_isKappaHurewicz_aux hκ (hS ξ) (hf.comp continuous_subtypeVal)
     obtain ⟨B, hB⟩ := Cardinal.isBoundedModSmall_of_card_lt_kappaBoundingNumber
       ((Cardinal.mk_range_le.trans_eq (Cardinal.mk_ord_toType κ)).trans_lt
         (Cardinal.kappa_lt_kappaBoundingNumber hκ))
@@ -678,7 +689,7 @@ theorem exists_bound_gammaKappa_seq_of_card_lt_kappaBoundingNumber {κ : Cardina
   have hpt : ∀ (x : X) (α : κ.ord.ToType), ∃ ξ₀ : κ.ord.ToType, ∀ ξ, ξ₀ ≤ ξ → x ∈ U α ξ := by
     intro x α
     let g : {ξ : κ.ord.ToType | x ∉ U α ξ} → {V ∈ Set.range (U α) | x ∉ V} :=
-      fun ξ ↦ ⟨U α ξ.1, Set.mem_range_self ξ.1, ξ.2⟩
+      fun ξ ↦ ⟨U α ξ.val, Set.mem_range_self ξ.val, ξ.property⟩
     have hg_inj : Injective g := fun _ _ heq ↦ Subtype.ext (hU_inj α (congrArg Subtype.val heq))
     obtain ⟨γ, hγ⟩ := (Cardinal.bddAbove_iff_mk_lt_of_isRegular hκ).mpr
       ((Cardinal.mk_le_of_injective hg_inj).trans_lt ((isGammaKappaCover_iff.mp (hU_gam α)).2 x))
@@ -711,15 +722,15 @@ theorem hasKappaSingleSelection_gamma_of_card_lt_kappaBoundingNumber {κ : Cardi
   let e : ∀ α : κ.ord.ToType, κ.ord.ToType ≃ 𝒰 α := fun α ↦
     Classical.choice (Cardinal.eq.mp ((Cardinal.mk_ord_toType κ).trans
       (isGammaKappaCover_iff.mp (mem_gammaKappaCovers_iff.mp (h𝒰 α)).2).1.symm))
-  let U : κ.ord.ToType → κ.ord.ToType → Set X := fun α ξ ↦ (e α ξ).1
+  let U : κ.ord.ToType → κ.ord.ToType → Set X := fun α ξ ↦ (e α ξ).val
   have hU_inj : ∀ α, Injective (U α) := fun α ↦ Subtype.val_injective.comp (e α).injective
   have hU_range : ∀ α, Set.range (U α) = 𝒰 α := fun α ↦ by
-    ext V; exact ⟨fun ⟨ξ, hξ⟩ ↦ hξ ▸ (e α ξ).2, fun hV ↦ ⟨(e α).symm ⟨V, hV⟩, by simp [U]⟩⟩
+    ext V; exact ⟨fun ⟨ξ, hξ⟩ ↦ hξ ▸ (e α ξ).property, fun hV ↦ ⟨(e α).symm ⟨V, hV⟩, by simp [U]⟩⟩
   obtain ⟨b, hb⟩ := exists_bound_gammaKappa_seq_of_card_lt_kappaBoundingNumber hκ hX U hU_inj
     fun α ↦ by rw [hU_range α]; exact (mem_gammaKappaCovers_iff.mp (h𝒰 α)).2
   have hstep : ∀ (α : κ.ord.ToType) (ih : ∀ β < α, κ.ord.ToType),
       ∃ ξ : κ.ord.ToType, b α ≤ ξ ∧ ∀ β (hβ : β < α), U α ξ ≠ U β (ih β hβ) := fun α ih ↦ by
-    let F : Set (Set X) := Set.range fun β : Set.Iio α ↦ U β.1 (ih β.1 β.2)
+    let F : Set (Set X) := Set.range fun β : Set.Iio α ↦ U β.val (ih β.val β.property)
     have hIci_card : #(Set.Ici (b α)) = κ := (Cardinal.isCofinal_iff_mk_eq_of_isRegular hκ).mp
       fun γ ↦ ⟨max γ (b α), Set.mem_Ici.mpr (le_max_right _ _), le_max_left _ _⟩
     have himg_card : #(U α '' Set.Ici (b α)) = κ := by
@@ -736,8 +747,8 @@ theorem hasKappaSingleSelection_gamma_of_card_lt_kappaBoundingNumber {κ : Cardi
     · exact ((hc_spec α₂).2 α₁ hlt heq.symm).elim
     · rfl
     · exact ((hc_spec α₁).2 α₂ hgt heq).elim
-  refine ⟨fun α ↦ U α (c α), fun α ↦ (e α (c α)).2, (mem_gammaKappaCovers_iff).mpr
-    ⟨fun _ ⟨α, hα⟩ ↦ hα ▸ (mem_gammaKappaCovers_iff.mp (h𝒰 α)).1 _ (e α (c α)).2,
+  refine ⟨fun α ↦ U α (c α), fun α ↦ (e α (c α)).property, (mem_gammaKappaCovers_iff).mpr
+    ⟨fun _ ⟨α, hα⟩ ↦ hα ▸ (mem_gammaKappaCovers_iff.mp (h𝒰 α)).1 _ (e α (c α)).property,
       (hb c (Cardinal.leModSmall_of_le hκ.pos fun α ↦ (hc_spec α).1)).2 hc_inj⟩⟩
 
 /-- For regular `κ`, every $\kappa$-Lindelöf space satisfying
@@ -761,12 +772,13 @@ theorem hasKappaSingleSelection_gamma_implies_isKappaHurewicz {κ : Cardinal.{u}
       by_contra! hlt; exact hex ⟨α, 𝒰' α, h𝒰'sub α, hlt, h𝒰'cov α⟩
     let e : ∀ α : κ.ord.ToType, κ.ord.ToType ≃ 𝒰' α := fun α ↦
       Classical.choice (Cardinal.eq.mp ((Cardinal.mk_ord_toType κ).trans (h𝒰'card α).symm))
-    let W : κ.ord.ToType → κ.ord.ToType → Set X := fun α ξ ↦ (e α ξ).1
+    let W : κ.ord.ToType → κ.ord.ToType → Set X := fun α ξ ↦ (e α ξ).val
     let G : κ.ord.ToType → κ.ord.ToType → Set X := fun α β ↦ ⋃ ξ ∈ Set.Iio β, W α ξ
     have hG_gam : ∀ α, Set.range (G α) ∈ gammaKappaCovers κ X := fun α ↦ by
       refine (mem_gammaKappaCovers_iff).mpr ⟨?_, (isGammaKappaCover_iff).mpr ⟨?_, fun x ↦ ?_⟩⟩
       · rintro _ ⟨β, rfl⟩
-        exact isOpen_biUnion fun ξ _ ↦ (Set.isOpenCover_iff.mp (h𝒰 α)).1 _ (h𝒰'sub α (e α ξ).2)
+        exact isOpen_biUnion fun ξ _ ↦ (Set.isOpenCover_iff.mp (h𝒰 α)).1 _ (h𝒰'sub α
+            (e α ξ).property)
       · refine le_antisymm (Cardinal.mk_range_le.trans_eq (Cardinal.mk_ord_toType κ)) ?_
         by_contra! hlt
         obtain ⟨β₀, hβ₀⟩ := exists_cofinal_fiber_of_card_lt hκ hlt
@@ -780,7 +792,7 @@ theorem hasKappaSingleSelection_gamma_implies_isKappaHurewicz {κ : Cardinal.{u}
             ⟨ξ, Set.mem_Iio.mpr (hξβ₁.trans_le hβ₁β), by simpa [W, ξ] using hxU⟩
           rwa [hβeq] at hxG
         exact hex ⟨α, (W α) '' Set.Iio β₀,
-          by rintro _ ⟨ξ, _, rfl⟩; exact h𝒰'sub α (e α ξ).2,
+          by rintro _ ⟨ξ, _, rfl⟩; exact h𝒰'sub α (e α ξ).property,
           Cardinal.mk_image_le.trans_lt (Cardinal.mk_Iio_lt_ord_toType β₀),
           by rw [Set.sUnion_image]; exact hV₀_univ⟩
       · obtain ⟨U, hU, hxU⟩ := Set.mem_sUnion.mp ((h𝒰'cov α).symm ▸ Set.mem_univ x)
@@ -795,7 +807,7 @@ theorem hasKappaSingleSelection_gamma_implies_isKappaHurewicz {κ : Cardinal.{u}
       hG_gam
     choose β hβ using hu_mem
     refine ⟨fun α ↦ (W α) '' Set.Iio (β α), fun α ↦
-      ⟨by rintro _ ⟨ξ, _, rfl⟩; exact h𝒰'sub α (e α ξ).2,
+      ⟨by rintro _ ⟨ξ, _, rfl⟩; exact h𝒰'sub α (e α ξ).property,
        Cardinal.mk_image_le.trans_lt (Cardinal.mk_Iio_lt_ord_toType (β α))⟩, Or.inl ?_⟩
     have heq : (fun α ↦ ⋃₀ ((W α) '' Set.Iio (β α))) = u := funext fun α ↦ by
       rw [Set.sUnion_image]; exact hβ α
@@ -825,10 +837,10 @@ section MengerCharacterization
 private lemma not_isDominatingModSmall_of_isKappaMenger_aux {κ : Cardinal.{u}} (hκ : κ.IsRegular)
     {X : Type u} [TopologicalSpace X] (hM : IsKappaMenger κ X)
     {f : X → {g : KappaBaire κ | StrictMono g}} (hf : Continuous f) :
-    ¬ Cardinal.IsDominatingModSmall κ (Set.range fun x ↦ (f x).1.toFun) := by
+    ¬ Cardinal.IsDominatingModSmall κ (Set.range fun x ↦ (f x).val.toFun) := by
   classical
   have : NoMaxOrder κ.ord.ToType := Cardinal.noMaxOrder_ord_toType hκ
-  let 𝒰 : κ.ord.ToType → Set (Set X) := fun α ↦ Set.range fun β ↦ {x : X | (f x).1 α ≤ β}
+  let 𝒰 : κ.ord.ToType → Set (Set X) := fun α ↦ Set.range fun β ↦ {x : X | (f x).val α ≤ β}
   have h𝒰 : ∀ α, (𝒰 α).IsOpenCover := fun α ↦ eval_le_isOpenCover hκ hf α
   let e : κ.ord.ToType × κ.ord.ToType ≃ κ.ord.ToType := Classical.choice (Cardinal.eq.mp
     (by rw [Cardinal.mk_prod, Cardinal.lift_id, Cardinal.mk_ord_toType,
@@ -836,21 +848,21 @@ private lemma not_isDominatingModSmall_of_isKappaMenger_aux {κ : Cardinal.{u}} 
   choose 𝒱 h𝒱_sub h𝒱_cov using fun η : κ.ord.ToType ↦
     (isKappaMenger_iff.mp hM) (fun ξ ↦ 𝒰 (e (η, ξ))) fun ξ ↦ h𝒰 (e (η, ξ))
   have hb_ex : ∀ α : κ.ord.ToType, ∃ bα : κ.ord.ToType,
-      ∀ V ∈ 𝒱 (e.symm α).1 (e.symm α).2, ∀ x ∈ V, (f x).1 α < bα := fun α ↦ by
+      ∀ V ∈ 𝒱 (e.symm α).1 (e.symm α).2, ∀ x ∈ V, (f x).val α < bα := fun α ↦ by
     let p := e.symm α
     obtain ⟨u, hu⟩ := exists_bound_sUnion_of_subset_eval_le hκ (h𝒱_sub p.1 p.2).1 (h𝒱_sub p.1 p.2).2
     obtain ⟨bα, hub⟩ := exists_gt u
     exact ⟨bα, fun V hV x hxV ↦ (e.apply_symm_apply α ▸ hu V hV x hxV).trans_lt hub⟩
   choose b hb using hb_ex
   intro hdom; obtain ⟨_, ⟨x, rfl⟩, hbx⟩ := (Cardinal.isDominatingModSmall_iff.mp hdom) b
-  have hex_ξ : ∀ η : κ.ord.ToType, ∃ ξ : κ.ord.ToType, (f x).1 (e (η, ξ)) < b (e (η, ξ)) := by
+  have hex_ξ : ∀ η : κ.ord.ToType, ∃ ξ : κ.ord.ToType, (f x).val (e (η, ξ)) < b (e (η, ξ)) := by
     intro η
     obtain ⟨V, hV, hxV⟩ := Set.mem_sUnion.mp ((Set.isOpenCover_iff.mp (h𝒱_cov η)).2.symm ▸
       Set.mem_univ x)
     obtain ⟨ξ, hVξ⟩ := Set.mem_iUnion.mp hV
     exact ⟨ξ, hb (e (η, ξ)) V (by simpa only [Equiv.symm_apply_apply] using hVξ) x hxV⟩
   choose ξ hξ using hex_ξ
-  let ι : κ.ord.ToType → {α : κ.ord.ToType | (f x).1 α < b α} := fun η ↦ ⟨e (η, ξ η), hξ η⟩
+  let ι : κ.ord.ToType → {α : κ.ord.ToType | (f x).val α < b α} := fun η ↦ ⟨e (η, ξ η), hξ η⟩
   exact (Cardinal.leModSmall_iff.mp hbx).not_ge ((Cardinal.mk_ord_toType κ).symm.trans_le
     (Cardinal.mk_le_of_injective (f := ι) fun _ _ heq ↦
       congrArg Prod.fst (e.injective (congrArg Subtype.val heq))))
@@ -863,7 +875,7 @@ theorem isKappaMenger_iff_isKappaLindelof_and_not_dominating_baire {κ : Cardina
     [TopologicalSpace.IsPKappaSpace κ X] :
     IsKappaMenger κ X ↔
       IsKappaLindelof κ X ∧ ∀ f : X → {g : KappaBaire κ | StrictMono g},
-        Continuous f → ¬ Cardinal.IsDominatingModSmall κ (Set.range fun x ↦ (f x).1.toFun) := by
+        Continuous f → ¬ Cardinal.IsDominatingModSmall κ (Set.range fun x ↦ (f x).val.toFun) := by
   refine ⟨fun hM ↦ ⟨hM.isKappaLindelof hκ,
     fun f hf ↦ not_isDominatingModSmall_of_isKappaMenger_aux hκ hM hf⟩, fun ⟨hL, hndom⟩ ↦ ?_⟩
   rcases isEmpty_or_nonempty X with hXe | hXne
@@ -882,7 +894,7 @@ theorem isKappaMenger_iff_isKappaLindelof_and_not_dominating_baire {κ : Cardina
     · obtain ⟨α, hWα⟩ := Set.mem_iUnion.mp hW; obtain ⟨ξ, _, rfl⟩ := hWα
       exact (Set.isOpenCover_iff.mp (h𝒰 α)).1 _ (hU_mem α ξ)
     · have hcard := Cardinal.not_leModSmall_iff_ltFreqLarge.mp (hb _ (Set.mem_range_self x))
-      have hne : {α : κ.ord.ToType | (ψ x).1 α < b α}.Nonempty := by_contra fun hemp ↦ by
+      have hne : {α : κ.ord.ToType | (ψ x).val α < b α}.Nonempty := by_contra fun hemp ↦ by
         rw [Set.not_nonempty_iff_eq_empty] at hemp; rw [hemp, Cardinal.mk_eq_zero] at hcard
         exact hκ.ne_zero hcard.symm
       obtain ⟨α, hα⟩ := hne; obtain ⟨ξ, hξψ, hxU⟩ := hU_cov x α
@@ -898,14 +910,16 @@ theorem isKappaMenger_iff_isKappaLindelof_and_not_dominating {κ : Cardinal.{u}}
     IsKappaMenger κ X ↔
       IsKappaLindelof κ X ∧ ∀ f : X → {x : KappaPowerset κ | #x.toSet = κ},
         Continuous f →
-        ¬ Cardinal.IsDominatingLargeSubsets κ ((fun y ↦ y.1.toSet) '' Set.range f) := by
+        ¬ Cardinal.IsDominatingLargeSubsets κ ((fun y ↦ y.val.toSet) '' Set.range f) := by
   rw [isKappaMenger_iff_isKappaLindelof_and_not_dominating_baire hκ]
   let e := largePowersetHomeomorphStrictMonoBaire hκ
   refine and_congr_right fun _ ↦ ⟨fun h f hf ↦ ?_, fun h f hf ↦ ?_⟩
   · rw [largePowerset_range_eq_baire_range hκ f,
-      Cardinal.isDominatingLargeSubsets_range_iff hκ (by rintro _ ⟨x, rfl⟩; exact (e (f x)).2)]
+      Cardinal.isDominatingLargeSubsets_range_iff hκ (by rintro _ ⟨x, rfl⟩; exact (e
+          (f x)).property)]
     exact h (fun x ↦ e (f x)) (e.continuous.comp hf)
-  · rw [← Cardinal.isDominatingLargeSubsets_range_iff hκ (by rintro _ ⟨x, rfl⟩; exact (f x).2),
+  · rw [← Cardinal.isDominatingLargeSubsets_range_iff hκ (by rintro _ ⟨x, rfl⟩; exact
+      (f x).property),
       ← baire_range_eq_largePowerset_range hκ f]
     exact h (fun x ↦ e.symm (f x)) (e.symm.continuous.comp hf)
 
@@ -944,21 +958,21 @@ private lemma gammaKappaCover_of_refines {κ : Cardinal.{u}} (hκ : κ.IsRegular
     ∃ 𝒱 ⊆ 𝒰, 𝒱 ∈ gammaKappaCovers κ X := by
   classical
   have h𝒱'g := (mem_gammaKappaCovers_iff.mp h𝒱').2
-  choose φ hφU hφsub using fun V : 𝒱' ↦ href V.1 V.2
+  choose φ hφU hφsub using fun V : 𝒱' ↦ href V.val V.property
   have hfiber_lt : ∀ U ∈ Set.range φ, #{V : 𝒱' | φ V = U} < κ := fun U ⟨V₀, hV₀⟩ ↦ by
     subst hV₀
     have hex : ∃ x : X, x ∉ φ V₀ :=
       by_contra fun h ↦ h𝒰_univ (Set.eq_univ_iff_forall.mpr (not_exists_not.mp h) ▸ hφU V₀)
     obtain ⟨x, hx⟩ := hex
     let g : {V : 𝒱' | φ V = φ V₀} → {W ∈ 𝒱' | x ∉ W} :=
-      fun V ↦ ⟨V.1.1, V.1.2, fun hxV ↦ hx (V.2 ▸ hφsub V.1 hxV)⟩
+      fun V ↦ ⟨V.val.val, V.val.property, fun hxV ↦ hx (V.property ▸ hφsub V.val hxV)⟩
     have hg_inj : Injective g := fun _ _ heq ↦
-      Subtype.ext (Subtype.ext (congrArg (fun p : {W ∈ 𝒱' | x ∉ W} ↦ p.1) heq))
+      Subtype.ext (Subtype.ext (congrArg (fun p : {W ∈ 𝒱' | x ∉ W} ↦ p.val) heq))
     exact (Cardinal.mk_le_of_injective hg_inj).trans_lt ((isGammaKappaCover_iff.mp h𝒱'g).2 x)
   refine ⟨Set.range φ, Set.range_subset_iff.mpr hφU, (mem_gammaKappaCovers_iff).mpr
     ⟨fun _ ⟨V, hV⟩ ↦ hV ▸ h𝒰_open _ (hφU V), (isGammaKappaCover_iff).mpr
       ⟨card_range_eq_of_fibers_lt hκ (isGammaKappaCover_iff.mp h𝒱'g).1 hfiber_lt, fun x ↦ ?_⟩⟩⟩
-  have hsub : {U ∈ Set.range φ | x ∉ U} ⊆ φ '' {V : 𝒱' | x ∉ V.1} := by
+  have hsub : {U ∈ Set.range φ | x ∉ U} ⊆ φ '' {V : 𝒱' | x ∉ V.val} := by
     rintro _ ⟨⟨V, rfl⟩, hx⟩; exact ⟨V, fun hxV ↦ hx (hφsub V hxV), rfl⟩
   exact (Cardinal.mk_le_mk_of_subset hsub).trans_lt (Cardinal.mk_image_le.trans_lt
     ((card_subtype_notMem_eq x).trans_lt ((isGammaKappaCover_iff.mp h𝒱'g).2 x)))
@@ -976,7 +990,7 @@ theorem exists_clopen_omegaKappaCover_refinement {κ : Cardinal.{u}} (hκ : κ.I
     isTopologicalBasis_subtype (isTopologicalBasis_powersetCyl hκ.isRegular) (· ∈ S)
   have hℬ_clopen : ∀ B ∈ ℬ, IsClopen B := by
     rintro _ ⟨_, ⟨α, s, _, rfl⟩, rfl⟩
-    exact (isClopen_powersetCyl s α).preimage continuous_subtype_val
+    exact (isClopen_powersetCyl s α).preimage continuous_subtypeVal
   have hℬ_card : #ℬ ≤ κ := Cardinal.mk_image_le.trans (mk_powersetCylBasis_le hκ)
   let 𝒲 : Set (Set S) := {W | ∃ 𝒜 ⊆ ℬ, #𝒜 < κ ∧ W = ⋃₀ 𝒜 ∧ ∃ U ∈ 𝒰, W ⊆ U}
   have := KappaPowerset.subtype_isPKappaSpace hκ.isRegular S
@@ -985,7 +999,7 @@ theorem exists_clopen_omegaKappaCover_refinement {κ : Cardinal.{u}} (hκ : κ.I
     refine ⟨?_, isOpen_sUnion fun B hB ↦ (hℬ_clopen B (h𝒜sub hB)).isOpen⟩
     rw [Set.sUnion_eq_iUnion]
     exact TopologicalSpace.IsPKappaSpace.isClosed_iUnion_of_card_lt h𝒜card
-      fun B ↦ (hℬ_clopen B.1 (h𝒜sub B.2)).isClosed
+      fun B ↦ (hℬ_clopen B.val (h𝒜sub B.property)).isClosed
   have h𝒲_cov : IsKappaCover κ 𝒲 := by
     refine (isKappaCover_iff).mpr ⟨?_, fun F hF ↦ ?_⟩
     · rintro ⟨_, _, _, hEq, U, hU, hsub⟩
@@ -994,22 +1008,23 @@ theorem exists_clopen_omegaKappaCover_refinement {κ : Cardinal.{u}} (hκ : κ.I
         (Set.eq_univ_of_univ_subset huniv ▸ hU)
     · obtain ⟨U, hU, hFU⟩ := (isKappaCover_iff.mp (mem_omegaKappaCoversAll_iff.mp h𝒰).2).2 F hF
       choose B hB_mem hxB hBU using fun x : F ↦
-        hℬ_basis.exists_subset_of_mem_open (hFU x.2) ((mem_omegaKappaCoversAll_iff.mp h𝒰).1 U hU)
+        hℬ_basis.exists_subset_of_mem_open (hFU x.property)
+            ((mem_omegaKappaCoversAll_iff.mp h𝒰).1 U hU)
       refine ⟨⋃₀ Set.range B, ⟨Set.range B, Set.range_subset_iff.mpr hB_mem,
         Cardinal.mk_range_le.trans_lt hF, rfl, U, hU,
         Set.sUnion_subset (Set.forall_mem_range.mpr hBU)⟩,
         fun x hx ↦ Set.mem_sUnion.mpr ⟨B ⟨x, hx⟩, Set.mem_range_self _, hxB ⟨x, hx⟩⟩⟩
   have h𝒲_le : #𝒲 ≤ κ := by
-    let Φ : {𝒜 : Set ℬ | #𝒜 < κ} → Set S := fun 𝒜 ↦ ⋃₀ (Subtype.val '' 𝒜.1)
+    let Φ : {𝒜 : Set ℬ | #𝒜 < κ} → Set S := fun 𝒜 ↦ ⋃₀ (Subtype.val '' 𝒜.val)
     have hsub : 𝒲 ⊆ Set.range Φ := by
       rintro _ ⟨𝒜, h𝒜sub, h𝒜card, rfl, _⟩
       let 𝒜' : Set ℬ := Subtype.val ⁻¹' 𝒜
       have himg : Subtype.val '' 𝒜' = 𝒜 := by
         ext B; simp only [𝒜', Set.mem_image, Set.mem_preimage, Subtype.exists]
         exact ⟨fun ⟨_, _, hB, rfl⟩ ↦ hB, fun hB ↦ ⟨B, h𝒜sub hB, hB, rfl⟩⟩
-      let g : 𝒜' → 𝒜 := fun B ↦ ⟨B.1.1, B.2⟩
+      let g : 𝒜' → 𝒜 := fun B ↦ ⟨B.val.val, B.property⟩
       have hg_inj : Injective g := fun _ _ h ↦
-        Subtype.ext (Subtype.ext (congrArg (fun p : 𝒜 ↦ p.1) h))
+        Subtype.ext (Subtype.ext (congrArg (fun p : 𝒜 ↦ p.val) h))
       exact ⟨⟨𝒜', (Cardinal.mk_le_of_injective hg_inj).trans_lt h𝒜card⟩,
         show ⋃₀ (Subtype.val '' 𝒜') = ⋃₀ 𝒜 by rw [himg]⟩
     have hdom_le : #{𝒜 : Set ℬ | #𝒜 < κ} ≤ κ := by
@@ -1055,19 +1070,19 @@ theorem isGammaKappaSpace_iff_hasKappaSingleSelection_omega_gamma {κ : Cardinal
       (by rwa [Cardinal.mk_ord_toType] : #κ.ord.ToType ≤ #S)
     let x : κ.ord.ToType → S := x_emb
     let 𝒰' : κ.ord.ToType → Set (Set S) := fun α ↦
-      {W | ∃ U : Set.Iic α → Set S, (∀ β, U β ∈ 𝒰 β.1) ∧ W = ⋂ β : Set.Iic α, U β}
+      {W | ∃ U : Set.Iic α → Set S, (∀ β, U β ∈ 𝒰 β.val) ∧ W = ⋂ β : Set.Iic α, U β}
     let 𝒲 : Set (Set S) := {V | ∃ α : κ.ord.ToType, ∃ W ∈ 𝒰' α, V = W \ {x α}}
     have h𝒲_open : ∀ V ∈ 𝒲, IsOpen V := by
       rintro _ ⟨α, _, ⟨U, hU, rfl⟩, rfl⟩
       exact (TopologicalSpace.IsPKappaSpace.isOpen_iInter_of_card_lt
         (Cardinal.mk_Iic_lt_of_isRegular hκ.isRegular α) fun β ↦
-          (mem_omegaKappaCoversAll_iff.mp (mem_omegaKappaCovers_iff.mp (h𝒰 β.1)).1).1 _
+          (mem_omegaKappaCoversAll_iff.mp (mem_omegaKappaCovers_iff.mp (h𝒰 β.val)).1).1 _
             (hU β)).sdiff isClosed_singleton
     have h𝒲_cov : IsKappaCover κ 𝒲 := by
       refine (isKappaCover_iff).mpr ⟨?_, fun F hF ↦ ?_⟩
       · rintro ⟨α, W, _, hEq⟩; exact ((hEq ▸ Set.mem_univ (x α)) : x α ∈ W \ {x α}).2 rfl
       · have hpre_lt : #(x ⁻¹' F) < κ := by
-          let g : (x ⁻¹' F : Set κ.ord.ToType) → F := fun γ ↦ ⟨x γ.1, γ.2⟩
+          let g : (x ⁻¹' F : Set κ.ord.ToType) → F := fun γ ↦ ⟨x γ.val, γ.property⟩
           have hg_inj : Injective g := fun γ₁ γ₂ h ↦
             Subtype.ext (x_emb.injective (congrArg Subtype.val h))
           exact (Cardinal.mk_le_of_injective hg_inj).trans_lt hF
@@ -1077,29 +1092,29 @@ theorem isGammaKappaSpace_iff_hasKappaSingleSelection_omega_gamma {κ : Cardinal
         have hxα_not : x α ∉ F := fun hmem ↦ hα₀α.not_ge (hα₀ hmem)
         choose U hU_mem hFU using fun β : Set.Iic α ↦
           (isKappaCover_iff.mp (mem_omegaKappaCoversAll_iff.mp
-            (mem_omegaKappaCovers_iff.mp (h𝒰 β.1)).1).2).2 F hF
+            (mem_omegaKappaCovers_iff.mp (h𝒰 β.val)).1).2).2 F hF
         refine ⟨(⋂ β : Set.Iic α, U β) \ {x α}, ⟨α, ⋂ β : Set.Iic α, U β, ⟨U, hU_mem, rfl⟩, rfl⟩,
           fun y hyF ↦ ⟨Set.mem_iInter.mpr fun β ↦ hFU β hyF, fun heq ↦ hxα_not (heq ▸ hyF)⟩⟩
     obtain ⟨𝒱, h𝒱sub, h𝒱gam⟩ := (isGammaKappaSpace_iff.mp hG) 𝒲
       ((mem_omegaKappaCoversAll_iff).mpr ⟨h𝒲_open, h𝒲_cov⟩)
     have h𝒱g := (mem_gammaKappaCovers_iff.mp h𝒱gam).2
-    choose αV WV hWV_mem hV_eq using fun V : 𝒱 ↦ h𝒱sub V.2
+    choose αV WV hWV_mem hV_eq using fun V : 𝒱 ↦ h𝒱sub V.property
     have hα_fiber : ∀ γ : κ.ord.ToType, #{V : 𝒱 | αV V = γ} < κ := fun γ ↦ by
       let g : {V : 𝒱 | αV V = γ} → {W ∈ 𝒱 | x γ ∉ W} := fun V ↦
-        ⟨V.1.1, V.1.2, fun hxV ↦ by
-          have hmem : x γ ∈ WV V.1 \ {x (αV V.1)} := (hV_eq V.1) ▸ hxV
-          exact hmem.2 (congrArg x V.2.symm)⟩
+        ⟨V.val.val, V.val.property, fun hxV ↦ by
+          have hmem : x γ ∈ WV V.val \ {x (αV V.val)} := (hV_eq V.val) ▸ hxV
+          exact hmem.2 (congrArg x V.property.symm)⟩
       have hg_inj : Injective g := fun V₁ V₂ h ↦
-        Subtype.ext (Subtype.ext (congrArg (fun p : {W ∈ 𝒱 | x γ ∉ W} ↦ p.1) h))
+        Subtype.ext (Subtype.ext (congrArg (fun p : {W ∈ 𝒱 | x γ ∉ W} ↦ p.val) h))
       exact (Cardinal.mk_le_of_injective hg_inj).trans_lt ((isGammaKappaCover_iff.mp h𝒱g).2 (x γ))
     have hstep : ∀ (β : κ.ord.ToType) (ih : ∀ γ < β, 𝒱),
         ∃ V : 𝒱, β ≤ αV V ∧ ∀ γ (hγ : γ < β), V ≠ ih γ hγ := fun β ih ↦ by
       let B₁ : Set 𝒱 := {V : 𝒱 | αV V < β}
       have hB₁_lt : #B₁ < κ :=
-        (show B₁ = ⋃ γ : Set.Iio β, {V : 𝒱 | αV V = γ.1} by ext V; simp [B₁]) ▸
+        (show B₁ = ⋃ γ : Set.Iio β, {V : 𝒱 | αV V = γ.val} by ext V; simp [B₁]) ▸
         (Cardinal.card_iUnion_lt_iff_forall_of_isRegular hκ.isRegular
-          (Cardinal.mk_Iio_lt_ord_toType β)).mpr fun γ ↦ hα_fiber γ.1
-      let B₂ : Set 𝒱 := Set.range fun γ : Set.Iio β ↦ ih γ.1 γ.2
+          (Cardinal.mk_Iio_lt_ord_toType β)).mpr fun γ ↦ hα_fiber γ.val
+      let B₂ : Set 𝒱 := Set.range fun γ : Set.Iio β ↦ ih γ.val γ.property
       have hB_lt : #((B₁ ∪ B₂ : Set 𝒱)) < κ := (Cardinal.mk_union_le B₁ B₂).trans_lt
         (Cardinal.add_lt_of_lt hκ.aleph0_lt.le hB₁_lt
           (Cardinal.mk_range_le.trans_lt (Cardinal.mk_Iio_lt_ord_toType β)))
@@ -1120,14 +1135,14 @@ theorem isGammaKappaSpace_iff_hasKappaSingleSelection_omega_gamma {κ : Cardinal
     choose Ufam hUfam_mem hUfam_eq using fun β : κ.ord.ToType ↦ hWV_mem (Vsel β)
     let u : κ.ord.ToType → Set S := fun β ↦ Ufam β ⟨β, (hVsel_spec β).1⟩
     have hu_mem : ∀ β, u β ∈ 𝒰 β := fun β ↦ hUfam_mem β ⟨β, (hVsel_spec β).1⟩
-    have hV_sub_u : ∀ β, (Vsel β).1 ⊆ u β := fun β y hy ↦ by
+    have hV_sub_u : ∀ β, (Vsel β).val ⊆ u β := fun β y hy ↦ by
       have h1 : y ∈ WV (Vsel β) := ((hV_eq (Vsel β)) ▸ hy).1
       rw [hUfam_eq β] at h1; exact Set.mem_iInter.mp h1 ⟨β, (hVsel_spec β).1⟩
     have hmiss_lt : ∀ y : S, #{β : κ.ord.ToType | y ∉ u β} < κ := fun y ↦ by
       let g : {β : κ.ord.ToType | y ∉ u β} → {W ∈ 𝒱 | y ∉ W} :=
-        fun β ↦ ⟨(Vsel β.1).1, (Vsel β.1).2, fun hyV ↦ β.2 (hV_sub_u β.1 hyV)⟩
+        fun β ↦ ⟨(Vsel β.val).val, (Vsel β.val).property, fun hyV ↦ β.property (hV_sub_u β.val hyV)⟩
       have hg_inj : Injective g := fun _ _ h ↦
-        Subtype.ext (hVsel_inj (Subtype.ext (congrArg (fun p : {W ∈ 𝒱 | y ∉ W} ↦ p.1) h)))
+        Subtype.ext (hVsel_inj (Subtype.ext (congrArg (fun p : {W ∈ 𝒱 | y ∉ W} ↦ p.val) h)))
       exact (Cardinal.mk_le_of_injective hg_inj).trans_lt ((isGammaKappaCover_iff.mp h𝒱g).2 y)
     have hu_card : #(Set.range u) = κ :=
       card_range_eq_of_fibers_lt hκ.isRegular (Cardinal.mk_ord_toType κ) fun U ⟨β₀, hβ₀⟩ ↦ by
@@ -1154,10 +1169,10 @@ theorem isGammaKappaSpace_iff_hasKappaSingleSelection_omega_gamma {κ : Cardinal
 private lemma hasKappaPseudoIntersection_of_isGammaKappaSpace {κ : Cardinal.{u}}
     (hκ : κ.IsInaccessible) {S : Set (KappaPowerset κ)} (hG : IsGammaKappaSpace κ S)
     {f : S → {x : KappaPowerset κ | #x.toSet = κ}} (hf : Continuous f)
-    (hc : Cardinal.IsKappaCentered κ ((fun y ↦ y.1.toSet) '' Set.range f)) :
-    Cardinal.HasKappaPseudoIntersection κ ((fun y ↦ y.1.toSet) '' Set.range f) := by
+    (hc : Cardinal.IsKappaCentered κ ((fun y ↦ y.val.toSet) '' Set.range f)) :
+    Cardinal.HasKappaPseudoIntersection κ ((fun y ↦ y.val.toSet) '' Set.range f) := by
   classical
-  let A : Set (Set κ.ord.ToType) := (fun y ↦ y.1.toSet) '' Set.range f
+  let A : Set (Set κ.ord.ToType) := (fun y ↦ y.val.toSet) '' Set.range f
   by_cases hA_lt : #A < κ
   · exact Cardinal.hasKappaPseudoIntersection_of_card_lt_kappaPseudoIntersectionNumber hc
       (hA_lt.trans ((Order.lt_succ κ).trans_le
@@ -1169,7 +1184,7 @@ private lemma hasKappaPseudoIntersection_of_isGammaKappaSpace {κ : Cardinal.{u}
         ext a; simp only [A, Set.mem_image, Set.mem_range, Set.mem_empty_iff_false, iff_false]
         rintro ⟨_, ⟨⟨s, hs⟩, _⟩, _⟩; rw [hemp] at hs; exact hs
       rw [hAe, Cardinal.mk_eq_zero] at hA_ge; exact hκ.pos.not_ge hA_ge
-    let U : κ.ord.ToType → Set S := fun α ↦ {s : S | α ∈ (f s).1}
+    let U : κ.ord.ToType → Set S := fun α ↦ {s : S | α ∈ (f s).val}
     have hU_open : ∀ α, IsOpen (U α) := fun α ↦ by
       let e := kappaPowersetHomeomorphKappaCantor κ
       have hbox := KappaCantor.isOpen_box (S := {α}) (U := fun _ ↦ {true})
@@ -1179,7 +1194,7 @@ private lemma hasKappaPseudoIntersection_of_isGammaKappaSpace {κ : Cardinal.{u}
         ext s; simp only [U, Set.mem_ofPred_eq, Set.mem_preimage, Function.comp_apply,
           Set.mem_singleton_iff, forall_eq, e, kappaPowersetHomeomorphKappaCantor_apply,
           KappaCantor.equivSet_symm_eq_true_iff]; rfl
-      exact hpre ▸ hbox.preimage (e.continuous.comp (continuous_subtype_val.comp hf))
+      exact hpre ▸ hbox.preimage (e.continuous.comp (continuous_subtypeVal.comp hf))
     let C : Set κ.ord.ToType := {α | U α = Set.univ}
     by_cases hC_card : #C = κ
     · exact ⟨C, Cardinal.mem_largeSubsets_iff.mpr hC_card, fun _ ⟨_, ⟨s, rfl⟩, hEq⟩ ↦
@@ -1192,25 +1207,25 @@ private lemma hasKappaPseudoIntersection_of_isGammaKappaSpace {κ : Cardinal.{u}
           ⟨fun _ ⟨⟨α, hα⟩, _⟩ ↦ hα ▸ hU_open α, (isKappaCover_iff).mpr ⟨fun h ↦ h.2 rfl, ?_⟩⟩
         intro F hF; rcases F.eq_empty_or_nonempty with rfl | hFne
         · obtain ⟨s₀, hs₀⟩ := hSne
-          obtain ⟨α, _, hαnotC⟩ := mk_sdiff_nonempty_of_lt (f ⟨s₀, hs₀⟩).2 hC_lt
+          obtain ⟨α, _, hαnotC⟩ := mk_sdiff_nonempty_of_lt (f ⟨s₀, hs₀⟩).property hC_lt
           exact ⟨U α, ⟨Set.mem_range_self α, hαnotC⟩, Set.empty_subset _⟩
-        · let B : Set (Set κ.ord.ToType) := (fun y ↦ y.1.toSet) '' (f '' F)
+        · let B : Set (Set κ.ord.ToType) := (fun y ↦ y.val.toSet) '' (f '' F)
           have hInter_card : #(⋂₀ B) = κ := (Cardinal.isKappaCentered_iff.mp hc).2 B
             (Set.image_mono (Set.image_subset_range f F)) ((hFne.image f).image _)
             ((Cardinal.mk_image_le.trans Cardinal.mk_image_le).trans_lt hF)
           obtain ⟨α, hαB, hαnotC⟩ := mk_sdiff_nonempty_of_lt hInter_card hC_lt
           exact ⟨U α, ⟨Set.mem_range_self α, hαnotC⟩,
-            fun s hsF ↦ hαB (f s).1.toSet ⟨f s, ⟨s, hsF, rfl⟩, rfl⟩⟩
+            fun s hsF ↦ hαB (f s).val.toSet ⟨f s, ⟨s, hsF, rfl⟩, rfl⟩⟩
       obtain ⟨𝒱, h𝒱sub, h𝒱gam⟩ := (isGammaKappaSpace_iff.mp hG) 𝒰 h𝒰_mem
       have h𝒱g := (mem_gammaKappaCovers_iff.mp h𝒱gam).2
-      choose α_ hα_ using fun V : 𝒱 ↦ (h𝒱sub V.2).1
+      choose α_ hα_ using fun V : 𝒱 ↦ (h𝒱sub V.property).1
       have hα_inj : Injective α_ := fun V₁ V₂ heq ↦
         Subtype.ext ((hα_ V₁).symm.trans (by rw [heq]; exact hα_ V₂))
       refine ⟨Set.range α_, by
         rw [Cardinal.mem_largeSubsets_iff, Cardinal.mk_range_eq α_ hα_inj,
           (isGammaKappaCover_iff.mp h𝒱g).1], fun _ ⟨_, ⟨s, rfl⟩, hEq⟩ ↦ ?_⟩
       rw [← hEq, Cardinal.subsetModSmall_iff]
-      have hsub : Set.range α_ \ (f s).1.toSet ⊆ α_ '' {V : 𝒱 | s ∉ V.1} := by
+      have hsub : Set.range α_ \ (f s).val.toSet ⊆ α_ '' {V : 𝒱 | s ∉ V.val} := by
         rintro _ ⟨⟨V, rfl⟩, hnot⟩
         exact ⟨V, fun hsV ↦ hnot (by rw [← hα_ V] at hsV; exact hsV), rfl⟩
       exact (Cardinal.mk_le_mk_of_subset hsub).trans_lt (Cardinal.mk_image_le.trans_lt
@@ -1229,7 +1244,7 @@ private lemma continuous_indicator_largePowerset {κ : Cardinal.{u}} (hκ : κ.I
   rintro _ ⟨T, V, hT, rfl⟩
   have hpre : (eC ∘ fun x : X ↦ KappaPowerset.ofSet {α : κ.ord.ToType | x ∈ W α}) ⁻¹'
       {g : KappaCantor κ | ∀ α ∈ T, g α ∈ V α} =
-      ⋂ α : T, {x : X | decide (x ∈ W α.1) ∈ V α.1} := by
+      ⋂ α : T, {x : X | decide (x ∈ W α.val) ∈ V α.val} := by
     ext x; simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall,
       Function.comp_apply, eC, kappaPowersetHomeomorphKappaCantor_apply, KappaPowerset.toSet_ofSet]
     refine forall₂_congr fun α _ ↦ ?_
@@ -1243,23 +1258,23 @@ private lemma continuous_indicator_largePowerset {κ : Cardinal.{u}} (hκ : κ.I
   rw [hpre]
   refine TopologicalSpace.IsPKappaSpace.isOpen_iInter_of_card_lt hT
     fun α ↦ ?_
-  by_cases ht : true ∈ V α.1 <;> by_cases hf_b : false ∈ V α.1
+  by_cases ht : true ∈ V α.val <;> by_cases hf_b : false ∈ V α.val
   · convert isOpen_univ using 1; ext x; simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-    cases decide (x ∈ W α.1) <;> assumption
-  · convert (hW_cl α.1).isOpen using 1; ext x; simp only [Set.mem_ofPred_eq]
-    by_cases hx : x ∈ W α.1 <;> simp [hx, ht, hf_b]
-  · convert (hW_cl α.1).isClosed.isOpen_compl using 1; ext x
+    cases decide (x ∈ W α.val) <;> assumption
+  · convert (hW_cl α.val).isOpen using 1; ext x; simp only [Set.mem_ofPred_eq]
+    by_cases hx : x ∈ W α.val <;> simp [hx, ht, hf_b]
+  · convert (hW_cl α.val).isClosed.isOpen_compl using 1; ext x
     simp only [Set.mem_ofPred_eq, Set.mem_compl_iff]
-    by_cases hx : x ∈ W α.1 <;> simp [hx, ht, hf_b]
+    by_cases hx : x ∈ W α.val <;> simp [hx, ht, hf_b]
   · convert isOpen_empty using 1; ext x
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-    cases decide (x ∈ W α.1) <;> assumption
+    cases decide (x ∈ W α.val) <;> assumption
 
 private lemma isGammaKappaSpace_of_forall_continuous_centered {κ : Cardinal.{u}}
     (hκ : κ.IsInaccessible) {S : Set (KappaPowerset κ)}
     (hcent : ∀ f : S → {x : KappaPowerset κ | #x.toSet = κ},
-      Continuous f → Cardinal.IsKappaCentered κ ((fun y ↦ y.1.toSet) '' Set.range f) →
-      Cardinal.HasKappaPseudoIntersection κ ((fun y ↦ y.1.toSet) '' Set.range f)) :
+      Continuous f → Cardinal.IsKappaCentered κ ((fun y ↦ y.val.toSet) '' Set.range f) →
+      Cardinal.HasKappaPseudoIntersection κ ((fun y ↦ y.val.toSet) '' Set.range f)) :
     IsGammaKappaSpace κ S := by
   classical
   rw [isGammaKappaSpace_iff]; intro 𝒰 h𝒰
@@ -1268,50 +1283,50 @@ private lemma isGammaKappaSpace_of_forall_continuous_centered {κ : Cardinal.{u}
     (mem_omegaKappaCoversAll_iff.mp (mem_omegaKappaCovers_iff.mp h𝒲).1).2
   let e : κ.ord.ToType ≃ 𝒲 := Classical.choice
     (Cardinal.eq.mp ((Cardinal.mk_ord_toType κ).trans (mem_omegaKappaCovers_iff.mp h𝒲).2.symm))
-  let W : κ.ord.ToType → Set S := fun α ↦ (e α).1
+  let W : κ.ord.ToType → Set S := fun α ↦ (e α).val
   have hW_inj : Injective W := Subtype.val_injective.comp e.injective
   have hcard_s : ∀ s : S, #{α : κ.ord.ToType | s ∈ W α} = κ := fun s ↦ by
     refine le_antisymm ((Cardinal.mk_set_le _).trans_eq (Cardinal.mk_ord_toType κ)) ?_
     have hge := h𝒲_cov.card_containing_ge hκ.isRegular (A := {s})
       (by simpa using one_lt_aleph0.trans hκ.aleph0_lt)
     let g : {V ∈ 𝒲 | ({s} : Set S) ⊆ V} → {α : κ.ord.ToType | s ∈ W α} :=
-      fun V ↦ ⟨e.symm ⟨V.1, V.2.1⟩, by simpa [W] using V.2.2 (Set.mem_singleton s)⟩
+      fun V ↦ ⟨e.symm ⟨V.val, V.property.1⟩, by simpa [W] using V.property.2 (Set.mem_singleton s)⟩
     have hg_inj : Injective g := fun V₁ V₂ h ↦ Subtype.ext <|
-      congrArg (fun p : 𝒲 ↦ p.1) (e.symm.injective (congrArg Subtype.val h))
+      congrArg (fun p : 𝒲 ↦ p.val) (e.symm.injective (congrArg Subtype.val h))
     exact hge.trans (Cardinal.mk_le_of_injective hg_inj)
   let f : S → {x : KappaPowerset κ | #x.toSet = κ} := fun s ↦
     ⟨KappaPowerset.ofSet {α : κ.ord.ToType | s ∈ W α}, hcard_s s⟩
   have := KappaPowerset.subtype_isPKappaSpace hκ.isRegular S
   have hf_cont : Continuous f :=
-    continuous_indicator_largePowerset hκ.isRegular (fun α ↦ h𝒲_cl _ (e α).2) hcard_s
-  have hA_cent : Cardinal.IsKappaCentered κ ((fun y ↦ y.1.toSet) '' Set.range f) := by
+    continuous_indicator_largePowerset hκ.isRegular (fun α ↦ h𝒲_cl _ (e α).property) hcard_s
+  have hA_cent : Cardinal.IsKappaCentered κ ((fun y ↦ y.val.toSet) '' Set.range f) := by
     refine (Cardinal.isKappaCentered_iff).mpr ⟨fun _ ⟨y, _, hEq⟩ ↦ hEq ▸
-      Cardinal.mem_largeSubsets_iff.mpr y.2, fun B hBsub _ hBcard ↦
+      Cardinal.mem_largeSubsets_iff.mpr y.property, fun B hBsub _ hBcard ↦
         le_antisymm ((Cardinal.mk_set_le _).trans_eq (Cardinal.mk_ord_toType κ)) ?_⟩
-    choose sB hsB using (fun a : B ↦ let ⟨_, ⟨s, rfl⟩, hy⟩ := hBsub a.2; ⟨s, hy⟩ :
-      ∀ a : B, ∃ s : S, (f s).1.toSet = a.1)
+    choose sB hsB using (fun a : B ↦ let ⟨_, ⟨s, rfl⟩, hy⟩ := hBsub a.property; ⟨s, hy⟩ :
+      ∀ a : B, ∃ s : S, (f s).val.toSet = a.val)
     let F : Set S := Set.range sB
     have hF_lt : #F < κ := Cardinal.mk_range_le.trans_lt hBcard
     have hge := h𝒲_cov.card_containing_ge hκ.isRegular hF_lt
-    let g : {V ∈ 𝒲 | F ⊆ V} → ⋂₀ B := fun V ↦ ⟨e.symm ⟨V.1, V.2.1⟩, fun a haB ↦ by
-      have h1 : sB ⟨a, haB⟩ ∈ W (e.symm ⟨V.1, V.2.1⟩) := by
-        simpa [W] using V.2.2 (Set.mem_range_self ⟨a, haB⟩)
-      have heq : (f (sB ⟨a, haB⟩)).1.toSet = a := hsB ⟨a, haB⟩
+    let g : {V ∈ 𝒲 | F ⊆ V} → ⋂₀ B := fun V ↦ ⟨e.symm ⟨V.val, V.property.1⟩, fun a haB ↦ by
+      have h1 : sB ⟨a, haB⟩ ∈ W (e.symm ⟨V.val, V.property.1⟩) := by
+        simpa [W] using V.property.2 (Set.mem_range_self ⟨a, haB⟩)
+      have heq : (f (sB ⟨a, haB⟩)).val.toSet = a := hsB ⟨a, haB⟩
       rw [← heq]; exact h1⟩
     have hg_inj : Injective g := fun _ _ h ↦ Subtype.ext <|
-      congrArg (fun p : 𝒲 ↦ p.1) (e.symm.injective (congrArg Subtype.val h))
+      congrArg (fun p : 𝒲 ↦ p.val) (e.symm.injective (congrArg Subtype.val h))
     exact hge.trans (Cardinal.mk_le_of_injective hg_inj)
   obtain ⟨b, hb_large, hb_pi⟩ := hcent f hf_cont hA_cent
   let 𝒱' : Set (Set S) := W '' b
-  have h𝒱'_sub : 𝒱' ⊆ 𝒲 := fun _ ⟨α, _, hα⟩ ↦ hα ▸ (e α).2
+  have h𝒱'_sub : 𝒱' ⊆ 𝒲 := fun _ ⟨α, _, hα⟩ ↦ hα ▸ (e α).property
   have h𝒱'_gam : 𝒱' ∈ gammaKappaCovers κ S := by
     refine (mem_gammaKappaCovers_iff).mpr ⟨fun V hV ↦ (h𝒲_cl V (h𝒱'_sub hV)).isOpen,
       (isGammaKappaCover_iff).mpr ⟨by
         rw [Cardinal.mk_image_eq hW_inj, Cardinal.mem_largeSubsets_iff.mp hb_large], fun s ↦ ?_⟩⟩
-    have hsub : {V ∈ 𝒱' | s ∉ V} ⊆ W '' (b \ (f s).1.toSet) := by
+    have hsub : {V ∈ 𝒱' | s ∉ V} ⊆ W '' (b \ (f s).val.toSet) := by
       rintro _ ⟨⟨α, hαb, rfl⟩, hs⟩; exact ⟨α, ⟨hαb, hs⟩, rfl⟩
     exact (Cardinal.mk_le_mk_of_subset hsub).trans_lt (Cardinal.mk_image_le.trans_lt
-      (Cardinal.subsetModSmall_iff.mp (hb_pi (f s).1.toSet ⟨f s, Set.mem_range_self s, rfl⟩)))
+      (Cardinal.subsetModSmall_iff.mp (hb_pi (f s).val.toSet ⟨f s, Set.mem_range_self s, rfl⟩)))
   exact gammaKappaCover_of_refines hκ.isRegular (mem_omegaKappaCoversAll_iff.mp h𝒰).1
     (isKappaCover_iff.mp (mem_omegaKappaCoversAll_iff.mp h𝒰).2).1 h𝒱'_gam
     fun V hV ↦ href V (h𝒱'_sub hV)
@@ -1324,8 +1339,8 @@ theorem isGammaKappaSpace_iff_forall_continuous_centered {κ : Cardinal.{u}}
     IsGammaKappaSpace κ S ↔
       ∀ f : S → {x : KappaPowerset κ | #x.toSet = κ},
         Continuous f →
-        Cardinal.IsKappaCentered κ ((fun y ↦ y.1.toSet) '' Set.range f) →
-        Cardinal.HasKappaPseudoIntersection κ ((fun y ↦ y.1.toSet) '' Set.range f) :=
+        Cardinal.IsKappaCentered κ ((fun y ↦ y.val.toSet) '' Set.range f) →
+        Cardinal.HasKappaPseudoIntersection κ ((fun y ↦ y.val.toSet) '' Set.range f) :=
   ⟨fun hG _ hf hc ↦ hasKappaPseudoIntersection_of_isGammaKappaSpace hκ hG hf hc,
     isGammaKappaSpace_of_forall_continuous_centered hκ⟩
 

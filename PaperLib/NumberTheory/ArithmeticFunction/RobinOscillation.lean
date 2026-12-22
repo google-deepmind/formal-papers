@@ -23,7 +23,12 @@ import PaperLib.NumberTheory.LSeries.MellinLandau
 import PaperLib.NumberTheory.LSeries.ZetaMellinIdentities
 import PaperLib.NumberTheory.RiemannHypothesis.Generalized
 import TauCeti.NumberTheory.LSeries.DirichletEulerLog
-import TauCeti.NumberTheory.Mertens
+import TauCeti.NumberTheory.Mertens.Basic
+import TauCeti.NumberTheory.Mertens.CofinalCutoff
+import TauCeti.NumberTheory.Mertens.EulerProductBound
+import TauCeti.NumberTheory.Mertens.Rescaling
+import TauCeti.NumberTheory.Mertens.ThetaTransfer
+import TauCeti.NumberTheory.Mertens.Totient
 
 /-!
 # Robin's Oscillation Theorem for Colossally Abundant Numbers under `¬ RiemannHypothesis`
@@ -373,7 +378,7 @@ private lemma log_log_log_sub_log_log_le {x C₀ : ℝ} {M₁ : ℕ}
       have h2 : Real.exp (Real.exp 1) < Real.exp 3 := Real.exp_lt_exp.mpr h1
       have hsq : Real.exp 1 ^ 2 < 9 := by nlinarith [Real.exp_pos 1]
       have h3 : Real.exp 3 < 27 := by
-        have : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+        have : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
         rw [this]
         nlinarith [Real.exp_pos 1, hsq]
       linarith
@@ -527,7 +532,7 @@ private lemma exists_robinAux_nonneg_of_ca_robin_le {M₀ : ℕ}
     have h1 : Real.exp 1 < 3 := by linarith [Real.exp_one_lt_d9]
     have hsq : Real.exp 1 ^ 2 < 9 := by nlinarith [Real.exp_pos 1]
     have h3 : Real.exp 3 < 27 := by
-      have : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+      have : Real.exp 3 = (Real.exp 1) ^ 3 := by rw [← Real.exp_natCast_mul]; norm_num
       rw [this]; nlinarith [Real.exp_pos 1, hsq]
     have hexp_lt : Real.exp (Real.exp 1) < (M₁ : ℝ) :=
       (Real.exp_lt_exp.mpr h1).trans (by linarith)

@@ -274,16 +274,16 @@ private lemma finite_boundedStrings_eq_length (h : ℕ → ℕ) (k : ℕ) :
   refine (Set.finite_range fun g : (i : Fin k) → Fin (h i) ↦
       List.ofFn fun i : Fin k ↦ (g i).val).subset ?_
   rintro σ ⟨hσ, rfl⟩
-  refine ⟨fun i ↦ ⟨σ[i.1], hσ i.1 i.2⟩, List.ext_getElem (by simp) fun i _ _ ↦ by simp⟩
+  refine ⟨fun i ↦ ⟨σ[i.val], hσ i.val i.isLt⟩, List.ext_getElem (by simp) fun i _ _ ↦ by simp⟩
 
 /-- For every `h : ℕ → ℕ` and `n : ℕ`, `boundedStringsLtLength h n` is finite. -/
 theorem finite_boundedStringsLtLength (h : ℕ → ℕ) (n : ℕ) :
     (boundedStringsLtLength h n).Finite := by
   have hsub : boundedStringsLtLength h n ⊆
-      ⋃ k : Fin n, {σ ∈ boundedStrings h | σ.length = k.1} := by
+      ⋃ k : Fin n, {σ ∈ boundedStrings h | σ.length = k.val} := by
     rintro σ ⟨hσ, hlen⟩
     exact Set.mem_iUnion.mpr ⟨⟨σ.length, hlen⟩, hσ, rfl⟩
-  exact (Set.finite_iUnion fun k : Fin n ↦ finite_boundedStrings_eq_length h k.1).subset hsub
+  exact (Set.finite_iUnion fun k : Fin n ↦ finite_boundedStrings_eq_length h k.val).subset hsub
 
 end BoundedStringsAndSeqs
 
@@ -342,7 +342,7 @@ lemma prefixes_def (σ : List ℕ) : prefixes σ = {τ | τ <+: σ} := rfl
 
 /-- Every string has finitely many prefixes. -/
 theorem finite_prefixes (σ : List ℕ) : (prefixes σ).Finite := by
-  refine (Set.finite_range fun k : Fin (σ.length + 1) ↦ σ.take k.1).subset fun τ hτ ↦ ?_
+  refine (Set.finite_range fun k : Fin (σ.length + 1) ↦ σ.take k.val).subset fun τ hτ ↦ ?_
   exact ⟨⟨τ.length, Nat.lt_succ_of_le hτ.length_le⟩, (List.prefix_iff_eq_take.mp hτ).symm⟩
 
 lemma isPrefixTree_prefixes (σ : List ℕ) : IsPrefixTree (prefixes σ) :=

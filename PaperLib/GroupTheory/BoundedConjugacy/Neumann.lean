@@ -7,6 +7,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 
 import PaperLib.GroupTheory.Commutator.CommutingProbability
 import PaperLib.GroupTheory.QuotientGroup.CentralQuotient
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.Schreier
 
 /-!
@@ -58,6 +59,11 @@ and the supporting conjugacy-doubling and word-reduction infrastructure:
 - **Infinite-dihedral sharpness witness**:
   `DihedralGroup.infinite_conjClass_sr_zero`, `DihedralGroup.not_isBFC_zero`,
   `DihedralGroup.infinite_commutator_zero`.
+
+## References
+
+* Ilya Gorshkov, *On the order of a finite group with trivial centre and bounded conjugacy
+  classes*, arXiv:2609.31387 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,14 +156,15 @@ theorem two_mul_ncard_conjClass_le_sup_closure {H : Subgroup G} {h c v : G}
     change x ∈ (ConjClasses.mk (⟨h, hh⟩ : H)).carrier at hx
     rwa [ConjClasses.mem_carrier_iff_mk_eq, ConjClasses.mk_eq_mk_iff_isConj, isConj_comm,
       isConj_iff] at hx
-  let uRep : CH → G := fun x ↦ ((Classical.choose (hx_conj x.1 x.2) : H) : G)
-  have huRep_mem : ∀ x : CH, uRep x ∈ H := fun x ↦ (Classical.choose (hx_conj x.1 x.2)).2
-  have huRep_conj : ∀ x : CH, uRep x * h * (uRep x)⁻¹ = (x.1 : G) := fun x ↦ by
-    have hspec := Classical.choose_spec (hx_conj x.1 x.2)
+  let uRep : CH → G := fun x ↦ ((Classical.choose (hx_conj x.val x.property) : H) : G)
+  have huRep_mem : ∀ x : CH, uRep x ∈ H :=
+      fun x ↦ (Classical.choose (hx_conj x.val x.property)).property
+  have huRep_conj : ∀ x : CH, uRep x * h * (uRep x)⁻¹ = (x.val : G) := fun x ↦ by
+    have hspec := Classical.choose_spec (hx_conj x.val x.property)
     simpa [uRep] using congrArg Subtype.val hspec
   have huRep_inj : Function.Injective uRep := by
     intro x₁ x₂ hEq
-    have hconj : (x₁.1 : G) = (x₂.1 : G) := by
+    have hconj : (x₁.val : G) = (x₂.val : G) := by
       rw [← huRep_conj x₁, ← huRep_conj x₂, hEq]
     exact Subtype.ext (Subtype.ext hconj)
   let U : Set G := Set.range uRep
@@ -469,10 +476,10 @@ theorem finite_closure_of_conj_inv_of_orderOf_le {G : Type*} [Group G]
     obtain ⟨L, hLS, hLlen, rfl⟩ :=
       exists_list_prod_length_le_of_conj_inv_of_orderOf_le hS_fin hS_conj hS_inv hM hw
     let k : Fin (N + 1) := ⟨L.length, Nat.lt_succ_of_le hLlen⟩
-    let v : Fin k → ↥S := fun i ↦ ⟨L[i.1], hLS _ (List.getElem_mem i.2)⟩
+    let v : Fin k → ↥S := fun i ↦ ⟨L[i.val], hLS _ (List.getElem_mem i.isLt)⟩
     refine ⟨⟨k, v⟩, ?_⟩
     simp only [eval, v, k]
-    have hof : List.ofFn (fun i : Fin L.length ↦ L[i.1]) = L := List.ofFn_getElem (xs := L)
+    have hof : List.ofFn (fun i : Fin L.length ↦ L[i.val]) = L := List.ofFn_getElem (xs := L)
     rw [hof]
   have hfin_range : (Set.range eval).Finite := Set.finite_range eval
   exact (hfin_range.subset hsub).to_subtype
@@ -527,9 +534,9 @@ theorem IsNBFC.finite_commutator {G : Type*} [Group G] {n : ℕ} [Group.IsNBFC G
         ↥⁅H, H⁆ ×
         (ConjClasses.mk (Quotient.out q₁)⁻¹).carrier
   let φ : Param → G := fun ⟨q₁, q₂, u, k, v⟩ ↦
-    (Quotient.out q₁ * u.1 * (Quotient.out q₂)⁻¹ * (Quotient.out q₁)⁻¹) *
-      (Quotient.out q₁ * Quotient.out q₂ * k.1 * (Quotient.out q₂)⁻¹ * (Quotient.out q₁)⁻¹) *
-      (Quotient.out q₁ * v.1)
+    (Quotient.out q₁ * u.val * (Quotient.out q₂)⁻¹ * (Quotient.out q₁)⁻¹) *
+      (Quotient.out q₁ * Quotient.out q₂ * k.val * (Quotient.out q₂)⁻¹ * (Quotient.out q₁)⁻¹) *
+      (Quotient.out q₁ * v.val)
   have hsub : commutatorSet G ⊆ Set.range φ := by
     rintro _ ⟨x, y, rfl⟩
     let q₁ : G ⧸ C := QuotientGroup.mk x

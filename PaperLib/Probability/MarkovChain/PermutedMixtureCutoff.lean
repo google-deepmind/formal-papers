@@ -43,6 +43,8 @@ time-normalized expected entropy rate lower bound for permuted mixtures.
   **39** (1993), 1418–1421, `doi:10.1109/18.243461`.
 * D. A. Levin and Y. Peres, *Markov Chains and Mixing Times*, 2nd ed., AMS, 2017,
   `doi:10.1090/mbk/107`.
+* Michael C. H. Choi, Max Hird, Youjia Wang, *Improving the Convergence of Markov Chains via
+  Permutations and Projections*, arXiv:2411.08295 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped BigOperators Matrix

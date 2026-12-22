@@ -48,6 +48,11 @@ its locally finite weighted univariate specialization `Hypergraph.weightedEdgeIn
   `Hypergraph.exists_hasNoIsolated_witness`, `Hypergraph.exists_not_hasNoIsolated_witness`,
   `Hypergraph.exists_isEdgeCover_witness`, `Hypergraph.exists_not_isEdgeCover_witness`:
   `[Nontrivial V]` positive and negative witnesses.
+
+## References
+
+* Pooneh Afsharijoo, Hussein Mourtada, *Neighborly partitions, hypergraphs and Gordon's
+  identities*, arXiv:2309.13334 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -126,7 +131,7 @@ theorem IsSperner.hasNonemptyEdges_of_nontrivial {H : Hypergraph V} [H.IsSperner
   · exact IsSperner.hasNonemptyEdges_of_exists_nonempty ⟨e₁, he₁, h₁⟩
   · rw [Set.not_nonempty_iff_eq_empty] at h₁
     exact IsSperner.hasNonemptyEdges_of_exists_nonempty
-      ⟨e₂, he₂, Set.nonempty_iff_ne_empty.mpr fun h₂ ↦ hne (h₁.trans h₂.symm)⟩
+      ⟨e₂, he₂, Set.ne_empty_iff_nonempty.mp fun h₂ ↦ hne (h₁.trans h₂.symm)⟩
 
 end Sperner
 
@@ -378,21 +383,21 @@ of `H`. -/
 noncomputable def edgeCoversEquivSpanningEdgeInduced [Fintype V] (H : Hypergraph V) :
     {F : Finset (Set V) // F ∈ H.edgeCovers} ≃
       {H' : Hypergraph V // H' ∈ H.edgeInducedSubs ∧ V(H') = V(H)} where
-  toFun F := ⟨H.edgeInduce (F.1 : Set (Set V)),
+  toFun F := ⟨H.edgeInduce (F.val : Set (Set V)),
     ⟨mem_edgeInducedSubs_iff.mpr
-      ⟨(F.1 : Set (Set V)), (mem_edgeCovers_iff.mp F.2).subset_edgeSet, rfl⟩,
-      (isEdgeCover_iff_edgeInduce_vertexSet_eq.mp (mem_edgeCovers_iff.mp F.2)).2⟩⟩
-  invFun H' := ⟨(Set.toFinite E(H'.1)).toFinset, by
-    obtain ⟨F, hF, hEq⟩ := mem_edgeInducedSubs_iff.mp H'.2.1
-    have hcoe : ((Set.toFinite E(H'.1)).toFinset : Set (Set V)) = F := by
+      ⟨(F.val : Set (Set V)), (mem_edgeCovers_iff.mp F.property).subset_edgeSet, rfl⟩,
+      (isEdgeCover_iff_edgeInduce_vertexSet_eq.mp (mem_edgeCovers_iff.mp F.property)).2⟩⟩
+  invFun H' := ⟨(Set.toFinite E(H'.val)).toFinset, by
+    obtain ⟨F, hF, hEq⟩ := mem_edgeInducedSubs_iff.mp H'.property.1
+    have hcoe : ((Set.toFinite E(H'.val)).toFinset : Set (Set V)) = F := by
       rw [Set.Finite.coe_toFinset, ← hEq, (H.edgeInduce_eq_of_subset hF).2]
     exact mem_edgeCovers_iff.mpr <| hcoe.symm ▸
-      isEdgeCover_iff_edgeInduce_vertexSet_eq.mpr ⟨hF, hEq ▸ H'.2.2⟩⟩
+      isEdgeCover_iff_edgeInduce_vertexSet_eq.mpr ⟨hF, hEq ▸ H'.property.2⟩⟩
   left_inv F := Subtype.ext <| Finset.coe_injective <| by
     rw [Set.Finite.coe_toFinset,
-      (H.edgeInduce_eq_of_subset (mem_edgeCovers_iff.mp F.2).subset_edgeSet).2]
+      (H.edgeInduce_eq_of_subset (mem_edgeCovers_iff.mp F.property).subset_edgeSet).2]
   right_inv H' := by
-    obtain ⟨F, hF, hEq⟩ := mem_edgeInducedSubs_iff.mp H'.2.1
+    obtain ⟨F, hF, hEq⟩ := mem_edgeInducedSubs_iff.mp H'.property.1
     apply Subtype.ext; dsimp only
     rw [Set.Finite.coe_toFinset, ← hEq, (H.edgeInduce_eq_of_subset hF).2]
 
@@ -400,7 +405,7 @@ noncomputable def edgeCoversEquivSpanningEdgeInduced [Fintype V] (H : Hypergraph
 @[simp, grind =]
 theorem edgeCoversEquivSpanningEdgeInduced_apply_coe [Fintype V] (H : Hypergraph V)
     (F : {F : Finset (Set V) // F ∈ H.edgeCovers}) :
-    (edgeCoversEquivSpanningEdgeInduced H F : Hypergraph V) = H.edgeInduce (F.1 : Set (Set V)) :=
+    (edgeCoversEquivSpanningEdgeInduced H F : Hypergraph V) = H.edgeInduce (F.val : Set (Set V)) :=
   rfl
 
 /-- Inverse evaluation of `edgeCoversEquivSpanningEdgeInduced` recovers `(E(H')).toFinset`. -/
@@ -408,7 +413,7 @@ theorem edgeCoversEquivSpanningEdgeInduced_apply_coe [Fintype V] (H : Hypergraph
 theorem edgeCoversEquivSpanningEdgeInduced_symm_apply_coe [Fintype V] (H : Hypergraph V)
     (H' : {H' : Hypergraph V // H' ∈ H.edgeInducedSubs ∧ V(H') = V(H)}) :
     ((edgeCoversEquivSpanningEdgeInduced H).symm H' : Finset (Set V)) =
-      (Set.toFinite E(H'.1)).toFinset :=
+      (Set.toFinite E(H'.val)).toFinset :=
   rfl
 
 /-- `H.edgeCovers.card` equals the number of spanning edge-induced subhypergraphs of `H`. -/
@@ -662,20 +667,20 @@ noncomputable def spanningEdgeFamiliesEquivFiniteEdgeInduce (H : Hypergraph V) (
         ∃ F ⊆ E(H), H.edgeInduce F = L} where
   toFun F :=
     let _ := Classical.decEq V
-    let E' : Set (Set V) := (fun s : Finset V ↦ (s : Set V)) '' (F.1 : Set (Finset V))
+    let E' : Set (Set V) := (fun s : Finset V ↦ (s : Set V)) '' (F.val : Set (Finset V))
     have hE'sub : E' ⊆ E(H) := fun _ ⟨s, hs, h⟩ ↦
-      h ▸ (mem_finiteEdgesOn_iff.mp ((mem_spanningEdgeFamilies_iff.mp F.2).1 hs)).2
-    have hE'fin : E'.Finite := F.1.finite_toSet.image _
+      h ▸ (mem_finiteEdgesOn_iff.mp ((mem_spanningEdgeFamilies_iff.mp F.property).1 hs)).2
+    have hE'fin : E'.Finite := F.val.finite_toSet.image _
     have hV : V(H.edgeInduce E') = (U : Set V) := by
-      rw [(H.edgeInduce_eq_of_subset hE'sub).1, ← (mem_spanningEdgeFamilies_iff.mp F.2).2]
+      rw [(H.edgeInduce_eq_of_subset hE'sub).1, ← (mem_spanningEdgeFamilies_iff.mp F.property).2]
       ext x; simp [E']
     ⟨H.edgeInduce E', ⟨by rwa [(H.edgeInduce_eq_of_subset hE'sub).2], hV, E', hE'sub, rfl⟩⟩
   invFun L :=
     let _ := Classical.propDecidable
-    ⟨((L.2.1.image (fun e : Set V ↦
+    ⟨((L.property.1.image (fun e : Set V ↦
         if he : e.Finite then he.toFinset else ∅)).toFinset), by
-      obtain ⟨hLfin, hLV, F₀, hF₀sub, hLeq⟩ := L.2
-      have hEeq : E(L.1) = F₀ := hLeq ▸ (H.edgeInduce_eq_of_subset hF₀sub).2
+      obtain ⟨hLfin, hLV, F₀, hF₀sub, hLeq⟩ := L.property
+      have hEeq : E(L.val) = F₀ := hLeq ▸ (H.edgeInduce_eq_of_subset hF₀sub).2
       have hsubU : ∀ e ∈ F₀, e ⊆ (U : Set V) := fun e he ↦ by
         rw [← hLV, ← hLeq, (H.edgeInduce_eq_of_subset hF₀sub).1]
         exact Set.subset_sUnion_of_mem he
@@ -707,8 +712,9 @@ noncomputable def spanningEdgeFamiliesEquivFiniteEdgeInduce (H : Hypergraph V) (
   left_inv F := by
     classical
     apply Subtype.ext; ext s
-    have hE'sub : ((fun s : Finset V ↦ (s : Set V)) '' (F.1 : Set (Finset V))) ⊆ E(H) := fun _
-      ⟨t, ht, h⟩ ↦ h ▸ (mem_finiteEdgesOn_iff.mp ((mem_spanningEdgeFamilies_iff.mp F.2).1 ht)).2
+    have hE'sub : ((fun s : Finset V ↦ (s : Set V)) '' (F.val : Set (Finset V))) ⊆ E(H) := fun _
+      ⟨t, ht, h⟩ ↦ h ▸ (mem_finiteEdgesOn_iff.mp
+          ((mem_spanningEdgeFamilies_iff.mp F.property).1 ht)).2
     rw [Set.Finite.mem_toFinset, Set.mem_image]
     simp only [(H.edgeInduce_eq_of_subset hE'sub).2, Set.mem_image, Finset.mem_coe]
     refine ⟨?_, fun hs ↦ ⟨(s : Set V), ⟨s, hs, rfl⟩, ?_⟩⟩
@@ -719,9 +725,9 @@ noncomputable def spanningEdgeFamiliesEquivFiniteEdgeInduce (H : Hypergraph V) (
     · rw [dite_eq_left s.finite_toSet]; ext x; simp
   right_inv L := by
     classical
-    obtain ⟨hLfin, hLV, F₀, hF₀sub, hLeq⟩ := L.2
+    obtain ⟨hLfin, hLV, F₀, hF₀sub, hLeq⟩ := L.property
     apply Subtype.ext
-    have hEeq : E(L.1) = F₀ := hLeq ▸ (H.edgeInduce_eq_of_subset hF₀sub).2
+    have hEeq : E(L.val) = F₀ := hLeq ▸ (H.edgeInduce_eq_of_subset hF₀sub).2
     have hfin_e : ∀ e ∈ F₀, e.Finite := fun e he ↦ U.finite_toSet.subset <| by
       rw [← hLV, ← hLeq, (H.edgeInduce_eq_of_subset hF₀sub).1]
       exact Set.subset_sUnion_of_mem he
@@ -739,7 +745,7 @@ noncomputable def spanningEdgeFamiliesEquivFiniteEdgeInduce (H : Hypergraph V) (
       · have hefin := hfin_e e heF₀
         exact ⟨hefin.toFinset, ⟨e, hEeq.symm ▸ heF₀, dite_eq_left hefin⟩,
           Set.Finite.coe_toFinset hefin⟩
-    change H.edgeInduce _ = L.1
+    change H.edgeInduce _ = L.val
     rw [himg, hLeq]
 
 /-- Forward evaluation of `spanningEdgeFamiliesEquivFiniteEdgeInduce` on `F`. -/
@@ -747,7 +753,7 @@ noncomputable def spanningEdgeFamiliesEquivFiniteEdgeInduce (H : Hypergraph V) (
 theorem spanningEdgeFamiliesEquivFiniteEdgeInduce_apply_coe (H : Hypergraph V) (U : Finset V)
     (F : {F : Finset (Finset V) // F ∈ H.spanningEdgeFamilies U}) :
     (H.spanningEdgeFamiliesEquivFiniteEdgeInduce U F : Hypergraph V) =
-      H.edgeInduce ((fun s : Finset V ↦ (s : Set V)) '' (F.1 : Set (Finset V))) :=
+      H.edgeInduce ((fun s : Finset V ↦ (s : Set V)) '' (F.val : Set (Finset V))) :=
   rfl
 
 /-- Inverse evaluation of `spanningEdgeFamiliesEquivFiniteEdgeInduce`: `s` belongs to the preimage
@@ -757,16 +763,16 @@ theorem mem_spanningEdgeFamiliesEquivFiniteEdgeInduce_symm_iff (H : Hypergraph V
     (L : {L : Hypergraph V // E(L).Finite ∧ V(L) = (U : Set V) ∧ ∃ F ⊆ E(H), H.edgeInduce F = L})
     (s : Finset V) :
     s ∈ ((H.spanningEdgeFamiliesEquivFiniteEdgeInduce U).symm L : Finset (Finset V)) ↔
-      (s : Set V) ∈ E(L.1) := by
+      (s : Set V) ∈ E(L.val) := by
   classical
-  obtain ⟨hLfin, hLV, F₀, hF₀sub, hLeq⟩ := L.2
-  have hEeq : E(L.1) = F₀ := hLeq ▸ (H.edgeInduce_eq_of_subset hF₀sub).2
-  have hfin_e : ∀ e ∈ E(L.1), e.Finite := fun e he ↦ U.finite_toSet.subset <| by
+  obtain ⟨hLfin, hLV, F₀, hF₀sub, hLeq⟩ := L.property
+  have hEeq : E(L.val) = F₀ := hLeq ▸ (H.edgeInduce_eq_of_subset hF₀sub).2
+  have hfin_e : ∀ e ∈ E(L.val), e.Finite := fun e he ↦ U.finite_toSet.subset <| by
     rw [← hLV, ← hLeq, (H.edgeInduce_eq_of_subset hF₀sub).1]
     exact Set.subset_sUnion_of_mem (hEeq ▸ he)
   change s ∈ (hLfin.image (fun e : Set V ↦
     @dite _ e.Finite (Classical.propDecidable _) (fun he ↦ he.toFinset) (fun _ ↦ ∅))).toFinset ↔
-      (s : Set V) ∈ E(L.1)
+      (s : Set V) ∈ E(L.val)
   rw [Set.Finite.mem_toFinset, Set.mem_image]
   constructor
   · rintro ⟨e, heL, hes⟩
@@ -780,7 +786,7 @@ theorem mem_spanningEdgeFamiliesEquivFiniteEdgeInduce_symm_iff (H : Hypergraph V
 theorem spanningEdgeFamiliesEquivFiniteEdgeInduce_symm_apply_coe (H : Hypergraph V) (U : Finset V)
     (L : {L : Hypergraph V // E(L).Finite ∧ V(L) = (U : Set V) ∧ ∃ F ⊆ E(H), H.edgeInduce F = L}) :
     ((H.spanningEdgeFamiliesEquivFiniteEdgeInduce U).symm L : Finset (Finset V)) =
-      (L.2.1.image (fun e : Set V ↦
+      (L.property.1.image (fun e : Set V ↦
         @dite _ e.Finite (Classical.propDecidable _)
           (fun he ↦ he.toFinset) (fun _ ↦ ∅))).toFinset :=
   rfl
@@ -790,9 +796,10 @@ matching its preimage `F ∈ H.spanningEdgeFamilies U`. -/
 @[simp]
 theorem card_eq_ncard_spanningEdgeFamiliesEquivFiniteEdgeInduce (H : Hypergraph V) (U : Finset V)
     (F : {F : Finset (Finset V) // F ∈ H.spanningEdgeFamilies U}) :
-    F.1.card = E((H.spanningEdgeFamiliesEquivFiniteEdgeInduce U F).1).ncard := by
-  have hE'sub : ((fun s : Finset V ↦ (s : Set V)) '' (F.1 : Set (Finset V))) ⊆ E(H) :=
-    fun _ ⟨s, hs, h⟩ ↦ h ▸ (mem_finiteEdgesOn_iff.mp ((mem_spanningEdgeFamilies_iff.mp F.2).1 hs)).2
+    F.val.card = E((H.spanningEdgeFamiliesEquivFiniteEdgeInduce U F).val).ncard := by
+  have hE'sub : ((fun s : Finset V ↦ (s : Set V)) '' (F.val : Set (Finset V))) ⊆ E(H) :=
+    fun _ ⟨s, hs, h⟩ ↦ h ▸ (mem_finiteEdgesOn_iff.mp
+        ((mem_spanningEdgeFamilies_iff.mp F.property).1 hs)).2
   rw [spanningEdgeFamiliesEquivFiniteEdgeInduce_apply_coe,
     (H.edgeInduce_eq_of_subset hE'sub).2,
     Set.ncard_image_of_injective _ Finset.coe_injective, Set.ncard_coe_finset]
@@ -903,7 +910,7 @@ theorem edgeInducedSeries_eq_sum_powerset_of_fintype [Fintype V] (H : Hypergraph
       rw [Finset.prod_congr rfl hsing, MvPowerSeries.prod_monomial, Finset.prod_const_one]
       have hexp : (∑ x ∈ F.biUnion id, Finsupp.single x (1 : ℕ)) =
           Finsupp.indicator (F.biUnion id) (fun _ _ ↦ 1) := by
-        ext v; rw [Finset.sum_apply']
+        ext v; rw [sum_apply]
         by_cases hv : v ∈ F.biUnion id
         · rw [Finsupp.indicator_of_mem hv, Finset.sum_eq_single v]
           · simp

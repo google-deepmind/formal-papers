@@ -32,6 +32,11 @@ from any nonzero diagonal block `(B_{i* i*})_{j* j*} ≠ 0`.
   `Matrix.exists_nonzero_diag_block_of_biquadGramLM_trace_eq_one`.
 - Non-separable `Fin 2 × Fin 2` rank-1 trace-1 sharpness counterexample
   (`Matrix.exists_posSemidef_rank_one_trace_one_not_kronecker`).
+
+## References
+
+* Jiawang Nie, Xindong Tang, Jinling Zhou, *Robust Completion for Rank-1 Tensors with Noises*,
+  arXiv:2504.00398 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -142,10 +147,11 @@ theorem outerSelf_eq_outerSelf_iff {ι : Type*} {v w : EuclideanSpace ℝ ι} :
 
 /-- Every real positive semidefinite matrix of rank `1` in `SymmFrobenius ι` factors as
 `outerSelf v`. -/
-theorem exists_outerSelf_of_posSemidef_rank_eq_one {ι : Type*} [Fintype ι] {X : SymmFrobenius ι}
+theorem exists_outerSelf_of_posSemidef_rank_eq_one {ι : Type*} [Finite ι] {X : SymmFrobenius ι}
     (hpsd : X.toMatrix.PosSemidef) (hrank : X.toMatrix.rank = 1) :
     ∃ v : EuclideanSpace ℝ ι, X = outerSelf v := by
   classical
+  let _ := Fintype.ofFinite ι
   obtain ⟨L, R, hLR⟩ := X.toMatrix.exists_eq_mul_fin_rank
   let e : Fin X.toMatrix.rank ≃ Fin 1 := finCongr hrank
   let k₀ : Fin X.toMatrix.rank := e.symm 0
@@ -398,9 +404,10 @@ end BiquadRankOne
 
 section Witnesses
 
-private lemma rank_outerSelf_eq_one {ι : Type*} [Fintype ι] {v : EuclideanSpace ℝ ι}
+private lemma rank_outerSelf_eq_one {ι : Type*} [Finite ι] {v : EuclideanSpace ℝ ι}
     (hv : v ≠ 0) : (SymmFrobenius.outerSelf v).toMatrix.rank = 1 := by
   classical
+  let _ := Fintype.ofFinite ι
   have hmul : (SymmFrobenius.outerSelf v).toMatrix =
       Matrix.of (fun r (_ : Fin 1) ↦ v.ofLp r) * Matrix.of (fun (_ : Fin 1) c ↦ v.ofLp c) := by
     ext p q

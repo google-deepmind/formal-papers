@@ -9,7 +9,8 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RingTheory.Valuation.RamificationGroup
-public import TauCeti.RingTheory.Valuation.RamificationGroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+public import TauCeti.RingTheory.Valuation.Ramification.Group
 
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.SeparableClosure
@@ -30,10 +31,9 @@ for finite extensions of Henselian valued fields of arbitrary rank.
 ## Main declarations
 
 * `ValuationSubring.comap_algEquiv_eq_self`, `ValuationSubring.algEquiv_mem_iff`,
-  `ValuationSubring.decompositionSubgroup_eq_top`, `ValuationSubring.valuation_algEquiv`,
-  `ValuationSubring.comap_intermediateField`.
-* `ValuationSubring.inertiaGroup`, `ValuationSubring.inertiaGroup_def`,
-  `ValuationSubring.mem_inertiaGroup_iff`, `ValuationSubring.mem_inertiaGroup_iff_of_henselian`,
+  `ValuationSubring.valuation_algEquiv`, `ValuationSubring.comap_intermediateField`.
+* `ValuationSubring.inertiaGroup_def`,
+  `ValuationSubring.mem_inertiaGroup_iff_of_henselian`,
   `ValuationSubring.mem_inertiaGroup_iff_valuation_lt_one`, `ValuationSubring.ramificationGroup`,
   `ValuationSubring.ramificationGroup_def`, `ValuationSubring.mem_ramificationGroup_iff`,
   `ValuationSubring.mem_ramificationGroup_iff_valuation_sub_lt`,
@@ -76,13 +76,14 @@ section ExplicitBase
 
 variable {L : Type*} [Field L]
 
-/-- The *inertia subgroup* of `B` over `K`, viewed inside `L ≃ₐ[K] L`. -/
-noncomputable def inertiaGroup (B : ValuationSubring L) (K : Type*) [Field K] [Algebra K L] :
-    Subgroup (L ≃ₐ[K] L) := (B.inertiaSubgroup K).map (B.decompositionSubgroup K).subtype
-
-/-- Defining formula for `ValuationSubring.inertiaGroup`. -/
+/-- Defining formula for `ValuationSubring.inertiaGroup` on `L ≃ₐ[K] L`. -/
 theorem inertiaGroup_def (B : ValuationSubring L) (K : Type*) [Field K] [Algebra K L] :
-    inertiaGroup B K = (B.inertiaSubgroup K).map (B.decompositionSubgroup K).subtype := rfl
+    B.inertiaGroup (L ≃ₐ[K] L) =
+      (B.inertiaSubgroup K).map (B.decompositionSubgroup K).subtype := by
+  ext σ
+  rw [mem_inertiaGroup_iff, isFrob_iff, mem_decompositionGroup_iff_forall,
+    mem_map_inertiaSubgroup_iff, mem_decompositionSubgroup_iff]
+  simp [AlgEquiv.smul_def]
 
 /-- The *ramification subgroup* (wild inertia subgroup) of `B` over `K` inside `L ≃ₐ[K] L`. -/
 def ramificationGroup (B : ValuationSubring L) (K : Type*) [Field K] [Algebra K L] :
@@ -120,7 +121,7 @@ theorem ramificationGroup_def (B : ValuationSubring L) (K : Type*) [Field K] [Al
 
 /-- The ramification subgroup is contained in the inertia subgroup: `G^r ≤ G^i`. -/
 theorem ramificationGroup_le_inertiaGroup (B : ValuationSubring L) (K : Type*) [Field K]
-    [Algebra K L] : ramificationGroup B K ≤ inertiaGroup B K := by
+    [Algebra K L] : ramificationGroup B K ≤ B.inertiaGroup (L ≃ₐ[K] L) := by
   intro σ hσ
   rw [ramificationGroup_def] at hσ
   rw [inertiaGroup_def, Subgroup.mem_map]
@@ -133,16 +134,16 @@ theorem ramificationGroup_le_inertiaGroup (B : ValuationSubring L) (K : Type*) [
     have hlt : B.valuation (σ x - x) < B.valuation x := by
       have hdiv := B.mem_nonunits_iff.mp (hσ.2 x hx0)
       rwa [show σ x / x - 1 = (σ x - x) / x by field_simp [hx0], map_div₀,
-        div_lt_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr hx0))] at hdiv
-    exact hlt.trans_le ((B.valuation_le_one_iff x).mpr x.2)
+        div_lt_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr hx0))] at hdiv
+    exact hlt.trans_le ((B.valuation_le_one_iff x).mpr x.property)
 
-/-- The *inertia field* `K^i` of `B` over `K`, fixed field of `inertiaGroup B K`. -/
+/-- The *inertia field* `K^i` of `B` over `K`, fixed field of `B.inertiaGroup (L ≃ₐ[K] L)`. -/
 noncomputable def inertiaField (B : ValuationSubring L) (K : Type*) [Field K] [Algebra K L] :
-    IntermediateField K L := IntermediateField.fixedField (inertiaGroup B K)
+    IntermediateField K L := IntermediateField.fixedField (B.inertiaGroup (L ≃ₐ[K] L))
 
 /-- Defining formula for `ValuationSubring.inertiaField`. -/
 theorem inertiaField_def (B : ValuationSubring L) (K : Type*) [Field K] [Algebra K L] :
-    inertiaField B K = IntermediateField.fixedField (inertiaGroup B K) := rfl
+    inertiaField B K = IntermediateField.fixedField (B.inertiaGroup (L ≃ₐ[K] L)) := rfl
 
 /-- The *ramification field* `K^r` of `B` over `K`, fixed field of `ramificationGroup B K`. -/
 noncomputable def ramificationField (B : ValuationSubring L) (K : Type*) [Field K] [Algebra K L] :
@@ -186,13 +187,6 @@ theorem algEquiv_mem_iff [Algebra.IsAlgebraic K L] {A : ValuationSubring K} [Hen
   have h := congrArg (fun S : ValuationSubring L ↦ x ∈ S) (comap_algEquiv_eq_self hAB σ)
   simpa [mem_comap] using h
 
-/-- Over Henselian `A` and algebraic `L / K`, `B.decompositionSubgroup K = ⊤`. -/
-theorem decompositionSubgroup_eq_top [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
-    [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A) :
-    B.decompositionSubgroup K = ⊤ := by
-  ext σ; simp only [Subgroup.mem_top, iff_true, mem_decompositionSubgroup_iff]
-  exact fun _ ↦ algEquiv_mem_iff hAB σ
-
 /-- Over Henselian `A` and algebraic `L / K`, every `σ : L ≃ₐ[K] L` preserves `B.valuation`. -/
 theorem valuation_algEquiv [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A)
@@ -201,15 +195,16 @@ theorem valuation_algEquiv [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
       B.valuation y ≤ B.valuation z → B.valuation (τ y) ≤ B.valuation (τ z) := by
     intro τ y z hyz
     by_cases hz : z = 0
-    · subst hz; have hy0 : y = 0 := B.valuation.zero_iff.mp (le_zero_iff.mp (by simpa using hyz))
+    · subst hz; have hy0 : y = 0 :=
+        B.valuation.zero_iff.mp (nonpos_iff_eq_zero.mp (by simpa using hyz))
       subst hy0; simp
     · have hτz : τ z ≠ 0 := (map_ne_zero_iff τ τ.injective).mpr hz
       have hτdiv : τ (y / z) ∈ B :=
         (algEquiv_mem_iff hAB τ).mpr ((B.valuation_le_one_iff (y / z)).mp (by
-          rw [map_div₀, div_le_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr hz))]
+          rw [map_div₀, div_le_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr hz))]
           exact hyz))
       rwa [map_div₀ τ, ← B.valuation_le_one_iff, map_div₀,
-        div_le_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr hτz))] at hτdiv
+        div_le_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr hτz))] at hτdiv
   have hle : ∀ (τ : L ≃ₐ[K] L) (y : L),
       B.valuation (τ y) ≤ B.valuation y → B.valuation (τ y) = B.valuation y := fun τ y hτy ↦ by
     have hanti : Antitone (fun k : ℕ ↦ B.valuation ((τ ^ k) y)) :=
@@ -235,26 +230,21 @@ theorem valuation_algEquiv [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
   · exact hle σ x h1
   · simpa using (hle σ⁻¹ (σ x) (by simpa using h2)).symm
 
-/-- Elementwise characterization of `inertiaGroup B K`. -/
-theorem mem_inertiaGroup_iff {B : ValuationSubring L} {σ : L ≃ₐ[K] L} :
-    σ ∈ inertiaGroup B K ↔ (∀ x : L, σ x ∈ B ↔ x ∈ B) ∧ ∀ x ∈ B, σ x - x ∈ B.nonunits := by
-  rw [inertiaGroup_def, Subgroup.mem_map]
-  exact ⟨fun ⟨g, hg, h⟩ ↦ h ▸ ⟨fun _ ↦ decompositionSubgroup_apply_mem_iff B g, fun x hx ↦
-      coe_mem_nonunits_iff.mpr ((mem_inertiaSubgroup_iff_sub_mem_maximalIdeal B g).mp hg ⟨x, hx⟩)⟩,
-    fun ⟨hs, hsub⟩ ↦ ⟨⟨σ, (mem_decompositionSubgroup_iff B σ).mpr hs⟩,
-      (mem_inertiaSubgroup_iff_sub_mem_maximalIdeal B _).mpr fun x ↦
-        coe_mem_nonunits_iff.mp (hsub x.1 x.2), rfl⟩⟩
-
-/-- Over Henselian `A`, `σ ∈ inertiaGroup B K ↔ ∀ x ∈ B, σ x - x ∈ B.nonunits`. -/
+/-- Over Henselian `A`,
+`σ ∈ B.inertiaGroup (L ≃ₐ[K] L) ↔ ∀ x ∈ B, σ x - x ∈ B.nonunits`. -/
 theorem mem_inertiaGroup_iff_of_henselian [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A)
-    {σ : L ≃ₐ[K] L} : σ ∈ inertiaGroup B K ↔ ∀ x ∈ B, σ x - x ∈ B.nonunits := by
-  rw [mem_inertiaGroup_iff]; exact and_iff_right fun _ ↦ algEquiv_mem_iff hAB σ
+    {σ : L ≃ₐ[K] L} :
+    σ ∈ B.inertiaGroup (L ≃ₐ[K] L) ↔ ∀ x ∈ B, σ x - x ∈ B.nonunits := by
+  rw [mem_inertiaGroup_iff, isFrob_iff, mem_decompositionGroup_iff_forall]
+  simpa [AlgEquiv.smul_def] using and_iff_right fun _ ↦ algEquiv_mem_iff hAB σ
 
-/-- Over Henselian `A`, `σ ∈ inertiaGroup B K ↔ ∀ x ∈ B, B.valuation (σ x - x) < 1`. -/
+/-- Over Henselian `A`,
+`σ ∈ B.inertiaGroup (L ≃ₐ[K] L) ↔ ∀ x ∈ B, B.valuation (σ x - x) < 1`. -/
 theorem mem_inertiaGroup_iff_valuation_lt_one [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A)
-    {σ : L ≃ₐ[K] L} : σ ∈ inertiaGroup B K ↔ ∀ x ∈ B, B.valuation (σ x - x) < 1 := by
+    {σ : L ≃ₐ[K] L} :
+    σ ∈ B.inertiaGroup (L ≃ₐ[K] L) ↔ ∀ x ∈ B, B.valuation (σ x - x) < 1 := by
   rw [mem_inertiaGroup_iff_of_henselian hAB]; simp only [mem_nonunits_iff]
 
 /-- Elementwise characterization of `ramificationGroup B K`. -/
@@ -269,7 +259,7 @@ theorem mem_ramificationGroup_iff_valuation_sub_lt {B : ValuationSubring L} {σ 
   rw [mem_ramificationGroup_iff]
   refine and_congr_right fun _ ↦ forall₂_congr fun x hx ↦ ?_
   rw [B.mem_nonunits_iff, show σ x / x - 1 = (σ x - x) / x by field_simp [hx], map_div₀,
-    div_lt_one₀ (zero_lt_iff.mpr (B.valuation.ne_zero_iff.mpr hx))]
+    div_lt_one₀ (pos_iff_ne_zero.mpr (B.valuation.ne_zero_iff.mpr hx))]
 
 /-- Over Henselian `A`,
 `σ ∈ ramificationGroup B K ↔ ∀ x ≠ 0, B.valuation (σ x - x) < B.valuation x`. -/
@@ -280,10 +270,11 @@ theorem mem_ramificationGroup_iff_of_henselian [Algebra.IsAlgebraic K L] {A : Va
   rw [mem_ramificationGroup_iff_valuation_sub_lt]
   exact and_iff_right fun _ ↦ algEquiv_mem_iff hAB σ
 
-/-- Over Henselian `A` and algebraic `L / K`, `inertiaGroup B K` is normal in `L ≃ₐ[K] L`. -/
+/-- Over Henselian `A` and algebraic `L / K`, `B.inertiaGroup (L ≃ₐ[K] L)` is normal in
+`L ≃ₐ[K] L`. -/
 theorem inertiaGroup_normal [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A) :
-    (inertiaGroup B K).Normal := ⟨fun σ hσ τ ↦ by
+    (B.inertiaGroup (L ≃ₐ[K] L)).Normal := ⟨fun σ hσ τ ↦ by
   rw [mem_inertiaGroup_iff_valuation_lt_one hAB] at hσ ⊢; intro x hx
   rw [show (τ * σ * τ⁻¹) x - x = τ (σ (τ⁻¹ x) - τ⁻¹ x) by simp [AlgEquiv.mul_apply],
     valuation_algEquiv hAB]
@@ -302,7 +293,8 @@ theorem ramificationGroup_normal [Algebra.IsAlgebraic K L] {A : ValuationSubring
 theorem isGalois_inertiaField [IsGalois K L] {A : ValuationSubring K} [HenselianLocalRing A]
     {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A) :
     IsGalois K (inertiaField B K) :=
-  have := inertiaGroup_normal hAB; IsGalois.of_fixedField_normal_subgroup (inertiaGroup B K)
+  have := inertiaGroup_normal hAB
+  IsGalois.of_fixedField_normal_subgroup (B.inertiaGroup (L ≃ₐ[K] L))
 
 /-- Over Henselian `A` and Galois `L / K`, `ramificationField B K` is Galois over `K`. -/
 theorem isGalois_ramificationField [IsGalois K L] {A : ValuationSubring K} [HenselianLocalRing A]
@@ -354,13 +346,13 @@ theorem residueAutHom_residue [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     (σ : L ≃ₐ[K] L) (x : B) :
     let _ : Algebra (ResidueField A) (ResidueField B) := (residueFieldMap hAB).toAlgebra
     residueAutHom hAB σ (residue B x) =
-      residue B ⟨σ x.1, (algEquiv_mem_iff hAB σ).mpr x.2⟩ := rfl
+      residue B ⟨σ x.val, (algEquiv_mem_iff hAB σ).mpr x.property⟩ := rfl
 
-/-- The kernel of `residueAutHom hAB` is `inertiaGroup B K`. -/
+/-- The kernel of `residueAutHom hAB` is `B.inertiaGroup (L ≃ₐ[K] L)`. -/
 theorem ker_residueAutHom [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A) :
     let _ : Algebra (ResidueField A) (ResidueField B) := (residueFieldMap hAB).toAlgebra
-    (residueAutHom hAB).ker = inertiaGroup B K := by
+    (residueAutHom hAB).ker = B.inertiaGroup (L ≃ₐ[K] L) := by
   let _ : Algebra (ResidueField A) (ResidueField B) := (residueFieldMap hAB).toAlgebra
   ext σ; rw [MonoidHom.mem_ker, AlgEquiv.ext_iff, mem_inertiaGroup_iff_of_henselian hAB]
   constructor
@@ -369,8 +361,9 @@ theorem ker_residueAutHom [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     change residue B ⟨σ x, _⟩ = residue B ⟨x, hx⟩ at hres
     rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff] at hres; exact coe_mem_nonunits_iff.mpr hres
   · intro h r; obtain ⟨x, rfl⟩ := residue_surjective r; rw [residueAutHom_residue]
-    change residue B ⟨σ x.1, _⟩ = residue B x
-    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]; exact coe_mem_nonunits_iff.mp (h x.1 x.2)
+    change residue B ⟨σ x.val, _⟩ = residue B x
+    rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]; exact coe_mem_nonunits_iff.mp
+        (h x.val x.property)
 
 private theorem exists_residue_minpoly_split_galois [IsGalois K L]
     {A : ValuationSubring K} [HenselianLocalRing A] {B : ValuationSubring L}
@@ -380,36 +373,37 @@ private theorem exists_residue_minpoly_split_galois [IsGalois K L]
       aeval (residue B y) (pA.map (residue A)) = 0 ∧
       ((pA.map (residue A)).map (residueFieldMap hAB)).Splits ∧
       ∀ β : ResidueField B, aeval β (pA.map (residue A)) = 0 →
-        ∃ σ : L ≃ₐ[K] L, β = residue B ⟨σ y.1, (algEquiv_mem_iff hAB σ).mpr y.2⟩ := by
+        ∃ σ : L ≃ₐ[K] L, β = residue B ⟨σ y.val, (algEquiv_mem_iff hAB σ).mpr y.property⟩ := by
   let _ : Algebra (ResidueField A) (ResidueField B) := (residueFieldMap hAB).toAlgebra
-  have hy_int : IsIntegral A y.1 := by
-    rw [← mem_algebraicExtension_iff A, ← (eq_algebraicExtension_iff A).mpr hAB]; exact y.2
-  let pA : A[X] := minpoly A y.1; have hpA_mon : pA.Monic := minpoly.monic hy_int
+  have hy_int : IsIntegral A y.val := by
+    rw [← mem_algebraicExtension_iff A, ← (eq_algebraicExtension_iff A).mpr hAB]; exact y.property
+  let pA : A[X] := minpoly A y.val; have hpA_mon : pA.Monic := minpoly.monic hy_int
   have : IsIntegrallyClosed A := by
     change IsIntegrallyClosed A.toSubring; rw [← A.integer_valuation]; infer_instance
   have hpK_eq := minpoly.isIntegrallyClosed_eq_field_fractions' K hy_int
-  have hsplitL : ((minpoly K y.1).map (algebraMap K L)).Splits := IsGalois.splits (F := K) y.1
-  have hmonL : ((minpoly K y.1).map (algebraMap K L)).Monic :=
-    (minpoly.monic (Algebra.IsIntegral.isIntegral y.1)).map _
-  have hroots_eval : ∀ z ∈ ((minpoly K y.1).map (algebraMap K L)).roots,
-      aeval z (minpoly K y.1) = 0 := fun z hz ↦ by
+  have hsplitL : ((minpoly K y.val).map (algebraMap K L)).Splits := IsGalois.splits (F := K) y.val
+  have hmonL : ((minpoly K y.val).map (algebraMap K L)).Monic :=
+    (minpoly.monic (Algebra.IsIntegral.isIntegral y.val)).map _
+  have hroots_eval : ∀ z ∈ ((minpoly K y.val).map (algebraMap K L)).roots,
+      aeval z (minpoly K y.val) = 0 := fun z hz ↦ by
     rwa [mem_roots hmonL.ne_zero, IsRoot.def, ← eval₂_eq_eval_map] at hz
-  have hroots_mem : ∀ z ∈ ((minpoly K y.1).map (algebraMap K L)).roots, z ∈ B := fun z hz ↦ by
+  have hroots_mem : ∀ z ∈ ((minpoly K y.val).map (algebraMap K L)).roots, z ∈ B := fun z hz ↦ by
     rw [(eq_algebraicExtension_iff A).mpr hAB, mem_algebraicExtension_iff A]
     refine ⟨pA, hpA_mon, ?_⟩; change eval₂ (algebraMap A L) z pA = 0
     rw [show (algebraMap A L : A →+* L) = (algebraMap K L).comp (algebraMap A K) from rfl,
       ← eval₂_map, ← hpK_eq]; exact hroots_eval z hz
   let pB : B[X] := pA.map (restrictAlgebraMap hAB)
-  have hpB_map : pB.map B.subtype = (minpoly K y.1).map (algebraMap K L) := by
+  have hpB_map : pB.map B.subtype = (minpoly K y.val).map (algebraMap K L) := by
     simp only [pB, hpK_eq, Polynomial.map_map]; congr 1
   let msB : Multiset B :=
-    ((minpoly K y.1).map (algebraMap K L)).roots.attach.map fun z ↦ (⟨z.1, hroots_mem z.1 z.2⟩ : B)
+    ((minpoly K y.val).map (algebraMap K L)).roots.attach.map fun z ↦
+        (⟨z.val, hroots_mem z.val z.property⟩ : B)
   have hpB_eq : pB = (msB.map fun r : B ↦ X - C r).prod := by
     apply Polynomial.map_injective B.subtype B.subtype_injective
     rw [hpB_map, Polynomial.map_multiset_prod, Multiset.map_map,
       hsplitL.eq_prod_roots_of_monic hmonL]
     congr 1; simp only [msB, Multiset.map_map, Function.comp_def, Polynomial.map_sub, map_X, map_C]
-    conv_lhs => rw [← Multiset.attach_map_val ((minpoly K y.1).map (algebraMap K L)).roots]
+    conv_lhs => rw [← Multiset.attach_map_val ((minpoly K y.val).map (algebraMap K L)).roots]
     rw [Multiset.map_map]; rfl
   have hmap_comm : (pA.map (residue A)).map (residueFieldMap hAB) = pB.map (residue B) := by
     simp only [pB, Polynomial.map_map]; congr 1
@@ -422,7 +416,7 @@ private theorem exists_residue_minpoly_split_galois [IsGalois K L]
     change ((pA.map (residue A)).map (residueFieldMap hAB)).eval (residue B y) = 0
     have hyB : pB.eval y = 0 := B.subtype_injective (by
       rw [map_zero, ← eval_map_apply, hpB_map, ← eval₂_eq_eval_map, ← aeval_def]
-      exact minpoly.aeval K y.1)
+      exact minpoly.aeval K y.val)
     rw [hmap_comm, eval_map_apply, hyB, map_zero]
   · rw [hred_eq]; exact Splits.multisetProd fun q hq ↦ by
       obtain ⟨r, -, rfl⟩ := Multiset.mem_map.mp hq; exact Splits.X_sub_C _
@@ -431,8 +425,8 @@ private theorem exists_residue_minpoly_split_galois [IsGalois K L]
     rw [hred_eq, eval_multiset_prod, Multiset.prod_eq_zero_iff, Multiset.mem_map] at hβ
     obtain ⟨q, hq, hq0⟩ := hβ; obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.mp hq
     obtain ⟨z, -, rfl⟩ := Multiset.mem_map.mp hr
-    obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root' (Algebra.IsAlgebraic.isAlgebraic y.1)
-      (hroots_eval z.1 z.2)
+    obtain ⟨σ, hσ⟩ := minpoly.exists_algEquiv_of_root' (Algebra.IsAlgebraic.isAlgebraic y.val)
+      (hroots_eval z.val z.property)
     exact ⟨σ, (sub_eq_zero.mp (by simpa using hq0)).trans
       (congrArg (residue B) (Subtype.ext hσ.symm))⟩
 
@@ -494,7 +488,8 @@ private theorem finrank_inertiaField_eq_finrank_separableClosure
   have : FiniteDimensional (ResidueField A) S :=
     FiniteDimensional.of_injective S.val.toLinearMap S.val.injective
   have : IsGalois (ResidueField A) S := inferInstance
-  let e₁ : (L ≃ₐ[K] L) ⧸ inertiaGroup B K ≃* (ResidueField B ≃ₐ[ResidueField A] ResidueField B) :=
+  let e₁ : (L ≃ₐ[K] L) ⧸ B.inertiaGroup (L ≃ₐ[K] L) ≃*
+      (ResidueField B ≃ₐ[ResidueField A] ResidueField B) :=
     (QuotientGroup.quotientMulEquivOfEq (ker_residueAutHom hAB).symm).trans
       (QuotientGroup.quotientKerEquivOfSurjective (residueAutHom hAB)
         (residueAutHom_surjective hAB))
@@ -514,8 +509,9 @@ private theorem finrank_inertiaField_eq_finrank_separableClosure
   calc Module.finrank K (inertiaField B K)
       = Nat.card (inertiaField B K ≃ₐ[K] inertiaField B K) :=
         (IsGalois.card_aut_eq_finrank K (inertiaField B K)).symm
-    _ = Nat.card ((L ≃ₐ[K] L) ⧸ inertiaGroup B K) :=
-        Nat.card_congr (IsGalois.normalAutEquivQuotient (inertiaGroup B K)).symm.toEquiv
+    _ = Nat.card ((L ≃ₐ[K] L) ⧸ B.inertiaGroup (L ≃ₐ[K] L)) :=
+        Nat.card_congr
+          (IsGalois.normalAutEquivQuotient (B.inertiaGroup (L ≃ₐ[K] L))).symm.toEquiv
     _ = Nat.card (ResidueField B ≃ₐ[ResidueField A] ResidueField B) := Nat.card_congr e₁.toEquiv
     _ = Nat.card (S ≃ₐ[ResidueField A] S) := Nat.card_congr e₂.toEquiv
     _ = Module.finrank (ResidueField A) S := IsGalois.card_aut_eq_finrank (ResidueField A) S
@@ -541,8 +537,9 @@ theorem isPurelyInseparable_residueField_over_inertiaField
   obtain ⟨pI, -, hpI_ne, hpI_root, hpI_split, hpI_conj⟩ := exists_residue_minpoly_split_galois hBI y
   have hall_eq : ∀ β : ResidueField B, aeval β (pI.map (residue BI)) = 0 → β = residue B y := by
     intro β hβ; obtain ⟨σ, rfl⟩ := hpI_conj β hβ; let σK : L ≃ₐ[K] L := σ.restrictScalars K
-    have hσK_mem : σK ∈ inertiaGroup B K := by
-      rw [← IntermediateField.fixingSubgroup_fixedField (inertiaGroup B K), ← inertiaField_def]
+    have hσK_mem : σK ∈ B.inertiaGroup (L ≃ₐ[K] L) := by
+      rw [← IntermediateField.fixingSubgroup_fixedField (B.inertiaGroup (L ≃ₐ[K] L)),
+        ← inertiaField_def]
       exact (IntermediateField.mem_fixingSubgroup_iff _ σK).mpr fun z hz ↦ σ.commutes ⟨z, hz⟩
     let _ : Algebra (ResidueField A) (ResidueField B) := (residueFieldMap hAB).toAlgebra
     have hker : residueAutHom hAB σK = 1 := by
@@ -714,7 +711,7 @@ private theorem card_monoidHom_units_dvd_and_coprime {G : Type*} {F : Type*} [Co
     rw [Nat.card_congr (ec.trans (rootsOfUnityUnitsMulEquiv F _)).toEquiv, hcard_i]
     obtain ⟨g, hg⟩ := (rootsOfUnity.isCyclic F (n i)).exists_generator
     rw [← orderOf_eq_card_of_forall_mem_zpowers hg]
-    exact orderOf_dvd_of_pow_eq_one (Subtype.ext ((mem_rootsOfUnity (n i) g.1).mp g.2))
+    exact orderOf_dvd_of_pow_eq_one (Subtype.ext ((mem_rootsOfUnity (n i) g.val).mp g.property))
   have hdvd : Nat.card (G →* Fˣ) ∣ Nat.card G := by
     rw [Nat.card_congr e1.toEquiv, Nat.card_congr e.toEquiv, Nat.card_pi, Nat.card_pi]
     exact Finset.prod_dvd_prod_of_dvd _ _ fun i _ ↦ by
@@ -735,48 +732,49 @@ private theorem card_monoidHom_units_dvd_and_coprime {G : Type*} {F : Type*} [Co
 
 private theorem residue_ratio_eq_of_valuation_eq [Algebra.IsAlgebraic K L]
     {A : ValuationSubring K} [HenselianLocalRing A] {B : ValuationSubring L}
-    (hAB : B.comap (algebraMap K L) = A) (σ : inertiaGroup B K) {x y : L} (hx : x ≠ 0)
-    (hy : y ≠ 0) (hxy : B.valuation x = B.valuation y)
-    (hx_mem : σ.1 x / x ∈ B := (B.valuation_le_one_iff _).mp (by
-      rw [map_div₀, valuation_algEquiv hAB σ.1 x, div_self (B.valuation.ne_zero_iff.mpr hx)]))
-    (hy_mem : σ.1 y / y ∈ B := (B.valuation_le_one_iff _).mp (by
-      rw [map_div₀, valuation_algEquiv hAB σ.1 y, div_self (B.valuation.ne_zero_iff.mpr hy)])) :
-    residue B ⟨σ.1 x / x, hx_mem⟩ = residue B ⟨σ.1 y / y, hy_mem⟩ := by
+    (hAB : B.comap (algebraMap K L) = A) (σ : B.inertiaGroup (L ≃ₐ[K] L)) {x y : L}
+    (hx : x ≠ 0) (hy : y ≠ 0) (hxy : B.valuation x = B.valuation y)
+    (hx_mem : σ.val x / x ∈ B := (B.valuation_le_one_iff _).mp (by
+      rw [map_div₀, valuation_algEquiv hAB σ.val x, div_self (B.valuation.ne_zero_iff.mpr hx)]))
+    (hy_mem : σ.val y / y ∈ B := (B.valuation_le_one_iff _).mp (by
+      rw [map_div₀, valuation_algEquiv hAB σ.val y, div_self (B.valuation.ne_zero_iff.mpr hy)])) :
+    residue B ⟨σ.val x / x, hx_mem⟩ = residue B ⟨σ.val y / y, hy_mem⟩ := by
   have hu_val : B.valuation (x / y) = 1 := by rw [map_div₀, hxy, div_self (by simp [hy])]
   have hu_mem : x / y ∈ B := (B.valuation_le_one_iff _).mp hu_val.le
-  have hres_u : residue B ⟨σ.1 (x / y), (algEquiv_mem_iff hAB σ.1).mpr hu_mem⟩ =
+  have hres_u : residue B ⟨σ.val (x / y), (algEquiv_mem_iff hAB σ.val).mpr hu_mem⟩ =
       residue B ⟨x / y, hu_mem⟩ := by
     rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
-    exact coe_mem_nonunits_iff.mp ((mem_inertiaGroup_iff_of_henselian hAB).mp σ.2 (x / y) hu_mem)
+    exact coe_mem_nonunits_iff.mp ((mem_inertiaGroup_iff_of_henselian hAB).mp σ.property
+        (x / y) hu_mem)
   apply mul_right_cancel₀
     ((residue_ne_zero_iff_isUnit _).mpr ((B.valuation_eq_one_iff ⟨x / y, hu_mem⟩).mpr hu_val))
-  have hmul : (⟨σ.1 x / x, hx_mem⟩ : B) * ⟨x / y, hu_mem⟩ =
-      ⟨σ.1 y / y, hy_mem⟩ * ⟨σ.1 (x / y), (algEquiv_mem_iff hAB σ.1).mpr hu_mem⟩ := by
+  have hmul : (⟨σ.val x / x, hx_mem⟩ : B) * ⟨x / y, hu_mem⟩ =
+      ⟨σ.val y / y, hy_mem⟩ * ⟨σ.val (x / y), (algEquiv_mem_iff hAB σ.val).mpr hu_mem⟩ := by
     ext; simp only [MulMemClass.coe_mul, map_div₀]
-    field_simp [hx, hy, (map_ne_zero_iff σ.1 σ.1.injective).mpr hy]
+    field_simp [hx, hy, (map_ne_zero_iff σ.val σ.val.injective).mpr hy]
   rw [← map_mul, hmul, map_mul, hres_u]
 
 /-- **Kummer / value-group pairing** `G^i →* (Γ_L / Γ_K →* κ_Lˣ)` over Henselian `A`. -/
 noncomputable def ramificationPairing [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A) :
-    inertiaGroup B K →*
+    B.inertiaGroup (L ≃ₐ[K] L) →*
       (((B.ValueGroup)ˣ ⧸ (mapValueGroupUnits hAB).range) →* (ResidueField B)ˣ) where
   toFun σ := QuotientGroup.lift (mapValueGroupUnits hAB).range
     ({ toFun := fun δ ↦
         let u := (exists_units_valuation_eq B δ).choose
-        let hv : B.valuation (σ.1 u / u) = 1 := by
-          rw [map_div₀, valuation_algEquiv hAB σ.1 u, div_self (by simp [u.ne_zero])]
-        let hmem : σ.1 u / u ∈ B := (B.valuation_le_one_iff _).mp hv.le
-        Units.mk0 (residue B ⟨σ.1 u / u, hmem⟩) ((residue_ne_zero_iff_isUnit _).mpr
-          ((B.valuation_eq_one_iff ⟨σ.1 u / u, hmem⟩).mpr hv))
+        let hv : B.valuation (σ.val u / u) = 1 := by
+          rw [map_div₀, valuation_algEquiv hAB σ.val u, div_self (by simp [u.ne_zero])]
+        let hmem : σ.val u / u ∈ B := (B.valuation_le_one_iff _).mp hv.le
+        Units.mk0 (residue B ⟨σ.val u / u, hmem⟩) ((residue_ne_zero_iff_isUnit _).mpr
+          ((B.valuation_eq_one_iff ⟨σ.val u / u, hmem⟩).mpr hv))
        map_one' := by
         let u := (exists_units_valuation_eq B 1).choose
         have hu : B.valuation u = 1 := by
           simpa using congrArg Units.val (exists_units_valuation_eq B 1).choose_spec
-        apply Units.ext; change residue B ⟨σ.1 u / u, _⟩ = 1
+        apply Units.ext; change residue B ⟨σ.val u / u, _⟩ = 1
         rw [residue_ratio_eq_of_valuation_eq hAB σ u.ne_zero one_ne_zero
           (hu.trans (map_one _).symm)]
-        have h1 : (⟨σ.1 1 / 1, (B.valuation_le_one_iff _).mp (by simp)⟩ : B) = 1 := by ext; simp
+        have h1 : (⟨σ.val 1 / 1, (B.valuation_le_one_iff _).mp (by simp)⟩ : B) = 1 := by ext; simp
         rw [h1, map_one]
        map_mul' := fun δ₁ δ₂ ↦ by
         let u₁ := (exists_units_valuation_eq B δ₁).choose
@@ -788,8 +786,8 @@ noncomputable def ramificationPairing [Algebra.IsAlgebraic K L] {A : ValuationSu
             ← congrArg Units.val (exists_units_valuation_eq B δ₂).choose_spec] at h12
           simpa [map_mul] using h12
         apply Units.ext
-        change residue B ⟨σ.1 u₁₂ / u₁₂, _⟩ =
-          residue B ⟨σ.1 u₁ / u₁, _⟩ * residue B ⟨σ.1 u₂ / u₂, _⟩
+        change residue B ⟨σ.val u₁₂ / u₁₂, _⟩ =
+          residue B ⟨σ.val u₁ / u₁, _⟩ * residue B ⟨σ.val u₂ / u₂, _⟩
         rw [residue_ratio_eq_of_valuation_eq hAB σ u₁₂.ne_zero (mul_ne_zero u₁.ne_zero u₂.ne_zero)
           hval, ← map_mul]
         congr 1; ext; simp only [MulMemClass.coe_mul, map_mul]; ring } :
@@ -798,12 +796,12 @@ noncomputable def ramificationPairing [Algebra.IsAlgebraic K L] {A : ValuationSu
       rw [MonoidHom.mem_ker]; obtain ⟨x, hx0, hx⟩ := (mem_range_mapValueGroupUnits_iff hAB).mp hδ
       have hxL : algebraMap K L x ≠ 0 := (map_ne_zero_iff _ (algebraMap K L).injective).mpr hx0
       let u := (exists_units_valuation_eq B δ).choose
-      apply Units.ext; change residue B ⟨σ.1 u / u, _⟩ = 1
+      apply Units.ext; change residue B ⟨σ.val u / u, _⟩ = 1
       rw [residue_ratio_eq_of_valuation_eq hAB σ u.ne_zero hxL
         ((congrArg Units.val (exists_units_valuation_eq B δ).choose_spec).trans hx.symm)]
-      have h1 : (⟨σ.1 (algebraMap K L x) / algebraMap K L x, (B.valuation_le_one_iff _).mp (by
-          rw [σ.1.commutes, div_self hxL, map_one])⟩ : B) = 1 := by
-        ext; simp [σ.1.commutes, div_self hxL]
+      have h1 : (⟨σ.val (algebraMap K L x) / algebraMap K L x, (B.valuation_le_one_iff _).mp (by
+          rw [σ.val.commutes, div_self hxL, map_one])⟩ : B) = 1 := by
+        ext; simp [σ.val.commutes, div_self hxL]
       rw [h1, map_one])
   map_one' := MonoidHom.ext fun q ↦ by
     obtain ⟨δ, rfl⟩ := QuotientGroup.mk_surjective q; rw [QuotientGroup.lift_mk]
@@ -816,23 +814,23 @@ noncomputable def ramificationPairing [Algebra.IsAlgebraic K L] {A : ValuationSu
     obtain ⟨δ, rfl⟩ := QuotientGroup.mk_surjective q
     simp only [QuotientGroup.lift_mk, MonoidHom.coe_mk, OneHom.coe_mk, MonoidHom.mul_apply]
     let u := (exists_units_valuation_eq B δ).choose
-    have hτu : τ.1 u ≠ 0 := (map_ne_zero_iff τ.1 τ.1.injective).mpr u.ne_zero
-    apply Units.ext; change residue B ⟨(σ * τ).1 u / u, _⟩ =
-      residue B ⟨σ.1 u / u, _⟩ * residue B ⟨τ.1 u / u, _⟩
-    rw [← residue_ratio_eq_of_valuation_eq hAB σ hτu u.ne_zero (valuation_algEquiv hAB τ.1 u),
+    have hτu : τ.val u ≠ 0 := (map_ne_zero_iff τ.val τ.val.injective).mpr u.ne_zero
+    apply Units.ext; change residue B ⟨(σ * τ).val u / u, _⟩ =
+      residue B ⟨σ.val u / u, _⟩ * residue B ⟨τ.val u / u, _⟩
+    rw [← residue_ratio_eq_of_valuation_eq hAB σ hτu u.ne_zero (valuation_algEquiv hAB τ.val u),
       ← map_mul]
-    congr 1; ext; change σ.1 (τ.1 u) / u = σ.1 (τ.1 u) / τ.1 u * (τ.1 u / u)
+    congr 1; ext; change σ.val (τ.val u) / u = σ.val (τ.val u) / τ.val u * (τ.val u / u)
     field_simp [u.ne_zero, hτu]
 
 /-- Evaluation of `ramificationPairing hAB σ` on the coset of `B.valuation x` for `x ≠ 0`. -/
 theorem ramificationPairing_apply_mk [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A)
-    (σ : inertiaGroup B K) {x : L} (hx : x ≠ 0) :
+    (σ : B.inertiaGroup (L ≃ₐ[K] L)) {x : L} (hx : x ≠ 0) :
     ((ramificationPairing hAB σ (QuotientGroup.mk (s := (mapValueGroupUnits hAB).range)
       (Units.mk0 (B.valuation x) (B.valuation.ne_zero_iff.mpr hx))) : (ResidueField B)ˣ) :
       ResidueField B) =
-      residue B ⟨σ.1 x / x, (B.valuation_le_one_iff _).mp (by
-        rw [map_div₀, valuation_algEquiv hAB σ.1 x, div_self (by simp [hx])])⟩ :=
+      residue B ⟨σ.val x / x, (B.valuation_le_one_iff _).mp (by
+        rw [map_div₀, valuation_algEquiv hAB σ.val x, div_self (by simp [hx])])⟩ :=
   let δ := Units.mk0 (B.valuation x) (B.valuation.ne_zero_iff.mpr hx)
   residue_ratio_eq_of_valuation_eq hAB σ (exists_units_valuation_eq B δ).choose.ne_zero hx
     (congrArg Units.val (exists_units_valuation_eq B δ).choose_spec)
@@ -840,22 +838,23 @@ theorem ramificationPairing_apply_mk [Algebra.IsAlgebraic K L] {A : ValuationSub
 /-- The kernel of `ramificationPairing hAB` corresponds to `ramificationGroup B K`. -/
 theorem ker_ramificationPairing [Algebra.IsAlgebraic K L] {A : ValuationSubring K}
     [HenselianLocalRing A] {B : ValuationSubring L} (hAB : B.comap (algebraMap K L) = A) :
-    (ramificationPairing hAB).ker = (ramificationGroup B K).subgroupOf (inertiaGroup B K) := by
+    (ramificationPairing hAB).ker =
+      (ramificationGroup B K).subgroupOf (B.inertiaGroup (L ≃ₐ[K] L)) := by
   ext σ; rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, mem_ramificationGroup_iff,
-    and_iff_right fun _ ↦ algEquiv_mem_iff hAB σ.1]
+    and_iff_right fun _ ↦ algEquiv_mem_iff hAB σ.val]
   constructor
   · intro hker x hx
     have hq := congrArg (fun f ↦ ((f (QuotientGroup.mk (s := (mapValueGroupUnits hAB).range)
       (Units.mk0 (B.valuation x) (B.valuation.ne_zero_iff.mpr hx))) : (ResidueField B)ˣ) :
       ResidueField B)) hker
     rw [ramificationPairing_apply_mk hAB σ hx] at hq
-    change residue B ⟨σ.1 x / x, _⟩ = residue B 1 at hq
+    change residue B ⟨σ.val x / x, _⟩ = residue B 1 at hq
     rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff] at hq; exact coe_mem_nonunits_iff.mpr hq
   · intro hram; refine MonoidHom.ext fun q ↦ ?_
     obtain ⟨δ, rfl⟩ := QuotientGroup.mk_surjective q
     obtain ⟨u, rfl⟩ := exists_units_valuation_eq B δ
     apply Units.ext; rw [ramificationPairing_apply_mk hAB σ u.ne_zero]
-    change residue B ⟨σ.1 u / u, _⟩ = residue B 1
+    change residue B ⟨σ.val u / u, _⟩ = residue B 1
     rw [← sub_eq_zero, ← map_sub, residue_eq_zero_iff]
     exact coe_mem_nonunits_iff.mp (hram u u.ne_zero)
 
@@ -869,7 +868,7 @@ theorem isPGroup_ramificationGroup [FiniteDimensional K L] {A : ValuationSubring
     intro σ hσ hcop; set m := orderOf σ
     have hm_gt : 1 < m := lt_of_le_of_ne (orderOf_pos σ)
       (Ne.symm (fun h1 ↦ hσ (orderOf_eq_one_iff.mp h1)))
-    let H : Subgroup (L ≃ₐ[K] L) := Subgroup.zpowers σ.1
+    let H : Subgroup (L ≃ₐ[K] L) := Subgroup.zpowers σ.val
     let E : IntermediateField K L := IntermediateField.fixedField H
     have hH_card : Nat.card H = m := by rw [Nat.card_zpowers, Subgroup.orderOf_coe]
     have hfin_EL : Module.finrank E L = m := by
@@ -895,7 +894,7 @@ theorem isPGroup_ramificationGroup [FiniteDimensional K L] {A : ValuationSubring
         have hfix : τ.restrictScalars K ∈ E.fixingSubgroup :=
           (IntermediateField.mem_fixingSubgroup_iff E _).mpr fun z hz ↦ τ.commutes ⟨z, hz⟩
         rw [IntermediateField.fixingSubgroup_fixedField] at hfix
-        exact Subgroup.zpowers_le.mpr σ.2 hfix
+        exact Subgroup.zpowers_le.mpr σ.property hfix
       exact ((mem_ramificationGroup_iff_of_henselian hAB).mp hτ_mem) y hy0
     have hm_val : B.valuation (m : L) = 1 := by
       have hm_res : (m : ResidueField A) ≠ 0 := by
@@ -993,7 +992,7 @@ private theorem finrank_ramificationField_over_inertiaField_dvd_and_coprime
     (IntermediateField.inclusion (inertiaField_le_ramificationField B K)).toAlgebra
   have _ : IsScalarTower K Ki Kr := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have _ : IsScalarTower Ki Kr L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  let G_Ki := inertiaGroup B K
+  let G_Ki := B.inertiaGroup (L ≃ₐ[K] L)
   let H_Kr : Subgroup G_Ki := (ramificationGroup B K).subgroupOf G_Ki
   have : H_Kr.Normal := by
     rw [show H_Kr = (ramificationPairing hAB).ker from (ker_ramificationPairing hAB).symm]
@@ -1006,8 +1005,9 @@ private theorem finrank_ramificationField_over_inertiaField_dvd_and_coprime
     have hcard_HKr : Nat.card H_Kr = Module.finrank Kr L := by
       have hcard_Kr : Module.finrank Kr L = Nat.card (ramificationGroup B K) :=
         IntermediateField.finrank_fixedField_eq_card (ramificationGroup B K)
-      rw [hcard_Kr]; exact Nat.card_congr ⟨fun x ↦ ⟨x.1.1, x.2⟩,
-        fun y ↦ ⟨⟨y.1, ramificationGroup_le_inertiaGroup B K y.2⟩, y.2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      rw [hcard_Kr]; exact Nat.card_congr ⟨fun x ↦ ⟨x.val.val, x.property⟩,
+        fun y ↦ ⟨⟨y.val, ramificationGroup_le_inertiaGroup B K y.property⟩, y.property⟩, fun _ ↦
+            rfl, fun _ ↦ rfl⟩
     have := Module.finrank_mul_finrank Ki Kr L
     have : 0 < Module.finrank Kr L := Module.finrank_pos; nlinarith
   let ePair : (G_Ki ⧸ H_Kr) ≃* (ramificationPairing hAB).range :=

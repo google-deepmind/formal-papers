@@ -67,6 +67,9 @@ the thin-plate spline (`PaperLib.RadialBasis.tpsKernel`) and radial power
 * G. Casciola, D. Lazzaro, L. B. Montefusco, and S. Morigi, *Fast surface reconstruction and hole
   filling using positive definite radial basis functions*, *Numerical Algorithms* **39** (2005),
   no. 1–3, 289–305, `doi:10.1007/s11075-004-3643-8`.
+* Len Bos, Alvise Sommariva, Marco Vianello, *A note on polynomial-free unisolvence of
+  polyharmonic splines at random points*, arXiv:2312.13710 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -698,7 +701,7 @@ theorem exists_analyticAt_eqOn_Ioo_of_sq_eq_quadratic {t₀ δ : ℝ} (hδ : 0 <
       obtain ⟨hsq_t, hΔ_t, hh_t, _⟩ := hr hdist
       have hq_sq : q t ^ 2 = h t := by
         simp only [q]
-        rw [← Real.exp_nat_mul]
+        rw [← exp_natCast_mul]
         have hexp : (2 : ℕ) * ((1 / 2 : ℝ) * Real.log (h t)) = Real.log (h t) := by ring
         rw [hexp, Real.exp_log hh_t]
       rw [hsq_t, hΔ_t, hm_eq]

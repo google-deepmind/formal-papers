@@ -87,6 +87,8 @@ standard Lean axioms:
 - R. T. Rockafellar, *Convex Analysis*, Princeton University Press (1970), ISBN `0-691-08069-0`,
   DOI `10.1515/9781400873173`.
 - G. M. Ziegler, *Lectures on Polytopes*, Springer (1995), DOI `10.1007/978-1-4613-8431-1`.
+* Gregory Koronakos, José H. Dulá, Dimitris K. Despotis, *Competing DEA procedures: analysis,
+  testing, and comparisons*, arXiv:2407.15585 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

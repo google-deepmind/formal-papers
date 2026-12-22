@@ -79,6 +79,12 @@ arbitrary finite groups, developed in canonical `Matrix` and `SimpleGraph` names
   `SimpleGraph.exists_repeated_eigenvalue_mulCayley_perm_fin_three`,
   `SimpleGraph.zmodTwoGenSet`,
   `SimpleGraph.forall_eigenvalue_multiplicity_le_one_mulCayley_zmod_two`.
+
+## References
+
+* Luke Levine, Jessy Jacob Mesapam, Benjamin Mustico, Christino Tamon, Gabriel Tucker, et al.,
+  *Uniform Mixing in Chiral Quantum Walks*, arXiv:2605.04414 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -485,7 +491,7 @@ noncomputable def weylUnitaryConj (A : G →* Matrix n n ℂ) : Matrix.GeneralLi
   let hH : (weylGramMatrix A).IsHermitian := (posDef_weylGramMatrix A).isHermitian
   let V : Matrix n n ℂ := (hH.eigenvectorUnitary : Matrix n n ℂ)
   Units.mkOfMulEqOne (diagonal (weylSqrtDiag A) * Vᴴ) (V * diagonal (weylInvSqrtDiag A)) (by
-    have hVV : Vᴴ * V = 1 := hH.eigenvectorUnitary.2.1
+    have hVV : Vᴴ * V = 1 := hH.eigenvectorUnitary.property.1
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc Vᴴ, hVV, Matrix.one_mul, weylSqrtDiag_mul_inv])
 
 /-- Factorization `(weylUnitaryConj A).valᴴ * (weylUnitaryConj A).val = weylGramMatrix A`. -/
@@ -1025,7 +1031,7 @@ noncomputable def leftCayleyEigenUnitary {w : G → ℂ} (hw : ∀ g : G, w g⁻
               Matrix (Fin (unitaryIrrepDeg G p.1)) (Fin (unitaryIrrepDeg G p.1)) ℂ)) = 1 :=
         funext fun p ↦ by
           simpa only [star_eq_conjTranspose, Pi.one_apply] using
-            (isHermitian_cayleyFourierBlock hw p.1).eigenvectorUnitary.2.1
+            (isHermitian_cayleyFourierBlock hw p.1).eigenvectorUnitary.property.1
       rw [h1, blockDiagonal'_one]
     rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc (peterWeylMatrix G)ᴴ,
       conjTranspose_peterWeylMatrix_mul_self, Matrix.one_mul, hV, submatrix_one_equiv]⟩

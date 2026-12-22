@@ -407,15 +407,15 @@ theorem prod_totient_mul_prod_erase_le_card_addAut_pi_zmod_prime_pow {p m : ℕ}
     rw [Nat.card_eq_fintype_card, ZMod.card_units_eq_totient]
   have hdom2 : Nat.card (∀ i, i ≠ i₀ → ZMod (p ^ e i)) = ∏ i ∈ Finset.univ.erase i₀, p ^ e i := by
     let eSub : (∀ i, i ≠ i₀ → ZMod (p ^ e i)) ≃
-        (∀ i : {i : Fin (m + 1) // i ≠ i₀}, ZMod (p ^ e i.1)) :=
-      { toFun := fun f i ↦ f i.1 i.2
+        (∀ i : {i : Fin (m + 1) // i ≠ i₀}, ZMod (p ^ e i.val)) :=
+      { toFun := fun f i ↦ f i.val i.property
         invFun := fun g i hi ↦ g ⟨i, hi⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
     rw [Nat.card_congr eSub, Nat.card_pi]
-    calc (∏ i : {i : Fin (m + 1) // i ≠ i₀}, Nat.card (ZMod (p ^ e i.1)))
-        = ∏ i : {i : Fin (m + 1) // i ≠ i₀}, p ^ e i.1 :=
-            Finset.prod_congr rfl fun i _ ↦ Nat.card_zmod (p ^ e i.1)
+    calc (∏ i : {i : Fin (m + 1) // i ≠ i₀}, Nat.card (ZMod (p ^ e i.val)))
+        = ∏ i : {i : Fin (m + 1) // i ≠ i₀}, p ^ e i.val :=
+            Finset.prod_congr rfl fun i _ ↦ Nat.card_zmod (p ^ e i.val)
       _ = ∏ i ∈ Finset.univ.filter (fun i : Fin (m + 1) ↦ i ≠ i₀), p ^ e i :=
             (Finset.prod_subtype (Finset.univ.filter (fun i : Fin (m + 1) ↦ i ≠ i₀))
               (by simp) (fun i ↦ p ^ e i)).symm
@@ -537,20 +537,20 @@ private lemma totient_card_le_card_addAut_pi_of_pairwise_coprime {ι : Type*} [F
   classical
   let _ := Fintype.ofFinite ι
   have hfinset : ∀ s : Finset ι,
-      Nat.totient (Nat.card (∀ i : s, B i.1)) ≤ Nat.card (AddAut (∀ i : s, B i.1)) := by
+      Nat.totient (Nat.card (∀ i : s, B i.val)) ≤ Nat.card (AddAut (∀ i : s, B i.val)) := by
     intro s
     induction s using Finset.induction_on with
     | empty =>
-      have h1 : Nat.card (∀ i : (∅ : Finset ι), B i.1) = 1 := by simp
+      have h1 : Nat.card (∀ i : (∅ : Finset ι), B i.val) = 1 := by simp
       rw [h1, Nat.totient_one]
       exact Nat.card_pos
     | @insert a s ha ih =>
-      let split : (∀ i : (insert a s : Finset ι), B i.1) ≃+ B a × (∀ i : s, B i.1) :=
+      let split : (∀ i : (insert a s : Finset ι), B i.val) ≃+ B a × (∀ i : s, B i.val) :=
         { toFun := fun f ↦ (f ⟨a, Finset.mem_insert_self a s⟩,
-            fun j ↦ f ⟨j.1, Finset.mem_insert_of_mem j.2⟩)
+            fun j ↦ f ⟨j.val, Finset.mem_insert_of_mem j.property⟩)
           invFun := fun p i ↦
-            if hi : i.1 = a then cast (congrArg B hi.symm) p.1
-            else p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left hi⟩
+            if hi : i.val = a then cast (congrArg B hi.symm) p.1
+            else p.2 ⟨i.val, (Finset.mem_insert.mp i.property).resolve_left hi⟩
           left_inv := fun f ↦ funext fun ⟨i, hi⟩ ↦ by
             dsimp only
             split_ifs with hia
@@ -560,15 +560,15 @@ private lemma totient_card_le_card_addAut_pi_of_pairwise_coprime {ι : Type*} [F
             have hja : j ≠ a := fun h ↦ ha (h ▸ hj)
             simp [hja])
           map_add' := fun _ _ ↦ rfl }
-      have hcop_as : Nat.Coprime (Nat.card (B a)) (Nat.card (∀ i : s, B i.1)) := by
+      have hcop_as : Nat.Coprime (Nat.card (B a)) (Nat.card (∀ i : s, B i.val)) := by
         rw [Nat.card_pi]
         exact Nat.Coprime.prod_right fun j _ ↦
-          hcop (fun h ↦ ha (h ▸ j.2))
+          hcop (fun h ↦ ha (h ▸ j.property))
       rw [Nat.card_congr split.toEquiv, Nat.card_congr (AddAut.congr split).toEquiv,
         Nat.card_prod, Nat.totient_mul hcop_as, AddAut.card_prod_of_coprime hcop_as]
       exact Nat.mul_le_mul (hbound a) ih
-  let full : (∀ i : ι, B i) ≃+ (∀ i : (Finset.univ : Finset ι), B i.1) :=
-    { toFun := fun f i ↦ f i.1
+  let full : (∀ i : ι, B i) ≃+ (∀ i : (Finset.univ : Finset ι), B i.val) :=
+    { toFun := fun f i ↦ f i.val
       invFun := fun g i ↦ g ⟨i, Finset.mem_univ i⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
@@ -583,7 +583,7 @@ theorem totient_card_le_card_addAut {A : Type*} [AddCommGroup A] [Finite A] :
   let decomp := TauCeti.AddCommGroup.primaryDecomposition A
   rw [Nat.card_congr decomp.symm.toEquiv, Nat.card_congr (AddAut.congr decomp.symm).toEquiv]
   refine totient_card_le_card_addAut_pi_of_pairwise_coprime
-    (fun p : (Nat.card A).primeFactors ↦ primaryComponent A p.1) ?_ ?_
+    (fun p : (Nat.card A).primeFactors ↦ primaryComponent A p.val) ?_ ?_
   · rintro ⟨p, hp⟩ ⟨q, hq⟩ hpq
     have hp' := Nat.prime_of_mem_primeFactors hp
     have hq' := Nat.prime_of_mem_primeFactors hq
@@ -591,7 +591,7 @@ theorem totient_card_le_card_addAut {A : Type*} [AddCommGroup A] [Finite A] :
       TauCeti.AddCommGroup.natCard_primaryComponent A hq']
     exact ((Nat.coprime_primes hp' hq').mpr (by simpa using hpq)).pow _ _
   · intro p
-    exact totient_card_le_card_addAut_primaryComponent (Nat.prime_of_mem_primeFactors p.2)
+    exact totient_card_le_card_addAut_primaryComponent (Nat.prime_of_mem_primeFactors p.property)
 
 end MainBounds
 

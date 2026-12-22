@@ -34,6 +34,11 @@ rules, coderivative scalarization, and Bouligand Jacobian coderivative inclusion
   `VariationalAnalysis.innerLimitingSubdiff_comp_eq_of_diffeo`,
   `VariationalAnalysis.innerLimitingCoderivative_singleton_eq_innerLimitingSubdiff_inner`,
   `VariationalAnalysis.adjoint_mem_innerLimitingCoderivative_of_mem_bouligandJacobian`.
+
+## References
+
+* Xianfu Wang, Heinz H. Bauschke, *The Bregman Proximal Average*, arXiv:2108.11440 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

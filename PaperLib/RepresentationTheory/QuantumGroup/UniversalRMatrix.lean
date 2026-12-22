@@ -307,7 +307,8 @@ theorem ladderBraidingLinearMap_smul (hq : IsGenericQuantumParameter q) (hs : s 
         ← LinearMap.comp_apply (cartanWeightPairing q s m n),
         ← LinearMap.comp_apply (cartanWeightPairing q s m n), ← hd₁, ← hd₂]; rfl
     rw [ladderBraidingLinearMap_eq_tensorFlip_comp, LinearMap.comp_apply, LinearMap.comp_apply, hR]
-    simp only [LinearMap.add_apply, map_add, LinearEquiv.coe_coe, tensorFlip_apply_tensorPairEnd]
+    simp only [LinearMap.add_apply, map_add, LinearEquiv.coe_toLinearMap,
+        tensorFlip_apply_tensorPairEnd]
     exact add_comm _ _
   refine (ladderBraidingLinearMap q s m n).map_smul_of_commute_uqSl2
     (fun z ↦ ?_) (fun z ↦ ?_) (fun z ↦ ?_) x z
@@ -505,7 +506,7 @@ private lemma ladderBraiding_tmul_vec_eq (hq : IsGenericQuantumParameter q) (hs 
   rw [ladderBraiding_apply, ladderBraidingLinearMap_eq_tensorFlip_comp, universalRMatrixEnd_def,
     quasiRMatrix_eq_sum_range_of_le m n 1 1 (N := m) (Nat.min_le_left m n), braidWithWeight_apply]
   simp only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply, tensorPairEnd_tmul,
-    map_sum, map_smul, LinearEquiv.coe_coe]
+    map_sum, map_smul, LinearEquiv.coe_toLinearMap]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [f_pow_smul_vec, e_pow_smul_vec, ← smul_tmul', tmul_smul,
     LinearMap.map_smul (cartanWeightPairing q s m n),
@@ -751,15 +752,16 @@ theorem clebschGordanBraidEigenvalue_ne_zero (hq : IsGenericQuantumParameter q) 
     (inv_ne_zero (clebschGordanCoeff_self_ne_zero hq n m j hj))
 
 private def tensorCoord (n m : ℕ) (a : Fin (n + 1)) (c : Fin (m + 1)) : T⁺[q, n, m] →ₗ[ℂ] ℂ :=
-  (Finsupp.lapply (a, c)).comp (((basis q n 1).tensorProduct (basis q m 1)).repr.toLinearMap.comp
-    (tensorEquiv ℂ (UqSl2 q) L⁺[q, n] L⁺[q, m]).toLinearMap)
+  (FunLike.evalLinearMap ℂ _ (a, c)).comp
+    (((basis q n 1).tensorProduct (basis q m 1)).repr.toLinearMap.comp
+      (tensorEquiv ℂ (UqSl2 q) L⁺[q, n] L⁺[q, m]).toLinearMap)
 
 private lemma tensorCoord_tmul_vec (n m : ℕ) (a : Fin (n + 1)) (c : Fin (m + 1)) (u v : ℤ) :
     tensorCoord (q := q) n m a c (tmul ℂ (UqSl2 q) (vec q n 1 u) (vec q m 1 v)) =
       (if (a : ℤ) = u then 1 else 0) * (if (c : ℤ) = v then 1 else 0) := by
-  simp only [tensorCoord, LinearMap.comp_apply, LinearEquiv.coe_coe, tensorEquiv_tmul,
-    Finsupp.lapply_apply, Module.Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul,
-    mul_comm]
+  simp only [tensorCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorEquiv_tmul,
+    FunLike.evalLinearMap_apply, Module.Basis.tensorProduct_repr_tmul_apply, basis_repr_vec,
+    smul_eq_mul, mul_comm]
 
 private lemma tensorCoord_aj_zero_clebschGordanVector (n m : ℕ) (j' : Fin (min n m + 1))
     (hjn : (j' : ℕ) ≤ n) :
@@ -836,7 +838,7 @@ theorem ladderBraiding_clebschGordanInclusion_vec (hq : IsGenericQuantumParamete
       have := i.isLt; have hne : (i : ℕ) ≠ (j : ℕ) := Fin.val_ne_of_ne hi; omega))
       ((clebschGordanProjection (ε := 1) (δ := 1) hq i).comp
         ((ladderBraiding hq hs m n).toLinearMap.comp (clebschGordanInclusion hq j)))) x
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.zero_apply] at h0
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.zero_apply] at h0
     rw [h0, map_zero]
   -- Step 2: Evaluate the (v_j ⊗ v_0)-coordinate at x = v_0 to identify schurScalar φ.
   have hcoord := hdecomp (vec q _ _ 0)
@@ -880,7 +882,7 @@ theorem ladderBraiding_comp_clebschGordanInclusion_diag (hq : IsGenericQuantumPa
       ((-1 : ℂ) ^ (j : ℕ) * s ^ ((m : ℤ) ^ 2 - 4 * (m : ℤ) * j + 2 * (j : ℤ) ^ 2 - 2 * j)) •
         clebschGordanInclusion (ε := 1) (δ := 1) hq j := by
   apply LadderModule.hom_ext hq
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply,
     clebschGordanInclusion_vec_zero, ladderBraiding_clebschGordanVector]
   rw [clebschGordanBraidEigenvalue_diag hq hs (by have := j.isLt; omega)]
 
@@ -1041,7 +1043,7 @@ theorem fundamentalCheckRMatrix_hecke (hq : IsGenericQuantumParameter q) (hs : s
       fundamentalCheckRMatrix hq hs (clebschGordanInclusion (ε := 1) (δ := 1) hq j w) =
         μ • clebschGordanInclusion (ε := 1) (δ := 1) hq j w := by
     have h := LinearMap.congr_fun (ladderBraiding_comp_clebschGordanInclusion_diag hq hs 1 j) w
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply,
       ← clebschGordanBraidEigenvalue_diag hq hs (by have := j.isLt; omega : (j : ℕ) ≤ 1)] at h
     rw [fundamentalCheckRMatrix_apply, h, smul_smul]
   simp only [mul_apply_eq_comp, LinearMap.sub_apply, LinearMap.add_apply, LinearMap.smul_apply,

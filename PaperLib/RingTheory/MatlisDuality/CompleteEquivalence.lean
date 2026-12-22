@@ -85,9 +85,11 @@ private theorem isFiniteLength_torsionBySet_maximalIdeal_pow {R : Type u} [CommR
     let Sk1 := Submodule.torsionBySet R M ↑(maximalIdeal R ^ (k + 1))
     let P : Submodule R Sk1 := Sk.comap Sk1.subtype
     let jP : P →ₗ[R] Sk :=
-      { toFun := fun z ↦ ⟨z.1.1, z.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+      { toFun := fun z ↦ ⟨z.val.val, z.property⟩
+        map_add' := fun _ _ ↦ rfl
+        map_smul' := fun _ _ ↦ rfl }
     have hP_inj : Function.Injective jP :=
-      fun _ _ hab ↦ Subtype.ext (Subtype.ext (congrArg (fun u : Sk ↦ u.1) hab))
+      fun _ _ hab ↦ Subtype.ext (Subtype.ext (congrArg (fun u : Sk ↦ u.val) hab))
     have hNoethP : IsNoetherian R P := isNoetherian_of_injective jP hP_inj
     let Q := Sk1 ⧸ P
     have hQ_tor : Submodule.torsionBySet R Q (maximalIdeal R) = ⊤ := by
@@ -98,12 +100,12 @@ private theorem isFiniteLength_torsionBySet_maximalIdeal_pow {R : Type u} [CommR
       rintro ⟨a, ha⟩
       change Submodule.Quotient.mk (p := P) (a • y) = 0
       rw [Submodule.Quotient.mk_eq_zero]
-      change (a • y : Sk1).1 ∈ Sk
+      change (a • y : Sk1).val ∈ Sk
       rw [Submodule.mem_torsionBySet_iff]
       rintro ⟨b, hb⟩
-      change b • (a • y.1) = 0
+      change b • (a • y.val) = 0
       rw [← mul_smul]
-      exact (Submodule.mem_torsionBySet_iff _ _).mp y.2
+      exact (Submodule.mem_torsionBySet_iff _ _).mp y.property
         ⟨b * a, pow_succ (maximalIdeal R) k ▸ Ideal.mul_mem_mul hb ha⟩
     obtain ⟨_, ⟨eQ⟩⟩ :=
       IsArtinian.exists_linearEquiv_pi_residueField_torsionBySet_maximalIdeal (R := R) (M := Q)
@@ -160,7 +162,7 @@ theorem bijective_applyₗ_of_isArtinian (hι : IsInjectiveEnvelope ι) (M : Typ
   let Ψ₀ : (Submodule.torsionBySet R M J →ₗ[R] E) →ₗ[R] E := Ψbar ∘ₗ e.symm.toLinearMap
   obtain ⟨x₀, hx₀⟩ :=
     (hι.bijective_applyₗ (isFiniteLength_torsionBySet_maximalIdeal_pow M n)).2 Ψ₀
-  refine ⟨x₀.1, LinearMap.ext fun φ ↦ ?_⟩
+  refine ⟨x₀.val, LinearMap.ext fun φ ↦ ?_⟩
   have hφ : Ψ₀ (φ.comp (Submodule.torsionBySet R M J).subtype) = Ψ φ := by simp [Ψ₀, Ψbar, e]
   simpa [hφ] using LinearMap.congr_fun hx₀ (φ.comp (Submodule.torsionBySet R M J).subtype)
 
@@ -923,7 +925,7 @@ variable {R : Type u} [CommRing R] [IsDomain R] [IsLocalRing R] [IsNoetherianRin
 theorem isArtinian_and_not_finite_of_maximalIdeal_ne_bot (hι : IsInjectiveEnvelope ι)
     (hm : maximalIdeal R ≠ ⊥) : IsArtinian R E ∧ ¬ Module.Finite R E := by
   refine ⟨hι.isArtinian, fun hfin ↦ ?_⟩
-  have : IsArtinian R (E →ₗ[R] E) := hι.isArtinian_linearMap_iff_finite.mpr hfin
+  have : IsArtinian R (E →ₗ[R] E) := (hι.finite_iff_isArtinian_linearMap E).mp hfin
   exact IsLocalRing.not_isArtinian_self_of_maximalIdeal_ne_bot hm
     (isArtinian_of_linearEquiv hι.completeEndLinearEquivSelf)
 

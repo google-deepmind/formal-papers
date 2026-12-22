@@ -11,7 +11,8 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Basic
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 
 /-!
 # Convergence of the Continuity-Equation Friedrichs Commutator
@@ -308,7 +309,7 @@ private lemma tendsto_setLIntegral_contFriedrichsCommutator_of_contDiff {d : ℕ
           by_cases hw : ‖w‖ ≤ 1
           · have htrans : Tendsto (fun n ↦ eLpNorm (fun x ↦
                 uK (x + -(mollifierScale n • w)) - uK x) 1 volume) atTop (𝓝 0) :=
-              (huK_mem.tendsto_eLpNorm_comp_add_sub le_rfl ENNReal.one_ne_top).comp
+              (huK_mem.tendsto_eLpNorm_comp_add_sub ENNReal.one_ne_top).comp
                 (by simpa using (tendsto_mollifierScale.smul_const w).neg)
             have hinner_lim : Tendsto (fun n ↦
                 ∫⁻ x in K, ‖u (x - mollifierScale n • w) - u x‖ₑ) atTop (𝓝 0) := by
@@ -586,6 +587,7 @@ lemma tendsto_setLIntegral_contFriedrichsCommutator {d : ℕ} {p p' : ℝ≥0∞
           b Db u x‖ₑ)
       atTop (𝓝 0) := by
   have hp1 : 1 ≤ p := hpp'.one_le
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
   have hp'1 : 1 ≤ p' := hpp'.symm.one_le
   have hu_loc : LocallyIntegrable u volume := hu.locallyIntegrable hp'1
   have hb_loc : LocallyIntegrable b volume := locallyIntegrableOn_univ.mp hb.locallyIntegrableOn
@@ -629,7 +631,8 @@ lemma tendsto_setLIntegral_contFriedrichsCommutator {d : ℕ} {p p' : ℝ≥0∞
     obtain ⟨Cρ, hCρ⟩ := hL.exists_bound_of_continuousOn hρ_c.continuousOn
     obtain ⟨Cg, hCg⟩ := hL.exists_bound_of_continuousOn hgr_c.continuousOn
     have hvL : MemLp v p' (volume.restrict L) := hv.restrict L
-    have hgL : MemLp g p (volume.restrict L) := hg_lp L hL
+    have hgL : MemLp g p (volume.restrict L) :=
+      (memLp_iff_eLpNorm_of_ne_zero hp0).mpr (hg_lp L hL)
     have hgx_mem : MemLp (fun _ : EuclideanSpace ℝ (Fin d) ↦ g x) p (volume.restrict L) := by
       have : IsFiniteMeasure (volume.restrict L) := ⟨by simpa using hL.measure_lt_top⟩
       exact memLp_const (g x)
@@ -1014,7 +1017,7 @@ lemma tendsto_setLIntegral_contFriedrichsCommutator {d : ℕ} {p p' : ℝ≥0∞
         fun x _ ↦ (hbm_cd m).differentiable one_ne_zero x
     set Db3 := (cthickening 3 K).indicator Db
     have hDb3_mem : MemLp Db3 p volume := by
-      rw [MemLp, eLpNorm_indicator_eq_eLpNorm_restrict
+      rw [memLp_iff_eLpNorm_of_ne_zero hp0, eLpNorm_indicator_eq_eLpNorm_restrict
         (isClosed_cthickening (δ := 3) (E := K)).measurableSet.nullMeasurableSet]
       exact hDb_lp _ hK.cthickening
     have hDb_conv_lim : Tendsto (fun m ↦
@@ -1081,11 +1084,12 @@ lemma tendsto_setLIntegral_contFriedrichsCommutator {d : ℕ} {p p' : ℝ≥0∞
         eLpNorm (b_m m) p (volume.restrict L) < ⊤ := fun L hL ↦ by
       have : IsFiniteMeasure (volume.restrict L) := ⟨by simpa using hL.measure_lt_top⟩
       obtain ⟨C, hC⟩ := hL.exists_bound_of_continuousOn (hbm_cd m).continuous.continuousOn
-      exact (memLp_top_of_bound (hbm_cd m).continuous.aestronglyMeasurable C
-        ((ae_restrict_mem hL.measurableSet).mono hC)).mono_exponent le_top
+      exact ((memLp_top_of_bound (hbm_cd m).continuous.aestronglyMeasurable C
+        ((ae_restrict_mem hL.measurableSet).mono hC)).mono_exponent le_top).eLpNorm_lt_top
     have hdiff_lp : ∀ L : Set (EuclideanSpace ℝ (Fin d)), IsCompact L →
         eLpNorm (b - b_m m) p (volume.restrict L) < ⊤ := fun L hL ↦
-      MemLp.sub (hb_lp L hL) (hbm_lp L hL)
+      (((memLp_iff_eLpNorm_of_ne_zero hp0).mpr (hb_lp L hL)).sub
+        ((memLp_iff_eLpNorm_of_ne_zero hp0).mpr (hbm_lp L hL))).eLpNorm_lt_top
     have hsplit_m : ∀ x : EuclideanSpace ℝ (Fin d),
         contFriedrichsCommutator (mollifierScale n) (mollifierScale_pos n) b Db u x =
           contFriedrichsCommutator (mollifierScale n) (mollifierScale_pos n)
@@ -1232,7 +1236,8 @@ lemma tendsto_integral_norm_contFriedrichsCommutator_spacetime {d : ℕ} {T : �
           ‖contFriedrichsCommutator (mollifierScale n) (mollifierScale_pos n)
             (b q.1) (Db q.1) (u q.1) q.2‖)
       atTop (𝓝 0) := by
-  obtain ⟨M, hM0, hMt⟩ := ae_slice_memLp_and_eLpNorm_le hu_bound
+  obtain ⟨M, hM0, hMt⟩ :=
+    ae_slice_memLp_and_eLpNorm_le (zero_lt_one.trans_le hpp'.symm.one_le).ne' hu_bound
   set cConst := contCommutatorConst d
   have hb_lp_ae : ∀ᵐ t ∂volume.restrict (Set.Ioo 0 T),
       ∀ L : Set (EuclideanSpace ℝ (Fin d)), IsCompact L →

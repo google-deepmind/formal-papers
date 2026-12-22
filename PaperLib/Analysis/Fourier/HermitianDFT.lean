@@ -56,6 +56,12 @@ Gaussians, and discrete Plancherel identities:
 * `ZMod.sum_sq_hermitianInvDFTReal_eq`, `ZMod.hermitianSpectralCov_two_zero_zero`,
   `ZMod.hermitianSpectralCov_two_zero_one`, `ZMod.hermitianSpectralCov_three_zero_zero`,
   `ZMod.hermitianSpectralCov_three_zero_one`.
+
+## References
+
+* Bogdan Vlahov, Jason Gibson, David D. Fan, Patrick Spieler, Ali-akbar Agha-mohammadi, et al.,
+  *Low Frequency Sampling in Model Predictive Path Integral Control*, arXiv:2404.03094 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -512,7 +518,7 @@ theorem invDFT_hermitianExtend_eq_ofReal {T : ℕ} [NeZero T]
           push_cast
           field_simp
           ring
-        rw [harg, Complex.exp_nat_mul, Complex.exp_pi_mul_I]
+        rw [harg, Complex.exp_natCast_mul, Complex.exp_pi_mul_I]
         push_cast
         rfl
       rw [hchar, hext]

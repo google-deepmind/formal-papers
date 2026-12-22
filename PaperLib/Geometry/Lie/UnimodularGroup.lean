@@ -63,6 +63,11 @@ quotient `Γ \ G`).
   `LieGroup.isUnimodular_leftInvariantDerivation_circle`, `LieGroup.RealAffineGroup`:
   nontrivial positive (`Circle`) and negative (two-dimensional real affine Lie group `Aff⁺(ℝ)`)
   witnesses separating unimodular and non-unimodular Lie groups.
+
+## References
+
+* Shanlin Guan, Yuqin Guo, *Constant Chern holomorphic sectional curvature on two-step
+  solvmanifolds*, arXiv:2610.34820 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -225,28 +230,29 @@ private lemma openSubgroup_lieGroup {E : Type*} [NormedAddCommGroup E] [NormedSp
   have _ : ContMDiffMul I ∞ ↥H₀ :=
     { contMDiff_mul := by
         change ContMDiff (I.prod I) I ∞ (fun p : U₀ × U₀ ↦ (⟨(p.1 : G) * (p.2 : G),
-          H₀.mul_mem p.1.2 p.2.2⟩ : U₀))
+          H₀.mul_mem p.1.property p.2.property⟩ : U₀))
         rw [← TauCeti.ContMDiff.subtypeVal_comp_iff U₀]
         have hcomp :
-            (Subtype.val ∘ fun p : U₀ × U₀ ↦ (⟨(p.1 : G) * (p.2 : G), H₀.mul_mem p.1.2 p.2.2⟩ :
+            (Subtype.val ∘ fun p : U₀ × U₀ ↦ (⟨(p.1 : G) *
+                (p.2 : G), H₀.mul_mem p.1.property p.2.property⟩ :
               U₀)) =
               (fun p : G × G ↦ p.1 * p.2) ∘
                 (fun p : U₀ × U₀ ↦ ((p.1 : G), (p.2 : G))) := by
           ext p; rfl
         rw [hcomp]
         exact (contMDiff_mul I ∞).comp
-          ((contMDiff_subtype_val.comp contMDiff_fst).prodMk
-            (contMDiff_subtype_val.comp contMDiff_snd)) }
+          ((contMDiff_subtypeVal.comp contMDiff_fst).prodMk
+            (contMDiff_subtypeVal.comp contMDiff_snd)) }
   exact
     { contMDiff_inv := by
-        change ContMDiff I I ∞ (fun x : U₀ ↦ (⟨(x : G)⁻¹, H₀.inv_mem x.2⟩ : U₀))
+        change ContMDiff I I ∞ (fun x : U₀ ↦ (⟨(x : G)⁻¹, H₀.inv_mem x.property⟩ : U₀))
         rw [← TauCeti.ContMDiff.subtypeVal_comp_iff U₀]
         have hcomp :
-            (Subtype.val ∘ fun x : U₀ ↦ (⟨(x : G)⁻¹, H₀.inv_mem x.2⟩ : U₀)) =
+            (Subtype.val ∘ fun x : U₀ ↦ (⟨(x : G)⁻¹, H₀.inv_mem x.property⟩ : U₀)) =
               (fun x : G ↦ x⁻¹) ∘ (Subtype.val : U₀ → G) := by
           ext x; rfl
         rw [hcomp]
-        exact (_root_.contMDiff_inv I ∞).comp contMDiff_subtype_val }
+        exact (_root_.contMDiff_inv I ∞).comp contMDiff_subtypeVal }
 
 private lemma modularCharacter_openSubgroup_eq [TopologicalSpace G] [LocallyCompactSpace G]
     [IsTopologicalGroup G] (H₀ : Subgroup G) (hH₀_open : IsOpen (H₀ : Set G))
@@ -287,21 +293,20 @@ private lemma modularCharacter_eq_abs_det_tangentAd_of_secondCountable
         let f : GroupLieAlgebra I K →ₗ[ℝ] ℝ :=
           { toFun := fun v ↦ ∑ i, bE.repr (toE u) i * bE.repr (toE v) i
             map_add' := fun v₁ v₂ ↦ by
-              simp only [map_add, Finsupp.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
+              simp only [map_add, FunLike.coe_add, Pi.add_apply, mul_add, Finset.sum_add_distrib]
             map_smul' := fun c v ↦ by
-              simp only [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+              simp only [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
                 Finset.mul_sum]
               refine Finset.sum_congr rfl fun i _ ↦ ?_
               ring }
         { toLinearMap := f
           cont := f.continuous_of_finiteDimensional }
       map_add' := fun u₁ u₂ ↦ ContinuousLinearMap.ext fun v ↦ by
-        simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, map_add,
-          Finsupp.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib,
-          add_apply]
+        simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, map_add, add_mul,
+          Finset.sum_add_distrib, add_apply]
       map_smul' := fun c u ↦ ContinuousLinearMap.ext fun v ↦ by
         simp only [ContinuousLinearMap.coe_mk', LinearMap.coe_mk, AddHom.coe_mk, map_smul,
-          Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+          FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
           FunLike.coe_smul, Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
         ring }
@@ -498,8 +503,8 @@ private lemma modularCharacter_eq_abs_det_tangentAd_of_secondCountable
       TauCeti.leftInvariantMetric_inner_mulInvariantVectorField, hb'_apply,
       ← TauCeti.Lie.tangentAd_apply, ← TauCeti.Lie.tangentAd_apply]
     dsimp only [A]
-    rw [LieEquiv.coe_toLinearEquiv, TauCeti.Lie.tangentAd_inv,
-      LieEquiv.apply_symm_apply, LieEquiv.apply_symm_apply]
+    simp only [LieEquiv.coe_toLinearEquiv, TauCeti.Lie.tangentAd_apply,
+      TauCeti.Lie.adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
   have hmp_Φ : MeasurePreserving Φ ν₁ ν₂ := Φ.measurePreserving_riemannianVolume hΦ_inner
   have hμ₁_map : μ₁.map (· * g₀) = μ₂ := by
     change (ν₁.map TauCeti.WithMetric.ofWithMetric).map (· * g₀) =
@@ -736,7 +741,8 @@ theorem modularCharacter_eq_abs_det_tangentAd
   have hconj : (TauCeti.Lie.tangentAd (I := I) g₀).toLinearMap =
       L.symm ∘ₗ (TauCeti.Lie.tangentAd (I := I) g).toLinearMap ∘ₗ L.toLinearMap := by
     ext ξ
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, ← hnat ξ, LinearEquiv.symm_apply_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← hnat ξ,
+        LinearEquiv.symm_apply_apply]
   have hdet : LinearMap.det (TauCeti.Lie.tangentAd (I := I) g₀).toLinearMap =
       LinearMap.det (TauCeti.Lie.tangentAd (I := I) g).toLinearMap := by
     rw [hconj]
@@ -761,7 +767,7 @@ theorem modularCharacter_eq_abs_det_Ad
       e.toLinearEquiv.symm.toLinearMap ∘ₗ
         (TauCeti.Lie.tangentAd (I := I) g).toLinearMap ∘ₗ e.toLinearEquiv.toLinearMap := by
     ext D
-    simp only [LinearMap.comp_apply, LieEquiv.coe_toLinearEquiv, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LieEquiv.coe_toLinearEquiv, LinearEquiv.coe_toLinearMap,
       TauCeti.Lie.Ad_apply]
     rfl
   have hdet : LinearMap.det (TauCeti.Lie.Ad (I := I) g).toLinearEquiv.toLinearMap =
@@ -822,8 +828,9 @@ theorem isUnimodular_groupLieAlgebra_of_isUnimodularGroup
     have hγ0 : γ 0 = 1 := by simp [γ]
     have had1 : adL 1 = LinearMap.id := by
       ext v
-      exact DFunLike.congr_fun (congrArg LieEquiv.toLinearEquiv
-        (TauCeti.Lie.tangentAd_one (I := I) (G := G))) v
+      change (TauCeti.Lie.tangentAd (I := I) (1 : G)) v = v
+      rw [map_one]
+      rfl
     simp only [M, hγ0, had1]
     exact LinearMap.toMatrix_id b
   have hf_zero : f 0 = 1 := by simp [f, hM0]
@@ -945,7 +952,7 @@ def quotientHomeomorphOrbitRelQuotient {G : Type*} [Group G] [TopologicalSpace G
     rw [QuotientGroup.leftRel_apply, inv_inv]
     have hγ' : (γ : G) * b = a := hγ
     rw [← hγ', mul_assoc, mul_inv_cancel, mul_one]
-    exact γ.2
+    exact γ.property
   left_inv q := by
     induction q using Quotient.inductionOn with
     | h g =>

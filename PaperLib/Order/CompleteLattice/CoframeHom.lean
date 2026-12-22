@@ -71,6 +71,8 @@ standard Lean axioms.
   0-521-78451-4, MR1902334.
 * [J. Picado and A. Pultr, *Frames and Locales: topology without points*][picado2011frames] (2011),
   Frontiers in Mathematics, Ch. II--III, doi:10.1007/978-3-0348-0154-6, ISBN 978-3-0348-0153-9.
+* João Areias, Jorge Picado, *Basic zero-dimensional spaces: a unifying framework for continuity
+  and openness*, arXiv:2608.06285 (2026) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -157,7 +159,7 @@ def toBoundedLatticeHom (f : CoframeHom α β) : BoundedLatticeHom α β where
 /-- Reinterpret a `CoframeHom` as a `LatticeHom`. -/
 @[expose]
 def toLatticeHom (f : CoframeHom α β) : LatticeHom α β :=
-  f.toBoundedLatticeHom
+  f.toBoundedLatticeHom.toLatticeHom
 
 lemma toFun_eq_coe (f : CoframeHom α β) : f.toFun = f := rfl
 
@@ -378,7 +380,7 @@ section Basic
 variable {X : Type*}
 
 /-- The underlying family of closed subsets of `X`. -/
-abbrev carrier (C : ClosureSystem X) : Set (Set X) := C.1
+abbrev carrier (C : ClosureSystem X) : Set (Set X) := C.val
 
 /-- Construct a closure system from a family of subsets containing `Set.univ` and closed under
 arbitrary intersections. -/
@@ -388,7 +390,7 @@ def mk (carrier : Set (Set X)) (univ_mem' : Set.univ ∈ carrier)
   ⟨carrier, univ_mem', sInter_mem'⟩
 
 instance instSetLike : SetLike (ClosureSystem X) (Set X) where
-  coe C := C.1
+  coe C := C.val
   coe_injective _ _ h := Subtype.ext h
 
 @[simp] theorem mem_carrier {C : ClosureSystem X} {A : Set X} : A ∈ C.carrier ↔ A ∈ C := Iff.rfl
@@ -398,16 +400,16 @@ theorem ext {C₁ C₂ : ClosureSystem X} (h : ∀ A, A ∈ C₁ ↔ A ∈ C₂)
   SetLike.ext h
 
 /-- The whole space `Set.univ` belongs to every closure system `C`. -/
-theorem univ_mem' (C : ClosureSystem X) : Set.univ ∈ C.carrier := C.2.1
+theorem univ_mem' (C : ClosureSystem X) : Set.univ ∈ C.carrier := C.property.1
 
 /-- Arbitrary intersections of members remain in the closure system. -/
-theorem sInter_mem' (C : ClosureSystem X) : ∀ S ⊆ C.carrier, ⋂₀ S ∈ C.carrier := C.2.2
+theorem sInter_mem' (C : ClosureSystem X) : ∀ S ⊆ C.carrier, ⋂₀ S ∈ C.carrier := C.property.2
 
-@[simp] theorem univ_mem (C : ClosureSystem X) : Set.univ ∈ C := C.2.1
+@[simp] theorem univ_mem (C : ClosureSystem X) : Set.univ ∈ C := C.property.1
 
 /-- Every closure system `C` is closed under arbitrary intersections `⋂₀ S` of its members. -/
 theorem sInter_mem (C : ClosureSystem X) {S : Set (Set X)} (hS : ∀ A ∈ S, A ∈ C) : ⋂₀ S ∈ C :=
-  C.2.2 S hS
+  C.property.2 S hS
 
 /-- Every closure system `C` is closed under arbitrary indexed intersections `⋂ i, f i`. -/
 theorem iInter_mem (C : ClosureSystem X) {ι : Sort*} {f : ι → Set X} (hf : ∀ i, f i ∈ C) :
@@ -427,7 +429,7 @@ instance : PartialOrder (ClosureSystem X) :=
 /-! ### Complete lattice of closed sets of a closure system -/
 
 instance instInfSetSubtype (C : ClosureSystem X) : InfSet {A : Set X // A ∈ C} where
-  sInf S := ⟨⋂₀ (Subtype.val '' S), C.sInter_mem fun _ ⟨A, _, hEq⟩ ↦ hEq ▸ A.2⟩
+  sInf S := ⟨⋂₀ (Subtype.val '' S), C.sInter_mem fun _ ⟨A, _, hEq⟩ ↦ hEq ▸ A.property⟩
 
 /-- The closed subsets `{A : Set X // A ∈ C}` of a closure system `C` form a `CompleteLattice`
 whose arbitrary meets `sInf` are computed by `⋂₀` and whose top element `⊤` is `Set.univ`. -/
@@ -438,7 +440,7 @@ instance instCompleteLatticeSubtype (C : ClosureSystem X) :
         fun _ hB ↦ Set.subset_sInter fun _ ⟨_, hA, hEq⟩ ↦ hEq ▸ hB hA⟩) with
     top := ⟨Set.univ, C.univ_mem⟩
     le_top := fun _ _ _ ↦ trivial
-    inf := fun A B ↦ ⟨A.1 ∩ B.1, C.inter_mem A.2 B.2⟩
+    inf := fun A B ↦ ⟨A.val ∩ B.val, C.inter_mem A.property B.property⟩
     inf_le_left := fun _ _ ↦ Set.inter_subset_left
     inf_le_right := fun _ _ ↦ Set.inter_subset_right
     le_inf := fun _ _ _ h₁ h₂ ↦ Set.subset_inter h₁ h₂ }
@@ -500,7 +502,7 @@ theorem coe_sSup (C : ClosureSystem X) (S : Set {A : Set X // A ∈ C}) :
     exact (sSup_le fun A hA ↦
       (Set.subset_sUnion_of_mem (Set.mem_image_of_mem Subtype.val hA)).trans hY.2 :
       sSup S ≤ ⟨Y, hY.1⟩)
-  · refine Set.sInter_subset_of_mem ⟨(sSup S).2, ?_⟩
+  · refine Set.sInter_subset_of_mem ⟨(sSup S).property, ?_⟩
     rintro x ⟨_, ⟨A, hA, rfl⟩, hxA⟩
     exact (le_sSup hA : A ≤ sSup S) hxA
 
@@ -533,9 +535,9 @@ theorem IsTopological.sUnion_mem_of_finite {C : ClosureSystem X} (hC : C.IsTopol
 
 /-- In a topological closure system `C`, the join `U ⊔ V` in `{A : Set X // A ∈ C}` is `U ∪ V`. -/
 theorem IsTopological.sup_subtype {C : ClosureSystem X} (hC : C.IsTopological)
-    (U V : {A : Set X // A ∈ C}) : U ⊔ V = ⟨U.1 ∪ V.1, hC.union_mem U.2 V.2⟩ :=
+    (U V : {A : Set X // A ∈ C}) : U ⊔ V = ⟨U.val ∪ V.val, hC.union_mem U.property V.property⟩ :=
   le_antisymm (sup_le Set.subset_union_left Set.subset_union_right :
-      U ⊔ V ≤ ⟨U.1 ∪ V.1, hC.union_mem U.2 V.2⟩)
+      U ⊔ V ≤ ⟨U.val ∪ V.val, hC.union_mem U.property V.property⟩)
     (Set.union_subset (le_sup_left : U ≤ U ⊔ V) (le_sup_right : V ≤ U ⊔ V))
 
 /-- In a topological closure system `C`, the bottom element `⊥` of `{A : Set X // A ∈ C}` is `∅`. -/
@@ -549,12 +551,12 @@ abbrev IsTopological.coframe {C : ClosureSystem X} (hC : C.IsTopological) :
     Order.Coframe {A : Set X // A ∈ C} :=
   Order.Coframe.ofMinimalAxioms
     { iInf_sup_le_sup_sInf := fun A S x hx ↦ by
-        have hx' : ∀ B ∈ S, x ∈ A.1 ∪ B.1 := fun B hB ↦ by
+        have hx' : ∀ B ∈ S, x ∈ A.val ∪ B.val := fun B hB ↦ by
           have hmem := (biInf_le (fun C' ↦ A ⊔ C') hB : (⨅ C' ∈ S, A ⊔ C') ≤ A ⊔ B) hx
           rwa [hC.sup_subtype] at hmem
         rw [hC.sup_subtype]
-        change x ∈ A.1 ∪ ⋂₀ (Subtype.val '' S)
-        by_cases hxA : x ∈ A.1
+        change x ∈ A.val ∪ ⋂₀ (Subtype.val '' S)
+        by_cases hxA : x ∈ A.val
         · exact Or.inl hxA
         · refine Or.inr ?_
           rintro _ ⟨B, hB, rfl⟩
@@ -794,7 +796,7 @@ theorem sup_mem_sInfFinSupClosureSet {M : Set L} {x y : L}
 
 instance instInfSetSubtype (M : Set L) : InfSet {x : L // x ∈ sInfFinSupClosureSet M} where
   sInf S :=
-    ⟨sInf (Subtype.val '' S), sInf_mem_sInfFinSupClosureSet fun _ ⟨x, _, hEq⟩ ↦ hEq ▸ x.2⟩
+    ⟨sInf (Subtype.val '' S), sInf_mem_sInfFinSupClosureSet fun _ ⟨x, _, hEq⟩ ↦ hEq ▸ x.property⟩
 
 /-- The subtype `T := {x : L // x ∈ sInfFinSupClosureSet M}` in a complete distributive lattice
 inherits a `CompleteLattice` structure whose meets (`sInf`, `⊓`, `⊤`) and finite joins (`⊔`, `⊥`)
@@ -808,11 +810,11 @@ instance instCompleteLatticeSubtype (M : Set L) :
     le_top := fun _ ↦ le_top
     bot := ⟨⊥, bot_mem_sInfFinSupClosureSet M⟩
     bot_le := fun _ ↦ bot_le
-    inf := fun x y ↦ ⟨x.1 ⊓ y.1, inf_mem_sInfFinSupClosureSet x.2 y.2⟩
+    inf := fun x y ↦ ⟨x.val ⊓ y.val, inf_mem_sInfFinSupClosureSet x.property y.property⟩
     inf_le_left := fun _ _ ↦ inf_le_left
     inf_le_right := fun _ _ ↦ inf_le_right
     le_inf := fun _ _ _ h₁ h₂ ↦ le_inf h₁ h₂
-    sup := fun x y ↦ ⟨x.1 ⊔ y.1, sup_mem_sInfFinSupClosureSet x.2 y.2⟩
+    sup := fun x y ↦ ⟨x.val ⊔ y.val, sup_mem_sInfFinSupClosureSet x.property y.property⟩
     le_sup_left := fun _ _ ↦ le_sup_left
     le_sup_right := fun _ _ ↦ le_sup_right
     sup_le := fun _ _ _ h₁ h₂ ↦ sup_le h₁ h₂ }
@@ -939,7 +941,7 @@ example :
     have hmem : false ∈ ({true} : Set Bool) :=
       hEq ▸ (by simp : false ∈ sInf (∅ : Set (Set Bool)))
     exact Bool.noConfusion hmem
-  · obtain ⟨a, haK⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  · obtain ⟨a, haK⟩ := Set.ne_empty_iff_nonempty.mp hne
     obtain ⟨F, hFM, _, rfl⟩ := hK haK
     have hmem : true ∈ sSup F := by
       have ht : true ∈ sInf K := hEq ▸ (rfl : true ∈ ({true} : Set Bool))

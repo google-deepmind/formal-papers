@@ -21,6 +21,11 @@ identities, and horizontal-strip / vertical-strip chain decompositions under sta
   `YoungDiagram.diagramSchurPoly_transpose_eq_sum_boundedDualSSYT`,
   `YoungDiagram.skewSchurPoly_transpose_eq_sum_boundedSkewDualSSYT`,
   `YoungDiagram.exists_boundedSSYT_and_boundedDualSSYT_same_weight_5421`.
+
+## References
+
+* Florian Schreier-Aigner, *Growth diagram proofs for the Littlewood identities*,
+  arXiv:2404.04014 (2024) (source licensed under CC BY 4.0).
 -/
 public section
 namespace YoungDiagram
@@ -126,26 +131,28 @@ abbrev BoundedDualSSYT (n : ℕ) (μ : YoungDiagram) : Type :=
   {T : DualSSYT μ // ∀ i j, (i, j) ∈ μ → T i j < n}
 namespace BoundedDualSSYT
 variable {n : ℕ} {μ ν : YoungDiagram}
-theorem entry_lt (T : BoundedDualSSYT n μ) {i j : ℕ} (h : (i, j) ∈ μ) : T.1 i j < n := T.2 i j h
+theorem entry_lt (T : BoundedDualSSYT n μ) {i j : ℕ} (h : (i, j) ∈ μ) : T.val i j < n :=
+    T.property i j h
 
-@[ext] theorem ext {T U : BoundedDualSSYT n μ} (h : ∀ i j, T.1 i j = U.1 i j) : T = U :=
+@[ext] theorem ext {T U : BoundedDualSSYT n μ} (h : ∀ i j, T.val i j = U.val i j) : T = U :=
   Subtype.ext (DualSSYT.ext h)
 
 /-- Conjugation equivalence with `TauCeti.BoundedSSYT n μ.transpose`. -/
 def equivBoundedSSYTTranspose (n : ℕ) (μ : YoungDiagram) :
     BoundedDualSSYT n μ ≃ TauCeti.BoundedSSYT n μ.transpose where
-  toFun T := ⟨DualSSYT.equivTranspose μ T.1, fun i j hc ↦ T.2 j i (mem_transpose.mp hc)⟩
-  invFun S := ⟨(DualSSYT.equivTranspose μ).symm S.1, fun i j hc ↦ S.2 j i (mem_transpose.mpr hc)⟩
+  toFun T := ⟨DualSSYT.equivTranspose μ T.val, fun i j hc ↦ T.property j i (mem_transpose.mp hc)⟩
+  invFun S := ⟨(DualSSYT.equivTranspose μ).symm S.val,
+    fun i j hc ↦ S.property j i (mem_transpose.mpr hc)⟩
   left_inv _ := ext fun _ _ ↦ rfl
   right_inv _ := Subtype.ext (SemistandardYoungTableau.ext fun _ _ ↦ rfl)
 
 @[simp, grind =] theorem equivBoundedSSYTTranspose_apply (n : ℕ) (μ : YoungDiagram)
     (T : BoundedDualSSYT n μ) (i j : ℕ) :
-    (equivBoundedSSYTTranspose n μ T).1 i j = T.1 j i := by rfl
+    (equivBoundedSSYTTranspose n μ T).val i j = T.val j i := by rfl
 
 @[simp, grind =] theorem equivBoundedSSYTTranspose_symm_apply (n : ℕ) (μ : YoungDiagram)
     (S : TauCeti.BoundedSSYT n μ.transpose) (i j : ℕ) :
-    ((equivBoundedSSYTTranspose n μ).symm S).1 i j = S.1 j i := by rfl
+    ((equivBoundedSSYTTranspose n μ).symm S).val i j = S.val j i := by rfl
 
 instance instFinite (n : ℕ) (μ : YoungDiagram) : Finite (BoundedDualSSYT n μ) :=
   Finite.of_equiv _ (equivBoundedSSYTTranspose n μ).symm
@@ -157,7 +164,7 @@ instance instUniqueBot (n : ℕ) : Unique (BoundedDualSSYT n (⊥ : YoungDiagram
   default := ⟨{ entry := fun _ _ ↦ 0, row_strict' := fun _ hc ↦ False.elim (notMem_bot _ hc)
                 col_weak' := fun _ hc ↦ False.elim (notMem_bot _ hc), zeros' := fun _ ↦ rfl },
               fun _ _ hc ↦ False.elim (notMem_bot _ hc)⟩
-  uniq T := ext fun i j ↦ T.1.zeros (notMem_bot (i, j))
+  uniq T := ext fun i j ↦ T.val.zeros (notMem_bot (i, j))
 
 theorem isEmpty_of_lt_rowLen (h : n < μ.rowLen 0) : IsEmpty (BoundedDualSSYT n μ) :=
   @Equiv.isEmpty _ _ (equivBoundedSSYTTranspose n μ)
@@ -176,7 +183,7 @@ theorem weight_def (T : BoundedDualSSYT n μ) :
     T.weight = (equivBoundedSSYTTranspose n μ T).weight := by rfl
 
 @[simp, grind =] theorem weight_apply (T : BoundedDualSSYT n μ) (i : Fin n) :
-    T.weight i = T.1.content i.val := by rw [weight_def, TauCeti.BoundedSSYT.weight_apply]; rfl
+    T.weight i = T.val.content i.val := by rw [weight_def, TauCeti.BoundedSSYT.weight_apply]; rfl
 
 @[simp, grind =] theorem weight_equivBoundedSSYTTranspose (T : BoundedDualSSYT n μ) :
     TauCeti.BoundedSSYT.weight (equivBoundedSSYTTranspose n μ T) = T.weight := by rfl
@@ -191,13 +198,13 @@ theorem sum_weight (T : BoundedDualSSYT n μ) : ∑ i, T.weight i = μ.card := b
 
 /-- Sub-diagram of `μ` where `T : BoundedDualSSYT (n + 1) μ` has entries `< n`. -/
 def restrictShape (T : BoundedDualSSYT (n + 1) μ) : YoungDiagram where
-  cells := μ.cells.filter fun c ↦ T.1 c.1 c.2 < n
+  cells := μ.cells.filter fun c ↦ T.val c.1 c.2 < n
   isLowerSet := by
     rintro c d hdc hc; simp only [Finset.coe_filter, Set.mem_ofPred_eq, mem_cells] at hc ⊢
-    exact ⟨μ.isLowerSet hdc hc.1, lt_of_le_of_lt (T.1.entry_le_of_le hdc.1 hdc.2 hc.1) hc.2⟩
+    exact ⟨μ.isLowerSet hdc hc.1, lt_of_le_of_lt (T.val.entry_le_of_le hdc.1 hdc.2 hc.1) hc.2⟩
 
 @[simp, grind =] theorem mem_restrictShape {T : BoundedDualSSYT (n + 1) μ} {i j : ℕ} :
-    (i, j) ∈ T.restrictShape ↔ (i, j) ∈ μ ∧ T.1 i j < n := Finset.mem_filter
+    (i, j) ∈ T.restrictShape ↔ (i, j) ∈ μ ∧ T.val i j < n := Finset.mem_filter
 
 theorem restrictShape_le (T : BoundedDualSSYT (n + 1) μ) : T.restrictShape ≤ μ :=
   fun ⟨_, _⟩ hc ↦ (mem_restrictShape.mp hc).1
@@ -217,9 +224,10 @@ private def restrictFiberTransposeEquiv (μ ν : YoungDiagram) :
     {T : BoundedDualSSYT (n + 1) μ // T.restrictShape = ν} ≃
       {S : TauCeti.BoundedSSYT (n + 1) μ.transpose //
         TauCeti.BoundedSSYT.restrictShape S = ν.transpose} where
-  toFun T := ⟨equivBoundedSSYTTranspose (n + 1) μ T.1, by rw [← transpose_restrictShape, T.2]⟩
-  invFun S := ⟨(equivBoundedSSYTTranspose (n + 1) μ).symm S.1,
-    transpose_eq_iff.mp (by rw [transpose_restrictShape, Equiv.apply_symm_apply, S.2])⟩
+  toFun T := ⟨equivBoundedSSYTTranspose (n +
+    1) μ T.val, by rw [← transpose_restrictShape, T.property]⟩
+  invFun S := ⟨(equivBoundedSSYTTranspose (n + 1) μ).symm S.val,
+    transpose_eq_iff.mp (by rw [transpose_restrictShape, Equiv.apply_symm_apply, S.property])⟩
   left_inv _ := Subtype.ext (Equiv.symm_apply_apply _ _)
   right_inv _ := Subtype.ext (Equiv.apply_symm_apply _ _)
 
@@ -232,15 +240,15 @@ def fiberEquiv (h : μ.IsVerticalStrip ν) :
 
 @[simp, grind =] theorem fiberEquiv_apply (h : μ.IsVerticalStrip ν)
     (T : {T : BoundedDualSSYT (n + 1) μ // T.restrictShape = ν}) (i j : ℕ) :
-    (fiberEquiv h T).1 i j = if (i, j) ∈ ν then T.1.1 i j else 0 := by
+    (fiberEquiv h T).val i j = if (i, j) ∈ ν then T.val.val i j else 0 := by
   dsimp only [fiberEquiv, Equiv.trans_apply, restrictFiberTransposeEquiv, Equiv.coe_fn_mk]
   rw [equivBoundedSSYTTranspose_symm_apply, TauCeti.BoundedSSYT.fiberEquiv_apply,
     TauCeti.BoundedSSYT.restrict_apply, equivBoundedSSYTTranspose_apply]
   have : ((j, i) ∈ ν.transpose) ↔ (i, j) ∈ ν := mem_transpose; split_ifs <;> tauto
 
 @[simp, grind =] theorem fiberEquiv_symm_apply (h : μ.IsVerticalStrip ν)
-    (U : BoundedDualSSYT n ν) (i j : ℕ) : ((fiberEquiv h).symm U).1.1 i j =
-      if (i, j) ∈ ν then U.1 i j else if (i, j) ∈ μ then n else 0 := by
+    (U : BoundedDualSSYT n ν) (i j : ℕ) : ((fiberEquiv h).symm U).val.val i j =
+      if (i, j) ∈ ν then U.val i j else if (i, j) ∈ μ then n else 0 := by
   dsimp only [fiberEquiv, Equiv.symm_trans_apply, Equiv.symm_symm, restrictFiberTransposeEquiv,
     Equiv.coe_fn_symm_mk]
   rw [equivBoundedSSYTTranspose_symm_apply, TauCeti.BoundedSSYT.fiberEquiv_symm_apply,
@@ -250,17 +258,18 @@ def fiberEquiv (h : μ.IsVerticalStrip ν) :
 
 theorem weight_castSucc_eq_weight_fiberEquiv (h : μ.IsVerticalStrip ν)
     (T : {T : BoundedDualSSYT (n + 1) μ // T.restrictShape = ν}) (i : Fin n) :
-    T.1.weight (Fin.castSucc i) = (fiberEquiv h T).weight i := by
+    T.val.weight (Fin.castSucc i) = (fiberEquiv h T).weight i := by
   dsimp only [fiberEquiv, Equiv.trans_apply]
   rw [weight_def, weight_def, Equiv.apply_symm_apply, TauCeti.BoundedSSYT.weight_apply,
     TauCeti.BoundedSSYT.weight_apply, Fin.val_castSucc, TauCeti.BoundedSSYT.fiberEquiv_apply]
-  exact (TauCeti.BoundedSSYT.content_restrict _ (restrictFiberTransposeEquiv μ ν T).2 i.isLt).symm
+  exact (TauCeti.BoundedSSYT.content_restrict _
+    (restrictFiberTransposeEquiv μ ν T).property i.isLt).symm
 
 theorem weight_last_eq_card_sub (h : μ.IsVerticalStrip ν)
     (T : {T : BoundedDualSSYT (n + 1) μ // T.restrictShape = ν}) :
-    T.1.weight (Fin.last n) = μ.card - ν.card := by
-  have hsumT := T.1.sum_weight; rw [Fin.sum_univ_castSucc] at hsumT
-  have hcast : ∑ i : Fin n, T.1.weight (Fin.castSucc i) = ν.card := by
+    T.val.weight (Fin.last n) = μ.card - ν.card := by
+  have hsumT := T.val.sum_weight; rw [Fin.sum_univ_castSucc] at hsumT
+  have hcast : ∑ i : Fin n, T.val.weight (Fin.castSucc i) = ν.card := by
     simp_rw [weight_castSucc_eq_weight_fiberEquiv h T]; exact (fiberEquiv h T).sum_weight
   have : ν.card ≤ μ.card := Finset.card_le_card (cells_subset_iff.mpr h.le); omega
 end BoundedDualSSYT
@@ -410,25 +419,25 @@ abbrev BoundedSkewDualSSYT (n : ℕ) (inner outer : YoungDiagram) : Type :=
 namespace BoundedSkewDualSSYT
 variable {n : ℕ} {inner outer : YoungDiagram}
 theorem isEmpty_of_not_le (h : ¬ inner ≤ outer) : IsEmpty (BoundedSkewDualSSYT n inner outer) :=
-  ⟨fun T ↦ h T.1.le⟩
+  ⟨fun T ↦ h T.val.le⟩
 
 theorem entry_lt (T : BoundedSkewDualSSYT n inner outer) {i j : ℕ}
-    (h : (i, j) ∈ outer.cells \ inner.cells) : T.1 i j < n := T.2 i j h
+    (h : (i, j) ∈ outer.cells \ inner.cells) : T.val i j < n := T.property i j h
 
 @[ext] theorem ext {T U : BoundedSkewDualSSYT n inner outer}
-    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T.1 i j = U.1 i j) : T = U := by
+    (h : ∀ i j, (i, j) ∈ outer.cells \ inner.cells → T.val i j = U.val i j) : T = U := by
   refine Subtype.ext (SkewDualSSYT.ext fun i j ↦ ?_)
   by_cases hc : (i, j) ∈ outer.cells \ inner.cells; · exact h i j hc
-  rw [T.1.zeros_of_notMem_sdiff hc, U.1.zeros_of_notMem_sdiff hc]
+  rw [T.val.zeros_of_notMem_sdiff hc, U.val.zeros_of_notMem_sdiff hc]
 
 /-- Conjugation equivalence with `TauCeti.BoundedSkewSSYT n inner.transpose outer.transpose`. -/
 def equivTranspose (n : ℕ) (inner outer : YoungDiagram) : BoundedSkewDualSSYT n inner outer ≃
     TauCeti.BoundedSkewSSYT n inner.transpose outer.transpose where
-  toFun T := ⟨SkewDualSSYT.equivTranspose inner outer T.1, fun i j hc ↦ by
+  toFun T := ⟨SkewDualSSYT.equivTranspose inner outer T.val, fun i j hc ↦ by
     rw [Finset.mem_sdiff, mem_cells, mem_cells, mem_transpose, mem_transpose,
       Prod.swap_prod_mk] at hc
     exact T.entry_lt (Finset.mem_sdiff.mpr ⟨(mem_cells _).mpr hc.1, mt (mem_cells _).mp hc.2⟩)⟩
-  invFun S := ⟨(SkewDualSSYT.equivTranspose inner outer).symm S.1, fun i j hc ↦ by
+  invFun S := ⟨(SkewDualSSYT.equivTranspose inner outer).symm S.val, fun i j hc ↦ by
     rw [Finset.mem_sdiff, mem_cells, mem_cells] at hc
     exact S.entry_lt (by
       simp only [Finset.mem_sdiff, mem_cells, mem_transpose, Prod.swap_prod_mk]; exact hc)⟩
@@ -437,11 +446,11 @@ def equivTranspose (n : ℕ) (inner outer : YoungDiagram) : BoundedSkewDualSSYT 
 
 @[simp, grind =] theorem equivTranspose_apply (n : ℕ) (inner outer : YoungDiagram)
     (T : BoundedSkewDualSSYT n inner outer) (i j : ℕ) :
-    (equivTranspose n inner outer T).1 i j = T.1 j i := by rfl
+    (equivTranspose n inner outer T).val i j = T.val j i := by rfl
 
 @[simp, grind =] theorem equivTranspose_symm_apply (n : ℕ) (inner outer : YoungDiagram)
     (S : TauCeti.BoundedSkewSSYT n inner.transpose outer.transpose) (i j : ℕ) :
-    ((equivTranspose n inner outer).symm S).1 i j = S.1 j i := by rfl
+    ((equivTranspose n inner outer).symm S).val i j = S.val j i := by rfl
 
 instance instFinite (n : ℕ) (inner outer : YoungDiagram) :
     Finite (BoundedSkewDualSSYT n inner outer) :=
@@ -460,17 +469,19 @@ instance instUniqueSelf (n : ℕ) (μ : YoungDiagram) : Unique (BoundedSkewDualS
 /-- Straight bounded skew dual tableaux identify with `BoundedDualSSYT n outer`. -/
 def botEquiv (n : ℕ) (outer : YoungDiagram) :
     BoundedSkewDualSSYT n ⊥ outer ≃ BoundedDualSSYT n outer where
-  toFun T := ⟨SkewDualSSYT.botEquiv outer T.1, fun i j hc ↦ T.entry_lt (by simp [hc])⟩
-  invFun T := ⟨(SkewDualSSYT.botEquiv outer).symm T.1,
+  toFun T := ⟨SkewDualSSYT.botEquiv outer T.val, fun i j hc ↦ T.entry_lt (by simp [hc])⟩
+  invFun T := ⟨(SkewDualSSYT.botEquiv outer).symm T.val,
     fun i j hc ↦ T.entry_lt ((mem_cells _).mp (Finset.mem_sdiff.mp hc).1)⟩
   left_inv _ := Subtype.ext (SkewDualSSYT.ext fun _ _ ↦ rfl)
   right_inv _ := BoundedDualSSYT.ext fun _ _ ↦ rfl
 
 @[simp, grind =] theorem botEquiv_apply (n : ℕ) (outer : YoungDiagram)
-    (T : BoundedSkewDualSSYT n ⊥ outer) (i j : ℕ) : (botEquiv n outer T).1 i j = T.1 i j := by rfl
+    (T : BoundedSkewDualSSYT n ⊥ outer) (i j : ℕ) : (botEquiv n outer T).val i j = T.val i j := by
+      rfl
 
 @[simp, grind =] theorem botEquiv_symm_apply (n : ℕ) (outer : YoungDiagram)
-    (T : BoundedDualSSYT n outer) (i j : ℕ) : ((botEquiv n outer).symm T).1 i j = T.1 i j := by rfl
+    (T : BoundedDualSSYT n outer) (i j : ℕ) : ((botEquiv n outer).symm T).val i j = T.val i j := by
+      rfl
 
 /-- Finite-alphabet weight of a bounded skew dual tableau. -/
 noncomputable def weight (T : BoundedSkewDualSSYT n inner outer) : Fin n →₀ ℕ :=
@@ -480,7 +491,8 @@ theorem weight_def (T : BoundedSkewDualSSYT n inner outer) :
     T.weight = (equivTranspose n inner outer T).weight := by rfl
 
 @[simp, grind =] theorem weight_apply (T : BoundedSkewDualSSYT n inner outer) (i : Fin n) :
-    T.weight i = T.1.content i.val := by rw [weight_def, TauCeti.BoundedSkewSSYT.weight_apply]; rfl
+    T.weight i = T.val.content i.val := by
+      rw [weight_def, TauCeti.BoundedSkewSSYT.weight_apply]; rfl
 
 @[simp, grind =] theorem weight_equivTranspose (T : BoundedSkewDualSSYT n inner outer) :
     (equivTranspose n inner outer T).weight = T.weight := by rfl
@@ -529,7 +541,7 @@ private theorem mem_skewCutoffDiagram {inner outer : YoungDiagram}
     c ∈ skewCutoffDiagram T m ↔ c ∈ outer ∧ (c ∈ inner ∨ T c.1 c.2 < m) := Finset.mem_filter
 
 private theorem skewCutoffDiagram_eq_outer {n : ℕ} {inner outer : YoungDiagram}
-    (T : TauCeti.BoundedSkewSSYT n inner outer) : skewCutoffDiagram T.1 n = outer := by
+    (T : TauCeti.BoundedSkewSSYT n inner outer) : skewCutoffDiagram T.val n = outer := by
   ext ⟨i, j⟩; simp only [mem_cells, mem_skewCutoffDiagram, and_iff_left_iff_imp]
   exact fun ho ↦ Decidable.or_iff_not_imp_left.mpr fun hi ↦
     T.entry_lt (by simp [Finset.mem_sdiff, ho, hi])
@@ -537,7 +549,7 @@ private theorem skewCutoffDiagram_eq_outer {n : ℕ} {inner outer : YoungDiagram
 private theorem interlacedBy_skewCutoffDiagram_succ {inner outer : YoungDiagram}
     (T : TauCeti.SkewSemistandardYoungTableau inner outer) (m : ℕ) :
     (skewCutoffDiagram T (m + 1)).InterlacedBy (skewCutoffDiagram T m) :=
-  interlacedBy_iff.mpr fun i ↦ ⟨le_rowLen_of_forall_mem fun j hj ↦ by
+  interlacedBy_iff.mpr fun i ↦ ⟨le_rowLen_iff_forall_mem.mpr fun j hj ↦ by
       have hc := (mem_skewCutoffDiagram T (m + 1) (i + 1, j)).mp (mem_iff_lt_rowLen.mpr hj)
       have ho : (i, j) ∈ outer := outer.up_left_mem (Nat.le_succ i) le_rfl hc.1
       rw [mem_skewCutoffDiagram]; by_cases hin : (i, j) ∈ inner; · exact ⟨ho, Or.inl hin⟩
@@ -558,25 +570,25 @@ abbrev VerticalStripChain (n : ℕ) (inner outer : YoungDiagram) : Type :=
     c 0 = inner ∧ c (Fin.last n) = outer ∧ ∀ i : Fin n, (c i.succ).IsVerticalStrip (c i.castSucc)}
 
 private lemma horizontalStripChain_monotone {n : ℕ} {inner outer : YoungDiagram}
-    (c : HorizontalStripChain n inner outer) : Monotone c.1 :=
-  Fin.monotone_iff_le_succ.mpr fun i ↦ (c.2.2.2 i).le
+    (c : HorizontalStripChain n inner outer) : Monotone c.val :=
+  Fin.monotone_iff_le_succ.mpr fun i ↦ (c.property.2.2 i).le
 
 private def horizontalChainEntry {n : ℕ} {inner outer : YoungDiagram}
     (c : HorizontalStripChain n inner outer) (i j : ℕ) : ℕ :=
   if (i, j) ∈ outer.cells \ inner.cells then
-    (Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.1 k.succ).card else 0
+    (Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.val k.succ).card else 0
 
 private lemma horizontalChainEntry_lt_iff {n : ℕ} {inner outer : YoungDiagram}
     (c : HorizontalStripChain n inner outer) {i j : ℕ}
     (hc : (i, j) ∈ outer.cells \ inner.cells) (k : Fin (n + 1)) :
-    horizontalChainEntry c i j < k.val ↔ (i, j) ∈ c.1 k := by
+    horizontalChainEntry c i j < k.val ↔ (i, j) ∈ c.val k := by
   have hmono := horizontalStripChain_monotone c
   rw [horizontalChainEntry, ite_eq_left_iff.mpr fun h ↦ absurd hc h]
-  set S := Finset.univ.filter fun m : Fin n ↦ (i, j) ∉ c.1 m.succ
+  set S := Finset.univ.filter fun m : Fin n ↦ (i, j) ∉ c.val m.succ
   have hc' : (i, j) ∈ outer ∧ (i, j) ∉ inner := by simpa [Finset.mem_sdiff] using hc
   refine ⟨fun hlt ↦ by_contra fun hnot ↦ ?_, fun hmem ↦ ?_⟩
   · have hk : k.val < n := Nat.lt_of_le_of_ne (Nat.le_of_lt_succ k.isLt) fun heq ↦ by
-      have hk' : k = Fin.last n := Fin.ext heq; rw [hk', c.2.2.1] at hnot; exact hnot hc'.1
+      have hk' : k = Fin.last n := Fin.ext heq; rw [hk', c.property.2.1] at hnot; exact hnot hc'.1
     have hle : (Finset.Iio (⟨k.val, hk⟩ : Fin n)).card ≤ S.card :=
       Finset.card_le_card fun m hm ↦ by
         have hm' : m.val < k.val := Fin.lt_def.mp (Finset.mem_Iio.mp hm)
@@ -584,7 +596,7 @@ private lemma horizontalChainEntry_lt_iff {n : ℕ} {inner outer : YoungDiagram}
           hnot (hmono (Fin.le_iff_val_le_val.mpr (by rw [Fin.val_succ]; omega)) h)⟩
     rw [Fin.card_Iio] at hle; dsimp only at hle; omega
   · have hk : 1 ≤ k.val := Nat.pos_of_ne_zero fun heq ↦ by
-      have hk' : k = 0 := Fin.ext heq; rw [hk', c.2.1] at hmem; exact hc'.2 hmem
+      have hk' : k = 0 := Fin.ext heq; rw [hk', c.property.1] at hmem; exact hc'.2 hmem
     have hle : S.card ≤ (Finset.Iio (⟨k.val - 1, by have := k.isLt; omega⟩ : Fin n)).card :=
       Finset.card_le_card fun m hm ↦ Finset.mem_Iio.mpr <| Fin.lt_def.mpr <| by
         change m.val < k.val - 1; by_contra hge
@@ -604,36 +616,36 @@ private def boundedSkewSSYTOfHorizontalChain {n : ℕ} {inner outer : YoungDiagr
   ⟨{ entry := horizontalChainEntry c
      le := by
        have h := horizontalStripChain_monotone c (Fin.zero_le (Fin.last n))
-       rwa [c.2.1, c.2.2.1] at h
+       rwa [c.property.1, c.property.2.1] at h
      row_weak' := fun {i j₁ j₂} hj h₁ h₂ ↦ by
        obtain ⟨hc₁, hc₂⟩ := mem_sdiff_pair_of_le (⟨le_rfl, hj.le⟩ : (i, j₁) ≤ (i, j₂)) h₁ h₂
        rw [horizontalChainEntry, horizontalChainEntry,
          ite_eq_left_iff.mpr fun h ↦ absurd hc₁ h, ite_eq_left_iff.mpr fun h ↦ absurd hc₂ h]
        refine Finset.card_le_card fun m hm ↦ ?_
        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm ⊢
-       exact fun hmem₂ ↦ hm ((c.1 m.succ).up_left_mem le_rfl hj.le hmem₂)
+       exact fun hmem₂ ↦ hm ((c.val m.succ).up_left_mem le_rfl hj.le hmem₂)
      col_strict' := fun {i₁ i₂ j} hi h₁ h₂ ↦ by
        obtain ⟨hc₁, hc₂⟩ := mem_sdiff_pair_of_le (⟨hi.le, le_rfl⟩ : (i₁, j) ≤ (i₂, j)) h₁ h₂
        have hm_lt := (horizontalChainEntry_lt_iff c hc₁ (Fin.last n)).mpr
-         (by rw [c.2.2.1]; exact outer.up_left_mem hi.le le_rfl h₂)
+         (by rw [c.property.2.1]; exact outer.up_left_mem hi.le le_rfl h₂)
        by_contra hnot; let m : Fin n := ⟨horizontalChainEntry c i₁ j, hm_lt⟩
        have hmem₂ := (horizontalChainEntry_lt_iff c hc₂ m.succ).mp (by simp [m]; omega)
        have hlt_self := (horizontalChainEntry_lt_iff c hc₁ m.castSucc).mpr
-         ((c.2.2.2 m).mem_of_lt hi hmem₂)
+         ((c.property.2.2 m).mem_of_lt hi hmem₂)
        simp only [Fin.val_castSucc, m, lt_irrefl] at hlt_self
      zeros_inner' := fun h ↦ by
        rw [horizontalChainEntry, ite_eq_right_iff.mpr]; simp [Finset.mem_sdiff, h]
      zeros' := fun h ↦ by
        rw [horizontalChainEntry, ite_eq_right_iff.mpr]; simp [Finset.mem_sdiff, h] },
    fun i j hc ↦ (horizontalChainEntry_lt_iff c hc (Fin.last n)).mpr
-     (by rw [c.2.2.1]; exact (mem_cells _).mp (Finset.mem_sdiff.mp hc).1)⟩
+     (by rw [c.property.2.1]; exact (mem_cells _).mp (Finset.mem_sdiff.mp hc).1)⟩
 
 private def horizontalChainOfBoundedSkewSSYT {n : ℕ} {inner outer : YoungDiagram}
     (T : TauCeti.BoundedSkewSSYT n inner outer) : HorizontalStripChain n inner outer :=
-  ⟨fun k ↦ skewCutoffDiagram T.1 k.val,
+  ⟨fun k ↦ skewCutoffDiagram T.val k.val,
    by ext ⟨i, j⟩; simp only [mem_cells, mem_skewCutoffDiagram, Fin.val_zero, not_lt_zero, or_false,
-        and_iff_right_iff_imp]; exact fun h ↦ T.1.le h,
-   skewCutoffDiagram_eq_outer T, fun k ↦ interlacedBy_skewCutoffDiagram_succ T.1 k.val⟩
+        and_iff_right_iff_imp]; exact fun h ↦ T.val.le h,
+   skewCutoffDiagram_eq_outer T, fun k ↦ interlacedBy_skewCutoffDiagram_succ T.val k.val⟩
 
 /-- Canonical bijection between `HorizontalStripChain n inner outer` and
 `TauCeti.BoundedSkewSSYT n inner outer`. -/
@@ -644,54 +656,56 @@ def horizontalChainEquivBoundedSkewSSYT (n : ℕ) (inner outer : YoungDiagram) :
   left_inv c := by
     have hmono := horizontalStripChain_monotone c
     apply Subtype.ext; funext k; ext ⟨i, j⟩; simp only [mem_cells]
-    change (i, j) ∈ skewCutoffDiagram (boundedSkewSSYTOfHorizontalChain c).1 k.val ↔ (i, j) ∈ c.1 k
+    change (i, j) ∈ skewCutoffDiagram (boundedSkewSSYTOfHorizontalChain c).val k.val ↔
+      (i, j) ∈ c.val k
     rw [mem_skewCutoffDiagram]
-    change ((i, j) ∈ outer ∧ ((i, j) ∈ inner ∨ horizontalChainEntry c i j < k.val)) ↔ (i, j) ∈ c.1 k
-    have hc0 : ∀ hi : (i, j) ∈ inner, (i, j) ∈ c.1 k :=
-      fun hi ↦ hmono (Fin.zero_le k) (by rwa [c.2.1])
+    change ((i, j) ∈ outer ∧ ((i, j) ∈ inner ∨ horizontalChainEntry c i j < k.val)) ↔
+      (i, j) ∈ c.val k
+    have hc0 : ∀ hi : (i, j) ∈ inner, (i, j) ∈ c.val k :=
+      fun hi ↦ hmono (Fin.zero_le k) (by rwa [c.property.1])
     refine ⟨fun ⟨ho, h⟩ ↦ h.elim hc0 fun hlt ↦ ?_, fun hmem ↦ ?_⟩
     · by_cases hi : (i, j) ∈ inner; · exact hc0 hi
       exact (horizontalChainEntry_lt_iff c (by simp [Finset.mem_sdiff, ho, hi]) k).mp hlt
-    · have ho : (i, j) ∈ outer := by rw [← c.2.2.1]; exact hmono (Fin.le_last k) hmem
+    · have ho : (i, j) ∈ outer := by rw [← c.property.2.1]; exact hmono (Fin.le_last k) hmem
       by_cases hi : (i, j) ∈ inner; · exact ⟨ho, Or.inl hi⟩
       exact ⟨ho, Or.inr
         ((horizontalChainEntry_lt_iff c (by simp [Finset.mem_sdiff, ho, hi]) k).mpr hmem)⟩
   right_inv T := TauCeti.BoundedSkewSSYT.ext fun i j hc ↦ by
-    let m : Fin n := ⟨T.1 i j, T.entry_lt hc⟩
-    have hmem_succ : (i, j) ∈ (horizontalChainOfBoundedSkewSSYT T).1 m.succ :=
-      (mem_skewCutoffDiagram T.1 m.succ.val (i, j)).mpr
+    let m : Fin n := ⟨T.val i j, T.entry_lt hc⟩
+    have hmem_succ : (i, j) ∈ (horizontalChainOfBoundedSkewSSYT T).val m.succ :=
+      (mem_skewCutoffDiagram T.val m.succ.val (i, j)).mpr
         ⟨(mem_cells _).mp (Finset.mem_sdiff.mp hc).1, Or.inr (Nat.lt_succ_self _)⟩
-    have hnot_cast : (i, j) ∉ (horizontalChainOfBoundedSkewSSYT T).1 m.castSucc := fun hmem ↦
-      ((mem_skewCutoffDiagram T.1 m.castSucc.val (i, j)).mp hmem).2.elim
+    have hnot_cast : (i, j) ∉ (horizontalChainOfBoundedSkewSSYT T).val m.castSucc := fun hmem ↦
+      ((mem_skewCutoffDiagram T.val m.castSucc.val (i, j)).mp hmem).2.elim
         (fun hi ↦ (Finset.mem_sdiff.mp hc).2 ((mem_cells _).mpr hi)) (lt_irrefl _)
     have hlt1 := (horizontalChainEntry_lt_iff _ hc m.succ).mpr hmem_succ
     have hge1 := mt (horizontalChainEntry_lt_iff _ hc m.castSucc).mp hnot_cast
     simp only [Fin.val_succ, Fin.val_castSucc, m] at hlt1 hge1
-    change horizontalChainEntry (horizontalChainOfBoundedSkewSSYT T) i j = T.1 i j; omega
+    change horizontalChainEntry (horizontalChainOfBoundedSkewSSYT T) i j = T.val i j; omega
 
 @[simp, grind =] theorem horizontalChainEquivBoundedSkewSSYT_apply (n : ℕ)
     (inner outer : YoungDiagram) (c : HorizontalStripChain n inner outer) (i j : ℕ) :
-    (horizontalChainEquivBoundedSkewSSYT n inner outer c).1 i j =
+    (horizontalChainEquivBoundedSkewSSYT n inner outer c).val i j =
       if (i, j) ∈ outer.cells \ inner.cells then
-        (Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.1 k.succ).card else 0 := by rfl
+        (Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.val k.succ).card else 0 := by rfl
 
 @[simp, grind =] theorem mem_horizontalChainEquivBoundedSkewSSYT_symm_apply (n : ℕ)
     (inner outer : YoungDiagram) (T : TauCeti.BoundedSkewSSYT n inner outer) (k : Fin (n + 1))
-    (c : ℕ × ℕ) : c ∈ ((horizontalChainEquivBoundedSkewSSYT n inner outer).symm T).1 k ↔
-      c ∈ outer ∧ (c ∈ inner ∨ T.1 c.1 c.2 < k.val) := Finset.mem_filter
+    (c : ℕ × ℕ) : c ∈ ((horizontalChainEquivBoundedSkewSSYT n inner outer).symm T).val k ↔
+      c ∈ outer ∧ (c ∈ inner ∨ T.val c.1 c.2 < k.val) := Finset.mem_filter
 
 theorem horizontalChainEquivBoundedSkewSSYT_apply_lt_iff {n : ℕ} {inner outer : YoungDiagram}
     (c : HorizontalStripChain n inner outer) {i j : ℕ} (hc : (i, j) ∈ outer.cells \ inner.cells)
     (k : Fin (n + 1)) :
-    (horizontalChainEquivBoundedSkewSSYT n inner outer c).1 i j < k.val ↔ (i, j) ∈ c.1 k :=
+    (horizontalChainEquivBoundedSkewSSYT n inner outer c).val i j < k.val ↔ (i, j) ∈ c.val k :=
   horizontalChainEntry_lt_iff c hc k
 
 theorem weight_eq_card_sub_horizontalChain {n : ℕ} {inner outer : YoungDiagram}
     (T : TauCeti.BoundedSkewSSYT n inner outer) (i : Fin n) : T.weight i =
-      (((horizontalChainEquivBoundedSkewSSYT n inner outer).symm T).1 i.succ).card -
-        (((horizontalChainEquivBoundedSkewSSYT n inner outer).symm T).1 i.castSucc).card := by
+      (((horizontalChainEquivBoundedSkewSSYT n inner outer).symm T).val i.succ).card -
+        (((horizontalChainEquivBoundedSkewSSYT n inner outer).symm T).val i.castSucc).card := by
   set c := (horizontalChainEquivBoundedSkewSSYT n inner outer).symm T
-  rw [← Finset.card_sdiff_of_subset (cells_subset_iff.mpr (c.2.2.2 i).le),
+  rw [← Finset.card_sdiff_of_subset (cells_subset_iff.mpr (c.property.2.2 i).le),
     TauCeti.BoundedSkewSSYT.weight_apply, TauCeti.SkewSemistandardYoungTableau.content_apply]
   congr 1; ext ⟨r, col⟩
   simp only [Finset.mem_filter, Finset.mem_sdiff, mem_cells, c,
@@ -699,121 +713,126 @@ theorem weight_eq_card_sub_horizontalChain {n : ℕ} {inner outer : YoungDiagram
   refine ⟨fun ⟨⟨ho, hi⟩, heq⟩ ↦ ⟨⟨ho, Or.inr (heq ▸ Nat.lt_succ_self _)⟩,
     fun ⟨_, h⟩ ↦ h.elim hi fun hlt ↦ lt_irrefl _ (heq ▸ hlt)⟩, ?_⟩
   rintro ⟨⟨ho, hi | hlt1⟩, hnot⟩; · exact False.elim (hnot ⟨ho, Or.inl hi⟩)
-  have hge : ¬ T.1 r col < i.val := fun hlt ↦ hnot ⟨ho, Or.inr hlt⟩
-  have hlt1' : T.1 r col < i.val + 1 := hlt1
+  have hge : ¬ T.val r col < i.val := fun hlt ↦ hnot ⟨ho, Or.inr hlt⟩
+  have hlt1' : T.val r col < i.val + 1 := hlt1
   exact ⟨⟨ho, fun hi ↦ hnot ⟨ho, Or.inl hi⟩⟩, by omega⟩
 
 theorem weight_horizontalChainEquivBoundedSkewSSYT {n : ℕ} {inner outer : YoungDiagram}
     (c : HorizontalStripChain n inner outer) (i : Fin n) :
     (horizontalChainEquivBoundedSkewSSYT n inner outer c).weight i =
-      (c.1 i.succ).card - (c.1 i.castSucc).card := by
+      (c.val i.succ).card - (c.val i.castSucc).card := by
   rw [weight_eq_card_sub_horizontalChain, Equiv.symm_apply_apply]
 
 /-- Intermediate diagram of `T : TauCeti.BoundedSkewSSYT (n + 1) inner outer` retaining `inner` and
 skew cells with entry `< n`. -/
 def skewRestrictShape {n : ℕ} {inner outer : YoungDiagram}
-    (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) : YoungDiagram := skewCutoffDiagram T.1 n
+    (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) : YoungDiagram := skewCutoffDiagram T.val n
 
 @[simp, grind =] theorem mem_skewRestrictShape {n : ℕ} {inner outer : YoungDiagram}
     (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) (c : ℕ × ℕ) :
-    c ∈ skewRestrictShape T ↔ c ∈ outer ∧ (c ∈ inner ∨ T.1 c.1 c.2 < n) := Finset.mem_filter
+    c ∈ skewRestrictShape T ↔ c ∈ outer ∧ (c ∈ inner ∨ T.val c.1 c.2 < n) := Finset.mem_filter
 
 theorem inner_le_skewRestrictShape {n : ℕ} {inner outer : YoungDiagram}
     (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) : inner ≤ skewRestrictShape T :=
-  fun _ hc ↦ (mem_skewRestrictShape T _).mpr ⟨T.1.le hc, Or.inl hc⟩
+  fun _ hc ↦ (mem_skewRestrictShape T _).mpr ⟨T.val.le hc, Or.inl hc⟩
 
 theorem interlacedBy_skewRestrictShape {n : ℕ} {inner outer : YoungDiagram}
     (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) : outer.InterlacedBy (skewRestrictShape T) :=
   (congrArg (·.InterlacedBy (skewRestrictShape T)) (skewCutoffDiagram_eq_outer T)).mp
-    (interlacedBy_skewCutoffDiagram_succ T.1 n)
+    (interlacedBy_skewCutoffDiagram_succ T.val n)
 
 private def snocChain {n : ℕ} {inner mid outer : YoungDiagram} (hout : outer.InterlacedBy mid)
     (c : HorizontalStripChain n inner mid) : HorizontalStripChain (n + 1) inner outer :=
-  ⟨Fin.lastCases outer c.1,
-   (congrArg (Fin.lastCases outer c.1) Fin.castSucc_zero.symm).trans
-     ((Fin.lastCases_castSucc 0).trans c.2.1), Fin.lastCases_last,
+  ⟨Fin.lastCases outer c.val,
+   (congrArg (Fin.lastCases outer c.val) Fin.castSucc_zero.symm).trans
+     ((Fin.lastCases_castSucc 0).trans c.property.1), Fin.lastCases_last,
    Fin.lastCases (by simp only [Fin.succ_last, Fin.lastCases_last, Fin.lastCases_castSucc]
-                     exact (congrArg (outer.InterlacedBy ·) c.2.2.1.symm).mp hout)
+                     exact (congrArg (outer.InterlacedBy ·) c.property.2.1.symm).mp hout)
      fun i ↦ by dsimp only; rw [← Fin.castSucc_succ, Fin.lastCases_castSucc, Fin.lastCases_castSucc]
-                exact c.2.2.2 i⟩
+                exact c.property.2.2 i⟩
 
 private def chainStepFiberEquiv {n : ℕ} {inner mid outer : YoungDiagram}
     (hout : outer.InterlacedBy mid) :
-    {c : HorizontalStripChain (n + 1) inner outer // c.1 (Fin.castSucc (Fin.last n)) = mid} ≃
+    {c : HorizontalStripChain (n + 1) inner outer // c.val (Fin.castSucc (Fin.last n)) = mid} ≃
       HorizontalStripChain n inner mid where
-  toFun c := ⟨fun k ↦ c.1.1 k.castSucc, c.1.2.1, c.2, fun i ↦ c.1.2.2.2 i.castSucc⟩
+  toFun c := ⟨fun k ↦ c.val.val k.castSucc, c.val.property.1, c.property,
+    fun i ↦ c.val.property.2.2 i.castSucc⟩
   invFun c := ⟨snocChain hout c, by
-    change Fin.lastCases outer c.1 (Fin.last n).castSucc = mid
-    rw [Fin.lastCases_castSucc, c.2.2.1]⟩
+    change Fin.lastCases outer c.val (Fin.last n).castSucc = mid
+    rw [Fin.lastCases_castSucc, c.property.2.1]⟩
   left_inv c := Subtype.ext (Subtype.ext (funext fun x ↦ by
-    change Fin.lastCases outer (fun k ↦ c.1.1 k.castSucc) x = c.1.1 x
-    refine Fin.lastCases (Fin.lastCases_last.trans c.1.2.2.1.symm)
+    change Fin.lastCases outer (fun k ↦ c.val.val k.castSucc) x = c.val.val x
+    refine Fin.lastCases (Fin.lastCases_last.trans c.val.property.2.1.symm)
       (fun k ↦ Fin.lastCases_castSucc k) x))
   right_inv c := Subtype.ext (funext fun k ↦ by
-    change Fin.lastCases outer c.1 k.castSucc = c.1 k; exact Fin.lastCases_castSucc k)
+    change Fin.lastCases outer c.val k.castSucc = c.val k; exact Fin.lastCases_castSucc k)
 
 /-- Single-step horizontal-strip decomposition of `TauCeti.BoundedSkewSSYT (n + 1) inner outer`. -/
 def boundedSkewSSYTStepEquiv (n : ℕ) (inner outer : YoungDiagram) :
     TauCeti.BoundedSkewSSYT (n + 1) inner outer ≃
       Σ mid : {ν : YoungDiagram // inner ≤ ν ∧ outer.InterlacedBy ν},
-        TauCeti.BoundedSkewSSYT n inner mid.1 :=
+        TauCeti.BoundedSkewSSYT n inner mid.val :=
   (horizontalChainEquivBoundedSkewSSYT (n + 1) inner outer).symm.trans <|
     (Equiv.sigmaFiberEquiv fun c : HorizontalStripChain (n + 1) inner outer ↦
-      (⟨c.1 (Fin.castSucc (Fin.last n)),
-        c.2.1.symm.trans_le (horizontalStripChain_monotone c (Fin.zero_le _)),
-        (congrArg (·.InterlacedBy (c.1 (Fin.last n).castSucc)) c.2.2.1).mp (c.2.2.2 (Fin.last n))⟩ :
+      (⟨c.val (Fin.castSucc (Fin.last n)),
+        c.property.1.symm.trans_le (horizontalStripChain_monotone c (Fin.zero_le _)),
+        (congrArg (·.InterlacedBy (c.val (Fin.last n).castSucc)) c.property.2.1).mp (c.property.2.2
+          (Fin.last n))⟩ :
         {ν : YoungDiagram // inner ≤ ν ∧ outer.InterlacedBy ν})).symm.trans <|
       Equiv.sigmaCongrRight fun mid ↦
         ((Equiv.subtypeEquivRight fun _ ↦ Subtype.ext_iff).trans
-          (chainStepFiberEquiv mid.2.2)).trans (horizontalChainEquivBoundedSkewSSYT n inner mid.1)
+          (chainStepFiberEquiv mid.property.2)).trans
+            (horizontalChainEquivBoundedSkewSSYT n inner mid.val)
 
 @[simp, grind =] theorem fst_boundedSkewSSYTStepEquiv_val (n : ℕ) (inner outer : YoungDiagram)
     (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) :
-    (boundedSkewSSYTStepEquiv n inner outer T).1.1 = skewRestrictShape T := by rfl
+    (boundedSkewSSYTStepEquiv n inner outer T).1.val = skewRestrictShape T := by rfl
 
 theorem weight_castSucc_boundedSkewSSYTStepEquiv (n : ℕ) (inner outer : YoungDiagram)
     (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) (i : Fin n) :
     T.weight (Fin.castSucc i) = (boundedSkewSSYTStepEquiv n inner outer T).2.weight i := by
   let c := (horizontalChainEquivBoundedSkewSSYT (n + 1) inner outer).symm T
   change T.weight (Fin.castSucc i) = (horizontalChainEquivBoundedSkewSSYT n inner _
-    ⟨fun k ↦ c.1 k.castSucc, c.2.1, rfl, fun j ↦ c.2.2.2 j.castSucc⟩).weight i
+    ⟨fun k ↦ c.val k.castSucc, c.property.1, rfl, fun j ↦ c.property.2.2 j.castSucc⟩).weight i
   rw [weight_eq_card_sub_horizontalChain, weight_horizontalChainEquivBoundedSkewSSYT]
-  exact congrArg (·.card - _) (congrArg c.1 (Fin.castSucc_succ i).symm)
+  exact congrArg (·.card - _) (congrArg c.val (Fin.castSucc_succ i).symm)
 
 theorem weight_last_boundedSkewSSYTStepEquiv (n : ℕ) (inner outer : YoungDiagram)
     (T : TauCeti.BoundedSkewSSYT (n + 1) inner outer) :
     T.weight (Fin.last n) = outer.card - (skewRestrictShape T).card := by
   rw [weight_eq_card_sub_horizontalChain, Fin.succ_last,
-    ((horizontalChainEquivBoundedSkewSSYT (n + 1) inner outer).symm T).2.2.1]; rfl
+    ((horizontalChainEquivBoundedSkewSSYT (n + 1) inner outer).symm T).property.2.1]; rfl
 
 /-- Single-step vertical-strip decomposition of `BoundedSkewDualSSYT (n + 1) inner outer`. -/
 def boundedSkewDualSSYTStepEquiv (n : ℕ) (inner outer : YoungDiagram) :
     BoundedSkewDualSSYT (n + 1) inner outer ≃
       Σ mid : {ν : YoungDiagram // inner ≤ ν ∧ outer.IsVerticalStrip ν},
-        BoundedSkewDualSSYT n inner mid.1 :=
+        BoundedSkewDualSSYT n inner mid.val :=
   (BoundedSkewDualSSYT.equivTranspose (n + 1) inner outer).trans <|
     (boundedSkewSSYTStepEquiv n inner.transpose outer.transpose).trans <| Equiv.sigmaCongr
-      { toFun := fun m ↦ ⟨m.1.transpose, by simpa using transpose_le_iff.mpr m.2.1,
-          by rw [isVerticalStrip_iff_interlacedBy_transpose, transpose_transpose]; exact m.2.2⟩
-        invFun := fun m ↦ ⟨m.1.transpose, transpose_le_iff.mpr m.2.1,
-          isVerticalStrip_iff_interlacedBy_transpose.mp m.2.2⟩
-        left_inv := fun m ↦ Subtype.ext m.1.transpose_transpose
-        right_inv := fun m ↦ Subtype.ext m.1.transpose_transpose }
+      { toFun := fun m ↦ ⟨m.val.transpose, by simpa using transpose_le_iff.mpr m.property.1,
+          by rw [isVerticalStrip_iff_interlacedBy_transpose,
+            transpose_transpose]; exact m.property.2⟩
+        invFun := fun m ↦ ⟨m.val.transpose, transpose_le_iff.mpr m.property.1,
+          isVerticalStrip_iff_interlacedBy_transpose.mp m.property.2⟩
+        left_inv := fun m ↦ Subtype.ext m.val.transpose_transpose
+        right_inv := fun m ↦ Subtype.ext m.val.transpose_transpose }
       fun m ↦ (Equiv.cast (congrArg (TauCeti.BoundedSkewSSYT n inner.transpose)
-        m.1.transpose_transpose.symm)).trans
-        (BoundedSkewDualSSYT.equivTranspose n inner m.1.transpose).symm
+        m.val.transpose_transpose.symm)).trans
+        (BoundedSkewDualSSYT.equivTranspose n inner m.val.transpose).symm
 
 private def verticalStripChainEquivTranspose (n : ℕ) (inner outer : YoungDiagram) :
     VerticalStripChain n inner outer ≃ HorizontalStripChain n inner.transpose outer.transpose where
-  toFun c := ⟨fun k ↦ (c.1 k).transpose, congrArg transpose c.2.1, congrArg transpose c.2.2.1,
-    fun i ↦ isVerticalStrip_iff_interlacedBy_transpose.mp (c.2.2.2 i)⟩
-  invFun c := ⟨fun k ↦ (c.1 k).transpose,
-    (congrArg transpose c.2.1).trans inner.transpose_transpose,
-    (congrArg transpose c.2.2.1).trans outer.transpose_transpose, fun i ↦ by
+  toFun c := ⟨fun k ↦ (c.val k).transpose, congrArg transpose c.property.1,
+    congrArg transpose c.property.2.1,
+    fun i ↦ isVerticalStrip_iff_interlacedBy_transpose.mp (c.property.2.2 i)⟩
+  invFun c := ⟨fun k ↦ (c.val k).transpose,
+    (congrArg transpose c.property.1).trans inner.transpose_transpose,
+    (congrArg transpose c.property.2.1).trans outer.transpose_transpose, fun i ↦ by
       rw [isVerticalStrip_iff_interlacedBy_transpose, transpose_transpose, transpose_transpose]
-      exact c.2.2.2 i⟩
-  left_inv c := Subtype.ext (funext fun k ↦ (c.1 k).transpose_transpose)
-  right_inv c := Subtype.ext (funext fun k ↦ (c.1 k).transpose_transpose)
+      exact c.property.2.2 i⟩
+  left_inv c := Subtype.ext (funext fun k ↦ (c.val k).transpose_transpose)
+  right_inv c := Subtype.ext (funext fun k ↦ (c.val k).transpose_transpose)
 
 /-- Canonical bijection between `VerticalStripChain n inner outer` and
 `BoundedSkewDualSSYT n inner outer`. -/
@@ -825,25 +844,25 @@ def verticalChainEquivBoundedSkewDualSSYT (n : ℕ) (inner outer : YoungDiagram)
 
 @[simp, grind =] theorem verticalChainEquivBoundedSkewDualSSYT_apply (n : ℕ)
     (inner outer : YoungDiagram) (c : VerticalStripChain n inner outer) (i j : ℕ) :
-    (verticalChainEquivBoundedSkewDualSSYT n inner outer c).1 i j =
+    (verticalChainEquivBoundedSkewDualSSYT n inner outer c).val i j =
       if (i, j) ∈ outer.cells \ inner.cells then
-        (Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.1 k.succ).card else 0 := by
+        (Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.val k.succ).card else 0 := by
   dsimp only [verticalChainEquivBoundedSkewDualSSYT, Equiv.trans_apply,
     verticalStripChainEquivTranspose, Equiv.coe_fn_mk]
   rw [BoundedSkewDualSSYT.equivTranspose_symm_apply, horizontalChainEquivBoundedSkewSSYT_apply]
   have hsdiff : (j, i) ∈ outer.transpose.cells \ inner.transpose.cells ↔
       (i, j) ∈ outer.cells \ inner.cells := by
     simp only [Finset.mem_sdiff, mem_cells, mem_transpose, Prod.swap_prod_mk]
-  have hfilt : (Finset.univ.filter fun k : Fin n ↦ (j, i) ∉ (c.1 k.succ).transpose) =
-      Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.1 k.succ := by
+  have hfilt : (Finset.univ.filter fun k : Fin n ↦ (j, i) ∉ (c.val k.succ).transpose) =
+      Finset.univ.filter fun k : Fin n ↦ (i, j) ∉ c.val k.succ := by
     ext k; simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_transpose,
       Prod.swap_prod_mk]
   rw [hfilt]; split_ifs <;> tauto
 
 @[simp, grind =] theorem mem_verticalChainEquivBoundedSkewDualSSYT_symm_apply (n : ℕ)
     (inner outer : YoungDiagram) (T : BoundedSkewDualSSYT n inner outer) (k : Fin (n + 1))
-    (x : ℕ × ℕ) : x ∈ ((verticalChainEquivBoundedSkewDualSSYT n inner outer).symm T).1 k ↔
-      x ∈ outer ∧ (x ∈ inner ∨ T.1 x.1 x.2 < k.val) := by
+    (x : ℕ × ℕ) : x ∈ ((verticalChainEquivBoundedSkewDualSSYT n inner outer).symm T).val k ↔
+      x ∈ outer ∧ (x ∈ inner ∨ T.val x.1 x.2 < k.val) := by
   obtain ⟨i, j⟩ := x
   dsimp only [verticalChainEquivBoundedSkewDualSSYT, Equiv.symm_trans_apply, Equiv.symm_symm,
     verticalStripChainEquivTranspose, Equiv.coe_fn_symm_mk]
@@ -854,7 +873,7 @@ def verticalChainEquivBoundedSkewDualSSYT (n : ℕ) (inner outer : YoungDiagram)
 theorem verticalChainEquivBoundedSkewDualSSYT_apply_lt_iff {n : ℕ} {inner outer : YoungDiagram}
     (c : VerticalStripChain n inner outer) {i j : ℕ} (hc : (i, j) ∈ outer.cells \ inner.cells)
     (k : Fin (n + 1)) :
-    (verticalChainEquivBoundedSkewDualSSYT n inner outer c).1 i j < k.val ↔ (i, j) ∈ c.1 k := by
+    (verticalChainEquivBoundedSkewDualSSYT n inner outer c).val i j < k.val ↔ (i, j) ∈ c.val k := by
   have hc' : (j, i) ∈ outer.transpose.cells \ inner.transpose.cells := by
     rw [Finset.mem_sdiff, mem_cells, mem_cells] at hc
     simp only [Finset.mem_sdiff, mem_cells, mem_transpose, Prod.swap_prod_mk]; exact hc
@@ -868,8 +887,8 @@ theorem verticalChainEquivBoundedSkewDualSSYT_apply_lt_iff {n : ℕ} {inner oute
 
 theorem weight_eq_card_sub_verticalChain {n : ℕ} {inner outer : YoungDiagram}
     (T : BoundedSkewDualSSYT n inner outer) (i : Fin n) : T.weight i =
-      (((verticalChainEquivBoundedSkewDualSSYT n inner outer).symm T).1 i.succ).card -
-        (((verticalChainEquivBoundedSkewDualSSYT n inner outer).symm T).1 i.castSucc).card := by
+      (((verticalChainEquivBoundedSkewDualSSYT n inner outer).symm T).val i.succ).card -
+        (((verticalChainEquivBoundedSkewDualSSYT n inner outer).symm T).val i.castSucc).card := by
   dsimp only [verticalChainEquivBoundedSkewDualSSYT, Equiv.symm_trans_apply, Equiv.symm_symm,
     verticalStripChainEquivTranspose, Equiv.coe_fn_symm_mk]
   rw [BoundedSkewDualSSYT.weight_def, weight_eq_card_sub_horizontalChain, card_transpose,
@@ -878,7 +897,7 @@ theorem weight_eq_card_sub_verticalChain {n : ℕ} {inner outer : YoungDiagram}
 theorem weight_verticalChainEquivBoundedSkewDualSSYT {n : ℕ} {inner outer : YoungDiagram}
     (c : VerticalStripChain n inner outer) (i : Fin n) :
     (verticalChainEquivBoundedSkewDualSSYT n inner outer c).weight i =
-      (c.1 i.succ).card - (c.1 i.castSucc).card := by
+      (c.val i.succ).card - (c.val i.castSucc).card := by
   rw [weight_eq_card_sub_verticalChain, Equiv.symm_apply_apply]
 
 /-! ### 5. Concrete Witness on Shape `(5, 4, 2, 1)` -/

@@ -217,12 +217,12 @@ private lemma cartanMatrix_C_ne_zero {n : ℕ} {i j : Fin n} (hne : i ≠ j)
 
 private lemma cartanMatrix_D_ne_zero {n : ℕ} {i j : Fin n} (hne : i ≠ j)
     (hnz : CartanMatrix.D n i j ≠ 0) :
-    ((i : ℕ) + 1 = (j : ℕ) ∧ (j : ℕ) + 1 < n) ∨
-      ((j : ℕ) + 1 = (i : ℕ) ∧ (i : ℕ) + 1 < n) ∨
-      ((i : ℕ) + 3 = n ∧ ((j : ℕ) + 2 = n ∨ (j : ℕ) + 1 = n)) ∨
-      ((j : ℕ) + 3 = n ∧ ((i : ℕ) + 2 = n ∨ (i : ℕ) + 1 = n)) := by
+    ((i : ℕ) = 2 ∧ (j : ℕ) < 2) ∨
+      ((j : ℕ) = 2 ∧ (i : ℕ) < 2) ∨
+      ((i : ℕ) + 1 = (j : ℕ) ∧ 2 ≤ (i : ℕ)) ∨
+      ((j : ℕ) + 1 = (i : ℕ) ∧ 2 ≤ (j : ℕ)) := by
   dsimp only [CartanMatrix.D, Matrix.of_apply] at hnz
-  split_ifs at hnz <;> simp_all <;> omega
+  split_ifs at hnz <;> simp_all
 
 private lemma matDeg_A_le_two (n : ℕ) (i : Fin n) : matDeg (CartanMatrix.A n) i ≤ 2 := by
   refine (matDeg_le_of_subset
@@ -257,14 +257,14 @@ private lemma matDeg_A_interior_eq_two {n : ℕ} (i : Fin n) (h0 : 0 < (i : ℕ)
         simp only [Fin.ext_iff, true_or, ↓reduceIte]; split_ifs <;> omega
 
 private lemma matDeg_D_branch_ge_three {m : ℕ} (hm : 4 ≤ m) :
-    3 ≤ matDeg (CartanMatrix.D m) ⟨m - 3, by omega⟩ := by
-  let u : Fin m := ⟨m - 3, by omega⟩
-  let a : Fin m := ⟨m - 4, by omega⟩
-  let b : Fin m := ⟨m - 2, by omega⟩
-  let c : Fin m := ⟨m - 1, by omega⟩
-  have hab : a ≠ b := by simp [Fin.ext_iff, a, b]; omega
-  have hac : a ≠ c := by simp [Fin.ext_iff, a, c]; omega
-  have hbc : b ≠ c := by simp [Fin.ext_iff, b, c]; omega
+    3 ≤ matDeg (CartanMatrix.D m) ⟨2, by omega⟩ := by
+  let u : Fin m := ⟨2, by omega⟩
+  let a : Fin m := ⟨0, by omega⟩
+  let b : Fin m := ⟨1, by omega⟩
+  let c : Fin m := ⟨3, by omega⟩
+  have hab : a ≠ b := by simp [Fin.ext_iff, a, b]
+  have hac : a ≠ c := by simp [Fin.ext_iff, a, c]
+  have hbc : b ≠ c := by simp [Fin.ext_iff, b, c]
   have hcard : ({a, b, c} : Finset (Fin m)).card = 3 := by
     rw [Finset.card_insert_of_notMem (by
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or]; exact ⟨hab, hac⟩),
@@ -273,15 +273,12 @@ private lemma matDeg_D_branch_ge_three {m : ℕ} (hm : 4 ≤ m) :
     _ ≤ matDeg (CartanMatrix.D m) u := card_le_matDeg_of_subset fun j hj ↦ by
       simp only [Finset.mem_insert, Finset.mem_singleton] at hj
       rcases hj with rfl | rfl | rfl
-      · refine ⟨by simp [Fin.ext_iff, a, u]; omega, ?_⟩
-        dsimp only [CartanMatrix.D, Matrix.of_apply, u, a]
-        simp only [Fin.ext_iff]; split_ifs <;> omega
-      · refine ⟨by simp [Fin.ext_iff, b, u]; omega, ?_⟩
-        dsimp only [CartanMatrix.D, Matrix.of_apply, u, b]
-        simp only [Fin.ext_iff]; split_ifs <;> omega
-      · refine ⟨by simp [Fin.ext_iff, c, u]; omega, ?_⟩
-        dsimp only [CartanMatrix.D, Matrix.of_apply, u, c]
-        simp only [Fin.ext_iff]; split_ifs <;> omega
+      · refine ⟨by simp [Fin.ext_iff, a, u], ?_⟩
+        simp [CartanMatrix.D, u, a, show ¬ m ≤ 2 by omega]
+      · refine ⟨by simp [Fin.ext_iff, b, u], ?_⟩
+        simp [CartanMatrix.D, u, b, show ¬ m ≤ 2 by omega]
+      · refine ⟨by simp [Fin.ext_iff, c, u], ?_⟩
+        simp [CartanMatrix.D, u, c, show ¬ m ≤ 2 by omega]
 
 private lemma matDeg_extA_le_two {n : ℕ} (hn : 2 ≤ n) (u : Option (Fin n)) :
     matDeg (extMatA n) u ≤ 2 := by
@@ -531,12 +528,12 @@ private lemma matDegTwoNeighbors_extB_le_one {n : ℕ} (hn : 3 ≤ n) (u : Optio
       omega
 
 private lemma matDeg_extD_leaf_le_one {n : ℕ} (hn : 4 ≤ n) (u : Option (Fin n))
-    (hu : u = none ∨ u = some ⟨0, by omega⟩ ∨ u = some ⟨n - 2, by omega⟩ ∨
+    (hu : u = none ∨ u = some ⟨0, by omega⟩ ∨ u = some ⟨1, by omega⟩ ∨
       u = some ⟨n - 1, by omega⟩) :
     matDeg (extMatD n) u ≤ 1 := by
   rcases hu with rfl | rfl | rfl | rfl
   · refine (matDeg_le_of_subset
-      (s := ({some ⟨1, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
+      (s := ({some ⟨n - 2, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
       (by rw [Finset.card_singleton])
     intro v hne0 hnz
     rcases v with _ | j
@@ -546,16 +543,7 @@ private lemma matDeg_extD_leaf_le_one {n : ℕ} (hn : 4 ≤ n) (u : Option (Fin 
       · exact Finset.mem_singleton.mpr (congrArg some (Fin.ext h1))
       · exact absurd rfl hnz
   · refine (matDeg_le_of_subset
-      (s := ({some ⟨1, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
-      (by rw [Finset.card_singleton])
-    intro v hne hnz
-    rcases v with _ | j
-    · dsimp only [extMatD, extendedCartanMatrix] at hnz
-      simp at hnz
-    · have hval := cartanMatrix_D_ne_zero (fun h ↦ hne (congrArg some h.symm)) hnz
-      exact Finset.mem_singleton.mpr (congrArg some (Fin.ext (by dsimp at hval ⊢; omega)))
-  · refine (matDeg_le_of_subset
-      (s := ({some ⟨n - 3, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
+      (s := ({some ⟨2, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
       (by rw [Finset.card_singleton])
     intro v hne hnz
     rcases v with _ | j
@@ -564,7 +552,16 @@ private lemma matDeg_extD_leaf_le_one {n : ℕ} (hn : 4 ≤ n) (u : Option (Fin 
     · have hval := cartanMatrix_D_ne_zero (fun h ↦ hne (congrArg some h.symm)) hnz
       exact Finset.mem_singleton.mpr (congrArg some (Fin.ext (by dsimp at hval ⊢; omega)))
   · refine (matDeg_le_of_subset
-      (s := ({some ⟨n - 3, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
+      (s := ({some ⟨2, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
+      (by rw [Finset.card_singleton])
+    intro v hne hnz
+    rcases v with _ | j
+    · dsimp only [extMatD, extendedCartanMatrix] at hnz
+      split_ifs at hnz <;> omega
+    · have hval := cartanMatrix_D_ne_zero (fun h ↦ hne (congrArg some h.symm)) hnz
+      exact Finset.mem_singleton.mpr (congrArg some (Fin.ext (by dsimp at hval ⊢; omega)))
+  · refine (matDeg_le_of_subset
+      (s := ({some ⟨n - 2, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
       (by rw [Finset.card_singleton])
     intro v hne hnz
     rcases v with _ | j
@@ -576,15 +573,15 @@ private lemma matDeg_extD_leaf_le_one {n : ℕ} (hn : 4 ≤ n) (u : Option (Fin 
 private lemma matDegTwoNeighbors_extD_le_one {n : ℕ} (hn : 4 ≤ n) (u : Option (Fin n))
     (hdeg : 3 ≤ matDeg (extMatD n) u) :
     matDegTwoNeighbors (extMatD n) u ≤ 1 := by
-  have hu : u = some ⟨1, by omega⟩ ∨ u = some ⟨n - 3, by omega⟩ := by
+  have hu : u = some ⟨2, by omega⟩ ∨ u = some ⟨n - 2, by omega⟩ := by
     by_contra hne
     push Not at hne
     have hle2 : matDeg (extMatD n) u ≤ 2 := by
       rcases u with _ | i
       · exact (matDeg_extD_leaf_le_one hn none (Or.inl rfl)).trans (by omega)
-      · have hi1 : (i : ℕ) ≠ 1 := fun h ↦ hne.1 (congrArg some (Fin.ext h))
-        have hi3 : (i : ℕ) ≠ n - 3 := fun h ↦ hne.2 (congrArg some (Fin.ext h))
-        by_cases hleaf : (i : ℕ) = 0 ∨ (i : ℕ) = n - 2 ∨ (i : ℕ) = n - 1
+      · have hi2 : (i : ℕ) ≠ 2 := fun h ↦ hne.1 (congrArg some (Fin.ext h))
+        have hin2 : (i : ℕ) ≠ n - 2 := fun h ↦ hne.2 (congrArg some (Fin.ext h))
+        by_cases hleaf : (i : ℕ) = 0 ∨ (i : ℕ) = 1 ∨ (i : ℕ) = n - 1
         · rcases hleaf with h | h | h
           · exact (matDeg_extD_leaf_le_one hn _
               (Or.inr (Or.inl (congrArg some (Fin.ext h))))).trans (by omega)
@@ -601,53 +598,55 @@ private lemma matDegTwoNeighbors_extD_le_one {n : ℕ} (hn : 4 ≤ n) (u : Optio
             split_ifs at hnz <;> omega
           · have hval := cartanMatrix_D_ne_zero (fun h ↦ hne' (congrArg some h.symm)) hnz
             simp only [Finset.mem_insert, Finset.mem_singleton]
-            rcases hval with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩
+            rcases hval with ⟨h, _⟩ | ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩
+            · omega
+            · omega
             · exact Or.inr (congrArg some (Fin.ext (by dsimp; omega)))
             · exact Or.inl (congrArg some (Fin.ext (by dsimp; omega)))
-            · omega
-            · omega
     omega
   rcases hu with hu | hu <;> rw [hu]
   · refine (matDegTwoNeighbors_le_of_subset
-      (s := ({some ⟨2, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
+      (s := ({some ⟨3, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
       (by rw [Finset.card_singleton])
     intro v hne hnz hvdeg
     rcases v with _ | j
     · have := matDeg_extD_leaf_le_one hn none (Or.inl rfl); omega
     · have hval := cartanMatrix_D_ne_zero (fun h ↦ hne (congrArg some h.symm)) hnz
       dsimp at hval
-      rcases hval with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, hj | hj⟩ | ⟨h, _⟩
+      rcases hval with ⟨_, hj⟩ | ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩
+      · have hj01 : (j : ℕ) = 0 ∨ (j : ℕ) = 1 := by omega
+        rcases hj01 with hj0 | hj1
+        · have := matDeg_extD_leaf_le_one hn (some j)
+            (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega)))))
+          omega
+        · have := matDeg_extD_leaf_le_one hn (some j)
+            (Or.inr (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega))))))
+          omega
+      · omega
       · exact Finset.mem_singleton.mpr (congrArg some (Fin.ext (by dsimp; omega)))
-      · have := matDeg_extD_leaf_le_one hn (some j)
-          (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega)))))
-        omega
-      · have := matDeg_extD_leaf_le_one hn (some j)
-          (Or.inr (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega))))))
-        omega
-      · have := matDeg_extD_leaf_le_one hn (some j)
-          (Or.inr (Or.inr (Or.inr (congrArg some (Fin.ext (by dsimp; omega))))))
-        omega
       · omega
   · refine (matDegTwoNeighbors_le_of_subset
-      (s := ({some ⟨n - 4, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
+      (s := ({some ⟨n - 3, by omega⟩} : Finset (Option (Fin n)))) ?_).trans
       (by rw [Finset.card_singleton])
     intro v hne hnz hvdeg
     rcases v with _ | j
     · have := matDeg_extD_leaf_le_one hn none (Or.inl rfl); omega
     · have hval := cartanMatrix_D_ne_zero (fun h ↦ hne (congrArg some h.symm)) hnz
       dsimp at hval
-      rcases hval with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, hj | hj⟩ | ⟨h, _⟩
-      · have := matDeg_extD_leaf_le_one hn (some j)
-          (Or.inr (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega))))))
-        omega
-      · exact Finset.mem_singleton.mpr (congrArg some (Fin.ext (by dsimp; omega)))
-      · have := matDeg_extD_leaf_le_one hn (some j)
-          (Or.inr (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega))))))
-        omega
+      rcases hval with ⟨_, hj⟩ | ⟨_, h⟩ | ⟨h, _⟩ | ⟨h, _⟩
+      · have hj01 : (j : ℕ) = 0 ∨ (j : ℕ) = 1 := by omega
+        rcases hj01 with hj0 | hj1
+        · have := matDeg_extD_leaf_le_one hn (some j)
+            (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega)))))
+          omega
+        · have := matDeg_extD_leaf_le_one hn (some j)
+            (Or.inr (Or.inr (Or.inl (congrArg some (Fin.ext (by dsimp; omega))))))
+          omega
+      · omega
       · have := matDeg_extD_leaf_le_one hn (some j)
           (Or.inr (Or.inr (Or.inr (congrArg some (Fin.ext (by dsimp; omega))))))
         omega
-      · omega
+      · exact Finset.mem_singleton.mpr (congrArg some (Fin.ext (by dsimp; omega)))
 
 private lemma not_embed_E_of_degTwoNeighbors_le_one {β : Type*} [Fintype β] [DecidableEq β]
     {N : Matrix β β ℤ} {k : ℕ} (hk : k = 6 ∨ k = 7 ∨ k = 8)
@@ -797,7 +796,7 @@ private lemma not_oneStep_D_A_eq {n : ℕ} (hn : 4 ≤ n) :
   have hg : ∀ i j : Fin n, extMatD n (g i) (g j) = CartanMatrix.A n i j :=
     fun i j ↦ by rw [← cartanMatrix_A]; exact hf i j
   let leaves : Finset (Option (Fin n)) :=
-    {none, some ⟨0, by omega⟩, some ⟨n - 2, by omega⟩, some ⟨n - 1, by omega⟩}
+    {none, some ⟨0, by omega⟩, some ⟨1, by omega⟩, some ⟨n - 1, by omega⟩}
   have hleaves_card : leaves.card = 4 := by
     rw [Finset.card_insert_of_notMem (by simp),
       Finset.card_insert_of_notMem (by simp [Fin.ext_iff]; omega),
@@ -970,10 +969,10 @@ private lemma not_oneStep_E6_D6 : ¬ IsOneStepCentralizerFactor .E6 (.D 6) := by
   let g : Fin 6 ↪ Option (Fin 6) := f
   have hg : ∀ i j : Fin 6, extMatE6 (g i) (g j) = CartanMatrix.D 6 i j :=
     fun i j ↦ by rw [← cartanMatrix_D]; exact hf i j
-  have hdeg3 : 3 ≤ matDeg extMatE6 (g 3) :=
-    (matDeg_D_branch_ge_three (by decide : 4 ≤ 6)).trans (matDeg_le_of_embed g hg 3)
+  have hdeg3 : 3 ≤ matDeg extMatE6 (g 2) :=
+    (matDeg_D_branch_ge_three (by decide : 4 ≤ 6)).trans (matDeg_le_of_embed g hg 2)
   have huniq : ∀ u : Option (Fin 6), 3 ≤ matDeg extMatE6 u → u = some 3 := by decide
-  have hg3 : g 3 = some 3 := huniq (g 3) hdeg3
+  have hg2 : g 2 = some 3 := huniq (g 2) hdeg3
   let depth : Option (Fin 6) → ℕ
     | some 3 => 0
     | some 1 | some 2 | some 4 => 1
@@ -981,17 +980,17 @@ private lemma not_oneStep_E6_D6 : ¬ IsOneStepCentralizerFactor .E6 (.D 6) := by
   have hstep : ∀ p u v : Option (Fin 6), v ≠ p →
       extMatE6 p u = -1 → extMatE6 u v = -1 → depth p < depth u →
         depth u < depth v := by decide
-  have hd2 : 0 < depth (g 2) := by
+  have hd3 : 0 < depth (g 3) := by
     have h0 : ∀ v : Option (Fin 6), extMatE6 (some 3) v = -1 → 0 < depth v := by decide
-    exact h0 (g 2) (by rw [← hg3, hg]; decide)
-  have hd1 : depth (g 2) < depth (g 1) :=
-    hstep (g 3) (g 2) (g 1) (g.injective.ne (by decide))
-      (by rw [hg]; decide) (by rw [hg]; decide) (by rw [hg3]; exact hd2)
-  have hd0 : depth (g 1) < depth (g 0) :=
-    hstep (g 2) (g 1) (g 0) (g.injective.ne (by decide))
-      (by rw [hg]; decide) (by rw [hg]; decide) hd1
+    exact h0 (g 3) (by rw [← hg2, hg]; decide)
+  have hd4 : depth (g 3) < depth (g 4) :=
+    hstep (g 2) (g 3) (g 4) (g.injective.ne (by decide))
+      (by rw [hg]; decide) (by rw [hg]; decide) (by rw [hg2]; exact hd3)
+  have hd5 : depth (g 4) < depth (g 5) :=
+    hstep (g 3) (g 4) (g 5) (g.injective.ne (by decide))
+      (by rw [hg]; decide) (by rw [hg]; decide) hd4
   have hmax : ∀ u : Option (Fin 6), depth u ≤ 2 := by decide
-  have := hmax (g 0)
+  have := hmax (g 5)
   omega
 
 private lemma not_oneStep_E7_D7 : ¬ IsOneStepCentralizerFactor .E7 (.D 7) := by
@@ -999,10 +998,10 @@ private lemma not_oneStep_E7_D7 : ¬ IsOneStepCentralizerFactor .E7 (.D 7) := by
   let g : Fin 7 ↪ Option (Fin 7) := f
   have hg : ∀ i j : Fin 7, extMatE7 (g i) (g j) = CartanMatrix.D 7 i j :=
     fun i j ↦ by rw [← cartanMatrix_D]; exact hf i j
-  have hdeg3 : 3 ≤ matDeg extMatE7 (g 4) :=
-    (matDeg_D_branch_ge_three (by decide : 4 ≤ 7)).trans (matDeg_le_of_embed g hg 4)
+  have hdeg3 : 3 ≤ matDeg extMatE7 (g 2) :=
+    (matDeg_D_branch_ge_three (by decide : 4 ≤ 7)).trans (matDeg_le_of_embed g hg 2)
   have huniq : ∀ u : Option (Fin 7), 3 ≤ matDeg extMatE7 u → u = some 3 := by decide
-  have hg4 : g 4 = some 3 := huniq (g 4) hdeg3
+  have hg2 : g 2 = some 3 := huniq (g 2) hdeg3
   let depth : Option (Fin 7) → ℕ
     | some 3 => 0
     | some 1 | some 2 | some 4 => 1
@@ -1013,18 +1012,18 @@ private lemma not_oneStep_E7_D7 : ¬ IsOneStepCentralizerFactor .E7 (.D 7) := by
         depth u < depth v := by decide
   have hd3 : 0 < depth (g 3) := by
     have h0 : ∀ v : Option (Fin 7), extMatE7 (some 3) v = -1 → 0 < depth v := by decide
-    exact h0 (g 3) (by rw [← hg4, hg]; decide)
-  have hd2 : depth (g 3) < depth (g 2) :=
-    hstep (g 4) (g 3) (g 2) (g.injective.ne (by decide))
-      (by rw [hg]; decide) (by rw [hg]; decide) (by rw [hg4]; exact hd3)
-  have hd1 : depth (g 2) < depth (g 1) :=
-    hstep (g 3) (g 2) (g 1) (g.injective.ne (by decide))
-      (by rw [hg]; decide) (by rw [hg]; decide) hd2
-  have hd0 : depth (g 1) < depth (g 0) :=
-    hstep (g 2) (g 1) (g 0) (g.injective.ne (by decide))
-      (by rw [hg]; decide) (by rw [hg]; decide) hd1
+    exact h0 (g 3) (by rw [← hg2, hg]; decide)
+  have hd4 : depth (g 3) < depth (g 4) :=
+    hstep (g 2) (g 3) (g 4) (g.injective.ne (by decide))
+      (by rw [hg]; decide) (by rw [hg]; decide) (by rw [hg2]; exact hd3)
+  have hd5 : depth (g 4) < depth (g 5) :=
+    hstep (g 3) (g 4) (g 5) (g.injective.ne (by decide))
+      (by rw [hg]; decide) (by rw [hg]; decide) hd4
+  have hd6 : depth (g 5) < depth (g 6) :=
+    hstep (g 4) (g 5) (g 6) (g.injective.ne (by decide))
+      (by rw [hg]; decide) (by rw [hg]; decide) hd5
   have hmax : ∀ u : Option (Fin 7), depth u ≤ 3 := by decide
-  have := hmax (g 0)
+  have := hmax (g 6)
   omega
 
 /-- Closed-form Borel--de Siebenthal classification predicate matching
@@ -1095,8 +1094,8 @@ theorem isBorelDeSiebenthalClass_of_oneStep {parent child : DynkinType}
       let g : Fin m ↪ Option (Fin n) := f
       have hg : ∀ i j : Fin m, extMatA n (g i) (g j) = CartanMatrix.D m i j :=
         fun i j ↦ by rw [← cartanMatrix_D]; exact hf i j
-      have h3 := (matDeg_D_branch_ge_three hm).trans (matDeg_le_of_embed g hg ⟨m - 3, by omega⟩)
-      have h2 := matDeg_extA_le_two hn2 (g ⟨m - 3, by omega⟩)
+      have h3 := (matDeg_D_branch_ge_three hm).trans (matDeg_le_of_embed g hg ⟨2, by omega⟩)
+      have h2 := matDeg_extA_le_two hn2 (g ⟨2, by omega⟩)
       omega
     | E6 =>
       have hn2 : 2 ≤ n := by simp only [rank_E6, rank_A] at hrank; omega
@@ -1236,8 +1235,8 @@ theorem isBorelDeSiebenthalClass_of_oneStep {parent child : DynkinType}
       let g : Fin m ↪ Option (Fin n) := f
       have hg : ∀ i j : Fin m, extMatC n (g i) (g j) = CartanMatrix.D m i j :=
         fun i j ↦ by rw [← cartanMatrix_D]; exact hf i j
-      have h3 := (matDeg_D_branch_ge_three hm).trans (matDeg_le_of_embed g hg ⟨m - 3, by omega⟩)
-      have h2 := matDeg_extC_le_two hn (g ⟨m - 3, by omega⟩)
+      have h3 := (matDeg_D_branch_ge_three hm).trans (matDeg_le_of_embed g hg ⟨2, by omega⟩)
+      have h2 := matDeg_extC_le_two hn (g ⟨2, by omega⟩)
       omega
     | E6 =>
       rcases h with ⟨_, _, f, _, hf⟩

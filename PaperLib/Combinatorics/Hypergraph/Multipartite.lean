@@ -52,6 +52,11 @@ This module develops four reusable constructions on finite uniform hypergraphs
 - `TauCeti.UniformHypergraph.tensorProd`, `mem_edges_tensorProd_iff`, `card_edges_tensorProd`,
   `edges_tensorProd_mono`, `tensorProd_complete_edges_subset_equipartiteComplete`
 - `TauCeti.UniformHypergraph.exists_multipartite_link_tensorProd_witnesses`
+
+## References
+
+* Denys Bulavka, Martin Tancer, Mykhaylo Tyomkyn, *Weak Saturation of Multipartite Hypergraphs*,
+  arXiv:2109.03703 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,14 +177,14 @@ theorem card_edges_induce_partiteCompleteOn {V ι : Type*} [Fintype V] [Decidabl
   rw [card_eq_sum_card_fiberwise hmaps]
   refine sum_congr rfl fun I hI ↦ ?_
   have hIcard : #I = q := (mem_powersetCard.mp hI).2
-  let P := Fintype.piFinset fun i : I ↦ S.filter fun v ↦ part v = i.1
+  let P := Fintype.piFinset fun i : I ↦ S.filter fun v ↦ part v = i.val
   have hPcard : #P = ∏ i ∈ I, #(S.filter fun v ↦ part v = i) := by
     rw [Fintype.card_piFinset,
       prod_coe_sort I (fun i ↦ #(S.filter fun v ↦ part v = i))]
   rw [← hPcard]
   refine (card_bij (fun (f : (i : I) → V) _ ↦ (univ : Finset I).image f) ?_ ?_ ?_).symm
   · intro f hf
-    have hfmem : ∀ i : I, f i ∈ S ∧ part (f i) = i.1 := fun i ↦
+    have hfmem : ∀ i : I, f i ∈ S ∧ part (f i) = i.val := fun i ↦
       mem_filter.mp (Fintype.mem_piFinset.mp hf i)
     have hfinj : Function.Injective f := fun i j hEq ↦ Subtype.ext <| by
       rw [← (hfmem i).2, ← (hfmem j).2, hEq]
@@ -189,7 +194,7 @@ theorem card_edges_induce_partiteCompleteOn {V ι : Type*} [Fintype V] [Decidabl
       refine ⟨?_, fun hx ↦ ⟨⟨x, hx⟩, (hfmem ⟨x, hx⟩).2⟩⟩
       rintro ⟨i, rfl⟩
       rw [(hfmem i).2]
-      exact i.2
+      exact i.property
     refine mem_filter.mpr ⟨mem_induce_edges_iff.mpr ⟨?_, ?_⟩, himg_part⟩
     · rw [mem_edges_partiteCompleteOn_iff_card_image, himg_part, card_image_of_injective _ hfinj,
         card_univ, Fintype.card_coe]
@@ -198,9 +203,9 @@ theorem card_edges_induce_partiteCompleteOn {V ι : Type*} [Fintype V] [Decidabl
       rcases mem_image.mp hv with ⟨i, _, rfl⟩
       exact (hfmem i).1
   · intro f₁ hf₁ f₂ hf₂ hEq
-    have hf₁mem : ∀ i : I, part (f₁ i) = i.1 := fun i ↦
+    have hf₁mem : ∀ i : I, part (f₁ i) = i.val := fun i ↦
       (mem_filter.mp (Fintype.mem_piFinset.mp hf₁ i)).2
-    have hf₂mem : ∀ i : I, part (f₂ i) = i.1 := fun i ↦
+    have hf₂mem : ∀ i : I, part (f₂ i) = i.val := fun i ↦
       (mem_filter.mp (Fintype.mem_piFinset.mp hf₂ i)).2
     funext i
     have hmem : f₁ i ∈ (univ : Finset I).image f₂ := by
@@ -212,13 +217,13 @@ theorem card_edges_induce_partiteCompleteOn {V ι : Type*} [Fintype V] [Decidabl
     rcases mem_filter.mp he with ⟨heInd, himgI⟩
     rcases mem_induce_edges_iff.mp heInd with ⟨heP, heS⟩
     have hinj : Set.InjOn part (e : Set V) := (mem_edges_partiteCompleteOn_iff_injOn.mp heP).2
-    have hex : ∀ i : I, ∃ v ∈ e, part v = i.1 := fun i ↦ by
-      have hi : i.1 ∈ e.image part := himgI.symm ▸ i.2
+    have hex : ∀ i : I, ∃ v ∈ e, part v = i.val := fun i ↦ by
+      have hi : i.val ∈ e.image part := himgI.symm ▸ i.property
       exact mem_image.mp hi
     classical
     let f : (i : I) → V := fun i ↦ (hex i).choose
     have hf_mem : ∀ i : I, f i ∈ e := fun i ↦ (hex i).choose_spec.1
-    have hf_part : ∀ i : I, part (f i) = i.1 := fun i ↦ (hex i).choose_spec.2
+    have hf_part : ∀ i : I, part (f i) = i.val := fun i ↦ (hex i).choose_spec.2
     refine ⟨f, Fintype.mem_piFinset.mpr fun i ↦ mem_filter.mpr ⟨heS (hf_mem i), hf_part i⟩, ?_⟩
     ext v
     simp only [mem_image, mem_univ, true_and]
@@ -880,26 +885,26 @@ private lemma card_filter_prod_powersetCard_eq_factorial {q : ℕ} {U V : Type*}
         right_inv := fun π ↦ by ext i; simp }
     rw [Fintype.card_congr heq, Fintype.card_perm, Fintype.card_fin]
   rw [← hcard_equiv]
-  refine (card_bij (fun (φ : e₁ ≃ e₂) _ ↦ (univ : Finset e₁).image fun x ↦ (x.1, (φ x).1))
+  refine (card_bij (fun (φ : e₁ ≃ e₂) _ ↦ (univ : Finset e₁).image fun x ↦ (x.val, (φ x).val))
     ?_ ?_ ?_).symm
   · intro φ _
-    have hinj : Function.Injective (fun x : e₁ ↦ (x.1, (φ x).1)) := fun x y h ↦
+    have hinj : Function.Injective (fun x : e₁ ↦ (x.val, (φ x).val)) := fun x y h ↦
       Subtype.ext (Prod.mk.inj h).1
     refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨?_, ?_⟩, ?_, ?_⟩
     · intro p hp
       rcases mem_image.mp hp with ⟨x, _, rfl⟩
-      exact mem_product.mpr ⟨x.2, (φ x).2⟩
+      exact mem_product.mpr ⟨x.property, (φ x).property⟩
     · rw [card_image_of_injective _ hinj, card_univ, Fintype.card_coe, h₁]
     · ext u
       simp only [image_image, mem_image, mem_univ, true_and, Function.comp_apply]
-      exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.2, fun hu ↦ ⟨⟨u, hu⟩, rfl⟩⟩
+      exact ⟨fun ⟨x, hx⟩ ↦ hx ▸ x.property, fun hu ↦ ⟨⟨u, hu⟩, rfl⟩⟩
     · ext v
       simp only [image_image, mem_image, mem_univ, true_and, Function.comp_apply]
-      refine ⟨fun ⟨x, hx⟩ ↦ hx ▸ (φ x).2, fun hv ↦ ⟨φ.symm ⟨v, hv⟩, ?_⟩⟩
+      refine ⟨fun ⟨x, hx⟩ ↦ hx ▸ (φ x).property, fun hv ↦ ⟨φ.symm ⟨v, hv⟩, ?_⟩⟩
       simp
   · intro φ₁ _ φ₂ _ hEq
     ext x
-    have hmem : (x.1, (φ₁ x).1) ∈ (univ : Finset e₁).image fun y ↦ (y.1, (φ₂ y).1) := by
+    have hmem : (x.val, (φ₁ x).val) ∈ (univ : Finset e₁).image fun y ↦ (y.val, (φ₂ y).val) := by
       rw [← hEq]; exact mem_image_of_mem _ (mem_univ x)
     rcases mem_image.mp hmem with ⟨y, _, hy⟩
     have hxy : y = x := Subtype.ext (Prod.mk.inj hy).1
@@ -912,15 +917,15 @@ private lemma card_filter_prod_powersetCard_eq_factorial {q : ℕ} {U V : Type*}
       injOn_of_card_image_eq (by rw [hfst, h₁, hcard])
     have hsnd_inj : Set.InjOn Prod.snd (e : Set (U × V)) :=
       injOn_of_card_image_eq (by rw [hsnd, h₂, hcard])
-    have hex₁ : ∀ x : e₁, ∃ y : e₂, (x.1, y.1) ∈ e := fun x ↦ by
-      have hx : x.1 ∈ e.image Prod.fst := hfst.symm ▸ x.2
+    have hex₁ : ∀ x : e₁, ∃ y : e₂, (x.val, y.val) ∈ e := fun x ↦ by
+      have hx : x.val ∈ e.image Prod.fst := hfst.symm ▸ x.property
       rcases mem_image.mp hx with ⟨⟨u, v⟩, hp, hpx⟩
       dsimp only at hpx
       subst hpx
       have hp₂ : v ∈ e₂ := hsnd ▸ mem_image_of_mem Prod.snd hp
       exact ⟨⟨v, hp₂⟩, hp⟩
-    have hex₂ : ∀ y : e₂, ∃ x : e₁, (x.1, y.1) ∈ e := fun y ↦ by
-      have hy : y.1 ∈ e.image Prod.snd := hsnd.symm ▸ y.2
+    have hex₂ : ∀ y : e₂, ∃ x : e₁, (x.val, y.val) ∈ e := fun y ↦ by
+      have hy : y.val ∈ e.image Prod.snd := hsnd.symm ▸ y.property
       rcases mem_image.mp hy with ⟨⟨u, v⟩, hp, hpy⟩
       dsimp only at hpy
       subst hpy
@@ -939,8 +944,8 @@ private lemma card_filter_prod_powersetCard_eq_factorial {q : ℕ} {U V : Type*}
     simp only [mem_image, mem_univ, true_and]
     constructor
     · rintro ⟨x, hx⟩
-      have hxu : x.1 = u := (Prod.mk.inj hx).1
-      have hxv : (φ x).1 = v := (Prod.mk.inj hx).2
+      have hxu : x.val = u := (Prod.mk.inj hx).1
+      have hxv : (φ x).val = v := (Prod.mk.inj hx).2
       rw [← hxu, ← hxv]
       exact (hex₁ x).choose_spec
     · intro huv

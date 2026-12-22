@@ -43,6 +43,11 @@ and develops its algebraic, order-theoretic, and topological API:
   $[k - 1, \infty)$.
 - `Real.realQBinom_two_three_two`, `Real.exists_realQBinom_two_eq_five`: concrete witnesses at
   $q = 2$.
+
+## References
+
+* Yunjing Shan, Junling Zhou, *On cover-free families of finite vector spaces*, arXiv:2407.20614
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -70,6 +70,12 @@ relates the spectrum and fine spectrum of `T` directly to those of `precomp 𝕜
   `ContinuousLinearMap.zero_notMem_residualSpectrum_c0LeftShift`,
   `ContinuousLinearMap.zero_mem_residualSpectrum_precomp_c0LeftShift`,
   `ContinuousLinearMap.c0_not_parallelogram`.
+
+## References
+
+* Arnab Patra, Jyoti Rani, Sanjay Kumar Mahto, *Spectral properties of the Rhaly operator on
+  weighted null sequence spaces and associated operator ideals*, arXiv:2305.04624 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

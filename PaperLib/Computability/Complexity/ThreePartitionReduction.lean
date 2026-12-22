@@ -30,6 +30,11 @@ $\mathrm{NP}$-completeness follow in `PaperLib.Computability.Complexity.ThreePar
 - `Computability.threeSATToRestrictedThreePartition_def`: closed-form unfolding lemma.
 - `Computability.threeSATToRestrictedThreePartition_wellFormed`: every output list is a
   well-formed `Restricted-3-Partition` instance.
+
+## References
+
+* Thomas Garrison, Marijn J. H. Heule, Bernardo Subercaseaux, *PackIt! Gamified Rectangle
+  Packing*, arXiv:2403.12195 (2024) (source licensed under CC BY 4.0).
 -/
 
 namespace Computability
@@ -203,8 +208,8 @@ lemma slotVar_lt {Φ : ThreeSATInstance} {e : ℕ} (he : e < edgeCnt Φ) :
 
 lemma slot_eval_eq_satisfies {Φ : ThreeSATInstance} (j : ℕ) (hj : j < Φ.clauses.length)
     (τ : Fin Φ.numVars → Bool) : (Φ.clauses[j]'hj).Satisfies τ ↔ ∃ s : Fin 3,
-      τ ⟨slotVar Φ (3 * j + s.1), slotVar_lt (have := s.isLt; show 3 * j + s.1 < edgeCnt Φ by
-        dsimp [edgeCnt]; omega)⟩ = slotPol Φ (3 * j + s.1) := by
+      τ ⟨slotVar Φ (3 * j + s.val), slotVar_lt (have := s.isLt; show 3 * j + s.val < edgeCnt Φ by
+        dsimp [edgeCnt]; omega)⟩ = slotPol Φ (3 * j + s.val) := by
   rw [ThreeSATClause.satisfies_iff]; constructor
   · rintro (h | h | h)
     · exact ⟨0, by simpa [slotVar, slotPol, show (3 * j + 0) / 3 = j by omega, hj] using h⟩
@@ -258,7 +263,7 @@ lemma vcls_r4 {Φ : ThreeSATInstance} {u : ℕ} (h1 : 3 * ringHalf Φ + edgeCnt 
     show ¬u < 3 * (Φ.numVars * (3 * Φ.clauses.length)) + 3 * Φ.clauses.length by omega, ↓reduceIte]
 
 /-- Local vertex triple `(v₀, v₁, v₂)` for the `r`-th triple inside each clause gadget. -/
-def clauseTripleLocal (r : Fin 16) : ℕ × ℕ × ℕ := match r.1 with
+def clauseTripleLocal (r : Fin 16) : ℕ × ℕ × ℕ := match r.val with
   | 0 => (0, 2, 15)  | 1 => (0, 3, 16)  | 2 => (1, 2, 17)  | 3 => (1, 3, 18)
   | 4 => (6, 11, 20) | 5 => (6, 11, 15) | 6 => (8, 13, 18) | 7 => (8, 13, 19)
   | 8 => (7, 12, 16) | 9 => (9, 14, 17) | 10 => (7, 14, 19)| 11 => (9, 12, 17)
@@ -277,24 +282,26 @@ def clauseLocalCls (k : ℕ) : ℕ :=
   if k ∈ ([0, 1, 6, 7, 8, 9, 10] : List ℕ) then 0
   else if k ∈ ([2, 3, 4, 5, 11, 12, 13, 14] : List ℕ) then 1 else 2
 
-lemma clauseTripleLocal_mem_iff : ∀ (r : Fin 16) (k : Fin 21), r.1 ∈ clauseIncLocal k.1 ↔
-    k.1 = (clauseTripleLocal r).1 ∨ k.1 = (clauseTripleLocal r).2.1 ∨
-      k.1 = (clauseTripleLocal r).2.2 := by decide
+lemma clauseTripleLocal_mem_iff : ∀ (r : Fin 16) (k : Fin 21), r.val ∈ clauseIncLocal k.val ↔
+    k.val = (clauseTripleLocal r).1 ∨ k.val = (clauseTripleLocal r).2.1 ∨
+      k.val = (clauseTripleLocal r).2.2 := by decide
 
 lemma clauseTripleLocal_props : ∀ r : Fin 16, (clauseTripleLocal r).1 < 21 ∧
     (clauseTripleLocal r).2.1 < 21 ∧ (clauseTripleLocal r).2.2 < 21 ∧
     clauseLocalCls (clauseTripleLocal r).1 = 0 ∧ clauseLocalCls (clauseTripleLocal r).2.1 = 1 ∧
     clauseLocalCls (clauseTripleLocal r).2.2 = 2 := by decide
 
-lemma clauseIncLocal_props : ∀ k : Fin 21, (clauseIncLocal k.1).Nodup ∧
-    (∀ r ∈ clauseIncLocal k.1, r < 16) ∧
-    (k.1 < 6 → k.1 % 2 = 0 → (clauseIncLocal k.1).length = 1 ∨ (clauseIncLocal k.1).length = 2) ∧
-    (k.1 < 6 → k.1 % 2 ≠ 0 → (clauseIncLocal k.1).length = 2) ∧
-    (6 ≤ k.1 → (clauseIncLocal k.1).length = 2 ∨ (clauseIncLocal k.1).length = 3) := by decide
+lemma clauseIncLocal_props : ∀ k : Fin 21, (clauseIncLocal k.val).Nodup ∧
+    (∀ r ∈ clauseIncLocal k.val, r < 16) ∧
+    (k.val < 6 → k.val % 2 = 0 →
+        (clauseIncLocal k.val).length = 1 ∨ (clauseIncLocal k.val).length = 2) ∧
+    (k.val < 6 → k.val % 2 ≠ 0 → (clauseIncLocal k.val).length = 2) ∧
+    (6 ≤ k.val → (clauseIncLocal k.val).length = 2 ∨ (clauseIncLocal k.val).length = 3) := by decide
 
 lemma clauseLocalCls_spec : ∀ k : Fin 21,
-    (k.1 < 6 → clauseLocalCls k.1 = if k.1 / 2 = 0 then 0 else 1) ∧ (6 ≤ k.1 → clauseLocalCls k.1 =
-      let r := k.1 - 6; if r < 5 then 0 else if r < 9 then 1 else 2) := by decide
+    (k.val < 6 → clauseLocalCls k.val = if k.val / 2 = 0 then 0 else 1) ∧ (6 ≤ k.val →
+        clauseLocalCls k.val =
+      let r := k.val - 6; if r < 5 then 0 else if r < 9 then 1 else 2) := by decide
 
 /-- Satisfying local triple selection for clause literals `(b0, b1, b2)`. -/
 def clauseCover (b0 b1 b2 : Bool) : List ℕ := match b0, b1, b2 with
@@ -304,7 +311,8 @@ def clauseCover (b0 b1 b2 : Bool) : List ℕ := match b0, b1, b2 with
   | true, true, true => [3, 5, 7, 8, 9, 15]     | false, false, false => []
 
 lemma clause_gadget_complete : ∀ b0 b1 b2 : Bool, (b0 || b1 || b2) = true →
-    (∀ k : Fin 21, 6 ≤ k.1 → ((clauseIncLocal k.1).filter (· ∈ clauseCover b0 b1 b2)).length = 1)
+    (∀ k : Fin 21, 6 ≤ k.val →
+        ((clauseIncLocal k.val).filter (· ∈ clauseCover b0 b1 b2)).length = 1)
     ∧ ((clauseIncLocal 0).filter (· ∈ clauseCover b0 b1 b2)).length = (if !b0 then 1 else 0) ∧
     ((clauseIncLocal 1).filter (· ∈ clauseCover b0 b1 b2)).length = (if b0 then 1 else 0) ∧
     ((clauseIncLocal 2).filter (· ∈ clauseCover b0 b1 b2)).length = (if !b1 then 1 else 0) ∧
@@ -317,9 +325,9 @@ private def clIncList : List (Bool × ℕ × ℕ × ℕ) :=
   [(false,4,5,0),(false,8,10,0),(false,6,7,0),(true,9,11,12),(true,13,14,15),(false,4,5,0),
    (true,8,11,12),(false,6,7,0),(false,9,10,0),(false,0,5,0),(true,1,8,12),(true,2,9,11),
    (false,3,6,0),(true,7,10,14),(true,4,13,15)]
-private lemma clIncList_spec : ∀ k0 : Fin 15, let info := clIncList.getD k0.1 (false, 0, 0, 0)
+private lemma clIncList_spec : ∀ k0 : Fin 15, let info := clIncList.getD k0.val (false, 0, 0, 0)
     (if info.1 then [info.2.1, info.2.2.1, info.2.2.2] else [info.2.1, info.2.2.1]) =
-      clauseIncLocal (6 + k0.1) := by decide
+      clauseIncLocal (6 + k0.val) := by decide
 
 /-- Compact `(deg3?, e0, e1, e2)` incidence descriptor for vertex `u`. -/
 def vertEdgeInfo (Φ : ThreeSATInstance) (u : ℕ) : Bool × ℕ × ℕ × ℕ :=
@@ -497,8 +505,8 @@ lemma vertInc_props {Φ : ThreeSATInstance} {u : ℕ} (hu : u < numVerts Φ) :
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ht
       rcases ht with rfl | rfl <;> assumption⟩
   have cmap (cb : ℕ) (k : Fin 21) (hcb : cb + 16 ≤ numTriples Φ) :
-      ((clauseIncLocal k.1).map (cb + ·)).Nodup ∧
-        ∀ t ∈ (clauseIncLocal k.1).map (cb + ·), cb ≤ t ∧ t < numTriples Φ := by
+      ((clauseIncLocal k.val).map (cb + ·)).Nodup ∧
+        ∀ t ∈ (clauseIncLocal k.val).map (cb + ·), cb ≤ t ∧ t < numTriples Φ := by
     refine ⟨(clauseIncLocal_props k).1.map fun _ _ h ↦ by omega, fun t ht ↦ ?_⟩
     rcases List.mem_map.mp ht with ⟨r, hr, rfl⟩; have := (clauseIncLocal_props k).2.1 r hr; omega
   by_cases h1 : u < ringHalf Φ
@@ -524,7 +532,7 @@ lemma vertInc_props {Φ : ThreeSATInstance} {u : ℕ} (hu : u < numVerts Φ) :
               then 0 else 1) < 2 * ringHalf Φ := by split_ifs <;> omega
           refine ⟨List.nodup_cons.mpr ⟨fun hm ↦ by have := (hbd _ hm).1; omega, hnd⟩,
             by simp only [List.length_cons, List.length_map]
-               rw [show 2 * ((u - 2 * ringHalf Φ) % edgeCnt Φ % 3) = kF.1 from rfl]; omega,
+               rw [show 2 * ((u - 2 * ringHalf Φ) % edgeCnt Φ % 3) = kF.val from rfl]; omega,
             fun t ht ↦ by rcases List.mem_cons.mp ht with rfl | ht <;> [omega; exact (hbd _ ht).2]⟩
       · by_cases h4 : u < 3 * ringHalf Φ + edgeCnt Φ
         · rw [vertInc_r3 (by omega) h4]; have he : u - 3 * ringHalf Φ < edgeCnt Φ := by omega
@@ -538,7 +546,7 @@ lemma vertInc_props {Φ : ThreeSATInstance} {u : ℕ} (hu : u < numVerts Φ) :
             (by dsimp [kT]; omega)
           refine ⟨List.nodup_cons.mpr ⟨fun hm ↦ by have := (hbd _ hm).1; omega, hnd⟩,
             Or.inr (by simp only [List.length_cons, List.length_map]
-                       rw [show 2 * ((u - 3 * ringHalf Φ) % 3) + 1 = kT.1 from rfl, hlen]),
+                       rw [show 2 * ((u - 3 * ringHalf Φ) % 3) + 1 = kT.val from rfl, hlen]),
             fun t ht ↦ by rcases List.mem_cons.mp ht with rfl | ht <;> [omega; exact (hbd _ ht).2]⟩
         · rw [vertInc_r4 (by omega)]
           let kF : Fin 21 := ⟨6 + (u - (3 * ringHalf Φ + edgeCnt Φ)) % 15, by omega⟩
@@ -600,8 +608,8 @@ lemma mem_vertInc_iff {Φ : ThreeSATInstance} {u t : ℕ} (hu : u < numVerts Φ)
     dsimp [tvByCls] at h; split_ifs at h <;> tauto, fun h ↦ by
     rcases h with rfl | rfl | rfl <;> simp [tvByCls, hc0, hc1, hc2]⟩]
   have hcl_iff (j0 : ℕ) (hj0 : j0 < Φ.clauses.length) (k0 : Fin 21)
-      (hu_eq : u = localVertToGlobal Φ j0 k0.1) (ht2 : 2 * ringHalf Φ ≤ t) :
-      t ∈ (clauseIncLocal k0.1).map (fun r ↦ 2 * ringHalf Φ + 16 * j0 + r) ↔
+      (hu_eq : u = localVertToGlobal Φ j0 k0.val) (ht2 : 2 * ringHalf Φ ≤ t) :
+      t ∈ (clauseIncLocal k0.val).map (fun r ↦ 2 * ringHalf Φ + 16 * j0 + r) ↔
         (tripleVerts Φ t).1 = u ∨ (tripleVerts Φ t).2.1 = u ∨ (tripleVerts Φ t).2.2 = u := by
     let j := (t - 2 * ringHalf Φ) / 16
     let r : Fin 16 := ⟨(t - 2 * ringHalf Φ) % 16, Nat.mod_lt _ (by decide)⟩
@@ -623,8 +631,8 @@ lemma mem_vertInc_iff {Φ : ThreeSATInstance} {u t : ℕ} (hu : u < numVerts Φ)
         rw [← h, ← hu_eq] <;> tauto
     · intro hor; rcases hor with h | h | h <;> rw [hu_eq] at h <;>
         obtain ⟨rfl, hk⟩ := localVertToGlobal_inj hj hj0 (by first | exact hltp.1 | exact hltp.2.1 |
-          exact hltp.2.2.1) k0.2 h <;>
-        exact List.mem_map.mpr ⟨r.1, (clauseTripleLocal_mem_iff r k0).mpr (by
+          exact hltp.2.2.1) k0.isLt h <;>
+        exact List.mem_map.mpr ⟨r.val, (clauseTripleLocal_mem_iff r k0).mpr (by
           dsimp [r]; simp [hk.symm]), by dsimp [j, r]; omega⟩
   by_cases ht2 : t < 2 * ringHalf Φ
   · let q := t / 2; let v := q / edgeCnt Φ; let e := q % edgeCnt Φ

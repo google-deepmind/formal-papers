@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import CslibFrontier.Foundations.Computability.ComputablePred
+public import TauCeti.Computability.RE
 public import PaperLib.Logic.Arithmetic.CodeEvaluation
 public import PaperLib.Logic.Arithmetic.CodingPrimrec
 
@@ -97,10 +97,19 @@ private lemma liftSubst_fin3_two {n : ℕ} (s : Fin 2 → ArithTerm n) :
 
 /-! ### 1. `Σ₁`-Representability of `REPred` and Rosser Representability of `ComputablePred` -/
 
+private lemma rePred_exists_code {p : ℕ → Prop} (hp : REPred p) :
+    ∃ c : Nat.Partrec.Code, ∀ a : ℕ, p a ↔ (c.eval a).Dom := by
+  have hpart : Nat.Partrec
+      (fun a : ℕ ↦ (Part.assert (p a) fun _ ↦ Part.some ()).map fun _ ↦ (0 : ℕ)) :=
+    Partrec.nat_iff.mp (hp.map (Computable.const 0).partrec)
+  obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.mp hpart
+  refine ⟨c, fun a ↦ ?_⟩
+  simp [hc, Part.dom_iff_mem]
+
 /-- Every `REPred` on `ℕ` admits a Kleene normal-form `Δ₀` matrix `δ(x, u)` (`ArithFormula 2`). -/
 theorem rePred_delta0_matrix {p : ℕ → Prop} (hp : REPred p) :
     ∃ δ : ArithFormula 2, IsDelta0 δ ∧ ∀ a : ℕ, p a ↔ ∃ u : ℕ, (δ.inst2 a u).TrueInNat := by
-  obtain ⟨c, hc⟩ := rePred_iff_exists_code.mp hp
+  obtain ⟨c, hc⟩ := rePred_exists_code hp
   let δ : ArithFormula 2 :=
     .bEx (.var 1) (.bEx (.var 2) (
       let tw : ArithTerm 4 := .var 0
@@ -114,7 +123,6 @@ theorem rePred_delta0_matrix {p : ℕ → Prop} (hp : REPred p) :
     .bEx _ (.bEx _ ((isDelta0_pairEqFormula _ _ _).conj (isDelta0_codeEvalDelta0.subst _)))
   refine ⟨δ, hδ, fun a ↦ ?_⟩
   rw [hc a]
-  change (c.eval a).Dom ↔ _
   rw [Part.dom_iff_mem]
   constructor
   · rintro ⟨y, hy⟩
@@ -270,10 +278,8 @@ theorem derivable_of_succ_le_numeral {T : Set ArithSentence} (hQ : robinsonQ ⊆
       rw [← hrew2]
       exact .eqSubst _ (.numeral b) (.var 0) heq_symm (hrew ▸ hφ_b)
 
-private lemma rePred_of_computablePred {p : ℕ → Prop} (hp : ComputablePred p) : REPred p := by
-  have hp' : ComputablePred (Function.uncurry fun (a : ℕ) (_ : Unit) ↦ p a) :=
-    hp.comp Computable.fst
-  exact (ComputablePred.rePred_exists hp').of_eq fun a ↦ ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨(), h⟩⟩
+private lemma rePred_of_computablePred {p : ℕ → Prop} (hp : ComputablePred p) : REPred p :=
+  hp.to_re
 
 /-- **Rosser Strong Numeralwise Representability**: every unary `ComputablePred` on `ℕ` is strongly
 represented by a `Σ₁` formula uniformly across all theories `T ⊇ robinsonQ`. -/
@@ -431,8 +437,9 @@ theorem computablePred2_representable {p : ℕ → ℕ →
     Prop} (hp : ComputablePred (Function.uncurry p)) :
     ∃ θ : ArithFormula 2, IsSigma1 θ ∧
       ∀ {T : Set ArithSentence}, robinsonQ ⊆ T → RepresentsPred2 T p θ := by
-  have hp_nat : ComputablePred (fun z : ℕ ↦ p z.unpair.1 z.unpair.2) :=
-    hp.comp Computable.unpair
+  have hp_nat : ComputablePred (fun z : ℕ ↦ p z.unpair.1 z.unpair.2) := by
+    obtain ⟨d, hd⟩ := hp
+    exact ⟨fun z ↦ d z.unpair, hd.comp Computable.unpair⟩
   obtain ⟨ψ, hψ_sig, hψ_rep⟩ := computablePred_representable hp_nat
   let θ : ArithFormula 2 :=
     ((pairEqFormula (.var 1) (.var 2) (.var 0)).conj (ψ.subst (fun _ ↦ .var 0))).ex
@@ -575,8 +582,10 @@ theories `T ⊇ robinsonQ`. -/
 theorem computable_funcRepresentable {f : ℕ → ℕ} (hf : Computable f) :
     ∃ Φ : ArithFormula 2,
       ∀ {T : Set ArithSentence}, robinsonQ ⊆ T → FuncRepresents T f Φ := by
-  have hle_pred : ComputablePred (Function.uncurry fun a y : ℕ ↦ f a ≤ y) :=
-    ComputablePred.nat_le (hf.comp Computable.fst) Computable.snd
+  have hle_pred : ComputablePred (Function.uncurry fun a y : ℕ ↦ f a ≤ y) := by
+    obtain ⟨d, hd⟩ := Primrec.nat_le.computablePred
+    exact ⟨fun q ↦ d (f q.1, q.2),
+      hd.comp (Computable.pair (hf.comp Computable.fst) Computable.snd)⟩
   obtain ⟨ρ, _, hρ_rep⟩ := computablePred2_representable hle_pred
   let ρ_z : ArithFormula 3 := ρ.subst (Fin.cases (.var 1) (fun _ ↦ .var 0))
   let Φ : ArithFormula 2 :=

@@ -35,6 +35,12 @@ provides `m!`-fold permutation symmetrization over the strictly decreasing posit
 ## Formalization notes
 
 None.
+
+## References
+
+* Armine Bagyan, Donald Richards, *Hoffmann-J{\o}rgensen Inequalities for Random Walks on the
+  Cone of Positive Definite Matrices*, arXiv:2206.10138 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -69,7 +75,7 @@ theorem symmMeasEquivSymCoord_apply {m : ℕ}
     symmMeasEquivSymCoord m A =
       (fun i : Fin m ↦ (A : Matrix (Fin m) (Fin m) ℝ) i i,
         fun p : {ij : Fin m × Fin m // ij.1 < ij.2} ↦
-          (A : Matrix (Fin m) (Fin m) ℝ) p.1.1 p.1.2) := by
+          (A : Matrix (Fin m) (Fin m) ℝ) p.val.1 p.val.2) := by
   rw [symmMeasEquivSymCoord_def, MeasurableEquiv.trans_apply, upperEquivSymCoord_apply,
     TauCeti.symmetricCoordinatesMeasurableEquiv_coe]
   simp [TauCeti.symmetricCoordinates_apply]
@@ -102,18 +108,18 @@ private lemma trace_sq_realSymOfCoord_eq_sum_eig_sq {m : ℕ}
         (realIncreasingEigenvalues (realSymOfCoord c) (isHermitian_realSymOfCoord c) i) ^ 2 := by
   obtain ⟨V, hV⟩ := exists_orthogonal_diag_realIncreasingEigenvalues
     (realSymOfCoord c) (isHermitian_realSymOfCoord c)
-  have hVtV : V.1ᵀ * V.1 = 1 := by
-    have h := Matrix.mem_unitaryGroup_iff'.mp V.2
+  have hVtV : V.valᵀ * V.val = 1 := by
+    have h := Matrix.mem_unitaryGroup_iff'.mp V.property
     simpa [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
   set y : Fin m → ℝ :=
     realIncreasingEigenvalues (realSymOfCoord c) (isHermitian_realSymOfCoord c)
   conv_lhs => rw [sq, hV]
-  calc ((V.1 * Matrix.diagonal y * V.1ᵀ) * (V.1 * Matrix.diagonal y * V.1ᵀ)).trace
-      = (V.1 * Matrix.diagonal y * (V.1ᵀ * V.1) * Matrix.diagonal y * V.1ᵀ).trace := by
+  calc ((V.val * Matrix.diagonal y * V.valᵀ) * (V.val * Matrix.diagonal y * V.valᵀ)).trace
+      = (V.val * Matrix.diagonal y * (V.valᵀ * V.val) * Matrix.diagonal y * V.valᵀ).trace := by
         simp only [Matrix.mul_assoc]
-    _ = (V.1 * Matrix.diagonal y * Matrix.diagonal y * V.1ᵀ).trace := by
+    _ = (V.val * Matrix.diagonal y * Matrix.diagonal y * V.valᵀ).trace := by
         rw [hVtV, Matrix.mul_one]
-    _ = (V.1ᵀ * V.1 * Matrix.diagonal y * Matrix.diagonal y).trace := by
+    _ = (V.valᵀ * V.val * Matrix.diagonal y * Matrix.diagonal y).trace := by
         rw [Matrix.trace_mul_comm]; simp only [Matrix.mul_assoc]
     _ = (Matrix.diagonal y * Matrix.diagonal y).trace := by rw [hVtV, one_mul]
     _ = ∑ i : Fin m, (y i) ^ 2 := by
@@ -250,50 +256,52 @@ theorem exists_pos_lintegral_orderedEigenvalues_symmetricLebesgue {m : ℕ} (hm 
           ∫⁻ y in dysonWeylChamber m, goeWeylWeight m y * G y ∂volume =
         cayleyJacIntegral m *
           ∫⁻ y in dysonWeylChamber m,
-            ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+            ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
               F (revE y) ∂volume := by
     have hint_eq :
         ∫⁻ y in dysonWeylChamber m, goeWeylWeight m y * G y ∂volume =
           ENNReal.ofReal C_const⁻¹ *
             ∫⁻ y in dysonWeylChamber m,
-              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
                 F (revE y) ∂volume := by
       have hmeas_prod :
           Measurable (fun y : Fin m → ℝ ↦
-            ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+            ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
               F (revE y)) :=
         (ENNReal.measurable_ofReal.comp (Finset.measurable_prod _ fun p _ ↦
-          (measurable_pi_apply p.1.2).sub (measurable_pi_apply p.1.1))).mul
+          (measurable_pi_apply p.val.2).sub (measurable_pi_apply p.val.1))).mul
           (hF.comp revE.measurable)
       rw [← lintegral_const_mul _ hmeas_prod]
       refine setLIntegral_congr_fun (isOpen_dysonWeylChamber m).measurableSet fun y hy ↦ ?_
       rw [goeWeylWeight_def, Set.indicator_of_mem hy]
       dsimp only [G]
-      have hv_nn : 0 ≤ ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1) :=
-        Finset.prod_nonneg fun p _ ↦ sub_nonneg.mpr (lt_of_mem_dysonWeylChamber hy p.2).le
+      have hv_nn : 0 ≤ ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1) :=
+        Finset.prod_nonneg fun p _ ↦ sub_nonneg.mpr (lt_of_mem_dysonWeylChamber hy p.property).le
       have hexp_cancel :
           ENNReal.ofReal (Real.exp (-(m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2) *
-              ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+              ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
             (ENNReal.ofReal C_const⁻¹ *
               ENNReal.ofReal (Real.exp ((m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2))) =
           ENNReal.ofReal C_const⁻¹ *
-            ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) := by
+            ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 -
+                y p.val.1)) := by
         rw [ENNReal.ofReal_mul (Real.exp_pos _).le]
         calc (ENNReal.ofReal (Real.exp (-(m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2)) *
-                ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1))) *
+                ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 -
+                    y p.val.1))) *
               (ENNReal.ofReal C_const⁻¹ *
                 ENNReal.ofReal (Real.exp ((m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2)))
             = (ENNReal.ofReal (Real.exp (-(m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2)) *
                 ENNReal.ofReal (Real.exp ((m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2))) *
                 (ENNReal.ofReal C_const⁻¹ *
                   ENNReal.ofReal
-                    (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1))) := by
+                    (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1))) := by
               ring
           _ = ENNReal.ofReal (Real.exp (-(m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2) *
                 Real.exp ((m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2)) *
                 (ENNReal.ofReal C_const⁻¹ *
                   ENNReal.ofReal
-                    (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1))) := by
+                    (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1))) := by
               rw [← ENNReal.ofReal_mul (Real.exp_pos _).le]
           _ = _ := by
               have h1 : Real.exp (-(m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2) *
@@ -304,48 +312,48 @@ theorem exists_pos_lintegral_orderedEigenvalues_symmetricLebesgue {m : ℕ} (hm 
                   Real.exp_zero]
               rw [h1, ENNReal.ofReal_one, one_mul]
       calc ENNReal.ofReal (Real.exp (-(m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2) *
-              ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+              ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
             (ENNReal.ofReal C_const⁻¹ *
               ENNReal.ofReal (Real.exp ((m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2)) * F (revE y))
           = (ENNReal.ofReal (Real.exp (-(m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2) *
-                ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+                ∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
               (ENNReal.ofReal C_const⁻¹ *
                 ENNReal.ofReal (Real.exp ((m : ℝ) / 4 * ∑ i : Fin m, (y i) ^ 2)))) *
               F (revE y) := by ring
         _ = (ENNReal.ofReal C_const⁻¹ *
-              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1))) *
+              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1))) *
               F (revE y) := by rw [hexp_cancel]
         _ = ENNReal.ofReal C_const⁻¹ *
-              (ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+              (ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
                 F (revE y)) := by ring
     rw [hint_eq]
     calc ENNReal.ofReal C_const * cayleyJacIntegral m *
           (ENNReal.ofReal C_const⁻¹ *
             ∫⁻ y in dysonWeylChamber m,
-              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
                 F (revE y) ∂volume)
         = (ENNReal.ofReal C_const * ENNReal.ofReal C_const⁻¹) * cayleyJacIntegral m *
             ∫⁻ y in dysonWeylChamber m,
-              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+              ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
                 F (revE y) ∂volume := by ring
       _ = _ := by
           rw [← ENNReal.ofReal_mul hC_pos.le, mul_inv_cancel₀ hC_pos.ne', ENNReal.ofReal_one,
             one_mul]
   have hRHS_rev :
       ∫⁻ y in dysonWeylChamber m,
-          ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) *
+          ENNReal.ofReal (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) *
             F (revE y) ∂volume =
         ∫⁻ x in {x : Fin m → ℝ | StrictAnti x},
           ENNReal.ofReal (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, (x i - x j)) * F x ∂volume := by
     let SA : Set (Fin m → ℝ) := {x : Fin m → ℝ | StrictAnti x}
     have hSA_meas : MeasurableSet SA := by
       have heq : SA =
-          ⋂ p : {q : Fin m × Fin m // q.1 < q.2}, {x : Fin m → ℝ | x p.1.2 < x p.1.1} := by
+          ⋂ p : {q : Fin m × Fin m // q.1 < q.2}, {x : Fin m → ℝ | x p.val.2 < x p.val.1} := by
         ext x
         simp only [SA, StrictAnti, Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall, Prod.forall]
       rw [heq]
-      exact MeasurableSet.iInter fun p ↦ measurableSet_lt (measurable_pi_apply p.1.2)
-        (measurable_pi_apply p.1.1)
+      exact MeasurableSet.iInter fun p ↦ measurableSet_lt (measurable_pi_apply p.val.2)
+        (measurable_pi_apply p.val.1)
     have hpre_SA : revE ⁻¹' SA = dysonWeylChamber m := by
       ext y
       simp only [Set.mem_preimage, SA, Set.mem_ofPred_eq, mem_dysonWeylChamber_iff]
@@ -356,22 +364,22 @@ theorem exists_pos_lintegral_orderedEigenvalues_symmetricLebesgue {m : ℕ} (hm 
       · intro hm a b hab
         simpa only [hrev_app] using hm (Fin.rev_lt_rev.mpr hab)
     have hvand_rev (y : Fin m → ℝ) :
-        (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) =
+        (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) =
           ∏ i : Fin m, ∏ j ∈ Finset.Ioi i, (revE y i - revE y j) := by
       have h1 :
-          (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.1.2 - y p.1.1)) =
-            ∏ q : {ij : Fin m × Fin m // ij.1 < ij.2}, (revE y q.1.1 - revE y q.1.2) := by
+          (∏ p : {ij : Fin m × Fin m // ij.1 < ij.2}, (y p.val.2 - y p.val.1)) =
+            ∏ q : {ij : Fin m × Fin m // ij.1 < ij.2}, (revE y q.val.1 - revE y q.val.2) := by
         refine Fintype.prod_equiv
-          { toFun := fun p ↦ ⟨(p.1.2.rev, p.1.1.rev), Fin.rev_lt_rev.mpr p.2⟩
-            invFun := fun q ↦ ⟨(q.1.2.rev, q.1.1.rev), Fin.rev_lt_rev.mpr q.2⟩
+          { toFun := fun p ↦ ⟨(p.val.2.rev, p.val.1.rev), Fin.rev_lt_rev.mpr p.property⟩
+            invFun := fun q ↦ ⟨(q.val.2.rev, q.val.1.rev), Fin.rev_lt_rev.mpr q.property⟩
             left_inv := fun ⟨⟨i, j⟩, _⟩ ↦ by simp
             right_inv := fun ⟨⟨i, j⟩, _⟩ ↦ by simp }
           _ _ fun p ↦ ?_
         simp [hrev_app]
       rw [h1, Finset.prod_sigma']
-      refine Finset.prod_bij (fun q _ ↦ ⟨q.1.1, q.1.2⟩) ?_ ?_ ?_ (fun _ _ ↦ rfl)
+      refine Finset.prod_bij (fun q _ ↦ ⟨q.val.1, q.val.2⟩) ?_ ?_ ?_ (fun _ _ ↦ rfl)
       · intro q _
-        simp [Finset.mem_sigma, q.2]
+        simp [Finset.mem_sigma, q.property]
       · intro q₁ _ q₂ _ h
         exact Subtype.ext (Prod.ext (Sigma.mk.inj h).1 (eq_of_heq (Sigma.mk.inj h).2))
       · intro s hs

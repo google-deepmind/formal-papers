@@ -40,6 +40,11 @@ $\mathbb{Z}/p\mathbb{Z}$.
 * `MvPolynomial.hyperbola_jacobianRank_and_uniform_bound`,
   `MvPolynomial.zmod_two_sq_pderiv_zero_witness`: positive hyperbola witness (`r = 1` in `Fin 2`)
   and characteristic-$2$ Frobenius sharpness witness (`X 0 ^ 2` over `ZMod 2`).
+
+## References
+
+* Zi Li Lim, *Uniform nonlinear Szemer\'{e}di theorem for corners in finite fields*,
+  arXiv:2501.04887 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,19 +157,19 @@ theorem trdeg_quotient_add_rank_jacobiMatrixAt_le {K : Type*} [Field K] [CharZer
     · exact hbB (by simpa using congrArg (fun p : Polynomial B ↦ p.coeff 1) h0)
     · simp only [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X,
         Subalgebra.algebraMap_apply]
-      change bB.1 * z - aB.1 = 0
+      change bB.val * z - aB.val = 0
       rw [mul_comm, hzb, sub_self]
   obtain ⟨t, ht_sub, ht_tb⟩ :=
     exists_isTranscendenceBasis_subset (R := K) (A := L) (Set.range x)
   have ht_fin : t.Finite := (Set.finite_range x).subset ht_sub
   let _ : Fintype t := ht_fin.fintype
-  choose idx hidx using fun z : t ↦ ht_sub z.2
+  choose idx hidx using fun z : t ↦ ht_sub z.property
   have hidx_inj : Function.Injective idx := fun z₁ z₂ h ↦
     Subtype.ext <| by rw [← hidx z₁, ← hidx z₂, h]
   let I : Finset (Fin n) := Finset.univ.image idx
   let e_I : t ≃ I := (Equiv.ofInjective idx hidx_inj).trans
     (Equiv.subtypeEquivRight fun i ↦ by simp [I])
-  let xI : I → L := fun j ↦ x j.1
+  let xI : I → L := fun j ↦ x j.val
   have hcomp_eq : xI ∘ e_I = ((↑) : t → L) := funext fun z ↦ hidx z
   have ht_I : IsTranscendenceBasis K xI := (isTranscendenceBasis_equiv' e_I hcomp_eq).mp ht_tb
   have hI_card : I.card = (Algebra.trdeg K A).toNat := by
@@ -193,10 +198,10 @@ theorem trdeg_quotient_add_rank_jacobiMatrixAt_le {K : Type*} [Field K] [CharZer
         rw [eqB.apply_symm_apply, eqB.apply_symm_apply] }
   let D : I → Derivation K L L := fun i ↦
     ((dB i).extendOfIsLocalization (T := E) (nonZeroDivisors B_sub)).extendOfFormallyEtale L
-  have hD_diag : ∀ i j : I, D i (x j.1) = if j = i then 1 else 0 := fun i j ↦ by
-    have hx_eq : algebraMap B_sub L (eqB (X j)) = x j.1 :=
+  have hD_diag : ∀ i j : I, D i (x j.val) = if j = i then 1 else 0 := fun i j ↦ by
+    have hx_eq : algebraMap B_sub L (eqB (X j)) = x j.val :=
       (ht_I.1.algebraMap_aevalEquiv (X j)).trans (aeval_X xI j)
-    have hxj : x j.1 = algebraMap E L (algebraMap B_sub E (eqB (X j))) :=
+    have hxj : x j.val = algebraMap E L (algebraMap B_sub E (eqB (X j))) :=
       hx_eq.symm.trans (IsScalarTower.algebraMap_apply B_sub E L (eqB (X j)))
     rw [hxj, Derivation.extendOfFormallyEtale_algebraMap,
       Derivation.extendOfIsLocalization_algebraMap]
@@ -216,9 +221,9 @@ theorem trdeg_quotient_add_rank_jacobiMatrixAt_le {K : Type*} [Field K] [CharZer
     rw [← derivation_aeval_eq_sum_pderiv (D i) x (P j), aeval_quotient_X 𝔭 (P j),
       Ideal.Quotient.eq_zero_iff_mem.mpr (hmem j), map_zero, (D i).map_zero]
   have hv_li : LinearIndependent L v := Fintype.linearIndependent_iff.mpr fun c hc j ↦ by
-    have hj := congrFun hc j.1
+    have hj := congrFun hc j.val
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, v] at hj
-    have hsum : ∑ i : I, c i * D i (x j.1) = c j := by
+    have hsum : ∑ i : I, c i * D i (x j.val) = c j := by
       rw [Finset.sum_eq_single j
         (fun i _ hne ↦ by rw [hD_diag i j, ite_eq_right hne.symm, mul_zero])
         (fun hj' ↦ (hj' (Finset.mem_univ j)).elim), hD_diag j j, ite_eq_left rfl, mul_one]
@@ -229,8 +234,9 @@ theorem trdeg_quotient_add_rank_jacobiMatrixAt_le {K : Type*} [Field K] [CharZer
   have hI_le_ker : I.card ≤ Module.finrank L (LinearMap.ker J.mulVecLin) := by
     simpa only [Fintype.card_coe] using hv_ker_li.fintype_card_le_finrank
   have h_rank_ker := LinearMap.finrank_range_add_finrank_ker J.mulVecLin
-  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin] at h_rank_ker
-  change (Algebra.trdeg K A).toNat + Module.finrank L (LinearMap.range J.mulVecLin) ≤ n
+  rw [Module.finrank_fintype_fun_eq_card, Fintype.card_fin,
+    Matrix.finrank_range_mulVecLin] at h_rank_ker
+  change (Algebra.trdeg K A).toNat + J.rank ≤ n
   omega
 
 end JacobianTrdegBound
@@ -417,8 +423,8 @@ private lemma exists_elim_poly_of_trdeg_le {K : Type*} [Field K] {n m d : ℕ}
         (g := (Ideal.Quotient.mkₐ K 𝔭).comp (rename ι)) fun _ ↦ by simp) f
     exact ⟨f, hf_ne, Ideal.Quotient.eq_zero_iff_mem.mp (haev ▸ hf0)⟩
   choose f hf_ne hf_mem using hex_f
-  let F₀ : MvPolynomial (Fin (d + 1)) K := ∏ 𝔭 ∈ minP.attach, f 𝔭.1 𝔭.2
-  have hF₀_ne : F₀ ≠ 0 := Finset.prod_ne_zero_iff.mpr fun 𝔭 _ ↦ hf_ne 𝔭.1 𝔭.2
+  let F₀ : MvPolynomial (Fin (d + 1)) K := ∏ 𝔭 ∈ minP.attach, f 𝔭.val 𝔭.property
+  have hF₀_ne : F₀ ≠ 0 := Finset.prod_ne_zero_iff.mpr fun 𝔭 _ ↦ hf_ne 𝔭.val 𝔭.property
   have hF₀_rad : rename ι F₀ ∈ I.radical := by
     rw [← Ideal.sInf_minimalPrimes, Ideal.mem_sInf]; intro 𝔭 h𝔭
     have h𝔭_fin : 𝔭 ∈ minP := (Set.Finite.mem_toFinset _).mpr h𝔭
@@ -703,11 +709,11 @@ private lemma rank_small_add_one_le_rank_aug {K L : Type*} [Field K] [Field L] [
     exact hg_ne hcoord.symm
   have hW_lt : W_small < W_big := lt_of_le_of_ne hW_le fun hEq ↦ hlast_not (hEq ▸ hlast_mem)
   have hfin_lt := Submodule.finrank_lt_finrank_of_lt hW_lt
-  have hfin_eq : Module.finrank L W_small = J_small.rank := by
-    rw [Matrix.rank_eq_finrank_span_row]
-    exact (Submodule.equivMapOfInjective ι hι_inj _).symm.finrank_eq
+  have hfin_eq : Module.finrank L W_small = J_small.rank :=
+    (Submodule.equivMapOfInjective ι hι_inj _).symm.finrank_eq.trans
+      (Matrix.finrank_span_range_row J_small)
   have hfin_big : Module.finrank L W_big = J_big.rank :=
-    (Matrix.rank_eq_finrank_span_row J_big).symm
+    Matrix.finrank_span_range_row J_big
   change J_small.rank + 1 ≤ J_big.rank; omega
 
 private lemma rank_add_one_le_rank_aug_of_aeval_eq_zero {K L : Type} [Field K] [Field L]
@@ -830,19 +836,19 @@ theorem exists_card_zeroLocus_open_le_pow_of_jacobianRank_param (pdim n m r : �
       (∀ j, eval (Sum.elim param x) (map (Int.castRingHom (ZMod p)) (P j)) = 0) ∧
       eval (Sum.elim param x) (map (Int.castRingHom (ZMod p)) g) ≠ 0} →
       {y : Fin (n + 1) → ZMod p // ∀ j, eval y (Q j) = 0} :=
-    fun x ↦ ⟨Fin.snoc x.1 (eval (Sum.elim param x.1) (map (Int.castRingHom (ZMod p)) g))⁻¹,
+    fun x ↦ ⟨Fin.snoc x.val (eval (Sum.elim param x.val) (map (Int.castRingHom (ZMod p)) g))⁻¹,
       fun j ↦ by
-        have hcomp : Fin.snoc x.1 (eval (Sum.elim param x.1)
-            (map (Int.castRingHom (ZMod p)) g))⁻¹ ∘ Fin.castSucc = x.1 := by ext i; simp
+        have hcomp : Fin.snoc x.val (eval (Sum.elim param x.val)
+            (map (Int.castRingHom (ZMod p)) g))⁻¹ ∘ Fin.castSucc = x.val := by ext i; simp
         induction j using Fin.lastCases with
         | cast j₀ =>
           rw [show Q j₀.castSucc = specPoly param (P j₀) from augSystem_castSucc P g param j₀,
-            eval_specPoly, hcomp]; exact x.2.1 j₀
+            eval_specPoly, hcomp]; exact x.property.1 j₀
         | last =>
           rw [show Q (Fin.last m) = X (Fin.last n) * specPoly param g - 1 from
               augSystem_last P g param,
             map_sub, map_mul, eval_X, Fin.snoc_last, eval_specPoly, hcomp,
-            inv_mul_cancel₀ x.2.2, map_one, sub_self]⟩
+            inv_mul_cancel₀ x.property.2, map_one, sub_self]⟩
   have hf_inj : Function.Injective f := fun x₁ x₂ h ↦ Subtype.ext <| funext fun i ↦ by
     simpa [f] using congrFun (congrArg Subtype.val h) i.castSucc
   exact (Nat.card_le_card_of_injective f hf_inj).trans hcard_Q
@@ -929,9 +935,9 @@ theorem hyperbola_jacobianRank_and_uniform_bound :
   refine ⟨exists_card_zeroLocus_open_le_pow_of_jacobianRank 2 1 1 P g hRank, fun p _ ↦ ?_⟩
   let e : {x : Fin 2 → ZMod p // eval x (X 0 * X 1 - 1) = 0 ∧ eval x (X 0) ≠ 0} ≃
       {a : ZMod p // a ≠ 0} :=
-    { toFun := fun x ↦ ⟨x.1 0, by simpa using x.2.2⟩
-      invFun := fun a ↦ ⟨![a.1, a.1⁻¹], by
-        simp [mul_inv_cancel₀ a.2], by simpa using a.2⟩
+    { toFun := fun x ↦ ⟨x.val 0, by simpa using x.property.2⟩
+      invFun := fun a ↦ ⟨![a.val, a.val⁻¹], by
+        simp [mul_inv_cancel₀ a.property], by simpa using a.property⟩
       left_inv := fun ⟨x, hx⟩ ↦ by
         have hmul : x 0 * x 1 = 1 := by simpa [sub_eq_zero] using hx.1
         have hx1 : x 1 = (x 0)⁻¹ := eq_inv_of_mul_eq_one_right hmul

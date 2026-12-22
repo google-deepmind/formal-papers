@@ -20,9 +20,15 @@ triples, and two-dimensional separation witnesses.
 
 ## Main declarations
 
-- `PermRing`, `PermAlgebra`, `PermAlgebra.exists_permRing_toNonUnitalRing_eq`,
-  `LinearMap.IsPermMul`, `LinearMap.BilinAlg.permRing`, `LinearMap.BilinAlg.permAlgebra`,
-  `PermAlgebra.mul`, `PermAlgebra.isPermMul_mul`, `PermAlgebra.leftMul`, `PermAlgebra.rightMul`.
+- `PermRing`, `PermAlgebra`, `PermAlgebra.IsLeftPerm`, `PermAlgebra.IsRightPerm`,
+  `PermAlgebra.isLeftPerm_iff`, `PermAlgebra.isRightPerm_iff`, `PermAlgebra.mul_left_perm`,
+  `PermAlgebra.mul_right_perm`, `PermAlgebra.IsLeftPerm.mul_left_comm`,
+  `PermAlgebra.IsRightPerm.mul_right_comm`, `CommMagma.toIsLeftPerm`, `CommMagma.toIsRightPerm`,
+  `MulOpposite.instIsRightPerm`, `MulOpposite.instIsLeftPerm`, `MulOpposite.isRightPerm_iff`,
+  `MulOpposite.isLeftPerm_iff`, `PermRing.toIsRightPerm`, `PermRing.ofIsRightPerm`,
+  `PermAlgebra.exists_permRing_toNonUnitalRing_eq`, `LinearMap.IsPermMul`,
+  `LinearMap.BilinAlg.permRing`, `LinearMap.BilinAlg.permAlgebra`, `PermAlgebra.mul`,
+  `PermAlgebra.isPermMul_mul`, `PermAlgebra.leftMul`, `PermAlgebra.rightMul`.
 - `PermAlgebra.IsRep`, `PermAlgebra.isRep_zero`, `PermAlgebra.isRep_adjoint`,
   `PermAlgebra.IsRepHom`, `PermAlgebra.IsRepEquiv`, `PermAlgebra.dualAction`,
   `PermAlgebra.isRep_dual_of_isRep`, `PermAlgebra.isRep_dual_iff`, `PermAlgebra.dualActionOn`,
@@ -40,17 +46,129 @@ triples, and two-dimensional separation witnesses.
   `PermAlgebra.exists_isManinTriple_iff_isMatchedPair`.
 - `PermAlgebra.rightProjPermMul`, `PermAlgebra.stdSkewBilin`,
   `PermAlgebra.isSkewSymmFrobenius_rightProjPermMul`, `PermAlgebra.leftProjNonPermMul`,
-  `PermAlgebra.not_isPermMul_leftProjNonPermMul`, `PermAlgebra.rightProj_maninTriple_witness`.
+  `PermAlgebra.not_isPermMul_leftProjNonPermMul`.
+
+## References
+
+* Tianshui Ma, Feiyan Song, *Admissible Yang-Baxter equation for Nijenhuis perm algebras*,
+  arXiv:2410.07496 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-/-! ### 1. Perm Rings, Perm Algebras, and Bilinear Multiplications -/
+/-! ### 1. Perm Magmas, Perm Rings, Perm Algebras, and Bilinear Multiplications -/
+
+namespace PermAlgebra
+
+section PermClasses
+
+/-- A multiplicative magma satisfies the *left permutative identity* (`PermAlgebra.IsLeftPerm`) if
+`(x * y) * z = (y * x) * z` for all `x, y, z`. -/
+class IsLeftPerm (P : Type*) [Mul P] : Prop where
+  /-- Left permutative identity: `(x * y) * z = (y * x) * z`. -/
+  protected mul_left_perm : ∀ x y z : P, x * y * z = y * x * z
+
+/-- A multiplicative magma satisfies the *right permutative identity* (`PermAlgebra.IsRightPerm`)
+if `x * (y * z) = x * (z * y)` for all `x, y, z`. -/
+class IsRightPerm (P : Type*) [Mul P] : Prop where
+  /-- Right permutative identity: `x * (y * z) = x * (z * y)`. -/
+  protected mul_right_perm : ∀ x y z : P, x * (y * z) = x * (z * y)
+
+/-- Left permutative identity `x * y * z = y * x * z` in an `IsLeftPerm` magma. -/
+theorem mul_left_perm {P : Type*} [Mul P] [IsLeftPerm P] (x y z : P) :
+    x * y * z = y * x * z :=
+  IsLeftPerm.mul_left_perm x y z
+
+/-- Right permutative identity `x * (y * z) = x * (z * y)` in an `IsRightPerm` magma. -/
+theorem mul_right_perm {P : Type*} [Mul P] [IsRightPerm P] (x y z : P) :
+    x * (y * z) = x * (z * y) :=
+  IsRightPerm.mul_right_perm x y z
+
+/-- Characterization of `IsLeftPerm` via `(x * y) * z = (y * x) * z`. -/
+@[grind =]
+theorem isLeftPerm_iff {P : Type*} [Mul P] :
+    IsLeftPerm P ↔ ∀ x y z : P, x * y * z = y * x * z :=
+  ⟨fun h ↦ h.mul_left_perm, fun h ↦ ⟨h⟩⟩
+
+/-- Characterization of `IsRightPerm` via `x * (y * z) = x * (z * y)`. -/
+@[grind =]
+theorem isRightPerm_iff {P : Type*} [Mul P] :
+    IsRightPerm P ↔ ∀ x y z : P, x * (y * z) = x * (z * y) :=
+  ⟨fun h ↦ h.mul_right_perm, fun h ↦ ⟨h⟩⟩
+
+/-- In an associative left perm semigroup, `x * (y * z) = y * (x * z)`. -/
+theorem IsLeftPerm.mul_left_comm {P : Type*} [Semigroup P] [IsLeftPerm P] (x y z : P) :
+    x * (y * z) = y * (x * z) := by
+  rw [← mul_assoc, mul_left_perm x y z, mul_assoc]
+
+/-- In an associative right perm semigroup, `x * y * z = x * z * y`. -/
+theorem IsRightPerm.mul_right_comm {P : Type*} [Semigroup P] [IsRightPerm P] (x y z : P) :
+    x * y * z = x * z * y := by
+  rw [mul_assoc, mul_right_perm x y z, ← mul_assoc]
+
+end PermClasses
+
+end PermAlgebra
+
+namespace CommMagma
+
+open PermAlgebra
+
+/-- Every commutative magma satisfies the left permutative identity. -/
+instance (priority := 100) toIsLeftPerm {P : Type*} [CommMagma P] : IsLeftPerm P where
+  mul_left_perm x y z := by rw [mul_comm x y]
+
+/-- Every commutative magma satisfies the right permutative identity. -/
+instance (priority := 100) toIsRightPerm {P : Type*} [CommMagma P] : IsRightPerm P where
+  mul_right_perm x y z := by rw [mul_comm y z]
+
+end CommMagma
+
+namespace MulOpposite
+
+open PermAlgebra
+
+/-- The multiplicative opposite of a left perm magma is a right perm magma. -/
+instance instIsRightPerm {P : Type*} [Mul P] [IsLeftPerm P] : IsRightPerm Pᵐᵒᵖ where
+  mul_right_perm x y z := unop_injective <| by
+    simp only [unop_mul]
+    exact mul_left_perm z.unop y.unop x.unop
+
+/-- The multiplicative opposite of a right perm magma is a left perm magma. -/
+instance instIsLeftPerm {P : Type*} [Mul P] [IsRightPerm P] : IsLeftPerm Pᵐᵒᵖ where
+  mul_left_perm x y z := unop_injective <| by
+    simp only [unop_mul]
+    exact mul_right_perm z.unop y.unop x.unop
+
+/-- `Pᵐᵒᵖ` is a right perm magma if and only if `P` is a left perm magma. -/
+theorem isRightPerm_iff {P : Type*} [Mul P] : IsRightPerm Pᵐᵒᵖ ↔ IsLeftPerm P := by
+  refine ⟨fun h ↦ PermAlgebra.isLeftPerm_iff.mpr fun x y z ↦ ?_, fun _ ↦ inferInstance⟩
+  have h' := congrArg unop (h.mul_right_perm (op z) (op y) (op x))
+  simpa only [unop_mul, unop_op] using h'
+
+/-- `Pᵐᵒᵖ` is a left perm magma if and only if `P` is a right perm magma. -/
+theorem isLeftPerm_iff {P : Type*} [Mul P] : IsLeftPerm Pᵐᵒᵖ ↔ IsRightPerm P := by
+  refine ⟨fun h ↦ PermAlgebra.isRightPerm_iff.mpr fun x y z ↦ ?_, fun _ ↦ inferInstance⟩
+  have h' := congrArg unop (h.mul_left_perm (op z) (op y) (op x))
+  simpa only [unop_mul, unop_op] using h'
+
+end MulOpposite
 
 /-- A *perm ring* is an associative non-unital ring satisfying `x * (y * z) = x * (z * y)`. -/
 class PermRing (A : Type*) extends NonUnitalRing A where
   /-- Right-factor commutativity `x * (y * z) = x * (z * y)`. -/
   mul_right_comm_mul (x y z : A) : x * (y * z) = x * (z * y)
+
+/-- Every `PermRing` satisfies `PermAlgebra.IsRightPerm`. -/
+instance (priority := 100) PermRing.toIsRightPerm {A : Type*} [PermRing A] :
+    PermAlgebra.IsRightPerm A :=
+  ⟨PermRing.mul_right_comm_mul⟩
+
+/-- Construct a `PermRing` from a `NonUnitalRing` satisfying `PermAlgebra.IsRightPerm`. -/
+@[expose, instance_reducible]
+def PermRing.ofIsRightPerm (A : Type*) [NonUnitalRing A] [PermAlgebra.IsRightPerm A] :
+    PermRing A :=
+  ⟨PermAlgebra.mul_right_perm⟩
 
 /-- A *perm algebra* over a commutative ring `R` is a perm ring with compatible `R`-module
 structure. -/
@@ -130,8 +248,8 @@ namespace PermAlgebra
 
 /-- Every commutative non-unital associative ring carries a canonical `PermRing` structure. -/
 @[expose, instance_reducible]
-def permRingOfNonUnitalCommRing (B : Type*) [NonUnitalCommRing B] : PermRing B where
-  mul_right_comm_mul x y z := by rw [mul_comm y z]
+def permRingOfNonUnitalCommRing (B : Type*) [NonUnitalCommRing B] : PermRing B :=
+  PermRing.ofIsRightPerm B
 
 /-- Every commutative non-unital associative `R`-algebra carries a canonical `PermAlgebra R`. -/
 @[expose, instance_reducible]
@@ -413,7 +531,7 @@ theorem IsRepEquiv.trans {g : V₂ ≃ₗ[R] V₃} (h₁ : IsRepEquiv l₁ r₁ 
 
 theorem isRepEquiv_conj (l₁ r₁ : A₁ →ₗ[R] Module.End R V₁) (f : V₁ ≃ₗ[R] V₂) :
     IsRepEquiv l₁ r₁ (f.conj.toLinearMap ∘ₗ l₁) (f.conj.toLinearMap ∘ₗ r₁) f := fun x v ↦ by
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.conj_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.conj_apply,
     LinearEquiv.symm_apply_apply, and_self]
 
 theorem isRepHom_id_iff_isRepEquiv (mul : A₁ →ₗ[R] A₁ →ₗ[R] A₁)
@@ -488,31 +606,25 @@ theorem isRep_dual_iff {mul : A →ₗ[R] A →ₗ[R] A} {l r : A →ₗ[R] Modu
     IsRep mul (dualAction r - dualAction l) (dualAction r) ↔ IsRep mul l r := by
   refine ⟨fun hd ↦ ?_, isRep_dual_of_isRep⟩
   have hrm (x y : A) (v : V) : r (mul x y) v = r x (r y v) := hEval <| by
-    ext ξ; simpa only [dualAction_apply, Module.Dual.eval_apply] using
-      DFunLike.congr_fun (hd.r_mul x y ξ) v
+    ext ξ; simpa [dualAction_apply] using DFunLike.congr_fun (hd.r_mul x y ξ) v
   have hrc (x y : A) (v : V) : r y (r x v) = r x (r y v) := hEval <| by
-    ext ξ; simpa only [dualAction_apply, Module.Dual.eval_apply] using
-      DFunLike.congr_fun (hd.r_comm y x ξ) v
+    ext ξ; simpa [dualAction_apply] using DFunLike.congr_fun (hd.r_comm y x ξ) v
   have hll_lr (x y : A) (v : V) : l x (l y v) = l x (r y v) := hEval <| by
-    ext ξ
-    have h0 := DFunLike.congr_fun (hd.l_comp_l_eq_l_comp_r y x ξ) v
+    ext ξ; have h0 := DFunLike.congr_fun (hd.l_comp_l_eq_l_comp_r y x ξ) v
     simp only [LinearMap.sub_apply, dualAction_apply, map_sub] at h0
-    have hsub : ξ (l x (l y v)) - ξ (l x (r y v)) = 0 := by rw [← sub_eq_zero.mpr h0]; abel
-    simpa only [Module.Dual.eval_apply] using eq_of_sub_eq_zero hsub
+    exact eq_of_sub_eq_zero <| by
+      simp only [Module.Dual.eval_apply]; rw [← sub_eq_zero.mpr h0]; abel
   have hlr_rl (x y : A) (v : V) : l x (r y v) = r y (l x v) := hEval <| by
-    ext ξ
-    have h0 := DFunLike.congr_fun (hd.l_comp_r_eq_r_comp_l x y ξ) v
+    ext ξ; have h0 := DFunLike.congr_fun (hd.l_comp_r_eq_r_comp_l x y ξ) v
     simp only [LinearMap.sub_apply, dualAction_apply, map_sub, hrc x y v] at h0
-    have hsub : ξ (l x (r y v)) - ξ (r y (l x v)) = 0 := by rw [← sub_eq_zero.mpr h0]; abel
-    simpa only [Module.Dual.eval_apply] using eq_of_sub_eq_zero hsub
+    exact eq_of_sub_eq_zero <| by
+      simp only [Module.Dual.eval_apply]; rw [← sub_eq_zero.mpr h0]; abel
   have hlm (x y : A) (v : V) : l (mul x y) v = l x (l y v) := hEval <| by
-    ext ξ
-    have h0 := DFunLike.congr_fun (hd.l_mul x y ξ) v
+    ext ξ; have h0 := DFunLike.congr_fun (hd.l_mul x y ξ) v
     simp only [LinearMap.sub_apply, dualAction_apply, map_sub] at h0
     rw [hrm x y v, hrc x y v, hll_lr y x v, ← hlr_rl x y v, ← hll_lr x y v] at h0
-    have hsub : ξ (l (mul x y) v) - ξ (l x (l y v)) = 0 := by
-      rw [← sub_eq_zero.mpr h0.symm]; abel
-    simpa only [Module.Dual.eval_apply] using eq_of_sub_eq_zero hsub
+    exact eq_of_sub_eq_zero <| by
+      simp only [Module.Dual.eval_apply]; rw [← sub_eq_zero.mpr h0.symm]; abel
   exact ⟨fun x y v ↦ ⟨(hrm x y v).trans (hrc y x v), hrc x y v⟩,
     fun x y v ↦ ⟨hlm x y v, hll_lr x y v, hlr_rl x y v⟩⟩
 
@@ -542,7 +654,7 @@ theorem dualActionOn_def (e : B ≃ₗ[R] Module.Dual R A) (f : A →ₗ[R] Modu
 @[simp, grind =]
 theorem apply_dualActionOn (e : B ≃ₗ[R] Module.Dual R A) (f : A →ₗ[R] Module.End R A)
     (x : A) (b : B) (y : A) : e (dualActionOn e f x b) y = e b (f x y) := by
-  simp only [dualActionOn_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [dualActionOn_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.conj_apply, LinearEquiv.symm_symm, LinearEquiv.apply_symm_apply, dualAction_apply]
 
 @[simp, grind =] theorem dualActionOn_zero (e : B ≃ₗ[R] Module.Dual R A) :
@@ -716,35 +828,22 @@ theorem isPermMul_semidirectMul_iff_and (mul : A →ₗ[R] A →ₗ[R] A)
   rw [LinearMap.isPermMul_iff, LinearMap.isPermMul_iff, isRep_iff]
   constructor
   · rintro ⟨hAs, hRC⟩
-    have hrm (x y : A) (u : V) : r (mul x y) u = r y (r x u) := by
-      simpa only [semidirectMul_apply, map_zero, add_zero, zero_add] using
-        (congrArg Prod.snd (hAs (0, u) (x, 0) (y, 0))).symm
-    have hrc (x y : A) (u : V) : r y (r x u) = r x (r y u) := by
-      have h1 : r (mul x y) u = r (mul y x) u := by
-        simpa only [semidirectMul_apply, map_zero, add_zero, zero_add] using
-          congrArg Prod.snd (hRC (0, u) (x, 0) (y, 0))
-      exact (hrm x y u).symm.trans (h1.trans (hrm y x u))
-    refine ⟨⟨fun x y z ↦ ?_, fun x y z ↦ ?_⟩,
-        ⟨fun x y u ↦ ⟨hrm x y u, hrc x y u⟩, fun x y w ↦ ⟨?_, ?_, ?_⟩⟩⟩
-    · simpa only [semidirectMul_apply] using congrArg Prod.fst (hAs (x, 0) (y, 0) (z, 0))
-    · simpa only [semidirectMul_apply] using congrArg Prod.fst (hRC (x, 0) (y, 0) (z, 0))
-    · simpa only [semidirectMul_apply, map_zero, add_zero, zero_add] using
-        congrArg Prod.snd (hAs (x, 0) (y, 0) (0, w))
-    · simpa only [semidirectMul_apply, map_zero, add_zero, zero_add] using
-        congrArg Prod.snd (hRC (x, 0) (y, 0) (0, w))
-    · simpa only [semidirectMul_apply, map_zero, add_zero, zero_add] using
-        (congrArg Prod.snd (hAs (x, 0) (0, w) (y, 0))).symm
+    have hrm (x y : A) (u : V) := (congrArg Prod.snd (hAs (0, u) (x, 0) (y, 0))).symm
+    simp only [semidirectMul_apply, map_zero, add_zero, zero_add] at hrm
+    refine ⟨⟨fun _ _ _ ↦ by simpa using congrArg Prod.fst (hAs (_, 0) (_, 0) (_, 0)),
+        fun _ _ _ ↦ by simpa using congrArg Prod.fst (hRC (_, 0) (_, 0) (_, 0))⟩,
+      ⟨fun x y u ↦ ⟨hrm x y u, by
+          rw [← hrm x y u, ← hrm y x u]
+          simpa using congrArg Prod.snd (hRC (0, u) (x, 0) (y, 0))⟩,
+       fun x y w ↦ ⟨by simpa using congrArg Prod.snd (hAs (x, 0) (y, 0) (0, w)),
+        by simpa using congrArg Prod.snd (hRC (x, 0) (y, 0) (0, w)),
+        by simpa using (congrArg Prod.snd (hAs (x, 0) (0, w) (y, 0))).symm⟩⟩⟩
   · rintro ⟨⟨hA, hRC⟩, ⟨hR, hL⟩⟩
-    refine ⟨fun p q s ↦ ?_, fun p q s ↦ ?_⟩
-    · ext
-      · exact hA p.1 q.1 s.1
-      · simp only [semidirectMul_apply, map_add]
-        rw [(hL p.1 q.1 s.2).1, (hL p.1 s.1 q.2).2.2, (hR q.1 s.1 p.2).1]; abel
-    · ext
-      · exact hRC p.1 q.1 s.1
-      · simp only [semidirectMul_apply, map_add]
-        rw [(hL p.1 q.1 s.2).2.1, (hL p.1 s.1 q.2).2.1, (hR q.1 s.1 p.2).1,
-          (hR s.1 q.1 p.2).1, (hR q.1 s.1 p.2).2]; abel
+    refine ⟨fun p q s ↦ Prod.ext (hA _ _ _) ?_, fun p q s ↦ Prod.ext (hRC _ _ _) ?_⟩ <;>
+      simp only [semidirectMul_apply, map_add]
+    · rw [(hL p.1 q.1 s.2).1, (hL p.1 s.1 q.2).2.2, (hR q.1 s.1 p.2).1]; abel
+    · rw [(hL p.1 q.1 s.2).2.1, (hL p.1 s.1 q.2).2.1, (hR q.1 s.1 p.2).1,
+        (hR s.1 q.1 p.2).1, (hR q.1 s.1 p.2).2]; abel
 
 /-- **Semidirect product characterization**: for a perm multiplication `mul`,
 `semidirectMul mul l r` is a perm multiplication iff `(l, r)` is a representation. -/
@@ -904,60 +1003,46 @@ theorem isPermMul_bicrossedMul_iff (mulA : A →ₗ[R] A →ₗ[R] A) (mulB : B 
   change ((∀ u v w, μ (μ u v) w = μ u (μ v w)) ∧ (∀ u v w, μ u (μ v w) = μ u (μ w v))) ↔ _
   constructor
   · rintro ⟨hAs, hRC⟩
-    have hrA_mul (x₁ x₂ : A) (y : B) : rA (mulA x₁ x₂) y = rA x₂ (rA x₁ y) := by
-      simpa [μ] using (congrArg Prod.snd (hAs (0, y) (x₁, 0) (x₂, 0))).symm
-    have hrB_mul (y₁ y₂ : B) (x : A) : rB (mulB y₁ y₂) x = rB y₂ (rB y₁ x) := by
-      simpa [μ] using (congrArg Prod.fst (hAs (x, 0) (0, y₁) (0, y₂))).symm
-    have hmulA : LinearMap.IsPermMul mulA :=
-      ⟨fun x₁ x₂ x₃ ↦ by simpa [μ] using congrArg Prod.fst (hAs (x₁, 0) (x₂, 0) (x₃, 0)),
-       fun x₁ x₂ x₃ ↦ by simpa [μ] using congrArg Prod.fst (hRC (x₁, 0) (x₂, 0) (x₃, 0))⟩
-    have hmulB : LinearMap.IsPermMul mulB :=
-      ⟨fun y₁ y₂ y₃ ↦ by simpa [μ] using congrArg Prod.snd (hAs (0, y₁) (0, y₂) (0, y₃)),
-       fun y₁ y₂ y₃ ↦ by simpa [μ] using congrArg Prod.snd (hRC (0, y₁) (0, y₂) (0, y₃))⟩
-    have hRepA : IsRep mulA lA rA :=
-      ⟨fun x₁ x₂ y ↦ ⟨hrA_mul x₁ x₂ y, by
-        have hxy : rA (mulA x₁ x₂) y = rA (mulA x₂ x₁) y := by
-          simpa [μ] using congrArg Prod.snd (hRC (0, y) (x₁, 0) (x₂, 0))
-        exact (hrA_mul x₁ x₂ y).symm.trans (hxy.trans (hrA_mul x₂ x₁ y))⟩,
-       fun x₁ x₂ y ↦
-        ⟨by simpa [μ] using congrArg Prod.snd (hAs (x₁, 0) (x₂, 0) (0, y)),
-         by simpa [μ] using congrArg Prod.snd (hRC (x₁, 0) (x₂, 0) (0, y)),
-         by simpa [μ] using (congrArg Prod.snd (hAs (x₁, 0) (0, y) (x₂, 0))).symm⟩⟩
-    have hRepB : IsRep mulB lB rB :=
-      ⟨fun y₁ y₂ x ↦ ⟨hrB_mul y₁ y₂ x, by
-        have hyx : rB (mulB y₁ y₂) x = rB (mulB y₂ y₁) x := by
-          simpa [μ] using congrArg Prod.fst (hRC (x, 0) (0, y₁) (0, y₂))
-        exact (hrB_mul y₁ y₂ x).symm.trans (hyx.trans (hrB_mul y₂ y₁ x))⟩,
-       fun y₁ y₂ x ↦
-        ⟨by simpa [μ] using congrArg Prod.fst (hAs (0, y₁) (0, y₂) (x, 0)),
-         by simpa [μ] using congrArg Prod.fst (hRC (0, y₁) (0, y₂) (x, 0)),
-         by simpa [μ] using (congrArg Prod.fst (hAs (0, y₁) (x, 0) (0, y₂))).symm⟩⟩
-    refine ⟨hmulA, hmulB, hRepA, hRepB, fun x₁ x₂ y ↦ ⟨?_, ?_⟩, fun x₁ x₂ y ↦ ⟨?_, ?_, ?_⟩,
-        fun x y₁ y₂ ↦ ⟨?_, ?_⟩, fun x y₁ y₂ ↦ ⟨?_, ?_, ?_⟩⟩
-    · simpa [μ] using (congrArg Prod.fst (hAs (0, y) (x₁, 0) (x₂, 0))).symm
-    · simpa [μ] using congrArg Prod.fst (hRC (0, y) (x₁, 0) (x₂, 0))
-    · simpa [μ] using congrArg Prod.fst (hAs (x₁, 0) (x₂, 0) (0, y))
-    · simpa [μ] using congrArg Prod.fst (hRC (x₁, 0) (x₂, 0) (0, y))
-    · simpa [μ] using congrArg Prod.fst (hAs (x₁, 0) (0, y) (x₂, 0))
-    · simpa [μ] using (congrArg Prod.snd (hAs (x, 0) (0, y₁) (0, y₂))).symm
-    · simpa [μ] using congrArg Prod.snd (hRC (x, 0) (0, y₁) (0, y₂))
-    · simpa [μ] using congrArg Prod.snd (hAs (0, y₁) (0, y₂) (x, 0))
-    · simpa [μ] using congrArg Prod.snd (hRC (0, y₁) (0, y₂) (x, 0))
-    · simpa [μ] using congrArg Prod.snd (hAs (0, y₁) (x, 0) (0, y₂))
+    have hrA (x₁ x₂ : A) (y : B) := (congrArg Prod.snd (hAs (0, y) (x₁, 0) (x₂, 0))).symm
+    have hrB (y₁ y₂ : B) (x : A) := (congrArg Prod.fst (hAs (x, 0) (0, y₁) (0, y₂))).symm
+    simp only [μ, bicrossedMul_apply, map_zero, LinearMap.zero_apply, zero_add, add_zero] at hrA hrB
+    refine ⟨⟨fun _ _ _ ↦ by simpa [μ] using congrArg Prod.fst (hAs (_, 0) (_, 0) (_, 0)),
+        fun _ _ _ ↦ by simpa [μ] using congrArg Prod.fst (hRC (_, 0) (_, 0) (_, 0))⟩,
+      ⟨fun _ _ _ ↦ by simpa [μ] using congrArg Prod.snd (hAs (0, _) (0, _) (0, _)),
+        fun _ _ _ ↦ by simpa [μ] using congrArg Prod.snd (hRC (0, _) (0, _) (0, _))⟩,
+      ⟨fun x₁ x₂ y ↦ ⟨hrA x₁ x₂ y, by
+          rw [← hrA x₁ x₂ y, ← hrA x₂ x₁ y]
+          simpa [μ] using congrArg Prod.snd (hRC (0, y) (x₁, 0) (x₂, 0))⟩,
+       fun x₁ x₂ y ↦ ⟨by simpa [μ] using congrArg Prod.snd (hAs (x₁, 0) (x₂, 0) (0, y)),
+        by simpa [μ] using congrArg Prod.snd (hRC (x₁, 0) (x₂, 0) (0, y)),
+        by simpa [μ] using (congrArg Prod.snd (hAs (x₁, 0) (0, y) (x₂, 0))).symm⟩⟩,
+      ⟨fun y₁ y₂ x ↦ ⟨hrB y₁ y₂ x, by
+          rw [← hrB y₁ y₂ x, ← hrB y₂ y₁ x]
+          simpa [μ] using congrArg Prod.fst (hRC (x, 0) (0, y₁) (0, y₂))⟩,
+       fun y₁ y₂ x ↦ ⟨by simpa [μ] using congrArg Prod.fst (hAs (0, y₁) (0, y₂) (x, 0)),
+        by simpa [μ] using congrArg Prod.fst (hRC (0, y₁) (0, y₂) (x, 0)),
+        by simpa [μ] using (congrArg Prod.fst (hAs (0, y₁) (x, 0) (0, y₂))).symm⟩⟩,
+      fun x₁ x₂ y ↦ ⟨by simpa [μ] using (congrArg Prod.fst (hAs (0, y) (x₁, 0) (x₂, 0))).symm,
+        by simpa [μ] using congrArg Prod.fst (hRC (0, y) (x₁, 0) (x₂, 0))⟩,
+      fun x₁ x₂ y ↦ ⟨by simpa [μ] using congrArg Prod.fst (hAs (x₁, 0) (x₂, 0) (0, y)),
+        by simpa [μ] using congrArg Prod.fst (hRC (x₁, 0) (x₂, 0) (0, y)),
+        by simpa [μ] using congrArg Prod.fst (hAs (x₁, 0) (0, y) (x₂, 0))⟩,
+      fun x y₁ y₂ ↦ ⟨by simpa [μ] using (congrArg Prod.snd (hAs (x, 0) (0, y₁) (0, y₂))).symm,
+        by simpa [μ] using congrArg Prod.snd (hRC (x, 0) (0, y₁) (0, y₂))⟩,
+      fun x y₁ y₂ ↦ ⟨by simpa [μ] using congrArg Prod.snd (hAs (0, y₁) (0, y₂) (x, 0)),
+        by simpa [μ] using congrArg Prod.snd (hRC (0, y₁) (0, y₂) (x, 0)),
+        by simpa [μ] using congrArg Prod.snd (hAs (0, y₁) (x, 0) (0, y₂))⟩⟩
   · rintro ⟨hmulA, hmulB, hRepA, hRepB, h1, h2, h3, h4⟩
     have hSplit (p : A × B) : p = (p.1, (0 : B)) + ((0 : A), p.2) := by ext <;> simp
     refine ⟨fun u v w ↦ ?_, fun u v w ↦ ?_⟩ <;> rw [hSplit u, hSplit v, hSplit w]
-    · exact bicrossed_assoc_add₃ μ
-        (by ext <;> simp [μ, hmulA.mul_assoc])
+    · exact bicrossed_assoc_add₃ μ (by ext <;> simp [μ, hmulA.mul_assoc])
         (by ext <;> simp [μ, (h2 _ _ _).1, hRepA.l_mul])
         (by ext <;> simp [μ, (h2 _ _ _).2.2, hRepA.l_comp_r_eq_r_comp_l])
         (by ext <;> simp [μ, (h1 _ _ _).1, hRepA.r_mul])
         (by ext <;> simp [μ, (h3 _ _ _).1, hRepB.r_mul])
         (by ext <;> simp [μ, (h4 _ _ _).2.2, hRepB.l_comp_r_eq_r_comp_l])
-        (by ext <;> simp [μ, (h4 _ _ _).1, hRepB.l_mul])
-        (by ext <;> simp [μ, hmulB.mul_assoc])
-    · exact bicrossed_rcomm_add₃ μ
-        (by ext <;> simp [μ, hmulA.mul_right_comm])
+        (by ext <;> simp [μ, (h4 _ _ _).1, hRepB.l_mul]) (by ext <;> simp [μ, hmulB.mul_assoc])
+    · exact bicrossed_rcomm_add₃ μ (by ext <;> simp [μ, hmulA.mul_right_comm])
         (by ext <;> simp [μ, (h2 _ _ _).2.1, hRepA.l_comp_l_eq_l_comp_r])
         (by ext <;> simp [μ, (h2 _ _ _).2.1, hRepA.l_comp_l_eq_l_comp_r])
         (by ext <;> simp [μ, (h1 _ _ _).2, hRepA.r_mul_swap])
@@ -1224,45 +1309,26 @@ theorem IsManinTriple.eq_bicrossedMul [Module.IsReflexive R A]
   have hAB (x : A) (b : B) :
       mulD (x, 0) (0, b) = (evalCoadjointRightOn e mulB b x, coadjointLeftOn e mulA x b) := by
     ext
-    · apply (Module.evalEquiv R A).injective; ext ξ
-      obtain ⟨a, rfl⟩ := e.surjective ξ
-      have h1 : bicrossedManinPairing e (mulD (x, 0) (0, b)) (0, a) =
-          e a (mulD (x, 0) (0, b)).1 := by simp [bicrossedManinPairing_apply]
-      have h2 : bicrossedManinPairing e (mulD (x, 0) (0, b)) (0, a) =
-          e a (evalCoadjointRightOn e mulB b x) := by
-        rw [hSwap (x, 0) (0, b) (0, a), h.2.1 a b]
-        simp only [bicrossedManinPairing_apply, map_zero, sub_zero, apply_evalCoadjointRightOn]
-      simpa only [Module.evalEquiv_apply, Module.Dual.eval_apply] using h1.symm.trans h2
-    · apply e.injective; ext y
-      have h1 : bicrossedManinPairing e (mulD (x, 0) (0, b)) (y, 0) =
-          -e (mulD (x, 0) (0, b)).2 y := by
-        simp only [bicrossedManinPairing_apply, map_zero, LinearMap.zero_apply, zero_sub]
-      have h2 : bicrossedManinPairing e (mulD (x, 0) (0, b)) (y, 0) =
-          -e (coadjointLeftOn e mulA x b) y := by
-        rw [hInv (x, 0) (0, b) (y, 0), h.1 y x, h.1 x y]
-        simp only [bicrossedManinPairing_apply, map_zero, zero_sub, apply_coadjointLeftOn]; abel
-      exact neg_injective (h1.symm.trans h2)
+    · apply (Module.evalEquiv R A).injective; ext ξ; obtain ⟨a, rfl⟩ := e.surjective ξ
+      have h2 := hSwap (x, 0) (0, b) (0, a)
+      simp only [h.2.1 a b, bicrossedManinPairing_apply, map_zero, sub_zero] at h2
+      simpa [apply_evalCoadjointRightOn] using h2
+    · apply e.injective; ext y; have h2 := hInv (x, 0) (0, b) (y, 0)
+      rw [h.1 y x, h.1 x y] at h2
+      simp only [bicrossedManinPairing_apply, map_zero, LinearMap.zero_apply, zero_sub] at h2
+      exact neg_injective (by simp only [apply_coadjointLeftOn]; rw [h2]; abel)
   have hBA (a : B) (y : A) :
       mulD (0, a) (y, 0) = (evalCoadjointLeftOn e mulB a y, coadjointRightOn e mulA y a) := by
     ext
-    · apply (Module.evalEquiv R A).injective; ext ξ
-      obtain ⟨b, rfl⟩ := e.surjective ξ
-      have h1 : bicrossedManinPairing e (mulD (0, a) (y, 0)) (0, b) =
-          e b (mulD (0, a) (y, 0)).1 := by simp [bicrossedManinPairing_apply]
-      have h2 : bicrossedManinPairing e (mulD (0, a) (y, 0)) (0, b) =
-          e b (evalCoadjointLeftOn e mulB a y) := by
-        rw [hInv (0, a) (y, 0) (0, b), h.2.1 b a, h.2.1 a b]
-        simp only [bicrossedManinPairing_apply, map_zero, sub_zero, apply_evalCoadjointLeftOn]
-      simpa only [Module.evalEquiv_apply, Module.Dual.eval_apply] using h1.symm.trans h2
-    · apply e.injective; ext x
-      have h1 : bicrossedManinPairing e (mulD (0, a) (y, 0)) (x, 0) =
-          -e (mulD (0, a) (y, 0)).2 x := by
-        simp only [bicrossedManinPairing_apply, map_zero, LinearMap.zero_apply, zero_sub]
-      have h2 : bicrossedManinPairing e (mulD (0, a) (y, 0)) (x, 0) =
-          -e (coadjointRightOn e mulA y a) x := by
-        rw [hSwap (0, a) (y, 0) (x, 0), h.1 x y]
-        simp only [bicrossedManinPairing_apply, map_zero, zero_sub, apply_coadjointRightOn]
-      exact neg_injective (h1.symm.trans h2)
+    · apply (Module.evalEquiv R A).injective; ext ξ; obtain ⟨b, rfl⟩ := e.surjective ξ
+      have h2 := hInv (0, a) (y, 0) (0, b)
+      rw [h.2.1 b a, h.2.1 a b] at h2
+      simp only [bicrossedManinPairing_apply, map_zero, sub_zero] at h2
+      simpa [apply_evalCoadjointLeftOn] using h2
+    · apply e.injective; ext x; have h2 := hSwap (0, a) (y, 0) (x, 0)
+      rw [h.1 x y] at h2
+      simp only [bicrossedManinPairing_apply, map_zero, LinearMap.zero_apply, zero_sub] at h2
+      exact neg_injective (by simpa [apply_coadjointRightOn] using h2)
   apply LinearMap.ext; intro p; apply LinearMap.ext; intro q
   have hSplit (u : A × B) : u = (u.1, (0 : B)) + ((0 : A), u.2) := by ext <;> simp
   conv_lhs => rw [hSplit p, hSplit q]
@@ -1389,7 +1455,7 @@ theorem not_isPermMul_leftProjNonPermMul (R : Type*) [CommRing R] [Nontrivial R]
   exact one_ne_zero hs
 
 /-- Non-trivial Manin-triple witness on `(R × R) × Module.Dual R (R × R)`. -/
-theorem rightProj_maninTriple_witness (R : Type*) [CommRing R] [Nontrivial R] :
+private theorem rightProj_maninTriple_witness (R : Type*) [CommRing R] [Nontrivial R] :
     let e := LinearEquiv.refl R (Module.Dual R (R × R))
     let lA := coadjointLeftOn e (rightProjPermMul R)
     let rA := coadjointRightOn e (rightProjPermMul R)
@@ -1400,23 +1466,17 @@ theorem rightProj_maninTriple_witness (R : Type*) [CommRing R] [Nontrivial R] :
   intro e lA rA
   let b : Module.Dual R (R × R) := LinearMap.snd R R R
   have hlA : lA ≠ 0 := fun h ↦ by
-    have h0 : e (lA (0, 1) b) (1, 0) = 0 := by
-      rw [h]; simp only [LinearMap.zero_apply, map_zero]
+    have h0 : e (lA (0, 1) b) (1, 0) = 0 := by rw [h]; simp
     have h1 : e (lA (0, 1) b) (1, 0) = -1 := by
-      dsimp only [lA, b]; rw [apply_coadjointLeftOn]
-      simp only [e, LinearEquiv.refl_apply, rightProjPermMul_apply, LinearMap.snd_apply,
-        mul_one, mul_zero, zero_sub]
+      dsimp only [lA, b]; rw [apply_coadjointLeftOn]; simp [e]
     exact one_ne_zero (neg_eq_zero.mp (h1.symm.trans h0))
   have hrA : rA ≠ 0 := fun h ↦ by
-    have h0 : e (rA (1, 0) b) (0, 1) = 0 := by
-      rw [h]; simp only [LinearMap.zero_apply, map_zero]
+    have h0 : e (rA (1, 0) b) (0, 1) = 0 := by rw [h]; simp
     have h1 : e (rA (1, 0) b) (0, 1) = 1 := by
-      dsimp only [rA, b]; rw [apply_coadjointRightOn]
-      simp only [e, LinearEquiv.refl_apply, rightProjPermMul_apply, LinearMap.snd_apply, mul_one]
+      dsimp only [rA, b]; rw [apply_coadjointRightOn]; simp [e]
     exact one_ne_zero (h1.symm.trans h0)
-  have hMP : IsMatchedPair (rightProjPermMul R)
-      (0 : Module.Dual R (R × R) →ₗ[R] Module.Dual R (R × R) →ₗ[R] Module.Dual R (R × R))
-      lA rA 0 0 :=
+  have hMP : IsMatchedPair (rightProjPermMul R) (0 : Module.Dual R (R × R) →ₗ[R]
+      Module.Dual R (R × R) →ₗ[R] Module.Dual R (R × R)) lA rA 0 0 :=
     ⟨isPermMul_rightProjPermMul R, LinearMap.isPermMul_zero,
       isRep_coadjointOn e (isPermMul_rightProjPermMul R), isRep_zero 0,
       fun _ _ _ ↦ ⟨by ext <;> simp, by ext <;> simp⟩,
@@ -1427,10 +1487,9 @@ theorem rightProj_maninTriple_witness (R : Type*) [CommRing R] [Nontrivial R] :
       evalCoadjointRightOn e (0 : Module.Dual R (R × R) →ₗ[R]
       Module.Dual R (R × R) →ₗ[R] Module.Dual R (R × R)) = 0 := by
     simp [evalCoadjointLeftOn_def, evalCoadjointRightOn_def]
-  refine ⟨hlA, hrA, ?_⟩
   have hMT := (isManinTriple_bicrossedMul_iff (rightProjPermMul R) 0 e).mpr
     (by simpa only [hZero.1, hZero.2] using hMP)
-  simpa only [hZero.1, hZero.2] using hMT
+  exact ⟨hlA, hrA, by simpa only [hZero.1, hZero.2] using hMT⟩
 
 end Witnesses
 

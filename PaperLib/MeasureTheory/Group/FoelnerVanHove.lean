@@ -36,6 +36,11 @@ sandwich.
   `MeasureTheory.IsCompactLeftFolnerSeq.isVanHoveSeq_mul_left`,
   `MeasureTheory.IsCompactLeftFolnerSeq.upperAsympDensity_mul_left_eq`,
   `MeasureTheory.IsVanHoveSeq.exists_uniformLattice_sandwich`.
+
+## References
+
+* Trevor Camper, Mishko Mitkovski, *A Semi-Classical Szegő-type Limit Theorem for Toeplitz
+  Operators*, arXiv:2411.19298 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

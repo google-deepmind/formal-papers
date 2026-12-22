@@ -18,6 +18,11 @@ alternating `3`-tensor `B : Fin n → Fin n → Fin n → ((Fin n →₀ ℕ) �
 - `Finsupp.shiftAdd`: shift-by-indeterminate additive endomorphism on `(Fin n →₀ ℕ) →₀ W`.
 - `Finsupp.koszul_exact_deg_two`: characteristic-free degree-`2` Koszul exactness over `Fin n`
   for any `AddCommGroup W`.
+
+## References
+
+* Saikat Panja, Sachchidanand Prasad, *The image of polynomials and Waring type problems on
+  upper triangular matrix algebras*, arXiv:2206.08827 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -122,9 +127,9 @@ private lemma liftCastSucc_evalLastZero_add_shiftAdd_divLast {W : Type*} [AddCom
           Finsupp.comapDomain_apply]
     · simp only [h0, ↓reduceIte, map_zero, zero_add, shiftAdd_single]
       refine congrArg (fun m ↦ Finsupp.single m w + g) (Finsupp.ext fun k ↦ ?_)
-      simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
+      simp only [FunLike.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply,
         Finsupp.single_apply]
-      by_cases hk : Fin.last n = k
+      by_cases hk : k = Fin.last n
       · subst hk; simp only [↓reduceIte]; omega
       · simp [hk]
 
@@ -133,7 +138,7 @@ private lemma evalLastZero_shiftAdd_last {W : Type*} [AddCommGroup W] {n : ℕ}
   induction g using Finsupp.induction with
   | zero => simp
   | single_add d w _ _ _ h =>
-    simp only [map_add, shiftAdd_single, evalLastZero_single, Finsupp.coe_add, Pi.add_apply,
+    simp only [map_add, shiftAdd_single, evalLastZero_single, FunLike.coe_add, Pi.add_apply,
       Finsupp.single_eq_same, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, h, add_zero]
 
 private lemma evalLastZero_shiftAdd_castSucc {W : Type*} [AddCommGroup W] {n : ℕ}
@@ -157,7 +162,7 @@ private lemma divLast_shiftAdd_last {W : Type*} [AddCommGroup W] {n : ℕ}
   induction g using Finsupp.induction with
   | zero => simp
   | single_add d w _ _ _ h =>
-    simp only [map_add, shiftAdd_single, divLast_single, Finsupp.coe_add, Pi.add_apply,
+    simp only [map_add, shiftAdd_single, divLast_single, FunLike.coe_add, Pi.add_apply,
       Finsupp.single_eq_same, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
       add_tsub_cancel_right, h]
 
@@ -175,11 +180,11 @@ private lemma divLast_shiftAdd_castSucc {W : Type*} [AddCommGroup W] {n : ℕ}
     by_cases h0 : d (Fin.last n) = 0
     · simp [h0]
     · simp only [h0, ↓reduceIte, shiftAdd_single]; congr 2; ext k
-      simp only [Finsupp.coe_tsub, Finsupp.coe_add, Pi.sub_apply, Pi.add_apply,
+      simp only [Finsupp.coe_tsub, FunLike.coe_add, Pi.sub_apply, Pi.add_apply,
         Finsupp.single_apply]
-      by_cases hk : Fin.last n = k
-      · subst hk; simp
-      · by_cases hik : i.castSucc = k <;> simp [hk, hik]
+      by_cases hk : k = Fin.last n
+      · subst hk; simp [(Fin.castSucc_ne_last i).symm]
+      · simp [hk]
 
 private lemma liftCastSucc_shiftAdd {W : Type*} [AddCommGroup W] {n : ℕ}
     (i : Fin n) (g : (Fin n →₀ ℕ) →₀ W) :

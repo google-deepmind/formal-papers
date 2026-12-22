@@ -35,6 +35,11 @@ This module formalizes:
   `PaperLib.MeasureTheory.IsCentralRightEndpoint`,
   `PaperLib.MeasureTheory.exists_gap_of_notMem_centralCantorSet_branch`,
   `PaperLib.MeasureTheory.centralCantorSet_inter_branch_gap_sep`
+
+## References
+
+* Aritro Pathak, *Open intervals in sums and products of Cantor sets*, arXiv:2307.08135 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

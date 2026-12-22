@@ -51,6 +51,8 @@ subdivision $p_0 < p_1 < \cdots < p_M$.
   J. Approx. Theory **57** (1989), no. 1, 14–34.
 * M. F. Barnsley, *Fractals Everywhere*, 2nd ed., Academic Press, 1993, Chapter VI,
   ISBN 978-0-12-079061-6, MR1231795.
+* K. R. Tyada, *Curvature Preserving Fractal Interpolation Functions: A Hybrid Geometric
+  Approach*, arXiv:2602.01707 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

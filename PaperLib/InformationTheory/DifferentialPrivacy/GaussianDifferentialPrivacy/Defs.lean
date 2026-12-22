@@ -14,17 +14,21 @@ axioms `PaperLib.InformationTheory.IsTradeoffFunction`, $f$-differential privacy
 `PaperLib.InformationTheory.IsRenyiDP`, together with unfolding, monotonicity, projection, and
 non-vacuity witness results:
 
-1. **Tradeoff functions**: `PaperLib.InformationTheory.tradeoff P Q α` is the infimal Type II error
-   $1 - \beta_\varphi(Q)$ over all randomized tests $\varphi$ with Type I error
-   $\beta_\varphi(P) \le \alpha$, with exact evaluations for negative levels $\alpha < 0$,
-   $Q = 0$, and $P = 0$.
+1. **Tradeoff functions and $(\varepsilon, \delta)$-DP curve**:
+   `PaperLib.InformationTheory.tradeoff P Q α` is the infimal Type II error $1 - \beta_\varphi(Q)$
+   over all randomized tests $\varphi$ with Type I error $\beta_\varphi(P) \le \alpha$, with exact
+   evaluations for $\alpha < 0$, $Q = 0$, and $P = 0$;
+   `PaperLib.InformationTheory.approxDPTradeoff ε δ` defines the $(\varepsilon, \delta)$-DP curve.
 2. **Canonical tradeoff functions**: `PaperLib.InformationTheory.IsTradeoffFunction f` requires $f$
    to be convex, antitone, and continuous on $[0, 1]$ with $0 \le f(\alpha) \le 1 - \alpha$ on $[0,
    1]$, yielding $f(1) = 0$ and concrete linear and piecewise-linear witnesses.
-3. **$f$-differential privacy and Rényi differential privacy**: `PaperLib.InformationTheory.IsFDP f
-   M` requires $f(\alpha) \le T(M(S), M(S'))(\alpha)$ for all adjacent datasets $S, S'$ and $\alpha
-   \in [0, 1]$, while `PaperLib.InformationTheory.IsRenyiDP α ε M` requires $D_\alpha(M(S) \Vert
-   M(S')) \le \varepsilon$ for all adjacent datasets $S, S'$.
+3. **$f$-differential privacy and Rényi differential privacy**:
+   `PaperLib.InformationTheory.IsRelationFDP R f M` defines $f$-DP for an arbitrary adjacency
+   relation $R$, specializing to `PaperLib.InformationTheory.IsFDP f M := IsRelationFDP
+   AdjacentDatasets f M`; `PaperLib.InformationTheory.IsRelRenyiDP Adj α γ M` requires
+   $D_\alpha(M(d) \Vert M(d')) \le \gamma$ for all $\mathrm{Adj}$-related inputs $d, d'$; and
+   `PaperLib.InformationTheory.IsRenyiDP α ε M` specializes `IsRelRenyiDP` to `AdjacentDatasets`
+   and finite real budget $\varepsilon$.
 
 ## Main declarations
 
@@ -35,20 +39,35 @@ non-vacuity witness results:
 - `PaperLib.InformationTheory.IsTradeoffFunction`,
   `PaperLib.InformationTheory.isTradeoffFunction_def`,
   `PaperLib.InformationTheory.isTradeoffFunction_iff`,
-  `PaperLib.InformationTheory.IsTradeoffFunction.apply_one`: axiomatic characterization of tradeoff
-  functions and projection API.
-- `PaperLib.InformationTheory.IsFDP`, `PaperLib.InformationTheory.isFDP_def`,
-  `PaperLib.InformationTheory.isFDP_iff`, `PaperLib.InformationTheory.IsFDP.mono`,
+  `PaperLib.InformationTheory.IsTradeoffFunction.apply_one`,
+  `PaperLib.InformationTheory.approxDPTradeoff`,
+  `PaperLib.InformationTheory.isTradeoffFunction_approxDPTradeoff`: axiomatic characterization of
+  tradeoff functions, projection API, and the $(\varepsilon, \delta)$-DP tradeoff curve.
+- `PaperLib.InformationTheory.IsRelationFDP`, `PaperLib.InformationTheory.isRelationFDP_def`,
+  `PaperLib.InformationTheory.isRelationFDP_iff`, `PaperLib.InformationTheory.IsFDP`,
+  `PaperLib.InformationTheory.isFDP_iff_isRelationFDP`, `PaperLib.InformationTheory.IsFDP.mono`,
   `PaperLib.InformationTheory.IsFDP.le_tradeoff`, `PaperLib.InformationTheory.IsFDP.tradeoff_ge`:
-  $f$-differential privacy and monotonicity.
+  relation-general and fixed-length $f$-differential privacy and monotonicity.
+- `PaperLib.InformationTheory.IsRelRenyiDP`, `PaperLib.InformationTheory.isRelRenyiDP_def`,
+  `PaperLib.InformationTheory.isRelRenyiDP_iff`, `PaperLib.InformationTheory.IsRelRenyiDP.mono`,
+  `PaperLib.InformationTheory.IsRelRenyiDP.anti_rel`,
+  `PaperLib.InformationTheory.isRelRenyiDP_const`: canonical relation-indexed Rényi differential
+  privacy for arbitrary binary adjacency relations and extended-nonnegative orders and budgets.
 - `PaperLib.InformationTheory.IsRenyiDP`, `PaperLib.InformationTheory.isRenyiDP_def`,
   `PaperLib.InformationTheory.isRenyiDP_iff`, `PaperLib.InformationTheory.IsRenyiDP.mono`,
-  `PaperLib.InformationTheory.IsRenyiDP.renyiDiv_le`: Rényi differential privacy and monotonicity.
+  `PaperLib.InformationTheory.IsRenyiDP.renyiDiv_le`,
+  `PaperLib.InformationTheory.isRenyiDP_iff_isRelRenyiDP`: dataset-indexed Rényi differential
+  privacy specialized from `IsRelRenyiDP`.
 - `PaperLib.InformationTheory.exists_isTradeoffFunction`,
   `PaperLib.InformationTheory.exists_not_isTradeoffFunction`,
   `PaperLib.InformationTheory.exists_isFDP`, `PaperLib.InformationTheory.exists_not_isFDP`,
   `PaperLib.InformationTheory.exists_isRenyiDP`, `PaperLib.InformationTheory.exists_not_isRenyiDP`:
   positive and negative witnesses.
+
+## References
+
+* E Chen, Yang Cao, Yifei Ge, *Renyi Differential Privacy in the Shuffle Model: Enhanced
+  Amplification Bounds*, arXiv:2401.04306 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -187,19 +206,101 @@ lemma IsTradeoffFunction.apply_one {f : ℝ → ℝ} (hf : IsTradeoffFunction f)
   have h1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := right_mem_Icc.mpr zero_le_one
   exact le_antisymm (by simpa using hf.le_one_sub h1) (hf.nonneg h1)
 
+/-- The canonical symmetric $(\varepsilon, \delta)$-differential privacy tradeoff curve
+$f_{\varepsilon, \delta}(\alpha) = \max\bigl(0,\, 1 - \delta - e^\varepsilon \alpha,\,
+e^{-\varepsilon}(1 - \delta - \alpha)\bigr)$. -/
+noncomputable def approxDPTradeoff (ε δ α : ℝ) : ℝ :=
+  max 0 (max (1 - δ - Real.exp ε * α) (Real.exp (-ε) * (1 - δ - α)))
+
+/-- Function-level unfolding of `PaperLib.InformationTheory.approxDPTradeoff`. -/
+lemma approxDPTradeoff_def (ε δ : ℝ) :
+    approxDPTradeoff ε δ = fun α ↦
+      max 0 (max (1 - δ - Real.exp ε * α) (Real.exp (-ε) * (1 - δ - α))) :=
+  (rfl)
+
+/-- Pointwise unfolding of `PaperLib.InformationTheory.approxDPTradeoff`. -/
+@[simp, grind =] lemma approxDPTradeoff_apply (ε δ α : ℝ) :
+    approxDPTradeoff ε δ α =
+      max 0 (max (1 - δ - Real.exp ε * α) (Real.exp (-ε) * (1 - δ - α))) :=
+  (rfl)
+
 end TradeoffFunctionAxioms
 
 /-! ### $f$-differential privacy and Rényi differential privacy -/
 
 section PrivacyDefinitions
 
+/-- A randomized mechanism $M : D \to \mathrm{Measure}\,Y$ is relationally $f$-differentially
+private (`IsRelationFDP R f M`) with respect to adjacency relation `R : D → D → Prop` if for all
+$d, d' \in D$ with `R d d'` and all $\alpha \in [0, 1]$,
+$f(\alpha) \le T(M(d), M(d'))(\alpha)$. -/
+def IsRelationFDP {D Y : Type*} [MeasurableSpace Y]
+    (R : D → D → Prop) (f : ℝ → ℝ) (M : D → Measure Y) : Prop :=
+  ∀ ⦃d d' : D⦄, R d d' → ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeoff (M d) (M d') α
+
+/-- Definitional unfolding of `PaperLib.InformationTheory.IsRelationFDP`. -/
+lemma isRelationFDP_def {D Y : Type*} [MeasurableSpace Y]
+    (R : D → D → Prop) (f : ℝ → ℝ) (M : D → Measure Y) :
+    IsRelationFDP R f M = (∀ ⦃d d' : D⦄, R d d' →
+      ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeoff (M d) (M d') α) := (rfl)
+
+/-- Equivalence characterization of `PaperLib.InformationTheory.IsRelationFDP`. -/
+@[grind =] lemma isRelationFDP_iff {D Y : Type*} [MeasurableSpace Y]
+    {R : D → D → Prop} {f : ℝ → ℝ} {M : D → Measure Y} :
+    IsRelationFDP R f M ↔ ∀ ⦃d d' : D⦄, R d d' →
+      ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeoff (M d) (M d') α := (Iff.rfl)
+
+/-- Pointwise monotonicity of relational $f$-differential privacy: if $M$ is $f$-DP under $R$
+and $g(\alpha) \le f(\alpha)$ on $[0, 1]$, then $M$ is $g$-DP under $R$. -/
+lemma IsRelationFDP.mono {D Y : Type*} [MeasurableSpace Y] {R : D → D → Prop} {f g : ℝ → ℝ}
+    {M : D → Measure Y} (hf : IsRelationFDP R f M)
+    (hle : ∀ α ∈ Icc (0 : ℝ) 1, g α ≤ f α) : IsRelationFDP R g M :=
+  fun _ _ hAdj α hα ↦ (hle α hα).trans (hf hAdj α hα)
+
+/-- Tradeoff lower bound projection $f(\alpha) \le T(M(d), M(d'))(\alpha)$ from
+`PaperLib.InformationTheory.IsRelationFDP`. -/
+lemma IsRelationFDP.le_tradeoff {D Y : Type*} [MeasurableSpace Y] {R : D → D → Prop}
+    {f : ℝ → ℝ} {M : D → Measure Y} (hf : IsRelationFDP R f M) {d d' : D}
+    (hAdj : R d d') {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
+    f α ≤ tradeoff (M d) (M d') α := hf hAdj α hα
+
+/-- Tradeoff lower bound projection $T(M(d), M(d'))(\alpha) \ge f(\alpha)$ from
+`PaperLib.InformationTheory.IsRelationFDP`. -/
+lemma IsRelationFDP.tradeoff_ge {D Y : Type*} [MeasurableSpace Y] {R : D → D → Prop}
+    {f : ℝ → ℝ} {M : D → Measure Y} (hf : IsRelationFDP R f M) {d d' : D}
+    (hAdj : R d d') {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
+    tradeoff (M d) (M d') α ≥ f α := hf hAdj α hα
+
+/-- Relation contravariance for `PaperLib.InformationTheory.IsRelationFDP`. -/
+lemma IsRelationFDP.anti_rel {D Y : Type*} [MeasurableSpace Y] {R₁ R₂ : D → D → Prop}
+    {f : ℝ → ℝ} {M : D → Measure Y} (hf : IsRelationFDP R₂ f M)
+    (hR : ∀ d d' : D, R₁ d d' → R₂ d d') : IsRelationFDP R₁ f M :=
+  fun _ _ hAdj α hα ↦ hf (hR _ _ hAdj) α hα
+
+/-- Test-error lower bound from relational $f$-differential privacy: for any randomized test
+$\varphi$ with $\beta_\varphi(M(d)) \le \alpha$, we have
+$f(\alpha) \le 1 - \beta_\varphi(M(d'))$. -/
+lemma IsRelationFDP.le_one_sub_testPower {D Y : Type*} [MeasurableSpace Y] {R : D → D → Prop}
+    {f : ℝ → ℝ} {M : D → Measure Y} [∀ d, IsFiniteMeasure (M d)]
+    (hf : IsRelationFDP R f M) {d d' : D} (hAdj : R d d') {α : ℝ}
+    (hα : α ∈ Icc (0 : ℝ) 1) {φ : Y → ℝ} (hφ : IsRandomizedTest φ)
+    (hφP : testPower φ (M d) ≤ α) :
+    f α ≤ 1 - testPower φ (M d') := by
+  refine (hf.le_tradeoff hAdj hα).trans ?_
+  rw [tradeoff_def]
+  refine csInf_le ⟨1 - (M d').real univ, ?_⟩ ⟨φ, ⟨hφ, hφP⟩, rfl⟩
+  rintro _ ⟨ψ, ⟨hψ, _⟩, rfl⟩
+  have hle : testPower ψ (M d') ≤ (M d').real univ := by
+    rw [testPower_def]
+    exact (integral_mono (hψ.integrable (M d')) (integrable_const 1) hψ.le_one).trans_eq (by simp)
+  linarith
+
 /-- A randomized mechanism $M : (\mathrm{Fin}\,n \to Z) \to \mathrm{Measure}\,Y$ is
 $f$-differentially private (`IsFDP f M`) if for all adjacent datasets $S, S'$ and all
 $\alpha \in [0, 1]$, $f(\alpha) \le T(M(S), M(S'))(\alpha)$. -/
 def IsFDP {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
     (f : ℝ → ℝ) (M : (Fin n → Z) → Measure Y) : Prop :=
-  ∀ ⦃S S' : Fin n → Z⦄, AdjacentDatasets S S' →
-    ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeoff (M S) (M S') α
+  IsRelationFDP AdjacentDatasets f M
 
 /-- Definitional unfolding of `PaperLib.InformationTheory.IsFDP`. -/
 lemma isFDP_def {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
@@ -213,33 +314,39 @@ lemma isFDP_def {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
     IsFDP f M ↔ ∀ ⦃S S' : Fin n → Z⦄, AdjacentDatasets S S' →
       ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeoff (M S) (M S') α := (Iff.rfl)
 
+/-- On `Fin n → Z` under `AdjacentDatasets`, `IsFDP f M` agrees with
+`IsRelationFDP AdjacentDatasets f M`. -/
+lemma isFDP_iff_isRelationFDP {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
+    (f : ℝ → ℝ) (M : (Fin n → Z) → Measure Y) :
+    IsFDP f M ↔ IsRelationFDP AdjacentDatasets f M := (Iff.rfl)
+
 /-- Pointwise monotonicity of $f$-differential privacy: if $M$ is $f$-DP and $g(\alpha) \le
 f(\alpha)$ on $[0, 1]$, then $M$ is $g$-DP. -/
 lemma IsFDP.mono {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {f g : ℝ → ℝ}
     {M : (Fin n → Z) → Measure Y} (hf : IsFDP f M)
     (hle : ∀ α ∈ Icc (0 : ℝ) 1, g α ≤ f α) : IsFDP g M :=
-  fun _ _ hAdj α hα ↦ (hle α hα).trans (hf hAdj α hα)
+  IsRelationFDP.mono hf hle
 
 /-- Tradeoff lower bound projection $f(\alpha) \le T(M(S), M(S'))(\alpha)$ from
 `PaperLib.InformationTheory.IsFDP`. -/
 lemma IsFDP.le_tradeoff {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {f : ℝ → ℝ}
     {M : (Fin n → Z) → Measure Y} (hf : IsFDP f M) {S S' : Fin n → Z}
     (hAdj : AdjacentDatasets S S') {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
-    f α ≤ tradeoff (M S) (M S') α := hf hAdj α hα
+    f α ≤ tradeoff (M S) (M S') α := IsRelationFDP.le_tradeoff hf hAdj hα
 
 /-- Tradeoff lower bound projection $T(M(S), M(S'))(\alpha) \ge f(\alpha)$ from
 `PaperLib.InformationTheory.IsFDP`. -/
 lemma IsFDP.tradeoff_ge {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {f : ℝ → ℝ}
     {M : (Fin n → Z) → Measure Y} (hf : IsFDP f M) {S S' : Fin n → Z}
     (hAdj : AdjacentDatasets S S') {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
-    tradeoff (M S) (M S') α ≥ f α := hf hAdj α hα
+    tradeoff (M S) (M S') α ≥ f α := IsRelationFDP.tradeoff_ge hf hAdj hα
 
 /-- Symmetric tradeoff lower bound $f(\alpha) \le T(M(S'), M(S))(\alpha)$ from
 `PaperLib.InformationTheory.IsFDP`. -/
 lemma IsFDP.le_tradeoff_symm {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {f : ℝ → ℝ}
     {M : (Fin n → Z) → Measure Y} (hf : IsFDP f M) {S S' : Fin n → Z}
     (hAdj : AdjacentDatasets S S') {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
-    f α ≤ tradeoff (M S') (M S) α := hf hAdj.symm α hα
+    f α ≤ tradeoff (M S') (M S) α := IsRelationFDP.le_tradeoff hf hAdj.symm hα
 
 /-- Test-error lower bound from $f$-differential privacy: for any randomized test $\varphi$ with
 $\beta_\varphi(M(S)) \le \alpha$, we have $f(\alpha) \le 1 - \beta_\varphi(M(S'))$. -/
@@ -247,22 +354,59 @@ lemma IsFDP.le_one_sub_testPower {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSp
     {M : (Fin n → Z) → Measure Y} [∀ S, IsFiniteMeasure (M S)] (hf : IsFDP f M)
     {S S' : Fin n → Z} (hAdj : AdjacentDatasets S S') {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1)
     {φ : Y → ℝ} (hφ : IsRandomizedTest φ) (hφP : testPower φ (M S) ≤ α) :
-    f α ≤ 1 - testPower φ (M S') := by
-  refine (hf.le_tradeoff hAdj hα).trans ?_
-  rw [tradeoff_def]
-  refine csInf_le ⟨1 - (M S').real univ, ?_⟩ ⟨φ, ⟨hφ, hφP⟩, rfl⟩
-  rintro _ ⟨ψ, ⟨hψ, _⟩, rfl⟩
-  have hle : testPower ψ (M S') ≤ (M S').real univ := by
-    rw [testPower_def]
-    exact (integral_mono (hψ.integrable (M S')) (integrable_const 1) hψ.le_one).trans_eq (by simp)
-  linarith
+    f α ≤ 1 - testPower φ (M S') :=
+  IsRelationFDP.le_one_sub_testPower hf hAdj hα hφ hφP
+
+/-- A randomized mechanism $M : D \to \mathrm{Measure}\,Y$ is relationally
+$(\alpha, \gamma)$-Rényi differentially private (`IsRelRenyiDP Adj α γ M`) with respect to a binary
+relation $\mathrm{Adj}$ on $D$, order $\alpha \in [0, \infty]$, and budget $\gamma \in [0, \infty]$
+if $D_\alpha(M(d) \Vert M(d')) \le \gamma$ whenever $\mathrm{Adj}(d, d')$. -/
+@[expose] def IsRelRenyiDP {D Y : Type*} [MeasurableSpace Y]
+    (Adj : D → D → Prop) (α γ : ℝ≥0∞) (M : D → Measure Y) : Prop :=
+  ∀ ⦃d d' : D⦄, Adj d d' → renyiDiv α (M d) (M d') ≤ γ
+
+/-- Definitional unfolding of `PaperLib.InformationTheory.IsRelRenyiDP`. -/
+lemma isRelRenyiDP_def {D Y : Type*} [MeasurableSpace Y]
+    (Adj : D → D → Prop) (α γ : ℝ≥0∞) (M : D → Measure Y) :
+    IsRelRenyiDP Adj α γ M = (∀ ⦃d d' : D⦄, Adj d d' → renyiDiv α (M d) (M d') ≤ γ) := (rfl)
+
+/-- Equivalence characterization of `PaperLib.InformationTheory.IsRelRenyiDP`. -/
+@[grind =] lemma isRelRenyiDP_iff {D Y : Type*} [MeasurableSpace Y]
+    {Adj : D → D → Prop} {α γ : ℝ≥0∞} {M : D → Measure Y} :
+    IsRelRenyiDP Adj α γ M ↔ ∀ ⦃d d' : D⦄, Adj d d' → renyiDiv α (M d) (M d') ≤ γ := (Iff.rfl)
+
+/-- Rényi divergence bound projection from `PaperLib.InformationTheory.IsRelRenyiDP`. -/
+lemma IsRelRenyiDP.renyiDiv_le {D Y : Type*} [MeasurableSpace Y] {Adj : D → D → Prop}
+    {α γ : ℝ≥0∞} {M : D → Measure Y} (h : IsRelRenyiDP Adj α γ M) {d d' : D}
+    (hAdj : Adj d d') : renyiDiv α (M d) (M d') ≤ γ :=
+  h hAdj
+
+/-- Monotonicity of relational Rényi differential privacy in the divergence budget $\gamma$. -/
+lemma IsRelRenyiDP.mono {D Y : Type*} [MeasurableSpace Y] {Adj : D → D → Prop} {α γ₁ γ₂ : ℝ≥0∞}
+    {M : D → Measure Y} (h : IsRelRenyiDP Adj α γ₁ M) (hγ : γ₁ ≤ γ₂) :
+    IsRelRenyiDP Adj α γ₂ M :=
+  fun _ _ hAdj ↦ (h hAdj).trans hγ
+
+/-- Contravariance of relational Rényi differential privacy in the adjacency relation. -/
+lemma IsRelRenyiDP.anti_rel {D Y : Type*} [MeasurableSpace Y] {Adj₁ Adj₂ : D → D → Prop}
+    {α γ : ℝ≥0∞} {M : D → Measure Y} (h : IsRelRenyiDP Adj₂ α γ M)
+    (hrel : ∀ ⦃d d' : D⦄, Adj₁ d d' → Adj₂ d d') :
+    IsRelRenyiDP Adj₁ α γ M :=
+  fun _ _ hAdj ↦ h (hrel hAdj)
+
+/-- Any input-independent probability-measure mechanism satisfies relational
+$(\alpha, \gamma)$-Rényi differential privacy. -/
+lemma isRelRenyiDP_const {D Y : Type*} [MeasurableSpace Y] (Adj : D → D → Prop)
+    (α γ : ℝ≥0∞) (μ : Measure Y) [IsProbabilityMeasure μ] :
+    IsRelRenyiDP Adj α γ (fun _ ↦ μ) :=
+  fun _ _ _ ↦ by rw [renyiDiv_self]; exact zero_le
 
 /-- A randomized mechanism $M : (\mathrm{Fin}\,n \to Z) \to \mathrm{Measure}\,Y$ is
 $(\alpha, \varepsilon)$-Rényi differentially private (`IsRenyiDP α ε M`) if
 $D_\alpha(M(S) \Vert M(S')) \le \varepsilon$ for all adjacent datasets $S, S'$. -/
 def IsRenyiDP {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
     (α : ℝ≥0∞) (ε : ℝ) (M : (Fin n → Z) → Measure Y) : Prop :=
-  ∀ ⦃S S' : Fin n → Z⦄, AdjacentDatasets S S' → renyiDiv α (M S) (M S') ≤ ENNReal.ofReal ε
+  IsRelRenyiDP AdjacentDatasets α (ENNReal.ofReal ε) M
 
 /-- Definitional unfolding of `PaperLib.InformationTheory.IsRenyiDP`. -/
 lemma isRenyiDP_def {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
@@ -276,17 +420,23 @@ lemma isRenyiDP_def {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
     IsRenyiDP α ε M ↔ ∀ ⦃S S' : Fin n → Z⦄, AdjacentDatasets S S' →
       renyiDiv α (M S) (M S') ≤ ENNReal.ofReal ε := (Iff.rfl)
 
+/-- Equivalence between `IsRenyiDP` and `IsRelRenyiDP AdjacentDatasets`. -/
+lemma isRenyiDP_iff_isRelRenyiDP {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y]
+    (α : ℝ≥0∞) (ε : ℝ) (M : (Fin n → Z) → Measure Y) :
+    IsRenyiDP α ε M ↔ IsRelRenyiDP AdjacentDatasets α (ENNReal.ofReal ε) M :=
+  Iff.rfl
+
 /-- Monotonicity of Rényi differential privacy in the divergence budget $\varepsilon$. -/
 lemma IsRenyiDP.mono {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {α : ℝ≥0∞}
     {ε₁ ε₂ : ℝ} {M : (Fin n → Z) → Measure Y} (h : IsRenyiDP α ε₁ M) (hε : ε₁ ≤ ε₂) :
     IsRenyiDP α ε₂ M :=
-  fun _ _ hAdj ↦ (h hAdj).trans (ENNReal.ofReal_le_ofReal hε)
+  IsRelRenyiDP.mono h (ENNReal.ofReal_le_ofReal hε)
 
 /-- Rényi divergence bound projection from `PaperLib.InformationTheory.IsRenyiDP`. -/
 lemma IsRenyiDP.renyiDiv_le {Z : Type*} {n : ℕ} {Y : Type*} [MeasurableSpace Y] {α : ℝ≥0∞}
     {ε : ℝ} {M : (Fin n → Z) → Measure Y} (h : IsRenyiDP α ε M) {S S' : Fin n → Z}
     (hAdj : AdjacentDatasets S S') : renyiDiv α (M S) (M S') ≤ ENNReal.ofReal ε :=
-  h hAdj
+  IsRelRenyiDP.renyiDiv_le h hAdj
 
 end PrivacyDefinitions
 
@@ -321,6 +471,33 @@ lemma isTradeoffFunction_max_zero_one_sub_two_mul :
     fun x _ y _ hxy ↦ max_le_max le_rfl (by linarith),
     (continuous_const.max (continuous_const.sub (continuous_const.mul continuous_id))).continuousOn,
     fun α hα ↦ ⟨le_max_left _ _, max_le (sub_nonneg.mpr hα.2) (by linarith [hα.1])⟩⟩
+
+/-- For $\varepsilon \ge 0$ and $\delta \ge 0$, `approxDPTradeoff ε δ` is a canonical tradeoff
+function. -/
+theorem isTradeoffFunction_approxDPTradeoff {ε δ : ℝ} (hε : 0 ≤ ε) (hδ : 0 ≤ δ) :
+    IsTradeoffFunction (approxDPTradeoff ε δ) := by
+  have hlin1 : ConvexOn ℝ (Icc (0 : ℝ) 1) (fun α : ℝ ↦ 1 - δ - Real.exp ε * α) :=
+    ⟨convex_Icc 0 1, fun x _ y _ a b _ _ hab ↦ by
+      simp only [smul_eq_mul]
+      exact le_of_eq (by linear_combination -(1 - δ) * hab)⟩
+  have hlin2 : ConvexOn ℝ (Icc (0 : ℝ) 1) (fun α : ℝ ↦ Real.exp (-ε) * (1 - δ - α)) :=
+    ⟨convex_Icc 0 1, fun x _ y _ a b _ _ hab ↦ by
+      simp only [smul_eq_mul]
+      exact le_of_eq (by linear_combination -(Real.exp (-ε) * (1 - δ)) * hab)⟩
+  refine ⟨(convexOn_const 0 (convex_Icc 0 1)).sup (hlin1.sup hlin2), fun x _ y _ hxy ↦ ?_, ?_,
+    fun x hx ↦ ?_⟩
+  · simp only [approxDPTradeoff_apply]
+    exact max_le_max le_rfl (max_le_max
+      (by linarith [mul_le_mul_of_nonneg_left hxy (Real.exp_nonneg ε)])
+      (mul_le_mul_of_nonneg_left (by linarith) (Real.exp_nonneg (-ε))))
+  · rw [approxDPTradeoff_def]
+    exact (by fun_prop : Continuous fun α : ℝ ↦
+      max 0 (max (1 - δ - Real.exp ε * α) (Real.exp (-ε) * (1 - δ - α)))).continuousOn
+  · simp only [approxDPTradeoff_apply, le_max_iff, max_le_iff]
+    refine ⟨Or.inl le_rfl, by linarith [hx.2], ⟨by nlinarith [hx.1, Real.one_le_exp hε], ?_⟩⟩
+    rcases le_or_gt (1 - δ - x) 0 with hneg | hpos
+    · exact (mul_nonpos_of_nonneg_of_nonpos (Real.exp_nonneg (-ε)) hneg).trans (by linarith [hx.2])
+    · nlinarith [Real.exp_le_one_iff.mpr (neg_nonpos.mpr hε)]
 
 /-- Positive witness for `PaperLib.InformationTheory.IsTradeoffFunction`. -/
 lemma exists_isTradeoffFunction : ∃ f : ℝ → ℝ, IsTradeoffFunction f :=

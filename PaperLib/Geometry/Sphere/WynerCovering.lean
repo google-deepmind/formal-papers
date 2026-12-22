@@ -80,6 +80,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Combinatorics*, Springer, 2003, 235–251, `doi:10.1007/978-3-642-55566-4_10`.
 * I. Dumer, *Covering spheres with spheres*, Discrete Comput. Geom. **38** (2007), 665–679,
   `doi:10.1007/s00454-007-9000-7`.
+* Bardia Zadeh, George A. Constantinides, *Direction-Preserving Number Representations*,
+  arXiv:2605.07662 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -417,8 +419,8 @@ private lemma exists_greedy_cap_step {n : ℕ} (hn : 3 ≤ n)
   let A : Set (S × S) :=
     {p : S × S | r ≤ ⟪(p.2 : E), (p.1 : E)⟫_ℝ} ∩ (Prod.snd ⁻¹' Uᶜ)
   have hcont : Continuous (fun p : S × S ↦ ⟪(p.2 : E), (p.1 : E)⟫_ℝ) :=
-    (continuous_subtype_val.comp continuous_snd).inner
-      (continuous_subtype_val.comp continuous_fst)
+    (continuous_subtypeVal.comp continuous_snd).inner
+      (continuous_subtypeVal.comp continuous_fst)
   have hA : MeasurableSet A :=
     (isClosed_le continuous_const hcont).measurableSet.inter (measurable_snd hU.compl)
   let f : S → S → ENNReal := fun x y ↦ A.indicator (1 : S × S → ENNReal) (x, y)
@@ -556,7 +558,7 @@ private lemma exists_greedy_cap_cover {n : ℕ} (hn : 3 ≤ n) (r : ℝ) (k : �
   refine ⟨C, hcard, hpow.trans ?_⟩
   have hexp : 1 - μ ≤ Real.exp (-μ) := by linarith [Real.add_one_le_exp (-μ)]
   calc (1 - μ) ^ k ≤ (Real.exp (-μ)) ^ k := pow_le_pow_left₀ h1m_nn hexp k
-    _ = Real.exp (-(k : ℝ) * μ) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ = Real.exp (-(k : ℝ) * μ) := by rw [← Real.exp_natCast_mul]; ring_nf
 
 private lemma univ_subset_iUnion_closedSphericalCap_of_measure_lt {n : ℕ} (hn : 3 ≤ n)
     (C : Finset (Metric.sphere (0 : EuclideanSpace ℝ (Fin n)) 1))

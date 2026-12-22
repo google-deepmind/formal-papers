@@ -5,9 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import PaperLib.Analysis.Matrix.TransientGrowth.Basic
 public import PaperLib.LinearAlgebra.Matrix.Metzler
 public import PaperLib.LinearAlgebra.Matrix.PerronFrobeniusLimit
 
+import PaperLib.LinearAlgebra.Matrix.MetzlerSpectrum
 import PaperLib.LinearAlgebra.Matrix.Substochastic
 
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -24,8 +26,9 @@ import Mathlib.Topology.Algebra.InfiniteSum.Order
 
 This module develops spectral and semigroup Perron–Frobenius theory for finite-dimensional
 irreducible Metzler (essentially nonnegative) matrices, reusing
-`PaperLib.LinearAlgebra.Matrix.Metzler`, `PaperLib.LinearAlgebra.Matrix.Substochastic`, and
-`PaperLib.LinearAlgebra.Matrix.PerronFrobeniusLimit`:
+`PaperLib.Analysis.Matrix.TransientGrowth.Basic`, `PaperLib.LinearAlgebra.Matrix.Metzler`,
+`PaperLib.LinearAlgebra.Matrix.MetzlerSpectrum`, `PaperLib.LinearAlgebra.Matrix.Substochastic`,
+and `PaperLib.LinearAlgebra.Matrix.PerronFrobeniusLimit`:
 
 1. **Linear ODE semigroup flow & uniqueness on `[0, ∞)`**: coordinate-space differentiation of
    `t ↦ NormedSpace.exp (t • A) *ᵥ x₀` (`Matrix.MetzlerPerron.hasDerivAt_exp_smul_mulVec`),
@@ -39,10 +42,11 @@ irreducible Metzler (essentially nonnegative) matrices, reusing
    characterization by shifted primitivity
    (`Matrix.isIrreducibleMetzler_iff_exists_isPrimitive_add_smul_one`).
 3. **Frobenius eigenvalue, Perron projection, and spectral gap**: the canonical shift
-   `Matrix.metzlerShift`, shift-invariant dominant eigenvalue `Matrix.frobeniusEig`, strictly
-   positive rank-one Perron projection `Matrix.IsIrreducibleMetzler.perronProjection`, normalized
-   positive right/left eigenpair uniqueness, uniqueness among nonnegative eigenvectors, and strict
-   spectral gap `μ.re < A.frobeniusEig` for all `μ ≠ A.frobeniusEig`
+   `Matrix.metzlerShift`, shift-invariant dominant eigenvalue `Matrix.frobeniusEig` (bridged to
+   `Matrix.spectralAbscissa`), strictly positive rank-one Perron projection
+   `Matrix.IsIrreducibleMetzler.perronProjection`, normalized positive right/left eigenpair
+   uniqueness, uniqueness among nonnegative eigenvectors, and strict spectral gap
+   `μ.re < A.frobeniusEig` for all `μ ≠ A.frobeniusEig`
    (`Matrix.IsIrreducibleMetzler.re_lt_frobeniusEig_of_mem_spectrum`).
 4. **Semigroup positivity and exponential convergence**: forward positivity of `exp (t • A) *ᵥ x₀`
    for general Metzler matrices (`Matrix.IsMetzler.exp_smul_mulVec_pos`), entrywise strict
@@ -70,7 +74,8 @@ irreducible Metzler (essentially nonnegative) matrices, reusing
   `Matrix.IsIrreducibleMetzler.isPrimitive_add_smul_one`,
   `Matrix.isIrreducibleMetzler_iff_exists_isPrimitive_add_smul_one`.
 * `Matrix.metzlerShift`, `Matrix.metzlerShift_def`, `Matrix.frobeniusEig`,
-  `Matrix.frobeniusEig_def`, `Matrix.IsIrreducibleMetzler.perronProjection`,
+  `Matrix.frobeniusEig_def`, `Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa`,
+  `Matrix.IsIrreducibleMetzler.perronProjection`,
   `Matrix.IsIrreducibleMetzler.perronProjection_def`,
   `Matrix.IsIrreducibleMetzler.perronRoot_sub_eq_frobeniusEig`,
   `Matrix.IsIrreducibleMetzler.frobeniusEig_add_smul_one`,
@@ -92,9 +97,14 @@ irreducible Metzler (essentially nonnegative) matrices, reusing
   `Matrix.IsIrreducibleMetzler.tendsto_exp_neg_smul_exp_mulVec`.
 * `Matrix.finTwoIrreducibleMetzlerNegDiag`, `Matrix.finTwoIrreducibleMetzlerNegDiag_properties`,
   `Matrix.identity_fin_two_metzler_sharpness`.
+
+## References
+
+* Eduardo D. Sontag, *A concept of antifragility for dynamical systems*, arXiv:2410.17953 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set
 open scoped Matrix Topology
@@ -110,28 +120,27 @@ namespace MetzlerPerron
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
 private noncomputable def endCLM : Matrix n n ℝ ≃ₐ[ℝ] ((n → ℝ) →L[ℝ] (n → ℝ)) where
-  toFun A := (Matrix.toLin' A).toContinuousLinearMap
+  toFun A := A.mulVecLin.toContinuousLinearMap
   invFun T := LinearMap.toMatrix' T.toLinearMap
-  left_inv A := LinearMap.toMatrix'_toLin' A
+  left_inv A := Matrix.toMatrix'_mulVecLin A
   right_inv T := by
     ext x i
-    change (Matrix.toLin' (LinearMap.toMatrix' T.toLinearMap) x) i = T x i
-    rw [Matrix.toLin'_toMatrix']
+    change ((LinearMap.toMatrix' T.toLinearMap).mulVecLin x) i = T x i
+    rw [LinearMap.mulVecLin_toMatrix']
     rfl
   map_mul' A B := by
     ext x i
-    change (Matrix.toLin' (A * B) x) i = (Matrix.toLin' A (Matrix.toLin' B x)) i
-    rw [Matrix.toLin'_mul]
+    change ((A * B).mulVecLin x) i = (A.mulVecLin (B.mulVecLin x)) i
+    rw [Matrix.mulVecLin_mul]
     rfl
   map_add' A B := by
     ext x i
-    change (Matrix.toLin' (A + B) x) i = (Matrix.toLin' A x) i + (Matrix.toLin' B x) i
+    change ((A + B).mulVecLin x) i = (A.mulVecLin x) i + (B.mulVecLin x) i
     simp
-  commutes' c := by
+  map_smul' c A := by
     ext x i
-    change (Matrix.toLin' (algebraMap ℝ (Matrix n n ℝ) c) x) i =
-      (algebraMap ℝ ((n → ℝ) →L[ℝ] (n → ℝ)) c x) i
-    simp [Algebra.algebraMap_eq_smul_one]
+    change ((c • A).mulVecLin x) i = c * (A.mulVecLin x) i
+    simp
 
 private lemma endCLM_apply_single (A : Matrix n n ℝ) (i j : n) :
     endCLM A (Pi.single j 1) i = A i j := by
@@ -283,6 +292,7 @@ variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [LinearOrder R]
 /-- A square matrix `A : Matrix n n R` is an **irreducible Metzler matrix** if `A` is Metzler
 (`∀ i j, i ≠ j → 0 ≤ A i j`) and there exist a scalar `r : R` and a positive integer `k > 0` such
 that every entry of `(r • 1 + A) ^ k` is strictly positive. -/
+@[expose]
 def IsIrreducibleMetzler (A : Matrix n n R) : Prop :=
   A.IsMetzler ∧ ∃ r : R, ∃ k : ℕ, 0 < k ∧ ∀ i j, 0 < ((r • (1 : Matrix n n R) + A) ^ k) i j
 
@@ -464,6 +474,7 @@ variable {n : Type*} [Fintype n]
 
 /-- Canonical positive shift `1 + ∑ i, max (-A i i) 0` ensuring `A + A.metzlerShift • 1` is
 entrywise nonnegative with diagonal entries at least `1` whenever `A` is Metzler. -/
+@[expose]
 noncomputable def metzlerShift (A : Matrix n n ℝ) : ℝ :=
   1 + ∑ i : n, max (-A i i) 0
 
@@ -504,11 +515,13 @@ theorem IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one {A : Matrix n n �
 theorem IsIrreducibleMetzler.isPrimitive_add_metzlerShift {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) :
     (A + A.metzlerShift • (1 : Matrix n n ℝ)).IsPrimitive :=
-  hA.isPrimitive_add_smul_one hA.isMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one
+  hA.isPrimitive_add_smul_one
+    (_root_.Matrix.IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one hA.isMetzler)
     fun i ↦ lt_of_lt_of_le zero_lt_one (one_le_add_metzlerShift_smul_one_diag A i)
 
 /-- The **Frobenius eigenvalue** of a real matrix `A`, defined via its canonical nonnegative shift
 as `(A + A.metzlerShift • 1).perronRoot - A.metzlerShift`. -/
+@[expose]
 noncomputable def frobeniusEig (A : Matrix n n ℝ) : ℝ :=
   (A + A.metzlerShift • (1 : Matrix n n ℝ)).perronRoot - A.metzlerShift
 
@@ -519,9 +532,18 @@ section NonemptyReal
 
 variable [Nonempty n]
 
+/-- For any Metzler matrix `A` on a nonempty finite index type, `A.frobeniusEig` agrees with the
+canonical spectral abscissa `A.spectralAbscissa`. -/
+theorem IsMetzler.frobeniusEig_eq_spectralAbscissa {A : Matrix n n ℝ} (hA : A.IsMetzler) :
+    A.frobeniusEig = A.spectralAbscissa := by
+  rw [frobeniusEig_def]
+  exact (PaperLib.Matrix.spectralAbscissa_eq_perronRoot_add_smul_one_sub
+    (_root_.Matrix.IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one hA)).1.symm
+
 /-- The **Perron projection** of an irreducible Metzler matrix `A` on a nonempty finite index type,
 defined as the canonical rank-one Perron projection of the primitive matrix
 `A + A.metzlerShift • 1`. -/
+@[expose]
 noncomputable def IsIrreducibleMetzler.perronProjection {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) : Matrix n n ℝ :=
   hA.isPrimitive_add_metzlerShift.isIrreducible.perronProjection
@@ -535,50 +557,20 @@ irreducible, `B.perronRoot - β = A.frobeniusEig`. -/
 theorem IsIrreducibleMetzler.perronRoot_sub_eq_frobeniusEig {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) {β : ℝ} (hB : (A + β • (1 : Matrix n n ℝ)).IsIrreducible) :
     (A + β • (1 : Matrix n n ℝ)).perronRoot - β = A.frobeniusEig := by
-  let α := A.metzlerShift
-  let B₀ := A + α • (1 : Matrix n n ℝ)
-  let B := A + β • (1 : Matrix n n ℝ)
-  obtain ⟨r₀, _, hr₀_eq, v, _, hv, _, hB₀v, _, _⟩ :=
-    hA.isPrimitive_add_metzlerShift.isIrreducible.exists_normalized_perron_eigenvectors
-  have hBv : B *ᵥ v = (r₀ - α + β) • v := by
-    calc B *ᵥ v = (B₀ + (β - α) • (1 : Matrix n n ℝ)) *ᵥ v := by
-          congr 1; ext a b; simp [B, B₀, sub_eq_add_neg]; ring
-      _ = B₀ *ᵥ v + (β - α) • v := by rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
-      _ = r₀ • v + (β - α) • v := by rw [hB₀v]
-      _ = (r₀ - α + β) • v := by rw [← add_smul]; congr 1; ring
-  obtain ⟨i₀⟩ := ‹Nonempty n›
-  have hnn_val : 0 ≤ r₀ - α + β := by
-    have hprod : 0 ≤ (B *ᵥ v) i₀ := by
-      rw [Matrix.mulVec, dotProduct]
-      exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hB.nonneg i₀ j) (hv j).le
-    rw [hBv, Pi.smul_apply, smul_eq_mul] at hprod
-    exact nonneg_of_mul_nonneg_left hprod (hv i₀)
-  have hper := perronRoot_eq_of_isIrreducible_mulVec hB hnn_val hv hBv
-  rw [hper, frobeniusEig_def, ← hr₀_eq]
-  change (r₀ - α + β) - β = r₀ - α
-  ring
+  rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hA.isMetzler)]
+  exact (PaperLib.Matrix.spectralAbscissa_eq_perronRoot_add_smul_one_sub
+    fun i j ↦ hB.nonneg i j).1.symm
 
 /-- Translation law for `Matrix.frobeniusEig`: `(A + c • 1).frobeniusEig = A.frobeniusEig + c`. -/
 @[simp, grind =]
 theorem IsIrreducibleMetzler.frobeniusEig_add_smul_one {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) (c : ℝ) :
     (A + c • (1 : Matrix n n ℝ)).frobeniusEig = A.frobeniusEig + c := by
-  have hAc : (A + c • (1 : Matrix n n ℝ)).IsIrreducibleMetzler :=
-    (isIrreducibleMetzler_add_smul_one_iff A c).mpr hA
-  have hirr : ((A + c • (1 : Matrix n n ℝ)) + (A.metzlerShift - c) • 1).IsIrreducible := by
-    have heq : (A + c • (1 : Matrix n n ℝ)) + (A.metzlerShift - c) • 1 =
-        A + A.metzlerShift • 1 := by
-      ext a b; simp [sub_eq_add_neg]; ring
-    rw [heq]
-    exact hA.isPrimitive_add_metzlerShift.isIrreducible
-  have hsub := hAc.perronRoot_sub_eq_frobeniusEig hirr
-  have heq : (A + c • (1 : Matrix n n ℝ)) + (A.metzlerShift - c) • 1 = A + A.metzlerShift • 1 := by
-    ext a b; simp [sub_eq_add_neg]; ring
-  rw [heq] at hsub
-  have hfrobA : A.frobeniusEig =
-      (A + A.metzlerShift • (1 : Matrix n n ℝ)).perronRoot - A.metzlerShift :=
-    frobeniusEig_def A
-  linarith
+  have hAc : (A + c • (1 : Matrix n n ℝ)).IsMetzler :=
+    (isMetzler_add_smul_one_iff A c).mpr hA.isMetzler
+  rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hAc),
+    (_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hA.isMetzler)]
+  simpa using Matrix.spectralAbscissa_add_ofReal_smul_one A c
 
 /-- Normalized strictly positive right and left Frobenius eigenvectors `v, w` realizing
 `hA.perronProjection = vecMulVec v w`. -/
@@ -670,34 +662,6 @@ theorem IsIrreducibleMetzler.transpose_perronProjection {A : Matrix n n ℝ}
   exact hA.transpose.vecMulVec_eq_perronProjection hw hv hAw (by rwa [Matrix.transpose_transpose])
     (by rwa [dotProduct_comm])
 
-/-- Transposition preserves the Frobenius eigenvalue of an irreducible Metzler matrix. -/
-@[simp, grind =]
-theorem IsIrreducibleMetzler.frobeniusEig_transpose {A : Matrix n n ℝ}
-    (hA : A.IsIrreducibleMetzler) : Aᵀ.frobeniusEig = A.frobeniusEig := by
-  obtain ⟨v, w, hv, hw, _, _, hAw, _⟩ := hA.exists_normalized_perron_eigenvectors
-  let α := A.metzlerShift
-  let B := A + α • (1 : Matrix n n ℝ)
-  have hirrT : (Aᵀ + α • (1 : Matrix n n ℝ)).IsIrreducible := by
-    have heq : Aᵀ + α • (1 : Matrix n n ℝ) = Bᵀ := by
-      ext a b
-      by_cases hab : a = b
-      · subst hab; simp [B]
-      · simp [B, hab, Ne.symm hab]
-    rw [heq]
-    exact hA.isPrimitive_add_metzlerShift.isIrreducible.transpose
-  rw [← hA.transpose.perronRoot_sub_eq_frobeniusEig hirrT]
-  have hBTw : (Aᵀ + α • (1 : Matrix n n ℝ)) *ᵥ w = (A.frobeniusEig + α) • w := by
-    rw [Matrix.add_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec, hAw, ← add_smul]
-  have hnn : 0 ≤ A.frobeniusEig + α := by
-    obtain ⟨i₀⟩ := ‹Nonempty n›
-    have hprod : 0 ≤ ((Aᵀ + α • (1 : Matrix n n ℝ)) *ᵥ w) i₀ := by
-      rw [Matrix.mulVec, dotProduct]
-      exact Finset.sum_nonneg fun j _ ↦ mul_nonneg (hirrT.nonneg i₀ j) (hw j).le
-    rw [hBTw, Pi.smul_apply, smul_eq_mul] at hprod
-    exact nonneg_of_mul_nonneg_left hprod (hw i₀)
-  rw [perronRoot_eq_of_isIrreducible_mulVec hirrT hnn hw hBTw]
-  ring
-
 /-- Uniqueness of the Frobenius eigenvalue among real eigenvalues having a nonzero nonnegative
 eigenvector (in particular, any strictly positive eigenvector). -/
 theorem IsIrreducibleMetzler.frobeniusEig_eq_of_mulVec_eq_smul {A : Matrix n n ℝ}
@@ -718,20 +682,20 @@ theorem IsIrreducibleMetzler.frobeniusEig_eq_of_mulVec_eq_smul {A : Matrix n n �
     _ = A.frobeniusEig * (w ⬝ᵥ u) := by rw [smul_dotProduct, smul_eq_mul]
   exact mul_right_cancel₀ hwu_pos.ne' hpair
 
+/-- Transposition preserves the Frobenius eigenvalue of an irreducible Metzler matrix. -/
+@[simp, grind =]
+theorem IsIrreducibleMetzler.frobeniusEig_transpose {A : Matrix n n ℝ}
+    (hA : A.IsIrreducibleMetzler) : Aᵀ.frobeniusEig = A.frobeniusEig := by
+  obtain ⟨_, w, _, hw, _, _, hAw, _⟩ := hA.exists_normalized_perron_eigenvectors
+  exact (hA.transpose.frobeniusEig_eq_of_mulVec_eq_smul (fun i ↦ (hw i).le)
+    (fun h ↦ (hw (Classical.arbitrary n)).ne' (congrFun h _)) hAw).symm
+
 /-- The Frobenius eigenvalue `A.frobeniusEig` belongs to the complex spectrum of `A`. -/
 theorem IsIrreducibleMetzler.frobeniusEig_mem_spectrum {A : Matrix n n ℝ}
     (hA : A.IsIrreducibleMetzler) :
     (A.frobeniusEig : ℂ) ∈ spectrum ℂ (A.map Complex.ofReal) := by
-  obtain ⟨v, _, hv, _, _, hAv, _, _⟩ := hA.exists_normalized_perron_eigenvectors
-  obtain ⟨i₀⟩ := ‹Nonempty n›
-  refine mem_spectrum_iff_exists_mulVec_eq_smul.mpr ⟨fun i ↦ (v i : ℂ), ?_, ?_⟩
-  · intro h0
-    have h0' := congrFun h0 i₀
-    simp only [Pi.zero_apply, Complex.ofReal_eq_zero] at h0'
-    exact (hv i₀).ne' h0'
-  · ext i
-    have hi := congrArg Complex.ofReal (congrFun hAv i)
-    simpa [Matrix.mulVec, dotProduct, Complex.ofReal_sum] using hi
+  rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hA.isMetzler)]
+  exact PaperLib.Matrix.IsMetzler.ofReal_spectralAbscissa_mem_spectrum hA.isMetzler
 
 /-- **Strict spectral dominance**: every complex eigenvalue `μ ≠ A.frobeniusEig` of an irreducible
 Metzler matrix `A` satisfies `μ.re < A.frobeniusEig`. -/
@@ -812,7 +776,10 @@ theorem IsMetzler.exp_smul_diag_pos {A : Matrix n n ℝ} (hA : A.IsMetzler) {t :
     (i : n) : 0 < NormedSpace.exp (t • A) i i := by
   let α := A.metzlerShift
   let B := A + α • (1 : Matrix n n ℝ)
-  have hBnn : B.IsEntrywiseNonneg := hA.isEntrywiseNonneg_add_metzlerShift_smul_one
+  have
+    hBnn
+    : B.IsEntrywiseNonneg
+    := (_root_.Matrix.IsMetzler.isEntrywiseNonneg_add_metzlerShift_smul_one hA)
   have htsum : 1 ≤ NormedSpace.exp (t • B) i i := by
     rw [exp_apply_eq_tsum]
     have h0 : ((0 : ℕ).factorial : ℝ)⁻¹ * (((t • B) ^ 0) i i) = 1 := by simp
@@ -832,7 +799,7 @@ theorem IsMetzler.exp_smul_mulVec_pos {A : Matrix n n ℝ} (hA : A.IsMetzler) {t
     (isMetzler_iff_forall_exp_nonneg A).mp hA t ht
   rw [Matrix.mulVec, dotProduct]
   exact Finset.sum_pos' (fun j _ ↦ mul_nonneg (hexp_nn.apply i j) (hx₀ j).le)
-    ⟨i, Finset.mem_univ i, mul_pos (hA.exp_smul_diag_pos ht i) (hx₀ i)⟩
+    ⟨i, Finset.mem_univ i, mul_pos ((_root_.Matrix.IsMetzler.exp_smul_diag_pos hA) ht i) (hx₀ i)⟩
 
 /-- For an irreducible Metzler matrix `A` and any `t > 0`, **every** entry of
 `NormedSpace.exp (t • A)` is strictly positive. -/
@@ -859,7 +826,7 @@ theorem IsIrreducibleMetzler.exp_smul_pos {A : Matrix n n ℝ} (hA : A.IsIrreduc
 theorem IsIrreducibleMetzler.exp_smul_mulVec_pos {A : Matrix n n ℝ} (hA : A.IsIrreducibleMetzler)
     {t : ℝ} (ht : 0 ≤ t) {x₀ : n → ℝ} (hx₀ : ∀ i, 0 < x₀ i) (i : n) :
     0 < (NormedSpace.exp (t • A) *ᵥ x₀) i :=
-  hA.isMetzler.exp_smul_mulVec_pos ht hx₀ i
+  (_root_.Matrix.IsMetzler.exp_smul_mulVec_pos hA.isMetzler) ht hx₀ i
 
 private lemma hasSum_poissonWeight (ρ t : ℝ) :
     HasSum (fun m : ℕ ↦ Real.exp (-(ρ * t)) * ((ρ * t) ^ m / (m.factorial : ℝ))) 1 := by
@@ -1083,6 +1050,7 @@ section Witnesses
 
 /-- Concrete `2 × 2` negative-diagonal irreducible Metzler matrix `[[-3, 2], [1, -2]]` with exact
 Frobenius eigenvalue `-1` and Perron projection `[[1/3, 2/3], [1/3, 2/3]]`. -/
+@[expose]
 def finTwoIrreducibleMetzlerNegDiag : Matrix (Fin 2) (Fin 2) ℝ :=
   Matrix.of ![![(-3 : ℝ), 2], ![1, -2]]
 
@@ -1161,23 +1129,8 @@ theorem identity_fin_two_metzler_sharpness :
     have h01 := hrk 0 1
     rw [hpow, Matrix.smul_apply, Matrix.one_apply_ne (by decide), smul_zero] at h01
     exact lt_irrefl 0 h01
-  have hshift1 : (1 : Matrix (Fin 2) (Fin 2) ℝ).metzlerShift = 1 := by
-    rw [metzlerShift_def]
-    simp
   have hfrob : (1 : Matrix (Fin 2) (Fin 2) ℝ).frobeniusEig = 1 := by
-    rw [frobeniusEig_def, hshift1, one_smul]
-    let B : Matrix (Fin 2) (Fin 2) ℝ := 1 + (1 : Matrix (Fin 2) (Fin 2) ℝ)
-    have hBnn : ∀ i j, 0 ≤ B i j := fun i j ↦ by
-      fin_cases i <;> fin_cases j <;> simp [B]
-    have hrow : ∀ i : Fin 2, ∑ j : Fin 2, B i j = 2 := fun i ↦ by
-      fin_cases i <;> simp [B, Fin.sum_univ_two] <;> norm_num
-    have hle : 2 ≤ B.perronRoot := le_perronRoot_of_le_rowSum hBnn zero_le_two fun i ↦ (hrow i).ge
-    have hge : B.perronRoot ≤ 2 := le_of_forall_gt_imp_ge_of_dense fun θ hθ ↦ by
-      simpa using (perronRoot_lt_of_pow_rowSum_lt hBnn Nat.one_pos fun i ↦ by
-        rw [pow_one, hrow i]; exact hθ).le
-    have hper : B.perronRoot = 2 := le_antisymm hge hle
-    change B.perronRoot - 1 = 1
-    linarith
+    rw [(_root_.Matrix.IsMetzler.frobeniusEig_eq_spectralAbscissa hM), Matrix.spectralAbscissa_one]
   have hsemigroup : ∀ t : ℝ,
       Real.exp (-(1 * t)) • NormedSpace.exp (t • (1 : Matrix (Fin 2) (Fin 2) ℝ)) = 1 := by
     intro t

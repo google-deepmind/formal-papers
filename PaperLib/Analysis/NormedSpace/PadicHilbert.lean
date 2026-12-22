@@ -58,6 +58,11 @@ are complete, `NormedSpace.IsPadicHilbertSpace K X` asserts the existence of suc
   `NormedSpace.IsPadicInnerProduct.norm_two_sub_two_mul_le_inv_two_padic_two`,
   `NormedSpace.exists_unit_isotropic_padicPi_five_two`: Archimedean sharpness counterexample on
   `Fin 2 → ℝ`, dyadic $2$-adic unit-ball bound, and unit-norm isotropic witness in `Fin 2 → ℚ_[5]`.
+
+## References
+
+* K. Mahesh Krishna, *p-adic Delsarte-Goethals-Seidel-Kabatianskii-Levenshtein-Pfender Bound*,
+  arXiv:2503.05654 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

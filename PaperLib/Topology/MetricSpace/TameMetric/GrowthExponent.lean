@@ -74,6 +74,8 @@ exponent $b > 0$.
 - R. Engelking, *General Topology*, Heldermann Verlag, 1989, ISBN `3-88538-006-4`.
 - A. S. Kechris, *Classical Descriptive Set Theory*, Springer, 1995,
   DOI `10.1007/978-1-4612-4190-4`.
+* Xianqiang Li, Zhuowei Liu, *Equivalence of Sofic $p$-Metric Mean Dimensions and a Tame-Metric
+  Variational Formula*, arXiv:2607.21376 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -661,9 +663,9 @@ theorem cantorGrowthMetricSpace_topology_eq (b : ℝ) (hb : 0 < b) :
     intro x hx
     rcases hU x hx with ⟨ε, hε, hball⟩
     obtain ⟨N, hN⟩ := ((tendsto_nat_add_one_rpow_neg_div hb).eventually (gt_mem_nhds hε)).exists
-    let V : Set (ℕ → Bool) := ⋂ k : Fin N, (fun y : ℕ → Bool ↦ y k.1) ⁻¹' {x k.1}
+    let V : Set (ℕ → Bool) := ⋂ k : Fin N, (fun y : ℕ → Bool ↦ y k.val) ⁻¹' {x k.val}
     refine ⟨V, fun y hy ↦ hball ?_, isOpen_iInter_of_finite fun k ↦ (isOpen_discrete _).preimage
-      (continuous_apply k.1), ?_⟩
+      (continuous_apply k.val), ?_⟩
     · have heq : ∀ k < N, y k = x k := fun k hk ↦ by
         have hyk := Set.mem_iInter.mp hy ⟨k, hk⟩
         simpa [V] using hyk
@@ -696,8 +698,8 @@ theorem openSpanNumber_cantorGrowthMetricSpace {b : ℝ} (hb : 0 < b) {N : ℕ} 
   let pad : (Fin N → Bool) → (ℕ → Bool) := fun w k ↦ if hk : k < N then w ⟨k, hk⟩ else false
   have hpad_inj : Function.Injective pad := fun w₁ w₂ heq ↦ by
     funext k
-    have hk := congrFun heq k.1
-    simpa [pad, k.2] using hk
+    have hk := congrFun heq k.val
+    simpa [pad, k.isLt] using hk
   let E : Finset (ℕ → Bool) := Finset.univ.image pad
   have hE_card : E.card = 2 ^ N := by
     rw [Finset.card_image_of_injective _ hpad_inj, Finset.card_univ, Fintype.card_fun,
@@ -705,7 +707,7 @@ theorem openSpanNumber_cantorGrowthMetricSpace {b : ℝ} (hb : 0 < b) {N : ℕ} 
   have hE_span :
       @IsOpenSpanning (ℕ → Bool) m.toPseudoMetricSpace ε Set.univ (E : Set (ℕ → Bool)) := by
     intro y _
-    let w : Fin N → Bool := fun k ↦ y k.1
+    let w : Fin N → Bool := fun k ↦ y k.val
     refine ⟨pad w, Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ w)), ?_⟩
     change cantorGrowthDist b y (pad w) < ε
     rw [← eqOn_range_iff_cantorGrowthDist_lt_of_Ioc hb hN hlow hhigh]
@@ -730,11 +732,11 @@ theorem openSpanNumber_cantorGrowthMetricSpace {b : ℝ} (hb : 0 < b) {N : ℕ} 
     choose f hfS hfeq using hex
     have hf_inj : Function.Injective f := fun w₁ w₂ heq ↦ by
       funext k
-      have h1 := hfeq w₁ k.1 k.2
-      have h2 := hfeq w₂ k.1 k.2
+      have h1 := hfeq w₁ k.val k.isLt
+      have h2 := hfeq w₂ k.val k.isLt
       rw [heq] at h1
-      have hpad_eq : pad w₁ k.1 = pad w₂ k.1 := h1.trans h2.symm
-      simpa [pad, k.2] using hpad_eq
+      have hpad_eq : pad w₁ k.val = pad w₂ k.val := h1.trans h2.symm
+      simpa [pad, k.isLt] using hpad_eq
     have hcard_le : Fintype.card (Fin N → Bool) ≤ hS_fin.toFinset.card := by
       have himg : (Finset.univ.image f) ⊆ hS_fin.toFinset := by
         intro x hx
@@ -916,8 +918,8 @@ theorem hasTameCoveringGrowth_Icc_zero_one : HasTameCoveringGrowth (Set.Icc (0 :
       refine ⟨grid ⟨j₀, hj₀_lt⟩,
         Finset.mem_coe.mpr (Finset.mem_image_of_mem _ (Finset.mem_univ _)), ?_⟩
       change |(y : ℝ) - min 1 ((j₀ : ℝ) * ε)| < ε
-      have hy0 : (0 : ℝ) ≤ y := y.2.1
-      have hy1 : (y : ℝ) ≤ 1 := y.2.2
+      have hy0 : (0 : ℝ) ≤ y := y.property.1
+      have hy1 : (y : ℝ) ≤ 1 := y.property.2
       rcases le_total (Nat.floor ((y : ℝ) / ε)) n with hle | hge
       · have hjeq : j₀ = Nat.floor ((y : ℝ) / ε) := min_eq_left hle
         have hfl_le : (j₀ : ℝ) ≤ (y : ℝ) / ε := hjeq ▸ Nat.floor_le (div_nonneg hy0 hε0.le)

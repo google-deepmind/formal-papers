@@ -38,6 +38,11 @@ and the Pólya polynomial substitution $Z(G, \alpha; f(x)) = Z(G, \alpha)(f(x), 
   complement invariance on $r$-element and $(|\alpha| - r)$-element subsets for $r \le |\alpha|$.
 - Concrete benchmarks and hypothesis-sharpness witnesses on `Equiv.Perm (Fin 2)` and
   `Equiv.Perm (Fin 3)`.
+
+## References
+
+* Arjun Maniyar, *Enumeration of $n$-plexes*, arXiv:2601.04258 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ private theorem mem_Icc_of_mem_parts_partition {α : Type*} [Fintype α] [Decida
 
 private theorem prod_attach_Icc_pow_count {M : Type*} [CommMonoid M] (n : ℕ) (m : Multiset ℕ)
     (hm : ∀ k ∈ m, k ∈ Finset.Icc 1 n) (f : ∀ k : ℕ, 0 < k → M) :
-    ∏ k ∈ (Finset.Icc 1 n).attach, (f k.1 (Finset.mem_Icc.mp k.2).1) ^ (m.count k.1) =
+    ∏ k ∈ (Finset.Icc 1 n).attach, (f k.val (Finset.mem_Icc.mp k.property).1) ^ (m.count k.val) =
       (m.map fun k ↦ if hk : 0 < k then f k hk else 1).prod := by
   classical
   induction m using Multiset.induction_on with
@@ -66,11 +71,11 @@ private theorem prod_attach_Icc_pow_count {M : Type*} [CommMonoid M] (n : ℕ) (
       Multiset.prod_cons, dite_eq_left ha0]
     have hsingle :
         ∏ k ∈ (Finset.Icc 1 n).attach,
-          (f k.1 (Finset.mem_Icc.mp k.2).1) ^ (if k.1 = a then 1 else 0) = f a ha0 := by
+          (f k.val (Finset.mem_Icc.mp k.property).1) ^ (if k.val = a then 1 else 0) = f a ha0 := by
       rw [Finset.prod_eq_single ⟨a, ha⟩]
       · simp
       · intro k _ hk
-        have hne : k.1 ≠ a := fun heq ↦ hk (Subtype.ext heq)
+        have hne : k.val ≠ a := fun heq ↦ hk (Subtype.ext heq)
         simp [hne]
       · intro hnot
         exact (hnot (Finset.mem_attach _ _)).elim
@@ -102,7 +107,7 @@ noncomputable def cycleExponents {α : Type*} [Fintype α] [DecidableEq α] (σ 
     ℕ+ →₀ ℕ :=
   Finsupp.onFinset
     ((Finset.Icc 1 (Fintype.card α)).attach.image fun k ↦
-      Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1)
+      Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1)
     (fun k ↦ σ.partition.parts.count (k : ℕ))
     (fun k hk ↦ by
       by_contra hnot
@@ -116,7 +121,7 @@ theorem cycleExponents_def {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm
     cycleExponents σ =
       Finsupp.onFinset
         ((Finset.Icc 1 (Fintype.card α)).attach.image fun k ↦
-          Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1)
+          Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1)
         (fun k ↦ σ.partition.parts.count (k : ℕ))
         (fun k hk ↦ by
           by_contra hnot
@@ -164,9 +169,8 @@ theorem cycleExponents_one {α : Type*} [Fintype α] [DecidableEq α] :
   by_cases hk : k = 1
   · subst hk
     simp
-  · have h1k : (1 : ℕ+) ≠ k := Ne.symm hk
-    have hne : (1 : ℕ) ≠ (k : ℕ) := fun h ↦ h1k (PNat.coe_inj.mp h)
-    simp [h1k, hne]
+  · have hne : (1 : ℕ) ≠ (k : ℕ) := fun h ↦ hk (PNat.coe_inj.mp h.symm)
+    simp [hk, hne]
 
 /-- On an empty finite type, `cycleExponents` is zero. -/
 @[simp]
@@ -196,7 +200,7 @@ private theorem sum_cycleExponents_eq {α : Type*} [Fintype α] [DecidableEq α]
     (cycleExponents σ).sum (fun k c ↦ c * g k) = (σ.partition.parts.map g).sum := by
   classical
   let f : ↥(Finset.Icc 1 (Fintype.card α)) → ℕ+ :=
-    fun k ↦ Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1
+    fun k ↦ Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1
   have hsub : (cycleExponents σ).support ⊆ (Finset.Icc 1 (Fintype.card α)).attach.image f := by
     intro k hk
     rw [Finsupp.mem_support_iff, cycleExponents_apply] at hk
@@ -210,7 +214,7 @@ private theorem sum_cycleExponents_eq {α : Type*} [Fintype α] [DecidableEq α]
     fun _ _ _ _ hxy ↦ Subtype.ext (congrArg PNat.val hxy)
   rw [Finset.sum_image hinj]
   change ∑ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-      σ.partition.parts.count k.1 * g k.1 = (σ.partition.parts.map g).sum
+      σ.partition.parts.count k.val * g k.val = (σ.partition.parts.map g).sum
   rw [Finset.sum_attach (Finset.Icc 1 (Fintype.card α)) fun k ↦ σ.partition.parts.count k * g k]
   simpa [smul_eq_mul] using
     sum_Icc_mul_count_eq (Fintype.card α) σ.partition.parts
@@ -242,16 +246,16 @@ number of $k$-cycles of $\sigma$ (with fixed points counted as $1$-cycles). -/
 noncomputable def cycleMonomial (R : Type*) [CommSemiring R] {α : Type*} [Fintype α]
     [DecidableEq α] (σ : Perm α) : MvPolynomial ℕ+ R :=
   ∏ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-    (MvPolynomial.X (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) : MvPolynomial ℕ+ R) ^
-      (σ.partition.parts.count k.1)
+    (MvPolynomial.X (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) : MvPolynomial ℕ+ R) ^
+      (σ.partition.parts.count k.val)
 
 /-- Definitional unfolding of `Equiv.Perm.cycleMonomial`. -/
 theorem cycleMonomial_def (R : Type*) [CommSemiring R] {α : Type*} [Fintype α] [DecidableEq α]
     (σ : Perm α) :
     cycleMonomial R σ =
       ∏ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-        (MvPolynomial.X (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) : MvPolynomial ℕ+ R) ^
-          (σ.partition.parts.count k.1) := by rfl
+        (MvPolynomial.X (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) : MvPolynomial ℕ+ R) ^
+          (σ.partition.parts.count k.val) := by rfl
 
 /-- `cycleMonomial` is independent of the choice of `DecidableEq α` instance. -/
 theorem cycleMonomial_congr_decidableEq (R : Type*) [CommSemiring R] {α : Type*} [Fintype α]
@@ -266,7 +270,7 @@ theorem cycleMonomial_eq_monomial (R : Type*) [CommSemiring R] {α : Type*} [Fin
     cycleMonomial R σ = MvPolynomial.monomial (cycleExponents σ) (1 : R) := by
   classical
   let f : ↥(Finset.Icc 1 (Fintype.card α)) → ℕ+ :=
-    fun k ↦ Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1
+    fun k ↦ Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1
   let g : ℕ+ → MvPolynomial ℕ+ R :=
     fun k ↦ (MvPolynomial.X k : MvPolynomial ℕ+ R) ^ (σ.partition.parts.count (k : ℕ))
   have hinj : ∀ x ∈ (Finset.Icc 1 (Fintype.card α)).attach,
@@ -299,8 +303,6 @@ theorem coeff_cycleMonomial (R : Type*) [CommSemiring R] {α : Type*} [Fintype �
     (cycleMonomial R σ).coeff d = if d = cycleExponents σ then 1 else 0 := by
   classical
   rw [cycleMonomial_eq_monomial, MvPolynomial.coeff_monomial]
-  congr 1
-  exact propext eq_comm
 
 /-- Two permutations on a finite type have the same `cycleMonomial` over any nontrivial
 commutative semiring if and only if they are conjugate. -/
@@ -335,7 +337,7 @@ theorem cycleMonomial_eq_prod_finset_of_subset (R : Type*) [CommSemiring R] {α 
   rw [Finsupp.indicator_apply, cycleExponents_apply]
   split_ifs with hk
   · rfl
-  · exact Multiset.count_eq_zero_of_notMem fun hmem ↦ hk (hs k hmem k.2)
+  · exact Multiset.count_eq_zero_of_notMem fun hmem ↦ hk (hs k hmem k.property)
 
 /-- `cycleMonomial` expressed as a product over the underlying finset of distinct parts of
 `σ.partition.parts`. -/
@@ -346,7 +348,7 @@ theorem cycleMonomial_eq_prod_toFinset (R : Type*) [CommSemiring R] {α : Type*}
         if hk : 0 < k then (MvPolynomial.X (Nat.toPNat k hk) : MvPolynomial ℕ+ R) ^
           (σ.partition.parts.count k) else 1 := by
   let f : ↥σ.partition.parts.toFinset → ℕ+ :=
-    fun k ↦ Nat.toPNat k.1 (σ.partition.parts_pos (Multiset.mem_toFinset.mp k.2))
+    fun k ↦ Nat.toPNat k.val (σ.partition.parts_pos (Multiset.mem_toFinset.mp k.property))
   rw [cycleMonomial_eq_prod_finset_of_subset R σ (s := σ.partition.parts.toFinset.attach.image f)
     fun k hk _ ↦ Finset.mem_image.mpr
       ⟨⟨k, Multiset.mem_toFinset.mpr hk⟩, Finset.mem_attach _ _, PNat.coe_inj.mp rfl⟩]
@@ -358,7 +360,7 @@ theorem cycleMonomial_eq_prod_toFinset (R : Type*) [CommSemiring R] {α : Type*}
     (fun k ↦ if hk : 0 < k then (MvPolynomial.X (Nat.toPNat k hk) : MvPolynomial ℕ+ R) ^
       (σ.partition.parts.count k) else 1)]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  rw [dite_eq_left (σ.partition.parts_pos (Multiset.mem_toFinset.mp k.2))]
+  rw [dite_eq_left (σ.partition.parts_pos (Multiset.mem_toFinset.mp k.property))]
   rfl
 
 /-- Evaluating `cycleMonomial R σ` at `x : ℕ+ → R`. -/
@@ -367,7 +369,8 @@ theorem eval_cycleMonomial {R : Type*} [CommSemiring R] {α : Type*} [Fintype α
     (x : ℕ+ → R) (σ : Perm α) :
     MvPolynomial.eval x (cycleMonomial R σ) =
       ∏ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-        x (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) ^ (σ.partition.parts.count k.1) := by
+        x (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) ^ (σ.partition.parts.count k.val)
+          := by
   simp [cycleMonomial_def, MvPolynomial.eval_pow]
 
 /-- Evaluating `cycleMonomial R σ` at `x : ℕ+ → R` written as a product over
@@ -380,7 +383,7 @@ theorem eval_cycleMonomial_eq_prod_Icc {R : Type*} [CommSemiring R] {α : Type*}
   rw [eval_cycleMonomial, ← Finset.prod_attach (Finset.Icc 1 (Fintype.card α))
     (fun k ↦ if hk : 0 < k then x (Nat.toPNat k hk) ^ (σ.partition.parts.count k) else 1)]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hk0 : 0 < k.1 := (Finset.mem_Icc.mp k.2).1
+  have hk0 : 0 < k.val := (Finset.mem_Icc.mp k.property).1
   rw [dite_eq_left hk0]
 
 /-- Evaluating `cycleMonomial R σ` at `x : ℕ+ → R` as the product over `σ.partition.parts`. -/
@@ -398,7 +401,8 @@ theorem eval₂_cycleMonomial {R S : Type*} [CommSemiring R] [CommSemiring S] (f
     (x : ℕ+ → S) {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm α) :
     MvPolynomial.eval₂ f x (cycleMonomial R σ) =
       ∏ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-        x (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) ^ (σ.partition.parts.count k.1) := by
+        x (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) ^ (σ.partition.parts.count k.val)
+          := by
   simp [cycleMonomial_def]
 
 /-- `MvPolynomial.aeval` applied to `cycleMonomial R σ`. -/
@@ -406,7 +410,7 @@ theorem aeval_cycleMonomial {R S : Type*} [CommSemiring R] [CommSemiring S] [Alg
     (x : ℕ+ → S) {α : Type*} [Fintype α] [DecidableEq α] (σ : Perm α) :
     MvPolynomial.aeval x (cycleMonomial R σ) =
       ∏ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-        x (Nat.toPNat k.1 (Finset.mem_Icc.mp k.2).1) ^ (σ.partition.parts.count k.1) :=
+        x (Nat.toPNat k.val (Finset.mem_Icc.mp k.property).1) ^ (σ.partition.parts.count k.val) :=
   eval₂_cycleMonomial (algebraMap R S) x σ
 
 /-- Evaluating `cycleMonomial R σ` at a constant sequence `fun _ ↦ x` yields $x^{c(\sigma)}$,
@@ -492,12 +496,12 @@ $y_k \, y_1^{|\alpha| - k}$. -/
 theorem cycleMonomial_of_isCycle (R : Type*) [CommSemiring R] {α : Type*} [Fintype α]
     [DecidableEq α] {σ : Perm α} (hσ : σ.IsCycle) :
     cycleMonomial R σ =
-      (MvPolynomial.X (Nat.toPNat σ.support.card
-          (Nat.lt_of_lt_of_le Nat.zero_lt_two (IsCycle.two_le_card_support hσ))) :
+      (MvPolynomial.X (Nat.toPNat σ.supportFinset.card
+          (Nat.lt_of_lt_of_le Nat.zero_lt_two (IsCycle.two_le_card_supportFinset hσ))) :
           MvPolynomial ℕ+ R) *
-        (MvPolynomial.X 1 : MvPolynomial ℕ+ R) ^ (Fintype.card α - σ.support.card) := by
-  have hpos : 0 < σ.support.card :=
-    Nat.lt_of_lt_of_le Nat.zero_lt_two (IsCycle.two_le_card_support hσ)
+        (MvPolynomial.X 1 : MvPolynomial ℕ+ R) ^ (Fintype.card α - σ.supportFinset.card) := by
+  have hpos : 0 < σ.supportFinset.card :=
+    Nat.lt_of_lt_of_le Nat.zero_lt_two (IsCycle.two_le_card_supportFinset hσ)
   rw [cycleMonomial_eq_prod_parts, parts_partition_of_isCycle hσ, Multiset.map_cons,
     Multiset.prod_cons, dite_eq_left hpos]
   simp only [Multiset.map_replicate, Nat.zero_lt_one, ↓reduceDIte, Multiset.prod_replicate]
@@ -510,7 +514,7 @@ theorem cycleMonomial_swap (R : Type*) [CommSemiring R] {α : Type*} [Fintype α
       (MvPolynomial.X 2 : MvPolynomial ℕ+ R) *
         (MvPolynomial.X 1 : MvPolynomial ℕ+ R) ^ (Fintype.card α - 2) := by
   rw [cycleMonomial_of_isCycle R (isCycle_swap hxy)]
-  simp only [card_support_swap hxy]
+  simp only [card_supportFinset_swap hxy]
   rfl
 
 end CycleMonomial
@@ -718,7 +722,8 @@ theorem unnormalizedCycleIndexSubst_eq_sum (G α : Type*) [Group G] [MulAction G
     [Fintype G] [Fintype α] [DecidableEq α] {R : Type*} [CommSemiring R] (f : Polynomial R) :
     unnormalizedCycleIndexSubst G α f =
       ∑ g : G, ∏ k ∈ (Finset.Icc 1 (Fintype.card α)).attach,
-        (f.comp (Polynomial.X ^ k.1)) ^ ((toPerm g : Equiv.Perm α).partition.parts.count k.1) := by
+        (f.comp (Polynomial.X ^ k.val)) ^ ((toPerm g : Equiv.Perm α).partition.parts.count k.val)
+          := by
   rw [unnormalizedCycleIndexSubst_def, unnormalizedCycleIndex_def, MvPolynomial.eval₂_sum]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [Equiv.Perm.eval₂_cycleMonomial]

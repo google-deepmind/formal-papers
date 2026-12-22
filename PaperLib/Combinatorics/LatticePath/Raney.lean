@@ -45,6 +45,11 @@ partial sums for integer tuples of total sum `1` (Graham–Knuth–Patashnik, *C
   `Combinatorics.exists_ne_finCycle_finPrefixSum_pos_of_sum_eq_two`,
   `Combinatorics.exists_ne_finCycle_finPrefixSum_pos_rat`: concrete `m = 4` witness and sharpness
   of the unit-sum and integrality hypotheses.
+
+## References
+
+* Mark Shattuck, *Combinatorial proofs of totals of some statistics on Catalan words*,
+  arXiv:2512.07008 (2025) (source licensed under CC BY 4.0).
 -/
 
 open scoped Finset
@@ -421,24 +426,24 @@ public theorem raneyShift_comp_finCycle {m : ℕ} {s : Fin m → ℤ} (hsum : �
 there exists a unique cyclic rotation index `r : Fin l.length` such that every nonempty prefix of
 `l.rotate r.1` has strictly positive sum. -/
 public theorem existsUnique_rotate_sum_take_pos {l : List ℤ} (hsum : l.sum = 1) :
-    ∃! r : Fin l.length, ∀ j : ℕ, 1 ≤ j → j ≤ l.length → 0 < ((l.rotate r.1).take j).sum := by
-  let s : Fin l.length → ℤ := fun i ↦ l[i.1]
+    ∃! r : Fin l.length, ∀ j : ℕ, 1 ≤ j → j ≤ l.length → 0 < ((l.rotate r.val).take j).sum := by
+  let s : Fin l.length → ℤ := fun i ↦ l[i.val]
   have hofFn : List.ofFn s = l := List.ofFn_getElem
   have hsum_s : ∑ i : Fin l.length, s i = 1 := by
     have htake := sum_take_ofFn_eq_sum_lt s (le_refl l.length)
     rw [Finset.filter_true_of_mem (fun i _ ↦ i.isLt)] at htake
     rw [← htake, hofFn, List.take_length, hsum]
   have hiff : ∀ r : Fin l.length,
-      (∀ j : ℕ, 1 ≤ j → j ≤ l.length → 0 < ((l.rotate r.1).take j).sum) ↔
+      (∀ j : ℕ, 1 ≤ j → j ≤ l.length → 0 < ((l.rotate r.val).take j).sum) ↔
         ∀ j' : Fin l.length, 0 < finPrefixSum (s ∘ finCycle r) j' := by
     intro r
     have hrot : ∀ j' : Fin l.length,
-        ((l.rotate r.1).take ((j' : ℕ) + 1)).sum = finPrefixSum (s ∘ finCycle r) j' := by
+        ((l.rotate r.val).take ((j' : ℕ) + 1)).sum = finPrefixSum (s ∘ finCycle r) j' := by
       intro j'
       calc
-        ((l.rotate r.1).take ((j' : ℕ) + 1)).sum
-            = (((List.ofFn s).rotate r.1).take ((j' : ℕ) + 1)).sum :=
-              congrArg (fun xs : List ℤ ↦ ((xs.rotate r.1).take ((j' : ℕ) + 1)).sum) hofFn.symm
+        ((l.rotate r.val).take ((j' : ℕ) + 1)).sum
+            = (((List.ofFn s).rotate r.val).take ((j' : ℕ) + 1)).sum :=
+              congrArg (fun xs : List ℤ ↦ ((xs.rotate r.val).take ((j' : ℕ) + 1)).sum) hofFn.symm
         _ = ((List.ofFn (s ∘ finCycle r)).take ((j' : ℕ) + 1)).sum := by
               rw [← ofFn_comp_finCycle s r]
               rfl
@@ -472,10 +477,11 @@ public def raneyActionEquiv {α : Type*} {m : ℕ} (w : α → ℤ) (P : (Fin m 
     (hsum : ∀ x, P x → ∑ i : Fin m, w (x i) = 1) :
     ({x : Fin m → α // P x ∧ ∀ j : Fin m, 0 < finPrefixSum (w ∘ x) j} × Fin m) ≃
       {x : Fin m → α // P x} where
-  toFun p := ⟨p.1.1 ∘ finCycle (-p.2), hrot p.1.1 p.1.2.1 (-p.2)⟩
+  toFun p := ⟨p.1.val ∘ finCycle (-p.2), hrot p.1.val p.1.property.1 (-p.2)⟩
   invFun y :=
-    let r₀ := raneyShift (w ∘ y.1) (hsum y.1 y.2)
-    ⟨⟨y.1 ∘ finCycle r₀, hrot y.1 y.2 r₀, fun j ↦ raneyShift_spec (hsum y.1 y.2) j⟩, r₀⟩
+    let r₀ := raneyShift (w ∘ y.val) (hsum y.val y.property)
+    ⟨⟨y.val ∘ finCycle r₀, hrot y.val y.property r₀,
+      fun j ↦ raneyShift_spec (hsum y.val y.property) j⟩, r₀⟩
   left_inv := by
     rintro ⟨⟨x, hxP, hxpos⟩, r⟩
     have : NeZero m := ⟨Nat.ne_of_gt r.pos⟩
@@ -510,7 +516,7 @@ public theorem raneyActionEquiv_apply {α : Type*} {m : ℕ} (w : α → ℤ) (P
     (hrot : ∀ x, P x → ∀ r : Fin m, P (x ∘ finCycle r))
     (hsum : ∀ x, P x → ∑ i : Fin m, w (x i) = 1)
     (p : {x : Fin m → α // P x ∧ ∀ j : Fin m, 0 < finPrefixSum (w ∘ x) j} × Fin m) :
-    (raneyActionEquiv w P hrot hsum p : Fin m → α) = p.1.1 ∘ finCycle (-p.2) :=
+    (raneyActionEquiv w P hrot hsum p : Fin m → α) = p.1.val ∘ finCycle (-p.2) :=
   rfl
 
 /-- First component of `(raneyActionEquiv w P hrot hsum).symm y`: shifts `y` by its canonical
@@ -520,7 +526,7 @@ public theorem raneyActionEquiv_symm_apply_fst_val {α : Type*} {m : ℕ} (w : �
     (P : (Fin m → α) → Prop) (hrot : ∀ x, P x → ∀ r : Fin m, P (x ∘ finCycle r))
     (hsum : ∀ x, P x → ∑ i : Fin m, w (x i) = 1) (y : {x : Fin m → α // P x}) :
     (((raneyActionEquiv w P hrot hsum).symm y).1 : Fin m → α) =
-      y.1 ∘ finCycle (raneyShift (w ∘ y.1) (hsum y.1 y.2)) :=
+      y.val ∘ finCycle (raneyShift (w ∘ y.val) (hsum y.val y.property)) :=
   rfl
 
 /-- Second component of `(raneyActionEquiv w P hrot hsum).symm y`: records the canonical shift
@@ -529,7 +535,7 @@ public theorem raneyActionEquiv_symm_apply_fst_val {α : Type*} {m : ℕ} (w : �
 public theorem raneyActionEquiv_symm_apply_snd {α : Type*} {m : ℕ} (w : α → ℤ)
     (P : (Fin m → α) → Prop) (hrot : ∀ x, P x → ∀ r : Fin m, P (x ∘ finCycle r))
     (hsum : ∀ x, P x → ∑ i : Fin m, w (x i) = 1) (y : {x : Fin m → α // P x}) :
-    ((raneyActionEquiv w P hrot hsum).symm y).2 = raneyShift (w ∘ y.1) (hsum y.1 y.2) :=
+    ((raneyActionEquiv w P hrot hsum).symm y).2 = raneyShift (w ∘ y.val) (hsum y.val y.property) :=
   rfl
 
 /-- **Raney Orbit Enumeration**: if `S : Finset (Fin m → α)` is invariant under `finCycle` and

@@ -43,6 +43,11 @@ $n$-bit Boolean disjunction under standard Lean axioms.
   `QueryComplexity.craRatio_boolOrWeight_zero`,
   `QueryComplexity.div_six_le_randPartialQueryComplexity_boolOr`: $n$-bit disjunction benchmark
   witnesses.
+
+## References
+
+* Nikhil S. Mande, Swagato Sanyal, Viktor Zamaraev, *Complexity of learning matchings and half
+  graphs via edge queries*, arXiv:2507.03151 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,24 +99,25 @@ lemma detPartialQueryComplexity_def {I A O : Type*} [Fintype A] (S : Set (I → 
 
 /-- Any deterministic tree agreeing with $f$ across $S$ bounds `detPartialQueryComplexity S f`. -/
 lemma detPartialQueryComplexity_le_of_computes {I A O : Type*} [Fintype A]
-    {S : Set (I → A)} {f : S → O} {T : DTree I A O} (hT : ∀ x : S, T.eval x.1 = f x) :
+    {S : Set (I → A)} {f : S → O} {T : DTree I A O} (hT : ∀ x : S, T.eval x.val = f x) :
     detPartialQueryComplexity S f ≤ T.depth :=
   DTree.relQueryComplexity_le_of_computesRel fun x hx ↦ hT ⟨x, hx⟩
 
 /-- Existence of an optimal deterministic tree attaining `detPartialQueryComplexity S f`. -/
 theorem exists_dtree_detPartialQueryComplexity {I A O : Type*} [Finite I] [Fintype A]
     [Nonempty O] (S : Set (I → A)) (f : S → O) :
-    ∃ T : DTree I A O, (∀ x : S, T.eval x.1 = f x) ∧ T.depth = detPartialQueryComplexity S f := by
+    ∃ T : DTree I A O, (∀ x : S, T.eval x.val = f x) ∧ T.depth = detPartialQueryComplexity S f := by
   obtain ⟨T, hT, hd⟩ := DTree.exists_dtree_relQueryComplexity (partialRel_total S f)
-  exact ⟨T, fun x ↦ hT x.1 x.2, le_antisymm hd (detPartialQueryComplexity_le_of_computes
-    fun x ↦ hT x.1 x.2)⟩
+  exact ⟨T, fun x ↦ hT x.val x.property, le_antisymm hd (detPartialQueryComplexity_le_of_computes
+    fun x ↦ hT x.val x.property)⟩
 
 /-- Monotonicity of `detPartialQueryComplexity` under domain inclusion $S_1 \subseteq S_2$. -/
 theorem detPartialQueryComplexity_mono_subset {I A O : Type*} [Finite I] [Fintype A]
     [Nonempty O] {S₁ S₂ : Set (I → A)} (h : S₁ ⊆ S₂) (f : S₂ → O) :
-    detPartialQueryComplexity S₁ (fun x ↦ f ⟨x.1, h x.2⟩) ≤ detPartialQueryComplexity S₂ f := by
+    detPartialQueryComplexity S₁ (fun x ↦ f ⟨x.val, h x.property⟩) ≤
+        detPartialQueryComplexity S₂ f := by
   obtain ⟨T, hT, hd⟩ := exists_dtree_detPartialQueryComplexity S₂ f
-  exact (detPartialQueryComplexity_le_of_computes fun x ↦ hT ⟨x.1, h x.2⟩).trans_eq hd
+  exact (detPartialQueryComplexity_le_of_computes fun x ↦ hT ⟨x.val, h x.property⟩).trans_eq hd
 
 /-- Reindexing invariance of `detPartialQueryComplexity` along `eI : I ≃ I'` and `eO : O ≃ O'`. -/
 theorem detPartialQueryComplexity_congr {I I' A O O' : Type*} [Fintype A]
@@ -136,7 +142,7 @@ $\varepsilon$ across $S$ ($\varepsilon \ge 0$). -/
 lemma randPartialQueryComplexity_le_of_error {I A O : Type*} [Fintype A]
     {ε : ℝ} {S : Set (I → A)} {f : S → O} {A_tree : RandDTree I A O}
     (herr : ∀ x : S,
-      (A_tree.dist.toOuterMeasure {T : DTree I A O | T.eval x.1 ≠ f x}).toReal ≤ ε)
+      (A_tree.dist.toOuterMeasure {T : DTree I A O | T.eval x.val ≠ f x}).toReal ≤ ε)
     (hε : 0 ≤ ε) :
     randPartialQueryComplexity ε S f ≤ A_tree.maxDepth := by
   refine RandDTree.relQueryComplexity_le_of_computesRelWithError fun x ↦ ?_
@@ -159,7 +165,7 @@ theorem randPartialQueryComplexity_le_det {I A O : Type*} [Finite I] [Fintype A]
 $S_1 \subseteq S_2$. -/
 theorem randPartialQueryComplexity_mono_subset {I A O : Type*} [Finite I] [Fintype A]
     [Nonempty O] {ε : ℝ} (hε : 0 ≤ ε) {S₁ S₂ : Set (I → A)} (h : S₁ ⊆ S₂) (f : S₂ → O) :
-    randPartialQueryComplexity ε S₁ (fun x ↦ f ⟨x.1, h x.2⟩) ≤
+    randPartialQueryComplexity ε S₁ (fun x ↦ f ⟨x.val, h x.property⟩) ≤
       randPartialQueryComplexity ε S₂ f :=
   le_relQueryComplexity_of_simulation_of_total hε id id (fun _ _ h₂ hx₁ ↦ h₂ (h hx₁))
     (fun i ↦ Or.inl ⟨i, fun _ ↦ rfl⟩) (partialRel_total S₂ f)
@@ -291,8 +297,8 @@ most $E \ge 0$ converts to an $\varepsilon$-error tree ($\varepsilon > 0$) of de
 $\lfloor E / \varepsilon \rfloor$. -/
 theorem randPartialQueryComplexity_le_of_zeroError_expected {I A O : Type*} [Fintype A]
     (o₀ : O) {S : Set (I → A)} {f : S → O} {A_tree : RandDTree I A O} {E : ℝ} (hE : 0 ≤ E)
-    (hzero : ∀ x : S, ∀ T ∈ A_tree.dist.support, T.eval x.1 = f x)
-    (hexp : ∀ x : S, A_tree.expectedCost x.1 ≤ E) {ε : ℝ} (hε : 0 < ε) :
+    (hzero : ∀ x : S, ∀ T ∈ A_tree.dist.support, T.eval x.val = f x)
+    (hexp : ∀ x : S, A_tree.expectedCost x.val ≤ E) {ε : ℝ} (hε : 0 < ε) :
     randPartialQueryComplexity ε S f ≤ ⌊E / ε⌋₊ := by
   classical
   let B : ℕ := ⌊E / ε⌋₊
@@ -307,9 +313,9 @@ theorem randPartialQueryComplexity_le_of_zeroError_expected {I A O : Type*} [Fin
     change T' ∈ (A_tree.dist.map trunc).support at hT'; rw [PMF.support_map] at hT'
     rcases hT' with ⟨T, _, rfl⟩; exact DTree.depth_truncate_le o₀ B T
   refine (randPartialQueryComplexity_le_of_error (A_tree := B_tree) (fun x ↦ ?_) hε.le).trans hmax
-  change ((A_tree.dist.map trunc).toOuterMeasure {T' | T'.eval x.1 ≠ f x}).toReal ≤ ε
+  change ((A_tree.dist.map trunc).toOuterMeasure {T' | T'.eval x.val ≠ f x}).toReal ≤ ε
   rw [PMF.toOuterMeasure_map_apply]
-  let bad : Set (DTree I A O) := trunc ⁻¹' {T' : DTree I A O | T'.eval x.1 ≠ f x}
+  let bad : Set (DTree I A O) := trunc ⁻¹' {T' : DTree I A O | T'.eval x.val ≠ f x}
   change (A_tree.dist.toOuterMeasure bad).toReal ≤ ε
   rw [pmf_outerMeasure_toReal_eq_tsum]
   let p : DTree I A O → ℝ := fun T ↦ (A_tree.dist T).toReal
@@ -317,24 +323,24 @@ theorem randPartialQueryComplexity_le_of_zeroError_expected {I A O : Type*} [Fin
   have hind_sum : Summable fun T ↦ p T * ind T :=
     Summable.of_nonneg_of_le (fun T ↦ by dsimp [p, ind]; split_ifs <;> positivity)
       (fun T ↦ by dsimp [p, ind]; split_ifs <;> simp) (pmf_toReal_summable A_tree.dist)
-  have hpt : ∀ T : DTree I A O, ((B : ℝ) + 1) * (p T * ind T) ≤ p T * (T.cost x.1 : ℝ) := by
+  have hpt : ∀ T : DTree I A O, ((B : ℝ) + 1) * (p T * ind T) ≤ p T * (T.cost x.val : ℝ) := by
     intro T
     by_cases hT : T ∈ A_tree.dist.support
     · by_cases hb : T ∈ bad
-      · have hne : (T.truncate o₀ B).eval x.1 ≠ T.eval x.1 := by rw [hzero x T hT]; exact hb
-        have hcost_gt : B + 1 ≤ T.cost x.1 := by
+      · have hne : (T.truncate o₀ B).eval x.val ≠ T.eval x.val := by rw [hzero x T hT]; exact hb
+        have hcost_gt : B + 1 ≤ T.cost x.val := by
           by_contra! hle; exact hne (DTree.eval_truncate_of_cost_le o₀ (by omega))
-        have hcast : (B : ℝ) + 1 ≤ (T.cost x.1 : ℝ) := by exact_mod_cast hcost_gt
+        have hcast : (B : ℝ) + 1 ≤ (T.cost x.val : ℝ) := by exact_mod_cast hcost_gt
         calc
           ((B : ℝ) + 1) * (p T * ind T) = p T * ((B : ℝ) + 1) := by simp [ind, hb, mul_comm]
-          _ ≤ p T * (T.cost x.1 : ℝ) := mul_le_mul_of_nonneg_left hcast ENNReal.toReal_nonneg
+          _ ≤ p T * (T.cost x.val : ℝ) := mul_le_mul_of_nonneg_left hcast ENNReal.toReal_nonneg
       · have hind0 : ind T = 0 := ite_eq_right_iff.mpr fun h ↦ False.elim (hb h)
         rw [hind0, mul_zero, mul_zero]; positivity
     · have hp0 : p T = 0 := by simp [p, (A_tree.dist.apply_eq_zero_iff T).mpr hT]
       simp [hp0]
   have hmarkov : ((B : ℝ) + 1) * (∑' T, p T * ind T) ≤ E := by
     rw [← hind_sum.tsum_mul_left]
-    exact (Summable.tsum_le_tsum hpt (hind_sum.mul_left _) (A_tree.summable_cost x.1)).trans
+    exact (Summable.tsum_le_tsum hpt (hind_sum.mul_left _) (A_tree.summable_cost x.val)).trans
       (by rw [← A_tree.expectedCost_def]; exact hexp x)
   by_contra! hgt
   have hB_gt : E / ε < (B : ℝ) + 1 := Nat.lt_floor_add_one (E / ε)
@@ -349,8 +355,8 @@ theorem randPartialQueryComplexity_le_of_zeroError_expected {I A O : Type*} [Fin
 $\lfloor 3E \rfloor$. -/
 theorem randPartialQueryComplexity_one_third_le_of_zeroError_expected {I A O : Type*} [Fintype A]
     (o₀ : O) {S : Set (I → A)} {f : S → O} {A_tree : RandDTree I A O} {E : ℝ} (hE : 0 ≤ E)
-    (hzero : ∀ x : S, ∀ T ∈ A_tree.dist.support, T.eval x.1 = f x)
-    (hexp : ∀ x : S, A_tree.expectedCost x.1 ≤ E) :
+    (hzero : ∀ x : S, ∀ T ∈ A_tree.dist.support, T.eval x.val = f x)
+    (hexp : ∀ x : S, A_tree.expectedCost x.val ≤ E) :
     randPartialQueryComplexity (1 / 3) S f ≤ ⌊3 * E⌋₊ := by
   convert randPartialQueryComplexity_le_of_zeroError_expected o₀ hE hzero hexp
     (ε := 1 / 3) (by norm_num) using 2
@@ -402,10 +408,10 @@ theorem card_le_pow_detPartialQueryComplexity {I A R : Type*} [Finite I] [Fintyp
   obtain ⟨T, hT, hd⟩ := exists_dtree_detPartialQueryComplexity S f
   let g : R → S := fun r ↦ Classical.choose (hf r)
   have hg : ∀ r : R, f (g r) = r := fun r ↦ Classical.choose_spec (hf r)
-  let D' : Finset (I → A) := Finset.univ.image fun r : R ↦ (g r).1
+  let D' : Finset (I → A) := Finset.univ.image fun r : R ↦ (g r).val
   have himg : D'.image T.eval = Finset.univ := by
     ext r; simp only [D', Finset.mem_image, Finset.mem_univ, true_and, iff_true]
-    exact ⟨(g r).1, ⟨r, rfl⟩, by rw [hT (g r), hg r]⟩
+    exact ⟨(g r).val, ⟨r, rfl⟩, by rw [hT (g r), hg r]⟩
   calc
     Fintype.card R = (D'.image T.eval).card := by rw [himg, Finset.card_univ]
     _ ≤ T.numLeaves := T.card_image_eval_le_numLeaves D'
@@ -431,9 +437,9 @@ theorem mul_card_le_pow_randPartialQueryComplexity {I A R : Type*} [Finite I] [F
     by_contra! hlt
     let g : R → S := fun r ↦ Classical.choose (hf r)
     have hg : ∀ r : R, f (g r) = r := fun r ↦ Classical.choose_spec (hf r)
-    have hginj : Function.Injective fun r : R ↦ (g r).1 := fun r₁ r₂ heq ↦ by
+    have hginj : Function.Injective fun r : R ↦ (g r).val := fun r₁ r₂ heq ↦ by
       rw [← hg r₁, ← hg r₂, Subtype.ext heq]
-    let D' : Finset (I → A) := Finset.univ.image fun r : R ↦ (g r).1
+    let D' : Finset (I → A) := Finset.univ.image fun r : R ↦ (g r).val
     have hD'_card : D'.card = Fintype.card R := by
       rw [Finset.card_image_of_injective _ hginj, Finset.card_univ]
     have hR_pos : (0 : ℝ) < Fintype.card R := Nat.cast_pos.mpr Fintype.card_pos
@@ -453,7 +459,8 @@ theorem mul_card_le_pow_randPartialQueryComplexity {I A R : Type*} [Finite I] [F
         rcases Finset.mem_image.mp hx₂D with ⟨r₂, _, rfl⟩
         rw [partialRel_iff] at hx₁R hx₂R
         have hr : r₁ = r₂ :=
-          ((hx₁R (g r₁).2).trans (hg r₁)).symm.trans (heval.trans ((hx₂R (g r₂).2).trans (hg r₂)))
+          ((hx₁R (g r₁).property).trans (hg r₁)).symm.trans (heval.trans ((hx₂R
+              (g r₂).property).trans (hg r₂)))
         rw [hr]
       have hgood_le : good.card ≤ Fintype.card A ^ d :=
         (Finset.card_image_of_injOn hgood_inj).symm.trans_le <|
@@ -490,7 +497,7 @@ theorem mul_card_le_pow_randPartialQueryComplexity {I A R : Type*} [Finite I] [F
   · have hEmptyA : IsEmpty A := not_nonempty_iff.mp hA
     obtain ⟨r₀⟩ := ‹Nonempty R›
     obtain ⟨x₀, _⟩ := hf r₀
-    have : IsEmpty I := ⟨fun i ↦ hEmptyA.false (x₀.1 i)⟩
+    have : IsEmpty I := ⟨fun i ↦ hEmptyA.false (x₀.val i)⟩
     have : Subsingleton R := hf.subsingleton
     have hcardR : Fintype.card R = 1 :=
       Fintype.card_eq_one_iff.mpr ⟨r₀, fun r ↦ Subsingleton.elim r r₀⟩
@@ -577,22 +584,22 @@ private lemma exists_mem_queriedSet_inter_of_eval_ne {I A O : Type*} [DecidableE
 private lemma det_cra_sep_le {I A O : Type*} [Fintype A] [DecidableEq O]
     (S : Set (I → A)) [Fintype S] (W : S → S → ℝ) {M : ℝ} (hM : 0 < M)
     (hnonneg : ∀ x y : S, 0 ≤ W x y) (hsymm : ∀ x y : S, W x y = W y x)
-    (hbound : ∀ (x y : S) (i : I), 0 < W x y → x.1 i ≠ y.1 i →
+    (hbound : ∀ (x y : S) (i : I), 0 < W x y → x.val i ≠ y.val i →
       M ≤ max (craRatio Subtype.val W x i) (craRatio Subtype.val W y i))
     {d : ℕ} (T : DTree I A O) (hd : T.depth ≤ d) :
-    (∑ x : S, ∑ y : S, if T.eval x.1 ≠ T.eval y.1 then W x y else 0) ≤
+    (∑ x : S, ∑ y : S, if T.eval x.val ≠ T.eval y.val then W x y else 0) ≤
       (2 * (d : ℝ) / M) * ∑ x : S, ∑ y : S, W x y := by
   classical
   let G : S → S → I → ℝ :=
-    fun x y i ↦ if x.1 i ≠ y.1 i ∧ M ≤ craRatio Subtype.val W x i then 1 else 0
+    fun x y i ↦ if x.val i ≠ y.val i ∧ M ≤ craRatio Subtype.val W x i then 1 else 0
   have hWG_nn : ∀ (x y : S) (i : I), 0 ≤ W x y * G x y i := fun x y i ↦ by
     dsimp only [G]; split_ifs <;> [linarith [hnonneg x y]; norm_num]
-  have hpt : ∀ x y : S, (if T.eval x.1 ≠ T.eval y.1 then W x y else 0) ≤
-      (∑ i ∈ T.queriedSet x.1, W x y * G x y i) +
-        (∑ i ∈ T.queriedSet y.1, W y x * G y x i) := by
+  have hpt : ∀ x y : S, (if T.eval x.val ≠ T.eval y.val then W x y else 0) ≤
+      (∑ i ∈ T.queriedSet x.val, W x y * G x y i) +
+        (∑ i ∈ T.queriedSet y.val, W y x * G y x i) := by
     intro x y
-    have hrhs_nn : 0 ≤ (∑ i ∈ T.queriedSet x.1, W x y * G x y i) +
-        (∑ i ∈ T.queriedSet y.1, W y x * G y x i) :=
+    have hrhs_nn : 0 ≤ (∑ i ∈ T.queriedSet x.val, W x y * G x y i) +
+        (∑ i ∈ T.queriedSet y.val, W y x * G y x i) :=
       add_nonneg (Finset.sum_nonneg fun i _ ↦ hWG_nn x y i)
         (Finset.sum_nonneg fun i _ ↦ hWG_nn y x i)
     split_ifs with heval
@@ -602,16 +609,16 @@ private lemma det_cra_sep_le {I A O : Type*} [Fintype A] [DecidableEq O]
         rcases Finset.mem_inter.mp hi₀ with ⟨hi₀x, hi₀y⟩
         rcases le_max_iff.mp (hbound x y i₀ hWpos hxy₀) with hMx | hMy
         · have hGi : G x y i₀ = 1 := ite_eq_left_iff.mpr fun h ↦ False.elim (h ⟨hxy₀, hMx⟩)
-          have h1 : W x y ≤ ∑ i ∈ T.queriedSet x.1, W x y * G x y i :=
+          have h1 : W x y ≤ ∑ i ∈ T.queriedSet x.val, W x y * G x y i :=
             (by rw [hGi, mul_one] : W x y = W x y * G x y i₀).trans_le
               (Finset.single_le_sum (fun i _ ↦ hWG_nn x y i) hi₀x)
-          linarith [Finset.sum_nonneg fun i (_ : i ∈ T.queriedSet y.1) ↦ hWG_nn y x i]
+          linarith [Finset.sum_nonneg fun i (_ : i ∈ T.queriedSet y.val) ↦ hWG_nn y x i]
         · have hGi : G y x i₀ = 1 :=
             ite_eq_left_iff.mpr fun h ↦ False.elim (h ⟨hxy₀.symm, hMy⟩)
-          have h2 : W x y ≤ ∑ i ∈ T.queriedSet y.1, W y x * G y x i :=
+          have h2 : W x y ≤ ∑ i ∈ T.queriedSet y.val, W y x * G y x i :=
             (by rw [hsymm x y, hGi, mul_one] : W x y = W y x * G y x i₀).trans_le
               (Finset.single_le_sum (fun i _ ↦ hWG_nn y x i) hi₀y)
-          linarith [Finset.sum_nonneg fun i (_ : i ∈ T.queriedSet x.1) ↦ hWG_nn x y i]
+          linarith [Finset.sum_nonneg fun i (_ : i ∈ T.queriedSet x.val) ↦ hWG_nn x y i]
     · exact hrhs_nn
   have hrow_i : ∀ (x : S) (i : I), (∑ y : S, W x y * G x y i) ≤ craRowSum W x / M := by
     intro x i
@@ -621,7 +628,7 @@ private lemma det_cra_sep_le {I A O : Type*} [Fintype A] [DecidableEq O]
     · have heq_diff : (∑ y : S, W x y * G x y i) = craDiffSum Subtype.val W x i := by
         rw [craDiffSum_eq_sum_filter, Finset.sum_filter]
         refine Finset.sum_congr rfl fun y _ ↦ ?_
-        by_cases hne : x.1 i ≠ y.1 i
+        by_cases hne : x.val i ≠ y.val i
         · have hG1 : G x y i = 1 := ite_eq_left_iff.mpr fun h ↦ False.elim (h ⟨hne, hMx⟩)
           rw [hG1, mul_one, ite_eq_left_iff.mpr fun h ↦ False.elim (h hne)]
         · have hG0 : G x y i = 0 := ite_eq_right_iff.mpr fun h ↦ False.elim (hne h.1)
@@ -637,30 +644,30 @@ private lemma det_cra_sep_le {I A O : Type*} [Fintype A] [DecidableEq O]
         have hG0 : G x y i = 0 := ite_eq_right_iff.mpr fun h ↦ False.elim (hMx h.2)
         rw [hG0, mul_zero]
       rw [hz]; exact hrow_nn
-  have hsingle_sum : (∑ x : S, ∑ y : S, ∑ i ∈ T.queriedSet x.1, W x y * G x y i) ≤
+  have hsingle_sum : (∑ x : S, ∑ y : S, ∑ i ∈ T.queriedSet x.val, W x y * G x y i) ≤
       ((d : ℝ) / M) * ∑ x : S, ∑ y : S, W x y := by
     refine (Finset.sum_le_sum fun x _ ↦ ?_).trans_eq (Finset.mul_sum _ _ _).symm
     rw [Finset.sum_comm]
     have hrow_nn : 0 ≤ craRowSum W x / M :=
       div_nonneg (Finset.sum_nonneg fun y _ ↦ hnonneg x y) hM.le
     calc
-      (∑ i ∈ T.queriedSet x.1, ∑ y : S, W x y * G x y i)
-        ≤ ∑ _i ∈ T.queriedSet x.1, (craRowSum W x / M) := Finset.sum_le_sum fun i _ ↦ hrow_i x i
-      _ = ((T.queriedSet x.1).card : ℝ) * (craRowSum W x / M) := by
+      (∑ i ∈ T.queriedSet x.val, ∑ y : S, W x y * G x y i)
+        ≤ ∑ _i ∈ T.queriedSet x.val, (craRowSum W x / M) := Finset.sum_le_sum fun i _ ↦ hrow_i x i
+      _ = ((T.queriedSet x.val).card : ℝ) * (craRowSum W x / M) := by
           rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ (d : ℝ) * (craRowSum W x / M) :=
           mul_le_mul_of_nonneg_right
-            (Nat.cast_le.mpr ((T.card_queriedSet_le_depth x.1).trans hd)) hrow_nn
+            (Nat.cast_le.mpr ((T.card_queriedSet_le_depth x.val).trans hd)) hrow_nn
       _ = ((d : ℝ) / M) * ∑ y : S, W x y := by rw [craRowSum_apply]; ring
   calc
-    (∑ x : S, ∑ y : S, if T.eval x.1 ≠ T.eval y.1 then W x y else 0)
-      ≤ ∑ x : S, ∑ y : S, ((∑ i ∈ T.queriedSet x.1, W x y * G x y i) +
-          (∑ i ∈ T.queriedSet y.1, W y x * G y x i)) :=
+    (∑ x : S, ∑ y : S, if T.eval x.val ≠ T.eval y.val then W x y else 0)
+      ≤ ∑ x : S, ∑ y : S, ((∑ i ∈ T.queriedSet x.val, W x y * G x y i) +
+          (∑ i ∈ T.queriedSet y.val, W y x * G y x i)) :=
         Finset.sum_le_sum fun x _ ↦ Finset.sum_le_sum fun y _ ↦ hpt x y
-    _ = 2 * ∑ x : S, ∑ y : S, ∑ i ∈ T.queriedSet x.1, W x y * G x y i := by
+    _ = 2 * ∑ x : S, ∑ y : S, ∑ i ∈ T.queriedSet x.val, W x y * G x y i := by
         simp_rw [Finset.sum_add_distrib]
         rw [Finset.sum_comm (s := (Finset.univ : Finset S)) (t := (Finset.univ : Finset S))
-          (f := fun x y ↦ ∑ i ∈ T.queriedSet y.1, W y x * G y x i)]
+          (f := fun x y ↦ ∑ i ∈ T.queriedSet y.val, W y x * G y x i)]
         ring
     _ ≤ 2 * (((d : ℝ) / M) * ∑ x : S, ∑ y : S, W x y) :=
         mul_le_mul_of_nonneg_left hsingle_sum (by norm_num)
@@ -676,7 +683,7 @@ theorem le_mul_randPartialQueryComplexity_of_cra {I A O : Type*}
     {ε M : ℝ} (hε : 0 ≤ ε) (hM : 0 < M)
     (hnonneg : ∀ x y : S, 0 ≤ W x y) (hsymm : ∀ x y : S, W x y = W y x)
     (hdisj : ∀ x y : S, f x = f y → W x y = 0) (hpos : ∃ x y : S, 0 < W x y)
-    (hbound : ∀ (x y : S) (i : I), 0 < W x y → x.1 i ≠ y.1 i →
+    (hbound : ∀ (x y : S) (i : I), 0 < W x y → x.val i ≠ y.val i →
       M ≤ max (craRatio Subtype.val W x i) (craRatio Subtype.val W y i)) :
     (1 - 2 * ε) * M ≤ 2 * (randPartialQueryComplexity ε S f : ℝ) := by
   cases nonempty_fintype I
@@ -701,7 +708,7 @@ theorem le_mul_randPartialQueryComplexity_of_cra {I A O : Type*}
       Finset.single_le_sum (f := fun x : S ↦ ∑ y : S, W x y)
         (fun x _ ↦ Finset.sum_nonneg fun y _ ↦ hnonneg x y) (Finset.mem_univ x₀)
     linarith
-  let sep : DTree I A O → S → S → ℝ := fun T x y ↦ if T.eval x.1 ≠ T.eval y.1 then W x y else 0
+  let sep : DTree I A O → S → S → ℝ := fun T x y ↦ if T.eval x.val ≠ T.eval y.val then W x y else 0
   have hsep_sum : ∀ x y : S, Summable fun T ↦ p T * sep T x y := fun x y ↦
     Summable.of_nonneg_of_le
       (fun T ↦ mul_nonneg ENNReal.toReal_nonneg
@@ -710,12 +717,12 @@ theorem le_mul_randPartialQueryComplexity_of_cra {I A O : Type*}
         (by dsimp only [sep]; split_ifs; exacts [le_rfl, hnonneg x y]) ENNReal.toReal_nonneg)
       (hp_sum.mul_right (W x y))
   have herr_prob_le : ∀ x : S,
-      (∑' T : DTree I A O, p T * if T.eval x.1 ≠ f x then 1 else 0) ≤ ε := by
+      (∑' T : DTree I A O, p T * if T.eval x.val ≠ f x then 1 else 0) ≤ ε := by
     intro x
-    have hx_err := hA_err x.1
+    have hx_err := hA_err x.val
     rw [RandDTree.errorProb_def] at hx_err
-    have hset : {T : DTree I A O | ¬ partialRel S f x.1 (T.eval x.1)} =
-        {T : DTree I A O | T.eval x.1 ≠ f x} := by ext T; simp [x.2]
+    have hset : {T : DTree I A O | ¬ partialRel S f x.val (T.eval x.val)} =
+        {T : DTree I A O | T.eval x.val ≠ f x} := by ext T; simp [x.property]
     rwa [hset, pmf_outerMeasure_toReal_eq_tsum] at hx_err
   have hpair_lb : ∀ x y : S, (1 - 2 * ε) * W x y ≤ ∑' T, p T * sep T x y := by
     intro x y
@@ -724,8 +731,8 @@ theorem le_mul_randPartialQueryComplexity_of_cra {I A O : Type*}
       exact tsum_nonneg fun T ↦ mul_nonneg ENNReal.toReal_nonneg
         (by dsimp only [sep]; split_ifs; exacts [hnonneg x y, le_rfl])
     · have hfne : f x ≠ f y := fun hfeq ↦ hWpos.ne' (hdisj x y hfeq)
-      let eX : DTree I A O → ℝ := fun T ↦ if T.eval x.1 ≠ f x then 1 else 0
-      let eY : DTree I A O → ℝ := fun T ↦ if T.eval y.1 ≠ f y then 1 else 0
+      let eX : DTree I A O → ℝ := fun T ↦ if T.eval x.val ≠ f x then 1 else 0
+      let eY : DTree I A O → ℝ := fun T ↦ if T.eval y.val ≠ f y then 1 else 0
       have heX_sum : Summable fun T ↦ p T * eX T :=
         Summable.of_nonneg_of_le (fun T ↦ by dsimp [p, eX]; split_ifs <;> positivity)
           (fun T ↦ by dsimp [p, eX]; split_ifs <;> simp) hp_sum
@@ -735,13 +742,13 @@ theorem le_mul_randPartialQueryComplexity_of_cra {I A O : Type*}
       have hpt_sep : ∀ T : DTree I A O,
           (p T - p T * eX T - p T * eY T) * W x y ≤ p T * sep T x y := by
         intro T
-        have h_ind : 1 - eX T - eY T ≤ if T.eval x.1 ≠ T.eval y.1 then (1 : ℝ) else 0 := by
+        have h_ind : 1 - eX T - eY T ≤ if T.eval x.val ≠ T.eval y.val then (1 : ℝ) else 0 := by
           dsimp only [eX, eY]
-          by_cases hx : T.eval x.1 = f x
+          by_cases hx : T.eval x.val = f x
           · rw [ite_eq_right_iff.mpr fun h ↦ False.elim (h hx)]
-            by_cases hy : T.eval y.1 = f y
+            by_cases hy : T.eval y.val = f y
             · rw [ite_eq_right_iff.mpr fun h ↦ False.elim (h hy)]
-              have hev : T.eval x.1 ≠ T.eval y.1 := by rw [hx, hy]; exact hfne
+              have hev : T.eval x.val ≠ T.eval y.val := by rw [hx, hy]; exact hfne
               rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h hev)]; norm_num
             · rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h hy)]; split_ifs <;> norm_num
           · rw [ite_eq_left_iff.mpr fun h ↦ False.elim (h hx)]; split_ifs <;> norm_num
@@ -797,7 +804,7 @@ theorem cra_div_six_le_randPartialQueryComplexity {I A O : Type*}
     (S : Set (I → A)) [Fintype S] (f : S → O) (W : S → S → ℝ) {M : ℝ} (hM : 0 < M)
     (hnonneg : ∀ x y : S, 0 ≤ W x y) (hsymm : ∀ x y : S, W x y = W y x)
     (hdisj : ∀ x y : S, f x = f y → W x y = 0) (hpos : ∃ x y : S, 0 < W x y)
-    (hbound : ∀ (x y : S) (i : I), 0 < W x y → x.1 i ≠ y.1 i →
+    (hbound : ∀ (x y : S) (i : I), 0 < W x y → x.val i ≠ y.val i →
       M ≤ max (craRatio Subtype.val W x i) (craRatio Subtype.val W y i)) :
     M / 6 ≤ (randPartialQueryComplexity (1 / 3) S f : ℝ) := by
   linarith [le_mul_randPartialQueryComplexity_of_cra S f W (ε := 1 / 3) (by norm_num) hM
@@ -830,16 +837,16 @@ lemma boolOr_eq_false_iff {n : ℕ} (x : Fin n → Bool) :
 $0^n$ with each unit-weight vector. -/
 noncomputable def boolOrWeight {n : ℕ} (x y : (Set.univ : Set (Fin n → Bool))) : ℝ := by
   classical
-  exact if ((∀ k : Fin n, x.1 k = false) ∧ ∃ j : Fin n, y.1 = fun k ↦ decide (k = j)) ∨
-      ((∀ k : Fin n, y.1 k = false) ∧ ∃ j : Fin n, x.1 = fun k ↦ decide (k = j))
+  exact if ((∀ k : Fin n, x.val k = false) ∧ ∃ j : Fin n, y.val = fun k ↦ decide (k = j)) ∨
+      ((∀ k : Fin n, y.val k = false) ∧ ∃ j : Fin n, x.val = fun k ↦ decide (k = j))
     then 1 else 0
 
 /-- Definitional unfolding of `QueryComplexity.boolOrWeight`. -/
 lemma boolOrWeight_def {n : ℕ} (x y : (Set.univ : Set (Fin n → Bool))) :
     boolOrWeight x y = by
       classical
-      exact if ((∀ k : Fin n, x.1 k = false) ∧ ∃ j : Fin n, y.1 = fun k ↦ decide (k = j)) ∨
-          ((∀ k : Fin n, y.1 k = false) ∧ ∃ j : Fin n, x.1 = fun k ↦ decide (k = j))
+      exact if ((∀ k : Fin n, x.val k = false) ∧ ∃ j : Fin n, y.val = fun k ↦ decide (k = j)) ∨
+          ((∀ k : Fin n, y.val k = false) ∧ ∃ j : Fin n, x.val = fun k ↦ decide (k = j))
         then 1 else 0 := by
   rfl
 
@@ -856,7 +863,7 @@ private lemma boolOrWeight_zero_apply {n : ℕ} (y : (Set.univ : Set (Fin n → 
   rw [boolOrWeight_def]
   have hnot_zero : ¬ ∃ j : Fin n, (fun _ : Fin n ↦ false) = fun k ↦ decide (k = j) := by
     rintro ⟨j, hj⟩; have := congr_fun hj j; simp at this
-  have himg : (∃ j : Fin n, y.1 = fun k ↦ decide (k = j)) ↔ y ∈ Finset.univ.image boolOrUnit := by
+  have himg : (∃ j : Fin n, y.val = fun k ↦ decide (k = j)) ↔ y ∈ Finset.univ.image boolOrUnit := by
     simp only [Finset.mem_image, Finset.mem_univ, true_and, boolOrUnit]
     exact ⟨fun ⟨j, hj⟩ ↦ ⟨j, Subtype.ext hj.symm⟩,
       fun ⟨j, hj⟩ ↦ ⟨j, congr_arg Subtype.val hj.symm⟩⟩
@@ -883,7 +890,7 @@ lemma craRatio_boolOrWeight_zero {n : ℕ} (i : Fin n) :
     rw [craDiffSum_eq_sum_filter, Finset.sum_congr rfl fun y _ ↦ boolOrWeight_zero_apply y,
       ← Finset.sum_filter]
     have hfilt : (Finset.univ.filter fun y : (Set.univ : Set (Fin n → Bool)) ↦
-        z₀.1 i ≠ y.1 i).filter (· ∈ Finset.univ.image boolOrUnit) = {boolOrUnit i} := by
+        z₀.val i ≠ y.val i).filter (· ∈ Finset.univ.image boolOrUnit) = {boolOrUnit i} := by
       ext y
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_singleton, z₀]
@@ -900,21 +907,21 @@ $n / 6 \le \mathrm{randPartialQueryComplexity}(1/3, \mathrm{univ}, \mathrm{OR}_n
 theorem div_six_le_randPartialQueryComplexity_boolOr {n : ℕ} (hn : 1 ≤ n) :
     (n : ℝ) / 6 ≤
       (randPartialQueryComplexity (1 / 3) (Set.univ : Set (Fin n → Bool))
-        (fun x ↦ boolOr x.1) : ℝ) := by
+        (fun x ↦ boolOr x.val) : ℝ) := by
   classical
   let z₀ : (Set.univ : Set (Fin n → Bool)) := ⟨fun _ ↦ false, trivial⟩
   refine cra_div_six_le_randPartialQueryComplexity
-    (Set.univ : Set (Fin n → Bool)) (fun x ↦ boolOr x.1) boolOrWeight (M := (n : ℝ))
+    (Set.univ : Set (Fin n → Bool)) (fun x ↦ boolOr x.val) boolOrWeight (M := (n : ℝ))
     (by exact_mod_cast hn) (fun x y ↦ by rw [boolOrWeight_def]; split_ifs <;> norm_num)
     (fun x y ↦ by rw [boolOrWeight_def, boolOrWeight_def]; simp [or_comm]) (fun x y hfeq ↦ ?_)
     ⟨z₀, boolOrUnit ⟨0, hn⟩, ?_⟩ (fun x y i hWpos _ ↦ ?_)
   · rw [boolOrWeight_def]; split_ifs with h
     · exfalso; rcases h with ⟨hx0, j, hyj⟩ | ⟨hy0, j, hxj⟩
-      · have hfx : boolOr x.1 = false := (boolOr_eq_false_iff x.1).mpr hx0
-        have hfy : boolOr y.1 = true := (boolOr_eq_true_iff y.1).mpr ⟨j, by simp [hyj]⟩
+      · have hfx : boolOr x.val = false := (boolOr_eq_false_iff x.val).mpr hx0
+        have hfy : boolOr y.val = true := (boolOr_eq_true_iff y.val).mpr ⟨j, by simp [hyj]⟩
         rw [hfx, hfy] at hfeq; exact Bool.false_ne_true hfeq
-      · have hfy : boolOr y.1 = false := (boolOr_eq_false_iff y.1).mpr hy0
-        have hfx : boolOr x.1 = true := (boolOr_eq_true_iff x.1).mpr ⟨j, by simp [hxj]⟩
+      · have hfy : boolOr y.val = false := (boolOr_eq_false_iff y.val).mpr hy0
+        have hfx : boolOr x.val = true := (boolOr_eq_true_iff x.val).mpr ⟨j, by simp [hxj]⟩
         rw [hfx, hfy] at hfeq; exact Bool.false_ne_true hfeq.symm
     · rfl
   · rw [boolOrWeight_zero_apply]; simp [Finset.mem_image]

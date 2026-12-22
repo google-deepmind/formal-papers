@@ -79,6 +79,8 @@ This module develops under standard Lean axioms the So (2006), Klotz–Sander (2
   doi:10.1007/978-1-4614-4220-2.
 * D. Cvetković, P. Rowlinson, and S. Simić, *An Introduction to the Theory of Graph Spectra*,
   Cambridge University Press (2009), doi:10.1017/cbo9780511801518.
+* Diego Roldan, *Graph Energy Maximisation for Integral Circulant Graphs of Order $n = p^2q^3$*,
+  arXiv:2604.09491 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

@@ -43,6 +43,11 @@ Schur rings modulo normal `A`-subgroups.
   `SchurRing.isASubgroup_comap_of_mapOfSurjective`, `SchurRing.isASet_image_of_mapOfSurjective`,
   `SchurRing.isASubgroup_map_of_mapOfSurjective`, `SchurRing.map`, `SchurRing.quotient`:
   homomorphic images and quotient Schur rings in characteristic `0`.
+
+## References
+
+* Gang Chen, Jiawei He, Zhiman Wu, *Schur rings over free Abelian group of rank two*,
+  arXiv:2402.00383 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -292,7 +297,7 @@ theorem mem_restrict_singletonSubgroup (A : SchurRing F G)
   have hg : ({g} : Finset A.singletonSubgroup) ∈
       (A.restrict A.isASubgroup_singletonSubgroup).basicSets := by
     rw [A.mem_restrict_basicSets]
-    have hg' : ({g.1} : Finset G) ∈ A.basicSets := g.2
+    have hg' : ({g.val} : Finset G) ∈ A.basicSets := g.property
     simpa using hg'
   rw [(A.restrict A.isASubgroup_singletonSubgroup).basicSet_eq_of_mem hg
     (Finset.mem_singleton_self g), Finset.mem_singleton] at hh
@@ -333,12 +338,12 @@ private lemma simpleQuantity_coeff_eq_mem_of_subalgebra
         S.smul_mem (S.sub_mem (h_had α hα β hβ) (S.smul_mem hβ v)) (c - v)⁻¹, ?_, ?_, ?_⟩
       · intro g hg; simp [hg, h0 g hg]
       · intro g hg
-        simp only [MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-          Finsupp.smul_apply, smul_eq_mul, coeff_hadamard, hg, hc1 g hg, mul_one]
+        simp only [MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_sub, sub_apply,
+          smul_apply, smul_eq_mul, coeff_hadamard, hg, hc1 g hg, mul_one]
         rw [inv_mul_cancel₀ (sub_ne_zero.mpr hcv)]
       · intro g hg
-        simp only [MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-          Finsupp.smul_apply, smul_eq_mul, coeff_hadamard]
+        simp only [MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_sub, sub_apply,
+          smul_apply, smul_eq_mul, coeff_hadamard]
         rcases Finset.mem_insert.mp hg with hgv | hgT
         · simp [hgv]
         · simp [hT g hgT]
@@ -382,8 +387,8 @@ private lemma eq_sum_levelSets_of_subalgebra
       simpleQuantity_coeff_eq_mem_of_subalgebra S h_had hα (Finsupp.mem_support_iff.mp hg)⟩
   · rw [Finset.sum_image hL_inj]
     ext g
-    rw [MonoidAlgebra.coeff_sum, Finset.sum_apply']
-    simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, coeff_simpleQuantity]
+    rw [MonoidAlgebra.coeff_sum, sum_apply]
+    simp only [MonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, coeff_simpleQuantity]
     by_cases hg0 : α.coeff g = 0
     · rw [hg0, Finset.sum_eq_zero]
       intro v hv
@@ -902,9 +907,9 @@ theorem exists_pos_mapDomain_simpleQuantity_eq (A : SchurRing F G) (φ : G →* 
       rw [Finset.sum_insert has, Finset.sum_insert has, MonoidAlgebra.mapDomain_add,
         MonoidAlgebra.mapDomain_single, ih]
   ext y
-  rw [hmap_sum, MonoidAlgebra.coeff_sum, Finset.sum_apply', MonoidAlgebra.coeff_smul,
-    Finsupp.smul_apply, smul_eq_mul, coeff_simpleQuantity]
-  simp_rw [MonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_boole]
+  rw [hmap_sum, MonoidAlgebra.coeff_sum, sum_apply, MonoidAlgebra.coeff_smul,
+    smul_apply, smul_eq_mul, coeff_simpleQuantity]
+  simp_rw [MonoidAlgebra.coeff_single, Finsupp.single_apply, eq_comm (a := y), Finset.sum_boole]
   by_cases hy : y ∈ D
   · have hy_img : y ∈ φ '' (C : Set G) := hD ▸ hy
     obtain ⟨x, hxC, rfl⟩ := hy_img

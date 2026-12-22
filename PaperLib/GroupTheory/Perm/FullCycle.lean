@@ -31,6 +31,11 @@ deletion-contraction decompositions on `Option α`, and block-diagonal decomposi
   `Equiv.Perm.exists_optionSwap_fullCycleOf_some`, `Equiv.Perm.allCycles_optionSwap`:
   preimage-of-`none` decomposition of `Equiv.Perm (Option α)` and its effect on `allCycles`.
 - `Equiv.Perm.allCycles_sumCongr`: disjoint-union cycle decomposition on `α ⊕ β`.
+
+## References
+
+* Darij Grinberg, *Compositions of $n$-homomorphisms*, arXiv:2604.13619 (2026) (source licensed
+  under CC0 1.0).
 -/
 
 public section
@@ -92,32 +97,32 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 /-- The full cycle of a permutation `σ` containing `x`, represented as the `1`-cycle `[x]` when
 `x` is fixed by `σ` and by `(σ.toList x : Cycle α)` when `x ∈ σ.support`. -/
 def fullCycleOf (σ : Equiv.Perm α) (x : α) : Cycle α :=
-  if x ∈ σ.support then (σ.toList x : Cycle α) else (([x] : List α) : Cycle α)
+  if x ∈ σ.supportFinset then (σ.toList x : Cycle α) else (([x] : List α) : Cycle α)
 
 theorem fullCycleOf_def (σ : Equiv.Perm α) (x : α) :
     σ.fullCycleOf x =
-      if x ∈ σ.support then (σ.toList x : Cycle α) else (([x] : List α) : Cycle α) := by
+      if x ∈ σ.supportFinset then (σ.toList x : Cycle α) else (([x] : List α) : Cycle α) := by
   rfl
 
 @[simp]
-theorem fullCycleOf_of_mem_support {σ : Equiv.Perm α} {x : α} (hx : x ∈ σ.support) :
+theorem fullCycleOf_of_mem_support {σ : Equiv.Perm α} {x : α} (hx : x ∈ σ.supportFinset) :
     σ.fullCycleOf x = (σ.toList x : Cycle α) := by
   exact ite_eq_left_iff.mpr fun h ↦ absurd hx h
 
 @[simp]
-theorem fullCycleOf_of_notMem_support {σ : Equiv.Perm α} {x : α} (hx : x ∉ σ.support) :
+theorem fullCycleOf_of_notMem_support {σ : Equiv.Perm α} {x : α} (hx : x ∉ σ.supportFinset) :
     σ.fullCycleOf x = (([x] : List α) : Cycle α) := by
   exact ite_eq_right_iff.mpr fun h ↦ absurd h hx
 
 /-- `fullCycleOf σ x` equals the coercion of `List.iterate σ x (max 1 (σ.cycleOf x).support.card)`.
 -/
 theorem fullCycleOf_eq_coe_iterate (σ : Equiv.Perm α) (x : α) :
-    σ.fullCycleOf x = (List.iterate σ x (max 1 (σ.cycleOf x).support.card) : Cycle α) := by
-  by_cases hx : x ∈ σ.support
-  · have h2 : 2 ≤ (σ.cycleOf x).support.card :=
-      two_le_card_support_cycleOf_iff.mpr (mem_support.mp hx)
+    σ.fullCycleOf x = (List.iterate σ x (max 1 (σ.cycleOf x).supportFinset.card) : Cycle α) := by
+  by_cases hx : x ∈ σ.supportFinset
+  · have h2 : 2 ≤ (σ.cycleOf x).supportFinset.card :=
+      two_le_card_supportFinset_cycleOf_iff.mpr (mem_supportFinset_iff.mp hx)
     rw [fullCycleOf_of_mem_support hx, max_eq_right (by omega), toList]
-  · have h0 : (σ.cycleOf x).support.card = 0 := by simp [support_cycleOf_eq_nil_iff.mpr hx]
+  · have h0 : (σ.cycleOf x).supportFinset.card = 0 := by simp [notMem_supportFinset_iff.mp hx]
     rw [fullCycleOf_of_notMem_support hx, h0]
     rfl
 
@@ -131,15 +136,15 @@ cycle. -/
 @[simp]
 theorem mem_fullCycleOf_iff {σ : Equiv.Perm α} {x y : α} :
     y ∈ σ.fullCycleOf x ↔ σ.SameCycle x y := by
-  by_cases hx : x ∈ σ.support
+  by_cases hx : x ∈ σ.supportFinset
   · rw [fullCycleOf_of_mem_support hx, Cycle.mem_coe_iff, mem_toList_iff, and_iff_left hx]
   · rw [fullCycleOf_of_notMem_support hx, Cycle.mem_coe_iff, List.mem_singleton]
-    have hfix : σ x = x := notMem_support.mp hx
+    have hfix : σ x = x := notMem_supportFinset_iff.mp hx
     exact ⟨fun hy ↦ hy ▸ SameCycle.rfl, fun h ↦ (h.eq_of_left hfix).symm⟩
 
 /-- `σ.fullCycleOf x` has no duplicate elements. -/
 theorem nodup_fullCycleOf (σ : Equiv.Perm α) (x : α) : (σ.fullCycleOf x).Nodup := by
-  by_cases hx : x ∈ σ.support
+  by_cases hx : x ∈ σ.supportFinset
   · rw [fullCycleOf_of_mem_support hx, Cycle.nodup_coe_iff]
     exact σ.nodup_toList x
   · rw [fullCycleOf_of_notMem_support hx, Cycle.nodup_coe_iff]
@@ -153,11 +158,11 @@ theorem fullCycleOf_eq_iff {σ : Equiv.Perm α} {x y : α} :
   · have hx : x ∈ σ.fullCycleOf x := mem_fullCycleOf_iff.mpr SameCycle.rfl
     rw [h, mem_fullCycleOf_iff] at hx
     exact hx.symm
-  · by_cases hx : x ∈ σ.support
-    · rw [fullCycleOf_of_mem_support hx, fullCycleOf_of_mem_support (h.mem_support_iff.mp hx),
+  · by_cases hx : x ∈ σ.supportFinset
+    · rw [fullCycleOf_of_mem_support hx, fullCycleOf_of_mem_support (h.mem_supportFinset_iff.mp hx),
         Cycle.coe_eq_coe]
       exact h.toList_isRotated
-    · rw [h.eq_of_left (notMem_support.mp hx)]
+    · rw [h.eq_of_left (notMem_supportFinset_iff.mp hx)]
 
 /-- Applying `σ` preserves the full cycle `σ.fullCycleOf x`. -/
 @[simp]
@@ -190,16 +195,16 @@ private lemma fullCycleOf_of_comm {β : Type*} [Fintype β] [DecidableEq β]
   have hsc : ∀ y : β, τ.SameCycle (e x) y ↔ ∃ w : α, y = e w ∧ σ.SameCycle x w := fun y ↦
     ⟨fun ⟨i, hi⟩ ↦ ⟨(σ ^ i) x, (hzpow i ▸ hi).symm, ⟨i, rfl⟩⟩,
      fun ⟨w, hy, ⟨i, hi⟩⟩ ↦ ⟨i, (hzpow i).trans (hi ▸ hy.symm)⟩⟩
-  have hmem : e x ∈ τ.support ↔ x ∈ σ.support := by
-    simp [mem_support, hcomm x SameCycle.rfl, he.eq_iff]
-  by_cases hx : x ∈ σ.support
-  · have hsupp : (τ.cycleOf (e x)).support = (σ.cycleOf x).support.image e := by
+  have hmem : e x ∈ τ.supportFinset ↔ x ∈ σ.supportFinset := by
+    simp [mem_supportFinset_iff, hcomm x SameCycle.rfl, he.eq_iff]
+  by_cases hx : x ∈ σ.supportFinset
+  · have hsupp : (τ.cycleOf (e x)).supportFinset = (σ.cycleOf x).supportFinset.image e := by
       ext y
-      simp only [mem_support_cycleOf_iff' (mem_support.mp (hmem.mpr hx)), Finset.mem_image,
-        mem_support_cycleOf_iff' (mem_support.mp hx)]
+      simp only [mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp (hmem.mpr hx)),
+        mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hx), Finset.mem_image]
       rw [hsc y]
       exact ⟨fun ⟨w, hw, h⟩ ↦ ⟨w, h, hw.symm⟩, fun ⟨w, h, hw⟩ ↦ ⟨w, hw.symm, h⟩⟩
-    have hcard : (τ.cycleOf (e x)).support.card = (σ.cycleOf x).support.card := by
+    have hcard : (τ.cycleOf (e x)).supportFinset.card = (σ.cycleOf x).supportFinset.card := by
       rw [hsupp, Finset.card_image_of_injective _ he]
     rw [fullCycleOf_of_mem_support (hmem.mpr hx), fullCycleOf_of_mem_support hx, Cycle.map_coe,
       Cycle.coe_eq_coe]
@@ -255,22 +260,22 @@ presenting `c` as `List.ofFn (fun j ↦ (e j).1)` with `σ (e j.castSucc).1 = (e
 `σ (e (Fin.last m)).1 = (e 0).1`. -/
 theorem exists_finEquiv_of_mem_allCycles {σ : Equiv.Perm α} {c : Cycle α} (hc : c ∈ σ.allCycles) :
     ∃ (m : ℕ) (e : Fin (m + 1) ≃ { y : α // y ∈ c }),
-      c = ((List.ofFn fun j : Fin (m + 1) ↦ (e j).1) : Cycle α) ∧
-        (∀ j : Fin m, σ (e j.castSucc).1 = (e j.succ).1) ∧
-        σ (e (Fin.last m)).1 = (e 0).1 := by
+      c = ((List.ofFn fun j : Fin (m + 1) ↦ (e j).val) : Cycle α) ∧
+        (∀ j : Fin m, σ (e j.castSucc).val = (e j.succ).val) ∧
+        σ (e (Fin.last m)).val = (e 0).val := by
   obtain ⟨x, rfl⟩ := mem_allCycles_iff.mp hc
-  by_cases hx : x ∈ σ.support
+  by_cases hx : x ∈ σ.supportFinset
   · set l := σ.toList x
-    have hl_len : 2 ≤ l.length := two_le_length_toList_iff_mem_support.mpr hx
+    have hl_len : 2 ≤ l.length := two_le_length_toList_iff_mem_supportFinset.mpr hx
     obtain ⟨m, hm⟩ : ∃ m : ℕ, l.length = m + 1 := ⟨l.length - 1, by omega⟩
     have hnd : l.Nodup := σ.nodup_toList x
     have hmem_iff : ∀ y : α, y ∈ σ.fullCycleOf x ↔ y ∈ l := fun y ↦ by
       rw [fullCycleOf_of_mem_support hx, Cycle.mem_coe_iff]
     let e : Fin (m + 1) ≃ { y : α // y ∈ σ.fullCycleOf x } :=
-      { toFun := fun j ↦ ⟨l[j.1]'(by omega), (hmem_iff _).mpr (List.getElem_mem _)⟩
-        invFun := fun y ↦ ⟨l.idxOf y.1, by
-          have := List.idxOf_lt_length_of_mem ((hmem_iff y.1).mp y.2); omega⟩
-        left_inv := fun j ↦ Fin.ext (hnd.idxOf_getElem j.1 (by omega))
+      { toFun := fun j ↦ ⟨l[j.val]'(by omega), (hmem_iff _).mpr (List.getElem_mem _)⟩
+        invFun := fun y ↦ ⟨l.idxOf y.val, by
+          have := List.idxOf_lt_length_of_mem ((hmem_iff y.val).mp y.property); omega⟩
+        left_inv := fun j ↦ Fin.ext (hnd.idxOf_getElem j.val (by omega))
         right_inv := fun y ↦ Subtype.ext (List.getElem_idxOf _) }
     refine ⟨m, e, ?_, ?_, ?_⟩
     · refine (fullCycleOf_of_mem_support hx).trans ?_
@@ -280,15 +285,15 @@ theorem exists_finEquiv_of_mem_allCycles {σ : Equiv.Perm α} {c : Cycle α} (hc
       · intro k hk₁ hk₂
         rw [List.getElem_ofFn]; rfl
     · intro j
-      change σ (l[j.castSucc.1]'(by omega)) = l[j.succ.1]'(by omega)
+      change σ (l[j.castSucc.val]'(by omega)) = l[j.succ.val]'(by omega)
       rw [getElem_toList, getElem_toList, Fin.val_succ, pow_succ', mul_apply, Fin.val_castSucc]
-    · change σ (l[(Fin.last m).1]'(by omega)) = l[(0 : Fin (m + 1)).1]'(by omega)
+    · change σ (l[(Fin.last m).val]'(by omega)) = l[(0 : Fin (m + 1)).val]'(by omega)
       rw [getElem_toList, getElem_toList, Fin.val_last, Fin.val_zero, pow_zero, coe_one, id_eq,
         ← mul_apply, ← pow_succ']
       have hord : orderOf (σ.cycleOf x) = m + 1 := by
-        rw [(σ.isCycle_cycleOf (mem_support.mp hx)).orderOf, ← length_toList, hm]
+        rw [(σ.isCycle_cycleOf (mem_supportFinset_iff.mp hx)).orderOf, ← length_toList, hm]
       rw [← cycleOf_pow_apply_self σ x (m + 1), ← hord, pow_orderOf_eq_one, coe_one, id_eq]
-  · have hfix : σ x = x := notMem_support.mp hx
+  · have hfix : σ x = x := notMem_supportFinset_iff.mp hx
     have hmem_iff : ∀ y : α, y ∈ σ.fullCycleOf x ↔ y = x := fun y ↦ by
       rw [fullCycleOf_of_notMem_support hx, Cycle.mem_coe_iff, List.mem_singleton]
     let e : Fin 1 ≃ { y : α // y ∈ σ.fullCycleOf x } :=
@@ -415,8 +420,8 @@ private lemma optionSwap_sameCycle_some_iff {α : Type*} [Finite α] [DecidableE
   · intro hix
     by_cases hxi : x = i
     · subst hxi; exact SameCycle.rfl
-    · have hi : i ∈ τ.support := by
-        rw [mem_support]
+    · have hi : i ∈ τ.supportFinset := by
+        rw [mem_supportFinset_iff]
         intro hfix
         exact hxi (hix.eq_of_left hfix).symm
       have hx_mem : x ∈ τ.toList i := mem_toList_iff.mpr ⟨hix, hi⟩
@@ -458,29 +463,32 @@ theorem exists_optionSwap_fullCycleOf_some (τ : Equiv.Perm α) (i : α) :
         ((some i :: none :: r.map some : List (Option α)) : Cycle (Option α)) := by
   set σ : Equiv.Perm (Option α) := τ.optionCongr * Equiv.swap (some i) none
   have hσ_i : σ (some i) = none := by simp [σ]
-  have hmem_si : some i ∈ σ.support := by simp [mem_support, hσ_i]
-  by_cases hi : i ∈ τ.support
-  · have hsupp_σ : (σ.cycleOf (some i)).support =
-        insert none ((τ.cycleOf i).support.image some) := by
+  have hmem_si : some i ∈ σ.supportFinset := by simp [mem_supportFinset_iff, hσ_i]
+  by_cases hi : i ∈ τ.supportFinset
+  · have hsupp_σ : (σ.cycleOf (some i)).supportFinset =
+        insert none ((τ.cycleOf i).supportFinset.image some) := by
       ext (_ | a)
-      · simp only [mem_support_cycleOf_iff' (mem_support.mp hmem_si), Finset.mem_insert,
-          Finset.mem_image, Option.some_ne_none, and_false, exists_false, or_false, iff_true]
+      · simp only [mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hmem_si),
+          Finset.mem_insert, Finset.mem_image, Option.some_ne_none, and_false,
+          exists_false, or_false, iff_true]
         exact ⟨1, by simp [σ]⟩
-      · simp only [mem_support_cycleOf_iff' (mem_support.mp hmem_si), Finset.mem_insert,
-          Finset.mem_image, Option.some.injEq, Option.some_ne_none, false_or, exists_eq_right]
-        rw [optionSwap_sameCycle_some_iff τ i a, mem_support_cycleOf_iff' (mem_support.mp hi)]
+      · simp only [mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hmem_si),
+          Finset.mem_insert, Finset.mem_image, Option.some.injEq, Option.some_ne_none,
+          false_or, exists_eq_right]
+        rw [optionSwap_sameCycle_some_iff τ i a,
+          mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hi)]
     cases hl : τ.toList i with
     | nil => exact absurd (toList_eq_nil_iff.mp hl) (not_not.mpr hi)
     | cons head r =>
       have hhead : head = i := by
         have hlen : 0 < (τ.toList i).length := by
-          have := two_le_length_toList_iff_mem_support.mpr hi; omega
+          have := two_le_length_toList_iff_mem_supportFinset.mpr hi; omega
         have h0 : (τ.toList i)[0]'hlen = i := by simp [getElem_toList]
         simpa [hl] using h0
       subst hhead
       have hnd : (head :: r).Nodup := hl ▸ τ.nodup_toList head
       have hir : head ∉ r := (List.nodup_cons.mp hnd).1
-      have hcard : (σ.cycleOf (some head)).support.card = (head :: r).length + 1 := by
+      have hcard : (σ.cycleOf (some head)).supportFinset.card = (head :: r).length + 1 := by
         rw [hsupp_σ, Finset.card_insert_of_notMem (by simp),
           Finset.card_image_of_injective _ (Option.some_injective α), ← length_toList, hl]
       have hlist : σ.toList (some head) = some head :: none :: r.map some := by
@@ -502,21 +510,22 @@ theorem exists_optionSwap_fullCycleOf_some (τ : Equiv.Perm α) (i : α) :
       refine ⟨r, hir, ?_, ?_⟩
       · rw [fullCycleOf_of_mem_support hi, hl]
       · rw [fullCycleOf_of_mem_support hmem_si, hlist]
-  · have hsupp2 : (σ.cycleOf (some i)).support = {some i, none} := by
+  · have hsupp2 : (σ.cycleOf (some i)).supportFinset = {some i, none} := by
       ext (_ | a)
-      · simp only [mem_support_cycleOf_iff' (mem_support.mp hmem_si), Finset.mem_insert,
-          Finset.mem_singleton, or_true, iff_true]
+      · simp only [mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hmem_si),
+          Finset.mem_insert, Finset.mem_singleton, or_true, iff_true]
         exact ⟨1, by simp [σ]⟩
-      · simp only [mem_support_cycleOf_iff' (mem_support.mp hmem_si), Finset.mem_insert,
-          Finset.mem_singleton, Option.some.injEq, Option.some_ne_none, or_false]
+      · simp only [mem_supportFinset_cycleOf_iff' (mem_supportFinset_iff.mp hmem_si),
+          Finset.mem_insert, Finset.mem_singleton, Option.some.injEq, Option.some_ne_none,
+          or_false]
         rw [optionSwap_sameCycle_some_iff τ i a]
-        have hfix : τ i = i := notMem_support.mp hi
+        have hfix : τ i = i := notMem_supportFinset_iff.mp hi
         exact ⟨fun h ↦ (h.eq_of_left hfix).symm, fun h ↦ h ▸ SameCycle.rfl⟩
-    have hcard2 : (σ.cycleOf (some i)).support.card = 2 := by
+    have hcard2 : (σ.cycleOf (some i)).supportFinset.card = 2 := by
       rw [hsupp2, Finset.card_pair (Option.some_ne_none i)]
     have hlist : σ.toList (some i) = [some i, none] := by
       apply List.ext_getElem
-      · simp [hcard2]
+      · rw [length_toList, hcard2]; rfl
       · intro k hk _
         rw [getElem_toList]
         have hk2 : k < 2 := by simpa [hcard2] using hk

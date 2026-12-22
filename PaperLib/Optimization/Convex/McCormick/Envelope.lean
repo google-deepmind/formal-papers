@@ -90,6 +90,9 @@ $w = z^2$ on intervals $[\alpha, \beta] \subseteq \mathbb{R}$.
 - Mohit Tawarmalani and Nikolaos V. Sahinidis, *Convexification and Global Optimization in
   Continuous and Mixed-Integer Nonlinear Programming*, Springer (2002),
   DOI: `10.1007/978-1-4757-3532-1`.
+* Bodhibrata Mukhopadhyay, Sajid Ahmed, Mohamed-Slim Alouini, *MJSAC: McCormick Relaxation-based
+  Waveform Design for Joint Sensing and Communication*, arXiv:2606.11351 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

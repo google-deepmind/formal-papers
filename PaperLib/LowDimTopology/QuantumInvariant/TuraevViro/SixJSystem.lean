@@ -59,6 +59,8 @@ Sokolov's homologically trivial even-colour subsystem correspondence with `Fin 2
   DOI:10.1007/978-3-662-05102-3.
 * M. V. Sokolov, *The Turaev–Viro invariant for $3$-manifolds is a sum of three invariants*,
   Canad. Math. Bull. **39** (1996), no. 4, 468–475, DOI:10.4153/CMB-1996-055-1.
+* Philipp Korablev, *Homologically trivial part of the Turaev-Viro invariant order 7*,
+  arXiv:2310.05802 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -650,16 +652,16 @@ section EvenEmbed
 
 /-- Doubling embedding `x ↦ 2 * x` from `Fin n` into the even colours of `Fin (2 * n)`, linking
 Turaev–Viro type order `n + 1 = (r + 1) / 2` to odd order `r = 2 * n + 1`. -/
-def evenFinEmbed {n : ℕ} (x : Fin n) : Fin (2 * n) := ⟨2 * x.1, by omega⟩
+def evenFinEmbed {n : ℕ} (x : Fin n) : Fin (2 * n) := ⟨2 * x.val, by omega⟩
 
-theorem evenFinEmbed_def {n : ℕ} (x : Fin n) : evenFinEmbed x = ⟨2 * x.1, by omega⟩ := by rfl
+theorem evenFinEmbed_def {n : ℕ} (x : Fin n) : evenFinEmbed x = ⟨2 * x.val, by omega⟩ := by rfl
 
 @[simp, grind =] theorem val_evenFinEmbed {n : ℕ} (x : Fin n) :
-    (evenFinEmbed x).1 = 2 * x.1 := by rfl
+    (evenFinEmbed x).val = 2 * x.val := by rfl
 
 /-- The value of `evenFinEmbed x` is even. -/
-theorem even_val_evenFinEmbed {n : ℕ} (x : Fin n) : Even (evenFinEmbed x).1 :=
-  ⟨x.1, by simp [two_mul]⟩
+theorem even_val_evenFinEmbed {n : ℕ} (x : Fin n) : Even (evenFinEmbed x).val :=
+  ⟨x.val, by simp [two_mul]⟩
 
 /-- The doubling embedding `evenFinEmbed` is injective. -/
 theorem evenFinEmbed_injective {n : ℕ} : Function.Injective (@evenFinEmbed n) := by
@@ -667,7 +669,7 @@ theorem evenFinEmbed_injective {n : ℕ} : Function.Injective (@evenFinEmbed n) 
 
 /-- A colour in `Fin (2 * n)` lies in the range of `evenFinEmbed` iff its value is even. -/
 theorem exists_evenFinEmbed_iff {n : ℕ} (y : Fin (2 * n)) :
-    (∃ x : Fin n, evenFinEmbed x = y) ↔ Even y.1 :=
+    (∃ x : Fin n, evenFinEmbed x = y) ↔ Even y.val :=
   ⟨by rintro ⟨x, rfl⟩; exact even_val_evenFinEmbed x,
     by rintro ⟨k, hk⟩; exact ⟨⟨k, by omega⟩, Fin.ext (by simp only [val_evenFinEmbed]; omega)⟩⟩
 
@@ -709,21 +711,22 @@ variable {n : ℕ} {R : Type*} [Zero R]
 
 /-- Zero-extended homologically trivial weight on `Fin (2 * n)` supported on even colours. -/
 def homologicallyTrivialWeight (w' : Fin n → R) (y : Fin (2 * n)) : R :=
-  if y.1 % 2 = 0 then w' ⟨y.1 / 2, by omega⟩ else 0
+  if y.val % 2 = 0 then w' ⟨y.val / 2, by omega⟩ else 0
 
 theorem homologicallyTrivialWeight_def (w' : Fin n → R) (y : Fin (2 * n)) :
-    homologicallyTrivialWeight w' y = if y.1 % 2 = 0 then w' ⟨y.1 / 2, by omega⟩ else 0 := by rfl
+    homologicallyTrivialWeight w' y = if y.val % 2 = 0 then w' ⟨y.val / 2, by omega⟩ else 0 := by
+      rfl
 
 @[simp, grind =] theorem homologicallyTrivialWeight_evenFinEmbed (w' : Fin n → R) (x : Fin n) :
     homologicallyTrivialWeight w' (evenFinEmbed x) = w' x := by
-  have hmod : (2 * x.1) % 2 = 0 := by omega
+  have hmod : (2 * x.val) % 2 = 0 := by omega
   simp [homologicallyTrivialWeight, hmod]
 
 /-- The zero-extended weight `homologicallyTrivialWeight w'` vanishes on odd colours. -/
 theorem homologicallyTrivialWeight_eq_zero_of_not_even
-    (w' : Fin n → R) {y : Fin (2 * n)} (hy : ¬ Even y.1) :
+    (w' : Fin n → R) {y : Fin (2 * n)} (hy : ¬ Even y.val) :
     homologicallyTrivialWeight w' y = 0 := by
-  have hmod : y.1 % 2 ≠ 0 := fun h0 ↦ hy ⟨y.1 / 2, by omega⟩
+  have hmod : y.val % 2 ≠ 0 := fun h0 ↦ hy ⟨y.val / 2, by omega⟩
   simp [homologicallyTrivialWeight, hmod]
 
 @[simp, grind =] theorem evenWeight_homologicallyTrivialWeight (w' : Fin n → R) :
@@ -733,17 +736,19 @@ theorem homologicallyTrivialWeight_eq_zero_of_not_even
 `6`-tuples. -/
 def homologicallyTrivialSixJ
     (T' : Fin n → Fin n → Fin n → Fin n → Fin n → Fin n → R) (a b c d e f : Fin (2 * n)) : R :=
-  if a.1 % 2 = 0 ∧ b.1 % 2 = 0 ∧ c.1 % 2 = 0 ∧ d.1 % 2 = 0 ∧ e.1 % 2 = 0 ∧ f.1 % 2 = 0 then
-    T' ⟨a.1 / 2, by omega⟩ ⟨b.1 / 2, by omega⟩ ⟨c.1 / 2, by omega⟩
-      ⟨d.1 / 2, by omega⟩ ⟨e.1 / 2, by omega⟩ ⟨f.1 / 2, by omega⟩
+  if a.val % 2 = 0 ∧ b.val % 2 = 0 ∧ c.val % 2 = 0 ∧ d.val % 2 = 0 ∧ e.val % 2 = 0 ∧
+    f.val % 2 = 0 then
+    T' ⟨a.val / 2, by omega⟩ ⟨b.val / 2, by omega⟩ ⟨c.val / 2, by omega⟩
+      ⟨d.val / 2, by omega⟩ ⟨e.val / 2, by omega⟩ ⟨f.val / 2, by omega⟩
   else 0
 
 theorem homologicallyTrivialSixJ_def
     (T' : Fin n → Fin n → Fin n → Fin n → Fin n → Fin n → R) (a b c d e f : Fin (2 * n)) :
     homologicallyTrivialSixJ T' a b c d e f =
-      if a.1 % 2 = 0 ∧ b.1 % 2 = 0 ∧ c.1 % 2 = 0 ∧ d.1 % 2 = 0 ∧ e.1 % 2 = 0 ∧ f.1 % 2 = 0 then
-        T' ⟨a.1 / 2, by omega⟩ ⟨b.1 / 2, by omega⟩ ⟨c.1 / 2, by omega⟩
-          ⟨d.1 / 2, by omega⟩ ⟨e.1 / 2, by omega⟩ ⟨f.1 / 2, by omega⟩
+      if a.val % 2 = 0 ∧ b.val % 2 = 0 ∧ c.val % 2 = 0 ∧ d.val % 2 = 0 ∧ e.val % 2 = 0 ∧
+        f.val % 2 = 0 then
+        T' ⟨a.val / 2, by omega⟩ ⟨b.val / 2, by omega⟩ ⟨c.val / 2, by omega⟩
+          ⟨d.val / 2, by omega⟩ ⟨e.val / 2, by omega⟩ ⟨f.val / 2, by omega⟩
       else 0 := by rfl
 
 @[simp, grind =] theorem homologicallyTrivialSixJ_evenFinEmbed
@@ -761,19 +766,20 @@ theorem homologicallyTrivialSixJ_def
 `Fin (2 * n)`. -/
 theorem homologicallyTrivialSixJ_eq_zero_of_not_even_face_sum
     (T' : Fin n → Fin n → Fin n → Fin n → Fin n → Fin n → R)
-    (a b c d e f : Fin (2 * n)) (hOdd : ¬ Even (c.1 + d.1 + e.1)) :
+    (a b c d e f : Fin (2 * n)) (hOdd : ¬ Even (c.val + d.val + e.val)) :
     homologicallyTrivialSixJ T' a b c d e f = 0 := by
   rw [homologicallyTrivialSixJ, ite_eq_right_iff]
   rintro ⟨-, -, hc, hd, he, -⟩
-  exact False.elim (hOdd ⟨c.1 / 2 + d.1 / 2 + e.1 / 2, by omega⟩)
+  exact False.elim (hOdd ⟨c.val / 2 + d.val / 2 + e.val / 2, by omega⟩)
 
-private lemma evenFinEmbed_half {x : Fin (2 * n)} (hx : x.1 % 2 = 0) :
-    evenFinEmbed (⟨x.1 / 2, by omega⟩ : Fin n) = x :=
+private lemma evenFinEmbed_half {x : Fin (2 * n)} (hx : x.val % 2 = 0) :
+    evenFinEmbed (⟨x.val / 2, by omega⟩ : Fin n) = x :=
   Fin.ext (by simp only [val_evenFinEmbed]; omega)
 
 private lemma homologicallyTrivialSixJ_eq_zero
     (T' : Fin n → Fin n → Fin n → Fin n → Fin n → Fin n → R) {a b c d e f : Fin (2 * n)}
-    (h : ¬ (a.1 % 2 = 0 ∧ b.1 % 2 = 0 ∧ c.1 % 2 = 0 ∧ d.1 % 2 = 0 ∧ e.1 % 2 = 0 ∧ f.1 % 2 = 0)) :
+    (h : ¬ (a.val % 2 = 0 ∧ b.val % 2 = 0 ∧ c.val % 2 = 0 ∧ d.val % 2 = 0 ∧ e.val % 2 = 0 ∧
+      f.val % 2 = 0)) :
     homologicallyTrivialSixJ T' a b c d e f = 0 := by simp [homologicallyTrivialSixJ, h]
 
 private lemma lift_even_eq {T' : Fin n → Fin n → Fin n → Fin n → Fin n → Fin n → R}
@@ -783,17 +789,17 @@ private lemma lift_even_eq {T' : Fin n → Fin n → Fin n → Fin n → Fin n �
         T' (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) (y : Fin 6 → Fin (2 * n)) :
     homologicallyTrivialSixJ T' (y (π 0)) (y (π 1)) (y (π 2)) (y (π 3)) (y (π 4)) (y (π 5)) =
       homologicallyTrivialSixJ T' (y 0) (y 1) (y 2) (y 3) (y 4) (y 5) := by
-  by_cases hall : ∀ r : Fin 6, (y r).1 % 2 = 0
-  · let x : Fin 6 → Fin n := fun r ↦ ⟨(y r).1 / 2, by omega⟩
+  by_cases hall : ∀ r : Fin 6, (y r).val % 2 = 0
+  · let x : Fin 6 → Fin n := fun r ↦ ⟨(y r).val / 2, by omega⟩
     have hy : ∀ r, y r = evenFinEmbed (x r) := fun r ↦ (evenFinEmbed_half (hall r)).symm
     conv_lhs => rw [hy (π 0), hy (π 1), hy (π 2), hy (π 3), hy (π 4), hy (π 5)]
     conv_rhs => rw [hy 0, hy 1, hy 2, hy 3, hy 4, hy 5]
     simp only [homologicallyTrivialSixJ_evenFinEmbed]; exact hEq x
-  · have h1 : ¬ ((y 0).1 % 2 = 0 ∧ (y 1).1 % 2 = 0 ∧ (y 2).1 % 2 = 0 ∧
-        (y 3).1 % 2 = 0 ∧ (y 4).1 % 2 = 0 ∧ (y 5).1 % 2 = 0) := by
+  · have h1 : ¬ ((y 0).val % 2 = 0 ∧ (y 1).val % 2 = 0 ∧ (y 2).val % 2 = 0 ∧
+        (y 3).val % 2 = 0 ∧ (y 4).val % 2 = 0 ∧ (y 5).val % 2 = 0) := by
       intro hAll; apply hall; intro r; fin_cases r <;> tauto
-    have h2 : ¬ ((y (π 0)).1 % 2 = 0 ∧ (y (π 1)).1 % 2 = 0 ∧ (y (π 2)).1 % 2 = 0 ∧
-        (y (π 3)).1 % 2 = 0 ∧ (y (π 4)).1 % 2 = 0 ∧ (y (π 5)).1 % 2 = 0) := by
+    have h2 : ¬ ((y (π 0)).val % 2 = 0 ∧ (y (π 1)).val % 2 = 0 ∧ (y (π 2)).val % 2 = 0 ∧
+        (y (π 3)).val % 2 = 0 ∧ (y (π 4)).val % 2 = 0 ∧ (y (π 5)).val % 2 = 0) := by
       intro hAll; apply hall; intro r; obtain ⟨s, rfl⟩ := hπ r; fin_cases s <;> tauto
     rw [homologicallyTrivialSixJ_eq_zero T' h2, homologicallyTrivialSixJ_eq_zero T' h1]
 
@@ -824,7 +830,7 @@ Turaev–Viro type `6j`-system on `Fin n`. -/
 theorem IsTuraevViroSystem.evenRestriction {w : Fin (2 * n) → R}
     {T : Fin (2 * n) → Fin (2 * n) → Fin (2 * n) → Fin (2 * n) → Fin (2 * n) → Fin (2 * n) → R}
     (hTV : IsTuraevViroSystem w T)
-    (hParity : ∀ i m' n' z n'' m'', ¬ Even (n'.1 + z.1 + n''.1) → T i m' n' z n'' m'' = 0) :
+    (hParity : ∀ i m' n' z n'' m'', ¬ Even (n'.val + z.val + n''.val) → T i m' n' z n'' m'' = 0) :
     IsTuraevViroSystem (evenWeight w) (evenSixJ T) := by
   refine ⟨hTV.1.comp evenFinEmbed, fun i j k l m p l' m' p' ↦ ?_⟩
   have hEq := hTV.2 (evenFinEmbed i) (evenFinEmbed j) (evenFinEmbed k) (evenFinEmbed l)
@@ -842,10 +848,10 @@ theorem IsTuraevViroSystem.evenRestriction {w : Fin (2 * n) → R}
   change ∑ z : Fin (2 * n), F z = ∑ x : Fin n, F (emb x)
   rw [← Finset.sum_map Finset.univ emb F]
   refine (Finset.sum_subset (Finset.subset_univ _) fun z _ hz ↦ ?_).symm
-  have hzNotEven : ¬ Even z.1 := by rw [← exists_evenFinEmbed_iff]; simpa [emb] using hz
-  have hFaceOdd : ¬ Even ((evenFinEmbed p).1 + z.1 + (evenFinEmbed p').1) := by
+  have hzNotEven : ¬ Even z.val := by rw [← exists_evenFinEmbed_iff]; simpa [emb] using hz
+  have hFaceOdd : ¬ Even ((evenFinEmbed p).val + z.val + (evenFinEmbed p').val) := by
     rintro ⟨r, hr⟩
-    exact hzNotEven ⟨r - p.1 - p'.1, by simp only [val_evenFinEmbed] at hr; omega⟩
+    exact hzNotEven ⟨r - p.val - p'.val, by simp only [val_evenFinEmbed] at hr; omega⟩
   dsimp only [F]; rw [hParity _ _ _ _ _ _ hFaceOdd]; ring
 
 /-- `(homologicallyTrivialWeight w', homologicallyTrivialSixJ T')` satisfies the Biedenharn–Elliott
@@ -864,14 +870,15 @@ identity on `Fin (2 * n)` if and only if `(w', T')` satisfies it on `Fin n`. -/
     rw [← Finset.sum_subset (s₁ := Finset.univ.map emb) (Finset.subset_univ _)]
     · rw [Finset.sum_map]; refine Finset.sum_congr rfl fun z _ ↦ ?_; simp [emb]
     · intro z _ hz
-      have hzNotEven : ¬ Even z.1 := by rw [← exists_evenFinEmbed_iff]; simpa [emb] using hz
+      have hzNotEven : ¬ Even z.val := by rw [← exists_evenFinEmbed_iff]; simpa [emb] using hz
       rw [homologicallyTrivialWeight_eq_zero_of_not_even w' hzNotEven]; ring
   refine ⟨fun hBE i j k l m p l' m' p' ↦ ?_, fun hBE a b c d e f d' e' f' ↦ ?_⟩
   · have h := hBE (evenFinEmbed i) (evenFinEmbed j) (evenFinEmbed k) (evenFinEmbed l)
       (evenFinEmbed m) (evenFinEmbed p) (evenFinEmbed l') (evenFinEmbed m') (evenFinEmbed p')
     rw [hSumEven] at h; simpa [biedenharnElliottLHS] using h
-  · by_cases hAll : a.1 % 2 = 0 ∧ b.1 % 2 = 0 ∧ c.1 % 2 = 0 ∧
-        d.1 % 2 = 0 ∧ e.1 % 2 = 0 ∧ f.1 % 2 = 0 ∧ d'.1 % 2 = 0 ∧ e'.1 % 2 = 0 ∧ f'.1 % 2 = 0
+  · by_cases hAll : a.val % 2 = 0 ∧ b.val % 2 = 0 ∧ c.val % 2 = 0 ∧
+        d.val % 2 = 0 ∧ e.val % 2 = 0 ∧ f.val % 2 = 0 ∧ d'.val % 2 = 0 ∧ e'.val % 2 = 0 ∧
+          f'.val % 2 = 0
     · rcases hAll with ⟨ha, hb, hc, hd, he, hf, hd', he', hf'⟩
       rw [← evenFinEmbed_half ha, ← evenFinEmbed_half hb, ← evenFinEmbed_half hc,
         ← evenFinEmbed_half hd, ← evenFinEmbed_half he, ← evenFinEmbed_half hf,
@@ -880,16 +887,17 @@ identity on `Fin (2 * n)` if and only if `(w', T')` satisfies it on `Fin n`. -/
     · have hLHS : biedenharnElliottLHS (homologicallyTrivialSixJ T') a b c d e f d' e' f' = 0 := by
         rw [biedenharnElliottLHS]
         by_cases h1 :
-            a.1 % 2 = 0 ∧ b.1 % 2 = 0 ∧ c.1 % 2 = 0 ∧ d.1 % 2 = 0 ∧ e.1 % 2 = 0 ∧ f.1 % 2 = 0
+            a.val % 2 = 0 ∧ b.val % 2 = 0 ∧ c.val % 2 = 0 ∧ d.val % 2 = 0 ∧ e.val % 2 = 0 ∧
+              f.val % 2 = 0
         · rw [homologicallyTrivialSixJ_eq_zero T' (a := a) (b := b) (c := c) (d := d') (e := e')
             (f := f') (by tauto), mul_zero]
         · rw [homologicallyTrivialSixJ_eq_zero T' h1, zero_mul]
       rw [hLHS, biedenharnElliottRHS]
       refine (Finset.sum_eq_zero fun z _ ↦ ?_).symm
-      by_cases hF1 : a.1 % 2 = 0 ∧ e.1 % 2 = 0 ∧ f.1 % 2 = 0 ∧
-          z.1 % 2 = 0 ∧ f'.1 % 2 = 0 ∧ e'.1 % 2 = 0
-      · by_cases hF2 : b.1 % 2 = 0 ∧ d.1 % 2 = 0 ∧ f.1 % 2 = 0 ∧
-            z.1 % 2 = 0 ∧ f'.1 % 2 = 0 ∧ d'.1 % 2 = 0
+      by_cases hF1 : a.val % 2 = 0 ∧ e.val % 2 = 0 ∧ f.val % 2 = 0 ∧
+          z.val % 2 = 0 ∧ f'.val % 2 = 0 ∧ e'.val % 2 = 0
+      · by_cases hF2 : b.val % 2 = 0 ∧ d.val % 2 = 0 ∧ f.val % 2 = 0 ∧
+            z.val % 2 = 0 ∧ f'.val % 2 = 0 ∧ d'.val % 2 = 0
         · rw [homologicallyTrivialSixJ_eq_zero T' (a := c) (b := d) (c := e) (d := z) (e := e')
             (f := d') (by tauto)]; ring
         · rw [homologicallyTrivialSixJ_eq_zero T' hF2]; ring
@@ -914,8 +922,8 @@ def zmod2Weight : Fin 2 → ℚ := fun _ ↦ 1
 /-- Untwisted `ℤ/2ℤ` cohomology `6j`-symbol on `Fin 2` over `ℚ`, equal to `1` when all four
 tetrahedral face sums are even and `0` otherwise. -/
 def zmod2SixJ (i j k l m n : Fin 2) : ℚ :=
-  if (i.1 + j.1 + k.1) % 2 = 0 ∧ (k.1 + l.1 + m.1) % 2 = 0 ∧
-      (m.1 + n.1 + i.1) % 2 = 0 ∧ (j.1 + l.1 + n.1) % 2 = 0 then 1 else 0
+  if (i.val + j.val + k.val) % 2 = 0 ∧ (k.val + l.val + m.val) % 2 = 0 ∧
+      (m.val + n.val + i.val) % 2 = 0 ∧ (j.val + l.val + n.val) % 2 = 0 then 1 else 0
 
 @[simp, grind =] theorem zmod2SixJ_zero : zmod2SixJ 0 0 0 0 0 0 = 1 := by rfl
 
@@ -932,27 +940,27 @@ on `Fin 2` over `ℚ`. -/
 theorem isTuraevViroSystem_zmod2 : IsTuraevViroSystem zmod2Weight zmod2SixJ := by
   refine ⟨isTetrahedrallySymmetric_zmod2, ?_⟩
   refine isBiedenharnElliott_of_reduced isTetrahedrallySymmetric_zmod2
-    (Adm := fun a b c : Fin 2 ↦ (a.1 + b.1 + c.1) % 2 = 0)
+    (Adm := fun a b c : Fin 2 ↦ (a.val + b.val + c.val) % 2 = 0)
     (fun a b c h ↦ by omega) (fun a b c h ↦ by omega)
     (fun a b c d e f h ↦ by simp [zmod2SixJ, h]) ?_
   intro i j k l m n l' m' n' _ _ _ hklm hmni hjln hklm' hmni' hjln'
-  have hijk : (i.1 + j.1 + k.1) % 2 = 0 := by omega
+  have hijk : (i.val + j.val + k.val) % 2 = 0 := by omega
   have hLHS : biedenharnElliottLHS zmod2SixJ i j k l m n l' m' n' = 1 := by
     simp [biedenharnElliottLHS, zmod2SixJ, hijk, hklm, hmni, hjln, hklm', hmni', hjln']
   rw [hLHS, biedenharnElliottRHS, Fin.sum_univ_two]
-  have himn : (i.1 + m.1 + n.1) % 2 = 0 := by omega
-  have hnmi' : (n'.1 + m'.1 + i.1) % 2 = 0 := by omega
-  have hnlj' : (n'.1 + l'.1 + j.1) % 2 = 0 := by omega
-  have hmlk' : (m'.1 + l'.1 + k.1) % 2 = 0 := by omega
-  rcases (by omega : (n.1 + n'.1) % 2 = 0 ∨ (n.1 + n'.1) % 2 = 1) with hpar | hpar
-  · have hmm' : (m.1 + m'.1) % 2 = 0 := by omega
-    have hll' : (l.1 + l'.1) % 2 = 0 := by omega
-    have hn1 : (n.1 + 1 + n'.1) % 2 ≠ 0 := by omega
+  have himn : (i.val + m.val + n.val) % 2 = 0 := by omega
+  have hnmi' : (n'.val + m'.val + i.val) % 2 = 0 := by omega
+  have hnlj' : (n'.val + l'.val + j.val) % 2 = 0 := by omega
+  have hmlk' : (m'.val + l'.val + k.val) % 2 = 0 := by omega
+  rcases (by omega : (n.val + n'.val) % 2 = 0 ∨ (n.val + n'.val) % 2 = 1) with hpar | hpar
+  · have hmm' : (m.val + m'.val) % 2 = 0 := by omega
+    have hll' : (l.val + l'.val) % 2 = 0 := by omega
+    have hn1 : (n.val + 1 + n'.val) % 2 ≠ 0 := by omega
     simp [zmod2Weight, zmod2SixJ, himn, hnmi', hjln, hnlj', hklm, hmlk', hpar, hmm', hll', hn1]
-  · have hn0 : (n.1 + n'.1) % 2 ≠ 0 := by omega
-    have hm1 : (m.1 + 1 + m'.1) % 2 = 0 := by omega
-    have hl1 : (l.1 + 1 + l'.1) % 2 = 0 := by omega
-    have hn1 : (n.1 + 1 + n'.1) % 2 = 0 := by omega
+  · have hn0 : (n.val + n'.val) % 2 ≠ 0 := by omega
+    have hm1 : (m.val + 1 + m'.val) % 2 = 0 := by omega
+    have hl1 : (l.val + 1 + l'.val) % 2 = 0 := by omega
+    have hn1 : (n.val + 1 + n'.val) % 2 = 0 := by omega
     simp [zmod2Weight, zmod2SixJ, himn, hnmi', hjln, hnlj', hklm, hmlk', hn0, hm1, hl1, hn1]
 
 /-- Constant-one six-argument symbol on `Fin 2` over `ℚ`. -/

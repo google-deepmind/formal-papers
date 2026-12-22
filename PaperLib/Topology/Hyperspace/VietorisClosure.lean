@@ -54,6 +54,12 @@ compactness, or metric assumptions), extending `PaperLib.Topology.Hyperspace.Vie
   `TopologicalSpace.NonemptyCompacts.exists_mem_frontier_and_notMem_frontier_vietorisBasic_real`,
   `TopologicalSpace.Compacts.closure_vietorisBasicOpen_ne_real`:
   concrete non-vacuity and sharpness witnesses on `ℝ`.
+
+## References
+
+* Jorge M. Martínez-Montejano, Héctor Méndez, Yajaida N. Velázquez-Inzunza, *The hyperspace ω(f)
+  when f is a transitive dendrite mapping*, arXiv:2502.02778 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

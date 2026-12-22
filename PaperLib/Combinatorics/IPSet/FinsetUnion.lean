@@ -84,6 +84,11 @@ finite unions via binary-support idempotent ultrafilters:
   `Set.hasRamseyProperty_setOf_isFinsetIPSet`, `Set.IsFinsetIPStar.inter_nat`,
   `Set.IsFinsetIPStar.inter`, `Set.IsFinsetIPStar.biInter_finset`, `Set.finsetIPStarFilter`,
   `Set.mem_finsetIPStarFilter_iff`, `Set.finsetIPStarFilter_neBot`.
+
+## References
+
+* Sayan Goswami, *Cartesian products of two $CR$ sets*, arXiv:2402.09053 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -491,8 +496,8 @@ theorem IsFinsetIPrSet.anti_r {r₁ r₂ : ℕ} (hle : r₁ ≤ r₂) {B : Set (
 theorem IsFinsetIPSet.isFinsetIPrSet {B : Set (Finset α)} (hB : B.IsFinsetIPSet) (r : ℕ) :
     B.IsFinsetIPrSet r := by
   obtain ⟨H, hH, hstep, hsub⟩ := hB
-  let H' : Fin r → Finset α := fun i ↦ H i.1
-  refine ⟨H', fun i ↦ hH i.1, fun i j hij ↦ Finset.forall_lt_of_forall_succ_lt hH hstep hij,
+  let H' : Fin r → Finset α := fun i ↦ H i.val
+  refine ⟨H', fun i ↦ hH i.val, fun i j hij ↦ Finset.forall_lt_of_forall_succ_lt hH hstep hij,
     fun L hL ↦ hsub ?_⟩
   obtain ⟨K, hK, hLK⟩ := hL
   exact ⟨K.map Fin.valEmbedding, hK.map, fun x ↦ by simp [hLK, H']⟩
@@ -953,7 +958,7 @@ private lemma pnat_smul_univ_mem_of_idempotent (U : Ultrafilter ℕ+) (hU : U + 
   by_contra hnot
   have hcompl : (m • (Set.univ : Set ℕ+))ᶜ ∈ U := Ultrafilter.compl_mem_iff_notMem.mpr hnot
   obtain ⟨a, ha⟩ := Hindman.exists_FS_of_large U hU _ hcompl
-  let x : Fin (m : ℕ) → ℕ+ := fun i ↦ a.get i.1
+  let x : Fin (m : ℕ) → ℕ+ := fun i ↦ a.get i.val
   have hx_ip : ({s : ℕ+ | Hindman.FSFin x s}).IsIPrSet (m : ℕ) := ⟨x, fun _ hs ↦ hs⟩
   obtain ⟨s, hs_smul, hs_fs⟩ := Set.isIPrStar_pnat_smul_univ m hx_ip
   exact ha s (hs_fs.toFS a) hs_smul
@@ -1066,7 +1071,7 @@ theorem exists_orderedFiniteUnions_mono_of_finite (H : ℕ → Finset ℕ)
       rw [Finset.not_nonempty_iff_eq_empty] at hempty
       subst hempty
       rw [binarySupport_empty] at hKsum
-      exact m.2.ne hKsum
+      exact m.property.ne hKsum
     exact ⟨K, hKne, hKsum⟩
   choose decode hdecode_ne hdecode_sum using hdec
   have hdecode_dvd : ∀ {M : ℕ} {m : ℕ+}, 2 ^ M ∣ (m : ℕ) → ∀ k ∈ decode m, M ≤ k := by
@@ -1105,7 +1110,7 @@ theorem exists_orderedFiniteUnions_mono_of_finite (H : ℕ → Finset ℕ)
   let sNat : ℕ := ∑ n ∈ K, (mStream.get n : ℕ)
   have hsNat_pos : 0 < sNat := by
     obtain ⟨n₀, hn₀⟩ := hKne
-    exact lt_of_lt_of_le (mStream.get n₀).2
+    exact lt_of_lt_of_le (mStream.get n₀).property
       (Finset.single_le_sum (f := fun n ↦ (mStream.get n : ℕ)) (fun _ _ ↦ Nat.zero_le _) hn₀)
   let s : ℕ+ := ⟨sNat, hsNat_pos⟩
   have hs_fs : Hindman.FS mStream s :=

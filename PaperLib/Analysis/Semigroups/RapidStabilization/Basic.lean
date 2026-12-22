@@ -27,6 +27,12 @@ and bounded-feedback closed-loop semigroup API for rapid stabilization of unitar
   `Semigroups.eq_closedLoopSemigroup_of_continuousOn_duhamel`: global bounded-feedback closed-loop
   semigroup `∂_t u = A u + B K u`, its complex linearity, and variation-of-constants
   characterization.
+
+## References
+
+* Francisco J. Vielma-Leal, Ademir Pastor, *Exact Controllability and Stabilization for Linear
+  Dispersive PDE’s on the Two-Dimensional Torus*, arXiv:2210.09130 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

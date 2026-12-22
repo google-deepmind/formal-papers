@@ -37,7 +37,7 @@ private theorem radialLine_norm {z : ℂ} (hz : ‖z‖ = 1) (t : unitInterval) 
 theorem isLineWithEnds_radialLine {z : ℂ} (hz : ‖z‖ = 1) :
     IsLineWithEnds (radialLine z) 0 z := by
   have hc : Continuous (fun t : unitInterval => t.val • z) :=
-      continuous_subtype_val.smul continuous_const
+      continuous_subtypeVal.smul continuous_const
   have hi : Function.Injective (fun t : unitInterval => t.val • z) := by
     intro t s he
     apply Subtype.ext

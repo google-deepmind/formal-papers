@@ -27,6 +27,11 @@ of equigeneration under ideal powers `I ^ k`, and the degree lower bound on expo
 - `MvPolynomial.IsEquigeneratedOfDeg.pow`, `MvPolynomial.IsEquigeneratedOfDeg.sq`,
   `MvPolynomial.IsEquigeneratedOfDeg.monomialGenCount_sq`,
   `MvPolynomial.IsEquigeneratedOfDeg.mul_le_degree_of_mem`: powers and square generator count.
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

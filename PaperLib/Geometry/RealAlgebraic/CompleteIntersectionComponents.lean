@@ -67,22 +67,22 @@ its first `s` rows admit an invertible `s × s` minor. -/
 private lemma exists_submatrix_det_ne_zero_of_det_ne_zero {K : Type*} [Field K] {M s : ℕ}
     (hs : s ≤ M) (A : Matrix (Fin M) (Fin M) K) (hdet : A.det ≠ 0) :
     ∃ col : Fin s ↪ Fin M,
-      (Matrix.of fun (i j : Fin s) ↦ A ⟨j.1, by omega⟩ (col i)).det ≠ 0 := by
+      (Matrix.of fun (i j : Fin s) ↦ A ⟨j.val, by omega⟩ (col i)).det ≠ 0 := by
   classical
   have hrow_li : LinearIndependent K (fun r : Fin M ↦ A r) :=
     Matrix.linearIndependent_rows_of_det_ne_zero hdet
-  let emb : Fin s ↪ Fin M := ⟨fun j ↦ ⟨j.1, by omega⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
+  let emb : Fin s ↪ Fin M := ⟨fun j ↦ ⟨j.val, by omega⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
   let B : Matrix (Fin s) (Fin M) K := Matrix.of fun j c ↦ A (emb j) c
   have hB_row_li : LinearIndependent K (fun j : Fin s ↦ B j) := hrow_li.comp emb emb.injective
   have hB_surj : Function.Surjective B.mulVecLin := by
     rw [← LinearMap.range_eq_top]
     have hrank : B.rank = s := by
-      have hli_rank := B.rank_eq_finrank_span_row
+      have hli_rank := B.finrank_span_range_row
       have hrow_eq : B.row = fun j : Fin s ↦ B j := rfl
-      rw [hli_rank, hrow_eq, finrank_span_eq_card hB_row_li, Fintype.card_fin]
+      rw [← hli_rank, hrow_eq, finrank_span_eq_card hB_row_li, Fintype.card_fin]
     have hfin : Module.finrank K (LinearMap.range B.mulVecLin) =
         Module.finrank K (Fin s → K) := by
-      rw [Module.finrank_fin_fun]
+      rw [B.finrank_range_mulVecLin, Module.finrank_fin_fun]
       exact hrank
     exact Submodule.eq_top_of_finrank_eq hfin
   have hspan_cols : Submodule.span K (Set.range (fun c : Fin M ↦ B.col c)) = ⊤ := by
@@ -106,7 +106,7 @@ private lemma exists_submatrix_det_ne_zero_of_det_ne_zero {K : Type*} [Field K] 
     rw [Module.finrank_fin_fun] at this
     exact this.symm
   let eI : Fin s ≃ I := (Finite.equivFinOfCardEq hI_card).symm
-  have hpick : ∀ i : Fin s, ∃ c : Fin M, B.col c = (eI i).1 := fun i ↦ hI_sub (eI i).2
+  have hpick : ∀ i : Fin s, ∃ c : Fin M, B.col c = (eI i).val := fun i ↦ hI_sub (eI i).property
   choose f hf using hpick
   have hf_inj : Function.Injective f := by
     intro i₁ i₂ hEq
@@ -121,7 +121,7 @@ private lemma exists_submatrix_det_ne_zero_of_det_ne_zero {K : Type*} [Field K] 
   have hli_cols : LinearIndependent K
       (Matrix.of fun (i j : Fin s) ↦ B j (col i)).row := by
     have hfun : (Matrix.of fun (i j : Fin s) ↦ B j (col i)).row =
-        (fun i : Fin s ↦ (eI i).1) := by
+        (fun i : Fin s ↦ (eI i).val) := by
       funext i j
       exact congrFun (hf i) j
     rw [hfun]
@@ -136,18 +136,18 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
     (G : Fin M → MvPolynomial (Fin M) ℝ) :
     let u : MvPolynomial (Fin M) ℝ := (Matrix.of fun (i j : Fin M) ↦ pderiv j (G i)).det
     ∀ s : Fin (M + 1),
-      ringKrullDim (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin s.1 ↦
-        algebraMap (MvPolynomial (Fin M) ℝ) (Localization.Away u) (G ⟨i.1, by omega⟩))) ≤
-        ((M - s.1 : ℕ) : WithBot ℕ∞) := by
+      ringKrullDim (Localization.Away u ⧸ Ideal.span (Set.range fun i : Fin s.val ↦
+        algebraMap (MvPolynomial (Fin M) ℝ) (Localization.Away u) (G ⟨i.val, by omega⟩))) ≤
+        ((M - s.val : ℕ) : WithBot ℕ∞) := by
   classical
   intro u s
   let R := MvPolynomial (Fin M) ℝ
   let L := Localization.Away u
-  let gs : Fin s.1 → R := fun i ↦ G ⟨i.1, by omega⟩
+  let gs : Fin s.val → R := fun i ↦ G ⟨i.val, by omega⟩
   let I : Ideal R := Ideal.span (Set.range gs)
   let S := R ⧸ I
   let IL : Ideal L := I.map (algebraMap R L)
-  have hIL_eq : Ideal.span (Set.range fun i : Fin s.1 ↦ algebraMap R L (gs i)) = IL := by
+  have hIL_eq : Ideal.span (Set.range fun i : Fin s.val ↦ algebraMap R L (gs i)) = IL := by
     change Ideal.span (Set.range (algebraMap R L ∘ gs)) = (Ideal.span (Set.range gs)).map _
     rw [Ideal.map_span, Set.range_comp]
   rw [hIL_eq]
@@ -181,10 +181,10 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
     rw [hmap]
     exact mt (hφ_ker u).mp hu_notMem
   obtain ⟨col, hcol_det⟩ :=
-    exists_submatrix_det_ne_zero_of_det_ne_zero (Nat.lt_succ_iff.mp s.2) A hA_det
+    exists_submatrix_det_ne_zero_of_det_ne_zero (Nat.lt_succ_iff.mp s.isLt) A hA_det
   have hminor_notMem : AlgebraicGeometry.Parahoric.jacobianMinor gs col ∉ q := by
     have hmap : φ (AlgebraicGeometry.Parahoric.jacobianMinor gs col) =
-        (Matrix.of fun (i j : Fin s.1) ↦ A ⟨j.1, by omega⟩ (col i)).det := by
+        (Matrix.of fun (i j : Fin s.val) ↦ A ⟨j.val, by omega⟩ (col i)).det := by
       rw [AlgebraicGeometry.Parahoric.jacobianMinor_def, RingHom.map_det]
       rfl
     intro hmem
@@ -209,9 +209,9 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
   have hjac_notMem : pres.jacobian ∉ P₀ := by
     rw [hjac_eq]
     exact hminor_notMem
-  have hdim_pres : pres.dimension = M - s.1 := by
+  have hdim_pres : pres.dimension = M - s.val := by
     simp [Algebra.Presentation.dimension]
-  have hstd : Algebra.IsStandardSmoothOfRelativeDimension (M - s.1) ℝ
+  have hstd : Algebra.IsStandardSmoothOfRelativeDimension (M - s.val) ℝ
       (Localization.Away pres.jacobian) := by
     rw [← hdim_pres]
     exact pres.isStandardSmoothOfRelativeDimension_localizationAway
@@ -230,9 +230,9 @@ private lemma ringKrullDim_localizationAway_quotient_le_of_jacobianDet {M : ℕ}
   have hht3 : (P₁.height : WithBot ℕ∞) ≤ ringKrullDim (Localization.Away pres.jacobian) :=
     Ideal.height_le_ringKrullDim_of_ne_top hP₁_prime.ne_top
   have hdim_smooth :
-      ringKrullDim (Localization.Away pres.jacobian) = ((M - s.1 : ℕ) : WithBot ℕ∞) :=
-    TauCeti.ringKrullDim_eq_of_isStandardSmoothOfRelativeDimension ℝ (M - s.1)
-  have hht_le : (P.height : WithBot ℕ∞) ≤ ((M - s.1 : ℕ) : WithBot ℕ∞) := by
+      ringKrullDim (Localization.Away pres.jacobian) = ((M - s.val : ℕ) : WithBot ℕ∞) :=
+    TauCeti.ringKrullDim_eq_of_isStandardSmoothOfRelativeDimension ℝ (M - s.val)
+  have hht_le : (P.height : WithBot ℕ∞) ≤ ((M - s.val : ℕ) : WithBot ℕ∞) := by
     rw [hht1, ← hht2]
     exact hht3.trans_eq hdim_smooth
   exact_mod_cast hht_le
@@ -341,7 +341,7 @@ private lemma hasFDerivAt_norm_sq_sub_toLp {n : ℕ} (a x : Fin n → ℝ) :
       (∑ r : Fin n, (2 * (x r - a r)) •
         (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin n ↦ ℝ) r)) x := by
   have hfun : (fun y : Fin n → ℝ ↦ ‖WithLp.toLp 2 y - WithLp.toLp 2 a‖ ^ 2) =
-      fun y ↦ eval y (normSqSubPoly a) := funext fun y ↦ (eval_normSqSubPoly a y).symm
+      fun y ↦ eval y (normSqSubPoly a) := _root_.funext fun y ↦ (eval_normSqSubPoly a y).symm
   rw [hfun]
   have hd := (normSqSubPoly a).hasFDerivAt_eval x
   convert hd using 1
@@ -427,54 +427,54 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
     exact hlast
   have hcrit_lift : ∀ x : TauCeti.criticalPoints I f,
       ∃ lam : Fin j → ℝ,
-        (∀ k : Fin N, eval (Fin.append x.1.1 lam) (G k) = 0) ∧
-        eval (Fin.append x.1.1 lam) u ≠ 0 := by
+        (∀ k : Fin N, eval (Fin.append x.val.val lam) (G k) = 0) ∧
+        eval (Fin.append x.val.val lam) u ≠ 0 := by
     rintro ⟨x, hx_crit⟩
     have hval_c2 : ContMDiff I 𝓘(ℝ, Fin n → ℝ) 2 (Subtype.val : M → Fin n → ℝ) :=
       TauCeti.contMDiff_coe_affineZeroLocus hp 2
-    have hvanish : ∀ v : Fin n → ℝ, (TauCeti.jacobiMatrixAt q x.1).mulVec v = 0 →
-        ∑ r : Fin n, (2 * (x.1 r - a' r)) * v r = 0 := by
+    have hvanish : ∀ v : Fin n → ℝ, (TauCeti.jacobiMatrixAt q x.val).mulVec v = 0 →
+        ∑ r : Fin n, (2 * (x.val r - a' r)) * v r = 0 := by
       intro v hv
-      have hv_ker : v ∈ LinearMap.ker (TauCeti.jacobiMatrixAt q x.1).mulVecLin := hv
+      have hv_ker : v ∈ LinearMap.ker (TauCeti.jacobiMatrixAt q x.val).mulVecLin := hv
       obtain ⟨w, hw⟩ : v ∈ (mfderiv I 𝓘(ℝ, Fin n → ℝ) (Subtype.val : M → Fin n → ℝ) x).range :=
         (TauCeti.range_mfderiv_coe_affineZeroLocus hp x).symm ▸ hv_ker
       have hmf0 : mfderiv I 𝓘(ℝ, ℝ) f x = 0 :=
         TauCeti.mem_criticalPoints_iff_mfderiv_eq_zero.mp hx_crit
       have hcomp := mfderiv_comp (I := I) (I' := 𝓘(ℝ, Fin n → ℝ)) (I'' := 𝓘(ℝ, ℝ)) x
-        ((hasFDerivAt_norm_sq_sub_toLp a' x.1).differentiableAt.mdifferentiableAt)
+        ((hasFDerivAt_norm_sq_sub_toLp a' x.val).differentiableAt.mdifferentiableAt)
         ((hval_c2 x).mdifferentiableAt two_ne_zero)
       have h1 := congrArg (fun T ↦ NormedSpace.fromTangentSpace (f x) (T w)) hcomp
       change NormedSpace.fromTangentSpace (f x) ((mfderiv I 𝓘(ℝ, ℝ) f x) w) = _ at h1
       rw [hmf0, zero_apply, map_zero, ContinuousLinearMap.comp_apply, mfderiv_eq_fderiv,
-        (hasFDerivAt_norm_sq_sub_toLp a' x.1).fderiv] at h1
+        (hasFDerivAt_norm_sq_sub_toLp a' x.val).fderiv] at h1
       simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe] at h1
-      have h2 : NormedSpace.fromTangentSpace x.1
+      have h2 : NormedSpace.fromTangentSpace x.val
           ((mfderiv I 𝓘(ℝ, Fin n → ℝ) (Subtype.val : M → Fin n → ℝ) x) w) = v := hw
       rw [h2] at h1
       simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
         ContinuousLinearMap.proj_apply, smul_eq_mul] at h1
       exact h1.symm
-    obtain ⟨lam, hlam⟩ := exists_lagrange_multipliers (TauCeti.jacobiMatrixAt q x.1)
-      (hp x.1 x.2) (fun r ↦ 2 * (x.1 r - a' r)) hvanish
-    let z : Fin N → ℝ := Fin.append x.1 lam
-    have hz_eval_rename : ∀ p : MvPolynomial (Fin n) ℝ, eval z (rename embX p) = eval x.1 p :=
+    obtain ⟨lam, hlam⟩ := exists_lagrange_multipliers (TauCeti.jacobiMatrixAt q x.val)
+      (hp x.val x.property) (fun r ↦ 2 * (x.val r - a' r)) hvanish
+    let z : Fin N → ℝ := Fin.append x.val lam
+    have hz_eval_rename : ∀ p : MvPolynomial (Fin n) ℝ, eval z (rename embX p) = eval x.val p :=
       fun p ↦ by
         rw [eval_rename]
-        have hcomp_z : z ∘ embX = x.1 := funext fun r ↦ Fin.append_left x.1 lam r
+        have hcomp_z : z ∘ embX = x.val := _root_.funext fun r ↦ Fin.append_left x.val lam r
         rw [hcomp_z]
     have hG_zero : ∀ k : Fin N, eval z (G k) = 0 := by
       intro k
       refine Fin.addCases (fun r ↦ ?_) (fun i ↦ ?_) k
       · rw [show Fin.castAdd j r = embX r from rfl, hG_left]
         simp only [map_sub, map_mul, eval_C, eval_X, map_sum, hz_eval_rename]
-        have h1 : z (embX r) = x.1 r := Fin.append_left x.1 lam r
-        have h2 : ∀ i, z (embL i) = lam i := fun i ↦ Fin.append_right x.1 lam i
+        have h1 : z (embX r) = x.val r := Fin.append_left x.val lam r
+        have h2 : ∀ i, z (embL i) = lam i := fun i ↦ Fin.append_right x.val lam i
         simp only [h1, h2]
         have hlr := hlam r
         simp only [TauCeti.jacobiMatrixAt_apply] at hlr
         linarith
       · rw [show Fin.natAdd n i = embL i from rfl, hG_right, hz_eval_rename]
-        exact (TauCeti.mem_affineZeroLocus.mp x.2) i
+        exact (TauCeti.mem_affineZeroLocus.mp x.property) i
     have hu_ne : eval z u ≠ 0 := by
       let JG : Matrix (Fin N) (Fin N) ℝ := Matrix.of fun k l ↦ eval z (pderiv l (G k))
       have hdet_eq : eval z u = JG.det := by
@@ -518,7 +518,7 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
                 simp [embX, embL] at this
                 omega
               simp [map_mul, rename_X, Derivation.leibniz, h, pderiv_X, Pi.single_eq_of_ne hne]
-          have hv_ker : (TauCeti.jacobiMatrixAt q x.1).mulVec v = 0 := by
+          have hv_ker : (TauCeti.jacobiMatrixAt q x.val).mulVec v = 0 := by
             ext i
             have hrow := congrFun hw (embL i)
             simp only [JG, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.of_apply,
@@ -531,8 +531,8 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
             simpa [TauCeti.jacobiMatrixAt_apply, v] using hrow
           have htop : ∀ r : Fin n,
               2 * v r -
-                ∑ i : Fin j, lam i * (∑ s : Fin n, eval x.1 (pderiv s (pderiv r (q i))) * v s) -
-                ∑ i : Fin j, μ i * eval x.1 (pderiv r (q i)) = 0 := by
+                ∑ i : Fin j, lam i * (∑ s : Fin n, eval x.val (pderiv s (pderiv r (q i))) * v s) -
+                ∑ i : Fin j, μ i * eval x.val (pderiv r (q i)) = 0 := by
             intro r
             have hrow := congrFun hw (embX r)
             simp only [JG, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.of_apply,
@@ -547,12 +547,12 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
                   ∑ i : Fin j, X (embL i) * rename embX (pderiv r (q i)))) * w (embX s) =
                 2 * v r -
                   ∑ i : Fin j, lam i *
-                    (∑ s : Fin n, eval x.1 (pderiv s (pderiv r (q i))) * v s) := by
+                    (∑ s : Fin n, eval x.val (pderiv s (pderiv r (q i))) * v s) := by
               have hterm : ∀ s : Fin n,
                   eval z (pderiv (embX s) (C (2 : ℝ) * (X (embX r) - C (a' r)) -
                     ∑ i : Fin j, X (embL i) * rename embX (pderiv r (q i)))) * w (embX s) =
                   (if r = s then 2 * v s else 0) -
-                    ∑ i : Fin j, lam i * (eval x.1 (pderiv s (pderiv r (q i))) * v s) := by
+                    ∑ i : Fin j, lam i * (eval x.val (pderiv s (pderiv r (q i))) * v s) := by
                 intro s
                 have hne_XL : ∀ i : Fin j, embL i ≠ embX s := fun i hEq ↦ by
                   have := congrArg Fin.val hEq; simp [embX, embL] at this; omega
@@ -572,8 +572,8 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
                     simp [hrs, pderiv_X, Pi.single_eq_of_ne hne]
                 · refine Finset.sum_congr rfl fun i _ ↦ ?_
                   rw [map_mul, eval_X, hz_eval_rename]
-                  have hzi : z (embL i) = lam i := Fin.append_right x.1 lam i
-                  rw [hzi]; change lam i * eval x.1 (pderiv s (pderiv r (q i))) * v s = _
+                  have hzi : z (embL i) = lam i := Fin.append_right x.val lam i
+                  rw [hzi]; change lam i * eval x.val (pderiv s (pderiv r (q i))) * v s = _
                   ring
               simp_rw [hterm, Finset.sum_sub_distrib]
               rw [Finset.sum_ite_eq Finset.univ r (fun s ↦ 2 * v s)]
@@ -585,11 +585,11 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
             have hL_sum : ∑ i : Fin j,
                 eval z (pderiv (embL i) (C (2 : ℝ) * (X (embX r) - C (a' r)) -
                   ∑ k : Fin j, X (embL k) * rename embX (pderiv r (q k)))) * w (embL i) =
-                -(∑ i : Fin j, μ i * eval x.1 (pderiv r (q i))) := by
+                -(∑ i : Fin j, μ i * eval x.val (pderiv r (q i))) := by
               have hterm : ∀ i : Fin j,
                   eval z (pderiv (embL i) (C (2 : ℝ) * (X (embX r) - C (a' r)) -
                     ∑ k : Fin j, X (embL k) * rename embX (pderiv r (q k)))) * w (embL i) =
-                  -(μ i * eval x.1 (pderiv r (q i))) := by
+                  -(μ i * eval x.val (pderiv r (q i))) := by
                 intro i
                 have hne_LX : embX r ≠ embL i := fun hEq ↦ by
                   have := congrArg Fin.val hEq; simp [embX, embL] at this; omega
@@ -612,7 +612,7 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
                     simp [pderiv_X, Pi.single_eq_of_ne hne]
                   · intro hi; exact (hi (Finset.mem_univ i)).elim
                 rw [hpd, map_neg, hz_eval_rename, neg_mul]
-                change -(eval x.1 (pderiv r (q i)) * μ i) = _
+                change -(eval x.val (pderiv r (q i)) * μ i) = _
                 ring
               simp_rw [hterm, Finset.sum_neg_distrib]
             rw [hX_sum, hL_sum] at hrow
@@ -630,8 +630,8 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
                 ∑ i : Fin j, C (lam i) * pderiv r (q i) := fun r ↦ by
             simp only [LagPoly, map_sub, pderiv_normSqSubPoly, map_sum, Derivation.leibniz,
               pderiv_C, smul_eq_mul, mul_zero, add_zero]
-          have hLag_fderiv_zero : fderiv ℝ Lag x.1 = 0 := by
-            rw [(LagPoly.hasFDerivAt_eval x.1).fderiv]
+          have hLag_fderiv_zero : fderiv ℝ Lag x.val = 0 := by
+            rw [(LagPoly.hasFDerivAt_eval x.val).fderiv]
             ext y
             simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
               ContinuousLinearMap.proj_apply, smul_eq_mul, zero_apply]
@@ -640,7 +640,8 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
             simp only [map_sub, map_mul, eval_C, eval_X, map_sum]
             have hlr := hlam r
             simp only [TauCeti.jacobiMatrixAt_apply] at hlr
-            have h0 : 2 * (x.1 r - a' r) - ∑ i : Fin j, lam i * eval x.1 (pderiv r (q i)) = 0 := by
+            have h0 : 2 * (x.val r - a' r) - ∑ i : Fin j, lam i * eval x.val (pderiv r (q i)) =
+                0 := by
               linarith
             rw [h0, zero_mul]
           have hLag_c2 : ContDiff ℝ 2 Lag :=
@@ -648,18 +649,18 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
               ((TauCeti.analyticOnNhd_eval_family (fun _ : Unit ↦ LagPoly)).contDiff
                 (n := (2 : ℕ))))
           have hLag_hess : ∀ u₁ u₂ : Fin n → ℝ,
-              fderiv ℝ (fderiv ℝ Lag) x.1 u₁ u₂ =
+              fderiv ℝ (fderiv ℝ Lag) x.val u₁ u₂ =
                 ∑ r : Fin n, u₁ r * (2 * u₂ r -
                   ∑ i : Fin j, lam i *
-                    (∑ s : Fin n, eval x.1 (pderiv s (pderiv r (q i))) * u₂ s)) := by
+                    (∑ s : Fin n, eval x.val (pderiv s (pderiv r (q i))) * u₂ s)) := by
             intro u₁ u₂
-            rw [fderiv_fderiv_eval_apply LagPoly x.1 u₁ u₂]
+            rw [fderiv_fderiv_eval_apply LagPoly x.val u₁ u₂]
             refine Finset.sum_congr rfl fun r _ ↦ ?_
             congr 1
             have hpd2 : ∀ s : Fin n,
-                eval x.1 (pderiv s (pderiv r LagPoly)) =
+                eval x.val (pderiv s (pderiv r LagPoly)) =
                   (if r = s then (2 : ℝ) else 0) -
-                    ∑ i : Fin j, lam i * eval x.1 (pderiv s (pderiv r (q i))) := fun s ↦ by
+                    ∑ i : Fin j, lam i * eval x.val (pderiv s (pderiv r (q i))) := fun s ↦ by
               rw [hpderiv_Lag r]
               simp only [map_sub, Derivation.leibniz, pderiv_C, pderiv_X, smul_eq_mul, mul_zero,
                 sub_zero, add_zero, map_sum, eval_C, map_mul]
@@ -685,14 +686,14 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
             have hcomp_eq : f ∘ ψ.symm = Lag ∘ (Subtype.val ∘ ψ.symm) := by
               funext y
               simp only [Function.comp_apply, f, hLag_eq, ha_eq]
-              have hzero_q : ∀ i : Fin j, eval (ψ.symm y).1 (q i) = 0 :=
-                TauCeti.mem_affineZeroLocus.mp (ψ.symm y).2
+              have hzero_q : ∀ i : Fin j, eval (ψ.symm y).val (q i) = 0 :=
+                TauCeti.mem_affineZeroLocus.mp (ψ.symm y).property
               simp [hzero_q]
             have hψ_c2 : ContDiffAt ℝ 2 ((Subtype.val : M → Fin n → ℝ) ∘ ψ.symm) (ψ x) := by
               have h2 := (contMDiffAt_iff.mp (hval_c2 x)).2
               rw [modelWithCornersSelf_coe, Set.range_id] at h2
               exact h2.contDiffAt Filter.univ_mem
-            have hψ_x : ((Subtype.val : M → Fin n → ℝ) ∘ ψ.symm) (ψ x) = x.1 := by
+            have hψ_x : ((Subtype.val : M → Fin n → ℝ) ∘ ψ.symm) (ψ x) = x.val := by
               simp [ψ]
             let dt : Fin n → ℝ :=
               (mfderiv I 𝓘(ℝ, Fin n → ℝ) (Subtype.val : M → Fin n → ℝ) x) t
@@ -705,7 +706,7 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
                 have h1 := congrArg (fun T ↦ T s) hmf
                 exact h1.symm
             have hch : fderiv ℝ (fderiv ℝ (f ∘ ψ.symm)) (ψ x) t u_tan =
-                fderiv ℝ (fderiv ℝ Lag) x.1
+                fderiv ℝ (fderiv ℝ Lag) x.val
                   (fderiv ℝ ((Subtype.val : M → Fin n → ℝ) ∘ ψ.symm) (ψ x) t)
                   (fderiv ℝ ((Subtype.val : M → Fin n → ℝ) ∘ ψ.symm) (ψ x) u_tan) := by
               rw [hcomp_eq]
@@ -717,39 +718,40 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
             rw [hch, hval_df t, hval_df u_tan]
             have hu_eq : ((mfderiv I 𝓘(ℝ, Fin n → ℝ) (Subtype.val : M → Fin n → ℝ) x) u_tan :
                 Fin n → ℝ) = v := hu_tan
-            change fderiv ℝ (fderiv ℝ Lag) x.1 dt
+            change fderiv ℝ (fderiv ℝ Lag) x.val dt
               ((mfderiv I 𝓘(ℝ, Fin n → ℝ) (Subtype.val : M → Fin n → ℝ) x) u_tan : Fin n → ℝ) = 0
             rw [hu_eq, hLag_hess dt v]
-            have hdt_ker : (TauCeti.jacobiMatrixAt q x.1).mulVec dt = 0 := by
+            have hdt_ker : (TauCeti.jacobiMatrixAt q x.val).mulVec dt = 0 := by
               have hmem : dt ∈ (mfderiv I 𝓘(ℝ, Fin n → ℝ) (Subtype.val : M → Fin n → ℝ) x).range :=
                 ⟨t, rfl⟩
               rw [TauCeti.range_mfderiv_coe_affineZeroLocus hp x] at hmem
               exact hmem
             have hpair_zero :
-                ∑ r : Fin n, dt r * (∑ i : Fin j, μ i * eval x.1 (pderiv r (q i))) = 0 := by
+                ∑ r : Fin n, dt r * (∑ i : Fin j, μ i * eval x.val (pderiv r (q i))) = 0 := by
               simp_rw [Finset.mul_sum]
               rw [Finset.sum_comm]
               refine Finset.sum_eq_zero fun i _ ↦ ?_
               have hi := congrFun hdt_ker i
               simp only [Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply,
                 Pi.zero_apply] at hi
-              have hfactor : ∑ r : Fin n, dt r * (μ i * eval x.1 (pderiv r (q i))) =
-                  μ i * ∑ r : Fin n, eval x.1 (pderiv r (q i)) * dt r := by
+              have hfactor : ∑ r : Fin n, dt r * (μ i * eval x.val (pderiv r (q i))) =
+                  μ i * ∑ r : Fin n, eval x.val (pderiv r (q i)) * dt r := by
                 rw [Finset.mul_sum]
                 refine Finset.sum_congr rfl fun r _ ↦ by ring
               rw [hfactor, hi, mul_zero]
             have hsub_eq : ∀ r : Fin n,
                 2 * v r -
                   ∑ i : Fin j, lam i *
-                    (∑ s : Fin n, eval x.1 (pderiv s (pderiv r (q i))) * v s) =
-                ∑ i : Fin j, μ i * eval x.1 (pderiv r (q i)) := fun r ↦ by linarith [htop r]
+                    (∑ s : Fin n, eval x.val (pderiv s (pderiv r (q i))) * v s) =
+                ∑ i : Fin j, μ i * eval x.val (pderiv r (q i)) := fun r ↦ by linarith [htop r]
             simp_rw [hsub_eq]
             exact hpair_zero
           have hf_c2 : ContMDiff I 𝓘(ℝ, ℝ) 2 f := by
             have hnorm_c2 : ContDiff ℝ 2
                 (fun y : Fin n → ℝ ↦ ‖WithLp.toLp 2 y - WithLp.toLp 2 a'‖ ^ 2) := by
               have hfun : (fun y : Fin n → ℝ ↦ ‖WithLp.toLp 2 y - WithLp.toLp 2 a'‖ ^ 2) =
-                  fun y ↦ eval y (normSqSubPoly a') := funext fun y ↦ (eval_normSqSubPoly a' y).symm
+                  fun y ↦ eval y (normSqSubPoly a') :=
+                _root_.funext fun y ↦ (eval_normSqSubPoly a' y).symm
               rw [hfun]
               exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Unit ↦ ℝ) ()).contDiff.comp
                 ((TauCeti.analyticOnNhd_eval_family (fun _ : Unit ↦ normSqSubPoly a')).contDiff
@@ -767,15 +769,16 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
             rfl
           have hμ_zero : μ = 0 := by
             funext i
-            obtain ⟨y, hy⟩ := hp x.1 x.2 (Pi.single i 1)
-            have hsum0 : ∑ r : Fin n, (∑ k : Fin j, μ k * eval x.1 (pderiv r (q k))) * y r = 0 := by
+            obtain ⟨y, hy⟩ := hp x.val x.property (Pi.single i 1)
+            have hsum0 : ∑ r : Fin n, (∑ k : Fin j, μ k * eval x.val (pderiv r (q k))) * y r =
+                0 := by
               refine Finset.sum_eq_zero fun r _ ↦ ?_
               have hr := htop r
               simp only [hv_zero, Pi.zero_apply, mul_zero, Finset.sum_const_zero, sub_zero,
                 zero_sub, neg_eq_zero] at hr
               rw [hr, zero_mul]
-            have hswap : ∑ r : Fin n, (∑ k : Fin j, μ k * eval x.1 (pderiv r (q k))) * y r =
-                ∑ k : Fin j, μ k * ((TauCeti.jacobiMatrixAt q x.1).mulVec y k) := by
+            have hswap : ∑ r : Fin n, (∑ k : Fin j, μ k * eval x.val (pderiv r (q k))) * y r =
+                ∑ k : Fin j, μ k * ((TauCeti.jacobiMatrixAt q x.val).mulVec y k) := by
               simp_rw [Finset.sum_mul]
               rw [Finset.sum_comm]
               refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -792,7 +795,7 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
     exact ⟨lam, hG_zero, hu_ne⟩
   choose lam hG_zero hu_ne using hcrit_lift
   let evL : TauCeti.criticalPoints I f → (L →+* ℝ) := fun x ↦
-    IsLocalization.Away.lift u (g := eval (Fin.append x.1.1 (lam x)))
+    IsLocalization.Away.lift u (g := eval (Fin.append x.val.val (lam x)))
       (isUnit_iff_ne_zero.mpr (hu_ne x))
   let evA : TauCeti.criticalPoints I f → (A →+* ℝ) := fun x ↦
     Ideal.Quotient.lift IL (evL x) fun y hy ↦ by
@@ -832,7 +835,7 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
     apply Subtype.ext
     apply Subtype.ext
     funext r
-    let p : R := X (embX r) - C (x₁.1.1 r)
+    let p : R := X (embX r) - C (x₁.val.val r)
     have hmem1 : Ideal.Quotient.mk IL (algebraMap R L p) ∈ RingHom.ker (evA x₁) := by
       change evL x₁ (algebraMap R L p) = 0
       rw [IsLocalization.Away.lift_eq]
@@ -842,7 +845,7 @@ private lemma card_criticalPoints_norm_sq_le {n j d : ℕ} (hd : 1 ≤ d)
     change evL x₂ (algebraMap R L p) = 0 at hmem2
     rw [IsLocalization.Away.lift_eq] at hmem2
     simp only [p, map_sub, eval_X, eval_C, sub_eq_zero] at hmem2
-    have hleft : Fin.append x₂.1.1 (lam x₂) (embX r) = x₂.1.1 r := Fin.append_left _ _ r
+    have hleft : Fin.append x₂.val.val (lam x₂) (embX r) = x₂.val.val r := Fin.append_left _ _ r
     rw [hleft] at hmem2
     exact hmem2.symm
   have hfin_min : Finite (minimalPrimes A) := by
@@ -907,7 +910,7 @@ theorem card_connectedComponents_affineZeroLocus_le {n j d : ℕ} (hd : 1 ≤ d)
       ((TauCeti.contMDiff_coe_affineZeroLocus hp 2 x).mdifferentiableAt two_ne_zero)
     rw [hcomp, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, mfderiv_eq_fderiv,
       e.fderiv] at hv
-    have hv' := congrArg (NormedSpace.fromTangentSpace (e x.1)) hv
+    have hv' := congrArg (NormedSpace.fromTangentSpace (e x.val)) hv
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
       ContinuousLinearEquiv.apply_symm_apply] at hv'
     exact TauCeti.injective_mfderiv_coe_affineZeroLocus hp x (e.injective hv')
@@ -947,7 +950,8 @@ theorem card_connectedComponents_affineZeroLocus_le {n j d : ℕ} (hd : 1 ≤ d)
       · exact hx_min_K.2.2.trans (le_of_not_ge hle)
     have hloc : IsLocalMin f x_min :=
       hmin_cc.isLocalMin (isOpen_connectedComponent.mem_nhds hx_min_K.1)
-    exact ⟨x_min, (ConnectedComponents.coe_eq_coe'.mpr hx_min_K.1), hloc.mem_criticalPoints⟩
+    exact ⟨x_min, ConnectedComponents.coe_eq_coe'.mpr hx_min_K.1,
+      hloc.mem_criticalPoints BoundarylessManifold.isInteriorPoint⟩
   choose crit hcrit_cc hcrit_mem using hex_crit
   let ψ : ConnectedComponents M → TauCeti.criticalPoints I f := fun C ↦ ⟨crit C, hcrit_mem C⟩
   have hψ_inj : Function.Injective ψ := fun C₁ C₂ hEq ↦ by

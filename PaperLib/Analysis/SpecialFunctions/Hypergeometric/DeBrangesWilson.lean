@@ -54,6 +54,11 @@ sharpness of the balancing condition.
 
 * Sarkissian & Spiridonov (2020), "The Endless Beta Integrals", *SIGMA* 16, 074, Section 5,
   and Andrews, Askey & Roy (1999), *Special Functions*, Cambridge Univ. Press.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

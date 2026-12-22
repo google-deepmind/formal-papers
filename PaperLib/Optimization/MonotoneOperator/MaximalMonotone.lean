@@ -6,7 +6,10 @@ public import PaperLib.Optimization.VariationalAnalysis.HilbertClarke
 import PaperLib.Topology.FixedPoint.KyFanEquilibrium
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Maximal Monotone Set-Valued Operators, Minty's Theorem, and Resolvents
@@ -52,6 +55,11 @@ weak-strong demiclosedness, and nontrivial separation witnesses.
   `MonotoneOperator.resolvent_convexNormalCone_eq_nearestPointProj`
 - `MonotoneOperator.IsMaximalMonotone.mem_of_tendsto_toWeakSpace_of_tendsto`,
   `MonotoneOperator.IsMaximalMonotone.mem_of_tendsto_of_tendsto_toWeakSpace`
+
+## References
+
+* Dmitry Kramkov, Yan Xu, *An optimal transport problem with backward martingale constraints
+  motivated by insider trading*, arXiv:1906.03309 (2019) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -621,20 +629,20 @@ theorem IsMaximalMonotone.exists_sub_sub_mem_of_continuousLinearMap [CompleteSpa
       surjective_inclusionInDoubleDual_hilbert (hF_closed p₀) (hF_conv p₀)
       (isBounded_mintySet hS y p₀.1 p₀.2)
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
-  let T : graph A → Set K := fun p ↦ ((↑) : K → WeakSpace ℝ H) ⁻¹' (toWeakSpace ℝ H '' F p.1)
+  let T : graph A → Set K := fun p ↦ ((↑) : K → WeakSpace ℝ H) ⁻¹' (toWeakSpace ℝ H '' F p.val)
   have hT_closed : ∀ p : graph A, IsClosed (T p) := fun p ↦
-    (hF_weak_closed p.1).preimage continuous_subtype_val
+    (hF_weak_closed p.val).preimage continuous_subtypeVal
   have hT_fip : ∀ t : Finset (graph A), (⋂ p ∈ t, T p).Nonempty := fun t ↦ by
     let p₀' : graph A := ⟨p₀, hp₀⟩
     let s : Finset (graph A) := insert p₀' t
     have : Nonempty s := ⟨⟨p₀', Finset.mem_insert_self p₀' t⟩⟩
     obtain ⟨x, hx⟩ := finite_inter_mintySet hA.isSetMonotone S y
-      (fun i : s ↦ i.1.1) (fun i : s ↦ i.1.2)
+      (fun i : s ↦ i.val.val) (fun i : s ↦ i.val.property)
     refine ⟨⟨toWeakSpace ℝ H x, mem_image_of_mem _ (hx ⟨p₀', Finset.mem_insert_self p₀' t⟩)⟩,
       Set.mem_iInter₂.mpr fun p hp ↦ mem_image_of_mem _ (hx ⟨p, Finset.mem_insert_of_mem hp⟩)⟩
   have : Nonempty (graph A) := ⟨⟨p₀, hp₀⟩⟩
   obtain ⟨w, hw⟩ := CompactSpace.iInter_nonempty hT_closed hT_fip
-  obtain ⟨x, -, hwx_eq⟩ : ∃ x ∈ F p₀, toWeakSpace ℝ H x = w.1 := w.2
+  obtain ⟨x, -, hwx_eq⟩ : ∃ x ∈ F p₀, toWeakSpace ℝ H x = w.val := w.property
   refine ⟨x, hA.mem_of_monotone fun z w' hw' ↦ ?_⟩
   have hmem : toWeakSpace ℝ H x ∈ toWeakSpace ℝ H '' F (z, w') := by
     rw [hwx_eq]; exact Set.mem_iInter.mp hw ⟨(z, w'), hw'⟩

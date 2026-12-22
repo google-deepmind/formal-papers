@@ -74,6 +74,12 @@ finite simple graphs `G : SimpleGraph V` (`[Fintype V] [DecidableRel G.Adj]`):
   `SimpleGraph.subdividedClawFin`, `SimpleGraph.isTree_subdividedClawFin`,
   `SimpleGraph.degree_subdividedClawFin`,
   `SimpleGraph.sigmaTotalPowerIrregularity_subdividedClawFin`.
+
+## References
+
+* Martin Knor, Riste Škrekovski, Slobodan Filipovski, Darko Dimitrov, *Extremizing antiregular
+  graphs by modifying total $\sigma$-irregularity*, arXiv:2411.01530 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

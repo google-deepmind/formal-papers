@@ -200,9 +200,9 @@ theorem finPointLIS_eq_finsetPointLIS {N : ℕ} (X : Fin N → ℝ × ℝ) :
     exact hs i hi j hj (fun hij ↦ hpq (congrArg X hij))
   · obtain ⟨C, hCsub, hCc, hcard⟩ := exists_isPlanarChain_card_eq (Finset.univ.image X)
     rw [isPlanarChain_iff] at hCc
-    let pick : C → Fin N := fun p ↦ Classical.choose (Finset.mem_image.mp (hCsub p.2))
-    have hpick : ∀ p : C, X (pick p) = p.1 :=
-      fun p ↦ (Classical.choose_spec (Finset.mem_image.mp (hCsub p.2))).2
+    let pick : C → Fin N := fun p ↦ Classical.choose (Finset.mem_image.mp (hCsub p.property))
+    have hpick : ∀ p : C, X (pick p) = p.val :=
+      fun p ↦ (Classical.choose_spec (Finset.mem_image.mp (hCsub p.property))).2
     have hpick_inj : Function.Injective pick := fun p q heq ↦ by
       apply Subtype.ext
       rw [← hpick p, ← hpick q, heq]
@@ -215,7 +215,7 @@ theorem finPointLIS_eq_finsetPointLIS {N : ℕ} (X : Fin N → ℝ × ℝ) :
     rcases Finset.mem_image.mp hi with ⟨p, _, rfl⟩
     rcases Finset.mem_image.mp hj with ⟨q, _, rfl⟩
     rw [hpick p, hpick q]
-    exact hCc p.1 p.2 q.1 q.2 (fun heq ↦ hij (congrArg pick (Subtype.ext heq)))
+    exact hCc p.val p.property q.val q.property (fun heq ↦ hij (congrArg pick (Subtype.ext heq)))
 
 /-- Superadditivity of `finsetPointLIS` across two northeast-separated boxes inside `S`. -/
 theorem finsetPointLIS_add_le_of_box {S S₁ S₂ : Finset (ℝ × ℝ)}
@@ -379,7 +379,7 @@ theorem planarGridCell_subset {a b c d : ℝ} {nx ny i j : ℕ} (hi : i < nx) (h
 /-- Grid cells indexed by `Fin nx × Fin ny` are pairwise disjoint. -/
 theorem pairwise_disjoint_planarGridCell (a b c d : ℝ) (nx ny : ℕ) :
     Pairwise (Function.onFun Disjoint fun p : Fin nx × Fin ny ↦
-      planarGridCell a b c d nx ny p.1.1 p.2.1) := by
+      planarGridCell a b c d nx ny p.1.val p.2.val) := by
   intro p q hpq
   rcases le_or_gt b a with hab | hab
   · simp [Function.onFun, planarGridCell_eq_empty_of_bad (Or.inl hab)]
@@ -387,31 +387,31 @@ theorem pairwise_disjoint_planarGridCell (a b c d : ℝ) (nx ny : ℕ) :
   · simp [Function.onFun, planarGridCell_eq_empty_of_bad (Or.inr (Or.inl hcd))]
   have hnx : (0 : ℝ) ≤ nx := Nat.cast_nonneg _
   have hny : (0 : ℝ) ≤ ny := Nat.cast_nonneg _
-  change Disjoint (planarGridCell a b c d nx ny p.1.1 p.2.1)
-    (planarGridCell a b c d nx ny q.1.1 q.2.1)
+  change Disjoint (planarGridCell a b c d nx ny p.1.val p.2.val)
+    (planarGridCell a b c d nx ny q.1.val q.2.val)
   rw [planarGridCell_def, planarGridCell_def]
-  have hne : p.1.1 ≠ q.1.1 ∨ p.2.1 ≠ q.2.1 := by
+  have hne : p.1.val ≠ q.1.val ∨ p.2.val ≠ q.2.val := by
     by_contra h
     push Not at h
     exact hpq (Prod.ext (Fin.ext h.1) (Fin.ext h.2))
   rcases hne with hx | hy
   · refine disjoint_prod.mpr (Or.inl (Set.disjoint_left.mpr fun t ht1 ht2 ↦ ?_))
     rcases Nat.lt_or_gt_of_ne hx with hlt | hlt
-    · have hle : ((p.1.1 : ℝ) + 1) ≤ (q.1.1 : ℝ) := by exact_mod_cast hlt
+    · have hle : ((p.1.val : ℝ) + 1) ≤ (q.1.val : ℝ) := by exact_mod_cast hlt
       have := div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hab.le)) hnx
       linarith [ht1.2, ht2.1]
-    · have hle : ((q.1.1 : ℝ) + 1) ≤ (p.1.1 : ℝ) := by exact_mod_cast hlt
+    · have hle : ((q.1.val : ℝ) + 1) ≤ (p.1.val : ℝ) := by exact_mod_cast hlt
       have := div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hab.le)) hnx
       linarith [ht2.2, ht1.1]
   · refine disjoint_prod.mpr (Or.inr (Set.disjoint_left.mpr fun t ht1 ht2 ↦ ?_))
     rcases Nat.lt_or_gt_of_ne hy with hlt | hlt
-    · have hle : ((p.2.1 : ℝ) + 1) ≤ (q.2.1 : ℝ) := by exact_mod_cast hlt
+    · have hle : ((p.2.val : ℝ) + 1) ≤ (q.2.val : ℝ) := by exact_mod_cast hlt
       have := div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hcd.le)) hny
       linarith [ht1.2, ht2.1]
-    · have hle : ((q.2.1 : ℝ) + 1) ≤ (p.2.1 : ℝ) := by exact_mod_cast hlt
+    · have hle : ((q.2.val : ℝ) + 1) ≤ (p.2.val : ℝ) := by exact_mod_cast hlt
       have := div_le_div_of_nonneg_right
         (mul_le_mul_of_nonneg_right hle (sub_nonneg.mpr hcd.le)) hny
       linarith [ht2.2, ht1.1]
@@ -506,13 +506,13 @@ private lemma boxGridLIS_ge_of_isGridChain {W : ℕ → ℕ → ℕ} {m n : ℕ}
 theorem measurable_rectGridLIS (a b c d : ℝ) (nx ny : ℕ) :
     Measurable (fun μ : Measure (ℝ × ℝ) ↦ (rectGridLIS μ a b c d nx ny : ℝ)) := by
   let Φ : Measure (ℝ × ℝ) → (Fin nx × Fin ny → Bool) :=
-    fun μ p ↦ if 1 ≤ μ (planarGridCell a b c d nx ny p.1.1 p.2.1) then true else false
+    fun μ p ↦ if 1 ≤ μ (planarGridCell a b c d nx ny p.1.val p.2.val) then true else false
   have hΦ : Measurable Φ := by
     rw [measurable_pi_iff]
     intro p
     exact Measurable.ite
       (measurableSet_Ici.preimage (Measure.measurable_coe
-        (measurableSet_planarGridCell a b c d nx ny p.1.1 p.2.1)))
+        (measurableSet_planarGridCell a b c d nx ny p.1.val p.2.val)))
       measurable_const measurable_const
   have heq : (fun μ : Measure (ℝ × ℝ) ↦ (rectGridLIS μ a b c d nx ny : ℝ)) =
       (fun Z : Fin nx × Fin ny → Bool ↦
@@ -582,8 +582,8 @@ theorem rectGridLIS_le_natFloor {μ : Measure (ℝ × ℝ)} {a b c d : ℝ}
     have hq' := hCmem q hq
     have hpq' : ((⟨p.1, hp'.1⟩, ⟨p.2, hp'.2⟩) : Fin nx × Fin ny) ≠
         (⟨q.1, hq'.1⟩, ⟨q.2, hq'.2⟩) := fun h ↦ hpq (Prod.ext
-      (congrArg (fun z : Fin nx × Fin ny ↦ z.1.1) h)
-      (congrArg (fun z : Fin nx × Fin ny ↦ z.2.1) h))
+      (congrArg (fun z : Fin nx × Fin ny ↦ z.1.val) h)
+      (congrArg (fun z : Fin nx × Fin ny ↦ z.2.val) h))
     change Disjoint (planarGridCell a b c d nx ny p.1 p.2)
       (planarGridCell a b c d nx ny q.1 q.2)
     simpa using pairwise_disjoint_planarGridCell a b c d nx ny hpq'
@@ -634,7 +634,7 @@ private lemma rectGridLIS_dyadic_succ_of_isIntegerValued {μ : Measure (ℝ × �
   let pick : ℕ × ℕ → ℕ × ℕ := fun p ↦
     if hp : p ∈ C then
       let αβ := Classical.choose (hsub_ne p hp)
-      (2 * p.1 + αβ.1.1, 2 * p.2 + αβ.2.1)
+      (2 * p.1 + αβ.1.val, 2 * p.2 + αβ.2.val)
     else (0, 0)
   have hpick_mem : ∀ p ∈ C, pick p ∈ Finset.Ico 0 (2 * nx) ×ˢ Finset.Ico 0 (2 * nx) := by
     intro p hp
@@ -648,13 +648,13 @@ private lemma rectGridLIS_dyadic_succ_of_isIntegerValued {μ : Measure (ℝ × �
   have hpick_lt : ∀ p ∈ C, ∀ q ∈ C, p.1 < q.1 → (pick p).1 < (pick q).1 := by
     intro p hp q hq hpq
     simp only [pick, hp, hq, ↓reduceDIte]
-    have hlt : (Classical.choose (hsub_ne p hp)).1.1 < 2 :=
+    have hlt : (Classical.choose (hsub_ne p hp)).1.val < 2 :=
       (Classical.choose (hsub_ne p hp)).1.isLt
     omega
   have hpick_lt2 : ∀ p ∈ C, ∀ q ∈ C, p.2 < q.2 → (pick p).2 < (pick q).2 := by
     intro p hp q hq hpq
     simp only [pick, hp, hq, ↓reduceDIte]
-    have hlt : (Classical.choose (hsub_ne p hp)).2.1 < 2 :=
+    have hlt : (Classical.choose (hsub_ne p hp)).2.val < 2 :=
       (Classical.choose (hsub_ne p hp)).2.isLt
     omega
   have hpick_inj : Set.InjOn pick (C : Set (ℕ × ℕ)) := by
@@ -886,7 +886,7 @@ theorem measurePointLIS_sum_dirac_eq {ι : Type*} (s : Finset ι) (x : ι → �
       exists_isPlanarChain_card_eq ((s.image x).filter (· ∈ Ico a b ×ˢ Ico c d))
     by_cases hCempty : C = ∅
     · rw [← hcard, hCempty, Finset.card_empty]; exact Nat.zero_le _
-    obtain ⟨p₀, hp₀⟩ := Finset.nonempty_iff_ne_empty.mpr hCempty
+    obtain ⟨p₀, hp₀⟩ := Finset.ne_empty_iff_nonempty.mp hCempty
     have hp₀B := (Finset.mem_filter.mp (hCsub hp₀)).2
     simp only [mem_prod, mem_Ico] at hp₀B
     have hab : a < b := hp₀B.1.1.trans_lt hp₀B.1.2
@@ -1202,7 +1202,7 @@ theorem ae_of_forall_sum_dirac_finitePoissonLawOf {X : Type*} [MeasurableSpace X
       simp only [mem_preimage, mem_compl_iff, mem_ofPred_eq, mem_empty_iff_false, iff_false,
         not_not, φ]
       rw [← Fin.sum_univ_eq_sum_range (fun i ↦ Measure.dirac (x i))]
-      exact hP n fun i ↦ x i.1
+      exact hP n fun i ↦ x i.val
     rw [hemp, measure_empty]
 
 /-- Any measurable predicate `P` that holds on all finite sums of Dirac masses holds almost surely
@@ -1231,7 +1231,7 @@ theorem memLp_natFloor_of_isPoisson {X Ω : Type*}
   have hLaw := hN.hasLaw_natFloor hB hΛB
   have hint_po : Integrable (fun n : ℕ ↦ (n : ℝ) ^ 2) (poissonMeasure (Λ B).toNNReal) := by
     simpa [Real.rpow_two] using
-      integrable_natCast_rpow_poissonMeasure (Λ B).toNNReal (by norm_num : (0 : ℝ) ≤ 2)
+      integrable_natCast_rpow_poissonMeasure (Λ B).toNNReal 2
   have hint_sq : Integrable (fun ω ↦ (⌊(N ω B).toNNReal⌋₊ : ℝ) ^ 2) P :=
     (hLaw.map_eq ▸ hint_po).comp_aemeasurable hLaw.aemeasurable
   have hmeas : AEStronglyMeasurable (fun ω ↦ (⌊(N ω B).toNNReal⌋₊ : ℝ)) P :=
@@ -1361,15 +1361,15 @@ theorem variance_rectGridLIS_le_of_isPoisson {Ω : Type*} [MeasurableSpace Ω]
       ∫ ω, (rectGridLIS (N ω) a b c d nx ny : ℝ) ∂P := by
   have := hN.isProbabilityMeasure
   let Z : Fin nx → Fin ny → Ω → Bool := fun i j ω ↦
-    if 1 ≤ N ω (planarGridCell a b c d nx ny i.1 j.1) then true else false
+    if 1 ≤ N ω (planarGridCell a b c d nx ny i.val j.val) then true else false
   have hZ_meas : ∀ i j, Measurable (Z i j) := fun i j ↦
     Measurable.ite
       (measurableSet_Ici.preimage ((Measure.measurable_coe
-        (measurableSet_planarGridCell a b c d nx ny i.1 j.1)).comp hN.measurable))
+        (measurableSet_planarGridCell a b c d nx ny i.val j.val)).comp hN.measurable))
       measurable_const measurable_const
   have hEval_ind : iIndepFun
-      (fun p : Fin nx × Fin ny ↦ fun ω ↦ N ω (planarGridCell a b c d nx ny p.1.1 p.2.1)) P :=
-    hN.iIndepFun_eval (fun p ↦ measurableSet_planarGridCell a b c d nx ny p.1.1 p.2.1)
+      (fun p : Fin nx × Fin ny ↦ fun ω ↦ N ω (planarGridCell a b c d nx ny p.1.val p.2.val)) P :=
+    hN.iIndepFun_eval (fun p ↦ measurableSet_planarGridCell a b c d nx ny p.1.val p.2.val)
       (pairwise_disjoint_planarGridCell a b c d nx ny)
   have hZ_ind : iIndepFun (fun p : Fin nx × Fin ny ↦ Z p.1 p.2) P :=
     hEval_ind.comp (fun _ ↦ fun t : ℝ≥0∞ ↦ if 1 ≤ t then true else false)

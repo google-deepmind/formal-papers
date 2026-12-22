@@ -30,9 +30,16 @@ linear complex structure `J₀`, instantiated in every odd dimension `2n + 3 ≥
   `kappa_le_neg_one`, `covDerivEndo_hPrime_ξ`, `mu_eq_neg_two`: Dileo–Pastore theorem for
   $(\kappa, \mu)'$-almost Kenmotsu manifolds (`κ ≤ -1`, `(∇_ξ h') = -(μ + 2) h'`, and `μ = -2`
   whenever `h' ≠ 0`).
-- `TauCeti.Manifold.hyperbolicKenmotsuStructureOf`, `hyperbolicKenmotsuStructure`: canonical smooth
-  Kenmotsu (`(-1, 0)`-nullity) structure on `UpperHalfSpace E` and in particular on
+- `TauCeti.Manifold.hyperbolicKenmotsuStructureOf`, `hyperbolicKenmotsuStructureOf_ξ`,
+  `hyperbolicKenmotsuStructureOf_η_apply`, `hyperbolicKenmotsuStructureOf_φ_apply`,
+  `hyperbolicKenmotsuStructure`: canonical smooth Kenmotsu (`(-1, 0)`-nullity) structure on
+  `UpperHalfSpace E`, its evaluation API, and its instantiation on
   `ℍ²ⁿ⁺³ = UpperHalfSpace (EuclideanSpace ℝ (Fin (2 * n + 2)))`.
+
+## References
+
+* Dibakar Dey, *Almost Kenmotsu metric as Ricci-Yamabe soliton*, arXiv:2005.02322 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -1018,6 +1025,33 @@ theorem isKappaMuAlmostKenmotsu_hyperbolicKenmotsuStructureOf (J₀ : E →ₗ�
   rw [TauCeti.UpperHalfSpace.curvatureTensor_eq,
     (hyperbolicKenmotsuStructureOf J₀ hJ).inner_ξ_right,
     (hyperbolicKenmotsuStructureOf J₀ hJ).inner_ξ_right, zero_smul, add_zero]
+
+/-- Evaluation of the Reeb vector field `ξ` on `hyperbolicKenmotsuStructureOf J₀ hJ`. -/
+@[simp]
+theorem hyperbolicKenmotsuStructureOf_ξ (J₀ : E →ₗᵢ[ℝ] E) (hJ : ∀ v : E, J₀ (J₀ v) = -v)
+    (x : UpperHalfSpace E) :
+    (hyperbolicKenmotsuStructureOf J₀ hJ).ξ x =
+      -height x • constantField (WithLp.toLp 2 ((0 : E), (1 : ℝ))) x := by
+  rfl
+
+/-- Evaluation of the contact form `η` on `hyperbolicKenmotsuStructureOf J₀ hJ`. -/
+@[simp]
+theorem hyperbolicKenmotsuStructureOf_η_apply (J₀ : E →ₗᵢ[ℝ] E)
+    (hJ : ∀ v : E, J₀ (J₀ v) = -v) (x : UpperHalfSpace E) (u : TangentSpace J x) :
+    (hyperbolicKenmotsuStructureOf J₀ hJ).η x u =
+      -(height x)⁻¹ * (tangentSpaceCastModel J x u).snd := by
+  change -(tangentSpaceCastModel J x u).snd / height x = _
+  rw [div_eq_mul_inv]
+  ring
+
+/-- Evaluation of the `(1, 1)`-tensor `φ` on `hyperbolicKenmotsuStructureOf J₀ hJ`. -/
+@[simp]
+theorem hyperbolicKenmotsuStructureOf_φ_apply (J₀ : E →ₗᵢ[ℝ] E)
+    (hJ : ∀ v : E, J₀ (J₀ v) = -v) (x : UpperHalfSpace E) (u : TangentSpace J x) :
+    (hyperbolicKenmotsuStructureOf J₀ hJ).φ x u =
+      (tangentSpaceCastModel J x).symm
+        (WithLp.toLp 2 (J₀ (tangentSpaceCastModel J x u).fst, (0 : ℝ))) := by
+  rfl
 
 end GeneralOrthogonalComplex
 

@@ -41,6 +41,12 @@ join-semilattice `A` and its distributive lattice envelope `Order.DistribEnvelop
   `Order.DistribEnvelope`, `Order.isJoinSubfit_distribEnvelope_iff`: bounded sublattice generation
   by finite meets in bounded distributive lattices, subfitness invariance along extensions, and
   equivalence of `PaperLib.Order.IsJoinSubfit` between `A` and `Order.DistribEnvelope A`.
+
+## References
+
+* Guram Bezhanishvili, James Madden, M. Andrew Moshier, Marcus Tressl, Joanne Walters-Wayland,
+  *Subfitness in distributive (semi)lattices*, arXiv:2404.06071 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -670,26 +676,27 @@ variable {B₀ B₁ M : Type*} [SemilatticeSup B₀] [OrderBot B₀]
 /-- Canonical right Kan extension of `f : SupBotHom B₀ M` along `i : SupBotHom B₀ B₁` into a
 coframe `M`, sending `y : B₁` to `⨅ x : {x : B₀ // y ≤ i x}, f x`. -/
 def extendSupBotHom (i : SupBotHom B₀ B₁) (f : SupBotHom B₀ M) : SupBotHom B₁ M where
-  toFun y := ⨅ x : {x : B₀ // y ≤ i x}, f x.1
+  toFun y := ⨅ x : {x : B₀ // y ≤ i x}, f x.val
   map_sup' y₁ y₂ := by
     refine le_antisymm ?_ ?_
     · rw [iInf_sup_eq]; refine le_iInf fun x₁ ↦ ?_
       rw [sup_iInf_eq]; refine le_iInf fun x₂ ↦ ?_
       rw [← map_sup]
-      exact iInf_le (fun x : {x : B₀ // y₁ ⊔ y₂ ≤ i x} ↦ f x.1)
-        ⟨x₁.1 ⊔ x₂.1, (sup_le_sup x₁.2 x₂.2).trans_eq (map_sup i x₁.1 x₂.1).symm⟩
+      exact iInf_le (fun x : {x : B₀ // y₁ ⊔ y₂ ≤ i x} ↦ f x.val)
+        ⟨x₁.val ⊔ x₂.val, (sup_le_sup x₁.property x₂.property).trans_eq
+            (map_sup i x₁.val x₂.val).symm⟩
     · exact sup_le
         (le_iInf fun x ↦
-          iInf_le (fun u : {u : B₀ // y₁ ≤ i u} ↦ f u.1) ⟨x.1, le_sup_left.trans x.2⟩)
+          iInf_le (fun u : {u : B₀ // y₁ ≤ i u} ↦ f u.val) ⟨x.val, le_sup_left.trans x.property⟩)
         (le_iInf fun x ↦
-          iInf_le (fun u : {u : B₀ // y₂ ≤ i u} ↦ f u.1) ⟨x.1, le_sup_right.trans x.2⟩)
+          iInf_le (fun u : {u : B₀ // y₂ ≤ i u} ↦ f u.val) ⟨x.val, le_sup_right.trans x.property⟩)
   map_bot' :=
     le_bot_iff.mp <|
-      (iInf_le (fun x : {x : B₀ // (⊥ : B₁) ≤ i x} ↦ f x.1) ⟨⊥, bot_le⟩).trans_eq (map_bot f)
+      (iInf_le (fun x : {x : B₀ // (⊥ : B₁) ≤ i x} ↦ f x.val) ⟨⊥, bot_le⟩).trans_eq (map_bot f)
 
 /-- Unfolding equation for `Order.Coframe.extendSupBotHom`. -/
 theorem extendSupBotHom_def (i : SupBotHom B₀ B₁) (f : SupBotHom B₀ M) (y : B₁) :
-    extendSupBotHom i f y = ⨅ x : {x : B₀ // y ≤ i x}, f x.1 := rfl
+    extendSupBotHom i f y = ⨅ x : {x : B₀ // y ≤ i x}, f x.val := rfl
 
 @[simp, grind =] theorem extendSupBotHom_apply (i : SupBotHom B₀ B₁) (f : SupBotHom B₀ M)
     (y : B₁) : extendSupBotHom i f y = ⨅ (x : B₀) (_ : y ≤ i x), f x := iInf_subtype
@@ -699,8 +706,8 @@ theorem extendSupBotHom_apply_of_injective {i : SupBotHom B₀ B₁}
     (hi : Function.Injective i) (f : SupBotHom B₀ M) (x₀ : B₀) :
     extendSupBotHom i f (i x₀) = f x₀ := by
   rw [extendSupBotHom_def]
-  refine le_antisymm (iInf_le (fun x : {x : B₀ // i x₀ ≤ i x} ↦ f x.1) ⟨x₀, le_rfl⟩) ?_
-  exact le_iInf fun x ↦ OrderHomClass.mono f ((i.map_le_map_iff_of_injective hi).mp x.2)
+  refine le_antisymm (iInf_le (fun x : {x : B₀ // i x₀ ≤ i x} ↦ f x.val) ⟨x₀, le_rfl⟩) ?_
+  exact le_iInf fun x ↦ OrderHomClass.mono f ((i.map_le_map_iff_of_injective hi).mp x.property)
 
 /-- Composition identity `(extendSupBotHom i f).comp i = f` for injective `i`. -/
 @[simp] theorem extendSupBotHom_comp_of_injective {i : SupBotHom B₀ B₁}
@@ -1185,7 +1192,7 @@ theorem mem_distribEnvelopeSublattice_iff_exists_finset_inf {u : SupInjectiveHul
     BoundedSublattice.mem_closure_iff_exists_finset_inf hbot hsup]
   refine ⟨?_, ?_⟩
   · rintro ⟨G, hG, rfl⟩
-    choose g hg using fun y : G ↦ hG y.2
+    choose g hg using fun y : G ↦ hG y.property
     refine ⟨G.attach.image g, ?_⟩
     rw [Finset.inf_image]
     exact (Finset.inf_congr rfl fun y _ ↦ hg y).trans (Finset.inf_attach G id)
@@ -1239,7 +1246,7 @@ variable (A) in
 `↥(Order.distribEnvelopeSublattice A)`. -/
 def subtypeOrderIso : DistribEnvelope A ≃o ↥(distribEnvelopeSublattice A) where
   toFun b := ⟨b.val, b.property⟩
-  invFun b := ⟨b.1, b.2⟩
+  invFun b := ⟨b.val, b.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_rel_iff' := Iff.rfl
@@ -1252,7 +1259,7 @@ theorem subtypeOrderIso_def (b : DistribEnvelope A) :
     (subtypeOrderIso A b : SupInjectiveHull A) = b.val := rfl
 
 @[simp, grind =] theorem subtypeOrderIso_symm_apply (b : ↥(distribEnvelopeSublattice A)) :
-    ((subtypeOrderIso A).symm b).val = b.1 := rfl
+    ((subtypeOrderIso A).symm b).val = b.val := rfl
 
 variable (A) in
 /-- Canonical bounded-lattice inclusion of `Order.DistribEnvelope A` into

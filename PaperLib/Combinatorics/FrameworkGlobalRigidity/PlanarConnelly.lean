@@ -298,7 +298,7 @@ theorem pinning_jacobian_linearIndependent {V : Type*} [Finite V]
     (hli : LinearIndepOn ℝ (undirectedRigidityRow p) (insert s(a, b) B)) :
     let F : (Bool × Fin 2) ⊕ B → MvPolynomial (V × Fin 2) ℚ :=
       Sum.elim (fun bk ↦ MvPolynomial.X (if bk.1 then b else a, bk.2))
-        (fun e ↦ planarEdgePoly e.1)
+        (fun e ↦ planarEdgePoly e.val)
     LinearIndependent ℝ
       (Matrix.of fun (i : (Bool × Fin 2) ⊕ B) (j : V × Fin 2) ↦
         MvPolynomial.aeval (flatConfig p) (MvPolynomial.pderiv j (F i))).row := by
@@ -311,7 +311,7 @@ theorem pinning_jacobian_linearIndependent {V : Type*} [Finite V]
   have hpair : ∀ u : V → EuclideanSpace ℝ (Fin 2),
       c (Sum.inl (false, 0)) * u a 0 + c (Sum.inl (false, 1)) * u a 1 +
       (c (Sum.inl (true, 0)) * u b 0 + c (Sum.inl (true, 1)) * u b 1) +
-      2 * ∑ e : B, c (Sum.inr e) * undirectedRigidityRow p e.1 u = 0 := fun u ↦ by
+      2 * ∑ e : B, c (Sum.inr e) * undirectedRigidityRow p e.val u = 0 := fun u ↦ by
     have h0 : ∑ x : V × Fin 2,
         (∑ i : (Bool × Fin 2) ⊕ B, c i *
           MvPolynomial.aeval (flatConfig p) (MvPolynomial.pderiv x (F i))) *
@@ -356,11 +356,11 @@ theorem pinning_jacobian_linearIndependent {V : Type*} [Finite V]
         ∑ x : V × Fin 2,
           MvPolynomial.aeval (flatConfig p) (MvPolynomial.pderiv x (F (Sum.inr e))) *
             flatConfig u x =
-        2 * ∑ e : B, c (Sum.inr e) * undirectedRigidityRow p e.1 u := by
+        2 * ∑ e : B, c (Sum.inr e) * undirectedRigidityRow p e.val u := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       simp only [F, Sum.elim_inr]
-      rw [sum_aeval_pderiv_planarEdgePoly p u e.1]
+      rw [sum_aeval_pderiv_planarEdgePoly p u e.val]
       ring
     rw [hleft, hright] at h0
     exact h0
@@ -371,7 +371,7 @@ theorem pinning_jacobian_linearIndependent {V : Type*} [Finite V]
   have htr : ∀ (t0 t1 : ℝ), (wa0 + wb0) * t0 + (wa1 + wb1) * t1 = 0 := fun t0 t1 ↦ by
     let u : V → EuclideanSpace ℝ (Fin 2) := fun _ ↦ WithLp.toLp 2 (fun k ↦ if k = 0 then t0 else t1)
     have hu := hpair u
-    have hrow0 : ∀ e : B, undirectedRigidityRow p e.1 u = 0 := fun ⟨e, _⟩ ↦ by
+    have hrow0 : ∀ e : B, undirectedRigidityRow p e.val u = 0 := fun ⟨e, _⟩ ↦ by
       induction e using Sym2.inductionOn with
       | _ i j => simp [undirectedRigidityRow_mk, u]
     simp only [hrow0, mul_zero, Finset.sum_const_zero, add_zero] at hu
@@ -386,7 +386,7 @@ theorem pinning_jacobian_linearIndependent {V : Type*} [Finite V]
     let u : V → EuclideanSpace ℝ (Fin 2) := fun i ↦
       WithLp.toLp 2 (fun k ↦ if k = 0 then -(p i 1 - p a 1) else p i 0 - p a 0)
     have hu := hpair u
-    have hrow0 : ∀ e : B, undirectedRigidityRow p e.1 u = 0 := fun ⟨e, _⟩ ↦ by
+    have hrow0 : ∀ e : B, undirectedRigidityRow p e.val u = 0 := fun ⟨e, _⟩ ↦ by
       induction e using Sym2.inductionOn with
       | _ i j =>
         rw [undirectedRigidityRow_mk, PiLp.inner_apply, Fin.sum_univ_two]
@@ -420,41 +420,41 @@ theorem pinning_jacobian_linearIndependent {V : Type*} [Finite V]
   have hwb1 : wb1 = α * dy := by
     dsimp only [α]; field_simp [hd_ne]; linear_combination dx * hrot'
   let g : (insert s(a, b) B : Set (Sym2 V)) → ℝ := fun e ↦
-    if h : e.1 = s(a, b) then α else 2 * c (Sum.inr ⟨e.1, by
-      rcases e.2 with h1 | h2
+    if h : e.val = s(a, b) then α else 2 * c (Sum.inr ⟨e.val, by
+      rcases e.property with h1 | h2
       · exact (h h1).elim
       · exact h2⟩)
   have hlin_zero : ∑ e : (insert s(a, b) B : Set (Sym2 V)),
-      g e • undirectedRigidityRow p e.1 = 0 := by
+      g e • undirectedRigidityRow p e.val = 0 := by
     refine LinearMap.ext fun u ↦ ?_
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
     let e0 : (insert s(a, b) B : Set (Sym2 V)) := ⟨s(a, b), Set.mem_insert _ _⟩
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ e0)]
-    have hterm0 : g e0 * undirectedRigidityRow p e0.1 u =
+    have hterm0 : g e0 * undirectedRigidityRow p e0.val u =
         wa0 * u a 0 + wa1 * u a 1 + (wb0 * u b 0 + wb1 * u b 1) := by
       simp only [g, e0, ↓reduceDIte, undirectedRigidityRow_mk, PiLp.inner_apply, Fin.sum_univ_two,
         RCLike.inner_apply, conj_trivial, PiLp.sub_apply]
       rw [hwa0, hwa1, hwb0, hwb1]
       dsimp only [dx, dy]
       ring
-    have hsumB : ∑ e ∈ Finset.univ.erase e0, g e * undirectedRigidityRow p e.1 u =
-        2 * ∑ e : B, c (Sum.inr e) * undirectedRigidityRow p e.1 u := by
+    have hsumB : ∑ e ∈ Finset.univ.erase e0, g e * undirectedRigidityRow p e.val u =
+        2 * ∑ e : B, c (Sum.inr e) * undirectedRigidityRow p e.val u := by
       rw [Finset.mul_sum]
-      refine Finset.sum_bij (fun e he ↦ ⟨e.1, by
-        rcases e.2 with h1 | h2
+      refine Finset.sum_bij (fun e he ↦ ⟨e.val, by
+        rcases e.property with h1 | h2
         · exact ((Finset.ne_of_mem_erase he) (Subtype.ext h1)).elim
         · exact h2⟩) ?_ ?_ ?_ ?_
       · intro _ _; exact Finset.mem_univ _
-      · intro e₁ _ e₂ _ h; exact Subtype.ext (congrArg (fun x : B ↦ x.1) h)
+      · intro e₁ _ e₂ _ h; exact Subtype.ext (congrArg (fun x : B ↦ x.val) h)
       · intro e _
-        refine ⟨⟨e.1, Set.mem_insert_of_mem _ e.2⟩, ?_, rfl⟩
+        refine ⟨⟨e.val, Set.mem_insert_of_mem _ e.property⟩, ?_, rfl⟩
         rw [Finset.mem_erase]
         refine ⟨fun h ↦ ?_, Finset.mem_univ _⟩
-        have heq : e.1 = s(a, b) :=
-          congrArg (fun x : (insert s(a, b) B : Set (Sym2 V)) ↦ x.1) h
-        exact habB (heq ▸ e.2)
+        have heq : e.val = s(a, b) :=
+          congrArg (fun x : (insert s(a, b) B : Set (Sym2 V)) ↦ x.val) h
+        exact habB (heq ▸ e.property)
       · intro e he
-        have hne : e.1 ≠ s(a, b) := fun h ↦ Finset.ne_of_mem_erase he (Subtype.ext h)
+        have hne : e.val ≠ s(a, b) := fun h ↦ Finset.ne_of_mem_erase he (Subtype.ext h)
         simp only [g, hne, ↓reduceDIte]
         ring
     rw [hterm0, hsumB]
@@ -472,8 +472,8 @@ theorem pinning_jacobian_linearIndependent {V : Type*} [Finite V]
     · change wa1 = 0; rw [hwa1, hwb1, hα0]; ring
     · change wb0 = 0; rw [hwb0, hα0]; ring
     · change wb1 = 0; rw [hwb1, hα0]; ring
-  · have h0 := hg_zero ⟨e.1, Set.mem_insert_of_mem _ e.2⟩
-    have hne : e.1 ≠ s(a, b) := fun h ↦ habB (h ▸ e.2)
+  · have h0 := hg_zero ⟨e.val, Set.mem_insert_of_mem _ e.property⟩
+    have hne : e.val ≠ s(a, b) := fun h ↦ habB (h ▸ e.property)
     simp only [g, hne, ↓reduceDIte] at h0
     linarith
 
@@ -554,12 +554,12 @@ theorem hasRigidEdgeDirections_of_exists_three_neighbors {V : Type*}
         (Finset.card_insert_le _ _).trans (Nat.succ_le_succ
           ((Finset.card_insert_le _ _).trans (by simp)))
       omega
-    have haff : AffineIndependent ℝ (fun x : s ↦ p x.1) := hp.inGeneralPosition s hs_card
+    have haff : AffineIndependent ℝ (fun x : s ↦ p x.val) := hp.inGeneralPosition s hs_card
     let x0 : s := ⟨v, by simp [s]⟩
     let x1 : s := ⟨u, by simp [s]⟩
     let x2 : s := ⟨w, by simp [s]⟩
-    have hli : LinearIndependent ℝ (fun i : {x : s // x ≠ x0} ↦ p i.1.1 - p v) :=
-      (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : s ↦ p x.1) x0).mp haff
+    have hli : LinearIndependent ℝ (fun i : {x : s // x ≠ x0} ↦ p i.val.val - p v) :=
+      (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : s ↦ p x.val) x0).mp haff
     let d1 : EuclideanSpace ℝ (Fin 2) := p u - p v
     let d2 : EuclideanSpace ℝ (Fin 2) := p w - p v
     have hdet0 : d1 0 * d2 1 - d2 0 * d1 1 = 0 := by
@@ -582,11 +582,11 @@ theorem hasRigidEdgeDirections_of_exists_three_neighbors {V : Type*}
     obtain ⟨a1, a2, hne, hsum⟩ := hdep
     let i1 : {x : s // x ≠ x0} := ⟨x1, fun h ↦ hau.ne.symm (congrArg Subtype.val h)⟩
     let i2 : {x : s // x ≠ x0} := ⟨x2, fun h ↦ haw.ne.symm (congrArg Subtype.val h)⟩
-    have hi12 : i1 ≠ i2 := fun h ↦ huw (congrArg (fun t : {x : s // x ≠ x0} ↦ t.1.1) h)
+    have hi12 : i1 ≠ i2 := fun h ↦ huw (congrArg (fun t : {x : s // x ≠ x0} ↦ t.val.val) h)
     let c : {x : s // x ≠ x0} → ℝ := fun i ↦ if i = i1 then a1 else if i = i2 then a2 else 0
-    have hlin0 : ∑ i : {x : s // x ≠ x0}, c i • (p i.1.1 - p v) = 0 := by
+    have hlin0 : ∑ i : {x : s // x ≠ x0}, c i • (p i.val.val - p v) = 0 := by
       have hsupp : ∀ i : {x : s // x ≠ x0}, i ∉ ({i1, i2} : Finset _) →
-          c i • (p i.1.1 - p v) = 0 := fun i hi ↦ by
+          c i • (p i.val.val - p v) = 0 := fun i hi ↦ by
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
         simp [c, hi.1, hi.2]
       rw [← Finset.sum_subset (Finset.subset_univ ({i1, i2} : Finset _))
@@ -669,26 +669,9 @@ on `σ → ℝ`. -/
 private noncomputable def continuousLinearEquivOfLinearIndependentRows {σ : Type*} [Fintype σ]
     (J : Matrix σ σ ℝ) (hJ : LinearIndependent ℝ J.row) :
     (σ → ℝ) ≃L[ℝ] (σ → ℝ) := by
-  have hinj : Function.Injective J.mulVecLin := by
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-    intro v hv
-    have hrank_J : J.rank = Fintype.card σ := by
-      have hsub : Jᵀ.rank = Fintype.card σ := by
-        change Module.finrank ℝ (LinearMap.range Jᵀ.mulVecLin) = Fintype.card σ
-        have hrange : LinearMap.range Jᵀ.mulVecLin = Submodule.span ℝ (Set.range J.row) := by
-          rw [Matrix.range_mulVecLin]; rfl
-        rw [hrange, finrank_span_eq_card hJ]
-      rw [← Matrix.rank_transpose, hsub]
-    have hfin := LinearMap.finrank_range_add_finrank_ker J.mulVecLin
-    rw [Module.finrank_fintype_fun_eq_card] at hfin
-    have hker0 : Module.finrank ℝ (LinearMap.ker J.mulVecLin) = 0 := by
-      change J.rank + Module.finrank ℝ (LinearMap.ker J.mulVecLin) = Fintype.card σ at hfin
-      omega
-    have hbot : LinearMap.ker J.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp hker0
-    rw [hbot] at hv
-    exact hv
+  have hsurj : Function.Surjective J.mulVecLin := hJ.mulVec_surjective
   have hbij : Function.Bijective J.mulVecLin :=
-    (LinearMap.injective_iff_surjective.mp hinj) |> fun hsurj ↦ ⟨hinj, hsurj⟩
+    ⟨LinearMap.injective_iff_surjective.mpr hsurj, hsurj⟩
   let e : (σ → ℝ) ≃ₗ[ℝ] (σ → ℝ) := LinearEquiv.ofBijective J.mulVecLin hbij
   exact e.toContinuousLinearEquivOfContinuous e.toLinearMap.continuous_of_finiteDimensional
 
@@ -776,7 +759,7 @@ theorem isGloballyRigid_of_stressMatrix_rank_planar {V : Type*} [Fintype V] [Dec
   let eIdx : (V × Fin 2) ≃ ((Bool × Fin 2) ⊕ B) := Fintype.equivOfCardEq hcard_eq
   let F₀ : (Bool × Fin 2) ⊕ B → MvPolynomial (V × Fin 2) ℚ :=
     Sum.elim (fun bk ↦ MvPolynomial.X (if bk.1 then b else a, bk.2))
-      (fun e ↦ planarEdgePoly e.1)
+      (fun e ↦ planarEdgePoly e.val)
   let F : (V × Fin 2) → MvPolynomial (V × Fin 2) ℚ := fun i ↦ F₀ (eIdx i)
   have hJp₀ : LinearIndependent ℝ
       (Matrix.of fun (i : (Bool × Fin 2) ⊕ B) (j : V × Fin 2) ↦

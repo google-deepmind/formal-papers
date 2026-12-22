@@ -48,19 +48,24 @@ finite matroids without linear-order assumptions on the ground type:
   `Matroid.Loopless.eval_one_one_tuttePoly_le_choose_simplification_mul_two_pow`:
   binomial upper bounds on basis counts.
 
-## Source correspondence (`\label{sec:matroid_tutte_eval}`;
+## Source correspondence (;
 see also Brylawski and Oxley, *The Tutte polynomial and its applications*, in *Matroid
 Applications*, Cambridge University Press, 1992, and Oxley, *Matroid Theory*, 2nd ed., Oxford
 University Press, 2011):
-- `\label{def:matroid_tutte_eval_embedding}`, `\label{prop:matroid_tutte_eval_sum_iso}`: Section 1
+-: Section 1
   (`SumIso`), including `Matroid.isoMapEmbedding`, `Matroid.sum_dual_eq`,
   `Matroid.sum_ncard_ground`, `Matroid.sum_rank_eq`, `Matroid.sum_tuttePoly`,
   `Matroid.sigma_tuttePoly`, `Matroid.sum'_tuttePoly`, `Matroid.unifOn_isIso_unif`, and
   `Matroid.exists_iso_fin_univ`.
-- `\label{prop:matroid_tutte_eval_dual_loops}`: Section 2 (`EvalAndRank`).
-- `\label{thm:matroid_tutte_eval_simplification_cocircuit}`: Section 3
+- Section 2 (`EvalAndRank`).
+- Section 3
   (`SimplificationAndCocircuits`).
-- `\label{prop:matroid_tutte_eval_base_bounds}`: Section 4 (`BaseUpperBounds`).
+- Section 4 (`BaseUpperBounds`).
+
+## References
+
+* Joseph P. S. Kung, *Inconsequential results on the Merino-Welsh conjecture for Tutte
+  polynomials*, arXiv:2105.01825 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,15 +108,17 @@ scoped instance instFiniteSum {α β : Type*} (M : Matroid α) (N : Matroid β) 
 noncomputable def isoMapEmbedding {α β : Type*} (M : Matroid α) (f : α ↪ β) :
     M.Iso (M.mapEmbedding f) :=
   let g : M.E ≃ (M.mapEmbedding f).E :=
-    { toFun := fun x ↦ ⟨f x.1, by rw [mapEmbedding_ground_eq]; exact mem_image_of_mem f x.2⟩
+    { toFun := fun x ↦ ⟨f x.val, by
+        rw [mapEmbedding_ground_eq]
+        exact mem_image_of_mem f x.property⟩
       invFun := fun y ↦
-        have hy : y.1 ∈ f '' M.E := by simpa [mapEmbedding_ground_eq] using y.2
+        have hy : y.val ∈ f '' M.E := by simpa [mapEmbedding_ground_eq] using y.property
         ⟨Classical.choose hy, (Classical.choose_spec hy).1⟩
       left_inv := fun x ↦ Subtype.ext <| f.injective
-        (Classical.choose_spec (show f x.1 ∈ f '' M.E from mem_image_of_mem f x.2)).2
+        (Classical.choose_spec (show f x.val ∈ f '' M.E from mem_image_of_mem f x.property)).2
       right_inv := fun y ↦ Subtype.ext <|
-        (Classical.choose_spec (by simpa [mapEmbedding_ground_eq] using y.2 :
-          y.1 ∈ f '' M.E)).2 }
+        (Classical.choose_spec (by simpa [mapEmbedding_ground_eq] using y.property :
+          y.val ∈ f '' M.E)).2 }
   Iso.ofForallIndep g fun I ↦ by
     have himg : ((↑) '' (g '' I) : Set β) = f '' ((↑) '' I : Set α) := by
       rw [image_image, image_image]
@@ -124,7 +131,7 @@ noncomputable def isoMapEmbedding {α β : Type*} (M : Matroid α) (f : α ↪ �
 
 /-- Underlying equivalence evaluation for `isoMapEmbedding`. -/
 lemma isoMapEmbedding_apply_coe {α β : Type*} (M : Matroid α) (f : α ↪ β)
-    (x : M.E) : ((M.isoMapEmbedding f).toEquiv x : β) = f x.1 := rfl
+    (x : M.E) : ((M.isoMapEmbedding f).toEquiv x : β) = f x.val := rfl
 
 private lemma disjoint_image_inl_inr {α β : Type*} (s : Set α) (t : Set β) :
     Disjoint (Sum.inl '' s) (Sum.inr '' t) := by
@@ -227,10 +234,10 @@ theorem sum_rank_eq {α β : Type*} (M : Matroid α) (N : Matroid β) [M.Finite]
 
 private noncomputable def sigmaSplitIso {ι : Type*} {α : ι → Type*}
     (M : (i : ι) → Matroid (α i)) (i₀ : ι) :
-    (Matroid.sigma M).Iso ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.1)) := by
+    (Matroid.sigma M).Iso ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.val)) := by
   classical
   let toFun : (Matroid.sigma M).E →
-      ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.1)).E :=
+      ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.val)).E :=
     fun ⟨⟨i, x⟩, hx⟩ ↦
       if hi : i = i₀ then
         ⟨Sum.inl (hi ▸ x), by
@@ -243,24 +250,24 @@ private noncomputable def sigmaSplitIso {ι : Type*} {α : ι → Type*}
           simp only [sum_ground, mem_union, mem_image]
           refine Or.inr ⟨⟨⟨i, hi⟩, x⟩, ?_, rfl⟩
           simpa [sigma_ground_eq] using hx⟩
-  let invFun : ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.1)).E →
+  let invFun : ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.val)).E →
       (Matroid.sigma M).E := fun y ↦
-    Sum.casesOn y.1
+    Sum.casesOn y.val
       (fun x hx ↦ ⟨⟨i₀, x⟩, by
         simp only [sum_ground, mem_union, mem_image] at hx
         rcases hx with ⟨a, ha, hEq⟩ | ⟨b, _, hEq⟩
         · cases Sum.inl.inj hEq
           simpa [sigma_ground_eq] using ha
         · cases hEq⟩)
-      (fun ⟨j, x⟩ hx ↦ ⟨⟨j.1, x⟩, by
+      (fun ⟨j, x⟩ hx ↦ ⟨⟨j.val, x⟩, by
         simp only [sum_ground, mem_union, mem_image] at hx
         rcases hx with ⟨a, _, hEq⟩ | ⟨⟨j', x'⟩, hb, hEq⟩
         · cases hEq
         · cases Sum.inr.inj hEq
           simpa [sigma_ground_eq] using hb⟩)
-      y.2
+      y.property
   let g : (Matroid.sigma M).E ≃
-      ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.1)).E :=
+      ((M i₀).sum (Matroid.sigma fun j : {i : ι // i ≠ i₀} ↦ M j.val)).E :=
     { toFun := toFun
       invFun := invFun
       left_inv := fun ⟨⟨i, x⟩, hx⟩ ↦ by
@@ -297,7 +304,7 @@ private noncomputable def sigmaSplitIso {ι : Type*} {α : ι → Type*}
       cases hEq
       exact ⟨_, hI, rfl⟩
   have hpre_ne : ∀ j : {i : ι // i ≠ i₀},
-      Sigma.mk j.1 ⁻¹' (Subtype.val '' I) =
+      Sigma.mk j.val ⁻¹' (Subtype.val '' I) =
       Sigma.mk j ⁻¹' (Sum.inr ⁻¹' (Subtype.val '' (g '' I))) := by
     intro j
     ext x
@@ -305,11 +312,11 @@ private noncomputable def sigmaSplitIso {ι : Type*} {α : ι → Type*}
     constructor
     · rintro ⟨⟨⟨i, x'⟩, hix⟩, hI, hEq⟩
       cases hEq
-      refine ⟨g ⟨⟨j.1, x⟩, hix⟩, ⟨⟨⟨j.1, x⟩, hix⟩, hI, rfl⟩, ?_⟩
+      refine ⟨g ⟨⟨j.val, x⟩, hix⟩, ⟨⟨⟨j.val, x⟩, hix⟩, hI, rfl⟩, ?_⟩
       rw [hg_apply]
       dsimp only [toFun]
       split_ifs with hi
-      · exact absurd hi j.2
+      · exact absurd hi j.property
       · rfl
     · rintro ⟨_, ⟨⟨⟨i, x'⟩, hix⟩, hI, rfl⟩, hEq⟩
       rw [hg_apply] at hEq
@@ -317,7 +324,7 @@ private noncomputable def sigmaSplitIso {ι : Type*} {α : ι → Type*}
       split_ifs at hEq with hi
       simp only [Sum.inr.injEq, Sigma.mk.inj_iff] at hEq
       obtain ⟨hEq1, hEq2⟩ := hEq
-      have hjEq : i = j.1 := congr_arg Subtype.val hEq1
+      have hjEq : i = j.val := congr_arg Subtype.val hEq1
       subst hjEq
       simp only [heq_eq_eq] at hEq2
       subst hEq2
@@ -327,7 +334,7 @@ private noncomputable def sigmaSplitIso {ι : Type*} {α : ι → Type*}
   · intro h
     refine ⟨?_, fun j ↦ ?_⟩
     · rw [← hpre_i0]; exact h i₀
-    · rw [← hpre_ne j]; exact h j.1
+    · rw [← hpre_ne j]; exact h j.val
   · rintro ⟨h0, h1⟩ i
     by_cases hi : i = i₀
     · subst hi; rw [hpre_i0]; exact h0
@@ -363,10 +370,11 @@ private theorem sigma_tuttePoly_aux :
       refine (Fintype.card_congr e).trans ?_
       rw [Fintype.card_coe, hcard_erase]
     rw [(sigmaSplitIso M i₀).tuttePoly_eq, sum_tuttePoly,
-      ih {i : ι // i ≠ i₀} (fun j ↦ α j.1) (fun j ↦ M j.1) hsub_card,
+      ih {i : ι // i ≠ i₀} (fun j ↦ α j.val) (fun j ↦ M j.val) hsub_card,
       ← Finset.mul_prod_erase Finset.univ (fun i ↦ (M i).tuttePoly) (Finset.mem_univ i₀)]
     congr 1
-    refine Finset.prod_bij (fun j _ ↦ j.1) (fun j _ ↦ Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ _⟩)
+    refine Finset.prod_bij (fun j _ ↦ j.val)
+        (fun j _ ↦ Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ _⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun i hi ↦ ⟨⟨i, (Finset.mem_erase.mp hi).1⟩, Finset.mem_univ _, rfl⟩)
       fun _ _ ↦ rfl
@@ -393,9 +401,9 @@ theorem unifOn_isIso_unif {α : Type*} {E : Set α} (hE : E.Finite) (r : ℕ) :
   let eFin : E ≃ Fin E.ncard := Fintype.equivFinOfCardEq hcard
   let f : (unifOn E r).E ≃ (unif r E.ncard).E :=
     { toFun := fun x ↦ ⟨eFin x, mem_univ _⟩
-      invFun := fun y ↦ eFin.symm y.1
+      invFun := fun y ↦ eFin.symm y.val
       left_inv := fun x ↦ eFin.symm_apply_apply x
-      right_inv := fun y ↦ Subtype.ext (eFin.apply_symm_apply y.1) }
+      right_inv := fun y ↦ Subtype.ext (eFin.apply_symm_apply y.val) }
   refine ⟨Iso.ofForallIndep f fun I ↦ ?_⟩
   have hsub : ((↑) '' I : Set α) ⊆ E := by rintro a ⟨⟨a, ha⟩, _, rfl⟩; exact ha
   have hcard_eq :
@@ -419,9 +427,9 @@ theorem exists_iso_fin_univ {α : Type*} (M : Matroid α) [M.Finite] :
     exact ⟨eFin.symm i, eFin.apply_symm_apply i⟩
   let g : M.E ≃ N.E :=
     { toFun := fun x ↦ ⟨eFin x, hNE ▸ mem_univ _⟩
-      invFun := fun y ↦ eFin.symm y.1
+      invFun := fun y ↦ eFin.symm y.val
       left_inv := fun x ↦ eFin.symm_apply_apply x
-      right_inv := fun y ↦ Subtype.ext (eFin.apply_symm_apply y.1) }
+      right_inv := fun y ↦ Subtype.ext (eFin.apply_symm_apply y.val) }
   refine ⟨n, N, hNE, ⟨Iso.ofForallIndep g fun I ↦ ?_⟩⟩
   have himg : (↑) '' (g '' I) = eFin '' I := by
     rw [image_image]
@@ -695,7 +703,7 @@ private lemma tuttePoly_y_degree_le [M.Finite] {μ : Fin 2 →₀ ℕ} (hμ : μ
           deleteElem_rank_eq_of_not_isColoop hl.not_isColoop
         have hle_ground : (M ＼ {e}).rank ≤ (M ＼ {e}).E.ncard := by
           rw [← rk_ground]; exact rk_le_ncard (M ＼ {e}).ground_finite
-        rw [Finsupp.add_apply, Finsupp.single_eq_same]
+        rw [add_apply, Finsupp.single_eq_same]
         omega
       · by_cases hc : M.IsColoop e
         · rw [hc.tuttePoly_eq, MvPolynomial.support_X_mul, Finset.mem_map] at hμ
@@ -706,7 +714,7 @@ private lemma tuttePoly_y_degree_le [M.Finite] {μ : Fin 2 →₀ ℕ} (hμ : μ
           have hrank_con : (M ／ {e}).rank + 1 = M.rank := hc.isNonloop.contractElem_rank_add_one_eq
           have hcon_card : (M ／ {e}).E.ncard + 1 = M.E.ncard := by
             rw [contract_ground]; exact ncard_sdiff_singleton_add_one he M.ground_finite
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (by decide)]
+          rw [add_apply, Finsupp.single_eq_of_ne (by decide)]
           omega
         · rw [tuttePoly_eq_add_of_not_isLoop_of_not_isColoop he hl hc] at hμ
           rcases Finset.mem_union.mp (MvPolynomial.support_add hμ) with hμ' | hμ'
@@ -843,7 +851,7 @@ private lemma tuttePoly_y_expansion_of_isLoop [M.Finite] {e : α} (he : M.IsLoop
     have hμ_eq : Finsupp.single (1 : Fin 2) 1 + ν = μ := hEq
     subst hμ_eq
     have h1 := hp_deg ν hν
-    rw [Finsupp.add_apply, Finsupp.single_eq_same]
+    rw [add_apply, Finsupp.single_eq_same]
     omega
 
 private lemma tuttePoly_y_expansion_of_loopless_rank_one [M.Finite] [M.Loopless]
@@ -868,7 +876,7 @@ private lemma tuttePoly_y_expansion_of_loopless_rank_one [M.Finite] [M.Loopless]
   refine ⟨MvPolynomial.X 0 + ∑ j ∈ Finset.Icc 1 (M.E.ncard - m), MvPolynomial.X 1 ^ j,
     ?_, fun μ ↦ ?_, fun μ hμ ↦ ?_⟩
   · rw [hiso.tuttePoly_eq, unif_rank_one_tuttePoly_split hm2 hmn, hr1]
-  · rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  · rw [AddMonoidAlgebra.coeff_add, add_apply]
     refine add_nonneg ?_ ?_
     · rw [MvPolynomial.coeff_X]; split_ifs <;> norm_num
     · rw [MvPolynomial.coeff_sum]
@@ -1025,7 +1033,7 @@ private lemma tuttePoly_y_expansion_of_loopless_two_le_rank [M.Finite] [M.Loople
         Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.sub_zero]
       rw [show (M ／ {e}).E.ncard - (M ／ {e}).rank = M.E.ncard - M.rank by omega]
       ring
-    · rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    · rw [AddMonoidAlgebra.coeff_add, add_apply]
       exact add_nonneg (hp_con_pos μ) (tuttePoly_coeff_nonneg μ)
     · rcases Finset.mem_union.mp (MvPolynomial.support_add hμ) with hμc | hμd
       · have := hp_con_deg μ hμc
@@ -1050,7 +1058,7 @@ private lemma tuttePoly_y_expansion_of_loopless_two_le_rank [M.Finite] [M.Loople
         hp_del_eq, hp_con_eq, hdel_rank]
       exact tuttePoly_y_expansion_pascal_sum (by omega) hm3 hcon_card hcon_rank
         hdel_card p_con p_del
-    · rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    · rw [AddMonoidAlgebra.coeff_add, add_apply]
       exact add_nonneg (hp_con_pos μ) (hp_del_pos μ)
     · rcases Finset.mem_union.mp (MvPolynomial.support_add hμ) with hμc | hμd
       · have := hp_con_deg μ hμc

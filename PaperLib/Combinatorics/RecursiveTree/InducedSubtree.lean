@@ -31,6 +31,12 @@ proved under standard Lean axioms.
   `OrderedTree.vertexFinset_inducedSubtree`, `OrderedTree.edgeFinset_inducedSubtree`,
   `OrderedTree.label_inducedSubtree`, `OrderedTree.tubeRoot_inducedSubtree`,
   `OrderedTree.isTube_inducedSubtree_iff`: induced ordered subtree `T|_U` and subtube transfer.
+
+## References
+
+* Michael Borinsky, Gerald V. Dunne, Karen Yeats, *Tree-tubings and the combinatorics of
+  resurgent Dyson-Schwinger equations*, arXiv:2408.15883 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -298,7 +304,8 @@ theorem exists_no_parent_in_of_nonempty {t : OrderedTree α} (ht : t.IsDistinctL
       have := hstep (a + d + 1)
       rw [show a + (d + 1) + 1 = a + d + 1 + 1 by omega]
       exact ih.tail this
-  have hinj : ¬ Function.Injective (fun i : Fin (U.card + 1) ↦ (⟨seq i.1, hseqU i.1⟩ : U)) := by
+  have hinj :
+      ¬ Function.Injective (fun i : Fin (U.card + 1) ↦ (⟨seq i.val, hseqU i.val⟩ : U)) := by
     intro hinj
     have hcard := Fintype.card_le_of_injective _ hinj
     simp only [Fintype.card_fin, Fintype.card_coe] at hcard
@@ -306,11 +313,11 @@ theorem exists_no_parent_in_of_nonempty {t : OrderedTree α} (ht : t.IsDistinctL
   rw [Function.Injective] at hinj
   push Not at hinj
   obtain ⟨i, j, hij, hne⟩ := hinj
-  have hval_eq : seq i.1 = seq j.1 := congrArg Subtype.val hij
-  have hne' : i.1 ≠ j.1 := Fin.val_ne_of_ne hne
+  have hval_eq : seq i.val = seq j.val := congrArg Subtype.val hij
+  have hne' : i.val ≠ j.val := Fin.val_ne_of_ne hne
   rcases lt_or_gt_of_ne hne' with hlt | hlt
-  · exact transGen_ne_of_isDistinctLabels ht (hreach i.1 j.1 hlt) hval_eq
-  · exact transGen_ne_of_isDistinctLabels ht (hreach j.1 i.1 hlt) hval_eq.symm
+  · exact transGen_ne_of_isDistinctLabels ht (hreach i.val j.val hlt) hval_eq
+  · exact transGen_ne_of_isDistinctLabels ht (hreach j.val i.val hlt) hval_eq.symm
 
 private theorem reach_root_of_unique_no_parent {t : OrderedTree α} (ht : t.IsDistinctLabels)
     {U : Finset α} {r : α} (hrU : r ∈ U)
@@ -319,39 +326,40 @@ private theorem reach_root_of_unique_no_parent {t : OrderedTree α} (ht : t.IsDi
     ∀ u ∈ U, Relation.ReflTransGen (fun a b ↦ (a, b) ∈ t.inducedEdgeFinset U) u r := by
   intro u hu
   let next : {x : α // x ∈ U} → {x : α // x ∈ U} := fun x ↦
-    if hx : ∃ p ∈ U, (x.1, p) ∈ t.edgeFinset then ⟨hx.choose, hx.choose_spec.1⟩ else x
+    if hx : ∃ p ∈ U, (x.val, p) ∈ t.edgeFinset then ⟨hx.choose, hx.choose_spec.1⟩ else x
   have hnext_r : next ⟨r, hrU⟩ = ⟨r, hrU⟩ := by
     have hnot : ¬ ∃ p ∈ U, (r, p) ∈ t.edgeFinset := by
       push Not; exact hrno
     simp only [next, hnot, ↓reduceDIte]
-  have hnext_edge : ∀ x : {x : α // x ∈ U}, x.1 ≠ r →
-      (x.1, (next x).1) ∈ t.inducedEdgeFinset U := by
+  have hnext_edge : ∀ x : {x : α // x ∈ U}, x.val ≠ r →
+      (x.val, (next x).val) ∈ t.inducedEdgeFinset U := by
     intro x hne
-    have hex : ∃ p ∈ U, (x.1, p) ∈ t.edgeFinset := by
+    have hex : ∃ p ∈ U, (x.val, p) ∈ t.edgeFinset := by
       by_contra hno
       push Not at hno
-      exact hne (huniq x.1 x.2 hno)
+      exact hne (huniq x.val x.property hno)
     simp only [next, hex, ↓reduceDIte]
-    exact mem_inducedEdgeFinset_iff.mpr ⟨hex.choose_spec.2, x.2, hex.choose_spec.1⟩
+    exact mem_inducedEdgeFinset_iff.mpr ⟨hex.choose_spec.2, x.property, hex.choose_spec.1⟩
   have hreach_iter : ∀ (k : ℕ) (x : {x : α // x ∈ U}),
-      Relation.ReflTransGen (fun a b ↦ (a, b) ∈ t.inducedEdgeFinset U) x.1 (next^[k] x).1 := by
+      Relation.ReflTransGen (fun a b ↦ (a, b) ∈ t.inducedEdgeFinset U)
+        x.val (next^[k] x).val := by
     intro k
     induction k with
     | zero => intro x; exact .refl
     | succ k ih =>
       intro x
       rw [Function.iterate_succ_apply']
-      by_cases heq : (next^[k] x).1 = r
+      by_cases heq : (next^[k] x).val = r
       · have hsub : next^[k] x = ⟨r, hrU⟩ := Subtype.ext heq
         rw [hsub, hnext_r]
         simpa [hsub] using ih x
       · exact (ih x).tail (hnext_edge _ heq)
-  by_cases hreach : (next^[U.card] ⟨u, hu⟩).1 = r
+  by_cases hreach : (next^[U.card] ⟨u, hu⟩).val = r
   · exact hreach ▸ hreach_iter U.card ⟨u, hu⟩
-  · have hne_lt : ∀ k ≤ U.card, (next^[k] ⟨u, hu⟩).1 ≠ r := by
+  · have hne_lt : ∀ k ≤ U.card, (next^[k] ⟨u, hu⟩).val ≠ r := by
       intro k hk heq
       obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hk
-      have hfix : ∀ m, (next^[k + m] ⟨u, hu⟩).1 = r := by
+      have hfix : ∀ m, (next^[k + m] ⟨u, hu⟩).val = r := by
         intro m
         induction m with
         | zero => simpa using heq
@@ -362,7 +370,7 @@ private theorem reach_root_of_unique_no_parent {t : OrderedTree α} (ht : t.IsDi
       exact hreach (hd ▸ hfix d)
     have htrans : ∀ a b, a < b → b ≤ U.card →
         Relation.TransGen (fun x y ↦ (x, y) ∈ t.edgeFinset)
-          (next^[a] ⟨u, hu⟩).1 (next^[b] ⟨u, hu⟩).1 := by
+          (next^[a] ⟨u, hu⟩).val (next^[b] ⟨u, hu⟩).val := by
       intro a b hab hb
       obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hab
       clear hab
@@ -377,7 +385,7 @@ private theorem reach_root_of_unique_no_parent {t : OrderedTree α} (ht : t.IsDi
           (hnext_edge (next^[a + d + 1] ⟨u, hu⟩) (hne_lt (a + d + 1) (by omega)))).1
         rw [show a + (d + 1) + 1 = a + d + 1 + 1 by omega, Function.iterate_succ_apply']
         exact h1.tail hstep
-    have hinj : ¬ Function.Injective (fun i : Fin (U.card + 1) ↦ next^[i.1] ⟨u, hu⟩) := by
+    have hinj : ¬ Function.Injective (fun i : Fin (U.card + 1) ↦ next^[i.val] ⟨u, hu⟩) := by
       intro hinj
       have hcard := Fintype.card_le_of_injective _ hinj
       simp only [Fintype.card_fin, Fintype.card_coe] at hcard
@@ -385,13 +393,14 @@ private theorem reach_root_of_unique_no_parent {t : OrderedTree α} (ht : t.IsDi
     rw [Function.Injective] at hinj
     push Not at hinj
     obtain ⟨i, j, hij, hne⟩ := hinj
-    have hval_eq : (next^[i.1] ⟨u, hu⟩).1 = (next^[j.1] ⟨u, hu⟩).1 := congrArg Subtype.val hij
-    have hne' : i.1 ≠ j.1 := Fin.val_ne_of_ne hne
+    have hval_eq : (next^[i.val] ⟨u, hu⟩).val = (next^[j.val] ⟨u, hu⟩).val :=
+      congrArg Subtype.val hij
+    have hne' : i.val ≠ j.val := Fin.val_ne_of_ne hne
     rcases lt_or_gt_of_ne hne' with hlt | hlt
     · exact absurd hval_eq
-        (transGen_ne_of_isDistinctLabels ht (htrans i.1 j.1 hlt (Nat.lt_succ_iff.mp j.2)))
+        (transGen_ne_of_isDistinctLabels ht (htrans i.val j.val hlt (Nat.lt_succ_iff.mp j.isLt)))
     · exact absurd hval_eq.symm
-        (transGen_ne_of_isDistinctLabels ht (htrans j.1 i.1 hlt (Nat.lt_succ_iff.mp i.2)))
+        (transGen_ne_of_isDistinctLabels ht (htrans j.val i.val hlt (Nat.lt_succ_iff.mp i.isLt)))
 
 /-- **Unique-root / ancestor-reachability characterization of tubes**: on a distinct-label tree
 `t`, `t.IsTube U` holds iff `U ⊆ t.vertexFinset` and there exists a unique vertex `r ∈ U` whose

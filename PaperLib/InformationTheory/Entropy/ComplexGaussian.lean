@@ -66,6 +66,12 @@ two-dimensional Lebesgue measure `MeasureTheory.volume`, and bridges directly to
 - `InformationTheory.integral_complexGaussianPDF_mul_logb_mixture_one`,
   `InformationTheory.complexGaussianMixtureMI_one_eq_zero`,
   `InformationTheory.complexGaussianMixtureMILowerBound_unit_witness`.
+
+## References
+
+* Ahmet M. Elbir, Abdulkadir Celik, Asmaa Abdallah, Ahmed M. Eltawil, *Boosting Spectral
+  Efficiency via Spatial Path Index Modulation in RIS-Aided mMIMO*, arXiv:2603.12619 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section

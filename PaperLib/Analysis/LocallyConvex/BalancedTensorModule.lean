@@ -27,6 +27,11 @@ functoriality, and free-left cancellation `BalancedCompletedTensor.freeLeftEquiv
 - `LocallyConvex.FreeLeftModule`: free left topological `A`-module `A ⊗̂ E` and universal lift.
 - `LocallyConvex.balancingSubmodule`, `LocallyConvex.BalancedCompletedTensor`: balanced completed
   tensor product `M ⊗̂_A N`, universal lift, functorial maps/equivalences, and `freeLeftEquiv`.
+
+## References
+
+* Anar Dosi, *Taylor spectrum of a Banach module over the quantum plane*, arXiv:2412.04824
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,7 +69,7 @@ theorem continuous_map_left_bilinear
   rw [continuous_iff_continuousAt]
   intro ⟨y₀, z₀⟩
   have hws : WithSeminorms (fun pq : {r : Seminorm 𝕜 G // Continuous r} ×
-      {q : Seminorm 𝕜 F // Continuous q} ↦ seminorm pq.1.2 pq.2.2) :=
+      {q : Seminorm 𝕜 F // Continuous q} ↦ seminorm pq.1.property pq.2.property) :=
     ProjectiveTensor.withSeminorms.completion
   rw [ContinuousAt, hws.tendsto_nhds]
   intro ⟨⟨r, hr⟩, ⟨q, hq⟩⟩ ε hε

@@ -79,6 +79,12 @@ solitons in `ℝ³` (`PaperLib.Geometry.GeometricFlow.HIMWClassification`,
 - `TranslatingSoliton.isBowlSoliton2DAlong_of_entire_vertical_translator_2d`,
   `TranslatingSoliton.hypersurfaceEntropy_isStandardBowlSoliton2D_lt_two`,
   `TranslatingSoliton.exists_incomplete_vertical_translator_on_ball_not_univ_not_slab`.
+
+## References
+
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -778,14 +784,14 @@ private lemma secondFundamentalForm_comp_linearIsometryEquiv {n : ℕ}
   have hf2 : fderiv ℝ (fderiv ℝ (O ∘ i)) x v w = O (fderiv ℝ (fderiv ℝ i) x v w) := by
     let Ψ : (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) ≃L[ℝ]
         (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) :=
-      ContinuousLinearEquiv.equivOfInverse
+      ContinuousLinearEquiv.ofContinuousLinearMap
         (ContinuousLinearMap.compL ℝ (EuclideanSpace ℝ (Fin n))
           (EuclideanSpace ℝ (Fin (n + 1))) (EuclideanSpace ℝ (Fin (n + 1)))
           (O.toContinuousLinearEquiv : _ →L[ℝ] _))
         (ContinuousLinearMap.compL ℝ (EuclideanSpace ℝ (Fin n))
           (EuclideanSpace ℝ (Fin (n + 1))) (EuclideanSpace ℝ (Fin (n + 1)))
           (O.symm.toContinuousLinearEquiv : _ →L[ℝ] _))
-        (fun L ↦ by ext u; simp) (fun L ↦ by ext u; simp)
+        (by ext L u; simp) (by ext L u; simp)
     rw [funext hfd,
       (show (fun y ↦ (O.toContinuousLinearEquiv : _ →L[ℝ] _).comp (fderiv ℝ i y)) =
         Ψ ∘ fderiv ℝ i from rfl), Ψ.comp_fderiv]
@@ -881,10 +887,10 @@ theorem exists_vertical_translator_of_pos_meanCurvature {n : ℕ}
     (O : EuclideanSpace ℝ (Fin (n + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (n + 1)))
     (hOT : O T = EuclideanSpace.single (Fin.last n) (1 : ℝ)) :
     ∃ (Ω' : Opens (EuclideanSpace ℝ (Fin n))) (w : EuclideanSpace ℝ (Fin n) → ℝ),
-      Ω'.1.Nonempty ∧ IsConnected Ω'.1 ∧
-        IsGraphicalTranslatorOn Ω'.1 (EuclideanSpace.single (Fin.last n) (1 : ℝ)) w ∧
-        O '' Set.range (graphImmersion u) = graphImmersion w '' Ω'.1 ∧
-        IsClosed (graphImmersion w '' Ω'.1) := by
+      Ω'.carrier.Nonempty ∧ IsConnected Ω'.carrier ∧
+        IsGraphicalTranslatorOn Ω'.carrier (EuclideanSpace.single (Fin.last n) (1 : ℝ)) w ∧
+        O '' Set.range (graphImmersion u) = graphImmersion w '' Ω'.carrier ∧
+        IsClosed (graphImmersion w '' Ω'.carrier) := by
   have hu' := isEntireGraphicalTranslator_iff.mp hu
   have hu_cd : ContDiff ℝ (∞ : ℕ∞ω) u := hu'.2.1
   have hu_pde : ∀ x, graphMeanCurvature u x = ⟪graphUpwardNormal u x, T⟫_ℝ := hu'.2.2
@@ -1011,17 +1017,17 @@ theorem exists_vertical_translator_of_pos_meanCurvature {n : ℕ}
       have h1 := e.right_inv hy
       simpa [e, ContDiffAt.toOpenPartialHomeomorph_coe] using h1⟩
   let Ω' : Opens (EuclideanSpace ℝ (Fin n)) := ⟨Set.range φ, hΩ'_open⟩
-  have hΩ'_ne : Ω'.1.Nonempty := ⟨φ 0, ⟨0, rfl⟩⟩
-  have hΩ'_conn : IsConnected Ω'.1 := by
-    have hrange : Ω'.1 = φ '' Set.univ := by simp [Ω']
+  have hΩ'_ne : Ω'.carrier.Nonempty := ⟨φ 0, ⟨0, rfl⟩⟩
+  have hΩ'_conn : IsConnected Ω'.carrier := by
+    have hrange : Ω'.carrier = φ '' Set.univ := by simp [Ω']
     rw [hrange]
     exact isConnected_univ.image φ hφ_cd.continuous.continuousOn
   let ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := Function.invFun φ
   have hψ_left : ∀ x, ψ (φ x) = x := Function.leftInverse_invFun hφ_inj
-  have hψ_right : ∀ y ∈ Ω'.1, φ (ψ y) = y := by
+  have hψ_right : ∀ y ∈ Ω'.carrier, φ (ψ y) = y := by
     rintro y ⟨x, rfl⟩
     rw [hψ_left]
-  have hψ_cd : ContDiffOn ℝ (∞ : ℕ∞ω) ψ Ω'.1 := by
+  have hψ_cd : ContDiffOn ℝ (∞ : ℕ∞ω) ψ Ω'.carrier := by
     rintro _ ⟨x, rfl⟩
     have hf : ContDiffAt ℝ (∞ : ℕ∞ω) φ x := hφ_cd.contDiffAt
     have hloc_cd := hf.to_localInverse (hφ_hasFD x) (by simp)
@@ -1033,7 +1039,7 @@ theorem exists_vertical_translator_of_pos_meanCurvature {n : ℕ}
       exact hψ_left _
     exact (hloc_cd.congr_of_eventuallyEq hev).contDiffWithinAt
   let w : EuclideanSpace ℝ (Fin n) → ℝ := fun y ↦ (O (graphImmersion u (ψ y))) (Fin.last n)
-  have hw_cd : ContDiffOn ℝ (∞ : ℕ∞ω) w Ω'.1 :=
+  have hw_cd : ContDiffOn ℝ (∞ : ℕ∞ω) w Ω'.carrier :=
     (EuclideanSpace.proj (𝕜 := ℝ) (Fin.last n)).contDiff.contDiffOn.comp
       (O.toContinuousLinearEquiv.contDiff.contDiffOn.comp
         (hXu_cd.contDiffOn.comp hψ_cd (Set.mapsTo_univ _ _)) (Set.mapsTo_univ _ _))
@@ -1043,7 +1049,7 @@ theorem exists_vertical_translator_of_pos_meanCurvature {n : ℕ}
     refine Fin.lastCases ?_ (fun i ↦ ?_) k
     · simp [w, graphImmersion_last, hψ_left]
     · simp [φ, graphImmersion_castSucc]
-  have himg : O '' Set.range (graphImmersion u) = graphImmersion w '' Ω'.1 := by
+  have himg : O '' Set.range (graphImmersion u) = graphImmersion w '' Ω'.carrier := by
     ext p
     simp only [Set.mem_image, Set.mem_range, Ω']
     constructor
@@ -1051,10 +1057,10 @@ theorem exists_vertical_translator_of_pos_meanCurvature {n : ℕ}
       exact ⟨φ x, ⟨x, rfl⟩, (hcomp_imm x).symm⟩
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
       exact ⟨graphImmersion u x, ⟨x, rfl⟩, hcomp_imm x⟩
-  have hclosed : IsClosed (graphImmersion w '' Ω'.1) := by
+  have hclosed : IsClosed (graphImmersion w '' Ω'.carrier) := by
     rw [← himg]
     exact O.toHomeomorph.isClosed_image.mpr (isClosed_range_graphImmersion hu_cd.continuous)
-  have hw_pde : ∀ y ∈ Ω'.1,
+  have hw_pde : ∀ y ∈ Ω'.carrier,
       graphMeanCurvature w y =
         ⟪graphUpwardNormal w y, EuclideanSpace.single (Fin.last n) (1 : ℝ)⟫_ℝ := by
     rintro _ ⟨x, rfl⟩
@@ -1191,14 +1197,14 @@ Deduced as a corollary of the Hoffman–Ilmanen–Martín–White (2019) complet
 together with convexity of the bowl, tilted grim reaper, and Δ-wing families. -/
 @[megatheorem_corollary]
 theorem spruck_xiao_convexity_vertical_translator_2d
-    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.1.Nonempty) (hΩ_conn : IsConnected Ω.1)
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hu : IsGraphicalTranslatorOn Ω.1 (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u)
+    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.carrier.Nonempty)
+    (hΩ_conn : IsConnected Ω.carrier) {u : EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hu : IsGraphicalTranslatorOn Ω.carrier (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u)
     (hcomp : IsIntrinsicCompleteGraphOn Ω u (isGraphicalTranslatorOn_iff.mp hu).2.2.2.1) :
-    ∀ x ∈ Ω.1, (graphHessianMatrix u x).PosSemidef := by
-  have hu_cd : ContDiffOn ℝ 2 u Ω.1 :=
+    ∀ x ∈ Ω.carrier, (graphHessianMatrix u x).PosSemidef := by
+  have hu_cd : ContDiffOn ℝ 2 u Ω.carrier :=
     (isGraphicalTranslatorOn_iff.mp hu).2.2.2.1.of_le (by simp)
-  have hconv : ConvexOn ℝ Ω.1 u := by
+  have hconv : ConvexOn ℝ Ω.carrier u := by
     rcases PaperLib.TranslatingSoliton.hoffman_ilmanen_martin_white_complete_vertical_translator_2d
         hΩ_ne hΩ_conn hu hcomp with ⟨hΩ_univ, hbowl⟩ | hgr | hdw
     · rw [hΩ_univ]
@@ -1206,7 +1212,8 @@ theorem spruck_xiao_convexity_vertical_translator_2d
     · exact PaperLib.TranslatingSoliton.convexOn_of_isRigidTiltedGrimReaper2D hgr
     · exact PaperLib.TranslatingSoliton.convexOn_of_isDeltaWingGraph2D hdw
   intro x hx
-  exact PaperLib.TranslatingSoliton.posSemidef_graphHessianMatrix_of_convexOn Ω.2 hu_cd hconv hx
+  exact PaperLib.TranslatingSoliton.posSemidef_graphHessianMatrix_of_convexOn Ω.is_open' hu_cd hconv
+    hx
 
 /-- **Classification of complete vertical graphical translators in `ℝ³`**
 (Shahriyari 2015, *Geom. Dedicata* 175, 57–64, Corollary 4.3;
@@ -1219,14 +1226,14 @@ Deduced as a corollary of
 `PaperLib.TranslatingSoliton.hoffman_ilmanen_martin_white_complete_vertical_translator_2d`. -/
 @[megatheorem_corollary]
 theorem shahriyari_wang_himw_vertical_translator_2d
-    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.1.Nonempty) (hΩ_conn : IsConnected Ω.1)
-    {u : EuclideanSpace ℝ (Fin 2) → ℝ}
-    (hu : IsGraphicalTranslatorOn Ω.1 (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u)
+    {Ω : Opens (EuclideanSpace ℝ (Fin 2))} (hΩ_ne : Ω.carrier.Nonempty)
+    (hΩ_conn : IsConnected Ω.carrier) {u : EuclideanSpace ℝ (Fin 2) → ℝ}
+    (hu : IsGraphicalTranslatorOn Ω.carrier (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u)
     (hcomp : IsIntrinsicCompleteGraphOn Ω u (isGraphicalTranslatorOn_iff.mp hu).2.2.2.1) :
-    (Ω.1 = Set.univ ∧
+    (Ω.carrier = Set.univ ∧
         IsBowlSoliton2DAlong (EuclideanSpace.single (Fin.last 2) (1 : ℝ))
           (Set.range (graphImmersion u))) ∨
-      IsOpenSlab2D Ω.1 := by
+      IsOpenSlab2D Ω.carrier := by
   rcases PaperLib.TranslatingSoliton.hoffman_ilmanen_martin_white_complete_vertical_translator_2d
       hΩ_ne hΩ_conn hu hcomp with ⟨hΩ_univ, hbowl⟩ | hgr | hdw
   · left
@@ -1282,7 +1289,7 @@ theorem isBowlSoliton2DAlong_of_entire_vertical_translator_2d
     (hu : IsEntireGraphicalTranslator (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u) :
     IsBowlSoliton2DAlong (EuclideanSpace.single (Fin.last 2) (1 : ℝ))
       (Set.range (graphImmersion u)) := by
-  have hu_on : IsGraphicalTranslatorOn (⊤ : Opens (EuclideanSpace ℝ (Fin 2))).1
+  have hu_on : IsGraphicalTranslatorOn (⊤ : Opens (EuclideanSpace ℝ (Fin 2))).carrier
       (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u :=
     isEntireGraphicalTranslator_iff_on_univ.mp hu
   have hclass := shahriyari_wang_himw_vertical_translator_2d
@@ -1308,16 +1315,16 @@ translating soliton whose domain is neither `Set.univ` nor an open 2D slab, show
 completeness cannot be omitted from `shahriyari_wang_himw_vertical_translator_2d`. -/
 theorem exists_incomplete_vertical_translator_on_ball_not_univ_not_slab :
     ∃ (Ω : Opens (EuclideanSpace ℝ (Fin 2))) (u : EuclideanSpace ℝ (Fin 2) → ℝ),
-      Ω.1.Nonempty ∧ IsConnected Ω.1 ∧
-        IsGraphicalTranslatorOn Ω.1 (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u ∧
-        Ω.1 ≠ Set.univ ∧ ¬ IsOpenSlab2D Ω.1 := by
+      Ω.carrier.Nonempty ∧ IsConnected Ω.carrier ∧
+        IsGraphicalTranslatorOn Ω.carrier (EuclideanSpace.single (Fin.last 2) (1 : ℝ)) u ∧
+        Ω.carrier ≠ Set.univ ∧ ¬ IsOpenSlab2D Ω.carrier := by
   let Ω : Opens (EuclideanSpace ℝ (Fin 2)) :=
     ⟨Metric.ball (0 : EuclideanSpace ℝ (Fin 2)) (1 / 2), Metric.isOpen_ball⟩
   have hr : (0 : ℝ) < 1 / 2 := by norm_num
-  have hne : Ω.1.Nonempty := ⟨0, Metric.mem_ball_self hr⟩
-  have hconn : IsConnected Ω.1 :=
+  have hne : Ω.carrier.Nonempty := ⟨0, Metric.mem_ball_self hr⟩
+  have hconn : IsConnected Ω.carrier :=
     (convex_ball (0 : EuclideanSpace ℝ (Fin 2)) (1 / 2)).isConnected hne
-  have hsub : Ω.1 ⊆ grimReaperSlab 1 := by
+  have hsub : Ω.carrier ⊆ grimReaperSlab 1 := by
     intro x hx
     rw [Metric.mem_ball, dist_zero_right] at hx
     have hcoord : |x 0| ≤ ‖x‖ := by
@@ -1326,12 +1333,12 @@ theorem exists_incomplete_vertical_translator_on_ball_not_univ_not_slab :
     rw [mem_grimReaperSlab_iff]
     rcases abs_lt.mp (lt_of_le_of_lt hcoord (lt_trans hx hpi)) with ⟨h1, h2⟩
     exact ⟨by linarith, h2⟩
-  have htr : IsGraphicalTranslatorOn Ω.1 (EuclideanSpace.single (Fin.last 2) (1 : ℝ))
+  have htr : IsGraphicalTranslatorOn Ω.carrier (EuclideanSpace.single (Fin.last 2) (1 : ℝ))
       (grimReaperFun (n := 1)) :=
-    (isGraphicalTranslatorOn_grimReaperFun 1).mono hsub hne Ω.2
-  have hnot_univ : Ω.1 ≠ Set.univ := by
+    (isGraphicalTranslatorOn_grimReaperFun 1).mono hsub hne Ω.is_open'
+  have hnot_univ : Ω.carrier ≠ Set.univ := by
     intro huniv
-    have hmem : EuclideanSpace.single (0 : Fin 2) (1 : ℝ) ∈ Ω.1 := by rw [huniv]; trivial
+    have hmem : EuclideanSpace.single (0 : Fin 2) (1 : ℝ) ∈ Ω.carrier := by rw [huniv]; trivial
     rw [Metric.mem_ball, dist_zero_right] at hmem
     have hnorm : ‖EuclideanSpace.single (0 : Fin 2) (1 : ℝ)‖ = 1 := by simp
     rw [hnorm] at hmem

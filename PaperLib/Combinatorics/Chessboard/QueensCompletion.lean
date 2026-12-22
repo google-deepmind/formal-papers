@@ -75,6 +75,11 @@ directly on the Queen graph `queenGraph (squareBoard n)` and the four queen-line
   `Combinatorics.Chessboard.isCompletableNQueens_four_pair_witness`,
   `Combinatorics.Chessboard.not_isCompletableNQueens_four_singleton_witness`,
   `Combinatorics.Chessboard.completionThreshold_four`.
+
+## References
+
+* Hugo Møller Nielsen, *Improved asymptotic upper bound on the $n$-queens completion threshold*,
+  arXiv:2606.24400 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,13 +107,14 @@ disagree in both coordinates, diagonal difference, and antidiagonal sum. -/
 lemma isPartialNQueens_iff {n : ℕ} {Q : Set (squareBoard n)} :
     IsPartialNQueens n Q ↔
       ∀ q₁ ∈ Q, ∀ q₂ ∈ Q, q₁ ≠ q₂ →
-        q₁.1.1 ≠ q₂.1.1 ∧ q₁.1.2 ≠ q₂.1.2 ∧
-          q₁.1.1 - q₁.1.2 ≠ q₂.1.1 - q₂.1.2 ∧ q₁.1.1 + q₁.1.2 ≠ q₂.1.1 + q₂.1.2 := by
+        q₁.val.1 ≠ q₂.val.1 ∧ q₁.val.2 ≠ q₂.val.2 ∧
+          q₁.val.1 - q₁.val.2 ≠ q₂.val.1 - q₂.val.2 ∧
+              q₁.val.1 + q₁.val.2 ≠ q₂.val.1 + q₂.val.2 := by
   rw [isPartialNQueens_def, isIndepSet_iff]
   refine ⟨fun h q₁ hq₁ q₂ hq₂ hne ↦ ?_, fun h q₁ hq₁ q₂ hq₂ hne hadj ↦ ?_⟩
   · have hnadj : ¬ (queenGraph (squareBoard n)).Adj q₁ q₂ := h hq₁ hq₂ hne
     rw [queenGraph_adj, queenAdj_iff_sub_or_add] at hnadj
-    have hval : q₁.1 ≠ q₂.1 := Subtype.coe_ne_coe.mpr hne
+    have hval : q₁.val ≠ q₂.val := Subtype.coe_ne_coe.mpr hne
     tauto
   · rw [queenGraph_adj, queenAdj_iff_sub_or_add] at hadj
     have hcoords := h q₁ hq₁ q₂ hq₂ hne
@@ -125,25 +131,25 @@ theorem isPartialNQueens_singleton {n : ℕ} (q : squareBoard n) : IsPartialNQue
   exact False.elim (hne (hq₁.trans hq₂.symm))
 
 private lemma IsPartialNQueens.injOn_fst {n : ℕ} {Q : Set (squareBoard n)}
-    (hQ : IsPartialNQueens n Q) : Set.InjOn (fun v : squareBoard n ↦ v.1.1) Q :=
+    (hQ : IsPartialNQueens n Q) : Set.InjOn (fun v : squareBoard n ↦ v.val.1) Q :=
   fun q₁ hq₁ q₂ hq₂ heq ↦
     by_contra fun hne ↦ (isPartialNQueens_iff.mp hQ q₁ hq₁ q₂ hq₂ hne).1 heq
 
 private lemma IsPartialNQueens.injOn_snd {n : ℕ} {Q : Set (squareBoard n)}
-    (hQ : IsPartialNQueens n Q) : Set.InjOn (fun v : squareBoard n ↦ v.1.2) Q :=
+    (hQ : IsPartialNQueens n Q) : Set.InjOn (fun v : squareBoard n ↦ v.val.2) Q :=
   fun q₁ hq₁ q₂ hq₂ heq ↦
     by_contra fun hne ↦ (isPartialNQueens_iff.mp hQ q₁ hq₁ q₂ hq₂ hne).2.1 heq
 
 private lemma image_fst_subset_Icc (n : ℕ) (Q : Set (squareBoard n)) :
-    (fun v : squareBoard n ↦ v.1.1) '' Q ⊆ Set.Icc (1 : ℤ) n := by
+    (fun v : squareBoard n ↦ v.val.1) '' Q ⊆ Set.Icc (1 : ℤ) n := by
   rintro _ ⟨q, _, rfl⟩
-  have hq := mem_squareBoard_iff.mp q.2
+  have hq := mem_squareBoard_iff.mp q.property
   exact ⟨hq.1, hq.2.1⟩
 
 private lemma image_snd_subset_Icc (n : ℕ) (Q : Set (squareBoard n)) :
-    (fun v : squareBoard n ↦ v.1.2) '' Q ⊆ Set.Icc (1 : ℤ) n := by
+    (fun v : squareBoard n ↦ v.val.2) '' Q ⊆ Set.Icc (1 : ℤ) n := by
   rintro _ ⟨q, _, rfl⟩
-  have hq := mem_squareBoard_iff.mp q.2
+  have hq := mem_squareBoard_iff.mp q.property
   exact ⟨hq.2.2.1, hq.2.2.2⟩
 
 private lemma ncard_Icc_one_nat (n : ℕ) : (Set.Icc (1 : ℤ) n).ncard = n := by
@@ -216,7 +222,7 @@ theorem IsPartialNQueens.ncard_inter_boardAntidiag_le_one {n : ℕ} {Q : Set (sq
 theorem IsPartialNQueens.ncard_le {n : ℕ} {Q : Set (squareBoard n)}
     (hQ : IsPartialNQueens n Q) : Q.ncard ≤ n := by
   calc
-    Q.ncard = ((fun v : squareBoard n ↦ v.1.1) '' Q).ncard := hQ.injOn_fst.ncard_image.symm
+    Q.ncard = ((fun v : squareBoard n ↦ v.val.1) '' Q).ncard := hQ.injOn_fst.ncard_image.symm
     _ ≤ (Set.Icc (1 : ℤ) n).ncard :=
       Set.ncard_le_ncard (image_fst_subset_Icc n Q) (Set.finite_Icc (1 : ℤ) n)
     _ = n := ncard_Icc_one_nat n
@@ -265,16 +271,16 @@ theorem isNQueensConfig_iff_lines {n : ℕ} {Q : Set (squareBoard n)} :
   rintro ⟨hcard, hcol, hrow, hdiag, hanti⟩
   refine ⟨isPartialNQueens_iff.mpr fun q₁ hq₁ q₂ hq₂ hne ↦ ⟨?_, ?_, ?_, ?_⟩, hcard⟩
   · intro heq
-    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hcol q₁.1.1)
+    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hcol q₁.val.1)
     exact hne (hsub ⟨hq₁, mem_boardCol_iff.mpr rfl⟩ ⟨hq₂, mem_boardCol_iff.mpr heq.symm⟩)
   · intro heq
-    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hrow q₁.1.2)
+    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hrow q₁.val.2)
     exact hne (hsub ⟨hq₁, mem_boardRow_iff.mpr rfl⟩ ⟨hq₂, mem_boardRow_iff.mpr heq.symm⟩)
   · intro heq
-    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hdiag (q₁.1.1 - q₁.1.2))
+    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hdiag (q₁.val.1 - q₁.val.2))
     exact hne (hsub ⟨hq₁, mem_boardDiag_iff.mpr rfl⟩ ⟨hq₂, mem_boardDiag_iff.mpr heq.symm⟩)
   · intro heq
-    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hanti (q₁.1.1 + q₁.1.2))
+    have hsub := Set.ncard_le_one_iff_subsingleton.mp (hanti (q₁.val.1 + q₁.val.2))
     exact hne (hsub ⟨hq₁, mem_boardAntidiag_iff.mpr rfl⟩
       ⟨hq₂, mem_boardAntidiag_iff.mpr heq.symm⟩)
 
@@ -283,44 +289,44 @@ queen `(i, j) ∈ Q`. -/
 theorem IsNQueensConfig.exists_row {n : ℕ} {Q : Set (squareBoard n)}
     (hQ : IsNQueensConfig n Q) {i : ℤ} (hi₁ : 1 ≤ i) (hi₂ : i ≤ n) :
     ∃! j : ℤ, ∃ h : (i, j) ∈ squareBoard n, ⟨(i, j), h⟩ ∈ Q := by
-  have himg_card : ((fun v : squareBoard n ↦ v.1.1) '' Q).ncard = (Set.Icc (1 : ℤ) n).ncard := by
+  have himg_card : ((fun v : squareBoard n ↦ v.val.1) '' Q).ncard = (Set.Icc (1 : ℤ) n).ncard := by
     rw [hQ.1.injOn_fst.ncard_image, hQ.2, ncard_Icc_one_nat]
-  have himg_eq : (fun v : squareBoard n ↦ v.1.1) '' Q = Set.Icc (1 : ℤ) n :=
+  have himg_eq : (fun v : squareBoard n ↦ v.val.1) '' Q = Set.Icc (1 : ℤ) n :=
     Set.eq_of_subset_of_ncard_le (image_fst_subset_Icc n Q) himg_card.ge (Set.finite_Icc (1 : ℤ) n)
-  have hi_mem : i ∈ (fun v : squareBoard n ↦ v.1.1) '' Q := himg_eq ▸ ⟨hi₁, hi₂⟩
+  have hi_mem : i ∈ (fun v : squareBoard n ↦ v.val.1) '' Q := himg_eq ▸ ⟨hi₁, hi₂⟩
   obtain ⟨q, hqQ, hqi⟩ := hi_mem
-  have hmem : (i, q.1.2) ∈ squareBoard n := by
-    convert q.2 using 1
+  have hmem : (i, q.val.2) ∈ squareBoard n := by
+    convert q.property using 1
     exact Prod.ext hqi.symm rfl
-  refine ⟨q.1.2, ⟨hmem, ?_⟩, ?_⟩
+  refine ⟨q.val.2, ⟨hmem, ?_⟩, ?_⟩
   · convert hqQ using 1
     exact Subtype.ext (Prod.ext hqi.symm rfl)
   · rintro j' ⟨h', hj'Q⟩
     have hq_eq : (⟨(i, j'), h'⟩ : squareBoard n) = q :=
       hQ.1.injOn_fst hj'Q hqQ hqi.symm
-    exact congrArg (fun v : squareBoard n ↦ v.1.2) hq_eq
+    exact congrArg (fun v : squareBoard n ↦ v.val.2) hq_eq
 
 /-- In an $n$-queens configuration `Q`, every second coordinate $1 \le j \le n$ contains a unique
 queen `(i, j) ∈ Q`. -/
 theorem IsNQueensConfig.exists_col {n : ℕ} {Q : Set (squareBoard n)}
     (hQ : IsNQueensConfig n Q) {j : ℤ} (hj₁ : 1 ≤ j) (hj₂ : j ≤ n) :
     ∃! i : ℤ, ∃ h : (i, j) ∈ squareBoard n, ⟨(i, j), h⟩ ∈ Q := by
-  have himg_card : ((fun v : squareBoard n ↦ v.1.2) '' Q).ncard = (Set.Icc (1 : ℤ) n).ncard := by
+  have himg_card : ((fun v : squareBoard n ↦ v.val.2) '' Q).ncard = (Set.Icc (1 : ℤ) n).ncard := by
     rw [hQ.1.injOn_snd.ncard_image, hQ.2, ncard_Icc_one_nat]
-  have himg_eq : (fun v : squareBoard n ↦ v.1.2) '' Q = Set.Icc (1 : ℤ) n :=
+  have himg_eq : (fun v : squareBoard n ↦ v.val.2) '' Q = Set.Icc (1 : ℤ) n :=
     Set.eq_of_subset_of_ncard_le (image_snd_subset_Icc n Q) himg_card.ge (Set.finite_Icc (1 : ℤ) n)
-  have hj_mem : j ∈ (fun v : squareBoard n ↦ v.1.2) '' Q := himg_eq ▸ ⟨hj₁, hj₂⟩
+  have hj_mem : j ∈ (fun v : squareBoard n ↦ v.val.2) '' Q := himg_eq ▸ ⟨hj₁, hj₂⟩
   obtain ⟨q, hqQ, hqj⟩ := hj_mem
-  have hmem : (q.1.1, j) ∈ squareBoard n := by
-    convert q.2 using 1
+  have hmem : (q.val.1, j) ∈ squareBoard n := by
+    convert q.property using 1
     exact Prod.ext rfl hqj.symm
-  refine ⟨q.1.1, ⟨hmem, ?_⟩, ?_⟩
+  refine ⟨q.val.1, ⟨hmem, ?_⟩, ?_⟩
   · convert hqQ using 1
     exact Subtype.ext (Prod.ext rfl hqj.symm)
   · rintro i' ⟨h', hi'Q⟩
     have hq_eq : (⟨(i', j), h'⟩ : squareBoard n) = q :=
       hQ.1.injOn_snd hi'Q hqQ hqj.symm
-    exact congrArg (fun v : squareBoard n ↦ v.1.1) hq_eq
+    exact congrArg (fun v : squareBoard n ↦ v.val.1) hq_eq
 
 end NQueensConfig
 
@@ -384,19 +390,19 @@ lemma mem_unattackedSquares_iff {n : ℕ} {Q' : Set (squareBoard n)} {v : square
 /-- Coordinate-line characterization of `Combinatorics.Chessboard.unattackedSquares`. -/
 theorem mem_unattackedSquares_iff_lines {n : ℕ} {Q' : Set (squareBoard n)} {v : squareBoard n} :
     v ∈ unattackedSquares n Q' ↔
-      ∀ q ∈ Q', v.1.1 ≠ q.1.1 ∧ v.1.2 ≠ q.1.2 ∧
-        v.1.1 - v.1.2 ≠ q.1.1 - q.1.2 ∧ v.1.1 + v.1.2 ≠ q.1.1 + q.1.2 := by
+      ∀ q ∈ Q', v.val.1 ≠ q.val.1 ∧ v.val.2 ≠ q.val.2 ∧
+        v.val.1 - v.val.2 ≠ q.val.1 - q.val.2 ∧ v.val.1 + v.val.2 ≠ q.val.1 + q.val.2 := by
   rw [mem_unattackedSquares_iff]
   refine ⟨fun h q hq ↦ ?_, fun h q hq ↦ ?_⟩
   · obtain ⟨hne, hnadj⟩ := h q hq
     rw [queenGraph_adj, queenAdj_iff_sub_or_add] at hnadj
-    have hval : q.1 ≠ v.1 := Subtype.coe_ne_coe.mpr hne.symm
+    have hval : q.val ≠ v.val := Subtype.coe_ne_coe.mpr hne.symm
     exact ⟨fun h1 ↦ hnadj ⟨hval, Or.inl h1.symm⟩,
       fun h2 ↦ hnadj ⟨hval, Or.inr (Or.inl h2.symm)⟩,
       fun h3 ↦ hnadj ⟨hval, Or.inr (Or.inr (Or.inl h3.symm))⟩,
       fun h4 ↦ hnadj ⟨hval, Or.inr (Or.inr (Or.inr h4.symm))⟩⟩
   · obtain ⟨h1, h2, h3, h4⟩ := h q hq
-    refine ⟨fun heq ↦ h1 (congrArg (fun x : squareBoard n ↦ x.1.1) heq), ?_⟩
+    refine ⟨fun heq ↦ h1 (congrArg (fun x : squareBoard n ↦ x.val.1) heq), ?_⟩
     rw [queenGraph_adj, queenAdj_iff_sub_or_add]
     rintro ⟨_, hline⟩
     rcases hline with hline | hline | hline | hline <;> omega
@@ -414,9 +420,9 @@ theorem unattackedSquares_eq_compl_iUnion (n : ℕ) (Q' : Set (squareBoard n)) :
 through each `q ∈ Q'`. -/
 theorem unattackedSquares_eq_compl_iUnion_four_lines (n : ℕ) (Q' : Set (squareBoard n)) :
     unattackedSquares n Q' =
-      (⋃ q ∈ Q', boardCol (squareBoard n) q.1.1 ∪ boardRow (squareBoard n) q.1.2 ∪
-        boardDiag (squareBoard n) (q.1.1 - q.1.2) ∪
-        boardAntidiag (squareBoard n) (q.1.1 + q.1.2))ᶜ := by
+      (⋃ q ∈ Q', boardCol (squareBoard n) q.val.1 ∪ boardRow (squareBoard n) q.val.2 ∪
+        boardDiag (squareBoard n) (q.val.1 - q.val.2) ∪
+        boardAntidiag (squareBoard n) (q.val.1 + q.val.2))ᶜ := by
   rw [unattackedSquares_eq_compl_iUnion]
   simp only [closedNeighborSet_queenGraph_eq_four_lines]
 
@@ -524,29 +530,29 @@ theorem paulsQueensCol_odd_of_sub_one_mod_six_ne_two {n : ℕ} (hn : 5 ≤ n) (h
 /-- Pauls' explicit $n$-queens configuration on `squareBoard n`, defined as the graph of
 `paulsQueensCol n` over $1 \le i \le n$ (and empty for $n \in \{0, 2, 3\}$). -/
 def paulsQueensConfig (n : ℕ) : Set (squareBoard n) :=
-  {v | v.1.2 = paulsQueensCol n v.1.1}
+  {v | v.val.2 = paulsQueensCol n v.val.1}
 
 /-- Definitional unfolding of `Combinatorics.Chessboard.paulsQueensConfig`. -/
 lemma paulsQueensConfig_def (n : ℕ) :
-    paulsQueensConfig n = {v : squareBoard n | v.1.2 = paulsQueensCol n v.1.1} := rfl
+    paulsQueensConfig n = {v : squareBoard n | v.val.2 = paulsQueensCol n v.val.1} := rfl
 
 /-- Membership in `Combinatorics.Chessboard.paulsQueensConfig`. -/
 @[simp, grind =]
 lemma mem_paulsQueensConfig_iff {n : ℕ} {v : squareBoard n} :
-    v ∈ paulsQueensConfig n ↔ v.1.2 = paulsQueensCol n v.1.1 := Iff.rfl
+    v ∈ paulsQueensConfig n ↔ v.val.2 = paulsQueensCol n v.val.1 := Iff.rfl
 
 /-- `paulsQueensConfig 0` is empty. -/
 @[simp]
 theorem paulsQueensConfig_zero : paulsQueensConfig 0 = ∅ := by
   ext v
-  have hv := mem_squareBoard_iff.mp v.2
+  have hv := mem_squareBoard_iff.mp v.property
   omega
 
 /-- `paulsQueensConfig 2` is empty. -/
 @[simp]
 theorem paulsQueensConfig_two : paulsQueensConfig 2 = ∅ := by
   ext v
-  have hv := mem_squareBoard_iff.mp v.2
+  have hv := mem_squareBoard_iff.mp v.property
   simp only [mem_paulsQueensConfig_iff, paulsQueensCol_def, Set.mem_empty_iff_false, iff_false]
   omega
 
@@ -554,7 +560,7 @@ theorem paulsQueensConfig_two : paulsQueensConfig 2 = ∅ := by
 @[simp]
 theorem paulsQueensConfig_three : paulsQueensConfig 3 = ∅ := by
   ext v
-  have hv := mem_squareBoard_iff.mp v.2
+  have hv := mem_squareBoard_iff.mp v.property
   simp only [mem_paulsQueensConfig_iff, paulsQueensCol_def, Set.mem_empty_iff_false, iff_false]
   omega
 
@@ -562,31 +568,32 @@ private lemma isNQueensConfig_graph_of_lt {n : ℕ} (f : ℤ → ℤ)
     (hbnd : ∀ i : ℤ, 1 ≤ i → i ≤ n → 1 ≤ f i ∧ f i ≤ n)
     (hlt : ∀ i₁ i₂ : ℤ, 1 ≤ i₁ → i₁ < i₂ → i₂ ≤ n →
       f i₁ ≠ f i₂ ∧ i₁ - f i₁ ≠ i₂ - f i₂ ∧ i₁ + f i₁ ≠ i₂ + f i₂) :
-    IsNQueensConfig n {v : squareBoard n | v.1.2 = f v.1.1} := by
+    IsNQueensConfig n {v : squareBoard n | v.val.2 = f v.val.1} := by
   let g : Set.Icc (1 : ℤ) n → squareBoard n := fun k ↦
-    ⟨(k.1, f k.1), mem_squareBoard_iff.mpr
-      ⟨k.2.1, k.2.2, (hbnd k.1 k.2.1 k.2.2).1, (hbnd k.1 k.2.1 k.2.2).2⟩⟩
+    ⟨(k.val, f k.val), mem_squareBoard_iff.mpr
+      ⟨k.property.1, k.property.2, (hbnd k.val k.property.1 k.property.2).1,
+          (hbnd k.val k.property.1 k.property.2).2⟩⟩
   have hg_inj : Function.Injective g := fun k₁ k₂ heq ↦
-    Subtype.ext (congrArg (fun v : squareBoard n ↦ v.1.1) heq)
-  have hg_range : Set.range g = {v : squareBoard n | v.1.2 = f v.1.1} := by
+    Subtype.ext (congrArg (fun v : squareBoard n ↦ v.val.1) heq)
+  have hg_range : Set.range g = {v : squareBoard n | v.val.2 = f v.val.1} := by
     ext v
     refine ⟨?_, fun hv ↦ ?_⟩
     · rintro ⟨k, rfl⟩
       rfl
-    · have hv_mem := mem_squareBoard_iff.mp v.2
-      exact ⟨⟨v.1.1, hv_mem.1, hv_mem.2.1⟩, Subtype.ext (Prod.ext rfl hv.symm)⟩
-  have hcard : {v : squareBoard n | v.1.2 = f v.1.1}.ncard = n := by
+    · have hv_mem := mem_squareBoard_iff.mp v.property
+      exact ⟨⟨v.val.1, hv_mem.1, hv_mem.2.1⟩, Subtype.ext (Prod.ext rfl hv.symm)⟩
+  have hcard : {v : squareBoard n | v.val.2 = f v.val.1}.ncard = n := by
     rw [← hg_range, Set.ncard_range_of_injective hg_inj, Nat.card_coe_set_eq, ncard_Icc_one_nat]
   refine ⟨isPartialNQueens_iff.mpr fun q₁ hq₁ q₂ hq₂ hne ↦ ?_, hcard⟩
-  have hq₁_mem := mem_squareBoard_iff.mp q₁.2
-  have hq₂_mem := mem_squareBoard_iff.mp q₂.2
-  have hne_fst : q₁.1.1 ≠ q₂.1.1 := fun heq ↦
+  have hq₁_mem := mem_squareBoard_iff.mp q₁.property
+  have hq₂_mem := mem_squareBoard_iff.mp q₂.property
+  have hne_fst : q₁.val.1 ≠ q₂.val.1 := fun heq ↦
     hne (Subtype.ext (Prod.ext heq (hq₁.trans ((congrArg f heq).trans hq₂.symm))))
   rcases lt_or_gt_of_ne hne_fst with hlt₁₂ | hlt₂₁
-  · obtain ⟨h1, h2, h3⟩ := hlt q₁.1.1 q₂.1.1 hq₁_mem.1 hlt₁₂ hq₂_mem.2.1
+  · obtain ⟨h1, h2, h3⟩ := hlt q₁.val.1 q₂.val.1 hq₁_mem.1 hlt₁₂ hq₂_mem.2.1
     rw [hq₁, hq₂]
     exact ⟨hne_fst, h1, h2, h3⟩
-  · obtain ⟨h1, h2, h3⟩ := hlt q₂.1.1 q₁.1.1 hq₂_mem.1 hlt₂₁ hq₁_mem.2.1
+  · obtain ⟨h1, h2, h3⟩ := hlt q₂.val.1 q₁.val.1 hq₂_mem.1 hlt₂₁ hq₁_mem.2.1
     rw [hq₁, hq₂]
     exact ⟨hne_fst, h1.symm, h2.symm, h3.symm⟩
 
@@ -595,7 +602,7 @@ private lemma isNQueensConfig_even_not_two {n : ℕ} (hn : 4 ≤ n) (heven : n %
   set m : ℤ := (n : ℤ) / 2
   have hm_rel : (n : ℤ) = 2 * m ∧ 2 ≤ m ∧ m % 3 ≠ 1 := by omega
   let f : ℤ → ℤ := fun i ↦ if i ≤ m then 2 * i else 2 * (i - m) - 1
-  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.1.2 = f v.1.1} := by
+  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.val.2 = f v.val.1} := by
     ext v
     have hn1 : n ≠ 1 := by omega
     have hn4 : ¬ n < 4 := by omega
@@ -617,7 +624,7 @@ private lemma isNQueensConfig_even_two {n : ℕ} (hn : 4 ≤ n) (heven : n % 2 =
     else if i = m + 2 then 1
     else if i ≤ (n : ℤ) - 1 then 2 * (i - m) + 1
     else 5
-  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.1.2 = f v.1.1} := by
+  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.val.2 = f v.val.1} := by
     ext v
     have hn1 : n ≠ 1 := by omega
     have hn4 : ¬ n < 4 := by omega
@@ -636,7 +643,7 @@ private lemma isNQueensConfig_odd_not_three {n : ℕ} (hn : 4 ≤ n) (hodd : n %
     if i ≤ m then 2 * i
     else if i ≤ (n : ℤ) - 1 then 2 * (i - m) - 1
     else n
-  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.1.2 = f v.1.1} := by
+  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.val.2 = f v.val.1} := by
     ext v
     have hn1 : n ≠ 1 := by omega
     have hn4 : ¬ n < 4 := by omega
@@ -659,7 +666,7 @@ private lemma isNQueensConfig_odd_three {n : ℕ} (hn : 4 ≤ n) (hodd : n % 2 =
     else if i ≤ 2 * m - 1 then 2 * (i - m) + 3
     else if i = 2 * m then 1
     else 3
-  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.1.2 = f v.1.1} := by
+  have hf_eq : paulsQueensConfig n = {v : squareBoard n | v.val.2 = f v.val.1} := by
     ext v
     have hn1 : n ≠ 1 := by omega
     have hn4 : ¬ n < 4 := by omega
@@ -708,7 +715,7 @@ theorem exists_isNQueensConfig_one : ∃ Q : Set (squareBoard 1), IsNQueensConfi
 private lemma mk_ne_of_fst_ne {n : ℕ} {i₁ j₁ i₂ j₂ : ℤ}
     {h₁ : (i₁, j₁) ∈ squareBoard n} {h₂ : (i₂, j₂) ∈ squareBoard n} (hne : i₁ ≠ i₂) :
     (⟨(i₁, j₁), h₁⟩ : squareBoard n) ≠ ⟨(i₂, j₂), h₂⟩ :=
-  fun h ↦ hne (by simpa using congrArg (fun v : squareBoard n ↦ v.1.1) h)
+  fun h ↦ hne (by simpa using congrArg (fun v : squareBoard n ↦ v.val.1) h)
 
 /-- No $2$-queens configuration exists on `squareBoard 2`. -/
 theorem not_exists_isNQueensConfig_two : ¬ ∃ Q : Set (squareBoard 2), IsNQueensConfig 2 Q := by

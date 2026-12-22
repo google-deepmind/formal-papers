@@ -4,8 +4,9 @@ public import PaperLib.Optimization.MonotoneOperator.MaximalMonotone
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Analysis.Normed.Operator.Completeness
+import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Yosida Approximations, Set-Valued Strong Monotonicity, and Resolvent Calculus
@@ -205,7 +206,7 @@ theorem IsMaximalMonotone.isCocoercive_yosidaApprox {A : H → Set H} (hA : IsMa
 theorem IsMaximalMonotone.lipschitzWith_yosidaApprox {A : H → Set H} (hA : IsMaximalMonotone A)
     {γ : ℝ} (hγ : 0 < γ) : LipschitzWith ⟨γ⁻¹, inv_nonneg.mpr hγ.le⟩ (yosidaApprox A γ) := by
   have heq : (⟨γ⁻¹, inv_nonneg.mpr hγ.le⟩ : ℝ≥0) = Real.toNNReal γ⁻¹ :=
-    Subtype.ext (Real.coe_toNNReal _ (inv_nonneg.mpr hγ.le)).symm
+    Nonneg.ext (Real.coe_toNNReal _ (inv_nonneg.mpr hγ.le)).symm
   rw [heq]; exact (hA.isCocoercive_yosidaApprox hγ).lipschitzWith hγ
 
 /-! ### Resolvent Recovery and Moreau Inverse-Resolvent Identities -/
@@ -328,7 +329,7 @@ theorem IsMaximalMonotone.contractingWith_resolvent_of_isSetStronglyMonotone {A 
   have hpos : 0 < 1 + γ * μ := by positivity
   have hlt : (1 + γ * μ)⁻¹ < 1 := inv_lt_one_of_one_lt₀ (by linarith [mul_pos hγ hμ])
   have heq : (⟨(1 + γ * μ)⁻¹, inv_nonneg.mpr hpos.le⟩ : ℝ≥0) = Real.toNNReal (1 + γ * μ)⁻¹ :=
-    Subtype.ext (Real.coe_toNNReal _ (inv_nonneg.mpr hpos.le)).symm
+    Nonneg.ext (Real.coe_toNNReal _ (inv_nonneg.mpr hpos.le)).symm
   refine ⟨by exact_mod_cast hlt, ?_⟩
   rw [heq]
   exact ((hA.isSetStronglyMonotone_iff_isCocoercive_resolvent hγ).mp hstrong).lipschitzWith hpos
@@ -371,11 +372,12 @@ private lemma mem_of_tendsto_of_mapClusterPt_toWeakSpace {α : Type*} {l : Filte
       (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left huv (norm_nonneg _))
     rw [Set.mem_Ici]; linarith
   let φ : WeakSpace ℝ H → ℝ := fun z ↦
-    WeakBilin.eval (topDualPairing ℝ H).flip (innerSL ℝ (x₀ - y)) z - ⟪x₀ - y, v⟫_ℝ
+    WeakSpace.pairing ℝ H z (innerSL ℝ (x₀ - y)) - ⟪x₀ - y, v⟫_ℝ
   have hφ_cont : Continuous φ :=
-    (WeakBilin.eval_continuous (topDualPairing ℝ H).flip (innerSL ℝ (x₀ - y))).sub continuous_const
+    (LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ H) (innerSL ℝ (x₀ - y))).sub
+      continuous_const
   have hφ_apply : ∀ w : H, φ (toWeakSpace ℝ H w) = ⟪x₀ - y, w - v⟫_ℝ := fun w ↦ by
-    change ⟪x₀ - y, w⟫_ℝ - ⟪x₀ - y, v⟫_ℝ = ⟪x₀ - y, w - v⟫_ℝ; rw [inner_sub_right]
+    simp only [φ, WeakSpace.pairing_apply_toWeakSpace_apply, innerSL_apply_apply, inner_sub_right]
   have hcl_real : ClusterPt ⟪x₀ - y, u₀ - v⟫_ℝ (map (fun a ↦ ⟪x₀ - y, u a - v⟫_ℝ) l) := by
     have hmap := hu_cl.tendsto_comp (hφ_cont.tendsto _)
     simpa only [MapClusterPt, Function.comp_def, hφ_apply] using hmap
@@ -390,19 +392,6 @@ end WeakClusterDemiclosed
 section AsymptoticLimits
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-
-private lemma surjective_inclusionInDoubleDual_hilbert :
-    Function.Surjective (NormedSpace.inclusionInDoubleDual ℝ H) := by
-  intro Φ
-  let e : H ≃L[ℝ] StrongDual ℝ H := (InnerProductSpace.toDual ℝ H).toContinuousLinearEquiv
-  let x : H := e.symm (Φ.comp e.toContinuousLinearMap)
-  refine ⟨x, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  have hfe : f = e (e.symm f) := (e.apply_symm_apply f).symm
-  conv_lhs => rw [hfe]
-  conv_rhs => rw [hfe]
-  change (InnerProductSpace.toDual ℝ H (e.symm f)) x = (Φ.comp e.toContinuousLinearMap) (e.symm f)
-  simp only [InnerProductSpace.toDual_apply_apply]; rw [real_inner_comm]
-  exact DFunLike.congr_fun (e.apply_symm_apply (Φ.comp e.toContinuousLinearMap)) (e.symm f)
 
 private lemma norm_sub_resolvent_le {A : H → Set H} (hA : IsMaximalMonotone A)
     {γ : ℝ} (hγ : 0 < γ) {x u : H} (hu : u ∈ A x) :
@@ -446,7 +435,8 @@ theorem IsMaximalMonotone.tendsto_yosidaApprox_nhdsGT_zero {A : H → Set H}
       hx (hA.isClosed_apply x) (hA.convex_apply x) 0).2 w hw
     rw [zero_sub, inner_neg_left, inner_sub_right, real_inner_self_eq_norm_sq] at hn; linarith
   have hK_comp : IsCompact (toWeakSpace ℝ H '' Metric.closedBall (0 : H) ‖u₀‖) :=
-    TauCeti.isCompact_toWeakSpace_closedBall surjective_inclusionInDoubleDual_hilbert 0 ‖u₀‖
+    TauCeti.isCompact_toWeakSpace_closedBall
+      TauCeti.surjective_inclusionInDoubleDual_of_innerProductSpace 0 ‖u₀‖
   have hmem_K : ∀ᶠ γ : ℝ in 𝓝[>] (0 : ℝ), toWeakSpace ℝ H (yosidaApprox A γ x) ∈
       toWeakSpace ℝ H '' Metric.closedBall (0 : H) ‖u₀‖ :=
     Filter.Eventually.mono self_mem_nhdsWithin fun γ hγ ↦ mem_image_of_mem _ <| by

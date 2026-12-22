@@ -22,6 +22,11 @@ $\bigotimes_{i=0}^{d-1} \mu_i$ on $\mathbb{R}^d$:
 * `ProbabilityTheory.lintegral_pi_mul_le_of_four_functions`: multivariate continuous
   Ahlswede–Daykin inequality on `(Fin d → ℝ, Measure.pi μ)` for any family of $\sigma$-finite
   Borel measures $\mu : \mathrm{Fin}\,d \to \mathrm{Measure}\,\mathbb{R}$.
+
+## References
+
+* Enrique de Amo, José Juan Quesada-Molina, Manuel Úbeda-Flores, *Total positivity and
+  dependence of order statistics*, arXiv:2501.08939 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -180,10 +185,10 @@ private lemma exists_dyadic_open_approx {ν : Measure ℝ} [IsFiniteMeasure ν]
     intro l
     let Q := {p : (m : ℕ) × Fin (2 ^ m) // dyadicInterval R p.1 p.2 ⊆ U l}
     have hQ_count : Countable Q := Subtype.countable
-    have hU_eq : U l ∩ Ico (-R) R = ⋃ q : Q, dyadicInterval R q.1.1 q.1.2 := by
+    have hU_eq : U l ∩ Ico (-R) R = ⋃ q : Q, dyadicInterval R q.val.1 q.val.2 := by
       ext x
       simp only [mem_inter_iff, mem_iUnion]
-      refine ⟨fun ⟨hx, hx_ico⟩ ↦ ?_, fun ⟨q, hxq⟩ ↦ ⟨q.2 hxq, ?_⟩⟩
+      refine ⟨fun ⟨hx, hx_ico⟩ ↦ ?_, fun ⟨q, hxq⟩ ↦ ⟨q.property hxq, ?_⟩⟩
       · obtain ⟨ε, hε_pos, hball⟩ := Metric.isOpen_iff.mp (hU_open l) x hx
         set η := min ε (R - x)
         have hη_pos : 0 < η := lt_min hε_pos (by linarith [hx_ico.2])
@@ -208,15 +213,15 @@ private lemma exists_dyadic_open_approx {ν : Measure ℝ} [IsFiniteMeasure ν]
           have hxj2 := hxj.2; rw [hj1] at hxj2; linarith [hy.1, hxj2]
         have hstep_ε : (2 * R) / ((2 ^ m : ℕ) : ℝ) < ε := lt_of_lt_of_le hstep_lt (min_le_left _ _)
         exact ⟨by linarith, by linarith⟩
-      · rw [← dyadicInterval_iUnion hR q.1.1]
-        exact subset_iUnion _ q.1.2 hxq
+      · rw [← dyadicInterval_iUnion hR q.val.1]
+        exact subset_iUnion _ q.val.2 hxq
     rcases isEmpty_or_nonempty Q with _ | hQ_ne
     · have hU_emp : U l ∩ Ico (-R) R = ∅ := by rw [hU_eq]; exact iUnion_of_empty _
       refine ⟨0, Fin.elim0, fun r ↦ Fin.elim0 r, ?_, ?_⟩
       · rw [iUnion_of_empty]; exact empty_subset _
       · rw [hU_emp, Set.empty_sdiff, measureReal_empty]; exact hδ.le
     · obtain ⟨e, he⟩ := @exists_surjective_nat Q hQ_ne hQ_count
-      let W : ℕ → Set ℝ := fun n ↦ ⋃ i ≤ n, dyadicInterval R (e i).1.1 (e i).1.2
+      let W : ℕ → Set ℝ := fun n ↦ ⋃ i ≤ n, dyadicInterval R (e i).val.1 (e i).val.2
       have hW_mono : Monotone W := by
         intro a b hab x hx
         simp only [W, mem_iUnion, exists_prop] at hx ⊢
@@ -224,7 +229,7 @@ private lemma exists_dyadic_open_approx {ν : Measure ℝ} [IsFiniteMeasure ν]
         exact ⟨i, le_trans hi hab, hxi⟩
       have hW_meas : ∀ n, MeasurableSet (W n) := fun n ↦
         MeasurableSet.iUnion fun i ↦ MeasurableSet.iUnion fun _ ↦
-          dyadicInterval_meas R (e i).1.1 (e i).1.2
+          dyadicInterval_meas R (e i).val.1 (e i).val.2
       have hW_union : (⋃ n : ℕ, W n) = U l ∩ Ico (-R) R := by
         rw [hU_eq]; ext x; simp only [W, mem_iUnion, exists_prop]
         refine ⟨fun ⟨_, i, _, hxi⟩ ↦ ⟨e i, hxi⟩, fun ⟨q, hxq⟩ ↦ ?_⟩
@@ -237,11 +242,11 @@ private lemma exists_dyadic_open_approx {ν : Measure ℝ} [IsFiniteMeasure ν]
         (ENNReal.continuousAt_toReal (measure_ne_top ν _)).tendsto.comp
           (hW_union ▸ tendsto_measure_iUnion_atTop hW_mono)
       obtain ⟨n₀, hn₀⟩ := (h_tendsto.eventually (Ioi_mem_nhds (sub_lt_self _ hδ))).exists
-      have heq : (⋃ r : Fin (n₀ + 1), dyadicInterval R (e r.val).1.1 (e r.val).1.2) = W n₀ := by
+      have heq : (⋃ r : Fin (n₀ + 1), dyadicInterval R (e r.val).val.1 (e r.val).val.2) = W n₀ := by
         ext x; simp only [W, mem_iUnion, exists_prop]
         exact ⟨fun ⟨r, hxr⟩ ↦ ⟨r.val, Nat.le_of_lt_succ r.isLt, hxr⟩,
           fun ⟨i, hi, hxi⟩ ↦ ⟨⟨i, Nat.lt_succ_of_le hi⟩, hxi⟩⟩
-      refine ⟨n₀ + 1, fun r ↦ (e r.val).1.1, fun r ↦ (e r.val).1.2, ?_, ?_⟩
+      refine ⟨n₀ + 1, fun r ↦ (e r.val).val.1, fun r ↦ (e r.val).val.2, ?_, ?_⟩
       · rw [heq]; exact (hW_sub n₀).trans inter_subset_left
       · rw [heq, measureReal_sdiff (μ := ν) (hW_sub n₀) (hW_meas n₀)]
         linarith

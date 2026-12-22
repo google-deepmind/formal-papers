@@ -3,8 +3,9 @@ module
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Logic.Equiv.Fin.Basic
 
-import PaperLib.Analysis.Fourier.CyclicPlancherel
+import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Data.ZMod.Count
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Blockwise Discrete Fourier Transforms on Product Grids
@@ -44,6 +45,11 @@ blocks in each intra-block coordinate:
   `ZMod.blockUnnormalizedIDFT_one_eq_self`, `ZMod.blockUnnormalizedIDFT_two_zero`,
   `ZMod.blockUnnormalizedIDFT_two_one`, `ZMod.blockIDFT_two_zero`, `ZMod.blockIDFT_two_one`,
   `ZMod.blockUnnormalizedIDFT_six_witness`
+
+## References
+
+* Saulo Queiroz, João P. Vilela, Edmundo Monteiro, *Is FFT Fast Enough for Beyond-5G
+  Communications?*, arXiv:2012.07497 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -503,7 +509,7 @@ theorem sum_norm_blockDFT_sq_eq (X : Fin (L * M) → E) :
       blockSlice (blockDFT X) q m = 𝓕 (fun l : ZMod L ↦ blockSlice X l m) q :=
     blockSlice_blockDFT X q m
   simp_rw [hslice]
-  exact sum_norm_dft_sq_eq (fun l : ZMod L ↦ blockSlice X l m)
+  exact sum_norm_sq_dft (fun l : ZMod L ↦ blockSlice X l m)
 
 /-- Exact blockwise Parseval--Plancherel identity for `ZMod.blockUnnormalizedIDFT`:
 $\sum_{k \in \mathrm{Fin}(LM)} \|(\widetilde{\mathcal{F}}_{L,M}^{-1} X)_k\|^2 =
@@ -573,12 +579,8 @@ private lemma stdAddChar_zmodTwo_one_one :
   rw [hexp, Complex.exp_pi_mul_I]
 
 private lemma sum_zmodTwo_eq {A : Type*} [AddCommMonoid A] (g : ZMod 2 → A) :
-    ∑ l : ZMod 2, g l = g 0 + g 1 := by
-  have h1 : ∑ l : ZMod 2, g l = ∑ l : ZMod 2, g (l.val : ZMod 2) :=
-    Finset.sum_congr rfl fun l _ ↦ by rw [natCast_zmod_val]
-  rw [h1, sum_val_eq_sum_range (fun i ↦ g (i : ZMod 2)), Finset.sum_range_succ,
-    Finset.sum_range_one]
-  rfl
+    ∑ l : ZMod 2, g l = g 0 + g 1 :=
+  Fin.sum_univ_two g
 
 /-- Multiplierless lower-half butterfly formula for `ZMod.blockUnnormalizedIDFT` at $L = 2$:
 for $0 \le m < M$, $(\widetilde{\mathcal{F}}_{2,M}^{-1} X)_m = X_m + X_{M + m}$. -/

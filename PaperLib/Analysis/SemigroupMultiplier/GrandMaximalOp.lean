@@ -146,16 +146,16 @@ supremum of `‖∫ φ * g ∂μ‖ₑ` over all balls `ball z r` containing `x`
 `α`-Hölder bumps `φ` on `ball z r`. -/
 noncomputable def grandMaximalOp [MeasurableSpace Y] (μ : Measure Y) (α : ℝ)
     (g : Y → ℂ) (x : Y) : ℝ≥0∞ :=
-  ⨆ (z : Y) (r : Ioi (0 : ℝ)) (_ : x ∈ ball z r.1)
-    (φ : {φ : Y → ℝ // IsHolderBump μ α z r.1 φ}),
-      ‖∫ y, (φ.1 y : ℂ) * g y ∂μ‖ₑ
+  ⨆ (z : Y) (r : Ioi (0 : ℝ)) (_ : x ∈ ball z r.val)
+    (φ : {φ : Y → ℝ // IsHolderBump μ α z r.val φ}),
+      ‖∫ y, (φ.val y : ℂ) * g y ∂μ‖ₑ
 
 /-- Definitional unfolding of `PaperLib.MeasureTheory.grandMaximalOp`. -/
 lemma grandMaximalOp_def [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) (g : Y → ℂ) (x : Y) :
     grandMaximalOp μ α g x =
-      ⨆ (z : Y) (r : Ioi (0 : ℝ)) (_ : x ∈ ball z r.1)
-        (φ : {φ : Y → ℝ // IsHolderBump μ α z r.1 φ}),
-          ‖∫ y, (φ.1 y : ℂ) * g y ∂μ‖ₑ :=
+      ⨆ (z : Y) (r : Ioi (0 : ℝ)) (_ : x ∈ ball z r.val)
+        (φ : {φ : Y → ℝ // IsHolderBump μ α z r.val φ}),
+          ‖∫ y, (φ.val y : ℂ) * g y ∂μ‖ₑ :=
   rfl
 
 /-- `PaperLib.MeasureTheory.grandMaximalOp` of the zero function vanishes identically. -/
@@ -188,8 +188,8 @@ theorem isOpen_lt_grandMaximalOp [MeasurableSpace Y] (μ : Measure Y) (α : ℝ)
     IsOpen {x : Y | s < grandMaximalOp μ α g x} := by
   have heq : {x : Y | s < grandMaximalOp μ α g x} =
       ⋃ (z : Y) (r : Ioi (0 : ℝ))
-        (φ : {φ : Y → ℝ // IsHolderBump μ α z r.1 φ})
-        (_ : s < ‖∫ y, (φ.1 y : ℂ) * g y ∂μ‖ₑ), ball z r.1 := by
+        (φ : {φ : Y → ℝ // IsHolderBump μ α z r.val φ})
+        (_ : s < ‖∫ y, (φ.val y : ℂ) * g y ∂μ‖ₑ), ball z r.val := by
     ext x
     simp only [mem_ofPred_eq, grandMaximalOp_def, lt_iSup_iff, mem_iUnion, exists_prop]
     constructor
@@ -214,10 +214,10 @@ lemma grandMaximalOp_const_smul [MeasurableSpace Y] (μ : Measure Y) (α : ℝ) 
     (g : Y → ℂ) (x : Y) :
     grandMaximalOp μ α (fun y ↦ c * g y) x = ‖c‖ₑ * grandMaximalOp μ α g x := by
   simp only [grandMaximalOp_def]
-  have hmul : ∀ (z : Y) (r : Ioi (0 : ℝ)) (φ : {φ : Y → ℝ // IsHolderBump μ α z r.1 φ}),
-      ‖∫ y, (φ.1 y : ℂ) * (c * g y) ∂μ‖ₑ = ‖c‖ₑ * ‖∫ y, (φ.1 y : ℂ) * g y ∂μ‖ₑ := by
+  have hmul : ∀ (z : Y) (r : Ioi (0 : ℝ)) (φ : {φ : Y → ℝ // IsHolderBump μ α z r.val φ}),
+      ‖∫ y, (φ.val y : ℂ) * (c * g y) ∂μ‖ₑ = ‖c‖ₑ * ‖∫ y, (φ.val y : ℂ) * g y ∂μ‖ₑ := by
     intro z r φ
-    have h1 : (fun y ↦ (φ.1 y : ℂ) * (c * g y)) = fun y ↦ c * ((φ.1 y : ℂ) * g y) := by
+    have h1 : (fun y ↦ (φ.val y : ℂ) * (c * g y)) = fun y ↦ c * ((φ.val y : ℂ) * g y) := by
       ext y; ring
     rw [h1, integral_const_mul, eNorm_mul]
   simp_rw [hmul, ← ENNReal.mul_iSup]
@@ -303,20 +303,22 @@ theorem exists_maximal_separated_net [SeparableSpace Y] {δ : ℝ} (hδ : 0 < δ
     linarith
   have hcount : S.Countable := by
     obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense Y
-    have hpick : ∀ u : S, ∃ d : D, d.1 ∈ ball u.1 (δ / 2) := fun u ↦ by
-      have hne : (ball u.1 (δ / 2) ∩ D).Nonempty :=
-        hDd.inter_open_nonempty (ball u.1 (δ / 2)) isOpen_ball ⟨u.1, mem_ball_self (by positivity)⟩
+    have hpick : ∀ u : S, ∃ d : D, d.val ∈ ball u.val (δ / 2) := fun u ↦ by
+      have hne : (ball u.val (δ / 2) ∩ D).Nonempty :=
+        hDd.inter_open_nonempty (ball u.val (δ / 2)) isOpen_ball ⟨u.val, mem_ball_self
+            (by positivity)⟩
       obtain ⟨d, hdB, hdD⟩ := hne
       exact ⟨⟨d, hdD⟩, hdB⟩
     choose f hf using hpick
     have hinj : Function.Injective f := by
       intro u v huv
       by_contra hne
-      have hsep : δ ≤ dist u.1 v.1 := hSF u.2 v.2 (Subtype.coe_ne_coe.mpr hne)
-      have h1 : dist (f u).1 u.1 < δ / 2 := mem_ball.mp (hf u)
-      have h2 : dist (f u).1 v.1 < δ / 2 := by rw [huv]; exact mem_ball.mp (hf v)
-      have htri : dist u.1 v.1 ≤ dist u.1 (f u).1 + dist (f u).1 v.1 := dist_triangle _ _ _
-      rw [dist_comm u.1 (f u).1] at htri
+      have hsep : δ ≤ dist u.val v.val := hSF u.property v.property (Subtype.coe_ne_coe.mpr hne)
+      have h1 : dist (f u).val u.val < δ / 2 := mem_ball.mp (hf u)
+      have h2 : dist (f u).val v.val < δ / 2 := by rw [huv]; exact mem_ball.mp (hf v)
+      have htri : dist u.val v.val ≤ dist u.val (f u).val + dist (f u).val v.val :=
+          dist_triangle _ _ _
+      rw [dist_comm u.val (f u).val] at htri
       linarith
     have : Countable D := hDc.to_subtype
     exact Set.countable_coe_iff.mp (hinj.countable)

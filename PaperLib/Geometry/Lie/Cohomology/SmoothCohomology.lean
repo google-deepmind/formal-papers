@@ -13,7 +13,11 @@ public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Functor
-import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.ConnectedComponent
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Deriv
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.KernelComp
+import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Weighted
 import TauCeti.RepresentationTheory.Compact.Haar
 
 /-!
@@ -51,6 +55,11 @@ families of `1`-cocycles) via Haar averaging.
   `LieCohomology.SmoothRep.subsingleton_cohomology_one_of_compact`,
   `LieCohomology.SmoothRep.exists_smooth_primitive_family_of_compact`: compact Haar averaging
   vanishing of smooth `1`-cocycles and smooth `1`-parameter families of `1`-cocycles.
+
+## References
+
+* Jun Jiang, *Deformations of crossed homomorphisms on Lie groups*, arXiv:2512.12973 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -433,8 +442,8 @@ variable {G : Type*}
   simp [faceMul, not_lt.mpr (le_of_lt h), ne_of_gt h]
 
 private def face [Mul G] {k : ℕ} (r : Fin (k + 2)) (a : Fin (k + 1) → G) : Fin k → G :=
-  fun j ↦ if j.1 + 1 < r.1 then a j.castSucc
-    else if j.1 + 1 = r.1 then a j.castSucc * a j.succ else a j.succ
+  fun j ↦ if j.val + 1 < r.val then a j.castSucc
+    else if j.val + 1 = r.val then a j.castSucc * a j.succ else a j.succ
 
 private lemma face_zero [Mul G] {k : ℕ} (a : Fin (k + 1) → G) :
     face (0 : Fin (k + 2)) a = faceZero a := funext fun j ↦ by simp [face, faceZero, Fin.tail]
@@ -448,7 +457,7 @@ private lemma face_succ_castSucc [Mul G] {k : ℕ} (i : Fin k) (a : Fin (k + 1) 
 
 private lemma face_last [Mul G] {k : ℕ} (a : Fin (k + 1) → G) :
     face (Fin.last (k + 1)) a = faceLast a := funext fun j ↦ by
-  have hlt : j.1 + 1 < k + 1 := Nat.add_lt_add_right j.2 1
+  have hlt : j.val + 1 < k + 1 := Nat.add_lt_add_right j.isLt 1
   simp [face, faceLast, Fin.init, hlt]
 
 private lemma face_apply_zero_of_ne_zero [Mul G] {k : ℕ} (r : Fin (k + 2)) (hr : r ≠ 0)
@@ -460,7 +469,7 @@ private lemma face_apply_zero_succ_zero [Mul G] {k : ℕ} (a : Fin (k + 2) → G
 private lemma face_comp_face [Semigroup G] {k : ℕ} {p q : Fin (k + 2)} (hpq : p ≤ q)
     (a : Fin (k + 2) → G) : face p (face q.succ a) = face q (face p.castSucc a) := by
   ext j
-  have hpq' : p.1 ≤ q.1 := hpq
+  have hpq' : p.val ≤ q.val := hpq
   dsimp only [face]
   split_ifs with h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17 h18 h19 h20
   all_goals simp only [Fin.val_castSucc, Fin.val_succ] at *
@@ -578,7 +587,7 @@ theorem coboundary_apply (ρ : SmoothRep I G V) (k : ℕ)
     (α : SmoothCochain I G V k) (a : Fin (k + 1) → G) :
     ρ.coboundary k α a =
       ρ (a 0) (α (Fin.tail a))
-      + ∑ i : Fin k, (-1 : ℝ) ^ (i.1 + 1) • α (faceMul i a)
+      + ∑ i : Fin k, (-1 : ℝ) ^ (i.val + 1) • α (faceMul i a)
       + (-1 : ℝ) ^ (k + 1) • α (Fin.init a) := by
   rw [coboundary_apply_sum, Fin.sum_univ_castSucc, Fin.sum_univ_succ,
     coboundaryTerm_ne_zero _ _ Fin.last_pos.ne', face_last,
@@ -652,7 +661,7 @@ theorem coboundary_coboundary (ρ : SmoothRep I G V) (k : ℕ) (α : SmoothCocha
   have hexp :
       ∑ r : Fin (k + 3), (-1 : ℝ) ^ (r : ℕ) • coboundaryTerm ρ (k + 1) r (ρ.coboundary k α) a =
         ∑ p : Fin (k + 3) × Fin (k + 2),
-          (-1 : ℝ) ^ (p.1.1 + p.2.1) • doubleTerm ρ k α a p.1 p.2 := by
+          (-1 : ℝ) ^ (p.1.val + p.2.val) • doubleTerm ρ k α a p.1 p.2 := by
     rw [Fintype.sum_prod_type]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     by_cases hr : r = 0
@@ -663,42 +672,44 @@ theorem coboundary_coboundary (ρ : SmoothRep I G V) (k : ℕ) (α : SmoothCocha
       refine Finset.sum_congr rfl fun t _ ↦ ?_; simp [doubleTerm, hr, smul_smul, pow_add]
   rw [hexp]
   let f : Fin (k + 3) × Fin (k + 2) → V :=
-    fun p ↦ (-1 : ℝ) ^ (p.1.1 + p.2.1) • doubleTerm ρ k α a p.1 p.2
+    fun p ↦ (-1 : ℝ) ^ (p.1.val + p.2.val) • doubleTerm ρ k α a p.1 p.2
   change ∑ p : Fin (k + 3) × Fin (k + 2), f p = 0
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-    (fun p : Fin (k + 3) × Fin (k + 2) ↦ p.1.1 ≤ p.2.1)]
+    (fun p : Fin (k + 3) × Fin (k + 2) ↦ p.1.val ≤ p.2.val)]
   have hcancel :
-      ∑ p ∈ Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) ↦ ¬ p.1.1 ≤ p.2.1), f p =
-        - ∑ p ∈ Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) ↦ p.1.1 ≤ p.2.1), f p := by
+      ∑ p ∈ Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) ↦ ¬ p.1.val ≤ p.2.val), f p =
+        - ∑ p ∈ Finset.univ.filter (fun p : Fin (k + 3) × Fin (k + 2) ↦ p.1.val ≤
+          p.2.val), f p := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_nbij
-      (fun p : Fin (k + 3) × Fin (k + 2) ↦ (p.2.castSucc, ⟨p.1.1 - 1, by omega⟩))
+      (fun p : Fin (k + 3) × Fin (k + 2) ↦ (p.2.castSucc, ⟨p.1.val - 1, by omega⟩))
       (fun p hp ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le, Fin.val_castSucc] at hp ⊢
         omega)
       (fun p₁ hp₁ p₂ hp₂ h ↦ by
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hp₁ hp₂
-        have h1 := congrArg (fun x : Fin (k + 3) × Fin (k + 2) ↦ x.1.1) h
-        have h2 := congrArg (fun x : Fin (k + 3) × Fin (k + 2) ↦ x.2.1) h
+        have h1 := congrArg (fun x : Fin (k + 3) × Fin (k + 2) ↦ x.1.val) h
+        have h2 := congrArg (fun x : Fin (k + 3) × Fin (k + 2) ↦ x.2.val) h
         simp only [Fin.val_castSucc] at h1 h2
         exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega)))
       (fun q hq ↦ by
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hq
-        refine ⟨(q.2.succ, ⟨q.1.1, by omega⟩), ?_, Prod.ext (Fin.ext (by simp)) (Fin.ext (by simp))⟩
+        refine ⟨(q.2.succ, ⟨q.1.val, by omega⟩), ?_,
+          Prod.ext (Fin.ext (by simp)) (Fin.ext (by simp))⟩
         simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, not_le,
           Fin.val_succ]
         omega)
       (fun p hp ↦ by
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hp
-        let q : Fin (k + 2) := ⟨p.1.1 - 1, by omega⟩
+        let q : Fin (k + 2) := ⟨p.1.val - 1, by omega⟩
         have hp1 : p.1 = q.succ := Fin.ext (by simp [q]; omega)
         have hterm : doubleTerm ρ k α a p.1 p.2 = doubleTerm ρ k α a p.2.castSucc q := by
-          rw [hp1]; exact (doubleTerm_symm ρ k α a (by change p.2.1 ≤ p.1.1 - 1; omega)).symm
-        have hexp' : (-1 : ℝ) ^ (p.1.1 + p.2.1) = -((-1 : ℝ) ^ (p.2.castSucc.1 + q.1)) := by
+          rw [hp1]; exact (doubleTerm_symm ρ k α a (by change p.2.val ≤ p.1.val - 1; omega)).symm
+        have hexp' : (-1 : ℝ) ^ (p.1.val + p.2.val) = -((-1 : ℝ) ^ (p.2.castSucc.val + q.val)) := by
           simp only [Fin.val_castSucc, q]
-          rw [show p.1.1 + p.2.1 = p.2.1 + (p.1.1 - 1) + 1 by omega, pow_succ]; ring
-        change (-1 : ℝ) ^ (p.1.1 + p.2.1) • doubleTerm ρ k α a p.1 p.2 =
-          -((-1 : ℝ) ^ (p.2.castSucc.1 + q.1) • doubleTerm ρ k α a p.2.castSucc q)
+          rw [show p.1.val + p.2.val = p.2.val + (p.1.val - 1) + 1 by omega, pow_succ]; ring
+        change (-1 : ℝ) ^ (p.1.val + p.2.val) • doubleTerm ρ k α a p.1 p.2 =
+          -((-1 : ℝ) ^ (p.2.castSucc.val + q.val) • doubleTerm ρ k α a p.2.castSucc q)
         rw [hterm, hexp', neg_smul])
   rw [hcancel, add_neg_cancel]
 
@@ -789,7 +800,7 @@ theorem cohomologyMk_surjective (ρ : SmoothRep I G V) (k : ℕ) :
 
 /-- A smooth `k`-cocycle represents the zero cohomology class iff it is a smooth coboundary. -/
 @[simp] theorem cohomologyMk_eq_zero_iff (ρ : SmoothRep I G V) (k : ℕ) (z : ρ.cocycles k) :
-    ρ.cohomologyMk k z = 0 ↔ z.1 ∈ ρ.coboundaries k :=
+    ρ.cohomologyMk k z = 0 ↔ z.val ∈ ρ.coboundaries k :=
   ρ.cochainComplex.moduleCatCohomologyClassOfIso_eq_zero_iff (SmoothCochain I G V) ρ.cocycles
     ρ.coboundaries (cochainComplexXIso ρ) (mem_cocycles_iff_d_inv ρ)
     (mem_coboundaries_iff_exists_d ρ) k z
@@ -797,7 +808,7 @@ theorem cohomologyMk_surjective (ρ : SmoothRep I G V) (k : ℕ) :
 /-- Two smooth `k`-cocycles represent the same cohomology class iff their difference is a
 coboundary. -/
 theorem cohomologyMk_eq_iff (ρ : SmoothRep I G V) (k : ℕ) (z w : ρ.cocycles k) :
-    ρ.cohomologyMk k z = ρ.cohomologyMk k w ↔ (z - w).1 ∈ ρ.coboundaries k :=
+    ρ.cohomologyMk k z = ρ.cohomologyMk k w ↔ (z - w).val ∈ ρ.coboundaries k :=
   ρ.cochainComplex.moduleCatCohomologyClassOfIso_eq_iff (SmoothCochain I G V) ρ.cocycles
     ρ.coboundaries (cochainComplexXIso ρ) (mem_cocycles_iff_d_inv ρ)
     (mem_coboundaries_iff_exists_d ρ) k z w
@@ -924,7 +935,7 @@ theorem subsingleton_cohomology_one_of_compact (ρ : SmoothRep I G V) :
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   obtain ⟨z, rfl⟩ := ρ.cohomologyMk_surjective 1 x
   rw [ρ.cohomologyMk_eq_zero_iff 1 z, ρ.coboundaries_succ 0, LinearMap.mem_range]
-  obtain ⟨v, hv⟩ := ρ.exists_primitive_of_compact z.2
+  obtain ⟨v, hv⟩ := ρ.exists_primitive_of_compact z.property
   exact ⟨SmoothCochain.zeroEquiv.symm v, hv⟩
 
 /-- **Smooth parametric compact Haar averaging.** For a compact smooth Lie group `G`, a Banach

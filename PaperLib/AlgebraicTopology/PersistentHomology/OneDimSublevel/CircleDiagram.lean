@@ -56,6 +56,9 @@ realizability.
   Discrete & Computational Geometry **37** (2007), no. 1, 103–120, doi:10.1007/s00454-006-1276-5.
 * Herbert Edelsbrunner and John Harer, *Computational Topology: An Introduction*,
   American Mathematical Society, Providence, RI, 2010.
+* Thomas Bonis, Frédéric Chazal, Bertrand Michel, Wojciech Reise, *Topological phase estimation
+  method for reparameterized periodic functions*, arXiv:2205.14390 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -84,7 +87,7 @@ private lemma plInterp_apply_vertex :
       field_simp [hne]; ring
     · obtain ⟨j, rfl⟩ := Fin.eq_castSucc_of_ne_last htop
       have hle : z j.castSucc ≤ z ⟨n, by omega⟩ :=
-        hz.monotone (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.2))
+        hz.monotone (Fin.mk_le_mk.mpr (Nat.le_of_lt_succ j.isLt))
       rw [ite_eq_left_iff.mpr fun hn ↦ (hn hle).elim]
       exact plInterp_apply_vertex (hz.comp fun _ _ h ↦ Fin.castSucc_lt_castSucc_iff.mpr h) j
 
@@ -139,7 +142,7 @@ private lemma plInterp_eq_on_Icc :
       · rw [ite_eq_right_iff.mpr fun hle ↦ (not_lt_of_ge hle hgt).elim]
     · obtain ⟨q, rfl⟩ := Fin.eq_castSucc_of_ne_last htop
       have hle_last : q.succ.castSucc ≤ (⟨n, by omega⟩ : Fin (n + 2)) :=
-        Fin.mk_le_mk.mpr (by have := q.2; omega)
+        Fin.mk_le_mk.mpr (by have := q.isLt; omega)
       rw [ite_eq_left_iff.mpr fun hn ↦ (hn (hx.2.trans (hz.monotone hle_last))).elim]
       exact plInterp_eq_on_Icc hz' q hx
 
@@ -213,7 +216,7 @@ private lemma plInterp_dist_le_of_seg {n : ℕ} {z : Fin (n + 1) → ℝ} {f : �
     mul_le_mul_of_nonneg_left h2 ht0]
 
 private noncomputable def dyadicPt (a b : ℝ) (k : ℕ) (i : Fin (2 ^ k + 1)) : ℝ :=
-  a + (b - a) * (i.1 : ℝ) / (2 ^ k : ℝ)
+  a + (b - a) * (i.val : ℝ) / (2 ^ k : ℝ)
 
 private lemma dyadicPt_zero (a b : ℝ) (k : ℕ) : dyadicPt a b k 0 = a := by simp [dyadicPt]
 
@@ -224,7 +227,7 @@ private lemma dyadicPt_last (a b : ℝ) (k : ℕ) : dyadicPt a b k (Fin.last (2 
 private lemma dyadicPt_mem_Icc {a b : ℝ} (hab : a ≤ b) (k : ℕ) (i : Fin (2 ^ k + 1)) :
     dyadicPt a b k i ∈ Set.Icc a b := by
   have hpos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-  have hi : (i.1 : ℝ) ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.le_of_lt_succ i.2
+  have hi : (i.val : ℝ) ≤ (2 : ℝ) ^ k := by exact_mod_cast Nat.le_of_lt_succ i.isLt
   refine ⟨le_add_of_nonneg_right (div_nonneg (mul_nonneg (by linarith) (Nat.cast_nonneg _))
     hpos.le), ?_⟩
   dsimp [dyadicPt]
@@ -745,7 +748,7 @@ private lemma exists_sorted_slot_equiv {D : LocallyFiniteDiagram} (hfin : D.supp
       (∀ k, (D.point (e k)).2 ≤ (D.point (e 0)).2) := by
   classical
   have hslot_fin : Finite D.Slot := by
-    let eSlot : D.Slot ≃ Σ p : hfin.toFinset, Fin (D.mult p.1) :=
+    let eSlot : D.Slot ≃ Σ p : hfin.toFinset, Fin (D.mult p.val) :=
       { toFun := fun ⟨p, k⟩ ↦ ⟨⟨p, hfin.mem_toFinset.mpr (Fin.pos k)⟩, k⟩
         invFun := fun ⟨⟨p, _⟩, k⟩ ↦ ⟨p, k⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl }
@@ -801,59 +804,59 @@ theorem exists_periodic_realizing_diagram {D : LocallyFiniteDiagram} (hfin : D.s
   -- Step 2: Build the alternating sawtooth sequence v with strictly distinct adjacent heights.
   let M := 2 * (K + 1); have hM_pos : (0 : ℝ) < (M : ℝ) := by positivity
   let v : Fin (M + 1) → ℝ := fun i ↦
-    if htop : i.1 = M then d₀
-    else if i.1 % 2 = 0 then (D.point (e ⟨i.1 / 2, by have := i.2; omega⟩)).2
-    else (D.point (e ⟨i.1 / 2, by have := i.2; omega⟩)).1
-  have hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.1, by omega⟩ = (D.point (e k)).2 := fun k ↦ by
+    if htop : i.val = M then d₀
+    else if i.val % 2 = 0 then (D.point (e ⟨i.val / 2, by have := i.isLt; omega⟩)).2
+    else (D.point (e ⟨i.val / 2, by have := i.isLt; omega⟩)).1
+  have hv_even : ∀ k : Fin (K + 1), v ⟨2 * k.val, by omega⟩ = (D.point (e k)).2 := fun k ↦ by
     dsimp [v]; split_ifs with htop hmod
     · omega
-    · have : (⟨2 * k.1 / 2, by omega⟩ : Fin (K + 1)) = k := Fin.ext (by dsimp; omega)
+    · have : (⟨2 * k.val / 2, by omega⟩ : Fin (K + 1)) = k := Fin.ext (by dsimp; omega)
       rw [this]
     · exfalso; exact hmod (by omega)
-  have hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.1 + 1, by omega⟩ = (D.point (e k)).1 := fun k ↦ by
+  have hv_odd : ∀ k : Fin (K + 1), v ⟨2 * k.val + 1, by omega⟩ = (D.point (e k)).1 := fun k ↦ by
     dsimp [v]; split_ifs with htop hmod
     · omega
     · exfalso; exact absurd hmod (by omega)
-    · have : (⟨(2 * k.1 + 1) / 2, by omega⟩ : Fin (K + 1)) = k := Fin.ext (by dsimp; omega)
+    · have : (⟨(2 * k.val + 1) / 2, by omega⟩ : Fin (K + 1)) = k := Fin.ext (by dsimp; omega)
       rw [this]
   have hv_last : v (Fin.last M) = d₀ := by
     dsimp [v, Fin.last]; exact dite_eq_left_iff.mpr fun htop ↦ (htop rfl).elim
   have hv0 : v 0 = d₀ := by
     have h0 := hv_even 0; rw [he0] at h0; exact h0
   have hv_bdd : ∀ i, b₀ ≤ v i ∧ v i ≤ d₀ := fun i ↦ by
-    by_cases htop : i.1 = M
+    by_cases htop : i.val = M
     · rw [show i = Fin.last M from Fin.ext htop, hv_last]
       exact ⟨(D.lt_of_mem_supp hp₀).le, le_rfl⟩
-    · let k : Fin (K + 1) := ⟨i.1 / 2, by have := i.2; omega⟩
+    · let k : Fin (K + 1) := ⟨i.val / 2, by have := i.isLt; omega⟩
       obtain ⟨hb, hd⟩ := hbnd _ (D.point_mem_supp (e k))
       have hlt := D.point_fst_lt_snd (e k)
-      rcases Nat.mod_two_eq_zero_or_one i.1 with hm | hm
-      · rw [show i = ⟨2 * k.1, by omega⟩ from Fin.ext (by dsimp [k]; omega), hv_even]
+      rcases Nat.mod_two_eq_zero_or_one i.val with hm | hm
+      · rw [show i = ⟨2 * k.val, by omega⟩ from Fin.ext (by dsimp [k]; omega), hv_even]
         exact ⟨hb.trans hlt.le, hd⟩
-      · rw [show i = ⟨2 * k.1 + 1, by omega⟩ from Fin.ext (by dsimp [k]; omega), hv_odd]
+      · rw [show i = ⟨2 * k.val + 1, by omega⟩ from Fin.ext (by dsimp [k]; omega), hv_odd]
         exact ⟨hb, hlt.le.trans hd⟩
   have hv_grid : gridDiagram v = D := gridDiagram_alternating_eq e h_mono h_max hv_even hv_odd
     (by rw [show (⟨2 * (K + 1), by omega⟩ : Fin (M + 1)) = Fin.last M from rfl, hv_last, he0])
   have hv_ne : ∀ j : Fin M, v j.castSucc ≠ v j.succ := fun j ↦ by
-    have hjm : j.1 < 2 * (K + 1) := j.2
-    let k : Fin (K + 1) := ⟨j.1 / 2, by omega⟩
-    have hk_eq : k.1 = j.1 / 2 := rfl
-    rcases Nat.mod_two_eq_zero_or_one j.1 with hm | hm
-    · have h1 : j.castSucc = ⟨2 * k.1, by omega⟩ := Fin.ext (by dsimp [Fin.castSucc]; omega)
-      have h2 : j.succ = ⟨2 * k.1 + 1, by omega⟩ := Fin.ext (by dsimp [Fin.succ]; omega)
+    have hjm : j.val < 2 * (K + 1) := j.isLt
+    let k : Fin (K + 1) := ⟨j.val / 2, by omega⟩
+    have hk_eq : k.val = j.val / 2 := rfl
+    rcases Nat.mod_two_eq_zero_or_one j.val with hm | hm
+    · have h1 : j.castSucc = ⟨2 * k.val, by omega⟩ := Fin.ext (by dsimp [Fin.castSucc]; omega)
+      have h2 : j.succ = ⟨2 * k.val + 1, by omega⟩ := Fin.ext (by dsimp [Fin.succ]; omega)
       rw [h1, h2, hv_even, hv_odd]; exact (D.point_fst_lt_snd (e k)).ne'
-    · have h1 : j.castSucc = ⟨2 * k.1 + 1, by omega⟩ := Fin.ext (by dsimp [Fin.castSucc]; omega)
+    · have h1 : j.castSucc = ⟨2 * k.val + 1, by omega⟩ := Fin.ext (by dsimp [Fin.castSucc]; omega)
       rw [h1, hv_odd]
-      by_cases htop : j.1 + 1 = M
+      by_cases htop : j.val + 1 = M
       · rw [show j.succ = Fin.last M from Fin.ext htop, hv_last]
         exact ((D.point_fst_lt_snd (e k)).trans_le (hbnd _ (D.point_mem_supp (e k))).2).ne
-      · let k' : Fin (K + 1) := ⟨k.1 + 1, by omega⟩
-        have h2 : j.succ = ⟨2 * k'.1, by omega⟩ := Fin.ext (by dsimp [k', Fin.succ]; omega)
+      · let k' : Fin (K + 1) := ⟨k.val + 1, by omega⟩
+        have h2 : j.succ = ⟨2 * k'.val, by omega⟩ := Fin.ext (by dsimp [k', Fin.succ]; omega)
         rw [h2, hv_even]
-        exact ((h_mono (Fin.mk_le_mk.mpr (Nat.le_succ k.1))).trans_lt
+        exact ((h_mono (Fin.mk_le_mk.mpr (Nat.le_succ k.val))).trans_lt
           (D.point_fst_lt_snd (e k'))).ne
   -- Step 3: Interpolate v uniformly on [0, 1], extend 1-periodically, and verify properties.
-  let z : Fin (M + 1) → ℝ := fun i ↦ (i.1 : ℝ) / (M : ℝ)
+  let z : Fin (M + 1) → ℝ := fun i ↦ (i.val : ℝ) / (M : ℝ)
   have hz0 : z 0 = 0 := by simp [z]
   have hzn : z (Fin.last M) = 1 := by dsimp [z, Fin.last]; exact div_self hM_pos.ne'
   have hz : StrictMono z := fun i j hij ↦ div_lt_div_of_pos_right (Nat.cast_lt.mpr hij) hM_pos

@@ -584,16 +584,16 @@ private theorem survivalFun_twoExpMixture_cross_sub {s t δ : ℝ}
     survivalFun_twoExpMixture_of_nonneg hs,
     survivalFun_twoExpMixture_of_nonneg (add_nonneg hs hδ),
     survivalFun_twoExpMixture_of_nonneg ht]
-  have hu2 : Real.exp (-2 * s) = Real.exp (-s) ^ 2 := by rw [← Real.exp_nat_mul]; congr 1; ring
-  have hv2 : Real.exp (-2 * t) = Real.exp (-t) ^ 2 := by rw [← Real.exp_nat_mul]; congr 1; ring
+  have hu2 : Real.exp (-2 * s) = Real.exp (-s) ^ 2 := by rw [← Real.exp_natCast_mul]; congr 1; ring
+  have hv2 : Real.exp (-2 * t) = Real.exp (-t) ^ 2 := by rw [← Real.exp_natCast_mul]; congr 1; ring
   have hsd : Real.exp (-(s + δ)) = Real.exp (-s) * Real.exp (-δ) := by rw [neg_add, Real.exp_add]
   have htd : Real.exp (-(t + δ)) = Real.exp (-t) * Real.exp (-δ) := by rw [neg_add, Real.exp_add]
   have hsd2 : Real.exp (-2 * (s + δ)) = Real.exp (-s) ^ 2 * Real.exp (-δ) ^ 2 := by
     rw [show -2 * (s + δ) = -2 * s + -2 * δ by ring, Real.exp_add, hu2,
-      show -2 * δ = ((2 : ℕ) : ℝ) * (-δ) by push_cast; ring, Real.exp_nat_mul]
+      show -2 * δ = ((2 : ℕ) : ℝ) * (-δ) by push_cast; ring, Real.exp_natCast_mul]
   have htd2 : Real.exp (-2 * (t + δ)) = Real.exp (-t) ^ 2 * Real.exp (-δ) ^ 2 := by
     rw [show -2 * (t + δ) = -2 * t + -2 * δ by ring, Real.exp_add, hv2,
-      show -2 * δ = ((2 : ℕ) : ℝ) * (-δ) by push_cast; ring, Real.exp_nat_mul]
+      show -2 * δ = ((2 : ℕ) : ℝ) * (-δ) by push_cast; ring, Real.exp_natCast_mul]
   rw [hu2, hv2, hsd, htd, hsd2, htd2]; ring
 
 /-- The exponential mixture `twoExpMixture` satisfies `IsDFR`. -/

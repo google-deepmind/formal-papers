@@ -458,8 +458,8 @@ theorem isLocalization_away (s : A) [Algebra A B] [IsScalarTower k A B] [IsLocal
     (map (IsScalarTower.toAlgHom k A B)).toRingHom.toAlgebra
   set s₀ := algebraMap A (ArcAlgebra k A) s
   let e : Localization.Away s₀ ≃ₐ[ArcAlgebra k A] ArcAlgebra k B :=
-    { (localizationAwayEquiv (k := k) (B := B) s).toRingEquiv with
-      commutes' x := localizationAwayEquiv_algebraMap (B := B) s x }
+    AlgEquiv.ofCommutes (localizationAwayEquiv (k := k) (B := B) s).toRingEquiv
+      fun x ↦ localizationAwayEquiv_algebraMap (B := B) s x
   exact IsLocalization.isLocalization_of_algEquiv (Submonoid.powers s₀) e
 
 variable (k) in
@@ -577,9 +577,9 @@ theorem truncComp_bijective [Algebra.FormallyEtale k A] {m : ℕ} (hm : 1 ≤ m)
 private theorem truncCoeff_zero_of_lift {m : ℕ} (hm : 1 ≤ m)
     {ψ₀ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ m)}
     (ψ : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀}) (a : A) :
-    AdjoinRoot.truncCoeff (m + 1) 0 (ψ.1 a) = AdjoinRoot.truncCoeff m 0 (ψ₀ a) := by
+    AdjoinRoot.truncCoeff (m + 1) 0 (ψ.val a) = AdjoinRoot.truncCoeff m 0 (ψ₀ a) := by
   rw [← AdjoinRoot.truncCoeff_truncQuot_of_lt (Nat.le_succ m) (by omega),
-    ← AdjoinRoot.truncStep_def, ← truncComp_apply, ψ.2]
+    ← AdjoinRoot.truncStep_def, ← truncComp_apply, ψ.property]
 
 /-- Perturbation `ψ + D(-) · t̄^m` of a lift `ψ ∈ Θ_m⁻¹(ψ₀)` by `D : Der_k(A, R)`. -/
 def addDerivationToLift {m : ℕ} (hm : 1 ≤ m) {ψ₀ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ m)} [Module A R]
@@ -587,7 +587,7 @@ def addDerivationToLift {m : ℕ} (hm : 1 ≤ m) {ψ₀ : A →ₐ[k] AdjoinRoot
     (ψ : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀}) :
     {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀} := by
   refine ⟨{
-    toFun a := ψ.1 a + algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m
+    toFun a := ψ.val a + algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m
     map_one' := by simp
     map_mul' a b := by
       have hsq : AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m *
@@ -597,12 +597,12 @@ def addDerivationToLift {m : ℕ} (hm : 1 ≤ m) {ψ₀ : A →ₐ[k] AdjoinRoot
             AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) *
           (algebraMap R _ (D b) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) = 0 := by
         rw [mul_mul_mul_comm, hsq, mul_zero]
-      have ha : ψ.1 a * (algebraMap R _ (D b) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) =
+      have ha : ψ.val a * (algebraMap R _ (D b) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) =
           algebraMap R _ (a • D b) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := by
         rw [AdjoinRoot.mul_algebraMap_mul_root_pow_self, truncCoeff_zero_of_lift hm ψ, hsmul]
-      have hb : (algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) * ψ.1 b =
+      have hb : (algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) * ψ.val b =
           algebraMap R _ (b • D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := by
-        rw [mul_comm _ (ψ.1 b), AdjoinRoot.mul_algebraMap_mul_root_pow_self,
+        rw [mul_comm _ (ψ.val b), AdjoinRoot.mul_algebraMap_mul_root_pow_self,
           truncCoeff_zero_of_lift hm ψ, hsmul]
       rw [map_mul, Derivation.leibniz, map_add, add_mul, mul_add, add_mul, add_mul, ha, hb, hdd]
       ring
@@ -611,25 +611,27 @@ def addDerivationToLift {m : ℕ} (hm : 1 ≤ m) {ψ₀ : A →ₐ[k] AdjoinRoot
     commutes' c := by simp }, AlgHom.ext fun a ↦ ?_⟩
   simp only [truncComp_apply, AlgHom.coe_mk, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk,
     map_add, map_mul, AdjoinRoot.truncStep_root_pow_self, mul_zero, add_zero]
-  exact DFunLike.congr_fun ψ.2 a
+  exact DFunLike.congr_fun ψ.property a
 
 /-- Evaluation formula for the perturbed lift `addDerivationToLift`. -/
 @[simp, grind =] theorem addDerivationToLift_coe_apply {m : ℕ} (hm : 1 ≤ m)
     {ψ₀ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ m)} [Module A R]
     (hsmul : ∀ (a : A) (r : R), a • r = AdjoinRoot.truncCoeff m 0 (ψ₀ a) * r) (D : Derivation k A R)
     (ψ : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀}) (a : A) :
-    (addDerivationToLift hm hsmul D ψ).1 a =
-      ψ.1 a + algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := rfl
+    (addDerivationToLift hm hsmul D ψ).val a =
+      ψ.val a + algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := rfl
 
 private theorem sub_lift_eq_mul_root_pow {m : ℕ} {ψ₀ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ m)}
     (ψ₂ ψ₁ : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀})
-    (x : A) : ψ₂.1 x - ψ₁.1 x = algebraMap R _ (AdjoinRoot.truncCoeff (m + 1) m (ψ₂.1 x - ψ₁.1 x)) *
+    (x : A) :
+    ψ₂.val x - ψ₁.val x =
+      algebraMap R _ (AdjoinRoot.truncCoeff (m + 1) m (ψ₂.val x - ψ₁.val x)) *
         AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := by
-  have hx : ψ₂.1 x - ψ₁.1 x ∈ RingHom.ker (AdjoinRoot.truncStep (R := R) m).toRingHom := by
+  have hx : ψ₂.val x - ψ₁.val x ∈ RingHom.ker (AdjoinRoot.truncStep (R := R) m).toRingHom := by
     rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_sub,
-      ← truncComp_apply, ← truncComp_apply, ψ₂.2, ψ₁.2, sub_self]
+      ← truncComp_apply, ← truncComp_apply, ψ₂.property, ψ₁.property, sub_self]
   have heq := congrArg Subtype.val
-    ((AdjoinRoot.kerTruncStepEquiv (R := R) m).apply_symm_apply ⟨ψ₂.1 x - ψ₁.1 x, hx⟩)
+    ((AdjoinRoot.kerTruncStepEquiv (R := R) m).apply_symm_apply ⟨ψ₂.val x - ψ₁.val x, hx⟩)
   rw [AdjoinRoot.kerTruncStepEquiv_symm_apply, AdjoinRoot.kerTruncStepEquiv_apply_coe] at heq
   exact heq.symm
 
@@ -639,23 +641,23 @@ def subLiftDerivation (m : ℕ) {ψ₀ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ m)
     (ψ₂ ψ₁ : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀})
     (hm : 1 ≤ m) : Derivation k A R where
   toLinearMap := ((AdjoinRoot.truncCoeff (R := R) (m + 1) m).restrictScalars k).comp
-      (ψ₂.1.toLinearMap - ψ₁.1.toLinearMap)
+      (ψ₂.val.toLinearMap - ψ₁.val.toLinearMap)
   map_one_eq_zero' := by simp
   leibniz' a b := by
     have hker := fun x : A ↦ sub_lift_eq_mul_root_pow ψ₂ ψ₁ x
-    have hmul : ψ₂.1 (a * b) - ψ₁.1 (a * b) =
-        algebraMap R _ (a • AdjoinRoot.truncCoeff (m + 1) m (ψ₂.1 b - ψ₁.1 b) +
-          b • AdjoinRoot.truncCoeff (m + 1) m (ψ₂.1 a - ψ₁.1 a)) *
+    have hmul : ψ₂.val (a * b) - ψ₁.val (a * b) =
+        algebraMap R _ (a • AdjoinRoot.truncCoeff (m + 1) m (ψ₂.val b - ψ₁.val b) +
+          b • AdjoinRoot.truncCoeff (m + 1) m (ψ₂.val a - ψ₁.val a)) *
           AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := by
-      calc ψ₂.1 (a * b) - ψ₁.1 (a * b)
-          = ψ₂.1 a * (ψ₂.1 b - ψ₁.1 b) + (ψ₂.1 a - ψ₁.1 a) * ψ₁.1 b := by
+      calc ψ₂.val (a * b) - ψ₁.val (a * b)
+          = ψ₂.val a * (ψ₂.val b - ψ₁.val b) + (ψ₂.val a - ψ₁.val a) * ψ₁.val b := by
               rw [map_mul, map_mul]; ring
-        _ = ψ₂.1 a * (algebraMap R _ (AdjoinRoot.truncCoeff (m + 1) m (ψ₂.1 b - ψ₁.1 b)) *
+        _ = ψ₂.val a * (algebraMap R _ (AdjoinRoot.truncCoeff (m + 1) m (ψ₂.val b - ψ₁.val b)) *
               AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) +
-            (algebraMap R _ (AdjoinRoot.truncCoeff (m + 1) m (ψ₂.1 a - ψ₁.1 a)) *
-              AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) * ψ₁.1 b := by rw [← hker b, ← hker a]
+            (algebraMap R _ (AdjoinRoot.truncCoeff (m + 1) m (ψ₂.val a - ψ₁.val a)) *
+              AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m) * ψ₁.val b := by rw [← hker b, ← hker a]
         _ = _ := by
-              rw [AdjoinRoot.mul_algebraMap_mul_root_pow_self, mul_comm _ (ψ₁.1 b),
+              rw [AdjoinRoot.mul_algebraMap_mul_root_pow_self, mul_comm _ (ψ₁.val b),
                 AdjoinRoot.mul_algebraMap_mul_root_pow_self, truncCoeff_zero_of_lift hm ψ₂ a,
                 truncCoeff_zero_of_lift hm ψ₁ b, ← hsmul, ← hsmul, map_add, add_mul]
     have happ := congrArg (AdjoinRoot.truncCoeff (m + 1) m) hmul
@@ -667,7 +669,8 @@ def subLiftDerivation (m : ℕ) {ψ₀ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ m)
     (hsmul : ∀ (a : A) (r : R), a • r = AdjoinRoot.truncCoeff m 0 (ψ₀ a) * r)
     (ψ₂ ψ₁ : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀})
     (hm : 1 ≤ m) (a : A) :
-    subLiftDerivation m hsmul ψ₂ ψ₁ hm a = AdjoinRoot.truncCoeff (m + 1) m (ψ₂.1 a - ψ₁.1 a) := rfl
+    subLiftDerivation m hsmul ψ₂ ψ₁ hm a =
+      AdjoinRoot.truncCoeff (m + 1) m (ψ₂.val a - ψ₁.val a) := rfl
 
 /-- Explicit torsor bijection `Der_k(A, R) ≃ Θ_m⁻¹(ψ₀)` around any base lift `ψ`. -/
 def derivationEquivTruncFiber {m : ℕ} (hm : 1 ≤ m)
@@ -688,8 +691,8 @@ def derivationEquivTruncFiber {m : ℕ} (hm : 1 ≤ m)
     {ψ₀ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ m)} [Module A R]
     (hsmul : ∀ (a : A) (r : R), a • r = AdjoinRoot.truncCoeff m 0 (ψ₀ a) * r)
     (ψ : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀})
-    (D : Derivation k A R) (a : A) : (derivationEquivTruncFiber hm hsmul ψ D).1 a =
-      ψ.1 a + algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := rfl
+    (D : Derivation k A R) (a : A) : (derivationEquivTruncFiber hm hsmul ψ D).val a =
+      ψ.val a + algebraMap R _ (D a) * AdjoinRoot.root ((X : R[X]) ^ (m + 1)) ^ m := rfl
 
 /-- Inverse evaluation formula for `derivationEquivTruncFiber`. -/
 @[simp, grind =] theorem derivationEquivTruncFiber_symm_apply {m : ℕ} (hm : 1 ≤ m)
@@ -697,7 +700,7 @@ def derivationEquivTruncFiber {m : ℕ} (hm : 1 ≤ m)
     (hsmul : ∀ (a : A) (r : R), a • r = AdjoinRoot.truncCoeff m 0 (ψ₀ a) * r)
     (ψ ψ' : {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀}) (a : A) :
     ((derivationEquivTruncFiber hm hsmul ψ).symm ψ') a =
-      AdjoinRoot.truncCoeff (m + 1) m (ψ'.1 a - ψ.1 a) := rfl
+      AdjoinRoot.truncCoeff (m + 1) m (ψ'.val a - ψ.val a) := rfl
 
 /-- `AddTorsor` structure under `Der_k(A, R)` on any nonempty fiber `Θ_m⁻¹(ψ₀)` for `m ≥ 1`. -/
 @[instance_reducible]
@@ -708,11 +711,11 @@ def truncFiberAddTorsor {m : ℕ} (hm : 1 ≤ m) (ψ₀ : A →ₐ[k] AdjoinRoot
       {ψ : A →ₐ[k] AdjoinRoot ((X : R[X]) ^ (m + 1)) // truncComp k m A R ψ = ψ₀} where
   vadd := addDerivationToLift hm hsmul
   zero_vadd ψ := Subtype.ext <| AlgHom.ext fun a ↦ by
-    change (addDerivationToLift hm hsmul 0 ψ).1 a = ψ.1 a
+    change (addDerivationToLift hm hsmul 0 ψ).val a = ψ.val a
     rw [addDerivationToLift_coe_apply, zero_apply, map_zero, zero_mul, add_zero]
   add_vadd D₁ D₂ ψ := Subtype.ext <| AlgHom.ext fun a ↦ by
-    change (addDerivationToLift hm hsmul (D₁ + D₂) ψ).1 a =
-      (addDerivationToLift hm hsmul D₁ (addDerivationToLift hm hsmul D₂ ψ)).1 a
+    change (addDerivationToLift hm hsmul (D₁ + D₂) ψ).val a =
+      (addDerivationToLift hm hsmul D₁ (addDerivationToLift hm hsmul D₂ ψ)).val a
     simp only [addDerivationToLift_coe_apply, FunLike.coe_add, Pi.add_apply, map_add, add_mul]; ring
   vsub ψ' ψ := subLiftDerivation m hsmul ψ' ψ hm
   vsub_vadd' ψ' ψ := (derivationEquivTruncFiber hm hsmul ψ).right_inv ψ'

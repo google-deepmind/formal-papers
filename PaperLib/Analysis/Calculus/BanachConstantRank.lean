@@ -48,6 +48,12 @@ reusable extensions in arbitrary real Banach spaces:
   `Calculus.lyusternik_curve_of_mem_ker`,
   `Calculus.blot_lagrange_multiplier`,
   `Calculus.exists_lp_two_constant_rank_witness`.
+
+## References
+
+* Ewa M. Bednarczuk, Krzysztof W. Leśniewski, Krzysztof E. Rutkowski, *Abadie condition for
+  infinite programming problems under Relaxed Constant Rank Constraint Qualification Plus*,
+  arXiv:2112.07460 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -531,11 +537,11 @@ theorem exists_lp_two_constant_rank_witness :
   have hP_e₀ : P e₀ = 0 := by
     ext k
     change (e₀ - e₀ 0 • e₀) k = 0
-    rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     simp [e₀, lp.single_apply]
   have hc0P : ∀ x : ℓ^2(ℕ, ℝ), c₀ (P x) = 0 := fun x ↦ by
     change (x - x 0 • e₀) 0 = 0
-    rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+    rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     simp [e₀, lp.single_apply]
   have hP_idem : ∀ x : ℓ^2(ℕ, ℝ), P (P x) = P x := fun x ↦ by
     change P x - c₀ (P x) • e₀ = P x
@@ -579,7 +585,7 @@ theorem exists_lp_two_constant_rank_witness :
     change P (P v) + (2 * c₁ x) • (c₁ (P v) • e₀) = P v + (2 * c₁ x) • (c₁ v • e₀)
     have hc1P : c₁ (P v) = c₁ v := by
       change (v - v 0 • e₀) 1 = v 1
-      rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul]
+      rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
       simp [e₀, lp.single_apply]
     rw [hP_idem, hc1P]
 

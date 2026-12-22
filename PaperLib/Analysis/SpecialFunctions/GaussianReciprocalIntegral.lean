@@ -30,6 +30,12 @@ $\int_0^1 \exp(-b^2 / u^2)\,\mathrm{d}u$.
 - `Real.integral_Ioc_zero_one_exp_neg_div_sq`: degenerate ($a = 0$) unit-interval evaluation
   $\int_0^1 \exp(-b^2 / u^2)\,\mathrm{d}u = e^{-b^2} - \sqrt{\pi}\,b\,\mathrm{erfc}(b)$ for
   $b \ge 0$.
+
+## References
+
+* Ken Yamamoto, Takashi Bando, Hirokazu Yanagawa, Yoshihiro Yamazaki, *Deformation of power law
+  in the double Pareto distribution using uniformly distributed observation time*,
+  arXiv:2403.12091 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

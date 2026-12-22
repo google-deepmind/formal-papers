@@ -33,6 +33,11 @@ admissibility for $u < 0$.
   `DiscreteConformal.isHyperTriAdmissible_of_thurston`,
   `DiscreteConformal.isHyperTriAdmissible_of_circlePacking`: exact Gram polynomial expansion,
   quantitative lower/upper bounds, and unconditional Thurston admissibility.
+
+## References
+
+* Xu Xu, *Deformation of discrete conformal structures on surfaces*, arXiv:2312.02484 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

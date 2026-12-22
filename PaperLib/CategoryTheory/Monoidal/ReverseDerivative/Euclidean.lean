@@ -132,6 +132,8 @@ additive/ordered-ring equivalences for global elements (`pointEquiv`, `scalarEqu
   DOI: `10.1017/CBO9780511550812`.
 * E. Riehl, *Category Theory in Context*, Dover Publications, 2017.
   ISBN: `048680903X`.
+* Dan Shiebler, *Generalized Optimization: A First Step Towards Category Theoretic Learning
+  Theory*, arXiv:2109.10262 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 

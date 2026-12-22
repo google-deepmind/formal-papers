@@ -26,6 +26,11 @@ certificate construction for matrices satisfying the Restricted Isometry Propert
    $(A^\top u)_T = c_T$, $|(A^\top u)_i| \le \frac{\delta}{(1-2\delta)\sqrt{k}}\|c\|_2$ for
    $i \notin T$, and $\|u\|_2 \le \frac{\sqrt{1-\delta}}{1-2\delta}\|c\|_2$ (specializing to
    $\|u\|_2 \le 3\|c\|_2$ when $k = |T| \ge 1$ and $\delta \le 1/3$).
+
+## References
+
+* Kiril Bangachev, Guy Bresler, Jonathan Kogan, Yury Polyanskiy, *Is Dimensionality a Barrier
+  for Retrieval Models?*, arXiv:2605.23556 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,10 +220,10 @@ private lemma exists_top_subset_of_finset [DecidableEq n] (s : ℕ) (h : n → �
     (R : Finset n) :
     ∃ B : Finset n, B ⊆ R ∧ B.card = min s R.card ∧
       ∀ i ∈ B, ∀ j ∈ R \ B, |h j| ≤ |h i| := by
-  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport s (fun i : R ↦ h i.1)
+  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport s (fun i : R ↦ h i.val)
   obtain ⟨hScard, hSmax⟩ := isTopMagnitudeSupport_iff.mp hS
   refine ⟨S.map (Function.Embedding.subtype _), fun x hx ↦ ?_, ?_, fun i hi j hj ↦ ?_⟩
-  · rcases Finset.mem_map.mp hx with ⟨a, _, rfl⟩; exact a.2
+  · rcases Finset.mem_map.mp hx with ⟨a, _, rfl⟩; exact a.property
   · rw [Finset.card_map, hScard, Fintype.card_coe]
   · rcases Finset.mem_map.mp hi with ⟨a, haS, rfl⟩
     rcases Finset.mem_sdiff.mp hj with ⟨hjR, hjB⟩
@@ -377,21 +382,21 @@ theorem IsRestrictedIsometry.exists_dualCertificate
   let st₀ : DualStepState m n := ⟨T, c, w₀⟩
   have inv₀ : DualStepInv A k δ T st₀ := by
     refine ⟨hT, hc, ?_, hw₀_norm, ?_⟩
-    · intro i hi; rw [Finset.union_idempotent] at hi; exact hw₀_exact i hi
-    · intro J hd hc'; rw [Finset.union_idempotent] at hd hc'; exact hw₀_leak J hd hc'
+    · intro i hi; rw [union_self] at hi; exact hw₀_exact i hi
+    · intro J hd hc'; rw [union_self] at hd hc'; exact hw₀_leak J hd hc'
   let stepPair (p : { st : DualStepState m n // DualStepInv A k δ T st }) :
       { nxt : { st : DualStepState m n // DualStepInv A k δ T st } //
-        DualStepRel A k δ T p.1 nxt.1 } :=
-    let h := dualStep_succ hA hδ1 hT p.1 p.2
+        DualStepRel A k δ T p.val nxt.val } :=
+    let h := dualStep_succ hA hδ1 hT p.val p.property
     ⟨⟨Classical.choose h, (Classical.choose_spec h).1⟩, (Classical.choose_spec h).2⟩
   let seq : ℕ → { st : DualStepState m n // DualStepInv A k δ T st } :=
-    Nat.rec ⟨st₀, inv₀⟩ fun (_ : ℕ) prev ↦ (stepPair prev).1
-  let hinv : ∀ r, DualStepInv A k δ T (seq r).1 := fun r ↦ (seq r).2
-  let hrel : ∀ r, DualStepRel A k δ T (seq r).1 (seq (r + 1)).1 :=
-    fun r ↦ (stepPair (seq r)).2
-  let T_seq : ℕ → Finset n := fun r ↦ (seq r).1.T_curr
-  let b_seq : ℕ → n → ℝ := fun r ↦ (seq r).1.b_curr
-  let w_seq : ℕ → m → ℝ := fun r ↦ (seq r).1.w_curr
+    Nat.rec ⟨st₀, inv₀⟩ fun (_ : ℕ) prev ↦ (stepPair prev).val
+  let hinv : ∀ r, DualStepInv A k δ T (seq r).val := fun r ↦ (seq r).property
+  let hrel : ∀ r, DualStepRel A k δ T (seq r).val (seq (r + 1)).val :=
+    fun r ↦ (stepPair (seq r)).property
+  let T_seq : ℕ → Finset n := fun r ↦ (seq r).val.T_curr
+  let b_seq : ℕ → n → ℝ := fun r ↦ (seq r).val.b_curr
+  let w_seq : ℕ → m → ℝ := fun r ↦ (seq r).val.w_curr
   have h1mδ : 0 < 1 - δ := sub_pos.mpr hδ1
   have h1m2δ : 0 < 1 - 2 * δ := by linarith
   let q : ℝ := δ / (1 - δ)

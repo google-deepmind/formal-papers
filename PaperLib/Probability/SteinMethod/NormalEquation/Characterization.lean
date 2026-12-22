@@ -4,7 +4,9 @@ public import PaperLib.Probability.SteinMethod.NormalEquation.Basic
 
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Stein's Characterization of Real Gaussian Measures

@@ -54,6 +54,8 @@ groups `G`:
   Cambridge University Press, 2006.
 * T. Schoen and O. Sisask, *Roth's theorem for four variables and additive structures in sums of
   sparse sets*, Forum Math. Sigma 4 (2016), e5.
+* Michael Jaber, Shachar Lovett, Anthony Ostuni, *Strong Bounds for Skew-Corner-Free Sets*,
+  arXiv:2404.07380 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -175,7 +177,7 @@ theorem exists_subspace_annihilating_finset_addChar
     (Fintype.bijective_iff_injective_and_card Φ).mpr ⟨hΦ_inj, hcard_dual⟩
   let e : (E →ₗ[F] F) ≃ AddChar E ℂ := Equiv.ofBijective Φ hΦ_bij
   let T : E →ₗ[F] (Λ → F) :=
-    { toFun := fun x γ ↦ e.symm γ.1 x
+    { toFun := fun x γ ↦ e.symm γ.val x
       map_add' := fun x y ↦ by
         ext γ
         simp

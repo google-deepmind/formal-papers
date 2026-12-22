@@ -44,6 +44,8 @@ $\mathbb{P}_{\mathbb{R}}(\mathbb{R}^3)$ in three regimes:
 - L. M. Kelly and W. O. J. Moser, *On the number of ordinary lines determined by $n$ points*,
   Canad. J. Math. **10** (1958), 210–219, DOI `10.4153/CJM-1958-024-6`.
 - E. Melchior, *Über Vielseite der projektiven Ebene*, Deutsche Math. **5** (1940), 461–475.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -88,15 +90,16 @@ theorem multiplicity_le_three_of_pointCountOfMultiplicity_two_eq_three
       hcell.isProjectiveArrangementCellulation).mp hm3).1
   obtain ⟨eL, eV, hinc⟩ := isCombIso_iff.mp hiso
   intro p hp
-  have hmult_eq : multiplicity 𝒜 p = multiplicity W.arrangement (eV ⟨p, hp⟩).1 := by
+  have hmult_eq : multiplicity 𝒜 p = multiplicity W.arrangement (eV ⟨p, hp⟩).val := by
     rw [multiplicity_def, multiplicity_def, ← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-    let eqv : ↥{L ∈ 𝒜 | p ∈ L} ≃ ↥{M ∈ W.arrangement | (eV ⟨p, hp⟩).1 ∈ M} :=
-      { toFun := fun L ↦ ⟨(eL ⟨L.1, L.2.1⟩).1, (eL ⟨L.1, L.2.1⟩).2,
-          (hinc ⟨p, hp⟩ ⟨L.1, L.2.1⟩).mp L.2.2⟩
-        invFun := fun M ↦ ⟨(eL.symm ⟨M.1, M.2.1⟩).1, (eL.symm ⟨M.1, M.2.1⟩).2, by
-          have h := (hinc ⟨p, hp⟩ (eL.symm ⟨M.1, M.2.1⟩)).mpr
+    let eqv : ↥{L ∈ 𝒜 | p ∈ L} ≃ ↥{M ∈ W.arrangement | (eV ⟨p, hp⟩).val ∈ M} :=
+      { toFun := fun L ↦ ⟨(eL ⟨L.val, L.property.1⟩).val, (eL ⟨L.val, L.property.1⟩).property,
+          (hinc ⟨p, hp⟩ ⟨L.val, L.property.1⟩).mp L.property.2⟩
+        invFun := fun M ↦ ⟨(eL.symm ⟨M.val, M.property.1⟩).val,
+            (eL.symm ⟨M.val, M.property.1⟩).property, by
+          have h := (hinc ⟨p, hp⟩ (eL.symm ⟨M.val, M.property.1⟩)).mpr
           rw [eL.apply_symm_apply] at h
-          exact h M.2.2⟩
+          exact h M.property.2⟩
         left_inv := fun L ↦ Subtype.ext (by dsimp; rw [Subtype.coe_eta, eL.symm_apply_apply])
         right_inv := fun M ↦ Subtype.ext (by dsimp; rw [Subtype.coe_eta, eL.apply_symm_apply]) }
     exact Nat.card_congr eqv
@@ -141,23 +144,24 @@ theorem csima_sawyer_of_nearPencil
   -- Every line `L ∈ S_p` meets `L₀` at a unique point `q L`, which is an ordinary vertex.
   have huniq : ∀ L ∈ S_p, ∃! q : X, q ∈ L ∧ q ∈ L₀ := fun L hL ↦
     harr' L hL.1 L₀ hL₀_mem (fun heq ↦ hp₀_notMem (heq ▸ hL.2))
-  let qFun : ↥S_p → X := fun L ↦ (huniq L.1 L.2).choose
-  have hq_mem_L : ∀ L : ↥S_p, qFun L ∈ L.1 := fun L ↦ (huniq L.1 L.2).choose_spec.1.1
-  have hq_mem_L₀ : ∀ L : ↥S_p, qFun L ∈ L₀ := fun L ↦ (huniq L.1 L.2).choose_spec.1.2
+  let qFun : ↥S_p → X := fun L ↦ (huniq L.val L.property).choose
+  have hq_mem_L : ∀ L : ↥S_p, qFun L ∈ L.val := fun L ↦ (huniq L.val L.property).choose_spec.1.1
+  have hq_mem_L₀ : ∀ L : ↥S_p, qFun L ∈ L₀ := fun L ↦ (huniq L.val L.property).choose_spec.1.2
   have hq_inj : Function.Injective qFun := by
     intro L₁ L₂ heq
     by_contra hne
-    have hne_val : L₁.1 ≠ L₂.1 := fun h ↦ hne (Subtype.ext h)
-    obtain ⟨_, -, hu⟩ := harr' L₁.1 L₁.2.1 L₂.1 L₂.2.1 hne_val
+    have hne_val : L₁.val ≠ L₂.val := fun h ↦ hne (Subtype.ext h)
+    obtain ⟨_, -, hu⟩ := harr' L₁.val L₁.property.1 L₂.val L₂.property.1 hne_val
     have hq_eq_p₀ : qFun L₁ = p₀ :=
-      (hu (qFun L₁) ⟨hq_mem_L L₁, heq ▸ hq_mem_L L₂⟩).trans (hu p₀ ⟨L₁.2.2, L₂.2.2⟩).symm
+      (hu (qFun L₁) ⟨hq_mem_L L₁, heq ▸ hq_mem_L L₂⟩).trans
+          (hu p₀ ⟨L₁.property.2, L₂.property.2⟩).symm
     exact hp₀_notMem (hq_eq_p₀ ▸ hq_mem_L₀ L₁)
   have hq_ord : ∀ L : ↥S_p, qFun L ∈ verticesOfMultiplicity 𝒜 2 := by
     intro L
-    have hne_L : L.1 ≠ L₀ := fun h ↦ hp₀_notMem (h ▸ L.2.2)
+    have hne_L : L.val ≠ L₀ := fun h ↦ hp₀_notMem (h ▸ L.property.2)
     refine mem_verticesOfMultiplicity_iff.mpr ⟨mem_vertices_iff.mpr
-      ⟨L.1, L.2.1, L₀, hL₀_mem, hne_L, hq_mem_L L, hq_mem_L₀ L⟩, ?_⟩
-    have hset : {M ∈ 𝒜 | qFun L ∈ M} = {L.1, L₀} := by
+      ⟨L.val, L.property.1, L₀, hL₀_mem, hne_L, hq_mem_L L, hq_mem_L₀ L⟩, ?_⟩
+    have hset : {M ∈ 𝒜 | qFun L ∈ M} = {L.val, L₀} := by
       ext M
       simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
       refine ⟨fun ⟨hM, hqM⟩ ↦ ?_, ?_⟩
@@ -173,7 +177,7 @@ theorem csima_sawyer_of_nearPencil
             ((huniq M hM_Sp).choose_spec.2 (qFun L) ⟨hqM, hq_mem_L₀ L⟩).symm
           exact congrArg Subtype.val (hq_inj hqeq)
       · rintro (rfl | rfl)
-        · exact ⟨L.2.1, hq_mem_L L⟩
+        · exact ⟨L.property.1, hq_mem_L L⟩
         · exact ⟨hL₀_mem, hq_mem_L₀ L⟩
     rw [multiplicity_def, hset, Set.ncard_pair hne_L]
   have hle : S_p.ncard ≤ pointCountOfMultiplicity 𝒜 2 := by
@@ -237,7 +241,7 @@ private lemma kmVertPt_injective : Function.Injective kmVertPt := by
 
 private lemma kellyMoser_has_kmInc :
     ∃ (eL : Fin 7 ≃ ↥kellyMoserArrangement) (eV : Fin 9 ≃ ↥(vertices kellyMoserArrangement)),
-      ∀ (j : Fin 9) (i : Fin 7), (eV j).1 ∈ (eL i).1 ↔ kmInc j i = true := by
+      ∀ (j : Fin 9) (i : Fin 7), (eV j).val ∈ (eL i).val ↔ kmInc j i = true := by
   let fL : Fin 7 → ↥kellyMoserArrangement :=
     fun i ↦ ⟨Projectivization.orthogonalLine (kellyMoserPoints i),
       mem_kellyMoserArrangement_iff.mpr ⟨i, rfl⟩⟩
@@ -317,8 +321,8 @@ private lemma isCombIso_kellyMoser_of_explicit
   refine isCombIso_iff.mpr ⟨eLA.symm.trans eLkm, eVA.symm.trans eVkm, fun p L ↦ ?_⟩
   simp only [Equiv.trans_apply]
   rw [hincKM (eVA.symm p) (eLA.symm L), ← hincA (eVA.symm p) (eLA.symm L)]
-  have hp_eq : Varr (eVA.symm p) = p.1 := congrArg Subtype.val (eVA.apply_symm_apply p)
-  have hL_eq : Larr (eLA.symm L) = L.1 := congrArg Subtype.val (eLA.apply_symm_apply L)
+  have hp_eq : Varr (eVA.symm p) = p.val := congrArg Subtype.val (eVA.apply_symm_apply p)
+  have hL_eq : Larr (eLA.symm L) = L.val := congrArg Subtype.val (eLA.apply_symm_apply L)
   rw [hp_eq, hL_eq]
 
 private lemma fin7_injective_of_pairwise_ne {α : Type*} {a0 a1 a2 a3 a4 a5 a6 : α}
@@ -554,11 +558,11 @@ theorem isCombIso_kellyMoserArrangement_of_ncard_seven_t2_three
   have hex_B : ∀ p ∈ ({o0, o1, o2} : Finset X), ∃ L ∈ Bfin,
       (hfinO.toFinset.filter fun q ↦ q ∈ L) = ({o0, o1, o2} : Finset X).erase p := by
     let f : ↥Bfin → ↥({o0, o1, o2} : Finset X) :=
-      fun L ↦ ⟨(hord_subset L.1 L.2).choose, (hord_subset L.1 L.2).choose_spec.1⟩
+      fun L ↦ ⟨(hord_subset L.val L.property).choose, (hord_subset L.val L.property).choose_spec.1⟩
     have hf_inj : Function.Injective f := fun L₁ L₂ h ↦ Subtype.ext <|
-      hmiss_inj L₁.1 L₁.2 L₂.1 L₂.2 (f L₁).1
-        (hord_subset L₁.1 L₁.2).choose_spec.2
-        ((congrArg Subtype.val h) ▸ (hord_subset L₂.1 L₂.2).choose_spec.2)
+      hmiss_inj L₁.val L₁.property L₂.val L₂.property (f L₁).val
+        (hord_subset L₁.val L₁.property).choose_spec.2
+        ((congrArg Subtype.val h) ▸ (hord_subset L₂.val L₂.property).choose_spec.2)
     have hf_surj : Function.Surjective f :=
       Finite.injective_iff_surjective_of_equiv
         (Fintype.equivOfCardEq (by simp [hBfin_card, ← hO_eq, hcardO_fin])) |>.mp hf_inj

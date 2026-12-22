@@ -68,6 +68,12 @@ inversion, non-$L$-stability, and failure of algebraic stability for $n \ge 2$.
   $(z + 2) / (2 - z)$, $A$-stability for all $n \ge 1$, non-$L$-stability, and non-algebraic
   stability for $n \ge 2$, together with $n = 1, 2, 3$, pole $z = 2$, and stability-separation
   witnesses.
+
+## References
+
+* Ivo Dravins, Marcel Koch, Victoria Griehl, Katharina Kormann, *Performance evaluation of
+  mixed-precision Runge-Kutta methods for the solution of partial differential equations*,
+  arXiv:2412.16638 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -86,26 +92,26 @@ implicit midpoint entry `a_{0,0} = 1 / 2`, each corrector stage `i = j + 1` uses
 `c_i = 1 / 2`. -/
 noncomputable def correctedMidpoint (n : ℕ) : ButcherTableau n where
   matrix := Matrix.of fun i j ↦
-    if (i.1 = 0 ∧ j.1 = 0) ∨ i.1 = j.1 + 1 then (1 / 2 : ℝ) else 0
-  weights := fun i ↦ if i.1 + 1 = n then 1 else 0
+    if (i.val = 0 ∧ j.val = 0) ∨ i.val = j.val + 1 then (1 / 2 : ℝ) else 0
+  weights := fun i ↦ if i.val + 1 = n then 1 else 0
   nodes := fun _ ↦ 1 / 2
 
 /-- Definitional unfolding of `correctedMidpoint`. -/
 lemma correctedMidpoint_def (n : ℕ) :
     correctedMidpoint n =
       ⟨Matrix.of fun i j ↦
-          if (i.1 = 0 ∧ j.1 = 0) ∨ i.1 = j.1 + 1 then (1 / 2 : ℝ) else 0,
-        fun i ↦ if i.1 + 1 = n then 1 else 0,
+          if (i.val = 0 ∧ j.val = 0) ∨ i.val = j.val + 1 then (1 / 2 : ℝ) else 0,
+        fun i ↦ if i.val + 1 = n then 1 else 0,
         fun _ ↦ 1 / 2⟩ := rfl
 
 /-- Entrywise evaluation of `(correctedMidpoint n).matrix`. -/
 @[simp, grind =] lemma correctedMidpoint_matrix_apply (n : ℕ) (i j : Fin n) :
     (correctedMidpoint n).matrix i j =
-      if (i.1 = 0 ∧ j.1 = 0) ∨ i.1 = j.1 + 1 then (1 / 2 : ℝ) else 0 := rfl
+      if (i.val = 0 ∧ j.val = 0) ∨ i.val = j.val + 1 then (1 / 2 : ℝ) else 0 := rfl
 
 /-- Componentwise evaluation of `(correctedMidpoint n).weights`. -/
 @[simp, grind =] lemma correctedMidpoint_weights_apply (n : ℕ) (i : Fin n) :
-    (correctedMidpoint n).weights i = if i.1 + 1 = n then 1 else 0 := rfl
+    (correctedMidpoint n).weights i = if i.val + 1 = n then 1 else 0 := rfl
 
 /-- Componentwise evaluation of `(correctedMidpoint n).nodes`. -/
 @[simp, grind =] lemma correctedMidpoint_nodes_apply (n : ℕ) (i : Fin n) :
@@ -121,20 +127,20 @@ theorem correctedMidpoint_one_eq_implicitMidpointTableau :
 
 private lemma correctedMidpoint_row_sum_eq_half {n : ℕ} (i : Fin n) :
     (∑ j : Fin n, (correctedMidpoint n).matrix i j) = 1 / 2 := by
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hi_pos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hi_pos
   · have hi_eq : i = ⟨0, i.pos⟩ := Fin.ext hi0
     rw [Finset.sum_eq_single ⟨0, i.pos⟩]
     · simp [hi0]
     · intro j _ hj
-      have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+      have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
       simp [hi0, hj0]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  · let j₀ : Fin n := ⟨i.1 - 1, by omega⟩
-    have hj₀_val : j₀.1 = i.1 - 1 := rfl
+  · let j₀ : Fin n := ⟨i.val - 1, by omega⟩
+    have hj₀_val : j₀.val = i.val - 1 := rfl
     rw [Finset.sum_eq_single j₀]
     · simp [hj₀_val, Nat.sub_add_cancel hi_pos]
     · intro j _ hj
-      have hj_ne : i.1 ≠ j.1 + 1 := fun h ↦ hj (Fin.ext (by omega))
+      have hj_ne : i.val ≠ j.val + 1 := fun h ↦ hj (Fin.ext (by omega))
       simp [hi_pos.ne', hj_ne]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
 
@@ -171,11 +177,11 @@ private lemma correctedMidpoint_sum_weights_eq_one {n : ℕ} [NeZero n] :
     (∑ i : Fin n, (correctedMidpoint n).weights i) = 1 := by
   have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
   let last : Fin n := ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩
-  have hlast : last.1 + 1 = n := Nat.sub_add_cancel hn
+  have hlast : last.val + 1 = n := Nat.sub_add_cancel hn
   rw [Finset.sum_eq_single last]
   · simp [hlast]
   · intro i _ hi
-    have hi_ne : i.1 + 1 ≠ n := fun h ↦ hi (Fin.ext (by dsimp [last]; omega))
+    have hi_ne : i.val + 1 ≠ n := fun h ↦ hi (Fin.ext (by dsimp [last]; omega))
     simp [hi_ne]
   · intro hmem; exact (hmem (Finset.mem_univ _)).elim
 
@@ -204,8 +210,8 @@ theorem correctedMidpoint_isDiagonallyImplicit (n : ℕ) :
     (correctedMidpoint n).IsDiagonallyImplicit := by
   rw [isDiagonallyImplicit_iff]
   intro i j hij
-  have hij_nat : i.1 < j.1 := Fin.lt_def.mp hij
-  have hcond : ¬ ((i.1 = 0 ∧ j.1 = 0) ∨ i.1 = j.1 + 1) := by omega
+  have hij_nat : i.val < j.val := Fin.lt_def.mp hij
+  have hcond : ¬ ((i.val = 0 ∧ j.val = 0) ∨ i.val = j.val + 1) := by omega
   simp [hcond]
 
 /-- For every `n ≥ 1`, `correctedMidpoint n` is not explicit (`a_{0,0} = 1 / 2 ≠ 0`). -/
@@ -344,12 +350,12 @@ theorem correctedMidpointIter_eq_self_of_fixedPt {f : E → E} {τ : ℝ} {u₀ 
 `correctedMidpointStep n f τ u₀ y₀`. -/
 theorem stageOut_correctedMidpointIter_eq (n : ℕ) [NeZero n] (f : E → E) (τ : ℝ) (u₀ y₀ : E) :
     (correctedMidpoint n).stageOut f τ u₀
-        (fun i : Fin n ↦ correctedMidpointIter f τ u₀ y₀ i.1) =
+        (fun i : Fin n ↦ correctedMidpointIter f τ u₀ y₀ i.val) =
       correctedMidpointStep n f τ u₀ y₀ := by
   have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.ne n)
   let last : Fin n := ⟨n - 1, Nat.sub_lt hn zero_lt_one⟩
-  have hlast_add : last.1 + 1 = n := Nat.sub_add_cancel hn
-  have hlast_val : last.1 = n - 1 := rfl
+  have hlast_add : last.val + 1 = n := Nat.sub_add_cancel hn
+  have hlast_val : last.val = n - 1 := rfl
   rw [stageOut_apply, correctedMidpointStep_apply]
   congr 1
   rw [Finset.sum_eq_single last]
@@ -357,7 +363,7 @@ theorem stageOut_correctedMidpointIter_eq (n : ℕ) [NeZero n] (f : E → E) (τ
       rw [correctedMidpoint_weights_apply, ite_eq_left hlast_add]
     rw [hlast_eq, hlast_val, one_smul]
   · intro i _ hi
-    have hi_ne : i.1 + 1 ≠ n := fun h ↦ hi (Fin.ext (by dsimp [last]; omega))
+    have hi_ne : i.val + 1 ≠ n := fun h ↦ hi (Fin.ext (by dsimp [last]; omega))
     rw [correctedMidpoint_weights_apply, ite_eq_right hi_ne, zero_smul]
   · intro hmem; exact (hmem (Finset.mem_univ _)).elim
 
@@ -367,27 +373,27 @@ iterate tuple `i ↦ correctedMidpointIter f τ u₀ y₀ i.1` is a Runge–Kutt
 theorem isStageSolution_correctedMidpoint_of_step1 (n : ℕ) [NeZero n] {f : E → E} {τ : ℝ}
     {u₀ y₀ : E} (hy₀ : y₀ = u₀ + (τ / 2) • f y₀) :
     (correctedMidpoint n).IsStageSolution f τ u₀
-      (fun i : Fin n ↦ correctedMidpointIter f τ u₀ y₀ i.1) := by
+      (fun i : Fin n ↦ correctedMidpointIter f τ u₀ y₀ i.val) := by
   rw [isStageSolution_iff_forall]
   intro i
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hi_pos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hi_pos
   · rw [Finset.sum_eq_single ⟨0, i.pos⟩]
     · simp only [correctedMidpoint_matrix_apply, hi0, and_self, true_or, ↓reduceIte,
         correctedMidpointIter_zero, smul_smul]
       rw [show τ * (1 / 2 : ℝ) = τ / 2 by ring, ← hy₀]
     · intro j _ hj
-      have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+      have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
       simp [hi0, hj0]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  · let prev : Fin n := ⟨i.1 - 1, by omega⟩
-    have hprev_val : prev.1 = i.1 - 1 := rfl
+  · let prev : Fin n := ⟨i.val - 1, by omega⟩
+    have hprev_val : prev.val = i.val - 1 := rfl
     rw [Finset.sum_eq_single prev]
     · simp only [correctedMidpoint_matrix_apply, hprev_val, Nat.sub_add_cancel hi_pos, or_true,
         ↓reduceIte, smul_smul]
       rw [show τ * (1 / 2 : ℝ) = τ / 2 by ring, ← correctedMidpointIter_succ,
         Nat.sub_add_cancel hi_pos]
     · intro j _ hj
-      have hj_ne : i.1 ≠ j.1 + 1 := fun h ↦ hj (Fin.ext (by dsimp [prev]; omega))
+      have hj_ne : i.val ≠ j.val + 1 := fun h ↦ hj (Fin.ext (by dsimp [prev]; omega))
       simp [hi_pos.ne', hj_ne]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
 
@@ -398,7 +404,7 @@ theorem isStageSolution_correctedMidpoint_iff (n : ℕ) [NeZero n] (f : E → E)
     (Y : Fin n → E) :
     (correctedMidpoint n).IsStageSolution f τ u₀ Y ↔
       Y 0 = u₀ + (τ / 2) • f (Y 0) ∧
-        ∀ i : Fin n, Y i = correctedMidpointIter f τ u₀ (Y 0) i.1 := by
+        ∀ i : Fin n, Y i = correctedMidpointIter f τ u₀ (Y 0) i.val := by
   refine ⟨fun hY ↦ ?_, fun ⟨h0, hall⟩ ↦ ?_⟩
   · have hcomp := isStageSolution_iff_forall.mp hY
     have h0_eq : Y 0 = u₀ + (τ / 2) • f (Y 0) := by
@@ -409,12 +415,12 @@ theorem isStageSolution_correctedMidpoint_iff (n : ℕ) [NeZero n] (f : E → E)
         rw [show τ * (1 / 2 : ℝ) = τ / 2 by ring] at h0_raw
         exact h0_raw.symm
       · intro j _ hj
-        have hj0 : j.1 ≠ 0 := fun h ↦ hj (Fin.ext h)
+        have hj0 : j.val ≠ 0 := fun h ↦ hj (Fin.ext h)
         simp [hj0]
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
     refine ⟨h0_eq, fun i ↦ ?_⟩
-    suffices hrec : ∀ k : ℕ, ∀ m : Fin n, m.1 = k →
-        Y m = correctedMidpointIter f τ u₀ (Y 0) m.1 from hrec i.1 i rfl
+    suffices hrec : ∀ k : ℕ, ∀ m : Fin n, m.val = k →
+        Y m = correctedMidpointIter f τ u₀ (Y 0) m.val from hrec i.val i rfl
     intro k
     induction k with
     | zero =>
@@ -425,7 +431,7 @@ theorem isStageSolution_correctedMidpoint_iff (n : ℕ) [NeZero n] (f : E → E)
     | succ r ih =>
       intro m hm
       let prev : Fin n := ⟨r, by omega⟩
-      have hprev_val : prev.1 = r := rfl
+      have hprev_val : prev.val = r := rfl
       have hm_raw := hcomp m
       rw [Finset.sum_eq_single prev] at hm_raw
       · simp only [correctedMidpoint_matrix_apply, hprev_val, hm, or_true, ↓reduceIte,
@@ -433,11 +439,11 @@ theorem isStageSolution_correctedMidpoint_iff (n : ℕ) [NeZero n] (f : E → E)
         rw [show τ * (1 / 2 : ℝ) = τ / 2 by ring, ih prev rfl] at hm_raw
         rw [hm, correctedMidpointIter_succ, ← hm_raw]
       · intro j _ hj
-        have hjr : j.1 ≠ r := fun h ↦ hj (Fin.ext h)
-        have hcond : ¬ ((m.1 = 0 ∧ j.1 = 0) ∨ m.1 = j.1 + 1) := by omega
+        have hjr : j.val ≠ r := fun h ↦ hj (Fin.ext h)
+        have hcond : ¬ ((m.val = 0 ∧ j.val = 0) ∨ m.val = j.val + 1) := by omega
         rw [correctedMidpoint_matrix_apply, ite_eq_right hcond, zero_smul]
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  · have hY_eq : Y = fun i : Fin n ↦ correctedMidpointIter f τ u₀ (Y 0) i.1 := funext hall
+  · have hY_eq : Y = fun i : Fin n ↦ correctedMidpointIter f τ u₀ (Y 0) i.val := funext hall
     rw [hY_eq]
     exact isStageSolution_correctedMidpoint_of_step1 n h0
 
@@ -466,7 +472,7 @@ theorem rkStep_correctedMidpoint_eq (n : ℕ) [NeZero n] {f : E → E} {L θ τ 
   change (correctedMidpoint n).stageOut f τ u₀ ((correctedMidpoint n).stages hf hL hθ hτ u₀) =
     correctedMidpointStep n f τ u₀ y_star
   rw [show (correctedMidpoint n).stages hf hL hθ hτ u₀ =
-    fun i : Fin n ↦ correctedMidpointIter f τ u₀ y_star i.1 from funext hall]
+    fun i : Fin n ↦ correctedMidpointIter f τ u₀ y_star i.val from funext hall]
   exact stageOut_correctedMidpointIter_eq n f τ u₀ y_star
 
 end StepwiseBanach
@@ -732,7 +738,7 @@ section ArbitraryStepAStability
 private lemma stabilityPencil_correctedMidpoint_apply (n : ℕ) (z : ℂ) (i j : Fin n) :
     (correctedMidpoint n).stabilityPencil z i j =
       (if i = j then 1 else 0) -
-        if (i.1 = 0 ∧ j.1 = 0) ∨ i.1 = j.1 + 1 then z / 2 else 0 := by
+        if (i.val = 0 ∧ j.val = 0) ∨ i.val = j.val + 1 then z / 2 else 0 := by
   rw [stabilityPencil_apply, correctedMidpoint_matrix_apply, Matrix.one_apply]
   split_ifs <;> simp [div_eq_mul_inv]
 
@@ -742,17 +748,17 @@ theorem det_correctedMidpoint_stabilityPencil (n : ℕ) [NeZero n] (z : ℂ) :
     ((correctedMidpoint n).stabilityPencil z).det = 1 - z / 2 := by
   have hlower : ((correctedMidpoint n).stabilityPencil z).IsLowerTriangular := by
     intro i j hij
-    have hij_nat : i.1 < j.1 := hij
+    have hij_nat : i.val < j.val := hij
     have hne : i ≠ j := Fin.ne_of_lt hij_nat
-    have hcond : ¬ ((i.1 = 0 ∧ j.1 = 0) ∨ i.1 = j.1 + 1) := by omega
+    have hcond : ¬ ((i.val = 0 ∧ j.val = 0) ∨ i.val = j.val + 1) := by omega
     rw [stabilityPencil_correctedMidpoint_apply, ite_eq_right hne, ite_eq_right hcond, sub_zero]
   rw [Matrix.det_of_isLowerTriangular _ hlower]
   have h0 : (0 : Fin n) ∈ Finset.univ := Finset.mem_univ 0
   rw [Finset.prod_eq_single 0]
   · rw [stabilityPencil_correctedMidpoint_apply, ite_eq_left rfl, ite_eq_left (Or.inl ⟨rfl, rfl⟩)]
   · intro i _ hi
-    have hi0 : i.1 ≠ 0 := fun h ↦ hi (Fin.ext h)
-    have hcond : ¬ ((i.1 = 0 ∧ i.1 = 0) ∨ i.1 = i.1 + 1) := by omega
+    have hi0 : i.val ≠ 0 := fun h ↦ hi (Fin.ext h)
+    have hcond : ¬ ((i.val = 0 ∧ i.val = 0) ∨ i.val = i.val + 1) := by omega
     rw [stabilityPencil_correctedMidpoint_apply, ite_eq_left rfl, ite_eq_right hcond, sub_zero]
   · intro hmem; exact (hmem h0).elim
 
@@ -761,42 +767,42 @@ pencil for `z ≠ 2`. -/
 noncomputable def correctedMidpointStabilityPencilInv (n : ℕ) (z : ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦
-    if i.1 < j.1 then 0
-    else if j.1 = 0 then (-2 / (z - 2)) * (z / 2) ^ i.1
-    else (z / 2) ^ (i.1 - j.1)
+    if i.val < j.val then 0
+    else if j.val = 0 then (-2 / (z - 2)) * (z / 2) ^ i.val
+    else (z / 2) ^ (i.val - j.val)
 
 /-- Definitional unfolding of `correctedMidpointStabilityPencilInv`. -/
 lemma correctedMidpointStabilityPencilInv_def (n : ℕ) (z : ℂ) :
     correctedMidpointStabilityPencilInv n z =
       Matrix.of fun i j ↦
-        if i.1 < j.1 then 0
-        else if j.1 = 0 then (-2 / (z - 2)) * (z / 2) ^ i.1
-        else (z / 2) ^ (i.1 - j.1) := rfl
+        if i.val < j.val then 0
+        else if j.val = 0 then (-2 / (z - 2)) * (z / 2) ^ i.val
+        else (z / 2) ^ (i.val - j.val) := rfl
 
 /-- Entrywise evaluation of `correctedMidpointStabilityPencilInv`. -/
 @[simp, grind =] lemma correctedMidpointStabilityPencilInv_apply (n : ℕ) (z : ℂ) (i j : Fin n) :
     correctedMidpointStabilityPencilInv n z i j =
-      if i.1 < j.1 then 0
-      else if j.1 = 0 then (-2 / (z - 2)) * (z / 2) ^ i.1
-      else (z / 2) ^ (i.1 - j.1) := rfl
+      if i.val < j.val then 0
+      else if j.val = 0 then (-2 / (z - 2)) * (z / 2) ^ i.val
+      else (z / 2) ^ (i.val - j.val) := rfl
 
 /-- Strictly upper-triangular entries (`i.1 < j.1`) of `correctedMidpointStabilityPencilInv`
 vanish. -/
 lemma correctedMidpointStabilityPencilInv_of_lt {n : ℕ} (z : ℂ) {i j : Fin n}
-    (hij : i.1 < j.1) : correctedMidpointStabilityPencilInv n z i j = 0 := by
+    (hij : i.val < j.val) : correctedMidpointStabilityPencilInv n z i j = 0 := by
   simp [hij]
 
 /-- Column-`0` entries of `correctedMidpointStabilityPencilInv` equal
 `(-2 / (z - 2)) * (z / 2) ^ i.1`. -/
-lemma correctedMidpointStabilityPencilInv_col_zero {n : ℕ} (z : ℂ) (i j : Fin n) (hj : j.1 = 0) :
-    correctedMidpointStabilityPencilInv n z i j = (-2 / (z - 2)) * (z / 2) ^ i.1 := by
+lemma correctedMidpointStabilityPencilInv_col_zero {n : ℕ} (z : ℂ) (i j : Fin n) (hj : j.val = 0) :
+    correctedMidpointStabilityPencilInv n z i j = (-2 / (z - 2)) * (z / 2) ^ i.val := by
   simp [hj]
 
 /-- Subdiagonal and diagonal entries with `0 < j.1 ≤ i.1` equal `(z / 2) ^ (i.1 - j.1)`. -/
 lemma correctedMidpointStabilityPencilInv_of_pos_le {n : ℕ} (z : ℂ) {i j : Fin n}
-    (hj : 0 < j.1) (hji : j.1 ≤ i.1) :
-    correctedMidpointStabilityPencilInv n z i j = (z / 2) ^ (i.1 - j.1) := by
-  have hlt : ¬ i.1 < j.1 := by omega
+    (hj : 0 < j.val) (hji : j.val ≤ i.val) :
+    correctedMidpointStabilityPencilInv n z i j = (z / 2) ^ (i.val - j.val) := by
+  have hlt : ¬ i.val < j.val := by omega
   simp [hlt, hj.ne']
 
 /-- Right-inverse identity `(I_n - z A_ℂ) * correctedMidpointStabilityPencilInv n z = 1` for all
@@ -806,7 +812,7 @@ theorem correctedMidpoint_stabilityPencil_mul_inv (n : ℕ) {z : ℂ} (hz : z �
   have hz2 : z - 2 ≠ 0 := sub_ne_zero.mpr hz
   ext i k
   rw [Matrix.mul_apply, Matrix.one_apply]
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hi_pos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hi_pos
   · have hi_eq : i = ⟨0, i.pos⟩ := Fin.ext hi0
     rw [Finset.sum_eq_single i]
     · by_cases hik : i = k
@@ -816,17 +822,17 @@ theorem correctedMidpoint_stabilityPencil_mul_inv (n : ℕ) {z : ℂ} (hz : z �
           hi0, pow_zero, mul_one]
         field_simp
         ring
-      · have hk0 : k.1 ≠ 0 := fun h ↦ hik (Fin.ext (hi0.trans h.symm))
-        have hlt : i.1 < k.1 := by omega
+      · have hk0 : k.val ≠ 0 := fun h ↦ hik (Fin.ext (hi0.trans h.symm))
+        have hlt : i.val < k.val := by omega
         rw [correctedMidpointStabilityPencilInv_of_lt z hlt, mul_zero, ite_eq_right hik]
     · intro l _ hl
-      have hl_ne : l.1 ≠ 0 := fun h ↦ hl (Fin.ext (h.trans hi0.symm))
-      have hcond : ¬ ((i.1 = 0 ∧ l.1 = 0) ∨ i.1 = l.1 + 1) := by omega
+      have hl_ne : l.val ≠ 0 := fun h ↦ hl (Fin.ext (h.trans hi0.symm))
+      have hcond : ¬ ((i.val = 0 ∧ l.val = 0) ∨ i.val = l.val + 1) := by omega
       rw [stabilityPencil_correctedMidpoint_apply, ite_eq_right hl.symm, ite_eq_right hcond,
         sub_zero, zero_mul]
     · intro hmem; exact (hmem (Finset.mem_univ _)).elim
-  · let prev : Fin n := ⟨i.1 - 1, by omega⟩
-    have hprev_val : prev.1 = i.1 - 1 := rfl
+  · let prev : Fin n := ⟨i.val - 1, by omega⟩
+    have hprev_val : prev.val = i.val - 1 := rfl
     have hprev_ne : prev ≠ i := Fin.ne_of_lt (Fin.lt_def.mpr (by dsimp [prev]; omega))
     have hsum_two : (∑ l : Fin n,
           (correctedMidpoint n).stabilityPencil z i l *
@@ -843,15 +849,15 @@ theorem correctedMidpoint_stabilityPencil_mul_inv (n : ℕ) {z : ℂ} (hz : z �
         refine Finset.sum_eq_zero fun l hl ↦ ?_
         have hli : l ≠ i := (Finset.mem_erase.mp (Finset.mem_erase.mp hl).2).1
         have hlp : l ≠ prev := (Finset.mem_erase.mp hl).1
-        have hl_ne : i.1 ≠ l.1 + 1 := fun h ↦ hlp (Fin.ext (by dsimp [prev]; omega))
-        have hcond : ¬ ((i.1 = 0 ∧ l.1 = 0) ∨ i.1 = l.1 + 1) := by omega
+        have hl_ne : i.val ≠ l.val + 1 := fun h ↦ hlp (Fin.ext (by dsimp [prev]; omega))
+        have hcond : ¬ ((i.val = 0 ∧ l.val = 0) ∨ i.val = l.val + 1) := by omega
         rw [stabilityPencil_correctedMidpoint_apply, ite_eq_right hli.symm, ite_eq_right hcond,
           sub_zero, zero_mul]
       have hself : (correctedMidpoint n).stabilityPencil z i i = 1 := by
-        have hcond : ¬ ((i.1 = 0 ∧ i.1 = 0) ∨ i.1 = i.1 + 1) := by omega
+        have hcond : ¬ ((i.val = 0 ∧ i.val = 0) ∨ i.val = i.val + 1) := by omega
         rw [stabilityPencil_correctedMidpoint_apply, ite_eq_left rfl, ite_eq_right hcond, sub_zero]
       have hsub : (correctedMidpoint n).stabilityPencil z i prev = -(z / 2) := by
-        have hcond : (i.1 = 0 ∧ prev.1 = 0) ∨ i.1 = prev.1 + 1 :=
+        have hcond : (i.val = 0 ∧ prev.val = 0) ∨ i.val = prev.val + 1 :=
           Or.inr (Nat.sub_add_cancel hi_pos).symm
         rw [stabilityPencil_correctedMidpoint_apply, ite_eq_right hprev_ne.symm, ite_eq_left hcond,
           zero_sub]
@@ -860,29 +866,29 @@ theorem correctedMidpoint_stabilityPencil_mul_inv (n : ℕ) {z : ℂ} (hz : z �
     rw [hsum_two]
     by_cases hik : i = k
     · subst hik
-      have hpi : prev.1 < i.1 := by dsimp [prev]; omega
+      have hpi : prev.val < i.val := by dsimp [prev]; omega
       rw [correctedMidpointStabilityPencilInv_of_lt z hpi,
         correctedMidpointStabilityPencilInv_of_pos_le z hi_pos le_rfl]
       simp
     · simp only [hik, ↓reduceIte]
-      rcases lt_or_ge i.1 k.1 with hlt | hle
-      · have hlt_prev : prev.1 < k.1 := by dsimp [prev]; omega
+      rcases lt_or_ge i.val k.val with hlt | hle
+      · have hlt_prev : prev.val < k.val := by dsimp [prev]; omega
         rw [correctedMidpointStabilityPencilInv_of_lt z hlt,
           correctedMidpointStabilityPencilInv_of_lt z hlt_prev]
         ring
-      · have hk_le_prev : k.1 ≤ prev.1 := by
-          have hne : i.1 ≠ k.1 := fun h ↦ hik (Fin.ext h)
+      · have hk_le_prev : k.val ≤ prev.val := by
+          have hne : i.val ≠ k.val := fun h ↦ hik (Fin.ext h)
           dsimp [prev]; omega
-        rcases Nat.eq_zero_or_pos k.1 with hk0 | hk_pos
+        rcases Nat.eq_zero_or_pos k.val with hk0 | hk_pos
         · rw [correctedMidpointStabilityPencilInv_col_zero z i k hk0,
             correctedMidpointStabilityPencilInv_col_zero z prev k hk0]
-          have hpow_i : (z / 2) ^ i.1 = (z / 2) ^ prev.1 * (z / 2) := by
+          have hpow_i : (z / 2) ^ i.val = (z / 2) ^ prev.val * (z / 2) := by
             rw [← pow_succ]; congr 1; dsimp [prev]; omega
           rw [hpow_i]
           ring
         · rw [correctedMidpointStabilityPencilInv_of_pos_le z hk_pos hle,
             correctedMidpointStabilityPencilInv_of_pos_le z hk_pos hk_le_prev]
-          have hpow_i : (z / 2) ^ (i.1 - k.1) = (z / 2) ^ (prev.1 - k.1) * (z / 2) := by
+          have hpow_i : (z / 2) ^ (i.val - k.val) = (z / 2) ^ (prev.val - k.val) * (z / 2) := by
             rw [← pow_succ]; congr 1; dsimp [prev]; omega
           rw [hpow_i]
           ring
@@ -956,41 +962,41 @@ theorem correctedMidpoint_stabilityPencil_inv_mulVec_one (n : ℕ) [NeZero n] {z
   have h0 : (0 : Fin n) ∈ Finset.univ := Finset.mem_univ 0
   rw [← Finset.add_sum_erase Finset.univ _ h0]
   have hterm0 : correctedMidpointStabilityPencilInv n z k 0 * (1 : Fin n → ℂ) 0 =
-      (-2 / (z - 2)) * (z / 2) ^ k.1 := by
+      (-2 / (z - 2)) * (z / 2) ^ k.val := by
     rw [correctedMidpointStabilityPencilInv_col_zero z k 0 rfl, Pi.one_apply, mul_one]
   have htail : (∑ j ∈ Finset.univ.erase (0 : Fin n),
         correctedMidpointStabilityPencilInv n z k j * (1 : Fin n → ℂ) j) =
-      ∑ i ∈ Finset.range k.1, (z / 2) ^ i := by
-    let S : Finset (Fin n) := (Finset.univ.erase (0 : Fin n)).filter fun j ↦ j.1 ≤ k.1
+      ∑ i ∈ Finset.range k.val, (z / 2) ^ i := by
+    let S : Finset (Fin n) := (Finset.univ.erase (0 : Fin n)).filter fun j ↦ j.val ≤ k.val
     have hsplit : (∑ j ∈ Finset.univ.erase (0 : Fin n),
           correctedMidpointStabilityPencilInv n z k j * (1 : Fin n → ℂ) j) =
-        ∑ j ∈ S, (z / 2) ^ (k.1 - j.1) := by
+        ∑ j ∈ S, (z / 2) ^ (k.val - j.val) := by
       rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ.erase (0 : Fin n))
-        (fun j : Fin n ↦ j.1 ≤ k.1)]
-      have hrest : (∑ j ∈ (Finset.univ.erase (0 : Fin n)).filter (fun j : Fin n ↦ ¬ j.1 ≤ k.1),
+        (fun j : Fin n ↦ j.val ≤ k.val)]
+      have hrest : (∑ j ∈ (Finset.univ.erase (0 : Fin n)).filter (fun j : Fin n ↦ ¬ j.val ≤ k.val),
           correctedMidpointStabilityPencilInv n z k j * (1 : Fin n → ℂ) j) = 0 := by
         refine Finset.sum_eq_zero fun j hj ↦ ?_
-        have hlt : k.1 < j.1 := Nat.lt_of_not_le (Finset.mem_filter.mp hj).2
+        have hlt : k.val < j.val := Nat.lt_of_not_le (Finset.mem_filter.mp hj).2
         rw [correctedMidpointStabilityPencilInv_of_lt z hlt, zero_mul]
       rw [hrest, add_zero]
       refine Finset.sum_congr rfl fun j hj ↦ ?_
       have hj_mem := Finset.mem_filter.mp hj
-      have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero fun h ↦
+      have hj_pos : 0 < j.val := Nat.pos_of_ne_zero fun h ↦
         (Finset.mem_erase.mp hj_mem.1).1 (Fin.ext h)
       rw [correctedMidpointStabilityPencilInv_of_pos_le z hj_pos hj_mem.2, Pi.one_apply, mul_one]
     rw [hsplit]
-    refine Finset.sum_nbij' (fun j : Fin n ↦ k.1 - j.1)
-      (fun i : ℕ ↦ ⟨k.1 - i, by omega⟩) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
+    refine Finset.sum_nbij' (fun j : Fin n ↦ k.val - j.val)
+      (fun i : ℕ ↦ ⟨k.val - i, by omega⟩) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl
     · intro j hj
       have hj_mem := Finset.mem_filter.mp hj
-      have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero fun h ↦
+      have hj_pos : 0 < j.val := Nat.pos_of_ne_zero fun h ↦
         (Finset.mem_erase.mp hj_mem.1).1 (Fin.ext h)
       exact Finset.mem_range.mpr (by omega)
     · intro i hi
-      have hi_lt : i < k.1 := Finset.mem_range.mp hi
+      have hi_lt : i < k.val := Finset.mem_range.mp hi
       refine Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩, ?_⟩
       · intro h0_eq
-        have hk0 : k.1 - i = 0 := congrArg Fin.val h0_eq
+        have hk0 : k.val - i = 0 := congrArg Fin.val h0_eq
         omega
       · exact Nat.sub_le _ _
     · intro j hj
@@ -999,11 +1005,11 @@ theorem correctedMidpoint_stabilityPencil_inv_mulVec_one (n : ℕ) [NeZero n] {z
       dsimp only
       omega
     · intro i hi
-      have hi_lt : i < k.1 := Finset.mem_range.mp hi
+      have hi_lt : i < k.val := Finset.mem_range.mp hi
       dsimp only
       omega
   rw [hterm0, htail]
-  exact correctedMidpoint_veceq_stab_scalar k.1 hz
+  exact correctedMidpoint_veceq_stab_scalar k.val hz
 
 /-- Explicit `(1, 1)`-Padé stability function `(z + 2) / (2 - z)` of `correctedMidpoint n` for
 every `n ≥ 1` and `z ≠ 2`. -/
@@ -1129,7 +1135,7 @@ section ConcreteWitnesses
 theorem correctedMidpoint_two_matrix :
     (correctedMidpoint 2).matrix =
       Matrix.of fun i j : Fin 2 ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 0, 0 => 1 / 2
         | 1, 0 => 1 / 2
         | _, _ => 0 := by
@@ -1148,7 +1154,7 @@ theorem correctedMidpoint_two_weights_nodes :
 theorem correctedMidpoint_three_matrix :
     (correctedMidpoint 3).matrix =
       Matrix.of fun i j : Fin 3 ↦
-        match i.1, j.1 with
+        match i.val, j.val with
         | 0, 0 => 1 / 2
         | 1, 0 => 1 / 2
         | 2, 1 => 1 / 2
@@ -1245,11 +1251,11 @@ eigenvector `w = (1, -i)`, yielding a real initial vector `y₀` from which corr
 diverge from `y_star = 0`. -/
 theorem correctedMidpoint_matrix_complex_divergence_witness :
     let K : Matrix (Fin 2) (Fin 2) ℝ := Matrix.of fun i j ↦
-      match i.1, j.1 with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0
+      match i.val, j.val with | 0, 1 => -1 | 1, 0 => 1 | _, _ => 0
     ∃ y₀ : Fin 2 → ℝ, ∀ R : ℝ, ∃ k : ℕ,
       R < ‖correctedMidpointIter (fun y ↦ K *ᵥ y) 4 0 y₀ k - 0‖ := by
   intro K
-  let w : Fin 2 → ℂ := fun i ↦ if i.1 = 0 then 1 else -Complex.I
+  let w : Fin 2 → ℂ := fun i ↦ if i.val = 0 then 1 else -Complex.I
   have hw : w ≠ 0 := fun h ↦ by
     have h0 := congrFun h 0
     simp [w] at h0

@@ -45,6 +45,11 @@ a Boolean value `some b` (`b : Bool`), while internal nodes with at least one le
 * `Real.summable_booleanCatalan_real`, `Real.tsum_booleanCatalan_eq`: absolute convergence for
   $|z| < (\sqrt{2} - 1) / 2$ and the closed-form evaluation
   $\sum_{n=0}^{\infty} a_n z^n = (1 - 2 z - \sqrt{1 - 4 z - 4 z^2}) / (4 z)$.
+
+## References
+
+* Miklos Bona, *Stack-sorting preimages and 0-1-trees*, arXiv:2505.18295 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -317,10 +322,10 @@ def zeroOneTreesOfNumNodesEq : ℕ → Finset (BinaryTree (Option Bool))
   | 0 => {.nil}
   | n + 1 =>
     (Finset.range (n + 1)).attach.biUnion fun k ↦
-      have _ := Finset.mem_range.mp k.2
-      (zeroOneTreesOfNumNodesEq k.1).biUnion fun l ↦
-        (zeroOneTreesOfNumNodesEq (n - k.1)).biUnion fun r ↦
-          if k.1 = 0 ∨ n - k.1 = 0 then {BinaryTree.node none l r}
+      have _ := Finset.mem_range.mp k.property
+      (zeroOneTreesOfNumNodesEq k.val).biUnion fun l ↦
+        (zeroOneTreesOfNumNodesEq (n - k.val)).biUnion fun r ↦
+          if k.val = 0 ∨ n - k.val = 0 then {BinaryTree.node none l r}
           else {BinaryTree.node (some false) l r, BinaryTree.node (some true) l r}
 termination_by n => n
 decreasing_by all_goals omega
@@ -535,8 +540,8 @@ private def booleanCatalanRec : ℕ → ℕ
   | n + 2 =>
     2 * booleanCatalanRec (n + 1) +
       2 * ∑ x ∈ (Finset.Icc 2 (n + 1)).attach,
-        have _ := Finset.mem_Icc.mp x.2
-        booleanCatalanRec (x.1 - 1) * booleanCatalanRec (n + 2 - x.1)
+        have _ := Finset.mem_Icc.mp x.property
+        booleanCatalanRec (x.val - 1) * booleanCatalanRec (n + 2 - x.val)
 termination_by n => n
 decreasing_by all_goals omega
 

@@ -48,6 +48,11 @@ under standard Lean axioms:
   V.5.20.2, VI.4.17.2; Corollaries IV.3.25.2, V.5.19; Theorem VI.6.4.6); H. Furstenberg,
   *Recurrence in Ergodic Theory and Combinatorial Number Theory*, Princeton Univ. Press, 1981
   (Theorem 9.11); R. Ellis, *Trans. Amer. Math. Soc.* 186 (1973), 203–218.
+
+## References
+
+* Su Gao, Hanfeng Li, Ruiwen Li, *On the denseness of distal points*, arXiv:2607.26446 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -566,7 +571,7 @@ def IsIsometricFactor (M : Type*) {X Y : Type*} [TopologicalSpace X] [Topologica
     [SMul M X] [SMul M Y] (π : X → Y) : Prop :=
   IsFactorMap M π ∧ ∃ d : {p : X × X // π p.1 = π p.2} → ℝ,
     Continuous d ∧ (∀ p, 0 ≤ d p) ∧ (∀ x : X, d ⟨(x, x), rfl⟩ = 0) ∧
-    (∀ p, d p = 0 → p.1.1 = p.1.2) ∧ (∀ p, d ⟨(p.1.2, p.1.1), p.2.symm⟩ = d p) ∧
+    (∀ p, d p = 0 → p.val.1 = p.val.2) ∧ (∀ p, d ⟨(p.val.2, p.val.1), p.property.symm⟩ = d p) ∧
     (∀ x₁ x₂ x₃ (h₁₂ : π x₁ = π x₂) (h₂₃ : π x₂ = π x₃),
       d ⟨(x₁, x₃), h₁₂.trans h₂₃⟩ ≤ d ⟨(x₁, x₂), h₁₂⟩ + d ⟨(x₂, x₃), h₂₃⟩) ∧
     (∀ (m : M) (x₁ x₂ : X) (h : π x₁ = π x₂) (hm : π (m • x₁) = π (m • x₂)),
@@ -576,7 +581,7 @@ theorem isIsometricFactor_def (M : Type*) {X Y : Type*} [TopologicalSpace X] [To
     [SMul M X] [SMul M Y] (π : X → Y) :
     IsIsometricFactor M π = (IsFactorMap M π ∧ ∃ d : {p : X × X // π p.1 = π p.2} → ℝ,
       Continuous d ∧ (∀ p, 0 ≤ d p) ∧ (∀ x : X, d ⟨(x, x), rfl⟩ = 0) ∧
-      (∀ p, d p = 0 → p.1.1 = p.1.2) ∧ (∀ p, d ⟨(p.1.2, p.1.1), p.2.symm⟩ = d p) ∧
+      (∀ p, d p = 0 → p.val.1 = p.val.2) ∧ (∀ p, d ⟨(p.val.2, p.val.1), p.property.symm⟩ = d p) ∧
       (∀ x₁ x₂ x₃ (h₁₂ : π x₁ = π x₂) (h₂₃ : π x₂ = π x₃),
         d ⟨(x₁, x₃), h₁₂.trans h₂₃⟩ ≤ d ⟨(x₁, x₂), h₁₂⟩ + d ⟨(x₂, x₃), h₂₃⟩) ∧
       (∀ (m : M) (x₁ x₂ : X) (h : π x₁ = π x₂) (hm : π (m • x₁) = π (m • x₂)),
@@ -587,7 +592,7 @@ theorem isIsometricFactor_iff {M X Y : Type*} [TopologicalSpace X] [TopologicalS
     [SMul M X] [SMul M Y] {π : X → Y} :
     IsIsometricFactor M π ↔ IsFactorMap M π ∧ ∃ d : {p : X × X // π p.1 = π p.2} → ℝ,
       Continuous d ∧ (∀ p, 0 ≤ d p) ∧ (∀ x : X, d ⟨(x, x), rfl⟩ = 0) ∧
-      (∀ p, d p = 0 → p.1.1 = p.1.2) ∧ (∀ p, d ⟨(p.1.2, p.1.1), p.2.symm⟩ = d p) ∧
+      (∀ p, d p = 0 → p.val.1 = p.val.2) ∧ (∀ p, d ⟨(p.val.2, p.val.1), p.property.symm⟩ = d p) ∧
       (∀ x₁ x₂ x₃ (h₁₂ : π x₁ = π x₂) (h₂₃ : π x₂ = π x₃),
         d ⟨(x₁, x₃), h₁₂.trans h₂₃⟩ ≤ d ⟨(x₁, x₂), h₁₂⟩ + d ⟨(x₂, x₃), h₂₃⟩) ∧
       (∀ (m : M) (x₁ x₂ : X) (h : π x₁ = π x₂) (hm : π (m • x₁) = π (m • x₂)),
@@ -602,20 +607,20 @@ subspace topology on every fiber $\pi^{-1}(y)$. -/
 theorem isOpen_subtype_fiber_iff_of_fiberMetric {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
     [TopologicalSpace Y] [T2Space Y] {π : X → Y} (hπc : Continuous π)
     {d : {p : X × X // π p.1 = π p.2} → ℝ} (hd_cont : Continuous d)
-    (hd_refl : ∀ x : X, d ⟨(x, x), rfl⟩ = 0) (hd_eq : ∀ p, d p = 0 → p.1.1 = p.1.2)
-    (hd_symm : ∀ p, d ⟨(p.1.2, p.1.1), p.2.symm⟩ = d p)
+    (hd_refl : ∀ x : X, d ⟨(x, x), rfl⟩ = 0) (hd_eq : ∀ p, d p = 0 → p.val.1 = p.val.2)
+    (hd_symm : ∀ p, d ⟨(p.val.2, p.val.1), p.property.symm⟩ = d p)
     (hd_tri : ∀ x₁ x₂ x₃ (h₁₂ : π x₁ = π x₂) (h₂₃ : π x₂ = π x₃),
       d ⟨(x₁, x₃), h₁₂.trans h₂₃⟩ ≤ d ⟨(x₁, x₂), h₁₂⟩ + d ⟨(x₂, x₃), h₂₃⟩)
     (y : Y) (s : Set {x : X // π x = y}) :
     IsOpen s ↔ ∀ x ∈ s, ∃ r > 0, ∀ z : {x : X // π x = y},
-      d ⟨(z.1, x.1), z.2.trans x.2.symm⟩ < r → z ∈ s := by
+      d ⟨(z.val, x.val), z.property.trans x.property.symm⟩ < r → z ∈ s := by
   have hfib_cpt : CompactSpace {x : X // π x = y} :=
     isCompact_iff_compactSpace.mp (isClosed_singleton.preimage hπc).isCompact
   let ms : MetricSpace (FiberCopy π y) :=
-    { dist a b := d ⟨(a.val.1, b.val.1), a.val.2.trans b.val.2.symm⟩
-      dist_self a := hd_refl a.val.1
-      dist_comm a b := by simpa using (hd_symm ⟨(a.val.1, b.val.1), _⟩).symm
-      dist_triangle a b c := hd_tri a.val.1 b.val.1 c.val.1 _ _
+    { dist a b := d ⟨(a.val.val, b.val.val), a.val.property.trans b.val.property.symm⟩
+      dist_self a := hd_refl a.val.val
+      dist_comm a b := by simpa using (hd_symm ⟨(a.val.val, b.val.val), _⟩).symm
+      dist_triangle a b c := hd_tri a.val.val b.val.val c.val.val _ _
       eq_of_dist_eq_zero {a b} h := by
         cases a; cases b; exact congrArg FiberCopy.mk (Subtype.ext (hd_eq _ h)) }
   let e : {x : X // π x = y} ≃ FiberCopy π y :=
@@ -623,9 +628,10 @@ theorem isOpen_subtype_fiber_iff_of_fiberMetric {X Y : Type*} [TopologicalSpace 
   have he_cont : Continuous e := by
     refine continuous_iff_continuousAt.mpr fun x₀ ↦ Metric.tendsto_nhds.mpr fun ε hε ↦ ?_
     have hmap_cont : Continuous (fun z : {x : X // π x = y} ↦
-        (⟨(z.1, x₀.1), z.2.trans x₀.2.symm⟩ : {p : X × X // π p.1 = π p.2})) :=
-      Continuous.subtype_mk (continuous_subtype_val.prodMk continuous_const) _
-    have hd₀ : d ⟨(x₀.1, x₀.1), x₀.2.trans x₀.2.symm⟩ < ε := by simpa [hd_refl x₀.1] using hε
+        (⟨(z.val, x₀.val), z.property.trans x₀.property.symm⟩ : {p : X × X // π p.1 = π p.2})) :=
+      Continuous.subtype_mk (continuous_subtypeVal.prodMk continuous_const) _
+    have hd₀ : d ⟨(x₀.val, x₀.val), x₀.property.trans x₀.property.symm⟩ < ε := by
+        simpa [hd_refl x₀.val] using hε
     exact ((hd_cont.comp hmap_cont).isOpen_preimage (Set.Iio ε) isOpen_Iio).mem_nhds hd₀
   let homeo : {x : X // π x = y} ≃ₜ FiberCopy π y := he_cont.homeoOfEquivCompactToT2
   rw [← homeo.isOpen_image, @Metric.isOpen_iff (FiberCopy π y) ms.toPseudoMetricSpace]
@@ -646,7 +652,8 @@ theorem IsIsometricFactor.exists_fiberMetric_isOpen_iff {M X Y : Type*} [Topolog
       (∀ (m : M) (x₁ x₂ : X) (h : π x₁ = π x₂) (hm : π (m • x₁) = π (m • x₂)),
         d ⟨(m • x₁, m • x₂), hm⟩ = d ⟨(x₁, x₂), h⟩) ∧
       ∀ (y : Y) (s : Set {x : X // π x = y}), IsOpen s ↔ ∀ x ∈ s, ∃ r > 0,
-        ∀ z : {x : X // π x = y}, d ⟨(z.1, x.1), z.2.trans x.2.symm⟩ < r → z ∈ s := by
+        ∀ z : {x : X // π x = y}, d ⟨(z.val, x.val), z.property.trans x.property.symm⟩ < r →
+            z ∈ s := by
   obtain ⟨hfac, d, hd_cont, -, hd_refl, hd_eq, hd_symm, hd_tri, hd_inv⟩ :=
     isIsometricFactor_iff.mp hπ
   exact ⟨d, hd_cont, hd_inv,
@@ -724,14 +731,15 @@ structure StrictlyAITower (G : Type*) (X : Type u) [Group G] [UniformSpace X] [M
   limit_bijective : ∀ (β : Ordinal.{0}) (hβ : β ≤ α), Order.IsSuccLimit β →
     Bijective (fun (x : space ⟨β, hβ⟩) ↦
       (⟨fun (γ : Set.Iio β) ↦
-          proj (show (⟨γ.1, γ.2.le.trans hβ⟩ : Set.Iic α) ≤ ⟨β, hβ⟩ from γ.2.le) x,
+          proj (show (⟨γ.val, γ.property.le.trans hβ⟩ : Set.Iic α) ≤ ⟨β, hβ⟩ from γ.property.le) x,
         fun ⦃γ₁ γ₂ : Set.Iio β⦄ (h₁₂ : γ₁ ≤ γ₂) ↦ proj_comp
-          (show (⟨γ₁.1, γ₁.2.le.trans hβ⟩ : Set.Iic α) ≤ ⟨γ₂.1, γ₂.2.le.trans hβ⟩ from h₁₂)
-          (show (⟨γ₂.1, γ₂.2.le.trans hβ⟩ : Set.Iic α) ≤ ⟨β, hβ⟩ from γ₂.2.le) x⟩ :
-        {f : ∀ γ : Set.Iio β, space ⟨γ.1, γ.2.le.trans hβ⟩ //
+          (show (⟨γ₁.val, γ₁.property.le.trans hβ⟩ : Set.Iic α) ≤
+              ⟨γ₂.val, γ₂.property.le.trans hβ⟩ from h₁₂)
+          (show (⟨γ₂.val, γ₂.property.le.trans hβ⟩ : Set.Iic α) ≤ ⟨β, hβ⟩ from γ₂.property.le) x⟩ :
+        {f : ∀ γ : Set.Iio β, space ⟨γ.val, γ.property.le.trans hβ⟩ //
           ∀ ⦃γ₁ γ₂ : Set.Iio β⦄ (h₁₂ : γ₁ ≤ γ₂),
-            proj (show (⟨γ₁.1, γ₁.2.le.trans hβ⟩ : Set.Iic α) ≤
-              ⟨γ₂.1, γ₂.2.le.trans hβ⟩ from h₁₂) (f γ₂) = f γ₁}))
+            proj (show (⟨γ₁.val, γ₁.property.le.trans hβ⟩ : Set.Iic α) ≤
+              ⟨γ₂.val, γ₂.property.le.trans hβ⟩ from h₁₂) (f γ₂) = f γ₁}))
   /-- Base stage $X_0$ is nonempty. -/
   nonempty_zero : Nonempty (space ⟨0, Set.mem_Iic.mpr zero_le⟩)
   /-- Base stage $X_0$ is a subsingleton (hence a single point). -/
@@ -813,8 +821,8 @@ private theorem StrictlyAITower.exists_dense_isGδ_stage {G : Type*} {X : Type u
     let Z := T.space ⟨δ, hδ⟩
     let O : Set (Z × Z) := (Set.diagonal Z)ᶜ
     have hO_lindelof : IsLindelof O := HereditarilyLindelofSpace.isLindelof O
-    let p : ∀ γ : Set.Iio δ, Z → T.space ⟨γ.1, γ.2.le.trans hδ⟩ := fun γ ↦
-      T.proj (show (⟨γ.1, γ.2.le.trans hδ⟩ : Set.Iic T.α) ≤ ⟨δ, hδ⟩ from γ.2.le)
+    let p : ∀ γ : Set.Iio δ, Z → T.space ⟨γ.val, γ.property.le.trans hδ⟩ := fun γ ↦
+      T.proj (show (⟨γ.val, γ.property.le.trans hδ⟩ : Set.Iic T.α) ≤ ⟨δ, hδ⟩ from γ.property.le)
     let U : Set.Iio δ → Set (Z × Z) := fun γ ↦ {q : Z × Z | p γ q.1 ≠ p γ q.2}
     have hUo : ∀ γ : Set.Iio δ, IsOpen (U γ) := fun γ ↦
       isOpen_ne_fun ((T.isFactorMap_proj _).continuous.comp continuous_fst)
@@ -825,7 +833,8 @@ private theorem StrictlyAITower.exists_dense_isGδ_stage {G : Type*} {X : Type u
       simp only [Set.mem_iUnion, U, Set.mem_ofPred_eq, not_exists, Classical.not_not] at hnot
       exact hz ((T.limit_bijective δ hδ hlim).injective (Subtype.ext (funext fun γ ↦ hnot γ)))
     obtain ⟨C, hC_count, hC_cov⟩ := hO_lindelof.elim_countable_subcover U hUo hO_cov
-    choose D_fn hD_Gδ hD_dense hD_dist using fun γ : Set.Iio δ ↦ ih γ.1 γ.2 (γ.2.le.trans hδ)
+    choose D_fn hD_Gδ hD_dense hD_dist using fun γ : Set.Iio δ ↦ ih γ.val γ.property
+        (γ.property.le.trans hδ)
     let D : Set Z := ⋂ γ ∈ C, (p γ) ⁻¹' D_fn γ
     have hpre_Gδ : ∀ γ : Set.Iio δ, IsGδ ((p γ) ⁻¹' D_fn γ) := fun γ ↦
       (hD_Gδ γ).preimage (T.isFactorMap_proj _).continuous

@@ -443,16 +443,16 @@ lemma boolCubeCode_succ {D : ℕ} (x : Fin (D + 1) → Bool) :
 extracting a Boolean tuple $\mathrm{Fin}\, D \to \mathrm{Bool}$ from a leaf index
 $\ell \in \mathbb{N}$. -/
 def decodeBoolCubeLeaf (D ℓ : ℕ) (i : Fin D) : Bool :=
-  Nat.testBit (ℓ - (2 ^ D - 1)) (D - 1 - i.1)
+  Nat.testBit (ℓ - (2 ^ D - 1)) (D - 1 - i.val)
 
 /-- Definitional equality for `decodeBoolCubeLeaf`. -/
 lemma decodeBoolCubeLeaf_def (D ℓ : ℕ) :
-    decodeBoolCubeLeaf D ℓ = fun i ↦ Nat.testBit (ℓ - (2 ^ D - 1)) (D - 1 - i.1) := rfl
+    decodeBoolCubeLeaf D ℓ = fun i ↦ Nat.testBit (ℓ - (2 ^ D - 1)) (D - 1 - i.val) := rfl
 
 /-- Coordinatewise unfolding formula for `decodeBoolCubeLeaf`. -/
 @[grind =]
 lemma decodeBoolCubeLeaf_apply (D ℓ : ℕ) (i : Fin D) :
-    decodeBoolCubeLeaf D ℓ i = Nat.testBit (ℓ - (2 ^ D - 1)) (D - 1 - i.1) := rfl
+    decodeBoolCubeLeaf D ℓ i = Nat.testBit (ℓ - (2 ^ D - 1)) (D - 1 - i.val) := rfl
 
 private lemma testBit_eq_decide_div_mod (m r : ℕ) :
     Nat.testBit m r = decide ((m / 2 ^ r) % 2 = 1) := by
@@ -463,7 +463,7 @@ private lemma testBit_eq_decide_div_mod (m r : ℕ) :
 $\mathrm{decode}_D(\ell)_i = \mathrm{true}$ iff
 $\lfloor (\ell - (2^D - 1)) / 2^{D - 1 - i} \rfloor \bmod 2 = 1$. -/
 lemma decodeBoolCubeLeaf_eq_div_mod (D ℓ : ℕ) (i : Fin D) :
-    decodeBoolCubeLeaf D ℓ i = decide (((ℓ - (2 ^ D - 1)) / 2 ^ (D - 1 - i.1)) % 2 = 1) := by
+    decodeBoolCubeLeaf D ℓ i = decide (((ℓ - (2 ^ D - 1)) / 2 ^ (D - 1 - i.val)) % 2 = 1) := by
   rw [decodeBoolCubeLeaf_apply, testBit_eq_decide_div_mod]
 
 /-- For every Boolean tuple $x : \mathrm{Fin}\, D \to \mathrm{Bool}$, $\mathrm{code}_D(x) < 2^D$. -/
@@ -509,7 +509,7 @@ private lemma testBit_two_pow_add_of_lt {D m r : ℕ} (hr : r < D) :
   rw [hdiv, hmod]
 
 private lemma testBit_boolCubeCode {D : ℕ} (x : Fin D → Bool) (i : Fin D) :
-    Nat.testBit (boolCubeCode x) (D - 1 - i.1) = x i := by
+    Nat.testBit (boolCubeCode x) (D - 1 - i.val) = x i := by
   induction D with
   | zero => exact i.elim0
   | succ D ih =>
@@ -521,7 +521,7 @@ private lemma testBit_boolCubeCode {D : ℕ} (x : Fin D → Bool) (i : Fin D) :
         exact Nat.testBit_lt_two_pow htail
       · simp only [↓reduceIte]
         exact testBit_two_pow_add_self htail
-    · have hsub : D + 1 - 1 - (j.succ).1 = D - 1 - j.1 := by
+    · have hsub : D + 1 - 1 - (j.succ).val = D - 1 - j.val := by
         rw [Fin.val_succ]
         omega
       rw [hsub, boolCubeCode_succ]
@@ -541,7 +541,7 @@ lemma decodeBoolCubeLeaf_add_boolCubeCode {D : ℕ} (x : Fin D → Bool) :
   exact testBit_boolCubeCode x i
 
 private lemma boolCubeCode_testBit {D m : ℕ} (hm : m < 2 ^ D) :
-    boolCubeCode (fun i : Fin D ↦ Nat.testBit m (D - 1 - i.1)) = m := by
+    boolCubeCode (fun i : Fin D ↦ Nat.testBit m (D - 1 - i.val)) = m := by
   induction D generalizing m with
   | zero =>
     rw [boolCubeCode_zero]
@@ -550,8 +550,8 @@ private lemma boolCubeCode_testBit {D m : ℕ} (hm : m < 2 ^ D) :
     rw [boolCubeCode_succ]
     simp only [Fin.val_zero, Nat.add_sub_cancel, Nat.sub_zero]
     have htail_eq :
-        Fin.tail (fun i : Fin (D + 1) ↦ Nat.testBit m (D - i.1)) =
-          fun j : Fin D ↦ Nat.testBit m (D - 1 - j.1) := by
+        Fin.tail (fun i : Fin (D + 1) ↦ Nat.testBit m (D - i.val)) =
+          fun j : Fin D ↦ Nat.testBit m (D - 1 - j.val) := by
       ext j
       simp only [Fin.tail, Fin.val_succ]
       congr 1
@@ -570,8 +570,8 @@ private lemma boolCubeCode_testBit {D m : ℕ} (hm : m < 2 ^ D) :
         rw [hdecomp]
         exact testBit_two_pow_add_self hm'
       have hbits :
-          (fun j : Fin D ↦ Nat.testBit m (D - 1 - j.1)) =
-            fun j : Fin D ↦ Nat.testBit (m - 2 ^ D) (D - 1 - j.1) := by
+          (fun j : Fin D ↦ Nat.testBit m (D - 1 - j.val)) =
+            fun j : Fin D ↦ Nat.testBit (m - 2 ^ D) (D - 1 - j.val) := by
         ext j
         conv_lhs => rw [hdecomp]
         exact testBit_two_pow_add_of_lt (by omega)
@@ -594,17 +594,17 @@ $\mathrm{Fin}\, D \to \mathrm{Bool}$ and the subtype of depth-$D$ leaf nodes
 $\{\ell : \mathbb{N} \mid \ell \in \mathcal{L}_D\}$. -/
 def boolCubeLeafEquiv (D : ℕ) : (Fin D → Bool) ≃ {ℓ : ℕ // ℓ ∈ leafNodes D} where
   toFun x := ⟨(2 ^ D - 1) + boolCubeCode x, add_boolCubeCode_mem_leafNodes x⟩
-  invFun ℓ := decodeBoolCubeLeaf D ℓ.1
+  invFun ℓ := decodeBoolCubeLeaf D ℓ.val
   left_inv x := decodeBoolCubeLeaf_add_boolCubeCode x
-  right_inv ℓ := Subtype.ext (add_boolCubeCode_decodeBoolCubeLeaf ℓ.2)
+  right_inv ℓ := Subtype.ext (add_boolCubeCode_decodeBoolCubeLeaf ℓ.property)
 
 /-- Definitional equality for `boolCubeLeafEquiv`. -/
 lemma boolCubeLeafEquiv_def (D : ℕ) :
     boolCubeLeafEquiv D =
       { toFun := fun x ↦ ⟨(2 ^ D - 1) + boolCubeCode x, add_boolCubeCode_mem_leafNodes x⟩
-        invFun := fun ℓ ↦ decodeBoolCubeLeaf D ℓ.1
+        invFun := fun ℓ ↦ decodeBoolCubeLeaf D ℓ.val
         left_inv := decodeBoolCubeLeaf_add_boolCubeCode
-        right_inv := fun ℓ ↦ Subtype.ext (add_boolCubeCode_decodeBoolCubeLeaf ℓ.2) } := rfl
+        right_inv := fun ℓ ↦ Subtype.ext (add_boolCubeCode_decodeBoolCubeLeaf ℓ.property) } := rfl
 
 /-- Forward application of `boolCubeLeafEquiv`. -/
 @[simp]
@@ -615,7 +615,7 @@ lemma boolCubeLeafEquiv_apply (D : ℕ) (x : Fin D → Bool) :
 /-- Inverse application of `boolCubeLeafEquiv`. -/
 @[simp]
 lemma boolCubeLeafEquiv_symm_apply (D : ℕ) (ℓ : {ℓ : ℕ // ℓ ∈ leafNodes D}) :
-    (boolCubeLeafEquiv D).symm ℓ = decodeBoolCubeLeaf D ℓ.1 := rfl
+    (boolCubeLeafEquiv D).symm ℓ = decodeBoolCubeLeaf D ℓ.val := rfl
 
 private lemma boolCubeCode_eq_two_mul_init {d : ℕ} (g : Fin (d + 1) → Bool) :
     boolCubeCode g = 2 * boolCubeCode (Fin.init g) + (if g (Fin.last d) then 1 else 0) := by
@@ -677,12 +677,12 @@ private lemma routeFrom_ofBoolCube_prefix {D : ℕ} {Y : Type*} (f : (Fin D → 
     (x : Fin D → Bool) :
     ∀ (d : ℕ) (hd : d ≤ D),
       (ofBoolCube f).routeFrom d 0 x =
-        (2 ^ d - 1) + boolCubeCode (fun i : Fin d ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.2 hd⟩)
+        (2 ^ d - 1) + boolCubeCode (fun i : Fin d ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hd⟩)
   | 0, _ => by simp only [routeFrom_zero, pow_zero, Nat.sub_self, boolCubeCode_zero, add_zero]
   | d + 1, hd => by
     have hd' : d ≤ D := Nat.le_of_succ_le hd
-    let pref_d : Fin d → Bool := fun i ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.2 hd'⟩
-    let pref_succ : Fin (d + 1) → Bool := fun i ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.2 hd⟩
+    let pref_d : Fin d → Bool := fun i ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hd'⟩
+    let pref_succ : Fin (d + 1) → Bool := fun i ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt hd⟩
     have hstep := (ofBoolCube f).routeFrom_add d 1 0 x
     rw [hstep, routeFrom_ofBoolCube_prefix f x d hd', routeFrom_succ, routeFrom_zero]
     set td : ℕ := (2 ^ d - 1) + boolCubeCode pref_d

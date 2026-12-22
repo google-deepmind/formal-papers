@@ -52,6 +52,9 @@ entirely under standard Lean axioms:
 
 * R. Jajcay, G. Kiss, and Š. Miklavič, *Edge-girth-regular graphs*,
   European J. Combin. **72** (2018), 70–82, Theorem 3.4.
+* Robert Jajcay, Jorik Jooken, István Porupsánszki, *On vertex-girth-regular graphs:
+  (Non-)existence, bounds and enumeration*, arXiv:2408.14557 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

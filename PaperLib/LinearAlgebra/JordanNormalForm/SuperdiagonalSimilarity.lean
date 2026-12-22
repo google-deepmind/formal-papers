@@ -33,6 +33,11 @@ for upper-triangular matrices having a constant first superdiagonal:
 * `Matrix.isSimilar_upperJordanBlock_iff_of_superdiag`
 * `Matrix.isSimilar_upperJordanBlock_fin_one_witness`
 * `Matrix.not_isSimilar_upperJordanBlock_diag_fin_two_witness`
+
+## References
+
+* Oleg Mushkarov, Nikolai Nikolov, *A Picard little theorem for entire functions of matrices*,
+  arXiv:2412.08678 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

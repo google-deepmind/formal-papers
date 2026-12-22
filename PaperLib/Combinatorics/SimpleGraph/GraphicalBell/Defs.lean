@@ -39,6 +39,12 @@ invariance, subgraph monotonicity, and the sharp bound $\mathcal{A}(G) \le |V|$.
   `SimpleGraph.graphicalBell`, `SimpleGraph.graphicalTwoBell`, `SimpleGraph.avgColorCount`,
   `SimpleGraph.graphicalBell_pos`, `SimpleGraph.avgColorCount_le_card`,
   `SimpleGraph.avgColorCount_eq_card_iff`.
+
+## References
+
+* Alain Hertz, Hadrien Mélot, Sébastien Bonte, Gauvain Devillez, *Lower Bounds and properties
+  for the average number of colors in the non-equivalent colorings of a graph*, arXiv:2104.14172
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -49,7 +55,7 @@ namespace SimpleGraph
 
 private theorem part_nonempty {V : Type*} {G : SimpleGraph V} {P : G.Partition} {s : Set V}
     (hs : s ∈ P.parts) : s.Nonempty :=
-  Set.nonempty_iff_ne_empty.2 fun h ↦ P.isPartition.1 (h ▸ hs)
+  Set.ne_empty_iff_nonempty.1 fun h ↦ P.isPartition.1 (h ▸ hs)
 
 namespace Partition
 
@@ -158,13 +164,13 @@ theorem congr_symm (e : G ≃g G') :
 theorem card_parts_congr (e : G ≃g G') (P : G.Partition) :
     Nat.card (congr e P).parts = Nat.card P.parts := by
   refine Nat.card_congr
-    ⟨fun t ↦ ⟨e.symm '' t.1, by
-        obtain ⟨s, hs, hst⟩ := t.2
+    ⟨fun t ↦ ⟨e.symm '' t.val, by
+        obtain ⟨s, hs, hst⟩ := t.property
         convert hs using 1
         ext x
         rw [← hst]
         simp⟩,
-     fun s ↦ ⟨e '' s.1, ⟨s.1, s.2, rfl⟩⟩,
+     fun s ↦ ⟨e '' s.val, ⟨s.val, s.property, rfl⟩⟩,
      fun t ↦ Subtype.ext <| by ext y; simp,
      fun s ↦ Subtype.ext <| by ext x; simp⟩
 
@@ -201,15 +207,15 @@ theorem card_parts_le_card [Finite V] (P : G.Partition) :
   classical
   have : Fintype V := Fintype.ofFinite V
   have : Fintype P.parts := (Set.toFinite P.parts).fintype
-  have hinj : Function.Injective (fun s : P.parts ↦ (part_nonempty s.2).some) := by
+  have hinj : Function.Injective (fun s : P.parts ↦ (part_nonempty s.property).some) := by
     intro s t h
     dsimp only at h
-    have hs : (part_nonempty s.2).some ∈ s.1 :=
-      (part_nonempty s.2).some_mem
-    have ht : (part_nonempty t.2).some ∈ t.1 :=
-      (part_nonempty t.2).some_mem
+    have hs : (part_nonempty s.property).some ∈ s.val :=
+      (part_nonempty s.property).some_mem
+    have ht : (part_nonempty t.property).some ∈ t.val :=
+      (part_nonempty t.property).some_mem
     by_contra hne
-    have hdisj := P.isPartition.pairwiseDisjoint s.2 t.2 (Subtype.coe_ne_coe.mpr hne)
+    have hdisj := P.isPartition.pairwiseDisjoint s.property t.property (Subtype.coe_ne_coe.mpr hne)
     exact Set.disjoint_left.1 hdisj hs (h ▸ ht)
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   exact Fintype.card_le_of_injective _ hinj
@@ -266,21 +272,21 @@ noncomputable def equivFinpartition [Fintype V] [DecidableEq V] (G : SimpleGraph
         rw [Set.coe_toFinset]
         exact P.independent t ht⟩
   invFun P :=
-    { parts := (fun s : Finset V ↦ (s : Set V)) '' (P.1.parts : Set (Finset V))
+    { parts := (fun s : Finset V ↦ (s : Set V)) '' (P.val.parts : Set (Finset V))
       isPartition := by
         refine ⟨fun h0 ↦ ?_, fun v ↦ ?_⟩
         · obtain ⟨s, hs, hemp⟩ := h0
           dsimp only at hemp
           rw [Finset.coe_eq_empty] at hemp
-          exact P.1.ne_bot hs hemp
-        · refine ⟨(P.1.part v : Set V),
-            ⟨⟨P.1.part v, P.1.part_mem.2 (Finset.mem_univ v), rfl⟩,
-              P.1.mem_part (Finset.mem_univ v)⟩, ?_⟩
+          exact P.val.ne_bot hs hemp
+        · refine ⟨(P.val.part v : Set V),
+            ⟨⟨P.val.part v, P.val.part_mem.2 (Finset.mem_univ v), rfl⟩,
+              P.val.mem_part (Finset.mem_univ v)⟩, ?_⟩
           rintro _ ⟨⟨s, hs, rfl⟩, hv⟩
-          exact congrArg (SetLike.coe : Finset V → Set V) (P.1.part_eq_of_mem hs hv).symm
+          exact congrArg (SetLike.coe : Finset V → Set V) (P.val.part_eq_of_mem hs hv).symm
       independent := by
         rintro _ ⟨s, hs, rfl⟩
-        exact P.2 s hs }
+        exact P.property s hs }
   left_inv P := ext <| Set.ext fun s ↦ by
     classical
     simp only [Set.mem_image, Finset.mem_coe, Finset.mem_image, Set.Finite.mem_toFinset]
@@ -305,7 +311,7 @@ noncomputable def equivFinpartition [Fintype V] [DecidableEq V] (G : SimpleGraph
 @[simp]
 theorem mem_parts_equivFinpartition [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (P : G.Partition) (s : Finset V) :
-    s ∈ (equivFinpartition G P).1.parts ↔ (s : Set V) ∈ P.parts := by
+    s ∈ (equivFinpartition G P).val.parts ↔ (s : Set V) ∈ P.parts := by
   classical
   constructor
   · intro hs
@@ -321,12 +327,12 @@ theorem mem_parts_equivFinpartition [Fintype V] [DecidableEq V] (G : SimpleGraph
 @[simp]
 theorem card_parts_equivFinpartition [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (P : G.Partition) :
-    #(equivFinpartition G P).1.parts = Nat.card P.parts := by
+    #(equivFinpartition G P).val.parts = Nat.card P.parts := by
   classical
   have : Fintype P.parts := (Set.toFinite P.parts).fintype
   rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
   symm
-  refine Finset.card_bij (fun s _ ↦ s.1.toFinset) ?_ ?_ ?_
+  refine Finset.card_bij (fun s _ ↦ s.val.toFinset) ?_ ?_ ?_
   · intro s _
     rw [mem_parts_equivFinpartition]
     simp
@@ -359,13 +365,13 @@ theorem colorPartitionCount_def [Finite V] (k : ℕ) :
 @[nolint unusedArguments]
 noncomputable def colorPartitionSubsetCount [Finite V] (W : Set V) (i k : ℕ) : ℕ :=
   Nat.card {P : G.Partition //
-    Nat.card P.parts = k ∧ Nat.card {s : P.parts // (s.1 ∩ W).Nonempty} = i}
+    Nat.card P.parts = k ∧ Nat.card {s : P.parts // (s.val ∩ W).Nonempty} = i}
 
 /-- Definitional unfolding of `SimpleGraph.colorPartitionSubsetCount`. -/
 theorem colorPartitionSubsetCount_def [Finite V] (W : Set V) (i k : ℕ) :
     G.colorPartitionSubsetCount W i k =
       Nat.card {P : G.Partition //
-        Nat.card P.parts = k ∧ Nat.card {s : P.parts // (s.1 ∩ W).Nonempty} = i} := rfl
+        Nat.card P.parts = k ∧ Nat.card {s : P.parts // (s.val ∩ W).Nonempty} = i} := rfl
 
 /-- The graphical Bell number $\mathcal{B}(G)$: the total number of partitions of $V$ into
 nonempty independent sets of $G$. -/
@@ -407,15 +413,16 @@ theorem colorPartitionCount_eq_card_finpartition [Fintype V] [DecidableEq V] (k 
   let e := Partition.equivFinpartition G
   rw [colorPartitionCount]
   refine Nat.card_congr
-    ⟨fun P ↦ ⟨(e P.1).1, (e P.1).2, (Partition.card_parts_equivFinpartition G P.1).trans P.2⟩,
-     fun P ↦ ⟨e.symm ⟨P.1, P.2.1⟩, by
-       have hc := Partition.card_parts_equivFinpartition G (e.symm ⟨P.1, P.2.1⟩)
+    ⟨fun P ↦ ⟨(e P.val).val, (e P.val).property,
+      (Partition.card_parts_equivFinpartition G P.val).trans P.property⟩,
+     fun P ↦ ⟨e.symm ⟨P.val, P.property.1⟩, by
+       have hc := Partition.card_parts_equivFinpartition G (e.symm ⟨P.val, P.property.1⟩)
        rw [e.apply_symm_apply] at hc
-       exact hc.symm.trans P.2.2⟩,
-     fun P ↦ Subtype.ext (e.symm_apply_apply P.1),
+       exact hc.symm.trans P.property.2⟩,
+     fun P ↦ Subtype.ext (e.symm_apply_apply P.val),
      fun P ↦ by
        dsimp only
-       exact Subtype.ext (congrArg (fun x ↦ x.1) (e.apply_symm_apply ⟨P.1, P.2.1⟩))⟩
+       exact Subtype.ext (congrArg (fun x ↦ x.val) (e.apply_symm_apply ⟨P.val, P.property.1⟩))⟩
 
 /-- For `[Fintype V] [DecidableEq V]`, `colorPartitionSubsetCount` matches counting independent-set
 `Finpartition`s by total part count and count of parts meeting `W`. -/
@@ -428,17 +435,17 @@ theorem colorPartitionSubsetCount_eq_card_finpartition [Fintype V] [DecidableEq 
   classical
   let e := Partition.equivFinpartition G
   have hintersect (P : G.Partition) :
-      Nat.card {s : P.parts // (s.1 ∩ (W : Set V)).Nonempty} =
-        #{s ∈ (e P).1.parts | (s ∩ W).Nonempty} := by
+      Nat.card {s : P.parts // (s.val ∩ (W : Set V)).Nonempty} =
+        #{s ∈ (e P).val.parts | (s ∩ W).Nonempty} := by
     have : Fintype P.parts := (Set.toFinite P.parts).fintype
-    have : Fintype {s : P.parts // (s.1 ∩ (W : Set V)).Nonempty} := Fintype.ofFinite _
+    have : Fintype {s : P.parts // (s.val ∩ (W : Set V)).Nonempty} := Fintype.ofFinite _
     rw [Nat.card_eq_fintype_card, ← Finset.card_univ]
-    refine Finset.card_bij (fun s _ ↦ s.1.1.toFinset) ?_ ?_ ?_
+    refine Finset.card_bij (fun s _ ↦ s.val.val.toFinset) ?_ ?_ ?_
     · intro s _
       refine Finset.mem_filter.2 ⟨?_, ?_⟩
       · rw [Partition.mem_parts_equivFinpartition]
         simp
-      · obtain ⟨x, hxs, hxW⟩ := s.2
+      · obtain ⟨x, hxs, hxW⟩ := s.property
         exact ⟨x, Finset.mem_inter.2 ⟨Set.mem_toFinset.2 hxs, hxW⟩⟩
     · intro s₁ _ s₂ _ h
       exact Subtype.ext <| Subtype.ext <| by ext x; simpa using Finset.ext_iff.1 h x
@@ -451,20 +458,20 @@ theorem colorPartitionSubsetCount_eq_card_finpartition [Fintype V] [DecidableEq 
       simp
   rw [colorPartitionSubsetCount]
   refine Nat.card_congr
-    ⟨fun P ↦ ⟨(e P.1).1, (e P.1).2,
-        (Partition.card_parts_equivFinpartition G P.1).trans P.2.1,
-        (hintersect P.1).symm.trans P.2.2⟩,
-     fun P ↦ ⟨e.symm ⟨P.1, P.2.1⟩, by
-       have hc := Partition.card_parts_equivFinpartition G (e.symm ⟨P.1, P.2.1⟩)
+    ⟨fun P ↦ ⟨(e P.val).val, (e P.val).property,
+        (Partition.card_parts_equivFinpartition G P.val).trans P.property.1,
+        (hintersect P.val).symm.trans P.property.2⟩,
+     fun P ↦ ⟨e.symm ⟨P.val, P.property.1⟩, by
+       have hc := Partition.card_parts_equivFinpartition G (e.symm ⟨P.val, P.property.1⟩)
        rw [e.apply_symm_apply] at hc
-       exact hc.symm.trans P.2.2.1, by
-       have hi := hintersect (e.symm ⟨P.1, P.2.1⟩)
+       exact hc.symm.trans P.property.2.1, by
+       have hi := hintersect (e.symm ⟨P.val, P.property.1⟩)
        rw [e.apply_symm_apply] at hi
-       exact hi.trans P.2.2.2⟩,
-     fun P ↦ Subtype.ext (e.symm_apply_apply P.1),
+       exact hi.trans P.property.2.2⟩,
+     fun P ↦ Subtype.ext (e.symm_apply_apply P.val),
      fun P ↦ by
        dsimp only
-       exact Subtype.ext (congrArg (fun x ↦ x.1) (e.apply_symm_apply ⟨P.1, P.2.1⟩))⟩
+       exact Subtype.ext (congrArg (fun x ↦ x.val) (e.apply_symm_apply ⟨P.val, P.property.1⟩))⟩
 
 /-- `colorPartitionCount` vanishes when `k > Nat.card V`. -/
 theorem colorPartitionCount_eq_zero_of_lt [Finite V] {k : ℕ} (hk : Nat.card V < k) :
@@ -510,23 +517,24 @@ theorem colorPartitionCount_card_self [Finite V] :
     apply Partition.ext
     have : Fintype V := Fintype.ofFinite V
     have : Fintype P.parts := (Set.toFinite P.parts).fintype
-    have hinj : Function.Injective (fun s : P.parts ↦ (part_nonempty s.2).some) := by
+    have hinj : Function.Injective (fun s : P.parts ↦ (part_nonempty s.property).some) := by
       intro s t h
       dsimp only at h
       by_contra hne
-      have hdisj := P.isPartition.pairwiseDisjoint s.2 t.2 (Subtype.coe_ne_coe.mpr hne)
-      exact Set.disjoint_left.1 hdisj (part_nonempty s.2).some_mem
-        (h ▸ (part_nonempty t.2).some_mem)
-    have hsurj : Function.Surjective (fun s : P.parts ↦ (part_nonempty s.2).some) := by
+      have hdisj :=
+        P.isPartition.pairwiseDisjoint s.property t.property (Subtype.coe_ne_coe.mpr hne)
+      exact Set.disjoint_left.1 hdisj (part_nonempty s.property).some_mem
+        (h ▸ (part_nonempty t.property).some_mem)
+    have hsurj : Function.Surjective (fun s : P.parts ↦ (part_nonempty s.property).some) := by
       refine (Fintype.bijective_iff_injective_and_card _).2 ⟨hinj, ?_⟩ |>.2
       rwa [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card]
     have hs_single : ∀ s ∈ P.parts, ∃ v : V, s = ({v} : Set V) := fun s hs ↦ by
       refine ⟨(part_nonempty hs).some, Set.ext fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩⟩
       · obtain ⟨t, ht⟩ := hsurj x
-        have hst : s = t.1 := by
+        have hst : s = t.val := by
           by_contra hne
-          exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hs t.2 hne) hx
-            (ht ▸ (part_nonempty t.2).some_mem)
+          exact Set.disjoint_left.1 (P.isPartition.pairwiseDisjoint hs t.property hne) hx
+            (ht ▸ (part_nonempty t.property).some_mem)
         simp [← hst, ← ht]
       · rw [Set.mem_singleton_iff.1 hx]
         exact (part_nonempty hs).some_mem
@@ -551,17 +559,17 @@ theorem colorPartitionSubsetCount_eq_zero_of_card_lt [Finite V] {W : Set V} {i k
   rw [colorPartitionSubsetCount, Nat.card_eq_zero]
   refine Or.inl ⟨fun ⟨P, _, hP⟩ ↦ ?_⟩
   have : Fintype W := Fintype.ofFinite W
-  have : Fintype {s : P.parts // (s.1 ∩ W).Nonempty} := Fintype.ofFinite _
+  have : Fintype {s : P.parts // (s.val ∩ W).Nonempty} := Fintype.ofFinite _
   have hinj : Function.Injective
-      (fun s : {s : P.parts // (s.1 ∩ W).Nonempty} ↦
-        (⟨s.2.some, s.2.some_mem.2⟩ : W)) := by
+      (fun s : {s : P.parts // (s.val ∩ W).Nonempty} ↦
+        (⟨s.property.some, s.property.some_mem.2⟩ : W)) := by
     intro s t h
-    have heq : s.2.some = t.2.some := Subtype.mk.inj h
+    have heq : s.property.some = t.property.some := Subtype.mk.inj h
     by_contra hne
-    have hdisj := P.isPartition.pairwiseDisjoint s.1.2 t.1.2
+    have hdisj := P.isPartition.pairwiseDisjoint s.val.property t.val.property
       (fun hst ↦ hne (Subtype.ext (Subtype.ext hst)))
-    exact Set.disjoint_left.1 hdisj s.2.some_mem.1 (heq ▸ t.2.some_mem.1)
-  have hle : Nat.card {s : P.parts // (s.1 ∩ W).Nonempty} ≤ Nat.card W := by
+    exact Set.disjoint_left.1 hdisj s.property.some_mem.1 (heq ▸ t.property.some_mem.1)
+  have hle : Nat.card {s : P.parts // (s.val ∩ W).Nonempty} ≤ Nat.card W := by
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
     exact Fintype.card_le_of_injective _ hinj
   omega
@@ -573,8 +581,8 @@ theorem colorPartitionSubsetCount_eq_zero_of_lt [Finite V] {W : Set V} {i k : �
   rw [colorPartitionSubsetCount, Nat.card_eq_zero]
   refine Or.inl ⟨fun ⟨P, hk, hi⟩ ↦ ?_⟩
   have : Fintype P.parts := (Set.toFinite P.parts).fintype
-  have : Fintype {s : P.parts // (s.1 ∩ W).Nonempty} := Fintype.ofFinite _
-  have hle : Nat.card {s : P.parts // (s.1 ∩ W).Nonempty} ≤ Nat.card P.parts := by
+  have : Fintype {s : P.parts // (s.val ∩ W).Nonempty} := Fintype.ofFinite _
+  have hle : Nat.card {s : P.parts // (s.val ∩ W).Nonempty} ≤ Nat.card P.parts := by
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
     exact Fintype.card_subtype_le _
   omega
@@ -589,18 +597,20 @@ theorem colorPartitionCount_eq_sum_colorPartitionSubsetCount [Finite V] (W : Set
   have : Fintype G.Partition := Fintype.ofFinite G.Partition
   have : Fintype {P : G.Partition // Nat.card P.parts = k} := Fintype.ofFinite _
   let f : {P : G.Partition // Nat.card P.parts = k} → ℕ := fun P ↦
-    Nat.card {s : P.1.parts // (s.1 ∩ W).Nonempty}
+    Nat.card {s : P.val.parts // (s.val ∩ W).Nonempty}
   have hmaps : ∀ P ∈ (Finset.univ : Finset {P : G.Partition // Nat.card P.parts = k}),
       f P ∈ Finset.range (Nat.card W + 1) := fun P _ ↦ by
     rw [Finset.mem_range, Nat.lt_succ_iff]
-    have : Fintype {s : P.1.parts // (s.1 ∩ W).Nonempty} := Fintype.ofFinite _
+    have : Fintype {s : P.val.parts // (s.val ∩ W).Nonempty} := Fintype.ofFinite _
     have hinj : Function.Injective
-        (fun s : {s : P.1.parts // (s.1 ∩ W).Nonempty} ↦ (⟨s.2.some, s.2.some_mem.2⟩ : W)) := by
+        (fun s : {s : P.val.parts // (s.val ∩ W).Nonempty} ↦ (⟨s.property.some,
+          s.property.some_mem.2⟩ : W)) := by
       intro s t h
       by_contra hne
-      have hdisj := P.1.isPartition.pairwiseDisjoint s.1.2 t.1.2
+      have hdisj := P.val.isPartition.pairwiseDisjoint s.val.property t.val.property
         (fun hst ↦ hne (Subtype.ext (Subtype.ext hst)))
-      exact Set.disjoint_left.1 hdisj s.2.some_mem.1 ((Subtype.mk.inj h) ▸ t.2.some_mem.1)
+      exact Set.disjoint_left.1 hdisj s.property.some_mem.1
+        ((Subtype.mk.inj h) ▸ t.property.some_mem.1)
     dsimp only [f]
     rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
     exact Fintype.card_le_of_injective _ hinj
@@ -608,17 +618,17 @@ theorem colorPartitionCount_eq_sum_colorPartitionSubsetCount [Finite V] (W : Set
     Finset.card_eq_sum_card_fiberwise hmaps]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have : Fintype {P : G.Partition //
-      Nat.card P.parts = k ∧ Nat.card {s : P.parts // (s.1 ∩ W).Nonempty} = i} :=
+      Nat.card P.parts = k ∧ Nat.card {s : P.parts // (s.val ∩ W).Nonempty} = i} :=
     Fintype.ofFinite _
   rw [colorPartitionSubsetCount, Nat.card_eq_fintype_card, ← Finset.card_univ]
   symm
-  refine Finset.card_bij (fun P _ ↦ ⟨P.1, P.2.1⟩) ?_ ?_ ?_
+  refine Finset.card_bij (fun P _ ↦ ⟨P.val, P.property.1⟩) ?_ ?_ ?_
   · intro P _
-    exact Finset.mem_filter.2 ⟨Finset.mem_univ _, P.2.2⟩
+    exact Finset.mem_filter.2 ⟨Finset.mem_univ _, P.property.2⟩
   · intro P₁ _ P₂ _ h
     exact Subtype.ext (Subtype.mk.inj h)
   · intro P hP
-    exact ⟨⟨P.1, P.2, (Finset.mem_filter.1 hP).2⟩, Finset.mem_univ _, rfl⟩
+    exact ⟨⟨P.val, P.property, (Finset.mem_filter.1 hP).2⟩, Finset.mem_univ _, rfl⟩
 
 /-- On the empty subset `W = ∅`, only `i = 0` contributes to `colorPartitionSubsetCount`. -/
 @[simp]
@@ -654,7 +664,8 @@ theorem graphicalBell_eq_sum_colorPartitionCount [Finite V] :
   have : Fintype {P : G.Partition // Nat.card P.parts = k} := Fintype.ofFinite _
   rw [colorPartitionCount, Nat.card_eq_fintype_card, ← Finset.card_univ]
   symm
-  refine Finset.card_bij (fun P _ ↦ P.1) (fun P _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, P.2⟩)
+  refine Finset.card_bij (fun P _ ↦ P.val) (fun P _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _,
+    P.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) fun P hP ↦
       ⟨⟨P, (Finset.mem_filter.1 hP).2⟩, Finset.mem_univ _, rfl⟩
 
@@ -701,7 +712,8 @@ theorem graphicalTwoBell_eq_sum_mul_colorPartitionCount [Finite V] :
     Nat.card_eq_fintype_card, ← Finset.card_univ]
   congr 1
   symm
-  exact Finset.card_bij (fun P _ ↦ P.1) (fun P _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _, P.2⟩)
+  exact Finset.card_bij (fun P _ ↦ P.val) (fun P _ ↦ Finset.mem_filter.2 ⟨Finset.mem_univ _,
+    P.property⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h) fun P hP ↦
       ⟨⟨P, (Finset.mem_filter.1 hP).2⟩, Finset.mem_univ _, rfl⟩
 
@@ -800,46 +812,46 @@ theorem Iso.colorPartitionCount_eq [Finite V] [Finite W] (e : G ≃g G') (k : �
     G.colorPartitionCount k = G'.colorPartitionCount k := by
   rw [colorPartitionCount, colorPartitionCount]
   exact Nat.card_congr
-    ⟨fun P ↦ ⟨Partition.congr e P.1, (Partition.card_parts_congr e P.1).trans P.2⟩,
-     fun P ↦ ⟨(Partition.congr e).symm P.1, by
-       have h := Partition.card_parts_congr e ((Partition.congr e).symm P.1)
+    ⟨fun P ↦ ⟨Partition.congr e P.val, (Partition.card_parts_congr e P.val).trans P.property⟩,
+     fun P ↦ ⟨(Partition.congr e).symm P.val, by
+       have h := Partition.card_parts_congr e ((Partition.congr e).symm P.val)
        rw [(Partition.congr e).apply_symm_apply] at h
-       exact h.symm.trans P.2⟩,
-     fun P ↦ Subtype.ext ((Partition.congr e).symm_apply_apply P.1),
-     fun P ↦ Subtype.ext ((Partition.congr e).apply_symm_apply P.1)⟩
+       exact h.symm.trans P.property⟩,
+     fun P ↦ Subtype.ext ((Partition.congr e).symm_apply_apply P.val),
+     fun P ↦ Subtype.ext ((Partition.congr e).apply_symm_apply P.val)⟩
 
 /-- Isomorphism invariance of $S_{W, i}(G, k)$. -/
 theorem Iso.colorPartitionSubsetCount_eq [Finite V] [Finite W] (e : G ≃g G')
     (S : Set V) (i k : ℕ) :
     G.colorPartitionSubsetCount S i k = G'.colorPartitionSubsetCount (e '' S) i k := by
   have himg (P : G.Partition) :
-      Nat.card {s : (Partition.congr e P).parts // (s.1 ∩ (e '' S)).Nonempty} =
-        Nat.card {s : P.parts // (s.1 ∩ S).Nonempty} := by
+      Nat.card {s : (Partition.congr e P).parts // (s.val ∩ (e '' S)).Nonempty} =
+        Nat.card {s : P.parts // (s.val ∩ S).Nonempty} := by
     refine Nat.card_congr
-      ⟨fun s ↦ ⟨⟨e.symm '' s.1.1, by
-        obtain ⟨t, ht, hts⟩ := s.1.2
+      ⟨fun s ↦ ⟨⟨e.symm '' s.val.val, by
+        obtain ⟨t, ht, hts⟩ := s.val.property
         convert ht using 1
         ext x; rw [← hts]; simp⟩, by
-        obtain ⟨y, hy1, z, hz, rfl⟩ := s.2
+        obtain ⟨y, hy1, z, hz, rfl⟩ := s.property
         exact ⟨z, ⟨e z, hy1, e.symm_apply_apply z⟩, hz⟩⟩,
-       fun s ↦ ⟨⟨e '' s.1.1, ⟨s.1.1, s.1.2, rfl⟩⟩, by
-        obtain ⟨x, hxs, hxS⟩ := s.2
+       fun s ↦ ⟨⟨e '' s.val.val, ⟨s.val.val, s.val.property, rfl⟩⟩, by
+        obtain ⟨x, hxs, hxS⟩ := s.property
         exact ⟨e x, Set.mem_image_of_mem e hxs, Set.mem_image_of_mem e hxS⟩⟩,
        fun s ↦ Subtype.ext <| Subtype.ext <| by ext x; simp,
        fun s ↦ Subtype.ext <| Subtype.ext <| by ext x; simp⟩
   rw [colorPartitionSubsetCount, colorPartitionSubsetCount]
   refine Nat.card_congr
-    ⟨fun P ↦ ⟨Partition.congr e P.1, (Partition.card_parts_congr e P.1).trans P.2.1,
-      (himg P.1).trans P.2.2⟩,
-     fun P ↦ ⟨Partition.congr e.symm P.1, ?_, ?_⟩,
-     fun P ↦ Subtype.ext ((Partition.congr e).symm_apply_apply P.1),
-     fun P ↦ Subtype.ext ((Partition.congr e).apply_symm_apply P.1)⟩
-  · have h := Partition.card_parts_congr e (Partition.congr e.symm P.1)
+    ⟨fun P ↦ ⟨Partition.congr e P.val, (Partition.card_parts_congr e P.val).trans P.property.1,
+      (himg P.val).trans P.property.2⟩,
+     fun P ↦ ⟨Partition.congr e.symm P.val, ?_, ?_⟩,
+     fun P ↦ Subtype.ext ((Partition.congr e).symm_apply_apply P.val),
+     fun P ↦ Subtype.ext ((Partition.congr e).apply_symm_apply P.val)⟩
+  · have h := Partition.card_parts_congr e (Partition.congr e.symm P.val)
     rw [← Partition.congr_symm, (Partition.congr e).apply_symm_apply] at h
-    exact h.symm.trans P.2.1
-  · have h := himg (Partition.congr e.symm P.1)
+    exact h.symm.trans P.property.1
+  · have h := himg (Partition.congr e.symm P.val)
     rw [← Partition.congr_symm, (Partition.congr e).apply_symm_apply] at h
-    exact h.symm.trans P.2.2
+    exact h.symm.trans P.property.2
 
 /-- Isomorphism invariance of $\mathcal{B}(G)$. -/
 theorem Iso.graphicalBell_eq [Finite V] [Finite W] (e : G ≃g G') :
@@ -869,7 +881,7 @@ theorem colorPartitionCount_le_of_le [Finite V] (hGH : G ≤ H) (k : ℕ) :
   rw [colorPartitionCount, colorPartitionCount, Nat.card_eq_fintype_card,
     Nat.card_eq_fintype_card]
   exact Fintype.card_le_of_injective
-    (fun P ↦ ⟨Partition.ofLe hGH P.1, P.2⟩)
+    (fun P ↦ ⟨Partition.ofLe hGH P.val, P.property⟩)
     fun _ _ h ↦ Subtype.ext ((Partition.ofLe hGH).injective (Subtype.mk.inj h))
 
 /-- Adding edges cannot increase $\mathcal{B}(G)$. -/
@@ -917,17 +929,17 @@ theorem avgColorCount_eq_card_iff [Finite V] :
       · exact hnadj hadj.symm
       · exact hxy rfl
     let P₀ : G.Partition :=
-      { parts := insert s ((fun w : {w : V // w ∉ s} ↦ ({w.1} : Set V)) '' Set.univ)
+      { parts := insert s ((fun w : {w : V // w ∉ s} ↦ ({w.val} : Set V)) '' Set.univ)
         isPartition := by
           refine ⟨fun h0 ↦ ?_, fun x ↦ ?_⟩
           · rcases h0 with hemp | ⟨w, _, hw⟩
             · exact (Set.insert_nonempty u {v}).ne_empty hemp.symm
-            · exact Set.singleton_ne_empty w.1 hw
+            · exact (Set.singleton_nonempty w.val).ne_empty hw
           · by_cases hxs : x ∈ s
             · refine ⟨s, ⟨Or.inl rfl, hxs⟩, ?_⟩
               rintro t ⟨(rfl | ⟨w, _, rfl⟩), hxt⟩
               · rfl
-              · exact False.elim (w.2 (Set.mem_singleton_iff.1 hxt ▸ hxs))
+              · exact False.elim (w.property (Set.mem_singleton_iff.1 hxt ▸ hxs))
             · refine ⟨{x}, ⟨Or.inr ⟨⟨x, hxs⟩, trivial, rfl⟩, rfl⟩, ?_⟩
               rintro t ⟨(rfl | ⟨w, _, rfl⟩), hxt⟩
               · exact False.elim (hxs hxt)
@@ -939,37 +951,37 @@ theorem avgColorCount_eq_card_iff [Finite V] :
     have hlt_card : Nat.card P₀.parts < Nat.card V := by
       have : Fintype P₀.parts := (Set.toFinite P₀.parts).fintype
       let pick : P₀.parts → V := fun t ↦
-        if t.1 = s then u else (part_nonempty t.2).some
+        if t.val = s then u else (part_nonempty t.property).some
       have hinj : Function.Injective pick := by
         intro t₁ t₂ h
         dsimp only [pick] at h
-        by_cases h1 : t₁.1 = s <;> by_cases h2 : t₂.1 = s
+        by_cases h1 : t₁.val = s <;> by_cases h2 : t₂.val = s
         · exact Subtype.ext (h1.trans h2.symm)
         · simp only [h1, ↓reduceIte, h2] at h
-          have hmem2 := (part_nonempty t₂.2).some_mem
+          have hmem2 := (part_nonempty t₂.property).some_mem
           exact False.elim (Set.disjoint_left.1
-            (P₀.isPartition.pairwiseDisjoint t₁.2 t₂.2 (by rw [h1]; exact Ne.symm h2))
+            (P₀.isPartition.pairwiseDisjoint t₁.property t₂.property (by rw [h1]; exact Ne.symm h2))
             (by rw [h1]; exact Or.inl rfl) (h ▸ hmem2))
         · simp only [h1, ↓reduceIte, h2] at h
-          have hmem1 := (part_nonempty t₁.2).some_mem
+          have hmem1 := (part_nonempty t₁.property).some_mem
           exact False.elim (Set.disjoint_left.1
-            (P₀.isPartition.pairwiseDisjoint t₂.2 t₁.2 (by rw [h2]; exact Ne.symm h1))
+            (P₀.isPartition.pairwiseDisjoint t₂.property t₁.property (by rw [h2]; exact Ne.symm h1))
             (by rw [h2]; exact Or.inl rfl) (h.symm ▸ hmem1))
         · simp only [h1, ↓reduceIte, h2] at h
           by_contra hne
           exact Set.disjoint_left.1
-            (P₀.isPartition.pairwiseDisjoint t₁.2 t₂.2 (Subtype.coe_ne_coe.mpr hne))
-            (part_nonempty t₁.2).some_mem
-            (h ▸ (part_nonempty t₂.2).some_mem)
+            (P₀.isPartition.pairwiseDisjoint t₁.property t₂.property (Subtype.coe_ne_coe.mpr hne))
+            (part_nonempty t₁.property).some_mem
+            (h ▸ (part_nonempty t₂.property).some_mem)
       have hnotMem : v ∉ Set.range pick := by
         rintro ⟨t, ht⟩
         dsimp only [pick] at ht
-        by_cases hts : t.1 = s
+        by_cases hts : t.val = s
         · simp only [hts, ↓reduceIte] at ht
           exact huv ht
         · simp only [hts, ↓reduceIte] at ht
-          exact Set.disjoint_left.1 (P₀.isPartition.pairwiseDisjoint t.2 (Or.inl rfl) hts)
-            (ht ▸ (part_nonempty t.2).some_mem) (Or.inr rfl)
+          exact Set.disjoint_left.1 (P₀.isPartition.pairwiseDisjoint t.property (Or.inl rfl) hts)
+            (ht ▸ (part_nonempty t.property).some_mem) (Or.inr rfl)
       rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
       exact Fintype.card_lt_of_injective_of_notMem _ hinj hnotMem
     have hlt_two : G.graphicalTwoBell < Nat.card V * G.graphicalBell := by

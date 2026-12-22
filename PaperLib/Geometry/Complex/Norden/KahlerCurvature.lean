@@ -33,6 +33,11 @@ witnesses on the flat neutral `(2, 2)` model `stdNordenStructure4`.
   `stdNordenStructure4_weylTensor_eq_zero`,
   `stdNordenStructure4_hasPointwiseConstHolomorphicSectionalCurv_zero`,
   `stdNordenStructure4_plane_witnesses`.
+
+## References
+
+* Marta Teofilova, *Lie groups as four-dimensional special complex manifolds with Norden
+  metric*, arXiv:1104.5349 (2011) (source licensed under CC-PDDC).
 -/
 
 public section

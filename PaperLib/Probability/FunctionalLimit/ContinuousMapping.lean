@@ -2,6 +2,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.MeasureTheory.Function.TendstoInDistribution
 
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 import TauCeti.MeasureTheory.Measure.Prokhorov
@@ -36,9 +37,10 @@ convergence in distribution on topological and Polish spaces:
 * `MeasureTheory.ProbabilityMeasure.tendsto_map_of_tendsto_of_ae_continuousAt`,
   `MeasureTheory.ProbabilityMeasure.tendsto_map_of_tendsto_of_measurable_of_ae_continuousAt`:
   Mann–Wald–Rubin continuous mapping theorem for `MeasureTheory.ProbabilityMeasure`.
-* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt`,
-  `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt_eval`: almost-sure continuous
-  mapping theorems for `MeasureTheory.TendstoInDistribution`.
+* `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt_eval`: sample-space almost-sure
+  continuous mapping theorem for `MeasureTheory.TendstoInDistribution` (complementing
+  `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` from
+  `TauCeti.MeasureTheory.Function.TendstoInDistribution` under `[OpensMeasurableSpace F]`).
 * `MeasureTheory.ProbabilityMeasure.not_continuous_indicator_Ici_zero_one`,
   `MeasureTheory.ProbabilityMeasure.ae_continuousAt_indicator_Ici_zero_one_gaussianReal`,
   `MeasureTheory.ProbabilityMeasure.exists_tendsto_map_indicator_Ici_zero_one`: discontinuous
@@ -48,6 +50,12 @@ convergence in distribution on topological and Polish spaces:
   `MeasureTheory.tendstoInDistribution_of_isTightMeasureSet_of_subseq`,
   `MeasureTheory.tendstoInDistribution_iff_isTightMeasureSet_and_subseq`: Prokhorov tightness and
   subsequential uniqueness criteria for weak convergence and convergence in distribution.
+
+## References
+
+* Nils Heerten, Julia Krecklenberg, Christoph Thäle, *The proportion of triangles in a class of
+  anisotropic Poisson line tessellations*, arXiv:2209.14121 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -165,33 +173,6 @@ variable {ι E F Ω' : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)
   [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
   {X : (i : ι) → Ω i → E} {Z : Ω' → E} {l : Filter ι} [l.IsCountablyGenerated]
 
-/-- **Almost-sure continuous mapping theorem** for `TendstoInDistribution` stated via the limit law
-`μ'.map Z`: if `X i` converges in distribution to `Z` along `l`, `g : E → F` is measurable, and `g`
-is continuous `(μ'.map Z)`-almost everywhere, then `g ∘ X i` converges in distribution to
-`g ∘ Z`. -/
-theorem comp_of_ae_continuousAt
-    [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E] [HasOuterApproxClosed E]
-    [TopologicalSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
-    {g : E → F} (h : TendstoInDistribution X l Z μ μ') (hg : Measurable g)
-    (hcont : ∀ᵐ x ∂(μ'.map Z), ContinuousAt g x) :
-    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' where
-  forall_aemeasurable i := hg.comp_aemeasurable (h.forall_aemeasurable i)
-  aemeasurable_limit := hg.comp_aemeasurable h.aemeasurable_limit
-  tendsto := by
-    have htend : Tendsto (fun i ↦ ((μ i).map (X i)).toProbabilityMeasure) l
-        (𝓝 (μ'.map Z).toProbabilityMeasure) := h.tendsto
-    have hmap :=
-      ProbabilityMeasure.tendsto_map_of_tendsto_of_measurable_of_ae_continuousAt htend hg hcont
-    have hlim_eq :
-        (μ'.map Z).toProbabilityMeasure.map g = (μ'.map (g ∘ Z)).toProbabilityMeasure :=
-      ProbabilityMeasure.toMeasure_injective <| by
-        simpa using AEMeasurable.map_map_of_aemeasurable hg.aemeasurable h.aemeasurable_limit
-    change Tendsto (fun i ↦ ((μ i).map (g ∘ X i)).toProbabilityMeasure) l
-      (𝓝 (μ'.map (g ∘ Z)).toProbabilityMeasure)
-    rw [← hlim_eq]
-    refine hmap.congr fun i ↦ ProbabilityMeasure.toMeasure_injective ?_
-    simpa using AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (h.forall_aemeasurable i)
-
 /-- **Almost-sure continuous mapping theorem** for `TendstoInDistribution` stated on the sample
 space of `Z`: when `F` is pseudometrizable so that `{x | ContinuousAt g x}` is a `Gδ` (hence
 measurable) subset of `E`, `μ'`-almost-sure continuity of `g` at `Z ω` transfers `X i →ᵈ Z` to
@@ -201,9 +182,25 @@ theorem comp_of_ae_continuousAt_eval
     [TopologicalSpace F] [PseudoMetrizableSpace F] [MeasurableSpace F] [OpensMeasurableSpace F]
     {g : E → F} (h : TendstoInDistribution X l Z μ μ') (hg : Measurable g)
     (hcont : ∀ᵐ ω ∂μ', ContinuousAt g (Z ω)) :
-    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' := by
-  refine h.comp_of_ae_continuousAt hg ?_
-  exact (ae_map_iff h.aemeasurable_limit (IsGδ.setOfPred_continuousAt g).measurableSet).mpr hcont
+    TendstoInDistribution (fun i ↦ g ∘ X i) l (g ∘ Z) μ μ' where
+  forall_aemeasurable i := hg.comp_aemeasurable (h.forall_aemeasurable i)
+  aemeasurable_limit := hg.comp_aemeasurable h.aemeasurable_limit
+  tendsto := by
+    have hcont_map : ∀ᵐ x ∂(μ'.map Z), ContinuousAt g x :=
+      (ae_map_iff h.aemeasurable_limit (IsGδ.setOfPred_continuousAt g).measurableSet).mpr hcont
+    have htend : Tendsto (fun i ↦ ((μ i).map (X i)).toProbabilityMeasure) l
+        (𝓝 (μ'.map Z).toProbabilityMeasure) := h.tendsto
+    have hmap :=
+      ProbabilityMeasure.tendsto_map_of_tendsto_of_measurable_of_ae_continuousAt htend hg hcont_map
+    have hlim_eq :
+        (μ'.map Z).toProbabilityMeasure.map g = (μ'.map (g ∘ Z)).toProbabilityMeasure :=
+      ProbabilityMeasure.toMeasure_injective <| by
+        simpa using AEMeasurable.map_map_of_aemeasurable hg.aemeasurable h.aemeasurable_limit
+    change Tendsto (fun i ↦ ((μ i).map (g ∘ X i)).toProbabilityMeasure) l
+      (𝓝 (μ'.map (g ∘ Z)).toProbabilityMeasure)
+    rw [← hlim_eq]
+    refine hmap.congr fun i ↦ ProbabilityMeasure.toMeasure_injective ?_
+    simpa using AEMeasurable.map_map_of_aemeasurable hg.aemeasurable (h.forall_aemeasurable i)
 
 end ContinuousMapping
 

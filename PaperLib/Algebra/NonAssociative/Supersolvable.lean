@@ -55,9 +55,16 @@ maximal subalgebras, and concrete `ℚ` witnesses (`NonAssocAlgebra`).
   `NonAssocAlgebra.isPhiFree_alternatingPair_rat`,
   `NonAssocAlgebra.frattiniSubalgebra_nilpotentPath_fin2_rat`,
   `NonAssocAlgebra.not_isPhiFree_nilpotentPath_fin2_rat`.
+
+## References
+
+* Manuel Ladra, Andrés Pérez-Rodríguez, *A Frattini theory for evolution algebras*,
+  arXiv:2507.01935 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace NonAssocAlgebra
 
@@ -146,7 +153,7 @@ theorem IsAbelian.isDuallyAtomistic (h : IsAbelian K A) : IsDuallyAtomistic K A 
     exact hsup
   have hmax : IsMaximalSubalgebra M := by
     refine ⟨fun htop ↦ hxM (htop ▸ NonUnitalAlgebra.mem_top), fun S hMS ↦ ?_⟩
-    rw [IsConcreteLE.lt_iff_le_and_exists] at hMS
+    rw [lt_iff_le_and_exists_mem_notMem] at hMS
     obtain ⟨hMS_le, y, hyS, hyM⟩ := hMS
     have hy_top : y ∈ M₀ ⊔ Submodule.span K {x} := hM0_top ▸ Submodule.mem_top
     rcases Submodule.mem_sup.mp hy_top with ⟨m, hm, z, hz, rfl⟩
@@ -197,7 +204,7 @@ theorem isAlmostAbelian_ideal_iff (I : Ideal K A) :
     IsAbelian K I ↔ ∀ x ∈ I, ∀ y ∈ I, x * y = 0 := by
   rw [isAbelian_iff_mul_eq_zero]
   exact ⟨fun h x hx y hy ↦ congrArg Subtype.val (h ⟨x, hx⟩ ⟨y, hy⟩),
-    fun h x y ↦ Subtype.ext (h x.1 x.2 y.1 y.2)⟩
+    fun h x y ↦ Subtype.ext (h x.val x.property y.val y.property)⟩
 
 variable {K A} in
 /-- Equivalence transport for `IsAlmostAbelian`. -/
@@ -460,7 +467,7 @@ theorem IsRelativeSupersolvable.mapOfSurjective {B : Type*} [NonUnitalNonAssocRi
       rw [hci_rk, hcsucc_rk] at hr1
       omega
     have hlt : (c i.castSucc).toSubmodule < (c i.succ).toSubmodule := lt_of_le_of_ne hci_le hne
-    rw [IsConcreteLE.lt_iff_le_and_exists] at hlt
+    rw [lt_iff_le_and_exists_mem_notMem] at hlt
     obtain ⟨_, x, hx_succ, hx_not⟩ := hlt
     have hsup_eq : (c i.castSucc).toSubmodule ⊔ Submodule.span K {x} =
         (c i.succ).toSubmodule := by
@@ -743,8 +750,8 @@ theorem isSupersolvable_iff_isRelativeSupersolvable_top :
       rcases n with _ | m
       · have hbot_top : (⊥ : Submodule K A) = ⊤ := h0.symm.trans htop
         have : Subsingleton (⊤ : Ideal K A).toSubmodule := ⟨fun x y ↦ Subtype.ext (by
-          have hx : x.1 ∈ (⊥ : Submodule K A) := hbot_top ▸ Submodule.mem_top
-          have hy : y.1 ∈ (⊥ : Submodule K A) := hbot_top ▸ Submodule.mem_top
+          have hx : x.val ∈ (⊥ : Submodule K A) := hbot_top ▸ Submodule.mem_top
+          have hy : y.val ∈ (⊥ : Submodule K A) := hbot_top ▸ Submodule.mem_top
           rw [Submodule.mem_bot] at hx hy
           rw [hx, hy])⟩
         exact ⟨⟨∅, by

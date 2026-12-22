@@ -44,6 +44,11 @@ witnesses on `Bool`.
   `Dynamics.isAlmostEquicontinuous_orRightCA`,
   `Dynamics.not_isEquicontinuousAt_orRightCA_const_false`, `Dynamics.orDiagZdCA`: concrete
   non-vacuity and separation witnesses on `Bool`.
+
+## References
+
+* Ait Sadi Nassima, Chemlal Rezki, *Dynamical Properties of A Cellular Automaton Model of
+  Language Shift in Algeria*, arXiv:2304.01229 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -633,18 +638,18 @@ variable {A : Type*}
 
 /-- Cylinder set in `ℤ → A` of configurations matching `w : Fin k → A` starting at `pos : ℤ`. -/
 def z1WordCylinder (pos : ℤ) {k : ℕ} (w : Fin k → A) : Set (ℤ → A) :=
-  {x | ∀ j : Fin k, x (pos + j.1) = w j}
+  {x | ∀ j : Fin k, x (pos + j.val) = w j}
 
 theorem z1WordCylinder_def (pos : ℤ) {k : ℕ} (w : Fin k → A) :
-    z1WordCylinder pos w = {x | ∀ j : Fin k, x (pos + j.1) = w j} := rfl
+    z1WordCylinder pos w = {x | ∀ j : Fin k, x (pos + j.val) = w j} := rfl
 
 @[simp, grind =] theorem mem_z1WordCylinder_iff {pos : ℤ} {k : ℕ} {w : Fin k → A} {x : ℤ → A} :
-    x ∈ z1WordCylinder pos w ↔ ∀ j : Fin k, x (pos + j.1) = w j := Iff.rfl
+    x ∈ z1WordCylinder pos w ↔ ∀ j : Fin k, x (pos + j.val) = w j := Iff.rfl
 
 /-- Over a discrete alphabet `A`, every word cylinder `z1WordCylinder pos w` is open in `ℤ → A`. -/
 theorem isOpen_z1WordCylinder [TopologicalSpace A] [DiscreteTopology A]
     (pos : ℤ) {k : ℕ} (w : Fin k → A) : IsOpen (z1WordCylinder pos w) := by
-  rw [show z1WordCylinder pos w = ⋂ j : Fin k, (fun x : ℤ → A ↦ x (pos + j.1)) ⁻¹' {w j} by
+  rw [show z1WordCylinder pos w = ⋂ j : Fin k, (fun x : ℤ → A ↦ x (pos + j.val)) ⁻¹' {w j} by
     ext x; simp only [mem_z1WordCylinder_iff, Set.mem_iInter, Set.mem_preimage,
       Set.mem_singleton_iff]]
   exact isOpen_iInter_of_finite fun j ↦ (isOpen_discrete {w j}).preimage (continuous_apply _)
@@ -708,7 +713,7 @@ theorem admitsBlockingWord_of_not_isSensitive {A : Type*} [TopologicalSpace A] [
     let M : ℕ := max M₀ r
     have hMδ : (1 / 2 : ℝ) ^ M < δ :=
       (pow_le_pow_of_le_one (by positivity) (by norm_num) (le_max_left M₀ r)).trans_lt hM₀
-    let w : Fin (2 * M + 1) → A := fun j ↦ x₀ (-(M : ℤ) + j.1)
+    let w : Fin (2 * M + 1) → A := fun j ↦ x₀ (-(M : ℤ) + j.val)
     have hshift_eq : ∀ z ∈ z1WordCylinder 0 w, ∀ n : ℕ, ∀ i : ℕ, i < r →
         F^[n] z ((M : ℤ) + i) = F^[n] x₀ i := fun z hz n i hi ↦ by
       have hdist : dist (shift (M : ℤ) z) x₀ < δ := by
@@ -716,7 +721,7 @@ theorem admitsBlockingWord_of_not_isSensitive {A : Type*} [TopologicalSpace A] [
         refine (z1ShiftMetricSpace_dist_lt_inv_two_pow_iff.mpr fun u hu ↦ ?_).trans hMδ
         rw [Finset.mem_Icc] at hu
         let j : Fin (2 * M + 1) := ⟨(u + M).toNat, by omega⟩
-        have hzj : z j.1 = w j := by simpa only [zero_add] using hz j
+        have hzj : z j.val = w j := by simpa only [zero_add] using hz j
         have huM : ((u + (M : ℤ)).toNat : ℤ) = u + M := Int.toNat_of_nonneg (by omega)
         simp only [shift_apply, w, j] at hzj ⊢
         rw [show (M : ℤ) + u = u + M by omega, ← huM, hzj]; exact congrArg x₀ (by omega)
@@ -842,7 +847,7 @@ theorem kurka_twoSidedCA_tfae {A : Type*} [TopologicalSpace A] [DiscreteTopology
     List.TFAE [¬ IsSensitive (twoSidedCA r τ), AdmitsBlockingWord r (twoSidedCA r τ),
       IsAlmostEquicontinuous (twoSidedCA r τ)] := by
   rw [show twoSidedCA r τ = slidingBlockCode (Finset.Icc (-(r : ℤ)) r)
-    (fun w ↦ τ fun k ↦ w ⟨-(r : ℤ) + (k.1 : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩) from
+    (fun w ↦ τ fun k ↦ w ⟨-(r : ℤ) + (k.val : ℤ), Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩) from
       funext (twoSidedCA_eq_slidingBlockCode r τ)]
   exact kurka_slidingBlockCode_tfae r _
 
@@ -942,7 +947,7 @@ theorem isFullyBlockingZdPattern_iff {F : ((Fin D → ℤ) → A) → ((Fin D �
   refine ⟨fun ⟨_, h⟩ x hx y hy n idx ↦ h x hx y hy n (fun d ↦ (idx d : ℤ)) fun d ↦ ?_,
     fun h ↦ ⟨fun d ↦ by simp, fun x hx y hy n u hu ↦ ?_⟩⟩
   · simp only [Pi.zero_apply, Nat.cast_zero, zero_add]
-    exact ⟨Int.natCast_nonneg _, Nat.cast_lt.mpr (idx d).2⟩
+    exact ⟨Int.natCast_nonneg _, Nat.cast_lt.mpr (idx d).isLt⟩
   · let idx : ∀ d, Fin (sz d) := fun d ↦ ⟨(u d).toNat, by
       have hd := hu d; simp only [Pi.zero_apply, Nat.cast_zero, zero_add] at hd; omega⟩
     have hidx : (fun d ↦ ((idx d : ℕ) : ℤ)) = u := funext fun d ↦ Int.toNat_of_nonneg <| by
@@ -1134,10 +1139,11 @@ theorem isAlmostEquicontinuous_of_isFullyBlockingZdPattern {D r k : ℕ} {A : Ty
           have hdiv_eq : ∀ d, v d / (k : ℤ) = q d := fun d ↦ by
             rw [show v d = (idx d : ℤ) + q d * k by dsimp [v]; ring,
               Int.add_mul_ediv_right _ _ hk_pos.ne',
-              Int.ediv_eq_zero_of_lt (Int.natCast_nonneg _) (Nat.cast_lt.mpr (idx d).2), zero_add]
+              Int.ediv_eq_zero_of_lt (Int.natCast_nonneg _) (Nat.cast_lt.mpr
+                  (idx d).isLt), zero_add]
           have hmod_eq : ∀ d, v d % (k : ℤ) = (idx d : ℤ) := fun d ↦ by
             rw [show v d = (idx d : ℤ) + q d * k by dsimp [v]; ring, Int.add_mul_emod_self_right,
-              Int.emod_eq_of_lt (Int.natCast_nonneg _) (Nat.cast_lt.mpr (idx d).2)]
+              Int.emod_eq_of_lt (Int.natCast_nonneg _) (Nat.cast_lt.mpr (idx d).isLt)]
           change z v = w idx; dsimp only [z]
           rw [show (fun d ↦ v d / (k : ℤ)) = q from funext hdiv_eq, ite_eq_left hq]
           exact congrArg w <| funext fun d ↦ Fin.ext <| by simp only [hmod_eq d, Int.toNat_natCast]
@@ -1156,7 +1162,7 @@ theorem isAlmostEquicontinuous_of_isFullyBlockingZdPattern {D r k : ℕ} {A : Ty
             simpa only [Fintype.mem_piFinset, Finset.mem_Icc] using (Finset.mem_sdiff.mp hq).1
           refine (hxyN _ (mem_zdBox_iff.mpr fun d ↦ ?_)).symm.trans (hx_shell q hq idx)
           have hqd := hq_bds d
-          have hid : ((idx d : ℕ) : ℤ) < k := Nat.cast_lt.mpr (idx d).2
+          have hid : ((idx d : ℕ) : ℤ) < k := Nat.cast_lt.mpr (idx d).isLt
           have hid0 : (0 : ℤ) ≤ (idx d : ℕ) := Int.natCast_nonneg _
           rw [abs_le]; dsimp [N]; constructor <;> nlinarith
         have hxy_out : ∀ u : Fin D → ℤ,
@@ -1227,8 +1233,8 @@ theorem orRightCA_def : orRightCA = twoSidedCA 1 (fun w ↦ w 1 || w 2) := rfl
 @[simp, grind =]
 theorem orRightCA_apply (x : ℤ → Bool) (i : ℤ) : orRightCA x i = (x i || x (i + 1)) := by
   rw [orRightCA_def, twoSidedCA_apply, twoSidedWindow_apply, twoSidedWindow_apply]
-  rw [show i - (1 : ℕ) + ((1 : Fin (2 * 1 + 1)).1 : ℤ) = i by change i - 1 + 1 = i; omega,
-    show i - (1 : ℕ) + ((2 : Fin (2 * 1 + 1)).1 : ℤ) = i + 1 by change i - 1 + 2 = i + 1; omega]
+  rw [show i - (1 : ℕ) + ((1 : Fin (2 * 1 + 1)).val : ℤ) = i by change i - 1 + 1 = i; omega,
+    show i - (1 : ℕ) + ((2 : Fin (2 * 1 + 1)).val : ℤ) = i + 1 by change i - 1 + 2 = i + 1; omega]
 
 private lemma orRightCA_iterate_true_of_true {x : ℤ → Bool} {i : ℤ} (hx : x i = true) (n : ℕ) :
     orRightCA^[n] x i = true := by

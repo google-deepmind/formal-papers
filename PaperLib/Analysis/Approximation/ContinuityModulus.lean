@@ -47,6 +47,11 @@ $\mathbb{R}^d$.
   `ContDiffBump.modulusLipSeminorm_normed_convolution_le`,
   `Metric.exists_contDiff_extension_sub_approx`: anchored compactly supported McShane--Whitney
   extension and smooth mollification with uniform `C_ext` and `ε₀` depending only on `(K, U)`.
+
+## References
+
+* Nikolai A. Shirokov, Andrei V. Vasin, *On harmonic approximation of Lipschitz functions on
+  compacts in $\mathbb{R}^d$*, arXiv:2508.02798 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1215,13 +1220,12 @@ namespace ContDiffBump
 section ConvolutionModulus
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [MeasurableSpace E] {μ : Measure E}
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The topological support of a normalized-bump convolution lies inside the closed `ρ.rOut`-
 thickening of `tsupport g`. -/
-theorem tsupport_normed_convolution_subset_cthickening [IsLocallyFiniteMeasure μ]
-    [μ.IsOpenPosMeasure] (ρ : ContDiffBump (0 : E)) (g : E → F) :
+theorem tsupport_normed_convolution_subset_cthickening (ρ : ContDiffBump (0 : E)) (g : E → F) :
     tsupport (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] g) ⊆
       Metric.cthickening ρ.rOut (tsupport g) := by
   intro x hx
@@ -1230,22 +1234,22 @@ theorem tsupport_normed_convolution_subset_cthickening [IsLocallyFiniteMeasure �
   simpa [dist_eq_norm] using mem_closedBall_zero_iff.mp ha
 
 /-- Compact support is preserved by normalized-bump convolution. -/
-theorem hasCompactSupport_normed_convolution [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure]
-    (ρ : ContDiffBump (0 : E)) {g : E → F} (hg : HasCompactSupport g) :
+theorem hasCompactSupport_normed_convolution (ρ : ContDiffBump (0 : E)) {g : E → F}
+    (hg : HasCompactSupport g) :
     HasCompactSupport (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] g) :=
   HasCompactSupport.of_support_subset_isCompact
     ((isCompact_closedBall (0 : E) ρ.rOut).add hg.isCompact)
     (subset_tsupport _ |>.trans (ρ.tsupport_normed_convolution_subset (μ := μ) (g := g)) |> fun _ ↦
       subset_closure.trans (ρ.tsupport_normed_convolution_subset (μ := μ) (g := g)))
 
-variable [μ.IsAddHaarMeasure]
+variable [BorelSpace E]
 
 /-- Normalized-bump convolution preserves `Metric.IsModulusLipschitz`. -/
 theorem isModulusLipschitz_normed_convolution {ω : ℝ → ℝ} (hω : Real.IsContinuityModulus ω)
     {g : E → F} (hg : Metric.IsModulusLipschitz ω g) (ρ : ContDiffBump (0 : E)) :
     Metric.IsModulusLipschitz ω (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] g) := by
   refine ⟨Metric.modulusLipSeminorm ω g, Metric.modulusLipSeminorm_nonneg ω g, fun x _ y _ ↦ ?_⟩
-  refine ρ.dist_normed_convolution_le_of_dist_sub_le (hg.continuous hω) fun t ↦ ?_
+  refine ρ.dist_normed_convolution_le_of_dist_sub_le (hg.continuous hω) fun t _ ↦ ?_
   simpa only [dist_sub_right] using Metric.dist_le_modulusLipSeminorm_mul hg (x - t) (y - t)
 
 /-- Normalized-bump convolution does not increase the `ω`-Lipschitz seminorm. -/
@@ -1254,10 +1258,10 @@ theorem modulusLipSeminorm_normed_convolution_le {ω : ℝ → ℝ} (hω : Real.
     Metric.modulusLipSeminorm ω (ρ.normed μ ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] g) ≤
       Metric.modulusLipSeminorm ω g := by
   refine Metric.modulusLipSeminorm_le_of_forall (Metric.modulusLipSeminorm_nonneg ω g) fun x y ↦ ?_
-  refine ρ.dist_normed_convolution_le_of_dist_sub_le (hg.continuous hω) fun t ↦ ?_
+  refine ρ.dist_normed_convolution_le_of_dist_sub_le (hg.continuous hω) fun t _ ↦ ?_
   simpa only [dist_sub_right] using Metric.dist_le_modulusLipSeminorm_mul hg (x - t) (y - t)
 
-variable [CompleteSpace F]
+variable [μ.IsAddHaarMeasure] [CompleteSpace F]
 
 /-- Uniform approximation error `dist ((ρ.normed μ ⋆ g) x) (g x) ≤ ‖g‖_ω * ω ρ.rOut` for
 globally `ω`-Lipschitz functions. -/

@@ -20,6 +20,11 @@ This module formalizes path reversal (`Digraph.reversePath`), upset tournaments
 `(1, 1, 2, ..., n - 2, n - 2)`, their cyclic-triangle count `|V| - 2`, strong connectivity,
 proper-subset outdegree sum lower bounds, Moon's strong subtournament vertex-deletion lemma, and a
 finite non-vacuity witness on `Fin 3`.
+
+## References
+
+* Matt Burnham, *Structure of singular and nonsingular tournament matrices*, arXiv:2210.12371
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -262,14 +267,14 @@ private lemma reversePath_outDegree_aux {V : Type*} [Fintype V] :
       · rw [iho v hvb hvt, hD1_o v hva hvb]
 
 private lemma ofLinearOrder_fin_outDegree {n : ℕ} (v : Fin n) :
-    (ofLinearOrder (inferInstance : LinearOrder (Fin n))).outDegree v = n - 1 - v.1 := by
+    (ofLinearOrder (inferInstance : LinearOrder (Fin n))).outDegree v = n - 1 - v.val := by
   classical
-  rw [outDegree_eq_card_filter, ← Fintype.card_fin (n - 1 - v.1)]
-  symm; refine Finset.card_bij (fun (k : Fin _) _ ↦ (⟨v.1 + 1 + k.1, by omega⟩ : Fin n))
+  rw [outDegree_eq_card_filter, ← Fintype.card_fin (n - 1 - v.val)]
+  symm; refine Finset.card_bij (fun (k : Fin _) _ ↦ (⟨v.val + 1 + k.val, by omega⟩ : Fin n))
     (fun _ _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Fin.lt_def.mpr (by dsimp; omega)⟩)
     (fun _ _ _ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at *; omega)) fun j hj ↦ ?_
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, ofLinearOrder_adj, Fin.lt_def] at hj
-  exact ⟨⟨j.1 - v.1 - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩
+  exact ⟨⟨j.val - v.val - 1, by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩
 
 private lemma transitive_tournament_equiv_fin {V : Type*} [Fintype V] {T : Digraph V}
     (hT : T.IsTournament) (htrans : IsTrans V T.Adj) :
@@ -292,37 +297,37 @@ theorem IsUpsetTournament.outDegree_score_seq {V : Type*} [Fintype V] {D : Digra
     (h : D.IsUpsetTournament) :
     ∃ e : Fin (Fintype.card V) ≃ V, ∀ i : Fin (Fintype.card V),
       D.outDegree (e i) =
-        if i.1 = 0 then 1
-        else if i.1 = Fintype.card V - 1 then Fintype.card V - 2 else i.1 := by
+        if i.val = 0 then 1
+        else if i.val = Fintype.card V - 1 then Fintype.card V - 2 else i.val := by
   have h3 := h.three_le_card; rw [isUpsetTournament_def] at h
   obtain ⟨_, T, s, t, P, hT, htrans, hs, ht, hP, rfl⟩ := h
   obtain ⟨e, he⟩ := transitive_tournament_equiv_fin hT htrans
   have hTeq : T = (ofLinearOrder
       (inferInstance : LinearOrder (Fin (Fintype.card V)))).mapEquiv e.symm := by
     ext a b; simp [he a b]
-  have hTout : ∀ v : V, T.outDegree v = Fintype.card V - 1 - (e v).1 := fun v ↦ by
+  have hTout : ∀ v : V, T.outDegree v = Fintype.card V - 1 - (e v).val := fun v ↦ by
     simpa [isoMapEquiv_apply, ← hTeq, ofLinearOrder_fin_outDegree] using
       ((ofLinearOrder (inferInstance : LinearOrder (Fin (Fintype.card V)))).isoMapEquiv
         e.symm).outDegree_eq (e v)
-  have hes : (e s).1 = 0 := by have := hTout s; rw [hs] at this; omega
-  have het : (e t).1 = Fintype.card V - 1 := by have := hTout t; rw [ht] at this; omega
+  have hes : (e s).val = 0 := by have := hTout s; rw [hs] at this; omega
+  have het : (e t).val = Fintype.card V - 1 := by have := hTout t; rw [ht] at this; omega
   obtain ⟨_, hDt, hDother⟩ :=
     reversePath_outDegree_aux P hT hP.1 s t hP.2.1 hP.2.2 fun h ↦ by subst h; omega
   let rev : Fin (Fintype.card V) ≃ Fin (Fintype.card V) :=
-    ⟨fun i ↦ ⟨Fintype.card V - 1 - i.1, by omega⟩, fun i ↦ ⟨Fintype.card V - 1 - i.1, by omega⟩,
+    ⟨fun i ↦ ⟨Fintype.card V - 1 - i.val, by omega⟩, fun i ↦ ⟨Fintype.card V - 1 - i.val, by omega⟩,
       fun i ↦ Fin.ext (by dsimp; omega), fun i ↦ Fin.ext (by dsimp; omega)⟩
   refine ⟨rev.trans e.symm, fun i ↦ ?_⟩
   change (T.reversePath P).outDegree (e.symm (rev i)) = _
-  have hi2 := i.2; dsimp [rev]; split_ifs with h0 hl
-  · rw [show e.symm ⟨Fintype.card V - 1 - i.1, _⟩ = t from
+  have hi2 := i.isLt; dsimp [rev]; split_ifs with h0 hl
+  · rw [show e.symm ⟨Fintype.card V - 1 - i.val, _⟩ = t from
       e.injective (Fin.ext (by simp [h0, het])), hDt, ht]
-  · rw [show e.symm ⟨Fintype.card V - 1 - i.1, _⟩ = s from
+  · rw [show e.symm ⟨Fintype.card V - 1 - i.val, _⟩ = s from
       e.injective (Fin.ext (by simp [hl, hes]))]; omega
-  · have hT' := hTout (e.symm ⟨Fintype.card V - 1 - i.1, by omega⟩)
+  · have hT' := hTout (e.symm ⟨Fintype.card V - 1 - i.val, by omega⟩)
     rw [e.apply_symm_apply] at hT'
     rw [hDother _
-      (fun h ↦ hl (by have := congrArg (fun z ↦ (e z).1) h; simp [hes] at this; omega))
-      (fun h ↦ h0 (by have := congrArg (fun z ↦ (e z).1) h; simp [het] at this; omega)), hT']
+      (fun h ↦ hl (by have := congrArg (fun z ↦ (e z).val) h; simp [hes] at this; omega))
+      (fun h ↦ h0 (by have := congrArg (fun z ↦ (e z).val) h; simp [het] at this; omega)), hT']
     dsimp; omega
 
 /-- The sorted outdegree sequence `D.sortedOutDegreeSeq` of an upset tournament of order `n ≥ 3`
@@ -330,15 +335,15 @@ equals `(1, 1, 2, 3, ..., n - 3, n - 2, n - 2)`. -/
 theorem IsUpsetTournament.sortedOutDegreeSeq {V : Type*} [Fintype V] {D : Digraph V}
     (h : D.IsUpsetTournament) (i : Fin (Fintype.card V)) :
     D.sortedOutDegreeSeq i =
-      if i.1 = 0 then 1
-      else if i.1 = Fintype.card V - 1 then Fintype.card V - 2 else i.1 := by
+      if i.val = 0 then 1
+      else if i.val = Fintype.card V - 1 then Fintype.card V - 2 else i.val := by
   classical
   have hcard : 3 ≤ Fintype.card V := h.three_le_card
   obtain ⟨e, he⟩ := h.outDegree_score_seq
   let f : Fin (Fintype.card V) → ℕ := fun j ↦
-    if j.1 = 0 then 1 else if j.1 = Fintype.card V - 1 then Fintype.card V - 2 else j.1
+    if j.val = 0 then 1 else if j.val = Fintype.card V - 1 then Fintype.card V - 2 else j.val
   have hf_mono : Monotone f := fun a b hab ↦ by
-    change a.1 ≤ b.1 at hab; dsimp [f]; split_ifs <;> omega
+    change a.val ≤ b.val at hab; dsimp [f]; split_ifs <;> omega
   have hcnt : ∀ k : ℕ, #{v : V | D.outDegree v < k} = #{j : Fin (Fintype.card V) | f j < k} :=
     fun k ↦ Finset.card_equiv e.symm fun v ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
@@ -458,18 +463,18 @@ theorem IsUpsetTournament.sum_outDegree_ge {V : Type*} [Fintype V] {D : Digraph 
   classical
   have hn3 := hD.three_le_card; set m := S.card; obtain ⟨e, he⟩ := hD.outDegree_score_seq
   let f : Fin (Fintype.card V) → ℕ := fun i ↦
-    if i.1 = 0 then 1 else if i.1 = Fintype.card V - 1 then Fintype.card V - 2 else i.1
+    if i.val = 0 then 1 else if i.val = Fintype.card V - 1 then Fintype.card V - 2 else i.val
   have hf_mono : Monotone f := fun a b hab ↦ by
-    change a.1 ≤ b.1 at hab; dsimp [f]; split_ifs <;> omega
+    change a.val ≤ b.val at hab; dsimp [f]; split_ifs <;> omega
   let S' := S.map e.symm.toEmbedding
   let g : Fin m ↪o Fin (Fintype.card V) := S'.orderEmbOfFin (by simp [S', m])
-  have hid_le : ∀ j : Fin m, j.1 ≤ (g j).1 := by
-    let rec go : ∀ k (hk : k < m), k ≤ (g ⟨k, hk⟩).1
+  have hid_le : ∀ j : Fin m, j.val ≤ (g j).val := by
+    let rec go : ∀ k (hk : k < m), k ≤ (g ⟨k, hk⟩).val
       | 0, _ => Nat.zero_le _
       | k + 1, hk => Nat.succ_le_of_lt
           (lt_of_le_of_lt (go k (by omega)) (g.strictMono (Fin.lt_def.mpr (Nat.lt_succ_self k))))
-    exact fun j ↦ go j.1 j.2
-  have hsum_ge : ∑ j : Fin m, f ⟨j.1, by omega⟩ ≤ ∑ u ∈ S, D.outDegree u := by
+    exact fun j ↦ go j.val j.isLt
+  have hsum_ge : ∑ j : Fin m, f ⟨j.val, by omega⟩ ≤ ∑ u ∈ S, D.outDegree u := by
     rw [show ∑ u ∈ S, D.outDegree u = ∑ i ∈ S', f i from by
       rw [sum_map]; exact sum_congr rfl fun u _ ↦ by simpa using he (e.symm u)]
     rw [show S' = univ.map g.toEmbedding from by
@@ -477,9 +482,9 @@ theorem IsUpsetTournament.sum_outDegree_ge {V : Type*} [Fintype V] {D : Digraph 
       exact ⟨fun hi ↦ Set.mem_range.mp ((range_orderEmbOfFin S' _).symm ▸ mem_coe.mpr hi),
         fun ⟨k, hk⟩ ↦ hk ▸ orderEmbOfFin_mem S' _ k⟩, sum_map]
     exact sum_le_sum fun j _ ↦ hf_mono (Fin.le_iff_val_le_val.mpr (hid_le j))
-  have hsum_val : ∑ j : Fin m, f ⟨j.1, by omega⟩ = 1 + m.choose 2 := by
-    have hpt : ∀ j : Fin m, f ⟨j.1, by omega⟩ = if j.1 = 0 then 1 else j.1 := fun j ↦ by
-      dsimp [f]; by_cases hj0 : j.1 = 0 <;> simp [hj0, show j.1 ≠ Fintype.card V - 1 by omega]
+  have hsum_val : ∑ j : Fin m, f ⟨j.val, by omega⟩ = 1 + m.choose 2 := by
+    have hpt : ∀ j : Fin m, f ⟨j.val, by omega⟩ = if j.val = 0 then 1 else j.val := fun j ↦ by
+      dsimp [f]; by_cases hj0 : j.val = 0 <;> simp [hj0, show j.val ≠ Fintype.card V - 1 by omega]
     simp_rw [hpt, Fin.sum_univ_eq_sum_range (fun j ↦ if j = 0 then 1 else j)]
     obtain ⟨k, hm_eq⟩ := Nat.exists_eq_add_of_le hS1
     have h1 : ∀ k : ℕ, 1 + ∑ j ∈ range (k + 1), j = ∑ j ∈ range (k + 1), if j = 0 then 1 else j :=
@@ -542,8 +547,8 @@ theorem IsTournament.exists_vertex_delete_isStronglyConnected {V : Type*} [Finty
           (mem_insert.mp (show z ∈ T from hT ▸ mem_univ z)).elim mem_singleton.mpr
             fun hzS ↦ absurd hzS (mem_sdiff.mp hz).2).trans (card_singleton w).le; omega
       have liftS : ∀ x y : (S : Set V), Relation.ReflTransGen (D.induce (T : Set V)).Adj
-          ⟨x.1, mem_coe.mpr (mem_insert_of_mem x.2)⟩
-          ⟨y.1, mem_coe.mpr (mem_insert_of_mem y.2)⟩ := fun x y ↦ by
+          ⟨x.val, mem_coe.mpr (mem_insert_of_mem x.property)⟩
+          ⟨y.val, mem_coe.mpr (mem_insert_of_mem y.property)⟩ := fun x y ↦ by
         have h := hSsc x y; clear hwS hwu hvw hT_ne; induction h with
         | refl => exact .refl
         | @tail _ _ _ hab ih => exact ih.tail (induce_adj.mpr
@@ -592,15 +597,17 @@ theorem IsTournament.exists_vertex_delete_isStronglyConnected {V : Type*} [Finty
           have hzU : z ∈ U := by simp [U, hzS']
           have hbaU : (D.induce U).Adj ⟨b, hbU⟩ ⟨a, haU⟩ := induce_adj.mpr hba
           refine Relation.ReflTransGen.trans (b := ⟨b, hbU⟩) ?_ ?_
-          · rcases (by simpa [U] using x.2 : x.1 = a ∨ x.1 = b ∨ x.1 ∈ S') with hxa | hxb | hxS'
+          · rcases (by simpa [U] using x.property : x.val = a ∨ x.val = b ∨
+              x.val ∈ S') with hxa | hxb | hxS'
             exacts [(Subtype.ext hxa : x = ⟨a, haU⟩) ▸ .head (induce_adj.mpr (ha_beat z hzS'))
                 (.single (induce_adj.mpr (hb_beat z hzS') : (D.induce U).Adj ⟨z, hzU⟩ ⟨b, hbU⟩)),
               (Subtype.ext hxb : x = ⟨b, hbU⟩) ▸ .refl,
-              .single (induce_adj.mpr (hb_beat x.1 hxS'))]
-          · rcases (by simpa [U] using y.2 : y.1 = a ∨ y.1 = b ∨ y.1 ∈ S') with hya | hyb | hyS'
+              .single (induce_adj.mpr (hb_beat x.val hxS'))]
+          · rcases (by simpa [U] using y.property : y.val = a ∨ y.val = b ∨
+              y.val ∈ S') with hya | hyb | hyS'
             exacts [(Subtype.ext hya : y = ⟨a, haU⟩) ▸ .single hbaU,
               (Subtype.ext hyb : y = ⟨b, hbU⟩) ▸ .refl,
-              .head hbaU (.single (induce_adj.mpr (ha_beat y.1 hyS')))]
+              .head hbaU (.single (induce_adj.mpr (ha_beat y.val hyS')))]
       let T := insert a (insert b S); by_cases hTuniv : T = univ
       · obtain ⟨x, hxS⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
         have hTeq : ((insert a (insert b (S.erase x)) : Finset V) : Set V) = {w : V | w ≠ x} := by

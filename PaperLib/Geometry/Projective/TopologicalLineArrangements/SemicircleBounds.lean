@@ -21,6 +21,8 @@ ordinary-apex triangles incident to a pseudoline `L₀` in a crossing pseudoline
   (1993), 187–202, DOI `10.1007/BF02189318`.
 - L. M. Kelly and W. O. J. Moser, *On the number of ordinary lines determined by $n$ points*,
   Canad. J. Math. **10** (1958), 210–219, DOI `10.4153/CJM-1958-024-6`.
+* Lamar Chidiac, Winfried Hochstättler, *Independent Hyperplanes in Oriented Paving Matroids*,
+  arXiv:2101.12290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -121,33 +123,33 @@ lemma mem_ordinaryVerticesOn_iff_angle_unique
       ∀ k : Fin n, R.C.angle k = R.C.angle m → k = m := by
   classical
   let θ : ↥(range R.C.angle) := ⟨R.C.angle m, m, rfl⟩
-  let p : ℙ ℝ (Fin 3 → ℝ) := (R.eV (.inr θ)).1
+  let p : ℙ ℝ (Fin 3 → ℝ) := (R.eV (.inr θ)).val
   have hp_eq : p = R.Φ (R.C.param (Circle.exp (R.C.angle m)) : ℂ) := R.Φ_eV_inr θ
-  have hp_vert : p ∈ vertices 𝒜 := (R.eV (.inr θ)).2
+  have hp_vert : p ∈ vertices 𝒜 := (R.eV (.inr θ)).property
   have hp_L₀ : p ∈ L₀ := hp_eq ▸ R.Φ_param_mem _
   have hinc_set : {M ∈ 𝒜 | p ∈ M} =
-      insert L₀ ((fun k : Fin n ↦ (R.eL k.castSucc).1) ''
+      insert L₀ ((fun k : Fin n ↦ (R.eL k.castSucc).val) ''
         {k : Fin n | R.C.angle k = R.C.angle m}) := by
     ext M; constructor
     · rintro ⟨hM, hpM⟩
       let a : Fin (n + 1) := R.eL.symm ⟨M, hM⟩
-      have hMa : (R.eL a).1 = M := congrArg Subtype.val (R.eL.apply_symm_apply ⟨M, hM⟩)
+      have hMa : (R.eL a).val = M := congrArg Subtype.val (R.eL.apply_symm_apply ⟨M, hM⟩)
       revert hMa
       refine Fin.lastCases (fun hMa ↦ ?_) (fun k hMa ↦ ?_) a
       · exact Or.inl (by rw [← hMa, R.eL_last])
       · refine Or.inr ⟨k, ?_, hMa⟩
-        have hmem_k : (R.eV (.inr θ)).1 ∈ (R.eL k.castSucc).1 := hMa.symm ▸ hpM
+        have hmem_k : (R.eV (.inr θ)).val ∈ (R.eL k.castSucc).val := hMa.symm ▸ hpM
         exact (R.C.memVertex_inr_castSucc θ k).mp ((R.hinc (.inr θ) k.castSucc).mpr hmem_k)
     · rintro (rfl | ⟨k, hk, rfl⟩)
       · exact ⟨hL₀, hp_L₀⟩
-      · exact ⟨(R.eL k.castSucc).2,
+      · exact ⟨(R.eL k.castSucc).property,
           (R.hinc (.inr θ) k.castSucc).mp ((R.C.memVertex_inr_castSucc θ k).mpr hk)⟩
-  have hL₀_not : L₀ ∉ (fun k : Fin n ↦ (R.eL k.castSucc).1) ''
+  have hL₀_not : L₀ ∉ (fun k : Fin n ↦ (R.eL k.castSucc).val) ''
       {k : Fin n | R.C.angle k = R.C.angle m} := by
     rintro ⟨k, -, hk⟩
     have := R.eL.injective (Subtype.ext (hk.trans (congrArg Subtype.val R.eL_last.symm)))
     exact Fin.castSucc_ne_last k this
-  have hinj : Function.Injective (fun k : Fin n ↦ (R.eL k.castSucc).1) := fun k₁ k₂ h ↦
+  have hinj : Function.Injective (fun k : Fin n ↦ (R.eL k.castSucc).val) := fun k₁ k₂ h ↦
     Fin.castSucc_injective n (R.eL.injective (Subtype.ext h))
   have hfin_k : {k : Fin n | R.C.angle k = R.C.angle m}.Finite := Set.toFinite _
   have hmult : multiplicity 𝒜 p = 1 + {k : Fin n | R.C.angle k = R.C.angle m}.ncard := by
@@ -511,17 +513,17 @@ theorem two_le_apexTriangleCount_of_ordinaryCountOn_eq_one
   -- Find the unique wire `m_p` passing through `p`
   have hex_mp : ∃ m_p : Fin (𝒜.ncard - 1),
       R₀.Φ (R₀.C.param (Circle.exp (R₀.C.angle m_p)) : ℂ) = p := by
-    obtain ⟨θ, hθ⟩ : ∃ θ : ↥(range R₀.C.angle), (R₀.eV (.inr θ)).1 = p := by
+    obtain ⟨θ, hθ⟩ : ∃ θ : ↥(range R₀.C.angle), (R₀.eV (.inr θ)).val = p := by
       let v : ↥(vertices 𝒜) := ⟨p, hp_vert⟩
       rcases h : R₀.eV.symm v with z | θ
       · exfalso
-        have hv_eq : R₀.Φ z.1 = p := by
+        have hv_eq : R₀.Φ z.val = p := by
           rw [← R₀.Φ_eV_inl z, ← h]; exact congrArg Subtype.val (R₀.eV.apply_symm_apply v)
-        exact R₀.Φ_bij_inside.mapsTo (R₀.C.affineVertices_subset_jordanInside z.2)
+        exact R₀.Φ_bij_inside.mapsTo (R₀.C.affineVertices_subset_jordanInside z.property)
           (hv_eq.symm ▸ hp_in_L₀)
       · refine ⟨θ, ?_⟩
         rw [← h]; exact congrArg Subtype.val (R₀.eV.apply_symm_apply v)
-    obtain ⟨m_p, hm_p⟩ := θ.2
+    obtain ⟨m_p, hm_p⟩ := θ.property
     refine ⟨m_p, ?_⟩
     rw [← hθ, R₀.Φ_eV_inr θ, hm_p]
   obtain ⟨m_p, hm_p⟩ := hex_mp
@@ -550,19 +552,19 @@ theorem two_le_apexTriangleCount_of_ordinaryCountOn_eq_one
     have hkp : R.Φ (R.C.param (Circle.exp (R.C.angle (S.eSort k))) : ℂ) = p := by
       rw [hp_set, mem_singleton_iff] at hk; exact hk
     have hmp_p : R.Φ (R.C.param (Circle.exp (R.C.angle m_p)) : ℂ) = p := by
-      have hne_L : (R₀.eL m_p.castSucc).1 ≠ L₀ := fun h ↦
+      have hne_L : (R₀.eL m_p.castSucc).val ≠ L₀ := fun h ↦
         Fin.castSucc_ne_last m_p
           (R₀.eL.injective (Subtype.ext (h.trans (congrArg Subtype.val R₀.eL_last.symm))))
-      have h1 : R.Φ (R.C.param (Circle.exp (R.C.angle m_p)) : ℂ) ∈ (R₀.eL m_p.castSucc).1 := by
+      have h1 : R.Φ (R.C.param (Circle.exp (R.C.angle m_p)) : ℂ) ∈ (R₀.eL m_p.castSucc).val := by
         have hm := (R.hinc (.inr ⟨R.C.angle m_p, m_p, rfl⟩) m_p.castSucc).mp
           ((R.C.memVertex_inr_castSucc _ m_p).mpr rfl)
         rwa [R.Φ_eV_inr, R₀.rotate_eL φ hφ_pi hφ_av] at hm
-      have h2 : p ∈ (R₀.eL m_p.castSucc).1 := by
+      have h2 : p ∈ (R₀.eL m_p.castSucc).val := by
         have hm := (R₀.hinc (.inr ⟨R₀.C.angle m_p, m_p, rfl⟩) m_p.castSucc).mp
           ((R₀.C.memVertex_inr_castSucc _ m_p).mpr rfl)
         rwa [R₀.Φ_eV_inr, hm_p] at hm
       obtain ⟨u, -, huniq⟩ := isLineArrangement_iff.mp hcross.isLineArrangement
-        _ (R₀.eL m_p.castSucc).2 L₀ hL₀ hne_L
+        _ (R₀.eL m_p.castSucc).property L₀ hL₀ hne_L
       exact (huniq _ ⟨h1, R.Φ_param_mem _⟩).trans (huniq _ ⟨h2, hp_in_L₀⟩).symm
     have hEq := hkp.trans hmp_p.symm
     rw [R.Φ_param_eq_iff] at hEq

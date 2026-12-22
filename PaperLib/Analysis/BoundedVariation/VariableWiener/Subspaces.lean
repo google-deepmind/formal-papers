@@ -22,6 +22,11 @@ to `C₀(ℕ, ℝ)`.
   under local uniform bounds `1 < p₀ ≤ p ≤ M` and log-Hölder continuity on `[c, d] ⊆ [a, b]`.
 - `VariableWiener.exists_closedSubmodule_cle_c0_of_const`: specialization when `p = p₀ > 1` on
   `[c, d] ⊆ [a, b]`.
+
+## References
+
+* Ani Ozbetelashvili, Shalva Zviadadze, *On the generalized Wiener bounded variation spaces with
+  p-variable*, arXiv:2201.11537 (2022) (source licensed under CC0 1.0).
 -/
 
 namespace VariableWiener
@@ -35,7 +40,7 @@ private noncomputable def dyadicPartition (c' d' : ℝ) (hcd' : c' < d') (k : �
     Partition c' d' where
   n := 2 ^ k
   hn := by positivity
-  pts := fun i ↦ dyadicPt c' (d' - c') k i.1
+  pts := fun i ↦ dyadicPt c' (d' - c') k i.val
   strictMono := fun _ _ hij ↦ dyadicPt_strictMono (sub_pos.mpr hcd') k hij
   left_eq := by simp [dyadicPt_zero]
   right_eq := by simp [dyadicPt_two_pow_sub]
@@ -190,40 +195,41 @@ private lemma wbvC0_modular_le_one {a b : ℝ} {p : ℝ → ℝ} (_hab : a < b)
         have h_minmax : kmin ≤ kmax := Finset.min'_le S_in kmax (Finset.max'_mem S_in h_ne)
         let g : ℕ → ℝ := fun i ↦ if h : i < P.n + 1 then P.pts ⟨i, h⟩ else 0
         have h_tele : ∑ k ∈ Finset.Icc kmin kmax, (P.right k - P.left k) =
-            g (kmax.1 + 1) - g kmin.1 := by
+            g (kmax.val + 1) - g kmin.val := by
           have h_eq_Ico : Finset.Icc kmin kmax =
-              (Finset.Ico kmin.1 (kmax.1 + 1)).attach.image fun j ↦
-                ⟨j.1, Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.2).2 kmax.2⟩ := by
+              (Finset.Ico kmin.val (kmax.val + 1)).attach.image fun j ↦
+                ⟨j.val, Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.property).2 kmax.isLt⟩ := by
             ext k
             simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_attach, true_and,
               Subtype.exists]
             constructor
             · intro hk
-              exact ⟨k.1, Finset.mem_Ico.mpr ⟨Fin.le_def.mp hk.1,
+              exact ⟨k.val, Finset.mem_Ico.mpr ⟨Fin.le_def.mp hk.1,
                 Nat.lt_succ_of_le (Fin.le_def.mp hk.2)⟩, rfl⟩
             · rintro ⟨i, hi, hk_eq⟩
               subst hk_eq
               rw [Finset.mem_Ico] at hi
               exact ⟨Fin.le_def.mp hi.1, Fin.le_def.mpr (Nat.lt_succ_iff.mp hi.2)⟩
           rw [h_eq_Ico, Finset.sum_image (fun j₁ _ j₂ _ h ↦ Subtype.ext (congrArg Fin.val h))]
-          have hterm_g : ∀ j ∈ (Finset.Ico kmin.1 (kmax.1 + 1)).attach,
-              (P.right ⟨j.1, Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.2).2 kmax.2⟩ -
-                P.left ⟨j.1, Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.2).2 kmax.2⟩) =
-              g (j.1 + 1) - g j.1 := fun j _ ↦ by
-            have hj_lt : j.1 < P.n := Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.2).2 kmax.2
+          have hterm_g : ∀ j ∈ (Finset.Ico kmin.val (kmax.val + 1)).attach,
+              (P.right ⟨j.val, Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.property).2 kmax.isLt⟩ -
+                P.left ⟨j.val, Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.property).2 kmax.isLt⟩) =
+              g (j.val + 1) - g j.val := fun j _ ↦ by
+            have hj_lt : j.val < P.n :=
+                Nat.lt_of_lt_of_le (Finset.mem_Ico.mp j.property).2 kmax.isLt
             rw [Partition.right_def, Partition.left_def]
             dsimp only [g, Fin.succ, Fin.castSucc, Fin.castAdd, Fin.natAdd]
             rw [dite_eq_left (Nat.add_lt_add_right hj_lt 1),
               dite_eq_left (Nat.lt_succ_of_lt hj_lt)]
             congr 1
-          rw [Finset.sum_congr rfl hterm_g, Finset.sum_attach (Finset.Ico kmin.1 (kmax.1 + 1))
+          rw [Finset.sum_congr rfl hterm_g, Finset.sum_attach (Finset.Ico kmin.val (kmax.val + 1))
             (fun i ↦ g (i + 1) - g i)]
           exact sum_sub_Ico g (Nat.le_succ_of_le (Fin.le_def.mp h_minmax))
-        have hg_eq : g (kmax.1 + 1) - g kmin.1 = P.right kmax - P.left kmin := by
+        have hg_eq : g (kmax.val + 1) - g kmin.val = P.right kmax - P.left kmin := by
           rw [Partition.right_def, Partition.left_def]
           dsimp only [g, Fin.succ, Fin.castSucc, Fin.castAdd, Fin.natAdd]
-          rw [dite_eq_left (Nat.add_lt_add_right kmax.2 1),
-            dite_eq_left (Nat.lt_succ_of_lt kmin.2)]
+          rw [dite_eq_left (Nat.add_lt_add_right kmax.isLt 1),
+            dite_eq_left (Nat.lt_succ_of_lt kmin.isLt)]
           congr 1
         calc ∑ k ∈ S_in, (P.right k - P.left k)
             ≤ ∑ k ∈ Finset.Icc kmin kmax, (P.right k - P.left k) := h_sum_le
@@ -385,7 +391,7 @@ private noncomputable def wbvC0Map {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
   have hK_nn : 0 ≤ K := by
     dsimp only [K]; positivity
   let toWBV : C₀(ℕ, ℝ) → WBVSpace a b p := fun u ↦
-    { toFun := fun x ↦ seriesVal p c' d u x.1
+    { toFun := fun x ↦ seriesVal p c' d u x.val
       map_left' := fun _ ↦ seriesVal_eq_zero_of_le_left u (hac.trans hcc'.le)
       mem' := by
         refine ⟨K * ‖u‖ + 1, by positivity, ?_⟩
@@ -395,16 +401,16 @@ private noncomputable def wbvC0Map {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     { toFun := toWBV
       map_add' := fun u v ↦ by
         ext x
-        change seriesVal p c' d (u + v) x.1 = seriesVal p c' d u x.1 + seriesVal p c' d v x.1
+        change seriesVal p c' d (u + v) x.val = seriesVal p c' d u x.val + seriesVal p c' d v x.val
         rw [seriesVal_def, seriesVal_def, seriesVal_def]
-        rw [← (summable_seriesVal hcd' hp₀_pos hp_cd' u x.1).tsum_add
-          (summable_seriesVal hcd' hp₀_pos hp_cd' v x.1)]
+        rw [← (summable_seriesVal hcd' hp₀_pos hp_cd' u x.val).tsum_add
+          (summable_seriesVal hcd' hp₀_pos hp_cd' v x.val)]
         refine tsum_congr fun n ↦ ?_
         have huv : (u + v) n = u n + v n := rfl
         rw [huv, add_mul]
       map_smul' := fun r u ↦ by
         ext x
-        change seriesVal p c' d (r • u) x.1 = r * seriesVal p c' d u x.1
+        change seriesVal p c' d (r • u) x.val = r * seriesVal p c' d u x.val
         rw [seriesVal_def, seriesVal_def]
         rw [← tsum_mul_left]
         refine tsum_congr fun n ↦ ?_
@@ -414,7 +420,7 @@ private noncomputable def wbvC0Map {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     rcases eq_or_ne u 0 with rfl | hu
     · have h0 : Lmap 0 = 0 := by
         ext x
-        change seriesVal p c' d 0 x.1 = 0
+        change seriesVal p c' d 0 x.val = 0
         rw [seriesVal_def]; simp
       rw [h0, norm_zero, norm_zero, mul_zero]
     · have hu_pos : 0 < ‖u‖ := norm_pos_iff.mpr hu
@@ -463,14 +469,14 @@ private lemma wbvC0Map_lower_bound {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
     fun x hx ↦ hp_bounds x ⟨hcc'.le.trans hx.1, hx.2⟩
   set P := dyadicPartition c' d hcd' (m + 1)
   have h_pair_eq : ∀ r : Fin (2 ^ m),
-      (seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.1 + 1)) -
-        seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.1))) -
-      (seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.1 + 2)) -
-        seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.1 + 1))) =
-      2 * u m * tentWeight p c' len m r.1 := fun r ↦ by
-    set x₀ := dyadicPt c' len (m + 1) (2 * r.1)
-    set x₁ := dyadicPt c' len (m + 1) (2 * r.1 + 1)
-    set x₂ := dyadicPt c' len (m + 1) (2 * r.1 + 2)
+      (seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.val + 1)) -
+        seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.val))) -
+      (seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.val + 2)) -
+        seriesVal p c' d u (dyadicPt c' len (m + 1) (2 * r.val + 1))) =
+      2 * u m * tentWeight p c' len m r.val := fun r ↦ by
+    set x₀ := dyadicPt c' len (m + 1) (2 * r.val)
+    set x₁ := dyadicPt c' len (m + 1) (2 * r.val + 1)
+    set x₂ := dyadicPt c' len (m + 1) (2 * r.val + 2)
     have hs0 := summable_seriesVal hcd' hp₀_pos hp_cd' u x₀
     have hs1 := summable_seriesVal hcd' hp₀_pos hp_cd' u x₁
     have hs2 := summable_seriesVal hcd' hp₀_pos hp_cd' u x₂
@@ -485,33 +491,33 @@ private lemma wbvC0Map_lower_bound {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
       rw [← hs1.tsum_sub hs0, ← hs2.tsum_sub hs1, ← (hs1.sub hs0).tsum_sub (hs2.sub hs1)]
       refine tsum_congr fun n ↦ ?_; ring
     rw [htsum_eq, tsum_eq_single m]
-    · have h0 : psi p c' d m x₀ = 0 := psi_at_dyadicPt_even hcd' m r.1
-      have h1 : psi p c' d m x₁ = tentWeight p c' len m r.1 :=
-        psi_at_dyadicPt_odd hcd' m r.1 r.2
+    · have h0 : psi p c' d m x₀ = 0 := psi_at_dyadicPt_even hcd' m r.val
+      have h1 : psi p c' d m x₁ = tentWeight p c' len m r.val :=
+        psi_at_dyadicPt_odd hcd' m r.val r.isLt
       have h2 : psi p c' d m x₂ = 0 := by
         dsimp only [x₂]
-        rw [show 2 * r.1 + 2 = 2 * (r.1 + 1) by ring]
-        exact psi_at_dyadicPt_even hcd' m (r.1 + 1)
+        rw [show 2 * r.val + 2 = 2 * (r.val + 1) by ring]
+        exact psi_at_dyadicPt_even hcd' m (r.val + 1)
       rw [h0, h1, h2]; ring
     · intro n hn
       rcases lt_or_gt_of_ne hn with hnm | hmn
-      · rw [psi_midpoint_of_gt hcd' hnm r.1 r.2, sub_self, mul_zero]
+      · rw [psi_midpoint_of_gt hcd' hnm r.val r.isLt, sub_self, mul_zero]
       · rw [psi_at_dyadicPt_eq_zero_of_lt hcd' hmn _,
           psi_at_dyadicPt_eq_zero_of_lt hcd' hmn _,
           psi_at_dyadicPt_eq_zero_of_lt hcd' hmn _]
         ring
   have h_pick : ∀ r : Fin (2 ^ m), ∃ j : Fin P.n,
-      (j.1 = 2 * r.1 ∨ j.1 = 2 * r.1 + 1) ∧
-      |u m| * tentWeight p c' len m r.1 ≤
+      (j.val = 2 * r.val ∨ j.val = 2 * r.val + 1) ∧
+      |u m| * tentWeight p c' len m r.val ≤
         |seriesVal p c' d u (P.right j) - seriesVal p c' d u (P.left j)| := fun r ↦ by
-    set x₀ := dyadicPt c' len (m + 1) (2 * r.1)
-    set x₁ := dyadicPt c' len (m + 1) (2 * r.1 + 1)
-    set x₂ := dyadicPt c' len (m + 1) (2 * r.1 + 2)
-    have h2 : 2 * (|u m| * tentWeight p c' len m r.1) ≤
+    set x₀ := dyadicPt c' len (m + 1) (2 * r.val)
+    set x₁ := dyadicPt c' len (m + 1) (2 * r.val + 1)
+    set x₂ := dyadicPt c' len (m + 1) (2 * r.val + 2)
+    have h2 : 2 * (|u m| * tentWeight p c' len m r.val) ≤
         |seriesVal p c' d u x₁ - seriesVal p c' d u x₀| +
         |seriesVal p c' d u x₂ - seriesVal p c' d u x₁| := by
-      calc 2 * (|u m| * tentWeight p c' len m r.1)
-          = |2 * u m * tentWeight p c' len m r.1| := by
+      calc 2 * (|u m| * tentWeight p c' len m r.val)
+          = |2 * u m * tentWeight p c' len m r.val| := by
             rw [abs_mul, abs_mul, abs_of_pos (zero_lt_two : (0 : ℝ) < 2),
               abs_of_nonneg (tentWeight_nonneg _ _ _ _ _)]
             ring
@@ -520,21 +526,21 @@ private lemma wbvC0Map_lower_bound {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
         _ ≤ |seriesVal p c' d u x₁ - seriesVal p c' d u x₀| +
               |seriesVal p c' d u x₂ - seriesVal p c' d u x₁| := abs_sub _ _
     have h_pow_eq : P.n = 2 ^ (m + 1) := rfl
-    have h2r_lt : 2 * r.1 < P.n := by rw [h_pow_eq, pow_succ']; omega
-    have h2r1_lt : 2 * r.1 + 1 < P.n := by rw [h_pow_eq, pow_succ']; omega
-    by_cases hleft : |u m| * tentWeight p c' len m r.1 ≤
+    have h2r_lt : 2 * r.val < P.n := by rw [h_pow_eq, pow_succ']; omega
+    have h2r1_lt : 2 * r.val + 1 < P.n := by rw [h_pow_eq, pow_succ']; omega
+    by_cases hleft : |u m| * tentWeight p c' len m r.val ≤
         |seriesVal p c' d u x₁ - seriesVal p c' d u x₀|
-    · refine ⟨⟨2 * r.1, h2r_lt⟩, Or.inl rfl, ?_⟩
+    · refine ⟨⟨2 * r.val, h2r_lt⟩, Or.inl rfl, ?_⟩
       rw [Partition.left_def, Partition.right_def]
       simpa [P, dyadicPartition, x₀, x₁] using hleft
-    · refine ⟨⟨2 * r.1 + 1, h2r1_lt⟩, Or.inr rfl, ?_⟩
-      have hright : |u m| * tentWeight p c' len m r.1 ≤
+    · refine ⟨⟨2 * r.val + 1, h2r1_lt⟩, Or.inr rfl, ?_⟩
+      have hright : |u m| * tentWeight p c' len m r.val ≤
           |seriesVal p c' d u x₂ - seriesVal p c' d u x₁| := by linarith
       rw [Partition.left_def, Partition.right_def]
       simpa [P, dyadicPartition, x₁, x₂] using hright
   choose jOf hjOf_idx hjOf_le using h_pick
   have hjOf_inj : Function.Injective jOf := fun r₁ r₂ heq ↦ by
-    have hval : (jOf r₁).1 = (jOf r₂).1 := congrArg Fin.val heq
+    have hval : (jOf r₁).val = (jOf r₂).val := congrArg Fin.val heq
     rcases hjOf_idx r₁ with h1 | h1 <;> rcases hjOf_idx r₂ with h2 | h2 <;>
       exact Fin.ext (by omega)
   set lam : ℝ := ((2⁻¹ : ℝ) ^ (2 * L) / 4) * |u m|
@@ -573,33 +579,33 @@ private lemma wbvC0Map_lower_bound {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
           (hp_bounds y ⟨hlj_ge.trans hy.1, hy.2.trans hrj_le⟩).1
       have hqj_ge1 : 1 ≤ qj := hp₀.le.trans hqj_ge
       have hqj_pos : 0 < qj := zero_lt_one.trans_le hqj_ge1
-      set z := dyadicPt c' len m r.1
+      set z := dyadicPt c' len m r.val
       have hz_mem : z ∈ Icc c d := by
-        have hz' := dyadicPt_mem_Icc hcd' m r.1 r.2.le
+        have hz' := dyadicPt_mem_Icc hcd' m r.val r.isLt.le
         exact ⟨hcc'.le.trans hz'.1, hz'.2⟩
-      set x₀ := dyadicPt c' len (m + 1) (2 * r.1)
-      set x₂ := dyadicPt c' len (m + 1) (2 * r.1 + 2)
+      set x₀ := dyadicPt c' len (m + 1) (2 * r.val)
+      set x₂ := dyadicPt c' len (m + 1) (2 * r.val + 2)
       have hz_eq_x₀ : z = x₀ := by
         dsimp only [z, x₀]; rw [dyadicPt_def, dyadicPt_def]; push_cast
         rw [pow_succ]
-        calc c' + (r.1 : ℝ) * (2⁻¹ : ℝ) ^ m * len
-            = c' + (r.1 : ℝ) * (2⁻¹ : ℝ) ^ m * (2 * 2⁻¹) * len := by
+        calc c' + (r.val : ℝ) * (2⁻¹ : ℝ) ^ m * len
+            = c' + (r.val : ℝ) * (2⁻¹ : ℝ) ^ m * (2 * 2⁻¹) * len := by
               rw [mul_inv_cancel₀ two_ne_zero, mul_one]
-          _ = c' + 2 * (r.1 : ℝ) * ((2⁻¹ : ℝ) ^ m * 2⁻¹) * len := by ring
+          _ = c' + 2 * (r.val : ℝ) * ((2⁻¹ : ℝ) ^ m * 2⁻¹) * len := by ring
       have h_sub_x02 : Icc (P.left j) (P.right j) ⊆ Icc x₀ x₂ := fun y hy ↦ by
         rcases hjOf_idx r with hj_eq | hj_eq
         · have hl_eq : P.left j = x₀ := by
-            change dyadicPt c' len (m + 1) j.1 = dyadicPt c' len (m + 1) (2 * r.1)
+            change dyadicPt c' len (m + 1) j.val = dyadicPt c' len (m + 1) (2 * r.val)
             rw [hj_eq]
           have hr_le : P.right j ≤ x₂ := by
-            have hle : j.1 + 1 ≤ 2 * r.1 + 2 := by omega
+            have hle : j.val + 1 ≤ 2 * r.val + 2 := by omega
             exact dyadicPt_mono hlen.le (m + 1) hle
           exact ⟨hl_eq ▸ hy.1, hy.2.trans hr_le⟩
         · have hl_ge : x₀ ≤ P.left j := by
-            have hle : 2 * r.1 ≤ j.1 := by omega
+            have hle : 2 * r.val ≤ j.val := by omega
             exact dyadicPt_mono hlen.le (m + 1) hle
           have hr_eq : P.right j = x₂ := by
-            change dyadicPt c' len (m + 1) (j.1 + 1) = dyadicPt c' len (m + 1) (2 * r.1 + 2)
+            change dyadicPt c' len (m + 1) (j.val + 1) = dyadicPt c' len (m + 1) (2 * r.val + 2)
             rw [hj_eq]
           exact ⟨hl_ge.trans hy.1, hr_eq ▸ hy.2⟩
       set R := (2⁻¹ : ℝ) ^ (m + 1) * (d - c)
@@ -622,7 +628,7 @@ private lemma wbvC0Map_lower_bound {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
         have hlog2 : (1 / 2 : ℝ) ≤ Real.log 2 := by
           rw [Real.le_log_iff_exp_le (by positivity)]
           have hexp_sq : (Real.exp (1 / 2 : ℝ)) ^ 2 ≤ 2 ^ 2 := by
-            rw [← Real.exp_nat_mul]; norm_num
+            rw [← Real.exp_natCast_mul]; norm_num
             exact (Real.exp_one_lt_d9).le.trans (by norm_num)
           nlinarith [Real.exp_pos (1 / 2 : ℝ)]
         have hm1_nn : (0 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := Nat.cast_nonneg _
@@ -649,20 +655,20 @@ private lemma wbvC0Map_lower_bound {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
               rw [mul_add, div_mul_cancel₀ _ hpz_pos.ne']
           _ ≤ (m : ℝ) + 2 * L := add_le_add_right hm_le_D _
       have htw_rpow : (2⁻¹ : ℝ) ^ m * (2⁻¹ : ℝ) ^ (2 * L) ≤
-          (tentWeight p c' len m r.1) ^ qj := by
+          (tentWeight p c' len m r.val) ^ qj := by
         have h_base : (2⁻¹ : ℝ) ^ ((m : ℝ) + 2 * L) ≤
             ((2⁻¹ : ℝ) ^ ((m : ℝ) / p z)) ^ qj := by
           rw [← Real.rpow_mul (by positivity)]
           exact Real.rpow_le_rpow_of_exponent_ge (by positivity) (by norm_num) hexp_bound
         rw [Real.rpow_add (by positivity), Real.rpow_natCast] at h_base
         exact h_base
-      have hdiv_ge : 4 * (2 : ℝ) ^ (2 * L) * tentWeight p c' len m r.1 ≤
+      have hdiv_ge : 4 * (2 : ℝ) ^ (2 * L) * tentWeight p c' len m r.val ≤
           |seriesVal p c' d u (P.right j) / lam - seriesVal p c' d u (P.left j) / lam| := by
         rw [← sub_div, abs_div, abs_of_pos hlam_pos, le_div_iff₀ hlam_pos]
-        calc 4 * (2 : ℝ) ^ (2 * L) * tentWeight p c' len m r.1 * lam
-            = |u m| * tentWeight p c' len m r.1 * ((2 : ℝ) ^ (2 * L) * (2⁻¹ : ℝ) ^ (2 * L)) := by
+        calc 4 * (2 : ℝ) ^ (2 * L) * tentWeight p c' len m r.val * lam
+            = |u m| * tentWeight p c' len m r.val * ((2 : ℝ) ^ (2 * L) * (2⁻¹ : ℝ) ^ (2 * L)) := by
               dsimp only [lam]; ring
-          _ = |u m| * tentWeight p c' len m r.1 * 1 := by
+          _ = |u m| * tentWeight p c' len m r.val * 1 := by
               rw [← Real.mul_rpow (by positivity) (by positivity),
                 mul_inv_cancel₀ two_ne_zero, Real.one_rpow]
           _ ≤ |seriesVal p c' d u (P.right j) - seriesVal p c' d u (P.left j)| := by
@@ -687,10 +693,10 @@ private lemma wbvC0Map_lower_bound {a b : ℝ} {p : ℝ → ℝ} (hab : a < b)
                 = 4 * (2⁻¹ : ℝ) ^ m * ((2 : ℝ) ^ (2 * L) * (2⁻¹ : ℝ) ^ (2 * L)) := by
                   rw [h2inv, mul_one]
               _ = (4 * (2 : ℝ) ^ (2 * L)) * ((2⁻¹ : ℝ) ^ m * (2⁻¹ : ℝ) ^ (2 * L)) := by ring
-        _ ≤ ((4 : ℝ) ^ qj * ((2 : ℝ) ^ (2 * L)) ^ qj) * (tentWeight p c' len m r.1) ^ qj :=
+        _ ≤ ((4 : ℝ) ^ qj * ((2 : ℝ) ^ (2 * L)) ^ qj) * (tentWeight p c' len m r.val) ^ qj :=
             mul_le_mul (mul_le_mul h4_ge h2L_ge (by positivity) h4q_nn)
               htw_rpow (by positivity) (mul_nonneg h4q_nn h2Lq_nn)
-        _ = (4 * (2 : ℝ) ^ (2 * L) * tentWeight p c' len m r.1) ^ qj := by
+        _ = (4 * (2 : ℝ) ^ (2 * L) * tentWeight p c' len m r.val) ^ qj := by
             rw [← Real.mul_rpow (by norm_num) (Real.rpow_nonneg (by norm_num) _),
               ← Real.mul_rpow h4_2L_nn (tentWeight_nonneg _ _ _ _ _)]
         _ ≤ |seriesVal p c' d u (P.right j) / lam - seriesVal p c' d u (P.left j) / lam| ^ qj :=

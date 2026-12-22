@@ -27,6 +27,11 @@ Key API includes `PowerSeries.contract`, `PowerSeries.slice`, `PowerSeries.IsMod
 `PowerSeries.aeratedShift`, `subst_expand_of_pow_eq`, `subst_X_mul_expand_of_pow_eq`,
 `contract_subst_of_isSupportedOnDvd`, `substInvOfIsUnit_isSupportedOnDvd`, and
 `contract_substInvOfIsUnit_of_isSupportedOnDvd`.
+
+## References
+
+* Shakuan Frankson, *Finding an Isomorphism between the Riordan Group and a Subgroup of the
+  Double Riordan Group*, arXiv:2410.10709 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

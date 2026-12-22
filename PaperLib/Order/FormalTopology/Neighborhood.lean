@@ -623,7 +623,7 @@ operations `join : Set L → L` satisfying the Battilotti--Sambin suplattice axi
 noncomputable def completeLatticeEquivJoinSuplatticeOp (L : Type*) :
     CompleteLattice L ≃ {join : Set L → L // IsJoinSuplatticeOp join} where
   toFun c := ⟨@sSup L c.toSupSet, @isJoinSuplatticeOp_sSup L c⟩
-  invFun j := j.2.toCompleteLattice
+  invFun j := j.property.toCompleteLattice
   left_inv c := by
     let _ : CompleteLattice L := c
     exact completeLattice_ext fun x y ↦ joinLe_sSup_iff x y
@@ -632,12 +632,12 @@ noncomputable def completeLatticeEquivJoinSuplatticeOp (L : Type*) :
 /-- Underlying join operation extracted by `completeLatticeEquivJoinSuplatticeOp`. -/
 @[simp, grind =] lemma completeLatticeEquivJoinSuplatticeOp_apply_val (L : Type*)
     (c : CompleteLattice L) :
-    (completeLatticeEquivJoinSuplatticeOp L c).1 = @sSup L c.toSupSet := rfl
+    (completeLatticeEquivJoinSuplatticeOp L c).val = @sSup L c.toSupSet := rfl
 
 /-- Inverse application formula for `completeLatticeEquivJoinSuplatticeOp`. -/
 @[simp, grind =] lemma completeLatticeEquivJoinSuplatticeOp_symm_apply (L : Type*)
     (j : {join : Set L → L // IsJoinSuplatticeOp join}) :
-    (completeLatticeEquivJoinSuplatticeOp L).symm j = j.2.toCompleteLattice := rfl
+    (completeLatticeEquivJoinSuplatticeOp L).symm j = j.property.toCompleteLattice := rfl
 
 end JoinSuplattice
 
@@ -687,8 +687,9 @@ theorem exists_singleton_not_isJoinSuplatticeOp_fin_three :
       have h1 : (1 : Fin 3) = a := Set.mem_singleton_iff.mp (heq ▸ Set.mem_insert_of_mem 0 rfl)
       exact absurd (h0.trans h1.symm) (by decide)
     have hempty : join ∅ = 0 := by
-      simp [join, (Set.singleton_ne_empty (0 : Fin 3)).symm,
-        (Set.singleton_ne_empty (1 : Fin 3)).symm, (Set.singleton_ne_empty (2 : Fin 3)).symm]
+      simp [join, (Set.singleton_nonempty (0 : Fin 3)).ne_empty.symm,
+        (Set.singleton_nonempty (1 : Fin 3)).ne_empty.symm,
+        (Set.singleton_nonempty (2 : Fin 3)).ne_empty.symm]
     have hsing1 : join {1} = 1 := by simp [join, Set.singleton_eq_singleton_iff]
     have hassoc := h.sUnion {({1} : Set (Fin 3)), ∅}
     rw [Set.image_pair, hsing1, hempty, Set.pair_comm, Set.sUnion_pair, Set.union_empty,

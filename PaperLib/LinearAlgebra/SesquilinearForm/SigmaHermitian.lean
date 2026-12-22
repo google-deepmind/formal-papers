@@ -10,7 +10,8 @@ import PaperLib.LinearAlgebra.SesquilinearForm.EpsilonHermitian
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 
 /-!
 # Congruence Diagonalization of `σ`-Hermitian Matrices and Gram Differences
@@ -137,7 +138,7 @@ theorem sigmaConjTranspose_diagonal [DecidableEq n] [NonAssocSemiring R] [NonAss
   rw [sigmaConjTranspose_def, diagonal_map (map_zero σ), diagonal_transpose]; rfl
 
 @[simp]
-theorem rank_sigmaConjTranspose {E : Type*} [Fintype m] [Fintype n] [Field E] (σ : E →+* E)
+theorem rank_sigmaConjTranspose {E : Type*} [Finite m] [Finite n] [Field E] (σ : E →+* E)
     (A : Matrix m n E) : (A.sigmaConjTranspose σ).rank = A.rank := by
   rw [sigmaConjTranspose_def, rank_transpose, rank_map]
 
@@ -263,7 +264,7 @@ theorem mem_hermitianAddSubgroup_iff {R : Type*} [Ring R] (σ : R →+* R) (n : 
 def hermitianSubmodule {E : Type*} [Field E] (σ : E →+* E) (n : Type*) :
     Submodule (σ.eqLocusField (RingHom.id E)) (Matrix n n E) where
   __ := hermitianAddSubgroup σ n
-  smul_mem' c _ hA := IsSigmaHermitian.smul_of_map_eq hA c.2
+  smul_mem' c _ hA := IsSigmaHermitian.smul_of_map_eq hA c.property
 
 theorem hermitianSubmodule_def {E : Type*} [Field E] (σ : E →+* E) (n : Type*) :
     (hermitianSubmodule σ n : Set (Matrix n n E)) = {A | A.IsSigmaHermitian σ} := rfl
@@ -527,26 +528,17 @@ theorem sigmaCongruence_rankOneHermitian [Fintype n] [CommSemiring R] {σ : R �
   simpa only [sigmaCongruence_def, hP] using
     mul_rankOneHermitian_mul_sigmaConjTranspose σ (P.sigmaConjTranspose σ) u
 
-theorem rank_rankOneHermitian_le [Fintype n] [CommSemiring R] [StrongRankCondition R]
+theorem rank_rankOneHermitian_le [Finite n] [CommSemiring R] [StrongRankCondition R]
     (σ : R → R) (u : n → R) : (rankOneHermitian σ u).rank ≤ 1 := by
   rw [rankOneHermitian_eq_vecMulVec]
   exact rank_vecMulVec_le u (σ ∘ u)
 
-theorem rank_rankOneHermitian_of_ne_zero {E : Type*} [Fintype n] [Field E] (σ : E →+* E)
+theorem rank_rankOneHermitian_of_ne_zero {E : Type*} [Finite n] [Field E] (σ : E →+* E)
     {u : n → E} (hu : u ≠ 0) : (rankOneHermitian σ u).rank = 1 := by
-  refine le_antisymm (rank_rankOneHermitian_le σ u) ?_
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hu
-  have hσj : σ (u j) ≠ 0 := (map_ne_zero σ).mpr hj
-  have hcol : (rankOneHermitian σ u).col j ≠ 0 := by
-    intro h0
-    have hjj : (rankOneHermitian σ u).col j j = 0 := by rw [h0, Pi.zero_apply]
-    simp only [col_apply, rankOneHermitian_apply, mul_eq_zero] at hjj
-    exact hjj.elim hj hσj
-  have hmem : (rankOneHermitian σ u).col j ∈ LinearMap.range (rankOneHermitian σ u).mulVecLin := by
-    rw [Matrix.range_mulVecLin]
-    exact Submodule.subset_span ⟨j, rfl⟩
-  exact Nat.succ_le_of_lt (Module.finrank_pos_iff_exists_ne_zero.mpr
-    ⟨⟨_, hmem⟩, Subtype.coe_ne_coe.mp hcol⟩)
+  rw [rankOneHermitian_eq_vecMulVec]
+  exact rank_vecMulVec_eq_one_of_isUnit (i := j) (j := j)
+    (mul_ne_zero hj ((map_ne_zero σ).mpr hj)).isUnit
 
 /-- The **`σ`-Hermitian Gram matrix** `M * M.sigmaConjTranspose σ` of `M : Matrix m r R`. -/
 def hermitianGram [Fintype r] [NonUnitalNonAssocSemiring R] (σ : R → R) (M : Matrix m r R) :
@@ -617,25 +609,28 @@ theorem hermitianGram_sub_eq_fromCols_mul {m r₁ r₂ R : Type*} [Fintype r₁]
 
 /-- Over a field `E`, if `M : Matrix m r E` has full column rank `Fintype.card r`, then
 `hermitianGram σ M` has exact rank `Fintype.card r`. -/
-theorem rank_hermitianGram_of_rank_eq_card {m r E : Type*} [Fintype m] [Fintype r] [Field E]
+theorem rank_hermitianGram_of_rank_eq_card {m r E : Type*} [Finite m] [Fintype r] [Field E]
     (σ : E →+* E) {M : Matrix m r E} (hM : M.rank = Fintype.card r) :
     (hermitianGram σ M).rank = Fintype.card r := by
+  let _ := Fintype.ofFinite m
   have hsurj : (M.sigmaConjTranspose σ).mulVec.Surjective :=
     mulVec_surjective_iff_rank_eq_card.mpr ((rank_sigmaConjTranspose σ M).trans hM)
   have hrange : LinearMap.range (M.sigmaConjTranspose σ).mulVecLin = ⊤ :=
     LinearMap.range_eq_top.mpr hsurj
-  rw [hermitianGram_def, rank, mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ hrange]
+  rw [hermitianGram_def, ← finrank_range_mulVecLin, mulVecLin_mul,
+    LinearMap.range_comp_of_range_eq_top _ hrange, finrank_range_mulVecLin]
   exact hM
 
 /-- **Characteristic-free Gram-difference rank theorem**: over any field `E` (including
 characteristic `2`), if `M₁ : Matrix m r₁ E` and `M₂ : Matrix m r₂ E` have full column ranks and
 disjoint column spaces, then `(hermitianGram σ M₁ - hermitianGram σ M₂).rank = |r₁| + |r₂|`. -/
-theorem rank_hermitianGram_sub {m r₁ r₂ E : Type*} [Fintype m] [Fintype r₁] [Fintype r₂]
+theorem rank_hermitianGram_sub {m r₁ r₂ E : Type*} [Finite m] [Fintype r₁] [Fintype r₂]
     [Field E] (σ : E →+* E) {M₁ : Matrix m r₁ E} {M₂ : Matrix m r₂ E}
     (hM₁ : M₁.rank = Fintype.card r₁) (hM₂ : M₂.rank = Fintype.card r₂)
     (hdisj : LinearMap.range M₁.mulVecLin ⊓ LinearMap.range M₂.mulVecLin = ⊥) :
     (hermitianGram σ M₁ - hermitianGram σ M₂).rank = Fintype.card r₁ + Fintype.card r₂ := by
   classical
+  let _ := Fintype.ofFinite m
   let C : Matrix m (r₁ ⊕ r₂) E := fromCols M₁ M₂
   have hinj₁ : Function.Injective M₁.mulVec := (rank_eq_card_iff_mulVec_injective M₁).mp hM₁
   have hinj₂ : Function.Injective M₂.mulVec := (rank_eq_card_iff_mulVec_injective M₂).mp hM₂
@@ -671,14 +666,14 @@ theorem rank_hermitianGram_sub {m r₁ r₂ E : Type*} [Fintype m] [Fintype r₁
     mulVec_surjective_iff_rank_eq_card.mpr ((rank_sigmaConjTranspose σ C).trans hCrank)
   have hrange : LinearMap.range (C.sigmaConjTranspose σ).mulVecLin = ⊤ :=
     LinearMap.range_eq_top.mpr hsurj
-  rw [hermitianGram_sub_eq_fromCols_mul σ M₁ M₂, rank, mulVecLin_mul,
-    LinearMap.range_comp_of_range_eq_top _ hrange, ← rank,
+  rw [hermitianGram_sub_eq_fromCols_mul σ M₁ M₂, ← finrank_range_mulVecLin, mulVecLin_mul,
+    LinearMap.range_comp_of_range_eq_top _ hrange, finrank_range_mulVecLin,
     rank_mul_eq_left_of_isUnit_det J C hJdet, hCrank, Fintype.card_sum]
 
 /-- Equal-width specialization of `Matrix.rank_hermitianGram_sub`: for `M₁, M₂ : Matrix m r E`
 with full column rank and disjoint column spaces, `(hermitianGram σ M₁ - hermitianGram σ M₂).rank
 = 2 * Fintype.card r`. -/
-theorem rank_hermitianGram_sub_eq_two_mul {m r E : Type*} [Fintype m] [Fintype r] [Field E]
+theorem rank_hermitianGram_sub_eq_two_mul {m r E : Type*} [Finite m] [Fintype r] [Field E]
     (σ : E →+* E) {M₁ M₂ : Matrix m r E} (hM₁ : M₁.rank = Fintype.card r)
     (hM₂ : M₂.rank = Fintype.card r)
     (hdisj : LinearMap.range M₁.mulVecLin ⊓ LinearMap.range M₂.mulVecLin = ⊥) :
@@ -854,7 +849,7 @@ theorem exists_sigmaCongruence_eq_canonicalHermitianProj {E : Type*} [Field E] [
         rw [Equiv.trans_apply,
           Equiv.sumCompl_symm_apply_of_pos (p := fun j : Fin n ↦ (j : ℕ) < k) hj,
           Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]
-        exact (ePos ⟨j, hj⟩).2
+        exact (ePos ⟨j, hj⟩).property
       have hdone : d (π j) ≠ 0 := fun hd0 ↦ (Finset.mem_filter.mp hmem).2 (by simp [f, hd0])
       simp [f, hdone, hj]
     · have hnmem : π j ∉ s := by
@@ -862,7 +857,7 @@ theorem exists_sigmaCongruence_eq_canonicalHermitianProj {E : Type*} [Field E] [
         rw [Equiv.trans_apply,
           Equiv.sumCompl_symm_apply_of_neg (p := fun j : Fin n ↦ (j : ℕ) < k) hj,
           Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr, Equiv.sumCompl_apply_inr]
-        exact (eNeg ⟨j, hj⟩).2
+        exact (eNeg ⟨j, hj⟩).property
       have hfeq : f (π j) = 0 := by
         by_contra hfne
         exact hnmem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfne⟩)
@@ -964,15 +959,13 @@ theorem exists_isSigmaHermitian_fin_two_galoisField_two_two :
   have hM₁ : M₁.rank = 1 := by
     refine le_antisymm M₁.rank_le_width ?_
     have h0 : M₁.col 0 ≠ 0 := fun hc ↦ by simpa [M₁] using congrFun hc 0
-    have hm : M₁.col 0 ∈ LinearMap.range M₁.mulVecLin :=
-      Matrix.range_mulVecLin M₁ ▸ Submodule.subset_span ⟨0, rfl⟩
+    have hm : M₁.col 0 ∈ Submodule.span E (Set.range M₁.col) := Submodule.subset_span ⟨0, rfl⟩
     exact Nat.succ_le_of_lt (Module.finrank_pos_iff_exists_ne_zero.mpr
       ⟨⟨M₁.col 0, hm⟩, fun hsub ↦ h0 (congrArg Subtype.val hsub)⟩)
   have hM₂ : M₂.rank = 1 := by
     refine le_antisymm M₂.rank_le_width ?_
     have h0 : M₂.col 0 ≠ 0 := fun hc ↦ by simpa [M₂] using congrFun hc 1
-    have hm : M₂.col 0 ∈ LinearMap.range M₂.mulVecLin :=
-      Matrix.range_mulVecLin M₂ ▸ Submodule.subset_span ⟨0, rfl⟩
+    have hm : M₂.col 0 ∈ Submodule.span E (Set.range M₂.col) := Submodule.subset_span ⟨0, rfl⟩
     exact Nat.succ_le_of_lt (Module.finrank_pos_iff_exists_ne_zero.mpr
       ⟨⟨M₂.col 0, hm⟩, fun hsub ↦ h0 (congrArg Subtype.val hsub)⟩)
   have hdisj : LinearMap.range M₁.mulVecLin ⊓ LinearMap.range M₂.mulVecLin = ⊥ := by

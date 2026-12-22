@@ -21,6 +21,11 @@ configurations in `ℝ × ℝ` of even cardinality with pairwise distinct first 
 - `EuclideanGeometry.ungar_slope_even`: every finite non-collinear `Q : Finset (ℝ × ℝ)` with
   `Q.card = 2 * m` (`2 ≤ m`) and `Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))` determines at least
   `2 * m` distinct slope directions (proved under standard Lean axioms).
+
+## References
+
+* Mateusz Kula, *Intersections of vertical lines with non-vertical lines*, arXiv:2207.06230
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,9 +71,10 @@ private noncomputable def rankEquivMap (Q : Finset (ℝ × ℝ)) (f : ℝ × ℝ
     (hf : Set.InjOn f (Q : Set (ℝ × ℝ))) {N : ℕ} (hN : Q.card = N) : Q ≃ Fin N := by
   classical
   exact Equiv.ofBijective
-    (fun p : Q ↦ (⟨ptRank Q f p.1, hN ▸ ptRank_lt_card Q f p.2⟩ : Fin N))
+    (fun p : Q ↦ (⟨ptRank Q f p.val, hN ▸ ptRank_lt_card Q f p.property⟩ : Fin N))
     ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨fun p q h ↦ Subtype.ext (ptRank_injOn Q f hf p.2 q.2 (Fin.mk.inj h)), by simp [hN]⟩)
+      ⟨fun p q h ↦ Subtype.ext (ptRank_injOn Q f hf p.property q.property
+          (Fin.mk.inj h)), by simp [hN]⟩)
 
 private noncomputable def rankEquiv (Q : Finset (ℝ × ℝ)) (f : ℝ × ℝ → ℝ)
     (hf : Set.InjOn f (Q : Set (ℝ × ℝ))) {N : ℕ} (hN : Q.card = N) : Fin N ≃ Q :=
@@ -76,47 +82,50 @@ private noncomputable def rankEquiv (Q : Finset (ℝ × ℝ)) (f : ℝ × ℝ �
 
 private lemma ptRank_rankEquiv (Q : Finset (ℝ × ℝ)) (f : ℝ × ℝ → ℝ)
     (hf : Set.InjOn f (Q : Set (ℝ × ℝ))) {N : ℕ} (hN : Q.card = N) (i : Fin N) :
-    ptRank Q f (rankEquiv Q f hf hN i).1 = i.1 :=
+    ptRank Q f (rankEquiv Q f hf hN i).val = i.val :=
   congrArg Fin.val ((rankEquivMap Q f hf hN).apply_symm_apply i)
 
 private lemma rankEquiv_lt_iff (Q : Finset (ℝ × ℝ)) (f : ℝ × ℝ → ℝ)
     (hf : Set.InjOn f (Q : Set (ℝ × ℝ))) {N : ℕ} (hN : Q.card = N) (i j : Fin N) :
-    i < j ↔ f (rankEquiv Q f hf hN i).1 < f (rankEquiv Q f hf hN j).1 := by
+    i < j ↔ f (rankEquiv Q f hf hN i).val < f (rankEquiv Q f hf hN j).val := by
   let p := rankEquiv Q f hf hN i; let q := rankEquiv Q f hf hN j
-  have hpi : ptRank Q f p.1 = i.1 := ptRank_rankEquiv Q f hf hN i
-  have hqj : ptRank Q f q.1 = j.1 := ptRank_rankEquiv Q f hf hN j
+  have hpi : ptRank Q f p.val = i.val := ptRank_rankEquiv Q f hf hN i
+  have hqj : ptRank Q f q.val = j.val := ptRank_rankEquiv Q f hf hN j
   constructor
-  · intro hij; have hpq : p.1 ≠ q.1 := fun h ↦ hij.ne (Fin.ext (by rw [← hpi, ← hqj, h]))
-    rcases lt_trichotomy (f p.1) (f q.1) with hlt | heq | hgt
+  · intro hij; have hpq : p.val ≠ q.val := fun h ↦ hij.ne (Fin.ext (by rw [← hpi, ← hqj, h]))
+    rcases lt_trichotomy (f p.val) (f q.val) with hlt | heq | hgt
     · exact hlt
-    · exact False.elim (hpq (hf p.2 q.2 heq))
-    · have := ptRank_strictMono Q f q.2 p.2 hgt; omega
-  · intro hlt; have := ptRank_strictMono Q f p.2 q.2 hlt; exact Fin.lt_def.mpr (by omega)
+    · exact False.elim (hpq (hf p.property q.property heq))
+    · have := ptRank_strictMono Q f q.property p.property hgt; omega
+  · intro hlt; have :=
+      ptRank_strictMono Q f p.property q.property hlt; exact Fin.lt_def.mpr (by omega)
 
 private lemma rankEquiv_neg (Q : Finset (ℝ × ℝ)) (f : ℝ × ℝ → ℝ)
     (hf : Set.InjOn f (Q : Set (ℝ × ℝ))) (hneg : Set.InjOn (fun p ↦ -f p) (Q : Set (ℝ × ℝ)))
     {N : ℕ} (hN : Q.card = N) (i : Fin N) :
-    (rankEquiv Q (fun p ↦ -f p) hneg hN i).1 =
-      (rankEquiv Q f hf hN ⟨N - 1 - i.1, by omega⟩).1 := by
+    (rankEquiv Q (fun p ↦ -f p) hneg hN i).val =
+      (rankEquiv Q f hf hN ⟨N - 1 - i.val, by omega⟩).val := by
   classical
-  let q := rankEquiv Q f hf hN ⟨N - 1 - i.1, by omega⟩
-  have hq : ptRank Q f q.1 = N - 1 - i.1 := ptRank_rankEquiv Q f hf hN ⟨N - 1 - i.1, by omega⟩
-  have hsum : ptRank Q f q.1 + ptRank Q (fun p ↦ -f p) q.1 = N - 1 := by
-    have hf1 : (Q.erase q.1).filter (fun x ↦ f x < f q.1) = Q.filter (fun x ↦ f x < f q.1) := by
+  let q := rankEquiv Q f hf hN ⟨N - 1 - i.val, by omega⟩
+  have hq : ptRank Q f q.val = N - 1 - i.val := ptRank_rankEquiv Q f hf hN ⟨N - 1 - i.val, by omega⟩
+  have hsum : ptRank Q f q.val + ptRank Q (fun p ↦ -f p) q.val = N - 1 := by
+    have hf1 : (Q.erase q.val).filter (fun x ↦ f x < f q.val) =
+        Q.filter (fun x ↦ f x < f q.val) := by
       ext x; simp only [Finset.mem_filter, Finset.mem_erase, ne_eq]
       exact ⟨fun ⟨⟨_, hxQ⟩, hlt⟩ ↦ ⟨hxQ, hlt⟩,
-        fun ⟨hxQ, hlt⟩ ↦ ⟨⟨fun h ↦ lt_irrefl (f q.1) (h ▸ hlt), hxQ⟩, hlt⟩⟩
-    have hf2 : (Q.erase q.1).filter (fun x ↦ ¬ (f x < f q.1)) =
-        Q.filter (fun x ↦ -f x < -f q.1) := by
+        fun ⟨hxQ, hlt⟩ ↦ ⟨⟨fun h ↦ lt_irrefl (f q.val) (h ▸ hlt), hxQ⟩, hlt⟩⟩
+    have hf2 : (Q.erase q.val).filter (fun x ↦ ¬ (f x < f q.val)) =
+        Q.filter (fun x ↦ -f x < -f q.val) := by
       ext x; simp only [Finset.mem_filter, Finset.mem_erase, ne_eq, neg_lt_neg_iff]
       exact ⟨fun ⟨⟨hxq, hxQ⟩, hnlt⟩ ↦
-          ⟨hxQ, lt_of_le_of_ne (not_lt.mp hnlt) (fun h ↦ hxq (hf hxQ q.2 h.symm))⟩,
-        fun ⟨hxQ, hgt⟩ ↦ ⟨⟨fun h ↦ lt_irrefl (f q.1) (h ▸ hgt), hxQ⟩, not_lt.mpr hgt.le⟩⟩
-    have hpart := (Q.erase q.1).card_filter_add_card_filter_not (fun x ↦ f x < f q.1)
-    rwa [hf1, hf2, Finset.card_erase_of_mem q.2, hN] at hpart
+          ⟨hxQ, lt_of_le_of_ne (not_lt.mp hnlt) (fun h ↦ hxq (hf hxQ q.property h.symm))⟩,
+        fun ⟨hxQ, hgt⟩ ↦ ⟨⟨fun h ↦ lt_irrefl (f q.val) (h ▸ hgt), hxQ⟩, not_lt.mpr hgt.le⟩⟩
+    have hpart := (Q.erase q.val).card_filter_add_card_filter_not (fun x ↦ f x < f q.val)
+    rwa [hf1, hf2, Finset.card_erase_of_mem q.property, hN] at hpart
   have hi := ptRank_rankEquiv Q (fun p ↦ -f p) hneg hN i
-  have hq_neg : ptRank Q (fun p ↦ -f p) q.1 = i.1 := by omega
-  exact ptRank_injOn Q (fun p ↦ -f p) hneg (rankEquiv Q (fun p ↦ -f p) hneg hN i).2 q.2
+  have hq_neg : ptRank Q (fun p ↦ -f p) q.val = i.val := by omega
+  exact ptRank_injOn Q (fun p ↦ -f p) hneg (rankEquiv Q
+      (fun p ↦ -f p) hneg hN i).property q.property
     (hi.trans hq_neg.symm)
 
 /-! ### Critical slope sweep and single-step ordering -/
@@ -145,52 +154,52 @@ private noncomputable def mkSweepData (Q : Finset (ℝ × ℝ))
   u k :=
     let s := (slopeFinset Q).orderEmbOfFin rfl
     have hM : 2 ≤ (slopeFinset Q).card := two_le_card_slopeFinset hnc hx
-    if hk0 : k.1 = 0 then s ⟨0, by omega⟩ - 1
-    else if hkM : k.1 = (slopeFinset Q).card then s ⟨(slopeFinset Q).card - 1, by omega⟩ + 1
-    else (s ⟨k.1 - 1, by omega⟩ + s ⟨k.1, by omega⟩) / 2
+    if hk0 : k.val = 0 then s ⟨0, by omega⟩ - 1
+    else if hkM : k.val = (slopeFinset Q).card then s ⟨(slopeFinset Q).card - 1, by omega⟩ + 1
+    else (s ⟨k.val - 1, by omega⟩ + s ⟨k.val, by omega⟩) / 2
   hu_lt k := by
     dsimp only
     have hM : 2 ≤ (slopeFinset Q).card := two_le_card_slopeFinset hnc hx
     split_ifs with h0 hM_eq
     · rw [show k = ⟨0, by omega⟩ from Fin.ext h0]; linarith
-    · exact False.elim (k.2.ne hM_eq)
-    · have hk0 : k.1 ≠ 0 := by simpa [Fin.val_castSucc] using h0
-      have hk_lt : k.1 < (slopeFinset Q).card := k.2
-      have hlt_pred : (⟨k.1 - 1, by omega⟩ : Fin (slopeFinset Q).card) < k :=
+    · exact False.elim (k.isLt.ne hM_eq)
+    · have hk0 : k.val ≠ 0 := by simpa [Fin.val_castSucc] using h0
+      have hk_lt : k.val < (slopeFinset Q).card := k.isLt
+      have hlt_pred : (⟨k.val - 1, by omega⟩ : Fin (slopeFinset Q).card) < k :=
         Fin.lt_def.mpr (by dsimp; omega)
       have hlt' := ((slopeFinset Q).orderEmbOfFin rfl).strictMono hlt_pred
       have heq1 : (⟨↑k.castSucc - 1, by simp only [Fin.val_castSucc]; omega⟩ :
-          Fin (slopeFinset Q).card) = ⟨k.1 - 1, by omega⟩ := Fin.ext (by simp)
+          Fin (slopeFinset Q).card) = ⟨k.val - 1, by omega⟩ := Fin.ext (by simp)
       have heq2 : (⟨↑k.castSucc, by simp [Fin.val_castSucc]⟩ :
           Fin (slopeFinset Q).card) = k := Fin.ext (by simp)
       have hsub1 : ((((slopeFinset Q).orderEmbOfFin rfl)
           ⟨↑k.castSucc - 1, by simp only [Fin.val_castSucc]; omega⟩ +
           ((slopeFinset Q).orderEmbOfFin rfl)
           ⟨↑k.castSucc, by simp [Fin.val_castSucc]⟩) / 2) =
-          ((((slopeFinset Q).orderEmbOfFin rfl) ⟨k.1 - 1, by omega⟩ +
+          ((((slopeFinset Q).orderEmbOfFin rfl) ⟨k.val - 1, by omega⟩ +
           ((slopeFinset Q).orderEmbOfFin rfl) k) / 2) := by
         rw [heq1, heq2]
-      have hgoal : ((((slopeFinset Q).orderEmbOfFin rfl) ⟨k.1 - 1, by omega⟩ +
+      have hgoal : ((((slopeFinset Q).orderEmbOfFin rfl) ⟨k.val - 1, by omega⟩ +
           ((slopeFinset Q).orderEmbOfFin rfl) k) / 2) <
           ((slopeFinset Q).orderEmbOfFin rfl) k := by linarith
       exact hsub1 ▸ hgoal
   hlt_u k := by
     dsimp only
     have hM : 2 ≤ (slopeFinset Q).card := two_le_card_slopeFinset hnc hx
-    have hne0 : (k.succ : ℕ) ≠ 0 := Nat.succ_ne_zero k.1
+    have hne0 : (k.succ : ℕ) ≠ 0 := Nat.succ_ne_zero k.val
     rw [dite_eq_right hne0]
     split_ifs with hM_eq
-    · have hkv : k.1 = (slopeFinset Q).card - 1 := by simp only [Fin.val_succ] at hM_eq; omega
+    · have hkv : k.val = (slopeFinset Q).card - 1 := by simp only [Fin.val_succ] at hM_eq; omega
       have hk_eq : k = ⟨(slopeFinset Q).card - 1, by omega⟩ := Fin.ext hkv
       rw [congrArg ((slopeFinset Q).orderEmbOfFin rfl) hk_eq]; linarith
-    · have hk1 : k.1 + 1 < (slopeFinset Q).card := by
+    · have hk1 : k.val + 1 < (slopeFinset Q).card := by
         simp only [Fin.val_succ] at hM_eq; omega
-      have hlt_succ : k < ⟨k.1 + 1, hk1⟩ := Fin.mk_lt_mk.mpr (Nat.lt_succ_self k.1)
+      have hlt_succ : k < ⟨k.val + 1, hk1⟩ := Fin.mk_lt_mk.mpr (Nat.lt_succ_self k.val)
       have hlt := ((slopeFinset Q).orderEmbOfFin rfl).strictMono hlt_succ
       have heq1 : (⟨(k.succ : ℕ) - 1, by simp only [Fin.val_succ]; omega⟩ :
           Fin (slopeFinset Q).card) = k := Fin.ext (by simp)
       have heq2 : (⟨(k.succ : ℕ), by simp only [Fin.val_succ]; omega⟩ :
-          Fin (slopeFinset Q).card) = ⟨k.1 + 1, hk1⟩ := Fin.ext (by simp)
+          Fin (slopeFinset Q).card) = ⟨k.val + 1, hk1⟩ := Fin.ext (by simp)
       rw [heq1, heq2]
       linarith
 
@@ -248,7 +257,7 @@ private lemma sweepG_injOn {Q : Finset (ℝ × ℝ)} (sd : SweepData Q)
     Fin.strictMono_iff_lt_succ.mpr fun i ↦ (sd.hu_lt i).trans (sd.hlt_u i)
   rcases lt_trichotomy j k with hlt | rfl | hgt
   · exact lt_irrefl (sd.s j) ((sd.hlt_u j).trans_le
-      ((hu_mono.monotone (Fin.mk_le_mk.mpr (by omega : j.1 + 1 ≤ k.1))).trans_eq hus))
+      ((hu_mono.monotone (Fin.mk_le_mk.mpr (by omega : j.val + 1 ≤ k.val))).trans_eq hus))
   · exact (sd.hu_lt k).ne hus
   · exact lt_asymm (sd.hs_mono hgt) (hus ▸ sd.hu_lt k)
 
@@ -297,10 +306,10 @@ private lemma sweepG_step_lt {Q : Finset (ℝ × ℝ)} (sd : SweepData Q)
       (j ≠ k → 0 < (sd.u k.castSucc - sd.s j) * b) ∧
       (j = k → (sd.u k.castSucc - sd.s j) * b < 0) := by
     have hdiv_mod := Nat.div_add_mod r sd.M
-    have hk_val : k.1 = r % sd.M := rfl
-    by_cases hk1 : k.1 + 1 < sd.M
-    · have hr1 : r + 1 = sd.M * (r / sd.M) + (k.1 + 1) := by omega
-      have hmod1 : (r + 1) % sd.M = k.1 + 1 := by rw [hr1, Nat.mul_add_mod, Nat.mod_eq_of_lt hk1]
+    have hk_val : k.val = r % sd.M := rfl
+    by_cases hk1 : k.val + 1 < sd.M
+    · have hr1 : r + 1 = sd.M * (r / sd.M) + (k.val + 1) := by omega
+      have hmod1 : (r + 1) % sd.M = k.val + 1 := by rw [hr1, Nat.mul_add_mod, Nat.mod_eq_of_lt hk1]
       have hdiv1 : (r + 1) / sd.M = r / sd.M := by
         rw [hr1, Nat.mul_add_div hMpos, Nat.div_eq_of_lt hk1, add_zero]
       have hsgn1 : sweepSgn sd (r + 1) = sweepSgn sd r := by simp [sweepSgn, hdiv1]
@@ -310,11 +319,11 @@ private lemma sweepG_step_lt {Q : Finset (ℝ × ℝ)} (sd : SweepData Q)
       · rw [hG_diff r, hG_diff (r + 1), hsgn1, hcast1]
         exact sweepSgn_mul_prod _ _ _ _ _ (sweepSgn_sq sd r)
       · rcases lt_or_gt_of_ne hjk with hlt | hgt
-        · have hj1 : j.1 + 1 ≤ k.1 := Fin.lt_def.mp hlt
+        · have hj1 : j.val + 1 ≤ k.val := Fin.lt_def.mp hlt
           have h1 := (sd.hlt_u j).trans_le
             (hu_mono.monotone (Fin.mk_le_mk.mpr hj1 : j.succ ≤ k.castSucc))
           exact mul_pos (sub_pos.mpr h1) (sub_pos.mpr (h1.trans ((sd.hu_lt k).trans (sd.hlt_u k))))
-        · let k₁ : Fin sd.M := ⟨k.1 + 1, hk1⟩
+        · let k₁ : Fin sd.M := ⟨k.val + 1, hk1⟩
           have h2 : sd.u k.succ < sd.s j := by
             rw [show k.succ = k₁.castSucc from Fin.ext rfl]
             exact (sd.hu_lt k₁).trans_le (sd.hs_mono.monotone (Fin.mk_le_mk.mpr (by omega)))
@@ -322,7 +331,7 @@ private lemma sweepG_step_lt {Q : Finset (ℝ × ℝ)} (sd : SweepData Q)
             (sub_neg.mpr h2)
       · rcases hjk with rfl
         exact mul_neg_of_neg_of_pos (sub_neg.mpr (sd.hu_lt k)) (sub_pos.mpr (sd.hlt_u k))
-    · have hkM' : k.1 = sd.M - 1 := by omega
+    · have hkM' : k.val = sd.M - 1 := by omega
       have hr1 : r + 1 = (r / sd.M + 1) * sd.M := by
         rw [add_mul, one_mul, mul_comm (r / sd.M) sd.M]; omega
       have hmod1 : (r + 1) % sd.M = 0 := by rw [hr1, Nat.mul_mod_left]
@@ -334,14 +343,14 @@ private lemma sweepG_step_lt {Q : Finset (ℝ × ℝ)} (sd : SweepData Q)
       have hcast1 : (⟨(r + 1) % sd.M, Nat.mod_lt (r + 1) hMpos⟩ : Fin sd.M).castSucc =
           z.castSucc := Fin.ext (by simp [hmod1, z])
       have hb_pos : 0 < sd.s j - sd.u z.castSucc := sub_pos.mpr
-        ((hu_mono.monotone (Fin.mk_le_mk.mpr (Nat.zero_le j.1))).trans_lt (sd.hu_lt j))
+        ((hu_mono.monotone (Fin.mk_le_mk.mpr (Nat.zero_le j.val))).trans_lt (sd.hu_lt j))
       refine ⟨sd.s j - sd.u z.castSucc, ?_, fun hjk ↦ ?_, fun hjk ↦ ?_⟩
       · rw [hG_diff r, hG_diff (r + 1), hsgn1, hcast1,
           show sd.s j - sd.u z.castSucc = -(sd.u z.castSucc - sd.s j) by ring,
           show -sweepSgn sd r * ((p.1 - q.1) * (sd.u z.castSucc - sd.s j)) =
             sweepSgn sd r * ((p.1 - q.1) * -(sd.u z.castSucc - sd.s j)) by ring]
         exact sweepSgn_mul_prod _ _ _ _ _ (sweepSgn_sq sd r)
-      · have hj2 := j.2; have hlt : j < k := lt_of_le_of_ne (Fin.mk_le_mk.mpr (by omega)) hjk
+      · have hj2 := j.isLt; have hlt : j < k := lt_of_le_of_ne (Fin.mk_le_mk.mpr (by omega)) hjk
         exact mul_pos (sub_pos.mpr ((sd.hlt_u j).trans_le
           (hu_mono.monotone (Fin.mk_le_mk.mpr (by omega))))) hb_pos
       · rcases hjk with rfl; exact mul_neg_of_neg_of_pos (sub_neg.mpr (sd.hu_lt k)) hb_pos
@@ -361,19 +370,19 @@ private lemma sweepG_step_lt {Q : Finset (ℝ × ℝ)} (sd : SweepData Q)
 /-! ### Block reversals, crossing widths, and the key gap lemma -/
 
 private lemma card_fin_Ico (N lo hi : ℕ) (hlo : lo ≤ hi) (hhi : hi ≤ N) :
-    (Finset.univ.filter (fun i : Fin N ↦ lo ≤ i.1 ∧ i.1 < hi)).card = hi - lo := by
+    (Finset.univ.filter (fun i : Fin N ↦ lo ≤ i.val ∧ i.val < hi)).card = hi - lo := by
   classical
   have hadd : lo + (hi - lo) = hi := Nat.add_sub_of_le hlo
   rw [← Finset.card_range (hi - lo)]
   refine Eq.symm (Finset.card_bij (s := Finset.range (hi - lo))
-    (t := Finset.univ.filter (fun i : Fin N ↦ lo ≤ i.1 ∧ i.1 < hi))
+    (t := Finset.univ.filter (fun i : Fin N ↦ lo ≤ i.val ∧ i.val < hi))
     (fun x hx ↦ ⟨lo + x, by have := Finset.mem_range.mp hx; omega⟩)
     (fun x hx ↦ Finset.mem_filter.mpr
       ⟨Finset.mem_univ _, by have hx' := Finset.mem_range.mp hx; dsimp; omega⟩)
     (fun x₁ _ x₂ _ h ↦ by have := Fin.mk.inj h; omega)
     (fun i hi' ↦ ?_))
   have hi2 := (Finset.mem_filter.mp hi').2
-  exact ⟨i.1 - lo, Finset.mem_range.mpr (by omega), Fin.ext (by dsimp; omega)⟩
+  exact ⟨i.val - lo, Finset.mem_range.mpr (by omega), Fin.ext (by dsimp; omega)⟩
 
 private noncomputable def sweepPi {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (r : ℕ) : Fin (2 * m) ≃ Q :=
@@ -387,7 +396,7 @@ private noncomputable def sweepSigma {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : S
 private noncomputable def sweepB {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) : ℝ :=
-  sweepVal sd r (sweepPi sd hx hQ r i).1
+  sweepVal sd r (sweepPi sd hx hQ r i).val
 
 private lemma sweepB_mono {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (r : ℕ) :
@@ -396,14 +405,14 @@ private lemma sweepB_mono {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact le_rfl
   · by_contra hgt
-    have hne : sweepVal sd r (sweepPi sd hx hQ r i).1 ≠
-        sweepVal sd r (sweepPi sd hx hQ r j).1 := ne_of_gt (not_le.mp hgt)
-    have hpne : (sweepPi sd hx hQ r i).1 ≠ (sweepPi sd hx hQ r j).1 :=
+    have hne : sweepVal sd r (sweepPi sd hx hQ r i).val ≠
+        sweepVal sd r (sweepPi sd hx hQ r j).val := ne_of_gt (not_le.mp hgt)
+    have hpne : (sweepPi sd hx hQ r i).val ≠ (sweepPi sd hx hQ r j).val :=
       Subtype.coe_ne_coe.mpr ((sweepPi sd hx hQ r).injective.ne hlt.ne)
     have hltG := (rankEquiv_lt_iff Q (sweepG sd r) (sweepG_injOn sd hx r) hQ i j).mp hlt
     exact lt_asymm (not_le.mp hgt)
-      (((sweepG_step_lt sd hx r (sweepPi sd hx hQ r i).2
-        (sweepPi sd hx hQ r j).2 hpne).1 hne).1.mp hltG)
+      (((sweepG_step_lt sd hx r (sweepPi sd hx hQ r i).property
+        (sweepPi sd hx hQ r j).property hpne).1 hne).1.mp hltG)
 
 private lemma sweepB_not_const {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
@@ -432,36 +441,36 @@ private noncomputable def blkStart {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swe
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) : ℕ :=
   ((sweepBlk sd hx hQ r i).min'
-    (by classical exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩)).1
+    (by classical exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩)).val
 
 private noncomputable def blkEnd {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) : ℕ :=
   ((sweepBlk sd hx hQ r i).max'
-    (by classical exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩)).1
+    (by classical exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩)).val
 
 private lemma blkStart_le {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
-    (r : ℕ) (i : Fin (2 * m)) : blkStart sd hx hQ r i ≤ i.1 := by
+    (r : ℕ) (i : Fin (2 * m)) : blkStart sd hx hQ r i ≤ i.val := by
   classical exact Fin.le_def.mp ((sweepBlk sd hx hQ r i).min'_le i
     (Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩))
 
 private lemma le_blkEnd {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
-    (r : ℕ) (i : Fin (2 * m)) : i.1 ≤ blkEnd sd hx hQ r i := by
+    (r : ℕ) (i : Fin (2 * m)) : i.val ≤ blkEnd sd hx hQ r i := by
   classical exact Fin.le_def.mp ((sweepBlk sd hx hQ r i).le_max' i
     (Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩))
 
 private lemma blkEnd_lt {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) : blkEnd sd hx hQ r i < 2 * m :=
-  ((sweepBlk sd hx hQ r i).max' _).2
+  ((sweepBlk sd hx hQ r i).max' _).isLt
 
 private lemma sweepB_eq_iff_mem_blk {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i j : Fin (2 * m)) :
     sweepB sd hx hQ r j = sweepB sd hx hQ r i ↔
-      blkStart sd hx hQ r i ≤ j.1 ∧ j.1 ≤ blkEnd sd hx hQ r i := by
+      blkStart sd hx hQ r i ≤ j.val ∧ j.val ≤ blkEnd sd hx hQ r i := by
   classical
   have hS : (sweepBlk sd hx hQ r i).Nonempty := ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩
   constructor
@@ -499,16 +508,16 @@ private lemma blk_congr {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
 private lemma sweepSigma_val {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) :
-    (sweepSigma sd hx hQ r i).1 = blkStart sd hx hQ r i + blkEnd sd hx hQ r i - i.1 := by
+    (sweepSigma sd hx hQ r i).val = blkStart sd hx hQ r i + blkEnd sd hx hQ r i - i.val := by
   classical
   let σ := sweepSigma sd hx hQ r
-  have hico := card_fin_Ico (2 * m) 0 (σ i).1 (Nat.zero_le _) (σ i).2.le
+  have hico := card_fin_Ico (2 * m) 0 (σ i).val (Nat.zero_le _) (σ i).isLt.le
   rw [Nat.sub_zero] at hico
-  have hcard_lt : (Finset.univ.filter (fun j : Fin (2 * m) ↦ σ j < σ i)).card = (σ i).1 := by
+  have hcard_lt : (Finset.univ.filter (fun j : Fin (2 * m) ↦ σ j < σ i)).card = (σ i).val := by
     rw [← hico]
     exact Finset.card_bij
       (s := Finset.univ.filter (fun j : Fin (2 * m) ↦ σ j < σ i))
-      (t := Finset.univ.filter (fun k : Fin (2 * m) ↦ 0 ≤ k.1 ∧ k.1 < (σ i).1))
+      (t := Finset.univ.filter (fun k : Fin (2 * m) ↦ 0 ≤ k.val ∧ k.val < (σ i).val))
       (fun j _ ↦ σ j)
       (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.zero_le _,
         (Finset.mem_filter.mp hj).2⟩)
@@ -520,99 +529,102 @@ private lemma sweepSigma_val {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData
   have hb := le_blkEnd sd hx hQ r i
   have hbm := blkEnd_lt sd hx hQ r i
   have hlt_iff : ∀ j : Fin (2 * m), σ j < σ i ↔
-      (0 ≤ j.1 ∧ j.1 < blkStart sd hx hQ r i) ∨
-      (i.1 + 1 ≤ j.1 ∧ j.1 < blkEnd sd hx hQ r i + 1) := by
+      (0 ≤ j.val ∧ j.val < blkStart sd hx hQ r i) ∨
+      (i.val + 1 ≤ j.val ∧ j.val < blkEnd sd hx hQ r i + 1) := by
     intro j
-    have hij : σ j < σ i ↔ sweepG sd (r + 1) (sweepPi sd hx hQ r j).1 <
-        sweepG sd (r + 1) (sweepPi sd hx hQ r i).1 := by
+    have hij : σ j < σ i ↔ sweepG sd (r + 1) (sweepPi sd hx hQ r j).val <
+        sweepG sd (r + 1) (sweepPi sd hx hQ r i).val := by
       have h1 := rankEquiv_lt_iff Q (sweepG sd (r + 1)) (sweepG_injOn sd hx (r + 1)) hQ
         (σ j) (σ i)
-      have hlj : (rankEquiv Q (sweepG sd (r + 1)) (sweepG_injOn sd hx (r + 1)) hQ (σ j)).1 =
-          (sweepPi sd hx hQ r j).1 := by
+      have hlj : (rankEquiv Q (sweepG sd (r + 1)) (sweepG_injOn sd hx (r + 1)) hQ (σ j)).val =
+          (sweepPi sd hx hQ r j).val := by
         change (sweepPi sd hx hQ (r + 1) ((sweepPi sd hx hQ (r +
-          1)).symm (sweepPi sd hx hQ r j))).1 = _
+          1)).symm (sweepPi sd hx hQ r j))).val = _
         rw [Equiv.apply_symm_apply]
-      have hli : (rankEquiv Q (sweepG sd (r + 1)) (sweepG_injOn sd hx (r + 1)) hQ (σ i)).1 =
-          (sweepPi sd hx hQ r i).1 := by
+      have hli : (rankEquiv Q (sweepG sd (r + 1)) (sweepG_injOn sd hx (r + 1)) hQ (σ i)).val =
+          (sweepPi sd hx hQ r i).val := by
         change (sweepPi sd hx hQ (r + 1) ((sweepPi sd hx hQ (r +
-          1)).symm (sweepPi sd hx hQ r i))).1 = _
+          1)).symm (sweepPi sd hx hQ r i))).val = _
         rw [Equiv.apply_symm_apply]
       rwa [hlj, hli] at h1
     rcases lt_trichotomy j i with hji | rfl | hij'
-    · have hpne : (sweepPi sd hx hQ r j).1 ≠ (sweepPi sd hx hQ r i).1 :=
+    · have hpne : (sweepPi sd hx hQ r j).val ≠ (sweepPi sd hx hQ r i).val :=
         Subtype.coe_ne_coe.mpr ((sweepPi sd hx hQ r).injective.ne hji.ne)
       have hGji := (rankEquiv_lt_iff Q (sweepG sd r) (sweepG_injOn sd hx r) hQ j i).mp hji
       by_cases hBeq : sweepB sd hx hQ r j = sweepB sd hx hQ r i
-      · have hnot := ((sweepG_step_lt sd hx r (sweepPi sd hx hQ r j).2
-          (sweepPi sd hx hQ r i).2 hpne).2 hBeq).mp hGji
-        have hle_sig : (σ i).1 ≤ (σ j).1 := Fin.not_lt.mp (fun h ↦ hnot (hij.mp h))
+      · have hnot := ((sweepG_step_lt sd hx r (sweepPi sd hx hQ r j).property
+          (sweepPi sd hx hQ r i).property hpne).2 hBeq).mp hGji
+        have hle_sig : (σ i).val ≤ (σ j).val := Fin.not_lt.mp (fun h ↦ hnot (hij.mp h))
         have hmem := (sweepB_eq_iff_mem_blk sd hx hQ r i j).mp hBeq
-        have hjlt : j.1 < i.1 := hji
+        have hjlt : j.val < i.val := hji
         have hnsig : ¬ σ j < σ i := fun h ↦ absurd (Fin.lt_def.mp h) (by omega)
         simp only [hnsig, false_iff, not_or, not_and, not_lt]
         exact ⟨fun _ ↦ hmem.1, fun _ ↦ by omega⟩
-      · have hstep := (sweepG_step_lt sd hx r (sweepPi sd hx hQ r j).2
-          (sweepPi sd hx hQ r i).2 hpne).1 hBeq
+      · have hstep := (sweepG_step_lt sd hx r (sweepPi sd hx hQ r j).property
+          (sweepPi sd hx hQ r i).property hpne).1 hBeq
         have hlt_sig : σ j < σ i := hij.mpr (hstep.2.mpr (hstep.1.mp hGji))
-        have hnmem : ¬ (blkStart sd hx hQ r i ≤ j.1 ∧ j.1 ≤ blkEnd sd hx hQ r i) :=
+        have hnmem : ¬ (blkStart sd hx hQ r i ≤ j.val ∧ j.val ≤ blkEnd sd hx hQ r i) :=
           mt (sweepB_eq_iff_mem_blk sd hx hQ r i j).mpr hBeq
-        have hjlt : j.1 < i.1 := hji
+        have hjlt : j.val < i.val := hji
         simp only [hlt_sig, true_iff]
         left; exact ⟨Nat.zero_le _, by omega⟩
     · simp only [lt_self_iff_false, false_iff, not_or, not_and, not_lt]; omega
-    · have hpne : (sweepPi sd hx hQ r i).1 ≠ (sweepPi sd hx hQ r j).1 :=
+    · have hpne : (sweepPi sd hx hQ r i).val ≠ (sweepPi sd hx hQ r j).val :=
         Subtype.coe_ne_coe.mpr ((sweepPi sd hx hQ r).injective.ne hij'.ne)
       have hGij := (rankEquiv_lt_iff Q (sweepG sd r) (sweepG_injOn sd hx r) hQ i j).mp hij'
       by_cases hBeq : sweepB sd hx hQ r j = sweepB sd hx hQ r i
-      · have hrev := (sweepG_step_lt sd hx r (sweepPi sd hx hQ r i).2
-          (sweepPi sd hx hQ r j).2 hpne).2 hBeq.symm
-        have hG1 : sweepG sd (r + 1) (sweepPi sd hx hQ r j).1 <
-            sweepG sd (r + 1) (sweepPi sd hx hQ r i).1 :=
+      · have hrev := (sweepG_step_lt sd hx r (sweepPi sd hx hQ r i).property
+          (sweepPi sd hx hQ r j).property hpne).2 hBeq.symm
+        have hG1 : sweepG sd (r + 1) (sweepPi sd hx hQ r j).val <
+            sweepG sd (r + 1) (sweepPi sd hx hQ r i).val :=
           lt_of_le_of_ne (not_lt.mp (hrev.mp hGij)) (fun h ↦ hpne
-            (sweepG_injOn sd hx (r + 1) (sweepPi sd hx hQ r i).2 (sweepPi sd hx hQ r j).2 h.symm))
+            (sweepG_injOn sd hx (r +
+                1) (sweepPi sd hx hQ r i).property (sweepPi sd hx hQ r j).property h.symm))
         have hlt_sig : σ j < σ i := hij.mpr hG1
         have hmem := (sweepB_eq_iff_mem_blk sd hx hQ r i j).mp hBeq
-        have hilt : i.1 < j.1 := hij'
+        have hilt : i.val < j.val := hij'
         simp only [hlt_sig, true_iff]
         right; exact ⟨by omega, by omega⟩
-      · have hstep := (sweepG_step_lt sd hx r (sweepPi sd hx hQ r i).2
-          (sweepPi sd hx hQ r j).2 hpne).1 (Ne.symm hBeq)
+      · have hstep := (sweepG_step_lt sd hx r (sweepPi sd hx hQ r i).property
+          (sweepPi sd hx hQ r j).property hpne).1 (Ne.symm hBeq)
         have hnot := lt_asymm (hstep.2.mpr (hstep.1.mp hGij))
         have hnsig : ¬ σ j < σ i := fun h ↦ hnot (hij.mp h)
-        have hnmem : ¬ (blkStart sd hx hQ r i ≤ j.1 ∧ j.1 ≤ blkEnd sd hx hQ r i) :=
+        have hnmem : ¬ (blkStart sd hx hQ r i ≤ j.val ∧ j.val ≤ blkEnd sd hx hQ r i) :=
           mt (sweepB_eq_iff_mem_blk sd hx hQ r i j).mpr hBeq
-        have hilt : i.1 < j.1 := hij'
+        have hilt : i.val < j.val := hij'
         simp only [hnsig, false_iff, not_or, not_and, not_lt]
         exact ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩
   have hsplit : (Finset.univ.filter (fun j : Fin (2 * m) ↦ σ j < σ i)) =
-      (Finset.univ.filter (fun j : Fin (2 * m) ↦ 0 ≤ j.1 ∧ j.1 < blkStart sd hx hQ r i)) ∪
+      (Finset.univ.filter (fun j : Fin (2 * m) ↦ 0 ≤ j.val ∧ j.val < blkStart sd hx hQ r i)) ∪
       (Finset.univ.filter (fun j : Fin (2 * m) ↦
-        i.1 + 1 ≤ j.1 ∧ j.1 < blkEnd sd hx hQ r i + 1)) := by
+        i.val + 1 ≤ j.val ∧ j.val < blkEnd sd hx hQ r i + 1)) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and,
       Finset.mem_union]; exact hlt_iff j
   have hdisj : Disjoint
-      (Finset.univ.filter (fun j : Fin (2 * m) ↦ 0 ≤ j.1 ∧ j.1 < blkStart sd hx hQ r i))
+      (Finset.univ.filter (fun j : Fin (2 * m) ↦ 0 ≤ j.val ∧ j.val < blkStart sd hx hQ r i))
       (Finset.univ.filter (fun j : Fin (2 * m) ↦
-        i.1 + 1 ≤ j.1 ∧ j.1 < blkEnd sd hx hQ r i + 1)) := by
+        i.val + 1 ≤ j.val ∧ j.val < blkEnd sd hx hQ r i + 1)) := by
     rw [Finset.disjoint_left]; intro j hj1 hj2
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj1 hj2; omega
   rw [← hcard_lt, hsplit, Finset.card_union_of_disjoint hdisj,
-    card_fin_Ico _ 0 _ (by omega) (by omega), card_fin_Ico _ (i.1 + 1) _ (by omega) (by omega)]
+    card_fin_Ico _ 0 _ (by omega) (by omega), card_fin_Ico _ (i.val + 1) _ (by omega) (by omega)]
   omega
 
 private lemma sweepPi_add_M {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) :
-    (sweepPi sd hx hQ (r + sd.M) i).1 = (sweepPi sd hx hQ r ⟨2 * m - 1 - i.1, by omega⟩).1 := by
+    (sweepPi sd hx hQ (r + sd.M) i).val =
+        (sweepPi sd hx hQ r ⟨2 * m - 1 - i.val, by omega⟩).val := by
   have hneg : Set.InjOn (fun p ↦ -sweepG sd r p) (Q : Set (ℝ × ℝ)) := fun p hp q hq heq ↦
     sweepG_injOn sd hx r hp hq (neg_inj.mp heq)
-  have hcongr : (sweepPi sd hx hQ (r + sd.M) i).1 =
-      (rankEquiv Q (fun p ↦ -sweepG sd r p) hneg hQ i).1 := by
+  have hcongr : (sweepPi sd hx hQ (r + sd.M) i).val =
+      (rankEquiv Q (fun p ↦ -sweepG sd r p) hneg hQ i).val := by
     apply ptRank_injOn Q (fun p ↦ -sweepG sd r p) hneg
-      (sweepPi sd hx hQ (r + sd.M) i).2 (rankEquiv Q (fun p ↦ -sweepG sd r p) hneg hQ i).2
-    have h1 : ptRank Q (fun p ↦ -sweepG sd r p) (sweepPi sd hx hQ (r + sd.M) i).1 =
-        ptRank Q (sweepG sd (r + sd.M)) (sweepPi sd hx hQ (r + sd.M) i).1 :=
-      ptRank_congr (fun p _ ↦ (sweepG_add_M sd r p).symm) (sweepPi sd hx hQ (r + sd.M) i).2
+      (sweepPi sd hx hQ (r +
+          sd.M) i).property (rankEquiv Q (fun p ↦ -sweepG sd r p) hneg hQ i).property
+    have h1 : ptRank Q (fun p ↦ -sweepG sd r p) (sweepPi sd hx hQ (r + sd.M) i).val =
+        ptRank Q (sweepG sd (r + sd.M)) (sweepPi sd hx hQ (r + sd.M) i).val :=
+      ptRank_congr (fun p _ ↦ (sweepG_add_M sd r p).symm) (sweepPi sd hx hQ (r + sd.M) i).property
     dsimp [sweepPi] at h1 ⊢
     rw [h1, ptRank_rankEquiv Q (sweepG sd (r + sd.M)) (sweepG_injOn sd hx (r + sd.M)) hQ i,
       ptRank_rankEquiv Q (fun p ↦ -sweepG sd r p) hneg hQ i]
@@ -620,12 +632,12 @@ private lemma sweepPi_add_M {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData 
 
 private def isCrossing {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (r : ℕ) : Prop :=
-  ∃ i : Fin (2 * m), i.1 < m ∧ m ≤ (sweepSigma sd hx hQ r i).1
+  ∃ i : Fin (2 * m), i.val < m ∧ m ≤ (sweepSigma sd hx hQ r i).val
 
 private noncomputable def crossingWidth {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (r : ℕ) : ℕ := by
   classical exact (Finset.univ.filter (fun i : Fin (2 * m) ↦
-    i.1 < m ∧ m ≤ (sweepSigma sd hx hQ r i).1)).card
+    i.val < m ∧ m ≤ (sweepSigma sd hx hQ r i).val)).card
 
 private lemma isCrossing_iff_width_pos {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (r : ℕ) :
@@ -639,19 +651,19 @@ private lemma isCrossing_iff_width_pos {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd :
 private lemma sweepSigma_add_M {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) :
-    (sweepSigma sd hx hQ (r + sd.M) i).1 =
-      2 * m - 1 - (sweepSigma sd hx hQ r ⟨2 * m - 1 - i.1, by omega⟩).1 := by
-  let rev : Fin (2 * m) → Fin (2 * m) := fun x ↦ ⟨2 * m - 1 - x.1, by omega⟩
-  have hrev_val : ∀ x : Fin (2 * m), (rev x).1 = 2 * m - 1 - x.1 := fun _ ↦ rfl
+    (sweepSigma sd hx hQ (r + sd.M) i).val =
+      2 * m - 1 - (sweepSigma sd hx hQ r ⟨2 * m - 1 - i.val, by omega⟩).val := by
+  let rev : Fin (2 * m) → Fin (2 * m) := fun x ↦ ⟨2 * m - 1 - x.val, by omega⟩
+  have hrev_val : ∀ x : Fin (2 * m), (rev x).val = 2 * m - 1 - x.val := fun _ ↦ rfl
   have h1 : sweepPi sd hx hQ (r + 1 + sd.M) (rev (sweepSigma sd hx hQ r (rev i))) =
       sweepPi sd hx hQ (r + sd.M) i := by
     ext1; rw [sweepPi_add_M, sweepPi_add_M]
-    have hsig2 := (sweepSigma sd hx hQ r (rev i)).2
-    have hrev2 : (⟨2 * m - 1 - (rev (sweepSigma sd hx hQ r (rev i))).1, by omega⟩ :
+    have hsig2 := (sweepSigma sd hx hQ r (rev i)).isLt
+    have hrev2 : (⟨2 * m - 1 - (rev (sweepSigma sd hx hQ r (rev i))).val, by omega⟩ :
         Fin (2 * m)) = sweepSigma sd hx hQ r (rev i) := by
       ext1; dsimp; rw [hrev_val]; omega
-    rw [hrev2]; change (sweepPi sd hx hQ (r + 1) (sweepSigma sd hx hQ r (rev i))).1 =
-      (sweepPi sd hx hQ r ⟨2 * m - 1 - i.1, _⟩).1
+    rw [hrev2]; change (sweepPi sd hx hQ (r + 1) (sweepSigma sd hx hQ r (rev i))).val =
+      (sweepPi sd hx hQ r ⟨2 * m - 1 - i.val, _⟩).val
     simp only [sweepSigma, Equiv.trans_apply, Equiv.apply_symm_apply]; rfl
   have h2 : sweepSigma sd hx hQ (r + sd.M) i = rev (sweepSigma sd hx hQ r (rev i)) := by
     rw [sweepSigma, Equiv.trans_apply, Equiv.symm_apply_eq, show r + sd.M + 1 =
@@ -663,7 +675,7 @@ private lemma sweepSigma_invol {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepDa
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (r : ℕ) (i : Fin (2 * m)) :
     sweepSigma sd hx hQ r (sweepSigma sd hx hQ r i) = i := by
-  have h1 : (sweepSigma sd hx hQ r i).1 = blkStart sd hx hQ r i + blkEnd sd hx hQ r i - i.1 :=
+  have h1 : (sweepSigma sd hx hQ r i).val = blkStart sd hx hQ r i + blkEnd sd hx hQ r i - i.val :=
     sweepSigma_val sd hx hQ r i
   have hBeq : sweepB sd hx hQ r (sweepSigma sd hx hQ r i) = sweepB sd hx hQ r i := by
     have ha := blkStart_le sd hx hQ r i
@@ -680,15 +692,15 @@ private lemma crossingWidth_add_M {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swee
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (r : ℕ) :
     crossingWidth sd hx hQ (r + sd.M) = crossingWidth sd hx hQ r := by
   classical
-  let rev : Fin (2 * m) → Fin (2 * m) := fun x ↦ ⟨2 * m - 1 - x.1, by omega⟩
-  have hrev_val : ∀ x : Fin (2 * m), (rev x).1 = 2 * m - 1 - x.1 := fun _ ↦ rfl
+  let rev : Fin (2 * m) → Fin (2 * m) := fun x ↦ ⟨2 * m - 1 - x.val, by omega⟩
+  have hrev_val : ∀ x : Fin (2 * m), (rev x).val = 2 * m - 1 - x.val := fun _ ↦ rfl
   have hinv := sweepSigma_invol sd hx hQ r
   refine Finset.card_bij (fun (i : Fin (2 * m)) _ ↦ sweepSigma sd hx hQ r (rev i)) ?_ ?_ ?_
   · intro i hi
-    have hi2 := i.2; have hi' := (Finset.mem_filter.mp hi).2; have hsig :=
+    have hi2 := i.isLt; have hi' := (Finset.mem_filter.mp hi).2; have hsig :=
       sweepSigma_add_M sd hx hQ r i
-    have hsig_val : (sweepSigma sd hx hQ r (rev i)).1 =
-        (sweepSigma sd hx hQ r ⟨2 * m - 1 - i.1, by omega⟩).1 := rfl
+    have hsig_val : (sweepSigma sd hx hQ r (rev i)).val =
+        (sweepSigma sd hx hQ r ⟨2 * m - 1 - i.val, by omega⟩).val := rfl
     exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega, by rw [hinv, hrev_val]; omega⟩
   · intro i₁ _ i₂ _ h
     have h1 := congrArg (sweepSigma sd hx hQ r) h; rw [hinv, hinv] at h1
@@ -696,13 +708,13 @@ private lemma crossingWidth_add_M {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swee
   · intro j hj
     have hj' := (Finset.mem_filter.mp hj).2
     let k := sweepSigma sd hx hQ r j; let i : Fin (2 * m) := rev k
-    have hrev : rev i = k := by ext1; dsimp [i]; rw [hrev_val, hrev_val]; have := k.2; omega
+    have hrev : rev i = k := by ext1; dsimp [i]; rw [hrev_val, hrev_val]; have := k.isLt; omega
     have hk : sweepSigma sd hx hQ r k = j := hinv j
     refine ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [hrev_val]; omega, ?_⟩, by rw [hrev,
       hk]⟩
     have hsig := sweepSigma_add_M sd hx hQ r i
-    change (sweepSigma sd hx hQ (r + sd.M) i).1 =
-      2 * m - 1 - (sweepSigma sd hx hQ r (rev i)).1 at hsig
+    change (sweepSigma sd hx hQ (r + sd.M) i).val =
+      2 * m - 1 - (sweepSigma sd hx hQ r (rev i)).val at hsig
     rw [hrev, hk] at hsig; omega
 
 private lemma isCrossing_add_M {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
@@ -715,9 +727,9 @@ private lemma isCrossing_iff_sweepB_eq {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd :
     isCrossing sd hx hQ r ↔
       sweepB sd hx hQ r ⟨m - 1, by omega⟩ = sweepB sd hx hQ r ⟨m, by omega⟩ := by
   let im1 : Fin (2 * m) := ⟨m - 1, by omega⟩; let im : Fin (2 * m) := ⟨m, by omega⟩
-  have him1 : im1.1 = m - 1 := rfl; have him : im.1 = m := rfl
+  have him1 : im1.val = m - 1 := rfl; have him : im.val = m := rfl
   constructor
-  · rintro ⟨i, him_i, hsig⟩; have hi2 := i.2; rw [sweepSigma_val] at hsig
+  · rintro ⟨i, him_i, hsig⟩; have hi2 := i.isLt; rw [sweepSigma_val] at hsig
     have ha := blkStart_le sd hx hQ r i; have hb := le_blkEnd sd hx hQ r i
     exact ((sweepB_eq_iff_mem_blk sd hx hQ r i im1).mpr ⟨by omega, by omega⟩).trans
       ((sweepB_eq_iff_mem_blk sd hx hQ r i im).mpr ⟨by omega, by omega⟩).symm
@@ -745,20 +757,22 @@ private lemma crossingWidth_props {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swee
       a < m ∧ m ≤ b ∧ crossingWidth sd hx hQ r ≤ m - a ∧ crossingWidth sd hx hQ r ≤ b - m + 1) := by
   classical
   let im1 : Fin (2 * m) := ⟨m - 1, by omega⟩; let im : Fin (2 * m) := ⟨m, by omega⟩
-  have him1 : im1.1 = m - 1 := rfl; have him : im.1 = m := rfl
+  have him1 : im1.val = m - 1 := rfl; have him : im.val = m := rfl
   let a := blkStart sd hx hQ r im1; let b := blkEnd sd hx hQ r im1
   have ha_le : a ≤ m - 1 := him1 ▸ blkStart_le sd hx hQ r im1
   have hb_lt : b < 2 * m := blkEnd_lt sd hx hQ r im1
   have hnot_full : ¬ (a = 0 ∧ b = 2 * m - 1) := by
     rintro ⟨ha, hb⟩; apply sweepB_not_const sd hx hQ hnc r; intro j₁ j₂
-    exact ((sweepB_eq_iff_mem_blk sd hx hQ r im1 j₁).mpr ⟨by omega, by have := j₁.2; omega⟩).trans
-      ((sweepB_eq_iff_mem_blk sd hx hQ r im1 j₂).mpr ⟨by omega, by have := j₂.2; omega⟩).symm
+    exact ((sweepB_eq_iff_mem_blk sd hx hQ r im1 j₁).mpr
+      ⟨by omega, by have := j₁.isLt; omega⟩).trans
+      ((sweepB_eq_iff_mem_blk sd hx hQ r im1 j₂).mpr
+        ⟨by omega, by have := j₂.isLt; omega⟩).symm
   by_cases hcross : isCrossing sd hx hQ r
   · have hBeq := (isCrossing_iff_sweepB_eq sd hx hQ hm r).mp hcross
     have hm_blk := (sweepB_eq_iff_mem_blk sd hx hQ r im1 im).mp hBeq.symm
     have hmb : m ≤ b := him ▸ hm_blk.2; have ham : a < m := by omega
-    have hfilter_sub : ∀ i : Fin (2 * m), i.1 < m ∧ m ≤ (sweepSigma sd hx hQ r i).1 →
-        a ≤ i.1 ∧ i.1 ≤ m - 1 ∧ m + i.1 ≤ a + b := by
+    have hfilter_sub : ∀ i : Fin (2 * m), i.val < m ∧ m ≤ (sweepSigma sd hx hQ r i).val →
+        a ≤ i.val ∧ i.val ≤ m - 1 ∧ m + i.val ≤ a + b := by
       intro i ⟨him_i, hsig⟩; rw [sweepSigma_val] at hsig
       have hai := blkStart_le sd hx hQ r i; have hbi := le_blkEnd sd hx hQ r i
       obtain ⟨ha_eq, hb_eq⟩ := blk_congr sd hx hQ r
@@ -823,30 +837,30 @@ private lemma m_le_sum_crossingWidth {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : S
     rw [hzero, add_zero]
   rw [← hsum_all]
   let S := (Finset.range sd.M).sigma (fun r ↦ Finset.univ.filter (fun i : Fin (2 * m) ↦
-    i.1 < m ∧ m ≤ (sweepSigma sd hx hQ r i).1))
+    i.val < m ∧ m ≤ (sweepSigma sd hx hQ r i).val))
   have hScard : S.card = ∑ r ∈ Finset.range sd.M, crossingWidth sd hx hQ r :=
     Finset.card_sigma (s := Finset.range sd.M)
-      (t := fun r ↦ Finset.univ.filter (fun i : Fin (2 * m) ↦ i.1 < m ∧
-        m ≤ (sweepSigma sd hx hQ r i).1))
-  have hTcard : (Finset.univ.filter (fun i₀ : Fin (2 * m) ↦ 0 ≤ i₀.1 ∧ i₀.1 < m)).card = m := by
+      (t := fun r ↦ Finset.univ.filter (fun i : Fin (2 * m) ↦ i.val < m ∧
+        m ≤ (sweepSigma sd hx hQ r i).val))
+  have hTcard : (Finset.univ.filter (fun i₀ : Fin (2 * m) ↦ 0 ≤ i₀.val ∧ i₀.val < m)).card = m := by
     have h := card_fin_Ico (2 * m) 0 m (Nat.zero_le m) (by omega); rwa [Nat.sub_zero] at h
-  calc m = (Finset.univ.filter (fun i₀ : Fin (2 * m) ↦ 0 ≤ i₀.1 ∧ i₀.1 < m)).card := hTcard.symm
+  calc m = (Finset.univ.filter (fun i₀ : Fin (2 * m) ↦ 0 ≤ i₀.val ∧ i₀.val < m)).card := hTcard.symm
     _ ≤ S.card := by
       refine Finset.card_le_card_of_surjOn
         (fun ⟨r, i⟩ ↦ (sweepPi sd hx hQ 0).symm (sweepPi sd hx hQ r i)) ?_
-      intro i₀ hi₀; have hi₀_lt : i₀.1 < m := (Finset.mem_filter.mp hi₀).2.2
+      intro i₀ hi₀; have hi₀_lt : i₀.val < m := (Finset.mem_filter.mp hi₀).2.2
       let q := sweepPi sd hx hQ 0 i₀; let P : ℕ → Prop :=
-        fun r ↦ m ≤ ((sweepPi sd hx hQ r).symm q).1
+        fun r ↦ m ≤ ((sweepPi sd hx hQ r).symm q).val
       have hPM : P sd.M := by
         dsimp [P]
-        have hpiM : sweepPi sd hx hQ sd.M ⟨2 * m - 1 - i₀.1, by omega⟩ = q := by
+        have hpiM : sweepPi sd hx hQ sd.M ⟨2 * m - 1 - i₀.val, by omega⟩ = q := by
           apply Subtype.ext
           rw [show sd.M = 0 + sd.M by ring, sweepPi_add_M]
-          have hidx_eq : (⟨2 * m - 1 - (2 * m - 1 - i₀.1), by omega⟩ : Fin (2 * m)) = i₀ :=
+          have hidx_eq : (⟨2 * m - 1 - (2 * m - 1 - i₀.val), by omega⟩ : Fin (2 * m)) = i₀ :=
             Fin.ext (by dsimp; omega)
-          exact congrArg (fun k ↦ (sweepPi sd hx hQ 0 k).1) hidx_eq
+          exact congrArg (fun k ↦ (sweepPi sd hx hQ 0 k).val) hidx_eq
         rw [(sweepPi sd hx hQ sd.M).symm_apply_eq.mpr hpiM.symm]
-        have him_le : m ≤ 2 * m - 1 - i₀.1 := by omega
+        have him_le : m ≤ 2 * m - 1 - i₀.val := by omega
         exact him_le
       have hP0 : ¬ P 0 := by dsimp [P, q]; simp [hi₀_lt]
       obtain ⟨r, _, hrM, hnr, hr1⟩ :=
@@ -879,7 +893,7 @@ private lemma two_le_card_crossing {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swe
 
 private noncomputable def sweepA {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (c r p : ℕ) : ℕ :=
-  if hp : p < 2 * m then ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r ⟨p, hp⟩)).1 else p
+  if hp : p < 2 * m then ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r ⟨p, hp⟩)).val else p
 
 private noncomputable def sweepBar {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m) (c r p : ℕ) : Prop :=
@@ -896,7 +910,7 @@ private lemma not_sweepBar_two_mul {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swe
   dsimp [sweepBar, sweepA]
   rw [dite_eq_right (lt_irrefl (2 * m)),
     dite_eq_left (by omega : 2 * m - 1 < 2 * m)]
-  have hlt := ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r ⟨2 * m - 1, by omega⟩)).2
+  have hlt := ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r ⟨2 * m - 1, by omega⟩)).isLt
   omega
 
 private noncomputable def maxPrefix (m : ℕ) (P : ℕ → Prop) : ℕ := by
@@ -960,15 +974,15 @@ private lemma nat_step_le (f : ℕ → ℕ) (a b : ℕ) (hab : a ≤ b)
 private lemma sweepA_lt {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (c r : ℕ) (i : Fin (2 * m)) :
-    sweepA sd hx hQ c r i.1 = ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r i)).1 := by
-  dsimp [sweepA]; exact dite_eq_left i.2
+    sweepA sd hx hQ c r i.val = ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r i)).val := by
+  dsimp [sweepA]; exact dite_eq_left i.isLt
 
 private lemma sweepA_succ {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     (hx : Set.InjOn Prod.fst (Q : Set (ℝ × ℝ))) (hQ : Q.card = 2 * m)
     (c r : ℕ) (i : Fin (2 * m)) :
-    sweepA sd hx hQ c (r + 1) i.1 = sweepA sd hx hQ c r (sweepSigma sd hx hQ r i).1 := by
+    sweepA sd hx hQ c (r + 1) i.val = sweepA sd hx hQ c r (sweepSigma sd hx hQ r i).val := by
   rw [sweepA_lt, sweepA_lt]
-  refine congrArg (fun x ↦ ((sweepPi sd hx hQ c).symm x).1) ?_
+  refine congrArg (fun x ↦ ((sweepPi sd hx hQ c).symm x).val) ?_
   have h1 : sweepPi sd hx hQ (r + 1) (sweepSigma sd hx hQ r (sweepSigma sd hx hQ r i)) =
       sweepPi sd hx hQ r (sweepSigma sd hx hQ r i) := by
     rw [sweepSigma, Equiv.trans_apply, Equiv.apply_symm_apply]
@@ -979,32 +993,33 @@ private lemma sweepA_mono_of_sweepB_eq {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd :
     {c c' : ℕ} (hspan : c' - c < sd.M) (r : ℕ) (hcr : c ≤ r) (hrc' : r ≤ c')
     (i j : Fin (2 * m)) (hij : i < j)
     (hBeq : sweepB sd hx hQ r i = sweepB sd hx hQ r j) :
-    sweepA sd hx hQ c r i.1 < sweepA sd hx hQ c r j.1 := by
+    sweepA sd hx hQ c r i.val < sweepA sd hx hQ c r j.val := by
   have hcc'_lt : c' < c + sd.M := by omega
   rw [sweepA_lt, sweepA_lt, ← Fin.lt_def,
     rankEquiv_lt_iff Q (sweepG sd c) (sweepG_injOn sd hx c) hQ]
-  have hpne : (sweepPi sd hx hQ r i).1 ≠ (sweepPi sd hx hQ r j).1 :=
+  have hpne : (sweepPi sd hx hQ r i).val ≠ (sweepPi sd hx hQ r j).val :=
     Subtype.coe_ne_coe.mpr ((sweepPi sd hx hQ r).injective.ne hij.ne)
-  have hGr : sweepG sd r (sweepPi sd hx hQ r i).1 <
-      sweepG sd r (sweepPi sd hx hQ r j).1 :=
+  have hGr : sweepG sd r (sweepPi sd hx hQ r i).val <
+      sweepG sd r (sweepPi sd hx hQ r j).val :=
     (rankEquiv_lt_iff Q (sweepG sd r) (sweepG_injOn sd hx r) hQ i j).mp hij
-  have hp1q1 : (sweepPi sd hx hQ r i).1.1 - (sweepPi sd hx hQ r j).1.1 ≠ 0 :=
-    sub_ne_zero.mpr fun h ↦ hpne (hx (sweepPi sd hx hQ r i).2 (sweepPi sd hx hQ r j).2 h)
-  have hslope : ptSlope (sweepPi sd hx hQ r i).1 (sweepPi sd hx hQ r j).1 =
+  have hp1q1 : (sweepPi sd hx hQ r i).val.1 - (sweepPi sd hx hQ r j).val.1 ≠ 0 :=
+    sub_ne_zero.mpr fun h ↦ hpne (hx (sweepPi sd hx hQ r i).property
+        (sweepPi sd hx hQ r j).property h)
+  have hslope : ptSlope (sweepPi sd hx hQ r i).val (sweepPi sd hx hQ r j).val =
       sd.s ⟨r % sd.M, Nat.mod_lt r (by have := sd.hM; omega)⟩ := by
-    have hBeq' : sweepVal sd r (sweepPi sd hx hQ r i).1 =
-        sweepVal sd r (sweepPi sd hx hQ r j).1 := hBeq
+    have hBeq' : sweepVal sd r (sweepPi sd hx hQ r i).val =
+        sweepVal sd r (sweepPi sd hx hQ r j).val := hBeq
     dsimp [sweepVal] at hBeq'
     have hsgn : sweepSgn sd r ≠ 0 := by dsimp [sweepSgn]; split_ifs <;> norm_num
     have hdiff : sd.s ⟨r % sd.M, Nat.mod_lt r (by have := sd.hM; omega)⟩ *
-        (sweepPi sd hx hQ r i).1.1 + (sweepPi sd hx hQ r i).1.2 =
+        (sweepPi sd hx hQ r i).val.1 + (sweepPi sd hx hQ r i).val.2 =
         sd.s ⟨r % sd.M, Nat.mod_lt r (by have := sd.hM; omega)⟩ *
-        (sweepPi sd hx hQ r j).1.1 + (sweepPi sd hx hQ r j).1.2 :=
+        (sweepPi sd hx hQ r j).val.1 + (sweepPi sd hx hQ r j).val.2 :=
       mul_left_cancel₀ hsgn hBeq'
     rw [ptSlope_apply]; field_simp [hp1q1]; linear_combination -hdiff
   have hdown : ∀ k : ℕ, k ≤ r - c →
-      sweepG sd (r - k) (sweepPi sd hx hQ r i).1 <
-        sweepG sd (r - k) (sweepPi sd hx hQ r j).1 := by
+      sweepG sd (r - k) (sweepPi sd hx hQ r i).val <
+        sweepG sd (r - k) (sweepPi sd hx hQ r j).val := by
     intro k; induction k with
     | zero => intro _; simpa using hGr
     | succ k ih =>
@@ -1023,24 +1038,24 @@ private lemma sweepA_mono_of_sweepB_eq {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd :
         have hmul2 : sd.M * (r / sd.M - t / sd.M) = sd.M * (r / sd.M) - sd.M * (t / sd.M) :=
           Nat.mul_sub_left_distrib _ _ _
         omega
-      have hval_ne : sweepVal sd t (sweepPi sd hx hQ r i).1 ≠
-          sweepVal sd t (sweepPi sd hx hQ r j).1 := by
+      have hval_ne : sweepVal sd t (sweepPi sd hx hQ r i).val ≠
+          sweepVal sd t (sweepPi sd hx hQ r j).val := by
         have hs_ne : sd.s ⟨t % sd.M, Nat.mod_lt t (by have := sd.hM; omega)⟩ ≠
-            ptSlope (sweepPi sd hx hQ r i).1 (sweepPi sd hx hQ r j).1 := by
+            ptSlope (sweepPi sd hx hQ r i).val (sweepPi sd hx hQ r j).val := by
           rw [hslope]; exact sd.hs_mono.injective.ne (Fin.ne_of_val_ne hmod_ne)
         dsimp [sweepVal]
         have hsgn : sweepSgn sd t ≠ 0 := by dsimp [sweepSgn]; split_ifs <;> norm_num
         intro h; apply hs_ne
         have h' := mul_left_cancel₀ hsgn h
         rw [ptSlope_apply]; field_simp [hp1q1]; linear_combination h'
-      have hstep := ((sweepG_step_lt sd hx t (sweepPi sd hx hQ r i).2
-        (sweepPi sd hx hQ r j).2 hpne).1 hval_ne)
+      have hstep := ((sweepG_step_lt sd hx t (sweepPi sd hx hQ r i).property
+        (sweepPi sd hx hQ r j).property hpne).1 hval_ne)
       exact hstep.1.mpr (hstep.2.mp hlt_prev)
   have hc_eq : r - (r - c) = c := by omega
   have hd_c := hdown (r - c) le_rfl
   rw [hc_eq] at hd_c
-  change sweepG sd c ((sweepPi sd hx hQ c) ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r i))).1 <
-    sweepG sd c ((sweepPi sd hx hQ c) ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r j))).1
+  change sweepG sd c ((sweepPi sd hx hQ c) ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r i))).val <
+    sweepG sd c ((sweepPi sd hx hQ c) ((sweepPi sd hx hQ c).symm (sweepPi sd hx hQ r j))).val
   rwa [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 private lemma sweepBar_succ_of_sweepB_eq {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
@@ -1050,7 +1065,7 @@ private lemma sweepBar_succ_of_sweepB_eq {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd
     (hBeq : sweepB sd hx hQ r ⟨p - 1, by omega⟩ = sweepB sd hx hQ r ⟨p, hpm⟩) :
     sweepBar sd hx hQ c (r + 1) p := by
   let ip : Fin (2 * m) := ⟨p, hpm⟩; let ip1 : Fin (2 * m) := ⟨p - 1, by omega⟩
-  have hip : ip.1 = p := rfl; have hip1 : ip1.1 = p - 1 := rfl
+  have hip : ip.val = p := rfl; have hip1 : ip1.val = p - 1 := rfl
   let a := blkStart sd hx hQ r ip; let b := blkEnd sd hx hQ r ip
   have ha_eq : blkStart sd hx hQ r ip1 = a := (blk_congr sd hx hQ r hBeq).1
   have ha_le : a ≤ p - 1 := ha_eq ▸ hip1 ▸ blkStart_le sd hx hQ r ip1
@@ -1058,7 +1073,7 @@ private lemma sweepBar_succ_of_sweepB_eq {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd
   have hb_lt : b < 2 * m := blkEnd_lt sd hx hQ r ip
   let u₁ : Fin (2 * m) := ⟨a + b - p, by omega⟩
   let u₂ : Fin (2 * m) := ⟨a + b - (p - 1), by omega⟩
-  have hu1 : u₁.1 = a + b - p := rfl; have hu2 : u₂.1 = a + b - (p - 1) := rfl
+  have hu1 : u₁.val = a + b - p := rfl; have hu2 : u₂.val = a + b - (p - 1) := rfl
   have hAu := sweepA_mono_of_sweepB_eq sd hx hQ hspan r hcr hrc' u₁ u₂
     (Fin.mk_lt_mk.mpr (by omega))
     (((sweepB_eq_iff_mem_blk sd hx hQ r ip u₁).mpr ⟨by omega, by omega⟩).trans
@@ -1068,7 +1083,7 @@ private lemma sweepBar_succ_of_sweepB_eq {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd
     ext1; rw [sweepSigma_val, hip1, hu2]
     obtain ⟨ha1, hb1⟩ := blk_congr sd hx hQ r hBeq; rw [ha1, hb1]
   change sweepA sd hx hQ c (r + 1) p < sweepA sd hx hQ c (r + 1) (p - 1)
-  rw [← hip, sweepA_succ, hsig1, show ip.1 - 1 = ip1.1 by omega, sweepA_succ, hsig2]
+  rw [← hip, sweepA_succ, hsig1, show ip.val - 1 = ip1.val by omega, sweepA_succ, hsig2]
   exact hAu
 
 private lemma sweepBar_trichotomy {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
@@ -1081,7 +1096,7 @@ private lemma sweepBar_trichotomy {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swee
     (∃ hp3 : p + 1 < 2 * m, sweepB sd hx hQ r ⟨p, hpm⟩ = sweepB sd hx hQ r ⟨p + 1, hp3⟩ ∧
       ¬ sweepBar sd hx hQ c r (p + 1) ∧ sweepBar sd hx hQ c (r + 1) (p + 1)) := by
   let ip : Fin (2 * m) := ⟨p, hpm⟩; let ip1 : Fin (2 * m) := ⟨p - 1, by omega⟩
-  have hip : ip.1 = p := rfl; have hip1 : ip1.1 = p - 1 := rfl
+  have hip : ip.val = p := rfl; have hip1 : ip1.val = p - 1 := rfl
   have hBne : sweepB sd hx hQ r ip1 ≠ sweepB sd hx hQ r ip := fun heq ↦
     (lt_asymm hBar) (sweepA_mono_of_sweepB_eq sd hx hQ hspan r hcr hrc'
       ip1 ip (Fin.mk_lt_mk.mpr (by omega)) heq)
@@ -1131,7 +1146,7 @@ private lemma sweepBar_trichotomy {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : Swee
       have hsig2 : sweepSigma sd hx hQ r ip = ip := by
         ext1; rw [sweepSigma_val, ha2, hb2, hip]; omega
       change sweepA sd hx hQ c (r + 1) p < sweepA sd hx hQ c (r + 1) (p - 1)
-      rw [← hip, sweepA_succ, hsig2, show ip.1 - 1 = ip1.1 by omega, sweepA_succ, hsig1]
+      rw [← hip, sweepA_succ, hsig2, show ip.val - 1 = ip1.val by omega, sweepA_succ, hsig1]
       exact hBar
 
 private lemma sweepB_pair_ne_m {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
@@ -1170,8 +1185,8 @@ private lemma gap_lemma {Q : Finset (ℝ × ℝ)} {m : ℕ} (sd : SweepData Q)
     have hlt : idx left d < 2 * m := by cases left <;> dsimp [idx] <;> omega
     refine ⟨hlt, ?_, ?_, ?_⟩ <;> cases left <;> dsimp [idx] <;> omega
   have hB_blk : ∀ r (i j : Fin (2 * m)),
-      blkStart sd hx hQ r im1 ≤ i.1 → i.1 ≤ blkEnd sd hx hQ r im1 →
-      blkStart sd hx hQ r im1 ≤ j.1 → j.1 ≤ blkEnd sd hx hQ r im1 →
+      blkStart sd hx hQ r im1 ≤ i.val → i.val ≤ blkEnd sd hx hQ r im1 →
+      blkStart sd hx hQ r im1 ≤ j.val → j.val ≤ blkEnd sd hx hQ r im1 →
       sweepB sd hx hQ r i = sweepB sd hx hQ r j := fun r i j hi1 hi2 hj1 hj2 ↦
     ((sweepB_eq_iff_mem_blk sd hx hQ r im1 i).mpr ⟨hi1, hi2⟩).trans
       ((sweepB_eq_iff_mem_blk sd hx hQ r im1 j).mpr ⟨hj1, hj2⟩).symm
@@ -1360,13 +1375,13 @@ theorem ungar_slope_even {Q : Finset (ℝ × ℝ)} {m : ℕ} (hm : 2 ≤ m)
     have hmem : r ∈ Set.range e :=
       (Finset.range_orderEmbOfFin F rfl).symm ▸ (Finset.mem_coe.mpr hrF)
     exact hmem
-  have he_no_between : ∀ (j₁ j₂ : Fin F.card), j₂.1 = j₁.1 + 1 →
+  have he_no_between : ∀ (j₁ j₂ : Fin F.card), j₂.val = j₁.val + 1 →
       ∀ r, e j₁ < r → r < e j₂ → ¬ isCrossing sd hx hQ r := by
     intro j₁ j₂ hj12 r hr1 hr2 hcr
     obtain ⟨k, hk⟩ := hmem_F r (hr2.trans (he_mem j₂).1) hcr
     rw [← hk] at hr1 hr2
-    have hk1 : j₁.1 < k.1 := Fin.lt_def.mp (e.lt_iff_lt.mp hr1)
-    have hk2 : k.1 < j₂.1 := Fin.lt_def.mp (e.lt_iff_lt.mp hr2)
+    have hk1 : j₁.val < k.val := Fin.lt_def.mp (e.lt_iff_lt.mp hr1)
+    have hk2 : k.val < j₂.val := Fin.lt_def.mp (e.lt_iff_lt.mp hr2)
     omega
   let z0 : Fin F.card := ⟨0, by omega⟩
   let c : ℕ → ℕ := fun j ↦ if hj : j < F.card then e ⟨j, hj⟩ else e z0 + sd.M
@@ -1400,14 +1415,14 @@ theorem ungar_slope_even {Q : Finset (ℝ × ℝ)} {m : ℕ} (hm : 2 ≤ m)
           by_cases hrM : r < sd.M
           · obtain ⟨k, hk⟩ := hmem_F r hrM hcr
             rw [← hk] at hr1
-            have hkj : j < k.1 := Fin.lt_def.mp (e.lt_iff_lt.mp hr1)
-            have hk_lt : k.1 < F.card := k.2
+            have hkj : j < k.val := Fin.lt_def.mp (e.lt_iff_lt.mp hr1)
+            have hk_lt : k.val < F.card := k.isLt
             omega
           · have hcr0 : isCrossing sd hx hQ (r - sd.M) :=
               (isCrossing_add_M sd hx hQ (r - sd.M)).mp
                 (by rwa [show r - sd.M + sd.M = r by omega])
             obtain ⟨k, hk⟩ := hmem_F (r - sd.M) (by omega) hcr0
-            have h0k : e z0 ≤ e k := e.monotone (Fin.mk_le_mk.mpr (Nat.zero_le k.1))
+            have h0k : e z0 ≤ e k := e.monotone (Fin.mk_le_mk.mpr (Nat.zero_le k.val))
             omega)
       omega
   have hsum_ineq := Finset.sum_le_sum hgap_j
@@ -1427,7 +1442,7 @@ theorem ungar_slope_even {Q : Finset (ℝ × ℝ)} {m : ℕ} (hm : 2 ≤ m)
       (fun r hr ↦ by
         obtain ⟨k, rfl⟩ := show r ∈ Set.range e from
           (Finset.range_orderEmbOfFin F rfl).symm ▸ (Finset.mem_coe.mpr hr)
-        exact ⟨k.1, Finset.mem_range.mpr k.2, rfl⟩)
+        exact ⟨k.val, Finset.mem_range.mpr k.isLt, rfl⟩)
       (fun j hj ↦ congrArg (crossingWidth sd hx hQ) (hc_lt (Finset.mem_range.mp hj)))
   have hm_sum : (m : ℤ) ≤ ∑ x ∈ Finset.range F.card, (crossingWidth sd hx hQ (c x) : ℤ) := by
     exact_mod_cast hsum_F ▸ m_le_sum_crossingWidth sd hx hQ

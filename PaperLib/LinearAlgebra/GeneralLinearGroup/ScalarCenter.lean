@@ -68,6 +68,11 @@ the center of $\mathrm{GL}_R(M)$, and the projective general linear group $\math
   `LinearMap.ProjGenLinGroup.instMulActionSubmodule`: coordinate-free projective
   general linear group, universal lifting, functoriality, matrix identification, and submodule
   lattice action.
+
+## References
+
+* Emmanuel Breuillard, *An exposition of Jordan's original proof of his theorem on finite
+  subgroups of $\GL_n(\C)$*, arXiv:2305.00722 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

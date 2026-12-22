@@ -27,6 +27,11 @@ estimate live in `PaperLib.Analysis.LipschitzExtension.BallAveraging`.
 Formalizing the
 finite-subset Lipschitz extension theorem of J. R. Lee and A. Naor, *Extending Lipschitz functions
 via random metric partitions*, Invent. Math. 160 (2005), 59–95.
+
+## References
+
+* Konstantin Makarychev, Yury Makarychev, *A Union of Euclidean Metric Spaces is Euclidean*,
+  arXiv:1602.08426 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,7 +546,7 @@ private lemma norm_scaleExt_sub_le {P V : Type*} [PseudoMetricSpace P]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     {Sfin : Finset P} {k : ℕ} {f : Sfin → V} {c : ℝ≥0} (hf : LipschitzWith c f)
     {n : ℤ} {x : P} (hx : 0 < scaleAlphaSum Sfin k n x) (s₀ : Sfin) {B₀ : ℝ}
-    (hB₀ : dist x s₀.1 ≤ B₀) :
+    (hB₀ : dist x s₀.val ≤ B₀) :
     ‖scaleExt Sfin k f n x - f s₀‖ ≤
       (c : ℝ) * (16 * (5 : ℝ) ^ (leeNaorLevelCount k - 1) * (2 : ℝ) ^ n + B₀) := by
   set m : ℕ := leeNaorLevelCount k
@@ -562,9 +567,9 @@ private lemma norm_scaleExt_sub_le {P V : Type*} [PseudoMetricSpace P]
   have h2R : 2 * leeNaorRadius n j ≤ 16 * (5 : ℝ) ^ (m - 1) * (2 : ℝ) ^ n := by
     linarith [leeNaorRadius_le_top n (Finset.mem_range.mp hj)]
   calc ‖f s - f s₀‖ = dist (f s) (f s₀) := (dist_eq_norm _ _).symm
-    _ ≤ (c : ℝ) * dist s.1 s₀.1 := hf.dist_le_mul s s₀
+    _ ≤ (c : ℝ) * dist s.val s₀.val := hf.dist_le_mul s s₀
     _ ≤ (c : ℝ) * (2 * leeNaorRadius n j + B₀) := by
-        gcongr; exact (dist_triangle s.1 x s₀.1).trans (add_le_add (dist_comm s.1 x ▸ hs) hB₀)
+        gcongr; exact (dist_triangle s.val x s₀.val).trans (add_le_add (dist_comm s.val x ▸ hs) hB₀)
     _ ≤ (c : ℝ) * (16 * (5 : ℝ) ^ (m - 1) * (2 : ℝ) ^ n + B₀) := by gcongr
 
 private lemma norm_scaleExt_sub_scaleExt_le {P V : Type*} [PseudoMetricSpace P]
@@ -624,15 +629,15 @@ private lemma norm_scaleExt_sub_scaleExt_le {P V : Type*} [PseudoMetricSpace P]
     have hR_pos := leeNaorRadius_pos n j
     have h2δ : 2 * dist x y ≤ 2 * leeNaorRadius n j - leeNaorRadius n j := by
       linarith [eight_zpow_le_leeNaorRadius n j, hxy]
-    have hB : ∀ s : Sfin, dist x s.1 ≤ 2 * leeNaorRadius n j + dist x y →
+    have hB : ∀ s : Sfin, dist x s.val ≤ 2 * leeNaorRadius n j + dist x y →
         ‖f s - f ⟨s₀, hs₀_mem⟩‖ ≤ (c : ℝ) * (19 * (5 : ℝ) ^ j * (2 : ℝ) ^ n) := fun s hs ↦ by
       have h5j : (1 : ℝ) ≤ (5 : ℝ) ^ j := one_le_pow₀ (by norm_num)
       calc ‖f s - f ⟨s₀, hs₀_mem⟩‖ = dist (f s) (f ⟨s₀, hs₀_mem⟩) := (dist_eq_norm _ _).symm
-        _ ≤ (c : ℝ) * dist s.1 s₀ := hf.dist_le_mul s ⟨s₀, hs₀_mem⟩
+        _ ≤ (c : ℝ) * dist s.val s₀ := hf.dist_le_mul s ⟨s₀, hs₀_mem⟩
         _ ≤ (c : ℝ) * (19 * (5 : ℝ) ^ j * (2 : ℝ) ^ n) := by
             gcongr
-            have hd : dist s.1 s₀ ≤ dist x s.1 + dist x s₀ :=
-              (dist_triangle s.1 x s₀).trans_eq (by rw [dist_comm s.1 x])
+            have hd : dist s.val s₀ ≤ dist x s.val + dist x s₀ :=
+              (dist_triangle s.val x s₀).trans_eq (by rw [dist_comm s.val x])
             dsimp only [leeNaorRadius] at hs hd ⊢; nlinarith [hs, hs₀_dist, hxy, h5j, h2_pos]
     have havg := norm_ballAvg_sub_ballAvg_le Sfin f x y (by linarith) h2δ hcardA_x
       (f ⟨s₀, hs₀_mem⟩) hB
@@ -683,10 +688,10 @@ private lemma norm_scaleExt_sub_scaleExt_le {P V : Type*} [PseudoMetricSpace P]
       refine norm_ballAvg_sub_le Sfin f y (by linarith) hcard_y (f ⟨s₀, hs₀_mem⟩) fun s hs ↦ ?_
       have h5m : (1 : ℝ) ≤ (5 : ℝ) ^ (m - 1) := one_le_pow₀ (by norm_num)
       have hRj := leeNaorRadius_le_top n (Finset.mem_range.mp hj)
-      have hd : dist s.1 s₀ ≤ dist y s.1 + dist y x + dist x s₀ := by
-        linarith [dist_triangle s.1 x s₀, dist_triangle s.1 y x, dist_comm s.1 y]
+      have hd : dist s.val s₀ ≤ dist y s.val + dist y x + dist x s₀ := by
+        linarith [dist_triangle s.val x s₀, dist_triangle s.val y x, dist_comm s.val y]
       calc ‖f s - f ⟨s₀, hs₀_mem⟩‖ = dist (f s) (f ⟨s₀, hs₀_mem⟩) := (dist_eq_norm _ _).symm
-        _ ≤ (c : ℝ) * dist s.1 s₀ := hf.dist_le_mul s ⟨s₀, hs₀_mem⟩
+        _ ≤ (c : ℝ) * dist s.val s₀ := hf.dist_le_mul s ⟨s₀, hs₀_mem⟩
         _ ≤ (c : ℝ) * (19 * (5 : ℝ) ^ (m - 1) * (2 : ℝ) ^ n) := by
             gcongr; dsimp only [leeNaorRadius] at hs hRj
             have h23 : 3 * (2 : ℝ) ^ n ≤ 3 * (5 : ℝ) ^ (m - 1) * (2 : ℝ) ^ n := by
@@ -854,7 +859,7 @@ private noncomputable def leeNaorPseudoExt {P V : Type*} [PseudoMetricSpace P]
     (Sfin : Finset P) (k : ℕ) (f : Sfin → V) (x : P) : V := by
   classical
   exact if Metric.infDist x (Sfin : Set P) = 0 then
-    if hs : ∃ s : Sfin, dist x s.1 = 0 then f hs.choose else 0
+    if hs : ∃ s : Sfin, dist x s.val = 0 then f hs.choose else 0
   else ∑ n ∈ ({dyadicLevel (Metric.infDist x (Sfin : Set P)),
       dyadicLevel (Metric.infDist x (Sfin : Set P)) + 1} : Finset ℤ),
     tentWeight Sfin n x • scaleExt Sfin k f n x
@@ -875,31 +880,32 @@ private lemma leeNaorPseudoExt_eq_sum {P V : Type*} [PseudoMetricSpace P]
 private lemma leeNaorPseudoExt_eq_of_dist_zero {P V : Type*} [PseudoMetricSpace P]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     (Sfin : Finset P) (k : ℕ) {f : Sfin → V} {c : ℝ≥0} (hf : LipschitzWith c f)
-    {x : P} (hx0 : Metric.infDist x (Sfin : Set P) = 0) {s : Sfin} (hxs : dist x s.1 = 0) :
+    {x : P} (hx0 : Metric.infDist x (Sfin : Set P) = 0) {s : Sfin} (hxs : dist x s.val = 0) :
     leeNaorPseudoExt Sfin k f x = f s := by
   classical
-  have hs : ∃ s' : Sfin, dist x s'.1 = 0 := ⟨s, hxs⟩
+  have hs : ∃ s' : Sfin, dist x s'.val = 0 := ⟨s, hxs⟩
   simp only [leeNaorPseudoExt, hx0, ↓reduceIte]
   rw [dite_eq_left hs]
   have hd0 : dist hs.choose s = 0 := by
     rw [Subtype.dist_eq]
     exact le_antisymm
-      (by linarith [dist_triangle hs.choose.1 x s.1,
-        dist_comm x hs.choose.1 ▸ hs.choose_spec, hxs])
+      (by linarith [dist_triangle hs.choose.val x s.val,
+        dist_comm x hs.choose.val ▸ hs.choose_spec, hxs])
       dist_nonneg
   exact dist_eq_zero.mp (le_antisymm (by simpa [hd0] using hf.dist_le_mul hs.choose s) dist_nonneg)
 
 private lemma leeNaorPseudoExt_eq_on {P V : Type*} [PseudoMetricSpace P]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     (Sfin : Finset P) (k : ℕ) {f : Sfin → V} {c : ℝ≥0} (hf : LipschitzWith c f) (s : Sfin) :
-    leeNaorPseudoExt Sfin k f s.1 = f s :=
-  leeNaorPseudoExt_eq_of_dist_zero Sfin k hf (Metric.infDist_zero_of_mem s.2) (dist_self s.1)
+    leeNaorPseudoExt Sfin k f s.val = f s :=
+  leeNaorPseudoExt_eq_of_dist_zero Sfin k hf (Metric.infDist_zero_of_mem s.property)
+      (dist_self s.val)
 
 private lemma norm_leeNaorPseudoExt_sub_le {P V : Type*} [PseudoMetricSpace P]
     [NormedAddCommGroup V] [NormedSpace ℝ V]
     {Sfin : Finset P} {k : ℕ} (hSne : Sfin.Nonempty) (hScard : Sfin.card ≤ k)
     {f : Sfin → V} {c : ℝ≥0} (hf : LipschitzWith c f) {x : P}
-    (hx : 0 < Metric.infDist x (Sfin : Set P)) (s₀ : Sfin) {B₀ : ℝ} (hB₀ : dist x s₀.1 ≤ B₀) :
+    (hx : 0 < Metric.infDist x (Sfin : Set P)) (s₀ : Sfin) {B₀ : ℝ} (hB₀ : dist x s₀.val ≤ B₀) :
     ‖leeNaorPseudoExt Sfin k f x - f s₀‖ ≤
       (c : ℝ) * (32 * (5 : ℝ) ^ (leeNaorLevelCount k - 1) * Metric.infDist x (Sfin : Set P) +
         B₀) := by
@@ -928,7 +934,7 @@ private lemma exists_lee_naor_pseudoMetric_ext {P V : Type*} [PseudoMetricSpace 
     [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ} (hk : 3 ≤ k)
     (Sfin : Finset P) (hSne : Sfin.Nonempty) (hScard : Sfin.card ≤ k)
     {c : ℝ≥0} {f : Sfin → V} (hf : LipschitzWith c f) :
-    ∃ g : P → V, (∀ s : Sfin, g s.1 = f s) ∧
+    ∃ g : P → V, (∀ s : Sfin, g s.val = f s) ∧
       ∀ x y : P, ‖g x - g y‖ ≤
         256 * (Real.log (k : ℝ) / Real.log (Real.log (k : ℝ))) * (c : ℝ) * dist x y := by
   classical
@@ -1123,14 +1129,14 @@ theorem exists_lee_naor_lipschitz_extension {M V : Type*} [PseudoEMetricSpace M]
     [NormedAddCommGroup V] [NormedSpace ℝ V] {k : ℕ} (hk : 3 ≤ k)
     (S : Set M) (hSfin : S.Finite) (hScard : S.ncard ≤ k) {c : ℝ≥0} (f : S → V)
     (hf : LipschitzWith c f) :
-    ∃ g : M → V, (∀ x : S, g x.1 = f x) ∧
+    ∃ g : M → V, (∀ x : S, g x.val = f x) ∧
       LipschitzWith (Real.toNNReal (256 * (Real.log (k : ℝ) / Real.log (Real.log (k : ℝ)))) * c)
         g := by
   classical
   rcases eq_or_ne c 0 with rfl | hc_ne
   · rw [mul_zero]
     rcases Set.eq_empty_or_nonempty S with rfl | ⟨s₀, hs₀⟩
-    · exact ⟨fun _ ↦ 0, fun x ↦ x.2.elim, LipschitzWith.const 0⟩
+    · exact ⟨fun _ ↦ 0, fun x ↦ x.property.elim, LipschitzWith.const 0⟩
     · refine ⟨fun _ ↦ f ⟨s₀, hs₀⟩, fun x ↦ ?_, LipschitzWith.const _⟩
       have h0 : edist (f ⟨s₀, hs₀⟩) (f x) ≤ 0 := by simpa using hf ⟨s₀, hs₀⟩ x
       exact edist_eq_zero.mp (nonpos_iff_eq_zero.mp h0)
@@ -1152,9 +1158,10 @@ theorem exists_lee_naor_lipschitz_extension {M V : Type*} [PseudoEMetricSpace M]
         (∀ a b : M, Quotient.mk sM a = q → Quotient.mk sM b = q →
           dist (gq a) (gq b) ≤ (L : ℝ) * (c : ℝ) * (edist a b).toReal) := fun q ↦ by
       let pmq : PseudoMetricSpace (Comp q) :=
-        PseudoEMetricSpace.toPseudoMetricSpace fun y z ↦ Quotient.exact (y.2.trans z.2.symm)
-      have hdist_comp : ∀ u v : Comp q, dist u v = (edist u.1 v.1).toReal := fun _ _ ↦ rfl
-      let Sq : Set (Comp q) := {y : Comp q | y.1 ∈ S}
+        PseudoEMetricSpace.toPseudoMetricSpace fun y z ↦ Quotient.exact
+            (y.property.trans z.property.symm)
+      have hdist_comp : ∀ u v : Comp q, dist u v = (edist u.val v.val).toReal := fun _ _ ↦ rfl
+      let Sq : Set (Comp q) := {y : Comp q | y.val ∈ S}
       have hSq_fin : Sq.Finite := hSfin.preimage Subtype.val_injective.injOn
       let Sfin : Finset (Comp q) := hSq_fin.toFinset
       by_cases hne : Sfin.Nonempty
@@ -1163,13 +1170,14 @@ theorem exists_lee_naor_lipschitz_extension {M V : Type*} [PseudoEMetricSpace M]
           exact ((Set.ncard_eq_toFinset_card Sq hSq_fin).symm ▸
             (Set.ncard_image_of_injective Sq Subtype.val_injective).symm ▸
             Set.ncard_le_ncard himg hSfin).trans hScard
-        let fq : Sfin → V := fun s ↦ f ⟨s.1.1, hSq_fin.mem_toFinset.mp s.2⟩
+        let fq : Sfin → V := fun s ↦ f ⟨s.val.val, hSq_fin.mem_toFinset.mp s.property⟩
         have hfq_lip : LipschitzWith c fq := LipschitzWith.of_dist_le_mul fun a b ↦ by
-          have hfin : edist a.1.1 b.1.1 ≠ ⊤ := Quotient.exact (a.1.2.trans b.1.2.symm)
-          have hle := hf ⟨a.1.1, hSq_fin.mem_toFinset.mp a.2⟩
-            ⟨b.1.1, hSq_fin.mem_toFinset.mp b.2⟩
+          have hfin : edist a.val.val b.val.val ≠ ⊤ :=
+              Quotient.exact (a.val.property.trans b.val.property.symm)
+          have hle := hf ⟨a.val.val, hSq_fin.mem_toFinset.mp a.property⟩
+            ⟨b.val.val, hSq_fin.mem_toFinset.mp b.property⟩
           rw [edist_dist, Subtype.edist_eq] at hle
-          have hnn : 0 ≤ (c : ℝ) * (edist a.1.1 b.1.1).toReal :=
+          have hnn : 0 ≤ (c : ℝ) * (edist a.val.val b.val.val).toReal :=
             mul_nonneg (NNReal.coe_nonneg c) ENNReal.toReal_nonneg
           rw [← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_coe_nnreal,
             ← ENNReal.ofReal_mul (NNReal.coe_nonneg c), ENNReal.ofReal_le_ofReal_iff hnn] at hle
@@ -1192,7 +1200,7 @@ theorem exists_lee_naor_lipschitz_extension {M V : Type*} [PseudoEMetricSpace M]
           exact mul_nonneg (mul_nonneg (NNReal.coe_nonneg L) (NNReal.coe_nonneg c))
             ENNReal.toReal_nonneg
     choose g_fn hg_ext hg_lip using hcomp_ext
-    refine ⟨fun x ↦ g_fn (Quotient.mk sM x) x, fun x ↦ hg_ext _ x.1 rfl x.2, fun x y ↦ ?_⟩
+    refine ⟨fun x ↦ g_fn (Quotient.mk sM x) x, fun x ↦ hg_ext _ x.val rfl x.property, fun x y ↦ ?_⟩
     rcases eq_or_ne (edist x y) ⊤ with htop | hxy
     · rw [htop, ENNReal.mul_top (ENNReal.coe_ne_zero.mpr (mul_pos hL_pos hc_pos).ne')]
       exact le_top

@@ -53,6 +53,14 @@ nonlinear / three-dimensional non-Metzler Hurwitz witnesses (`ODE`).
 
 - Erich Kamke, *Acta Mathematica* 58 (1932), 57–85; Hal L. Smith, *Monotone Dynamical Systems*,
   Mathematical Surveys and Monographs, vol. 41, AMS, 1995, Chapter 3, Sections 3.1–3.2.
+
+## References
+
+* Joshua W. Moore, Trevor C. Dale, Thomas E. Woolley, *Modelling polarity-driven laminar
+  patterns in bilayer tissues with mixed signalling mechanisms*, arXiv:2209.06753 (2022) (source
+  licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2209.06753):
+  https://github.com/joshwillmoore1/Mixed_Signal_mechanisms.
 -/
 
 public section
@@ -355,7 +363,7 @@ theorem exists_segment_coord_sub_eq {Z : Set (ι → ℝ)} (hZ : Convex ℝ Z)
   let proj_i : (ι → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj i
   obtain ⟨z, hz_seg, h_eq⟩ := domain_mvt
     (fun z hz ↦ proj_i.hasFDerivAt.comp_hasFDerivWithinAt z (hg z hz)) hZ hx hy
-  exact ⟨z, hz_seg, by simpa [proj_i, Matrix.toLin'_apply, Matrix.mulVec, dotProduct] using h_eq⟩
+  exact ⟨z, hz_seg, by simpa [proj_i, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct] using h_eq⟩
 
 /-- **Metzler Jacobian implies Kamke's Type K condition on convex domains**. -/
 theorem isTypeKOn_of_forall_isMetzler {Z : Set (ι → ℝ)} (hZ : Convex ℝ Z)
@@ -395,7 +403,7 @@ theorem isMetzler_of_isTypeKOn_of_isOpen {Z : Set (ι → ℝ)} (hZ : IsOpen Z)
       (z + (0 : ℝ) • e_j) := by simpa using hg'
   have hg_comp := hg'0.comp_hasDerivAt 0 hline
   have hcoord : HasDerivAt (fun h : ℝ ↦ (g ∘ fun s ↦ z + s • e_j) h i) (M i j) 0 := by
-    simpa [e_j, Matrix.toLin'_apply, Matrix.mulVec_single_one] using hasDerivAt_pi.mp hg_comp i
+    simpa [e_j, Matrix.mulVecLin_apply, Matrix.mulVec_single_one] using hasDerivAt_pi.mp hg_comp i
   have hev : ∀ᶠ h : ℝ in 𝓝[>] 0, 0 ≤ h⁻¹ • (g (z + h • e_j) i - g z i) := by
     have hcont : Continuous (fun h : ℝ ↦ z + h • e_j) :=
       continuous_const.add (continuous_id.smul continuous_const)
@@ -751,10 +759,10 @@ theorem exists_nonlinear_isTypeKOn_trapping_fin_two :
     fin_cases i
     · refine ((((p0.hasFDerivAt (x := z)).neg).add_const (2 : ℝ)).sub
         ((p1.hasFDerivAt (x := z)).neg.exp)).congr_fderiv ?_
-      ext v; simp [p0, p1, J, Matrix.toLin'_apply, dotProduct, Fin.sum_univ_two]
+      ext v; simp [p0, p1, J, dotProduct, Fin.sum_univ_two]
     · refine (((hasFDerivAt_const (2 : ℝ) z).sub ((p0.hasFDerivAt (x := z)).neg.exp)).sub
         (p1.hasFDerivAt (x := z))).congr_fderiv ?_
-      ext v; simp [p0, p1, J, Matrix.toLin'_apply, dotProduct, Fin.sum_univ_two]; ring
+      ext v; simp [p0, p1, J, dotProduct, Fin.sum_univ_two]; ring
   have hJ_irr : ∀ z, (J z).IsIrreducibleMetzler := fun z ↦
     Matrix.isIrreducibleMetzler_fin_two_iff.mpr ⟨Real.exp_pos _, Real.exp_pos _⟩
   have hJ_cont : ContinuousOn J Set.univ := by

@@ -69,6 +69,12 @@ constraint is dropped or reversed, proved under standard Lean axioms:
 * `SemilinearElliptic.exists_signChanging_periodic_logistic_solution`,
   `SemilinearElliptic.exists_pos_periodic_superlinear_logistic_solution`.
 * `SemilinearElliptic.logistic_1d_const_steady_state_witness`.
+
+## References
+
+* Yurij Salmaniw, Alexander P Browning, *Structural identifiability of linear-in-parameter
+  parabolic PDEs through auxiliary elliptic operators*, arXiv:2411.17553 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

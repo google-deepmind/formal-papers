@@ -54,6 +54,8 @@ All results are proved under standard Lean axioms.
 * T. Jech, *Set Theory*, Springer, 2003, doi:10.1007/3-540-44761-x, ISBN 978-3-540-44085-7.
 * K. Kunen, *Ultrafilters and Independent Sets*, Trans. Amer. Math. Soc. 172 (1972), 299–306,
   doi:10.1090/s0002-9947-1972-0314619-7.
+* Klaas Pieter Hart, *Long chains in the Rudin-Frol\'ik order for uncountable cardinals*,
+  arXiv:2303.14252 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,14 +128,15 @@ theorem IsStratifiedFilterMatrix.isUniform_of_lt {ℱ : α → K → Filter K}
   have hI_card : #I = #K := hℱ.card_mem_eq hβδ η hs
   have hne : ∀ ζ ∈ I, (s ∩ F ζ).Nonempty := fun ζ hζ ↦
     (hℱ.neBot δ ζ).nonempty_of_mem (inter_mem hζ (hFmem ζ))
-  let f : I → s := fun ζ ↦ ⟨(hne ζ.1 ζ.2).choose, (hne ζ.1 ζ.2).choose_spec.1⟩
+  let f : I → s := fun ζ ↦ ⟨(hne ζ.val ζ.property).choose, (hne ζ.val ζ.property).choose_spec.1⟩
   have hfinj : Function.Injective f := by
     intro ζ₁ ζ₂ hEq
-    have hx₁ : (hne ζ₁.1 ζ₁.2).choose ∈ F ζ₁.1 := (hne ζ₁.1 ζ₁.2).choose_spec.2
-    have hx₂ : (hne ζ₂.1 ζ₂.2).choose ∈ F ζ₂.1 := (hne ζ₂.1 ζ₂.2).choose_spec.2
-    have hval : (hne ζ₁.1 ζ₁.2).choose = (hne ζ₂.1 ζ₂.2).choose := congrArg Subtype.val hEq
+    have hx₁ : (hne ζ₁.val ζ₁.property).choose ∈ F ζ₁.val := (hne ζ₁.val ζ₁.property).choose_spec.2
+    have hx₂ : (hne ζ₂.val ζ₂.property).choose ∈ F ζ₂.val := (hne ζ₂.val ζ₂.property).choose_spec.2
+    have hval : (hne ζ₁.val ζ₁.property).choose = (hne ζ₂.val ζ₂.property).choose :=
+        congrArg Subtype.val hEq
     by_contra hne_ζ
-    have hne_val : ζ₁.1 ≠ ζ₂.1 := fun h ↦ hne_ζ (Subtype.ext h)
+    have hne_val : ζ₁.val ≠ ζ₂.val := fun h ↦ hne_ζ (Subtype.ext h)
     exact Set.disjoint_left.mp (hdisj hne_val) hx₁ (hval ▸ hx₂)
   calc
     #K = #I := hI_card.symm
@@ -260,8 +263,8 @@ private lemma refineSeq_closure {α : Type u} {K : Type v} [LT α] [Infinite K]
     have hS₁_lt_cof : #S₁ < θ.cof := by
       rw [hS₁_card, hcof]
       exact Order.lt_succ #K
-    have hex : ∀ ζ : S₁, ∃ δ : Ordinal.{v}, δ < θ ∧ (ε, ζ.1) ∈ refineSeq ℱ X δ := fun ζ ↦ by
-      have hmem : (ε, ζ.1) ∈ refineSeq ℱ X θ := ζ.2.2
+    have hex : ∀ ζ : S₁, ∃ δ : Ordinal.{v}, δ < θ ∧ (ε, ζ.val) ∈ refineSeq ℱ X δ := fun ζ ↦ by
+      have hmem : (ε, ζ.val) ∈ refineSeq ℱ X θ := ζ.property.2
       rw [refineSeq_limit ℱ X hθlim] at hmem
       simp only [Set.mem_iUnion, exists_prop] at hmem
       exact hmem
@@ -581,21 +584,21 @@ theorem exists_stratified_ultrafilter_matrix {α : Type u} {K : Type v} [LinearO
     if h : μ < θ then e (Ordinal.ToType.mk ⟨μ, h⟩) else ∅
   let State := { M : α → K → Filter K // Filter.IsStratifiedFilterMatrix M }
   let succStep : Ordinal.{v} → State → State := fun μ prev ↦
-    ⟨Classical.choose (Filter.exists_stratified_refining prev.2 (enumSet μ)),
-      (Classical.choose_spec (Filter.exists_stratified_refining prev.2 (enumSet μ))).1⟩
+    ⟨Classical.choose (Filter.exists_stratified_refining prev.property (enumSet μ)),
+      (Classical.choose_spec (Filter.exists_stratified_refining prev.property (enumSet μ))).1⟩
   let limitStep : ∀ ν : Ordinal.{v}, Order.IsSuccLimit ν → (∀ μ < ν, State) → State :=
     fun ν hν f ↦
       if hanti : ∀ (μ₁ μ₂ : Ordinal.{v}) (h₁ : μ₁ < ν) (h₂ : μ₂ < ν),
-          μ₁ ≤ μ₂ → ∀ β η, (f μ₂ h₂).1 β η ≤ (f μ₁ h₁).1 β η then
+          μ₁ ≤ μ₂ → ∀ β η, (f μ₂ h₂).val β η ≤ (f μ₁ h₁).val β η then
         have hne : Nonempty (Set.Iio ν) := ⟨⟨0, hν.bot_lt⟩⟩
-        ⟨fun β η ↦ ⨅ μ : Set.Iio ν, (f μ.1 μ.2).1 β η,
+        ⟨fun β η ↦ ⨅ μ : Set.Iio ν, (f μ.val μ.property).val β η,
           @isStratifiedFilterMatrix_iInf_of_directed α K (Set.Iio ν) _ hne
-            (fun μ β η ↦ (f μ.1 μ.2).1 β η)
+            (fun μ β η ↦ (f μ.val μ.property).val β η)
             (fun β η μ₁ μ₂ ↦ by
-              rcases le_total μ₁.1 μ₂.1 with hle | hle
-              · exact ⟨μ₂, hanti μ₁.1 μ₂.1 μ₁.2 μ₂.2 hle β η, le_rfl⟩
-              · exact ⟨μ₁, le_rfl, hanti μ₂.1 μ₁.1 μ₂.2 μ₁.2 hle β η⟩)
-            (fun μ ↦ (f μ.1 μ.2).2)⟩
+              rcases le_total μ₁.val μ₂.val with hle | hle
+              · exact ⟨μ₂, hanti μ₁.val μ₂.val μ₁.property μ₂.property hle β η, le_rfl⟩
+              · exact ⟨μ₁, le_rfl, hanti μ₂.val μ₁.val μ₂.property μ₁.property hle β η⟩)
+            (fun μ ↦ (f μ.val μ.property).property)⟩
       else ⟨ℱ, hℱ⟩
   let Φ : Ordinal.{v} → State := fun ν ↦ Ordinal.limitRecOn ν ⟨ℱ, hℱ⟩ succStep limitStep
   have hΦ_zero : Φ 0 = ⟨ℱ, hℱ⟩ := Ordinal.limitRecOn_zero _ _ _
@@ -604,16 +607,16 @@ theorem exists_stratified_ultrafilter_matrix {α : Type u} {K : Type v} [LinearO
   have hΦ_limit : ∀ {ν : Ordinal.{v}} (hν : Order.IsSuccLimit ν),
       Φ ν = limitStep ν hν (fun μ _ ↦ Φ μ) := fun {ν} hν ↦
     Ordinal.limitRecOn_limit ν _ _ _ hν
-  have hΦ_succ_le : ∀ μ : Ordinal.{v}, ∀ β η, (Φ (μ + 1)).1 β η ≤ (Φ μ).1 β η := fun μ β η ↦ by
+  have hΦ_succ_le : ∀ μ : Ordinal.{v}, ∀ β η, (Φ (μ + 1)).val β η ≤ (Φ μ).val β η := fun μ β η ↦ by
     rw [hΦ_add_one]
     exact (Classical.choose_spec
-      (Filter.exists_stratified_refining (Φ μ).2 (enumSet μ))).2.1 β η
+      (Filter.exists_stratified_refining (Φ μ).property (enumSet μ))).2.1 β η
   have hΦ_succ_dec : ∀ μ : Ordinal.{v}, ∀ β η,
-      enumSet μ ∈ (Φ (μ + 1)).1 β η ∨ (enumSet μ)ᶜ ∈ (Φ (μ + 1)).1 β η := fun μ β η ↦ by
+      enumSet μ ∈ (Φ (μ + 1)).val β η ∨ (enumSet μ)ᶜ ∈ (Φ (μ + 1)).val β η := fun μ β η ↦ by
     rw [hΦ_add_one]
     exact (Classical.choose_spec
-      (Filter.exists_stratified_refining (Φ μ).2 (enumSet μ))).2.2 β η
-  have hΦ_anti : ∀ ν₂ ν₁ : Ordinal.{v}, ν₁ ≤ ν₂ → ∀ β η, (Φ ν₂).1 β η ≤ (Φ ν₁).1 β η := by
+      (Filter.exists_stratified_refining (Φ μ).property (enumSet μ))).2.2 β η
+  have hΦ_anti : ∀ ν₂ ν₁ : Ordinal.{v}, ν₁ ≤ ν₂ → ∀ β η, (Φ ν₂).val β η ≤ (Φ ν₁).val β η := by
     intro ν₂
     induction ν₂ using Ordinal.limitRecOn with
     | zero =>
@@ -628,42 +631,42 @@ theorem exists_stratified_ultrafilter_matrix {α : Type u} {K : Type v} [LinearO
     | limit ν hν ih =>
       intro ν₁ hν₁ β η
       have hanti : ∀ (μ₁ μ₂ : Ordinal.{v}), μ₁ < ν → μ₂ < ν →
-          μ₁ ≤ μ₂ → ∀ β' η', (Φ μ₂).1 β' η' ≤ (Φ μ₁).1 β' η' :=
+          μ₁ ≤ μ₂ → ∀ β' η', (Φ μ₂).val β' η' ≤ (Φ μ₁).val β' η' :=
         fun μ₁ μ₂ _ h₂ hle β' η' ↦ ih μ₂ h₂ μ₁ hle β' η'
-      have hlim_eq : (Φ ν).1 β η = ⨅ μ : Set.Iio ν, (Φ μ.1).1 β η := by
+      have hlim_eq : (Φ ν).val β η = ⨅ μ : Set.Iio ν, (Φ μ.val).val β η := by
         rw [hΦ_limit hν]
         dsimp only [limitStep]
         split_ifs
         rfl
       rcases lt_or_eq_of_le hν₁ with hlt | rfl
       · rw [hlim_eq]
-        exact iInf_le (fun μ : Set.Iio ν ↦ (Φ μ.1).1 β η) ⟨ν₁, hlt⟩
+        exact iInf_le (fun μ : Set.Iio ν ↦ (Φ μ.val).val β η) ⟨ν₁, hlt⟩
       · exact le_rfl
   have hset_ge : ℵ₀ ≤ #(Set K) := by
     rw [Cardinal.mk_set]
     exact (Cardinal.aleph0_le_mk K).trans (Cardinal.cantor #K).le
   have hθlim : Order.IsSuccLimit θ := Cardinal.isSuccLimit_ord hset_ge
-  have hdec_θ : ∀ β η (X : Set K), X ∈ (Φ θ).1 β η ∨ Xᶜ ∈ (Φ θ).1 β η := by
+  have hdec_θ : ∀ β η (X : Set K), X ∈ (Φ θ).val β η ∨ Xᶜ ∈ (Φ θ).val β η := by
     intro β η X
     let p : Set.Iio θ := Ordinal.ToType.mk.symm (e.symm X)
-    have hX : enumSet p.1 = X := by
-      have hp_lt : p.1 < θ := Set.mem_Iio.mp p.2
+    have hX : enumSet p.val = X := by
+      have hp_lt : p.val < θ := Set.mem_Iio.mp p.property
       dsimp only [enumSet]
       split_ifs
-      have hp : (⟨p.1, hp_lt⟩ : Set.Iio θ) = p := rfl
+      have hp : (⟨p.val, hp_lt⟩ : Set.Iio θ) = p := rfl
       rw [hp, Ordinal.ToType.mk.apply_symm_apply, e.apply_symm_apply]
-    have hle_θ : (Φ θ).1 β η ≤ (Φ (p.1 + 1)).1 β η :=
-      hΦ_anti θ (p.1 + 1) (hθlim.add_one_lt p.2).le β η
-    rcases hΦ_succ_dec p.1 β η with hmem | hcmem
+    have hle_θ : (Φ θ).val β η ≤ (Φ (p.val + 1)).val β η :=
+      hΦ_anti θ (p.val + 1) (hθlim.add_one_lt p.property).le β η
+    rcases hΦ_succ_dec p.val β η with hmem | hcmem
     · exact Or.inl (hle_θ (hX ▸ hmem))
     · exact Or.inr (hle_θ (hX ▸ hcmem))
   let U : α → K → Ultrafilter K := fun β η ↦
-    Ultrafilter.ofComplNotMemIff ((Φ θ).1 β η) fun X ↦
+    Ultrafilter.ofComplNotMemIff ((Φ θ).val β η) fun X ↦
       ⟨fun hnot ↦ (hdec_θ β η X).resolve_right hnot,
         fun hmem ↦ by
-          have hnb : ((Φ θ).1 β η).NeBot := (Φ θ).2.neBot β η
+          have hnb : ((Φ θ).val β η).NeBot := (Φ θ).property.neBot β η
           exact Filter.compl_notMem hmem⟩
-  refine ⟨U, (Φ θ).2, fun β η ↦ ?_⟩
+  refine ⟨U, (Φ θ).property, fun β η ↦ ?_⟩
   have h0 := hΦ_anti θ 0 bot_le β η
   rw [hΦ_zero] at h0
   exact h0

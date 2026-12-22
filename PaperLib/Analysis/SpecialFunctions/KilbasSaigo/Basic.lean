@@ -65,6 +65,8 @@ the Mittag-Leffler function $E_\alpha(z)$.
   Topics and Applications*, Springer-Verlag, Berlin, 2014. DOI: `10.1007/978-3-662-43930-2`.
 - A. A. Kilbas, H. M. Srivastava, and J. J. Trujillo, *Theory and Applications of Fractional
   Differential Equations*, Elsevier, Amsterdam, 2006. DOI: `10.1016/s0304-0208(06)x8001-5`.
+* Nick Laskin, *Fractional non-homogeneous counting process*, arXiv:2312.17389 (2023) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -409,10 +411,10 @@ theorem hasFPowerSeriesOnBall_kilbasSaigo {α m : ℝ} (hα : 0 < α) (hm : 0 < 
     FormalMultilinearSeries.ofScalars ℂ fun n : ℕ ↦ kilbasSaigoCoeff (α : ℂ) (m : ℂ) (l : ℂ) n
   have hrad : p.radius = ⊤ := by
     refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ p.le_radius_of_summable_norm ?_
-    refine (summable_norm_kilbasSaigo_term hα hm l (_root_.Complex.ofReal r.1)).congr fun n ↦ ?_
+    refine (summable_norm_kilbasSaigo_term hα hm l (_root_.Complex.ofReal r.val)).congr fun n ↦ ?_
     dsimp only [p]
     rw [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow, _root_.Complex.norm_real,
-      _root_.Real.norm_of_nonneg r.2]
+      _root_.Real.norm_of_nonneg r.val_nonneg]
     rfl
   have h0 := p.hasFPowerSeriesOnBall (by simp [hrad])
   rw [hrad] at h0

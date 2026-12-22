@@ -1,10 +1,16 @@
 module
 
 public import PaperLib.Analysis.Fourier.BochnerPlancherel
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Constructions
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 
 import TauCeti.Analysis.Fourier.PhaseGroup
@@ -34,7 +40,7 @@ commutation with multiplication by every scalar Schwartz function $\varphi \in \
 directional Hessian Riesz restrictions (`PaperLib.MeasureTheory.Lp.realFourierMultiplierCLM`,
 `PaperLib.MeasureTheory.Lp.hessianRealCLM`) are translation-equivariant, yielding immediate $L^2$
 translation-difference estimates. We also develop translation invariance for unbounded partial
-linear operators `A : Lp H 2 volume →ₗ.[ℂ] Lp H 2 volume` via `LinearPMap.unitaryConj`, prove
+linear operators `A : Lp H 2 volume →ₗ.[ℂ] Lp H 2 volume` via `LinearPMap.conj`, prove
 unconditional stability under taking Hilbert-space adjoints, and exhibit concrete positive and
 negative witnesses.
 
@@ -68,11 +74,9 @@ negative witnesses.
   `PaperLib.MeasureTheory.Lp.IsTranslationInvariant.smul`,
   `PaperLib.MeasureTheory.Lp.IsTranslationInvariant.adjoint`: algebraic and adjoint closure of
   bounded translation-invariant operators.
-* `PaperLib.LinearPMap.adjoint_unitaryConj`,
-  `PaperLib.LinearPMap.isTranslationInvariant_iff_unitaryConj_eq`,
-  `PaperLib.LinearPMap.IsTranslationInvariant.adjoint`: commutation of unitary conjugation with the
-  unbounded Hilbert-space adjoint, conjugation characterization, and adjoint stability of unbounded
-  translation-invariant operators.
+* `PaperLib.LinearPMap.isTranslationInvariant_iff_unitaryConj_eq`,
+  `PaperLib.LinearPMap.IsTranslationInvariant.adjoint`: conjugation characterization and adjoint
+  stability of unbounded translation-invariant operators.
 * `PaperLib.MeasureTheory.bochnerFourier_comp_add_right`,
   `PaperLib.MeasureTheory.Lp.bochnerPlancherelEquiv_translateEquiv`,
   `PaperLib.MeasureTheory.Lp.isTranslationInvariant_iff_commute_fourierMod`,
@@ -100,6 +104,8 @@ negative witnesses.
   2014, DOI: 10.1007/978-1-4939-1194-3.
 * E. M. Stein and G. Weiss, *Introduction to Fourier Analysis on Euclidean Spaces*, Princeton
   Mathematical Series 32, Princeton University Press, 1971, DOI: 10.1515/9781400883899.
+* Tihol Ivanov Donchev, Brayan M. Shali, Rodolphe Sepulchre, *Linear time-and-space-invariant
+  relaxation systems*, arXiv:2504.06009 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -339,75 +345,6 @@ namespace LinearPMap
 
 open _root_.LinearPMap
 
-section UnitaryConjAdjoint
-
-variable {𝕜 H H' : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-  [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H'] [CompleteSpace H']
-
-/-- Unitary conjugation of a partial linear map commutes unconditionally with taking the
-Hilbert-space adjoint: `(unitaryConj U A).adjoint = unitaryConj U A.adjoint`. -/
-theorem adjoint_unitaryConj (U : H ≃ₗᵢ[𝕜] H') (A : H →ₗ.[𝕜] H) :
-    (unitaryConj U A).adjoint = unitaryConj U A.adjoint := by
-  set B := unitaryConj U A
-  let domEquiv : A.domain ≃ₗᵢ[𝕜] B.domain :=
-    { toFun := fun x ↦ ⟨U (x : H), map_mem_unitaryConj_domain U A x⟩
-      invFun := fun z ↦ ⟨U.symm (z : H'), (mem_unitaryConj_domain_iff (U := U) (A := A)).mp z.2⟩
-      left_inv := fun x ↦ Subtype.ext (U.symm_apply_apply (x : H))
-      right_inv := fun z ↦ Subtype.ext (U.apply_symm_apply (z : H'))
-      map_add' := fun x y ↦ Subtype.ext (_root_.map_add U (x : H) (y : H))
-      map_smul' := fun c x ↦ Subtype.ext (_root_.map_smul U c (x : H))
-      norm_map' := fun x ↦ U.norm_map (x : H) }
-  have hdom : B.adjoint.domain = (unitaryConj U A.adjoint).domain := by
-    ext y
-    rw [mem_unitaryConj_domain_iff, mem_adjoint_domain_iff, mem_adjoint_domain_iff]
-    constructor
-    · intro hy
-      have hfun : ⇑((innerₛₗ 𝕜 (U.symm y)).comp A.toFun) =
-          fun x : A.domain ↦ ((innerₛₗ 𝕜 y).comp B.toFun) (domEquiv x) := by
-        funext x
-        simp only [LinearMap.comp_apply, _root_.LinearPMap.toFun_eq_coe, innerₛₗ_apply_apply]
-        have hBx : B (domEquiv x) = U (A x) := unitaryConj_apply_map U A x
-        rw [hBx, ← U.inner_map_map (U.symm y) (A x), U.apply_symm_apply]
-      rw [hfun]
-      exact hy.comp domEquiv.continuous
-    · intro hy
-      have hfun : ⇑((innerₛₗ 𝕜 y).comp B.toFun) =
-          fun z : B.domain ↦ ((innerₛₗ 𝕜 (U.symm y)).comp A.toFun) (domEquiv.symm z) := by
-        funext z
-        simp only [LinearMap.comp_apply, _root_.LinearPMap.toFun_eq_coe, innerₛₗ_apply_apply]
-        have hBz : B z = U (A (domEquiv.symm z)) := unitaryConj_apply U A z
-        rw [hBz, ← U.inner_map_map (U.symm y) (A (domEquiv.symm z)), U.apply_symm_apply]
-      rw [hfun]
-      exact hy.comp domEquiv.symm.continuous
-  refine _root_.LinearPMap.ext hdom fun y hyB hyUA ↦ ?_
-  rw [unitaryConj_apply]
-  have hyA : U.symm y ∈ A.adjoint.domain :=
-    (mem_unitaryConj_domain_iff (U := U) (A := A.adjoint)).mp hyUA
-  by_cases hdense : Dense (A.domain : Set H)
-  · have hdenseB : Dense (B.domain : Set H') := dense_unitaryConj_domain U A hdense
-    refine adjoint_apply_eq hdenseB ⟨y, hyB⟩ fun z ↦ ?_
-    have hBz : B z = U (A (domEquiv.symm z)) := unitaryConj_apply U A z
-    calc ⟪U (A.adjoint ⟨U.symm y, hyA⟩), (z : H')⟫_𝕜
-        = ⟪A.adjoint ⟨U.symm y, hyA⟩, (domEquiv.symm z : H)⟫_𝕜 := by
-          change ⟪U (A.adjoint ⟨U.symm y, hyA⟩), (z : H')⟫_𝕜 =
-            ⟪A.adjoint ⟨U.symm y, hyA⟩, U.symm (z : H')⟫_𝕜
-          rw [← U.inner_map_map _ (U.symm (z : H')), U.apply_symm_apply]
-      _ = ⟪U.symm y, A (domEquiv.symm z)⟫_𝕜 :=
-          adjoint_isFormalAdjoint hdense ⟨U.symm y, hyA⟩ (domEquiv.symm z)
-      _ = ⟪y, B z⟫_𝕜 := by
-          rw [hBz, ← U.inner_map_map (U.symm y) _, U.apply_symm_apply]
-  · have hnotdenseB : ¬ Dense (B.domain : Set H') := by
-      intro hdenseB
-      have himg : (U.symm : H' ≃ₗᵢ[𝕜] H) '' (B.domain : Set H') ⊆ (A.domain : Set H) := by
-        rintro _ ⟨w, hw, rfl⟩
-        exact (mem_unitaryConj_domain_iff (U := U) (A := A)).mp hw
-      exact hdense (Dense.mono himg (U.symm.toHomeomorph.isDenseEmbedding.dense_image.mpr hdenseB))
-    rw [adjoint_apply_of_not_dense hnotdenseB ⟨y, hyB⟩,
-      adjoint_apply_of_not_dense hdense ⟨U.symm y, hyA⟩, _root_.map_zero]
-
-end UnitaryConjAdjoint
-
 section TranslationInvariant
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -479,53 +416,60 @@ theorem IsTranslationInvariant.apply_translateEquiv
   exact ((hiff.mp hA) h).2 f hf (hA.map_mem_domain h hf)
 
 /-- A partial linear map `A` on `L²(E; H)` is translation-invariant if and only if it is fixed by
-`LinearPMap.unitaryConj (PaperLib.MeasureTheory.Lp.translateEquiv E H h)` for every shift
+`LinearPMap.conj` along `PaperLib.MeasureTheory.Lp.translateEquiv E H h` for every shift
 `h : E`. -/
 theorem isTranslationInvariant_iff_unitaryConj_eq
     (A : Lp (α := E) H 2 volume →ₗ.[ℂ] Lp (α := E) H 2 volume) :
     IsTranslationInvariant A ↔
-      ∀ h : E, _root_.LinearPMap.unitaryConj
-        (PaperLib.MeasureTheory.Lp.translateEquiv E H h) A = A := by
+      ∀ h : E, _root_.LinearPMap.conj A
+        (((PaperLib.MeasureTheory.Lp.translateEquiv E H h :
+            Lp (α := E) H 2 volume ≃L[ℂ] Lp (α := E) H 2 volume) :
+          Lp (α := E) H 2 volume ≃ₗ[ℂ] Lp (α := E) H 2 volume)) = A := by
   constructor
   · intro hA h
+    let e : Lp (α := E) H 2 volume ≃ₗ[ℂ] Lp (α := E) H 2 volume :=
+      ((PaperLib.MeasureTheory.Lp.translateEquiv E H h :
+          Lp (α := E) H 2 volume ≃L[ℂ] Lp (α := E) H 2 volume) :
+        Lp (α := E) H 2 volume ≃ₗ[ℂ] Lp (α := E) H 2 volume)
+    change A.conj e = A
     rw [_root_.LinearPMap.ext_iff]
     refine ⟨?_, ?_⟩
     · ext g
-      rw [mem_unitaryConj_domain_iff, PaperLib.MeasureTheory.Lp.translateEquiv_symm]
+      rw [mem_conj_domain_iff]
+      change (PaperLib.MeasureTheory.Lp.translateEquiv E H h).symm g ∈ A.domain ↔ _
+      rw [PaperLib.MeasureTheory.Lp.translateEquiv_symm]
       exact (hA (-h)).1 g
     · intro g hg₁ hg₂
-      rw [unitaryConj_apply]
-      have hsymm : (PaperLib.MeasureTheory.Lp.translateEquiv E H h).symm g =
-          PaperLib.MeasureTheory.Lp.translateEquiv E H (-h) g := by
+      rw [conj_apply]
+      have hsymm : e.symm g = PaperLib.MeasureTheory.Lp.translateEquiv E H (-h) g := by
+        change (PaperLib.MeasureTheory.Lp.translateEquiv E H h).symm g = _
         rw [PaperLib.MeasureTheory.Lp.translateEquiv_symm]
-      have hg_neg : PaperLib.MeasureTheory.Lp.translateEquiv E H (-h) g ∈ A.domain := hsymm ▸
-        (mem_unitaryConj_domain_iff
-          (U := PaperLib.MeasureTheory.Lp.translateEquiv E H h) (A := A)).mp hg₁
-      have hsub : (⟨(PaperLib.MeasureTheory.Lp.translateEquiv E H h).symm g,
-          (mem_unitaryConj_domain_iff
-            (U := PaperLib.MeasureTheory.Lp.translateEquiv E H h) (A := A)).mp hg₁⟩ :
-            A.domain) = ⟨PaperLib.MeasureTheory.Lp.translateEquiv E H (-h) g, hg_neg⟩ :=
+      have hg_neg : PaperLib.MeasureTheory.Lp.translateEquiv E H (-h) g ∈ A.domain :=
+        hsymm ▸ (mem_conj_domain_iff (e := e) (A := A)).mp hg₁
+      have hsub : (⟨e.symm g, (mem_conj_domain_iff (e := e) (A := A)).mp hg₁⟩ : A.domain) =
+          ⟨PaperLib.MeasureTheory.Lp.translateEquiv E H (-h) g, hg_neg⟩ :=
         Subtype.ext hsymm
-      rw [hsub, (hA (-h)).2 g hg₂ hg_neg, ← PaperLib.MeasureTheory.Lp.translateEquiv_symm,
-        LinearIsometryEquiv.apply_symm_apply]
+      rw [hsub, (hA (-h)).2 g hg₂ hg_neg]
+      change PaperLib.MeasureTheory.Lp.translateEquiv E H h
+          (PaperLib.MeasureTheory.Lp.translateEquiv E H (-h) (A ⟨g, hg₂⟩)) = A ⟨g, hg₂⟩
+      rw [← PaperLib.MeasureTheory.Lp.translateEquiv_symm, LinearIsometryEquiv.apply_symm_apply]
   · intro hconj h
+    let e : Lp (α := E) H 2 volume ≃ₗ[ℂ] Lp (α := E) H 2 volume :=
+      ((PaperLib.MeasureTheory.Lp.translateEquiv E H h :
+          Lp (α := E) H 2 volume ≃L[ℂ] Lp (α := E) H 2 volume) :
+        Lp (α := E) H 2 volume ≃ₗ[ℂ] Lp (α := E) H 2 volume)
+    have hconj' : A.conj e = A := hconj h
     refine ⟨fun f ↦ ?_, fun f hf hf' ↦ ?_⟩
-    · have hdom : (unitaryConj (PaperLib.MeasureTheory.Lp.translateEquiv E H h) A).domain =
-          A.domain :=
-        congrArg _root_.LinearPMap.domain (hconj h)
+    · have hdom : (A.conj e).domain = A.domain := congrArg _root_.LinearPMap.domain hconj'
       nth_rw 1 [← hdom]
-      rw [mem_unitaryConj_domain_iff, LinearIsometryEquiv.symm_apply_apply]
-    · have hval : A ⟨PaperLib.MeasureTheory.Lp.translateEquiv E H h f, hf'⟩ =
-          unitaryConj (PaperLib.MeasureTheory.Lp.translateEquiv E H h) A
-            ⟨PaperLib.MeasureTheory.Lp.translateEquiv E H h f,
-              map_mem_unitaryConj_domain
-                (PaperLib.MeasureTheory.Lp.translateEquiv E H h) A ⟨f, hf⟩⟩ :=
-        ((_root_.LinearPMap.ext_iff.mp (hconj h)).2
-          (hf := map_mem_unitaryConj_domain
-            (PaperLib.MeasureTheory.Lp.translateEquiv E H h) A ⟨f, hf⟩)
-          (hg := hf')).symm
-      exact hval.trans
-        (unitaryConj_apply_map (PaperLib.MeasureTheory.Lp.translateEquiv E H h) A ⟨f, hf⟩)
+      rw [mem_conj_domain_iff]
+      change (PaperLib.MeasureTheory.Lp.translateEquiv E H h).symm
+          (PaperLib.MeasureTheory.Lp.translateEquiv E H h f) ∈ A.domain ↔ _
+      rw [LinearIsometryEquiv.symm_apply_apply]
+    · have hval : A ⟨e f, hf'⟩ = A.conj e ⟨e f, map_mem_conj_domain ⟨f, hf⟩⟩ :=
+        ((_root_.LinearPMap.ext_iff.mp hconj').2
+          (hf := map_mem_conj_domain ⟨f, hf⟩) (hg := hf')).symm
+      exact hval.trans (conj_apply_map ⟨f, hf⟩)
 
 /-- Taking the Hilbert-space adjoint preserves translation invariance of unbounded partial linear
 operators on `L²(E; H)`. -/
@@ -535,7 +479,7 @@ theorem IsTranslationInvariant.adjoint [CompleteSpace H]
     IsTranslationInvariant A.adjoint := by
   rw [isTranslationInvariant_iff_unitaryConj_eq] at hA ⊢
   intro h
-  rw [← adjoint_unitaryConj, hA h]
+  rw [← _root_.LinearPMap.adjoint_conj, hA h]
 
 end TranslationInvariant
 
@@ -660,18 +604,18 @@ private theorem bochnerPlancherelEquiv_translateEquiv_schwartz (h : E) (φ : Sch
     bochnerPlancherelEquiv E H (translateEquiv E H h (φ.toLp 2)) =
       multiplicationOperator (fourierModSymbol E h) (bochnerPlancherelEquiv E H (φ.toLp 2)) := by
   have hφ_int : Integrable (φ : E → H) volume := φ.integrable
-  have hφ₂ : MemLp (φ : E → H) 2 volume := φ.memLp 2 volume
+  have hφ₂ : MemLp (φ : E → H) 2 volume := φ.memLp 2 (by simp) volume
   let φ_h : E → H := fun x ↦ φ (x + h)
   have hφh_int : Integrable φ_h volume := hφ_int.comp_add_right h
   have hφh₂ : MemLp φ_h 2 volume :=
     hφ₂.comp_measurePreserving (measurePreserving_add_right volume h)
   have htoLp : φ.toLp 2 = hφ₂.toLp (φ : E → H) :=
-    _root_.MeasureTheory.Lp.ext ((φ.coeFn_toLp 2 volume).trans hφ₂.coeFn_toLp.symm)
+    _root_.MeasureTheory.Lp.ext ((φ.coeFn_toLp (p := 2) (by simp) volume).trans hφ₂.coeFn_toLp.symm)
   have htr_eq : translateEquiv E H h (φ.toLp 2) = hφh₂.toLp φ_h := by
     apply _root_.MeasureTheory.Lp.ext
     have hqmp := (measurePreserving_add_right (volume : Measure E) h).quasiMeasurePreserving
     exact (coeFn_translateEquiv h (φ.toLp 2)).trans
-      ((hqmp.ae_eq_comp (φ.coeFn_toLp 2 volume)).trans hφh₂.coeFn_toLp.symm)
+      ((hqmp.ae_eq_comp (φ.coeFn_toLp (p := 2) (by simp) volume)).trans hφh₂.coeFn_toLp.symm)
   rw [htr_eq, htoLp]
   apply _root_.MeasureTheory.Lp.ext
   filter_upwards [hφh_int.coeFn_bochnerPlancherelEquiv_toLp hφh₂,
@@ -809,10 +753,11 @@ omit [CompleteSpace H] in
 `⟪u, M_{fourierModSymbol E h} v⟫_ℂ` via Fubini's theorem (`integral_integral_swap`). -/
 private theorem inner_multiplicationOperator_schwartz_eq_integral
     (φ : SchwartzMap E ℂ) (u v : Lp (α := E) H 2 volume) :
-    ⟪u, multiplicationOperator ((φ.memLp ∞ volume).toLp (φ : E → ℂ)) v⟫_ℂ =
+    ⟪u, multiplicationOperator ((φ.memLp ∞ ENNReal.top_ne_zero volume).toLp (φ : E → ℂ)) v⟫_ℂ =
       ∫ h : E, schwartzModWeight φ h *
         ⟪u, multiplicationOperator (fourierModSymbol E h) v⟫_ℂ := by
-  set a_φ : Lp ℂ ∞ (volume : Measure E) := (φ.memLp ∞ volume).toLp (φ : E → ℂ)
+  set a_φ : Lp ℂ ∞ (volume : Measure E) :=
+    (φ.memLp ∞ ENNReal.top_ne_zero volume).toLp (φ : E → ℂ)
   let K : E → ℂ := fun ξ ↦ ⟪u ξ, v ξ⟫_ℂ
   have hK_int : Integrable K volume := L2.integrable_inner u v
   have hw_int : Integrable (schwartzModWeight φ) volume := integrable_schwartzModWeight φ
@@ -820,8 +765,8 @@ private theorem inner_multiplicationOperator_schwartz_eq_integral
   have hLHS : ⟪u, multiplicationOperator a_φ v⟫_ℂ = ∫ ξ : E, φ ξ * K ξ := by
     rw [L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [multiplicationOperator_ae a_φ v, (φ.memLp ∞ volume).coeFn_toLp]
-      with ξ hmul hφ
+    filter_upwards [multiplicationOperator_ae a_φ v,
+      (φ.memLp ∞ ENNReal.top_ne_zero volume).coeFn_toLp] with ξ hmul hφ
     dsimp only [K]
     rw [hmul, hφ, inner_smul_right]
   let F : E → E → ℂ := fun ξ h ↦
@@ -866,23 +811,26 @@ private theorem inner_multiplicationOperator_schwartz_eq_integral
 
 /-- **Upgrade from Fourier Modulations to Schwartz Multipliers**: if a bounded operator
 `S : L²(E; H₁) →L[ℂ] L²(E; H₂)` commutes with `multiplicationOperator (fourierModSymbol E h)` for
-every `h : E`, then `S` commutes with `multiplicationOperator ((φ.memLp ∞ volume).toLp φ)` for
-every scalar Schwartz function `φ : 𝓢(E, ℂ)`. -/
+every `h : E`, then `S` commutes with
+`multiplicationOperator ((φ.memLp ∞ ENNReal.top_ne_zero volume).toLp φ)` for every scalar
+Schwartz function `φ : 𝓢(E, ℂ)`. -/
 theorem commute_multiplicationOperator_schwartz_of_commute_fourierMod
     {S : Lp (α := E) H₁ 2 volume →L[ℂ] Lp (α := E) H₂ 2 volume}
     (hS : ∀ h : E,
       S ∘L multiplicationOperator (fourierModSymbol E h) =
         multiplicationOperator (fourierModSymbol E h) ∘L S)
     (φ : SchwartzMap E ℂ) :
-    S ∘L multiplicationOperator ((φ.memLp ∞ volume).toLp (φ : E → ℂ)) =
-      multiplicationOperator ((φ.memLp ∞ volume).toLp (φ : E → ℂ)) ∘L S := by
+    S ∘L multiplicationOperator ((φ.memLp ∞ ENNReal.top_ne_zero volume).toLp (φ : E → ℂ)) =
+      multiplicationOperator ((φ.memLp ∞ ENNReal.top_ne_zero volume).toLp (φ : E → ℂ)) ∘L S := by
   apply ContinuousLinearMap.ext
   intro f
   simp only [ContinuousLinearMap.comp_apply]
   refine ext_inner_left ℂ fun g ↦ ?_
-  calc ⟪g, S (multiplicationOperator ((φ.memLp ∞ volume).toLp (φ : E → ℂ)) f)⟫_ℂ
+  calc ⟪g, S (multiplicationOperator
+        ((φ.memLp ∞ ENNReal.top_ne_zero volume).toLp (φ : E → ℂ)) f)⟫_ℂ
       = ⟪(ContinuousLinearMap.adjoint S) g,
-          multiplicationOperator ((φ.memLp ∞ volume).toLp (φ : E → ℂ)) f⟫_ℂ :=
+          multiplicationOperator
+            ((φ.memLp ∞ ENNReal.top_ne_zero volume).toLp (φ : E → ℂ)) f⟫_ℂ :=
         (ContinuousLinearMap.adjoint_inner_left S _ g).symm
     _ = ∫ h : E, schwartzModWeight φ h *
           ⟪(ContinuousLinearMap.adjoint S) g,
@@ -894,7 +842,8 @@ theorem commute_multiplicationOperator_schwartz_of_commute_fourierMod
         dsimp only
         rw [ContinuousLinearMap.adjoint_inner_left, ← ContinuousLinearMap.comp_apply,
           hS h, ContinuousLinearMap.comp_apply]
-    _ = ⟪g, multiplicationOperator ((φ.memLp ∞ volume).toLp (φ : E → ℂ)) (S f)⟫_ℂ :=
+    _ = ⟪g, multiplicationOperator
+          ((φ.memLp ∞ ENNReal.top_ne_zero volume).toLp (φ : E → ℂ)) (S f)⟫_ℂ :=
         (inner_multiplicationOperator_schwartz_eq_integral φ g (S f)).symm
 
 end FourierIntertwining
@@ -941,8 +890,8 @@ private lemma translateLp_eq_phasePropagator (h : E)
     apply _root_.MeasureTheory.Lp.ext
     filter_upwards [Measure.coeFn_translateLp h (φ.toLp 2),
       (measurePreserving_add_right (volume : Measure E) h).quasiMeasurePreserving.ae_eq_comp
-        (SchwartzMap.coeFn_toLp φ 2),
-      SchwartzMap.coeFn_toLp φ_h 2] with x h1 h2 h3
+        (SchwartzMap.coeFn_toLp φ (p := 2) (by simp)),
+      SchwartzMap.coeFn_toLp φ_h (p := 2) (by simp)] with x h1 h2 h3
     rw [h1, h3]
     dsimp only [Function.comp_def, φ_h, SchwartzMap.compCLM_apply] at h2 ⊢
     exact h2
@@ -951,8 +900,8 @@ private lemma translateLp_eq_phasePropagator (h : E)
     have hprop := TauCeti.coeFn_fourier_phasePropagator phase 1 (φ.toLp 2)
     rw [SchwartzMap.toLp_fourier_eq] at hprop
     apply _root_.MeasureTheory.Lp.ext
-    filter_upwards [SchwartzMap.coeFn_toLp (𝓕 φ_h) 2, hprop,
-      SchwartzMap.coeFn_toLp (𝓕 φ) 2] with ξ h1 h2 h3
+    filter_upwards [SchwartzMap.coeFn_toLp (𝓕 φ_h) (p := 2) (by simp), hprop,
+      SchwartzMap.coeFn_toLp (𝓕 φ) (p := 2) (by simp)] with ξ h1 h2 h3
     rw [h1, h2, h3, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe]
     have hcomp : VectorFourier.fourierIntegral Real.fourierChar (volume : Measure E)
         (innerₗ E) ((φ : E → F) ∘ fun x ↦ x + h) ξ =

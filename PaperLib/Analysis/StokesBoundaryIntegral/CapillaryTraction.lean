@@ -31,6 +31,12 @@ mean curvature $H = R^{-1}$ of a Euclidean sphere of radius $R > 0$.
 * `TauCeti.PDE.capillaryTractionJump`, `capillaryTractionJump_def`, `capillaryTractionJump_zero`.
 * `TauCeti.PDE.norm_sq_capillaryTractionJump`.
 * `TauCeti.PDE.normalArithmeticMeanCurvature_radial_sphere`.
+
+## References
+
+* J. Thomas Beale, Christina Jones, Jillian Reale, Svetlana Tlupova, *A Novel Regularization for
+  Higher Accuracy in the Solution of 3D Stokes Flow*, arXiv:2108.13330 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

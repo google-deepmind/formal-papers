@@ -180,10 +180,10 @@ private abbrev BottomParam (Q : ℕ) :=
   {p : ℕ × ℕ // p.1 ∣ Q ∧ 0 < p.2 ∧ Nat.Coprime p.1 p.2}
 
 private noncomputable def bottomC (h Q : ℕ) (p : BottomParam Q) : ℝ :=
-  (h : ℝ) * ((Q / p.1.1 : ℕ) : ℝ) * Real.sqrt p.1.1 * (p.1.2 : ℝ)
+  (h : ℝ) * ((Q / p.val.1 : ℕ) : ℝ) * Real.sqrt p.val.1 * (p.val.2 : ℝ)
 
 private lemma bottomC_eq_div_sqrt {h Q : ℕ} (p : BottomParam Q) :
-    bottomC h Q p = (h : ℝ) * (Q : ℝ) * (p.1.2 : ℝ) / Real.sqrt p.1.1 := by
+    bottomC h Q p = (h : ℝ) * (Q : ℝ) * (p.val.2 : ℝ) / Real.sqrt p.val.1 := by
   rcases p with ⟨⟨e, γ⟩, he_dvd, _, _⟩
   by_cases he0 : e = 0
   · subst he0; simp [bottomC]
@@ -242,8 +242,8 @@ private lemma bottomC_injective {h Q : ℕ} (hh : 0 < h) (hQ : 0 < Q) (hQsq : Sq
     have hfac := congrArg (fun n : ℕ ↦ n.factorization q) hmul
     rw [Nat.factorization_mul hQe₁_pos.ne' (pow_ne_zero 2 hγ₁.ne'),
       Nat.factorization_mul hQe₂_pos.ne' (pow_ne_zero 2 hγ₂.ne'),
-      Finsupp.add_apply, Finsupp.add_apply, Nat.factorization_pow, Nat.factorization_pow,
-      Finsupp.smul_apply, Finsupp.smul_apply, smul_eq_mul, smul_eq_mul] at hfac
+      add_apply, add_apply, Nat.factorization_pow, Nat.factorization_pow,
+      smul_apply, smul_apply, smul_eq_mul, smul_eq_mul] at hfac
     have hle1 := squarefree_factorization_le_one hQe₁_sq q
     have hle2 := squarefree_factorization_le_one hQe₂_sq q
     omega
@@ -317,7 +317,7 @@ private lemma mkGL_of_det_one {a b c d : ℝ} (hdet : a * d - b * c = 1) :
 private lemma bottomRowCount_normSL_bottomC {h Q : ℕ} (hh : 0 < h) (hh24 : h ∣ 24)
     (hQ : 0 < Q) (hQsq : Squarefree Q) (p : BottomParam Q) :
     bottomRowCount (normSL (h ^ 2 * Q)) (bottomC h Q p) =
-      h * ((Q / p.1.1) * p.1.2).totient := by
+      h * ((Q / p.val.1) * p.val.2).totient := by
   rcases p with ⟨⟨e, γ⟩, he_dvd, hγ_pos, hcop_eγ⟩
   have he_pos : 0 < e := Nat.pos_of_dvd_of_pos he_dvd hQ
   have hQe_pos : 0 < Q / e := Nat.div_pos (Nat.le_of_dvd hQ he_dvd) he_pos
@@ -359,8 +359,8 @@ private lemma bottomRowCount_normSL_bottomC {h Q : ℕ} (hh : 0 < h) (hh24 : h �
         have : (γ'.toNat : ℝ) = (γ' : ℝ) := by exact_mod_cast hγ'_nat
         simp [p', this]
       have hsub := bottomC_injective hh hQ hQsq hp'_eq
-      have he'_eq : e' = e := congrArg (fun x : BottomParam Q ↦ x.1.1) hsub
-      have hγ'_eq_nat : γ'.toNat = γ := congrArg (fun x : BottomParam Q ↦ x.1.2) hsub
+      have he'_eq : e' = e := congrArg (fun x : BottomParam Q ↦ x.val.1) hsub
+      have hγ'_eq_nat : γ'.toNat = γ := congrArg (fun x : BottomParam Q ↦ x.val.2) hsub
       rcases he'_eq with rfl
       have hγ'_eq : γ' = (γ : ℤ) := by rw [← hγ'_nat, hγ'_eq_nat]
       rw [hγ'_eq] at hdet'
@@ -444,9 +444,9 @@ private noncomputable def bottomParamEquiv {N h Q : ℕ} {Γ : Subgroup (GL (Fin
     (fun p ↦ ⟨bottomC h Q p, bottomC_pos hh hQ p, ?_⟩) ⟨?_, ?_⟩
   · rw [bottomRowCount_eq_normSL hΓ hcong hh hh24 hQ hQsq hN, hN,
       bottomRowCount_normSL_bottomC hh hh24 hQ hQsq p]
-    have he_pos : 0 < p.1.1 := Nat.pos_of_dvd_of_pos p.2.1 hQ
-    have hQe_pos : 0 < Q / p.1.1 := Nat.div_pos (Nat.le_of_dvd hQ p.2.1) he_pos
-    exact (Nat.mul_pos hh (Nat.totient_pos.mpr (Nat.mul_pos hQe_pos p.2.2.1))).ne'
+    have he_pos : 0 < p.val.1 := Nat.pos_of_dvd_of_pos p.property.1 hQ
+    have hQe_pos : 0 < Q / p.val.1 := Nat.div_pos (Nat.le_of_dvd hQ p.property.1) he_pos
+    exact (Nat.mul_pos hh (Nat.totient_pos.mpr (Nat.mul_pos hQe_pos p.property.2.1))).ne'
   · intro p₁ p₂ hp
     exact bottomC_injective hh hQ hQsq (congrArg Subtype.val hp)
   · rintro ⟨x, hx_pos, hx_ne⟩
@@ -849,8 +849,8 @@ theorem bottomRowDirichletSeries_congruence_oneCusp {N h Q : ℕ} {Γ : Subgroup
   have hhC : (h : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hh.ne'
   have hterm_eq (p : BottomParam Q) :
       bottomRowDirichletTerm Γ s (eEquiv p) =
-        (h : ℂ) ^ (1 - 2 * s) * ((Q / p.1.1 : ℕ) : ℂ) ^ (-2 * s) * (p.1.1 : ℂ) ^ (-s) *
-          totientTailTerm p.1.1 (Q / p.1.1) s p.1.2 := by
+        (h : ℂ) ^ (1 - 2 * s) * ((Q / p.val.1 : ℕ) : ℂ) ^ (-2 * s) * (p.val.1 : ℂ) ^ (-s) *
+          totientTailTerm p.val.1 (Q / p.val.1) s p.val.2 := by
     rcases p with ⟨⟨e, γ⟩, he_dvd, hγ_pos, hcop⟩
     have he_pos : 0 < e := Nat.pos_of_dvd_of_pos he_dvd hQ
     have hQe_pos : 0 < Q / e := Nat.div_pos (Nat.le_of_dvd hQ he_dvd) he_pos
@@ -886,20 +886,20 @@ theorem bottomRowDirichletSeries_congruence_oneCusp {N h Q : ℕ} {Γ : Subgroup
       _ = (h : ℂ) ^ (1 - 2 * s) * ((Q / e : ℕ) : ℂ) ^ (-2 * s) * (e : ℂ) ^ (-s) *
             ((((Q / e) * γ).totient : ℂ) * (γ : ℂ) ^ (-2 * s)) := by rw [hh_shift]
   let gMap : Q.divisors × ℕ → ℂ := fun q ↦
-    (h : ℂ) ^ (1 - 2 * s) * ((Q / q.1.1 : ℕ) : ℂ) ^ (-2 * s) * (q.1.1 : ℂ) ^ (-s) *
-      totientTailTerm q.1.1 (Q / q.1.1) s q.2
+    (h : ℂ) ^ (1 - 2 * s) * ((Q / q.1.val : ℕ) : ℂ) ^ (-2 * s) * (q.1.val : ℂ) ^ (-s) *
+      totientTailTerm q.1.val (Q / q.1.val) s q.2
   have hsum_norm_gMap : Summable (fun q : Q.divisors × ℕ ↦ ‖gMap q‖) := by
     refine (summable_prod_of_nonneg (fun _ ↦ norm_nonneg _)).mpr ⟨fun d ↦ ?_, ?_⟩
-    · have h1 := (summable_norm_totientTailTerm d.1 (Q / d.1) hs).mul_left
-        ‖(h : ℂ) ^ (1 - 2 * s) * ((Q / d.1 : ℕ) : ℂ) ^ (-2 * s) * (d.1 : ℂ) ^ (-s)‖
+    · have h1 := (summable_norm_totientTailTerm d.val (Q / d.val) hs).mul_left
+        ‖(h : ℂ) ^ (1 - 2 * s) * ((Q / d.val : ℕ) : ℂ) ^ (-2 * s) * (d.val : ℂ) ^ (-s)‖
       refine h1.congr fun γ ↦ ?_
       simp only [gMap, norm_mul]
     · exact (hasSum_fintype _).summable
   let emb : BottomParam Q → Q.divisors × ℕ := fun p ↦
-    (⟨p.1.1, Nat.mem_divisors.mpr ⟨p.2.1, hQ.ne'⟩⟩, p.1.2)
+    (⟨p.val.1, Nat.mem_divisors.mpr ⟨p.property.1, hQ.ne'⟩⟩, p.val.2)
   have hemb_inj : Function.Injective emb := by
     rintro ⟨⟨e₁, γ₁⟩, _, _, _⟩ ⟨⟨e₂, γ₂⟩, _, _, _⟩ hEq
-    have h1 : e₁ = e₂ := congrArg (fun x : Q.divisors × ℕ ↦ x.1.1) hEq
+    have h1 : e₁ = e₂ := congrArg (fun x : Q.divisors × ℕ ↦ x.1.val) hEq
     have h2 : γ₁ = γ₂ := congrArg (fun x : Q.divisors × ℕ ↦ x.2) hEq
     exact Subtype.ext (Prod.ext h1 h2)
   have hsupp_gMap : Function.support gMap ⊆ Set.range emb := by

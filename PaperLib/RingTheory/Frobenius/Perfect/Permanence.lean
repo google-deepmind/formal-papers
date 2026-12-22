@@ -5,6 +5,7 @@ public import TauCeti.RingTheory.Perfect.Colimit
 
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.LocalProperties.Basic
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfection
 
 /-!
@@ -19,8 +20,8 @@ nontrivial positive and negative witnesses for `PerfectRing`:
    subsingletons at exponent `0` (`perfectRing_zero_iff`), holds at exponent `1` and is closed under
    products and powers of exponents on arbitrary (not necessarily commutative) monoids
    (`PerfectRing.of_one`, `PerfectRing.of_mul`, `PerfectRing.of_pow`), transfers across
-   multiplicative and ring equivalences (`MulEquiv.perfectRing`, `MulEquiv.perfectRing_iff`,
-   `RingEquiv.perfectRing`, `RingEquiv.perfectRing_iff`), passes to and from arbitrary indexed
+   multiplicative and ring equivalences (`MulEquiv.perfectRing_iff`, `RingEquiv.perfectRing`,
+   `RingEquiv.perfectRing_iff`), passes to and from arbitrary indexed
    products (`Pi.instPerfectRing`, `Pi.perfectRing_iff`), is preserved under filtered colimits of
    commutative monoids (`DirectLimit.instPerfectRing`), and localizes to arbitrary commutative
    semiring localizations without characteristic or primality assumptions
@@ -64,8 +65,7 @@ nontrivial positive and negative witnesses for `PerfectRing`:
 
 - `Subsingleton.instPerfectRing`, `perfectRing_zero_iff`, `PerfectRing.of_one`,
   `PerfectRing.of_mul`, `PerfectRing.of_pow`
-- `MulEquiv.perfectRing`, `MulEquiv.perfectRing_iff`, `RingEquiv.perfectRing`,
-  `RingEquiv.perfectRing_iff`
+- `MulEquiv.perfectRing_iff`, `RingEquiv.perfectRing`, `RingEquiv.perfectRing_iff`
 - `Pi.instPerfectRing`, `Pi.perfectRing_iff`
 - `DirectLimit.instPerfectRing`
 - `IsLocalization.perfectRing`, `Localization.instPerfectRing`
@@ -159,26 +159,16 @@ end Subsingleton
 
 section Equiv
 
-/-- Transport `PerfectRing M p` across a multiplicative equivalence `e : M ≃* N` of monoids. -/
-theorem MulEquiv.perfectRing {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N) (p : ℕ)
-    [PerfectRing M p] : PerfectRing N p where
-  bijective_frobenius := by
-    have hM := PerfectRing.bijective_frobenius (R := M) (p := p)
-    refine ⟨fun x y hxy ↦ e.symm.injective (hM.1 (by simpa [← map_pow] using congrArg e.symm hxy)),
-      fun y ↦ ?_⟩
-    obtain ⟨x, hx⟩ := hM.2 (e.symm y)
-    exact ⟨e x, by dsimp only at hx ⊢; rw [← map_pow, hx, e.apply_symm_apply]⟩
-
 /-- A multiplicative equivalence `e : M ≃* N` of monoids preserves and reflects `PerfectRing · p`
 for any `p : ℕ`. -/
 theorem MulEquiv.perfectRing_iff {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N) (p : ℕ) :
     PerfectRing M p ↔ PerfectRing N p :=
-  ⟨fun _ ↦ MulEquiv.perfectRing e p, fun _ ↦ MulEquiv.perfectRing e.symm p⟩
+  ⟨fun _ ↦ _root_.MulEquiv.perfectRing e p, fun _ ↦ _root_.MulEquiv.perfectRing e.symm p⟩
 
 /-- Transport `PerfectRing R p` across a ring equivalence `e : R ≃+* S` of semirings. -/
 theorem RingEquiv.perfectRing {R S : Type*} [Semiring R] [Semiring S] (e : R ≃+* S) (p : ℕ)
     [PerfectRing R p] : PerfectRing S p :=
-  MulEquiv.perfectRing e.toMulEquiv p
+  _root_.MulEquiv.perfectRing e.toMulEquiv p
 
 /-- A ring equivalence `e : R ≃+* S` of semirings preserves and reflects `PerfectRing · p` for any
 `p : ℕ`. -/
@@ -307,58 +297,59 @@ private lemma surj_pow_of_span_pow_root {k : ℕ} {r : R}
     ∃ x : R, x ^ (k + 1) = r := by
   classical
   obtain ⟨t, hts, ht⟩ := (Ideal.span_eq_top_iff_finite s).mp hs
-  choose n b hb using fun f : t ↦ hroot f.1 (hts f.2)
+  choose n b hb using fun f : t ↦ hroot f.val (hts f.property)
   let N : ℕ := t.attach.sup n
-  let B : t → R := fun f ↦ b f * f.1 ^ (N - n f)
-  have hB (f : t) : B f ^ (k + 1) = r * f.1 ^ ((k + 1) * N) := by
+  let B : t → R := fun f ↦ b f * f.val ^ (N - n f)
+  have hB (f : t) : B f ^ (k + 1) = r * f.val ^ ((k + 1) * N) := by
     have hexp : (k + 1) * n f + (N - n f) * (k + 1) = (k + 1) * N := by
       have hle : n f ≤ N := Finset.le_sup (t.mem_attach f)
       calc
         (k + 1) * n f + (N - n f) * (k + 1) = (k + 1) * (n f + (N - n f)) := by ring
         _ = (k + 1) * N := by rw [Nat.add_sub_cancel' hle]
     calc
-      B f ^ (k + 1) = b f ^ (k + 1) * (f.1 ^ (N - n f)) ^ (k + 1) := mul_pow _ _ _
-      _ = r * f.1 ^ ((k + 1) * n f + (N - n f) * (k + 1)) := by
+      B f ^ (k + 1) = b f ^ (k + 1) * (f.val ^ (N - n f)) ^ (k + 1) := mul_pow _ _ _
+      _ = r * f.val ^ ((k + 1) * n f + (N - n f) * (k + 1)) := by
         rw [hb f, mul_assoc, ← pow_mul, ← pow_add]
-      _ = r * f.1 ^ ((k + 1) * N) := by rw [hexp]
-  have hcompat (f g : t) : B f * g.1 ^ N = B g * f.1 ^ N := hinj <| by
-    have hBf : (B f * g.1 ^ N) ^ (k + 1) = r * f.1 ^ ((k + 1) * N) * g.1 ^ (N * (k + 1)) := by
+      _ = r * f.val ^ ((k + 1) * N) := by rw [hexp]
+  have hcompat (f g : t) : B f * g.val ^ N = B g * f.val ^ N := hinj <| by
+    have hBf : (B f * g.val ^ N) ^ (k + 1) = r * f.val ^ ((k + 1) * N) * g.val ^ (N * (k + 1)) := by
       rw [mul_pow, hB f, ← pow_mul]
-    have hBg : (B g * f.1 ^ N) ^ (k + 1) = r * g.1 ^ ((k + 1) * N) * f.1 ^ (N * (k + 1)) := by
+    have hBg : (B g * f.val ^ N) ^ (k + 1) = r * g.val ^ ((k + 1) * N) * f.val ^ (N * (k + 1)) := by
       rw [mul_pow, hB g, ← pow_mul]
-    change (B f * g.1 ^ N) ^ (k + 1) = (B g * f.1 ^ N) ^ (k + 1)
+    change (B f * g.val ^ N) ^ (k + 1) = (B g * f.val ^ N) ^ (k + 1)
     rw [hBf, hBg, mul_comm (k + 1) N]; ring
-  have hspanN : Ideal.span (Set.range fun f : t ↦ f.1 ^ N) = ⊤ := by
+  have hspanN : Ideal.span (Set.range fun f : t ↦ f.val ^ N) = ⊤ := by
     have := Ideal.span_pow_eq_top (t : Set R) ht N
     rwa [Set.image_eq_range] at this
   obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun R).mp
     ((Ideal.eq_top_iff_one _).mp hspanN)
   let x : R := ∑ f : t, c f * B f
-  have hxB (g : t) : x * g.1 ^ N = B g := by
+  have hxB (g : t) : x * g.val ^ N = B g := by
     calc
-      x * g.1 ^ N = ∑ f : t, c f * (B f * g.1 ^ N) := by simp_rw [x, Finset.sum_mul, mul_assoc]
-      _ = ∑ f : t, c f * (B g * f.1 ^ N) := by simp_rw [hcompat _ g]
-      _ = (∑ f : t, c f • f.1 ^ N) * B g := by
+      x * g.val ^ N = ∑ f : t, c f * (B f * g.val ^ N) := by simp_rw [x, Finset.sum_mul, mul_assoc]
+      _ = ∑ f : t, c f * (B g * f.val ^ N) := by simp_rw [hcompat _ g]
+      _ = (∑ f : t, c f • f.val ^ N) * B g := by
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun f _ ↦ ?_
         rw [smul_eq_mul]; ring
       _ = B g := by rw [hc, one_mul]
-  have hxpow (g : t) : (x ^ (k + 1) - r) * g.1 ^ ((k + 1) * N) = 0 := by
+  have hxpow (g : t) : (x ^ (k + 1) - r) * g.val ^ ((k + 1) * N) = 0 := by
     calc
-      (x ^ (k + 1) - r) * g.1 ^ ((k + 1) * N)
-        = (x * g.1 ^ N) ^ (k + 1) - r * g.1 ^ ((k + 1) * N) := by
+      (x ^ (k + 1) - r) * g.val ^ ((k + 1) * N)
+        = (x * g.val ^ N) ^ (k + 1) - r * g.val ^ ((k + 1) * N) := by
           rw [sub_mul, mul_pow, ← pow_mul, mul_comm N (k + 1)]
-      _ = B g ^ (k + 1) - r * g.1 ^ ((k + 1) * N) := by rw [hxB g]
+      _ = B g ^ (k + 1) - r * g.val ^ ((k + 1) * N) := by rw [hxB g]
       _ = 0 := by rw [hB g, sub_self]
-  have hspanKN : Ideal.span (Set.range fun g : t ↦ g.1 ^ ((k + 1) * N)) = ⊤ := by
+  have hspanKN : Ideal.span (Set.range fun g : t ↦ g.val ^ ((k + 1) * N)) = ⊤ := by
     have := Ideal.span_pow_eq_top (t : Set R) ht ((k + 1) * N)
     rwa [Set.image_eq_range] at this
   obtain ⟨d, hd⟩ := (Submodule.mem_span_range_iff_exists_fun R).mp
     ((Ideal.eq_top_iff_one _).mp hspanKN)
   refine ⟨x, sub_eq_zero.mp ?_⟩
   calc
-    x ^ (k + 1) - r = (x ^ (k + 1) - r) * ∑ g : t, d g • g.1 ^ ((k + 1) * N) := by rw [hd, mul_one]
-    _ = ∑ g : t, d g * ((x ^ (k + 1) - r) * g.1 ^ ((k + 1) * N)) := by
+    x ^ (k + 1) - r = (x ^ (k + 1) - r) * ∑ g : t, d g • g.val ^ ((k + 1) * N) := by
+      rw [hd, mul_one]
+    _ = ∑ g : t, d g * ((x ^ (k + 1) - r) * g.val ^ ((k + 1) * N)) := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun g _ ↦ ?_
       rw [smul_eq_mul]; ring
@@ -446,7 +437,7 @@ theorem perfectRing_tfae_atPrime (p : ℕ) :
               rw [mul_pow, pow_succ, mul_assoc]
             _ = (c : R) ^ k * ((c : R) * (r * (m : R) ^ (k + 1))) := by rw [hc]
             _ = r * ((c : R) * (m : R)) ^ (k + 1) := by rw [mul_pow, pow_succ (c : R) k]; ring⟩
-        exact (c * m).2 (hle (Ideal.subset_span hmem))
+        exact (c * m).property (hle (Ideal.subset_span hmem))
       exact surj_pow_of_span_pow_root hinj hs fun f ⟨b, hb⟩ ↦ ⟨1, b, by simpa using hb⟩
   tfae_finish
 
@@ -669,7 +660,7 @@ theorem Subring.le_perfectCoreSubring_of_perfectRing {R : Type*} [CommRing R] {p
   refine fun x hx ↦ mem_perfectCoreSubring.mpr fun n ↦ ?_
   obtain ⟨y, hy⟩ := (PerfectRing.bijective_frobenius (R := S) (p := p)).2.iterate n ⟨x, hx⟩
   rw [pow_iterate] at hy
-  exact ⟨y.1, congrArg Subtype.val hy⟩
+  exact ⟨y.val, congrArg Subtype.val hy⟩
 
 end PerfectCore
 
@@ -757,7 +748,7 @@ theorem bijective_of_iff :
     Function.Bijective (TauCeti.ColimitPerfection.of R p hR) ↔ PerfectRing R p :=
   ⟨fun h ↦ RingEquiv.perfectRing
       (RingEquiv.ofBijective (TauCeti.ColimitPerfection.of R p hR) h).symm p,
-    fun _ ↦ TauCeti.ColimitPerfection.bijective_of R p hR⟩
+    fun _ ↦ TauCeti.ColimitPerfection.of_bijective R p hR⟩
 
 /-- For any commutative ring `R` in which the prime `p` vanishes, the kernel of the canonical map
 `TauCeti.ColimitPerfection.of R p hR` equals `nilradical R`. -/

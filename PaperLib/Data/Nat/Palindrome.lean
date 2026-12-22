@@ -28,6 +28,11 @@ palindrome-preserving symmetric block updates.
 * `Nat.digitSlice`, `Nat.digitRev`, `Nat.setDigitSlice`, `Nat.setSymmetricSlice`: arbitrary-offset
   width-`w` radix-`b` slice extraction, width-`w` digit reversal, single-block update, and
   mirrored block update preserving `basePalindromesOfLength b n`.
+
+## References
+
+* Dmitrii Zakharov, *Most integers are not a sum of two palindromes*, arXiv:2402.10808 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,7 +285,7 @@ def basePalindromeHalfWordEquiv {b n : ℕ} (hb : 2 ≤ b) (hn : 1 ≤ n) :
     {a // a ∈ basePalindromesOfLength b n} ≃ Fin (b - 1) × (Fin ((n - 1) / 2) → Fin b) where
   toFun p :=
     (⟨p.val % b - 1, by
-        have hp := ((mem_basePalindromesOfLength_iff_isBasePalindrome hb hn).mp p.2).1
+        have hp := ((mem_basePalindromesOfLength_iff_isBasePalindrome hb hn).mp p.property).1
         have hnz := hp.mod_ne_zero
         have hlt := mod_lt p.val (by omega : 0 < b)
         omega⟩,
@@ -289,8 +294,8 @@ def basePalindromeHalfWordEquiv {b n : ℕ} (hb : 2 ≤ b) (hn : 1 ≤ n) :
   left_inv p := by
     apply Subtype.ext
     have hb0 : 0 < b := by omega
-    obtain ⟨_, hp_hi, hp_sym⟩ := (mem_basePalindromesOfLength_iff_digits_symm hb hn).mp p.2
-    have hp_pal := ((mem_basePalindromesOfLength_iff_isBasePalindrome hb hn).mp p.2).1
+    obtain ⟨_, hp_hi, hp_sym⟩ := (mem_basePalindromesOfLength_iff_digits_symm hb hn).mp p.property
+    have hp_pal := ((mem_basePalindromesOfLength_iff_isBasePalindrome hb hn).mp p.property).1
     have hnz : p.val % b ≠ 0 := hp_pal.mod_ne_zero
     set cf : Fin (b - 1) × (Fin ((n - 1) / 2) → Fin b) :=
       (⟨p.val % b - 1, by have := mod_lt p.val hb0; omega⟩,

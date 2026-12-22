@@ -51,6 +51,11 @@ $1 \le i \le t$.
   `Polynomial.cauchy_ostrovsky`
 * `Polynomial.cauchyOstrovsky_witness_fib`, `Polynomial.cauchyOstrovsky_witness_two`,
   `Polynomial.not_isUniqueSimpleDominantRoot_cauchyOstrovskyPoly_gcd_two`
+
+## References
+
+* Nathan Fox, *Connecting Slow Solutions to Nested Recurrences with Linear Recurrent Sequences*,
+  arXiv:2203.09340 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -804,10 +804,10 @@ theorem plaqueSeparatrices_map (F : SingularFoliation S) (e : S ≃ₜ S') (U : 
 /-- Canonical bijection between local plaque separatrices of `F` and `F.map e`. -/
 def plaqueSeparatricesMapEquiv (F : SingularFoliation S) (e : S ≃ₜ S') (U : Set S) (x : S) :
     F.plaqueSeparatrices U x ≃ (F.map e).plaqueSeparatrices (e '' U) (e x) where
-  toFun C := ⟨e '' C.1, by rw [plaqueSeparatrices_map]; exact ⟨C.1, C.2, rfl⟩⟩
-  invFun C' := ⟨e.symm '' C'.1, by
-    have hm : C'.1 ∈ Set.image e '' F.plaqueSeparatrices U x := by
-      rw [← plaqueSeparatrices_map]; exact C'.2
+  toFun C := ⟨e '' C.val, by rw [plaqueSeparatrices_map]; exact ⟨C.val, C.property, rfl⟩⟩
+  invFun C' := ⟨e.symm '' C'.val, by
+    have hm : C'.val ∈ Set.image e '' F.plaqueSeparatrices U x := by
+      rw [← plaqueSeparatrices_map]; exact C'.property
     rcases hm with ⟨C, hC, hCe⟩
     simpa [← hCe, Set.image_image] using hC⟩
   left_inv C := Subtype.ext (by simp [Set.image_image])
@@ -1260,7 +1260,7 @@ theorem eulerPoincareSum_eq_four_sub_four_mul_genus {g : ℕ}
 then its singular set `Sing(F)` is nonempty. -/
 theorem singularities_nonempty_of_eulerChar_eq_two (hχ : C.eulerChar = 2) :
     F.singularities.Nonempty := by
-  refine Set.nonempty_iff_ne_empty.mpr fun hemp ↦ ?_
+  refine Set.ne_empty_iff_nonempty.mp fun hemp ↦ ?_
   have hsum := C.two_mul_eulerChar_eq_eulerPoincareSum
   rw [hχ, F.eulerPoincareSum_of_singularities_eq_empty hemp] at hsum; omega
 
@@ -1281,7 +1281,7 @@ theorem singularities_eq_empty_of_eulerChar_eq_zero (hχ : C.eulerChar = 0)
     F.singularities = ∅ := by
   classical
   by_contra hne
-  obtain ⟨s₀, hs₀⟩ := Set.nonempty_iff_ne_empty.mpr hne
+  obtain ⟨s₀, hs₀⟩ := Set.ne_empty_iff_nonempty.mp hne
   have hs₀_fin := F.finite_singularities.mem_toFinset.mpr hs₀
   have hsum := C.two_mul_eulerChar_eq_eulerPoincareSum
   rw [hχ, F.eulerPoincareSum_def, ← Finset.add_sum_erase _ _ hs₀_fin] at hsum
@@ -1400,8 +1400,8 @@ private def discreteLineFoliation (a b : ℝ) : SingularFoliation (ℝ × ℝ) w
     ⟨fun h ↦ by dsimp at h hy ⊢; linarith, fun h ↦ by dsimp at h hy ⊢; linarith⟩
   isPathConnected_leaf p := ⟨p, by simp, fun {q} (hq : a * (q.1 - p.1) + b * (q.2 - p.2) = 0) ↦
     ⟨{ toFun := fun t ↦ (p.1 + (t : ℝ) * (q.1 - p.1), p.2 + (t : ℝ) * (q.2 - p.2))
-       continuous_toFun := (continuous_const.add (continuous_subtype_val.mul
-         continuous_const)).prodMk (continuous_const.add (continuous_subtype_val.mul
+       continuous_toFun := (continuous_const.add (continuous_subtypeVal.mul
+         continuous_const)).prodMk (continuous_const.add (continuous_subtypeVal.mul
            continuous_const))
        source' := by simp
        target' := by simp }, fun t ↦ by

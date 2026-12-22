@@ -36,6 +36,11 @@ from `Language.presburger`, and general first-order non-isolation persistence.
 - `FirstOrder.Language.Theory.IsIsolatedType`, `FirstOrder.Language.Theory.isIsolatedType_def`,
   `FirstOrder.Language.Theory.isIsolatedType_iff`,
   `FirstOrder.Language.Theory.not_isIsolatedType_insert`.
+
+## References
+
+* Konstantin Kovalyov, *Axiomatization of Büchi arithmetic*, arXiv:2411.03043 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

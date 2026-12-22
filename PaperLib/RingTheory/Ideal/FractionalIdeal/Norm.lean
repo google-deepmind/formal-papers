@@ -316,10 +316,11 @@ theorem relNorm_ringEquivOfRingEquiv (σ : S ≃ₐ[R] S') (I : FractionalIdeal 
   nth_rw 1 [eq_num_div_span_den I]
   rw [map_div₀, map_div₀, ringEquivOfRingEquiv_coeIdeal, ringEquivOfRingEquiv_coeIdeal,
     relNorm_coeIdeal, relNorm_coeIdeal]
-  change (Ideal.relNorm R (Ideal.map σ I.num) : FractionalIdeal R⁰ K) /
-    (Ideal.relNorm R (Ideal.map σ (Ideal.span {(I.den : S)})) : FractionalIdeal R⁰ K) = _
-  rw [Ideal.relNorm_map_algEquiv, Ideal.relNorm_map_algEquiv, ← relNorm_coeIdeal (L := L),
-    ← relNorm_coeIdeal (L := L), ← map_div₀, ← eq_num_div_span_den]
+  have hmap (J : Ideal S) :
+      Ideal.map (σ.toRingEquiv : S →+* S') J = Ideal.map (σ : S →+* S') J :=
+    congrArg (Ideal.map · J) (RingHom.ext fun _ ↦ rfl)
+  rw [hmap, hmap, Ideal.relNorm_map_algEquiv, Ideal.relNorm_map_algEquiv,
+    ← relNorm_coeIdeal (L := L), ← relNorm_coeIdeal (L := L), ← map_div₀, ← eq_num_div_span_den]
 
 /-- Compatibility of `PaperLib.FractionalIdeal.relNorm` with `FractionalIdeal.canonicalEquiv` when
 changing the target fraction field of $R$. -/
@@ -569,17 +570,17 @@ private lemma mk_units_relNorm_fractionRing (uF : (FractionalIdeal S⁰ (Fractio
       (Units.map (FractionalIdeal.relNorm R (FractionRing R)
         (L := FractionRing S)).toMonoidHom uF) =
       ClassGroup.relNorm R (ClassGroup.mk (FractionRing S) uF) := by
-  let d : S⁰ := uF.1.den
+  let d : S⁰ := uF.val.den
   let J : (Ideal S)⁰ :=
-    ⟨ClassGroup.integralRep uF.1, ClassGroup.integralRep_mem_nonZeroDivisors uF.ne_zero⟩
+    ⟨ClassGroup.integralRep uF.val, ClassGroup.integralRep_mem_nonZeroDivisors uF.ne_zero⟩
   have hd_ne : algebraMap S (FractionRing S) (d : S) ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.2
+    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors d.property
   let ud : (FractionalIdeal S⁰ (FractionRing S))ˣ :=
     toPrincipalIdeal S (FractionRing S) (Units.mk0 _ hd_ne)
   have huF_eq : ud * uF = FractionalIdeal.mk0 (FractionRing S) J := by
     refine Units.ext ?_
     rw [Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, FractionalIdeal.coe_mk0]
-    exact FractionalIdeal.den_mul_self_eq_num' S⁰ (FractionRing S) uF.1
+    exact FractionalIdeal.den_mul_self_eq_num' S⁰ (FractionRing S) uF.val
   rw [← ClassGroup.mk0_integralRep uF, ClassGroup.relNorm_mk0,
     ← ClassGroup.mk_mk0 (FractionRing R)]
   let _ := FractionRing.liftAlgebra R (FractionRing S)

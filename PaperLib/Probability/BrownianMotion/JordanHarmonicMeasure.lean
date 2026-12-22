@@ -11,6 +11,7 @@ public import PaperLib.Probability.BrownianMotion.Planar.GaussianOverlap
 public import Mathlib.Analysis.InnerProductSpace.Harmonic.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Domain
+public import TauCeti.Probability.BrownianMotion.Vector.Basic
 
 import Mathlib.Analysis.Complex.Harmonic.Analytic
 import Mathlib.Analysis.Complex.Harmonic.Poisson
@@ -57,10 +58,16 @@ the Poisson-type solution and uniqueness of the Dirichlet problem on `𝒰`, and
   `ProbabilityTheory.continuousOn_if_mem_integral_jordanHarmonicMeasure`,
   `ProbabilityTheory.eqOn_integral_jordanHarmonicMeasure_of_harmonicOnNhd`: Dirichlet problem
   representation and uniqueness on Jordan domains.
-* `ProbabilityTheory.IsIndepBrownian.map_stopped_firstExitTime_eq_jordanHarmonicMeasure`,
-  `ProbabilityTheory.IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_jordan`: identification of
-  planar Brownian exit distribution on Jordan domains with `jordanHarmonicMeasure`.
+* `TauCeti.Probability.IsBrownianVector.map_stopped_firstExitTime_eq_jordanHarmonicMeasure`,
+  `TauCeti.Probability.IsBrownianVector.integral_stopped_eq_of_harmonicOnNhd_jordan`:
+  identification of planar Brownian exit distribution on Jordan domains with
+  `jordanHarmonicMeasure`.
 * `ProbabilityTheory.jordanHarmonicMeasure_ball_zero_one_zero`: unit-disk normalization witness.
+
+## References
+
+* Shannon Starr, Erik Wu, *Online minimum search for Brownian motion and the Cauchy process:
+  Multiple approaches*, arXiv:2312.17705 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -547,9 +554,9 @@ private lemma aestronglyMeasurable_jordanHarmonicMeasure_iff {F : Type*} [Topolo
         (he.symm ⟨y, by rwa [hφ.bijOn_ball.image_eq]⟩ : ℂ) else 0) (closure 𝒰) := by
       rw [continuousOn_iff_continuous_domRestrict]
       have hc : Continuous (fun y : closure 𝒰 ↦
-          (he.symm ⟨y.1, by have := y.2; rwa [hφ.bijOn_ball.image_eq]⟩ : ℂ)) :=
-        continuous_subtype_val.comp (he.symm.continuous.comp
-          (Continuous.subtype_mk continuous_subtype_val _))
+          (he.symm ⟨y.val, by have := y.property; rwa [hφ.bijOn_ball.image_eq]⟩ : ℂ)) :=
+        continuous_subtypeVal.comp (he.symm.continuous.comp
+          (Continuous.subtype_mk continuous_subtypeVal _))
       exact hc.congr fun y ↦ by simp
     refine hinv.congr fun y hy ↦ ?_
     have hmem : y ∈ closure (φ '' ball 0 1) := by rwa [hφ.bijOn_ball.image_eq]
@@ -832,16 +839,16 @@ theorem tendsto_integral_jordanHarmonicMeasure_frontier {𝒰 : Set ℂ}
     classical
     refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
     · have hcont_sub : Continuous (fun y : closure (φ '' ball 0 1) ↦ (he.symm y : ℂ)) :=
-        continuous_subtype_val.comp he.symm.continuous
+        continuous_subtypeVal.comp he.symm.continuous
       have hcont_at : Tendsto (fun z : ℂ ↦ if h : z ∈ closure (φ '' ball 0 1) then
           (he.symm ⟨z, h⟩ : ℂ) else 0) (𝓝[𝒰] ζ) (𝓝 w₀) := by
         have hcont_on : ContinuousOn (fun z : ℂ ↦ if h : z ∈ closure (φ '' ball 0 1) then
             (he.symm ⟨z, h⟩ : ℂ) else 0) (closure (φ '' ball 0 1)) := by
           rw [continuousOn_iff_continuous_domRestrict]
           exact hcont_sub.congr fun y ↦ by
-            have hy2 : y.1 ∈ closure (φ '' ball 0 1) := y.2
+            have hy2 : y.val ∈ closure (φ '' ball 0 1) := y.property
             change (he.symm y : ℂ) =
-              if h : y.1 ∈ closure (φ '' ball 0 1) then (he.symm ⟨y.1, h⟩ : ℂ) else 0
+              if h : y.val ∈ closure (φ '' ball 0 1) then (he.symm ⟨y.val, h⟩ : ℂ) else 0
             split_ifs
             rfl
         have hsub : 𝒰 ⊆ closure (φ '' ball 0 1) := by
@@ -952,18 +959,26 @@ theorem eqOn_integral_jordanHarmonicMeasure_of_harmonicOnNhd {𝒰 : Set ℂ}
   rw [← hP]
   exact (integral_jordanHarmonicMeasure_eq_planarPoissonIntegral hφ huf_cont hz).symm
 
+end DirichletAndBrownianExit
+
+end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+section BrownianExit
+
 /-- **Brownian exit law from a Jordan domain**: for a 2D independent Brownian motion
 `W : Fin 2 → ℝ≥0 → Ω → ℝ` under `P`, a Jordan domain `𝒰 ⊆ ℂ`, and an interior starting point
 `z ∈ 𝒰`, the exit distribution of `X t ω := z + Complex.complexToEuclidean2.symm (planarBM W t ω)`
 from `𝒰` equals `jordanHarmonicMeasure 𝒰 z`. -/
-theorem IsIndepBrownian.map_stopped_firstExitTime_eq_jordanHarmonicMeasure {Ω : Type*}
+theorem IsBrownianVector.map_stopped_firstExitTime_eq_jordanHarmonicMeasure {Ω : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepBrownian W P) {𝒰 : Set ℂ} (h𝒰 : TauCeti.IsJordanDomain 𝒰) {z : ℂ}
+    (hW : IsBrownianVector W P) {𝒰 : Set ℂ} (h𝒰 : TauCeti.IsJordanDomain 𝒰) {z : ℂ}
     (hz : z ∈ 𝒰) :
     P.map (fun ω ↦ z + Complex.complexToEuclidean2.symm (planarBM W
       ((firstExitTime (fun t ω' ↦ z + Complex.complexToEuclidean2.symm (planarBM W t ω'))
         𝒰 ω).untopD 0) ω)) = jordanHarmonicMeasure 𝒰 z := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, hW'_ind, hW'_filt, hW'_cont, hW'_zero, hW'_meas, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let zE : EuclideanSpace ℝ (Fin 2) := Complex.complexToEuclidean2 z
@@ -1213,17 +1228,17 @@ theorem IsIndepBrownian.map_stopped_firstExitTime_eq_jordanHarmonicMeasure {Ω :
   exact tendsto_nhds_unique (htend_int.congr hconst_int) tendsto_const_nhds
 
 /-- **Harmonic expectation formula on Jordan domains**: for `u` harmonic on `𝒰` and continuous on
-`closure 𝒰`, `z ∈ 𝒰`, and `IsIndepBrownian W P`, the stopped expectation of `u` at exit from `𝒰`
+`closure 𝒰`, `z ∈ 𝒰`, and `IsBrownianVector W P`, the stopped expectation of `u` at exit from `𝒰`
 equals `u z`. -/
-theorem IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_jordan {Ω : Type*}
+theorem IsBrownianVector.integral_stopped_eq_of_harmonicOnNhd_jordan {Ω : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} {W : Fin 2 → ℝ≥0 → Ω → ℝ}
-    (hW : IsIndepBrownian W P) {𝒰 : Set ℂ} (h𝒰 : TauCeti.IsJordanDomain 𝒰) {z : ℂ}
+    (hW : IsBrownianVector W P) {𝒰 : Set ℂ} (h𝒰 : TauCeti.IsJordanDomain 𝒰) {z : ℂ}
     (hz : z ∈ 𝒰) {u : ℂ → ℝ} (hu_harm : HarmonicOnNhd u 𝒰)
     (hu_cont : ContinuousOn u (closure 𝒰)) :
     ∫ ω, u (z + Complex.complexToEuclidean2.symm (planarBM W
       ((firstExitTime (fun t ω' ↦ z + Complex.complexToEuclidean2.symm (planarBM W t ω'))
         𝒰 ω).untopD 0) ω)) ∂P = u z := by
-  have := hW.toIsIndepPreBrownian.isProbabilityMeasure
+  have := hW.toIsPreBrownianVector.isProbabilityMeasure
   obtain ⟨W', ℱ, hW'_ind, hW'_filt, hW'_cont, hW'_zero, _, hWW'⟩ :=
     hW.exists_clean_filtered_version
   let zE : EuclideanSpace ℝ (Fin 2) := Complex.complexToEuclidean2 z
@@ -1271,7 +1286,11 @@ theorem IsIndepBrownian.integral_stopped_eq_of_harmonicOnNhd_jordan {Ω : Type*}
   exact (eqOn_integral_jordanHarmonicMeasure_of_harmonicOnNhd h𝒰 hu_harm hu_cont
     (fun _ _ ↦ rfl) hz).symm
 
-end DirichletAndBrownianExit
+end BrownianExit
+
+end TauCeti.Probability
+
+namespace ProbabilityTheory
 
 /-! ### 5. Concrete Non-Vacuity Witness on the Unit Disk -/
 
@@ -1292,7 +1311,7 @@ theorem piGluedWienerProcess_stopped_ball_zero_one_eq_unitCircleMeasure :
         ((firstExitTime (fun t ω' ↦ Complex.complexToEuclidean2.symm
           (planarBM (piGluedWienerProcess (Fin 2)) t ω')) (ball (0 : ℂ) 1) ω).untopD 0) ω)) =
       Complex.unitCircleMeasure := by
-  have h := (isIndepBrownian_piGluedWienerProcess (Fin 2))
+  have h := (isBrownianVector_piGluedWienerProcess (Fin 2))
     |>.map_stopped_firstExitTime_eq_jordanHarmonicMeasure
       (TauCeti.isJordanDomain_ball (0 : ℂ) one_pos) (mem_ball_self zero_lt_one)
   simpa [zero_add, jordanHarmonicMeasure_ball_zero_one_zero] using h

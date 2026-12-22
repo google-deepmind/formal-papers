@@ -65,6 +65,11 @@ All declarations below are in the `SimpleGraph` namespace:
   `ErdosFaberLovaszConjecture`, `erdosFaberLovaszConjecture_def`.
 - `IsLinearNCliqueFamily.colorable_induce_sharedVertices_of_hasSharedMultiplicityTwo_via_vizing`,
   `IsLinearNCliqueFamily.chromaticNumber_eq_of_hasSharedMultiplicityTwo_via_vizing`.
+
+## References
+
+* John Baptist Gauci, Jean Paul Zerafa, *The Erd\H{o}s--Faber--Lov\'{a}sz Conjecture revisited*,
+  arXiv:2103.00875 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,19 +319,19 @@ private lemma mem_sharedEdge_iff_mem {n : ℕ} (Q : Fin n → Finset V) {v : V}
   · exact hv.choose_spec.choose_spec.2.2
 
 private lemma sharedEdge_injOn (hQ : G.IsLinearNCliqueFamily Q) :
-    Set.InjOn (fun v : sharedVertices Q ↦ sharedEdge Q v.2) Set.univ := by
+    Set.InjOn (fun v : sharedVertices Q ↦ sharedEdge Q v.property) Set.univ := by
   intro u _ v _ huv
-  have hval : (sharedEdge Q u.2 : Sym2 (Fin n)) = (sharedEdge Q v.2 : Sym2 (Fin n)) :=
+  have hval : (sharedEdge Q u.property : Sym2 (Fin n)) = (sharedEdge Q v.property : Sym2 (Fin n)) :=
     congrArg Subtype.val huv
-  let iu := u.2.choose
-  let ju := u.2.choose_spec.choose
-  have hne : iu ≠ ju := u.2.choose_spec.choose_spec.1
-  have hiu_v : v.1 ∈ Q iu :=
-    mem_sharedEdge_iff_mem Q v.2 (hval ▸ by simp [sharedEdge, iu])
-  have hju_v : v.1 ∈ Q ju :=
-    mem_sharedEdge_iff_mem Q v.2 (hval ▸ by simp [sharedEdge, ju])
+  let iu := u.property.choose
+  let ju := u.property.choose_spec.choose
+  have hne : iu ≠ ju := u.property.choose_spec.choose_spec.1
+  have hiu_v : v.val ∈ Q iu :=
+    mem_sharedEdge_iff_mem Q v.property (hval ▸ by simp [sharedEdge, iu])
+  have hju_v : v.val ∈ Q ju :=
+    mem_sharedEdge_iff_mem Q v.property (hval ▸ by simp [sharedEdge, ju])
   exact Subtype.ext (hQ.inter_subsingleton hne
-    ⟨u.2.choose_spec.choose_spec.2.1, u.2.choose_spec.choose_spec.2.2⟩ ⟨hiu_v, hju_v⟩)
+    ⟨u.property.choose_spec.choose_spec.2.1, u.property.choose_spec.choose_spec.2.2⟩ ⟨hiu_v, hju_v⟩)
 
 private lemma ncard_edgeSet_top_fin (m : ℕ) :
     ((⊤ : SimpleGraph (Fin m)).edgeSet).ncard = m.choose 2 := by
@@ -341,7 +346,7 @@ theorem IsLinearNCliqueFamily.ncard_sharedVertices_le_choose_two
   have hfin : Finite V := hQ.finite_vertices
   have hfintype_S : Fintype (sharedVertices Q) := Fintype.ofFinite _
   have hfintype_E : Fintype ((⊤ : SimpleGraph (Fin n)).edgeSet) := Fintype.ofFinite _
-  let f : sharedVertices Q → (⊤ : SimpleGraph (Fin n)).edgeSet := fun v ↦ sharedEdge Q v.2
+  let f : sharedVertices Q → (⊤ : SimpleGraph (Fin n)).edgeSet := fun v ↦ sharedEdge Q v.property
   have hinj : Function.Injective f := fun u v h ↦
     sharedEdge_injOn hQ (Set.mem_univ u) (Set.mem_univ v) h
   rw [← Nat.card_coe_set_eq, ← ncard_edgeSet_top_fin n, ← Nat.card_coe_set_eq]
@@ -405,7 +410,7 @@ theorem IsLinearNCliqueFamily.ncard_sharedVertices_eq_choose_two_iff
       HasSharedMultiplicityTwo Q ∧
         ∀ i j : Fin n, i ≠ j → ((Q i : Set V) ∩ (Q j : Set V)).Nonempty := by
   have hfinV : Finite V := hQ.finite_vertices
-  let f : sharedVertices Q → (⊤ : SimpleGraph (Fin n)).edgeSet := fun v ↦ sharedEdge Q v.2
+  let f : sharedVertices Q → (⊤ : SimpleGraph (Fin n)).edgeSet := fun v ↦ sharedEdge Q v.property
   have hinj : Function.Injective f := fun u v h ↦
     sharedEdge_injOn hQ (Set.mem_univ u) (Set.mem_univ v) h
   have hcard_S : Nat.card (sharedVertices Q) = (sharedVertices Q).ncard :=
@@ -449,20 +454,20 @@ theorem IsLinearNCliqueFamily.ncard_sharedVertices_eq_choose_two_iff
           · exact mem_cliqueIndices.mp hb
       obtain ⟨e, hne_f, hmem_e⟩ := hex
       obtain ⟨w, hw_eq⟩ := hbij.2 e
-      have hw_ne : w.1 ≠ v := fun heq_w ↦ hne_f (hw_eq ▸ congrArg f (Subtype.ext heq_w))
-      let iw := w.2.choose
-      let jw := w.2.choose_spec.choose
+      have hw_ne : w.val ≠ v := fun heq_w ↦ hne_f (hw_eq ▸ congrArg f (Subtype.ext heq_w))
+      let iw := w.property.choose
+      let jw := w.property.choose_spec.choose
       have hiw_mem : iw ∈ (e : Sym2 (Fin n)) := by
         rw [← hw_eq]; simp [f, sharedEdge, iw]
       have hjw_mem : jw ∈ (e : Sym2 (Fin n)) := by
         rw [← hw_eq]; simp [f, sharedEdge, jw]
-      exact hw_ne (hQ.inter_subsingleton w.2.choose_spec.choose_spec.1
-        ⟨w.2.choose_spec.choose_spec.2.1, w.2.choose_spec.choose_spec.2.2⟩
+      exact hw_ne (hQ.inter_subsingleton w.property.choose_spec.choose_spec.1
+        ⟨w.property.choose_spec.choose_spec.2.1, w.property.choose_spec.choose_spec.2.2⟩
         ⟨hmem_e iw hiw_mem, hmem_e jw hjw_mem⟩)
     · obtain ⟨v, hv⟩ := hbij.2 ⟨s(i, j), hij⟩
-      have hval : (sharedEdge Q v.2 : Sym2 (Fin n)) = s(i, j) := congrArg Subtype.val hv
-      exact ⟨v.1, mem_sharedEdge_iff_mem Q v.2 (hval ▸ Sym2.mem_mk_left i j),
-        mem_sharedEdge_iff_mem Q v.2 (hval ▸ Sym2.mem_mk_right i j)⟩
+      have hval : (sharedEdge Q v.property : Sym2 (Fin n)) = s(i, j) := congrArg Subtype.val hv
+      exact ⟨v.val, mem_sharedEdge_iff_mem Q v.property (hval ▸ Sym2.mem_mk_left i j),
+        mem_sharedEdge_iff_mem Q v.property (hval ▸ Sym2.mem_mk_right i j)⟩
   · rintro ⟨hmult, hinter⟩
     have hsurj : Function.Surjective f := by
       rintro ⟨e, he⟩
@@ -502,16 +507,16 @@ theorem IsLinearNCliqueFamily.colorable_of_colorable_induce_sharedVertices
   let Si : Fin n → Finset V := fun i ↦ (Q i).filter (fun v ↦ v ∈ sharedVertices Q)
   let Ui : Fin n → Finset V := fun i ↦ (Q i).filter (fun v ↦ v ∈ unsharedVertices Q)
   let usedColors : Fin n → Finset (Fin n) :=
-    fun i ↦ (Si i).attach.image fun v ↦ c₀ ⟨v.1, (Finset.mem_filter.mp v.2).2⟩
+    fun i ↦ (Si i).attach.image fun v ↦ c₀ ⟨v.val, (Finset.mem_filter.mp v.property).2⟩
   let unusedColors : Fin n → Finset (Fin n) := fun i ↦ (usedColors i)ᶜ
   have hc₀_inj : ∀ i : Fin n,
-      Function.Injective (fun v : Si i ↦ c₀ ⟨v.1, (Finset.mem_filter.mp v.2).2⟩) := by
+      Function.Injective (fun v : Si i ↦ c₀ ⟨v.val, (Finset.mem_filter.mp v.property).2⟩) := by
     intro i u v huv
     by_contra hne
-    have hne_val : u.1 ≠ v.1 := fun h ↦ hne (Subtype.ext h)
+    have hne_val : u.val ≠ v.val := fun h ↦ hne (Subtype.ext h)
     have hadj : (G.induce (sharedVertices Q)).Adj
-        ⟨u.1, (Finset.mem_filter.mp u.2).2⟩ ⟨v.1, (Finset.mem_filter.mp v.2).2⟩ :=
-      hQ.isClique i (Finset.mem_filter.mp u.2).1 (Finset.mem_filter.mp v.2).1 hne_val
+        ⟨u.val, (Finset.mem_filter.mp u.property).2⟩ ⟨v.val, (Finset.mem_filter.mp v.property).2⟩ :=
+      hQ.isClique i (Finset.mem_filter.mp u.property).1 (Finset.mem_filter.mp v.property).1 hne_val
     exact c₀.valid hadj huv
   have hcard_used : ∀ i : Fin n, (usedColors i).card = (Si i).card := fun i ↦ by
     dsimp only [usedColors]
@@ -527,11 +532,11 @@ theorem IsLinearNCliqueFamily.colorable_of_colorable_induce_sharedVertices
     omega
   let φ : ∀ i : Fin n, Ui i ≃ unusedColors i := fun i ↦ Fintype.equivOfCardEq (hcard_unused i)
   let colFun : ∀ i : Fin n, V → Fin n := fun i v ↦
-    if hv : v ∈ Ui i then (φ i ⟨v, hv⟩).1 else ⟨0, Fin.pos i⟩
+    if hv : v ∈ Ui i then (φ i ⟨v, hv⟩).val else ⟨0, Fin.pos i⟩
   have hcolFun_mem : ∀ {i : Fin n} {v : V} (hv : v ∈ Ui i),
       colFun i v ∈ unusedColors i := fun {i v} hv ↦ by
     simp only [colFun, hv, ↓reduceDIte]
-    exact (φ i ⟨v, hv⟩).2
+    exact (φ i ⟨v, hv⟩).property
   let idxOf : ∀ {v : V}, v ∈ unsharedVertices Q → Fin n :=
     fun hv ↦ (hQ.existsUnique_mem_of_mem_unsharedVertices hv).exists.choose
   have idxOf_mem : ∀ {v : V} (hv : v ∈ unsharedVertices Q), v ∈ Ui (idxOf hv) := fun hv ↦
@@ -686,7 +691,7 @@ theorem erdosFaberLovaszFor_two : ErdosFaberLovaszFor 2 := by
       Set.ncard_le_ncard (Set.insert_subset_iff.mpr ⟨hu, Set.singleton_subset_iff.mpr hv⟩)
     rw [Set.ncard_pair hne] at h2
     omega
-  have : Subsingleton (sharedVertices Q) := ⟨fun a b ↦ Subtype.ext (hsub a.2 b.2)⟩
+  have : Subsingleton (sharedVertices Q) := ⟨fun a b ↦ Subtype.ext (hsub a.property b.property)⟩
   exact ⟨Coloring.mk (fun _ ↦ 0) fun {u v} hadj ↦
     False.elim (G.ne_of_adj hadj (congrArg Subtype.val (Subsingleton.elim u v)))⟩
 
@@ -718,14 +723,14 @@ theorem IsLinearNCliqueFamily.colorable_induce_sharedVertices_of_hasSharedMultip
     (hQ : G.IsLinearNCliqueFamily Q) (hn : 1 ≤ n) (hmult : HasSharedMultiplicityTwo Q) :
     (G.induce (sharedVertices Q)).Colorable n := by
   have hmem_iff : ∀ v : sharedVertices Q, ∀ k : Fin n,
-      k ∈ (sharedEdge Q v.2 : Sym2 (Fin n)) ↔ v.1 ∈ Q k :=
-    fun v k ↦ mem_sharedEdge_iff_mem_of_hasSharedMultiplicityTwo Q hmult v.2 k
+      k ∈ (sharedEdge Q v.property : Sym2 (Fin n)) ↔ v.val ∈ Q k :=
+    fun v k ↦ mem_sharedEdge_iff_mem_of_hasSharedMultiplicityTwo Q hmult v.property k
   let φ : G.induce (sharedVertices Q) →g (⊤ : SimpleGraph (Fin n)).lineGraph :=
-    { toFun := fun v ↦ sharedEdge Q v.2
+    { toFun := fun v ↦ sharedEdge Q v.property
       map_rel' := by
         intro u v hadj
-        have hGadj : G.Adj u.1 v.1 := hadj
-        obtain ⟨huv, k, huk, hvk⟩ := (hQ.adj_iff u.1 v.1).mp hGadj
+        have hGadj : G.Adj u.val v.val := hadj
+        obtain ⟨huv, k, huk, hvk⟩ := (hQ.adj_iff u.val v.val).mp hGadj
         refine lineGraph_adj_iff_exists.mpr ⟨?_, k, (hmem_iff u k).mpr huk, (hmem_iff v k).mpr hvk⟩
         intro heq
         exact huv (congrArg Subtype.val

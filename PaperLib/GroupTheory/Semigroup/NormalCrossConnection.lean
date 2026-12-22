@@ -75,6 +75,8 @@ categories $C$ and $D$, formalized unconditionally under standard Lean axioms (`
 
 * K. S. S. Nambooripad, *Theory of Cross-Connections* (1994), Publication No. 28,
   Centre for Mathematical Sciences, Trivandrum, Sections I.3, III.4, and IV.1–IV.2.
+* A. Anju, P. G. Romeo, *Cross-connections of the normed algebra of finite rank bounded
+  operators on a Hilbert space*, arXiv:2606.17796 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -374,7 +376,8 @@ theorem isLocalIso_iff (F : C ⥤ D) :
       IsInclusionPreserving F ∧ F.Full ∧ F.Faithful ∧
         (∀ c : C, ∀ d : D, subLE d (F.obj c) → ∃ c' : C, subLE c' c ∧ F.obj c' = d) ∧
         (∀ {c a b : C}, subLE a c → subLE b c → subLE (F.obj a) (F.obj b) → subLE a b) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.isInclusionPreserving, h.full, h.faithful, h.surj_principalIdeal,
+      h.reflect_subLE_principalIdeal⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- Helper constructor for `IsLocalIso` when `F` globally reflects `subLE` on objects. -/
 theorem IsLocalIso.of_reflect_subLE {F : C ⥤ D} (hF : IsInclusionPreserving F)
@@ -570,7 +573,7 @@ attribute [instance] IsCrossConnection.isLocalIso
 /-- Characterization of `Semigroup.IsCrossConnection`. -/
 theorem isCrossConnection_iff (Γ : D ⥤ NormalDual C) :
     IsCrossConnection Γ ↔ IsLocalIso Γ ∧ ∀ c : C, ∃ d : D, c ∈ (Γ.obj d).mSet :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.isLocalIso, h.exists_mem_mSet⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
 
 end CrossConnectionDefs
 
@@ -602,13 +605,13 @@ $\Gamma : D \to N^* C$, sending $(c, d) \mapsto \Gamma(d)(c) \subseteq \widehat{
     apply Subtype.ext
     have hnat_eval := congrArg (fun φ : (Γ.obj p.2).toFunctor.obj q.1 ⟶
         (Γ.obj q.2).toFunctor.obj r.1 ↦
-      ((φ (((Γ.obj p.2).toFunctor.map f.1) x)).1 : Cone C)) ((Γ.map f.2).naturality g.1)
-    change ((Γ.map (f.2 ≫ g.2)).app r.1 (((Γ.obj p.2).toFunctor.map (f.1 ≫ g.1)) x)).1 =
+      ((φ (((Γ.obj p.2).toFunctor.map f.1) x)).val : Cone C)) ((Γ.map f.2).naturality g.1)
+    change ((Γ.map (f.2 ≫ g.2)).app r.1 (((Γ.obj p.2).toFunctor.map (f.1 ≫ g.1)) x)).val =
       ((Γ.map g.2).app r.1 (((Γ.obj q.2).toFunctor.map g.1)
-        ((Γ.map f.2).app q.1 (((Γ.obj p.2).toFunctor.map f.1) x)))).1
+        ((Γ.map f.2).app q.1 (((Γ.obj p.2).toFunctor.map f.1) x)))).val
     rw [Γ.map_comp, (Γ.obj p.2).toFunctor.map_comp]
     change ((Γ.map g.2).app r.1 ((Γ.map f.2).app r.1
-        (((Γ.obj p.2).toFunctor.map g.1) (((Γ.obj p.2).toFunctor.map f.1) x)))).1 = _
+        (((Γ.obj p.2).toFunctor.map g.1) (((Γ.obj p.2).toFunctor.map f.1) x)))).val = _
     have hnat' : (((Γ.map f.2).app r.1) (((Γ.obj p.2).toFunctor.map g.1)
           (((Γ.obj p.2).toFunctor.map f.1) x))) =
         ((Γ.obj q.2).toFunctor.map g.1) (((Γ.map f.2).app q.1)
@@ -625,8 +628,8 @@ theorem crossConnectionBifunctor_obj (Γ : D ⥤ NormalDual C) (p : C × D) :
 @[simp, grind =]
 theorem crossConnectionBifunctor_map_coe (Γ : D ⥤ NormalDual C) {p q : C × D}
     (f : p ⟶ q) (x : (Γ.obj p.2).carrier p.1) :
-    ((crossConnectionBifunctor Γ).map f x).1 =
-      (((Γ.map f.2).app q.1) (((Γ.obj p.2).toFunctor.map f.1) x)).1 := rfl
+    ((crossConnectionBifunctor Γ).map f x).val =
+      (((Γ.map f.2).app q.1) (((Γ.obj p.2).toFunctor.map f.1) x)).val := rfl
 
 end LeftBifunctor
 
@@ -654,13 +657,13 @@ $\Delta : C \to N^* D$, sending $(c, d) \mapsto \Delta(c)(d) \subseteq \widehat{
     apply Subtype.ext
     have hnat_eval := congrArg (fun φ : (Δ.obj p.1).toFunctor.obj q.2 ⟶
         (Δ.obj q.1).toFunctor.obj r.2 ↦
-      ((φ (((Δ.obj p.1).toFunctor.map f.2) y)).1 : Cone D)) ((Δ.map f.1).naturality g.2)
-    change ((Δ.map (f.1 ≫ g.1)).app r.2 (((Δ.obj p.1).toFunctor.map (f.2 ≫ g.2)) y)).1 =
+      ((φ (((Δ.obj p.1).toFunctor.map f.2) y)).val : Cone D)) ((Δ.map f.1).naturality g.2)
+    change ((Δ.map (f.1 ≫ g.1)).app r.2 (((Δ.obj p.1).toFunctor.map (f.2 ≫ g.2)) y)).val =
       ((Δ.map g.1).app r.2 (((Δ.obj q.1).toFunctor.map g.2)
-        ((Δ.map f.1).app q.2 (((Δ.obj p.1).toFunctor.map f.2) y)))).1
+        ((Δ.map f.1).app q.2 (((Δ.obj p.1).toFunctor.map f.2) y)))).val
     rw [Δ.map_comp, (Δ.obj p.1).toFunctor.map_comp]
     change ((Δ.map g.1).app r.2 ((Δ.map f.1).app r.2
-        (((Δ.obj p.1).toFunctor.map g.2) (((Δ.obj p.1).toFunctor.map f.2) y)))).1 = _
+        (((Δ.obj p.1).toFunctor.map g.2) (((Δ.obj p.1).toFunctor.map f.2) y)))).val = _
     have hnat' : (((Δ.map f.1).app r.2) (((Δ.obj p.1).toFunctor.map g.2)
           (((Δ.obj p.1).toFunctor.map f.2) y))) =
         ((Δ.obj q.1).toFunctor.map g.2) (((Δ.map f.1).app q.2)
@@ -677,8 +680,8 @@ theorem dualCrossConnectionBifunctor_obj (Δ : C ⥤ NormalDual D) (p : C × D) 
 @[simp, grind =]
 theorem dualCrossConnectionBifunctor_map_coe (Δ : C ⥤ NormalDual D) {p q : C × D}
     (f : p ⟶ q) (y : (Δ.obj p.1).carrier p.2) :
-    ((dualCrossConnectionBifunctor Δ).map f y).1 =
-      (((Δ.map f.1).app q.2) (((Δ.obj p.1).toFunctor.map f.2) y)).1 := rfl
+    ((dualCrossConnectionBifunctor Δ).map f y).val =
+      (((Δ.map f.1).app q.2) (((Δ.obj p.1).toFunctor.map f.2) y)).val := rfl
 
 end RightBifunctor
 
@@ -712,7 +715,7 @@ def LinkedCones {Γ : D' ⥤ NormalDual C'} {Δ : C' ⥤ NormalDual D'}
     (χ : crossConnectionBifunctor Γ ≅ dualCrossConnectionBifunctor Δ) :
     Set (Cone C' × (Cone D')ᵐᵒᵖ) :=
   {p | ∃ (c : C') (d : D') (hc : p.1 ∈ (Γ.obj d).carrier c),
-    (χ.hom.app (c, d) ⟨p.1, hc⟩).1 = p.2.unop}
+    (χ.hom.app (c, d) ⟨p.1, hc⟩).val = p.2.unop}
 
 /-- Characterization of membership in `Semigroup.LinkedCones`. -/
 @[simp, grind =]
@@ -721,7 +724,7 @@ theorem mem_linkedCones_iff {Γ : D' ⥤ NormalDual C'} {Δ : C' ⥤ NormalDual 
     {p : Cone C' × (Cone D')ᵐᵒᵖ} :
     p ∈ LinkedCones χ ↔
       ∃ (c : C') (d : D') (hc : p.1 ∈ (Γ.obj d).carrier c),
-        (χ.hom.app (c, d) ⟨p.1, hc⟩).1 = p.2.unop :=
+        (χ.hom.app (c, d) ⟨p.1, hc⟩).val = p.2.unop :=
   Iff.rfl
 
 /-- A cross-connection $\Delta : C' \to N^* D'$ together with a natural isomorphism
@@ -801,8 +804,8 @@ theorem not_isCrossConnection_const_nonemptySubCat_bool :
   have hiso_sU : IsIso (εF.app sU) := hd
   let k : sU ⟶ sF := εF.app sU ≫ eqToHom hεFv
   have hk_iso : IsIso k := inferInstance
-  have h1 : (k.hom ⟨false, Set.mem_univ _⟩).1 = false := (k.hom ⟨false, Set.mem_univ _⟩).2
-  have h2 : (k.hom ⟨true, Set.mem_univ _⟩).1 = false := (k.hom ⟨true, Set.mem_univ _⟩).2
+  have h1 : (k.hom ⟨false, Set.mem_univ _⟩).val = false := (k.hom ⟨false, Set.mem_univ _⟩).property
+  have h2 : (k.hom ⟨true, Set.mem_univ _⟩).val = false := (k.hom ⟨true, Set.mem_univ _⟩).property
   have hkk : k.hom ⟨false, Set.mem_univ _⟩ = k.hom ⟨true, Set.mem_univ _⟩ :=
     Subtype.ext (h1.trans h2.symm)
   have heq : (k ≫ inv k).hom ⟨false, Set.mem_univ _⟩ =

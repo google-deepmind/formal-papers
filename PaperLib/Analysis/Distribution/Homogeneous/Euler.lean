@@ -42,6 +42,11 @@ homogeneous distributions together with concrete non-vacuity and degree-separati
   `Distribution.lineDerivOp_one_delta_zero_ne_zero`, `Distribution.delta_zero_real_witness`,
   `Distribution.lineDerivOp_one_delta_zero_real_witness`: non-vacuity and degree-separation
   witnesses on the real line.
+
+## References
+
+* Ricardo Estrada, Kevin Kellinsky-Gonzalez, *Distributional point values and delta sequences*,
+  arXiv:2102.13641 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -215,13 +220,14 @@ degree of a positively homogeneous distribution `T` of degree `deg` to `deg + μ
 theorem IsPosHomogeneous.smulLeftCLM {hΩ : IsOpenCone Ω} {deg μ : ℝ}
     {g : E → ℝ} (hg : ContDiff ℝ n g) (hhom : ∀ ⦃r : ℝ⦄, 0 < r → ∀ x, g (r • x) = r ^ μ * g x)
     {T : 𝓓'^{n}(Ω, F)} (hT : IsPosHomogeneous hΩ deg T) :
-    IsPosHomogeneous hΩ (deg + μ) (smulLeftCLM hg T) := by
+    IsPosHomogeneous hΩ (deg + μ) (smulLeftCLM Ω F n g T) := by
   set d : ℝ := (Module.finrank ℝ E : ℝ)
   intro r hr
   ext φ
-  rw [dilateCLM_apply, smulLeftCLM_apply, TestFunction.smulLeftCLM_dilateCLM hg hhom hr,
-    map_smul, ← dilateCLM_apply hr.ne' (hΩ.mapsTo hr), hT hr]
-  simp only [smul_apply, smulLeftCLM_apply, smul_smul, ← Real.rpow_add hr]
+  rw [dilateCLM_apply, coe_smulLeftCLM, Function.comp_apply,
+    TestFunction.smulLeftCLM_dilateCLM hg hhom hr, map_smul,
+    ← dilateCLM_apply hr.ne' (hΩ.mapsTo hr), hT hr]
+  simp only [smul_apply, coe_smulLeftCLM, Function.comp_apply, smul_smul, ← Real.rpow_add hr]
   congr 2
   ring
 
@@ -248,17 +254,17 @@ theorem eulerOp_apply (T : 𝓓'(Ω, F)) (φ : 𝓓(Ω, ℝ)) :
 theorem eulerOp_eq_sum_basis [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ E) (T : 𝓓'(Ω, F)) :
     eulerOp T =
-      ∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff (∂_{b i} T) := by
+      ∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i)) (∂_{b i} T) := by
   ext φ
-  have hrhs : (∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+  have hrhs : (∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
       (∂_{b i} T)) φ =
-      ∑ i, -T (∂_{b i} (TestFunction.smulLeftCLM
-        (LinearMap.toContinuousLinearMap (b.coord i)).contDiff φ)) := by
-    rw [show (∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
-        (∂_{b i} T)) φ = ∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff
+      ∑ i, -T (∂_{b i} (TestFunction.smulLeftCLM Ω ℝ ⊤
+        (LinearMap.toContinuousLinearMap (b.coord i)) φ)) := by
+    rw [show (∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
+        (∂_{b i} T)) φ = ∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i))
         (∂_{b i} T) φ by simp]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [smulLeftCLM_apply, lineDerivOp_apply_apply, map_neg]
+    rw [coe_smulLeftCLM, Function.comp_apply, lineDerivOp_apply_apply, map_neg]
   rw [eulerOp_apply, hrhs, Finset.sum_neg_distrib, ← map_sum,
     TestFunction.sum_lineDerivOp_smulLeftCLM_coord b φ]
 
@@ -355,7 +361,7 @@ private theorem hasDerivAt_dilateInv_apply (hΩ : IsOpenCone Ω) (T : 𝓓'(Ω, 
   have hKΩ : (K : Set E) ⊆ Ω := by
     rintro _ ⟨⟨t, z⟩, ⟨ht, hz⟩, rfl⟩
     exact hΩ.mapsTo (inv_pos.2 (by linarith [ht.1])) (φ.tsupport_subset hz)
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le (K := K) hKΩ
+  obtain ⟨N, C, _, _, hT⟩ := T.exists_norm_apply_le (K := K) hKΩ
   have ht_pos : ∀ {h : ℝ}, ‖h‖ ≤ u / 4 → 0 < u + h := fun hh ↦ by
     rw [Real.norm_eq_abs, abs_le] at hh; linarith
   have ht_mem : ∀ {h : ℝ}, ‖h‖ ≤ u / 4 → u + h ∈ Icc (u / 2) (3 * u / 2) := fun hh ↦ by
@@ -425,7 +431,7 @@ private theorem hasDerivAt_dilateInv_apply (hΩ : IsOpenCone Ω) (T : 𝓓'(Ω, 
     filter_upwards [closedBall_mem_nhds (0 : ℝ) hu4_pos] with h hh using
       mem_closedBall_zero_iff.1 hh
   rw [hasDerivAt_iff_isLittleO_nhds_zero]
-  refine (isLittleO_apply_of_norm_iteratedFDeriv_le (R := R) hC hT ?_ fun i _ ε hε ↦ ?_).congr'
+  refine (isLittleO_apply_of_norm_iteratedFDeriv_le (R := R) hT ?_ fun i _ ε hε ↦ ?_).congr'
     ?_ EventuallyEq.rfl
   · filter_upwards [hδ'] with h hh
     have hsub1 := htsupp_dil (ht_mem hh) φ Subset.rfl
@@ -536,7 +542,7 @@ homogeneous of degree `deg` if and only if `∑ i, b_i^* (∂_{b_i} T) = deg •
 theorem isPosHomogeneous_iff_sum_basis_eq_smul [FiniteDimensional ℝ E] {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ E) (hΩ : IsOpenCone Ω) (deg : ℝ) (T : 𝓓'(Ω, F)) :
     IsPosHomogeneous hΩ deg T ↔
-      ∑ i, smulLeftCLM (LinearMap.toContinuousLinearMap (b.coord i)).contDiff (∂_{b i} T) =
+      ∑ i, smulLeftCLM Ω F ⊤ (LinearMap.toContinuousLinearMap (b.coord i)) (∂_{b i} T) =
         deg • T := by
   rw [← eulerOp_eq_sum_basis b T, isPosHomogeneous_iff_eulerOp_eq_smul]
 
@@ -563,7 +569,7 @@ private theorem bumpZeroTest_zero : bumpZeroTest (0 : ℝ) = 1 := by
   exact b.one_of_mem_closedBall (mem_closedBall_self zero_le_one)
 
 private def linearBumpZeroTest : 𝓓((⊤ : Opens ℝ), ℝ) :=
-  TestFunction.smulLeftCLM contDiff_id bumpZeroTest
+  TestFunction.smulLeftCLM (⊤ : Opens ℝ) ℝ ⊤ (id : ℝ → ℝ) bumpZeroTest
 
 private theorem lineDerivOp_one_linearBumpZeroTest_zero :
     (∂_{(1 : ℝ)} linearBumpZeroTest) (0 : ℝ) = 1 := by
@@ -572,7 +578,7 @@ private theorem lineDerivOp_one_linearBumpZeroTest_zero :
   have hev : (linearBumpZeroTest : ℝ → ℝ) =ᶠ[𝓝 (0 : ℝ)] id := by
     filter_upwards [closedBall_mem_nhds (0 : ℝ) zero_lt_one] with x hx
     have hbx : b x = 1 := b.one_of_mem_closedBall hx
-    rw [linearBumpZeroTest, TestFunction.smulLeftCLM_apply]
+    rw [linearBumpZeroTest, TestFunction.smulLeftCLM_apply contDiff_id]
     change x * b x = x
     rw [hbx, mul_one]
   exact ((hasDerivAt_id (0 : ℝ)).congr_of_eventuallyEq hev).deriv

@@ -34,6 +34,11 @@ every congruence-class subsemigroup is finitely generated (respectively, finitel
   `Semigroup.not_isMulFG_leftZeroSemigroup_nat`,
   `Semigroup.exists_band_congruence_fp_classes_not_isFinitelyPresented`: concrete infinite
   non-commutative witness and finite-index hypothesis sharpness counterexample.
+
+## References
+
+* Jung Won Cho, Nik Ruskuc, *On Finite Presentability of Subsemigroups of the Monogenic Free
+  Inverse Semigroup*, arXiv:2404.05244 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -193,9 +198,9 @@ theorem isFinitelyPresented_of_finite_band_quotient (ρ : Con S) [Finite ρ.Quot
   let Atot := Σ i : ρ.Quotient, A i
   let ι : ∀ i : ρ.Quotient, FreeSemigroup (A i) →ₙ* FreeSemigroup Atot :=
     fun i ↦ FreeSemigroup.map (Sigma.mk i)
-  let θ : Atot → S := fun x ↦ (θ_i x.1 x.2).1
+  let θ : Atot → S := fun x ↦ (θ_i x.1 x.2).val
   have hlift_ι : ∀ (i : ρ.Quotient) (w : FreeSemigroup (A i)),
-      FreeSemigroup.lift θ (ι i w) = (FreeSemigroup.lift (θ_i i) w).1 := fun i w ↦
+      FreeSemigroup.lift θ (ι i w) = (FreeSemigroup.lift (θ_i i) w).val := fun i w ↦
     DFunLike.congr_fun
       (FreeSemigroup.hom_ext rfl :
         (FreeSemigroup.lift θ).comp (ι i) =
@@ -206,10 +211,10 @@ theorem isFinitelyPresented_of_finite_band_quotient (ρ : Con S) [Finite ρ.Quot
     exact ⟨ι i w, (hlift_ι i w).trans (congrArg Subtype.val hw)⟩
   have hcross_ex : ∀ (i j : ρ.Quotient) (a : A i) (b : A j),
       ∃ w : FreeSemigroup (A (i * j)),
-        (FreeSemigroup.lift (θ_i (i * j)) w).1 = (θ_i i a).1 * (θ_i j b).1 := fun i j a b ↦ by
-    have hmem : (θ_i i a).1 * (θ_i j b).1 ∈ ρ.classSubsemigroup hB (i * j) :=
-      Con.mul_mem_classSubsemigroup (θ_i i a).2 (θ_i j b).2
-    obtain ⟨w, hw⟩ := (hDef (i * j)).surjective_lift ⟨(θ_i i a).1 * (θ_i j b).1, hmem⟩
+        (FreeSemigroup.lift (θ_i (i * j)) w).val = (θ_i i a).val * (θ_i j b).val := fun i j a b ↦ by
+    have hmem : (θ_i i a).val * (θ_i j b).val ∈ ρ.classSubsemigroup hB (i * j) :=
+      Con.mul_mem_classSubsemigroup (θ_i i a).property (θ_i j b).property
+    obtain ⟨w, hw⟩ := (hDef (i * j)).surjective_lift ⟨(θ_i i a).val * (θ_i j b).val, hmem⟩
     exact ⟨w, congrArg Subtype.val hw⟩
   choose wCross hwCross using hcross_ex
   let crossPair : {p : Atot × Atot // p.1.1 ≠ p.2.1} → FreeSemigroup Atot × FreeSemigroup Atot :=
@@ -334,9 +339,9 @@ theorem isFinitelyPresented_of_finite_band_quotient (ρ : Con S) [Finite ρ.Quot
     (hker_le hw₁).symm.trans (hEq.trans (hker_le hw₂))
   have hk_eq : k₁ = k₂ := by
     have hk₁ : (FreeSemigroup.lift θ (ι k₁ w₁) : ρ.Quotient) = k₁ := by
-      rw [hlift_ι]; exact (FreeSemigroup.lift (θ_i k₁) w₁).2
+      rw [hlift_ι]; exact (FreeSemigroup.lift (θ_i k₁) w₁).property
     have hk₂ : (FreeSemigroup.lift θ (ι k₂ w₂) : ρ.Quotient) = k₂ := by
-      rw [hlift_ι]; exact (FreeSemigroup.lift (θ_i k₂) w₂).2
+      rw [hlift_ι]; exact (FreeSemigroup.lift (θ_i k₂) w₂).property
     exact hk₁.symm.trans ((congrArg (fun s : S ↦ (s : ρ.Quotient)) heval_eq).trans hk₂)
   subst hk_eq
   have hw_sub : FreeSemigroup.lift (θ_i k₁) w₁ = FreeSemigroup.lift (θ_i k₁) w₂ :=
@@ -510,9 +515,9 @@ private def bandFiberProdMulEquiv {B : Type u} {T : Type v} [Semigroup B] [Semig
     (hB : IsBand B) (b : B) :
     T ≃* hB.fiberSubsemigroup (⟨Prod.fst, fun _ _ ↦ rfl⟩ : B × T →ₙ* B) b where
   toFun t := ⟨(b, t), rfl⟩
-  invFun x := x.1.2
+  invFun x := x.val.2
   left_inv _ := rfl
-  right_inv x := Subtype.ext (Prod.ext x.2.symm rfl)
+  right_inv x := Subtype.ext (Prod.ext x.property.symm rfl)
   map_mul' _ _ := Subtype.ext (Prod.ext (isBand_iff.mp hB b).symm rfl)
 
 /-- The direct product `B × T` of a finite band `B` with a finitely generated semigroup `T` is

@@ -47,6 +47,12 @@ pre-exit path-law localization for countable-state pure-jump Markov processes re
   `setIntegral_jumpChainStaysBefore_intervalIntegral_congr`.
 * `jumpChainLaw_real_staysBefore_natExp_zero`, `ae_tendsto_jumpTime_stoppedJumpRate_natExp_zero`,
   `jumpChainLaw_stoppedJumpRate_natExp_ne`.
+
+## References
+
+* Quentin Badolle, Ankit Gupta, Mustafa Khammash, *Unbiased Estimation of Second-Order Parameter
+  Sensitivities for Stochastic Reaction Networks*, arXiv:2410.11471 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -353,7 +359,7 @@ theorem jumpChainLaw_stoppedJumpMap_stoppedJumpRate (D : Set S) (Δ : ι → S �
       jumpChainLaw Δ (stoppedJumpRate D Φ) x₀ :=
   jumpChainLaw_eq_of_stoppedJumpRate D (fun i _ hx ↦ stoppedJumpMap_of_mem Δ i hx) Φ x₀
 
-private def pathPref (m : ℕ) (ω : ℕ → S × ℝ≥0∞) : Fin (m + 1) → S × ℝ≥0∞ := fun i ↦ ω i.1
+private def pathPref (m : ℕ) (ω : ℕ → S × ℝ≥0∞) : Fin (m + 1) → S × ℝ≥0∞ := fun i ↦ ω i.val
 
 private def extPathPref (m : ℕ) (w : Fin (m + 1) → S × ℝ≥0∞) : ℕ → S × ℝ≥0∞ :=
   fun k ↦ if hk : k ≤ m then w ⟨k, Nat.lt_succ_of_le hk⟩ else w (Fin.last m)
@@ -361,11 +367,11 @@ private def extPathPref (m : ℕ) (w : Fin (m + 1) → S × ℝ≥0∞) : ℕ �
 omit [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S] [Fintype ι] in
 private lemma pathPref_extPathPref (m : ℕ) (w : Fin (m + 1) → S × ℝ≥0∞) :
     pathPref m (extPathPref m w) = w := by
-  ext i <;> simp [pathPref, extPathPref, Nat.lt_succ_iff.mp i.2]
+  ext i <;> simp [pathPref, extPathPref, Nat.lt_succ_iff.mp i.isLt]
 
 omit [Countable S] [MeasurableSingletonClass S] [Fintype ι] in
 private lemma measurable_pathPref (m : ℕ) : Measurable (pathPref (S := S) m) :=
-  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
 
 omit [Countable S] [MeasurableSingletonClass S] [Fintype ι] in
 private lemma eq_comp_extPathPref_of_piLE {β : Type*} [MeasurableSpace β]
@@ -506,7 +512,7 @@ private lemma restrict_staysUpTo_map_prefix_eq {D : Set S} {Δ₁ Δ₂ : ι →
   have hSn := hstep_from_Dfin n (hDfin_eq n)
   have hpre : pathPref (n + 1) ⁻¹' Spref n = {ω : ℕ → S × ℝ≥0∞ | JumpChainStaysUpTo D n ω} := by
     ext ω; simp only [Set.mem_preimage, Spref, pathPref, Set.mem_ofPred_eq, jumpChainStaysUpTo_iff]
-    exact ⟨fun h k hk ↦ h ⟨k, Nat.lt_succ_of_le hk⟩, fun h k ↦ h k.1 (Nat.lt_succ_iff.mp k.2)⟩
+    exact ⟨fun h k hk ↦ h ⟨k, Nat.lt_succ_of_le hk⟩, fun h k ↦ h k.val (Nat.lt_succ_iff.mp k.isLt)⟩
   have hmap_res : ∀ P : Measure (ℕ → S × ℝ≥0∞),
       (P.restrict {ω | JumpChainStaysUpTo D n ω}).map (pathPref (n + 1)) =
         (P.map (pathPref (n + 1))).restrict (Spref n) := fun P ↦ by

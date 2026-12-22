@@ -21,7 +21,7 @@ $f$-algebras (`BanachLattice.IsAlmostFAlgebra`), bridges from `VectorLattice.IsF
 AM-spaces with unit (`BanachLattice.IsAMSpaceWithUnit`), Bernau–Huijsmans identity positivity
 (`BanachLattice.nonneg_one_of_norm_one`), canonical instances and separating witnesses on
 `C(K, ℝ)`, `C₀(X, ℝ)`, `MonoidLpOneAlgebra ℝ M`, `BanachLattice.AlmostFAlgebraProd`, and `PiLp 1`,
-bidual `OrderedDual` and Arens positivity with Palmer's Proposition 5.1.9, Martignon's Proposition
+bidual `OrderedDual` and Arens positivity, Martignon's Proposition
 1.4, and Davidson's Theorem I.4.8 approximate units for closed subalgebras of `C(K, ℝ)`.
 
 ## Main declarations
@@ -53,9 +53,7 @@ bidual `OrderedDual` and Arens positivity with Palmer's Proposition 5.1.9, Marti
   `BanachLattice.AlmostFAlgebraProd`, `BanachLattice.AlmostFAlgebraProd.not_isFAlgebra`,
   `BanachLattice.not_isAMSpaceWithUnit_piLp_one_fin_two`
 - `OrderedDual.toDoubleDual`, `OrderedDual.inclusionCLM`, `OrderedDual.inclusion_nonneg_iff`,
-  `TauCeti.arensMul_nonneg`, `TauCeti.arensMulRev_nonneg`,
-  `TauCeti.arensMul_eq_self_right_of_tendsto_weakDual`,
-  `TauCeti.arensMulRev_eq_self_left_of_tendsto_weakDual`
+  `TauCeti.arensMul_nonneg`, `TauCeti.arensMulRev_nonneg`
 - `ContinuousMap.eq_of_isVectorLatticeAlgebra_one`, `ContinuousMap.abs_mem_of_isClosed`,
   `ContinuousMap.sup_mem_of_isClosed`, `ContinuousMap.inf_mem_of_isClosed`,
   `ContinuousMap.exists_approx_unit_of_nonUnitalSubalgebra`,
@@ -65,6 +63,11 @@ bidual `OrderedDual` and Arens positivity with Palmer's Proposition 5.1.9, Marti
 
 - Reusable Banach lattice algebra infrastructure supporting
   `PaperLib.Analysis.Normed.BanachLattice`.
+
+## References
+
+* David Muñoz-Lahoz, Pedro Tradacete, *Banach lattice AM-algebras*, arXiv:2409.18500 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,7 +104,7 @@ class IsVectorLatticeAlgebra (A : Type*) [NonUnitalRing A] [Lattice A] : Prop wh
 @[simp, grind =]
 theorem isVectorLatticeAlgebra_iff (A : Type*) [NonUnitalRing A] [Lattice A] :
     IsVectorLatticeAlgebra A ↔ ∀ ⦃a b : A⦄, 0 ≤ a → 0 ≤ b → 0 ≤ a * b :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.mul_nonneg, fun h ↦ ⟨h⟩⟩
 
 /-- In a vector lattice algebra, the product of nonnegative elements is nonnegative. -/
 theorem mul_nonneg_of_nonneg {A : Type*} [NonUnitalRing A] [Lattice A] [IsVectorLatticeAlgebra A]
@@ -166,7 +169,7 @@ class IsAlmostFAlgebra (A : Type*) [NonUnitalRing A] [Lattice A] : Prop extends
 theorem isAlmostFAlgebra_iff (A : Type*) [NonUnitalRing A] [Lattice A] :
     IsAlmostFAlgebra A ↔
       IsVectorLatticeAlgebra A ∧ ∀ ⦃a b : A⦄, a ⊓ b = 0 → a * b = 0 :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦
+  ⟨fun h ↦ ⟨h.toIsVectorLatticeAlgebra, h.mul_eq_zero_of_inf_eq_zero⟩, fun ⟨h1, h2⟩ ↦
     { toIsVectorLatticeAlgebra := h1, mul_eq_zero_of_inf_eq_zero := h2 }⟩
 
 /-- In any almost $f$-algebra with translation-invariant order, squares are nonnegative. -/
@@ -217,7 +220,7 @@ class IsAMSpaceWithUnit (X : Type*) [SeminormedAddCommGroup X] [NormedSpace ℝ 
 theorem isAMSpaceWithUnit_iff (X : Type*) [SeminormedAddCommGroup X] [NormedSpace ℝ X] [Lattice X]
     (e : X) :
     IsAMSpaceWithUnit X e ↔ 0 ≤ e ∧ ∀ x : X, ‖x‖ = sInf {r : ℝ | 0 < r ∧ |x| ≤ r • e} :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+  ⟨fun h ↦ ⟨h.nonneg_unit, h.norm_eq_sInf⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
 namespace IsAMSpaceWithUnit
 
@@ -622,9 +625,9 @@ section LatticeInstances
 variable {M : Type*}
 
 /-- Coordinatewise partial order on `MonoidLpOneAlgebra ℝ M`. -/
-instance instPartialOrder : PartialOrder (MonoidLpOneAlgebra ℝ M) :=
+noncomputable instance instPartialOrder : PartialOrder (MonoidLpOneAlgebra ℝ M) :=
   PartialOrder.lift (fun a : MonoidLpOneAlgebra ℝ M ↦ (a.ofConv : M → ℝ))
-    (fun _ _ h ↦ MonoidLpOneAlgebra.ext (Subtype.ext h))
+    (fun _ _ h ↦ MonoidLpOneAlgebra.ext (lp.ext h))
 
 /-- Coordinatewise characterization of `≤` on `MonoidLpOneAlgebra ℝ M`. -/
 @[simp, grind =]
@@ -637,7 +640,7 @@ theorem nonneg_iff {a : MonoidLpOneAlgebra ℝ M} : 0 ≤ a ↔ ∀ m : M, 0 ≤
   Iff.rfl
 
 /-- Coordinatewise lattice structure on `MonoidLpOneAlgebra ℝ M`. -/
-instance instLattice : Lattice (MonoidLpOneAlgebra ℝ M) where
+noncomputable instance instLattice : Lattice (MonoidLpOneAlgebra ℝ M) where
   __ := instPartialOrder
   sup a b := toConv ⟨fun m ↦ a.ofConv m ⊔ b.ofConv m, by
     refine memℓp_gen ?_; simp only [ENNReal.toReal_one, Real.rpow_one]
@@ -705,7 +708,7 @@ instance instIsVectorLatticeAlgebra [Monoid M] :
     IsVectorLatticeAlgebra (MonoidLpOneAlgebra ℝ M) where
   mul_nonneg a b ha hb := nonneg_iff.mpr fun m ↦ by
     rw [ofConv_mul_apply]
-    exact tsum_nonneg fun p ↦ mul_nonneg (ha p.1.1) (hb p.1.2)
+    exact tsum_nonneg fun p ↦ mul_nonneg (ha p.val.1) (hb p.val.2)
 
 /-- `MonoidLpOneAlgebra ℝ (Multiplicative ℕ)` is a Banach lattice algebra that fails
 `IsAlmostFAlgebra` (disjoint elements `1` and `δ₁` multiply to `δ₁ ≠ 0`). -/
@@ -902,7 +905,7 @@ end Witnesses
 
 end BanachLattice
 
-/-! ### Bidual `OrderedDual`, Arens Positivity, and Palmer's Proposition 5.1.9 -/
+/-! ### Bidual `OrderedDual` and Arens Positivity -/
 
 namespace OrderedDual
 
@@ -1037,57 +1040,6 @@ theorem arensMulRev_nonneg {F G : StrongDual ℝ (StrongDual ℝ A)}
     exact hf (a * b) (mul_nonneg_of_nonneg ha hb)
 
 end ArensPositivity
-
-section PalmerProp519
-
-variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NonUnitalSeminormedRing A] [NormedSpace 𝕜 A]
-  [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A]
-
-/-- **Palmer (1994), Proposition 5.1.9 (right approximate identity)**: if `(e i)` is a right
-approximate identity along a nontrivial filter `l` whose canonical bidual image weak*-converges to
-`E`, then `E` is a right identity for the first Arens product `TauCeti.arensMul`. -/
-theorem arensMul_eq_self_right_of_tendsto_weakDual {ι : Type*} {l : Filter ι} [l.NeBot]
-    {e : ι → A} {E : StrongDual 𝕜 (StrongDual 𝕜 A)}
-    (hright : ∀ a : A, Tendsto (fun i ↦ a * e i) l (𝓝 a))
-    (hE : Tendsto (fun i ↦ StrongDual.toWeakDual (NormedSpace.inclusionInDoubleDual 𝕜 A (e i)))
-      l (𝓝 (StrongDual.toWeakDual E)))
-    (F : StrongDual 𝕜 (StrongDual 𝕜 A)) : arensMul 𝕜 A F E = F := by
-  ext f
-  rw [arensMul_apply]
-  congr 1
-  ext a
-  rw [ContinuousLinearMap.bilinearTranspose_apply]
-  let g : StrongDual 𝕜 A := (ContinuousLinearMap.mul 𝕜 A).bilinearTranspose f a
-  have h1 : Tendsto (fun i ↦ f (a * e i)) l (𝓝 (E g)) := by
-    simpa [Function.comp_def, g, ContinuousLinearMap.bilinearTranspose_apply] using
-      ((WeakDual.eval_continuous g).tendsto (StrongDual.toWeakDual E)).comp hE
-  have h2 : Tendsto (fun i ↦ f (a * e i)) l (𝓝 (f a)) :=
-    (f.continuous.tendsto a).comp (hright a)
-  exact tendsto_nhds_unique h1 h2
-
-/-- **Palmer (1994), Proposition 5.1.9 (left approximate identity)**: if `(e i)` is a left
-approximate identity along a nontrivial filter `l` whose canonical bidual image weak*-converges to
-`E`, then `E` is a left identity for the second Arens product `TauCeti.arensMulRev`. -/
-theorem arensMulRev_eq_self_left_of_tendsto_weakDual {ι : Type*} {l : Filter ι} [l.NeBot]
-    {e : ι → A} {E : StrongDual 𝕜 (StrongDual 𝕜 A)}
-    (hleft : ∀ a : A, Tendsto (fun i ↦ e i * a) l (𝓝 a))
-    (hE : Tendsto (fun i ↦ StrongDual.toWeakDual (NormedSpace.inclusionInDoubleDual 𝕜 A (e i)))
-      l (𝓝 (StrongDual.toWeakDual E)))
-    (F : StrongDual 𝕜 (StrongDual 𝕜 A)) : arensMulRev 𝕜 A E F = F := by
-  ext f
-  rw [arensMulRev_apply]
-  congr 1
-  ext b
-  rw [ContinuousLinearMap.bilinearTranspose_apply]
-  let g : StrongDual 𝕜 A := (ContinuousLinearMap.mul 𝕜 A).flip.bilinearTranspose f b
-  have h1 : Tendsto (fun i ↦ f (e i * b)) l (𝓝 (E g)) := by
-    simpa [Function.comp_def, g, ContinuousLinearMap.bilinearTranspose_apply] using
-      ((WeakDual.eval_continuous g).tendsto (StrongDual.toWeakDual E)).comp hE
-  have h2 : Tendsto (fun i ↦ f (e i * b)) l (𝓝 (f b)) :=
-    (f.continuous.tendsto b).comp (hleft b)
-  exact tendsto_nhds_unique h1 h2
-
-end PalmerProp519
 
 end TauCeti
 
@@ -1319,13 +1271,14 @@ private lemma approx_unit_of_nonUnitalSubalgebra_aux {K : Type*} [TopologicalSpa
   intro B
   have hB_ne : B.Nonempty := ⟨0, fun _ ↦ le_rfl, by simpa using hP0⟩
   have hB_dir : DirectedOn (· ≤ ·) B := fun e₁ he₁ e₂ he₂ ↦ by
-    refine ⟨⟨(e₁ : C(K, ℝ)) ⊔ (e₂ : C(K, ℝ)), sup_mem_of_isClosed A hA e₁.2 e₂.2⟩,
+    refine ⟨⟨(e₁ : C(K, ℝ)) ⊔ (e₂ : C(K, ℝ)), sup_mem_of_isClosed A hA e₁.property e₂.property⟩,
       ⟨le_sup_of_le_left he₁.1, ?_⟩, show (e₁ : C(K, ℝ)) ≤ _ ⊔ _ from le_sup_left,
       show (e₂ : C(K, ℝ)) ≤ _ ⊔ _ from le_sup_right⟩
     rw [norm_sup_eq_max_of_nonneg he₁.1 he₂.1]; exact hP_max he₁.2 he₂.2
   have : Nonempty B := hB_ne.to_subtype
   have : IsDirectedOrder B := ⟨fun a b ↦ by
-    obtain ⟨c, hcB, hac, hbc⟩ := hB_dir a.1 a.2 b.1 b.2; exact ⟨⟨c, hcB⟩, hac, hbc⟩⟩
+    obtain ⟨c, hcB, hac, hbc⟩ :=
+        hB_dir a.val a.property b.val b.property; exact ⟨⟨c, hcB⟩, hac, hbc⟩⟩
   refine ⟨hB_ne, hB_dir, fun f hf ↦ ?_, fun φ hφ ↦ ?_⟩
   · suffices hleft : Tendsto (fun e : B ↦ ‖((e : A) : C(K, ℝ)) * f - f‖) atTop (𝓝 0) from
       ⟨hleft, by simpa only [mul_comm f] using hleft⟩
@@ -1346,7 +1299,7 @@ private lemma approx_unit_of_nonUnitalSubalgebra_aux {K : Type*} [TopologicalSpa
     refine eventually_atTop.mpr ⟨⟨⟨e₀C, he₀A⟩, he₀0, hP_lt (norm_nonneg _) he₀_norm⟩, fun e he ↦ ?_⟩
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)]
     have he_le1 : ∀ x : K, ((e : A) : C(K, ℝ)) x ≤ 1 := fun x ↦
-      (((e : A) : C(K, ℝ)).apply_le_norm x).trans (hP_le e.2.2)
+      (((e : A) : C(K, ℝ)).apply_le_norm x).trans (hP_le e.property.2)
     have hbound : ‖((e : A) : C(K, ℝ)) * f - f‖ ≤ ‖e₀C * f - f‖ := (norm_le _ (norm_nonneg _)).mpr
       fun x ↦ by
         have h0e₀ : 0 ≤ 1 - e₀C x := sub_nonneg.mpr ((he x : e₀C x ≤ _).trans (he_le1 x))
@@ -1389,7 +1342,7 @@ private lemma approx_unit_of_nonUnitalSubalgebra_aux {K : Type*} [TopologicalSpa
           have hmul := mul_lt_mul_of_pos_left hg (inv_pos.mpr hg_pos)
           rwa [mul_comm (max 0 _), ← mul_assoc, inv_mul_cancel₀ hg_pos.ne', one_mul] at hmul
         exact (le_max_right 0 (‖φ‖ - ε / 2)).trans_lt h1
-      let fa : A := ⟨|(f : C(K, ℝ))|, abs_mem_of_isClosed A hA f.2⟩
+      let fa : A := ⟨|(f : C(K, ℝ))|, abs_mem_of_isClosed A hA f.property⟩
       have hfa0 : 0 ≤ (fa : C(K, ℝ)) := fun x ↦ abs_nonneg ((f : C(K, ℝ)) x)
       have hfa_norm : ‖fa‖ = 1 := by
         change ‖|(f : C(K, ℝ))|‖ = 1; rw [norm_abs_eq_norm]; change ‖f‖ = 1; dsimp [f]
@@ -1397,10 +1350,10 @@ private lemma approx_unit_of_nonUnitalSubalgebra_aux {K : Type*} [TopologicalSpa
         exact inv_mul_cancel₀ hg_pos.ne'
       have hfa_ge : |OrderedDual.ofOrderedDual φ f| ≤ OrderedDual.ofOrderedDual φ fa := by
         let fp : A := ⟨(f : C(K, ℝ))⁺,
-          comp_mem_of_isClosed_nonUnitalSubalgebra A hA f.2 (φ := fun t ↦ max t 0)
+          comp_mem_of_isClosed_nonUnitalSubalgebra A hA f.property (φ := fun t ↦ max t 0)
             (continuous_id.max continuous_const).continuousOn (by simp)⟩
         let fn : A := ⟨(f : C(K, ℝ))⁻,
-          comp_mem_of_isClosed_nonUnitalSubalgebra A hA f.2 (φ := fun t ↦ max (-t) 0)
+          comp_mem_of_isClosed_nonUnitalSubalgebra A hA f.property (φ := fun t ↦ max (-t) 0)
             (continuous_neg.max continuous_const).continuousOn (by simp)⟩
         have hsub_eq : f = fp - fn := Subtype.ext (posPart_sub_negPart (f : C(K, ℝ))).symm
         have hadd_eq : fa = fp + fn := Subtype.ext (posPart_add_negPart (f : C(K, ℝ))).symm
@@ -1421,7 +1374,7 @@ private lemma approx_unit_of_nonUnitalSubalgebra_aux {K : Type*} [TopologicalSpa
         ofOrderedDual_mono hφ he
       have he_le : OrderedDual.ofOrderedDual φ (e : A) ≤ ‖φ‖ :=
         ((Real.le_norm_self _).trans ((OrderedDual.ofOrderedDual φ).le_opNorm (e : A))).trans
-          (by simpa using mul_le_mul_of_nonneg_left (hP_le e.2.2) (norm_nonneg φ))
+          (by simpa using mul_le_mul_of_nonneg_left (hP_le e.property.2) (norm_nonneg φ))
       have hdiff : (1 - r) * M < ε / 4 := by
         calc (1 - r) * M ≤ (ε / (4 * (M + 1))) * M := mul_le_mul_of_nonneg_right
               (by linarith [le_max_right (1 / 2) (1 - ε / (4 * (M + 1)))]) hM0

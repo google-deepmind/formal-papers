@@ -88,18 +88,18 @@ theorem wellQuasiOrderedLE_disjointUnion {Ω₁ Ω₂ : Type*} [Preorder Ω₁] 
   rcases Set.infinite_union.1 hinf with hS₁ | hS₂
   · have : Infinite S₁ := hS₁.to_subtype
     let e := Nat.Subtype.orderIsoOfNat S₁
-    choose g hg using fun k : ℕ ↦ (e k).2
+    choose g hg using fun k : ℕ ↦ (e k).property
     obtain ⟨m, n, hmn, hle⟩ := h₁.wqo g
-    refine ⟨(e m).1, (e n).1, e.strictMono hmn, ?_⟩
-    change DisjointUnionLE (f (e m).1) (f (e n).1)
+    refine ⟨(e m).val, (e n).val, e.strictMono hmn, ?_⟩
+    change DisjointUnionLE (f (e m).val) (f (e n).val)
     rw [hg m, hg n]
     exact DisjointUnionLE.inl hle
   · have : Infinite S₂ := hS₂.to_subtype
     let e := Nat.Subtype.orderIsoOfNat S₂
-    choose g hg using fun k : ℕ ↦ (e k).2
+    choose g hg using fun k : ℕ ↦ (e k).property
     obtain ⟨m, n, hmn, hle⟩ := h₂.wqo g
-    refine ⟨(e m).1, (e n).1, e.strictMono hmn, ?_⟩
-    change DisjointUnionLE (f (e m).1) (f (e n).1)
+    refine ⟨(e m).val, (e n).val, e.strictMono hmn, ?_⟩
+    change DisjointUnionLE (f (e m).val) (f (e n).val)
     rw [hg m, hg n]
     exact DisjointUnionLE.inr hle
 
@@ -125,12 +125,12 @@ theorem WellBehaved.union [Preorder Ω] {𝒞₁ 𝒞₂ : Set (PartialPatchwork
   rcases Set.infinite_union.1 (Set.infinite_univ.mono huniv) with hS₁ | hS₂
   · have : Infinite S₁ := hS₁.to_subtype
     let e := Nat.Subtype.orderIsoOfNat S₁
-    obtain ⟨m, n, hmn, hsim⟩ := h₁ Ω' ι hΩ' (fun k ↦ Q (e k).1) (fun k ↦ (e k).2)
-    exact ⟨(e m).1, (e n).1, e.strictMono hmn, hsim⟩
+    obtain ⟨m, n, hmn, hsim⟩ := h₁ Ω' ι hΩ' (fun k ↦ Q (e k).val) (fun k ↦ (e k).property)
+    exact ⟨(e m).val, (e n).val, e.strictMono hmn, hsim⟩
   · have : Infinite S₂ := hS₂.to_subtype
     let e := Nat.Subtype.orderIsoOfNat S₂
-    obtain ⟨m, n, hmn, hsim⟩ := h₂ Ω' ι hΩ' (fun k ↦ Q (e k).1) (fun k ↦ (e k).2)
-    exact ⟨(e m).1, (e n).1, e.strictMono hmn, hsim⟩
+    obtain ⟨m, n, hmn, hsim⟩ := h₂ Ω' ι hΩ' (fun k ↦ Q (e k).val) (fun k ↦ (e k).property)
+    exact ⟨(e m).val, (e n).val, e.strictMono hmn, hsim⟩
 
 /-- Restricting a completion `Q` of `P` to `A ≤ P.G` yields a completion `Q | A` of `P | A`. -/
 theorem IsCompletion.restrict {Ω' : Type*} [Preorder Ω] [Preorder Ω'] {ι : Ω ↪o Ω'}
@@ -445,13 +445,13 @@ theorem treeWidthLE_of_hasPatchworkTreeWidthLE {P : GM04.Patchwork Ω α β} {w 
             simp only [Hypergraph.biUnion, Set.mem_iUnion, Finset.mem_range, Finset.mem_univ,
               exists_prop, true_and, Function.comp_apply]
             exact ⟨fun ⟨n, hn, hx⟩ ↦ ⟨⟨n, hn⟩, by rwa [← hτ_r_toH hn]⟩,
-              fun ⟨t, hx⟩ ↦ ⟨t.1, t.2, by rw [hτ_r_toH t.2]; exact hx⟩⟩
+              fun ⟨t, hx⟩ ↦ ⟨t.val, t.isLt, by rw [hτ_r_toH t.isLt]; exact hx⟩⟩
           · rw [hverts_eq, ← htd_K.biUnion_eq]
             ext x
             simp only [Hypergraph.biUnion, Set.mem_iUnion, Finset.mem_range, Finset.mem_univ,
               exists_prop, true_and, Function.comp_apply]
             exact ⟨fun ⟨n, hn, hx⟩ ↦ ⟨⟨n, hn⟩, by rwa [← hτ_r_toH hn]⟩,
-              fun ⟨t, hx⟩ ↦ ⟨t.1, t.2, by rw [hτ_r_toH t.2]; exact hx⟩⟩
+              fun ⟨t, hx⟩ ↦ ⟨t.val, t.isLt, by rw [hτ_r_toH t.isLt]; exact hx⟩⟩
         edgeSet_inter_eq := fun n₁ hn₁ n₂ hn₂ hne ↦ by
           have h₁ : n₁ < m := Finset.mem_range.1 hn₁
           have h₂ : n₂ < m := Finset.mem_range.1 hn₂
@@ -579,11 +579,11 @@ theorem theorem_6_3_proof [Preorder Ω] {𝒞₁ 𝒞₂ : Set (PartialPatchwork
   -- `Ω''` is the subtype of `Ω'`-completions of members of `𝒞₂`, ordered by simulation.
   let Ω'' := {R : GM04.Patchwork Ω' α β // ∃ P ∈ 𝒞₂, IsCompletion ι P R}
   let : Preorder Ω'' :=
-    { le := fun R₁ R₂ ↦ GM04.Simulated R₁.1 R₂.1
-      le_refl := fun R ↦ GM04.Simulated.refl R.1
+    { le := fun R₁ R₂ ↦ GM04.Simulated R₁.val R₂.val
+      le_refl := fun R ↦ GM04.Simulated.refl R.val
       le_trans := fun _ _ _ h₁₂ h₂₃ ↦ h₁₂.trans h₂₃ }
   have hΩ''_wqo : WellQuasiOrderedLE Ω'' :=
-    ⟨fun f ↦ h𝒞₂ Ω' ι hΩ' (fun i ↦ (f i).1) (fun i ↦ (f i).2)⟩
+    ⟨fun f ↦ h𝒞₂ Ω' ι hΩ' (fun i ↦ (f i).val) (fun i ↦ (f i).property)⟩
   let Ω_star := DisjointUnionQuasiOrder Ω' Ω''
   have hΩ_star_wqo : WellQuasiOrderedLE Ω_star := wellQuasiOrderedLE_disjointUnion hΩ' hΩ''_wqo
   let inlEmb := DisjointUnionQuasiOrder.inlEmb Ω' Ω''
@@ -919,12 +919,12 @@ theorem axiom3_of_isRobust
   have hX₂_eq : X₂ = G.rootSet := by
     ext v; simp [X₂, RootedHypergraph.rootSet, hX₂_roots]
   let rootVertex : Fin k → X₂ := fun j ↦
-    ⟨G.roots[j.1], by rw [hX₂_eq]; exact List.getElem_mem j.2⟩
+    ⟨G.roots[j.val], by rw [hX₂_eq]; exact List.getElem_mem j.isLt⟩
   have hrootVertex_inj : Function.Injective rootVertex := by
     intro j₁ j₂ hEq
     exact Fin.ext ((G.roots_nodup.getElem_inj_iff).1 (congrArg Subtype.val hEq))
   choose x₂ hx₂_D hx₂_X₂ using fun i : Fin k ↦ (hD i).2.2
-  have hx₂_mem_roots : ∀ i : Fin k, ∃ j : Fin k, G.roots[j.1] = x₂ i := by
+  have hx₂_mem_roots : ∀ i : Fin k, ∃ j : Fin k, G.roots[j.val] = x₂ i := by
     intro i
     have hmem : x₂ i ∈ G.roots := by
       change x₂ i ∈ G.rootSet
@@ -946,7 +946,7 @@ theorem axiom3_of_isRobust
   have hD'_comp : ∀ j : Fin k, GM04.IsComponent H_sub (D' j) := fun j ↦ (hD (σ.symm j)).1
   have hD'_disj : ∀ {j₁ j₂ : Fin k}, j₁ ≠ j₂ → Disjoint (D' j₁).verts (D' j₂).verts :=
     fun hij ↦ hD_disj (σ.symm.injective.ne hij)
-  have hD'_root : ∀ j : Fin k, G.roots[j.1] ∈ (D' j).verts := by
+  have hD'_root : ∀ j : Fin k, G.roots[j.val] ∈ (D' j).verts := by
     intro j
     have hj_eq : idx (σ.symm j) = j := σ.apply_symm_apply j
     have h1 := hidx (σ.symm j)

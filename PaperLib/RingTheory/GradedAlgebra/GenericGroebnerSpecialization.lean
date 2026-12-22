@@ -54,6 +54,11 @@ families over arbitrary fields:
   Hilbert series attained by a weighted homogeneous polynomial family over any field `k`.
 * `GradedAlgebra.finite_range_multiHilbertSeries_eval_witness`: concrete witness for a linear
   family in `ℚ[x, y]`.
+
+## References
+
+* Ralf Fröberg, *Hilbert series of generic ideals in products of projective spaces*,
+  arXiv:2102.11516 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +160,7 @@ theorem IsRemainder.map_zero_of_leadingCoeff_ne_zero (φ : R →+* S)
   rcases hf with rfl | hfne
   · rw [map_zero, isRemainder_zero_left_iff]
   · obtain ⟨g, hfg, hdeg⟩ := h.exists_linearCombination
-    let e : B → map φ '' B := fun b ↦ ⟨map φ b.1, Set.mem_image_of_mem _ b.2⟩
+    let e : B → map φ '' B := fun b ↦ ⟨map φ b.val, Set.mem_image_of_mem _ b.property⟩
     let g₁ : B →₀ MvPolynomial σ S := g.mapRange (map φ) (map_zero _)
     let g' : (map φ '' B) →₀ MvPolynomial σ S := g₁.mapDomain e
     refine isRemainder_iff.2 ⟨⟨g', ?_, ?_⟩, by simp⟩
@@ -168,19 +173,17 @@ theorem IsRemainder.map_zero_of_leadingCoeff_ne_zero (φ : R →+* S)
       rw [m.withBotDegree_map_of_leadingCoeff_ne_zero φ hfne]
       by_cases hb'0 : (b' : MvPolynomial σ S) = 0
       · simp [hb'0, withBotDegree_zero, toWithBotSyn_apply_bot]
-      · have hg'b' : g' b' = ∑ b ∈ g₁.support, if e b = b' then g₁ b else 0 := by
-          simp only [g', Finsupp.mapDomain, Finsupp.sum]
-          rw [← Finsupp.applyAddHom_apply, map_sum]
-          simp [Finsupp.single_apply]
+      · have hg'b' : g' b' = ∑ b ∈ g₁.support, if b' = e b then g₁ b else 0 := by
+          simp only [g', Finsupp.mapDomain_apply, Finsupp.sum, Finsupp.single_apply]
         rw [hg'b']
         refine add_toWithBotSyn_withBotDegree_sum_le _ _ _ _ fun b _ ↦ ?_
         split_ifs with hfb
         · have hbeq : map φ (b : MvPolynomial σ R) = (b' : MvPolynomial σ S) :=
-            congrArg Subtype.val hfb
+            (congrArg Subtype.val hfb).symm
           have hb0 : (b : MvPolynomial σ R) ≠ 0 := fun h0 ↦ hb'0 (by rw [← hbeq, h0, map_zero])
           have hble : m.withBotDegree (b' : MvPolynomial σ S) =
               m.withBotDegree (b : MvPolynomial σ R) := by
-            rw [← hbeq, m.withBotDegree_map_of_leadingCoeff_ne_zero φ (hB b.1 b.2 hb0)]
+            rw [← hbeq, m.withBotDegree_map_of_leadingCoeff_ne_zero φ (hB b.val b.property hb0)]
           rw [hble]
           have hg1 : g₁ b = map φ (g b) := Finsupp.mapRange_apply
           rw [hg1]
@@ -311,12 +314,12 @@ private theorem exists_lift_finset_localization {A σ : Type*} [CommRing A] [IsD
           (isUnit_iff_ne_zero.2 hsne)) (hmk_mul a)
       simpa only [map_mul, IsLocalization.Away.lift_eq] using hlift
     choose z hz using hcoeff
-    refine ⟨∑ c ∈ p.support.attach, monomial c.1 (z c.1 c.2), ?_⟩
+    refine ⟨∑ c ∈ p.support.attach, monomial c.val (z c.val c.property), ?_⟩
     rw [map_sum]
     conv_rhs => rw [p.as_sum]
     rw [← Finset.sum_attach p.support]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [map_monomial, hz c.1 c.2]
+    rw [map_monomial, hz c.val c.property]
   · intro u hu
     obtain ⟨a, ha⟩ := hs u (Finset.mem_union_left _ hu)
     refine ⟨Localization.mk a ⟨s, Submonoid.mem_powers s⟩, ?_⟩
@@ -393,7 +396,7 @@ theorem exists_notMem_vanishingIdeal_const_multiHilbertSeries {ι σ τ k : Type
     obtain ⟨c, hc⟩ := hgI
     exact ⟨c, hc.symm⟩
   choose cG hcG using hg_mem
-  have hF_mem : ∀ l : Fin r, ∃ c : GK → MvPolynomial σ K, FK l = ∑ g : GK, c g * g.1 := by
+  have hF_mem : ∀ l : Fin r, ∃ c : GK → MvPolynomial σ K, FK l = ∑ g : GK, c g * g.val := by
     intro l
     have hlI : FK l ∈ Ideal.span (GK : Set (MvPolynomial σ K)) := by
       rw [← hGK.ideal_eq_span]
@@ -406,25 +409,27 @@ theorem exists_notMem_vanishingIdeal_const_multiHilbertSeries {ι σ τ k : Type
   -- For every `(g₁, g₂) ∈ GK × GK`, extract the zero-remainder division witness of `S(g₁, g₂)`.
   have hS_rem : ∀ p : GK × GK,
       ∃ q : (GK : Set (MvPolynomial σ K)) →₀ MvPolynomial σ K,
-        m.sPolynomial p.1.1 p.2.1 =
-          Finsupp.linearCombination _ (fun b : (GK : Set (MvPolynomial σ K)) ↦ b.1) q ∧
+        m.sPolynomial p.1.val p.2.val =
+          Finsupp.linearCombination _ (fun b : (GK : Set (MvPolynomial σ K)) ↦ b.val) q ∧
         ∀ b : (GK : Set (MvPolynomial σ K)),
-          m.toWithBotSyn (m.withBotDegree b.1) +
+          m.toWithBotSyn (m.withBotDegree b.val) +
             m.toWithBotSyn (m.withBotDegree (q b)) ≤
-            m.toWithBotSyn (m.withBotDegree (m.sPolynomial p.1.1 p.2.1)) := by
+            m.toWithBotSyn (m.withBotDegree (m.sPolynomial p.1.val p.2.val)) := by
     intro ⟨g₁, g₂⟩
-    obtain ⟨q, hq, hdeg⟩ := (hGK.isRemainder_sPolynomial_zero g₁.2 g₂.2).exists_linearCombination
+    obtain ⟨q, hq, hdeg⟩ :=
+      (hGK.isRemainder_sPolynomial_zero g₁.property g₂.property).exists_linearCombination
     exact ⟨q, by simpa using hq, hdeg⟩
   choose qS hqS_eq hqS_deg using hS_rem
   -- Collect all finitely many polynomials over `K` and inverses of nonzero S-poly leading coeffs.
   let allPolys : Finset (MvPolynomial σ K) :=
     GK ∪
-    (GK.attach.biUnion fun g ↦ Finset.univ.image (cG g.1 g.2)) ∪
+    (GK.attach.biUnion fun g ↦ Finset.univ.image (cG g.val g.property)) ∪
     (Finset.univ.biUnion fun l : Fin r ↦ Finset.univ.image (cF l)) ∪
     (Finset.univ.biUnion fun p : GK × GK ↦ Finset.univ.image (fun b : GK ↦ qS p b))
   let invS : Finset K :=
     Finset.univ.image fun p : GK × GK ↦
-      if m.sPolynomial p.1.1 p.2.1 = 0 then 1 else (m.leadingCoeff (m.sPolynomial p.1.1 p.2.1))⁻¹
+      if m.sPolynomial p.1.val p.2.val = 0 then 1
+      else (m.leadingCoeff (m.sPolynomial p.1.val p.2.val))⁻¹
   -- Clear denominators into `Localization.Away s` for a single nonzero `s ∈ A`.
   obtain ⟨s, hs0, hliftP, hliftU⟩ := exists_lift_finset_localization allPolys invS
   let ιs : Localization.Away s →+* K :=
@@ -439,14 +444,14 @@ theorem exists_notMem_vanishingIdeal_const_multiHilbertSeries {ι σ τ k : Type
   -- Lift every element of `GK`, `cG`, `cF`, `qS` into `MvPolynomial σ (Localization.Away s)`.
   have hG_in : ∀ g ∈ GK, g ∈ allPolys := fun g hg ↦
     Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _ hg))
-  choose gLoc hgLoc0 using fun g : GK ↦ hliftP g.1 (hG_in g.1 g.2)
-  have hgLoc (g : GK) : map ιs (gLoc g) = g.1 := hgLoc0 g
-  have hcG_in : ∀ (g : GK) (l : Fin r), cG g.1 g.2 l ∈ allPolys := fun g l ↦
+  choose gLoc hgLoc0 using fun g : GK ↦ hliftP g.val (hG_in g.val g.property)
+  have hgLoc (g : GK) : map ιs (gLoc g) = g.val := hgLoc0 g
+  have hcG_in : ∀ (g : GK) (l : Fin r), cG g.val g.property l ∈ allPolys := fun g l ↦
     Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
       (Finset.mem_biUnion.2 ⟨g, Finset.mem_attach _ _,
         Finset.mem_image_of_mem _ (Finset.mem_univ l)⟩)))
-  choose cGLoc hcGLoc0 using fun (g : GK) (l : Fin r) ↦ hliftP (cG g.1 g.2 l) (hcG_in g l)
-  have hcGLoc (g : GK) (l : Fin r) : map ιs (cGLoc g l) = cG g.1 g.2 l := hcGLoc0 g l
+  choose cGLoc hcGLoc0 using fun (g : GK) (l : Fin r) ↦ hliftP (cG g.val g.property l) (hcG_in g l)
+  have hcGLoc (g : GK) (l : Fin r) : map ιs (cGLoc g l) = cG g.val g.property l := hcGLoc0 g l
   have hcF_in : ∀ (l : Fin r) (g : GK), cF l g ∈ allPolys := fun l g ↦
     Finset.mem_union_left _ (Finset.mem_union_right _
       (Finset.mem_biUnion.2 ⟨l, Finset.mem_univ _, Finset.mem_image_of_mem _ (Finset.mem_univ g)⟩))
@@ -468,14 +473,14 @@ theorem exists_notMem_vanishingIdeal_const_multiHilbertSeries {ι σ τ k : Type
   let GLoc : Set (MvPolynomial σ (Localization.Away (qP h))) := Set.range gLoc
   have hGLoc_monic : ∀ g : GK, m.leadingCoeff (gLoc g) = 1 := fun g ↦ by
     apply hιs_inj
-    rw [← m.leadingCoeff_map_of_injective hιs_inj, hgLoc g, (hGK_monic g.1 g.2).leadingCoeff_eq_one,
-      map_one]
+    rw [← m.leadingCoeff_map_of_injective hιs_inj, hgLoc g,
+      (hGK_monic g.val g.property).leadingCoeff_eq_one, map_one]
   have hGLoc_span_eq : Ideal.span GLoc = Ideal.span (Set.range FLoc) := by
     refine le_antisymm (Ideal.span_le.2 ?_) (Ideal.span_le.2 ?_)
     · rintro _ ⟨g, rfl⟩
       have heq : gLoc g = ∑ l : Fin r, cGLoc g l * FLoc l := by
         apply hmap_ιs_inj
-        rw [hgLoc g, map_sum, hcG g.1 g.2]
+        rw [hgLoc g, map_sum, hcG g.val g.property]
         refine Finset.sum_congr rfl fun l _ ↦ ?_
         rw [map_mul, hcGLoc g l, hιs_FLoc l]
       rw [heq]
@@ -508,18 +513,16 @@ theorem exists_notMem_vanishingIdeal_const_multiHilbertSeries {ι σ τ k : Type
         simp [q_src, eG, smul_eq_mul, map_mul, hqSLoc, hgLoc]
       · intro b'
         have hS_inj : m.withBotDegree (m.sPolynomial (gLoc g₁) (gLoc g₂)) =
-            m.withBotDegree (m.sPolynomial g₁.1 g₂.1) := by
+            m.withBotDegree (m.sPolynomial g₁.val g₂.val) := by
           rw [← m.withBotDegree_map_of_injective hιs_inj, ← m.sPolynomial_map_of_injective hιs_inj,
             hgLoc g₁, hgLoc g₂]
-        have hq_sum : q_dom b' = ∑ g ∈ q_src.support, if eG g = b' then q_src g else 0 := by
-          simp only [q_dom, Finsupp.mapDomain, Finsupp.sum]
-          rw [← Finsupp.applyAddHom_apply, map_sum]
-          simp [Finsupp.single_apply]
+        have hq_sum : q_dom b' = ∑ g ∈ q_src.support, if b' = eG g then q_src g else 0 := by
+          simp only [q_dom, Finsupp.mapDomain_apply, Finsupp.sum, Finsupp.single_apply]
         rw [hS_inj, hq_sum]
         refine add_toWithBotSyn_withBotDegree_sum_le _ _ _ _ fun g _ ↦ ?_
         split_ifs with hfg
-        · have hgeq : gLoc g = b'.1 := congrArg Subtype.val hfg
-          have hb'_deg : m.withBotDegree b'.1 = m.withBotDegree g.1 := by
+        · have hgeq : gLoc g = b'.val := (congrArg Subtype.val hfg).symm
+          have hb'_deg : m.withBotDegree b'.val = m.withBotDegree g.val := by
             rw [← hgeq, ← m.withBotDegree_map_of_injective hιs_inj, hgLoc g]
           have hq_deg : m.withBotDegree (q_src g) = m.withBotDegree (qS (g₁, g₂) g) := by
             rw [← m.withBotDegree_map_of_injective hιs_inj]
@@ -531,9 +534,9 @@ theorem exists_notMem_vanishingIdeal_const_multiHilbertSeries {ι σ τ k : Type
   have hS_unit : ∀ g₁ ∈ GLoc, ∀ g₂ ∈ GLoc, m.sPolynomial g₁ g₂ ≠ 0 →
       IsUnit (m.leadingCoeff (m.sPolynomial g₁ g₂)) := by
     rintro _ ⟨g₁, rfl⟩ _ ⟨g₂, rfl⟩ hne
-    have hK_ne : m.sPolynomial g₁.1 g₂.1 ≠ 0 := fun h0 ↦ hne <| hmap_ιs_inj <| by
+    have hK_ne : m.sPolynomial g₁.val g₂.val ≠ 0 := fun h0 ↦ hne <| hmap_ιs_inj <| by
       rw [← m.sPolynomial_map_of_injective hιs_inj, hgLoc g₁, hgLoc g₂, h0, map_zero]
-    have hmem : (m.leadingCoeff (m.sPolynomial g₁.1 g₂.1))⁻¹ ∈ invS := by
+    have hmem : (m.leadingCoeff (m.sPolynomial g₁.val g₂.val))⁻¹ ∈ invS := by
       refine Finset.mem_image.2 ⟨(g₁, g₂), Finset.mem_univ _, ?_⟩
       simp [hK_ne]
     obtain ⟨u', hu'⟩ := hliftU _ hmem

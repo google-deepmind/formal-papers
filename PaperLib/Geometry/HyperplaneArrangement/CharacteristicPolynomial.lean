@@ -12,8 +12,7 @@ public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 
-import PaperLib.Order.MobiusInversion.GaloisConnection
-import PaperLib.Order.MobiusInversion.Inversion
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Coeff
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
@@ -60,33 +59,10 @@ open PaperLib.Projectivization (hyperplane hyperplane_mk hyperplane_injective
 
 /-! ### Private helpers -/
 
-private lemma mu_congr_orderIso {α β : Type*} [PartialOrder α] [LocallyFiniteOrder α]
-    [DecidableEq α] [PartialOrder β] [LocallyFiniteOrder β] [DecidableEq β]
-    (e : α ≃o β) (x y : α) :
-    (IncidenceAlgebra.mu ℤ : IncidenceAlgebra ℤ β) (e x) (e y) =
-      (IncidenceAlgebra.mu ℤ : IncidenceAlgebra ℤ α) x y := by
-  induction hn : (Finset.Icc x y).card using Nat.strong_induction_on generalizing y with
-  | _ n ih =>
-    by_cases hxy : x = y
-    · subst hxy; simp
-    · rw [IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne (fun h ↦ hxy (e.injective h)),
-        IncidenceAlgebra.mu_eq_neg_sum_Ico_of_ne hxy]
-      have hmap : (Finset.Ico x y).map e.toEquiv.toEmbedding = Finset.Ico (e x) (e y) := by
-        ext b; simp only [Finset.mem_map, Finset.mem_Ico, Equiv.coe_toEmbedding,
-          OrderIso.coe_toEquiv]
-        exact ⟨fun ⟨a, ⟨h1, h2⟩, hab⟩ ↦ hab ▸ ⟨e.map_rel_iff.mpr h1, e.lt_iff_lt.mpr h2⟩,
-          fun ⟨h1, h2⟩ ↦ ⟨e.symm b, ⟨e.map_rel_iff.mp (by simpa using h1),
-            e.lt_iff_lt.mp (by simpa using h2)⟩, e.apply_symm_apply b⟩⟩
-      rw [← hmap, Finset.sum_map]; congr 1
-      refine Finset.sum_congr rfl fun z hz ↦ ?_
-      obtain ⟨hxz, hzy⟩ := Finset.mem_Ico.mp hz
-      exact ih _ (hn ▸ Finset.card_lt_card
-        (Finset.Icc_ssubset_Icc_right (hxz.trans hzy.le) le_rfl hzy)) z rfl
-
 private lemma mu_congr_decEq {α : Type*} [PartialOrder α] [LocallyFiniteOrder α]
     (d₁ d₂ : DecidableEq α) (x y : α) :
     (@IncidenceAlgebra.mu ℤ α _ _ _ _ d₁) x y = (@IncidenceAlgebra.mu ℤ α _ _ _ _ d₂) x y :=
-  @mu_congr_orderIso α α _ _ d₂ _ _ d₁ (OrderIso.refl α) x y
+  @OrderIso.mu_map ℤ α α _ _ _ _ d₂ _ _ d₁ (OrderIso.refl α) x y
 
 private lemma mem_map_mkQ_iff_of_le' {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
     {S T : Submodule K V} (h : S ≤ T) {v : V} : S.mkQ v ∈ T.map S.mkQ ↔ v ∈ T :=
@@ -123,7 +99,7 @@ private lemma center_localize_erase_eq_top_iff {K V : Type*} [Field K] [AddCommG
       have h1 := finrank_quotient_hyperplane K'
       rw [show hyperplane K' = ⊤ from top_unique (h ▸ center_le_hyperplane hK')] at h1
       have : Subsingleton (V ⧸ (⊤ : Submodule K V)) :=
-        ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
+        ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ (Submodule.Quotient.eq _).mpr trivial⟩
       rw [Module.finrank_zero_of_subsingleton] at h1; omega, fun h ↦ by simp [h]⟩
   rw [htop_iff, hsub]; constructor
   · intro he
@@ -231,13 +207,14 @@ theorem mobius_mapCentral (e : V ≃ₗ[K] W) (A : Finset (ℙ K (Dual K V))) (X
     mobius (mapCentral e A) (flatOrderIsoMapCentral e A X) (flatOrderIsoMapCentral e A Y) =
       mobius A X Y := by
   classical
-  rw [mobius_def, mobius_def]; exact mu_congr_orderIso (flatOrderIsoMapCentral e A) X Y
+  rw [mobius_def, mobius_def]; exact OrderIso.mu_map (flatOrderIsoMapCentral e A) X Y
 
 /-- Order isomorphism `[⊥, X] ≃o Flat (localize A X.subspace)`. -/
 noncomputable def flatOrderIsoLocalize (A : Finset (ℙ K (Dual K V))) (X : Flat A) :
     Set.Iic X ≃o Flat (localize A X.subspace) where
-  toFun Y := Flat.ofSubspace Y.1.subspace (mem_flatFinset_iff.mpr
-    ⟨localize A Y.1.subspace, localize_antitone A (Flat.le_iff.mp Y.2), center_localize_flat Y.1⟩)
+  toFun Y := Flat.ofSubspace Y.val.subspace (mem_flatFinset_iff.mpr
+    ⟨localize A Y.val.subspace, localize_antitone A
+        (Flat.le_iff.mp Y.property), center_localize_flat Y.val⟩)
   invFun Z := ⟨Flat.ofSubspace Z.subspace (by
     obtain ⟨S, hS, hSZ⟩ := mem_flatFinset_iff.mp Z.subspace_mem_flatFinset
     exact mem_flatFinset_iff.mpr ⟨S, hS.trans (localize_subset A X.subspace), hSZ⟩), by
@@ -249,11 +226,11 @@ noncomputable def flatOrderIsoLocalize (A : Finset (ℙ K (Dual K V))) (X : Flat
   map_rel_iff' := Iff.rfl
 
 @[simp, grind =] theorem subspace_flatOrderIsoLocalize (A : Finset (ℙ K (Dual K V))) (X : Flat A)
-    (Y : Set.Iic X) : (flatOrderIsoLocalize A X Y).subspace = Y.1.subspace := by rfl
+    (Y : Set.Iic X) : (flatOrderIsoLocalize A X Y).subspace = Y.val.subspace := by rfl
 
 @[simp, grind =] theorem subspace_flatOrderIsoLocalize_symm (A : Finset (ℙ K (Dual K V)))
     (X : Flat A) (Z : Flat (localize A X.subspace)) :
-    ((flatOrderIsoLocalize A X).symm Z).1.subspace = Z.subspace := by rfl
+    ((flatOrderIsoLocalize A X).symm Z).val.subspace = Z.subspace := by rfl
 
 theorem mobius_interval_localize (A : Finset (ℙ K (Dual K V))) (X : Flat A)
     {Y Z : Flat A} (hY : Y ≤ X) (hZ : Z ≤ X) :
@@ -261,8 +238,8 @@ theorem mobius_interval_localize (A : Finset (ℙ K (Dual K V))) (X : Flat A)
       (flatOrderIsoLocalize A X ⟨Y, hY⟩) (flatOrderIsoLocalize A X ⟨Z, hZ⟩) = mobius A Y Z := by
   classical
   rw [mobius_def, mobius_def]
-  exact (mu_congr_orderIso (flatOrderIsoLocalize A X) ⟨Y, hY⟩ ⟨Z, hZ⟩).trans
-    (IncidenceAlgebra.mu_subtype_Iic (⟨Y, hY⟩ : Set.Iic X) ⟨Z, hZ⟩)
+  exact (OrderIso.mu_map (flatOrderIsoLocalize A X) ⟨Y, hY⟩ ⟨Z, hZ⟩).trans
+    (IncidenceAlgebra.mu_subtype (⟨Y, hY⟩ : Set.Iic X) ⟨Z, hZ⟩)
 
 section ProdMobius
 variable {V₁ V₂ : Type*} [AddCommGroup V₁] [Module K V₁] [AddCommGroup V₂] [Module K V₂]
@@ -354,7 +331,7 @@ theorem mobius_prodCentral (X Y : Flat (prodCentral A₁ A₂)) :
       mobius A₂ (flatOrderIsoProdCentral A₁ A₂ X).2 (flatOrderIsoProdCentral A₁ A₂ Y).2 := by
   classical
   rw [mobius_def, mobius_def, mobius_def]
-  rw [← mu_congr_orderIso (flatOrderIsoProdCentral A₁ A₂) X Y, ← IncidenceAlgebra.mu_prod_mu]; rfl
+  rw [← OrderIso.mu_map (flatOrderIsoProdCentral A₁ A₂) X Y, ← IncidenceAlgebra.mu_prod_mu]; rfl
 
 theorem mobius_prodCentral_symm (X₁ Y₁ : Flat A₁) (X₂ Y₂ : Flat A₂) :
     mobius (prodCentral A₁ A₂) ((flatOrderIsoProdCentral A₁ A₂).symm (X₁, X₂))
@@ -367,7 +344,7 @@ theorem mobius_essentialize (A : Finset (ℙ K (Dual K V))) (X Y : Flat A) :
     mobius (essentialize A) (flatOrderIsoEssentialize A X) (flatOrderIsoEssentialize A Y) =
       mobius A X Y := by
   classical
-  rw [mobius_def, mobius_def]; exact mu_congr_orderIso (flatOrderIsoEssentialize A) X Y
+  rw [mobius_def, mobius_def]; exact OrderIso.mu_map (flatOrderIsoEssentialize A) X Y
 
 /-- Order isomorphism `Flat (restrictCentral A H) ≃o Set.Ici (Flat.ofHyperplane A hH)`. -/
 noncomputable def flatOrderIsoRestrict {A : Finset (ℙ K (Dual K V))} {H : ℙ K (Dual K V)}
@@ -390,12 +367,12 @@ noncomputable def flatOrderIsoRestrict {A : Finset (ℙ K (Dual K V))} {H : ℙ 
       rw [← hTZ, mem_center_iff] at huZ
       simpa [hyperplane_restrictPoint] using huZ _ hmemT),
     Set.mem_Ici.mpr ((Flat.ofHyperplane_le_iff hH).mpr fun _ hv ↦
-      let ⟨u, _, hu⟩ := Submodule.mem_map.mp hv; hu ▸ u.2)⟩
-  invFun Y := Flat.ofSubspace (Y.1.subspace.comap (hyperplane H).subtype) (by
+      let ⟨u, _, hu⟩ := Submodule.mem_map.mp hv; hu ▸ u.property)⟩
+  invFun Y := Flat.ofSubspace (Y.val.subspace.comap (hyperplane H).subtype) (by
     classical
-    obtain ⟨S, hS, hSY⟩ := mem_flatFinset_iff.mp Y.1.subspace_mem_flatFinset
+    obtain ⟨S, hS, hSY⟩ := mem_flatFinset_iff.mp Y.val.subspace_mem_flatFinset
     refine mem_flatFinset_iff.mpr
-      ⟨(S.erase H).attach.image fun x ↦ restrictPoint (Finset.ne_of_mem_erase x.2),
+      ⟨(S.erase H).attach.image fun x ↦ restrictPoint (Finset.ne_of_mem_erase x.property),
         fun K' hK' ↦ by
           obtain ⟨⟨H', hH'⟩, _, rfl⟩ := Finset.mem_image.mp hK'
           exact mem_restrictCentral_iff.mpr
@@ -414,18 +391,19 @@ noncomputable def flatOrderIsoRestrict {A : Finset (ℙ K (Dual K V))} {H : ℙ 
       (show u = ⟨v, hv⟩ from Subtype.ext huv) ▸ hu, Submodule.mem_map_of_mem⟩)
   right_inv Y := Subtype.ext (Flat.ext (by
     ext v; exact ⟨fun h ↦ let ⟨u, hu, huv⟩ := Submodule.mem_map.mp h; huv ▸ hu,
-      fun hv ↦ Submodule.mem_map.mpr ⟨⟨v, ((Flat.ofHyperplane_le_iff hH).mp Y.2) hv⟩, hv, rfl⟩⟩))
+      fun hv ↦ Submodule.mem_map.mpr ⟨⟨v,
+          ((Flat.ofHyperplane_le_iff hH).mp Y.property) hv⟩, hv, rfl⟩⟩))
   map_rel_iff' := fun {Z₁ Z₂} ↦
     Submodule.map_le_map_iff_of_injective Subtype.val_injective Z₂.subspace Z₁.subspace
 
 @[simp, grind =] theorem subspace_flatOrderIsoRestrict {A : Finset (ℙ K (Dual K V))}
     {H : ℙ K (Dual K V)} (hH : H ∈ A) (Z : Flat (restrictCentral A H)) :
-    (flatOrderIsoRestrict hH Z).1.subspace = Z.subspace.map (hyperplane H).subtype := by rfl
+    (flatOrderIsoRestrict hH Z).val.subspace = Z.subspace.map (hyperplane H).subtype := by rfl
 
 @[simp, grind =] theorem subspace_flatOrderIsoRestrict_symm {A : Finset (ℙ K (Dual K V))}
     {H : ℙ K (Dual K V)} (hH : H ∈ A) (Y : Set.Ici (Flat.ofHyperplane A hH)) :
     ((flatOrderIsoRestrict hH).symm Y).subspace =
-      Y.1.subspace.comap (hyperplane H).subtype := by rfl
+      Y.val.subspace.comap (hyperplane H).subtype := by rfl
 
 section Weisner
 variable {A : Finset (ℙ K (Dual K V))} {X Y a : Flat A}
@@ -434,7 +412,7 @@ variable {A : Finset (ℙ K (Dual K V))} {X Y a : Flat A}
 theorem sum_Icc_filter_sup_mobius [DecidablePred fun Z : Flat A ↦ Z ⊔ a = Y] (ha : ¬ a ≤ X) :
     ∑ Z ∈ (Finset.Icc X Y).filter (fun Z ↦ Z ⊔ a = Y), mobius A X Z = 0 := by
   classical
-  have h := ClosureOperator.sum_Icc_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) (a := a) (u := X) ha Y
+  have h := IncidenceAlgebra.sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) (a := a) (c := X) (d := Y) ha
   simp only [mobius_def]; convert h
 
 /-- **Weisner's theorem (join form)** on `Flat A`: for `¬ a ≤ X`,
@@ -452,9 +430,9 @@ then `∑ Z ∈ (Icc X Y).filter (Z ⊓ a = X), mobius A Z Y = 0`. -/
 theorem sum_Icc_filter_inf_mobius [DecidablePred fun Z : Flat A ↦ Z ⊓ a = X] (ha : ¬ Y ≤ a) :
     ∑ Z ∈ (Finset.Icc X Y).filter (fun Z ↦ Z ⊓ a = X), mobius A Z Y = 0 := by
   classical
-  have h := ClosureOperator.sum_Icc_filter_sup_eq_mu_eq_zero (𝕜 := ℤ)
-    (a := OrderDual.toDual a) (u := OrderDual.toDual Y) (show ¬ OrderDual.toDual a ≤ _ from ha)
-    (OrderDual.toDual X)
+  have h := IncidenceAlgebra.sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ)
+    (a := OrderDual.toDual a) (c := OrderDual.toDual Y) (d := OrderDual.toDual X)
+    (show ¬ OrderDual.toDual a ≤ _ from ha)
   refine (Finset.sum_bij (fun Z _ ↦ OrderDual.toDual Z)
     (fun Z hZ ↦ by
       simp only [Finset.mem_filter, Finset.mem_Icc] at hZ ⊢
@@ -565,15 +543,15 @@ theorem mobius_deletion_restriction {A : Finset (ℙ K (Dual K V))} [DecidableEq
           (fun W hW ↦ by
             have hle := (flatOrderIsoRestrict hH).map_rel_iff.mpr (Finset.mem_Icc.mp hW).2
             rw [OrderIso.apply_symm_apply] at hle
-            exact ⟨(flatOrderIsoRestrict hH W).1, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
+            exact ⟨(flatOrderIsoRestrict hH W).val, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr
               ⟨bot_le, hle⟩, (Flat.ofHyperplane_le_iff hH).mp
-                (Set.mem_Ici.mp (flatOrderIsoRestrict hH W).2)⟩, by simp⟩)
+                (Set.mem_Ici.mp (flatOrderIsoRestrict hH W).property)⟩, by simp⟩)
           (fun Z hZ ↦ dite_eq_left (Finset.mem_filter.mp hZ).2))
       rw [hfilt, sum_mobius_Icc]
-      have hbot_img : (flatOrderIsoRestrict hH ⊥).1 = Flat.ofHyperplane A hH := Flat.ext (by simp)
+      have hbot_img : (flatOrderIsoRestrict hH ⊥).val = Flat.ofHyperplane A hH := Flat.ext (by simp)
       have hiff : (⊥ : Flat (restrictCentral A H)) = X'' ↔ X = Flat.ofHyperplane A hH :=
         ⟨fun h ↦ by simpa [X'', hbot_img] using (congrArg (fun W ↦
-            (flatOrderIsoRestrict hH W).1) h).symm,
+            (flatOrderIsoRestrict hH W).val) h).symm,
           fun h ↦ (flatOrderIsoRestrict hH).injective
             (Subtype.ext (by rw [hbot_img, OrderIso.apply_symm_apply]; exact h.symm))⟩
       simp [hiff]
@@ -653,15 +631,16 @@ theorem charPolyCentral_eq_sub {A : Finset (ℙ K (Dual K V))} [DecidableEq (ℙ
       have hn : ¬ Y.subspace ≤ hyperplane H := fun hl ↦
         hY (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hl⟩)
       simp [hn]).symm).trans (Finset.sum_bij (fun (W : Flat (restrictCentral A H)) _ ↦
-        (flatOrderIsoRestrict hH W).1)
+        (flatOrderIsoRestrict hH W).val)
       (fun W _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-        (Flat.ofHyperplane_le_iff hH).mp (Set.mem_Ici.mp (flatOrderIsoRestrict hH W).2)⟩)
+        (Flat.ofHyperplane_le_iff hH).mp (Set.mem_Ici.mp (flatOrderIsoRestrict hH W).property)⟩)
       (fun _ _ _ _ heq ↦ (flatOrderIsoRestrict hH).injective (Subtype.ext heq))
       (fun Y hY ↦ ⟨(flatOrderIsoRestrict hH).symm ⟨Y, Set.mem_Ici.mpr
           ((Flat.ofHyperplane_le_iff hH).mpr (Finset.mem_filter.mp hY).2)⟩, Finset.mem_univ _,
         congrArg Subtype.val ((flatOrderIsoRestrict hH).apply_symm_apply _)⟩)
       (fun W _ ↦ by
-        have hle := (Flat.ofHyperplane_le_iff hH).mp (Set.mem_Ici.mp (flatOrderIsoRestrict hH W).2)
+        have hle := (Flat.ofHyperplane_le_iff hH).mp (Set.mem_Ici.mp
+            (flatOrderIsoRestrict hH W).property)
         rw [dite_eq_left hle]; congr 1
         · congr 2; exact ((flatOrderIsoRestrict hH).symm_apply_apply W).symm
         · rw [subspace_flatOrderIsoRestrict, Submodule.finrank_map_subtype_eq])).symm
@@ -687,8 +666,8 @@ theorem sum_mobius_charPolyCentral_localize (A : Finset (ℙ K (Dual K V))) :
       ∑ Z ∈ Finset.Icc (⊥ : Flat A) X, C (mobius A ⊥ Z) * Polynomial.X ^ finrank K Z.subspace :=
     fun X ↦ by
       rw [charPolyCentral_def]
-      refine Finset.sum_bij (fun Y _ ↦ ((flatOrderIsoLocalize A X).symm Y).1)
-        (fun Y _ ↦ Finset.mem_Icc.mpr ⟨bot_le, ((flatOrderIsoLocalize A X).symm Y).2⟩)
+      refine Finset.sum_bij (fun Y _ ↦ ((flatOrderIsoLocalize A X).symm Y).val)
+        (fun Y _ ↦ Finset.mem_Icc.mpr ⟨bot_le, ((flatOrderIsoLocalize A X).symm Y).property⟩)
         (fun _ _ _ _ heq ↦ (flatOrderIsoLocalize A X).symm.injective (Subtype.ext heq))
         (fun Z hZ ↦ ⟨flatOrderIsoLocalize A X ⟨Z, (Finset.mem_Icc.mp hZ).2⟩, Finset.mem_univ _,
           by simp⟩)
@@ -696,7 +675,7 @@ theorem sum_mobius_charPolyCentral_localize (A : Finset (ℙ K (Dual K V))) :
           have hbot : flatOrderIsoLocalize A X ⟨⊥, Set.mem_Iic.mpr bot_le⟩ = ⊥ := Flat.ext rfl
           have hY := (flatOrderIsoLocalize A X).apply_symm_apply Y
           rw [← hbot, ← hY, mobius_interval_localize A X bot_le
-            ((flatOrderIsoLocalize A X).symm Y).2, hY, subspace_flatOrderIsoLocalize_symm])
+            ((flatOrderIsoLocalize A X).symm Y).property, hY, subspace_flatOrderIsoLocalize_symm])
   simp_rw [hloc, Finset.mul_sum]
   rw [Finset.sum_comm' (t' := (Finset.univ : Finset (Flat A))) (s' := fun Z ↦ Finset.Icc Z ⊤)
     fun _ _ ↦ by simp only [Finset.mem_univ, Finset.mem_Icc, true_and, bot_le, le_top, and_true]]
@@ -723,9 +702,9 @@ theorem charPolyCentral_essentialize (A : Finset (ℙ K (Dual K V))) :
     have hrange : LinearMap.range f = (flatOrderIsoEssentialize A X).subspace := by
       rw [subspace_flatOrderIsoEssentialize]; ext q; simp [f, Submodule.mem_map]
     let e : ↥(LinearMap.ker f) ≃ₗ[K] ↥(center A) :=
-      { toFun := fun x ↦ ⟨x.1.1, (Submodule.Quotient.mk_eq_zero _).mp x.2⟩
-        invFun := fun c ↦ ⟨⟨c.1, X.center_le_subspace c.2⟩,
-          (Submodule.Quotient.mk_eq_zero _).mpr c.2⟩
+      { toFun := fun x ↦ ⟨x.val.val, (Submodule.Quotient.mk_eq_zero _).mp x.property⟩
+        invFun := fun c ↦ ⟨⟨c.val, X.center_le_subspace c.property⟩,
+          (Submodule.Quotient.mk_eq_zero _).mpr c.property⟩
         map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have hrn := LinearMap.finrank_range_add_finrank_ker f; rw [hrange, e.finrank_eq] at hrn; omega
@@ -868,7 +847,7 @@ private lemma span_homog_eq_center_coneSub {A : ι → (V →ₗ[K] K) × K} {S 
     (hX : (⋂ i ∈ S, affineHyperplaneSet (A i)) = X) :
     let T : Finset (ℙ K (Dual K (V × K))) := by
       classical exact S.attach.image fun x ↦
-        Projectivization.mk K (coneForm (A x.1)) (coneForm_ne_zero (hS x.1 x.2))
+        Projectivization.mk K (coneForm (A x.val)) (coneForm_ne_zero (hS x.val x.property))
     Submodule.span K ((fun v : V ↦ (v, (1 : K))) '' X) = center T := by
   classical
   intro T; obtain ⟨v₀, hv₀⟩ := hne
@@ -949,8 +928,8 @@ theorem univ_mem_affineFlatFinset : (Set.univ : Set V) ∈ affineFlatFinset A :=
 /-- Finite type instance on the affine intersection poset `AffineFlat A`. -/
 noncomputable instance instFintypeAffineFlat : Fintype (AffineFlat A) :=
   Fintype.ofEquiv {X : Set V // X ∈ affineFlatFinset A}
-    { toFun := fun X ↦ ⟨OrderDual.toDual X.1, X.2⟩,
-      invFun := fun X ↦ ⟨OrderDual.ofDual X.1, X.2⟩, left_inv := fun _ ↦ rfl,
+    { toFun := fun X ↦ ⟨OrderDual.toDual X.val, X.property⟩,
+      invFun := fun X ↦ ⟨OrderDual.ofDual X.val, X.property⟩, left_inv := fun _ ↦ rfl,
       right_inv := fun _ ↦ rfl }
 
 /-- Partial order on `AffineFlat A` ordered by reverse inclusion. -/
@@ -995,10 +974,10 @@ end AffineDefs
 
 /-- Underlying subset of `V` corresponding to an affine flat `X : AffineFlat A`. -/
 @[expose] def AffineFlat.set {A : ι → (V →ₗ[K] K) × K} (X : AffineFlat A) : Set V :=
-  OrderDual.ofDual X.1
+  OrderDual.ofDual X.val
 
 lemma AffineFlat.set_def {A : ι → (V →ₗ[K] K) × K} (X : AffineFlat A) :
-    X.set = OrderDual.ofDual X.1 := rfl
+    X.set = OrderDual.ofDual X.val := rfl
 
 @[ext] theorem AffineFlat.ext {A : ι → (V →ₗ[K] K) × K} {X Y : AffineFlat A}
     (h : X.set = Y.set) : X = Y := Subtype.ext (OrderDual.ofDual_inj.mp h)
@@ -1007,7 +986,7 @@ theorem AffineFlat.set_injective (A : ι → (V →ₗ[K] K) × K) :
     Function.Injective (AffineFlat.set (A := A)) := fun _ _ h ↦ AffineFlat.ext h
 
 theorem AffineFlat.set_nonempty {A : ι → (V →ₗ[K] K) × K} (X : AffineFlat A) : X.set.Nonempty :=
-  (mem_affineFlatFinset_iff.mp X.2).1
+  (mem_affineFlatFinset_iff.mp X.property).1
 
 @[simp, grind =] theorem AffineFlat.le_iff {A : ι → (V →ₗ[K] K) × K} {X Y : AffineFlat A} :
     X ≤ Y ↔ Y.set ⊆ X.set := Iff.rfl
@@ -1043,23 +1022,23 @@ lemma charPolyAffine_def (A : ι → (V →ₗ[K] K) × K) :
 
 private lemma slice_nonempty_of_not_le_inf {A : ι → (V →ₗ[K] K) × K}
     (Y : {X : Flat (cone A) // ¬ X.subspace ≤ hyperplane (infHyperplane K V)}) :
-    {v : V | (v, (1 : K)) ∈ Y.1.subspace}.Nonempty :=
-  let ⟨⟨v, z⟩, hp, hz⟩ := exists_snd_ne_zero Y.2
-  ⟨z⁻¹ • v, by simpa [inv_mul_cancel₀ hz] using Y.1.subspace.smul_mem z⁻¹ hp⟩
+    {v : V | (v, (1 : K)) ∈ Y.val.subspace}.Nonempty :=
+  let ⟨⟨v, z⟩, hp, hz⟩ := exists_snd_ne_zero Y.property
+  ⟨z⁻¹ • v, by simpa [inv_mul_cancel₀ hz] using Y.val.subspace.smul_mem z⁻¹ hp⟩
 
 private lemma slice_eq_iInter_of_cone {A : ι → (V →ₗ[K] K) × K}
     {Y : {X : Flat (cone A) // ¬ X.subspace ≤ hyperplane (infHyperplane K V)}}
-    {T : Finset (ℙ K (Dual K (V × K)))} (hT : T ⊆ cone A) (hTY : center T = Y.1.subspace) :
+    {T : Finset (ℙ K (Dual K (V × K)))} (hT : T ⊆ cone A) (hTY : center T = Y.val.subspace) :
     let S : Finset ι := by
       classical exact Finset.univ.filter fun i ↦
         ∃ hi : (A i).1 ≠ 0, Projectivization.mk K (coneForm (A i)) (coneForm_ne_zero hi) ∈ T
-    (⋂ i ∈ S, affineHyperplaneSet (A i)) = {v : V | (v, (1 : K)) ∈ Y.1.subspace} := by
+    (⋂ i ∈ S, affineHyperplaneSet (A i)) = {v : V | (v, (1 : K)) ∈ Y.val.subspace} := by
   classical
-  intro S; ext v; change v ∈ (⋂ i ∈ S, affineHyperplaneSet (A i)) ↔ (v, (1 : K)) ∈ Y.1.subspace
+  intro S; ext v; change v ∈ (⋂ i ∈ S, affineHyperplaneSet (A i)) ↔ (v, (1 : K)) ∈ Y.val.subspace
   rw [← hTY, mem_center_iff, Set.mem_iInter₂]
   refine ⟨fun h H hHT ↦ ?_, fun h i hiS ↦ ?_⟩
   · rcases mem_cone_iff.mp (hT hHT) with rfl | ⟨i, hi, rfl⟩
-    · exact (Y.2 (hTY ▸ center_le_hyperplane hHT)).elim
+    · exact (Y.property (hTY ▸ center_le_hyperplane hHT)).elim
     · rw [hyperplane_mk, LinearMap.mem_ker, coneForm_apply, mul_one, sub_eq_zero]
       exact mem_affineHyperplaneSet_iff.mp
         (h i (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi, hHT⟩))
@@ -1073,8 +1052,8 @@ noncomputable def affineFlatOrderIsoCone (A : ι → (V →ₗ[K] K) × K) :
   toFun X := by
     classical
     refine ⟨Flat.ofSubspace (Submodule.span K ((fun v : V ↦ (v, (1 : K))) '' X.set)) ?_, ?_⟩
-    · obtain ⟨hne, S, hS, hSX⟩ := mem_affineFlatFinset_iff.mp X.2
-      rw [show X.set = OrderDual.ofDual X.1 from rfl, span_homog_eq_center_coneSub hS hne hSX]
+    · obtain ⟨hne, S, hS, hSX⟩ := mem_affineFlatFinset_iff.mp X.property
+      rw [show X.set = OrderDual.ofDual X.val from rfl, span_homog_eq_center_coneSub hS hne hSX]
       exact mem_flatFinset_iff.mpr ⟨_, fun H hH ↦ by
         obtain ⟨⟨i, hi⟩, _, rfl⟩ := Finset.mem_image.mp hH
         exact mem_cone_iff.mpr (Or.inr ⟨i, hS i hi, rfl⟩), rfl⟩
@@ -1083,60 +1062,61 @@ noncomputable def affineFlatOrderIsoCone (A : ι → (V →ₗ[K] K) × K) :
         (hle (Submodule.subset_span ⟨v₀, hv₀, rfl⟩)))
   invFun Y := by
     classical
-    refine ⟨OrderDual.toDual {v : V | (v, (1 : K)) ∈ Y.1.subspace}, ?_⟩
-    obtain ⟨T, hT, hTY⟩ := mem_flatFinset_iff.mp Y.1.subspace_mem_flatFinset
-    change {v : V | (v, (1 : K)) ∈ Y.1.subspace} ∈ affineFlatFinset A
+    refine ⟨OrderDual.toDual {v : V | (v, (1 : K)) ∈ Y.val.subspace}, ?_⟩
+    obtain ⟨T, hT, hTY⟩ := mem_flatFinset_iff.mp Y.val.subspace_mem_flatFinset
+    change {v : V | (v, (1 : K)) ∈ Y.val.subspace} ∈ affineFlatFinset A
     exact mem_affineFlatFinset_iff.mpr ⟨slice_nonempty_of_not_le_inf Y, _,
       fun i hi ↦ (Finset.mem_filter.mp hi).2.1, slice_eq_iInter_of_cone hT hTY⟩
   left_inv X := AffineFlat.ext (by
-    obtain ⟨hne, _, hS, hSX⟩ := mem_affineFlatFinset_iff.mp X.2
+    obtain ⟨hne, _, hS, hSX⟩ := mem_affineFlatFinset_iff.mp X.property
     exact slice_span_homog hS hne hSX)
   right_inv Y := Subtype.ext (Flat.ext (by
     classical
-    obtain ⟨T, hT, hTY⟩ := mem_flatFinset_iff.mp Y.1.subspace_mem_flatFinset
+    obtain ⟨T, hT, hTY⟩ := mem_flatFinset_iff.mp Y.val.subspace_mem_flatFinset
     let S := Finset.univ.filter fun i ↦
       ∃ hi : (A i).1 ≠ 0, Projectivization.mk K (coneForm (A i)) (coneForm_ne_zero hi) ∈ T
     have hS : ∀ i ∈ S, (A i).1 ≠ 0 := fun i hi ↦ (Finset.mem_filter.mp hi).2.1
-    change Submodule.span K ((fun v : V ↦ (v, (1 : K))) '' {v : V | (v, (1 : K)) ∈ Y.1.subspace}) =
-      Y.1.subspace
+    change Submodule.span K ((fun v : V ↦ (v, (1 : K))) '' {v : V | (v,
+        (1 : K)) ∈ Y.val.subspace}) =
+      Y.val.subspace
     rw [span_homog_eq_center_coneSub hS (slice_nonempty_of_not_le_inf Y)
       (slice_eq_iInter_of_cone hT hTY), ← hTY]
     congr 1; ext H; simp only [Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists]
     refine ⟨fun ⟨i, hiS, hEq⟩ ↦ hEq ▸ (Finset.mem_filter.mp hiS).2.2, fun hHT ↦ ?_⟩
     rcases mem_cone_iff.mp (hT hHT) with rfl | ⟨i, hi, rfl⟩
-    · exact (Y.2 (hTY ▸ center_le_hyperplane hHT)).elim
+    · exact (Y.property (hTY ▸ center_le_hyperplane hHT)).elim
     · exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi, hHT⟩, rfl⟩))
   map_rel_iff' := fun {X₁ X₂} ↦ by
     change Submodule.span K _ ≤ Submodule.span K _ ↔ X₂.set ⊆ X₁.set
-    obtain ⟨hne₁, _, hS₁, hSX₁⟩ := mem_affineFlatFinset_iff.mp X₁.2
+    obtain ⟨hne₁, _, hS₁, hSX₁⟩ := mem_affineFlatFinset_iff.mp X₁.property
     refine ⟨fun h v hv ↦ ?_, fun h ↦ Submodule.span_mono (Set.image_mono h)⟩
     have hv' := h (Submodule.subset_span ⟨v, hv, rfl⟩)
-    change v ∈ OrderDual.ofDual X₁.1; rw [← slice_span_homog hS₁ hne₁ hSX₁]; exact hv'
+    change v ∈ OrderDual.ofDual X₁.val; rw [← slice_span_homog hS₁ hne₁ hSX₁]; exact hv'
 
 @[simp, grind =] theorem subspace_affineFlatOrderIsoCone (A : ι → (V →ₗ[K] K) × K)
-    (X : AffineFlat A) : (affineFlatOrderIsoCone A X).1.subspace =
+    (X : AffineFlat A) : (affineFlatOrderIsoCone A X).val.subspace =
       Submodule.span K ((fun v : V ↦ (v, (1 : K))) '' X.set) := by rfl
 
 @[simp, grind =] theorem set_affineFlatOrderIsoCone_symm (A : ι → (V →ₗ[K] K) × K)
     (Y : {X : Flat (cone A) // ¬ X.subspace ≤ hyperplane (infHyperplane K V)}) :
-    ((affineFlatOrderIsoCone A).symm Y).set = {v : V | (v, (1 : K)) ∈ Y.1.subspace} := by rfl
+    ((affineFlatOrderIsoCone A).symm Y).set = {v : V | (v, (1 : K)) ∈ Y.val.subspace} := by rfl
 
 theorem affineMobius_eq_mobius_cone (A : ι → (V →ₗ[K] K) × K) (X Y : AffineFlat A) :
     affineMobius A X Y =
-      mobius (cone A) (affineFlatOrderIsoCone A X).1 (affineFlatOrderIsoCone A Y).1 := by
+      mobius (cone A) (affineFlatOrderIsoCone A X).val (affineFlatOrderIsoCone A Y).val := by
   classical
   rw [affineMobius_def, mobius_def]
-  have hord : ({Z : Flat (cone A) | ¬ Z.subspace ≤ hyperplane (infHyperplane K V)}).OrdConnected :=
-    ⟨fun _ _ _ hb _ hmem hle ↦ hb ((Flat.le_iff.mp hmem.2).trans hle)⟩
-  exact (mu_congr_orderIso (affineFlatOrderIsoCone A) X Y).symm.trans
-    (IncidenceAlgebra.mu_subtype_of_ordConnected hord _ _)
+  let s : Set (Flat (cone A)) := {Z | ¬ Z.subspace ≤ hyperplane (infHyperplane K V)}
+  have : s.OrdConnected := ⟨fun _ _ _ hb _ hmem hle ↦ hb ((Flat.le_iff.mp hmem.2).trans hle)⟩
+  exact (OrderIso.mu_map (affineFlatOrderIsoCone A) X Y).symm.trans
+    (IncidenceAlgebra.mu_subtype (s := s) (affineFlatOrderIsoCone A X) (affineFlatOrderIsoCone A Y))
 
 /-- Dimension shift under coning: homogenized flat has `finrank = affineFlatDim X + 1`. -/
 theorem finrank_cone_flat_eq_affineFlatDim_add_one [Module.Finite K V]
     (A : ι → (V →ₗ[K] K) × K) (X : AffineFlat A) :
-    finrank K (affineFlatOrderIsoCone A X).1.subspace = affineFlatDim X + 1 := by
-  obtain ⟨⟨v₀, hv₀⟩, S, hS, hSX⟩ := mem_affineFlatFinset_iff.mp X.2
-  let W : Submodule K (V × K) := (affineFlatOrderIsoCone A X).1.subspace
+    finrank K (affineFlatOrderIsoCone A X).val.subspace = affineFlatDim X + 1 := by
+  obtain ⟨⟨v₀, hv₀⟩, S, hS, hSX⟩ := mem_affineFlatFinset_iff.mp X.property
+  let W : Submodule K (V × K) := (affineFlatOrderIsoCone A X).val.subspace
   let D : Submodule K V := vectorSpan K X.set
   have hv₀W : (v₀, (1 : K)) ∈ W := by
     rw [show W = Submodule.span K ((fun v : V ↦ (v, (1 : K))) '' X.set) from rfl]
@@ -1148,17 +1128,17 @@ theorem finrank_cone_flat_eq_affineFlatDim_add_one [Module.Finite K V]
       vectorSpan_affineFlat_eq_iInf_ker ⟨v₀, hv₀⟩ hSX]
     have hshift : (d, (0 : K)) ∈ W ↔ (v₀ + d, (1 : K)) ∈ W :=
       ⟨fun hd ↦ by simpa using W.add_mem hv₀W hd, fun hvd ↦ by simpa using W.sub_mem hvd hv₀W⟩
-    rw [hshift, hslice, show X.set = OrderDual.ofDual X.1 from rfl, ← hSX, Set.mem_iInter₂]
+    rw [hshift, hslice, show X.set = OrderDual.ofDual X.val from rfl, ← hSX, Set.mem_iInter₂]
     have hv₀' : ∀ i ∈ S, (A i).1 v₀ = (A i).2 := fun i hi ↦
       mem_affineHyperplaneSet_iff.mp (Set.mem_iInter₂.mp (hSX.symm ▸ hv₀) i hi)
     simp only [mem_affineHyperplaneSet_iff, map_add, Submodule.mem_iInf, LinearMap.mem_ker]
     exact forall₂_congr fun i hi ↦ by rw [hv₀' i hi]; simp
   let e : (↥D × K) ≃ₗ[K] ↥W :=
-    { toFun := fun p ↦ ⟨(p.1.1 + p.2 • v₀, p.2), by
-        simpa [add_comm] using W.add_mem ((hD_iff p.1.1).mpr p.1.2) (W.smul_mem p.2 hv₀W)⟩
-      invFun := fun q ↦ (⟨q.1.1 - q.1.2 • v₀, (hD_iff _).mp
-        ((show q.1 - q.1.2 • (v₀, (1 : K)) = (q.1.1 - q.1.2 • v₀, 0) by ext <;> simp) ▸
-          W.sub_mem q.2 (W.smul_mem q.1.2 hv₀W))⟩, q.1.2)
+    { toFun := fun p ↦ ⟨(p.1.val + p.2 • v₀, p.2), by
+        simpa [add_comm] using W.add_mem ((hD_iff p.1.val).mpr p.1.property) (W.smul_mem p.2 hv₀W)⟩
+      invFun := fun q ↦ (⟨q.val.1 - q.val.2 • v₀, (hD_iff _).mp
+        ((show q.val - q.val.2 • (v₀, (1 : K)) = (q.val.1 - q.val.2 • v₀, 0) by ext <;> simp) ▸
+          W.sub_mem q.property (W.smul_mem q.val.2 hv₀W))⟩, q.val.2)
       map_add' := fun _ _ ↦ Subtype.ext (Prod.ext (by simp [add_smul]; abel) rfl)
       map_smul' := fun _ _ ↦ Subtype.ext (Prod.ext (by simp [smul_add, smul_smul]) rfl)
       left_inv := fun _ ↦ Prod.ext (Subtype.ext (by simp)) rfl
@@ -1219,8 +1199,10 @@ theorem charPolyCentral_cone [Module.Finite K V] (A : ι → (V →ₗ[K] K) × 
           simp [φ, mul_assoc, inv_mul_cancel₀ hp2]⟩
       have hHsub : Hinf.subspace = hyperplane (infHyperplane K V) := Flat.subspace_ofHyperplane _ _
       let e : ↥(LinearMap.ker φ) ≃ₗ[K] ↥(Z ⊔ Hinf).subspace :=
-        { toFun := fun x ↦ ⟨x.1.1, x.1.2, hHsub ▸ (mem_infHyperplane_iff x.1.1).mpr x.2⟩
-          invFun := fun y ↦ ⟨⟨y.1, y.2.1⟩, (mem_infHyperplane_iff y.1).mp (hHsub ▸ y.2.2)⟩
+        { toFun := fun x ↦ ⟨x.val.val, x.val.property, hHsub ▸
+            (mem_infHyperplane_iff x.val.val).mpr x.property⟩
+          invFun := fun y ↦ ⟨⟨y.val, y.property.1⟩, (mem_infHyperplane_iff y.val).mp
+              (hHsub ▸ y.property.2)⟩
           map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       have hrn := LinearMap.finrank_range_add_finrank_ker φ
@@ -1236,14 +1218,14 @@ theorem charPolyCentral_cone [Module.Finite K V] (A : ι → (V →ₗ[K] K) × 
       (Polynomial.X - 1) * (C (mobius cA ⊥ Z) * Polynomial.X ^ finrank K (Z ⊔ Hinf).subspace) by
       rw [← hdim_drop Z hZ, pow_succ]; ring, ← Finset.mul_sum]
   congr 1; rw [charPolyAffine_def]
-  refine (Finset.sum_bij (fun X _ ↦ (affineFlatOrderIsoCone A X).1)
+  refine (Finset.sum_bij (fun X _ ↦ (affineFlatOrderIsoCone A X).val)
     (fun X _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hleH _).not.mpr
-      (affineFlatOrderIsoCone A X).2⟩)
+      (affineFlatOrderIsoCone A X).property⟩)
     (fun _ _ _ _ heq ↦ (affineFlatOrderIsoCone A).injective (Subtype.ext heq))
     (fun Z hZ ↦ ⟨(affineFlatOrderIsoCone A).symm ⟨Z, (hleH Z).not.mp (Finset.mem_filter.mp hZ).2⟩,
       Finset.mem_univ _, congrArg Subtype.val ((affineFlatOrderIsoCone A).apply_symm_apply _)⟩)
     fun X _ ↦ ?_).symm
-  have hbot : (affineFlatOrderIsoCone A ⊥).1 = ⊥ := Flat.ext (by
+  have hbot : (affineFlatOrderIsoCone A ⊥).val = ⊥ := Flat.ext (by
     rw [subspace_affineFlatOrderIsoCone, AffineFlat.set_bot, Flat.subspace_bot]
     refine top_unique fun ⟨v, z⟩ _ ↦ ?_; by_cases hz : z = 0
     · subst hz
@@ -1257,9 +1239,9 @@ theorem charPolyCentral_cone [Module.Finite K V] (A : ι → (V →ₗ[K] K) × 
       simpa [smul_smul, mul_inv_cancel₀ hz] using Submodule.smul_mem _ z h1)
   have hmu := affineMobius_eq_mobius_cone A ⊥ X; rw [hbot] at hmu
   have hd1 := hdim_drop _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-    (hleH _).not.mpr (affineFlatOrderIsoCone A X).2⟩)
+    (hleH _).not.mpr (affineFlatOrderIsoCone A X).property⟩)
   have hd2 := finrank_cone_flat_eq_affineFlatDim_add_one A X
-  rw [hmu, show affineFlatDim X = finrank K ((affineFlatOrderIsoCone A X).1 ⊔ Hinf).subspace by
+  rw [hmu, show affineFlatDim X = finrank K ((affineFlatOrderIsoCone A X).val ⊔ Hinf).subspace by
     omega]
 
 theorem charPolyCentral_coneCoord {ℓ : ℕ} (A : ι → ((Fin ℓ → K) →ₗ[K] K) × K) :

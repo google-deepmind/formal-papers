@@ -156,11 +156,11 @@ theorem exists_nhds_one_subgroup_closure_small_subset {G : Type*} [Group G] [Top
     · have h1 : πext 1 = 1 := (hπext_eq 1 K₁.one_mem).trans (map_one π)
       simp [h1]
   -- Step 6: Eventually `E₁ l` escapes `Ustar` (approximating `x₀` where `‖πext x₀ - 1‖ > 1/4`).
-  obtain ⟨xseq, hxseq_mem, hxseq_tend⟩ := hK₁_approx x₀.1 x₀.2
-  have hx₀_ext : (1 : ℝ) / 4 < ‖πext x₀.1 - 1‖ := by
-    rwa [hπext_eq x₀.1 x₀.2]
+  obtain ⟨xseq, hxseq_mem, hxseq_tend⟩ := hK₁_approx x₀.val x₀.property
+  have hx₀_ext : (1 : ℝ) / 4 < ‖πext x₀.val - 1‖ := by
+    rwa [hπext_eq x₀.val x₀.property]
   have hnorm_ev : ∀ᶠ l in atTop, (1 : ℝ) / 4 < ‖πext (xseq l) - 1‖ :=
-    ((hπext_cont.sub continuous_const).norm.tendsto x₀.1 |>.comp hxseq_tend).eventually
+    ((hπext_cont.sub continuous_const).norm.tendsto x₀.val |>.comp hxseq_tend).eventually
       (Ioi_mem_nhds hx₀_ext)
   obtain ⟨L₀, hL₀⟩ := Filter.eventually_atTop.mp hnorm_ev
   have hE₁_not_Ustar : ∀ j : ℕ,
@@ -263,7 +263,7 @@ theorem exists_open_subgroup_local_nss_kernel {G : Type*} [Group G] [Topological
   have _ : CompactSpace C := isCompact_iff_compactSpace.mp hC_comp_set
   -- Apply compact Peter–Weyl to `C` with the identity neighborhood `V₀ ∩ C`.
   have hV₀C_nhds : (Subtype.val ⁻¹' V₀ : Set C) ∈ 𝓝 (1 : C) :=
-    (hV₀_open.preimage continuous_subtype_val).mem_nhds h1V₀
+    (hV₀_open.preimage continuous_subtypeVal).mem_nhds h1V₀
   obtain ⟨NC, hNC_ker, hNC_sub⟩ :=
     peterWeyl_exists_isLieQuotientKernel_subset_nhds hV₀C_nhds
   have _ : NC.Normal := hNC_ker.normal
@@ -280,11 +280,11 @@ theorem exists_open_subgroup_local_nss_kernel {G : Type*} [Group G] [Topological
   have hN_comp_set : IsCompact (N : Set G) := by
     have heq : (N : Set G) = Subtype.val '' (NC : Set C) := rfl
     rw [heq]
-    exact (isCompact_iff_compactSpace.mpr hNC_ker.compactSpace).image continuous_subtype_val
+    exact (isCompact_iff_compactSpace.mpr hNC_ker.compactSpace).image continuous_subtypeVal
   have hN_comp : CompactSpace N := isCompact_iff_compactSpace.mp hN_comp_set
   have hN_sub_C : N ≤ C := fun x hx ↦ by
     rcases hx with ⟨c, _, rfl⟩
-    exact c.2
+    exact c.property
   have hN_sub_U₀ : (N : Set G) ⊆ U₀ := fun x hx ↦ hU₁_sub (hC_sub_U₁ (hN_sub_C hx))
   have hN_sub_W : (N : Set G) ⊆ W := by
     rintro _ ⟨c, hcNC, rfl⟩

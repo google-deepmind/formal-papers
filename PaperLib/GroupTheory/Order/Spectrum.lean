@@ -43,6 +43,11 @@ $\mathrm{Sym}(3)$ and $\mathbb{Z}/6\mathbb{Z}$.
 - `primeGraph_perm_fin_three_eq_bot`, `primeGraph_multiplicative_zmod_six_eq_top`: concrete
   separation witnesses on $\mathrm{Sym}(3)$ and $\mathbb{Z}/6\mathbb{Z}$ sharing prime spectrum
   $\{2, 3\}$ with edgeless disconnected vs. complete connected prime graphs.
+
+## References
+
+* Xuanlong Ma, Samir Zahirović, Yubo Lv, Yanhong She, *Forbidden subgraphs in enhanced power
+  graphs of finite groups*, arXiv:2104.04754 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -535,8 +540,8 @@ variable {M M₁ M₂ M₃ : Type*} [Monoid M] [Monoid M₁] [Monoid M₂] [Mono
 prime graphs. -/
 def primeGraphIso (e : M₁ ≃* M₂) :
     Monoid.primeGraph M₁ ≃g Monoid.primeGraph M₂ where
-  toFun u := ⟨u.1, e.primeSpectrum_eq ▸ u.2⟩
-  invFun v := ⟨v.1, e.primeSpectrum_eq.symm ▸ v.2⟩
+  toFun u := ⟨u.val, e.primeSpectrum_eq ▸ u.property⟩
+  invFun v := ⟨v.val, e.primeSpectrum_eq.symm ▸ v.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := by
@@ -546,8 +551,8 @@ def primeGraphIso (e : M₁ ≃* M₂) :
 /-- Definitional expansion of `MulEquiv.primeGraphIso`. -/
 theorem primeGraphIso_def (e : M₁ ≃* M₂) :
     e.primeGraphIso =
-      { toFun := fun u ↦ ⟨u.1, e.primeSpectrum_eq ▸ u.2⟩
-        invFun := fun v ↦ ⟨v.1, e.primeSpectrum_eq.symm ▸ v.2⟩
+      { toFun := fun u ↦ ⟨u.val, e.primeSpectrum_eq ▸ u.property⟩
+        invFun := fun v ↦ ⟨v.val, e.primeSpectrum_eq.symm ▸ v.property⟩
         left_inv := fun _ ↦ Subtype.ext rfl
         right_inv := fun _ ↦ Subtype.ext rfl
         map_rel_iff' := by
@@ -623,8 +628,8 @@ theorem primeGraph_eq_top_of_isNilpotent [Group.IsNilpotent G] :
   ext u v
   simp only [Monoid.primeGraph_adj_iff, SimpleGraph.top_adj, Ne, Subtype.ext_iff]
   refine ⟨fun h ↦ h.1, fun hne ↦ ⟨hne, ?_⟩⟩
-  have hcop : (u : ℕ).Coprime (v : ℕ) := (Nat.coprime_primes u.2.2 v.2.2).mpr hne
-  exact mul_mem_orderSpectrum_of_coprime_of_isNilpotent u.2.1 v.2.1 hcop
+  have hcop : (u : ℕ).Coprime (v : ℕ) := (Nat.coprime_primes u.property.2 v.property.2).mpr hne
+  exact mul_mem_orderSpectrum_of_coprime_of_isNilpotent u.property.1 v.property.1 hcop
 
 /-- Every prime in the prime spectrum of the center $Z(G)$ belongs to the prime spectrum of $G$. -/
 theorem mem_primeSpectrum_of_mem_primeSpectrum_center {p : ℕ}
@@ -645,7 +650,7 @@ theorem primeGraph_adj_of_mem_primeSpectrum_center {p : ℕ}
   rcases v with ⟨q, ⟨⟨y, _, hy_ord⟩, hq_prime⟩⟩
   have hz_ord' : orderOf (z : G) = p := by
     rw [Subgroup.orderOf_coe, hz_ord]
-  have hcomm : Commute (z : G) y := (Subgroup.mem_center_iff.mp z.2 y).symm
+  have hcomm : Commute (z : G) y := (Subgroup.mem_center_iff.mp z.property y).symm
   have hcop : (orderOf (z : G)).Coprime (orderOf y) := by
     rw [hz_ord', hy_ord]
     exact (Nat.coprime_primes hp_prime hq_prime).mpr hne
@@ -773,9 +778,9 @@ theorem primeGraph_perm_fin_three_eq_bot :
   simp only [Monoid.primeGraph_adj_iff, SimpleGraph.bot_adj, iff_false, not_and]
   intro hne hmul
   have hu : (u : ℕ) = 2 ∨ (u : ℕ) = 3 := by
-    simpa [primeSpectrum_perm_fin_three] using u.2
+    simpa [primeSpectrum_perm_fin_three] using u.property
   have hv : (v : ℕ) = 2 ∨ (v : ℕ) = 3 := by
-    simpa [primeSpectrum_perm_fin_three] using v.2
+    simpa [primeSpectrum_perm_fin_three] using v.property
   have hprod : (u : ℕ) * (v : ℕ) = 6 := by
     rcases hu with hu2 | hu3 <;> rcases hv with hv2 | hv3
     · exact absurd (hu2.trans hv2.symm) hne

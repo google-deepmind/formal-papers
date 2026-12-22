@@ -34,6 +34,11 @@ $P_0, \dots, P_{k-1} \in R[X]$, this module formalizes:
   `Polynomial.not_infinite_common_root_mul_of_nondeg`: discriminant/resultant generic separability,
   Hankel-matrix minimality obstructions for vanishing Binet coefficients, and resultant obstruction
   for unimodularly proportional characteristic roots.
+
+## References
+
+* Marilena Jianu, Leonard Daus, Vlad-Florin Dragoi, Valeriu Beiu, *Consecutive k-out-of-n:F
+  Systems Have Unbounded Roots*, arXiv:2208.14173 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ noncomputable def linearRecurrenceSeq {R : Type*} [CommRing R] {k : ℕ}
   if hn : n < k then init ⟨n, hn⟩
   else ∑ j : Fin k, f j * linearRecurrenceSeq f init (n - 1 - (j : ℕ))
 termination_by n
-decreasing_by have := j.2; omega
+decreasing_by have := j.isLt; omega
 
 /-- Branch unfolding lemma for `Polynomial.linearRecurrenceSeq`. -/
 theorem linearRecurrenceSeq_eq_ite {R : Type*} [CommRing R] {k : ℕ}
@@ -97,7 +102,7 @@ private theorem natDegree_sum_charPoly_lt {R : Type*} [CommRing R] {k : ℕ}
   refine (natDegree_sum_le _ _).trans_lt ?_
   rw [Finset.fold_max_lt]
   refine ⟨hk, fun j _ ↦ ?_⟩
-  have hj : (j : ℕ) < k := j.2
+  have hj : (j : ℕ) < k := j.isLt
   exact (natDegree_C_mul_X_pow_le _ _).trans_lt (by omega)
 
 /-- The characteristic polynomial `linearRecurrenceCharPoly f z` is always monic. -/
@@ -143,7 +148,7 @@ theorem coeff_linearRecurrenceCharPoly_of_lt {R : Type*} [CommRing R] {k m : ℕ
   · intro j _ hj
     split_ifs with heq
     · exfalso; apply hj; ext
-      have hj_lt : (j : ℕ) < k := j.2
+      have hj_lt : (j : ℕ) < k := j.isLt
       simp only at heq ⊢
       omega
     · rfl
@@ -219,7 +224,7 @@ theorem linearRecurrenceSeq_eval_eq_sum_of_isRoot {R : Type*} [CommRing R] {k : 
             ∑ i : Fin k, ∑ j : Fin k,
               α j * ((f i).eval z * (lam j) ^ (n - 1 - (i : ℕ))) := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hi : (i : ℕ) < k := i.2
+        have hi : (i : ℕ) < k := i.isLt
         rw [eval_mul, ih (n - 1 - (i : ℕ)) (by omega), Finset.mul_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
       rw [hstep, Finset.sum_comm]
@@ -230,7 +235,7 @@ theorem linearRecurrenceSeq_eval_eq_sum_of_isRoot {R : Type*} [CommRing R] {k : 
             (lam j) ^ (n - k) * ∑ i : Fin k, (f i).eval z * (lam j) ^ (k - 1 - (i : ℕ)) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        have hi : (i : ℕ) < k := i.2
+        have hi : (i : ℕ) < k := i.isLt
         have hpow : n - 1 - (i : ℕ) = (n - k) + (k - 1 - (i : ℕ)) := by omega
         rw [hpow, pow_add]; ring
       have hchar : ∑ i : Fin k, (f i).eval z * (lam j) ^ (k - 1 - (i : ℕ)) = (lam j) ^ k := by
@@ -443,7 +448,7 @@ theorem last_coeff_ne_zero_of_minimal {R : Type*} [CommRing R] [Nontrivial R] {k
   intro hlast
   let m : ℕ := k - 1
   let q : Fin (m + 1) → R[X] := fun j ↦
-    if hj : (j : ℕ) = 0 then 1 else -f ⟨(j : ℕ) - 1, by have := j.2; omega⟩
+    if hj : (j : ℕ) = 0 then 1 else -f ⟨(j : ℕ) - 1, by have := j.isLt; omega⟩
   have hq : ∃ j, q j ≠ 0 := ⟨0, by simp [q]⟩
   obtain ⟨n, hn1, hne⟩ := hmin m (by omega) q hq 1
   apply hne
@@ -456,11 +461,11 @@ theorem last_coeff_ne_zero_of_minimal {R : Type*} [CommRing R] [Nontrivial R] {k
   have hrest :
       (∑ i : Fin m, q i.succ * linearRecurrenceSeq f init (n + m - (i.succ : ℕ))) =
         -∑ i : Fin m,
-          f ⟨(i : ℕ), by have := i.2; omega⟩ *
+          f ⟨(i : ℕ), by have := i.isLt; omega⟩ *
             linearRecurrenceSeq f init (n + m - 1 - (i : ℕ)) := by
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have hi : q i.succ = -f ⟨(i : ℕ), by have := i.2; omega⟩ := by
+    have hi : q i.succ = -f ⟨(i : ℕ), by have := i.isLt; omega⟩ := by
       simp [q]
     have hidx : n + m - (i.succ : ℕ) = n + m - 1 - (i : ℕ) := by
       simp only [Fin.val_succ]; omega
@@ -468,7 +473,7 @@ theorem last_coeff_ne_zero_of_minimal {R : Type*} [CommRing R] [Nontrivial R] {k
   have hsplit_rec :
       (∑ j : Fin k, f j * linearRecurrenceSeq f init (n + m - 1 - (j : ℕ))) =
         ∑ i : Fin m,
-          f ⟨(i : ℕ), by have := i.2; omega⟩ *
+          f ⟨(i : ℕ), by have := i.isLt; omega⟩ *
             linearRecurrenceSeq f init (n + m - 1 - (i : ℕ)) := by
     let e : Fin k ≃ Fin (m + 1) := finCongr (by omega)
     rw [← Equiv.sum_comp e.symm, Fin.sum_univ_castSucc]
@@ -479,7 +484,7 @@ theorem last_coeff_ne_zero_of_minimal {R : Type*} [CommRing R] [Nontrivial R] {k
       rw [he, hlast, zero_mul]
     rw [hlast_term, add_zero]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    have he : e.symm (Fin.castSucc i) = ⟨(i : ℕ), by have := i.2; omega⟩ := by
+    have he : e.symm (Fin.castSucc i) = ⟨(i : ℕ), by have := i.isLt; omega⟩ := by
       ext; simp [e]
     rw [he]
   rw [hrest, hsplit_rec, add_neg_cancel]
@@ -656,7 +661,7 @@ theorem not_infinite_binetCoeff_zero_of_minimal {K : Type*} [Field K] {k : ℕ} 
         simp_rw [Finset.mul_sum]
         rw [Finset.sum_comm]
         refine Finset.sum_eq_zero fun j _ ↦ ?_
-        have hj : (j : ℕ) < k := j.2
+        have hj : (j : ℕ) < k := j.isLt
         have hsub : (∑ s : Fin k,
             qRev s * (f j * linearRecurrenceSeq f init (n + (s : ℕ) - 1 - (j : ℕ)))) =
             f j * Y (n - 1 - (j : ℕ)) := by
@@ -667,30 +672,30 @@ theorem not_infinite_binetCoeff_zero_of_minimal {K : Type*} [Field K] {k : ℕ} 
           ring
         rw [hsub, ih (n - 1 - (j : ℕ)) (by omega), mul_zero]
   let m : ℕ := k - 1
-  let q : Fin (m + 1) → K[X] := fun j ↦ qRev ⟨m - (j : ℕ), by have := j.2; omega⟩
+  let q : Fin (m + 1) → K[X] := fun j ↦ qRev ⟨m - (j : ℕ), by have := j.isLt; omega⟩
   obtain ⟨s₀, hs₀⟩ := hqRev_ne
   have hq : ∃ j : Fin (m + 1), q j ≠ 0 := by
-    refine ⟨⟨m - (s₀ : ℕ), by have := s₀.2; omega⟩, ?_⟩
-    have hidx : (⟨m - (m - (s₀ : ℕ)), by have := s₀.2; omega⟩ : Fin k) = s₀ := by
-      ext; have := s₀.2; simp only [m]; omega
+    refine ⟨⟨m - (s₀ : ℕ), by have := s₀.isLt; omega⟩, ?_⟩
+    have hidx : (⟨m - (m - (s₀ : ℕ)), by have := s₀.isLt; omega⟩ : Fin k) = s₀ := by
+      ext; have := s₀.isLt; simp only [m]; omega
     simpa [q, hidx] using hs₀
   obtain ⟨n, -, hne⟩ := hmin m (by omega) q hq 0
   apply hne
   let e : Fin (m + 1) ≃ Fin k :=
-    { toFun := fun j ↦ ⟨m - (j : ℕ), by have := j.2; omega⟩
-      invFun := fun s ↦ ⟨m - (s : ℕ), by have := s.2; omega⟩
-      left_inv := fun j ↦ by ext; have := j.2; simp only [m]; omega
-      right_inv := fun s ↦ by ext; have := s.2; simp only [m]; omega }
+    { toFun := fun j ↦ ⟨m - (j : ℕ), by have := j.isLt; omega⟩
+      invFun := fun s ↦ ⟨m - (s : ℕ), by have := s.isLt; omega⟩
+      left_inv := fun j ↦ by ext; have := j.isLt; simp only [m]; omega
+      right_inv := fun s ↦ by ext; have := s.isLt; simp only [m]; omega }
   have hsum_eq :
       (∑ j : Fin (m + 1), q j * linearRecurrenceSeq f init (n + m - (j : ℕ))) = Y n := by
     dsimp [Y]
     rw [← Equiv.sum_comp e.symm]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
     have hes : q (e.symm s) = qRev s := by
-      dsimp [q, e]; congr 1; ext; have := s.2; simp only [m]; omega
+      dsimp [q, e]; congr 1; ext; have := s.isLt; simp only [m]; omega
     have hes_val : ((e.symm s : Fin (m + 1)) : ℕ) = m - (s : ℕ) := rfl
     have hidx : n + m - ((e.symm s : Fin (m + 1)) : ℕ) = n + (s : ℕ) := by
-      rw [hes_val]; have := s.2; simp only [m]; omega
+      rw [hes_val]; have := s.isLt; simp only [m]; omega
     rw [hes, hidx]
   rw [hsum_eq, hY_all n]
 

@@ -56,6 +56,12 @@ least $1/16$ (MacWilliams–Sloane–Thompson, 1972):
 * `InformationTheory.exists_typeII_code_family_sixteenth`
 * `InformationTheory.typeII_gilbert_varshamov_witness_eight`
 * `InformationTheory.not_exists_typeII_code_four`
+
+## References
+
+* K. Sai Mineesh Reddy, Navin Kashyap, *Asymptotically good CSS codes that realize the logical
+  transversal Clifford group fault-tolerantly*, arXiv:2601.08568 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -281,7 +287,7 @@ private noncomputable def isometryEquivProdHyperbolicPlane {V : Type*} [AddCommG
   have hinj := hyperbolicPlaneMap_injective hef
   have hrange : LinearMap.range (hyperbolicPlaneMap e f) = H := range_hyperbolicPlaneMap e f
   let ψ : (((Fin 1 → ZMod 2) × (Fin 1 → ZMod 2)) × V') →ₗ[ZMod 2] V :=
-    { toFun := fun pw ↦ hyperbolicPlaneMap e f pw.1 + pw.2.1
+    { toFun := fun pw ↦ hyperbolicPlaneMap e f pw.1 + pw.2.val
       map_add' := fun x y ↦ by
         rw [Prod.fst_add, Prod.snd_add, map_add, Submodule.coe_add]
         exact add_add_add_comm _ _ _ _
@@ -293,8 +299,8 @@ private noncomputable def isometryEquivProdHyperbolicPlane {V : Type*} [AddCommG
     rintro ⟨p, w⟩ hpw
     have hp_mem : hyperbolicPlaneMap e f p ∈ H := by
       rw [← hrange]; exact LinearMap.mem_range_self _ p
-    have hw_eq : hyperbolicPlaneMap e f p = -w.1 := eq_neg_of_add_eq_zero_left hpw
-    have hbot : hyperbolicPlaneMap e f p ∈ H ⊓ V' := ⟨hp_mem, hw_eq ▸ V'.neg_mem w.2⟩
+    have hw_eq : hyperbolicPlaneMap e f p = -w.val := eq_neg_of_add_eq_zero_left hpw
+    have hbot : hyperbolicPlaneMap e f p ∈ H ⊓ V' := ⟨hp_mem, hw_eq ▸ V'.neg_mem w.property⟩
     rw [hcompl.inf_eq_bot, Submodule.mem_bot] at hbot
     have hp0 : p = 0 := hinj (hbot.trans (map_zero _).symm)
     have hw0 : w = 0 := by
@@ -309,12 +315,12 @@ private noncomputable def isometryEquivProdHyperbolicPlane {V : Type*} [AddCommG
     obtain ⟨p, rfl⟩ := hh
     exact ⟨(p, ⟨u, hu⟩), rfl⟩
   refine ⟨LinearEquiv.ofBijective ψ ⟨hψ_inj, hψ_surj⟩, fun ⟨p, w⟩ ↦ ?_⟩
-  change Q (hyperbolicPlaneMap e f p + w.1) = _
+  change Q (hyperbolicPlaneMap e f p + w.val) = _
   rw [QuadraticMap.map_add Q]
   have hpH : hyperbolicPlaneMap e f p ∈ H := by
     rw [← hrange]; exact LinearMap.mem_range_self _ p
-  have hpolar : QuadraticMap.polar Q (hyperbolicPlaneMap e f p) w.1 = 0 :=
-    (LinearMap.BilinForm.mem_orthogonal_iff.mp w.2) _ hpH
+  have hpolar : QuadraticMap.polar Q (hyperbolicPlaneMap e f p) w.val = 0 :=
+    (LinearMap.BilinForm.mem_orthogonal_iff.mp w.property) _ hpH
   have hQp : Q (hyperbolicPlaneMap e f p) = stdHyperbolicForm 1 p := by
     dsimp [hyperbolicPlaneMap]
     rw [QuadraticMap.map_add Q, Q.map_smul, Q.map_smul, he, hf, smul_zero, smul_zero,
@@ -335,14 +341,14 @@ private lemma nondegenerate_polarBilin_restrict_orthogonal {V : Type*} [AddCommG
   rw [polarBilin_nondegenerate_iff_zmod2] at hB ⊢
   intro w hw
   ext1
-  refine hB w.1 fun z ↦ ?_
+  refine hB w.val fun z ↦ ?_
   obtain ⟨h, hh, u, hu, rfl⟩ := Submodule.mem_sup.mp (hcompl.codisjoint.eq_top ▸ Submodule.mem_top :
     z ∈ H ⊔ V')
   rw [QuadraticMap.polar_add_right]
-  have h1 : QuadraticMap.polar Q w.1 h = 0 := by
+  have h1 : QuadraticMap.polar Q w.val h = 0 := by
     rw [QuadraticMap.polar_comm]
-    exact (LinearMap.BilinForm.mem_orthogonal_iff.mp w.2) h hh
-  have h2 : QuadraticMap.polar Q w.1 u = 0 := by
+    exact (LinearMap.BilinForm.mem_orthogonal_iff.mp w.property) h hh
+  have h2 : QuadraticMap.polar Q w.val u = 0 := by
     simpa [QuadraticMap.polar] using hw ⟨u, hu⟩
   rw [h1, h2, zero_add]
 
@@ -427,9 +433,9 @@ private lemma isometryEquiv_stdHyperbolicForm_of_isTotallyIsotropic_aux (r : ℕ
     set L' : Submodule (ZMod 2) V' := L.comap V'.subtype
     have hL' : (Q.restrict V').IsTotallyIsotropic L' := hL.restrict V'
     let g : L →ₗ[ZMod 2] ZMod 2 :=
-      { toFun := fun y ↦ QuadraticMap.polar Q f y.1
-        map_add' := fun x y ↦ QuadraticMap.polar_add_right Q f x.1 y.1
-        map_smul' := fun a x ↦ QuadraticMap.polar_smul_right Q a f x.1 }
+      { toFun := fun y ↦ QuadraticMap.polar Q f y.val
+        map_add' := fun x y ↦ QuadraticMap.polar_add_right Q f x.val y.val
+        map_smul' := fun a x ↦ QuadraticMap.polar_smul_right Q a f x.val }
     have hg_surj : LinearMap.range g = ⊤ := by
       rw [eq_top_iff]
       intro a _
@@ -512,9 +518,9 @@ private lemma exists_isTotallyIsotropic_mem_of_isotropic
       rw [QuadraticMap.polar_comm]
       exact (zmod2_ne_zero_iff _).mp (by simpa using hxv)
     let φ : L →ₗ[ZMod 2] ZMod 2 :=
-      { toFun := fun y ↦ QuadraticMap.polar Q v y.1
-        map_add' := fun a b ↦ QuadraticMap.polar_add_right Q v a.1 b.1
-        map_smul' := fun c a ↦ QuadraticMap.polar_smul_right Q c v a.1 }
+      { toFun := fun y ↦ QuadraticMap.polar Q v y.val
+        map_add' := fun a b ↦ QuadraticMap.polar_add_right Q v a.val b.val
+        map_smul' := fun c a ↦ QuadraticMap.polar_smul_right Q c v a.val }
     have hφ_surj : LinearMap.range φ = ⊤ := by
       rw [eq_top_iff]
       intro c _
@@ -691,7 +697,7 @@ private lemma card_maxTI_eq_of_isometryEquiv {V₁ V₂ : Type*} [AddCommGroup V
     refine mem_maxTI_iff.mpr ⟨?_, ?_⟩
     · rw [QuadraticMap.isTotallyIsotropic_iff]
       rintro y ⟨x, hx, rfl⟩
-      rw [LinearEquiv.coe_coe, IsometryEquiv.coe_toLinearEquiv, e.map_app]
+      rw [LinearEquiv.coe_toLinearMap, IsometryEquiv.coe_toLinearEquiv, e.map_app]
       exact hU_iso.apply_eq_zero hx
     · rw [LinearEquiv.finrank_map_eq, hU_dim]
   · intro U₁ _ U₂ _ hEq
@@ -703,7 +709,7 @@ private lemma card_maxTI_eq_of_isometryEquiv {V₁ V₂ : Type*} [AddCommGroup V
     refine ⟨W.map e.toLinearEquiv.symm.toLinearMap, mem_maxTI_iff.mpr ⟨?_, ?_⟩, ?_⟩
     · rw [QuadraticMap.isTotallyIsotropic_iff]
       rintro x ⟨y, hy, rfl⟩
-      rw [LinearEquiv.coe_coe, ← e.map_app,
+      rw [LinearEquiv.coe_toLinearMap, ← e.map_app,
         show e (e.toLinearEquiv.symm y) = y from e.apply_symm_apply y]
       exact hW_iso.apply_eq_zero hy
     · rw [LinearEquiv.finrank_map_eq, hW_dim]
@@ -753,10 +759,10 @@ private lemma card_maxTI_filter_mem_eq_pred {V : Type*} [AddCommGroup V] [Module
     rw [hK_eq, Submodule.mem_span_singleton] at hx
     obtain ⟨c, rfl⟩ := hx
     refine ⟨by simp [qW, Q.map_smul, hvQ], fun y ↦ ?_⟩
-    change Q (c • v + y.1) = Q y.1
-    have hy_orth : QuadraticMap.polar Q v y.1 = 0 := by
+    change Q (c • v + y.val) = Q y.val
+    have hy_orth : QuadraticMap.polar Q v y.val = 0 := by
       rw [← QuadraticMap.polarBilin_apply_apply]
-      exact (LinearMap.BilinForm.mem_orthogonal_iff.mp y.2) v
+      exact (LinearMap.BilinForm.mem_orthogonal_iff.mp y.property) v
         (Submodule.mem_span_singleton_self v)
     rw [QuadraticMap.map_add Q, Q.map_smul, hvQ, smul_zero, zero_add, QuadraticMap.polar_smul_left,
       hy_orth, smul_zero, add_zero]
@@ -776,14 +782,14 @@ private lemma card_maxTI_filter_mem_eq_pred {V : Type*} [AddCommGroup V] [Module
     intro z hz
     obtain ⟨w, rfl⟩ := K.mkQ_surjective z
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    have hw_orth : w.1 ∈ LinearMap.BilinForm.orthogonal Q.polarBilin W := by
+    have hw_orth : w.val ∈ LinearMap.BilinForm.orthogonal Q.polarBilin W := by
       rw [LinearMap.BilinForm.mem_orthogonal_iff]
       intro u hu
       have h0 := hz (K.mkQ ⟨u, hu⟩)
       change QuadraticMap.polar (qW.lift K hK_rad)
         (Submodule.Quotient.mk w) (Submodule.Quotient.mk ⟨u, hu⟩) = 0 at h0
       rw [polar_lift_mk] at h0
-      change QuadraticMap.polar Q w.1 u = 0 at h0
+      change QuadraticMap.polar Q w.val u = 0 at h0
       rw [QuadraticMap.polar_comm] at h0
       exact h0
     rwa [LinearMap.BilinForm.orthogonal_orthogonal hB (polarBilin_isRefl_zmod2 Q) (ZMod 2 ∙ v)]
@@ -888,8 +894,8 @@ private lemma card_maxTI_stdHyperbolicForm_succ {r : ℕ} (hr : 1 ≤ r) :
         · intro _ _ _ _ h; exact congrArg Subtype.val h
         · intro u hu
           rw [Finset.mem_erase] at hu
-          refine ⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-            fun h0 ↦ hu.1 (Subtype.ext h0), hU_iso.apply_eq_zero u.2⟩, u.2⟩, by simp⟩
+          refine ⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            fun h0 ↦ hu.1 (Subtype.ext h0), hU_iso.apply_eq_zero u.property⟩, u.property⟩, by simp⟩
       rw [hbij, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hcard_U]
     rw [Finset.sum_congr rfl hU, Finset.sum_const, smul_eq_mul]
   have hRHS : ∑ U ∈ M_r, (Snz.filter fun v ↦ v ∈ U).card =
@@ -973,7 +979,7 @@ theorem exists_isTotallyIsotropic_disjoint_of_card_lt
   refine ⟨U'.map e.toLinearEquiv.symm.toLinearMap, ?_, ?_, fun v hvS hvU ↦ ?_⟩
   · rw [QuadraticMap.isTotallyIsotropic_iff]
     rintro x ⟨w, hw, rfl⟩
-    rw [LinearEquiv.coe_coe, ← e.map_app,
+    rw [LinearEquiv.coe_toLinearMap, ← e.map_app,
       show e (e.toLinearEquiv.symm w) = w from e.apply_symm_apply w]
     exact hU'_iso.apply_eq_zero hw
   · rw [LinearEquiv.finrank_map_eq, hU'_dim]
@@ -1134,11 +1140,11 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
   let R₁ : Submodule (ZMod 2) W := ZMod 2 ∙ ⟨(1 : ι → ZMod 2), h1_mem⟩
   have hR₁_dim : Module.finrank (ZMod 2) R₁ = 1 := finrank_span_singleton h1_ne
   let qW : QuadraticForm (ZMod 2) W :=
-    { toFun := fun x ↦ ((hammingNorm x.1 / 2 : ℕ) : ZMod 2)
+    { toFun := fun x ↦ ((hammingNorm x.val / 2 : ℕ) : ZMod 2)
       toFun_smul := fun a x ↦ by rcases zmod2_eq_zero_or_one a with rfl | rfl <;> simp
       exists_companion' :=
         ⟨LinearMap.mk₂ (ZMod 2)
-          (fun x y ↦ x.1 ⬝ᵥ y.1)
+          (fun x y ↦ x.val ⬝ᵥ y.val)
           (fun _ _ _ ↦ by simp [add_dotProduct])
           (fun _ _ _ ↦ by simp [smul_dotProduct])
           (fun _ _ _ ↦ by simp [dotProduct_add])
@@ -1146,26 +1152,26 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
         fun x y ↦ by
           simp only [Submodule.coe_add, LinearMap.mk₂_apply]
           rw [dotProduct_eq_card_support_inter]
-          exact zmod2_half_add_eq (hammingNorm x.1) (hammingNorm y.1)
-            (hammingNorm (x.1 + y.1))
-            (Finset.univ.filter fun i ↦ x.1 i ≠ 0 ∧ y.1 i ≠ 0).card
-            (BinaryCode.isEven_iff.mp hW_even x.1 x.2)
-            (BinaryCode.isEven_iff.mp hW_even y.1 y.2)
-            (hammingNorm_add_add_two_mul_card_support_inter x.1 y.1)⟩ }
-  have hqW_polar : ∀ x y : W, QuadraticMap.polar qW x y = x.1 ⬝ᵥ y.1 := fun x y ↦ by
+          exact zmod2_half_add_eq (hammingNorm x.val) (hammingNorm y.val)
+            (hammingNorm (x.val + y.val))
+            (Finset.univ.filter fun i ↦ x.val i ≠ 0 ∧ y.val i ≠ 0).card
+            (BinaryCode.isEven_iff.mp hW_even x.val x.property)
+            (BinaryCode.isEven_iff.mp hW_even y.val y.property)
+            (hammingNorm_add_add_two_mul_card_support_inter x.val y.val)⟩ }
+  have hqW_polar : ∀ x y : W, QuadraticMap.polar qW x y = x.val ⬝ᵥ y.val := fun x y ↦ by
     simp only [QuadraticMap.polar, qW, QuadraticMap.coe_mk, Submodule.coe_add]
-    have hadd := zmod2_half_add_eq (hammingNorm x.1) (hammingNorm y.1)
-      (hammingNorm (x.1 + y.1))
-      (Finset.univ.filter fun i ↦ x.1 i ≠ 0 ∧ y.1 i ≠ 0).card
-      (BinaryCode.isEven_iff.mp hW_even x.1 x.2)
-      (BinaryCode.isEven_iff.mp hW_even y.1 y.2)
-      (hammingNorm_add_add_two_mul_card_support_inter x.1 y.1)
+    have hadd := zmod2_half_add_eq (hammingNorm x.val) (hammingNorm y.val)
+      (hammingNorm (x.val + y.val))
+      (Finset.univ.filter fun i ↦ x.val i ≠ 0 ∧ y.val i ≠ 0).card
+      (BinaryCode.isEven_iff.mp hW_even x.val x.property)
+      (BinaryCode.isEven_iff.mp hW_even y.val y.property)
+      (hammingNorm_add_add_two_mul_card_support_inter x.val y.val)
     rw [← dotProduct_eq_card_support_inter] at hadd
     rw [hadd]
     have hneg : ∀ z : ZMod 2, -z = z := fun z ↦ by revert z; decide
     rw [sub_eq_add_neg, sub_eq_add_neg, hneg, hneg, add_assoc]
-    have h1 := zmod2_add_self ((hammingNorm x.1 / 2 : ℕ) : ZMod 2)
-    have h2 := zmod2_add_self ((hammingNorm y.1 / 2 : ℕ) : ZMod 2)
+    have h1 := zmod2_add_self ((hammingNorm x.val / 2 : ℕ) : ZMod 2)
+    have h2 := zmod2_add_self ((hammingNorm y.val / 2 : ℕ) : ZMod 2)
     linear_combination h1 + h2
   have hR₁_rad : R₁ ≤ qW.radical := by
     intro x hx
@@ -1181,9 +1187,9 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
     refine ⟨by rw [qW.map_smul, hq1, smul_zero], fun y ↦ ?_⟩
     rw [QuadraticMap.map_add qW, qW.map_smul, hq1, smul_zero, zero_add,
       QuadraticMap.polar_smul_left, hqW_polar]
-    have h1y : (1 : ι → ZMod 2) ⬝ᵥ y.1 = 0 := by
+    have h1y : (1 : ι → ZMod 2) ⬝ᵥ y.val = 0 := by
       rw [dotProduct_comm, dotProduct_one_eq_hammingNorm, ZMod.natCast_eq_zero_iff_even]
-      exact BinaryCode.isEven_iff.mp hW_even y.1 y.2
+      exact BinaryCode.isEven_iff.mp hW_even y.val y.property
     rw [h1y, smul_zero, add_zero]
   let V := W ⧸ R₁
   let Q : QuadraticForm (ZMod 2) V := qW.lift R₁ hR₁_rad
@@ -1202,7 +1208,7 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
     intro z hz
     obtain ⟨x, rfl⟩ := R₁.mkQ_surjective z
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    have hx_dual : x.1 ∈ Submodule.euclideanDual (singleParityCheckCode (ZMod 2) ι) := by
+    have hx_dual : x.val ∈ Submodule.euclideanDual (singleParityCheckCode (ZMod 2) ι) := by
       rw [Submodule.mem_euclideanDual']
       intro y hy
       have h0 := hz (R₁.mkQ ⟨y, hy⟩)
@@ -1226,8 +1232,8 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
   have hL_iso : Q.IsTotallyIsotropic L := by
     rw [QuadraticMap.isTotallyIsotropic_iff]
     rintro z ⟨x, hx, rfl⟩
-    obtain ⟨k, hk⟩ := BinaryCode.isDoublyEven_iff.mp hC₀_II.isDoublyEven x.1 hx
-    change ((hammingNorm x.1 / 2 : ℕ) : ZMod 2) = 0
+    obtain ⟨k, hk⟩ := BinaryCode.isDoublyEven_iff.mp hC₀_II.isDoublyEven x.val hx
+    change ((hammingNorm x.val / 2 : ℕ) : ZMod 2) = 0
     rw [hk, show 4 * k / 2 = 2 * k by omega, ZMod.natCast_eq_zero_iff]
     exact dvd_mul_right 2 k
   have hL_dim : Module.finrank (ZMod 2) L = 4 * m - 1 := by
@@ -1243,7 +1249,8 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
       rw [Nat.cast_sub (by omega)]
       push_cast; linarith
     exact (Nat.ceil_le.mpr hle).trans_lt (by omega)
-  let Bbad : Finset W := Finset.univ.filter fun x : W ↦ 0 < hammingNorm x.1 ∧ hammingNorm x.1 < d
+  let Bbad : Finset W :=
+      Finset.univ.filter fun x : W ↦ 0 < hammingNorm x.val ∧ hammingNorm x.val < d
   let S : Finset V := Bbad.image R₁.mkQ
   have hS0 : ∀ v ∈ S, v ≠ 0 := by
     intro v hv h0
@@ -1252,9 +1259,9 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
     rw [R₁.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_span_singleton] at h0
     obtain ⟨c, hc⟩ := h0
     rcases zmod2_eq_zero_or_one c with rfl | rfl
-    · have hx0 : x.1 = 0 := congrArg Subtype.val hc.symm
+    · have hx0 : x.val = 0 := congrArg Subtype.val hc.symm
       rw [hx0, hammingNorm_zero] at hx; omega
-    · have hx1 : x.1 = 1 := by simpa using congrArg Subtype.val hc.symm
+    · have hx1 : x.val = 1 := by simpa using congrArg Subtype.val hc.symm
       have hwt1 : hammingNorm (1 : ι → ZMod 2) = 8 * m := by
         rw [show (1 : ι → ZMod 2) = Function.const ι (1 : ZMod 2) from rfl, hammingNorm_const]
         simp [ι]
@@ -1305,11 +1312,11 @@ theorem exists_typeII_code_sixteenth {m : ℕ} (hm : 3 ≤ m) :
     rw [BinaryCode.isDoublyEven_iff]
     rintro c ⟨x, hx, rfl⟩
     have hxQ : Q (R₁.mkQ x) = 0 := hU_iso.apply_eq_zero hx
-    change ((hammingNorm x.1 / 2 : ℕ) : ZMod 2) = 0 at hxQ
+    change ((hammingNorm x.val / 2 : ℕ) : ZMod 2) = 0 at hxQ
     rw [ZMod.natCast_eq_zero_iff] at hxQ
     obtain ⟨k, hk⟩ := hxQ
-    obtain ⟨p, hp⟩ := BinaryCode.isEven_iff.mp hW_even x.1 x.2
-    change 4 ∣ hammingNorm x.1
+    obtain ⟨p, hp⟩ := BinaryCode.isEven_iff.mp hW_even x.val x.property
+    change 4 ∣ hammingNorm x.val
     omega
   have hC_sd : C.IsSelfDual :=
     Submodule.isSelfDual_iff_isSelfOrthogonal_and_two_mul_finrank_eq.mpr

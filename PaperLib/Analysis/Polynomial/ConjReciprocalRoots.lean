@@ -838,11 +838,11 @@ private lemma all_roots_norm_eq_one_conjReciprocalCubic_one_of_norm_le_one {G : 
       have hexp3 : Complex.exp ((φ : ℂ) * Complex.I) ^ 3 =
           Complex.exp (((3 * φ / 2 : ℝ) : ℂ) * Complex.I) *
             Complex.exp (((3 * φ / 2 : ℝ) : ℂ) * Complex.I) := by
-        rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+        rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
       have hexp2 : Complex.exp ((φ : ℂ) * Complex.I) ^ 2 =
           Complex.exp (((3 * φ / 2 : ℝ) : ℂ) * Complex.I) *
             Complex.exp (((φ / 2 : ℝ) : ℂ) * Complex.I) := by
-        rw [← Complex.exp_nat_mul, ← Complex.exp_add]; congr 1; push_cast; ring
+        rw [← Complex.exp_natCast_mul, ← Complex.exp_add]; congr 1; push_cast; ring
       have hexp1 : Complex.exp ((φ : ℂ) * Complex.I) =
           Complex.exp (((3 * φ / 2 : ℝ) : ℂ) * Complex.I) *
             Complex.exp (-((φ / 2 : ℝ) : ℂ) * Complex.I) := by
@@ -989,7 +989,7 @@ theorem all_roots_norm_eq_one_conjReciprocalCubic_of_norm_le_one {f g : ℂ} (hf
   have hu_norm : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I α
   have hu3 : u ^ 3 = f := by
     dsimp only [u, α]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have harg : ((3 : ℕ) : ℂ) * (((Complex.arg f / 3 : ℝ) : ℂ) * Complex.I) =
         (Complex.arg f : ℂ) * Complex.I := by
       push_cast; ring
@@ -1050,9 +1050,9 @@ theorem conjReciprocalCubic_deltoid_factor {f : ℂ} (hf : ‖f‖ = 1) (θ : �
   have he_mul : e * Complex.exp (-Complex.I * (θ : ℂ)) = 1 := by
     dsimp only [e]; rw [← Complex.exp_add]; simp
   have he2 : e ^ 2 = Complex.exp (2 * Complex.I * (θ : ℂ)) := by
-    dsimp only [e]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    dsimp only [e]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hem2 : Complex.exp (-Complex.I * (θ : ℂ)) ^ 2 = Complex.exp (-2 * Complex.I * (θ : ℂ)) := by
-    rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hf_conj : f * starRingEnd ℂ f = 1 := by
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hf, one_pow, Complex.ofReal_one]
   set g : ℂ := e ^ 2 - 2 * f * Complex.exp (-Complex.I * (θ : ℂ))

@@ -42,6 +42,12 @@ theorems together with concrete positive and negative witnesses.
   `TorusDistribution.not_isGloballyHypoelliptic_twoDim_one`,
   `TorusDistribution.not_isGloballyHypoelliptic_twoDim_liouvilleNumber`: concrete positive and
   negative global hypoellipticity witnesses on `(Fin 2) (2 * Real.pi)`.
+
+## References
+
+* Maria V. Bartmeyer, Paulo L. Dattori da Silva, Rafael B. Gonzalez, *Global hypoellipticity for
+  perturbations of complex vector fields on the torus*, arXiv:2602.21159 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +153,7 @@ private lemma finite_norm_lt (R : ℝ) : Set.Finite {n : d → ℤ | ‖n‖ < R
     let : Finite (∀ _ : d, ↥(Set.Icc (-K) K)) := by
       let : ∀ _ : d, Finite ↥(Set.Icc (-K) K) := fun _ ↦ (Set.finite_Icc (-K) K).to_subtype
       infer_instance
-    have hset : Set.Finite (Set.range fun f : (∀ _ : d, ↥(Set.Icc (-K) K)) ↦ fun i ↦ (f i).1) :=
+    have hset : Set.Finite (Set.range fun f : (∀ _ : d, ↥(Set.Icc (-K) K)) ↦ fun i ↦ (f i).val) :=
       Set.finite_range _
     refine hset.subset fun n hn ↦ ⟨fun i ↦ ⟨n i, hn i (Set.mem_univ i)⟩, rfl⟩
   exact hfin.subset hsub

@@ -4,8 +4,8 @@ public import PaperLib.CategoryTheory.RegularCategory.EffectiveDescent
 public import Mathlib.CategoryTheory.Limits.Shapes.RegularMono
 public import Mathlib.CategoryTheory.Pi.Basic
 
-import PaperLib.CategoryTheory.RegularCategory.EffectiveEpi.Descent
 import Mathlib.CategoryTheory.Adjunction.Unique
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Equalizers
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import Mathlib.CategoryTheory.Monad.Adjunction
 
@@ -50,6 +50,11 @@ product categories:
   `CategoryTheory.Pi.isRegularEpi_iff`, `CategoryTheory.Pi.isStableRegularEpi_iff`,
   `CategoryTheory.Pi.isDescent_iff`, `CategoryTheory.Pi.isEffectiveDescent_iff`
 - `CategoryTheory.isDescent_bool_to_punit`, `CategoryTheory.not_isDescent_pempty_to_punit`
+
+## References
+
+* Maria Manuel Clementino, Rui Prezado, *Effective descent morphisms of ordered families*,
+  arXiv:2407.08573 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,6 +163,95 @@ theorem IsEffectiveDescent.isDescent {E B : C} {p : E ⟶ B} [HasPullbacksAlong 
     (isEffectiveDescent_iff_isEquivalence_comparison p).mp hp
   exact ⟨inferInstance, inferInstance⟩
 
+private theorem isDescent_of_isSplitEpi {E B : C} (p : E ⟶ B) [HasPullbacksAlong p]
+    [IsSplitEpi p] : IsDescent p := by
+  let s : B ⟶ E := section_ p
+  have hs : s ≫ p = 𝟙 B := IsSplitEpi.id p
+  let sX (X : Over B) : X.left ⟶ pullback X.hom p :=
+    pullback.lift (𝟙 X.left) (X.hom ≫ s) (by rw [id_comp, assoc, hs, comp_id])
+  have hsX_fst (X : Over B) : sX X ≫ pullback.fst X.hom p = 𝟙 X.left := pullback.lift_fst _ _ _
+  have hsX_snd (X : Over B) : sX X ≫ pullback.snd X.hom p = X.hom ≫ s := pullback.lift_snd _ _ _
+  refine ⟨⟨fun {X Y} g ↦ ?_⟩, ⟨fun {X Y} u₁ u₂ h ↦ ?_⟩⟩
+  · let gf : (Over.pullback p).obj X ⟶ (Over.pullback p).obj Y := g.f
+    let uL : X.left ⟶ Y.left := sX X ≫ gf.left ≫ pullback.fst Y.hom p
+    have hgf_w : gf.left ≫ pullback.snd Y.hom p = pullback.snd X.hom p := Over.w gf
+    have hu : uL ≫ Y.hom = X.hom := by
+      dsimp [uL]
+      rw [assoc, assoc, pullback.condition, ← assoc gf.left, hgf_w,
+        ← assoc, hsX_snd, assoc, hs, comp_id]
+    refine ⟨Over.homMk uL hu, ?_⟩
+    apply Monad.Algebra.Hom.ext
+    apply Over.OverMorphism.ext
+    refine pullback.hom_ext ?_ ?_
+    · have hfst_u : ((Over.pullback p).map (Over.homMk uL hu)).left ≫ pullback.fst Y.hom p =
+          pullback.fst X.hom p ≫ uL := pullback.lift_fst _ _ _
+      change ((Over.pullback p).map (Over.homMk uL hu)).left ≫ pullback.fst Y.hom p =
+          gf.left ≫ pullback.fst Y.hom p
+      rw [hfst_u]
+      let τ : pullback X.hom p ⟶
+          pullback (((Over.map p).obj ((Over.pullback p).obj X)).hom) p :=
+        pullback.lift (pullback.fst X.hom p ≫ sX X) (pullback.snd X.hom p) (by
+          change (pullback.fst X.hom p ≫ sX X) ≫ (pullback.snd X.hom p ≫ p) = _
+          rw [assoc, ← assoc (sX X), hsX_snd, assoc, hs, comp_id, pullback.condition])
+      have hτ_fst : τ ≫ pullback.fst (((Over.map p).obj ((Over.pullback p).obj X)).hom) p =
+          pullback.fst X.hom p ≫ sX X := pullback.lift_fst _ _ _
+      have hτ_snd : τ ≫ pullback.snd (((Over.map p).obj ((Over.pullback p).obj X)).hom) p =
+          pullback.snd X.hom p := pullback.lift_snd _ _ _
+      have haX_fst : ((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app X)).left ≫
+          pullback.fst X.hom p =
+          pullback.fst ((Over.map p).obj ((Over.pullback p).obj X)).hom p ≫
+            pullback.fst X.hom p :=
+        (pullback.lift_fst _ _ _).trans (congrArg (pullback.fst _ _ ≫ ·)
+          (congrArg Over.Hom.left (Over.mapPullbackAdj_counit_app p X)))
+      have haX_snd : ((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app X)).left ≫
+          pullback.snd X.hom p =
+          pullback.snd ((Over.map p).obj ((Over.pullback p).obj X)).hom p :=
+        pullback.lift_snd _ _ _
+      have haX : τ ≫ ((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app X)).left =
+          𝟙 (pullback X.hom p) := by
+        refine pullback.hom_ext ?_ ?_
+        · dsimp only [Functor.id_obj]
+          rw [assoc, haX_fst, ← assoc, hτ_fst, assoc, hsX_fst, comp_id, id_comp]
+        · dsimp only [Functor.id_obj]
+          rw [assoc, haX_snd, hτ_snd, id_comp]
+      have hgh := congrArg (fun φ : (Over.pullback p).obj ((Over.map p).obj
+          ((Over.pullback p).obj X)) ⟶ (Over.pullback p).obj Y ↦
+          τ ≫ φ.left ≫ pullback.fst Y.hom p) g.h
+      change τ ≫ (((Over.pullback p).map ((Over.map p).map gf)).left ≫
+          ((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app Y)).left) ≫
+          pullback.fst Y.hom p =
+        τ ≫ (((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app X)).left ≫ gf.left) ≫
+          pullback.fst Y.hom p at hgh
+      have haY_fst : ((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app Y)).left ≫
+          pullback.fst Y.hom p =
+          pullback.fst ((Over.map p).obj ((Over.pullback p).obj Y)).hom p ≫
+            pullback.fst Y.hom p :=
+        (pullback.lift_fst _ _ _).trans (congrArg (pullback.fst _ _ ≫ ·)
+          (congrArg Over.Hom.left (Over.mapPullbackAdj_counit_app p Y)))
+      have hmap_fst : ((Over.pullback p).map ((Over.map p).map gf)).left ≫
+          pullback.fst ((Over.map p).obj ((Over.pullback p).obj Y)).hom p =
+          pullback.fst ((Over.map p).obj ((Over.pullback p).obj X)).hom p ≫ gf.left :=
+        pullback.lift_fst _ _ _
+      have hLHS : τ ≫ (((Over.pullback p).map ((Over.map p).map gf)).left ≫
+            ((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app Y)).left) ≫
+            pullback.fst Y.hom p = pullback.fst X.hom p ≫ uL := by
+        rw [assoc, haY_fst, ← assoc (((Over.pullback p).map _).left), hmap_fst, assoc,
+          ← assoc τ, hτ_fst, assoc]
+      have hRHS : τ ≫ (((Over.pullback p).map ((Over.mapPullbackAdj p).counit.app X)).left ≫
+            gf.left) ≫ pullback.fst Y.hom p = gf.left ≫ pullback.fst Y.hom p := by
+        rw [← assoc, ← assoc τ, haX, id_comp]
+      exact hLHS.symm.trans (hgh.trans hRHS)
+    · have hsnd_u : ((Over.pullback p).map (Over.homMk uL hu)).left ≫ pullback.snd Y.hom p =
+          pullback.snd X.hom p := pullback.lift_snd _ _ _
+      change ((Over.pullback p).map (Over.homMk uL hu)).left ≫ pullback.snd Y.hom p =
+          gf.left ≫ pullback.snd Y.hom p
+      rw [hsnd_u, hgf_w]
+  · apply Over.OverMorphism.ext
+    have hL := congrArg (fun φ : (Over.pullback p).obj X ⟶ (Over.pullback p).obj Y ↦
+        sX X ≫ φ.left ≫ pullback.fst Y.hom p) (congrArg Monad.Algebra.Hom.f h)
+    dsimp [Monad.comparison] at hL
+    simpa only [Over.pullback_map_left, pullback.lift_fst, ← assoc, hsX_fst, id_comp] using hL
+
 /-- Every isomorphism `p : E ⟶ B` with pullbacks along `p` is a descent morphism. -/
 theorem IsDescent.of_isIso {E B : C} (p : E ⟶ B) [HasPullbacksAlong p] [IsIso p] :
     IsDescent p :=
@@ -226,71 +320,21 @@ section EquivalenceInvariance
 universe v₁ v₂ u₁ u₂
 variable {C : Type u₁} [Category.{v₁} C] {D : Type u₂} [Category.{v₂} D]
 
-private noncomputable def regularEpiMapOfPreserves (F : C ⥤ D)
-    [PreservesColimitsOfShape WalkingParallelPair F] {E B : C} (p : E ⟶ B) (r : RegularEpi p) :
-    RegularEpi (F.map p) where
-  W := F.obj r.W
-  left := F.map r.left
-  right := F.map r.right
-  w := by rw [← F.map_comp, ← F.map_comp, r.w]
-  isColimit :=
-    let hc := isColimitOfPreserves F r.isColimit
-    Cofork.IsColimit.mk _
-      (fun s ↦
-        let c : Cocone (parallelPair r.left r.right ⋙ F) :=
-          { pt := s.pt
-            ι :=
-              { app := fun j ↦ match j with
-                  | .zero => F.map r.left ≫ s.π
-                  | .one => s.π
-                naturality := fun j₁ j₂ u ↦ by
-                  cases u with
-                  | id _ => simp
-                  | left => dsimp; simp
-                  | right => dsimp; simpa using s.condition.symm } }
-        hc.desc c)
-      (fun s ↦ by
-        have h := hc.fac
-          ({ pt := s.pt
-             ι :=
-               { app := fun j ↦ match j with
-                   | .zero => F.map r.left ≫ s.π
-                   | .one => s.π
-                 naturality := fun j₁ j₂ u ↦ by
-                   cases u with
-                   | id _ => simp
-                   | left => dsimp; simp
-                   | right => dsimp; simpa using s.condition.symm } })
-          WalkingParallelPair.one
-        simpa using h)
-      (fun s m hm ↦ by
-        refine hc.uniq
-          ({ pt := s.pt
-             ι :=
-               { app := fun j ↦ match j with
-                   | .zero => F.map r.left ≫ s.π
-                   | .one => s.π
-                 naturality := fun j₁ j₂ u ↦ by
-                   cases u with
-                   | id _ => simp
-                   | left => dsimp; simp
-                   | right => dsimp; simpa using s.condition.symm } })
-          m ?_
-        rintro (_ | _)
-        · dsimp
-          rw [F.map_comp, assoc]
-          exact F.map r.left ≫= hm
-        · simpa using hm)
-
 /-- A regular epimorphism is preserved and reflected by any equivalence of categories. -/
 theorem isRegularEpi_map_iff_of_equivalence (e : C ≌ D) {E B : C} (p : E ⟶ B) :
     IsRegularEpi (e.functor.map p) ↔ IsRegularEpi p := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ⟨⟨regularEpiMapOfPreserves e.functor p (IsRegularEpi.getStruct p)⟩⟩⟩
-  have hRegInv : RegularEpi (e.inverse.map (e.functor.map p)) :=
-    regularEpiMapOfPreserves e.inverse (e.functor.map p) (IsRegularEpi.getStruct (e.functor.map p))
-  let eArr : Arrow.mk (e.inverse.map (e.functor.map p)) ≅ Arrow.mk p :=
-    Arrow.isoMk (e.unitIso.app E).symm (e.unitIso.app B).symm (by simp)
-  exact ⟨⟨RegularEpi.ofArrowIso eArr hRegInv⟩⟩
+  constructor
+  · intro _
+    have hRegInv : RegularEpi (e.inverse.map (e.functor.map p)) :=
+      Cofork.IsColimit.regularEpi
+        (isColimitCoforkMapOfIsColimit e.inverse (IsRegularEpi.w (e.functor.map p))
+          (IsRegularEpi.isColimit (e.functor.map p)))
+    let eArr : Arrow.mk (e.inverse.map (e.functor.map p)) ≅ Arrow.mk p :=
+      Arrow.isoMk (e.unitIso.app E).symm (e.unitIso.app B).symm (by simp)
+    exact isRegularEpi_of_regularEpi (RegularEpi.ofArrowIso eArr hRegInv)
+  · intro _
+    exact isRegularEpi_of_regularEpi (Cofork.IsColimit.regularEpi
+      (isColimitCoforkMapOfIsColimit e.functor (IsRegularEpi.w p) (IsRegularEpi.isColimit p)))
 
 /-- Pullback-stable regular epimorphisms are preserved and reflected by equivalences. -/
 theorem isStableRegularEpi_map_iff_of_equivalence (e : C ≌ D) {E B : C} (p : E ⟶ B) :
@@ -305,33 +349,6 @@ theorem isStableRegularEpi_map_iff_of_equivalence (e : C ≌ D) {E B : C} (p : E
         (by simp) (by simp) (by simp) (by simp)
     have hReg : IsRegularEpi (e.inverse.map fst) := h hsqC
     exact (isRegularEpi_map_iff_of_equivalence e.symm fst).mp hReg
-
-private noncomputable def overPostEquiv (e : C ≌ D) (B : C) :
-    Over B ≌ Over (e.functor.obj B) where
-  functor := Over.post e.functor
-  inverse := Over.post e.inverse ⋙ Over.map (e.unitIso.app B).inv
-  unitIso := NatIso.ofComponents
-    (fun X ↦ Over.isoMk (e.unitIso.app X.left) (by
-      dsimp [Over.post, Over.map]
-      have hnat := e.unit.naturality X.hom
-      dsimp at hnat
-      rw [← assoc, ← hnat, assoc, Iso.hom_inv_id_app]
-      exact comp_id X.hom))
-    (fun f ↦ by ext; dsimp [Over.post, Over.map]; exact e.unit.naturality f.left)
-  counitIso := NatIso.ofComponents
-    (fun Y ↦ Over.isoMk (e.counitIso.app Y.left) (by
-      dsimp [Over.post, Over.map]
-      have htri : e.functor.map (e.unitIso.hom.app B) ≫ e.counitIso.hom.app (e.functor.obj B) =
-          𝟙 (e.functor.obj B) := e.functor_unit_comp B
-      have hB : e.functor.map (e.unitIso.inv.app B) = e.counitIso.hom.app (e.functor.obj B) := by
-        rw [← cancel_epi (e.functor.map (e.unitIso.hom.app B)), ← e.functor.map_comp,
-          Iso.hom_inv_id_app, e.functor.map_id, htri]
-        rfl
-      rw [e.functor.map_comp, hB]
-      have hnat := e.counit.naturality Y.hom
-      dsimp at hnat
-      exact hnat.symm))
-    (fun g ↦ by ext; dsimp [Over.post, Over.map]; exact e.counit.naturality g.left)
 
 private noncomputable def overPullbackEquivIso (e : C ≌ D) [HasPullbacks C] [HasPullbacks D]
     {E B : C} (p : E ⟶ B) :
@@ -724,8 +741,8 @@ pullbacks. -/
 theorem isDescent_map_iff_of_equivalence (e : C ≌ D) [HasPullbacks C] [HasPullbacks D]
     {E B : C} (p : E ⟶ B) :
     IsDescent (e.functor.map p) ↔ IsDescent p := by
-  let eE := overPostEquiv e E
-  let eB := overPostEquiv e B
+  let eE := Over.postEquiv E e
+  let eB := Over.postEquiv B e
   obtain ⟨eAlg, hComm⟩ := comparisonTransportEquiv
     (Over.mapPullbackAdj p) (Over.mapPullbackAdj (e.functor.map p))
     eE eB (overPullbackEquivIso e p)
@@ -759,8 +776,8 @@ with pullbacks. -/
 theorem isEffectiveDescent_map_iff_of_equivalence (e : C ≌ D) [HasPullbacks C] [HasPullbacks D]
     {E B : C} (p : E ⟶ B) :
     IsEffectiveDescent (e.functor.map p) ↔ IsEffectiveDescent p := by
-  let eE := overPostEquiv e E
-  let eB := overPostEquiv e B
+  let eE := Over.postEquiv E e
+  let eB := Over.postEquiv B e
   obtain ⟨eAlg, hComm⟩ := comparisonTransportEquiv
     (Over.mapPullbackAdj p) (Over.mapPullbackAdj (e.functor.map p))
     eE eB (overPullbackEquivIso e p)
@@ -1200,8 +1217,7 @@ private noncomputable def piComparisonBundle [∀ i, HasPullbacks (C i)] [HasPul
             (Over.pullback (p i)).map ((Over.mapPullbackAdj (p i)).counit.app (X i)) =
           (Over.pullback (p i)).map (((piAdjunction p).counit.app X) i) ≫ 𝟙 _
         rw [(Over.map (p i)).map_id, (Over.pullback (p i)).map_id, id_comp, comp_id,
-          piAdjunction_counit_app]
-        rfl))
+          piAdjunction_counit_app]))
       (fun f ↦ funext fun i ↦ by
         apply Monad.Algebra.Hom.ext
         exact (comp_id ((Over.pullback (p i)).map (f i))).trans
@@ -1240,7 +1256,6 @@ theorem Pi.isDescent_iff [∀ i, HasPullbacks (C i)] [HasPullbacks (∀ i, C i)]
             (K i).map (eqToHom (piUpdateObj_self (C := fun j ↦ Over (B j)) base i X)) ≫ g ≫
               (K i).map (eqToHom (piUpdateObj_self (C := fun j ↦ Over (B j)) base i Y).symm) := by
           simp only [g', ↓reduceDIte]
-          rfl
         refine ⟨eqToHom (piUpdateObj_self (C := fun j ↦ Over (B j)) base i X).symm ≫ u' i ≫
           eqToHom (piUpdateObj_self (C := fun j ↦ Over (B j)) base i Y), ?_⟩
         rw [(K i).map_comp, (K i).map_comp, hu', hg'i]
@@ -1337,17 +1352,12 @@ end ProductCategories
 
 section Witnesses
 
-open PaperLib.CategoryTheory
-
 /-- Positive witness: the constant map `Bool ⟶ PUnit` in `Type 0` is a descent morphism. -/
 theorem isDescent_bool_to_punit :
     IsDescent (C := Type 0) (TypeCat.ofHom fun _ : Bool ↦ PUnit.unit) := by
-  have hSurj : Function.Surjective (TypeCat.ofHom fun _ : Bool ↦ PUnit.unit) :=
-    fun _ ↦ ⟨true, rfl⟩
-  have hEff : DescentCategory.HasEffectiveDescent
-      (C := Type 0) (TypeCat.ofHom fun _ : Bool ↦ PUnit.unit) :=
-    (Types.hasEffectiveDescent_iff_surjective _).mpr hSurj
-  exact ((DescentCategory.hasEffectiveDescent_iff_isEffectiveDescent _).mp hEff).isDescent
+  have : IsSplitEpi (C := Type 0) (TypeCat.ofHom fun _ : Bool ↦ PUnit.unit) :=
+    ⟨⟨{ section_ := TypeCat.ofHom fun _ ↦ true, id := rfl }⟩⟩
+  exact isDescent_of_isSplitEpi _
 
 /-- Negative witness: `PEmpty.elim : PEmpty ⟶ PUnit` in `Type 0` is not a descent morphism. -/
 theorem not_isDescent_pempty_to_punit :

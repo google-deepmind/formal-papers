@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.Topology.Bases
 import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Topology.MetricSpace.Ultra.Basic
+import TauCeti.NumberTheory.LocalField.Topology
 
 /-!
 # $p$-Adic Change of Variables on $K^n$
@@ -71,6 +72,8 @@ K$ under standard Lean axioms:
   261, Ch. 2, §2.2; Ch. 5, ISBN 3-540-12546-9.
 * [J. W. S. Cassels, *Local Fields*][cassels1986local] (1986), London Mathematical Society Student
   Texts, Ch. 2–3, doi:10.1017/cbo9781139171885.
+* Patrick Erik Bradley, Ángel Morán Ledezma, *Hearing the Serre invariant of a compact $p$-adic
+  analytic manifold*, arXiv:2511.20631 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -254,14 +257,14 @@ theorem exists_finset_coordBall_partition_of_isCompact_isOpen {n : ℕ} {U : Set
       (S : Set ((Fin n → K) × ℤ)).PairwiseDisjoint (fun p ↦ coordBall K n p.1 p.2) ∧
       U = ⋃ p ∈ S, coordBall K n p.1 p.2 := by
   classical
-  have hcover : ∀ x : U, ∃ m : ℤ, m₀ ≤ m ∧ coordBall K n x.1 m ⊆ U := fun x ↦
-    exists_coordBall_subset_of_isOpen K hUo x.2 m₀
+  have hcover : ∀ x : U, ∃ m : ℤ, m₀ ≤ m ∧ coordBall K n x.val m ⊆ U := fun x ↦
+    exists_coordBall_subset_of_isOpen K hUo x.property m₀
   choose m hm_ge hm_sub using hcover
-  have hU_sub : U ⊆ ⋃ x : U, coordBall K n x.1 (m x) := fun y hy ↦
+  have hU_sub : U ⊆ ⋃ x : U, coordBall K n x.val (m x) := fun y hy ↦
     mem_iUnion.mpr ⟨⟨y, hy⟩, (mem_coordBall_iff K).mpr fun _ ↦ by simp⟩
-  obtain ⟨t, ht⟩ := hUc.elim_finite_subcover (fun x : U ↦ coordBall K n x.1 (m x))
-    (fun x ↦ (isClopen_coordBall K n x.1 (m x)).isOpen) hU_sub
-  let S₀ : Finset ((Fin n → K) × ℤ) := t.image (fun x : U ↦ (x.1, m x))
+  obtain ⟨t, ht⟩ := hUc.elim_finite_subcover (fun x : U ↦ coordBall K n x.val (m x))
+    (fun x ↦ (isClopen_coordBall K n x.val (m x)).isOpen) hU_sub
+  let S₀ : Finset ((Fin n → K) × ℤ) := t.image (fun x : U ↦ (x.val, m x))
   obtain ⟨T, hTsub, hTdisj, hTunion⟩ := exists_pairwiseDisjoint_sub_of_finset K S₀
   refine ⟨T, fun p hp ↦ ?_, hTdisj, ?_⟩
   · obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp (hTsub hp)
@@ -271,7 +274,7 @@ theorem exists_finset_coordBall_partition_of_isCompact_isOpen {n : ℕ} {U : Set
       rw [hTunion]
       refine iUnion₂_subset fun x hx ↦ ?_
       exact subset_biUnion_of_mem (u := fun p ↦ coordBall K n p.1 p.2)
-        (Finset.mem_coe.mpr (Finset.mem_image_of_mem (fun x : U ↦ (x.1, m x)) hx))
+        (Finset.mem_coe.mpr (Finset.mem_image_of_mem (fun x : U ↦ (x.val, m x)) hx))
     · refine iUnion₂_subset fun p hp ↦ ?_
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp (hTsub hp)
       exact hm_sub x
@@ -302,20 +305,20 @@ theorem borel_eq_generateFrom_coordBall (n : ℕ) :
       {s : Set (Fin n → K) | ∃ (a : Fin n → K) (m : ℤ), s = coordBall K n a m} := by
   refine le_antisymm ?_ ?_
   · refine MeasurableSpace.generateFrom_le fun U (hUo : IsOpen U) ↦ ?_
-    have hball : ∀ x : U, ∃ m : ℤ, coordBall K n x.1 m ⊆ U := fun x ↦ by
-      obtain ⟨m, _, hm⟩ := exists_coordBall_subset_of_isOpen K hUo x.2 0
+    have hball : ∀ x : U, ∃ m : ℤ, coordBall K n x.val m ⊆ U := fun x ↦ by
+      obtain ⟨m, _, hm⟩ := exists_coordBall_subset_of_isOpen K hUo x.property 0
       exact ⟨m, hm⟩
     choose m hm using hball
-    have hU : U = ⋃ x : U, coordBall K n x.1 (m x) := by
+    have hU : U = ⋃ x : U, coordBall K n x.val (m x) := by
       refine le_antisymm ?_ (iUnion_subset fun x ↦ hm x)
       intro y hy
       exact mem_iUnion.mpr ⟨⟨y, hy⟩, (mem_coordBall_iff K).mpr fun _ ↦ by simp⟩
     obtain ⟨T, hTc, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable
-      (fun x : U ↦ coordBall K n x.1 (m x))
-      (fun x ↦ (isClopen_coordBall K n x.1 (m x)).isOpen)
+      (fun x : U ↦ coordBall K n x.val (m x))
+      (fun x ↦ (isClopen_coordBall K n x.val (m x)).isOpen)
     rw [hU, ← hTU]
     refine MeasurableSet.biUnion hTc fun x _ ↦ ?_
-    exact MeasurableSpace.measurableSet_generateFrom ⟨x.1, m x, rfl⟩
+    exact MeasurableSpace.measurableSet_generateFrom ⟨x.val, m x, rfl⟩
   · refine MeasurableSpace.generateFrom_le ?_
     rintro s ⟨a, m, rfl⟩
     exact @MeasurableSpace.measurableSet_generateFrom _ {t : Set (Fin n → K) | IsOpen t} _
@@ -405,6 +408,62 @@ scoped instance instIsAddHaarMeasureHaarProd (n : ℕ) :
     Measure.IsAddHaarMeasure (haarProd K n) :=
   isAddHaarMeasure_haarProd K n
 
+private theorem addHaar_image_mulVec_aux {K ι : Type*} [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Fintype ι] [DecidableEq ι]
+    [MeasurableSpace (ι → K)] [BorelSpace (ι → K)]
+    (μ : Measure (ι → K)) [μ.IsAddHaarMeasure]
+    {A : Matrix ι ι 𝒪[K]} {ϖ : 𝒪[K]} (hϖ : Irreducible ϖ) {k : ℕ}
+    (hk : Associated A.det (ϖ ^ k)) (s : Set (ι → K)) :
+    μ ((A.map (algebraMap 𝒪[K] K)).mulVec '' s) = 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ k * μ s := by
+  let B : Matrix ι ι K := A.map (algebraMap 𝒪[K] K)
+  have hA_ne : A.det ≠ 0 := by
+    obtain ⟨u, hu⟩ := hk
+    intro h0
+    exact pow_ne_zero k hϖ.ne_zero (by rw [← hu, h0, zero_mul])
+  have hB_det : B.det ≠ 0 := by
+    have hdet : B.det = (A.det : K) := by
+      dsimp only [B]
+      rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, Algebra.algebraMap_ofSubsemiring_apply]
+    rw [hdet]
+    exact fun h ↦ hA_ne (Subtype.ext h)
+  have hunit : IsUnit B.det := isUnit_iff_ne_zero.mpr hB_det
+  let e : (ι → K) ≃ₜ+ (ι → K) :=
+    { toFun := B.mulVec
+      invFun := B⁻¹.mulVec
+      left_inv x := by rw [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
+      right_inv x := by rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit, Matrix.one_mulVec]
+      map_add' x y := Matrix.mulVec_add B x y
+      continuous_toFun := continuous_const.matrix_mulVec continuous_id
+      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
+  let ν : Measure (ι → K) := μ.map e.symm
+  have hν_apply (t : Set (ι → K)) : ν t = μ (B.mulVec '' t) := by
+    change μ.map e.symm.toHomeomorph.toMeasurableEquiv t = _
+    rw [MeasurableEquiv.map_apply]
+    congr 1
+    ext x
+    simp only [Set.mem_preimage, Set.mem_image, Homeomorph.toMeasurableEquiv_coe]
+    exact ⟨fun h ↦ ⟨e.symm x, h, e.apply_symm_apply x⟩,
+      by rintro ⟨y, hy, rfl⟩; exact (e.symm_apply_apply y).symm ▸ hy⟩
+  have _ : ν.IsAddLeftInvariant :=
+    MeasureTheory.isAddLeftInvariant_map e.symm.toAddEquiv.toAddHom e.symm.continuous.measurable
+      e.symm.surjective
+  have _ : IsFiniteMeasureOnCompacts ν := ⟨fun C hC ↦ by
+    rw [hν_apply]; exact (hC.image e.continuous).measure_lt_top⟩
+  have hsmul := Measure.isAddLeftInvariant_eq_smul ν μ
+  have hbox0 : μ (TauCeti.integerBox K ι) ≠ 0 :=
+    TauCeti.isOpen_integerBox.measure_ne_zero μ
+      ⟨0, TauCeti.mem_integerBox.mpr fun _ ↦ zero_mem _⟩
+  have hbox_top : μ (TauCeti.integerBox K ι) ≠ ∞ :=
+    TauCeti.isCompact_integerBox.measure_lt_top.ne
+  have hbox := congrArg (fun m : Measure (ι → K) ↦ m (TauCeti.integerBox K ι)) hsmul
+  rw [hν_apply, Measure.measure_image_mulVec_integerBox μ hϖ hk,
+    _root_.smul_apply, ENNReal.smul_def, smul_eq_mul] at hbox
+  have hc : (Measure.addHaarScalarFactor ν μ : ℝ≥0∞) = 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ k :=
+    (ENNReal.mul_left_inj hbox0 hbox_top).mp hbox.symm
+  have hs := congrArg (fun m : Measure (ι → K) ↦ m s) hsmul
+  rw [hν_apply, _root_.smul_apply, ENNReal.smul_def, smul_eq_mul, hc] at hs
+  exact hs
+
 /-- **Linear change-of-variables scaling on `Fin n → K`**: any $K$-linear automorphism `L` scales
 the normalized product Haar measure `haarProd K n` by `|det L|_K`. -/
 theorem haarProd_image_linearEquiv {n : ℕ}
@@ -456,8 +515,8 @@ theorem haarProd_image_linearEquiv {n : ℕ}
     · exact pow_ne_zero n (pow_ne_zero k hϖ_ne) (by simpa using h1)
     · exact hM_det h2
   obtain ⟨r, hr⟩ := IsDiscreteValuationRing.associated_pow_irreducible hA_det_ne hϖ
-  have hD_scale := Measure.addHaar_image_mulVec (haarProd K n) hϖ hD_det (M.mulVec '' s)
-  have hA_scale := Measure.addHaar_image_mulVec (haarProd K n) hϖ hr s
+  have hD_scale := addHaar_image_mulVec_aux (haarProd K n) hϖ hD_det (M.mulVec '' s)
+  have hA_scale := addHaar_image_mulVec_aux (haarProd K n) hϖ hr s
   have himg_comp : (D.map (algebraMap 𝒪[K] K)).mulVec '' (M.mulVec '' s) =
       (A.map (algebraMap 𝒪[K] K)).mulVec '' s := by
     rw [← Set.image_comp]
@@ -533,13 +592,14 @@ private noncomputable def continuousLinearEquivOfDetNeZeroPure {n : ℕ}
   let L_inv : (Fin n → 𝕜) →L[𝕜] (Fin n → 𝕜) :=
     { toLinearMap := M⁻¹.mulVecLin
       cont := continuous_const.matrix_mulVec continuous_id }
-  refine ContinuousLinearEquiv.equivOfInverse L L_inv (fun x ↦ ?_) (fun x ↦ ?_)
-  · change M⁻¹.mulVec ((L : (Fin n → 𝕜) →ₗ[𝕜] (Fin n → 𝕜)) x) = x
-    rw [← LinearMap.toMatrix'_mulVec (L : (Fin n → 𝕜) →ₗ[𝕜] (Fin n → 𝕜)) x,
-      Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
+  refine ContinuousLinearEquiv.ofContinuousLinearMap L L_inv
+    (ContinuousLinearMap.ext fun x ↦ ?_) (ContinuousLinearMap.ext fun x ↦ ?_)
   · change (L : (Fin n → 𝕜) →ₗ[𝕜] (Fin n → 𝕜)) (M⁻¹.mulVec x) = x
     rw [← LinearMap.toMatrix'_mulVec (L : (Fin n → 𝕜) →ₗ[𝕜] (Fin n → 𝕜)) (M⁻¹.mulVec x),
       Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit, Matrix.one_mulVec]
+  · change M⁻¹.mulVec ((L : (Fin n → 𝕜) →ₗ[𝕜] (Fin n → 𝕜)) x) = x
+    rw [← LinearMap.toMatrix'_mulVec (L : (Fin n → 𝕜) →ₗ[𝕜] (Fin n → 𝕜)) x,
+      Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
 
 omit [CompleteSpace 𝕜] [IsUltrametricDist 𝕜] in
 private theorem closedBall_image_linear_of_approximates_abs {E : Type u}
@@ -612,19 +672,20 @@ private theorem closedBall_image_linear_of_approximates_abs {E : Type u}
       simpa [s, Metric.mem_closedBall, dist_eq_norm] using hga
     have hlip : LipschitzWith (1 / 2 : ℝ≥0) (hsf.restrict g s s) := by
       refine lipschitzWith_iff_dist_le_mul.mpr fun x₁ x₂ ↦ ?_
-      have hx₁U : x₁.1 ∈ U := hsub x₁.2
-      have hx₂U : x₂.1 ∈ U := hsub x₂.2
-      have hdiff : g x₁.1 - g x₂.1 = -e.symm (f x₁.1 - f x₂.1 - e (x₁.1 - x₂.1)) := by
+      have hx₁U : x₁.val ∈ U := hsub x₁.property
+      have hx₂U : x₂.val ∈ U := hsub x₂.property
+      have hdiff : g x₁.val - g x₂.val = -e.symm (f x₁.val - f x₂.val - e (x₁.val - x₂.val)) := by
         simp only [g, map_sub, ContinuousLinearEquiv.symm_apply_apply]
         abel
-      change dist (g x₁.1) (g x₂.1) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x₁.1 x₂.1
+      change dist (g x₁.val) (g x₂.val) ≤ ((1 / 2 : ℝ≥0) : ℝ) * dist x₁.val x₂.val
       rw [dist_eq_norm, dist_eq_norm, hdiff, norm_neg]
-      calc ‖e.symm (f x₁.1 - f x₂.1 - e (x₁.1 - x₂.1))‖
-          ≤ (N : ℝ) * ‖f x₁.1 - f x₂.1 - e (x₁.1 - x₂.1)‖ := (e.symm : E →L[𝕜] E).le_opNorm _
-        _ ≤ (N : ℝ) * ((c : ℝ) * ‖x₁.1 - x₂.1‖) := by
+      calc ‖e.symm (f x₁.val - f x₂.val - e (x₁.val - x₂.val))‖
+          ≤ (N : ℝ) * ‖f x₁.val - f x₂.val - e (x₁.val - x₂.val)‖ :=
+              (e.symm : E →L[𝕜] E).le_opNorm _
+        _ ≤ (N : ℝ) * ((c : ℝ) * ‖x₁.val - x₂.val‖) := by
             gcongr
-            exact happ x₁.1 hx₁U x₂.1 hx₂U
-        _ = ((1 / 2 : ℝ≥0) : ℝ) * ‖x₁.1 - x₂.1‖ := by
+            exact happ x₁.val hx₁U x₂.val hx₂U
+        _ = ((1 / 2 : ℝ≥0) : ℝ) * ‖x₁.val - x₂.val‖ := by
             rw [← mul_assoc, hNc]
             norm_num
     have hcontr : ContractingWith (1 / 2 : ℝ≥0) (hsf.restrict g s s) := ⟨by norm_num, hlip⟩

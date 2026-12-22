@@ -80,6 +80,11 @@ the origin and are finite away from the origin on arbitrary normed (and Banach) 
 
 Literature basis: Hult and Lindskog (2006), *Regular variation for measures on metric spaces*;
 Meinguet and Segers (2010), *Regularly varying time series in Banach spaces*.
+
+## References
+
+* Mihyun Kim, Piotr Kokoszka, *Extremal correlation coefficient for functional data*,
+  arXiv:2405.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

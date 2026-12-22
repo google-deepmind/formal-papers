@@ -9,7 +9,7 @@ import Mathlib.Algebra.Order.Round
 import Mathlib.Data.Fin.Rev
 import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 import Mathlib.LinearAlgebra.Matrix.Permutation
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Existence
 
 /-!
@@ -45,6 +45,11 @@ shortest-vector approximation bound, and concrete separation and sharpness witne
   `ZLattice.IsSiegelReduced.first_norm_sq_le`.
 - **Witnesses**: `Matrix.lowerHnfWitness`, `Matrix.nonLowerHnfWitness`, `Matrix.diagTwoOneMatrix`,
   `Matrix.upperShearMatrix`, `Matrix.prematureReturnMatrix`.
+
+## References
+
+* Wenbo Liu, Akang Wang, Wenguo Yang, *Parallel Graver Basis Extraction for Nonlinear Integer
+  Optimization*, arXiv:2412.13576 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -119,7 +124,8 @@ theorem isLowerHermiteNormalForm_def {m : ℕ} (H : Matrix (Fin m) (Fin m) ℤ) 
     H.IsLowerHermiteNormalForm =
       (H.IsLowerTriangular ∧ (∀ i, 0 < H i i) ∧ (∀ i j, j < i → 0 ≤ H i j) ∧
         (∀ i j, j < i → H i j < H i i)) :=
-  propext ⟨fun h ↦ ⟨h.1, h.2, fun _ _ hji ↦ h.3 hji, fun _ _ hji ↦ h.4 hji⟩,
+  propext ⟨fun h ↦ ⟨h.isLowerTriangular, h.diag_pos, fun _ _ hji ↦ h.nonneg_of_lt hji, fun _ _ hji
+      ↦ h.lt_diag_of_lt hji⟩,
     fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, fun hji ↦ h3 _ _ hji, fun hji ↦ h4 _ _ hji⟩⟩
 
 /-- Equivalence characterization of `Matrix.IsLowerHermiteNormalForm`. -/
@@ -128,7 +134,8 @@ theorem isLowerHermiteNormalForm_iff {m : ℕ} (H : Matrix (Fin m) (Fin m) ℤ) 
     H.IsLowerHermiteNormalForm ↔
       H.IsLowerTriangular ∧ (∀ i, 0 < H i i) ∧ (∀ i j, j < i → 0 ≤ H i j) ∧
         ∀ i j, j < i → H i j < H i i :=
-  ⟨fun h ↦ ⟨h.1, h.2, fun _ _ hji ↦ h.3 hji, fun _ _ hji ↦ h.4 hji⟩,
+  ⟨fun h ↦ ⟨h.isLowerTriangular, h.diag_pos, fun _ _ hji ↦ h.nonneg_of_lt hji, fun _ _ hji ↦
+      h.lt_diag_of_lt hji⟩,
     fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, fun hji ↦ h3 _ _ hji, fun hji ↦ h4 _ _ hji⟩⟩
 
 /-- Conjugating a square integer matrix by index reversal (`Fin.rev`) translates between
@@ -191,7 +198,7 @@ private def prefixRevFun {m n : ℕ} (hmn : m ≤ n) (j : Fin n) : Fin n :=
 private lemma prefixRevFun_involutive {m n : ℕ} (hmn : m ≤ n) :
     Function.Involutive (prefixRevFun hmn) := fun j ↦ by
   by_cases hj : (j : ℕ) < m
-  · have hlt : m - (j.1 + 1) < m := by omega
+  · have hlt : m - (j.val + 1) < m := by omega
     apply Fin.ext
     simp only [prefixRevFun, hj, ↓reduceDIte, Fin.val_castLE, Fin.val_rev, hlt]
     omega
@@ -390,49 +397,49 @@ theorem isSizeReduced_def (b : Fin d → E) :
 size-reduced and satisfies `(δ - μ_{i+1,i}²) ‖bᵢ*‖² ≤ ‖b_{i+1}*‖²` for every adjacent pair. -/
 def IsLovaszReduced (δ : ℝ) (b : Fin d → E) : Prop :=
   IsSizeReduced b ∧
-    ∀ (i : Fin d) (hi : i.1 + 1 < d),
-      (δ - gsoMu b ⟨i.1 + 1, hi⟩ i ^ 2) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2
+    ∀ (i : Fin d) (hi : i.val + 1 < d),
+      (δ - gsoMu b ⟨i.val + 1, hi⟩ i ^ 2) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2
 
 /-- Equivalence characterization of `ZLattice.IsLovaszReduced`. -/
 @[simp, grind =]
 theorem isLovaszReduced_iff (δ : ℝ) (b : Fin d → E) :
     IsLovaszReduced δ b ↔ IsSizeReduced b ∧
-      ∀ (i : Fin d) (hi : i.1 + 1 < d),
-        (δ - gsoMu b ⟨i.1 + 1, hi⟩ i ^ 2) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2 :=
+      ∀ (i : Fin d) (hi : i.val + 1 < d),
+        (δ - gsoMu b ⟨i.val + 1, hi⟩ i ^ 2) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2 :=
   Iff.rfl
 
 /-- Definitional equality unfolding `ZLattice.IsLovaszReduced`. -/
 theorem isLovaszReduced_def (δ : ℝ) (b : Fin d → E) :
     IsLovaszReduced δ b = (IsSizeReduced b ∧
-      ∀ (i : Fin d) (hi : i.1 + 1 < d),
-        (δ - gsoMu b ⟨i.1 + 1, hi⟩ i ^ 2) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2) :=
+      ∀ (i : Fin d) (hi : i.val + 1 < d),
+        (δ - gsoMu b ⟨i.val + 1, hi⟩ i ^ 2) * ‖gsoVec b i‖ ^ 2 ≤ ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2) :=
   rfl
 
 /-- A family `b : Fin d → E` is *Siegel-reduced* if it is size-reduced and satisfies
 `‖bᵢ*‖² ≤ 2 ‖b_{i+1}*‖²` for every adjacent pair. -/
 def IsSiegelReduced (b : Fin d → E) : Prop :=
   IsSizeReduced b ∧
-    ∀ (i : Fin d) (hi : i.1 + 1 < d), ‖gsoVec b i‖ ^ 2 ≤ 2 * ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2
+    ∀ (i : Fin d) (hi : i.val + 1 < d), ‖gsoVec b i‖ ^ 2 ≤ 2 * ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2
 
 /-- Equivalence characterization of `ZLattice.IsSiegelReduced`. -/
 @[simp, grind =]
 theorem isSiegelReduced_iff (b : Fin d → E) :
     IsSiegelReduced b ↔ IsSizeReduced b ∧
-      ∀ (i : Fin d) (hi : i.1 + 1 < d), ‖gsoVec b i‖ ^ 2 ≤ 2 * ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2 :=
+      ∀ (i : Fin d) (hi : i.val + 1 < d), ‖gsoVec b i‖ ^ 2 ≤ 2 * ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2 :=
   Iff.rfl
 
 /-- Definitional equality unfolding `ZLattice.IsSiegelReduced`. -/
 theorem isSiegelReduced_def (b : Fin d → E) :
     IsSiegelReduced b = (IsSizeReduced b ∧
-      ∀ (i : Fin d) (hi : i.1 + 1 < d), ‖gsoVec b i‖ ^ 2 ≤ 2 * ‖gsoVec b ⟨i.1 + 1, hi⟩‖ ^ 2) :=
+      ∀ (i : Fin d) (hi : i.val + 1 < d), ‖gsoVec b i‖ ^ 2 ≤ 2 * ‖gsoVec b ⟨i.val + 1, hi⟩‖ ^ 2) :=
   rfl
 
 /-- Every Lovász-reduced basis with parameter `δ ≥ 3/4` is Siegel-reduced. -/
 theorem IsLovaszReduced.isSiegelReduced {δ : ℝ} {b : Fin d → E}
     (hδ : 3 / 4 ≤ δ) (h : IsLovaszReduced δ b) : IsSiegelReduced b := by
   refine ⟨h.1, fun i hi ↦ ?_⟩
-  have hmu : |gsoMu b ⟨i.1 + 1, hi⟩ i| ≤ 1 / 2 := h.1 ⟨i.1 + 1, hi⟩ i (Nat.lt_succ_self i.1)
-  have hmu_sq : gsoMu b ⟨i.1 + 1, hi⟩ i ^ 2 ≤ 1 / 4 := by
+  have hmu : |gsoMu b ⟨i.val + 1, hi⟩ i| ≤ 1 / 2 := h.1 ⟨i.val + 1, hi⟩ i (Nat.lt_succ_self i.val)
+  have hmu_sq : gsoMu b ⟨i.val + 1, hi⟩ i ^ 2 ≤ 1 / 4 := by
     simpa [sq_abs] using (pow_le_pow_left₀ (abs_nonneg _) hmu 2).trans (by norm_num)
   have hhalf := (mul_le_mul_of_nonneg_right (by linarith : (1 / 2 : ℝ) ≤ δ - _) (sq_nonneg
     ‖gsoVec b i‖)).trans (h.2 i hi)
@@ -441,27 +448,27 @@ theorem IsLovaszReduced.isSiegelReduced {δ : ℝ} {b : Fin d → E}
 /-! ### Gram–Schmidt Effect of Adjacent Swaps -/
 
 section AdjacentSwap
-variable (b : Fin d → E) {k : Fin d} (hk : k.1 + 1 < d)
+variable (b : Fin d → E) {k : Fin d} (hk : k.val + 1 < d)
 
-private lemma ne_succ_of_lt {j : Fin d} (hj : j < k) : j ≠ ⟨k.1 + 1, hk⟩ :=
-  Fin.ne_of_val_ne (by dsimp; have : j.1 < k.1 := hj; omega)
+private lemma ne_succ_of_lt {j : Fin d} (hj : j < k) : j ≠ ⟨k.val + 1, hk⟩ :=
+  Fin.ne_of_val_ne (by dsimp; have : j.val < k.val := hj; omega)
 
-private lemma succ_ne_self : (⟨k.1 + 1, hk⟩ : Fin d) ≠ k := Fin.ne_of_val_ne (by dsimp; omega)
+private lemma succ_ne_self : (⟨k.val + 1, hk⟩ : Fin d) ≠ k := Fin.ne_of_val_ne (by dsimp; omega)
 
 private lemma gsoVec_swap_of_lt {r : Fin d} (hr : r < k) :
-    gsoVec (b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩) r = gsoVec b r :=
+    gsoVec (b ∘ Equiv.swap k ⟨k.val + 1, hk⟩) r = gsoVec b r :=
   gsoVec_eq_of_eq_on_Iic (k := r) (fun j hj ↦ by
     simp [Function.comp, Equiv.swap_apply_of_ne_of_ne (hj.trans_lt hr).ne
       (ne_succ_of_lt hk (hj.trans_lt hr))]) le_rfl
 
-private lemma gsoVec_swap_of_gt {r : Fin d} (hr : ⟨k.1 + 1, hk⟩ < r) :
-    gsoVec (b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩) r = gsoVec b r := by
-  let σ := Equiv.swap k ⟨k.1 + 1, hk⟩
-  have hkr : k < r := lt_trans (Nat.lt_succ_self k.1) hr
+private lemma gsoVec_swap_of_gt {r : Fin d} (hr : ⟨k.val + 1, hk⟩ < r) :
+    gsoVec (b ∘ Equiv.swap k ⟨k.val + 1, hk⟩) r = gsoVec b r := by
+  let σ := Equiv.swap k ⟨k.val + 1, hk⟩
+  have hkr : k < r := lt_trans (Nat.lt_succ_self k.val) hr
   have hmem : ∀ j : Fin d, j < r → σ j < r := fun j hj ↦ by
     by_cases h1 : j = k
     · subst h1; simpa [σ] using hr
-    · by_cases h2 : j = ⟨k.1 + 1, hk⟩
+    · by_cases h2 : j = ⟨k.val + 1, hk⟩
       · subst h2; simpa [σ] using hkr
       · simpa [σ, Equiv.swap_apply_of_ne_of_ne h1 h2] using hj
   refine gsoVec_eq_of_span_eq ?_ (by
@@ -473,20 +480,20 @@ private lemma gsoVec_swap_of_gt {r : Fin d} (hr : ⟨k.1 + 1, hk⟩ < r) :
 /-- After swapping adjacent vectors `b k` and `b (k + 1)`, the new `k`-th Gram–Schmidt vector is
 `b_{k+1}* + μ_{k+1,k} b_k*`. -/
 theorem gsoVec_swap_left :
-    gsoVec (b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩) k =
-      gsoVec b ⟨k.1 + 1, hk⟩ + gsoMu b ⟨k.1 + 1, hk⟩ k • gsoVec b k := by
-  let b' := b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩
+    gsoVec (b ∘ Equiv.swap k ⟨k.val + 1, hk⟩) k =
+      gsoVec b ⟨k.val + 1, hk⟩ + gsoMu b ⟨k.val + 1, hk⟩ k • gsoVec b k := by
+  let b' := b ∘ Equiv.swap k ⟨k.val + 1, hk⟩
   have hIio : b' '' Set.Iio k = b '' Set.Iio k := by
     ext x; simp only [Set.mem_image, Set.mem_Iio, b', Function.comp]
     exact exists_congr fun j ↦ and_congr_right fun hj ↦ by
       rw [Equiv.swap_apply_of_ne_of_ne hj.ne (ne_succ_of_lt hk hj)]
   refine gsoVec_eq_of_sub_mem_span_and_orthogonal b' k _ ?_ fun j hj ↦ ?_
   · rw [hIio, ← span_gsoVec_Iio]
-    have hIio_succ : Finset.Iio (⟨k.1 + 1, hk⟩ : Fin d) = insert k (Finset.Iio k) := by
+    have hIio_succ : Finset.Iio (⟨k.val + 1, hk⟩ : Fin d) = insert k (Finset.Iio k) := by
       ext j; simp only [Finset.mem_Iio, Finset.mem_insert, Fin.lt_def, Fin.ext_iff]; omega
-    rw [show b' k - (gsoVec b ⟨k.1 + 1, hk⟩ + gsoMu b ⟨k.1 + 1, hk⟩ k • gsoVec b k) =
-        ∑ j ∈ Finset.Iio k, gsoMu b ⟨k.1 + 1, hk⟩ j • gsoVec b j by
-      rw [show b' k = b ⟨k.1 + 1, hk⟩ by simp [b'], eq_gsoVec_add_sum b ⟨k.1 + 1, hk⟩,
+    rw [show b' k - (gsoVec b ⟨k.val + 1, hk⟩ + gsoMu b ⟨k.val + 1, hk⟩ k • gsoVec b k) =
+        ∑ j ∈ Finset.Iio k, gsoMu b ⟨k.val + 1, hk⟩ j • gsoVec b j by
+      rw [show b' k = b ⟨k.val + 1, hk⟩ by simp [b'], eq_gsoVec_add_sum b ⟨k.val + 1, hk⟩,
         hIio_succ, Finset.sum_insert (by simp)]; abel]
     exact Submodule.sum_mem _ fun j hj ↦
       Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, Finset.mem_Iio.mp hj, rfl⟩)
@@ -496,8 +503,8 @@ theorem gsoVec_swap_left :
 /-- Squared norm of the `k`-th Gram–Schmidt vector after swapping adjacent vectors `b k` and
 `b (k + 1)`. -/
 theorem gsoVec_swap_norm_sq_left :
-    ‖gsoVec (b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩) k‖ ^ 2 =
-      ‖gsoVec b ⟨k.1 + 1, hk⟩‖ ^ 2 + gsoMu b ⟨k.1 + 1, hk⟩ k ^ 2 * ‖gsoVec b k‖ ^ 2 := by
+    ‖gsoVec (b ∘ Equiv.swap k ⟨k.val + 1, hk⟩) k‖ ^ 2 =
+      ‖gsoVec b ⟨k.val + 1, hk⟩‖ ^ 2 + gsoMu b ⟨k.val + 1, hk⟩ k ^ 2 * ‖gsoVec b k‖ ^ 2 := by
   rw [gsoVec_swap_left b hk, norm_add_sq_real, inner_smul_right,
     gsoVec_orthogonal b (succ_ne_self hk), mul_zero, mul_zero, add_zero, norm_smul,
     Real.norm_eq_abs, mul_pow, sq_abs]
@@ -505,24 +512,24 @@ theorem gsoVec_swap_norm_sq_left :
 /-- Swapping adjacent vectors `b k` and `b (k + 1)` preserves the product of their squared
 Gram–Schmidt norms. -/
 theorem gsoVec_swap_prod_norm_sq (hb : LinearIndependent ℝ b) :
-    ‖gsoVec (b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩) k‖ ^ 2 *
-        ‖gsoVec (b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩) ⟨k.1 + 1, hk⟩‖ ^ 2 =
-      ‖gsoVec b k‖ ^ 2 * ‖gsoVec b ⟨k.1 + 1, hk⟩‖ ^ 2 := by
-  let b' := b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩
+    ‖gsoVec (b ∘ Equiv.swap k ⟨k.val + 1, hk⟩) k‖ ^ 2 *
+        ‖gsoVec (b ∘ Equiv.swap k ⟨k.val + 1, hk⟩) ⟨k.val + 1, hk⟩‖ ^ 2 =
+      ‖gsoVec b k‖ ^ 2 * ‖gsoVec b ⟨k.val + 1, hk⟩‖ ^ 2 := by
+  let b' := b ∘ Equiv.swap k ⟨k.val + 1, hk⟩
   have hnorm_pos : 0 < ‖gsoVec b' k‖ ^ 2 :=
-    gsoVec_norm_sq_pos (hb.comp _ (Equiv.swap k ⟨k.1 + 1, hk⟩).injective) k
+    gsoVec_norm_sq_pos (hb.comp _ (Equiv.swap k ⟨k.val + 1, hk⟩).injective) k
   let μ' : ℝ := inner ℝ (gsoVec b k) (gsoVec b' k) / ‖gsoVec b' k‖ ^ 2
-  have hgso_right : gsoVec b' ⟨k.1 + 1, hk⟩ = gsoVec b k - μ' • gsoVec b' k := by
-    refine gsoVec_eq_of_sub_mem_span_and_orthogonal b' ⟨k.1 + 1, hk⟩ _ ?_ fun j hj ↦ ?_
-    · rw [show b' ⟨k.1 + 1, hk⟩ - (gsoVec b k - μ' • gsoVec b' k) =
+  have hgso_right : gsoVec b' ⟨k.val + 1, hk⟩ = gsoVec b k - μ' • gsoVec b' k := by
+    refine gsoVec_eq_of_sub_mem_span_and_orthogonal b' ⟨k.val + 1, hk⟩ _ ?_ fun j hj ↦ ?_
+    · rw [show b' ⟨k.val + 1, hk⟩ - (gsoVec b k - μ' • gsoVec b' k) =
           (b k - gsoVec b k) + μ' • gsoVec b' k by simp [b']; abel]
       refine Submodule.add_mem _ ?_ (Submodule.smul_mem _ _ ?_)
       · refine Submodule.span_mono ?_ ((span_gsoVec_Iio b k) ▸ sub_gsoVec_mem_span_gsoVec b k)
         rintro _ ⟨j, hj, rfl⟩
-        exact ⟨j, lt_trans hj (Nat.lt_succ_self k.1), by
+        exact ⟨j, lt_trans hj (Nat.lt_succ_self k.val), by
           simp [b', Equiv.swap_apply_of_ne_of_ne hj.ne (ne_succ_of_lt hk hj)]⟩
       · refine Submodule.span_mono ?_ (InnerProductSpace.gramSchmidt_mem_span ℝ b' (le_refl k))
-        rintro _ ⟨j, hj, rfl⟩; exact ⟨j, lt_of_le_of_lt hj (Nat.lt_succ_self k.1), rfl⟩
+        rintro _ ⟨j, hj, rfl⟩; exact ⟨j, lt_of_le_of_lt hj (Nat.lt_succ_self k.val), rfl⟩
     · by_cases hjk : j = k
       · subst hjk; rw [inner_sub_right, inner_smul_right, real_inner_self_eq_norm_sq,
           real_inner_comm (gsoVec b j), div_mul_cancel₀ _ hnorm_pos.ne', sub_self]
@@ -531,22 +538,22 @@ theorem gsoVec_swap_prod_norm_sq (hb : LinearIndependent ℝ b) :
           gsoVec_orthogonal b hjlt.ne, ← gsoVec_swap_of_lt b hk hjlt,
           gsoVec_orthogonal b' hjlt.ne, mul_zero, sub_self]
   have hbk_norm_sq : ‖gsoVec b k‖ ^ 2 =
-      ‖gsoVec b' ⟨k.1 + 1, hk⟩‖ ^ 2 + μ' ^ 2 * ‖gsoVec b' k‖ ^ 2 := by
-    conv_lhs => rw [show gsoVec b k = gsoVec b' ⟨k.1 + 1, hk⟩ + μ' • gsoVec b' k by
+      ‖gsoVec b' ⟨k.val + 1, hk⟩‖ ^ 2 + μ' ^ 2 * ‖gsoVec b' k‖ ^ 2 := by
+    conv_lhs => rw [show gsoVec b k = gsoVec b' ⟨k.val + 1, hk⟩ + μ' • gsoVec b' k by
       rw [hgso_right, sub_add_cancel]]
     rw [norm_add_sq_real, inner_smul_right, gsoVec_orthogonal b' (succ_ne_self hk), mul_zero,
       mul_zero, add_zero, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  have hμ'_mul : μ' * ‖gsoVec b' k‖ ^ 2 = gsoMu b ⟨k.1 + 1, hk⟩ k * ‖gsoVec b k‖ ^ 2 := by
-    rw [div_mul_cancel₀ _ hnorm_pos.ne', show b' = b ∘ Equiv.swap k ⟨k.1 + 1, hk⟩ from rfl,
+  have hμ'_mul : μ' * ‖gsoVec b' k‖ ^ 2 = gsoMu b ⟨k.val + 1, hk⟩ k * ‖gsoVec b k‖ ^ 2 := by
+    rw [div_mul_cancel₀ _ hnorm_pos.ne', show b' = b ∘ Equiv.swap k ⟨k.val + 1, hk⟩ from rfl,
       gsoVec_swap_left b hk, inner_add_right, inner_smul_right,
       gsoVec_orthogonal b (succ_ne_self hk).symm, zero_add, real_inner_self_eq_norm_sq]
-  calc ‖gsoVec b' k‖ ^ 2 * ‖gsoVec b' ⟨k.1 + 1, hk⟩‖ ^ 2
+  calc ‖gsoVec b' k‖ ^ 2 * ‖gsoVec b' ⟨k.val + 1, hk⟩‖ ^ 2
       = ‖gsoVec b' k‖ ^ 2 * ‖gsoVec b k‖ ^ 2 - (μ' * ‖gsoVec b' k‖ ^ 2) ^ 2 := by
         rw [hbk_norm_sq]; ring
-    _ = (‖gsoVec b ⟨k.1 + 1, hk⟩‖ ^ 2 + gsoMu b ⟨k.1 + 1, hk⟩ k ^ 2 * ‖gsoVec b k‖ ^ 2) *
-          ‖gsoVec b k‖ ^ 2 - (gsoMu b ⟨k.1 + 1, hk⟩ k * ‖gsoVec b k‖ ^ 2) ^ 2 := by
+    _ = (‖gsoVec b ⟨k.val + 1, hk⟩‖ ^ 2 + gsoMu b ⟨k.val + 1, hk⟩ k ^ 2 * ‖gsoVec b k‖ ^ 2) *
+          ‖gsoVec b k‖ ^ 2 - (gsoMu b ⟨k.val + 1, hk⟩ k * ‖gsoVec b k‖ ^ 2) ^ 2 := by
         rw [hμ'_mul, gsoVec_swap_norm_sq_left b hk]
-    _ = ‖gsoVec b k‖ ^ 2 * ‖gsoVec b ⟨k.1 + 1, hk⟩‖ ^ 2 := by ring
+    _ = ‖gsoVec b k‖ ^ 2 * ‖gsoVec b ⟨k.val + 1, hk⟩‖ ^ 2 := by ring
 
 end AdjacentSwap
 
@@ -597,9 +604,9 @@ theorem IsSiegelReduced.first_norm_sq_le {b : Fin d → E}
           rw [hinner, abs_mul, abs_of_nonneg (sq_nonneg ‖gsoVec b k‖)]
       _ ≤ ‖x‖ * ‖gsoVec b k‖ := abs_real_inner_le_norm x (gsoVec b k)) hnorm_pos
   rw [← gsoVec_zero (b := b) hd]
-  calc ‖gsoVec b ⟨0, hd⟩‖ ^ 2 ≤ (2 : ℝ) ^ k.1 * ‖gsoVec b k‖ ^ 2 := hpow k.1 k.2
+  calc ‖gsoVec b ⟨0, hd⟩‖ ^ 2 ≤ (2 : ℝ) ^ k.val * ‖gsoVec b k‖ ^ 2 := hpow k.val k.isLt
     _ ≤ (2 : ℝ) ^ (d - 1) * ‖x‖ ^ 2 :=
-        mul_le_mul (pow_le_pow_right₀ (by norm_num) (Nat.le_sub_one_of_lt k.2))
+        mul_le_mul (pow_le_pow_right₀ (by norm_num) (Nat.le_sub_one_of_lt k.isLt))
           (pow_le_pow_left₀ hnorm_pos.le hnorm_le 2) (sq_nonneg _) (by positivity)
 
 end GSO
@@ -716,21 +723,21 @@ private lemma gsoMu_mul_transvection {B : Matrix (Fin n) (Fin d) ℤ}
   · simp [hri, gsoMu]
 
 private lemma exists_gl_sizeReduce_col (B : Matrix (Fin n) (Fin d) ℤ)
-    (hB : LinearIndependent ℝ B.colVec) (i : Fin d) (m : ℕ) (hm : m ≤ i.1) :
+    (hB : LinearIndependent ℝ B.colVec) (i : Fin d) (m : ℕ) (hm : m ≤ i.val) :
     ∃ U : GL (Fin d) ℤ,
       gsoVec (B * (U : Matrix (Fin d) (Fin d) ℤ)).colVec = gsoVec B.colVec ∧
       (∀ r s : Fin d, r ≠ i →
         gsoMu (B * (U : Matrix (Fin d) (Fin d) ℤ)).colVec r s = gsoMu B.colVec r s) ∧
-      (∀ s : Fin d, m ≤ s.1 →
+      (∀ s : Fin d, m ≤ s.val →
         gsoMu (B * (U : Matrix (Fin d) (Fin d) ℤ)).colVec i s = gsoMu B.colVec i s) ∧
-      (∀ s : Fin d, s.1 < m →
+      (∀ s : Fin d, s.val < m →
         |gsoMu (B * (U : Matrix (Fin d) (Fin d) ℤ)).colVec i s| ≤ 1 / 2) := by
   induction m generalizing B with
   | zero =>
     exact ⟨1, by simp, fun _ _ _ ↦ by simp, fun _ _ ↦ by simp,
       fun _ h ↦ absurd h (Nat.not_lt_zero _)⟩
   | succ m ih =>
-    let j : Fin d := ⟨m, Nat.lt_of_lt_of_le (Nat.lt_succ_self m) (hm.trans (Nat.le_of_lt i.2))⟩
+    let j : Fin d := ⟨m, Nat.lt_of_lt_of_le (Nat.lt_succ_self m) (hm.trans (Nat.le_of_lt i.isLt))⟩
     have hji : j < i := hm
     let q : ℤ := round (gsoMu B.colVec i j)
     let U₁ : GL (Fin d) ℤ := GeneralLinearGroup.transvection j i hji.ne (-q)
@@ -746,7 +753,7 @@ private lemma exists_gl_sizeReduce_col (B : Matrix (Fin n) (Fin d) ℤ)
         gsoMu_mul_transvection hB hji q]; have hjs : j < s := hs; simp [hjs, hjs.ne'],
       fun s hs ↦ ?_⟩
     rw [Units.val_mul, ← Matrix.mul_assoc]
-    by_cases hsm : s.1 < m
+    by_cases hsm : s.val < m
     · exact hlt₂ s hsm
     · have hsj : s = j := Fin.ext (by dsimp [j]; omega)
       subst hsj; rw [hge₂ j le_rfl, gsoMu_mul_transvection hB hji q]
@@ -762,9 +769,9 @@ theorem exists_gl_isSizeReduced_gsoVec_eq (B : Matrix (Fin n) (Fin d) ℤ)
   suffices h : ∀ (k : ℕ), k ≤ d →
       ∃ U : GL (Fin d) ℤ,
         gsoVec (B * (U : Matrix (Fin d) (Fin d) ℤ)).colVec = gsoVec B.colVec ∧
-        ∀ i j : Fin d, i.1 < k → j < i →
+        ∀ i j : Fin d, i.val < k → j < i →
           |gsoMu (B * (U : Matrix (Fin d) (Fin d) ℤ)).colVec i j| ≤ 1 / 2 by
-    obtain ⟨U, hgso, hred⟩ := h d le_rfl; exact ⟨U, hgso, fun i j hji ↦ hred i j i.2 hji⟩
+    obtain ⟨U, hgso, hred⟩ := h d le_rfl; exact ⟨U, hgso, fun i j hji ↦ hred i j i.isLt hji⟩
   intro k; induction k with
   | zero => intro _; exact ⟨1, by simp, fun _ _ hi _ ↦ absurd hi (Nat.not_lt_zero _)⟩
   | succ k ih =>
@@ -774,7 +781,7 @@ theorem exists_gl_isSizeReduced_gsoVec_eq (B : Matrix (Fin n) (Fin d) ℤ)
       (B * (U₁ : Matrix (Fin d) (Fin d) ℤ)) (linearIndependent_colVec_mul_gl hB U₁) i₀ k le_rfl
     refine ⟨U₁ * U₂, by rw [Units.val_mul, ← Matrix.mul_assoc]; exact hgso₂.trans hgso₁, ?_⟩
     intro i j hi hji; rw [Units.val_mul, ← Matrix.mul_assoc]
-    by_cases hik : i.1 < k
+    by_cases hik : i.val < k
     · rw [hother₂ i j (Fin.ne_of_val_ne (by dsimp [i₀]; omega))]; exact hred₁ i j hik hji
     · have heq : i = i₀ := Fin.ext (by dsimp [i₀]; omega); subst heq; exact hlt₂ j hji
 
@@ -806,8 +813,8 @@ theorem det_gramPrefix_eq_prod_gsoVec_norm_sq (B : Matrix (Fin n) (Fin d) ℤ) (
     refine Finset.sum_bij (fun i _ ↦ Fin.castLE hm i)
       (fun i hi ↦ Finset.mem_Iio.mpr (Fin.lt_def.mpr (show i < j from Finset.mem_Iio.mp hi)))
       (fun _ _ _ _ h ↦ Fin.castLE_injective hm h)
-      (fun a ha ↦ have ha' : a.1 < j.1 := Fin.lt_def.mp (Finset.mem_Iio.mp ha)
-        ⟨⟨a.1, lt_trans ha' j.2⟩, Finset.mem_Iio.mpr (Fin.lt_def.mpr ha'), Fin.ext rfl⟩)
+      (fun a ha ↦ have ha' : a.val < j.val := Fin.lt_def.mp (Finset.mem_Iio.mp ha)
+        ⟨⟨a.val, lt_trans ha' j.isLt⟩, Finset.mem_Iio.mpr (Fin.lt_def.mpr ha'), Fin.ext rfl⟩)
       (fun i hi ↦ by simp [R, Finset.mem_Iio.mp hi])
   have hgram : (gramPrefix B m hm).map (Int.cast : ℤ → ℝ) = Rᵀ * D * R := by
     ext p q
@@ -840,27 +847,27 @@ theorem det_gramPrefix_eq_prod_gsoVec_norm_sq (B : Matrix (Fin n) (Fin d) ℤ) (
 
 /-- The LLL potential `Φ(B) = ∏_{k < d} det(B_{k+1}ᵀ B_{k+1})`, stored as a natural number. -/
 def lllPotential (B : Matrix (Fin n) (Fin d) ℤ) : ℕ :=
-  ∏ k : Fin d, (gramPrefix B (k.1 + 1) (Nat.succ_le_of_lt k.2)).det.toNat
+  ∏ k : Fin d, (gramPrefix B (k.val + 1) (Nat.succ_le_of_lt k.isLt)).det.toNat
 
 /-- Every integer matrix with linearly independent columns has strictly positive LLL potential. -/
 theorem lllPotential_pos {B : Matrix (Fin n) (Fin d) ℤ} (hB : LinearIndependent ℝ B.colVec) :
     0 < lllPotential B :=
   Finset.prod_pos fun k _ ↦ Int.pos_iff_toNat_pos.mp <| by
-    have hpos : (0 : ℝ) < ((gramPrefix B (k.1 + 1) (Nat.succ_le_of_lt k.2)).det : ℝ) := by
+    have hpos : (0 : ℝ) < ((gramPrefix B (k.val + 1) (Nat.succ_le_of_lt k.isLt)).det : ℝ) := by
       rw [det_gramPrefix_eq_prod_gsoVec_norm_sq]
       exact Finset.prod_pos fun _ _ ↦ gsoVec_norm_sq_pos hB _
     exact_mod_cast hpos
 
 private lemma lllPotential_cast_real {B : Matrix (Fin n) (Fin d) ℤ}
     (hB : LinearIndependent ℝ B.colVec) :
-    (lllPotential B : ℝ) = ∏ k : Fin d, ∏ j : Fin (k.1 + 1),
-      ‖gsoVec B.colVec (Fin.castLE (Nat.succ_le_of_lt k.2) j)‖ ^ 2 := by
+    (lllPotential B : ℝ) = ∏ k : Fin d, ∏ j : Fin (k.val + 1),
+      ‖gsoVec B.colVec (Fin.castLE (Nat.succ_le_of_lt k.isLt) j)‖ ^ 2 := by
   rw [lllPotential, Nat.cast_prod]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  have hpos : (0 : ℝ) < ((gramPrefix B (k.1 + 1) (Nat.succ_le_of_lt k.2)).det : ℝ) := by
+  have hpos : (0 : ℝ) < ((gramPrefix B (k.val + 1) (Nat.succ_le_of_lt k.isLt)).det : ℝ) := by
     rw [det_gramPrefix_eq_prod_gsoVec_norm_sq]
     exact Finset.prod_pos fun _ _ ↦ gsoVec_norm_sq_pos hB _
-  rw [← det_gramPrefix_eq_prod_gsoVec_norm_sq B (k.1 + 1) (Nat.succ_le_of_lt k.2)]
+  rw [← det_gramPrefix_eq_prod_gsoVec_norm_sq B (k.val + 1) (Nat.succ_le_of_lt k.isLt)]
   exact_mod_cast Int.toNat_of_nonneg (show 0 ≤ _ by exact_mod_cast hpos.le)
 
 private lemma colVec_mul_swap (B : Matrix (Fin n) (Fin d) ℤ) (k l : Fin d) :
@@ -874,32 +881,33 @@ private lemma colVec_mul_swap (B : Matrix (Fin n) (Fin d) ℤ) (k l : Fin d) :
     · simp [Matrix.mul_swap_of_ne hrk hrl, Equiv.swap_apply_of_ne_of_ne hrk hrl]
 
 private lemma lllPotential_swap_lt {B : Matrix (Fin n) (Fin d) ℤ}
-    (hB : LinearIndependent ℝ B.colVec) {δ : ℝ} (hδ : δ < 1) {k : Fin d} (hk : k.1 + 1 < d)
-    (hfail : ‖gsoVec B.colVec ⟨k.1 + 1, hk⟩‖ ^ 2 <
-      (δ - gsoMu B.colVec ⟨k.1 + 1, hk⟩ k ^ 2) * ‖gsoVec B.colVec k‖ ^ 2) :
-    lllPotential (B * (GeneralLinearGroup.swap ℤ k ⟨k.1 + 1, hk⟩ :
+    (hB : LinearIndependent ℝ B.colVec) {δ : ℝ} (hδ : δ < 1) {k : Fin d} (hk : k.val + 1 < d)
+    (hfail : ‖gsoVec B.colVec ⟨k.val + 1, hk⟩‖ ^ 2 <
+      (δ - gsoMu B.colVec ⟨k.val + 1, hk⟩ k ^ 2) * ‖gsoVec B.colVec k‖ ^ 2) :
+    lllPotential (B * (GeneralLinearGroup.swap ℤ k ⟨k.val + 1, hk⟩ :
       Matrix (Fin d) (Fin d) ℤ)) < lllPotential B := by
-  let U : GL (Fin d) ℤ := GeneralLinearGroup.swap ℤ k ⟨k.1 + 1, hk⟩
+  let U : GL (Fin d) ℤ := GeneralLinearGroup.swap ℤ k ⟨k.val + 1, hk⟩
   let B' := B * (U : Matrix (Fin d) (Fin d) ℤ)
   have hB' := linearIndependent_colVec_mul_gl hB U
-  have hcol' : B'.colVec = B.colVec ∘ Equiv.swap k ⟨k.1 + 1, hk⟩ := colVec_mul_swap B k _
+  have hcol' : B'.colVec = B.colVec ∘ Equiv.swap k ⟨k.val + 1, hk⟩ := colVec_mul_swap B k _
   have hdrop : ‖gsoVec B'.colVec k‖ ^ 2 < ‖gsoVec B.colVec k‖ ^ 2 := by
     rw [hcol', gsoVec_swap_norm_sq_left B.colVec hk]
     have h2 := mul_lt_mul_of_pos_right hδ (gsoVec_norm_sq_pos hB k); linarith
   have hprefix_eq : ∀ r : Fin d, r ≠ k →
-      ∏ j : Fin (r.1 + 1), ‖gsoVec B'.colVec (Fin.castLE (Nat.succ_le_of_lt r.2) j)‖ ^ 2 =
-      ∏ j : Fin (r.1 + 1), ‖gsoVec B.colVec (Fin.castLE (Nat.succ_le_of_lt r.2) j)‖ ^ 2 := by
+      ∏ j : Fin (r.val + 1), ‖gsoVec B'.colVec (Fin.castLE (Nat.succ_le_of_lt r.isLt) j)‖ ^ 2 =
+      ∏ j : Fin (r.val + 1), ‖gsoVec B.colVec (Fin.castLE (Nat.succ_le_of_lt r.isLt) j)‖ ^ 2 := by
     intro r hrk; rcases lt_or_gt_of_ne hrk with hlt | hgt
     · exact Finset.prod_congr rfl fun j _ ↦ by
-        rw [hcol', gsoVec_swap_of_lt B.colVec hk (Nat.lt_of_lt_of_le j.2 (Nat.succ_le_of_lt hlt))]
-    · have hk1_le : k.1 + 1 ≤ r.1 := Nat.succ_le_of_lt hgt
-      let k₀ : Fin (r.1 + 1) := ⟨k.1, by omega⟩
-      let k₁ : Fin (r.1 + 1) := ⟨k.1 + 1, by omega⟩
+        rw [hcol', gsoVec_swap_of_lt B.colVec hk (Nat.lt_of_lt_of_le j.isLt
+            (Nat.succ_le_of_lt hlt))]
+    · have hk1_le : k.val + 1 ≤ r.val := Nat.succ_le_of_lt hgt
+      let k₀ : Fin (r.val + 1) := ⟨k.val, by omega⟩
+      let k₁ : Fin (r.val + 1) := ⟨k.val + 1, by omega⟩
       have hk01 : k₀ ≠ k₁ := Fin.ne_of_val_ne (by dsimp [k₀, k₁]; omega)
       have hpair : ∀ f : Fin d → ℝ,
-          ∏ j : Fin (r.1 + 1), f (Fin.castLE (Nat.succ_le_of_lt r.2) j) =
-            (f k * f ⟨k.1 + 1, hk⟩) * ∏ j ∈ (Finset.univ.erase k₀).erase k₁,
-              f (Fin.castLE (Nat.succ_le_of_lt r.2) j) := fun f ↦ by
+          ∏ j : Fin (r.val + 1), f (Fin.castLE (Nat.succ_le_of_lt r.isLt) j) =
+            (f k * f ⟨k.val + 1, hk⟩) * ∏ j ∈ (Finset.univ.erase k₀).erase k₁,
+              f (Fin.castLE (Nat.succ_le_of_lt r.isLt) j) := fun f ↦ by
         rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k₀),
           ← Finset.mul_prod_erase (Finset.univ.erase k₀) _
             (Finset.mem_erase.mpr ⟨hk01.symm, Finset.mem_univ k₁⟩), ← mul_assoc]; rfl
@@ -907,21 +915,22 @@ private lemma lllPotential_swap_lt {B : Matrix (Fin n) (Fin d) ℤ}
       congr 1
       · rw [hcol', gsoVec_swap_prod_norm_sq B.colVec hk hB]
       · refine Finset.prod_congr rfl fun j hj ↦ ?_
-        have hjk1 : j.1 ≠ k.1 + 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-        have hjk0 : j.1 ≠ k.1 := fun h ↦
+        have hjk1 : j.val ≠ k.val + 1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+        have hjk0 : j.val ≠ k.val := fun h ↦
           (Finset.mem_erase.mp (Finset.mem_erase.mp hj).2).1 (Fin.ext h)
-        rcases (show j.1 < k.1 ∨ k.1 + 1 < j.1 by omega) with hjl | hjg
+        rcases (show j.val < k.val ∨ k.val + 1 < j.val by omega) with hjl | hjg
         · rw [hcol', gsoVec_swap_of_lt B.colVec hk hjl]
         · rw [hcol', gsoVec_swap_of_gt B.colVec hk hjg]
   have hprefix_lt :
-      ∏ j : Fin (k.1 + 1), ‖gsoVec B'.colVec (Fin.castLE (Nat.succ_le_of_lt k.2) j)‖ ^ 2 <
-      ∏ j : Fin (k.1 + 1), ‖gsoVec B.colVec (Fin.castLE (Nat.succ_le_of_lt k.2) j)‖ ^ 2 := by
-    let last : Fin (k.1 + 1) := ⟨k.1, Nat.lt_succ_self k.1⟩
+      ∏ j : Fin (k.val + 1), ‖gsoVec B'.colVec (Fin.castLE (Nat.succ_le_of_lt k.isLt) j)‖ ^ 2 <
+      ∏ j : Fin (k.val + 1), ‖gsoVec B.colVec (Fin.castLE (Nat.succ_le_of_lt k.isLt) j)‖ ^ 2 := by
+    let last : Fin (k.val + 1) := ⟨k.val, Nat.lt_succ_self k.val⟩
     rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ last),
       ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ last),
       Finset.prod_congr rfl fun j hj ↦ by
-        have hne : j.1 ≠ k.1 := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
-        rw [hcol', gsoVec_swap_of_lt B.colVec hk (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2) hne)]]
+        have hne : j.val ≠ k.val := fun h ↦ (Finset.mem_erase.mp hj).1 (Fin.ext h)
+        rw [hcol', gsoVec_swap_of_lt B.colVec hk (Nat.lt_of_le_of_ne
+            (Nat.lt_succ_iff.mp j.isLt) hne)]]
     exact mul_lt_mul_of_pos_right hdrop (Finset.prod_pos fun _ _ ↦ gsoVec_norm_sq_pos hB _)
   have hreal_lt : (lllPotential B' : ℝ) < (lllPotential B : ℝ) := by
     rw [lllPotential_cast_real hB', lllPotential_cast_real hB,
@@ -951,12 +960,12 @@ theorem exists_gl_isLovaszReduced (B : Matrix (Fin n) (Fin d) ℤ)
     have hB₁ := linearIndependent_colVec_mul_gl hB U₁
     have hP₁ : lllPotential B₁ = P := (Nat.cast_injective (R := ℝ) (by
       rw [lllPotential_cast_real hB₁, lllPotential_cast_real hB, hgso₁])).trans hP
-    by_cases hlov : ∀ (k : Fin d) (hk : k.1 + 1 < d),
-        (δ - gsoMu B₁.colVec ⟨k.1 + 1, hk⟩ k ^ 2) * ‖gsoVec B₁.colVec k‖ ^ 2 ≤
-          ‖gsoVec B₁.colVec ⟨k.1 + 1, hk⟩‖ ^ 2
+    by_cases hlov : ∀ (k : Fin d) (hk : k.val + 1 < d),
+        (δ - gsoMu B₁.colVec ⟨k.val + 1, hk⟩ k ^ 2) * ‖gsoVec B₁.colVec k‖ ^ 2 ≤
+          ‖gsoVec B₁.colVec ⟨k.val + 1, hk⟩‖ ^ 2
     · exact ⟨U₁, hsize₁, hlov⟩
     · push Not at hlov; obtain ⟨k, hk, hfail⟩ := hlov
-      let U₂ : GL (Fin d) ℤ := GeneralLinearGroup.swap ℤ k ⟨k.1 + 1, hk⟩
+      let U₂ : GL (Fin d) ℤ := GeneralLinearGroup.swap ℤ k ⟨k.val + 1, hk⟩
       obtain ⟨U₃, hred₃⟩ := ih (lllPotential (B₁ * (U₂ : Matrix (Fin d) (Fin d) ℤ)))
         (hP₁ ▸ lllPotential_swap_lt hB₁ hδ hk hfail) _ (linearIndependent_colVec_mul_gl hB₁ U₂) rfl
       exact ⟨U₁ * U₂ * U₃, by simpa only [Units.val_mul, ← Matrix.mul_assoc] using hred₃⟩
@@ -1059,7 +1068,7 @@ theorem isLovaszReduced_one_two :
     fun _ _ h ↦ Matrix.one_apply_ne h
   refine ⟨linearIndependent_colVec_of_diag _ hdiag (fun _ ↦ by simp),
     isSizeReduced_of_diag _ hdiag, fun i hi ↦ ?_⟩
-  have hmu : gsoMu (1 : Matrix (Fin 2) (Fin 2) ℤ).colVec ⟨i.1 + 1, hi⟩ i = 0 := by
+  have hmu : gsoMu (1 : Matrix (Fin 2) (Fin 2) ℤ).colVec ⟨i.val + 1, hi⟩ i = 0 := by
     rw [gsoMu, gsoVec_eq_self_of_diag _ hdiag,
       inner_colVec_diag_eq_zero _ hdiag (Fin.ne_of_val_ne (by dsimp; omega)), zero_div]
   rw [hmu, gsoVec_eq_self_of_diag _ hdiag, norm_sq_colVec_diag _ hdiag, norm_sq_colVec_diag _ hdiag]

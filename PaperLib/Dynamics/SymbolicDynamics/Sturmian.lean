@@ -31,6 +31,12 @@ This module develops mechanical Sturmian sequences, Sturmian subshifts for irrat
   `Dynamics.preimage_sturmianPhaseMap_zero_eq_pair`: the canonical almost two-to-one factor map onto
   `AddCircle (1 : ℝ)` intertwining the unit shift with `((α : AddCircle 1) + ·)`.
 - `Dynamics.exists_nontrivial_sturmianSubshift_minimal_aperiodic`: `[Nontrivial]` witness on `Bool`.
+
+## References
+
+* Damian Głodkowski, Jacek Miȩkisz, *Fast ergodicity of rotations on the circle and stability of
+  one-dimensional non-periodic Sturmian ground states*, arXiv:2401.15736 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -596,10 +602,10 @@ private lemma isClosed_range_sturmianCircle_union {α : ℝ} (hα : α ∈ Ioo (
     intro k
     rcases hy k with ⟨t, ht⟩ | ⟨t, ht⟩
     · refine ⟨(AddCircle.equivIco (1 : ℝ) 0 t : ℝ), true, ?_, ht.symm⟩
-      have h := (AddCircle.equivIco (1 : ℝ) 0 t).2
+      have h := (AddCircle.equivIco (1 : ℝ) 0 t).property
       exact ⟨h.1, by linarith [h.2]⟩
     · refine ⟨(AddCircle.equivIco (1 : ℝ) 0 t : ℝ), false, ?_, ht.symm⟩
-      have h := (AddCircle.equivIco (1 : ℝ) 0 t).2
+      have h := (AddCircle.equivIco (1 : ℝ) 0 t).property
       exact ⟨h.1, by linarith [h.2]⟩
   choose xs bs hxs hy_eq using hchoose
   obtain ⟨x₀, _, φ₁, hφ₁_mono, hφ₁_lim⟩ := isCompact_Icc.tendsto_subseq hxs
@@ -881,9 +887,9 @@ private lemma eq_circle_phase_of_sturmian_eq {α : ℝ} (hα : α ∈ Ioo (0 : �
 private lemma exists_phase_sturmianSubshift {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
     (hα_irr : Irrational α) (z : sturmianSubshift α) :
     ∃ t : AddCircle (1 : ℝ),
-      z.1 = sturmianCircleLower α t ∨ z.1 = sturmianCircleUpper α t := by
-  have hz : z.1 ∈ Set.range (sturmianCircleLower α) ∪ Set.range (sturmianCircleUpper α) :=
-    (sturmianSubshift_eq_range_union hα hα_irr) ▸ z.2
+      z.val = sturmianCircleLower α t ∨ z.val = sturmianCircleUpper α t := by
+  have hz : z.val ∈ Set.range (sturmianCircleLower α) ∪ Set.range (sturmianCircleUpper α) :=
+    (sturmianSubshift_eq_range_union hα hα_irr) ▸ z.property
   rcases hz with ⟨t, ht⟩ | ⟨t, ht⟩
   · exact ⟨t, Or.inl ht.symm⟩
   · exact ⟨t, Or.inr ht.symm⟩
@@ -901,8 +907,8 @@ noncomputable def sturmianPhaseMap (α : ℝ) (z : sturmianSubshift α) : AddCir
 lower or the upper mechanical sequence at its phase `sturmianPhaseMap α z`. -/
 theorem sturmianPhaseMap_spec {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1) (hα_irr : Irrational α)
     (z : sturmianSubshift α) :
-    z.1 = sturmianCircleLower α (sturmianPhaseMap α z) ∨
-      z.1 = sturmianCircleUpper α (sturmianPhaseMap α z) := by
+    z.val = sturmianCircleLower α (sturmianPhaseMap α z) ∨
+      z.val = sturmianCircleUpper α (sturmianPhaseMap α z) := by
   classical
   have h : α ∈ Ioo (0 : ℝ) 1 ∧ Irrational α := ⟨hα, hα_irr⟩
   have hdef : sturmianPhaseMap α z = (exists_phase_sturmianSubshift h.1 h.2 z).choose := by
@@ -950,14 +956,14 @@ theorem semiconj_sturmianPhaseMap {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
         ⟨sturmianCircleLower α (t + (1 : ℤ) • (α : AddCircle (1 : ℝ))),
           sturmianCircleLower_mem_sturmianSubshift hα_irr _⟩ := by
       apply Subtype.ext
-      change shift 1 z.1 = _
+      change shift 1 z.val = _
       rw [hz, sturmianCircleLower_shift]
     rw [hshift, sturmianPhaseMap_lower hα hα_irr, one_zsmul, add_comm]
   · have hshift : ((sturmianSubshift α).restrictShift (1 : ℤ) z) =
         ⟨sturmianCircleUpper α (t + (1 : ℤ) • (α : AddCircle (1 : ℝ))),
           sturmianCircleUpper_mem_sturmianSubshift hα hα_irr _⟩ := by
       apply Subtype.ext
-      change shift 1 z.1 = _
+      change shift 1 z.val = _
       rw [hz, sturmianCircleUpper_shift]
     rw [hshift, sturmianPhaseMap_upper hα hα_irr, one_zsmul, add_comm]
 
@@ -979,7 +985,7 @@ theorem continuous_sturmianPhaseMap {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
   let xs : ℕ → ℝ := fun k ↦
     (AddCircle.equivIco (1 : ℝ) 0 (sturmianPhaseMap α (zs (ψ k))) : ℝ)
   have hxs_mem : ∀ k : ℕ, xs k ∈ Icc (0 : ℝ) 1 := fun k ↦ by
-    have h := (AddCircle.equivIco (1 : ℝ) 0 (sturmianPhaseMap α (zs (ψ k)))).2
+    have h := (AddCircle.equivIco (1 : ℝ) 0 (sturmianPhaseMap α (zs (ψ k)))).property
     exact ⟨h.1, by linarith [h.2]⟩
   obtain ⟨x_lim, _, φ, hφ_mono, hφ_lim⟩ := isCompact_Icc.tendsto_subseq hxs_mem
   have hcoe_lim : Tendsto (fun k : ℕ ↦ sturmianPhaseMap α (zs (ψ (φ k))))
@@ -990,17 +996,17 @@ theorem continuous_sturmianPhaseMap {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
     rw [hEq]
     exact (QuotientAddGroup.continuous_mk.tendsto x_lim).comp hφ_lim
   have hchoose_b : ∀ k : ℕ, ∃ b : Bool,
-      (zs (ψ (φ k))).1 =
+      (zs (ψ (φ k))).val =
         if b then sturmianSeq α (xs (φ k)) else sturmianUpperSeq α (xs (φ k)) := by
     intro k
     rcases sturmianPhaseMap_spec hα hα_irr (zs (ψ (φ k))) with h | h
     · exact ⟨true, h⟩
     · exact ⟨false, h⟩
   choose bs hbs using hchoose_b
-  have hz_seq : Tendsto (fun k : ℕ ↦ (zs (ψ (φ k))).1) atTop (𝓝 z₀.1) :=
-    (continuous_subtype_val.tendsto z₀).comp
+  have hz_seq : Tendsto (fun k : ℕ ↦ (zs (ψ (φ k))).val) atTop (𝓝 z₀.val) :=
+    (continuous_subtypeVal.tendsto z₀).comp
       (hzs.comp (hψ_mono.comp hφ_mono).tendsto_atTop)
-  have hfun : (fun k : ℕ ↦ (zs (ψ (φ k))).1) = fun k ↦
+  have hfun : (fun k : ℕ ↦ (zs (ψ (φ k))).val) = fun k ↦
       if bs k then sturmianSeq α (xs (φ k)) else sturmianUpperSeq α (xs (φ k)) :=
     funext hbs
   rw [hfun] at hz_seq
@@ -1018,7 +1024,7 @@ theorem continuous_sturmianPhaseMap {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
     · obtain ⟨ξ, hξ_mono, hξ_lt⟩ := Filter.extraction_of_frequently_atTop hlt_f
       have h1 := tendsto_sturmian_left hα (bs ∘ ξ) (hφ_lim.comp hξ_mono.tendsto_atTop) hξ_lt
       have h2 := hz_seq.comp hξ_mono.tendsto_atTop
-      have hz₀_eq : z₀.1 = sturmianCircleUpper α (x_lim : AddCircle (1 : ℝ)) :=
+      have hz₀_eq : z₀.val = sturmianCircleUpper α (x_lim : AddCircle (1 : ℝ)) :=
         (tendsto_nhds_unique h2 h1).trans (sturmianCircleUpper_coe α x_lim).symm
       have hz₀_sub : z₀ = ⟨sturmianCircleUpper α (x_lim : AddCircle (1 : ℝ)),
           sturmianCircleUpper_mem_sturmianSubshift hα hα_irr _⟩ := Subtype.ext hz₀_eq
@@ -1026,7 +1032,7 @@ theorem continuous_sturmianPhaseMap {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
     · obtain ⟨ξ, hξ_mono, hξ_gt⟩ := Filter.extraction_of_frequently_atTop hgt_f
       have h1 := tendsto_sturmian_right α (bs ∘ ξ) (hφ_lim.comp hξ_mono.tendsto_atTop) hξ_gt
       have h2 := hz_seq.comp hξ_mono.tendsto_atTop
-      have hz₀_eq : z₀.1 = sturmianCircleLower α (x_lim : AddCircle (1 : ℝ)) :=
+      have hz₀_eq : z₀.val = sturmianCircleLower α (x_lim : AddCircle (1 : ℝ)) :=
         (tendsto_nhds_unique h2 h1).trans (sturmianCircleLower_coe α x_lim).symm
       have hz₀_sub : z₀ = ⟨sturmianCircleLower α (x_lim : AddCircle (1 : ℝ)),
           sturmianCircleLower_mem_sturmianSubshift hα_irr _⟩ := Subtype.ext hz₀_eq
@@ -1041,7 +1047,7 @@ theorem continuous_sturmianPhaseMap {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
               else sturmianUpperSeq α (xs (φ (ξ k)))
             rw [(hξ_b k).1, (hξ_b k).2]
             rfl)
-        have hz₀_eq : z₀.1 = sturmianCircleLower α (x_lim : AddCircle (1 : ℝ)) :=
+        have hz₀_eq : z₀.val = sturmianCircleLower α (x_lim : AddCircle (1 : ℝ)) :=
           (tendsto_nhds_unique (hz_seq.comp hξ_mono.tendsto_atTop) h1).trans
             (sturmianCircleLower_coe α x_lim).symm
         have hz₀_sub : z₀ = ⟨sturmianCircleLower α (x_lim : AddCircle (1 : ℝ)),
@@ -1054,7 +1060,7 @@ theorem continuous_sturmianPhaseMap {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
           filter_upwards [hb, heq_ev] with k hk1 hk2
           rw [Bool.eq_false_iff.mpr hk1, hk2]
           rfl
-        have hz₀_eq : z₀.1 = sturmianCircleUpper α (x_lim : AddCircle (1 : ℝ)) :=
+        have hz₀_eq : z₀.val = sturmianCircleUpper α (x_lim : AddCircle (1 : ℝ)) :=
           (tendsto_nhds_unique hz_seq h1).trans (sturmianCircleUpper_coe α x_lim).symm
         have hz₀_sub : z₀ = ⟨sturmianCircleUpper α (x_lim : AddCircle (1 : ℝ)),
             sturmianCircleUpper_mem_sturmianSubshift hα hα_irr _⟩ := Subtype.ext hz₀_eq
@@ -1072,11 +1078,11 @@ theorem subsingleton_preimage_sturmianPhaseMap_of_not_mem_zmultiples
   intro z₁ hz₁ z₂ hz₂
   rw [mem_preimage, mem_singleton_iff] at hz₁ hz₂
   have hlu := sturmianCircleLower_eq_upper_of_not_mem_zmultiples ht
-  have h1 : z₁.1 = sturmianCircleLower α t := by
+  have h1 : z₁.val = sturmianCircleLower α t := by
     rcases sturmianPhaseMap_spec hα hα_irr z₁ with h | h
     · rwa [hz₁] at h
     · rwa [hz₁, ← hlu] at h
-  have h2 : z₂.1 = sturmianCircleLower α t := by
+  have h2 : z₂.val = sturmianCircleLower α t := by
     rcases sturmianPhaseMap_spec hα hα_irr z₂ with h | h
     · rwa [hz₂] at h
     · rwa [hz₂, ← hlu] at h
@@ -1194,10 +1200,10 @@ theorem isMinimalSubset_sturmianSubshift {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 
         rw [AddCircle.coe_fract, AddCircle.coe_add, hxy_coe, ← zsmul_eq_mul, AddCircle.coe_zsmul]
       rcases sturmianPhaseMap_spec hα hα_irr zy with hy_eq | hy_eq
       · refine ⟨true, ?_⟩
-        change shift (ks j) zy.1 = sturmianSeq α _
+        change shift (ks j) zy.val = sturmianSeq α _
         rw [hy_eq, sturmianCircleLower_shift, ← hcoe_j, sturmianCircleLower_coe]
       · refine ⟨false, ?_⟩
-        change shift (ks j) zy.1 = sturmianUpperSeq α _
+        change shift (ks j) zy.val = sturmianUpperSeq α _
         rw [hy_eq, sturmianCircleUpper_shift, ← hcoe_j, sturmianCircleUpper_coe]
     choose bs hbs using hshift_eq
     have htend : Tendsto (fun j : ℕ ↦ shift (ks j) y) atTop (𝓝 (sturmianSeq α 0)) := by
@@ -1211,13 +1217,13 @@ theorem isMinimalSubset_sturmianSubshift {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 
 aperiodic. -/
 theorem aperiodic_sturmianSubshift {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
     (hα_irr : Irrational α) {z : sturmianSubshift α} {q : ℕ} (hq : 0 < q) :
-    ∃ n : ℤ, z.1 (n + (q : ℤ)) ≠ z.1 n := by
+    ∃ n : ℤ, z.val (n + (q : ℤ)) ≠ z.val n := by
   by_contra hall
   push Not at hall
   have hshift_z : ((sturmianSubshift α).restrictShift (q : ℤ)) z = z := by
     apply Subtype.ext
     funext n
-    change z.1 ((q : ℤ) + n) = z.1 n
+    change z.val ((q : ℤ) + n) = z.val n
     rw [add_comm]
     exact hall n
   have hiter : (((sturmianSubshift α).restrictShift (1 : ℤ))^[q]) z = z := by
@@ -1227,12 +1233,12 @@ theorem aperiodic_sturmianSubshift {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1)
       induction k with
       | zero =>
         apply Subtype.ext
-        change z.1 = shift 0 z.1
-        exact (shift_zero z.1).symm
+        change z.val = shift 0 z.val
+        exact (shift_zero z.val).symm
       | succ k ih =>
         rw [Function.iterate_succ_apply', ih]
         apply Subtype.ext
-        change shift 1 (shift (k : ℤ) z.1) = shift ((k + 1 : ℕ) : ℤ) z.1
+        change shift 1 (shift (k : ℤ) z.val) = shift ((k + 1 : ℕ) : ℤ) z.val
         rw [← shift_add, Nat.cast_add, Nat.cast_one, add_comm]
     rw [hq_iter q, hshift_z]
   have hsemi := (semiconj_sturmianPhaseMap hα hα_irr).iterate_right q z
@@ -1301,7 +1307,7 @@ theorem exists_nontrivial_sturmianSubshift_minimal_aperiodic :
     ∃ α ∈ Ioo (0 : ℝ) 1, Irrational α ∧ Nontrivial (sturmianSubshift α) ∧
       IsMinimalSubset ((sturmianSubshift α).restrictShift (1 : ℤ)) Set.univ ∧
       (∀ z : sturmianSubshift α, ∀ q : ℕ, 0 < q →
-        ∃ n : ℤ, z.1 (n + (q : ℤ)) ≠ z.1 n) := by
+        ∃ n : ℤ, z.val (n + (q : ℤ)) ≠ z.val n) := by
   set α : ℝ := Real.sqrt 2 - 1
   have hsqrt_gt1 : 1 < Real.sqrt 2 := by
     rw [show (1 : ℝ) = Real.sqrt 1 by simp]

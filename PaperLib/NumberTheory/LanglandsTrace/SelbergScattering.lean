@@ -198,7 +198,7 @@ example :
     let _ : DiscreteTopology 𝒮ℒ := Matrix.SpecialLinearGroup.discreteSpecialLinearGroupIntRange
     Topology.IsEmbedding.discreteTopology
       ⟨Topology.IsInducing.of_comp (f := Subgroup.inclusion hΓ_le) (g := Subtype.val)
-        (Continuous.subtype_mk continuous_subtype_val _) continuous_subtype_val
+        (Continuous.subtype_mk continuous_subtypeVal _) continuous_subtypeVal
         Topology.IsInducing.subtypeVal, Subgroup.inclusion_injective hΓ_le⟩
   have hdet : Γ.HasDetOne :=
     { det_eq := fun hg ↦ (inferInstance : Subgroup.HasDetOne 𝒮ℒ).det_eq (hΓ_le hg) }
@@ -288,20 +288,20 @@ example :
         (p : Matrix.ProjectiveSpecialLinearGroup (Fin 2) ℝ) =
           Matrix.ProjectiveSpecialLinearGroup.upperRightHom (n : ℝ) := by
       intro p
-      obtain ⟨g, hg, hp⟩ := @Subgroup.mem_detOnePSLImage_iff Γ hdet p |>.mp p.2
+      obtain ⟨g, hg, hp⟩ := @Subgroup.mem_detOnePSLImage_iff Γ hdet p |>.mp p.property
       obtain ⟨n, hn | hn⟩ := hΓ_el g hg
       · refine ⟨n, ?_⟩
         rw [← hp]
         apply FaithfulSMul.eq_of_smul_eq_smul (α := UpperHalfPlane)
         intro z
-        rw [UpperHalfPlane.glPosToPSL2R_smul, TauCeti.UpperHalfPlane.upperRightHom_smul]
+        rw [Matrix.GLPos.toPSL_smul, TauCeti.UpperHalfPlane.upperRightHom_smul]
         have h1 : (⟨g, @Subgroup.HasDetOne.le_glPos Γ hdet g hg⟩ : GL(2, ℝ)⁺) • z = g • z := rfl
         rw [h1, hn, hUR_smul]
       · refine ⟨n, ?_⟩
         rw [← hp]
         apply FaithfulSMul.eq_of_smul_eq_smul (α := UpperHalfPlane)
         intro z
-        rw [UpperHalfPlane.glPosToPSL2R_smul, TauCeti.UpperHalfPlane.upperRightHom_smul]
+        rw [Matrix.GLPos.toPSL_smul, TauCeti.UpperHalfPlane.upperRightHom_smul]
         have h1 : (⟨g, @Subgroup.HasDetOne.le_glPos Γ hdet g hg⟩ : GL(2, ℝ)⁺) • z = g • z := rfl
         rw [h1, hn]
         have hneg : (-Matrix.GeneralLinearGroup.upperRightHom (n : ℝ)) • z =
@@ -548,18 +548,18 @@ theorem bottomRowCount_SL2Z_natCast (n : ℕ) : bottomRowCount 𝒮ℒ (n : ℝ)
 /-- Summand $\mathcal{A}_\Gamma(c) c^{-2s}$ of the bottom-row Eisenstein Dirichlet series. -/
 noncomputable def bottomRowDirichletTerm (Γ : Subgroup (GL (Fin 2) ℝ)) (s : ℂ)
     (c : {x : ℝ // 0 < x ∧ bottomRowCount Γ x ≠ 0}) : ℂ :=
-  (bottomRowCount Γ c.1 : ℂ) * ((c.1 : ℂ) ^ (-2 * s))
+  (bottomRowCount Γ c.val : ℂ) * ((c.val : ℂ) ^ (-2 * s))
 
 /-- Defining formula for `PaperLib.AutomorphicForm.bottomRowDirichletTerm`. -/
 lemma bottomRowDirichletTerm_def (Γ : Subgroup (GL (Fin 2) ℝ)) (s : ℂ)
     (c : {x : ℝ // 0 < x ∧ bottomRowCount Γ x ≠ 0}) :
-    bottomRowDirichletTerm Γ s c = (bottomRowCount Γ c.1 : ℂ) * ((c.1 : ℂ) ^ (-2 * s)) := by
+    bottomRowDirichletTerm Γ s c = (bottomRowCount Γ c.val : ℂ) * ((c.val : ℂ) ^ (-2 * s)) := by
   rw [bottomRowDirichletTerm]
 
 /-- At $s = 0$, the bottom-row Dirichlet term reduces to $\mathcal{A}_\Gamma(c)$. -/
 @[simp, grind =] theorem bottomRowDirichletTerm_zero (Γ : Subgroup (GL (Fin 2) ℝ))
     (c : {x : ℝ // 0 < x ∧ bottomRowCount Γ x ≠ 0}) :
-    bottomRowDirichletTerm Γ 0 c = (bottomRowCount Γ c.1 : ℂ) := by
+    bottomRowDirichletTerm Γ 0 c = (bottomRowCount Γ c.val : ℂ) := by
   simp [bottomRowDirichletTerm_def]
 
 /-- For $n > 0$, the modular bottom-row Dirichlet term evaluates to $\varphi(n) n^{-2s}$. -/
@@ -583,7 +583,7 @@ lemma bottomRowDirichletSeries_def (Γ : Subgroup (GL (Fin 2) ℝ)) (s : ℂ) :
 @[simp, grind =] theorem bottomRowDirichletSeries_bot (s : ℂ) :
     bottomRowDirichletSeries ⊥ s = 0 := by
   have : IsEmpty {x : ℝ // 0 < x ∧ bottomRowCount ⊥ x ≠ 0} :=
-    ⟨fun c ↦ c.2.2 (bottomRowCount_bot c.1)⟩
+    ⟨fun c ↦ c.property.2 (bottomRowCount_bot c.val)⟩
   simp [bottomRowDirichletSeries_def]
 
 end CuspGeometryAndBottomRowSeries
@@ -872,21 +872,21 @@ theorem continuousAt_rectContourIntegral_selbergCFunction
       T := by
   let δ := T / 2; have hδ : 0 < δ := by positivity
   have hContNeg : Continuous fun p : {t : ℝ // δ ≤ t} × ℝ ↦
-      selbergCFunction g ellipticOrders ((p.2 : ℂ) - (p.1.1 : ℂ) * I) :=
+      selbergCFunction g ellipticOrders ((p.2 : ℂ) - (p.1.val : ℂ) * I) :=
     continuous_iff_continuousAt.mpr fun p ↦ ContinuousAt.comp
       (g := selbergCFunction g ellipticOrders)
-      (f := fun q : {t : ℝ // δ ≤ t} × ℝ ↦ (q.2 : ℂ) - (q.1.1 : ℂ) * I)
+      (f := fun q : {t : ℝ // δ ≤ t} × ℝ ↦ (q.2 : ℂ) - (q.1.val : ℂ) * I)
       (continuousAt_selbergCFunction_of_im_ne_zero g ellipticOrders (by
         simp only [sub_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero,
-          add_zero, zero_sub, ne_eq, neg_eq_zero]; linarith [p.1.2, hδ])) (by fun_prop)
+          add_zero, zero_sub, ne_eq, neg_eq_zero]; linarith [p.1.property, hδ])) (by fun_prop)
   have hContPos : Continuous fun p : {t : ℝ // δ ≤ t} × ℝ ↦
-      selbergCFunction g ellipticOrders ((p.2 : ℂ) + (p.1.1 : ℂ) * I) :=
+      selbergCFunction g ellipticOrders ((p.2 : ℂ) + (p.1.val : ℂ) * I) :=
     continuous_iff_continuousAt.mpr fun p ↦ ContinuousAt.comp
       (g := selbergCFunction g ellipticOrders)
-      (f := fun q : {t : ℝ // δ ≤ t} × ℝ ↦ (q.2 : ℂ) + (q.1.1 : ℂ) * I)
+      (f := fun q : {t : ℝ // δ ≤ t} × ℝ ↦ (q.2 : ℂ) + (q.1.val : ℂ) * I)
       (continuousAt_selbergCFunction_of_im_ne_zero g ellipticOrders (by
         simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero,
-          add_zero, zero_add, ne_eq]; linarith [p.1.2, hδ])) (by fun_prop)
+          add_zero, zero_add, ne_eq]; linarith [p.1.property, hδ])) (by fun_prop)
   have hContVert : Continuous fun u : ℝ ↦
       selbergCFunction g ellipticOrders ((b : ℂ) + (u : ℂ) * I) :=
     continuous_iff_continuousAt.mpr fun u ↦ ContinuousAt.comp
@@ -895,20 +895,20 @@ theorem continuousAt_rectContourIntegral_selbergCFunction
         hb k hk (by simpa using congrArg Complex.re hEq))
       (by fun_prop)
   have hSubNeg : Continuous fun q : {t : ℝ // δ ≤ t} ↦
-      ∫ σ : ℝ in a..b, selbergCFunction g ellipticOrders ((σ : ℂ) - (q.1 : ℂ) * I) :=
+      ∫ σ : ℝ in a..b, selbergCFunction g ellipticOrders ((σ : ℂ) - (q.val : ℂ) * I) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hContNeg a b
   have hSubPos : Continuous fun q : {t : ℝ // δ ≤ t} ↦
-      ∫ σ : ℝ in a..b, selbergCFunction g ellipticOrders ((σ : ℂ) + (q.1 : ℂ) * I) :=
+      ∫ σ : ℝ in a..b, selbergCFunction g ellipticOrders ((σ : ℂ) + (q.val : ℂ) * I) :=
     intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hContPos a b
   let proj : ℝ → {t : ℝ // δ ≤ t} := fun t ↦ ⟨max δ t, le_max_left δ t⟩
   have hproj : Continuous proj := Continuous.subtype_mk (continuous_const.max continuous_id) _
   have hev : (fun t : ℝ ↦ rectContourIntegral (selbergCFunction g ellipticOrders) a b t) =ᶠ[𝓝 T]
       fun t : ℝ ↦
         (∫ σ : ℝ in a..b,
-            selbergCFunction g ellipticOrders ((σ : ℂ) - ((proj t).1 : ℂ) * I)) +
+            selbergCFunction g ellipticOrders ((σ : ℂ) - ((proj t).val : ℂ) * I)) +
           I * (∫ u : ℝ in (-t)..t, selbergCFunction g ellipticOrders ((b : ℂ) + (u : ℂ) * I)) -
           (∫ σ : ℝ in a..b,
-            selbergCFunction g ellipticOrders ((σ : ℂ) + ((proj t).1 : ℂ) * I)) := by
+            selbergCFunction g ellipticOrders ((σ : ℂ) + ((proj t).val : ℂ) * I)) := by
     filter_upwards [Ioi_mem_nhds (by dsimp [δ]; linarith : δ < T)] with t (ht : δ < t)
     simp [rectContourIntegral_def, proj, max_eq_right ht.le]
   refine ContinuousAt.congr ?_ hev.symm; exact (((hSubNeg.comp hproj).continuousAt.add

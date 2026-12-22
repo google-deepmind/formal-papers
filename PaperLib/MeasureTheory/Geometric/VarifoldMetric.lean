@@ -33,6 +33,11 @@ uniform $L^\infty$ plus mass $L^1 \leftrightarrow L^p$ interpolation.
   `MeasureTheory.tendsto_boundedLipDist_iff_tendsto_integral`.
 - `MeasureTheory.tendsto_integral_rpow_iff_tendsto_integral_of_bounded`,
   `MeasureTheory.boundedLipDist_dirac_dirac`.
+
+## References
+
+* Yang Li, *Quantitative Thomas-Yau uniqueness*, arXiv:2207.08047 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -484,17 +489,17 @@ private lemma exists_finset_lipschitzUnitSet_uniform_approx
     obtain ⟨t, -, ht⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).elim_nhds_subcover
       (fun y : ℝ ↦ Metric.ball y (δ / 4)) fun y _ ↦ Metric.ball_mem_nhds y hδ4
     let P : (s → t) → Set (Z → ℝ) := fun p ↦
-      { f ∈ Metric.lipschitzUnitSet Z | ∀ x : s, |f x.1 - (p x).1| < δ / 4 }
+      { f ∈ Metric.lipschitzUnitSet Z | ∀ x : s, |f x.val - (p x).val| < δ / 4 }
     let S : Finset (s → t) := Finset.univ.filter fun p ↦ (P p).Nonempty
     let pick : (s → t) → (Z → ℝ) := fun p ↦ if hp : (P p).Nonempty then hp.choose else 0
     refine ⟨S.image pick, fun g hg ↦ ?_, fun f hf ↦ ?_⟩
     · rcases Finset.mem_image.mp hg with ⟨p, hpS, rfl⟩
       have hp : (P p).Nonempty := (Finset.mem_filter.mp hpS).2
       simpa [pick, hp] using hp.choose_spec.1
-    · have hf_cell : ∀ x : s, ∃ y : t, |f x.1 - y.1| < δ / 4 := fun x ↦ by
-        rcases Set.mem_iUnion₂.mp (ht (abs_le.mp ((Metric.mem_lipschitzUnitSet_iff.mp hf).1 x.1)))
+    · have hf_cell : ∀ x : s, ∃ y : t, |f x.val - y.val| < δ / 4 := fun x ↦ by
+        rcases Set.mem_iUnion₂.mp (ht (abs_le.mp ((Metric.mem_lipschitzUnitSet_iff.mp hf).1 x.val)))
           with ⟨y, hy, hball⟩
-        exact ⟨⟨y, hy⟩, Real.dist_eq (f x.1) y ▸ Metric.mem_ball.mp hball⟩
+        exact ⟨⟨y, hy⟩, Real.dist_eq (f x.val) y ▸ Metric.mem_ball.mp hball⟩
       choose p hp_dist using hf_cell
       have hp_ne : (P p).Nonempty := ⟨f, hf, hp_dist⟩
       refine ⟨pick p, Finset.mem_image_of_mem pick (Finset.mem_filter.mpr
@@ -504,13 +509,13 @@ private lemma exists_finset_lipschitzUnitSet_uniform_approx
       have hzx : dist z x < δ / 4 := Metric.mem_ball.mp hz_ball
       have h1 : |f z - f x| ≤ δ / 4 :=
         ((Metric.mem_lipschitzUnitSet_iff.mp hf).2 z x).trans hzx.le
-      have h2 : |f x - (p ⟨x, hx⟩).1| ≤ δ / 4 := (hp_dist ⟨x, hx⟩).le
-      have h3 : |(p ⟨x, hx⟩).1 - pick p x| ≤ δ / 4 := by
+      have h2 : |f x - (p ⟨x, hx⟩).val| ≤ δ / 4 := (hp_dist ⟨x, hx⟩).le
+      have h3 : |(p ⟨x, hx⟩).val - pick p x| ≤ δ / 4 := by
         rw [abs_sub_comm]; exact (hgp.2 ⟨x, hx⟩).le
       have h4 : |pick p x - pick p z| ≤ δ / 4 :=
         ((Metric.mem_lipschitzUnitSet_iff.mp hgp.1).2 x z).trans (by rw [dist_comm]; exact hzx.le)
-      have hrew : f z - pick p z = (f z - f x) + (f x - (p ⟨x, hx⟩).1) +
-          (((p ⟨x, hx⟩).1 - pick p x) + (pick p x - pick p z)) := by ring
+      have hrew : f z - pick p z = (f z - f x) + (f x - (p ⟨x, hx⟩).val) +
+          (((p ⟨x, hx⟩).val - pick p x) + (pick p x - pick p z)) := by ring
       rw [hrew]
       refine (abs_add_three_le _ _ _).trans ((add_le_add le_rfl (abs_add_le _ _)).trans ?_)
       linarith

@@ -119,7 +119,7 @@ theorem card_edgeFinset_eq_sum_card_earlierNeighborFinset {n : ℕ} (G : SimpleG
   · intro e he
     rw [mem_edgeFinset] at he
     induction e with
-    | h u v =>
+    | mk u v =>
       rw [mem_edgeSet] at he
       set a : Fin n := ord.symm u; set b : Fin n := ord.symm v
       rcases lt_or_gt_of_ne (fun h ↦ he.ne (ord.symm.injective h)) with hlt | hlt
@@ -301,8 +301,8 @@ theorem isSubgraphDegenerate_iff {G : SimpleGraph V} {d : ℕ} :
       ∀ S : Set V, S.Finite → S.Nonempty → ∃ v ∈ S, {w ∈ S | G.Adj v w}.ncard ≤ d := Iff.rfl
 
 private lemma ncard_induce_neighborSet_eq (G : SimpleGraph V) (S : Set V) (v : S) :
-    ((G.induce S).neighborSet v).ncard = {w ∈ S | G.Adj v.1 w}.ncard := by
-  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.1 w} := by
+    ((G.induce S).neighborSet v).ncard = {w ∈ S | G.Adj v.val w}.ncard := by
+  have himg : Subtype.val '' (G.induce S).neighborSet v = {w ∈ S | G.Adj v.val w} := by
     ext w
     exact ⟨fun ⟨⟨_, hu⟩, hadj, rfl⟩ ↦ ⟨hu, hadj⟩, fun ⟨hw, hadj⟩ ↦ ⟨⟨w, hw⟩, hadj, rfl⟩⟩
   rw [← himg, Set.ncard_image_of_injective _ Subtype.val_injective]
@@ -320,7 +320,7 @@ theorem isSubgraphDegenerate_iff_forall_induce {G : SimpleGraph V} [DecidableRel
     classical
     obtain ⟨v, hv⟩ := h hSfin.toFinset (by simpa using hSne)
     rw [← ncard_neighborSet, ncard_induce_neighborSet_eq] at hv
-    exact ⟨v.1, by simpa using v.2, by simpa using hv⟩
+    exact ⟨v.val, by simpa using v.property, by simpa using hv⟩
 
 /-- Characterization of `SimpleGraph.IsSubgraphDegenerate` via `SimpleGraph.minDegree` of induced
 subgraphs on nonempty `Finset V`s. -/
@@ -449,16 +449,16 @@ private lemma exists_isDegeneracyOrdering_induce_finset {G : SimpleGraph V} {d :
     let S' : Finset V := S.erase v
     obtain ⟨ord', hord'⟩ := ih S' (by rw [Finset.card_erase_of_mem hvFin, hS]; omega)
     let f : Fin (m + 1) → (S : Set V) :=
-      Fin.lastCases ⟨v, hvFin⟩ fun k ↦ ⟨(ord' k).1, Finset.mem_of_mem_erase (ord' k).2⟩
+      Fin.lastCases ⟨v, hvFin⟩ fun k ↦ ⟨(ord' k).val, Finset.mem_of_mem_erase (ord' k).property⟩
     have hf_last : f (Fin.last m) = ⟨v, hvFin⟩ := Fin.lastCases_last
-    have hf_cast : ∀ k : Fin m, (f k.castSucc).1 = (ord' k).1 := fun k ↦ by simp [f]
+    have hf_cast : ∀ k : Fin m, (f k.castSucc).val = (ord' k).val := fun k ↦ by simp [f]
     have hf_inj : Function.Injective f := by
       refine Fin.lastCases ?_ (fun k₁ ↦ ?_)
       · refine Fin.lastCases (fun _ ↦ rfl) fun k₂ heq ↦ ?_
-        exact ((Finset.mem_erase.mp (ord' k₂).2).1
+        exact ((Finset.mem_erase.mp (ord' k₂).property).1
           (by simpa [hf_last, hf_cast] using congrArg Subtype.val heq.symm)).elim
       · refine Fin.lastCases (fun heq ↦ ?_) fun k₂ heq ↦ ?_
-        · exact ((Finset.mem_erase.mp (ord' k₁).2).1
+        · exact ((Finset.mem_erase.mp (ord' k₁).property).1
             (by simpa [hf_last, hf_cast] using congrArg Subtype.val heq)).elim
         · exact congrArg Fin.castSucc <| ord'.injective <|
             Subtype.ext (by simpa [hf_cast] using congrArg Subtype.val heq)
@@ -471,19 +471,19 @@ private lemma exists_isDegeneracyOrdering_induce_finset {G : SimpleGraph V} {d :
         rw [hf_cast]
         exact congrArg Subtype.val (ord'.apply_symm_apply ⟨w, hwS'⟩)
     let ord : Fin (m + 1) ≃ (S : Set V) := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
-    have hord_last : (ord (Fin.last m)).1 = v := by change (f (Fin.last m)).1 = v; rw [hf_last]
-    have hord_cast : ∀ k : Fin m, (ord k.castSucc).1 = (ord' k).1 := hf_cast
+    have hord_last : (ord (Fin.last m)).val = v := by change (f (Fin.last m)).val = v; rw [hf_last]
+    have hord_cast : ∀ k : Fin m, (ord k.castSucc).val = (ord' k).val := hf_cast
     refine ⟨ord, Fin.lastCases ?_ (fun k ↦ ?_)⟩
     · have hsub :
-          (fun j : Fin (m + 1) ↦ (ord j).1) ''
+          (fun j : Fin (m + 1) ↦ (ord j).val) ''
             ({j : Fin (m + 1) | j < Fin.last m ∧
               (G.induce (S : Set V)).Adj (ord j) (ord (Fin.last m))} : Set (Fin (m + 1))) ⊆
           {w ∈ (S : Set V) | G.Adj v w} := by
         rintro _ ⟨j, ⟨_, hadj⟩, rfl⟩
-        exact ⟨(ord j).2, (hord_last ▸ hadj : G.Adj (ord j).1 v).symm⟩
+        exact ⟨(ord j).property, (hord_last ▸ hadj : G.Adj (ord j).val v).symm⟩
       calc ({j : Fin (m + 1) | j < Fin.last m ∧
               (G.induce (S : Set V)).Adj (ord j) (ord (Fin.last m))} : Set (Fin (m + 1))).ncard
-          = ((fun j : Fin (m + 1) ↦ (ord j).1) ''
+          = ((fun j : Fin (m + 1) ↦ (ord j).val) ''
               ({j : Fin (m + 1) | j < Fin.last m ∧
                 (G.induce (S : Set V)).Adj (ord j) (ord (Fin.last m))} : Set (Fin (m + 1)))).ncard
             := (Set.ncard_image_of_injective _ (Subtype.val_injective.comp ord.injective)).symm
@@ -502,12 +502,12 @@ private lemma exists_isDegeneracyOrdering_induce_finset {G : SimpleGraph V} {d :
             exists_false, iff_false, not_and]
           exact fun hlt _ ↦ (not_lt_of_ge (Fin.le_last k.castSucc)) hlt
         · refine ⟨fun ⟨hjlt, hadj⟩ ↦ ⟨j', ⟨Fin.castSucc_lt_castSucc_iff.mp hjlt, ?_⟩, rfl⟩, ?_⟩
-          · change G.Adj (ord' j').1 (ord' k).1
+          · change G.Adj (ord' j').val (ord' k).val
             rw [← hord_cast j', ← hord_cast k]; exact hadj
           · rintro ⟨j'', ⟨hjlt, hadj⟩, heq'⟩
             obtain rfl : j'' = j' := Fin.castSucc_injective m heq'
             refine ⟨Fin.castSucc_lt_castSucc_iff.mpr hjlt, ?_⟩
-            change G.Adj (ord j''.castSucc).1 (ord k.castSucc).1
+            change G.Adj (ord j''.castSucc).val (ord k.castSucc).val
             rw [hord_cast j'', hord_cast k]; exact hadj
       rw [heq, Set.ncard_image_of_injective _ (Fin.castSucc_injective m)]
       exact hord' k
@@ -684,7 +684,7 @@ theorem IsAcyclic.isSubgraphDegenerate_one {G : SimpleGraph V} (hG : G.IsAcyclic
   classical
   obtain ⟨v, hv⟩ := (hG.induce S).exists_degree_le_one
   rw [← ncard_neighborSet, ncard_induce_neighborSet_eq] at hv
-  exact ⟨v.1, v.2, hv⟩
+  exact ⟨v.val, v.property, hv⟩
 
 /-- A simple graph on an arbitrary vertex type is `1`-subgraph-degenerate if and only if it is
 acyclic. -/
@@ -748,7 +748,7 @@ theorem IsDegeneracyOrdering.colorable {d n : ℕ} {G : SimpleGraph V} {ord : Fi
       have hne : ord.symm w ≠ Fin.last m := fun heq ↦ hw (by simp [v_last, ← heq])
       exact ⟨(ord.symm w).castPred hne, Subtype.ext (by simp [f])⟩
     let ord' : Fin m ≃ S := Equiv.ofBijective f ⟨hf_inj, hf_surj⟩
-    have hord'_val : ∀ k : Fin m, (ord' k).1 = ord k.castSucc := fun _ ↦ rfl
+    have hord'_val : ∀ k : Fin m, (ord' k).val = ord k.castSucc := fun _ ↦ rfl
     have hord' : (G.induce S).IsDegeneracyOrdering d ord' := by
       intro k
       have hsub :

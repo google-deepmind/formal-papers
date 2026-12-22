@@ -47,6 +47,12 @@ with a deterministic bridge from the Restricted Isometry Property (`Matrix.IsRes
   `Optimization.unnormalizedWeightedLasso_vecL2Norm_sub_le_min`,
   `Optimization.unnormalizedLasso_vecL2Norm_sub_le`,
   `Optimization.exists_unnormalizedWeightedLasso_oracle_witness_and_not`.
+
+## References
+
+* Richeek Das, Aaron Jerry Ninan, Adithya Bhaskar, Ajit Rajwade, *Performance Bounds for LASSO
+  under Multiplicative Noise: Applications to Pooled RT-PCR Testing*, arXiv:2305.17429 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -202,11 +208,11 @@ private lemma exists_top_finset_subset {J : Type*} [DecidableEq J] (s : ℕ) (x 
     (R : Finset J) :
     ∃ B : Finset J, B ⊆ R ∧ B.card = min s R.card ∧
       ∀ i ∈ B, ∀ j ∈ R \ B, |x j| ≤ |x i| := by
-  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport s (fun i : R ↦ x i.1)
+  obtain ⟨S, hS⟩ := exists_isTopMagnitudeSupport s (fun i : R ↦ x i.val)
   obtain ⟨hScard, hSmax⟩ := isTopMagnitudeSupport_iff.mp hS
   refine ⟨S.map (Function.Embedding.subtype _), fun u hu ↦ ?_, ?_, fun i hi j hj ↦ ?_⟩
   · rcases Finset.mem_map.mp hu with ⟨a, _, rfl⟩
-    exact a.2
+    exact a.property
   · rw [Finset.card_map, hScard, Fintype.card_coe]
   · rcases Finset.mem_map.mp hi with ⟨a, haS, rfl⟩
     rcases Finset.mem_sdiff.mp hj with ⟨hjR, hjB⟩
@@ -619,7 +625,7 @@ theorem unnormalizedWeightedLasso_vecL2Norm_sub_le [DecidableEq J] {A : Matrix m
       dsimp [h] at hhk
       linarith
     simp [hxeq]
-  · obtain ⟨k₀, hk₀⟩ := Finset.nonempty_iff_ne_empty.mpr hS_emp
+  · obtain ⟨k₀, hk₀⟩ := Finset.ne_empty_iff_nonempty.mp hS_emp
     have hβS_pos : 0 < Matrix.vecL2Norm (Matrix.vecRestrict S β) := by
       rw [Matrix.vecL2Norm_def, Real.sqrt_pos, Matrix.vecL2NormSq_vecRestrict]
       have hk₀_pos : 0 < β k₀ ^ 2 := sq_pos_of_pos (hβ_pos k₀)

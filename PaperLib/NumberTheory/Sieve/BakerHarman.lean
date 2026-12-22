@@ -10,6 +10,7 @@ import PaperLib.NumberTheory.Sieve.MikawaEquidistribution
 import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
+import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 /-!
 # Baker--Harman Shifted-Prime Large Prime Factor Theorem
@@ -42,6 +43,9 @@ $\alpha \le 677 / 1000$ and the eventual filter form on `Filter.atTop`.
   Theory: Proceedings of a Conference in Honor of Heini Halberstam*, Vol. 1, Progr. Math.
   **138**, Birkhäuser Boston, 1996, pp. 39--103, `doi:10.1007/978-1-4612-4086-0_4`
   (Theorem 1 / Corollary).
+* Dragos Ghioca, Alina Ostafe, Sina Saleh, Igor E. Shparlinski, *On sparsity of representations
+  of polynomials as linear combinations of exponential functions*, arXiv:2102.01949 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,14 +127,14 @@ private lemma sum_log_div_mul_sub_one_le {S : Finset ℕ} (hS : ∀ q ∈ S, q.P
         Real.log (p : ℕ) / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) :=
     Finset.sum_bij (fun q hq ↦ (⟨q, hS q hq⟩ : Nat.Primes))
       (fun _ hq ↦ Finset.mem_subtype.mpr hq) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-      (fun p hp ↦ ⟨p.1, Finset.mem_subtype.mp hp, rfl⟩) (fun _ _ ↦ rfl)
+      (fun p hp ↦ ⟨p.val, Finset.mem_subtype.mp hp, rfl⟩) (fun _ _ ↦ rfl)
   have hle_tsum : ∑ p ∈ S.subtype Nat.Prime,
       Real.log (p : ℕ) / (((p : ℕ) : ℝ) * (((p : ℕ) : ℝ) - 1)) ≤
       ArithmeticFunction.primePowerLogDefect :=
     ge_of_tendsto ArithmeticFunction.hasSum_primePowerLogDefect
       (Filter.eventually_atTop.mpr ⟨S.subtype Nat.Prime, fun t ht ↦
         Finset.sum_le_sum_of_subset_of_nonneg ht fun p _ _ ↦ by
-          have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.2.two_le
+          have hp2 : (2 : ℝ) ≤ ((p : ℕ) : ℝ) := by exact_mod_cast p.property.two_le
           exact div_nonneg (Real.log_nonneg (by linarith)) (by nlinarith)⟩)
   rw [hsub_eq]
   linarith [ArithmeticFunction.primePowerLogDefect_lt]

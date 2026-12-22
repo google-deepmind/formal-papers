@@ -35,6 +35,11 @@ P2.25):
 - `BooleanFunction.criticalProb_le_bell`, `BooleanFunction.bell_park_pham_criticalProb`,
   `BooleanFunction.one_half_lt_pBiasedMeasure_of_bell`
 - `BooleanFunction.bell_park_pham_eps_bound`
+
+## References
+
+* Bryce Alan Christopherson, Darian Colgrove, *Conditional Park--Pham Bounds under Positive
+  Correlation*, arXiv:2402.17872 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -103,7 +108,7 @@ lemma maxMinimalCard_pos {X : Type*} [Fintype X] {ℱ : Set (Finset X)}
     exact hℱ.univ_mem
   obtain ⟨S, hS, _⟩ := hUniv
   have hSNe : S ≠ ∅ := fun hEq ↦ hℱ.empty_notMem (hEq ▸ (mem_minimalElements_iff.mp hS).1)
-  have hCardPos : 1 ≤ S.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hSNe)
+  have hCardPos : 1 ≤ S.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hSNe)
   exact hCardPos.trans (Finset.le_sup (f := Finset.card) hS)
 
 end MinCoverCost
@@ -412,7 +417,7 @@ private lemma powerset_bell_bound {X : Type*} (k : ℕ) {S : Finset X}
     by_cases hEmpty : S = ∅
     · subst hEmpty; simp
     · have hCardEq : S.card = 1 := by
-        have hPos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hEmpty); omega
+        have hPos := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hEmpty); omega
       rw [Finset.sum_eq_single S]
       · simp [hCardEq]
       · intro T hT hNe
@@ -690,7 +695,7 @@ private lemma singleton_level_failure_le {X : Type*} [Fintype X]
       refine ⟨fun hS ↦ ?_, fun ⟨x, hx, hEq⟩ ↦ hEq ▸ hx⟩
       have hNe : S ≠ ∅ := fun hEq ↦ hE (hEq ▸ hS)
       have hC1 : S.card = 1 := by
-        have hPos := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hNe)
+        have hPos := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hNe)
         have hLe := hCard S hS; omega
       obtain ⟨x, rfl⟩ := Finset.card_eq_one.mp hC1
       exact ⟨x, hS, rfl⟩
@@ -708,7 +713,7 @@ private lemma singleton_level_failure_le {X : Type*} [Fintype X]
     have h1 : 1 - p ≤ Real.exp (-p) := by linarith [Real.add_one_le_exp (-p)]
     calc (1 - p) ^ T.card ≤ (Real.exp (-p)) ^ T.card :=
           pow_le_pow_left₀ (sub_nonneg.mpr hp.2) h1 T.card
-      _ = Real.exp (-(p * (T.card : ℝ))) := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = Real.exp (-(p * (T.card : ℝ))) := by rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ Real.exp (-p * α / q) := Real.exp_le_exp.mpr <| by
           have hMul : p * (α / q) ≤ p * (T.card : ℝ) := mul_le_mul_of_nonneg_left hαLe hp.1
           have hEq : -p * α / q = -(p * (α / q)) := by ring

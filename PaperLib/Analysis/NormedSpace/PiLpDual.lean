@@ -62,6 +62,11 @@ contrasting with non-smoothness at `p = 1` and `p = ∞`.
 * `PiLp.dualLinearIsometryEquiv_fin_two_witness`, `PiLp.extremePoints_closedBall_fin_two_witness`,
   `PiLp.not_isSmoothNorm_piLp_one_fin_two`, `PiLp.not_isSmoothNorm_piLp_infty_fin_two`: concrete
   two-dimensional witnesses and endpoint sharpness results.
+
+## References
+
+* Arpita Mal, *Min-max relations for tuples of operators in terms of component spaces*,
+  arXiv:2503.10128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

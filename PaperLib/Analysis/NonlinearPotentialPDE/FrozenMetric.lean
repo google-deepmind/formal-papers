@@ -570,7 +570,7 @@ theorem isWeakPHarmonic_w1pCompEquiv_iff {V : Opens E} {p : ℝ} (hp : 1 < p)
       (fun x ↦ ⟪metricPLaplaceVec p T (W1p.gradient h x), W1p.gradient φ x⟫_ℝ)
   constructor
   · intro hHarm φ
-    have hψ_mem := w1pCompEquiv_mem_w1p0Submodule (mu := mu) ENNReal.ofReal_ne_top R φ.2
+    have hψ_mem := w1pCompEquiv_mem_w1p0Submodule (mu := mu) ENNReal.ofReal_ne_top R φ.property
     have h0 : pLaplacePairing (w1pCompEquiv (mu := mu) ENNReal.ofReal_ne_top R h)
         (w1pCompEquiv (mu := mu) ENNReal.ofReal_ne_top R (φ : W1p mu V (ENNReal.ofReal p))) = 0 :=
       (isWeakPHarmonic_iff.mp hHarm) ⟨_, hψ_mem⟩
@@ -580,7 +580,7 @@ theorem isWeakPHarmonic_w1pCompEquiv_iff {V : Opens E} {p : ℝ} (hp : 1 < p)
     let φ : W1p mu V (ENNReal.ofReal p) :=
       w1pCompEquivInv (mu := mu) ENNReal.ofReal_ne_top R (ψ : W1p mu U (ENNReal.ofReal p))
     have hφ_mem : φ ∈ w1p0Submodule mu V (ENNReal.ofReal p) :=
-      w1pCompEquivInv_mem_w1p0Submodule (mu := mu) ENNReal.ofReal_ne_top R ψ.2
+      w1pCompEquivInv_mem_w1p0Submodule (mu := mu) ENNReal.ofReal_ne_top R ψ.property
     have h0 := hMet ⟨φ, hφ_mem⟩
     rw [← hpair_eq φ, w1pCompEquiv_w1pCompEquivInv] at h0
     exact (mul_eq_zero.mp h0).resolve_left hdet_pos.ne'

@@ -34,6 +34,11 @@ witnesses.
   `Matrix.isClassicalMatrixRiccatiSolOn_riccatiMobiusSol`.
 * `Matrix.scalarBlowup_riccatiWitness`, `Matrix.rectBlowup_riccatiWitness`,
   `Matrix.tanBlowup_smoothGlobal_riccatiWitness`.
+
+## References
+
+* Yimin Yan, *The General Solutions of Linear ODE and Riccati Equation*, arXiv:1006.4804 (2011)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -98,12 +103,6 @@ private lemma mobius_bounded_mul {l p q 𝕜 : Type*} [Fintype l] [Fintype p] [F
   exact ⟨hf.le, hint, Cf * Cg, fun t ht ↦
     (Matrix.linfty_opNorm_mul _ _).trans
       (mul_le_mul (hCf t ht) (hCg t ht) (norm_nonneg _) hCf0)⟩
-
-private lemma dysonSeries_zero_const {m : Type*} [Fintype m] [DecidableEq m] (t : ℝ) :
-    TauCeti.dysonSeries (fun _ : ℝ ↦ (0 : Matrix m m ℝ)) t = 1 := by
-  rw [PeanoBaker.dysonSeries_eq_tsum_dysonTerm, tsum_eq_single 0]
-  · simp
-  · intro k hk; obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk; simp [TauCeti.dysonTerm_succ]
 
 end Helpers
 
@@ -478,7 +477,7 @@ theorem scalarBlowup_riccatiWitness :
         riccatiMobiusKernel (0 : ℝ → Matrix (Fin 1) (Fin 1) ℝ) 0 P 0 t) = 1 := by
       have hR_eq : ∀ t : ℝ, riccatiMobiusKernel (0 : ℝ → Matrix (Fin 1) (Fin 1) ℝ) 0 P 0 t = 1 :=
         fun t ↦ by
-          simp [riccatiMobiusKernel_def, P, dysonSeries_zero_const]
+          simp [riccatiMobiusKernel_def, P]
       simp [hR_eq]
     rw [hint1, one_mul] at hunit1
     simp [W₀] at hunit1
@@ -527,7 +526,7 @@ theorem rectBlowup_riccatiWitness :
     have hint1 : (∫ t in (0 : ℝ)..1,
         riccatiMobiusKernel (0 : ℝ → Matrix (Fin 1) (Fin 1) ℝ) 0 P 0 t) = P 0 := by
       have hR0 : ∀ t : ℝ, riccatiMobiusKernel (0 : ℝ → Matrix (Fin 1) (Fin 1) ℝ) 0 P 0 t = P t :=
-        fun t ↦ by simp [riccatiMobiusKernel_def, dysonSeries_zero_const]
+        fun t ↦ by simp [riccatiMobiusKernel_def]
       simp [hR0, P]
     rw [hint1] at hunit1
     have hdet0 : (1 + P 0 * W₀).det = 0 := by

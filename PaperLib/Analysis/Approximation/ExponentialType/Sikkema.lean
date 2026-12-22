@@ -38,6 +38,11 @@ Bernstein operator at `x = 1 / 2`.
   `PositiveLinearMap.bernsteinExpTypeOp_quartic_sikkema_sharpness`: explicit Bernstein fourth
   central moment at `1 / 2` and sharpness of the `O(n^{-(q / 2 + 1)})` vs `o(n^{-(q / 2 + 1)})`
   remainder rate for `f(t) = (t - 1 / 2) ^ 4` at `x = 1 / 2` and `q = 2`.
+
+## References
+
+* Ulrich Abel, *Simultaneous approximation by operators of exponential type*, arXiv:2309.09099
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,7 +228,7 @@ private lemma coe_finset_sum_polyGrowth_apply {I : Set ℝ} {ι : Type*} (s : Fi
   induction s using Finset.induction with
   | empty => rfl
   | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, Subalgebra.coe_add, ContinuousMap.add_apply, ih]
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, Subalgebra.coe_add, add_apply, ih]
 
 private lemma abs_evalOn_sub_taylor_sum_le {I : Set ℝ}
     (L : ContinuousMap.polyGrowthSubalgebra (closure I) →ₚ[ℝ] C(I, ℝ))
@@ -259,19 +264,19 @@ private lemma abs_evalOn_sub_taylor_sum_le {I : Set ℝ}
       ← L.polyCentralMomentFun_def]
   rw [← hLHS, ← hRHS]
   refine L.abs_evalOn_le_of_le (fun t ↦ ?_) x
-  have hT_eval : (T : C(closure I, ℝ)) t = taylorWithinEval f q (closure I) x t.1 := by
+  have hT_eval : (T : C(closure I, ℝ)) t = taylorWithinEval f q (closure I) x t.val := by
     rw [coe_finset_sum_polyGrowth_apply, taylor_within_apply]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
-    simp only [SetLike.val_smul, Subalgebra.coe_pow, ContinuousMap.smul_apply,
-      ContinuousMap.coe_pow, Pi.pow_apply, ContinuousMap.coe_polyGrowthCenterShift_apply,
+    simp only [SetLike.val_smul, Subalgebra.coe_pow, smul_apply,
+      FunLike.coe_pow, Pi.pow_apply, ContinuousMap.coe_polyGrowthCenterShift_apply,
       smul_eq_mul, div_eq_inv_mul]
     ring
-  have hW_eval : (W : C(closure I, ℝ)) t = ε * (t.1 - x) ^ q + K * (t.1 - x) ^ twoK := by
+  have hW_eval : (W : C(closure I, ℝ)) t = ε * (t.val - x) ^ q + K * (t.val - x) ^ twoK := by
     simp only [W, Subalgebra.coe_add, SetLike.val_smul, Subalgebra.coe_pow,
-      ContinuousMap.add_apply, ContinuousMap.smul_apply, ContinuousMap.coe_pow, Pi.pow_apply,
+      add_apply, smul_apply, FunLike.coe_pow, Pi.pow_apply,
       ContinuousMap.coe_polyGrowthCenterShift_apply, smul_eq_mul]
-  rw [AddSubgroupClass.coe_sub, ContinuousMap.sub_apply, hF t, hT_eval, hW_eval]
-  exact hbound t.1 t.2
+  rw [AddSubgroupClass.coe_sub, sub_apply, hF t, hT_eval, hW_eval]
+  exact hbound t.val t.property
 
 private theorem sikkema_asymptotic_core {I : Set ℝ} (hconv : Convex ℝ I) {x : ℝ} (hx : x ∈ I)
     {L : ℕ → ContinuousMap.polyGrowthSubalgebra (closure I) →ₚ[ℝ] C(I, ℝ)}
@@ -483,7 +488,7 @@ theorem sikkema_asymptotic_all_moments {I : Set ℝ} (hconv : Convex ℝ I) {x :
       =o[atTop] fun n : ℕ ↦ ((n : ℝ) ^ (q / 2))⁻¹ := by
   let g : ℝ → ℝ := fun t ↦ @dite ℝ (t ∈ closure I) (Classical.propDecidable _)
     (fun ht ↦ (f : C(closure I, ℝ)) ⟨t, ht⟩) (fun _ ↦ 0)
-  obtain ⟨m, M, hM0, hM⟩ := ContinuousMap.mem_polyGrowthSubalgebra_iff.mp f.2
+  obtain ⟨m, M, hM0, hM⟩ := ContinuousMap.mem_polyGrowthSubalgebra_iff.mp f.property
   have hg_m : Real.IsPolyGrowthOn (closure I) m g :=
     Real.isPolyGrowthOn_iff_exists_bound.mpr ⟨M, hM0, fun t ht ↦ by
       simpa only [g, ht, ↓reduceDIte] using hM ⟨t, ht⟩⟩
@@ -491,12 +496,12 @@ theorem sikkema_asymptotic_all_moments {I : Set ℝ} (hconv : Convex ℝ I) {x :
   have hg_cont : ContinuousOn g (closure I) := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hrestrict : (closure I).domRestrict g = (f : C(closure I, ℝ)) := by
-      ext y; simp [g, Set.domRestrict, y.2]
+      ext y; simp [g, Set.domRestrict, y.property]
     rw [hrestrict]
     exact (f : C(closure I, ℝ)).continuous
   have hq_div : (q + 1) / 2 = q / 2 := by obtain ⟨p, rfl⟩ := hq; omega
   have h2K_div : (twoK + 1) / 2 = twoK / 2 := by omega
-  exact sikkema_asymptotic_core hconv hx f (fun t ↦ by simp only [t.2, ↓reduceDIte])
+  exact sikkema_asymptotic_core hconv hx f (fun t ↦ by simp only [t.property, ↓reduceDIte])
     hq (even_two_mul (max m (q + 2))) (by omega)
     (by simpa only [hq_div] using hmom q)
     (by simpa only [h2K_div] using hmom twoK)

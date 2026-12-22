@@ -1,8 +1,7 @@
 module
 
+public import PaperLib.Analysis.Fourier.CircleRieszProjection
 public import TauCeti.Analysis.Sobolev.Circle.Basic
-
-import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
 # Real Trigonometric Fourier Analysis on `AddCircle (2π)`
@@ -11,6 +10,12 @@ Real trigonometric cosine and sine modes, real Euler–Fourier coefficients, the
 Pontryagin–Fourier coefficients, Parseval's identity, `L²` convergence of real Fourier partial sums,
 and uniform and `L²` density of rational trigonometric polynomials on `AddCircle (2 * Real.pi)`,
 proved under standard Lean axioms.
+
+The mode definitions specialize `AddCircle.realFourierCos` / `AddCircle.realFourierSin` from
+`PaperLib.Analysis.Approximation.HaarSubspace` to period `2 * Real.pi`, and `Integrable`-guarded
+bridges connect `realCosCoeff`, `realSinCoeff`, and `realFourierPartialSum` to the general-period
+`CircleRieszProjection` carriers (`AddCircle.realCosCoeff`, `AddCircle.realSinCoeff`, and
+`AddCircle.realFourierPartialSum`).
 
 ## Main definitions
 
@@ -38,11 +43,14 @@ proved under standard Lean axioms.
 * A. Zygmund, *Trigonometric Series*, 3rd ed., Cambridge University Press, 2002,
   ISBN 978-0-521-81805-6.
 * W. Rudin, *Real and Complex Analysis*, 3rd ed., McGraw-Hill, 1987, ISBN 978-0-07-054234-1.
+* Holger Boche, Volker Pohl, H. Vincent Poor, *Arithmetic Complexity of Solutions of the
+  Dirichlet Problem*, arXiv:2601.06954 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-open MeasureTheory Complex _root_.AddCircle
+open MeasureTheory Complex
+open _root_.AddCircle (haarAddCircle integral_haarAddCircle)
 open scoped ENNReal NNReal Real InnerProductSpace
 
 namespace PaperLib
@@ -55,51 +63,59 @@ noncomputable section
 
 /-! ### Part 1: Real Trigonometric Modes -/
 
-/-- The `n`-th real cosine mode `θ ↦ cos (n θ)` on `AddCircle (2 * Real.pi)`. -/
-def realCosMode (n : ℕ) (θ : AddCircle (2 * Real.pi)) : ℝ := (fourier (n : ℤ) θ).re
+/-- The `n`-th real cosine mode `θ ↦ cos (n θ)` on `AddCircle (2 * Real.pi)`,
+specializing `AddCircle.realFourierCos (2 * Real.pi)`. -/
+@[expose] def realCosMode (n : ℕ) (θ : AddCircle (2 * Real.pi)) : ℝ :=
+  _root_.AddCircle.realFourierCos (2 * Real.pi) n θ
 
-/-- The `n`-th real sine mode `θ ↦ sin (n θ)` on `AddCircle (2 * Real.pi)`. -/
-def realSinMode (n : ℕ) (θ : AddCircle (2 * Real.pi)) : ℝ := (fourier (n : ℤ) θ).im
+/-- The `n`-th real sine mode `θ ↦ sin (n θ)` on `AddCircle (2 * Real.pi)`,
+specializing `AddCircle.realFourierSin (2 * Real.pi)`. -/
+@[expose] def realSinMode (n : ℕ) (θ : AddCircle (2 * Real.pi)) : ℝ :=
+  _root_.AddCircle.realFourierSin (2 * Real.pi) n θ
 
 @[grind =] theorem realCosMode_apply (n : ℕ) (θ : AddCircle (2 * Real.pi)) :
-    realCosMode n θ = (fourier (n : ℤ) θ).re := by rfl
+    realCosMode n θ = (AddCircle.fourier (n : ℤ) θ).re := by
+  rw [realCosMode, _root_.AddCircle.realFourierCos_apply]
 
 @[grind =] theorem realSinMode_apply (n : ℕ) (θ : AddCircle (2 * Real.pi)) :
-    realSinMode n θ = (fourier (n : ℤ) θ).im := by rfl
+    realSinMode n θ = (AddCircle.fourier (n : ℤ) θ).im := by
+  rw [realSinMode, _root_.AddCircle.realFourierSin_apply]
 
 private lemma fourier_twoPi_coe_apply (k : ℤ) (t : ℝ) :
-    fourier (T := 2 * Real.pi) k (t : AddCircle (2 * Real.pi)) =
+    AddCircle.fourier (T := 2 * Real.pi) k (t : AddCircle (2 * Real.pi)) =
       Complex.exp (((k : ℝ) * t : ℝ) * Complex.I) := by
-  rw [fourier_coe_apply]; congr 1
+  rw [AddCircle.fourier_coe_apply]; congr 1
   have h2pi : (2 * (Real.pi : ℂ)) ≠ 0 :=
     mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)
   push_cast; field_simp
 
 @[simp, grind =] theorem realCosMode_coe (n : ℕ) (t : ℝ) :
     realCosMode n (t : AddCircle (2 * Real.pi)) = Real.cos (n * t) := by
-  rw [realCosMode, fourier_twoPi_coe_apply, Complex.exp_ofReal_mul_I_re, Int.cast_natCast]
+  rw [realCosMode_apply, fourier_twoPi_coe_apply, Complex.exp_ofReal_mul_I_re, Int.cast_natCast]
 
 @[simp, grind =] theorem realSinMode_coe (n : ℕ) (t : ℝ) :
     realSinMode n (t : AddCircle (2 * Real.pi)) = Real.sin (n * t) := by
-  rw [realSinMode, fourier_twoPi_coe_apply, Complex.exp_ofReal_mul_I_im, Int.cast_natCast]
+  rw [realSinMode_apply, fourier_twoPi_coe_apply, Complex.exp_ofReal_mul_I_im, Int.cast_natCast]
 
 @[simp] theorem realCosMode_zero (θ : AddCircle (2 * Real.pi)) : realCosMode 0 θ = 1 := by
-  simp [realCosMode]
+  simp [realCosMode_apply]
 
 @[simp] theorem realSinMode_zero (θ : AddCircle (2 * Real.pi)) : realSinMode 0 θ = 0 := by
-  simp [realSinMode]
+  simp [realSinMode_apply]
 
-theorem abs_realCosMode_le_one (n : ℕ) (θ : AddCircle (2 * Real.pi)) : |realCosMode n θ| ≤ 1 :=
-  (Complex.abs_re_le_norm _).trans_eq (by rw [fourier_apply, Circle.norm_coe])
+theorem abs_realCosMode_le_one (n : ℕ) (θ : AddCircle (2 * Real.pi)) : |realCosMode n θ| ≤ 1 := by
+  rw [realCosMode_apply]
+  exact (Complex.abs_re_le_norm _).trans_eq (by rw [AddCircle.fourier_apply, Circle.norm_coe])
 
-theorem abs_realSinMode_le_one (n : ℕ) (θ : AddCircle (2 * Real.pi)) : |realSinMode n θ| ≤ 1 :=
-  (Complex.abs_im_le_norm _).trans_eq (by rw [fourier_apply, Circle.norm_coe])
+theorem abs_realSinMode_le_one (n : ℕ) (θ : AddCircle (2 * Real.pi)) : |realSinMode n θ| ≤ 1 := by
+  rw [realSinMode_apply]
+  exact (Complex.abs_im_le_norm _).trans_eq (by rw [AddCircle.fourier_apply, Circle.norm_coe])
 
-@[fun_prop] theorem continuous_realCosMode (n : ℕ) : Continuous (realCosMode n) := by
-  change Continuous fun θ ↦ (fourier (n : ℤ) θ).re; fun_prop
+@[fun_prop] theorem continuous_realCosMode (n : ℕ) : Continuous (realCosMode n) :=
+  (_root_.AddCircle.realFourierCos (2 * Real.pi) n).continuous
 
-@[fun_prop] theorem continuous_realSinMode (n : ℕ) : Continuous (realSinMode n) := by
-  change Continuous fun θ ↦ (fourier (n : ℤ) θ).im; fun_prop
+@[fun_prop] theorem continuous_realSinMode (n : ℕ) : Continuous (realSinMode n) :=
+  (_root_.AddCircle.realFourierSin (2 * Real.pi) n).continuous
 
 theorem memLp_realCosMode (p : ℝ≥0∞) (n : ℕ) :
     MemLp (realCosMode n) p (haarAddCircle (T := 2 * Real.pi)) :=
@@ -110,12 +126,13 @@ theorem memLp_realSinMode (p : ℝ≥0∞) (n : ℕ) :
   (continuous_realSinMode n).memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 theorem ofReal_realCosMode (n : ℕ) (θ : AddCircle (2 * Real.pi)) :
-    (realCosMode n θ : ℂ) = (fourier (n : ℤ) θ + fourier (-(n : ℤ)) θ) / 2 := by
-  rw [realCosMode, fourier_neg, Complex.add_conj]; push_cast; ring
+    (realCosMode n θ : ℂ) = (AddCircle.fourier (n : ℤ) θ + AddCircle.fourier (-(n : ℤ)) θ) / 2 := by
+  rw [realCosMode_apply, AddCircle.fourier_neg, Complex.add_conj]; push_cast; ring
 
 theorem ofReal_realSinMode (n : ℕ) (θ : AddCircle (2 * Real.pi)) :
-    (realSinMode n θ : ℂ) = (fourier (n : ℤ) θ - fourier (-(n : ℤ)) θ) / (2 * Complex.I) := by
-  rw [realSinMode, fourier_neg, Complex.sub_conj]; push_cast
+    (realSinMode n θ : ℂ) =
+      (AddCircle.fourier (n : ℤ) θ - AddCircle.fourier (-(n : ℤ)) θ) / (2 * Complex.I) := by
+  rw [realSinMode_apply, AddCircle.fourier_neg, Complex.sub_conj]; push_cast
   have hI : (2 * Complex.I : ℂ) ≠ 0 := mul_ne_zero two_ne_zero Complex.I_ne_zero
   field_simp
 
@@ -174,29 +191,55 @@ theorem realSinCoeff_congr_ae {f g : AddCircle (2 * Real.pi) → ℝ}
     (h : f =ᵐ[haarAddCircle] g) (n : ℕ) : realSinCoeff f n = realSinCoeff g n :=
   congr_arg _ (integral_congr_ae (h.mono fun _ hθ ↦ by rw [hθ]))
 
-private lemma integrable_mul_realCosMode {f : AddCircle (2 * Real.pi) → ℝ}
-    (hf : Integrable f haarAddCircle) (n : ℕ) :
-    Integrable (fun θ ↦ f θ * realCosMode n θ) haarAddCircle := by
-  simpa only [mul_comm] using hf.bdd_mul (c := 1) (continuous_realCosMode n).aestronglyMeasurable
-    (ae_of_all _ fun θ ↦ by simpa only [Real.norm_eq_abs] using abs_realCosMode_le_one n θ)
+private lemma fourier_neg_mul_ofReal (f : AddCircle (2 * Real.pi) → ℝ) (n : ℕ)
+    (θ : AddCircle (2 * Real.pi)) :
+    AddCircle.fourier (-(n : ℤ)) θ • (f θ : ℂ) =
+      ((f θ * realCosMode n θ : ℝ) : ℂ) - ((f θ * realSinMode n θ : ℝ) : ℂ) * Complex.I := by
+  rw [smul_eq_mul, AddCircle.fourier_neg, ← Complex.re_add_im (AddCircle.fourier (n : ℤ) θ)]
+  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
+  rw [← realCosMode_apply, ← realSinMode_apply]
+  push_cast; ring
 
-private lemma integrable_mul_realSinMode {f : AddCircle (2 * Real.pi) → ℝ}
+/-- Bridge linking `PaperLib.AddCircle.realCosCoeff` to `_root_.AddCircle.realCosCoeff`
+for Haar-integrable functions. -/
+theorem realCosCoeff_eq_addCircle_realCosCoeff {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (n : ℕ) :
-    Integrable (fun θ ↦ f θ * realSinMode n θ) haarAddCircle := by
-  simpa only [mul_comm] using hf.bdd_mul (c := 1) (continuous_realSinMode n).aestronglyMeasurable
-    (ae_of_all _ fun θ ↦ by simpa only [Real.norm_eq_abs] using abs_realSinMode_le_one n θ)
+    realCosCoeff f n = _root_.AddCircle.realCosCoeff f n := by
+  have hint : Integrable (fun θ ↦ AddCircle.fourier (-(n : ℤ)) θ • (f θ : ℂ)) haarAddCircle :=
+    (hf.ofReal).fourier_smul (-(n : ℤ))
+  rw [_root_.AddCircle.realCosCoeff_def, AddCircle.fourierCoeff,
+    ← Complex.reCLM_apply, ← Complex.reCLM.integral_comp_comm hint, realCosCoeff]
+  congr 1; refine (integral_congr_ae (ae_of_all _ fun θ ↦ ?_)).symm
+  rw [fourier_neg_mul_ofReal, Complex.reCLM_apply]; simp
+
+/-- Bridge linking `PaperLib.AddCircle.realSinCoeff` to `_root_.AddCircle.realSinCoeff`
+for Haar-integrable functions. -/
+theorem realSinCoeff_eq_addCircle_realSinCoeff {f : AddCircle (2 * Real.pi) → ℝ}
+    (hf : Integrable f haarAddCircle) (n : ℕ) :
+    realSinCoeff f n = _root_.AddCircle.realSinCoeff f n := by
+  have hint : Integrable (fun θ ↦ AddCircle.fourier (-(n : ℤ)) θ • (f θ : ℂ)) haarAddCircle :=
+    (hf.ofReal).fourier_smul (-(n : ℤ))
+  rw [_root_.AddCircle.realSinCoeff_def, AddCircle.fourierCoeff,
+    ← Complex.imCLM_apply, ← Complex.imCLM.integral_comp_comm hint,
+    show (fun θ ↦ Complex.imCLM (AddCircle.fourier (-(n : ℤ)) θ • (f θ : ℂ))) =
+      fun θ ↦ -(f θ * realSinMode n θ) from
+      funext fun θ ↦ by rw [fourier_neg_mul_ofReal, Complex.imCLM_apply]; simp,
+    integral_neg, realSinCoeff]
+  ring
 
 theorem realCosCoeff_add {f g : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (hg : Integrable g haarAddCircle) (n : ℕ) :
     realCosCoeff (f + g) n = realCosCoeff f n + realCosCoeff g n := by
-  simp only [realCosCoeff, Pi.add_apply, add_mul]
-  rw [integral_add (integrable_mul_realCosMode hf n) (integrable_mul_realCosMode hg n), mul_add]
+  rw [realCosCoeff_eq_addCircle_realCosCoeff (hf.add hg),
+    realCosCoeff_eq_addCircle_realCosCoeff hf, realCosCoeff_eq_addCircle_realCosCoeff hg]
+  exact _root_.AddCircle.realCosCoeff_add hf hg n
 
 theorem realSinCoeff_add {f g : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (hg : Integrable g haarAddCircle) (n : ℕ) :
     realSinCoeff (f + g) n = realSinCoeff f n + realSinCoeff g n := by
-  simp only [realSinCoeff, Pi.add_apply, add_mul]
-  rw [integral_add (integrable_mul_realSinMode hf n) (integrable_mul_realSinMode hg n), mul_add]
+  rw [realSinCoeff_eq_addCircle_realSinCoeff (hf.add hg),
+    realSinCoeff_eq_addCircle_realSinCoeff hf, realSinCoeff_eq_addCircle_realSinCoeff hg]
+  exact _root_.AddCircle.realSinCoeff_add hf hg n
 
 theorem realCosCoeff_smul (c : ℝ) (f : AddCircle (2 * Real.pi) → ℝ) (n : ℕ) :
     realCosCoeff (c • f) n = c * realCosCoeff f n := by
@@ -217,90 +260,82 @@ theorem realSinCoeff_sub {f g : AddCircle (2 * Real.pi) → ℝ}
   rw [sub_eq_add_neg, ← neg_one_smul ℝ g, realSinCoeff_add hf (hg.smul _), realSinCoeff_smul]; ring
 
 private lemma fourierCoeff_ofReal_neg (f : AddCircle (2 * Real.pi) → ℝ) (k : ℤ) :
-    fourierCoeff (fun θ ↦ (f θ : ℂ)) (-k) = star (fourierCoeff (fun θ ↦ (f θ : ℂ)) k) := by
-  simp only [fourierCoeff, smul_eq_mul, neg_neg, RCLike.star_def, ← integral_conj]
-  congr 1 with θ; rw [map_mul, fourier_neg, Complex.conj_ofReal, Complex.conj_conj]
-
-private lemma fourier_neg_mul_ofReal (f : AddCircle (2 * Real.pi) → ℝ) (n : ℕ)
-    (θ : AddCircle (2 * Real.pi)) :
-    fourier (-(n : ℤ)) θ • (f θ : ℂ) =
-      ((f θ * realCosMode n θ : ℝ) : ℂ) - ((f θ * realSinMode n θ : ℝ) : ℂ) * Complex.I := by
-  rw [smul_eq_mul, fourier_neg, ← Complex.re_add_im (fourier (n : ℤ) θ)]
-  simp only [map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
-  change ((realCosMode n θ : ℂ) + (realSinMode n θ : ℂ) * -Complex.I) * (f θ : ℂ) = _
-  push_cast; ring
+    AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (-k) =
+      star (AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k) := by
+  simp only [AddCircle.fourierCoeff, neg_neg, RCLike.star_def, smul_eq_mul, ← integral_conj]
+  congr 1 with θ; rw [map_mul, AddCircle.fourier_neg, Complex.conj_ofReal, Complex.conj_conj]
 
 theorem re_fourierCoeff_ofReal {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (n : ℕ) :
-    (fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)).re = realCosCoeff f n / 2 := by
-  have hint : Integrable (fun θ ↦ fourier (-(n : ℤ)) θ • (f θ : ℂ)) haarAddCircle :=
-    (hf.ofReal).fourier_smul (-(n : ℤ))
-  rw [fourierCoeff, ← Complex.reCLM_apply, ← Complex.reCLM.integral_comp_comm hint,
-    show (fun θ ↦ Complex.reCLM (fourier (-(n : ℤ)) θ • (f θ : ℂ))) =
-      fun θ ↦ f θ * realCosMode n θ from
-      funext fun θ ↦ by rw [fourier_neg_mul_ofReal, Complex.reCLM_apply]; simp, realCosCoeff]; ring
+    (AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)).re = realCosCoeff f n / 2 := by
+  rw [realCosCoeff_eq_addCircle_realCosCoeff hf, _root_.AddCircle.realCosCoeff_def]; ring
 
 theorem im_fourierCoeff_ofReal {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (n : ℕ) :
-    (fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)).im = -(realSinCoeff f n / 2) := by
-  have hint : Integrable (fun θ ↦ fourier (-(n : ℤ)) θ • (f θ : ℂ)) haarAddCircle :=
-    (hf.ofReal).fourier_smul (-(n : ℤ))
-  rw [fourierCoeff, ← Complex.imCLM_apply, ← Complex.imCLM.integral_comp_comm hint,
-    show (fun θ ↦ Complex.imCLM (fourier (-(n : ℤ)) θ • (f θ : ℂ))) =
-      fun θ ↦ -(f θ * realSinMode n θ) from
-      funext fun θ ↦ by rw [fourier_neg_mul_ofReal, Complex.imCLM_apply]; simp,
-    integral_neg, realSinCoeff]; ring
+    (AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)).im = -(realSinCoeff f n / 2) := by
+  rw [realSinCoeff_eq_addCircle_realSinCoeff hf, _root_.AddCircle.realSinCoeff_def]; ring
 
 theorem fourierCoeff_ofReal_nat {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (n : ℕ) :
-    fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ) =
+    AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ) =
       ((realCosCoeff f n : ℂ) - (realSinCoeff f n : ℂ) * Complex.I) / 2 := by
-  apply Complex.ext <;> simp [re_fourierCoeff_ofReal hf n, im_fourierCoeff_ofReal hf n]; ring
+  apply Complex.ext
+  · rw [re_fourierCoeff_ofReal hf n]; simp
+  · rw [im_fourierCoeff_ofReal hf n]; simp; ring
 
 theorem norm_sq_fourierCoeff_ofReal {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (n : ℕ) :
-    ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)‖ ^ 2 =
+    ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)‖ ^ 2 =
       (realCosCoeff f n ^ 2 + realSinCoeff f n ^ 2) / 4 := by
   rw [Complex.sq_norm, Complex.normSq_apply, re_fourierCoeff_ofReal hf n,
     im_fourierCoeff_ofReal hf n]; ring
 
 theorem norm_sq_fourierCoeff_ofReal_add_neg {f : AddCircle (2 * Real.pi) → ℝ}
     (hf : Integrable f haarAddCircle) (n : ℕ) :
-    ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)‖ ^ 2 +
-        ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) (-(n : ℤ))‖ ^ 2 =
+    ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (n : ℤ)‖ ^ 2 +
+        ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) (-(n : ℤ))‖ ^ 2 =
       (realCosCoeff f n ^ 2 + realSinCoeff f n ^ 2) / 2 := by
   rw [fourierCoeff_ofReal_neg, norm_star, norm_sq_fourierCoeff_ofReal hf n]; ring
 
 private lemma fourierCoeff_ofReal_realCosMode (m : ℕ) (k : ℤ) :
-    fourierCoeff (fun θ ↦ (realCosMode m θ : ℂ)) k =
+    AddCircle.fourierCoeff (fun θ ↦ (realCosMode m θ : ℂ)) k =
       ((Pi.single (M := fun _ : ℤ ↦ ℂ) (m : ℤ) 1 k +
         Pi.single (M := fun _ : ℤ ↦ ℂ) (-(m : ℤ)) 1 k) / 2) := by
-  have hint (j : ℤ) : Integrable (fun θ : AddCircle (2 * Real.pi) ↦ fourier j θ) haarAddCircle :=
+  have hint (j : ℤ) :
+      Integrable (fun θ : AddCircle (2 * Real.pi) ↦ AddCircle.fourier j θ) haarAddCircle :=
     (map_continuous _).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   simp_rw [ofReal_realCosMode, div_eq_mul_inv]
-  rw [show (fun θ : AddCircle (2 * Real.pi) ↦ (fourier (m : ℤ) θ + fourier (-(m : ℤ)) θ) *
-      (2 : ℂ)⁻¹) = (2 : ℂ)⁻¹ • (⇑(fourier (m : ℤ)) + ⇑(fourier (-(m : ℤ)))) from
+  rw [show (fun θ : AddCircle (2 * Real.pi) ↦
+      (AddCircle.fourier (m : ℤ) θ + AddCircle.fourier (-(m : ℤ)) θ) * (2 : ℂ)⁻¹) =
+      (2 : ℂ)⁻¹ • (⇑(AddCircle.fourier (m : ℤ)) + ⇑(AddCircle.fourier (-(m : ℤ)))) from
       funext fun θ ↦ by simp [mul_comm],
-    fourierCoeff.const_smul, fourierCoeff.add (hint _) (hint _), Pi.add_apply,
-    fourierCoeff_fourier (T := 2 * Real.pi), fourierCoeff_fourier (T := 2 * Real.pi), smul_eq_mul]
+    AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_add (hint _) (hint _), Pi.add_apply,
+    AddCircle.fourierCoeff_fourier (T := 2 * Real.pi),
+    AddCircle.fourierCoeff_fourier (T := 2 * Real.pi), smul_eq_mul]
   ring
 
 private lemma fourierCoeff_ofReal_realSinMode (m : ℕ) (k : ℤ) :
-    fourierCoeff (fun θ ↦ (realSinMode m θ : ℂ)) k =
+    AddCircle.fourierCoeff (fun θ ↦ (realSinMode m θ : ℂ)) k =
       ((Pi.single (M := fun _ : ℤ ↦ ℂ) (m : ℤ) 1 k -
         Pi.single (M := fun _ : ℤ ↦ ℂ) (-(m : ℤ)) 1 k) / (2 * Complex.I)) := by
-  have hint (j : ℤ) : Integrable (fun θ : AddCircle (2 * Real.pi) ↦ fourier j θ) haarAddCircle :=
+  have hint (j : ℤ) :
+      Integrable (fun θ : AddCircle (2 * Real.pi) ↦ AddCircle.fourier j θ) haarAddCircle :=
     (map_continuous _).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   simp_rw [ofReal_realSinMode, div_eq_mul_inv]
-  rw [show (fun θ : AddCircle (2 * Real.pi) ↦ (fourier (m : ℤ) θ - fourier (-(m : ℤ)) θ) *
-      (2 * Complex.I)⁻¹) = (2 * Complex.I)⁻¹ • (⇑(fourier (m : ℤ)) + (-⇑(fourier (-(m : ℤ))))) from
+  rw [show (fun θ : AddCircle (2 * Real.pi) ↦
+      (AddCircle.fourier (m : ℤ) θ - AddCircle.fourier (-(m : ℤ)) θ) * (2 * Complex.I)⁻¹) =
+      (2 * Complex.I)⁻¹ •
+        (⇑(AddCircle.fourier (m : ℤ)) + (-⇑(AddCircle.fourier (-(m : ℤ))))) from
       funext fun θ ↦ by simp [sub_eq_add_neg, mul_comm],
-    fourierCoeff.const_smul, fourierCoeff.add (hint _) (hint _).neg, Pi.add_apply,
-    show fourierCoeff (-⇑(fourier (T := 2 * Real.pi) (-(m : ℤ)))) k =
-      -fourierCoeff (⇑(fourier (T := 2 * Real.pi) (-(m : ℤ)))) k from by
+    AddCircle.fourierCoeff_const_smul, AddCircle.fourierCoeff_add (hint _) (hint _).neg,
+    Pi.add_apply,
+    show AddCircle.fourierCoeff (-⇑(AddCircle.fourier (T := 2 * Real.pi) (-(m : ℤ)))) k =
+      -AddCircle.fourierCoeff (⇑(AddCircle.fourier (T := 2 * Real.pi) (-(m : ℤ)))) k from by
       simpa [neg_smul] using
-        fourierCoeff.const_smul (⇑(fourier (T := 2 * Real.pi) (-(m : ℤ)))) (-1 : ℂ) k,
-    fourierCoeff_fourier (T := 2 * Real.pi), fourierCoeff_fourier (T := 2 * Real.pi), smul_eq_mul]
+        AddCircle.fourierCoeff_const_smul
+          (⇑(AddCircle.fourier (T := 2 * Real.pi) (-(m : ℤ)))) (-1 : ℂ) k,
+    AddCircle.fourierCoeff_fourier (T := 2 * Real.pi),
+    AddCircle.fourierCoeff_fourier (T := 2 * Real.pi), smul_eq_mul]
   ring
 
 theorem realCosCoeff_realCosMode (m n : ℕ) :
@@ -313,7 +348,7 @@ theorem realCosCoeff_realCosMode (m n : ℕ) :
   · subst hmn; rcases eq_or_ne m 0 with rfl | hm <;> [simp; simp [hm]]
   · simp [hmn, show (n : ℤ) ≠ (m : ℤ) by omega, show (n : ℤ) ≠ -(m : ℤ) by omega]
 
-theorem realSinCoeff_realSinMode {m : ℕ} (hm : 1 ≤ m) (n : ℕ) :
+theorem realSinCoeff_realSinMode {m : ℕ} (_hm : 1 ≤ m) (n : ℕ) :
     realSinCoeff (realSinMode m) n = if m = n then 1 else 0 := by
   have h := im_fourierCoeff_ofReal ((memLp_realSinMode 1 m).integrable le_rfl) n
   rw [fourierCoeff_ofReal_realSinMode] at h
@@ -369,6 +404,24 @@ theorem realFourierPartialSum_apply (f : AddCircle (2 * Real.pi) → ℝ) (N : �
       (realCosCoeff f (n + 1) * realCosMode (n + 1) θ +
         realSinCoeff f (n + 1) * realSinMode (n + 1) θ) := by rfl
 
+/-- Bridge linking `PaperLib.AddCircle.realFourierPartialSum` to
+`_root_.AddCircle.realFourierPartialSum` (plus `a₀(f)/2`) for Haar-integrable functions. -/
+theorem realFourierPartialSum_eq_addCircle_realFourierPartialSum
+    {f : AddCircle (2 * Real.pi) → ℝ} (hf : Integrable f haarAddCircle)
+    (N : ℕ) (θ : AddCircle (2 * Real.pi)) :
+    realFourierPartialSum f N θ =
+      realCosCoeff f 0 / 2 + _root_.AddCircle.realFourierPartialSum (2 * Real.pi) N f θ := by
+  rw [realFourierPartialSum_apply, _root_.AddCircle.realFourierPartialSum_apply]
+  congr 1
+  rw [show Finset.Icc 1 N = Finset.image (fun n : ℕ ↦ n + 1) (Finset.range N) by
+    ext k; simp only [Finset.mem_Icc, Finset.mem_image, Finset.mem_range]; constructor
+    · rintro ⟨h1, hN⟩; exact ⟨k - 1, by omega, by omega⟩
+    · rintro ⟨n, hn, rfl⟩; omega,
+    Finset.sum_image (fun a _ b _ h ↦ Nat.succ.inj h)]
+  refine Finset.sum_congr rfl fun n _ ↦ ?_
+  rw [realCosCoeff_eq_addCircle_realCosCoeff hf, realSinCoeff_eq_addCircle_realSinCoeff hf,
+    realCosMode, realSinMode]
+
 @[fun_prop] theorem continuous_realFourierPartialSum (f : AddCircle (2 * Real.pi) → ℝ) (N : ℕ) :
     Continuous (realFourierPartialSum f N) := by unfold realFourierPartialSum; fun_prop
 
@@ -388,7 +441,7 @@ private lemma realFourierPartialSum_succ (f : AddCircle (2 * Real.pi) → ℝ) (
   induction N with
   | zero =>
     rw [show realFourierPartialSum f 0 = fun _ ↦ realCosCoeff f 0 / 2 from by
-      ext θ; simp [realFourierPartialSum], realCosCoeff_const]
+      ext θ; simp [realFourierPartialSum_apply], realCosCoeff_const]
     rcases m with _ | m <;> [simp; simp]; ring
   | succ N ih =>
     have h1 : Integrable (realFourierPartialSum f N) haarAddCircle :=
@@ -412,7 +465,7 @@ private lemma realFourierPartialSum_succ (f : AddCircle (2 * Real.pi) → ℝ) (
   induction N with
   | zero =>
     rw [show realFourierPartialSum f 0 = fun _ ↦ realCosCoeff f 0 / 2 from by
-      ext θ; simp [realFourierPartialSum], realSinCoeff_const]
+      ext θ; simp [realFourierPartialSum_apply], realSinCoeff_const]
     rcases m with _ | m <;> simp
   | succ N ih =>
     have h1 : Integrable (realFourierPartialSum f N) haarAddCircle :=
@@ -476,19 +529,19 @@ theorem hasSum_realFourierCoeff_sq {f : AddCircle (2 * Real.pi) → ℝ}
     HasSum (fun n : ℕ ↦ (1 / 2 : ℝ) * (realCosCoeff f (n + 1) ^ 2 + realSinCoeff f (n + 1) ^ 2))
       (∫ θ, f θ ^ 2 ∂haarAddCircle - realCosCoeff f 0 ^ 2 / 4) := by
   have hfC : MemLp (fun θ ↦ (f θ : ℂ)) 2 (haarAddCircle (T := 2 * Real.pi)) := hf.ofReal
-  have hp := _root_.hasSum_sq_fourierCoeff (hfC.toLp (fun θ ↦ (f θ : ℂ)))
-  have hp' : HasSum (fun k : ℤ ↦ ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2)
+  have hp := AddCircle.hasSum_sq_fourierCoeff (hfC.toLp (fun θ ↦ (f θ : ℂ)))
+  have hp' : HasSum (fun k : ℤ ↦ ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2)
       (∫ θ, f θ ^ 2 ∂haarAddCircle) := by
-    rw [show (fun k : ℤ ↦ ‖fourierCoeff (hfC.toLp (fun θ ↦ (f θ : ℂ))) k‖ ^ 2) =
-        fun k : ℤ ↦ ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 from
-        funext fun k ↦ by rw [fourierCoeff_congr_ae hfC.coeFn_toLp],
+    rw [show (fun k : ℤ ↦ ‖AddCircle.fourierCoeff (hfC.toLp (fun θ ↦ (f θ : ℂ))) k‖ ^ 2) =
+        fun k : ℤ ↦ ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k‖ ^ 2 from
+        funext fun k ↦ by rw [AddCircle.fourierCoeff_congr_ae hfC.coeFn_toLp],
       show (∫ t : AddCircle (2 * Real.pi),
           ‖(hfC.toLp (fun θ ↦ (f θ : ℂ))) t‖ ^ 2 ∂haarAddCircle) =
         ∫ θ, f θ ^ 2 ∂haarAddCircle from integral_congr_ae (hfC.coeFn_toLp.mono fun θ hθ ↦ by
           dsimp only; rw [hθ, Complex.norm_real, Real.norm_eq_abs, sq_abs])] at hp
     exact hp
   have hsplit := hasSum_int_split hp'; have hint := hf.integrable one_le_two
-  rw [show ‖fourierCoeff (fun θ ↦ (f θ : ℂ)) 0‖ ^ 2 = realCosCoeff f 0 ^ 2 / 4 by
+  rw [show ‖AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) 0‖ ^ 2 = realCosCoeff f 0 ^ 2 / 4 by
     simpa using norm_sq_fourierCoeff_ofReal hint 0] at hsplit
   refine hsplit.congr_fun fun n ↦ ?_
   have hn := norm_sq_fourierCoeff_ofReal_add_neg hint (n + 1); push_cast at hn ⊢; linarith
@@ -508,12 +561,21 @@ theorem ae_eq_zero_of_forall_realFourierCoeff_eq_zero {f : AddCircle (2 * Real.p
     (hf : Integrable f (haarAddCircle (T := 2 * Real.pi)))
     (hc : ∀ n : ℕ, realCosCoeff f n = 0) (hs : ∀ n : ℕ, realSinCoeff f n = 0) :
     f =ᵐ[haarAddCircle] 0 := by
-  have hC : ∀ k : ℤ, fourierCoeff (fun θ ↦ (f θ : ℂ)) k = 0 := fun k ↦ by
+  have hC : ∀ k : ℤ, AddCircle.fourierCoeff (fun θ ↦ (f θ : ℂ)) k = 0 := fun k ↦ by
     rcases Int.eq_nat_or_neg k with ⟨n, rfl | rfl⟩
     · rw [fourierCoeff_ofReal_nat hf n, hc n, hs n]; simp
     · rw [fourierCoeff_ofReal_neg, fourierCoeff_ofReal_nat hf n, hc n, hs n]; simp
-  exact ((hf.ofReal).ae_eq_zero_of_forall_fourierCoeff_eq_zero hC).mono fun θ hθ ↦ by
-    simpa using congrArg Complex.re hθ
+  have hfC : MemLp (fun θ ↦ (f θ : ℂ)) 1 (haarAddCircle (T := 2 * Real.pi)) :=
+    memLp_one_iff_integrable.mpr hf.ofReal
+  have hLp : hfC.toLp (fun θ ↦ (f θ : ℂ)) = 0 := by
+    refine _root_.AddCircle.ext_fourierCoeff_Lp (p := 1) fun k ↦ ?_
+    rw [AddCircle.fourierCoeff_congr_ae hfC.coeFn_toLp, hC k,
+      AddCircle.fourierCoeff_congr_ae (Lp.coeFn_zero ℂ 1 haarAddCircle)]
+    simp [AddCircle.fourierCoeff]
+  filter_upwards [hfC.coeFn_toLp, Lp.coeFn_zero ℂ 1 haarAddCircle, Lp.ext_iff.mp hLp] with
+    θ h1 h2 h3
+  have hre : (f θ : ℂ).re = (0 : ℂ).re := congrArg Complex.re (h1.symm.trans (h3.trans h2))
+  simpa using hre
 
 theorem eq_zero_of_continuous_of_forall_realFourierCoeff_eq_zero
     {f : AddCircle (2 * Real.pi) → ℝ} (hf : Continuous f)
@@ -632,31 +694,33 @@ theorem span_real_realTrigModeContinuousSet_closure_eq_top :
   let fC : C(AddCircle (2 * Real.pi), ℂ) :=
     ⟨fun θ ↦ (f θ : ℂ), Complex.continuous_ofReal.comp f.continuous⟩
   have hfC : fC ∈
-      (Submodule.span ℂ (Set.range (fourier (T := 2 * Real.pi)))).topologicalClosure := by
-    rw [span_fourier_closure_eq_top]; exact Submodule.mem_top
+      (Submodule.span ℂ
+        (Set.range (AddCircle.fourier (T := 2 * Real.pi)))).topologicalClosure := by
+    rw [AddCircle.span_fourier_closure_eq_top]; exact Submodule.mem_top
   rw [← SetLike.mem_coe, Submodule.topologicalClosure_coe, Metric.mem_closure_iff] at hfC
   obtain ⟨p, hp_mem, hp_dist⟩ := hfC ε hε
   let M := Submodule.span ℝ realTrigModeContinuousSet
   have hzeroM : (0 : C(AddCircle (2 * Real.pi), ℝ)) ∈ M := Submodule.zero_mem M
-  have hreIm : ∀ x ∈ Submodule.span ℂ (Set.range (fourier (T := 2 * Real.pi))),
+  have hreIm : ∀ x ∈ Submodule.span ℂ (Set.range (AddCircle.fourier (T := 2 * Real.pi))),
       cmRe x ∈ M ∧ cmIm x ∈ M := by
     intro x hx; refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
     · rintro _ ⟨k, rfl⟩
       rcases Int.eq_nat_or_neg k with ⟨n, rfl | rfl⟩ <;> rcases n with _ | n
       · refine ⟨Submodule.subset_span (Or.inl (by ext θ; simp [cmRe])), ?_⟩
         convert hzeroM using 1; ext θ; simp [cmIm]
-      · exact ⟨Submodule.subset_span (Or.inr (Or.inl ⟨n, by ext θ; simp [cmRe, realCosMode]⟩)),
-          Submodule.subset_span (Or.inr (Or.inr ⟨n, by ext θ; simp [cmIm, realSinMode]⟩))⟩
+      · exact ⟨Submodule.subset_span
+            (Or.inr (Or.inl ⟨n, by ext θ; simp [cmRe, realCosMode_apply]⟩)),
+          Submodule.subset_span (Or.inr (Or.inr ⟨n, by ext θ; simp [cmIm, realSinMode_apply]⟩))⟩
       · refine ⟨Submodule.subset_span (Or.inl (by ext θ; simp [cmRe])), ?_⟩
         convert hzeroM using 1; ext θ; simp [cmIm]
       · have hmemSin : (⟨realSinMode (n + 1), continuous_realSinMode (n + 1)⟩ :
             C(AddCircle (2 * Real.pi), ℝ)) ∈ M := Submodule.subset_span (Or.inr (Or.inr ⟨n, rfl⟩))
         refine ⟨Submodule.subset_span (Or.inr (Or.inl ⟨n, ?_⟩)), ?_⟩
-        · ext θ; simp only [cmRe, ContinuousMap.coe_mk, realCosMode]
-          rw [← Int.cast_natCast (n + 1), fourier_neg, Complex.conj_re]
+        · ext θ; simp only [cmRe, ContinuousMap.coe_mk, realCosMode_apply]
+          rw [← Int.cast_natCast (n + 1), AddCircle.fourier_neg, Complex.conj_re]
         · convert Submodule.neg_mem M hmemSin using 1
-          ext θ; simp only [cmIm, ContinuousMap.coe_mk, ContinuousMap.neg_apply, realSinMode]
-          rw [← Int.cast_natCast (n + 1), fourier_neg, Complex.conj_im]
+          ext θ; simp only [cmIm, ContinuousMap.coe_mk, neg_apply, realSinMode_apply]
+          rw [← Int.cast_natCast (n + 1), AddCircle.fourier_neg, Complex.conj_im]
     · exact ⟨by convert hzeroM using 1; ext θ; simp [cmRe],
         by convert hzeroM using 1; ext θ; simp [cmIm]⟩
     · intro x y _ _ hx hy

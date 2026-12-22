@@ -78,7 +78,7 @@ theorem faceDegree_toBipartite (f : M.Face) :
   change M.toBipartite.faceDegree f' = M.faceDegree f
   rw [M.toBipartite.faceDegree_def, M.faceDegree_def, ← Fintype.card_subtype]
   exact Fintype.card_congr <| (Equiv.refl M.D : M.toBipartite.E ≃ M.D).subtypeEquiv fun d ↦
-    Iff.of_eq (congrArg (fun x : M.Face ↦ x = f) (M.toBipartite.faceOf_def d))
+    Iff.of_eq (congrArg (fun x : M.Face ↦ x = f) (M.faceOf_def d).symm)
 
 /-- An uncolored ribbon graph has minimum vertex degree at least `3` when every vertex has valency
 at least `3`. -/

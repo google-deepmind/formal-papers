@@ -360,7 +360,7 @@ theorem hasDerivAt_deriv_comp_geodesicOn_eq_hessian {f : M → ℝ} {z : M}
     rw [← acceleration_def]
     exact ((isGeodesicCurveOn_iff_of_isOpen hu_open).mp hη_u).2 0 h0u
   refine (hprod.congr_of_eventuallyEq hderiv_ev).congr_deriv ?_
-  rw [hpull, hacc, inner_zero_right, add_zero, hessian_def]
+  rw [hpull, hacc, inner_zero_right, add_zero, I.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- Helper: if `γ` and `δ` agree on a neighborhood of `0` and
 `acceleration (leviCivitaConnection I M) δ 0 = 0`, then
@@ -899,10 +899,9 @@ private theorem deriv_radialDistancePotentialQuadratic_zero (b : ℝ) :
   linarith
 
 /-- Helper: local equality of `hessian` for two functions that agree on a neighborhood of `q`
-and are `C²` at `q`. -/
+with `f` being `C²` at `q`. -/
 private theorem hessian_eq_of_eventuallyEq {f g : M → ℝ} {q : M}
-    (hf : ContMDiffAt I 𝓘(ℝ) 2 f q) (hg : ContMDiffAt I 𝓘(ℝ) 2 g q)
-    (hfg : f =ᶠ[𝓝 q] g) (v w : TangentSpace I q) :
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f q) (hfg : f =ᶠ[𝓝 q] g) (v w : TangentSpace I q) :
     hessian I f q v w = hessian I g q v w := by
   let _ : IsManifold I (1 + 1) M := IsManifold.of_le (n := ∞) (by simp)
   let _ : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
@@ -910,16 +909,7 @@ private theorem hessian_eq_of_eventuallyEq {f g : M → ℝ} {q : M}
   have hGf : MDiffAt (T% (mgradient I f)) q :=
     (contMDiffAt_mgradient (n := 1) (by simpa only [one_add_one_eq_two] using hf)).mdifferentiableAt
       one_ne_zero
-  have hGg : MDiffAt (T% (mgradient I g)) q :=
-    (contMDiffAt_mgradient (n := 1) (by simpa only [one_add_one_eq_two] using hg)).mdifferentiableAt
-      one_ne_zero
-  have hgrad_ev : mgradient I f =ᶠ[𝓝 q] mgradient I g := by
-    filter_upwards [hfg.eventuallyEq_nhds] with x hx
-    refine @ext_inner_right ℝ (TangentSpace I x) _ _ _ _ _ fun u ↦ ?_
-    rw [inner_mgradient, inner_mgradient, hx.mvfderiv_eq]
-  have hcov := (leviCivitaConnection I M).isCovariantDerivativeOnUniv.congr_of_eventuallyEq
-    hGf hGg Filter.univ_mem hgrad_ev
-  rw [hessian_def, hessian_def, hcov]
+  rw [← I.hessianForm_apply, ← I.hessianForm_apply, I.hessianForm_congr_of_eventuallyEq hGf hfg]
 
 variable [I.Boundaryless]
 
@@ -995,8 +985,8 @@ theorem hessian_radialPotentialOnNormalBall_self {b r : ℝ} {p : M}
         ((contDiff_norm_sq ℝ (n := 2)).differentiable two_ne_zero).differentiableAt
         (hlog_c2.mdifferentiableAt two_ne_zero) v
   have hhess_sq : hessian I g p v v = 2 * ‖v‖ ^ 2 := by
-    rw [hessian_norm_sq_comp_of_eq_zero hlog_c2 hU.riemannianLog_self v v, hmvf_log,
-      real_inner_self_eq_norm_sq]
+    rw [hessian_norm_sq_comp_of_eq_zero hlog_c2 BoundarylessManifold.isInteriorPoint
+        hU.riemannianLog_self v v, hmvf_log, real_inner_self_eq_norm_sq]
   change hessian I (radialDistancePotentialQuadratic b ∘ g) p v v = _
   rw [hessian_comp (I := I) (f := g) hq_c2 hsq_c2 v v, hmvf_sq, mul_zero, add_zero]
   have hgp : g p = 0 := by simp [g, hU.riemannianLog_self]
@@ -1090,13 +1080,11 @@ theorem hessian_radialPotentialOnNormalBall_ge {b r : ℝ} {p q : M}
       (contMDiffAt_dist_of_mem_ball_ne hU hq hne).of_le (by simp)
     have hphi_c2 : ContDiffAt ℝ 2 (radialDistancePotential b) (dist p q) :=
       ((contDiff_radialDistancePotential b).of_le (by simp)).contDiffAt
-    have hcomp_c2 : ContMDiffAt I 𝓘(ℝ) 2 (radialDistancePotential b ∘ dist p) q :=
-      hphi_c2.contMDiffAt.comp q hdist_c2
     have hev : radialPotentialOnNormalBall I M b p r =ᶠ[𝓝 q]
         radialDistancePotential b ∘ dist p := by
       filter_upwards [Metric.isOpen_ball.mem_nhds hq] with x hx
       exact radialPotentialOnNormalBall_eq_radialDistancePotential hU hx
-    rw [hessian_eq_of_eventuallyEq hpot_c2 hcomp_c2 hev v v,
+    rw [hessian_eq_of_eventuallyEq hpot_c2 hev v v,
       hessian_comp (I := I) hphi_c2 hdist_c2 v v]
     have hd1 : deriv (radialDistancePotential b) (dist p q) =
         radialDistancePotentialDeriv b (dist p q) :=
@@ -1192,7 +1180,7 @@ theorem hessian_radialPotentialOnNormalBall_euclideanSpace_eq {r : ℝ}
       0 0 r =ᶠ[𝓝 q] f := by
     filter_upwards [Metric.isOpen_ball.mem_nhds hq] with x hx
     exact radialPotentialOnNormalBall_euclideanSpace_eq hx
-  rw [hessian_eq_of_eventuallyEq hpot_c2 hf_c2 hev v v]
+  rw [hessian_eq_of_eventuallyEq hpot_c2 hev v v]
   let η : ℝ → EuclideanSpace ℝ (Fin 2) := fun t ↦ q + t • NormedSpace.fromTangentSpace q v
   have hη_geo : IsGeodesicCurveOn 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) η univ :=
     (isGeodesicCurveOnFrom_add_smul q (NormedSpace.fromTangentSpace q v)).isGeodesicCurveOn
@@ -1312,12 +1300,7 @@ theorem hessian_dist_euclideanSpace_eq :
           0 0 2 := by
       filter_upwards [Metric.isOpen_ball.mem_nhds he0_mem] with x hx
       rw [radialPotentialOnNormalBall_euclideanSpace_eq hx, dist_zero_left]
-    have hpot_c2 : ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ) 2
-        (radialPotentialOnNormalBall 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) (EuclideanSpace ℝ (Fin 2))
-          0 0 2) e₀ :=
-      ((contMDiffOn_radialPotentialOnNormalBall hU).contMDiffAt
-        (Metric.isOpen_ball.mem_nhds he0_mem)).of_le (by simp)
-    rw [hessian_eq_of_eventuallyEq (hdist_c2.pow 2) hpot_c2 hev e₁ e₁,
+    rw [hessian_eq_of_eventuallyEq (hdist_c2.pow 2) hev e₁ e₁,
       hessian_radialPotentialOnNormalBall_euclideanSpace_eq he0_mem e₁, he1_norm]
     norm_num
   have hhess_one : hessian 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))

@@ -41,6 +41,12 @@ specializes to finite 3-connected spherical maps:
   `SimpleGraph.RotationMap.IsSpherical.edge_eq_of_faceOf_eq`,
   `SimpleGraph.RotationMap.IsSpherical.threeConnectedDualRotationMap`,
   `SimpleGraph.RotationMap.IsSpherical.threeConnectedDualRotationMap_isSpherical`.
+
+## References
+
+* Meike Weiß, Alice C. Niemeyer, *Strong Embeddings of 3-Connected Cubic Planar Graphs on
+  Surfaces of non-negative Euler Characteristic*, arXiv:2407.17972 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

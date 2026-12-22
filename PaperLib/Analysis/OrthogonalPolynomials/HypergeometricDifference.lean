@@ -36,6 +36,11 @@ standard Lean axioms:
   `Hypergeometric.terminating4F3One_racah_diff_eq`,
   `Hypergeometric.terminating4F3One_racah_dual_diff_eq`,
   `Hypergeometric.krawtchouk_racah_diff_eq_witness`.
+
+## References
+
+* Ryu Sasaki, *Exactly solvable discrete time birth and death processes*, arXiv:2106.03284
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

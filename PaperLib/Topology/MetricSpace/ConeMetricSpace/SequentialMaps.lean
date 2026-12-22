@@ -66,6 +66,8 @@ equivalences over `(ℝ, Set.Ici 0)`.
 - A. Granas and J. Dugundji, *Fixed Point Theory*, Springer-Verlag, New York, 2003,
   doi:10.1007/978-0-387-21593-8.
 - R. Engelking, *General Topology*, Heldermann Verlag, Berlin, 1989, ISBN 978-3-88538-006-1.
+* José R. Morales, Edixon Rojas, *T-Zamfirescu and T-weak contraction mappings on cone metric
+  spaces*, arXiv:0909.1255 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section

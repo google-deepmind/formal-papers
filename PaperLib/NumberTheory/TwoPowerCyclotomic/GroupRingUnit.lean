@@ -1,7 +1,9 @@
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 public import TauCeti.Algebra.MonoidAlgebra.Units
 
 import Mathlib.NumberTheory.Zsqrtd.Basic

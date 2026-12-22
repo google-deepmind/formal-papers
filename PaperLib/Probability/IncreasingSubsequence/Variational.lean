@@ -3,6 +3,7 @@ module
 public import PaperLib.Probability.IncreasingSubsequence.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
@@ -355,12 +356,13 @@ private lemma clampUnitInterval_of_one_le {f : ℝ → ℝ} (hf1 : f 1 = 1) {t :
 
 private lemma monotone_clampUnitInterval {f : ℝ → ℝ} (hf : MonotoneOn f (Icc 0 1)) :
     Monotone (clampUnitInterval f) :=
-  fun _ _ h ↦ hf (projIcc (0 : ℝ) 1 zero_le_one _).2 (projIcc (0 : ℝ) 1 zero_le_one _).2
+  fun _ _ h ↦ hf (projIcc (0 : ℝ) 1 zero_le_one _).property (projIcc
+      (0 : ℝ) 1 zero_le_one _).property
     (Subtype.coe_le_coe.mpr (monotone_projIcc zero_le_one h))
 
 private lemma clampUnitInterval_mem_Icc {f : ℝ → ℝ} (hf0 : f 0 = 0) (hf1 : f 1 = 1)
     (hf : MonotoneOn f (Icc 0 1)) (t : ℝ) : clampUnitInterval f t ∈ Icc (0 : ℝ) 1 := by
-  have hp := (projIcc (0 : ℝ) 1 zero_le_one t).2
+  have hp := (projIcc (0 : ℝ) 1 zero_le_one t).property
   exact ⟨by simpa [clampUnitInterval, hf0] using hf (left_mem_Icc.mpr zero_le_one) hp hp.1,
     by simpa [clampUnitInterval, hf1] using hf hp (right_mem_Icc.mpr zero_le_one) hp.2⟩
 

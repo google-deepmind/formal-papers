@@ -56,6 +56,11 @@ Lean axioms.
   `FiniteElement.existsUnique_approx_zero_of_contDiff_compact_nat`: the Brezzi–Rappaz–Raviart /
   Girault–Raviart nonsingular approximation theorem establishing local existence, uniqueness on
   every shrinking ball, optimal a priori error bounds, and convergence of discrete solutions.
+
+## References
+
+* Matthias Chung, Justin Krueger, Honghu Liu, *Least-Squares Finite Element Method for Ordinary
+  Differential Equations*, arXiv:2109.15133 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -518,7 +523,7 @@ private lemma existsUnique_approx_zero_of_step {R L r : ℝ} (T T_h_op : Y →L[
     linarith
   have hK : ContractingWith (1 / 2 : NNReal) (hmaps.restrict Φ s s) := by
     refine ⟨by norm_num, LipschitzWith.of_dist_le_mul fun x y ↦ ?_⟩
-    have hxy := hlip x.1 x.2 y.1 y.2
+    have hxy := hlip x.val x.property y.val y.property
     simpa [Subtype.dist_eq, dist_eq_norm] using hxy
   obtain ⟨u_h, hu_mem, hu_fix, _, _⟩ :=
     hK.exists_fixedPoint' Metric.isClosed_closedBall.isComplete hmaps

@@ -1,7 +1,8 @@
 module
 
 public import Mathlib.CategoryTheory.Triangulated.Generators
-public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated
+public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Basic
+public import TauCeti.CategoryTheory.GrothendieckGroup.Triangulated.Dense
 
 import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
@@ -117,8 +118,8 @@ instance instIsThickIInf {ι : Sort*} (P : ι → ObjectProperty C) [∀ i, (P i
 /-- Arbitrary set infima of thick object properties are thick. -/
 theorem isThick_sInf {S : Set (ObjectProperty C)} (hS : ∀ P ∈ S, P.IsThick) :
     (sInf S).IsThick := by
-  rw [sInf_eq_iInf]; have (P : S) : P.1.IsThick := hS P.1 P.2
-  simpa [iInf_subtype] using (inferInstance : (⨅ P : S, P.1).IsThick)
+  rw [sInf_eq_iInf]; have (P : S) : P.val.IsThick := hS P.val P.property
+  simpa [iInf_subtype] using (inferInstance : (⨅ P : S, P.val).IsThick)
 
 /-- The **thick closure** of an object property `S` on `C`: the intersection of all thick
 subcategories of `C` containing `S`. -/
@@ -239,10 +240,10 @@ variable {C}
 
 /-- The underlying `ObjectProperty C` of a bundled `ThickSubcategory C`. -/
 @[expose]
-def carrier (P : ThickSubcategory C) : ObjectProperty C := P.1
+def carrier (P : ThickSubcategory C) : ObjectProperty C := P.val
 
 /-- Every bundled `ThickSubcategory C` has a thick underlying `ObjectProperty C`. -/
-instance instIsThickCarrier (P : ThickSubcategory C) : P.carrier.IsThick := P.2
+instance instIsThickCarrier (P : ThickSubcategory C) : P.carrier.IsThick := P.property
 
 /-- The carrier of `⟨P, hP⟩` is `P`. -/
 @[simp, grind =]

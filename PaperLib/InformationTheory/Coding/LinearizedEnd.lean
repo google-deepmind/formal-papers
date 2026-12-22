@@ -7,6 +7,8 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Trace.Basic
 
 import PaperLib.FieldTheory.Finite.SubfieldLattice
+import PaperLib.FieldTheory.Finite.TraceAdjointEquiv
+import PaperLib.InformationTheory.Coding.LinearizedGabidulin
 import PaperLib.LinearAlgebra.End.RankOne
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.Trace
@@ -16,7 +18,6 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
-import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -35,7 +36,8 @@ axioms.
   `RankMetric.frobCoeffEval_injective`, `RankMetric.frobCoeffEquiv`,
   `RankMetric.rank_toMatrix_frobCoeffEquiv`: the $F$-linear isomorphism
   $(E^n) \xrightarrow{\sim} \mathrm{End}_F(E)$ sending $(c_0, \dots, c_{n-1})$ to
-  $x \mapsto \sum_{i < n} c_i x^{q^i}$, together with matrix rank identification.
+  $x \mapsto \sum_{i < n} c_i x^{q^i}$, factored through `RankMetric.evalQPoly` and
+  `RankMetric.finEquivQPolyLT`, together with matrix rank identification.
 * `RankMetric.traceRankOneEnd`, `RankMetric.frobCoeffEquiv_symm_traceRankOneEnd`,
   `RankMetric.finrank_range_traceRankOneEnd_eq_one`,
   `RankMetric.rank_toMatrix_traceRankOneEnd_eq_one`,
@@ -45,11 +47,17 @@ axioms.
   $(\alpha \beta^{q^i})_{i < n}$, and exact characterization of rank-one endomorphisms.
 * `RankMetric.traceFormEquiv`, `RankMetric.traceAdj`, `RankMetric.trace_mul_traceAdj`,
   `RankMetric.frobCoeffEquiv_symm_traceAdj`, `RankMetric.toMatrix_traceAdj`,
-  `RankMetric.areSquareLinearEquiv_map_traceAdj`: the trace-adjoint involution $f \mapsto f^\top$,
-  its Frobenius-coefficient formula $c_i \mapsto c_{(-i) \bmod n}^{q^i}$, its matrix formula
+  `RankMetric.areSquareLinearEquiv_map_traceAdj`: the trace-adjoint involution $f \mapsto f^\top$
+  (factored onto `LinearMap.traceAdjoint`), its Frobenius-coefficient formula
+  $c_i \mapsto c_{(-i) \bmod n}^{q^i}$, its matrix formula
   $M(f^\top) = G^{-1} M(f)^{\mathsf{T}} G$, and square linear equivalence under
   $f \mapsto f^\top$.
 * Concrete non-vacuity and separation witnesses over `GaloisField 2 2` / `ZMod 2`.
+
+## References
+
+* Daniele Bartoli, Giovanni Zini, Ferdinando Zullo, *Non-minimum tensor rank Gabidulin codes*,
+  arXiv:2201.08242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -64,32 +72,27 @@ section FrobeniusCoeff
 
 variable (F E : Type*) [Field F] [Fintype F] [CommRing E] [Algebra F E]
 
-private lemma frobPow_apply (k : ℕ) (x : E) :
-    ((FiniteField.frobeniusAlgHom F E) ^ k) x = x ^ (Fintype.card F ^ k) := by
-  rw [TauCeti.FiniteField.frobeniusAlgHom_pow_apply, Nat.card_eq_fintype_card]
-
 /-- Evaluation of a Frobenius coefficient tuple $c : \mathrm{Fin}\,n \to E$ (where
 $n = [E : F]$ and $q = |F|$) as the $F$-linear endomorphism
 $x \mapsto \sum_{i < n} c_i x^{q^i}$ on $E$. -/
-noncomputable def frobCoeffEval (c : Fin (Module.finrank F E) → E) : E →ₗ[F] E where
-  toFun x := ∑ i : Fin (Module.finrank F E), c i * x ^ (Fintype.card F ^ i.val)
-  map_add' x y := by simp only [← frobPow_apply F E, map_add, mul_add, Finset.sum_add_distrib]
-  map_smul' r x := by
-    simp only [← frobPow_apply F E, map_smul, Algebra.mul_smul_comm, Finset.smul_sum,
-      RingHom.id_apply]
+noncomputable def frobCoeffEval (c : Fin (Module.finrank F E) → E) : E →ₗ[F] E :=
+  evalQPoly F E (finEquivQPolyLT F E (Module.finrank F E) c).val
 
 variable {F E}
-
-/-- Pointwise function equality defining `RankMetric.frobCoeffEval`. -/
-theorem frobCoeffEval_def (c : Fin (Module.finrank F E) → E) :
-    ⇑(frobCoeffEval F E c) =
-      fun x ↦ ∑ i : Fin (Module.finrank F E), c i * x ^ (Fintype.card F ^ i.val) := by rfl
 
 /-- Evaluation formula for `RankMetric.frobCoeffEval`. -/
 @[simp, grind =]
 theorem frobCoeffEval_apply (c : Fin (Module.finrank F E) → E) (x : E) :
     frobCoeffEval F E c x =
-      ∑ i : Fin (Module.finrank F E), c i * x ^ (Fintype.card F ^ i.val) := by rfl
+      ∑ i : Fin (Module.finrank F E), c i * x ^ (Fintype.card F ^ i.val) :=
+  evalQPoly_finEquivQPolyLT_apply F E (Module.finrank F E) c x
+
+/-- Pointwise function equality defining `RankMetric.frobCoeffEval`. -/
+theorem frobCoeffEval_def (c : Fin (Module.finrank F E) → E) :
+    ⇑(frobCoeffEval F E c) =
+      fun x ↦ ∑ i : Fin (Module.finrank F E), c i * x ^ (Fintype.card F ^ i.val) := by
+  ext x
+  exact frobCoeffEval_apply c x
 
 variable (F E)
 
@@ -114,43 +117,17 @@ section FrobeniusEquiv
 
 variable (F E : Type*) [Field F] [Fintype F] [Field E] [Algebra F E]
 
-private lemma frobCoeffEval_eq_sum_algHom (c : Fin (Module.finrank F E) → E) :
-    frobCoeffEval F E c =
-      ∑ i : Fin (Module.finrank F E),
-        (LinearMap.mul F E (c i)).comp (FiniteField.frobeniusAlgHom F E ^ i.val).toLinearMap := by
-  ext x
-  simp only [frobCoeffEval_apply, LinearMap.sum_apply, LinearMap.comp_apply,
-    AlgHom.toLinearMap_apply, LinearMap.mul_apply', frobPow_apply]
-
 /-- The map sending a Frobenius coefficient tuple $c : \mathrm{Fin}\,[E : F] \to E$ to the
 endomorphism $x \mapsto \sum_{i < [E:F]} c_i x^{q^i}$ is injective. -/
-theorem frobCoeffEval_injective : Function.Injective (frobCoeffEval F E) := by
-  change Function.Injective (frobCoeffEvalLinearMap F E)
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro c hc; rw [frobCoeffEvalLinearMap_apply] at hc
-  by_cases hn : Module.finrank F E = 0
-  · ext i; exact (hn ▸ i).elim0
-  · have : FiniteDimensional F E := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero hn)
-    have : Finite F := Finite.of_fintype F
-    have : Finite E := Module.finite_of_finite F
-    have hli : LinearIndependent E (fun i : Fin (Module.finrank F E) ↦
-        (FiniteField.frobeniusAlgHom F E ^ i.val).toLinearMap) :=
-      (linearIndependent_algHom_toLinearMap F E E).comp _
-        (FiniteField.bijective_frobeniusAlgHom_pow (K := F) (L := E)).injective
-    have hsum : ∑ i : Fin (Module.finrank F E),
-        c i • (FiniteField.frobeniusAlgHom F E ^ i.val).toLinearMap = 0 := by
-      rw [frobCoeffEval_eq_sum_algHom] at hc
-      convert hc using 2 with i; ext x; simp
-    exact funext (Fintype.linearIndependent_iff.mp hli c hsum)
+theorem frobCoeffEval_injective : Function.Injective (frobCoeffEval F E) :=
+  (evalQPoly_qPolyLT_injective F E le_rfl).comp (finEquivQPolyLT F E _).injective
 
 /-- For a finite extension $E / F$ over a finite field $F$, the $F$-linear isomorphism
 $(\mathrm{Fin}\,[E:F] \to E) \simeq_F (E \to_F E)$ identifying tuples of Frobenius coefficients
 with $F$-linear endomorphisms of $E$. -/
 noncomputable def frobCoeffEquiv [FiniteDimensional F E] :
     (Fin (Module.finrank F E) → E) ≃ₗ[F] (E →ₗ[F] E) :=
-  LinearEquiv.ofInjectiveOfFinrankEq (frobCoeffEvalLinearMap F E) (frobCoeffEval_injective F E)
-    (by rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_fin, smul_eq_mul,
-      Module.finrank_linearMap, mul_comm])
+  ((finEquivQPolyLT F E (Module.finrank F E)).trans (evalQPolyEquiv F E)).restrictScalars F
 
 variable {F E}
 
@@ -276,12 +253,7 @@ variable (F E : Type*) [Field F] [Finite F] [Field E] [Algebra F E] [FiniteDimen
 trace bilinear form `Algebra.traceForm F E`. -/
 noncomputable def traceFormEquiv : E ≃ₗ[F] Module.Dual F E :=
   have : Finite E := Module.finite_of_finite F
-  LinearEquiv.ofInjectiveOfFinrankEq (Algebra.traceForm F E)
-    (fun y₁ y₂ h ↦ by
-      rw [← sub_eq_zero]
-      exact (traceForm_nondegenerate F E).1 (y₁ - y₂) fun x ↦ by
-        rw [map_sub, LinearMap.sub_apply, h, sub_self])
-    (Module.finrank_linearMap_self F F E).symm
+  FiniteField.traceDualEquiv F E
 
 variable {F E}
 
@@ -338,18 +310,18 @@ section TraceAdjoint
 variable (F E : Type*) [Field F] [Finite F] [Field E] [Algebra F E] [FiniteDimensional F E]
 
 /-- The $F$-linear trace-adjoint operator $f \mapsto f^\top$ on $\mathrm{End}_F(E)$, characterized
-uniquely by $\mathrm{Tr}_{E/F}(f(x) y) = \mathrm{Tr}_{E/F}(x f^\top(y))$ for all $x, y \in E$. -/
+uniquely by $\mathrm{Tr}_{E/F}(f(x) y) = \mathrm{Tr}_{E/F}(x f^\top(y))$ for all $x, y \in E$,
+factored onto `LinearMap.traceAdjoint`. -/
 noncomputable def traceAdj : (E →ₗ[F] E) →ₗ[F] (E →ₗ[F] E) where
   toFun f :=
-    { toFun := fun y ↦ (traceFormEquiv F E).symm ((Algebra.traceForm F E y).comp f)
-      map_add' := fun _ _ ↦ by simp only [map_add, LinearMap.add_comp]
-      map_smul' := fun _ _ ↦ by simp only [map_smul, LinearMap.smul_comp, RingHom.id_apply] }
+    have : Finite E := Module.finite_of_finite F
+    LinearMap.traceAdjoint f
   map_add' f₁ f₂ := by
-    ext y; change (traceFormEquiv F E).symm ((Algebra.traceForm F E y).comp (f₁ + f₂)) = _
-    rw [LinearMap.comp_add, map_add]; rfl
+    have : Finite E := Module.finite_of_finite F
+    exact LinearMap.traceAdjoint_add f₁ f₂
   map_smul' r f := by
-    ext y; change (traceFormEquiv F E).symm ((Algebra.traceForm F E y).comp (r • f)) = _
-    rw [LinearMap.comp_smul, map_smul]; rfl
+    have : Finite E := Module.finite_of_finite F
+    exact LinearMap.traceAdjoint_smul r f
 
 variable {F E}
 
@@ -361,38 +333,34 @@ theorem traceAdj_def (f : E →ₗ[F] E) (y : E) :
 $\mathrm{Tr}_{E/F}(f(x) y) = \mathrm{Tr}_{E/F}(x f^\top(y))$. -/
 theorem trace_mul_traceAdj (f : E →ₗ[F] E) (x y : E) :
     Algebra.trace F E (f x * y) = Algebra.trace F E (x * traceAdj F E f y) := by
-  have h := LinearMap.congr_fun
-    ((traceFormEquiv F E).apply_symm_apply ((Algebra.traceForm F E y).comp f)) x
-  rw [traceFormEquiv_apply, LinearMap.comp_apply, Algebra.traceForm_apply] at h
-  rw [mul_comm (f x) y, ← h, traceAdj_def, mul_comm x]
+  have : Finite E := Module.finite_of_finite F
+  exact (LinearMap.trace_mul_traceAdjoint f x y).symm
 
 /-- Uniqueness characterization of `RankMetric.traceAdj`: any $g : E \to_F E$ satisfying
 $\mathrm{Tr}_{E/F}(f(x) y) = \mathrm{Tr}_{E/F}(x g(y))$ for all $x, y$ equals `traceAdj F E f`. -/
 theorem eq_traceAdj_of_trace_mul_eq {f g : E →ₗ[F] E}
     (h : ∀ x y : E, Algebra.trace F E (f x * y) = Algebra.trace F E (x * g y)) :
     g = traceAdj F E f := by
-  ext y; rw [← sub_eq_zero]
   have : Finite E := Module.finite_of_finite F
-  exact (traceForm_nondegenerate F E).1 (g y - traceAdj F E f y) fun x ↦ by
-    rw [Algebra.traceForm_apply, mul_sub_right_distrib, map_sub, mul_comm (g y) x,
-      mul_comm (traceAdj F E f y) x, ← h x y, trace_mul_traceAdj, sub_self]
+  exact LinearMap.eq_traceAdjoint_iff.mpr fun x y ↦ (h x y).symm
 
 /-- `RankMetric.traceAdj` is an involution: `(traceAdj F E) (traceAdj F E f) = f`. -/
 @[simp]
 theorem traceAdj_traceAdj (f : E →ₗ[F] E) : traceAdj F E (traceAdj F E f) = f := by
-  refine (eq_traceAdj_of_trace_mul_eq fun x y ↦ ?_).symm
-  rw [mul_comm (traceAdj F E f x) y, ← trace_mul_traceAdj, mul_comm (f y) x]
+  have : Finite E := Module.finite_of_finite F
+  exact LinearMap.traceAdjoint_traceAdjoint f
 
 /-- The trace adjoint of the identity endomorphism is the identity. -/
 @[simp]
-theorem traceAdj_id : traceAdj F E LinearMap.id = LinearMap.id :=
-  (eq_traceAdj_of_trace_mul_eq fun _ _ ↦ rfl).symm
+theorem traceAdj_id : traceAdj F E LinearMap.id = LinearMap.id := by
+  have : Finite E := Module.finite_of_finite F
+  exact LinearMap.traceAdjoint_id
 
 /-- Anti-multiplicativity of `RankMetric.traceAdj`: `(f ∘ g)ᵀ = gᵀ ∘ fᵀ`. -/
 theorem traceAdj_comp (f g : E →ₗ[F] E) :
     traceAdj F E (f.comp g) = (traceAdj F E g).comp (traceAdj F E f) := by
-  refine (eq_traceAdj_of_trace_mul_eq fun x y ↦ ?_).symm
-  simp only [LinearMap.comp_apply, trace_mul_traceAdj]
+  have : Finite E := Module.finite_of_finite F
+  exact LinearMap.traceAdjoint_comp f g
 
 /-- The trace adjoint swaps the parameters of a rank-one trace endomorphism:
 `(traceRankOneEnd F E α β)ᵀ = traceRankOneEnd F E β α`. -/
@@ -413,42 +381,6 @@ section TraceAdjointFrob
 
 variable {F E : Type*} [Field F] [Fintype F] [Field E] [Algebra F E] [FiniteDimensional F E]
 
-private lemma trace_frobenius_pow (z : E) (m : ℕ) :
-    Algebra.trace F E (z ^ (Fintype.card F ^ m)) = Algebra.trace F E z := by
-  have : Finite E := Module.finite_of_finite F
-  apply (algebraMap F E).injective
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [← ih]
-    have hpow : z ^ (Fintype.card F ^ (m + 1)) =
-        FiniteField.frobeniusAlgHom F E (z ^ (Fintype.card F ^ m)) := by
-      rw [FiniteField.coe_frobeniusAlgHom, pow_succ, pow_mul]
-    have hfix : (algebraMap F E (Algebra.trace F E (z ^ (Fintype.card F ^ m)))) ^
-        Fintype.card F = algebraMap F E (Algebra.trace F E (z ^ (Fintype.card F ^ m))) := by
-      rw [← map_pow, FiniteField.pow_card]
-    rw [hpow, ← hfix, FiniteField.algebraMap_trace_eq_sum_pow F E _,
-      FiniteField.algebraMap_trace_eq_sum_pow F E _]
-    symm
-    rw [show ∀ w : E, w ^ Fintype.card F = FiniteField.frobeniusAlgHom F E w from
-      fun _ ↦ by rw [FiniteField.coe_frobeniusAlgHom], map_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ map_pow _ _ _
-
-private lemma pow_card_pow_add_neg (i : Fin (Module.finrank F E)) (x : E) :
-    x ^ (Fintype.card F ^ (i.val + (-i).val)) = x := by
-  have : Finite E := Module.finite_of_finite F
-  have hn : 0 < Module.finrank F E := Module.finrank_pos
-  have hsum : i.val + (-i).val = if i.val = 0 then 0 else Module.finrank F E := by
-    rw [Fin.val_neg']; split_ifs with h0
-    · simp [h0]
-    · rw [Nat.mod_eq_of_lt (by omega)]; omega
-  rw [hsum]; split_ifs
-  · simp
-  · rw [← Nat.card_eq_fintype_card, ← TauCeti.FiniteField.frobeniusAlgHom_pow_apply]
-    have hpow : (FiniteField.frobeniusAlgHom F E) ^ Module.finrank F E = 1 := by
-      rw [← FiniteField.orderOf_frobeniusAlgHom (K := F) (L := E), pow_orderOf_eq_one]
-    rw [hpow, AlgHom.one_apply]
-
 /-- Frobenius coefficients of the trace adjoint of a linearized endomorphism:
 the $i$-th Frobenius coefficient of `(frobCoeffEval F E c)ᵀ` is
 `c ⟨(n - i.val) % n, _⟩ ^ (q ^ i.val)`, where $n = [E : F]$ and $q = |F|$. -/
@@ -457,18 +389,44 @@ theorem frobCoeffEquiv_symm_traceAdj (c : Fin (Module.finrank F E) → E)
     (frobCoeffEquiv F E).symm (traceAdj F E (frobCoeffEval F E c)) i =
       (c ⟨(Module.finrank F E - i.val) % Module.finrank F E,
         Nat.mod_lt _ Module.finrank_pos⟩) ^ (Fintype.card F ^ i.val) := by
+  let _ : Finite E := Module.finite_of_finite F
+  let _ : Fintype E := Fintype.ofFinite E
   let n : ℕ := Module.finrank F E
+  have : NeZero n := ⟨Module.finrank_pos.ne'⟩
   let c' : Fin n → E := fun j ↦ (c (-j)) ^ (Fintype.card F ^ j.val)
+  have hcardE : Fintype.card F ^ n = Fintype.card E := by
+    rw [Module.card_eq_pow_finrank (K := F) (V := E)]
+  have hiter : ∀ (m : ℕ) (x : E),
+      (FiniteField.frobeniusAlgHom F E : E → E)^[m] x = x ^ (Fintype.card F ^ m) := by
+    intro m x; induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [Function.iterate_succ_apply', ih, FiniteField.coe_frobeniusAlgHom, pow_succ, pow_mul]
+  let mono : Fin n → (E →ₗ[F] E) := fun j ↦
+    evalQPoly F E (TauCeti.OreExtension.monomial j.val (c j))
+  have heval : frobCoeffEval F E c = ∑ j : Fin n, mono j := by
+    change evalQPoly F E (∑ j : Fin n, TauCeti.OreExtension.monomial j.val (c j)) =
+      ∑ j : Fin n, mono j
+    rw [map_sum]
   have hadj : traceAdj F E (frobCoeffEval F E c) = frobCoeffEval F E c' := by
-    refine (eq_traceAdj_of_trace_mul_eq fun x y ↦ ?_).symm
-    rw [frobCoeffEval_apply, frobCoeffEval_apply, Finset.sum_mul, Finset.mul_sum,
-      map_sum, map_sum, ← Equiv.sum_comp (Equiv.neg (Fin n))
-        (fun j : Fin n ↦ Algebra.trace F E (c j * x ^ (Fintype.card F ^ j.val) * y))]
+    ext y
+    rw [heval, map_sum, LinearMap.sum_apply, frobCoeffEval_apply,
+      ← Equiv.sum_comp (Equiv.neg (Fin n)) (fun j : Fin n ↦ traceAdj F E (mono j) y)]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Equiv.neg_apply, ← trace_frobenius_pow (F := F) (E := E) _ j.val,
-      mul_pow, mul_pow, ← pow_mul, ← pow_add, add_comm ((-j).val) j.val,
-      pow_card_pow_add_neg (F := F) (E := E) j x]
-    congr 1; simp only [c']; ring
+    have hmon := LinearMap.traceAdjoint_apply_of_forall_pow (F := F) (E := E) (f := mono (-j))
+      (c (-j)) (-j).val (fun x ↦ by
+        simp [mono, evalQPoly_monomial, hiter, Nat.card_eq_fintype_card]) y
+    change (mono (-j)).traceAdjoint y = c' j * y ^ (Fintype.card F ^ j.val)
+    rw [hmon, Nat.card_eq_fintype_card]
+    rcases eq_or_ne j.val 0 with hj0 | hj0
+    · have hj_fin : j = 0 := Fin.ext hj0
+      subst hj_fin
+      simp only [neg_zero, Fin.val_zero, Nat.zero_mod, Nat.sub_zero, pow_zero, pow_one, c']
+      rw [hcardE, FiniteField.pow_card, FiniteField.pow_card]
+    · have hlt : (-j).val < n := (-j).isLt
+      have hsub : n - (-j).val % n = j.val := by
+        rw [Nat.mod_eq_of_lt hlt, Fin.val_neg', Nat.mod_eq_of_lt (by omega)]; omega
+      rw [hsub]
   have hneg : (-i : Fin (Module.finrank F E)) =
       ⟨(Module.finrank F E - i.val) % Module.finrank F E, Nat.mod_lt _ Module.finrank_pos⟩ :=
     Fin.ext (Fin.val_neg' i)

@@ -37,6 +37,11 @@ positively homogeneous, admissible, and radial weights, and equal-volume Schwarz
   `MeasureTheory.weightConstraint_equalVolumeBallRadius_le_of_isRadialFunction`,
   `MeasureTheory.weightConstraint_equalVolumeBallRadius_lt_of_isRadialFunction_of_sdiff_pos`:
   centered-ball radial rearrangement, equal-volume ball radius, and rearrangement bounds.
+
+## References
+
+* Daniel Wachsmuth, *A topological derivative-based algorithm to solve optimal control problems
+  with $L^0(\Omega)$ control cost*, arXiv:2211.12246 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

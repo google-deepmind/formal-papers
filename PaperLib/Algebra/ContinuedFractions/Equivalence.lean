@@ -51,6 +51,11 @@ numerators to an equivalent simple continued fraction.
 * `GenContFract.exists_not_isSimpContFract_toSimp_rat`,
   `GenContFract.exists_isSimpContFract_rat`: domain-authentic rational witnesses exhibiting
   nontrivial simple normalization alongside preservation of `convs` and `convs'`.
+
+## References
+
+* Xiaodong Cao, Hongmin Xu, Xu You, *Multiple-correction and Faster Approximation*,
+  arXiv:1409.0968 (2014) (source licensed under CC BY 3.0).
 -/
 
 public section

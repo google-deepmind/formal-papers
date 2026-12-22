@@ -114,7 +114,7 @@ theorem principalPolar_one : principalPolar (1 : M) = ⊥ :=
 /-- Every polar `polar S` equals the intersection $\bigcap_{a \in S} a^\perp$ of principal
 polars. -/
 theorem polar_eq_iInf_principalPolar (S : Set M) :
-    polar S = ⨅ a : S, principalPolar a.1 :=
+    polar S = ⨅ a : S, principalPolar a.val :=
   ext fun x ↦ by simp [mem_iInf]
 
 /-- Symmetric antitone Galois connection for polar ideals:
@@ -167,7 +167,7 @@ namespace PseudoMVAlgebra
 /-- Instance equipping `{P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal}` with `IsNormalClass`. -/
 instance instIsNormalClassPrimeNormalSubtype {M : Type u} [PseudoMVAlgebra M]
     (P : {P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal}) :
-    P.1.IsNormalClass := ⟨P.2.2⟩
+    P.val.IsNormalClass := ⟨P.property.2⟩
 
 /-- A Georgescu–Iorgulescu pseudo MV-algebra `M` is *representable* if the intersection of all
 prime normal ideals of `M` equals `⊥ = {0}`. -/
@@ -184,24 +184,24 @@ theorem isRepresentablePseudoMV_iff (M : Type u) [PseudoMVAlgebra M] :
 $\sigma_M : M \to \prod_{P \in \mathrm{Spec}(M) \cap \mathcal{N}(M)} M / P$. -/
 def primeNormalQuotientPi (M : Type u) [PseudoMVAlgebra M] :
     PseudoMVHom M
-      (∀ P : {P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal}, P.1.Quotient) :=
-  PseudoMVHom.pi fun P ↦ P.1.quotientMkHom
+      (∀ P : {P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal}, P.val.Quotient) :=
+  PseudoMVHom.pi fun P ↦ P.val.quotientMkHom
 
 /-- Coordinate evaluation of `primeNormalQuotientPi M` at a prime normal ideal `P`. -/
 @[simp, grind =]
 lemma primeNormalQuotientPi_apply {M : Type u} [PseudoMVAlgebra M] (x : M)
     (P : {P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal}) :
-    primeNormalQuotientPi M x P = P.1.quotientMk x := rfl
+    primeNormalQuotientPi M x P = P.val.quotientMk x := rfl
 
 /-- Definitional equality for `primeNormalQuotientPi M`. -/
 lemma primeNormalQuotientPi_def (M : Type u) [PseudoMVAlgebra M] :
-    primeNormalQuotientPi M = PseudoMVHom.pi fun P ↦ P.1.quotientMkHom := rfl
+    primeNormalQuotientPi M = PseudoMVHom.pi fun P ↦ P.val.quotientMkHom := rfl
 
 /-- Each factor `P.1.Quotient` of `primeNormalQuotientPi M` is a pseudo MV-chain. -/
 theorem isPseudoMVChain_primeNormalQuotient {M : Type u} [PseudoMVAlgebra M]
     (P : {P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal}) :
-    IsPseudoMVChain P.1.Quotient :=
-  (P.1.isPseudoMVChain_quotient_iff_isPrime).mpr P.2.1
+    IsPseudoMVChain P.val.Quotient :=
+  (P.val.isPseudoMVChain_quotient_iff_isPrime).mpr P.property.1
 
 /-- Kernel of `primeNormalQuotientPi M` equals $\bigcap (\mathrm{Spec}(M) \cap \mathcal{N}(M))$. -/
 theorem ker_primeNormalQuotientPi (M : Type u) [PseudoMVAlgebra M] :
@@ -212,7 +212,7 @@ theorem ker_primeNormalQuotientPi (M : Type u) [PseudoMVAlgebra M] :
   refine ⟨fun h P hP ↦ ?_, fun h P ↦ ?_⟩
   · let _ : P.IsNormalClass := ⟨hP.2⟩
     exact P.quotientMk_eq_zero_iff.mp (h ⟨P, hP⟩)
-  · exact P.1.quotientMk_eq_zero_iff.mpr (h P.1 P.2)
+  · exact P.val.quotientMk_eq_zero_iff.mpr (h P.val P.property)
 
 /-- Equational join form of Dvurečenskij's representability identity:
 $(x \odot y^-) \sqcap (x^\sim \odot y) = 0 \iff ((y^-)^- \oplus x^-) \sqcup (y^- \oplus x) = 1$
@@ -429,7 +429,7 @@ theorem isRepresentablePseudoMV_tfae (M : Type u) [PseudoMVAlgebra M] :
       ker_primeNormalQuotientPi]
   tfae_have 2 → 3 := fun hinj ↦
     ⟨{P : PseudoMVIdeal M // P.IsPrime ∧ P.IsNormal},
-     fun P ↦ P.1.Quotient,
+     fun P ↦ P.val.Quotient,
      inferInstance,
      isPseudoMVChain_primeNormalQuotient,
      primeNormalQuotientPi M,
@@ -460,7 +460,7 @@ theorem isRepresentablePseudoMV_tfae (M : Type u) [PseudoMVAlgebra M] :
   tfae_have 4 → 6 := principalPolar_normal_of_eq
   tfae_have 6 → 5 := fun hpol S ↦ by
     rw [PseudoMVIdeal.polar_eq_iInf_principalPolar]
-    exact PseudoMVIdeal.isNormal_iInf fun a ↦ hpol a.1
+    exact PseudoMVIdeal.isNormal_iInf fun a ↦ hpol a.val
   tfae_have 5 → 6 := fun hpol a ↦ hpol {a}
   tfae_have 6 → 1 := by
     intro hpol
@@ -518,7 +518,7 @@ theorem PseudoMVSubalgebra.isRepresentablePseudoMV {M : Type*} [PseudoMVAlgebra 
   intro x y
   apply S.subtypeHom_injective
   rw [map_inf, map_pSubL, map_pSubR, map_zero]
-  exact hM x.1 y.1
+  exact hM x.val y.val
 
 namespace PseudoMVAlgebra
 
@@ -603,8 +603,8 @@ theorem isRepresentablePseudoMV_of_isRepresentableLatticeGroup
   apply IsRepresentableLatticeGroup.primeSubdirectPi_injective
   rw [map_inf, map_sup, map_sup, map_zero]
   ext P
-  have htot : Std.Total (α := G ⧸ P.1) (· ≤ ·) :=
-    (QuotientAddGroup.isTotal_iff P.1).mpr fun _ _ hab ↦ P.2.mem_or_mem_of_inf_eq_zero hab
+  have htot : Std.Total (α := G ⧸ P.val) (· ≤ ·) :=
+    (QuotientAddGroup.isTotal_iff P.val).mpr fun _ _ hab ↦ P.property.mem_or_mem_of_inf_eq_zero hab
   simp only [Pi.inf_apply, Pi.sup_apply, Pi.zero_apply]
   set f := LatticeAddMonoidHom.primeSubdirectPi G
   have hsub1 : f (x.val - y.val) P = f x.val P - f y.val P := by simp [map_sub]

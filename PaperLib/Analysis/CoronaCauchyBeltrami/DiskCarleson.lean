@@ -31,7 +31,7 @@ inequalities needed for Treil's stable-rank theorem:
   Poisson majorization and the disk Carleson $H^2$ and $H^1$ embedding inequalities.
 -/
 
-@[expose] public section
+public section
 
 open Complex Filter MeasureTheory Metric Set TauCeti
 open scoped ENNReal NNReal Topology
@@ -77,12 +77,12 @@ theorem ball_unitAddCircle_eq_univ (x : UnitAddCircle) {r : ℝ} (hr : 1 / 2 < r
   simpa using h1.trans_lt hr
 
 /-- Normalized boundary angle in `UnitAddCircle = ℝ / ℤ` associated to `z : ℂ`. -/
-noncomputable def diskAngle (z : ℂ) : UnitAddCircle :=
+@[expose] noncomputable def diskAngle (z : ℂ) : UnitAddCircle :=
   ((Complex.arg z / (2 * Real.pi) : ℝ) : UnitAddCircle)
 
 /-- Measurable map sending `ball (0 : ℂ) 1` into the open upper half-space
 `UnitAddCircle × (0, ∞)` via `z ↦ (diskAngle z, (1 - ‖z‖) / 2)`. -/
-noncomputable def diskToUpper (z : ℂ) : UnitAddCircle × ℝ :=
+@[expose] noncomputable def diskToUpper (z : ℂ) : UnitAddCircle × ℝ :=
   (diskAngle z, (1 - ‖z‖) / 2)
 
 theorem measurable_diskAngle : Measurable diskAngle :=
@@ -100,8 +100,21 @@ theorem norm_mul_toCircle_diskAngle (z : ℂ) :
   rw [h]
   exact Complex.norm_mul_exp_arg_mul_I z
 
+@[simp]
+theorem diskAngle_ofReal_mul_toCircle {r : ℝ} (hr : 0 < r) (t : UnitAddCircle) :
+    diskAngle ((r : ℂ) * (AddCircle.toCircle t : ℂ)) = t := by
+  set z : ℂ := (r : ℂ) * (AddCircle.toCircle t : ℂ)
+  have hnorm : ‖z‖ = r := by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.le, Circle.norm_coe, mul_one]
+  have hz_eq := norm_mul_toCircle_diskAngle z
+  rw [hnorm] at hz_eq
+  have hr_ne : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hcoe : (AddCircle.toCircle (diskAngle z) : ℂ) = (AddCircle.toCircle t : ℂ) :=
+    mul_left_cancel₀ hr_ne hz_eq
+  exact AddCircle.injective_toCircle (T := (1 : ℝ)) one_ne_zero (Subtype.ext hcoe)
+
 /-- Polar Carleson tent in `ball (0 : ℂ) 1` matching `diskToUpper ⁻¹' carlesonTent t h`. -/
-def diskCarlesonBox (t : UnitAddCircle) (h : ℝ) : Set ℂ :=
+@[expose] def diskCarlesonBox (t : UnitAddCircle) (h : ℝ) : Set ℂ :=
   {z ∈ ball (0 : ℂ) 1 | dist (diskAngle z) t < h ∧ 1 - ‖z‖ < 2 * h}
 
 theorem preimage_carlesonTent_diskToUpper (t : UnitAddCircle) {h : ℝ} (_hh : 0 < h) :
@@ -115,15 +128,45 @@ theorem preimage_carlesonTent_diskToUpper (t : UnitAddCircle) {h : ℝ} (_hh : 0
   · rintro ⟨hz, hd, h1⟩
     exact ⟨hd, by linarith, by linarith⟩
 
+theorem measurableSet_diskCarlesonBox (t : UnitAddCircle) {h : ℝ} (hh : 0 < h) :
+    MeasurableSet (diskCarlesonBox t h) := by
+  rw [← preimage_carlesonTent_diskToUpper t hh]
+  exact measurable_diskToUpper (measurableSet_carlesonTent t h)
+
 /-- A measure `ν` on `ℂ` is a *disk Carleson measure with constant `K`* if
 `ν (diskCarlesonBox t h) ≤ K * volume (ball t h)` for every `t : UnitAddCircle` and `h > 0`. -/
-def IsDiskCarlesonWith (K : ℝ≥0) (ν : Measure ℂ) : Prop :=
+@[expose] def IsDiskCarlesonWith (K : ℝ≥0) (ν : Measure ℂ) : Prop :=
   ∀ (t : UnitAddCircle) {h : ℝ}, 0 < h →
     ν (diskCarlesonBox t h) ≤ K * volume (ball t h)
+
+theorem isDiskCarlesonWith_iff {K : ℝ≥0} {ν : Measure ℂ} :
+    IsDiskCarlesonWith K ν ↔
+      ∀ (t : UnitAddCircle) {h : ℝ}, 0 < h →
+        ν (diskCarlesonBox t h) ≤ K * volume (ball t h) := Iff.rfl
 
 theorem IsDiskCarlesonWith.mono {K₁ K₂ : ℝ≥0} {ν : Measure ℂ}
     (h : IsDiskCarlesonWith K₁ ν) (hK : K₁ ≤ K₂) : IsDiskCarlesonWith K₂ ν :=
   fun t _ hh ↦ (h t hh).trans (mul_le_mul_left (ENNReal.coe_le_coe.mpr hK) _)
+
+theorem isDiskCarlesonWith_zero (K : ℝ≥0) : IsDiskCarlesonWith K (0 : Measure ℂ) :=
+  fun _ _ _ ↦ by simp
+
+theorem IsDiskCarlesonWith.of_le {K : ℝ≥0} {ν₁ ν₂ : Measure ℂ}
+    (h : IsDiskCarlesonWith K ν₂) (hle : ν₁ ≤ ν₂) : IsDiskCarlesonWith K ν₁ :=
+  fun t _ hh ↦ (hle _).trans (h t hh)
+
+theorem IsDiskCarlesonWith.add {K₁ K₂ : ℝ≥0} {ν₁ ν₂ : Measure ℂ}
+    (h₁ : IsDiskCarlesonWith K₁ ν₁) (h₂ : IsDiskCarlesonWith K₂ ν₂) :
+    IsDiskCarlesonWith (K₁ + K₂) (ν₁ + ν₂) := by
+  intro t h hh
+  rw [add_apply, ENNReal.coe_add, add_mul]
+  exact add_le_add (h₁ t hh) (h₂ t hh)
+
+theorem IsDiskCarlesonWith.smul {c K : ℝ≥0} {ν : Measure ℂ}
+    (h : IsDiskCarlesonWith K ν) : IsDiskCarlesonWith (c * K) ((c : ℝ≥0∞) • ν) := by
+  intro t h_pos hh
+  rw [smul_apply, smul_eq_mul, ENNReal.coe_mul, mul_assoc]
+  exact mul_le_mul_right (h t hh) _
 
 theorem IsDiskCarlesonWith.to_upper {K : ℝ≥0} {ν : Measure ℂ}
     (hν : IsDiskCarlesonWith K ν) :
@@ -147,8 +190,21 @@ theorem IsDiskCarlesonWith.to_upper {K : ℝ≥0} {ν : Measure ℂ}
     rw [hsub]
     exact hν t hr
 
+theorem isDiskCarlesonWith_iff_to_upper {K : ℝ≥0} {ν : Measure ℂ} :
+    IsDiskCarlesonWith K ν ↔
+      IsCarlesonMeasureWith K (volume : Measure UnitAddCircle)
+        (Measure.map diskToUpper (ν.restrict (ball (0 : ℂ) 1))) := by
+  refine ⟨IsDiskCarlesonWith.to_upper, fun h t r hr ↦ ?_⟩
+  have htent := h.2 t hr
+  have hsub : diskCarlesonBox t r ∩ ball (0 : ℂ) 1 = diskCarlesonBox t r :=
+    inter_eq_left.mpr fun _ hz ↦ hz.1
+  rw [Measure.map_apply measurable_diskToUpper (measurableSet_carlesonTent t r),
+    Measure.restrict_apply (measurable_diskToUpper (measurableSet_carlesonTent t r)),
+    preimage_carlesonTent_diskToUpper t hr, hsub] at htent
+  exact htent
+
 /-- The disk Poisson-energy kernel `(1 - |w|²) / |1 - conj w * z|²`. -/
-noncomputable def diskEnergyKernel (w z : ℂ) : ℝ :=
+@[expose] noncomputable def diskEnergyKernel (w z : ℂ) : ℝ :=
   (1 - ‖w‖ ^ 2) / ‖1 - starRingEnd ℂ w * z‖ ^ 2
 
 lemma diskCarlesonBox_def (t : UnitAddCircle) (h : ℝ) :
@@ -328,7 +384,7 @@ end DiskCarlesonDefs
 
 section CarlesonEmbeddings
 
-private lemma poissonKernel_unit_le_disk {r : ℝ} (hr0 : 1 / 2 ≤ r) (hr1 : r < 1)
+theorem poissonKernel_unit_le_disk {r : ℝ} (hr0 : 1 / 2 ≤ r) (hr1 : r < 1)
     (t s : UnitAddCircle) :
     poissonKernel 0 ((r : ℂ) * (AddCircle.toCircle t : ℂ)) (AddCircle.toCircle s : ℂ) ≤
       2 * (1 - r) / ((1 - r) ^ 2 + dist s t ^ 2) := by
@@ -600,7 +656,7 @@ theorem lintegral_poissonKernel_mul_le_uncenteredMaximalFunction (g : UnitAddCir
       _ = 80 * M := by norm_num
 
 /-- Explicit universal constant in the disk Carleson $H^2$ and $H^1$ embedding theorems. -/
-def diskCarlesonConst : ℝ≥0 := 209715200
+@[expose] def diskCarlesonConst : ℝ≥0 := 209715200
 
 /-- **Disk Carleson $H^2$ embedding**: for every disk Carleson measure `ν` with constant `K` and
 every `f : ℂ → ℂ` holomorphic on `ball 0 1` and continuous on `closedBall 0 1`, the $L^2(\nu)$
@@ -693,7 +749,7 @@ theorem lintegral_sq_le_carleson_h2 {K : ℝ≥0} {ν : Measure ℂ} (hν : IsDi
     Measure.map diskToUpper (ν.restrict (ball (0 : ℂ) 1))
   have hν' : IsCarlesonMeasureWith K (volume : Measure UnitAddCircle) ν' := hν.to_upper
   have htoC_cont : Continuous (fun s : UnitAddCircle ↦ (AddCircle.toCircle s : ℂ)) :=
-    continuous_subtype_val.comp AddCircle.continuous_toCircle
+    continuous_subtypeVal.comp AddCircle.continuous_toCircle
   have hg_cont : Continuous g :=
     (hf.continuousOn.comp_continuous htoC_cont fun s ↦ by
       rw [closure_ball 0 one_ne_zero, mem_closedBall_zero_iff, Circle.norm_coe]).eNorm
@@ -841,7 +897,7 @@ private lemma exists_finite_zeros_factorization_ball {f : ℂ → ℂ} {R : ℝ}
         isClosed_singleton.preimage
           (continuousOn_iff_continuous_domRestrict.mp hg_diff.continuousOn)
       have h2 := h1.isOpen_compl
-      have h3 := isOpen_ball.isOpenMap_subtype_val _ h2
+      have h3 := isOpen_ball.isOpenMap_subtypeVal _ h2
       convert h3 using 1
       ext z
       simp only [mem_ofPred_eq, mem_image, mem_compl_iff, Subtype.exists, exists_and_right,
@@ -897,7 +953,7 @@ private lemma exists_finite_zeros_factorization_ball {f : ℂ → ℂ} {R : ℝ}
     · refine ⟨0, f, R, hR, le_rfl, by simp, hf, fun z hz hfz ↦ ?_, fun z _ ↦ by simp⟩
       have := hf_fin.mem_toFinset.mpr ⟨hz, hfz⟩
       rw [hempty] at this; exact Finset.notMem_empty _ this
-    · obtain ⟨a, ha_mem⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨a, ha_mem⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       obtain ⟨ha_cl, hfa0⟩ := hf_fin.mem_toFinset.mp ha_mem
       have ha_lt1 : ‖a‖ < 1 := lt_of_le_of_ne (mem_closedBall_zero_iff.mp ha_cl) fun h1 ↦
         hno a (mem_sphere_zero_iff_norm.mpr h1) hfa0
@@ -1273,7 +1329,7 @@ theorem lintegral_norm_le_carleson_h1 {K : ℝ≥0} {ν : Measure ℂ}
             ‖f ((ρ n : ℂ) * (AddCircle.toCircle s : ℂ))‖ₑ) := by
           refine continuous_eNorm.comp ?_
           refine hcont_f.comp_continuous
-            (continuous_const.mul (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+            (continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
             fun s ↦ ?_
           rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real,
             Real.norm_of_nonneg (hρ_pos n).le, Circle.norm_coe, mul_one]

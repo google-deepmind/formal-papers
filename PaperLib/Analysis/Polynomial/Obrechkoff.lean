@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Oberhettinger's Mellin-Logarithmic Integral and Obrechkoff's Sector Root Bound
@@ -47,6 +48,11 @@ axioms.
   $\alpha = \pi / 2$.
 - `Polynomial.exists_neg_coeff_violating_obrechkoff`: witness $f(X) = X - 1$ at $\alpha = 0$
   showing necessity of coefficient nonnegativity.
+
+## References
+
+* Marcus Michelen, Julian Sahasrabudhe, *Anti-concentration of random variables from zero-free
+  regions*, arXiv:2102.07699 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -780,7 +786,7 @@ theorem mellin_log_norm_one_sub_exp_mul (θ : ℝ) {s : ℝ}
     rw [hθ_decomp, mul_add, exp_add]
     have hper : exp (I * ((k : ℂ) * (2 * Real.pi : ℂ))) = 1 := by
       have : I * ((k : ℂ) * (2 * Real.pi : ℂ)) = (k : ℂ) * (2 * Real.pi * I) := by ring
-      rw [this, exp_int_mul, exp_two_pi_mul_I, one_zpow]
+      rw [this, exp_intCast_mul, exp_two_pi_mul_I, one_zpow]
     rw [hper, mul_one]
   simp_rw [hexp]
   rw [mellin_log_norm_one_sub_exp_mul_of_mem_Icc ⟨hθ'_nonneg, hθ'_lt.le⟩ hs0 hs1]

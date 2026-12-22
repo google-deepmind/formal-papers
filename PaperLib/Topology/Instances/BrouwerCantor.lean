@@ -43,6 +43,11 @@ homeomorphic to `ℕ → Bool` and to the ternary Cantor set `cantorSet`.
 - `TopologicalSpace.not_nonempty_homeomorph_bool_nat_bool`
 - `TopologicalSpace.not_isOpen_singleton_Icc_zero_one`
 - `TopologicalSpace.not_nonempty_homeomorph_Icc_zero_one_nat_bool`
+
+## References
+
+* Markus Perling, *Unfocused notes on the Markoff equation and T-Singularities*,
+  arXiv:2210.12982 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -516,7 +521,7 @@ theorem not_isOpen_singleton_Icc_zero_one (x : Icc (0 : ℝ) 1) :
   intro hx
   have hc : IsClopen ({x} : Set (Icc (0 : ℝ) 1)) := ⟨isClosed_singleton, hx⟩
   rcases isClopen_iff.mp hc with h | h
-  · exact Set.singleton_ne_empty x h
+  · exact (Set.singleton_nonempty x).ne_empty h
   · have h01 : (⟨0, le_rfl, zero_le_one⟩ : Icc (0 : ℝ) 1) ≠ ⟨1, zero_le_one, le_rfl⟩ :=
       fun heq ↦ zero_ne_one (congrArg Subtype.val heq)
     have h0 : (⟨0, le_rfl, zero_le_one⟩ : Icc (0 : ℝ) 1) = x := by

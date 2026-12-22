@@ -8,13 +8,12 @@ public import Mathlib.MeasureTheory.Integral.CircleIntegral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
 
-import PaperLib.Analysis.LocallyConvex.Bornological
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.Compact
 import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
+import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.MeasureTheory.Integral.Circle.Integral
 import TauCeti.Order.Interval.Finite
 
@@ -75,19 +74,15 @@ variable {E : Type*} [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalarTow
 /-- Every Hausdorff locally convex complex vector space has a separating continuous complex dual. -/
 theorem separatingDual_complex [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul ℂ E] [LocallyConvexSpace ℝ E] [T1Space E] :
-    SeparatingDual ℂ E := by
-  have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul ℂ
-  refine ⟨fun x hx ↦ ?_⟩
-  obtain ⟨ℓ, hℓ⟩ := RCLike.geometric_hahn_banach_point_point (𝕜 := ℂ) hx
-  refine ⟨ℓ, fun h0 ↦ ?_⟩
-  simp [h0] at hℓ
+    SeparatingDual ℂ E :=
+  TauCeti.instSeparatingDualOfLocallyConvexSpace
 
 /-- Every locally convex complex vector space is polynormable over `ℂ`. -/
 theorem polynormableSpace_complex [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul ℂ E] [LocallyConvexSpace ℝ E] :
     PolynormableSpace ℂ E := by
   have : ContinuousSMul ℝ E := IsScalarTower.continuousSMul ℂ
-  have : LocallyConvexSpace ℂ E := LocallyConvexSpace.of_real
+  have : LocallyConvexSpace ℂ E := TauCeti.locallyConvexSpace_RCLike_iff.mpr inferInstance
   infer_instance
 
 /-- In a complex topological vector space, quasi-completeness over `ℂ` implies quasi-completeness
@@ -101,9 +96,8 @@ theorem quasiCompleteSpace_real_of_complex [UniformSpace E] [ContinuousSMul ℂ 
 agree under all continuous complex linear functionals. -/
 theorem eq_iff_forall_strongDual [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousSMul ℂ E] [LocallyConvexSpace ℝ E] [T1Space E] {x y : E} :
-    x = y ↔ ∀ ℓ : StrongDual ℂ E, ℓ x = ℓ y := by
-  have : SeparatingDual ℂ E := separatingDual_complex
-  exact SeparatingDual.eq_iff_forall_dual_eq
+    x = y ↔ ∀ ℓ : StrongDual ℂ E, ℓ x = ℓ y :=
+  SeparatingDual.eq_iff_forall_dual_eq
 
 end BasicProperties
 
@@ -380,7 +374,7 @@ private lemma cauchySeq_dyadicRiemannSum {g : ℝ → E} {a b : ℝ} (hab : a �
     (hg : ContinuousOn g (Icc a b)) :
     CauchySeq (dyadicRiemannSum g a b) := by
   have : PolynormableSpace ℂ E := polynormableSpace_complex
-  have hws : WithSeminorms (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.1) :=
+  have hws : WithSeminorms (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.val) :=
     PolynormableSpace.withSeminorms ℂ E
   have huc : UniformContinuousOn g (Icc a b) :=
     isCompact_Icc.uniformContinuousOn_of_continuous hg
@@ -395,7 +389,7 @@ private lemma cauchySeq_dyadicRiemannSum {g : ℝ → E} {a b : ℝ} (hab : a �
   · refine ⟨0, fun m _ n _ ↦ hVU ?_⟩
     simp [dyadicRiemannSum, mem_of_mem_nhds hV]
   have hba : 0 < b - a := sub_pos.2 hlt
-  let P : Seminorm ℂ E := s.sup (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.1)
+  let P : Seminorm ℂ E := s.sup (fun p : {p : Seminorm ℂ E // Continuous p} ↦ p.val)
   have hP_ball : P.ball 0 (r / (3 * (b - a))) ∈ 𝓝 (0 : E) := by
     refine hws.hasBasis.mem_of_mem ?_
     rw [SeminormFamily.basisSets_iff]

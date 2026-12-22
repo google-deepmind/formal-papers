@@ -2,8 +2,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 
-import PaperLib.Probability.Martingale.Transform.Basic
-import PaperLib.Probability.Martingale.Transform.Isometry
+import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -65,6 +64,11 @@ sharpness witnesses on the fair-coin probability space over `Bool`.
   `ProbabilityTheory.exists_isAdmissibleStoppingTime`,
   `ProbabilityTheory.exists_not_isAdmissibleStoppingTime`: sharpness and non-vacuity witnesses on
   `Bool`.
+
+## References
+
+* Krzysztof J. Szajowski, *Sequential selections with minimization of failure*, arXiv:2205.09754
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -413,9 +417,8 @@ theorem supermartingale_stoppedProcess_snellEnvelope [SigmaFiniteFiltration μ �
   rw [heq]
   refine ⟨fun k ↦ (stronglyMeasurable_snellEnvelope hZ_meas (min_le_right k N)).mono
       (ℱ.mono (min_le_left k N)),
-    fun i j hij ↦ ?_,
+    fun {i j} hij ↦ ?_,
     fun k ↦ integrable_snellEnvelope hZ_int (min_le_right k N)⟩
-  beta_reduce
   rcases le_or_gt i N with hiN | hNi
   · rw [min_eq_left hiN]
     exact condExp_snellEnvelope_ae_le hZ_meas hZ_int (le_min hij hiN) (min_le_right j N)
@@ -449,7 +452,7 @@ theorem snellEnvelope_ae_le_of_supermartingale {Z Y : ℕ → Ω → ℝ} {N : �
     (hZY : ∀ k ≤ N, Z k ≤ᵐ[μ] Y k) {k : ℕ} (hk : k ≤ N) :
     snellEnvelope Z ℱ μ N k ≤ᵐ[μ] Y k :=
   snellEnvelope_ae_le_of_dom hZ_int (fun j _ ↦ hY.integrable j) hZY
-    (fun j _ ↦ hY.2.1 j (j + 1) (Nat.le_succ j)) hk
+    (fun j _ ↦ hY.condExp_ae_le (Nat.le_succ j)) hk
 
 end SupermartingaleAndMinimality
 
@@ -780,6 +783,22 @@ end BellmanOptimality
 
 section Witnesses
 
+private def fairCoinFiltration : Filtration ℕ (inferInstance : MeasurableSpace Bool) where
+  seq := fun n ↦ if n = 0 then ⊥ else ⊤
+  mono' := by
+    intro i j hij
+    dsimp only
+    split_ifs with hi hj
+    · exact le_rfl
+    · exact bot_le
+    · omega
+    · exact le_rfl
+  le' := fun _ _ _ ↦ trivial
+
+private lemma fairCoinFiltration_zero : fairCoinFiltration 0 = ⊥ := rfl
+
+private lemma fairCoinFiltration_succ (n : ℕ) : fairCoinFiltration (n + 1) = ⊤ := rfl
+
 private lemma stronglyAdapted_fairCoinFiltration {Z : ℕ → Bool → ℝ} (c : ℝ)
     (hZ0 : ∀ b, Z 0 b = c) : StronglyAdapted fairCoinFiltration Z := fun k ↦ by
   cases k with
@@ -913,7 +932,7 @@ theorem exists_not_isAdmissibleStoppingTime :
   have hset : {b : Bool | τ b ≤ (0 : WithTop ℕ)} = {true} := by ext b; cases b <;> simp [τ]
   rw [fairCoinFiltration_zero, hset] at h0
   rcases MeasurableSpace.measurableSet_bot_iff.mp h0 with hemp | huniv
-  · exact Set.singleton_ne_empty true hemp
+  · exact (Set.singleton_nonempty true).ne_empty hemp
   · exact absurd (huniv ▸ Set.mem_univ false : false ∈ ({true} : Set Bool)) (by simp)
 
 end Witnesses

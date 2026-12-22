@@ -30,6 +30,12 @@ meet-density of open elements (`eq_sInf_isOpen`), directed compactness
   `Order.CanonicalExtension.isClosed_sInf`, `Order.CanonicalExtension.isOpen_sSup`,
   `Order.CanonicalExtension.inf_isClosed_le_isOpen_iff`,
   `Order.CanonicalExtension.isClosed_le_sup_isOpen_iff`: closure laws and binary compactness.
+
+## References
+
+* Andrea De Domenico, Ali Farjami, Krishna Manoorkar, Alessandra Palmigiano, Mattia Panettiere,
+  et al., *Obligations and permissions, algebraically*, arXiv:2403.03148 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

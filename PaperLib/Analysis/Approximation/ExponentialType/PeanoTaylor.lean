@@ -43,6 +43,11 @@ differentiability from `ContDiffAt ℝ 2`.
   `Real.iteratedDeriv_two_quarticOscillation`, `Real.not_contDiffAt_two_quarticOscillation`:
   the benchmark function `t ↦ t ^ 4 * Real.sin (1 / t)` possessing a classical second derivative
   at `0` while failing to be `C^2` at `0`.
+
+## References
+
+* Ulrich Abel, *Simultaneous approximation by operators of exponential type*, arXiv:2309.09099
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -39,6 +39,12 @@ non-periodicity for incommensurable frequencies.
   `ODE.periodic_floquetMode_of_im_div_rat`, `ODE.hasBohrFourierCoeff_re_exp_I_mul_periodic`,
   `ODE.not_isPosPeriodic_re_exp_I_mul_of_irrational`: rational subharmonics and irrational
   quasiperiodic non-periodicity.
+
+## References
+
+* Helen E. Read, Giada Risso, Adel Djellouli, Katia Bertoldi, Arnaud Lazarus, *Wave-number
+  lock-in in buckled elastic structures: an analogue to parametric instabilities*,
+  arXiv:2509.01805 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -395,14 +401,14 @@ private theorem tendsto_bohrMean_complex_of_periodic_res {T : ℝ} (hT : 0 < T) 
 For `T > 0` (`[Fact (0 < T)]`), `Ω = 2π / T`, continuous `T`-periodic `r : ℝ → ℂ`, and
 `Irrational (ω / Ω)`, the Bohr–Fourier coefficient of `ξ ↦ (exp (I * ω * ξ) * r ξ).re` at
 frequency `ω + h * Ω` (`h : ℤ`) equals
-`(1 / 2) * fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h`. -/
+`(1 / 2) * AddCircle.fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h`. -/
 theorem hasBohrFourierCoeff_re_exp_I_mul_periodic {T : ℝ} [hT : Fact (0 < T)] {Ω ω : ℝ}
     (hΩ : Ω = 2 * Real.pi / T) {r : ℝ → ℂ} (hr : Continuous r)
     (hper : Function.Periodic r T) (hirr : Irrational (ω / Ω)) (h : ℤ) :
     Real.HasBohrFourierCoeff
       (fun ξ ↦ (Complex.exp (Complex.I * (ω : ℂ) * (ξ : ℂ)) * r ξ).re)
       (ω + (h : ℝ) * Ω)
-      ((1 / 2 : ℂ) * fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h) := by
+      ((1 / 2 : ℂ) * AddCircle.fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h) := by
   have hT_pos : 0 < T := hT.out
   have hΩ_pos : 0 < Ω := hΩ ▸ div_pos Real.two_pi_pos hT_pos
   have hmean1 := tendsto_bohrMean_complex_of_periodic_res hT_pos hr hper (μ := (h : ℝ) * Ω)
@@ -418,10 +424,10 @@ theorem hasBohrFourierCoeff_re_exp_I_mul_periodic {T : ℝ} [hT : Fact (0 < T)] 
   dsimp only [Function.comp_def] at hmean2
   have hfc_eq : (T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T,
       r t * Complex.exp (-(Complex.I * (((h : ℝ) * Ω : ℝ) : ℂ) * (t : ℂ))) =
-      fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h := by
-    rw [fourierCoeff_eq_intervalIntegral _ h 0, zero_add, Complex.real_smul, one_div]
+      AddCircle.fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h := by
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral _ h 0, zero_add, Complex.real_smul, one_div]
     push_cast; congr 1; refine intervalIntegral.integral_congr fun t _ ↦ ?_
-    rw [hper.lift_coe t, smul_eq_mul, fourier_coe_apply, hΩ]
+    rw [hper.lift_coe t, smul_eq_mul, AddCircle.fourier_coe_apply, hΩ]
     have harg : 2 * (Real.pi : ℂ) * Complex.I * ((-h : ℤ) : ℂ) * (t : ℂ) / (T : ℂ) =
         -(Complex.I * (((h : ℝ) * (2 * Real.pi / T) : ℝ) : ℂ) * (t : ℂ)) := by
       push_cast; field_simp [Complex.ofReal_ne_zero.mpr hT_pos.ne']
@@ -467,8 +473,8 @@ theorem not_isPosPeriodic_re_exp_I_mul_of_irrational {T : ℝ} [hT : Fact (0 < T
     (hΩ : Ω = 2 * Real.pi / T) {r : ℝ → ℂ} (hr : Continuous r)
     (hper : Function.Periodic r T) (hirr : Irrational (ω / Ω))
     (htwo : ∃ h₁ h₂ : ℤ, h₁ ≠ h₂ ∧
-      fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h₁ ≠ 0 ∧
-      fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h₂ ≠ 0) :
+      AddCircle.fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h₁ ≠ 0 ∧
+      AddCircle.fourierCoeff (fun z : AddCircle T ↦ hper.lift z) h₂ ≠ 0) :
     ¬ Function.IsPosPeriodic
         (fun ξ : ℝ ↦ (Complex.exp (Complex.I * (ω : ℂ) * (ξ : ℂ)) * r ξ).re) := by
   obtain ⟨h₁, h₂, hne, hc₁, hc₂⟩ := htwo

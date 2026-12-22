@@ -44,6 +44,11 @@ quadratic and sharpness witnesses.
   `Convex.logJensen_windowedInfIoi_le`, `Convex.lintegral_convex_windowedEssInfIoi_le`
 * `Convex.logJensen_sq_const_one_witness`, `Convex.logJensen_sharpness_map_zero_ne_zero`,
   `Convex.logJensen_sharpness_sqrt_not_convex`
+
+## References
+
+* A. A. Kon'kov, *On blow-up conditions for solutions of differential inequalities with
+  $\varphi$-Laplacian*, arXiv:2212.13493 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,7 +150,7 @@ theorem summable_subtype_comp_of_convexOn_Ici {H : ℝ → ℝ}
     (hH_nonneg : ∀ x, 0 ≤ x → 0 ≤ H x) (s : Set ℕ) {a : ℕ → ℝ}
     (ha : ∀ i ∈ s, 0 ≤ a i) (hsum : Summable (fun i : s ↦ a i)) :
     Summable (fun i : s ↦ H (a i)) :=
-  summable_comp_of_convexOn_Ici hconv hH0 hH_nonneg (fun i ↦ ha i.1 i.2) hsum
+  summable_comp_of_convexOn_Ici hconv hH0 hH_nonneg (fun i ↦ ha i.val i.property) hsum
 
 /-- Subseries superadditivity `(∑' i : s, H (a i)) ≤ H (∑' i : s, a i)` over `s : Set ℕ` for
 zero-anchored nonnegative convex `H` on `[0, +∞)`. -/
@@ -154,7 +159,7 @@ theorem tsum_subtype_comp_le_of_convexOn_Ici {H : ℝ → ℝ}
     (hH_nonneg : ∀ x, 0 ≤ x → 0 ≤ H x) (s : Set ℕ) {a : ℕ → ℝ}
     (ha : ∀ i ∈ s, 0 ≤ a i) (hsum : Summable (fun i : s ↦ a i)) :
     (∑' i : s, H (a i)) ≤ H (∑' i : s, a i) :=
-  tsum_comp_le_of_convexOn_Ici hconv hH0 hH_nonneg (fun i ↦ ha i.1 i.2) hsum
+  tsum_comp_le_of_convexOn_Ici hconv hH0 hH_nonneg (fun i ↦ ha i.val i.property) hsum
 
 /-- Canonical monotone lift of `H : ℝ → ℝ` from `[0, +∞)` to `ℝ≥0∞`,
 `ennrealConvexLift H z = ⨆ (x ≥ 0) (_ : ENNReal.ofReal x ≤ z), ENNReal.ofReal (H x)`. -/

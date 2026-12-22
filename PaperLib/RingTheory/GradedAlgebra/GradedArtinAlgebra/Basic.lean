@@ -19,7 +19,9 @@ import Mathlib.RingTheory.HopkinsLevitzki
 import TauCeti.Algebra.Category.ModuleCat.KrullSchmidt
 import TauCeti.Algebra.Module.Projective.Local
 import TauCeti.Algebra.Module.Submodule.Superfluous
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Elementary
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Opposite
 import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
@@ -231,8 +233,8 @@ instance instGradedMonoidEndGrading (M : GradedModuleCat.{u} 𝒜) :
 
 private def endGradingEquivHomShift (M : GradedModuleCat.{u} 𝒜) (i : ℤ) :
     endGrading M i ≃ₗ[R] (M ⟶ M.shiftObj (-i)) where
-  toFun f := ofHom f.1 <| by
-    rw [_root_.LinearMap.isHomogeneous_shiftObj_iff, zero_sub, neg_neg]; exact f.2
+  toFun f := ofHom f.val <| by
+    rw [_root_.LinearMap.isHomogeneous_shiftObj_iff, zero_sub, neg_neg]; exact f.property
   invFun g := ⟨g.hom, by simpa only [mem_endGrading_iff, neg_neg] using
     isHomogeneous_hom_to_shiftRing M M g⟩
   left_inv _ := Subtype.ext rfl
@@ -242,7 +244,7 @@ private def endGradingEquivHomShift (M : GradedModuleCat.{u} 𝒜) (i : ℤ) :
 
 private def endRingEquivEndGradingZero (M : GradedModuleCat.{u} 𝒜) : End M ≃+* endGrading M 0 where
   toFun f := ⟨f.asHom.hom, f.asHom.isHomogeneous⟩
-  invFun g := End.of (ofHom g.1 g.2)
+  invFun g := End.of (ofHom g.val g.property)
   left_inv _ := End.ext (hom_ext rfl)
   right_inv _ := Subtype.ext rfl
   map_mul' _ _ := Subtype.ext rfl
@@ -259,9 +261,9 @@ theorem isInternal_endGrading (M : GradedModuleCat.{u} 𝒜) [GradedAlgebra 𝒜
     | of i f =>
         classical rw [DirectSum.coeAddMonoidHom_of]; by_cases hij : i = j
         · subst i; simp only [DirectSum.of_apply, dite_true]
-          exact M.grading.homogeneousPartOfGradedSMul_eq_self M.grading 𝒜 f.1 j f.2
+          exact M.grading.homogeneousPartOfGradedSMul_eq_self M.grading 𝒜 f.val j f.property
         · simp only [DirectSum.of_apply, hij, dite_false, ZeroMemClass.coe_zero]
-          exact M.grading.homogeneousPartOfGradedSMul_eq_zero_of_ne M.grading 𝒜 f.1 f.2
+          exact M.grading.homogeneousPartOfGradedSMul_eq_zero_of_ne M.grading 𝒜 f.val f.property
             (Ne.symm hij)
     | add _ _ hx hy =>
         rw [map_add, M.grading.homogeneousPartOfGradedSMul_add, hx, hy, DirectSum.add_apply,
@@ -406,7 +408,8 @@ private lemma mul_degLe {dx dy : ℤ} {x y : A} (hx : DegLe 𝒜 dx x) (hy : Deg
   have : i ≤ dx := not_lt.1 fun hlt ↦ DFinsupp.mem_support_iff.1 hi (hx i hlt)
   have : j ≤ dy := not_lt.1 fun hlt ↦ DFinsupp.mem_support_iff.1 hj (hy j hlt)
   exact decompose_eq_zero_of_ne 𝒜
-    (SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 x i).2 (DirectSum.decompose 𝒜 y j).2)
+    (SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 x i).property
+      (DirectSum.decompose 𝒜 y j).property)
     (by omega)
 
 private def HasLeadingIn (J : Ideal A) (d : ℤ) (u : A) : Prop :=
@@ -455,7 +458,7 @@ private lemma mem_jacobson_of_hasLeadingIn (hJ : IsNilpotent (Ring.jacobson A))
     rw [← DirectSum.sum_support_decompose 𝒜 y, Finset.sum_mul]
     refine sum_mem fun i _ ↦ AddSubgroup.subset_closure ⟨i + d, ?_⟩
     rcases hu with ⟨hu_deg, r, hr, hur⟩
-    have hai : (DirectSum.decompose 𝒜 y i : A) ∈ 𝒜 i := (DirectSum.decompose 𝒜 y i).2
+    have hai : (DirectSum.decompose 𝒜 y i : A) ∈ 𝒜 i := (DirectSum.decompose 𝒜 y i).property
     exact ⟨SetLike.GradedMul.mul_mem hai hu_deg, _ * r,
       fun q hq ↦ mul_degLe 𝒜 (degLe_of_mem 𝒜 hai) hr q (by omega),
       mul_add _ u r ▸ (Ring.jacobson A).mul_mem_left _ hur⟩
@@ -473,7 +476,7 @@ theorem isHomogeneous_jacobson_of_isNilpotent (hJ : IsNilpotent (Ring.jacobson A
   intro x hx hcard p; by_cases hne : (DirectSum.decompose 𝒜 x).support.Nonempty
   · let d := (DirectSum.decompose 𝒜 x).support.max' hne
     let u : A := DirectSum.decompose 𝒜 x d; let r : A := x - u
-    have hu_mem : u ∈ 𝒜 d := (DirectSum.decompose 𝒜 x d).2
+    have hu_mem : u ∈ 𝒜 d := (DirectSum.decompose 𝒜 x d).property
     have hr_apply (q : ℤ) :
         DirectSum.decompose 𝒜 r q = if q = d then 0 else DirectSum.decompose 𝒜 x q := by
       rw [DirectSum.decompose_sub, DirectSum.sub_apply]; split_ifs with hqd
@@ -528,12 +531,12 @@ theorem exists_list_prod_eq_zero_of_isHomogeneous_mul (hfin : {i | 𝒜 i ≠ �
     by_contra hne; choose d hd using fun t ↦ (ha t).2
     let lF : List (Fin N) := List.finRange N
     have hfull : (lF.map a).prod = (List.ofFn a).prod := by rw [← List.ofFn_eq_map]
-    let s : Fin (N + 1) → ℤ := fun m ↦ ((lF.take m.1).map d).sum
+    let s : Fin (N + 1) → ℤ := fun m ↦ ((lF.take m.val).map d).sum
     have hs_mem : ∀ m : Fin (N + 1), s m ∈ Finset.Icc (-(B : ℤ)) B := fun m ↦ by
-      have hpre_ne : ((lF.take m.1).map a).prod ≠ 0 := fun h0 ↦ hne <| by
-        rw [← hfull, ← List.take_append_drop m.1 lF, List.map_append, List.prod_append, h0,
+      have hpre_ne : ((lF.take m.val).map a).prod ≠ 0 := fun h0 ↦ hne <| by
+        rw [← hfull, ← List.take_append_drop m.val lF, List.map_append, List.prod_append, h0,
           zero_mul]
-      have hpre_mem := SetLike.list_prod_map_mem_graded (A := 𝒜) (lF.take m.1) d a fun j _ ↦ hd j
+      have hpre_mem := SetLike.list_prod_map_mem_graded (A := 𝒜) (lF.take m.val) d a fun j _ ↦ hd j
       exact Finset.mem_Icc.2
         (hB (s m) fun hb0 ↦ hpre_ne (by rwa [hb0, Submodule.mem_bot] at hpre_mem))
     have hcard_lt : (Finset.Icc (-(B : ℤ)) B).card * k <
@@ -545,18 +548,18 @@ theorem exists_list_prod_eq_zero_of_isHomogeneous_mul (hfin : {i | 𝒜 i ≠ �
       (fun m _ ↦ hs_mem m) hcard_lt
     let F := Finset.filter (fun m : Fin (N + 1) ↦ s m = v) Finset.univ
     let emb := F.orderEmbOfFin rfl
-    let idx : Fin (k + 1) → ℕ := fun r ↦ (emb ⟨r.1, lt_of_lt_of_le r.2 hfib⟩).1
+    let idx : Fin (k + 1) → ℕ := fun r ↦ (emb ⟨r.val, lt_of_lt_of_le r.isLt hfib⟩).val
     have hidx_strict : ∀ r : Fin k, idx r.castSucc < idx r.succ := fun r ↦
       Fin.lt_def.1 (emb.strictMono (by simp [Fin.lt_def]))
     have hidx_val : ∀ r : Fin (k + 1), ((lF.take (idx r)).map d).sum = v := fun r ↦
-      (Finset.mem_filter.1 (F.orderEmbOfFin_mem rfl ⟨r.1, lt_of_lt_of_le r.2 hfib⟩)).2
+      (Finset.mem_filter.1 (F.orderEmbOfFin_mem rfl ⟨r.val, lt_of_lt_of_le r.isLt hfib⟩)).2
     let sl : Fin k → List (Fin N) :=
       fun j ↦ (lF.drop (idx j.castSucc)).take (idx j.succ - idx j.castSucc)
     let u : Fin k → A := fun j ↦ ((sl j).map a).prod
     have hu_mem : ∀ j : Fin k, u j ∈ L ∧ u j ∈ 𝒜 0 := fun j ↦ by
       have hj_lt := hidx_strict j
       have hj_le : idx j.succ ≤ N := Nat.le_of_lt_succ
-        (emb ⟨j.1 + 1, lt_of_lt_of_le (Nat.add_lt_add_right j.2 1) hfib⟩).2
+        (emb ⟨j.val + 1, lt_of_lt_of_le (Nat.add_lt_add_right j.isLt 1) hfib⟩).isLt
       have hsl_len : (sl j).length = idx j.succ - idx j.castSucc := by
         simp [sl, lF, List.length_finRange]; omega
       have huL : u j ∈ L := list_prod_mem_of_ne_nil hmul
@@ -590,7 +593,7 @@ theorem exists_list_prod_eq_zero_of_isHomogeneous_mul (hfin : {i | 𝒜 i ≠ �
     fun g hg ↦ list_prod_eq_zero_of_mem_closure hS_prod g fun j ↦ ?_⟩
   rw [← DirectSum.sum_support_decompose 𝒜 (g j)]
   exact sum_mem fun p _ ↦ AddSubgroup.subset_closure
-    ⟨hL p (hg j), p, (DirectSum.decompose 𝒜 (g j) p).2⟩
+    ⟨hL p (hg j), p, (DirectSum.decompose 𝒜 (g j) p).property⟩
 
 /-- **Pigeonhole nilpotency for homogeneous left ideals**: any homogeneous left ideal `L` of a
 finitely supported `ℤ`-graded algebra `A` with nilpotent `L ∩ 𝒜 0` is nilpotent and
@@ -648,7 +651,7 @@ theorem isLocalRing_and_mem_jacobson_of_isLocalRing_gradeZero (hfin : {i | 𝒜 
   have hnonunit_opp : ∀ {d : ℤ}, d ≠ 0 → ∀ {x y : A} (hx : x ∈ 𝒜 d) (hy : y ∈ 𝒜 (-d)),
       ¬ IsUnit (⟨x * y, by simpa using SetLike.GradedMul.mul_mem hx hy⟩ : 𝒜 0) := by
     rintro d hd x y hx hy ⟨v, hv⟩; let v_inv : 𝒜 0 := ↑v⁻¹
-    have hwx : (v_inv : A) * x ∈ 𝒜 d := by simpa using SetLike.GradedMul.mul_mem v_inv.2 hx
+    have hwx : (v_inv : A) * x ∈ 𝒜 d := by simpa using SetLike.GradedMul.mul_mem v_inv.property hx
     have hwxy : ((v_inv : A) * x) * y = 1 := by
       have hval := congrArg (Subtype.val : 𝒜 0 → A) (Units.inv_mul v)
       rw [SetLike.GradeZero.coe_mul, SetLike.GradeZero.coe_one, hv] at hval
@@ -678,24 +681,25 @@ theorem isLocalRing_and_mem_jacobson_of_isLocalRing_gradeZero (hfin : {i | 𝒜 
         · subst hp0
           rw [show DirectSum.decompose 𝒜 ((DirectSum.decompose 𝒜 a 0 : A) * z) 0 =
             DirectSum.decompose 𝒜 a 0 * DirectSum.decompose 𝒜 z 0 from Subtype.ext
-              (DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 (DirectSum.decompose 𝒜 a 0).2)]
+              (DirectSum.coe_decompose_mul_of_left_mem_zero 𝒜 (DirectSum.decompose 𝒜 a 0).property)]
           exact (Ring.jacobson (𝒜 0)).mul_mem_left _ hz
         · have hmem0 : (DirectSum.decompose 𝒜 a p : A) *
               (DirectSum.decompose 𝒜 z (-p) : A) ∈ 𝒜 0 := by
-            simpa using SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 a p).2
-              (DirectSum.decompose 𝒜 z (-p)).2
+            simpa using SetLike.GradedMul.mul_mem (DirectSum.decompose 𝒜 a p).property
+              (DirectSum.decompose 𝒜 z (-p)).property
           have hcoe := DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 (b := z) (j := -p)
-            (DirectSum.decompose 𝒜 a p).2
+            (DirectSum.decompose 𝒜 a p).property
           rw [add_neg_cancel] at hcoe
           rw [show DirectSum.decompose 𝒜 ((DirectSum.decompose 𝒜 a p : A) * z) 0 =
             ⟨_, hmem0⟩ from Subtype.ext hcoe]
           exact mem_jacobson_of_not_isUnit
-            (hnonunit_opp hp0 (DirectSum.decompose 𝒜 a p).2 (DirectSum.decompose 𝒜 z (-p)).2) }
+            (hnonunit_opp hp0 (DirectSum.decompose 𝒜 a p).property (DirectSum.decompose 𝒜 z
+              (-p)).property) }
   have hI_hom : I.IsHomogeneous 𝒜 := fun p z hz ↦ by
     change DirectSum.decompose 𝒜 (DirectSum.decompose 𝒜 z p : A) 0 ∈ Ring.jacobson (𝒜 0)
     by_cases hp0 : p = 0
-    · subst hp0; rwa [decompose_eq_same 𝒜 (DirectSum.decompose 𝒜 z 0).2]
-    · rw [decompose_eq_zero_of_ne 𝒜 (DirectSum.decompose 𝒜 z p).2 hp0]
+    · subst hp0; rwa [decompose_eq_same 𝒜 (DirectSum.decompose 𝒜 z 0).property]
+    · rw [decompose_eq_zero_of_ne 𝒜 (DirectSum.decompose 𝒜 z p).property hp0]
       exact (Ring.jacobson (𝒜 0)).zero_mem
   have hpow : ∀ (m : ℕ) (f : Fin m → A), (∀ j, f j ∈ I ∧ f j ∈ 𝒜 0) →
       ∃ w ∈ Ring.jacobson (𝒜 0) ^ m, (w : A) = (List.ofFn f).prod := by
@@ -713,12 +717,13 @@ theorem isLocalRing_and_mem_jacobson_of_isLocalRing_gradeZero (hfin : {i | 𝒜 
     (isNilpotent_and_le_jacobson_of_isHomogeneous_leftIdeal 𝒜 hfin hI_hom ⟨k, fun f hf ↦ by
       obtain ⟨w, hw, hweq⟩ := hpow k f hf; rw [hk, Ideal.zero_eq_bot, Submodule.mem_bot] at hw
       rw [← hweq, hw, ZeroMemClass.coe_zero]⟩).2
-  let incl : 𝒜 0 →* A := { toFun x := x.1, map_one' := rfl, map_mul' _ _ := rfl }
+  let incl : 𝒜 0 →* A := { toFun x := x.val, map_one' := rfl, map_mul' _ _ := rfl }
   have isUnit_of_degZero {z : A} (hz : IsUnit (DirectSum.decompose 𝒜 z 0)) : IsUnit z := by
     obtain ⟨v, hv⟩ := hz
     have hdiff : z - (v : A) ∈ Ring.jacobson A := hI_le <| by
       change DirectSum.decompose 𝒜 (z - (v : A)) 0 ∈ Ring.jacobson (𝒜 0)
-      rw [DirectSum.decompose_sub, DirectSum.sub_apply, ← hv, decompose_eq_same 𝒜 (v : 𝒜 0).2,
+      rw [DirectSum.decompose_sub, DirectSum.sub_apply, ← hv,
+        decompose_eq_same 𝒜 (v : 𝒜 0).property,
         sub_self]
       exact (Ring.jacobson (𝒜 0)).zero_mem
     exact isUnit_of_map_unit (Ideal.Quotient.mk (Ring.jacobson A)) z
@@ -784,7 +789,7 @@ theorem isHomogeneous_jacobson (X : GradedModuleCat.{u} 𝒜) :
     have hf : LinearMap.IsHomogeneous (Algebra.lsmul R R X (DirectSum.decompose 𝒜 a i : Λ))
         X.grading.piece X.grading.piece i :=
       LinearMap.isHomogeneous_def.2 fun _ _ hy ↦ by
-        simpa [add_comm] using SetLike.GradedSMul.smul_mem (DirectSum.decompose 𝒜 a i).2 hy
+        simpa [add_comm] using SetLike.GradedSMul.smul_mem (DirectSum.decompose 𝒜 a i).property hy
     have hmap := hf.map_decompose (p - i) x; rw [sub_add_cancel] at hmap
     simpa only [Algebra.lsmul_coe] using
       hmap ▸ Submodule.smul_mem_smul (hJ_hom i ha) Submodule.mem_top
@@ -931,7 +936,7 @@ theorem isLocalRing_moduleEnd_of_indecomposable (X : GradedModuleCat.{u} 𝒜) [
     (endRingEquivEndGradingZero X).toRingHom (endRingEquivEndGradingZero X).surjective
   have : Module.Finite R (endGrading X 0) := Module.Finite.equiv (endGradingEquivHomShift X 0).symm
   have : IsScalarTower R (endGrading X 0) (endGrading X 0) :=
-    ⟨fun r f g ↦ Subtype.ext (smul_mul_assoc r f.1 g.1)⟩
+    ⟨fun r f g ↦ Subtype.ext (smul_mul_assoc r f.val g.val)⟩
   have := IsArtinianRing.of_finite R (endGrading X 0)
   exact PaperLib.GradedAlgebra.isLocalRing_of_isArtinianRing_gradeZero (endGrading X)
     (finite_endGrading_ne_bot X)
@@ -1050,8 +1055,8 @@ theorem projective_iff_module_projective (P : GradedModuleCat.{u} 𝒜) :
   refine ⟨fun _ ↦ ?_, fun _ ↦ projective_of_module_projective P⟩
   let x : ∀ i : (Σ p : ℤ, P.grading.piece p), P.grading.piece i.1 := Sigma.snd
   have : Epi (freeLift x) := (epi_iff_surjective _).2 <| (freeLift_surjective_iff x).2 <| by
-    rw [show (Set.range fun i ↦ (x i : P)) = {y : P | ∃ p, y ∈ P.grading.piece p} by
-      ext y; simp [x], P.grading.span_setOf_exists_mem_piece_eq_top Λ]
+    classical rw [eq_top_iff]; intro y _; rw [← DirectSum.sum_support_decompose P.grading.piece y]
+    exact Submodule.sum_mem _ fun p _ ↦ Submodule.subset_span ⟨⟨p, _⟩, rfl⟩
   refine Module.Projective.of_split (Projective.factorThru (𝟙 P) (freeLift x)).hom
     (freeLift x).hom (LinearMap.ext fun z ↦ ?_)
   simpa only [hom_comp, LinearMap.comp_apply, hom_id, LinearMap.id_apply] using
@@ -1103,7 +1108,7 @@ theorem exists_graded_projectiveCover (X : GradedModuleCat.{u} 𝒜) [Module.Fin
       exact Submodule.sum_mem _ fun d _ ↦ hall d
     obtain ⟨d, hwd_rad⟩ := hex_deg
     let x : Q := DirectSum.decompose Q.grading.piece w d
-    have hx_deg : x ∈ Q.grading.piece d := (DirectSum.decompose Q.grading.piece w d).2
+    have hx_deg : x ∈ Q.grading.piece d := (DirectSum.decompose Q.grading.piece w d).property
     have hx_ker : x ∈ LinearMap.ker p.hom := p.isHomogeneous.isHomogeneous_ker d hw_ker
     have hex_i : ∃ i₀ : ι, (biproduct.π Y i₀).hom x ∉ Module.jacobson Λ (Y i₀) := by
       by_contra! hall; apply hwd_rad; change x ∈ Module.jacobson Λ Q
@@ -1152,8 +1157,8 @@ theorem exists_graded_projectiveCover (X : GradedModuleCat.{u} 𝒜) [Module.Fin
         by dsimp only [p']; rw [hom_comp, LinearMap.comp_apply, hz'_eq, hz'_p]⟩
     have hn_pos : 0 < n := hcard ▸ Fintype.card_pos_iff.2 ⟨i₀⟩
     exact ih (n - 1) (Nat.sub_lt hn_pos Nat.one_pos) (by simp [qpred, Fintype.card_subtype_compl,
-      hcard]) (Subtype.restrict qpred Y) p' (fun j ↦ hYfin j.1) (fun j ↦ hYproj j.1)
-      (fun j ↦ hYind j.1) hp'_epi
+      hcard]) (Subtype.restrict qpred Y) p' (fun j ↦ hYfin j.val) (fun j ↦ hYproj j.val)
+      (fun j ↦ hYind j.val) hp'_epi
 
 /-- **GG6 (Minimal graded projective presentations)**: every `Λ`-finite `X : GradedModuleCat 𝒜`
 admits `Λ`-finite graded projectives `P₁, P₀` and `f : P₁ ⟶ P₀`, `π : P₀ ⟶ X` such that
@@ -1199,7 +1204,7 @@ theorem gradedSupport_eq_empty_iff (X : GradedModuleCat.{u} 𝒜) :
   rw [← DirectSum.sum_support_decompose X.grading.piece (x - y)]
   refine Finset.sum_eq_zero fun p _ ↦ ?_
   have hp : X.grading.piece p = ⊥ := by by_contra hne; exact Set.notMem_empty p (h ▸ hne)
-  exact (Submodule.mem_bot R).1 (hp ▸ (DirectSum.decompose X.grading.piece (x - y) p).2)
+  exact (Submodule.mem_bot R).1 (hp ▸ (DirectSum.decompose X.grading.piece (x - y) p).property)
 
 /-- The graded length `ℓ_gr(X)` of an `R`-finite graded module `X`: `0` if `Subsingleton X`, and
 `(max(supp X) - min(supp X)).toNat + 1` otherwise (GG9). -/
@@ -1347,7 +1352,7 @@ theorem gradedLength_le_length_mul_gradedLengthAlg [Module.Finite R Λ] [GradedA
     have := ENat.toNat_le_of_le_natCast hle_K
     obtain ⟨r', x', d', hr', hd', hsup'⟩ := ihm (K - (Order.height U').toNat) (by omega) U' rfl
     exact ⟨r' + 1, Fin.cons z x', Fin.cons p₀ d', by omega,
-      Fin.cases (DirectSum.decompose X.grading.piece y p₀).2 hd',
+      Fin.cases (DirectSum.decompose X.grading.piece y p₀).property hd',
       by rw [Fin.range_cons, Submodule.span_insert, ← sup_assoc, hsup']⟩
   obtain ⟨r, x, d, hrK, hd, hspan_top⟩ := hgen_aux K ⊥ (by simp)
   rw [bot_sup_eq] at hspan_top
@@ -1372,30 +1377,30 @@ theorem gradedLength_le_length_mul_gradedLengthAlg [Module.Finite R Λ] [GradedA
         simpa [φ] using SetLike.GradedSMul.smul_mem ha (hd t)
     have h := hf.map_decompose (q - d t) a; rw [sub_add_cancel] at h; exact h.symm
   have hspan_prop : ∀ (P : Fin r → Prop),
-      let M := Submodule.span Λ (Set.range fun t : {t : Fin r // P t} ↦ x t.1)
+      let M := Submodule.span Λ (Set.range fun t : {t : Fin r // P t} ↦ x t.val)
       SetLike.IsHomogeneous X.grading.piece M ∧
         ∀ w ∈ M, ∀ q : ℤ, (DirectSum.decompose X.grading.piece w q : X) ≠ 0 →
           pmin ≤ q ∧ q ≤ pmax ∧ ∃ t : Fin r, P t ∧ α ≤ q - d t ∧ q - d t ≤ β := fun P ↦ by
     intro M
     have hsum_dec : ∀ (f : {t : Fin r // P t} →₀ Λ) (q : ℤ),
-        (DirectSum.decompose X.grading.piece (f.sum fun t a ↦ a • x t.1) q : X) =
-          ∑ t ∈ f.support, (DirectSum.decompose 𝒜 (f t) (q - d t.1) : Λ) • x t.1 := fun f q ↦ by
+        (DirectSum.decompose X.grading.piece (f.sum fun t a ↦ a • x t.val) q : X) =
+          ∑ t ∈ f.support, (DirectSum.decompose 𝒜 (f t) (q - d t.val) : Λ) • x t.val := fun f q ↦ by
       rw [Finsupp.sum, DirectSum.decompose_sum, DirectSum.sum_apply, Submodule.coe_sum]
-      exact Finset.sum_congr rfl fun t _ ↦ hdec_smul t.1 (f t) q
+      exact Finset.sum_congr rfl fun t _ ↦ hdec_smul t.val (f t) q
     refine ⟨fun q w hw ↦ ?_, fun w hw q hne ↦ ?_⟩
     · obtain ⟨f, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hw
       rw [hsum_dec]; exact M.sum_mem fun t _ ↦ M.smul_mem _ (Submodule.subset_span ⟨t, rfl⟩)
     · have hqsX : q ∈ sX := (finite_gradedSupport X).mem_toFinset.2 fun hb ↦
-        hne ((Submodule.mem_bot R).1 (hb ▸ (DirectSum.decompose X.grading.piece w q).2))
+        hne ((Submodule.mem_bot R).1 (hb ▸ (DirectSum.decompose X.grading.piece w q).property))
       obtain ⟨f, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hw; rw [hsum_dec] at hne
       obtain ⟨t, -, ht_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
-      have hsA_mem : q - d t.1 ∈ sA := (finite_gradedSupport (regular (𝒜 := 𝒜))).mem_toFinset.2
+      have hsA_mem : q - d t.val ∈ sA := (finite_gradedSupport (regular (𝒜 := 𝒜))).mem_toFinset.2
         fun hb ↦ ht_ne <| by
-          have hp_eq := congrFun (InternalGrading.ofDecomposition_piece 𝒜) (q - d t.1)
-          have h0 : (DirectSum.decompose 𝒜 (f t) (q - d t.1) : Λ) = 0 := (Submodule.mem_bot R).1
-            (by rw [← hb, hp_eq]; exact (DirectSum.decompose 𝒜 (f t) (q - d t.1)).2)
+          have hp_eq := congrFun (InternalGrading.ofDecomposition_piece 𝒜) (q - d t.val)
+          have h0 : (DirectSum.decompose 𝒜 (f t) (q - d t.val) : Λ) = 0 := (Submodule.mem_bot R).1
+            (by rw [← hb, hp_eq]; exact (DirectSum.decompose 𝒜 (f t) (q - d t.val)).property)
           rw [h0, zero_smul]
-      exact ⟨sX.min'_le q hqsX, sX.le_max' q hqsX, t.1, t.2, sA.min'_le _ hsA_mem,
+      exact ⟨sX.min'_le q hqsX, sX.le_max' q hqsX, t.val, t.property, sA.min'_le _ hsA_mem,
         sA.le_max' _ hsA_mem⟩
   let A_int : Fin r → ℤ := fun t ↦ max pmin (d t + α)
   let B_int : Fin r → ℤ := fun t ↦ min pmax (d t + β)
@@ -1404,8 +1409,8 @@ theorem gradedLength_le_length_mul_gradedLengthAlg [Module.Finite R Λ] [GradedA
     intro c hc; rw [Finset.mem_Ico] at hc; by_contra hnot
     simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_Ico, not_exists,
       not_and, not_lt] at hnot
-    let M₁ : Submodule Λ X := Submodule.span Λ (Set.range fun t : {t // B_int t ≤ c} ↦ x t.1)
-    let M₂ : Submodule Λ X := Submodule.span Λ (Set.range fun t : {t // c + 1 ≤ A_int t} ↦ x t.1)
+    let M₁ : Submodule Λ X := Submodule.span Λ (Set.range fun t : {t // B_int t ≤ c} ↦ x t.val)
+    let M₂ : Submodule Λ X := Submodule.span Λ (Set.range fun t : {t // c + 1 ≤ A_int t} ↦ x t.val)
     have hM₁ := hspan_prop (fun t ↦ B_int t ≤ c); have hM₂ := hspan_prop (fun t ↦ c + 1 ≤ A_int t)
     have hM₁_below : ∀ w ∈ M₁, ∀ q > c, (DirectSum.decompose X.grading.piece w q : X) = 0 :=
       fun w hw q hqc ↦ by
@@ -1461,8 +1466,6 @@ end GradedLength
 
 /-! ### 7. Concrete `[Nontrivial]` Witnesses -/
 
-section Witnesses
-
 /-- Concrete `[Nontrivial]` witness on trivially graded `ℚ`: the regular module is nontrivial,
 indecomposable, projective, of graded length `1`, `ModuleCat.of ℚ ℚ` is gradable, while the
 infinite-dimensional `[Nontrivial]` vector space `ModuleCat.of ℚ (ℕ →₀ ℚ)` is not gradable. -/
@@ -1491,7 +1494,5 @@ private theorem trivialGrading_rat_witness :
   have : Module.Finite ℚ (ℕ →₀ ℚ) := Module.Finite.equiv e.toLinearEquiv
   have := Module.Finite.finite_basis (Finsupp.basisSingleOne : Module.Basis ℕ ℚ _)
   exact not_finite ℕ
-
-end Witnesses
 
 end PaperLib.GradedModuleCat

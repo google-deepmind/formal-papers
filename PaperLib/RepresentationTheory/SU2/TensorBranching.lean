@@ -56,6 +56,12 @@ representation-level ballot branching law for $(\mathbb{C}^2)^{\otimes n}$:
 * `Sl2StarRep.nonempty_tensorPower_stdRep_equiv`,
   `Sl2StarRep.nonempty_tensorPower_symPower_one_equiv`: representation-level ballot branching
   isomorphisms in `Sl2StarRep`.
+
+## References
+
+* Julia Liebert, Federico Castillo, Jean-Philippe Labbé, Tomasz Maciazek, Christian Schilling,
+  *Solving one-body ensemble N-representability problems with spin*, arXiv:2412.01805 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -359,7 +365,7 @@ theorem finrank_eigenspace_spinHalfTensorSz (n : ℕ) (twoM : ℤ) :
       rw [Int.cast_sub, sub_mul, h, sub_self]
     exact (mul_eq_zero.mp hdiff).resolve_left (Int.cast_ne_zero.mpr (sub_ne_zero.mpr heq))
   let e : Module.End.eigenspace ((2 : ℂ) • spinHalfTensorSz n) (twoM : ℂ) ≃ₗ[ℂ] (S → ℂ) :=
-    { toFun := fun v σ ↦ v.1 σ.1
+    { toFun := fun v σ ↦ v.val σ.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun f ↦
@@ -368,7 +374,7 @@ theorem finrank_eigenspace_spinHalfTensorSz (n : ℕ) (twoM : ℤ) :
       left_inv := fun v ↦ Subtype.ext <| PiLp.ext fun σ ↦ by
         by_cases hs : ((n : ℤ) - 2 * (countDown σ : ℤ)) = twoM
         · simp [hs]
-        · simp [hs, (hmem v.1).mp v.2 σ hs]
+        · simp [hs, (hmem v.val).mp v.property σ hs]
       right_inv := fun f ↦ funext fun ⟨σ, hs⟩ ↦ by simp [hs] }
   rw [e.finrank_eq, Module.finrank_fintype_fun_eq_card]
   split_ifs with hpar
@@ -621,7 +627,7 @@ private theorem continuous_stdTensorPowerModel (n : ℕ) : Continuous (stdTensor
       | @insert i t hi ihp =>
           simp only [Finset.prod_insert hi]
           refine Continuous.mul ?_ ihp
-          exact (continuous_apply (τ i)).comp ((continuous_apply (σ i)).comp continuous_subtype_val)
+          exact (continuous_apply (τ i)).comp ((continuous_apply (σ i)).comp continuous_subtypeVal)
 
 private noncomputable def stdTensorPowerEquiv (n : ℕ) :
     (Representation.tensorPower
@@ -630,7 +636,7 @@ private noncomputable def stdTensorPowerEquiv (n : ℕ) :
   let b := Basis.piTensorProduct fun _ : Fin n ↦ Pi.basisFun ℂ (Fin 2)
   let e := b.equiv (EuclideanSpace.basisFun (Fin n → Fin 2) ℂ).toBasis (Equiv.refl _)
   Representation.Equiv.mk e fun g ↦ b.ext fun τ ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     have hL : (Representation.tensorPower
         ((TauCeti.stdRep ℂ 2).comp toGL : Representation ℂ SU2 _) n g) (b τ) =
         ∑ σ : Fin n → Fin 2,
@@ -704,7 +710,7 @@ private noncomputable def directSumSymPowerCongr {ι : Type*} [DecidableEq ι] (
     fun g ↦ DirectSum.linearMap_ext ℂ fun i ↦ LinearMap.ext fun v ↦ by
       have hi := LinearMap.congr_fun
         ((symPowerModelEquiv (d i)).toIntertwiningMap.isIntertwining' g) v
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_ofLinearMap,
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_ofLinearMap,
         Representation.directSum_apply, DirectSum.lmap_lof]
       exact congrArg (DirectSum.lof ℂ ι (fun j ↦ EuclideanSpace ℂ (Fin (d j + 1))) i) hi
 

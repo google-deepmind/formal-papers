@@ -80,6 +80,8 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   ISBN 978-0-387-94269-8, doi:10.1007/978-1-4612-5350-1.
 - D. D. Anderson and M. Winders, *Idealization of a Module*, J. Commut. Algebra **1** (2009),
   no. 1, 3–56, doi:10.1216/jca-2009-1-1-3.
+* Reza Nikandish, *Ideal Structures in Idealizations and Cardinalities of Annihilating Ideals*,
+  arXiv:2609.25157 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -150,34 +152,34 @@ theorem smul_mem_kerSubmodule (J : Ideal (TrivSqZeroExt D M)) {d : D}
 `inl d + inr m ∈ J`. -/
 @[expose] noncomputable def idealGraphHom (J : Ideal (TrivSqZeroExt D M)) :
     projIdeal J →ₗ[D] (M ⧸ kerSubmodule J) where
-  toFun d := Submodule.Quotient.mk (Classical.choose (mem_projIdeal_iff.mp d.2))
+  toFun d := Submodule.Quotient.mk (Classical.choose (mem_projIdeal_iff.mp d.property))
   map_add' d₁ d₂ := by
-    have h1 := Classical.choose_spec (mem_projIdeal_iff.mp d₁.2)
-    have h2 := Classical.choose_spec (mem_projIdeal_iff.mp d₂.2)
-    have h12 := Classical.choose_spec (mem_projIdeal_iff.mp (d₁ + d₂).2)
+    have h1 := Classical.choose_spec (mem_projIdeal_iff.mp d₁.property)
+    have h2 := Classical.choose_spec (mem_projIdeal_iff.mp d₂.property)
+    have h12 := Classical.choose_spec (mem_projIdeal_iff.mp (d₁ + d₂).property)
     rw [← Submodule.Quotient.mk_add, Submodule.Quotient.eq, mem_kerSubmodule_iff]
-    have hsub : (inr (Classical.choose (mem_projIdeal_iff.mp (d₁ + d₂).2) -
-        (Classical.choose (mem_projIdeal_iff.mp d₁.2) +
-          Classical.choose (mem_projIdeal_iff.mp d₂.2))) : TrivSqZeroExt D M) =
-        (inl (d₁ + d₂).1 + inr (Classical.choose (mem_projIdeal_iff.mp (d₁ + d₂).2))) -
-          ((inl d₁.1 + inr (Classical.choose (mem_projIdeal_iff.mp d₁.2))) +
-            (inl d₂.1 + inr (Classical.choose (mem_projIdeal_iff.mp d₂.2)))) := by
+    have hsub : (inr (Classical.choose (mem_projIdeal_iff.mp (d₁ + d₂).property) -
+        (Classical.choose (mem_projIdeal_iff.mp d₁.property) +
+          Classical.choose (mem_projIdeal_iff.mp d₂.property))) : TrivSqZeroExt D M) =
+        (inl (d₁ + d₂).val + inr (Classical.choose (mem_projIdeal_iff.mp (d₁ + d₂).property))) -
+          ((inl d₁.val + inr (Classical.choose (mem_projIdeal_iff.mp d₁.property))) +
+            (inl d₂.val + inr (Classical.choose (mem_projIdeal_iff.mp d₂.property)))) := by
       ext <;> simp
     rw [hsub]
     exact J.sub_mem h12 (J.add_mem h1 h2)
   map_smul' a d := by
-    have h1 := Classical.choose_spec (mem_projIdeal_iff.mp d.2)
-    have had := Classical.choose_spec (mem_projIdeal_iff.mp (a • d).2)
+    have h1 := Classical.choose_spec (mem_projIdeal_iff.mp d.property)
+    have had := Classical.choose_spec (mem_projIdeal_iff.mp (a • d).property)
     rw [RingHom.id_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq,
       mem_kerSubmodule_iff]
     have hmul : (inl a : TrivSqZeroExt D M) *
-        (inl d.1 + inr (Classical.choose (mem_projIdeal_iff.mp d.2))) =
-        inl (a * d.1) + inr (a • Classical.choose (mem_projIdeal_iff.mp d.2)) := by
+        (inl d.val + inr (Classical.choose (mem_projIdeal_iff.mp d.property))) =
+        inl (a * d.val) + inr (a • Classical.choose (mem_projIdeal_iff.mp d.property)) := by
       ext <;> simp
-    have hsub : (inr (Classical.choose (mem_projIdeal_iff.mp (a • d).2) -
-        a • Classical.choose (mem_projIdeal_iff.mp d.2)) : TrivSqZeroExt D M) =
-        (inl (a • d).1 + inr (Classical.choose (mem_projIdeal_iff.mp (a • d).2))) -
-          (inl a * (inl d.1 + inr (Classical.choose (mem_projIdeal_iff.mp d.2)))) := by
+    have hsub : (inr (Classical.choose (mem_projIdeal_iff.mp (a • d).property) -
+        a • Classical.choose (mem_projIdeal_iff.mp d.property)) : TrivSqZeroExt D M) =
+        (inl (a • d).val + inr (Classical.choose (mem_projIdeal_iff.mp (a • d).property))) -
+          (inl a * (inl d.val + inr (Classical.choose (mem_projIdeal_iff.mp d.property)))) := by
       rw [hmul]
       ext <;> simp
     rw [hsub]
@@ -335,17 +337,17 @@ theorem graphIdeal_inj {I : Ideal D} {N : Submodule D M}
 omit [Module Dᵐᵒᵖ M] [IsCentralScalar D M] in
 private lemma sigma_triple_ext
     {p₁ p₂ : {p : Ideal D × Submodule D M // ∀ d ∈ p.1, ∀ m : M, d • m ∈ p.2}}
-    (hp₁ : p₁.1.1 = p₂.1.1) (hp₂ : p₁.1.2 = p₂.1.2)
-    {φ₁ : p₁.1.1 →ₗ[D] (M ⧸ p₁.1.2)} {φ₂ : p₂.1.1 →ₗ[D] (M ⧸ p₂.1.2)}
-    (hφ : ∀ (d : D) (h₁ : d ∈ p₁.1.1) (h₂ : d ∈ p₂.1.1) (m : M),
+    (hp₁ : p₁.val.1 = p₂.val.1) (hp₂ : p₁.val.2 = p₂.val.2)
+    {φ₁ : p₁.val.1 →ₗ[D] (M ⧸ p₁.val.2)} {φ₂ : p₂.val.1 →ₗ[D] (M ⧸ p₂.val.2)}
+    (hφ : ∀ (d : D) (h₁ : d ∈ p₁.val.1) (h₂ : d ∈ p₂.val.1) (m : M),
       Submodule.Quotient.mk m = φ₂ ⟨d, h₂⟩ → Submodule.Quotient.mk m = φ₁ ⟨d, h₁⟩) :
     (⟨p₁, φ₁⟩ : Σ p : {p : Ideal D × Submodule D M // ∀ d ∈ p.1, ∀ m : M, d • m ∈ p.2},
-      (↥p.1.1 →ₗ[D] (M ⧸ p.1.2))) = ⟨p₂, φ₂⟩ := by
+      (↥p.val.1 →ₗ[D] (M ⧸ p.val.2))) = ⟨p₂, φ₂⟩ := by
   have hp : p₁ = p₂ := Subtype.ext (Prod.ext hp₁ hp₂)
   subst hp
   congr 1
   ext ⟨d, hd⟩
-  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective p₁.1.2 (φ₂ ⟨d, hd⟩)
+  obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective p₁.val.2 (φ₂ ⟨d, hd⟩)
   exact (hφ d hd hd m hm).symm.trans hm
 
 /-- The complete bijection between ideals of `TrivSqZeroExt D M` and triples `(I, N, φ)` with
@@ -354,10 +356,10 @@ private lemma sigma_triple_ext
 @[expose] noncomputable def idealTripleEquiv :
     Ideal (TrivSqZeroExt D M) ≃
       Σ p : {p : Ideal D × Submodule D M // ∀ d ∈ p.1, ∀ m : M, d • m ∈ p.2},
-        (↥p.1.1 →ₗ[D] (M ⧸ p.1.2)) where
+        (↥p.val.1 →ₗ[D] (M ⧸ p.val.2)) where
   toFun J := ⟨⟨(projIdeal J, kerSubmodule J), fun _ hd m ↦ smul_mem_kerSubmodule J hd m⟩,
     idealGraphHom J⟩
-  invFun t := graphIdeal t.1.1.1 t.1.1.2 t.1.2 t.2
+  invFun t := graphIdeal t.1.val.1 t.1.val.2 t.1.property t.2
   left_inv J := graphIdeal_projIdeal_kerSubmodule_idealGraphHom J
   right_inv t := by
     rcases t with ⟨⟨⟨I, N⟩, hIN⟩, φ⟩
@@ -508,16 +510,16 @@ torsion-free. -/
     [IsDomain D] [Module.IsTorsionFree D M] :
     {N : Submodule D M // N ≠ ⊥} ≃
       CommRing.annihilatingNonzeroProperIdeals (TrivSqZeroExt D M) where
-  toFun N := ⟨graphIdeal ⊥ N.1 (bot_smul_mem N.1) 0,
-    graphIdeal_bot_mem_annihilatingNonzeroProperIdeals N.2⟩
-  invFun J := ⟨kerSubmodule J.1, by
-    obtain ⟨N, hN, hJN⟩ := (annihilatingNonzeroProperIdeals_eq (D := D) (M := M)).subset J.2
-    have hker : kerSubmodule J.1 = N := by rw [hJN, kerSubmodule_graphIdeal]
+  toFun N := ⟨graphIdeal ⊥ N.val (bot_smul_mem N.val) 0,
+    graphIdeal_bot_mem_annihilatingNonzeroProperIdeals N.property⟩
+  invFun J := ⟨kerSubmodule J.val, by
+    obtain ⟨N, hN, hJN⟩ := (annihilatingNonzeroProperIdeals_eq (D := D) (M := M)).subset J.property
+    have hker : kerSubmodule J.val = N := by rw [hJN, kerSubmodule_graphIdeal]
     exact hker ▸ hN⟩
-  left_inv N := Subtype.ext (kerSubmodule_graphIdeal ⊥ N.1 (bot_smul_mem N.1) 0)
+  left_inv N := Subtype.ext (kerSubmodule_graphIdeal ⊥ N.val (bot_smul_mem N.val) 0)
   right_inv J := by
-    obtain ⟨N, _, hJN⟩ := (annihilatingNonzeroProperIdeals_eq (D := D) (M := M)).subset J.2
-    have hker : kerSubmodule J.1 = N := by rw [hJN, kerSubmodule_graphIdeal]
+    obtain ⟨N, _, hJN⟩ := (annihilatingNonzeroProperIdeals_eq (D := D) (M := M)).subset J.property
+    have hker : kerSubmodule J.val = N := by rw [hJN, kerSubmodule_graphIdeal]
     ext1
     dsimp only
     nth_rw 2 [hJN]
@@ -597,7 +599,7 @@ index set and each linear-homomorphism fiber. -/
 theorem card_ideal_le_of_forall_le {a b : Cardinal.{u}}
     (hp : #{p : Ideal D × Submodule D M // ∀ d ∈ p.1, ∀ m : M, d • m ∈ p.2} ≤ a)
     (hf : ∀ p : {p : Ideal D × Submodule D M // ∀ d ∈ p.1, ∀ m : M, d • m ∈ p.2},
-      #(↥p.1.1 →ₗ[D] (M ⧸ p.1.2)) ≤ b) :
+      #(↥p.val.1 →ₗ[D] (M ⧸ p.val.2)) ≤ b) :
     #(Ideal (TrivSqZeroExt D M)) ≤ a * b := by
   rw [Cardinal.mk_congr (idealTripleEquiv (D := D) (M := M)), Cardinal.mk_sigma]
   refine (Cardinal.sum_le_sum _ (fun _ ↦ b) hf).trans ?_

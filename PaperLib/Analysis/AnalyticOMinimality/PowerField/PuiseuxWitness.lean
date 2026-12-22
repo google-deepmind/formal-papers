@@ -225,23 +225,23 @@ theorem exists_uniform_puiseux_witness_of_semialgebraic {m : ℕ}
       have htrunc : ∀ᶠ t : ℝ in 𝓝[>] 0, ∀ u : ℝ,
           ∑ k : Fin (D j + 1), c j k t * u ^ (k : ℕ) =
             ∑ i : Fin ((kmax : ℕ) + 1),
-              c j ⟨i, lt_of_lt_of_le i.2 (Nat.succ_le_of_lt kmax.2)⟩ t * u ^ (i : ℕ) := by
+              c j ⟨i, lt_of_lt_of_le i.isLt (Nat.succ_le_of_lt kmax.isLt)⟩ t * u ^ (i : ℕ) := by
         filter_upwards [habove_ev] with t ht u
         have hlhs : ∑ k : Fin (D j + 1), c j k t * u ^ (k : ℕ) =
             ∑ k ∈ Finset.range (D j + 1),
               if hk : k < D j + 1 then c j ⟨k, hk⟩ t * u ^ k else 0 := by
           rw [← Fin.sum_univ_eq_sum_range]
-          exact Finset.sum_congr rfl fun k _ ↦ by simp only [k.2, ↓reduceDIte]
+          exact Finset.sum_congr rfl fun k _ ↦ by simp only [k.isLt, ↓reduceDIte]
         have hrhs : ∑ i : Fin ((kmax : ℕ) + 1),
-              c j ⟨i, lt_of_lt_of_le i.2 (Nat.succ_le_of_lt kmax.2)⟩ t * u ^ (i : ℕ) =
+              c j ⟨i, lt_of_lt_of_le i.isLt (Nat.succ_le_of_lt kmax.isLt)⟩ t * u ^ (i : ℕ) =
             ∑ k ∈ Finset.range ((kmax : ℕ) + 1),
               if hk : k < D j + 1 then c j ⟨k, hk⟩ t * u ^ k else 0 := by
           rw [← Fin.sum_univ_eq_sum_range]
           refine Finset.sum_congr rfl fun i _ ↦ ?_
-          have hi : (i : ℕ) < D j + 1 := lt_of_lt_of_le i.2 (Nat.succ_le_of_lt kmax.2)
+          have hi : (i : ℕ) < D j + 1 := lt_of_lt_of_le i.isLt (Nat.succ_le_of_lt kmax.isLt)
           simp only [hi, ↓reduceDIte]
         rw [hlhs, hrhs]
-        refine (Finset.sum_subset (Finset.range_mono (Nat.succ_le_of_lt kmax.2)) ?_).symm
+        refine (Finset.sum_subset (Finset.range_mono (Nat.succ_le_of_lt kmax.isLt)) ?_).symm
         intro k hk hknot
         have hk1 : k < D j + 1 := Finset.mem_range.mp hk
         have hgt : kmax < ⟨k, hk1⟩ := by
@@ -261,20 +261,20 @@ theorem exists_uniform_puiseux_witness_of_semialgebraic {m : ℕ}
         intro u hu
         rw [ht u] at hu
         have hsum1 : ∑ i : Fin ((kmax : ℕ) + 1),
-            c j ⟨i, lt_of_lt_of_le i.2 (Nat.succ_le_of_lt kmax.2)⟩ t * u ^ (i : ℕ) =
+            c j ⟨i, lt_of_lt_of_le i.isLt (Nat.succ_le_of_lt kmax.isLt)⟩ t * u ^ (i : ℕ) =
             c j kmax t := by
           rw [Finset.sum_eq_single ⟨0, Nat.zero_lt_succ _⟩]
           · simp only [pow_zero, mul_one]
             exact congrArg (fun k ↦ c j k t) (Fin.ext hd0.symm)
           · intro i _ hi
-            have hi2 := i.2
+            have hi2 := i.isLt
             exact absurd (Fin.ext (show (i : ℕ) = 0 by omega)) hi
           · intro hnot; exact absurd (Finset.mem_univ _) hnot
         rw [hsum1] at hu
         exact absurd hu hne
       · have hd_pos : 0 < (kmax : ℕ) := Nat.pos_of_ne_zero hd0
         let c' : Fin ((kmax : ℕ) + 1) → ℝ → ℝ := fun i ↦
-          c j ⟨i, lt_of_lt_of_le i.2 (Nat.succ_le_of_lt kmax.2)⟩
+          c j ⟨i, lt_of_lt_of_le i.isLt (Nat.succ_le_of_lt kmax.isLt)⟩
         have hc'_puis : ∀ i, IsPuiseuxWith p (c' i) := fun i ↦ hc_puis j _
         have hc'_lead : ¬ c' (Fin.last (kmax : ℕ)) =ᶠ[𝓝[>] 0] 0 := by
           have heq : c' (Fin.last (kmax : ℕ)) = c j kmax := rfl
@@ -282,7 +282,7 @@ theorem exists_uniform_puiseux_witness_of_semialgebraic {m : ℕ}
         obtain ⟨M, r, hr_puis, hr_iff⟩ :=
           exists_finset_puiseux_roots_with (kmax : ℕ) hd_pos p c' hc'_puis hc'_lead
         have hkmax_le : (kmax : ℕ) ≤ Dmax :=
-          (Nat.le_of_lt_succ kmax.2).trans (Finset.le_sup (f := D) (Finset.mem_univ j))
+          (Nat.le_of_lt_succ kmax.isLt).trans (Finset.le_sup (f := D) (Finset.mem_univ j))
         have hdvdK : p * puiseuxRootFactor (kmax : ℕ) ∣ p * K :=
           mul_dvd_mul_left p (puiseuxRootFactor_dvd_of_le hkmax_le)
         refine ⟨M, r, fun l ↦ (hr_puis l).of_dvd hdvdK hpK, ?_⟩

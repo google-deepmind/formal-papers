@@ -1,5 +1,7 @@
 module
 
+
+public import TauCeti.LinearAlgebra.Matrix.PosSemidef
 public import PaperLib.Analysis.Matrix.OperatorInterpolation
 public import PaperLib.Optimization.Conic.SymmFrobenius
 public import Mathlib.Algebra.Order.Star.Real
@@ -63,6 +65,12 @@ sum-of-squares (SOS) primal certificates, and block-diagonal semidefinite decomp
   `Matrix.trace_blockDiagonal_mul`, `Matrix.trace_blockDiagonal'_mul`.
 - `Matrix.cutWitness_primal_dual_optimal_and_sos`,
   `Matrix.cutWitness_diag_relaxation_and_spectral_cut`.
+
+## References
+
+* Haoruo Zhao, Mathieu Tanneau, Pascal Van Hentenryck, *A Linear Outer Approximation of Line
+  Losses for DC-based Optimal Power Flow Problems*, arXiv:2112.10975 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -525,11 +533,6 @@ end CuttingPlaneRelaxation
 
 section RankOneSosBasic
 variable {n ι : Type*}
-
-/-- Every real rank-one outer product `Matrix.vecMulVec v v` is positive semidefinite. -/
-theorem posSemidef_vecMulVec_self (v : n → ℝ) :
-    (Matrix.vecMulVec v v).PosSemidef := by
-  simpa only [star_trivial] using Matrix.posSemidef_vecMulVec_self_star v
 
 /-- Weighted sum of rank-one outer products $\sum_{j \in \iota} \mu_j v_j v_j^\top$. -/
 def sumOfOuter [Fintype ι] (μ : ι → ℝ) (v : ι → (n → ℝ)) : Matrix n n ℝ :=

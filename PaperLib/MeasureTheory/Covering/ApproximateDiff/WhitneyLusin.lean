@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
+import TauCeti.Analysis.Calculus.SmoothSeries
 
 /-!
 # Whitney's $C^1$ Approximation Theorem and Lusin Metric Completeness
@@ -1014,7 +1015,7 @@ theorem ae_hasApproxDiffAtOn_iff_forall_exists_contDiff_measure_lt {n : ℕ} {F 
       let g : E → F := fun x ↦ ∑' j : ℕ, ζ j x • g_j j x
       refine ⟨g, contDiff_iff_contDiffAt.2 fun x ↦ ?_, ?_⟩
       · obtain ⟨m, hm⟩ := hcov x (mem_univ x)
-        refine TauCeti.contDiffAt_tsum_of_eventually_eq_zero (Finset.range m) (fun j _ ↦ ?_) ?_
+        refine Finset.contDiffAt_tsum_of_eventually_eq_zero (Finset.range m) (fun j _ ↦ ?_) ?_
         · exact ((hζ j).1.of_le (by simp)).contDiffAt.smul (hg_cd j).contDiffAt
         · filter_upwards [hm] with y ⟨hyχ, _⟩ j hj
           have hy_not : y ∉ tsupport (ζ j) := fun hmem_ts ↦ by

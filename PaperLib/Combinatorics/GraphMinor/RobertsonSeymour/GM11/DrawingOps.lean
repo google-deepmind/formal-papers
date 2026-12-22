@@ -156,9 +156,9 @@ theorem exists_transport {S' : Type*} [TopologicalSpace S'] [T2Space S'] [Compac
   classical
   have hUc : IsCompact D.U := D.isClosed_U.isCompact
   have : CompactSpace D.U := isCompact_iff_compactSpace.mp hUc
-  let ι : D.U → S' := fun x => f x.1
-  have hιc : Continuous ι := hf.comp continuous_subtype_val
-  have hιi : Function.Injective ι := fun x y h => Subtype.ext (hinj x.2 y.2 h)
+  let ι : D.U → S' := fun x => f x.val
+  have hιc : Continuous ι := hf.comp continuous_subtypeVal
+  have hιi : Function.Injective ι := fun x y h => Subtype.ext (hinj x.property y.property h)
   have hemb := hιc.isClosedEmbedding hιi
   have hrange : range ι = f '' D.U := by
     ext y
@@ -170,17 +170,18 @@ theorem exists_transport {S' : Type*} [TopologicalSpace S'] [T2Space S'] [Compac
     exact hinj h hx (Function.invFunOn_eq ⟨x, hx, rfl⟩)
   have hg : ContinuousOn g (f '' D.U) := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have heq : (f '' D.U).domRestrict g = fun y => (φ.symm ⟨y.1, hrange.symm ▸ y.2⟩).1 := by
+    have heq : (f '' D.U).domRestrict g =
+        fun y => (φ.symm ⟨y.val, hrange.symm ▸ y.property⟩).val := by
       funext y
-      have h₁ : ι (φ.symm ⟨y.1, hrange.symm ▸ y.2⟩) = y.1 :=
-        congrArg Subtype.val (φ.apply_symm_apply ⟨y.1, hrange.symm ▸ y.2⟩)
-      have h₂ := hgf _ (φ.symm ⟨y.1, hrange.symm ▸ y.2⟩).2
-      change g y.1 = _
+      have h₁ : ι (φ.symm ⟨y.val, hrange.symm ▸ y.property⟩) = y.val :=
+        congrArg Subtype.val (φ.apply_symm_apply ⟨y.val, hrange.symm ▸ y.property⟩)
+      have h₂ := hgf _ (φ.symm ⟨y.val, hrange.symm ▸ y.property⟩).property
+      change g y.val = _
       rw [← h₂]
       exact congrArg g h₁.symm
     rw [heq]
-    refine continuous_subtype_val.comp (φ.symm.continuous.comp ?_)
-    exact Continuous.subtype_mk continuous_subtype_val _
+    refine continuous_subtypeVal.comp (φ.symm.continuous.comp ?_)
+    exact Continuous.subtype_mk continuous_subtypeVal _
   have hsub : D.U \ D.V ⊆ D.U := sdiff_subset
   have hgF : ContinuousOn g (f '' (D.U \ D.V)) := hg.mono (image_mono hsub)
   have harc := arcComponentsIn_image (F := D.U \ D.V) hf.continuousOn hgF fun x hx => hgf x hx.1
@@ -216,16 +217,16 @@ theorem exists_transport {S' : Type*} [TopologicalSpace S'] [T2Space S'] [Compac
       refine ⟨f u, f v, fun h => huv (hinje (hmem u (by simp)) (hmem v (by simp)) h), ?_, ?_⟩
       · rw [hc, image_pair]
       · obtain ⟨φ₁, h0, h1⟩ := hL
-        have hc₁ : Continuous fun t => f (φ₁ t).1 := hf.comp
-            (continuous_subtype_val.comp φ₁.continuous)
-        have hi₁ : Function.Injective fun t => f (φ₁ t).1 := fun x y h =>
-          φ₁.injective (Subtype.ext (hinje (φ₁ x).2 (φ₁ y).2 h))
+        have hc₁ : Continuous fun t => f (φ₁ t).val := hf.comp
+            (continuous_subtypeVal.comp φ₁.continuous)
+        have hi₁ : Function.Injective fun t => f (φ₁ t).val := fun x y h =>
+          φ₁.injective (Subtype.ext (hinje (φ₁ x).property (φ₁ y).property h))
         have hl := isLine_range hc₁ hi₁
-        have hr : range (fun t => f (φ₁ t).1) = f '' closure e := by
+        have hr : range (fun t => f (φ₁ t).val) = f '' closure e := by
           ext y
           constructor
           · rintro ⟨t, rfl⟩
-            exact ⟨_, (φ₁ t).2, rfl⟩
+            exact ⟨_, (φ₁ t).property, rfl⟩
           · rintro ⟨x, hx, rfl⟩
             exact ⟨φ₁.symm ⟨x, hx⟩, by simp⟩
         rw [hr, ← hcl e he] at hl
@@ -234,15 +235,15 @@ theorem exists_transport {S' : Type*} [TopologicalSpace S'] [T2Space S'] [Compac
       refine ⟨f u, ?_, ?_⟩
       · rw [hc, image_singleton]
       · obtain ⟨φ₂⟩ := hF
-        have hc₂ : Continuous fun t => f (φ₂ t).1 := hf.comp
-            (continuous_subtype_val.comp φ₂.continuous)
-        have hi₂ : Function.Injective fun t => f (φ₂ t).1 := fun x y h =>
-          φ₂.injective (Subtype.ext (hinje (φ₂ x).2 (φ₂ y).2 h))
-        have hr : range (fun t => f (φ₂ t).1) = f '' closure e := by
+        have hc₂ : Continuous fun t => f (φ₂ t).val := hf.comp
+            (continuous_subtypeVal.comp φ₂.continuous)
+        have hi₂ : Function.Injective fun t => f (φ₂ t).val := fun x y h =>
+          φ₂.injective (Subtype.ext (hinje (φ₂ x).property (φ₂ y).property h))
+        have hr : range (fun t => f (φ₂ t).val) = f '' closure e := by
           ext y
           constructor
           · rintro ⟨t, rfl⟩
-            exact ⟨_, (φ₂ t).2, rfl⟩
+            exact ⟨_, (φ₂ t).property, rfl⟩
           · rintro ⟨x, hx, rfl⟩
             exact ⟨φ₂.symm ⟨x, hx⟩, by simp⟩
         have hem := (hc₂.isClosedEmbedding hi₂).isEmbedding.toHomeomorph

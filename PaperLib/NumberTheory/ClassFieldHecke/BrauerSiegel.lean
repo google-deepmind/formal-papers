@@ -289,8 +289,8 @@ theorem dedekindZeta_residue_le_two_add_log_discr_of_finrank_eq_two
   have hres_pos := dedekindZeta_residue_pos K
   have hχ_ne :
       (TauCeti.Multiquadratic.fundamentalDiscriminantChar (discr K)
-        (TauCeti.Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ) ≠
-        1 :=
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
+        (Int.castRingHom ℂ) ≠ 1 :=
     TauCeti.Multiquadratic.ringHomComp_fundamentalDiscriminantChar_discr_ne_one hK
   have hnorm : ‖(dedekindZeta_residue K : ℂ)‖ = dedekindZeta_residue K := by
     rw [Complex.norm_real, Real.norm_of_nonneg hres_pos.le]
@@ -846,8 +846,10 @@ private lemma exists_quadraticField_discr_eq_and_dedekindZeta_residue_eq {D : �
   have hres := TauCeti.NumberField.dedekindZeta_residue_eq_LFunction_one (K := K) hdeg
   have hchar :
       (fundamentalDiscriminantChar (NumberField.discr K)
-        (isFundamentalDiscr_discr hdeg)).ringHomComp (Int.castRingHom ℂ) =
-      fundamentalDiscriminantCharCast ℂ (NumberField.discr K) (isFundamentalDiscr_discr hdeg) := by
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hdeg⟩)).ringHomComp
+        (Int.castRingHom ℂ) =
+      fundamentalDiscriminantCharCast ℂ (NumberField.discr K)
+        (@NumberField.QuadraticField.isFundamentalDiscr_discr K _ _ ⟨hdeg⟩) := by
     ext a
     simp [fundamentalDiscriminantCharCast_apply]
   rw [hchar] at hres

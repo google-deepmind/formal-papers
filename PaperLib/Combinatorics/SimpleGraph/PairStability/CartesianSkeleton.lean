@@ -38,6 +38,11 @@ and bipartite two-component decomposition on finite graphs
 * Witnesses: `SimpleGraph.cartesianSkeleton_completeGraph_fin_three`,
   `SimpleGraph.cartesianSkeleton_cycleGraph_four`,
   `SimpleGraph.not_cartesianSkeleton_tensorProd_cycleGraph_four_completeGraph_fin_three`.
+
+## References
+
+* Yan-Li Qin, Binzhou Xia, Sanming Zhou, *Stability of graph pairs involving vertex-transitive
+  graphs*, arXiv:2210.06777 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

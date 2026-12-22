@@ -6,6 +6,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.PDE.Regularity.FlatBoundary
+import TauCeti.Analysis.PDE.Regularity.Interior.Basic
 import TauCeti.Analysis.Sobolev.Wkp.Gluing
 import TauCeti.Topology.Sets.Opens
 
@@ -42,6 +43,11 @@ canonical $2|\iota|$-facet unit-normal half-space presentations:
   `TauCeti.polyhedronBoxNormal_def`, `TauCeti.polyhedronBoxThreshold`,
   `TauCeti.polyhedronBoxThreshold_def`, `TauCeti.openPolyhedron_polyhedronBox`,
   `TauCeti.openPolyhedronOpens_polyhedronBox`.
+
+## References
+
+* Xiaofeng Xu, Lian Zhang, Yin Shi, Long-Qing Chen, Jinchao Xu, *Integral boundary conditions in
+  phase field models*, arXiv:2108.06769 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -97,12 +103,12 @@ theorem setIntegral_openPolyhedron_sq_hilbertSchmidtNorm_eq_sq_laplacian {ν : �
       ∫ x in polyhedronFacet ν c i, ⟪bochnerReillyField u x, ν i⟫ ∂μHE[finrank ℝ F - 1] = 0 := by
     intro i
     have hdiff := euclideanHausdorffMeasure_polyhedronFacet_diff_open_eq_zero hν hdist c i
-    have hopen_rest : IsOpen (⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1}) :=
+    have hopen_rest : IsOpen (⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val}) :=
       isOpen_iInter_of_finite fun j ↦
         isOpen_lt (continuous_id.inner continuous_const) continuous_const
     have hmeas_open : MeasurableSet (openPolyhedronFacet ν c i) := by
       rw [show openPolyhedronFacet ν c i =
-          polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1} by
+          polyhedronFacet ν c i ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val} by
         ext z; simp only [mem_openPolyhedronFacet_iff, mem_inter_iff, mem_polyhedronFacet_iff,
           mem_iInter, mem_ofPred_eq, Subtype.forall, and_assoc]]
       exact (measurableSet_polyhedronFacet ν c i).inter hopen_rest.measurableSet
@@ -112,7 +118,7 @@ theorem setIntegral_openPolyhedron_sq_hilbertSchmidtNorm_eq_sq_laplacian {ν : �
       (measure_eq_zero_iff_ae_notMem.1 hdiff |>.mono fun x hx hxs ↦ absurd hxs hx)]
     refine (setIntegral_congr_fun hmeas_open (g := fun _ ↦ (0 : ℝ)) fun x hx ↦ ?_).trans (by simp)
     obtain ⟨δ, hδ, -, hfr_ball⟩ := exists_ball_inter_openPolyhedron_eq_halfSpace hν c hx
-    set U_x : Set F := ball x δ ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.1⟫ < c j.1}
+    set U_x : Set F := ball x δ ∩ ⋂ j : {j : ι // j ≠ i}, {z : F | ⟪z, ν j.val⟫ < c j.val}
     have hUx_sub : U_x ∩ {z : F | ⟪z, ν i⟫ = c i} ⊆ openPolyhedronFacet ν c i :=
       fun z ⟨⟨hz_b, hz_r⟩, hzi⟩ ↦
         ⟨(hfr_ball.symm.subset ⟨hzi, hz_b⟩).1, hzi, fun j hji ↦ mem_iInter.1 hz_r ⟨j, hji⟩⟩
@@ -172,7 +178,7 @@ private lemma exists_smul_mem_w1p0 {Omega : Opens (EuclideanSpace ℝ ι)} (u : 
   have hgM' : ∀ z ∈ Omega, ‖∇ ψ z‖ ≤ M := fun z _ ↦ hgM z
   have hmem : W1p.contDiffSMul ψ hψ hM hψM' hgM' (u : W1p mu Omega 2) ∈
       w1p0Submodule mu Omega 2 :=
-    W1p.contDiffSMul_mem_w1p0Submodule hψ hM hψM' hgM' u.2
+    W1p.contDiffSMul_mem_w1p0Submodule hψ hM hψM' hgM' u.property
   refine ⟨⟨W1p.contDiffSMul ψ hψ hM hψM' hgM' (u : W1p mu Omega 2),
     (ClosedSubmodule.mem_toSubmodule_iff _ _).2 hmem⟩, ?_⟩
   filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM' hgM' (u : W1p mu Omega 2)] with z hz
@@ -204,21 +210,23 @@ private lemma exists_w22_glue_of_pointwise
   obtain ⟨s, hs_cov⟩ := hV.elim_nhds_subcover' (fun x hx ↦ ball x (r x hx))
     fun x hx ↦ Metric.ball_mem_nhds x (hr x hx)
   let U_i : s → Opens (EuclideanSpace ℝ ι) :=
-    fun i ↦ Omega ⊓ V ⊓ ⟨ball i.1.1 (r i.1.1 i.1.2), isOpen_ball⟩
+    fun i ↦ Omega ⊓ V ⊓ ⟨ball i.val.val (r i.val.val i.val.property), isOpen_ball⟩
   have hle : ∀ i : s, U_i i ≤ Omega ⊓ V := fun _ ↦ inf_le_left
-  have hle_ball : ∀ i : s, U_i i ≤ Omega ⊓ ⟨ball i.1.1 (r i.1.1 i.1.2), isOpen_ball⟩ :=
+  have hle_ball : ∀ i : s, U_i i ≤
+      Omega ⊓ ⟨ball i.val.val (r i.val.val i.val.property), isOpen_ball⟩ :=
     fun _ z ⟨⟨hzΩ, _⟩, hzb⟩ ↦ ⟨hzΩ, hzb⟩
   have hcov : Omega ⊓ V ≤ ⨆ i : s, U_i i := by
     rw [Opens.le_iSup_iff_subset_iUnion]
     intro x ⟨hxΩ, hxV⟩
     obtain ⟨p, hp_s, hxp⟩ := mem_iUnion₂.1 (hs_cov (subset_closure hxV))
     exact mem_iUnion.2 ⟨⟨p, hp_s⟩, ⟨hxΩ, hxV⟩, hxp⟩
-  let w : ∀ i : s, Wkp mu (U_i i) 2 2 := fun i ↦ Wkp.restrictL (hle_ball i) 2 (Wx i.1.1 i.1.2)
+  let w : ∀ i : s, Wkp mu (U_i i) 2 2 :=
+      fun i ↦ Wkp.restrictL (hle_ball i) 2 (Wx i.val.val i.val.property)
   have hw_low : ∀ i : s, Wkp.lowerOrder 1 (w i) =
       W1p.restrictL ((hle i).trans inf_le_left) u := by
     intro i
     dsimp only [w]
-    rw [Wkp.lowerOrder_restrictL, hWx i.1.1 i.1.2, Wkp.restrictL_one]
+    rw [Wkp.lowerOrder_restrictL, hWx i.val.val i.val.property, Wkp.restrictL_one]
     exact W1p.restrictL_restrictL inf_le_left (hle_ball i) u
   have hcompat : ∀ i j : s,
       Wkp.restrictL (inf_le_left : U_i i ⊓ U_i j ≤ U_i i) 2 (w i) =

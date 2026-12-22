@@ -57,6 +57,11 @@ $\alpha = (\alpha_1, \alpha_2) \in \mathbb{R}^2$ and reusing `GaussianInt` (`Zsq
   `AlphaHurwitzContFract.zero_notMem_admissibleSet`,
   `AlphaHurwitzContFract.one_fifth_three_fifths_notMem_strictAdmissibleSet`,
   `AlphaHurwitzContFract.three_fifths_four_fifths_notMem_admissibleSet`.
+
+## References
+
+* Charlene Kalle, Fanni M. Sélley, Jörg M. Thuswaldner, *A finiteness condition for complex
+  continued fraction algorithms*, arXiv:2406.18689 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

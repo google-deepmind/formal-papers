@@ -45,9 +45,9 @@ algebraic and geometric multiplicity of `0`) to the idempotent-projection conver
   `Matrix.not_isSemistableNondefectiveZero_unstableDiagTwo`.
 
 - Following Trentelman–Stoorvogel–Hautus, *Control Theory for Linear Systems*, Springer, 2012:
-  - `\label{def:ode-semistable-nondefective-zero}`: `Matrix.IsSemistableNondefectiveZero`,
+  - `Matrix.IsSemistableNondefectiveZero`,
     `Matrix.isSemistableNondefectiveZero_def`, `Matrix.isSemistableNondefectiveZero_iff`.
-  - `\label{thm:ode-semistable-multiplicity-equiv}`:
+  -
     `Matrix.ker_pow_two_eq_ker_iff_forall_mulVec`,
     `Matrix.ker_pow_two_eq_ker_iff_forall_complex_mulVec`,
     `Matrix.isCompl_ker_range_of_ker_pow_two_eq_ker`,
@@ -56,15 +56,20 @@ algebraic and geometric multiplicity of `0`) to the idempotent-projection conver
     `Matrix.isSemistableNondefectiveZero_iff_eigenvector`,
     `Matrix.isSemistableNondefectiveZero_iff_eigenvector_real`,
     `Matrix.IsSemistableNondefectiveZero.rootMultiplicity_zero_eq_finrank_ker`.
-  - `\label{thm:ode-semistable-exp-decay}`:
+  -
     `Matrix.IsSemistableNondefectiveZero.exists_exp_decay_to_ker`,
     `Matrix.IsSemistableNondefectiveZero.tendsto_atTop_ker`,
     `Matrix.IsSemistableNondefectiveZero.exists_exp_decay_affine`,
     `Matrix.isSemistableNondefectiveZero_of_idempotent_of_isHurwitzStable`.
-  - `\label{prop:ode-semistable-witnesses}`:
+  -
     `Matrix.semisimpleWitnessMatrix_isSemistableNondefectiveZero`,
     `Matrix.not_isSemistableNondefectiveZero_nilpotentJordanTwo`,
     `Matrix.not_isSemistableNondefectiveZero_unstableDiagTwo`.
+
+## References
+
+* Yi Huang, Ziyang Meng, *Distributed algorithms for the least square solution of linear
+  equations*, arXiv:2105.09298 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -308,9 +313,7 @@ theorem ker_pow_two_eq_ker_iff_rootMultiplicity_charpoly [DecidableEq ι] (A : M
       IsNilpotent.charpoly_eq_X_pow_finrank ⟨2, hg2⟩
     have hdvd : g.charpoly ∣ A.mulVecLin.charpoly :=
       LinearMap.charpoly_restrict_dvd A.mulVecLin S hS_inv
-    rw [hchar_g] at hdvd
-    change X ^ Module.finrank ℝ S ∣ A.toLin'.charpoly at hdvd
-    rw [Matrix.charpoly_toLin'] at hdvd
+    rw [hchar_g, Matrix.charpoly_mulVecLin] at hdvd
     have hpow_dvd : X ^ Module.finrank ℝ S ∣ A.charpoly := hdvd
     have hfin_eq : Module.finrank ℝ S = Module.finrank ℝ (LinearMap.ker A.mulVecLin) + 1 := by
       have hdisj : Disjoint (LinearMap.ker A.mulVecLin) (Submodule.span ℝ {v}) :=

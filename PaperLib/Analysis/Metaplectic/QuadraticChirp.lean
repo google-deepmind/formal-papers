@@ -6,7 +6,9 @@ Authors: The PaperLib contributors
 module
 
 public import Mathlib.Analysis.Fourier.LpSpace
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
@@ -53,6 +55,11 @@ homomorphism laws and multi-space embedding compatibilities.
 * `Metaplectic.chirpSchwartz_one_ne_refl`, `Metaplectic.chirpSchwartz_fin_one_nonvacuity`:
   non-vacuity witnesses showing `chirpSchwartz 1 ≠ ContinuousLinearEquiv.refl ℂ _` and
   `chirpSchwartz 0 = ContinuousLinearEquiv.refl ℂ _`.
+
+## References
+
+* Karlheinz Gröchenig, Irina Shafkulovska, *A Characterization of Metaplectic Time-Frequency
+  Representations*, arXiv:2505.03218 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,19 +259,21 @@ variable {ι : Type*} [Fintype ι]
 `𝓢(EuclideanSpace ℝ ι, ℂ)`, with inverse `chirpSchwartz (-C)`. -/
 def chirpSchwartz (C : Matrix ι ι ℝ) :
     𝓢(EuclideanSpace ℝ ι, ℂ) ≃L[ℂ] 𝓢(EuclideanSpace ℝ ι, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (SchwartzMap.smulLeftCLM ℂ (quadraticChirpFun C))
     (SchwartzMap.smulLeftCLM ℂ (quadraticChirpFun (-C)))
-    (fun f ↦ by
-      ext t
-      simp only [SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_quadraticChirpFun _),
-        smul_eq_mul, ← mul_assoc, quadraticChirpFun_neg,
-        inv_mul_cancel₀ (quadraticChirpFun_ne_zero C t), one_mul])
-    (fun f ↦ by
-      ext t
-      simp only [SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_quadraticChirpFun _),
+    (by
+      ext f t
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_quadraticChirpFun _),
         smul_eq_mul, ← mul_assoc, quadraticChirpFun_neg,
         mul_inv_cancel₀ (quadraticChirpFun_ne_zero C t), one_mul])
+    (by
+      ext f t
+      simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply,
+        SchwartzMap.smulLeftCLM_apply_apply (hasTemperateGrowth_quadraticChirpFun _),
+        smul_eq_mul, ← mul_assoc, quadraticChirpFun_neg,
+        inv_mul_cancel₀ (quadraticChirpFun_ne_zero C t), one_mul])
 
 theorem chirpSchwartz_def (C : Matrix ι ι ℝ) (f : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
     chirpSchwartz C f = SchwartzMap.smulLeftCLM ℂ (quadraticChirpFun C) f := by
@@ -376,25 +385,25 @@ theorem chirpLp_add (C₁ C₂ : Matrix ι ι ℝ) :
 theorem toLp_chirpSchwartz (C : Matrix ι ι ℝ) (f : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
     (chirpSchwartz C f).toLp 2 = chirpLp C (f.toLp 2) := by
   apply Lp.ext
-  filter_upwards [(chirpSchwartz C f).coeFn_toLp 2 volume, coeFn_chirpLp C (f.toLp 2),
-    f.coeFn_toLp 2 volume] with t h1 h2 h3
+  filter_upwards [(chirpSchwartz C f).coeFn_toLp (p := 2) two_ne_zero volume,
+    coeFn_chirpLp C (f.toLp 2), f.coeFn_toLp (p := 2) two_ne_zero volume] with t h1 h2 h3
   rw [h1, h2, h3, chirpSchwartz_apply]
 
 /-- Transpose-dual multiplication by `quadraticChirpFun C` as a continuous `ℂ`-linear automorphism
 of `𝓢'(EuclideanSpace ℝ ι, ℂ)`, with inverse `chirpTempered (-C)`. -/
 def chirpTempered (C : Matrix ι ι ℝ) :
     𝓢'(EuclideanSpace ℝ ι, ℂ) ≃L[ℂ] 𝓢'(EuclideanSpace ℝ ι, ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (TemperedDistribution.smulLeftCLM ℂ (quadraticChirpFun C))
     (TemperedDistribution.smulLeftCLM ℂ (quadraticChirpFun (-C)))
-    (fun u ↦ by
-      ext f
-      change u (chirpSchwartz C (chirpSchwartz (-C) f)) = u f
-      rw [← chirpSchwartz_symm, ContinuousLinearEquiv.apply_symm_apply])
-    (fun u ↦ by
-      ext f
+    (by
+      ext u f
       change u (chirpSchwartz (-C) (chirpSchwartz C f)) = u f
       rw [← chirpSchwartz_symm, ContinuousLinearEquiv.symm_apply_apply])
+    (by
+      ext u f
+      change u (chirpSchwartz C (chirpSchwartz (-C) f)) = u f
+      rw [← chirpSchwartz_symm, ContinuousLinearEquiv.apply_symm_apply])
 
 theorem chirpTempered_def (C : Matrix ι ι ℝ) (u : 𝓢'(EuclideanSpace ℝ ι, ℂ)) :
     chirpTempered C u = TemperedDistribution.smulLeftCLM ℂ (quadraticChirpFun C) u := by

@@ -48,26 +48,26 @@ witnesses on $\mathbb{R}$.
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:banach-mazur-comeagre-games}`): Banach–Mazur games for comeagre sets
+- Subsection: Banach–Mazur games for comeagre sets
   and metric open-ball strategies.
-- Definition (`\label{def:banach-mazur-target-game}`): `ChoquetPlayerTwoStrategy.IsWinningFor`,
+- Definition: `ChoquetPlayerTwoStrategy.IsWinningFor`,
   `isWinningFor_def`, `isWinningFor_iff`, `isWinningFor_iff_iInter_subset`, `IsWinningFor.mono`,
   `HasWinningBanachMazurStrategyII`, `hasWinningBanachMazurStrategyII_def`,
   `hasWinningBanachMazurStrategyII_iff`, `HasWinningBanachMazurStrategyII.mono`.
-- Theorem (`\label{thm:oxtoby-kechris-banach-mazur-residual}`):
+- Theorem:
   `TopologicalSpace.mem_residual_iff_hasWinningBanachMazurStrategyII`.
-- Definition (`\label{def:metric-banach-mazur-game}`): `MetricBanachMazurStrategyII`,
+- Definition: `MetricBanachMazurStrategyII`,
   `instInhabited`, `IsWinningFor`, `isWinningFor_def`, `isWinningFor_iff`,
   `iInter_move_eq_iInter`, `isWinningFor_iff_iInter_subset`, `IsWinningFor.mono`,
   `HasWinningMetricBanachMazurStrategyII`, `hasWinningMetricBanachMazurStrategyII_def`,
   `hasWinningMetricBanachMazurStrategyII_iff`, `HasWinningMetricBanachMazurStrategyII.mono`.
-- Theorem (`\label{thm:metric-banach-mazur-residual}`):
+- Theorem:
   `TopologicalSpace.mem_residual_iff_hasWinningMetricBanachMazurStrategyII`,
   `TopologicalSpace.mem_residual_of_ball_strategy`.
-- Proposition (`\label{prop:shrinking-closed-ball-singleton}`):
+- Proposition:
   `Metric.exists_iInter_closedBall_eq_singleton`,
   `Metric.exists_iInter_ball_eq_singleton_of_closedBall_subset`.
-- Proposition (`\label{prop:banach-mazur-comeagre-witnesses}`):
+- Proposition:
   `TopologicalSpace.hasWinningBanachMazurStrategyII_compl_singleton_real`,
   `TopologicalSpace.hasWinningMetricBanachMazurStrategyII_compl_singleton_real`,
   `TopologicalSpace.not_hasWinningBanachMazurStrategyII_singleton_real`,

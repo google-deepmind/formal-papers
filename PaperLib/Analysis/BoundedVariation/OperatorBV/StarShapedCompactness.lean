@@ -43,6 +43,8 @@ norm by compact operators `(Π_B + S_δ) ∘ BVA.toLpCLM` as `δ → 0⁺`.
 
 * F. Gmeineder and B. Raiță, *Embeddings for $\mathbb{A}$-weakly differentiable functions on
   domains*, J. Funct. Anal. 277 (2019), no. 12, 108278.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

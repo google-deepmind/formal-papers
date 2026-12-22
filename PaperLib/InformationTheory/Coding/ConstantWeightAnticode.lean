@@ -63,6 +63,8 @@ standard Lean axioms:
   doi:10.1016/s0924-6509(97)x8001-8.
 - R. Ahlswede and L. H. Khachatrian, *The Diametric Theorem in Hamming Spaces—Optimal Anticodes*,
   Advances in Applied Mathematics **20** (1998), 429–449, doi:10.1006/aama.1998.0588.
+* Xuan Wang, Tuvi Etzion, Denis Krotov, Minjia Shi, *Maximum Size $t$-Intersecting Families and
+  Anticodes*, arXiv:2503.15116 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -100,12 +102,12 @@ theorem exists_hammingIsometry_zero_apply_eq {ι α : Type*}
     change
       (Equiv.sumCompl (· ∈ Tx)) ((Equiv.sumCongr e₁ e₂) ((Equiv.sumCompl (· ∈ Ty)).symm i)) ∈ Tx
     rw [Equiv.sumCompl_symm_apply_of_pos hi]
-    exact (e₁ ⟨i, hi⟩).2
+    exact (e₁ ⟨i, hi⟩).property
   have he_notMem : ∀ i : ι, i ∉ Ty → e i ∉ Tx := fun i hi ↦ by
     change
       (Equiv.sumCompl (· ∈ Tx)) ((Equiv.sumCongr e₁ e₂) ((Equiv.sumCompl (· ∈ Ty)).symm i)) ∉ Tx
     rw [Equiv.sumCompl_symm_apply_of_neg hi]
-    exact (e₂ ⟨i, hi⟩).2
+    exact (e₂ ⟨i, hi⟩).property
   let σ : ι → Equiv.Perm α := fun i ↦ if i ∈ Ty then Equiv.swap (x (e i)) (y i) else Equiv.refl α
   refine ⟨e, σ, fun i ↦ ?_, ?_⟩
   · by_cases hi : i ∈ Ty
@@ -126,17 +128,17 @@ private abbrev ZeroPermGroup (ι α : Type*) [Zero α] :=
 
 private def zeroPermAct {ι α : Type*} [Zero α] (γ : ZeroPermGroup ι α) :
     (ι → α) ≃ (ι → α) :=
-  hammingIsometry γ.1 (fun i ↦ (γ.2 i).1)
+  hammingIsometry γ.1 (fun i ↦ (γ.2 i).val)
 
 private def zeroPermComp {ι α : Type*} [Zero α]
     (γ₂ γ₁ : ZeroPermGroup ι α) : ZeroPermGroup ι α :=
-  (γ₂.1.trans γ₁.1, fun i ↦ ⟨(γ₁.2 (γ₂.1 i)).1.trans (γ₂.2 i).1, by
-    simp [(γ₁.2 (γ₂.1 i)).2, (γ₂.2 i).2]⟩)
+  (γ₂.1.trans γ₁.1, fun i ↦ ⟨(γ₁.2 (γ₂.1 i)).val.trans (γ₂.2 i).val, by
+    simp [(γ₁.2 (γ₂.1 i)).property, (γ₂.2 i).property]⟩)
 
 private def zeroPermInv {ι α : Type*} [Zero α]
     (γ : ZeroPermGroup ι α) : ZeroPermGroup ι α :=
-  (γ.1.symm, fun i ↦ ⟨(γ.2 (γ.1.symm i)).1.symm, by
-    simpa using (Equiv.symm_apply_eq _).mpr ((γ.2 (γ.1.symm i)).2.symm)⟩)
+  (γ.1.symm, fun i ↦ ⟨(γ.2 (γ.1.symm i)).val.symm, by
+    simpa using (Equiv.symm_apply_eq _).mpr ((γ.2 (γ.1.symm i)).property.symm)⟩)
 
 private lemma zeroPermAct_comp {ι α : Type*} [Zero α]
     (γ₂ γ₁ : ZeroPermGroup ι α) (x : ι → α) :
@@ -147,7 +149,7 @@ private lemma zeroPermAct_inv {ι α : Type*} [Zero α]
     (γ : ZeroPermGroup ι α) (x : ι → α) :
     zeroPermAct (zeroPermInv γ) (zeroPermAct γ x) = x := by
   ext i
-  change (γ.2 (γ.1.symm i)).1.symm ((γ.2 (γ.1.symm i)).1 (x (γ.1 (γ.1.symm i)))) = x i
+  change (γ.2 (γ.1.symm i)).val.symm ((γ.2 (γ.1.symm i)).val (x (γ.1 (γ.1.symm i)))) = x i
   simp
 
 private lemma zeroPermComp_inv_cancel_left {ι α : Type*} [Zero α]
@@ -155,8 +157,8 @@ private lemma zeroPermComp_inv_cancel_left {ι α : Type*} [Zero α]
     zeroPermComp (zeroPermInv γ₀) (zeroPermComp γ₀ γ) = γ := by
   ext i a
   · simp [zeroPermComp, zeroPermInv]
-  · change (γ.2 (γ₀.1 (γ₀.1.symm i))).1.trans ((γ₀.2 (γ₀.1.symm i)).1.trans
-      (γ₀.2 (γ₀.1.symm i)).1.symm) a = (γ.2 i).1 a
+  · change (γ.2 (γ₀.1 (γ₀.1.symm i))).val.trans ((γ₀.2 (γ₀.1.symm i)).val.trans
+      (γ₀.2 (γ₀.1.symm i)).val.symm) a = (γ.2 i).val a
     simp
 
 private lemma zeroPermComp_cancel_inv_left {ι α : Type*} [Zero α]
@@ -164,8 +166,8 @@ private lemma zeroPermComp_cancel_inv_left {ι α : Type*} [Zero α]
     zeroPermComp γ₀ (zeroPermComp (zeroPermInv γ₀) γ) = γ := by
   ext i a
   · simp [zeroPermComp, zeroPermInv]
-  · change (γ.2 (γ₀.1.symm (γ₀.1 i))).1.trans (((γ₀.2 (γ₀.1.symm (γ₀.1 i))).1.symm).trans
-      (γ₀.2 i).1) a = (γ.2 i).1 a
+  · change (γ.2 (γ₀.1.symm (γ₀.1 i))).val.trans (((γ₀.2 (γ₀.1.symm (γ₀.1 i))).val.symm).trans
+      (γ₀.2 i).val) a = (γ.2 i).val a
     simp
 
 private lemma card_fiber_zeroPermAct {ι α : Type*} [Fintype ι] [Fintype α] [Zero α]
@@ -198,7 +200,7 @@ private lemma card_fiber_zeroPermAct {ι α : Type*} [Fintype ι] [Fintype α] [
     ext γ; simp only [mem_univ, mem_biUnion, mem_filter, true_and, true_iff]
     refine ⟨zeroPermAct γ a, ?_, rfl⟩
     rw [mem_weightShell, ← (mem_weightShell _ _).mp ha]
-    exact hammingNorm_hammingIsometry γ.1 (fun i ↦ (γ.2 i).1) (fun i ↦ (γ.2 i).2) a
+    exact hammingNorm_hammingIsometry γ.1 (fun i ↦ (γ.2 i).val) (fun i ↦ (γ.2 i).property) a
   have hdisj : ((weightShell ι α k : Set (ι → α))).PairwiseDisjoint
       fun y ↦ Finset.univ.filter fun γ : ZeroPermGroup ι α ↦ zeroPermAct γ a = y := by
     intro y₁ _ y₂ _ hne; refine Finset.disjoint_left.mpr fun γ h₁ h₂ ↦ hne ?_
@@ -466,7 +468,7 @@ theorem card_le_pow_sub_of_isAnticode {ι α : Type*} [Fintype ι] [Fintype α] 
         hne ((mem_filter.mp h₁).2.symm.trans (mem_filter.mp h₂).2)
   have hfib : ∀ X ∈ ℱz, #(G.filter fun x ↦ zeroSet x = X) ≤
       (Fintype.card α - 1) ^ (Fintype.card ι - #X) := fun X _ ↦ by
-    have hinj : Set.InjOn (fun x : ι → α ↦ fun i : {i : ι // i ∉ X} ↦ x i.1)
+    have hinj : Set.InjOn (fun x : ι → α ↦ fun i : {i : ι // i ∉ X} ↦ x i.val)
         ((G.filter fun x ↦ zeroSet x = X) : Set (ι → α)) := fun x hx y hy hxy ↦ by
       rw [mem_coe, mem_filter] at hx hy; ext i
       by_cases hi : i ∈ X
@@ -474,14 +476,14 @@ theorem card_le_pow_sub_of_isAnticode {ι α : Type*} [Fintype ι] [Fintype α] 
           ((mem_filter.mp (hy.2.symm ▸ hi)).2).symm
       · exact congrFun hxy ⟨i, hi⟩
     let img := (G.filter fun x ↦ zeroSet x = X).image
-      (fun x : ι → α ↦ fun i : {i : ι // i ∉ X} ↦ x i.1)
+      (fun x : ι → α ↦ fun i : {i : ι // i ∉ X} ↦ x i.val)
     have himg_sub : img ⊆ Fintype.piFinset fun _ : {i : ι // i ∉ X} ↦ Finset.univ.erase z := by
       intro f hf; obtain ⟨x, hx, rfl⟩ := mem_image.mp hf; rw [mem_filter] at hx
       rw [Fintype.mem_piFinset]; intro i
       refine mem_erase.mpr ⟨fun h0 ↦ ?_, mem_univ _⟩
-      have hiX : i.1 ∈ zeroSet x := mem_filter.mpr ⟨mem_univ _, h0⟩
+      have hiX : i.val ∈ zeroSet x := mem_filter.mpr ⟨mem_univ _, h0⟩
       rw [hx.2] at hiX
-      exact i.2 hiX
+      exact i.property hiX
     calc #(G.filter fun x ↦ zeroSet x = X)
         = #img := (card_image_of_injOn hinj).symm
       _ ≤ #(Fintype.piFinset fun _ : {i : ι // i ∉ X} ↦ Finset.univ.erase z) :=

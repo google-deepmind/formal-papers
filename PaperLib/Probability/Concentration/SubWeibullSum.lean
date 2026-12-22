@@ -34,6 +34,12 @@ axioms, together with non-vacuity and centering-sharpness witnesses.
 - `ProbabilityTheory.subWeibullSum_rademacher_fin_two_witness`,
   `ProbabilityTheory.not_subWeibull_avg_decay_without_zero_mean`: non-vacuity and
   centering-sharpness witnesses.
+
+## References
+
+* Hussam Al Daas, Grey Ballard, Laura Grigori, Mariana Martinez Aguilar, Arvind K. Saibaba, et
+  al., *Adaptive Randomized Tensor Train Rounding Using Khatri–Rao Products*, arXiv:2511.03598
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,7 +394,7 @@ private lemma subWeibull_single_symm_bound {Z : Ω → ℝ} {μ : Measure Ω} [I
   have hexp2k :
       ((2 * k : ℕ) : ℝ) ^ (2 * k) / ((2 * k).factorial : ℝ) ≤ (Real.exp 1) ^ (2 * k) :=
     (Real.pow_div_factorial_le_exp _ hk_pos.le (2 * k)).trans_eq
-      (by rw [← Real.exp_nat_mul, mul_one])
+      (by rw [← exp_natCast_mul, mul_one])
   have h4k : ((2 * k : ℕ) : ℝ) ^ (2 * (r - 1)) ≤ ((4 : ℝ) ^ (r - 1)) ^ (2 * k) :=
     (Real.rpow_le_rpow hk_pos.le
       (by exact_mod_cast two_mul_le_four_pow k hk : ((2 * k : ℕ) : ℝ) ≤ (4 : ℝ) ^ k)
@@ -990,7 +996,7 @@ private lemma measureReal_le_two_mul_exp_of_markov {S : Ω → ℝ} {μ : Measur
       rwa [Real.rpow_natCast] at hpow
     have htail1 : μ.real {ω | T ≤ |S ω|} ≤ Real.exp (-((2 * m : ℕ) : ℝ)) :=
       le_of_mul_le_mul_left (hmk.trans (hI_le.trans_eq (by
-        rw [div_pow, div_eq_mul_inv, ← Real.exp_nat_mul, mul_one, ← Real.exp_neg])))
+        rw [div_pow, div_eq_mul_inv, ← exp_natCast_mul, mul_one, ← Real.exp_neg])))
         (pow_pos hT_pos (2 * m))
     exact (htail1.trans (Real.exp_le_exp.mpr (neg_le_neg ht_le_2m))).trans
       ((one_mul _).symm.trans_le (mul_le_mul_of_nonneg_right one_le_two (Real.exp_nonneg (-t))))

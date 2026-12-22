@@ -37,6 +37,11 @@ functions and universal optimality:
 * `ZLattice.fccUnitLattice`, `ZLattice.bccUnitLattice`: unit-covolume `3`-dimensional FCC and BCC
   lattices, dual to each other.
 * `ZLattice.exists_mem_halfFundamentalDomain_isIsometric`: planar classification modulo `O(2)`.
+
+## References
+
+* Laurent Bétermin, Manuel Friedrich, Ulisse Stefanelli, *Lattice ground states for
+  Embedded-Atom Models in 2D and 3D*, arXiv:2101.05602 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -927,7 +932,7 @@ private lemma isIsometric_complex_planarParamLattice (x y : ℝ) :
   congr 1
   ext v
   simp only [Set.mem_image, Set.mem_range, Fin.exists_fin_two, LinearMap.coe_restrictScalars,
-    LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, φ,
+    LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, φ,
     LinearIsometryEquiv.symm_symm]
   constructor
   · rintro ⟨_, (rfl | rfl), rfl⟩
@@ -1072,7 +1077,7 @@ theorem exists_mem_halfFundamentalDomain_isIsometric
           ((-τ.re * (Real.sqrt τ.im)⁻¹ : ℝ) : ℂ) + (Real.sqrt τ.im : ℝ) * Complex.I] := by
       ext z
       simp only [Set.mem_image, Set.mem_range, Fin.exists_fin_two, LinearMap.coe_restrictScalars,
-        LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv,
+        LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv,
         LinearIsometryEquiv.trans_apply]
       constructor
       · rintro ⟨_, (rfl | rfl), rfl⟩ <;> [exact Or.inl hrefl_v₀.symm; exact Or.inr hrefl_v₁.symm]

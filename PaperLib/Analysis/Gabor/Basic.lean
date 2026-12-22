@@ -4,8 +4,10 @@ public import PaperLib.Analysis.Fourier.BochnerPlancherel
 public import PaperLib.Analysis.SeipSamplingInterpolation.HilbertFrame
 
 import Mathlib.Analysis.PSeries
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
-import TauCeti.MeasureTheory.Function.Lp.Multiplication
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 /-!
 # Gabor Analysis: Wiener Shift Spaces, Time-Frequency Shifts, and Gabor Frames
@@ -102,8 +104,10 @@ private lemma MemWienerShiftSpace.memLp_nat {g : ℝ → ℂ} (hg : MemWienerShi
       exact mul_le_mul_of_nonneg_right
         (pow_le_pow_left₀ (hw0 k) (hwsum.le_tsum k fun j _ ↦ hw0 j) _) (hw0 k))
       (hwsum.mul_left ((∑' j : ℤ, w j) ^ (n - 1)))
-  rw [memLp_iff, eLpNorm_eq_eLpNorm' (Nat.cast_ne_zero.mpr (by omega))
-    (ENNReal.natCast_ne_top n) hmeas, eLpNorm']; simp only [ENNReal.toReal_natCast]
+  rw [memLp_iff_eLpNorm_of_ne_zero (Nat.cast_ne_zero.mpr (by omega)),
+    eLpNorm_eq_eLpNorm' (Nat.cast_ne_zero.mpr (by omega)) (ENNReal.natCast_ne_top n) hmeas,
+    eLpNorm']
+  simp only [ENNReal.toReal_natCast]
   refine ENNReal.rpow_lt_top_of_nonneg (by positivity) (ne_of_lt ?_)
   rw [lintegral_eq_tsum_Ico_int]
   refine (tsum_le_tsum fun k : ℤ ↦ ?_).trans_lt (by
@@ -264,7 +268,7 @@ theorem memWienerShiftSpace_of_exp_decay {g : ℝ → ℂ} (hmeas : AEStronglyMe
   · refine Summable.mul_left _ (summable_int_iff_summable_nat_and_neg.mpr ?_)
     have hnat : Summable (fun n : ℕ ↦ Real.exp (-γ * (n : ℝ))) := by
       rw [show (fun n : ℕ ↦ Real.exp (-γ * (n : ℝ))) = fun n : ℕ ↦ (Real.exp (-γ)) ^ n from
-        funext fun n ↦ by rw [← Real.exp_nat_mul]; ring_nf]
+        funext fun n ↦ by rw [← Real.exp_natCast_mul]; ring_nf]
       exact summable_geometric_of_lt_one (Real.exp_nonneg _)
         (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hγ))
     exact ⟨by simpa only [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) _)] using hnat,
@@ -384,8 +388,9 @@ private lemma coeFn_modSymbol (b : ℝ) : (⇑(modSymbol b) : ℝ → ℂ) =ᵐ[
   (memLp_top_exp_mod b).coeFn_toLp
 
 private lemma modSymbol_comp_cancel (b₁ b₂ : ℝ) (h : b₁ + b₂ = 0) :
-    Lp.multiplicationOperator (E := ℂ) (modSymbol b₁) ∘L
-      Lp.multiplicationOperator (E := ℂ) (modSymbol b₂) = ContinuousLinearMap.id ℂ _ := by
+    Lp.multiplicationOperator (E := ℂ) (p := 2) (modSymbol b₁) ∘L
+      Lp.multiplicationOperator (E := ℂ) (p := 2) (modSymbol b₂) =
+        ContinuousLinearMap.id ℂ (Lp ℂ 2 (volume : Measure ℝ)) := by
   rw [Lp.multiplicationOperator_comp_multiplicationOperator]
   have hm : (⇑(modSymbol b₁ * modSymbol b₂) : ℝ → ℂ) =ᵐ[volume] fun _ : ℝ ↦ (1 : ℂ) := by
     filter_upwards [Lp.coeFn_mul (modSymbol b₁) (modSymbol b₂), coeFn_modSymbol b₁,
@@ -564,7 +569,7 @@ theorem fourierTransform_timeFreqShiftLp (a b : ℝ) (f : Lp ℂ 2 (volume : Mea
     (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : ℝ → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
   have htr2 : MemLp (translateFun a φ) 2 volume :=
     hφ2.comp_measurePreserving (measurePreserving_sub_right volume a)
   have htfs_int : Integrable (timeFreqShiftFun a b φ) volume :=
@@ -575,7 +580,7 @@ theorem fourierTransform_timeFreqShiftLp (a b : ℝ) (f : Lp ℂ 2 (volume : Mea
     htr2.norm.mono' ((memLp_top_exp_mod b).aestronglyMeasurable.mul htr2.aestronglyMeasurable)
       (.of_forall fun x ↦ by simp [norm_exp_mod])
   apply Lp.ext
-  rw [show φ.toLp 2 volume = hφ2.toLp φ from rfl,
+  rw [show φ.toLp 2 volume = hφ2.toLp φ from φ.toLp_of_ne_zero two_ne_zero,
     Lp.ext ((coeFn_timeFreqShiftLp_toLp a b hφ2).trans htfs_mem.coeFn_toLp.symm),
     show Lp.fourierTransformₗᵢ ℝ ℂ (hφ2.toLp φ) =
       (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : ℝ → ℂ)) from
@@ -842,8 +847,8 @@ theorem isGaborFrame_indicator_Ico_one_one :
   have hg : MemLp g 2 volume := memWienerShiftSpace_indicator_Ico.memLp_two
   refine ⟨hg, 1, 1, InnerProductSpace.isHilbertFrame_iff.mpr ⟨zero_lt_one, le_rfl, fun f ↦ ?_⟩⟩
   have hinner : ∀ (k m : ℤ), ⟪gaborSystemLp (hg.toLp g) 1 1 (k, m), f⟫_ℂ =
-      fourierCoeffOn (show (k : ℝ) < (k : ℝ) + 1 by linarith) f m := fun k m ↦ by
-    rw [gaborSystemLp_apply, one_mul, one_mul, L2.inner_def, fourierCoeffOn_eq_integral]
+      AddCircle.fourierCoeffOn (show (k : ℝ) < (k : ℝ) + 1 by linarith) f m := fun k m ↦ by
+    rw [gaborSystemLp_apply, one_mul, one_mul, L2.inner_def, AddCircle.fourierCoeffOn_eq_integral]
     simp only [show ((k : ℝ) + 1) - (k : ℝ) = 1 by ring, one_div_one, one_smul]
     rw [intervalIntegral.integral_of_le (by linarith : (k : ℝ) ≤ (k : ℝ) + 1),
       ← Measure.restrict_congr_set Ico_ae_eq_Ioc, ← integral_indicator measurableSet_Ico]
@@ -854,14 +859,15 @@ theorem isGaborFrame_indicator_Ico_one_one :
       constructor <;> intro ⟨_, _⟩ <;> constructor <;> linarith
     by_cases hxk : (k : ℝ) ≤ x ∧ x < (k : ℝ) + 1
     · simp only [hxk, hmem.mpr hxk, and_self, ↓reduceIte, mul_one, smul_eq_mul]
-      rw [mul_comm]; congr 1; rw [fourier_coe_apply, ← Complex.exp_conj]; congr 1
+      rw [mul_comm]; congr 1; rw [AddCircle.fourier_coe_apply, ← Complex.exp_conj]; congr 1
       simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, map_ofNat, Int.cast_neg]
       push_cast; simp
     · simp only [hxk, mt hmem.mp hxk, ↓reduceIte, mul_zero, map_zero]
   have hrow : ∀ k : ℤ, HasSum (fun m : ℤ ↦ ‖⟪gaborSystemLp (hg.toLp g) 1 1 (k, m), f⟫_ℂ‖ ^ 2)
       (∫ x in Set.Ico (k : ℝ) ((k : ℝ) + 1), ‖f x‖ ^ 2 ∂volume) := fun k ↦ by
     have hklt : (k : ℝ) < (k : ℝ) + 1 := by linarith
-    have hP := hasSum_sq_fourierCoeffOn hklt ((Lp.memLp f).restrict (Set.Ioc (k : ℝ) ((k : ℝ) + 1)))
+    have hP := AddCircle.hasSum_sq_fourierCoeffOn hklt ((Lp.memLp f).restrict (Set.Ioc (k : ℝ)
+        ((k : ℝ) + 1)))
     simp only [show ((k : ℝ) + 1) - (k : ℝ) = 1 by ring, inv_one, one_smul] at hP
     rw [intervalIntegral.integral_of_le hklt.le, ← Measure.restrict_congr_set Ico_ae_eq_Ioc] at hP
     simpa only [hinner] using hP

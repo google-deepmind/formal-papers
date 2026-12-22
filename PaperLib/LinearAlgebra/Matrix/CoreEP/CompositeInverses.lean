@@ -60,6 +60,8 @@ This module develops composite generalized inverses built from `drazinInverse A`
   Algebra (2017), doi:10.1080/03081087.2017.1336200.
 * D. E. Ferreyra, F. E. Levis, and N. Thome, *Revisiting the core EP inverse and its extension to
   rectangular matrices*, Quaest. Math. (2017), doi:10.2989/16073606.2017.1377779.
+* Ehsan Kheirandish, Abbas Salemi, Néstor Thome, *Properties of core-EP matrices and binary
+  relationships*, arXiv:2407.02602 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -472,9 +474,11 @@ theorem range_conjTranspose_coreEPInverse (A : Matrix n n R) :
     exact LinearMap.range_comp_le_range _ (A ^ drazinIndex A).mulVecLin
   refine Submodule.eq_of_le_of_finrank_eq hle ?_
   calc Module.finrank R (LinearMap.range (coreEPInverse A)ᴴ.mulVecLin)
-      = (coreEPInverse A).rank := rank_conjTranspose (coreEPInverse A)
+      = (coreEPInverse A)ᴴ.rank := finrank_range_mulVecLin _
+    _ = (coreEPInverse A).rank := rank_conjTranspose (coreEPInverse A)
+    _ = Module.finrank R (LinearMap.range (coreEPInverse A).mulVecLin) :=
+        (finrank_range_mulVecLin _).symm
     _ = Module.finrank R (LinearMap.range (A ^ drazinIndex A).mulVecLin) := by
-        change Module.finrank R (LinearMap.range (coreEPInverse A).mulVecLin) = _
         rw [range_coreEPInverse]
 
 /-- **Manjunatha Prasad–Mohana unique subspace characterization of the Core–EP inverse**: over a

@@ -19,6 +19,11 @@ identities `norm_eq_max_posPart_negPart` and `norm_eq_add_posPart_negPart` in `A
   abstract `M`-norm on `C(α, E)` when `α` is compact.
 - `norm_eq_max_posPart_negPart`, `norm_eq_add_posPart_negPart`: decomposition of `‖x‖` into
   `max ‖x⁺‖ ‖x⁻‖` in `HasAMNorm` spaces and `‖x⁺‖ + ‖x⁻‖` in `HasALNorm` spaces.
+
+## References
+
+* M. D. Acosta, M. Soleimani-Mourchehkhorti, *Bishop-Phelps-Bollob\'as property for positive
+  functionals*, arXiv:2106.05935 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

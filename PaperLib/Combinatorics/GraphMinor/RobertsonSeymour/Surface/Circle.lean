@@ -772,55 +772,55 @@ def arcOfLength (v : Circle) (L : ℝ) : Set Circle :=
 /-- Any open arc `arcOfLength v L` with $0 < L \le 2\pi$ is homeomorphic to `Ioo (0 : ℝ) 1`. -/
 noncomputable def homeomorphIooArcOfLength (v : Circle) {L : ℝ} (hL0 : 0 < L)
     (hL2pi : L ≤ 2 * Real.pi) : Ioo (0 : ℝ) 1 ≃ₜ arcOfLength v L where
-  toFun t := ⟨Circle.exp (L * t.1) * v, by
-    have ht0 : 0 < L * t.1 := mul_pos hL0 t.2.1
-    have htL : L * t.1 < L := by nlinarith [t.2.2]
-    have ht2pi : L * t.1 < 2 * Real.pi := htL.trans_le hL2pi
+  toFun t := ⟨Circle.exp (L * t.val) * v, by
+    have ht0 : 0 < L * t.val := mul_pos hL0 t.property.1
+    have htL : L * t.val < L := by nlinarith [t.property.2]
+    have ht2pi : L * t.val < 2 * Real.pi := htL.trans_le hL2pi
     simp only [arcOfLength, mem_ofPred_eq, angleDiff_exp_mul ht0 ht2pi]
     exact ⟨ht0, htL⟩⟩
-  invFun z := ⟨v.angleDiff z.1 / L,
-    div_pos z.2.1 hL0, (div_lt_one hL0).mpr z.2.2⟩
+  invFun z := ⟨v.angleDiff z.val / L,
+    div_pos z.property.1 hL0, (div_lt_one hL0).mpr z.property.2⟩
   left_inv t := by
     ext
-    have ht0 : 0 < L * t.1 := mul_pos hL0 t.2.1
-    have htL : L * t.1 < L := by nlinarith [t.2.2]
-    have ht2pi : L * t.1 < 2 * Real.pi := htL.trans_le hL2pi
+    have ht0 : 0 < L * t.val := mul_pos hL0 t.property.1
+    have htL : L * t.val < L := by nlinarith [t.property.2]
+    have ht2pi : L * t.val < 2 * Real.pi := htL.trans_le hL2pi
     dsimp only
-    rw [angleDiff_exp_mul ht0 ht2pi, mul_div_cancel_left₀ t.1 hL0.ne']
+    rw [angleDiff_exp_mul ht0 ht2pi, mul_div_cancel_left₀ t.val hL0.ne']
   right_inv z := by
     ext
     dsimp only
     rw [mul_div_cancel₀ _ hL0.ne', Circle.exp_angleDiff_mul]
   continuous_toFun := by
     refine Continuous.subtype_mk ?_ _
-    exact (Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)).mul
+    exact (Circle.exp.continuous.comp (continuous_const.mul continuous_subtypeVal)).mul
       continuous_const
   continuous_invFun := by
     rw [continuous_def]
     intro U hU
     let e : Ioo (0 : ℝ) 1 ≃ arcOfLength v L :=
-      { toFun := fun t => ⟨Circle.exp (L * t.1) * v, by
-          have ht0 : 0 < L * t.1 := mul_pos hL0 t.2.1
-          have htL : L * t.1 < L := by nlinarith [t.2.2]
-          have ht2pi : L * t.1 < 2 * Real.pi := htL.trans_le hL2pi
+      { toFun := fun t => ⟨Circle.exp (L * t.val) * v, by
+          have ht0 : 0 < L * t.val := mul_pos hL0 t.property.1
+          have htL : L * t.val < L := by nlinarith [t.property.2]
+          have ht2pi : L * t.val < 2 * Real.pi := htL.trans_le hL2pi
           simp only [arcOfLength, mem_ofPred_eq, angleDiff_exp_mul ht0 ht2pi]
           exact ⟨ht0, htL⟩⟩
-        invFun := fun z => ⟨v.angleDiff z.1 / L,
-          div_pos z.2.1 hL0, (div_lt_one hL0).mpr z.2.2⟩
+        invFun := fun z => ⟨v.angleDiff z.val / L,
+          div_pos z.property.1 hL0, (div_lt_one hL0).mpr z.property.2⟩
         left_inv := fun t => by
           ext
-          have ht0 : 0 < L * t.1 := mul_pos hL0 t.2.1
-          have htL : L * t.1 < L := by nlinarith [t.2.2]
-          have ht2pi : L * t.1 < 2 * Real.pi := htL.trans_le hL2pi
+          have ht0 : 0 < L * t.val := mul_pos hL0 t.property.1
+          have htL : L * t.val < L := by nlinarith [t.property.2]
+          have ht2pi : L * t.val < 2 * Real.pi := htL.trans_le hL2pi
           dsimp only
-          rw [angleDiff_exp_mul ht0 ht2pi, mul_div_cancel_left₀ t.1 hL0.ne']
+          rw [angleDiff_exp_mul ht0 ht2pi, mul_div_cancel_left₀ t.val hL0.ne']
         right_inv := fun z => by
           ext
           dsimp only
           rw [mul_div_cancel₀ _ hL0.ne', Circle.exp_angleDiff_mul] }
     change IsOpen (e.symm ⁻¹' U)
     rw [← Equiv.image_eq_preimage_symm]
-    have hU_real : IsOpen (Subtype.val '' U) := isOpen_Ioo.isOpenMap_subtype_val U hU
+    have hU_real : IsOpen (Subtype.val '' U) := isOpen_Ioo.isOpenMap_subtypeVal U hU
     have hU_mul : IsOpen ((fun t : ℝ => L * t) '' (Subtype.val '' U)) :=
       (Homeomorph.mulLeft₀ L hL0.ne').isOpenMap _ hU_real
     have hU_exp : IsOpen (Circle.exp '' ((fun t : ℝ => L * t) '' (Subtype.val '' U))) :=
@@ -839,7 +839,7 @@ noncomputable def homeomorphIooArcOfLength (v : Circle) {L : ℝ} (hL0 : 0 < L)
       · rintro ⟨_, ⟨_, ⟨t, ⟨htIoo, htU⟩, rfl⟩, rfl⟩, htz⟩
         refine ⟨t, htIoo, htU, Subtype.ext htz⟩
     rw [heq]
-    exact hU_rot.preimage continuous_subtype_val
+    exact hU_rot.preimage continuous_subtypeVal
 
 theorem nonempty_homeomorph_Ioo_nextSegment {V : Set Circle} (hV : V.Finite) {v : Circle}
     (hv : v ∈ V) : Nonempty (Ioo (0 : ℝ) 1 ≃ₜ nextSegment V v) := by

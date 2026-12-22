@@ -52,6 +52,11 @@ All proofs use only standard Lean axioms.
   `ProbabilityTheory.hypergraphErrorProb_greedyAdaptiveTreeWith_eq_zero`,
   `ProbabilityTheory.hypergraphErrorProb_greedyAdaptiveTree_eq_zero`,
   `ProbabilityTheory.hypergraphErrorProb_regularGreedyAdaptiveTree_eq_zero`
+
+## References
+
+* Hesam Nikpey, Saswati Sarkar, Shirin Saeedi Bidokhti, *Group Testing with General Correlation
+  Using Hypergraphs*, arXiv:2412.17751 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -279,7 +279,7 @@ theorem exists_mem_rationalSubspace_apply_eq_one_of_ne_bot [Finite A] [IsGalois 
   obtain ⟨u₀, hu₀F, hu₀0⟩ := (Submodule.ne_bot_iff F).mp hne
   have hPex : ∃ n, ∃ u ∈ F, u ≠ 0 ∧ (supp u).card = n := ⟨(supp u₀).card, u₀, hu₀F, hu₀0, rfl⟩
   obtain ⟨u, huF, hu0, hucard⟩ := Nat.find_spec hPex
-  have hsupp_ne : (supp u).Nonempty := Finset.nonempty_iff_ne_empty.mpr fun hemp ↦ hu0 <|
+  have hsupp_ne : (supp u).Nonempty := Finset.ne_empty_iff_nonempty.mp fun hemp ↦ hu0 <|
     funext fun a ↦ Decidable.byContradiction fun hua ↦
       Finset.notMem_empty a (hemp ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ a, hua⟩)
   obtain ⟨a₀, ha₀⟩ := hsupp_ne
@@ -310,11 +310,12 @@ theorem exists_mem_rationalSubspace_apply_eq_one_of_ne_bot [Finite A] [IsGalois 
 def decompCoordEquiv {R : Type*} [CommRing R] {M : Submodule R (A → R)} {a₀ : A} {v₀ : A → R}
     (hv₀ : v₀ ∈ M) (ha₀ : v₀ a₀ = 1) :
     (R × ↥(M ⊓ LinearMap.ker (LinearMap.proj (R := R) a₀))) ≃ₗ[R] ↥M where
-  toFun p := ⟨p.1 • v₀ + p.2.1, M.add_mem (M.smul_mem p.1 hv₀) p.2.2.1⟩
+  toFun p := ⟨p.1 • v₀ + p.2.val, M.add_mem (M.smul_mem p.1 hv₀) p.2.property.1⟩
   map_add' p q := by ext a; simp [add_smul, add_add_add_comm]
   map_smul' c p := by ext a; simp [mul_smul, smul_add]
   invFun x :=
-    (x.1 a₀, ⟨x.1 - (x.1 a₀) • v₀, M.sub_mem x.2 (M.smul_mem (x.1 a₀) hv₀), by simp [ha₀]⟩)
+    (x.val a₀, ⟨x.val -
+        (x.val a₀) • v₀, M.sub_mem x.property (M.smul_mem (x.val a₀) hv₀), by simp [ha₀]⟩)
   left_inv := fun ⟨_, ⟨u, _, hua₀⟩⟩ ↦ by
     have h0 : u a₀ = 0 := hua₀
     ext <;> simp [ha₀, h0]
@@ -325,14 +326,15 @@ def decompCoordEquiv {R : Type*} [CommRing R] {M : Submodule R (A → R)} {a₀ 
 theorem decompCoordEquiv_apply {R : Type*} [CommRing R]
     {M : Submodule R (A → R)} {a₀ : A} {v₀ : A → R} (hv₀ : v₀ ∈ M) (ha₀ : v₀ a₀ = 1)
     (p : R × ↥(M ⊓ LinearMap.ker (LinearMap.proj (R := R) a₀))) :
-    (decompCoordEquiv hv₀ ha₀ p : A → R) = p.1 • v₀ + p.2.1 := rfl
+    (decompCoordEquiv hv₀ ha₀ p : A → R) = p.1 • v₀ + p.2.val := rfl
 
 /-- Inverse evaluation of `Matrix.decompCoordEquiv`. -/
 @[simp, grind =]
 theorem decompCoordEquiv_symm_apply {R : Type*} [CommRing R]
     {M : Submodule R (A → R)} {a₀ : A} {v₀ : A → R} (hv₀ : v₀ ∈ M) (ha₀ : v₀ a₀ = 1) (x : ↥M) :
     (decompCoordEquiv hv₀ ha₀).symm x =
-      (x.1 a₀, ⟨x.1 - (x.1 a₀) • v₀, M.sub_mem x.2 (M.smul_mem (x.1 a₀) hv₀), by simp [ha₀]⟩) :=
+      (x.val a₀, ⟨x.val -
+          (x.val a₀) • v₀, M.sub_mem x.property (M.smul_mem (x.val a₀) hv₀), by simp [ha₀]⟩) :=
   rfl
 
 /-- Intersecting a Galois-invariant subspace with `ker (proj a₀)` preserves Galois invariance. -/

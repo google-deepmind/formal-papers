@@ -791,7 +791,8 @@ private lemma card_orthTriple_fiber_le (hn : 1 ≤ n) (v w : Fin n → R) :
       #(univ.filter fun a : R ↦
           dotProduct v w = dotProduct (e.symm (a, y)) (v + w - e.symm (a, y))) ≤ 2 := by
     let c : R :=
-      v i₀ * w i₀ + ∑ j : {j : Fin n // j ≠ i₀}, (v j.1 * w j.1 - y j * (v j.1 + w j.1 - y j))
+      v i₀ * w i₀ + ∑ j : {j : Fin n // j ≠
+        i₀}, (v j.val * w j.val - y j * (v j.val + w j.val - y j))
     have hpred (a : R) :
         dotProduct v w = dotProduct (e.symm (a, y)) (v + w - e.symm (a, y)) ↔
           a ^ 2 - (v i₀ + w i₀) * a + c = 0 := by
@@ -804,10 +805,11 @@ private lemma card_orthTriple_fiber_le (hn : 1 ≤ n) (v w : Fin n → R) :
         have hrest :
             (∑ j ∈ univ.erase i₀,
                 (v j * w j - e.symm (a, y) j * (v j + w j - e.symm (a, y) j))) =
-              ∑ j : {j : Fin n // j ≠ i₀}, (v j.1 * w j.1 - y j * (v j.1 + w j.1 - y j)) := by
+              ∑ j : {j : Fin n // j ≠
+                i₀}, (v j.val * w j.val - y j * (v j.val + w j.val - y j)) := by
           rw [Finset.sum_subtype (univ.erase i₀) (p := (· ≠ i₀)) (fun _ ↦ by simp)]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have hj : e.symm (a, y) j.1 = y j := by simp [e, Equiv.piSplitAt_symm_apply, j.2]
+          have hj : e.symm (a, y) j.val = y j := by simp [e, Equiv.piSplitAt_symm_apply, j.property]
           rw [hj]
         rw [hi₀, hrest]
         dsimp only [c]; ring

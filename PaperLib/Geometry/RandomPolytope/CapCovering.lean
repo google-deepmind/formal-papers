@@ -34,6 +34,12 @@ bodies:
   `MeasureTheory.second_moment_disjoint_avoidance_le`.
 - **Non-vacuity witness** (`ConvexBody`):
   `ConvexBody.boundaryCap_hausdorffDist_unitBall_two_witness`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -559,15 +565,18 @@ end MeasureTheory
 
 namespace ConvexBody
 
-/-- Active witness on `ConvexBody.unitBall 2`: for `u = e₀` and the singleton sample `ω ≡ -u`,
-`boundaryCap u (1 / 2)` avoids `Set.range ω`, giving `1 / 2 ≤ δ_H(unitBall 2, {-u})`. -/
+/-- Active witness on `ConvexBody.closedUnitBall (EuclideanSpace ℝ (Fin 2))`: for `u = e₀` and the
+singleton sample `ω ≡ -u`, `boundaryCap u (1 / 2)` avoids `Set.range ω`, giving
+`1 / 2 ≤ δ_H(closedUnitBall (EuclideanSpace ℝ (Fin 2)), {-u})`. -/
 theorem boundaryCap_hausdorffDist_unitBall_two_witness :
     let u₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
     let u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 :=
       ⟨u₀, mem_sphere_zero_iff_norm.mpr (by simp [u₀])⟩
     let ω : Fin 1 → EuclideanSpace ℝ (Fin 2) := fun _ ↦ -(u : EuclideanSpace ℝ (Fin 2))
-    (unitBall 2).boundaryCap (u : EuclideanSpace ℝ (Fin 2)) (1 / 2) ∩ Set.range ω = ∅ ∧
-    1 / 2 ≤ Metric.hausdorffDist (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2)))
+    (closedUnitBall (EuclideanSpace ℝ (Fin 2))).boundaryCap
+      (u : EuclideanSpace ℝ (Fin 2)) (1 / 2) ∩ Set.range ω = ∅ ∧
+    1 / 2 ≤ Metric.hausdorffDist
+      (closedUnitBall (EuclideanSpace ℝ (Fin 2)) : Set (EuclideanSpace ℝ (Fin 2)))
       (Convex.randomBoundaryHull 1 ω) := by
   dsimp only
   let u₀ : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 0 1
@@ -575,17 +584,20 @@ theorem boundaryCap_hausdorffDist_unitBall_two_witness :
     ⟨u₀, mem_sphere_zero_iff_norm.mpr (by simp [u₀])⟩
   let ω : Fin 1 → EuclideanSpace ℝ (Fin 2) := fun _ ↦ -(u : EuclideanSpace ℝ (Fin 2))
   have hu_fr : -(u : EuclideanSpace ℝ (Fin 2)) ∈
-      frontier (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))) := by
-    rw [coe_unitBall, frontier_closedBall 0 one_ne_zero, mem_sphere_zero_iff_norm, norm_neg]
+      frontier (closedUnitBall (EuclideanSpace ℝ (Fin 2)) :
+        Set (EuclideanSpace ℝ (Fin 2))) := by
+    rw [coe_closedUnitBall, frontier_closedBall 0 one_ne_zero, mem_sphere_zero_iff_norm, norm_neg]
     exact norm_eq_of_mem_sphere u
-  have hemp : (unitBall 2).boundaryCap (u : EuclideanSpace ℝ (Fin 2)) (1 / 2) ∩
-      Set.range ω = ∅ := by
+  have hemp : (closedUnitBall (EuclideanSpace ℝ (Fin 2))).boundaryCap
+      (u : EuclideanSpace ℝ (Fin 2)) (1 / 2) ∩ Set.range ω = ∅ := by
     ext x; constructor
     · rintro ⟨hx_cap, i, rfl⟩
       exact boundaryCap_unitBall_two_witness.2 hx_cap
     · intro h; exact False.elim h
-  have hC2 : (unitBall 2).IsC2Plus := isC2Plus_unitBall 2
-  have hω_sub : Set.range ω ⊆ frontier (unitBall 2 : Set (EuclideanSpace ℝ (Fin 2))) := by
+  have hC2 : (closedUnitBall (EuclideanSpace ℝ (Fin 2))).IsC2Plus := isC2Plus_closedUnitBall 2
+  have hω_sub : Set.range ω ⊆
+      frontier (closedUnitBall (EuclideanSpace ℝ (Fin 2)) :
+        Set (EuclideanSpace ℝ (Fin 2))) := by
     rintro _ ⟨i, rfl⟩; exact hu_fr
   exact ⟨hemp, le_hausdorffDist_of_boundaryCap_empty hC2 le_rfl hω_sub u hemp⟩
 

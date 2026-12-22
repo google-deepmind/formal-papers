@@ -26,6 +26,11 @@ slope-difference coprimality hypotheses.
   `Nat.even_triple_not_admissible_and_notMem_e2Set`,
   `Nat.not_exists_pair_isExactE2Quotient_one_seven_thirteen`: explicit counterexamples refuting
   truncated floor division, dropping admissibility, and dropping $\gcd(r_i, |a_i - a_j|) = 1$.
+
+## References
+
+* Sean Eberhard, *Ratios of consecutive values of the divisor function*, arXiv:2505.00727 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -112,9 +117,9 @@ private lemma exists_crt_fin_three {r : Fin 3 → ℕ}
   let c012 := Nat.chineseRemainder h01_2 c01.val (u 2)
   refine ⟨c012.val, fun i ↦ ?_⟩
   fin_cases i
-  · exact (c012.2.1.of_mul_right (r 1)).trans c01.2.1
-  · exact (c012.2.1.of_mul_left (r 0)).trans c01.2.2
-  · exact c012.2.2
+  · exact (c012.property.1.of_mul_right (r 1)).trans c01.property.1
+  · exact (c012.property.1.of_mul_left (r 0)).trans c01.property.2
+  · exact c012.property.2
 
 /-- Chinese Remainder Theorem progression reduction for three integer linear forms constrained by
 pairwise coprime moduli $r_0, r_1, r_2$: produces a shift $x_0 \in \mathbb{N}$ and positive

@@ -34,6 +34,11 @@ schemes in which some coordinates of the principal eigenvector `v₁` vanish.
   whenever every complex eigenvalue `z` of `A_W` satisfies `z.re < θ / 2`.
 * `ProbabilityTheory.exists_balancedPolyaUrn_slln_and_clt_witness`: joint SLLN and CLT non-vacuity
   witness on the two-color Bagchi–Pal urn.
+
+## References
+
+* Kiran R. Bhutani, Ravi Kalpathy, Hosam Mahmoud, *Degrees in random $m$-ary hooking networks*,
+  arXiv:2308.03857 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1084,20 +1089,20 @@ private lemma cltCovProb (h : IsBalancedPolyaUrnProcess A θ ℱ P X ξ)
             zeroSumRestrictCLM (cltMk A T₀ θ X j ω) ∘L
             (urnTransitionProduct A_W T₀ θ (j + 1) n).adjoint) a b := by
     have hpair : ∀ n : ℕ, ∀ j : Fin n, ∀ᵐ ω ∂P,
-        (P[fun ω' ↦ cltXi A T₀ θ h.row_sum X ξ n j.1 ω' a *
-          cltXi A T₀ θ h.row_sum X ξ n j.1 ω' b | ℱ j.1]) ω =
+        (P[fun ω' ↦ cltXi A T₀ θ h.row_sum X ξ n j.val ω' a *
+          cltXi A T₀ θ h.row_sum X ξ n j.val ω' b | ℱ j.val]) ω =
           (n : ℝ)⁻¹ * zeroSumLiftMatrix
-            (urnTransitionProduct A_W T₀ θ (j.1 + 1) n ∘L
-              zeroSumRestrictCLM (cltMk A T₀ θ X j.1 ω) ∘L
-              (urnTransitionProduct A_W T₀ θ (j.1 + 1) n).adjoint) a b :=
-      fun n j ↦ cltCondExpCovEq h hx₀_pos hx₀ a b n j.2
+            (urnTransitionProduct A_W T₀ θ (j.val + 1) n ∘L
+              zeroSumRestrictCLM (cltMk A T₀ θ X j.val ω) ∘L
+              (urnTransitionProduct A_W T₀ θ (j.val + 1) n).adjoint) a b :=
+      fun n j ↦ cltCondExpCovEq h hx₀_pos hx₀ a b n j.isLt
     have hN : ∀ n : ℕ, ∀ᵐ ω ∂P, ∀ j : Fin n,
-        (P[fun ω' ↦ cltXi A T₀ θ h.row_sum X ξ n j.1 ω' a *
-          cltXi A T₀ θ h.row_sum X ξ n j.1 ω' b | ℱ j.1]) ω =
+        (P[fun ω' ↦ cltXi A T₀ θ h.row_sum X ξ n j.val ω' a *
+          cltXi A T₀ θ h.row_sum X ξ n j.val ω' b | ℱ j.val]) ω =
           (n : ℝ)⁻¹ * zeroSumLiftMatrix
-            (urnTransitionProduct A_W T₀ θ (j.1 + 1) n ∘L
-              zeroSumRestrictCLM (cltMk A T₀ θ X j.1 ω) ∘L
-              (urnTransitionProduct A_W T₀ θ (j.1 + 1) n).adjoint) a b :=
+            (urnTransitionProduct A_W T₀ θ (j.val + 1) n ∘L
+              zeroSumRestrictCLM (cltMk A T₀ θ X j.val ω) ∘L
+              (urnTransitionProduct A_W T₀ θ (j.val + 1) n).adjoint) a b :=
       fun n ↦ eventually_all.mpr (hpair n)
     filter_upwards [ae_all_iff.mpr hN] with ω hω n j hj
     exact hω n ⟨j, hj⟩
@@ -1401,7 +1406,7 @@ theorem exists_balancedPolyaUrn_slln_and_clt_witness :
       -ContinuousLinearMap.id ℝ (zeroSumSubmodule (Fin 2)) := by
     ext w j
     have hw_sum : (w : EuclideanSpace ℝ (Fin 2)) 0 + (w : EuclideanSpace ℝ (Fin 2)) 1 = 0 := by
-      have hw := mem_zeroSumSubmodule_iff.mp w.2; rwa [Fin.sum_univ_two] at hw
+      have hw := mem_zeroSumSubmodule_iff.mp w.property; rwa [Fin.sum_univ_two] at hw
     rw [coe_urnZeroSumCLM_apply]
     fin_cases j <;>
       simp [U, bagchiPalWitnessUrn, Matrix.mulVec, dotProduct, Fin.sum_univ_two] <;> linarith

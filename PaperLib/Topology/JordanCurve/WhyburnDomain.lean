@@ -35,6 +35,11 @@ Princeton University Press, 1964, Chapter II, p. 34) under standard Lean axioms.
 - `PlanarSeparation.isConnected_frontier_of_isOpen_of_compl_closure`,
   `PlanarSeparation.isSimplyConnected_of_isOpen_of_isConnected_compl_closure`,
   `PlanarSeparation.exists_whyburnDomain`
+
+## References
+
+* Subhash Chandra, *Some topological properties and bi-Lipschitz equivalence of graph-directed
+  attractors*, arXiv:2605.19097 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -195,7 +200,7 @@ theorem isConnected_compl_of_isCompact_of_isTotallyDisconnected {K : Set ℂ}
     obtain ⟨F, hFc, hF_fin, hFcov⟩ := (isCompact_range γ.continuous).elim_finite_subcover_image
       (fun s hs ↦ (hcS hs).2.1.isOpen_compl) fun _ ⟨t, ht⟩ ↦
         ht ▸ by simpa [compl_sInter] using connectedComponentIn_subset _ _ (hγ t)
-    have hFne : F.Nonempty := nonempty_iff_ne_empty.mpr fun hFemp ↦ by
+    have hFne : F.Nonempty := ne_empty_iff_nonempty.mp fun hFemp ↦ by
       simpa [hFemp] using hFcov (mem_range_self (0 : unitInterval))
     obtain ⟨m, hmF, hm_min⟩ := exists_min_of_finite_subset_chain hc_ch hF_fin hFne hFc
     have hγ_mc : range γ ⊆ mᶜ := fun z hz hzm ↦ by
@@ -224,10 +229,10 @@ theorem isConnected_compl_of_isCompact_of_isTotallyDisconnected {K : Set ℂ}
       have hpart : ∀ (V : Set L) (z : L), IsClosed V → z ∉ V →
           IsCompact (Subtype.val '' V) ∧ q ∈ connectedComponentIn (Subtype.val '' V)ᶜ p := by
         intro V z hVc hzV
-        have hcpt : IsCompact (Subtype.val '' V) := hVc.isCompact.image continuous_subtype_val
+        have hcpt : IsCompact (Subtype.val '' V) := hVc.isCompact.image continuous_subtypeVal
         refine ⟨hcpt, by_contra fun hnot ↦ hzV ?_⟩
         obtain ⟨u, huV, huz⟩ := hL_min.le_of_le ⟨(Subtype.coe_image_subset L V).trans hLK,
-          hcpt.isClosed, hnot⟩ (Subtype.coe_image_subset L V) z.2
+          hcpt.isClosed, hnot⟩ (Subtype.coe_image_subset L V) z.property
         exact Subtype.ext huz ▸ huV
       obtain ⟨hA_cpt, hqA⟩ := hpart U ⟨y, hyL⟩ hU_clo.isClosed hyUc
       obtain ⟨hB_cpt, hqB⟩ := hpart Uᶜ ⟨x, hxL⟩ hU_clo.compl.isClosed (not_not_intro hxU)
@@ -261,7 +266,7 @@ theorem isConnected_frontier_of_isOpen_of_compl_closure {Ω : Set ℂ} {v₁ : �
   let W : Set ℂ := (closure Ω)ᶜ
   obtain ⟨v₂, hv₂⟩ := hW_conn.nonempty
   have hfr_clW := frontier_subset_closure_of_eq_connectedComponentIn hΩ_open hΩ_eq
-  refine ⟨nonempty_iff_ne_empty.mpr fun hemp ↦ hv₂ (subset_closure
+  refine ⟨ne_empty_iff_nonempty.mp fun hemp ↦ hv₂ (subset_closure
     ((isClopen_iff_frontier_eq_empty.mpr hemp).eq_univ ⟨v₁, hv₁⟩ ▸ mem_univ v₂)), ?_⟩
   by_contra hnot_pre; rw [isPreconnected_closed_iff] at hnot_pre; push Not at hnot_pre
   obtain ⟨A, B, hAc, hBc, hcov, ⟨p₁, hp₁⟩, ⟨p₂, hp₂⟩, hAB_disj⟩ := hnot_pre

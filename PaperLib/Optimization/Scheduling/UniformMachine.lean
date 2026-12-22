@@ -62,6 +62,11 @@ job-to-machine allocation `φ : J → M`. Machine `i` incurs load
   `Scheduling.exists_heterogeneous_optimalUniformMakespan_eq_three`,
   `Scheduling.exists_single_job_exchange_gap_sharp`, and
   `Scheduling.exists_total_load_lt_and_optimalUniformMakespan_gt`.
+
+## References
+
+* Daiki Suruga, *A probabilistic analysis on general probabilistic scheduling problems*,
+  arXiv:2401.15677 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -554,34 +559,34 @@ theorem exists_uniformMakespan_le_ceilDiv_mul {M J : Type*} [Fintype M] [Nonempt
   have hm : 0 < m := Fintype.card_pos
   let eJ : J ≃ Fin n := Fintype.equivFin J
   let eM : M ≃ Fin m := Fintype.equivFin M
-  let φ : J → M := fun j ↦ eM.symm ⟨(eJ j).1 % m, Nat.mod_lt (eJ j).1 hm⟩
+  let φ : J → M := fun j ↦ eM.symm ⟨(eJ j).val % m, Nat.mod_lt (eJ j).val hm⟩
   refine ⟨φ, (uniformMakespan_le_iff v p φ _).mpr fun i ↦ ?_⟩
   let q := (n + m - 1) / m
   let F := @Finset.filter J (fun j ↦ φ j = i) (Classical.decPred _) Finset.univ
-  have hmaps : Set.MapsTo (fun j : J ↦ (eJ j).1 / m) (F : Set J) (Finset.range q) := by
+  have hmaps : Set.MapsTo (fun j : J ↦ (eJ j).val / m) (F : Set J) (Finset.range q) := by
     intro j hj
-    have hj_lt : (eJ j).1 < n := (eJ j).2
+    have hj_lt : (eJ j).val < n := (eJ j).isLt
     have hn_pos : 1 ≤ n := Nat.succ_le_of_lt ((Nat.zero_le _).trans_lt hj_lt)
-    have hdiv_mod := Nat.div_add_mod (eJ j).1 m
-    have hmul_le : (eJ j).1 / m * m ≤ n - 1 := by
-      have : m * ((eJ j).1 / m) ≤ n - 1 := by omega
+    have hdiv_mod := Nat.div_add_mod (eJ j).val m
+    have hmul_le : (eJ j).val / m * m ≤ n - 1 := by
+      have : m * ((eJ j).val / m) ≤ n - 1 := by omega
       simpa [Nat.mul_comm] using this
     have hq_eq : q = (n - 1) / m + 1 := ceilDiv_eq_sub_div_add_one hn_pos hm
     rw [Finset.mem_coe, Finset.mem_range, hq_eq]
     exact Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le hm).mpr hmul_le)
-  have hinj : (F : Set J).InjOn (fun j : J ↦ (eJ j).1 / m) := by
+  have hinj : (F : Set J).InjOn (fun j : J ↦ (eJ j).val / m) := by
     intro j₁ hj₁ j₂ hj₂ hdiv
     dsimp only at hdiv
     have hφ₁ : φ j₁ = i := (Finset.mem_filter.mp (Finset.mem_coe.mp hj₁)).2
     have hφ₂ : φ j₂ = i := (Finset.mem_filter.mp (Finset.mem_coe.mp hj₂)).2
-    have hmod₁ : (eJ j₁).1 % m = (eM i).1 := by
-      have := congrArg (fun x ↦ (eM x).1) hφ₁
+    have hmod₁ : (eJ j₁).val % m = (eM i).val := by
+      have := congrArg (fun x ↦ (eM x).val) hφ₁
       simpa [φ] using this
-    have hmod₂ : (eJ j₂).1 % m = (eM i).1 := by
-      have := congrArg (fun x ↦ (eM x).1) hφ₂
+    have hmod₂ : (eJ j₂).val % m = (eM i).val := by
+      have := congrArg (fun x ↦ (eM x).val) hφ₂
       simpa [φ] using this
-    have hval : (eJ j₁).1 = (eJ j₂).1 := by
-      rw [← Nat.div_add_mod (eJ j₁).1 m, ← Nat.div_add_mod (eJ j₂).1 m, hdiv, hmod₁, hmod₂]
+    have hval : (eJ j₁).val = (eJ j₂).val := by
+      rw [← Nat.div_add_mod (eJ j₁).val m, ← Nat.div_add_mod (eJ j₂).val m, hdiv, hmod₁, hmod₂]
     exact eJ.injective (Fin.ext hval)
   have hcard : F.card ≤ q := by
     simpa [Finset.card_range] using Finset.card_le_card_of_injOn _ hmaps hinj

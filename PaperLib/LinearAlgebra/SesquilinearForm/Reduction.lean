@@ -371,7 +371,7 @@ theorem finrank_add_finrank_orthogonalBilin_sesq
   let BW : W →ₛₗ[σ] V →ₗ[K] K := B.comp W.subtype
   have hleft : TauCeti.leftRadical BW = ⊥ := by
     rw [eq_bot_iff]; intro w hw; rw [Submodule.mem_bot]
-    exact Subtype.ext (hB.1 w.1 fun v ↦ (TauCeti.mem_leftRadical_iff BW w).mp hw v)
+    exact Subtype.ext (hB.1 w.val fun v ↦ (TauCeti.mem_leftRadical_iff BW w).mp hw v)
   have hright : TauCeti.rightRadical BW = W.orthogonalBilin B := by ext v; simp [BW]
   have hdim := TauCeti.finrank_add_finrank_rightRadical_eq (σ' := σ') BW
   rwa [hleft, hright, finrank_bot, add_zero] at hdim
@@ -388,7 +388,7 @@ $(W^\perp)^{\perp_{B^{\mathrm{flip}}}} = W$ for every subspace $W \le V$. -/
   let BU : V →ₛₗ[σ] W.orthogonalBilin B →ₗ[K] K := B.compl₂ (W.orthogonalBilin B).subtype
   have hright : TauCeti.rightRadical BU = ⊥ := by
     rw [eq_bot_iff]; intro u hu; rw [Submodule.mem_bot]
-    exact Subtype.ext (hB.2 u.1 fun v ↦ (TauCeti.mem_rightRadical_iff BU u).mp hu v)
+    exact Subtype.ext (hB.2 u.val fun v ↦ (TauCeti.mem_rightRadical_iff BU u).mp hu v)
   have hleft : TauCeti.leftRadical BU = (W.orthogonalBilin B).orthogonalBilin B.flip := by
     ext x; simp [BU]
   have hdim := TauCeti.finrank_add_finrank_rightRadical_eq (σ' := σ') BU
@@ -452,7 +452,7 @@ def IsRefl.sesqReducedForm {B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] Q} (hB : B
     SesqReduced B W →ₛₗ[σ₁] SesqReduced B W →ₛₗ[σ₂] Q :=
   IsRefl.liftQ₂ (B.domRestrict₁₂ (W.orthogonalBilin B) (W.orthogonalBilin B))
     (W.comap (W.orthogonalBilin B).subtype) (hB.domRestrict (W.orthogonalBilin B))
-    (fun w hw ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun u ↦ u.2 w hw)
+    (fun w hw ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun u ↦ u.property w hw)
 
 /-- Unfolding lemma for `IsRefl.sesqReducedForm`. -/
 theorem IsRefl.sesqReducedForm_def {B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] Q} (hB : B.IsRefl)
@@ -460,7 +460,7 @@ theorem IsRefl.sesqReducedForm_def {B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] Q}
     hB.sesqReducedForm W =
       IsRefl.liftQ₂ (B.domRestrict₁₂ (W.orthogonalBilin B) (W.orthogonalBilin B))
         (W.comap (W.orthogonalBilin B).subtype) (hB.domRestrict (W.orthogonalBilin B))
-        (fun w hw ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun u ↦ u.2 w hw) := rfl
+        (fun w hw ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun u ↦ u.property w hw) := rfl
 
 /-- Evaluation of `IsRefl.sesqReducedForm` on `Submodule.Quotient.mk` representatives equals
 `B u v`. -/
@@ -504,7 +504,7 @@ private def infSubtypeEquivComap {R M : Type*} [Ring R] [AddCommGroup M] [Module
     (W U : Submodule R M) : ↥(W ⊓ U) ≃ₗ[R] W.comap U.subtype :=
   (Submodule.comapSubtypeEquivOfLe (inf_le_right : W ⊓ U ≤ U)).symm.trans
     (LinearEquiv.ofEq ((W ⊓ U).comap U.subtype) (W.comap U.subtype) (by
-      ext x; exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.2⟩⟩))
+      ext x; exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, x.property⟩⟩))
 
 /-- **Nondegeneracy of Marsden--Weinstein--Meyer sesquilinear reduction**: for any reflexive
 nondegenerate $\sigma$-sesquilinear form $B \colon V \times V \to K$ on a finite-dimensional
@@ -730,7 +730,7 @@ numerical quotient class of `LaurentSpecialization.mk ε₁ x`. -/
     b.laurentSpecializeLeftNumericalMap hε (TauCeti.leftNumericalQuotientMk b x) =
       TauCeti.leftNumericalQuotientMk (b.laurentSpecialize hε)
         (LaurentSpecialization.mk ε₁ x) := by
-  rw [laurentSpecializeLeftNumericalMap_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [laurentSpecializeLeftNumericalMap_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.leftNumericalQuotientMk_apply, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
     Submodule.mapQ_apply, LinearMap.restrictScalars_apply, TauCeti.leftNumericalQuotientMk_apply]
 
@@ -777,7 +777,7 @@ right numerical quotient class of `LaurentSpecialization.mk ε₂ y`. -/
     b.laurentSpecializeRightNumericalMap hε (TauCeti.rightNumericalQuotientMk b y) =
       TauCeti.rightNumericalQuotientMk (b.laurentSpecialize hε)
         (LaurentSpecialization.mk ε₂ y) := by
-  rw [laurentSpecializeRightNumericalMap_def, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [laurentSpecializeRightNumericalMap_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TauCeti.rightNumericalQuotientMk_apply, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
     Submodule.mapQ_apply, LinearMap.restrictScalars_apply, TauCeti.rightNumericalQuotientMk_apply]
 

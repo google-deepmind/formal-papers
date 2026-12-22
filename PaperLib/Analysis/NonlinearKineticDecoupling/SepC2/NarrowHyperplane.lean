@@ -144,7 +144,7 @@ lemma narrow_case2_eigenvector_v {m : ℕ} (hIH : ModelDecouplingProp m)
     (fun T hTsub hT0 ↦ by
       by_cases hTe : T = ∅
       · rw [hTe]; exact decouplingBound_empty_of_one_lt (by linarith) (by positivity) f
-      obtain ⟨c₀, hc₀⟩ := Finset.nonempty_iff_ne_empty.mpr hTe
+      obtain ⟨c₀, hc₀⟩ := Finset.ne_empty_iff_nonempty.mp hTe
       -- Bound `|⟪b₁, capTail c - capTail c₀⟫|` for `c ∈ T`.
       have hb₁_cap : ∀ c ∈ T, |⟪b₁, capTail c - capTail c₀⟫| ≤ (2 * C₁ + M) * ρ := fun c hc ↦ by
         have hdiff := narrow_diff_identity (hnar1 c (hTsub hc)) (hnar1 c₀ (hTsub hc₀))
@@ -637,7 +637,7 @@ lemma narrow_case3_null_plane_v {m : ℕ} (hIH : ModelDecouplingProp m)
     (fun T hTsub hTn₂ ↦ by
       by_cases hTe : T = ∅
       · rw [hTe]; exact decouplingBound_empty_of_one_lt (by linarith) (by positivity) f
-      obtain ⟨c_init, hc_init⟩ := Finset.nonempty_iff_ne_empty.mpr hTe
+      obtain ⟨c_init, hc_init⟩ := Finset.ne_empty_iff_nonempty.mp hTe
       let proj_y : EuclideanSpace ℝ (Fin (m + 3)) → EuclideanSpace ℝ (Fin (m + 1)) :=
         fun c ↦ WithLp.toLp 2 (Fin.cons (c 0) fun i : Fin m ↦ ⟪e i, capTail c⟫)
       -- Helper: bound `|⟪n₁, capTail c - capTail c₀⟫|` when `|c 0 - c₀ 0| ≤ s` (`K⁻¹ ≤ s`).

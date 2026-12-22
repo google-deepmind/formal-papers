@@ -12,6 +12,7 @@ public import TauCeti.Data.Rat.SquarefreePart
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Even
 
 /-!
 # Signed Squarefree Decompositions and Congruence Invariance
@@ -65,6 +66,8 @@ for integers coprime to `6`). All results are proved unconditionally under stand
   doi:10.1007/978-1-4757-2103-4, ISBN 0-387-97329-X.
 * [H. Cohen, *A Course in Computational Algebraic Number Theory*][cohen1993] (1993), Graduate Texts
   in Mathematics 138, Springer-Verlag, Berlin, doi:10.1007/978-3-662-02945-9.
+* Ghaura Mahabaduge, *Equilateral n-gons in planar integer lattices*, arXiv:2512.07839 (2025)
+  (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -112,7 +115,7 @@ theorem isSquare_intCast_iff_of_mul_sq_eq {p : ℕ} [Fact p.Prime] {x y z : ℤ}
   have hcast : (x : _root_.ZMod p) = (y : _root_.ZMod p) * (z : _root_.ZMod p) ^ 2 := by
     rw [h]; push_cast; rfl
   rw [hcast]
-  exact isSquare_mul_sq_iff hz
+  exact (IsUnit.mk0 _ hz).isSquare_mul_sq_iff
 
 /-- For a prime `p` and integers `x, y, z : ℤ`, if `(z : ZMod p) ≠ 0`, `x = y * z ^ 2`, and
 `(x : ZMod p)` is a square, then `(y : ZMod p)` is a square. -/
@@ -145,7 +148,7 @@ private lemma dvd_of_sq_dvd_mul_sq_of_squarefree {m s k : ℕ} (hm : Squarefree 
   rw [_root_.Nat.factorization_pow,
     _root_.Nat.factorization_mul hm.ne_zero (pow_ne_zero 2 hs),
     _root_.Nat.factorization_pow] at hle
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at hle
+  simp only [add_apply, smul_apply, smul_eq_mul] at hle
   have hm1 : m.factorization p ≤ 1 := hm.natFactorization_le_one p
   omega
 
@@ -349,10 +352,14 @@ theorem IsSquarefreeDecomp.core_eq {d c₁ c₂ : ℤ} {s₁ s₂ : ℕ}
 squarefree decomposition of `d`. -/
 theorem isSquarefreeDecomp_squarefreeCore {d : ℤ} (hd : d ≠ 0) :
     IsSquarefreeDecomp d (squarefreeCore d) (squareRootPart d) := by
-  obtain ⟨c, b, hc_sq, hb0, rfl⟩ := _root_.Int.exists_squarefree_mul_sq hd
+  obtain ⟨b, hb0, hd_eq⟩ := _root_.Rat.exists_intCast_eq_squarefreePart_mul_sq d
+  have hc_sq : Squarefree (_root_.Rat.squarefreePart (d : ℚ)) :=
+    _root_.Rat.squarefree_squarefreePart (_root_.Int.cast_ne_zero.mpr hd)
   have hb_pos : 0 < b.natAbs := _root_.Int.natAbs_pos.mpr hb0
-  have heval : c * (b.natAbs : ℤ) ^ 2 = c * b ^ 2 := by rw [_root_.Int.natAbs_sq]
-  have hdec : IsSquarefreeDecomp (c * b ^ 2) c b.natAbs := ⟨hb_pos, hc_sq, heval⟩
+  have heval : _root_.Rat.squarefreePart (d : ℚ) * (b.natAbs : ℤ) ^ 2 = d := by
+    rw [_root_.Int.natAbs_sq, ← hd_eq]
+  have hdec : IsSquarefreeDecomp d (_root_.Rat.squarefreePart (d : ℚ)) b.natAbs :=
+    ⟨hb_pos, hc_sq, heval⟩
   rwa [← hdec.core_eq_squarefreeCore, ← hdec.root_eq_squareRootPart]
 
 /-- For every integer `d : ℤ`, `squarefreeCore d * (squareRootPart d) ^ 2 = d`. -/

@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.SpecialFunctions.ExpLogIntegral.Basic
 public import PaperLib.Analysis.SpecialFunctions.ExpLogIntegral.Generalized
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -48,6 +49,11 @@ complementing the real exponential integral `Real.expIntegralE1` in
 - `Complex.tendsto_expIntegralE1_add_eulerMascheroni_add_log`,
   `Complex.tendsto_real_sub_mul_exp_expIntegralE1`: logarithmic singularity at $0$ and
   pole-cancellation limit as $s \to 1^+$.
+
+## References
+
+* Artur Kawalec, *Analytical continuation of Euler prime product for $\Re(s)>\tfrac{1}{2}$
+  assuming (RH)*, arXiv:2603.28808 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

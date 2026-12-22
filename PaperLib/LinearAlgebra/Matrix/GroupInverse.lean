@@ -55,6 +55,11 @@ This module specializes the algebraic theory of Drazin and group inverses
   identities and rank-one / all-ones dominance inequalities.
 * `Matrix.isGroupInvertible_fin_two_proj`, `Matrix.not_isGroupInvertible_fin_two_nilpotent`:
   concrete `Fin 2` positive and negative witnesses.
+
+## References
+
+* Huanyin Chen, Dayong Liu, Marjan Sheibani, *Group invertibility of the sum in rings and its
+  applications*, arXiv:2203.07582 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -366,7 +371,7 @@ private lemma exists_sq_mul_eq_of_rank_eq_rank_sq {M : Matrix n n K}
     exact LinearMap.range_comp_le_range M.mulVecLin M.mulVecLin
   have hfin : Module.finrank K (LinearMap.range (M * M).mulVecLin) =
       Module.finrank K (LinearMap.range M.mulVecLin) := by
-    simpa only [Matrix.rank] using hrank.symm
+    rw [finrank_range_mulVecLin, finrank_range_mulVecLin, hrank]
   have hrange : LinearMap.range (M * M).mulVecLin = LinearMap.range M.mulVecLin :=
     Submodule.eq_of_le_of_finrank_eq hle hfin
   have hcol : ∀ j : n, ∃ u : n → K, (M * M) *ᵥ u = M *ᵥ Pi.single j 1 := by
@@ -676,7 +681,7 @@ private lemma finTwoProj_rank {K : Type*} [Field K] :
       refine ⟨Pi.single 0 1, ?_⟩
       ext i
       fin_cases i <;> simp [P, mulVec, dotProduct, Fin.sum_univ_two]
-  rw [Matrix.rank, hrange, finrank_span_singleton]
+  rw [← finrank_range_mulVecLin, hrange, finrank_span_singleton]
   intro h
   exact one_ne_zero (α := K) (by simpa using congrFun h 0)
 
@@ -696,7 +701,7 @@ private lemma finTwoNilpotent_rank {K : Type*} [Field K] :
       refine ⟨Pi.single 1 1, ?_⟩
       ext i
       fin_cases i <;> simp [N, mulVec, dotProduct, Fin.sum_univ_two]
-  rw [Matrix.rank, hrange, finrank_span_singleton]
+  rw [← finrank_range_mulVecLin, hrange, finrank_span_singleton]
   intro h
   exact one_ne_zero (α := K) (by simpa using congrFun h 0)
 

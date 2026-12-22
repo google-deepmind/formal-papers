@@ -47,6 +47,11 @@ Vredeveld (2017) and Kertz (1986).
   `ProbabilityTheory.iidContinuationProb_lt_one`, `ProbabilityTheory.prophet_kernel_bound`,
   `ProbabilityTheory.iidDpValue_ge_iidProphetRatio_mul_integral`: cascade termination, sub-unit
   continuation probabilities, pointwise kernel inequality, and dynamic-programming lower bound.
+
+## References
+
+* Aristomenis Tsopelakos, Olgica Milenkovic, *Multiple sequences Prophet Inequality Under
+  Observation Constraints*, arXiv:2402.02059 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -482,13 +487,13 @@ private def stepExpMult (dk : ℕ) : ℕ :=
   (1000000 * (48000 + 2400 * dk + 60 * dk ^ 2 + dk ^ 3)) / 48000
 private lemma trapGrid_checks :
     trapGridK[0] = 0 ∧ trapGridK[68] = 200 ∧ trapGridE[0] = 1000000 ∧ 0 < trapGridE[68] ∧
-    (∀ j : Fin 68, trapGridK[j.1] ≤ trapGridK[j.1 + 1]) ∧
-    (∀ j : Fin 68, trapGridE[j.1 + 1] * 1000000 ≤
-      trapGridE[j.1] * stepExpMult (trapGridK[j.1 + 1] - trapGridK[j.1])) ∧
+    (∀ j : Fin 68, trapGridK[j.val] ≤ trapGridK[j.val + 1]) ∧
+    (∀ j : Fin 68, trapGridE[j.val + 1] * 1000000 ≤
+      trapGridE[j.val] * stepExpMult (trapGridK[j.val + 1] - trapGridK[j.val])) ∧
     (∀ i : Fin 69, 1000000 * 20 * 149 * 1000000 ≤
-      trapGridM[i.1] * ((20 + trapGridK[i.1]) * 149 * 1000000 + 20 * 51 * trapGridE[i.1])) ∧
+      trapGridM[i.val] * ((20 + trapGridK[i.val]) * 149 * 1000000 + 20 * 51 * trapGridE[i.val])) ∧
     ((∑ j : Fin 68,
-        (trapGridK[j.1 + 1] - trapGridK[j.1]) * (trapGridM[j.1] + trapGridM[j.1 + 1])) *
+        (trapGridK[j.val + 1] - trapGridK[j.val]) * (trapGridM[j.val] + trapGridM[j.val + 1])) *
           51 * trapGridE[68] + 149 * 1000000 * (40 * 1000000) <
       (40 * 1000000) * 51 * trapGridE[68]) := by decide
 private lemma stepExpMult_le_exp (dk : ℕ) :
@@ -498,7 +503,7 @@ private lemma stepExpMult_le_exp (dk : ℕ) :
     exact_mod_cast Nat.div_mul_le_self (1000000 * (48000 + 2400 * dk + 60 * dk ^ 2 + dk ^ 3)) 48000
   unfold stepExpMult; linarith [cubic_exp_ge ((dk : ℝ) / 20) (by positivity)]
 private lemma trapGridE_le_exp (i : Fin 69) :
-    (trapGridE[i.1] : ℝ) / 1000000 ≤ Real.exp ((trapGridK[i.1] : ℝ) / 20) := by
+    (trapGridE[i.val] : ℝ) / 1000000 ≤ Real.exp ((trapGridK[i.val] : ℝ) / 20) := by
   obtain ⟨k0, _, e0, _, hk_mono, he_step, _, _⟩ := trapGrid_checks
   rcases i with ⟨m, hm⟩
   induction m with
@@ -518,18 +523,20 @@ private lemma trapGridE_le_exp (i : Fin 69) :
         ((stepExpMult (trapGridK[j + 1] - trapGridK[j]) : ℝ) / 1000000)).trans
       (mul_le_mul (ih (by omega)) (stepExpMult_le_exp _) (by positivity) (Real.exp_nonneg _))
 private lemma prophetIntegrand_grid_le (i : Fin 69) :
-    prophetIntegrand ((trapGridK[i.1] : ℝ) / 20) ≤ (trapGridM[i.1] : ℝ) / 1000000 := by
+    prophetIntegrand ((trapGridK[i.val] : ℝ) / 20) ≤ (trapGridM[i.val] : ℝ) / 1000000 := by
   obtain ⟨_, _, _, _, _, _, hm_bound, _⟩ := trapGrid_checks
-  have hmb : (1000000 * 20 * 149 * 1000000 : ℝ) ≤ (trapGridM[i.1] : ℝ) *
-      ((20 + (trapGridK[i.1] : ℝ)) * 149 * 1000000 + 20 * 51 * (trapGridE[i.1] : ℝ)) := by
+  have hmb : (1000000 * 20 * 149 * 1000000 : ℝ) ≤ (trapGridM[i.val] : ℝ) *
+      ((20 + (trapGridK[i.val] : ℝ)) * 149 * 1000000 + 20 * 51 * (trapGridE[i.val] : ℝ)) := by
     exact_mod_cast hm_bound i
-  have he := trapGridE_le_exp i; have hk_nn : (0 : ℝ) ≤ (trapGridK[i.1] : ℝ) / 20 := by positivity
-  have hD_pos : 0 < prophetDenom ((trapGridK[i.1] : ℝ) / 20) :=
+  have he := trapGridE_le_exp i; have hk_nn : (0 : ℝ) ≤ (trapGridK[i.val] : ℝ) / 20 := by positivity
+  have hD_pos : 0 < prophetDenom ((trapGridK[i.val] : ℝ) / 20) :=
     prophetDenom_pos_of_gt_neg_one (by linarith)
-  have hD_ge : 1 + (trapGridK[i.1] : ℝ) / 20 + (51 / 149 : ℝ) * ((trapGridE[i.1] : ℝ) / 1000000) ≤
-      prophetDenom ((trapGridK[i.1] : ℝ) / 20) := by unfold prophetDenom; linarith
-  have hprod : 1 ≤ ((trapGridM[i.1] : ℝ) / 1000000) * prophetDenom ((trapGridK[i.1] : ℝ) / 20) := by
-    nlinarith [show (0 : ℝ) ≤ (trapGridM[i.1] : ℝ) from by positivity]
+  have hD_ge : 1 + (trapGridK[i.val] : ℝ) / 20 +
+      (51 / 149 : ℝ) * ((trapGridE[i.val] : ℝ) / 1000000) ≤
+      prophetDenom ((trapGridK[i.val] : ℝ) / 20) := by unfold prophetDenom; linarith
+  have hprod : 1 ≤
+      ((trapGridM[i.val] : ℝ) / 1000000) * prophetDenom ((trapGridK[i.val] : ℝ) / 20) := by
+    nlinarith [show (0 : ℝ) ≤ (trapGridM[i.val] : ℝ) from by positivity]
   exact (inv_le_iff_one_le_mul₀ hD_pos).mpr hprod
 private lemma integral_prophetIntegrand_lt_one {X : ℝ} (hX : 0 ≤ X) :
     ∫ x in 0..X, prophetIntegrand x < 1 := by
@@ -560,25 +567,27 @@ private lemma integral_prophetIntegrand_lt_one {X : ℝ} (hX : 0 ≤ X) :
     rw [← hgrid0, ← hgrid68]; exact intervalIntegral.sum_integral_adjacent_intervals fun j hj ↦
       intervalIntegrable_prophetIntegrand (hgrid_nn j hj.le) (hgrid_le j hj)
   let S : ℕ :=
-    ∑ j : Fin 68, (trapGridK[j.1 + 1] - trapGridK[j.1]) * (trapGridM[j.1] + trapGridM[j.1 + 1])
+    ∑ j : Fin 68, (trapGridK[j.val + 1] - trapGridK[j.val]) * (trapGridM[j.val] +
+        trapGridM[j.val + 1])
   have htrap_bound : ∫ x in 0..10, prophetIntegrand x ≤ (S : ℝ) / (40 * 1000000 : ℝ) := by
     rw [← hsum_adj, ← Fin.sum_univ_eq_sum_range]; dsimp only [S]; push_cast; rw [Finset.sum_div]
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    have hj0 : j.1 < 69 := by omega
-    have hj1 : j.1 + 1 < 69 := by omega
-    have h1 := intervalIntegral_le_trapezoid_of_convexOn (hgrid_nn j.1 j.2.le) (hgrid_le j.1 j.2)
-    have hm0 : prophetIntegrand (grid j.1) ≤ (trapGridM[j.1] : ℝ) / 1000000 := by
-      simpa only [grid, hj0, ↓reduceDIte] using prophetIntegrand_grid_le ⟨j.1, hj0⟩
-    have hm1 : prophetIntegrand (grid (j.1 + 1)) ≤ (trapGridM[j.1 + 1] : ℝ) / 1000000 := by
-      simpa only [grid, hj1, ↓reduceDIte] using prophetIntegrand_grid_le ⟨j.1 + 1, hj1⟩
-    have hk_sub : ((trapGridK[j.1 + 1] - trapGridK[j.1] : ℕ) : ℝ) / 20 =
-        grid (j.1 + 1) - grid j.1 := by
+    have hj0 : j.val < 69 := by omega
+    have hj1 : j.val + 1 < 69 := by omega
+    have h1 := intervalIntegral_le_trapezoid_of_convexOn (hgrid_nn j.val j.isLt.le)
+        (hgrid_le j.val j.isLt)
+    have hm0 : prophetIntegrand (grid j.val) ≤ (trapGridM[j.val] : ℝ) / 1000000 := by
+      simpa only [grid, hj0, ↓reduceDIte] using prophetIntegrand_grid_le ⟨j.val, hj0⟩
+    have hm1 : prophetIntegrand (grid (j.val + 1)) ≤ (trapGridM[j.val + 1] : ℝ) / 1000000 := by
+      simpa only [grid, hj1, ↓reduceDIte] using prophetIntegrand_grid_le ⟨j.val + 1, hj1⟩
+    have hk_sub : ((trapGridK[j.val + 1] - trapGridK[j.val] : ℕ) : ℝ) / 20 =
+        grid (j.val + 1) - grid j.val := by
       simp only [grid, hj0, hj1, ↓reduceDIte, Nat.cast_sub (hk_mono j)]; ring
-    have hdiff_nn : 0 ≤ grid (j.1 + 1) - grid j.1 := sub_nonneg.mpr (hgrid_le j.1 j.2)
-    refine h1.trans ((by nlinarith : (grid (j.1 + 1) - grid j.1) *
-      (prophetIntegrand (grid j.1) + prophetIntegrand (grid (j.1 + 1))) / 2 ≤
-      (grid (j.1 + 1) - grid j.1) *
-        ((trapGridM[j.1] : ℝ) / 1000000 + (trapGridM[j.1 + 1] : ℝ) / 1000000) / 2).trans_eq ?_)
+    have hdiff_nn : 0 ≤ grid (j.val + 1) - grid j.val := sub_nonneg.mpr (hgrid_le j.val j.isLt)
+    refine h1.trans ((by nlinarith : (grid (j.val + 1) - grid j.val) *
+      (prophetIntegrand (grid j.val) + prophetIntegrand (grid (j.val + 1))) / 2 ≤
+      (grid (j.val + 1) - grid j.val) *
+        ((trapGridM[j.val] : ℝ) / 1000000 + (trapGridM[j.val + 1] : ℝ) / 1000000) / 2).trans_eq ?_)
     rw [← hk_sub]; ring
   have htail_bound : ∫ x in 10..B, prophetIntegrand x ≤
       (149 * 1000000 : ℝ) / (51 * (trapGridE[68] : ℝ)) := by

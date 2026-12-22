@@ -45,6 +45,11 @@ strongly additive functions under standard Lean axioms.
   `ProbabilityTheory.cdf (ProbabilityTheory.gaussianReal 0 1)`.
 * `ArithmeticFunction.tendsto_card_Icc_stronglyAdditiveTrunc_gaussian`: Billingsley–Kubilius
   method-of-moments central limit theorem for truncated strongly additive functions.
+
+## References
+
+* Sudhir Pujahari, Punya Plaban Satpathy, *Erdős-Kac type theorem for the number of scattering
+  geodesics on modular surface*, arXiv:2506.07474 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -549,7 +554,7 @@ private lemma empirical_sub_model_moment_le
       (2 * (M / B) * y) ^ k / (N : ℝ) := by
   classical
   intro P e pOf μCoord μProd A X
-  have hp_prime (i : Fin P.card) : (pOf i).Prime := Nat.prime_of_mem_primesLE (e i).2
+  have hp_prime (i : Fin P.card) : (pOf i).Prime := Nat.prime_of_mem_primesLE (e i).property
   have hp_two (i : Fin P.card) : 2 ≤ pOf i := (hp_prime i).two_le
   have hpOf_inj : Function.Injective pOf := Subtype.val_injective.comp e.injective
   have hq0 (i : Fin P.card) : 0 ≤ 1 / (pOf i : ℝ) := by positivity
@@ -678,7 +683,7 @@ private lemma empirical_sub_model_moment_le
       calc ∏ j : Fin k, |c (pOf (g j)) / B|
           ≤ ∏ _j : Fin k, (M / B) := Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun j _ ↦ by
             rw [abs_div, abs_of_pos hB]
-            exact div_le_div_of_nonneg_right (hc (pOf (g j)) (e (g j)).2) hB.le
+            exact div_le_div_of_nonneg_right (hc (pOf (g j)) (e (g j)).property) hB.le
         _ = (M / B) ^ k := by simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     have hW (S : Finset (Fin k)) : |W S| ≤ 1 := by
       dsimp only [W]
@@ -784,7 +789,8 @@ private lemma tendsto_card_Icc_stronglyAdditiveTrunc_gaussian_seq
   let A : ℕ → ℝ := fun n ↦ ∑ p ∈ P n, c p / (p : ℝ)
   let Ω : ℕ → Type := fun n ↦ Fin (m n) → Bool
   let μCoord : ∀ n, Fin (m n) → Measure Bool := fun n i ↦ bernoulliBool (1 / (pOf n i : ℝ))
-  have hp_prime (n : ℕ) (i : Fin (m n)) : (pOf n i).Prime := Nat.prime_of_mem_primesLE (e n i).2
+  have hp_prime (n : ℕ) (i : Fin (m n)) : (pOf n i).Prime :=
+      Nat.prime_of_mem_primesLE (e n i).property
   have hq0 (n : ℕ) (i : Fin (m n)) : 0 ≤ 1 / (pOf n i : ℝ) := by positivity
   have hq1 (n : ℕ) (i : Fin (m n)) : 1 / (pOf n i : ℝ) ≤ 1 :=
     div_le_one_of_le₀ (by exact_mod_cast (by have := (hp_prime n i).two_le; omega : 1 ≤ pOf n i))
@@ -800,7 +806,7 @@ private lemma tendsto_card_Icc_stronglyAdditiveTrunc_gaussian_seq
   have hS_eq (n : ℕ) (ω : Ω n) : S n ω = ∑ i : Fin (m n), X' n i ω := by
     dsimp only [S, X]
     rw [← Fin.sum_univ_eq_sum_range]
-    exact Finset.sum_congr rfl fun i _ ↦ dite_eq_left_of_eq_true (eq_true i.2)
+    exact Finset.sum_congr rfl fun i _ ↦ dite_eq_left_of_eq_true (eq_true i.isLt)
   have hX'_abs (n : ℕ) (i : Fin (m n)) (ω : Ω n) : |X' n i ω| ≤ M (v n) / B (v n) := by
     dsimp only [X']
     rw [abs_mul, abs_div, abs_of_pos (hv_all n).2.2.1]
@@ -810,7 +816,8 @@ private lemma tendsto_card_Icc_stronglyAdditiveTrunc_gaussian_seq
       cases ω i <;> simp only [Bool.false_eq_true, ↓reduceIte, abs_le] <;>
         exact ⟨by linarith, by linarith⟩
     have hc_le : |c (pOf n i)| / B (v n) ≤ M (v n) / B (v n) :=
-      div_le_div_of_nonneg_right ((hv_all n).2.2.2.2.1 (pOf n i) (e n i).2) (hv_all n).2.2.1.le
+      div_le_div_of_nonneg_right ((hv_all n).2.2.2.2.1 (pOf n i) (e n i).property)
+          (hv_all n).2.2.1.le
     exact (mul_le_mul_of_nonneg_left hfac
       (div_nonneg (abs_nonneg _) (hv_all n).2.2.1.le)).trans (by simpa using hc_le)
   have hX'_meas (n : ℕ) (i : Fin (m n)) : Measurable (X' n i) := by
@@ -853,7 +860,7 @@ private lemma tendsto_card_Icc_stronglyAdditiveTrunc_gaussian_seq
           ((c (pOf n i)) ^ 2 / (pOf n i : ℝ) * (1 - 1 / (pOf n i : ℝ))) / (B (v n)) ^ 2 :=
       Finset.sum_congr rfl fun i _ ↦ by
         have hEq : (fun ω ↦ X n i ω ^ 2) = fun ω ↦ X' n i ω ^ 2 := by
-          ext ω; dsimp only [X]; rw [dite_eq_left_of_eq_true (eq_true i.2)]
+          ext ω; dsimp only [X]; rw [dite_eq_left_of_eq_true (eq_true i.isLt)]
         rw [hEq, hX'_sq]
     rw [hcongr, ← Finset.sum_div]
     congr 1
@@ -884,13 +891,14 @@ private lemma tendsto_card_Icc_stronglyAdditiveTrunc_gaussian_seq
         (c (pOf n i) / B (v n)) * ((if b then (1 : ℝ) else 0) - 1 / (pOf n i : ℝ)))
       fun i ↦ (measurable_of_countable _).aemeasurable
   have hindep (n : ℕ) : iIndepFun ((Finset.range (m n)).restrict (X n)) (Pmod n) := by
-    let ι : (Finset.range (m n)) → Fin (m n) := fun j ↦ ⟨j.1, Finset.mem_range.mp j.2⟩
+    let ι : (Finset.range (m n)) → Fin (m n) := fun j ↦ ⟨j.val, Finset.mem_range.mp j.property⟩
     have hι : Function.Injective ι := fun j₁ j₂ h ↦ Subtype.ext (congr_arg Fin.val h)
     have hpre := (hindep' n).precomp hι
     have heq :
         (fun j : Finset.range (m n) ↦ X' n (ι j)) = (Finset.range (m n)).restrict (X n) := by
       funext j ω
-      simp only [Finset.restrict, X, ι, dite_eq_left_of_eq_true (eq_true (Finset.mem_range.mp j.2))]
+      simp only [Finset.restrict, X, ι, dite_eq_left_of_eq_true (eq_true
+          (Finset.mem_range.mp j.property))]
     rwa [heq] at hpre
   have hmean (n : ℕ) (j : ℕ) (hj : j < m n) : ∫ ω, X n j ω ∂(Pmod n) = 0 := by
     have hEq : X n j = X' n ⟨j, hj⟩ := by
@@ -947,7 +955,7 @@ private lemma tendsto_card_Icc_stronglyAdditiveTrunc_gaussian_seq
             rw [← Fin.sum_univ_eq_sum_range]
             refine Finset.sum_congr rfl fun i _ ↦ ?_
             have hEq : (fun ω ↦ X n i ω ^ 2) = fun ω ↦ X' n i ω ^ 2 := by
-              ext ω; dsimp only [X]; rw [dite_eq_left_of_eq_true (eq_true i.2)]
+              ext ω; dsimp only [X]; rw [dite_eq_left_of_eq_true (eq_true i.isLt)]
             rw [hEq]
           rw [hsum_eq, hvar_eq]
           exact (hv_all n).2.2.2.2.2.2

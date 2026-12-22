@@ -39,6 +39,8 @@ upper box-counting dimensions equal to `1`.
   1995, doi:10.1017/cbo9780511623813.
 - Luigi Ambrosio, Nicola Fusco, and Diego Pallara, *Functions of Bounded Variation and Free
   Discontinuity Problems*, Oxford University Press, 2000, doi:10.1093/oso/9780198502456.001.0001.
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +129,8 @@ private lemma exists_split_eVariationOn_Ioo {E : Type*} [PseudoMetricSpace E]
         rcases ih with ⟨x, hx, hx_var⟩
         obtain ⟨⟨m, t, ht_mono, ht_mem⟩, ht_gt⟩ : ∃ p : ℕ × {t : ℕ → ℝ //
             Monotone t ∧ ∀ i, t i ∈ Ioo u x},
-              ENNReal.ofReal ε < ∑ i ∈ Finset.range p.1, edist (f (p.2.1 (i + 1))) (f (p.2.1 i)) :=
+              ENNReal.ofReal ε < ∑ i ∈ Finset.range p.1, edist (f (p.2.val (i +
+                  1))) (f (p.2.val i)) :=
           lt_iSup_iff.mp (hgt_all x hx)
         dsimp at ht_gt; let x' : ℝ := (u + t 0) / 2
         have hx'_mem : x' ∈ Ioo u v :=
@@ -186,7 +189,7 @@ private lemma exists_split_eVariationOn_Ioo {E : Type*} [PseudoMetricSpace E]
     exact (le_csSup hA_bdd ⟨⟨huc.trans (ht_mem 0).1, (ht_mem 0).2⟩, hle⟩).not_gt (ht_mem 0).1
   obtain ⟨⟨k, s, hs_mono, hs_mem⟩, hs_gt⟩ :
       ∃ p : ℕ × {s : ℕ → ℝ // Monotone s ∧ ∀ i, s i ∈ Ioo u (t 0)},
-        ENNReal.ofReal ε < ∑ i ∈ Finset.range p.1, edist (f (p.2.1 (i + 1))) (f (p.2.1 i)) :=
+        ENNReal.ofReal ε < ∑ i ∈ Finset.range p.1, edist (f (p.2.val (i + 1))) (f (p.2.val i)) :=
     lt_iSup_iff.mp hy_var
   dsimp at hs_gt
   calc ENNReal.ofReal ε + ∑ i ∈ Finset.range m, edist (f (t (i + 1))) (f (t i))
@@ -204,7 +207,7 @@ private lemma isCover_graphOn_Ioo_of_eVariationOn_le {E : Type*} [PseudoMetricSp
   let N : ℕ := ⌊(v - u) / ε⌋₊ + 1
   let cell : ℕ → Set ℝ := fun k ↦ Ioo u v ∩ Icc (u + k * ε) (u + (k + 1) * ε)
   let picks : Finset ℕ := (Finset.range N).filter fun k ↦ (cell k).Nonempty
-  choose pick hpick using fun (k : picks) ↦ (Finset.mem_filter.mp k.2).2
+  choose pick hpick using fun (k : picks) ↦ (Finset.mem_filter.mp k.property).2
   let D : Finset (ℝ × E) := picks.attach.image fun k ↦ (pick k, f (pick k))
   refine ⟨D, fun q hq ↦ ?_, fun p hp ↦ ?_, ?_⟩
   · rcases Finset.mem_image.mp (Finset.mem_coe.mp hq) with ⟨k, _, rfl⟩

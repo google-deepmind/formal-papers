@@ -4,7 +4,9 @@ public import PaperLib.Analysis.Matrix.CompactSVD
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Basic.Real.Sign
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
-public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar
+public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
+public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Connected
+public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Continuity
 
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
@@ -104,6 +106,8 @@ continuous functional calculus matrix sign function `cfc Real.sign B`.
   DOI `10.1137/0613044`.
 * J. W. Demmel, *Applied Numerical Linear Algebra*, SIAM, 1997,
   DOI `10.1137/1.9781611971446`.
+* Stephen Becker, *Singular value soft-thresholding via the polar decomposition*,
+  arXiv:2607.22484 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -34,6 +34,11 @@ subgroup centralizer bounds and CA criteria, and concrete witnesses on `Quaterni
   `Group.isIsoclinic_quotient_center_of_center_commutator_eq_bot`.
 * `QuaternionGroup.hasCentralizerCount_two`, `QuaternionGroup.hasConjugateType_two`,
   `QuaternionGroup.isIGroup_two`, `QuaternionGroup.not_isIGroup_two_prod_int`.
+
+## References
+
+* Sekhar Jyoti Baishya, *On groups with same number of centralizers*, arXiv:2305.17621 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -228,12 +233,12 @@ theorem IsCAGroup.subgroup {G : Type*} [Group G] (hG : IsCAGroup G) (H : Subgrou
   have hcomm := hG (x : G) fun hmem ↦ hx <|
     Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (Subgroup.mem_center_iff.mp hmem (y : G))
   refine ⟨⟨fun a b ↦ Subtype.ext (Subtype.ext ?_)⟩⟩
-  change (a.1 : G) * (b.1 : G) = (b.1 : G) * (a.1 : G)
+  change (a.val : G) * (b.val : G) = (b.val : G) * (a.val : G)
   exact congrArg Subtype.val (@mul_comm' _ _ hcomm
-    ⟨a.1, Subgroup.mem_centralizer_singleton_iff.mpr
-      (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp a.2))⟩
-    ⟨b.1, Subgroup.mem_centralizer_singleton_iff.mpr
-      (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp b.2))⟩)
+    ⟨a.val, Subgroup.mem_centralizer_singleton_iff.mpr
+      (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp a.property))⟩
+    ⟨b.val, Subgroup.mem_centralizer_singleton_iff.mpr
+      (congrArg Subtype.val (Subgroup.mem_centralizer_singleton_iff.mp b.property))⟩)
 
 /-- Every CA-group is an F-group. -/
 theorem IsFGroup.of_isCAGroup {G : Type*} [Group G] (hG : IsCAGroup G) :
@@ -449,11 +454,11 @@ theorem nonCommutingCardSet_def (G : Type*) [Group G] : nonCommutingCardSet G =
 
 /-- The extended non-commuting clique number `Group.omegaENat G : ℕ∞` of a group `G`. -/
 noncomputable def omegaENat (G : Type*) [Group G] : ℕ∞ :=
-  ⨆ S : {S : Finset G // (S : Set G).Pairwise (fun x y ↦ ¬ Commute x y)}, (S.1.card : ℕ∞)
+  ⨆ S : {S : Finset G // (S : Set G).Pairwise (fun x y ↦ ¬ Commute x y)}, (S.val.card : ℕ∞)
 
 theorem omegaENat_def (G : Type*) [Group G] : omegaENat G =
     ⨆ S : {S : Finset G // (S : Set G).Pairwise (fun x y ↦ ¬ Commute x y)},
-      (S.1.card : ℕ∞) := rfl
+      (S.val.card : ℕ∞) := rfl
 
 /-- The natural-number non-commuting clique number `Group.omega G : ℕ` of a group `G`
 (guarded by `(Group.centSet G).Finite` when equating with `Group.omegaENat G`). -/
@@ -464,9 +469,9 @@ theorem omega_def (G : Type*) [Group G] : omega G = sSup (nonCommutingCardSet G)
 private lemma omegaENat_eq_iSup_nonCommutingCardSet (G : Type*) [Group G] :
     omegaENat G = ⨆ k ∈ nonCommutingCardSet G, (k : ℕ∞) := by
   refine le_antisymm (iSup_le fun S ↦ le_iSup₂ (f := fun k (_ : k ∈ nonCommutingCardSet G) ↦
-    (k : ℕ∞)) S.1.card ⟨S.1, S.2, rfl⟩) (iSup₂_le fun k ⟨S, hS, hk⟩ ↦ ?_)
+    (k : ℕ∞)) S.val.card ⟨S.val, S.property, rfl⟩) (iSup₂_le fun k ⟨S, hS, hk⟩ ↦ ?_)
   subst hk; exact le_iSup (fun S : {S : Finset G // (S : Set G).Pairwise
-    (fun x y ↦ ¬ Commute x y)} ↦ (S.1.card : ℕ∞)) ⟨S, hS⟩
+    (fun x y ↦ ¬ Commute x y)} ↦ (S.val.card : ℕ∞)) ⟨S, hS⟩
 
 private lemma card_le_ncard_centSet_of_pairwise {G : Type*} [Group G]
     (hfin : (centSet G).Finite) {S : Finset G}
@@ -477,7 +482,7 @@ private lemma card_le_ncard_centSet_of_pairwise {G : Type*} [Group G]
     by_contra hne
     have hval : Subgroup.centralizer ({(x : G)} : Set G) =
         Subgroup.centralizer ({(y : G)} : Set G) := congrArg Subtype.val hxy
-    exact hS x.2 y.2 (fun hcoe ↦ hne (Subtype.ext hcoe))
+    exact hS x.property y.property (fun hcoe ↦ hne (Subtype.ext hcoe))
       (Subgroup.mem_centralizer_singleton_iff.mp
         (hval ▸ Subgroup.mem_centralizer_singleton_iff.mpr rfl))
   calc S.card = Fintype.card S := (Fintype.card_coe S).symm
@@ -697,25 +702,26 @@ private lemma Isoclinism.centMap_conj (e : Isoclinism G H) {C : Subgroup G} {g :
 
 /-- Order isomorphism `Group.centSet G ≃o Group.centSet H` induced by an isoclinism. -/
 def Isoclinism.centSetOrderIso (e : Isoclinism G H) : centSet G ≃o centSet H where
-  toFun C := ⟨e.centMap C.1, by exact Isoclinism.centMap_mem_centSet e C.2⟩
-  invFun D := ⟨e.symm.centMap D.1, by exact Isoclinism.centMap_mem_centSet e.symm D.2⟩
+  toFun C := ⟨e.centMap C.val, by exact Isoclinism.centMap_mem_centSet e C.property⟩
+  invFun D := ⟨e.symm.centMap D.val, by exact Isoclinism.centMap_mem_centSet e.symm D.property⟩
   left_inv C := Subtype.ext (by
-    obtain ⟨x, hx⟩ := C.2; exact e.symm_centMap_centMap (hx ▸ Subgroup.center_le_centralizer _))
+    obtain ⟨x, hx⟩ :=
+        C.property; exact e.symm_centMap_centMap (hx ▸ Subgroup.center_le_centralizer _))
   right_inv D := Subtype.ext (by
-    obtain ⟨y, hy⟩ := D.2
+    obtain ⟨y, hy⟩ := D.property
     simpa only [e.symm_symm] using
       e.symm.symm_centMap_centMap (hy ▸ Subgroup.center_le_centralizer _))
   map_rel_iff' {C₁ C₂} := by
     refine ⟨fun hle ↦ ?_, fun hle ↦ e.centMap_mono hle⟩
-    obtain ⟨x₁, hx₁⟩ := C₁.2; obtain ⟨x₂, hx₂⟩ := C₂.2
+    obtain ⟨x₁, hx₁⟩ := C₁.property; obtain ⟨x₂, hx₂⟩ := C₂.property
     have h1 := e.symm_centMap_centMap (hx₁ ▸ Subgroup.center_le_centralizer _)
     have h2 := e.symm_centMap_centMap (hx₂ ▸ Subgroup.center_le_centralizer _)
-    change C₁.1 ≤ C₂.1; rw [← h1, ← h2]; exact e.symm.centMap_mono hle
+    change C₁.val ≤ C₂.val; rw [← h1, ← h2]; exact e.symm.centMap_mono hle
 
 @[simp, grind =] theorem Isoclinism.coe_centSetOrderIso_apply (e : Isoclinism G H)
     (C : centSet G) :
     (e.centSetOrderIso C : Subgroup H) =
-      ((C.1.map (QuotientGroup.mk' (Subgroup.center G))).map e.quotCenterEquiv.toMonoidHom).comap
+      ((C.val.map (QuotientGroup.mk' (Subgroup.center G))).map e.quotCenterEquiv.toMonoidHom).comap
         (QuotientGroup.mk' (Subgroup.center H)) := rfl
 
 @[simp] theorem Isoclinism.centSetOrderIso_symm (e : Isoclinism G H) :
@@ -731,8 +737,8 @@ def Isoclinism.centSetOrderIso (e : Isoclinism G H) : centSet G ≃o centSet H w
 
 /-- `Group.Isoclinism.centSetOrderIso` preserves and reflects commutativity of centralizers. -/
 theorem Isoclinism.isMulCommutative_centSetOrderIso_iff (e : Isoclinism G H) (C : centSet G) :
-    IsMulCommutative ↥(e.centSetOrderIso C : Subgroup H) ↔ IsMulCommutative ↥C.1 := by
-  obtain ⟨x, hx⟩ := C.2
+    IsMulCommutative ↥(e.centSetOrderIso C : Subgroup H) ↔ IsMulCommutative ↥C.val := by
+  obtain ⟨x, hx⟩ := C.property
   exact e.isMulCommutative_centMap_iff (hx ▸ Subgroup.center_le_centralizer _)
 
 /-- Isoclinic groups admit bijections on $z$-classes `Group.ZClasses`. -/
@@ -783,18 +789,18 @@ theorem IsIsoclinic.nonempty_nonabelianCentSet_equiv (h : IsIsoclinic G H) :
     Nonempty (nonabelianCentSet G ≃ nonabelianCentSet H) := by
   obtain ⟨e⟩ := (isIsoclinic_iff G H).mp h
   refine ⟨{
-    toFun := fun C ↦ ⟨(e.centSetOrderIso ⟨C.1, C.2.1⟩ : Subgroup H),
-      (e.centSetOrderIso ⟨C.1, C.2.1⟩).2, fun hc ↦ C.2.2
-        ((e.isMulCommutative_centSetOrderIso_iff ⟨C.1, C.2.1⟩).mp hc)⟩
-    invFun := fun D ↦ ⟨(e.symm.centSetOrderIso ⟨D.1, D.2.1⟩ : Subgroup G),
-      (e.symm.centSetOrderIso ⟨D.1, D.2.1⟩).2, fun hc ↦ D.2.2
-        ((e.symm.isMulCommutative_centSetOrderIso_iff ⟨D.1, D.2.1⟩).mp hc)⟩
+    toFun := fun C ↦ ⟨(e.centSetOrderIso ⟨C.val, C.property.1⟩ : Subgroup H),
+      (e.centSetOrderIso ⟨C.val, C.property.1⟩).property, fun hc ↦ C.property.2
+        ((e.isMulCommutative_centSetOrderIso_iff ⟨C.val, C.property.1⟩).mp hc)⟩
+    invFun := fun D ↦ ⟨(e.symm.centSetOrderIso ⟨D.val, D.property.1⟩ : Subgroup G),
+      (e.symm.centSetOrderIso ⟨D.val, D.property.1⟩).property, fun hc ↦ D.property.2
+        ((e.symm.isMulCommutative_centSetOrderIso_iff ⟨D.val, D.property.1⟩).mp hc)⟩
     left_inv := fun C ↦ Subtype.ext (by
-      have hl := e.centSetOrderIso.symm_apply_apply ⟨C.1, C.2.1⟩
+      have hl := e.centSetOrderIso.symm_apply_apply ⟨C.val, C.property.1⟩
       rw [e.centSetOrderIso_symm] at hl
       exact congrArg (fun X : centSet G ↦ (X : Subgroup G)) hl)
     right_inv := fun D ↦ Subtype.ext (by
-      have hr := e.centSetOrderIso.apply_symm_apply ⟨D.1, D.2.1⟩
+      have hr := e.centSetOrderIso.apply_symm_apply ⟨D.val, D.property.1⟩
       rw [e.centSetOrderIso_symm] at hr
       exact congrArg (fun X : centSet H ↦ (X : Subgroup H)) hr) }⟩
 
@@ -810,7 +816,7 @@ theorem IsIsoclinic.hasNonabelianCentralizerCount_iff (h : IsIsoclinic G H) {n :
     h.encard_nonabelianCentSet_eq]
 
 private lemma Isoclinism.symm_centSetOrderIso_ne_top (e : Isoclinism G H) {D : centSet H}
-    (hD : D.1 ≠ ⊤) : (e.symm.centSetOrderIso D).1 ≠ ⊤ := fun htop ↦ hD <| by
+    (hD : D.val ≠ ⊤) : (e.symm.centSetOrderIso D).val ≠ ⊤ := fun htop ↦ hD <| by
   have hDeq := congrArg e.centSetOrderIso (Subtype.ext htop :
     e.symm.centSetOrderIso D = ⟨⊤, top_mem_centSet⟩)
   rw [e.centSetOrderIso_top] at hDeq
@@ -823,7 +829,7 @@ private lemma isCAGroup_centSet_of_isoclinism {A : Type u} {B : Type v} [Group A
   have hDeq : (e.centSetOrderIso C : Subgroup B) = D :=
     congrArg Subtype.val (e.centSetOrderIso.apply_symm_apply ⟨D, hD⟩)
   exact hDeq ▸ ((e.isMulCommutative_centSetOrderIso_iff C).mpr
-    (hCA C.1 C.2 (e.symm_centSetOrderIso_ne_top hne)))
+    (hCA C.val C.property (e.symm_centSetOrderIso_ne_top hne)))
 
 /-- Isoclinic groups are simultaneously CA-groups or non-CA-groups. -/
 theorem IsIsoclinic.isCAGroup_iff (h : IsIsoclinic G H) : IsCAGroup G ↔ IsCAGroup H := by
@@ -836,8 +842,9 @@ private lemma isFGroup_centSet_of_isoclinism {A : Type u} {B : Type v} [Group A]
     ∀ D₁ ∈ centSet B, D₁ ≠ ⊤ → ∀ D₂ ∈ centSet B, D₂ ≠ ⊤ → D₁ ≤ D₂ → D₁ = D₂ := by
   intro D₁ hD₁ hne₁ D₂ hD₂ hne₂ hle
   let C₁ := e'.symm.centSetOrderIso ⟨D₁, hD₁⟩; let C₂ := e'.symm.centSetOrderIso ⟨D₂, hD₂⟩
-  have hCeq : C₁ = C₂ := Subtype.ext (hFA C₁.1 C₁.2 (e'.symm_centSetOrderIso_ne_top hne₁)
-    C₂.1 C₂.2 (e'.symm_centSetOrderIso_ne_top hne₂) ((e'.symm.centSetOrderIso.map_rel_iff).mpr hle))
+  have hCeq : C₁ = C₂ := Subtype.ext (hFA C₁.val C₁.property (e'.symm_centSetOrderIso_ne_top hne₁)
+    C₂.val C₂.property (e'.symm_centSetOrderIso_ne_top hne₂)
+        ((e'.symm.centSetOrderIso.map_rel_iff).mpr hle))
   exact congrArg (fun X : centSet B ↦ (X : Subgroup B))
     (((e'.centSetOrderIso.apply_symm_apply ⟨D₁, hD₁⟩).symm.trans
       (congrArg e'.centSetOrderIso hCeq)).trans
@@ -919,7 +926,7 @@ private lemma exists_abelian_finiteIndex_of_finite_centSet {G : Type u} [Group G
     by_cases hCa_fin : Ca.FiniteIndex
     · exact ⟨none, Finset.mem_insert_self _ _, a, Subgroup.mem_center_iff.mpr fun b ↦
         Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp
-          ((iInf₂_le Ca (Finset.mem_filter.mpr ⟨hCa_mem, hCa_fin⟩) : A ≤ Ca) b.2)), by simp⟩
+          ((iInf₂_le Ca (Finset.mem_filter.mpr ⟨hCa_mem, hCa_fin⟩) : A ≤ Ca) b.property)), by simp⟩
     · exact ⟨some Ca, Finset.mem_insert_of_mem (Finset.mem_image_of_mem some
         (Finset.mem_filter.mpr ⟨hCa_mem, hCa_fin⟩)), a,
         Subgroup.mem_centralizer_singleton_iff.mpr rfl, by simp⟩
@@ -949,12 +956,13 @@ private lemma finiteIndex_centralizer_of_abelian_normal_finiteIndex {G : Type*} 
     (Subgroup.centralizer ({y} : Set G)).FiniteIndex := by
   let ψ : B →* B :=
     { toFun := fun b ↦ ⟨y⁻¹ * (b : G) * y * (b : G)⁻¹,
-        B.mul_mem (by simpa [mul_assoc] using ‹B.Normal›.conj_mem (b : G) b.2 y⁻¹) (B.inv_mem b.2)⟩
+        B.mul_mem (by simpa [mul_assoc] using ‹B.Normal›.conj_mem (b : G) b.property y⁻¹)
+            (B.inv_mem b.property)⟩
       map_one' := Subtype.ext (by simp)
       map_mul' := fun b₁ b₂ ↦ Subtype.ext <| by
         have hmem : y⁻¹ * (b₂ : G) * y * (b₂ : G)⁻¹ ∈ B :=
-          B.mul_mem (by simpa [mul_assoc] using ‹B.Normal›.conj_mem (b₂ : G) b₂.2 y⁻¹)
-            (B.inv_mem b₂.2)
+          B.mul_mem (by simpa [mul_assoc] using ‹B.Normal›.conj_mem (b₂ : G) b₂.property y⁻¹)
+            (B.inv_mem b₂.property)
         have hc : Commute (y⁻¹ * (b₂ : G) * y * (b₂ : G)⁻¹) (b₁ : G)⁻¹ :=
           congrArg Subtype.val (@mul_comm' _ _ hB_comm ⟨_, hmem⟩ b₁⁻¹)
         calc y⁻¹ * ((b₁ : G) * (b₂ : G)) * y * ((b₁ : G) * (b₂ : G))⁻¹
@@ -1008,7 +1016,7 @@ theorem finite_quotient_center_of_finite_centSet {G : Type u} [Group G]
   have hB_comm : IsMulCommutative A.normalCore := ⟨⟨fun b₁ b₂ ↦ Subtype.ext (by
     change (b₁ : G) * (b₂ : G) = (b₂ : G) * (b₁ : G)
     exact congrArg Subtype.val (@mul_comm' _ _ hA_comm
-      ⟨b₁.1, A.normalCore_le b₁.2⟩ ⟨b₂.1, A.normalCore_le b₂.2⟩))⟩⟩
+      ⟨b₁.val, A.normalCore_le b₁.property⟩ ⟨b₂.val, A.normalCore_le b₂.property⟩))⟩⟩
   have hC_fin : ∀ C ∈ hfin.toFinset, C.FiniteIndex := fun C hC ↦ by
     obtain ⟨y, rfl⟩ := hfin.mem_toFinset.mp hC
     exact finiteIndex_centralizer_of_abelian_normal_finiteIndex hfin hB_comm hB_fin y
@@ -1053,13 +1061,13 @@ theorem encard_centSet_add_one_le_centSetIn {H : Subgroup G}
     (hZ : (Subgroup.center G).subgroupOf H < Subgroup.center H) :
     (centSet H).encard + 1 ≤ (centSetIn G H).encard := by
   classical
-  obtain ⟨z₀, hz₀H, hz₀G⟩ := IsConcreteLE.exists_of_lt hZ
+  obtain ⟨z₀, hz₀H, hz₀G⟩ := exists_mem_notMem_of_lt hZ
   change (z₀ : G) ∉ Subgroup.center G at hz₀G
   let f : Subgroup G → Subgroup H := fun C ↦ C.subgroupOf H
   have hsurj : ∀ D ∈ centSet H, ∃ C ∈ (centSetIn G H \ {(⊤ : Subgroup G)}), f C = D := by
     rintro D ⟨h, rfl⟩
     by_cases hhZ : h ∈ Subgroup.center H
-    · refine ⟨Subgroup.centralizer ({(z₀ : G)} : Set G), ⟨⟨z₀, z₀.2, rfl⟩, fun htop ↦
+    · refine ⟨Subgroup.centralizer ({(z₀ : G)} : Set G), ⟨⟨z₀, z₀.property, rfl⟩, fun htop ↦
         hz₀G ((Subgroup.centralizer_eq_top_iff_subset.mp htop) (Set.mem_singleton _))⟩, ?_⟩
       change (Subgroup.centralizer ({(z₀ : G)} : Set G)).subgroupOf H = Subgroup.centralizer {h}
       rw [subgroupOf_centralizer_eq,
@@ -1067,17 +1075,19 @@ theorem encard_centSet_add_one_le_centSetIn {H : Subgroup G}
         Subgroup.centralizer_eq_top_iff_subset.mpr (Set.singleton_subset_iff.mpr hz₀H)]
     · have hhG : (h : G) ∉ Subgroup.center G := fun hmem ↦ hhZ
         (Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext (Subgroup.mem_center_iff.mp hmem (y : G)))
-      exact ⟨Subgroup.centralizer ({(h : G)} : Set G), ⟨⟨h, h.2, rfl⟩, fun htop ↦
+      exact ⟨Subgroup.centralizer ({(h : G)} : Set G), ⟨⟨h, h.property, rfl⟩, fun htop ↦
         hhG ((Subgroup.centralizer_eq_top_iff_subset.mp htop) (Set.mem_singleton _))⟩,
         subgroupOf_centralizer_eq H h⟩
   let g : centSet H → ↥(centSetIn G H \ {(⊤ : Subgroup G)}) := fun D ↦
-    ⟨Classical.choose (hsurj D.1 D.2), (Classical.choose_spec (hsurj D.1 D.2)).1⟩
+    ⟨Classical.choose (hsurj D.val D.property), (Classical.choose_spec (hsurj D.val D.property)).1⟩
   have hginj : Function.Injective g := fun D₁ D₂ hD ↦ Subtype.ext <| by
-    have h1 := (Classical.choose_spec (hsurj D₁.1 D₁.2)).2
-    have h2 := (Classical.choose_spec (hsurj D₂.1 D₂.2)).2
-    have hval : (g D₁).1 = (g D₂).1 := congrArg Subtype.val hD
-    exact h1.symm.trans (by rw [show (g D₁).1 = Classical.choose (hsurj D₁.1 D₁.2) from rfl,
-      show (g D₂).1 = Classical.choose (hsurj D₂.1 D₂.2) from rfl] at hval; rw [hval, h2])
+    have h1 := (Classical.choose_spec (hsurj D₁.val D₁.property)).2
+    have h2 := (Classical.choose_spec (hsurj D₂.val D₂.property)).2
+    have hval : (g D₁).val = (g D₂).val := congrArg Subtype.val hD
+    exact h1.symm.trans (by rw [show (g D₁).val =
+        Classical.choose (hsurj D₁.val D₁.property) from rfl,
+      show (g D₂).val =
+          Classical.choose (hsurj D₂.val D₂.property) from rfl] at hval; rw [hval, h2])
   have htop_mem : (⊤ : Subgroup G) ∈ centSetIn G H :=
     ⟨1, H.one_mem, Subgroup.centralizer_eq_top_iff_subset.mpr
       (Set.singleton_subset_iff.mpr (one_mem _))⟩
@@ -1100,11 +1110,11 @@ private lemma pow_coprime_exists_pow_eq {x : G} {p k : ℕ}
     ∃ m : ℕ, (x ^ k) ^ m = x := by
   have : NeZero p := ⟨hp.ne_zero⟩
   have hcop : k.Coprime p := (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt hk0 hkp)).symm
-  let u : (ZMod p)ˣ := ZMod.unitOfCoprime k hcop; let m : ℕ := (u⁻¹ : (ZMod p)ˣ).1.val
+  let u : (ZMod p)ˣ := ZMod.unitOfCoprime k hcop; let m : ℕ := (u⁻¹ : (ZMod p)ˣ).val.val
   have hmul_z : (k : ZMod p) * (m : ZMod p) = 1 := by
     have h1 : ((u : (ZMod p)ˣ) : ZMod p) * ((u⁻¹ : (ZMod p)ˣ) : ZMod p) = 1 := by
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    change (k : ZMod p) * (((u⁻¹ : (ZMod p)ˣ).1.val : ℕ) : ZMod p) = 1
+    change (k : ZMod p) * (((u⁻¹ : (ZMod p)ˣ).val.val : ℕ) : ZMod p) = 1
     rwa [ZMod.natCast_zmod_val, ← ZMod.coe_unitOfCoprime k hcop]
   have hkm : (k * m) % p = 1 := by
     have hz : ((k * m : ℕ) : ZMod p) = ((1 : ℕ) : ZMod p) := by push_cast; exact hmul_z
@@ -1126,21 +1136,21 @@ private lemma exists_pairwise_noncommuting_of_orderOf_prime {x : G} {p : ℕ}
           _ = (a * x ^ (i : ℕ)) * x := hcomm.eq
           _ = a * (x ^ (i : ℕ) * x) := by rw [mul_assoc]
           _ = a * x * x ^ (i : ℕ) := by
-            rw [← (Commute.pow_right (Commute.refl x) i.1).eq, mul_assoc]
+            rw [← (Commute.pow_right (Commute.refl x) i.val).eq, mul_assoc]
       exact hax (mul_right_cancel h1).symm
     have hsome : ∀ i j : Fin p, i < j → ¬ Commute (a * x ^ (i : ℕ)) (a * x ^ (j : ℕ)) := by
       intro i j hij hcomm
       obtain ⟨m, hm⟩ := pow_coprime_exists_pow_eq hp hord (Nat.sub_pos_of_lt hij) (by omega)
-      have hj_eq : j.1 = i.1 + (j.1 - i.1) := (Nat.add_sub_cancel' hij.le).symm
-      have hl : (a * x ^ i.1) * (a * x ^ j.1) =
-          (a * x ^ i.1) * ((a * x ^ (j.1 - i.1)) * x ^ i.1) := by
+      have hj_eq : j.val = i.val + (j.val - i.val) := (Nat.add_sub_cancel' hij.le).symm
+      have hl : (a * x ^ i.val) * (a * x ^ j.val) =
+          (a * x ^ i.val) * ((a * x ^ (j.val - i.val)) * x ^ i.val) := by
         conv_lhs => rw [hj_eq, pow_add]
-        rw [(Commute.pow_pow_self x i.1 (j.1 - i.1)).eq]; simp only [mul_assoc]
-      have hr : (a * x ^ j.1) * (a * x ^ i.1) =
-          (a * x ^ i.1) * ((x ^ (j.1 - i.1) * a) * x ^ i.1) := by
+        rw [(Commute.pow_pow_self x i.val (j.val - i.val)).eq]; simp only [mul_assoc]
+      have hr : (a * x ^ j.val) * (a * x ^ i.val) =
+          (a * x ^ i.val) * ((x ^ (j.val - i.val) * a) * x ^ i.val) := by
         conv_lhs => rw [hj_eq, pow_add]
         simp only [mul_assoc]
-      have h1 : Commute a (x ^ (j.1 - i.1)) :=
+      have h1 : Commute a (x ^ (j.val - i.val)) :=
         mul_right_cancel (mul_left_cancel (hl.symm.trans (hcomm.eq.trans hr)))
       exact hax (hm ▸ h1.pow_right m)
     rintro (u | i) (v | j) huv
@@ -1177,14 +1187,14 @@ theorem add_two_le_encard_centSet_of_orderOf_prime {x : G} {p : ℕ}
   have hp2 : 2 ≤ S.card := by rw [hcard]; have := hp.two_le; omega
   let f : ↥(S : Set G) → ↥(centSet G \ {(⊤ : Subgroup G)}) := fun u ↦
     ⟨Subgroup.centralizer ({(u : G)} : Set G), ⟨u, rfl⟩, fun htop ↦ by
-      obtain ⟨v, hv, huv⟩ := Finset.exists_mem_ne hp2 u.1
-      exact hS u.2 hv huv.symm
+      obtain ⟨v, hv, huv⟩ := Finset.exists_mem_ne hp2 u.val
+      exact hS u.property hv huv.symm
         (Subgroup.mem_centralizer_singleton_iff.mp (htop ▸ Subgroup.mem_top v)).symm⟩
   have hinj : Function.Injective f := fun u v huv ↦ by
     by_contra hne
     have hval : Subgroup.centralizer ({(u : G)} : Set G) =
         Subgroup.centralizer ({(v : G)} : Set G) := congrArg Subtype.val huv
-    exact hS u.2 v.2 (fun hcoe ↦ hne (Subtype.ext hcoe))
+    exact hS u.property v.property (fun hcoe ↦ hne (Subtype.ext hcoe))
       (Subgroup.mem_centralizer_singleton_iff.mp
         (hval ▸ Subgroup.mem_centralizer_singleton_iff.mpr rfl))
   have hle : ((p + 1 : ℕ) : ℕ∞) ≤ (centSet G \ {(⊤ : Subgroup G)}).encard := by
@@ -1217,7 +1227,8 @@ theorem isCAGroup_iff_forall_nonabelian_center_eq :
         (congrArg Subtype.val (Subgroup.mem_center_iff.mp hxZH ⟨y, hy⟩))
     refine hnon ⟨⟨fun a b ↦ Subtype.ext ?_⟩⟩
     change (a : G) * (b : G) = (b : G) * (a : G)
-    exact congrArg Subtype.val (@mul_comm' _ _ hcomm ⟨a.1, hle a.2⟩ ⟨b.1, hle b.2⟩)
+    exact congrArg Subtype.val
+        (@mul_comm' _ _ hcomm ⟨a.val, hle a.property⟩ ⟨b.val, hle b.property⟩)
   · rintro ⟨x, hxH⟩ hxZG
     exact Subgroup.mem_center_iff.mpr fun ⟨y, hyH⟩ ↦ Subtype.ext (Subgroup.mem_center_iff.mp hxZG y)
   · by_contra hnon
@@ -1226,7 +1237,7 @@ theorem isCAGroup_iff_forall_nonabelian_center_eq :
         Subgroup.centralizer ({x} : Set G)) ∈
           Subgroup.center (Subgroup.centralizer ({x} : Set G)) :=
       Subgroup.mem_center_iff.mpr fun y ↦
-        Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp y.2)
+        Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp y.property)
     rw [heq] at hxC; exact hxZ hxC
 
 /-- In a CA-group `G`, every noncommutative subgroup `H ≤ G` has central quotient isomorphic to

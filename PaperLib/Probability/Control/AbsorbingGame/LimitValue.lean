@@ -65,6 +65,8 @@ equalizer criterion (`limitValue_eq_of_equalizer`);
   National Academy of Sciences (2019), doi:10.1073/pnas.1908643116.
 * O. Kallenberg, *Foundations of Modern Probability*, Springer (2021),
   doi:10.1007/978-3-030-61871-1.
+* Miquel Oliu-Barton, *Absorbing games with irrational values*, arXiv:2307.03570 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,8 +157,8 @@ private lemma exists_nonzero_poly_vanishing_on_cluster {K : Type*} [Field K] [Al
   let F := { i : ι // P i ≠ 0 }
   obtain ⟨i₀, hi₀⟩ := hne
   have : Nonempty F := ⟨⟨i₀, hi₀⟩⟩
-  let Q : Polynomial (Polynomial K) := ∏ α : F, P α.1
-  have hQ_ne : Q ≠ 0 := Finset.prod_ne_zero_iff.mpr fun α _ ↦ α.2
+  let Q : Polynomial (Polynomial K) := ∏ α : F, P α.val
+  have hQ_ne : Q ≠ 0 := Finset.prod_ne_zero_iff.mpr fun α _ ↦ α.property
   have hQ_supp : Q.support.Nonempty := Polynomial.support_nonempty.mpr hQ_ne
   let d : ℕ := Q.support.inf' hQ_supp fun k ↦ (Q.coeff k).rootMultiplicity 0
   have hd_dvd : ∀ k : ℕ, (Polynomial.X : Polynomial K) ^ d ∣ Q.coeff k := by
@@ -176,12 +178,12 @@ private lemma exists_nonzero_poly_vanishing_on_cluster {K : Type*} [Field K] [Al
     by_cases hk : k ∈ Q.support
     · rw [Finset.sum_eq_single k]
       · simp
-      · intro b _ hb; exact ite_eq_right_iff.mpr fun hbk ↦ False.elim (hb hbk)
+      · intro b _ hb; exact ite_eq_right_iff.mpr fun hbk ↦ False.elim (hb hbk.symm)
       · intro hnk; exact False.elim (hnk hk)
     · have h0 : Q.coeff k = 0 := Polynomial.notMem_support_iff.mp hk
       rw [h0, EuclideanDomain.zero_div]
       refine Finset.sum_eq_zero fun b hb_mem ↦ ite_eq_right_iff.mpr fun hb ↦ False.elim (hk ?_)
-      rw [← hb]; exact hb_mem
+      rw [hb]; exact hb_mem
   have hQ_fac : Polynomial.C ((Polynomial.X : Polynomial K) ^ d) * Qtilde = Q := by
     refine AddMonoidAlgebra.ext (Finsupp.ext fun k ↦ ?_)
     rw [Polynomial.coeff_C_mul, hQtilde_coeff k]
@@ -252,10 +254,10 @@ private lemma exists_nonzero_rat_poly_cluster {I J : Type*} [Fintype I] [Nonempt
   let m : ℕ := min (Fintype.card I) (Fintype.card J)
   let Idx := Σ r : Fin (m + 1), (Fin r ↪ I) × (Fin r ↪ J)
   let P : Idx → Polynomial (Polynomial ℚ) := fun α ↦
-    minorBivariatePoly g q w α.1.1 α.2.1 α.2.2
+    minorBivariatePoly g q w α.1.val α.2.1 α.2.2
   have hmapR : ∀ (α : Idx) (lam : ℝ),
       ((P α).map (Polynomial.aeval (R := ℚ) lam).toRingHom) =
-        (Matrix.of fun (a b : Fin α.1.1) ↦
+        (Matrix.of fun (a b : Fin α.1.val) ↦
           Polynomial.C
             (lam * G.g (α.2.1 a) (α.2.2 b) +
               (1 - lam) * G.q (α.2.1 a) (α.2.2 b) * G.w (α.2.1 a) (α.2.2 b)) -
@@ -307,7 +309,7 @@ private lemma exists_nonzero_real_poly_cluster {I J : Type*} [Fintype I] [Nonemp
   let m : ℕ := min (Fintype.card I) (Fintype.card J)
   let Idx := Σ r : Fin (m + 1), (Fin r ↪ I) × (Fin r ↪ J)
   let P : Idx → Polynomial (Polynomial ℝ) := fun α ↦
-    minorBivariatePoly G.g G.q G.w α.1.1 α.2.1 α.2.2
+    minorBivariatePoly G.g G.q G.w α.1.val α.2.1 α.2.2
   have hstep : ∀ lam ∈ Set.Ioc (0 : ℝ) 1,
       ∃ α : Idx, P α ≠ 0 ∧
         ((P α).map (Polynomial.aeval (R := ℝ) lam).toRingHom).eval
@@ -356,7 +358,7 @@ lemma limitValue_def {I J : Type*} [Fintype I] [Fintype J] (G : AbsorbingGame I 
 
 private lemma mem_closure_graph_of_mem_iInter_closure {I J : Type*} [Fintype I] [Fintype J]
     (G : AbsorbingGame I J) {z : ℝ}
-    (hz : z ∈ ⋂ δ : Set.Ioc (0 : ℝ) 1, closure (G.discountedValue '' Set.Ioc 0 δ.1)) :
+    (hz : z ∈ ⋂ δ : Set.Ioc (0 : ℝ) 1, closure (G.discountedValue '' Set.Ioc 0 δ.val)) :
     (0, z) ∈ closure { p : ℝ × ℝ | p.1 ∈ Set.Ioc 0 1 ∧ p.2 = G.discountedValue p.1 } := by
   rw [Metric.mem_closure_iff]
   intro ε hε
@@ -384,25 +386,25 @@ theorem tendsto_discountedValue_limitValue {I J : Type*} [Fintype I] [Nonempty I
           (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ add_nonneg (abs_nonneg _) (abs_nonneg _))
           (Finset.mem_univ i))
     exact ⟨by linarith [abs_nonneg (G.w i j)], by linarith [abs_nonneg (G.g i j)]⟩
-  let K : Set.Ioc (0 : ℝ) 1 → Set ℝ := fun δ ↦ closure (G.discountedValue '' Set.Ioc 0 δ.1)
+  let K : Set.Ioc (0 : ℝ) 1 → Set ℝ := fun δ ↦ closure (G.discountedValue '' Set.Ioc 0 δ.val)
   have hK_sub_Icc : ∀ δ : Set.Ioc (0 : ℝ) 1, K δ ⊆ Set.Icc (-C) C := by
     intro δ
     refine closure_minimal ?_ isClosed_Icc
     rintro _ ⟨lam, hlam, rfl⟩
-    exact abs_le.mp (G.abs_discountedValue_le ⟨hlam.1, hlam.2.trans δ.2.2⟩ hC_bnd)
+    exact abs_le.mp (G.abs_discountedValue_le ⟨hlam.1, hlam.2.trans δ.property.2⟩ hC_bnd)
   have hK_conn : ∀ δ : Set.Ioc (0 : ℝ) 1, IsConnected (K δ) := by
     intro δ
-    have hconn : IsConnected (G.discountedValue '' Set.Ioc 0 δ.1) :=
-      (isConnected_Ioc δ.2.1).image G.discountedValue
-        (G.continuousOn_discountedValue.mono (Set.Ioc_subset_Ioc_right δ.2.2))
+    have hconn : IsConnected (G.discountedValue '' Set.Ioc 0 δ.val) :=
+      (isConnected_Ioc δ.property.1).image G.discountedValue
+        (G.continuousOn_discountedValue.mono (Set.Ioc_subset_Ioc_right δ.property.2))
     exact hconn.closure
   have hK_compact : ∀ δ : Set.Ioc (0 : ℝ) 1, IsCompact (K δ) := fun δ ↦
     IsCompact.of_isClosed_subset isCompact_Icc isClosed_closure (hK_sub_Icc δ)
   have hK_dir : Directed (· ⊇ ·) K := by
     intro δ₁ δ₂
-    let δ₀ : ℝ := min δ₁.1 δ₂.1
+    let δ₀ : ℝ := min δ₁.val δ₂.val
     have hδ₀ : δ₀ ∈ Set.Ioc (0 : ℝ) 1 :=
-      ⟨lt_min δ₁.2.1 δ₂.2.1, (min_le_left _ _).trans δ₁.2.2⟩
+      ⟨lt_min δ₁.property.1 δ₂.property.1, (min_le_left _ _).trans δ₁.property.2⟩
     refine ⟨⟨δ₀, hδ₀⟩, ?_, ?_⟩
     · exact closure_mono (Set.image_mono (Set.Ioc_subset_Ioc_right (min_le_left _ _)))
     · exact closure_mono (Set.image_mono (Set.Ioc_subset_Ioc_right (min_le_right _ _)))
@@ -457,7 +459,7 @@ theorem tendsto_discountedValue_limitValue {I J : Type*} [Fintype I] [Nonempty I
     push Not at hnot_all
     obtain ⟨δ, hδ_emp⟩ := hnot_all
     have hK_sub_U : K δ ⊆ U := Set.sdiff_eq_empty.mp hδ_emp
-    refine Filter.mem_of_superset (Ioc_mem_nhdsGT δ.2.1) fun lam hlam ↦ ?_
+    refine Filter.mem_of_superset (Ioc_mem_nhdsGT δ.property.1) fun lam hlam ↦ ?_
     exact hK_sub_U (subset_closure ⟨lam, hlam, rfl⟩)
   have : NeBot (nhdsWithin (0 : ℝ) (Set.Ioi 0)) := nhdsWithin_Ioi_neBot le_rfl
   rwa [limitValue_def, htendsto.limUnder_eq]
@@ -873,7 +875,7 @@ theorem IsRational.exists_poly_aeval_limitValue_eq_zero {I J : Type*} [Fintype I
       closure { p : ℝ × ℝ | p.1 ∈ Set.Ioc 0 1 ∧ p.2 = G.discountedValue p.1 } := by
     refine mem_closure_graph_of_mem_iInter_closure G (Set.mem_iInter.mpr fun δ ↦ ?_)
     exact mem_closure_of_tendsto G.tendsto_discountedValue_limitValue
-      (Filter.mem_of_superset (Ioc_mem_nhdsGT δ.2.1) fun lam hlam ↦ ⟨lam, hlam, rfl⟩)
+      (Filter.mem_of_superset (Ioc_mem_nhdsGT δ.property.1) fun lam hlam ↦ ⟨lam, hlam, rfl⟩)
   exact ⟨R, hR_ne, hR_van G.limitValue hcl⟩
 
 /-- **Algebraicity of Limit Values of Rational Absorbing Games** (Kohlberg 1974): for every

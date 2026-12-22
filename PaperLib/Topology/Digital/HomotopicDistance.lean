@@ -77,6 +77,8 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   Philos. Soc. 172 (2022), 73–93, `doi:10.1017/s0305004121000116`.
 - Y. B. Rudyak, *On higher analogs of topological complexity*, Topology Appl. 157 (2010),
   916–920, `doi:10.1016/j.topol.2009.12.007`.
+* Melih İs, İsmet Karaca, *$m-$homotopic Distances in Digital Images*, arXiv:2408.15596 (2024)
+  (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -136,7 +138,7 @@ private lemma sInf_natCast_le_sInf_natCast {P Q : ℕ → Prop} (h : ∀ q, Q q 
 
 private lemma digitalHomotopic_of_induce_eq_univ {A B : Type*} {κ : SimpleGraph A}
     {μ : SimpleGraph B} {S : Set A} (hS : S = Set.univ) {h k : A → B}
-    (H : DigitalHomotopic (κ.induce S) μ (fun x ↦ h x.1) (fun x ↦ k x.1)) :
+    (H : DigitalHomotopic (κ.induce S) μ (fun x ↦ h x.val) (fun x ↦ k x.val)) :
     DigitalHomotopic κ μ h k :=
   H.comp_right ((digitalContinuous_id κ).subtypeMk fun _ ↦ hS ▸ Set.mem_univ _)
 
@@ -159,7 +161,7 @@ pairwise digitally $(\kappa|_{X_j}, \mu)$-homotopic. -/
     {n : ℕ} (h : Fin n → A → B) (q : ℕ) : Prop :=
   ∃ X : Fin (q + 1) → Set A, (⋃ j, X j) = Set.univ ∧
     ∀ (j : Fin (q + 1)) (i₁ i₂ : Fin n),
-      DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.1) (fun x ↦ h i₂ x.1)
+      DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.val) (fun x ↦ h i₂ x.val)
 
 /-- Definitional unfolding of `SimpleGraph.Digital.HasDigitalHomotopicCover`. -/
 theorem hasDigitalHomotopicCover_def {A B : Type*} (κ : SimpleGraph A) (μ : SimpleGraph B)
@@ -167,7 +169,7 @@ theorem hasDigitalHomotopicCover_def {A B : Type*} (κ : SimpleGraph A) (μ : Si
     HasDigitalHomotopicCover κ μ h q =
       (∃ X : Fin (q + 1) → Set A, (⋃ j, X j) = Set.univ ∧
         ∀ (j : Fin (q + 1)) (i₁ i₂ : Fin n),
-          DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.1) (fun x ↦ h i₂ x.1)) := rfl
+          DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.val) (fun x ↦ h i₂ x.val)) := rfl
 
 /-- Characterization of `SimpleGraph.Digital.HasDigitalHomotopicCover`. -/
 @[simp, grind =] theorem hasDigitalHomotopicCover_iff {A B : Type*} {κ : SimpleGraph A}
@@ -175,7 +177,7 @@ theorem hasDigitalHomotopicCover_def {A B : Type*} (κ : SimpleGraph A) (μ : Si
     HasDigitalHomotopicCover κ μ h q ↔
       ∃ X : Fin (q + 1) → Set A, (⋃ j, X j) = Set.univ ∧
         ∀ (j : Fin (q + 1)) (i₁ i₂ : Fin n),
-          DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.1) (fun x ↦ h i₂ x.1) := Iff.rfl
+          DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.val) (fun x ↦ h i₂ x.val) := Iff.rfl
 
 /-- Monotonicity of `HasDigitalHomotopicCover` in the cover-size parameter `q`. -/
 theorem HasDigitalHomotopicCover.mono {A B : Type*} {κ : SimpleGraph A} {μ : SimpleGraph B}
@@ -184,7 +186,7 @@ theorem HasDigitalHomotopicCover.mono {A B : Type*} {κ : SimpleGraph A} {μ : S
     HasDigitalHomotopicCover κ μ h q₂ :=
   exists_padded_cover
     (P := fun S ↦ ∀ i₁ i₂ : Fin n,
-      DigitalHomotopic (κ.induce S) μ (fun x ↦ h i₁ x.1) (fun x ↦ h i₂ x.1)) hq H
+      DigitalHomotopic (κ.induce S) μ (fun x ↦ h i₁ x.val) (fun x ↦ h i₂ x.val)) hq H
 
 /-- Higher digital homotopic distance $\mathrm{D}_{\kappa, \mu}(h_0, \dots, h_{n-1}) \in \mathbb{N}
 \cup \{\infty\}$ of a tuple `h : Fin n → A → B`, defined as the `sInf` in `ℕ∞` of `q : ℕ`
@@ -251,7 +253,7 @@ theorem digitalDist_le_coe_iff {A B : Type*} {κ : SimpleGraph A} {μ : SimpleGr
     digitalDist κ μ h k ≤ (q : ℕ∞) ↔
       ∃ X : Fin (q + 1) → Set A, (⋃ j, X j) = Set.univ ∧
         ∀ j : Fin (q + 1),
-          DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h x.1) (fun x ↦ k x.1) := by
+          DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h x.val) (fun x ↦ k x.val) := by
   rw [digitalDist_def, digitalHigherDist_le_coe_iff, hasDigitalHomotopicCover_iff]
   refine ⟨fun ⟨X, hcov, hH⟩ ↦ ⟨X, hcov, fun j ↦ hH j 0 1⟩,
     fun ⟨X, hcov, hH⟩ ↦ ⟨X, hcov, fun j i₁ i₂ ↦ ?_⟩⟩
@@ -345,7 +347,7 @@ theorem digitalHigherDist_comp_right_const_le {A B C : Type*} {κ : SimpleGraph 
   sInf_natCast_le_sInf_natCast fun _ ⟨X, hcov, hH⟩ ↦ by
     refine ⟨fun j ↦ β ⁻¹' X j, ?_, fun j i₁ i₂ ↦ ?_⟩
     · rw [← Set.preimage_iUnion, hcov, Set.preimage_univ]
-    · exact (hH j i₁ i₂).comp_right ((hβ.restrict (β ⁻¹' X j)).subtypeMk fun c ↦ c.2)
+    · exact (hH j i₁ i₂).comp_right ((hβ.restrict (β ⁻¹' X j)).subtypeMk fun c ↦ c.property)
 
 /-- Pre-composition inequality for `digitalHigherDist`: if each `h i` is digitally continuous and
 `β : Fin n → C → A` is a tuple of pairwise digitally homotopic maps, then
@@ -442,27 +444,27 @@ nullhomotopic. -/
 @[expose] def HasDigitalCatCover {A B : Type*} (κ : SimpleGraph A) (μ : SimpleGraph B)
     (h : A → B) (q : ℕ) : Prop :=
   ∃ X : Fin (q + 1) → Set A, (⋃ j, X j) = Set.univ ∧
-    ∀ j : Fin (q + 1), DigitalNullhomotopic (κ.induce (X j)) μ (fun x ↦ h x.1)
+    ∀ j : Fin (q + 1), DigitalNullhomotopic (κ.induce (X j)) μ (fun x ↦ h x.val)
 
 /-- Definitional unfolding of `SimpleGraph.Digital.HasDigitalCatCover`. -/
 theorem hasDigitalCatCover_def {A B : Type*} (κ : SimpleGraph A) (μ : SimpleGraph B)
     (h : A → B) (q : ℕ) :
     HasDigitalCatCover κ μ h q =
       (∃ X : Fin (q + 1) → Set A, (⋃ j, X j) = Set.univ ∧
-        ∀ j : Fin (q + 1), DigitalNullhomotopic (κ.induce (X j)) μ (fun x ↦ h x.1)) := rfl
+        ∀ j : Fin (q + 1), DigitalNullhomotopic (κ.induce (X j)) μ (fun x ↦ h x.val)) := rfl
 
 /-- Characterization of `SimpleGraph.Digital.HasDigitalCatCover`. -/
 @[simp, grind =] theorem hasDigitalCatCover_iff {A B : Type*} {κ : SimpleGraph A}
     {μ : SimpleGraph B} {h : A → B} {q : ℕ} :
     HasDigitalCatCover κ μ h q ↔
       ∃ X : Fin (q + 1) → Set A, (⋃ j, X j) = Set.univ ∧
-        ∀ j : Fin (q + 1), DigitalNullhomotopic (κ.induce (X j)) μ (fun x ↦ h x.1) := Iff.rfl
+        ∀ j : Fin (q + 1), DigitalNullhomotopic (κ.induce (X j)) μ (fun x ↦ h x.val) := Iff.rfl
 
 /-- Monotonicity of `HasDigitalCatCover` in the cover-size parameter `q`. -/
 theorem HasDigitalCatCover.mono {A B : Type*} {κ : SimpleGraph A} {μ : SimpleGraph B}
     {h : A → B} {q₁ q₂ : ℕ} (H : HasDigitalCatCover κ μ h q₁) (hq : q₁ ≤ q₂) :
     HasDigitalCatCover κ μ h q₂ :=
-  exists_padded_cover (P := fun S ↦ DigitalNullhomotopic (κ.induce S) μ (fun x ↦ h x.1)) hq H
+  exists_padded_cover (P := fun S ↦ DigitalNullhomotopic (κ.induce S) μ (fun x ↦ h x.val)) hq H
 
 /-- Digital Lusternik–Schnirelmann category $\mathrm{cat}(h; \kappa, \mu) \in \mathbb{N} \cup
 \{\infty\}$ of a map `h : A → B`. -/
@@ -550,9 +552,9 @@ theorem digitalHigherDist_le_digitalCat {A B : Type*} {κ : SimpleGraph A} {μ :
   sInf_natCast_le_sInf_natCast fun _ ⟨X, hcov, hH⟩ ↦ by
     refine ⟨X, hcov, fun j i₁ i₂ ↦ ?_⟩
     rcases hH j with ⟨c, Hc⟩
-    have h₁ : DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.1)
+    have h₁ : DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₁ x.val)
         (Function.const (X j) (h i₁ c)) := Hc.comp_left (hh i₁)
-    have h₂ : DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₂ x.1)
+    have h₂ : DigitalHomotopic (κ.induce (X j)) μ (fun x ↦ h i₂ x.val)
         (Function.const (X j) (h i₂ c)) := Hc.comp_left (hh i₂)
     exact (h₁.trans (digitalHomotopic_const_of_preconnected hconn)).trans h₂.symm
 
@@ -637,13 +639,13 @@ theorem digitalDist_fst_snd_le_digitalMapTC {E B : Type*} {κ : SimpleGraph E} {
   refine digitalDist_le_coe_iff.mpr ⟨X, hcov, fun j ↦ ?_⟩
   rcases hH j with ⟨z, s, hs, hsec⟩
   have h1 : DigitalHomotopic ((κ ⊠ μ).induce (X j)) μ
-      (fun x ↦ h x.1.1) (fun x ↦ h ((s x) (digitalIntervalZero z))) :=
+      (fun x ↦ h x.val.1) (fun x ↦ h ((s x) (digitalIntervalZero z))) :=
     (hsec.comp_left (digitalContinuous_fst κ μ)).symm.comp_left hh
   have h2 : DigitalHomotopic ((κ ⊠ μ).induce (X j)) μ
       (fun x ↦ h ((s x) (digitalIntervalZero z))) (fun x ↦ h ((s x) (digitalIntervalEnd z))) :=
     (digitalHomotopic_endpoints_of_pathMap hs).comp_left hh
   have h3 : DigitalHomotopic ((κ ⊠ μ).induce (X j)) μ
-      (fun x ↦ h ((s x) (digitalIntervalEnd z))) (fun x ↦ x.1.2) :=
+      (fun x ↦ h ((s x) (digitalIntervalEnd z))) (fun x ↦ x.val.2) :=
     hsec.comp_left (digitalContinuous_snd κ μ)
   exact h1.trans (h2.trans h3)
 
@@ -660,7 +662,7 @@ theorem IsDigitalFibration.digitalMapTC_eq_digitalDist {E B : Type*} {κ : Simpl
   refine digitalMapTC_le_coe_iff.mpr ⟨X, hcov, fun j ↦ ?_⟩
   rcases hH j with ⟨z, K, hK, h0, hz⟩
   obtain ⟨K', hK', hproj, hinit⟩ :=
-    hf.hasDigitalHLP ((κ ⊠ μ).induce (X j)) z (fun x : X j ↦ x.1.1) K
+    hf.hasDigitalHLP ((κ ⊠ μ).induce (X j)) z (fun x : X j ↦ x.val.1) K
       ((digitalContinuous_fst κ μ).restrict (X j)) hK (fun x ↦ (h0 x).symm)
   let K'm : DigitalContinuousMap (((κ ⊠ μ).induce (X j)) ⊠ digitalIntervalGraph 0 (z : ℤ)) κ :=
     ⟨K', hK'⟩
@@ -841,10 +843,12 @@ theorem digitalHigherDist_le_card_sub_one_of_finite {A B : Type*} [Nonempty A] [
   · ext a
     simp only [Set.mem_iUnion, Set.mem_singleton_iff, Set.mem_univ, iff_true]
     exact ⟨e.symm a, (e.apply_symm_apply a).symm⟩
-  · have h1 : (fun x : ({e j} : Set A) ↦ h i₁ x.1) = Function.const ({e j} : Set A) (h i₁ (e j)) :=
-      funext fun x ↦ congrArg (h i₁) x.2
-    have h2 : (fun x : ({e j} : Set A) ↦ h i₂ x.1) = Function.const ({e j} : Set A) (h i₂ (e j)) :=
-      funext fun x ↦ congrArg (h i₂) x.2
+  · have h1 : (fun x : ({e j} : Set A) ↦ h i₁ x.val) =
+      Function.const ({e j} : Set A) (h i₁ (e j)) :=
+      funext fun x ↦ congrArg (h i₁) x.property
+    have h2 : (fun x : ({e j} : Set A) ↦ h i₂ x.val) =
+        Function.const ({e j} : Set A) (h i₂ (e j)) :=
+      funext fun x ↦ congrArg (h i₂) x.property
     rw [h1, h2]
     exact digitalHomotopic_const_of_preconnected hconn
 

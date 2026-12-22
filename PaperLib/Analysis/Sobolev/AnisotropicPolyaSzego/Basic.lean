@@ -82,6 +82,11 @@ convergence (`s → 1⁻`) for fixed `1 ≤ p < ∞`.
   in `W^{1,1}(ℝ²) ∩ W^{1,∞}(ℝ²)`.
 * `AnisotropicSobolev.const_one_memLp_top_not_memLp_one`: constant `1` belongs to `L^∞(ℝ²)`
   but not `L¹(ℝ²)`.
+
+## References
+
+* Trí Minh Lê, *Power-law asymptotics of fractional $L^p$ polar projection bodies*,
+  arXiv:2601.05153 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -148,7 +153,7 @@ theorem tendsto_eLpNorm_atTop_of_one_top
     have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.le
     have hpow := eLpNorm_rpow_le_top_mul_one (μ := μ) (f := f) hp1
     rw [h0, ENNReal.zero_rpow_of_pos (sub_pos.2 (by exact_mod_cast hp)), zero_mul,
-      le_zero_iff, ENNReal.rpow_eq_zero_iff] at hpow
+      nonpos_iff_eq_zero, ENNReal.rpow_eq_zero_iff] at hpow
     rcases hpow with ⟨h, -⟩ | ⟨-, hpneg⟩
     · simpa [ENNReal.ofReal_coe_nnreal] using h.symm
     · linarith
@@ -156,7 +161,7 @@ theorem tendsto_eLpNorm_atTop_of_one_top
   · have hzero : ∀ p : ℝ≥0, 1 ≤ p → eLpNorm f (p : ℝ≥0∞) μ = 0 := fun p hp ↦ by
       have hpow := eLpNorm_rpow_le_top_mul_one (μ := μ) (f := f) (p := (p : ℝ))
         (by exact_mod_cast hp)
-      rw [hf10, mul_zero, le_zero_iff, ENNReal.rpow_eq_zero_iff] at hpow
+      rw [hf10, mul_zero, nonpos_iff_eq_zero, ENNReal.rpow_eq_zero_iff] at hpow
       rcases hpow with ⟨h, -⟩ | ⟨-, hpneg⟩
       · simpa [ENNReal.ofReal_coe_nnreal] using h
       · have : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp
@@ -298,7 +303,7 @@ theorem memLp_continuousRep_of_one (u : W1p mu ⊤ ∞)
 theorem continuousRep_zero : continuousRep (0 : W1p mu ⊤ ∞) = 0 := by
   refine ((continuous_continuousRep (0 : W1p mu ⊤ ∞)).ae_eq_iff_eq mu continuous_zero).1 ?_
   refine (continuousRep_ae_eq (0 : W1p mu ⊤ ∞)).trans ?_
-  have hv : W1p.value (0 : W1p mu ⊤ ∞) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have hv : W1p.value (0 : W1p mu ⊤ ∞) = 0 := map_zero _
   rw [hv]
   exact (Lp.coeFn_zero ℝ ∞ (mu.restrict ((⊤ : Opens E) : Set E))).filter_mono
     (ae_mono (le_restrict_top mu))
@@ -543,7 +548,7 @@ private theorem lintegral_rpow_le_of_ae_le_lintegral_Icc {ξ : E} {t p : ℝ} (h
   · have hF0 : ∀ᵐ y ∂mu, F y = 0 := by
       filter_upwards [hF_H₀] with y hy
       have hI0 : (∫⁻ τ in Icc (0 : ℝ) 0, H₀ (y + τ • ξ)) = 0 := by simp
-      rw [hI0, le_zero_iff] at hy
+      rw [hI0, nonpos_iff_eq_zero] at hy
       exact hy
     have hF0_pow : (fun x ↦ F x ^ p) =ᵐ[mu] fun _ ↦ (0 : ℝ≥0∞) :=
       hF0.mono fun x hx ↦ by simp [hx, hp0]

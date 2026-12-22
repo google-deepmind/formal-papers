@@ -47,6 +47,11 @@ $\tau$ is a $\pi$-network for $\sigma$.
   `TopologicalSpace.IsAdmissibleExtension.isFunctionallyHausdorff`:
   semi-openness of admissible extensions and preservation of $T_0$, $T_1$, $T_2$, and functional
   Hausdorffness.
+
+## References
+
+* Vitalij A. Chatyrko, *On $\pi$-compatible topologies and their special cases*,
+  arXiv:2308.12799 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,7 +257,7 @@ theorem PiCompatible.isNowhereDense_sdiff_closure_interior {τ σ : TopologicalS
   change @interior X σ (@closure X σ A) = ∅
   by_contra hA_ne
   have hW_ne : (@interior X σ (@closure X σ A)).Nonempty :=
-    nonempty_iff_ne_empty.mpr hA_ne
+    ne_empty_iff_nonempty.mp hA_ne
   set Wσ := @interior X σ (@closure X σ A)
   have hWσ_open : IsOpen[σ] Wσ := @isOpen_interior X σ (@closure X σ A)
   obtain ⟨Tτ, hTτ, hTτ_ne, hTτ_sub⟩ := h.1 Wσ hWσ_open hW_ne
@@ -549,7 +554,7 @@ theorem PiCompatible.pi {ι : Type*} {X : ι → Type*} {τ σ : ∀ i, Topologi
   rw [@isOpen_pi_iff ι X σ'] at hO
   obtain ⟨I, u, hu_mem, hu_sub⟩ := hO x hxO
   have h_choice : ∀ i : I, ∃ v : Set (X i), IsOpen[τ' i] v ∧ v.Nonempty ∧ v ⊆ u i :=
-    fun i ↦ h' i (u i) (hu_mem i i.2).1 ⟨x i, (hu_mem i i.2).2⟩
+    fun i ↦ h' i (u i) (hu_mem i i.property).1 ⟨x i, (hu_mem i i.property).2⟩
   choose v hv_open hv_ne hv_sub using h_choice
   classical
   let w : ∀ i, Set (X i) := fun i ↦ if hi : i ∈ I then v ⟨i, hi⟩ else Set.univ

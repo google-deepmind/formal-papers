@@ -345,10 +345,10 @@ theorem exists_norm_pow_le_of_spectrum_subset_ball {X : Type*}
   by_cases hnt : Nontrivial (X →L[ℂ] X)
   · have hne : (spectrum ℂ B).Nonempty := spectrum.nonempty B
     have hsr_lt : spectralRadius ℂ B < 1 := by
-      refine spectrum.spectralRadius_lt_of_forall_lt_of_nonempty hne (r := 1) fun z hz ↦ ?_
+      refine spectralRadius_lt_of_forall_lt_of_nonempty hne (r := 1) fun z hz ↦ ?_
       have hball : z ∈ Metric.ball (0 : ℂ) 1 := hspec hz
       rw [mem_ball_zero_iff] at hball
-      exact hball
+      simpa [← ofReal_norm] using ENNReal.ofReal_lt_one.mpr hball
     let r0 : ℝ := (spectralRadius ℂ B).toReal
     have hr0_lt : r0 < 1 := ENNReal.toReal_lt_of_lt_ofReal (by simpa using hsr_lt)
     let lam : ℝ := (r0 + 1) / 2

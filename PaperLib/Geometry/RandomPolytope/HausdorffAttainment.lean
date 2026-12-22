@@ -32,6 +32,12 @@ ball-tangent intercepts for random polytope approximation.
   `Metric.antitoneOn_wedgeIntercept`, `Metric.disjoint_segment_closedBall_iff_wedge`,
   `Metric.r_lt_infDist_segment_iff_wedge`, `Metric.wedge_supportingLine_intercept_iff`,
   `Metric.existsUnique_wedge_supportingLine_intercept`.
+
+## References
+
+* Joscha Prochno, Carsten Schütt, Mathias Sonnleitner, Elisabeth M. Werner, *Random
+  approximation of convex bodies in Hausdorff metric*, arXiv:2404.02870 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -64,6 +64,11 @@ proved under standard Lean axioms.
   `PreAbstractSimplicialComplex.subsingleton_orientedCohomology_top_fin_three_succ`,
   `PreAbstractSimplicialComplex.nontrivial_orientedCohomology_hollowTriangle_fin_three_one`,
   `PreAbstractSimplicialComplex.finrank_orientedHomology_zero_bot_asc_fin_three`.
+
+## References
+
+* Yuto Nakajima, Takayuki Watanabe, *On the topology of the limit sets of non-autonomous
+  iterated function systems*, arXiv:2510.23255 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -271,8 +276,8 @@ def orientedCohomologyMap [DecidableEq β] {K : PreAbstractSimplicialComplex α}
     {L : PreAbstractSimplicialComplex β} (f : SimplicialMap K L) (G : Type w) [AddCommGroup G]
     (q : ℕ) (φ : LinearMap.ker (L.orientedCoboundary G q)) :
     orientedCohomologyMap f G q (Submodule.Quotient.mk φ) =
-      Submodule.Quotient.mk ⟨orientedCochainMap f G q φ.1,
-        map_mem_ker_orientedCoboundary f G φ.2⟩ := by
+      Submodule.Quotient.mk ⟨orientedCochainMap f G q φ.val,
+        map_mem_ker_orientedCoboundary f G φ.property⟩ := by
   rfl
 
 @[simp] theorem orientedCohomologyMap_id [DecidableEq α] (K : PreAbstractSimplicialComplex α)
@@ -381,10 +386,11 @@ variable {α : Type u} {β : Type v} {γ : Type z}
 closure of `{u.1, v.1} ∈ K`. -/
 def EdgePathRel (K : PreAbstractSimplicialComplex α) : K.vertices → K.vertices → Prop := by
   classical
-  exact Relation.ReflTransGen fun u v ↦ ({u.1, v.1} : Finset α) ∈ K
+  exact Relation.ReflTransGen fun u v ↦ ({u.val, v.val} : Finset α) ∈ K
 
 theorem edgePathRel_def [DecidableEq α] (K : PreAbstractSimplicialComplex α) :
-    K.EdgePathRel = Relation.ReflTransGen fun u v : K.vertices ↦ ({u.1, v.1} : Finset α) ∈ K := by
+    K.EdgePathRel =
+        Relation.ReflTransGen fun u v : K.vertices ↦ ({u.val, v.val} : Finset α) ∈ K := by
   funext u v
   apply propext
   dsimp only [EdgePathRel]
@@ -422,24 +428,24 @@ theorem edgePathRel_equivalence (K : PreAbstractSimplicialComplex α) :
 
 /-- Two active vertices lying in a common simplex of `K` are edge-path related. -/
 theorem edgePathRel_of_mem_face {K : PreAbstractSimplicialComplex α} {σ : Finset α}
-    (hσ : σ ∈ K) {u v : K.vertices} (hu : u.1 ∈ σ) (hv : v.1 ∈ σ) :
+    (hσ : σ ∈ K) {u v : K.vertices} (hu : u.val ∈ σ) (hv : v.val ∈ σ) :
     K.EdgePathRel u v := by
   classical
-  refine Relation.ReflTransGen.single ((K.isRelLowerSet_faces hσ).2 ?_ ⟨u.1, by simp⟩)
+  refine Relation.ReflTransGen.single ((K.isRelLowerSet_faces hσ).2 ?_ ⟨u.val, by simp⟩)
   intro x hx
   rcases Finset.mem_insert.mp hx with rfl | hx
   · exact hu
   · rw [Finset.mem_singleton.mp hx]; exact hv
 
 theorem edgePathRel_pair [DecidableEq α] {K : PreAbstractSimplicialComplex α} {u v : K.vertices}
-    (h : ({u.1, v.1} : Finset α) ∈ K) : K.EdgePathRel u v :=
+    (h : ({u.val, v.val} : Finset α) ∈ K) : K.EdgePathRel u v :=
   edgePathRel_of_mem_face h (Finset.mem_insert_self _ _)
     (Finset.mem_insert_of_mem (Finset.mem_singleton_self _))
 
 /-- Equivalence of `EdgePathRel` with `Relation.ReflTransGen K.Adj` on active vertices. -/
 theorem edgePathRel_iff_adj [DecidableEq α] {K : PreAbstractSimplicialComplex α}
     {u v : K.vertices} :
-    K.EdgePathRel u v ↔ Relation.ReflTransGen K.Adj u.1 v.1 := by
+    K.EdgePathRel u v ↔ Relation.ReflTransGen K.Adj u.val v.val := by
   rw [K.edgePathRel_def]
   constructor
   · intro h
@@ -447,8 +453,8 @@ theorem edgePathRel_iff_adj [DecidableEq α] {K : PreAbstractSimplicialComplex �
     | refl => exact Relation.ReflTransGen.refl
     | tail _ hbc ih => exact ih.tail hbc
   · intro h
-    have hmem : ∀ (b : α), Relation.ReflTransGen K.Adj u.1 b → ∀ (hb : b ∈ K.vertices),
-        Relation.ReflTransGen (fun x y : K.vertices ↦ ({x.1, y.1} : Finset α) ∈ K)
+    have hmem : ∀ (b : α), Relation.ReflTransGen K.Adj u.val b → ∀ (hb : b ∈ K.vertices),
+        Relation.ReflTransGen (fun x y : K.vertices ↦ ({x.val, y.val} : Finset α) ∈ K)
           u ⟨b, hb⟩ := by
       intro b hab
       induction hab with
@@ -456,7 +462,7 @@ theorem edgePathRel_iff_adj [DecidableEq α] {K : PreAbstractSimplicialComplex �
       | @tail y z _ hyz ih =>
         intro hb
         exact (ih hyz.left_mem_vertices).tail hyz
-    exact hmem v.1 h v.2
+    exact hmem v.val h v.property
 
 /-- The set `π_0(K)` of edge-path connected components of `K`. -/
 abbrev SimplicialComponents (K : PreAbstractSimplicialComplex α) : Type u :=
@@ -471,7 +477,7 @@ abbrev SimplicialComponents (K : PreAbstractSimplicialComplex α) : Type u :=
 
 /-- Any two active vertices in a common simplex define the same component in `π_0(K)`. -/
 theorem component_eq_of_mem_face {K : PreAbstractSimplicialComplex α} {σ : Finset α}
-    (hσ : σ ∈ K) {u v : K.vertices} (hu : u.1 ∈ σ) (hv : v.1 ∈ σ) :
+    (hσ : σ ∈ K) {u v : K.vertices} (hu : u.val ∈ σ) (hv : v.val ∈ σ) :
     Quot.mk K.EdgePathRel u = Quot.mk K.EdgePathRel v :=
   simplicialComponents_mk_eq_iff.mpr (edgePathRel_of_mem_face hσ hu hv)
 
@@ -532,7 +538,8 @@ theorem componentSubcomplex_inf_eq_bot {K : PreAbstractSimplicialComplex α}
 theorem SimplicialMap.map_edgePathRel [DecidableEq β] {K : PreAbstractSimplicialComplex α}
     {L : PreAbstractSimplicialComplex β} (f : SimplicialMap K L) {u v : K.vertices}
     (h : K.EdgePathRel u v) :
-    L.EdgePathRel ⟨f u.1, f.map_mem_vertices u.2⟩ ⟨f v.1, f.map_mem_vertices v.2⟩ := by
+    L.EdgePathRel ⟨f u.val, f.map_mem_vertices u.property⟩ ⟨f v.val, f.map_mem_vertices
+        v.property⟩ := by
   dsimp only [EdgePathRel] at h
   induction h with
   | refl => exact edgePathRel_refl _
@@ -545,14 +552,14 @@ theorem SimplicialMap.map_edgePathRel [DecidableEq β] {K : PreAbstractSimplicia
 def SimplicialMap.componentsMap [DecidableEq β] {K : PreAbstractSimplicialComplex α}
     {L : PreAbstractSimplicialComplex β} (f : SimplicialMap K L) :
     K.SimplicialComponents → L.SimplicialComponents :=
-  Quot.lift (fun u ↦ Quot.mk L.EdgePathRel ⟨f u.1, f.map_mem_vertices u.2⟩)
+  Quot.lift (fun u ↦ Quot.mk L.EdgePathRel ⟨f u.val, f.map_mem_vertices u.property⟩)
     fun _ _ h ↦ Quot.sound (f.map_edgePathRel h)
 
 @[simp] theorem SimplicialMap.componentsMap_mk [DecidableEq β]
     {K : PreAbstractSimplicialComplex α} {L : PreAbstractSimplicialComplex β}
     (f : SimplicialMap K L) (u : K.vertices) :
     f.componentsMap (Quot.mk K.EdgePathRel u) =
-      Quot.mk L.EdgePathRel ⟨f u.1, f.map_mem_vertices u.2⟩ := by
+      Quot.mk L.EdgePathRel ⟨f u.val, f.map_mem_vertices u.property⟩ := by
   rfl
 
 @[simp] theorem SimplicialMap.componentsMap_id [DecidableEq α]
@@ -595,7 +602,8 @@ theorem isConnectedComplex_iff_isConnected [DecidableEq α] (K : PreAbstractSimp
     refine ⟨Set.Nonempty.to_subtype hne, ⟨fun c₁ c₂ ↦ ?_⟩⟩
     rcases Quot.exists_rep c₁ with ⟨u, rfl⟩
     rcases Quot.exists_rep c₂ with ⟨v, rfl⟩
-    exact simplicialComponents_mk_eq_iff.mpr (edgePathRel_iff_adj.mpr (hadj u.1 u.2 v.1 v.2))
+    exact simplicialComponents_mk_eq_iff.mpr (edgePathRel_iff_adj.mpr
+        (hadj u.val u.property v.val v.property))
 
 /-- Every simplicial cone is connected. -/
 theorem IsCone.isConnectedComplex [DecidableEq α] {K : PreAbstractSimplicialComplex α} {v : α}
@@ -607,24 +615,24 @@ theorem isConnectedComplex_componentSubcomplex (K : PreAbstractSimplicialComplex
     (c : K.SimplicialComponents) : (K.componentSubcomplex c).IsConnectedComplex := by
   let Lc := K.componentSubcomplex c
   rcases Quot.exists_rep c with ⟨u₀, hc₀⟩
-  refine ⟨⟨⟨u₀.1, mem_vertices_componentSubcomplex.mpr ⟨u₀.2, hc₀⟩⟩⟩, ⟨fun a b ↦ ?_⟩⟩
+  refine ⟨⟨⟨u₀.val, mem_vertices_componentSubcomplex.mpr ⟨u₀.property, hc₀⟩⟩⟩, ⟨fun a b ↦ ?_⟩⟩
   rcases Quot.exists_rep a with ⟨u, rfl⟩
   rcases Quot.exists_rep b with ⟨v, rfl⟩
   apply simplicialComponents_mk_eq_iff.mpr
-  have hu := mem_vertices_componentSubcomplex.mp u.2
-  have hv := mem_vertices_componentSubcomplex.mp v.2
-  have hrel : K.EdgePathRel ⟨u.1, hu.1⟩ ⟨v.1, hv.1⟩ :=
+  have hu := mem_vertices_componentSubcomplex.mp u.property
+  have hv := mem_vertices_componentSubcomplex.mp v.property
+  have hrel : K.EdgePathRel ⟨u.val, hu.1⟩ ⟨v.val, hv.1⟩ :=
     simplicialComponents_mk_eq_iff.mp (hu.2.trans hv.2.symm)
   classical
   rw [K.edgePathRel_def] at hrel
   rw [Lc.edgePathRel_def]
   have hc_step : ∀ (y : K.vertices),
-      Relation.ReflTransGen (fun p q : K.vertices ↦ ({p.1, q.1} : Finset α) ∈ K)
-        ⟨u.1, hu.1⟩ y →
+      Relation.ReflTransGen (fun p q : K.vertices ↦ ({p.val, q.val} : Finset α) ∈ K)
+        ⟨u.val, hu.1⟩ y →
       ∀ (hy : Quot.mk K.EdgePathRel y = c),
       Relation.ReflTransGen
-        (fun p q : Lc.vertices ↦ ({p.1, q.1} : Finset α) ∈ Lc)
-        u ⟨y.1, mem_vertices_componentSubcomplex.mpr ⟨y.2, hy⟩⟩ := by
+        (fun p q : Lc.vertices ↦ ({p.val, q.val} : Finset α) ∈ Lc)
+        u ⟨y.val, mem_vertices_componentSubcomplex.mpr ⟨y.property, hy⟩⟩ := by
     intro y hxy
     induction hxy with
     | refl => intro _; exact Relation.ReflTransGen.refl
@@ -633,8 +641,8 @@ theorem isConnectedComplex_componentSubcomplex (K : PreAbstractSimplicialComplex
       have hp_comp : Quot.mk K.EdgePathRel p = c :=
         (simplicialComponents_mk_eq_iff.mpr (edgePathRel_pair hpq)).trans hy
       refine (ih hp_comp).tail ?_
-      exact mem_componentSubcomplex_of_mem hpq (Finset.mem_insert_self p.1 {q.1}) hp_comp
-  exact hc_step ⟨v.1, hv.1⟩ hrel hv.2
+      exact mem_componentSubcomplex_of_mem hpq (Finset.mem_insert_self p.val {q.val}) hp_comp
+  exact hc_step ⟨v.val, hv.1⟩ hrel hv.2
 
 private def chainZeroToComponents (K : PreAbstractSimplicialComplex α) (G : Type w)
     [AddCommGroup G] : K.OrientedChain G 0 →ₗ[ℤ] (K.SimplicialComponents →₀ G) :=
@@ -686,22 +694,22 @@ private def vertexToHomologyZero (K : PreAbstractSimplicialComplex α) (G : Type
 
 private theorem vertexToHomologyZero_eq_of_edgeStep (K : PreAbstractSimplicialComplex α)
     (G : Type w) [AddCommGroup G] {u v : K.vertices}
-    (huv : by classical exact ({u.1, v.1} : Finset α) ∈ K) :
+    (huv : by classical exact ({u.val, v.val} : Finset α) ∈ K) :
     vertexToHomologyZero K G u = vertexToHomologyZero K G v := by
   classical
   ext g
-  by_cases heq : u.1 = v.1
+  by_cases heq : u.val = v.val
   · have hsub : u = v := Subtype.ext heq
     subst hsub
     rfl
-  · let fn : Fin 2 → α := fun i ↦ if (i : ℕ) = 0 then u.1 else v.1
+  · let fn : Fin 2 → α := fun i ↦ if (i : ℕ) = 0 then u.val else v.val
     have hfn_inj : Function.Injective fn := fun i j h ↦ by
       fin_cases i <;> fin_cases j <;> simp_all [fn]
     let e : K.OrderedSimplex 1 :=
       { toFun := fn
         injective' := hfn_inj
         map_univ_mem' := by
-          have himg : Finset.univ.map ⟨fn, hfn_inj⟩ = ({u.1, v.1} : Finset α) := by
+          have himg : Finset.univ.map ⟨fn, hfn_inj⟩ = ({u.val, v.val} : Finset α) := by
             ext x
             simp only [Finset.mem_map, Finset.mem_univ, Function.Embedding.coeFn_mk, true_and,
               Fin.exists_fin_two, fn, Fin.val_zero, ite_true, Fin.val_one, Finset.mem_insert,
@@ -816,7 +824,7 @@ theorem orientedHomologyZeroEquiv_comp_orientedHomologyMap [DecidableEq β]
       apply Subtype.ext; simp
     rw [hu_of, Finsupp.mapDomain_single (f := f.componentsMap), SimplicialMap.componentsMap_mk,
       orientedHomologyMap_mk, orientedChainMap_orientedSimplexChain]
-    let fu : L.OrderedSimplex 0 := OrderedSimplex.ofVertex ⟨f u.1, f.map_mem_vertices u.2⟩
+    let fu : L.OrderedSimplex 0 := OrderedSimplex.ofVertex ⟨f u.val, f.map_mem_vertices u.property⟩
     have hfu : f ∘ (OrderedSimplex.ofVertex u : K.OrderedSimplex 0) = fu := by
       ext i; fin_cases i; simp [fu]
     have hmk : (⟨L.orientedTupleChain G (f ∘ OrderedSimplex.ofVertex u) g,
@@ -850,8 +858,8 @@ def IsConnectedComplex.orientedHomologyZeroEquiv {K : PreAbstractSimplicialCompl
         ext c
         rw [Subsingleton.elim c c₀, Finsupp.single_eq_same]
       right_inv := fun g ↦ Finsupp.single_eq_same
-      map_add' := fun φ ψ ↦ Finsupp.add_apply φ ψ c₀
-      map_smul' := fun n φ ↦ Finsupp.smul_apply n φ c₀ }
+      map_add' := fun φ ψ ↦ add_apply φ ψ c₀
+      map_smul' := fun n φ ↦ smul_apply φ n c₀ }
 
 theorem IsConnectedComplex.orientedHomologyZeroEquiv_mk_orientedSimplexChain
     {K : PreAbstractSimplicialComplex α} (hK : K.IsConnectedComplex) (G : Type w)
@@ -995,13 +1003,13 @@ variable {α : Type u} {β : Type v}
 private def kroneckerCocycleMap (K : PreAbstractSimplicialComplex α) (G : Type w)
     [AddCommGroup G] (q : ℕ) :
     LinearMap.ker (K.orientedCoboundary G q) →ₗ[ℤ] (K.OrientedHomology ℤ q →ₗ[ℤ] G) where
-  toFun φ := Submodule.liftQ _ (φ.1.domRestrict (LinearMap.ker (K.orientedOutBoundary ℤ q)))
+  toFun φ := Submodule.liftQ _ (φ.val.domRestrict (LinearMap.ker (K.orientedOutBoundary ℤ q)))
     (fun ⟨z, _⟩ hzb ↦ by
       rcases LinearMap.mem_range.mp (Submodule.mem_comap.mp hzb) with ⟨y, hy⟩
       simp only [Submodule.coe_subtype] at hy
       simp only [LinearMap.mem_ker, LinearMap.domRestrict_apply]
       rw [← hy, ← K.orientedCoboundary_apply]
-      exact LinearMap.congr_fun (LinearMap.mem_ker.mp φ.2) y)
+      exact LinearMap.congr_fun (LinearMap.mem_ker.mp φ.property) y)
   map_add' φ ψ := by
     apply Submodule.linearMap_qext
     apply LinearMap.ext; rintro ⟨z, hz⟩; rfl
@@ -1034,7 +1042,7 @@ def kroneckerMap (K : PreAbstractSimplicialComplex α) (G : Type w) [AddCommGrou
 @[simp] theorem kroneckerMap_mk (K : PreAbstractSimplicialComplex α) (G : Type w)
     [AddCommGroup G] (q : ℕ) (φ : LinearMap.ker (K.orientedCoboundary G q))
     (z : LinearMap.ker (K.orientedOutBoundary ℤ q)) :
-    K.kroneckerMap G q (Submodule.Quotient.mk φ) (Submodule.Quotient.mk z) = φ.1 z.1 := by
+    K.kroneckerMap G q (Submodule.Quotient.mk φ) (Submodule.Quotient.mk z) = φ.val z.val := by
   rfl
 
 /-- Naturality of the Kronecker pairing under simplicial maps. -/
@@ -1071,7 +1079,7 @@ private theorem exists_retraction_ker_orientedOutBoundary
     have _ : Module.Free ℤ B := Submodule.free_of_isPrincipalIdealRing B
     obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective
       (K.orientedBoundary ℤ r).rangeRestrict (LinearMap.range_rangeRestrict _)
-    have hs_eval : ∀ b : B, K.orientedBoundary ℤ r (s b) = b.1 := fun b ↦
+    have hs_eval : ∀ b : B, K.orientedBoundary ℤ r (s b) = b.val := fun b ↦
       congrArg Subtype.val (LinearMap.congr_fun hs b)
     refine ⟨{ toFun := fun c ↦ ⟨c - s ((K.orientedBoundary ℤ r).rangeRestrict c), by
                 rw [LinearMap.mem_ker, orientedOutBoundary_succ, map_sub,
@@ -1140,14 +1148,14 @@ private theorem kroneckerMap_injective_succ (K : PreAbstractSimplicialComplex α
   have _ : Module.Free ℤ Br := Submodule.free_of_isPrincipalIdealRing Br
   obtain ⟨sB, hsB⟩ := LinearMap.exists_rightInverse_of_surjective
     (K.orientedBoundary ℤ r).rangeRestrict (LinearMap.range_rangeRestrict _)
-  have hsB_eval : ∀ b : Br, K.orientedBoundary ℤ r (sB b) = b.1 := fun b ↦
+  have hsB_eval : ∀ b : Br, K.orientedBoundary ℤ r (sB b) = b.val := fun b ↦
     congrArg Subtype.val (LinearMap.congr_fun hsB b)
   let πr : Zr →ₗ[ℤ] K.OrientedHomology ℤ r := Submodule.mkQ _
   obtain ⟨t, ht⟩ := LinearMap.exists_rightInverse_of_surjective πr
     (Submodule.range_mkQ _)
   let pB : Zr →ₗ[ℤ] Br :=
     { toFun := fun z ↦
-        ⟨(z - t (πr z)).1, by
+        ⟨(z - t (πr z)).val, by
           have ht_eval : πr (t (πr z)) = πr z := LinearMap.congr_fun ht (πr z)
           have hker : z - t (πr z) ∈ LinearMap.ker πr := by
             rw [LinearMap.mem_ker, map_sub, ht_eval, sub_self]
@@ -1156,26 +1164,26 @@ private theorem kroneckerMap_injective_succ (K : PreAbstractSimplicialComplex α
       map_add' := fun a b ↦ Subtype.ext (by simp [map_add]; abel)
       map_smul' := fun n a ↦ Subtype.ext (by simp [map_smul, smul_sub]) }
   have hpB_eval : ∀ b : Br,
-      pB ⟨b.1, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.2⟩ = b := fun b ↦ by
+      pB ⟨b.val, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.property⟩ = b := fun b ↦ by
     apply Subtype.ext
-    have hπb : πr ⟨b.1, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.2⟩ = 0 := by
+    have hπb : πr ⟨b.val, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.property⟩ = 0 := by
       dsimp only [πr]
       rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
-      exact b.2
+      exact b.property
     simp [pB, hπb]
   obtain ⟨ρr, hρr⟩ := exists_retraction_ker_orientedOutBoundary K r
-  refine ⟨φ.1.comp (sB.comp (pB.comp ρr)), ?_⟩
+  refine ⟨φ.val.comp (sB.comp (pB.comp ρr)), ?_⟩
   apply LinearMap.ext; intro y
   let b : Br := (K.orientedBoundary ℤ r).rangeRestrict y
   have hy_sub : y - sB b ∈ LinearMap.ker (K.orientedOutBoundary ℤ (r + 1)) := by
     rw [LinearMap.mem_ker, orientedOutBoundary_succ, map_sub, hsB_eval b]
     exact sub_self _
-  have hφ_sub : φ.1 (y - sB b) = 0 :=
+  have hφ_sub : φ.val (y - sB b) = 0 :=
     LinearMap.congr_fun hx (Submodule.Quotient.mk ⟨y - sB b, hy_sub⟩)
   have hρ_b : ρr (K.orientedBoundary ℤ r y) =
-      ⟨b.1, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.2⟩ :=
-    LinearMap.congr_fun hρr ⟨b.1, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.2⟩
-  change φ.1 (sB (pB (ρr (K.orientedBoundary ℤ r y)))) = φ.1 y
+      ⟨b.val, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.property⟩ :=
+    LinearMap.congr_fun hρr ⟨b.val, K.orientedBoundary_le_ker_orientedOutBoundary ℤ r b.property⟩
+  change φ.val (sB (pB (ρr (K.orientedBoundary ℤ r y)))) = φ.val y
   rw [hρ_b, hpB_eval b]
   rw [map_sub] at hφ_sub
   exact (eq_of_sub_eq_zero hφ_sub).symm
@@ -1302,7 +1310,7 @@ theorem finrank_orientedHomology_zero_bot_asc_fin_three :
   have hv : ∀ x : Fin 3, x ∈ K.vertices := fun x ↦
     TauCeti.AbstractSimplicialComplex.mem_bot.mpr ⟨x, rfl⟩
   let f : Fin 3 → K.SimplicialComponents := fun x ↦ Quot.mk K.EdgePathRel ⟨x, hv x⟩
-  have hrel_eq : ∀ u v : K.vertices, K.EdgePathRel u v → u.1 = v.1 := by
+  have hrel_eq : ∀ u v : K.vertices, K.EdgePathRel u v → u.val = v.val := by
     intro u v huv
     rw [K.edgePathRel_def] at huv
     induction huv with
@@ -1310,9 +1318,9 @@ theorem finrank_orientedHomology_zero_bot_asc_fin_three :
     | @tail y z _ hyz ih =>
       rw [ih]
       obtain ⟨w, hw⟩ := TauCeti.AbstractSimplicialComplex.mem_bot.mp hyz
-      have h1 : y.1 ∈ ({w} : Finset (Fin 3)) := hw ▸ Finset.mem_insert_self y.1 {z.1}
-      have h2 : z.1 ∈ ({w} : Finset (Fin 3)) :=
-        hw ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self z.1)
+      have h1 : y.val ∈ ({w} : Finset (Fin 3)) := hw ▸ Finset.mem_insert_self y.val {z.val}
+      have h2 : z.val ∈ ({w} : Finset (Fin 3)) :=
+        hw ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self z.val)
       exact (Finset.mem_singleton.mp h1).trans (Finset.mem_singleton.mp h2).symm
   have hf_bij : Function.Bijective f := by
     constructor
@@ -1320,7 +1328,7 @@ theorem finrank_orientedHomology_zero_bot_asc_fin_three :
       exact hrel_eq ⟨a, hv a⟩ ⟨b, hv b⟩ (simplicialComponents_mk_eq_iff.mp hab)
     · intro c
       rcases Quot.exists_rep c with ⟨u, rfl⟩
-      exact ⟨u.1, rfl⟩
+      exact ⟨u.val, rfl⟩
   rw [Nat.card_congr (Equiv.ofBijective f hf_bij).symm, Nat.card_eq_fintype_card, Fintype.card_fin]
 end FinThreeWitnesses
 

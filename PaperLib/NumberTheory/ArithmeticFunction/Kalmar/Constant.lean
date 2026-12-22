@@ -16,7 +16,7 @@ import Mathlib.NumberTheory.Harmonic.ZetaAsymp
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Kalmár's Constant and Certified Numerical Brackets
@@ -43,6 +43,11 @@ decimal brackets for $\rho$ and $-\zeta'(\rho)$ under standard Lean axioms.
 - `Real.kalmarConstant_gt_121_div_70`, `Real.kalmarConstant_lt_102_div_59`,
   `Real.kalmarConstant_gt_one_point_seven_two`, `Real.kalmarConstant_lt_one_point_seven_three`,
   `Real.neg_deriv_riemannZeta_kalmarConstant_ge`, `Real.neg_deriv_riemannZeta_kalmarConstant_le`.
+
+## References
+
+* Noah Lebowitz-Lockard, *On a theorem of Erdős and Loxton*, arXiv:2504.03446 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

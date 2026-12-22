@@ -23,6 +23,11 @@ canonical specializations on `TimeScale.real` and `TimeScale.int`:
 3. **Canonical specializations**: explicit reductions to `Real.exp` on `TimeScale.real`
    (`TimeScale.timeScaleExp_real_eq`, `TimeScale.timeScaleExp_real_const`) and discrete products /
    powers on `TimeScale.int` (`TimeScale.timeScaleExp_int_eq`, `TimeScale.timeScaleExp_int_const`).
+
+## References
+
+* Abdul Awal Hadi Ahmed, Bipan Hazarika, *On Abstract Nonlinear Integro-Dynamic Equations in
+  Time Scale*, arXiv:2404.11616 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -5,6 +5,7 @@ public import PaperLib.GroupTheory.Subgroup.Cover.Defs
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 
+import Mathlib.GroupTheory.IndexNormal
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Simple
 import Mathlib.GroupTheory.Transfer
@@ -61,7 +62,8 @@ and $A_5$ following Herstein and Pylaev--Kuzennyĭ.
   Math. J. (1977), doi:10.1007/bf01095210.
 - D. J. S. Robinson, *A Course in the Theory of Groups*, Springer (1982),
   doi:10.1007/978-1-4684-0128-8.
--/
+* Jonathan Cohen, Kyle Rosengartner, *Finite Groups With Two Irredundant Covers*,
+  arXiv:2206.10506 (2022) (CC BY 4.0). -/
 
 public section
 
@@ -215,7 +217,7 @@ private lemma minimal_normal_prime_pow_of_isSolvable {G : Type*} [Group G] [Fini
   let C : Subgroup G := (_root_.commutator N).map N.subtype
   have hCneN : C ≠ N := fun heq ↦ hcomm_lt.ne <| by
     have hc := congrArg (Subgroup.comap N.subtype) heq
-    have htop : N.comap N.subtype = ⊤ := eq_top_iff.mpr fun x _ ↦ x.2
+    have htop : N.comap N.subtype = ⊤ := eq_top_iff.mpr fun x _ ↦ x.property
     rwa [Subgroup.comap_map_eq_self_of_injective N.subtype_injective, htop] at hc
   have hCbot : C = ⊥ :=
     (hNmin C ConjAct.normal_of_characteristic_of_normal (Subgroup.map_subtype_le _)).resolve_right
@@ -253,7 +255,7 @@ private lemma minimal_normal_prime_pow_of_isSolvable {G : Type*} [Group G] [Fini
       hEGne
   have hEtop : E = ⊤ := by
     have hc := congrArg (Subgroup.comap N.subtype) hEGN
-    have htop : N.comap N.subtype = ⊤ := eq_top_iff.mpr fun x _ ↦ x.2
+    have htop : N.comap N.subtype = ⊤ := eq_top_iff.mpr fun x _ ↦ x.property
     rwa [Subgroup.comap_map_eq_self_of_injective N.subtype_injective, htop] at hc
   have hPN : IsPGroup p N := fun x ↦
     ⟨1, by rw [pow_one]; exact show x ∈ E from hEtop ▸ Subgroup.mem_top x⟩
@@ -330,7 +332,7 @@ theorem IsCoatom.exists_prime_pow_index_of_isSolvable {G : Type*} [Group G] [Fin
 private lemma isMulCommutative_of_le_sub {G : Type*} [Group G] {H M : Subgroup G} (hle : H ≤ M)
     [IsMulCommutative M] : IsMulCommutative H :=
   ⟨⟨fun a b ↦ Subtype.ext (show (a : G) * b = b * a from
-    congrArg Subtype.val (mul_comm' (⟨a.1, hle a.2⟩ : M) ⟨b.1, hle b.2⟩))⟩⟩
+    congrArg Subtype.val (mul_comm' (⟨a.val, hle a.property⟩ : M) ⟨b.val, hle b.property⟩))⟩⟩
 
 private lemma index_biInf_eq_prod_of_prime_pow {G : Type*} [Group G] [Finite G]
     (S : Finset ℕ) (hp : ∀ q ∈ S, q.Prime) (N : ℕ → Subgroup G)
@@ -342,17 +344,17 @@ private lemma index_biInf_eq_prod_of_prime_pow {G : Type*} [Group G] [Finite G]
   have hKnorm : K.Normal := Subgroup.normal_iInf_normal fun q ↦
     Subgroup.normal_iInf_normal fun hq ↦ hN q hq
   refine ⟨hKnorm, Nat.dvd_antisymm ?_ ?_⟩
-  · have hN_inst : ∀ q : S, (N q.1).Normal := fun q ↦ hN q.1 q.2
-    let φ : G →* ∀ q : S, G ⧸ N q.1 := MonoidHom.pi fun q : S ↦ QuotientGroup.mk' (N q.1)
+  · have hN_inst : ∀ q : S, (N q.val).Normal := fun q ↦ hN q.val q.property
+    let φ : G →* ∀ q : S, G ⧸ N q.val := MonoidHom.pi fun q : S ↦ QuotientGroup.mk' (N q.val)
     have hker : φ.ker = K := by
       ext g
       simp only [K, MonoidHom.mem_ker, funext_iff, Pi.one_apply, Subgroup.mem_iInf, Subtype.forall]
       exact forall₂_congr fun q hq ↦ QuotientGroup.eq_one_iff g
-    have hdvd : Nat.card (G ⧸ φ.ker) ∣ Nat.card (∀ q : S, G ⧸ N q.1) :=
+    have hdvd : Nat.card (G ⧸ φ.ker) ∣ Nat.card (∀ q : S, G ⧸ N q.val) :=
       Subgroup.card_dvd_of_injective _ (QuotientGroup.kerLift_injective φ)
     have hcardL : Nat.card (G ⧸ φ.ker) = K.index := by
       rw [Nat.card_congr (QuotientGroup.quotientMulEquivOfEq hker).toEquiv, K.index_eq_card]
-    have hcardR : Nat.card (∀ q : S, G ⧸ N q.1) = ∏ q ∈ S, q ^ e q := by
+    have hcardR : Nat.card (∀ q : S, G ⧸ N q.val) = ∏ q ∈ S, q ^ e q := by
       rw [Nat.card_pi, Finset.prod_coe_sort S fun q ↦ Nat.card (G ⧸ N q)]
       exact Finset.prod_congr rfl fun q hq ↦ (N q).index_eq_card.symm.trans (hidx q hq)
     rwa [hcardL, hcardR] at hdvd
@@ -550,7 +552,8 @@ private lemma exists_unique_fixed_sylow_of_fpf_aut {R : Type*} [Group R] [Finite
     refine Sylow.smul_eq_iff_mem_normalizer.mp ?_
     rw [← hQ_inv, ← aut_smul_sylow, hn']
   have hNQ_bij : Function.Bijective
-      (fun n : NQ ↦ (⟨(n : R)⁻¹ * α n, NQ.mul_mem (NQ.inv_mem n.2) (hα_mem_NQ n n.2)⟩ : NQ)) :=
+      (fun n : NQ ↦ (⟨(n : R)⁻¹ * α n, NQ.mul_mem (NQ.inv_mem n.property)
+          (hα_mem_NQ n n.property)⟩ : NQ)) :=
     Finite.injective_iff_bijective.mp fun n₁ n₂ heq ↦
       Subtype.ext (hdisp_inj (congrArg Subtype.val heq))
   have ht_mem : t⁻¹ * α t ∈ NQ := by
@@ -562,7 +565,7 @@ private lemma exists_unique_fixed_sylow_of_fpf_aut {R : Type*} [Group R] [Finite
       _ = t • Q := hQ₁
   obtain ⟨n, hn⟩ := hNQ_bij.2 ⟨t⁻¹ * α t, ht_mem⟩
   have hnt : (n : R) = t := hdisp_inj (congrArg Subtype.val hn)
-  exact Sylow.smul_eq_iff_mem_normalizer.mpr (hnt ▸ n.2)
+  exact Sylow.smul_eq_iff_mem_normalizer.mpr (hnt ▸ n.property)
 
 /-- **Herstein's Solvability Theorem**: every finite group `G` possessing an abelian maximal proper
 subgroup `M` (`IsCoatom M`, `[IsMulCommutative M]`) is solvable. -/
@@ -603,7 +606,7 @@ theorem Group.isSolvable_of_isCoatom_isMulCommutative {G : Type*} [Group G] [Fin
             calc
               (r : K) * x = (x * (r : K) * x⁻¹) * x := by rw [hv]
               _ = x * (r : K) := by group
-        exact Subtype.ext (Subgroup.disjoint_def.mp hcompRM.disjoint r.2
+        exact Subtype.ext (Subgroup.disjoint_def.mp hcompRM.disjoint r.property
           ((hcent_x x hxL hx_ne1) ▸ hrC))
       have hR_gt1 : 1 < Nat.card R := by
         rw [← hcompRM.index_eq_card]
@@ -654,7 +657,7 @@ theorem Group.isSolvable_of_isCoatom_isMulCommutative {G : Type*} [Group G] [Fin
         ext g
         simp only [Set.mem_univ, iff_true]
         obtain ⟨x₀, rfl⟩ := MonoidHom.range_eq_top.mp hrange g
-        exact Set.mem_mul.mpr ⟨x₀.left, x₀.left.2, x₀.right, x₀.right.2, rfl⟩
+        exact Set.mem_mul.mpr ⟨x₀.left, x₀.left.property, x₀.right, x₀.right.property, rfl⟩
       have hdisj_QKL : Disjoint QK L := disjoint_iff.mpr <| eq_bot_iff.mpr fun z ⟨hzQ, hzL⟩ ↦
         Subgroup.mem_bot.mpr (Subgroup.disjoint_def.mp hcompRM.disjoint
           (Subgroup.map_subtype_le _ hzQ) hzL)
@@ -703,10 +706,10 @@ theorem Group.isSolvable_of_isCoatom_isMulCommutative {G : Type*} [Group G] [Fin
             ((Subgroup.one_lt_card_iff_ne_bot N).mpr hcore_bot)
         have hCoatom_map : IsCoatom (L.map π) := isCoatom_map_quotient_of_le hL hNL
         have : IsMulCommutative ↥(L.map π) := ⟨⟨fun a b ↦ by
-          obtain ⟨x, hx, hxa⟩ := a.2
-          obtain ⟨y, hy, hyb⟩ := b.2
+          obtain ⟨x, hx, hxa⟩ := a.property
+          obtain ⟨y, hy, hyb⟩ := b.property
           apply Subtype.ext
-          change a.1 * b.1 = b.1 * a.1
+          change a.val * b.val = b.val * a.val
           rw [← hxa, ← hyb, ← map_mul, ← map_mul]
           exact congrArg π (congrArg Subtype.val (mul_comm' (⟨x, hx⟩ : L) ⟨y, hy⟩))⟩⟩
         have : _root_.Group.IsSolvable (K ⧸ N) :=
@@ -732,12 +735,6 @@ namespace PaperLib.Subgroup
 section CoprimeHallAndSplitting
 
 variable {G : Type*} [Group G]
-
-private lemma normal_subgroupOf_of_comm {M : Subgroup G} [IsMulCommutative M] (S : Subgroup G) :
-    (S.subgroupOf M).Normal :=
-  ⟨fun u hu g ↦ by
-    have hc : g * u * g⁻¹ = u := by rw [mul_comm' g u, mul_inv_cancel_right]
-    exact hc.symm ▸ hu⟩
 
 /-- For `p : ℕ` and a commutative subgroup `M ≤ G`, `coprimeHallSubgroup p M` is the subgroup of
 `G` consisting of all elements of `M` whose order is coprime to `p`. -/
@@ -791,7 +788,7 @@ theorem coprime_card_coprimeHallSubgroup {p : ℕ} (hp : p.Prime) (M : Subgroup 
   have hord : orderOf (a : G) = p :=
     (orderOf_injective (coprimeHallSubgroup p M).subtype
       (coprimeHallSubgroup p M).subtype_injective a).trans ha
-  have hcop : p.Coprime p := by have h2 := a.2.2; rwa [hord] at h2
+  have hcop : p.Coprime p := by have h2 := a.property.2; rwa [hord] at h2
   exact Nat.Prime.not_coprime_iff_dvd.mpr ⟨p, hp, dvd_rfl, dvd_rfl⟩ hcop
 
 /-- In a finite commutative subgroup `M`, `coprimeHallSubgroup p M` agrees with the image of the
@@ -801,21 +798,21 @@ theorem coprimeHallSubgroup_eq_map_piCore {p : ℕ} (hp : p.Prime) (M : Subgroup
     coprimeHallSubgroup p M = (Subgroup.piCore ({p}ᶜ) M).map M.subtype := by
   refine le_antisymm ?_ ?_
   · let A₀ : Subgroup M := (coprimeHallSubgroup p M).subgroupOf M
-    have : A₀.Normal := normal_subgroupOf_of_comm _
+    have : A₀.Normal := Subgroup.normal_of_isMulCommutative _
     have hπ : IsPiGroup ({p}ᶜ) A₀ := fun a ↦ ⟨isOfFinOrder_of_finite a, fun q hq hdvd ↦ by
       change q ≠ p
       rintro rfl
-      have hord : orderOf (a.1 : G) = orderOf a := by
+      have hord : orderOf (a.val : G) = orderOf a := by
         have h1 := orderOf_injective A₀.subtype A₀.subtype_injective a
-        have h2 := orderOf_injective M.subtype M.subtype_injective a.1
+        have h2 := orderOf_injective M.subtype M.subtype_injective a.val
         exact h2.trans h1
-      have hcop : (orderOf (a.1 : G)).Coprime q := a.2.2
+      have hcop : (orderOf (a.val : G)).Coprime q := a.property.2
       rw [hord] at hcop
       exact hq.ne_one (Nat.dvd_one.mp (hcop.gcd_eq_one ▸ Nat.dvd_gcd hdvd dvd_rfl))⟩
     have hle : A₀ ≤ Subgroup.piCore ({p}ᶜ) M := Subgroup.le_piCore_of_isPiGroup hπ
     exact fun x hx ↦ ⟨⟨x, hx.1⟩, hle hx, rfl⟩
   · rintro _ ⟨m, hm, rfl⟩
-    refine ⟨m.2, ?_⟩
+    refine ⟨m.property, ?_⟩
     have hπ : IsPiGroup ({p}ᶜ) ↥(Subgroup.piCore ({p}ᶜ) M) := Subgroup.isPiGroup_piCore ({p}ᶜ) M
     have hordM : orderOf (m : G) = orderOf (⟨m, hm⟩ : ↥(Subgroup.piCore ({p}ᶜ) M)) := by
       have h1 := orderOf_injective (Subgroup.piCore ({p}ᶜ) M).subtype
@@ -830,7 +827,7 @@ private lemma exists_relIndex_coprimeHallSubgroup_eq_pow {p : ℕ} (hp : p.Prime
     [Finite M] [IsMulCommutative M] :
     ∃ r : ℕ, ((coprimeHallSubgroup p M).subgroupOf M).index = p ^ r := by
   let A₀ : Subgroup M := (coprimeHallSubgroup p M).subgroupOf M
-  have : A₀.Normal := normal_subgroupOf_of_comm _
+  have : A₀.Normal := Subgroup.normal_of_isMulCommutative _
   have : Fact p.Prime := ⟨hp⟩
   have hPQ : IsPGroup p (M ⧸ A₀) := by
     rw [← isPiGroup_singleton_iff_isPGroup, isPiGroup_iff_prime_dvd_card]
@@ -850,7 +847,7 @@ private lemma exists_relIndex_coprimeHallSubgroup_eq_pow {p : ℕ} (hp : p.Prime
     have hcop_m' : (orderOf (m' : G)).Coprime p := by
       rw [hord_m', Nat.coprime_comm, hp.coprime_iff_not_dvd]
       exact Nat.not_dvd_ordCompl hp hd_pos.ne'
-    have hm'_A₀ : m' ∈ A₀ := ⟨m'.2, hcop_m'⟩
+    have hm'_A₀ : m' ∈ A₀ := ⟨m'.property, hcop_m'⟩
     have hpow_one : (QuotientGroup.mk' A₀ m) ^ (p ^ e) = 1 := by
       rw [← map_pow]
       exact (QuotientGroup.eq_one_iff m').mpr hm'_A₀
@@ -883,7 +880,7 @@ theorem isHallPiSubgroup_coprimeHallSubgroup [Finite G] {p m : ℕ} (hp : p.Prim
     have hord : orderOf (a : G) = orderOf a :=
       orderOf_injective (coprimeHallSubgroup q M).subtype
         (coprimeHallSubgroup q M).subtype_injective a
-    have hcop : (orderOf a).Coprime q := hord ▸ a.2.2
+    have hcop : (orderOf a).Coprime q := hord ▸ a.property.2
     exact hq.ne_one (Nat.dvd_one.mp (hcop.gcd_eq_one ▸ Nat.dvd_gcd hdvd dvd_rfl))
   · rw [hk] at hdvd
     exact hqne ((Nat.prime_dvd_prime_iff_eq hq hp).mp (hq.dvd_of_dvd_pow hdvd))
@@ -900,7 +897,7 @@ theorem isComplement'_coprimeHallSubgroup_sylow [Finite G] {p m : ℕ} (hp : p.P
   have hndvdA : ¬ p ∣ Nat.card A := hp.coprime_iff_not_dvd.mp hcopA.symm
   have hfacG : (Nat.card G).factorization p = k := by
     rw [← A.card_mul_index, hk, Nat.factorization_mul Nat.card_pos.ne' (pow_ne_zero k hp.ne_zero),
-      Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hndvdA, zero_add,
+      add_apply, Nat.factorization_eq_zero_of_not_dvd hndvdA, zero_add,
       hp.factorization_pow, Finsupp.single_eq_same]
   have hcardP : Nat.card P = A.index := by rw [P.card_eq_multiplicity, hfacG, hk]
   exact _root_.Subgroup.isComplement'_of_coprime (hcardP ▸ A.card_mul_index)
@@ -941,7 +938,7 @@ private lemma exists_normal_sylow_of_normalizer_coprimeHall_eq [Finite G] {M : S
     have hqp : q ≠ p := fun heq ↦ hndvdA (heq ▸ Nat.dvd_of_mem_primeFactors hq_mem)
     have hfacG : (Nat.card G).factorization q = (Nat.card A).factorization q := by
       rw [← A.card_mul_index, hk, Nat.factorization_mul Nat.card_pos.ne'
-        (pow_ne_zero k hp.ne_zero), Finsupp.add_apply, hp.factorization_pow,
+        (pow_ne_zero k hp.ne_zero), add_apply, hp.factorization_pow,
         Finsupp.single_eq_of_ne hqp, add_zero]
     let QA : Sylow q A := Classical.arbitrary (Sylow q A)
     have hSylA_eq : SylA q = (QA : Subgroup A).map A.subtype := by
@@ -1056,7 +1053,7 @@ private lemma exists_normal_sylow_of_normalizer_coprimeHall_eq [Finite G] {M : S
     pow_pos (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hq).1).pos _
   have hfacK_p : (Nat.card K).factorization p = k := by
     rw [hcardK, Nat.factorization_mul hbProd_pos.ne' (pow_ne_zero k hp.ne_zero),
-      Finsupp.add_apply,
+      add_apply,
       Nat.factorization_eq_zero_of_not_dvd (hp.coprime_iff_not_dvd.mp hbProd_cop_p.symm),
       zero_add, hp.factorization_pow, Finsupp.single_eq_same]
   let PK : Sylow p K := Classical.arbitrary (Sylow p K)
@@ -1083,19 +1080,8 @@ private lemma exists_normal_sylow_of_normalizer_coprimeHall_eq [Finite G] {M : S
   have hdisj_B_PG : Disjoint B PG := Subgroup.disjoint_of_coprime_natCard
     (hcardPG ▸ (hcopA.coprime_dvd_left (Subgroup.card_dvd_of_le hB_le_A)).pow_right k)
   have hcard_sup : Nat.card ↥(B ⊔ PG) = Nat.card B * Nat.card PG := by
-    let f := SemidirectProduct.monoidHomSubgroup hPG_norm_B
-    have hinj : Function.Injective f := by
-      rw [← MonoidHom.ker_eq_bot_iff, eq_bot_iff]
-      intro x hx
-      have heq := (SemidirectProduct.mem_ker_monoidHomSubgroup_iff hPG_norm_B x).mp hx
-      have h1 : (x.left : G) = 1 :=
-        Subgroup.disjoint_def.mp hdisj_B_PG x.left.2 (heq ▸ PG.inv_mem x.right.2)
-      exact Subgroup.mem_bot.mpr (SemidirectProduct.ext (Subtype.ext h1)
-        (Subtype.ext (inv_eq_one.mp (heq.symm.trans h1))))
-    rw [← SemidirectProduct.range_monoidHomSubgroup hPG_norm_B,
-      Nat.card_congr (Equiv.ofBijective f.rangeRestrict
-        ⟨fun x y h ↦ hinj (congrArg Subtype.val h), f.rangeRestrict_surjective⟩).symm,
-      SemidirectProduct.card]
+    rw [← Nat.card_congr (SemidirectProduct.mulEquivSup hPG_norm_B
+      (disjoint_iff.mp hdisj_B_PG)).toEquiv, SemidirectProduct.card]
   have hcard_ge : Nat.card K ≤ Nat.card ↥(B ⊔ PG) := by
     rw [hcardK, hcard_sup, hcardPG]
     exact Nat.mul_le_mul_right (p ^ k) (Nat.le_of_dvd Nat.card_pos hbProd_dvd_B)
@@ -1105,7 +1091,7 @@ private lemma exists_normal_sylow_of_normalizer_coprimeHall_eq [Finite G] {M : S
     hsup_eq_K ▸ sup_le hB_norm_PG Subgroup.le_normalizer
   have hPK_norm : (PK : Subgroup K).Normal := ⟨fun u hu g ↦ by
     obtain ⟨v, hv, hveq⟩ :=
-      (Subgroup.mem_normalizer_iff.mp (hK_le_normPG g.2) (u : G)).mp ⟨u, hu, rfl⟩
+      (Subgroup.mem_normalizer_iff.mp (hK_le_normPG g.property) (u : G)).mp ⟨u, hu, rfl⟩
     have hveq' : v = g * u * g⁻¹ := Subtype.ext hveq
     exact hveq' ▸ hv⟩
   have : (PK : Subgroup K).Characteristic := Sylow.characteristic_of_normal PK hPK_norm

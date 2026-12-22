@@ -9,6 +9,7 @@ public import PaperLib.NumberTheory.AdelicAnalysis.SecA_3_2.ArchimedeanVolume
 public import PaperLib.NumberTheory.AdelicAnalysis.SecA_3_2.LocalTamagawa
 public import PaperLib.NumberTheory.AdelicAnalysis.SecA_3_2.RestrictedProductMeasure
 public import Mathlib.NumberTheory.NumberField.ClassNumber
+public import Mathlib.NumberTheory.NumberField.DedekindZeta
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 
@@ -21,6 +22,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.IsOpenUnits
 import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Units.Regulator.Basic
 import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Invariants
 import TauCeti.NumberTheory.NumberField.WorkedExamples.GaussianRationals.Units
@@ -47,8 +49,10 @@ $$\left(\bigotimes_v \mu_v\right)\!\bigl(\mathcal{F}_K \cap \{x : a < \lVert x \
   multiplicative Tamagawa measures on $(\mathbb{A}_K^f)^\times$ and $\mathbb{I}_K$, with box
   factorization (`ideleRestrictedProductTamagawa_box`) and uniqueness
   (`eq_ideleRestrictedProductTamagawa_of_box`).
-* `TauCeti.GlobalNumberFields.ideleClassNormOneVolume`: the Tamagawa volume constant $V_K$, with
-  positivity and exact evaluations for $\mathbb{Q}$ ($1$) and $\mathbb{Q}(i)$ ($\pi / 4$).
+* `TauCeti.GlobalNumberFields.ofReal_dedekindZeta_residue`,
+  `TauCeti.GlobalNumberFields.dedekindZeta_residue_gaussianRationals`: factored `ENNReal` form and
+  exact evaluation ($\pi / 4$ for $\mathbb{Q}(i)$) of the Tamagawa volume constant
+  `NumberField.dedekindZeta_residue K`.
 * `TauCeti.GlobalNumberFields.ideleBasicCell`,
   `TauCeti.GlobalNumberFields.ideleFundamentalDomain`,
   `TauCeti.GlobalNumberFields.isFundamentalDomain_ideleFundamentalDomain`,
@@ -308,7 +312,6 @@ private lemma infAdeleMulTamagawa_eq_comap_mixed [NumberField K]
   let shell : Set (InfiniteAdeleRing K)ˣ :=
     {x : (InfiniteAdeleRing K)ˣ | ‖(x : InfiniteAdeleRing K)‖ ∈ Set.Ioc 1 (Real.exp 1)}
   let S_sh : Set (InfiniteAdeleRing K)ˣ := unitFundamentalDomainInf K ∩ shell
-  have _hcnt_OK : Countable (𝓞 K) := Countable.of_moduleFinite (R := ℤ)
   have _hcnt_u : Countable (𝓞 K)ˣ := inferInstance
   have hFD_inf : IsFundamentalDomain (𝓞 K)ˣ (unitFundamentalDomainInf K) ν :=
     IsFundamentalDomain.mk' (measurableSet_unitFundamentalDomainInf K).nullMeasurableSet
@@ -440,24 +443,25 @@ theorem infAdeleMulTamagawa_eq_map_pi_localInfMulTamagawa [NumberField K]
       (isOpenEmbedding_infAdeleUnitsToMixed K).measurableEmbedding.comap_apply]
     have hreal_c (x : (InfiniteAdeleRing K)ˣ) (w : {w : InfinitePlace K // w.IsReal}) :
         (infAdeleUnitsToMixed K x).1 w =
-          InfinitePlace.Completion.ringEquivRealOfIsReal w.2 (ePi x w.1 : w.1.Completion) := by
+          InfinitePlace.Completion.ringEquivRealOfIsReal w.property
+              (ePi x w.val : w.val.Completion) := by
       rw [infAdeleUnitsToMixed_apply, InfiniteAdeleRing.homeomorphMixedSpace_apply,
         InfiniteAdeleRing.ringEquiv_mixedSpace_apply]; rfl
     have hcplx_c (x : (InfiniteAdeleRing K)ˣ) (w : {w : InfinitePlace K // w.IsComplex}) :
         (infAdeleUnitsToMixed K x).2 w =
-          InfinitePlace.Completion.ringEquivComplexOfIsComplex w.2
-            (ePi x w.1 : w.1.Completion) := by
+          InfinitePlace.Completion.ringEquivComplexOfIsComplex w.property
+            (ePi x w.val : w.val.Completion) := by
       rw [infAdeleUnitsToMixed_apply, InfiniteAdeleRing.homeomorphMixedSpace_apply,
         InfiniteAdeleRing.ringEquiv_mixedSpace_apply]; rfl
     have himg : infAdeleUnitsToMixed K '' (K₀ : Set (InfiniteAdeleRing K)ˣ) =
         B_real ×ˢ B_cplx := by
       ext ⟨xr, xc⟩; constructor
       · rintro ⟨x, hx, hxe⟩; refine ⟨fun w _ ↦ ?_, fun w _ ↦ ?_⟩
-        · have hmem := hx w.1 trivial
-          dsimp only [archimedeanTestBox] at hmem; rw [dite_eq_left w.2] at hmem
+        · have hmem := hx w.val trivial
+          dsimp only [archimedeanTestBox] at hmem; rw [dite_eq_left w.property] at hmem
           rw [← congrArg Prod.fst hxe, hreal_c]; exact hmem
-        · have hmem := hx w.1 trivial; dsimp only [archimedeanTestBox] at hmem
-          rw [dite_eq_right (not_isReal_iff_isComplex.mpr w.2)] at hmem
+        · have hmem := hx w.val trivial; dsimp only [archimedeanTestBox] at hmem
+          rw [dite_eq_right (not_isReal_iff_isComplex.mpr w.property)] at hmem
           rw [← congrArg Prod.snd hxe, hcplx_c]; exact hmem
       · rintro ⟨hxr, hxc⟩
         have hunit : IsUnit ((xr, xc) : mixedSpace K) := by
@@ -499,14 +503,15 @@ theorem infAdeleMulTamagawa_eq_map_pi_localInfMulTamagawa [NumberField K]
       congr 1
       · refine Finset.prod_bij (fun w hw ↦ ⟨w, (Finset.mem_filter.mp hw).2⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun w _ ↦ ⟨w.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.2⟩, rfl⟩) fun w hw ↦ ?_
+          (fun w _ ↦ ⟨w.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, w.property⟩, rfl⟩) fun w hw
+              ↦ ?_
         have hwr := (Finset.mem_filter.mp hw).2
         rw [normAtPlace_apply_of_isReal hwr, mult_isReal ⟨w, hwr⟩, pow_one, Real.norm_eq_abs]
       · refine Finset.prod_bij
           (fun w hw ↦ ⟨w, not_isReal_iff_isComplex.mp (Finset.mem_filter.mp hw).2⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun w _ ↦ ⟨w.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-            not_isReal_iff_isComplex.mpr w.2⟩, rfl⟩) fun w hw ↦ ?_
+          (fun w _ ↦ ⟨w.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+            not_isReal_iff_isComplex.mpr w.property⟩, rfl⟩) fun w hw ↦ ?_
         have hwc := not_isReal_iff_isComplex.mp (Finset.mem_filter.mp hw).2
         rw [normAtPlace_apply_of_isComplex hwc, mult_isComplex ⟨w, hwc⟩]
     have hBm : MeasurableSet (B_real ×ˢ B_cplx) :=
@@ -728,9 +733,9 @@ theorem finiteIdeleRestrictedProductTamagawa_box
       {x : (FiniteAdeleRing (𝓞 K) K)ˣ |
         ∀ v, _root_.Units.map (RestrictedProduct.evalMonoidHom _ v) x ∈ E v} =
       (∏ v ∈ S, localFiniteMulTamagawa v (E v)) *
-        ∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S}, localFiniteMulTamagawa v.1
-          ((Submonoid.ofClass (v.1.adicCompletionIntegers K)).units :
-            Set (v.1.adicCompletion K)ˣ) := by
+        ∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S}, localFiniteMulTamagawa v.val
+          ((Submonoid.ofClass (v.val.adicCompletionIntegers K)).units :
+            Set (v.val.adicCompletion K)ˣ) := by
   let _ : MeasurableSpace (FiniteIdeleRG K) := borel (FiniteIdeleRG K)
   have _hbrg : BorelSpace (FiniteIdeleRG K) := ⟨rfl⟩
   have _hcnt := NumberField.countable_heightOneSpectrum K
@@ -866,9 +871,9 @@ theorem ideleRestrictedProductTamagawa_box
         (∀ v, v.ideleFiniteCoord x ∈ E_fin v)} =
       (∏ w : InfinitePlace K, localInfMulTamagawa w (A_inf w)) *
         (∏ v ∈ S, localFiniteMulTamagawa v (E_fin v)) *
-        ∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S}, localFiniteMulTamagawa v.1
-          ((Submonoid.ofClass (v.1.adicCompletionIntegers K)).units :
-            Set (v.1.adicCompletion K)ˣ) := by
+        ∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S}, localFiniteMulTamagawa v.val
+          ((Submonoid.ofClass (v.val.adicCompletionIntegers K)).units :
+            Set (v.val.adicCompletion K)ˣ) := by
   let _ : MeasurableSpace (InfiniteAdeleRing K)ˣ := borel (InfiniteAdeleRing K)ˣ
   have _hbinf : BorelSpace (InfiniteAdeleRing K)ˣ := ⟨rfl⟩
   let _ : MeasurableSpace (FiniteAdeleRing (𝓞 K) K)ˣ := borel (FiniteAdeleRing (𝓞 K) K)ˣ
@@ -931,9 +936,9 @@ theorem eq_ideleRestrictedProductTamagawa_of_box
           (∀ v, v.ideleFiniteCoord x ∈ E_fin v)} =
         (∏ w : InfinitePlace K, localInfMulTamagawa w (A_inf w)) *
           (∏ v ∈ S, localFiniteMulTamagawa v (E_fin v)) *
-          ∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S}, localFiniteMulTamagawa v.1
-            ((Submonoid.ofClass (v.1.adicCompletionIntegers K)).units :
-              Set (v.1.adicCompletion K)ˣ)) :
+          ∏ᶠ v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S}, localFiniteMulTamagawa v.val
+            ((Submonoid.ofClass (v.val.adicCompletionIntegers K)).units :
+              Set (v.val.adicCompletion K)ˣ)) :
     ν = ideleRestrictedProductTamagawa K := by
   classical
   have _hlc_w := locallyCompact_completionUnits (K := K)
@@ -975,37 +980,10 @@ section TamagawaVolumeConstant
 
 variable (K : Type*) [Field K] [NumberField K]
 
-/-- The Tamagawa volume constant of a number field $K$:
-$$V_K = \frac{2^{r_1} (2\pi)^{r_2} h_K R_K}{\lvert d_K \rvert^{1/2} w_K}.$$ -/
-@[expose] noncomputable def ideleClassNormOneVolume : ℝ :=
-  2 ^ nrRealPlaces K * (2 * Real.pi) ^ nrComplexPlaces K *
-    NumberField.classNumber K * NumberField.Units.regulator K /
-    (Real.sqrt |(NumberField.discr K : ℝ)| * NumberField.Units.torsionOrder K)
-
-/-- Defining formula for `ideleClassNormOneVolume`. -/
-theorem ideleClassNormOneVolume_def :
-    ideleClassNormOneVolume K =
-      2 ^ nrRealPlaces K * (2 * Real.pi) ^ nrComplexPlaces K *
-        NumberField.classNumber K * NumberField.Units.regulator K /
-        (Real.sqrt |(NumberField.discr K : ℝ)| * NumberField.Units.torsionOrder K) :=
-  rfl
-
-/-- The Tamagawa volume constant $V_K$ is strictly positive. -/
-theorem ideleClassNormOneVolume_pos : 0 < ideleClassNormOneVolume K := by
-  rw [ideleClassNormOneVolume_def]
-  have hpi := Real.two_pi_pos
-  have hh : (0 : ℝ) < NumberField.classNumber K := Nat.cast_pos.mpr (NumberField.classNumber_pos K)
-  have hR := NumberField.Units.regulator_pos K
-  have hd : (0 : ℝ) < Real.sqrt |(NumberField.discr K : ℝ)| :=
-    Real.sqrt_pos.mpr (abs_pos.mpr (by exact_mod_cast NumberField.discr_ne_zero K))
-  have hw : (0 : ℝ) < NumberField.Units.torsionOrder K :=
-    Nat.cast_pos.mpr (NumberField.Units.torsionOrder_pos K)
-  positivity
-
-/-- The `ENNReal.ofReal` form of `ideleClassNormOneVolume K` factored into its archimedean,
-class-number, regulator, discriminant, and torsion contributions. -/
-theorem ofReal_ideleClassNormOneVolume :
-    ENNReal.ofReal (ideleClassNormOneVolume K) =
+/-- The `ENNReal.ofReal` form of `NumberField.dedekindZeta_residue K` factored into its
+archimedean, class-number, regulator, discriminant, and torsion contributions. -/
+theorem ofReal_dedekindZeta_residue :
+    ENNReal.ofReal (NumberField.dedekindZeta_residue K) =
       (NumberField.classNumber K : ℝ≥0∞) *
         ((2 ^ nrRealPlaces K * ENNReal.ofReal (2 * Real.pi) ^ nrComplexPlaces K *
           ENNReal.ofReal (NumberField.Units.regulator K) /
@@ -1023,24 +1001,17 @@ theorem ofReal_ideleClassNormOneVolume :
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_div_of_pos hw, ← ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_mul (by positivity)]
-  congr 1; rw [ideleClassNormOneVolume_def]; field_simp [hd.ne', hw.ne']
-
-/-- Over $\mathbb{Q}$, the Tamagawa volume constant equals $1$. -/
-theorem ideleClassNormOneVolume_rat : ideleClassNormOneVolume ℚ = 1 := by
-  have hodd : Odd (Module.finrank ℚ ℚ) := by rw [Module.finrank_self]; exact odd_one
-  rw [ideleClassNormOneVolume_def, nrRealPlaces_eq_one_of_finrank_eq_one (Module.finrank_self ℚ),
-    nrComplexPlaces_eq_zero_of_finrank_eq_one (Module.finrank_self ℚ), Rat.classNumber_eq,
-    NumberField.Units.regulator_rat_eq_one, Rat.numberField_discr,
-    NumberField.Units.torsionOrder_eq_two_of_odd_finrank hodd]
-  norm_num
+  congr 1; rw [NumberField.dedekindZeta_residue_def]; field_simp [hd.ne', hw.ne']
 
 variable {K}
 
-/-- For the Gaussian rationals $\mathbb{Q}(i)$, the Tamagawa volume constant equals $\pi / 4$. -/
-theorem ideleClassNormOneVolume_gaussianRationals
+/-- For the Gaussian rationals $\mathbb{Q}(i)$, the Dedekind zeta residue / Tamagawa volume
+constant equals $\pi / 4$. -/
+theorem dedekindZeta_residue_gaussianRationals
     {θ : 𝓞 K} (hmin : minpoly ℤ θ = Polynomial.X ^ 2 + 1)
-    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) : ideleClassNormOneVolume K = Real.pi / 4 := by
-  rw [ideleClassNormOneVolume_def,
+    (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
+    NumberField.dedekindZeta_residue K = Real.pi / 4 := by
+  rw [NumberField.dedekindZeta_residue_def,
     TauCeti.NumberField.GaussianRationals.nrRealPlaces_eq_zero hmin,
     TauCeti.NumberField.GaussianRationals.nrComplexPlaces_eq_one hmin hgen,
     TauCeti.NumberField.GaussianRationals.classNumber_eq_one hmin hgen,
@@ -1195,12 +1166,12 @@ theorem existsUnique_principalSubgroup_op_smul_mem_ideleFundamentalDomain
   refine ⟨γ0, hγ0_mem, fun γ hγ ↦ Subtype.ext (MulOpposite.unop_injective ?_)⟩
   obtain ⟨c₁, z₁, hz₁, hx₁⟩ := Set.mem_iUnion.mp hγ
   obtain ⟨c₂, z₂, hz₂, hx₂⟩ := Set.mem_iUnion.mp hγ0_mem
-  have h1 : x * γ.1.unop = classGroupIdeleRep K c₁ * z₁ := hx₁.symm
-  have h2 : x * γ0.1.unop = classGroupIdeleRep K c₂ * z₂ := hx₂.symm
-  have hmul : (classGroupIdeleRep K c₁ * z₁) * (γ.1.unop⁻¹ * γ0.1.unop) =
+  have h1 : x * γ.val.unop = classGroupIdeleRep K c₁ * z₁ := hx₁.symm
+  have h2 : x * γ0.val.unop = classGroupIdeleRep K c₂ * z₂ := hx₂.symm
+  have hmul : (classGroupIdeleRep K c₁ * z₁) * (γ.val.unop⁻¹ * γ0.val.unop) =
       classGroupIdeleRep K c₂ * z₂ := by rw [← h1, mul_assoc, mul_inv_cancel_left, h2]
-  obtain ⟨β, hβ⟩ := mul_mem γ0.2 (inv_mem γ.2)
-  have hβ' : IdeleGroup.unitEmbedding (𝓞 K) K β = γ.1.unop⁻¹ * γ0.1.unop := by
+  obtain ⟨β, hβ⟩ := mul_mem γ0.property (inv_mem γ.property)
+  have hβ' : IdeleGroup.unitEmbedding (𝓞 K) K β = γ.val.unop⁻¹ * γ0.val.unop := by
     simpa [mul_comm] using hβ
   rw [← hβ'] at hmul
   have hcl_cell (z : IdeleGroup (𝓞 K) K) (hz : z ∈ ideleBasicCell K) :
@@ -1264,7 +1235,8 @@ theorem ideleRestrictedProductTamagawa_ideleFundamentalDomain_shell
     ideleRestrictedProductTamagawa K
       (ideleFundamentalDomain K ∩ {x : IdeleGroup (𝓞 K) K |
         ((ideleNorm x : ℝ≥0) : ℝ) ∈ Set.Ioc a b}) =
-      ENNReal.ofReal (ideleClassNormOneVolume K) * ENNReal.ofReal (Real.log b - Real.log a) := by
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K) *
+        ENNReal.ofReal (Real.log b - Real.log a) := by
   let _ : MeasurableSpace (InfiniteAdeleRing K)ˣ := borel (InfiniteAdeleRing K)ˣ
   have _hbinf : BorelSpace (InfiniteAdeleRing K)ˣ := ⟨rfl⟩
   let _ : MeasurableSpace (FiniteAdeleRing (𝓞 K) K)ˣ := borel (FiniteAdeleRing (𝓞 K) K)ˣ
@@ -1326,17 +1298,17 @@ theorem ideleRestrictedProductTamagawa_ideleFundamentalDomain_shell
       ideleRestrictedProductTamagawa K (ideleBasicCell K ∩ S_shell) = _
   rw [hcell_shell, ideleRestrictedProductTamagawa_prod K,
     infAdeleMulTamagawa_unitFundamentalDomainInf_shell ha hab,
-    finiteIdeleRestrictedProductTamagawa_integralUnits K, ofReal_ideleClassNormOneVolume K]; ring
+    finiteIdeleRestrictedProductTamagawa_integralUnits K, ofReal_dedekindZeta_residue K]; ring
 
 /-- Exact volume of the unit logarithmic shell `1 < ‖x‖ ≤ exp 1` in `ideleFundamentalDomain K`
-under `ideleRestrictedProductTamagawa K`: it equals `ENNReal.ofReal (ideleClassNormOneVolume K)`.
--/
+under `ideleRestrictedProductTamagawa K`: it equals
+`ENNReal.ofReal (NumberField.dedekindZeta_residue K)`. -/
 theorem ideleRestrictedProductTamagawa_ideleFundamentalDomain_unitShell
     [MeasurableSpace (IdeleGroup (𝓞 K) K)] [BorelSpace (IdeleGroup (𝓞 K) K)] :
     ideleRestrictedProductTamagawa K
       (ideleFundamentalDomain K ∩ {x : IdeleGroup (𝓞 K) K |
         ((ideleNorm x : ℝ≥0) : ℝ) ∈ Set.Ioc 1 (Real.exp 1)}) =
-      ENNReal.ofReal (ideleClassNormOneVolume K) := by
+      ENNReal.ofReal (NumberField.dedekindZeta_residue K) := by
   rw [ideleRestrictedProductTamagawa_ideleFundamentalDomain_shell zero_lt_one
     (Real.one_le_exp zero_le_one), Real.log_exp, Real.log_one, sub_zero, ENNReal.ofReal_one,
     mul_one]

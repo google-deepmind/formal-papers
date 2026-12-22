@@ -22,16 +22,14 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 # Coordinate Metrics on Model Spaces and Open Coordinate Domains
 
 This module provides constructors for smooth nondegenerate pseudo-Riemannian metrics on model
-normed spaces (`ContMDiffNondegenerateMetric.ofModelSpace`), open submanifolds
-(`ContMDiffNondegenerateMetric.restrictOpens`), and open subsets of normed vector spaces
-(`ContMDiffNondegenerateMetric.ofOpens`), together with coordinate evaluation formulas for the
-Levi-Civita Christoffel symbols, Ricci tensor, scalar curvature, covariant Hessian, scalar
+normed spaces (`ContMDiffNondegenerateMetric.ofModelSpace`) and open subsets of normed vector
+spaces (`ContMDiffNondegenerateMetric.ofOpens`), together with coordinate evaluation formulas for
+the Levi-Civita Christoffel symbols, Ricci tensor, scalar curvature, covariant Hessian, scalar
 d'Alembertian, and Lorentzian signature from a pointwise orthogonal frame.
 
 ## Main declarations
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofModelSpace`,
-  `TauCeti.Manifold.ContMDiffNondegenerateMetric.restrictOpens`,
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofOpens`:
   constructors for smooth nondegenerate metrics on model spaces and open coordinate domains.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.ofOpens_christoffelSymbol_self`,
@@ -46,6 +44,11 @@ d'Alembertian, and Lorentzian signature from a pointwise orthogonal frame.
   with one timelike and `n` spacelike vectors.
 * `PseudoRiemannian.exists_coordinate_metric_opens_witness`:
   non-vacuity witness on an open half-plane of `Fin 2 → ℝ`.
+
+## References
+
+* Sjors Heefer, Lorens F. Niehof, Andrea Fuster, *New class of non-Einstein pp-wave solutions to
+  quadratic gravity*, arXiv:2406.19147 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,13 +61,12 @@ open LinearMap (BilinForm)
 open scoped ContDiff Manifold Topology
 
 private theorem mvfderiv_opens_comp_val {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (U : Opens E) {φ : E → ℝ} {x : U} (_hφ : DifferentiableAt ℝ φ x.1)
+    (U : Opens E) {φ : E → ℝ} {x : U} (_hφ : DifferentiableAt ℝ φ x.val)
     (v : TangentSpace 𝓘(ℝ, E) x) :
-    mvfderiv 𝓘(ℝ, E) (fun y : U ↦ φ y.1) x v = fderiv ℝ φ x.1 v := by
-  rw [mvfderiv_apply_eq_mfderiv_apply]
-  change mfderiv 𝓘(ℝ, E) 𝓘(ℝ) (φ ∘ Subtype.val) x v = fderiv ℝ φ x.1 v
-  rw [TauCeti.Manifold.mfderiv_comp_subtype_val_apply, mfderiv_eq_fderiv]
-  rfl
+    mvfderiv 𝓘(ℝ, E) (fun y : U ↦ φ y.val) x v = fderiv ℝ φ x.val v := by
+  change mvfderiv 𝓘(ℝ, E) (φ ∘ Subtype.val) x v = fderiv ℝ φ x.val v
+  rw [TauCeti.Manifold.mvfderiv_comp_subtype_val]
+  exact mvfderiv_eq_fderiv_apply φ x.val v
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 
@@ -114,46 +116,6 @@ theorem ofModelSpace_apply (B : E → E →L[ℝ] E →L[ℝ] ℝ) (hB : ContDif
     (x : E) (u v : TangentSpace 𝓘(ℝ, E) x) :
     ofModelSpace B hB hsymm hnd x u v = B x u v := by rfl
 
-/-- Restrict a smooth nondegenerate metric on a manifold `M` to an open submanifold `U`. -/
-def restrictOpens {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (U : Opens M) :
-    ContMDiffNondegenerateMetric (I := I) (M := U) where
-  toContMDiffSection :=
-    ⟨fun x : U ↦ restrictOpenTangentSpaceBilinear (fun y ↦ g y) U x,
-      fun x ↦ contMDiffAt_restrictOpenTangentSpaceBilinear (g.contMDiff x.1)⟩
-  symm x := ⟨fun v w ↦ by
-    change restrictOpenTangentSpaceBilinear (fun y ↦ g y) U x v w =
-      restrictOpenTangentSpaceBilinear (fun y ↦ g y) U x w v
-    rw [restrictOpenTangentSpaceBilinear_apply, restrictOpenTangentSpaceBilinear_apply]
-    exact g.apply_comm x.1 _ _⟩
-  nondegenerate x := by
-    let e := tangentSpaceOpenEquiv (I := I) x
-    refine ⟨fun v hv ↦ e.injective ?_, fun v hv ↦ e.injective ?_⟩
-    · rw [map_zero]
-      apply (g.nondegenerate x.1).1
-      intro w
-      have hw := hv (e.symm w)
-      change restrictOpenTangentSpaceBilinear (fun y ↦ g y) U x v (e.symm w) = 0 at hw
-      rw [restrictOpenTangentSpaceBilinear_apply, e.apply_symm_apply] at hw
-      exact hw
-    · rw [map_zero]
-      apply (g.nondegenerate x.1).2
-      intro w
-      have hw := hv (e.symm w)
-      change restrictOpenTangentSpaceBilinear (fun y ↦ g y) U x (e.symm w) v = 0 at hw
-      rw [restrictOpenTangentSpaceBilinear_apply, e.apply_symm_apply] at hw
-      exact hw
-
-@[simp]
-theorem restrictOpens_apply {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M)) (U : Opens M)
-    (x : U) (v w : TangentSpace I x) :
-    (g.restrictOpens U) x v w =
-      g x.1 (tangentSpaceOpenEquiv (I := I) x v) (tangentSpaceOpenEquiv (I := I) x w) :=
-  restrictOpenTangentSpaceBilinear_apply (fun y ↦ g y) U x v w
-
 private theorem eventuallyEq_trivializationAt_opens_symm (U : Opens E) (x₀ : U) :
     ∀ᶠ y in 𝓝 x₀, ∀ z : E,
       (trivializationAt E (TangentSpace 𝓘(ℝ, E) : U → Type _) x₀).symm y z = z := by
@@ -162,8 +124,9 @@ private theorem eventuallyEq_trivializationAt_opens_symm (U : Opens E) (x₀ : U
       (mem_baseSet_trivializationAt E (TangentSpace 𝓘(ℝ, E) : U → Type _) x₀),
     eventually_tangentSpaceOpenEquiv_symmL_trivializationAt_eq (I := 𝓘(ℝ, E)) x₀] with y hy hsymm z
   have h1 := hsymm z
-  have hrhs : (Trivialization.symmL ℝ (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x₀.1) y.1) z = z :=
-    congrArg (fun L : E →L[ℝ] E ↦ L z) (TangentBundle.symmL_model_space x₀.1 y.1)
+  have hrhs : (Trivialization.symmL ℝ (trivializationAt E
+      (TangentSpace 𝓘(ℝ, E)) x₀.val) y.val) z = z :=
+    congrArg (fun L : E →L[ℝ] E ↦ L z) (TangentBundle.symmL_model_space x₀.val y.val)
   rw [hrhs, Trivialization.symmL_apply _ hy, tangentSpaceOpenEquiv_apply] at h1
   exact h1
 
@@ -176,13 +139,13 @@ def ofOpens (U : Opens E) (B : E → E →L[ℝ] E →L[ℝ] ℝ)
     (hnd : ∀ x ∈ U, (B x).toBilinForm.Nondegenerate) :
     ContMDiffNondegenerateMetric (I := 𝓘(ℝ, E)) (M := U) where
   toContMDiffSection :=
-    ⟨fun x : U ↦ (B x.1 : TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ),
+    ⟨fun x : U ↦ (B x.val : TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ),
       fun x₀ ↦ (contMDiffAt_section_iff x₀).2 <| by
-        have hB' : ContMDiffWithinAt 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ B (U : Set E) x₀.1 :=
-          contMDiffWithinAt_iff_contDiffWithinAt.2 (hB x₀.1 x₀.2)
-        have hcomp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ (fun y : U ↦ B y.1) x₀ :=
-          hB'.comp_of_eq (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := U)).contMDiffAt
-            (fun y _ ↦ y.2) rfl
+        have hB' : ContMDiffWithinAt 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ B (U : Set E) x₀.val :=
+          contMDiffWithinAt_iff_contDiffWithinAt.2 (hB x₀.val x₀.property)
+        have hcomp : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) ∞ (fun y : U ↦ B y.val) x₀ :=
+          hB'.comp_of_eq (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := U)).contMDiffAt
+            (fun y _ ↦ y.property) rfl
         refine hcomp.congr_of_eventuallyEq ?_
         filter_upwards [
           (trivializationAt E (TangentSpace 𝓘(ℝ, E) : U → Type _) x₀).open_baseSet.mem_nhds
@@ -190,15 +153,15 @@ def ofOpens (U : Opens E) (B : E → E →L[ℝ] E →L[ℝ] ℝ)
           eventuallyEq_trivializationAt_opens_symm U x₀] with y hy hsymm'
         change ((trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
           (fun z : U ↦ TangentSpace 𝓘(ℝ, E) z →L[ℝ] TangentSpace 𝓘(ℝ, E) z →L[ℝ] ℝ) x₀)
-          ⟨y, (B y.1 : TangentSpace 𝓘(ℝ, E) y →L[ℝ] TangentSpace 𝓘(ℝ, E) y →L[ℝ] ℝ)⟩).2 = B y.1
+          ⟨y, (B y.val : TangentSpace 𝓘(ℝ, E) y →L[ℝ] TangentSpace 𝓘(ℝ, E) y →L[ℝ] ℝ)⟩).2 = B y.val
         rw [hom_trivializationAt_apply]
         ext u v
         have h := tangentBilinFormInCoordinates_apply x₀ hy
-          (B y.1 : TangentSpace 𝓘(ℝ, E) y →L[ℝ] TangentSpace 𝓘(ℝ, E) y →L[ℝ] ℝ) u v
+          (B y.val : TangentSpace 𝓘(ℝ, E) y →L[ℝ] TangentSpace 𝓘(ℝ, E) y →L[ℝ] ℝ) u v
         rw [← tangentBilinFormInCoordinates_def, h, hsymm' u, hsymm' v]
         rfl⟩
-  symm x := hsymm x.1 x.2
-  nondegenerate x := hnd x.1 x.2
+  symm x := hsymm x.val x.property
+  nondegenerate x := hnd x.val x.property
 
 @[simp]
 theorem ofOpens_apply (U : Opens E) (B : E → E →L[ℝ] E →L[ℝ] ℝ)
@@ -206,7 +169,7 @@ theorem ofOpens_apply (U : Opens E) (B : E → E →L[ℝ] E →L[ℝ] ℝ)
     (hsymm : ∀ x ∈ U, (B x).toBilinForm.IsSymm)
     (hnd : ∀ x ∈ U, (B x).toBilinForm.Nondegenerate)
     (x : U) (u v : TangentSpace 𝓘(ℝ, E) x) :
-    ofOpens U B hB hsymm hnd x u v = B x.1 u v := by rfl
+    ofOpens U B hB hsymm hnd x u v = B x.val u v := by rfl
 
 end ModelAndOpens
 
@@ -218,7 +181,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 omit [FiniteDimensional ℝ E] in
 private theorem extChartAt_opens_self_eq (U : Opens E) (x : U) :
-    extChartAt 𝓘(ℝ, E) x x = x.1 := by
+    extChartAt 𝓘(ℝ, E) x x = x.val := by
   simp [extChartAt, Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_def]
 
 omit [FiniteDimensional ℝ E] in
@@ -229,7 +192,7 @@ private theorem chartMetric_ofOpens_eventuallyEq (U : Opens E) (B : E → E →L
     (ofOpens U B hB hsymm hnd).chartMetric x =ᶠ[𝓝 (extChartAt 𝓘(ℝ, E) x x)] B := by
   have hmemU : (extChartAt 𝓘(ℝ, E) x).target ∈ 𝓝 (extChartAt 𝓘(ℝ, E) x x) := by
     rw [U.extChartAt_opens_target x, extChartAt_opens_self_eq]
-    exact U.isOpen.mem_nhds x.2
+    exact U.isOpen.mem_nhds x.property
   have hcont : ContinuousAt (extChartAt 𝓘(ℝ, E) x).symm (extChartAt 𝓘(ℝ, E) x x) :=
     continuousAt_extChartAt_symm x
   have hsymm_nhds : ∀ᶠ z in 𝓝 (extChartAt 𝓘(ℝ, E) x x),
@@ -250,7 +213,7 @@ private theorem chartMetric_ofOpens_self (U : Opens E) (B : E → E →L[ℝ] E 
     (hB : ContDiffOn ℝ ∞ B (U : Set E))
     (hsymm : ∀ x ∈ U, (B x).toBilinForm.IsSymm)
     (hnd : ∀ x ∈ U, (B x).toBilinForm.Nondegenerate) (x : U) :
-    (ofOpens U B hB hsymm hnd).chartMetric x (extChartAt 𝓘(ℝ, E) x x) = B x.1 := by
+    (ofOpens U B hB hsymm hnd).chartMetric x (extChartAt 𝓘(ℝ, E) x x) = B x.val := by
   have h := (chartMetric_ofOpens_eventuallyEq U B hB hsymm hnd x).self_of_nhds
   rwa [extChartAt_opens_self_eq] at h
 
@@ -261,7 +224,7 @@ private theorem fderiv_chartMetric_ofOpens_eq (U : Opens E) (B : E → E →L[�
     (hnd : ∀ x ∈ U, (B x).toBilinForm.Nondegenerate) (x : U) (u v w : E) :
     fderiv ℝ (fun z ↦ (ofOpens U B hB hsymm hnd).chartMetric x z u v)
         (extChartAt 𝓘(ℝ, E) x x) w =
-      fderiv ℝ (fun z ↦ B z u v) x.1 w := by
+      fderiv ℝ (fun z ↦ B z u v) x.val w := by
   have hev : (fun z ↦ (ofOpens U B hB hsymm hnd).chartMetric x z u v) =ᶠ[
       𝓝 (extChartAt 𝓘(ℝ, E) x x)] fun z ↦ B z u v :=
     (chartMetric_ofOpens_eventuallyEq U B hB hsymm hnd x).mono fun z hz ↦ by simp only [hz]
@@ -274,7 +237,7 @@ private theorem fderiv2_chartMetric_ofOpens_eq (U : Opens E) (B : E → E →L[�
     (hnd : ∀ x ∈ U, (B x).toBilinForm.Nondegenerate) (x : U) (u v w₁ w₂ : E) :
     fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ (ofOpens U B hB hsymm hnd).chartMetric x z' u v) z w₁)
         (extChartAt 𝓘(ℝ, E) x x) w₂ =
-      fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' u v) z w₁) x.1 w₂ := by
+      fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' u v) z w₁) x.val w₂ := by
   have hev1 : (fun z ↦ (ofOpens U B hB hsymm hnd).chartMetric x z u v) =ᶠ[
       𝓝 (extChartAt 𝓘(ℝ, E) x x)] fun z ↦ B z u v :=
     (chartMetric_ofOpens_eventuallyEq U B hB hsymm hnd x).mono fun z hz ↦ by simp only [hz]
@@ -385,8 +348,8 @@ theorem ofOpens_christoffelSymbol_self (U : Opens E) (B : E → E →L[ℝ] E �
     (b : Module.Basis ι ℝ E) (x : U) (i j k : ι) :
     christoffelSymbol 𝓘(ℝ, E) b (trivializationAt E (TangentSpace 𝓘(ℝ, E)) x)
         (ofOpens U B hB hsymm hnd).leviCivitaConnection i j k x =
-      christoffelOfJet (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)
-        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.1 (b r)) i j k := by
+      christoffelOfJet (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)
+        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.val (b r)) i j k := by
   have hint : extChartAt 𝓘(ℝ, E) x x ∈ interior (Set.range 𝓘(ℝ, E)) := by
     simp [interior_univ]
   have hlc := (ofOpens U B hB hsymm hnd).isLeviCivitaConnection_leviCivitaConnection
@@ -404,9 +367,9 @@ private theorem ofOpens_curvatureTensor_basis_repr (U : Opens E) (B : E → E �
     (b : Module.Basis ι ℝ E) (x : U) (i j k l : ι) :
     b.repr ((ofOpens U B hB hsymm hnd).leviCivitaConnection.curvatureTensor x
         (b i) (b j) (b k)) l =
-      riemannOfJet (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)
-        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.1 (b r))
-        (fun s r p q ↦ fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' (b p) (b q)) z (b r)) x.1 (b s))
+      riemannOfJet (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)
+        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.val (b r))
+        (fun s r p q ↦ fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' (b p) (b q)) z (b r)) x.val (b s))
         i j k l := by
   have hlc := (ofOpens U B hB hsymm hnd).isLeviCivitaConnection_leviCivitaConnection
   have : ContMDiffCovariantDerivative (ofOpens U B hB hsymm hnd).leviCivitaConnection 1 :=
@@ -445,9 +408,9 @@ theorem ofOpens_ricciTensor_apply_basis (U : Opens E) (B : E → E →L[ℝ] E �
     [ContMDiffCovariantDerivative (ofOpens U B hB hsymm hnd).leviCivitaConnection ∞]
     (b : Module.Basis ι ℝ E) (x : U) (i j : ι) :
     (ofOpens U B hB hsymm hnd).leviCivitaConnection.ricciTensor x (b i) (b j) =
-      ∑ k, riemannOfJet (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)
-        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.1 (b r))
-        (fun s r p q ↦ fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' (b p) (b q)) z (b r)) x.1 (b s))
+      ∑ k, riemannOfJet (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)
+        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.val (b r))
+        (fun s r p q ↦ fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' (b p) (b q)) z (b r)) x.val (b s))
         k i j k := by
   let bx : Module.Basis ι ℝ (TangentSpace 𝓘(ℝ, E) x) := b
   change (ofOpens U B hB hsymm hnd).leviCivitaConnection.ricciTensor x (bx i) (bx j) = _
@@ -465,10 +428,10 @@ theorem ofOpens_scalarCurvature_eq (U : Opens E) (B : E → E →L[ℝ] E →L[�
     (b : Module.Basis ι ℝ E) (x : U) :
     (ofOpens U B hB hsymm hnd).scalarCurvature
         (ofOpens U B hB hsymm hnd).leviCivitaConnection x =
-      scalarCurvatureOfJet (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)
-        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.1 (b r))
+      scalarCurvatureOfJet (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)
+        (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.val (b r))
         (fun s r p q ↦
-          fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' (b p) (b q)) z (b r)) x.1 (b s)) := by
+          fderiv ℝ (fun z ↦ fderiv ℝ (fun z' ↦ B z' (b p) (b q)) z (b r)) x.val (b s)) := by
   let bx : Module.Basis ι ℝ (TangentSpace 𝓘(ℝ, E) x) := b
   rw [(ofOpens U B hB hsymm hnd).scalarCurvature_def
       (ofOpens U B hB hsymm hnd).leviCivitaConnection x,
@@ -477,7 +440,7 @@ theorem ofOpens_scalarCurvature_eq (U : Opens E) (B : E → E →L[ℝ] E →L[�
       ((ofOpens U B hB hsymm hnd).leviCivitaConnection.ricciTensor x) bx,
     scalarCurvatureOfJet_def]
   have hmat : LinearMap.toMatrix₂ bx bx ((ofOpens U B hB hsymm hnd) x).toBilinForm =
-      LinearMap.toMatrix₂ b b (B x.1).toBilinForm := rfl
+      LinearMap.toMatrix₂ b b (B x.val).toBilinForm := rfl
   rw [hmat]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   exact congrArg _ (ofOpens_ricciTensor_apply_basis U B hB hsymm hnd b x j k)
@@ -490,11 +453,12 @@ theorem ofOpens_hessianBilin_apply_basis (U : Opens E) (B : E → E →L[ℝ] E 
     (hnd : ∀ x ∈ U, (B x).toBilinForm.Nondegenerate)
     (b : Module.Basis ι ℝ E) (x : U) {f : E → ℝ} (hf : ContDiffOn ℝ 2 f (U : Set E))
     (i j : ι) :
-    (ofOpens U B hB hsymm hnd).leviCivitaConnection.hessianBilin (fun y : U ↦ f y.1) x (b i) (b j) =
-      fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.1 (b i) -
-        ∑ k, christoffelOfJet (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)
-          (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.1 (b r)) i j k *
-          fderiv ℝ f x.1 (b k) := by
+    (ofOpens U B hB hsymm hnd).leviCivitaConnection.hessianBilin (fun y : U ↦ f y.val) x (b i)
+        (b j) =
+      fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.val (b i) -
+        ∑ k, christoffelOfJet (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)
+          (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.val (b r)) i j k *
+          fderiv ℝ f x.val (b k) := by
   let cov := (ofOpens U B hB hsymm hnd).leviCivitaConnection
   let bx : Module.Basis ι ℝ (TangentSpace 𝓘(ℝ, E) x) := b
   let V : Π y : U, TangentSpace 𝓘(ℝ, E) y := fun _ ↦ b j
@@ -512,19 +476,21 @@ theorem ofOpens_hessianBilin_apply_basis (U : Opens E) (B : E → E →L[ℝ] E 
       rw [hsymm' (b j)] at h2
       exact congrArg Prod.snd h2
     exact contMDiff_const.contMDiffAt.congr_of_eventuallyEq hev
-  have hfm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 (fun y : U ↦ f y.1) := fun y₀ ↦ by
-    have hf' : ContMDiffWithinAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f (U : Set E) y₀.1 :=
-      contMDiffWithinAt_iff_contDiffWithinAt.2 (hf y₀.1 y₀.2)
-    exact hf'.comp_of_eq (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := U)).contMDiffAt
-      (fun y _ ↦ y.2) rfl
-  have hf_diff : ∀ y : U, DifferentiableAt ℝ f y.1 := fun y ↦
-    ((hf y.1 y.2).differentiableWithinAt (by norm_num)).differentiableAt (U.isOpen.mem_nhds y.2)
-  have hdf_diff : DifferentiableAt ℝ (fun z ↦ fderiv ℝ f z (b j)) x.1 := by
-    have h2 : ContDiffAt ℝ 2 f x.1 := (hf x.1 x.2).contDiffAt (U.isOpen.mem_nhds x.2)
+  have hfm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 (fun y : U ↦ f y.val) := fun y₀ ↦ by
+    have hf' : ContMDiffWithinAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f (U : Set E) y₀.val :=
+      contMDiffWithinAt_iff_contDiffWithinAt.2 (hf y₀.val y₀.property)
+    exact hf'.comp_of_eq (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := U)).contMDiffAt
+      (fun y _ ↦ y.property) rfl
+  have hf_diff : ∀ y : U, DifferentiableAt ℝ f y.val := fun y ↦
+    ((hf y.val y.property).differentiableWithinAt (by norm_num)).differentiableAt
+        (U.isOpen.mem_nhds y.property)
+  have hdf_diff : DifferentiableAt ℝ (fun z ↦ fderiv ℝ f z (b j)) x.val := by
+    have h2 : ContDiffAt ℝ 2 f x.val :=
+        (hf x.val x.property).contDiffAt (U.isOpen.mem_nhds x.property)
     exact (((h2.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero).clm_apply
       (differentiableAt_const (b j)))
-  have h1 : (fun y : U ↦ mvfderiv 𝓘(ℝ, E) (fun z : U ↦ f z.1) y (V y)) =
-      fun y : U ↦ fderiv ℝ f y.1 (b j) :=
+  have h1 : (fun y : U ↦ mvfderiv 𝓘(ℝ, E) (fun z : U ↦ f z.val) y (V y)) =
+      fun y : U ↦ fderiv ℝ f y.val (b j) :=
     funext fun y ↦ mvfderiv_opens_comp_val U (hf_diff y) (b j)
   let e := trivializationAt E (TangentSpace 𝓘(ℝ, E)) x
   have hcov_sum : cov V x (b i) =
@@ -553,10 +519,10 @@ theorem ofOpens_hessianBilin_apply_basis (U : Opens E) (B : E → E →L[ℝ] E 
     simpa only [hcoeff] using hrepr
   have hhes := cov.hessianBilin_apply_eq hfm x (b i) hV
   rw [hhes, h1, mvfderiv_opens_comp_val U hdf_diff (b i)]
-  change fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.1 (b i) -
-    mvfderiv 𝓘(ℝ, E) (fun y : U ↦ f y.1) x (cov V x (b i)) = _
+  change fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.val (b i) -
+    mvfderiv 𝓘(ℝ, E) (fun y : U ↦ f y.val) x (cov V x (b i)) = _
   rw [hcov_sum, map_sum]
-  refine congrArg (fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.1 (b i) - ·) ?_
+  refine congrArg (fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.val (b i) - ·) ?_
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_smul, smul_eq_mul, mvfderiv_opens_comp_val U (hf_diff x) (bx k),
     ofOpens_christoffelSymbol_self]
@@ -570,31 +536,31 @@ theorem ofOpens_dalembertianScalar_eq (U : Opens E) (B : E → E →L[ℝ] E →
     (hnd : ∀ x ∈ U, (B x).toBilinForm.Nondegenerate)
     (b : Module.Basis ι ℝ E) (x : U) {f : E → ℝ} (hf : ContDiffOn ℝ 2 f (U : Set E)) :
     (ofOpens U B hB hsymm hnd).dalembertianScalar
-        (ofOpens U B hB hsymm hnd).leviCivitaConnection (fun y : U ↦ f y.1) x =
-      ∑ i, ∑ j, (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)⁻¹ i j *
-        (fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.1 (b i) -
-          ∑ k, christoffelOfJet (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)
-            (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.1 (b r)) i j k *
-            fderiv ℝ f x.1 (b k)) := by
+        (ofOpens U B hB hsymm hnd).leviCivitaConnection (fun y : U ↦ f y.val) x =
+      ∑ i, ∑ j, (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)⁻¹ i j *
+        (fderiv ℝ (fun z ↦ fderiv ℝ f z (b j)) x.val (b i) -
+          ∑ k, christoffelOfJet (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)
+            (fun r p q ↦ fderiv ℝ (fun z ↦ B z (b p) (b q)) x.val (b r)) i j k *
+            fderiv ℝ f x.val (b k)) := by
   let g := ofOpens U B hB hsymm hnd
   let cov := g.leviCivitaConnection
   have hlc := g.isLeviCivitaConnection_leviCivitaConnection
-  have hfm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 (fun y : U ↦ f y.1) := fun y₀ ↦ by
-    have hf' : ContMDiffWithinAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f (U : Set E) y₀.1 :=
-      contMDiffWithinAt_iff_contDiffWithinAt.2 (hf y₀.1 y₀.2)
-    exact hf'.comp_of_eq (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := U)).contMDiffAt
-      (fun y _ ↦ y.2) rfl
-  let M : Matrix ι ι ℝ := LinearMap.toMatrix₂ b b (B x.1).toBilinForm
-  have hdet : M.det ≠ 0 := (LinearMap.nondegenerate_iff_det_ne_zero b).1 (hnd x.1 x.2)
+  have hfm : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) 2 (fun y : U ↦ f y.val) := fun y₀ ↦ by
+    have hf' : ContMDiffWithinAt 𝓘(ℝ, E) 𝓘(ℝ) 2 f (U : Set E) y₀.val :=
+      contMDiffWithinAt_iff_contDiffWithinAt.2 (hf y₀.val y₀.property)
+    exact hf'.comp_of_eq (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := U)).contMDiffAt
+      (fun y _ ↦ y.property) rfl
+  let M : Matrix ι ι ℝ := LinearMap.toMatrix₂ b b (B x.val).toBilinForm
+  have hdet : M.det ≠ 0 := (LinearMap.nondegenerate_iff_det_ne_zero b).1 (hnd x.val x.property)
   let bx : Module.Basis ι ℝ (TangentSpace 𝓘(ℝ, E) x) := b
   let d : ι → TangentSpace 𝓘(ℝ, E) x := fun j ↦ ∑ i, M⁻¹ i j • bx i
   have hd : ∀ i j, g x (bx i) (d j) = if i = j then 1 else 0 := by
     intro i j
-    change B x.1 (b i) (∑ k, M⁻¹ k j • b k) = if i = j then 1 else 0
+    change B x.val (b i) (∑ k, M⁻¹ k j • b k) = if i = j then 1 else 0
     simp only [map_sum, map_smul, smul_eq_mul]
-    have hMij (k : ι) : B x.1 (b i) (b k) = M i k :=
-      (LinearMap.toMatrix₂_apply b b (B x.1).toBilinForm i k).symm
-    have hsum : ∑ k, M⁻¹ k j * B x.1 (b i) (b k) = (M * M⁻¹) i j := by
+    have hMij (k : ι) : B x.val (b i) (b k) = M i k :=
+      (LinearMap.toMatrix₂_apply b b (B x.val).toBilinForm i k).symm
+    have hsum : ∑ k, M⁻¹ k j * B x.val (b i) (b k) = (M * M⁻¹) i j := by
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [hMij k, mul_comm]
     rw [hsum, Matrix.mul_nonsing_inv M hdet.isUnit]
@@ -602,7 +568,7 @@ theorem ofOpens_dalembertianScalar_eq (U : Opens E) (B : E → E →L[ℝ] E →
   have hM_trans : Matrix.transpose M = M := by
     ext p q
     simp only [M, Matrix.transpose_apply, LinearMap.toMatrix₂_apply]
-    exact (hsymm x.1 x.2).eq (b q) (b p)
+    exact (hsymm x.val x.property).eq (b q) (b p)
   have hMinv_sym (i j : ι) : M⁻¹ j i = M⁻¹ i j := by
     have hinv_t : Matrix.transpose M⁻¹ = M⁻¹ := by
       calc
@@ -628,12 +594,12 @@ theorem ofOpens_dalembertianScalar_eq (U : Opens E) (B : E → E →L[ℝ] E →
       exact congrArg Prod.snd h2
     exact contMDiff_const.contMDiffAt.congr_of_eventuallyEq hev
   have hlin (v : TangentSpace 𝓘(ℝ, E) x) :
-      cov.hessianBilin (fun y : U ↦ f y.1) x v (bx i) =
-        mvfderiv 𝓘(ℝ, E) (fun y : U ↦ mvfderiv 𝓘(ℝ, E) (fun z : U ↦ f z.1) y (V y)) x v -
-          mvfderiv 𝓘(ℝ, E) (fun y : U ↦ f y.1) x (cov V x v) :=
+      cov.hessianBilin (fun y : U ↦ f y.val) x v (bx i) =
+        mvfderiv 𝓘(ℝ, E) (fun y : U ↦ mvfderiv 𝓘(ℝ, E) (fun z : U ↦ f z.val) y (V y)) x v -
+          mvfderiv 𝓘(ℝ, E) (fun y : U ↦ f y.val) x (cov V x v) :=
     cov.hessianBilin_apply_eq hfm x v hV
-  have hsum_d : cov.hessianBilin (fun y : U ↦ f y.1) x (d i) (bx i) =
-      ∑ j, M⁻¹ j i * cov.hessianBilin (fun y : U ↦ f y.1) x (bx j) (bx i) := by
+  have hsum_d : cov.hessianBilin (fun y : U ↦ f y.val) x (d i) (bx i) =
+      ∑ j, M⁻¹ j i * cov.hessianBilin (fun y : U ↦ f y.val) x (bx j) (bx i) := by
     simp only [d, hlin, map_sum, map_smul, smul_eq_mul, mul_sub, Finset.sum_sub_distrib]
   rw [hsum_d]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -788,7 +754,7 @@ theorem exists_coordinate_metric_opens_witness :
       ∀ x : U,
         christoffelSymbol 𝓘(ℝ, Fin 2 → ℝ) (Pi.basisFun ℝ (Fin 2))
           (trivializationAt (Fin 2 → ℝ) (TangentSpace 𝓘(ℝ, Fin 2 → ℝ)) x)
-          g.leviCivitaConnection 0 0 0 x = (x.1 0)⁻¹ := by
+          g.leviCivitaConnection 0 0 0 x = (x.val 0)⁻¹ := by
   let U : Opens (Fin 2 → ℝ) := ⟨{x | 0 < x 0}, isOpen_lt continuous_const (continuous_apply 0)⟩
   let B : (Fin 2 → ℝ) → (Fin 2 → ℝ) →L[ℝ] (Fin 2 → ℝ) →L[ℝ] ℝ := fun x ↦
     LinearMap.toContinuousLinearMap
@@ -888,44 +854,44 @@ theorem exists_coordinate_metric_opens_witness :
   let b := Pi.basisFun ℝ (Fin 2)
   rw [ContMDiffNondegenerateMetric.ofOpens_christoffelSymbol_self U B hB hsymm hnd b x 0 0 0,
     christoffelOfJet_def, Fin.sum_univ_two]
-  have hmat : LinearMap.toMatrix₂ b b (B x.1).toBilinForm =
-      !![-(x.1 0) ^ 2, 0; 0, 1] := by
+  have hmat : LinearMap.toMatrix₂ b b (B x.val).toBilinForm =
+      !![-(x.val 0) ^ 2, 0; 0, 1] := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [b, hB_eval]
-  have hinv : (LinearMap.toMatrix₂ b b (B x.1).toBilinForm)⁻¹ 0 0 = (-(x.1 0) ^ 2)⁻¹ := by
+  have hinv : (LinearMap.toMatrix₂ b b (B x.val).toBilinForm)⁻¹ 0 0 = (-(x.val 0) ^ 2)⁻¹ := by
     rw [hmat, Matrix.inv_def, Matrix.adjugate_fin_two]
     simp [Matrix.det_fin_two]
-  have hd0 : fderiv ℝ (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 0)) x.1 (b 0) = -2 * x.1 0 := by
+  have hd0 : fderiv ℝ (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 0)) x.val (b 0) = -2 * x.val 0 := by
     have hfun : (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 0)) =
         -(⇑(ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)) *
           ⇑(ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2))) := by
       ext z; simp [b, hB_eval, sq]
     rw [hfun]
     have h0 := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)).hasFDerivAt
-      (x := x.1)
+      (x := x.val)
     have hd := (h0.mul h0).neg
     rw [hd.fderiv]
     simp only [b, _root_.neg_apply, _root_.add_apply, smul_apply, ContinuousLinearMap.proj_apply,
       Pi.basisFun_apply, Pi.single_eq_same, smul_eq_mul]
     ring
-  have hd1 : fderiv ℝ (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 0)) x.1 (b 1) = 0 := by
+  have hd1 : fderiv ℝ (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 0)) x.val (b 1) = 0 := by
     have hfun : (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 0)) =
         -(⇑(ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)) *
           ⇑(ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2))) := by
       ext z; simp [b, hB_eval, sq]
     rw [hfun]
     have h0 := (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 2 ↦ ℝ) (0 : Fin 2)).hasFDerivAt
-      (x := x.1)
+      (x := x.val)
     have hd := (h0.mul h0).neg
     rw [hd.fderiv]
     simp [b]
-  have hd01 : fderiv ℝ (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 1)) x.1 (b 0) = 0 := by
+  have hd01 : fderiv ℝ (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 1)) x.val (b 0) = 0 := by
     have hfun : (fun z : Fin 2 → ℝ ↦ B z (b 0) (b 1)) = Function.const _ (0 : ℝ) := by
       ext z; simp [b, hB_eval]
     rw [hfun, fderiv_const]
     simp
   rw [hinv, hd0, hd1, hd01]
-  have hx0 : x.1 0 ≠ 0 := ne_of_gt x.2
+  have hx0 : x.val 0 ≠ 0 := ne_of_gt x.property
   field_simp
   ring
 

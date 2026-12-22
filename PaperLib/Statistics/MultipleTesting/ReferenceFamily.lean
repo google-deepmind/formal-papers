@@ -56,6 +56,8 @@ are proved under standard Lean axioms.
   reference families", *The Annals of Statistics* 48 (2020), DOI: 10.1214/19-aos1847.
 - G. Durand, G. Blanchard, P. Neuvial, and E. Roquain, "Post hoc false positive control for
   structured hypotheses", *Scandinavian Journal of Statistics* 47 (2020), DOI: 10.1111/sjos.12453.
+* Romain Périer, Gilles Blanchard, Guillermo Durand, *On strongly coherent confidence envelopes
+  for the false discoveries*, arXiv:2610.22601 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -990,12 +992,12 @@ theorem isForestStructured_def [DecidableEq ι] (R : κ → Finset ι) :
       ∀ k k' : κ, R k ∩ R k' = ∅ ∨ R k ∩ R k' = R k ∨ R k ∩ R k' = R k' := by
   rfl
 
-/-- Forest structure is equivalent to pairwise laminarity (`Finset.NestedOrDisjoint`) of the
+/-- Forest structure is equivalent to pairwise laminarity (`TauCeti.NestedOrDisjoint`) of the
 reference regions. -/
 theorem isForestStructured_iff_nestedOrDisjoint [DecidableEq ι] (R : κ → Finset ι) :
-    IsForestStructured R ↔ ∀ k k' : κ, Finset.NestedOrDisjoint (R k) (R k') := by
+    IsForestStructured R ↔ ∀ k k' : κ, TauCeti.NestedOrDisjoint (R k) (R k') := by
   refine forall₂_congr fun k k' ↦ ?_
-  rw [Finset.nestedOrDisjoint_def, Finset.disjoint_iff_inter_eq_empty,
+  rw [TauCeti.nestedOrDisjoint_def, Finset.disjoint_iff_inter_eq_empty,
     Finset.inter_eq_left, Finset.inter_eq_right]
   tauto
 
@@ -1003,7 +1005,7 @@ theorem isForestStructured_iff_nestedOrDisjoint [DecidableEq ι] (R : κ → Fin
 regions are pairwise `NestedOrDisjoint`. Constructs an admissible null set `A ⊆ S` (for `K`)
 and a sub-collection `Q ⊆ K` realizing `#A = ∑ k ∈ Q, ζ k + #(S \ Q.biUnion R)`. -/
 private theorem exists_forest_certificate_aux [DecidableEq ι]
-    {R : κ → Finset ι} (hR : ∀ k k' : κ, Finset.NestedOrDisjoint (R k) (R k'))
+    {R : κ → Finset ι} (hR : ∀ k k' : κ, TauCeti.NestedOrDisjoint (R k) (R k'))
     (ζ : κ → ℕ) :
     ∀ n : ℕ, ∀ K : Finset κ, #K = n → ∀ S : Finset ι,
       ∃ A ⊆ S, ∃ Q ⊆ K,
@@ -1139,7 +1141,7 @@ private theorem exists_forest_certificate_aux [DecidableEq ι]
             intro k hk
             rw [Finset.mem_sdiff] at hk
             have hnot_sub : ¬ R k ⊆ R k₀ := fun hsub ↦ hk.2 (Finset.mem_filter.mpr ⟨hk.1, hsub⟩)
-            have hnest_k := (Finset.nestedOrDisjoint_def).mp (hR k k₀)
+            have hnest_k := (TauCeti.nestedOrDisjoint_def).mp (hR k k₀)
             rcases hnest_k with hsub | hsup | hdisj
             · exact absurd hsub hnot_sub
             · have hEq : R k₀ = R k := Finset.eq_of_subset_of_card_le hsup (hk₀max k hk.1)
@@ -1247,7 +1249,7 @@ theorem IsCompleteForest.exists_partition_refining [Fintype ι] [DecidableEq ι]
     {Q : Finset κ} (hQ : (Q : Set κ).PairwiseDisjoint R) :
     ∃ P : Finset κ, Q ⊆ P ∧ (P : Set κ).PairwiseDisjoint R ∧ P.biUnion R = Finset.univ := by
   classical
-  have hnest : ∀ k k' : κ, Finset.NestedOrDisjoint (R k) (R k') :=
+  have hnest : ∀ k k' : κ, TauCeti.NestedOrDisjoint (R k) (R k') :=
     (isForestStructured_iff_nestedOrDisjoint R).mp hR.1
   have hcov : Finset.univ.biUnion R = Finset.univ := hR.2.1
   suffices h : ∀ n : ℕ, ∀ P : Finset κ, #(Finset.univ \ P.biUnion R) = n →
@@ -1276,7 +1278,7 @@ theorem IsCompleteForest.exists_partition_refining [Fintype ι] [DecidableEq ι]
         rw [Finset.disjoint_left]
         intro a ha haP
         obtain ⟨p, hpP, hap⟩ := Finset.mem_biUnion.mp haP
-        have hnest_kp := (Finset.nestedOrDisjoint_def).mp (hnest k_min p)
+        have hnest_kp := (TauCeti.nestedOrDisjoint_def).mp (hnest k_min p)
         rcases hnest_kp with hsub | hsup | hdisj
         · exact hi_not_bi ⟨p, hpP, hsub hik_min⟩
         · have hssub : R p ⊂ R k_min :=

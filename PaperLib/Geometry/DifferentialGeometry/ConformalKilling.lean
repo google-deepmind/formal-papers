@@ -44,11 +44,11 @@ developed in `PaperLib.Geometry.DifferentialGeometry.BochnerKilling`.
 
 ## Source correspondence
 
-- `\label{sec:conformal_killing}`: `TauCeti.Manifold.IsConformalKillingFieldWith`,
+- `TauCeti.Manifold.IsConformalKillingFieldWith`,
   `TauCeti.Manifold.IsConformalKillingField`, `TauCeti.Manifold.IsHomotheticFieldWith`,
   `TauCeti.Manifold.IsHomotheticField`, `TauCeti.Manifold.IsConformalKillingFieldWith.mlieBracket`,
   `CovariantDerivative.IsMetricCompatible.isConformalKillingFieldWith_iff`
-- `\label{def:conformal_and_homothetic_fields}`: `TauCeti.Manifold.IsConformalKillingFieldWith`,
+- `TauCeti.Manifold.IsConformalKillingFieldWith`,
   `TauCeti.Manifold.isConformalKillingFieldWith_iff`, `TauCeti.Manifold.IsConformalKillingField`,
   `TauCeti.Manifold.isConformalKillingField_def`, `TauCeti.Manifold.isConformalKillingField_iff`,
   `TauCeti.Manifold.IsHomotheticFieldWith`, `TauCeti.Manifold.isHomotheticFieldWith_def`,
@@ -58,7 +58,7 @@ developed in `PaperLib.Geometry.DifferentialGeometry.BochnerKilling`.
   `TauCeti.Manifold.isHomotheticFieldWith_zero_iff`,
   `TauCeti.Manifold.IsKillingField.isHomotheticField`,
   `TauCeti.Manifold.IsHomotheticField.isConformalKillingField`
-- `\label{thm:conformal_killing_covariant_and_lie}`:
+-
   `TauCeti.Manifold.isConformalKillingFieldWith_zero_right`,
   `TauCeti.Manifold.IsConformalKillingFieldWith.neg`,
   `TauCeti.Manifold.IsConformalKillingFieldWith.add`, `TauCeti.Manifold.IsKillingField.mlieBracket`,
@@ -629,11 +629,15 @@ theorem isConformalKillingFieldWith_mgradient_iff {f σ : M → ℝ} (hf : ContM
     (torsion_leviCivitaConnection_eq_zero (M := M) I)]
   refine ⟨fun ⟨_, h⟩ x u v ↦ ?_, fun h ↦ ⟨hG, fun x u v ↦ ?_⟩⟩
   · have hpair := h x u v
-    rw [← hessian_def, real_inner_comm (leviCivitaConnection I M (mgradient I f) x v) u,
-      ← hessian_def, hessian_symm x hf2.contMDiffAt v u] at hpair
+    rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      real_inner_comm (leviCivitaConnection I M (mgradient I f) x v) u,
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      hessian_symm x hf2.contMDiffAt v u] at hpair
     linarith
-  · rw [← hessian_def, real_inner_comm (leviCivitaConnection I M (mgradient I f) x v) u,
-      ← hessian_def, hessian_symm x hf2.contMDiffAt v u, h x u v]
+  · rw [← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      real_inner_comm (leviCivitaConnection I M (mgradient I f) x v) u,
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient,
+      hessian_symm x hf2.contMDiffAt v u, h x u v]
     ring
 end SmoothMetricConsequences
 

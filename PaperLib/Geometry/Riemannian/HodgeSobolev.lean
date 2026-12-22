@@ -53,34 +53,34 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The global `L²` inner product `∫_M ⟨α, β⟩ vol_g` of two smooth `k`-forms. -/
 def hodgeInner (o : Manifold.Orientation I M (Fin m)) (α β : SmoothForm I M ℝ k) : ℝ :=
   integralTopForm o (fun x ↦
-    alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) • riemannianVolumeForm o x)
+    alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) • riemannianVolumeForm o x)
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 theorem hodgeInner_def (o : Manifold.Orientation I M (Fin m)) (α β : SmoothForm I M ℝ k) :
     hodgeInner o α β = integralTopForm o (fun x ↦
-      alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) • riemannianVolumeForm o x) :=
+      alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) • riemannianVolumeForm o x) :=
   (rfl)
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 theorem hodgeInner_comm (o : Manifold.Orientation I M (Fin m)) (α β : SmoothForm I M ℝ k) :
     hodgeInner o α β = hodgeInner o β α :=
-  RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o α.1 β.1
+  RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm o α.val β.val
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 theorem hodgeInner_self_nonneg [NeZero m] (o : Manifold.Orientation I M (Fin m))
     (α : SmoothForm I M ℝ k) : 0 ≤ hodgeInner o α α :=
-  RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.1
+  RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.val
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 theorem hodgeInner_smul_left (o : Manifold.Orientation I M (Fin m)) (r : ℝ)
     (α β : SmoothForm I M ℝ k) :
     hodgeInner o (r • α) β = r * hodgeInner o α β := by
-  have heq : (fun x ↦ alternatingFormInner (TangentSpace I x) k ((r • α).1 x) (β.1 x) •
+  have heq : (fun x ↦ alternatingFormInner (TangentSpace I x) k ((r • α).val x) (β.val x) •
         riemannianVolumeForm o x : RoughForm I M ℝ m) =
-      r • (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1 x) (β.1 x) •
+      r • (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
         riemannianVolumeForm o x : RoughForm I M ℝ m) := by
     funext x
-    change alternatingFormInner (TangentSpace I x) k (r • α.1 x) (β.1 x) •
+    change alternatingFormInner (TangentSpace I x) k (r • α.val x) (β.val x) •
       riemannianVolumeForm o x = _
     rw [LinearMap.map_smul₂, smul_eq_mul, mul_smul]
     rfl
@@ -115,12 +115,12 @@ theorem hodgeInner_hodgeLaplacian_self_nonneg [BoundarylessManifold I M] [T2Spac
 /-- Pointwise scalar multiplication of a smooth `k`-form by a smooth real function. -/
 def smulSmoothForm (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (φ : SmoothForm I M ℝ k) :
     SmoothForm I M ℝ k :=
-  ⟨fun x ↦ f x • φ.1 x, (φ.isSmoothForm.fun_smul hf).mem_smoothBundleForms⟩
+  ⟨fun x ↦ f x • φ.val x, (φ.isSmoothForm.fun_smul hf).mem_smoothBundleForms⟩
 
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 theorem smulSmoothForm_apply (f : M → ℝ) (hf : ContMDiff I 𝓘(ℝ) ∞ f) (φ : SmoothForm I M ℝ k)
-    (x : M) : (smulSmoothForm f hf φ).1 x = f x • φ.1 x := (rfl)
+    (x : M) : (smulSmoothForm f hf φ).val x = f x • φ.val x := (rfl)
 
 /-- If `|f x| ≤ C` everywhere on `M`, then `∫ |f φ|² vol ≤ C² ∫ |φ|² vol`. -/
 theorem hodgeInner_smulSmoothForm_le [CompactSpace M] [NeZero m]
@@ -129,32 +129,34 @@ theorem hodgeInner_smulSmoothForm_le [CompactSpace M] [NeZero m]
     (φ : SmoothForm I M ℝ k) :
     hodgeInner o (smulSmoothForm f hf φ) (smulSmoothForm f hf φ) ≤ C ^ 2 * hodgeInner o φ φ := by
   let ψ₁ : RoughForm I M ℝ m := fun x ↦
-    (C ^ 2 * alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x)) • riemannianVolumeForm o x
+    (C ^ 2 * alternatingFormInner (TangentSpace I x) k (φ.val x)
+        (φ.val x)) • riemannianVolumeForm o x
   let ψ₂ : RoughForm I M ℝ m := fun x ↦
-    alternatingFormInner (TangentSpace I x) k ((smulSmoothForm f hf φ).1 x)
-      ((smulSmoothForm f hf φ).1 x) • riemannianVolumeForm o x
+    alternatingFormInner (TangentSpace I x) k ((smulSmoothForm f hf φ).val x)
+      ((smulSmoothForm f hf φ).val x) • riemannianVolumeForm o x
   let diff : RoughForm I M ℝ m := fun x ↦
-    ((C ^ 2 - f x ^ 2) * alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x)) •
+    ((C ^ 2 - f x ^ 2) * alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x)) •
       riemannianVolumeForm o x
   have hdiff_eq : ψ₁ = diff + ψ₂ := by
     funext x
-    change (C ^ 2 * alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x)) •
+    change (C ^ 2 * alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x)) •
         riemannianVolumeForm o x =
-      ((C ^ 2 - f x ^ 2) * alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x)) •
+      ((C ^ 2 - f x ^ 2) * alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x)) •
           riemannianVolumeForm o x +
-        alternatingFormInner (TangentSpace I x) k (f x • φ.1 x) (f x • φ.1 x) •
+        alternatingFormInner (TangentSpace I x) k (f x • φ.val x) (f x • φ.val x) •
           riemannianVolumeForm o x
     rw [LinearMap.map_smul₂, map_smul, smul_eq_mul, smul_eq_mul, ← add_smul]
     congr 1
     ring
   have hsm_φ : IsSmoothForm I 0 (fun x ↦
-      alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x) • riemannianVolumeForm o x) :=
+      alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) • riemannianVolumeForm o x) :=
     (SmoothForm.isSmoothForm_inner_smul_riemannianVolumeForm o hkl φ φ).of_le bot_le
   have hsm_diff : IsSmoothForm I 0 diff := by
     have hcoeff : ContMDiff I 𝓘(ℝ) 0 (fun x ↦ C ^ 2 - f x ^ 2) :=
       contMDiff_const.sub ((hf.of_le bot_le).pow 2)
     have hEq : diff = fun x ↦ (C ^ 2 - f x ^ 2) •
-        (alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x) • riemannianVolumeForm o x) := by
+        (alternatingFormInner (TangentSpace I x) k (φ.val x)
+            (φ.val x) • riemannianVolumeForm o x) := by
       funext x; simp only [diff, mul_smul]
     rw [hEq]
     exact hsm_φ.fun_smul hcoeff
@@ -164,13 +166,13 @@ theorem hodgeInner_smulSmoothForm_le [CompactSpace M] [NeZero m]
   have hnonneg : 0 ≤ integralTopForm o diff := by
     refine integralTopForm_nonneg o fun x b hb ↦ ?_
     have _ := o.fact_finrank_tangentSpace x
-    simp only [diff, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    simp only [diff, smul_apply, smul_eq_mul]
     have h1 : 0 ≤ C ^ 2 - f x ^ 2 := by
       have habs : f x ^ 2 ≤ C ^ 2 := by
         rw [← sq_abs (f x)]
         exact pow_le_pow_left₀ (abs_nonneg _) (hC x) 2
       linarith
-    have h2 : 0 ≤ alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x) :=
+    have h2 : 0 ≤ alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) :=
       alternatingFormInner_self_nonneg _
     have h3 : 0 ≤ riemannianVolumeForm o x b := by
       rw [riemannianVolumeForm_apply]
@@ -178,7 +180,7 @@ theorem hodgeInner_smulSmoothForm_le [CompactSpace M] [NeZero m]
     exact mul_nonneg (mul_nonneg h1 h2) h3
   have hψ₁ : integralTopForm o ψ₁ = C ^ 2 * hodgeInner o φ φ := by
     have heq : ψ₁ = C ^ 2 • (fun x ↦
-        alternatingFormInner (TangentSpace I x) k (φ.1 x) (φ.1 x) • riemannianVolumeForm o x :
+        alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) • riemannianVolumeForm o x :
         RoughForm I M ℝ m) := by
       funext x; simp only [ψ₁, Pi.smul_apply, mul_smul]
     rw [heq, integralTopForm_smul, hodgeInner]
@@ -565,7 +567,7 @@ theorem norm_toBesselPotentialSpaceCLM_neg_le (s : ℝ) {C : ℝ} (hC : 0 ≤ C)
     rw [hx]
     exact (fibToDual m k).norm_map _
   rw [← hnorm_eq, ← (BesselPotentialSpace.dualEquiv (E := CoordinateSpace m)
-    (F := FormFiber m k) s).norm_map]
+    (F := FormFiber m k) s 2 2 ENNReal.ofNat_ne_top).norm_map]
   refine ContinuousLinearMap.opNorm_le_bound _ hC fun u ↦ ?_
   refine (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) s
     ENNReal.ofNat_ne_top).induction_on u (isClosed_le (by fun_prop) (by fun_prop)) fun v ↦ ?_
@@ -575,11 +577,8 @@ theorem norm_toBesselPotentialSpaceCLM_neg_le (s : ℝ) {C : ℝ} (hC : 0 ≤ C)
 /-- The squared `L²` integral of a Schwartz function equals its squared `H^0` norm. -/
 theorem integral_norm_sq_eq_norm_toBesselPotentialSpaceCLM_zero_sq
     (v : 𝓢(CoordinateSpace m, FormFiber m k)) :
-    ∫ y, ‖v y‖ ^ 2 = ‖SchwartzMap.toBesselPotentialSpaceCLM 0 2 v‖ ^ 2 := by
-  rw [← BesselPotentialSpace.norm_toLp_eq, SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero,
-    SchwartzMap.norm_toLp' two_ne_zero ENNReal.ofNat_ne_top, ENNReal.toReal_ofNat,
-    ← Real.rpow_two, ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity)]
-  norm_num
+    ∫ y, ‖v y‖ ^ 2 = ‖SchwartzMap.toBesselPotentialSpaceCLM 0 2 v‖ ^ 2 :=
+  (SchwartzMap.norm_toBesselPotentialSpaceCLM_zero_sq v).symm
 
 /-- The `L²` integral of `‖v‖²` is controlled by the squared `H¹` norm of `v`. -/
 theorem integral_norm_sq_le_h1_sq (v : 𝓢(CoordinateSpace m, FormFiber m k)) :
@@ -625,10 +624,11 @@ theorem integral_norm_fderiv_single_sq_le_h1_sq (v : 𝓢(CoordinateSpace m, For
     norm_num
   rw [heq, hL2, hH1, ← integral_const_mul]
   have hint1 : Integrable (fun ξ ↦ ‖𝓕 (∂_{ej} v) ξ‖ ^ 2) :=
-    ((𝓕 (∂_{ej} v)).memLp 2).integrable_norm_pow two_ne_zero
+    ((𝓕 (∂_{ej} v)).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
   have hint2 : Integrable (fun ξ ↦ (2 * π) ^ 2 * ((1 + ‖ξ‖ ^ 2) * ‖𝓕 v ξ‖ ^ 2)) := by
     have hsm : Integrable (fun ξ ↦ ‖SchwartzMap.smulLeftCLM (FormFiber m k) w (𝓕 v) ξ‖ ^ 2) :=
-      ((SchwartzMap.smulLeftCLM (FormFiber m k) w (𝓕 v)).memLp 2).integrable_norm_pow two_ne_zero
+      ((SchwartzMap.smulLeftCLM (FormFiber m k) w (𝓕 v)).memLp 2 two_ne_zero).integrable_norm_pow
+        two_ne_zero
     have hsm_eq : (fun ξ ↦ ‖SchwartzMap.smulLeftCLM (FormFiber m k) w (𝓕 v) ξ‖ ^ 2) =
         fun ξ ↦ (1 + ‖ξ‖ ^ 2) * ‖𝓕 v ξ‖ ^ 2 := by
       funext ξ
@@ -768,7 +768,7 @@ def coordSchwartz (c : HodgeChart I o) (χ : CoordinateSpace m → ℝ) (hχ : C
     {r : ℝ} (hr : r < c.R) (hχs : tsupport χ ⊆ Metric.closedBall c.center r)
     (φ : SmoothForm I M ℝ k) : 𝓢(CoordinateSpace m, FormFiber m k) :=
   HasCompactSupport.toSchwartzMap
-    (f := fun y ↦ χ y • realToFiber m k (c.formInBall φ.1 y))
+    (f := fun y ↦ χ y • realToFiber m k (c.formInBall φ.val y))
     (HasCompactSupport.of_support_subset_isCompact (isCompact_closedBall c.center r) fun y hy ↦ by
       refine hχs (subset_tsupport _ fun h0 ↦ hy ?_)
       simp [h0])
@@ -783,7 +783,7 @@ def coordSchwartz (c : HodgeChart I o) (χ : CoordinateSpace m → ℝ) (hχ : C
           simp only [Metric.mem_ball, Metric.mem_closedBall, not_lt, not_le] at hy ⊢
           linarith
         have hnot_supp : y ∉ tsupport χ := fun h ↦ hnot (hχs h)
-        have hzero : (fun z ↦ χ z • realToFiber m k (c.formInBall φ.1 z)) =ᶠ[𝓝 y]
+        have hzero : (fun z ↦ χ z • realToFiber m k (c.formInBall φ.val z)) =ᶠ[𝓝 y]
             fun _ ↦ (0 : FormFiber m k) := by
           filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hnot_supp] with z hz
           simp [hz]
@@ -795,7 +795,7 @@ omit [T2Space M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 theorem coordSchwartz_apply (c : HodgeChart I o) (χ : CoordinateSpace m → ℝ) (hχ : ContDiff ℝ ∞ χ)
     {r : ℝ} (hr : r < c.R) (hχs : tsupport χ ⊆ Metric.closedBall c.center r)
     (φ : SmoothForm I M ℝ k) (y : CoordinateSpace m) :
-    coordSchwartz c χ hχ hr hχs φ y = χ y • realToFiber m k (c.formInBall φ.1 y) :=
+    coordSchwartz c χ hχ hr hχs φ y = χ y • realToFiber m k (c.formInBall φ.val y) :=
   HasCompactSupport.toSchwartzMap_toFun _ _ y
 
 /-- `coordSchwartz` as an `ℝ`-linear map from smooth forms into `H^{0}`. -/
@@ -852,7 +852,7 @@ theorem exists_norm_coordSchwartzH0_le [CompactSpace M] [NeZero m]
   rw [← integral_norm_sq_eq_norm_toBesselPotentialSpaceCLM_zero_sq]
   let η : SmoothForm I M ℝ k := smulSmoothForm (c.pullbackScalar χ) hpb_smooth φ
   have hsupp : _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ)
-      (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.1 x) (η.1 x) •
+      (fun x ↦ alternatingFormInner (TangentSpace I x) k (η.val x) (η.val x) •
         riemannianVolumeForm o x) ⊆ c.toManifold '' Metric.closedBall c.center r := by
     refine (_root_.tsupport_smul_subset_left _ _).trans ?_
     refine (closure_mono fun x hx ↦ ?_).trans
@@ -861,23 +861,23 @@ theorem exists_norm_coordSchwartzH0_le [CompactSpace M] [NeZero m]
     apply hx
     simp [η, smulSmoothForm_apply, h0]
   have hη_eq : hodgeInner o η η = ∫ y, ∑ s : FormIdx m k,
-      (χ y • c.formInBall φ.1 y) s * c.weightMat k y (χ y • c.formInBall φ.1 y) s := by
+      (χ y • c.formInBall φ.val y) s * c.weightMat k y (χ y • c.formInBall φ.val y) s := by
     rw [hodgeInner, c.integralTopForm_inner_eq_integral hkl η η hr hsupp]
     refine integral_congr_ae (.of_forall fun y ↦ ?_)
     dsimp only
     by_cases hy : y ∈ Metric.closedBall c.center r
     · have hy2 : y ∈ Metric.closedBall c.center c.R :=
         Metric.closedBall_subset_closedBall hr.le hy
-      have hform : c.formInBall η.1 y = χ y • c.formInBall φ.1 y := by
-        change c.formInBall (fun x ↦ c.pullbackScalar χ x • φ.1 x) y = _
+      have hform : c.formInBall η.val y = χ y • c.formInBall φ.val y := by
+        change c.formInBall (fun x ↦ c.pullbackScalar χ x • φ.val x) y = _
         rw [c.formInBall_fun_smul, c.pullbackScalar_toManifold χ hy2]
       rw [hform]
     · have hχ0 : χ y = 0 := by
         by_contra hne
         exact hy (hχs (subset_tsupport _ hne))
       by_cases hy2 : y ∈ Metric.closedBall c.center c.R
-      · have hη0 : c.formInBall η.1 y = 0 := by
-          change c.formInBall (fun x ↦ c.pullbackScalar χ x • φ.1 x) y = 0
+      · have hη0 : c.formInBall η.val y = 0 := by
+          change c.formInBall (fun x ↦ c.pullbackScalar χ x • φ.val x) y = 0
           rw [c.formInBall_fun_smul, c.pullbackScalar_toManifold χ hy2, hχ0, zero_smul]
         simp [hχ0, hη0]
       · rw [c.weightMat_of_notMem k hy2]
@@ -887,27 +887,27 @@ theorem exists_norm_coordSchwartzH0_le [CompactSpace M] [NeZero m]
     rw [hη_eq, ← integral_const_mul]
     have hint1 : Integrable (fun y ↦ c_lo *
         ‖coordSchwartz c χ hχ hr hχs φ y‖ ^ 2) :=
-      (((coordSchwartz c χ hχ hr hχs φ).memLp 2).integrable_norm_pow
+      (((coordSchwartz c χ hχ hr hχs φ).memLp 2 two_ne_zero).integrable_norm_pow
         two_ne_zero).const_mul _
     have hint2 : Integrable (fun y ↦ ∑ s : FormIdx m k,
-        (χ y • c.formInBall φ.1 y) s * c.weightMat k y (χ y • c.formInBall φ.1 y) s) := by
+        (χ y • c.formInBall φ.val y) s * c.weightMat k y (χ y • c.formInBall φ.val y) s) := by
       refine Continuous.integrable_of_hasCompactSupport ?_ ?_
       · rw [continuous_iff_continuousAt]
         intro y
         by_cases hy : y ∈ Metric.ball c.center c.R
-        · have hsm : ContinuousAt (fun z ↦ χ z • c.formInBall φ.1 z) y :=
+        · have hsm : ContinuousAt (fun z ↦ χ z • c.formInBall φ.val z) y :=
             hχ.continuous.continuousAt.smul
               ((c.contDiffOn_formInBall φ).continuousOn.continuousAt
                 (Metric.isOpen_ball.mem_nhds hy))
           have hterm : ∀ s : FormIdx m k, ContinuousAt (fun z ↦
-              (χ z • c.formInBall φ.1 z) s *
-                c.weightMat k z (χ z • c.formInBall φ.1 z) s) y := fun s ↦
+              (χ z • c.formInBall φ.val z) s *
+                c.weightMat k z (χ z • c.formInBall φ.val z) s) y := fun s ↦
             ContinuousAt.fun_mul (((continuous_apply s).continuousAt).comp hsm)
               (((continuous_apply s).continuousAt).comp
                 (((c.contDiffOn_weightMat hkl).continuousOn.continuousAt
                   (Metric.isOpen_ball.mem_nhds hy)).clm_apply hsm))
           change ContinuousAt (fun z ↦ ∑ s ∈ (Finset.univ : Finset (FormIdx m k)),
-            (χ z • c.formInBall φ.1 z) s * c.weightMat k z (χ z • c.formInBall φ.1 z) s) y
+            (χ z • c.formInBall φ.val z) s * c.weightMat k z (χ z • c.formInBall φ.val z) s) y
           refine Finset.induction_on (Finset.univ : Finset (FormIdx m k)) ?_ ?_
           · simpa using (continuousAt_const (y := (0 : ℝ)))
           · intro s t hst ih
@@ -922,7 +922,7 @@ theorem exists_norm_coordSchwartzH0_le [CompactSpace M] [NeZero m]
     refine integral_mono hint1 hint2 fun y ↦ ?_
     by_cases hy : y ∈ Metric.closedBall c.center r
     · rw [coordSchwartz_apply, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, norm_realToFiber_sq]
-      have hb := (hc_bounds y hy (χ y • c.formInBall φ.1 y)).1
+      have hb := (hc_bounds y hy (χ y • c.formInBall φ.val y)).1
       simpa only [Pi.smul_apply, smul_eq_mul, mul_pow, ← Finset.mul_sum, mul_assoc] using hb
     · have h0 : χ y = 0 := by
         by_contra hne
@@ -1044,22 +1044,22 @@ theorem exists_norm_reconstructSchwartz_le [CompactSpace M] [NeZero m]
   change ‖toH o hkl α‖ ^ 2 ≤ _
   rw [norm_toH_sq, hodgeInner]
   have hsupp : _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ)
-      (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.1 x) (α.1 x) •
+      (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
         riemannianVolumeForm o x) ⊆ c.toManifold '' Metric.closedBall c.center r := by
     refine (_root_.tsupport_smul_subset_left _ _).trans ?_
     refine (closure_mono fun x hx ↦ ?_).trans
       (c.tsupport_coordToForm_subset b hb v hv_sm hr hv_supp)
     intro h0
     apply hx
-    change alternatingFormInner (TangentSpace I x) k (α.1 x) (α.1 x) = 0
-    rw [show α.1 x = 0 from h0]
+    change alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) = 0
+    rw [show α.val x = 0 from h0]
     exact LinearMap.map_zero _
   rw [c.integralTopForm_inner_eq_integral hkl α α hr hsupp,
     ← integral_const_mul]
   have hint1 : Integrable (fun y ↦ ∑ s : FormIdx m k,
-      c.formInBall α.1 y s * c.weightMat k y (c.formInBall α.1 y) s) := by
+      c.formInBall α.val y s * c.weightMat k y (c.formInBall α.val y) s) := by
     have hEq : (fun y ↦ ∑ s : FormIdx m k,
-        c.formInBall α.1 y s * c.weightMat k y (c.formInBall α.1 y) s) =
+        c.formInBall α.val y s * c.weightMat k y (c.formInBall α.val y) s) =
         fun y ↦ ∑ s : FormIdx m k, v y s * c.weightMat k y (v y) s := by
       funext y
       by_cases hy : y ∈ Metric.closedBall c.center b.rIn
@@ -1098,7 +1098,7 @@ theorem exists_norm_reconstructSchwartz_le [CompactSpace M] [NeZero m]
         fun y hy ↦ hv_supp (subset_tsupport _ fun h0 ↦ hy ?_)
       simp [h0]
   have hint2 : Integrable (fun y ↦ c_hi * B ^ 2 * ‖u y‖ ^ 2) :=
-    ((u.memLp 2).integrable_norm_pow two_ne_zero).const_mul _
+    ((u.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero).const_mul _
   refine integral_mono hint1 hint2 fun y ↦ ?_
   by_cases hy : y ∈ Metric.closedBall c.center r
   · have hy3 : y ∈ Metric.closedBall c.center b.rIn :=
@@ -1118,7 +1118,7 @@ theorem exists_norm_reconstructSchwartz_le [CompactSpace M] [NeZero m]
       by_contra hne
       exact hy (hv_supp (subset_tsupport _ hne))
     have h0 : ∑ s : FormIdx m k,
-        c.formInBall α.1 y s * c.weightMat k y (c.formInBall α.1 y) s = 0 := by
+        c.formInBall α.val y s * c.weightMat k y (c.formInBall α.val y) s = 0 := by
       by_cases hy2 : y ∈ Metric.closedBall c.center c.R
       · rw [c.formInBall_coordToForm_eq_bump_smul b hb v hv_sm hy2, hv0, smul_zero]
         simp
@@ -1179,7 +1179,7 @@ theorem reconstructH_localizeH_toH [CompactSpace M] [NeZero m] [MeasurableSpace 
   have hv_sm : ContDiff ℝ ∞ v :=
     hχ.fun_smul ((fiberRe m k).contDiff.comp
       (coordSchwartz c ψ hψ hr' hψs φ).smooth')
-  have hv_eq : ∀ y, v y = χ y • c.formInBall φ.1 y := fun y ↦ by
+  have hv_eq : ∀ y, v y = χ y • c.formInBall φ.val y := fun y ↦ by
     by_cases hy : y ∈ Metric.closedBall c.center r
     · simp [v, hψ1 y hy]
     · have h0 : χ y = 0 := by
@@ -1195,22 +1195,22 @@ theorem reconstructH_localizeH_toH [CompactSpace M] [NeZero m] [MeasurableSpace 
     have hy2 : y ∈ Metric.closedBall c.center c.R :=
       Metric.closedBall_subset_closedBall hr.le hy
     have hsrc : c.toManifold y ∈ (extChartAt I c.x₀).source := c.toManifold_mem_source hy2
-    have hchart : c.formInBall (c.coordToForm b hb v hv_sm).1 y =
+    have hchart : c.formInBall (c.coordToForm b hb v hv_sm).val y =
         c.formInBall (smulSmoothForm (c.pullbackScalar χ)
-          (c.contMDiff_pullbackScalar hχ hr hχs) φ).1 y := by
+          (c.contMDiff_pullbackScalar hχ hr hχs) φ).val y := by
       rw [c.formInBall_coordToForm b hb v hv_sm hy3, hv_eq y]
-      change _ = c.formInBall (fun z ↦ c.pullbackScalar χ z • φ.1 z) y
+      change _ = c.formInBall (fun z ↦ c.pullbackScalar χ z • φ.val z) y
       rw [c.formInBall_fun_smul, c.pullbackScalar_toManifold χ hy2]
-    have hin : RoughForm.inChartAt (I := I) (c.coordToForm b hb v hv_sm).1 c.x₀ (c.toModel y) =
+    have hin : RoughForm.inChartAt (I := I) (c.coordToForm b hb v hv_sm).val c.x₀ (c.toModel y) =
         RoughForm.inChartAt (I := I) (smulSmoothForm (c.pullbackScalar χ)
-          (c.contMDiff_pullbackScalar hχ hr hχs) φ).1 c.x₀ (c.toModel y) :=
+          (c.contMDiff_pullbackScalar hχ hr hχs) φ).val c.x₀ (c.toModel y) :=
       (formCoordEquiv c.bE k).injective (by simpa [HodgeChart.formInBall_apply] using hchart)
     have hrt : extChartAt I c.x₀ (c.toManifold y) = c.toModel y := by
       rw [c.toManifold_apply]
       exact (extChartAt I c.x₀).right_inv (c.toModel_mem_target hy2)
     rw [← hrt] at hin
     exact (RoughForm.inChartAt_chart_eq_iff hsrc).1 hin
-  · have h1 : (c.coordToForm b hb v hv_sm).1 x = 0 := by
+  · have h1 : (c.coordToForm b hb v hv_sm).val x = 0 := by
       by_contra hne
       exact hx (c.tsupport_coordToForm_subset b hb v hv_sm hr hv_supp
         (_root_.subset_tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) _ hne))
@@ -1289,10 +1289,10 @@ theorem exists_hodgeCover [BoundarylessManifold I M] [CompactSpace M]
     rw [(cx x).toManifold_center, hcx x]
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU_open hU_cover
   let e : Fin t.card ≃ {x // x ∈ t} := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-  let ch : Fin t.card → HodgeChart I o := fun i ↦ cx (e i).1
+  let ch : Fin t.card → HodgeChart I o := fun i ↦ cx (e i).val
   let V : Fin t.card → Set M := fun i ↦
     (ch i).toManifold '' Metric.ball (ch i).center ((ch i).R / 8)
-  have hV_open : ∀ i, IsOpen (V i) := fun i ↦ hU_open (e i).1
+  have hV_open : ∀ i, IsOpen (V i) := fun i ↦ hU_open (e i).val
   have hV_cover : (Set.univ : Set M) ⊆ ⋃ i : Fin t.card, V i := fun x hx ↦ by
     obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (ht hx)
     exact mem_iUnion.2 ⟨e.symm ⟨y, hy⟩, by simpa [V, ch, U] using hxy⟩
@@ -1401,12 +1401,12 @@ theorem sum_reconstructH_localizeH [CompactSpace M] [NeZero m] [MeasurableSpace 
   apply Subtype.ext
   funext x
   have hcoe_sum : ∀ (s : Finset (Fin cov.N)) (f : Fin cov.N → SmoothForm I M ℝ k),
-      (↑(∑ i ∈ s, f i) : RoughForm I M ℝ k) x = ∑ i ∈ s, (f i).1 x := fun s f ↦ by
+      (↑(∑ i ∈ s, f i) : RoughForm I M ℝ k) x = ∑ i ∈ s, (f i).val x := fun s f ↦ by
     induction s using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
       rw [Finset.sum_insert ha, Finset.sum_insert ha]
-      change (f a).1 x + (↑(∑ i ∈ s, f i) : RoughForm I M ℝ k) x = _
+      change (f a).val x + (↑(∑ i ∈ s, f i) : RoughForm I M ℝ k) x = _
       rw [ih]
   rw [hcoe_sum]
   simp_rw [smulSmoothForm_apply]

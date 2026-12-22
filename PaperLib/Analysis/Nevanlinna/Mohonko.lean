@@ -9,8 +9,10 @@ import PaperLib.Analysis.Complex.Schwarzian.Basic
 import PaperLib.Analysis.Nevanlinna.LogDeriv
 import PaperLib.Analysis.Nevanlinna.Schwarzian
 import PaperLib.Analysis.Nevanlinna.SubnormalShift
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 
@@ -511,7 +513,7 @@ private lemma evalDelayDiffPoly_add_eventuallyEq {k m : ℕ}
   rw [hsub (P + Q) _ MvPolynomial.support_add, hsub P _ Finset.subset_union_left,
     hsub Q _ Finset.subset_union_right, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun d hd ↦ ?_
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hz d hd, add_mul]
+  rw [AddMonoidAlgebra.coeff_add, add_apply, hz d hd, add_mul]
 
 private lemma evalDelayDiffPoly_sub_eventuallyEq {k m : ℕ}
     (P Q : MvPolynomial (Fin (k + 1) ⊕ Fin m) (RatFunc ℂ)) (c : Fin m → ℂ) (h : ℂ → ℂ) :
@@ -520,8 +522,8 @@ private lemma evalDelayDiffPoly_sub_eventuallyEq {k m : ℕ}
   rw [sub_eq_add_neg]
   filter_upwards [evalDelayDiffPoly_add_eventuallyEq P (-Q) c h] with z hz
   rw [hz, show evalDelayDiffPoly (-Q) c h z = -evalDelayDiffPoly Q c h z by
-    simp only [evalDelayDiffPoly_def, MvPolynomial.support_neg, MvPolynomial.coeff_neg,
-      evalRatFunc_neg, neg_mul, Finset.sum_neg_distrib], sub_eq_add_neg]
+    simp only [evalDelayDiffPoly_def, MvPolynomial.support_neg, AddMonoidAlgebra.coeff_neg,
+      neg_apply, evalRatFunc_neg, neg_mul, Finset.sum_neg_distrib], sub_eq_add_neg]
 
 private lemma evalDelayDiffPoly_mul_X {k m : ℕ}
     (P : MvPolynomial (Fin (k + 1) ⊕ Fin m) (RatFunc ℂ)) (i : Fin (k + 1) ⊕ Fin m)
@@ -549,9 +551,9 @@ private lemma evalDelayDiffPoly_mul_X {k m : ℕ}
       (∏ a : Fin (k + 1) ⊕ Fin m, val a ^ d a) * val i := by
     have hrew : ∀ a, val a ^ ((d + Finsupp.single i (1 : ℕ) : Fin (k + 1) ⊕ Fin m →₀ ℕ) a) =
         val a ^ d a * if a = i then val i else 1 := fun a ↦ by
-      rw [Finsupp.add_apply, pow_add, Finsupp.single_apply]
+      rw [add_apply, pow_add, Finsupp.single_apply]
       by_cases hai : a = i; · subst hai; simp
-      · simp [hai, Ne.symm hai]
+      · simp [hai]
     simp_rw [hrew]; rw [Finset.prod_mul_distrib]; simp
   change evalRatFunc (P.coeff d) z *
       ∏ a, val a ^ ((d + Finsupp.single i (1 : ℕ) : Fin (k + 1) ⊕ Fin m →₀ ℕ) a) =

@@ -45,6 +45,12 @@ with $n \in \mathbb{N}$), proved under standard Lean axioms:
   `NumericalAnalysis.splineMoments_affine`.
 * `NumericalAnalysis.splineMoments_witness_fin3_bump`,
   `NumericalAnalysis.not_strictMono_equidistantNode_degenerate`.
+
+## References
+
+* Sundar Ganesh, Fabio Nobile, *Gradient-based optimisation of the conditional-value-at-risk
+  using the multi-level Monte Carlo method*, arXiv:2210.03485 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -174,11 +180,11 @@ theorem equidistantCell_of_mem_Ico {a b : ℝ} (hab : a < b) (n : ℕ) (r : Fin 
     have ht2 : t < a + (((r : ℕ) : ℝ) + 1) * equidistantStep a b n := by
       simpa only [equidistantNode_def, Fin.val_succ, Nat.cast_add, Nat.cast_one] using ht.2
     linarith
-  have hfloor : ⌊(t - a) / equidistantStep a b n⌋₊ = r.1 :=
+  have hfloor : ⌊(t - a) / equidistantStep a b n⌋₊ = r.val :=
     (Nat.floor_eq_iff (le_trans (Nat.cast_nonneg _) hlow)).mpr ⟨hlow, hhigh⟩
   ext
   simp only [equidistantCell_def, hfloor]
-  exact min_eq_left (Nat.le_of_lt_succ r.2)
+  exact min_eq_left (Nat.le_of_lt_succ r.isLt)
 
 /-- At the right endpoint `b`, `equidistantCell a b n b` equals the last cell `Fin.last n`. -/
 theorem equidistantCell_right_endpoint {a b : ℝ} (hab : a < b) (n : ℕ) :
@@ -261,16 +267,16 @@ theorem splineMomentMatrix_apply_self {m : ℕ} (i : Fin m) :
 /-- Superdiagonal entries of `NumericalAnalysis.splineMomentMatrix` equal `1`. -/
 @[simp, grind =]
 theorem splineMomentMatrix_apply_succ {m : ℕ} (i : Fin (m - 1)) :
-    splineMomentMatrix m ⟨i.1, by omega⟩ ⟨i.1 + 1, by omega⟩ = 1 := by
-  have hne : (⟨i.1, by omega⟩ : Fin m) ≠ ⟨i.1 + 1, by omega⟩ := by
+    splineMomentMatrix m ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩ = 1 := by
+  have hne : (⟨i.val, by omega⟩ : Fin m) ≠ ⟨i.val + 1, by omega⟩ := by
     intro h; have hv := congrArg Fin.val h; dsimp at hv; omega
   simp [splineMomentMatrix_apply_eq, hne]
 
 /-- Subdiagonal entries of `NumericalAnalysis.splineMomentMatrix` equal `1`. -/
 @[simp, grind =]
 theorem splineMomentMatrix_apply_pred {m : ℕ} (i : Fin (m - 1)) :
-    splineMomentMatrix m ⟨i.1 + 1, by omega⟩ ⟨i.1, by omega⟩ = 1 := by
-  have hne : (⟨i.1 + 1, by omega⟩ : Fin m) ≠ ⟨i.1, by omega⟩ := by
+    splineMomentMatrix m ⟨i.val + 1, by omega⟩ ⟨i.val, by omega⟩ = 1 := by
+  have hne : (⟨i.val + 1, by omega⟩ : Fin m) ≠ ⟨i.val, by omega⟩ := by
     intro h; have hv := congrArg Fin.val h; dsimp at hv; omega
   simp [splineMomentMatrix_apply_eq, hne]
 

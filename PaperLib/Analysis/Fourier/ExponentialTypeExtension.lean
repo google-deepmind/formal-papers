@@ -51,6 +51,11 @@ non-bandlimitedness witness:
 * `Complex.exists_entire_hasExpTypeOnBand_of_isVanishingOn_fourier`
 * `Complex.isVanishingOn_fourier_real_L2_of_exp_bound`
 * `Complex.not_isVanishingOn_fourier_gaussian_real`
+
+## References
+
+* Oleh Lopushansky, *Some exact constants for bilateral approximations in quasi-normed groups*,
+  arXiv:2405.09775 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -869,8 +874,8 @@ private lemma differentiable_integral_expKernel {d : ℕ}
         fun j ↦ (continuous_const.mul
           (continuous_expKernel (σ_coord j) hR (hσ_coord j) z₀)).smul continuous_const
       fun_prop
-    exact (ContinuousLinearMap.smulRightL ℂ (Fin d → ℂ) ℂ).continuous₂.comp_aestronglyMeasurable
-      (hL_cont.aestronglyMeasurable.prodMk hg_meas)
+    exact (ContinuousLinearMap.smulRightL ℂ ℂ ℂ (Fin d → ℂ) ℂ).continuous₂
+      |>.comp_aestronglyMeasurable (hL_cont.aestronglyMeasurable.prodMk hg_meas)
   have h_bound : ∀ᵐ w ∂volume, ∀ z ∈ Metric.ball z₀ r,
       ‖F' z w‖ ≤ B_deriv * invOneAddSqProd d (realVec z₀ - w) := by
     filter_upwards [hg_bd] with w hw z hz
@@ -1302,7 +1307,7 @@ theorem isVanishingOn_fourier_real_L2_of_exp_bound {t C : ℝ} (ht : 0 ≤ t)
     let ψ : ℝ → ℂ := fun u ↦ star ((𝓕 φ₁) u)
     have hψ_int : Integrable ψ volume :=
       Complex.conjCLE.toContinuousLinearMap.integrable_comp (SchwartzMap.integrable (𝓕 φ₁))
-    have hψ_mem : MemLp ψ 2 volume := MemLp.star (SchwartzMap.memLp (𝓕 φ₁) 2)
+    have hψ_mem : MemLp ψ 2 volume := MemLp.star (SchwartzMap.memLp (𝓕 φ₁) 2 (by norm_num))
     have hFψ : ∀ ω : ℝ, 𝓕 ψ ω = star (φ₁ ω) := fun ω ↦ by
       have hconj : 𝓕 ψ ω = star (𝓕⁻ ((𝓕 φ₁ : 𝓢(ℝ, ℂ)) : ℝ → ℂ) ω) := by
         rw [Real.fourier_eq', Real.fourierInv_eq']
@@ -1366,7 +1371,7 @@ theorem not_isVanishingOn_fourier_gaussian_real :
     have hsq : (fun x : EuclideanSpace ℝ (Fin 1) ↦
         ‖((Real.exp (-Real.pi * (x 0) ^ 2) : ℝ) : ℂ)‖ ^ 2) =
         fun x : EuclideanSpace ℝ (Fin 1) ↦ Real.exp (-(2 * Real.pi) * (x 0) ^ 2) := by
-      ext x; rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_nat_mul]
+      ext x; rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
       congr 1; push_cast; ring
     rw [hsq, ← hmp.integrable_comp_emb e1.measurableEmbedding]
     exact (integrable_exp_neg_mul_sq Real.two_pi_pos).congr

@@ -6,11 +6,11 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 
 import Mathlib.Analysis.Complex.TaylorSeries
+import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Complex.HolomorphicFunctions.Lp.Estimates
 import TauCeti.Analysis.Complex.UniformLimit
-import TauCeti.Analysis.InnerProductSpace.Parseval
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 
 /-!
@@ -58,6 +58,12 @@ Hilbert space `Complex.MultiBargmannFockSpace α d` of square-integrable entire 
   `Complex.memLp_gaussianPiMeasure_of_holomorphicTaylorCoeff_bound`,
   `Complex.MultiBargmannFockSpace.norm_ofEntire_le_exp_of_holomorphicTaylorCoeff_bound`,
   `Complex.MultiBargmannFockSpace.norm_ofEntire_le_exp_of_holomorphicTaylorCoeff_bound_one`
+
+## References
+
+* Arindam Chakraborty, *Understanding Partial PT symmetry as weighted composition conjugation in
+  Reproducing Kernel Hilbert Space :An application to non-hermitian Bose-Hubbard type
+  Hamiltonian in Fock space*, arXiv:2012.14101 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -458,7 +464,7 @@ instance instCompleteSpace (α : ℝ) [hα : Fact (0 < α)] (d : ℕ) :
 /-- Embedding of `MultiBargmannFockSpace α d` into the ambient `L²(μ_{α, d})` space. -/
 def toLp {α : ℝ} {d : ℕ} (f : MultiBargmannFockSpace α d) :
     Lp ℂ 2 (gaussianPiMeasure α d) :=
-  (f : ↥(multiBargmannFockSubmodule α d)).1
+  (f : ↥(multiBargmannFockSubmodule α d)).val
 
 /-- Injectivity of the embedding `MultiBargmannFockSpace.toLp`. -/
 theorem toLp_injective {α : ℝ} {d : ℕ} :
@@ -504,12 +510,12 @@ theorem ofEntire_def {α : ℝ} {d : ℕ} {f : (Fin d → ℂ) → ℂ} (hf : Di
 `Fin d → ℂ` (unique when `α > 0`). -/
 instance instFunLike (α : ℝ) (d : ℕ) :
     FunLike (MultiBargmannFockSpace α d) (Fin d → ℂ) ℂ where
-  coe f := (f : ↥(multiBargmannFockSubmodule α d)).2.choose
+  coe f := (f : ↥(multiBargmannFockSubmodule α d)).property.choose
   coe_injective f g hfg := toLp_injective <| Lp.ext <| by
-    filter_upwards [(f : ↥(multiBargmannFockSubmodule α d)).2.choose_spec.2,
-      (g : ↥(multiBargmannFockSubmodule α d)).2.choose_spec.2] with z hf hg
-    have hz : (f : ↥(multiBargmannFockSubmodule α d)).2.choose z =
-      (g : ↥(multiBargmannFockSubmodule α d)).2.choose z := congrFun hfg z
+    filter_upwards [(f : ↥(multiBargmannFockSubmodule α d)).property.choose_spec.2,
+      (g : ↥(multiBargmannFockSubmodule α d)).property.choose_spec.2] with z hf hg
+    have hz : (f : ↥(multiBargmannFockSubmodule α d)).property.choose z =
+      (g : ↥(multiBargmannFockSubmodule α d)).property.choose z := congrFun hfg z
     dsimp only [toLp]; rw [hf, hg, hz]
 
 section FunLikeAPI
@@ -523,7 +529,7 @@ variable {α : ℝ} {d : ℕ}
 /-- Every element of `MultiBargmannFockSpace α d` coerces to an entire function on `Fin d → ℂ`. -/
 @[fun_prop] theorem differentiable (f : MultiBargmannFockSpace α d) :
     Differentiable ℂ (f : (Fin d → ℂ) → ℂ) :=
-  (f : ↥(multiBargmannFockSubmodule α d)).2.choose_spec.1
+  (f : ↥(multiBargmannFockSubmodule α d)).property.choose_spec.1
 
 /-- Every element of `MultiBargmannFockSpace α d` coerces to a continuous function. -/
 @[fun_prop] theorem continuous (f : MultiBargmannFockSpace α d) :
@@ -532,7 +538,7 @@ variable {α : ℝ} {d : ℕ}
 /-- `(f : (Fin d → ℂ) → ℂ)` agrees `gaussianPiMeasure α d`-almost everywhere with `f.toLp`. -/
 theorem coeFn_ae_eq (f : MultiBargmannFockSpace α d) :
     f.toLp =ᵐ[gaussianPiMeasure α d] (f : (Fin d → ℂ) → ℂ) :=
-  (f : ↥(multiBargmannFockSubmodule α d)).2.choose_spec.2
+  (f : ↥(multiBargmannFockSubmodule α d)).property.choose_spec.2
 
 /-- Every `f : MultiBargmannFockSpace α d` satisfies `MemLp f 2 (gaussianPiMeasure α d)`. -/
 theorem memLp (f : MultiBargmannFockSpace α d) :
@@ -1147,7 +1153,7 @@ theorem MultiBargmannFockSpace.hasSum_holomorphicTaylorCoeff_norm_sq {α : ℝ} 
           α ^ (∑ j, β j))
       (‖f‖ ^ 2) := by
   have hpos : 0 < α := hα.out
-  refine ((multiFockMonomialBasis α d).hasSum_norm_sq_inner f).congr_fun fun β ↦ ?_
+  refine ((multiFockMonomialBasis α d).hasSum_norm_inner_sq f).congr_fun fun β ↦ ?_
   have hfac_pos : (0 : ℝ) < (∏ j, (β j).factorial : ℝ) :=
     Finset.prod_pos fun j _ ↦ Nat.cast_pos.mpr (Nat.factorial_pos _)
   have hcast : ‖(∏ j, ((β j).factorial : ℂ))‖ = (∏ j, (β j).factorial : ℝ) := by
@@ -1268,7 +1274,7 @@ theorem memLp_gaussianPiMeasure_of_holomorphicTaylorCoeff_bound {α : ℝ} (hα 
   calc ‖U z‖ ^ 2 ≤ (M * Real.exp (r * ∑ j, ‖z j‖)) ^ 2 :=
         pow_le_pow_left₀ (norm_nonneg _) hpt 2
     _ = M ^ 2 * Real.exp (2 * r * ∑ j, ‖z j‖) := by
-        rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat]; ring_nf
+        rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat]; ring_nf
     _ = M ^ 2 * ∏ j, Real.exp (2 * r * ‖z j‖) := by rw [Finset.mul_sum, Real.exp_sum]
 
 /-- Exponential-type Parseval norm bound in `MultiBargmannFockSpace α d` (`α > 0`):
@@ -1323,7 +1329,7 @@ theorem MultiBargmannFockSpace.norm_ofEntire_le_exp_of_holomorphicTaylorCoeff_bo
           hparseval.summable.tsum_le_tsum hle hmaj_sum.summable
       _ = M ^ 2 * Real.exp ((d : ℝ) * r ^ 2 / α) := hmaj_sum.tsum_eq
       _ = (Real.exp ((d : ℝ) * r ^ 2 / (2 * α)) * M) ^ 2 := by
-          rw [mul_pow, ← Real.exp_nat_mul, Nat.cast_ofNat, mul_comm (M ^ 2)]
+          rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, mul_comm (M ^ 2)]
           congr 2; field_simp [hpos.ne']
   exact le_of_sq_le_sq hsq_le (by positivity)
 

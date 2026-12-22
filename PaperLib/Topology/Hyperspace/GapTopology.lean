@@ -61,6 +61,11 @@ singleton upper gap topologies with `upperWijsman`, and concrete separation witn
   `TopologicalSpace.NonemptyCloseds.not_tendsto_pair_zero_succ_upperVietoris_real`,
   `TopologicalSpace.NonemptyCloseds.upperGapTopology_finite_ne_upperVietoris_real`:
   concrete evaluation, convergence, and strict separation witnesses on `ℝ`.
+
+## References
+
+* Yogesh Agarwal, Varun Jindal, *Set Convergences via bornology*, arXiv:2405.07705 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem gapDist_singleton_left (x : X) (B : Set X) :
   rcases B.eq_empty_or_nonempty with rfl | hB
   · simp
   · rw [gapDist_def, Set.image2_singleton_left]
-    exact (Metric.isGLB_infDist hB).csInf_eq (hB.image _)
+    exact (Metric.isGLB_infDist hB).sInf_eq
 
 /-- The gap distance from `A` to a singleton `{y}` equals `Metric.infDist y A`. -/
 theorem gapDist_singleton_right (A : Set X) (y : X) :

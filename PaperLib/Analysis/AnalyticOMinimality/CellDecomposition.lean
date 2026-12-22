@@ -321,15 +321,15 @@ private lemma exists_cellPartition_of_finite_fiber_on_cell {D : OMinimalStructur
                 (hWV huW) hgood
             exact ⟨δ, hδ, fun u' hu' ↦ hconst u' hu'.1⟩
           obtain ⟨r, hr⟩ := eq_const_of_locally_const_on_isConnected hWcell.isConnected hloc_card
-          have hord_def : ∀ i : Fin r, D.IsDefinableFun W (orderStat A' i.1) := fun i ↦
+          have hord_def : ∀ i : Fin r, D.IsDefinableFun W (orderStat A' i.val) := fun i ↦
             IsDefinableFun.orderStat hWcell.isDefinable hA'_def
-              (fun u hu ↦ hA'_fin u (hWV hu)) (fun u hu ↦ (hr u hu).ge) i.1 i.2
-          have hord_cont : ∀ i : Fin r, ContinuousOn (orderStat A' i.1) W := fun i u huW ↦ by
+              (fun u hu ↦ hA'_fin u (hWV hu)) (fun u hu ↦ (hr u hu).ge) i.val i.isLt
+          have hord_cont : ∀ i : Fin r, ContinuousOn (orderStat A' i.val) W := fun i u huW ↦ by
             have hgood : u ∉ badLocus V A' := Set.disjoint_left.mp hWdisj huW
             have hca := (locally_const_and_continuous_orderStat_of_notMem_badLocus hVo hA'_sub
-              hA'_fin (hWV huW) hgood).2 i.1 (by rw [hr u huW]; exact i.2)
+              hA'_fin (hWV huW) hgood).2 i.val (by rw [hr u huW]; exact i.isLt)
             exact hca.continuousWithinAt
-          let g : Fin r → (Fin n → ℝ) → ℝ := fun i x ↦ orderStat A' i.1 (τ.openProj x)
+          let g : Fin r → (Fin n → ℝ) → ℝ := fun i x ↦ orderStat A' i.val (τ.openProj x)
           refine ⟨{Ψ '' W}, fun C hC ↦ ?_, by simp, by simp, fun C hC ↦ ?_⟩
           · rw [Finset.mem_singleton.mp hC]; exact ⟨τW, hCW_cell⟩
           · rw [Finset.mem_singleton.mp hC]
@@ -341,10 +341,10 @@ private lemma exists_cellPartition_of_finite_fiber_on_cell {D : OMinimalStructur
             · exact (hord_cont i).comp τ.continuous_openProj.continuousOn hmaps
             · intro i j hij x hx
               obtain ⟨u, huW, rfl⟩ := hx
-              rw [show g i (Ψ u) = orderStat A' i.1 u by simp [g, (hΨ_in u (hWV huW)).2],
-                show g j (Ψ u) = orderStat A' j.1 u by simp [g, (hΨ_in u (hWV huW)).2]]
-              exact (nthElem_spec (hA'_fin u (hWV huW))).2.1 i.1 j.1 hij
-                (by rw [hr u huW]; exact j.2)
+              rw [show g i (Ψ u) = orderStat A' i.val u by simp [g, (hΨ_in u (hWV huW)).2],
+                show g j (Ψ u) = orderStat A' j.val u by simp [g, (hΨ_in u (hWV huW)).2]]
+              exact (nthElem_spec (hA'_fin u (hWV huW))).2.1 i.val j.val hij
+                (by rw [hr u huW]; exact j.isLt)
             · intro x hx
               obtain ⟨u, huW, rfl⟩ := hx
               have hfib := hA'_fiber u (hWV huW)
@@ -358,22 +358,23 @@ private lemma exists_cellPartition_of_finite_fiber_on_cell {D : OMinimalStructur
                 obtain ⟨i, hi, rfl⟩ := hcov y hy
                 exact ⟨⟨i, hi⟩, by simp [g, (hΨ_in u (hWV huW)).2]⟩
               · rintro ⟨i, rfl⟩
-                simpa [g, (hΨ_in u (hWV huW)).2] using hmem i.1 i.2
-      choose ℬW hℬW_cell hℬW_disj hℬW_cov hℬW_spec using fun W : 𝒟V ↦ hpiece W.1 W.2
+                simpa [g, (hΨ_in u (hWV huW)).2] using hmem i.val i.isLt
+      choose ℬW hℬW_cell hℬW_disj hℬW_cov hℬW_spec using fun W : 𝒟V ↦ hpiece W.val W.property
       let ℬ : Finset (Set (Fin n → ℝ)) := 𝒟V.attach.biUnion ℬW
-      have hΨ_disj : ∀ W₁ W₂ : 𝒟V, W₁ ≠ W₂ → Disjoint (Ψ '' W₁.1) (Ψ '' W₂.1) := by
+      have hΨ_disj : ∀ W₁ W₂ : 𝒟V, W₁ ≠ W₂ → Disjoint (Ψ '' W₁.val) (Ψ '' W₂.val) := by
         intro W₁ W₂ hne
         refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
         obtain ⟨u₁, hu₁, rfl⟩ := hz1
         obtain ⟨u₂, hu₂, hEq⟩ := hz2
         have hu_eq : u₁ = u₂ := by
-          have h1 := (hΨ_in u₁ ((Finset.mem_filter.mp W₁.2).2 hu₁)).2
-          have h2 := (hΨ_in u₂ ((Finset.mem_filter.mp W₂.2).2 hu₂)).2
+          have h1 := (hΨ_in u₁ ((Finset.mem_filter.mp W₁.property).2 hu₁)).2
+          have h2 := (hΨ_in u₂ ((Finset.mem_filter.mp W₂.property).2 hu₂)).2
           rw [← h1, ← h2, hEq]
         subst hu_eq
-        have hWne : W₁.1 ≠ W₂.1 := fun h ↦ hne (Subtype.ext h)
+        have hWne : W₁.val ≠ W₂.val := fun h ↦ hne (Subtype.ext h)
         exact Set.disjoint_left.mp
-          (h𝒟.2.1 (Finset.mem_filter.mp W₁.2).1 (Finset.mem_filter.mp W₂.2).1 hWne) hu₁ hu₂
+          (h𝒟.2.1 (Finset.mem_filter.mp W₁.property).1
+              (Finset.mem_filter.mp W₂.property).1 hWne) hu₁ hu₂
       refine ⟨ℬ, ?_, ?_, ?_, ?_⟩
       · intro C hC
         obtain ⟨W, _, hCW⟩ := Finset.mem_biUnion.mp hC
@@ -383,18 +384,18 @@ private lemma exists_cellPartition_of_finite_fiber_on_cell {D : OMinimalStructur
         obtain ⟨W₂, _, hC₂W⟩ := Finset.mem_biUnion.mp hC₂
         by_cases hW : W₁ = W₂
         · subst hW; exact hℬW_disj W₁ hC₁W hC₂W hne
-        · have hsub1 : C₁ ⊆ Ψ '' W₁.1 :=
+        · have hsub1 : C₁ ⊆ Ψ '' W₁.val :=
             hℬW_cov W₁ ▸ Set.subset_biUnion_of_mem (u := fun C ↦ C) hC₁W
-          have hsub2 : C₂ ⊆ Ψ '' W₂.1 :=
+          have hsub2 : C₂ ⊆ Ψ '' W₂.val :=
             hℬW_cov W₂ ▸ Set.subset_biUnion_of_mem (u := fun C ↦ C) hC₂W
           exact (hΨ_disj W₁ W₂ hW).mono hsub1 hsub2
       · ext x
         simp only [ℬ, Set.mem_iUnion, exists_prop, Finset.mem_biUnion, Finset.mem_attach, true_and]
         constructor
         · rintro ⟨C, ⟨W, hCW⟩, hxC⟩
-          have hxΨ : x ∈ Ψ '' W.1 := hℬW_cov W ▸ Set.mem_biUnion hCW hxC
+          have hxΨ : x ∈ Ψ '' W.val := hℬW_cov W ▸ Set.mem_biUnion hCW hxC
           obtain ⟨u, huW, rfl⟩ := hxΨ
-          exact (hΨ_in u ((Finset.mem_filter.mp W.2).2 huW)).1
+          exact (hΨ_in u ((Finset.mem_filter.mp W.property).2 huW)).1
         · intro hxB
           have huV : τ.openProj x ∈ V := ⟨x, hxB, rfl⟩
           rw [← h𝒟V_cov] at huV
@@ -633,7 +634,7 @@ private lemma cellPartition_succ {D : OMinimalStructure} {n : ℕ}
         · refine Or.inr (Set.disjoint_left.mpr fun z ⟨hzC, hzB'⟩ hzA ↦ ?_)
           exact Set.disjoint_left.mp hdisjS hzB'
             ⟨z (Fin.last n), by rwa [Fin.snoc_init_self], by rwa [Fin.snoc_init_self]⟩
-    choose 𝒞B h𝒞B_cell h𝒞B_disj h𝒞B_cov h𝒞B_compat using fun B : ℬ ↦ hover_B B.1 B.2
+    choose 𝒞B h𝒞B_cell h𝒞B_disj h𝒞B_cov h𝒞B_compat using fun B : ℬ ↦ hover_B B.val B.property
     let 𝒞₀ : Finset (Set (Fin (n + 1) → ℝ)) := ℬ.attach.biUnion 𝒞B
     refine ⟨𝒞₀, ?_, ?_, ?_, ?_⟩
     · intro C hC
@@ -644,23 +645,23 @@ private lemma cellPartition_succ {D : OMinimalStructure} {n : ℕ}
       obtain ⟨B₂, _, hC₂B⟩ := Finset.mem_biUnion.mp hC₂
       by_cases hB : B₁ = B₂
       · subst hB; exact h𝒞B_disj B₁ hC₁B hC₂B hne
-      · have hsub1 : C₁ ⊆ {z | Fin.init z ∈ B₁.1} :=
+      · have hsub1 : C₁ ⊆ {z | Fin.init z ∈ B₁.val} :=
           h𝒞B_cov B₁ ▸ Set.subset_biUnion_of_mem (u := fun C ↦ C) hC₁B
-        have hsub2 : C₂ ⊆ {z | Fin.init z ∈ B₂.1} :=
+        have hsub2 : C₂ ⊆ {z | Fin.init z ∈ B₂.val} :=
           h𝒞B_cov B₂ ▸ Set.subset_biUnion_of_mem (u := fun C ↦ C) hC₂B
         refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
-        have hBne : B₁.1 ≠ B₂.1 := fun h ↦ hB (Subtype.ext h)
-        exact Set.disjoint_left.mp (hℬ_disj B₁.2 B₂.2 hBne) (hsub1 hz1) (hsub2 hz2)
+        have hBne : B₁.val ≠ B₂.val := fun h ↦ hB (Subtype.ext h)
+        exact Set.disjoint_left.mp (hℬ_disj B₁.property B₂.property hBne) (hsub1 hz1) (hsub2 hz2)
     · ext z
       simp only [𝒞₀, Set.mem_iUnion, exists_prop, Finset.mem_biUnion, Finset.mem_attach, true_and,
         mem_ofPred_eq]
       constructor
       · rintro ⟨C, ⟨B, hCB⟩, hzC⟩
-        have hzB : Fin.init z ∈ B.1 := by
-          have hmem : z ∈ {w : Fin (n + 1) → ℝ | Fin.init w ∈ B.1} :=
+        have hzB : Fin.init z ∈ B.val := by
+          have hmem : z ∈ {w : Fin (n + 1) → ℝ | Fin.init w ∈ B.val} :=
             h𝒞B_cov B ▸ Set.mem_biUnion hCB hzC
           exact hmem
-        exact hℬ_cov ▸ Set.mem_biUnion B.2 hzB
+        exact hℬ_cov ▸ Set.mem_biUnion B.property hzB
       · intro hzB₀
         rw [← hℬ_cov] at hzB₀
         obtain ⟨B, hB, hzB⟩ := Set.mem_iUnion₂.mp hzB₀
@@ -670,7 +671,7 @@ private lemma cellPartition_succ {D : OMinimalStructure} {n : ℕ}
     · intro C hC A hA
       obtain ⟨B, _, hCB⟩ := Finset.mem_biUnion.mp hC
       exact h𝒞B_compat B C hCB A hA
-  choose 𝒞₀ h𝒞₀_cell h𝒞₀_disj h𝒞₀_cov h𝒞₀_compat using fun B₀ : 𝒟₀ ↦ hbase_step B₀.1 B₀.2
+  choose 𝒞₀ h𝒞₀_cell h𝒞₀_disj h𝒞₀_cov h𝒞₀_compat using fun B₀ : 𝒟₀ ↦ hbase_step B₀.val B₀.property
   let 𝒟 : Finset (Set (Fin (n + 1) → ℝ)) := 𝒟₀.attach.biUnion 𝒞₀
   refine ⟨𝒟, ⟨?_, ?_, ?_⟩, ?_⟩
   · intro C hC
@@ -681,13 +682,13 @@ private lemma cellPartition_succ {D : OMinimalStructure} {n : ℕ}
     obtain ⟨B₂, _, hC₂B⟩ := Finset.mem_biUnion.mp hC₂
     by_cases hB : B₁ = B₂
     · subst hB; exact h𝒞₀_disj B₁ hC₁B hC₂B hne
-    · have hsub1 : C₁ ⊆ {z | Fin.init z ∈ B₁.1} :=
+    · have hsub1 : C₁ ⊆ {z | Fin.init z ∈ B₁.val} :=
         h𝒞₀_cov B₁ ▸ Set.subset_biUnion_of_mem (u := fun C ↦ C) hC₁B
-      have hsub2 : C₂ ⊆ {z | Fin.init z ∈ B₂.1} :=
+      have hsub2 : C₂ ⊆ {z | Fin.init z ∈ B₂.val} :=
         h𝒞₀_cov B₂ ▸ Set.subset_biUnion_of_mem (u := fun C ↦ C) hC₂B
       refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
-      have hBne : B₁.1 ≠ B₂.1 := fun h ↦ hB (Subtype.ext h)
-      exact Set.disjoint_left.mp (h𝒟₀.2.1 B₁.2 B₂.2 hBne) (hsub1 hz1) (hsub2 hz2)
+      have hBne : B₁.val ≠ B₂.val := fun h ↦ hB (Subtype.ext h)
+      exact Set.disjoint_left.mp (h𝒟₀.2.1 B₁.property B₂.property hBne) (hsub1 hz1) (hsub2 hz2)
   · ext z
     simp only [𝒟, Set.mem_iUnion, exists_prop, Finset.mem_biUnion, Finset.mem_attach, true_and,
       mem_univ, iff_true]
@@ -1212,20 +1213,20 @@ theorem exists_cellPartition_continuous_on_cell {D : OMinimalStructure} {n : ℕ
             refine hcomp.congr fun x hx ↦ ?_
             obtain ⟨u, huW, rfl⟩ := hx
             simp [g, (hΨ_in u (hWV huW)).2]
-      choose 𝒞W h𝒞W_cell h𝒞W_disj h𝒞W_cov h𝒞W_cont using fun W : 𝒟V ↦ hpiece W.1 W.2
+      choose 𝒞W h𝒞W_cell h𝒞W_disj h𝒞W_cov h𝒞W_cont using fun W : 𝒟V ↦ hpiece W.val W.property
       let 𝒞 : Finset (Set (Fin n → ℝ)) := 𝒟V.attach.biUnion 𝒞W
-      have hΨ_disj : ∀ W₁ W₂ : 𝒟V, W₁ ≠ W₂ → Disjoint (Ψ '' W₁.1) (Ψ '' W₂.1) := by
+      have hΨ_disj : ∀ W₁ W₂ : 𝒟V, W₁ ≠ W₂ → Disjoint (Ψ '' W₁.val) (Ψ '' W₂.val) := by
         intro W₁ W₂ hne
         refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
         obtain ⟨u₁, hu₁, rfl⟩ := hz1
         obtain ⟨u₂, hu₂, hEq⟩ := hz2
         have hu_eq : u₁ = u₂ := by
-          have h1 := (hΨ_in u₁ ((Finset.mem_filter.mp W₁.2).2 hu₁)).2
-          have h2 := (hΨ_in u₂ ((Finset.mem_filter.mp W₂.2).2 hu₂)).2
+          have h1 := (hΨ_in u₁ ((Finset.mem_filter.mp W₁.property).2 hu₁)).2
+          have h2 := (hΨ_in u₂ ((Finset.mem_filter.mp W₂.property).2 hu₂)).2
           rw [← h1, ← h2, hEq]
         subst hu_eq
         exact Set.disjoint_left.mp
-          (h𝒟.2.1 (Finset.mem_filter.mp W₁.2).1 (Finset.mem_filter.mp W₂.2).1
+          (h𝒟.2.1 (Finset.mem_filter.mp W₁.property).1 (Finset.mem_filter.mp W₂.property).1
             fun h ↦ hne (Subtype.ext h)) hu₁ hu₂
       refine ⟨𝒞, ?_, ?_, ?_, ?_⟩
       · intro B hB; obtain ⟨W, _, hBW⟩ := Finset.mem_biUnion.mp hB; exact h𝒞W_cell W B hBW
@@ -1241,9 +1242,9 @@ theorem exists_cellPartition_continuous_on_cell {D : OMinimalStructure} {n : ℕ
         simp only [𝒞, Set.mem_iUnion, exists_prop, Finset.mem_biUnion, Finset.mem_attach, true_and]
         constructor
         · rintro ⟨B, ⟨W, hBW⟩, hxB⟩
-          have hxΨ : x ∈ Ψ '' W.1 := h𝒞W_cov W ▸ Set.mem_biUnion hBW hxB
+          have hxΨ : x ∈ Ψ '' W.val := h𝒞W_cov W ▸ Set.mem_biUnion hBW hxB
           obtain ⟨u, huW, rfl⟩ := hxΨ
-          exact (hΨ_in u ((Finset.mem_filter.mp W.2).2 huW)).1
+          exact (hΨ_in u ((Finset.mem_filter.mp W.property).2 huW)).1
         · intro hxC
           have huV : τ.openProj x ∈ V := ⟨x, hxC, rfl⟩
           rw [← h𝒟V_cov] at huV
@@ -1295,7 +1296,7 @@ theorem exists_cellPartition_continuous_fin {D : OMinimalStructure} {n m : ℕ}
         exact ⟨𝒞, h1, h2, h3, fun B hB _ ↦ h4 B hB⟩
       · refine ⟨{C}, fun B hB ↦ ?_, by simp, by simp, fun _ _ h ↦ absurd h hsub⟩
         rw [Finset.mem_singleton.mp hB]; exact h𝒟₀.1 C hC
-    choose 𝒞 h𝒞_cell h𝒞_disj h𝒞_cov h𝒞_cont using fun C : 𝒟₀ ↦ hrefine C.1 C.2
+    choose 𝒞 h𝒞_cell h𝒞_disj h𝒞_cov h𝒞_cont using fun C : 𝒟₀ ↦ hrefine C.val C.property
     let 𝒟 : Finset (Set (Fin n → ℝ)) := 𝒟₀.attach.biUnion 𝒞
     refine ⟨𝒟, ⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩
     · intro B hB; obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB; exact h𝒞_cell C B hBC
@@ -1304,7 +1305,7 @@ theorem exists_cellPartition_continuous_fin {D : OMinimalStructure} {n m : ℕ}
       obtain ⟨C₂, _, hB₂C⟩ := Finset.mem_biUnion.mp hB₂
       by_cases hC : C₁ = C₂
       · subst hC; exact h𝒞_disj C₁ hB₁C hB₂C hne
-      · exact (h𝒟₀.2.1 C₁.2 C₂.2 fun h ↦ hC (Subtype.ext h)).mono
+      · exact (h𝒟₀.2.1 C₁.property C₂.property fun h ↦ hC (Subtype.ext h)).mono
           (h𝒞_cov C₁ ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hB₁C)
           (h𝒞_cov C₂ ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hB₂C)
     · ext x
@@ -1317,36 +1318,37 @@ theorem exists_cellPartition_continuous_fin {D : OMinimalStructure} {n m : ℕ}
       exact ⟨B, ⟨⟨C, hC⟩, hBC⟩, hxB⟩
     · intro B hB A hA
       obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB
-      have hsub : B ⊆ C.1 := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
-      rcases hcompat₀ C.1 C.2 A (Finset.mem_insert_of_mem hA) with hCA | hdisj
+      have hsub : B ⊆ C.val := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
+      rcases hcompat₀ C.val C.property A (Finset.mem_insert_of_mem hA) with hCA | hdisj
       · exact Or.inl (hsub.trans hCA)
       · exact Or.inr (hdisj.mono_left hsub)
     · intro B hB j
       obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB
-      have hsub : B ⊆ C.1 := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
+      have hsub : B ⊆ C.val := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
       refine Fin.lastCases ?_ (fun i ↦ ?_) j
-      · rcases hcompat₀ C.1 C.2 (U (Fin.last m)) (Finset.mem_insert_self _ _) with hCU | hdisj
+      · rcases hcompat₀ C.val C.property (U (Fin.last m))
+          (Finset.mem_insert_self _ _) with hCU | hdisj
         · exact Or.inl (hsub.trans hCU)
         · exact Or.inr (hdisj.mono_left hsub)
-      · rcases hU₀ C.1 C.2 i with hCU | hdisj
+      · rcases hU₀ C.val C.property i with hCU | hdisj
         · exact Or.inl (hsub.trans hCU)
         · exact Or.inr (hdisj.mono_left hsub)
     · intro B hB j hBU
       obtain ⟨C, _, hBC⟩ := Finset.mem_biUnion.mp hB
-      have hsub : B ⊆ C.1 := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
+      have hsub : B ⊆ C.val := h𝒞_cov C ▸ Set.subset_biUnion_of_mem (u := fun B ↦ B) hBC
       obtain ⟨_, hBcell⟩ := h𝒞_cell C B hBC
       obtain ⟨x₀, hx₀⟩ := hBcell.nonempty
       refine Fin.lastCases (fun hBU' ↦ ?_) (fun i hBU' ↦ ?_) j hBU
-      · have hCU : C.1 ⊆ U (Fin.last m) := by
-          rcases hcompat₀ C.1 C.2 (U (Fin.last m)) (Finset.mem_insert_self _ _) with h | hd
+      · have hCU : C.val ⊆ U (Fin.last m) := by
+          rcases hcompat₀ C.val C.property (U (Fin.last m)) (Finset.mem_insert_self _ _) with h | hd
           · exact h
           · exact False.elim (Set.disjoint_left.mp hd (hsub hx₀) (hBU' hx₀))
         exact h𝒞_cont C B hBC hCU
-      · have hCU : C.1 ⊆ U i.castSucc := by
-          rcases hU₀ C.1 C.2 i with h | hd
+      · have hCU : C.val ⊆ U i.castSucc := by
+          rcases hU₀ C.val C.property i with h | hd
           · exact h
           · exact False.elim (Set.disjoint_left.mp hd (hsub hx₀) (hBU' hx₀))
-        exact (hcont₀ C.1 C.2 i hCU).mono hsub
+        exact (hcont₀ C.val C.property i hCU).mono hsub
 
 /-- **O-Minimal `C⁰` Cell Decomposition Theorem (Sets + Single Function)**. -/
 theorem exists_cellPartition_continuous {D : OMinimalStructure} {n : ℕ}

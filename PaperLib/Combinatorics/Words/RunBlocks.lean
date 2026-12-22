@@ -33,6 +33,11 @@ equality, maximal contiguous `b`-run block sequences and classical run statistic
 - `List.OrderKToken`, `List.reconstructOrderK`, `List.encodeOrderK`, `List.orderKTokenEquiv`,
   `List.FinishesRthRunAtEnd`, `List.finishesRthRunAtEnd_iff_exists_orderKTokens`,
   `List.finishesRthRunAtEnd_iff_existsUnique_orderKTokens`.
+
+## References
+
+* Jungtaek Oh, *Distribution of runs and patterns in four state trials*, arXiv:2211.00774 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ lemma wordsWithCount_def (s : Finset α) (c : α → ℕ) :
     exact ⟨fun x hx ↦ by obtain ⟨i, rfl⟩ := mem_ofFn.mp hx; exact hf i, hcnt⟩
   · have hlen : L.length = ∑ a ∈ s, c a :=
       (length_eq_sum_count_of_mem hmem).trans (Finset.sum_congr rfl hcnt)
-    exact ⟨⟨fun i ↦ L[i.1]'(by omega), Fintype.mem_piFinset.mpr fun _ ↦ hmem _ (getElem_mem _),
+    exact ⟨⟨fun i ↦ L[i.val]'(by omega), Fintype.mem_piFinset.mpr fun _ ↦ hmem _ (getElem_mem _),
       ext_getElem (by simp [hlen]) fun _ _ _ ↦ by simp⟩, hcnt⟩
 
 /-- Every word in `wordsWithCount s c` has length `∑ a ∈ s, c a`. -/
@@ -159,7 +164,7 @@ private lemma card_fin_succ_eq {n : ℕ} (P : Finset (Fin (n + 1))) :
   rw [Finset.card_union_of_disjoint hdisj, Finset.card_map]; split_ifs <;> simp
 
 private def posFinset (a : α) (n : ℕ) (L : List α) : Finset (Fin n) :=
-  Finset.univ.filter fun j : Fin n ↦ L[j.1]? = some a
+  Finset.univ.filter fun j : Fin n ↦ L[j.val]? = some a
 
 private lemma zero_mem_posFinset_cons (a x : α) (n : ℕ) (xs : List α) :
     (0 : Fin (n + 1)) ∈ posFinset a (n + 1) (x :: xs) ↔ x = a := by simp [posFinset]
@@ -775,11 +780,11 @@ variable {α : Type*}
 /-- Reconstructs a finite word over `α` from separator-terminated `b`-run tokens `(r, ⟨a, ha⟩)`
 (each encoding `replicate r b ++ [a]`) followed by a trailing block `replicate i b`. -/
 def reconstructFromTokens (b : α) (tokens : List (ℕ × {a : α // a ≠ b})) (i : ℕ) : List α :=
-  (tokens.flatMap fun p ↦ replicate p.1 b ++ [p.2.1]) ++ replicate i b
+  (tokens.flatMap fun p ↦ replicate p.1 b ++ [p.2.val]) ++ replicate i b
 
 lemma reconstructFromTokens_def (b : α) (tokens : List (ℕ × {a : α // a ≠ b})) (i : ℕ) :
     reconstructFromTokens b tokens i =
-      (tokens.flatMap fun p ↦ replicate p.1 b ++ [p.2.1]) ++ replicate i b := rfl
+      (tokens.flatMap fun p ↦ replicate p.1 b ++ [p.2.val]) ++ replicate i b := rfl
 
 @[simp, grind =] lemma reconstructFromTokens_nil (b : α) (i : ℕ) :
     reconstructFromTokens b [] i = replicate i b := rfl
@@ -787,7 +792,7 @@ lemma reconstructFromTokens_def (b : α) (tokens : List (ℕ × {a : α // a ≠
 @[simp, grind =] lemma reconstructFromTokens_cons (b : α) (p : ℕ × {a : α // a ≠ b})
     (tokens : List (ℕ × {a : α // a ≠ b})) (i : ℕ) :
     reconstructFromTokens b (p :: tokens) i =
-      replicate p.1 b ++ p.2.1 :: reconstructFromTokens b tokens i := by
+      replicate p.1 b ++ p.2.val :: reconstructFromTokens b tokens i := by
   simp [reconstructFromTokens, append_assoc]
 
 /-- Exact word length of `reconstructFromTokens b tokens i`. -/
@@ -919,13 +924,13 @@ def separatorTokenEquiv (b : α) : List α ≃ List (ℕ × {a : α // a ≠ b})
 /-- Multiplicity of any non-`b` symbol `a ≠ b` in `reconstructFromTokens b tokens i`. -/
 theorem count_ne_reconstructFromTokens {a b : α} (ha : a ≠ b)
     (tokens : List (ℕ × {x : α // x ≠ b})) (i : ℕ) :
-    (reconstructFromTokens b tokens i).count a = (tokens.filter fun p ↦ p.2.1 = a).length := by
+    (reconstructFromTokens b tokens i).count a = (tokens.filter fun p ↦ p.2.val = a).length := by
   induction tokens with
   | nil => simp [count_replicate, ha.symm]
   | cons p ts ih =>
     simp only [reconstructFromTokens_cons, count_append, count_replicate, beq_iff_eq, ha.symm,
       ↓reduceIte, Nat.zero_add, filter_cons]
-    by_cases hpa : p.2.1 = a
+    by_cases hpa : p.2.val = a
     · simp [hpa, ih, Nat.add_comm]
     · simp [count_cons_of_ne hpa, hpa, ih]
 
@@ -937,7 +942,7 @@ theorem count_ne_reconstructFromTokens_product {a b : α} (ha : a ≠ b)
     (htok : tokens ∈ wordsWithCount (T ×ˢ U) c) (i : ℕ) :
     (reconstructFromTokens b tokens i).count a = ∑ r ∈ T, c (r, ⟨a, ha⟩) := by
   rw [count_ne_reconstructFromTokens ha,
-    length_filter_of_mem_wordsWithCount (fun p ↦ decide (p.2.1 = a)) htok]
+    length_filter_of_mem_wordsWithCount (fun p ↦ decide (p.2.val = a)) htok]
   refine Finset.sum_bij (fun p _ ↦ p.1)
     (fun p hp ↦ (Finset.mem_product.mp (Finset.mem_filter.mp hp).1).1)
     (fun p₁ hp₁ p₂ hp₂ heq ↦ Prod.ext heq (Subtype.ext
@@ -957,7 +962,7 @@ theorem count_ne_reconstructFromTokens_product {a b : α} (ha : a ≠ b)
   | nil => simp
   | cons p ts ih =>
     simp only [reconstructFromTokens_cons, count_append, count_replicate_self,
-      count_cons_of_ne p.2.2, ih, map_cons, sum_cons]; omega
+      count_cons_of_ne p.2.property, ih, map_cons, sum_cons]; omega
 
 /-- Exact run-block sequence `runsOf b` of `reconstructFromTokens b tokens i`. -/
 theorem runsOf_reconstructFromTokens (b : α) (tokens : List (ℕ × {x : α // x ≠ b})) (i : ℕ) :
@@ -972,8 +977,8 @@ theorem runsOf_reconstructFromTokens (b : α) (tokens : List (ℕ × {x : α // 
   | cons p ts ih =>
     rw [reconstructFromTokens_cons, filterMap_cons]
     rcases Nat.eq_zero_or_pos p.1 with hp0 | hp_pos
-    · simp [hp0, runsOf_cons_of_ne p.2.2, ih]
-    · simp [hp_pos.ne', runsOf_replicate_append_cons_of_ne hp_pos p.2.2, ih]
+    · simp [hp0, runsOf_cons_of_ne p.2.property, ih]
+    · simp [hp_pos.ne', runsOf_replicate_append_cons_of_ne hp_pos p.2.property, ih]
 
 /-- Token-level formula for Mood's exact-length run count (`0 < k`). -/
 theorem exactRunCount_reconstructFromTokens {b : α} {k : ℕ} (hk : 0 < k)
@@ -1044,16 +1049,18 @@ abbrev OrderKToken (α : Type*) (b : α) (k : ℕ) : Type _ := Option (Fin k × 
 /-- Reconstructs a finite word over `α` from order-`k` split-block tokens `tokens` and a residual
 trailing block `replicate i.1 b` (`i : Fin k`). -/
 def reconstructOrderK (b : α) {k : ℕ} (tokens : List (OrderKToken α b k)) (i : Fin k) : List α :=
-  (tokens.flatMap fun | none => replicate k b | some (rem, a) => replicate rem.1 b ++ [a.1]) ++
-    replicate i.1 b
+  (tokens.flatMap fun | none => replicate k b | some (rem, a) => replicate rem.val b ++ [a.val]) ++
+    replicate i.val b
 
 lemma reconstructOrderK_def (b : α) {k : ℕ} (tokens : List (OrderKToken α b k)) (i : Fin k) :
     reconstructOrderK b tokens i =
-      (tokens.flatMap fun | none => replicate k b | some (rem, a) => replicate rem.1 b ++ [a.1]) ++
-        replicate i.1 b := rfl
+      (tokens.flatMap fun
+        | none => replicate k b
+        | some (rem, a) => replicate rem.val b ++ [a.val]) ++
+        replicate i.val b := rfl
 
 @[simp, grind =] lemma reconstructOrderK_nil (b : α) {k : ℕ} (i : Fin k) :
-    reconstructOrderK b [] i = replicate i.1 b := rfl
+    reconstructOrderK b [] i = replicate i.val b := rfl
 
 @[simp, grind =] lemma reconstructOrderK_cons_none (b : α) {k : ℕ}
     (tokens : List (OrderKToken α b k)) (i : Fin k) :
@@ -1063,7 +1070,7 @@ lemma reconstructOrderK_def (b : α) {k : ℕ} (tokens : List (OrderKToken α b 
 @[simp, grind =] lemma reconstructOrderK_cons_some (b : α) {k : ℕ} (rem : Fin k)
     (a : {x : α // x ≠ b}) (tokens : List (OrderKToken α b k)) (i : Fin k) :
     reconstructOrderK b (some (rem, a) :: tokens) i =
-      replicate rem.1 b ++ a.1 :: reconstructOrderK b tokens i := by
+      replicate rem.val b ++ a.val :: reconstructOrderK b tokens i := by
   simp [reconstructOrderK, append_assoc]
 
 lemma reconstructOrderK_append (b : α) {k : ℕ} (hk : 0 < k)
@@ -1086,7 +1093,7 @@ private lemma reconstructOrderK_replicate_none (b : α) {k : ℕ} (q : ℕ)
 @[simp, grind =] theorem length_reconstructOrderK (b : α) {k : ℕ}
     (tokens : List (OrderKToken α b k)) (i : Fin k) :
     (reconstructOrderK b tokens i).length =
-      (tokens.map (Option.elim · k fun p ↦ p.1.1 + 1)).sum + i.1 := by
+      (tokens.map (Option.elim · k fun p ↦ p.1.val + 1)).sum + i.val := by
   induction tokens with
   | nil => simp
   | cons t ts ih =>
@@ -1175,19 +1182,20 @@ private lemma encodeOrderK_replicate_append (b : α) {k : ℕ} (hk : 0 < k) (w :
     (tokens : List (OrderKToken α b k)) (i : Fin k) :
     encodeOrderK b hk (reconstructOrderK b tokens i) = (tokens, i) := by
   induction tokens with
-  | nil => simp [encodeOrderK, Nat.div_eq_of_lt i.2, Nat.mod_eq_of_lt i.2]
+  | nil => simp [encodeOrderK, Nat.div_eq_of_lt i.isLt, Nat.mod_eq_of_lt i.isLt]
   | cons t ts ih =>
     cases t with
     | none => rw [reconstructOrderK_cons_none, encodeOrderK_replicate_append b hk, ih]
     | some pa =>
       rcases pa with ⟨rem, ⟨a, ha⟩⟩; rw [reconstructOrderK_cons_some]
-      have h1 := separatorTokens_replicate_append_cons_of_ne ha rem.1 (reconstructOrderK b ts i)
-      have h2 := trailingRun_append_cons_of_ne ha (replicate rem.1 b) (reconstructOrderK b ts i)
-      have hfin : (⟨rem.1 % k, Nat.mod_lt rem.1 hk⟩ : Fin k) = rem := by
-        ext; exact Nat.mod_eq_of_lt rem.2
+      have h1 := separatorTokens_replicate_append_cons_of_ne ha rem.val (reconstructOrderK b ts i)
+      have h2 := trailingRun_append_cons_of_ne ha (replicate rem.val b) (reconstructOrderK b ts i)
+      have hfin : (⟨rem.val % k, Nat.mod_lt rem.val hk⟩ : Fin k) = rem := by
+        ext; exact Nat.mod_eq_of_lt rem.isLt
       have heq := ih; rw [encodeOrderK_def] at heq ⊢
       rw [h1, h2, flatMap_cons]; dsimp only
-      rw [Nat.div_eq_of_lt rem.2, hfin, replicate_zero, nil_append, singleton_append, cons_append]
+      rw [Nat.div_eq_of_lt rem.isLt, hfin, replicate_zero, nil_append, singleton_append,
+        cons_append]
       obtain ⟨heq₁, heq₂⟩ := Prod.mk.inj heq
       exact Prod.ext (congrArg (some (rem, ⟨a, ha⟩) :: ·) heq₁) heq₂
 
@@ -1213,7 +1221,7 @@ theorem count_ne_reconstructOrderK {a b : α} (ha : a ≠ b) {k : ℕ}
     (reconstructOrderK b tokens i).count a =
       (tokens.filter fun t ↦ match t with
         | none => false
-        | some (_, x) => x.1 = a).length := by
+        | some (_, x) => x.val = a).length := by
   induction tokens with
   | nil => simp [count_replicate, ha.symm]
   | cons t ts ih =>
@@ -1223,7 +1231,7 @@ theorem count_ne_reconstructOrderK {a b : α} (ha : a ≠ b) {k : ℕ}
       rcases pa with ⟨rem, x⟩
       simp only [reconstructOrderK_cons_some, count_append, count_replicate, beq_iff_eq, ha.symm,
         ↓reduceIte, Nat.zero_add, filter_cons]
-      by_cases hxa : x.1 = a
+      by_cases hxa : x.val = a
       · simp [hxa, ih, Nat.add_comm]
       · simp [count_cons_of_ne hxa, hxa, ih]
 
@@ -1231,7 +1239,7 @@ theorem count_ne_reconstructOrderK {a b : α} (ha : a ≠ b) {k : ℕ}
 @[simp, grind =] theorem count_self_reconstructOrderK (b : α) {k : ℕ}
     (tokens : List (OrderKToken α b k)) (i : Fin k) :
     (reconstructOrderK b tokens i).count b =
-      (tokens.map (Option.elim · k fun p ↦ p.1.1)).sum + i.1 := by
+      (tokens.map (Option.elim · k fun p ↦ p.1.val)).sum + i.val := by
   induction tokens with
   | nil => simp
   | cons t ts ih =>
@@ -1240,7 +1248,7 @@ theorem count_ne_reconstructOrderK {a b : α} (ha : a ≠ b) {k : ℕ}
     | some pa =>
       rcases pa with ⟨rem, x⟩
       simp only [reconstructOrderK_cons_some, count_append, count_replicate_self,
-        count_cons_of_ne x.2, ih, map_cons, Option.elim_some, sum_cons]; omega
+        count_cons_of_ne x.property, ih, map_cons, Option.elim_some, sum_cons]; omega
 
 /-- Under the order-`k` split-block factorization, Feller's nonoverlapping order-`k` run count
 equals the multiplicity `tokens.count none` of the pure block token `none`. -/
@@ -1249,7 +1257,7 @@ equals the multiplicity `tokens.count none` of the pure block token `none`. -/
     nonoverlapRunCount b k (reconstructOrderK b tokens i) = tokens.count none := by
   have hk : 0 < k := i.pos
   induction tokens with
-  | nil => simp [Nat.div_eq_of_lt i.2]
+  | nil => simp [Nat.div_eq_of_lt i.isLt]
   | cons t ts ih =>
     cases t with
     | none =>
@@ -1257,8 +1265,8 @@ equals the multiplicity `tokens.count none` of the pure block token `none`. -/
         count_cons_self, Nat.add_comm]
     | some pa =>
       rcases pa with ⟨rem, a⟩
-      rw [reconstructOrderK_cons_some, nonoverlapRunCount_replicate_append_cons_of_ne a.2,
-        Nat.div_eq_of_lt rem.2, Nat.zero_add, ih, count_cons_of_ne (Option.some_ne_none _)]
+      rw [reconstructOrderK_cons_some, nonoverlapRunCount_replicate_append_cons_of_ne a.property,
+        Nat.div_eq_of_lt rem.isLt, Nat.zero_add, ih, count_cons_of_ne (Option.some_ne_none _)]
 
 /-- Predicate asserting that the finite word `w` completes its `r`-th nonoverlapping order-`k`
 `b`-run at its final letter: `nonoverlapRunCount b k w = r`, and every proper prefix `u <+: w`
@@ -1277,11 +1285,12 @@ instance instDecidableFinishesRthRunAtEnd (b : α) (k r : ℕ) (w : List α) :
     Decidable (FinishesRthRunAtEnd b k r w) :=
   decidable_of_iff
     (nonoverlapRunCount b k w = r ∧
-      ∀ j : Fin w.length, nonoverlapRunCount b k (w.take j.1) < r)
+      ∀ j : Fin w.length, nonoverlapRunCount b k (w.take j.val) < r)
     ⟨fun ⟨hrw, hpref⟩ ↦ ⟨hrw, fun u hu hlt ↦ by
       simpa [take_length_of_prefix hu] using hpref ⟨u.length, hlt⟩⟩,
     fun ⟨hrw, hpref⟩ ↦ ⟨hrw, fun j ↦
-      hpref (w.take j.1) (take_prefix j.1 w) (by rw [length_take_of_le j.2.le]; exact j.2)⟩⟩
+      hpref (w.take j.val) (take_prefix j.val w)
+        (by rw [length_take_of_le j.isLt.le]; exact j.isLt)⟩⟩
 
 /-- Waiting-time prefix characterization: for `0 < k` and `0 < r`, a word `w` finishes its `r`-th
 nonoverlapping order-`k` `b`-run at its last letter iff `w` reconstructs from `tokens ++ [none]`
@@ -1300,10 +1309,10 @@ theorem finishesRthRunAtEnd_iff_exists_orderKTokens (b : α) {k r : ℕ}
       rw [← nonoverlapRunCount_reconstructOrderK b enc.1 enc.2, ← hw, hcnt]
     have hi0 : enc.2 = ⟨0, hk⟩ := by
       ext; by_contra hi_ne
-      have hi_pos : 0 < enc.2.1 := Nat.pos_of_ne_zero hi_ne
-      have hu_eq : w = reconstructOrderK b enc.1 ⟨0, hk⟩ ++ replicate enc.2.1 b := by
+      have hi_pos : 0 < enc.2.val := Nat.pos_of_ne_zero hi_ne
+      have hu_eq : w = reconstructOrderK b enc.1 ⟨0, hk⟩ ++ replicate enc.2.val b := by
         simpa [reconstructOrderK] using hw
-      have hu_pref : reconstructOrderK b enc.1 ⟨0, hk⟩ <+: w := ⟨replicate enc.2.1 b, hu_eq.symm⟩
+      have hu_pref : reconstructOrderK b enc.1 ⟨0, hk⟩ <+: w := ⟨replicate enc.2.val b, hu_eq.symm⟩
       have hu_len : (reconstructOrderK b enc.1 ⟨0, hk⟩).length < w.length := by
         conv_rhs => rw [hu_eq]
         rw [length_append, length_replicate]; omega
@@ -1320,10 +1329,10 @@ theorem finishesRthRunAtEnd_iff_exists_orderKTokens (b : α) {k r : ℕ}
       | none => rfl
       | some pa =>
         rcases pa with ⟨rem, a⟩
-        have hw' : w = reconstructOrderK b tokens rem ++ [a.1] := by
+        have hw' : w = reconstructOrderK b tokens rem ++ [a.val] := by
           rw [hw, hsplit, hi0, reconstructOrderK_append b hk]
           simp [reconstructOrderK, append_assoc]
-        have hu_pref : reconstructOrderK b tokens rem <+: w := ⟨[a.1], hw'.symm⟩
+        have hu_pref : reconstructOrderK b tokens rem <+: w := ⟨[a.val], hw'.symm⟩
         have hu_len : (reconstructOrderK b tokens rem).length < w.length := by
           conv_rhs => rw [hw']
           rw [length_append, length_singleton]; omega

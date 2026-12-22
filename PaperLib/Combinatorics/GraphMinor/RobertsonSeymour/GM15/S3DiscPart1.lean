@@ -87,19 +87,19 @@ theorem IsOArc.isPreconnected_sdiff_of_ncard_le_one {F A : Set S} (hF : IsOArc F
     rw [hx₀]
     obtain ⟨φ⟩ := id hF
     let w₀ : Circle := φ.symm ⟨x₀, hx₀F⟩
-    have himg : F \ {x₀} = (fun w : Circle => (φ w).1) '' ((univ : Set Circle) \ {w₀}) := by
+    have himg : F \ {x₀} = (fun w : Circle => (φ w).val) '' ((univ : Set Circle) \ {w₀}) := by
       ext x
       constructor
       · rintro ⟨hxF, hne⟩
         refine ⟨φ.symm ⟨x, hxF⟩, ⟨mem_univ _, fun h => hne ?_⟩, ?_⟩
-        · have h' := congrArg (fun z : Circle => (φ z).1) (mem_singleton_iff.mp h)
+        · have h' := congrArg (fun z : Circle => (φ z).val) (mem_singleton_iff.mp h)
           simp only [w₀, Homeomorph.apply_symm_apply] at h'
           exact mem_singleton_iff.mpr h'
-        · change (φ (φ.symm ⟨x, hxF⟩)).1 = x
+        · change (φ (φ.symm ⟨x, hxF⟩)).val = x
           rw [Homeomorph.apply_symm_apply]
       · rintro ⟨w, ⟨-, hw⟩, rfl⟩
-        refine ⟨(φ w).2, fun h => hw ?_⟩
-        have hw_eq : (φ w).1 = x₀ := mem_singleton_iff.mp h
+        refine ⟨(φ w).property, fun h => hw ?_⟩
+        have hw_eq : (φ w).val = x₀ := mem_singleton_iff.mp h
         apply mem_singleton_iff.mpr
         apply φ.injective
         change φ w = φ (φ.symm ⟨x₀, hx₀F⟩)
@@ -107,7 +107,7 @@ theorem IsOArc.isPreconnected_sdiff_of_ncard_le_one {F A : Set S} (hF : IsOArc F
         exact Subtype.ext hw_eq
     rw [himg]
     exact (isPreconnected_circle_compl_singleton w₀).image _
-      (continuous_subtype_val.comp φ.continuous).continuousOn
+      (continuous_subtypeVal.comp φ.continuous).continuousOn
 
 /-- If `Λ` is an open disc in a connected surface `S` with `Disjoint (closure Λ) (bd S)`,
 `IsOArc (closure Λ \ Λ)`, and `(closure Λ)ᶜ.Nonempty`, then every point of `closure Λ \ Λ` lies in
@@ -121,7 +121,7 @@ theorem closure_disc_of_compl_nonempty [ConnectedSpace S] (hS : IsSurface S)
   have ht2 : T2Space S := hS.2.1
   have hΛo : IsOpen Λ := hΛ.1
   obtain ⟨φ₀⟩ := id hF
-  have hneΛ : (closure Λ).Nonempty := ⟨(φ₀ 1).1, (φ₀ 1).2.1⟩
+  have hneΛ : (closure Λ).Nonempty := ⟨(φ₀ 1).val, (φ₀ 1).property.1⟩
   have hfr_ne : (frontier (closure Λ)).Nonempty := by
     by_contra hfr_emp
     have hclop : IsClopen (closure Λ) :=
@@ -421,20 +421,22 @@ theorem isClosedDisc_closure_of_region_tangle [ConnectedSpace S] (hS : IsClosedS
   exact ⟨hout, hCD, hdiscBd, hsubBd_cl, hdiscInt⟩
 
 private lemma isManifoldPoint_of_open_nhd {A B U : Set S} (hU : IsOpen U)
-    (hUA : A ∩ U = B ∩ U) {x : ↥A} (hxU : x.1 ∈ U) (hxB : x.1 ∈ B)
-    (hm : IsManifoldPoint (⟨x.1, hxB⟩ : ↥B)) : IsManifoldPoint x := by
-  have hUA' : IsOpen (Subtype.val ⁻¹' U : Set ↥A) := hU.preimage continuous_subtype_val
-  have hUB' : IsOpen (Subtype.val ⁻¹' U : Set ↥B) := hU.preimage continuous_subtype_val
+    (hUA : A ∩ U = B ∩ U) {x : ↥A} (hxU : x.val ∈ U) (hxB : x.val ∈ B)
+    (hm : IsManifoldPoint (⟨x.val, hxB⟩ : ↥B)) : IsManifoldPoint x := by
+  have hUA' : IsOpen (Subtype.val ⁻¹' U : Set ↥A) := hU.preimage continuous_subtypeVal
+  have hUB' : IsOpen (Subtype.val ⁻¹' U : Set ↥B) := hU.preimage continuous_subtypeVal
   let e : ↥(Subtype.val ⁻¹' U : Set ↥A) ≃ₜ ↥(Subtype.val ⁻¹' U : Set ↥B) :=
-    { toFun := fun z => ⟨⟨z.1.1, ((Set.ext_iff.mp hUA z.1.1).mp ⟨z.1.2, z.2⟩).1⟩, z.2⟩
-      invFun := fun z => ⟨⟨z.1.1, ((Set.ext_iff.mp hUA z.1.1).mpr ⟨z.1.2, z.2⟩).1⟩, z.2⟩
+    { toFun := fun z => ⟨⟨z.val.val,
+        ((Set.ext_iff.mp hUA z.val.val).mp ⟨z.val.property, z.property⟩).1⟩, z.property⟩
+      invFun := fun z => ⟨⟨z.val.val,
+          ((Set.ext_iff.mp hUA z.val.val).mpr ⟨z.val.property, z.property⟩).1⟩, z.property⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl
       continuous_toFun := Continuous.subtype_mk
-        (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _) _
+        (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _) _
       continuous_invFun := Continuous.subtype_mk
-        (Continuous.subtype_mk (continuous_subtype_val.comp continuous_subtype_val) _) _ }
-  have h1 : IsManifoldPoint (⟨⟨x.1, hxB⟩, hxU⟩ : ↥(Subtype.val ⁻¹' U : Set ↥B)) :=
+        (Continuous.subtype_mk (continuous_subtypeVal.comp continuous_subtypeVal) _) _ }
+  have h1 : IsManifoldPoint (⟨⟨x.val, hxB⟩, hxU⟩ : ↥(Subtype.val ⁻¹' U : Set ↥B)) :=
     isManifoldPoint_sub hUB' hm
   have h2 : IsManifoldPoint (⟨x, hxU⟩ : ↥(Subtype.val ⁻¹' U : Set ↥A)) :=
     (isManifoldPoint_iff_of_isOpenEmbedding e.isOpenEmbedding).mp h1
@@ -468,7 +470,7 @@ theorem compl_open_isSurface [ConnectedSpace S] (hS : IsClosedSurface S)
     have hcompl_eq : (univ \ Λ : Set S)ᶜ = Λ := by
       ext z; simp
     rw [hx, hcompl_eq, mem_preimage, ← hsubBd_eq]
-    exact ⟨fun h => ⟨h, x.2.2⟩, fun h => h.1⟩
+    exact ⟨fun h => ⟨h, x.property.2⟩, fun h => h.1⟩
   have hval : IsEmbedding (Subtype.val : ↥(univ \ Λ : Set S) → S) := IsEmbedding.subtypeVal
   have himg_bd : Subtype.val '' bd ↥(univ \ Λ : Set S) = subBd Λ := by
     rw [hbd, Subtype.image_preimage_coe]
@@ -482,11 +484,11 @@ theorem compl_open_isSurface [ConnectedSpace S] (hS : IsClosedSurface S)
     rw [← hsubBd_eq]
     ext z
     exact ⟨fun ⟨h1, _, h2⟩ => ⟨h1, h2⟩, fun ⟨h1, h2⟩ => ⟨h1, mem_univ z, h2⟩⟩
-  have hφ_not_Λ : (φ 1).1 ∉ Λ := by
-    have hmem : (φ 1).1 ∈ closure Λ \ Λ := hsubBd_eq.symm ▸ (φ 1).2
+  have hφ_not_Λ : (φ 1).val ∉ Λ := by
+    have hmem : (φ 1).val ∈ closure Λ \ Λ := hsubBd_eq.symm ▸ (φ 1).property
     exact hmem.2
   have hconn : ConnectedSpace ↥(univ \ Λ : Set S) := by
-    refine connected_compl (isClosed_univ.sdiff hΛ_open) ⟨(φ 1).1, mem_univ _, hφ_not_Λ⟩
+    refine connected_compl (isClosed_univ.sdiff hΛ_open) ⟨(φ 1).val, mem_univ _, hφ_not_Λ⟩
       (𝓖 := {closure Λ}) (by simp) ?_ ?_ ?_ ?_ ?_
     · rintro G rfl
       exact isClosed_closure
@@ -495,7 +497,7 @@ theorem compl_open_isSurface [ConnectedSpace S] (hS : IsClosedSurface S)
       exact hOArc.isPreconnected
     · rintro G rfl
       rw [hmeet]
-      exact ⟨(φ 1).1, (φ 1).2⟩
+      exact ⟨(φ 1).val, (φ 1).property⟩
     · rintro G rfl G' rfl hne
       exact absurd rfl hne
     · rw [eq_univ_iff_forall]
@@ -544,16 +546,16 @@ theorem compl_two_open_isSurface [ConnectedSpace S] (hS : IsClosedSurface S)
     isClosed_univ.sdiff (hΛ₁_open.union hΛ₂_open)
   have hsurf : IsSurface ↥(univ \ (Λ₁ ∪ Λ₂) : Set S) := by
     refine ⟨isCompact_iff_compactSpace.mp hcl₁₂.isCompact, inferInstance, fun x => ?_⟩
-    by_cases hx₂ : x.1 ∈ closure Λ₂
-    · have hx₁ : x.1 ∈ (closure Λ₁)ᶜ :=
+    by_cases hx₂ : x.val ∈ closure Λ₂
+    · have hx₁ : x.val ∈ (closure Λ₁)ᶜ :=
         fun h1 => disjoint_left.mp hdisj_cl h1 hx₂
-      have hxB₂ : x.1 ∈ (univ \ Λ₂ : Set S) := ⟨mem_univ _, fun h => x.2.2 (Or.inr h)⟩
+      have hxB₂ : x.val ∈ (univ \ Λ₂ : Set S) := ⟨mem_univ _, fun h => x.property.2 (Or.inr h)⟩
       refine isManifoldPoint_of_open_nhd isClosed_closure.isOpen_compl ?_ hx₁ hxB₂ (hsurf₂.2.2 _)
       ext z
       exact ⟨fun ⟨⟨_, hz⟩, hzc⟩ => ⟨⟨mem_univ z, fun h => hz (Or.inr h)⟩, hzc⟩,
         fun ⟨⟨_, hz⟩, hzc⟩ => ⟨⟨mem_univ z, fun h => h.elim (fun h1 => hzc (subset_closure h1)) hz⟩,
             hzc⟩⟩
-    · have hxB₁ : x.1 ∈ (univ \ Λ₁ : Set S) := ⟨mem_univ _, fun h => x.2.2 (Or.inl h)⟩
+    · have hxB₁ : x.val ∈ (univ \ Λ₁ : Set S) := ⟨mem_univ _, fun h => x.property.2 (Or.inl h)⟩
       refine isManifoldPoint_of_open_nhd isClosed_closure.isOpen_compl ?_ hx₂ hxB₁ (hsurf₁.2.2 _)
       ext z
       exact ⟨fun ⟨⟨_, hz⟩, hzc⟩ => ⟨⟨mem_univ z, fun h => hz (Or.inl h)⟩, hzc⟩,
@@ -565,8 +567,8 @@ theorem compl_two_open_isSurface [ConnectedSpace S] (hS : IsClosedSurface S)
     have hcompl_eq : (univ \ (Λ₁ ∪ Λ₂) : Set S)ᶜ = Λ₁ ∪ Λ₂ := by
       rw [← compl_eq_univ_sdiff, compl_compl]
     rw [hx, hcompl_eq, closure_union, mem_preimage, mem_union, ← hsubBd₁_eq, ← hsubBd₂_eq]
-    exact ⟨fun h => h.imp (fun h1 => ⟨h1, fun h' => x.2.2 (Or.inl h')⟩)
-        (fun h2 => ⟨h2, fun h' => x.2.2 (Or.inr h')⟩),
+    exact ⟨fun h => h.imp (fun h1 => ⟨h1, fun h' => x.property.2 (Or.inl h')⟩)
+        (fun h2 => ⟨h2, fun h' => x.property.2 (Or.inr h')⟩),
       fun h => h.imp And.left And.left⟩
   obtain ⟨φ₁⟩ := id hOArc₁
   obtain ⟨φ₂⟩ := id hOArc₂
@@ -583,18 +585,18 @@ theorem compl_two_open_isSurface [ConnectedSpace S] (hS : IsClosedSurface S)
       fun ⟨h1, h2⟩ => ⟨h1, mem_univ z, fun h =>
         h.elim (fun h' => disjoint_left.mp hdisj_cl (subset_closure h') h1) h2⟩⟩
   have hconn : ConnectedSpace ↥(univ \ (Λ₁ ∪ Λ₂) : Set S) := by
-    have hmem₁ : (φ₁ 1).1 ∈ closure Λ₁ ∩ (univ \ (Λ₁ ∪ Λ₂)) := by
+    have hmem₁ : (φ₁ 1).val ∈ closure Λ₁ ∩ (univ \ (Λ₁ ∪ Λ₂)) := by
       rw [hmeet₁]
-      exact (φ₁ 1).2
+      exact (φ₁ 1).property
     refine connected_compl (isClosed_univ.sdiff (hΛ₁_open.union hΛ₂_open))
-      ⟨(φ₁ 1).1, hmem₁.2⟩ (𝓖 := {closure Λ₁, closure Λ₂}) (by simp) ?_ ?_ ?_ ?_ ?_
+      ⟨(φ₁ 1).val, hmem₁.2⟩ (𝓖 := {closure Λ₁, closure Λ₂}) (by simp) ?_ ?_ ?_ ?_ ?_
     · rintro G (rfl | rfl) <;> exact isClosed_closure
     · rintro G (rfl | rfl)
       · rw [hmeet₁]; exact hOArc₁.isPreconnected
       · rw [hmeet₂]; exact hOArc₂.isPreconnected
     · rintro G (rfl | rfl)
-      · rw [hmeet₁]; exact ⟨(φ₁ 1).1, (φ₁ 1).2⟩
-      · rw [hmeet₂]; exact ⟨(φ₂ 1).1, (φ₂ 1).2⟩
+      · rw [hmeet₁]; exact ⟨(φ₁ 1).val, (φ₁ 1).property⟩
+      · rw [hmeet₂]; exact ⟨(φ₂ 1).val, (φ₂ 1).property⟩
     · rintro G (rfl | rfl) G' (rfl | rfl) hne
       · exact absurd rfl hne
       · exact hdisj_cl
@@ -689,7 +691,7 @@ theorem disjoint_closure_of_no_common_region [T2Space S] [ConnectedSpace S]
   have hdisj_reg : Disjoint Λ₁ Λ₂ := by
     rw [disjoint_iff_inter_eq_empty]
     by_contra h
-    obtain ⟨w, hw₁, hw₂⟩ := nonempty_iff_ne_empty.mpr h
+    obtain ⟨w, hw₁, hw₂⟩ := ne_empty_iff_nonempty.mp h
     exact hne (GM11.region_eq_of_mem hΛ₁ hΛ₂ hw₁ hw₂)
   obtain ⟨v₁, hv₁V, hv₁_bd⟩ := hne_V₁
   have hdisj_cl₁_V₂ : Disjoint (closure Λ₁) (H.V ∩ subBd Λ₂) :=
@@ -748,32 +750,32 @@ theorem disjoint_closure_of_no_common_region [T2Space S] [ConnectedSpace S]
 
 /-- Embed `ClosedCylinder` into `EuclideanPlane` by sending `(r, u)` to `√r · u`. -/
 noncomputable def cylToAnnulus (p : ClosedCylinder) : EuclideanPlane :=
-  Real.sqrt p.1.1 • complexPlane (p.1.2 : ℂ)
+  Real.sqrt p.val.1 • complexPlane (p.val.2 : ℂ)
 
 theorem continuous_cylToAnnulus : Continuous cylToAnnulus := by
   unfold cylToAnnulus
   fun_prop
 
 theorem norm_cylToAnnulus (p : ClosedCylinder) :
-    ‖cylToAnnulus p‖ = Real.sqrt p.1.1 := by
-  have hr : 0 ≤ Real.sqrt p.1.1 := Real.sqrt_nonneg _
+    ‖cylToAnnulus p‖ = Real.sqrt p.val.1 := by
+  have hr : 0 ≤ Real.sqrt p.val.1 := Real.sqrt_nonneg _
   simp [cylToAnnulus, norm_smul, abs_of_nonneg hr]
 
 theorem injective_cylToAnnulus : Function.Injective cylToAnnulus := by
   intro p q hpq
   have hnorm : ‖cylToAnnulus p‖ = ‖cylToAnnulus q‖ := congrArg norm hpq
   rw [norm_cylToAnnulus, norm_cylToAnnulus] at hnorm
-  have hp1 : 0 ≤ p.1.1 := by linarith [p.2.1.1]
-  have hq1 : 0 ≤ q.1.1 := by linarith [q.2.1.1]
-  have hr_eq : p.1.1 = q.1.1 := (Real.sqrt_inj hp1 hq1).mp hnorm
-  have hpos : Real.sqrt p.1.1 ≠ 0 := by
-    have : 0 < p.1.1 := by linarith [p.2.1.1]
+  have hp1 : 0 ≤ p.val.1 := by linarith [p.property.1.1]
+  have hq1 : 0 ≤ q.val.1 := by linarith [q.property.1.1]
+  have hr_eq : p.val.1 = q.val.1 := (Real.sqrt_inj hp1 hq1).mp hnorm
+  have hpos : Real.sqrt p.val.1 ≠ 0 := by
+    have : 0 < p.val.1 := by linarith [p.property.1.1]
     exact Real.sqrt_ne_zero'.mpr this
-  have hsmul : Real.sqrt p.1.1 • complexPlane (p.1.2 : ℂ) =
-      Real.sqrt p.1.1 • complexPlane (q.1.2 : ℂ) := by
+  have hsmul : Real.sqrt p.val.1 • complexPlane (p.val.2 : ℂ) =
+      Real.sqrt p.val.1 • complexPlane (q.val.2 : ℂ) := by
     simpa [cylToAnnulus, hr_eq] using hpq
   have hcp := smul_right_injective EuclideanPlane hpos hsmul
-  have hcircle : p.1.2 = q.1.2 := Subtype.ext (complexPlane.injective hcp)
+  have hcircle : p.val.2 = q.val.2 := Subtype.ext (complexPlane.injective hcp)
   exact Subtype.ext (Prod.ext hr_eq hcircle)
 
 theorem norm_sq_euclideanPlane (v : EuclideanPlane) :
@@ -787,8 +789,8 @@ theorem range_cylToAnnulus :
   simp only [mem_range, GM12.ClosedAnnulus, mem_ofPred_eq, ← norm_sq_euclideanPlane]
   constructor
   · rintro ⟨p, rfl⟩
-    rw [norm_cylToAnnulus, Real.sq_sqrt (by linarith [p.2.1.1])]
-    exact ⟨p.2.1.1, p.2.1.2⟩
+    rw [norm_cylToAnnulus, Real.sq_sqrt (by linarith [p.property.1.1])]
+    exact ⟨p.property.1.1, p.property.1.2⟩
   · rintro ⟨h1, h2⟩
     have hv_pos : 0 < ‖v‖ := by nlinarith [norm_nonneg v]
     have hv_ne : ‖v‖ ≠ 0 := ne_of_gt hv_pos
@@ -1324,7 +1326,7 @@ theorem exists_subline_of_closed_cover_Ordered [T2Space S]
     have ht_not_B₁ : t ∉ B₁ := fun h => not_le.mpr ht.2 (csInf_le hB₁_bdd h)
     have ht_Icc₀ : t ∈ Icc (t₀ : ℝ) (t₁ : ℝ) := ⟨hs₀_Icc.1.trans ht.1.le, ht.2.le.trans hs₁_Icc.2⟩
     have ht_Icc₁ : t ∈ Icc s₀ (t₁ : ℝ) := ⟨ht.1.le, ht.2.le.trans hs₁_Icc.2⟩
-    have ht_01 : t ∈ Icc (0 : ℝ) 1 := ⟨t₀.2.1.trans ht_Icc₀.1, ht_Icc₀.2.trans t₁.2.2⟩
+    have ht_01 : t ∈ Icc (0 : ℝ) 1 := ⟨t₀.property.1.trans ht_Icc₀.1, ht_Icc₀.2.trans t₁.property.2⟩
     have hat_not_K₀ : extI a t ∉ K₀ := fun h => ht_not_A₀ ⟨ht_Icc₀, h⟩
     have hat_not_K₁ : extI a t ∉ K₁ := fun h => ht_not_B₁ ⟨ht_Icc₁, h⟩
     rcases hsub (hmem_range t ht_01) with (h | h) | h
@@ -1337,16 +1339,17 @@ theorem exists_subline_of_closed_cover_Ordered [T2Space S]
       (hS₁.closure_subset_iff.mpr (image_subset_iff.mpr hIoo_S₁))
   let F_sub : Set S := range (pieceA a s₀ s₁)
   have hF_sub_eq : F_sub = extI a '' Icc s₀ s₁ :=
-    range_pieceA a (t₀.2.1.trans hs₀_Icc.1) hs₀_lt_s₁.le (hs₁_Icc.2.trans t₁.2.2)
+    range_pieceA a (t₀.property.1.trans hs₀_Icc.1) hs₀_lt_s₁.le (hs₁_Icc.2.trans t₁.property.2)
   have hF_sub_line : IsLine F_sub := by
     obtain ⟨f_sub, _, _⟩ :=
-      (isArcMap_pieceA ha (t₀.2.1.trans hs₀_Icc.1) hs₀_lt_s₁
-          (hs₁_Icc.2.trans t₁.2.2)).isLineWithEnds
+      (isArcMap_pieceA ha (t₀.property.1.trans hs₀_Icc.1) hs₀_lt_s₁
+          (hs₁_Icc.2.trans t₁.property.2)).isLineWithEnds
     exact ⟨f_sub⟩
   refine ⟨F_sub, ?_, hF_sub_line, hF_sub_eq ▸ hIcc_S₁, ?_, ?_⟩
   · rw [hF_sub_eq]
     rintro x ⟨r, hr, rfl⟩
-    exact hmem_range r ⟨(t₀.2.1.trans hs₀_Icc.1).trans hr.1, hr.2.trans (hs₁_Icc.2.trans t₁.2.2)⟩
+    exact hmem_range r ⟨(t₀.property.1.trans hs₀_Icc.1).trans hr.1, hr.2.trans
+        (hs₁_Icc.2.trans t₁.property.2)⟩
   · refine ⟨extI a s₀, ?_, has₀_K₀, hIcc_S₁ ⟨s₀, ⟨le_rfl, hs₀_lt_s₁.le⟩, rfl⟩⟩
     rw [hF_sub_eq]
     exact ⟨s₀, ⟨le_rfl, hs₀_lt_s₁.le⟩, rfl⟩
@@ -1365,7 +1368,7 @@ theorem exists_subline_of_closed_cover [T2Space S]
     ∃ F_sub ⊆ F, IsLine F_sub ∧ F_sub ⊆ S₁ ∧
       (F_sub ∩ (K₀ ∩ S₁)).Nonempty ∧ (F_sub ∩ (K₁ ∩ S₁)).Nonempty := by
   obtain ⟨f⟩ := hF
-  have hLuv : IsLineWithEnds F (f 0).1 (f 1).1 := ⟨f, rfl, rfl⟩
+  have hLuv : IsLineWithEnds F (f 0).val (f 1).val := ⟨f, rfl, rfl⟩
   obtain ⟨a, ha, rfl, -, -⟩ := hLuv.exists_arc
   obtain ⟨_, ⟨t₀, rfl⟩, ha₀⟩ := hF₀
   obtain ⟨_, ⟨t₁, rfl⟩, ha₁⟩ := hF₁

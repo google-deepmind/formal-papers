@@ -68,6 +68,11 @@ Nemytskii superposition operators on `C(K, E)` over an arbitrary compact topolog
   `ContinuousMap.continuous_subtype_applyContinuousLinearMap`,
   `ContinuousMap.contDiffAt_one_of_eventually_fiberwise_apply_eq`,
   `ContinuousMap.contDiffOn_one_of_fiberwise_apply_eq`.
+
+## References
+
+* Cristina Gheorghe, Andrei Stan, *Stratified equatorial flows in cylindrical coordinates with
+  surface tension*, arXiv:2506.08016 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +106,7 @@ private lemma not_accPt_Icc_of_ge {a b : ℝ} (hba : b ≤ a) (x : Set.Icc a b) 
     ¬ AccPt (x : ℝ) (𝓟 (Set.Icc a b)) := by
   rw [accPt_principal_iff_nhdsWithin]
   have hemp : Set.Icc a b \ {(x : ℝ)} = ∅ :=
-    eq_empty_iff_forall_notMem.mpr fun y hy ↦ hy.2 ((subsingleton_Icc_of_ge hba) hy.1 x.2)
+    eq_empty_iff_forall_notMem.mpr fun y hy ↦ hy.2 ((subsingleton_Icc_of_ge hba) hy.1 x.property)
   simp [hemp]
 
 private lemma iteratedDerivWithin_succ_of_ge {a b : ℝ} {F : Type*}
@@ -159,7 +164,7 @@ theorem contDiffOn_comp_projIcc (u : ContDiffIccMap n a b F) (hab : a ≤ b) :
 def restrictContDiffOn (f : ℝ → F) (hf : ContDiffOn ℝ n f (Set.Icc a b)) :
     ContDiffIccMap n a b F where
   toContinuousMap := ⟨fun x ↦ f x, by
-    exact hf.continuousOn.comp_continuous continuous_subtype_val (·.2)⟩
+    exact hf.continuousOn.comp_continuous continuous_subtypeVal (·.property)⟩
   contDiffOn_extend := by exact hf.congr (eqOn_extend_of_forall_eq fun _ ↦ rfl)
 
 @[simp, grind =]
@@ -305,7 +310,7 @@ private lemma continuous_iteratedDerivWithin_domRestrict (j : Fin (n + 1))
   rcases lt_or_ge a b with hab | hba
   · exact (u.contDiffOn_extend.continuousOn_iteratedDerivWithin
       (by exact_mod_cast Nat.le_of_lt_succ j.isLt) (uniqueDiffOn_Icc hab)).comp_continuous
-        continuous_subtype_val (·.2)
+        continuous_subtypeVal (·.property)
   · have : Subsingleton (Set.Icc a b) := (subsingleton_Icc_of_ge hba).coe_sort
     have : DiscreteTopology (Set.Icc a b) := Subsingleton.discreteTopology
     exact continuous_of_discreteTopology
@@ -331,7 +336,7 @@ theorem iteratedDerivMap_apply_eq_iteratedDerivWithin (j : Fin (n + 1))
     (u : ContDiffIccMap n a b F) {f : ℝ → F} (hf : ∀ y : Set.Icc a b, f y = u y)
     (x : Set.Icc a b) :
     iteratedDerivMap j u x = iteratedDerivWithin (j : ℕ) f (Set.Icc a b) x :=
-  iteratedDerivWithin_congr (eqOn_extend_of_forall_eq hf) x.2
+  iteratedDerivWithin_congr (eqOn_extend_of_forall_eq hf) x.property
 
 @[simp]
 theorem iteratedDerivMap_zero (u : ContDiffIccMap n a b F) :
@@ -347,11 +352,12 @@ private lemma iteratedDerivMap_add (j : Fin (n + 1)) (u v : ContDiffIccMap n a b
           Function.extend Subtype.val v.toContinuousMap 0)
         (Set.Icc a b) x :=
     iteratedDerivMap_apply_eq_iteratedDerivWithin j (u + v) (fun y ↦ by simp) x
-  rw [hcongr, ContinuousMap.add_apply]
+  rw [hcongr, _root_.add_apply]
   rcases lt_or_ge a b with hab | hba
   · have hj : ((j : ℕ) : ℕ∞ω) ≤ n := by exact_mod_cast Nat.le_of_lt_succ j.isLt
-    exact iteratedDerivWithin_add x.2 (uniqueDiffOn_Icc hab)
-      ((u.contDiffOn_extend x.1 x.2).of_le hj) ((v.contDiffOn_extend x.1 x.2).of_le hj)
+    exact iteratedDerivWithin_add x.property (uniqueDiffOn_Icc hab)
+      ((u.contDiffOn_extend x.val x.property).of_le hj)
+          ((v.contDiffOn_extend x.val x.property).of_le hj)
   · rcases Nat.eq_zero_or_pos (j : ℕ) with hj0 | hjpos
     · simp [hj0]
     · obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hjpos.ne'
@@ -364,7 +370,7 @@ private lemma iteratedDerivMap_smul (j : Fin (n + 1)) (c : ℝ) (u : ContDiffIcc
       iteratedDerivWithin (j : ℕ) (c • Function.extend Subtype.val u.toContinuousMap 0)
         (Set.Icc a b) x :=
     iteratedDerivMap_apply_eq_iteratedDerivWithin j (c • u) (fun y ↦ by simp) x
-  rw [hcongr, ContinuousMap.smul_apply, iteratedDerivWithin_const_smul_field]
+  rw [hcongr, _root_.smul_apply, iteratedDerivWithin_const_smul_field]
   rfl
 
 variable (n a b F) in
@@ -462,30 +468,30 @@ private lemma range_jetLinearMap_eq_of_lt [CompleteSpace F] (hab : a < b) :
     let f := Function.extend Subtype.val u.toContinuousMap 0
     have hf := u.contDiffOn_extend
     ext t
-    simp only [jetLinearMap_apply, ContinuousMap.add_apply, ContinuousMap.const_apply,
+    simp only [jetLinearMap_apply, _root_.add_apply, ContinuousMap.const_apply,
       ContinuousMap.intervalIntegralOperator_apply, iteratedDerivMap_apply, Fin.val_castSucc,
       Fin.val_succ]
     let g := iteratedDerivWithin (k : ℕ) f (Set.Icc a b)
     let g' := iteratedDerivWithin ((k : ℕ) + 1) f (Set.Icc a b)
-    have hsub : Set.Icc a t.1 ⊆ Set.Icc a b := fun s hs ↦ ⟨hs.1, hs.2.trans t.2.2⟩
-    have hg_cont : ContinuousOn g (Set.Icc a t.1) :=
+    have hsub : Set.Icc a t.val ⊆ Set.Icc a b := fun s hs ↦ ⟨hs.1, hs.2.trans t.property.2⟩
+    have hg_cont : ContinuousOn g (Set.Icc a t.val) :=
       (hf.continuousOn_iteratedDerivWithin (by exact_mod_cast k.isLt.le)
         (uniqueDiffOn_Icc hab)).mono hsub
     have hg'_cont : ContinuousOn g' (Set.Icc a b) :=
       hf.continuousOn_iteratedDerivWithin (by exact_mod_cast Nat.succ_le_of_lt k.isLt)
         (uniqueDiffOn_Icc hab)
-    have hderiv : ∀ s ∈ Set.Ioo a t.1, HasDerivWithinAt g (g' s) (Set.Ioi s) s := fun s hs ↦
+    have hderiv : ∀ s ∈ Set.Ioo a t.val, HasDerivWithinAt g (g' s) (Set.Ioi s) s := fun s hs ↦
       (hf.hasDerivAt_iteratedDerivWithin (by exact_mod_cast k.isLt)
-        (Icc_mem_nhds hs.1 (lt_of_lt_of_le hs.2 t.2.2))).hasDerivWithinAt
+        (Icc_mem_nhds hs.1 (lt_of_lt_of_le hs.2 t.property.2))).hasDerivWithinAt
     have hint_eq : (∫ s in a..(t : ℝ), g' (Set.projIcc a b hab.le s)) =
         ∫ s in a..(t : ℝ), g' s := by
       refine intervalIntegral.integral_congr fun s hs ↦ ?_
-      rw [uIcc_of_le t.2.1] at hs
+      rw [uIcc_of_le t.property.1] at hs
       rw [Set.projIcc_of_mem hab.le (hsub hs)]
-    have hint : IntervalIntegrable g' MeasureTheory.volume a t.1 :=
-      (hg'_cont.mono (by rw [uIcc_of_le t.2.1]; exact hsub)).intervalIntegrable
+    have hint : IntervalIntegrable g' MeasureTheory.volume a t.val :=
+      (hg'_cont.mono (by rw [uIcc_of_le t.property.1]; exact hsub)).intervalIntegrable
     rw [hint_eq,
-      intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le t.2.1 hg_cont hderiv hint]
+      intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le t.property.1 hg_cont hderiv hint]
     exact (add_sub_cancel (g a) (g t)).symm
   · intro hJ
     let Jext : ℕ → ℝ → F := fun j s ↦
@@ -510,7 +516,7 @@ private lemma range_jetLinearMap_eq_of_lt [CompleteSpace F] (hab : a < b) :
         filter_upwards [Icc_mem_nhds hs.1 hs.2] with r hr
         have hj' : j < n + 1 := Nat.lt_succ_of_lt hj
         have hval := congrArg (fun φ : C(Set.Icc a b, F) ↦ φ ⟨r, hr⟩) (hJ k)
-        simp only [ContinuousMap.add_apply, ContinuousMap.const_apply,
+        simp only [_root_.add_apply, ContinuousMap.const_apply,
           ContinuousMap.intervalIntegralOperator_apply] at hval
         have hJr : Jext j r = J k.castSucc ⟨r, hr⟩ := by
           simp only [Jext, hj', ↓reduceDIte, Set.projIcc_of_mem hab.le hr, k, Fin.castSucc_mk]
@@ -529,7 +535,7 @@ private lemma range_jetLinearMap_eq_of_lt [CompleteSpace F] (hab : a < b) :
       iteratedDerivMap_apply_eq_iteratedDerivWithin j _
         (fun y ↦ (ofContDiffOn_apply (Jext 0) hf0 y).symm) t,
       TauCeti.eqOn_iteratedDerivWithin_Icc_of_continuous_jet hab (eqOn_refl _ _) hc hd
-        (Nat.le_of_lt_succ j.isLt) t.2]
+        (Nat.le_of_lt_succ j.isLt) t.property]
     simp only [Jext, j.isLt, ↓reduceDIte, Fin.eta, Set.projIcc_val]
 
 /-- When `F` is a Banach space, `ContDiffIccMap n a b F` is a Banach space unconditionally for all
@@ -555,7 +561,7 @@ instance instCompleteSpace [CompleteSpace F] : CompleteSpace (ContDiffIccMap n a
     simp only [Set.ofPred_forall]
     exact isClosed_iInter fun j ↦ isClosed_iInter fun _ ↦
       isClosed_eq (continuous_apply j) continuous_const
-  · have : IsEmpty (Set.Icc a b) := ⟨fun x ↦ hba.not_ge (x.2.1.trans x.2.2)⟩
+  · have : IsEmpty (Set.Icc a b) := ⟨fun x ↦ hba.not_ge (x.property.1.trans x.property.2)⟩
     exact Set.Subsingleton.isClosed Set.subsingleton_of_subsingleton
 
 /-! #### Continuous linear operators on `ContDiffIccMap n a b F` -/
@@ -812,7 +818,7 @@ theorem norm_toC1IccMap_le (hab : a < b) (u : ContDiffIccMap 1 a b F) :
 space with `Calculus.C1IccMap` on nondegenerate intervals `a < b`. -/
 noncomputable def toC1IccMapCLE (hab : a < b) :
     ContDiffIccMap 1 a b F ≃L[ℝ] Calculus.C1IccMap a b hab F :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (LinearMap.mkContinuous
       { toFun := toC1IccMap hab
         map_add' := fun u v ↦ by ext x; simp
@@ -826,8 +832,8 @@ noncomputable def toC1IccMapCLE (hab : a < b) :
         rw [one_mul]
         simpa only [toC1IccMap_ofC1IccMap, LinearMap.coe_mk, AddHom.coe_mk] using
           norm_le_norm_toC1IccMap hab (ofC1IccMap f))
-    (ofC1IccMap_toC1IccMap hab)
-    toC1IccMap_ofC1IccMap
+    (ContinuousLinearMap.ext toC1IccMap_ofC1IccMap)
+    (ContinuousLinearMap.ext (ofC1IccMap_toC1IccMap hab))
 
 @[simp]
 theorem toC1IccMapCLE_apply (hab : a < b) (u : ContDiffIccMap 1 a b F) :
@@ -853,10 +859,10 @@ noncomputable def zeroJetSubspace (a b : ℝ) : Submodule ℝ (ContDiffIccMap 2 
   add_mem' {u v} hu hv hab := by
     obtain ⟨hu0, hu1⟩ := hu hab
     obtain ⟨hv0, hv1⟩ := hv hab
-    exact ⟨by simp [hu0, hv0], by rw [map_add, ContinuousMap.add_apply, hu1, hv1, add_zero]⟩
+    exact ⟨by simp [hu0, hv0], by rw [map_add, _root_.add_apply, hu1, hv1, add_zero]⟩
   smul_mem' c {u} hu hab := by
     obtain ⟨hu0, hu1⟩ := hu hab
-    exact ⟨by simp [hu0], by rw [map_smul, ContinuousMap.smul_apply, hu1, smul_zero]⟩
+    exact ⟨by simp [hu0], by rw [map_smul, _root_.smul_apply, hu1, smul_zero]⟩
 
 @[simp, grind =]
 theorem mem_zeroJetSubspace_iff {a b : ℝ} (hab : a ≤ b) {u : ContDiffIccMap 2 a b ℝ} :
@@ -899,8 +905,8 @@ theorem secondOrderLinearCLM_apply_eq (a b : ℝ) (d : ℝ) (γ : C(Set.Icc a b,
 theorem secondOrderLinearCLM_apply (a b : ℝ) (d : ℝ) (γ : C(Set.Icc a b, ℝ))
     (u : ContDiffIccMap 2 a b ℝ) (x : Set.Icc a b) :
     secondOrderLinearCLM a b d γ u x = d * iteratedDerivCLM 2 u x + γ x * u x := by
-  simp only [secondOrderLinearCLM_apply_eq, ContinuousMap.add_apply, ContinuousMap.smul_apply,
-    smul_eq_mul, ContinuousMap.mul_apply, coe_toContinuousMap]
+  simp only [secondOrderLinearCLM_apply_eq, _root_.add_apply, _root_.smul_apply,
+    smul_eq_mul, mul_apply, coe_toContinuousMap]
 
 /-- Restriction of `secondOrderLinearCLM a b d γ` to the closed zero-initial-jet subspace
 `zeroJetSubspace a b`. -/
@@ -911,17 +917,17 @@ noncomputable def secondOrderZeroJetCLM (a b : ℝ) (d : ℝ) (γ : C(Set.Icc a 
 @[simp, grind =]
 theorem secondOrderZeroJetCLM_apply (a b : ℝ) (d : ℝ) (γ : C(Set.Icc a b, ℝ))
     (u : zeroJetSubspace a b) :
-    secondOrderZeroJetCLM a b d γ u = secondOrderLinearCLM a b d γ u.1 := by rfl
+    secondOrderZeroJetCLM a b d γ u = secondOrderLinearCLM a b d γ u.val := by rfl
 
 private lemma injective_secondOrderZeroJetCLM {a b : ℝ} (hab : a < b) {d : ℝ} (hd : d ≠ 0)
     (γ : C(Set.Icc a b, ℝ)) : Injective (secondOrderZeroJetCLM a b d γ) := by
   intro u₁ u₂ h_eq
   set u : zeroJetSubspace a b := u₁ - u₂
   have hu : secondOrderZeroJetCLM a b d γ u = 0 := by rw [map_sub, h_eq, sub_self]
-  let f := Function.extend Subtype.val u.1.toContinuousMap 0
+  let f := Function.extend Subtype.val u.val.toContinuousMap 0
   let v := iteratedDerivWithin 1 f (Set.Icc a b)
   let v' := iteratedDerivWithin 2 f (Set.Icc a b)
-  have hf := u.1.contDiffOn_extend
+  have hf := u.val.contDiffOn_extend
   have hy : ∀ s ∈ Set.Icc a b, HasDerivWithinAt f (v s) (Set.Icc a b) s :=
     fun s hs ↦ TauCeti.hasDerivWithinAt_Icc_of_continuousOn (f := f) (g := v)
       (by simpa only [iteratedDerivWithin_zero] using
@@ -939,22 +945,22 @@ private lemma injective_secondOrderZeroJetCLM {a b : ℝ} (hab : a < b) {d : ℝ
   have hbound : ∀ s ∈ Set.Icc a b, ‖v' s‖ ≤ (‖γ‖ / |d|) * ‖f s‖ := by
     intro s hs
     have hpt := congrArg (fun φ : C(Set.Icc a b, ℝ) ↦ φ ⟨s, hs⟩) hu
-    simp only [secondOrderZeroJetCLM_apply, secondOrderLinearCLM_apply, ContinuousMap.zero_apply,
+    simp only [secondOrderZeroJetCLM_apply, secondOrderLinearCLM_apply, _root_.zero_apply,
       iteratedDerivCLM_eq_iteratedDerivMap, iteratedDerivMap_apply, Fin.val_two] at hpt
-    rw [(extend_apply_coe u.1 ⟨s, hs⟩).symm] at hpt
+    rw [(extend_apply_coe u.val ⟨s, hs⟩).symm] at hpt
     have hv'eq : v' s = -(γ ⟨s, hs⟩ * f s) / d := eq_div_of_mul_eq hd (by linarith)
     rw [hv'eq, Real.norm_eq_abs, Real.norm_eq_abs, abs_div, abs_neg, abs_mul]
     calc
       |γ ⟨s, hs⟩| * |f s| / |d| = (|γ ⟨s, hs⟩| / |d|) * |f s| := by ring
       _ ≤ (‖γ‖ / |d|) * |f s| := by gcongr; exact γ.norm_coe_le_norm ⟨s, hs⟩
-  obtain ⟨hu0, hu1⟩ := (mem_zeroJetSubspace_iff hab.le).mp u.2
-  have hfa : f a = 0 := (extend_apply_coe u.1 ⟨a, left_mem_Icc.mpr hab.le⟩).trans hu0
+  obtain ⟨hu0, hu1⟩ := (mem_zeroJetSubspace_iff hab.le).mp u.property
+  have hfa : f a = 0 := (extend_apply_coe u.val ⟨a, left_mem_Icc.mpr hab.le⟩).trans hu0
   have hva : v a = 0 := by
     simpa only [v, iteratedDerivCLM_eq_iteratedDerivMap, iteratedDerivMap_apply, Fin.val_one]
       using hu1
   have hu_zero : u = 0 := by
     apply Subtype.ext; ext x
-    have hmax := TauCeti.max_norm_le_exp_of_second_order hy hv hbound x.2
+    have hmax := TauCeti.max_norm_le_exp_of_second_order hy hv hbound x.property
     rw [hfa, hva, norm_zero, max_self, zero_mul] at hmax
     have hfx : f x = 0 := norm_le_zero_iff.mp ((le_max_left _ _).trans hmax)
     simpa only [f, extend_apply_coe, Submodule.coe_zero, zero_apply] using hfx
@@ -1026,11 +1032,11 @@ private lemma surjective_secondOrderZeroJetCLM {a b : ℝ} (hab : a < b) {d : �
   have hu_d1 : ∀ x : Set.Icc a b, iteratedDerivCLM 1 u x = y₁ x := fun x ↦ by
     rw [iteratedDerivCLM_ofContDiffOn_apply, Fin.val_one]
     exact TauCeti.eqOn_iteratedDerivWithin_Icc_of_continuous_jet hab (eqOn_refl _ _) hc hd_jet
-      (by omega) x.2
+      (by omega) x.property
   have hu_d2 : ∀ x : Set.Icc a b, iteratedDerivCLM 2 u x = y₂ x := fun x ↦ by
     rw [iteratedDerivCLM_ofContDiffOn_apply, Fin.val_two]
     exact TauCeti.eqOn_iteratedDerivWithin_Icc_of_continuous_jet hab (eqOn_refl _ _) hc hd_jet
-      (by omega) x.2
+      (by omega) x.property
   have hWa : W a = 0 := by simp only [W, sub_self, hw0]
   have hu_mem : u ∈ zeroJetSubspace a b := by
     rw [mem_zeroJetSubspace_iff hab.le]
@@ -1063,7 +1069,7 @@ for `a < b` and `d ≠ 0`. -/
 noncomputable def secondOrderZeroJetCLE {a b : ℝ} (hab : a < b) {d : ℝ} (hd : d ≠ 0)
     (γ : C(Set.Icc a b, ℝ)) : zeroJetSubspace a b ≃L[ℝ] C(Set.Icc a b, ℝ) :=
   let hf := isInvertible_secondOrderZeroJetCLM hab hd γ
-  ContinuousLinearEquiv.equivOfInverse' (secondOrderZeroJetCLM a b d γ)
+  ContinuousLinearEquiv.ofContinuousLinearMap (secondOrderZeroJetCLM a b d γ)
     (secondOrderZeroJetCLM a b d γ).inverse hf.self_comp_inverse hf.inverse_comp_self
 
 @[simp]
@@ -1075,7 +1081,7 @@ theorem toContinuousLinearMap_secondOrderZeroJetCLE {a b : ℝ} (hab : a < b) {d
 @[simp, grind =]
 theorem secondOrderZeroJetCLE_apply {a b : ℝ} (hab : a < b) {d : ℝ} (hd : d ≠ 0)
     (γ : C(Set.Icc a b, ℝ)) (u : zeroJetSubspace a b) :
-    secondOrderZeroJetCLE hab hd γ u = secondOrderLinearCLM a b d γ u.1 := by rfl
+    secondOrderZeroJetCLE hab hd γ u = secondOrderLinearCLM a b d γ u.val := by rfl
 
 theorem secondOrderZeroJetCLM_symm_apply {a b : ℝ} (hab : a < b) {d : ℝ} (hd : d ≠ 0)
     (γ : C(Set.Icc a b, ℝ)) (φ : C(Set.Icc a b, ℝ)) :
@@ -1085,7 +1091,7 @@ theorem secondOrderZeroJetCLM_symm_apply {a b : ℝ} (hab : a < b) {d : ℝ} (hd
 @[simp]
 theorem secondOrderLinearCLM_secondOrderZeroJetCLE_symm_apply {a b : ℝ} (hab : a < b) {d : ℝ}
     (hd : d ≠ 0) (γ : C(Set.Icc a b, ℝ)) (φ : C(Set.Icc a b, ℝ)) :
-    secondOrderLinearCLM a b d γ ((secondOrderZeroJetCLE hab hd γ).symm φ).1 = φ :=
+    secondOrderLinearCLM a b d γ ((secondOrderZeroJetCLE hab hd γ).symm φ).val = φ :=
   secondOrderZeroJetCLM_symm_apply hab hd γ φ
 
 /-! #### Nontrivial witnesses and hypothesis-sharpness counterexamples -/
@@ -1128,7 +1134,7 @@ theorem quadZeroJetWitness_ne_zero {a b : ℝ} (hab : a < b) :
     (⟨quadZeroJetWitness a b, quadZeroJetWitness_mem_zeroJetSubspace a b⟩ :
       zeroJetSubspace a b) ≠ 0 := by
   intro h0
-  have hval := congrArg (fun u : zeroJetSubspace a b ↦ u.1 ⟨b, right_mem_Icc.mpr hab.le⟩) h0
+  have hval := congrArg (fun u : zeroJetSubspace a b ↦ u.val ⟨b, right_mem_Icc.mpr hab.le⟩) h0
   simp only [quadZeroJetWitness_apply, Submodule.coe_zero, zero_apply] at hval
   exact pow_ne_zero 2 (sub_ne_zero.mpr hab.ne') hval
 
@@ -1139,17 +1145,17 @@ theorem not_surjective_secondOrderZeroJetCLM_zero {a b : ℝ} (hab : a ≤ b)
   intro hsurj
   obtain ⟨u, hu⟩ := hsurj 1
   have hpt := congrArg (fun φ : C(Set.Icc a b, ℝ) ↦ φ ⟨a, left_mem_Icc.mpr hab⟩) hu
-  obtain ⟨hu0, -⟩ := (mem_zeroJetSubspace_iff hab).mp u.2
+  obtain ⟨hu0, -⟩ := (mem_zeroJetSubspace_iff hab).mp u.property
   simp only [secondOrderZeroJetCLM_apply, secondOrderLinearCLM_apply, zero_mul, hu0, mul_zero,
-    add_zero, ContinuousMap.one_apply] at hpt
+    add_zero, one_apply] at hpt
   exact zero_ne_one hpt
 
 /-- On a degenerate singleton interval `[a, a]`, `zeroJetSubspace a a` is a subsingleton. -/
 instance subsingleton_zeroJetSubspace_self (a : ℝ) : Subsingleton (zeroJetSubspace a a) := by
   refine ⟨fun u v ↦ Subtype.ext (ext fun x ↦ ?_)⟩
-  have hx : x = ⟨a, left_mem_Icc.mpr le_rfl⟩ := Subtype.ext (le_antisymm x.2.2 x.2.1)
-  rw [hx, ((mem_zeroJetSubspace_iff le_rfl).mp u.2).1,
-    ((mem_zeroJetSubspace_iff le_rfl).mp v.2).1]
+  have hx : x = ⟨a, left_mem_Icc.mpr le_rfl⟩ := Subtype.ext (le_antisymm x.property.2 x.property.1)
+  rw [hx, ((mem_zeroJetSubspace_iff le_rfl).mp u.property).1,
+    ((mem_zeroJetSubspace_iff le_rfl).mp v.property).1]
 
 /-- Sharpness of `a < b`: on a singleton interval `[a, a]`, `secondOrderZeroJetCLM a a d γ` is
 never surjective for any `d : ℝ` and `γ : C(Set.Icc a a, ℝ)`, because `zeroJetSubspace a a` is
@@ -1315,7 +1321,7 @@ theorem hasFDerivAt_of_eventually_fiberwise_apply_eq {U : Set E} (hU : IsOpen U)
     fun z hz ↦ (hG t z (htube t z (hseg z hz)).1).hasFDerivWithinAt
   have hbound_seg : ∀ z ∈ segment ℝ (u₀ t) (u t), ‖G' t z - G' t (u₀ t)‖ ≤ c :=
     fun z hz ↦ (htube t z (hseg z hz)).2.le
-  simp only [ContinuousMap.sub_apply, hu t, hΘ.self_of_nhds t, applyContinuousLinearMap_apply,
+  simp only [sub_apply, hu t, hΘ.self_of_nhds t, applyContinuousLinearMap_apply,
     ContinuousMap.coe_mk]
   exact ((convex_segment (u₀ t) (u t)).norm_image_sub_le_of_norm_hasFDerivWithin_le'
     hderiv_seg hbound_seg (left_mem_segment ℝ _ _) (right_mem_segment ℝ _ _)).trans
@@ -1354,7 +1360,7 @@ theorem continuousOn_nemytskiiFDeriv {U : Set E} (hU : IsOpen U)
   intro v
   apply (ContinuousMap.norm_le _ (mul_nonneg (half_pos hε).le (norm_nonneg v))).2
   intro t
-  rw [← map_sub, applyContinuousLinearMap_apply, ContinuousMap.sub_apply]
+  rw [← map_sub, applyContinuousLinearMap_apply, sub_apply]
   calc
     ‖(G' t (u t) - G' t (u₀ t)) (v t)‖
       ≤ ‖G' t (u t) - G' t (u₀ t)‖ * ‖v t‖ := ContinuousLinearMap.le_opNorm _ _
@@ -1369,11 +1375,11 @@ theorem continuous_subtype_applyContinuousLinearMap {U : Set E} (hU : IsOpen U)
     (hG' : ContinuousOn (fun p : K × E ↦ G' p.1 p.2) (Set.univ ×ˢ U)) :
     Continuous (fun u : {u : C(K, E) | ∀ t, u t ∈ U} ↦
       applyContinuousLinearMap
-        ⟨fun t ↦ G' t (u.1 t),
-          hG'.comp_continuous (continuous_id.prodMk u.1.continuous)
-            fun t ↦ ⟨Set.mem_univ t, u.2 t⟩⟩) :=
+        ⟨fun t ↦ G' t (u.val t),
+          hG'.comp_continuous (continuous_id.prodMk u.val.continuous)
+            fun t ↦ ⟨Set.mem_univ t, u.property t⟩⟩) :=
   (continuousOn_iff_continuous_domRestrict.mp (continuousOn_nemytskiiFDeriv hU hG')).congr fun u ↦
-    nemytskiiFDeriv_eq_applyContinuousLinearMap hG' u.2
+    nemytskiiFDeriv_eq_applyContinuousLinearMap hG' u.property
 
 /-- Local `C^1` smoothness of a fiberwise Nemytskii superposition operator at `u₀`. -/
 theorem contDiffAt_one_of_eventually_fiberwise_apply_eq {U : Set E} (hU : IsOpen U)

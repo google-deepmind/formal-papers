@@ -70,6 +70,8 @@ from mutual equivalences of strict natural-number upper bounds.
   (1971), 209–221. DOI `10.1016/0016-660x(71)90093-6`.
 - A. R. Pears, *Dimension Theory of General Spaces*, Cambridge University Press, Cambridge, 1975.
   ISBN `0-521-20515-8`.
+* Ivan Mitrofanov, *Total orders on compact metric spaces and covering dimension*,
+  arXiv:2206.06099 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -216,8 +218,8 @@ private lemma ostrand_frontier_hasCoveringDimLT {X : Type*} [PseudoMetricSpace X
     obtain ⟨C, -, -, hcov, hmiss⟩ := hcover 0
     have : IsEmpty S := ⟨fun x ↦ by
       obtain ⟨c, F, hFC, hxF⟩ :=
-        (Set.ncard_pos (toFinite _)).mp (lt_of_lt_of_le Nat.zero_lt_one (hcov x.1))
-      exact hmiss x.1 x.2 F ((Fin.ext (by omega) : c = 0) ▸ hFC) hxF⟩
+        (Set.ncard_pos (toFinite _)).mp (lt_of_lt_of_le Nat.zero_lt_one (hcov x.val))
+      exact hmiss x.val x.property F ((Fin.ext (by omega) : c = 0) ▸ hFC) hxF⟩
     exact hasCoveringDimLT_of_isEmpty S 0
   | succ m =>
     have : CompactSpace S := isCompact_iff_compactSpace.mp hS.isCompact
@@ -227,29 +229,29 @@ private lemma ostrand_frontier_hasCoveringDimLT {X : Type*} [PseudoMetricSpace X
     obtain ⟨C, hCdisj, hCprop, hCcov, hCmiss⟩ := hcover k
     let CF : Fin (m + 1) → Finset (Set X) := fun c ↦ (C c.succ).filter Set.Nonempty
     let ι := Σ c : Fin (m + 1), {F : Set X // F ∈ CF c}
-    let Uraw : ι → Set S := fun i ↦ {y : S | Metric.infDist y.1 i.2.1 < ε / 4}
+    let Uraw : ι → Set S := fun i ↦ {y : S | Metric.infDist y.val i.2.val < ε / 4}
     have hsw (c : Fin (m + 1)) : ∃ Vc : {F : Set X // F ∈ CF c} → Set S,
-        (∀ F, IsOpen (Vc F)) ∧ (∀ F, (Subtype.val : S → X) ⁻¹' F.1 ⊆ Vc F) ∧
+        (∀ F, IsOpen (Vc F)) ∧ (∀ F, (Subtype.val : S → X) ⁻¹' F.val ⊆ Vc F) ∧
         (∀ F, closure (Vc F) ⊆ Uraw ⟨c, F⟩) ∧ ∀ y : S, {F | y ∈ Vc F}.ncard ≤ 1 := by
       obtain ⟨Vc, hVc_o, hVc_s, hVc_cl, -, hVc_card⟩ := exists_open_swelling_of_isClosed
-        (C := fun F : {F : Set X // F ∈ CF c} ↦ (Subtype.val : S → X) ⁻¹' F.1)
+        (C := fun F : {F : Set X // F ∈ CF c} ↦ (Subtype.val : S → X) ⁻¹' F.val)
         (U := fun F ↦ Uraw ⟨c, F⟩)
-        (fun F ↦ (hCprop c.succ F.1 (Finset.mem_filter.mp F.2).1).1.preimage
-          continuous_subtype_val)
-        (fun F ↦ isOpen_Iio.preimage ((Metric.continuous_infDist_pt F.1).comp
-          continuous_subtype_val))
+        (fun F ↦ (hCprop c.succ F.val (Finset.mem_filter.mp F.property).1).1.preimage
+          continuous_subtypeVal)
+        (fun F ↦ isOpen_Iio.preimage ((Metric.continuous_infDist_pt F.val).comp
+          continuous_subtypeVal))
         (fun F y hy ↦ by
-          change Metric.infDist y.1 F.1 < ε / 4
+          change Metric.infDist y.val F.val < ε / 4
           rw [Metric.infDist_zero_of_mem (mem_preimage.mp hy)]; linarith)
         fun y ↦ by
-          by_cases hex : ∃ F : {F : Set X // F ∈ CF c}, y.1 ∈ F.1
+          by_cases hex : ∃ F : {F : Set X // F ∈ CF c}, y.val ∈ F.val
           · obtain ⟨F₀, hF₀⟩ := hex
             refine (Set.ncard_le_ncard (t := {F₀}) fun F hF ↦ mem_singleton_iff.mpr ?_
               ).trans_eq (Set.ncard_singleton F₀)
             by_contra hne
-            exact Set.disjoint_left.mp (hCdisj c.succ (Finset.mem_filter.mp F.2).1
-              (Finset.mem_filter.mp F₀.2).1 fun h ↦ hne (Subtype.ext h)) hF hF₀
-          · rw [show {F : {F : Set X // F ∈ CF c} | y ∈ Subtype.val ⁻¹' F.1} = ∅ from
+            exact Set.disjoint_left.mp (hCdisj c.succ (Finset.mem_filter.mp F.property).1
+              (Finset.mem_filter.mp F₀.property).1 fun h ↦ hne (Subtype.ext h)) hF hF₀
+          · rw [show {F : {F : Set X // F ∈ CF c} | y ∈ Subtype.val ⁻¹' F.val} = ∅ from
               eq_empty_iff_forall_notMem.mpr fun F hF ↦ hex ⟨F, hF⟩, Set.ncard_empty]
             exact Nat.zero_le 1
       exact ⟨Vc, hVc_o, hVc_s, hVc_cl, hVc_card⟩
@@ -259,10 +261,10 @@ private lemma ostrand_frontier_hasCoveringDimLT {X : Type*} [PseudoMetricSpace X
       fun j ↦ hVc_open _ _, eq_univ_of_forall fun y ↦ ?_, fun y ↦ ?_, fun j y hy z hz ↦ ?_⟩
     · -- Step 2: every point of `S` avoids color `0` and is covered by some nonzero color class.
       obtain ⟨c, F, hFC, hyF⟩ :=
-        (Set.ncard_pos (toFinite _)).mp (lt_of_lt_of_le Nat.zero_lt_one (hCcov y.1))
+        (Set.ncard_pos (toFinite _)).mp (lt_of_lt_of_le Nat.zero_lt_one (hCcov y.val))
       rcases Fin.eq_zero_or_eq_succ c with rfl | ⟨c', rfl⟩
-      · exact False.elim (hCmiss y.1 y.2 F hFC hyF)
-      · have hFCF : F ∈ CF c' := Finset.mem_filter.mpr ⟨hFC, ⟨y.1, hyF⟩⟩
+      · exact False.elim (hCmiss y.val y.property F hFC hyF)
+      · have hFCF : F ∈ CF c' := Finset.mem_filter.mpr ⟨hFC, ⟨y.val, hyF⟩⟩
         let i₀ : ι := ⟨c', ⟨F, hFCF⟩⟩
         refine mem_iUnion.mpr ⟨e i₀, ?_⟩
         rw [e.symm_apply_apply i₀]; exact hVc_sup c' ⟨F, hFCF⟩ hyF
@@ -286,15 +288,15 @@ private lemma ostrand_frontier_hasCoveringDimLT {X : Type*} [PseudoMetricSpace X
       exact (Finset.sum_le_sum fun c _ ↦ hsum c).trans_eq (by simp)
     · -- Step 4: each swelled neighborhood has diameter `< ε / 4 + ε / 2 + ε / 4 = ε`.
       let i := e.symm j
-      obtain ⟨-, hFbdd, hFdiam⟩ := hCprop i.1.succ i.2.1 (Finset.mem_filter.mp i.2.2).1
-      obtain ⟨a, haF, hya⟩ := (Metric.infDist_lt_iff (Finset.mem_filter.mp i.2.2).2).mp
+      obtain ⟨-, hFbdd, hFdiam⟩ := hCprop i.1.succ i.2.val (Finset.mem_filter.mp i.2.property).1
+      obtain ⟨a, haF, hya⟩ := (Metric.infDist_lt_iff (Finset.mem_filter.mp i.2.property).2).mp
         ((subset_closure.trans (hVc_cl i.1 i.2)) hy)
-      obtain ⟨b, hbF, hzb⟩ := (Metric.infDist_lt_iff (Finset.mem_filter.mp i.2.2).2).mp
+      obtain ⟨b, hbF, hzb⟩ := (Metric.infDist_lt_iff (Finset.mem_filter.mp i.2.property).2).mp
         ((subset_closure.trans (hVc_cl i.1 i.2)) hz)
       have hab : dist a b < ε / 2 :=
         (Metric.dist_le_diam_of_mem hFbdd haF hbF).trans_lt (hFdiam.trans hk)
-      change dist y.1 z.1 < ε
-      linarith [dist_triangle y.1 a z.1, dist_triangle a b z.1, dist_comm b z.1]
+      change dist y.val z.val < ε
+      linarith [dist_triangle y.val a z.val, dist_triangle a b z.val, dist_comm b z.val]
 
 namespace HasCoveringDimLT
 
@@ -469,8 +471,8 @@ theorem hasLargeInductiveDimensionLT_of_separable_metrizable {X : Type u} [Topol
     have : Countable s := hscnt.to_subtype
     have : Nonempty s := hsne.to_subtype
     obtain ⟨g, hg⟩ := exists_surjective_nat s
-    let W : ℕ → Set X := fun k ↦ Wx (g k).1
-    have hWo : ∀ k, IsOpen (W k) := fun k ↦ hWxo (g k).1
+    let W : ℕ → Set X := fun k ↦ Wx (g k).val
+    have hWo : ∀ k, IsOpen (W k) := fun k ↦ hWxo (g k).val
     have hWcov : (⋃ k : ℕ, W k) = univ := eq_univ_of_forall fun x ↦ by
       obtain ⟨y, hys, hyx⟩ := mem_iUnion₂.mp (hscov (mem_univ x))
       obtain ⟨k, hk⟩ := hg ⟨y, hys⟩
@@ -484,7 +486,7 @@ theorem hasLargeInductiveDimensionLT_of_separable_metrizable {X : Type u} [Topol
     have hPB : ∀ k, Disjoint (closure (P k)) B := fun k ↦ by
       dsimp [P]; split_ifs with hd <;> [exact hd; simp]
     have hQA : ∀ k, Disjoint (closure (Q k)) A := fun k ↦ by
-      dsimp [Q]; split_ifs with hd <;> [simp; exact (hWxdisj (g k).1).resolve_left hd]
+      dsimp [Q]; split_ifs with hd <;> [simp; exact (hWxdisj (g k).val).resolve_left hd]
     let G : ℕ → Set X := fun k ↦ P k \ ⋃ j ≤ k, closure (Q j)
     let H : ℕ → Set X := fun k ↦ Q k \ ⋃ j ≤ k, closure (P j)
     let U : Set X := ⋃ k, G k
@@ -540,14 +542,14 @@ theorem hasLargeInductiveDimensionLT_of_separable_metrizable {X : Type u} [Topol
     have hfr_cov : HasCoveringDimLT (frontier U) n := by
       refine hasCoveringDimLT_of_countable_isClosed_cover
         (F := fun k : ℕ ↦ (Subtype.val : frontier U → X) ⁻¹' frontier (W k))
-        (fun k ↦ isClosed_frontier.preimage continuous_subtype_val)
+        (fun k ↦ isClosed_frontier.preimage continuous_subtypeVal)
         (eq_univ_of_forall fun ⟨_, hx⟩ ↦ by simpa using hfr_sub hx) fun k ↦ ?_
-      have hDimWk : HasCoveringDimLT (frontier (W k)) n := (ih (hWxf (g k).1)).hasCoveringDimLT
+      have hDimWk : HasCoveringDimLT (frontier (W k)) n := (ih (hWxf (g k).val)).hasCoveringDimLT
       let e := (Set.subtypeInterHomeomorph (frontier U) (frontier (W k))).trans
         ((Homeomorph.setCongr (inter_comm (frontier U) (frontier (W k)))).trans
           (Set.subtypeInterHomeomorph (frontier (W k)) (frontier U)).symm)
       exact (e.hasCoveringDimLT n).mpr
-        ((isClosed_frontier.preimage continuous_subtype_val).hasCoveringDimLT hDimWk)
+        ((isClosed_frontier.preimage continuous_subtypeVal).hasCoveringDimLT hDimWk)
     exact ⟨U, hUo, hAU, Set.disjoint_left.mpr fun x hxcl hxB ↦ hclU_V hxcl (hBV hxB),
       ih hfr_cov.hasSmallInductiveDimensionLT_of_separable_metrizable⟩
 

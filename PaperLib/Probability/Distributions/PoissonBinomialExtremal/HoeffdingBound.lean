@@ -42,6 +42,9 @@ threshold `k < Fintype.card ι`:
 
 * W. Hoeffding, "On the Distribution of the Number of Successes in Independent Trials",
   *The Annals of Mathematical Statistics* 27 (1956), 713–721, Theorem 2.
+* Jean-Daniel Bancal, Pavel Sekatski, *Simple Buehler-optimal confidence intervals on the
+  average success probability of independent Bernoulli trials*, arXiv:2212.12558v1 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -127,7 +130,7 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
   let M : Finset (Fin n) := Finset.univ.filter (fun l ↦ (q l : ℝ) ∈ Ioo (0 : ℝ) 1)
   have hpart : ∀ l : Fin n, l ∈ A ∨ l ∈ Z ∨ l ∈ M := by
     intro l
-    have hl := (q l).2
+    have hl := (q l).property
     simp only [A, Z, M, Finset.mem_filter, Finset.mem_univ, true_and, mem_Ioo]
     rcases eq_or_lt_of_le hl.1 with h0 | h0
     · exact Or.inr (Or.inl (Subtype.ext h0.symm))
@@ -155,7 +158,8 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
           _ = ∑ l ∈ A, (q l : ℝ) :=
             Finset.sum_congr rfl fun l hl ↦ (congrArg Subtype.val (Finset.mem_filter.mp hl).2).symm
       rw [h1]
-      exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ A) fun l _ _ ↦ (q l).2.1
+      exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ A)
+        fun l _ _ ↦ (q l).property.1
     have hlt : A.card < k + 1 := by exact_mod_cast (show (A.card : ℝ) < (k : ℝ) + 1 by linarith)
     omega
   have hM_pos : 0 < M.card := by omega
@@ -166,15 +170,15 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
     hq_const l j (Finset.mem_filter.mp hlM).2 hr_mem
   have hZ_empty : Z = ∅ := by
     by_contra hZne
-    obtain ⟨i, hiZ⟩ := Finset.nonempty_iff_ne_empty.mpr hZne
+    obtain ⟨i, hiZ⟩ := Finset.ne_empty_iff_nonempty.mp hZne
     have hij : i ≠ j := fun heq ↦ by
       have h0 : (q i : ℝ) = 0 := congrArg Subtype.val (Finset.mem_filter.mp hiZ).2
       linarith [hr_mem.1, congrArg Subtype.val (congrArg q heq)]
     let ι' := {l : Fin n // l ≠ i ∧ l ≠ j}
-    let qRem : ι' → unitInterval := fun l ↦ q l.1
-    let A' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ A)
-    let M' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ M.erase j)
-    let Z' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ Z.erase i)
+    let qRem : ι' → unitInterval := fun l ↦ q l.val
+    let A' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ A)
+    let M' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ M.erase j)
+    let Z' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ Z.erase i)
     have hdisjAM : Disjoint A M := Finset.disjoint_left.mpr fun l hlA hlM ↦ by
       have h1 : (q l : ℝ) = 1 := congrArg Subtype.val (Finset.mem_filter.mp hlA).2
       have hm := (Finset.mem_filter.mp hlM).2
@@ -201,10 +205,10 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
       ext l
       simp only [A', M', Z', Finset.mem_univ, Finset.mem_union, Finset.mem_filter,
         Finset.mem_erase, true_and, true_iff]
-      rcases hpart l.1 with h | h | h
+      rcases hpart l.val with h | h | h
       · exact Or.inl (Or.inl h)
-      · exact Or.inr ⟨l.2.1, h⟩
-      · exact Or.inl (Or.inr ⟨l.2.2, h⟩)
+      · exact Or.inr ⟨l.property.1, h⟩
+      · exact Or.inl (Or.inr ⟨l.property.2, h⟩)
     have hA'_card : A'.card = A.card := by
       rw [← Finset.card_image_of_injective A' Subtype.val_injective]
       have himg : A'.image Subtype.val = A := by
@@ -267,7 +271,7 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
       have h1 : ∀ l ∈ A', qRem l = 1 :=
         fun l hl ↦ (Finset.mem_filter.mp (Finset.mem_filter.mp hl).2).2
       have h2 : ∀ l ∈ M', qRem l = r :=
-        fun l hl ↦ hqM l.1 (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2)
+        fun l hl ↦ hqM l.val (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2)
       have h3 : ∀ l ∈ Z', qRem l = 0 :=
         fun l hl ↦ (Finset.mem_filter.mp (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2)).2
       let d₀ := k - A'.card
@@ -355,7 +359,7 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
     exact not_lt_of_ge (hq_min q' (hpair.2.trans hq_sum)) hlt_pb
   have hA_empty : A = ∅ := by
     by_contra hAne
-    obtain ⟨i, hiA⟩ := Finset.nonempty_iff_ne_empty.mpr hAne
+    obtain ⟨i, hiA⟩ := Finset.ne_empty_iff_nonempty.mp hAne
     have hij : i ≠ j := fun heq ↦ by
       have h1 : (q i : ℝ) = 1 := congrArg Subtype.val (Finset.mem_filter.mp hiA).2
       linarith [hr_mem.2, congrArg Subtype.val (congrArg q heq)]
@@ -400,9 +404,9 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
       rw [← huniv_AM, Finset.card_univ, Fintype.card_fin] at this
       exact this.symm
     let ι' := {l : Fin n // l ≠ i ∧ l ≠ j}
-    let qRem : ι' → unitInterval := fun l ↦ q l.1
-    let A' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ A.erase i)
-    let M' : Finset ι' := Finset.univ.filter (fun l ↦ l.1 ∈ M.erase j)
+    let qRem : ι' → unitInterval := fun l ↦ q l.val
+    let A' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ A.erase i)
+    let M' : Finset ι' := Finset.univ.filter (fun l ↦ l.val ∈ M.erase j)
     have hAM' : Disjoint A' M' := Finset.disjoint_left.mpr fun l h1 h2 ↦ by
       simp only [A', M', Finset.mem_filter] at h1 h2
       exact Finset.disjoint_left.mp hdisjAM (Finset.erase_subset _ _ h1.2)
@@ -411,10 +415,10 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
       ext l
       simp only [A', M', Finset.union_empty, Finset.mem_univ, Finset.mem_union,
         Finset.mem_filter, Finset.mem_erase, true_and, true_iff]
-      rcases hpart l.1 with h | h | h
-      · exact Or.inl ⟨l.2.1, h⟩
+      rcases hpart l.val with h | h | h
+      · exact Or.inl ⟨l.property.1, h⟩
       · exact absurd h (by simp [hZ_empty])
-      · exact Or.inr ⟨l.2.2, h⟩
+      · exact Or.inr ⟨l.property.2, h⟩
     have hA'_card : A'.card = A.card - 1 := by
       rw [← Finset.card_image_of_injective A' Subtype.val_injective]
       have himg : A'.image Subtype.val = A.erase i := by
@@ -447,7 +451,7 @@ private lemma poissonBinomial_two_point_iid_le_of_lt {ι : Type*} [Fintype ι]
       have h1 : ∀ l ∈ A', qRem l = 1 :=
         fun l hl ↦ (Finset.mem_filter.mp (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2)).2
       have h2 : ∀ l ∈ M', qRem l = r :=
-        fun l hl ↦ hqM l.1 (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2)
+        fun l hl ↦ hqM l.val (Finset.erase_subset _ _ (Finset.mem_filter.mp hl).2)
       have h3 : ∀ l ∈ (∅ : Finset ι'), qRem l = 0 := fun _ hl ↦ absurd hl (Finset.notMem_empty _)
       let d₀ := k - A'.card
       have hd₀_pos : 1 ≤ d₀ := by omega
@@ -579,11 +583,11 @@ theorem binomial_real_Iic_le_poissonBinomial_real_Iic {ι : Type*} [Fintype ι]
   classical
   let n := Fintype.card ι
   set S : ℝ := ∑ i, (p i : ℝ)
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ (p i).2.1
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ (p i).property.1
   rcases eq_or_lt_of_le hS0 with hS_zero | hS_pos
   · have hp0 : p = 0 := by
       funext i
-      exact Subtype.ext ((Finset.sum_eq_zero_iff_of_nonneg fun l _ ↦ (p l).2.1).mp
+      exact Subtype.ext ((Finset.sum_eq_zero_iff_of_nonneg fun l _ ↦ (p l).property.1).mp
         hS_zero.symm i (Finset.mem_univ i))
     have hr0 : r = 0 := Subtype.ext (by rw [hr, ← hS_zero, zero_div]; rfl)
     rw [hp0, hr0]
@@ -614,8 +618,8 @@ theorem binomial_real_Iic_le_poissonBinomial_real_Iic {ι : Type*} [Fintype ι]
       exact ⟨by dsimp [c]; rw [sub_pos, div_lt_one hm_pos]; linarith,
         by dsimp [c]; linarith [show (0 : ℝ) < 1 / ((m : ℝ) + 2) by positivity]⟩
     let pm : ℕ → Fin n → unitInterval := fun m l ↦
-      ⟨c m * (p₀ l : ℝ), ⟨mul_nonneg (hc_mem m).1.le (p₀ l).2.1,
-        (mul_le_of_le_one_left (p₀ l).2.1 (hc_mem m).2.le).trans (p₀ l).2.2⟩⟩
+      ⟨c m * (p₀ l : ℝ), ⟨mul_nonneg (hc_mem m).1.le (p₀ l).property.1,
+        (mul_le_of_le_one_left (p₀ l).property.1 (hc_mem m).2.le).trans (p₀ l).property.2⟩⟩
     let rm : ℕ → unitInterval := fun m ↦
       ⟨(c m * S) / n, ⟨div_nonneg (mul_nonneg (hc_mem m).1.le hS0) (Nat.cast_nonneg n),
         (div_le_one (Nat.cast_pos.mpr hι)).mpr ((mul_le_of_le_one_left hS0 (hc_mem m).2.le).trans
@@ -669,7 +673,7 @@ theorem one_sub_regularizedIncompleteBeta_le_poissonBinomial_real_Iic {ι : Type
     1 - regularizedIncompleteBeta ((k : ℝ) + 1) ((Fintype.card ι : ℝ) - k)
       ((∑ i, (p i : ℝ)) / Fintype.card ι) ≤ (poissonBinomialMeasure p).real (Iic k) := by
   have hr_mem : (∑ i, (p i : ℝ)) / Fintype.card ι ∈ Icc (0 : ℝ) 1 :=
-    ⟨div_nonneg (Finset.sum_nonneg fun i _ ↦ (p i).2.1) (Nat.cast_nonneg _),
+    ⟨div_nonneg (Finset.sum_nonneg fun i _ ↦ (p i).property.1) (Nat.cast_nonneg _),
       (div_le_one (Nat.cast_pos.mpr hι)).mpr (hSk.trans (by exact_mod_cast hk.le))⟩
   let r : unitInterval := ⟨(∑ i, (p i : ℝ)) / Fintype.card ι, hr_mem⟩
   have hle := binomial_real_Iic_le_poissonBinomial_real_Iic hι hk p (r := r) rfl hSk
@@ -689,7 +693,7 @@ theorem exists_le_poissonBinomial_real_Iic_of_lt_succ {ι : Type*} [Fintype ι]
           ⟨(∑ i, (p i : ℝ)) / ((Fintype.card ι - s : ℕ) : ℝ), hr⟩).real (Iic k) ≤
           (poissonBinomialMeasure p).real (Iic k) := by
   set S : ℝ := ∑ i, (p i : ℝ)
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ (p i).2.1
+  have hS0 : 0 ≤ S := Finset.sum_nonneg fun i _ ↦ (p i).property.1
   rcases eq_or_lt_of_le hS0 with hS_zero | hS_pos
   · have hr_mem : S / ((Fintype.card ι - 0 : ℕ) : ℝ) ∈ Icc (0 : ℝ) 1 := by
       rw [Nat.sub_zero, ← hS_zero, zero_div]

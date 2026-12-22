@@ -1,37 +1,53 @@
 module
 
 public import PaperLib.Probability.Decision.OnlineRegret.Hedge
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.Matrix.Mul
 
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Fintype.Pi
 
 /-!
-# Swap Regret, Causal Full-Information Trajectories, and Extensive-Form Swap Lower Bounds
+# Swap Regret and Causal Full-Information Trajectories
 
 This module develops swap (internal-transformation) regret for sequential prediction with expert
-advice, structural comparisons with external regret, causal full-information trajectory laws on
-finite action sets, and the extensive-form swap-regret lower bound hypothesis of Daskalakis,
-Farina, Golowich, Sandholm, and Zhang.
+advice, structural comparisons with external regret, and causal full-information trajectory laws
+and linear swap regret on finite action sets. All results are proved under standard Lean axioms.
 
-## Main declarations
+## Main definitions
 
 - `ProbabilityTheory.cumSwappedLoss`, `ProbabilityTheory.swapRegretFor`,
   `ProbabilityTheory.swapRegret`: cumulative swapped loss, swap regret against a fixed action
   transformation $\varphi : E \to E$, and worst-case swap regret over a finite expert set $E$.
+- `ProbabilityTheory.causalTrajectoryPMF`, `ProbabilityTheory.fullInfoTrajectoryPMF`,
+  `ProbabilityTheory.fullInfoSwapRegretFor`, `ProbabilityTheory.fullInfoSwapRegret`: sequential
+  trajectory distributions and expected linear swap regret for causal full-information learners
+  over finite action sets $A \subseteq \mathbb{R}^d$.
+
+## Main results
+
 - `ProbabilityTheory.swapRegret_nonneg`, `ProbabilityTheory.externalRegret_le_swapRegret`,
   `ProbabilityTheory.swapRegret_const_eq_externalRegret`, `ProbabilityTheory.swapRegret_add_le`,
   `ProbabilityTheory.exists_externalRegret_lt_swapRegret`: nonnegativity, dominance over external
   regret, collapse to external regret for time-invariant policies, epoch subadditivity, and strict
   separation between external and swap regret on $[0, 1]$-bounded losses.
-- `ProbabilityTheory.causalTrajectoryPMF`, `ProbabilityTheory.fullInfoTrajectoryPMF`,
-  `ProbabilityTheory.fullInfoSwapRegretFor`, `ProbabilityTheory.fullInfoSwapRegret`: sequential
-  trajectory distributions and swap regret for causal full-information learners over finite
-  polytope vertex sets $A \subseteq \mathbb{R}^d$.
-- `ProbabilityTheory.DaskalakisExtensiveFormSwapLowerBoundHypothesis`,
-  `ProbabilityTheory.exists_worstCase_fullInfoSwapRegret_of_hypothesis`: extensive-form swap-regret
-  lower bound hypothesis and worst-case deterministic reward-sequence corollary.
+- `ProbabilityTheory.causalTrajectoryPMF_apply`, `ProbabilityTheory.fullInfoTrajectoryPMF_apply`,
+  `ProbabilityTheory.fullInfoSwapRegret_nonneg`: chain-rule factorization of causal trajectory
+  distributions and nonnegativity of full-information swap regret.
+
+## References
+
+- Avrim Blum and Yishay Mansour, *From External to Internal Regret*, Journal of Machine Learning
+  Research 8 (2007), 1307–1324, DOI `10.5555/1314498.1314543`.
+- Sébastien Bubeck and Nicolò Cesa-Bianchi, *Regret Analysis of Stochastic and Nonstochastic
+  Multi-armed Bandit Problems*, Foundations and Trends in Machine Learning 5(1) (2012), 1–122,
+  DOI `10.1561/2200000024`.
+- Stéphane Boucheron, Gábor Lugosi, and Pascal Massart, *Concentration Inequalities*, Oxford
+  University Press (2013), DOI `10.1093/acprof:oso/9780199535255.001.0001`.
+- Jerzy Filar and Koos Vrieze, *Competitive Markov Decision Processes*, Springer (1996),
+  DOI `10.1007/978-1-4612-4054-9`.
+* Andreas Kontogiannis, Vasilis Pollatos, Panayotis Mertikopoulos, Ioannis Panageas, *Efficient
+  Swap Regret Minimization in Combinatorial Bandits*, arXiv:2602.02087 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -306,9 +322,9 @@ theorem exists_externalRegret_lt_swapRegret :
 
 end SwapRegret
 
-/-! ### Causal Full-Information Trajectories and Extensive-Form Swap Lower Bounds -/
+/-! ### Causal Full-Information Trajectories and Linear Swap Regret -/
 
-section ExtensiveFormSwapLowerBound
+section CausalFullInfoSwapRegret
 
 /-- Joint trajectory law on $\mathrm{Fin}\,T \to \alpha$ generated sequentially from causal one-step
 transition kernels `step : (t : Fin T) → (Fin t → α) → PMF α`. -/
@@ -339,7 +355,7 @@ probabilities given the strict prefixes $\omega_{< t}$. -/
 theorem causalTrajectoryPMF_apply {α : Type*} {T : ℕ}
     (step : (t : Fin T) → (Fin t → α) → PMF α) (ω : Fin T → α) :
     causalTrajectoryPMF step ω =
-      ∏ t : Fin T, step t (fun s : Fin t ↦ ω ⟨s.1, lt_trans s.2 t.2⟩) (ω t) := by
+      ∏ t : Fin T, step t (fun s : Fin t ↦ ω ⟨s.val, lt_trans s.isLt t.isLt⟩) (ω t) := by
   classical
   induction T with
   | zero =>
@@ -399,7 +415,7 @@ learner `alg` interacting sequentially with deterministic reward vectors
 noncomputable def fullInfoTrajectoryPMF {d T : ℕ} {A : Finset (Fin d → ℝ)}
     (alg : (t : Fin T) → (Fin t → A) → (Fin t → Fin d → ℝ) → PMF A)
     (R : Fin T → Fin d → ℝ) : PMF (Fin T → A) :=
-  causalTrajectoryPMF fun t histA ↦ alg t histA fun s : Fin t ↦ R ⟨s.1, lt_trans s.2 t.2⟩
+  causalTrajectoryPMF fun t histA ↦ alg t histA fun s : Fin t ↦ R ⟨s.val, lt_trans s.isLt t.isLt⟩
 
 /-- Definitional unfolding of `ProbabilityTheory.fullInfoTrajectoryPMF`. -/
 lemma fullInfoTrajectoryPMF_def {d T : ℕ} {A : Finset (Fin d → ℝ)}
@@ -407,7 +423,7 @@ lemma fullInfoTrajectoryPMF_def {d T : ℕ} {A : Finset (Fin d → ℝ)}
     (R : Fin T → Fin d → ℝ) :
     fullInfoTrajectoryPMF alg R =
       causalTrajectoryPMF fun t histA ↦
-        alg t histA fun s : Fin t ↦ R ⟨s.1, lt_trans s.2 t.2⟩ := by
+        alg t histA fun s : Fin t ↦ R ⟨s.val, lt_trans s.isLt t.isLt⟩ := by
   rfl
 
 /-- Chain-rule probability of a full-information action trajectory $\omega : \mathrm{Fin}\,T \to A$
@@ -418,8 +434,8 @@ theorem fullInfoTrajectoryPMF_apply {d T : ℕ} {A : Finset (Fin d → ℝ)}
     (R : Fin T → Fin d → ℝ) (ω : Fin T → A) :
     fullInfoTrajectoryPMF alg R ω =
       ∏ t : Fin T,
-        alg t (fun s : Fin t ↦ ω ⟨s.1, lt_trans s.2 t.2⟩)
-          (fun s : Fin t ↦ R ⟨s.1, lt_trans s.2 t.2⟩) (ω t) :=
+        alg t (fun s : Fin t ↦ ω ⟨s.val, lt_trans s.isLt t.isLt⟩)
+          (fun s : Fin t ↦ R ⟨s.val, lt_trans s.isLt t.isLt⟩) (ω t) :=
   causalTrajectoryPMF_apply _ ω
 
 /-- Expected cumulative reward gain under action transformation $\varphi : A \to A$ for a causal
@@ -428,7 +444,7 @@ noncomputable def fullInfoSwapRegretFor {d T : ℕ} {A : Finset (Fin d → ℝ)}
     (alg : (t : Fin T) → (Fin t → A) → (Fin t → Fin d → ℝ) → PMF A)
     (R : Fin T → Fin d → ℝ) (φ : A → A) : ℝ :=
   ∑ ω : Fin T → A, (fullInfoTrajectoryPMF alg R ω).toReal *
-    ∑ t : Fin T, (dotProduct (R t) (φ (ω t)).1 - dotProduct (R t) (ω t).1)
+    ∑ t : Fin T, (dotProduct (R t) (φ (ω t)).val - dotProduct (R t) (ω t).val)
 
 /-- Definitional unfolding of `ProbabilityTheory.fullInfoSwapRegretFor`. -/
 lemma fullInfoSwapRegretFor_def {d T : ℕ} {A : Finset (Fin d → ℝ)}
@@ -436,7 +452,7 @@ lemma fullInfoSwapRegretFor_def {d T : ℕ} {A : Finset (Fin d → ℝ)}
     (R : Fin T → Fin d → ℝ) (φ : A → A) :
     fullInfoSwapRegretFor alg R φ =
       ∑ ω : Fin T → A, (fullInfoTrajectoryPMF alg R ω).toReal *
-        ∑ t : Fin T, (dotProduct (R t) (φ (ω t)).1 - dotProduct (R t) (ω t).1) := by
+        ∑ t : Fin T, (dotProduct (R t) (φ (ω t)).val - dotProduct (R t) (ω t).val) := by
   rfl
 
 /-- Expected swap regret of `alg` against the identity transformation $\mathrm{id}$ vanishes. -/
@@ -509,91 +525,6 @@ theorem fullInfoSwapRegret_nonneg {d T : ℕ} {A : Finset (Fin d → ℝ)} (hA :
   simpa only [fullInfoSwapRegretFor_id] using
     fullInfoSwapRegretFor_le_fullInfoSwapRegret hA alg R id
 
-/-- Extensive-form swap-regret lower bound hypothesis of Daskalakis, Farina, Golowich, Sandholm,
-and Zhang (2024): there exist universal constants $c, \varepsilon_0 > 0$ and dimension threshold
-$d_0 \in \mathbb{N}$ such that for every $d \ge d_0$, some nonempty finite $\{0, 1\}^d$ action set
-$A$ forces expected swap regret at least $\varepsilon T$ under a finite prior $D$ over
-$[0, 1]$-bounded linear reward sequences whenever
-$T \le \exp(c \min(d^{1/14}, \varepsilon^{-1/6}))$. -/
-def DaskalakisExtensiveFormSwapLowerBoundHypothesis : Prop :=
-  ∃ c > (0 : ℝ), ∃ ε₀ > (0 : ℝ), ∃ d₀ : ℕ, ∀ d ≥ d₀,
-    ∃ (A : Finset (Fin d → ℝ)) (hA : A.Nonempty),
-      (∀ M ∈ A, ∀ i : Fin d, M i = 0 ∨ M i = 1) ∧
-      ∀ ε ∈ Set.Ioo (0 : ℝ) ε₀, ∀ T : ℕ, 1 ≤ T →
-        (T : ℝ) ≤ Real.exp (c * min ((d : ℝ) ^ ((1 : ℝ) / 14)) (ε ^ (-(1 : ℝ) / 6))) →
-        ∃ (S : Finset (Fin T → Fin d → ℝ)) (D : PMF S),
-          (∀ R ∈ S, ∀ t : Fin T, ∀ M ∈ A, dotProduct (R t) M ∈ Set.Icc (0 : ℝ) 1) ∧
-          ∀ alg : (t : Fin T) → (Fin t → A) → (Fin t → Fin d → ℝ) → PMF A,
-            ε * (T : ℝ) ≤ ∑ R : S, (D R).toReal * fullInfoSwapRegret hA alg R.1
-
-/-- Definitional equality for `ProbabilityTheory.DaskalakisExtensiveFormSwapLowerBoundHypothesis`.
--/
-theorem daskalakisExtensiveFormSwapLowerBoundHypothesis_def :
-    DaskalakisExtensiveFormSwapLowerBoundHypothesis =
-      (∃ c > (0 : ℝ), ∃ ε₀ > (0 : ℝ), ∃ d₀ : ℕ, ∀ d ≥ d₀,
-        ∃ (A : Finset (Fin d → ℝ)) (hA : A.Nonempty),
-          (∀ M ∈ A, ∀ i : Fin d, M i = 0 ∨ M i = 1) ∧
-          ∀ ε ∈ Set.Ioo (0 : ℝ) ε₀, ∀ T : ℕ, 1 ≤ T →
-            (T : ℝ) ≤ Real.exp (c * min ((d : ℝ) ^ ((1 : ℝ) / 14)) (ε ^ (-(1 : ℝ) / 6))) →
-            ∃ (S : Finset (Fin T → Fin d → ℝ)) (D : PMF S),
-              (∀ R ∈ S, ∀ t : Fin T, ∀ M ∈ A, dotProduct (R t) M ∈ Set.Icc (0 : ℝ) 1) ∧
-              ∀ alg : (t : Fin T) → (Fin t → A) → (Fin t → Fin d → ℝ) → PMF A,
-                ε * (T : ℝ) ≤ ∑ R : S, (D R).toReal * fullInfoSwapRegret hA alg R.1) := by
-  rfl
-
-/-- Equivalence unfolding for
-`ProbabilityTheory.DaskalakisExtensiveFormSwapLowerBoundHypothesis`. -/
-theorem daskalakisExtensiveFormSwapLowerBoundHypothesis_iff :
-    DaskalakisExtensiveFormSwapLowerBoundHypothesis ↔
-      ∃ c > (0 : ℝ), ∃ ε₀ > (0 : ℝ), ∃ d₀ : ℕ, ∀ d ≥ d₀,
-        ∃ (A : Finset (Fin d → ℝ)) (hA : A.Nonempty),
-          (∀ M ∈ A, ∀ i : Fin d, M i = 0 ∨ M i = 1) ∧
-          ∀ ε ∈ Set.Ioo (0 : ℝ) ε₀, ∀ T : ℕ, 1 ≤ T →
-            (T : ℝ) ≤ Real.exp (c * min ((d : ℝ) ^ ((1 : ℝ) / 14)) (ε ^ (-(1 : ℝ) / 6))) →
-            ∃ (S : Finset (Fin T → Fin d → ℝ)) (D : PMF S),
-              (∀ R ∈ S, ∀ t : Fin T, ∀ M ∈ A, dotProduct (R t) M ∈ Set.Icc (0 : ℝ) 1) ∧
-              ∀ alg : (t : Fin T) → (Fin t → A) → (Fin t → Fin d → ℝ) → PMF A,
-                ε * (T : ℝ) ≤ ∑ R : S, (D R).toReal * fullInfoSwapRegret hA alg R.1 :=
-  Iff.rfl
-
-/-- Under `DaskalakisExtensiveFormSwapLowerBoundHypothesis`, for every valid dimension $d$,
-accuracy $\varepsilon$, horizon $T$, and causal full-information learner `alg`, there exists a
-deterministic $[0, 1]$-bounded reward sequence $R \in S$ on which `alg` incurs swap regret at least
-$\varepsilon T$. -/
-theorem exists_worstCase_fullInfoSwapRegret_of_hypothesis
-    (h : DaskalakisExtensiveFormSwapLowerBoundHypothesis) :
-    ∃ c > (0 : ℝ), ∃ ε₀ > (0 : ℝ), ∃ d₀ : ℕ, ∀ d ≥ d₀,
-      ∃ (A : Finset (Fin d → ℝ)) (hA : A.Nonempty),
-        (∀ M ∈ A, ∀ i : Fin d, M i = 0 ∨ M i = 1) ∧
-        ∀ ε ∈ Set.Ioo (0 : ℝ) ε₀, ∀ T : ℕ, 1 ≤ T →
-          (T : ℝ) ≤ Real.exp (c * min ((d : ℝ) ^ ((1 : ℝ) / 14)) (ε ^ (-(1 : ℝ) / 6))) →
-          ∃ S : Finset (Fin T → Fin d → ℝ),
-            S.Nonempty ∧
-            (∀ R ∈ S, ∀ t : Fin T, ∀ M ∈ A, dotProduct (R t) M ∈ Set.Icc (0 : ℝ) 1) ∧
-            ∀ alg : (t : Fin T) → (Fin t → A) → (Fin t → Fin d → ℝ) → PMF A,
-              ∃ R ∈ S, ε * (T : ℝ) ≤ fullInfoSwapRegret hA alg R := by
-  obtain ⟨c, hc, ε₀, hε₀, d₀, hd₀⟩ := h
-  refine ⟨c, hc, ε₀, hε₀, d₀, fun d hd ↦ ?_⟩
-  obtain ⟨A, hA, hA01, hAT⟩ := hd₀ d hd
-  refine ⟨A, hA, hA01, fun ε hε T hT hTexp ↦ ?_⟩
-  obtain ⟨S, D, hS01, halg⟩ := hAT ε hε T hT hTexp
-  obtain ⟨R₀, _⟩ := D.support_nonempty
-  have hSnonempty : S.Nonempty := ⟨R₀.1, R₀.2⟩
-  refine ⟨S, hSnonempty, hS01, fun alg ↦ ?_⟩
-  have : Nonempty S := hSnonempty.to_subtype
-  obtain ⟨Rmax, _, hRmax⟩ :=
-    Finset.exists_mem_eq_sup' Finset.univ_nonempty fun R : S ↦ fullInfoSwapRegret hA alg R.1
-  refine ⟨Rmax.1, Rmax.2, (halg alg).trans ?_⟩
-  calc
-    ∑ R : S, (D R).toReal * fullInfoSwapRegret hA alg R.1
-      ≤ ∑ R : S, (D R).toReal * fullInfoSwapRegret hA alg Rmax.1 :=
-        Finset.sum_le_sum fun R _ ↦ mul_le_mul_of_nonneg_left
-          (hRmax ▸ Finset.le_sup' (fun R' : S ↦ fullInfoSwapRegret hA alg R'.1)
-            (Finset.mem_univ R))
-          ENNReal.toReal_nonneg
-    _ = fullInfoSwapRegret hA alg Rmax.1 := by
-        rw [← Finset.sum_mul, pmf_sum_toReal_eq_one D, one_mul]
-
-end ExtensiveFormSwapLowerBound
+end CausalFullInfoSwapRegret
 
 end ProbabilityTheory

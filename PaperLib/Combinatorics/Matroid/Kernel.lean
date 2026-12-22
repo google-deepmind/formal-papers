@@ -4,6 +4,7 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Combinatorics.Matroid.Closure
 public import Mathlib.Data.Set.Card
 
+import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
 import Mathlib.Combinatorics.Matroid.Constructions
 import Mathlib.Combinatorics.Matroid.IndepAxioms
 import Mathlib.Combinatorics.Matroid.Rank.ENat
@@ -37,6 +38,11 @@ independent sets, and concrete examples including a 3-matroid counterexample:
 - `Matroid.exists_isMatroidKernelOn_fin_three_lt_ne`, `Matroid.exists_not_isMatroidKernelOn`,
   `Matroid.exists_three_matroids_no_common_indep_domSet_cover`: concrete examples on `Fin 3`
   (distinct orders `lt₁ ≠ lt₂`, a non-kernel independent set, and 3-matroid kernel failure).
+
+## References
+
+* Paritosh Garg, Linus Jordan, Ola Svensson, *Semi-Streaming Algorithms for Submodular Matroid
+  Intersection*, arXiv:2102.04348 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

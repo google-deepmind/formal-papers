@@ -36,6 +36,11 @@ and base-case and sharpness counterexamples proved under standard Lean axioms.
   `TauCeti.PDE.exists_isKimuraWrongSignWeakSolution_dirac_mid`:
   specializations to probability measures, pure drift ($M \equiv 0$), and a joint inhabitation
   witness for the sign-sharpness counterexample.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

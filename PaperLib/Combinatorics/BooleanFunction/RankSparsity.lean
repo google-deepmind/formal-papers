@@ -52,7 +52,7 @@ public section
 
 namespace PaperLib.BooleanFunction
 
-open Cslib Cslib.BitString Finset
+open Finset
 open scoped BigOperators
 
 section ParityFibersAndSanyal
@@ -203,7 +203,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
     rw [hpv_toAmbient, hpv_toAmbient] at h1'
     have h1 := parityVec_injective (P.aut.injective h1')
     ext j
-    have hj := Finset.ext_iff.1 h1 j.1
+    have hj := Finset.ext_iff.1 h1 j.val
     simp only [liftC, mem_map, Function.Embedding.coeFn_mk, Subtype.val_injective.eq_iff,
       exists_eq_right] at hj
     exact hj
@@ -211,7 +211,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
   have hcard_Γ' : #Γ' = #Δ := card_image_of_injective _ htoAmbient_inj
   -- Key helper: P.aut.symm vanishes on P.FreeCoord for all vectors in paritySpan Γ.
   have hfree_zero_of_mem_Γ : ∀ w ∈ paritySpan (Γ : Set (Finset ι)),
-      ∀ j : P.FreeCoord, P.aut.symm w j.1 = 0 := by
+      ∀ j : P.FreeCoord, P.aut.symm w j.val = 0 := by
     intro w hw
     rw [← P.span_eq] at hw
     refine Submodule.span_induction ?_ (fun _ ↦ by simp)
@@ -220,7 +220,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
     rintro _ ⟨γ, hγ, rfl⟩ j
     rw [← P.aut_coord ⟨γ, hγ⟩, LinearEquiv.symm_apply_apply, parityVec_of_notMem]
     rw [mem_singleton]
-    exact fun heq ↦ j.2 (heq ▸ mem_map_of_mem P.coordEmb (mem_univ (⟨γ, hγ⟩ : P.basis)))
+    exact fun heq ↦ j.property (heq ▸ mem_map_of_mem P.coordEmb (mem_univ (⟨γ, hγ⟩ : P.basis)))
   -- Key equivalence: toAmbient U₁ - toAmbient U₂ ∈ paritySpan (Γ ∪ Γ') ↔ U₁ - U₂ ∈ paritySpan Δ!
   have hcoset_iff : ∀ U₁ U₂ : Finset P.FreeCoord,
       (Submodule.Quotient.mk (parityVec (toAmbient U₁)) :
@@ -251,7 +251,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
       ext j; simp only [Pi.sub_apply, Pi.add_apply, sub_eq_add_neg, CharTwo.neg_eq]
     rw [hdiff1, hdiff2]
     let resMap : (ι → ZMod 2) →ₗ[ZMod 2] (P.FreeCoord → ZMod 2) :=
-      { toFun := fun w j ↦ P.aut.symm w j.1
+      { toFun := fun w j ↦ P.aut.symm w j.val
         map_add' := fun a c ↦ by ext j; simp
         map_smul' := fun c a ↦ by ext j; simp }
     have hres_lift : ∀ W : Finset P.FreeCoord,
@@ -294,7 +294,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
         split_ifs with hm
         · symm; apply parityVec_of_notMem
           simp only [liftC, mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
-          intro j _ heq; exact j.2 (heq ▸ hm)
+          intro j _ heq; exact j.property (heq ▸ hm)
         · have hiff : i ∈ liftC W ↔ (⟨i, hm⟩ : P.FreeCoord) ∈ W := by
             simp only [liftC, mem_map, Function.Embedding.coeFn_mk]
             exact ⟨fun ⟨j, hj, heq⟩ ↦ (show j = ⟨i, hm⟩ from Subtype.ext heq) ▸ hj,
@@ -329,7 +329,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
       obtain ⟨γ, _, rfl⟩ := mem_map.1 hiV
       obtain ⟨j, _, hj⟩ := mem_map.1 hiU
       dsimp only [Function.Embedding.coeFn_mk] at hj
-      exact j.2 (hj ▸ mem_map_of_mem P.coordEmb (mem_univ γ))
+      exact j.property (hj ▸ mem_map_of_mem P.coordEmb (mem_univ γ))
     have hdiff : parityVec S - parityVec (toAmbient U) =
         P.aut (parityVec (V.map P.coordEmb)) := by
       have h1 : parityVec S = P.aut (parityVec (V.map P.coordEmb)) +
@@ -339,7 +339,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
           parityVec_symmDiff, map_add]
       rw [h1, hpv_toAmbient U, add_sub_cancel_right]
     rw [hdiff, ← P.span_eq, parityVec_map, map_sum]
-    exact Submodule.sum_mem _ fun γ _ ↦ P.aut_coord γ ▸ mem_paritySpan_of_mem γ.2
+    exact Submodule.sum_mem _ fun γ _ ↦ P.aut_coord γ ▸ mem_paritySpan_of_mem γ.property
   have hqΓ_inj : Function.Injective qΓ := by
     intro U₁ U₂ heq
     rw [Submodule.Quotient.eq] at heq
@@ -401,7 +401,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
     let embΔ := Classical.choose hBΔ
     have hembΔ := Classical.choose_spec hBΔ
     exact ⟨Δ, Subset.rfl, rfl, hΔ_li, BΔ, embΔ, hembΔ.1⟩
-  let bΔ_sub : PΔ.basis → Bool := fun u ↦ bΔ u.1
+  let bΔ_sub : PΔ.basis → Bool := fun u ↦ bΔ u.val
   have hg_const : ∀ z : PΔ.FreeCoord → Bool, PΔ.restrict g bΔ_sub z = v := by
     intro z
     rw [PΔ.restrict_eq]
@@ -429,7 +429,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
     change parityVecEquiv U₀ ∈ _
     simp only [U₀, Equiv.apply_symm_apply]
     rw [parityVec_map, map_sum, ← PΔ.span_eq]
-    exact Submodule.sum_mem _ fun u _ ↦ PΔ.aut_coord u ▸ mem_paritySpan_of_mem u.2
+    exact Submodule.sum_mem _ fun u _ ↦ PΔ.aut_coord u ▸ mem_paritySpan_of_mem u.property
   have hzero_new : (0 : (ι → ZMod 2) ⧸ paritySpan ((Γ ∪ Γ' : Finset (Finset ι)) : Set (Finset ι))) ∈
       supportCosets f (Γ ∪ Γ') := by
     obtain ⟨U₀, hU₀_mem, hU₀_zero⟩ := mem_supportCosets.1 hzero_g
@@ -501,7 +501,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
         -- Decompose PΔ.aut.symm (parityVec U₁) into V₁ on PΔ.basis and W₁ on PΔ.FreeCoord.
         let T₁ := parityVecEquiv.symm (PΔ.aut.symm (parityVec U₁))
         let V₁ : Finset PΔ.basis := univ.filter fun u ↦ PΔ.coordEmb u ∈ T₁
-        let W₁ : Finset PΔ.FreeCoord := univ.filter fun j ↦ j.1 ∈ T₁
+        let W₁ : Finset PΔ.FreeCoord := univ.filter fun j ↦ j.val ∈ T₁
         let liftΔ : Finset PΔ.FreeCoord → Finset P.FreeCoord :=
           fun W ↦ W.map ⟨Subtype.val, Subtype.val_injective⟩
         have hT₁_eq : V₁.map PΔ.coordEmb ∪ liftΔ W₁ = T₁ := by
@@ -535,12 +535,12 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
                   rw [disjoint_left]; intro j h1 h2
                   obtain ⟨u, _, rfl⟩ := mem_map.1 h1; obtain ⟨k, _, hk⟩ := mem_map.1 h2
                   dsimp only [Function.Embedding.coeFn_mk] at hk
-                  exact k.2 (hk ▸ mem_map_of_mem PΔ.coordEmb (mem_univ u))
+                  exact k.property (hk ▸ mem_map_of_mem PΔ.coordEmb (mem_univ u))
                 have hd2 : Disjoint (V₁.map PΔ.coordEmb) (liftΔ W₁) := by
                   rw [disjoint_left]; intro j h1 h2
                   obtain ⟨u, _, rfl⟩ := mem_map.1 h1; obtain ⟨k, _, hk⟩ := mem_map.1 h2
                   dsimp only [Function.Embedding.coeFn_mk] at hk
-                  exact k.2 (hk ▸ mem_map_of_mem PΔ.coordEmb (mem_univ u))
+                  exact k.property (hk ▸ mem_map_of_mem PΔ.coordEmb (mem_univ u))
                 have hU'v : parityVec U' =
                     PΔ.aut (parityVec (V.map PΔ.coordEmb)) + PΔ.aut (parityVec (liftΔ W₁)) := by
                   have h1 : parityVec U' = PΔ.aut (parityVec (V.map PΔ.coordEmb ∪ liftΔ W₁)) := by
@@ -567,7 +567,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
                 · rintro ⟨u, hu, rfl⟩
                   simpa [PΔ.coordEmb.injective.eq_iff] using hu
               rw [hmap_sd, parityVec_map, map_sum]
-              exact Submodule.sum_mem _ fun u _ ↦ PΔ.aut_coord u ▸ mem_paritySpan_of_mem u.2
+              exact Submodule.sum_mem _ fun u _ ↦ PΔ.aut_coord u ▸ mem_paritySpan_of_mem u.property
             have hU'eq : U' = U₁ := mem_singleton.1 (hcls_eq ▸ hU'_cls)
             rw [← hU₁_eq] at hU'eq
             have hset' := congr_arg parityVecEquiv hU'eq
@@ -578,7 +578,7 @@ theorem ParityFiberBasis.exists_sanyal_step {Γ : Finset (Finset ι)}
             have hu := Finset.ext_iff.1 hset (PΔ.coordEmb u)
             have hnl : PΔ.coordEmb u ∉ liftΔ W₁ := by
               simp only [liftΔ, mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
-              intro k _ hk; exact k.2 (hk ▸ mem_map_of_mem PΔ.coordEmb (mem_univ u))
+              intro k _ hk; exact k.property (hk ▸ mem_map_of_mem PΔ.coordEmb (mem_univ u))
             simpa [hnl] using hu
           · rw [boolFourierCoeff_fourierBasisChange, hU₁_eq]
         -- Since PΔ.restrict g bΔ_sub ≡ v is constant:
@@ -740,12 +740,12 @@ theorem exists_parity_determining_set_from {f : (ι → Bool) → Bool}
       refine ⟨Γ, Subset.rfl, fun b ↦ ?_, ?_⟩
       · by_cases hne : ∃ x : ι → Bool, ∀ γ ∈ Γ, parityOn γ x = b γ
         · obtain ⟨x₀, hx₀⟩ := hne
-          let b₀ : P.basis → Bool := fun γ ↦ b γ.1
+          let b₀ : P.basis → Bool := fun γ ↦ b γ.val
           obtain ⟨v, hv⟩ := (P.isConst_restrict_iff f b₀).1 (hall b₀)
           refine ⟨v, fun x hx ↦ hv x fun γ hγ ↦ ?_⟩
           have hx₀_mem : ∀ γ' ∈ Γ, parityOn γ' x₀ = P.extAssign b₀ γ' :=
             (P.mem_fiber_iff b₀ x₀).2
-              (P.exists_fiberPoint b₀ fun γ' ↦ hx₀ γ'.1 (P.basis_subset γ'.2))
+              (P.exists_fiberPoint b₀ fun γ' ↦ hx₀ γ'.val (P.basis_subset γ'.property))
           rw [hx γ hγ, ← hx₀ γ hγ, hx₀_mem γ hγ]
         · push Not at hne
           exact ⟨false, fun x hx ↦ by
@@ -781,7 +781,7 @@ theorem exists_parity_determining_set_from {f : (ι → Bool) → Bool}
                 simp only [mem_univ, mem_singleton, true_iff]
                 apply eq_empty_of_forall_notMem
                 intro γ _
-                have := γ.2
+                have := γ.property
                 simp [hbasis_empty] at this
               rw [huniv, sum_singleton, map_empty, empty_union, chi_empty, mul_one]; rfl
             rw [← boolSparsity_fourierBasisChange P.aut f]

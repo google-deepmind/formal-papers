@@ -61,6 +61,11 @@ polynomials `Polynomial.jacobiPoly` (`PaperLib.Analysis.OrthogonalPolynomials.Ja
   `Polynomial.jacobiSymmConnCoeff_pos`, `Polynomial.jacobiPoly_eq_sum_jacobiSymmConnCoeff`.
 * Explicit examples: `Polynomial.jacobiPoly_half_neg_half_two_eq_sum`,
   `Polynomial.jacobiPoly_half_half_three_eq_sum`, `Polynomial.jacobiAlphaConnCoeff_neg_of_lt`.
+
+## References
+
+* Geno Nikolov, *An inequality for Jacobi polynomials: a complement to Finite Increment
+  Theorem*, arXiv:2606.25468 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

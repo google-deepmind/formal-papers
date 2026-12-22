@@ -46,9 +46,15 @@ the Lie module action of derivations on diderivations, the coincidence theorem o
   two-dimensional diassociative algebra over any nontrivial commutative ring `R`, separating
   `vdash ≠ dashv` and `derivationLieAlgebra ≠ diderivationSubmodule` in both directions while
   witnessing nonzero `ad`, `Ad`, and Lie action.
+
+## References
+
+* José Gregorio Rodríguez-Nieto, Olga Patricia Salazar-Díaz, Andrés Sarrazola-Alzate, Raúl
+  Velásquez, *On Derivations of Tensor Products of Perm Algebras and Associative Algebras*,
+  arXiv:2510.23613 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 /-! ### 1. Additional dialgebra arithmetic and multiplication operators -/
 
@@ -100,7 +106,7 @@ variable (R : Type*) {D : Type*} [CommRing R] [DialgebraRing D] [DialgebraModule
 
 /-- Left `vdash` multiplication operator `x ↦ (y ↦ x ⊢ y)` as an `R`-linear map into
 `Module.End R D`. -/
-def vdashLeft : D →ₗ[R] Module.End R D :=
+@[expose] def vdashLeft : D →ₗ[R] Module.End R D :=
   vdashMap R D
 
 /-- `DialgebraModule.vdashLeft R` agrees definitionally with `DialgebraModule.vdashMap R D`. -/
@@ -113,7 +119,7 @@ theorem vdashLeft_eq_vdashMap : vdashLeft R (D := D) = vdashMap R D :=
 
 /-- Right `vdash` multiplication operator `x ↦ (y ↦ y ⊢ x)` as an `R`-linear map into
 `Module.End R D`. -/
-def vdashRight : D →ₗ[R] Module.End R D :=
+@[expose] def vdashRight : D →ₗ[R] Module.End R D :=
   (vdashMap R D).flip
 
 /-- `DialgebraModule.vdashRight R` agrees definitionally with
@@ -127,7 +133,7 @@ theorem vdashRight_eq_flip_vdashMap : vdashRight R (D := D) = (vdashMap R D).fli
 
 /-- Left `dashv` multiplication operator `x ↦ (y ↦ x ⊣ y)` as an `R`-linear map into
 `Module.End R D`. -/
-def dashvLeft : D →ₗ[R] Module.End R D :=
+@[expose] def dashvLeft : D →ₗ[R] Module.End R D :=
   dashvMap R D
 
 /-- `DialgebraModule.dashvLeft R` agrees definitionally with `DialgebraModule.dashvMap R D`. -/
@@ -140,7 +146,7 @@ theorem dashvLeft_eq_dashvMap : dashvLeft R (D := D) = dashvMap R D :=
 
 /-- Right `dashv` multiplication operator `x ↦ (y ↦ y ⊣ x)` as an `R`-linear map into
 `Module.End R D`. -/
-def dashvRight : D →ₗ[R] Module.End R D :=
+@[expose] def dashvRight : D →ₗ[R] Module.End R D :=
   (dashvMap R D).flip
 
 /-- `DialgebraModule.dashvRight R` agrees definitionally with
@@ -161,8 +167,8 @@ end DialgebraModule
 namespace AssocAsDialgebra
 
 /-- Canonical `R`-linear equivalence between `A` and `AssocAsDialgebra A`. -/
-def ofLinearEquiv (R : Type*) {A : Type*} [CommRing R] [NonUnitalNonAssocRing A] [Module R A]
-    [IsScalarTower R A A] [SMulCommClass R A A] :
+@[expose] def ofLinearEquiv (R : Type*) {A : Type*} [CommRing R] [NonUnitalNonAssocRing A]
+    [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] :
     A ≃ₗ[R] AssocAsDialgebra A where
   toFun := of
   invFun := toInner
@@ -200,7 +206,7 @@ variable (R D : Type*) [CommRing R] [DialgebraRing D] [DialgebraModule R D]
 /-- **The derivation Lie algebra** of a dialgebra `D`: `R`-linear endomorphisms `d : Module.End R D`
 satisfying the Leibniz rule for both `DialgebraRing.vdash` and `DialgebraRing.dashv`, viewed as a
 Lie subalgebra of `Module.End R D` under the commutator bracket. -/
-def derivationLieAlgebra : LieSubalgebra R (Module.End R D) where
+@[expose] def derivationLieAlgebra : LieSubalgebra R (Module.End R D) where
   carrier :=
     {d | (∀ x y : D, d (DialgebraRing.vdash x y) =
             DialgebraRing.vdash (d x) y + DialgebraRing.vdash x (d y)) ∧
@@ -262,7 +268,7 @@ theorem vdash_leibniz (d : derivationLieAlgebra R D) (x y : D) :
     (d : Module.End R D) (DialgebraRing.vdash x y) =
       DialgebraRing.vdash ((d : Module.End R D) x) y +
         DialgebraRing.vdash x ((d : Module.End R D) y) :=
-  d.2.1 x y
+  d.property.1 x y
 
 /-- Leibniz rule for `dashv` on a dialgebra derivation. -/
 @[simp]
@@ -270,7 +276,7 @@ theorem dashv_leibniz (d : derivationLieAlgebra R D) (x y : D) :
     (d : Module.End R D) (DialgebraRing.dashv x y) =
       DialgebraRing.dashv ((d : Module.End R D) x) y +
         DialgebraRing.dashv x ((d : Module.End R D) y) :=
-  d.2.2 x y
+  d.property.2 x y
 
 /-- Extensionality for dialgebra derivations. -/
 @[ext]
@@ -292,13 +298,13 @@ variable {R D : Type*} [CommRing R] [DialgebraRing D] [DialgebraModule R D]
 
 /-- Canonical `R`-linear equivalence between bundled `DialgebraDerivation R D` and the
 derivation Lie subalgebra `Dialgebra.derivationLieAlgebra R D`. -/
-def equivDerivationLieAlgebra :
+@[expose] def equivDerivationLieAlgebra :
     DialgebraDerivation R D ≃ₗ[R] Dialgebra.derivationLieAlgebra R D where
   toFun d := ⟨(d : D →ₗ[R] D), ⟨d.map_vdash, d.map_dashv⟩⟩
   invFun d :=
     { toLinearMap := (d : Module.End R D)
-      map_dashv' := d.2.2
-      map_vdash' := d.2.1 }
+      map_dashv' := d.property.2
+      map_vdash' := d.property.1 }
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
@@ -362,7 +368,7 @@ theorem ad_mem_derivationLieAlgebra (a : D) :
 
 /-- **Inner derivations** of a diassociative algebra `D`: the `R`-linear map `a ↦ R_a^⊣ - L_a^⊢`
 sending `a` to `b ↦ b ⊣ a - a ⊢ b`. -/
-def ad : D →ₗ[R] derivationLieAlgebra R D :=
+@[expose] def ad : D →ₗ[R] derivationLieAlgebra R D :=
   (DialgebraModule.dashvRight R - DialgebraModule.vdashLeft R).codRestrict
     (derivationLieAlgebra R D).toSubmodule (ad_mem_derivationLieAlgebra R)
 
@@ -395,7 +401,7 @@ variable (R D : Type*) [CommRing R] [DialgebraRing D] [DialgebraModule R D]
 /-- **The diderivation submodule** `Dider D` of a dialgebra `D`: the `R`-submodule of
 `Module.End R D` consisting of linear maps `δ` satisfying
 `δ (x ⊢ y) = δ (x ⊣ y) = δ x ⊣ y + x ⊢ δ y` for all `x, y : D`. -/
-def diderivationSubmodule : Submodule R (Module.End R D) where
+@[expose] def diderivationSubmodule : Submodule R (Module.End R D) where
   carrier :=
     {δ | ∀ x y : D,
       δ (DialgebraRing.vdash x y) = δ (DialgebraRing.dashv x y) ∧
@@ -432,7 +438,7 @@ namespace diderivationSubmodule
 theorem apply_vdash_eq_apply_dashv (δ : diderivationSubmodule R D) (x y : D) :
     (δ : Module.End R D) (DialgebraRing.vdash x y) =
       (δ : Module.End R D) (DialgebraRing.dashv x y) :=
-  (δ.2 x y).1
+  (δ.property x y).1
 
 /-- Mixed Leibniz rule for a diderivation applied to `x ⊢ y`. -/
 @[simp]
@@ -440,7 +446,7 @@ theorem apply_vdash (δ : diderivationSubmodule R D) (x y : D) :
     (δ : Module.End R D) (DialgebraRing.vdash x y) =
       DialgebraRing.dashv ((δ : Module.End R D) x) y +
         DialgebraRing.vdash x ((δ : Module.End R D) y) :=
-  (δ.2 x y).2
+  (δ.property x y).2
 
 /-- Mixed Leibniz rule for a diderivation applied to `x ⊣ y`. -/
 @[simp]
@@ -482,7 +488,7 @@ theorem Ad_mem_diderivationSubmodule (a : D) :
 
 /-- **Inner diderivations** of a diassociative algebra `D`: the `R`-linear map `a ↦ R_a^⊢ - L_a^⊣`
 sending `a` to `b ↦ b ⊢ a - a ⊣ b`. -/
-def Ad : D →ₗ[R] diderivationSubmodule R D :=
+@[expose] def Ad : D →ₗ[R] diderivationSubmodule R D :=
   (DialgebraModule.vdashRight R - DialgebraModule.dashvLeft R).codRestrict
     (diderivationSubmodule R D) (Ad_mem_diderivationSubmodule R)
 
@@ -659,7 +665,7 @@ theorem derivationLieAlgebraAssocEquiv_apply
     (d : derivationLieAlgebra R (AssocAsDialgebra A)) (a : A) :
     (derivationLieAlgebraAssocEquiv R A d : Module.End R A) a =
       AssocAsDialgebra.toInner
-        ((d : Module.End R (AssocAsDialgebra A)) (AssocAsDialgebra.of a)) :=
+        ((d : Module.End R (AssocAsDialgebra A)) (AssocAsDialgebra.of a)) := by
   rfl
 
 /-- Pointwise evaluation of `(Dialgebra.derivationLieAlgebraAssocEquiv R A).symm`. -/
@@ -693,7 +699,7 @@ theorem diderivationSubmoduleAssocEquiv_apply
     (δ : diderivationSubmodule R (AssocAsDialgebra A)) (a : A) :
     (diderivationSubmoduleAssocEquiv R A δ : Module.End R A) a =
       AssocAsDialgebra.toInner
-        ((δ : Module.End R (AssocAsDialgebra A)) (AssocAsDialgebra.of a)) :=
+        ((δ : Module.End R (AssocAsDialgebra A)) (AssocAsDialgebra.of a)) := by
   rfl
 
 /-- Pointwise evaluation of `(Dialgebra.diderivationSubmoduleAssocEquiv R A).symm`. -/
@@ -770,12 +776,12 @@ def e₁ (K : Type*) [Zero K] [One K] : DiassocWitness K :=
 
 /-- Inner coordinate vector of `DiassocWitness.e₀ K`. -/
 @[simp] theorem toInner_e₀ {K : Type*} [Zero K] [One K] :
-    toInner (e₀ K) = ![1, 0] :=
+    toInner (e₀ K) = ![1, 0] := by
   rfl
 
 /-- Inner coordinate vector of `DiassocWitness.e₁ K`. -/
 @[simp] theorem toInner_e₁ {K : Type*} [Zero K] [One K] :
-    toInner (e₁ K) = ![0, 1] :=
+    toInner (e₁ K) = ![0, 1] := by
   rfl
 
 private lemma ext_toInner {K : Type*} {x y : DiassocWitness K}
@@ -810,17 +816,17 @@ def scaleSnd (K : Type*) [CommRing K] : Module.End K (DiassocWitness K) where
 
 /-- Pointwise evaluation of `DiassocWitness.scaleSnd K`. -/
 @[simp] theorem scaleSnd_apply {K : Type*} [CommRing K] (x : DiassocWitness K) :
-    scaleSnd K x = of ![0, toInner x 1] :=
+    scaleSnd K x = of ![0, toInner x 1] := by
   rfl
 
 /-- First coordinate of `DiassocWitness.scaleSnd K x`. -/
 theorem toInner_scaleSnd_zero {K : Type*} [CommRing K] (x : DiassocWitness K) :
-    toInner (scaleSnd K x) 0 = 0 :=
+    toInner (scaleSnd K x) 0 = 0 := by
   rfl
 
 /-- Second coordinate of `DiassocWitness.scaleSnd K x`. -/
 theorem toInner_scaleSnd_one {K : Type*} [CommRing K] (x : DiassocWitness K) :
-    toInner (scaleSnd K x) 1 = toInner x 1 :=
+    toInner (scaleSnd K x) 1 = toInner x 1 := by
   rfl
 
 /-- `DiassocWitness.scaleSnd K` is a dialgebra derivation of `DiassocWitness K`. -/
@@ -897,18 +903,18 @@ namespace Dialgebra
 `(x₀, x₁) ⊢ (y₀, y₁) = (x₀ * y₀, x₀ * y₁)` and `(x₀, x₁) ⊣ (y₀, y₁) = (x₀ * y₀, 0)`. Unlike
 `DiassocWitness`, it has nonzero inner derivations `ad`, nonzero inner diderivations `Ad`, and
 a nontrivial Lie module action `⁅ad, Ad⁆`. -/
-def AsymTwoDimDialgebra (R : Type*) : Type _ := R × R
+@[expose] def AsymTwoDimDialgebra (R : Type*) : Type _ := R × R
 
 namespace AsymTwoDimDialgebra
 
 /-- Construct an element of `AsymTwoDimDialgebra R` from its two coordinates. -/
-def mk {R : Type*} (x₀ x₁ : R) : AsymTwoDimDialgebra R := (x₀, x₁)
+@[expose] def mk {R : Type*} (x₀ x₁ : R) : AsymTwoDimDialgebra R := (x₀, x₁)
 
 /-- First coordinate of an element of `AsymTwoDimDialgebra R`. -/
-def fst {R : Type*} (x : AsymTwoDimDialgebra R) : R := x.1
+@[expose] def fst {R : Type*} (x : AsymTwoDimDialgebra R) : R := x.1
 
 /-- Second coordinate of an element of `AsymTwoDimDialgebra R`. -/
-def snd {R : Type*} (x : AsymTwoDimDialgebra R) : R := x.2
+@[expose] def snd {R : Type*} (x : AsymTwoDimDialgebra R) : R := x.2
 
 /-- Extensionality for `AsymTwoDimDialgebra R`. -/
 @[ext] theorem ext {R : Type*} {x y : AsymTwoDimDialgebra R}
@@ -1002,13 +1008,13 @@ def e₀ (R : Type*) [Zero R] [One R] : AsymTwoDimDialgebra R := mk 1 0
 /-- Second standard basis vector `(0, 1)` of `AsymTwoDimDialgebra R`. -/
 def e₁ (R : Type*) [Zero R] [One R] : AsymTwoDimDialgebra R := mk 0 1
 
-@[simp] theorem e₀_fst {R : Type*} [Zero R] [One R] : (e₀ R).fst = 1 := rfl
+@[simp] theorem e₀_fst {R : Type*} [Zero R] [One R] : (e₀ R).fst = 1 := by rfl
 
-@[simp] theorem e₀_snd {R : Type*} [Zero R] [One R] : (e₀ R).snd = 0 := rfl
+@[simp] theorem e₀_snd {R : Type*} [Zero R] [One R] : (e₀ R).snd = 0 := by rfl
 
-@[simp] theorem e₁_fst {R : Type*} [Zero R] [One R] : (e₁ R).fst = 0 := rfl
+@[simp] theorem e₁_fst {R : Type*} [Zero R] [One R] : (e₁ R).fst = 0 := by rfl
 
-@[simp] theorem e₁_snd {R : Type*} [Zero R] [One R] : (e₁ R).snd = 1 := rfl
+@[simp] theorem e₁_snd {R : Type*} [Zero R] [One R] : (e₁ R).snd = 1 := by rfl
 
 variable {R : Type*} [CommRing R] [Nontrivial R]
 
@@ -1078,7 +1084,7 @@ theorem derivationLieAlgebra_ne_diderivationSubmodule :
     simp at h0
   refine ⟨fun heq ↦ hnot_dider ?_, hnot_dider, hnot_der⟩
   rw [← heq, mem_toSubmodule_derivationLieAlgebra]
-  exact (ad R (e₀ R)).2
+  exact (ad R (e₀ R)).property
 
 end Witnesses
 

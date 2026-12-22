@@ -182,27 +182,29 @@ theorem isIrreducibleMap_id :
 /-- Canonical gluing map from $[0, 1] \sqcup [1, 2]$ onto $[0, 2]$ sending each summand point to
 its underlying real coordinate. -/
 def gluedIntervalMap : Set.Icc (0 : ℝ) 1 ⊕ Set.Icc (1 : ℝ) 2 → Set.Icc (0 : ℝ) 2
-  | Sum.inl x => ⟨x.1, Set.mem_Icc.mpr ⟨x.2.1, x.2.2.trans (by norm_num)⟩⟩
-  | Sum.inr y => ⟨y.1, Set.mem_Icc.mpr ⟨(by norm_num : (0 : ℝ) ≤ 1).trans y.2.1, y.2.2⟩⟩
+  | Sum.inl x => ⟨x.val, Set.mem_Icc.mpr ⟨x.property.1, x.property.2.trans (by norm_num)⟩⟩
+  | Sum.inr y => ⟨y.val, Set.mem_Icc.mpr ⟨(by norm_num : (0 : ℝ) ≤
+      1).trans y.property.1, y.property.2⟩⟩
 
 /-- Definitional unfolding of `TopologicalSpace.gluedIntervalMap`. -/
 lemma gluedIntervalMap_def (p : Set.Icc (0 : ℝ) 1 ⊕ Set.Icc (1 : ℝ) 2) :
     gluedIntervalMap p =
       match p with
-      | Sum.inl x => ⟨x.1, Set.mem_Icc.mpr ⟨x.2.1, x.2.2.trans (by norm_num)⟩⟩
-      | Sum.inr y => ⟨y.1, Set.mem_Icc.mpr ⟨(by norm_num : (0 : ℝ) ≤ 1).trans y.2.1, y.2.2⟩⟩ :=
+      | Sum.inl x => ⟨x.val, Set.mem_Icc.mpr ⟨x.property.1, x.property.2.trans (by norm_num)⟩⟩
+      | Sum.inr y => ⟨y.val, Set.mem_Icc.mpr ⟨(by norm_num : (0 : ℝ) ≤
+          1).trans y.property.1, y.property.2⟩⟩ :=
   rfl
 
 /-- Coordinate evaluation of `TopologicalSpace.gluedIntervalMap` on the left summand $[0, 1]$. -/
 @[simp, grind =]
 lemma gluedIntervalMap_inl_val (x : Set.Icc (0 : ℝ) 1) :
-    (gluedIntervalMap (Sum.inl x)).1 = x.1 :=
+    (gluedIntervalMap (Sum.inl x)).val = x.val :=
   rfl
 
 /-- Coordinate evaluation of `TopologicalSpace.gluedIntervalMap` on the right summand $[1, 2]$. -/
 @[simp, grind =]
 lemma gluedIntervalMap_inr_val (y : Set.Icc (1 : ℝ) 2) :
-    (gluedIntervalMap (Sum.inr y)).1 = y.1 :=
+    (gluedIntervalMap (Sum.inr y)).val = y.val :=
   rfl
 
 /-- The glued interval map $[0, 1] \sqcup [1, 2] \to [0, 2]$ is not injective, since both copies of
@@ -220,23 +222,25 @@ theorem not_injective_gluedIntervalMap : ¬ Function.Injective gluedIntervalMap 
 is a non-injective irreducible continuous surjection from a compact space onto a Hausdorff
 space. -/
 theorem isIrreducibleMap_gluedIntervalMap : IsIrreducibleMap gluedIntervalMap := by
-  refine ⟨continuous_sum_dom.mpr ⟨Continuous.subtype_mk continuous_subtype_val _,
-    Continuous.subtype_mk continuous_subtype_val _⟩, ?_, fun F hF him ↦ ?_⟩
+  refine ⟨continuous_sum_dom.mpr ⟨Continuous.subtype_mk continuous_subtypeVal _,
+    Continuous.subtype_mk continuous_subtypeVal _⟩, ?_, fun F hF him ↦ ?_⟩
   · rintro ⟨z, hz⟩
     rcases le_or_gt z 1 with hz1 | hz1
     · exact ⟨Sum.inl ⟨z, Set.mem_Icc.mpr ⟨hz.1, hz1⟩⟩, Subtype.ext rfl⟩
     · exact ⟨Sum.inr ⟨z, Set.mem_Icc.mpr ⟨hz1.le, hz.2⟩⟩, Subtype.ext rfl⟩
-  · have hpre_inl : {u : Set.Icc (0 : ℝ) 1 | u.1 < 1} ⊆ Sum.inl ⁻¹' F := fun u hu ↦ by
+  · have hpre_inl : {u : Set.Icc (0 : ℝ) 1 | u.val < 1} ⊆ Sum.inl ⁻¹' F := fun u hu ↦ by
       obtain ⟨v | v, hwF, hwu⟩ := him.symm ▸ mem_univ (gluedIntervalMap (Sum.inl u))
       · exact Subtype.ext (by simpa using congrArg Subtype.val hwu) ▸ hwF
-      · exact absurd ((by simpa using congrArg Subtype.val hwu : v.1 = u.1) ▸ v.2.1) hu.not_ge
-    have hpre_inr : {v : Set.Icc (1 : ℝ) 2 | 1 < v.1} ⊆ Sum.inr ⁻¹' F := fun v hv ↦ by
+      · exact absurd ((by simpa using congrArg Subtype.val hwu : v.val =
+          u.val) ▸ v.property.1) hu.not_ge
+    have hpre_inr : {v : Set.Icc (1 : ℝ) 2 | 1 < v.val} ⊆ Sum.inr ⁻¹' F := fun v hv ↦ by
       obtain ⟨u | u, hwF, hwv⟩ := him.symm ▸ mem_univ (gluedIntervalMap (Sum.inr v))
-      · exact absurd ((by simpa using congrArg Subtype.val hwv : u.1 = v.1) ▸ u.2.2) hv.not_ge
+      · exact absurd ((by simpa using congrArg Subtype.val hwv : u.val =
+          v.val) ▸ u.property.2) hv.not_ge
       · exact Subtype.ext (by simpa using congrArg Subtype.val hwv) ▸ hwF
     ext (u | v)
     · refine ⟨fun _ ↦ trivial, fun _ ↦ (hF.preimage continuous_inl).closure_subset ?_⟩
-      rcases lt_or_eq_of_le u.2.2 with hu | hu
+      rcases lt_or_eq_of_le u.property.2 with hu | hu
       · exact subset_closure (hpre_inl hu)
       · refine Metric.mem_closure_iff.mpr fun ε hε ↦ ?_
         have hw : max 0 (1 - ε / 2) ≤ 1 := max_le (by norm_num) (by linarith)
@@ -245,7 +249,7 @@ theorem isIrreducibleMap_gluedIntervalMap : IsIrreducibleMap gluedIntervalMap :=
         rw [Subtype.dist_eq, Real.dist_eq, hu]
         exact abs_lt.mpr ⟨by linarith, by linarith [le_max_right (0 : ℝ) (1 - ε / 2)]⟩
     · refine ⟨fun _ ↦ trivial, fun _ ↦ (hF.preimage continuous_inr).closure_subset ?_⟩
-      rcases lt_or_eq_of_le v.2.1 with hv | hv
+      rcases lt_or_eq_of_le v.property.1 with hv | hv
       · exact subset_closure (hpre_inr hv)
       · refine Metric.mem_closure_iff.mpr fun ε hε ↦ ?_
         have hw : 1 ≤ min 2 (1 + ε / 2) := le_min (by norm_num) (by linarith)
@@ -371,7 +375,7 @@ theorem IsIrreducibleMap.prodMap {K₁ K₂ X₁ X₂ : Type*} [TopologicalSpace
     fun F hF him ↦ ?_⟩
   rw [← compl_empty_iff]
   by_contra hne
-  obtain ⟨p, hp⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨p, hp⟩ := ne_empty_iff_nonempty.mp hne
   obtain ⟨U₁, U₂, hU₁open, hU₂open, hp₁, hp₂, hsub⟩ :=
     isOpen_prod_iff.mp hF.isOpen_compl p.1 p.2 hp
   obtain ⟨x₁, hx₁⟩ := hf.nonempty_smallImage hU₁open ⟨p.1, hp₁⟩
@@ -394,7 +398,7 @@ theorem isIrreducibleMap_piMap {ι : Type*} {K X : ι → Type*} [∀ i, Topolog
     fun F hF him ↦ ?_⟩
   rw [← compl_empty_iff]
   by_contra hne
-  obtain ⟨g₀, hg₀⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨g₀, hg₀⟩ := ne_empty_iff_nonempty.mp hne
   obtain ⟨I, U, hU, hsub⟩ := isOpen_pi_iff.mp hF.isOpen_compl g₀ hg₀
   have hUne : ∀ i : ι, (if i ∈ I then U i else Set.univ).Nonempty := fun i ↦ by
     split_ifs with hi
@@ -525,11 +529,11 @@ theorem cellularity_le_aleph0_of_compactSpace_perfectlyNormalSpace [CompactSpace
   have hFcomp : ∀ n : ℕ, IsCompact (F n) := fun n ↦ (hGopen n).isClosed_compl.isCompact
   have hWeq : W = ⋃ n : ℕ, F n := by
     rw [← compl_compl W, hGeq, compl_iInter]
-  have hcov : ∀ n : ℕ, F n ⊆ ⋃ U : ↥C, U.1 := fun n x hx ↦ by
+  have hcov : ∀ n : ℕ, F n ⊆ ⋃ U : ↥C, U.val := fun n x hx ↦ by
     rcases mem_sUnion.mp (hWeq ▸ mem_iUnion.mpr ⟨n, hx⟩) with ⟨U, hUC, hxU⟩
     exact mem_iUnion.mpr ⟨⟨U, hUC⟩, hxU⟩
   choose S hS using fun n : ℕ ↦
-    (hFcomp n).elim_finite_subcover (fun U : ↥C ↦ U.1) (fun U ↦ hC.isOpen U.2) (hcov n)
+    (hFcomp n).elim_finite_subcover (fun U : ↥C ↦ U.val) (fun U ↦ hC.isOpen U.property) (hcov n)
   have hsub : (Set.univ : Set ↥C) ⊆ ⋃ n : ℕ, (↑(S n) : Set ↥C) := by
     rintro ⟨U, hUC⟩ -
     obtain ⟨x, hxU⟩ := hC.nonempty hUC
@@ -539,9 +543,9 @@ theorem cellularity_le_aleph0_of_compactSpace_perfectlyNormalSpace [CompactSpace
     have hxS := hS n hxFn
     rw [mem_iUnion₂] at hxS
     rcases hxS with ⟨V, hVS, hxV⟩
-    have hUV : U = V.1 := by
+    have hUV : U = V.val := by
       by_contra hne
-      exact disjoint_left.mp (hC.pairwiseDisjoint hUC V.2 hne) hxU hxV
+      exact disjoint_left.mp (hC.pairwiseDisjoint hUC V.property hne) hxU hxV
     have hUV' : (⟨U, hUC⟩ : ↥C) = V := Subtype.ext hUV
     exact mem_iUnion.mpr ⟨n, hUV' ▸ hVS⟩
   have hC_cnt : (Set.univ : Set ↥C).Countable :=

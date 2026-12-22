@@ -1,35 +1,32 @@
 module
 
 public import PaperLib.Analysis.Fourier.HalfRangeL4
-public import Mathlib.Analysis.Calculus.ContDiff.Defs
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import PaperLib.Geometry.SymplecticFloer.GalerkinAction
 public import Mathlib.Analysis.InnerProductSpace.Dual
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import PaperLib.Analysis.CalculusOfVariations.RabinowitzSaddlePoint
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Galerkin Action Functional and Minimax Critical Points for Hamiltonian Chords
 
 This module sets up the finite-dimensional Fourier--Galerkin discretization of the Hamiltonian
-chord action functional on a real inner product space `E` and proves existence of critical points
-at uniformly bounded minimax levels using the finite-dimensional Rabinowitz saddle point theorem,
-under standard Lean axioms.
+chord action functional on a real inner product space `E`—factored onto the canonical
+$\ell^2$-split Galerkin carrier `PaperLib.SymplecticFloer.SplitGalerkinV` and integral-potential
+differentiation API in `PaperLib.Geometry.SymplecticFloer.GalerkinAction`—and proves existence
+of critical points at uniformly bounded minimax levels using the finite-dimensional Rabinowitz
+saddle point theorem, under standard Lean axioms.
 
 ## Main declarations
 
 * `RabinowitzFloer.GalY`, `RabinowitzFloer.GalZ`, `RabinowitzFloer.GalV`: finite-dimensional
-  `L²`-normed Galerkin coefficient spaces splitting the action functional into negative and
-  positive quadratic directions.
+  `L²`-normed Galerkin coefficient spaces (aliases of `PaperLib.SymplecticFloer.SplitGalerkinY`,
+  `SplitGalerkinZ`, `SplitGalerkinV`) splitting the action functional into negative and positive
+  quadratic directions.
 * `RabinowitzFloer.gradP`, `RabinowitzFloer.gradQ`: fiber and base Riesz gradients of a
   Hamiltonian `G : E × E → ℝ`.
 * `RabinowitzFloer.galQ`, `RabinowitzFloer.galP`, `RabinowitzFloer.galQDeriv`: half-range
@@ -60,14 +57,14 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- Negative-direction Galerkin coefficient space `E × E^N` equipped with the `L²` norm,
 encoding the constant momentum mode `b₀` and the shifted cosine modes `y_k = b_k - α k π a_k`. -/
-abbrev GalY (E : Type*) (N : ℕ) := WithLp 2 (E × PiLp 2 (fun _ : Fin N ↦ E))
+abbrev GalY (E : Type*) (N : ℕ) := PaperLib.SymplecticFloer.SplitGalerkinY E N
 
 /-- Positive-direction Galerkin coefficient space `E^N` equipped with the `L²` norm,
 encoding the sine modes `a₁, …, a_N` of the position path. -/
-abbrev GalZ (E : Type*) (N : ℕ) := PiLp 2 (fun _ : Fin N ↦ E)
+abbrev GalZ (E : Type*) (N : ℕ) := PaperLib.SymplecticFloer.SplitGalerkinZ E N
 
 /-- Total finite-dimensional Galerkin space `GalY E N × GalZ E N` equipped with the `L²` norm. -/
-abbrev GalV (E : Type*) (N : ℕ) := WithLp 2 (GalY E N × GalZ E N)
+abbrev GalV (E : Type*) (N : ℕ) := PaperLib.SymplecticFloer.SplitGalerkinV E N
 
 /-- Fiber (momentum) gradient `∇_p G(q, p)` of `G : E × E → ℝ` via the Riesz isomorphism. -/
 noncomputable def gradP [CompleteSpace E] (G : E × E → ℝ) (z : E × E) : E :=
@@ -116,9 +113,9 @@ theorem continuous_gradQ [CompleteSpace E] {G : E × E → ℝ} (hG_cd : ContDif
       |>.comp (hG_cd.continuous_fderiv one_ne_zero))
 
 private lemma sum_fin_succ_eq_sum_Icc {α : Type*} [AddCommMonoid α] (N : ℕ) (f : ℕ → α) :
-    ∑ i : Fin N, f (i.1 + 1) = ∑ k ∈ Finset.Icc 1 N, f k := by
-  refine Finset.sum_bij (fun i _ ↦ i.1 + 1)
-    (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos i.1, i.2⟩)
+    ∑ i : Fin N, f (i.val + 1) = ∑ k ∈ Finset.Icc 1 N, f k := by
+  refine Finset.sum_bij (fun i _ ↦ i.val + 1)
+    (fun i _ ↦ Finset.mem_Icc.mpr ⟨Nat.succ_pos i.val, i.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.ext (Nat.succ.inj h))
     (fun k hk ↦ by
       rcases Finset.mem_Icc.mp hk with ⟨h1, hN⟩
@@ -136,35 +133,15 @@ private lemma sum_Icc_eq_sum_range_succ {α : Type*} [AddCommMonoid α] (N : ℕ
     (fun i hi ↦ ⟨i + 1, Finset.mem_Icc.mpr ⟨Nat.succ_pos i, Finset.mem_range.mp hi⟩, by omega⟩)
     (fun k hk ↦ by rcases Finset.mem_Icc.mp hk with ⟨h1, _⟩; congr 1; omega)
 
-private lemma continuous_sum_finset {X F : Type*} [TopologicalSpace X] [AddCommMonoid F]
-    [TopologicalSpace F] [ContinuousAdd F] {ι : Type*} (s : Finset ι) {f : ι → X → F}
-    (hf : ∀ i ∈ s, Continuous (f i)) : Continuous fun x ↦ ∑ i ∈ s, f i x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using continuous_const
-  | insert a s ha ih =>
-    have hadd : Continuous fun x ↦ f a x + ∑ i ∈ s, f i x :=
-      (hf a (Finset.mem_insert_self a s)).add (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-    simpa only [Finset.sum_insert ha] using hadd
-
 private noncomputable def galAL (N k : ℕ) : GalV E N →L[ℝ] E :=
-  if hk : 1 ≤ k ∧ k ≤ N then
-    (PiLp.proj 2 (fun _ : Fin N ↦ E) ⟨k - 1, by omega⟩).comp
-      (WithLp.sndL 2 ℝ (GalY E N) (GalZ E N))
-  else 0
+  PaperLib.SymplecticFloer.splitGalerkinPosL N k
 
 private noncomputable def galBL (α : ℝ) (N k : ℕ) : GalV E N →L[ℝ] E :=
   if k = 0 then
-    (WithLp.fstL 2 ℝ E (PiLp 2 fun _ : Fin N ↦ E)).comp
-      (WithLp.fstL 2 ℝ (GalY E N) (GalZ E N))
-  else if hk : 1 ≤ k ∧ k ≤ N then
-    (PiLp.proj 2 (fun _ : Fin N ↦ E) ⟨k - 1, by omega⟩).comp
-        ((WithLp.sndL 2 ℝ E (PiLp 2 fun _ : Fin N ↦ E)).comp
-          (WithLp.fstL 2 ℝ (GalY E N) (GalZ E N))) +
-      (α * (k : ℝ) * Real.pi) •
-        ((PiLp.proj 2 (fun _ : Fin N ↦ E) ⟨k - 1, by omega⟩).comp
-          (WithLp.sndL 2 ℝ (GalY E N) (GalZ E N)))
-  else 0
+    PaperLib.SymplecticFloer.splitGalerkinZeroL N
+  else
+    PaperLib.SymplecticFloer.splitGalerkinNegL N k +
+      (α * (k : ℝ) * Real.pi) • PaperLib.SymplecticFloer.splitGalerkinPosL N k
 
 /-- The `k`-th sine Fourier coefficient `a_k` extracted from a Galerkin vector `u : GalV E N`. -/
 noncomputable def galA (N : ℕ) (u : GalV E N) (k : ℕ) : E := galAL N k u
@@ -176,13 +153,13 @@ noncomputable def galB (α : ℝ) (N : ℕ) (u : GalV E N) (k : ℕ) : E := galB
 /-- Evaluation of `galA N u k` for `k ∈ [1, N]`. -/
 theorem galA_of_mem {N k : ℕ} (hk : k ∈ Finset.Icc 1 N) (u : GalV E N) :
     galA N u k =
-      (WithLp.snd u) ⟨k - 1, by rcases Finset.mem_Icc.mp hk with ⟨h1, hN⟩; omega⟩ := by
-  rcases Finset.mem_Icc.mp hk with ⟨h1, hN⟩; simp [galA, galAL, h1, hN]
+      (WithLp.snd u) ⟨k - 1, by rcases Finset.mem_Icc.mp hk with ⟨h1, hN⟩; omega⟩ :=
+  PaperLib.SymplecticFloer.splitGalerkinPosL_of_mem hk u
 
 /-- Evaluation of the constant momentum mode `galB α N u 0`. -/
 theorem galB_zero (α : ℝ) (N : ℕ) (u : GalV E N) :
     galB α N u 0 = WithLp.fst (WithLp.fst u) := by
-  simp [galB, galBL]
+  simp [galB, galBL, PaperLib.SymplecticFloer.splitGalerkinZeroL_apply]
 
 /-- Evaluation of `galB α N u k` for `k ∈ [1, N]`. -/
 theorem galB_of_mem (α : ℝ) {N k : ℕ} (hk : k ∈ Finset.Icc 1 N) (u : GalV E N) :
@@ -193,7 +170,8 @@ theorem galB_of_mem (α : ℝ) {N k : ℕ} (hk : k ∈ Finset.Icc 1 N) (u : GalV
           (WithLp.snd u) ⟨k - 1, by rcases Finset.mem_Icc.mp hk with ⟨h1, hN⟩; omega⟩ := by
   rcases Finset.mem_Icc.mp hk with ⟨h1, hN⟩
   have hk0 : k ≠ 0 := by omega
-  simp [galB, galBL, hk0, h1, hN]
+  simp [galB, galBL, hk0, PaperLib.SymplecticFloer.splitGalerkinNegL_of_mem hk,
+    PaperLib.SymplecticFloer.splitGalerkinPosL_of_mem hk]
 
 private noncomputable def galSineL (N : ℕ) (t : ℝ) : GalV E N →L[ℝ] E :=
   ∑ k ∈ Finset.Icc 1 N, Real.sin (k * Real.pi * t) • galAL (E := E) N k
@@ -210,22 +188,27 @@ private lemma galCosL_apply (α : ℝ) (N : ℕ) (t : ℝ) (u : GalV E N) :
   simp [galCosL, MeasureTheory.cosinePoly_apply, galB]
 
 private lemma continuous_galSineL (N : ℕ) : Continuous (galSineL (E := E) N) :=
-  continuous_sum_finset _ fun _ _ ↦ by fun_prop
+  continuous_finsetSum _ fun _ _ ↦ by fun_prop
 
 private lemma continuous_galCosL (α : ℝ) (N : ℕ) : Continuous (galCosL (E := E) α N) :=
-  continuous_sum_finset _ fun _ _ ↦ by fun_prop
+  continuous_finsetSum _ fun _ _ ↦ by fun_prop
 
-private lemma continuous_galProdL (α : ℝ) (N : ℕ) :
-    Continuous (fun t : ℝ ↦ (galSineL (E := E) N t).prod (galCosL (E := E) α N t)) := by
-  have heq : (fun t : ℝ ↦ (galSineL (E := E) N t).prod (galCosL (E := E) α N t)) =
+private noncomputable def galProdL (α : ℝ) (N : ℕ) (t : ℝ) : GalV E N →L[ℝ] E × E :=
+  (galSineL (E := E) N t).prod (galCosL (E := E) α N t)
+
+private lemma continuous_galProdL (α : ℝ) (N : ℕ) : Continuous (galProdL (E := E) α N) := by
+  have heq : galProdL (E := E) α N =
       fun t ↦ (ContinuousLinearMap.inl ℝ E E).comp (galSineL N t) +
         (ContinuousLinearMap.inr ℝ E E).comp (galCosL α N t) := by
-    ext t v <;> simp
+    ext t v <;> simp [galProdL]
   rw [heq]
   exact ((ContinuousLinearMap.compL ℝ (GalV E N) E (E × E)
     (ContinuousLinearMap.inl ℝ E E)).continuous.comp (continuous_galSineL N)).add
     ((ContinuousLinearMap.compL ℝ (GalV E N) E (E × E)
       (ContinuousLinearMap.inr ℝ E E)).continuous.comp (continuous_galCosL α N))
+
+private noncomputable def galBasePath (q₀ q₁ : E) (t : ℝ) : E × E :=
+  ((1 - t) • q₀ + t • q₁, 0)
 
 /-- Reconstructed Galerkin position path `q_u(t) = (1 - t) q₀ + t q₁ + ∑ a_k sin(k π t)`. -/
 noncomputable def galQ (q₀ q₁ : E) (N : ℕ) (u : GalV E N) (t : ℝ) : E :=
@@ -295,7 +278,7 @@ theorem hasDerivAt_galQ (q₀ q₁ : E) (N : ℕ) (u : GalV E N) (t : ℝ) :
 /-- Continuity of the derivative `galQDeriv q₀ q₁ N u`. -/
 theorem continuous_galQDeriv (q₀ q₁ : E) (N : ℕ) (u : GalV E N) :
     Continuous (galQDeriv q₀ q₁ N u) := by
-  exact continuous_const.add (continuous_sum_finset _ fun _ _ ↦ by fun_prop)
+  exact continuous_const.add (continuous_finsetSum _ fun _ _ ↦ by fun_prop)
 
 /-- Representation of `galQDeriv q₀ q₁ N u` as a cosine polynomial of degree `N`. -/
 theorem galQDeriv_eq_cosinePoly (q₀ q₁ : E) (N : ℕ) (u : GalV E N) :
@@ -313,42 +296,9 @@ theorem galQDeriv_eq_cosinePoly (q₀ q₁ : E) (N : ℕ) (u : GalV E N) :
     Finset.mem_Icc.mpr ⟨Nat.succ_pos i, Finset.mem_range.mp hi⟩
   simp [hmem, smul_smul, mul_comm]
 
-private lemma continuous_galQP_uncurry (q₀ q₁ : E) (α : ℝ) (N : ℕ) :
-    Continuous (fun p : GalV E N × ℝ ↦ (galQ q₀ q₁ N p.1 p.2, galP α N p.1 p.2)) := by
-  have hQ : Continuous (fun p : GalV E N × ℝ ↦ galQ q₀ q₁ N p.1 p.2) := by
-    rw [show (fun p : GalV E N × ℝ ↦ galQ q₀ q₁ N p.1 p.2) =
-        fun p ↦ ((1 - p.2) • q₀ + p.2 • q₁) + galSineL N p.2 p.1 from by
-      ext p; simp [galQ, galSineL_apply]]
-    exact (by fun_prop : Continuous fun p : GalV E N × ℝ ↦ (1 - p.2) • q₀ + p.2 • q₁).add
-      (((continuous_galSineL N).comp continuous_snd).clm_apply continuous_fst)
-  have hP : Continuous (fun p : GalV E N × ℝ ↦ galP α N p.1 p.2) := by
-    rw [show (fun p : GalV E N × ℝ ↦ galP α N p.1 p.2) =
-        fun p ↦ galCosL α N p.2 p.1 from by ext p; simp [galP, galCosL_apply]]
-    exact ((continuous_galCosL α N).comp continuous_snd).clm_apply continuous_fst
-  exact hQ.prodMk hP
-
-private lemma continuous_galDF {G : E × E → ℝ} (hG_cd : ContDiff ℝ 1 G) (q₀ q₁ : E)
-    (α : ℝ) (N : ℕ) :
-    Continuous (fun p : GalV E N × ℝ ↦
-      (fderiv ℝ G (galQ q₀ q₁ N p.1 p.2, galP α N p.1 p.2)).comp
-        ((galSineL N p.2).prod (galCosL α N p.2))) :=
-  ((ContinuousLinearMap.compL ℝ (GalV E N) (E × E) ℝ).continuous.comp
-    ((hG_cd.continuous_fderiv one_ne_zero).comp (continuous_galQP_uncurry q₀ q₁ α N))).clm_apply
-    ((continuous_galProdL α N).comp continuous_snd)
-
-private lemma hasFDerivAt_galQP (q₀ q₁ : E) (α : ℝ) (N : ℕ) (u : GalV E N) (t : ℝ) :
-    HasFDerivAt (fun v : GalV E N ↦ (galQ q₀ q₁ N v t, galP α N v t))
-      ((galSineL N t).prod (galCosL α N t)) u := by
-  have hQ : HasFDerivAt (fun v : GalV E N ↦ galQ q₀ q₁ N v t) (galSineL N t) u := by
-    rw [show (fun v : GalV E N ↦ galQ q₀ q₁ N v t) =
-        fun v ↦ ((1 - t) • q₀ + t • q₁) + galSineL N t v from by ext v; simp [galQ, galSineL_apply]]
-    exact ((hasFDerivAt_const ((1 - t) • q₀ + t • q₁) u).fun_add
-      (galSineL N t).hasFDerivAt).congr_fderiv (zero_add _)
-  have hP : HasFDerivAt (fun v : GalV E N ↦ galP α N v t) (galCosL α N t) u := by
-    rw [show (fun v : GalV E N ↦ galP α N v t) = fun v ↦ galCosL α N t v from by
-      ext v; simp [galP, galCosL_apply]]
-    exact (galCosL α N t).hasFDerivAt
-  exact hQ.prodMk hP
+private lemma galQP_eq_add (q₀ q₁ : E) (α : ℝ) (N : ℕ) (u : GalV E N) (t : ℝ) :
+    (galQ q₀ q₁ N u t, galP α N u t) = galBasePath q₀ q₁ t + galProdL α N t u := by
+  apply Prod.ext <;> simp [galBasePath, galProdL, galQ, galP, galSineL_apply, galCosL_apply]
 
 /-- The Fourier--Galerkin Hamiltonian chord action functional on `GalV E N`. -/
 noncomputable def galAction
@@ -365,39 +315,6 @@ theorem galAction_apply (G : E × E → ℝ) (q₀ q₁ : E) (α : ℝ) (N : ℕ
         ∫ t in (0 : ℝ)..1, G (galQ q₀ q₁ N u t, galP α N u t) := by
   rfl
 
-private lemma hasFDerivAt_galIntegral
-    {G : E × E → ℝ} (hG_cd : ContDiff ℝ 1 G) (q₀ q₁ : E) (α : ℝ) (N : ℕ) (u₀ : GalV E N) :
-    HasFDerivAt (fun u : GalV E N ↦ ∫ t in (0 : ℝ)..1, G (galQ q₀ q₁ N u t, galP α N u t))
-      (∫ t in (0 : ℝ)..1,
-        (fderiv ℝ G (galQ q₀ q₁ N u₀ t, galP α N u₀ t)).comp
-          ((galSineL N t).prod (galCosL α N t))) u₀ := by
-  have hcomp : ∀ (u : GalV E N) (t : ℝ),
-      HasFDerivAt (fun v : GalV E N ↦ G (galQ q₀ q₁ N v t, galP α N v t))
-        ((fderiv ℝ G (galQ q₀ q₁ N u t, galP α N u t)).comp
-          ((galSineL N t).prod (galCosL α N t))) u := fun u t ↦
-    ((hG_cd.differentiable one_ne_zero (galQ q₀ q₁ N u t, galP α N u t)).hasFDerivAt).comp u
-      (hasFDerivAt_galQP q₀ q₁ α N u t)
-  have hfderiv_eq : ∀ (u : GalV E N) (t : ℝ),
-      fderiv ℝ (fun v : GalV E N ↦ G (galQ q₀ q₁ N v t, galP α N v t)) u =
-        (fderiv ℝ G (galQ q₀ q₁ N u t, galP α N u t)).comp
-          ((galSineL N t).prod (galCosL α N t)) := fun u t ↦ (hcomp u t).fderiv
-  have h1 : ContinuousOn (Function.uncurry fun u t ↦ G (galQ q₀ q₁ N u t, galP α N u t))
-      (Set.univ ×ˢ Set.uIcc (0 : ℝ) 1) :=
-    (hG_cd.continuous.comp (continuous_galQP_uncurry q₀ q₁ α N)).continuousOn
-  have h3 : ContinuousOn
-      (fun p : GalV E N × ℝ ↦
-        fderiv ℝ (fun v : GalV E N ↦ G (galQ q₀ q₁ N v p.2, galP α N v p.2)) p.1)
-      (Set.univ ×ˢ Set.uIcc (0 : ℝ) 1) := by
-    have heq : (fun p : GalV E N × ℝ ↦
-        fderiv ℝ (fun v : GalV E N ↦ G (galQ q₀ q₁ N v p.2, galP α N v p.2)) p.1) =
-        fun p ↦ (fderiv ℝ G (galQ q₀ q₁ N p.1 p.2, galP α N p.1 p.2)).comp
-          ((galSineL N p.2).prod (galCosL α N p.2)) := by
-      ext p δ; exact congrArg (fun L ↦ L δ) (hfderiv_eq p.1 p.2)
-    rw [heq]; exact (continuous_galDF hG_cd q₀ q₁ α N).continuousOn
-  simpa [hfderiv_eq] using intervalIntegral.hasFDerivAt_integral_of_continuousOn_fderiv
-    (μ := volume) (x₀ := u₀) Filter.univ_mem h1
-    (fun t _ v _ ↦ (hcomp v t).differentiableAt.differentiableWithinAt) h3
-
 /-- The Galerkin action functional `galAction G q₀ q₁ α N` is `C¹` whenever `G` is `C¹`. -/
 theorem contDiff_one_galAction
     {G : E × E → ℝ} (hG_cd : ContDiff ℝ 1 G) (q₀ q₁ : E) (α : ℝ) (N : ℕ) :
@@ -411,15 +328,9 @@ theorem contDiff_one_galAction
         E) N k).contDiff)
   have h3 : ContDiff ℝ 1
       (fun u : GalV E N ↦ ∫ t in (0 : ℝ)..1, G (galQ q₀ q₁ N u t, galP α N u t)) := by
-    rw [contDiff_one_iff_fderiv]
-    refine ⟨fun u ↦ (hasFDerivAt_galIntegral hG_cd q₀ q₁ α N u).differentiableAt, ?_⟩
-    rw [show fderiv ℝ (fun u : GalV E N ↦ ∫ t in (0 : ℝ)..1, G (galQ q₀ q₁ N u t, galP α N u t)) =
-        fun u ↦ ∫ t in (0 : ℝ)..1,
-          (fderiv ℝ G (galQ q₀ q₁ N u t, galP α N u t)).comp
-            ((galSineL N t).prod (galCosL α N t)) from by
-      ext u δ; exact congrArg (fun L ↦ L δ) (hasFDerivAt_galIntegral hG_cd q₀ q₁ α N u).fderiv]
-    exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (continuous_galDF hG_cd q₀ q₁ α N) 0 1
+    simp_rw [galQP_eq_add]
+    exact PaperLib.SymplecticFloer.contDiff_one_galerkinIntegral hG_cd
+      (by unfold galBasePath; fun_prop) (continuous_galProdL α N)
   exact (h1.add h2).sub h3
 
 /-- Explicit directional Fréchet derivative of `galAction G q₀ q₁ α N`. -/
@@ -456,7 +367,15 @@ theorem fderiv_galAction_apply
           ((innerSL ℝ (galA N u k)).comp (galBL α N k) +
             (innerSL ℝ (galB α N u k)).comp (galAL N k))) u := by
     simpa [smul_eq_mul] using (HasFDerivAt.fun_sum hterm).const_mul (1 / 2 : ℝ)
-  have htot := (h1.add h2).sub (hasFDerivAt_galIntegral hG_cd q₀ q₁ α N u)
+  have hbase : Continuous (galBasePath q₀ q₁) := by unfold galBasePath; fun_prop
+  have hint := PaperLib.SymplecticFloer.hasFDerivAt_galerkinIntegral hG_cd hbase
+    (continuous_galProdL α N) u
+  have hint' : HasFDerivAt
+      (fun v : GalV E N ↦ ∫ t in (0 : ℝ)..1, G (galQ q₀ q₁ N v t, galP α N v t))
+      (∫ t in (0 : ℝ)..1,
+        (fderiv ℝ G (galBasePath q₀ q₁ t + galProdL α N t u)).comp (galProdL α N t)) u := by
+    simpa only [← galQP_eq_add] using hint
+  have htot := (h1.add h2).sub hint'
   have hgal : galAction G q₀ q₁ α N =
       ((fun v ↦ ⟪galB α N v 0, q₁ - q₀⟫_ℝ) +
         fun v ↦ (1 / 2 : ℝ) *
@@ -465,23 +384,18 @@ theorem fderiv_galAction_apply
   rw [hgal, congrArg (fun L ↦ L δ) htot.fderiv]
   simp only [sub_apply, add_apply, smul_apply, sum_apply,
     ContinuousLinearMap.comp_apply, innerSL_apply_apply, smul_eq_mul]
-  have hcont : Continuous (fun t : ℝ ↦
-      (fderiv ℝ G (galQ q₀ q₁ N u t, galP α N u t)).comp
-        ((galSineL N t).prod (galCosL α N t))) :=
-    (continuous_galDF hG_cd q₀ q₁ α N).comp (continuous_const.prodMk continuous_id)
   have hcomm :
       (∫ t in (0 : ℝ)..1,
-        (fderiv ℝ G (galQ q₀ q₁ N u t, galP α N u t)).comp
-          ((galSineL N t).prod (galCosL α N t))) δ =
+        (fderiv ℝ G (galBasePath q₀ q₁ t + galProdL α N t u)).comp (galProdL α N t)) δ =
       ∫ t in (0 : ℝ)..1, fderiv ℝ G (galQ q₀ q₁ N u t, galP α N u t)
         (MeasureTheory.sinePoly N (galA N δ) t, MeasureTheory.cosinePoly N (galB α N δ) t) := by
-    change (ContinuousLinearMap.apply ℝ ℝ δ)
-      (∫ t in (0 : ℝ)..1,
-        (fderiv ℝ G (galQ q₀ q₁ N u t, galP α N u t)).comp
-          ((galSineL N t).prod (galCosL α N t))) = _
-    rw [← (ContinuousLinearMap.apply ℝ ℝ δ).intervalIntegral_comp_comm
-      (hcont.intervalIntegrable 0 1)]
-    exact intervalIntegral.integral_congr fun t _ ↦ by simp [galSineL_apply, galCosL_apply]
+    have hfd := PaperLib.SymplecticFloer.fderiv_galerkinIntegral_apply hG_cd hbase
+      (continuous_galProdL α N) u δ
+    rw [hint.fderiv] at hfd
+    rw [hfd]
+    exact intervalIntegral.integral_congr fun t _ ↦ by
+      rw [← galQP_eq_add]
+      simp [galProdL, galSineL_apply, galCosL_apply]
   rw [hcomm]; congr 1; congr 1
   · exact real_inner_comm _ _
   · congr 1; refine Finset.sum_congr rfl fun k _ ↦ ?_
@@ -498,19 +412,21 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Pure momentum test vector in `GalV E N` with vanishing sine modes and prescribed cosine
 modes `(b₀, b₁, …, b_N)`. -/
 noncomputable def galPureB (N : ℕ) (b₀ : E) (b : ℕ → E) : GalV E N :=
-  WithLp.toLp 2 (WithLp.toLp 2 (b₀, WithLp.toLp 2 fun i : Fin N ↦ b (i.1 + 1)), 0)
+  WithLp.toLp 2 (WithLp.toLp 2 (b₀, WithLp.toLp 2 fun i : Fin N ↦ b (i.val + 1)), 0)
 
 omit [InnerProductSpace ℝ E] in
 /-- Defining formula for `galPureB`. -/
 theorem galPureB_def (N : ℕ) (b₀ : E) (b : ℕ → E) :
     galPureB N b₀ b =
-      WithLp.toLp 2 (WithLp.toLp 2 (b₀, WithLp.toLp 2 fun i : Fin N ↦ b (i.1 + 1)), 0) := by
+      WithLp.toLp 2 (WithLp.toLp 2 (b₀, WithLp.toLp 2 fun i : Fin N ↦ b (i.val + 1)), 0) := by
   rfl
 
 /-- All sine modes of `galPureB N b₀ b` vanish. -/
 @[simp] theorem galA_galPureB (N : ℕ) (b₀ : E) (b : ℕ → E) (k : ℕ) :
     galA N (galPureB N b₀ b) k = 0 := by
-  by_cases hk : 1 ≤ k ∧ k ≤ N <;> simp [galA, galAL, galPureB, hk]
+  by_cases hk : k ∈ Finset.Icc 1 N
+  · rw [galA_of_mem hk]; simp [galPureB]
+  · exact PaperLib.SymplecticFloer.splitGalerkinPosL_of_not_mem hk _
 
 /-- The constant cosine mode of `galPureB N b₀ b` equals `b₀`. -/
 @[simp] theorem galB_galPureB_zero (α : ℝ) (N : ℕ) (b₀ : E) (b : ℕ → E) :
@@ -528,10 +444,9 @@ theorem galB_galPureB_of_mem (α : ℝ) {N k : ℕ} (hk : k ∈ Finset.Icc 1 N)
 omit [InnerProductSpace ℝ E] in
 private lemma norm_sq_galPureB (N : ℕ) (b₀ : E) (b : ℕ → E) :
     ‖galPureB N b₀ b‖ ^ 2 = ‖b₀‖ ^ 2 + ∑ k ∈ Finset.Icc 1 N, ‖b k‖ ^ 2 := by
-  dsimp only [galPureB]
-  rw [WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd,
-    WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd, PiLp.norm_sq_eq_of_L2]
-  simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero]
+  rw [PaperLib.SymplecticFloer.norm_sq_splitGalerkinV]
+  simp only [galPureB, WithLp.toLp_fst, WithLp.toLp_snd, PiLp.zero_apply, norm_zero, ne_eq,
+    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, Finset.sum_const_zero, add_zero]
   congr 1; exact sum_fin_succ_eq_sum_Icc N (fun k ↦ ‖b k‖ ^ 2)
 
 /-- Pure position test vector in `GalV E N` with vanishing cosine modes and prescribed sine
@@ -540,8 +455,8 @@ noncomputable def galPureA (α : ℝ) (N : ℕ) (a : ℕ → E) : GalV E N :=
   WithLp.toLp 2
     (WithLp.toLp 2
       (0, WithLp.toLp 2 fun i : Fin N ↦
-        -((α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • a (i.1 + 1))),
-      WithLp.toLp 2 fun i : Fin N ↦ a (i.1 + 1))
+        -((α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • a (i.val + 1))),
+      WithLp.toLp 2 fun i : Fin N ↦ a (i.val + 1))
 
 /-- Defining formula for `galPureA`. -/
 theorem galPureA_def (α : ℝ) (N : ℕ) (a : ℕ → E) :
@@ -549,8 +464,8 @@ theorem galPureA_def (α : ℝ) (N : ℕ) (a : ℕ → E) :
       WithLp.toLp 2
         (WithLp.toLp 2
           (0, WithLp.toLp 2 fun i : Fin N ↦
-            -((α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • a (i.1 + 1))),
-          WithLp.toLp 2 fun i : Fin N ↦ a (i.1 + 1)) := by
+            -((α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • a (i.val + 1))),
+          WithLp.toLp 2 fun i : Fin N ↦ a (i.val + 1)) := by
   rfl
 
 /-- All cosine modes of `galPureA α N a` vanish. -/
@@ -558,12 +473,14 @@ theorem galPureA_def (α : ℝ) (N : ℕ) (a : ℕ → E) :
     galB α N (galPureA α N a) k = 0 := by
   by_cases hk0 : k = 0
   · subst hk0; simp [galB_zero, galPureA]
-  · by_cases hk : 1 ≤ k ∧ k ≤ N
-    · rw [galB_of_mem α (Finset.mem_Icc.mpr hk)]
+  · by_cases hk : k ∈ Finset.Icc 1 N
+    · rw [galB_of_mem α hk]
+      rcases Finset.mem_Icc.mp hk with ⟨h1, _⟩
       have hsub : k - 1 + 1 = k := by omega
       have hsubR : ((k - 1 : ℕ) : ℝ) + 1 = (k : ℝ) := by exact_mod_cast hsub
       simp [galPureA, hsub, hsubR]
-    · simp [galB, galBL, hk0, hk]
+    · simp [galB, galBL, hk0, PaperLib.SymplecticFloer.splitGalerkinNegL_of_not_mem hk,
+        PaperLib.SymplecticFloer.splitGalerkinPosL_of_not_mem hk]
 
 /-- For `k ∈ [1, N]`, the `k`-th sine mode of `galPureA α N a` equals `a k`. -/
 theorem galA_galPureA_of_mem (α : ℝ) {N k : ℕ} (hk : k ∈ Finset.Icc 1 N) (a : ℕ → E) :
@@ -744,17 +661,13 @@ private lemma gal_norm_sq_le (α : ℝ) (N : ℕ) (u : GalV E N) :
   have hL2 : ∫ t in (0 : ℝ)..1, ‖galP α N u t‖ ^ 2 =
       ‖galB α N u 0‖ ^ 2 + (1 / 2 : ℝ) * ∑ k ∈ Finset.Icc 1 N, ‖galB α N u k‖ ^ 2 := by
     dsimp only [galP]; exact MeasureTheory.integral_norm_sq_cosinePoly N (galB α N u)
-  have hu : ‖u‖ ^ 2 = ‖WithLp.fst (WithLp.fst u)‖ ^ 2 +
-      ∑ i : Fin N, ‖(WithLp.snd (WithLp.fst u)) i‖ ^ 2 +
-      ∑ i : Fin N, ‖(WithLp.snd u) i‖ ^ 2 := by
-    rw [WithLp.prod_norm_sq_eq_of_L2, WithLp.prod_norm_sq_eq_of_L2,
-      PiLp.norm_sq_eq_of_L2, PiLp.norm_sq_eq_of_L2]
+  have hu := PaperLib.SymplecticFloer.norm_sq_splitGalerkinV N u
   have hz : ∑ i : Fin N, ‖(WithLp.snd u) i‖ ^ 2 ≤
       (1 / Real.pi ^ 2) * ∑ k ∈ Finset.Icc 1 N, ((k : ℝ) * Real.pi) ^ 2 * ‖galA N u k‖ ^ 2 := by
     have hrew : ∑ i : Fin N, ‖(WithLp.snd u) i‖ ^ 2 = ∑ k ∈ Finset.Icc 1 N, ‖galA N u k‖ ^ 2 := by
       rw [← sum_fin_succ_eq_sum_Icc N]
       refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [galA_of_mem (Finset.mem_Icc.mpr ⟨Nat.succ_pos i.1, i.2⟩)]
+      rw [galA_of_mem (Finset.mem_Icc.mpr ⟨Nat.succ_pos i.val, i.isLt⟩)]
       simp
     rw [hrew, Finset.mul_sum]
     refine Finset.sum_le_sum fun k hk ↦ ?_
@@ -769,21 +682,21 @@ private lemma gal_norm_sq_le (α : ℝ) (N : ℕ) (u : GalV E N) :
         2 * α ^ 2 * ∑ k ∈ Finset.Icc 1 N, ((k : ℝ) * Real.pi) ^ 2 * ‖galA N u k‖ ^ 2 := by
     rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← sum_fin_succ_eq_sum_Icc N]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    have hk : i.1 + 1 ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨Nat.succ_pos i.1, i.2⟩
+    have hk : i.val + 1 ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨Nat.succ_pos i.val, i.isLt⟩
     have hsub : (WithLp.snd (WithLp.fst u)) i =
-        galB α N u (i.1 + 1) - (α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.1 + 1) := by
+        galB α N u (i.val + 1) - (α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.val + 1) := by
       rw [galB_of_mem α hk u, galA_of_mem hk u]; simp
     rw [hsub]
-    have h1 := norm_sub_le (galB α N u (i.1 + 1))
-      ((α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.1 + 1))
-    have htri : ‖galB α N u (i.1 + 1) -
-        (α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.1 + 1)‖ ^ 2 ≤
-        2 * ‖galB α N u (i.1 + 1)‖ ^ 2 +
-          2 * ‖(α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.1 + 1)‖ ^ 2 := by
-      nlinarith [norm_nonneg (galB α N u (i.1 + 1) -
-          (α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.1 + 1)),
-        sq_nonneg (‖galB α N u (i.1 + 1)‖ -
-          ‖(α * ((i.1 + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.1 + 1)‖)]
+    have h1 := norm_sub_le (galB α N u (i.val + 1))
+      ((α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.val + 1))
+    have htri : ‖galB α N u (i.val + 1) -
+        (α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.val + 1)‖ ^ 2 ≤
+        2 * ‖galB α N u (i.val + 1)‖ ^ 2 +
+          2 * ‖(α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.val + 1)‖ ^ 2 := by
+      nlinarith [norm_nonneg (galB α N u (i.val + 1) -
+          (α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.val + 1)),
+        sq_nonneg (‖galB α N u (i.val + 1)‖ -
+          ‖(α * ((i.val + 1 : ℕ) : ℝ) * Real.pi) • galA N u (i.val + 1)‖)]
     refine htri.trans_eq ?_
     rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]; ring
   have hsum_nonneg : 0 ≤ ∑ k ∈ Finset.Icc 1 N, ‖galB α N u k‖ ^ 2 :=
@@ -826,10 +739,9 @@ theorem exists_gal_critPt [FiniteDimensional ℝ E]
   have hq_pos : 0 < ‖q₁ - q₀‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hq.symm)
   have hm_pos : 0 < m := by positivity
   have hY_fd : FiniteDimensional ℝ (GalY E N) :=
-    (WithLp.prodContinuousLinearEquiv 2 ℝ E (PiLp 2 fun _ : Fin N ↦ E)).symm.toLinearEquiv
-      |>.finiteDimensional
+    PaperLib.SymplecticFloer.finiteDimensional_splitGalerkinY (E := E) N
   have hZ_fd : FiniteDimensional ℝ (GalZ E N) :=
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin N ↦ E)).symm.toLinearEquiv.finiteDimensional
+    PaperLib.SymplecticFloer.finiteDimensional_splitGalerkinZ (E := E) N
   let yStar : GalY E N := WithLp.toLp 2 (α • (q₁ - q₀), 0)
   let R : ℝ := max (‖yStar‖ + 1) (max 1 (max (4 * ‖q₁ - q₀‖ / cLo) (4 * C₀ / cLo)))
   have hR_gt : ‖yStar‖ < R := lt_of_lt_of_le (lt_add_one _) (le_max_left _ _)
@@ -910,7 +822,7 @@ theorem exists_gal_critPt [FiniteDimensional ℝ E]
           ∑ i : Fin N, ‖(WithLp.snd y) i‖ ^ 2 := by
         rw [← sum_fin_succ_eq_sum_Icc N]
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [hbk (i.1 + 1) (Finset.mem_Icc.mpr ⟨Nat.succ_pos i.1, i.2⟩)]; simp
+        rw [hbk (i.val + 1) (Finset.mem_Icc.mpr ⟨Nat.succ_pos i.val, i.isLt⟩)]; simp
       rw [hsum_eq]; nlinarith [sq_nonneg ‖WithLp.fst y‖]
     have hinner : ⟪galB α N u 0, q₁ - q₀⟫_ℝ ≤ ‖y‖ * ‖q₁ - q₀‖ := by
       rw [hb0]

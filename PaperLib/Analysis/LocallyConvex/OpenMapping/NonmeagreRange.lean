@@ -10,6 +10,7 @@ public import PaperLib.Analysis.LocallyConvex.OpenMapping.Webbed
 
 import PaperLib.Analysis.LocallyConvex.OpenMapping.DeWilde
 import Mathlib.Topology.Baire.BaireMeasurable
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Convex.Topology
 
 /-!
@@ -65,11 +66,13 @@ private lemma closure_mem_nhds_zero_of_absConvex_not_isMeagre
     (hA_abs : AbsConvex 𝕜 A) (hA_nm : ¬ IsMeagre A) :
     closure A ∈ 𝓝 (0 : F) := by
   have : ContinuousSMul ℝ F := IsScalarTower.continuousSMul 𝕜
-  have hne : (interior (closure A)).Nonempty := nonempty_iff_ne_empty.mpr fun h ↦
+  have hne : (interior (closure A)).Nonempty := ne_empty_iff_nonempty.mp fun h ↦
     hA_nm (isMeagre_iff_countable_union_isNowhereDense.mpr
       ⟨{A}, by simp [IsNowhereDense, h], countable_singleton A, by simp⟩)
-  exact mem_interior_iff_mem_nhds.mp ((hA_abs.2.lift ℝ).closure.zero_mem_interior_of_symmetric
-    (fun _ hx ↦ by simpa using hA_abs.1.closure.smul_mem (a := (-1 : 𝕜)) (by simp) hx) hne)
+  have hsymm : ∀ x ∈ closure A, -x ∈ closure A := fun _ hx ↦ by
+    simpa using hA_abs.1.closure.smul_mem (a := (-1 : 𝕜)) (by simp) hx
+  exact mem_interior_iff_mem_nhds.mp
+    (((hA_abs.2.lift ℝ).closure.zero_mem_interior_iff_interior_nonempty hsymm).mpr hne)
 
 private lemma exists_nonmeagre_image_strand
     {𝕜 E F : Type*} [SeminormedRing 𝕜] [PartialOrder 𝕜]
@@ -90,18 +93,19 @@ private lemma exists_nonmeagre_image_strand
     exact hknm (isMeagre_iUnion hall)
   let build : ∀ k : ℕ, {t : Fin (k + 1) → ℕ // ¬ IsMeagre (S '' W.sets k t)} :=
     Nat.rec ⟨fun _ ↦ h0_ex.choose, h0_ex.choose_spec⟩ fun k prev ↦
-      ⟨Fin.snoc prev.1 (hstep k prev.1 prev.2).choose, (hstep k prev.1 prev.2).choose_spec⟩
-  let s : ℕ → ℕ := fun k ↦ (build k).1 (Fin.last k)
-  have hbuild_eq : ∀ (k : ℕ) (i : Fin (k + 1)), (build k).1 i = s i := fun k ↦ by
+      ⟨Fin.snoc prev.val (hstep k prev.val prev.property).choose,
+          (hstep k prev.val prev.property).choose_spec⟩
+  let s : ℕ → ℕ := fun k ↦ (build k).val (Fin.last k)
+  have hbuild_eq : ∀ (k : ℕ) (i : Fin (k + 1)), (build k).val i = s i := fun k ↦ by
     induction k with
     | zero => intro i; fin_cases i; rfl
     | succ k ih =>
       refine Fin.lastCases rfl fun j ↦ ?_
-      change Fin.snoc (α := fun _ ↦ ℕ) (build k).1 _ j.castSucc = s j
+      change Fin.snoc (α := fun _ ↦ ℕ) (build k).val _ j.castSucc = s j
       rw [Fin.snoc_castSucc, ih j]
   refine ⟨s, fun k ↦ ?_⟩
-  have hfun : (fun i : Fin (k + 1) ↦ s i) = (build k).1 := funext fun i ↦ (hbuild_eq k i).symm
-  rw [W.strand_apply, hfun]; exact (build k).2
+  have hfun : (fun i : Fin (k + 1) ↦ s i) = (build k).val := funext fun i ↦ (hbuild_eq k i).symm
+  rw [W.strand_apply, hfun]; exact (build k).property
 
 end InternalHelpers
 
@@ -113,7 +117,7 @@ theorem baireSpace_of_not_isMeagre_univ {F : Type*} [AddCommGroup F] [Module ℝ
     (hnm : ¬ IsMeagre (univ : Set F)) : BaireSpace F := by
   refine baireSpace_iff_interior_iUnion_eq_empty.mpr fun f _ hnd ↦ ?_
   by_contra hne
-  obtain ⟨x₀, hx₀⟩ := nonempty_iff_ne_empty.mpr hne
+  obtain ⟨x₀, hx₀⟩ := ne_empty_iff_nonempty.mp hne
   let M : Set F := ⋃ n, f n
   have hM_meagre : IsMeagre M := isMeagre_iUnion fun n ↦
     isMeagre_iff_countable_union_isNowhereDense.mpr
@@ -191,13 +195,13 @@ theorem LinearMap.surjective_of_not_isMeagre_range_webbed
       exact ⟨u, huW, hw_in⟩
     let stepRec : ∀ j : ℕ, {r : F // r ∈ closure (M j)} :=
       Nat.rec ⟨y, hy⟩ fun j prev ↦
-        ⟨prev.1 - (α j : 𝕜) • S (hstep_choice j prev.1 prev.2).choose,
-         (hstep_choice j prev.1 prev.2).choose_spec.2.1⟩
-    let useq : ℕ → E := fun j ↦ (hstep_choice j (stepRec j).1 (stepRec j).2).choose
+        ⟨prev.val - (α j : 𝕜) • S (hstep_choice j prev.val prev.property).choose,
+         (hstep_choice j prev.val prev.property).choose_spec.2.1⟩
+    let useq : ℕ → E := fun j ↦ (hstep_choice j (stepRec j).val (stepRec j).property).choose
     have huseq_W : ∀ j, useq j ∈ W.sets j (fun i ↦ s i) := fun j ↦
-      (W.strand_apply s j) ▸ (hstep_choice j (stepRec j).1 (stepRec j).2).choose_spec.1
+      (W.strand_apply s j) ▸ (hstep_choice j (stepRec j).val (stepRec j).property).choose_spec.1
     have htele :
-        ∀ n : ℕ, y - ∑ j ∈ Finset.range n, (α j : 𝕜) • S (useq j) = (stepRec n).1 :=
+        ∀ n : ℕ, y - ∑ j ∈ Finset.range n, (α j : 𝕜) • S (useq j) = (stepRec n).val :=
       Nat.rec (by simp [stepRec]) fun n ih ↦ by rw [Finset.sum_range_succ, ← sub_sub, ih]
     have hconv_y : Tendsto (fun n ↦ ∑ j ∈ Finset.range n, (α j : 𝕜) • S (useq j))
         atTop (𝓝 y) := by
@@ -207,7 +211,7 @@ theorem LinearMap.surjective_of_not_isMeagre_range_webbed
         simp_rw [htele]
         exact hB_basis.toHasBasis.tendsto_right_iff.mpr fun i _ ↦ eventually_atTop.mpr
           ⟨i, fun j hj ↦ hB_basis.antitone hj
-            (hstep_choice j (stepRec j).1 (stepRec j).2).choose_spec.2.2⟩
+            (hstep_choice j (stepRec j).val (stepRec j).property).choose_spec.2.2⟩
       have h1 :
           Tendsto (fun j ↦ y - (y - ∑ i ∈ Finset.range (j + 1), (α i : 𝕜) • S (useq i)))
             atTop (𝓝 (y - 0)) := tendsto_const_nhds.sub hdiff

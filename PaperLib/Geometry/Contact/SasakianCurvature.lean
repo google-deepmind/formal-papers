@@ -34,6 +34,12 @@ specializations.
 - `TauCeti.Manifold.AlmostContactMetricStructure.IsAlphaSasakian.ricciTensor_φ_φ_one`,
   `ricciTensor_φ_φ_one_of_finrank`, `IsSasakian.ricciTensor_φ_φ`,
   `IsSasakian.ricciTensor_φ_φ_of_finrank`: `φ`-invariance identity for the Ricci tensor.
+
+## References
+
+* Punam Gupta, Sanjay Kumar Singh, *Second Order parallel tensor on generalized f.pk-space form
+  and hypersurfaces of generalized f.pk-space form*, arXiv:2010.05548 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

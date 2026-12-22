@@ -40,6 +40,11 @@ Riordan arrays, together with canonical examples and counterexamples showing sha
   `Combinatorics.RiordanArray.not_isPolyaFreq_coeff_f_catalan_lagrangePart`,
   `Combinatorics.RiordanArray.exists_lagrange_isTotallyNonneg_not_isPolyaFreq_coeff_f`,
   `Combinatorics.not_isPolyaFreq_coeff_one_add_X_sq`.
+
+## References
+
+* Tian-Xiao He, Roksana Słowik, *Total Positivity of Quasi-Riordan Arrays*, arXiv:2406.07120
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,15 +85,15 @@ theorem IsTotallyNonneg.shiftRow {R : Type*} [CommRing R] [PartialOrder R]
 theorem IsTotallyNonnegRect.prependUnitRow {R : Type*} [CommRing R] [PartialOrder R]
     [IsOrderedRing R] {m n : ℕ} {M : Matrix (Fin m) (Fin n) R} (hM : M.IsTotallyNonnegRect) :
     (Matrix.of fun i : Fin (m + 1) ↦ fun j : Fin n ↦
-      if h : i = 0 then (if j.1 = 0 then 1 else 0)
-      else M ⟨i.1 - 1, by
-        have : i.1 ≠ 0 := Fin.val_ne_of_ne h
+      if h : i = 0 then (if j.val = 0 then 1 else 0)
+      else M ⟨i.val - 1, by
+        have : i.val ≠ 0 := Fin.val_ne_of_ne h
         omega⟩ j).IsTotallyNonnegRect := by
   let B : Matrix (Fin (m + 1)) (Fin n) R :=
     Matrix.of fun i j ↦
-      if h : i = 0 then (if j.1 = 0 then 1 else 0)
-      else M ⟨i.1 - 1, by
-        have : i.1 ≠ 0 := Fin.val_ne_of_ne h
+      if h : i = 0 then (if j.val = 0 then 1 else 0)
+      else M ⟨i.val - 1, by
+        have : i.val ≠ 0 := Fin.val_ne_of_ne h
         omega⟩ j
   rw [isTotallyNonnegRect_def]
   intro k rows cols hr hc
@@ -105,17 +110,17 @@ theorem IsTotallyNonnegRect.prependUnitRow {R : Type*} [CommRing R] [PartialOrde
           split_ifs
           · exact zero_le_one
           · exact le_rfl
-        have hpos : ∀ a : Fin r, 0 < (rows a.succ).1 := fun a ↦ by
+        have hpos : ∀ a : Fin r, 0 < (rows a.succ).val := fun a ↦ by
           have hlt := Fin.lt_def.mp (hr (Fin.succ_pos a))
           rwa [h0, Fin.val_zero] at hlt
         let rows' : Fin r → Fin m := fun a ↦
-          ⟨(rows a.succ).1 - 1, by
+          ⟨(rows a.succ).val - 1, by
             have := (rows a.succ).isLt
             have := hpos a
             omega⟩
         have hr' : StrictMono rows' := fun a b hab ↦ by
-          change (rows a.succ).1 - 1 < (rows b.succ).1 - 1
-          have hlt : (rows a.succ).1 < (rows b.succ).1 :=
+          change (rows a.succ).val - 1 < (rows b.succ).val - 1
+          have hlt : (rows a.succ).val < (rows b.succ).val :=
             Fin.lt_def.mp (hr (Fin.succ_lt_succ_iff.mpr hab))
           have := hpos a
           omega
@@ -129,8 +134,8 @@ theorem IsTotallyNonnegRect.prependUnitRow {R : Type*} [CommRing R] [PartialOrde
         exact mul_nonneg hS00 (hM hr' (hc.comp Fin.strictMono_succ))
       · intro j _ hj
         have hjpos : 0 < j := Fin.pos_iff_ne_zero.mpr hj
-        have hcj : (cols j).1 ≠ 0 := by
-          have hlt : (cols 0).1 < (cols j).1 := Fin.lt_def.mp (hc hjpos)
+        have hcj : (cols j).val ≠ 0 := by
+          have hlt : (cols 0).val < (cols j).val := Fin.lt_def.mp (hc hjpos)
           omega
         have hS0j : S 0 j = 0 := by
           dsimp only [S, B, submatrix_apply, of_apply]
@@ -139,17 +144,17 @@ theorem IsTotallyNonnegRect.prependUnitRow {R : Type*} [CommRing R] [PartialOrde
         rw [hS0j, mul_zero, zero_mul]
       · intro hmem
         exact False.elim (hmem (Finset.mem_univ 0))
-    · have hpos : ∀ a : Fin (r + 1), 0 < (rows a).1 := fun a ↦ by
-        have h0pos : 0 < (rows 0).1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne h0)
+    · have hpos : ∀ a : Fin (r + 1), 0 < (rows a).val := fun a ↦ by
+        have h0pos : 0 < (rows 0).val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne h0)
         exact lt_of_lt_of_le h0pos (Fin.le_def.mp (hr.monotone (Fin.zero_le a)))
       let rows' : Fin (r + 1) → Fin m := fun a ↦
-        ⟨(rows a).1 - 1, by
+        ⟨(rows a).val - 1, by
           have := (rows a).isLt
           have := hpos a
           omega⟩
       have hr' : StrictMono rows' := fun a b hab ↦ by
-        change (rows a).1 - 1 < (rows b).1 - 1
-        have hlt : (rows a).1 < (rows b).1 := Fin.lt_def.mp (hr hab)
+        change (rows a).val - 1 < (rows b).val - 1
+        have hlt : (rows a).val < (rows b).val := Fin.lt_def.mp (hr hab)
         have := hpos a
         omega
       have hsub : B.submatrix rows cols = M.submatrix rows' cols := by
@@ -164,9 +169,9 @@ theorem IsTotallyNonnegRect.prependUnitRow {R : Type*} [CommRing R] [PartialOrde
 theorem IsTotallyNonneg.prependUnitRow {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedRing R]
     {m n : ℕ} {M : Matrix (Fin m) (Fin n) R} (hM : M.IsTotallyNonnegRect) :
     (Matrix.of fun i : Fin (m + 1) ↦ fun j : Fin n ↦
-      if h : i = 0 then (if j.1 = 0 then 1 else 0)
-      else M ⟨i.1 - 1, by
-        have : i.1 ≠ 0 := Fin.val_ne_of_ne h
+      if h : i = 0 then (if j.val = 0 then 1 else 0)
+      else M ⟨i.val - 1, by
+        have : i.val ≠ 0 := Fin.val_ne_of_ne h
         omega⟩ j).IsTotallyNonnegRect :=
   hM.prependUnitRow
 
@@ -176,20 +181,20 @@ theorem IsTotallyNonnegRect.appendBottomCol {R : Type*} [CommRing R] [PartialOrd
     [IsOrderedRing R] {m n : ℕ} {M : Matrix (Fin (m + 1)) (Fin n) R} (hM : M.IsTotallyNonnegRect)
     {c : R} (hc : 0 ≤ c) :
     (Matrix.of fun i : Fin (m + 1) ↦ fun j : Fin (n + 1) ↦
-      if h : j.1 < n then M i ⟨j.1, h⟩
-      else if i.1 = m then c else 0).IsTotallyNonnegRect := by
+      if h : j.val < n then M i ⟨j.val, h⟩
+      else if i.val = m then c else 0).IsTotallyNonnegRect := by
   let B : Matrix (Fin (m + 1)) (Fin (n + 1)) R :=
     Matrix.of fun i j ↦
-      if h : j.1 < n then M i ⟨j.1, h⟩ else if i.1 = m then c else 0
+      if h : j.val < n then M i ⟨j.val, h⟩ else if i.val = m then c else 0
   rw [isTotallyNonnegRect_def]
   intro k rows col hr hcol
   cases k with
   | zero => simp [zero_le_one]
   | succ r =>
-    by_cases hn : (col (Fin.last r)).1 < n
-    · have hlt_n : ∀ b : Fin (r + 1), (col b).1 < n := fun b ↦
+    by_cases hn : (col (Fin.last r)).val < n
+    · have hlt_n : ∀ b : Fin (r + 1), (col b).val < n := fun b ↦
         lt_of_le_of_lt (Fin.le_def.mp (hcol.monotone (Fin.le_last b))) hn
-      let col' : Fin (r + 1) → Fin n := fun b ↦ ⟨(col b).1, hlt_n b⟩
+      let col' : Fin (r + 1) → Fin n := fun b ↦ ⟨(col b).val, hlt_n b⟩
       have hcol' : StrictMono col' := fun a b hab ↦ Fin.lt_def.mpr (Fin.lt_def.mp (hcol hab))
       have hsub : B.submatrix rows col = M.submatrix rows col' := by
         ext a b
@@ -208,12 +213,12 @@ theorem IsTotallyNonnegRect.appendBottomCol {R : Type*} [CommRing R] [PartialOrd
           split_ifs
           · exact hc
           · exact le_rfl
-        have hcol_lt : ∀ b : Fin r, (col (Fin.castSucc b)).1 < n := fun b ↦ by
-          have h1 : (col (Fin.castSucc b)).1 < (col (Fin.last r)).1 :=
+        have hcol_lt : ∀ b : Fin r, (col (Fin.castSucc b)).val < n := fun b ↦ by
+          have h1 : (col (Fin.castSucc b)).val < (col (Fin.last r)).val :=
             Fin.lt_def.mp (hcol (Fin.castSucc_lt_last b))
           have h2 := (col (Fin.last r)).isLt
           omega
-        let col' : Fin r → Fin n := fun b ↦ ⟨(col (Fin.castSucc b)).1, hcol_lt b⟩
+        let col' : Fin r → Fin n := fun b ↦ ⟨(col (Fin.castSucc b)).val, hcol_lt b⟩
         have hcol' : StrictMono col' := fun a b hab ↦
           Fin.lt_def.mpr (Fin.lt_def.mp (hcol (Fin.castSucc_lt_castSucc_iff.mpr hab)))
         have hsub : S.submatrix (Fin.last r).succAbove (Fin.last r).succAbove =
@@ -225,8 +230,8 @@ theorem IsTotallyNonnegRect.appendBottomCol {R : Type*} [CommRing R] [PartialOrd
         exact mul_nonneg hSlast (hM (hr.comp Fin.strictMono_castSucc) hcol')
       · intro i _ hi
         have hilt : i < Fin.last r := lt_of_le_of_ne (Fin.le_last i) hi
-        have hri : (rows i).1 ≠ m := by
-          have h1 : (rows i).1 < (rows (Fin.last r)).1 := Fin.lt_def.mp (hr hilt)
+        have hri : (rows i).val ≠ m := by
+          have h1 : (rows i).val < (rows (Fin.last r)).val := Fin.lt_def.mp (hr hilt)
           have h2 := (rows (Fin.last r)).isLt
           omega
         have hSilast : S i (Fin.last r) = 0 := by
@@ -242,22 +247,22 @@ theorem IsTotallyNonneg.appendBottomCol {R : Type*} [CommRing R] [PartialOrder R
     {m n : ℕ} {M : Matrix (Fin (m + 1)) (Fin n) R} (hM : M.IsTotallyNonnegRect)
     {c : R} (hc : 0 ≤ c) :
     (Matrix.of fun i : Fin (m + 1) ↦ fun j : Fin (n + 1) ↦
-      if h : j.1 < n then M i ⟨j.1, h⟩
-      else if i.1 = m then c else 0).IsTotallyNonnegRect :=
+      if h : j.val < n then M i ⟨j.val, h⟩
+      else if i.val = m then c else 0).IsTotallyNonnegRect :=
   hM.appendBottomCol hc
 
 private theorem isTotallyNonnegRect_prependZeroCol {R : Type*} [CommRing R] [PartialOrder R]
     [IsOrderedRing R] {m n : ℕ} {M : Matrix (Fin m) (Fin n) R} (hM : M.IsTotallyNonnegRect) :
     (Matrix.of fun i : Fin m ↦ fun j : Fin (n + 1) ↦
       if h : j = 0 then 0
-      else M i ⟨j.1 - 1, by
-        have : j.1 ≠ 0 := Fin.val_ne_of_ne h
+      else M i ⟨j.val - 1, by
+        have : j.val ≠ 0 := Fin.val_ne_of_ne h
         omega⟩).IsTotallyNonnegRect := by
   let B : Matrix (Fin m) (Fin (n + 1)) R :=
     Matrix.of fun i j ↦
       if h : j = 0 then 0
-      else M i ⟨j.1 - 1, by
-        have : j.1 ≠ 0 := Fin.val_ne_of_ne h
+      else M i ⟨j.val - 1, by
+        have : j.val ≠ 0 := Fin.val_ne_of_ne h
         omega⟩
   rw [isTotallyNonnegRect_def]
   intro k rows cols hr hc
@@ -270,17 +275,17 @@ private theorem isTotallyNonnegRect_prependZeroCol {R : Type*} [CommRing R] [Par
         dsimp only [B, submatrix_apply, of_apply]
         rw [dite_eq_left_of_eq_true (eq_true h0)]
       rw [hzero]
-    · have hpos : ∀ b : Fin (r + 1), 0 < (cols b).1 := fun b ↦ by
-        have h0pos : 0 < (cols 0).1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne h0)
+    · have hpos : ∀ b : Fin (r + 1), 0 < (cols b).val := fun b ↦ by
+        have h0pos : 0 < (cols 0).val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne h0)
         exact lt_of_lt_of_le h0pos (Fin.le_def.mp (hc.monotone (Fin.zero_le b)))
       let cols' : Fin (r + 1) → Fin n := fun b ↦
-        ⟨(cols b).1 - 1, by
+        ⟨(cols b).val - 1, by
           have := (cols b).isLt
           have := hpos b
           omega⟩
       have hc' : StrictMono cols' := fun a b hab ↦ by
-        change (cols a).1 - 1 < (cols b).1 - 1
-        have hlt : (cols a).1 < (cols b).1 := Fin.lt_def.mp (hc hab)
+        change (cols a).val - 1 < (cols b).val - 1
+        have hlt : (cols a).val < (cols b).val := Fin.lt_def.mp (hc hab)
         have := hpos a
         omega
       have hsub : B.submatrix rows cols = M.submatrix rows cols' := by
@@ -298,11 +303,11 @@ theorem IsTotallyNonneg.blockOne {R : Type*} [CommRing R] [PartialOrder R] [IsOr
     (Matrix.of fun i j : Fin (n + 1) ↦
       if i = 0 ∧ j = 0 then 1
       else if h : i = 0 ∨ j = 0 then 0
-      else M ⟨i.1 - 1, by
-          have : i.1 ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).1
+      else M ⟨i.val - 1, by
+          have : i.val ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).1
           omega⟩
-        ⟨j.1 - 1, by
-          have : j.1 ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).2
+        ⟨j.val - 1, by
+          have : j.val ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).2
           omega⟩).IsTotallyNonneg := by
   rw [← isTotallyNonnegRect_iff_isTotallyNonneg] at hM ⊢
   have h1 := (isTotallyNonnegRect_prependZeroCol hM).prependUnitRow
@@ -313,7 +318,7 @@ theorem IsTotallyNonneg.blockOne {R : Type*} [CommRing R] [PartialOrder R] [IsOr
   · subst hi hj
     simp
   · subst hi
-    have hj0 : j.1 ≠ 0 := Fin.val_ne_of_ne hj
+    have hj0 : j.val ≠ 0 := Fin.val_ne_of_ne hj
     simp [hj, hj0]
   · subst hj
     simp [hi]
@@ -417,11 +422,11 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_appell_shift {R : Type*} [
           (((appellOf (PowerSeries.shift D.f)
               (PowerSeries.isUnit_iff_constantCoeff.mp D.isUnit_shift_f)).leadPrincipal n) *
             D.leadPrincipal n)
-            ⟨i.1 - 1, by
-              have : i.1 ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).1
+            ⟨i.val - 1, by
+              have : i.val ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).1
               omega⟩
-            ⟨j.1 - 1, by
-              have : j.1 ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).2
+            ⟨j.val - 1, by
+              have : j.val ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).2
               omega⟩ := by
   ext i j
   by_cases hi : i = 0
@@ -429,12 +434,12 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_appell_shift {R : Type*} [
     by_cases hj : j = 0
     · subst hj
       simp [leadPrincipal_apply, entry_diag, hDg]
-    · have hjpos : 0 < j.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj)
+    · have hjpos : 0 < j.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj)
       simp [hj, leadPrincipal_apply, D.entry_eq_zero_of_lt hjpos]
   · by_cases hj : j = 0
     · subst hj
-      have hipos : 0 < i.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi)
-      have he0 : D.entry i.1 0 = 0 := by
+      have hipos : 0 < i.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi)
+      have he0 : D.entry i.val 0 = 0 := by
         rw [entry_def, hDg, pow_zero, mul_one, PowerSeries.coeff_one,
           ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)]
       simp [hi, leadPrincipal_apply, he0]
@@ -443,9 +448,9 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_appell_shift {R : Type*} [
       split_ifs with hand
       · exact absurd hand.1 hi
       simp only [leadPrincipal_apply, Matrix.mul_apply]
-      obtain ⟨i', hi'⟩ : ∃ i', i.1 = i' + 1 :=
+      obtain ⟨i', hi'⟩ : ∃ i', i.val = i' + 1 :=
         Nat.exists_eq_succ_of_ne_zero (Fin.val_ne_of_ne hi)
-      obtain ⟨j', hj'⟩ : ∃ j', j.1 = j' + 1 :=
+      obtain ⟨j', hj'⟩ : ∃ j', j.val = j' + 1 :=
         Nat.exists_eq_succ_of_ne_zero (Fin.val_ne_of_ne hj)
       have hi'_lt : i' < n + 1 := by have := i.isLt; omega
       have hfX : D.f = PowerSeries.X * PowerSeries.shift D.f :=
@@ -465,8 +470,8 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_appell_shift {R : Type*} [
         rw [entry_def, hDg, one_mul, mul_comm]
       let S := appellOf (PowerSeries.shift D.f)
         (PowerSeries.isUnit_iff_constantCoeff.mp D.isUnit_shift_f)
-      change D.entry i.1 j.1 =
-        ∑ m : Fin (n + 1), S.entry (i.1 - 1) m.1 * D.entry m.1 (j.1 - 1)
+      change D.entry i.val j.val =
+        ∑ m : Fin (n + 1), S.entry (i.val - 1) m.val * D.entry m.val (j.val - 1)
       rw [hi', hj', Nat.add_sub_cancel, Nat.add_sub_cancel, hlhs,
         Fin.sum_univ_eq_sum_range (fun m ↦ S.entry i' m * D.entry m j') (n + 1)]
       symm
@@ -541,11 +546,11 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_aSeq {R : Type*} [CommRing
         else if h : i = 0 ∨ j = 0 then 0
         else
           (D.leadPrincipal n * ((PaperLib.Matrix.seqToeplitz D.aSeq).leadPrincipal n)ᵀ)
-            ⟨i.1 - 1, by
-              have : i.1 ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).1
+            ⟨i.val - 1, by
+              have : i.val ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).1
               omega⟩
-            ⟨j.1 - 1, by
-              have : j.1 ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).2
+            ⟨j.val - 1, by
+              have : j.val ≠ 0 := Fin.val_ne_of_ne (not_or.mp h).2
               omega⟩ := by
   ext i j
   by_cases hi : i = 0
@@ -553,12 +558,12 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_aSeq {R : Type*} [CommRing
     by_cases hj : j = 0
     · subst hj
       simp [leadPrincipal_apply, entry_diag, hDg]
-    · have hjpos : 0 < j.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj)
+    · have hjpos : 0 < j.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hj)
       simp [hj, leadPrincipal_apply, D.entry_eq_zero_of_lt hjpos]
   · by_cases hj : j = 0
     · subst hj
-      have hipos : 0 < i.1 := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi)
-      have he0 : D.entry i.1 0 = 0 := by
+      have hipos : 0 < i.val := Nat.pos_of_ne_zero (Fin.val_ne_of_ne hi)
+      have he0 : D.entry i.val 0 = 0 := by
         rw [entry_def, hDg, pow_zero, mul_one, PowerSeries.coeff_one,
           ite_eq_right_iff.mpr fun h ↦ absurd h (by omega)]
       simp [hi, leadPrincipal_apply, he0]
@@ -568,14 +573,15 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_aSeq {R : Type*} [CommRing
       · exact absurd h1.1 hi
       · simp only [leadPrincipal_apply, Matrix.mul_apply, Matrix.transpose_apply,
           Matrix.leadPrincipal_apply, PaperLib.Matrix.seqToeplitz_apply]
-        obtain ⟨i', hi'⟩ : ∃ i', i.1 = i' + 1 :=
+        obtain ⟨i', hi'⟩ : ∃ i', i.val = i' + 1 :=
           Nat.exists_eq_succ_of_ne_zero (Fin.val_ne_of_ne hi)
-        obtain ⟨j', hj'⟩ : ∃ j', j.1 = j' + 1 :=
+        obtain ⟨j', hj'⟩ : ∃ j', j.val = j' + 1 :=
           Nat.exists_eq_succ_of_ne_zero (Fin.val_ne_of_ne hj)
         have hi'_lt : i' < n + 1 := by have := i.isLt; omega
-        change D.entry i.1 j.1 =
+        change D.entry i.val j.val =
           ∑ m : Fin (n + 1),
-            D.entry (i.1 - 1) m.1 * if j.1 - 1 ≤ m.1 then D.aSeq (m.1 - (j.1 - 1)) else 0
+            D.entry (i.val - 1) m.val * if j.val - 1 ≤
+                m.val then D.aSeq (m.val - (j.val - 1)) else 0
         rw [hi', hj', Nat.add_sub_cancel, Nat.add_sub_cancel]
         by_cases hji : j' ≤ i'
         · rw [D.entry_succ_succ_eq_sum_aSeq i' j',
@@ -603,7 +609,7 @@ private lemma lagrange_leadPrincipal_succ_eq_blockOne_aSeq {R : Type*} [CommRing
           rw [D.entry_eq_zero_of_lt (Nat.succ_lt_succ hij)]
           symm
           refine Finset.sum_eq_zero fun m _ ↦ ?_
-          by_cases hjm : j' ≤ m.1
+          by_cases hjm : j' ≤ m.val
           · rw [D.entry_eq_zero_of_lt (lt_of_lt_of_le hij hjm), zero_mul]
           · simp [hjm]
 

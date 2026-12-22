@@ -115,19 +115,19 @@ theorem IsLieQuotientKernel.of_continuousMulEquiv {G H : Type*} [Group G] [Topol
   let N' : Subgroup H := N.comap e.toMulEquiv.toMonoidHom
   have hN_comp : CompactSpace N := hN.compactSpace
   let hSub : N' ≃ₜ N :=
-    { toFun := fun x ↦ ⟨e x.1, x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        change e (e.symm y.1) ∈ N
+    { toFun := fun x ↦ ⟨e x.val, x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        change e (e.symm y.val) ∈ N
         rw [e.apply_symm_apply]
-        exact y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      continuous_toFun := Continuous.subtype_mk (e.continuous.comp continuous_subtype_val) _
-      continuous_invFun := Continuous.subtype_mk (e.symm.continuous.comp continuous_subtype_val)
+        exact y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      continuous_toFun := Continuous.subtype_mk (e.continuous.comp continuous_subtypeVal) _
+      continuous_invFun := Continuous.subtype_mk (e.symm.continuous.comp continuous_subtypeVal)
         (fun y ↦ by
-          change e (e.symm y.1) ∈ N
+          change e (e.symm y.val) ∈ N
           rw [e.apply_symm_apply]
-          exact y.2) }
+          exact y.property) }
   have hN'_comp : CompactSpace N' := hSub.symm.compactSpace
   let _ : N.Normal := hN.normal
   have hN'_norm : N'.Normal := Subgroup.Normal.comap hN.normal e.toMulEquiv.toMonoidHom
@@ -169,23 +169,23 @@ theorem AdmitsLieApproximation.of_continuousMulEquiv {G : Type u} {H : Type v} [
   let S : Set (Subgroup H) := Set.range N'
   let instDir : IsDirected Sᵒᵈ (· ≤ ·) :=
     ⟨fun a b ↦ by
-      obtain ⟨i, hi⟩ := (OrderDual.ofDual a).2
-      obtain ⟨j, hj⟩ := (OrderDual.ofDual b).2
+      obtain ⟨i, hi⟩ := (OrderDual.ofDual a).property
+      obtain ⟨j, hj⟩ := (OrderDual.ofDual b).property
       obtain ⟨k, hik, hjk⟩ := directed_of (· ≤ ·) i j
       refine ⟨OrderDual.toDual ⟨N' k, k, rfl⟩, ?_, ?_⟩
-      · change N' k ≤ (OrderDual.ofDual a).1
+      · change N' k ≤ (OrderDual.ofDual a).val
         rw [← hi]
         exact Subgroup.comap_mono (hN.antitone hik)
-      · change N' k ≤ (OrderDual.ofDual b).1
+      · change N' k ≤ (OrderDual.ofDual b).val
         rw [← hj]
         exact Subgroup.comap_mono (hN.antitone hjk)⟩
   obtain ⟨j₀⟩ := ‹Nonempty J›
   have hSne : Nonempty Sᵒᵈ := ⟨OrderDual.toDual ⟨N' j₀, j₀, rfl⟩⟩
-  refine ⟨Sᵒᵈ, inferInstance, instDir, hSne, fun s ↦ (OrderDual.ofDual s).1,
+  refine ⟨Sᵒᵈ, inferInstance, instDir, hSne, fun s ↦ (OrderDual.ofDual s).val,
     ?_, fun _ _ hab ↦ hab, ?_, ?_⟩
   · intro s
     dsimp only
-    obtain ⟨j, hj⟩ := (OrderDual.ofDual s).2
+    obtain ⟨j, hj⟩ := (OrderDual.ofDual s).property
     rw [← hj]
     exact (hN.isLieQuotientKernel j).of_continuousMulEquiv e
   · rw [Subgroup.eq_bot_iff_forall]
@@ -228,9 +228,9 @@ private lemma cosetRep_inv_mul_mem {G : Type*} [Group G] [TopologicalSpace G]
 
 private lemma cosetRep_out_mul {G : Type*} [Group G] [TopologicalSpace G]
     (U : OpenSubgroup G) (q : G ⧸ U.toSubgroup) (u : U) :
-    cosetRep U (Quotient.out q * u.1) = Quotient.out q := by
-  have hmk : QuotientGroup.mk (s := U.toSubgroup) (Quotient.out q * u.1) = q := by
-    have h1 : (Quotient.out q)⁻¹ * (Quotient.out q * u.1) ∈ U := by simp [u.2]
+    cosetRep U (Quotient.out q * u.val) = Quotient.out q := by
+  have hmk : QuotientGroup.mk (s := U.toSubgroup) (Quotient.out q * u.val) = q := by
+    have h1 : (Quotient.out q)⁻¹ * (Quotient.out q * u.val) ∈ U := by simp [u.property]
     exact (QuotientGroup.eq.mpr h1).symm.trans (Quotient.out_eq q)
   simp [cosetRep, hmk]
 
@@ -239,34 +239,34 @@ private noncomputable def cosetToOpenSubgroup {G : Type*} [Group G] [Topological
   classical
   exact
     { toFun := fun g ↦ if h : a⁻¹ * g ∈ U then ⟨a⁻¹ * g, h⟩ else 1
-      invFun := fun u ↦ a * u.1
+      invFun := fun u ↦ a * u.val
       source := a • (U : Set G)
       target := Set.univ
       map_source' := fun _ _ ↦ Set.mem_univ _
-      map_target' := fun u _ ↦ ⟨u.1, u.2, rfl⟩
+      map_target' := fun u _ ↦ ⟨u.val, u.property, rfl⟩
       left_inv' := fun g hg ↦ by
         have hmem : a⁻¹ * g ∈ U := (mem_leftCoset_iff a).mp hg
         simp [hmem]
       right_inv' := fun u _ ↦ by
-        simp [u.2]
+        simp [u.property]
       open_source := (Homeomorph.mulLeft a).isOpenMap _ U.isOpen
       open_target := isOpen_univ
       continuousOn_toFun := by
         rw [continuousOn_iff_continuous_domRestrict, continuous_induced_rng]
         have heq : (Subtype.val ∘ (a • (U : Set G)).domRestrict
             (fun g : G ↦ if h : a⁻¹ * g ∈ U then (⟨a⁻¹ * g, h⟩ : U) else 1)) =
-            fun x : ↥(a • (U : Set G)) ↦ a⁻¹ * x.1 := by
+            fun x : ↥(a • (U : Set G)) ↦ a⁻¹ * x.val := by
           ext ⟨g, hg⟩
           have hmem : a⁻¹ * g ∈ U := (mem_leftCoset_iff a).mp hg
           change Subtype.val (if h : a⁻¹ * g ∈ U then (⟨a⁻¹ * g, h⟩ : U) else 1) = a⁻¹ * g
           rw [dite_eq_left hmem]
         rw [heq]
-        exact (continuous_const_mul a⁻¹).comp continuous_subtype_val
-      continuousOn_invFun := ((continuous_const_mul a).comp continuous_subtype_val).continuousOn }
+        exact (continuous_const_mul a⁻¹).comp continuous_subtypeVal
+      continuousOn_invFun := ((continuous_const_mul a).comp continuous_subtypeVal).continuousOn }
 
 private lemma cosetToOpenSubgroup_apply_mul {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (U : OpenSubgroup G) (a : G) (u : U) :
-    cosetToOpenSubgroup U a (a * u.1) = u :=
+    cosetToOpenSubgroup U a (a * u.val) = u :=
   (cosetToOpenSubgroup U a).right_inv (Set.mem_univ u)
 
 private lemma cosetToOpenSubgroup_apply_of_mem {G : Type*} [Group G] [TopologicalSpace G]
@@ -276,7 +276,7 @@ private lemma cosetToOpenSubgroup_apply_of_mem {G : Type*} [Group G] [Topologica
 
 private lemma cosetToOpenSubgroup_symm_apply {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (U : OpenSubgroup G) (a : G) (u : U) :
-    (cosetToOpenSubgroup U a).symm u = a * u.1 :=
+    (cosetToOpenSubgroup U a).symm u = a * u.val :=
   rfl
 
 @[instance_reducible]
@@ -316,17 +316,17 @@ private lemma isManifold_cosetChartedSpace {d : ℕ} {G : Type*} [Group G] [Topo
       exact ⟨hy1.1, by simpa [cosetToOpenSubgroup_symm_apply, cosetToOpenSubgroup_apply_mul]
         using hy2.2⟩
     refine (hcomp.mono (Set.inter_subset_inter_left _ (Set.preimage_mono hsub))).congr fun y _ ↦ ?_
-    change e₂ (cosetToOpenSubgroup U a (a * (e₁.symm y).1)) = e₂ (e₁.symm y)
+    change e₂ (cosetToOpenSubgroup U a (a * (e₁.symm y).val)) = e₂ (e₁.symm y)
     rw [cosetToOpenSubgroup_apply_mul]
   · have hemp : (((cosetToOpenSubgroup U (Quotient.out q₁)).trans e₁).symm.trans
         ((cosetToOpenSubgroup U (Quotient.out q₂)).trans e₂)).source = ∅ := by
       ext y
       simp only [mem_empty_iff_false, iff_false]
       rintro ⟨_, hy2⟩
-      have hmem : (Quotient.out q₂)⁻¹ * (Quotient.out q₁ * (e₁.symm y).1) ∈ U :=
+      have hmem : (Quotient.out q₂)⁻¹ * (Quotient.out q₁ * (e₁.symm y).val) ∈ U :=
         (mem_leftCoset_iff (Quotient.out q₂)).mp hy2.1
       have hmem' : (Quotient.out q₂)⁻¹ * Quotient.out q₁ ∈ U := by
-        have hmul := U.mul_mem hmem (U.inv_mem (e₁.symm y).2)
+        have hmul := U.mul_mem hmem (U.inv_mem (e₁.symm y).property)
         simpa [mul_assoc] using hmul
       have hmk : QuotientGroup.mk (s := U.toSubgroup) (Quotient.out q₂) =
           QuotientGroup.mk (Quotient.out q₁) := QuotientGroup.eq.mpr hmem'
@@ -340,25 +340,25 @@ private lemma contMDiff_cosetMulLeft {d : ℕ} {G : Type*} [Group G] [Topologica
     [IsTopologicalGroup G] {U : OpenSubgroup G} [csU : ChartedSpace (EuclideanSpace ℝ (Fin d)) U]
     (q : G ⧸ U.toSubgroup) :
     (let _ := cosetChartedSpace U csU
-     ContMDiff (𝓡 d) (𝓡 d) ∞ (fun u : U ↦ Quotient.out q * u.1)) := by
+     ContMDiff (𝓡 d) (𝓡 d) ∞ (fun u : U ↦ Quotient.out q * u.val)) := by
   let _ := cosetChartedSpace U csU
   let a : G := Quotient.out q
-  change ContMDiff (𝓡 d) (𝓡 d) ∞ (fun u : U ↦ a * u.1)
+  change ContMDiff (𝓡 d) (𝓡 d) ∞ (fun u : U ↦ a * u.val)
   intro u₀
   rw [contMDiffAt_iff]
-  refine ⟨((continuous_const_mul a).comp continuous_subtype_val).continuousAt, ?_⟩
+  refine ⟨((continuous_const_mul a).comp continuous_subtypeVal).continuousAt, ?_⟩
   rw [ModelWithCorners.range_eq_univ, contDiffWithinAt_univ]
-  have hr : cosetRep U (a * u₀.1) = a := cosetRep_out_mul U q u₀
-  have hu₀ : (⟨(cosetRep U (a * u₀.1))⁻¹ * (a * u₀.1),
-      cosetRep_inv_mul_mem U (a * u₀.1)⟩ : U) = u₀ := Subtype.ext (by simp [hr])
+  have hr : cosetRep U (a * u₀.val) = a := cosetRep_out_mul U q u₀
+  have hu₀ : (⟨(cosetRep U (a * u₀.val))⁻¹ * (a * u₀.val),
+      cosetRep_inv_mul_mem U (a * u₀.val)⟩ : U) = u₀ := Subtype.ext (by simp [hr])
   refine contDiffAt_id.congr_of_eventuallyEq ?_
   filter_upwards [(csU.chartAt u₀).open_target.mem_nhds
     ((csU.chartAt u₀).map_source (csU.mem_chart_source u₀))] with y hy
-  change ((cosetToOpenSubgroup U (cosetRep U (a * u₀.1))).trans
-    (csU.chartAt ⟨(cosetRep U (a * u₀.1))⁻¹ * (a * u₀.1),
-      cosetRep_inv_mul_mem U (a * u₀.1)⟩)) (a * ((csU.chartAt u₀).symm y).1) = y
+  change ((cosetToOpenSubgroup U (cosetRep U (a * u₀.val))).trans
+    (csU.chartAt ⟨(cosetRep U (a * u₀.val))⁻¹ * (a * u₀.val),
+      cosetRep_inv_mul_mem U (a * u₀.val)⟩)) (a * ((csU.chartAt u₀).symm y).val) = y
   rw [hu₀, hr]
-  change (csU.chartAt u₀) (cosetToOpenSubgroup U a (a * ((csU.chartAt u₀).symm y).1)) = y
+  change (csU.chartAt u₀) (cosetToOpenSubgroup U a (a * ((csU.chartAt u₀).symm y).val)) = y
   rw [cosetToOpenSubgroup_apply_mul, (csU.chartAt u₀).right_inv hy]
 
 private lemma contMDiffAt_cosetToOpenSubgroup {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
@@ -386,7 +386,7 @@ private lemma contMDiffAt_cosetToOpenSubgroup {d : ℕ} {G : Type*} [Group G] [T
     exact (csU.chartAt u₀).map_source (csU.mem_chart_source u₀)
   filter_upwards [(csU.chartAt u₀).open_target.mem_nhds hy₀] with y hy
   change (chartAt (EuclideanSpace ℝ (Fin d)) (cosetToOpenSubgroup U a x₀))
-    (cosetToOpenSubgroup U a (a * ((csU.chartAt u₀).symm y).1)) = y
+    (cosetToOpenSubgroup U a (a * ((csU.chartAt u₀).symm y).val)) = y
   rw [hchart_val, cosetToOpenSubgroup_apply_mul, (csU.chartAt u₀).right_inv hy]
 
 /-- In any commutative topological group $G$, if an open subgroup $U \le G$ carries a
@@ -416,7 +416,7 @@ theorem HasSmoothRealLieStructure.of_openSubgroup_commGroup {d : ℕ} {G : Type*
     let w : U := ⟨c⁻¹ * (a * b), hcab⟩
     have hloc : ContMDiffAt ((𝓡 d).prod (𝓡 d)) (𝓡 d) ∞
         (fun p : G × G ↦ c * (w * (cosetToOpenSubgroup U a p.1 *
-          cosetToOpenSubgroup U b p.2)).1) (x₀, y₀) := by
+          cosetToOpenSubgroup U b p.2)).val) (x₀, y₀) := by
       have h1 : ContMDiffAt ((𝓡 d).prod (𝓡 d)) (𝓡 d) ∞
           (fun p : G × G ↦ cosetToOpenSubgroup U a p.1) (x₀, y₀) :=
         (contMDiffAt_cosetToOpenSubgroup (csU := csU) x₀).comp (x₀, y₀) contMDiffAt_fst
@@ -460,7 +460,7 @@ theorem HasSmoothRealLieStructure.of_openSubgroup_commGroup {d : ℕ} {G : Type*
       exact QuotientGroup.eq.mp ((cosetRep_mk U x₀⁻¹).trans h1.symm)
     let w : U := ⟨c⁻¹ * a⁻¹, hca⟩
     have hloc : ContMDiffAt (𝓡 d) (𝓡 d) ∞
-        (fun x : G ↦ c * (w * (cosetToOpenSubgroup U a x)⁻¹).1) x₀ := by
+        (fun x : G ↦ c * (w * (cosetToOpenSubgroup U a x)⁻¹).val) x₀ := by
       have h1 : ContMDiffAt (𝓡 d) (𝓡 d) ∞ (fun x : G ↦ (cosetToOpenSubgroup U a x)⁻¹) x₀ :=
         ((contMDiff_inv (𝓡 d) ∞) _).comp x₀ (contMDiffAt_cosetToOpenSubgroup (csU := csU) x₀)
       have h2 : ContMDiffAt (𝓡 d) (𝓡 d) ∞ (fun x : G ↦ w * (cosetToOpenSubgroup U a x)⁻¹) x₀ :=
@@ -492,7 +492,7 @@ theorem IsFiniteDimRealLieGroup.of_openSubgroup_commGroup {G : Type*} [CommGroup
   have _ : T2Space U := ht2U
   have h1closed : IsClosed ({(1 : G)} : Set G) := by
     have heq : (Subtype.val : U → G) '' ({(1 : U)} : Set U) = {(1 : G)} := by simp
-    exact heq ▸ U.isClosed.isClosedMap_subtype_val _ isClosed_singleton
+    exact heq ▸ U.isClosed.isClosedMap_subtypeVal _ isClosed_singleton
   have ht2G : T2Space G := IsTopologicalGroup.t2Space_iff_one_closed.mpr h1closed
   obtain ⟨csG, hlieG⟩ := hlieU.of_openSubgroup_commGroup
   exact ⟨ht2G, d, csG, hlieG⟩
@@ -654,7 +654,7 @@ theorem isOpen_connectedComponentOfOne_of_hasNoSmallSubgroups {G : Type u} [Grou
       (Subgroup.connectedComponentOfOne G : Set G) :=
     (connectedComponentIn_eq_image (F := (U : Set G)) U.one_mem).symm.trans
       (hclopen.connectedComponentIn_eq U.one_mem)
-  exact heq ▸ U.isOpen.isOpenMap_subtype_val _ (hU_lie.isOpen_connectedComponent (1 : U))
+  exact heq ▸ U.isOpen.isOpenMap_subtypeVal _ (hU_lie.isOpen_connectedComponent (1 : U))
 
 /-- In every locally compact Hausdorff topological group $G$ with no small subgroups, the identity
 connected component $G^\circ$ is a Hausdorff finite-dimensional smooth real Lie group. -/
@@ -682,17 +682,17 @@ theorem locallyConnectedSpace_of_hasNoSmallSubgroups {G : Type u} [Group G] [Top
   have _ : LocallyConnectedSpace U := hU_lie.locallyConnectedSpace
   rw [locallyConnectedSpace_iff_connected_subsets]
   intro x s hs
-  have hs1 : (fun u : U ↦ x * u.1) ⁻¹' s ∈ 𝓝 (1 : U) :=
-    ((continuous_const_mul x).comp continuous_subtype_val).continuousAt.preimage_mem_nhds
+  have hs1 : (fun u : U ↦ x * u.val) ⁻¹' s ∈ 𝓝 (1 : U) :=
+    ((continuous_const_mul x).comp continuous_subtypeVal).continuousAt.preimage_mem_nhds
       (by simpa using hs)
   obtain ⟨W, hW_nhds, hW_conn, hWs⟩ :=
     (locallyConnectedSpace_iff_connected_subsets.mp inferInstance) (1 : U) _ hs1
   obtain ⟨V, hVW, hVo, h1V⟩ := mem_nhds_iff.mp hW_nhds
-  refine ⟨(fun u : U ↦ x * u.1) '' W, ?_,
-    hW_conn.image _ ((continuous_const_mul x).comp continuous_subtype_val).continuousOn,
+  refine ⟨(fun u : U ↦ x * u.val) '' W, ?_,
+    hW_conn.image _ ((continuous_const_mul x).comp continuous_subtypeVal).continuousOn,
     image_subset_iff.mpr hWs⟩
   have hV_open_G : IsOpen ((Homeomorph.mulLeft x) '' ((Subtype.val : U → G) '' V)) :=
-    (Homeomorph.mulLeft x).isOpenMap _ (U.isOpen.isOpenMap_subtype_val _ hVo)
+    (Homeomorph.mulLeft x).isOpenMap _ (U.isOpen.isOpenMap_subtypeVal _ hVo)
   refine Filter.mem_of_superset
     (hV_open_G.mem_nhds ⟨1, ⟨1, h1V, rfl⟩, mul_one x⟩) ?_
   rintro _ ⟨_, ⟨u, huV, rfl⟩, rfl⟩

@@ -75,6 +75,11 @@ characteristic into characteristic zero:
   `Filter.Product.exists_ultrafilter_primes_isAlgClosed_and_charZero`,
   `Filter.Product.charZero_and_not_isAlgClosed_zmod_of_mod_four_eq_three`,
   `Filter.Product.exists_ultrafilter_primes_charZero_and_not_isAlgClosed_zmod`
+
+## References
+
+* Emmanuel Breuillard, *An exposition of Jordan's original proof of his theorem on finite
+  subgroups of $\GL_n(\C)$*, arXiv:2305.00722 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -470,7 +475,7 @@ section PrimesUltraproductWitnesses
 
 /-- The set of primes `p : Nat.Primes` satisfying `p ≡ 3 (mod 4)` is infinite. -/
 theorem Nat.Primes.infinite_setOf_mod_four_eq_three :
-    {p : Nat.Primes | p.1 % 4 = 3}.Infinite := by
+    {p : Nat.Primes | p.val % 4 = 3}.Infinite := by
   have hex : ∀ n : ℕ, ∃ q ≥ n, q.Prime ∧ q % 4 = 3 := fun n ↦ by
     let M : ℕ := 4 * (n + 3).factorial - 1
     have hfac_pos : 1 ≤ (n + 3).factorial := Nat.factorial_pos (n + 3)
@@ -512,7 +517,8 @@ theorem Nat.Primes.infinite_setOf_mod_four_eq_three :
     obtain ⟨q, hq_ge, hqp, hq3⟩ := hex (B + 1)
     exact (Nat.lt_of_succ_le hq_ge).not_ge (hB ⟨hqp, hq3⟩)
   intro hfin
-  have himg : (Subtype.val '' {p : Nat.Primes | p.1 % 4 = 3}) = {q : ℕ | q.Prime ∧ q % 4 = 3} := by
+  have himg : (Subtype.val '' {p : Nat.Primes | p.val % 4 = 3}) = {q : ℕ | q.Prime ∧
+      q % 4 = 3} := by
     ext q
     simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists]
     exact ⟨fun ⟨a, ha_p, ha_3, hqa⟩ ↦ hqa ▸ ⟨ha_p, ha_3⟩, fun ⟨hqp, hq3⟩ ↦ ⟨q, hqp, hq3, rfl⟩⟩
@@ -556,7 +562,7 @@ theorem exists_ultrafilter_primes_isAlgClosed_and_charZero :
 zero yet is not algebraically closed (`X ^ 2 + 1` has no root). -/
 theorem charZero_and_not_isAlgClosed_zmod_of_mod_four_eq_three {φ : Ultrafilter Nat.Primes}
     (hφ : (φ : Filter Nat.Primes) ≤ cofinite)
-    (hmod : {p : Nat.Primes | p.1 % 4 = 3} ∈ φ) :
+    (hmod : {p : Nat.Primes | p.val % 4 = 3} ∈ φ) :
     CharZero ((φ : Filter Nat.Primes).Product (fun p : Nat.Primes ↦ ZMod p)) ∧
     ¬ IsAlgClosed ((φ : Filter Nat.Primes).Product (fun p : Nat.Primes ↦ ZMod p)) := by
   refine ⟨charZero_of_le_cofinite_primes hφ, fun hac ↦ ?_⟩
@@ -578,7 +584,7 @@ theorem exists_ultrafilter_primes_charZero_and_not_isAlgClosed_zmod :
       (φ : Filter Nat.Primes) ≤ cofinite ∧
       CharZero ((φ : Filter Nat.Primes).Product (fun p : Nat.Primes ↦ ZMod p)) ∧
       ¬ IsAlgClosed ((φ : Filter Nat.Primes).Product (fun p : Nat.Primes ↦ ZMod p)) := by
-  let S : Set Nat.Primes := {p : Nat.Primes | p.1 % 4 = 3}
+  let S : Set Nat.Primes := {p : Nat.Primes | p.val % 4 = 3}
   have hne : Filter.NeBot (cofinite ⊓ 𝓟 S) :=
     Filter.cofinite_inf_principal_neBot_iff.mpr Nat.Primes.infinite_setOf_mod_four_eq_three
   obtain ⟨φ, hφ_le⟩ := @Ultrafilter.exists_le _ (cofinite ⊓ 𝓟 S) hne

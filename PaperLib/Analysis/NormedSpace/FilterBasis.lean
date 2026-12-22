@@ -3,9 +3,10 @@ module
 public import PaperLib.Order.Filter.Analytic
 public import PaperLib.SetTheory.BanachBiorthogonalConsistency.Biorthogonal
 
-import PaperLib.Topology.Baire.Pettis
+import Mathlib.Topology.Baire.CompleteMetrizable
 import TauCeti.Analysis.Normed.Lp.Basis
 import TauCeti.MeasureTheory.Constructions.Polish.Analytic
+import TauCeti.Topology.Algebra.Group.Baire
 import TauCeti.Topology.MetricSpace.Polish.Pi
 
 /-!
@@ -61,6 +62,11 @@ and supply positive and negative examples on `ℓ²(ℕ, ℝ)` and `EuclideanSpa
   `NormedSpace.IsFilterBasis.continuous_coordLinear_of_isAnalytic`,
   `NormedSpace.exists_isFilterBasis_atTop_lp_two`,
   `NormedSpace.not_isFilterBasis_euclideanSpace_fin_two`, `NormedSpace.not_isFilterBasis_const`.
+
+## References
+
+* V. Kadets, M. Manskova, *Norms of partial sums operators for a basis with respect to a
+  filter*, arXiv:2509.20002 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,7 +383,7 @@ theorem finrank_range_partialSumCLM (hu : IsFilterBasis (𝕜 := 𝕜) F u) (hF 
     Module.finrank 𝕜 (LinearMap.range (hu.partialSumCLM hcont n : X →ₗ[𝕜] X)) = n + 1 := by
   rw [hu.range_partialSumCLM_eq_span hF hcont n, Set.image_eq_range, finrank_span_eq_card]
   · simp
-  · exact (hu.linearIndependent hF).comp (fun i : (Finset.range (n + 1) : Set ℕ) ↦ i.1)
+  · exact (hu.linearIndependent hF).comp (fun i : (Finset.range (n + 1) : Set ℕ) ↦ i.val)
       Subtype.val_injective
 
 end DivisionRingRange
@@ -666,12 +672,12 @@ theorem continuous_coordLinear_of_isAnalytic {𝕜 X : Type*} [RCLike 𝕜]
         (hC_closed m).analyticSet).image_fst
   have hE_sigma : Descriptive.IsProjectiveSigma 1 E := hE_an.isProjectiveSigma_one
   intro k
-  refine AddMonoidHom.continuous_of_baireMeasurable_preimage (hu.coordLinear k).toAddMonoidHom
+  refine TauCeti.continuous_of_baireMeasurableSet_preimage_addMonoidHom (hu.coordLinear k)
     fun U hU ↦ ?_
-  have hpre : (hu.coordLinear k).toAddMonoidHom ⁻¹' U =
+  have hpre : hu.coordLinear k ⁻¹' U =
       Prod.fst '' (E ∩ ((fun p : X × (ℕ → 𝕜) ↦ p.2 k) ⁻¹' U)) := by
     ext x
-    simp only [Set.mem_preimage, LinearMap.toAddMonoidHom_coe, coordLinear_apply, Set.mem_image,
+    simp only [Set.mem_preimage, coordLinear_apply, Set.mem_image,
       Set.mem_inter_iff, Prod.exists, exists_and_right, exists_eq_right, E, Set.mem_ofPred_eq]
     exact ⟨fun hx ↦ ⟨hu.coordFun x, hu.coordFun_tendsto x, hx⟩,
       fun ⟨a, haE, haU⟩ ↦ hu.coordFun_unique haE ▸ haU⟩
@@ -679,9 +685,9 @@ theorem continuous_coordLinear_of_isAnalytic {𝕜 X : Type*} [RCLike 𝕜]
     have : PolishSpace ((fun p : X × (ℕ → 𝕜) ↦ p.2 k) ⁻¹' U) :=
       (hU.preimage ((continuous_apply k).comp continuous_snd)).polishSpace
     rw [← @Subtype.range_val (X × (ℕ → 𝕜)) ((fun p : X × (ℕ → 𝕜) ↦ p.2 k) ⁻¹' U)]
-    exact MeasureTheory.analyticSet_range_of_polishSpace continuous_subtype_val
+    exact MeasureTheory.analyticSet_range_of_polishSpace continuous_subtypeVal
   exact (by rw [hpre]; exact (hE_sigma.analyticSet.inter hV_an).image_fst :
-    MeasureTheory.AnalyticSet ((hu.coordLinear k).toAddMonoidHom ⁻¹' U)).baireMeasurableSet
+    MeasureTheory.AnalyticSet (hu.coordLinear k ⁻¹' U)).baireMeasurableSet
 
 end IsFilterBasis
 end NormedSpace

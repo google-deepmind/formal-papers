@@ -262,11 +262,11 @@ theorem IsCondLindebergArray.congr {ξ ζ : (n : ℕ) → ℕ → Ω n → ℝ}
   intro ε hε δ hδ
   refine (h ε hε δ hδ).congr fun n ↦ measureReal_congr ?_
   have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-      ((P n)[fun ω' ↦ (ξ n j.1 ω') ^ 2 * Set.indicator {ω'' | ε < |ξ n j.1 ω''|} 1 ω' |
-        ℱ n j.1]) ω =
-      ((P n)[fun ω' ↦ (ζ n j.1 ω') ^ 2 * Set.indicator {ω'' | ε < |ζ n j.1 ω''|} 1 ω' |
-        ℱ n j.1]) ω := fun j ↦
-    condExp_congr_ae ((hξζ n j.1 j.2).mono fun ω hω ↦ by simp [Set.indicator_apply, hω])
+      ((P n)[fun ω' ↦ (ξ n j.val ω') ^ 2 * Set.indicator {ω'' | ε < |ξ n j.val ω''|} 1 ω' |
+        ℱ n j.val]) ω =
+      ((P n)[fun ω' ↦ (ζ n j.val ω') ^ 2 * Set.indicator {ω'' | ε < |ζ n j.val ω''|} 1 ω' |
+        ℱ n j.val]) ω := fun j ↦
+    condExp_congr_ae ((hξζ n j.val j.isLt).mono fun ω hω ↦ by simp [Set.indicator_apply, hω])
   filter_upwards [eventually_all.mpr hall] with ω hω
   exact iff_of_eq <| congrArg (δ ≤ ·) <|
     Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
@@ -342,7 +342,7 @@ theorem IsUncondLindebergArray.isCondLindebergArray {ξ : (n : ℕ) → ℕ → 
       exact integral_nonneg fun _ ↦ sq_nonneg _
   have hY_int : Integrable Y (P n) := integrable_finsetSum _ fun _ _ ↦ integrable_condExp
   have hY_nn : 0 ≤ᵐ[P n] Y := by
-    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, 0 ≤ ((P n)[g j.1 | ℱ n j.1]) ω := fun j ↦
+    have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n, 0 ≤ ((P n)[g j.val | ℱ n j.val]) ω := fun j ↦
       condExp_nonneg (.of_forall fun ω ↦
         mul_nonneg (sq_nonneg _) (Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _))
     filter_upwards [eventually_all.mpr hall] with ω hω
@@ -410,7 +410,8 @@ theorem IsMartingaleDiffArray.tendsto_measureReal_abs_sum_ge_zero {ρ : (n : ℕ
   have hV_w_ae (n : ℕ) :
       rowPredictableQuadVar ρ ℱ k P n =ᵐ[P n] fun ω ↦ ∑ j ∈ Finset.range (k n), w n j ω := by
     have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-        ((P n)[fun ω' ↦ ρ n j.1 ω' ^ 2 | ℱ n j.1]) ω = w n j.1 ω := fun j ↦ (hw_ae n j.1).symm
+        ((P n)[fun ω' ↦ ρ n j.val ω' ^ 2 | ℱ n j.val]) ω = w n j.val ω :=
+            fun j ↦ (hw_ae n j.val).symm
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowPredictableQuadVar_def]
     exact Finset.sum_congr rfl fun j hj ↦ hω ⟨j, Finset.mem_range.mp hj⟩
@@ -424,10 +425,10 @@ theorem IsMartingaleDiffArray.tendsto_measureReal_abs_sum_ge_zero {ρ : (n : ℕ
     rw [hρH.integral_sum_sq_eq n]
     simp_rw [rowPredictableQuadVar_def]
     have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-        ((P n)[fun ω' ↦ (H n j.1 ω' * ρ n j.1 ω') ^ 2 | ℱ n j.1]) ω =
-          H n j.1 ω * w n j.1 ω := fun j ↦ by
-      filter_upwards [hρ.condExp_bdd_mul_sq_ae_eq j.2 (hH_sm n j.1) (hH_abs n j.1),
-        hw_ae n j.1] with ω h1 h2
+        ((P n)[fun ω' ↦ (H n j.val ω' * ρ n j.val ω') ^ 2 | ℱ n j.val]) ω =
+          H n j.val ω * w n j.val ω := fun j ↦ by
+      filter_upwards [hρ.condExp_bdd_mul_sq_ae_eq j.isLt (hH_sm n j.val) (hH_abs n j.val),
+        hw_ae n j.val] with ω h1 h2
       rw [h1, hH_sq, h2]
     have hsum_ae : (fun ω ↦ ∑ j ∈ Finset.range (k n),
           ((P n)[fun ω' ↦ (H n j ω' * ρ n j ω') ^ 2 | ℱ n j]) ω) =ᵐ[P n]
@@ -550,17 +551,18 @@ theorem IsMartingaleDiffArray.tendstoInDistribution_sum_of_condLindeberg
     linarith
   have hr'_V_ae (n : ℕ) : rowPredictableQuadVar r' ℱ k P n ≤ᵐ[P n] L (ε n) n := by
     have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-        ((P n)[fun ω' ↦ r' n j.1 ω' ^ 2 | ℱ n j.1]) ω ≤
-          ((P n)[fun ω' ↦ (ξ n j.1 ω') ^ 2 *
-            Set.indicator {ω'' | ε n < |ξ n j.1 ω''|} 1 ω' | ℱ n j.1]) ω := by
+        ((P n)[fun ω' ↦ r' n j.val ω' ^ 2 | ℱ n j.val]) ω ≤
+          ((P n)[fun ω' ↦ (ξ n j.val ω') ^ 2 *
+            Set.indicator {ω'' | ε n < |ξ n j.val ω''|} 1 ω' | ℱ n j.val]) ω := by
       intro j
-      have hsq_eq : (P n)[fun ω' ↦ r' n j.1 ω' ^ 2 | ℱ n j.1] =ᵐ[P n]
-          (P n)[fun ω' ↦ (r n j.1 ω' - ((P n)[r n j.1 | ℱ n j.1]) ω') ^ 2 | ℱ n j.1] :=
-        condExp_congr_ae ((hr'_ae n j.2).mono fun ω hω ↦ by dsimp only; rw [hω])
-      have hr_sq : (fun ω' ↦ r n j.1 ω' ^ 2) =
-          fun ω' ↦ (ξ n j.1 ω') ^ 2 * Set.indicator {ω'' | ε n < |ξ n j.1 ω''|} 1 ω' := by
-        ext ω'; by_cases hω' : ε n < |ξ n j.1 ω'| <;> simp [r, hω']
-      filter_upwards [hsq_eq, condExp_sub_condExp_sq_le ((ℱ n).le j.1) (hr_mem n j.2)] with ω h1 h2
+      have hsq_eq : (P n)[fun ω' ↦ r' n j.val ω' ^ 2 | ℱ n j.val] =ᵐ[P n]
+          (P n)[fun ω' ↦ (r n j.val ω' - ((P n)[r n j.val | ℱ n j.val]) ω') ^ 2 | ℱ n j.val] :=
+        condExp_congr_ae ((hr'_ae n j.isLt).mono fun ω hω ↦ by dsimp only; rw [hω])
+      have hr_sq : (fun ω' ↦ r n j.val ω' ^ 2) =
+          fun ω' ↦ (ξ n j.val ω') ^ 2 * Set.indicator {ω'' | ε n < |ξ n j.val ω''|} 1 ω' := by
+        ext ω'; by_cases hω' : ε n < |ξ n j.val ω'| <;> simp [r, hω']
+      filter_upwards [hsq_eq, condExp_sub_condExp_sq_le ((ℱ n).le j.val)
+          (hr_mem n j.isLt)] with ω h1 h2
       rw [h1]; exact (hr_sq ▸ h2)
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowPredictableQuadVar_def]
@@ -589,11 +591,11 @@ theorem IsMartingaleDiffArray.tendstoInDistribution_sum_of_condLindeberg
           c * rowPredictableQuadVar ξ ℱ k P n ω +
             (1 + c⁻¹) * rowPredictableQuadVar r' ℱ k P n ω := by
       have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P n,
-          |((P n)[fun ω' ↦ ξ' n j.1 ω' ^ 2 | ℱ n j.1]) ω -
-              ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω| ≤
-            c * ((P n)[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ n j.1]) ω +
-              (1 + c⁻¹) * ((P n)[fun ω' ↦ r' n j.1 ω' ^ 2 | ℱ n j.1]) ω :=
-        fun j ↦ abs_condExp_sq_sub_le (hξ.memLp n j.2) (hξ'_mda.memLp n j.2) hc
+          |((P n)[fun ω' ↦ ξ' n j.val ω' ^ 2 | ℱ n j.val]) ω -
+              ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω| ≤
+            c * ((P n)[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ n j.val]) ω +
+              (1 + c⁻¹) * ((P n)[fun ω' ↦ r' n j.val ω' ^ 2 | ℱ n j.val]) ω :=
+        fun j ↦ abs_condExp_sq_sub_le (hξ.memLp n j.isLt) (hξ'_mda.memLp n j.isLt) hc
       filter_upwards [eventually_all.mpr hall] with ω hω
       rw [rowPredictableQuadVar_def, rowPredictableQuadVar_def, rowPredictableQuadVar_def,
         ← Finset.sum_sub_distrib, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
@@ -791,9 +793,10 @@ theorem TendstoInDistribution.add_div_gaussianReal_of_tendstoInMeasure
     have hv0 : v / NNReal.mk (c ^ 2) (sq_nonneg c) = v / ⟨c ^ 2, sq_nonneg c⟩ := by ext; rfl
     exact congrArg₂ gaussianReal (zero_div c) hv0 ▸ gaussianReal_div_const hZ c
   refine ⟨hdiv.forall_aemeasurable, hY.aemeasurable, ?_⟩
-  have hlim_eq : (⟨P'.map (fun ω' ↦ Z ω' / c), inferInstance⟩ : ProbabilityMeasure ℝ) =
-      ⟨P''.map Y, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective (hZc.map_eq.trans hY.map_eq.symm)
+  have hlim_eq : (P'.map (fun ω' ↦ Z ω' / c)).toProbabilityMeasure =
+      (P''.map Y).toProbabilityMeasure :=
+    ProbabilityMeasure.toMeasure_injective (by
+      simp only [Measure.coe_toProbabilityMeasure, hZc.map_eq, hY.map_eq])
   exact hlim_eq ▸ hdiv.tendsto
 
 /-! ### `[Nontrivial]` Non-Vacuity and Sharpness Witnesses -/
@@ -937,13 +940,13 @@ theorem exists_martingaleDiffArray_condLindeberg_gaussianReal_std_witness :
       rw [h1, h2, mul_zero]
   have hV_ae (n : ℕ) : rowPredictableQuadVar ξ (fun _ ↦ ℱ) k (fun _ ↦ P) n =ᵐ[P] fun _ ↦ 1 := by
     have hall : ∀ j : Fin (k n), ∀ᵐ ω ∂P,
-        (P[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ j.1]) ω = ((n : ℝ) + 1)⁻¹ := by
+        (P[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ j.val]) ω = ((n : ℝ) + 1)⁻¹ := by
       intro j
-      have hsq : (fun ω' ↦ ξ n j.1 ω' ^ 2) =ᵐ[P] fun _ ↦ ((n : ℝ) + 1)⁻¹ :=
-        (hX_sq_ae j.1).mono fun ω hω ↦ by
+      have hsq : (fun ω' ↦ ξ n j.val ω' ^ 2) =ᵐ[P] fun _ ↦ ((n : ℝ) + 1)⁻¹ :=
+        (hX_sq_ae j.val).mono fun ω hω ↦ by
           dsimp only [ξ]; rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), hω, mul_one]
-      filter_upwards [condExp_congr_ae (m := ℱ j.1) hsq] with ω hω
-      rwa [condExp_const (ℱ.le j.1)] at hω
+      filter_upwards [condExp_congr_ae (m := ℱ j.val) hsq] with ω hω
+      rwa [condExp_const (ℱ.le j.val)] at hω
     filter_upwards [eventually_all.mpr hall] with ω hω
     rw [rowPredictableQuadVar_def]
     calc ∑ j ∈ Finset.range (k n), (P[fun ω' ↦ ξ n j ω' ^ 2 | ℱ j]) ω

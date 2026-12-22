@@ -10,6 +10,11 @@ import Mathlib.Tactic.Ring
 Directed `2 × 2`-block chain graph of Walkup-admissible T-tetromino tilings, the tile--edge
 bijection, Korn--Pak modulo-`4` step congruence and shaded-arrow AP equivalence, the forward and
 backward HV theorem on `2m × 2n` boards (`Even m`, `Even n`), and decidable grid/AP checkers.
+
+## References
+
+* Emily Feller, Robert Hochberg, *T-Tetrominos in Arithmetic Progression*, arXiv:2207.00533
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,9 +319,9 @@ theorem Tetromino.IsWalkupValid.half_sum_mod_two_of_three_term_walkup {t₀ : Te
 /-- Chain-graph direction grid induced by an exact T-tetromino tiling `P` of `(2*m) × (2*n)`. -/
 def chainDirGridOfTiling {m n : ℕ} (P : Finpartition (rectBoard (2 * m) (2 * n)))
     (_hP : P.IsTetrominoTiling) (i : Fin m) (j : Fin n) : BlockDir :=
-  if (tetrominoOfBlockEdge (i.1, j.1) .e).cells ∈ P.parts then .e
-  else if (tetrominoOfBlockEdge (i.1, j.1) .w).cells ∈ P.parts then .w
-  else if (tetrominoOfBlockEdge (i.1, j.1) .s).cells ∈ P.parts then .s else .n
+  if (tetrominoOfBlockEdge (i.val, j.val) .e).cells ∈ P.parts then .e
+  else if (tetrominoOfBlockEdge (i.val, j.val) .w).cells ∈ P.parts then .w
+  else if (tetrominoOfBlockEdge (i.val, j.val) .s).cells ∈ P.parts then .s else .n
 
 private lemma blockCells_coords_in_bounds {m n : ℕ}
     {P : Finpartition (rectBoard (2 * m) (2 * n))} {t : Tetromino}
@@ -422,22 +427,23 @@ end Finpartition
 namespace Combinatorics.Grid
 section ShadedArrowAP
 /-- A `BlockDir` grid `g` contains an `l`-term AP of shaded arrows with nonzero step `dv`. -/
-def HasShadedArrowAP (m n l : ℕ) (g : Fin m → Fin n → BlockDir) : Prop :=
+@[expose] def HasShadedArrowAP (m n l : ℕ) (g : Fin m → Fin n → BlockDir) : Prop :=
   ∃ (u₀ dv : ℤ × ℤ) (d₀ : BlockDir) (s₀ : GraySide), dv ≠ (0, 0) ∧
-    ∀ k : ℕ, k < l → ∃ (i : Fin m) (j : Fin n), (i.1 : ℤ) = u₀.1 + (k : ℤ) * dv.1 ∧
-      (j.1 : ℤ) = u₀.2 + (k : ℤ) * dv.2 ∧ g i j = d₀ ∧ d₀.graySide (i.1, j.1) = s₀
+    ∀ k : ℕ, k < l → ∃ (i : Fin m) (j : Fin n), (i.val : ℤ) = u₀.1 + (k : ℤ) * dv.1 ∧
+      (j.val : ℤ) = u₀.2 + (k : ℤ) * dv.2 ∧ g i j = d₀ ∧ d₀.graySide (i.val, j.val) = s₀
 
 /-- Definitional unfolding of `Combinatorics.Grid.HasShadedArrowAP`. -/
 theorem hasShadedArrowAP_def (m n l : ℕ) (g : Fin m → Fin n → BlockDir) :
     HasShadedArrowAP m n l g = ∃ (u₀ dv : ℤ × ℤ) (d₀ : BlockDir) (s₀ : GraySide), dv ≠ (0, 0) ∧
-      ∀ k : ℕ, k < l → ∃ (i : Fin m) (j : Fin n), (i.1 : ℤ) = u₀.1 + (k : ℤ) * dv.1 ∧
-        (j.1 : ℤ) = u₀.2 + (k : ℤ) * dv.2 ∧ g i j = d₀ ∧ d₀.graySide (i.1, j.1) = s₀ := by rfl
+      ∀ k : ℕ, k < l → ∃ (i : Fin m) (j : Fin n), (i.val : ℤ) = u₀.1 + (k : ℤ) * dv.1 ∧
+        (j.val : ℤ) = u₀.2 + (k : ℤ) * dv.2 ∧ g i j = d₀ ∧ d₀.graySide (i.val, j.val) = s₀ := rfl
 
 /-- Equivalence characterization of `Combinatorics.Grid.HasShadedArrowAP`. -/
 theorem hasShadedArrowAP_iff {m n l : ℕ} {g : Fin m → Fin n → BlockDir} :
     HasShadedArrowAP m n l g ↔ ∃ (u₀ dv : ℤ × ℤ) (d₀ : BlockDir) (s₀ : GraySide), dv ≠ (0, 0) ∧
-      ∀ k : ℕ, k < l → ∃ (i : Fin m) (j : Fin n), (i.1 : ℤ) = u₀.1 + (k : ℤ) * dv.1 ∧
-        (j.1 : ℤ) = u₀.2 + (k : ℤ) * dv.2 ∧ g i j = d₀ ∧ d₀.graySide (i.1, j.1) = s₀ := by rfl
+      ∀ k : ℕ, k < l → ∃ (i : Fin m) (j : Fin n), (i.val : ℤ) = u₀.1 + (k : ℤ) * dv.1 ∧
+        (j.val : ℤ) = u₀.2 + (k : ℤ) * dv.2 ∧ g i j = d₀ ∧ d₀.graySide (i.val, j.val) = s₀ :=
+  Iff.rfl
 
 private lemma blocks_translate_two (t : Tetromino) (a b : ℤ) :
     (t.translate (2 * a, 2 * b)).majorityBlock = (t.majorityBlock.1 + a, t.majorityBlock.2 + b)
@@ -485,7 +491,7 @@ theorem IsTetrominoTiling.hasTetrominoAP_iff_hasShadedArrowAP {m n l : ℕ}
     · rw [chainDirGridOfTiling_eq_chainDir hP htk ik jk (hmaj.trans (Prod.ext
         (by dsimp [ik]; omega) (by dsimp [jk]; omega)))]
       simp only [Tetromino.chainDir_def, hmin, hmaj, add_sub_add_right_eq_sub]
-    · have hcast : ((ik.1 : ℤ) + (jk.1 : ℤ)) % 2 =
+    · have hcast : ((ik.val : ℤ) + (jk.val : ℤ)) % 2 =
           (t₀.majorityBlock.1 + t₀.majorityBlock.2) % 2 := by
         rw [← parity_add_mul_step t₀.majorityBlock.1 t₀.majorityBlock.2 (x := dv.1) (y := dv.2)
           (k := k) (by dsimp [dv]; omega)]; dsimp [ik, jk]; omega
@@ -497,9 +503,9 @@ theorem IsTetrominoTiling.hasTetrominoAP_iff_hasShadedArrowAP {m n l : ℕ}
       simp only [Prod.mk.injEq] at h0'; ext <;> omega), fun k hk ↦ ?_⟩
     obtain ⟨ik, jk, hik, hjk, hgk, _⟩ := hterms k hk
     have htr := tetrominoOfBlockEdge_translate_of_eq (d₁ := d₀) (d₂ := d₀) (u₁ := u₀)
-      (u₂ := (ik.1, jk.1)) rfl (by rw [hik, hjk]; exact (parity_add_mul_step u₀.1 u₀.2
+      (u₂ := (ik.val, jk.val)) rfl (by rw [hik, hjk]; exact (parity_add_mul_step u₀.1 u₀.2
         (by have := parity_eq_of_graySide_eq (hs0.trans hs1.symm); omega)).symm)
-    rw [show (2 * ((ik.1 : ℤ) - u₀.1), 2 * ((jk.1 : ℤ) - u₀.2)) =
+    rw [show (2 * ((ik.val : ℤ) - u₀.1), 2 * ((jk.val : ℤ) - u₀.2)) =
       ((k : ℤ) * (2 * dv.1), (k : ℤ) * (2 * dv.2)) by rw [hik, hjk]; ext <;> ring] at htr
     rw [← htr, ← hgk]; exact tetrominoOfBlockEdge_chainDirGridOfTiling_mem hP ik jk
 end Finpartition
@@ -654,29 +660,36 @@ section HVTheorem
 @[expose] def HVWhiteChoice (m n : ℕ) : Type := Fin (m - 1) → Fin (n - 1) → Bool
 
 /-- Undirected adjacency relation of the HV chain graph on a `2m × 2n` board. -/
-def hvAdj (m n : ℕ) (h : HVWhiteChoice m n) (u v : Fin m × Fin n) : Prop :=
+@[expose] def hvAdj (m n : ℕ) (h : HVWhiteChoice m n) (u v : Fin m × Fin n) : Prop :=
   let pair (a b : ℕ × ℕ) : Prop :=
-    ((u.1.1, u.2.1) = a ∧ (v.1.1, v.2.1) = b) ∨ ((u.1.1, u.2.1) = b ∧ (v.1.1, v.2.1) = a)
-  ∃ (ai : Fin (m - 1)) (aj : Fin (n - 1)), ((ai.1 + aj.1) % 2 = 0 ∧
-      ((aj.1 = 0 ∧ pair (ai.1, 0) (ai.1 + 1, 0)) ∨ (aj.1 + 2 = n ∧ pair (ai.1, n - 1)
-        (ai.1 + 1, n - 1)) ∨ (ai.1 = 0 ∧ pair (0, aj.1) (0, aj.1 + 1)) ∨ (ai.1 + 2 = m ∧
-        pair (m - 1, aj.1) (m - 1, aj.1 + 1)))) ∨ ((ai.1 + aj.1) % 2 = 1 ∧ if h ai aj = true
-      then pair (ai.1, aj.1) (ai.1 + 1, aj.1) ∨ pair (ai.1, aj.1 + 1) (ai.1 + 1, aj.1 + 1)
-      else pair (ai.1, aj.1) (ai.1, aj.1 + 1) ∨ pair (ai.1 + 1, aj.1) (ai.1 + 1, aj.1 + 1))
+    ((u.1.val, u.2.val) = a ∧ (v.1.val, v.2.val) = b) ∨
+      ((u.1.val, u.2.val) = b ∧ (v.1.val, v.2.val) = a)
+  ∃ (ai : Fin (m - 1)) (aj : Fin (n - 1)), ((ai.val + aj.val) % 2 = 0 ∧
+      ((aj.val = 0 ∧ pair (ai.val, 0) (ai.val + 1, 0)) ∨ (aj.val + 2 = n ∧ pair (ai.val, n - 1)
+        (ai.val + 1, n - 1)) ∨ (ai.val = 0 ∧ pair (0, aj.val) (0, aj.val + 1)) ∨
+        (ai.val + 2 = m ∧ pair (m - 1, aj.val) (m - 1, aj.val + 1)))) ∨
+      ((ai.val + aj.val) % 2 = 1 ∧ if h ai aj = true
+        then pair (ai.val, aj.val) (ai.val + 1, aj.val) ∨
+          pair (ai.val, aj.val + 1) (ai.val + 1, aj.val + 1)
+        else pair (ai.val, aj.val) (ai.val, aj.val + 1) ∨
+          pair (ai.val + 1, aj.val) (ai.val + 1, aj.val + 1))
 
 /-- Definitional unfolding of `Combinatorics.Grid.hvAdj`. -/
 theorem hvAdj_def (m n : ℕ) (h : HVWhiteChoice m n) (u v : Fin m × Fin n) : hvAdj m n h u v =
     let pair (a b : ℕ × ℕ) : Prop :=
-      ((u.1.1, u.2.1) = a ∧ (v.1.1, v.2.1) = b) ∨ ((u.1.1, u.2.1) = b ∧ (v.1.1, v.2.1) = a)
-    ∃ (ai : Fin (m - 1)) (aj : Fin (n - 1)), ((ai.1 + aj.1) % 2 = 0 ∧
-        ((aj.1 = 0 ∧ pair (ai.1, 0) (ai.1 + 1, 0)) ∨ (aj.1 + 2 = n ∧ pair (ai.1, n - 1)
-          (ai.1 + 1, n - 1)) ∨ (ai.1 = 0 ∧ pair (0, aj.1) (0, aj.1 + 1)) ∨ (ai.1 + 2 = m ∧
-          pair (m - 1, aj.1) (m - 1, aj.1 + 1)))) ∨ ((ai.1 + aj.1) % 2 = 1 ∧ if h ai aj = true
-        then pair (ai.1, aj.1) (ai.1 + 1, aj.1) ∨ pair (ai.1, aj.1 + 1) (ai.1 + 1, aj.1 + 1)
-        else pair (ai.1, aj.1) (ai.1, aj.1 + 1) ∨ pair (ai.1 + 1, aj.1) (ai.1 + 1, aj.1 + 1)) :=
-  by rfl
+      ((u.1.val, u.2.val) = a ∧ (v.1.val, v.2.val) = b) ∨
+        ((u.1.val, u.2.val) = b ∧ (v.1.val, v.2.val) = a)
+    ∃ (ai : Fin (m - 1)) (aj : Fin (n - 1)), ((ai.val + aj.val) % 2 = 0 ∧
+        ((aj.val = 0 ∧ pair (ai.val, 0) (ai.val + 1, 0)) ∨ (aj.val + 2 = n ∧ pair (ai.val, n - 1)
+          (ai.val + 1, n - 1)) ∨ (ai.val = 0 ∧ pair (0, aj.val) (0, aj.val + 1)) ∨
+          (ai.val + 2 = m ∧ pair (m - 1, aj.val) (m - 1, aj.val + 1)))) ∨
+        ((ai.val + aj.val) % 2 = 1 ∧ if h ai aj = true
+          then pair (ai.val, aj.val) (ai.val + 1, aj.val) ∨
+            pair (ai.val, aj.val + 1) (ai.val + 1, aj.val + 1)
+          else pair (ai.val, aj.val) (ai.val, aj.val + 1) ∨
+            pair (ai.val + 1, aj.val) (ai.val + 1, aj.val + 1)) := rfl
 
-private lemma fin_mk_eq {k a : ℕ} (ha : a < k) (b : Fin k) (h : a = b.1) :
+private lemma fin_mk_eq {k a : ℕ} (ha : a < k) (b : Fin k) (h : a = b.val) :
     (⟨a, ha⟩ : Fin k) = b := Fin.ext h
 
 /-- The HV chain-graph adjacency relation is symmetric. -/
@@ -719,9 +732,9 @@ board. -/
 theorem hvAdj_horiz_iff {m n : ℕ} (_hm : 0 < m) (hn : 0 < n) (_hme : Even m) (hne : Even n)
     (h : HVWhiteChoice m n) {i : ℕ} (hi : i + 1 < m) (j : Fin n) :
     hvAdj m n h (⟨i, by omega⟩, j) (⟨i + 1, hi⟩, j) ↔
-      (i % 2 = 0 ∧ (j.1 = 0 ∨ j.1 + 1 = n)) ∨
-      (∃ hj : j.1 < n - 1, (i + j.1) % 2 = 1 ∧ h ⟨i, by omega⟩ ⟨j.1, hj⟩ = true) ∨
-      (∃ hj0 : 0 < j.1, (i + j.1) % 2 = 0 ∧ h ⟨i, by omega⟩ ⟨j.1 - 1, by omega⟩ = true) := by
+      (i % 2 = 0 ∧ (j.val = 0 ∨ j.val + 1 = n)) ∨
+      (∃ hj : j.val < n - 1, (i + j.val) % 2 = 1 ∧ h ⟨i, by omega⟩ ⟨j.val, hj⟩ = true) ∨
+      (∃ hj0 : 0 < j.val, (i + j.val) % 2 = 0 ∧ h ⟨i, by omega⟩ ⟨j.val - 1, by omega⟩ = true) := by
   have ⟨_, _⟩ := hne; constructor
   · rintro ⟨ai, aj, ⟨_, hbg⟩ | ⟨_, hwc⟩⟩ <;> have := ai.isLt <;> have := aj.isLt
     · rcases hbg with ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ | ⟨_, h⟩ <;> rcases h with ⟨_, _⟩ | ⟨_, _⟩ <;>
@@ -737,17 +750,17 @@ theorem hvAdj_horiz_iff {m n : ℕ} (_hm : 0 < m) (hn : 0 < n) (_hme : Even m) (
     · exact ⟨⟨i, by omega⟩, ⟨0, by omega⟩, .inl ⟨by dsimp; omega, .inl ⟨rfl, by simp [hj0]⟩⟩⟩
     · exact ⟨⟨i, by omega⟩, ⟨n - 2, by omega⟩, .inl ⟨by dsimp; omega,
         .inr (.inl ⟨by dsimp; omega, .inl (by simp; omega)⟩)⟩⟩
-    · exact ⟨⟨i, by omega⟩, ⟨j.1, hj⟩, .inr ⟨by dsimp; omega, by simp [hval]⟩⟩
-    · exact ⟨⟨i, by omega⟩, ⟨j.1 - 1, by omega⟩, .inr ⟨by dsimp; omega,
+    · exact ⟨⟨i, by omega⟩, ⟨j.val, hj⟩, .inr ⟨by dsimp; omega, by simp [hval]⟩⟩
+    · exact ⟨⟨i, by omega⟩, ⟨j.val - 1, by omega⟩, .inr ⟨by dsimp; omega,
         by simp only [hval, ↓reduceIte]; exact .inr (.inl (by simp; omega))⟩⟩
 
 /-- Characterization of vertical edges `(i, j) — (i, j + 1)` in `hvAdj` on a `2m × 2n` board. -/
 theorem hvAdj_vert_iff {m n : ℕ} (hm : 0 < m) (_hn : 0 < n) (hme : Even m) (_hne : Even n)
     (h : HVWhiteChoice m n) (i : Fin m) {j : ℕ} (hj : j + 1 < n) :
     hvAdj m n h (i, ⟨j, by omega⟩) (i, ⟨j + 1, hj⟩) ↔
-      (j % 2 = 0 ∧ (i.1 = 0 ∨ i.1 + 1 = m)) ∨
-      (∃ hi : i.1 < m - 1, (i.1 + j) % 2 = 1 ∧ h ⟨i.1, hi⟩ ⟨j, by omega⟩ = false) ∨
-      (∃ hi0 : 0 < i.1, (i.1 + j) % 2 = 0 ∧ h ⟨i.1 - 1, by omega⟩ ⟨j, by omega⟩ = false) := by
+      (j % 2 = 0 ∧ (i.val = 0 ∨ i.val + 1 = m)) ∨
+      (∃ hi : i.val < m - 1, (i.val + j) % 2 = 1 ∧ h ⟨i.val, hi⟩ ⟨j, by omega⟩ = false) ∨
+      (∃ hi0 : 0 < i.val, (i.val + j) % 2 = 0 ∧ h ⟨i.val - 1, by omega⟩ ⟨j, by omega⟩ = false) := by
   have H := hvAdj_horiz_iff _hn hm _hne hme (fun aj ai ↦ !(h ai aj) : HVWhiteChoice n m) hj i
   rw [← hvAdj_swap_iff]; dsimp only; rw [H]; simp only [Nat.add_comm j, Bool.not_eq_true']
 
@@ -782,12 +795,12 @@ private def hvEdgeDir {m n : ℕ} (h : HVWhiteChoice m n) (u : Fin m × Fin n) (
 private lemma hvEdgeDir_h_white {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (hme : Even m) (hne : Even n)
     (h : HVWhiteChoice m n) {i j : ℕ} (hi : i < m) (hj : j < n) {d : BlockDir}
     (hd : d = .e ∨ d = .w) (he : hvEdgeDir h (⟨i, hi⟩, ⟨j, hj⟩) d) :
-    ∃ ai : Fin (m - 1), (if d = .e then i = ai.1 else i = ai.1 + 1) ∧ ∀ aj : Fin (n - 1),
-      (ai.1 + aj.1) % 2 = 1 → (j = aj.1 ∨ j = aj.1 + 1) → h ai aj = true := by
+    ∃ ai : Fin (m - 1), (if d = .e then i = ai.val else i = ai.val + 1) ∧ ∀ aj : Fin (n - 1),
+      (ai.val + aj.val) % 2 = 1 → (j = aj.val ∨ j = aj.val + 1) → h ai aj = true := by
   rcases he with ⟨⟨vx, vy⟩, ⟨hx, hy⟩, ha⟩; have ⟨_, _⟩ := hne; have := vx.isLt; have := vy.isLt
   have step {a : ℕ} (ha1 : a + 1 < m) (hadj : hvAdj m n h (⟨a, by omega⟩, ⟨j, hj⟩)
-      (⟨a + 1, ha1⟩, ⟨j, hj⟩)) : ∃ ai : Fin (m - 1), a = ai.1 ∧ ∀ aj : Fin (n - 1),
-      (ai.1 + aj.1) % 2 = 1 → (j = aj.1 ∨ j = aj.1 + 1) → h ai aj = true := by
+      (⟨a + 1, ha1⟩, ⟨j, hj⟩)) : ∃ ai : Fin (m - 1), a = ai.val ∧ ∀ aj : Fin (n - 1),
+      (ai.val + aj.val) % 2 = 1 → (j = aj.val ∨ j = aj.val + 1) → h ai aj = true := by
     rw [hvAdj_horiz_iff hm hn hme hne h ha1 ⟨j, hj⟩] at hadj
     refine ⟨⟨a, by omega⟩, rfl, fun aj _ _ ↦ ?_⟩; have := aj.isLt
     rcases hadj with ⟨_, _⟩ | ⟨_, _, ht⟩ | ⟨_, _, ht⟩ <;>
@@ -870,8 +883,8 @@ private lemma validGrid_white_compat {m n : ℕ} {g : Fin m → Fin n → BlockD
   let q (dx dy : ℕ) (hx : ai + dx < m := by omega) (hy : aj + dy < n := by omega) :
       Fin m × Fin n := (⟨ai + dx, hx⟩, ⟨aj + dy, hy⟩)
   have xor (u v₁ v₂ : Fin m × Fin n) {d₁ d₂ : BlockDir} (hp :
-      ((u.1.1 + u.2.1) % 2 = 0 ∧ (d₁ = .e ∧ d₂ = .n ∨ d₁ = .w ∧ d₂ = .s)) ∨
-      ((u.1.1 + u.2.1) % 2 = 1 ∧ (d₁ = .w ∧ d₂ = .n ∨ d₁ = .e ∧ d₂ = .s)))
+      ((u.1.val + u.2.val) % 2 = 0 ∧ (d₁ = .e ∧ d₂ = .n ∨ d₁ = .w ∧ d₂ = .s)) ∨
+      ((u.1.val + u.2.val) % 2 = 1 ∧ (d₁ = .w ∧ d₂ = .n ∨ d₁ = .e ∧ d₂ = .s)))
       (hv₁ : st u v₁ d₁ := by simp [st, q]) (hv₂ : st u v₂ d₂ := by simp [st, q]) :
       (g u.1 u.2 = d₁ ∨ g v₁.1 v₁.2 = d₁.opp) ↔ ¬ (g u.1 u.2 = d₂ ∨ g v₂.1 v₂.2 = d₂.opp) := by
     obtain ⟨w, hw⟩ := hbij.2 u; have hc := hcompat w u hw
@@ -940,25 +953,26 @@ theorem IsTetrominoTiling.exists_hvWhiteChoice {m n : ℕ} (hm : 0 < m) (hn : 0 
       Finset.inter_subset_left Finset.inter_subset_left
   have ⟨next, hnext_eq, hbij, hcompat⟩ := hg'
   let h : HVWhiteChoice m n := fun ai aj ↦ decide
-    (g ⟨ai.1, by omega⟩ ⟨aj.1, by omega⟩ = .e ∨ g ⟨ai.1 + 1, by omega⟩ ⟨aj.1, by omega⟩ = .w)
+    (g ⟨ai.val, by omega⟩ ⟨aj.val, by omega⟩ = .e ∨
+      g ⟨ai.val + 1, by omega⟩ ⟨aj.val, by omega⟩ = .w)
   refine ⟨h, next, hnext_eq, ?_, hbij, fun u h2 ↦ ?_⟩
   · have hadjH (i : ℕ) (hi : i + 1 < m) (j : Fin n) (hd : g ⟨i, by omega⟩ j = .e ∨
         g ⟨i + 1, hi⟩ j = .w) : hvAdj m n h (⟨i, by omega⟩, j) (⟨i + 1, hi⟩, j) := by
       have := j.isLt; rw [hvAdj_horiz_iff hm hn hme hne h hi j]
-      by_cases hbd : i % 2 = 0 ∧ (j.1 = 0 ∨ j.1 + 1 = n); · exact .inl hbd
-      by_cases hpar : (i + j.1) % 2 = 1
+      by_cases hbd : i % 2 = 0 ∧ (j.val = 0 ∨ j.val + 1 = n); · exact .inl hbd
+      by_cases hpar : (i + j.val) % 2 = 1
       · exact .inr (.inl ⟨by omega, hpar, by simpa [h] using hd⟩)
-      · have hjj : (⟨j.1 - 1 + 1, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
+      · have hjj : (⟨j.val - 1 + 1, by omega⟩ : Fin n) = j := Fin.ext (by dsimp; omega)
         exact .inr (.inr ⟨by omega, by omega, (validGrid_white_compat hg' (ai := i)
-          (aj := j.1 - 1) hi (by omega) (by omega)).1 (by rwa [hjj])⟩)
+          (aj := j.val - 1) hi (by omega) (by omega)).1 (by rwa [hjj])⟩)
     have hadjV (i : Fin m) (j : ℕ) (hj : j + 1 < n) (hd : g i ⟨j, by omega⟩ = .s ∨
         g i ⟨j + 1, hj⟩ = .n) : hvAdj m n h (i, ⟨j, by omega⟩) (i, ⟨j + 1, hj⟩) := by
       have := i.isLt; rw [hvAdj_vert_iff hm hn hme hne h i hj]
-      by_cases hbd : j % 2 = 0 ∧ (i.1 = 0 ∨ i.1 + 1 = m); · exact .inl hbd
-      by_cases hpar : (i.1 + j) % 2 = 1
+      by_cases hbd : j % 2 = 0 ∧ (i.val = 0 ∨ i.val + 1 = m); · exact .inl hbd
+      by_cases hpar : (i.val + j) % 2 = 1
       · exact .inr (.inl ⟨by omega, hpar, (validGrid_white_compat hg' (by omega) hj hpar).2.1 hd⟩)
-      · have hii : (⟨i.1 - 1 + 1, by omega⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
-        exact .inr (.inr ⟨by omega, by omega, (validGrid_white_compat hg' (ai := i.1 - 1)
+      · have hii : (⟨i.val - 1 + 1, by omega⟩ : Fin m) = i := Fin.ext (by dsimp; omega)
+        exact .inr (.inr ⟨by omega, by omega, (validGrid_white_compat hg' (ai := i.val - 1)
           (aj := j) (by omega) hj (by omega)).2.2 (by rwa [hii])⟩)
     rintro ⟨⟨i, hi⟩, ⟨j, hj⟩⟩; have hu := hnext_eq (⟨i, hi⟩, ⟨j, hj⟩); dsimp only at hu
     cases hd : g ⟨i, hi⟩ ⟨j, hj⟩ <;> rw [hd] at hu <;>
@@ -992,7 +1006,7 @@ section DecidableChecker
       (let wx := (i : ℤ) - dIn.delta.1; let wy := (j : ℤ) - dIn.delta.2
        if _ : 0 ≤ wx ∧ wx < m ∧ 0 ≤ wy ∧ wy < n then
          g ⟨wx.toNat, by omega⟩ ⟨wy.toNat, by omega⟩ == dIn
-       else false) && BlockDir.isCompatiblePair (i.1, j.1) dIn bd)
+       else false) && BlockDir.isCompatiblePair (i.val, j.val) dIn bd)
 
 /-- Definitional unfolding of `Combinatorics.Grid.checkBlockDirGrid`. -/
 theorem checkBlockDirGrid_def (m n : ℕ) (g : Fin m → Fin n → BlockDir) :
@@ -1002,7 +1016,7 @@ theorem checkBlockDirGrid_def (m n : ℕ) (g : Fin m → Fin n → BlockDir) :
         (let wx := (i : ℤ) - dIn.delta.1; let wy := (j : ℤ) - dIn.delta.2
          if _ : 0 ≤ wx ∧ wx < m ∧ 0 ≤ wy ∧ wy < n then
            g ⟨wx.toNat, by omega⟩ ⟨wy.toNat, by omega⟩ == dIn
-         else false) && BlockDir.isCompatiblePair (i.1, j.1) dIn bd)) := rfl
+         else false) && BlockDir.isCompatiblePair (i.val, j.val) dIn bd)) := rfl
 
 /-- Exact T-tetromino `Finpartition (rectBoard (2 * m) (2 * n))` from a validated `BlockDir`
 grid. -/
@@ -1037,36 +1051,37 @@ theorem chainDirGridOfTiling_finpartitionOfBlockDirGrid {m n : ℕ} {g : Fin m �
 /-- Decidable checker returning `true` iff `3 ≤ l` and `g` has no `l`-term shaded-arrow AP. -/
 @[expose] def hasNoShadedArrowAP (m n l : ℕ) (g : Fin m → Fin n → BlockDir) : Bool :=
   if l < 3 then false else (List.finRange m).all fun i ↦ (List.finRange n).all fun j ↦
-    let d₀ := g i j; let s₀ := d₀.graySide (i.1, j.1)
+    let d₀ := g i j; let s₀ := d₀.graySide (i.val, j.val)
     let ok (di dj : ℤ) : Bool := if (di == 0 && dj == 0) || ((di + dj) % 2 != 0) then true
       else !((List.range l).all fun k ↦
-        let x := (i.1 : ℤ) + (k : ℤ) * di; let y := (j.1 : ℤ) + (k : ℤ) * dj
+        let x := (i.val : ℤ) + (k : ℤ) * di; let y := (j.val : ℤ) + (k : ℤ) * dj
         if _ : 0 ≤ x ∧ x < m ∧ 0 ≤ y ∧ y < n then
           g ⟨x.toNat, by omega⟩ ⟨y.toNat, by omega⟩ == d₀ && d₀.graySide (x, y) == s₀
         else false)
-    (List.range ((m - 1 - i.1) / (l - 1) + 1)).all fun di ↦
-      (List.range ((n - 1 - j.1) / (l - 1) + 1)).all (fun dj ↦ ok di dj) &&
-      ((di == 0) || (List.range (j.1 / (l - 1))).all fun r ↦ ok di (-((r + 1 : ℕ) : ℤ)))
+    (List.range ((m - 1 - i.val) / (l - 1) + 1)).all fun di ↦
+      (List.range ((n - 1 - j.val) / (l - 1) + 1)).all (fun dj ↦ ok di dj) &&
+      ((di == 0) || (List.range (j.val / (l - 1))).all fun r ↦ ok di (-((r + 1 : ℕ) : ℤ)))
 
 /-- Definitional unfolding of `Combinatorics.Grid.hasNoShadedArrowAP`. -/
 theorem hasNoShadedArrowAP_def (m n l : ℕ) (g : Fin m → Fin n → BlockDir) :
     hasNoShadedArrowAP m n l g = if l < 3 then false else (List.finRange m).all fun i ↦
-      (List.finRange n).all fun j ↦ let d₀ := g i j; let s₀ := d₀.graySide (i.1, j.1)
+      (List.finRange n).all fun j ↦ let d₀ := g i j; let s₀ := d₀.graySide (i.val, j.val)
       let ok (di dj : ℤ) : Bool := if (di == 0 && dj == 0) || ((di + dj) % 2 != 0) then true
         else !((List.range l).all fun k ↦
-          let x := (i.1 : ℤ) + (k : ℤ) * di; let y := (j.1 : ℤ) + (k : ℤ) * dj
+          let x := (i.val : ℤ) + (k : ℤ) * di; let y := (j.val : ℤ) + (k : ℤ) * dj
           if _ : 0 ≤ x ∧ x < m ∧ 0 ≤ y ∧ y < n then
             g ⟨x.toNat, by omega⟩ ⟨y.toNat, by omega⟩ == d₀ && d₀.graySide (x, y) == s₀
           else false)
-      (List.range ((m - 1 - i.1) / (l - 1) + 1)).all fun di ↦
-        (List.range ((n - 1 - j.1) / (l - 1) + 1)).all (fun dj ↦ ok di dj) &&
-        ((di == 0) || (List.range (j.1 / (l - 1))).all fun r ↦ ok di (-((r + 1 : ℕ) : ℤ))) := rfl
+      (List.range ((m - 1 - i.val) / (l - 1) + 1)).all fun di ↦
+        (List.range ((n - 1 - j.val) / (l - 1) + 1)).all (fun dj ↦ ok di dj) &&
+        ((di == 0) || (List.range (j.val / (l - 1))).all fun r ↦ ok di (-((r + 1 : ℕ) : ℤ))) :=
+  rfl
 
 private def arrowAllTerms (m n l : ℕ) (g : Fin m → Fin n → BlockDir)
     (i : Fin m) (j : Fin n) (di dj : ℤ) : Bool := (List.range l).all fun k ↦
-  let x := (i.1 : ℤ) + (k : ℤ) * di; let y := (j.1 : ℤ) + (k : ℤ) * dj
+  let x := (i.val : ℤ) + (k : ℤ) * di; let y := (j.val : ℤ) + (k : ℤ) * dj
   if _ : 0 ≤ x ∧ x < m ∧ 0 ≤ y ∧ y < n then g ⟨x.toNat, by omega⟩ ⟨y.toNat, by omega⟩ ==
-    g i j && (g i j).graySide (x, y) == (g i j).graySide (i.1, j.1) else false
+    g i j && (g i j).graySide (x, y) == (g i j).graySide (i.val, j.val) else false
 
 private def arrowOkStep (m n l : ℕ) (g : Fin m → Fin n → BlockDir) (i : Fin m) (j : Fin n)
     (di dj : ℤ) : Bool := if (di == 0 && dj == 0) || ((di + dj) % 2 != 0) then true
@@ -1074,9 +1089,9 @@ private def arrowOkStep (m n l : ℕ) (g : Fin m → Fin n → BlockDir) (i : Fi
 
 private lemma allArrowTerms_eq_true_iff {m n l : ℕ} (g : Fin m → Fin n → BlockDir)
     (i : Fin m) (j : Fin n) (di dj : ℤ) : arrowAllTerms m n l g i j di dj = true ↔
-    ∀ k < l, ∃ (ik : Fin m) (jk : Fin n), (ik.1 : ℤ) = (i.1 : ℤ) + (k : ℤ) * di ∧
-      (jk.1 : ℤ) = (j.1 : ℤ) + (k : ℤ) * dj ∧ g ik jk = g i j ∧
-      (g i j).graySide (ik.1, jk.1) = (g i j).graySide (i.1, j.1) := by
+    ∀ k < l, ∃ (ik : Fin m) (jk : Fin n), (ik.val : ℤ) = (i.val : ℤ) + (k : ℤ) * di ∧
+      (jk.val : ℤ) = (j.val : ℤ) + (k : ℤ) * dj ∧ g ik jk = g i j ∧
+      (g i j).graySide (ik.val, jk.val) = (g i j).graySide (i.val, j.val) := by
   rw [arrowAllTerms, List.all_eq_true]; refine ⟨fun h k hk ↦ ?_, fun h k hk ↦ ?_⟩
   · have h' := h k (List.mem_range.mpr hk); dsimp only at h'; split_ifs at h'
     rw [Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at h'
@@ -1093,9 +1108,9 @@ theorem hasNoShadedArrowAP_eq_true_iff_not_hasShadedArrowAP {m n l : ℕ} (hl : 
     hasNoShadedArrowAP m n l g = true ↔ ¬ HasShadedArrowAP m n l g := by
   rw [hasNoShadedArrowAP]; split_ifs; · omega
   change ((List.finRange m).all fun i ↦ (List.finRange n).all fun j ↦
-    (List.range ((m - 1 - i.1) / (l - 1) + 1)).all fun di ↦ (List.range ((n - 1 - j.1) /
+    (List.range ((m - 1 - i.val) / (l - 1) + 1)).all fun di ↦ (List.range ((n - 1 - j.val) /
       (l - 1) + 1)).all (fun dj ↦ arrowOkStep m n l g i j di dj) && ((di == 0) ||
-      (List.range (j.1 / (l - 1))).all fun r ↦ arrowOkStep m n l g i j di
+      (List.range (j.val / (l - 1))).all fun r ↦ arrowOkStep m n l g i j di
         (-((r + 1 : ℕ) : ℤ)))) = true ↔ _; constructor
   · intro hok ⟨u₀, dv, _, _, hdv_ne, hterms⟩
     obtain ⟨i₀, j₀, _, _, hg₀, hs₀⟩ := hterms 0 (by omega)
@@ -1135,7 +1150,7 @@ theorem hasNoShadedArrowAP_eq_true_iff_not_hasShadedArrowAP {m n l : ℕ} (hl : 
     · have h2 := hdi.1 step.2.toNat (hdiv hdj (by have := jl.isLt; omega) (by omega))
       rw [Int.toNat_of_nonneg hs1_nn, Int.toNat_of_nonneg hdj, hsf] at h2; cases h2
     · have h1 := hdi.2; rw [Bool.or_eq_true, beq_iff_eq, List.all_eq_true] at h1
-      have hlt := Nat.sub_zero j.1 ▸ hdiv (a := j.1) (b := 0) (z := -step.2) (by omega)
+      have hlt := Nat.sub_zero j.val ▸ hdiv (a := j.val) (b := 0) (z := -step.2) (by omega)
         (by have := jl.isLt; rw [mul_neg]; omega) (by omega)
       have h2 := h1.resolve_left (by rcases hs_pos with h | ⟨_, h⟩ <;> omega) (-step.2 - 1).toNat
         (List.mem_range.mpr (by omega))
@@ -1146,9 +1161,10 @@ theorem hasNoShadedArrowAP_eq_true_iff_not_hasShadedArrowAP {m n l : ℕ} (hl : 
       true_and, Bool.and_eq_false_iff, Bool.or_eq_false_iff] at hfalse
     rcases hfalse with ⟨i, j, di, _, ⟨dj, _, hd⟩ | ⟨_, r, _, hd⟩⟩ <;> dsimp only [arrowOkStep]
       at hd <;> split_ifs at hd with hskip <;> rw [Bool.not_eq_false'] at hd
-    · exact hnot ⟨(i.1, j.1), ((di : ℤ), (dj : ℤ)), g i j, (g i j).graySide (i.1, j.1),
+    · exact hnot ⟨(i.val, j.val), ((di : ℤ), (dj : ℤ)), g i j, (g i j).graySide (i.val, j.val),
         fun h ↦ hskip (by simp [Prod.mk.inj h]), (allArrowTerms_eq_true_iff g i j _ _).mp hd⟩
-    · exact hnot ⟨(i.1, j.1), ((di : ℤ), -((r + 1 : ℕ) : ℤ)), g i j, (g i j).graySide (i.1, j.1),
+    · exact hnot ⟨(i.val, j.val), ((di : ℤ), -((r + 1 : ℕ) : ℤ)), g i j,
+        (g i j).graySide (i.val, j.val),
         by simp [Prod.mk.injEq]; omega, (allArrowTerms_eq_true_iff g i j _ _).mp hd⟩
 
 /-- Main AP-avoidance bridge: for `l ≥ 3`, `checkBlockDirGrid m n g = true` and

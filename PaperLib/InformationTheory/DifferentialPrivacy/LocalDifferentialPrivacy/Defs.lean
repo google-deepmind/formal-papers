@@ -91,6 +91,8 @@ adjacency, and the binary randomized-response mechanism together with its compos
 - O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Probability Theory and Stochastic
   Modelling **99**, Springer, 2021, ISBN `978-3-030-61871-1`,
   `doi:10.1007/978-3-030-61871-1`.
+* Thomas Carette, *A normal approximation for joint frequency estimatation under Local
+  Differential Privacy*, arXiv:2205.11121 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

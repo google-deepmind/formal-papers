@@ -58,6 +58,8 @@ leading polar profile.
   Chapter III, § 4.
 * S. R. S. Varadhan and R. J. Williams, "Brownian motion in a wedge with oblique reflection",
   *Communications on Pure and Applied Mathematics* 38 (1985), 405--443.
+* Jules Flin, *Stationary Distribution of Brownian Motion in the Half-Plane with Two-sided
+  Reflections*, arXiv:2604.27951 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped Topology

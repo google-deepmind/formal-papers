@@ -79,6 +79,8 @@ $A$-Residuals ($s = 3$), and arbitrary power-weighted quadratic conjugate direct
   ISBN 978-0-89871-534-7, `doi:10.1137/1.9780898718003`.
 * J. Liesen and Z. Strakoš, *Krylov Subspace Methods: Principles and Analysis*, Oxford University
   Press, 2012, `doi:10.1093/acprof:oso/9780199655410.001.0001`.
+* Alexis Montoison, Dominique Orban, Michael A. Saunders, *MinAres: An Iterative Solver for
+  Symmetric Linear Systems*, arXiv:2310.01757 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

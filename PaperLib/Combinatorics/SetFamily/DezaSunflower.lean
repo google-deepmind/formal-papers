@@ -43,6 +43,11 @@ All results are proved unconditionally under standard Lean axioms.
   `Finset.isIntersectingOf_fanoLines`, `Finset.not_isSunflower_fanoLines`: the `7` lines of the
   Fano plane on `Fin 7` and their combinatorial properties.
 - `Finset.deza_bound_sharp_three`: sharpness of `n ^ 2 - n + 2` at `n = 3, t = 1`.
+
+## References
+
+* Jeremy Chizewer, *On Restricted Intersections and the Sunflower Problem*, arXiv:2307.01374
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

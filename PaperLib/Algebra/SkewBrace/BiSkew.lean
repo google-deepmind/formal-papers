@@ -54,6 +54,11 @@ order $36$:
   properties of its kernel ideal $\ker(\lambda)$.
 - `BiSkewBrace.exists_nontrivial_not_isTrivial_not_isAlmostTrivial`: finite nontrivial bi-skew brace
   of order $36$ separating `BiSkewBrace` from both `IsTrivial` and `IsAlmostTrivial`.
+
+## References
+
+* Marco Damele, Vicent Pérez Calabuig, *On a Cauchy theorem for finite skew braces*,
+  arXiv:2602.22080 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -166,13 +171,13 @@ instance SkewLeftBrace.Opposite.instBiSkewBraceTrivial {G : Type*} [AddGroup G] 
 instance SkewLeftBrace.Subbrace.instBiSkewBrace {A : Type*} [BiSkewBrace A]
     (S : PaperLib.SkewLeftBrace.Subbrace A) : BiSkewBrace S where
   toSkewLeftBrace := inferInstance
-  add_mul a b c := Subtype.ext (BiSkewBrace.add_mul a.1 b.1 c.1)
+  add_mul a b c := Subtype.ext (BiSkewBrace.add_mul a.val b.val c.val)
 
 /-- Every ideal of a bi-skew brace is a bi-skew brace on its underlying subtype. -/
 instance SkewLeftBrace.Ideal.instBiSkewBrace {A : Type*} [BiSkewBrace A]
     (I : PaperLib.SkewLeftBrace.Ideal A) : BiSkewBrace I where
   toSkewLeftBrace := inferInstance
-  add_mul a b c := Subtype.ext (BiSkewBrace.add_mul a.1 b.1 c.1)
+  add_mul a b c := Subtype.ext (BiSkewBrace.add_mul a.val b.val c.val)
 
 /-- Surjective skew left brace homomorphisms transport `BiSkewBrace` along the target's existing
 `SkewLeftBrace` structure. -/

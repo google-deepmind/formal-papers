@@ -6,19 +6,24 @@ public import PaperLib.AlgebraicGeometry.ResolutionOfSingularities.Desingulariza
 public import TauCeti.AlgebraicGeometry.Blowup.Product
 public import TauCeti.AlgebraicGeometry.Blowup.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
-public import TauCeti.RingTheory.Ideal.Order
+public import TauCeti.RingTheory.Ideal.Order.Basic
+public import TauCeti.RingTheory.Ideal.Order.RegularCentre
+public import TauCeti.RingTheory.Ideal.Order.Topology
 
 import TauCeti.AlgebraicGeometry.Blowup.Restriction
-import TauCeti.AlgebraicGeometry.Blowup.StrictTransform
+import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Basic
+import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Multiplicity
+import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Reduced
+import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Restriction
 
 /-!
 # Ideal Transforms, Marked Ideals, and Principalization
 
 This module develops blowup ideal transforms (`exceptionalIdealSheaf`, `totalTransform`,
 `controlledTransform`, `strictTransform`), stalk ideals and local vanishing orders (`stalkIdeal`,
-`orderAt`), the commutative monoid `MarkedIdeal X` (`singularLocus`, `IsResolved`, `comap`, `hadd`,
-`IsPermissibleCenter`, `markedTransform`), and `IsPrincipalization I f` across arbitrary schemes,
-proving exact Cartier factorization, schematic-closure strict transform coincidence
+`stalkOrder`), the commutative monoid `MarkedIdeal X` (`singularLocus`, `IsResolved`, `comap`,
+`hadd`, `IsPermissibleCenter`, `markedTransform`), and `IsPrincipalization I f` across arbitrary
+schemes, proving exact Cartier factorization, schematic-closure strict transform coincidence
 (`ker_blowupMap`), affine chart order compatibility, open-immersion commutation, blowup and
 product-center principalization, and nontrivial witnesses on `Spec (.of ℤ)`.
 
@@ -27,8 +32,9 @@ product-center principalization, and nontrivial witnesses on `Spec (.of ℤ)`.
 * `AlgebraicGeometry.Scheme.IdealSheafData`: `exceptionalIdealSheaf`, `totalTransform`,
   `controlledTransform`, `strictTransform`, `totalTransform_le_pow_iff_eq_mul_controlledTransform`,
   `isEffectiveCartier_controlledTransform`, `ker_blowupMap_subschemeι_eq_strictTransform`,
-  `stalkIdeal`, `orderAt`, `orderAt_eq_ideal_orderAt`, `isPrincipalization_blowupToBase`,
-  `product_center_principalization_refinement`, `strict_chain_transforms_specInt_twelve_two`.
+  `stalkIdeal_def`, `add_stalkOrder_le_mul`, `stalkOrder_eq_ideal_orderAt`,
+  `isPrincipalization_blowupToBase`, `product_center_principalization_refinement`,
+  `strict_chain_transforms_specInt_twelve_two`.
 * `AlgebraicGeometry.MarkedIdeal`: `singularLocus`, `IsResolved`, `comap`, `hadd`, `instCommMonoid`,
   `IsPermissibleCenter`, `markedTransform`, `comap_markedTransform_blowupMap`,
   `exists_nontrivial_markedIdeal_not_isResolved`, `exists_nontrivial_markedIdeal_isResolved`.
@@ -62,8 +68,7 @@ theorem isEffectiveCartier_exceptionalIdealSheaf (C : X.IdealSheafData) :
 /-- Every power `C.exceptionalIdealSheaf ^ b` (`b : ℕ`) is an effective Cartier divisor. -/
 theorem isEffectiveCartier_exceptionalIdealSheaf_pow (C : X.IdealSheafData) (b : ℕ) :
     (C.exceptionalIdealSheaf ^ b).IsEffectiveCartier :=
-  mem_effectiveCartierSubmonoid_iff.mp <| Submonoid.pow_mem (effectiveCartierSubmonoid C.blowup)
-    (mem_effectiveCartierSubmonoid_iff.mpr C.isEffectiveCartier_exceptionalIdealSheaf) b
+  TauCeti.isEffectiveCartier_pow C.isEffectiveCartier_exceptionalIdealSheaf b
 
 /-- `C.exceptionalIdealSheaf` has finite-type module sheaf on `C.blowup`. -/
 instance instIsFiniteTypeSheafExceptionalIdealSheaf (C : X.IdealSheafData) :
@@ -180,7 +185,7 @@ theorem controlledTransform_colon_pow (C I : X.IdealSheafData) (b₁ b₂ : ℕ)
 @[simp, grind =] theorem controlledTransform_pow_mul (C I : X.IdealSheafData) (b₁ : ℕ) :
     C.controlledTransform (C ^ b₁ * I) b₁ = C.totalTransform I := by
   rw [controlledTransform_def, comap_mul, comap_pow, ← exceptionalIdealSheaf_def,
-    (C.isEffectiveCartier_exceptionalIdealSheaf_pow b₁).colon_mul_self_left, totalTransform_def]
+    (C.isEffectiveCartier_exceptionalIdealSheaf_pow b₁).mul_colon_cancel_left, totalTransform_def]
 
 /-- Right-handed cancellation law: `C.controlledTransform (I * C ^ b₁) b₁ = C.totalTransform I`. -/
 @[simp, grind =] theorem controlledTransform_mul_pow (C I : X.IdealSheafData) (b₁ : ℕ) :
@@ -226,7 +231,7 @@ theorem controlledTransform_mul_of_totalTransform_le {C I J : X.IdealSheafData} 
     rw [totalTransform_mul, hfacI, hfacJ, pow_add]
     simp only [mul_assoc, mul_left_comm (C.exceptionalIdealSheaf ^ b₂)]
   rw [controlledTransform_def, ← totalTransform_def, hprod]
-  exact (C.isEffectiveCartier_exceptionalIdealSheaf_pow (b₁ + b₂)).colon_mul_self_left _
+  exact (C.isEffectiveCartier_exceptionalIdealSheaf_pow (b₁ + b₂)).mul_colon_cancel_left _
 
 /-- When `I ≤ C ^ b₁` and `J ≤ C ^ b₂`, controlled transforms multiply strictly. -/
 theorem controlledTransform_mul_of_le_pow {C I J : X.IdealSheafData} {b₁ b₂ : ℕ}
@@ -243,13 +248,8 @@ effective Cartier. -/
 theorem isEffectiveCartier_controlledTransform {C I : X.IdealSheafData} {b : ℕ}
     (hCart : (C.totalTransform I).IsEffectiveCartier)
     (hle : C.totalTransform I ≤ C.exceptionalIdealSheaf ^ b) :
-    (C.controlledTransform I b).IsEffectiveCartier := by
-  have hEb := C.isEffectiveCartier_exceptionalIdealSheaf_pow b
-  have : (C.exceptionalIdealSheaf ^ b).sheaf.IsFiniteType := hEb.isFiniteType_sheaf
-  have heq : C.controlledTransform I b = hEb.colon (C.totalTransform I) := by
-    ext U : 2; rw [controlledTransform_def, ← totalTransform_def,
-      ideal_colon_of_isFiniteType_sheaf, IsEffectiveCartier.ideal_colon]
-  exact heq ▸ hEb.isEffectiveCartier_colon hCart hle
+    (C.controlledTransform I b).IsEffectiveCartier :=
+  hCart.colon (C.isEffectiveCartier_exceptionalIdealSheaf_pow b).locallyPrincipal hle
 
 /-- `C.strictTransform I` is invariant under colon division by `C.exceptionalIdealSheaf`. -/
 @[simp, grind =] theorem strictTransform_colon_exceptionalIdealSheaf (C I : X.IdealSheafData) :
@@ -304,20 +304,6 @@ end Transforms
 
 /-! ### 2. Stalk Ideals and Local Vanishing Orders of Ideal Sheaves -/
 section StalkOrder
-private lemma map_ringEquiv_localOrder {A B : Type*} [CommRing A] [CommRing B] [IsLocalRing A]
-    [IsLocalRing B] (e : A ≃+* B) (I : Ideal A) :
-    (I.map e.toRingHom).localOrder = I.localOrder := by
-  have hmax : (maximalIdeal A).map e.toRingHom = maximalIdeal B := by
-    ext b; rw [Ideal.mem_map_iff_of_surjective e.toRingHom e.surjective]
-    refine ⟨fun ⟨a, ha, hab⟩ ↦ ?_, fun hb ↦ ⟨e.symm b, ?_, e.apply_symm_apply b⟩⟩
-    · rw [mem_maximalIdeal, mem_nonunits_iff] at ha ⊢
-      exact fun hu ↦ ha (by simpa [← hab] using hu.map e.symm.toRingHom)
-    · rw [mem_maximalIdeal, mem_nonunits_iff] at hb ⊢
-      exact fun hu ↦ hb (by simpa using hu.map e.toRingHom)
-  apply ENat.eq_of_forall_natCast_le_iff; intro n
-  rw [Ideal.natCast_le_localOrder_iff, Ideal.natCast_le_localOrder_iff, ← hmax, ← Ideal.map_pow,
-    Ideal.map_le_iff_le_comap, Ideal.comap_map_of_bijective e.toRingHom e.bijective]
-
 private lemma map_ringEquiv_orderAt {A B : Type*} [CommRing A] [CommRing B]
     (e : A ≃+* B) (I : Ideal A) (q : PrimeSpectrum B) :
     (I.map e.toRingHom).orderAt q = I.orderAt (PrimeSpectrum.comap e.toRingHom q) := by
@@ -333,105 +319,54 @@ private lemma map_ringEquiv_orderAt {A B : Type*} [CommRing A] [CommRing B]
       (algebraMap B (Localization.AtPrime q.asIdeal)).comp e.toRingHom :=
     RingHom.ext (IsLocalization.ringEquivOfRingEquiv_eq hsub)
   rw [Ideal.orderAt_def, Ideal.orderAt_def, Ideal.map_map, ← hf, ← Ideal.map_map,
-    map_ringEquiv_localOrder fLoc]
+    RingEquiv.toRingHom_eq_coe, Ideal.localOrder_map_equiv]
 
 variable {X Y : Scheme.{u}}
-private lemma exists_affineOpen_mem (X : Scheme.{u}) (x : X) : ∃ U : X.affineOpens, x ∈ U.1 := by
+private lemma exists_affineOpen_mem (X : Scheme.{u}) (x : X) : ∃ U : X.affineOpens, x ∈ U.val := by
   obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
   exact ⟨⟨U, hU⟩, hxU⟩
 
-/-- For every affine open `U : X.affineOpens` containing `x`, `I.stalkIdeal x` equals
-`(I.ideal U).map (X.presheaf.germ U.1 x hx).hom`. -/
-theorem stalkIdeal_eq_map_germ (I : X.IdealSheafData) (U : X.affineOpens) (x : X) (hx : x ∈ U.1) :
-    I.stalkIdeal x = (I.ideal U).map (X.presheaf.germ U.1 x hx).hom :=
-  I.stalkIdeal_eq_map U x hx
-
 /-- Supremum characterization of `I.stalkIdeal x` over affine opens containing `x`. -/
 theorem stalkIdeal_def (I : X.IdealSheafData) (x : X) : I.stalkIdeal x =
-    ⨆ (U : X.affineOpens) (hx : x ∈ U.1), (I.ideal U).map (X.presheaf.germ U.1 x hx).hom := by
+    ⨆ (U : X.affineOpens) (hx : x ∈ U.val), (I.ideal U).map (X.presheaf.germ U.val x hx).hom := by
   obtain ⟨U, hxU⟩ := exists_affineOpen_mem X x
   refine le_antisymm ?_ (iSup₂_le fun V hxV ↦ (I.stalkIdeal_eq_map V x hxV).symm.le)
   exact (I.stalkIdeal_eq_map U x hxU).le.trans <| le_iSup₂
-    (f := fun (V : X.affineOpens) (hxV : x ∈ V.1) ↦
-      (I.ideal V).map (X.presheaf.germ V.1 x hxV).hom) U hxU
-
-/-- The *local vanishing order* `ord_x(I) := (I.stalkIdeal x).localOrder ∈ ℕ∞` at `x : X`. -/
-noncomputable def orderAt (I : X.IdealSheafData) (x : X) : ℕ∞ := (I.stalkIdeal x).localOrder
-
-/-- Definitional unfolding of `I.orderAt x` as `(I.stalkIdeal x).localOrder`. -/
-theorem orderAt_def (I : X.IdealSheafData) (x : X) : I.orderAt x = (I.stalkIdeal x).localOrder :=
-  rfl
-
-/-- `I` has local vanishing order at least `n` at `x` iff `I.stalkIdeal x ≤ 𝔪_x ^ n`. -/
-@[simp, grind =] theorem natCast_le_orderAt_iff (I : X.IdealSheafData) (x : X) (n : ℕ) :
-    (n : ℕ∞) ≤ I.orderAt x ↔ I.stalkIdeal x ≤ maximalIdeal (X.presheaf.stalk x) ^ n :=
-  Ideal.natCast_le_localOrder_iff (I.stalkIdeal x) n
-
-/-- Inclusion of ideal sheaves reverses local vanishing orders at every point. -/
-theorem orderAt_anti {I J : X.IdealSheafData} (h : I ≤ J) (x : X) : J.orderAt x ≤ I.orderAt x :=
-  Ideal.localOrder_anti (stalkIdeal_mono h x)
-
-/-- The zero ideal sheaf `⊥` has infinite local vanishing order `⊤` at every point. -/
-@[simp, grind =] theorem orderAt_bot (x : X) : (⊥ : X.IdealSheafData).orderAt x = ⊤ := by
-  rw [orderAt_def, stalkIdeal_bot, Ideal.localOrder_bot]
-
-/-- The unit ideal sheaf `⊤` has local vanishing order `0` at every point. -/
-@[simp, grind =] theorem orderAt_top (x : X) : (⊤ : X.IdealSheafData).orderAt x = 0 := by
-  rw [orderAt_def, stalkIdeal_top, Ideal.localOrder_top]
-
-/-- The local vanishing order of `I ⊔ J` at `x` is the minimum of `I.orderAt x` and `J.orderAt x`.
--/
-@[simp, grind =] theorem orderAt_sup (I J : X.IdealSheafData) (x : X) :
-    (I ⊔ J).orderAt x = min (I.orderAt x) (J.orderAt x) := by
-  rw [orderAt_def, stalkIdeal_sup, Ideal.localOrder_sup]; rfl
+    (f := fun (V : X.affineOpens) (hxV : x ∈ V.val) ↦
+      (I.ideal V).map (X.presheaf.germ V.val x hxV).hom) U hxU
 
 /-- Superadditivity of local order under multiplication:
-`I.orderAt x + J.orderAt x ≤ (I * J).orderAt x`. -/
-theorem add_orderAt_le_mul (I J : X.IdealSheafData) (x : X) :
-    I.orderAt x + J.orderAt x ≤ (I * J).orderAt x := by
-  by_cases hI : I.orderAt x = ⊤
-  · rw [hI, top_add, top_le_iff, orderAt_def, Ideal.localOrder_eq_top_iff]
+`I.stalkOrder x + J.stalkOrder x ≤ (I * J).stalkOrder x`. -/
+theorem add_stalkOrder_le_mul (I J : X.IdealSheafData) (x : X) :
+    I.stalkOrder x + J.stalkOrder x ≤ (I * J).stalkOrder x := by
+  by_cases hI : I.stalkOrder x = ⊤
+  · rw [hI, top_add, top_le_iff, stalkOrder_def, Ideal.localOrder_eq_top_iff]
     exact fun n ↦ stalkIdeal_mul I J x ▸
-      Ideal.mul_le_left.trans ((natCast_le_orderAt_iff I x n).mp (hI ▸ le_top))
-  · by_cases hJ : J.orderAt x = ⊤
-    · rw [hJ, add_top, top_le_iff, orderAt_def, Ideal.localOrder_eq_top_iff]
+      Ideal.mul_le_left.trans ((natCast_le_stalkOrder_iff I x n).mp (hI ▸ le_top))
+  · by_cases hJ : J.stalkOrder x = ⊤
+    · rw [hJ, add_top, top_le_iff, stalkOrder_def, Ideal.localOrder_eq_top_iff]
       exact fun n ↦ stalkIdeal_mul I J x ▸
-        Ideal.mul_le_right.trans ((natCast_le_orderAt_iff J x n).mp (hJ ▸ le_top))
+        Ideal.mul_le_right.trans ((natCast_le_stalkOrder_iff J x n).mp (hJ ▸ le_top))
     · obtain ⟨a, ha⟩ := ENat.ne_top_iff_exists.mp hI
       obtain ⟨b, hb⟩ := ENat.ne_top_iff_exists.mp hJ
-      rw [← ha, ← hb, ← Nat.cast_add, natCast_le_orderAt_iff, stalkIdeal_mul, pow_add]
+      rw [← ha, ← hb, ← Nat.cast_add, natCast_le_stalkOrder_iff, stalkIdeal_mul, pow_add]
       exact Ideal.mul_mono
-        ((natCast_le_orderAt_iff I x a).mp ha.le) ((natCast_le_orderAt_iff J x b).mp hb.le)
+        ((natCast_le_stalkOrder_iff I x a).mp ha.le) ((natCast_le_stalkOrder_iff J x b).mp hb.le)
 
-/-- For `U : X.affineOpens` and `x : U.1`, `I.orderAt x.1 = (I.ideal U).orderAt
-(U.2.primeIdealOf x)`. -/
-theorem orderAt_eq_ideal_orderAt_primeIdealOf (I : X.IdealSheafData) (U : X.affineOpens)
-    (x : U.1) : I.orderAt x.1 = (I.ideal U).orderAt (U.2.primeIdealOf x) := by
-  let _ : Algebra Γ(X, U) (X.presheaf.stalk x.1) := (X.presheaf.germ U.1 x.1 x.2).hom.toAlgebra
-  have : IsLocalization.AtPrime (X.presheaf.stalk x.1) (U.2.primeIdealOf x).asIdeal :=
-    U.2.isLocalization_stalk x
-  let ae := IsLocalization.algEquiv (U.2.primeIdealOf x).asIdeal.primeCompl
-    (Localization.AtPrime (U.2.primeIdealOf x).asIdeal) (X.presheaf.stalk x.1)
-  have he : ae.toRingEquiv.toRingHom.comp
-      (algebraMap Γ(X, U) (Localization.AtPrime (U.2.primeIdealOf x).asIdeal)) =
-      (X.presheaf.germ U.1 x.1 x.2).hom := RingHom.ext ae.commutes
-  rw [orderAt_def, stalkIdeal_eq_map_germ I U x.1 x.2, ← he, ← Ideal.map_map,
-    map_ringEquiv_localOrder ae.toRingEquiv, Ideal.orderAt_def]
-
-/-- **Affine chart compatibility**: `I.orderAt (U.2.fromSpec p) = (I.ideal U).orderAt p`. -/
-theorem orderAt_eq_ideal_orderAt (I : X.IdealSheafData) (U : X.affineOpens)
-    (p : PrimeSpectrum Γ(X, U)) : I.orderAt (U.2.fromSpec p) = (I.ideal U).orderAt p := by
-  have hU : IsAffineOpen U.1 := U.2
-  let x : U.1 := ⟨hU.fromSpec p, hU.range_fromSpec.le ⟨p, rfl⟩⟩
+/-- **Affine chart compatibility**: `I.stalkOrder (U.2.fromSpec p) = (I.ideal U).orderAt p`. -/
+theorem stalkOrder_eq_ideal_orderAt (I : X.IdealSheafData) (U : X.affineOpens)
+    (p : PrimeSpectrum Γ(X, U)) : I.stalkOrder (U.property.fromSpec p) = (I.ideal U).orderAt p := by
+  have hU : IsAffineOpen U.val := U.property
+  let x : U.val := ⟨hU.fromSpec p, hU.range_fromSpec.le ⟨p, rfl⟩⟩
   have hp : hU.primeIdealOf x = p :=
     hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf x)
-  simpa only [hp] using orderAt_eq_ideal_orderAt_primeIdealOf I U x
+  simpa only [hp] using I.stalkOrder_eq_orderAt U x.val x.property
 
 /-- On `Spec R`, the local vanishing order of `ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)` at
 `p` equals `I.orderAt p`. -/
-theorem orderAt_ofIdealTop_map_ΓSpecIso_inv {R : CommRingCat.{u}} (I : Ideal R)
+theorem stalkOrder_ofIdealTop_map_ΓSpecIso_inv {R : CommRingCat.{u}} (I : Ideal R)
     (p : PrimeSpectrum R) :
-    (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)).orderAt (p : Spec R) = I.orderAt p := by
+    (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)).stalkOrder (p : Spec R) = I.orderAt p := by
   let htop : IsAffineOpen (⊤ : (Spec R).Opens) := isAffineOpen_top (Spec R)
   let U : (Spec R).affineOpens := ⟨⊤, htop⟩
   let e : R ≃+* Γ(Spec R, ⊤) := (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv
@@ -443,36 +378,10 @@ theorem orderAt_ofIdealTop_map_ΓSpecIso_inv {R : CommRingCat.{u}} (I : Ideal R)
       CommRingCat.hom_id, PrimeSpectrum.comap_id]
   have hfrom : htop.fromSpec q = (p : Spec R) := by
     rw [IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv]; exact hqp
-  have hord := orderAt_eq_ideal_orderAt (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)) U q
-  change (ofIdealTop _).orderAt (htop.fromSpec q) = _ at hord; rw [hfrom] at hord
+  have hord := stalkOrder_eq_ideal_orderAt (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)) U q
+  change (ofIdealTop _).stalkOrder (htop.fromSpec q) = _ at hord; rw [hfrom] at hord
   rw [hord, show (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)).ideal U = I.map e.toRingHom from
     equivOfIsAffine.apply_symm_apply _, map_ringEquiv_orderAt e I q, hqp]
-
-/-- `1 ≤ I.orderAt x` holds if and only if `x ∈ I.support`. -/
-@[simp, grind =] theorem one_le_orderAt_iff (I : X.IdealSheafData) (x : X) :
-    1 ≤ I.orderAt x ↔ x ∈ I.support := by
-  obtain ⟨U', hxU⟩ := exists_affineOpen_mem X x; let xU : U'.1 := ⟨x, hxU⟩
-  rw [orderAt_eq_ideal_orderAt_primeIdealOf I U' xU, Ideal.one_le_orderAt_iff]
-  have hmem : x ∈ I.support ↔ U'.2.primeIdealOf xU ∈ U'.2.fromSpec ⁻¹' (I.support : Set X) := by
-    change x ∈ (I.support : Set X) ↔ U'.2.fromSpec (U'.2.primeIdealOf xU) ∈ (I.support : Set X)
-    rw [U'.2.fromSpec_primeIdealOf]
-  rw [hmem, I.fromSpec_preimage_support U'.2]
-  exact (PrimeSpectrum.mem_zeroLocus (s := (I.ideal U' : Set Γ(X, U')))
-    (U'.2.primeIdealOf xU)).symm
-
-/-- `I.orderAt x = 0` holds if and only if `x ∉ I.support`. -/
-@[simp, grind =] theorem orderAt_eq_zero_iff (I : X.IdealSheafData) (x : X) :
-    I.orderAt x = 0 ↔ x ∉ I.support := by
-  rw [← one_le_orderAt_iff, Order.one_le_iff_ne_zero, not_not]
-
-/-- Open immersions preserve local vanishing orders: `(I.comap j).orderAt x = I.orderAt (j x)`. -/
-theorem orderAt_comap_of_isOpenImmersion (I : Y.IdealSheafData) (j : X ⟶ Y) [IsOpenImmersion j]
-    (x : X) : (I.comap j).orderAt x = I.orderAt (j x) := by
-  have : IsIso (j.stalkMap x) := (IsOpenImmersion.iff_isIso_stalkMap.mp inferInstance).2 x
-  let e : Y.presheaf.stalk (j x) ≃+* X.presheaf.stalk x :=
-    (asIso (j.stalkMap x)).commRingCatIsoToRingEquiv
-  have he : (j.stalkMap x).hom = e.toRingHom := rfl
-  rw [orderAt_def, orderAt_def, stalkIdeal_comap, he, map_ringEquiv_localOrder]
 end StalkOrder
 end Scheme.IdealSheafData
 
@@ -489,15 +398,15 @@ namespace MarkedIdeal
 section Basic
 variable {X X' X'' : Scheme.{u}}
 /-- The *singular locus* `Sing(I, μ) = {x ∈ X | μ ≤ ord_x(I)}` of a marked ideal `M` on `X`. -/
-def singularLocus (M : MarkedIdeal X) : Set X := {x : X | (M.mult : ℕ∞) ≤ M.ideal.orderAt x}
+def singularLocus (M : MarkedIdeal X) : Set X := {x : X | (M.mult : ℕ∞) ≤ M.ideal.stalkOrder x}
 
 /-- Definitional unfolding of `M.singularLocus`. -/
 theorem singularLocus_def (M : MarkedIdeal X) :
-    M.singularLocus = {x : X | (M.mult : ℕ∞) ≤ M.ideal.orderAt x} := rfl
+    M.singularLocus = {x : X | (M.mult : ℕ∞) ≤ M.ideal.stalkOrder x} := rfl
 
-/-- Membership in `M.singularLocus` is equivalent to `(M.mult : ℕ∞) ≤ M.ideal.orderAt x`. -/
+/-- Membership in `M.singularLocus` is equivalent to `(M.mult : ℕ∞) ≤ M.ideal.stalkOrder x`. -/
 @[simp, grind =] theorem mem_singularLocus_iff {M : MarkedIdeal X} {x : X} :
-    x ∈ M.singularLocus ↔ (M.mult : ℕ∞) ≤ M.ideal.orderAt x := Iff.rfl
+    x ∈ M.singularLocus ↔ (M.mult : ℕ∞) ≤ M.ideal.stalkOrder x := Iff.rfl
 
 /-- A marked ideal `M` on `X` is *resolved* if `M.singularLocus = ∅`. -/
 def IsResolved (M : MarkedIdeal X) : Prop := M.singularLocus = ∅
@@ -509,9 +418,9 @@ theorem isResolved_def (M : MarkedIdeal X) : M.IsResolved = (M.singularLocus = �
 @[simp, grind =] theorem isResolved_iff {M : MarkedIdeal X} :
     M.IsResolved ↔ M.singularLocus = ∅ := Iff.rfl
 
-/-- A marked ideal `M` is resolved iff `M.ideal.orderAt x < M.mult` at every point `x : X`. -/
+/-- A marked ideal `M` is resolved iff `M.ideal.stalkOrder x < M.mult` at every point `x : X`. -/
 theorem isResolved_iff_forall_lt {M : MarkedIdeal X} :
-    M.IsResolved ↔ ∀ x : X, M.ideal.orderAt x < M.mult := by
+    M.IsResolved ↔ ∀ x : X, M.ideal.stalkOrder x < M.mult := by
   rw [isResolved_iff, Set.eq_empty_iff_forall_notMem]
   exact forall_congr' fun _ ↦ by rw [mem_singularLocus_iff, not_le]
 
@@ -606,9 +515,9 @@ theorem isPermissibleCenter_def (M : MarkedIdeal X) (C : X.IdealSheafData) :
 theorem support_subset_singularLocus_of_isPermissibleCenter {M : MarkedIdeal X}
     {C : X.IdealSheafData} (hC : M.IsPermissibleCenter C) :
     (C.support : Set X) ⊆ M.singularLocus := fun x hx ↦ by
-  rw [mem_singularLocus_iff, Scheme.IdealSheafData.natCast_le_orderAt_iff]
+  rw [mem_singularLocus_iff, Scheme.IdealSheafData.natCast_le_stalkOrder_iff]
   have hxC : C.stalkIdeal x ≤ maximalIdeal (X.presheaf.stalk x) :=
-    ((C.natCast_le_orderAt_iff x 1).mp ((C.one_le_orderAt_iff x).mpr hx)).trans_eq (pow_one _)
+    ((C.natCast_le_stalkOrder_iff x 1).mp ((C.one_le_stalkOrder_iff x).mpr hx)).trans_eq (pow_one _)
   exact (Scheme.IdealSheafData.stalkIdeal_mono hC x).trans <|
     (C.stalkIdeal_pow M.mult x).trans_le (pow_le_pow_left₀ bot_le hxC M.mult)
 
@@ -650,7 +559,7 @@ variable {X U : Scheme.{u}}
 @[simp] theorem singularLocus_top_of_one_le {μ : ℕ} (hμ : 1 ≤ μ) :
     (⟨⊤, μ⟩ : MarkedIdeal X).singularLocus = ∅ := by
   ext x
-  simp only [mem_singularLocus_iff, Scheme.IdealSheafData.orderAt_top, nonpos_iff_eq_zero,
+  simp only [mem_singularLocus_iff, Scheme.IdealSheafData.stalkOrder_top, nonpos_iff_eq_zero,
     Nat.cast_eq_zero, Set.mem_empty_iff_false, iff_false]; omega
 
 /-- For `1 ≤ μ`, `(⊤, μ)` is resolved on every scheme `X`. -/
@@ -666,7 +575,7 @@ theorem singularLocus_anti_mult (I : X.IdealSheafData) {μ₁ μ₂ : ℕ} (hμ 
 theorem singularLocus_anti_ideal {I₁ I₂ : X.IdealSheafData} (h : I₁ ≤ I₂) (μ : ℕ) :
     (⟨I₂, μ⟩ : MarkedIdeal X).singularLocus ⊆ (⟨I₁, μ⟩ : MarkedIdeal X).singularLocus := by
   intro x hx; rw [mem_singularLocus_iff] at hx ⊢
-  exact hx.trans (Scheme.IdealSheafData.orderAt_anti h x)
+  exact hx.trans (Scheme.IdealSheafData.stalkOrder_anti h x)
 
 /-- **Singular locus of same-multiplicity sum**: when `M₁.mult = M₂.mult`,
 `(M₁.hadd M₂).singularLocus = M₁.singularLocus ∩ M₂.singularLocus`. -/
@@ -685,7 +594,7 @@ theorem singularLocus_hadd {M₁ M₂ : MarkedIdeal X} (hμ : M₁.mult = M₂.m
 theorem inter_singularLocus_subset_mul (M₁ M₂ : MarkedIdeal X) :
     M₁.singularLocus ∩ M₂.singularLocus ⊆ (M₁ * M₂).singularLocus := fun x ⟨hx₁, hx₂⟩ ↦ by
   rw [mem_singularLocus_iff, mul_mult, mul_ideal, Nat.cast_add]
-  exact (add_le_add hx₁ hx₂).trans (M₁.ideal.add_orderAt_le_mul M₂.ideal x)
+  exact (add_le_add hx₁ hx₂).trans (M₁.ideal.add_stalkOrder_le_mul M₂.ideal x)
 
 /-- **Singular locus of scalar power**: `M.singularLocus ⊆ (M ^ k).singularLocus` (`k : ℕ`). -/
 theorem singularLocus_subset_pow (M : MarkedIdeal X) (k : ℕ) :
@@ -699,20 +608,20 @@ theorem singularLocus_subset_pow (M : MarkedIdeal X) (k : ℕ) :
 theorem singularLocus_comap_of_isOpenImmersion (M : MarkedIdeal X) (j : U ⟶ X)
     [IsOpenImmersion j] : (M.comap j).singularLocus = j ⁻¹' M.singularLocus := by
   ext u; rw [mem_singularLocus_iff, Set.mem_preimage, mem_singularLocus_iff, comap_mult,
-    comap_ideal, M.ideal.orderAt_comap_of_isOpenImmersion j u]
+    comap_ideal, M.ideal.stalkOrder_comap_of_isIso_stalkMap j u]
 
 /-- **Open-immersion functoriality of marked blowup transforms**: pulling back `M.markedTransform C`
 along `C.blowupMap j` equals `(M.comap j).markedTransform (C.comap j)`. -/
 theorem comap_markedTransform_blowupMap (M : MarkedIdeal X) (C : X.IdealSheafData)
     (j : U ⟶ X) [IsOpenImmersion j] :
     (M.markedTransform C).comap (C.blowupMap j) = (M.comap j).markedTransform (C.comap j) := by
-  have : (C.exceptionalIdealSheaf ^ M.mult).sheaf.IsFiniteType :=
-    (C.isEffectiveCartier_exceptionalIdealSheaf_pow M.mult).isFiniteType_sheaf
   refine MarkedIdeal.ext ?_ rfl
   rw [comap_ideal, markedTransform_ideal, markedTransform_ideal, comap_ideal, comap_mult,
     Scheme.IdealSheafData.controlledTransform_def, Scheme.IdealSheafData.controlledTransform_def,
-    Scheme.IdealSheafData.comap_colon_of_isOpenImmersion, ← Scheme.IdealSheafData.comap_comp,
-    C.blowupMap_blowupToBase j, Scheme.IdealSheafData.comap_comp, Scheme.IdealSheafData.comap_pow,
+    Scheme.IdealSheafData.comap_colon_of_isOpenImmersion _ _
+      (C.isEffectiveCartier_exceptionalIdealSheaf_pow M.mult).fg_ideal (C.blowupMap j),
+    ← Scheme.IdealSheafData.comap_comp, C.blowupMap_blowupToBase j,
+    Scheme.IdealSheafData.comap_comp, Scheme.IdealSheafData.comap_pow,
     Scheme.IdealSheafData.exceptionalIdealSheaf_def, C.comap_comap_blowupMap j,
     Scheme.IdealSheafData.exceptionalIdealSheaf_def]
 
@@ -928,24 +837,23 @@ theorem Scheme.IdealSheafData.strict_chain_transforms_specInt_twelve_two :
   obtain ⟨x₁, x₂, hne⟩ := (inferInstance : Nontrivial (Spec (.of ℤ)))
   have hnt : Nontrivial C.blowup := ⟨⟨inv C.blowupToBase x₁, inv C.blowupToBase x₂,
     fun h ↦ hne (by simpa [← Scheme.Hom.comp_apply] using congrArg C.blowupToBase h)⟩⟩
-  have : C.sheaf.IsFiniteType := hC.isFiniteType_sheaf
   have hctrl1 : C.controlledTransform I 1 = (I.colon C).comap C.blowupToBase := by
     rw [controlledTransform_def, pow_one, exceptionalIdealSheaf_def,
-      ← comap_colon_of_isOpenImmersion I C C.blowupToBase]
+      ← comap_colon_of_isOpenImmersion I C hC.fg_ideal C.blowupToBase]
   have hstr : C.strictTransform I = (I.saturation C).comap C.blowupToBase := by
     refine le_antisymm (by
       rw [strictTransform_def, saturation_def]; refine iSup_le fun n ↦ ?_
-      have : (C ^ n).sheaf.IsFiniteType := isFiniteType_sheaf_pow C n
       rw [exceptionalIdealSheaf_def, ← comap_pow,
-        ← comap_colon_of_isOpenImmersion I (C ^ n) C.blowupToBase]
+        ← comap_colon_of_isOpenImmersion I (C ^ n)
+          (TauCeti.isEffectiveCartier_pow hC n).fg_ideal C.blowupToBase]
       exact comap_mono C.blowupToBase (colon_pow_le_saturation I C n)) ?_
     have hinv : ((C.strictTransform I).comap (inv C.blowupToBase)).comap C.blowupToBase =
         C.strictTransform I := by rw [← comap_comp, IsIso.hom_inv_id, comap_id]
     rw [← hinv]; refine comap_mono C.blowupToBase (saturation_def I C ▸ iSup_le fun n ↦ ?_)
-    have : (C ^ n).sheaf.IsFiniteType := isFiniteType_sheaf_pow C n
     have hcn : (I.colon (C ^ n)).comap C.blowupToBase ≤ C.strictTransform I := by
-      rw [comap_colon_of_isOpenImmersion I (C ^ n) C.blowupToBase, comap_pow,
-        ← exceptionalIdealSheaf_def]
+      rw [comap_colon_of_isOpenImmersion I (C ^ n)
+          (TauCeti.isEffectiveCartier_pow hC n).fg_ideal C.blowupToBase,
+        comap_pow, ← exceptionalIdealSheaf_def]
       exact C.controlledTransform_le_strictTransform I n
     simpa only [← comap_comp, IsIso.inv_hom_id, comap_id] using
       comap_mono (inv C.blowupToBase) hcn
@@ -991,11 +899,11 @@ private lemma orderAt_span_four_specIntPrimeTwo :
     rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, Ideal.mem_span_singleton]
     exact ⟨1, by norm_num⟩
 
-private lemma orderAt_specIntPrincipalIdealSheaf_four :
-    (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 4).orderAt specIntPrimeTwo = 2 := by
+private lemma stalkOrder_specIntPrincipalIdealSheaf_four :
+    (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 4).stalkOrder specIntPrimeTwo = 2 := by
   let p : PrimeSpectrum ℤ := specIntPrimeTwo
   rw [specIntPrincipalIdealSheaf_eq_ofIdealTop_map 4]
-  exact (Scheme.IdealSheafData.orderAt_ofIdealTop_map_ΓSpecIso_inv (R := .of ℤ)
+  exact (Scheme.IdealSheafData.stalkOrder_ofIdealTop_map_ΓSpecIso_inv (R := .of ℤ)
     (Ideal.span {(4 : ℤ)}) p).trans orderAt_span_four_specIntPrimeTwo
 
 /-- On `Spec (.of ℤ)`, `(2)` lies in `Sing((4), 2)`. -/
@@ -1003,8 +911,8 @@ theorem MarkedIdeal.mem_singularLocus_specInt_four_two :
     specIntPrimeTwo ∈ (⟨Scheme.IdealSheafData.specIntPrincipalIdealSheaf 4, 2⟩ :
       MarkedIdeal (Spec (.of ℤ))).singularLocus := by
   rw [MarkedIdeal.mem_singularLocus_iff]
-  change (2 : ℕ∞) ≤ (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 4).orderAt specIntPrimeTwo
-  rw [orderAt_specIntPrincipalIdealSheaf_four]
+  change (2 : ℕ∞) ≤ (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 4).stalkOrder specIntPrimeTwo
+  rw [stalkOrder_specIntPrincipalIdealSheaf_four]
 
 /-- On `Spec (.of ℤ)`, `(2)` does not lie in `Sing((4), 3)`. -/
 theorem MarkedIdeal.notMem_singularLocus_specInt_four_three :
@@ -1012,8 +920,8 @@ theorem MarkedIdeal.notMem_singularLocus_specInt_four_three :
       MarkedIdeal (Spec (.of ℤ))).singularLocus := by
   rw [MarkedIdeal.mem_singularLocus_iff]
   change ¬ ((3 : ℕ) : ℕ∞) ≤
-    (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 4).orderAt specIntPrimeTwo
-  rw [orderAt_specIntPrincipalIdealSheaf_four]; decide
+    (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 4).stalkOrder specIntPrimeTwo
+  rw [stalkOrder_specIntPrincipalIdealSheaf_four]; decide
 
 /-- On `Spec (.of ℤ)`, the marked ideal `((2), 1)` is not resolved. -/
 theorem MarkedIdeal.not_isResolved_specInt_two_one :
@@ -1023,9 +931,9 @@ theorem MarkedIdeal.not_isResolved_specInt_two_one :
   rw [MarkedIdeal.isResolved_iff, Set.eq_empty_iff_forall_notMem]
   intro hall; refine hall specIntPrimeTwo ?_
   rw [MarkedIdeal.mem_singularLocus_iff]
-  change (1 : ℕ∞) ≤ (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 2).orderAt specIntPrimeTwo
+  change (1 : ℕ∞) ≤ (Scheme.IdealSheafData.specIntPrincipalIdealSheaf 2).stalkOrder specIntPrimeTwo
   rw [specIntPrincipalIdealSheaf_eq_ofIdealTop_map 2,
-    Scheme.IdealSheafData.orderAt_ofIdealTop_map_ΓSpecIso_inv (R := .of ℤ)
+    Scheme.IdealSheafData.stalkOrder_ofIdealTop_map_ΓSpecIso_inv (R := .of ℤ)
       (Ideal.span {(2 : ℤ)}) p]
   exact (Ideal.one_le_orderAt_iff (Ideal.span {(2 : ℤ)}) p).mpr le_rfl
 

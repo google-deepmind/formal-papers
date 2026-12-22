@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.InnerProductSpace.BesselCharacterization
 public import PaperLib.LinearAlgebra.LinearIndependent.LinearPMap.Comp
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
+public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import PaperLib.Analysis.OperatorDilation.MonotoneLimit
 
 /-!
@@ -14,11 +15,17 @@ characterizations, and unbounded analysis, synthesis, frame, and Gram operators 
 Stoeva, and Antoine (2011), Speckbacher and Balazs (2015), and Christensen (2016).
 
 ## Main declarations
-- `IsTotalFamily`, `IsUpperSemiFrame`, `IsLowerSemiFrame`, `adjointCLE`, `conjLinearIsometryEquiv`,
-  `IsReproducingPairWith`, `IsReproducingPair`, `IsWeaklyDualPair`, `hilbertBasisOfRieszBasisMap`,
-  `isRieszBasis_exists_iff_exists_hilbertBasis_bijective`, `analysisPMap`, `synthesisPMap`,
-  `framePMap`, `gramMatrix`, `gramPMap`, `harmonicUpperSemiFrameL2`, `weightedLowerSemiFrameL2`,
+- `IsTotalFamily`, `IsUpperSemiFrame`, `IsLowerSemiFrame`, `adjointEquiv_refl`,
+  `conjLinearIsometryEquiv`, `IsReproducingPairWith`, `IsReproducingPair`, `IsWeaklyDualPair`,
+  `hilbertBasisOfRieszBasisMap`, `isRieszBasis_exists_iff_exists_hilbertBasis_bijective`,
+  `analysisPMap`, `synthesisPMap`, `framePMap`, `gramMatrix`, `gramPMap`,
+  `harmonicUpperSemiFrameL2`, `weightedLowerSemiFrameL2`,
   `exists_isLowerSemiFrame_iff_exists_isBesselFamily_leftInv`.
+
+## References
+
+* Peter Balazs, Giorgia Bellomonte, Hessam Hosseinnezhad, *Frame-related Sequences in Chains and
+  Scales of Hilbert Spaces*, arXiv:2202.08749 (2022) (source licensed under CC BY 4.0).
 -/
 public noncomputable section
 open Filter Set Topology ContinuousLinearMap
@@ -180,40 +187,17 @@ section ReproducingPairs
 variable {𝕜 H H' : Type*} [RCLike 𝕜]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedAddCommGroup H'] [InnerProductSpace 𝕜 H']
 
-/-- Continuous linear equivalence `H' ≃L[𝕜] H` induced by taking Hilbert-space adjoints of `S`. -/
-@[expose] def adjointCLE [CompleteSpace H] [CompleteSpace H'] (S : H ≃L[𝕜] H') : H' ≃L[𝕜] H :=
-  .equivOfInverse (S : H →L[𝕜] H').adjoint (S.symm : H' →L[𝕜] H).adjoint
-    (fun y ↦ DFunLike.congr_fun (show (S.symm : H' →L[𝕜] H).adjoint.comp
-      (S : H →L[𝕜] H').adjoint = .id 𝕜 H' by rw [← adjoint_comp, show (S : H →L[𝕜] H').comp
-        (S.symm : H' →L[𝕜] H) = .id 𝕜 H' by ext; simp, adjoint_id]) y)
-    (fun x ↦ DFunLike.congr_fun (show (S : H →L[𝕜] H').adjoint.comp
-      (S.symm : H' →L[𝕜] H).adjoint = .id 𝕜 H by rw [← adjoint_comp, show (S.symm : H' →L[𝕜] H).comp
-        (S : H →L[𝕜] H') = .id 𝕜 H by ext; simp, adjoint_id]) x)
-
-/-- Coercion `(adjointCLE S : H' →L[𝕜] H)` equals `(S : H →L[𝕜] H').adjoint`. -/
-@[simp, grind =] theorem coe_adjointCLE [CompleteSpace H] [CompleteSpace H'] (S : H ≃L[𝕜] H') :
-    (adjointCLE S : H' →L[𝕜] H) = (S : H →L[𝕜] H').adjoint := rfl
-
-/-- Evaluation `adjointCLE S y = (S : H →L[𝕜] H').adjoint y`. -/
-@[simp, grind =] theorem adjointCLE_apply [CompleteSpace H] [CompleteSpace H'] (S : H ≃L[𝕜] H')
-    (y : H') : adjointCLE S y = (S : H →L[𝕜] H').adjoint y := rfl
-
-/-- Inverse `(adjointCLE S).symm = adjointCLE S.symm`. -/
-@[simp, grind =] theorem adjointCLE_symm [CompleteSpace H] [CompleteSpace H'] (S : H ≃L[𝕜] H') :
-    (adjointCLE S).symm = adjointCLE S.symm := rfl
-
 /-- The adjoint equivalence of `.refl 𝕜 H` is `.refl 𝕜 H`. -/
-@[simp] theorem adjointCLE_refl [CompleteSpace H] : adjointCLE (.refl 𝕜 H) = .refl 𝕜 H := by
-  ext x; change (ContinuousLinearMap.id 𝕜 H).adjoint x = x; rw [adjoint_id]; rfl
+@[simp] theorem adjointEquiv_refl [CompleteSpace H] :
+    (ContinuousLinearEquiv.refl 𝕜 H).adjointEquiv = .refl 𝕜 H := by
+  ext x
+  rw [ContinuousLinearEquiv.adjointEquiv_apply, ContinuousLinearEquiv.coe_refl, adjoint_id]
+  rfl
 
-/-- Operator norm identity `‖(adjointCLE S : H' →L[𝕜] H)‖ = ‖(S : H →L[𝕜] H')‖`. -/
-theorem norm_adjointCLE [CompleteSpace H] [CompleteSpace H'] (S : H ≃L[𝕜] H') :
-    ‖(adjointCLE S : H' →L[𝕜] H)‖ = ‖(S : H →L[𝕜] H')‖ := LinearIsometryEquiv.norm_map _ _
-
-/-- Inverse operator norm identity `‖(adjointCLE S)⁻¹‖ = ‖S⁻¹‖`. -/
-theorem norm_adjointCLE_symm [CompleteSpace H] [CompleteSpace H'] (S : H ≃L[𝕜] H') :
-    ‖((adjointCLE S).symm : H →L[𝕜] H')‖ = ‖(S.symm : H' →L[𝕜] H)‖ :=
-  LinearIsometryEquiv.norm_map _ _
+/-- Inverse operator norm identity `‖S.adjointEquiv⁻¹‖ = ‖S⁻¹‖`. -/
+theorem norm_adjointEquiv_symm [CompleteSpace H] [CompleteSpace H'] (S : H ≃L[𝕜] H') :
+    ‖(S.adjointEquiv.symm : H →L[𝕜] H')‖ = ‖(S.symm : H' →L[𝕜] H)‖ := by
+  rw [ContinuousLinearEquiv.adjointEquiv_symm, ContinuousLinearEquiv.norm_adjointEquiv]
 
 /-- Conjugation `U ∘ S ∘ U⁻¹ : H' ≃L[𝕜] H'` of `S : H ≃L[𝕜] H` by `U : H ≃ₗᵢ[𝕜] H'`. -/
 @[expose] def conjLinearIsometryEquiv (U : H ≃ₗᵢ[𝕜] H') (S : H ≃L[𝕜] H) : H' ≃L[𝕜] H' :=
@@ -309,11 +293,13 @@ theorem IsReproducingPairWith.isWeaklyDualPair_symm_left [CompleteSpace H] {ψ �
   simpa only [adjoint_inner_left, ContinuousLinearEquiv.coe_coe, S.symm_apply_apply,
     ContinuousLinearEquiv.refl_apply] using h f ((S.symm : H →L[𝕜] H).adjoint g)
 
-/-- Swapping `(ψ, φ)` replaces the correlation operator `S` by `adjointCLE S`. -/
+/-- Swapping `(ψ, φ)` replaces the correlation operator `S` by `S.adjointEquiv`. -/
 theorem IsReproducingPairWith.flip [CompleteSpace H] {ψ φ : ℕ → H} {S : H ≃L[𝕜] H}
-    (h : IsReproducingPairWith 𝕜 ψ φ S) : IsReproducingPairWith 𝕜 φ ψ (adjointCLE S) := fun f g ↦ by
+    (h : IsReproducingPairWith 𝕜 ψ φ S) : IsReproducingPairWith 𝕜 φ ψ S.adjointEquiv :=
+  fun f g ↦ by
   have hconj := (RCLike.conjCLE (K := 𝕜)).continuous.tendsto _ |>.comp (h g f)
-  rw [show RCLike.conjCLE ⟪f, S g⟫_𝕜 = ⟪g, adjointCLE S f⟫_𝕜 by
+  rw [show RCLike.conjCLE ⟪f, S g⟫_𝕜 = ⟪g, S.adjointEquiv f⟫_𝕜 by
+    rw [ContinuousLinearEquiv.adjointEquiv_apply]
     change conj ⟪f, S g⟫_𝕜 = ⟪g, (S : H →L[𝕜] H).adjoint f⟫_𝕜
     rw [inner_conj_symm, adjoint_inner_right]; rfl] at hconj
   refine hconj.congr fun N ↦ ?_; change conj (∑ k ∈ Finset.range N, _) = _; rw [map_sum]
@@ -321,11 +307,11 @@ theorem IsReproducingPairWith.flip [CompleteSpace H] {ψ φ : ℕ → H} {S : H 
 
 /-- Symmetry of `IsReproducingPair` in complete `H`. -/
 theorem IsReproducingPair.symm [CompleteSpace H] {ψ φ : ℕ → H} (h : IsReproducingPair 𝕜 ψ φ) :
-    IsReproducingPair 𝕜 φ ψ := let ⟨S, hS⟩ := h; ⟨adjointCLE S, hS.flip⟩
+    IsReproducingPair 𝕜 φ ψ := let ⟨S, hS⟩ := h; ⟨S.adjointEquiv, hS.flip⟩
 
 /-- Symmetry of `IsWeaklyDualPair` in complete `H`. -/
 theorem IsWeaklyDualPair.symm [CompleteSpace H] {ψ φ : ℕ → H} (h : IsWeaklyDualPair 𝕜 ψ φ) :
-    IsWeaklyDualPair 𝕜 φ ψ := by simpa only [IsWeaklyDualPair, adjointCLE_refl] using h.flip
+    IsWeaklyDualPair 𝕜 φ ψ := by simpa only [IsWeaklyDualPair, adjointEquiv_refl] using h.flip
 
 /-- Transporting a reproducing pair along `U : H ≃ₗᵢ[𝕜] H'` conjugates `S` by `U`. -/
 theorem IsReproducingPairWith.map_linearIsometryEquiv (U : H ≃ₗᵢ[𝕜] H') {ψ φ : ℕ → H}
@@ -461,14 +447,15 @@ variable (𝕜) in
   domain := {
     carrier := {f : H | Summable (fun k ↦ ‖⟪ψ k, f⟫_𝕜‖ ^ 2)}, zero_mem' := by simp [summable_zero]
     add_mem' := fun hf hg ↦ by
-      simpa only [Set.mem_ofPred_eq, lp.coeFn_add, Pi.add_apply, lpOfSummableNormSq_apply,
+      simpa only [Set.mem_ofPred_eq, FunLike.coe_add, Pi.add_apply, lpOfSummableNormSq_apply,
         ← inner_add_right] using memℓp_two_iff_summable_norm_sq.mp
           (lp.memℓp (lpOfSummableNormSq hf + lpOfSummableNormSq hg))
     smul_mem' := fun c _ hf ↦ by
-      simpa only [Set.mem_ofPred_eq, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+      simpa only [Set.mem_ofPred_eq, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
         lpOfSummableNormSq_apply, ← inner_smul_right] using
         memℓp_two_iff_summable_norm_sq.mp (lp.memℓp (c • lpOfSummableNormSq hf)) }
-  toFun := { toFun := fun f ↦ ⟨fun k ↦ ⟪ψ k, (f : H)⟫_𝕜, memℓp_two_iff_summable_norm_sq.mpr f.2⟩
+  toFun := { toFun :=
+      fun f ↦ ⟨fun k ↦ ⟪ψ k, (f : H)⟫_𝕜, memℓp_two_iff_summable_norm_sq.mpr f.property⟩
              map_add' := fun f g ↦ by ext k; exact inner_add_right (ψ k) (f : H) (g : H)
              map_smul' := fun _ _ ↦ by ext k; simp [inner_smul_right] }
 
@@ -493,12 +480,13 @@ variable (𝕜) in
                 ⟨x + y, by simpa [add_smul, Finset.sum_add_distrib] using hx.add hy⟩
               smul_mem' := fun a _ ⟨x, hx⟩ ↦
                 ⟨a • x, by simpa [mul_smul, Finset.smul_sum] using hx.const_smul a⟩ }
-  toFun := { toFun := fun c ↦ Classical.choose c.2
-             map_add' := fun c d ↦ tendsto_nhds_unique (Classical.choose_spec (c + d).2) (by
+  toFun := { toFun := fun c ↦ Classical.choose c.property
+             map_add' := fun c d ↦ tendsto_nhds_unique (Classical.choose_spec (c + d).property) (by
                simpa [add_smul, Finset.sum_add_distrib] using
-                 (Classical.choose_spec c.2).add (Classical.choose_spec d.2))
-             map_smul' := fun a c ↦ tendsto_nhds_unique (Classical.choose_spec (a • c).2) (by
-               simpa [mul_smul, Finset.smul_sum] using (Classical.choose_spec c.2).const_smul a) }
+                 (Classical.choose_spec c.property).add (Classical.choose_spec d.property))
+             map_smul' := fun a c ↦ tendsto_nhds_unique (Classical.choose_spec (a • c).property) (by
+               simpa [mul_smul, Finset.smul_sum] using
+                   (Classical.choose_spec c.property).const_smul a) }
 
 /-- Membership in `dom(D_ψ)` is convergence of partial sums `∑ k ∈ range N, c k • ψ k` in `H`. -/
 @[simp, grind =] theorem mem_synthesisPMap_domain {ψ : ℕ → H} {c : lp (fun _ : ℕ ↦ 𝕜) 2} :
@@ -508,7 +496,7 @@ variable (𝕜) in
 /-- Partial sums `∑ k ∈ range N, c k • ψ k` converge in `H` to `synthesisPMap 𝕜 ψ c`. -/
 theorem tendsto_synthesisPMap (ψ : ℕ → H) (c : (synthesisPMap 𝕜 ψ).domain) :
     Tendsto (fun N ↦ ∑ k ∈ Finset.range N, (c : lp (fun _ : ℕ ↦ 𝕜) 2) k • ψ k)
-      atTop (𝓝 (synthesisPMap 𝕜 ψ c)) := Classical.choose_spec c.2
+      atTop (𝓝 (synthesisPMap 𝕜 ψ c)) := Classical.choose_spec c.property
 
 /-- Uniqueness characterization of `synthesisPMap 𝕜 ψ c` from its partial-sum limit. -/
 theorem synthesisPMap_apply_eq {ψ : ℕ → H} {c : (synthesisPMap 𝕜 ψ).domain} {x : H}
@@ -525,13 +513,13 @@ variable (𝕜) in
       ⟨x + y, by simpa [inner_add_right, add_smul, Finset.sum_add_distrib] using hx.add hy⟩
     smul_mem' := fun a _ ⟨x, hx⟩ ↦
       ⟨a • x, by simpa [inner_smul_right, mul_smul, Finset.smul_sum] using hx.const_smul a⟩ }
-  toFun := { toFun := fun f ↦ Classical.choose f.2
-             map_add' := fun f g ↦ tendsto_nhds_unique (Classical.choose_spec (f + g).2) (by
+  toFun := { toFun := fun f ↦ Classical.choose f.property
+             map_add' := fun f g ↦ tendsto_nhds_unique (Classical.choose_spec (f + g).property) (by
                simpa [inner_add_right, add_smul, Finset.sum_add_distrib] using
-                 (Classical.choose_spec f.2).add (Classical.choose_spec g.2))
-             map_smul' := fun a f ↦ tendsto_nhds_unique (Classical.choose_spec (a • f).2) (by
+                 (Classical.choose_spec f.property).add (Classical.choose_spec g.property))
+             map_smul' := fun a f ↦ tendsto_nhds_unique (Classical.choose_spec (a • f).property) (by
                simpa [inner_smul_right, mul_smul, Finset.smul_sum] using
-                 (Classical.choose_spec f.2).const_smul a) }
+                 (Classical.choose_spec f.property).const_smul a) }
 
 /-- Membership in `dom(S_ψ)` is convergence of partial sums `∑ k ∈ range N, ⟪ψ k, f⟫_𝕜 • ψ k`. -/
 @[simp, grind =] theorem mem_framePMap_domain {ψ : ℕ → H} {f : H} : f ∈ (framePMap 𝕜 ψ).domain ↔
@@ -540,7 +528,7 @@ variable (𝕜) in
 /-- Frame partial sums `∑ k ∈ range N, ⟪ψ k, f⟫_𝕜 • ψ k` converge to `framePMap 𝕜 ψ f`. -/
 theorem tendsto_framePMap (ψ : ℕ → H) (f : (framePMap 𝕜 ψ).domain) :
     Tendsto (fun N ↦ ∑ k ∈ Finset.range N, ⟪ψ k, (f : H)⟫_𝕜 • ψ k)
-      atTop (𝓝 (framePMap 𝕜 ψ f)) := Classical.choose_spec f.2
+      atTop (𝓝 (framePMap 𝕜 ψ f)) := Classical.choose_spec f.property
 
 /-- Uniqueness characterization of `framePMap 𝕜 ψ f` from its partial-sum limit. -/
 theorem framePMap_apply_eq {ψ : ℕ → H} {f : (framePMap 𝕜 ψ).domain} {x : H}
@@ -569,15 +557,16 @@ variable (𝕜) in
                 simpa [mul_add, Finset.sum_add_distrib] using (hd₁ k).add (hd₂ k)⟩
               smul_mem' := fun a _ ⟨d, hd⟩ ↦ ⟨a • d, fun k ↦ by
                 simpa [mul_left_comm _ a, Finset.mul_sum] using (hd k).const_mul a⟩ }
-  toFun := { toFun := fun c ↦ Classical.choose c.2
+  toFun := { toFun := fun c ↦ Classical.choose c.property
              map_add' := fun c₁ c₂ ↦ by
-               ext k; exact tendsto_nhds_unique (Classical.choose_spec (c₁ + c₂).2 k)
-                 (((Classical.choose_spec c₁.2 k).add (Classical.choose_spec c₂.2 k)).congr fun _ ↦
+               ext k; exact tendsto_nhds_unique (Classical.choose_spec (c₁ + c₂).property k)
+                 (((Classical.choose_spec c₁.property k).add
+                     (Classical.choose_spec c₂.property k)).congr fun _ ↦
                    by rw [← Finset.sum_add_distrib]
                       exact Finset.sum_congr rfl fun _ _ ↦ (mul_add _ _ _).symm)
              map_smul' := fun a c ↦ by
-               ext k; exact tendsto_nhds_unique (Classical.choose_spec (a • c).2 k)
-                 (((Classical.choose_spec c.2 k).const_mul a).congr fun _ ↦ by
+               ext k; exact tendsto_nhds_unique (Classical.choose_spec (a • c).property k)
+                 (((Classical.choose_spec c.property k).const_mul a).congr fun _ ↦ by
                    rw [Finset.mul_sum]
                    exact Finset.sum_congr rfl fun _ _ ↦ (mul_left_comm _ a _).symm) }
 
@@ -589,7 +578,7 @@ variable (𝕜) in
 /-- Coordinatewise partial sums `∑ l ∈ range N, G_{k, l} c_l` converge to `(G_ψ c)_k`. -/
 theorem tendsto_gramPMap (ψ : ℕ → H) (c : (gramPMap 𝕜 ψ).domain) (k : ℕ) :
     Tendsto (fun N ↦ ∑ l ∈ Finset.range N, gramMatrix 𝕜 ψ k l * (c : lp (fun _ : ℕ ↦ 𝕜) 2) l)
-      atTop (𝓝 ((gramPMap 𝕜 ψ c : ℕ → 𝕜) k)) := Classical.choose_spec c.2 k
+      atTop (𝓝 ((gramPMap 𝕜 ψ c : ℕ → 𝕜) k)) := Classical.choose_spec c.property k
 
 private lemma sum_range_single_smul_eq (ψ : ℕ → H) (k : ℕ) (a : 𝕜) {N : ℕ} (hN : k + 1 ≤ N) :
     ∑ l ∈ Finset.range N, (lp.single 2 k a : lp (fun _ : ℕ ↦ 𝕜) 2) l • ψ l = a • ψ k := by
@@ -649,7 +638,7 @@ theorem synthesisPMap_comp_analysisPMap_le_framePMap (ψ : ℕ → H) :
   refine ⟨fun f hf ↦ ?_, fun x y hxy ↦ ?_⟩
   · obtain ⟨_, z, hz⟩ := PaperLib.LinearPMap.mem_pcomp_domain.mp hf
     exact ⟨z, by simpa only [analysisPMap_apply] using hz⟩
-  · obtain ⟨hxa, hxs⟩ := PaperLib.LinearPMap.mem_pcomp_domain.mp x.2
+  · obtain ⟨hxa, hxs⟩ := PaperLib.LinearPMap.mem_pcomp_domain.mp x.property
     rw [PaperLib.LinearPMap.pcomp_apply_mk hxa hxs]
     exact (framePMap_apply_eq (by
       simpa only [analysisPMap_apply, hxy] using
@@ -668,9 +657,10 @@ theorem analysisPMap_comp_synthesisPMap_le_gramPMap (ψ : ℕ → H) :
   refine ⟨fun c hc ↦ ?_, fun x y hxy ↦ ?_⟩
   · obtain ⟨hcs, hca⟩ := PaperLib.LinearPMap.mem_pcomp_domain.mp hc
     exact ⟨analysisPMap 𝕜 ψ ⟨synthesisPMap 𝕜 ψ ⟨c, hcs⟩, hca⟩, fun k ↦ hlim ⟨c, hcs⟩ k⟩
-  · obtain ⟨hxs, hxa⟩ := PaperLib.LinearPMap.mem_pcomp_domain.mp x.2
+  · obtain ⟨hxs, hxa⟩ := PaperLib.LinearPMap.mem_pcomp_domain.mp x.property
     rw [PaperLib.LinearPMap.pcomp_apply_mk hxs hxa]; ext k; rw [analysisPMap_apply]
-    exact tendsto_nhds_unique (by simpa only [hxy] using hlim ⟨x.1, hxs⟩ k) (tendsto_gramPMap ψ y k)
+    exact tendsto_nhds_unique (by simpa only [hxy] using hlim ⟨x.val, hxs⟩ k)
+        (tendsto_gramPMap ψ y k)
 
 /-- For a Bessel sequence `ψ`, `dom(C_ψ) = ⊤`. -/
 theorem IsBesselFamily.analysisPMap_domain_eq_top {ψ : ℕ → H} {B : ℝ} (hv : IsBesselFamily 𝕜 ψ B) :
@@ -701,7 +691,8 @@ theorem IsBesselFamily.framePMap_domain_eq_top [CompleteSpace H] {ψ : ℕ → H
 
 /-- For a Bessel sequence `ψ` in complete `H`, `framePMap 𝕜 ψ` agrees with `hv.frameCLM`. -/
 theorem IsBesselFamily.framePMap_eq_frameCLM [CompleteSpace H] {ψ : ℕ → H} {B : ℝ}
-    (hv : IsBesselFamily 𝕜 ψ B) (f : (framePMap 𝕜 ψ).domain) : framePMap 𝕜 ψ f = hv.frameCLM f.1 :=
+    (hv : IsBesselFamily 𝕜 ψ B) (f : (framePMap 𝕜 ψ).domain) : framePMap 𝕜 ψ f =
+        hv.frameCLM f.val :=
   framePMap_apply_eq (by simpa only [hv.analysisCLM_apply, ← hv.frameCLM_apply] using
     (hv.hasSum_synthesisCLM (hv.analysisCLM (f : H))).tendsto_sum_nat)
 
@@ -733,7 +724,7 @@ theorem exists_isLowerSemiFrame_iff_exists_isBesselFamily_leftInv [CompleteSpace
     have hker : C.ker = ⊥ := (ker_analysisPMap_eq_bot_iff_isTotalFamily ψ).mpr hl.isTotalFamily
     have hbound : ∀ f : C.domain, ‖(f : H)‖ ≤ (√A)⁻¹ * ‖C f‖ := fun f ↦ by
       have hsq : (√A * ‖(f : H)‖) ^ 2 ≤ ‖C f‖ ^ 2 := by
-        rw [mul_pow, Real.sq_sqrt hA.le, norm_analysisPMap_apply_sq]; exact hlow f.1 f.2
+        rw [mul_pow, Real.sq_sqrt hA.le, norm_analysisPMap_apply_sq]; exact hlow f.val f.property
       exact (le_inv_mul_iff₀ hrtA).mpr
         ((sq_le_sq₀ (mul_nonneg hrtA.le (norm_nonneg _)) (norm_nonneg _)).mp hsq)
     let V : Submodule 𝕜 (lp (fun _ : ℕ ↦ 𝕜) 2) := C.inverse.domain
@@ -755,9 +746,11 @@ theorem exists_isLowerSemiFrame_iff_exists_isBesselFamily_leftInv [CompleteSpace
         exact hVeq.symm ▸ PaperLib.LinearPMap.mem_range.mpr ⟨z, hzy⟩
     have : CompleteSpace V := hV_closed.completeSpace_coe
     let invCLM : V →L[𝕜] H := C.inverse.toFun.mkContinuous (√A)⁻¹ fun w ↦ by
-      obtain ⟨f, hf⟩ := PaperLib.LinearPMap.mem_range.mp ((SetLike.ext_iff.mp hVeq w.1).mp w.2)
+      obtain ⟨f, hf⟩ :=
+          PaperLib.LinearPMap.mem_range.mp ((SetLike.ext_iff.mp hVeq w.val).mp w.property)
       change ‖C.inverse w‖ ≤ (√A)⁻¹ * ‖(w : lp (fun _ : ℕ ↦ 𝕜) 2)‖
-      rw [C.inverse_apply_eq hker hf, ← hf]; exact hbound f
+      rw [show C.inverse w = (f : H) from C.inverse_apply_eq hker w.property f.property hf, ← hf]
+      exact hbound f
     let L : lp (fun _ : ℕ ↦ 𝕜) 2 →L[𝕜] H := invCLM.comp V.orthogonalProjectionOnto
     let φ : ℕ → H := fun k ↦ L (lp.single 2 k 1)
     have hφ_inner : ∀ (x : H) (k : ℕ), ⟪φ k, x⟫_𝕜 = (L.adjoint x : ℕ → 𝕜) k := fun x k ↦ by
@@ -776,7 +769,7 @@ theorem exists_isLowerSemiFrame_iff_exists_isBesselFamily_leftInv [CompleteSpace
       change invCLM (V.orthogonalProjectionOnto (C f)) = (f : H)
       rw [show V.orthogonalProjectionOnto (C f) = ⟨C f, hmem⟩ from
         Subtype.ext (Submodule.starProjection_eq_self_iff.mpr hmem)]
-      exact C.inverse_apply_eq hker rfl
+      exact C.inverse_apply_eq hker hmem f.property rfl
     simpa only [C, analysisPMap_apply, hφ_syn, hLCf] using
       (hφ_bessel.hasSum_synthesisCLM (C f)).tendsto_sum_nat
   · let B' : ℝ := max B 1; have hB' : 0 < B' := zero_lt_one.trans_le (le_max_right B 1)

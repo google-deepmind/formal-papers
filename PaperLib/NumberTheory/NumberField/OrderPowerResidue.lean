@@ -64,6 +64,9 @@ following three conditions are equivalent:
   138, Springer-Verlag, Berlin (1993), doi:10.1007/978-3-662-02945-9.
 - W. Narkiewicz, *Elementary and Analytic Theory of Algebraic Numbers*, Springer Monographs in
   Mathematics, Springer (2004), doi:10.1007/978-3-662-07001-7.
+* Rakesh Barai, Anuradha S. Garge, *Trace and discriminant criteria for a matrix to be a sum of
+  sixth and eighth powers of matrices*, arXiv:2012.13855 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -255,7 +258,7 @@ private theorem exists_idempotent_of_ne_zero {Q : Type*} [CommRing Q] [Finite Q]
 private theorem trace_idempotentField_ne_zero {Q : Type*} [CommRing Q] [Finite Q]
     {p : ℕ} (hp : Nat.Prime p) [Algebra (ZMod p) Q]
     (e : Q) (he_ne : e ≠ 0) (he_sq : e * e = e)
-    (hdom : ∀ a b : (Ideal.span {e} : Ideal Q), a.1 * b.1 = 0 → a = 0 ∨ b = 0) :
+    (hdom : ∀ a b : (Ideal.span {e} : Ideal Q), a.val * b.val = 0 → a = 0 ∨ b = 0) :
     ∃ z ∈ (Ideal.span {e} : Ideal Q), Algebra.trace (ZMod p) Q z ≠ 0 := by
   classical
   let J : Ideal Q := Ideal.span {e}
@@ -266,33 +269,33 @@ private theorem trace_idempotentField_ne_zero {Q : Type*} [CommRing Q] [Finite Q
   let instCR : CommRing J :=
     { __ := (inferInstance : AddCommGroup J)
       one := ⟨e, Ideal.subset_span (Set.mem_singleton e)⟩
-      mul := fun a b ↦ ⟨a.1 * b.1, J.mul_mem_right b.1 a.2⟩
-      mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.1 b.1 c.1)
-      one_mul := fun a ↦ Subtype.ext (by change e * a.1 = a.1; exact he_mul a.1 a.2)
+      mul := fun a b ↦ ⟨a.val * b.val, J.mul_mem_right b.val a.property⟩
+      mul_assoc := fun a b c ↦ Subtype.ext (mul_assoc a.val b.val c.val)
+      one_mul := fun a ↦ Subtype.ext (by change e * a.val = a.val; exact he_mul a.val a.property)
       mul_one := fun a ↦ Subtype.ext (by
-        change a.1 * e = a.1
+        change a.val * e = a.val
         rw [mul_comm]
-        exact he_mul a.1 a.2)
-      left_distrib := fun a b c ↦ Subtype.ext (left_distrib a.1 b.1 c.1)
-      right_distrib := fun a b c ↦ Subtype.ext (right_distrib a.1 b.1 c.1)
-      zero_mul := fun a ↦ Subtype.ext (zero_mul a.1)
-      mul_zero := fun a ↦ Subtype.ext (mul_zero a.1)
-      mul_comm := fun a b ↦ Subtype.ext (mul_comm a.1 b.1) }
+        exact he_mul a.val a.property)
+      left_distrib := fun a b c ↦ Subtype.ext (left_distrib a.val b.val c.val)
+      right_distrib := fun a b c ↦ Subtype.ext (right_distrib a.val b.val c.val)
+      zero_mul := fun a ↦ Subtype.ext (zero_mul a.val)
+      mul_zero := fun a ↦ Subtype.ext (mul_zero a.val)
+      mul_comm := fun a b ↦ Subtype.ext (mul_comm a.val b.val) }
   have instNontriv : Nontrivial J :=
     ⟨⟨⟨e, Ideal.subset_span (Set.mem_singleton e)⟩, 0, fun h ↦ he_ne (Subtype.ext_iff.mp h)⟩⟩
   have instDom : IsDomain J :=
     { mul_left_cancel_of_ne_zero := fun {a} ha {b c} hab ↦ by
-        have h0 : a.1 * (b.1 - c.1) = 0 := by
+        have h0 : a.val * (b.val - c.val) = 0 := by
           have := Subtype.ext_iff.mp hab
-          change a.1 * b.1 = a.1 * c.1 at this
+          change a.val * b.val = a.val * c.val at this
           linear_combination this
         rcases hdom a (b - c) h0 with h | h
         · exact absurd h ha
         · exact sub_eq_zero.mp h
       mul_right_cancel_of_ne_zero := fun {b} hb {a c} hab ↦ by
-        have h0 : (a.1 - c.1) * b.1 = 0 := by
+        have h0 : (a.val - c.val) * b.val = 0 := by
           have := Subtype.ext_iff.mp hab
-          change a.1 * b.1 = c.1 * b.1 at this
+          change a.val * b.val = c.val * b.val at this
           linear_combination this
         rcases hdom (a - c) b h0 with h | h
         · exact sub_eq_zero.mp h
@@ -317,8 +320,8 @@ private theorem trace_idempotentField_ne_zero {Q : Type*} [CommRing Q] [Finite Q
       smul := (· • ·)
       commutes' := fun r x ↦ mul_comm _ _
       smul_def' := fun r x ↦ Subtype.ext <| by
-        change r • x.1 = (r • e) * x.1
-        rw [Algebra.smul_def, Algebra.smul_def, mul_assoc, he_mul x.1 x.2] }
+        change r • x.val = (r • e) * x.val
+        rw [Algebra.smul_def, Algebra.smul_def, mul_assoc, he_mul x.val x.property] }
   have : Fact p.Prime := ⟨hp⟩
   have : Module.Finite (ZMod p) Q := Module.Finite.of_finite
   have : Module.Finite (ZMod p) J := Module.Finite.of_finite
@@ -328,26 +331,26 @@ private theorem trace_idempotentField_ne_zero {Q : Type*} [CommRing Q] [Finite Q
     push Not at h
     exact Algebra.trace_ne_zero (ZMod p) J (LinearMap.ext h)
   obtain ⟨z, hz⟩ := hz_ex
-  refine ⟨z.1, z.2, ?_⟩
+  refine ⟨z.val, z.property, ?_⟩
   let πe : Q →ₗ[ZMod p] J :=
     { toFun := fun q ↦ ⟨e * q, J.mul_mem_right q (Ideal.subset_span (Set.mem_singleton e))⟩
       map_add' := fun q₁ q₂ ↦ Subtype.ext (mul_add e q₁ q₂)
       map_smul' := fun r q ↦ Subtype.ext (mul_smul_comm r e q) }
   let ιe : J →ₗ[ZMod p] Q :=
-    { toFun := fun x ↦ x.1
+    { toFun := fun x ↦ x.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hpi_iota : πe ∘ₗ ιe = LinearMap.id := by
     ext x
     dsimp [πe, ιe]
-    exact he_mul x.1 x.2
-  have hmul_eq : LinearMap.mul (ZMod p) Q z.1 = ιe ∘ₗ (LinearMap.mul (ZMod p) J z ∘ₗ πe) := by
+    exact he_mul x.val x.property
+  have hmul_eq : LinearMap.mul (ZMod p) Q z.val = ιe ∘ₗ (LinearMap.mul (ZMod p) J z ∘ₗ πe) := by
     ext q
-    change z.1 * q = z.1 * (e * q)
-    rw [← mul_assoc, mul_comm z.1 e, he_mul z.1 z.2]
-  have htr : Algebra.trace (ZMod p) Q z.1 = Algebra.trace (ZMod p) J z := by
+    change z.val * q = z.val * (e * q)
+    rw [← mul_assoc, mul_comm z.val e, he_mul z.val z.property]
+  have htr : Algebra.trace (ZMod p) Q z.val = Algebra.trace (ZMod p) J z := by
     rw [Algebra.trace_apply, Algebra.trace_apply]
-    change LinearMap.trace (ZMod p) Q (LinearMap.mul (ZMod p) Q z.1) =
+    change LinearMap.trace (ZMod p) Q (LinearMap.mul (ZMod p) Q z.val) =
       LinearMap.trace (ZMod p) J (LinearMap.mul (ZMod p) J z)
     rw [hmul_eq, LinearMap.trace_comp_comm', LinearMap.comp_assoc, hpi_iota, LinearMap.comp_id]
   rwa [htr]
@@ -455,33 +458,33 @@ private theorem tfae_quotient_prime_discr {R Q : Type*} [CommRing R] [CommRing Q
       obtain ⟨e₀, he₀_ne, he₀_sq, he₀_mem⟩ := exists_idempotent_of_ne_zero hp h2 hx_ne
       exact ⟨_, e₀, he₀_ne, he₀_sq, he₀_mem, rfl⟩
     obtain ⟨e, he_ne, he_sq, he_mem, he_rank⟩ := Nat.find_spec hP
-    have hdom : ∀ a b : (Ideal.span {e} : Ideal Q), a.1 * b.1 = 0 → a = 0 ∨ b = 0 := by
+    have hdom : ∀ a b : (Ideal.span {e} : Ideal Q), a.val * b.val = 0 → a = 0 ∨ b = 0 := by
       intro a b hab
       by_contra hnot
       push Not at hnot
       obtain ⟨ha, hb⟩ := hnot
-      have ha' : a.1 ≠ 0 := fun h ↦ ha (Subtype.ext h)
-      have hb' : b.1 ≠ 0 := fun h ↦ hb (Subtype.ext h)
+      have ha' : a.val ≠ 0 := fun h ↦ ha (Subtype.ext h)
+      have hb' : b.val ≠ 0 := fun h ↦ hb (Subtype.ext h)
       obtain ⟨e₁, he₁_ne, he₁_sq, he₁_mem⟩ := exists_idempotent_of_ne_zero hp h2 ha'
       have hle_e : (Ideal.span {e₁} : Ideal Q) ≤ Ideal.span {e} :=
         Ideal.span_le.mpr (Set.singleton_subset_iff.mpr ((Ideal.span_le.mpr
-          (Set.singleton_subset_iff.mpr a.2)) he₁_mem))
+          (Set.singleton_subset_iff.mpr a.property)) he₁_mem))
       have he₁_x : e₁ ∈ Ideal.span {x} :=
         (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr he_mem))
           (hle_e (Ideal.subset_span (Set.mem_singleton e₁)))
-      have hb_not : b.1 ∉ (Ideal.span {e₁} : Ideal Q) := by
+      have hb_not : b.val ∉ (Ideal.span {e₁} : Ideal Q) := by
         intro hb_mem
         obtain ⟨s, hs⟩ := Ideal.mem_span_singleton.mp hb_mem
-        have he₁_b : e₁ * b.1 = b.1 := by
+        have he₁_b : e₁ * b.val = b.val := by
           rw [hs, ← mul_assoc, he₁_sq]
         obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp he₁_mem
-        have hzero : e₁ * b.1 = 0 := by
-          rw [hr, mul_assoc, mul_comm r b.1, ← mul_assoc, hab, zero_mul]
+        have hzero : e₁ * b.val = 0 := by
+          rw [hr, mul_assoc, mul_comm r b.val, ← mul_assoc, hab, zero_mul]
         exact hb' (he₁_b.symm.trans hzero)
       have hlt_sub : (Ideal.span {e₁} : Ideal Q).restrictScalars (ZMod p) <
           (Ideal.span {e} : Ideal Q).restrictScalars (ZMod p) := by
         refine lt_of_le_of_ne hle_e fun h ↦ ?_
-        have hb_sub : b.1 ∈ (Ideal.span {e} : Ideal Q).restrictScalars (ZMod p) := b.2
+        have hb_sub : b.val ∈ (Ideal.span {e} : Ideal Q).restrictScalars (ZMod p) := b.property
         rw [← h] at hb_sub
         exact hb_not hb_sub
       have : Module.Finite (ZMod p) Q := Module.Finite.of_finite

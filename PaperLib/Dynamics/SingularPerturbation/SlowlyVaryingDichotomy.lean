@@ -220,7 +220,7 @@ theorem exists_contDiff_top_approx_on_compact {Ef Es : Type*}
       ∀ y ∈ Metric.ball (x : Es) (2 * r), ‖h0 y - h0 x‖ ≤ δ₀ := by
     intro x
     obtain ⟨r₂, hr₂_pos, hr₂_bd⟩ := Metric.continuousAt_iff.1
-      (hh0.continuousAt (hUs.mem_nhds (hKUs x.2))) δ₀ hδ₀
+      (hh0.continuousAt (hUs.mem_nhds (hKUs x.property))) δ₀ hδ₀
     refine ⟨r₂ / 3, by positivity, fun y hy ↦ ?_⟩
     have hlt : dist y x < r₂ := lt_of_lt_of_le (Metric.mem_ball.1 hy) (by linarith)
     simpa only [dist_eq_norm] using (hr₂_bd hlt).le
@@ -317,7 +317,7 @@ theorem exists_precompact_cutoff_and_smooth_approx {Ef Es : Type*}
   classical
   have hrad_loc : ∀ x : Ks, ∃ r : ℝ, 0 < r ∧ Metric.closedBall (x : Es) (3 * r) ⊆ Us := by
     intro x
-    obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ := Metric.isOpen_iff.1 hUs x (hKs_sub x.2)
+    obtain ⟨r₀, hr₀_pos, hr₀_sub⟩ := Metric.isOpen_iff.1 hUs x (hKs_sub x.property)
     refine ⟨r₀ / 4, by positivity, fun y hy ↦ hr₀_sub (Metric.mem_ball.2 ?_)⟩
     linarith [Metric.mem_closedBall.1 hy]
   choose r hr_pos hr_sub using hrad_loc
@@ -360,7 +360,7 @@ theorem exists_precompact_cutoff_and_smooth_approx {Ef Es : Type*}
       exact hmem
     · have hrad_f : ∀ z : K_img, ∃ ρ : ℝ, 0 < ρ ∧ Metric.closedBall (z : Ef) (2 * ρ) ⊆ Uf := by
         intro z
-        rcases z.2 with ⟨y, hy, hzy⟩
+        rcases z.property with ⟨y, hy, hzy⟩
         obtain ⟨ρ₀, hρ₀_pos, hρ₀_sub⟩ := Metric.isOpen_iff.1 hUf z (hzy ▸ hh0_mem y (hcl_Ws_Us hy))
         refine ⟨ρ₀ / 3, by positivity, fun w hw ↦ hρ₀_sub (Metric.mem_ball.2 ?_)⟩
         linarith [Metric.mem_closedBall.1 hw]
@@ -498,10 +498,10 @@ private lemma exists_uniform_autonomous_green_on_compact {Ef Es : Type*}
             (∀ τ : ℝ, HasDerivAt z (L y (z τ) + ξ τ) τ) ↔ z = G_y ξ) := by
     intro x
     obtain ⟨Ps, α, Kh, hα, hKh, _, hcomm, hs, hu⟩ :=
-      exists_hyperbolicDichotomy_of_complexifiedSpectrum_re_ne_zero (L x) (hspec x x.2)
+      exists_hyperbolicDichotomy_of_complexifiedSpectrum_re_ne_zero (L x) (hspec x x.property)
     let M₁ : ℝ := max (4 * Kh / α) 1
     have hM₁_pos : 0 < M₁ := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-    obtain ⟨ρ, hρ_pos, hρ_bd⟩ := Metric.continuousWithinAt_iff.1 (hL_cont x x.2)
+    obtain ⟨ρ, hρ_pos, hρ_bd⟩ := Metric.continuousWithinAt_iff.1 (hL_cont x x.property)
       (1 / (2 * M₁)) (by positivity)
     refine ⟨Metric.ball (x : Es) ρ, α / 2, 2 * M₁, Metric.isOpen_ball,
       Metric.mem_ball_self hρ_pos, half_pos hα, by linarith [le_max_right (4 * Kh / α) 1],

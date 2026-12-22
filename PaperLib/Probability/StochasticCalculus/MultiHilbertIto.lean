@@ -2,6 +2,8 @@ module
 
 public import PaperLib.Probability.StochasticCalculus.HilbertBanachIto
 
+import PaperLib.Probability.StochasticCalculus.MultiMartingaleRepresentationExt
+
 /-!
 # Multidimensional Separable Hilbert-Space Brownian Itô Integrals and Martingale Representation
 
@@ -28,6 +30,11 @@ and uniqueness of the initial vector and predictable integrand
   `.exists_multiHilbertBrownianIntegrable_martingale_ae_eq`
 * `ProbabilityTheory.IsFilteredIndepPreBrownian`
   `.eq_and_ae_eq_of_const_add_multiHilbertIto_ae_eq`
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -248,7 +255,7 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
   obtain ⟨S, hS_mono, hS_cov⟩ := exists_finset_exhaustion_multi w
   let M_coord (k : w) (t : ℝ≥0) (ω : Ω) : ℝ := ⟪b k, M t ω⟫_ℝ
   have hM_coord_mart (k : w) : Martingale (M_coord k) ℱ P := by
-    refine ⟨fun t ↦ ?_, fun s t hst ↦ ?_⟩
+    refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
     · simpa only [M_coord, innerSL_apply_apply] using
         (innerSL ℝ (b k)).continuous.comp_stronglyMeasurable (hM.stronglyAdapted t)
     · have hce_L := (innerSL ℝ (b k)).comp_condExp_comm (hM.integrable t) (m := ℱ s)
@@ -261,7 +268,7 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
   have hM_coord_memLp (k : w) : MemLp (M_coord k T) 2 P :=
     hMT2.continuousLinearMap_comp (innerSL ℝ (b k))
   have hcoord_repr (k : w) :=
-    hB.exists_brownianIntegrable_martingale_ae_eq_indepMultiIto hc hmeas hnat
+    hB.exists_brownianIntegrable_martingale_ae_eq hc hmeas hnat
       (hM_coord_mart k) (hM_coord_memLp k)
   choose g hg_bi hg_zero hg_ae using hcoord_repr
   let μT : Measure (ℝ≥0 × Ω) := (timeMeasure T).prod P
@@ -272,13 +279,16 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
     simpa only [M_coord, innerSL_apply_apply] using hcomm
   have hE_le_coord (k : w) :
       ∑ i : ι, ∫ p, (g k i p.1 p.2) ^ 2 ∂μT = ∫ ω, ⟪b k, ΔM ω⟫_ℝ ^ 2 ∂P := by
-    rw [← hB.integral_sq_indepMultiIto_eq_sum hc (hg_bi k) T]
-    refine integral_congr_ae ((hg_ae k T le_rfl).mono fun ω hω ↦ ?_)
-    dsimp only [M_coord, ΔM] at hω ⊢
-    rw [hmean_k k] at hω
-    have hdiff : indepMultiIto hB (g k) T ω = ⟪b k, M T ω⟫_ℝ - ⟪b k, ∫ ω', M 0 ω' ∂P⟫_ℝ := by
-      linarith [hω]
-    rw [inner_sub_right, hdiff]
+    have hmean_T : ∫ ω', M_coord k T ω' ∂P = ∫ ω', M_coord k 0 ω' ∂P := by
+      have hset := (hM_coord_mart k).setIntegral_eq (zero_le : (0 : ℝ≥0) ≤ T) MeasurableSet.univ
+      simpa only [Measure.restrict_univ] using hset.symm
+    have hrepr : M_coord k T =ᵐ[P]
+        fun ω ↦ (∫ ω', M_coord k T ω' ∂P) + indepMultiIto hB (g k) T ω := by
+      simpa only [hmean_T] using hg_ae k T le_rfl
+    rw [← hB.integral_sq_sub_integral_eq_of_repr hc (hg_bi k) hrepr]
+    refine integral_congr_ae (Eventually.of_forall fun ω ↦ ?_)
+    dsimp only [M_coord, ΔM]
+    rw [hmean_T, hmean_k k, inner_sub_right]
   have hsum_g_le (i : ι) (s : Finset w) :
       ∑ k ∈ s, ∫ p, (g k i p.1 p.2) ^ 2 ∂μT ≤ ∫ ω, ‖ΔM ω‖ ^ 2 ∂P := by
     have h1 : ∑ k ∈ s, ∫ p, (g k i p.1 p.2) ^ 2 ∂μT ≤
@@ -326,7 +336,7 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
     simp_rw [real_inner_comm (ΔM ω)]
     have hsumm : Summable (fun k : w ↦ ⟪b k, ΔM ω⟫_ℝ ^ 2) := by
       have hm2 := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp
-        (b.repr (ΔM ω)).2
+        (b.repr (ΔM ω)).memℓp
       simpa [ENNReal.toReal_ofNat, Real.norm_eq_abs, sq_abs, b.repr_apply_apply] using hm2
     simp_rw [real_inner_comm (ΔM ω)] at hsumm
     exact Summable.sum_le_tsum s (fun k _ ↦ sq_nonneg _) hsumm
@@ -340,8 +350,7 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
     have h_eq_k (k : w) : ∫⁻ p, ENNReal.ofReal ((g k i p.1 p.2) ^ 2) ∂μT =
         ENNReal.ofReal (∫ p, (g k i p.1 p.2) ^ 2 ∂μT) := by
       have hint_k : Integrable (fun p : ℝ≥0 × Ω ↦ (g k i p.1 p.2) ^ 2) μT := by
-        have hm : MemLp (Function.uncurry (g k i)) 2 μT := by
-          simpa [μT, NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def] using (hg_bi k i).memLp T
+        have hm : MemLp (Function.uncurry (g k i)) 2 μT := (hg_bi k i).memLp_timeMeasure T
         simpa [Function.uncurry_def, Real.norm_eq_abs, sq_abs] using hm.integrable_sq
       rw [ofReal_integral_eq_lintegral_ofReal hint_k (Eventually.of_forall fun _ ↦ sq_nonneg _)]
     simp_rw [h_eq_k]
@@ -408,7 +417,7 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
       ⟪b k, Z i s ω⟫_ℝ = if Good i s ω then g k i s ω else 0 := by
     dsimp only [Z]
     split_ifs with h
-    · rw [← b.repr_apply_apply, b.repr.apply_symm_apply]
+    · rw [← b.repr_apply_apply, b.repr.apply_symm_apply, lp.coe_mk]
     · simp
   have hS_tendsto : Tendsto S atTop atTop := by
     rw [Filter.tendsto_atTop_atTop]
@@ -434,7 +443,7 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
     · have hrepr := b.hasSum_repr (b.repr.symm ⟨fun k ↦ g k i p.1 p.2,
         (memℓp_gen_iff hp2_pos).mpr
           (by simpa [ENNReal.toReal_ofNat, Real.norm_eq_abs, sq_abs] using h.2)⟩)
-      simp only [b.repr.apply_symm_apply] at hrepr
+      simp only [b.repr.apply_symm_apply, lp.coe_mk] at hrepr
       simpa only [Function.comp_def] using hrepr.comp hS_tendsto
     · exact tendsto_const_nhds
   have hZ_norm_sq (i : ι) (s : ℝ≥0) (ω : Ω) :
@@ -458,10 +467,8 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
     let μT' : Measure (ℝ≥0 × Ω) := (timeMeasure T').prod P
     have haesm : AEStronglyMeasurable (Function.uncurry (Z i)) μT' :=
       ((hZ_pred i).mono ℱ.predictable_le_prod).aestronglyMeasurable
-    change eLpNorm (Function.uncurry (Z i)) 2 μT' < ∞
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top haesm]
+    rw [memLp_iff_lintegral_rpow_eNorm_lt_top two_ne_zero ENNReal.ofNat_ne_top haesm]
     simp only [ENNReal.toReal_ofNat]
-    refine ENNReal.rpow_lt_top_of_nonneg (by norm_num) ?_
     have h_le_T' : ∫⁻ p, ‖Function.uncurry (Z i) p‖ₑ ^ (2 : ℝ) ∂μT' ≤
         ∫⁻ p, (∑' k : w, ENNReal.ofReal ((g k i p.1 p.2) ^ 2)) ∂μT := by
       have h1 : ∫⁻ p, ‖Function.uncurry (Z i) p‖ₑ ^ (2 : ℝ) ∂μT' ≤
@@ -492,7 +499,7 @@ theorem IsFilteredIndepPreBrownian.exists_multiHilbertBrownianIntegrable_marting
       rw [timeMeasure_def, timeMeasure_def, Measure.restrict_restrict measurableSet_Iic]
       exact Measure.restrict_mono (s := Iic T ∩ Ioc 0 T') (s' := Ioc 0 T)
         (fun _ ht ↦ ⟨ht.2.1, ht.1⟩) le_rfl
-    exact (lt_of_le_of_lt h_le_T' (htsum_enn_lt_top i)).ne
+    exact lt_of_le_of_lt h_le_T' (htsum_enn_lt_top i)
   refine ⟨Z, hZ_bi, fun i t ω ht ↦ ?_, fun t ht ↦ ?_⟩
   · dsimp only [Z]
     rw [dite_eq_right]
@@ -575,14 +582,38 @@ theorem IsFilteredIndepPreBrownian.eq_and_ae_eq_of_const_add_multiHilbertIto_ae_
   have hcoord (k : w) : ⟪b k, c₁⟫_ℝ = ⟪b k, c₂⟫_ℝ ∧
       ∀ i, Function.uncurry (fun s ω ↦ ⟪Z₁ i s ω, b k⟫_ℝ) =ᵐ[(timeMeasure T).prod P]
         Function.uncurry (fun s ω ↦ ⟪Z₂ i s ω, b k⟫_ℝ) := by
-    refine hB.eq_and_ae_eq_of_const_add_indepMultiIto_ae_eq hc
-      (fun i ↦ (hZ₁ i).coord (b k)) (fun i ↦ (hZ₂ i).coord (b k)) ?_
-    filter_upwards [heq, hB.inner_multiHilbertIto_ae_eq hc hZ₁ (b k) T,
-      hB.inner_multiHilbertIto_ae_eq hc hZ₂ (b k) T] with ω h1 h2 h3
-    have h1' := congrArg (fun x ↦ ⟪x, b k⟫_ℝ) h1
-    rw [inner_add_left, inner_add_left, real_inner_comm (b k) c₁, real_inner_comm (b k) c₂,
-      h2, h3] at h1'
-    exact h1'
+    let Z₁k : ι → ℝ≥0 → Ω → ℝ := fun i s ω ↦ ⟪Z₁ i s ω, b k⟫_ℝ
+    let Z₂k : ι → ℝ≥0 → Ω → ℝ := fun i s ω ↦ ⟪Z₂ i s ω, b k⟫_ℝ
+    have hZ₁k : ∀ i, BrownianIntegrable ℱ P (Z₁k i) := fun i ↦ (hZ₁ i).coord (b k)
+    have hZ₂k : ∀ i, BrownianIntegrable ℱ P (Z₂k i) := fun i ↦ (hZ₂ i).coord (b k)
+    have hEq_k : (fun ω ↦ ⟪b k, c₁⟫_ℝ + indepMultiIto hB Z₁k T ω) =ᵐ[P]
+        fun ω ↦ ⟪b k, c₂⟫_ℝ + indepMultiIto hB Z₂k T ω := by
+      filter_upwards [heq, hB.inner_multiHilbertIto_ae_eq hc hZ₁ (b k) T,
+        hB.inner_multiHilbertIto_ae_eq hc hZ₂ (b k) T] with ω h1 h2 h3
+      have h1' := congrArg (fun x ↦ ⟪x, b k⟫_ℝ) h1
+      rw [inner_add_left, inner_add_left, real_inner_comm (b k) c₁, real_inner_comm (b k) c₂,
+        h2, h3] at h1'
+      exact h1'
+    have hInt₁ : ∫ ω, (⟪b k, c₁⟫_ℝ + indepMultiIto hB Z₁k T ω) ∂P = ⟪b k, c₁⟫_ℝ := by
+      rw [integral_add (integrable_const _)
+          ((hB.memLp_indepMultiIto hc hZ₁k T).integrable one_le_two),
+        integral_const, probReal_univ, smul_eq_mul, one_mul,
+        hB.integral_indepMultiIto_eq_zero hc hZ₁k T, add_zero]
+    have hInt₂ : ∫ ω, (⟪b k, c₂⟫_ℝ + indepMultiIto hB Z₂k T ω) ∂P = ⟪b k, c₂⟫_ℝ := by
+      rw [integral_add (integrable_const _)
+          ((hB.memLp_indepMultiIto hc hZ₂k T).integrable one_le_two),
+        integral_const, probReal_univ, smul_eq_mul, one_mul,
+        hB.integral_indepMultiIto_eq_zero hc hZ₂k T, add_zero]
+    have hc_eq : ⟪b k, c₁⟫_ℝ = ⟪b k, c₂⟫_ℝ := by
+      rw [← hInt₁, integral_congr_ae hEq_k, hInt₂]
+    let ξ (ω : Ω) : ℝ := ⟪b k, c₁⟫_ℝ + indepMultiIto hB Z₁k T ω
+    have hrepr₁ : ξ =ᵐ[P] fun ω ↦ (∫ ω', ξ ω' ∂P) + indepMultiIto hB Z₁k T ω :=
+      Eventually.of_forall fun ω ↦ by dsimp only [ξ]; rw [hInt₁]
+    have hrepr₂ : ξ =ᵐ[P] fun ω ↦ (∫ ω', ξ ω' ∂P) + indepMultiIto hB Z₂k T ω :=
+      hEq_k.mono fun ω hω ↦ by rw [hInt₁, hc_eq]; exact hω
+    exact ⟨hc_eq, fun i ↦
+      (hB.multiMartingaleReprIntegrand_ae_eq_of_repr hc hZ₁k hrepr₁ i).symm.trans
+        (hB.multiMartingaleReprIntegrand_ae_eq_of_repr hc hZ₂k hrepr₂ i)⟩
   refine ⟨?_, fun i ↦ ?_⟩
   · apply b.repr.injective
     ext k

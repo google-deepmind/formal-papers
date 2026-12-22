@@ -36,6 +36,11 @@ flat-window Rayleigh bound `x₁ / n ≤ Real.lp1Arg q (t / n) + 5 / √n` for e
   `(x₁ - x) * g x = (v_t * b_t / q) * krawtchoukOrtho q n (t + 1) x`.
 * `Real.rayleigh_flat_window_lower_bound`, `Real.x1_div_le_lp1Arg_add_five_div_sqrt`: flat-window
   Rayleigh quotient lower bound and uniform `O(n⁻¹/²)` cutoff estimate.
+
+## References
+
+* Stefano Della Fiore, Marco Dalai, *Bounds on $k$-hash distances and rates of linear codes*,
+  arXiv:2505.05239 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

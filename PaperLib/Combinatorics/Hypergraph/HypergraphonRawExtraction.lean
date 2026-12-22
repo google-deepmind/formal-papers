@@ -28,6 +28,11 @@ subset cardinality to extract a Borel-measurable `[0, 1]`-valued raw hypergrapho
 ## Main declarations
 
 * `UniformHypergraphon.exists_raw_hypergraphon_of_tendsto_homDensity`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,7 +57,7 @@ private lemma projEmb_def {n : ℕ → ℕ} {s N : ℕ} (ι : Fin s ↪ Fin N) (
 
 private lemma internalSet_congr_set {n : ℕ → ℕ} {k : ℕ} {S₁ S₂ : Finset (Fin k)} (h : S₁ = S₂)
     (C₁ : ∀ m, Finset (S₁ → Fin (n m))) (C₂ : ∀ m, Finset (S₂ → Fin (n m)))
-    (hC : ∀ m (u : S₁ → Fin (n m)), u ∈ C₁ m ↔ (fun v : S₂ ↦ u ⟨v.1, h ▸ v.2⟩) ∈ C₂ m) :
+    (hC : ∀ m (u : S₁ → Fin (n m)), u ∈ C₁ m ↔ (fun v : S₂ ↦ u ⟨v.val, h ▸ v.property⟩) ∈ C₂ m) :
     internalSet (n := n) S₁ C₁ = internalSet (n := n) S₂ C₂ := by
   subst h; congr 1; funext m; ext u; exact hC m u
 
@@ -68,24 +73,26 @@ private lemma projEmb_preimage_internalSet {n : ℕ → ℕ} {s N : ℕ} (ι : F
   · intro hu
     rcases Finset.mem_map.mp hu with ⟨v, hv, hEq⟩
     refine Finset.mem_map.mpr ⟨v, hv, funext fun w ↦ ?_⟩
-    have h1 : v ⟨(Finset.mem_map.mp w.2).choose, (Finset.mem_map.mp w.2).choose_spec.1⟩ = u w :=
+    have h1 : v ⟨(Finset.mem_map.mp w.property).choose,
+        (Finset.mem_map.mp w.property).choose_spec.1⟩ = u w :=
       congrFun hEq w
     change v ((equivMapEmb ι T).symm w) = u w
-    have hidx : (⟨(Finset.mem_map.mp w.2).choose,
-        (Finset.mem_map.mp w.2).choose_spec.1⟩ : T) = (equivMapEmb ι T).symm w := by
+    have hidx : (⟨(Finset.mem_map.mp w.property).choose,
+        (Finset.mem_map.mp w.property).choose_spec.1⟩ : T) = (equivMapEmb ι T).symm w := by
       apply Subtype.ext; apply ι.injective
-      exact (Finset.mem_map.mp w.2).choose_spec.2.trans
+      exact (Finset.mem_map.mp w.property).choose_spec.2.trans
         (congrArg Subtype.val ((equivMapEmb ι T).apply_symm_apply w)).symm
     rw [← hidx]; exact h1
   · intro hu
     rcases Finset.mem_map.mp hu with ⟨v, hv, hEq⟩
     refine Finset.mem_map.mpr ⟨v, hv, funext fun w ↦ ?_⟩
     have h1 : v ((equivMapEmb ι T).symm w) = u w := congrFun hEq w
-    change v ⟨(Finset.mem_map.mp w.2).choose, (Finset.mem_map.mp w.2).choose_spec.1⟩ = u w
-    have hidx : (⟨(Finset.mem_map.mp w.2).choose,
-        (Finset.mem_map.mp w.2).choose_spec.1⟩ : T) = (equivMapEmb ι T).symm w := by
+    change v ⟨(Finset.mem_map.mp w.property).choose,
+        (Finset.mem_map.mp w.property).choose_spec.1⟩ = u w
+    have hidx : (⟨(Finset.mem_map.mp w.property).choose,
+        (Finset.mem_map.mp w.property).choose_spec.1⟩ : T) = (equivMapEmb ι T).symm w := by
       apply Subtype.ext; apply ι.injective
-      exact (Finset.mem_map.mp w.2).choose_spec.2.trans
+      exact (Finset.mem_map.mp w.property).choose_spec.2.trans
         (congrArg Subtype.val ((equivMapEmb ι T).apply_symm_apply w)).symm
     rw [hidx]; exact h1
 
@@ -145,8 +152,8 @@ private lemma mapCEmb_pullFinset_symm_emb {n : ℕ → ℕ} {s N r : ℕ} (ι : 
       ((Fintype.card_coe (mapEmb ι T)).trans ((card_mapEmb ι T).trans hT))).symm
   let σ : Equiv.Perm (Fin r) := φ₁.trans (ψ.trans φ₂.symm)
   simp only [mapCEmb_def, Finset.mem_map, Equiv.coe_toEmbedding, mem_pullFinset_iff]
-  have hEq_perm : (fun i : FullIdx r ↦ u (ψ (φ₁ i.1))) =
-      permFullTuple σ (fun i : FullIdx r ↦ u (φ₂ i.1)) := funext fun i ↦ by
+  have hEq_perm : (fun i : FullIdx r ↦ u (ψ (φ₁ i.val))) =
+      permFullTuple σ (fun i : FullIdx r ↦ u (φ₂ i.val)) := funext fun i ↦ by
     simp only [permFullTuple_apply, σ, Equiv.trans_apply, Equiv.apply_symm_apply]
   refine ⟨fun ⟨v, hv, hEq⟩ ↦ ?_, fun hu ↦ ⟨fun t : T ↦ u (ψ t), ?_, ?_⟩⟩
   · have hv' : v = fun t : T ↦ u (ψ t) := funext fun t ↦ by
@@ -264,7 +271,7 @@ private lemma symmBitFamily_indep_of_full {n : ℕ → ℕ} (hn : ∀ m, 0 < n m
   have hmap_full : mapEmb ι (FullIdx s) = B := by
     ext v; simp only [mapEmb_def, FullIdx_def, Finset.mem_map, Finset.mem_univ, true_and, ι,
       Function.Embedding.trans_apply, Function.Embedding.coe_subtype]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((B.orderIsoOfFin hB) i).2,
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((B.orderIsoOfFin hB) i).property,
       fun hv ↦ ⟨(B.orderIsoOfFin hB).symm ⟨v, hv⟩,
         congrArg Subtype.val ((B.orderIsoOfFin hB).apply_symm_apply ⟨v, hv⟩)⟩⟩
   have hRV_eq : β.toRV hB = β.toRV (card_fullIdx s) ∘ projEmb ι := by
@@ -342,13 +349,13 @@ private lemma symmUniformRV_projEmb {n : ℕ → ℕ} {s N k₁ k₂ : ℕ}
     (βOf : ∀ r : ℕ, 1 ≤ r → SymmBitFamily n r)
     (ι : Fin s ↪ Fin N)
     (B₁ : BoundedSubIdx (Fin s) (k₁ - 1)) (B₂ : BoundedSubIdx (Fin N) (k₂ - 1))
-    (hEq : mapEmb ι B₁.1 = B₂.1) (x : LoebSpace n N) :
+    (hEq : mapEmb ι B₁.val = B₂.val) (x : LoebSpace n N) :
     symmUniformRV βOf B₁ (projEmb ι x) = symmUniformRV βOf B₂ x := by
   rw [symmUniformRV_apply, symmUniformRV_apply,
-    symmBitFamily_toRV_projEmb (βOf #B₁.1 B₁.2.1) ι B₁.1 rfl x]
-  have hs : #B₁.1 = #B₂.1 := by rw [← hEq, card_mapEmb]
-  have hfn := symmBitFamily_toRV_family_eq βOf B₁.2.1 B₂.2.1 hs
-    (B₁ := mapEmb ι B₁.1) (B₂ := B₂.1) ((card_mapEmb ι B₁.1).trans rfl) rfl hEq
+    symmBitFamily_toRV_projEmb (βOf #B₁.val B₁.property.1) ι B₁.val rfl x]
+  have hs : #B₁.val = #B₂.val := by rw [← hEq, card_mapEmb]
+  have hfn := symmBitFamily_toRV_family_eq βOf B₁.property.1 B₂.property.1 hs
+    (B₁ := mapEmb ι B₁.val) (B₂ := B₂.val) ((card_mapEmb ι B₁.val).trans rfl) rfl hEq
   exact congrFun hfn x
 
 private lemma projEmb_preimage_edgeTuples {n : ℕ → ℕ} {k r : ℕ}
@@ -360,22 +367,22 @@ private lemma projEmb_preimage_edgeTuples {n : ℕ → ℕ} {k r : ℕ}
   refine internalSet_congr_set hmape _ _ fun m u ↦ ?_
   simp only [mapCEmb_def, edgeTuples_def, edgeSubTuples_def, Finset.mem_map,
     Equiv.coe_toEmbedding, Finset.mem_filter, Finset.mem_univ, true_and]
-  have hmem_e : ∀ i : FullIdx k, (equivMapEmb ι (FullIdx k) i).1 ∈ e := fun i ↦
-    hmape ▸ (equivMapEmb ι (FullIdx k) i).2
+  have hmem_e : ∀ i : FullIdx k, (equivMapEmb ι (FullIdx k) i).val ∈ e := fun i ↦
+    hmape ▸ (equivMapEmb ι (FullIdx k) i).property
   refine ⟨fun ⟨v, hv, hEq⟩ ↦ ?_, fun hu ↦ ?_⟩
-  · have himg : Finset.univ.image (fun w : e ↦ u ⟨w.1, hmape.symm ▸ w.2⟩) =
+  · have himg : Finset.univ.image (fun w : e ↦ u ⟨w.val, hmape.symm ▸ w.property⟩) =
         Finset.univ.image v := by
       ext a; simp only [Finset.mem_image, Finset.mem_univ, true_and]
       refine ⟨fun ⟨w, hwa⟩ ↦ ?_, fun ⟨i, hia⟩ ↦
-        ⟨⟨(equivMapEmb ι (FullIdx k) i).1, hmem_e i⟩, ?_⟩⟩
-      · let i := (equivMapEmb ι (FullIdx k)).symm ⟨w.1, hmape.symm ▸ w.2⟩
+        ⟨⟨(equivMapEmb ι (FullIdx k) i).val, hmem_e i⟩, ?_⟩⟩
+      · let i := (equivMapEmb ι (FullIdx k)).symm ⟨w.val, hmape.symm ▸ w.property⟩
         refine ⟨i, ?_⟩
         have h1 := congrFun hEq (equivMapEmb ι (FullIdx k) i)
         simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.comp_apply, id_eq,
           Equiv.symm_apply_apply] at h1
-        have hw_eq : (equivMapEmb ι (FullIdx k) i).1 = w.1 :=
+        have hw_eq : (equivMapEmb ι (FullIdx k) i).val = w.val :=
           congrArg Subtype.val ((equivMapEmb ι (FullIdx k)).apply_symm_apply
-            ⟨w.1, hmape.symm ▸ w.2⟩)
+            ⟨w.val, hmape.symm ▸ w.property⟩)
         exact h1.trans (by convert hwa using 2; exact Subtype.ext hw_eq)
       · have h1 := congrFun hEq (equivMapEmb ι (FullIdx k) i)
         simp only [Equiv.arrowCongr_apply, Equiv.coe_refl, Function.comp_apply, id_eq,
@@ -383,16 +390,16 @@ private lemma projEmb_preimage_edgeTuples {n : ℕ → ℕ} {k r : ℕ}
         exact h1.symm.trans hia
     rwa [himg]
   · refine ⟨fun i : FullIdx k ↦
-      u ⟨(equivMapEmb ι (FullIdx k) i).1, (equivMapEmb ι (FullIdx k) i).2⟩, ?_, ?_⟩
+      u ⟨(equivMapEmb ι (FullIdx k) i).val, (equivMapEmb ι (FullIdx k) i).property⟩, ?_, ?_⟩
     · have himg : Finset.univ.image
           (fun i : FullIdx k ↦
-            u ⟨(equivMapEmb ι (FullIdx k) i).1, (equivMapEmb ι (FullIdx k) i).2⟩) =
-          Finset.univ.image (fun w : e ↦ u ⟨w.1, hmape.symm ▸ w.2⟩) := by
+            u ⟨(equivMapEmb ι (FullIdx k) i).val, (equivMapEmb ι (FullIdx k) i).property⟩) =
+          Finset.univ.image (fun w : e ↦ u ⟨w.val, hmape.symm ▸ w.property⟩) := by
         ext a; simp only [Finset.mem_image, Finset.mem_univ, true_and]
-        exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨(equivMapEmb ι (FullIdx k) i).1, hmem_e i⟩, hi⟩,
-          fun ⟨w, hw⟩ ↦ ⟨(equivMapEmb ι (FullIdx k)).symm ⟨w.1, hmape.symm ▸ w.2⟩, by
+        exact ⟨fun ⟨i, hi⟩ ↦ ⟨⟨(equivMapEmb ι (FullIdx k) i).val, hmem_e i⟩, hi⟩,
+          fun ⟨w, hw⟩ ↦ ⟨(equivMapEmb ι (FullIdx k)).symm ⟨w.val, hmape.symm ▸ w.property⟩, by
             have h1 := congrArg Subtype.val ((equivMapEmb ι (FullIdx k)).apply_symm_apply
-              ⟨w.1, hmape.symm ▸ w.2⟩)
+              ⟨w.val, hmape.symm ▸ w.property⟩)
             convert hw using 2; exact Subtype.ext h1⟩⟩
       rwa [himg]
     · funext w
@@ -425,7 +432,7 @@ private lemma raw_hypergraphon_edge_condExp {n : ℕ → ℕ} (hn : ∀ m, 0 < n
   have hmape : mapEmb ιe (FullIdx k) = e := by
     ext v; simp only [mapEmb_def, FullIdx_def, Finset.mem_map, Finset.mem_univ, true_and, ιe,
       Function.Embedding.trans_apply, Equiv.coe_toEmbedding, Function.Embedding.coe_subtype]
-    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φe i).2,
+    exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (φe i).property,
       fun hv ↦ ⟨φe.symm ⟨v, hv⟩, congrArg Subtype.val (φe.apply_symm_apply ⟨v, hv⟩)⟩⟩
   have hmpe := measurePreserving_projEmb hn ιe
   have hrest_eq : ∀ z : LoebSpace n r,
@@ -433,31 +440,31 @@ private lemma raw_hypergraphon_edge_condExp {n : ℕ → ℕ} (hn : ∀ m, 0 < n
         fun B : ProperSubIdx k ↦ symmUniformRV βOf B (projEmb ιe z) := by
     intro z; ext B
     exact (symmUniformRV_projEmb βOf ιe B
-      ⟨B.1.map (φe.toEmbedding.trans (Function.Embedding.subtype _)), by simpa using B.2⟩
+      ⟨B.val.map (φe.toEmbedding.trans (Function.Embedding.subtype _)), by simpa using B.property⟩
       rfl z).symm
   have hedge_pre : projEmb ιe ⁻¹' internalSet (n := n) (FullIdx k) (edgeTuples G) =
       internalSet (n := n) e (edgeSubTuples G e) :=
     projEmb_preimage_edgeTuples G ιe e hmape
   let Φr_sub : LoebSpace n r → (BoundedSubIdx (Fin r) (k - 1) → ℝ) := fun z B ↦
-    if B.1 ⊂ e then symmUniformRV βOf B z else 0
+    if B.val ⊂ e then symmUniformRV βOf B z else 0
   have hΦr_sub_meas : Measurable[loebLower n r e] Φr_sub :=
     @Measurable.of_eval _ _ _ (loebLower n r e) _ _ fun B ↦ by
       dsimp only [Φr_sub]; split_ifs with hBe
-      · exact ((βOf #B.1 B.2.1).measurable_toRV rfl).mono (loebSub_le_loebLower hBe) le_rfl
+      · exact ((βOf #B.val B.property.1).measurable_toRV rfl).mono (loebSub_le_loebLower hBe) le_rfl
       · exact measurable_const
   have hrest_sub : ∀ z : LoebSpace n r,
       restrictEdge e φe (fun B : BoundedSubIdx (Fin r) (k - 1) ↦ symmUniformRV βOf B z) =
         restrictEdge e φe (Φr_sub z) := by
     intro z; ext B
     dsimp only [restrictEdge_apply, Φr_sub]
-    have hsub_e : B.1.map (φe.toEmbedding.trans (Function.Embedding.subtype _)) ⊂ e := by
+    have hsub_e : B.val.map (φe.toEmbedding.trans (Function.Embedding.subtype _)) ⊂ e := by
       rw [Finset.ssubset_iff_subset_ne]
       refine ⟨fun v hv ↦ ?_, fun hEq ↦ ?_⟩
       · rcases Finset.mem_map.mp hv with ⟨i, _, rfl⟩
-        exact (φe i).2
+        exact (φe i).property
       · have hcard := congrArg Finset.card hEq
         rw [Finset.card_map, he] at hcard
-        have := B.2.2; omega
+        have := B.property.2; omega
     split_ifs; rfl
   have hL_meas : Measurable[loebLower n r e]
       (fun z : LoebSpace n r ↦
@@ -495,7 +502,7 @@ private lemma raw_hypergraphon_edge_condExp {n : ℕ → ℕ} (hn : ∀ m, 0 < n
     have hΦk_m : Measurable fun x : LoebSpace n k ↦
         fun B : ProperSubIdx k ↦ symmUniformRV βOf B x :=
       Measurable.of_eval fun B ↦
-        ((βOf #B.1 B.2.1).measurable_toRV rfl).mono (loebSub_le n k B.1) le_rfl
+        ((βOf #B.val B.property.1).measurable_toRV rfl).mono (loebSub_le n k B.val) le_rfl
     rw [← integral_indicator hA_amb, ← integral_indicator hA₀_amb]
     conv_rhs => dsimp only [μk]; rw [← hmpe.map_eq]
     rw [integral_map hmpe.measurable.aemeasurable
@@ -652,11 +659,11 @@ private lemma raw_hypergraphon_perm_ae {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {
       ((integrable_const (1 : ℝ)).indicator hE_amb) hB_low
   let Φk : LoebSpace n k → (ProperSubIdx k → ℝ) := fun x B ↦ symmUniformRV βOf B x
   have hΦk_meas : Measurable Φk := Measurable.of_eval fun B ↦
-    ((βOf #B.1 B.2.1).measurable_toRV rfl).mono (loebSub_le n k B.1) le_rfl
+    ((βOf #B.val B.property.1).measurable_toRV rfl).mono (loebSub_le n k B.val) le_rfl
   have hΦk_perm : ∀ x : LoebSpace n k, Φk (projEmb ι_σ x) = permAct σ (Φk x) := by
     intro x; ext B
     dsimp only [Φk, permAct_apply]
-    exact symmUniformRV_projEmb βOf ι_σ B ⟨B.1.map σ.toEmbedding, by simpa using B.2⟩ rfl x
+    exact symmUniformRV_projEmb βOf ι_σ B ⟨B.val.map σ.toEmbedding, by simpa using B.property⟩ rfl x
   have hΨ_ae_loeb : ∀ᵐ x ∂μk, Ψ (permAct σ (Φk x)) = Ψ (Φk x) := by
     filter_upwards [hmp_σ.quasiMeasurePreserving.ae_eq_comp hΨ_k_ae, hfe_inv, hΨ_k_ae] with
       x h1 h2 h3
@@ -699,7 +706,8 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
   obtain ⟨𝒞Of, h𝒞_symm, _, ⟨h_edge, hh_edge_meas, hh_edge_ae⟩, hCDF⟩ :=
     exists_symm_coded_hierarchy hn hgrow hk G
   let Y : LowerIdx k k → LoebSpace n k → ℝ := fun d ↦
-    symmCodeRV (𝒞Of #d.1 (Finset.card_pos.mpr d.2.1) (by have := d.2.2; omega)) d.1 rfl
+    symmCodeRV
+      (𝒞Of #d.val (Finset.card_pos.mpr d.property.1) (by have := d.property.2; omega)) d.val rfl
   have hstep_s : ∀ (s : ℕ) (hs1 : 1 ≤ s) (hs2 : s ≤ k - 1),
       ∃ (β : SymmBitFamily n s) (q_s : (subIdx (r := s) (FullIdx s) → ℝ) → ℝ → ℝ),
         Measurable (Function.uncurry q_s) ∧
@@ -707,16 +715,16 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
           (loebMeasure n hn N).map (β.toRV hB) = unitIntervalMeasure ∧
           Indep (MeasurableSpace.comap (β.toRV hB) inferInstance)
             (loebLower n N B) (loebMeasure n hn N)) ∧
-        ∀ (d : LowerIdx k k) (hd : #d.1 = s),
+        ∀ (d : LowerIdx k k) (hd : #d.val = s),
           Y d =ᵐ[μk] fun x ↦
             q_s (fun c : subIdx (r := s) (FullIdx s) ↦
-                Y ⟨mapEmb ((d.1.orderIsoOfFin hd).toEmbedding.trans
-                      (Function.Embedding.subtype _)) c.1.1,
-                  (Finset.map_nonempty).mpr c.1.2.1,
-                  by rw [card_mapEmb]; have := c.1.2.2; omega⟩ x)
+                Y ⟨mapEmb ((d.val.orderIsoOfFin hd).toEmbedding.trans
+                      (Function.Embedding.subtype _)) c.val.val,
+                  (Finset.map_nonempty).mpr c.val.property.1,
+                  by rw [card_mapEmb]; have := c.val.property.2; omega⟩ x)
               (β.toRV hd x) := by
     intro s hs1 hs2
-    let ι₀ : Fin s ↪ Fin k := ⟨fun i ↦ ⟨i.1, by omega⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
+    let ι₀ : Fin s ↪ Fin k := ⟨fun i ↦ ⟨i.val, by omega⟩, fun a b h ↦ Fin.ext (Fin.mk.inj h)⟩
     let S₀ : Finset (Fin k) := mapEmb ι₀ (FullIdx s)
     have hS₀ : #S₀ = s := (card_mapEmb ι₀ (FullIdx s)).trans (card_fullIdx s)
     let d₀ : LowerIdx k k := ⟨S₀, by rw [← Finset.card_pos, hS₀]; omega, by omega⟩
@@ -727,8 +735,8 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
         μs[(symmCodeRV (𝒞Of s hs1 hs2) (FullIdx s) (card_fullIdx s) ⁻¹'
           Set.Iic (q : ℝ)).indicator (1 : LoebSpace n s → ℝ) | loebLower n s (FullIdx s)] =ᵐ[μs]
           fun x ↦ h_sq (fun c : subIdx (r := s) (FullIdx s) ↦
-            symmCodeRV (𝒞Of #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-              (by have := c.1.2.2; omega)) c.1.1 rfl x) := by
+            symmCodeRV (𝒞Of #c.val.val (Finset.card_pos.mpr c.val.property.1)
+              (by have := c.val.property.2; omega)) c.val.val rfl x) := by
       intro q
       obtain ⟨h_dq, hh_dq_meas, hh_dq_ae⟩ := hCDF d₀ q
       let h_dq' : (subIdx (r := k) S₀ → ℝ) → ℝ := fun w ↦ max 0 (min 1 (h_dq w))
@@ -753,7 +761,7 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
         exact (congrFun h1 x).symm
       let f_dq := μk[(Y d₀ ⁻¹' Set.Iic (q : ℝ)).indicator (1 : LoebSpace n k → ℝ) |
         loebLower n k S₀]
-      have hf_dq_ae : f_dq =ᵐ[μk] fun z ↦ h_dq' (fun c' : subIdx (r := k) S₀ ↦ Y c'.1 z) := by
+      have hf_dq_ae : f_dq =ᵐ[μk] fun z ↦ h_dq' (fun c' : subIdx (r := k) S₀ ↦ Y c'.val z) := by
         have hf0 : 0 ≤ᵐ[μk] f_dq := condExp_nonneg (Eventually.of_forall fun _ ↦
           Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _)
         have hf1 : f_dq ≤ᵐ[μk] (1 : LoebSpace n k → ℝ) := by
@@ -765,32 +773,33 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
             change μk[fun _ : LoebSpace n k ↦ (1 : ℝ) | loebLower n k S₀] z ≤ 1
             rw [condExp_const (loebLower_le n k S₀) (1 : ℝ)])
         filter_upwards [hh_dq_ae, hf0, hf1] with z hzq hz0 hz1
-        have hz_eq : h_dq (fun c ↦ Y c.1 z) = f_dq z := hzq.symm
-        change f_dq z = max 0 (min 1 (h_dq (fun c ↦ Y c.1 z)))
+        have hz_eq : h_dq (fun c ↦ Y c.val z) = f_dq z := hzq.symm
+        change f_dq z = max 0 (min 1 (h_dq (fun c ↦ Y c.val z)))
         have hz0' : (0 : ℝ) ≤ f_dq z := hz0
         have hz1' : f_dq z ≤ 1 := hz1
         rw [hz_eq, min_eq_right hz1', max_eq_right hz0']
       let pullC : subIdx (r := k) S₀ → subIdx (r := s) (FullIdx s) := fun c' ↦
-        let U : Finset (Fin s) := (FullIdx s).filter fun i ↦ ι₀ i ∈ c'.1.1
+        let U : Finset (Fin s) := (FullIdx s).filter fun i ↦ ι₀ i ∈ c'.val.val
         have hU_ne : U.Nonempty := by
-          rcases c'.1.2.1 with ⟨w, hw⟩
-          rcases Finset.mem_map.mp ((Finset.mem_filter.mp c'.2).2.subset hw) with ⟨i, hi, rfl⟩
+          rcases c'.val.property.1 with ⟨w, hw⟩
+          rcases Finset.mem_map.mp ((Finset.mem_filter.mp c'.property).2.subset hw) with
+            ⟨i, hi, rfl⟩
           exact ⟨i, Finset.mem_filter.mpr ⟨hi, hw⟩⟩
         have hU_ssub : U ⊂ FullIdx s := by
           rw [Finset.ssubset_iff_subset_ne]
-          refine ⟨Finset.filter_subset _ _, fun hEq ↦ (Finset.mem_filter.mp c'.2).2.ne ?_⟩
+          refine ⟨Finset.filter_subset _ _, fun hEq ↦ (Finset.mem_filter.mp c'.property).2.ne ?_⟩
           ext w
-          refine ⟨fun hw ↦ (Finset.mem_filter.mp c'.2).2.subset hw, fun hwS ↦ ?_⟩
+          refine ⟨fun hw ↦ (Finset.mem_filter.mp c'.property).2.subset hw, fun hwS ↦ ?_⟩
           rcases Finset.mem_map.mp hwS with ⟨i, hi, rfl⟩
           have hiU : i ∈ U := by rw [hEq]; exact hi
           exact (Finset.mem_filter.mp hiU).2
         ⟨⟨U, hU_ne, by have hlt := Finset.card_lt_card hU_ssub; rw [card_fullIdx] at hlt; omega⟩,
          Finset.mem_filter.mpr ⟨Finset.mem_univ _, hU_ssub⟩⟩
-      have hmap_pullC : ∀ c' : subIdx (r := k) S₀, mapEmb ι₀ (pullC c').1.1 = c'.1.1 := by
+      have hmap_pullC : ∀ c' : subIdx (r := k) S₀, mapEmb ι₀ (pullC c').val.val = c'.val.val := by
         intro c'; ext w
         simp only [pullC, mapEmb_def, Finset.mem_map, Finset.mem_filter]
         refine ⟨fun ⟨i, ⟨_, hi⟩, hwi⟩ ↦ hwi ▸ hi, fun hw ↦ ?_⟩
-        rcases Finset.mem_map.mp ((Finset.mem_filter.mp c'.2).2.subset hw) with ⟨i, hi, rfl⟩
+        rcases Finset.mem_map.mp ((Finset.mem_filter.mp c'.property).2.subset hw) with ⟨i, hi, rfl⟩
         exact ⟨i, ⟨hi, hw⟩, rfl⟩
       let h_sq : (subIdx (r := s) (FullIdx s) → ℝ) → ℝ := fun v ↦
         h_dq' (fun c' : subIdx (r := k) S₀ ↦ v (pullC c'))
@@ -802,28 +811,30 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
         exact ⟨by linarith [le_max_left (0 : ℝ) (min 1 (h_dq (fun c' ↦ v (pullC c'))))],
           max_le zero_le_one (min_le_left _ _)⟩
       let Xs_sub : LoebSpace n s → (subIdx (r := s) (FullIdx s) → ℝ) := fun x c ↦
-        symmCodeRV (𝒞Of #c.1.1 (Finset.card_pos.mpr c.1.2.1)
-          (by have := c.1.2.2; omega)) c.1.1 rfl x
+        symmCodeRV (𝒞Of #c.val.val (Finset.card_pos.mpr c.val.property.1)
+          (by have := c.val.property.2; omega)) c.val.val rfl x
       have hXs_sub_meas : Measurable[loebLower n s (FullIdx s)] Xs_sub :=
         @Measurable.of_eval _ _ _ (loebLower n s (FullIdx s)) _ _ fun c ↦
           (measurable_symmCodeRV _ _ _).mono
-            (loebSub_le_loebLower (Finset.mem_filter.mp c.2).2) le_rfl
+            (loebSub_le_loebLower (Finset.mem_filter.mp c.property).2) le_rfl
       have hcomp_Y : ∀ z : LoebSpace n k,
-          h_sq (Xs_sub (projEmb ι₀ z)) = h_dq' (fun c' : subIdx (r := k) S₀ ↦ Y c'.1 z) := by
+          h_sq (Xs_sub (projEmb ι₀ z)) = h_dq' (fun c' : subIdx (r := k) S₀ ↦ Y c'.val z) := by
         intro z; dsimp only [h_sq]; congr 1; funext c'
         dsimp only [Xs_sub, Y]
-        rw [symmCodeRV_projEmb _ (h𝒞_symm _ _ _) ι₀ (pullC c').1.1 rfl z]
-        have hm1 : 1 ≤ #(mapEmb ι₀ (pullC c').1.1) := by
-          rw [card_mapEmb]; exact Finset.card_pos.mpr (pullC c').1.2.1
-        have hm2 : #(mapEmb ι₀ (pullC c').1.1) ≤ k - 1 := by
-          rw [card_mapEmb]; have := (pullC c').1.2.2; omega
+        rw [symmCodeRV_projEmb _ (h𝒞_symm _ _ _) ι₀ (pullC c').val.val rfl z]
+        have hm1 : 1 ≤ #(mapEmb ι₀ (pullC c').val.val) := by
+          rw [card_mapEmb]; exact Finset.card_pos.mpr (pullC c').val.property.1
+        have hm2 : #(mapEmb ι₀ (pullC c').val.val) ≤ k - 1 := by
+          rw [card_mapEmb]; have := (pullC c').val.property.2; omega
         have h1 := symmCodeRV_congr_card 𝒞Of
-          (Finset.card_pos.mpr (pullC c').1.2.1) (by have := (pullC c').1.2.2; omega)
-          hm1 hm2 (mapEmb ι₀ (pullC c').1.1) (card_mapEmb ι₀ (pullC c').1.1) rfl
-          (card_mapEmb ι₀ (pullC c').1.1).symm
+          (Finset.card_pos.mpr (pullC c').val.property.1)
+          (by have := (pullC c').val.property.2; omega)
+          hm1 hm2 (mapEmb ι₀ (pullC c').val.val) (card_mapEmb ι₀ (pullC c').val.val) rfl
+          (card_mapEmb ι₀ (pullC c').val.val).symm
         rw [congrFun h1 z]
         exact congrFun (symmCodeRV_congr_set 𝒞Of hm1 hm2
-          (Finset.card_pos.mpr c'.1.2.1) (by have := c'.1.2.2; omega) (hmap_pullC c')) z
+          (Finset.card_pos.mpr c'.val.property.1)
+          (by have := c'.val.property.2; omega) (hmap_pullC c')) z
       refine ⟨h_sq, hh_sq_meas, ?_⟩
       refine (ae_eq_condExp_of_forall_setIntegral_eq (loebLower_le n s _)
         ((integrable_const (1 : ℝ)).indicator (hYs_amb measurableSet_Iic))
@@ -838,7 +849,7 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
         rw [← loebLower_comap_projEmb ι₀ (FullIdx s)]; exact ⟨A, hA_low, rfl⟩
       have hB_amb : MeasurableSet B := loebLower_le n k S₀ B hB_low
       have hInt_B1 : ∫ x in A, h_sq (Xs_sub x) ∂μs =
-          ∫ z in B, h_dq' (fun c' : subIdx (r := k) S₀ ↦ Y c'.1 z) ∂μk := by
+          ∫ z in B, h_dq' (fun c' : subIdx (r := k) S₀ ↦ Y c'.val z) ∂μk := by
         have hX_amb : Measurable Xs_sub := hXs_sub_meas.mono (loebLower_le n s _) le_rfl
         rw [← integral_indicator hA_amb, ← integral_indicator hB_amb]
         conv_lhs => dsimp only [μs]; rw [← hmp₀.map_eq]
@@ -885,13 +896,13 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
     refine ⟨β, q_s, hq_meas, fun hB ↦ symmBitFamily_indep_of_full hn β hβ_dist hβ_indep hB, ?_⟩
     intro d hd
     let ι_d : Fin s ↪ Fin k :=
-      (d.1.orderIsoOfFin hd).toEmbedding.trans (Function.Embedding.subtype _)
-    have hmap_d : mapEmb ι_d (FullIdx s) = d.1 := by
+      (d.val.orderIsoOfFin hd).toEmbedding.trans (Function.Embedding.subtype _)
+    have hmap_d : mapEmb ι_d (FullIdx s) = d.val := by
       ext v; simp only [mapEmb_def, FullIdx_def, Finset.mem_map, Finset.mem_univ, true_and, ι_d,
         Function.Embedding.trans_apply, Function.Embedding.coe_subtype]
-      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((d.1.orderIsoOfFin hd) i).2,
-        fun hv ↦ ⟨(d.1.orderIsoOfFin hd).symm ⟨v, hv⟩,
-          congrArg Subtype.val ((d.1.orderIsoOfFin hd).apply_symm_apply ⟨v, hv⟩)⟩⟩
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ ((d.val.orderIsoOfFin hd) i).property,
+        fun hv ↦ ⟨(d.val.orderIsoOfFin hd).symm ⟨v, hv⟩,
+          congrArg Subtype.val ((d.val.orderIsoOfFin hd).apply_symm_apply ⟨v, hv⟩)⟩⟩
     have hmp_d := measurePreserving_projEmb hn ι_d
     filter_upwards [hmp_d.quasiMeasurePreserving.ae_eq_comp hq_ae_s] with x hx
     have hYd : Y d x = symmCodeRV (𝒞Of s hs1 hs2) (FullIdx s) (card_fullIdx s) (projEmb ι_d x) := by
@@ -907,30 +918,32 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
         ((card_mapEmb ι_d (FullIdx s)).trans (card_fullIdx s)).symm
       rw [congrFun h1 x]
       exact congrFun (symmCodeRV_congr_set 𝒞Of
-        (Finset.card_pos.mpr d.2.1) (by have := d.2.2; omega) hm1 hm2 hmap_d.symm) x
+        (Finset.card_pos.mpr d.property.1) (by have := d.property.2; omega) hm1 hm2 hmap_d.symm) x
     have hβd : β.toRV hd x = β.toRV (card_fullIdx s) (projEmb ι_d x) := by
       rw [symmBitFamily_toRV_projEmb β ι_d (FullIdx s) (card_fullIdx s) x]
       exact congrFun (symmBitFamily_toRV_congr_set β hd _ hmap_d.symm) x
     have hx' : symmCodeRV (𝒞Of s hs1 hs2) (FullIdx s) (card_fullIdx s) (projEmb ι_d x) =
         q_s (fun c : subIdx (r := s) (FullIdx s) ↦
-          symmCodeRV (𝒞Of #c.1.1 (Finset.card_pos.mpr c.1.2.1) (by have := c.1.2.2; omega))
-            c.1.1 rfl (projEmb ι_d x))
+          symmCodeRV
+            (𝒞Of #c.val.val (Finset.card_pos.mpr c.val.property.1)
+              (by have := c.val.property.2; omega))
+            c.val.val rfl (projEmb ι_d x))
           (β.toRV (card_fullIdx s) (projEmb ι_d x)) := hx
     rw [hYd, hx', hβd]
     congr 1; funext c
-    change symmCodeRV (𝒞Of #c.1.1 _ _) c.1.1 rfl (projEmb ι_d x) =
-      Y ⟨mapEmb ι_d c.1.1, (Finset.map_nonempty).mpr c.1.2.1,
-        by rw [card_mapEmb]; have := c.1.2.2; omega⟩ x
+    change symmCodeRV (𝒞Of #c.val.val _ _) c.val.val rfl (projEmb ι_d x) =
+      Y ⟨mapEmb ι_d c.val.val, (Finset.map_nonempty).mpr c.val.property.1,
+        by rw [card_mapEmb]; have := c.val.property.2; omega⟩ x
     dsimp only [Y]
-    rw [symmCodeRV_projEmb _ (h𝒞_symm _ _ _) ι_d c.1.1 rfl x]
-    have hm1 : 1 ≤ #(mapEmb ι_d c.1.1) := by
-      rw [card_mapEmb]; exact Finset.card_pos.mpr c.1.2.1
-    have hm2 : #(mapEmb ι_d c.1.1) ≤ k - 1 := by
-      rw [card_mapEmb]; have := c.1.2.2; omega
+    rw [symmCodeRV_projEmb _ (h𝒞_symm _ _ _) ι_d c.val.val rfl x]
+    have hm1 : 1 ≤ #(mapEmb ι_d c.val.val) := by
+      rw [card_mapEmb]; exact Finset.card_pos.mpr c.val.property.1
+    have hm2 : #(mapEmb ι_d c.val.val) ≤ k - 1 := by
+      rw [card_mapEmb]; have := c.val.property.2; omega
     exact congrFun (symmCodeRV_congr_card 𝒞Of
-      (Finset.card_pos.mpr c.1.2.1) (by have := c.1.2.2; omega)
-      hm1 hm2 (mapEmb ι_d c.1.1) (card_mapEmb ι_d c.1.1) rfl
-      (card_mapEmb ι_d c.1.1).symm) x
+      (Finset.card_pos.mpr c.val.property.1) (by have := c.val.property.2; omega)
+      hm1 hm2 (mapEmb ι_d c.val.val) (card_mapEmb ι_d c.val.val) rfl
+      (card_mapEmb ι_d c.val.val).symm) x
   choose βLow qOf hqOf_meas hβLow_indep hqOf_ae using hstep_s
   let βOf : ∀ s : ℕ, 1 ≤ s → SymmBitFamily n s := fun s hs ↦
     if hs2 : s ≤ k - 1 then βLow s hs hs2 else (exists_symmBitFamily_uniform hn hgrow hs).choose
@@ -944,32 +957,33 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
     · exact (exists_symmBitFamily_uniform hn hgrow hs).choose_spec hB
   have hY_rep : ∀ d : LowerIdx k k, ∃ Φ_d : (ProperSubIdx k → ℝ) → ℝ,
       Measurable Φ_d ∧ Y d =ᵐ[μk] fun x ↦ Φ_d (fun B : ProperSubIdx k ↦ symmUniformRV βOf B x) := by
-    suffices hstrong : ∀ (t : ℕ) (d : LowerIdx k k), #d.1 = t →
+    suffices hstrong : ∀ (t : ℕ) (d : LowerIdx k k), #d.val = t →
         ∃ Φ_d : (ProperSubIdx k → ℝ) → ℝ,
           Measurable Φ_d ∧
           Y d =ᵐ[μk] fun x ↦ Φ_d (fun B : ProperSubIdx k ↦ symmUniformRV βOf B x) from
-      fun d ↦ hstrong #d.1 d rfl
+      fun d ↦ hstrong #d.val d rfl
     intro t; induction t using Nat.strong_induction_on with
     | _ t ih =>
       intro d hd
-      have ht1 : 1 ≤ t := hd ▸ Finset.card_pos.mpr d.2.1
-      have ht2 : t ≤ k - 1 := by have := d.2.2; omega
+      have ht1 : 1 ≤ t := hd ▸ Finset.card_pos.mpr d.property.1
+      have ht2 : t ≤ k - 1 := by have := d.property.2; omega
       let liftD : subIdx (r := t) (FullIdx t) → LowerIdx k k := fun c ↦
-        ⟨mapEmb ((d.1.orderIsoOfFin hd).toEmbedding.trans (Function.Embedding.subtype _)) c.1.1,
-          (Finset.map_nonempty).mpr c.1.2.1,
-          by rw [card_mapEmb]; have := c.1.2.2; omega⟩
+        ⟨mapEmb ((d.val.orderIsoOfFin hd).toEmbedding.trans (Function.Embedding.subtype _))
+            c.val.val,
+          (Finset.map_nonempty).mpr c.val.property.1,
+          by rw [card_mapEmb]; have := c.val.property.2; omega⟩
       have hsub_rep : ∀ c : subIdx (r := t) (FullIdx t),
           ∃ Φ_c : (ProperSubIdx k → ℝ) → ℝ,
             Measurable Φ_c ∧
             Y (liftD c) =ᵐ[μk] fun x ↦ Φ_c (fun B : ProperSubIdx k ↦ symmUniformRV βOf B x) := by
         intro c
-        have hlt : #(liftD c).1 < t := by
+        have hlt : #(liftD c).val < t := by
           dsimp only [liftD]; rw [card_mapEmb]
-          have := Finset.card_lt_card (Finset.mem_filter.mp c.2).2
+          have := Finset.card_lt_card (Finset.mem_filter.mp c.property).2
           rw [card_fullIdx] at this; exact this
-        exact ih #(liftD c).1 hlt (liftD c) rfl
+        exact ih #(liftD c).val hlt (liftD c) rfl
       choose Φ_c hΦc_meas hΦc_ae using hsub_rep
-      let Bd : ProperSubIdx k := ⟨d.1, by omega, by omega⟩
+      let Bd : ProperSubIdx k := ⟨d.val, by omega, by omega⟩
       let Φ_d : (ProperSubIdx k → ℝ) → ℝ := fun ω ↦
         qOf t ht1 ht2 (fun c : subIdx (r := t) (FullIdx t) ↦ Φ_c c ω) (ω Bd)
       have hΦd_meas : Measurable Φ_d :=
@@ -981,15 +995,15 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
       dsimp only [Φ_d]
       have hβ_eq : (βLow t ht1 ht2).toRV hd x = symmUniformRV βOf Bd x := by
         rw [symmUniformRV_apply]
-        have hcard_eq : t = #Bd.1 := hd.symm
-        have hpos_bd : 1 ≤ #Bd.1 := Bd.2.1
-        have hle_bd : #Bd.1 ≤ k - 1 := Bd.2.2
-        have hβ_eq_raw : βOf #Bd.1 hpos_bd = βLow #Bd.1 hpos_bd hle_bd := by
+        have hcard_eq : t = #Bd.val := hd.symm
+        have hpos_bd : 1 ≤ #Bd.val := Bd.property.1
+        have hle_bd : #Bd.val ≤ k - 1 := Bd.property.2
+        have hβ_eq_raw : βOf #Bd.val hpos_bd = βLow #Bd.val hpos_bd hle_bd := by
           dsimp only [βOf]; split_ifs
           rfl
         rw [hβ_eq_raw]
         exact congrFun (symmBitFamily_toRV_βLow_eq βLow ht1 ht2 hpos_bd hle_bd hcard_eq
-          (B₁ := d.1) (B₂ := Bd.1) hd rfl rfl) x
+          (B₁ := d.val) (B₂ := Bd.val) hd rfl rfl) x
       rw [hβ_eq]
       congr 1; funext c; exact hall_c c
   choose ΦOf hΦ_meas hΦ_ae using hY_rep
@@ -997,9 +1011,9 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
   have hh_edge'_meas : Measurable h_edge' :=
     measurable_const.max (measurable_const.min hh_edge_meas)
   let Ψ : (ProperSubIdx k → ℝ) → ℝ := fun ω ↦
-    h_edge' (fun d : subIdx (r := k) (FullIdx k) ↦ ΦOf d.1 ω)
+    h_edge' (fun d : subIdx (r := k) (FullIdx k) ↦ ΦOf d.val ω)
   have hΨ_meas : Measurable Ψ :=
-    hh_edge'_meas.comp (Measurable.of_eval fun d ↦ hΦ_meas d.1)
+    hh_edge'_meas.comp (Measurable.of_eval fun d ↦ hΦ_meas d.val)
   have hΨ_Icc : ∀ ω : ProperSubIdx k → ℝ, Ψ ω ∈ Set.Icc (0 : ℝ) 1 := fun ω ↦
     ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
   have hΨ_k_ae :
@@ -1019,14 +1033,14 @@ theorem exists_raw_hypergraphon_of_tendsto_homDensity {n : ℕ → ℕ} (hn : �
       exact hle1.trans (Eventually.of_forall fun x ↦ by
         change μk[fun _ : LoebSpace n k ↦ (1 : ℝ) | loebLower n k (FullIdx k)] x ≤ 1
         rw [condExp_const (loebLower_le n k _) (1 : ℝ)])
-    filter_upwards [hh_edge_ae, ae_all_iff.mpr fun d : subIdx (r := k) (FullIdx k) ↦ hΦ_ae d.1,
+    filter_upwards [hh_edge_ae, ae_all_iff.mpr fun d : subIdx (r := k) (FullIdx k) ↦ hΦ_ae d.val,
       hf0, hf1] with x hx_e hall_d hx0 hx1
     have hx_e' : f_e x =
-        h_edge (fun d : subIdx (r := k) (FullIdx k) ↦ Y d.1 x) := hx_e
+        h_edge (fun d : subIdx (r := k) (FullIdx k) ↦ Y d.val x) := hx_e
     have hx0' : (0 : ℝ) ≤ f_e x := hx0
     have hx1' : f_e x ≤ 1 := hx1
     change f_e x = h_edge' (fun d : subIdx (r := k) (FullIdx k) ↦
-      ΦOf d.1 (fun B : ProperSubIdx k ↦ symmUniformRV βOf B x))
+      ΦOf d.val (fun B : ProperSubIdx k ↦ symmUniformRV βOf B x))
     dsimp only [h_edge']
     have hclamp : f_e x = max 0 (min 1 (f_e x)) := by rw [min_eq_right hx1', max_eq_right hx0']
     rw [hclamp, hx_e']

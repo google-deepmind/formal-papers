@@ -5,9 +5,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Density
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Orlicz Dual Norms, Time-Changed Super-Poincaré Inequalities, and Energy-Sublevel Compactness
@@ -342,11 +344,11 @@ theorem restrict_timeChangedMeasure (ν : Measure E) (κ : E → ℝ) {U : Set E
 theorem integrable_timeChangedMeasure_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {ν : Measure E} {κ : E → ℝ} {f : E → F} (hκm : AEMeasurable κ ν) (hκnn : ∀ᵐ x ∂ν, 0 ≤ κ x) :
     Integrable f (timeChangedMeasure ν κ) ↔ Integrable (fun x ↦ (κ x)⁻¹ • f x) ν :=
-  TauCeti.Probability.integrable_withDensity_ofReal_iff hκm.inv (hκnn.mono fun _ ↦ inv_nonneg.2)
+  TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff hκm.inv (hκnn.mono fun _ ↦ inv_nonneg.2)
 theorem integral_timeChangedMeasure {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {ν : Measure E} {κ : E → ℝ} (hκm : AEMeasurable κ ν) (hκnn : ∀ᵐ x ∂ν, 0 ≤ κ x) (f : E → F) :
     ∫ x, f x ∂(timeChangedMeasure ν κ) = ∫ x, (κ x)⁻¹ • f x ∂ν :=
-  TauCeti.Probability.integral_withDensity_ofReal hκm.inv (hκnn.mono fun _ ↦ inv_nonneg.2) f
+  TauCeti.MeasureTheory.integral_withDensity_ofReal hκm.inv (hκnn.mono fun _ ↦ inv_nonneg.2) f
 /-- **Time-change generator symmetry identity**: if `∫ (L f) g dν = -ℰ f g` and `κ > 0`
 `ν`-a.e., then `∫ (κ · L f) g d(timeChangedMeasure ν κ) = -ℰ f g`. -/
 theorem integral_timeChangedGenerator_mul_eq_neg_form {ν : Measure E} {κ : E → ℝ}

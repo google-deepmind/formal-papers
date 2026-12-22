@@ -14,6 +14,11 @@ import PaperLib.Analysis.ODE.AnalyticSystem
 Adiabatic parallel transport for simple eigenbranches of real-analytic complex Hermitian matrix
 families, connecting Kato's commutator `[P', P]`, the horizontal gauge `⟨v, v'⟩ = 0`, the Hermitian
 Moore–Penrose pseudoinverse `(M - λ I)⁺`, and the spectral-sum eigenvector derivative formula.
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

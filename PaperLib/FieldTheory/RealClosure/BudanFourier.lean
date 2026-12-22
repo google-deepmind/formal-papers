@@ -1,17 +1,18 @@
 module
 
-public import PaperLib.FieldTheory.IsRealClosed.Basic
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
 public import Mathlib.Data.EReal.Basic
+public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Algebra.Polynomial.Sturm.Infinity
 
 import Mathlib.Algebra.Polynomial.CoeffList
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Data.List.SignVariations
+import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.Eval.OneSided
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
 import TauCeti.Data.Finset.Jumps
-import TauCeti.Data.List.SignVariations
+import TauCeti.Data.List.SignVariations.Basic
 
 /-!
 # Budan–Fourier Theorem and Descartes' Rule of Signs Parity
@@ -61,6 +62,11 @@ ordered real closed fields, together with the full parity strengthening of Desca
 - `Polynomial.budan_fourier_quadratic_witness`,
   `Polynomial.budan_fourier_sharp_quadratic_witness`, `Polynomial.descartes_sharp_decic_witness`,
   `Polynomial.budan_fourier_decic_Ioc_witness`, `Polynomial.descartes_parity_fails_rat_witness`
+
+## References
+
+* Jordy Lopez Garcia, Kelly Maluccio, Frank Sottile, Thomas Yahl, *Real solutions to systems of
+  polynomial equations in Macaulay2*, arXiv:2208.05576 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -606,8 +612,8 @@ theorem signVariationsRight_derivList {p : R[X]} (hp : p ≠ 0) (c : R) :
           · exact ⟨[], derivList_of_natDegree_zero hd0⟩
           · exact ⟨derivList p.derivative.derivative, derivList_cons (Nat.pos_of_ne_zero hd0)⟩
         obtain ⟨qs, hqs⟩ := hhd
-        have hneR : p.derivative.derivSignRight c ≠ 0 :=
-          (derivSignRight_eq_zero_iff p.derivative c).not.2 hderiv0
+        have hneR : p.derivative.derivSignRight c ≠ 0 := by
+          simpa only [derivSignRight_eq_signRight, ne_eq, signRight_eq_zero_iff] using hderiv0
         rw [hqs, List.map_cons, List.firstSign_cons_of_ne_zero _ hneR, signType_self]
       rw [hfirstR, firstSign_derivList_eval hderiv0 c]
       have htail : List.signVariations ((derivList p.derivative).map (·.derivSignRight c)) =
@@ -617,15 +623,15 @@ theorem signVariationsRight_derivList {p : R[X]} (hp : p ≠ 0) (c : R) :
       by_cases hc : p.eval c = 0
       · have hsr : p.derivSignRight c = p.derivative.derivSignRight c :=
           (derivSignRight_derivative_of_isRoot hc).symm
-        have hne : p.derivative.derivSignRight c ≠ 0 :=
-          (derivSignRight_eq_zero_iff p.derivative c).not.2 hderiv0
+        have hne : p.derivative.derivSignRight c ≠ 0 := by
+          simpa only [derivSignRight_eq_signRight, ne_eq, signRight_eq_zero_iff] using hderiv0
         have hsign : SignType.sign (p.derivSignRight c) * p.derivative.derivSignRight c ≠ -1 := by
           rw [hsr]
           cases hs : p.derivative.derivSignRight c
           · exact absurd hs hne
           · decide
           · decide
-        simp [hc, hsign]
+        simpa [hc, derivSignRight_eq_signRight] using hsign
       · rw [derivSignRight_eq_sign_eval p hc, signType_self]
 
 private lemma local_budan_fourier_step {p : R[X]} (hp : p ≠ 0) (c : R) :
@@ -723,8 +729,8 @@ private lemma local_budan_fourier_step {p : R[X]} (hp : p ≠ 0) (c : R) :
           have heq : p.derivative.derivSignLeft c = -p.derivative.derivSignRight c :=
             derivSignLeft_eq_neg_derivSignRight_of_odd p.derivative c hm'_odd
           have h0_ne : SignType.sign (p.eval c) ≠ 0 := by simp [hc]
-          have hR_ne : p.derivative.derivSignRight c ≠ 0 :=
-            (derivSignRight_eq_zero_iff p.derivative c).not.2 hderiv0
+          have hR_ne : p.derivative.derivSignRight c ≠ 0 := by
+            simpa only [derivSignRight_eq_signRight, ne_eq, signRight_eq_zero_iff] using hderiv0
           have hd_sum : dL + dA = 1 := by
             simp only [dL, dA, heq, mul_neg]
             cases hs0 : SignType.sign (p.eval c)

@@ -49,14 +49,14 @@ section FrobOverconvergent
 variable {p : ℕ} [Fact p.Prime]
 
 lemma frobPS_mem_overconvergentRing (q : ℕ) (hq : 0 < q) (f : OverconvergentRing p) :
-    (PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f.1 else 0) ∈
+    (PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f.val else 0) ∈
       OverconvergentRing p := by
-  obtain ⟨r, hr, g, hg⟩ := f.2
-  let r' : PosReal := ⟨r.1 ^ ((q : ℝ)⁻¹), Real.rpow_pos_of_pos r.2 _⟩
-  have hr' : 1 < r'.1 := Real.one_lt_rpow hr (inv_pos.mpr (Nat.cast_pos.mpr hq))
+  obtain ⟨r, hr, g, hg⟩ := f.property
+  let r' : PosReal := ⟨r.val ^ ((q : ℝ)⁻¹), Real.rpow_pos_of_pos r.property _⟩
+  have hr' : 1 < r'.val := Real.one_lt_rpow hr (inv_pos.mpr (Nat.cast_pos.mpr hq))
   have hq_ne : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
-  have hr'_pow : (PosReal.pow r' q).1 = r.1 := by
-    simp only [PosReal.pow_val, r', ← Real.rpow_natCast, ← Real.rpow_mul r.2.le,
+  have hr'_pow : (PosReal.pow r' q).val = r.val := by
+    simp only [PosReal.pow_val, r', ← Real.rpow_natCast, ← Real.rpow_mul r.property.le,
       inv_mul_cancel₀ hq_ne, Real.rpow_one]
   refine ⟨r', hr', TateDisk.frob q hq (TateDisk.restrict hr'_pow.le g), ?_⟩
   ext k
@@ -76,41 +76,41 @@ private lemma toPowerSeries_frob_eq {r : PosReal} (q : ℕ) (hq : 0 < q)
 def frobOverconvergentRing (q : ℕ) (hq : 0 < q) :
     OverconvergentRing p →ₐ[ℂ_[p]] OverconvergentRing p where
   toFun f :=
-    ⟨PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f.1 else 0,
+    ⟨PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f.val else 0,
       frobPS_mem_overconvergentRing q hq f⟩
   map_one' := by
     apply Subtype.ext
     let r₀ : PosReal := ⟨2, by norm_num⟩
-    have h1 : (1 : OverconvergentRing p).1 =
+    have h1 : (1 : OverconvergentRing p).val =
         TateDisk.toPowerSeries (1 : TateDisk p (PosReal.pow r₀ q)) := by
       ext k; simp [PowerSeries.coeff_one]
     change (PowerSeries.mk fun k =>
-      if q ∣ k then PowerSeries.coeff (k / q) (1 : OverconvergentRing p).1 else 0) = 1
+      if q ∣ k then PowerSeries.coeff (k / q) (1 : OverconvergentRing p).val else 0) = 1
     rw [h1, ← toPowerSeries_frob_eq q hq, map_one, map_one]
   map_mul' f₁ f₂ := by
     apply Subtype.ext
-    obtain ⟨r₁, hr₁, g₁, hg₁⟩ := f₁.2
-    obtain ⟨r₂, hr₂, g₂, hg₂⟩ := f₂.2
+    obtain ⟨r₁, hr₁, g₁, hg₁⟩ := f₁.property
+    obtain ⟨r₂, hr₂, g₂, hg₂⟩ := f₂.property
     let r : PosReal := PosReal.inf r₁ r₂
-    let r' : PosReal := ⟨r.1 ^ ((q : ℝ)⁻¹), Real.rpow_pos_of_pos r.2 _⟩
+    let r' : PosReal := ⟨r.val ^ ((q : ℝ)⁻¹), Real.rpow_pos_of_pos r.property _⟩
     have hq_ne : (q : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hq.ne'
-    have hr'_pow : (PosReal.pow r' q).1 = r.1 := by
-      simp only [PosReal.pow_val, r', ← Real.rpow_natCast, ← Real.rpow_mul r.2.le,
+    have hr'_pow : (PosReal.pow r' q).val = r.val := by
+      simp only [PosReal.pow_val, r', ← Real.rpow_natCast, ← Real.rpow_mul r.property.le,
         inv_mul_cancel₀ hq_ne, Real.rpow_one]
     let g₁' : TateDisk p (PosReal.pow r' q) :=
       TateDisk.restrict (hr'_pow.le.trans (min_le_left _ _)) g₁
     let g₂' : TateDisk p (PosReal.pow r' q) :=
       TateDisk.restrict (hr'_pow.le.trans (min_le_right _ _)) g₂
-    have h1 : f₁.1 = TateDisk.toPowerSeries g₁' := by
+    have h1 : f₁.val = TateDisk.toPowerSeries g₁' := by
       rw [← hg₁]; ext k; simp [g₁']
-    have h2 : f₂.1 = TateDisk.toPowerSeries g₂' := by
+    have h2 : f₂.val = TateDisk.toPowerSeries g₂' := by
       rw [← hg₂]; ext k; simp [g₂']
-    have h12 : (f₁ * f₂).1 = TateDisk.toPowerSeries (g₁' * g₂') := by
+    have h12 : (f₁ * f₂).val = TateDisk.toPowerSeries (g₁' * g₂') := by
       rw [Subalgebra.coe_mul, h1, h2, map_mul]
     change (PowerSeries.mk fun k =>
-      if q ∣ k then PowerSeries.coeff (k / q) (f₁ * f₂).1 else 0) =
-      (PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f₁.1 else 0) *
-      (PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f₂.1 else 0)
+      if q ∣ k then PowerSeries.coeff (k / q) (f₁ * f₂).val else 0) =
+      (PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f₁.val else 0) *
+      (PowerSeries.mk fun k => if q ∣ k then PowerSeries.coeff (k / q) f₂.val else 0)
     rw [h12, h1, h2, ← toPowerSeries_frob_eq q hq (g₁' * g₂'),
       ← toPowerSeries_frob_eq q hq g₁', ← toPowerSeries_frob_eq q hq g₂', map_mul, map_mul]
   map_zero' := by
@@ -122,25 +122,25 @@ def frobOverconvergentRing (q : ℕ) (hq : 0 < q) :
   commutes' c := by
     apply Subtype.ext
     let r₀ : PosReal := ⟨2, by norm_num⟩
-    have hc : (algebraMap ℂ_[p] (OverconvergentRing p) c).1 =
+    have hc : (algebraMap ℂ_[p] (OverconvergentRing p) c).val =
         TateDisk.toPowerSeries (algebraMap ℂ_[p] (TateDisk p (PosReal.pow r₀ q)) c) := by
       ext k; simp [PowerSeries.coeff_C]
     change (PowerSeries.mk fun k =>
       if q ∣ k then
-        PowerSeries.coeff (k / q) (algebraMap ℂ_[p] (OverconvergentRing p) c).1
-      else 0) = (algebraMap ℂ_[p] (OverconvergentRing p) c).1
+        PowerSeries.coeff (k / q) (algebraMap ℂ_[p] (OverconvergentRing p) c).val
+      else 0) = (algebraMap ℂ_[p] (OverconvergentRing p) c).val
     rw [hc, ← toPowerSeries_frob_eq q hq, AlgHom.commutes]
     ext k; simp [PowerSeries.coeff_C]
 
 @[simp] lemma coeff_frobOverconvergentRing (q : ℕ) (hq : 0 < q)
     (f : OverconvergentRing p) (k : ℕ) :
-    PowerSeries.coeff k (frobOverconvergentRing q hq f).1 =
-      if q ∣ k then PowerSeries.coeff (k / q) f.1 else 0 := by
+    PowerSeries.coeff k (frobOverconvergentRing q hq f).val =
+      if q ∣ k then PowerSeries.coeff (k / q) f.val else 0 := by
   change PowerSeries.coeff k
-    (PowerSeries.mk fun n => if q ∣ n then PowerSeries.coeff (n / q) f.1 else 0) = _
+    (PowerSeries.mk fun n => if q ∣ n then PowerSeries.coeff (n / q) f.val else 0) = _
   exact PowerSeries.coeff_mk k _
 
-@[simp] lemma frobOverconvergentRing_ofTateDisk {r : PosReal} (hr : 1 < r.1)
+@[simp] lemma frobOverconvergentRing_ofTateDisk {r : PosReal} (hr : 1 < r.val)
     (q : ℕ) (hq : 0 < q) (f : TateDisk p (PosReal.pow r q)) :
     frobOverconvergentRing q hq (ofTateDisk (PosReal.one_lt_pow hr hq) f) =
       ofTateDisk hr (TateDisk.frob q hq f) := by
@@ -150,8 +150,8 @@ def frobOverconvergentRing (q : ℕ) (hq : 0 < q) :
 
 @[simp] lemma constantCoeff_frobOverconvergentRing (q : ℕ) (hq : 0 < q)
     (f : OverconvergentRing p) :
-    PowerSeries.constantCoeff (frobOverconvergentRing q hq f).1 =
-      PowerSeries.constantCoeff f.1 := by
+    PowerSeries.constantCoeff (frobOverconvergentRing q hq f).val =
+      PowerSeries.constantCoeff f.val := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff, coeff_frobOverconvergentRing]
   simp
 
@@ -176,7 +176,7 @@ section TensorODEAndSemisimple
 
 /-- Reindexed tensor-product Frobenius ODE from factor Frobenius ODEs. -/
 lemma tensorMatrixProd_reindex_ode {p n m N : ℕ} [Fact p.Prime]
-    (q : ℕ) (hq : 2 ≤ q) (r_q : PosReal) (hr_q : 1 < r_q.1)
+    (q : ℕ) (hq : 2 ≤ q) (r_q : PosReal) (hr_q : 1 < r_q.val)
     (eIdx : (Fin m → Fin n) ≃ Fin N)
     (G_fac : Fin m → Matrix (Fin n) (Fin n) (TateDisk p (PosReal.pow r_q q)))
     (M_fac : Fin m → Matrix (Fin n) (Fin n) (TateDisk p r_q))
@@ -273,7 +273,7 @@ private lemma tupleWeight_eq_of_tensorJordanOp_pow_ne_zero {K : Type*} [CommRing
     have hr1 : jordanShiftMatrix K n (β r) (γ r) ≠ 0 := left_ne_zero_of_mul hr
     have hr2 : (∏ s ∈ Finset.univ.erase r, if β s = γ s then (1 : K) else 0) ≠ 0 :=
       right_ne_zero_of_mul hr
-    have hstep : (β r).1 = (γ r).1 + 1 := by
+    have hstep : (β r).val = (γ r).val + 1 := by
       rw [jordanShiftMatrix_apply] at hr1
       by_contra hne
       exact hr1 (ite_eq_right hne)
@@ -282,10 +282,10 @@ private lemma tupleWeight_eq_of_tensorJordanOp_pow_ne_zero {K : Type*} [CommRing
       by_contra hne
       exact hr2 (Finset.prod_eq_zero hs (ite_eq_right hne))
     have hwt : tupleWeight β = tupleWeight γ + 1 := by
-      change (∑ s : Fin m, (β s).1) = (∑ s : Fin m, (γ s).1) + 1
+      change (∑ s : Fin m, (β s).val) = (∑ s : Fin m, (γ s).val) + 1
       rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r),
         ← Finset.add_sum_erase _ _ (Finset.mem_univ r), hstep]
-      have hrest : (∑ s ∈ Finset.univ.erase r, (β s).1) = ∑ s ∈ Finset.univ.erase r, (γ s).1 :=
+      have hrest : (∑ s ∈ Finset.univ.erase r, (β s).val) = ∑ s ∈ Finset.univ.erase r, (γ s).val :=
         Finset.sum_congr rfl fun s hs => congrArg Fin.val (hother s hs)
       rw [hrest]
       ring
@@ -606,16 +606,16 @@ section RegularityAndDualEigen
 variable {p : ℕ} [Fact p.Prime]
 
 private lemma exists_common_tateDisk {ι : Type*} [Finite ι]
-    (r₀ : PosReal) (hr₀ : 1 < r₀.1) (f : ι → OverconvergentRing p) :
-    ∃ (r₁ : PosReal) (hr₁ : 1 < r₁.1) (_ : r₁.1 ≤ r₀.1) (g : ι → TateDisk p r₁),
+    (r₀ : PosReal) (hr₀ : 1 < r₀.val) (f : ι → OverconvergentRing p) :
+    ∃ (r₁ : PosReal) (hr₁ : 1 < r₁.val) (_ : r₁.val ≤ r₀.val) (g : ι → TateDisk p r₁),
       ∀ i : ι, ofTateDisk hr₁ (g i) = f i := by
   classical
   have : Fintype ι := Fintype.ofFinite ι
-  have hmem : ∀ i : ι, ∃ ρ : PosReal, 1 < ρ.1 ∧
-      ∃ g : TateDisk p ρ, TateDisk.toPowerSeries g = (f i).1 := fun i => (f i).2
+  have hmem : ∀ i : ι, ∃ ρ : PosReal, 1 < ρ.val ∧
+      ∃ g : TateDisk p ρ, TateDisk.toPowerSeries g = (f i).val := fun i => (f i).property
   choose ρ hρ g₀ hg₀ using hmem
-  let S : Finset ℝ := insert r₀.1 (Finset.univ.image fun i : ι => (ρ i).1)
-  have hS : S.Nonempty := ⟨r₀.1, Finset.mem_insert_self _ _⟩
+  let S : Finset ℝ := insert r₀.val (Finset.univ.image fun i : ι => (ρ i).val)
+  have hS : S.Nonempty := ⟨r₀.val, Finset.mem_insert_self _ _⟩
   let m : ℝ := S.min' hS
   have hm1 : 1 < m := by
     rw [Finset.lt_min'_iff]
@@ -624,9 +624,9 @@ private lemma exists_common_tateDisk {ι : Type*} [Finite ι]
     · exact hr₀
     · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx'
       exact hρ i
-  have hm_r₀ : m ≤ r₀.1 := Finset.min'_le S r₀.1 (Finset.mem_insert_self _ _)
-  have hm_ρ : ∀ i : ι, m ≤ (ρ i).1 := fun i =>
-    Finset.min'_le S (ρ i).1
+  have hm_r₀ : m ≤ r₀.val := Finset.min'_le S r₀.val (Finset.mem_insert_self _ _)
+  have hm_ρ : ∀ i : ι, m ≤ (ρ i).val := fun i =>
+    Finset.min'_le S (ρ i).val
       (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ (Finset.mem_univ i)))
   let r₁ : PosReal := ⟨m, zero_lt_one.trans hm1⟩
   refine ⟨r₁, hm1, hm_r₀, fun i => TateDisk.restrict (hm_ρ i) (g₀ i), fun i => ?_⟩
@@ -643,7 +643,7 @@ private def constCoeffOR : OverconvergentRing p →+* ℂ_[p] :=
   (PowerSeries.constantCoeff (R := ℂ_[p])).comp (OverconvergentRing p).val.toRingHom
 
 private lemma constCoeffOR_apply (f : OverconvergentRing p) :
-    constCoeffOR f = PowerSeries.constantCoeff f.1 := rfl
+    constCoeffOR f = PowerSeries.constantCoeff f.val := rfl
 
 private lemma constCoeffOR_smul (c : ℂ_[p]) (f : OverconvergentRing p) :
     constCoeffOR (c • f) = c * constCoeffOR f := by
@@ -651,7 +651,7 @@ private lemma constCoeffOR_smul (c : ℂ_[p]) (f : OverconvergentRing p) :
     PowerSeries.coeff_smul, smul_eq_mul, PowerSeries.coeff_zero_eq_constantCoeff,
     constCoeffOR_apply]
 
-private lemma constCoeffOR_ofTateDisk {r : PosReal} (hr : 1 < r.1) (f : TateDisk p r) :
+private lemma constCoeffOR_ofTateDisk {r : PosReal} (hr : 1 < r.val) (f : TateDisk p r) :
     constCoeffOR (ofTateDisk hr f) = TateDisk.evalZero f := by
   rw [constCoeffOR_apply, ofTateDisk_val, ← PowerSeries.coeff_zero_eq_constantCoeff,
     TateDisk.coeff_toPowerSeries, TateDisk.evalZero_apply]
@@ -752,8 +752,8 @@ private lemma exists_common_denom_overconvergentRing {N : ℕ}
     _ = ιR (∏ j ∈ Finset.univ.erase i, b j) * ιR (a i) := by rw [hbw i]
     _ = ιR (a i * ∏ j ∈ Finset.univ.erase i, b j) := by rw [← ιR.map_mul, mul_comm]
 
-private lemma cleared_denom_ode_tateDisk {N : ℕ} {r r₁ : PosReal} (hr : 1 < r.1)
-    (hr₁ : 1 < r₁.1) (hr₁_le : r₁.1 ≤ r.1)
+private lemma cleared_denom_ode_tateDisk {N : ℕ} {r r₁ : PosReal} (hr : 1 < r.val)
+    (hr₁ : 1 < r₁.val) (hr₁_le : r₁.val ≤ r.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p r))
     (w : Fin N → OverconvergentField p)
     (hw : ∀ i : Fin N,
@@ -799,7 +799,7 @@ private lemma cleared_denom_ode_tateDisk {N : ℕ} {r r₁ : PosReal} (hr : 1 < 
 
 /-- Regularity / no-poles lift: any dual horizontal section over `OverconvergentField p` for a
 connection with nilpotent residue `G(0)^N = 0` automatically lies in `OverconvergentRing p`. -/
-lemma exists_overconvergentRing_of_dual_horizontal {N : ℕ} {r : PosReal} (hr : 1 < r.1)
+lemma exists_overconvergentRing_of_dual_horizontal {N : ℕ} {r : PosReal} (hr : 1 < r.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p r))
     (hGnil : (G.map TateDisk.evalZero) ^ N = 0)
     (w : Fin N → OverconvergentField p)
@@ -855,7 +855,7 @@ lemma exists_overconvergentRing_of_dual_horizontal {N : ℕ} {r : PosReal} (hr :
     rw [hsum, ← sub_eq_add_neg] at hi
     exact hi
 
-private def dualHorizSubmodule {N : ℕ} {r : PosReal} (hr : 1 < r.1)
+private def dualHorizSubmodule {N : ℕ} {r : PosReal} (hr : 1 < r.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p r)) :
     Submodule ℂ_[p] (Fin N → OverconvergentRing p) where
   carrier := { z | ∀ i : Fin N,
@@ -868,32 +868,32 @@ private def dualHorizSubmodule {N : ℕ} {r : PosReal} (hr : 1 < r.1)
     simp only [Pi.smul_apply, Derivation.map_smul, mul_smul_comm, ← Finset.smul_sum,
       ← smul_sub, hx i, smul_zero]
 
-private def dualHorizEvalZero {N : ℕ} {r : PosReal} (hr : 1 < r.1)
+private def dualHorizEvalZero {N : ℕ} {r : PosReal} (hr : 1 < r.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p r)) :
     dualHorizSubmodule hr G →ₗ[ℂ_[p]] (Fin N → ℂ_[p]) where
-  toFun z i := constCoeffOR (z.1 i)
+  toFun z i := constCoeffOR (z.val i)
   map_add' _ _ := funext fun _ => constCoeffOR.map_add _ _
   map_smul' c x := funext fun i => by
-    change constCoeffOR (c • x.1 i) = c * constCoeffOR (x.1 i)
-    exact constCoeffOR_smul c (x.1 i)
+    change constCoeffOR (c • x.val i) = c * constCoeffOR (x.val i)
+    exact constCoeffOR_smul c (x.val i)
 
-private lemma dualHorizEvalZero_ker {N : ℕ} {r : PosReal} (hr : 1 < r.1)
+private lemma dualHorizEvalZero_ker {N : ℕ} {r : PosReal} (hr : 1 < r.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p r)) (z : dualHorizSubmodule hr G) :
     (G.map TateDisk.evalZero)ᵀ *ᵥ (dualHorizEvalZero hr G z) = 0 := by
   ext i
-  have hi := congrArg constCoeffOR (z.2 i)
+  have hi := congrArg constCoeffOR (z.property i)
   rw [constCoeffOR.map_zero, constCoeffOR.map_sub, constCoeffOR_deriv, zero_sub, neg_eq_zero,
     ringHom_map_sum] at hi
   simp_rw [constCoeffOR.map_mul, constCoeffOR_ofTateDisk] at hi
   simpa [Matrix.mulVec, dotProduct, dualHorizEvalZero] using hi
 
-private lemma dualHorizEvalZero_injective {N : ℕ} {r : PosReal} (hr : 1 < r.1)
+private lemma dualHorizEvalZero_injective {N : ℕ} {r : PosReal} (hr : 1 < r.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p r))
     (hGnil : (G.map TateDisk.evalZero) ^ N = 0) :
     Function.Injective (dualHorizEvalZero hr G) := by
   rw [injective_iff_map_eq_zero]
   intro z hz0
-  obtain ⟨r₁, hr₁, hr₁_le, z₀, hz₀⟩ := exists_common_tateDisk r hr z.1
+  obtain ⟨r₁, hr₁, hr₁_le, z₀, hz₀⟩ := exists_common_tateDisk r hr z.val
   let G₁ : Matrix (Fin N) (Fin N) (TateDisk p r₁) := G.map (TateDisk.restrict hr₁_le)
   let A₁ : Matrix (Fin N) (Fin N) (TateDisk p r₁) := -G₁ᵀ
   have hA₁_nil : (A₁.map TateDisk.evalZero) ^ N = 0 := by
@@ -907,25 +907,25 @@ private lemma dualHorizEvalZero_injective {N : ℕ} {r : PosReal} (hr : 1 < r.1)
     apply ofTateDisk_injective hr₁
     rw [algHom_map_zero, algHom_map_add, algHom_map_sum, ← overconvergentDeriv_ofTateDisk, hz₀ i]
     have hsum : (∑ j : Fin N, ofTateDisk hr₁ (A₁ i j * z₀ j)) =
-        -(∑ j : Fin N, ofTateDisk hr (G j i) * z.1 j) := by
+        -(∑ j : Fin N, ofTateDisk hr (G j i) * z.val j) := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [algHom_map_mul, hz₀ j]
-      change ofTateDisk hr₁ (-TateDisk.restrict hr₁_le (G j i)) * z.1 j = _
+      change ofTateDisk hr₁ (-TateDisk.restrict hr₁_le (G j i)) * z.val j = _
       rw [algHom_map_neg, ofTateDisk_restrict hr₁ hr hr₁_le (G j i)]
       exact ring_neg_mul _ _
     rw [hsum, ← sub_eq_add_neg]
-    exact z.2 i
+    exact z.property i
   have hz₀_ev : ∀ i : Fin N, TateDisk.evalZero (z₀ i) = 0 := fun i => by
     have hi := congrFun hz0 i
     rw [← constCoeffOR_ofTateDisk hr₁, hz₀ i]
     exact hi
   have hz₀_zero : z₀ = 0 := TateDisk.eq_zero_of_ode_evalZero_eq_zero A₁ hA₁_nil z₀ hode_z₀ hz₀_ev
   apply Subtype.ext; funext i
-  change z.1 i = 0
+  change z.val i = 0
   rw [← hz₀ i, hz₀_zero, Pi.zero_apply, algHom_map_zero]
 
-private def dualHorizFrob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 < r_q.1)
+private def dualHorizFrob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 < r_q.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r_q q)))
     (M : Matrix (Fin N) (Fin N) (TateDisk p r_q))
     (hode : ∀ i j : Fin N,
@@ -935,9 +935,9 @@ private def dualHorizFrob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 <
     dualHorizSubmodule (PosReal.one_lt_pow hr_q (by omega)) G →ₗ[ℂ_[p]]
       dualHorizSubmodule (PosReal.one_lt_pow hr_q (by omega)) G :=
   let hqpos : 0 < q := by omega
-  let hrq_pow : 1 < (PosReal.pow r_q q).1 := PosReal.one_lt_pow hr_q hqpos
+  let hrq_pow : 1 < (PosReal.pow r_q q).val := PosReal.one_lt_pow hr_q hqpos
   { toFun := fun z =>
-      ⟨fun i => ∑ j : Fin N, ofTateDisk hr_q (M j i) * frobOverconvergentRing q hqpos (z.1 j),
+      ⟨fun i => ∑ j : Fin N, ofTateDisk hr_q (M j i) * frobOverconvergentRing q hqpos (z.val j),
         fun i => by
           have hode_R : ∀ k l : Fin N,
               overconvergentDeriv p (ofTateDisk hr_q (M k l)) +
@@ -953,26 +953,26 @@ private def dualHorizFrob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 <
           rw [map_sum]
           have hterm : ∀ j : Fin N,
               overconvergentDeriv p
-                  (ofTateDisk hr_q (M j i) * frobOverconvergentRing q hqpos (z.1 j)) =
+                  (ofTateDisk hr_q (M j i) * frobOverconvergentRing q hqpos (z.val j)) =
                 overconvergentDeriv p (ofTateDisk hr_q (M j i)) *
-                  frobOverconvergentRing q hqpos (z.1 j) +
+                  frobOverconvergentRing q hqpos (z.val j) +
                 ofTateDisk hr_q (M j i) * ((q : ℂ_[p]) •
                   ∑ k : Fin N, frobOverconvergentRing q hqpos (ofTateDisk hrq_pow (G k j)) *
-                    frobOverconvergentRing q hqpos (z.1 k)) := fun j => by
+                    frobOverconvergentRing q hqpos (z.val k)) := fun j => by
             rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul,
-              overconvergentDeriv_frobOverconvergentRing, sub_eq_zero.mp (z.2 j), map_sum]
+              overconvergentDeriv_frobOverconvergentRing, sub_eq_zero.mp (z.property j), map_sum]
             simp_rw [map_mul]
             ring
           simp_rw [hterm, Finset.sum_add_distrib]
           have hswap :
               (∑ j : Fin N, ofTateDisk hr_q (M j i) * ((q : ℂ_[p]) •
                   ∑ k : Fin N, frobOverconvergentRing q hqpos (ofTateDisk hrq_pow (G k j)) *
-                    frobOverconvergentRing q hqpos (z.1 k))) =
+                    frobOverconvergentRing q hqpos (z.val k))) =
                 ∑ k : Fin N,
                   ((q : ℂ_[p]) • ∑ j : Fin N,
                     frobOverconvergentRing q hqpos (ofTateDisk hrq_pow (G k j)) *
                       ofTateDisk hr_q (M j i)) *
-                    frobOverconvergentRing q hqpos (z.1 k) := by
+                    frobOverconvergentRing q hqpos (z.val k) := by
             simp_rw [mul_smul_comm, Finset.mul_sum, Finset.smul_sum]
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun k _ => ?_
@@ -984,14 +984,14 @@ private def dualHorizFrob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 <
           have hcomb :
               (∑ k : Fin N,
                   (overconvergentDeriv p (ofTateDisk hr_q (M k i)) *
-                      frobOverconvergentRing q hqpos (z.1 k) +
+                      frobOverconvergentRing q hqpos (z.val k) +
                     ((q : ℂ_[p]) • ∑ j : Fin N,
                       frobOverconvergentRing q hqpos (ofTateDisk hrq_pow (G k j)) *
                         ofTateDisk hr_q (M j i)) *
-                      frobOverconvergentRing q hqpos (z.1 k))) =
+                      frobOverconvergentRing q hqpos (z.val k))) =
                 ∑ l : Fin N, ofTateDisk hrq_pow (G l i) *
                   ∑ k : Fin N, ofTateDisk hr_q (M k l) *
-                    frobOverconvergentRing q hqpos (z.1 k) := by
+                    frobOverconvergentRing q hqpos (z.val k) := by
             simp_rw [← add_mul, hode_R, Finset.sum_mul]
             rw [Finset.sum_comm]
             refine Finset.sum_congr rfl fun l _ => ?_
@@ -1004,7 +1004,7 @@ private def dualHorizFrob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 <
       simp only [SetLike.val_smul, Pi.smul_apply, map_smul, mul_smul_comm, ← Finset.smul_sum,
         RingHom.id_apply]) }
 
-private lemma dualHorizEvalZero_frob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 < r_q.1)
+private lemma dualHorizEvalZero_frob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 < r_q.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r_q q)))
     (M : Matrix (Fin N) (Fin N) (TateDisk p r_q))
     (hode : ∀ i j : Fin N,
@@ -1017,13 +1017,13 @@ private lemma dualHorizEvalZero_frob {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} 
         dualHorizEvalZero (PosReal.one_lt_pow hr_q (by omega)) G z := by
   ext i
   change constCoeffOR
-    (∑ j : Fin N, ofTateDisk hr_q (M j i) * frobOverconvergentRing q (by omega) (z.1 j)) = _
+    (∑ j : Fin N, ofTateDisk hr_q (M j i) * frobOverconvergentRing q (by omega) (z.val j)) = _
   rw [ringHom_map_sum]
   simp_rw [constCoeffOR.map_mul, constCoeffOR_ofTateDisk, constCoeffOR_frob]
   rfl
 
 private lemma exists_dual_horiz_field_of_semisimple {N q : ℕ} (hq : 2 ≤ q)
-    {r_q : PosReal} (hr_q : 1 < r_q.1)
+    {r_q : PosReal} (hr_q : 1 < r_q.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r_q q)))
     (hss : IsDiffSemisimple (DiffMod.ofMatrix (overconvergentFieldDeriv p)
       (-(G.map (ofTateDiskField (p := p) (PosReal.one_lt_pow hr_q (by omega)))))))
@@ -1038,7 +1038,7 @@ private lemma exists_dual_horiz_field_of_semisimple {N q : ℕ} (hq : 2 ≤ q)
             ofTateDiskField (p := p) (PosReal.one_lt_pow hr_q (by omega)) (G j i) * w j = 0) ∧
       (∑ i : Fin N, w i * ofTateDiskField (p := p) hr_q (v i) ≠ 0) ∧
       overconvergentFieldDeriv p (∑ i : Fin N, w i * ofTateDiskField (p := p) hr_q (v i)) = 0 := by
-  have hrq_pow : 1 < (PosReal.pow r_q q).1 := PosReal.one_lt_pow hr_q (by omega)
+  have hrq_pow : 1 < (PosReal.pow r_q q).val := PosReal.one_lt_pow hr_q (by omega)
   let G_L : Matrix (Fin N) (Fin N) (OverconvergentField p) :=
     G.map (ofTateDiskField (p := p) hrq_pow)
   let dM := DiffMod.ofMatrix (overconvergentFieldDeriv p) (-G_L)
@@ -1078,7 +1078,8 @@ private lemma exists_dual_horiz_field_of_semisimple {N q : ℕ} (hq : 2 ≤ q)
       LinearMap.map_zero, sub_zero] at h0
     exact h0
 
-private lemma exists_dual_pairing_nonzero {N q : ℕ} (hq : 2 ≤ q) {r_q : PosReal} (hr_q : 1 < r_q.1)
+private lemma exists_dual_pairing_nonzero {N q : ℕ} (hq : 2 ≤
+    q) {r_q : PosReal} (hr_q : 1 < r_q.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r_q q)))
     (hGnil : (G.map TateDisk.evalZero) ^ N = 0)
     (hss : IsDiffSemisimple (DiffMod.ofMatrix (overconvergentFieldDeriv p)
@@ -1090,7 +1091,7 @@ private lemma exists_dual_pairing_nonzero {N q : ℕ} (hq : 2 ≤ q) {r_q : PosR
     ∃ z : dualHorizSubmodule (PosReal.one_lt_pow hr_q (by omega)) G,
       ∑ i : Fin N, dualHorizEvalZero (PosReal.one_lt_pow hr_q (by omega)) G z i *
         TateDisk.evalZero (v i) ≠ 0 := by
-  have hrq_pow : 1 < (PosReal.pow r_q q).1 := PosReal.one_lt_pow hr_q (by omega)
+  have hrq_pow : 1 < (PosReal.pow r_q q).val := PosReal.one_lt_pow hr_q (by omega)
   obtain ⟨w, hw_ode, hpair_ne, hDpair⟩ :=
     exists_dual_horiz_field_of_semisimple hq hr_q G hss v hv_ne hv_ode
   obtain ⟨z₀, hz₀_lift, hz₀_ode⟩ :=
@@ -1099,13 +1100,13 @@ private lemma exists_dual_pairing_nonzero {N q : ℕ} (hq : 2 ≤ q) {r_q : PosR
   obtain ⟨c, hc⟩ := isConstField_overconvergentField p _ hDpair
   have hc_ne : c ≠ 0 := fun hc0 =>
     hpair_ne (by rw [← hc, hc0, (algebraMap ℂ_[p] (OverconvergentField p)).map_zero])
-  let s : OverconvergentRing p := ∑ i : Fin N, z.1 i * ofTateDisk hr_q (v i)
+  let s : OverconvergentRing p := ∑ i : Fin N, z.val i * ofTateDisk hr_q (v i)
   have hs_eq : s = algebraMap ℂ_[p] (OverconvergentRing p) c := by
     let ιR := algebraMap (OverconvergentRing p) (OverconvergentField p)
     apply IsFractionRing.injective (OverconvergentRing p) (OverconvergentField p)
     change ιR s = ιR (algebraMap ℂ_[p] (OverconvergentRing p) c)
     rw [ringHom_map_sum ιR]
-    have hL : (∑ i : Fin N, ιR (z.1 i * ofTateDisk hr_q (v i))) =
+    have hL : (∑ i : Fin N, ιR (z.val i * ofTateDisk hr_q (v i))) =
         ∑ i : Fin N, w i * ofTateDiskField (p := p) hr_q (v i) :=
       Finset.sum_congr rfl fun i _ => by rw [ιR.map_mul, hz₀_lift i]; rfl
     rw [hL, ← hc, ← IsScalarTower.algebraMap_apply ℂ_[p] (OverconvergentRing p)
@@ -1141,7 +1142,7 @@ a horizontal section `v` whose `T = 0` specialization is an `M(0)`-eigenvector w
 forces a nonzero dual kernel vector `φ` (`G(0)ᵀ *ᵥ φ = 0`) which is an `M(0)ᵀ`-eigenvector with
 the same eigenvalue `μ`. -/
 theorem exists_dual_evalZero_eigenvector_of_isDiffSemisimple {N q : ℕ} (hq : 2 ≤ q)
-    {r_q : PosReal} (hr_q : 1 < r_q.1)
+    {r_q : PosReal} (hr_q : 1 < r_q.val)
     (G : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r_q q)))
     (M : Matrix (Fin N) (Fin N) (TateDisk p r_q))
     (hGnil : (G.map TateDisk.evalZero) ^ N = 0)
@@ -1162,7 +1163,7 @@ theorem exists_dual_evalZero_eigenvector_of_isDiffSemisimple {N q : ℕ} (hq : 2
       φ ≠ 0 ∧
       (G.map TateDisk.evalZero)ᵀ *ᵥ φ = 0 ∧
       (M.map TateDisk.evalZero)ᵀ *ᵥ φ = μ • φ := by
-  have hrq_pow : 1 < (PosReal.pow r_q q).1 := PosReal.one_lt_pow hr_q (by omega)
+  have hrq_pow : 1 < (PosReal.pow r_q q).val := PosReal.one_lt_pow hr_q (by omega)
   let ev0 := dualHorizEvalZero hrq_pow G
   have hev0_inj : Function.Injective ev0 := dualHorizEvalZero_injective hrq_pow G hGnil
   have hfin : Module.Finite ℂ_[p] (dualHorizSubmodule hrq_pow G) :=
@@ -1211,13 +1212,13 @@ section `v` on `TateDisk p r_q` whose `T = 0` specialization is an eigenvector o
 eigenvalue `μ` must satisfy `μ = q^{k(n-1)}`. -/
 theorem eigenvalue_eq_of_dwork_tensor_frob
     {p n k N : ℕ} [Fact p.Prime] (hn : 2 ≤ n) (hk : 1 ≤ k)
-    (q : ℕ) (hq : 2 ≤ q) (r_q : PosReal) (hr_q : 1 < r_q.1)
+    (q : ℕ) (hq : 2 ≤ q) (r_q : PosReal) (hr_q : 1 < r_q.val)
     (eIdx : (Fin (2 * k) → Fin n) ≃ Fin N)
     (G_fac : Fin (2 * k) → Matrix (Fin n) (Fin n) (TateDisk p (PosReal.pow r_q q)))
     (M_fac : Fin (2 * k) → Matrix (Fin n) (Fin n) (TateDisk p r_q))
     (hG0 : ∀ r i j, TateDisk.evalZero (G_fac r i j) = jordanShiftMatrix ℂ_[p] n i j)
-    (hM0_lower : ∀ r (i j : Fin n), i.1 < j.1 → TateDisk.evalZero (M_fac r i j) = 0)
-    (hM0_diag : ∀ r (j : Fin n), TateDisk.evalZero (M_fac r j j) = (q : ℂ_[p]) ^ j.1)
+    (hM0_lower : ∀ r (i j : Fin n), i.val < j.val → TateDisk.evalZero (M_fac r i j) = 0)
+    (hM0_diag : ∀ r (j : Fin n), TateDisk.evalZero (M_fac r j j) = (q : ℂ_[p]) ^ j.val)
     (hode_fac : ∀ r i j,
       TateDisk.D (M_fac r i j) +
         (q : ℂ_[p]) • ∑ l, TateDisk.frob q (by omega) (G_fac r i l) * M_fac r l j =
@@ -1238,7 +1239,7 @@ theorem eigenvalue_eq_of_dwork_tensor_frob
     μ = (q : ℂ_[p]) ^ (k * (n - 1)) := by
   have _ := hk
   have hqpos : 0 < q := by omega
-  have hrq_pow : 1 < (PosReal.pow r_q q).1 := PosReal.one_lt_pow hr_q hqpos
+  have hrq_pow : 1 < (PosReal.pow r_q q).val := PosReal.one_lt_pow hr_q hqpos
   have hq_ne : (q : ℂ_[p]) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   let G_tot : Matrix (Fin N) (Fin N) (TateDisk p (PosReal.pow r_q q)) :=
     (tensorMatrixSum G_fac).reindex eIdx eIdx
@@ -1355,14 +1356,14 @@ theorem eigenvalue_eq_of_dwork_tensor_frob
     rw [isUnit_iff_ne_zero,
       Matrix.det_of_isLowerTriangular (A r) (fun i j hij => hM0_lower r i j hij)]
     exact Finset.prod_ne_zero_iff.mpr fun j _ => by
-      rw [show A r j j = (q : ℂ_[p]) ^ j.1 from hM0_diag r j]
+      rw [show A r j j = (q : ℂ_[p]) ^ j.val from hM0_diag r j]
       exact pow_ne_zero _ hq_ne
   have hBA : ∀ r : Fin (2 * k), B r * A r = 1 := fun r => Matrix.nonsing_inv_mul (A r) (hA_unit r)
   have hAB : ∀ r : Fin (2 * k), A r * B r = 1 := fun r => Matrix.mul_nonsing_inv (A r) (hA_unit r)
   have hB_props : ∀ r : Fin (2 * k),
-      (∀ i j : Fin n, i.1 < j.1 → B r i j = 0) ∧
-      (∀ j : Fin n, B r j j = ((q : ℂ_[p]) ^ j.1)⁻¹) := fun r =>
-    inv_lowerTriangular_diag (A r) (B r) (fun j => (q : ℂ_[p]) ^ j.1)
+      (∀ i j : Fin n, i.val < j.val → B r i j = 0) ∧
+      (∀ j : Fin n, B r j j = ((q : ℂ_[p]) ^ j.val)⁻¹) := fun r =>
+    inv_lowerTriangular_diag (A r) (B r) (fun j => (q : ℂ_[p]) ^ j.val)
       (fun j => pow_ne_zero _ hq_ne) (hM0_lower r) (hM0_diag r) (hBA r)
   have hBT_AT : (tensorMatrixProd B)ᵀ * (tensorMatrixProd A)ᵀ = 1 := by
     rw [← Matrix.transpose_mul, tensorMatrixProd_mul]

@@ -29,6 +29,11 @@ morphisms, equivalences, and subaffgebras:
    Radziszewski, *Results Math.* 80 (2025), art. 61).
 
 All declarations in this module rely only on standard Lean axioms.
+
+## References
+
+* Tarik Anowar, Ripan Saha, Sayan Thokdar, *Nilpotency and Engel-Type Theorems for Lie
+  Affgebras*, arXiv:2608.15190 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1124,23 +1129,26 @@ variable {K V P : Type*} [CommRing K] [AddCommGroup V] [Module K V] [AffineSpace
 structure. -/
 @[instance_reducible]
 def affgebra [Nonempty B] (hB : IsSubaffgebra K B) : Affgebra K B where
-  ibracket a b := ⟨ibracket (K := K) a.1 b.1, hB a.1 a.2 b.1 b.2⟩
+  ibracket a b := ⟨ibracket (K := K) a.val b.val, hB a.val a.property b.val b.property⟩
   ibracketRight a :=
-    (ibracketRight (K := K) a.1).restrict <| by rintro _ ⟨b, hb, rfl⟩; simpa using hB a.1 a.2 b hb
+    (ibracketRight (K :=
+        K) a.val).restrict <| by rintro _ ⟨b, hb, rfl⟩; simpa using hB a.val a.property b hb
   ibracketLeft b :=
-    (ibracketLeft (K := K) b.1).restrict <| by rintro _ ⟨a, ha, rfl⟩; simpa using hB a ha b.1 b.2
-  ibracketRight_apply a b := by exact Subtype.ext (ibracketRight_apply a.1 b.1)
-  ibracketLeft_apply b a := by exact Subtype.ext (ibracketLeft_apply b.1 a.1)
+    (ibracketLeft (K :=
+        K) b.val).restrict <| by rintro _ ⟨a, ha, rfl⟩; simpa using hB a ha b.val b.property
+  ibracketRight_apply a b := by exact Subtype.ext (ibracketRight_apply a.val b.val)
+  ibracketLeft_apply b a := by exact Subtype.ext (ibracketLeft_apply b.val a.val)
   ibracket_antisymm a b := by
     apply Subtype.ext
-    simpa only [AffineSubspace.coe_vadd, AffineSubspace.coe_vsub] using ibracket_antisymm a.1 b.1
+    simpa only [AffineSubspace.coe_vadd, AffineSubspace.coe_vsub] using ibracket_antisymm a.val
+        b.val
   ibracket_jacobi a b c := by
     apply Subtype.ext
     simpa only [AffineSubspace.coe_vadd, AffineSubspace.coe_vsub] using
-      ibracket_jacobi a.1 b.1 c.1
+      ibracket_jacobi a.val b.val c.val
 
 @[simp, grind =] theorem coe_ibracket [Nonempty B] (hB : IsSubaffgebra K B) (a b : B) :
-    ((@ibracket K _ B _ _ _ _ hB.affgebra a b : B) : P) = ibracket (K := K) a.1 b.1 := by rfl
+    ((@ibracket K _ B _ _ _ _ hB.affgebra a b : B) : P) = ibracket (K := K) a.val b.val := by rfl
 
 /-- Canonical inclusion `Hom K B P` of a nonempty Lie subaffgebra `B` into `P`. -/
 def inclusion [Nonempty B] (hB : IsSubaffgebra K B) :
@@ -1148,7 +1156,7 @@ def inclusion [Nonempty B] (hB : IsSubaffgebra K B) :
   @Hom.mk K B.direction V B P _ _ _ _ _ _ _ hB.affgebra inferInstance B.subtype (fun _ _ ↦ by rfl)
 
 @[simp, grind =] theorem inclusion_apply [Nonempty B] (hB : IsSubaffgebra K B) (x : B) :
-    hB.inclusion x = x.1 :=
+    hB.inclusion x = x.val :=
   congrFun B.coe_subtype x
 
 end IsSubaffgebra

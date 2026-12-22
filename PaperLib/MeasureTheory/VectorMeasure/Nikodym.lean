@@ -41,8 +41,8 @@ total variation or completeness of the target space:
 
 ## Source correspondence
 
-- Subsection (`\label{subsec:frechet-nikodym-vitali-hahn-saks}`):
-  - Theorem (`\label{thm:nikodym-convergence}`):
+- Subsection:
+  - Theorem:
     `MeasureTheory.VectorMeasure.tendsto_uniform_of_antitone_iInter_empty`,
     `MeasureTheory.VectorMeasure.tendsto_iSup_enorm_of_antitone_iInter_empty`,
     `MeasureTheory.VectorMeasure.hasSum_limit_of_tendsto`,
@@ -52,7 +52,7 @@ total variation or completeness of the target space:
     `MeasureTheory.VectorMeasure.nikodymLimit_apply`,
     `MeasureTheory.VectorMeasure.tendsto_nikodymLimit`,
     `MeasureTheory.VectorMeasure.tendsto_dirac_nat_of_finite_and_apply_univ`
-  - Theorem (`\label{thm:nikodym-boundedness}`):
+  - Theorem:
     `MeasureTheory.VectorMeasure.nikodym_boundedness`,
     `MeasureTheory.VectorMeasure.exists_semivariation_le_of_forall_measurableSet_norm_le`,
     `MeasureTheory.VectorMeasure.exists_measurableSet_unbounded_of_unbounded`,

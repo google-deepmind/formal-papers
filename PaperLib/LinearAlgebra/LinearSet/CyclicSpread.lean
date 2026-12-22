@@ -27,6 +27,11 @@ $\sigma$-orbit linear dependence lemma.
 * `Projectivization.cyclicOrbitSpan`, `Projectivization.linearIndependent_cyclicShift_orbit`,
   `Projectivization.span_cyclicShift_orbit_eq`, `Projectivization.cyclicOrbit_component_mem_span`,
   `Projectivization.cyclicOrbit_component_mem_span_of_exists_zero`.
+
+## References
+
+* Wei Tang, Yue Zhou, *Equivalence and automorphism groups of two families of maximum scattered
+  linear sets*, arXiv:2212.13037 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -308,7 +313,7 @@ noncomputable def fixedSubspace [Finite F] (d : ℕ) :
   zero_mem' := cyclicShift_iterate_zero F E ι n d
   smul_mem' c v hv := by
     change (cyclicShift F E ι n)^[d] ((c : E) • v) = (c : E) • v
-    rw [cyclicShift_iterate_smul, (mem_frobeniusPow_iff_qFrob_iterate F E).mp c.2, hv]
+    rw [cyclicShift_iterate_smul, (mem_frobeniusPow_iff_qFrob_iterate F E).mp c.property, hv]
 
 @[simp, grind =] theorem mem_fixedSubspace_iff [Finite F] (d : ℕ) (v : ZMod n → (ι → E)) :
     v ∈ fixedSubspace F E ι n d ↔ (cyclicShift F E ι n)^[d] v = v := Iff.rfl
@@ -364,13 +369,13 @@ noncomputable def cyclicEmbed [NeZero n] (hn : Module.finrank F E = n) :
           qFrob_iterate_finrank_apply, hn, ih]
     rw [← Function.iterate_succ_apply' (qFrob F E) (i - 1).val (x j), Nat.succ_eq_add_one,
       ← Nat.div_add_mod ((i - 1).val + 1) n, hper, hmod]⟩
-  invFun v := v.1 0
+  invFun v := v.val 0
   left_inv x := by funext j; simp [ZMod.val_zero]
   right_inv v := by
     let _ : Finite F := Finite.of_injective _ (algebraMap F E).injective
     apply Subtype.ext; funext i j
     exact (fixedSubspace_one_apply F E ι n
-      (by rw [mem_fixedSubspace_iff, Function.iterate_one]; exact v.2) i j).symm
+      (by rw [mem_fixedSubspace_iff, Function.iterate_one]; exact v.property) i j).symm
   map_add' x y := by
     apply Subtype.ext; funext i j
     change (qFrob F E)^[i.val] (x j + y j) = (qFrob F E)^[i.val] (x j) + (qFrob F E)^[i.val] (y j)
@@ -386,7 +391,7 @@ noncomputable def cyclicEmbed [NeZero n] (hn : Module.finrank F E = n) :
     (cyclicEmbed F E ι n hn x : ZMod n → (ι → E)) i j = (qFrob F E)^[i.val] (x j) := rfl
 
 @[simp, grind =] theorem cyclicEmbed_symm_apply [NeZero n] (hn : Module.finrank F E = n)
-    (v : fixedSubspaceOne F E ι n) : (cyclicEmbed F E ι n hn).symm v = v.1 0 := rfl
+    (v : fixedSubspaceOne F E ι n) : (cyclicEmbed F E ι n hn).symm v = v.val 0 := rfl
 
 /-- The ambient lift of an $F$-subspace $U \le (\iota \to E)$ via `cyclicEmbed`. -/
 noncomputable def cyclicLift [NeZero n] (hn : Module.finrank F E = n) (U : Submodule F (ι → E)) :
@@ -400,7 +405,7 @@ noncomputable def cyclicLift [NeZero n] (hn : Module.finrank F E = n) (U : Submo
 
 theorem cyclicLift_le_fixedSubspaceOne [NeZero n] (hn : Module.finrank F E = n)
     (U : Submodule F (ι → E)) : cyclicLift F E ι n hn U ≤ fixedSubspaceOne F E ι n := by
-  rintro _ ⟨u, _, rfl⟩; exact (cyclicEmbed F E ι n hn u).2
+  rintro _ ⟨u, _, rfl⟩; exact (cyclicEmbed F E ι n hn u).property
 
 theorem finrank_cyclicLift [NeZero n] (hn : Module.finrank F E = n) (U : Submodule F (ι → E)) :
     Module.finrank F (cyclicLift F E ι n hn U) = Module.finrank F U :=
@@ -467,17 +472,17 @@ private lemma cyclicShift_iterate_mul_eq_self [NeZero n] {d : ℕ}
     rw [← Function.iterate_succ_apply' ((cyclicShift F E ι n)^[d]) j.val w, Nat.succ_eq_add_one]
     by_cases hlast : j.val + 1 = m
     · rw [hlast, Nat.mod_self, Function.iterate_zero_apply, hperiod]
-    · rw [Nat.mod_eq_of_lt (lt_of_le_of_ne j.2 hlast)]
+    · rw [Nat.mod_eq_of_lt (lt_of_le_of_ne j.isLt hlast)]
   simp_rw [hstep]
   let e : Fin m ≃ Fin m :=
     { toFun := fun j ↦ ⟨(j.val + 1) % m, Nat.mod_lt _ hm_pos⟩
       invFun := fun j ↦ ⟨(j.val + (m - 1)) % m, Nat.mod_lt _ hm_pos⟩
       left_inv := fun j ↦ Fin.ext <| by
         dsimp only; rw [Nat.mod_add_mod, add_assoc, Nat.add_sub_of_le hm_pos, Nat.add_mod_right,
-          Nat.mod_eq_of_lt j.2]
+          Nat.mod_eq_of_lt j.isLt]
       right_inv := fun j ↦ Fin.ext <| by
         dsimp only; rw [Nat.mod_add_mod, add_assoc, Nat.sub_add_cancel hm_pos, Nat.add_mod_right,
-          Nat.mod_eq_of_lt j.2] }
+          Nat.mod_eq_of_lt j.isLt] }
   exact Equiv.sum_comp e (fun j : Fin m ↦ ((cyclicShift F E ι n)^[d])^[j.val] w)
 
 /-- **Lunardon's Galois Descent Lemma (spanning form)**: for $d \mid n = [E : F]$ ($d > 0$) and any
@@ -509,10 +514,10 @@ theorem span_inf_fixedSubspace_eq [Finite F] [NeZero n] {d : ℕ}
     rw [IntermediateField.finrank_frobeniusPow_of_dvd (hn.symm ▸ hd), hn] at hmul
     exact Nat.eq_of_mul_eq_mul_left hd0 (hmul.trans (Nat.mul_div_cancel' hd).symm)
   let τ : E ≃ₐ[Kd] E :=
-    { toRingEquiv := ((qFrob F E) ^ d).toRingEquiv
-      commutes' := fun c ↦ by
-        change ((qFrob F E) ^ d) (c : E) = (c : E)
-        rw [qFrob_pow_apply]; exact (IntermediateField.mem_frobeniusPow (K := F) (L := E)).mp c.2 }
+    AlgEquiv.ofCommutes ((qFrob F E) ^ d).toRingEquiv fun c ↦ by
+      change ((qFrob F E) ^ d) (c : E) = (c : E)
+      rw [qFrob_pow_apply]
+      exact (IntermediateField.mem_frobeniusPow (K := F) (L := E)).mp c.property
   have hτ_apply : ∀ (k : ℕ) (x : E), (τ ^ k) x = (qFrob F E)^[d * k] x := fun k x ↦ by
     induction k with
     | zero => simp
@@ -525,7 +530,7 @@ theorem span_inf_fixedSubspace_eq [Finite F] [NeZero n] {d : ℕ}
       orderOf_qFrob, hn, Nat.gcd_eq_right hd]
   let fpow : Fin m → (E ≃ₐ[Kd] E) := fun j ↦ τ ^ j.val
   have hfpow_inj : Function.Injective fpow := fun j₁ j₂ h ↦
-    Fin.ext (pow_injOn_Iio_orderOf (hτ_ord.symm ▸ j₁.2) (hτ_ord.symm ▸ j₂.2) h)
+    Fin.ext (pow_injOn_Iio_orderOf (hτ_ord.symm ▸ j₁.isLt) (hτ_ord.symm ▸ j₂.isLt) h)
   have hfpow_bij : Function.Bijective fpow := (Fintype.bijective_iff_injective_and_card fpow).mpr
     ⟨hfpow_inj, by rw [Fintype.card_fin, ← Nat.card_eq_fintype_card,
       IsGalois.card_aut_eq_finrank Kd E, hfin_Kd]⟩
@@ -585,12 +590,12 @@ theorem finrank_inf_fixedSubspace_eq [Finite F] [Finite ι] [NeZero n] {d : ℕ}
   let bM := Module.finBasis Kd M
   let v : Fin (Module.finrank Kd M) → ZMod n → (ι → E) := fun i ↦ M.subtype (bM i)
   have hli_E : LinearIndependent E v := linearIndependent_over_ext_of_mem_fixedSubspace F E ι n
-    (fun i ↦ (bM i).2.2) (bM.linearIndependent.map' M.subtype M.ker_subtype)
+    (fun i ↦ (bM i).property.2) (bM.linearIndependent.map' M.subtype M.ker_subtype)
   have hspan_E : Submodule.span E (Set.range v) = W := by
     have hM_span : Submodule.span Kd (Set.range v) = M := by
       have hrg : Set.range v = M.subtype '' Set.range bM := Set.range_comp M.subtype bM
       rw [hrg, ← Submodule.map_span, bM.span_eq, Submodule.map_top, Submodule.range_subtype]
-    refine le_antisymm (Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (bM i).2.1)) ?_
+    refine le_antisymm (Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact (bM i).property.1)) ?_
     rw [← span_inf_fixedSubspace_eq F E ι n hn hd hd0 W hW, Submodule.span_le]; intro x hx
     have hx' : x ∈ Submodule.span Kd (Set.range v) := by rwa [hM_span]
     exact Submodule.span_induction (fun _ hy ↦ Submodule.subset_span hy) (Submodule.zero_mem _)
@@ -606,10 +611,12 @@ private lemma finrank_inf_fixedSubspaceOne_eq_finrank_inf_fixedSubspace [Finite 
         ↥(W.restrictScalars (IntermediateField.frobeniusPow F E 1) ⊓ fixedSubspace F E ι n 1) := by
   let e : ↥(W.restrictScalars F ⊓ fixedSubspaceOne F E ι n) ≃ₗ[F]
       ↥(W.restrictScalars (IntermediateField.frobeniusPow F E 1) ⊓ fixedSubspace F E ι n 1) :=
-    { toFun := fun x ↦ ⟨x.1, ⟨x.2.1, by
-        change (cyclicShift F E ι n)^[1] x.1 = x.1; rw [Function.iterate_one]; exact x.2.2⟩⟩
-      invFun := fun x ↦ ⟨x.1, ⟨x.2.1, by
-        have h : (cyclicShift F E ι n)^[1] x.1 = x.1 := x.2.2; rwa [Function.iterate_one] at h⟩⟩
+    { toFun := fun x ↦ ⟨x.val, ⟨x.property.1, by
+        change (cyclicShift F E ι n)^[1] x.val =
+            x.val; rw [Function.iterate_one]; exact x.property.2⟩⟩
+      invFun := fun x ↦ ⟨x.val, ⟨x.property.1, by
+        have h : (cyclicShift F E ι n)^[1] x.val = x.val :=
+            x.property.2; rwa [Function.iterate_one] at h⟩⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   rw [e.finrank_eq]
@@ -637,7 +644,7 @@ theorem finrank_span_cyclicEmbed_eq [Finite ι] [NeZero n] (hn : Module.finrank 
   have hv_li_K1 : LinearIndependent (IntermediateField.frobeniusPow F E 1) v := by
     rw [linearIndependent_iff'] at hv_li_F ⊢; intro s g hsum a ha
     have hbot : ∀ i, (g i : E) ∈ (⊥ : IntermediateField F E) := fun i ↦ by
-      rw [← IntermediateField.frobeniusPow_one F E]; exact (g i).2
+      rw [← IntermediateField.frobeniusPow_one F E]; exact (g i).property
     choose c hc using fun i ↦ IntermediateField.mem_bot.mp (hbot i)
     have hsum_F : ∑ i ∈ s, c i • v i = 0 := by
       rw [← hsum]; refine Finset.sum_congr rfl fun i _ ↦ ?_; funext k j
@@ -645,12 +652,12 @@ theorem finrank_span_cyclicEmbed_eq [Finite ι] [NeZero n] (hn : Module.finrank 
     exact Subtype.ext (by rw [← hc a, hv_li_F s c hsum_F a ha, map_zero]; rfl)
   have hv_li_E : LinearIndependent E v := linearIndependent_over_ext_of_mem_fixedSubspace F E ι n
     (fun i ↦ by
-      rw [mem_fixedSubspace_iff, Function.iterate_one]; exact (cyclicEmbed F E ι n hn _).2)
+      rw [mem_fixedSubspace_iff, Function.iterate_one]; exact (cyclicEmbed F E ι n hn _).property)
     hv_li_K1
   have hspan : Submodule.span E (cyclicLift F E ι n hn U : Set (ZMod n → (ι → E))) =
       Submodule.span E (Set.range v) := by
     refine le_antisymm (Submodule.span_le.mpr ?_) (Submodule.span_le.mpr fun _ ⟨i, hi⟩ ↦
-      hi ▸ Submodule.subset_span ⟨(bU i : ι → E), (bU i).2, rfl⟩)
+      hi ▸ Submodule.subset_span ⟨(bU i : ι → E), (bU i).property, rfl⟩)
     rintro _ ⟨u, hu, rfl⟩
     have hu_rep : u = ∑ i : Fin (Module.finrank F U), bU.repr ⟨u, hu⟩ i • U.subtype (bU i) := by
       have h2 := congrArg U.subtype (bU.sum_repr ⟨u, hu⟩).symm; rwa [map_sum] at h2
@@ -716,7 +723,7 @@ theorem mem_spreadSpace_iff [NeZero n] (v : ι → E) (w : ZMod n → (ι → E)
       (fun a _ _ hx i ↦ by obtain ⟨c, hc⟩ := hx i; exact ⟨a * c, by simp [hc, mul_smul]⟩) hw
     rintro _ ⟨k, rfl⟩ i; dsimp only; rw [cyclicShift_iterate_coordEmbed, zero_add, coordEmbed_apply]
     by_cases hik : i = (k.val : ZMod n)
-    · subst hik; exact ⟨1, by rw [Pi.single_eq_same, one_smul, ZMod.val_natCast_of_lt k.2]⟩
+    · subst hik; exact ⟨1, by rw [Pi.single_eq_same, one_smul, ZMod.val_natCast_of_lt k.isLt]⟩
     · exact ⟨0, by simp [Pi.single_eq_of_ne hik]⟩
   · intro hw; choose c hc using hw
     have hsum : w = ∑ k : Fin n,
@@ -727,7 +734,7 @@ theorem mem_spreadSpace_iff [NeZero n] (v : ι → E) (w : ZMod n → (ι → E)
           coordEmbed_apply, ZMod.natCast_zmod_val, Pi.single_eq_same, hc i]; rfl
       · intro k _ hkne
         have hik : i ≠ (k.val : ZMod n) := fun h ↦ hkne <| Fin.ext <| by
-          simpa [ZMod.val_natCast_of_lt k.2] using congrArg ZMod.val h.symm
+          simpa [ZMod.val_natCast_of_lt k.isLt] using congrArg ZMod.val h.symm
         rw [cyclicShift_iterate_coordEmbed, zero_add, Pi.smul_apply, Pi.smul_apply,
           coordEmbed_apply, Pi.single_eq_of_ne hik, Pi.zero_apply, smul_zero]
       · intro hmem; exact (hmem (Finset.mem_univ _)).elim
@@ -744,7 +751,7 @@ theorem cyclicShift_mem_spreadSpace [NeZero n] (hn : Module.finrank F E = n) (v 
     by_cases hk : k.val + 1 = n
     · rw [hk, cyclicShift_iterate_eq_id F E ι n hn]
       exact Submodule.subset_span ⟨⟨0, NeZero.pos n⟩, by simp⟩
-    · exact Submodule.subset_span ⟨⟨k.val + 1, lt_of_le_of_ne k.2 hk⟩, rfl⟩) hw
+    · exact Submodule.subset_span ⟨⟨k.val + 1, lt_of_le_of_ne k.isLt hk⟩, rfl⟩) hw
 
 /-- The Desarguesian spread element corresponding to $(E \cdot v)|_F$ under `cyclicEmbed`. -/
 noncomputable def spreadElement [NeZero n] (hn : Module.finrank F E = n) (v : ι → E) :
@@ -769,7 +776,7 @@ theorem map_subtype_spreadElement [NeZero n] (hn : Module.finrank F E = n) (v : 
     Submodule.restrictScalars_mem, mem_spreadSpace_iff]
   constructor
   · rintro ⟨u, hu, rfl⟩; obtain ⟨c, rfl⟩ := (mem_spreadElement_iff F E ι n hn v u).mp hu
-    refine ⟨fun i ↦ ⟨(qFrob F E)^[i.val] c, ?_⟩, (cyclicEmbed F E ι n hn (c • v)).2⟩
+    refine ⟨fun i ↦ ⟨(qFrob F E)^[i.val] c, ?_⟩, (cyclicEmbed F E ι n hn (c • v)).property⟩
     funext j; simp only [cyclicEmbed_apply, Pi.smul_apply, smul_eq_mul, ← AlgEquiv.coe_pow, map_mul]
   · rintro ⟨hsp, hfix⟩; obtain ⟨c, hc⟩ := hsp 0
     have hw0 : w 0 = c • v := by simpa [ZMod.val_zero] using hc
@@ -938,7 +945,7 @@ theorem cyclicShift_mem_cyclicOrbitSpan [NeZero n] (hn : Module.finrank F E = n)
     by_cases hi : i.val + 1 = n
     · rw [hi, cyclicShift_iterate_eq_id F E ι n hn]
       exact Submodule.subset_span ⟨⟨0, NeZero.pos n⟩, by simp⟩
-    · exact Submodule.subset_span ⟨⟨i.val + 1, lt_of_le_of_ne i.2 hi⟩, rfl⟩) hw
+    · exact Submodule.subset_span ⟨⟨i.val + 1, lt_of_le_of_ne i.isLt hi⟩, rfl⟩) hw
 
 theorem cyclicShift_iterate_mem_cyclicOrbitSpan [NeZero n] (hn : Module.finrank F E = n)
     (v : ZMod n → (ι → E)) (t : ℕ) : (cyclicShift F E ι n)^[t] v ∈ cyclicOrbitSpan F E ι n v := by
@@ -969,7 +976,7 @@ theorem linearIndependent_cyclicShift_orbit [Finite ι] [NeZero n] (v : ZMod n �
           rw [← Function.iterate_succ_apply' (cyclicShift F E ι n) i.val v, Nat.succ_eq_add_one]
           by_cases hi : i.val + 1 = m
           · rwa [hi]
-          · exact Submodule.subset_span ⟨⟨i.val + 1, lt_of_le_of_ne i.2 hi⟩, rfl⟩) hw
+          · exact Submodule.subset_span ⟨⟨i.val + 1, lt_of_le_of_ne i.isLt hi⟩, rfl⟩) hw
       have horb_le : cyclicOrbitSpan F E ι n v ≤ S := by
         rw [cyclicOrbitSpan_def, Submodule.span_le]; rintro _ ⟨j, rfl⟩
         have hall : ∀ t : ℕ, (cyclicShift F E ι n)^[t] v ∈ S := fun t ↦ by
@@ -1203,7 +1210,7 @@ theorem exists_nonzero_mem_fixedSubspaceOne_galoisField_two_two :
       v ≠ 0 ∧ v ∈ fixedSubspaceOne (ZMod 2) (GaloisField 2 2) (Fin 2) 2 := by
   have hn : Module.finrank (ZMod 2) (GaloisField 2 2) = 2 := GaloisField.finrank 2 two_ne_zero
   refine ⟨(cyclicEmbed (ZMod 2) (GaloisField 2 2) (Fin 2) 2 hn (fun _ ↦ 1) : _),
-    ?_, (cyclicEmbed (ZMod 2) (GaloisField 2 2) (Fin 2) 2 hn (fun _ ↦ 1)).2⟩
+    ?_, (cyclicEmbed (ZMod 2) (GaloisField 2 2) (Fin 2) 2 hn (fun _ ↦ 1)).property⟩
   intro h0; have h00 := congrFun (congrFun h0 0) 0
   rw [cyclicEmbed_apply, ZMod.val_zero, Function.iterate_zero_apply] at h00; exact one_ne_zero h00
 

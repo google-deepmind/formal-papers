@@ -64,6 +64,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
   isomorphism theorems and ranks*, *Turkish Journal of Mathematics* (2021).
 - J. M. Howie, *Fundamentals of Semigroup Theory*, London Mathematical Society Monographs, New
   Series **12**, Oxford University Press, 1995, Chapters 2 and 3, ISBN 0-19-851194-9.
+* Mosarof Sarkar, Shubh N. Singh, *On certain semigroups of transformations with an invariant
+  set*, arXiv:2107.00726 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -212,12 +214,12 @@ end FiberPartition
 section InvariantGreenRelations
 
 private lemma bijOn_of_perm_equiv {X : Type*} {Y : Set X} (e : Y ≃ Y)
-    {f : X → X} (hf : ∀ y : Y, f y.1 = (e y).1) : Set.BijOn f Y Y :=
-  ⟨fun y hy ↦ (hf ⟨y, hy⟩).symm ▸ (e ⟨y, hy⟩).2,
+    {f : X → X} (hf : ∀ y : Y, f y.val = (e y).val) : Set.BijOn f Y Y :=
+  ⟨fun y hy ↦ (hf ⟨y, hy⟩).symm ▸ (e ⟨y, hy⟩).property,
    fun x₁ hx₁ x₂ hx₂ hx ↦ by
      rw [hf ⟨x₁, hx₁⟩, hf ⟨x₂, hx₂⟩] at hx
      exact congrArg Subtype.val (e.injective (Subtype.ext hx)),
-   fun y hy ↦ ⟨(e.symm ⟨y, hy⟩).1, (e.symm ⟨y, hy⟩).2,
+   fun y hy ↦ ⟨(e.symm ⟨y, hy⟩).val, (e.symm ⟨y, hy⟩).property,
      (hf (e.symm ⟨y, hy⟩)).trans (congrArg Subtype.val (e.apply_symm_apply ⟨y, hy⟩))⟩⟩
 
 private lemma bijOn_of_eqOn_id {X : Type*} {Y : Set X} {f : X → X}
@@ -234,14 +236,14 @@ private lemma exists_fiber_eq_of_refines {X : Type*} {αf βf : X → X} {Y : Se
   exact ⟨z, hz, hsub⟩
 
 private lemma greenLLE_bijectiveInvariantEndOp_of_range_subset {X : Type*} {Y : Set X}
-    {α β : bijectiveInvariantEndOp X Y} (hrange : Set.range α.1.unop ⊆ Set.range β.1.unop) :
+    {α β : bijectiveInvariantEndOp X Y} (hrange : Set.range α.val.unop ⊆ Set.range β.val.unop) :
     GreenLLE α β := by
   classical
-  let αf : X → X := α.1.unop
-  let βf : X → X := β.1.unop
+  let αf : X → X := α.val.unop
+  let βf : X → X := β.val.unop
   let eβ : Y ≃ Y := bijectiveInvariantEndOp.restrictEquiv β
   let u : X → X := fun x ↦
-    if hx : x ∈ Y then (eβ.symm ⟨αf x, α.2.mapsTo hx⟩).1
+    if hx : x ∈ Y then (eβ.symm ⟨αf x, α.property.mapsTo hx⟩).val
     else Classical.choose (hrange ⟨x, rfl⟩)
   have hu_bij : Set.BijOn u Y Y :=
     bijOn_of_perm_equiv ((bijectiveInvariantEndOp.restrictEquiv α).trans eβ.symm) fun ⟨y, hy⟩ ↦ by
@@ -251,7 +253,7 @@ private lemma greenLLE_bijectiveInvariantEndOp_of_range_subset {X : Type*} {Y : 
   change βf (u x) = αf x
   by_cases hx : x ∈ Y
   · simp only [u, dite_eq_left hx]
-    exact congrArg Subtype.val (eβ.apply_symm_apply ⟨αf x, α.2.mapsTo hx⟩)
+    exact congrArg Subtype.val (eβ.apply_symm_apply ⟨αf x, α.property.mapsTo hx⟩)
   · simp only [u, hx, ↓reduceDIte]
     exact Classical.choose_spec (hrange ⟨x, rfl⟩)
 
@@ -259,16 +261,16 @@ private lemma greenLLE_bijectiveInvariantEndOp_of_range_subset {X : Type*} {Y : 
 `Set.range α.1.unop ⊆ Set.range β.1.unop` and `α.1.unop '' Y ⊆ β.1.unop '' Y`. -/
 theorem invariantEndOp_greenLLE_iff {X : Type*} {Y : Set X} {α β : invariantEndOp X Y} :
     GreenLLE α β ↔
-      Set.range α.1.unop ⊆ Set.range β.1.unop ∧ α.1.unop '' Y ⊆ β.1.unop '' Y := by
+      Set.range α.val.unop ⊆ Set.range β.val.unop ∧ α.val.unop '' Y ⊆ β.val.unop '' Y := by
   classical
   rw [greenLLE_monoid_iff]
-  let αf : X → X := α.1.unop
-  let βf : X → X := β.1.unop
+  let αf : X → X := α.val.unop
+  let βf : X → X := β.val.unop
   refine ⟨fun ⟨γ, hγ⟩ ↦ ?_, fun ⟨hrange, himg⟩ ↦ ?_⟩
-  · have hcomp : ∀ x : X, βf (γ.1.unop x) = αf x := fun x ↦
-      congrArg (fun η : invariantEndOp X Y ↦ η.1.unop x) hγ
-    refine ⟨fun _ ⟨x, hx⟩ ↦ ⟨γ.1.unop x, (hcomp x).trans hx⟩, fun _ ⟨y, hy, hyEq⟩ ↦ ?_⟩
-    exact ⟨γ.1.unop y, γ.2 hy, (hcomp y).trans hyEq⟩
+  · have hcomp : ∀ x : X, βf (γ.val.unop x) = αf x := fun x ↦
+      congrArg (fun η : invariantEndOp X Y ↦ η.val.unop x) hγ
+    refine ⟨fun _ ⟨x, hx⟩ ↦ ⟨γ.val.unop x, (hcomp x).trans hx⟩, fun _ ⟨y, hy, hyEq⟩ ↦ ?_⟩
+    exact ⟨γ.val.unop y, γ.property hy, (hcomp y).trans hyEq⟩
   · let u : X → X := fun x ↦
       if hx : x ∈ Y then Classical.choose (himg ⟨x, hx, rfl⟩)
       else Classical.choose (hrange ⟨x, rfl⟩)
@@ -287,7 +289,7 @@ theorem invariantEndOp_greenLLE_iff {X : Type*} {Y : Set X} {α β : invariantEn
 `Set.range α.1.unop = Set.range β.1.unop` and `α.1.unop '' Y = β.1.unop '' Y`. -/
 theorem invariantEndOp_greenL_iff {X : Type*} {Y : Set X} {α β : invariantEndOp X Y} :
     GreenL α β ↔
-      Set.range α.1.unop = Set.range β.1.unop ∧ α.1.unop '' Y = β.1.unop '' Y := by
+      Set.range α.val.unop = Set.range β.val.unop ∧ α.val.unop '' Y = β.val.unop '' Y := by
   rw [greenL_iff, invariantEndOp_greenLLE_iff, invariantEndOp_greenLLE_iff,
     Set.Subset.antisymm_iff, Set.Subset.antisymm_iff]
   tauto
@@ -296,16 +298,16 @@ theorem invariantEndOp_greenL_iff {X : Type*} {Y : Set X} {α β : invariantEndO
 $\pi(\beta) \preceq \pi(\alpha)$ and $\pi_\beta(Y) \preceq \pi_\alpha(Y)$. -/
 theorem invariantEndOp_greenRLE_iff {X : Type*} {Y : Set X} {α β : invariantEndOp X Y} :
     GreenRLE α β ↔
-      PartitionRefines (fiberPartition β.1.unop) (fiberPartition α.1.unop) ∧
-        PartitionRefines (fiberPartitionOn β.1.unop Y) (fiberPartitionOn α.1.unop Y) := by
+      PartitionRefines (fiberPartition β.val.unop) (fiberPartition α.val.unop) ∧
+        PartitionRefines (fiberPartitionOn β.val.unop Y) (fiberPartitionOn α.val.unop Y) := by
   classical
   rw [greenRLE_monoid_iff]
-  let αf : X → X := α.1.unop
-  let βf : X → X := β.1.unop
+  let αf : X → X := α.val.unop
+  let βf : X → X := β.val.unop
   refine ⟨fun ⟨γ, hγ⟩ ↦ ?_, fun ⟨href_all, href_Y⟩ ↦ ?_⟩
   -- Step 1: Derive refinement of full and `Y`-restricted fiber partitions from `β * γ = α`.
-  · have hcomp : ∀ x : X, γ.1.unop (βf x) = αf x := fun x ↦
-      congrArg (fun η : invariantEndOp X Y ↦ η.1.unop x) hγ
+  · have hcomp : ∀ x : X, γ.val.unop (βf x) = αf x := fun x ↦
+      congrArg (fun η : invariantEndOp X Y ↦ η.val.unop x) hγ
     refine ⟨fun S hS ↦ ?_, fun S hS ↦ ?_⟩
     · obtain ⟨_, ⟨x, rfl⟩, rfl⟩ := mem_fiberPartition_iff.mp hS
       refine ⟨αf ⁻¹' {αf x}, mem_fiberPartition_iff.mpr ⟨αf x, ⟨x, rfl⟩, rfl⟩, fun z hz ↦ ?_⟩
@@ -313,10 +315,10 @@ theorem invariantEndOp_greenRLE_iff {X : Type*} {Y : Set X} {α β : invariantEn
       have hbz : βf z = βf x := hz
       rw [← hcomp z, ← hcomp x, hbz]
     · obtain ⟨y, ⟨⟨x, rfl⟩, hy⟩, rfl⟩ := mem_fiberPartitionOn_iff.mp hS
-      refine ⟨αf ⁻¹' {γ.1.unop (βf x)},
-        mem_fiberPartitionOn_iff.mpr ⟨γ.1.unop (βf x), ⟨⟨x, (hcomp x).symm⟩, γ.2 hy⟩, rfl⟩,
+      refine ⟨αf ⁻¹' {γ.val.unop (βf x)},
+        mem_fiberPartitionOn_iff.mpr ⟨γ.val.unop (βf x), ⟨⟨x, (hcomp x).symm⟩, γ.property hy⟩, rfl⟩,
         fun z hz ↦ ?_⟩
-      change αf z = γ.1.unop (βf x)
+      change αf z = γ.val.unop (βf x)
       have hbz : βf z = βf x := hz
       rw [← hcomp z, hbz]
   -- Step 2: Construct `u ∈ invariantEndOp X Y` piecewise on `range βf ∩ Y`, `range βf \ Y`,
@@ -347,44 +349,44 @@ theorem invariantEndOp_greenRLE_iff {X : Type*} {Y : Set X} {α β : invariantEn
 $\pi(\alpha) = \pi(\beta)$ and $\pi_\alpha(Y) = \pi_\beta(Y)$. -/
 theorem invariantEndOp_greenR_iff {X : Type*} {Y : Set X} {α β : invariantEndOp X Y} :
     GreenR α β ↔
-      fiberPartition α.1.unop = fiberPartition β.1.unop ∧
-        fiberPartitionOn α.1.unop Y = fiberPartitionOn β.1.unop Y := by
+      fiberPartition α.val.unop = fiberPartition β.val.unop ∧
+        fiberPartitionOn α.val.unop Y = fiberPartitionOn β.val.unop Y := by
   rw [greenR_iff, invariantEndOp_greenRLE_iff, invariantEndOp_greenRLE_iff,
-    fiberPartition_eq_iff_refines (f := α.1.unop) (g := β.1.unop),
-    fiberPartitionOn_eq_iff_refines (f := α.1.unop) (g := β.1.unop)]
+    fiberPartition_eq_iff_refines (f := α.val.unop) (g := β.val.unop),
+    fiberPartitionOn_eq_iff_refines (f := α.val.unop) (g := β.val.unop)]
   tauto
 
 /-- **Honyam–Sanwong**: in `invariantEndOp X Y` ($\overline{T}(X, Y)$), `GreenD`-related
 elements have equipotent `Set.range _ \ Y`. -/
 theorem invariantEndOp_greenD_card_sdiff {X : Type*} {Y : Set X} {α β : invariantEndOp X Y}
     (hD : GreenD α β) :
-    Cardinal.mk ↥(Set.range α.1.unop \ Y) = Cardinal.mk ↥(Set.range β.1.unop \ Y) := by
+    Cardinal.mk ↥(Set.range α.val.unop \ Y) = Cardinal.mk ↥(Set.range β.val.unop \ Y) := by
   classical
   obtain ⟨γ, hL, hR⟩ := greenD_iff.mp hD
   rw [(invariantEndOp_greenL_iff.mp hL).1]
   obtain ⟨u, hu⟩ := greenRLE_monoid_iff.mp hR.1
   obtain ⟨v, hv⟩ := greenRLE_monoid_iff.mp hR.2
-  let γf : X → X := γ.1.unop
-  let βf : X → X := β.1.unop
-  let uf : X → X := u.1.unop
-  let vf : X → X := v.1.unop
+  let γf : X → X := γ.val.unop
+  let βf : X → X := β.val.unop
+  let uf : X → X := u.val.unop
+  let vf : X → X := v.val.unop
   have huv : ∀ x : X, uf (βf x) = γf x := fun x ↦
-    congrArg (fun η : invariantEndOp X Y ↦ η.1.unop x) hu
+    congrArg (fun η : invariantEndOp X Y ↦ η.val.unop x) hu
   have hvu : ∀ x : X, vf (γf x) = βf x := fun x ↦
-    congrArg (fun η : invariantEndOp X Y ↦ η.1.unop x) hv
+    congrArg (fun η : invariantEndOp X Y ↦ η.val.unop x) hv
   let eqv : ↥(Set.range γf \ Y) ≃ ↥(Set.range βf \ Y) :=
     { toFun := fun ⟨y, hy⟩ ↦
         let x := Classical.choose hy.1
         have hx : γf x = y := Classical.choose_spec hy.1
         ⟨vf y, ⟨x, (hvu x).symm.trans (congrArg vf hx)⟩, fun hmem ↦ hy.2 (by
-          have hu_mem : uf (vf y) ∈ Y := u.2 hmem
+          have hu_mem : uf (vf y) ∈ Y := u.property hmem
           have heq : uf (vf y) = y := by rw [← hx, hvu x, huv x]
           rwa [heq] at hu_mem)⟩
       invFun := fun ⟨z, hz⟩ ↦
         let x := Classical.choose hz.1
         have hx : βf x = z := Classical.choose_spec hz.1
         ⟨uf z, ⟨x, (huv x).symm.trans (congrArg uf hx)⟩, fun hmem ↦ hz.2 (by
-          have hv_mem : vf (uf z) ∈ Y := v.2 hmem
+          have hv_mem : vf (uf z) ∈ Y := v.property hmem
           have heq : vf (uf z) = z := by rw [← hx, huv x, hvu x]
           rwa [heq] at hv_mem)⟩
       left_inv := fun ⟨y, hy⟩ ↦ Subtype.ext (by
@@ -401,24 +403,24 @@ theorem invariantEndOp_greenD_card_sdiff {X : Type*} {Y : Set X} {α β : invari
 `Cardinal.mk ↥(Set.range α.1.unop \ Y) ≤ Cardinal.mk ↥(Set.range β.1.unop \ Y)`. -/
 theorem invariantEndOp_greenJLE_card_sdiff {X : Type*} {Y : Set X} {α β : invariantEndOp X Y}
     (hJ : GreenJLE α β) :
-    Cardinal.mk ↥(Set.range α.1.unop \ Y) ≤ Cardinal.mk ↥(Set.range β.1.unop \ Y) := by
+    Cardinal.mk ↥(Set.range α.val.unop \ Y) ≤ Cardinal.mk ↥(Set.range β.val.unop \ Y) := by
   classical
   obtain ⟨u, v, huv⟩ := greenJLE_monoid_iff.mp hJ
-  have hcomp : ∀ x : X, v.1.unop (β.1.unop (u.1.unop x)) = α.1.unop x := fun x ↦
-    congrArg (fun η : invariantEndOp X Y ↦ η.1.unop x) huv
-  by_cases hne : (Set.range α.1.unop \ Y).Nonempty
-  · have : Nonempty ↥(Set.range α.1.unop \ Y) := hne.to_subtype
-    let y₀ : ↥(Set.range α.1.unop \ Y) := Classical.arbitrary _
-    let φ : ↥(Set.range β.1.unop \ Y) → ↥(Set.range α.1.unop \ Y) := fun ⟨z, _⟩ ↦
-      if hz : v.1.unop z ∈ Set.range α.1.unop \ Y then ⟨v.1.unop z, hz⟩ else y₀
+  have hcomp : ∀ x : X, v.val.unop (β.val.unop (u.val.unop x)) = α.val.unop x := fun x ↦
+    congrArg (fun η : invariantEndOp X Y ↦ η.val.unop x) huv
+  by_cases hne : (Set.range α.val.unop \ Y).Nonempty
+  · have : Nonempty ↥(Set.range α.val.unop \ Y) := hne.to_subtype
+    let y₀ : ↥(Set.range α.val.unop \ Y) := Classical.arbitrary _
+    let φ : ↥(Set.range β.val.unop \ Y) → ↥(Set.range α.val.unop \ Y) := fun ⟨z, _⟩ ↦
+      if hz : v.val.unop z ∈ Set.range α.val.unop \ Y then ⟨v.val.unop z, hz⟩ else y₀
     refine Cardinal.mk_le_of_surjective (f := φ) fun ⟨y, ⟨x, hxy⟩, hyY⟩ ↦ ?_
-    have hbu : β.1.unop (u.1.unop x) ∉ Y := fun hmem ↦ hyY (by
-      have hv_mem : v.1.unop (β.1.unop (u.1.unop x)) ∈ Y := v.2 hmem
+    have hbu : β.val.unop (u.val.unop x) ∉ Y := fun hmem ↦ hyY (by
+      have hv_mem : v.val.unop (β.val.unop (u.val.unop x)) ∈ Y := v.property hmem
       rwa [hcomp x, hxy] at hv_mem)
-    have hv_mem : v.1.unop (β.1.unop (u.1.unop x)) ∈ Set.range α.1.unop \ Y := by
+    have hv_mem : v.val.unop (β.val.unop (u.val.unop x)) ∈ Set.range α.val.unop \ Y := by
       rw [hcomp x]
       exact ⟨⟨x, rfl⟩, hxy ▸ hyY⟩
-    refine ⟨⟨β.1.unop (u.1.unop x), ⟨u.1.unop x, rfl⟩, hbu⟩, Subtype.ext ?_⟩
+    refine ⟨⟨β.val.unop (u.val.unop x), ⟨u.val.unop x, rfl⟩, hbu⟩, Subtype.ext ?_⟩
     simp only [φ, dite_eq_left hv_mem, hcomp x, hxy]
   · rw [Set.not_nonempty_iff_eq_empty] at hne
     rw [hne, Cardinal.mk_eq_zero]
@@ -430,20 +432,20 @@ equipotent. -/
 theorem bijectiveInvariantEndOp_greenD_iff {X : Type*} {Y : Set X}
     {α β : bijectiveInvariantEndOp X Y} :
     GreenD α β ↔
-      Cardinal.mk ↥(Set.range α.1.unop \ Y) = Cardinal.mk ↥(Set.range β.1.unop \ Y) := by
+      Cardinal.mk ↥(Set.range α.val.unop \ Y) = Cardinal.mk ↥(Set.range β.val.unop \ Y) := by
   classical
   let ι : bijectiveInvariantEndOp X Y →* invariantEndOp X Y :=
     Submonoid.inclusion (bijectiveInvariantEndOp_le_invariantEndOp X Y)
   refine ⟨fun hD ↦ invariantEndOp_greenD_card_sdiff (hD.map ι.toMulHom), fun hcard ↦ ?_⟩
   -- Step 1: Extend a bijection `θ : range β \ Y ≃ range α \ Y` to `τ, τ' ∈ S-bar(X, Y)`.
   obtain ⟨θ⟩ := Cardinal.eq.mp hcard.symm
-  let αf : X → X := α.1.unop
-  let βf : X → X := β.1.unop
-  let τ : X → X := fun z ↦ if hzR : z ∈ Set.range βf \ Y then (θ ⟨z, hzR⟩).1 else z
+  let αf : X → X := α.val.unop
+  let βf : X → X := β.val.unop
+  let τ : X → X := fun z ↦ if hzR : z ∈ Set.range βf \ Y then (θ ⟨z, hzR⟩).val else z
   have hτ_bij : Set.BijOn τ Y Y := bijOn_of_eqOn_id fun y hy ↦ by
     have hnot : y ∉ Set.range βf \ Y := fun h ↦ h.2 hy
     simp only [τ, hnot, ↓reduceDIte]
-  let τ' : X → X := fun w ↦ if hwR : w ∈ Set.range αf \ Y then (θ.symm ⟨w, hwR⟩).1 else w
+  let τ' : X → X := fun w ↦ if hwR : w ∈ Set.range αf \ Y then (θ.symm ⟨w, hwR⟩).val else w
   have hτ'_bij : Set.BijOn τ' Y Y := bijOn_of_eqOn_id fun y hy ↦ by
     have hnot : y ∉ Set.range αf \ Y := fun h ↦ h.2 hy
     simp only [τ', hnot, ↓reduceDIte]
@@ -451,17 +453,17 @@ theorem bijectiveInvariantEndOp_greenD_iff {X : Type*} {Y : Set X}
   let τ'Op : bijectiveInvariantEndOp X Y := mkBijectiveInvariantEndOp τ' hτ'_bij
   -- Step 2: Set `h = β * τOp` and prove `range α = range h`, giving `GreenL α h`.
   let h : bijectiveInvariantEndOp X Y := β * τOp
-  let hFun : X → X := h.1.unop
+  let hFun : X → X := h.val.unop
   have hrange : Set.range αf = Set.range hFun := by
     ext z
     refine ⟨?_, ?_⟩
     · rintro ⟨x, rfl⟩
       by_cases hzY : αf x ∈ Y
-      · obtain ⟨y, _, hyEq⟩ := h.2.surjOn hzY
+      · obtain ⟨y, _, hyEq⟩ := h.property.surjOn hzY
         exact ⟨y, hyEq⟩
       · let z₀ := θ.symm ⟨αf x, ⟨x, rfl⟩, hzY⟩
-        obtain ⟨w, hwEq⟩ := z₀.2.1
-        have hwNY : z₀.1 ∉ Y := z₀.2.2
+        obtain ⟨w, hwEq⟩ := z₀.property.1
+        have hwNY : z₀.val ∉ Y := z₀.property.2
         refine ⟨w, ?_⟩
         change τ (βf w) = αf x
         have hβR : βf w ∈ Set.range βf \ Y := ⟨⟨w, rfl⟩, fun hmem ↦ hwNY (hwEq ▸ hmem)⟩
@@ -472,10 +474,10 @@ theorem bijectiveInvariantEndOp_greenD_iff {X : Type*} {Y : Set X}
       change τ (βf x) ∈ Set.range αf
       by_cases hβR : βf x ∈ Set.range βf \ Y
       · simp only [τ, dite_eq_left hβR]
-        exact (θ ⟨βf x, hβR⟩).2.1
+        exact (θ ⟨βf x, hβR⟩).property.1
       · have hβx : βf x ∈ Y := by_contra fun hn ↦ hβR ⟨⟨x, rfl⟩, hn⟩
         simp only [τ, hβR, ↓reduceDIte]
-        obtain ⟨y, _, hyEq⟩ := α.2.surjOn hβx
+        obtain ⟨y, _, hyEq⟩ := α.property.surjOn hβx
         exact ⟨y, hyEq⟩
   have hL : GreenL α h :=
     ⟨greenLLE_bijectiveInvariantEndOp_of_range_subset hrange.le,
@@ -485,7 +487,7 @@ theorem bijectiveInvariantEndOp_greenD_iff {X : Type*} {Y : Set X}
     ⟨τ'Op, bijectiveInvariantEndOp_ext fun x ↦ by
       change τ' (τ (βf x)) = βf x
       by_cases hx : βf x ∈ Set.range βf \ Y
-      · have hθ : (θ ⟨βf x, hx⟩).1 ∈ Set.range αf \ Y := (θ ⟨βf x, hx⟩).2
+      · have hθ : (θ ⟨βf x, hx⟩).val ∈ Set.range αf \ Y := (θ ⟨βf x, hx⟩).property
         simp only [τ, dite_eq_left hx]
         simp only [τ', dite_eq_left hθ, Subtype.coe_eta, Equiv.symm_apply_apply]
       · have hβY : βf x ∈ Y := by_contra fun hn ↦ hx ⟨⟨x, rfl⟩, hn⟩
@@ -499,7 +501,7 @@ $\mathrm{range}(\beta) \setminus Y$ are equipotent. -/
 theorem bijectiveInvariantEndOp_greenJ_iff {X : Type*} {Y : Set X}
     {α β : bijectiveInvariantEndOp X Y} :
     GreenJ α β ↔
-      Cardinal.mk ↥(Set.range α.1.unop \ Y) = Cardinal.mk ↥(Set.range β.1.unop \ Y) :=
+      Cardinal.mk ↥(Set.range α.val.unop \ Y) = Cardinal.mk ↥(Set.range β.val.unop \ Y) :=
   let ι : bijectiveInvariantEndOp X Y →* invariantEndOp X Y :=
     Submonoid.inclusion (bijectiveInvariantEndOp_le_invariantEndOp X Y)
   ⟨fun hJ ↦ le_antisymm

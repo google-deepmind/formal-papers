@@ -114,6 +114,12 @@ restriction on the general Hilbert theory):
   `Optimization.isLipschitzGrad_logisticLoss`, `Optimization.regLogisticLoss`,
   `Optimization.regLogisticLoss_def`, `Optimization.regLogisticLoss_nonneg`,
   `Optimization.isLipschitzGrad_regLogisticLoss`.
+
+## References
+
+* Luo Luo, Yunyan Bai, Lesi Chen, Yuxing Liu, Haishan Ye, *On the Complexity of Decentralized
+  Smooth Nonconvex Finite-Sum Optimization*, arXiv:2210.13931 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

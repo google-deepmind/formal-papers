@@ -23,6 +23,12 @@ via `ProbabilityTheory.toEmpiricalL2`) under standard Lean axioms.
   and preservation of polynomial empirical $L^2$ covering bounds under pointwise multiplication.
 - `ProbabilityTheory.coveringNumber_empiricalL2_lipschitz_cube_le`: explicit polynomial covering
   bound `(1 + 2 * δ * L / ε) ^ d` for a Lipschitz parametric family over a $d$-dimensional cube.
+
+## References
+
+* Cheikh Tidiane Seck, Salha Mamane, *Strong uniform convergence rates of the linear wavelet
+  estimator of a multivariate copula density*, arXiv:2303.05627 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -62,7 +68,7 @@ private lemma empiricalL2Dist_mul_le_left {α κ : Type*} [Fintype κ] (x : κ �
 
 private lemma edist_le_coe_iff {X : Type*} [PseudoMetricSpace X] {u v : X} {r : ℝ≥0} :
     edist u v ≤ (r : ℝ≥0∞) ↔ dist u v ≤ (r : ℝ) := by
-  rw [edist_nndist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nndist]
+  rw [eDist_nnDist, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnDist]
 
 private lemma abs_sub_grid_center_le {y a r w : ℝ} (hw : 0 < w) (hlo : a ≤ y) (hhi : y ≤ a + r) :
     let j := min (Nat.floor ((y - a) / w)) (Nat.floor (r / w))

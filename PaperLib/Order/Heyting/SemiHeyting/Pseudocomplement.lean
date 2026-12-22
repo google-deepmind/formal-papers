@@ -56,6 +56,8 @@ with `BooleanAlgebra` or `HeytingAlgebra` on the same carrier.
   `doi:10.1007/978-3-0348-0018-1`.
 - William H. Cornish, *Congruences on distributive pseudocomplemented lattices*, Bulletin of the
   Australian Mathematical Society, 1973, `doi:10.1017/s0004972700042404`.
+* Juan Manuel Cornejo, Andrés Gallardo, Ignacio Viglizzo, *A Categorial Equivalence for
+  semi-Nelson algebras*, arXiv:2007.14459 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

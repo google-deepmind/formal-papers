@@ -40,6 +40,12 @@ $t_0 < t_1 < \cdots < t_N$:
   `NumericalAnalysis.half_gridStep_mul_rlKernel_deriv_lt`,
   `NumericalAnalysis.l21Kernel_first_gt_second`, `NumericalAnalysis.l21Kernel_sub_prev_gt`,
   `NumericalAnalysis.l21Kernel_strictMono_of_threshold`, `NumericalAnalysis.l21Kernel_strictMono`.
+
+## References
+
+* Bingyin Zhang, Hong Wang, Hongfei Fu, *High-order nonuniform time-stepping and MBP-preserving
+  linear schemes for the time-fractional Allen-Cahn equation*, arXiv:2508.19965 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

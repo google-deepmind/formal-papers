@@ -10,7 +10,10 @@ import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
+import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.SingularValues
@@ -43,6 +46,12 @@ strict-inequality witnesses.
   `Matrix.exists_strict_norm_det_add_prod_singularValues_fin_two`,
   `Matrix.exists_strict_norm_det_add_frobenius_rank_fin_two`: concrete `Fin 2` equality and
   strict-inequality witnesses.
+
+## References
+
+* Ankit Bisain, Alan Edelman, John Urschel, *A New Upper Bound For the Growth Factor in Gaussian
+  Elimination with Complete Pivoting*, arXiv:2312.00994 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -310,9 +319,10 @@ private lemma re_eq_zero_of_isLocalMax_normSq {g : ℝ → ℂ} {tr : ℂ} (hg0 
 private lemma isHermitian_mul_inv_and_inv_mul_of_isMax {n : ℕ}
     {D_A D_B : Matrix (Fin n) (Fin n) ℂ} {U₀ V₀ : unitaryGroup (Fin n) ℂ}
     (hmax : ∀ U V : unitaryGroup (Fin n) ℂ,
-      Complex.normSq (D_A + U.1 * D_B * V.1).det ≤ Complex.normSq (D_A + U₀.1 * D_B * V₀.1).det)
-    (hM : IsUnit (D_A + U₀.1 * D_B * V₀.1).det) :
-    let C := U₀.1 * D_B * V₀.1
+      Complex.normSq (D_A + U.val * D_B * V.val).det ≤
+        Complex.normSq (D_A + U₀.val * D_B * V₀.val).det)
+    (hM : IsUnit (D_A + U₀.val * D_B * V₀.val).det) :
+    let C := U₀.val * D_B * V₀.val
     let M := D_A + C
     (C * M⁻¹).IsHermitian ∧ (M⁻¹ * C).IsHermitian := by
   intro C M
@@ -352,7 +362,7 @@ section SingularValueDet
 
 private lemma norm_det_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableEq ι]
     (U : unitaryGroup ι ℂ) : ‖(U : Matrix ι ι ℂ).det‖ = 1 := by
-  have h := Matrix.det_of_mem_unitary U.2
+  have h := Matrix.det_of_mem_unitary U.property
   rw [Unitary.mem_iff] at h
   have hsq : ‖(U : Matrix ι ι ℂ).det‖ ^ 2 = 1 := by
     have h1 := congrArg Complex.re h.1
@@ -360,37 +370,31 @@ private lemma norm_det_of_mem_unitaryGroup {ι : Type*} [Fintype ι] [DecidableE
     exact h1
   nlinarith [norm_nonneg (U : Matrix ι ι ℂ).det]
 
-private lemma norm_det_eq_prod_singularValues {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
-    ‖A.det‖ = ∏ i : Fin n, (toEuclideanLin A).singularValues i := by
-  obtain ⟨U, V, hA⟩ := exists_unitary_mul_diagonal_mul_unitary A
-  conv_lhs => rw [hA]
-  rw [det_mul, det_mul, norm_mul, norm_mul, norm_det_of_mem_unitaryGroup U,
-    norm_det_of_mem_unitaryGroup V, one_mul, mul_one, det_diagonal, norm_prod]
-  exact Finset.prod_congr rfl fun i _ ↦ by
-    simp [Real.norm_of_nonneg ((toEuclideanLin A).singularValues_nonneg i)]
-
 private lemma exists_unitary_diag_block_of_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
     (C : Matrix ι ι ℂ) :
     ∃ (P Q : unitaryGroup ι ℂ) (c : ι → ℝ),
-      P.1ᴴ * C * Q.1 = diagonal (fun i ↦ (c i : ℂ)) := by
+      P.valᴴ * C * Q.val = diagonal (fun i ↦ (c i : ℂ)) := by
   let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
   let C' := C.submatrix e.symm e.symm
   obtain ⟨U, V, hUV⟩ := exists_unitary_mul_diagonal_mul_unitary C'
-  let P : unitaryGroup ι ℂ := ⟨U.1.submatrix e e, submatrix_equiv_mem_unitary.mpr U.2⟩
-  let Q : unitaryGroup ι ℂ := ⟨(star V).1.submatrix e e, submatrix_equiv_mem_unitary.mpr (star V).2⟩
+  let P : unitaryGroup ι ℂ := ⟨U.val.submatrix e e, submatrix_equiv_mem_unitary.mpr U.property⟩
+  let Q : unitaryGroup ι ℂ :=
+    ⟨(star V).val.submatrix e e, submatrix_equiv_mem_unitary.mpr (star V).property⟩
   refine ⟨P, Q, fun i ↦ (toEuclideanLin C').singularValues (e i), ?_⟩
   let D : Matrix (Fin (Fintype.card ι)) (Fin (Fintype.card ι)) ℂ :=
     diagonal fun k : Fin (Fintype.card ι) ↦ ((toEuclideanLin C').singularValues k : ℂ)
-  have h1 : U.1ᴴ * C' * V.1ᴴ = D := by
-    have hU : U.1ᴴ * U.1 = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
-    have hV : V.1 * V.1ᴴ = 1 := by simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
-    calc U.1ᴴ * C' * V.1ᴴ = U.1ᴴ * (U.1 * D * V.1) * V.1ᴴ := by rw [hUV]; rfl
-      _ = (U.1ᴴ * U.1) * D * (V.1 * V.1ᴴ) := by simp only [Matrix.mul_assoc]
+  have h1 : U.valᴴ * C' * V.valᴴ = D := by
+    have hU : U.valᴴ * U.val = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
+    have hV : V.val * V.valᴴ = 1 := by
+      simpa [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.property
+    calc U.valᴴ * C' * V.valᴴ = U.valᴴ * (U.val * D * V.val) * V.valᴴ := by rw [hUV]; rfl
+      _ = (U.valᴴ * U.val) * D * (V.val * V.valᴴ) := by simp only [Matrix.mul_assoc]
       _ = D := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
   have hC : C'.submatrix e e = C := by simp [C']
-  calc P.1ᴴ * C * Q.1
-      = (U.1ᴴ).submatrix e e * C'.submatrix e e * (V.1ᴴ).submatrix e e := by rw [hC]; rfl
-    _ = (U.1ᴴ * C' * V.1ᴴ).submatrix e e := by rw [submatrix_mul_equiv, submatrix_mul_equiv]
+  calc P.valᴴ * C * Q.val
+      = (U.valᴴ).submatrix e e * C'.submatrix e e * (V.valᴴ).submatrix e e := by rw [hC]; rfl
+    _ = (U.valᴴ * C' * V.valᴴ).submatrix e e := by rw [submatrix_mul_equiv, submatrix_mul_equiv]
     _ = D.submatrix e e := by rw [h1]
     _ = diagonal (fun i ↦ ((toEuclideanLin C').singularValues (e i) : ℂ)) := by
         ext i j; by_cases h : i = j
@@ -399,7 +403,7 @@ private lemma exists_unitary_diag_block_of_zero {ι : Type*} [Fintype ι] [Decid
 
 private lemma sum_eq_sum_subtype_level {n : ℕ} (a : Fin n → ℝ) (v : ℝ)
     (f : Fin n → ℂ) (hf : ∀ k, a k ≠ v → f k = 0) :
-    ∑ k : Fin n, f k = ∑ k : {k : Fin n // a k = v}, f k.1 := by
+    ∑ k : Fin n, f k = ∑ k : {k : Fin n // a k = v}, f k.val := by
   classical
   rw [← Finset.sum_subtype (Finset.univ.filter fun k ↦ a k = v) (fun _ ↦ by simp),
     ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun k ↦ a k = v),
@@ -407,11 +411,11 @@ private lemma sum_eq_sum_subtype_level {n : ℕ} (a : Fin n → ℝ) (v : ℝ)
 
 private def blockMatrix {n : ℕ} (a : Fin n → ℝ)
     (U : ∀ v : ℝ, unitaryGroup {i : Fin n // a i = v} ℂ) : Matrix (Fin n) (Fin n) ℂ :=
-  Matrix.of fun i j ↦ if h : a i = a j then (U (a i)).1 ⟨i, rfl⟩ ⟨j, h.symm⟩ else 0
+  Matrix.of fun i j ↦ if h : a i = a j then (U (a i)).val ⟨i, rfl⟩ ⟨j, h.symm⟩ else 0
 
 private lemma blockMatrix_apply_eq {n : ℕ} (a : Fin n → ℝ)
     (U : ∀ v : ℝ, unitaryGroup {i : Fin n // a i = v} ℂ) {v : ℝ}
-    (i j : {k : Fin n // a k = v}) : blockMatrix a U i.1 j.1 = (U v).1 i j := by
+    (i j : {k : Fin n // a k = v}) : blockMatrix a U i.val j.val = (U v).val i j := by
   rcases i with ⟨i, rfl⟩; rcases j with ⟨j, hj⟩; simp [blockMatrix, hj]
 
 private lemma blockMatrix_apply_ne {n : ℕ} (a : Fin n → ℝ)
@@ -426,15 +430,15 @@ private lemma blockMatrix_mem_unitaryGroup {n : ℕ} (a : Fin n → ℝ)
   by_cases hij : a i = a j
   · rw [sum_eq_sum_subtype_level a (a i) _ fun k hki ↦ by simp [blockMatrix_apply_ne a U hki]]
     have hcongr :
-        ∑ k : {k : Fin n // a k = a i}, star (blockMatrix a U) i k.1 * blockMatrix a U k.1 j =
+        ∑ k : {k : Fin n // a k = a i}, star (blockMatrix a U) i k.val * blockMatrix a U k.val j =
         ∑ k : {k : Fin n // a k = a i},
-          star ((U (a i)).1 k ⟨i, rfl⟩) * (U (a i)).1 k ⟨j, hij.symm⟩ :=
+          star ((U (a i)).val k ⟨i, rfl⟩) * (U (a i)).val k ⟨j, hij.symm⟩ :=
       Finset.sum_congr rfl fun k _ ↦ by
         simp only [star_eq_conjTranspose, conjTranspose_apply]
         rw [blockMatrix_apply_eq a U k ⟨i, rfl⟩, blockMatrix_apply_eq a U k ⟨j, hij.symm⟩]
     rw [hcongr]
     have hU := congrArg (fun X : Matrix _ _ ℂ ↦ X ⟨i, rfl⟩ ⟨j, hij.symm⟩)
-      (mem_unitaryGroup_iff'.mp (U (a i)).2)
+      (mem_unitaryGroup_iff'.mp (U (a i)).property)
     simp only [Matrix.mul_apply, star_eq_conjTranspose, conjTranspose_apply] at hU
     rw [hU]; by_cases h : i = j
     · subst h; simp
@@ -450,13 +454,13 @@ private lemma exists_unitary_preserve_diagonal_and_diag {n : ℕ} {a : Fin n →
     (hblock : ∀ i j, a i ≠ a j → C i j = 0)
     (hherm : ∀ i j, a i = a j → a i ≠ 0 → C i j = star (C j i)) :
     ∃ (P Q : unitaryGroup (Fin n) ℂ) (c : Fin n → ℝ),
-      P.1ᴴ * diagonal (fun i ↦ (a i : ℂ)) * Q.1 = diagonal (fun i ↦ (a i : ℂ)) ∧
-      P.1ᴴ * C * Q.1 = diagonal (fun i ↦ (c i : ℂ)) := by
+      P.valᴴ * diagonal (fun i ↦ (a i : ℂ)) * Q.val = diagonal (fun i ↦ (a i : ℂ)) ∧
+      P.valᴴ * C * Q.val = diagonal (fun i ↦ (c i : ℂ)) := by
   classical
   have hblk : ∀ v : ℝ,
       ∃ (Pv Qv : unitaryGroup {i : Fin n // a i = v} ℂ) (cv : {i : Fin n // a i = v} → ℝ),
         (v ≠ 0 → Pv = Qv) ∧
-        Pv.1ᴴ * C.submatrix Subtype.val Subtype.val * Qv.1 = diagonal (fun x ↦ (cv x : ℂ)) := by
+        Pv.valᴴ * C.submatrix Subtype.val Subtype.val * Qv.val = diagonal (fun x ↦ (cv x : ℂ)) := by
     intro v; by_cases hv : v = 0
     · obtain ⟨Pv, Qv, cv, hcv⟩ := exists_unitary_diag_block_of_zero
         (C.submatrix (Subtype.val : {i : Fin n // a i = v} → _) Subtype.val)
@@ -464,7 +468,7 @@ private lemma exists_unitary_preserve_diagonal_and_diag {n : ℕ} {a : Fin n →
     · have hCv :
           (C.submatrix (Subtype.val : {i : Fin n // a i = v} → _) Subtype.val).IsHermitian := by
         ext x y; simpa [conjTranspose_apply, submatrix_apply] using
-          (hherm x.1 y.1 (x.2.trans y.2.symm) (x.2.symm ▸ hv)).symm
+          (hherm x.val y.val (x.property.trans y.property.symm) (x.property.symm ▸ hv)).symm
       refine ⟨hCv.eigenvectorUnitary, hCv.eigenvectorUnitary, hCv.eigenvalues, fun _ ↦ rfl, ?_⟩
       simpa [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose, Function.comp_def] using
         hCv.conjStarAlgAut_star_eigenvectorUnitary
@@ -484,15 +488,15 @@ private lemma exists_unitary_preserve_diagonal_and_diag {n : ℕ} {a : Fin n →
       · rw [sum_eq_sum_subtype_level a (a i) _ fun k hki ↦ by simp [blockMatrix_apply_ne a Pv hki]]
         have hcongr :
             ∑ k : {k : Fin n // a k = a i},
-              star (blockMatrix a Pv k.1 i) * (a k.1 : ℂ) * blockMatrix a Qv k.1 j =
+              star (blockMatrix a Pv k.val i) * (a k.val : ℂ) * blockMatrix a Qv k.val j =
             (a i : ℂ) * ∑ k : {k : Fin n // a k = a i},
-              star ((Pv (a i)).1 k ⟨i, rfl⟩) * (Pv (a i)).1 k ⟨j, hij.symm⟩ := by
+              star ((Pv (a i)).val k ⟨i, rfl⟩) * (Pv (a i)).val k ⟨j, hij.symm⟩ := by
           rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ ↦ ?_
           rw [blockMatrix_apply_eq a Pv k ⟨i, rfl⟩, blockMatrix_apply_eq a Qv k ⟨j, hij.symm⟩,
-            ← hPQ_eq (a i) hai, k.2]; ring
+            ← hPQ_eq (a i) hai, k.property]; ring
         rw [hcongr]
         have hU := congrArg (fun M : Matrix _ _ ℂ ↦ M ⟨i, rfl⟩ ⟨j, hij.symm⟩)
-          (mem_unitaryGroup_iff'.mp (Pv (a i)).2)
+          (mem_unitaryGroup_iff'.mp (Pv (a i)).property)
         simp only [Matrix.mul_apply, star_eq_conjTranspose, conjTranspose_apply] at hU
         rw [hU]; by_cases h : i = j
         · subst h; simp
@@ -508,10 +512,10 @@ private lemma exists_unitary_preserve_diagonal_and_diag {n : ℕ} {a : Fin n →
         simp [blockMatrix_apply_ne a Qv (hij ▸ hli)]]
       have hcongr :
           ∑ l : {l : Fin n // a l = a i},
-            (∑ k : Fin n, star (blockMatrix a Pv k i) * C k l.1) * blockMatrix a Qv l.1 j =
+            (∑ k : Fin n, star (blockMatrix a Pv k i) * C k l.val) * blockMatrix a Qv l.val j =
           ∑ l : {l : Fin n // a l = a i},
-            (∑ k : {k : Fin n // a k = a i}, star ((Pv (a i)).1 k ⟨i, rfl⟩) * C k.1 l.1) *
-              (Qv (a i)).1 l ⟨j, hij.symm⟩ :=
+            (∑ k : {k : Fin n // a k = a i}, star ((Pv (a i)).val k ⟨i, rfl⟩) * C k.val l.val) *
+              (Qv (a i)).val l ⟨j, hij.symm⟩ :=
         Finset.sum_congr rfl fun l _ ↦ by
           rw [sum_eq_sum_subtype_level a (a i) _ fun k hki ↦ by
             simp [blockMatrix_apply_ne a Pv hki], blockMatrix_apply_eq a Qv l ⟨j, hij.symm⟩]
@@ -610,14 +614,14 @@ private lemma norm_det_add_le_of_isMax {n : ℕ} {a b : Fin n → ℝ}
     {U₀ V₀ : unitaryGroup (Fin n) ℂ}
     (hmax : ∀ U V : unitaryGroup (Fin n) ℂ,
       Complex.normSq (diagonal (fun i ↦ (a i : ℂ)) +
-          U.1 * diagonal (fun i ↦ (b i : ℂ)) * V.1).det ≤
+          U.val * diagonal (fun i ↦ (b i : ℂ)) * V.val).det ≤
         Complex.normSq (diagonal (fun i ↦ (a i : ℂ)) +
-          U₀.1 * diagonal (fun i ↦ (b i : ℂ)) * V₀.1).det) :
-    ‖(diagonal (fun i ↦ (a i : ℂ)) + U₀.1 * diagonal (fun i ↦ (b i : ℂ)) * V₀.1).det‖ ≤
+          U₀.val * diagonal (fun i ↦ (b i : ℂ)) * V₀.val).det) :
+    ‖(diagonal (fun i ↦ (a i : ℂ)) + U₀.val * diagonal (fun i ↦ (b i : ℂ)) * V₀.val).det‖ ≤
       ∏ i : Fin n, (a i + b i.rev) := by
   let D_A : Matrix (Fin n) (Fin n) ℂ := diagonal (fun i ↦ (a i : ℂ))
   let D_B : Matrix (Fin n) (Fin n) ℂ := diagonal (fun i ↦ (b i : ℂ))
-  let C : Matrix (Fin n) (Fin n) ℂ := U₀.1 * D_B * V₀.1
+  let C : Matrix (Fin n) (Fin n) ℂ := U₀.val * D_B * V₀.val
   let M : Matrix (Fin n) (Fin n) ℂ := D_A + C
   by_cases hM_zero : M.det = 0
   · rw [show (D_A + C).det = 0 from hM_zero, norm_zero]
@@ -626,8 +630,8 @@ private lemma norm_det_add_le_of_isMax {n : ℕ} {a b : Fin n → ℝ}
   obtain ⟨hCM, hMC⟩ := isHermitian_mul_inv_and_inv_mul_of_isMax hmax hM
   obtain ⟨hblock, hherm⟩ := block_and_hermitian_of_isHermitian_mul_inv ha0 hM hCM hMC
   obtain ⟨P, Q, c, hPDQ, hPCQ⟩ := exists_unitary_preserve_diagonal_and_diag hblock hherm
-  have hPMQ : P.1ᴴ * M * Q.1 = diagonal (fun i ↦ ((a i + c i : ℝ) : ℂ)) := by
-    calc P.1ᴴ * M * Q.1 = P.1ᴴ * D_A * Q.1 + P.1ᴴ * C * Q.1 := by
+  have hPMQ : P.valᴴ * M * Q.val = diagonal (fun i ↦ ((a i + c i : ℝ) : ℂ)) := by
+    calc P.valᴴ * M * Q.val = P.valᴴ * D_A * Q.val + P.valᴴ * C * Q.val := by
           simp only [M, Matrix.mul_add, Matrix.add_mul]
       _ = diagonal (fun i ↦ (a i : ℂ)) + diagonal (fun i ↦ (c i : ℂ)) := by rw [hPDQ, hPCQ]
       _ = diagonal (fun i ↦ ((a i + c i : ℝ) : ℂ)) := by
@@ -643,7 +647,7 @@ private lemma norm_det_add_le_of_isMax {n : ℕ} {a b : Fin n → ℝ}
     intro i
     have h1 : (toEuclideanLin (diagonal (fun k ↦ (c k : ℂ)))).singularValues =
         (toEuclideanLin D_B).singularValues := by
-      have hPstar : P.1ᴴ = ((star P : unitaryGroup (Fin n) ℂ) : Matrix _ _ ℂ) := rfl
+      have hPstar : P.valᴴ = ((star P : unitaryGroup (Fin n) ℂ) : Matrix _ _ ℂ) := rfl
       rw [← hPCQ, singularValues_toEuclideanLin_mul_unitary, hPstar,
         singularValues_toEuclideanLin_unitary_mul]
       change (toEuclideanLin ((U₀ : Matrix _ _ ℂ) * D_B * (V₀ : Matrix _ _ ℂ))).singularValues = _
@@ -661,8 +665,8 @@ private lemma norm_det_add_le_of_isMax {n : ℕ} {a b : Fin n → ℝ}
 
 private lemma exists_isMax_normSq_det_add {n : ℕ} (D_A D_B : Matrix (Fin n) (Fin n) ℂ) :
     ∃ U₀ V₀ : unitaryGroup (Fin n) ℂ, ∀ U V : unitaryGroup (Fin n) ℂ,
-      Complex.normSq (D_A + U.1 * D_B * V.1).det ≤
-        Complex.normSq (D_A + U₀.1 * D_B * V₀.1).det := by
+      Complex.normSq (D_A + U.val * D_B * V.val).det ≤
+        Complex.normSq (D_A + U₀.val * D_B * V₀.val).det := by
   let K : Set (Matrix (Fin n) (Fin n) ℂ × Matrix (Fin n) (Fin n) ℂ) :=
     (unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ)) ×ˢ
       (unitaryGroup (Fin n) ℂ : Set (Matrix (Fin n) (Fin n) ℂ))
@@ -675,7 +679,8 @@ private lemma exists_isMax_normSq_det_add {n : ℕ} (D_A D_B : Matrix (Fin n) (F
       (continuous_const.add
         ((continuous_fst.matrix_mul continuous_const).matrix_mul continuous_snd)))
   obtain ⟨⟨U₀, V₀⟩, ⟨hU₀, hV₀⟩, hmax⟩ := hK.exists_isMaxOn hne hcont.continuousOn
-  exact ⟨⟨U₀, hU₀⟩, ⟨V₀, hV₀⟩, fun U V ↦ isMaxOn_iff.mp hmax (U.1, V.1) ⟨U.2, V.2⟩⟩
+  exact ⟨⟨U₀, hU₀⟩, ⟨V₀, hV₀⟩, fun U V ↦ isMaxOn_iff.mp hmax (U.val, V.val) ⟨U.property,
+    V.property⟩⟩
 
 /-- **Li–Mathias / Bhatia singular-value determinant inequality**: for all complex `n × n`
 matrices `A` and `B`,
@@ -690,25 +695,26 @@ theorem norm_det_add_le_prod_singularValues_add_rev {n : ℕ}
   obtain ⟨U_B, V_B, hB⟩ := exists_unitary_mul_diagonal_mul_unitary B
   let U₁ : unitaryGroup (Fin n) ℂ := star U_A * U_B
   let V₁ : unitaryGroup (Fin n) ℂ := V_B * star V_A
-  have hU : U_A.1 * (star U_A).1 = 1 := by simp [Unitary.coe_star]
-  have hV : (star V_A).1 * V_A.1 = 1 := by simp [Unitary.coe_star]
-  have hfact : A + B = U_A.1 *
+  have hU : U_A.val * (star U_A).val = 1 := by simp [Unitary.coe_star]
+  have hV : (star V_A).val * V_A.val = 1 := by simp [Unitary.coe_star]
+  have hfact : A + B = U_A.val *
       (diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) +
-        U₁.1 * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) * V₁.1) *
-      V_A.1 := by
+        U₁.val * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) * V₁.val) *
+      V_A.val := by
     calc A + B
-        = U_A.1 * diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) * V_A.1 +
-            U_B.1 * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) *
-              V_B.1 := by
+        = U_A.val * diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) * V_A.val +
+            U_B.val * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) *
+              V_B.val := by
           conv_lhs => rw [hA, hB]
           rfl
-      _ = U_A.1 * diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) * V_A.1 +
-            (U_A.1 * (star U_A).1) * U_B.1 *
+      _ = U_A.val * diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) * V_A.val +
+            (U_A.val * (star U_A).val) * U_B.val *
               diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) *
-              V_B.1 * ((star V_A).1 * V_A.1) := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
-      _ = U_A.1 * (diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) +
-            U₁.1 * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) * V₁.1) *
-            V_A.1 := by
+              V_B.val * ((star V_A).val * V_A.val) := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
+      _ = U_A.val * (diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) +
+            U₁.val * diagonal (fun i : Fin n ↦
+              ((toEuclideanLin B).singularValues i : ℂ)) * V₁.val) *
+            V_A.val := by
           simp only [U₁, V₁, Submonoid.coe_mul, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
   rw [hfact, det_mul, det_mul, norm_mul, norm_mul, norm_det_of_mem_unitaryGroup U_A,
     norm_det_of_mem_unitaryGroup V_A, one_mul, mul_one]
@@ -716,10 +722,10 @@ theorem norm_det_add_le_prod_singularValues_add_rev {n : ℕ}
     (diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)))
     (diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)))
   have hle : ‖(diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) +
-      U₁.1 * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) * V₁.1).det‖ ≤
+      U₁.val * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) * V₁.val).det‖ ≤
       ‖(diagonal (fun i : Fin n ↦ ((toEuclideanLin A).singularValues i : ℂ)) +
-        U₀.1 * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) *
-          V₀.1).det‖ := by
+        U₀.val * diagonal (fun i : Fin n ↦ ((toEuclideanLin B).singularValues i : ℂ)) *
+          V₀.val).det‖ := by
     have h1 := hmax U₁ V₁
     rw [Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq] at h1
     exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp h1
@@ -746,12 +752,6 @@ private lemma sq_frobenius_norm_eq_sum_sq_singularValues {n : ℕ}
     rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin] at h; exact h
   rw [hfn, LinearMap.sq_frobenius_apply_eq_sum_sq_singularValues]
   exact Fintype.sum_equiv (finCongr (finrank_euclideanSpace_fin (𝕜 := ℂ))) _ _ fun _ ↦ by simp
-
-private lemma rank_eq_finrank_range_toEuclideanLin {n : ℕ} (B : Matrix (Fin n) (Fin n) ℂ) :
-    B.rank = Module.finrank ℂ (LinearMap.range (toEuclideanLin B)) := by
-  rw [toEuclideanLin_eq_toLin_orthonormal]
-  exact B.rank_eq_finrank_range_toLin (EuclideanSpace.basisFun (Fin n) ℂ).toBasis
-    (EuclideanSpace.basisFun (Fin n) ℂ).toBasis
 
 private lemma prod_le_rpow_sum_sq_div_card {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
     {f : ι → ℝ} (hf : ∀ i ∈ s, 0 ≤ f i) :
@@ -846,11 +846,11 @@ theorem norm_det_add_le_of_frobenius_norm_le_of_rank_le {n ℓ : ℕ} (hℓ : �
   set s₂ : Finset (Fin n) := Finset.univ.filter fun i ↦ ¬(i : ℕ) < m
   have hs₁_card : s₁.card = m := by
     have hbij : s₁ = (Finset.range m).attach.image
-        (fun x ↦ ⟨x.1, lt_of_lt_of_le (Finset.mem_range.mp x.2) (Nat.sub_le n ℓ)⟩) := by
+        (fun x ↦ ⟨x.val, lt_of_lt_of_le (Finset.mem_range.mp x.property) (Nat.sub_le n ℓ)⟩) := by
       ext i
       simp only [s₁, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_image,
         Finset.mem_attach, Subtype.exists, Finset.mem_range]
-      exact ⟨fun hi ↦ ⟨i.1, hi, rfl⟩, fun ⟨_, hk, h⟩ ↦ h ▸ hk⟩
+      exact ⟨fun hi ↦ ⟨i.val, hi, rfl⟩, fun ⟨_, hk, h⟩ ↦ h ▸ hk⟩
     rw [hbij, Finset.card_image_of_injective _ fun _ _ h ↦ Subtype.ext (congrArg Fin.val h)]; simp
   have hs₂_card : s₂.card = ℓ := by
     have hdisj : s₁.card + s₂.card = n := by
@@ -921,6 +921,8 @@ theorem norm_det_le_frobenius_div_sqrt_pow {n : ℕ} (A : Matrix (Fin n) (Fin n)
   · simp
   have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
   rw [norm_det_eq_prod_singularValues]
+  rw [Fintype.prod_equiv (finCongr (Fintype.card_fin n)) _
+    (fun i : Fin n ↦ (toEuclideanLin A).singularValues i) (fun _ ↦ by simp)]
   have h1 := prod_le_rpow_sum_sq_div_card (s := (Finset.univ : Finset (Fin n)))
     (Finset.univ_nonempty_iff.mpr ⟨⟨0, hn⟩⟩)
     (fun i _ ↦ (toEuclideanLin A).singularValues_nonneg i)
@@ -1059,7 +1061,7 @@ theorem exists_strict_norm_det_add_frobenius_rank_fin_two :
       · rw [Submodule.span_singleton_le_iff_mem]
         exact ⟨Pi.single (0 : Fin 2) (1 : ℂ),
           by ext i; fin_cases i <;> simp [B, Matrix.mulVec, dotProduct]⟩
-    rw [Matrix.rank, hrange, finrank_span_singleton]
+    rw [← Matrix.finrank_range_mulVecLin, hrange, finrank_span_singleton]
     intro h0; have := congrFun h0 0; simp at this
   have hdet : ‖(A + B).det‖ = 2 := by
     have hadd : A + B = diagonal fun i : Fin 2 ↦ if i = 0 then (2 : ℂ) else 1 := by

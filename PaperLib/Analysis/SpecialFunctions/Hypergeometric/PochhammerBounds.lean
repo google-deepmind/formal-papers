@@ -67,6 +67,12 @@ power-polynomial series summability, and conjugation-invariant Gamma multisets:
   `Hypergeometric.ascPochhammer_eval_eq_Gamma_div_pole`,
   `Hypergeometric.not_norm_ascPochhammer_add_div_le_without_inv`,
   `Hypergeometric.exists_conj_pair_triple_witness`.
+
+## References
+
+* Michael A. Baeder, Howard S. Cohl, Hans Volkmer, *Generalizations of generating functions for
+  higher continuous hypergeometric orthogonal polynomials in the Askey scheme*, arXiv:1405.1918
+  (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section

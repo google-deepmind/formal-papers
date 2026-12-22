@@ -17,6 +17,11 @@ commutative ring `R`.
   `((-1)^p • mnBracket (PreLieCochain.ofBilin mul) P).apply xs z`.
 - `PreLie.mnBracket_ofBilin_ofBilin_apply`: explicit `8`-term compatibility formula for
   `(mnBracket (PreLieCochain.ofBilin mul₁) (PreLieCochain.ofBilin mul₂)).apply xs z`.
+
+## References
+
+* Shanshan Liu, Liangyun Chen, *Deformations and abelian extensions of compatible pre-Lie
+  algebras*, arXiv:2302.07178 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -238,7 +243,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
   have hne1 (u : Fin p') : Fin.natAdd (1 + 1) u ≠ 1 := by
     intro h
     have hv := congrArg Fin.val h
-    change 1 + 1 + u.1 = 1 % (1 + 1 + p') at hv
+    change 1 + 1 + u.val = 1 % (1 + 1 + p') at hv
     rw [Nat.mod_eq_of_lt (by omega)] at hv
     omega
   have hgt_eq :
@@ -334,12 +339,12 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
       Equiv.permCongr fc.symm
         ((Fin.cycleRange x.1)⁻¹ *
           embedPerm emb
-            (Fin.cycleRange (⟨x.2.1 - 1, by have := x.2.isLt; omega⟩ : Fin (p' + 1)))⁻¹))
+            (Fin.cycleRange (⟨x.2.val - 1, by have := x.2.isLt; omega⟩ : Fin (p' + 1)))⁻¹))
     (fun x hx ↦ ?_) (fun x hx y hy hxy ↦ ?_) (fun σ hσ ↦ ?_) (fun x hx ↦ ?_)).symm
   · rw [Finset.mem_sigma, Finset.mem_filter] at hx
     have hij : x.1 < x.2 := hx.2.2
     have hij' : (x.1 : ℕ) < (x.2 : ℕ) := hij
-    let j' : Fin (p' + 1) := ⟨x.2.1 - 1, by omega⟩
+    let j' : Fin (p' + 1) := ⟨x.2.val - 1, by omega⟩
     let τ : Equiv.Perm (Fin (p' + 2)) :=
       (Fin.cycleRange x.1)⁻¹ * embedPerm emb (Fin.cycleRange j')⁻¹
     have h0 : τ 0 = x.1 := by
@@ -353,7 +358,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
         Fin.succAbove_of_le_castSucc x.1 j' (by simp [Fin.le_def, j']; omega)]
       exact Fin.ext (by simp [j']; omega)
     have hk (k : Fin p') : τ (emb k.succ) =
-        x.2.succAbove ((⟨x.1.1, by omega⟩ : Fin (p' + 1)).succAbove k) := by
+        x.2.succAbove ((⟨x.1.val, by omega⟩ : Fin (p' + 1)).succAbove k) := by
       simp only [τ, Equiv.Perm.coe_mul, Function.comp_apply, embedPerm_apply_image,
         cycleRange_inv_succ]
       change (Fin.cycleRange x.1)⁻¹ (j'.succAbove k).succ = _
@@ -366,7 +371,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
     have hfc1 : fc ((Equiv.permCongr fc.symm τ) 1) = x.2 := by
       simp only [Equiv.permCongr_apply, fc.apply_symm_apply, Equiv.symm_symm, hfc_one, h1]
     have hfck (k : Fin p') : fc ((Equiv.permCongr fc.symm τ) (Fin.natAdd 2 k)) =
-        x.2.succAbove ((⟨x.1.1, by omega⟩ : Fin (p' + 1)).succAbove k) := by
+        x.2.succAbove ((⟨x.1.val, by omega⟩ : Fin (p' + 1)).succAbove k) := by
       simp only [Equiv.permCongr_apply, fc.apply_symm_apply, Equiv.symm_symm, hfc_natAdd, hk]
     rw [Finset.mem_filter, mem_unshuffle3Finset_iff, isUnshuffle3_def]
     refine ⟨⟨fun a b hab ↦ by fin_cases a; fin_cases b; simp at hab,
@@ -377,7 +382,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
         (fc ((Equiv.permCongr fc.symm τ) (Fin.natAdd 2 b)) : ℕ)
       rw [← Fin.lt_def, hfck a, hfck b]
       exact x.2.strictMono_succAbove
-        ((⟨x.1.1, by omega⟩ : Fin (p' + 1)).strictMono_succAbove hab)
+        ((⟨x.1.val, by omega⟩ : Fin (p' + 1)).strictMono_succAbove hab)
     · rw [Fin.lt_def]
       change (fc ((Equiv.permCongr fc.symm τ) 0) : ℕ) <
         (fc ((Equiv.permCongr fc.symm τ) 1) : ℕ)
@@ -393,8 +398,8 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
       embedPerm_apply_not_mem emb _ hnot, cycleRange_inv_zero] at h0
     simp only [Equiv.Perm.coe_mul, Function.comp_apply, h1eq, embedPerm_apply_image,
       cycleRange_inv_zero] at h1
-    change (Fin.cycleRange x.1)⁻¹ (⟨x.2.1 - 1, by have := x.2.isLt; omega⟩ : Fin (p' + 1)).succ =
-        (Fin.cycleRange y.1)⁻¹ (⟨y.2.1 - 1, by have := y.2.isLt; omega⟩ : Fin (p' + 1)).succ at h1
+    change (Fin.cycleRange x.1)⁻¹ (⟨x.2.val - 1, by have := x.2.isLt; omega⟩ : Fin (p' + 1)).succ =
+        (Fin.cycleRange y.1)⁻¹ (⟨y.2.val - 1, by have := y.2.isLt; omega⟩ : Fin (p' + 1)).succ at h1
     rw [cycleRange_inv_succ, cycleRange_inv_succ,
       Fin.succAbove_of_le_castSucc x.1 _ (by simp [Fin.le_def]; omega),
       Fin.succAbove_of_le_castSucc y.1 _ (by simp [Fin.le_def]; omega)] at h1
@@ -406,7 +411,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
     have hij : i < j := by
       dsimp only [i, j]; rw [Fin.lt_def, finCongr_apply, finCongr_apply, ← Fin.lt_def]; exact hσ.2
     have hij' : (i : ℕ) < (j : ℕ) := hij
-    let j' : Fin (p' + 1) := ⟨j.1 - 1, by omega⟩
+    let j' : Fin (p' + 1) := ⟨j.val - 1, by omega⟩
     let τ : Equiv.Perm (Fin (p' + 2)) :=
       (Fin.cycleRange i)⁻¹ * embedPerm emb (Fin.cycleRange j')⁻¹
     refine ⟨⟨i, j⟩, Finset.mem_coe.mpr (Finset.mem_sigma.mpr ⟨Finset.mem_univ _,
@@ -428,7 +433,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
         (fun k : Fin p' ↦ fc (σ (Fin.natAdd 2 k))) := by
       refine (StrictMono.range_inj_of_wellFoundedLT (fun a b hab ↦ ?_) hfc_mono).mp ?_
       · have hk (u : Fin p') : τ (emb u.succ) =
-            j.succAbove ((⟨i.1, by omega⟩ : Fin (p' + 1)).succAbove u) := by
+            j.succAbove ((⟨i.val, by omega⟩ : Fin (p' + 1)).succAbove u) := by
           simp only [τ, Equiv.Perm.coe_mul, Function.comp_apply, embedPerm_apply_image,
             cycleRange_inv_succ]
           change (Fin.cycleRange i)⁻¹ (j'.succAbove u).succ = _
@@ -436,7 +441,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
           simp only [Fin.succAbove, Fin.lt_def]
           split_ifs <;> simp only [Fin.val_castSucc, Fin.val_succ, j'] at * <;> omega
         rw [hk a, hk b]; exact j.strictMono_succAbove
-          ((⟨i.1, by omega⟩ : Fin (p' + 1)).strictMono_succAbove hab)
+          ((⟨i.val, by omega⟩ : Fin (p' + 1)).strictMono_succAbove hab)
       · ext w; simp only [Set.mem_range]
         refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
         · obtain ⟨x, hx⟩ := σ.surjective (fc.symm w)
@@ -450,7 +455,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
               have := congrArg fc hx; simpa [i] using this.symm
             have h' : τ (emb k.succ) = τ 0 := hk.trans (hw.trans h0.symm)
             have hv := congrArg Fin.val (τ.injective h')
-            change k.1 + 1 + 1 = 0 at hv
+            change k.val + 1 + 1 = 0 at hv
             omega
           | succ m =>
             cases m with
@@ -463,7 +468,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
                 have := congrArg fc hx; simpa [j] using this.symm
               have h' : τ (emb k.succ) = τ 1 := hk.trans (hw.trans h1.symm)
               have hv := congrArg Fin.val (τ.injective h')
-              change k.1 + 1 + 1 = 1 % (p' + 2) at hv
+              change k.val + 1 + 1 = 1 % (p' + 2) at hv
               rw [Nat.mod_eq_of_lt (by omega)] at hv
               omega
             | succ k' =>
@@ -492,7 +497,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
               have hw : w = j := hx.symm.trans h1
               have h' : σ (Fin.natAdd 2 k) = σ 1 := fc.injective (hk.trans hw)
               have hv := congrArg Fin.val (σ.injective h')
-              change 2 + k.1 = 1 % (2 + p') at hv
+              change 2 + k.val = 1 % (2 + p') at hv
               rw [Nat.mod_eq_of_lt (by omega)] at hv
               omega
             | succ k' =>
@@ -526,7 +531,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
   · rw [Finset.mem_sigma, Finset.mem_filter] at hx
     have hij := hx.2.2
     have hij' : (x.1 : ℕ) < (x.2 : ℕ) := hij
-    let j' : Fin (p' + 1) := ⟨x.2.1 - 1, by omega⟩
+    let j' : Fin (p' + 1) := ⟨x.2.val - 1, by omega⟩
     let τ : Equiv.Perm (Fin (p' + 2)) :=
       (Fin.cycleRange x.1)⁻¹ * embedPerm emb (Fin.cycleRange j')⁻¹
     have h0 : τ 0 = x.1 := by
@@ -540,7 +545,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
         Fin.succAbove_of_le_castSucc x.1 j' (by simp [Fin.le_def, j']; omega)]
       exact Fin.ext (by simp [j']; omega)
     have hk (k : Fin p') : τ (emb k.succ) =
-        x.2.succAbove ((⟨x.1.1, by omega⟩ : Fin (p' + 1)).succAbove k) := by
+        x.2.succAbove ((⟨x.1.val, by omega⟩ : Fin (p' + 1)).succAbove k) := by
       simp only [τ, Equiv.Perm.coe_mul, Function.comp_apply, embedPerm_apply_image,
         cycleRange_inv_succ]
       change (Fin.cycleRange x.1)⁻¹ (j'.succAbove k).succ = _
@@ -552,7 +557,7 @@ private lemma sum_unshuffle3_one_one_p {M : Type*} [AddCommGroup M] (p' : ℕ)
     have hfc1 : fc ((Equiv.permCongr fc.symm τ) 1) = x.2 := by
       simp only [Equiv.permCongr_apply, fc.apply_symm_apply, Equiv.symm_symm, hfc_one, h1]
     have hfck (k : Fin p') : fc ((Equiv.permCongr fc.symm τ) (Fin.natAdd 2 k)) =
-        x.2.succAbove ((⟨x.1.1, by omega⟩ : Fin (p' + 1)).succAbove k) := by
+        x.2.succAbove ((⟨x.1.val, by omega⟩ : Fin (p' + 1)).succAbove k) := by
       simp only [Equiv.permCongr_apply, fc.apply_symm_apply, Equiv.symm_symm, hfc_natAdd, hk]
     have hsign :
         (Equiv.Perm.sign (Equiv.permCongr fc.symm τ) : ℤ) =

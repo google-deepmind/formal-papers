@@ -3,6 +3,7 @@ module
 public import PaperLib.GroupTheory.Amenable.Monotileable
 public import Mathlib.GroupTheory.Solvable
 
+import Mathlib.GroupTheory.Complement
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 
 /-!
@@ -78,7 +79,7 @@ theorem isLeftTile_iff {T : Set G} :
     · obtain ⟨⟨⟨c, hc⟩, ⟨t, ht⟩⟩, hct, -⟩ := hC g; exact ⟨c, hc, t, ht, hct⟩
     · have h := (hC (c₂ * t₂)).unique (y₁ := (⟨c₁, hc₁⟩, ⟨t₁, ht₁⟩))
         (y₂ := (⟨c₂, hc₂⟩, ⟨t₂, ht₂⟩)) heq rfl
-      exact ⟨congrArg (·.1.1) h, congrArg (·.2.1) h⟩
+      exact ⟨congrArg (·.1.val) h, congrArg (·.2.val) h⟩
   · obtain ⟨c, hc, t, ht, rfl⟩ := hex g
     refine ⟨(⟨c, hc⟩, ⟨t, ht⟩), rfl, fun ⟨⟨c', hc'⟩, ⟨t', ht'⟩⟩ h' ↦ ?_⟩
     obtain ⟨rfl, rfl⟩ := huniq hc' ht' hc ht h'; rfl
@@ -182,24 +183,24 @@ theorem isLeftTile_of_subgroup {H : Subgroup G} {T : Set H} (hT : IsLeftTile T) 
   obtain ⟨C_H, hex, huniq⟩ := isLeftTile_iff.mp hT
   obtain ⟨S, hS, -⟩ := H.exists_isComplement_left 1
   rw [isLeftTile_iff]
-  refine ⟨{x | ∃ s ∈ S, ∃ c ∈ C_H, s * c.1 = x}, fun g ↦ ?_, ?_⟩
+  refine ⟨{x | ∃ s ∈ S, ∃ c ∈ C_H, s * c.val = x}, fun g ↦ ?_, ?_⟩
   · obtain ⟨⟨⟨s, hs⟩, ⟨h, hh⟩⟩, rfl, -⟩ := hS.existsUnique g
     obtain ⟨c, hc, t, ht, hct⟩ := hex ⟨h, hh⟩
-    exact ⟨s * c.1, ⟨s, hs, c, hc, rfl⟩, t.1, ⟨t, ht, rfl⟩,
+    exact ⟨s * c.val, ⟨s, hs, c, hc, rfl⟩, t.val, ⟨t, ht, rfl⟩,
       by rw [mul_assoc, ← H.coe_mul, hct]⟩
   · rintro c₁ ⟨s₁, hs₁, k₁, hk₁, rfl⟩ t₁ ⟨u₁, hu₁, rfl⟩
       c₂ ⟨s₂, hs₂, k₂, hk₂, rfl⟩ t₂ ⟨u₂, hu₂, rfl⟩ heq
-    have hp := (hS.existsUnique (s₂ * (k₂ * u₂ : H).1)).unique
+    have hp := (hS.existsUnique (s₂ * (k₂ * u₂ : H).val)).unique
       (y₁ := (⟨s₁, hs₁⟩, k₁ * u₁)) (y₂ := (⟨s₂, hs₂⟩, k₂ * u₂))
       (by simpa only [Subgroup.coe_mul, mul_assoc] using heq) rfl
-    have hs_eq : s₁ = s₂ := congrArg (·.1.1) hp
-    obtain ⟨rfl, rfl⟩ := huniq hk₁ hu₁ hk₂ hu₂ (Subtype.ext (congrArg (·.2.1) hp))
+    have hs_eq : s₁ = s₂ := congrArg (·.1.val) hp
+    obtain ⟨rfl, rfl⟩ := huniq hk₁ hu₁ hk₂ hu₂ (Subtype.ext (congrArg (·.2.val) hp))
     subst hs_eq; exact ⟨rfl, rfl⟩
 
 /-- Any complete transversal `T : Set G` of a normal subgroup `N ◁ G` (meaning
 `QuotientGroup.mk : T → G ⧸ N` is bijective) is a left tile with center set `(N : Set G)`. -/
 theorem isLeftTile_of_bijective_quotient_mk {N : Subgroup G} [N.Normal] {T : Set G}
-    (hT : Function.Bijective (fun a : T ↦ (a.1 : G ⧸ N))) : IsLeftTile T := by
+    (hT : Function.Bijective (fun a : T ↦ (a.val : G ⧸ N))) : IsLeftTile T := by
   rw [isLeftTile_iff]
   refine ⟨(N : Set G), fun g ↦ ?_, fun n₁ hn₁ t₁ ht₁ n₂ hn₂ t₂ ht₂ heq ↦ ?_⟩
   · obtain ⟨⟨t, ht⟩, hmk⟩ := hT.2 (g : G ⧸ N)
@@ -286,7 +287,7 @@ namespace MulAction
 
 private def zpowOrbitSetoid {G A : Type*} [Group G] [MulAction G A] (B : Set A) (g : G) :
     Setoid B where
-  r x y := ∃ k : ℤ, g ^ k • x.1 = y.1
+  r x y := ∃ k : ℤ, g ^ k • x.val = y.val
   iseqv := ⟨fun _ ↦ ⟨0, by simp⟩,
     fun ⟨k, hk⟩ ↦ ⟨-k, by rw [← hk, zpow_neg, inv_smul_smul]⟩,
     fun ⟨k₁, hk₁⟩ ⟨k₂, hk₂⟩ ↦
@@ -304,19 +305,19 @@ private lemma pair_partition_finite_order {G A : Type*} [Group G] [MulAction G A
   have hd_pos : 0 < d := by omega
   let r := zpowOrbitSetoid B g
   let rep : Quotient r → B := Quotient.out
-  let C : Set A := {a | ∃ (q : Quotient r) (m : ℕ), m < d ∧ a = g ^ (2 * m) • (rep q).1}
+  let C : Set A := {a | ∃ (q : Quotient r) (m : ℕ), m < d ∧ a = g ^ (2 * m) • (rep q).val}
   have hpow_mem : ∀ b ∈ B, ∀ k : ℕ, g ^ k • b ∈ B := fun b hb k ↦ by
     induction k with
     | zero => simpa using hb
     | succ k ih => simpa [pow_succ', mul_smul] using hB _ ih
-  have hC_sub : C ⊆ B := fun _ ⟨q, m, _, h⟩ ↦ h ▸ hpow_mem (rep q).1 (rep q).2 (2 * m)
+  have hC_sub : C ⊆ B := fun _ ⟨q, m, _, h⟩ ↦ h ▸ hpow_mem (rep q).val (rep q).property (2 * m)
   refine ⟨C, hC_sub, ?_, ?_, ?_⟩
   · ext a; constructor
     · intro ha
       let q : Quotient r := Quotient.mk r ⟨a, ha⟩
       obtain ⟨k, hk⟩ := Quotient.exact (Quotient.out_eq q)
       let rem : ℕ := (k % (orderOf g : ℤ)).toNat
-      have hk_nat : g ^ rem • (rep q).1 = a := by
+      have hk_nat : g ^ rem • (rep q).val = a := by
         have h1 : g ^ (rem : ℤ) = g ^ k := by
           rw [Int.toNat_of_nonneg (Int.emod_nonneg k (by positivity)), zpow_mod_orderOf]
         simpa [← h1] using hk
@@ -326,7 +327,7 @@ private lemma pair_partition_finite_order {G A : Type*} [Group G] [MulAction G A
           (Int.emod_lt_of_pos k (by positivity))
       let m : ℕ := rem / 2
       refine Set.mem_iUnion₂.mpr
-        ⟨g ^ (2 * m) • (rep q).1, ⟨q, m, Nat.div_lt_of_lt_mul hrem_lt, rfl⟩, ?_⟩
+        ⟨g ^ (2 * m) • (rep q).val, ⟨q, m, Nat.div_lt_of_lt_mul hrem_lt, rfl⟩, ?_⟩
       rcases Nat.mod_two_eq_zero_or_one rem with hpar | hpar
       · exact .inl (hk_nat.symm.trans (by rw [show rem = 2 * m by omega]))
       · exact .inr (by
@@ -339,15 +340,15 @@ private lemma pair_partition_finite_order {G A : Type*} [Group G] [MulAction G A
     rintro x hx₁ y hx₂ rfl
     obtain ⟨q₁, m₁, hm₁, rfl⟩ := hc₁; obtain ⟨q₂, m₂, hm₂, rfl⟩ := hc₂
     have heq_step : ∃ (e₁ e₂ : ℕ), e₁ < 2 ∧ e₂ < 2 ∧
-        g ^ (2 * m₁ + e₁) • (rep q₁).1 = g ^ (2 * m₂ + e₂) • (rep q₂).1 := by
+        g ^ (2 * m₁ + e₁) • (rep q₁).val = g ^ (2 * m₂ + e₂) • (rep q₂).val := by
       rcases hx₁ with rfl | rfl <;> rcases hx₂ with h | h
       · exact ⟨0, 0, by omega, by omega, h⟩
       · exact ⟨0, 1, by omega, by omega, by simpa [pow_succ', mul_smul] using h⟩
       · exact ⟨1, 0, by omega, by omega, by simpa [pow_succ', mul_smul] using h⟩
       · exact ⟨1, 1, by omega, by omega, by simpa [pow_succ', mul_smul] using h⟩
     obtain ⟨e₁, e₂, he₁, he₂, hsmul⟩ := heq_step
-    have hsmul' : g ^ ((2 * m₁ + e₁ : ℕ) : ℤ) • (rep q₁).1 =
-        g ^ ((2 * m₂ + e₂ : ℕ) : ℤ) • (rep q₂).1 := by
+    have hsmul' : g ^ ((2 * m₁ + e₁ : ℕ) : ℤ) • (rep q₁).val =
+        g ^ ((2 * m₂ + e₂ : ℕ) : ℤ) • (rep q₂).val := by
       simpa only [zpow_natCast] using hsmul
     have hq_eq : q₁ = q₂ := by
       rw [← Quotient.out_eq q₁, ← Quotient.out_eq q₂]
@@ -355,12 +356,12 @@ private lemma pair_partition_finite_order {G A : Type*} [Group G] [MulAction G A
         by rw [sub_eq_neg_add, zpow_add, mul_smul, zpow_neg, hsmul', inv_smul_smul]⟩
     subst hq_eq
     have hdiff1 :
-        g ^ (((2 * m₁ + e₁ : ℕ) : ℤ) - ((2 * m₂ + e₂ : ℕ) : ℤ)) • (rep q₁).1 =
-          (rep q₁).1 := by
+        g ^ (((2 * m₁ + e₁ : ℕ) : ℤ) - ((2 * m₂ + e₂ : ℕ) : ℤ)) • (rep q₁).val =
+          (rep q₁).val := by
       rw [sub_eq_neg_add, zpow_add, mul_smul, zpow_neg, hsmul', inv_smul_smul]
     have hdvd :
         (orderOf g : ℤ) ∣ ((2 * m₁ + e₁ : ℕ) : ℤ) - ((2 * m₂ + e₂ : ℕ) : ℤ) :=
-      orderOf_dvd_iff_zpow_eq_one.mpr (hfree (rep q₁).1 (rep q₁).2 _ hdiff1)
+      orderOf_dvd_iff_zpow_eq_one.mpr (hfree (rep q₁).val (rep q₁).property _ hdiff1)
     rw [hd_eq] at hdvd
     obtain ⟨t, ht⟩ := hdvd; push_cast at ht
     have ht0 : t = 0 := by
@@ -376,7 +377,8 @@ private lemma pair_partition_finite_order {G A : Type*} [Group G] [MulAction G A
     subst hm_eq; exact hne rfl
   · rintro c ⟨q, m, _, rfl⟩ heq
     have hg1 : g = 1 := by
-      simpa using hfree (g ^ (2 * m) • (rep q).1) (hpow_mem (rep q).1 (rep q).2 (2 * m)) 1
+      simpa using hfree (g ^ (2 * m) • (rep q).val) (hpow_mem (rep q).val (rep q).property
+          (2 * m)) 1
         (by simpa using heq)
     rw [hg1, orderOf_one] at hd_eq; omega
 
@@ -393,46 +395,46 @@ private lemma pair_partition_infinite_order {G A : Type*} [Group G] [MulAction G
     induction n with
     | zero => simpa using hb
     | succ n ih => rw [Nat.cast_succ, add_comm, zpow_add, zpow_one, mul_smul]; exact hB _ ih
-  have hleast : ∀ q : Quotient r, (∃ k : ℤ, g ^ k • (rep q).1 ∉ B) →
-      ∃ k₀ : ℤ, ∀ k : ℤ, g ^ k • (rep q).1 ∈ B ↔ k₀ ≤ k :=
+  have hleast : ∀ q : Quotient r, (∃ k : ℤ, g ^ k • (rep q).val ∉ B) →
+      ∃ k₀ : ℤ, ∀ k : ℤ, g ^ k • (rep q).val ∈ B ↔ k₀ ≤ k :=
     fun q ⟨k_bad, hk_bad⟩ ↦ by
-      have hnot_le : ∀ j : ℤ, g ^ j • (rep q).1 ∈ B → k_bad < j := fun j hj ↦ by
+      have hnot_le : ∀ j : ℤ, g ^ j • (rep q).val ∈ B → k_bad < j := fun j hj ↦ by
         by_contra hle; push Not at hle
-        have hstep : g ^ (k_bad - j) • (g ^ j • (rep q).1) = g ^ k_bad • (rep q).1 := by
+        have hstep : g ^ (k_bad - j) • (g ^ j • (rep q).val) = g ^ k_bad • (rep q).val := by
           rw [← mul_smul, ← zpow_add, sub_add_cancel]
         rw [← hstep, show (k_bad - j : ℤ) = ((k_bad - j).toNat : ℤ) by omega] at hk_bad
         exact hk_bad (hpow_add_mem _ hj _)
       obtain ⟨k₀, hk₀_mem, hk₀_le⟩ :=
         Int.exists_least_of_bdd ⟨k_bad, fun j hj ↦ (hnot_le j hj).le⟩ ⟨0, by simp⟩
       refine ⟨k₀, fun k ↦ ⟨fun hk ↦ hk₀_le k hk, fun hk ↦ ?_⟩⟩
-      have hstep : g ^ (k - k₀) • (g ^ k₀ • (rep q).1) = g ^ k • (rep q).1 := by
+      have hstep : g ^ (k - k₀) • (g ^ k₀ • (rep q).val) = g ^ k • (rep q).val := by
         rw [← mul_smul, ← zpow_add, sub_add_cancel]
       rw [← hstep, show (k - k₀ : ℤ) = ((k - k₀).toNat : ℤ) by omega]
       exact hpow_add_mem _ hk₀_mem _
   let inClass (q : Quotient r) (a : A) : Prop :=
-    (∀ h : ∃ k : ℤ, g ^ k • (rep q).1 ∉ B,
-      ∃ m : ℕ, a = g ^ ((hleast q h).choose + 2 * (m : ℤ)) • (rep q).1) ∧
-    ((¬ ∃ k : ℤ, g ^ k • (rep q).1 ∉ B) → ∃ m : ℤ, a = g ^ (2 * m) • (rep q).1)
+    (∀ h : ∃ k : ℤ, g ^ k • (rep q).val ∉ B,
+      ∃ m : ℕ, a = g ^ ((hleast q h).choose + 2 * (m : ℤ)) • (rep q).val) ∧
+    ((¬ ∃ k : ℤ, g ^ k • (rep q).val ∉ B) → ∃ m : ℤ, a = g ^ (2 * m) • (rep q).val)
   let C : Set A := {a | ∃ q : Quotient r, inClass q a}
   have hC_sub : C ⊆ B := by
     rintro a ⟨q, hqa⟩
-    by_cases hbad : ∃ k : ℤ, g ^ k • (rep q).1 ∉ B
+    by_cases hbad : ∃ k : ℤ, g ^ k • (rep q).val ∉ B
     · obtain ⟨m, rfl⟩ := hqa.1 hbad; exact ((hleast q hbad).choose_spec _).mpr (by omega)
     · obtain ⟨m, rfl⟩ := hqa.2 hbad; push Not at hbad; exact hbad (2 * m)
   have hzpow_inj : ∀ q : Quotient r, ∀ k₁ k₂ : ℤ,
-      g ^ k₁ • (rep q).1 = g ^ k₂ • (rep q).1 → k₁ = k₂ := fun q k₁ k₂ heq ↦ by
-    have hdiff : g ^ (k₁ - k₂) • (rep q).1 = (rep q).1 := by
+      g ^ k₁ • (rep q).val = g ^ k₂ • (rep q).val → k₁ = k₂ := fun q k₁ k₂ heq ↦ by
+    have hdiff : g ^ (k₁ - k₂) • (rep q).val = (rep q).val := by
       rw [sub_eq_neg_add, zpow_add, mul_smul, zpow_neg, heq, inv_smul_smul]
     have hdvd : (orderOf g : ℤ) ∣ k₁ - k₂ :=
-      orderOf_dvd_iff_zpow_eq_one.mpr (hfree (rep q).1 (rep q).2 _ hdiff)
+      orderOf_dvd_iff_zpow_eq_one.mpr (hfree (rep q).val (rep q).property _ hdiff)
     rw [hord0, Nat.cast_zero, zero_dvd_iff] at hdvd; omega
   refine ⟨C, hC_sub, ?_, ?_, ?_⟩
   · ext a; constructor
     · intro ha
       let q : Quotient r := Quotient.mk r ⟨a, ha⟩
       obtain ⟨k, hk⟩ := Quotient.exact (Quotient.out_eq q)
-      have hk' : g ^ k • (rep q).1 = a := hk
-      by_cases hbad : ∃ k' : ℤ, g ^ k' • (rep q).1 ∉ B
+      have hk' : g ^ k • (rep q).val = a := hk
+      by_cases hbad : ∃ k' : ℤ, g ^ k' • (rep q).val ∉ B
       · let k₀ := (hleast q hbad).choose
         have hk_ge : k₀ ≤ k := ((hleast q hbad).choose_spec k).mp (hk' ▸ ha)
         let d : ℕ := (k - k₀).toNat
@@ -441,7 +443,7 @@ private lemma pair_partition_infinite_order {G A : Type*} [Group G] [MulAction G
         · refine Set.mem_iUnion₂.mpr
             ⟨a, ⟨q, fun _ ↦ ⟨d / 2, ?_⟩, fun hn ↦ absurd hbad hn⟩, .inl rfl⟩
           rw [← hk', hk_eq]; congr 2; omega
-        · refine Set.mem_iUnion₂.mpr ⟨g ^ (k₀ + 2 * ((d / 2 : ℕ) : ℤ)) • (rep q).1,
+        · refine Set.mem_iUnion₂.mpr ⟨g ^ (k₀ + 2 * ((d / 2 : ℕ) : ℤ)) • (rep q).val,
             ⟨q, fun _ ↦ ⟨d / 2, rfl⟩, fun hn ↦ absurd hbad hn⟩, Or.inr ?_⟩
           rw [Set.mem_singleton_iff, ← hk', hk_eq, ← mul_smul, ← zpow_one_add]
           congr 2; omega
@@ -449,7 +451,7 @@ private lemma pair_partition_infinite_order {G A : Type*} [Group G] [MulAction G
           ⟨k / 2, by omega⟩
         · exact Set.mem_iUnion₂.mpr
             ⟨a, ⟨q, fun h ↦ absurd h hbad, fun _ ↦ ⟨m, hk'.symm⟩⟩, .inl rfl⟩
-        · refine Set.mem_iUnion₂.mpr ⟨g ^ (2 * m) • (rep q).1,
+        · refine Set.mem_iUnion₂.mpr ⟨g ^ (2 * m) • (rep q).val,
             ⟨q, fun h ↦ absurd h hbad, fun _ ↦ ⟨m, rfl⟩⟩, Or.inr ?_⟩
           rw [Set.mem_singleton_iff, ← hk', ← mul_smul, ← zpow_one_add,
             add_comm 1 (2 * m)]
@@ -460,15 +462,15 @@ private lemma pair_partition_infinite_order {G A : Type*} [Group G] [MulAction G
     rintro x hx₁ y hx₂ rfl
     obtain ⟨q₁, hqc₁⟩ := hc₁; obtain ⟨q₂, hqc₂⟩ := hc₂
     have hq_rel : ∀ q : Quotient r, ∀ c, inClass q c →
-        ∃ k : ℤ, c = g ^ k • (rep q).1 := fun q c hqc ↦ by
-      by_cases hbad : ∃ k : ℤ, g ^ k • (rep q).1 ∉ B
+        ∃ k : ℤ, c = g ^ k • (rep q).val := fun q c hqc ↦ by
+      by_cases hbad : ∃ k : ℤ, g ^ k • (rep q).val ∉ B
       · obtain ⟨m, rfl⟩ := hqc.1 hbad; exact ⟨_, rfl⟩
       · obtain ⟨m, rfl⟩ := hqc.2 hbad; exact ⟨_, rfl⟩
     obtain ⟨k₁, hk₁⟩ := hq_rel q₁ c₁ hqc₁
     obtain ⟨k₂, hk₂⟩ := hq_rel q₂ c₂ hqc₂
     rw [hk₁] at hx₁; rw [hk₂] at hx₂
     have hx_eq : ∃ (e₁ e₂ : ℤ), (e₁ = 0 ∨ e₁ = 1) ∧ (e₂ = 0 ∨ e₂ = 1) ∧
-        g ^ (k₁ + e₁) • (rep q₁).1 = g ^ (k₂ + e₂) • (rep q₂).1 := by
+        g ^ (k₁ + e₁) • (rep q₁).val = g ^ (k₂ + e₂) • (rep q₂).val := by
       rcases hx₁ with rfl | rfl <;> rcases hx₂ with h | h
       · exact ⟨0, 0, .inl rfl, .inl rfl, by simpa using h⟩
       · exact ⟨0, 1, .inl rfl, .inr rfl, by
@@ -485,7 +487,7 @@ private lemma pair_partition_infinite_order {G A : Type*} [Group G] [MulAction G
     subst hq_eq
     have hk_eq : k₁ + e₁ = k₂ + e₂ := hzpow_inj q₁ _ _ hsmul
     have hpar_eq : ∃ m : ℤ, k₁ - k₂ = 2 * m := by
-      by_cases hbad : ∃ k : ℤ, g ^ k • (rep q₁).1 ∉ B
+      by_cases hbad : ∃ k : ℤ, g ^ k • (rep q₁).val ∉ B
       · obtain ⟨m₁, rfl⟩ := hqc₁.1 hbad; obtain ⟨m₂, rfl⟩ := hqc₂.1 hbad
         have := hzpow_inj q₁ _ _ hk₁; have := hzpow_inj q₁ _ _ hk₂
         exact ⟨(m₁ : ℤ) - m₂, by omega⟩
@@ -627,7 +629,8 @@ theorem hasTilingProperty_of_residuallyFinite (G : Type*) [Group G] [ResiduallyF
   classical
   intro F
   let B' : Finset {b : G // b ≠ 1} := (F⁻¹ * F).subtype (· ≠ 1)
-  choose H hH using fun x : {b : G // b ≠ 1} ↦ exists_finiteIndexNormalSubgroup_notMem x.1 x.2
+  choose H hH using fun x : {b : G // b ≠ 1} ↦ exists_finiteIndexNormalSubgroup_notMem x.val
+      x.property
   let N : Subgroup G := ⨅ x ∈ B', (H x).toSubgroup
   have hN_norm : N.Normal :=
     Subgroup.normal_iInf_normal fun x ↦ Subgroup.normal_iInf_normal fun _ ↦ (H x).isNormal'
@@ -662,7 +665,7 @@ theorem hasTilingProperty_of_residuallyFinite (G : Type*) [Group G] [ResiduallyF
     rw [card_union_of_disjoint hdisj, hcard_rem, ← card_image_of_injOn hπ_inj, add_comm,
       show #rem = #(univ \ F.image π) from rfl,
       card_sdiff_add_card_eq_card (subset_univ (F.image π)), card_univ]
-  have hT_bij : Function.Bijective (fun a : T ↦ ((a.1 : G) : G ⧸ N)) :=
+  have hT_bij : Function.Bijective (fun a : T ↦ ((a.val : G) : G ⧸ N)) :=
     (Fintype.bijective_iff_surjective_and_card _).mpr
       ⟨fun q ↦
           let ⟨a, ha, h⟩ := mem_image.mp (hT_image ▸ mem_univ q)
@@ -714,7 +717,7 @@ theorem hasTilingProperty_of_normal_quotient {G : Type*} [Group G] {N : Subgroup
     rw [← QuotientGroup.eq_one_iff]
     change π (x * (σ (π x))⁻¹) = 1
     rw [map_mul, map_inv, hπσ (π x), mul_inv_cancel]
-  let F_N : Finset N := F.attach.image fun x ↦ ⟨x.1 * (σ (π x.1))⁻¹, hF_mem_N x.1 x.2⟩
+  let F_N : Finset N := F.attach.image fun x ↦ ⟨x.val * (σ (π x.val))⁻¹, hF_mem_N x.val x.property⟩
   obtain ⟨T_N, hFT_N, hTile_N⟩ := (hasTilingProperty_def N).mp hN F_N
   obtain ⟨C_N, hex_N, huniq_N⟩ := isLeftTile_iff.mp hTile_N
   let T : Finset G := (T_N ×ˢ T_Q).image fun p ↦ (p.1 : G) * σ p.2
@@ -722,7 +725,7 @@ theorem hasTilingProperty_of_normal_quotient {G : Type*} [Group G] {N : Subgroup
     mem_product.mpr ⟨hFT_N (mem_image.mpr ⟨⟨x, hx⟩, mem_attach F ⟨x, hx⟩, rfl⟩),
       hFT_Q (mem_image_of_mem π hx)⟩, by simp [inv_mul_cancel_right]⟩, ?_⟩
   rw [isLeftTile_iff]
-  refine ⟨{z | ∃ q ∈ C_Q, ∃ c : N, c ∈ (C_N : Set N) ∧ σ q * c.1 = z},
+  refine ⟨{z | ∃ q ∈ C_Q, ∃ c : N, c ∈ (C_N : Set N) ∧ σ q * c.val = z},
     fun g ↦ ?_, ?_⟩
   · obtain ⟨q_c, hq_c, q_T, hq_T, hq_eq⟩ := hex_Q (π g)
     have hmem_N : (σ q_c)⁻¹ * g * (σ q_T)⁻¹ ∈ N := by
@@ -731,26 +734,26 @@ theorem hasTilingProperty_of_normal_quotient {G : Type*} [Group G] {N : Subgroup
       simp only [map_mul, map_inv, hπσ]; rw [← hq_eq, inv_mul_cancel_left, mul_inv_cancel]
     obtain ⟨c_N, hc_N, t_N, ht_N, hct_N⟩ :=
       hex_N ⟨(σ q_c)⁻¹ * g * (σ q_T)⁻¹, hmem_N⟩
-    refine ⟨σ q_c * c_N.1, ⟨q_c, hq_c, c_N, hc_N, rfl⟩, t_N.1 * σ q_T,
+    refine ⟨σ q_c * c_N.val, ⟨q_c, hq_c, c_N, hc_N, rfl⟩, t_N.val * σ q_T,
       mem_coe.mpr (mem_image.mpr ⟨(t_N, q_T), mem_product.mpr ⟨ht_N, hq_T⟩, rfl⟩), ?_⟩
-    have hct_val : c_N.1 * t_N.1 = (σ q_c)⁻¹ * g * (σ q_T)⁻¹ := congrArg Subtype.val hct_N
-    rw [mul_assoc, ← mul_assoc c_N.1, hct_val]; group
+    have hct_val : c_N.val * t_N.val = (σ q_c)⁻¹ * g * (σ q_T)⁻¹ := congrArg Subtype.val hct_N
+    rw [mul_assoc, ← mul_assoc c_N.val, hct_val]; group
   · rintro _ ⟨q_c1, hqc1, c1, hc1, rfl⟩ t₁ ht1 _ ⟨q_c2, hqc2, c2, hc2, rfl⟩ t₂ ht2 heq
     obtain ⟨⟨t_N1, q_T1⟩, hmem1, rfl⟩ := mem_image.mp (mem_coe.mp ht1)
     obtain ⟨⟨t_N2, q_T2⟩, hmem2, rfl⟩ := mem_image.mp (mem_coe.mp ht2)
     obtain ⟨ht_N1, hq_T1⟩ := mem_product.mp hmem1
     obtain ⟨ht_N2, hq_T2⟩ := mem_product.mp hmem2
     have hpi : q_c1 * q_T1 = q_c2 * q_T2 := by
-      have hc1_1 : π c1.1 = 1 := (QuotientGroup.eq_one_iff _).mpr c1.2
-      have hc2_1 : π c2.1 = 1 := (QuotientGroup.eq_one_iff _).mpr c2.2
-      have ht1_1 : π t_N1.1 = 1 := (QuotientGroup.eq_one_iff _).mpr t_N1.2
-      have ht2_1 : π t_N2.1 = 1 := (QuotientGroup.eq_one_iff _).mpr t_N2.2
+      have hc1_1 : π c1.val = 1 := (QuotientGroup.eq_one_iff _).mpr c1.property
+      have hc2_1 : π c2.val = 1 := (QuotientGroup.eq_one_iff _).mpr c2.property
+      have ht1_1 : π t_N1.val = 1 := (QuotientGroup.eq_one_iff _).mpr t_N1.property
+      have ht2_1 : π t_N2.val = 1 := (QuotientGroup.eq_one_iff _).mpr t_N2.property
       simpa only [map_mul, hπσ, hc1_1, hc2_1, ht1_1, ht2_1, mul_one, one_mul]
         using congrArg π heq
     obtain ⟨rfl, rfl⟩ := huniq_Q hqc1 hq_T1 hqc2 hq_T2 hpi
     have hN_eq : c1 * t_N1 = c2 * t_N2 := Subtype.ext <| mul_left_cancel <| mul_right_cancel
       (by simpa only [mul_assoc] using heq :
-        σ q_c1 * (c1.1 * t_N1.1) * σ q_T1 = σ q_c1 * (c2.1 * t_N2.1) * σ q_T1)
+        σ q_c1 * (c1.val * t_N1.val) * σ q_T1 = σ q_c1 * (c2.val * t_N2.val) * σ q_T1)
     obtain ⟨rfl, rfl⟩ := huniq_N hc1 ht_N1 hc2 ht_N2 hN_eq
     exact ⟨rfl, rfl⟩
 
@@ -767,9 +770,9 @@ theorem hasTilingProperty_prod {G H : Type*} [Group G] [Group H]
     (hG : HasTilingProperty G) (hH : HasTilingProperty H) : HasTilingProperty (G × H) := by
   have hker : HasTilingProperty (MonoidHom.fst G H).ker := by
     let e : H ≃* (MonoidHom.fst G H).ker :=
-      { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun z ↦ z.1.2,
+      { toFun := fun y ↦ ⟨(1, y), rfl⟩, invFun := fun z ↦ z.val.2,
         left_inv := fun _ ↦ rfl,
-        right_inv := fun z ↦ Subtype.ext (Prod.ext z.2.symm rfl),
+        right_inv := fun z ↦ Subtype.ext (Prod.ext z.property.symm rfl),
         map_mul' := fun _ _ ↦ Subtype.ext (Prod.ext (mul_one 1).symm rfl) }
     exact hH.congr e
   exact hasTilingProperty_of_shortExact (MonoidHom.fst G H) Prod.fst_surjective hker hG
@@ -830,10 +833,10 @@ theorem hasTilingProperty_of_isSolvable (G : Type*) [Group G] [IsSolvable G] :
         obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
         obtain ⟨b, rfl⟩ := QuotientGroup.mk_surjective y
         rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, QuotientGroup.eq]
-        have hcomm : ⁅b.1⁻¹, a.1⁻¹⁆ ∈ B := by
-          change ⁅b.1⁻¹, a.1⁻¹⁆ ∈ Subgroup.derivedSeries G (n - k)
+        have hcomm : ⁅b.val⁻¹, a.val⁻¹⁆ ∈ B := by
+          change ⁅b.val⁻¹, a.val⁻¹⁆ ∈ Subgroup.derivedSeries G (n - k)
           rw [show n - k = (n - (k + 1)) + 1 by omega, Subgroup.derivedSeries_succ]
-          exact Subgroup.commutator_mem_commutator (A.inv_mem b.2) (A.inv_mem a.2)
+          exact Subgroup.commutator_mem_commutator (A.inv_mem b.property) (A.inv_mem a.property)
         change (a * b)⁻¹ * (b * a) ∈ B_in_A
         simpa [B_in_A, Subgroup.mem_subgroupOf, commutatorElement_def, mul_assoc] using hcomm
       have hQ_tile : HasTilingProperty (A ⧸ B_in_A) :=
@@ -878,7 +881,7 @@ theorem not_isLeftTile_fin_two_zmod_three :
     absurd (Multiplicative.ofAdd.injective h : (1 : ZMod 3) = 0) (by decide)
   let b : Bool ≃ T :=
     { toFun := fun x ↦ bif x then ⟨1, .inl rfl⟩ else ⟨Multiplicative.ofAdd 1, .inr rfl⟩
-      invFun := fun x ↦ decide (x.1 = 1)
+      invFun := fun x ↦ decide (x.val = 1)
       left_inv := fun x ↦ by cases x <;> simp [hne]
       right_inv := fun ⟨x, hx⟩ ↦ by rcases hx with rfl | rfl <;> simp [hne] }
   exact not_isLeftTile_of_card_two_zmod_three (by rw [← Nat.card_congr b]; simp)

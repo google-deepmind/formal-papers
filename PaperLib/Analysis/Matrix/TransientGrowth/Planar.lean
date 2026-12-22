@@ -14,6 +14,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Exponential.EuclideanCLM
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Normed
 
@@ -51,6 +52,12 @@ formulas and sharp finite-dimensional bounds:
   `Matrix.isReactive_finTwo_real_iff_det_lt_of_trace_nonpos`,
   `Matrix.isHurwitzStable_and_isReactive_finTwo_iff`,
   `Matrix.exists_hurwitz_reactive_and_non_reactive_finTwo`.
+
+## References
+
+* Fasma Diele, Andrew L. Krause, Deborah Lacitignola, Carmela Marangi, Angela Monti, et al.,
+  *Transient Instability and Patterns of Reactivity in Diffusive-Chemotaxis Soil Carbon
+  Dynamics*, arXiv:2501.08757 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +191,7 @@ private lemma exp_complex_smul_one (z : ℂ) :
     exp (z • (1 : Matrix (Fin 2) (Fin 2) ℂ)) = Complex.exp z • (1 : Matrix (Fin 2) (Fin 2) ℂ) :=
   (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ)).injective <|
     show toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) _ = toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) _ by
-      rw [toEuclideanCLM_exp_rclike, map_smul, map_one,
+      rw [toEuclideanCLM_exp, map_smul, map_one,
         ← Algebra.algebraMap_eq_smul_one (R := ℂ),
         ← NormedSpace.algebraMap_exp_comm (𝕂 := ℂ), Complex.exp_eq_exp_ℂ,
         Algebra.algebraMap_eq_smul_one, map_smul, map_one]

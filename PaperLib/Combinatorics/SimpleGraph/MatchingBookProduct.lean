@@ -36,6 +36,11 @@ Cartesian box products `G □ H` of simple graphs:
    `SimpleGraph.isNearlyDispersable_cycleGraph_boxProd_of_even_of_odd`,
    `SimpleGraph.isDispersable_cycleGraph_four_boxProd_four`, and
    `SimpleGraph.isNearlyDispersable_cycleGraph_three_boxProd_four`.
+
+## References
+
+* Samuel S. Joslin, Paul C. Kainen, Shannon Overbay, *On dispersability of some products of
+  cycles*, arXiv:2108.11839 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,10 +199,10 @@ private noncomputable def prodEdgeColoring {V W : Type*} {G : SimpleGraph V} {H 
     (G □ H).EdgeLabeling (Fin (k₁ + k₂)) := by
   classical
   exact fun e ↦
-    if hG : e.1.map Prod.fst ∈ G.edgeSet then
-      Fin.castAdd k₂ (cG ⟨e.1.map Prod.fst, hG⟩)
-    else if hH : e.1.map Prod.snd ∈ H.edgeSet then
-      Fin.natAdd k₁ (cH ⟨e.1.map Prod.snd, hH⟩)
+    if hG : e.val.map Prod.fst ∈ G.edgeSet then
+      Fin.castAdd k₂ (cG ⟨e.val.map Prod.fst, hG⟩)
+    else if hH : e.val.map Prod.snd ∈ H.edgeSet then
+      Fin.natAdd k₁ (cH ⟨e.val.map Prod.snd, hH⟩)
     else
       False.elim (by
         obtain ⟨e_sym, he⟩ := e
@@ -210,13 +215,13 @@ private noncomputable def prodEdgeColoring {V W : Type*} {G : SimpleGraph V} {H 
 private lemma prodEdgeColoring_left {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {k₁ k₂ : ℕ} (cG : G.EdgeLabeling (Fin k₁)) (cH : H.EdgeLabeling (Fin k₂))
     {e : (G □ H).edgeSet} {u₁ u₂ : V} {w : W} (h : G.Adj u₁ u₂)
-    (he : e.1 = s((u₁, w), (u₂, w))) :
+    (he : e.val = s((u₁, w), (u₂, w))) :
     prodEdgeColoring cG cH e = Fin.castAdd k₂ (cG ⟨s(u₁, u₂), h⟩) := by
   classical
   dsimp [prodEdgeColoring]
-  have hefst : e.1.map Prod.fst = s(u₁, u₂) := by
+  have hefst : e.val.map Prod.fst = s(u₁, u₂) := by
     rw [he, Sym2.map_mk]
-  have hGmem : e.1.map Prod.fst ∈ G.edgeSet := by
+  have hGmem : e.val.map Prod.fst ∈ G.edgeSet := by
     rw [hefst, mem_edgeSet]
     exact h
   split_ifs
@@ -226,15 +231,15 @@ private lemma prodEdgeColoring_left {V W : Type*} {G : SimpleGraph V} {H : Simpl
 private lemma prodEdgeColoring_right {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {k₁ k₂ : ℕ} (cG : G.EdgeLabeling (Fin k₁)) (cH : H.EdgeLabeling (Fin k₂))
     {e : (G □ H).edgeSet} {v : V} {w₁ w₂ : W} (h : H.Adj w₁ w₂)
-    (he : e.1 = s((v, w₁), (v, w₂))) :
+    (he : e.val = s((v, w₁), (v, w₂))) :
     prodEdgeColoring cG cH e = Fin.natAdd k₁ (cH ⟨s(w₁, w₂), h⟩) := by
   classical
   dsimp [prodEdgeColoring]
-  have hefst : e.1.map Prod.fst = s(v, v) := by
+  have hefst : e.val.map Prod.fst = s(v, v) := by
     rw [he, Sym2.map_mk]
-  have hesnd : e.1.map Prod.snd = s(w₁, w₂) := by
+  have hesnd : e.val.map Prod.snd = s(w₁, w₂) := by
     rw [he, Sym2.map_mk]
-  have hHmem : e.1.map Prod.snd ∈ H.edgeSet := by
+  have hHmem : e.val.map Prod.snd ∈ H.edgeSet := by
     rw [hesnd, mem_edgeSet]
     exact h
   split_ifs with hG
@@ -252,8 +257,8 @@ private lemma fin_castAdd_ne_natAdd {k₁ k₂ : ℕ} (a : Fin k₁) (b : Fin k�
 
 private lemma boxProd_edge_cases {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : (G □ H).edgeSet) :
-    (∃ u₁ u₂ w, G.Adj u₁ u₂ ∧ e.1 = s((u₁, w), (u₂, w))) ∨
-      (∃ v w₁ w₂, H.Adj w₁ w₂ ∧ e.1 = s((v, w₁), (v, w₂))) := by
+    (∃ u₁ u₂ w, G.Adj u₁ u₂ ∧ e.val = s((u₁, w), (u₂, w))) ∨
+      (∃ v w₁ w₂, H.Adj w₁ w₂ ∧ e.val = s((v, w₁), (v, w₂))) := by
   obtain ⟨e_sym, he⟩ := e
   induction e_sym using Sym2.ind with | _ p q =>
   rcases p with ⟨p1, p2⟩

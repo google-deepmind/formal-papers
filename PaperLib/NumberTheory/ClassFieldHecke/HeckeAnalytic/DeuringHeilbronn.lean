@@ -10,7 +10,8 @@ public import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.WeissZfr
 
 import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.DeuringBounds
 import PaperLib.NumberTheory.ClassFieldHecke.HeckeAnalytic.GammaBounds
-import TauCeti.NumberTheory.LFunctions.Hecke.Primitive
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Basic
+import TauCeti.NumberTheory.LFunctions.Hecke.Primitive.Rat
 
 /-!
 # Unconditional Deuring–Heilbronn Zero Repulsion for Hecke `L`-Functions

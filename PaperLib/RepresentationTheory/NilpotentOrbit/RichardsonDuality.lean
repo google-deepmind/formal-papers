@@ -711,9 +711,9 @@ Richardson partitions of type $B_n$. -/
 @[expose] noncomputable def springerDualRichardsonEquiv (n : ℕ) :
     { μ : (2 * n).Partition // μ.IsRichardsonTypeC } ≃
       { ν : (2 * n + 1).Partition // ν.IsRichardsonTypeB } where
-  toFun x := ⟨x.1.springerDual, springerDual_isRichardsonTypeB x.2⟩
-  invFun y := ⟨y.1.springerDualInv, springerDualInv_isRichardsonTypeC y.2⟩
-  left_inv x := Subtype.ext (springerDual_leftInverse x.2.isSpecialTypeC)
-  right_inv y := Subtype.ext (springerDual_rightInverse y.2.isSpecialTypeB)
+  toFun x := ⟨x.val.springerDual, springerDual_isRichardsonTypeB x.property⟩
+  invFun y := ⟨y.val.springerDualInv, springerDualInv_isRichardsonTypeC y.property⟩
+  left_inv x := Subtype.ext (springerDual_leftInverse x.property.isSpecialTypeC)
+  right_inv y := Subtype.ext (springerDual_rightInverse y.property.isSpecialTypeB)
 
 end Nat.Partition

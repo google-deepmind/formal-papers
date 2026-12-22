@@ -20,9 +20,10 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.LocalRing.Quotient
 import Mathlib.RingTheory.Noetherian.Basic
+import Mathlib.Topology.Germ
 import TauCeti.Analysis.Analytic.Complexification.Weierstrass
 import TauCeti.Analysis.Analytic.IntervalIntegral
-import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.RingTheory.Ideal.Quotient.Finite
 
 /-!
@@ -34,6 +35,7 @@ This module develops the commutative algebra of real-analytic function germs
 - `Real.analyticGermEval`: evaluation homomorphism `analyticGerms ℝ a →+* ℝ`.
 - `Real.isLocalRing_analyticGerms`: `TauCeti.analyticGerms ℝ a` is a local ring whose maximal
   ideal consists of germs vanishing at `a`.
+- `Real.isDomain_analyticGerms`: `TauCeti.analyticGerms ℝ a` is an integral domain.
 - `Real.isNoetherianRing_analyticGerms`: **Real Rückert Basis Theorem** —
   `TauCeti.analyticGerms ℝ a` is a Noetherian ring on every finite-dimensional real normed space.
 - `Real.exists_multiIndex_noetherian_factorization`: **Krull-Intersection Multi-Index
@@ -43,7 +45,7 @@ This module develops the commutative algebra of real-analytic function germs
   never identically zero near `y₀`.
 -/
 
-@[expose] public section
+public section
 
 open Filter Module Topology
 open scoped BigOperators
@@ -57,30 +59,15 @@ section LocalRing
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Evaluation of a real-analytic germ at its base point `a`. -/
-noncomputable def analyticGermEval (a : E) : TauCeti.analyticGerms ℝ a →+* ℝ where
-  toFun φ := (φ : Germ (𝓝 a) ℝ).liftOn (fun f ↦ f a) (fun _ _ h ↦ h.self_of_nhds)
-  map_one' := rfl
-  map_mul' φ ψ := by
-    obtain ⟨f, hf, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ
-    obtain ⟨g, hg, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt ψ
-    rw [← TauCeti.analyticGerms.ofAnalyticAt_mul, TauCeti.analyticGerms.coe_ofAnalyticAt,
-      TauCeti.analyticGerms.coe_ofAnalyticAt, TauCeti.analyticGerms.coe_ofAnalyticAt]
-    rfl
-  map_zero' := rfl
-  map_add' φ ψ := by
-    obtain ⟨f, hf, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ
-    obtain ⟨g, hg, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt ψ
-    rw [← TauCeti.analyticGerms.ofAnalyticAt_add, TauCeti.analyticGerms.coe_ofAnalyticAt,
-      TauCeti.analyticGerms.coe_ofAnalyticAt, TauCeti.analyticGerms.coe_ofAnalyticAt]
-    rfl
+noncomputable def analyticGermEval (a : E) : TauCeti.analyticGerms ℝ a →+* ℝ :=
+  Filter.Germ.valueRingHom.comp (TauCeti.analyticGerms ℝ a).subtype
 
 /-- Evaluation of the germ of an analytic function `f` at `a` equals `f a`. -/
 @[simp]
 lemma analyticGermEval_ofAnalyticAt {a : E} {f : E → ℝ} (hf : AnalyticAt ℝ f a) :
     analyticGermEval a (TauCeti.analyticGerms.ofAnalyticAt f hf) = f a := by
-  change ((TauCeti.analyticGerms.ofAnalyticAt f hf : TauCeti.analyticGerms ℝ a) :
-    Germ (𝓝 a) ℝ).liftOn (fun g ↦ g a) _ = f a
-  rw [TauCeti.analyticGerms.coe_ofAnalyticAt]
+  rw [analyticGermEval, RingHom.comp_apply, Subring.coe_subtype,
+    TauCeti.analyticGerms.coe_ofAnalyticAt]
   rfl
 
 /-- A real-analytic germ at `a` is a unit if and only if its value at `a` is nonzero. -/
@@ -95,19 +82,15 @@ lemma isUnit_analyticGerm_iff {a : E} {φ : TauCeti.analyticGerms ℝ a} :
   · intro hne
     obtain ⟨f, hf, rfl⟩ := TauCeti.analyticGerms.exists_ofAnalyticAt φ
     have hfa : f a ≠ 0 := by simpa using hne
-    have hfinv : AnalyticAt ℝ (fun x ↦ (f x)⁻¹) a := hf.inv hfa
-    have hmul : (fun x ↦ f x * (f x)⁻¹) =ᶠ[𝓝 a] (1 : E → ℝ) := by
-      filter_upwards [hf.continuousAt.eventually_ne hfa] with x hx
-      exact mul_inv_cancel₀ hx
-    refine isUnit_iff_exists_inv.2 ⟨TauCeti.analyticGerms.ofAnalyticAt _ hfinv, ?_⟩
+    refine isUnit_iff_exists_inv.2 ⟨TauCeti.analyticGerms.ofAnalyticAt _ (hf.inv hfa), ?_⟩
     rw [← TauCeti.analyticGerms.ofAnalyticAt_mul, ← TauCeti.analyticGerms.ofAnalyticAt_one]
-    exact TauCeti.analyticGerms.ofAnalyticAt_congr hmul
+    exact TauCeti.analyticGerms.ofAnalyticAt_congr
+      ((hf.continuousAt.eventually_ne hfa).mono fun _ hx ↦ mul_inv_cancel₀ hx)
 
 /-- The ring `TauCeti.analyticGerms ℝ a` of real-analytic germs at `a` is a local ring. -/
 theorem isLocalRing_analyticGerms (a : E) : IsLocalRing (TauCeti.analyticGerms ℝ a) := by
   have _ : Nontrivial (TauCeti.analyticGerms ℝ a) :=
-    ⟨⟨(0 : TauCeti.analyticGerms ℝ a), 1,
-      fun h ↦ zero_ne_one (α := ℝ) (by simpa using congrArg (analyticGermEval a) h)⟩⟩
+    ⟨⟨0, 1, fun h ↦ zero_ne_one (α := ℝ) (by simpa using congrArg (analyticGermEval a) h)⟩⟩
   refine IsLocalRing.of_nonunits_add fun φ ψ hφ hψ hu ↦ ?_
   have hφ0 : analyticGermEval a φ = 0 := by
     by_contra h; exact hφ (isUnit_analyticGerm_iff.2 h)
@@ -123,6 +106,10 @@ lemma mem_maximalIdeal_analyticGerms_iff {a : E} [IsLocalRing (TauCeti.analyticG
     φ ∈ IsLocalRing.maximalIdeal (TauCeti.analyticGerms ℝ a) ↔
       analyticGermEval a φ = 0 := by
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, isUnit_analyticGerm_iff, not_not]
+
+/-- The ring `TauCeti.analyticGerms ℝ a` of real-analytic germs at `a` is an integral domain. -/
+theorem isDomain_analyticGerms (a : E) : IsDomain (TauCeti.analyticGerms ℝ a) :=
+  inferInstance
 
 end LocalRing
 
@@ -321,13 +308,13 @@ end Noetherian
 section MultiIndexFactorization
 
 /-- Total degree `|α| = ∑_j α_j` of a multi-index `α : Fin m → ℕ`. -/
-def multiIndexDeg {m : ℕ} (α : Fin m → ℕ) : ℕ := ∑ j : Fin m, α j
+@[expose] def multiIndexDeg {m : ℕ} (α : Fin m → ℕ) : ℕ := ∑ j : Fin m, α j
 
 lemma multiIndexDeg_def {m : ℕ} (α : Fin m → ℕ) :
     multiIndexDeg α = ∑ j : Fin m, α j := rfl
 
 /-- Shifted monomial `(y - y₀)^α = ∏_j (y_j - y₀_j)^{α_j}`. -/
-def monomialEval {m : ℕ} (y₀ : Fin m → ℝ) (α : Fin m → ℕ) (y : Fin m → ℝ) : ℝ :=
+@[expose] def monomialEval {m : ℕ} (y₀ : Fin m → ℝ) (α : Fin m → ℕ) (y : Fin m → ℝ) : ℝ :=
   ∏ j : Fin m, (y j - y₀ j) ^ α j
 
 lemma monomialEval_def {m : ℕ} (y₀ : Fin m → ℝ) (α : Fin m → ℕ) (y : Fin m → ℝ) :
@@ -655,7 +642,7 @@ lemma eq_zero_of_monomialEval_add_higher_eventuallyEq_zero {m D : ℕ} {y₀ : F
     · simp only [MvPolynomial.coeff_monomial, ↓reduceIte] at hcoeff
       exact (Finset.mem_filter.1 hα₀_mem).2 hcoeff
     · intro α _ hα0
-      simp [MvPolynomial.coeff_monomial, Finsupp.equivFunOnFinite.symm.injective.ne hα0]
+      simp [MvPolynomial.coeff_monomial, hα0.symm]
     · intro h; exact absurd hmem0 h
   -- Since `ℝ` is infinite, there exists `v : Fin m → ℝ` with `MvPolynomial.eval v Q ≠ 0`.
   obtain ⟨v, hv⟩ : ∃ v : Fin m → ℝ, MvPolynomial.eval v Q ≠ 0 := by
@@ -795,8 +782,6 @@ private lemma vertical_taylor_coeff_germ_eq {n m : ℕ}
     {f : (Fin n → ℝ) × (Fin m → ℝ) → ℝ} {x₀ : Fin n → ℝ} {y₀ : Fin m → ℝ}
     {k₁ k₂ : ℕ} {a₁ a₂ : (Fin m → ℕ) → (Fin n → ℝ) → ℝ}
     {r₁ r₂ : (Fin m → ℕ) → (Fin n → ℝ) × (Fin m → ℝ) → ℝ}
-    (_ha₁ : ∀ α, AnalyticAt ℝ (a₁ α) x₀)
-    (_ha₂ : ∀ α, AnalyticAt ℝ (a₂ α) x₀)
     (hr₁ : ∀ β, AnalyticAt ℝ (r₁ β) (x₀, y₀))
     (hr₂ : ∀ β, AnalyticAt ℝ (r₂ β) (x₀, y₀))
     (h₁ : ∀ᶠ p in 𝓝 (x₀, y₀),
@@ -875,9 +860,9 @@ private lemma vertical_taylor_coeff_germ_eq {n m : ℕ}
         · rw [hα'_eq, hγ'']; ext i; simp; ring
     exact hrec (D + 1) α hα
   choose βf hβf_mem γf hγf_eq using
-    fun (α : {α : Fin m → ℕ // D + 1 ≤ multiIndexDeg α}) ↦ hfactor α.1 α.2
+    fun (α : {α : Fin m → ℕ // D + 1 ≤ multiIndexDeg α}) ↦ hfactor α.val α.property
   have hmon_fac : ∀ (α : {α : Fin m → ℕ // D + 1 ≤ multiIndexDeg α}) (y : Fin m → ℝ),
-      monomialEval y₀ α.1 y = monomialEval y₀ (βf α) y * monomialEval y₀ (γf α) y := by
+      monomialEval y₀ α.val y = monomialEval y₀ (βf α) y * monomialEval y₀ (γf α) y := by
     intro α y
     simp only [monomialEval_def, hγf_eq α, Pi.add_apply, pow_add, Finset.prod_mul_distrib]
   intro α₀ hα₀
@@ -888,19 +873,19 @@ private lemma vertical_taylor_coeff_germ_eq {n m : ℕ}
   let S₂_hi := ((multiIndicesLe m k₂).filter (fun α ↦ multiIndexDeg α < k₂)).filter
     (fun α ↦ D + 1 ≤ multiIndexDeg α)
   let u : (Fin m → ℕ) → (Fin m → ℝ) → ℝ := fun β y ↦
-    (∑ α ∈ S₁_hi.attach, if βf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩ = β then
-        a₁ α.1 x * monomialEval y₀ (γf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩) y else 0) +
+    (∑ α ∈ S₁_hi.attach, if βf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩ = β then
+        a₁ α.val x * monomialEval y₀ (γf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩) y else 0) +
     (∑ α ∈ (multiIndicesEq m k₁).attach,
-      if βf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩ = β then
-        monomialEval y₀ (γf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩) y *
-          r₁ α.1 (x, y)
+      if βf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩ = β then
+        monomialEval y₀ (γf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩) y *
+          r₁ α.val (x, y)
       else 0) -
-    (∑ α ∈ S₂_hi.attach, if βf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩ = β then
-        a₂ α.1 x * monomialEval y₀ (γf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩) y else 0) -
+    (∑ α ∈ S₂_hi.attach, if βf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩ = β then
+        a₂ α.val x * monomialEval y₀ (γf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩) y else 0) -
     (∑ α ∈ (multiIndicesEq m k₂).attach,
-      if βf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩ = β then
-        monomialEval y₀ (γf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩) y *
-          r₂ α.1 (x, y)
+      if βf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩ = β then
+        monomialEval y₀ (γf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩) y *
+          r₂ α.val (x, y)
       else 0)
   have hu_cont : ∀ β ∈ multiIndicesEq m (D + 1), ContinuousAt (u β) y₀ := by
     intro β _
@@ -912,38 +897,38 @@ private lemma vertical_taylor_coeff_germ_eq {n m : ℕ}
     have hr2c : ∀ α ∈ multiIndicesEq m k₂, ContinuousAt (fun y' ↦ r₂ α (x, y')) y₀ :=
       (hxy x hx y₀ (Metric.mem_ball_self hρ)).2.2.2
     have h1 : ContinuousAt (fun y ↦ ∑ α ∈ S₁_hi.attach,
-        if βf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩ = β then
-          a₁ α.1 x * monomialEval y₀ (γf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩) y
+        if βf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩ = β then
+          a₁ α.val x * monomialEval y₀ (γf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩) y
         else 0) y₀ :=
       tendsto_finsetSum _ fun α _ ↦ by
         split_ifs
         · exact continuousAt_const.mul (hmon_c _)
         · exact continuousAt_const
     have h2 : ContinuousAt (fun y ↦ ∑ α ∈ (multiIndicesEq m k₁).attach,
-        if βf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩ = β then
-          monomialEval y₀ (γf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩) y *
-            r₁ α.1 (x, y)
+        if βf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩ = β then
+          monomialEval y₀ (γf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩) y *
+            r₁ α.val (x, y)
         else 0) y₀ :=
       tendsto_finsetSum _ fun α _ ↦ by
         split_ifs
-        · exact (hmon_c _).mul (hr1c α.1 α.2)
+        · exact (hmon_c _).mul (hr1c α.val α.property)
         · exact continuousAt_const
     have h3 : ContinuousAt (fun y ↦ ∑ α ∈ S₂_hi.attach,
-        if βf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩ = β then
-          a₂ α.1 x * monomialEval y₀ (γf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩) y
+        if βf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩ = β then
+          a₂ α.val x * monomialEval y₀ (γf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩) y
         else 0) y₀ :=
       tendsto_finsetSum _ fun α _ ↦ by
         split_ifs
         · exact continuousAt_const.mul (hmon_c _)
         · exact continuousAt_const
     have h4 : ContinuousAt (fun y ↦ ∑ α ∈ (multiIndicesEq m k₂).attach,
-        if βf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩ = β then
-          monomialEval y₀ (γf ⟨α.1, by rw [mem_multiIndicesEq_iff.1 α.2]; omega⟩) y *
-            r₂ α.1 (x, y)
+        if βf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩ = β then
+          monomialEval y₀ (γf ⟨α.val, by rw [mem_multiIndicesEq_iff.1 α.property]; omega⟩) y *
+            r₂ α.val (x, y)
         else 0) y₀ :=
       tendsto_finsetSum _ fun α _ ↦ by
         split_ifs
-        · exact (hmon_c _).mul (hr2c α.1 α.2)
+        · exact (hmon_c _).mul (hr2c α.val α.property)
         · exact continuousAt_const
     exact ((h1.add h2).sub h3).sub h4
   have hzero_ev : (fun y ↦
@@ -984,31 +969,31 @@ private lemma vertical_taylor_coeff_germ_eq {n m : ℕ}
     have hregroup : ∀ (S : Finset (Fin m → ℕ)) (hS : ∀ α ∈ S, D + 1 ≤ multiIndexDeg α)
         (g : (Fin m → ℕ) → ℝ),
         ∑ β ∈ multiIndicesEq m (D + 1), monomialEval y₀ β y *
-          (∑ α ∈ S.attach, if βf ⟨α.1, hS α.1 α.2⟩ = β then
-            monomialEval y₀ (γf ⟨α.1, hS α.1 α.2⟩) y * g α.1 else 0) =
+          (∑ α ∈ S.attach, if βf ⟨α.val, hS α.val α.property⟩ = β then
+            monomialEval y₀ (γf ⟨α.val, hS α.val α.property⟩) y * g α.val else 0) =
         ∑ α ∈ S, monomialEval y₀ α y * g α := by
       intro S hS g
       calc ∑ β ∈ multiIndicesEq m (D + 1), monomialEval y₀ β y *
-            (∑ α ∈ S.attach, if βf ⟨α.1, hS α.1 α.2⟩ = β then
-              monomialEval y₀ (γf ⟨α.1, hS α.1 α.2⟩) y * g α.1 else 0)
+            (∑ α ∈ S.attach, if βf ⟨α.val, hS α.val α.property⟩ = β then
+              monomialEval y₀ (γf ⟨α.val, hS α.val α.property⟩) y * g α.val else 0)
           = ∑ β ∈ multiIndicesEq m (D + 1), ∑ α ∈ S.attach,
-              if βf ⟨α.1, hS α.1 α.2⟩ = β then
+              if βf ⟨α.val, hS α.val α.property⟩ = β then
                 monomialEval y₀ β y *
-                  (monomialEval y₀ (γf ⟨α.1, hS α.1 α.2⟩) y * g α.1)
+                  (monomialEval y₀ (γf ⟨α.val, hS α.val α.property⟩) y * g α.val)
               else 0 := by
             refine Finset.sum_congr rfl fun β _ ↦ ?_
             rw [Finset.mul_sum]
             refine Finset.sum_congr rfl fun α _ ↦ by split_ifs <;> ring
         _ = ∑ α ∈ S.attach, ∑ β ∈ multiIndicesEq m (D + 1),
-              if βf ⟨α.1, hS α.1 α.2⟩ = β then
+              if βf ⟨α.val, hS α.val α.property⟩ = β then
                 monomialEval y₀ β y *
-                  (monomialEval y₀ (γf ⟨α.1, hS α.1 α.2⟩) y * g α.1)
+                  (monomialEval y₀ (γf ⟨α.val, hS α.val α.property⟩) y * g α.val)
               else 0 := Finset.sum_comm
-        _ = ∑ α ∈ S.attach, monomialEval y₀ α.1 y * g α.1 := by
+        _ = ∑ α ∈ S.attach, monomialEval y₀ α.val y * g α.val := by
             refine Finset.sum_congr rfl fun α _ ↦ ?_
-            have hmem := hβf_mem ⟨α.1, hS α.1 α.2⟩
+            have hmem := hβf_mem ⟨α.val, hS α.val α.property⟩
             simp only [Finset.sum_ite_eq, hmem, ↓reduceIte]
-            rw [← mul_assoc, ← hmon_fac ⟨α.1, hS α.1 α.2⟩ y]
+            rw [← mul_assoc, ← hmon_fac ⟨α.val, hS α.val α.property⟩ y]
         _ = ∑ α ∈ S, monomialEval y₀ α y * g α :=
             Finset.sum_attach S (fun α ↦ monomialEval y₀ α y * g α)
     have hu_sum : ∑ β ∈ multiIndicesEq m (D + 1), monomialEval y₀ β y * u β y =
@@ -1035,16 +1020,16 @@ private lemma vertical_taylor_coeff_germ_eq {n m : ℕ}
       rw [h1''] at h1
       rw [h3''] at h3
       have h1' : ∑ β ∈ multiIndicesEq m (D + 1), monomialEval y₀ β y *
-            (∑ α ∈ S₁_hi.attach, if βf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩ = β then
-              a₁ α.1 x * monomialEval y₀ (γf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩) y
+            (∑ α ∈ S₁_hi.attach, if βf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩ = β then
+              a₁ α.val x * monomialEval y₀ (γf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩) y
             else 0) =
           ∑ α ∈ S₁_hi, a₁ α x * monomialEval y₀ α y := by
         rw [← h1]
         refine Finset.sum_congr rfl fun β _ ↦
           congrArg _ (Finset.sum_congr rfl fun α _ ↦ by split_ifs <;> ring)
       have h3' : ∑ β ∈ multiIndicesEq m (D + 1), monomialEval y₀ β y *
-            (∑ α ∈ S₂_hi.attach, if βf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩ = β then
-              a₂ α.1 x * monomialEval y₀ (γf ⟨α.1, (Finset.mem_filter.1 α.2).2⟩) y
+            (∑ α ∈ S₂_hi.attach, if βf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩ = β then
+              a₂ α.val x * monomialEval y₀ (γf ⟨α.val, (Finset.mem_filter.1 α.property).2⟩) y
             else 0) =
           ∑ α ∈ S₂_hi, a₂ α x * monomialEval y₀ α y := by
         rw [← h3]
@@ -1102,7 +1087,7 @@ theorem exists_multiIndex_noetherian_factorization {n m : ℕ}
     fun α ↦ TauCeti.analyticGerms.ofAnalyticAt (aFun α) (haFun_an α)
   have hA_eq_aFun : ∀ (k : ℕ) (α : Fin m → ℕ), multiIndexDeg α < k →
       A k α =ᶠ[𝓝 x₀] aFun α := fun k α hα ↦
-    vertical_taylor_coeff_germ_eq (hA_an k) (hA_an (multiIndexDeg α + 1))
+    vertical_taylor_coeff_germ_eq
       (hR_an k) (hR_an (multiIndexDeg α + 1)) (hAR_eq k) (hAR_eq (multiIndexDeg α + 1))
       hα (Nat.lt_succ_self _) α (mem_multiIndicesLe_iff.2 le_rfl)
   -- Step 2: By Rückert Basis Theorem, the ideal generated by `{aGerm α}` is finitely generated,
@@ -1117,7 +1102,7 @@ theorem exists_multiIndex_noetherian_factorization {n m : ℕ}
     have hgI : g ∈ I := by rw [← hS]; exact Ideal.subset_span hg
     rw [Submodule.mem_span_iff_exists_finset_subset] at hgI
     obtain ⟨c, F, hFsub, _, hg_eq⟩ := hgI
-    choose idx hidx using fun (x : F) ↦ hFsub x.2
+    choose idx hidx using fun (x : F) ↦ hFsub x.property
     let T : Finset (Fin m → ℕ) := F.attach.image idx
     refine ⟨T, ?_⟩
     rw [← hg_eq]
@@ -1125,7 +1110,7 @@ theorem exists_multiIndex_noetherian_factorization {n m : ℕ}
     refine Submodule.smul_mem _ (c x) (Ideal.subset_span ?_)
     exact ⟨idx ⟨x, hx⟩,
       Finset.mem_image.2 ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩, hidx ⟨x, hx⟩⟩
-  choose Tf hTf using fun (g : S) ↦ hS_in g.1 g.2
+  choose Tf hTf using fun (g : S) ↦ hS_in g.val g.property
   let Tall : Finset (Fin m → ℕ) := S.attach.biUnion Tf
   let D : ℕ := Tall.sup multiIndexDeg
   have hI_eq_D : I = Ideal.span (aGerm '' (multiIndicesLe m D : Set (Fin m → ℕ))) := by
@@ -1398,11 +1383,11 @@ theorem exists_multiIndex_noetherian_factorization {n m : ℕ}
         let Pset := multiIndicesLe m D ×ˢ multiIndicesEq m (D + 1)
         let term : (Fin m → ℕ) × (Fin m → ℕ) → Rxy := fun p ↦
           (if h : p ∈ Pset then cGerm ⟨p, h⟩ else 0) * (pb (aGerm p.1) * monGerm p.2)
-        calc ∑ p : ↥Pset, cGerm p • (pb (aGerm p.1.1) * monGerm p.1.2)
-            = ∑ p ∈ Pset.attach, term p.1 := by
+        calc ∑ p : ↥Pset, cGerm p • (pb (aGerm p.val.1) * monGerm p.val.2)
+            = ∑ p ∈ Pset.attach, term p.val := by
               rw [Finset.univ_eq_attach]
               refine Finset.sum_congr rfl fun p _ ↦ ?_
-              simp [term, p.2, smul_eq_mul]
+              simp [term, p.property, smul_eq_mul]
           _ = ∑ p ∈ Pset, term p := Finset.sum_attach Pset term
           _ = ∑ α ∈ multiIndicesLe m D, pb (aGerm α) *
                 ∑ β ∈ multiIndicesEq m (D + 1),

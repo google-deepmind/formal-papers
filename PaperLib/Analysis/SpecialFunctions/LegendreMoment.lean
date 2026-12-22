@@ -5,9 +5,9 @@ public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Real
 
 import PaperLib.Analysis.OrthogonalPolynomials.TensorLegendre
-import PaperLib.Analysis.SpecialFunctions.Hypergeometric.Kummer
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Power and Logarithmic Moments of Shifted Legendre Polynomials
@@ -50,6 +50,11 @@ polynomials $P_n(2x - 1)$:
   `Real.integral_log_div_sqrt_mul_legendre_two_mul_sub_one_one`,
   `Real.integral_inv_sqrt_mul_legendre_two_mul_sub_one_one`,
   `Real.integral_log_mul_rpow_mul_one_sub_rpow_one_one`: low-degree special values.
+
+## References
+
+* Arjun K. Rathie, John M. Campbell, *Generalizations and variants of Knuth's old sum*,
+  arXiv:2205.05905 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -188,15 +193,14 @@ private lemma integral_rpow_mul_legendre_two_mul_sub_one_eq_ascPochhammer
             (x ^ (p + k + 1 - 1) * (1 - x) ^ (((n - k : ℕ) : ℝ) + 1 - 1)))
         volume 0 1 := fun k _ ↦
     (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (by linarith [Nat.cast_nonneg (α := ℝ) k])
-      (by linarith [Nat.cast_nonneg (α := ℝ) (n - k)]) ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩).const_mul _
+      (by linarith [Nat.cast_nonneg (α := ℝ) (n - k)])).const_mul _
   rw [intervalIntegral.integral_congr_ae h_ae, intervalIntegral.integral_finsetSum hterm_int]
   have hterm_eq : ∀ k ∈ Finset.range (n + 1),
       ∫ x in (0 : ℝ)..1,
           ((-1 : ℝ) ^ (n - k) * (n.choose k : ℝ) ^ 2) *
             (x ^ (p + k + 1 - 1) * (1 - x) ^ (((n - k : ℕ) : ℝ) + 1 - 1)) =
         ((-1 : ℝ) ^ n * Gamma (p + 1) / Gamma (p + n + 2)) *
-          ((n.choose k : ℝ) * (-1 : ℝ) ^ k * (ascPochhammer ℝ k).eval (1 - (-p)) *
+          ((-1 : ℝ) ^ k * (n.choose k : ℝ) * (ascPochhammer ℝ k).eval (p + 1) *
             (ascPochhammer ℝ (n - k)).eval ((1 : ℝ) + k)) := by
     intro k hk
     have hkn : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
@@ -222,16 +226,17 @@ private lemma integral_rpow_mul_legendre_two_mul_sub_one_eq_ascPochhammer
     have hpow : (-1 : ℝ) ^ (n - k) = (-1 : ℝ) ^ n * (-1 : ℝ) ^ k := by
       rw [← pow_add, show n + k = (n - k) + 2 * k by omega, pow_add, pow_mul, neg_one_sq,
         one_pow, mul_one]
-    rw [hΓk, hΓnk, hpow, show (1 : ℝ) - (-p) = p + 1 by ring]
+    rw [hΓk, hΓnk, hpow]
     calc (-1 : ℝ) ^ n * (-1 : ℝ) ^ k * (n.choose k : ℝ) ^ 2 *
           (((ascPochhammer ℝ k).eval (p + 1) * Gamma (p + 1)) * ((n - k)! : ℝ) /
             Gamma (p + n + 2))
         = ((-1 : ℝ) ^ n * Gamma (p + 1) / Gamma (p + n + 2)) *
-            ((n.choose k : ℝ) * (-1 : ℝ) ^ k * (ascPochhammer ℝ k).eval (p + 1) *
+            ((-1 : ℝ) ^ k * (n.choose k : ℝ) * (ascPochhammer ℝ k).eval (p + 1) *
               ((n.choose k : ℝ) * ((n - k)! : ℝ))) := by ring
       _ = _ := by rw [hch]
   rw [Finset.sum_congr rfl hterm_eq, ← Finset.mul_sum,
-    sum_choose_neg_one_pow_ascPochhammer (-p) 1 n]
+    TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer n (p + 1) 1,
+    show (1 : ℝ) - (p + 1) = -p by ring]
   calc ((-1 : ℝ) ^ n * Gamma (p + 1) / Gamma (p + n + 2)) *
         (ascPochhammer ℝ n).eval (-p)
       = (Gamma (p + 1) / Gamma (p + n + 2)) *
@@ -305,8 +310,7 @@ theorem intervalIntegrable_log_mul_rpow_mul_one_sub_rpow {a b : ℝ} (ha : 0 < a
   have hdom : IntegrableOn (fun x : ℝ ↦ (2 / a) * (x ^ (a / 2 - 1) * (1 - x) ^ (b - 1)))
       (Set.Ioo 0 1) :=
     ((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp
-      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (half_pos ha) hb
-        ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩)).const_mul (2 / a)
+      (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (half_pos ha) hb)).const_mul (2 / a)
   refine hdom.mono' (by fun_prop) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
   have hx0 : 0 < x := hx.1
@@ -362,8 +366,7 @@ theorem hasDerivAt_integral_rpow_mul_one_sub_rpow {a b : ℝ} (ha : 0 < a) (hb :
   have hF_meas : ∀ᶠ p in nhds a, AEStronglyMeasurable (F p) (volume.restrict (Set.uIoc 0 1)) :=
     Filter.Eventually.of_forall fun p ↦ (by fun_prop : Measurable (F p)).aestronglyMeasurable
   have hF_int : IntervalIntegrable (F a) volume 0 1 :=
-    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb ⟨le_rfl, zero_le_one⟩
-      ⟨zero_le_one, le_rfl⟩
+    TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow ha hb
   have hF'_meas : AEStronglyMeasurable (F' a) (volume.restrict (Set.uIoc 0 1)) :=
     (by fun_prop : Measurable (F' a)).aestronglyMeasurable
   have h_bound : ∀ᵐ x ∂volume, x ∈ Set.uIoc (0 : ℝ) 1 →
@@ -516,8 +519,7 @@ private lemma hasDerivAt_integral_rpow_mul_legendre_neg_one_half (n : ℕ) :
           volume 0 1 := fun k _ ↦
       (TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow
         (by linarith [Set.mem_Ioi.mp hp, Nat.cast_nonneg (α := ℝ) k])
-        (by linarith [Nat.cast_nonneg (α := ℝ) (n - k)]) ⟨le_rfl, zero_le_one⟩
-        ⟨zero_le_one, le_rfl⟩).const_mul _
+        (by linarith [Nat.cast_nonneg (α := ℝ) (n - k)])).const_mul _
     rw [intervalIntegral.integral_congr_ae h_ae, intervalIntegral.integral_finsetSum hterm_int]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [intervalIntegral.integral_const_mul]

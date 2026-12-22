@@ -35,6 +35,11 @@ avoiding a permutation matrix.
   `PatternPerm.exists_card_avoids_le`, plus concrete witnesses
   (`Equiv.Perm.card_avoidsPattern_perm1`, `Equiv.Perm.card_avoidsPattern_perm12_fin4`,
   `PatternPerm.BoolMatrix.furediHajnal_witness_perm21`).
+
+## References
+
+* Reza Rastegar, *Growing Avoiders from the Right: An Operator-Theoretic Approach*,
+  arXiv:2511.06118 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -332,13 +337,13 @@ private lemma weight_le_block_five_way {m n k : ℕ} (hk : 2 ≤ k) (A : BoolMat
       exact Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp.2⟩,
         Finset.mem_univ _⟩
     have hrem_card : remSet.card ≤ t - 1 := by
-      let injMap : remSet → Fin (t - 1) := fun i ↦ ⟨i.1.val - (m / t) * t, by
-        have hi := (Finset.mem_filter.mp i.2).2
-        have hlt := i.1.isLt
+      let injMap : remSet → Fin (t - 1) := fun i ↦ ⟨i.val.val - (m / t) * t, by
+        have hi := (Finset.mem_filter.mp i.property).2
+        have hlt := i.val.isLt
         omega⟩
       have hinj : Function.Injective injMap := fun a b hab ↦ Subtype.ext <| Fin.ext <| by
-        have ha := (Finset.mem_filter.mp a.2).2
-        have hb := (Finset.mem_filter.mp b.2).2
+        have ha := (Finset.mem_filter.mp a.property).2
+        have hb := (Finset.mem_filter.mp b.property).2
         have hv := congrArg Fin.val hab
         dsimp only [injMap] at hv
         omega
@@ -359,13 +364,13 @@ private lemma weight_le_block_five_way {m n k : ℕ} (hk : 2 ≤ k) (A : BoolMat
       exact Finset.mem_product.mpr ⟨Finset.mem_univ _,
         Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp.2⟩⟩
     have hrem_card : remSet.card ≤ t - 1 := by
-      let injMap : remSet → Fin (t - 1) := fun j ↦ ⟨j.1.val - (n / t) * t, by
-        have hj := (Finset.mem_filter.mp j.2).2
-        have hlt := j.1.isLt
+      let injMap : remSet → Fin (t - 1) := fun j ↦ ⟨j.val.val - (n / t) * t, by
+        have hj := (Finset.mem_filter.mp j.property).2
+        have hlt := j.val.isLt
         omega⟩
       have hinj : Function.Injective injMap := fun a b hab ↦ Subtype.ext <| Fin.ext <| by
-        have ha := (Finset.mem_filter.mp a.2).2
-        have hb := (Finset.mem_filter.mp b.2).2
+        have ha := (Finset.mem_filter.mp a.property).2
+        have hb := (Finset.mem_filter.mp b.property).2
         have hv := congrArg Fin.val hab
         dsimp only [injMap] at hv
         omega
@@ -383,7 +388,7 @@ private lemma weight_le_block_five_way {m n k : ℕ} (hk : 2 ≤ k) (A : BoolMat
   have hint_le : interior.card ≤ ∑ q ∈ activeBlocks, (blockFiber q).card := by
     by_cases hempty : interior = ∅
     · simp [hempty]
-    · obtain ⟨p₀, hp₀⟩ := Finset.nonempty_iff_ne_empty.mpr hempty
+    · obtain ⟨p₀, hp₀⟩ := Finset.ne_empty_iff_nonempty.mp hempty
       have hp₀' := (Finset.mem_filter.mp hp₀).2
       have hm_div_pos : 0 < m / t := by
         by_contra h0
@@ -939,8 +944,8 @@ theorem card_avoids_permMatrix_pow_two_le {k : ℕ} (σ : Equiv.Perm (Fin k)) (m
       have hactive_card : activeQ.card ≤ 2 * c * N := by simpa [activeQ, weight] using hB_wt
       let restrictToActive (A : BoolMatrix (2 ^ (m + 1)) (2 ^ (m + 1))) :
           activeQ → BoolMatrix 2 2 :=
-        fun q i j ↦ A (blockCoord (q.1.1.cast hdiv_eq.symm) i)
-          (blockCoord (q.1.2.cast hdiv_eq.symm) j)
+        fun q i j ↦ A (blockCoord (q.val.1.cast hdiv_eq.symm) i)
+          (blockCoord (q.val.2.cast hdiv_eq.symm) j)
       have hinj : Set.InjOn restrictToActive
           ((S (2 ^ (m + 1))).filter fun A ↦ contractN A = B : Set _) := by
         intro A₁ hA₁ A₂ hA₂ heq

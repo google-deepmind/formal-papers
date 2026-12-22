@@ -74,6 +74,8 @@ topological entropy. All results are proved unconditionally under standard Lean 
   `doi:10.1007/978-3-319-19794-4`.
 - P. Walters, *An Introduction to Ergodic Theory*, Graduate Texts in Mathematics **79**,
   Springer-Verlag, New York, 1982, `doi:10.1007/978-1-4612-5775-2`.
+* Lei Jin, Yixiao Qiao, *Infinite topological entropy, positive mean dimension, and factors of
+  subshifts*, arXiv:2504.11040 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -156,7 +158,7 @@ private noncomputable def factorPullbackType {π : X → Y} (hπ : Surjective π
 
 private noncomputable def factorPullbackEquiv {π : X → Y} (hπ : Surjective π) :
     factorPullbackType hπ ≃ Y where
-  toFun z := π z.1
+  toFun z := π z.val
   invFun y := ⟨surjInv hπ y, Set.mem_range_self y⟩
   left_inv z := by
     rcases z with ⟨x, y, rfl⟩
@@ -366,31 +368,31 @@ theorem le_widimWith_of_cube_face_sep {Y : Type u} [TopologicalSpace Y] [Compact
     let Δ := kkmSimplex (Fin (k + 1))
     have : CompactSpace Δ := isCompact_iff_compactSpace.mp (isCompact_kkmSimplex (Fin (k + 1)))
     let g : Δ → (Fin k → unitInterval) := fun w i ↦
-      ⟨min 1 ((k : ℝ) * w.1 i.succ),
+      ⟨min 1 ((k : ℝ) * w.val i.succ),
         le_min zero_le_one (mul_nonneg (Nat.cast_nonneg k)
-          ((mem_kkmSimplex_iff.mp w.2).1 i.succ)),
+          ((mem_kkmSimplex_iff.mp w.property).1 i.succ)),
         min_le_left _ _⟩
     have hg_cont : Continuous g := continuous_pi fun i ↦
       (continuous_const.min (continuous_const.mul
-        ((continuous_apply i.succ).comp continuous_subtype_val))).subtype_mk _
+        ((continuous_apply i.succ).comp continuous_subtypeVal))).subtype_mk _
     -- Step 2: Assign each `U m` a simplex vertex `idx m` where `w (idx m) > 0` on `(f∘g) ⁻¹' U m`.
-    have hface : ∀ m : Fin r, ∃ j : Fin (k + 1), ∀ w : Δ, f (g w) ∈ U m → 0 < w.1 j := by
+    have hface : ∀ m : Fin r, ∃ j : Fin (k + 1), ∀ w : Δ, f (g w) ∈ U m → 0 < w.val j := by
       intro m
       by_contra hno
       push Not at hno
-      have hex0 : ∀ j : Fin (k + 1), ∃ w : Δ, f (g w) ∈ U m ∧ w.1 j = 0 := fun j ↦ by
+      have hex0 : ∀ j : Fin (k + 1), ∃ w : Δ, f (g w) ∈ U m ∧ w.val j = 0 := fun j ↦ by
         obtain ⟨w, hwU, hwle⟩ := hno j
-        exact ⟨w, hwU, le_antisymm hwle ((mem_kkmSimplex_iff.mp w.2).1 j)⟩
+        exact ⟨w, hwU, le_antisymm hwle ((mem_kkmSimplex_iff.mp w.property).1 j)⟩
       obtain ⟨w₀, hw₀U, hw₀0⟩ := hex0 0
-      have hsum_tail : ∑ i : Fin k, w₀.1 i.succ = 1 := by
-        have h1 := (mem_kkmSimplex_iff.mp w₀.2).2
+      have hsum_tail : ∑ i : Fin k, w₀.val i.succ = 1 := by
+        have h1 := (mem_kkmSimplex_iff.mp w₀.property).2
         rw [Fin.sum_univ_succ, hw₀0, zero_add] at h1
         exact h1
-      have hex_i : ∃ i : Fin k, 1 ≤ (k : ℝ) * w₀.1 i.succ := by
+      have hex_i : ∃ i : Fin k, 1 ≤ (k : ℝ) * w₀.val i.succ := by
         by_contra hall_lt
         push Not at hall_lt
         have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-        have hsum_lt : ∑ i : Fin k, (k : ℝ) * w₀.1 i.succ < ∑ _i : Fin k, (1 : ℝ) :=
+        have hsum_lt : ∑ i : Fin k, (k : ℝ) * w₀.val i.succ < ∑ _i : Fin k, (1 : ℝ) :=
           Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ ↦ hall_lt i
         rw [← Finset.mul_sum, hsum_tail, mul_one, Finset.sum_const, Finset.card_univ,
           Fintype.card_fin, nsmul_one] at hsum_lt
@@ -399,7 +401,7 @@ theorem le_widimWith_of_cube_face_sep {Y : Type u} [TopologicalSpace Y] [Compact
       have hgw₀ : (g w₀ i₀ : ℝ) = 1 := min_eq_left hi₀
       obtain ⟨w₁, hw₁U, hw₁0⟩ := hex0 i₀.succ
       have hgw₁ : (g w₁ i₀ : ℝ) = 0 := by
-        change min 1 ((k : ℝ) * w₁.1 i₀.succ) = 0
+        change min 1 ((k : ℝ) * w₁.val i₀.succ) = 0
         rw [hw₁0, mul_zero]
         exact min_eq_right zero_le_one
       have hge : ε ≤ ρY (f (g w₀)) (f (g w₁)) := hsep (g w₀) (g w₁) i₀ hgw₀ hgw₁
@@ -409,7 +411,7 @@ theorem le_widimWith_of_cube_face_sep {Y : Type u} [TopologicalSpace Y] [Compact
     let V : Fin (k + 1) → Set Δ := fun j ↦ ⋃ (m : Fin r) (_ : idx m = j), (f ∘ g) ⁻¹' U m
     have hVo : ∀ j, IsOpen (V j) := fun j ↦
       isOpen_iUnion fun m ↦ isOpen_iUnion fun _ ↦ (hUo m).preimage (hf_cont.comp hg_cont)
-    have hV_sub : ∀ j : Fin (k + 1), ∀ w ∈ V j, 0 < w.1 j := fun j w hw ↦ by
+    have hV_sub : ∀ j : Fin (k + 1), ∀ w ∈ V j, 0 < w.val j := fun j w hw ↦ by
       rcases mem_iUnion₂.mp hw with ⟨m, rfl, hwm⟩
       exact hidx m w hwm
     have hVc : (⋃ j, V j) = univ := eq_univ_of_forall fun w ↦ by
@@ -430,7 +432,7 @@ theorem le_widimWith_of_cube_face_sep {Y : Type u} [TopologicalSpace Y] [Compact
         rw [mem_kkmSimplex_iff]
         refine ⟨fun l ↦ by by_cases hlj : l = j <;> simp [hlj], by simp⟩⟩
       obtain ⟨l, hvl⟩ := mem_iUnion.mp (hW_cov ▸ mem_univ v)
-      have hv_pos : 0 < v.1 l := hV_sub l v (hW_cl l (subset_closure hvl))
+      have hv_pos : 0 < v.val l := hV_sub l v (hW_cl l (subset_closure hvl))
       have hlj : l = j := by by_contra hne; simp [v, hne] at hv_pos
       subst hlj; exact ⟨v, subset_closure hvl⟩
     have hΔ_closed : IsClosed Δ := (isCompact_kkmSimplex (Fin (k + 1))).isClosed
@@ -530,7 +532,7 @@ private lemma continuous_blockInterpSeq {K : Type u} [TopologicalSpace K]
 private lemma twoSidedShift_iterate_blockInterpSeq_eq {K : Type u} [TopologicalSpace K]
     (Γ : unitInterval → ℤ → K) (x₀ : K) (M k : ℕ) (t : Fin k → unitInterval)
     (r : Fin k) {i : ℤ} (hi : i ∈ Finset.Icc (-(M : ℤ)) (M : ℤ)) :
-    (⇑(twoSidedShift K))^[r.1 * (2 * M + 1) + M] (blockInterpSeq Γ x₀ M k t) i =
+    (⇑(twoSidedShift K))^[r.val * (2 * M + 1) + M] (blockInterpSeq Γ x₀ M k t) i =
       Γ (t r) i := by
   rw [twoSidedShift_iterate_apply]
   rw [Finset.mem_Icc] at hi
@@ -539,25 +541,25 @@ private lemma twoSidedShift_iterate_blockInterpSeq_eq {K : Type u} [TopologicalS
   let u : ℕ := (i + (M : ℤ)).toNat
   have hu_eq : (u : ℤ) = i + (M : ℤ) := Int.toNat_of_nonneg (by omega)
   have hu_lt : u < L := by dsimp [u, L]; omega
-  let n : ℤ := i + ((r.1 * L + M : ℕ) : ℤ)
-  have hn_eq : n = ((r.1 * L + u : ℕ) : ℤ) := by dsimp [n]; omega
+  let n : ℤ := i + ((r.val * L + M : ℕ) : ℤ)
+  have hn_eq : n = ((r.val * L + u : ℕ) : ℤ) := by dsimp [n]; omega
   have hn_nonneg : 0 ≤ n := by rw [hn_eq]; exact Nat.cast_nonneg _
-  have hn_toNat : n.toNat = r.1 * L + u := by rw [hn_eq, Int.toNat_natCast]
+  have hn_toNat : n.toNat = r.val * L + u := by rw [hn_eq, Int.toNat_natCast]
   have hn_lt : n.toNat < k * L := by
     rw [hn_toNat]
-    have : r.1 + 1 ≤ k := r.2
+    have : r.val + 1 ≤ k := r.isLt
     nlinarith
   have hn_cond : 0 ≤ n ∧ n.toNat < k * (2 * M + 1) := ⟨hn_nonneg, hn_lt⟩
   change blockInterpSeq Γ x₀ M k t n = Γ (t r) i
   dsimp only [blockInterpSeq]
   split_ifs
-  have hdiv : n.toNat / (2 * M + 1) = r.1 := by
-    change n.toNat / L = r.1
-    rw [hn_toNat, mul_comm r.1 L, Nat.mul_add_div hL, Nat.div_eq_zero_iff.mpr (Or.inr hu_lt),
+  have hdiv : n.toNat / (2 * M + 1) = r.val := by
+    change n.toNat / L = r.val
+    rw [hn_toNat, mul_comm r.val L, Nat.mul_add_div hL, Nat.div_eq_zero_iff.mpr (Or.inr hu_lt),
       add_zero]
   have hmod : n.toNat % (2 * M + 1) = u := by
     change n.toNat % L = u
-    rw [hn_toNat, mul_comm r.1 L, Nat.mul_add_mod, Nat.mod_eq_of_lt hu_lt]
+    rw [hn_toNat, mul_comm r.val L, Nat.mul_add_mod, Nat.mod_eq_of_lt hu_lt]
   have hr_eq :
       (⟨n.toNat / (2 * M + 1),
         Nat.div_lt_of_lt_mul (by linarith [mul_comm k (2 * M + 1)])⟩ : Fin k) = r :=
@@ -576,9 +578,9 @@ private lemma dist_iterate_pi_blockInterpSeq_lt {K : Type u} {Y : Type v}
     {Γ : unitInterval → ℤ → K} {x₀ : K} {k : ℕ} {t : Fin k → unitInterval}
     {r : Fin k} {s : unitInterval} {x : ℤ → K} {y : Y}
     (htr : t r = s) (hΓs : Γ s = x) (hπx : π x = y) :
-    ρY (S^[r.1 * (2 * M + 1) + M] (π (blockInterpSeq Γ x₀ M k t))) y < ε := by
+    ρY (S^[r.val * (2 * M + 1) + M] (π (blockInterpSeq Γ x₀ M k t))) y < ε := by
   have hy_eq : y = π (Γ (t r)) := by rw [← hπx, ← hΓs, ← htr]
-  rw [← hπ.semiconj.iterate_right (r.1 * (2 * M + 1) + M) (blockInterpSeq Γ x₀ M k t), hy_eq]
+  rw [← hπ.semiconj.iterate_right (r.val * (2 * M + 1) + M) (blockInterpSeq Γ x₀ M k t), hy_eq]
   exact hM _ _ fun i hi ↦ twoSidedShift_iterate_blockInterpSeq_eq Γ x₀ M k t r hi
 
 /-- **Lindenstrauss–Weiss / Li / Coornaert mean dimension theorem for path-connected full
@@ -616,9 +618,9 @@ theorem meanDim_pos_of_factor_twoSidedShift {K : Type u} {Y : Type v}
     have hf_cont : Continuous f := hπ.continuous.comp (continuous_blockInterpSeq hΓ_cont (x₀ 0) M k)
     refine le_widimWith_of_cube_face_sep (hρY.dynDist hS (Nat.mul_pos hk hL_pos)) hf_cont ?_
     intro t t' r htr htr'
-    let q : ℕ := r.1 * L + M
+    let q : ℕ := r.val * L + M
     have hq_lt : q < k * L := by
-      have : r.1 + 1 ≤ k := r.2
+      have : r.val + 1 ≤ k := r.isLt
       dsimp [q, L]; nlinarith
     have h1 : ρY (S^[q] (f t)) y₁ < ε :=
       dist_iterate_pi_blockInterpSeq_lt hπ hM (Subtype.ext htr) hΓ1 hx₁
@@ -665,7 +667,7 @@ private lemma exists_mem_cubeSet_eq_of_face_bounds {k : ℕ}
     ⟨le_min zero_le_one (le_max_left 0 _), min_le_left 1 _⟩
   let f : C(cubeSet 1 k, cubeSet 1 k) :=
     ⟨hT_maps.restrict T (cubeSet 1 k) (cubeSet 1 k),
-      (hT_cont.comp continuous_subtype_val).subtype_mk _⟩
+      (hT_cont.comp continuous_subtypeVal).subtype_mk _⟩
   obtain ⟨⟨x, hx_cube⟩, hfx⟩ := TauCeti.brouwerFixedPoint_compactConvex
     (isCompact_cubeSet 1 k) (convex_cubeSet 1 k) (cubeSet_nonempty zero_le_one k) f
   have hx_fix : ∀ r : Fin k, min 1 (max 0 (x r - d r x)) = x r := fun r ↦
@@ -708,7 +710,7 @@ private lemma exists_orbit_dist_eq_of_factor_twoSidedShift {K : Type u} {Y : Typ
     (hΓ0 : Γ 0 = x₀) (hΓ1 : Γ 1 = x₁)
     (k : ℕ) (v : Fin k → ℝ)
     (hv : ∀ r : Fin k, v r ∈ Set.Icc (ρY y₀ y₁ / 4) (3 * (ρY y₀ y₁ / 4))) :
-    ∃ y : Y, ∀ r : Fin k, ρY (S^[r.1 * (2 * M + 1) + M] y) y₀ = v r := by
+    ∃ y : Y, ∀ r : Fin k, ρY (S^[r.val * (2 * M + 1) + M] y) y₀ = v r := by
   let ε : ℝ := ρY y₀ y₁ / 4
   let L : ℕ := 2 * M + 1
   let clampIcc : ℝ → unitInterval := fun a ↦
@@ -719,21 +721,21 @@ private lemma exists_orbit_dist_eq_of_factor_twoSidedShift {K : Type u} {Y : Typ
   have hclamp_one : clampIcc 1 = 1 := by ext; simp [clampIcc]
   let f : (Fin k → unitInterval) → Y := π ∘ blockInterpSeq Γ (x₀ 0) M k
   have hf_cont : Continuous f := hπ.continuous.comp (continuous_blockInterpSeq hΓ_cont (x₀ 0) M k)
-  let Ψ : Y → (Fin k → ℝ) := fun y r ↦ ρY (S^[r.1 * L + M] y) y₀
+  let Ψ : Y → (Fin k → ℝ) := fun y r ↦ ρY (S^[r.val * L + M] y) y₀
   have hΨ_cont : Continuous Ψ := continuous_pi fun r ↦
-    hρY.continuous.comp ((hS.iterate (r.1 * L + M)).prodMk continuous_const)
+    hρY.continuous.comp ((hS.iterate (r.val * L + M)).prodMk continuous_const)
   let H : (Fin k → ℝ) → (Fin k → ℝ) := fun x ↦ Ψ (f (fun r ↦ clampIcc (x r)))
   have hH_cont : Continuous H :=
     hΨ_cont.comp (hf_cont.comp (continuous_pi fun r ↦ hclamp_cont.comp (continuous_apply r)))
   obtain ⟨x, _, hx_eq⟩ := exists_mem_cubeSet_eq_of_face_bounds hH_cont v
     (fun x _ r hxr0 ↦ by
       let t : Fin k → unitInterval := fun j ↦ clampIcc (x j)
-      have h0 : ρY (S^[r.1 * L + M] (f t)) y₀ < ε :=
+      have h0 : ρY (S^[r.val * L + M] (f t)) y₀ < ε :=
         dist_iterate_pi_blockInterpSeq_lt hπ hM (by dsimp [t]; rw [hxr0, hclamp_zero]) hΓ0 hx₀
       exact h0.le.trans (hv r).1)
     (fun x _ r hxr1 ↦ by
       let t : Fin k → unitInterval := fun j ↦ clampIcc (x j)
-      let q : ℕ := r.1 * L + M
+      let q : ℕ := r.val * L + M
       have h1 : ρY (S^[q] (f t)) y₁ < ε :=
         dist_iterate_pi_blockInterpSeq_lt hπ hM (by dsimp [t]; rw [hxr1, hclamp_one]) hΓ1 hx₁
       have htri := hρY.dist_triangle y₀ (S^[q] (f t)) y₁
@@ -771,7 +773,7 @@ theorem akmEntropy_eq_top_of_factor_twoSidedShift {K : Type u} {Y : Type v}
   have hΓ1 : Γ 1 = x₁ := funext fun i ↦ (γ i).target
   have hsurj_cube : ∀ (k : ℕ) (v : Fin k → ℝ),
       (∀ r : Fin k, v r ∈ Set.Icc ε (3 * ε)) →
-      ∃ y : Y, ∀ r : Fin k, ρY (S^[r.1 * L + M] y) y₀ = v r :=
+      ∃ y : Y, ∀ r : Fin k, ρY (S^[r.val * L + M] y) y₀ = v r :=
     exists_orbit_dist_eq_of_factor_twoSidedShift hρY hS hπ hx₀ hx₁ hM hΓ_cont hΓ0 hΓ1
   -- Step 2: Lower bound `L * akmEntropy S univ ≥ log m` for `m ≥ 1` via `m^k` separated points.
   have hbound : ∀ m : ℕ, 1 ≤ m →
@@ -800,11 +802,12 @@ theorem akmEntropy_eq_top_of_factor_twoSidedShift {K : Type u} {Y : Type v}
           · rw [htop]; exact le_top
           · obtain ⟨G, hGC, hGcov, hGcard⟩ :=
               (subcoverMincard_finite_iff Set.univ (dynSetCover S C (L * k))).mp hfin
-            let gridVal : Fin m → ℝ := fun j ↦ ε + ((j.1 : ℝ) / (m : ℝ)) * (2 * ε)
+            let gridVal : Fin m → ℝ := fun j ↦ ε + ((j.val : ℝ) / (m : ℝ)) * (2 * ε)
             have hgrid_mem : ∀ j : Fin m, gridVal j ∈ Set.Icc ε (3 * ε) := fun j ↦ by
-              have hj_le : (j.1 : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr j.2.le
-              have hdiv_nonneg : 0 ≤ (j.1 : ℝ) / (m : ℝ) := div_nonneg (Nat.cast_nonneg _) hm_pos.le
-              have hdiv_le_one : (j.1 : ℝ) / (m : ℝ) ≤ 1 := (div_le_one hm_pos).mpr hj_le
+              have hj_le : (j.val : ℝ) ≤ (m : ℝ) := Nat.cast_le.mpr j.isLt.le
+              have hdiv_nonneg : 0 ≤ (j.val : ℝ) / (m : ℝ) :=
+                  div_nonneg (Nat.cast_nonneg _) hm_pos.le
+              have hdiv_le_one : (j.val : ℝ) / (m : ℝ) ≤ 1 := (div_le_one hm_pos).mpr hj_le
               dsimp [gridVal]; constructor <;> nlinarith
             choose y_of hy_of using fun w : (Fin k → Fin m) ↦
               hsurj_cube k (fun r ↦ gridVal (w r)) (fun r ↦ hgrid_mem (w r))
@@ -820,9 +823,9 @@ theorem akmEntropy_eq_top_of_factor_twoSidedShift {K : Type u} {Y : Type v}
               have hE_in_dyn : E_of w₁ ∈ dynSetCover S C (n0 + 1) := by
                 simpa [hn0] using hGC (hE_mem w₁)
               obtain ⟨A, hAC, hE_eq⟩ := mem_dynSetCover_succ_iff.mp hE_in_dyn
-              let q : ℕ := r.1 * L + M
+              let q : ℕ := r.val * L + M
               have hq_lt : q < n0 + 1 := by
-                have : r.1 + 1 ≤ k := r.2
+                have : r.val + 1 ≤ k := r.isLt
                 have h1 : q < L * k := by dsimp [q, L]; nlinarith
                 omega
               let qFin : Fin (n0 + 1) := ⟨q, hq_lt⟩
@@ -848,19 +851,19 @@ theorem akmEntropy_eq_top_of_factor_twoSidedShift {K : Type u} {Y : Type v}
               rw [hρY.dist_comm (S^[q] (y_of w₂)) (S^[q] (y_of w₁))] at htri0'
               have hval1 := hy_of w₁ r
               have hval2 := hy_of w₂ r
-              have hne_val : (w₁ r).1 ≠ (w₂ r).1 := Fin.val_ne_of_ne hwr
-              have hdiff_ge : (1 : ℝ) ≤ |((w₁ r).1 : ℝ) - ((w₂ r).1 : ℝ)| := by
+              have hne_val : (w₁ r).val ≠ (w₂ r).val := Fin.val_ne_of_ne hwr
+              have hdiff_ge : (1 : ℝ) ≤ |((w₁ r).val : ℝ) - ((w₂ r).val : ℝ)| := by
                 rcases lt_or_gt_of_ne hne_val with hlt | hgt
-                · have hle : (w₁ r).1 + 1 ≤ (w₂ r).1 := hlt
-                  have hleR : ((w₁ r).1 : ℝ) + 1 ≤ ((w₂ r).1 : ℝ) := by exact_mod_cast hle
+                · have hle : (w₁ r).val + 1 ≤ (w₂ r).val := hlt
+                  have hleR : ((w₁ r).val : ℝ) + 1 ≤ ((w₂ r).val : ℝ) := by exact_mod_cast hle
                   exact le_abs.mpr (Or.inr (by linarith))
-                · have hle : (w₂ r).1 + 1 ≤ (w₁ r).1 := hgt
-                  have hleR : ((w₂ r).1 : ℝ) + 1 ≤ ((w₁ r).1 : ℝ) := by exact_mod_cast hle
+                · have hle : (w₂ r).val + 1 ≤ (w₁ r).val := hgt
+                  have hleR : ((w₂ r).val : ℝ) + 1 ≤ ((w₁ r).val : ℝ) := by exact_mod_cast hle
                   exact le_abs.mpr (Or.inl (by linarith))
               have h2η_pos : 0 < 2 * η := by positivity
               have hgrid_sep : 2 * η ≤ |gridVal (w₁ r) - gridVal (w₂ r)| := by
                 have heq_sub : gridVal (w₁ r) - gridVal (w₂ r) =
-                    (((w₁ r).1 : ℝ) - ((w₂ r).1 : ℝ)) * (2 * η) := by
+                    (((w₁ r).val : ℝ) - ((w₂ r).val : ℝ)) * (2 * η) := by
                   dsimp [gridVal, η]; ring
                 rw [heq_sub, abs_mul, abs_of_pos h2η_pos]
                 nlinarith
@@ -967,10 +970,10 @@ theorem exists_hasCompletelyPositiveMeanDim_and_not :
   have : PathConnectedSpace unitInterval :=
     ⟨inferInstance, fun x y ↦ ⟨⟨⟨fun t ↦
       ⟨(1 - (t : ℝ)) * (x : ℝ) + (t : ℝ) * (y : ℝ),
-        by nlinarith [t.2.1, t.2.2, x.2.1, y.2.1],
-        by nlinarith [t.2.1, t.2.2, x.2.2, y.2.2]⟩,
-      (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        (continuous_subtype_val.mul continuous_const)).subtype_mk _⟩,
+        by nlinarith [t.property.1, t.property.2, x.property.1, y.property.1],
+        by nlinarith [t.property.1, t.property.2, x.property.2, y.property.2]⟩,
+      (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+        (continuous_subtypeVal.mul continuous_const)).subtype_mk _⟩,
       by ext; simp, by ext; simp⟩⟩⟩
   refine ⟨hasCompletelyPositiveMeanDim_twoSidedShift unitInterval,
     hasCompletelyInfiniteEntropy_twoSidedShift unitInterval, ?_, ?_⟩

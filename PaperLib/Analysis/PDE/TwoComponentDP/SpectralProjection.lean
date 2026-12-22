@@ -45,6 +45,11 @@ from `H^k(ℝ)` to `H^{k+1}(ℝ)`, and weak-to-strong convergence criteria in `H
 ## Formalization notes
 
 None.
+
+## References
+
+* Jinlu Li, Min Li, Weipeng Zhu, *Ill-posedness for the two component Degasperis-Procesi
+  equation in critical Besov space*, arXiv:2204.14151 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -245,19 +250,19 @@ theorem norm_freqProj_le (R : ℝ) (k : ℕ) (u : RealHk k) : ‖freqProj R k k 
   have hsq : ‖freqProj R k k u‖ ^ 2 ≤ ‖u‖ ^ 2 := by
     rw [TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D, TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D]
     refine Finset.sum_le_sum fun j _ ↦ ?_
-    have hj : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
-    rw [TauCeti.norm_sq_wkpIterDeriv1D_eq_integral j.1 k hj (freqProj R k k u),
-      TauCeti.norm_sq_wkpIterDeriv1D_eq_integral j.1 k hj u]
-    refine integral_mono_ae (integrable_fourier_weight_sq j.1 k hj (freqProj R k k u))
-      (integrable_fourier_weight_sq j.1 k hj u) ?_
+    have hj : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
+    rw [TauCeti.norm_sq_wkpIterDeriv1D_eq_integral j.val k hj (freqProj R k k u),
+      TauCeti.norm_sq_wkpIterDeriv1D_eq_integral j.val k hj u]
+    refine integral_mono_ae (integrable_fourier_weight_sq j.val k hj (freqProj R k k u))
+      (integrable_fourier_weight_sq j.val k hj u) ?_
     filter_upwards [wkpFourier1D_freqProj_ae R k k u] with ξ hξ
     rw [hξ, norm_mul, mul_pow ‖freqCutoffSymbol R ξ‖]
     have hm : ‖freqCutoffSymbol R ξ‖ ^ 2 ≤ 1 := by
       have h1 := norm_freqCutoffSymbol_le_one R ξ
       nlinarith [norm_nonneg (freqCutoffSymbol R ξ)]
-    have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by
+    have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by
       rw [pow_mul]
-      exact pow_nonneg (sq_nonneg _) j.1
+      exact pow_nonneg (sq_nonneg _) j.val
     refine mul_le_mul_of_nonneg_left ?_ hpow
     calc ‖freqCutoffSymbol R ξ‖ ^ 2 * ‖TauCeti.wkpFourier1D k u ξ‖ ^ 2
         ≤ 1 * ‖TauCeti.wkpFourier1D k u ξ‖ ^ 2 :=
@@ -277,23 +282,23 @@ private lemma norm_sub_freqProj_tail_aux {R : ℝ} (hR : 0 < R) (k : ℕ) (u : R
     rw [TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D k v, mul_pow,
       TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D (k + 1) u, Finset.mul_sum]
     have hle_sum : ∑ j : Fin (k + 1),
-        ‖TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) v‖ ^ 2 ≤
+        ‖TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) v‖ ^ 2 ≤
         ∑ j : Fin (k + 1), (2 * Real.pi * R)⁻¹ ^ 2 *
-          ‖TauCeti.wkpIterDeriv1D (j.1 + 1) (k +
-            1) (Nat.succ_le_succ (Nat.lt_succ_iff.mp j.2)) u‖ ^ 2 := by
+          ‖TauCeti.wkpIterDeriv1D (j.val + 1) (k +
+            1) (Nat.succ_le_succ (Nat.lt_succ_iff.mp j.isLt)) u‖ ^ 2 := by
       refine Finset.sum_le_sum fun j _ ↦ ?_
-      have hj : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
-      have hj1 : j.1 + 1 ≤ k + 1 := Nat.succ_le_succ hj
-      rw [TauCeti.norm_sq_wkpIterDeriv1D_eq_integral j.1 k hj v,
-        TauCeti.norm_sq_wkpIterDeriv1D_eq_integral (j.1 + 1) (k + 1) hj1 u,
+      have hj : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
+      have hj1 : j.val + 1 ≤ k + 1 := Nat.succ_le_succ hj
+      rw [TauCeti.norm_sq_wkpIterDeriv1D_eq_integral j.val k hj v,
+        TauCeti.norm_sq_wkpIterDeriv1D_eq_integral (j.val + 1) (k + 1) hj1 u,
         ← integral_const_mul]
-      refine integral_mono_ae (integrable_fourier_weight_sq j.1 k hj v)
-        ((integrable_fourier_weight_sq (j.1 + 1) (k + 1) hj1 u).const_mul _) ?_
+      refine integral_mono_ae (integrable_fourier_weight_sq j.val k hj v)
+        ((integrable_fourier_weight_sq (j.val + 1) (k + 1) hj1 u).const_mul _) ?_
       filter_upwards [hv] with ξ hξ
       rw [hξ, norm_mul, mul_pow ‖m ξ‖]
       by_cases hξR : |ξ| ≤ R
       · rw [hm_zero ξ hξR, norm_zero, zero_pow two_ne_zero, zero_mul, mul_zero]
-        have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * (j.1 + 1)) := by
+        have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * (j.val + 1)) := by
           rw [pow_mul]; exact pow_nonneg (sq_nonneg _) _
         positivity
       · push Not at hξR
@@ -306,31 +311,31 @@ private lemma norm_sub_freqProj_tail_aux {R : ℝ} (hR : 0 < R) (k : ℕ) (u : R
           rw [inv_pow, inv_mul_eq_div, one_le_div (sq_pos_of_pos hpiR)]
           exact h1
         have hm1 : ‖m ξ‖ ^ 2 ≤ 1 := by nlinarith [hm_le ξ, norm_nonneg (m ξ)]
-        have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by
+        have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by
           rw [pow_mul]; exact pow_nonneg (sq_nonneg _) _
-        have hstep : (2 * Real.pi * ξ) ^ (2 * (j.1 + 1)) =
-            (2 * Real.pi * ξ) ^ 2 * (2 * Real.pi * ξ) ^ (2 * j.1) := by
-          rw [show 2 * (j.1 + 1) = 2 + 2 * j.1 by omega, pow_add]
+        have hstep : (2 * Real.pi * ξ) ^ (2 * (j.val + 1)) =
+            (2 * Real.pi * ξ) ^ 2 * (2 * Real.pi * ξ) ^ (2 * j.val) := by
+          rw [show 2 * (j.val + 1) = 2 + 2 * j.val by omega, pow_add]
         rw [hstep]
-        calc (2 * Real.pi * ξ) ^ (2 * j.1) * (‖m ξ‖ ^ 2 * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2)
-            ≤ (2 * Real.pi * ξ) ^ (2 * j.1) * (1 * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2) :=
+        calc (2 * Real.pi * ξ) ^ (2 * j.val) * (‖m ξ‖ ^ 2 * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2)
+            ≤ (2 * Real.pi * ξ) ^ (2 * j.val) * (1 * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2) :=
               mul_le_mul_of_nonneg_left
                 (mul_le_mul_of_nonneg_right hm1 (sq_nonneg _)) hpow
-          _ = 1 * ((2 * Real.pi * ξ) ^ (2 * j.1) * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2) := by
+          _ = 1 * ((2 * Real.pi * ξ) ^ (2 * j.val) * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2) := by
               ring
           _ ≤ ((2 * Real.pi * R)⁻¹ ^ 2 * (2 * Real.pi * ξ) ^ 2) *
-                ((2 * Real.pi * ξ) ^ (2 * j.1) * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2) :=
+                ((2 * Real.pi * ξ) ^ (2 * j.val) * ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2) :=
               mul_le_mul_of_nonneg_right hinv (mul_nonneg hpow (sq_nonneg _))
           _ = (2 * Real.pi * R)⁻¹ ^ 2 *
-                ((2 * Real.pi * ξ) ^ 2 * (2 * Real.pi * ξ) ^ (2 * j.1) *
+                ((2 * Real.pi * ξ) ^ 2 * (2 * Real.pi * ξ) ^ (2 * j.val) *
                   ‖TauCeti.wkpFourier1D (k + 1) u ξ‖ ^ 2) := by ring
     refine hle_sum.trans ?_
     have hsucc : ∑ j : Fin (k + 2), (2 * Real.pi * R)⁻¹ ^ 2 *
-        ‖TauCeti.wkpIterDeriv1D j.1 (k + 1) (Nat.lt_succ_iff.mp j.2) u‖ ^ 2 =
+        ‖TauCeti.wkpIterDeriv1D j.val (k + 1) (Nat.lt_succ_iff.mp j.isLt) u‖ ^ 2 =
         (2 * Real.pi * R)⁻¹ ^ 2 * ‖TauCeti.wkpIterDeriv1D 0 (k + 1) (Nat.zero_le _) u‖ ^ 2 +
         ∑ j : Fin (k + 1), (2 * Real.pi * R)⁻¹ ^ 2 *
-          ‖TauCeti.wkpIterDeriv1D (j.1 + 1) (k +
-            1) (Nat.succ_le_succ (Nat.lt_succ_iff.mp j.2)) u‖ ^ 2 := by
+          ‖TauCeti.wkpIterDeriv1D (j.val + 1) (k +
+            1) (Nat.succ_le_succ (Nat.lt_succ_iff.mp j.isLt)) u‖ ^ 2 := by
       rw [Fin.sum_univ_succ]
       rfl
     rw [hsucc]
@@ -400,7 +405,7 @@ theorem tendsto_freqProj (k : ℕ) (u : RealHk k) :
       Filter.atTop (nhds 0) := by
     have hsum : ∀ n : ℕ, ‖freqProj (n : ℝ) k k u - u‖ ^ 2 =
         ∑ j : Fin (k + 1),
-          ∫ ξ : ℝ, (2 * Real.pi * ξ) ^ (2 * j.1) *
+          ∫ ξ : ℝ, (2 * Real.pi * ξ) ^ (2 * j.val) *
             ‖(freqCutoffSymbol (n : ℝ) ξ - 1) * TauCeti.wkpFourier1D k u ξ‖ ^ 2 := by
       intro n
       rw [TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D]
@@ -417,17 +422,18 @@ theorem tendsto_freqProj (k : ℕ) (u : RealHk k) :
     simp_rw [hsum]
     refine tendsto_finset_sum_zero Finset.univ
       (fun (j : Fin (k + 1)) (n : ℕ) ↦
-        ∫ ξ : ℝ, (2 * Real.pi * ξ) ^ (2 * j.1) *
+        ∫ ξ : ℝ, (2 * Real.pi * ξ) ^ (2 * j.val) *
           ‖(freqCutoffSymbol (n : ℝ) ξ - 1) * TauCeti.wkpFourier1D k u ξ‖ ^ 2) fun j _ ↦ ?_
-    have hj : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
-    have hbound_int := integrable_fourier_weight_sq j.1 k hj u
+    have hj : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
+    have hbound_int := integrable_fourier_weight_sq j.val k hj u
     have h0 : (0 : ℝ) = ∫ _ξ : ℝ, (0 : ℝ) := by simp
     rw [h0]
     refine tendsto_integral_of_dominated_convergence
-      (fun ξ ↦ (2 * Real.pi * ξ) ^ (2 * j.1) * ‖TauCeti.wkpFourier1D k u ξ‖ ^ 2) ?_ hbound_int ?_ ?_
+      (fun ξ ↦ (2 * Real.pi * ξ) ^
+          (2 * j.val) * ‖TauCeti.wkpFourier1D k u ξ‖ ^ 2) ?_ hbound_int ?_ ?_
     · intro n
-      have hm1 : AEStronglyMeasurable (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.1)) volume :=
-        (by fun_prop : Continuous fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.1)).aestronglyMeasurable
+      have hm1 : AEStronglyMeasurable (fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.val)) volume :=
+        (by fun_prop : Continuous fun ξ : ℝ ↦ (2 * Real.pi * ξ) ^ (2 * j.val)).aestronglyMeasurable
       have hm2 : AEStronglyMeasurable
           (fun ξ : ℝ ↦ (freqCutoffSymbol (n : ℝ) ξ - 1) * TauCeti.wkpFourier1D k u ξ) volume :=
         ((aestronglyMeasurable_freqCutoffSymbol (n : ℝ)).sub aestronglyMeasurable_const).mul
@@ -435,7 +441,7 @@ theorem tendsto_freqProj (k : ℕ) (u : RealHk k) :
       exact hm1.mul (hm2.norm.pow 2)
     · intro n
       refine Filter.Eventually.of_forall fun ξ ↦ ?_
-      have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.1) := by
+      have hpow : 0 ≤ (2 * Real.pi * ξ) ^ (2 * j.val) := by
         rw [pow_mul]; exact pow_nonneg (sq_nonneg _) _
       rw [Real.norm_of_nonneg (mul_nonneg hpow (sq_nonneg _)), norm_mul,
         mul_pow ‖freqCutoffSymbol (n : ℝ) ξ - 1‖]
@@ -559,7 +565,7 @@ abbrev HkHilbert (k : ℕ) : Type :=
 of its weak derivatives `(∂^j u)_{j=0}^k`. -/
 def hkEmbed (k : ℕ) : RealHk k →ₗᵢ[ℝ] HkHilbert k where
   toFun u := WithLp.toLp 2 (fun j : Fin (k + 1) ↦
-    TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u)
+    TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u)
   map_add' u v := by
     refine PiLp.ext fun j ↦ ?_
     simp only [WithLp.ofLp_add, Pi.add_apply, map_add]
@@ -568,17 +574,17 @@ def hkEmbed (k : ℕ) : RealHk k →ₗᵢ[ℝ] HkHilbert k where
     simp only [RingHom.id_apply, WithLp.ofLp_smul, Pi.smul_apply, map_smul]
   norm_map' u := by
     change ‖WithLp.toLp 2 (fun j : Fin (k + 1) ↦
-      TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u)‖ = ‖u‖
+      TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u)‖ = ‖u‖
     have hsq : ‖WithLp.toLp 2 (fun j : Fin (k + 1) ↦
-        TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u)‖ ^ 2 = ‖u‖ ^ 2 := by
+        TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u)‖ ^ 2 = ‖u‖ ^ 2 := by
       rw [PiLp.norm_sq_eq_of_L2, TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D]
     nlinarith [norm_nonneg (WithLp.toLp 2 (fun j : Fin (k + 1) ↦
-      TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u)), norm_nonneg u]
+      TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u)), norm_nonneg u]
 
 /-- Coordinate evaluation formula for `hkEmbed`. -/
 @[simp]
 theorem hkEmbed_apply (k : ℕ) (u : RealHk k) (j : Fin (k + 1)) :
-    (hkEmbed k u).ofLp j = TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u := by
+    (hkEmbed k u).ofLp j = TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u := by
   simp only [hkEmbed]
   rfl
 
@@ -586,8 +592,8 @@ theorem hkEmbed_apply (k : ℕ) (u : RealHk k) (j : Fin (k + 1)) :
 theorem inner_hkEmbed (k : ℕ) (u v : RealHk k) :
     ⟪hkEmbed k u, hkEmbed k v⟫_ℝ =
       ∑ j : Fin (k + 1),
-        ⟪TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u,
-          TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) v⟫_ℝ := by
+        ⟪TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u,
+          TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) v⟫_ℝ := by
   rw [PiLp.inner_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [hkEmbed_apply, hkEmbed_apply]
@@ -605,14 +611,14 @@ theorem inner_hkEmbed_freqProj_left (R : ℝ) (k : ℕ) (u v : RealHk k) :
       ⟪hkEmbed k u, hkEmbed k (freqProj R k k v)⟫_ℝ := by
   rw [inner_hkEmbed, inner_hkEmbed]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj : j.1 ≤ k := Nat.lt_succ_iff.mp j.2
+  have hj : j.val ≤ k := Nat.lt_succ_iff.mp j.isLt
   rw [l2_inner_eq_integral_fourier, l2_inner_eq_integral_fourier]
   congr 1
   refine integral_congr_ae ?_
-  filter_upwards [TauCeti.fourier_wkpIterDeriv1D_ae j.1 k hj (freqProj R k k u),
-    TauCeti.fourier_wkpIterDeriv1D_ae j.1 k hj u,
-    TauCeti.fourier_wkpIterDeriv1D_ae j.1 k hj (freqProj R k k v),
-    TauCeti.fourier_wkpIterDeriv1D_ae j.1 k hj v,
+  filter_upwards [TauCeti.fourier_wkpIterDeriv1D_ae j.val k hj (freqProj R k k u),
+    TauCeti.fourier_wkpIterDeriv1D_ae j.val k hj u,
+    TauCeti.fourier_wkpIterDeriv1D_ae j.val k hj (freqProj R k k v),
+    TauCeti.fourier_wkpIterDeriv1D_ae j.val k hj v,
     wkpFourier1D_freqProj_ae R k k u,
     wkpFourier1D_freqProj_ae R k k v] with ξ hu1 hu2 hv1 hv2 huf hvf
   rw [hu1, hu2, hv1, hv2, huf, hvf]
@@ -753,9 +759,9 @@ theorem norm_lowerOrder_sq_le_two_mul (k : ℕ) (u : RealHk (k + 2)) :
       TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D k u0]
     congr 1
     · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      have heq : TauCeti.wkpIterDeriv1D j.1 k (Nat.lt_succ_iff.mp j.2) u0 =
-          TauCeti.wkpIterDeriv1D j.castSucc.1 (k + 1) (Nat.lt_succ_iff.mp j.castSucc.2) u1 :=
-        TauCeti.wkpIterDeriv1D_lowerOrder j.1 k (Nat.lt_succ_iff.mp j.2) u1
+      have heq : TauCeti.wkpIterDeriv1D j.val k (Nat.lt_succ_iff.mp j.isLt) u0 =
+          TauCeti.wkpIterDeriv1D j.castSucc.val (k + 1) (Nat.lt_succ_iff.mp j.castSucc.isLt) u1 :=
+        TauCeti.wkpIterDeriv1D_lowerOrder j.val k (Nat.lt_succ_iff.mp j.isLt) u1
       rw [heq]
     · have heq : TauCeti.wkpIterDeriv1D (k + 1) (k + 1) le_rfl u1 =
           TauCeti.wkpIterDeriv1D (k + 1) (k + 2) (by omega) u :=
@@ -770,16 +776,18 @@ theorem norm_lowerOrder_sq_le_two_mul (k : ℕ) (u : RealHk (k + 2)) :
         rw [TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D (k + 2) u, Fin.sum_univ_castSucc,
           TauCeti.norm_sq_wkp_eq_sum_iterDeriv1D (k + 1) u1]
         have hsum : ∑ i : Fin (k + 2),
-            ‖TauCeti.wkpIterDeriv1D i.castSucc.1 (k + 2) (Nat.lt_succ_iff.mp i.castSucc.2) u‖ ^ 2 =
+            ‖TauCeti.wkpIterDeriv1D i.castSucc.val (k +
+                2) (Nat.lt_succ_iff.mp i.castSucc.isLt) u‖ ^ 2 =
             ∑ j : Fin (k + 2),
-              ‖TauCeti.wkpIterDeriv1D j.1 (k + 1) (Nat.lt_succ_iff.mp j.2) u1‖ ^ 2 := by
+              ‖TauCeti.wkpIterDeriv1D j.val (k + 1) (Nat.lt_succ_iff.mp j.isLt) u1‖ ^ 2 := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
-          have heq : TauCeti.wkpIterDeriv1D j.1 (k + 1) (Nat.lt_succ_iff.mp j.2) u1 =
-              TauCeti.wkpIterDeriv1D j.castSucc.1 (k + 2) (Nat.lt_succ_iff.mp j.castSucc.2) u :=
-            TauCeti.wkpIterDeriv1D_lowerOrder j.1 (k + 1) (Nat.lt_succ_iff.mp j.2) u
+          have heq : TauCeti.wkpIterDeriv1D j.val (k + 1) (Nat.lt_succ_iff.mp j.isLt) u1 =
+              TauCeti.wkpIterDeriv1D j.castSucc.val (k +
+                  2) (Nat.lt_succ_iff.mp j.castSucc.isLt) u :=
+            TauCeti.wkpIterDeriv1D_lowerOrder j.val (k + 1) (Nat.lt_succ_iff.mp j.isLt) u
           rw [heq]
-        linarith [sq_nonneg ‖TauCeti.wkpIterDeriv1D (Fin.last (k + 2)).1 (k + 2)
-          (Nat.lt_succ_iff.mp (Fin.last (k + 2)).2) u‖]
+        linarith [sq_nonneg ‖TauCeti.wkpIterDeriv1D (Fin.last (k + 2)).val (k + 2)
+          (Nat.lt_succ_iff.mp (Fin.last (k + 2)).isLt) u‖]
       exact h1.trans h2
     nlinarith [norm_nonneg u0, norm_nonneg u]
   have hterm1 : ‖u0‖ ^ 2 ≤ ‖u0‖ * ‖u‖ := by

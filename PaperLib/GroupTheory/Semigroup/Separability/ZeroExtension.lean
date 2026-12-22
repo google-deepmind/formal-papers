@@ -782,28 +782,28 @@ private lemma zeroNullExt_sep_grp {φ : S →ₙ* Multiplicative ℤ}
     refine (F.finite_toSet.preimage fun a _ b _ hab ↦ ZeroNullExt.grp_inj.mp hab).subset
       fun a ha ↦ ha
   obtain ⟨g, hg⟩ := H.isAddCyclic
-  let d : ℕ := g.1.natAbs
+  let d : ℕ := g.val.natAbs
   have hH_iff : ∀ x : ℤ, x ∈ H ↔ (d : ℤ) ∣ x := by
     intro x
     refine ⟨fun hx ↦ ?_, fun ⟨k, hk⟩ ↦ ?_⟩
     · obtain ⟨k, hk⟩ := hg ⟨x, hx⟩
-      have hkx : k • g.1 = x := congrArg Subtype.val hk
+      have hkx : k • g.val = x := congrArg Subtype.val hk
       rw [zsmul_eq_mul] at hkx
       refine Int.natAbs_dvd.mpr ?_
       rw [← hkx]
-      exact dvd_mul_left g.1 k
-    · rcases Int.natAbs_eq g.1 with hgpos | hgneg
-      · have hx_eq : x = k • g.1 := by
+      exact dvd_mul_left g.val k
+    · rcases Int.natAbs_eq g.val with hgpos | hgneg
+      · have hx_eq : x = k • g.val := by
           rw [zsmul_eq_mul, hk, ← hgpos, mul_comm]
           simp
         rw [hx_eq]
-        exact H.zsmul_mem g.2 k
-      · have hx_eq : x = (-k) • g.1 := by
+        exact H.zsmul_mem g.property k
+      · have hx_eq : x = (-k) • g.val := by
           rw [zsmul_eq_mul, hk]
-          have hneg : (d : ℤ) = -g.1 := by linarith
+          have hneg : (d : ℤ) = -g.val := by linarith
           rw [hneg, Int.cast_neg, Int.cast_id, neg_mul, neg_mul, mul_comm]
         rw [hx_eq]
-        exact H.zsmul_mem g.2 (-k)
+        exact H.zsmul_mem g.property (-k)
   let M : ℕ :=
     if d = 0 then
       (hF_grp_fin.toFinset.sup fun a ↦ (z - a).natAbs) + 1

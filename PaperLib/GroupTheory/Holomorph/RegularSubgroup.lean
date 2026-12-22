@@ -79,6 +79,12 @@ establish:
   `Holomorph.isRegularSubgroup_range_rightRegHom`,
   `Holomorph.not_isRegularSubgroup_autSubgroup_zmod_three`:
   canonical positive and negative witnesses.
+
+## References
+
+* A. Ballester-Bolinches, R. Esteban-Romero, V. Pérez-Calabuig, *Enumeration of left braces with
+  additive group $C_4 \times C_4 \times C_4$*, arXiv:2210.12823 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -155,7 +161,7 @@ theorem natCard_stabilizer_one (H : Subgroup (Holomorph G)) :
 /-- For a subgroup `H ≤ Holomorph G`, injectivity of `projLeft` on `H` is equivalent to
 `H ⊓ autSubgroup G = ⊥`. -/
 theorem injective_projLeft_restrict_iff (H : Subgroup (Holomorph G)) :
-    Function.Injective (fun h : H ↦ projLeft h.1) ↔ H ⊓ autSubgroup G = ⊥ := by
+    Function.Injective (fun h : H ↦ projLeft h.val) ↔ H ⊓ autSubgroup G = ⊥ := by
   constructor
   · intro hinj
     rw [eq_bot_iff]
@@ -164,22 +170,22 @@ theorem injective_projLeft_restrict_iff (H : Subgroup (Holomorph G)) :
     have hEq : (⟨z, hz.1⟩ : H) = 1 := hinj (by simpa [projLeft_def] using hz.2)
     exact congrArg Subtype.val hEq
   · intro hbot a b hab
-    have hleft : (a⁻¹ * b).1.left = 1 := by
-      have h1 : a.1.left = b.1.left := hab
-      have hmul : (a⁻¹ * b).1.left = a.1.right⁻¹ a.1.left⁻¹ * a.1.right⁻¹ b.1.left := by
-        change (a.1⁻¹ * b.1).left = _
+    have hleft : (a⁻¹ * b).val.left = 1 := by
+      have h1 : a.val.left = b.val.left := hab
+      have hmul : (a⁻¹ * b).val.left = a.val.right⁻¹ a.val.left⁻¹ * a.val.right⁻¹ b.val.left := by
+        change (a.val⁻¹ * b.val).left = _
         rw [SemidirectProduct.mul_left, inv_left, SemidirectProduct.inv_right, MonoidHom.id_apply]
       rw [hmul, h1, ← map_mul, inv_mul_cancel, map_one]
-    have hmem : (a⁻¹ * b).1 ∈ H ⊓ autSubgroup G :=
-      ⟨(a⁻¹ * b).2, (mem_autSubgroup_iff _).mpr hleft⟩
+    have hmem : (a⁻¹ * b).val ∈ H ⊓ autSubgroup G :=
+      ⟨(a⁻¹ * b).property, (mem_autSubgroup_iff _).mpr hleft⟩
     rw [hbot, Subgroup.mem_bot] at hmem
     have hinv : a⁻¹ * b = 1 := Subtype.ext hmem
     exact inv_mul_eq_one.mp hinv
 
 /-- Monotonicity of surjectivity of `projLeft` under subgroup inclusion. -/
 theorem surjective_projLeft_restrict_of_le {H K : Subgroup (Holomorph G)} (hle : H ≤ K)
-    (hH : Function.Surjective (fun h : H ↦ projLeft h.1)) :
-    Function.Surjective (fun k : K ↦ projLeft k.1) := fun g ↦ by
+    (hH : Function.Surjective (fun h : H ↦ projLeft h.val)) :
+    Function.Surjective (fun k : K ↦ projLeft k.val) := fun g ↦ by
   obtain ⟨⟨h, hh⟩, rfl⟩ := hH g
   exact ⟨⟨h, hle hh⟩, rfl⟩
 
@@ -205,7 +211,7 @@ theorem natCard_subgroup_eq_mul_natCard_inf_autSubgroup (H : Subgroup (Holomorph
 /-- For a subgroup $H \le \mathrm{Hol}(G)$ of a finite group $G$, the restriction of $\pi_G$ to $H$
 is surjective if and only if $|H| = |G| \cdot |H \cap \mathrm{Aut}(G)|$. -/
 theorem surjective_projLeft_restrict_iff (H : Subgroup (Holomorph G)) :
-    Function.Surjective (fun h : H ↦ projLeft h.1) ↔
+    Function.Surjective (fun h : H ↦ projLeft h.val) ↔
       Nat.card H = Nat.card G * Nat.card ↥(H ⊓ autSubgroup G) := by
   have hcount := natCard_subgroup_eq_mul_natCard_inf_autSubgroup H
   have hpos : 0 < Nat.card ↥(H ⊓ autSubgroup G) := Nat.card_pos
@@ -302,11 +308,11 @@ theorem isRegularSubgroup_iff_existsUnique_smul_eq_one (H : Subgroup (Holomorph 
 /-- A subgroup $H \le \mathrm{Hol}(G)$ is regular if and only if the restriction of $\pi_G$ to $H$
 is bijective. -/
 theorem isRegularSubgroup_iff_bijective_projLeft (H : Subgroup (Holomorph G)) :
-    IsRegularSubgroup H ↔ Function.Bijective (fun h : H ↦ projLeft h.1) := by
+    IsRegularSubgroup H ↔ Function.Bijective (fun h : H ↦ projLeft h.val) := by
   rw [isRegularSubgroup_iff_existsUnique_smul_one_eq, Function.bijective_iff_existsUnique]
   refine forall_congr' fun y ↦ ?_
   refine existsUnique_congr fun h ↦ ?_
-  change h.1 • (1 : G) = y ↔ projLeft h.1 = y
+  change h.val • (1 : G) = y ↔ projLeft h.val = y
   rw [projLeft_eq_smul_one]
 
 /-- A subgroup $H \le \mathrm{Hol}(G)$ is regular if and only if $H \cap \mathrm{Aut}(G) = \bot$
@@ -314,7 +320,7 @@ and $\pi_G|_H$ is surjective. -/
 theorem isRegularSubgroup_iff_inf_autSubgroup_eq_bot_and_surjective_projLeft
     (H : Subgroup (Holomorph G)) :
     IsRegularSubgroup H ↔
-      H ⊓ autSubgroup G = ⊥ ∧ Function.Surjective (fun h : H ↦ projLeft h.1) := by
+      H ⊓ autSubgroup G = ⊥ ∧ Function.Surjective (fun h : H ↦ projLeft h.val) := by
   rw [isRegularSubgroup_iff_bijective_projLeft, Function.Bijective,
     injective_projLeft_restrict_iff]
 
@@ -322,7 +328,7 @@ theorem isRegularSubgroup_iff_inf_autSubgroup_eq_bot_and_surjective_projLeft
 $H \cap \mathrm{Aut}(G) = \bot$ and surjective $\pi_G|_H$ is regular. -/
 theorem isRegularSubgroup_of_inf_autSubgroup_eq_bot_of_surjective_projLeft
     {H : Subgroup (Holomorph G)} (hbot : H ⊓ autSubgroup G = ⊥)
-    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.1)) :
+    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.val)) :
     IsRegularSubgroup H :=
   (isRegularSubgroup_iff_inf_autSubgroup_eq_bot_and_surjective_projLeft H).mpr ⟨hbot, hsurj⟩
 
@@ -339,14 +345,14 @@ theorem IsRegularSubgroup.inf_autSubgroup_eq_bot {H : Subgroup (Holomorph G)}
 /-- For every regular subgroup $H \le \mathrm{Hol}(G)$, `projLeft` restricts to a surjection
 $H \twoheadrightarrow G$. -/
 theorem IsRegularSubgroup.surjective_projLeft_restrict {H : Subgroup (Holomorph G)}
-    (hH : IsRegularSubgroup H) : Function.Surjective (fun h : H ↦ projLeft h.1) :=
+    (hH : IsRegularSubgroup H) : Function.Surjective (fun h : H ↦ projLeft h.val) :=
   ((isRegularSubgroup_iff_inf_autSubgroup_eq_bot_and_surjective_projLeft H).mp hH).2
 
 /-- Every subgroup $K \le \mathrm{Hol}(G)$ containing a regular subgroup $H$ has surjective
 first-coordinate projection. -/
 theorem IsRegularSubgroup.surjective_projLeft_of_le {H K : Subgroup (Holomorph G)}
     (hH : IsRegularSubgroup H) (hle : H ≤ K) :
-    Function.Surjective (fun k : K ↦ projLeft k.1) :=
+    Function.Surjective (fun k : K ↦ projLeft k.val) :=
   surjective_projLeft_restrict_of_le hle hH.surjective_projLeft_restrict
 
 end RegularSubgroup
@@ -359,7 +365,7 @@ variable {G : Type*} [Group G] [Finite G]
 $\pi_G|_H$ is surjective. -/
 theorem surjective_projLeft_of_natCard_eq_of_inf_autSubgroup_eq_bot {H : Subgroup (Holomorph G)}
     (hcard : Nat.card H = Nat.card G) (hbot : H ⊓ autSubgroup G = ⊥) :
-    Function.Surjective (fun h : H ↦ projLeft h.1) := by
+    Function.Surjective (fun h : H ↦ projLeft h.val) := by
   have hbot1 : Nat.card ↥(⊥ : Subgroup (Holomorph G)) = 1 := Nat.card_unique
   rw [surjective_projLeft_restrict_iff, hbot, hbot1, mul_one]
   exact hcard
@@ -368,7 +374,7 @@ theorem surjective_projLeft_of_natCard_eq_of_inf_autSubgroup_eq_bot {H : Subgrou
 $H \cap \mathrm{Aut}(G) = \bot$. -/
 theorem inf_autSubgroup_eq_bot_of_natCard_eq_of_surjective_projLeft {H : Subgroup (Holomorph G)}
     (hcard : Nat.card H = Nat.card G)
-    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.1)) :
+    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.val)) :
     H ⊓ autSubgroup G = ⊥ := by
   have hmul := (surjective_projLeft_restrict_iff H).mp hsurj
   have hpos : 0 < Nat.card G := Nat.card_pos
@@ -384,7 +390,7 @@ theorem inf_autSubgroup_eq_bot_of_natCard_eq_of_surjective_projLeft {H : Subgrou
 then $|H| = |G|$. -/
 theorem natCard_eq_of_inf_autSubgroup_eq_bot_of_surjective_projLeft {H : Subgroup (Holomorph G)}
     (hbot : H ⊓ autSubgroup G = ⊥)
-    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.1)) :
+    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.val)) :
     Nat.card H = Nat.card G := by
   have hmul := (surjective_projLeft_restrict_iff H).mp hsurj
   have hbot1 : Nat.card ↥(⊥ : Subgroup (Holomorph G)) = 1 := Nat.card_unique
@@ -403,7 +409,7 @@ theorem isRegularSubgroup_of_natCard_eq_of_inf_autSubgroup_eq_bot {H : Subgroup 
 and surjective $\pi_G|_H$ is regular. -/
 theorem isRegularSubgroup_of_natCard_eq_of_surjective_projLeft {H : Subgroup (Holomorph G)}
     (hcard : Nat.card H = Nat.card G)
-    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.1)) :
+    (hsurj : Function.Surjective (fun h : H ↦ projLeft h.val)) :
     IsRegularSubgroup H :=
   (isRegularSubgroup_iff_inf_autSubgroup_eq_bot_and_surjective_projLeft H).mpr
     ⟨inf_autSubgroup_eq_bot_of_natCard_eq_of_surjective_projLeft hcard hsurj, hsurj⟩
@@ -426,31 +432,31 @@ variable {G : Type*} [Group G] {H : Subgroup (Holomorph G)}
 /-- The bijection $H \simeq G$ induced by the first-coordinate projection $\pi_G|_H$ for a regular
 subgroup $H \le \mathrm{Hol}(G)$. -/
 noncomputable def IsRegularSubgroup.projLeftEquiv (hH : IsRegularSubgroup H) : H ≃ G :=
-  Equiv.ofBijective (fun h : H ↦ projLeft h.1)
+  Equiv.ofBijective (fun h : H ↦ projLeft h.val)
     ((isRegularSubgroup_iff_bijective_projLeft H).mp hH)
 
 /-- Definitional equality for `IsRegularSubgroup.projLeftEquiv`. -/
 theorem IsRegularSubgroup.projLeftEquiv_def (hH : IsRegularSubgroup H) :
-    hH.projLeftEquiv = Equiv.ofBijective (fun h : H ↦ projLeft h.1)
+    hH.projLeftEquiv = Equiv.ofBijective (fun h : H ↦ projLeft h.val)
       ((isRegularSubgroup_iff_bijective_projLeft H).mp hH) := rfl
 
 @[simp, grind =]
 theorem IsRegularSubgroup.projLeftEquiv_apply (hH : IsRegularSubgroup H) (h : H) :
-    hH.projLeftEquiv h = h.1.left := rfl
+    hH.projLeftEquiv h = h.val.left := rfl
 
 @[simp, grind =]
 theorem IsRegularSubgroup.projLeftEquiv_symm_left (hH : IsRegularSubgroup H) (g : G) :
-    (hH.projLeftEquiv.symm g).1.left = g :=
+    (hH.projLeftEquiv.symm g).val.left = g :=
   hH.projLeftEquiv.apply_symm_apply g
 
 /-- The unique automorphism $\lambda_g \in \mathrm{Aut}(G)$ associated to $g \in G$ by a regular
 subgroup $H = \{(g, \lambda_g) \mid g \in G\} \le \mathrm{Hol}(G)$. -/
 noncomputable def IsRegularSubgroup.lambda (hH : IsRegularSubgroup H) (g : G) : MulAut G :=
-  (hH.projLeftEquiv.symm g).1.right
+  (hH.projLeftEquiv.symm g).val.right
 
 /-- Definitional equality for `IsRegularSubgroup.lambda`. -/
 theorem IsRegularSubgroup.lambda_def (hH : IsRegularSubgroup H) (g : G) :
-    hH.lambda g = (hH.projLeftEquiv.symm g).1.right := rfl
+    hH.lambda g = (hH.projLeftEquiv.symm g).val.right := rfl
 
 /-- The unique element of $H$ with left coordinate $g$ is $(g, \lambda_g)$. -/
 theorem IsRegularSubgroup.coe_projLeftEquiv_symm (hH : IsRegularSubgroup H) (g : G) :
@@ -461,14 +467,14 @@ theorem IsRegularSubgroup.coe_projLeftEquiv_symm (hH : IsRegularSubgroup H) (g :
 theorem IsRegularSubgroup.mk_lambda_mem (hH : IsRegularSubgroup H) (g : G) :
     (SemidirectProduct.mk g (hH.lambda g) : Holomorph G) ∈ H := by
   rw [← hH.coe_projLeftEquiv_symm g]
-  exact (hH.projLeftEquiv.symm g).2
+  exact (hH.projLeftEquiv.symm g).property
 
 /-- For every $z \in H$, its automorphism component equals `hH.lambda z.left`. -/
 theorem IsRegularSubgroup.lambda_eq_right_of_mem (hH : IsRegularSubgroup H) {z : Holomorph G}
     (hz : z ∈ H) : hH.lambda z.left = z.right := by
   have heq : hH.projLeftEquiv.symm z.left = ⟨z, hz⟩ :=
     hH.projLeftEquiv.injective (by simp)
-  simpa [lambda_def] using congrArg (fun h : H ↦ h.1.right) heq
+  simpa [lambda_def] using congrArg (fun h : H ↦ h.val.right) heq
 
 /-- Graph characterization of a regular subgroup: $z \in H$ if and only if
 $z = (z.\mathrm{left}, \lambda_{z.\mathrm{left}})$. -/

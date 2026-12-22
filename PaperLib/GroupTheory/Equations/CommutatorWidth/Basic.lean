@@ -27,6 +27,11 @@ orientable surface words $W_g = [a_1, b_1] \cdots [a_g, b_g]$ in free groups.
 * `FreeGroup.surfaceCommutatorWord`, `FreeGroup.commutatorLength_surfaceCommutatorWord`,
   `FreeGroup.squareLength_surfaceCommutatorWord`, `FreeGroup.squareLength_commutatorElement_of_ne`:
   Culler's commutator-length and Edmunds' square-length formulas for orientable surface words.
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -619,16 +624,16 @@ private lemma list_sum_mem_span {K V : Type*} [Semiring K] [AddCommMonoid V] [Mo
 private lemma card_le_length_of_top_le_span_list {K ι : Type*} [Field K] [Fintype ι]
     (L : List (ι → K)) (h : (⊤ : Submodule K (ι → K)) ≤ Submodule.span K { v | v ∈ L }) :
     Fintype.card ι ≤ L.length := by
-  have hrange : { v | v ∈ L } = Set.range (fun i : Fin L.length ↦ L[i.1]) := by
+  have hrange : { v | v ∈ L } = Set.range (fun i : Fin L.length ↦ L[i.val]) := by
     ext v; simp only [Set.mem_ofPred_eq, Set.mem_range]
     exact ⟨fun hv ↦ let ⟨i, hi, heq⟩ := List.getElem_of_mem hv; ⟨⟨i, hi⟩, heq⟩,
       fun ⟨⟨i, hi⟩, heq⟩ ↦ heq ▸ List.getElem_mem hi⟩
-  have htop : Submodule.span K (Set.range (fun i : Fin L.length ↦ L[i.1])) = ⊤ :=
+  have htop : Submodule.span K (Set.range (fun i : Fin L.length ↦ L[i.val])) = ⊤ :=
     top_unique (hrange ▸ h)
   have h1 : Fintype.card ι = Module.finrank K (ι → K) := (Module.finrank_pi K).symm
   have h2 : Module.finrank K (ι → K) = Module.finrank K (⊤ : Submodule K (ι → K)) :=
     (finrank_top K (ι → K)).symm
-  have h3 := finrank_range_le_card (R := K) (fun i : Fin L.length ↦ L[i.1])
+  have h3 := finrank_range_le_card (R := K) (fun i : Fin L.length ↦ L[i.val])
   change Module.finrank K (Submodule.span K _) ≤ Fintype.card (Fin L.length) at h3
   rw [htop, Fintype.card_fin] at h3; omega
 

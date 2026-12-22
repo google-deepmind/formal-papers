@@ -78,6 +78,11 @@ This module proves this proper-embedding theorem via:
 - `AddCommGroup.GeneralizedProgression.exists_proper_compression_int_witness`,
   `AddCommGroup.GeneralizedProgression.not_exists_proper_compression_fin_zmod_two`: concrete
   integer compression and `2`-torsion obstruction witnesses.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -553,13 +558,13 @@ private theorem basis_det_replace_col {ι : Type*} [Fintype ι] [DecidableEq ι]
       rw [Matrix.updateCol_self]
       simp only [b, ↓reduceIte]
       change U.repr y r = _
-      rw [hy, map_sum, Finset.sum_apply']
+      rw [hy, map_sum, sum_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_smul, Basis.repr_self, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply,
+      rw [map_smul, Basis.repr_self, smul_apply, smul_eq_mul, Finsupp.single_apply,
         Matrix.one_apply]
       by_cases hrj : r = j
       · subst hrj; simp
-      · simp [hrj, Ne.symm hrj]
+      · simp [hrj]
     · rw [Matrix.updateCol_ne hki]
       have hbk : b k = U k := by simp [b, hki]
       rw [hbk, Basis.repr_self]
@@ -612,12 +617,12 @@ private theorem exists_drop_dim_of_succ_not_isProper {G : Type*} [AddCommGroup G
       | succ k =>
         simp only [o_E_vec, Fin.cases_zero, Fin.cases_succ]
         rw [ite_eq_right_iff.mpr (fun h ↦ absurd h (Fin.succ_ne_zero _).symm)]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (o_W k).2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp (o_W k).property
     | succ i' =>
       induction j using Fin.cases with
       | zero =>
         simp only [o_E_vec, Fin.cases_succ, Fin.cases_zero, Fin.succ_ne_zero, ↓reduceIte]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W i').2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W i').property
       | succ j' =>
         simp only [o_E_vec, Fin.cases_succ, Fin.succ_inj]
         change ⟪o_W i', o_W j'⟫ = if i' = j' then 1 else 0
@@ -654,7 +659,7 @@ private theorem exists_drop_dim_of_succ_not_isProper {G : Type*} [AddCommGroup G
       change ⟪(o_W j : E), b'_R⟫ = 0
       conv_lhs => rw [hb'_eq_smul]
       rw [real_inner_smul_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W j).2, mul_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W j).property, mul_zero]
     have hM_sub : M.submatrix Fin.succ Fin.succ = o_W.toBasis.toMatrix v_W := by
       ext j i
       simp only [Matrix.submatrix_apply, M, Basis.toMatrix_apply,
@@ -976,7 +981,7 @@ private theorem exists_drop_dim_of_succ_not_isProper {G : Type*} [AddCommGroup G
       rwa [div_le_iff₀ hfac_pos, ← sq] at hcancel
   have hlift : ∀ i : Fin (Module.finrank ℝ W),
       ∃ z_i : Fin (m + 1) → ℤ, π_W (toEuclid (m + 1) z_i) = (u i : W) := fun i ↦ by
-    have hui : (u i : W) ∈ Submodule.span ℤ (Set.range bW) := (u i).2
+    have hui : (u i : W) ∈ Submodule.span ℤ (Set.range bW) := (u i).property
     rw [Finsupp.mem_span_range_iff_exists_finsupp] at hui
     obtain ⟨α, hα⟩ := hui
     have hα' : ∑ j : Fin m, α j • bW j = (u i : W) := by

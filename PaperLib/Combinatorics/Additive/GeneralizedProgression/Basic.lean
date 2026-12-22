@@ -61,6 +61,11 @@ abelian groups and commutative monoids:
   `AddCommGroup.card_univ_add_univ_fin_zmod_two`,
   `AddCommGroup.GeneralizedProgression.isKProper_intInterval`,
   `AddCommGroup.CenteredProgression.isKProper_intSymmetricInterval`
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

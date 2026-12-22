@@ -71,6 +71,9 @@ used in robust and tube-based model predictive control (MPC):
   doi:10.1016/j.automatica.2004.08.019.
 - F. Borrelli, A. Bemporad, and M. Morari, *Predictive Control for Linear and Hybrid Systems*,
   Cambridge University Press, 2017, doi:10.1017/9781139061759.
+* Hassan Jafari Ozoumchelooei, Mehdi Hosseinzadeh, *Robust Steady-State-Aware Model Predictive
+  Control for Systems with Limited Computational Resources and External Disturbances*,
+  arXiv:2502.12348 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

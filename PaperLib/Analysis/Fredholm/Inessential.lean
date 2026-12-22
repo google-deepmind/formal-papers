@@ -65,6 +65,11 @@ inessential operators, and the Banach-space incomparability hierarchy are establ
   `ContinuousLinearMap.IsInessential.add`,
   `ContinuousLinearMap.isClosed_setOf_isInessential`,
   `ContinuousLinearMap.isInessential_prod_iff`
+
+## References
+
+* Jan Lang, Ales Nekvinda, *Embeddings between Lorenz sequence spaces are strictly singular*,
+  arXiv:2104.00471 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set Topology
@@ -115,7 +120,7 @@ private lemma exists_pos_mul_norm_le_of_not_unit {M : Submodule 𝕜 X} {T : X �
   let w : X := ((‖(x : X)‖⁻¹ : ℝ) : 𝕜) • (x : X)
   have hw_norm : ‖w‖ = 1 := by simp [w, norm_smul, inv_mul_cancel₀ hx_pos.ne']
   have hTw : ε < ‖(x : X)‖⁻¹ * ‖T (x : X)‖ := by
-    simpa [w, map_smul, norm_smul] using hmin w (M.smul_mem _ x.2) hw_norm
+    simpa [w, map_smul, norm_smul] using hmin w (M.smul_mem _ x.property) hw_norm
   calc ε * ‖x‖ ≤ (‖(x : X)‖⁻¹ * ‖T (x : X)‖) * ‖(x : X)‖ :=
         mul_le_mul_of_nonneg_right hTw.le hx_pos.le
     _ = ‖T x‖ := by field_simp [hx_pos.ne']
@@ -145,7 +150,8 @@ theorem isStrictlySingular_iff_forall_submodule (T : X →L[𝕜] Y) :
       (Submodule.inclusion_injective _))
   refine hT M.topologicalClosure M.isClosed_topologicalClosure hMbar_inf ⟨c, hc, fun x ↦ ?_⟩
   exact closure_minimal (s := (M : Set X)) (fun y hy ↦ hbd ⟨y, hy⟩)
-    (isClosed_le (continuous_const.mul continuous_norm) (continuous_norm.comp T.continuous)) x.2
+    (isClosed_le (continuous_const.mul continuous_norm)
+      (continuous_norm.comp T.continuous)) x.property
 
 /-- Closed-embedding characterization of `IsStrictlySingular` on Banach spaces: `T : X →L[𝕜] Y`
 is strictly singular iff its restriction `T.comp M.subtypeL` is not a closed topological embedding
@@ -211,14 +217,14 @@ theorem IsStrictlySingular.comp_clm {T : Y →L[𝕜] Z} (hT : T.IsStrictlySingu
   · push Not at hker
     have : Module.Finite 𝕜 (M ⊓ A.ker : Submodule 𝕜 X) := hker
     let e0 : (M ⊓ A.ker).comap M.subtype ≃ₗ[𝕜] (M ⊓ A.ker : Submodule 𝕜 X) :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
-        invFun := fun x ↦ ⟨⟨x.1, x.2.1⟩, ⟨x.2.1, x.2.2⟩⟩,
+      { toFun := fun x ↦ ⟨x.val, x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
+        invFun := fun x ↦ ⟨⟨x.val, x.property.1⟩, ⟨x.property.1, x.property.2⟩⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have : Module.Finite 𝕜 ((M ⊓ A.ker).comap M.subtype) := Module.Finite.equiv e0.symm
     obtain ⟨N', hN'⟩ := (Submodule.ClosedComplemented.of_finiteDimensional
       ((M ⊓ A.ker : Submodule 𝕜 X).comap M.subtype)).exists_isTopCompl
     let N : Submodule 𝕜 X := N'.map M.subtype
-    have hNM : N ≤ M := by rintro _ ⟨y, _, rfl⟩; exact y.2
+    have hNM : N ≤ M := by rintro _ ⟨y, _, rfl⟩; exact y.property
     have hN_inf : ¬ Module.Finite 𝕜 N := fun hfin ↦ by
       have : Module.Finite 𝕜 N' :=
         Module.Finite.equiv (N'.equivMapOfInjective M.subtype M.subtype_injective).symm
@@ -226,7 +232,7 @@ theorem IsStrictlySingular.comp_clm {T : Y →L[𝕜] Z} (hT : T.IsStrictlySingu
         (((M ⊓ A.ker).comap M.subtype).prodEquivOfIsCompl N' hN'.isCompl))
     have hAN_inj : Function.Injective (A.toLinearMap.comp N.subtype) := by
       rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]; rintro ⟨x, y, hyN', rfl⟩ hx
-      have hy_bot : y ∈ ((M ⊓ A.ker).comap M.subtype ⊓ N') := ⟨⟨y.2, hx⟩, hyN'⟩
+      have hy_bot : y ∈ ((M ⊓ A.ker).comap M.subtype ⊓ N') := ⟨⟨y.property, hx⟩, hyN'⟩
       rw [hN'.isCompl.inf_eq_bot, Submodule.mem_bot] at hy_bot
       exact Subtype.ext (congrArg (Subtype.val : M → X) hy_bot)
     let L : Submodule 𝕜 Y := N.map A.toLinearMap
@@ -275,7 +281,7 @@ private lemma exists_mazur_cofg {𝕜₀ W₀ : Type*} [RCLike 𝕜₀]
     have hyn : ‖(y : W₀)‖ = 1 := by simpa [Metric.mem_sphere, dist_zero_right] using hs_sub hy
     obtain ⟨g, hg1, hg2⟩ := exists_dual_vector 𝕜₀ (y : W₀) (by rw [hyn]; norm_num)
     exact ⟨g, hg1, by rw [hg2, hyn, RCLike.ofReal_one]⟩
-  choose g hg_norm hg_val using fun y : s ↦ hdual y.1 y.2
+  choose g hg_norm hg_val using fun y : s ↦ hdual y.val y.property
   let N : Submodule 𝕜₀ W₀ := W ⊓ ⨅ y : s, (g y).ker
   have hN_closed : IsClosed (N : Set W₀) := hW_closed.inter <| by
     rw [show ((⨅ y : s, (g y).ker : Submodule 𝕜₀ W₀) : Set W₀) = ⋂ y : s, ((g y).ker : Set W₀) by
@@ -353,7 +359,7 @@ theorem exists_closed_inf_norm_le_of_small_on_cofg
   let Data (n : ℕ) :=
     { p : (Fin n → X) × Submodule 𝕜 X //
       (∀ i : Fin n,
-        p.1 i ∈ W ∧ ‖p.1 i‖ = 1 ∧ ‖A (p.1 i)‖ < (ε / 3) * (1 / 2 : ℝ) ^ (i.1 + 1)) ∧
+        p.1 i ∈ W ∧ ‖p.1 i‖ = 1 ∧ ‖A (p.1 i)‖ < (ε / 3) * (1 / 2 : ℝ) ^ (i.val + 1)) ∧
       p.2 ≤ W ∧ IsClosed (p.2 : Set X) ∧ (p.2.comap W.subtype).CoFG ∧
       (∀ x ∈ Submodule.span 𝕜 (Set.range p.1), ∀ z ∈ p.2,
         (1 - (1 / 2 : ℝ) ^ (n + 3)) * ‖x‖ ≤ ‖x + z‖) }
@@ -363,8 +369,8 @@ theorem exists_closed_inf_norm_le_of_small_on_cofg
       fun x hx _ _ ↦ by
         rw [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot] at hx; simp [hx]⟩
   have hnext : ∀ n (d : Data n), ∃ d' : Data (n + 1),
-      (∀ i : Fin n, d'.1.1 i.castSucc = d.1.1 i) ∧
-      d'.1.1 (Fin.last n) ∈ d.1.2 ∧ d'.1.2 ≤ d.1.2 := by
+      (∀ i : Fin n, d'.val.1 i.castSucc = d.val.1 i) ∧
+      d'.val.1 (Fin.last n) ∈ d.val.2 ∧ d'.val.2 ≤ d.val.2 := by
     intro n ⟨⟨u, N⟩, hu, hNW, hNc, hNcofg, _⟩
     obtain ⟨un, hunN, hun_norm, hun_A⟩ :=
       hsmall N hNW hNc hNcofg ((ε / 3) * (1 / 2 : ℝ) ^ (n + 1)) (by positivity)
@@ -382,21 +388,21 @@ theorem exists_closed_inf_norm_le_of_small_on_cofg
       (fun j ↦ by simpa only [u', Fin.snoc_castSucc, Fin.val_castSucc] using hu j) i
   let seq : ∀ n : ℕ, Data n := fun n ↦
     Nat.recOn n hinit fun k prev ↦ Classical.choose (hnext k prev)
-  have hseq_ext : ∀ n (i : Fin n), (seq (n + 1)).1.1 i.castSucc = (seq n).1.1 i :=
+  have hseq_ext : ∀ n (i : Fin n), (seq (n + 1)).val.1 i.castSucc = (seq n).val.1 i :=
     fun n i ↦ (Classical.choose_spec (hnext n (seq n))).1 i
-  have hseq_mem : ∀ n, (seq (n + 1)).1.1 (Fin.last n) ∈ (seq n).1.2 :=
+  have hseq_mem : ∀ n, (seq (n + 1)).val.1 (Fin.last n) ∈ (seq n).val.2 :=
     fun n ↦ (Classical.choose_spec (hnext n (seq n))).2.1
-  have hN_anti : Antitone (fun n ↦ (seq n).1.2) :=
+  have hN_anti : Antitone (fun n ↦ (seq n).val.2) :=
     antitone_nat_of_succ_le fun n ↦ (Classical.choose_spec (hnext n (seq n))).2.2
-  let u : ℕ → X := fun k ↦ (seq (k + 1)).1.1 (Fin.last k)
-  have hu_agree : ∀ n (i : Fin n), (seq n).1.1 i = u i.1 := fun n ↦ by
+  let u : ℕ → X := fun k ↦ (seq (k + 1)).val.1 (Fin.last k)
+  have hu_agree : ∀ n (i : Fin n), (seq n).val.1 i = u i.val := fun n ↦ by
     induction n with
     | zero => exact fun i ↦ i.elim0
     | succ n ih => exact fun i ↦ Fin.lastCases rfl (fun j ↦ by rw [hseq_ext n j, ih j]; rfl) i
-  have hu_W : ∀ k, u k ∈ W := fun k ↦ ((seq (k + 1)).2.1 (Fin.last k)).1
-  have hu_norm : ∀ k, ‖u k‖ = 1 := fun k ↦ ((seq (k + 1)).2.1 (Fin.last k)).2.1
+  have hu_W : ∀ k, u k ∈ W := fun k ↦ ((seq (k + 1)).property.1 (Fin.last k)).1
+  have hu_norm : ∀ k, ‖u k‖ = 1 := fun k ↦ ((seq (k + 1)).property.1 (Fin.last k)).2.1
   have hu_A : ∀ k, ‖A (u k)‖ < (ε / 3) * (1 / 2 : ℝ) ^ (k + 1) :=
-    fun k ↦ ((seq (k + 1)).2.1 (Fin.last k)).2.2
+    fun k ↦ ((seq (k + 1)).property.1 (Fin.last k)).2.2
   have hgeom_half : ∀ m : ℕ, ∑ j ∈ Finset.range m, (1 / 2 : ℝ) ^ j ≤ 2 := fun m ↦ by
     rw [geom_sum_eq (by norm_num)]
     have hnn : 0 ≤ (1 / 2 : ℝ) ^ m := by positivity
@@ -411,11 +417,11 @@ theorem exists_closed_inf_norm_le_of_small_on_cofg
       | succ m hkm ih =>
         rw [Finset.prod_Ico_succ_top hkm, Finset.sum_range_succ]
         have hSm_mem : (∑ i ∈ Finset.range m, a i • u i) ∈
-            Submodule.span 𝕜 (Set.range (seq m).1.1) :=
+            Submodule.span 𝕜 (Set.range (seq m).val.1) :=
           Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ _ <| by
             rw [← hu_agree m ⟨i, Finset.mem_range.mp hi⟩]
             exact Submodule.subset_span ⟨⟨i, Finset.mem_range.mp hi⟩, rfl⟩
-        have hum_mem : a m • u m ∈ (seq m).1.2 :=
+        have hum_mem : a m • u m ∈ (seq m).val.2 :=
           Submodule.smul_mem _ _ (hN_anti le_rfl (hseq_mem m))
         have h1m_nn : 0 ≤ 1 - (1 / 2 : ℝ) ^ (m + 3) := by
           linarith [pow_le_one₀ (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) (n := m + 3)]
@@ -427,7 +433,7 @@ theorem exists_closed_inf_norm_le_of_small_on_cofg
           _ ≤ (1 - (1 / 2 : ℝ) ^ (m + 3)) * ‖∑ i ∈ Finset.range m, a i • u i‖ :=
             mul_le_mul_of_nonneg_left ih h1m_nn
           _ ≤ ‖(∑ i ∈ Finset.range m, a i • u i) + a m • u m‖ :=
-            (seq m).2.2.2.2.2 _ hSm_mem _ hum_mem
+            (seq m).property.2.2.2.2 _ hSm_mem _ hum_mem
     have hgeom : ∑ j ∈ Finset.Ico k m, (1 / 2 : ℝ) ^ (j + 3) ≤ 1 / 4 := by
       calc ∑ j ∈ Finset.Ico k m, (1 / 2 : ℝ) ^ (j + 3)
           ≤ ∑ j ∈ Finset.range m, (1 / 2 : ℝ) ^ (j + 3) :=
@@ -506,8 +512,8 @@ private lemma exists_infiniteDimensional_norm_le_of_isStrictlySingular
   have hK_inf : ¬ Module.Finite 𝕜 K := fun hfin ↦ by
     have : Module.Finite 𝕜 (M ⧸ K.comap M.subtype) := hK_cofg
     let e0 : K.comap M.subtype ≃ₗ[𝕜] K :=
-      { toFun := fun x ↦ ⟨x.1, x.2⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
-        invFun := fun x ↦ ⟨⟨x.1, hKM x.2⟩, x.2⟩,
+      { toFun := fun x ↦ ⟨x.val, x.property⟩, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
+        invFun := fun x ↦ ⟨⟨x.val, hKM x.property⟩, x.property⟩,
         left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
     have : Module.Finite 𝕜 (K.comap M.subtype) := Module.Finite.equiv e0.symm
     exact hM_inf (Module.Finite.of_submodule_quotient (K.comap M.subtype))
@@ -672,32 +678,32 @@ inverse `S`. -/
 noncomputable def kerOneSubCompEquiv (S : Y →L[𝕜] X) (T : X →L[𝕜] Y) :
     (ContinuousLinearMap.id 𝕜 X - S.comp T).ker ≃L[𝕜]
       (ContinuousLinearMap.id 𝕜 Y - T.comp S).ker where
-  toFun x := ⟨T x.1, by
-    have hx : S (T x.1) = x.1 := (sub_eq_zero.mp x.2).symm
-    change T x.1 - T (S (T x.1)) = 0; rw [hx, sub_self]⟩
-  invFun y := ⟨S y.1, by
-    have hy : T (S y.1) = y.1 := (sub_eq_zero.mp y.2).symm
-    change S y.1 - S (T (S y.1)) = 0; rw [hy, sub_self]⟩
+  toFun x := ⟨T x.val, by
+    have hx : S (T x.val) = x.val := (sub_eq_zero.mp x.property).symm
+    change T x.val - T (S (T x.val)) = 0; rw [hx, sub_self]⟩
+  invFun y := ⟨S y.val, by
+    have hy : T (S y.val) = y.val := (sub_eq_zero.mp y.property).symm
+    change S y.val - S (T (S y.val)) = 0; rw [hy, sub_self]⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
-  left_inv x := Subtype.ext (sub_eq_zero.mp x.2).symm
-  right_inv y := Subtype.ext (sub_eq_zero.mp y.2).symm
+  left_inv x := Subtype.ext (sub_eq_zero.mp x.property).symm
+  right_inv y := Subtype.ext (sub_eq_zero.mp y.property).symm
   continuous_toFun := by
-    refine Continuous.subtype_mk (T.continuous.comp continuous_subtype_val) _
+    refine Continuous.subtype_mk (T.continuous.comp continuous_subtypeVal) _
   continuous_invFun := by
-    refine Continuous.subtype_mk (S.continuous.comp continuous_subtype_val) _
+    refine Continuous.subtype_mk (S.continuous.comp continuous_subtypeVal) _
 
 /-- Evaluation of `ContinuousLinearMap.kerOneSubCompEquiv` in the ambient space `Y`. -/
 theorem kerOneSubCompEquiv_apply (S : Y →L[𝕜] X) (T : X →L[𝕜] Y)
     (x : (ContinuousLinearMap.id 𝕜 X - S.comp T).ker) :
-    ((kerOneSubCompEquiv S T x : (ContinuousLinearMap.id 𝕜 Y - T.comp S).ker) : Y) = T x.1 := rfl
+    ((kerOneSubCompEquiv S T x : (ContinuousLinearMap.id 𝕜 Y - T.comp S).ker) : Y) = T x.val := rfl
 
 /-- Evaluation of the inverse of `ContinuousLinearMap.kerOneSubCompEquiv` in the ambient space
 `X`. -/
 theorem kerOneSubCompEquiv_symm_apply (S : Y →L[𝕜] X) (T : X →L[𝕜] Y)
     (y : (ContinuousLinearMap.id 𝕜 Y - T.comp S).ker) :
     (((kerOneSubCompEquiv S T).symm y : (ContinuousLinearMap.id 𝕜 X - S.comp T).ker) : X) =
-      S y.1 := rfl
+      S y.val := rfl
 
 /-- **Pietsch--Mertins cokernel isomorphism**: for any `S : Y →L[𝕜] X` and `T : X →L[𝕜] Y`,
 `T` and `S` descend to mutually inverse continuous linear equivalences between the cokernels

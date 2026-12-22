@@ -45,9 +45,14 @@ polynomial degree of `SignedPerm n`.
   `SignedPerm.leadingCoeff_poincarePolynomial_coxeterSystem`: type-$B_n$ Coxeter systems on
   `SignedPerm n`, descent characterizations, length formula, Poincaré polynomial degree, and
   concrete witnesses on `SignedPerm 2` and `SignedPerm 3`.
+
+## References
+
+* Hasan Arslan, *A combinatorial interpretation of Mahonian numbers of type B*, arXiv:2404.05099
+  (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace SignedPerm
 
@@ -57,7 +62,7 @@ variable {n : ℕ}
 
 /-- The coordinate sign-flip generator `t_i ∈ SignedPerm n` negating coordinate `i` and fixing
 all other coordinates and positions. -/
-def flipGen {n : ℕ} (i : Fin n) : SignedPerm n := ⟨1, fun k ↦ decide (k = i)⟩
+@[expose] def flipGen {n : ℕ} (i : Fin n) : SignedPerm n := ⟨1, fun k ↦ decide (k = i)⟩
 
 lemma flipGen_def (i : Fin n) : flipGen i = ⟨1, fun k ↦ decide (k = i)⟩ := rfl
 
@@ -102,7 +107,7 @@ theorem flipGen_comm (i j : Fin n) : flipGen i * flipGen j = flipGen j * flipGen
 
 /-- The adjacent transposition generator `s_i ∈ SignedPerm n` swapping indices `i` and `i + 1`
 with all signs positive. -/
-def swapGen {n : ℕ} (i : Fin (n - 1)) : SignedPerm n :=
+@[expose] def swapGen {n : ℕ} (i : Fin (n - 1)) : SignedPerm n :=
   ⟨Equiv.swap ⟨i.val, by omega⟩ ⟨i.val + 1, by omega⟩, fun _ ↦ false⟩
 
 lemma swapGen_def (i : Fin (n - 1)) :
@@ -283,7 +288,7 @@ theorem orderOf_flipGen_zero_mul_swapGen_zero (n : ℕ) :
 
 /-- Reversed-index simple reflections of `SignedPerm n`: index `0` is `flipGen 0` and index
 `k + 1` is `swapGen k`. -/
-def coxeterSimpleRev {n : ℕ} (i : Fin n) : SignedPerm n :=
+@[expose] def coxeterSimpleRev {n : ℕ} (i : Fin n) : SignedPerm n :=
   match n, i with
   | 0, i => i.elim0
   | m + 1, i => Fin.cases (flipGen 0) (fun k : Fin m ↦ swapGen (n := m + 1) k) i
@@ -339,7 +344,7 @@ theorem coxeterSimpleRev_injective : Function.Injective (coxeterSimpleRev (n := 
 /-- The simple reflections of `SignedPerm n` indexed to match `CoxeterMatrix.B n`:
 `coxeterSimple i = coxeterSimpleRev i.rev`, so `n - 1 ↦ flipGen 0` and
 `i < n - 1 ↦ swapGen i.rev`. -/
-def coxeterSimple {n : ℕ} (i : Fin n) : SignedPerm n := coxeterSimpleRev i.rev
+@[expose] def coxeterSimple {n : ℕ} (i : Fin n) : SignedPerm n := coxeterSimpleRev i.rev
 
 lemma coxeterSimple_def (i : Fin n) : coxeterSimple i = coxeterSimpleRev i.rev := rfl
 
@@ -500,7 +505,7 @@ variable {n : ℕ}
 /-- Intrinsic type-$B$ inversion count of `w : SignedPerm n`: the number of pairs `(i, j)` with
 `i < j` and `w.signedVal j < w.signedVal i`, plus the number of pairs `(i, j)` with `i ≤ j` and
 `w.signedVal i + w.signedVal j < 0`. -/
-def invCount {n : ℕ} (w : SignedPerm n) : ℕ :=
+@[expose] def invCount {n : ℕ} (w : SignedPerm n) : ℕ :=
   (Finset.univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 ∧ w.signedVal p.2 < w.signedVal p.1).card +
     (Finset.univ.filter fun p : Fin n × Fin n ↦
       p.1 ≤ p.2 ∧ w.signedVal p.1 + w.signedVal p.2 < 0).card
@@ -887,7 +892,7 @@ theorem invCount_mul_swapGen_of_gt {w : SignedPerm n} {i : Fin (n - 1)}
   rw [invCount_mul_swapGen, ite_eq_left h]; omega
 
 /-- The longest element `-I ∈ SignedPerm n`, fixing all positions and negating all signs. -/
-def longestElement (n : ℕ) : SignedPerm n := ⟨1, fun _ ↦ true⟩
+@[expose] def longestElement (n : ℕ) : SignedPerm n := ⟨1, fun _ ↦ true⟩
 
 lemma longestElement_def (n : ℕ) : longestElement n = ⟨1, fun _ ↦ true⟩ := rfl
 
@@ -1304,7 +1309,7 @@ private lemma exchange_toSignedPerm {n : ℕ} (ω : List (Fin n)) (i : Fin n)
 
 /-- The hyperoctahedral group `SignedPerm n` as the Coxeter group of type $B_n$
 (`CoxeterMatrix.B n`), with simple reflections `coxeterSimple i`. -/
-@[no_expose] noncomputable def coxeterSystem (n : ℕ) :
+noncomputable def coxeterSystem (n : ℕ) :
     CoxeterSystem (CoxeterMatrix.B n) (SignedPerm n) :=
   (CoxeterMatrix.B n).toCoxeterSystem.ofExchange (toSignedPerm n) invCount
     (fun i j ↦ by
@@ -1325,7 +1330,7 @@ private lemma exchange_toSignedPerm {n : ℕ} (ω : List (Fin n)) (i : Fin n)
 
 /-- Reversed-index type-$B_n$ Coxeter system on `SignedPerm n`, indexed so that `0 ↦ flipGen 0`
 and `k + 1 ↦ swapGen k`. -/
-@[no_expose] noncomputable def coxeterSystemRev (n : ℕ) :
+noncomputable def coxeterSystemRev (n : ℕ) :
     CoxeterSystem ((CoxeterMatrix.B n).reindex Fin.revPerm) (SignedPerm n) :=
   (coxeterSystem n).reindex Fin.revPerm
 
@@ -1428,9 +1433,9 @@ theorem invCount_swapGen_finTwo : (swapGen (0 : Fin 1) : SignedPerm 2).invCount 
 theorem invCount_flipGen_mul_swapGen_finTwo :
     (flipGen (0 : Fin 2) * swapGen (0 : Fin 1)).invCount = 2 := by decide
 
-/-- Concrete `SignedPerm 2` witness: `longestElement 2` has inversion count `4` and equals
-`(flipGen 0 * swapGen 0) ^ 2`. -/
-theorem longestElement_finTwo_witness :
+-- Concrete `SignedPerm 2` witness: `longestElement 2` has inversion count `4` and equals
+-- `(flipGen 0 * swapGen 0) ^ 2`.
+example :
     (longestElement 2).invCount = 4 ∧
       longestElement 2 = (flipGen (0 : Fin 2) * swapGen (0 : Fin 1)) ^ 2 := by decide
 
@@ -1446,15 +1451,15 @@ theorem invCount_longestElement_finThree :
   refine ⟨invCount_longestElement 3, ?_⟩
   rw [coxeterSystem_length_eq_invCount, invCount_longestElement]; norm_num
 
-/-- Concrete `SignedPerm 3` witness: `w = flipGen 0 * swapGen 0 * swapGen 1` has inversion count
-`3` and `longestElement 3 * w` has complementary inversion count `6`. -/
-theorem invCount_witness_finThree :
+-- Concrete `SignedPerm 3` witness: `w = flipGen 0 * swapGen 0 * swapGen 1` has inversion count
+-- `3` and `longestElement 3 * w` has complementary inversion count `6`.
+example :
     let w : SignedPerm 3 := flipGen 0 * swapGen 0 * swapGen 1
     w.invCount = 3 ∧ (longestElement 3 * w).invCount = 6 := by decide
 
-/-- Concrete `SignedPerm 3` descent witness in `coxeterSystemRev 3`: `flipGen 0 * swapGen 0`
-has `1` as a right descent and neither `0` nor `2` as a right descent. -/
-theorem isRightDescent_witness_finThree :
+-- Concrete `SignedPerm 3` descent witness in `coxeterSystemRev 3`: `flipGen 0 * swapGen 0`
+-- has `1` as a right descent and neither `0` nor `2` as a right descent.
+example :
     let w : SignedPerm 3 := flipGen 0 * swapGen 0
     (coxeterSystemRev 3).IsRightDescent w 1 ∧
       ¬ (coxeterSystemRev 3).IsRightDescent w 0 ∧
@@ -1467,9 +1472,9 @@ theorem isRightDescent_witness_finThree :
     isRightDescent_coxeterSystemRev_succ_iff (n := 2) _ 1]
   decide
 
-/-- Non-commutativity and commutation witness on `SignedPerm 3`: `swapGen 0` and `swapGen 1` do
-not commute, whereas `flipGen 0` and `swapGen 1` commute. -/
-theorem generators_comm_witness_finThree :
+-- Non-commutativity and commutation witness on `SignedPerm 3`: `swapGen 0` and `swapGen 1` do
+-- not commute, whereas `flipGen 0` and `swapGen 1` commute.
+example :
     swapGen (n := 3) 0 * swapGen 1 ≠ swapGen 1 * swapGen 0 ∧
       flipGen (0 : Fin 3) * swapGen (1 : Fin 2) = swapGen (1 : Fin 2) * flipGen (0 : Fin 3) := by
   decide

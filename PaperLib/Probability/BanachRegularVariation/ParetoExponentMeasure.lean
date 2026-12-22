@@ -36,6 +36,11 @@ formulas, and proves an upper-ray criterion for vague convergence along arbitrar
   `MeasureTheory.LocallyFiniteMeasure.tendsto_Ioi_ennreal_of_forall_Ici`,
   `MeasureTheory.LocallyFiniteMeasure.tendsto_Ioi_ennreal_of_forall_measure_Ici`: upper-ray vague
   convergence criterion on `(0, ∞]`.
+
+## References
+
+* Mihyun Kim, Piotr Kokoszka, *Extremal correlation coefficient for functional data*,
+  arXiv:2405.17318 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,18 +65,18 @@ local instance instLocallyCompactSpaceIoiENNReal : LocallyCompactSpace (Set.Ioi 
 theorem isCompact_Ici_Ioi_ennreal (a : Set.Ioi (0 : ℝ≥0∞)) :
     IsCompact {x : Set.Ioi (0 : ℝ≥0∞) | a ≤ x} := by
   rw [IsEmbedding.subtypeVal.isCompact_iff]
-  have him : ((↑) : Ray → ℝ≥0∞) '' {x : Ray | a ≤ x} = Set.Icc a.1 (⊤ : ℝ≥0∞) := by
+  have him : ((↑) : Ray → ℝ≥0∞) '' {x : Ray | a ≤ x} = Set.Icc a.val (⊤ : ℝ≥0∞) := by
     ext y; simp only [mem_image, mem_ofPred_eq, mem_Icc, Subtype.exists]
     exact ⟨fun ⟨_, _, hax, h⟩ ↦ h ▸ ⟨hax, le_top⟩,
-      fun ⟨hay, _⟩ ↦ ⟨y, lt_of_lt_of_le a.2 hay, hay, rfl⟩⟩
+      fun ⟨hay, _⟩ ↦ ⟨y, lt_of_lt_of_le a.property hay, hay, rfl⟩⟩
   exact him ▸ isCompact_Icc
 
 /-- Every closed bounded real interval `[a, b]` with `0 < a` embeds as a compact subset of
 `Set.Ioi (0 : ℝ≥0∞)`. -/
 theorem isCompact_Icc_real_to_Ioi_ennreal {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    IsCompact {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b} := by
+    IsCompact {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b} := by
   rw [IsEmbedding.subtypeVal.isCompact_iff]
-  have him : ((↑) : Ray → ℝ≥0∞) '' {x : Ray | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b} =
+  have him : ((↑) : Ray → ℝ≥0∞) '' {x : Ray | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b} =
       Set.Icc (ENNReal.ofReal a) (ENNReal.ofReal b) := by
     ext y; simp only [mem_image, mem_ofPred_eq, mem_Icc, Subtype.exists]
     exact ⟨fun ⟨_, _, hxy, h⟩ ↦ h ▸ hxy,
@@ -83,12 +88,12 @@ finite measure. -/
 theorem isLocallyFiniteMeasure_Ioi_ennreal_iff {μ : Measure (Set.Ioi (0 : ℝ≥0∞))} :
     IsLocallyFiniteMeasure μ ↔ ∀ a : Set.Ioi (0 : ℝ≥0∞), μ {x | a ≤ x} < ∞ := by
   refine ⟨fun _ a ↦ (isCompact_Ici_Ioi_ennreal a).measure_lt_top, fun h ↦ ⟨fun x ↦ ?_⟩⟩
-  have ha_pos : 0 < min (1 : ℝ≥0∞) (x.1 / 2) := lt_min one_pos (ENNReal.half_pos x.2.ne')
-  have ha_lt : min (1 : ℝ≥0∞) (x.1 / 2) < x.1 := by
-    rcases eq_or_ne x.1 ∞ with hx_top | hx_ne
+  have ha_pos : 0 < min (1 : ℝ≥0∞) (x.val / 2) := lt_min one_pos (ENNReal.half_pos x.property.ne')
+  have ha_lt : min (1 : ℝ≥0∞) (x.val / 2) < x.val := by
+    rcases eq_or_ne x.val ∞ with hx_top | hx_ne
     · exact hx_top ▸ (min_le_left _ _).trans_lt ENNReal.one_lt_top
-    · exact (min_le_right _ _).trans_lt (ENNReal.half_lt_self x.2.ne' hx_ne)
-  let a : Ray := ⟨min (1 : ℝ≥0∞) (x.1 / 2), ha_pos⟩
+    · exact (min_le_right _ _).trans_lt (ENNReal.half_lt_self x.property.ne' hx_ne)
+  let a : Ray := ⟨min (1 : ℝ≥0∞) (x.val / 2), ha_pos⟩
   have hsub : {y : Ray | a < y} ⊆ {y : Ray | a ≤ y} := fun _ (hy : a < _) ↦ le_of_lt hy
   exact ⟨{y : Ray | a < y}, (isOpen_lt continuous_const continuous_id).mem_nhds ha_lt,
     (measure_mono hsub).trans_lt (h a)⟩
@@ -119,43 +124,44 @@ theorem realToIoiENNReal_of_nonpos {r : ℝ} (hr : r ≤ 0) :
 /-- Recovering a positive real number via `ENNReal.toReal` from `MeasureTheory.realToIoiENNReal`. -/
 @[grind =]
 theorem toReal_val_realToIoiENNReal_of_pos {r : ℝ} (hr : 0 < r) :
-    (realToIoiENNReal r).1.toReal = r := by
+    (realToIoiENNReal r).val.toReal = r := by
   rw [realToIoiENNReal_of_pos hr, ENNReal.toReal_ofReal hr.le]
 
 /-- `MeasureTheory.realToIoiENNReal` is measurable. -/
 @[fun_prop]
 theorem measurable_realToIoiENNReal : Measurable realToIoiENNReal := by
   refine Measurable.subtype_mk ?_
-  have hval : (fun r : ℝ ↦ (realToIoiENNReal r).1) = fun r ↦ if 0 < r then .ofReal r else ⊤ := by
+  have hval : (fun r : ℝ ↦ (realToIoiENNReal r).val) = fun r ↦ if 0 < r then .ofReal r else ⊤ := by
     ext r; by_cases hr : 0 < r <;> simp [hr, not_lt.mp]
-  change Measurable (fun r : ℝ ↦ (realToIoiENNReal r).1)
+  change Measurable (fun r : ℝ ↦ (realToIoiENNReal r).val)
   exact hval ▸ Measurable.ite measurableSet_Ioi ENNReal.continuous_ofReal.measurable
     measurable_const
 
 private lemma rayTrapezoid_raw_eq_zero {l₀ l₁ u₁ u₀ : ℝ} (hl₀ : 0 < l₀) (hl : l₀ < l₁)
     (hlu : l₁ ≤ u₁) (hu : u₁ < u₀) {x : Ray}
-    (hx : ¬ (ENNReal.ofReal l₀ ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal u₀)) :
+    (hx : ¬ (ENNReal.ofReal l₀ ≤ x.val ∧ x.val ≤ ENNReal.ofReal u₀)) :
     max 0 (min 1 (min
-      ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1 - l₀) / (l₁ - l₀))
-      ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1) / (u₀ - u₁)))) = 0 := by
+      ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val - l₀) / (l₁ - l₀))
+      ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val) / (u₀ - u₁)))) = 0 := by
   rcases not_and_or.mp hx with hx_lt | hx_gt
-  · have hx_le : x.1 ≤ ENNReal.ofReal l₀ := (not_le.mp hx_lt).le
-    have hle : x.1 ≤ ENNReal.ofReal (u₀ + 1) := hx_le.trans (ENNReal.ofReal_le_ofReal (by linarith))
+  · have hx_le : x.val ≤ ENNReal.ofReal l₀ := (not_le.mp hx_lt).le
+    have hle : x.val ≤ ENNReal.ofReal (u₀ + 1) :=
+        hx_le.trans (ENNReal.ofReal_le_ofReal (by linarith))
     rw [ENNReal.truncateToReal_eq_toReal ENNReal.ofReal_ne_top hle]
-    have hx_le_l0 : x.1.toReal ≤ l₀ :=
+    have hx_le_l0 : x.val.toReal ≤ l₀ :=
       (ENNReal.toReal_mono ENNReal.ofReal_ne_top hx_le).trans_eq (ENNReal.toReal_ofReal hl₀.le)
-    have hneg : (x.1.toReal - l₀) / (l₁ - l₀) ≤ 0 :=
+    have hneg : (x.val.toReal - l₀) / (l₁ - l₀) ≤ 0 :=
       div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hx_le_l0) (sub_nonneg.mpr hl.le)
     exact max_eq_left ((min_le_right _ _).trans ((min_le_left _ _).trans hneg))
-  · have hx_ge : ENNReal.ofReal u₀ ≤ x.1 := (not_le.mp hx_gt).le
-    have hu0_le : u₀ ≤ ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1 := by
-      by_cases hle : x.1 ≤ ENNReal.ofReal (u₀ + 1)
+  · have hx_ge : ENNReal.ofReal u₀ ≤ x.val := (not_le.mp hx_gt).le
+    have hu0_le : u₀ ≤ ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val := by
+      by_cases hle : x.val ≤ ENNReal.ofReal (u₀ + 1)
       · rw [ENNReal.truncateToReal_eq_toReal ENNReal.ofReal_ne_top hle,
           ← ENNReal.toReal_ofReal (by linarith : 0 ≤ u₀)]
         exact ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hle) hx_ge
       · rw [ENNReal.truncateToReal, min_eq_left (not_le.mp hle).le,
           ENNReal.toReal_ofReal (by linarith)]; linarith
-    have hneg : (u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1) / (u₀ - u₁) ≤ 0 :=
+    have hneg : (u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val) / (u₀ - u₁) ≤ 0 :=
       div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hu0_le) (sub_nonneg.mpr hu.le)
     exact max_eq_left ((min_le_right _ _).trans ((min_le_right _ _).trans hneg))
 
@@ -164,10 +170,10 @@ private lemma rayTrapezoid_raw_eq_zero {l₀ l₁ u₁ u₀ : ℝ} (hl₀ : 0 < 
 def rayTrapezoid (l₀ l₁ u₁ u₀ : ℝ) (hl₀ : 0 < l₀) (hl : l₀ < l₁) (hlu : l₁ ≤ u₁) (hu : u₁ < u₀) :
     C_c(Set.Ioi (0 : ℝ≥0∞), ℝ) :=
   ⟨⟨fun x ↦ max 0 (min 1 (min
-      ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1 - l₀) / (l₁ - l₀))
-      ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1) / (u₀ - u₁)))), by
-    have ht : Continuous (fun x : Ray ↦ ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1) :=
-      (ENNReal.continuous_truncateToReal ENNReal.ofReal_ne_top).comp continuous_subtype_val
+      ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val - l₀) / (l₁ - l₀))
+      ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val) / (u₀ - u₁)))), by
+    have ht : Continuous (fun x : Ray ↦ ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val) :=
+      (ENNReal.continuous_truncateToReal ENNReal.ofReal_ne_top).comp continuous_subtypeVal
     exact continuous_const.max (continuous_const.min
       (((ht.sub continuous_const).div_const _).min ((continuous_const.sub ht).div_const _)))⟩, by
     refine HasCompactSupport.of_support_subset_isCompact
@@ -177,14 +183,14 @@ def rayTrapezoid (l₀ l₁ u₁ u₀ : ℝ) (hl₀ : 0 < l₀) (hl : l₀ < l�
 /-- Definitional unfolding of `MeasureTheory.rayTrapezoid`. -/
 theorem rayTrapezoid_def (l₀ l₁ u₁ u₀ : ℝ) (hl₀ : 0 < l₀) (hl : l₀ < l₁) (hlu : l₁ ≤ u₁)
     (hu : u₁ < u₀) : (rayTrapezoid l₀ l₁ u₁ u₀ hl₀ hl hlu hu : Set.Ioi (0 : ℝ≥0∞) → ℝ) = fun x ↦
-      max 0 (min 1 (min ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1 - l₀) / (l₁ - l₀))
-        ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1) / (u₀ - u₁)))) := by rfl
+      max 0 (min 1 (min ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val - l₀) / (l₁ - l₀))
+        ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val) / (u₀ - u₁)))) := by rfl
 
 /-- Pointwise evaluation of `MeasureTheory.rayTrapezoid`. -/
 theorem rayTrapezoid_apply (l₀ l₁ u₁ u₀ : ℝ) (hl₀ : 0 < l₀) (hl : l₀ < l₁) (hlu : l₁ ≤ u₁)
     (hu : u₁ < u₀) (x : Set.Ioi (0 : ℝ≥0∞)) : rayTrapezoid l₀ l₁ u₁ u₀ hl₀ hl hlu hu x =
-      max 0 (min 1 (min ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1 - l₀) / (l₁ - l₀))
-        ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.1) / (u₀ - u₁)))) := by rfl
+      max 0 (min 1 (min ((ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val - l₀) / (l₁ - l₀))
+        ((u₀ - ENNReal.truncateToReal (ENNReal.ofReal (u₀ + 1)) x.val) / (u₀ - u₁)))) := by rfl
 
 /-- `MeasureTheory.rayTrapezoid` is everywhere nonnegative. -/
 theorem rayTrapezoid_nonneg {l₀ l₁ u₁ u₀ : ℝ} (hl₀ : 0 < l₀) (hl : l₀ < l₁) (hlu : l₁ ≤ u₁)
@@ -198,27 +204,27 @@ theorem rayTrapezoid_le_one {l₀ l₁ u₁ u₀ : ℝ} (hl₀ : 0 < l₀) (hl :
 
 /-- `MeasureTheory.rayTrapezoid` equals `1` on `[l₁, u₁]`. -/
 theorem rayTrapezoid_eq_one {l₀ l₁ u₁ u₀ : ℝ} (hl₀ : 0 < l₀) (hl : l₀ < l₁) (hlu : l₁ ≤ u₁)
-    (hu : u₁ < u₀) {x : Set.Ioi (0 : ℝ≥0∞)} (hx₁ : ENNReal.ofReal l₁ ≤ x.1)
-    (hx₂ : x.1 ≤ ENNReal.ofReal u₁) : rayTrapezoid l₀ l₁ u₁ u₀ hl₀ hl hlu hu x = 1 := by
-  have hle : x.1 ≤ ENNReal.ofReal (u₀ + 1) := hx₂.trans (ENNReal.ofReal_le_ofReal (by linarith))
+    (hu : u₁ < u₀) {x : Set.Ioi (0 : ℝ≥0∞)} (hx₁ : ENNReal.ofReal l₁ ≤ x.val)
+    (hx₂ : x.val ≤ ENNReal.ofReal u₁) : rayTrapezoid l₀ l₁ u₁ u₀ hl₀ hl hlu hu x = 1 := by
+  have hle : x.val ≤ ENNReal.ofReal (u₀ + 1) := hx₂.trans (ENNReal.ofReal_le_ofReal (by linarith))
   rw [rayTrapezoid_apply, ENNReal.truncateToReal_eq_toReal ENNReal.ofReal_ne_top hle]
-  have hx_ne : x.1 ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx₂
-  have hl1_le : l₁ ≤ x.1.toReal := by
+  have hx_ne : x.val ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hx₂
+  have hl1_le : l₁ ≤ x.val.toReal := by
     rw [← ENNReal.toReal_ofReal (hl₀.trans hl).le]; exact ENNReal.toReal_mono hx_ne hx₁
-  have hu1_ge : x.1.toReal ≤ u₁ := by
+  have hu1_ge : x.val.toReal ≤ u₁ := by
     rw [← ENNReal.toReal_ofReal (hl₀.trans hl |>.trans_le hlu).le]
     exact ENNReal.toReal_mono ENNReal.ofReal_ne_top hx₂
-  have hL : 1 ≤ (x.1.toReal - l₀) / (l₁ - l₀) := (one_le_div (sub_pos.mpr hl)).mpr (by linarith)
-  have hR : 1 ≤ (u₀ - x.1.toReal) / (u₀ - u₁) := (one_le_div (sub_pos.mpr hu)).mpr (by linarith)
+  have hL : 1 ≤ (x.val.toReal - l₀) / (l₁ - l₀) := (one_le_div (sub_pos.mpr hl)).mpr (by linarith)
+  have hR : 1 ≤ (u₀ - x.val.toReal) / (u₀ - u₁) := (one_le_div (sub_pos.mpr hu)).mpr (by linarith)
   rw [min_eq_left (le_min hL hR), max_eq_right zero_le_one]
 
 /-- The topological support of `MeasureTheory.rayTrapezoid` is contained in `[l₀, u₀]`. -/
 theorem tsupport_rayTrapezoid_subset {l₀ l₁ u₁ u₀ : ℝ} (hl₀ : 0 < l₀) (hl : l₀ < l₁)
     (hlu : l₁ ≤ u₁) (hu : u₁ < u₀) : tsupport (rayTrapezoid l₀ l₁ u₁ u₀ hl₀ hl hlu hu) ⊆
-      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal l₀ ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal u₀} := by
+      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal l₀ ≤ x.val ∧ x.val ≤ ENNReal.ofReal u₀} := by
   refine closure_minimal (fun x hx ↦ ?_)
-    ((isClosed_le continuous_const continuous_subtype_val).inter
-      (isClosed_le continuous_subtype_val continuous_const))
+    ((isClosed_le continuous_const continuous_subtypeVal).inter
+      (isClosed_le continuous_subtypeVal continuous_const))
   by_contra hxS; rw [Function.mem_support, rayTrapezoid_apply] at hx
   exact hx (rayTrapezoid_raw_eq_zero hl₀ hl hlu hu hxS)
 
@@ -226,30 +232,30 @@ theorem tsupport_rayTrapezoid_subset {l₀ l₁ u₁ u₀ : ℝ} (hl₀ : 0 < l�
 `r ↦ r.1.toReal ^ 2` yields a compactly supported continuous function. -/
 def raySqMul (χ : C_c(Set.Ioi (0 : ℝ≥0∞), ℝ)) {a₀ b₀ : ℝ}
     (hsupp : tsupport χ ⊆
-      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a₀ ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b₀}) :
+      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a₀ ≤ x.val ∧ x.val ≤ ENNReal.ofReal b₀}) :
     C_c(Set.Ioi (0 : ℝ≥0∞), ℝ) :=
-  ⟨⟨fun x ↦ x.1.toReal ^ 2 * χ x, by
-    have heq : (fun x : Ray ↦ x.1.toReal ^ 2 * χ x) =
-        fun x ↦ (ENNReal.truncateToReal (ENNReal.ofReal b₀) x.1) ^ 2 * χ x := by
+  ⟨⟨fun x ↦ x.val.toReal ^ 2 * χ x, by
+    have heq : (fun x : Ray ↦ x.val.toReal ^ 2 * χ x) =
+        fun x ↦ (ENNReal.truncateToReal (ENNReal.ofReal b₀) x.val) ^ 2 * χ x := by
       ext x; by_cases hx : x ∈ tsupport χ
       · rw [ENNReal.truncateToReal_eq_toReal ENNReal.ofReal_ne_top (hsupp hx).2]
       · simp [image_eq_zero_of_notMem_tsupport hx]
     rw [heq]
     exact (((ENNReal.continuous_truncateToReal ENNReal.ofReal_ne_top).comp
-      continuous_subtype_val).pow 2).mul χ.continuous⟩, χ.hasCompactSupport.mul_left⟩
+      continuous_subtypeVal).pow 2).mul χ.continuous⟩, χ.hasCompactSupport.mul_left⟩
 
 /-- Definitional unfolding of `MeasureTheory.raySqMul`. -/
 theorem raySqMul_def (χ : C_c(Set.Ioi (0 : ℝ≥0∞), ℝ)) {a₀ b₀ : ℝ}
     (hsupp : tsupport χ ⊆
-      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a₀ ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b₀}) :
-    (raySqMul χ hsupp : Set.Ioi (0 : ℝ≥0∞) → ℝ) = fun x ↦ x.1.toReal ^ 2 * χ x := by rfl
+      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a₀ ≤ x.val ∧ x.val ≤ ENNReal.ofReal b₀}) :
+    (raySqMul χ hsupp : Set.Ioi (0 : ℝ≥0∞) → ℝ) = fun x ↦ x.val.toReal ^ 2 * χ x := by rfl
 
 /-- Pointwise evaluation of `MeasureTheory.raySqMul`. -/
 @[simp, grind =]
 theorem raySqMul_apply (χ : C_c(Set.Ioi (0 : ℝ≥0∞), ℝ)) {a₀ b₀ : ℝ}
     (hsupp : tsupport χ ⊆
-      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a₀ ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b₀})
-    (x : Set.Ioi (0 : ℝ≥0∞)) : raySqMul χ hsupp x = x.1.toReal ^ 2 * χ x := by rfl
+      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a₀ ≤ x.val ∧ x.val ≤ ENNReal.ofReal b₀})
+    (x : Set.Ioi (0 : ℝ≥0∞)) : raySqMul χ hsupp x = x.val.toReal ^ 2 * χ x := by rfl
 
 /-! ### 2. Pareto exponent measure on `(0, ∞]` -/
 
@@ -274,7 +280,7 @@ theorem paretoRayMeasure_singleton {α : ℝ} (x : Set.Ioi (0 : ℝ≥0∞)) :
     (measurable_realToIoiENNReal (MeasurableSet.singleton x)),
     Measure.restrict_restrict (measurable_realToIoiENNReal (MeasurableSet.singleton x))]
   have hnull : volume (realToIoiENNReal ⁻¹' {x} ∩ Set.Ioi (0 : ℝ)) = 0 := by
-    rcases eq_or_ne x.1 ⊤ with hx_top | hx_ne
+    rcases eq_or_ne x.val ⊤ with hx_top | hx_ne
     · have hemp : realToIoiENNReal ⁻¹' {x} ∩ Set.Ioi (0 : ℝ) = ∅ := by
         ext r; simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_Ioi,
           mem_empty_iff_false, iff_false, not_and]
@@ -282,7 +288,7 @@ theorem paretoRayMeasure_singleton {α : ℝ} (x : Set.Ioi (0 : ℝ≥0∞)) :
         have hval := congrArg Subtype.val hrx
         rw [realToIoiENNReal_of_pos hr, hx_top] at hval; exact ENNReal.ofReal_ne_top hval
       rw [hemp, measure_empty]
-    · refine measure_mono_null (fun r ⟨hrx, hr⟩ ↦ ?_) (measure_singleton x.1.toReal)
+    · refine measure_mono_null (fun r ⟨hrx, hr⟩ ↦ ?_) (measure_singleton x.val.toReal)
       have hval := congrArg Subtype.val hrx
       rw [realToIoiENNReal_of_pos hr] at hval
       simp only [mem_singleton_iff]; rw [← hval, ENNReal.toReal_ofReal hr.le]
@@ -291,11 +297,11 @@ theorem paretoRayMeasure_singleton {α : ℝ} (x : Set.Ioi (0 : ℝ≥0∞)) :
 /-- Restriction of `paretoRayMeasure α` to `[a, ∞]` (`0 < a`) is `a ^ (-α)` times the pushforward
 of `ProbabilityTheory.paretoMeasure a α`. -/
 theorem paretoRayMeasure_Ioi_eq_smul_paretoMeasure {α a : ℝ} (ha : 0 < a) :
-    (paretoRayMeasure α).restrict {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1} =
+    (paretoRayMeasure α).restrict {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val} =
       ENNReal.ofReal (a ^ (-α)) • (paretoMeasure a α).map realToIoiENNReal := by
-  let S : Set Ray := {x | ENNReal.ofReal a ≤ x.1}
+  let S : Set Ray := {x | ENNReal.ofReal a ≤ x.val}
   have hS_meas : MeasurableSet S :=
-    (isClosed_le continuous_const continuous_subtype_val).measurableSet
+    (isClosed_le continuous_const continuous_subtypeVal).measurableSet
   have hmem_S {r : ℝ} (hr : 0 < r) : realToIoiENNReal r ∈ S ↔ a ≤ r := by
     dsimp only [S, mem_ofPred_eq]
     exact (realToIoiENNReal_of_pos hr) ▸ ENNReal.ofReal_le_ofReal_iff hr.le
@@ -333,7 +339,8 @@ theorem paretoRayMeasure_Ioi_eq_smul_paretoMeasure {α a : ℝ} (ha : 0 < a) :
 
 /-- Exact tail measure of `{x | ENNReal.ofReal a ≤ x.1}` under `paretoRayMeasure α` (`0 < α, a`). -/
 theorem paretoRayMeasure_Ici {α a : ℝ} (hα : 0 < α) (ha : 0 < a) :
-    paretoRayMeasure α {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1} = .ofReal (a ^ (-α)) := by
+    paretoRayMeasure α {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val} =
+        .ofReal (a ^ (-α)) := by
   have h1 := congrArg (fun μ : Measure Ray ↦ μ Set.univ)
     (paretoRayMeasure_Ioi_eq_smul_paretoMeasure (α := α) ha)
   rw [Measure.restrict_apply_univ, smul_apply, smul_eq_mul,
@@ -343,13 +350,15 @@ theorem paretoRayMeasure_Ici {α a : ℝ} (hα : 0 < α) (ha : 0 < a) :
 
 /-- Exact open tail measure of `{x | ENNReal.ofReal a < x.1}` under `paretoRayMeasure α`. -/
 theorem paretoRayMeasure_Ioi {α a : ℝ} (hα : 0 < α) (ha : 0 < a) :
-    paretoRayMeasure α {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a < x.1} = .ofReal (a ^ (-α)) := by
+    paretoRayMeasure α {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a < x.val} =
+        .ofReal (a ^ (-α)) := by
   let pt : Ray := ⟨ENNReal.ofReal a, ENNReal.ofReal_pos.mpr ha⟩
-  have heq : {x : Ray | ENNReal.ofReal a ≤ x.1} = {x : Ray | ENNReal.ofReal a < x.1} ∪ {pt} := by
+  have heq : {x : Ray | ENNReal.ofReal a ≤ x.val} =
+      {x : Ray | ENNReal.ofReal a < x.val} ∪ {pt} := by
     ext x; simp only [mem_ofPred_eq, mem_union, mem_singleton_iff, Subtype.ext_iff, pt]
     exact le_iff_lt_or_eq.trans (or_congr_right eq_comm)
-  have hnull : paretoRayMeasure α {x : Ray | ENNReal.ofReal a ≤ x.1} =
-      paretoRayMeasure α {x : Ray | ENNReal.ofReal a < x.1} := by
+  have hnull : paretoRayMeasure α {x : Ray | ENNReal.ofReal a ≤ x.val} =
+      paretoRayMeasure α {x : Ray | ENNReal.ofReal a < x.val} := by
     rw [heq]; refine le_antisymm ((measure_union_le _ _).trans_eq ?_)
       (measure_mono subset_union_left)
     rw [paretoRayMeasure_singleton pt, add_zero]
@@ -359,13 +368,13 @@ theorem paretoRayMeasure_Ioi {α a : ℝ} (hα : 0 < α) (ha : 0 < a) :
 theorem isLocallyFiniteMeasure_paretoRayMeasure {α : ℝ} (hα : 0 < α) :
     IsLocallyFiniteMeasure (paretoRayMeasure α) := by
   rw [isLocallyFiniteMeasure_Ioi_ennreal_iff]; intro a
-  rcases eq_or_ne a.1 ⊤ with ha_top | ha_ne
+  rcases eq_or_ne a.val ⊤ with ha_top | ha_ne
   · have hset : {x : Ray | a ≤ x} = {a} := by
       ext x; simp only [mem_ofPred_eq, mem_singleton_iff, Subtype.ext_iff]
       rw [← Subtype.coe_le_coe, ha_top, top_le_iff]
     rw [hset, paretoRayMeasure_singleton]; exact ENNReal.zero_lt_top
-  · have ha_pos : 0 < a.1.toReal := ENNReal.toReal_pos a.2.ne' ha_ne
-    have hset : {x : Ray | a ≤ x} = {x : Ray | ENNReal.ofReal a.1.toReal ≤ x.1} := by
+  · have ha_pos : 0 < a.val.toReal := ENNReal.toReal_pos a.property.ne' ha_ne
+    have hset : {x : Ray | a ≤ x} = {x : Ray | ENNReal.ofReal a.val.toReal ≤ x.val} := by
       ext x; simp only [mem_ofPred_eq, Subtype.coe_le_coe, ENNReal.ofReal_toReal ha_ne]
     rw [hset, paretoRayMeasure_Ici hα ha_pos]; exact ENNReal.ofReal_lt_top
 
@@ -386,14 +395,14 @@ theorem paretoRayLFMeasure_toMeasure (α : ℝ) (hα : 0 < α) :
 /-- On any compact interval `[a, b]` (`0 < a ≤ b`), `r ↦ r.1.toReal ^ 2` is integrable against
 `paretoRayMeasure α` for every `α : ℝ`. -/
 theorem integrableOn_sq_paretoRayMeasure_Icc {α a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    IntegrableOn (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.1.toReal ^ 2)
-      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b}
+    IntegrableOn (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.val.toReal ^ 2)
+      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b}
       (paretoRayMeasure α) := by
-  let S : Set Ray := {x | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b}
+  let S : Set Ray := {x | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b}
   have hS_meas : MeasurableSet S :=
-    ((isClosed_le continuous_const continuous_subtype_val).inter
-      (isClosed_le continuous_subtype_val continuous_const)).measurableSet
-  have hmeas_sq : Measurable (fun x : Ray ↦ x.1.toReal ^ 2) := by fun_prop
+    ((isClosed_le continuous_const continuous_subtypeVal).inter
+      (isClosed_le continuous_subtypeVal continuous_const)).measurableSet
+  have hmeas_sq : Measurable (fun x : Ray ↦ x.val.toReal ^ 2) := by fun_prop
   have hfin_S : paretoRayMeasure α S < ∞ := by
     by_cases hα : 0 < α
     · have := isLocallyFiniteMeasure_paretoRayMeasure hα
@@ -410,29 +419,29 @@ theorem integrableOn_sq_paretoRayMeasure_Icc {α a b : ℝ} (ha : 0 < a) (hab : 
       rw [hzero]; exact ENNReal.zero_lt_top
   refine ⟨hmeas_sq.aestronglyMeasurable.restrict, ?_⟩
   rw [HasFiniteIntegral]
-  have hle : (∫⁻ x in S, ‖x.1.toReal ^ 2‖ₑ ∂paretoRayMeasure α) ≤
+  have hle : (∫⁻ x in S, ‖x.val.toReal ^ 2‖ₑ ∂paretoRayMeasure α) ≤
       ENNReal.ofReal (b ^ 2) * paretoRayMeasure α S := by
-    calc ∫⁻ x in S, ‖x.1.toReal ^ 2‖ₑ ∂paretoRayMeasure α
-        = ∫⁻ x in S, ENNReal.ofReal (x.1.toReal ^ 2) ∂paretoRayMeasure α :=
+    calc ∫⁻ x in S, ‖x.val.toReal ^ 2‖ₑ ∂paretoRayMeasure α
+        = ∫⁻ x in S, ENNReal.ofReal (x.val.toReal ^ 2) ∂paretoRayMeasure α :=
           setLIntegral_congr_fun hS_meas fun x _ ↦ by
             rw [← ofReal_norm, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       _ ≤ ∫⁻ _ in S, ENNReal.ofReal (b ^ 2) ∂paretoRayMeasure α := by
           refine setLIntegral_mono_ae' hS_meas (ae_of_all _ fun x hx ↦ ENNReal.ofReal_le_ofReal ?_)
-          have hxb : x.1.toReal ≤ b := by
+          have hxb : x.val.toReal ≤ b := by
             rw [← ENNReal.toReal_ofReal (ha.trans_le hab).le]
             exact ENNReal.toReal_mono ENNReal.ofReal_ne_top hx.2
-          exact sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.1)]) hxb
+          exact sq_le_sq' (by linarith [ENNReal.toReal_nonneg (a := x.val)]) hxb
       _ = ENNReal.ofReal (b ^ 2) * paretoRayMeasure α S := setLIntegral_const _ _
   exact hle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hfin_S)
 
 /-- On `[a, ∞]` (`0 < a`, `2 < α`), `r ↦ r.1.toReal ^ 2` is integrable against
 `paretoRayMeasure α`. -/
 theorem integrableOn_sq_paretoRayMeasure_Ici {α a : ℝ} (hα : 2 < α) (ha : 0 < a) :
-    IntegrableOn (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.1.toReal ^ 2)
-      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1} (paretoRayMeasure α) := by
+    IntegrableOn (fun x : Set.Ioi (0 : ℝ≥0∞) ↦ x.val.toReal ^ 2)
+      {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val} (paretoRayMeasure α) := by
   rw [IntegrableOn, paretoRayMeasure_Ioi_eq_smul_paretoMeasure ha]
   refine Integrable.smul_measure ?_ ENNReal.ofReal_lt_top.ne
-  have hmeas : Measurable (fun x : Ray ↦ x.1.toReal ^ 2) := by fun_prop
+  have hmeas : Measurable (fun x : Ray ↦ x.val.toReal ^ 2) := by fun_prop
   rw [integrable_map_measure hmeas.aestronglyMeasurable measurable_realToIoiENNReal.aemeasurable]
   refine ((TauCeti.Probability.integrable_sq_paretoMeasure_iff ha (by linarith)).mpr hα).congr ?_
   filter_upwards [TauCeti.Probability.ae_paretoMeasure_mem_Ici a α] with r hr
@@ -440,18 +449,20 @@ theorem integrableOn_sq_paretoRayMeasure_Ici {α a : ℝ} (hα : 2 < α) (ha : 0
 
 /-- Exact second-moment Bochner integral of `paretoRayMeasure α` on `[a, ∞]` (`2 < α`, `0 < a`). -/
 theorem setIntegral_sq_paretoRayMeasure_Ici {α a : ℝ} (hα : 2 < α) (ha : 0 < a) :
-    ∫ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1}, x.1.toReal ^ 2 ∂paretoRayMeasure α =
+    ∫ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤
+        x.val}, x.val.toReal ^ 2 ∂paretoRayMeasure α =
       α / (α - 2) * a ^ (2 - α) := by
-  have hmeas : Measurable (fun x : Ray ↦ x.1.toReal ^ 2) := by fun_prop
+  have hmeas : Measurable (fun x : Ray ↦ x.val.toReal ^ 2) := by fun_prop
   rw [paretoRayMeasure_Ioi_eq_smul_paretoMeasure ha, integral_smul_measure,
     ENNReal.toReal_ofReal (Real.rpow_nonneg ha.le _), smul_eq_mul,
     integral_map measurable_realToIoiENNReal.aemeasurable hmeas.aestronglyMeasurable]
-  have hcongr : ∫ r : ℝ, (realToIoiENNReal r).1.toReal ^ 2 ∂paretoMeasure a α =
+  have hcongr : ∫ r : ℝ, (realToIoiENNReal r).val.toReal ^ 2 ∂paretoMeasure a α =
       ∫ r : ℝ, r ^ 2 ∂paretoMeasure a α := by
     refine integral_congr_ae ?_
     filter_upwards [TauCeti.Probability.ae_paretoMeasure_mem_Ici a α] with r hr
     rw [toReal_val_realToIoiENNReal_of_pos (ha.trans_le hr)]
-  rw [hcongr, TauCeti.Probability.integral_sq_paretoMeasure ha hα]
+  rw [hcongr, TauCeti.Probability.integral_pow_paretoMeasure ha (n := 2) (by exact_mod_cast hα),
+    Nat.cast_ofNat]
   have hpow : a ^ (-α) * a ^ (2 : ℕ) = a ^ (2 - α) := by
     rw [show a ^ (2 : ℕ) = a ^ (2 : ℝ) by norm_cast, ← Real.rpow_add ha]; congr 1; ring
   calc a ^ (-α) * (α * a ^ 2 / (α - 2)) = α / (α - 2) * (a ^ (-α) * a ^ (2 : ℕ)) := by ring
@@ -459,25 +470,25 @@ theorem setIntegral_sq_paretoRayMeasure_Ici {α a : ℝ} (hα : 2 < α) (ha : 0 
 
 /-- Exact second-moment `lintegral` of `paretoRayMeasure α` on `[a, ∞]` for `2 < α` and `0 < a`. -/
 theorem setLIntegral_sq_paretoRayMeasure_Ici {α a : ℝ} (hα : 2 < α) (ha : 0 < a) :
-    ∫⁻ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1},
-        ENNReal.ofReal (x.1.toReal ^ 2) ∂paretoRayMeasure α =
+    ∫⁻ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val},
+        ENNReal.ofReal (x.val.toReal ^ 2) ∂paretoRayMeasure α =
       ENNReal.ofReal (α / (α - 2) * a ^ (2 - α)) := by
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_sq_paretoRayMeasure_Ici hα ha)
     (ae_of_all _ fun _ ↦ sq_nonneg _), setIntegral_sq_paretoRayMeasure_Ici hα ha]
 
 /-- Exact second-moment Bochner integral of `paretoRayMeasure α` on `[a, b]` (`2 < α`, `0 < a`). -/
 theorem setIntegral_sq_paretoRayMeasure_Icc {α a b : ℝ} (hα : 2 < α) (ha : 0 < a) (hab : a ≤ b) :
-    ∫ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-        x.1.toReal ^ 2 ∂paretoRayMeasure α =
+    ∫ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+        x.val.toReal ^ 2 ∂paretoRayMeasure α =
       α / (α - 2) * (a ^ (2 - α) - b ^ (2 - α)) := by
   have hb : 0 < b := ha.trans_le hab
-  let f : Ray → ℝ := fun x ↦ x.1.toReal ^ 2
-  let S : Set Ray := {x | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b}
-  let B : Set Ray := {x | ENNReal.ofReal b < x.1}
-  let B' : Set Ray := {x | ENNReal.ofReal b ≤ x.1}
-  let A : Set Ray := {x | ENNReal.ofReal a ≤ x.1}
+  let f : Ray → ℝ := fun x ↦ x.val.toReal ^ 2
+  let S : Set Ray := {x | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b}
+  let B : Set Ray := {x | ENNReal.ofReal b < x.val}
+  let B' : Set Ray := {x | ENNReal.ofReal b ≤ x.val}
+  let A : Set Ray := {x | ENNReal.ofReal a ≤ x.val}
   have hB_meas : MeasurableSet B :=
-    (isOpen_lt continuous_const continuous_subtype_val).measurableSet
+    (isOpen_lt continuous_const continuous_subtypeVal).measurableSet
   have hint_B' : IntegrableOn f B' (paretoRayMeasure α) :=
     integrableOn_sq_paretoRayMeasure_Ici hα hb
   have hint_B : IntegrableOn f B (paretoRayMeasure α) :=
@@ -485,7 +496,7 @@ theorem setIntegral_sq_paretoRayMeasure_Icc {α a b : ℝ} (hα : 2 < α) (ha : 
   have hA_eq : S ∪ B = A := by
     ext x; simp only [S, B, A, mem_union, mem_ofPred_eq]
     exact ⟨fun h ↦ h.elim And.left fun hlt ↦ (ENNReal.ofReal_le_ofReal hab).trans hlt.le,
-      fun hax ↦ (le_or_gt x.1 (ENNReal.ofReal b)).imp (fun hxb ↦ ⟨hax, hxb⟩) id⟩
+      fun hax ↦ (le_or_gt x.val (ENNReal.ofReal b)).imp (fun hxb ↦ ⟨hax, hxb⟩) id⟩
   have hB'_eq : B ∪ {realToIoiENNReal b} = B' := by
     ext x; simp only [B, B', mem_union, mem_ofPred_eq, mem_singleton_iff, Subtype.ext_iff,
       realToIoiENNReal_of_pos hb]
@@ -508,23 +519,23 @@ theorem setIntegral_sq_paretoRayMeasure_Icc {α a b : ℝ} (hα : 2 < α) (ha : 
 
 /-- Exact second-moment `lintegral` of `paretoRayMeasure α` on `[a, b]` (`2 < α`, `0 < a ≤ b`). -/
 theorem setLIntegral_sq_paretoRayMeasure_Icc {α a b : ℝ} (hα : 2 < α) (ha : 0 < a) (hab : a ≤ b) :
-    ∫⁻ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.1 ∧ x.1 ≤ ENNReal.ofReal b},
-        ENNReal.ofReal (x.1.toReal ^ 2) ∂paretoRayMeasure α =
+    ∫⁻ x in {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal a ≤ x.val ∧ x.val ≤ ENNReal.ofReal b},
+        ENNReal.ofReal (x.val.toReal ^ 2) ∂paretoRayMeasure α =
       ENNReal.ofReal (α / (α - 2) * (a ^ (2 - α) - b ^ (2 - α))) := by
   rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_sq_paretoRayMeasure_Icc ha hab)
     (ae_of_all _ fun _ ↦ sq_nonneg _), setIntegral_sq_paretoRayMeasure_Icc hα ha hab]
 
 /-- Specialization of `setLIntegral_sq_paretoRayMeasure_Ici` at `α = 3`, `a = 1`. -/
 theorem setLIntegral_sq_paretoRayMeasure_Ici_three_one :
-    ∫⁻ x in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1},
-        ENNReal.ofReal (x.1.toReal ^ 2) ∂paretoRayMeasure 3 = 3 := by
+    ∫⁻ x in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val},
+        ENNReal.ofReal (x.val.toReal ^ 2) ∂paretoRayMeasure 3 = 3 := by
   have h := setLIntegral_sq_paretoRayMeasure_Ici (α := 3) (a := 1) (by norm_num) one_pos
   rw [ENNReal.ofReal_one] at h; rw [h]; norm_num
 
 /-- Specialization of `setIntegral_sq_paretoRayMeasure_Ici` at `α = 3`, `a = 1`. -/
 theorem setIntegral_sq_paretoRayMeasure_Ici_three_one :
-    ∫ x in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.1},
-        x.1.toReal ^ 2 ∂paretoRayMeasure 3 = 3 := by
+    ∫ x in {x : Set.Ioi (0 : ℝ≥0∞) | (1 : ℝ≥0∞) ≤ x.val},
+        x.val.toReal ^ 2 ∂paretoRayMeasure 3 = 3 := by
   have h := setIntegral_sq_paretoRayMeasure_Ici (α := 3) (a := 1) (by norm_num) one_pos
   rw [ENNReal.ofReal_one] at h; rw [h]; norm_num
 
@@ -548,15 +559,16 @@ theorem exists_Ioo_realToIoiENNReal_measure_eq_zero
   have : IsFiniteMeasure ν :=
     ⟨by rw [Measure.restrict_apply_univ]; exact (isCompact_Ici_Ioi_ennreal _).measure_lt_top⟩
   have hdisj : Pairwise (Function.onFun Disjoint fun r : Set.Ioo a₁ b ↦
-      ({realToIoiENNReal r.1} : Set Ray)) := fun r₁ r₂ hne ↦
+      ({realToIoiENNReal r.val} : Set Ray)) := fun r₁ r₂ hne ↦
     Set.disjoint_singleton.mpr fun heq ↦ hne <| Subtype.ext <| by
-      have hval := congrArg (fun x : Ray ↦ x.1.toReal) heq
-      simpa [toReal_val_realToIoiENNReal_of_pos (ha₁_pos.trans r₁.2.1),
-        toReal_val_realToIoiENNReal_of_pos (ha₁_pos.trans r₂.2.1)] using hval
-  have hcnt_sub : {r : Set.Ioo a₁ b | 0 < ν {realToIoiENNReal r.1}}.Countable :=
+      have hval := congrArg (fun x : Ray ↦ x.val.toReal) heq
+      simpa [toReal_val_realToIoiENNReal_of_pos (ha₁_pos.trans r₁.property.1),
+        toReal_val_realToIoiENNReal_of_pos (ha₁_pos.trans r₂.property.1)] using hval
+  have hcnt_sub : {r : Set.Ioo a₁ b | 0 < ν {realToIoiENNReal r.val}}.Countable :=
     Measure.countable_meas_pos_of_disjoint_iUnion (fun _ ↦ MeasurableSet.singleton _) hdisj
   by_contra hnot; push Not at hnot
-  have himg : Subtype.val '' {r : Set.Ioo a₁ b | 0 < ν {realToIoiENNReal r.1}} = Set.Ioo a₁ b := by
+  have himg : Subtype.val '' {r : Set.Ioo a₁ b | 0 < ν {realToIoiENNReal r.val}} =
+      Set.Ioo a₁ b := by
     ext r; simp only [mem_image, mem_ofPred_eq, Subtype.exists]
     refine ⟨fun ⟨_, hr, _, h⟩ ↦ h ▸ hr, fun hr ↦ ⟨r, hr, ?_, rfl⟩⟩
     have hmem : realToIoiENNReal r ∈ S := by
@@ -570,27 +582,27 @@ theorem exists_Ioo_realToIoiENNReal_measure_eq_zero
   exact (Cardinal.Real.Ioo_countable_iff.mp (himg ▸ hcnt_sub.image Subtype.val)).not_gt ha₁_lt
 
 private lemma exists_pos_lower_bound_of_compactlySupported (f : C_c(Ray, ℝ)) :
-    ∃ a : ℝ, 0 < a ∧ ∀ x : Ray, x.1 < ENNReal.ofReal a → f x = 0 := by
+    ∃ a : ℝ, 0 < a ∧ ∀ x : Ray, x.val < ENNReal.ofReal a → f x = 0 := by
   let K : Set ℝ≥0∞ := Subtype.val '' tsupport f
-  have hK_comp : IsCompact K := f.hasCompactSupport.image continuous_subtype_val
+  have hK_comp : IsCompact K := f.hasCompactSupport.image continuous_subtypeVal
   by_cases hKne : K.Nonempty
   · obtain ⟨_, ⟨x₀, _, rfl⟩, hm_lb⟩ := hK_comp.exists_isLeast hKne
-    rcases eq_or_ne x₀.1 ⊤ with htop | hne
+    rcases eq_or_ne x₀.val ⊤ with htop | hne
     · refine ⟨1, one_pos, fun x hx ↦ image_eq_zero_of_notMem_tsupport fun hmem ↦ ?_⟩
-      have hle : x₀.1 ≤ x.1 := hm_lb ⟨x, hmem, rfl⟩
+      have hle : x₀.val ≤ x.val := hm_lb ⟨x, hmem, rfl⟩
       rw [htop, top_le_iff] at hle; rw [hle] at hx; exact not_top_lt hx
-    · have hm_pos : 0 < x₀.1.toReal := ENNReal.toReal_pos x₀.2.ne' hne
-      refine ⟨x₀.1.toReal / 2, half_pos hm_pos,
+    · have hm_pos : 0 < x₀.val.toReal := ENNReal.toReal_pos x₀.property.ne' hne
+      refine ⟨x₀.val.toReal / 2, half_pos hm_pos,
         fun x hx ↦ image_eq_zero_of_notMem_tsupport fun hmem ↦ ?_⟩
-      have hlt : ENNReal.ofReal (x₀.1.toReal / 2) < x₀.1 := by
+      have hlt : ENNReal.ofReal (x₀.val.toReal / 2) < x₀.val := by
         conv_rhs => rw [← ENNReal.ofReal_toReal hne]
         exact (ENNReal.ofReal_lt_ofReal_iff hm_pos).mpr (half_lt_self hm_pos)
       exact not_lt_of_ge (hm_lb ⟨x, hmem, rfl⟩) (hx.trans hlt)
   · exact ⟨1, one_pos, fun x _ ↦ image_eq_zero_of_notMem_tsupport fun hmem ↦
-      hKne ⟨x.1, x, hmem, rfl⟩⟩
+      hKne ⟨x.val, x, hmem, rfl⟩⟩
 
 private lemma exists_threshold_near_top (f : C_c(Ray, ℝ)) {ε : ℝ} (hε : 0 < ε) (a : ℝ) :
-    ∃ M₀ : ℝ, a < M₀ ∧ 0 < M₀ ∧ ∀ x : Ray, ENNReal.ofReal M₀ ≤ x.1 →
+    ∃ M₀ : ℝ, a < M₀ ∧ 0 < M₀ ∧ ∀ x : Ray, ENNReal.ofReal M₀ ≤ x.val →
       |f x - f ⟨⊤, WithTop.top_pos⟩| < ε := by
   have hcont : {x : Ray | |f x - f ⟨⊤, WithTop.top_pos⟩| < ε} ∈ 𝓝 (⟨⊤, WithTop.top_pos⟩ : Ray) :=
     Filter.mem_of_superset (f.continuous.continuousAt.preimage_mem_nhds
@@ -610,11 +622,11 @@ private lemma exists_threshold_near_top (f : C_c(Ray, ℝ)) {ε : ℝ} (hε : 0 
     (lt_of_lt_of_le (lt_add_one b.toReal) (le_max_right _ _))).trans_le hx
 
 private lemma exists_subinterval_index {r : ℕ → ℝ} (hr_mono : ∀ j, r j < r (j + 1)) :
-    ∀ m : ℕ, ∀ x : Ray, ENNReal.ofReal (r 0) ≤ x.1 → x.1 < ENNReal.ofReal (r m) →
-      ∃ j < m, ENNReal.ofReal (r j) ≤ x.1 ∧ x.1 < ENNReal.ofReal (r (j + 1))
+    ∀ m : ℕ, ∀ x : Ray, ENNReal.ofReal (r 0) ≤ x.val → x.val < ENNReal.ofReal (r m) →
+      ∃ j < m, ENNReal.ofReal (r j) ≤ x.val ∧ x.val < ENNReal.ofReal (r (j + 1))
   | 0, _, h0, hm => absurd (h0.trans_lt hm) (lt_irrefl _)
   | k + 1, x, h0, hm => by
-    by_cases hxk : x.1 < ENNReal.ofReal (r k)
+    by_cases hxk : x.val < ENNReal.ofReal (r k)
     · obtain ⟨j, hj, h1, h2⟩ := exists_subinterval_index hr_mono k x h0 hxk
       exact ⟨j, Nat.lt_succ_of_lt hj, h1, h2⟩
     · exact ⟨k, Nat.lt_succ_self k, not_lt.mp hxk, hm⟩
@@ -678,20 +690,20 @@ private lemma exists_null_grid (γ : LocallyFiniteMeasure Ray) {a M₀ δ : ℝ}
 private lemma exists_step_approx_of_compactlySupported
     (γ : LocallyFiniteMeasure Ray) (f : C_c(Ray, ℝ)) {a a₀ ε' : ℝ} (ha_pos : 0 < a)
     (ha₀_pos : 0 < a₀) (ha₀_hi : a₀ < a / 2)
-    (hf_zero : ∀ x : Ray, x.1 < ENNReal.ofReal a → f x = 0) (hε'_pos : 0 < ε') :
+    (hf_zero : ∀ x : Ray, x.val < ENNReal.ofReal a → f x = 0) (hε'_pos : 0 < ε') :
     ∃ (m : ℕ) (r : ℕ → ℝ) (g : Ray → ℝ),
       (∀ j, 0 < r j ∧ (γ : Measure Ray) {realToIoiENNReal (r j)} = 0) ∧
       (∀ μ : LocallyFiniteMeasure Ray,
         |∫ x, f x ∂(μ : Measure Ray) - ∫ x, g x ∂(μ : Measure Ray)| ≤
-          (μ : Measure Ray).real {x : Ray | ENNReal.ofReal a₀ ≤ x.1} * ε') ∧
+          (μ : Measure Ray).real {x : Ray | ENNReal.ofReal a₀ ≤ x.val} * ε') ∧
       (∀ μ : LocallyFiniteMeasure Ray,
         ∫ x, g x ∂(μ : Measure Ray) =
-          (μ : Measure Ray).real {x : Ray | ENNReal.ofReal (r 0) ≤ x.1} * f ⟨⊤, WithTop.top_pos⟩ +
+          (μ : Measure Ray).real {x : Ray | ENNReal.ofReal (r 0) ≤ x.val} * f ⟨⊤, WithTop.top_pos⟩ +
             ∑ j ∈ Finset.range m,
-              ((μ : Measure Ray).real {x : Ray | ENNReal.ofReal (r j) ≤ x.1} -
-                (μ : Measure Ray).real {x : Ray | ENNReal.ofReal (r (j + 1)) ≤ x.1}) *
+              ((μ : Measure Ray).real {x : Ray | ENNReal.ofReal (r j) ≤ x.val} -
+                (μ : Measure Ray).real {x : Ray | ENNReal.ofReal (r (j + 1)) ≤ x.val}) *
                 (f (realToIoiENNReal (r j)) - f ⟨⊤, WithTop.top_pos⟩)) := by
-  let U : ℝ → Set Ray := fun t ↦ {x | ENNReal.ofReal t ≤ x.1}
+  let U : ℝ → Set Ray := fun t ↦ {x | ENNReal.ofReal t ≤ x.val}
   have hU_comp {t : ℝ} (ht : 0 < t) : IsCompact (U t) := by
     have heq : U t = {x : Ray | realToIoiENNReal t ≤ x} := by
       ext x; simp [U, realToIoiENNReal_of_pos ht, ← Subtype.coe_le_coe]
@@ -767,26 +779,26 @@ private lemma exists_step_approx_of_compactlySupported
         have hg_eq : g x = f (realToIoiENNReal (r j₀)) := by
           dsimp only [g]; rw [indicator_of_mem hx0, hsum_eq]; ring
         rw [hg_eq]
-        have hx_ne : x.1 ≠ ⊤ := ((not_le.mp hxm).trans_le le_top).ne_top
-        have hx_eq : realToIoiENNReal x.1.toReal = x := Subtype.ext <| by
-          rw [realToIoiENNReal_of_pos (ENNReal.toReal_pos x.2.ne' hx_ne)]
+        have hx_ne : x.val ≠ ⊤ := ((not_le.mp hxm).trans_le le_top).ne_top
+        have hx_eq : realToIoiENNReal x.val.toReal = x := Subtype.ext <| by
+          rw [realToIoiENNReal_of_pos (ENNReal.toReal_pos x.property.ne' hx_ne)]
           exact ENNReal.ofReal_toReal hx_ne
-        have hlo_t : r j₀ ≤ x.1.toReal := by
+        have hlo_t : r j₀ ≤ x.val.toReal := by
           rw [← ENNReal.toReal_ofReal (hr_pos j₀).le]; exact ENNReal.toReal_mono hx_ne hxj₀_lo
-        have hhi_t : x.1.toReal < r (j₀ + 1) := by
+        have hhi_t : x.val.toReal < r (j₀ + 1) := by
           rw [← ENNReal.toReal_ofReal (hr_pos (j₀ + 1)).le]
           exact ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top hxj₀_hi
         have hrj₀_mem : r j₀ ∈ Set.Icc (a / 2) (M₀ + 2) :=
           ⟨hr0_lo.le.trans (hr_mono.monotone (Nat.zero_le j₀)),
             (hr_mono.monotone hj₀_lt.le).trans hrm_hi.le⟩
-        have ht_mem : x.1.toReal ∈ Set.Icc (a / 2) (M₀ + 2) :=
+        have ht_mem : x.val.toReal ∈ Set.Icc (a / 2) (M₀ + 2) :=
           ⟨hrj₀_mem.1.trans hlo_t, hhi_t.le.trans ((hr_mono.monotone hj₀_lt).trans hrm_hi.le)⟩
-        have hdist : dist x.1.toReal (r j₀) < δ := by
+        have hdist : dist x.val.toReal (r j₀) < δ := by
           rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr hlo_t)]
           exact (sub_lt_sub_right hhi_t _).trans (hr_mesh j₀)
-        rw [← hx_eq]; exact (Real.dist_eq _ _ ▸ huc x.1.toReal ht_mem (r j₀) hrj₀_mem hdist).le
+        rw [← hx_eq]; exact (Real.dist_eq _ _ ▸ huc x.val.toReal ht_mem (r j₀) hrj₀_mem hdist).le
     · rw [indicator_of_notMem hx0]
-      have hx_lt_a : x.1 < ENNReal.ofReal a :=
+      have hx_lt_a : x.val < ENNReal.ofReal a :=
         (not_le.mp hx0).trans_le (ENNReal.ofReal_le_ofReal hr0_hi.le)
       have hg_zero : g x = 0 := by
         dsimp only [g]; rw [indicator_of_notMem hx0, zero_add]
@@ -822,9 +834,9 @@ theorem tendsto_Ioi_ennreal_of_forall_Ici {ι : Type*} {l : Filter ι}
     {γ : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))}
     (h_Ici : ∀ r : ℝ, 0 < r → (γ : Measure (Set.Ioi (0 : ℝ≥0∞))) {realToIoiENNReal r} = 0 →
       Tendsto (fun i ↦ (γs i : Measure (Set.Ioi (0 : ℝ≥0∞))).real
-        {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.1}) l
+        {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.val}) l
         (𝓝 ((γ : Measure (Set.Ioi (0 : ℝ≥0∞))).real
-          {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.1}))) :
+          {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.val}))) :
     Tendsto γs l (𝓝 γ) := by
   rw [tendsto_iff_forall_integral_tendsto]; intro f
   obtain ⟨a, ha_pos, hf_zero⟩ := exists_pos_lower_bound_of_compactlySupported f
@@ -832,7 +844,7 @@ theorem tendsto_Ioi_ennreal_of_forall_Ici {ι : Type*} {l : Filter ι}
     exists_Ioo_realToIoiENNReal_measure_eq_zero γ (a := a / 4) (b := a / 2)
       (by positivity) (by linarith)
   have ha₀_pos : 0 < a₀ := (by positivity : 0 < a / 4).trans ha₀_lo
-  let U₀ : Set Ray := {x | ENNReal.ofReal a₀ ≤ x.1}
+  let U₀ : Set Ray := {x | ENNReal.ofReal a₀ ≤ x.val}
   let C : ℝ := (γ : Measure Ray).real U₀ + 1
   have hC_pos : 0 < C := by
     dsimp only [C]; linarith [measureReal_nonneg (μ := (γ : Measure Ray)) (s := U₀)]
@@ -879,14 +891,14 @@ theorem tendsto_Ioi_ennreal_of_forall_measure_Ici {ι : Type*} {l : Filter ι}
     {γ : LocallyFiniteMeasure (Set.Ioi (0 : ℝ≥0∞))}
     (h_Ici : ∀ r : ℝ, 0 < r → (γ : Measure (Set.Ioi (0 : ℝ≥0∞))) {realToIoiENNReal r} = 0 →
       Tendsto (fun i ↦ (γs i : Measure (Set.Ioi (0 : ℝ≥0∞)))
-        {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.1}) l
+        {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.val}) l
         (𝓝 ((γ : Measure (Set.Ioi (0 : ℝ≥0∞)))
-          {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.1}))) :
+          {x : Set.Ioi (0 : ℝ≥0∞) | ENNReal.ofReal r ≤ x.val}))) :
     Tendsto γs l (𝓝 γ) := by
   refine tendsto_Ioi_ennreal_of_forall_Ici fun r hr hγr ↦ ?_
-  have heq : {x : Ray | ENNReal.ofReal r ≤ x.1} = {x : Ray | realToIoiENNReal r ≤ x} := by
+  have heq : {x : Ray | ENNReal.ofReal r ≤ x.val} = {x : Ray | realToIoiENNReal r ≤ x} := by
     ext x; simp [realToIoiENNReal_of_pos hr, ← Subtype.coe_le_coe]
-  have hfin : (γ : Measure Ray) {x : Ray | ENNReal.ofReal r ≤ x.1} ≠ ∞ :=
+  have hfin : (γ : Measure Ray) {x : Ray | ENNReal.ofReal r ≤ x.val} ≠ ∞ :=
     heq ▸ (isCompact_Ici_Ioi_ennreal (realToIoiENNReal r)).measure_lt_top.ne
   exact (ENNReal.tendsto_toReal hfin).comp (h_Ici r hr hγr)
 

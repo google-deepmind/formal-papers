@@ -32,6 +32,11 @@ backward and forward eigenvalue identities.
   `KimuraDrift.kimuraForwardOp_eigenAlpha`: classical backward and forward eigenvalue identities
   $\mathcal{K}^* \eta_j = -\lambda_j \eta_j$ on $[0, 1]$ and
   $\mathcal{K} \alpha_j = \lambda_j \alpha_j$ on $(0, 1)$.
+
+## References
+
+* Chenghua Duan, Chun Liu, Xingye Yue, *The Cumulative Distribution Function Based Method for
+  Random Drift Model*, arXiv:2310.17117 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

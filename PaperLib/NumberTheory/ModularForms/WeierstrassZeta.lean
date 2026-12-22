@@ -7,6 +7,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
 
 /-!
 # The Odd Jacobi Theta Function, Legendre's Relation, and Completed Weierstrass $\zeta^*$
@@ -39,6 +40,11 @@ and simple-pole orders of $\zeta$ and $\zeta^*$.
   `PeriodPair.meromorphicAt_weierstrassZeta`,
   `PeriodPair.meromorphicOrderAt_weierstrassZeta_of_mem_lattice`: Laurent expansions around $0$,
   meromorphicity on $\mathbb{C}$, and simple-pole order $-1$ at every lattice point.
+
+## References
+
+* Claudia Alfes-Neumann, Jens Funke, Michael Mertens, Eugenia Rosu, *On Jacobi--Weierstrass mock
+  modular forms*, arXiv:2303.01445 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -704,42 +710,6 @@ theorem orientedArea_ne_zero (L : PeriodPair) : L.orientedArea ≠ 0 := by
   apply L.im_ω₁_div_ω₂_ne_zero
   rw [hdiv, h0, zero_div]
 
-/-- Homogeneity of the Weierstrass $\zeta$-function under lattice rescaling by
-$c \in \mathbb{C}^\times$: $\zeta_{c L}(c z) = c^{-1} \zeta_L(z)$. -/
-@[simp]
-theorem weierstrassZeta_smul (L : PeriodPair) (c : ℂˣ) (z : ℂ) :
-    (c • L).weierstrassZeta ((c : ℂ) * z) = (c : ℂ)⁻¹ * L.weierstrassZeta z := by
-  have hc : (c : ℂ) ≠ 0 := c.ne_zero
-  have h := (L.hasSum_weierstrassZeta z).mul_left (c : ℂ)⁻¹
-  rw [← (L.latticeSMulEquiv c).toEquiv.symm.hasSum_iff] at h
-  refine ((c • L).hasSum_weierstrassZeta ((c : ℂ) * z)).unique (h.congr_fun fun l ↦ ?_)
-  set l₀ : L.lattice := (L.latticeSMulEquiv c).toEquiv.symm l
-  have hl : (l : ℂ) = (c : ℂ) * l₀ := by
-    have heq : l = L.latticeSMulEquiv c l₀ := by simp [l₀]
-    rw [heq, L.coe_latticeSMulEquiv]
-  change 1 / ((c : ℂ) * z - (l : ℂ)) + 1 / (l : ℂ) + ((c : ℂ) * z) / (l : ℂ) ^ 2 =
-    (c : ℂ)⁻¹ * (1 / (z - (l₀ : ℂ)) + 1 / (l₀ : ℂ) + z / (l₀ : ℂ) ^ 2)
-  rw [hl]
-  by_cases hl0 : (l₀ : ℂ) = 0
-  · simp only [hl0, mul_zero, sub_zero, div_zero, zero_pow two_ne_zero, add_zero]
-    field_simp [hc]
-  · by_cases hzl : z = (l₀ : ℂ)
-    · rw [hzl]
-      simp only [sub_self, div_zero, zero_add]
-      field_simp [hc, hl0]
-    · have hsub : z - (l₀ : ℂ) ≠ 0 := sub_ne_zero.mpr hzl
-      have hcsub : (c : ℂ) * z - (c : ℂ) * (l₀ : ℂ) ≠ 0 := by
-        rw [← mul_sub]
-        exact mul_ne_zero hc hsub
-      field_simp [hc, hl0, hsub, hcsub]
-
-/-- Homogeneity of quasi-periods under lattice rescaling by $c \in \mathbb{C}^\times$:
-$\eta_{c L}(c l) = c^{-1} \eta_L(l)$. -/
-@[simp]
-theorem quasiPeriod_smul (L : PeriodPair) (c : ℂˣ) (l : L.lattice) :
-    (c • L).quasiPeriod (L.latticeSMulEquiv c l) = (c : ℂ)⁻¹ * L.quasiPeriod l := by
-  rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, coe_latticeSMulEquiv, weierstrassZeta_smul]
-
 /-- **Legendre's quasi-period relation** for an arbitrary positively oriented period pair
 $L = (\omega_1, \omega_2)$ ($\mathrm{Im}(\overline{\omega_2}\,\omega_1) > 0$):
 $\eta(\omega_2)\,\omega_1 - \eta(\omega_1)\,\omega_2 = 2\pi i$. -/
@@ -761,7 +731,7 @@ theorem legendre_relation (L : PeriodPair) (hL : 0 < L.orientedArea) :
       _ = (u • τ.periodPair).weierstrassZeta ((u : ℂ) * (1 : ℂ)) := by
           rw [hLP, hu, mul_one]
       _ = L.ω₂⁻¹ * τ.periodPair.weierstrassZeta 1 := by
-          rw [weierstrassZeta_smul, hu]
+          rw [weierstrassZeta_smul, hu, div_eq_inv_mul]
       _ = L.ω₂⁻¹ * τ.periodPair.quasiPeriod ⟨1, τ.one_mem_lattice_periodPair⟩ := by
           rw [τ.periodPair.weierstrassZeta_coe ⟨1, τ.one_mem_lattice_periodPair⟩]
   have hη₁ : L.quasiPeriod ⟨L.ω₁, L.ω₁_mem_lattice⟩ =
@@ -771,7 +741,7 @@ theorem legendre_relation (L : PeriodPair) (hL : 0 < L.orientedArea) :
       _ = (u • τ.periodPair).weierstrassZeta ((u : ℂ) * (τ : ℂ)) := by
           rw [hLP, hu]; congr 1; simp [τ, mul_div_cancel₀ _ L.ω₂_ne_zero]
       _ = L.ω₂⁻¹ * τ.periodPair.weierstrassZeta τ := by
-          rw [weierstrassZeta_smul, hu]
+          rw [weierstrassZeta_smul, hu, div_eq_inv_mul]
       _ = L.ω₂⁻¹ * τ.periodPair.quasiPeriod ⟨τ, τ.coe_mem_lattice_periodPair⟩ := by
           rw [τ.periodPair.weierstrassZeta_coe ⟨τ, τ.coe_mem_lattice_periodPair⟩]
   have hleg := UpperHalfPlane.legendre_relation τ
@@ -848,7 +818,7 @@ any lattice point $l \in L$, $\zeta^*_L(z + l) = \zeta^*_L(z)$. -/
 theorem weierstrassZetaStar_add_coe (L : PeriodPair) (hL : 0 < L.orientedArea) (z : ℂ)
     (l : L.lattice) :
     L.weierstrassZetaStar (z + l) = L.weierstrassZetaStar z := by
-  obtain ⟨m, n, hmn⟩ := PeriodPair.mem_lattice.mp l.2
+  obtain ⟨m, n, hmn⟩ := PeriodPair.mem_lattice.mp l.property
   have hη : L.quasiPeriod l =
       m * L.quasiPeriod ⟨L.ω₁, L.ω₁_mem_lattice⟩ +
         n * L.quasiPeriod ⟨L.ω₂, L.ω₂_mem_lattice⟩ :=
@@ -1014,7 +984,7 @@ theorem exists_pos_norm_le_of_ne_zero (L : PeriodPair) :
   obtain ⟨r, hr_pos, hball⟩ := Metric.mem_nhds_iff.mp (L.compl_lattice_sdiff_singleton_mem_nhds 0)
   refine ⟨r, hr_pos, fun l hl ↦ not_lt.mp fun hlt ↦ ?_⟩
   have hmem : (l : ℂ) ∈ Metric.ball (0 : ℂ) r := by simpa using hlt
-  exact hball hmem ⟨l.2, hl⟩
+  exact hball hmem ⟨l.property, hl⟩
 
 private lemma analyticAt_weierstrassZeta_except_zero_zero (L : PeriodPair) :
     AnalyticAt ℂ
@@ -1153,30 +1123,8 @@ theorem analyticAt_weierstrassZeta_of_notMem_lattice (L : PeriodPair) {z : ℂ}
 /-- The Weierstrass $\zeta$-function is meromorphic at every point $z \in \mathbb{C}$. -/
 @[fun_prop]
 theorem meromorphicAt_weierstrassZeta (L : PeriodPair) (z : ℂ) :
-    MeromorphicAt L.weierstrassZeta z := by
-  by_cases hz : z ∈ L.lattice
-  · let B : ℂ → ℂ := fun w ↦
-      ∑' l : L.lattice, if (l : ℂ) = 0 then (0 : ℂ) else 1 / (w - l) + 1 / l + w / l ^ 2
-    have hB_sub : AnalyticAt ℂ (fun w ↦ B (w - z) + L.quasiPeriod ⟨z, hz⟩) z :=
-      ((L.analyticAt_weierstrassZeta_except_zero_zero).comp_of_eq
-        (analyticAt_id.sub analyticAt_const) (sub_self z)).add analyticAt_const
-    have hmero : MeromorphicAt (fun w ↦ 1 / (w - z) + (B (w - z) + L.quasiPeriod ⟨z, hz⟩)) z := by
-      have h1 : MeromorphicAt (fun w : ℂ ↦ 1 / (w - z)) z := by fun_prop
-      exact h1.add hB_sub.meromorphicAt
-    refine hmero.congr ?_
-    filter_upwards [self_mem_nhdsWithin] with w _
-    have hBeq : B (w - z) = L.weierstrassZeta (w - z) - 1 / (w - z) :=
-      (UpperHalfPlane.weierstrassZeta_except_zero_eq L (w - z)).symm
-    have hshift : L.weierstrassZeta w = L.weierstrassZeta (w - z) + L.quasiPeriod ⟨z, hz⟩ :=
-      eq_add_of_sub_eq (L.weierstrassZeta_sub_coe w ⟨z, hz⟩).symm
-    rw [hBeq, hshift]
-    ring
-  · exact (L.analyticAt_weierstrassZeta_of_notMem_lattice hz).meromorphicAt
-
-/-- The Weierstrass $\zeta$-function is meromorphic on $\mathbb{C}$. -/
-@[fun_prop]
-theorem meromorphic_weierstrassZeta (L : PeriodPair) : Meromorphic L.weierstrassZeta :=
-  L.meromorphicAt_weierstrassZeta
+    MeromorphicAt L.weierstrassZeta z :=
+  L.meromorphic_weierstrassZeta z
 
 /-- At every lattice point $\omega \in L$, the Weierstrass $\zeta$-function has a simple pole
 (`meromorphicOrderAt L.weierstrassZeta ω = -1`). -/

@@ -58,6 +58,11 @@ finite-dimensional real inner product spaces.
   `Discrepancy.exists_three_vector_balancing_witness`,
   `Discrepancy.exists_unbounded_norm_counterexample`: sharpness, non-vacuity, and hypothesis
   necessity witnesses.
+
+## References
+
+* Imre Bárány, Jeck Lim, *Balancing games on unbounded sets*, arXiv:2512.03273 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,7 +86,7 @@ private lemma exists_mem_Icc_sum_smul_eq_card_filter_lt
   let F : Finset ι := s.filter fun i ↦ |α₀ i| < 1
   have hF_sub : F ⊆ s := Finset.filter_subset _ s
   have hcardF : Module.finrank ℝ E < F.card := by convert hcard
-  have hnot_li : ¬ LinearIndependent ℝ (fun i : F ↦ v i.1) := by
+  have hnot_li : ¬ LinearIndependent ℝ (fun i : F ↦ v i.val) := by
     intro hli
     have hle : Fintype.card F ≤ Module.finrank ℝ E := hli.fintype_card_le_finrank
     rw [Fintype.card_coe] at hle
@@ -91,14 +96,15 @@ private lemma exists_mem_Icc_sum_smul_eq_card_filter_lt
   have hc_sum_F : ∑ i ∈ F, c i • v i = 0 := by
     rw [← Finset.sum_coe_sort F]
     refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans hg_sum
-    simp [c, i.2]
+    simp [c, i.property]
   have hc_sum_s : ∑ i ∈ s, c i • v i = 0 := by
     rw [← Finset.sum_subset hF_sub]
     · exact hc_sum_F
     · intro i _ hiF
       simp [c, hiF]
   let S : Finset ι := F.filter fun i ↦ c i ≠ 0
-  have hS_ne : S.Nonempty := ⟨i₀.1, Finset.mem_filter.mpr ⟨i₀.2, by simp [c, i₀.2, hi₀]⟩⟩
+  have hS_ne : S.Nonempty :=
+      ⟨i₀.val, Finset.mem_filter.mpr ⟨i₀.property, by simp [c, i₀.property, hi₀]⟩⟩
   let step : ι → ℝ := fun i ↦ if 0 < c i then (1 - α₀ i) / c i else (-1 - α₀ i) / c i
   have hstep_pos : ∀ i ∈ S, 0 < step i := by
     intro i hiS

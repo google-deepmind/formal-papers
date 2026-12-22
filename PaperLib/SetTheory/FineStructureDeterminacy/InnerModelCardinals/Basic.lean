@@ -127,7 +127,7 @@ theorem IsClassDefinable.of_eq (i j : Fin n) : M.IsClassDefinable n (fun xs ↦ 
 
 /-- Set membership between two free variables is class-definable. -/
 theorem IsClassDefinable.of_mem (i j : Fin n) :
-    M.IsClassDefinable n (fun xs ↦ (xs i).1 ∈ (xs j).1) :=
+    M.IsClassDefinable n (fun xs ↦ (xs i).val ∈ (xs j).val) :=
   ⟨(fvar (Sum.inr i)).bdMem (fvar (Sum.inr j)),
     fun _ ↦ by simp [Formula.Realize, Term.realize_bdMem]⟩
 
@@ -138,7 +138,7 @@ theorem IsClassDefinable.of_const_eq (i : Fin n) (c : M) :
 
 /-- Membership of a free variable in a class parameter `c : M` is class-definable. -/
 theorem IsClassDefinable.of_mem_const (i : Fin n) (c : M) :
-    M.IsClassDefinable n (fun xs ↦ (xs i).1 ∈ c.1) :=
+    M.IsClassDefinable n (fun xs ↦ (xs i).val ∈ c.val) :=
   ⟨(fvar (Sum.inr i)).bdMem (fvar (Sum.inl c)),
     fun _ ↦ by simp [Formula.Realize, Term.realize_bdMem]⟩
 
@@ -198,7 +198,7 @@ end IsClassDefinableOps
 Comprehension remains in `M`. -/
 theorem IsClassDefinable.sep_mem {M : ZFClass.{u}} (hM : M.IsTransitiveClass)
     (hcomp : M.SatisfiesComprehension) {a : ZFSet.{u}} (ha : a ∈ M)
-    {P : ZFSet.{u} → Prop} (hP : M.IsClassDefinable 1 (fun xs ↦ P (xs 0).1)) : a.sep P ∈ M := by
+    {P : ZFSet.{u} → Prop} (hP : M.IsClassDefinable 1 (fun xs ↦ P (xs 0).val)) : a.sep P ∈ M := by
   obtain ⟨φ, hφ⟩ := hP
   have hEq : a.sep P = a.sep (fun z ↦ ∃ hz : z ∈ M, φ.Realize (Sum.elim id ![⟨z, hz⟩])) := by
     ext z; simp only [ZFSet.mem_sep]
@@ -211,8 +211,8 @@ Replacement belongs to `M`. -/
 theorem IsClassDefinable.replacement {M : ZFClass.{u}} (hrep : M.SatisfiesReplacement)
     {a : ZFSet.{u}} (ha : a ∈ M) {P : M → M → Prop}
     (hP : M.IsClassDefinable 2 (fun xs ↦ P (xs 0) (xs 1)))
-    (huniq : ∀ x : M, x.1 ∈ a → ∃! y : M, P x y) :
-    ∃ b ∈ M, ∀ z : ZFSet.{u}, z ∈ b ↔ ∃ hz : z ∈ M, ∃ x : M, x.1 ∈ a ∧ P x ⟨z, hz⟩ := by
+    (huniq : ∀ x : M, x.val ∈ a → ∃! y : M, P x y) :
+    ∃ b ∈ M, ∀ z : ZFSet.{u}, z ∈ b ↔ ∃ hz : z ∈ M, ∃ x : M, x.val ∈ a ∧ P x ⟨z, hz⟩ := by
   obtain ⟨φ, hφ⟩ := hP
   have h1 : ∀ x y : M, P x y ↔ φ.Realize (Sum.elim id ![x, y]) := fun x y ↦ hφ ![x, y]
   obtain ⟨b, hbM, hb⟩ := hrep a ha φ (fun x hx ↦ by simpa only [← h1] using huniq x hx)
@@ -221,14 +221,14 @@ theorem IsClassDefinable.replacement {M : ZFClass.{u}} (hrep : M.SatisfiesReplac
 
 /-- Subset inclusion `x ⊆ y` is class-definable over any transitive class `M`. -/
 theorem isClassDefinable_sub {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 2 (fun xs ↦ (xs 0).1 ⊆ (xs 1).1) :=
+    M.IsClassDefinable 2 (fun xs ↦ (xs 0).val ⊆ (xs 1).val) :=
   IsClassDefinable.congr
-    (fun xs ↦ ⟨fun h _ ha ↦ h ha, fun h z hz ↦ h ⟨z, hM.mem_of_mem (xs 0).2 hz⟩ hz⟩)
+    (fun xs ↦ ⟨fun h _ ha ↦ h ha, fun h z hz ↦ h ⟨z, hM.mem_of_mem (xs 0).property hz⟩ hz⟩)
     (IsClassDefinable.all ((IsClassDefinable.of_mem 0 1).imp (IsClassDefinable.of_mem 0 2)))
 
 /-- The unordered-pair graph `z = {x, y}` is class-definable over any transitive class `M`. -/
 theorem isClassDefinable_isUpair {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 3 (fun xs ↦ (xs 2).1 = {(xs 0).1, (xs 1).1}) :=
+    M.IsClassDefinable 3 (fun xs ↦ (xs 2).val = {(xs 0).val, (xs 1).val}) :=
   IsClassDefinable.congr (fun xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h ↦ ⟨⟨by simp [h], by simp [h]⟩, fun a ha ↦ by
@@ -236,7 +236,7 @@ theorem isClassDefinable_isUpair {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
         exact ha.imp Subtype.ext Subtype.ext⟩,
       fun ⟨⟨h0, h1⟩, ha⟩ ↦ ZFSet.ext fun z ↦ by
         simp only [ZFSet.mem_insert_iff, ZFSet.mem_singleton]
-        exact ⟨fun hz ↦ (ha ⟨z, hM.mem_of_mem (xs 2).2 hz⟩ hz).imp (congrArg Subtype.val)
+        exact ⟨fun hz ↦ (ha ⟨z, hM.mem_of_mem (xs 2).property hz⟩ hz).imp (congrArg Subtype.val)
             (congrArg Subtype.val), fun h ↦ h.elim (· ▸ h0) (· ▸ h1)⟩⟩)
     (((IsClassDefinable.of_mem 0 2).and (IsClassDefinable.of_mem 1 2)).and
       (IsClassDefinable.all ((IsClassDefinable.of_mem 0 3).imp
@@ -245,11 +245,11 @@ theorem isClassDefinable_isUpair {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
 /-- The Kuratowski ordered-pair graph `z = pair x y` is class-definable over any transitive
 class `M`. -/
 theorem isClassDefinable_isPair {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 3 (fun xs ↦ (xs 2).1 = ZFSet.pair (xs 0).1 (xs 1).1) :=
+    M.IsClassDefinable 3 (fun xs ↦ (xs 2).val = ZFSet.pair (xs 0).val (xs 1).val) :=
   IsClassDefinable.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    refine ⟨fun h ↦ ⟨⟨{(xs 0).1}, hM.mem_of_mem (xs 2).2 (h ▸ ZFSet.mem_insert _ _)⟩,
-      ⟨{(xs 0).1, (xs 1).1}, hM.mem_of_mem (xs 2).2
+    refine ⟨fun h ↦ ⟨⟨{(xs 0).val}, hM.mem_of_mem (xs 2).property (h ▸ ZFSet.mem_insert _ _)⟩,
+      ⟨{(xs 0).val, (xs 1).val}, hM.mem_of_mem (xs 2).property
         (h ▸ ZFSet.mem_insert_of_mem _ (ZFSet.mem_singleton.mpr rfl))⟩, ⟨by ext; simp, rfl⟩, h⟩,
       fun ⟨_, _, ⟨hs, hq⟩, hp⟩ ↦ by rw [hp, hs, hq, ZFSet.pair]; congr 1; ext; simp⟩)
     (IsClassDefinable.ex (IsClassDefinable.ex
@@ -259,9 +259,9 @@ theorem isClassDefinable_isPair {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
 
 /-- Ordered-pair membership `pair x y ∈ z` is class-definable over any transitive class `M`. -/
 theorem isClassDefinable_pairMem {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 3 (fun xs ↦ ZFSet.pair (xs 0).1 (xs 1).1 ∈ (xs 2).1) :=
+    M.IsClassDefinable 3 (fun xs ↦ ZFSet.pair (xs 0).val (xs 1).val ∈ (xs 2).val) :=
   IsClassDefinable.congr
-    (fun xs ↦ ⟨fun h ↦ ⟨⟨_, hM.mem_of_mem (xs 2).2 h⟩, h, rfl⟩, fun ⟨_, hp, e⟩ ↦ e ▸ hp⟩)
+    (fun xs ↦ ⟨fun h ↦ ⟨⟨_, hM.mem_of_mem (xs 2).property h⟩, h, rfl⟩, fun ⟨_, hp, e⟩ ↦ e ▸ hp⟩)
     (IsClassDefinable.ex ((IsClassDefinable.of_mem 0 3).and
       ((isClassDefinable_isPair hM).relabel ![1, 2, 0])))
 
@@ -269,20 +269,20 @@ theorem isClassDefinable_pairMem {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
 class-definable over any transitive class `M`. -/
 theorem isClassDefinable_pairMem_const {M : ZFClass.{u}} (hM : M.IsTransitiveClass) {n : ℕ}
     (c : M) (i j : Fin n) :
-    M.IsClassDefinable n (fun xs ↦ ZFSet.pair (xs i).1 (xs j).1 ∈ c.1) :=
+    M.IsClassDefinable n (fun xs ↦ ZFSet.pair (xs i).val (xs j).val ∈ c.val) :=
   (((isClassDefinable_pairMem hM).relabel ![1, 2, 0]).fix c).relabel ![i, j]
 
 /-- The insertion graph `z = insert x y` is class-definable over any transitive class `M`. -/
 theorem isClassDefinable_isInsert {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 3 (fun xs ↦ (xs 2).1 = insert (xs 0).1 (xs 1).1) :=
+    M.IsClassDefinable 3 (fun xs ↦ (xs 2).val = insert (xs 0).val (xs 1).val) :=
   IsClassDefinable.congr (fun xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun h ↦ ⟨⟨by simp [h], fun a ha ↦ by simp [h, ha]⟩, fun a ha ↦ by
         rw [h, ZFSet.mem_insert_iff] at ha; exact ha.imp Subtype.ext id⟩,
       fun ⟨⟨h0, h1⟩, h2⟩ ↦ ZFSet.ext fun z ↦ by
         rw [ZFSet.mem_insert_iff]
-        exact ⟨fun hz ↦ (h2 ⟨z, hM.mem_of_mem (xs 2).2 hz⟩ hz).imp (congrArg Subtype.val) id,
-          fun h ↦ h.elim (· ▸ h0) fun hz ↦ h1 ⟨z, hM.mem_of_mem (xs 1).2 hz⟩ hz⟩⟩)
+        exact ⟨fun hz ↦ (h2 ⟨z, hM.mem_of_mem (xs 2).property hz⟩ hz).imp (congrArg Subtype.val) id,
+          fun h ↦ h.elim (· ▸ h0) fun hz ↦ h1 ⟨z, hM.mem_of_mem (xs 1).property hz⟩ hz⟩⟩)
     (((IsClassDefinable.of_mem 0 2).and
       (IsClassDefinable.all ((IsClassDefinable.of_mem 0 2).imp (IsClassDefinable.of_mem 0 3)))).and
       (IsClassDefinable.all ((IsClassDefinable.of_mem 0 3).imp
@@ -291,20 +291,20 @@ theorem isClassDefinable_isInsert {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
 /-- The set-theoretic function predicate `ZFSet.IsFunc x y f` is class-definable over any
 transitive class `M`. -/
 theorem isClassDefinable_isFunc {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 3 (fun xs ↦ ZFSet.IsFunc (xs 0).1 (xs 1).1 (xs 2).1) :=
+    M.IsClassDefinable 3 (fun xs ↦ ZFSet.IsFunc (xs 0).val (xs 1).val (xs 2).val) :=
   IsClassDefinable.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     refine ⟨fun ⟨hsub, hfun⟩ ↦ ⟨fun p hp ↦ let ⟨a, ha, b, hb, hEq⟩ := ZFSet.mem_prod.mp (hsub hp)
-        ⟨⟨a, hM.mem_of_mem (xs 0).2 ha⟩, ha, ⟨b, hM.mem_of_mem (xs 1).2 hb⟩, hb, hEq⟩,
-      fun a ha ↦ let ⟨b, hpb, hu⟩ := hfun a.1 ha
+        ⟨⟨a, hM.mem_of_mem (xs 0).property ha⟩, ha, ⟨b, hM.mem_of_mem (xs 1).property hb⟩, hb, hEq⟩,
+      fun a ha ↦ let ⟨b, hpb, hu⟩ := hfun a.val ha
         let hb := (ZFSet.pair_mem_prod.mp (hsub hpb)).2
-        ⟨⟨b, hM.mem_of_mem (xs 1).2 hb⟩, hb, hpb, fun c _ hpc ↦ Subtype.ext (hu c.1 hpc)⟩⟩,
+        ⟨⟨b, hM.mem_of_mem (xs 1).property hb⟩, hb, hpb, fun c _ hpc ↦ Subtype.ext (hu c.val hpc)⟩⟩,
       fun ⟨hsub, hfun⟩ ↦ ⟨fun p hp ↦
-        let ⟨a, ha, b, hb, hEq⟩ := hsub ⟨p, hM.mem_of_mem (xs 2).2 hp⟩ hp
+        let ⟨a, ha, b, hb, hEq⟩ := hsub ⟨p, hM.mem_of_mem (xs 2).property hp⟩ hp
         (show p = _ from hEq) ▸ ZFSet.pair_mem_prod.mpr ⟨ha, hb⟩,
-      fun a ha ↦ let ⟨b, _, hpb, hu⟩ := hfun ⟨a, hM.mem_of_mem (xs 0).2 ha⟩ ha
-        ⟨b.1, hpb, fun c hpc ↦
-          let ⟨_, _, c', hc', hEq⟩ := hsub ⟨_, hM.mem_of_mem (xs 2).2 hpc⟩ hpc
+      fun a ha ↦ let ⟨b, _, hpb, hu⟩ := hfun ⟨a, hM.mem_of_mem (xs 0).property ha⟩ ha
+        ⟨b.val, hpb, fun c hpc ↦
+          let ⟨_, _, c', hc', hEq⟩ := hsub ⟨_, hM.mem_of_mem (xs 2).property hpc⟩ hpc
           (ZFSet.pair_injective hEq).2.trans
             (congrArg Subtype.val (hu c' hc' ((ZFSet.pair_injective hEq).2 ▸ hpc)))⟩⟩⟩)
     ((IsClassDefinable.all ((IsClassDefinable.of_mem 0 3).imp
@@ -321,16 +321,16 @@ theorem isClassDefinable_isFunc {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
 /-- The von Neumann ordinal predicate `ZFSet.IsOrdinal` is class-definable over any transitive
 class `M`. -/
 theorem isClassDefinable_isOrd {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 1 (fun xs ↦ (xs 0).1.IsOrdinal) :=
+    M.IsClassDefinable 1 (fun xs ↦ (xs 0).val.IsOrdinal) :=
   IsClassDefinable.congr (fun xs ↦ by
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
       ZFSet.isOrdinal_iff_forall_mem_isTransitive]
     exact ⟨fun ⟨htr, hm⟩ ↦ ⟨fun _ hu _ hv ↦ htr.mem_trans hv hu,
-        fun u hu _ hv _ hw ↦ (hm u.1 hu).mem_trans hw hv⟩,
-      fun ⟨h1, h2⟩ ↦ ⟨fun {y} hy {z} hz ↦ h1 ⟨y, hM.mem_of_mem (xs 0).2 hy⟩ hy
-          ⟨z, hM.mem_of_mem (hM.mem_of_mem (xs 0).2 hy) hz⟩ hz,
+        fun u hu _ hv _ hw ↦ (hm u.val hu).mem_trans hw hv⟩,
+      fun ⟨h1, h2⟩ ↦ ⟨fun {y} hy {z} hz ↦ h1 ⟨y, hM.mem_of_mem (xs 0).property hy⟩ hy
+          ⟨z, hM.mem_of_mem (hM.mem_of_mem (xs 0).property hy) hz⟩ hz,
         fun u hu {y} hy {z} hz ↦
-          let huM := hM.mem_of_mem (xs 0).2 hu; let hyM := hM.mem_of_mem huM hy
+          let huM := hM.mem_of_mem (xs 0).property hu; let hyM := hM.mem_of_mem huM hy
           h2 ⟨u, huM⟩ hu ⟨y, hyM⟩ hy ⟨z, hM.mem_of_mem hyM hz⟩ hz⟩⟩)
     ((IsClassDefinable.all ((IsClassDefinable.of_mem 0 1).imp
         (IsClassDefinable.all ((IsClassDefinable.of_mem 0 1).imp
@@ -370,10 +370,11 @@ theorem not_isZFInjection_singleton_empty (f : ZFSet.{u}) :
 theorem card_le_of_isZFInjection {x y f : ZFSet.{u}} (hf : IsZFInjection x y f) :
     x.card ≤ y.card := by
   classical
-  have hex : ∀ a : x, ∃ b : y, pair a.1 b.1 ∈ f := fun a ↦
-    let ⟨b, hp, _⟩ := hf.1.2 a.1 a.2; ⟨⟨b, (pair_mem_prod.mp (hf.1.1 hp)).2⟩, hp⟩
+  have hex : ∀ a : x, ∃ b : y, pair a.val b.val ∈ f := fun a ↦
+    let ⟨b, hp, _⟩ := hf.1.2 a.val a.property; ⟨⟨b, (pair_mem_prod.mp (hf.1.1 hp)).2⟩, hp⟩
   let g : x → y := fun a ↦ Classical.choose (hex a)
-  have hg : Function.Injective g := fun a₁ a₂ h ↦ Subtype.ext <| hf.2 a₁.1 a₁.2 a₂.1 a₂.2 (g a₁).1
+  have hg : Function.Injective g :=
+      fun a₁ a₂ h ↦ Subtype.ext <| hf.2 a₁.val a₁.property a₂.val a₂.property (g a₁).val
     (Classical.choose_spec (hex a₁)) (h ▸ Classical.choose_spec (hex a₂))
   rw [← Cardinal.lift_le.{u + 1}, ← cardinalMk_coe_sort, ← cardinalMk_coe_sort]
   exact Cardinal.mk_le_of_injective hg
@@ -407,13 +408,13 @@ theorem not_isZFBijection_empty_singleton (f : ZFSet.{u}) :
 theorem card_eq_of_isZFBijection {x y f : ZFSet.{u}} (hf : IsZFBijection x y f) :
     x.card = y.card := by
   classical
-  have hex : ∀ a : x, ∃ b : y, pair a.1 b.1 ∈ f := fun a ↦
-    let ⟨b, hp, _⟩ := hf.1.2 a.1 a.2; ⟨⟨b, (pair_mem_prod.mp (hf.1.1 hp)).2⟩, hp⟩
+  have hex : ∀ a : x, ∃ b : y, pair a.val b.val ∈ f := fun a ↦
+    let ⟨b, hp, _⟩ := hf.1.2 a.val a.property; ⟨⟨b, (pair_mem_prod.mp (hf.1.1 hp)).2⟩, hp⟩
   let g : x → y := fun a ↦ Classical.choose (hex a)
   have hbij : Function.Bijective g :=
-    ⟨fun a₁ a₂ h ↦ Subtype.ext <| hf.2.1 a₁.1 a₁.2 a₂.1 a₂.2 (g a₁).1
+    ⟨fun a₁ a₂ h ↦ Subtype.ext <| hf.2.1 a₁.val a₁.property a₂.val a₂.property (g a₁).val
         (Classical.choose_spec (hex a₁)) (h ▸ Classical.choose_spec (hex a₂)),
-     fun b ↦ let ⟨a, ha, hp⟩ := hf.2.2 b.1 b.2
+     fun b ↦ let ⟨a, ha, hp⟩ := hf.2.2 b.val b.property
         ⟨⟨a, ha⟩, Subtype.ext ((hf.1.2 a ha).unique (Classical.choose_spec (hex ⟨a, ha⟩)) hp)⟩⟩
   have hmk := Cardinal.mk_congr (Equiv.ofBijective g hbij)
   rw [cardinalMk_coe_sort, cardinalMk_coe_sort] at hmk; exact Cardinal.lift_inj.mp hmk
@@ -553,14 +554,14 @@ namespace ZFClass
 /-- The set-theoretic injection predicate `ZFSet.IsZFInjection` is class-definable over any
 transitive class `M`. -/
 theorem isClassDefinable_isZFInjection {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 3 (fun xs ↦ ZFSet.IsZFInjection (xs 0).1 (xs 1).1 (xs 2).1) :=
+    M.IsClassDefinable 3 (fun xs ↦ ZFSet.IsZFInjection (xs 0).val (xs 1).val (xs 2).val) :=
   IsClassDefinable.congr (fun xs ↦ by
     simp only [ZFSet.isZFInjection_iff]
     exact and_congr_right fun _ ↦
-      ⟨fun h a₁ ha₁ a₂ ha₂ b hb₁ hb₂ ↦ Subtype.ext (h a₁.1 ha₁ a₂.1 ha₂ b.1 hb₁ hb₂),
+      ⟨fun h a₁ ha₁ a₂ ha₂ b hb₁ hb₂ ↦ Subtype.ext (h a₁.val ha₁ a₂.val ha₂ b.val hb₁ hb₂),
        fun h a₁ ha₁ a₂ ha₂ b hb₁ hb₂ ↦ congrArg Subtype.val
-        (h ⟨a₁, hM.mem_of_mem (xs 0).2 ha₁⟩ ha₁ ⟨a₂, hM.mem_of_mem (xs 0).2 ha₂⟩ ha₂
-          ⟨b, ZFSet.pair_right_mem hM (hM.mem_of_mem (xs 2).2 hb₁)⟩ hb₁ hb₂)⟩)
+        (h ⟨a₁, hM.mem_of_mem (xs 0).property ha₁⟩ ha₁ ⟨a₂, hM.mem_of_mem (xs 0).property ha₂⟩ ha₂
+          ⟨b, ZFSet.pair_right_mem hM (hM.mem_of_mem (xs 2).property hb₁)⟩ hb₁ hb₂)⟩)
     ((isClassDefinable_isFunc hM).and
       (IsClassDefinable.all ((IsClassDefinable.of_mem 0 1).imp
       (IsClassDefinable.all ((IsClassDefinable.of_mem 0 2).imp
@@ -571,17 +572,19 @@ theorem isClassDefinable_isZFInjection {M : ZFClass.{u}} (hM : M.IsTransitiveCla
 /-- The ordinal order-isomorphism predicate `ZFSet.IsZFOrdRelIso` is class-definable over any
 transitive class `M`. -/
 theorem isClassDefinable_isZFOrdRelIso {M : ZFClass.{u}} (hM : M.IsTransitiveClass) :
-    M.IsClassDefinable 4 (fun xs ↦ ZFSet.IsZFOrdRelIso (xs 0).1 (xs 1).1 (xs 2).1 (xs 3).1) :=
+    M.IsClassDefinable 4 (fun xs ↦ ZFSet.IsZFOrdRelIso (xs 0).val (xs 1).val (xs 2).val
+        (xs 3).val) :=
   IsClassDefinable.congr (fun xs ↦ by
     simp only [ZFSet.isZFOrdRelIso_iff, and_assoc]
     exact and_congr_right fun _ ↦ and_congr_right fun _ ↦ and_congr
-      ⟨fun h v hv ↦ let ⟨u, hu, hp⟩ := h v.1 hv; ⟨⟨u, hM.mem_of_mem (xs 1).2 hu⟩, hu, hp⟩,
-       fun h v hv ↦ let ⟨u, hu, hp⟩ := h ⟨v, hM.mem_of_mem (xs 2).2 hv⟩ hv; ⟨u.1, hu, hp⟩⟩
+      ⟨fun h v hv ↦ let ⟨u, hu, hp⟩ := h v.val hv; ⟨⟨u, hM.mem_of_mem (xs 1).property hu⟩, hu, hp⟩,
+       fun h v hv ↦ let ⟨u, hu, hp⟩ := h ⟨v, hM.mem_of_mem (xs 2).property hv⟩ hv; ⟨u.val, hu, hp⟩⟩
       ⟨fun h u₁ hu₁ u₂ hu₂ v₁ hv₁ v₂ hv₂ hp₁ hp₂ ↦
-        h u₁.1 hu₁ u₂.1 hu₂ v₁.1 hv₁ v₂.1 hv₂ hp₁ hp₂,
+        h u₁.val hu₁ u₂.val hu₂ v₁.val hv₁ v₂.val hv₂ hp₁ hp₂,
        fun h u₁ hu₁ u₂ hu₂ v₁ hv₁ v₂ hv₂ hp₁ hp₂ ↦
-        h ⟨u₁, hM.mem_of_mem (xs 1).2 hu₁⟩ hu₁ ⟨u₂, hM.mem_of_mem (xs 1).2 hu₂⟩ hu₂
-          ⟨v₁, hM.mem_of_mem (xs 2).2 hv₁⟩ hv₁ ⟨v₂, hM.mem_of_mem (xs 2).2 hv₂⟩ hv₂ hp₁ hp₂⟩)
+        h ⟨u₁, hM.mem_of_mem (xs 1).property hu₁⟩ hu₁ ⟨u₂, hM.mem_of_mem (xs 1).property hu₂⟩ hu₂
+          ⟨v₁, hM.mem_of_mem (xs 2).property hv₁⟩ hv₁ ⟨v₂, hM.mem_of_mem
+              (xs 2).property hv₂⟩ hv₂ hp₁ hp₂⟩)
     ((((isClassDefinable_isOrd hM).relabel ![1]).and
       ((isClassDefinable_isFunc hM).relabel ![1, 2, 0])).and
       ((IsClassDefinable.all ((IsClassDefinable.of_mem 0 3).imp
@@ -667,12 +670,12 @@ private lemma mem_rankSlice_iff_exists_subset {M : ZFClass.{u}} (hM : M.IsTransi
 private lemma rankSlice_mem_of_isZFModel {M : ZFClass.{u}} (hZF : M.IsZFModel)
     (hord : ∀ α : Ordinal.{u}, α.toZFSet ∈ M) (α : Ordinal.{u}) : rankSlice M α ∈ M := by
   let htr := hZF.isTransitiveClass; let hrud := hZF.isRudimentaryClosed
-  let isRSeq : (Fin 2 → M) → Prop := fun xs ↦ (xs 0).1.IsOrdinal ∧
-    (∀ p : M, p.1 ∈ (xs 1).1 → ∃ β v : M, β.1 ∈ (xs 0).1 ∧ p.1 = ZFSet.pair β.1 v.1) ∧
-    (∀ β : M, β.1 ∈ (xs 0).1 → ∃ v : M, ZFSet.pair β.1 v.1 ∈ (xs 1).1 ∧
-      ∀ w : M, ZFSet.pair β.1 w.1 ∈ (xs 1).1 → w = v) ∧
-    (∀ β v : M, β.1 ∈ (xs 0).1 → ZFSet.pair β.1 v.1 ∈ (xs 1).1 → ∀ z : M, z.1 ∈ v.1 ↔
-      ∃ γ w : M, γ.1 ∈ β.1 ∧ ZFSet.pair γ.1 w.1 ∈ (xs 1).1 ∧ z.1 ⊆ w.1)
+  let isRSeq : (Fin 2 → M) → Prop := fun xs ↦ (xs 0).val.IsOrdinal ∧
+    (∀ p : M, p.val ∈ (xs 1).val → ∃ β v : M, β.val ∈ (xs 0).val ∧ p.val = ZFSet.pair β.val v.val) ∧
+    (∀ β : M, β.val ∈ (xs 0).val → ∃ v : M, ZFSet.pair β.val v.val ∈ (xs 1).val ∧
+      ∀ w : M, ZFSet.pair β.val w.val ∈ (xs 1).val → w = v) ∧
+    (∀ β v : M, β.val ∈ (xs 0).val → ZFSet.pair β.val v.val ∈ (xs 1).val → ∀ z : M, z.val ∈ v.val ↔
+      ∃ γ w : M, γ.val ∈ β.val ∧ ZFSet.pair γ.val w.val ∈ (xs 1).val ∧ z.val ⊆ w.val)
   have hdefRSeq : M.IsClassDefinable 2 isRSeq :=
     IsClassDefinable.congr (fun xs ↦ by
       simp only [isRSeq, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -692,14 +695,14 @@ private lemma rankSlice_mem_of_isZFModel {M : ZFClass.{u}} (hZF : M.IsZFModel)
         (((isClassDefinable_pairMem htr).relabel ![1, 0, 6]).and
           ((isClassDefinable_sub htr).relabel ![2, 0])))))))))
   have hsound : ∀ (δ : Ordinal.{u}) (F : M), isRSeq ![⟨δ.toZFSet, hord δ⟩, F] →
-      ∀ β < δ, ∀ v : M, ZFSet.pair β.toZFSet v.1 ∈ F.1 → v.1 = rankSlice M β := by
+      ∀ β < δ, ∀ v : M, ZFSet.pair β.toZFSet v.val ∈ F.val → v.val = rankSlice M β := by
     intro δ F ⟨_, _, htot, hrec⟩ β
     induction β using WellFoundedLT.induction with
     | ind β ih =>
       intro hβδ v hp
       have hiff := hrec ⟨_, hord β⟩ v (Ordinal.toZFSet_mem_toZFSet_iff.mpr hβδ) hp
       ext z; refine ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
-      · have hzM := htr.mem_of_mem v.2 hz
+      · have hzM := htr.mem_of_mem v.property hz
         obtain ⟨g, w, hg, hwp, hzw⟩ := (hiff ⟨z, hzM⟩).mp hz
         obtain ⟨γ, hγβ, hgEq⟩ := Ordinal.mem_toZFSet_iff.mp hg
         exact (mem_rankSlice_iff_exists_subset htr hzM).mpr
@@ -709,19 +712,19 @@ private lemma rankSlice_mem_of_isZFModel {M : ZFClass.{u}} (hZF : M.IsZFModel)
         obtain ⟨w, hwp, _⟩ := htot ⟨_, hord γ⟩ (Ordinal.toZFSet_mem_toZFSet_iff.mpr (hγβ.trans hβδ))
         exact (hiff ⟨z, hzM⟩).mpr ⟨⟨_, hord γ⟩, w, Ordinal.toZFSet_mem_toZFSet_iff.mpr hγβ, hwp,
           (ih γ hγβ (hγβ.trans hβδ) w hwp).symm ▸ hzw⟩
-  have hmkRSeq : ∀ (δ : Ordinal.{u}) (F : M), (∀ p, p ∈ F.1 ↔ ∃ β < δ, p = ZFSet.pair β.toZFSet
+  have hmkRSeq : ∀ (δ : Ordinal.{u}) (F : M), (∀ p, p ∈ F.val ↔ ∃ β < δ, p = ZFSet.pair β.toZFSet
       (rankSlice M β)) → (∀ β < δ, rankSlice M β ∈ M) → isRSeq ![⟨δ.toZFSet, hord δ⟩, F] := by
     intro δ F hFm hrm
-    refine ⟨ZFSet.isOrdinal_toZFSet δ, fun p hp ↦ let ⟨γ, hγ, hEq⟩ := (hFm p.1).mp hp
+    refine ⟨ZFSet.isOrdinal_toZFSet δ, fun p hp ↦ let ⟨γ, hγ, hEq⟩ := (hFm p.val).mp hp
         ⟨⟨_, hord γ⟩, ⟨_, hrm γ hγ⟩, Ordinal.toZFSet_mem_toZFSet_iff.mpr hγ, hEq⟩,
       fun β hβ ↦ let ⟨γ, hγ, hγEq⟩ := Ordinal.mem_toZFSet_iff.mp hβ
         ⟨⟨_, hrm γ hγ⟩, hγEq ▸ (hFm _).mpr ⟨γ, hγ, rfl⟩, fun w hw ↦ Subtype.ext <|
           let ⟨_, _, hEq⟩ := (hFm _).mp hw; let ⟨h1, h2⟩ := ZFSet.pair_injective hEq
-          (show w.1 = _ from h2.trans
+          (show w.val = _ from h2.trans
             (congrArg (rankSlice M) (Ordinal.toZFSet_injective (hγEq.trans h1)).symm))⟩,
       fun β v _ hp z ↦ ?_⟩
     obtain ⟨γ, hγ, hEq⟩ := (hFm _).mp hp; obtain ⟨h1, h2⟩ := ZFSet.pair_injective hEq
-    rw [h2, mem_rankSlice_iff_exists_subset htr z.2]
+    rw [h2, mem_rankSlice_iff_exists_subset htr z.property]
     exact ⟨fun ⟨ξ, hξγ, hsub⟩ ↦ ⟨⟨_, hord ξ⟩, ⟨_, hrm ξ (hξγ.trans hγ)⟩,
         h1.symm ▸ Ordinal.toZFSet_mem_toZFSet_iff.mpr hξγ, (hFm _).mpr ⟨ξ, hξγ.trans hγ, rfl⟩,
         hsub⟩,
@@ -745,8 +748,10 @@ private lemma rankSlice_mem_of_isZFModel {M : ZFClass.{u}} (hZF : M.IsZFModel)
       have hvec : ∀ (a b c : M) (xs : Fin 2 → M),
           Matrix.vecCons c (Matrix.vecCons b (Matrix.vecCons a xs)) ∘ ![0, 1] = ![c, b] :=
         fun _ _ _ _ ↦ funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩)
-      have hdefP : M.IsClassDefinable 2 (fun xs ↦ ∃ v F d : M, (xs 1).1 = ZFSet.pair (xs 0).1 v.1 ∧
-          d.1 = insert (xs 0).1 (xs 0).1 ∧ isRSeq ![d, F] ∧ ZFSet.pair (xs 0).1 v.1 ∈ F.1) :=
+      have hdefP : M.IsClassDefinable 2 (fun xs ↦ ∃ v F d : M, (xs 1).val =
+          ZFSet.pair (xs 0).val v.val ∧
+          d.val = insert (xs 0).val (xs 0).val ∧ isRSeq ![d, F] ∧
+              ZFSet.pair (xs 0).val v.val ∈ F.val) :=
         IsClassDefinable.congr (fun xs ↦ by
           simp only [hvec, Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
             Matrix.cons_val]) <|
@@ -755,9 +760,10 @@ private lemma rankSlice_mem_of_isZFModel {M : ZFClass.{u}} (hZF : M.IsZFModel)
           (((isClassDefinable_isInsert htr).relabel ![3, 3, 0]).and
             ((hdefRSeq.relabel ![0, 1]).and
               ((isClassDefinable_pairMem htr).relabel ![3, 2, 1]))))))
-      have hstepV : ∀ x : M, x.1 ∈ η.toZFSet → ∀ v : M,
-          (∃ F d : M, d.1 = insert x.1 x.1 ∧ isRSeq ![d, F] ∧ ZFSet.pair x.1 v.1 ∈ F.1) ↔
-          ∃ β < η, x.1 = β.toZFSet ∧ v.1 = rankSlice M β := fun x hx v ↦ by
+      have hstepV : ∀ x : M, x.val ∈ η.toZFSet → ∀ v : M,
+          (∃ F d : M, d.val = insert x.val x.val ∧ isRSeq ![d, F] ∧
+              ZFSet.pair x.val v.val ∈ F.val) ↔
+          ∃ β < η, x.val = β.toZFSet ∧ v.val = rankSlice M β := fun x hx v ↦ by
         obtain ⟨β, hβη, hxEq⟩ := Ordinal.mem_toZFSet_iff.mp hx
         refine ⟨fun ⟨F, d, hd, hF, hp⟩ ↦ ⟨β, hβη, hxEq.symm, hsound (β + 1) F
           ((Subtype.ext (by dsimp only; rw [hd, ← hxEq, Ordinal.toZFSet_add_one]) :
@@ -768,12 +774,12 @@ private lemma rankSlice_mem_of_isZFModel {M : ZFClass.{u}} (hZF : M.IsZFModel)
         exact ⟨⟨F, hFM⟩, ⟨_, hord (β + 1)⟩, by dsimp only; rw [← hxEq, Ordinal.toZFSet_add_one],
           hmkRSeq (β + 1) ⟨F, hFM⟩ hF (fun ξ hξ ↦ (ih ξ (hξ.trans (hη.succ_lt hβη))).1),
           (hF _).mpr ⟨β, lt_add_one β, by rw [← hxEq, hv]⟩⟩
-      have huniq : ∀ x : M, x.1 ∈ η.toZFSet → ∃! y : M, ∃ v F d : M,
-          y.1 = ZFSet.pair x.1 v.1 ∧ d.1 = insert x.1 x.1 ∧ isRSeq ![d, F] ∧
-          ZFSet.pair x.1 v.1 ∈ F.1 := fun x hx ↦ by
+      have huniq : ∀ x : M, x.val ∈ η.toZFSet → ∃! y : M, ∃ v F d : M,
+          y.val = ZFSet.pair x.val v.val ∧ d.val = insert x.val x.val ∧ isRSeq ![d, F] ∧
+          ZFSet.pair x.val v.val ∈ F.val := fun x hx ↦ by
         obtain ⟨β, hβη, hxEq⟩ := Ordinal.mem_toZFSet_iff.mp hx
         obtain ⟨F, d, hd⟩ := (hstepV x hx ⟨_, (ih β hβη).1⟩).mpr ⟨β, hβη, hxEq.symm, rfl⟩
-        refine ⟨⟨_, hrud.pair_mem x.2 (ih β hβη).1⟩, ⟨⟨_, (ih β hβη).1⟩, F, d, rfl, hd⟩,
+        refine ⟨⟨_, hrud.pair_mem x.property (ih β hβη).1⟩, ⟨⟨_, (ih β hβη).1⟩, F, d, rfl, hd⟩,
           fun y ⟨v, F', d', hy, hd'⟩ ↦ ?_⟩
         obtain ⟨γ, _, hγEq, hvEq⟩ := (hstepV x hx v).mp ⟨F', d', hd'⟩
         exact Subtype.ext (by
@@ -788,7 +794,7 @@ private lemma rankSlice_mem_of_isZFModel {M : ZFClass.{u}} (hZF : M.IsZFModel)
         exact ⟨hp ▸ hrud.pair_mem (hord β) (ih β hβη).1, ⟨_, hord β⟩,
           Ordinal.toZFSet_mem_toZFSet_iff.mpr hβη, ⟨_, (ih β hβη).1⟩, F, d, hp, hd⟩
       have hrankEq : rankSlice M η = R.sUnion.sUnion.sUnion.sep
-          (fun z ↦ ∃ x v : M, ZFSet.pair x.1 v.1 ∈ R ∧ z ∈ v.1) := by
+          (fun z ↦ ∃ x v : M, ZFSet.pair x.val v.val ∈ R ∧ z ∈ v.val) := by
         ext z; rw [mem_rankSlice_iff, ZFSet.mem_vonNeumann, hη.lt_iff_nonempty_Ioo, ZFSet.mem_sep]
         refine ⟨fun ⟨⟨β, hrz, hβη⟩, hzM⟩ ↦ ?_, fun ⟨_, _, _, hp, hzv⟩ ↦
           let ⟨β, hβη, hEq⟩ := (hRiff _).mp hp
@@ -912,8 +918,8 @@ theorem IsInnerModelZFC.zfComp_mem {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     exact ⟨fun ⟨a, b, c, hp, h1, h2⟩ ↦ let h1' := ZFSet.pair_mem_prod.mp (hf h1)
       ⟨⟨a, htr.mem_of_mem hAM h1'.1⟩, ⟨b, htr.mem_of_mem hBM h1'.2⟩,
-        ⟨c, ZFSet.pair_right_mem htr (hp ▸ (xs 0).2)⟩, hp, h1, h2⟩,
-      fun ⟨a, b, c, hp, h1, h2⟩ ↦ ⟨a.1, b.1, c.1, hp, h1, h2⟩⟩) <|
+        ⟨c, ZFSet.pair_right_mem htr (hp ▸ (xs 0).property)⟩, hp, h1, h2⟩,
+      fun ⟨a, b, c, hp, h1, h2⟩ ↦ ⟨a.val, b.val, c.val, hp, h1, h2⟩⟩) <|
     IsClassDefinable.ex (IsClassDefinable.ex (IsClassDefinable.ex
       (((isClassDefinable_isPair htr).relabel ![2, 0, 3]).and
       ((isClassDefinable_pairMem_const htr ⟨f, hfM⟩ 2 1).and
@@ -927,9 +933,9 @@ theorem IsInnerModelZFC.zfInv_mem {M : ZFClass.{u}} (hM : M.IsInnerModelZFC)
   let htr := hM.isInnerModel.isTransitiveClass
   refine (IsClassDefinable.congr (fun xs ↦ by
     simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    exact ⟨fun ⟨b, a, hp, h1⟩ ↦ ⟨⟨b, ZFSet.pair_left_mem htr (hp ▸ (xs 0).2)⟩,
-      ⟨a, ZFSet.pair_right_mem htr (hp ▸ (xs 0).2)⟩, hp, h1⟩,
-      fun ⟨b, a, hp, h1⟩ ↦ ⟨b.1, a.1, hp, h1⟩⟩) <|
+    exact ⟨fun ⟨b, a, hp, h1⟩ ↦ ⟨⟨b, ZFSet.pair_left_mem htr (hp ▸ (xs 0).property)⟩,
+      ⟨a, ZFSet.pair_right_mem htr (hp ▸ (xs 0).property)⟩, hp, h1⟩,
+      fun ⟨b, a, hp, h1⟩ ↦ ⟨b.val, a.val, hp, h1⟩⟩) <|
     IsClassDefinable.ex (IsClassDefinable.ex (((isClassDefinable_isPair htr).relabel ![1, 0, 2]).and
       (isClassDefinable_pairMem_const htr ⟨f, hfM⟩ 0 1)))).sep_mem htr
     hM.isInnerModel.satisfiesComprehension (hM.isInnerModel.isRudimentaryClosed.prod_mem hBM hAM)

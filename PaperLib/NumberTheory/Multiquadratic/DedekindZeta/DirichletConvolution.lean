@@ -5,7 +5,7 @@ public import Mathlib.NumberTheory.LSeries.Convolution
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.NormCoeff
 
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
-import TauCeti.NumberTheory.LSeries.ZetaMul
+import TauCeti.NumberTheory.LSeries.Zeta.Mul
 import TauCeti.NumberTheory.Multiquadratic.ResidueDegree
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Quadratic.DedekindZeta
@@ -48,17 +48,17 @@ private lemma prod_quadFieldChar_partition {K : Type*} [Field K] [NumberField K]
     (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
     (A : {F : IntermediateField ℚ K // finrank ℚ F = 2} → M) :
     ∃ s0 s1 sm1 : Finset {F : IntermediateField ℚ K // finrank ℚ F = 2},
-      (∀ F ∈ s0, quadFieldChar F.2 p = 0) ∧
-      (∀ F ∈ s1, quadFieldChar F.2 p = 1) ∧
-      (∀ F ∈ sm1, quadFieldChar F.2 p = -1) ∧
+      (∀ F ∈ s0, quadFieldChar F.property p = 0) ∧
+      (∀ F ∈ s1, quadFieldChar F.property p = 1) ∧
+      (∀ F ∈ sm1, quadFieldChar F.property p = -1) ∧
       s1.card = (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard - 1 ∧
       sm1.card = (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard * (Q.inertiaDeg ℤ - 1) ∧
       (∏ F, A F) = (∏ F ∈ s0, A F) * ((∏ F ∈ s1, A F) * (∏ F ∈ sm1, A F)) := by
   classical
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
-  let s0 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = 0)
-  let s1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = 1)
-  let sm1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.2 p = -1)
+  let s0 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = 0)
+  let s1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = 1)
+  let sm1 := Finset.univ.filter (fun F : Φ ↦ quadFieldChar F.property p = -1)
   have hs_disj01 : Disjoint s0 s1 := Finset.disjoint_left.mpr fun F h0 h1 ↦ by
     simp only [s0, s1, Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
     rw [h0] at h1; norm_num at h1
@@ -71,7 +71,7 @@ private lemma prod_quadFieldChar_partition {K : Type*} [Field K] [NumberField K]
   have huniv : (Finset.univ : Finset Φ) = s0 ∪ (s1 ∪ sm1) := by
     ext F
     simp only [s0, s1, sm1, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
-    rcases quadFieldChar_isQuadratic F.2 p with hz | ho | hn
+    rcases quadFieldChar_isQuadratic F.property p with hz | ho | hn
     · simp [hz]
     · simp [ho]
     · simp [hn]
@@ -145,10 +145,10 @@ private lemma heightOnePrimesOver {K : Type*} [Field K] [NumberField K] {p : ℕ
   let S := IsDedekindDomain.primesOverFinset (span {(p : ℤ)}) (𝓞 K)
   have hcoe := IsDedekindDomain.coe_primesOverFinset hp0 (𝓞 K)
   let f : {I // I ∈ S} → HeightOneSpectrum (𝓞 K) := fun I ↦
-    have hmem : I.1 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hcoe ▸ I.2
+    have hmem : I.val ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hcoe ▸ I.property
     let _ := hmem.1
     let _ := hmem.2
-    TauCeti.NumberField.heightOneSpectrumOfLiesOver p I.1
+    TauCeti.NumberField.heightOneSpectrumOfLiesOver p I.val
   have hinj : Function.Injective f := fun I J hIJ ↦
     Subtype.ext (by simpa [f] using congrArg HeightOneSpectrum.asIdeal hIJ)
   refine ⟨S.attach.map ⟨f, hinj⟩, ?_, ?_, ?_⟩
@@ -162,7 +162,7 @@ private lemma heightOnePrimesOver {K : Type*} [Field K] [NumberField K] {p : ℕ
     exact HeightOneSpectrum.ext (by simp [f])
   · intro P hP
     obtain ⟨I, -, rfl⟩ := Finset.mem_map.mp hP
-    have hmem : I.1 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hcoe ▸ I.2
+    have hmem : I.val ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hcoe ▸ I.property
     simpa [f] using hmem
 
 private lemma absNorm_eq_pow_inertiaDeg_of_primesOver {K : Type*} [Field K] [NumberField K]
@@ -205,16 +205,16 @@ theorem normCoeff_one_eq_zeta_mul_prod_quadFieldChar
     TauCeti.normCoeff K (1 : TauCeti.IdealArithmeticFunction K) =
       (ArithmeticFunction.zeta : ArithmeticFunction ℂ) *
         ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-          toArithmeticFunction (quadFieldChar F.2 ·) := by
+          toArithmeticFunction (quadFieldChar F.property ·) := by
   classical
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
-  let A : Φ → ArithmeticFunction ℂ := fun F ↦ toArithmeticFunction (quadFieldChar F.2 ·)
+  let A : Φ → ArithmeticFunction ℂ := fun F ↦ toArithmeticFunction (quadFieldChar F.property ·)
   have hmult_rhs :
       ((ArithmeticFunction.zeta : ArithmeticFunction ℂ) * ∏ F : Φ, A F).IsMultiplicative :=
     ArithmeticFunction.isMultiplicative_zeta.natCast.mul
       (Finset.prod_induction A (fun f ↦ f.IsMultiplicative) (fun _ _ h₁ h₂ ↦ h₁.mul h₂)
         ArithmeticFunction.isMultiplicative_one fun F _ ↦
-          DirichletCharacter.isMultiplicative_toArithmeticFunction (quadFieldChar F.2))
+          DirichletCharacter.isMultiplicative_toArithmeticFunction (quadFieldChar F.property))
   refine (ArithmeticFunction.IsMultiplicative.eq_iff_eq_on_prime_powers _
     TauCeti.IdealArithmeticFunction.isMultiplicative_one.normCoeff _ hmult_rhs).mpr
     fun p k hp ↦ ?_
@@ -282,7 +282,7 @@ theorem normCoeff_one_eq_zeta_mul_prod_quadFieldChar
       rw [hsm1_card, show Q.inertiaDeg ℤ = 2 from hf2]; simp [g]
     have hzeta_pair :
         ((ArithmeticFunction.zeta : ArithmeticFunction ℂ) ^ g) * (∏ F ∈ sm1, A F) =
-          ∏ F ∈ sm1, (quadFieldChar F.2).zetaMul := by
+          ∏ F ∈ sm1, (quadFieldChar F.property).zetaMul := by
       rw [← hsm1_g, ← Finset.prod_const, ← Finset.prod_mul_distrib]
       rfl
     rw [hzeta_pair]
@@ -320,7 +320,7 @@ theorem normCoeff_one_mul_zeta_pow_eq_zeta_mul_prod
           Nat.card {F : IntermediateField ℚ K // finrank ℚ F = 2} =
       (ArithmeticFunction.zeta : ArithmeticFunction ℂ) *
         ∏ F : {F : IntermediateField ℚ K // finrank ℚ F = 2},
-          TauCeti.normCoeff F.1 (1 : TauCeti.IdealArithmeticFunction F.1) := by
+          TauCeti.normCoeff F.val (1 : TauCeti.IdealArithmeticFunction F.val) := by
   let Φ := {F : IntermediateField ℚ K // finrank ℚ F = 2}
   have hcard : Nat.card Φ = (Finset.univ : Finset Φ).card := by
     rw [Nat.card_eq_fintype_card, Finset.card_univ]
@@ -329,7 +329,7 @@ theorem normCoeff_one_mul_zeta_pow_eq_zeta_mul_prod
   congr 1
   rw [mul_comm, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun F _ ↦ ?_
-  rw [TauCeti.NumberField.normCoeff_one_eq_zetaMul F.2, ← quadFieldChar_def F.2,
+  rw [TauCeti.NumberField.normCoeff_one_eq_zetaMul F.property, ← quadFieldChar_def F.property,
     DirichletCharacter.zetaMul]
 
 end DirichletConvolution

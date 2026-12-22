@@ -76,6 +76,8 @@ a genuine pointwise bijection between `X` and `Y` with measurable inverse:
 * [V. I. Bogachev, *Measure Theory. Vol. I, II*][bogachev2007] (2007), Springer-Verlag, Berlin, Vol.
   I: xviii+500 pp., Vol. II: xiv+575, Volume II, Chapter 9, Section 9.2 (Theorem 9.2.2),
   doi:10.1007/978-3-540-34514-5, ISBN 978-3-540-34513-8.
+* Facundo Mémoli, Tom Needham, *Comparison Results for Gromov-Wasserstein and Gromov-Monge
+  Distances*, arXiv:2212.14123 (2022) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -294,12 +296,12 @@ theorem exists_measurableEquiv_measurePreserving_of_ae_inv
   have hg_maps : ∀ ⦃y : Y⦄, y ∈ B₂ → g y ∈ A₂ :=
     fun _ hy ↦ mem_excised_image g f NY NX hy
   let eMain : ↥A₂ ≃ᵐ ↥B₂ :=
-    { toFun := fun x ↦ ⟨f x.1, hf_maps x.2⟩
-      invFun := fun y ↦ ⟨g y.1, hg_maps y.2⟩
-      left_inv := fun x ↦ Subtype.ext x.2.1.1
-      right_inv := fun y ↦ Subtype.ext y.2.1.1
-      measurable_toFun := (hf.measurable.comp measurable_subtype_coe).subtype_mk
-      measurable_invFun := (hg.measurable.comp measurable_subtype_coe).subtype_mk }
+    { toFun := fun x ↦ ⟨f x.val, hf_maps x.property⟩
+      invFun := fun y ↦ ⟨g y.val, hg_maps y.property⟩
+      left_inv := fun x ↦ Subtype.ext x.property.1.1
+      right_inv := fun y ↦ Subtype.ext y.property.1.1
+      measurable_toFun := (hf.measurable.comp measurable_subtypeVal).subtype_mk
+      measurable_invFun := (hg.measurable.comp measurable_subtypeVal).subtype_mk }
   -- Step 4: Pair the uncountable Borel complements via Kuratowski's isomorphism `eNull`.
   have hA₂c_sb : StandardBorelSpace ↥A₂ᶜ := hA₂_meas.compl.standardBorel
   have hB₂c_sb : StandardBorelSpace ↥B₂ᶜ := hB₂_meas.compl.standardBorel

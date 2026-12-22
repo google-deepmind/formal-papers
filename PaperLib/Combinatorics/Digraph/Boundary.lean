@@ -95,7 +95,7 @@ theorem IsReflexive.reverse {D : Digraph V} (h : D.IsReflexive) : D.reverse.IsRe
 
 /-- Induced subdigraphs of a reflexive digraph are reflexive. -/
 theorem IsReflexive.induce {D : Digraph V} (h : D.IsReflexive) (S : Set V) :
-    (D.induce S).IsReflexive := fun v ↦ induce_adj.mpr (h v.1)
+    (D.induce S).IsReflexive := fun v ↦ induce_adj.mpr (h v.val)
 
 /-- Digraph isomorphisms preserve and reflect reflexivity. -/
 theorem Iso.isReflexive_iff {D : Digraph V} {E : Digraph W} (φ : D.Iso E) :
@@ -232,13 +232,13 @@ def Iso.loopless {D : Digraph V} {E : Digraph W} (φ : D.Iso E) : D.loopless.Iso
 induced subdigraphs `D.induce S` and `E.induce T`. -/
 def Iso.induce {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {S : Set V} {T : Set W}
     (hST : φ '' S = T) : (D.induce S).Iso (E.induce T) where
-  toFun x := ⟨φ x.1, hST ▸ Set.mem_image_of_mem φ x.2⟩
-  invFun y := ⟨φ.symm y.1, by
-    have hy : y.1 ∈ φ '' S := hST.symm ▸ y.2
+  toFun x := ⟨φ x.val, hST ▸ Set.mem_image_of_mem φ x.property⟩
+  invFun y := ⟨φ.symm y.val, by
+    have hy : y.val ∈ φ '' S := hST.symm ▸ y.property
     rcases hy with ⟨x, hx, hxy⟩
     simpa [← hxy] using hx⟩
-  left_inv x := Subtype.ext (φ.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (φ.apply_symm_apply y.1)
+  left_inv x := Subtype.ext (φ.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (φ.apply_symm_apply y.val)
   map_rel_iff' := by
     intro a b
     simp only [induce_adj]
@@ -247,12 +247,12 @@ def Iso.induce {D : Digraph V} {E : Digraph W} (φ : D.Iso E) {S : Set V} {T : S
 /-- The underlying value of `φ.induce hST x` is `φ x`. -/
 @[simp] theorem Iso.induce_apply_coe {D : Digraph V} {E : Digraph W} (φ : D.Iso E)
     {S : Set V} {T : Set W} (hST : φ '' S = T) (x : S) :
-    ((φ.induce hST x : T) : W) = φ x.1 := rfl
+    ((φ.induce hST x : T) : W) = φ x.val := rfl
 
 /-- The underlying value of `(φ.induce hST).symm y` is `φ.symm y`. -/
 @[simp] theorem Iso.induce_symm_apply_coe {D : Digraph V} {E : Digraph W} (φ : D.Iso E)
     {S : Set V} {T : Set W} (hST : φ '' S = T) (y : T) :
-    (((φ.induce hST).symm y : S) : V) = φ.symm y.1 := rfl
+    (((φ.induce hST).symm y : S) : V) = φ.symm y.val := rfl
 
 end IsoTransport
 
@@ -281,7 +281,7 @@ theorem IsOutLocallyFinite.of_finite [Finite V] (D : Digraph V) : D.IsOutLocally
 /-- Induced subdigraphs of an out-locally finite digraph are out-locally finite. -/
 theorem IsOutLocallyFinite.induce {D : Digraph V} (h : D.IsOutLocallyFinite) (S : Set V) :
     (D.induce S).IsOutLocallyFinite := fun v ↦
-  ((h v.1).subset (by rintro _ ⟨u, hu, rfl⟩; exact induce_adj.mp hu)).of_finite_image
+  ((h v.val).subset (by rintro _ ⟨u, hu, rfl⟩; exact induce_adj.mp hu)).of_finite_image
     Subtype.val_injective.injOn
 
 /-- Reflexive closure preserves out-local finiteness. -/
@@ -594,11 +594,11 @@ theorem IsOutLocallyFinite.outImage_finite {D : Digraph V} (h : D.IsOutLocallyFi
 
 /-- The image in `V` of the out-neighborhood of `v` in `D.induce S` is `D.outNeighborSet v ∩ S`. -/
 theorem image_outNeighborSet_induce (D : Digraph V) (S : Set V) (v : S) :
-    Subtype.val '' (D.induce S).outNeighborSet v = D.outNeighborSet v.1 ∩ S := by
+    Subtype.val '' (D.induce S).outNeighborSet v = D.outNeighborSet v.val ∩ S := by
   ext w
   refine ⟨?_, fun ⟨hadj, hw⟩ ↦ ⟨⟨w, hw⟩, induce_adj.mpr hadj, rfl⟩⟩
   rintro ⟨u, hu, rfl⟩
-  exact ⟨induce_adj.mp hu, u.2⟩
+  exact ⟨induce_adj.mp hu, u.property⟩
 
 /-- The set-level in-image `{x | ∃ y ∈ X, D.Adj x y}` of a vertex subset `X` in a digraph `D`. -/
 def inImage (D : Digraph V) (X : Set V) : Set V := D.reverse.outImage X

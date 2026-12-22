@@ -57,6 +57,9 @@ under standard Lean axioms:
   Brooks/Cole, 1989.
 - B. Gustafsson, H.-O. Kreiss, and A. Sundström, *Stability theory of difference approximations
   for mixed initial boundary value problems. II*, Math. Comp. **26** (1972), 649–686.
+* Allison M. Carson, Jeffrey W. Banks, William D. Henshaw, Donald W. Schwendeman, *High-order
+  Accurate Implicit-Explicit Time-Stepping Schemes for Wave Equations on Overset Grids*,
+  arXiv:2404.14592 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

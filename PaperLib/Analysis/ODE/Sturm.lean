@@ -58,6 +58,12 @@ Prüfer's polar phase-amplitude reduction:
   `ODE.isSturmLiouvilleSolOn_exp`, `ODE.isPruferSolOn_const_one_id`,
   `ODE.not_isSturmLiouvilleSolOn_const_one`, `ODE.not_isPruferSolOn_const_zero_phase`,
   `ODE.exists_sturmLiouville_and_prufer_witnesses`.
+
+## References
+
+* Zuzana Došlá, Serena Matucci, Pavel Řehák, *Decaying positive global solutions of second order
+  difference equations with mean curvature operator*, arXiv:2011.12048 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

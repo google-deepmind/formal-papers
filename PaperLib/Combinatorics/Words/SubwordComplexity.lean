@@ -48,6 +48,12 @@ $w : \mathrm{Fin}\ n \to \alpha$:
   `Tuple.sq_sub_add_one_le_subwordComplexity_mul_subwordSecondMoment`,
   `Tuple.subwordSecondMoment_eq_sum_boole_subwordAt_eq`: second moment $\Sigma_k^n(w)$, its
   Cauchy–Schwarz lower bound, and its collision-pair representation.
+
+## References
+
+* Kuan Cheng, Elena Grigorescu, Xin Li, Madhu Sudan, Minshen Zhu, *On k-Mer-Based and Maximum
+  Likelihood Estimation Algorithms for Trace Reconstruction*, arXiv:2308.14993 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -271,7 +277,8 @@ theorem subwordCount_eq_card_Iic_filter {n k : ℕ} (w : Fin n → α) (ξ : Fin
     (hk : k ≤ n) :
     subwordCount w ξ =
       ((Finset.Iic (n - k)).attach.filter
-        fun i ↦ subwordOfLe (i := i.1) w (by have := Finset.mem_Iic.mp i.2; omega) = ξ).card := by
+        fun i ↦ subwordOfLe (i := i.val) w
+          (by have := Finset.mem_Iic.mp i.property; omega) = ξ).card := by
   rw [subwordCount_def, subwordOccurrences_def]
   refine Finset.card_bij (fun i _ ↦ ⟨i.val, Finset.mem_Iic.mpr (by omega)⟩) ?_ ?_ ?_
   · intro i hi
@@ -282,8 +289,8 @@ theorem subwordCount_eq_card_Iic_filter {n k : ℕ} (w : Fin n → α) (ξ : Fin
     exact congr_arg Subtype.val h
   · intro j hj
     simp only [Finset.mem_filter, Finset.mem_attach, true_and] at hj
-    have hj_le : j.1 ≤ n - k := Finset.mem_Iic.mp j.2
-    refine ⟨⟨j.1, by omega⟩, ?_, rfl⟩
+    have hj_le : j.val ≤ n - k := Finset.mem_Iic.mp j.property
+    refine ⟨⟨j.val, by omega⟩, ?_, rfl⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact hj
 
@@ -556,36 +563,36 @@ $\xi \in \mathcal{S}_k(w)$, `Tuple.firstSubwordPosition w ξ` is the minimum sta
 $p_w(\xi) = \min \mathrm{Occ}(w, \xi) \in \mathrm{Fin}(n + 1 - k)$ at which $\xi$ occurs in $w$.
 -/
 def firstSubwordPosition {n k : ℕ} (w : Fin n → α) (ξ : subwordSet k w) : Fin (n + 1 - k) :=
-  (subwordOccurrences w ξ.1).min' (by
+  (subwordOccurrences w ξ.val).min' (by
     rw [← Finset.card_pos]
-    exact (mem_subwordSet_iff_one_le_subwordCount k w ξ.1).mp ξ.2)
+    exact (mem_subwordSet_iff_one_le_subwordCount k w ξ.val).mp ξ.property)
 
 /-- Definitional unfolding of `Tuple.firstSubwordPosition w ξ`. -/
 theorem firstSubwordPosition_def {n k : ℕ} (w : Fin n → α) (ξ : subwordSet k w) :
     firstSubwordPosition w ξ =
-      (subwordOccurrences w ξ.1).min' (by
+      (subwordOccurrences w ξ.val).min' (by
         rw [← Finset.card_pos]
-        exact (mem_subwordSet_iff_one_le_subwordCount k w ξ.1).mp ξ.2) :=
+        exact (mem_subwordSet_iff_one_le_subwordCount k w ξ.val).mp ξ.property) :=
   rfl
 
 /-- The first occurrence position $p_w(\xi)$ belongs to $\mathrm{Occ}(w, \xi)$. -/
 theorem firstSubwordPosition_mem_subwordOccurrences {n k : ℕ} (w : Fin n → α)
     (ξ : subwordSet k w) :
-    firstSubwordPosition w ξ ∈ subwordOccurrences w ξ.1 :=
-  Finset.min'_mem (subwordOccurrences w ξ.1) _
+    firstSubwordPosition w ξ ∈ subwordOccurrences w ξ.val :=
+  Finset.min'_mem (subwordOccurrences w ξ.val) _
 
 /-- Minimality of `Tuple.firstSubwordPosition w ξ`: if `Tuple.subwordAt w k i = ξ.1`, then
 `firstSubwordPosition w ξ ≤ i`. -/
 theorem firstSubwordPosition_le {n k : ℕ} (w : Fin n → α) (ξ : subwordSet k w)
-    {i : Fin (n + 1 - k)} (hi : subwordAt w k i = ξ.1) :
+    {i : Fin (n + 1 - k)} (hi : subwordAt w k i = ξ.val) :
     firstSubwordPosition w ξ ≤ i :=
-  Finset.min'_le (subwordOccurrences w ξ.1) i ((mem_subwordOccurrences w ξ.1 i).mpr hi)
+  Finset.min'_le (subwordOccurrences w ξ.val) i ((mem_subwordOccurrences w ξ.val i).mpr hi)
 
 /-- Evaluating `Tuple.subwordAt w k` at `Tuple.firstSubwordPosition w ξ` recovers $\xi$. -/
 @[simp, grind =]
 theorem subwordAt_firstSubwordPosition {n k : ℕ} (w : Fin n → α) (ξ : subwordSet k w) :
-    subwordAt w k (firstSubwordPosition w ξ) = ξ.1 :=
-  (mem_subwordOccurrences w ξ.1 _).mp (firstSubwordPosition_mem_subwordOccurrences w ξ)
+    subwordAt w k (firstSubwordPosition w ξ) = ξ.val :=
+  (mem_subwordOccurrences w ξ.val _).mp (firstSubwordPosition_mem_subwordOccurrences w ξ)
 
 /-- The first-occurrence map $p_w : \mathcal{S}_k(w) \to \mathrm{Fin}(n + 1 - k)$ is injective. -/
 theorem firstSubwordPosition_injective {n k : ℕ} (w : Fin n → α) :

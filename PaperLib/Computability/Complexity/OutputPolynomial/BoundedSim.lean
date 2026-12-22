@@ -34,6 +34,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `Computability.FullMicroCompiled.output_valid_of_halted`,
   `Computability.FullMicroCompiled.output_eq_of_halted`, `Computability.compileFinTM2Full`,
   `Computability.exists_polyTime_bounded_sim_finTM2`.
+
+## References
+
+* Caroline Brosse, Oscar Defrain, Kazuhiro Kurita, Vincent Limouzy, Takeaki Uno, et al., *On the
+  hardness of inclusion-wise minimal separators enumeration*, arXiv:2308.15444 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -737,11 +743,11 @@ private lemma encodeMicroCfg_getChunk {nK nPC nσ C : ℕ}
     (cfg : MicroCfg (Fin nK) (Fin nPC) (Fin nσ) (Fin C)) :
     rawGetChunk 0 (encodeMicroCfg cfg) = encodeFiniteSymbolBits cfg.1 ∧
     rawGetChunk 1 (encodeMicroCfg cfg) = encodeFiniteSymbolBits cfg.2.1 ∧
-    ∀ k : Fin nK, rawGetChunk (2 + k.1) (encodeMicroCfg cfg) = encodeListToBits (cfg.2.2 k) := by
+    ∀ k : Fin nK, rawGetChunk (2 + k.val) (encodeMicroCfg cfg) = encodeListToBits (cfg.2.2 k) := by
   dsimp only [encodeMicroCfg]
   refine ⟨by rw [rawGetChunk_encodeBitChunks]; rfl, by rw [rawGetChunk_encodeBitChunks]; rfl,
     fun k ↦ ?_⟩
-  rw [rawGetChunk_encodeBitChunks, show 2 + k.1 = (k.1 + 1) + 1 by omega]
+  rw [rawGetChunk_encodeBitChunks, show 2 + k.val = (k.val + 1) + 1 by omega]
   simp [List.getD_eq_getElem?_getD]
 
 /-- Bounded step simulator for arbitrary `Turing.FinTM2` machines: given any machine `tm` with
@@ -762,7 +768,7 @@ theorem exists_polyTime_bounded_sim_finTM2 {α αΓ : Type} [Finite αΓ]
   let wC := finiteSymbolBitWidth (Fin M.C)
   let opcOf : List Bool → Option (Fin M.nPC) := fun raw ↦ rawLookup id none (rawGetChunk 0 raw)
   let vOf : List Bool → Fin M.nσ := fun raw ↦ rawLookup id M.vInit (rawGetChunk 1 raw)
-  let stkOf : Fin M.nK → List Bool → List Bool := fun k raw ↦ rawGetChunk (2 + k.1) raw
+  let stkOf : Fin M.nK → List Bool → List Bool := fun k raw ↦ rawGetChunk (2 + k.val) raw
   let hSymOf : List Bool → Option (Fin M.C) := fun raw ↦
     match opcOf raw with
     | none => none
@@ -820,7 +826,7 @@ theorem exists_polyTime_bounded_sim_finTM2 {α αΓ : Type} [Finite αΓ]
     (computableInPolyTime_rawGetChunk 1).comp (computableInPolyTime_rawLookup id M.vInit)
   have hstkP : ∀ k : Fin M.nK,
       ComputableInPolyTime (id : List Bool → List Bool) (id : List Bool → List Bool) (stkOf k) :=
-    fun k ↦ computableInPolyTime_rawGetChunk (2 + k.1)
+    fun k ↦ computableInPolyTime_rawGetChunk (2 + k.val)
   have hheadP : ComputableInPolyTime (id : List Bool → List Bool) encodeFiniteSymbolBits
       (rawDecodeHeadSym (C := M.C)) :=
     ComputableInPolyTime.ite

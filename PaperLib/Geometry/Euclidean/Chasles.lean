@@ -65,6 +65,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
   **4** (2012), `doi:10.1115/1.4006951`.
 * J. E. D'Atri and H. K. Nickerson, *The existence of special orthonormal frames*, J. Differential
   Geom. **2** (1968), `doi:10.4310/jdg/1214428656`.
+* Gil Bor, Connor Jackman, Serge Tabachnikov, *Bicycling geodesics are Kirchhoff rods*,
+  arXiv:2208.11242 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -510,13 +512,15 @@ theorem exists_screwMotion3_of_det_eq_one {M : ℝ³ ≃ᵃⁱ[ℝ] ℝ³}
       (M.linearIsometryEquiv ≠ 1 → 0 < θ ∧ ⟪u, x₁⟫ = 0) := by
   -- Step 1: Extract a matrix-exponential axis–angle representation for `L ∈ SO(3)`.
   let L : ℝ³ ≃ₗᵢ[ℝ] ℝ³ := M.linearIsometryEquiv
-  obtain ⟨U, hUL⟩ := Matrix.UnitaryGroup.toLinearIsometryEquiv_surjective (ι := Fin 3) (𝕜 := ℝ) L
+  let U := Matrix.UnitaryGroup.ofLinearIsometryEquiv L
+  have hUL : Matrix.UnitaryGroup.toLinearIsometryEquiv U = L :=
+    Matrix.UnitaryGroup.toLinearIsometryEquiv_ofLinearIsometryEquiv L
   have hdetU : (U : Matrix (Fin 3) (Fin 3) ℝ).det = 1 := by
     have h1 := Matrix.UnitaryGroup.det_toLinearIsometryEquiv U
     rw [hUL] at h1
     exact h1.symm.trans hdet
   have hSO : (U : Matrix (Fin 3) (Fin 3) ℝ) ∈ Matrix.specialOrthogonalGroup (Fin 3) ℝ :=
-    (Matrix.mem_specialOrthogonalGroup_iff).mpr ⟨U.2, hdetU⟩
+    (Matrix.mem_specialOrthogonalGroup_iff).mpr ⟨U.property, hdetU⟩
   obtain ⟨n, θ, hn, hθ0, hθπ, hexp⟩ :=
     Matrix.exists_exp_crossProductMatrix_eq_of_mem_specialOrthogonalGroup hSO
   let u : ℝ³ := toLp 2 n

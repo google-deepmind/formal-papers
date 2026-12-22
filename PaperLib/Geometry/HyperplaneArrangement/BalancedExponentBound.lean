@@ -22,6 +22,11 @@ Establishes Abe's characteristic-zero balanced exponent difference bound
 
 * `abs_sub_le_card_sub_two_of_isBalancedMulti`.
 * `not_isBalancedMulti_coordPlanesCentral`, `exists_isBalancedMulti_threeLines`.
+
+## References
+
+* Shota Maehara, *On an exponent-preserving duality for Coxeter multiarrangements of type
+  $B_2$*, arXiv:2610.36547 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,11 +301,11 @@ theorem abs_sub_le_card_sub_two_of_isBalancedMulti {K V : Type*} [Field K] [AddC
         · apply h1x
           rw [← homogOfPoly_dehomogY hG_hom]
           simp [G, h0.2]
-      choose bH cH hbch using fun H : ↥B ↦ line_coord_of_ne_zero (hB_ker H.1 H.2)
+      choose bH cH hbch using fun H : ↥B ↦ line_coord_of_ne_zero (hB_ker H.val H.property)
       have hdvd_H : ∀ H : ↥B,
-          (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 ∣ (G - Polynomial.C (cH H) * F) := by
+          (Polynomial.X - Polynomial.C (cH H)) ^ m H.val ∣ (G - Polynomial.C (cH H) * F) := by
         intro H
-        have hmem := (mem_logDerMultiSubmodule_iff.mp hη_mem) H.1 H.2
+        have hmem := (mem_logDerMultiSubmodule_iff.mp hη_mem) H.val H.property
         rw [(hbch H).1, mul_pow] at hmem
         have hcmul : ∀ (c : K) (f : MvPolynomial (Fin 2) K), η (C c * f) = C c * η f :=
           fun c f ↦ by
@@ -309,20 +314,20 @@ theorem abs_sub_le_card_sub_two_of_isBalancedMulti {K V : Type*} [Field K] [AddC
             C ((bH H : K)) * (η (X 1) - C (cH H) * η (X 0)) := by
           rw [hcmul, map_sub, hcmul]
         rw [hderiv] at hmem
-        have hu_dvd : (X 1 - C (cH H) * X 0) ^ m H.1 ∣ (η (X 1) - C (cH H) * η (X 0)) := by
+        have hu_dvd : (X 1 - C (cH H) * X 0) ^ m H.val ∣ (η (X 1) - C (cH H) * η (X 0)) := by
           obtain ⟨q, hq⟩ := hmem
           have hinv : (C ((bH H)⁻¹ : K) : MvPolynomial (Fin 2) K) * C (bH H : K) = 1 := by
             rw [← map_mul C, inv_mul_cancel₀ (bH H).ne_zero, map_one]
-          refine ⟨C ((bH H)⁻¹ : K) * C (bH H : K) ^ m H.1 * q, ?_⟩
+          refine ⟨C ((bH H)⁻¹ : K) * C (bH H : K) ^ m H.val * q, ?_⟩
           calc η (X 1) - C (cH H) * η (X 0)
               = (C ((bH H)⁻¹ : K) * C (bH H : K)) *
                   (η (X 1) - C (cH H) * η (X 0)) := by rw [hinv, one_mul]
             _ = C ((bH H)⁻¹ : K) *
                   (C (bH H : K) * (η (X 1) - C (cH H) * η (X 0))) := by ring
             _ = C ((bH H)⁻¹ : K) *
-                  (C (bH H : K) ^ m H.1 * (X 1 - C (cH H) * X 0) ^ m H.1 * q) := by rw [hq]
-            _ = (X 1 - C (cH H) * X 0) ^ m H.1 *
-                  (C ((bH H)⁻¹ : K) * C (bH H : K) ^ m H.1 * q) := by ring
+                  (C (bH H : K) ^ m H.val * (X 1 - C (cH H) * X 0) ^ m H.val * q) := by rw [hq]
+            _ = (X 1 - C (cH H) * X 0) ^ m H.val *
+                  (C ((bH H)⁻¹ : K) * C (bH H : K) ^ m H.val * q) := by ring
         have hdeh := map_dvd (dehomogY K) hu_dvd
         simpa [F, G] using hdeh
       have hne_H : ∀ H : ↥B, G - Polynomial.C (cH H) * F ≠ 0 := by
@@ -331,47 +336,47 @@ theorem abs_sub_le_card_sub_two_of_isBalancedMulti {K V : Type*} [Field K] [AddC
         have hF_ne : F ≠ 0 := fun h0 ↦
           hFG_ne.elim (fun h ↦ h h0) fun h1 ↦ h1 (by simp [hG_eq, h0])
         have hdvd_er : ∀ H ∈ (Finset.univ : Finset ↥B).erase H₀,
-            (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 ∣ F := by
+            (Polynomial.X - Polynomial.C (cH H)) ^ m H.val ∣ F := by
           intro H hH
           have hne_c : cH H₀ ≠ cH H := fun heq ↦ Finset.ne_of_mem_erase hH <| Subtype.ext <|
-            ((hbch H).2 H₀.1 (hB_ker H₀.1 H₀.2) (bH H₀) (cH H₀) (hbch H₀).1).mpr heq.symm
+            ((hbch H).2 H₀.val (hB_ker H₀.val H₀.property) (bH H₀) (cH H₀) (hbch H₀).1).mpr heq.symm
           have hsub_ne : cH H₀ - cH H ≠ 0 := sub_ne_zero.mpr hne_c
           obtain ⟨q, hq⟩ := hdvd_H H
           have hq' : Polynomial.C (cH H₀ - cH H) * F =
-              (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 * q := by
+              (Polynomial.X - Polynomial.C (cH H)) ^ m H.val * q := by
             calc Polynomial.C (cH H₀ - cH H) * F = G - Polynomial.C (cH H) * F := by
                   rw [hG_eq, map_sub]
                   ring
-              _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 * q := hq
+              _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.val * q := hq
           refine ⟨Polynomial.C (cH H₀ - cH H)⁻¹ * q, ?_⟩
           calc F = Polynomial.C (cH H₀ - cH H)⁻¹ * (Polynomial.C (cH H₀ - cH H) * F) := by
                 rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ hsub_ne, map_one, one_mul]
             _ = Polynomial.C (cH H₀ - cH H)⁻¹ *
-                  ((Polynomial.X - Polynomial.C (cH H)) ^ m H.1 * q) := by rw [hq']
-            _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 *
+                  ((Polynomial.X - Polynomial.C (cH H)) ^ m H.val * q) := by rw [hq']
+            _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.val *
                   (Polynomial.C (cH H₀ - cH H)⁻¹ * q) := by ring
         have hcop_er : ∀ H₁ ∈ (Finset.univ : Finset ↥B).erase H₀,
             ∀ H₂ ∈ (Finset.univ : Finset ↥B).erase H₀, H₁ ≠ H₂ →
-              IsCoprime ((Polynomial.X - Polynomial.C (cH H₁)) ^ m H₁.1)
-                ((Polynomial.X - Polynomial.C (cH H₂)) ^ m H₂.1) := by
+              IsCoprime ((Polynomial.X - Polynomial.C (cH H₁)) ^ m H₁.val)
+                ((Polynomial.X - Polynomial.C (cH H₂)) ^ m H₂.val) := by
           intro H₁ _ H₂ _ h12
           have hc12 : cH H₁ ≠ cH H₂ := fun heq ↦ h12 <| Subtype.ext <|
-            ((hbch H₁).2 H₂.1 (hB_ker H₂.1 H₂.2) (bH H₂) (cH H₂) (hbch H₂).1).mpr heq
+            ((hbch H₁).2 H₂.val (hB_ker H₂.val H₂.property) (bH H₂) (cH H₂) (hbch H₂).1).mpr heq
           exact (isCoprime_X_sub_C_of_ne hc12).pow
         have hprod_dvd := prod_dvd_of_pairwise_coprime ((Finset.univ : Finset ↥B).erase H₀)
-          (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ m H.1) F hcop_er hdvd_er
+          (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ m H.val) F hcop_er hdvd_er
         have hdeg_le := (Polynomial.natDegree_le_of_dvd hprod_dvd hF_ne).trans hF_deg
         rw [Polynomial.natDegree_prod_of_monic _ _ fun H _ ↦
-          (Polynomial.monic_X_sub_C (cH H)).pow (m H.1)] at hdeg_le
+          (Polynomial.monic_X_sub_C (cH H)).pow (m H.val)] at hdeg_le
         have hterm : ∀ H : ↥B,
-            ((Polynomial.X - Polynomial.C (cH H)) ^ m H.1).natDegree = m H.1 := fun H ↦
+            ((Polynomial.X - Polynomial.C (cH H)) ^ m H.val).natDegree = m H.val := fun H ↦
           (Polynomial.natDegree_pow _ _).trans (by simp)
         rw [Finset.sum_congr rfl fun H _ ↦ hterm H] at hdeg_le
-        have hsplit := Finset.add_sum_erase (Finset.univ : Finset ↥B) (fun H ↦ m H.1)
+        have hsplit := Finset.add_sum_erase (Finset.univ : Finset ↥B) (fun H ↦ m H.val)
           (Finset.mem_univ H₀)
-        have huniv : ∑ H : ↥B, m H.1 = a + b := by
+        have huniv : ∑ H : ↥B, m H.val = a + b := by
           rw [Finset.sum_coe_sort B m, hB_sum]
-        have hbal0 := isBalancedMulti_iff.mp hB_bal H₀.1 H₀.2
+        have hbal0 := isBalancedMulti_iff.mp hB_bal H₀.val H₀.property
         rw [hB_sum] at hbal0
         omega
       set W : Polynomial K := G * F.derivative - G.derivative * F
@@ -382,54 +387,54 @@ theorem abs_sub_le_card_sub_two_of_isBalancedMulti {K V : Type*} [Field K] [AddC
                 ((Polynomial.X - Polynomial.C (cH H₂)) ^ r₂) := by
         intro H₁ _ H₂ _ h12 r₁ r₂
         have hc12 : cH H₁ ≠ cH H₂ := fun heq ↦ h12 <| Subtype.ext <|
-          ((hbch H₁).2 H₂.1 (hB_ker H₂.1 H₂.2) (bH H₂) (cH H₂) (hbch H₂).1).mpr heq
+          ((hbch H₁).2 H₂.val (hB_ker H₂.val H₂.property) (bH H₂) (cH H₂) (hbch H₂).1).mpr heq
         exact (isCoprime_X_sub_C_of_ne hc12).pow_left.pow_right
       by_cases hW0 : W = 0
       · have hW_eq : G * F.derivative = G.derivative * F := sub_eq_zero.mp hW0
         by_cases hF0 : F = 0
         · have hG_ne : G ≠ 0 := hFG_ne.elim (fun h ↦ (h hF0).elim) id
           have hdvd_G : ∀ H ∈ (Finset.univ : Finset ↥B),
-              (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 ∣ G := fun H _ ↦ by
+              (Polynomial.X - Polynomial.C (cH H)) ^ m H.val ∣ G := fun H _ ↦ by
             simpa [hF0] using hdvd_H H
           have hprod_dvd := prod_dvd_of_pairwise_coprime (Finset.univ : Finset ↥B)
-            (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ m H.1) G
+            (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ m H.val) G
             (fun H₁ h1 H₂ h2 h12 ↦ hcop_all H₁ h1 H₂ h2 h12 _ _) hdvd_G
           have hdeg_le := (Polynomial.natDegree_le_of_dvd hprod_dvd hG_ne).trans hG_deg
           rw [Polynomial.natDegree_prod_of_monic _ _ fun H _ ↦
-            (Polynomial.monic_X_sub_C (cH H)).pow (m H.1)] at hdeg_le
+            (Polynomial.monic_X_sub_C (cH H)).pow (m H.val)] at hdeg_le
           have hterm : ∀ H : ↥B,
-              ((Polynomial.X - Polynomial.C (cH H)) ^ m H.1).natDegree = m H.1 := fun H ↦
+              ((Polynomial.X - Polynomial.C (cH H)) ^ m H.val).natDegree = m H.val := fun H ↦
             (Polynomial.natDegree_pow _ _).trans (by simp)
           rw [Finset.sum_congr rfl fun H _ ↦ hterm H, Finset.sum_coe_sort B m, hB_sum] at hdeg_le
           omega
         · obtain ⟨c₀, hc₀⟩ := exists_eq_C_mul_of_mul_derivative_eq hF0 hW_eq
           have hdvd_F : ∀ H ∈ (Finset.univ : Finset ↥B),
-              (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 ∣ F := fun H _ ↦ by
+              (Polynomial.X - Polynomial.C (cH H)) ^ m H.val ∣ F := fun H _ ↦ by
             have hne_c : c₀ ≠ cH H := fun heq ↦
               hne_H H (by rw [hc₀, heq, sub_self])
             have hsub_ne : c₀ - cH H ≠ 0 := sub_ne_zero.mpr hne_c
             obtain ⟨q, hq⟩ := hdvd_H H
             have hq' : Polynomial.C (c₀ - cH H) * F =
-                (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 * q := by
+                (Polynomial.X - Polynomial.C (cH H)) ^ m H.val * q := by
               calc Polynomial.C (c₀ - cH H) * F = G - Polynomial.C (cH H) * F := by
                     rw [hc₀, map_sub]
                     ring
-                _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 * q := hq
+                _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.val * q := hq
             refine ⟨Polynomial.C (c₀ - cH H)⁻¹ * q, ?_⟩
             calc F = Polynomial.C (c₀ - cH H)⁻¹ * (Polynomial.C (c₀ - cH H) * F) := by
                   rw [← mul_assoc, ← map_mul, inv_mul_cancel₀ hsub_ne, map_one, one_mul]
               _ = Polynomial.C (c₀ - cH H)⁻¹ *
-                    ((Polynomial.X - Polynomial.C (cH H)) ^ m H.1 * q) := by rw [hq']
-              _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.1 *
+                    ((Polynomial.X - Polynomial.C (cH H)) ^ m H.val * q) := by rw [hq']
+              _ = (Polynomial.X - Polynomial.C (cH H)) ^ m H.val *
                     (Polynomial.C (c₀ - cH H)⁻¹ * q) := by ring
           have hprod_dvd := prod_dvd_of_pairwise_coprime (Finset.univ : Finset ↥B)
-            (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ m H.1) F
+            (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ m H.val) F
             (fun H₁ h1 H₂ h2 h12 ↦ hcop_all H₁ h1 H₂ h2 h12 _ _) hdvd_F
           have hdeg_le := (Polynomial.natDegree_le_of_dvd hprod_dvd hF0).trans hF_deg
           rw [Polynomial.natDegree_prod_of_monic _ _ fun H _ ↦
-            (Polynomial.monic_X_sub_C (cH H)).pow (m H.1)] at hdeg_le
+            (Polynomial.monic_X_sub_C (cH H)).pow (m H.val)] at hdeg_le
           have hterm : ∀ H : ↥B,
-              ((Polynomial.X - Polynomial.C (cH H)) ^ m H.1).natDegree = m H.1 := fun H ↦
+              ((Polynomial.X - Polynomial.C (cH H)) ^ m H.val).natDegree = m H.val := fun H ↦
             (Polynomial.natDegree_pow _ _).trans (by simp)
           rw [Finset.sum_congr rfl fun H _ ↦ hterm H, Finset.sum_coe_sort B m, hB_sum] at hdeg_le
           omega
@@ -444,9 +449,9 @@ theorem abs_sub_le_card_sub_two_of_isBalancedMulti {K V : Type*} [Field K] [AddC
           exact hW0 (by simp [W, hFd, hGd])
         have hW_deg : W.natDegree ≤ 2 * a - 2 := natDegree_wronskian_le ha1 hF_deg hG_deg
         have hdvd_W : ∀ H ∈ (Finset.univ : Finset ↥B),
-            (Polynomial.X - Polynomial.C (cH H)) ^ (m H.1 - 1) ∣ W := by
+            (Polynomial.X - Polynomial.C (cH H)) ^ (m H.val - 1) ∣ W := by
           intro H _
-          by_cases hm0 : m H.1 = 0
+          by_cases hm0 : m H.val = 0
           · rw [hm0, Nat.zero_sub, pow_zero]
             exact one_dvd _
           · obtain ⟨r, hr⟩ := Nat.exists_eq_succ_of_ne_zero hm0
@@ -482,17 +487,18 @@ theorem abs_sub_le_card_sub_two_of_isBalancedMulti {K V : Type*} [Field K] [AddC
             rw [hW_id]
             exact dvd_sub (dvd_mul_of_dvd_left hdvd_base _) (dvd_mul_of_dvd_left hdvd_deriv _)
         have hprod_dvd := prod_dvd_of_pairwise_coprime (Finset.univ : Finset ↥B)
-          (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ (m H.1 - 1)) W
+          (fun H ↦ (Polynomial.X - Polynomial.C (cH H)) ^ (m H.val - 1)) W
           (fun H₁ h1 H₂ h2 h12 ↦ hcop_all H₁ h1 H₂ h2 h12 _ _) hdvd_W
         have hdeg_le := (Polynomial.natDegree_le_of_dvd hprod_dvd hW0).trans hW_deg
         rw [Polynomial.natDegree_prod_of_monic _ _ fun H _ ↦
-          (Polynomial.monic_X_sub_C (cH H)).pow (m H.1 - 1)] at hdeg_le
+          (Polynomial.monic_X_sub_C (cH H)).pow (m H.val - 1)] at hdeg_le
         have hterm : ∀ H : ↥B,
-            ((Polynomial.X - Polynomial.C (cH H)) ^ (m H.1 - 1)).natDegree = m H.1 - 1 := fun H ↦
+            ((Polynomial.X - Polynomial.C (cH H)) ^ (m H.val - 1)).natDegree = m H.val - 1 :=
+                fun H ↦
           (Polynomial.natDegree_pow _ _).trans (by simp)
         rw [Finset.sum_congr rfl fun H _ ↦ hterm H] at hdeg_le
-        have hsum_ge : (a : ℤ) + b - B.card ≤ ∑ H : ↥B, ((m H.1 - 1 : ℕ) : ℤ) := by
-          have h1 : (a : ℤ) + b = ∑ H : ↥B, (m H.1 : ℤ) := by
+        have hsum_ge : (a : ℤ) + b - B.card ≤ ∑ H : ↥B, ((m H.val - 1 : ℕ) : ℤ) := by
+          have h1 : (a : ℤ) + b = ∑ H : ↥B, (m H.val : ℤ) := by
             rw [← Nat.cast_sum, Finset.sum_coe_sort B m, hB_sum]
             push_cast
             rfl
@@ -500,7 +506,7 @@ theorem abs_sub_le_card_sub_two_of_isBalancedMulti {K V : Type*} [Field K] [AddC
           rw [h1, h2, ← Finset.sum_sub_distrib]
           refine Finset.sum_le_sum fun H _ ↦ ?_
           omega
-        have hsum_le : ∑ H : ↥B, ((m H.1 - 1 : ℕ) : ℤ) ≤ 2 * (a : ℤ) - 2 := by
+        have hsum_le : ∑ H : ↥B, ((m H.val - 1 : ℕ) : ℤ) ≤ 2 * (a : ℤ) - 2 := by
           rw [← Nat.cast_sum]
           omega
         omega

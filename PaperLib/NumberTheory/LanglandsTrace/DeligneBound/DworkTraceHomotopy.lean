@@ -106,7 +106,7 @@ lemma isNuclear_dworkRestrictCLM {n : ℕ} {ρ₁ ρ₂ : ℝ} (h : ρ₁ < ρ�
   have hp_pos : (0 : ℝ) < (p : ℝ) := Nat.cast_pos.mpr hp.pos
   have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast hp.one_lt
   have hle : ∀ v : Fin n → ℕ,
-      (dworkWeight p n ρ₁ v).1 ≤ 1 * (dworkWeight p n ρ₂ v).1 := fun v => by
+      (dworkWeight p n ρ₁ v).val ≤ 1 * (dworkWeight p n ρ₂ v).val := fun v => by
     rw [one_mul]; exact dworkWeight_mono h.le v
   have heq : dworkToWeightedOp (p := p) (n := n) (DworkSpace.restrictCLM h.le) =
       weightInclusionCLM zero_le_one hle := by
@@ -130,14 +130,14 @@ lemma isNuclear_dworkRestrictCLM {n : ℕ} {ρ₁ ρ₂ : ℝ} (h : ρ₁ < ρ�
     rw [Finset.mem_range]
     exact lt_of_le_of_lt
       (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)) hlt
-  have hratio : (dworkWeight p n ρ₁ v).1 / (dworkWeight p n ρ₂ v).1 =
+  have hratio : (dworkWeight p n ρ₁ v).val / (dworkWeight p n ρ₂ v).val =
       (((p : ℝ) ^ δ)⁻¹) ^ (∑ j : Fin n, v j) := by
     simp only [dworkWeight_val, ← Real.rpow_sub hp_pos, ← Real.rpow_neg hp_pos.le,
       ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le]
     congr 1
     rw [Nat.cast_sum]; ring
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (div_nonneg (dworkWeight p n ρ₁ v).2.le
-    (dworkWeight p n ρ₂ v).2.le), hratio]
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (div_nonneg (dworkWeight p n ρ₁ v).property.le
+    (dworkWeight p n ρ₂ v).property.le), hratio]
   calc (((p : ℝ) ^ δ)⁻¹) ^ (∑ j : Fin n, v j)
       ≤ (((p : ℝ) ^ δ)⁻¹) ^ N := pow_le_pow_of_le_one (by positivity)
         (inv_lt_one_of_one_lt₀ hbase).le hsum_ge
@@ -232,16 +232,16 @@ lemma dworkAlphaQShift_tElem_mul_succ (p m : ℕ) [Fact p.Prime] (s : ℤˣ) {D 
 def dworkPsiQ (p m : ℕ) [Fact p.Prime] (s : ℤˣ) {D : ℕ} (hD : 1 ≤ D) (t₀ : ℂ_[p]) :
     DworkSpace p (m + 1) ((p : ℝ) * dworkC p) →L[ℂ_[p]]
       DworkSpace p (m + 1) ((p : ℝ) * dworkC p) :=
-  ∑ r : Fin (p ^ D), (t₀ ^ r.1) • dworkAlphaQShift p m s hD r.1
+  ∑ r : Fin (p ^ D), (t₀ ^ r.val) • dworkAlphaQShift p m s hD r.val
 
 lemma dworkPsiQ_def (p m : ℕ) [Fact p.Prime] (s : ℤˣ) {D : ℕ} (hD : 1 ≤ D) (t₀ : ℂ_[p]) :
     dworkPsiQ p m s hD t₀ =
-      ∑ r : Fin (p ^ D), (t₀ ^ r.1) • dworkAlphaQShift p m s hD r.1 := rfl
+      ∑ r : Fin (p ^ D), (t₀ ^ r.val) • dworkAlphaQShift p m s hD r.val := rfl
 
 @[simp] lemma dworkPsiQ_apply (p m : ℕ) [Fact p.Prime] (s : ℤˣ) {D : ℕ} (hD : 1 ≤ D) (t₀ : ℂ_[p])
     (f : DworkSpace p (m + 1) ((p : ℝ) * dworkC p)) :
     dworkPsiQ p m s hD t₀ f =
-      ∑ r : Fin (p ^ D), (t₀ ^ r.1) • dworkAlphaQShift p m s hD r.1 f := by
+      ∑ r : Fin (p ^ D), (t₀ ^ r.val) • dworkAlphaQShift p m s hD r.val f := by
   simp only [dworkPsiQ, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply]
 
 /-- Top-shift Frobenius operator `Φ'_q = α_{q, q-1}^s` (`q = p^D`). -/
@@ -262,7 +262,7 @@ lemma isNuclear_dworkPsiQ (p m : ℕ) [Fact p.Prime] (s : ℤˣ) {D : ℕ} (hD :
   rw [dworkPsiQ, dworkToWeightedOp_sum]
   exact isNuclear_finset_sum Finset.univ _ fun r _ => by
     rw [dworkToWeightedOp_smul]
-    exact (isNuclear_dworkAlphaQShift p m s hD r.1).smul _
+    exact (isNuclear_dworkAlphaQShift p m s hD r.val).smul _
 
 lemma isNuclear_dworkPhiQ (p m : ℕ) [Fact p.Prime] (s : ℤˣ) {D : ℕ} (hD : 1 ≤ D) :
     IsNuclear (dworkToWeightedOp (dworkPhiQ p m s hD)) :=
@@ -340,14 +340,14 @@ private def koszulSlotEmbed {m : ℕ} {ρ : ℝ} (r : ℕ) (S : KoszulIdx m r) :
         ⟨fun sv => if sv.1 = S then f sv.2 else 0, by
           rw [Metric.tendsto_nhds]; intro ε hε
           have hfin : { v : Fin (m + 1) → ℕ |
-              ε ≤ ‖f v‖ * (dworkWeight p (m + 1) ρ v).1 }.Finite :=
+              ε ≤ ‖f v‖ * (dworkWeight p (m + 1) ρ v).val }.Finite :=
             WeightedC0.finite_ge_of_tendsto_zero f hε
           have himg : ((fun v => (S, v)) ''
-              { v : Fin (m + 1) → ℕ | ε ≤ ‖f v‖ * (dworkWeight p (m + 1) ρ v).1 }).Finite :=
+              { v : Fin (m + 1) → ℕ | ε ≤ ‖f v‖ * (dworkWeight p (m + 1) ρ v).val }).Finite :=
             hfin.image _
           filter_upwards [himg.compl_mem_cofinite] with sv hsv
           rw [Real.dist_eq, sub_zero,
-            abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p (m + 1) ρ sv.2).2.le)]
+            abs_of_nonneg (mul_nonneg (norm_nonneg _) (dworkWeight p (m + 1) ρ sv.2).property.le)]
           by_cases hS : sv.1 = S
           · simp only [hS, ↓reduceIte]
             exact lt_of_not_ge fun hge => hsv ⟨sv.2, hge, Prod.ext hS.symm rfl⟩
@@ -357,7 +357,7 @@ private def koszulSlotEmbed {m : ℕ} {ρ : ℝ} (r : ℕ) (S : KoszulIdx m r) :
     1 fun f => by
       rw [one_mul]
       refine (WeightedC0.norm_le_iff (norm_nonneg f)).mpr fun sv => ?_
-      change ‖if sv.1 = S then f sv.2 else 0‖ * (dworkWeight p (m + 1) ρ sv.2).1 ≤ ‖f‖
+      change ‖if sv.1 = S then f sv.2 else 0‖ * (dworkWeight p (m + 1) ρ sv.2).val ≤ ‖f‖
       by_cases hS : sv.1 = S
       · simp only [hS, ↓reduceIte]; exact WeightedC0.term_le_norm f sv.2
       · simp only [hS, ↓reduceIte, norm_zero, zero_mul]; exact norm_nonneg f
@@ -404,8 +404,8 @@ private lemma koszulDiagOp_weighted_eq_sum {m : ℕ} {ρ : ℝ}
 
 private lemma card_koszulIdx (m r : ℕ) : Fintype.card (KoszulIdx m r) = m.choose r := by
   let e : KoszulIdx m r ≃ (Finset.powersetCard r (Finset.univ : Finset (Fin m))) :=
-    { toFun := fun S => ⟨S.1, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, S.2⟩⟩
-      invFun := fun S => ⟨S.1, (Finset.mem_powersetCard.mp S.2).2⟩
+    { toFun := fun S => ⟨S.val, Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, S.property⟩⟩
+      invFun := fun S => ⟨S.val, (Finset.mem_powersetCard.mp S.property).2⟩
       left_inv := fun _ => Subtype.ext rfl
       right_inv := fun _ => Subtype.ext rfl }
   rw [Fintype.card_congr e, Fintype.card_coe, Finset.card_powersetCard, Finset.card_fin]
@@ -516,11 +516,11 @@ theorem koszul_homotopy_trace_eq {m : ℕ} (hm : 1 ≤ m) (s : ℤˣ) (q_c : ℂ
       mul_comm _ q_c, koszulDiff_apply, koszulDiff_apply, map_sum, DworkSpace.coeff_sum,
       DworkSpace.coeff_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    change q_c ^ (M + 1 - (r + 1)) * (op ((-1 : ℂ_[p]) ^ koszulSign sv.1.1 i.1 •
-        relOp DworkSpace.p_mul_dworkC_lt s i.1 _)).coeff sv.2 =
-      q_c * q_c ^ (M + 1 - (r + 1)) * (((-1 : ℂ_[p]) ^ koszulSign sv.1.1 i.1 •
-        relOp DworkSpace.p_mul_dworkC_lt s i.1 (op _)).coeff sv.2)
-    rw [map_smul, hrel i.1, DworkSpace.coeff_smul, DworkSpace.coeff_smul, DworkSpace.coeff_smul]
+    change q_c ^ (M + 1 - (r + 1)) * (op ((-1 : ℂ_[p]) ^ koszulSign sv.1.val i.val •
+        relOp DworkSpace.p_mul_dworkC_lt s i.val _)).coeff sv.2 =
+      q_c * q_c ^ (M + 1 - (r + 1)) * (((-1 : ℂ_[p]) ^ koszulSign sv.1.val i.val •
+        relOp DworkSpace.p_mul_dworkC_lt s i.val (op _)).coeff sv.2)
+    rw [map_smul, hrel i.val, DworkSpace.coeff_smul, DworkSpace.coeff_smul, DworkSpace.coeff_smul]
     ring
   have h0 : (ht 0).comp (d 0) = ContinuousLinearMap.id ℂ_[p] _ := by
     ext w sv

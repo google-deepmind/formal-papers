@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.GroupTheory.FreeGroup.Reduce
 public import PaperLib.GroupTheory.MarkedGroup.Word
 public import PaperLib.GroupTheory.Subgroup.SubgroupGrowth.DiscretePoly
 public import PaperLib.GroupTheory.Subgroup.SubgroupGrowth.NilpotentPolynomial
@@ -25,8 +26,8 @@ Segal 2009, Ch. 4).
 * `PaperLib.hasFinWidth_of_quotient_and_bounded_normal`,
   `PaperLib.bounded_width_of_finite_subgroup`: extension of finite verbal width across normal
   subgroups of bounded width.
-* `PaperLib.wordRep`, `PaperLib.evalWord_shift_wordProd`: shifting one coordinate of a word
-  evaluation by `z ^ m` (`z ∈ N ◁ G`) produces a product of `m`-th powers of elements of `N`.
+* `PaperLib.evalWord_shift_wordProd`: shifting one coordinate of a word evaluation by `z ^ m`
+  (`z ∈ N ◁ G`) produces a product of `m`-th powers of elements of `N`.
 * `PaperLib.verbalSubgroup_le_of_sup_marginal`: if `D ⊔ N = ⊤` with `N ◁ G` marginal for `w`, then
   `w(G) ≤ w(D)`.
 * `PaperLib.staircase_contradiction`: in a minimal counterexample `G` with torsion-free f.g.
@@ -246,7 +247,7 @@ theorem bounded_width_of_finite_subgroup {G : Type*} [Group G] {n : ℕ}
     · rintro y _ ⟨M, h⟩
       exact ⟨M, inWidth_inv h⟩
   have : Fintype K := Fintype.ofFinite K
-  choose M hM using fun x : K ↦ hex x.1 (hKW x.2)
+  choose M hM using fun x : K ↦ hex x.val (hKW x.property)
   refine ⟨Finset.univ.sup M, fun x hx ↦ ?_⟩
   exact inWidth_mono (hM ⟨x, hx⟩) (Finset.le_sup (Finset.mem_univ (⟨x, hx⟩ : K)))
 
@@ -259,27 +260,20 @@ end WidthHelpers
 
 section WordShiftAndMarginal
 
-/-- A chosen word representative `List (Fin n × Bool)` for `w : FreeGroup (Fin n)`. -/
-noncomputable def wordRep {n : ℕ} (w : FreeGroup (Fin n)) : List (Fin n × Bool) :=
-  Classical.choose (Quot.exists_rep w)
-
-theorem mk_wordRep {n : ℕ} (w : FreeGroup (Fin n)) : FreeGroup.mk (wordRep w) = w :=
-  Classical.choose_spec (Quot.exists_rep w)
-
 private def evalList {G : Type*} [Group G] {n : ℕ} (u : List (Fin n × Bool))
     (g : Fin n → G) : G :=
   (u.map fun p ↦ cond p.2 (g p.1) (g p.1)⁻¹).prod
 
 private lemma evalWord_eq_evalList {G : Type*} [Group G] {n : ℕ} (w : FreeGroup (Fin n))
-    (g : Fin n → G) : FreeGroup.evalWord w g = evalList (wordRep w) g := by
-  conv_lhs => rw [FreeGroup.evalWord_def, ← mk_wordRep w, FreeGroup.lift_mk]
+    (g : Fin n → G) : FreeGroup.evalWord w g = evalList (FreeGroup.toWord w) g := by
+  conv_lhs => rw [FreeGroup.evalWord_def, ← FreeGroup.mk_toWord (x := w), FreeGroup.lift_mk]
   rfl
 
 private lemma evalList_shift_wordProd {G : Type*} [Group G] {n : ℕ} (N : Subgroup G) [N.Normal]
     (u : List (Fin n × Bool)) {z : G} (hz : z ∈ N) (g : Fin n → G) (i : Fin n) :
     ∃ y : Fin u.length → N, ∀ m : ℤ,
       evalList u (Function.update g i (z ^ m * g i)) * (evalList u g)⁻¹ =
-        (List.ofFn fun j ↦ (y j).1 ^ m).prod := by
+        (List.ofFn fun j ↦ (y j).val ^ m).prod := by
   induction u with
   | nil =>
     exact ⟨Fin.elim0, fun _ ↦ by simp [evalList]⟩
@@ -288,10 +282,10 @@ private lemma evalList_shift_wordProd {G : Type*} [Group G] {n : ℕ} (N : Subgr
     rcases p with ⟨a, b⟩
     let A₀ : G := cond b (g a) (g a)⁻¹
     have hconj : ∀ m : ℤ,
-        A₀ * (List.ofFn fun j : Fin t.length ↦ (yt j).1 ^ m).prod * A₀⁻¹ =
-          (List.ofFn fun j : Fin t.length ↦ (A₀ * (yt j).1 * A₀⁻¹) ^ m).prod := fun m ↦ by
+        A₀ * (List.ofFn fun j : Fin t.length ↦ (yt j).val ^ m).prod * A₀⁻¹ =
+          (List.ofFn fun j : Fin t.length ↦ (A₀ * (yt j).val * A₀⁻¹) ^ m).prod := fun m ↦ by
       have h1 := map_list_prod (MulAut.conj A₀).toMonoidHom
-        (List.ofFn fun j : Fin t.length ↦ (yt j).1 ^ m)
+        (List.ofFn fun j : Fin t.length ↦ (yt j).val ^ m)
       simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, List.map_ofFn,
         Function.comp_def, map_zpow] using h1
     by_cases hai : a = i
@@ -300,12 +294,12 @@ private lemma evalList_shift_wordProd {G : Type*} [Group G] {n : ℕ} (N : Subgr
       | false =>
         let y₀ : N := ⟨A₀ * z⁻¹ * A₀⁻¹, ‹N.Normal›.conj_mem _ (N.inv_mem hz) A₀⟩
         let y : Fin (t.length + 1) → N :=
-          Fin.cons y₀ fun j ↦ ⟨A₀ * (yt j).1 * A₀⁻¹, ‹N.Normal›.conj_mem _ (yt j).2 A₀⟩
+          Fin.cons y₀ fun j ↦ ⟨A₀ * (yt j).val * A₀⁻¹, ‹N.Normal›.conj_mem _ (yt j).property A₀⟩
         refine ⟨y, fun m ↦ ?_⟩
         rw [List.ofFn_succ]
         simp only [y, Fin.cons_zero, Fin.cons_succ, List.prod_cons, ← hconj m, ← hyt m]
-        have hstep : (z ^ m * g a)⁻¹ = y₀.1 ^ m * A₀ := by
-          have hy₀ : y₀.1 ^ m = A₀ * (z⁻¹) ^ m * A₀⁻¹ := by
+        have hstep : (z ^ m * g a)⁻¹ = y₀.val ^ m * A₀ := by
+          have hy₀ : y₀.val ^ m = A₀ * (z⁻¹) ^ m * A₀⁻¹ := by
             have h := (map_zpow (MulAut.conj A₀).toMonoidHom z⁻¹ m).symm
             simpa only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using h
           rw [hy₀, mul_inv_rev, inv_zpow]
@@ -318,7 +312,7 @@ private lemma evalList_shift_wordProd {G : Type*} [Group G] {n : ℕ} (N : Subgr
       | true =>
         let y₀ : N := ⟨z, hz⟩
         let y : Fin (t.length + 1) → N :=
-          Fin.cons y₀ fun j ↦ ⟨A₀ * (yt j).1 * A₀⁻¹, ‹N.Normal›.conj_mem _ (yt j).2 A₀⟩
+          Fin.cons y₀ fun j ↦ ⟨A₀ * (yt j).val * A₀⁻¹, ‹N.Normal›.conj_mem _ (yt j).property A₀⟩
         refine ⟨y, fun m ↦ ?_⟩
         rw [List.ofFn_succ]
         simp only [y, y₀, Fin.cons_zero, Fin.cons_succ, List.prod_cons, ← hconj m, ← hyt m]
@@ -326,7 +320,7 @@ private lemma evalList_shift_wordProd {G : Type*} [Group G] {n : ℕ} (N : Subgr
           A₀]
         group
     · let y : Fin (t.length + 1) → N :=
-        Fin.cons 1 fun j ↦ ⟨A₀ * (yt j).1 * A₀⁻¹, ‹N.Normal›.conj_mem _ (yt j).2 A₀⟩
+        Fin.cons 1 fun j ↦ ⟨A₀ * (yt j).val * A₀⁻¹, ‹N.Normal›.conj_mem _ (yt j).property A₀⟩
       refine ⟨y, fun m ↦ ?_⟩
       rw [List.ofFn_succ]
       simp only [y, Fin.cons_zero, Fin.cons_succ, List.prod_cons, Subgroup.coe_one, one_zpow,
@@ -337,10 +331,10 @@ private lemma evalList_shift_wordProd {G : Type*} [Group G] {n : ℕ} (N : Subgr
 
 theorem evalWord_shift_wordProd {G : Type*} [Group G] {n : ℕ} (N : Subgroup G) [N.Normal]
     (w : FreeGroup (Fin n)) {z : G} (hz : z ∈ N) (g : Fin n → G) (i : Fin n) :
-    ∃ y : Fin (wordRep w).length → N, ∀ m : ℤ,
+    ∃ y : Fin (FreeGroup.toWord w).length → N, ∀ m : ℤ,
       FreeGroup.evalWord w (Function.update g i (z ^ m * g i)) * (FreeGroup.evalWord w g)⁻¹ =
-        (List.ofFn fun j ↦ (y j).1 ^ m).prod := by
-  simpa only [evalWord_eq_evalList] using evalList_shift_wordProd N (wordRep w) hz g i
+        (List.ofFn fun j ↦ (y j).val ^ m).prod := by
+  simpa only [evalWord_eq_evalList] using evalList_shift_wordProd N (FreeGroup.toWord w) hz g i
 
 /-- An element `z : G` is marginal for `w : FreeGroup (Fin n)` if multiplying any input coordinate
 on the left by `z` leaves `FreeGroup.evalWord w` unchanged. -/
@@ -378,7 +372,7 @@ theorem verbalSubgroup_le_of_sup_marginal {G : Type*} [Group G] {n : ℕ}
   rintro x hx
   rcases Set.mem_iUnion₂.mp hx with ⟨u, hu, g, rfl⟩
   rw [Set.mem_singleton_iff.mp hu]
-  have hfac : ∀ i : Fin n, ∃ d : D, ∃ f ∈ N, d.1 * f = g i := fun i ↦ by
+  have hfac : ∀ i : Fin n, ∃ d : D, ∃ f ∈ N, d.val * f = g i := fun i ↦ by
     have hgi : g i ∈ D ⊔ N := hsup.symm ▸ Subgroup.mem_top _
     have hle : D ⊔ N ≤
         { carrier := {t : G | ∃ d ∈ D, ∃ f ∈ N, d * f = t}
@@ -398,8 +392,8 @@ theorem verbalSubgroup_le_of_sup_marginal {G : Type*} [Group G] {n : ℕ}
     obtain ⟨d, hd, f, hf, hEq⟩ := hle hgi
     exact ⟨⟨d, hd⟩, f, hf, hEq⟩
   choose d f hf hdf using hfac
-  have hg : g = fun i ↦ (d i).1 * f i := funext fun i ↦ (hdf i).symm
-  rw [hg, evalWord_eq_of_marginal_mul_right hN (fun i ↦ (d i).1) f hf]
+  have hg : g = fun i ↦ (d i).val * f i := funext fun i ↦ (hdf i).symm
+  rw [hg, evalWord_eq_of_marginal_mul_right hN (fun i ↦ (d i).val) f hf]
   refine ⟨FreeGroup.evalWord w d,
     Group.evalWord_mem_verbalSubgroup (Set.mem_singleton w) d, ?_⟩
   simpa [Function.comp_def] using FreeGroup.map_evalWord D.subtype w d
@@ -600,16 +594,15 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
   classical
   -- Step A: Upper central series U j of F in G; minimal j = j₀ + 1 with range(f) ⊆ U j.
   let U : ℕ → Subgroup G := fun j ↦ (Subgroup.upperCentralSeries F j).map F.subtype
-  have hU_le_F : ∀ j, U j ≤ F := by rintro j _ ⟨x, _, rfl⟩; exact x.2
+  have hU_le_F : ∀ j, U j ≤ F := by rintro j _ ⟨x, _, rfl⟩; exact x.property
   have hU_norm : ∀ j, (U j).Normal := fun j ↦ by
-    have hch : (Subgroup.upperCentralSeries F j).Characteristic :=
-      upperCentralSeries_characteristic j
+    have hch : (Subgroup.upperCentralSeries F j).Characteristic := inferInstance
     refine ⟨fun x hx g ↦ ?_⟩
     obtain ⟨y, hy, rfl⟩ := hx
     let e : F ≃* F :=
-      { toFun := fun a ↦ ⟨g * a.1 * g⁻¹, ‹F.Normal›.conj_mem a.1 a.2 g⟩
+      { toFun := fun a ↦ ⟨g * a.val * g⁻¹, ‹F.Normal›.conj_mem a.val a.property g⟩
         invFun := fun a ↦
-          ⟨g⁻¹ * a.1 * g, by simpa using ‹F.Normal›.conj_mem a.1 a.2 g⁻¹⟩
+          ⟨g⁻¹ * a.val * g, by simpa using ‹F.Normal›.conj_mem a.val a.property g⁻¹⟩
         left_inv := fun a ↦ Subtype.ext (by group)
         right_inv := fun a ↦ Subtype.ext (by group)
         map_mul' := fun a b ↦ Subtype.ext (by simp only [Subgroup.coe_mul]; group) }
@@ -647,9 +640,9 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
     obtain ⟨⟨_, ⟨a, ha, rfl⟩⟩, rfl⟩ := QuotientGroup.mk_surjective x
     obtain ⟨⟨_, ⟨b, hb, rfl⟩⟩, rfl⟩ := QuotientGroup.mk_surjective y
     rw [← commutatorElement_eq_one_iff_mul_comm]
-    change QuotientGroup.mk (⟨⁅a.1, b.1⁆, _⟩ : U (j₀ + 1)) = (1 : B)
+    change QuotientGroup.mk (⟨⁅a.val, b.val⁆, _⟩ : U (j₀ + 1)) = (1 : B)
     rw [QuotientGroup.eq_one_iff]
-    change ⁅a.1, b.1⁆ ∈ U j₀
+    change ⁅a.val, b.val⁆ ∈ U j₀
     exact ⟨⁅a, b⁆, Subgroup.mem_upperCentralSeries_succ_iff.mp ha b, rfl⟩
   let instCommB : CommGroup B := { (inferInstance : Group B) with mul_comm := hB_comm }
   have hB_tf : ∀ (x : B) (k : ℕ), 0 < k → x ^ k = 1 → x = 1 := by
@@ -657,7 +650,7 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
     obtain ⟨⟨_, ⟨a, ha, rfl⟩⟩, rfl⟩ := QuotientGroup.mk_surjective x
     rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at hxk
     rw [QuotientGroup.eq_one_iff]
-    change a.1 ∈ U j₀
+    change a.val ∈ U j₀
     have hak : a ^ k ∈ Subgroup.upperCentralSeries F j₀ := by
       obtain ⟨y, hy, hyEq⟩ := hxk
       have : a ^ k = y := Subtype.ext (by simpa using hyEq.symm)
@@ -677,7 +670,7 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
     simp only [one_mul] at hD1
     have hmap := map_groupDelta_iterate πB fU D
     funext m
-    have hval : ((groupDelta^[D] fU) m).1 = (groupDelta^[D] f) m := by
+    have hval : ((groupDelta^[D] fU) m).val = (groupDelta^[D] f) m := by
       have hm := map_groupDelta_iterate (U (j₀ + 1)).subtype fU D
       exact congrFun hm m
     have h1 : (groupDelta^[D] fU) m = 1 := Subtype.ext (hval.trans (congrFun hD1 m))
@@ -731,9 +724,9 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
   -- Step D: Scaling extraction g k := (groupDelta^[d] (m ↦ f (k * m))) 0 ∈ U (j₀ + 1),
   -- with πB (g k) = cB ^ (k ^ d) for all k : ℕ!
   let gU : ℤ → U (j₀ + 1) := fun k ↦ (groupDelta^[d] fun m ↦ fU (k * m)) 0
-  have hgU_val : ∀ k : ℤ, (gU k).1 = (groupDelta^[d] fun m ↦ f (k * m)) 0 := fun k ↦
+  have hgU_val : ∀ k : ℤ, (gU k).val = (groupDelta^[d] fun m ↦ f (k * m)) 0 := fun k ↦
     congrFun (map_groupDelta_iterate (U (j₀ + 1)).subtype (fun m ↦ fU (k * m)) d) 0
-  have hgU_W : ∀ k : ℤ, InWidth G w (M * 2 ^ d) (gU k).1 := fun k ↦ by
+  have hgU_W : ∀ k : ℤ, InWidth G w (M * 2 ^ d) (gU k).val := fun k ↦ by
     rw [hgU_val k]
     exact inWidth_groupDelta_iterate (fun m ↦ hfW (k * m)) d 0
   have hgU_proj : ∀ k : ℕ, πB (gU (k : ℤ)) = cB ^ (k ^ d) := fun k ↦ by
@@ -748,9 +741,9 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
   let S : ℤ → U (j₀ + 1) := groupDelta^[d - 1] gU
   let y : ℕ → U (j₀ + 1) := fun q ↦ S (q : ℤ) * (S 0)⁻¹
   let M₁ : ℕ := M * 2 ^ d * 2 ^ (d - 1) + M * 2 ^ d * 2 ^ (d - 1)
-  have hy_W : ∀ q : ℕ, InWidth G w M₁ (y q).1 := fun q ↦ by
-    have hS : ∀ z : ℤ, InWidth G w (M * 2 ^ d * 2 ^ (d - 1)) (S z).1 := fun z ↦ by
-      have hval : (S z).1 = (groupDelta^[d - 1] fun k ↦ (gU k).1) z :=
+  have hy_W : ∀ q : ℕ, InWidth G w M₁ (y q).val := fun q ↦ by
+    have hS : ∀ z : ℤ, InWidth G w (M * 2 ^ d * 2 ^ (d - 1)) (S z).val := fun z ↦ by
+      have hval : (S z).val = (groupDelta^[d - 1] fun k ↦ (gU k).val) z :=
         congrFun (map_groupDelta_iterate (U (j₀ + 1)).subtype gU (d - 1)) z
       rw [hval]
       exact inWidth_groupDelta_iterate hgU_W (d - 1) z
@@ -786,12 +779,12 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
         group
       rw [hrel, hstep, ih, pow_succ']
   let c₀ : U (j₀ + 1) := y 1
-  have hc₀_not_lo : c₀.1 ∉ U j₀ := by
+  have hc₀_not_lo : c₀.val ∉ U j₀ := by
     intro hmem
     have h1 : πB c₀ = 1 := (QuotientGroup.eq_one_iff c₀).mpr hmem
     have h2 : cB ^ d.factorial = 1 := by simpa [c₀, hy_proj 1] using h1
     exact hcB_ne (hB_tf cB d.factorial (Nat.factorial_pos d) h2)
-  have hy_mod : ∀ q : ℕ, (y q).1 * (c₀.1 ^ q)⁻¹ ∈ U j₀ := fun q ↦ by
+  have hy_mod : ∀ q : ℕ, (y q).val * (c₀.val ^ q)⁻¹ ∈ U j₀ := fun q ↦ by
     have h1 : πB (y q * (c₀ ^ q)⁻¹) = 1 := by
       rw [map_mul, map_inv, map_pow, hy_proj q, show πB c₀ = cB ^ d.factorial by
         simpa [c₀] using hy_proj 1, mul_inv_cancel]
@@ -819,8 +812,8 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
         push Not at hall
         exact ha_not ⟨aF, Subgroup.mem_upperCentralSeries_succ_iff.mpr hall, rfl⟩
       obtain ⟨g, hg⟩ := hex_g
-      let a' : G := ⁅aF.1, g.1⁆
-      let u' : ℕ → G := fun q ↦ ⁅u q, g.1⁆
+      let a' : G := ⁅aF.val, g.val⁆
+      let u' : ℕ → G := fun q ↦ ⁅u q, g.val⁆
       have ha'_mem : a' ∈ U (j + 1) :=
         ⟨⁅aF, g⁆, Subgroup.mem_upperCentralSeries_succ_iff.mp haF g, rfl⟩
       have ha'_not : a' ∉ U j := by
@@ -833,10 +826,10 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
         simp [u', huEq]
       have hu'_mod : ∀ q : ℕ, u' q * (a' ^ q)⁻¹ ∈ U j := fun q ↦ by
         obtain ⟨uF, huF, huEq⟩ := hu_mem q
-        have huEq' : uF.1 = u q := huEq
+        have huEq' : uF.val = u q := huEq
         have hdiff_in : uF * (aF ^ q)⁻¹ ∈ Subgroup.upperCentralSeries F (j + 1) := by
           obtain ⟨dF, hdF, hdEq⟩ := hmod q
-          have hdEq' : dF.1 = u q * (aF.1 ^ q)⁻¹ := hdEq
+          have hdEq' : dF.val = u q * (aF.val ^ q)⁻¹ := hdEq
           have : uF * (aF ^ q)⁻¹ = dF := Subtype.ext (by simp [huEq', hdEq'])
           exact this ▸ hdF
         -- Commutator with g is a homomorphism on U(j+2)/U(j+1) into U(j+1)/U(j)!
@@ -893,15 +886,16 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
           exact (Subgroup.upperCentralSeries F j).mul_mem hu_split
             ((Subgroup.upperCentralSeries F j).mul_mem hdiff_comm (hpow_comm q))
         refine ⟨⁅uF, g⁆ * (⁅aF, g⁆ ^ q)⁻¹, hcomb, ?_⟩
-        change ⁅uF, g⁆.1 * (⁅aF, g⁆.1 ^ q)⁻¹ = ⁅u q, g.1⁆ * (⁅aF.1, g.1⁆ ^ q)⁻¹
-        have hc1 : ⁅uF, g⁆.1 = ⁅u q, g.1⁆ := by
+        change ⁅uF, g⁆.val * (⁅aF, g⁆.val ^ q)⁻¹ = ⁅u q, g.val⁆ * (⁅aF.val, g.val⁆ ^ q)⁻¹
+        have hc1 : ⁅uF, g⁆.val = ⁅u q, g.val⁆ := by
           simp only [commutatorElement_def, Subgroup.coe_mul, Subgroup.coe_inv, huEq']
-        have hc2 : ⁅aF, g⁆.1 = ⁅aF.1, g.1⁆ := by
+        have hc2 : ⁅aF, g⁆.val = ⁅aF.val, g.val⁆ := by
           simp only [commutatorElement_def, Subgroup.coe_mul, Subgroup.coe_inv]
         rw [hc1, hc2]
-      exact ih (M' + M') a' u' ha'_mem ha'_not hu'_mem hu'_mod fun q ↦ inWidth_comm (huW q) g.1
+      exact ih (M' + M') a' u' ha'_mem ha'_not hu'_mem hu'_mod fun q ↦ inWidth_comm (huW q) g.val
   obtain ⟨M'', a₀, ha₀_mem, ha₀_ne, ha₀_pow⟩ :=
-    hstair j₀ M₁ c₀.1 (fun q ↦ (y q).1) c₀.2 hc₀_not_lo (fun q ↦ (y q).2) hy_mod hy_W
+    hstair j₀ M₁ c₀.val (fun q ↦ (y q).val) c₀.property hc₀_not_lo (fun q ↦
+        (y q).property) hy_mod hy_W
   -- Step G: K := normalClosure {a₀} is nontrivial, normal in G, ≤ U 1 ⊓ W, abelian & f.g.,
   -- hence has uniformly bounded w-width, contradicting hmin!
   have ha₀_zpow : ∀ z : ℤ, InWidth G w M'' (a₀ ^ z) := fun z ↦ by
@@ -963,7 +957,7 @@ theorem staircase_contradiction {G : Type*} [Group G] [Group.IsVirtuallyPolycycl
       Subgroup.normalClosure_le_normal (Set.singleton_subset_iff.mpr
         ⟨[1], Subgroup.subset_closure ⟨1, by simp, by simp⟩⟩)
     exact fun x hx ↦ hK_le_N₀ hx
-  choose Ls hLs using fun s : K ↦ hK_finConj s.1 s.2
+  choose Ls hLs using fun s : K ↦ hK_finConj s.val s.property
   let S_K_fin : Finset K := hS_K_fin.toFinset
   let L_all : List G := S_K_fin.toList.flatMap Ls
   have hK_le_clos : K ≤

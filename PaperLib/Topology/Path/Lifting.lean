@@ -801,10 +801,10 @@ theorem HasPathLiftingProperty.endpoint_eq_of_homotopic {f : X → Y} (hf : IsLo
   choose β hβ using hlift_t
   let Γ : I → C(I, X) := fun t ↦
     ⟨fun s : I ↦ β t (s : ℝ),
-      (hβ t).continuousOn.comp_continuous continuous_subtype_val fun s ↦ s.2⟩
+      (hβ t).continuousOn.comp_continuous continuous_subtypeVal fun s ↦ s.property⟩
   have hΓ_lifts : ∀ (t s : I), f (Γ t s) = H (t, s) := fun t s ↦ by
     change f (β t (s : ℝ)) = H (t, s)
-    rw [(hβ t).comp_apply s.2, Path.extend_apply _ s.2]
+    rw [(hβ t).comp_apply s.property, Path.extend_apply _ s.property]
     rfl
   have hΓ_0 : ∀ t : I, Γ t 0 = Γ 0 0 := fun t ↦ by
     change β t 0 = β 0 0

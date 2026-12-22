@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Matching
+public import Mathlib.Data.Set.Card
 public import PaperLib.Combinatorics.SimpleGraph.EdgeFriendly
 
 import PaperLib.Combinatorics.EdgeColoring.Factorization
@@ -13,12 +14,14 @@ import Mathlib.Tactic.FinCases
 
 Foundational definitions, counting identities, functoriality, the Pardey–Rautenbach conjecture
 predicate (`SimpleGraph.EdgeLabeling.PardeyRautenbachConjecture`), and concrete `[Nontrivial]`
-witnesses for colour-balanced edge labelings (`SimpleGraph.EdgeLabeling.IsColorBalanced`),
-subgraph label-class edge counts (`SimpleGraph.EdgeLabeling.subgraphEdgeCount`), matching
-discrepancy (`SimpleGraph.EdgeLabeling.matchingDiscrepancy`), and quadratic matching weights
+witnesses for colour-balanced edge labelings (`SimpleGraph.EdgeLabeling.IsEdgeCountBalanced` and
+its finite decidable specialization `SimpleGraph.EdgeLabeling.IsColorBalanced`), subgraph
+label-class edge counts (`SimpleGraph.EdgeLabeling.subgraphColorCount` and its computable
+`G.Subgraph` specialization `SimpleGraph.EdgeLabeling.subgraphEdgeCount`), matching discrepancy
+(`SimpleGraph.EdgeLabeling.matchingDiscrepancy`), and quadratic matching weights
 (`SimpleGraph.EdgeLabeling.matchingEdgeWeight`,
 `SimpleGraph.EdgeLabeling.matchingEdgeWeightSum`,
-`SimpleGraph.EdgeLabeling.matchingWeightSqSum`) on finite simple graphs.
+`SimpleGraph.EdgeLabeling.matchingWeightSqSum`) on simple graphs.
 
 ## Main declarations
 
@@ -26,15 +29,20 @@ discrepancy (`SimpleGraph.EdgeLabeling.matchingDiscrepancy`), and quadratic matc
   finite graph satisfies `2 * #M.spanningCoe.edgeFinset = Fintype.card V`.
 - `SimpleGraph.Subgraph.IsPerfectMatching.comap_iso`: pullback of a perfect matching along a graph
   isomorphism is a perfect matching.
-- `SimpleGraph.EdgeLabeling.subgraphEdgeCount`, `subgraphEdgeCount_def`,
-  `subgraphEdgeCount_congr_decidable`, `subgraphEdgeCount_eq_card_filter_edgeSet`,
-  `sum_subgraphEdgeCount_eq_card_edgeFinset`, `subgraphEdgeCount_le_edgeCount`,
-  `subgraphEdgeCount_le_card_edgeFinset`, `edgeCount_eq_subgraphEdgeCount_add`,
-  `card_sdiff_labelGraph_edgeFinset_eq_card_filter_edgeSet`,
+- `SimpleGraph.EdgeLabeling.subgraphColorCount`, `subgraphColorCount_def`,
+  `subgraphColorCount_eq_card_edgeFinset`, `sum_subgraphColorCount_eq_ncard`,
+  `SimpleGraph.EdgeLabeling.subgraphEdgeCount`, `subgraphEdgeCount_def`,
+  `subgraphEdgeCount_congr_decidable`, `subgraphColorCount_spanningCoe_eq_subgraphEdgeCount`,
+  `subgraphEdgeCount_eq_card_filter_edgeSet`, `sum_subgraphEdgeCount_eq_card_edgeFinset`,
+  `subgraphEdgeCount_le_edgeCount`, `subgraphEdgeCount_le_card_edgeFinset`,
+  `edgeCount_eq_subgraphEdgeCount_add`, `card_sdiff_labelGraph_edgeFinset_eq_card_filter_edgeSet`,
   `edgeCount_eq_subgraphEdgeCount_add_card_filter`, `subgraphEdgeCount_top`,
   `subgraphEdgeCount_bot`, `subgraphEdgeCount_compRight_equiv`, `subgraphEdgeCount_pullback_iso`,
   `subgraphEdgeCount_pullback_iso_map`, `sum_degree_inf_labelGraph_eq_two_mul_subgraphEdgeCount`.
-- `SimpleGraph.EdgeLabeling.IsColorBalanced`, `isColorBalanced_def`, `isColorBalanced_iff`,
+- `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced`, `isEdgeCountBalanced_def`,
+  `isEdgeCountBalanced_iff`, `IsEdgeCountBalanced.ncard_labelGraph_eq`,
+  `IsEdgeCountBalanced.card_mul_ncard_eq`, `SimpleGraph.EdgeLabeling.IsColorBalanced`,
+  `isColorBalanced_iff_isEdgeCountBalanced`, `isColorBalanced_def`, `isColorBalanced_iff`,
   `IsColorBalanced.edgeCount_eq`, `IsColorBalanced.card_mul_edgeCount_eq`,
   `isColorBalanced_iff_forall_card_mul_edgeCount_eq`, `IsColorBalanced.compRight_equiv`,
   `compRight_equiv_isColorBalanced_iff`, `pullback_iso_isColorBalanced_iff`,
@@ -63,6 +71,15 @@ discrepancy (`SimpleGraph.EdgeLabeling.matchingDiscrepancy`), and quadratic matc
   `witness_k4_colorBalanced_perfectMatching`, `k4UnbalancedLabeling`,
   `witness_k4_not_isColorBalanced`, `k6PardeyRautenbachLabeling`,
   `witness_k6_pardeyRautenbach_obstruction`, and `not_pardeyRautenbachConjecture_const_zero`.
+
+## References
+
+- J. Pardey and D. Rautenbach, *Almost color-balanced perfect matchings in color-balanced complete
+  graphs*, Discrete Math. 345 (2022), no. 2, 112701.
+- L. Lovász and M. D. Plummer, *Matching Theory*, AMS Chelsea Publishing, 2009.
+- B. Bollobás, *Modern Graph Theory*, Springer, 1998.
+* Lawrence Hollom, *A uniform bound on almost colour-balanced perfect matchings in
+  colour-balanced cliques*, arXiv:2410.07993 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -184,6 +201,63 @@ private def subgraphInfLabelGraphMapIso (φ : G ≃g G') (C : G'.EdgeLabeling K)
     · rintro ⟨hm, ⟨_, hc⟩⟩
       exact ⟨⟨u, v, hm, rfl, rfl⟩, ⟨φ.map_adj_iff.mpr (M.adj_sub hm), hc⟩⟩
 
+/-- The number of edges of `F : SimpleGraph V` assigned label `i : K` under `C : G.EdgeLabeling K`,
+defined as `(F ⊓ C.labelGraph i).edgeSet.ncard`. -/
+noncomputable def subgraphColorCount (C : G.EdgeLabeling K) (F : SimpleGraph V) (i : K) : ℕ :=
+  (F ⊓ C.labelGraph i).edgeSet.ncard
+
+/-- Definitional expansion of `SimpleGraph.EdgeLabeling.subgraphColorCount`. -/
+theorem subgraphColorCount_def (C : G.EdgeLabeling K) (F : SimpleGraph V) (i : K) :
+    C.subgraphColorCount F i = (F ⊓ C.labelGraph i).edgeSet.ncard := by
+  rfl
+
+/-- On finite edge sets, `C.subgraphColorCount F i` equals `#(F ⊓ C.labelGraph i).edgeFinset`. -/
+@[simp]
+theorem subgraphColorCount_eq_card_edgeFinset (C : G.EdgeLabeling K) (F : SimpleGraph V) (i : K)
+    [Fintype (F ⊓ C.labelGraph i).edgeSet] :
+    C.subgraphColorCount F i = #(F ⊓ C.labelGraph i).edgeFinset := by
+  rw [subgraphColorCount_def, ← coe_edgeFinset, Set.ncard_coe_finset]
+
+/-- For any spanning subgraph `F ≤ G` on a finite vertex type `V`, summing
+`C.subgraphColorCount F i` over a finite label type `K` recovers `F.edgeSet.ncard`. -/
+theorem sum_subgraphColorCount_eq_ncard [Finite V] [Fintype K]
+    (C : G.EdgeLabeling K) {F : SimpleGraph V} (hFG : F ≤ G) :
+    ∑ i : K, C.subgraphColorCount F i = F.edgeSet.ncard := by
+  classical
+  let s : Finset (Sym2 V) := (Set.toFinite F.edgeSet).toFinset
+  let t : K → Finset (Sym2 V) := fun i ↦ (Set.toFinite (F ⊓ C.labelGraph i).edgeSet).toFinset
+  have hbi : s = Finset.univ.biUnion t := by
+    ext e
+    simp only [s, t, Set.Finite.mem_toFinset, Finset.mem_biUnion, Finset.mem_univ, true_and,
+      edgeSet_inf, Set.mem_inter_iff]
+    constructor
+    · intro he
+      have heG : e ∈ G.edgeSet := edgeSet_mono hFG he
+      rw [← C.iSup_labelGraph, edgeSet_iSup, Set.mem_iUnion] at heG
+      obtain ⟨i, hi⟩ := heG
+      exact ⟨i, he, hi⟩
+    · rintro ⟨i, he, -⟩
+      exact he
+  have hdisj : ((Finset.univ : Finset K) : Set K).Pairwise (fun i j ↦ Disjoint (t i) (t j)) := by
+    intro i _ j _ hij
+    rw [Finset.disjoint_left]
+    intro e hi hj
+    simp only [t, Set.Finite.mem_toFinset, edgeSet_inf, Set.mem_inter_iff] at hi hj
+    exact Set.disjoint_left.mp (disjoint_edgeSet.mpr (C.pairwise_disjoint_labelGraph hij))
+      hi.2 hj.2
+  have hcard : #s = ∑ i : K, #(t i) := by
+    rw [hbi, Finset.card_biUnion hdisj]
+  have hncard_s : F.edgeSet.ncard = #s := by
+    rw [← Set.ncard_coe_finset s]
+    congr 1
+    simp [s]
+  have hncard_t : ∀ i : K, C.subgraphColorCount F i = #(t i) := fun i ↦ by
+    rw [subgraphColorCount_def, ← Set.ncard_coe_finset (t i)]
+    congr 1
+    simp [t]
+  rw [hncard_s, hcard]
+  exact Finset.sum_congr rfl fun i _ ↦ hncard_t i
+
 section Fintype
 
 variable [Fintype V] [DecidableRel G.Adj]
@@ -231,6 +305,13 @@ theorem subgraphEdgeCount_congr_decidable [DecidableEq K] (C : G.EdgeLabeling K)
   subst h
   rfl
 
+/-- On a finite graph, `C.subgraphColorCount M.spanningCoe i` coincides with
+`C.subgraphEdgeCount M i`. -/
+theorem subgraphColorCount_spanningCoe_eq_subgraphEdgeCount [DecidableEq K]
+    (C : G.EdgeLabeling K) (M : G.Subgraph) [DecidableRel M.Adj] (i : K) :
+    C.subgraphColorCount M.spanningCoe i = C.subgraphEdgeCount M i := by
+  rw [subgraphColorCount_eq_card_edgeFinset, subgraphEdgeCount_def]
+
 /-- `C.subgraphEdgeCount M i` equals `#{e : G.edgeSet | (e : Sym2 V) ∈ M.edgeSet ∧ C e = i}`. -/
 theorem subgraphEdgeCount_eq_card_filter_edgeSet [DecidableEq K] (C : G.EdgeLabeling K)
     (M : G.Subgraph) [DecidableRel M.Adj] (i : K)
@@ -244,27 +325,8 @@ theorem subgraphEdgeCount_eq_card_filter_edgeSet [DecidableEq K] (C : G.EdgeLabe
 theorem sum_subgraphEdgeCount_eq_card_edgeFinset [Fintype K] [DecidableEq K]
     (C : G.EdgeLabeling K) (M : G.Subgraph) [DecidableRel M.Adj] :
     ∑ i : K, C.subgraphEdgeCount M i = #M.spanningCoe.edgeFinset := by
-  simp_rw [subgraphEdgeCount_def]
-  have hdisj : ((Finset.univ : Finset K) : Set K).Pairwise fun i j ↦
-      Disjoint (M.spanningCoe ⊓ C.labelGraph i).edgeFinset
-        (M.spanningCoe ⊓ C.labelGraph j).edgeFinset := fun i _ j _ hij ↦
-    SimpleGraph.disjoint_edgeFinset.mpr
-      (Disjoint.mono inf_le_right inf_le_right (C.pairwise_disjoint_labelGraph hij))
-  classical
-  rw [← Finset.card_biUnion (fun i hi j hj hij ↦ hdisj hi hj hij)]
-  congr 1
-  ext e
-  simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, SimpleGraph.mem_edgeFinset]
-  constructor
-  · rintro ⟨_, hk⟩
-    exact SimpleGraph.edgeSet_mono inf_le_left hk
-  · intro he
-    have heG : e ∈ G.edgeSet := SimpleGraph.edgeSet_mono M.spanningCoe_le he
-    refine ⟨C ⟨e, heG⟩, ?_⟩
-    induction e using Sym2.inductionOn with
-    | _ x y =>
-      rw [SimpleGraph.mem_edgeSet, SimpleGraph.inf_adj, EdgeLabeling.labelGraph_adj]
-      exact ⟨he, heG, rfl⟩
+  simp_rw [← subgraphColorCount_spanningCoe_eq_subgraphEdgeCount]
+  rw [sum_subgraphColorCount_eq_ncard C M.spanningCoe_le, ← coe_edgeFinset, Set.ncard_coe_finset]
 
 /-- The number of `i`-labeled edges in `M` is at most `C.edgeCount i`. -/
 theorem subgraphEdgeCount_le_edgeCount [DecidableEq K] (C : G.EdgeLabeling K) (M : G.Subgraph)
@@ -406,7 +468,51 @@ end SubgraphEdgeCount
 section ColorBalanced
 
 variable {V V' K K' : Type*} {G : SimpleGraph V} {G' : SimpleGraph V'}
-  [Fintype V] [DecidableRel G.Adj]
+
+/-- An edge labeling `C : G.EdgeLabeling K` is **balanced** if all color classes
+`C.labelGraph i` have equal `Set.ncard` edge counts. -/
+def IsEdgeCountBalanced (C : G.EdgeLabeling K) : Prop :=
+  ∀ i j : K, (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard
+
+/-- Definitional expansion of `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced`. -/
+theorem isEdgeCountBalanced_def (C : G.EdgeLabeling K) :
+    C.IsEdgeCountBalanced =
+      (∀ i j : K, (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard) := by
+  rfl
+
+/-- Logical characterization of `SimpleGraph.EdgeLabeling.IsEdgeCountBalanced`. -/
+@[simp, grind =]
+theorem isEdgeCountBalanced_iff {C : G.EdgeLabeling K} :
+    C.IsEdgeCountBalanced ↔
+      ∀ i j : K, (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard := by
+  rfl
+
+/-- Any two color classes of a balanced edge labeling have equal `Set.ncard` edge counts. -/
+theorem IsEdgeCountBalanced.ncard_labelGraph_eq {C : G.EdgeLabeling K}
+    (hC : C.IsEdgeCountBalanced) (i j : K) :
+    (C.labelGraph i).edgeSet.ncard = (C.labelGraph j).edgeSet.ncard :=
+  hC i j
+
+/-- In a balanced edge labeling of a finite graph with a finite label set `K`, every color class
+`C.labelGraph i` satisfies `Fintype.card K * (C.labelGraph i).edgeSet.ncard = G.edgeSet.ncard`. -/
+theorem IsEdgeCountBalanced.card_mul_ncard_eq [Finite V] [Fintype K] {C : G.EdgeLabeling K}
+    (hC : C.IsEdgeCountBalanced) (i : K) :
+    Fintype.card K * (C.labelGraph i).edgeSet.ncard = G.edgeSet.ncard := by
+  have hsum := C.sum_subgraphColorCount_eq_ncard (F := G) le_rfl
+  have hterm : ∀ j : K, C.subgraphColorCount G j = (C.labelGraph i).edgeSet.ncard := fun j ↦ by
+    rw [subgraphColorCount_def, inf_eq_right.mpr C.labelGraph_le]
+    exact hC j i
+  rw [Finset.sum_congr rfl (fun j _ ↦ hterm j), Finset.sum_const, Finset.card_univ,
+    smul_eq_mul] at hsum
+  exact hsum
+
+section Fintype
+
+variable [Fintype V] [DecidableRel G.Adj]
+
+private lemma edgeCount_eq_ncard_labelGraph [DecidableEq K] (C : G.EdgeLabeling K) (i : K) :
+    C.edgeCount i = (C.labelGraph i).edgeSet.ncard := by
+  rw [edgeCount_def, ← coe_edgeFinset, Set.ncard_coe_finset]
 
 /-- An edge labeling `C : G.EdgeLabeling K` is *colour-balanced* if every two labels in `K`
 appear on equally many edges of `G`. -/
@@ -421,6 +527,11 @@ theorem isColorBalanced_def [DecidableEq K] (C : G.EdgeLabeling K) :
 @[grind =] theorem isColorBalanced_iff [DecidableEq K] (C : G.EdgeLabeling K) :
     C.IsColorBalanced ↔ ∀ i j : K, C.edgeCount i = C.edgeCount j := Iff.rfl
 
+/-- On finite decidable graphs, `C.IsColorBalanced` coincides with `C.IsEdgeCountBalanced`. -/
+theorem isColorBalanced_iff_isEdgeCountBalanced [DecidableEq K] (C : G.EdgeLabeling K) :
+    C.IsColorBalanced ↔ C.IsEdgeCountBalanced := by
+  simp_rw [isColorBalanced_iff, isEdgeCountBalanced_iff, edgeCount_eq_ncard_labelGraph]
+
 /-- Any two labels have the same edge count under a colour-balanced labeling. -/
 theorem IsColorBalanced.edgeCount_eq [DecidableEq K] {C : G.EdgeLabeling K}
     (hC : C.IsColorBalanced) (i j : K) : C.edgeCount i = C.edgeCount j :=
@@ -431,10 +542,9 @@ equals `#G.edgeFinset` for every colour `i : K`. -/
 theorem IsColorBalanced.card_mul_edgeCount_eq [Fintype K] [DecidableEq K]
     {C : G.EdgeLabeling K} (hC : C.IsColorBalanced) (i : K) :
     Fintype.card K * C.edgeCount i = #G.edgeFinset := by
-  rw [← C.sum_edgeCount_eq_card_edgeFinset]
-  calc Fintype.card K * C.edgeCount i
-      = ∑ _j : K, C.edgeCount i := by simp [Finset.sum_const]
-    _ = ∑ j : K, C.edgeCount j := Finset.sum_congr rfl fun j _ ↦ hC i j
+  rw [edgeCount_eq_ncard_labelGraph,
+    ((isColorBalanced_iff_isEdgeCountBalanced C).mp hC).card_mul_ncard_eq i,
+    ← coe_edgeFinset, Set.ncard_coe_finset]
 
 /-- For a nonempty finite palette `K`, `C.IsColorBalanced` holds iff
 `Fintype.card K * C.edgeCount i = #G.edgeFinset` for every `i : K`. -/
@@ -464,6 +574,8 @@ theorem IsColorBalanced.compRight_equiv [DecidableEq K] [DecidableEq K']
     [DecidableEq K] (C : G'.EdgeLabeling K) (φ : G ≃g G') :
     (C.pullback φ.toHom).IsColorBalanced ↔ C.IsColorBalanced := by
   simp [isColorBalanced_iff, edgeCount_pullback_iso]
+
+end Fintype
 
 end ColorBalanced
 
@@ -994,7 +1106,8 @@ theorem witness_k4_colorBalanced_perfectMatching :
     intro i
     rw [EdgeLabeling.edgeCount_def]
     fin_cases i <;> decide
-  have hbal : k4BalancedLabeling.IsColorBalanced := fun i j ↦ (he i).trans (he j).symm
+  have hbal : k4BalancedLabeling.IsColorBalanced :=
+    (EdgeLabeling.isColorBalanced_iff _).mpr fun i j ↦ (he i).trans (he j).symm
   have hpm : k4BalancedMatching.IsPerfectMatching := by
     rw [Subgraph.isPerfectMatching_iff]
     intro v
@@ -1033,7 +1146,7 @@ theorem witness_k4_not_isColorBalanced :
     rw [EdgeLabeling.edgeCount_def]
     decide
   have hnot : ¬ k4UnbalancedLabeling.IsColorBalanced := fun h ↦ by
-    have heq := h 0 1
+    have heq := h.edgeCount_eq 0 1
     omega
   exact ⟨inferInstance, hnot, h0, h1⟩
 
@@ -1105,7 +1218,8 @@ theorem witness_k6_pardeyRautenbach_obstruction :
     intro i
     rw [EdgeLabeling.edgeCount_def]
     fin_cases i <;> decide
-  have hbal : k6PardeyRautenbachLabeling.IsColorBalanced := fun i j ↦ (he i).trans (he j).symm
+  have hbal : k6PardeyRautenbachLabeling.IsColorBalanced :=
+    (EdgeLabeling.isColorBalanced_iff _).mpr fun i j ↦ (he i).trans (he j).symm
   refine ⟨inferInstance, hbal, he, fun M _ hM ↦ ?_⟩
   have hM' := Subgraph.isPerfectMatching_iff.mp hM
   let μ : Fin 6 → Fin 6 := fun v ↦ (hM' v).choose

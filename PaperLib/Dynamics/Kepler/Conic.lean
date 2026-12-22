@@ -55,6 +55,12 @@ global conservation along collision-free Keplerian trajectories.
   `Dynamics.IsKeplerSolutionOn.keplerAngularMomentum3D_eq_of_convex`: vanishing time derivative and
   constancy on convex time domains of $H^2$, $e_\mu$ (for $\mu \ne 0$), and three-dimensional $h$
   along any Keplerian solution.
+
+## References
+
+* Keziban Saloglu, Ehsan Taheri, *Classification and Feasibility Assessment of Infinitely Many
+  Iso-Impulse Three-Dimensional Trajectories*, arXiv:2501.01583 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

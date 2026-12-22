@@ -48,6 +48,12 @@ empirical measures:
   `MeasureTheory.optimalEmpiricalPerm`, `MeasureTheory.optimalEmpiricalPerm_cost_eq`,
   `MeasureTheory.measurable_optimalEmpiricalPerm`,
   `MeasureTheory.wassersteinEDist_two_empiricalMeasureOfFintype_finTwo_witness`.
+
+## References
+
+* Pedram Emami, Brendan Pass, *On the existence of Monge solutions to multi-marginal optimal
+  transport with quadratic cost and uniform discrete marginals*, arXiv:2401.12417 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

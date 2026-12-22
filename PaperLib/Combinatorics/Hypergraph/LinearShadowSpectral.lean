@@ -29,6 +29,8 @@ expansion `K_{r + 1}^+`.
 
 - G. Gao, A. Chang, and Y. Hou, *Spectral radius on linear $r$-graphs without expanded
   $K_{r+1}$*, SIAM J. Discrete Math. 36 (2022), no. 2, 1000–1011.
+* Jiang Zhou, Changjiang Bu, *Spectral characterizations of local structures of graphs and
+  hypergraphs*, arXiv:2512.00896 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -168,7 +170,7 @@ section CoreSteps
 
 private lemma internal_degree_lt_of_not_embeds {n r : ℕ} (hr : 3 ≤ r)
     {H : UniformHypergraph r (Fin n)} (hlin : H.IsLinear)
-    (hfree : ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H)
+    (hfree : ¬ (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H)
     (c : Fin n → Fin r)
     (hc_max : ∀ (v : Fin n) (j : Fin r),
       #(H.primalGraph.neighborFinset v ∩ colorPart c (c v)) ≤
@@ -457,7 +459,7 @@ private lemma eigenvector_lower_bound_outside_bad {n r : ℕ} (hr : 3 ≤ r) (hn
 
 private lemma sharp_bad_set_properties {n r : ℕ} (hr : 3 ≤ r)
     {H : UniformHypergraph r (Fin n)} (hlin : H.IsLinear)
-    (hfree : ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H)
+    (hfree : ¬ (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H)
     (c : Fin n → Fin r)
     {β γ : ℝ} (hβ_eq : β = 1 / (200 * (r : ℝ) ^ 3)) (hγ_eq : γ = β / (10 * (r : ℝ)))
     (hbal : ∀ i : Fin r, |(n : ℝ) / (r : ℝ) - (#(colorPart c i) : ℝ)| ≤ β * (n : ℝ))
@@ -492,7 +494,7 @@ private lemma sharp_bad_set_properties {n r : ℕ} (hr : 3 ≤ r)
   by_contra hnot; push Not at hnot; rcases hnot with ⟨huX, hvX⟩
   have huv_ne : u ≠ v := H.primalGraph.ne_of_adj huv
   let idx : Fin (r + 1 - 2) → Fin r := fun k ↦
-    if h : k.1 < (c u).1 then ⟨k.1, by omega⟩ else ⟨k.1 + 1, by omega⟩
+    if h : k.val < (c u).val then ⟨k.val, by omega⟩ else ⟨k.val + 1, by omega⟩
   have hidx_ne : ∀ k : Fin (r + 1 - 2), idx k ≠ c u := fun k ↦ by
     dsimp only [idx]; split_ifs with h <;> intro hEq <;>
       have hval := congrArg Fin.val hEq <;> simp at hval <;> omega
@@ -577,7 +579,8 @@ private lemma sharp_bad_set_properties {n r : ℕ} (hr : 3 ≤ r)
   have hcore_priv : ∀ (a b d : Fin 2), a < b →
       ∀ e ∈ H.edges, ![u, v] a ∈ e → ![u, v] b ∈ e → ![u, v] d ∈ e → d = a ∨ d = b :=
     fun a b d hab _ _ _ _ _ ↦ by
-      rcases (by omega : d.1 = a.1 ∨ d.1 = b.1) with h | h <;> [left; right] <;> exact Fin.ext h
+      rcases (by omega : d.val = a.val ∨
+          d.val = b.val) with h | h <;> [left; right] <;> exact Fin.ext h
   exact hfree (embeds_expansionHypergraph_top_of_dense_parts (m := 2) (by omega) (by omega) hlin
     ![u, v] hcore_inj hcore_adj hcore_disj hcore_priv D hD_core hD_miss hD_card)
 
@@ -699,7 +702,7 @@ private lemma quad_form_contradiction {n r : ℕ} (hr : 3 ≤ r)
 private lemma primalGraph_adjSpectralRadius_le_fin (r : ℕ) (hr : 3 ≤ r) :
     ∃ N : ℕ, ∀ (n : ℕ), N ≤ n →
       ∀ (H : UniformHypergraph r (Fin n)), H.IsLinear →
-        ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H →
+        ¬ (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H →
         H.primalGraph.adjSpectralRadius ≤ (1 - 1 / (r : ℝ)) * (n : ℝ) := by
   have hr_ge3 : (3 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
   have hr_pos : (0 : ℝ) < (r : ℝ) := by linarith only [hr_ge3]
@@ -822,14 +825,14 @@ theorem primalGraph_adjSpectralRadius_le_of_not_embeds_expansion_top
       N ≤ Fintype.card V →
       ∀ (H : UniformHypergraph r V) [DecidableRel H.primalGraph.Adj],
         H.IsLinear →
-        ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H →
+        ¬ (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H →
         H.primalGraph.adjSpectralRadius ≤ (1 - 1 / (r : ℝ)) * (Fintype.card V : ℝ) := by
   obtain ⟨N, hN⟩ := primalGraph_adjSpectralRadius_le_fin r hr
   refine ⟨N, fun {V} _ _ hcard H _ hlin hfree ↦ ?_⟩
   let φ : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
   let H' : UniformHypergraph r (Fin (Fintype.card V)) := H.mapEquiv φ
   have hlin' : H'.IsLinear := (isLinear_mapEquiv φ H).mpr hlin
-  have hfree' : ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H' :=
+  have hfree' : ¬ (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H' :=
     fun h ↦ hfree (embeds_of_embeds_mapEquiv h)
   rw [(primalGraphIsoMapEquiv φ H).adjSpectralRadius_eq]
   exact hN (Fintype.card V) hcard H' hlin' hfree'
@@ -844,7 +847,7 @@ theorem spectralRadius_le_card_div_of_not_embeds_expansion_top
       N ≤ Fintype.card V →
       ∀ H : UniformHypergraph r V,
         H.IsLinear →
-        ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H →
+        ¬ (graphExpansion (⊤ : SimpleGraph (Fin (r + 1))) r (by omega)).Embeds H →
         H.toHypergraph.spectralRadius r ≤ (Fintype.card V : ℝ) / (r : ℝ) := by
   obtain ⟨N, hN⟩ := primalGraph_adjSpectralRadius_le_of_not_embeds_expansion_top r hr
   refine ⟨N, fun {V} _ _ hcard H hlin hfree ↦ ?_⟩
@@ -866,7 +869,7 @@ theorem spectralRadius_le_card_div_of_not_embeds_expansion_top
 -- showing that the large-order threshold `N` is genuinely necessary.
 example :
     fanoLinearHypergraph.IsLinear ∧
-      ¬ (expansionHypergraph (⊤ : SimpleGraph (Fin 4)) 3 (by decide)).Embeds
+      ¬ (graphExpansion (⊤ : SimpleGraph (Fin 4)) 3 (by decide)).Embeds
           fanoLinearHypergraph ∧
       (1 - 1 / (3 : ℝ)) * 7 < fanoLinearHypergraph.primalGraph.adjSpectralRadius := by
   obtain ⟨hlin, _, _, hρG, _⟩ := fanoLinearHypergraph_primalGraph_spectral_sharpness

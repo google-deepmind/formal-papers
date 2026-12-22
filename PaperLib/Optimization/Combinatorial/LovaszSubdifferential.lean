@@ -77,6 +77,11 @@ cover:
 * `Optimization.exists_tieBreak_subdifferential_gap_fin_three`,
   `Optimization.exists_nonmonotone_lipschitz_sharpness_fin_two`,
   `Optimization.exists_strict_submodular_sqrt_weightedSetCover_fin_two`.
+
+## References
+
+* Marwa El Halabi, George Orfanides, Tim Hoheisel, *Difference of Submodular Minimization via DC
+  Programming*, arXiv:2305.11046 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -289,8 +294,7 @@ theorem isLeast_lovaszExtension_Icc_sInf_range {f : Finset E → ℝ} (h0 : f �
 theorem sInf_lovaszExtension_Icc_eq_sInf_range {f : Finset E → ℝ} (h0 : f ∅ = 0) :
     sInf (lovaszExtension f '' {x : E → ℝ | ∀ e : E, x e ∈ Set.Icc 0 1}) =
       sInf (Set.range f) :=
-  (isGLB_lovaszExtension_Icc_sInf_range h0).csInf_eq
-    ((Set.Nonempty.image _ ⟨0, fun _ ↦ by simp⟩))
+  (isGLB_lovaszExtension_Icc_sInf_range h0).sInf_eq
 
 /-- Simultaneous attainment of the discrete minimum and the hypercube minimum of
 `lovaszExtension f` at an indicator vector when `f ∅ = 0`. -/
@@ -1014,10 +1018,12 @@ theorem exists_nonmonotone_lipschitz_sharpness_fin_two :
   have hf_not_mono : ¬ Monotone f := fun hm ↦ by
     have hle := hm (Finset.empty_subset ({1} : Finset (Fin 2)))
     have hne : ({1} : Finset (Fin 2)) ≠ {0} ∧ ({1} : Finset (Fin 2)) ≠ ∅ := by decide
-    norm_num [f, fZ, hne.1, hne.2] at hle
+    have hne0 : (∅ : Finset (Fin 2)) ≠ {0} := by decide
+    simp [f, fZ, hne.1, hne.2, hne0] at hle; linarith
   have hM : Finset.univ.sup' ⟨∅, Finset.mem_univ _⟩ (fun S ↦ |f S|) = 1 := by
     refine le_antisymm ((Finset.sup'_le_iff _ _).2 fun S _ ↦ ?_) ?_
-    · by_cases h0s : S = {0} <;> by_cases h1s : S = ∅ <;> norm_num [f, fZ, h0s, h1s]
+    · have hne0 : (∅ : Finset (Fin 2)) ≠ {0} := by decide
+      by_cases h0s : S = {0} <;> by_cases h1s : S = ∅ <;> simp [f, fZ, h0s, h1s, hne0]
     · have h0_le := Finset.le_sup' (fun S : Finset (Fin 2) ↦ |f S|)
         (Finset.mem_univ ({0} : Finset _))
       simpa [f, fZ] using h0_le

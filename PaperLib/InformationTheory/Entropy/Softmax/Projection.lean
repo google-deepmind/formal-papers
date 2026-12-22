@@ -62,6 +62,8 @@ limits.
   (DOI `10.1007/978-4-431-55978-8`).
 * T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
   Hoboken, NJ, 2006 (DOI `10.1002/047174882x`).
+* Pierre-Alexandre Mattei, Bruno Loureiro, *The Well-Tempered Classifier: Some Elementary
+  Properties of Temperature Scaling*, arXiv:2602.14862 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -659,21 +661,21 @@ theorem existsUnique_kl_isoEntropy_projection [Fintype Y] {p : Y → ℝ}
 private lemma temperedProb_support_restriction [Fintype Y] {p : Y → ℝ}
     (hp : IsProbDist p) {β : ℝ} (hβ : 0 < β) :
     let S := {y : Y // 0 < p y}
-    let pS : S → ℝ := fun y ↦ p y.1
-    (∀ y : S, temperedProb β p y.1 = temperedProb β pS y) ∧
+    let pS : S → ℝ := fun y ↦ p y.val
+    (∀ y : S, temperedProb β p y.val = temperedProb β pS y) ∧
       (∀ y : Y, ¬ 0 < p y → temperedProb β p y = 0) ∧
       finiteShannonEntropy (temperedProb β p) = finiteShannonEntropy (temperedProb β pS) := by
   classical
   intro S pS
   have hden : ∑ y' : Y, p y' ^ β = ∑ y' : S, pS y' ^ β := by
     have hsplit := Fintype.sum_subtype_add_sum_subtype (fun y' : Y ↦ 0 < p y') (fun y' ↦ p y' ^ β)
-    have hzero : ∑ y' : {y' : Y // ¬ 0 < p y'}, p y'.1 ^ β = 0 :=
+    have hzero : ∑ y' : {y' : Y // ¬ 0 < p y'}, p y'.val ^ β = 0 :=
       Finset.sum_eq_zero fun y' _ ↦ by
-        have hp0 : p y'.1 = 0 := le_antisymm (not_lt.mp y'.2) (hp.nonneg y'.1)
+        have hp0 : p y'.val = 0 := le_antisymm (not_lt.mp y'.property) (hp.nonneg y'.val)
         rw [hp0, Real.zero_rpow hβ.ne']
     rw [hzero, add_zero] at hsplit
     exact hsplit.symm
-  have hval : ∀ y : S, temperedProb β p y.1 = temperedProb β pS y := fun y ↦ by
+  have hval : ∀ y : S, temperedProb β p y.val = temperedProb β pS y := fun y ↦ by
     rw [temperedProb_apply, temperedProb_apply, hden]
   have hout : ∀ y : Y, ¬ 0 < p y → temperedProb β p y = 0 := fun y hy ↦ by
     have hp0 : p y = 0 := le_antisymm (not_lt.mp hy) (hp.nonneg y)
@@ -685,8 +687,8 @@ private lemma temperedProb_support_restriction [Fintype Y] {p : Y → ℝ}
     have hsplit := Fintype.sum_subtype_add_sum_subtype (fun y' : Y ↦ 0 < p y')
       (fun y' ↦ temperedProb β p y' * Real.log (temperedProb β p y'))
     have hzero : ∑ y' : {y' : Y // ¬ 0 < p y'},
-        temperedProb β p y'.1 * Real.log (temperedProb β p y'.1) = 0 :=
-      Finset.sum_eq_zero fun y' _ ↦ by rw [hout y'.1 y'.2, zero_mul]
+        temperedProb β p y'.val * Real.log (temperedProb β p y'.val) = 0 :=
+      Finset.sum_eq_zero fun y' _ ↦ by rw [hout y'.val y'.property, zero_mul]
     rw [hzero, add_zero] at hsplit
     rw [← hsplit]
     exact Finset.sum_congr rfl fun y' _ ↦ by rw [hval y']
@@ -694,7 +696,7 @@ private lemma temperedProb_support_restriction [Fintype Y] {p : Y → ℝ}
 
 private lemma isProbDist_support_restriction [Fintype Y] {p : Y → ℝ} (hp : IsProbDist p) :
     let S := {y : Y // 0 < p y}
-    let pS : S → ℝ := fun y ↦ p y.1
+    let pS : S → ℝ := fun y ↦ p y.val
     IsProbDist pS ∧
       Fintype.card S = (Finset.univ.filter fun y ↦ 0 < p y).card ∧
       (Finset.univ.filter fun y : S ↦
@@ -707,10 +709,10 @@ private lemma isProbDist_support_restriction [Fintype Y] {p : Y → ℝ} (hp : I
   intro S pS
   have hneY : Nonempty Y := hp.nonempty
   have hpS : IsProbDist pS := by
-    refine isProbDist_iff.mpr ⟨fun y ↦ y.2.le, ?_⟩
+    refine isProbDist_iff.mpr ⟨fun y ↦ y.property.le, ?_⟩
     have hsplit := Fintype.sum_subtype_add_sum_subtype (fun y : Y ↦ 0 < p y) p
-    have hzero : ∑ y : {y : Y // ¬ 0 < p y}, p y.1 = 0 :=
-      Finset.sum_eq_zero fun y _ ↦ le_antisymm (not_lt.mp y.2) (hp.nonneg y.1)
+    have hzero : ∑ y : {y : Y // ¬ 0 < p y}, p y.val = 0 :=
+      Finset.sum_eq_zero fun y _ ↦ le_antisymm (not_lt.mp y.property) (hp.nonneg y.val)
     rw [hzero, add_zero, hp.sum_eq_one] at hsplit
     exact hsplit
   have hcardS : Fintype.card S = (Finset.univ.filter fun y ↦ 0 < p y).card := by
@@ -723,7 +725,7 @@ private lemma isProbDist_support_restriction [Fintype Y] {p : Y → ℝ} (hp : I
   obtain ⟨y₁, _, hy₁⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty p
   have hy₁_pos : 0 < p y₁ := hy₁ ▸ hM_pos
   have hsup_eq : Finset.univ.sup' Finset.univ_nonempty pS = M := by
-    refine le_antisymm (Finset.sup'_le _ _ fun y _ ↦ Finset.le_sup' p (Finset.mem_univ y.1)) ?_
+    refine le_antisymm (Finset.sup'_le _ _ fun y _ ↦ Finset.le_sup' p (Finset.mem_univ y.val)) ?_
     calc
       M = p y₁ := hy₁
       _ = pS ⟨y₁, hy₁_pos⟩ := rfl
@@ -732,10 +734,10 @@ private lemma isProbDist_support_restriction [Fintype Y] {p : Y → ℝ} (hp : I
   have hcard_max : (Finset.univ.filter fun y : S ↦
       pS y = Finset.univ.sup' Finset.univ_nonempty pS).card =
       (Finset.univ.filter fun y : Y ↦ p y = M).card := by
-    refine Finset.card_bij (fun (y : S) _ ↦ y.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun (y : S) _ ↦ y.val) ?_ ?_ ?_
     · intro y hy
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, hsup_eq] at hy
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ y.1, hy⟩
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ y.val, hy⟩
     · intro a _ b _ hab
       exact Subtype.ext hab
     · intro y hy
@@ -762,7 +764,7 @@ theorem existsUnique_temperedProb_entropy_eq_of_support [Fintype Y] {p : Y → �
   have hsupp_pos : 0 < (Finset.univ.filter fun y ↦ 0 < p y).card :=
     lt_of_lt_of_le (by omega) hsupp_card
   let S := {y : Y // 0 < p y}
-  let pS : S → ℝ := fun y ↦ p y.1
+  let pS : S → ℝ := fun y ↦ p y.val
   obtain ⟨hpS, hcardS, hcard_max⟩ := isProbDist_support_restriction hp
   have hneS' : Nonempty S := hpS.nonempty
   let argmaxPS := Finset.univ.filter fun y : S ↦
@@ -787,7 +789,7 @@ theorem existsUnique_temperedProb_entropy_eq_of_support [Fintype Y] {p : Y → �
     rw [hcardS, hcard_max]
     exact ⟨hh.1, hh.2.le⟩
   obtain ⟨β₀, ⟨hβ₀_nn, hβ₀_ent⟩, hβ₀_uniq⟩ :=
-    existsUnique_temperedProb_entropy_eq_of_pos hpS (fun y ↦ y.2) hneS hhS
+    existsUnique_temperedProb_entropy_eq_of_pos hpS (fun y ↦ y.property) hneS hhS
   have hsupp_le_card : (Finset.univ.filter fun y ↦ 0 < p y).card ≤ Fintype.card Y := by
     simpa [← Finset.card_univ] using Finset.card_le_univ (Finset.univ.filter fun y ↦ 0 < p y)
   have h0_ne : finiteShannonEntropy (fun _ : Y ↦ (Fintype.card Y : ℝ)⁻¹) ≠ h₀ := by
@@ -840,14 +842,14 @@ theorem existsUnique_kl_isoEntropy_projection_of_support [Fintype Y] {p : Y → 
     have huniq_slice : ∀ q : Y → ℝ, IsProbDist q → (∀ y, p y = 0 → q y = 0) →
         finiteShannonEntropy q = h₀ → q = q₀ := fun q hq hsupp hent ↦ by
       let S := {y : Y // 0 < p y}
-      let qS : S → ℝ := fun y ↦ q y.1
+      let qS : S → ℝ := fun y ↦ q y.val
       have hq_out : ∀ y : Y, ¬ 0 < p y → q y = 0 :=
         fun y hy ↦ hsupp y (le_antisymm (not_lt.mp hy) (hp.nonneg y))
       have hqS : IsProbDist qS := by
-        refine isProbDist_iff.mpr ⟨fun y ↦ hq.nonneg y.1, ?_⟩
+        refine isProbDist_iff.mpr ⟨fun y ↦ hq.nonneg y.val, ?_⟩
         have hsplit := Fintype.sum_subtype_add_sum_subtype (fun y : Y ↦ 0 < p y) q
-        have hzero : ∑ y : {y : Y // ¬ 0 < p y}, q y.1 = 0 :=
-          Finset.sum_eq_zero fun y _ ↦ hq_out y.1 y.2
+        have hzero : ∑ y : {y : Y // ¬ 0 < p y}, q y.val = 0 :=
+          Finset.sum_eq_zero fun y _ ↦ hq_out y.val y.property
         rw [hzero, add_zero, hq.sum_eq_one] at hsplit
         exact hsplit
       have hentS : finiteShannonEntropy qS = finiteShannonEntropy q := by
@@ -855,8 +857,8 @@ theorem existsUnique_kl_isoEntropy_projection_of_support [Fintype Y] {p : Y → 
         congr 1
         have hsplit := Fintype.sum_subtype_add_sum_subtype (fun y : Y ↦ 0 < p y)
           (fun y ↦ q y * Real.log (q y))
-        have hzero : ∑ y : {y : Y // ¬ 0 < p y}, q y.1 * Real.log (q y.1) = 0 :=
-          Finset.sum_eq_zero fun y _ ↦ by rw [hq_out y.1 y.2, zero_mul]
+        have hzero : ∑ y : {y : Y // ¬ 0 < p y}, q y.val * Real.log (q y.val) = 0 :=
+          Finset.sum_eq_zero fun y _ ↦ by rw [hq_out y.val y.property, zero_mul]
         rw [hzero, add_zero] at hsplit
         rw [← hsplit]
       have hcardS : Fintype.card S = suppP.card := by

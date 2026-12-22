@@ -37,6 +37,11 @@ two-dimensional asymmetry witness `R(V, W) ≠ R(W, V)`.
   `Submodule.infCosineAngle_pos_and_pos_tfae`, `Submodule.infCosineAngle_comm_of_pos`: restricted
   orthogonal projection equivalence, oblique direct-sum characterization, and symmetry.
 * `Submodule.exists_infCosineAngle_ne_comm_euclideanFinTwo`: concrete asymmetry witness in `ℂ²`.
+
+## References
+
+* Sudipta Sarkar, Niraj K. Shukla, *A characterization of MG Dual frames using infimum cosine
+  angle*, arXiv:2301.07448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -273,8 +278,8 @@ theorem adjoint_restrictedOrthogonalProj :
   change ⟪((restrictedOrthogonalProj W V w : V) : E), (v : E)⟫_𝕜 =
     ⟪(w : E), ((restrictedOrthogonalProj V W v : W) : E)⟫_𝕜
   rw [coe_restrictedOrthogonalProj_apply, coe_restrictedOrthogonalProj_apply,
-    inner_starProjection_left_eq_right V, starProjection_eq_self_iff.2 v.2,
-    ← inner_starProjection_left_eq_right W, starProjection_eq_self_iff.2 w.2]
+    inner_starProjection_left_eq_right V, starProjection_eq_self_iff.2 v.property,
+    ← inner_starProjection_left_eq_right W, starProjection_eq_self_iff.2 w.property]
 
 private lemma infCosineAngle_eq_opNorm_inv_of_bijective
     (hV : V ≠ ⊥) (hbij : Function.Bijective (restrictedOrthogonalProj V W)) :
@@ -306,7 +311,7 @@ private lemma infCosineAngle_eq_opNorm_inv_of_bijective
   have hle : V.infCosineAngle W ≤ ‖(e.symm : W →L[𝕜] V)‖⁻¹ := by
     refine (le_inv_comm₀ hpos hepos).2 ?_
     refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr hpos.le) fun w ↦ ?_
-    have hmul := infCosineAngle_mul_norm_le V W (e.symm w).2
+    have hmul := infCosineAngle_mul_norm_le V W (e.symm w).property
     have hPw : W.starProjection ((e.symm w : V) : E) = (w : E) := by
       have h1 : P (e.symm w) = w := e.apply_symm_apply w
       have h2 := congrArg Subtype.val h1
@@ -326,11 +331,12 @@ private lemma bijective_restrictedOrthogonalProj_of_pos
       have h1 := congrArg Subtype.val hv
       rwa [coe_restrictedOrthogonalProj_apply] at h1
     have hdisj := disjoint_orthogonal_of_infCosineAngle_pos V W hVW
-    exact Subtype.ext (disjoint_def.1 hdisj v.1 v.2 ((starProjection_apply_eq_zero_iff W).1 hv0))
+    exact Subtype.ext (disjoint_def.1 hdisj v.val v.property
+        ((starProjection_apply_eq_zero_iff W).1 hv0))
   have hanti : AntilipschitzWith ⟨(V.infCosineAngle W)⁻¹, inv_nonneg.mpr
       (infCosineAngle_nonneg V W)⟩ P :=
     AddMonoidHomClass.antilipschitz_of_bound P fun v ↦ by
-      have h := infCosineAngle_mul_norm_le V W v.2
+      have h := infCosineAngle_mul_norm_le V W v.property
       rw [← coe_restrictedOrthogonalProj_apply] at h
       calc ‖v‖ = (V.infCosineAngle W)⁻¹ * (V.infCosineAngle W * ‖v‖) := by
             rw [← mul_assoc, inv_mul_cancel₀ hVW.ne', one_mul]
@@ -356,10 +362,10 @@ private lemma bijective_restrictedOrthogonalProj_of_pos
           simpa [inner_conj_symm] using this
         change ⟪((P ⟨v, hvV⟩ : W) : E), (u : E)⟫_𝕜 = 0 at h0
         rw [coe_restrictedOrthogonalProj_apply, inner_starProjection_left_eq_right W,
-          starProjection_eq_self_iff.2 u.2] at h0
+          starProjection_eq_self_iff.2 u.property] at h0
         exact h0
       have hdisjW := disjoint_orthogonal_of_infCosineAngle_pos W V hWV
-      exact Subtype.ext (disjoint_def.1 hdisjW u.1 u.2 huV)
+      exact Subtype.ext (disjoint_def.1 hdisjW u.val u.property huV)
     intro w
     have hw : w ∈ R := by rw [hRtop]; trivial
     exact hw
@@ -468,7 +474,7 @@ theorem infCosineAngle_pos_and_pos_iff_sup_orthogonal_eq_top :
         rwa [coe_restrictedOrthogonalProj_apply, W.coe_orthogonalProjectionOnto_apply] at h1
       rw [hv', sub_self]
     rw [show x = (v : E) + (x - (v : E)) by abel]
-    exact add_mem (mem_sup_left v.2) (mem_sup_right hdiff)
+    exact add_mem (mem_sup_left v.property) (mem_sup_right hdiff)
   · rintro ⟨hsup, hdisj⟩
     rw [← bijective_restrictedOrthogonalProj_iff]
     refine ⟨?_, fun w ↦ ?_⟩
@@ -477,13 +483,14 @@ theorem infCosineAngle_pos_and_pos_iff_sup_orthogonal_eq_top :
       have hv0 : W.starProjection (v : E) = 0 := by
         have h1 := congrArg Subtype.val hv
         rwa [coe_restrictedOrthogonalProj_apply] at h1
-      exact Subtype.ext (disjoint_def.1 hdisj v.1 v.2 ((starProjection_apply_eq_zero_iff W).1 hv0))
+      exact Subtype.ext (disjoint_def.1 hdisj v.val v.property
+          ((starProjection_apply_eq_zero_iff W).1 hv0))
     · have hw : (w : E) ∈ V ⊔ Wᗮ := hsup.symm ▸ trivial
       obtain ⟨v, hvV, z, hzW, hvz⟩ := mem_sup.1 hw
       refine ⟨⟨v, hvV⟩, Subtype.ext ?_⟩
       have hz0 : W.starProjection z = 0 := (starProjection_apply_eq_zero_iff W).2 hzW
       have hw' : W.starProjection (v + z) = (w : E) := by
-        rw [hvz, starProjection_eq_self_iff.2 w.2]
+        rw [hvz, starProjection_eq_self_iff.2 w.property]
       rw [map_add, hz0, add_zero] at hw'
       rwa [coe_restrictedOrthogonalProj_apply]
 
@@ -520,7 +527,7 @@ theorem infCosineAngle_comm_of_pos (hVW : 0 < V.infCosineAngle W) (hWV : 0 < W.i
         apply Subtype.ext
         have hmem : ((restrictedOrthogonalProj V W ⟨v, hv⟩ : W) : E) = 0 := by
           rw [← Submodule.mem_bot (R := 𝕜), ← hW0]
-          exact (restrictedOrthogonalProj V W ⟨v, hv⟩).2
+          exact (restrictedOrthogonalProj V W ⟨v, hv⟩).property
         exact hmem
       have := hbij.1 (hvw.trans (map_zero _).symm)
       exact hv0 (congrArg Subtype.val this)

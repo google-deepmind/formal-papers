@@ -12,6 +12,7 @@ import Mathlib.Data.Finset.NoncommProd
 import Mathlib.LinearAlgebra.Dimension.Free
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.Support
 
 /-!
 # Multidimensional Point-Supported Tempered Distributions
@@ -61,6 +62,11 @@ differential calculus on Schwartz space and tempered distributions.
 * `TemperedDistribution.dsupport_multiIndexDeriv_delta`,
   `TemperedDistribution.multiIndexDeriv_delta_dimTwo_witness`,
   `TemperedDistribution.not_dsupport_delta_single_subset_zero`.
+
+## References
+
+* Satyajyoti Achar, Md Hasan Ali Biswas, Ramesh Manna, *Characterization of Fourier transform of
+  Hilbert space Valued functions*, arXiv:2610.36957 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -772,13 +778,13 @@ theorem hyperplaneDiracDerivTensor_multiIndexDeriv_delta {d : ℕ} (k : ℕ) (β
   rfl
 
 /-- If `T` is supported in `{0}` and decomposed along hyperplane `H_j` as
-`∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.1 (T_coeff k)`, then every slice distribution
+`∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.val (T_coeff k)`, then every slice distribution
 `T_coeff k` is also supported in `{0}`. -/
 theorem dsupport_sliceCoeff_subset_singleton_zero {d N : ℕ} {j : Fin (d + 1)}
     {T : 𝓢'(EuclideanSpace ℝ (Fin (d + 1)), ℂ)}
     {T_coeff : Fin (N + 1) → 𝓢'(EuclideanSpace ℝ (Fin d), ℂ)}
     (hT_supp : Distribution.dsupport T ⊆ {0})
-    (hT_eq : T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.1 (T_coeff k))
+    (hT_eq : T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor j k.val (T_coeff k))
     (k : Fin (N + 1)) :
     Distribution.dsupport (T_coeff k) ⊆ {0} := by
   intro x' hx'
@@ -794,7 +800,7 @@ theorem dsupport_sliceCoeff_subset_singleton_zero {d N : ℕ} {j : Fin (d + 1)}
       fun h ↦ hψ h rfl
     let φ : 𝓢(EuclideanSpace ℝ (Fin (d + 1)), ℂ) :=
       SchwartzMap.completedCoordTensorCLE j
-        (LocallyConvex.CompletedProjectiveTensor.tmul ℂ _ _ (SchwartzMap.taylorCutoff1D k.1) ψ)
+        (LocallyConvex.CompletedProjectiveTensor.tmul ℂ _ _ (SchwartzMap.taylorCutoff1D k.val) ψ)
     let W : Set (EuclideanSpace ℝ (Fin (d + 1))) :=
       p ⁻¹' (tsupport (ψ : EuclideanSpace ℝ (Fin d) → ℂ))ᶜ
     have h0φ : (0 : EuclideanSpace ℝ (Fin (d + 1))) ∉
@@ -803,7 +809,7 @@ theorem dsupport_sliceCoeff_subset_singleton_zero {d N : ℕ} {j : Fin (d + 1)}
         (fun x hx ↦ by
           change SchwartzMap.completedCoordTensorCLE j
             (LocallyConvex.CompletedProjectiveTensor.tmul ℂ _ _
-              (SchwartzMap.taylorCutoff1D k.1) ψ) x = 0
+              (SchwartzMap.taylorCutoff1D k.val) ψ) x = 0
           rw [SchwartzMap.completedCoordTensorCLE_tmul]
           change _ * ψ (p x) = 0
           have hψ0 : ψ (p x) = 0 := image_eq_zero_of_notMem_tsupport hx
@@ -815,30 +821,30 @@ theorem dsupport_sliceCoeff_subset_singleton_zero {d N : ℕ} {j : Fin (d + 1)}
         obtain rfl : x = 0 := mem_singleton_iff.mp (hT_supp hx)
         exact h0φ hmem
     have hT0 : T φ = 0 := apply_eq_zero_of_disjoint_dsupport hdisj
-    have hsum_eval : T φ = (-1 : ℂ) ^ k.1 * T_coeff k ψ := by
+    have hsum_eval : T φ = (-1 : ℂ) ^ k.val * T_coeff k ψ := by
       rw [hT_eq, sum_apply]
-      calc ∑ m : Fin (N + 1), hyperplaneDiracDerivTensor j m.1 (T_coeff m) φ
-          = ∑ m : Fin (N + 1), if m = k then (-1 : ℂ) ^ k.1 * T_coeff k ψ else 0 := by
+      calc ∑ m : Fin (N + 1), hyperplaneDiracDerivTensor j m.val (T_coeff m) φ
+          = ∑ m : Fin (N + 1), if m = k then (-1 : ℂ) ^ k.val * T_coeff k ψ else 0 := by
             refine Finset.sum_congr rfl fun m _ ↦ ?_
             dsimp only [φ]
             rw [hyperplaneDiracDerivTensor_completedCoordTensorCLE_tmul,
               diracDeriv1D_taylorCutoff1D]
             by_cases hmk : m = k
             · subst hmk; simp
-            · have hne : m.1 ≠ k.1 := fun h ↦ hmk (Fin.ext h)
+            · have hne : m.val ≠ k.val := fun h ↦ hmk (Fin.ext h)
               simp [hmk, hne]
-        _ = (-1 : ℂ) ^ k.1 * T_coeff k ψ := by simp
+        _ = (-1 : ℂ) ^ k.val * T_coeff k ψ := by simp
     rw [hsum_eval] at hT0
-    exact (mul_eq_zero.mp hT0).resolve_left (pow_ne_zero k.1 (by norm_num))
+    exact (mul_eq_zero.mp hT0).resolve_left (pow_ne_zero k.val (by norm_num))
   exact Set.disjoint_left.mp (hvan.disjoint_dsupport isClosed_singleton.isOpen_compl) hx'0 hx'
 
 /-- Every `T ∈ 𝓢'(EuclideanSpace ℝ (Fin (d + 1)), ℂ)` with `dsupport T ⊆ {0}` expands as a
-finite sum of hyperplane Dirac-derivative tensors `hyperplaneDiracDerivTensor 0 k.1 (T_coeff k)`
+finite sum of hyperplane Dirac-derivative tensors `hyperplaneDiracDerivTensor 0 k.val (T_coeff k)`
 whose slice coefficients `T_coeff k` satisfy `dsupport (T_coeff k) ⊆ {0}`. -/
 theorem exists_eq_sum_hyperplaneDiracDerivTensor_of_dsupport_subset_singleton_zero {d : ℕ}
     {T : 𝓢'(EuclideanSpace ℝ (Fin (d + 1)), ℂ)} (hT : Distribution.dsupport T ⊆ {0}) :
     ∃ (N : ℕ) (T_coeff : Fin (N + 1) → 𝓢'(EuclideanSpace ℝ (Fin d), ℂ)),
-      T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor 0 k.1 (T_coeff k) ∧
+      T = ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor 0 k.val (T_coeff k) ∧
       ∀ k : Fin (N + 1), Distribution.dsupport (T_coeff k) ⊆ {0} := by
   have hflat : T ∈ flatAnnihilator (SchwartzMap.coordHyperplane (d + 1) 0) :=
     mem_flatAnnihilator_of_support_subset
@@ -855,18 +861,6 @@ end TemperedDistribution
 namespace TemperedDistribution
 
 section SupportAndTranslation
-
-private lemma dsupport_zero_tempered {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F] :
-    Distribution.dsupport (0 : 𝓢'(E, F)) = ∅ :=
-  eq_empty_iff_forall_notMem.mpr fun x ↦ (Distribution.notMem_dsupport_iff x).mpr
-    ⟨Set.univ, fun _ _ ↦ rfl, isOpen_univ, mem_univ x⟩
-
-private lemma dsupport_smul_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [ContinuousConstSMul ℂ F]
-    (c : ℂ) (T : 𝓢'(E, F)) :
-    Distribution.dsupport (c • T) ⊆ Distribution.dsupport T :=
-  Distribution.dsupport_subset_dsupport fun _ _ hs φ hφ ↦ by simp [hs φ hφ]
 
 private lemma dsupport_add_subset {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [AddCommGroup F] [Module ℂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
@@ -887,7 +881,9 @@ private lemma dsupport_sum_subset {E F ι : Type*} [NormedAddCommGroup E] [Norme
   induction s using Finset.induction_on with
   | empty =>
     have h0 : (∑ i ∈ (∅ : Finset ι), f i) = 0 := Finset.sum_empty
-    rw [h0, dsupport_zero_tempered]
+    rw [h0]
+    change Distribution.dsupport (0 : 𝓢(E, ℂ) → F) ⊆ _
+    rw [Distribution.dsupport_zero]
     exact empty_subset _
   | insert i s hi ih =>
     have hadd : (∑ j ∈ insert i s, f j) = f i + ∑ j ∈ s, f j := Finset.sum_insert hi
@@ -994,7 +990,7 @@ theorem dsupport_subset_singleton_zero_iff {d : ℕ} (T : 𝓢'(EuclideanSpace �
           T_coeff k = ∑ β ∈ s, c β • multiIndexDeriv β (delta (0 : EuclideanSpace ℝ (Fin d))) :=
         fun k ↦ ih (T_coeff k) (hcoeff k)
       choose s_k c_k hT_k using hexp
-      let liftIdx : Fin (N + 1) → (Fin d → ℕ) → (Fin (d + 1) → ℕ) := fun k β ↦ Fin.cons k.1 β
+      let liftIdx : Fin (N + 1) → (Fin d → ℕ) → (Fin (d + 1) → ℕ) := fun k β ↦ Fin.cons k.val β
       let s : Finset (Fin (d + 1) → ℕ) :=
         Finset.univ.biUnion fun k : Fin (N + 1) ↦ (s_k k).image (liftIdx k)
       let c : (Fin (d + 1) → ℕ) → ℂ := fun α ↦
@@ -1010,7 +1006,7 @@ theorem dsupport_subset_singleton_zero_iff {d : ℕ} (T : 𝓢'(EuclideanSpace �
         obtain ⟨β₂, _, heq⟩ := Finset.mem_image.mp h₂
         exact hne (Fin.ext (by simpa [liftIdx] using congrArg (fun f ↦ f 0) heq.symm))
       rw [hEq]
-      calc ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor 0 k.1 (T_coeff k)
+      calc ∑ k : Fin (N + 1), hyperplaneDiracDerivTensor 0 k.val (T_coeff k)
           = ∑ k : Fin (N + 1), ∑ β ∈ s_k k,
               c_k k β • multiIndexDeriv (liftIdx k β)
                 (delta (0 : EuclideanSpace ℝ (Fin (d + 1)))) := by
@@ -1024,12 +1020,12 @@ theorem dsupport_subset_singleton_zero_iff {d : ℕ} (T : 𝓢'(EuclideanSpace �
             rw [Finset.sum_image (fun β₁ _ β₂ _ heq ↦
               funext fun i ↦ by simpa [liftIdx] using congrFun heq i.succ)]
             refine Finset.sum_congr rfl fun β _ ↦ ?_
-            have hk_lt : liftIdx k β 0 < N + 1 := k.2
+            have hk_lt : liftIdx k β 0 < N + 1 := k.isLt
             have hc_eq : c (liftIdx k β) = c_k k β := by
               dsimp only [c, liftIdx]
               split_ifs with h
               · simp [Fin.tail_cons]
-              · exact absurd k.2 h
+              · exact absurd k.isLt h
             rw [hc_eq]
         _ = ∑ α ∈ s, c α • multiIndexDeriv α (delta (0 : EuclideanSpace ℝ (Fin (d + 1)))) :=
             (Finset.sum_biUnion hdisj).symm
@@ -1037,8 +1033,10 @@ theorem dsupport_subset_singleton_zero_iff {d : ℕ} (T : 𝓢'(EuclideanSpace �
     refine (dsupport_sum_subset s
       (fun α ↦ c α • multiIndexDeriv α (delta (0 : EuclideanSpace ℝ (Fin d))))).trans
       (iUnion₂_subset fun α _ ↦ ?_)
-    exact (dsupport_smul_subset _ _).trans ((dsupport_multiIndexDeriv_subset α _).trans
-      (by rw [Distribution.TemperedDistribution.dsupport_delta]))
+    exact (Distribution.dsupport_smul_subset (c α)
+        ⇑(multiIndexDeriv α (delta (0 : EuclideanSpace ℝ (Fin d))))).trans
+      ((dsupport_multiIndexDeriv_subset α _).trans
+        (by rw [Distribution.TemperedDistribution.dsupport_delta]))
 
 /-- **Multidimensional point-support structure theorem**: a tempered distribution `T` on
 `EuclideanSpace ℝ (Fin d)` has distributional support contained in `{a}` if and only if `T` is a
@@ -1276,7 +1274,8 @@ theorem dsupport_subset_singleton_iff_basis {E : Type*} [NormedAddCommGroup E] [
   refine (dsupport_sum_subset s
     (fun α ↦ c α • ∂^{LineDeriv.multiIndexDirections (⇑b) α} (delta a))).trans
     (iUnion₂_subset fun α _ ↦ ?_)
-  exact (dsupport_smul_subset _ _).trans
+  exact (Distribution.dsupport_smul_subset (c α)
+      ⇑(∂^{LineDeriv.multiIndexDirections (⇑b) α} (delta a))).trans
     ((Distribution.TemperedDistribution.dsupport_iteratedLineDerivOp_subset _).trans
       (by rw [Distribution.TemperedDistribution.dsupport_delta]))
 
@@ -1319,7 +1318,8 @@ theorem dsupport_multiIndexDeriv_delta {d : ℕ} (α : Fin d → ℕ) (a : Eucli
       ((dsupport_multiIndexDeriv_subset α _).trans
         (by rw [Distribution.TemperedDistribution.dsupport_delta]) hx)) ▸ hx))
       (empty_subset _)
-  exact (linearIndependent_multiIndexDeriv_delta a).ne_zero α ((dsupport_eq_empty_iff _).mp hemp)
+  exact (linearIndependent_multiIndexDeriv_delta a).ne_zero α
+    (Distribution.TemperedDistribution.dsupport_eq_empty_iff.mp hemp)
 
 /-- Non-vacuity witness in dimension `2`: for every multi-index `α : Fin 2 → ℕ`,
 `multiIndexDeriv α (delta 0)` is nonzero and has support `{0}`. -/

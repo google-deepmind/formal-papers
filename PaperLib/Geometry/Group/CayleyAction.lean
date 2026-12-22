@@ -64,10 +64,10 @@ noncomputable def Iso.toUnitMetricGraphCombIso (φ : Γ₁ ≃g Γ₂) :
     Γ₁.toUnitMetricGraph.CombIso Γ₂.toUnitMetricGraph where
   vEquiv := φ.toEquiv
   bEdgeEquiv :=
-    { toFun := fun e ↦ ⟨Sym2.map φ e.1, by
+    { toFun := fun e ↦ ⟨Sym2.map φ e.val, by
         rcases e with ⟨⟨a, b⟩, he⟩
         exact Γ₂.mem_edgeSet.mpr (φ.map_rel_iff.mpr (Γ₁.mem_edgeSet.mp he))⟩
-      invFun := fun e ↦ ⟨Sym2.map φ.symm e.1, by
+      invFun := fun e ↦ ⟨Sym2.map φ.symm e.val, by
         rcases e with ⟨⟨a, b⟩, he⟩
         exact Γ₁.mem_edgeSet.mpr (φ.symm.map_rel_iff.mpr (Γ₂.mem_edgeSet.mp he))⟩
       left_inv := fun e ↦ by ext : 1; rcases e with ⟨⟨a, b⟩, _⟩; simp
@@ -132,29 +132,29 @@ theorem Iso.toUnitMetricGraphCombIso_trans_pointEquiv (φ : Γ₁ ≃g Γ₂)
     rw [← MetricGraph.edgeMap_coe_Ioo]
     rcases Φ.endpoints_or e with ⟨h1s, h1t⟩ | ⟨h1s, h1t⟩
     · have hc1 := And.intro h1s h1t
-      rw [Φ.pointEquiv_edgeMap_of_preserve e hc1 s.1]
+      rw [Φ.pointEquiv_edgeMap_of_preserve e hc1 s.val]
       rcases Ψ.endpoints_or (Φ.bEdgeEquiv e) with ⟨h2s, h2t⟩ | ⟨h2s, h2t⟩
       · rw [(Φ.trans Ψ).pointEquiv_edgeMap_of_preserve e
-            ⟨h2s.trans (congrArg Ψ.vEquiv h1s), h2t.trans (congrArg Ψ.vEquiv h1t)⟩ s.1,
-          Ψ.pointEquiv_edgeMap_of_preserve (Φ.bEdgeEquiv e) ⟨h2s, h2t⟩ s.1, hte]
+            ⟨h2s.trans (congrArg Ψ.vEquiv h1s), h2t.trans (congrArg Ψ.vEquiv h1t)⟩ s.val,
+          Ψ.pointEquiv_edgeMap_of_preserve (Φ.bEdgeEquiv e) ⟨h2s, h2t⟩ s.val, hte]
         rfl
       · have hc2 := unitMetricGraph_edge_orient_ne Ψ (Φ.bEdgeEquiv e) h2s
         have hc12 := unitMetricGraph_edge_orient_ne (Φ.trans Ψ) e
           (h2s.trans (congrArg Ψ.vEquiv h1t))
-        rw [(Φ.trans Ψ).pointEquiv_edgeMap_of_reverse e hc12 s.1,
-          Ψ.pointEquiv_edgeMap_of_reverse (Φ.bEdgeEquiv e) hc2 s.1, hte, Φ.edgeLen_eq e]
+        rw [(Φ.trans Ψ).pointEquiv_edgeMap_of_reverse e hc12 s.val,
+          Ψ.pointEquiv_edgeMap_of_reverse (Φ.bEdgeEquiv e) hc2 s.val, hte, Φ.edgeLen_eq e]
         rfl
     · have hc1 := unitMetricGraph_edge_orient_ne Φ e h1s
-      rw [Φ.pointEquiv_edgeMap_of_reverse e hc1 s.1]
+      rw [Φ.pointEquiv_edgeMap_of_reverse e hc1 s.val]
       rcases Ψ.endpoints_or (Φ.bEdgeEquiv e) with ⟨h2s, h2t⟩ | ⟨h2s, h2t⟩
       · have hc12 := unitMetricGraph_edge_orient_ne (Φ.trans Ψ) e
           (h2s.trans (congrArg Ψ.vEquiv h1s))
-        rw [(Φ.trans Ψ).pointEquiv_edgeMap_of_reverse e hc12 s.1,
+        rw [(Φ.trans Ψ).pointEquiv_edgeMap_of_reverse e hc12 s.val,
           Ψ.pointEquiv_edgeMap_of_preserve (Φ.bEdgeEquiv e) ⟨h2s, h2t⟩, hte]
         rfl
       · have hc2 := unitMetricGraph_edge_orient_ne Ψ (Φ.bEdgeEquiv e) h2s
         rw [(Φ.trans Ψ).pointEquiv_edgeMap_of_preserve e
-            ⟨h2s.trans (congrArg Ψ.vEquiv h1t), h2t.trans (congrArg Ψ.vEquiv h1s)⟩ s.1,
+            ⟨h2s.trans (congrArg Ψ.vEquiv h1t), h2t.trans (congrArg Ψ.vEquiv h1s)⟩ s.val,
           Ψ.pointEquiv_edgeMap_of_reverse (Φ.bEdgeEquiv e) hc2, hte, Φ.edgeLen_eq e,
           sub_sub_cancel]
         rfl
@@ -263,7 +263,7 @@ private noncomputable def roughGromovBoundaryMap {X Y : Type*} [PseudoMetricSpac
     [PseudoMetricSpace Y] {C : ℝ} {f : X → Y} (hf : Metric.IsRoughIsometricEmbedding C f)
     [Metric.IsGromovHyperbolic X] [Metric.IsGromovHyperbolic Y] (o : X) :
     Metric.GromovBoundary o → Metric.GromovBoundary (f o) :=
-  Quotient.map (fun s ↦ ⟨fun n ↦ f (s.1 n), isGromovSeq_of_rough hf s.2⟩)
+  Quotient.map (fun s ↦ ⟨fun n ↦ f (s.val n), isGromovSeq_of_rough hf s.property⟩)
     (fun _ _ h ↦ (gromovSeqEquiv_rough_iff hf).mpr h)
 
 private lemma injective_roughGromovBoundaryMap {X Y : Type*} [PseudoMetricSpace X]
@@ -428,26 +428,26 @@ private lemma isAcylindricallyHyperbolic_of_mulEquiv {G : Type u} {H : Type v}
       ⟨x, hmono (le_max_left m k) hm,
         Set.mem_iUnion₂.mpr ⟨y, hmono (le_max_right m k) hk, t, ht, rfl⟩⟩)⟩
   let _ : MulAction G Y :=
-    { smul := fun g x ↦ ⟨g • x.1, hsmulY g x.2⟩
-      one_smul := fun x ↦ Subtype.ext (one_smul G x.1)
-      mul_smul := fun g h x ↦ Subtype.ext (mul_smul g h x.1) }
-  let _ : IsIsometricSMul G Y := ⟨fun g ↦ Isometry.of_dist_eq fun x y ↦ dist_smul g x.1 y.1⟩
+    { smul := fun g x ↦ ⟨g • x.val, hsmulY g x.property⟩
+      one_smul := fun x ↦ Subtype.ext (one_smul G x.val)
+      mul_smul := fun g h x ↦ Subtype.ext (mul_smul g h x.val) }
+  let _ : IsIsometricSMul G Y := ⟨fun g ↦ Isometry.of_dist_eq fun x y ↦ dist_smul g x.val y.val⟩
   let _ : TauCeti.IsGeodesicSpace Y :=
     ⟨fun x y ↦ ⟨fun t ↦ if ht : t ∈ Set.Icc (0 : ℝ) 1 then
-      ⟨γ x.1 y.1 t, hgeodY x.2 y.2 t ht⟩ else x,
-      ⟨by simp [(hγ x.1 y.1).source], by simp [(hγ x.1 y.1).target], fun s hs t ht ↦ by
-        simp only [hs, ht, ↓reduceDIte]; exact (hγ x.1 y.1).dist_eq s hs t ht⟩⟩⟩
+      ⟨γ x.val y.val t, hgeodY x.property y.property t ht⟩ else x,
+      ⟨by simp [(hγ x.val y.val).source], by simp [(hγ x.val y.val).target], fun s hs t ht ↦ by
+        simp only [hs, ht, ↓reduceDIte]; exact (hγ x.val y.val).dist_eq s hs t ht⟩⟩⟩
   have hacylY : MulAction.IsAcylindrical G Y :=
-    hacyl.of_equivariant_isometry (isometry_subtype_coe (s := Y)) (fun _ _ ↦ rfl)
+    hacyl.of_equivariant_isometry (isometry_subtypeVal (s := Y)) (fun _ _ ↦ rfl)
   have hlimY : (MulAction.limitSet G (⟨o, hoY⟩ : Y)).Infinite := by
     let bMap := roughGromovBoundaryMap
-      (isometry_subtype_coe (s := Y)).isRoughIsometricEmbedding_zero (⟨o, hoY⟩ : Y)
+      (isometry_subtypeVal (s := Y)).isRoughIsometricEmbedding_zero (⟨o, hoY⟩ : Y)
     refine Set.Infinite.of_image (f := bMap) (hlim.mono fun ξ hξ ↦ ?_)
     obtain ⟨u, hu⟩ := MulAction.mem_limitSet_iff_exists_seq.mp hξ
     obtain ⟨hu', rfl⟩ := Metric.tendsto_inl_inr_iff.mp hu
     have huY :
         Metric.IsGromovSeq (⟨o, hoY⟩ : Y) (fun n ↦ ⟨u n • o, hsmulY (u n) hoY⟩) :=
-      fun M ↦ by simpa only [← (isometry_subtype_coe (s := Y)).gromovProduct_eq] using hu' M
+      fun M ↦ by simpa only [← (isometry_subtypeVal (s := Y)).gromovProduct_eq] using hu' M
     exact ⟨Metric.GromovBoundary.mk _ huY,
       MulAction.mem_limitSet_iff_exists_seq.mpr ⟨u, Metric.tendsto_inl_mk huY⟩, rfl⟩
   let Z : Type v := @Shrink.{v, u} ↥Y hSmall_Y
@@ -635,8 +635,8 @@ private lemma exists_mulCayley_dist_one_bound {G : Type*} [Group G] (S : Set G)
     ∃ C : ℕ, ∀ k ∈ K, (SimpleGraph.mulCayley S).dist 1 k ≤ C := by
   classical
   let _ := Fintype.ofFinite K
-  exact ⟨Finset.univ.sup fun k : K ↦ (SimpleGraph.mulCayley S).dist 1 k.1, fun k hk ↦
-    Finset.le_sup (f := fun k : K ↦ (SimpleGraph.mulCayley S).dist 1 k.1)
+  exact ⟨Finset.univ.sup fun k : K ↦ (SimpleGraph.mulCayley S).dist 1 k.val, fun k hk ↦
+    Finset.le_sup (f := fun k : K ↦ (SimpleGraph.mulCayley S).dist 1 k.val)
       (Finset.mem_univ ⟨k, hk⟩)⟩
 
 private noncomputable def cayleyAnchorVertex {G : Type*} [Group G] (S : Set G) :
@@ -655,9 +655,9 @@ private lemma dist_cayleyAnchorVertex_le {G : Type*} [Group G] (S : Set G)
   | ray r _ => exact Empty.elim r
   | edge e t =>
     let G₀ := (SimpleGraph.mulCayley S).toUnitMetricGraph
-    have hd := G₀.dist_edgeMap_le e t.1 0
-    rw [G₀.edgeMap_coe_Ioo e t, G₀.edgeMap_zero e, zero_sub, abs_neg, abs_of_pos t.2.1] at hd
-    exact hd.trans t.2.2.le
+    have hd := G₀.dist_edgeMap_le e t.val 0
+    rw [G₀.edgeMap_coe_Ioo e t, G₀.edgeMap_zero e, zero_sub, abs_neg, abs_of_pos t.property.1] at hd
+    exact hd.trans t.property.2.le
 
 /-- **Minasyan–Osin finite-kernel quotient theorem**: if `G` has a hyperbolic acylindrical Cayley
 graph and `K` is a finite normal subgroup of `G`, then the quotient `G ⧸ K` also has a hyperbolic

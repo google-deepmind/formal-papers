@@ -224,8 +224,8 @@ private lemma exists_lift_I_prod_C (G : C(I × ℂ, Circle × Circle)) (z₀ : �
   let S : Set (ℝ × ℂ) := Icc (0 : ℝ) 1 ×ˢ univ
   have hS_conv : Convex ℝ S := (convex_Icc (0 : ℝ) 1).prod convex_univ
   let eS : (I × ℂ) ≃ₜ ↥S :=
-    { toFun := fun p ↦ ⟨(p.1.1, p.2), ⟨p.1.2, trivial⟩⟩
-      invFun := fun q ↦ (⟨q.1.1, q.2.1⟩, q.1.2)
+    { toFun := fun p ↦ ⟨(p.1.val, p.2), ⟨p.1.property, trivial⟩⟩
+      invFun := fun q ↦ (⟨q.val.1, q.property.1⟩, q.val.2)
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       continuous_toFun := by fun_prop
@@ -241,8 +241,7 @@ private lemma exists_lift_I_prod_C (G : C(I × ℂ, Circle × Circle)) (z₀ : �
 /-- Every self-homeomorphism `h : Circle × Circle ≃ₜ Circle × Circle` homotopic to the identity
 lifts along `torusCover` to a `ℤ²`-equivariant homeomorphism `H : ℂ ≃ₜ ℂ`. -/
 theorem exists_z2Equiv_lift_of_homotopic_id (h : Circle × Circle ≃ₜ Circle × Circle)
-    (hh : (h : C(Circle × Circle, Circle × Circle)).Homotopic
-      (ContinuousMap.id (Circle × Circle))) :
+    (hh : h.toContinuousMap.Homotopic (ContinuousMap.id (Circle × Circle))) :
     ∃ H : ℂ ≃ₜ ℂ, IsZ2Equiv H ∧ ∀ z : ℂ, torusCover (H z) = h (torusCover z) := by
   obtain ⟨H⟩ := hh.symm
   let G : C(I × ℂ, Circle × Circle) :=
@@ -478,7 +477,7 @@ theorem exists_z2Equiv_shift_isotopy (v : ℂ) :
   let fwd : C(I × ℂ, ℂ) :=
     ⟨fun p => p.2 + ((p.1 : ℝ) : ℂ) * v,
       continuous_snd.add
-        ((Complex.continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)).mul
+        ((Complex.continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)).mul
           continuous_const)⟩
   let totalH : I × ℂ ≃ₜ I × ℂ :=
     { toFun := fun p => (p.1, fwd p)
@@ -487,7 +486,7 @@ theorem exists_z2Equiv_shift_isotopy (v : ℂ) :
       right_inv := fun ⟨t, z⟩ => by ext <;> simp [fwd]
       continuous_toFun := continuous_fst.prodMk fwd.continuous
       continuous_invFun := continuous_fst.prodMk (continuous_snd.sub
-        ((Complex.continuous_ofReal.comp (continuous_subtype_val.comp continuous_fst)).mul
+        ((Complex.continuous_ofReal.comp (continuous_subtypeVal.comp continuous_fst)).mul
           continuous_const)) }
   let Φ : TauCeti.AmbientIsotopy ℂ :=
     { toContinuousMap := fwd
@@ -819,21 +818,21 @@ theorem exists_extend_filledHull_to_torus {J : Set ℂ} (hJ : TauCeti.IsJordanCu
   have hCptD : CompactSpace (TauCeti.filledHull J) := isCompact_iff_compactSpace.mp <|
     Metric.isCompact_iff_isClosed_bounded.mpr
       ⟨hJ.isClosed.isClosed_filledHull, TauCeti.isBounded_filledHull.mpr hJ.isCompact.isBounded⟩
-  let ι : TauCeti.filledHull J → Circle × Circle := fun u ↦ torusCover u.1
-  have hιc : Continuous ι := continuous_torusCover.comp continuous_subtype_val
+  let ι : TauCeti.filledHull J → Circle × Circle := fun u ↦ torusCover u.val
+  have hιc : Continuous ι := continuous_torusCover.comp continuous_subtypeVal
   have hιi : Injective ι := fun u v huv ↦ by
     obtain ⟨m, n, hmn⟩ := torusCover_eq_iff.mp huv
     rw [latticeVec_apply] at hmn
     by_cases h0 : m = 0 ∧ n = 0
     · obtain ⟨rfl, rfl⟩ := h0; exact Subtype.ext (by simpa using hmn)
     · exfalso
-      exact Set.disjoint_left.mp (hJ_disj m n (not_and_or.mp h0)) u.2
-        ⟨v.1, v.2, by linear_combination -hmn⟩
+      exact Set.disjoint_left.mp (hJ_disj m n (not_and_or.mp h0)) u.property
+        ⟨v.val, v.property, by linear_combination -hmn⟩
   let B : Set (TauCeti.filledHull J) := {u | (u : ℂ) ∈ J}
   have hopen : IsOpen (ι '' Bᶜ) := by
     have himg : ι '' Bᶜ = torusCover '' (TauCeti.filledHull J \ J) := by
       ext p; constructor
-      · rintro ⟨u, hu, rfl⟩; exact ⟨u.1, ⟨u.2, hu⟩, rfl⟩
+      · rintro ⟨u, hu, rfl⟩; exact ⟨u.val, ⟨u.property, hu⟩, rfl⟩
       · rintro ⟨z, ⟨hzD, hzJ⟩, rfl⟩; exact ⟨⟨z, hzD⟩, hzJ, rfl⟩
     rw [himg]; exact isOpenMap_torusCover _ hJ.isClosed.isOpen_filledHull_sdiff
   obtain ⟨Φ, hΦin, hΦout⟩ :=
@@ -841,17 +840,17 @@ theorem exists_extend_filledHull_to_torus {J : Set ℂ} (hJ : TauCeti.IsJordanCu
       (Circle × Circle) _ hCptD _ _ B ι hιc hιi hopen Φ_J hΦfix
   obtain ⟨Ψ, hΨshift, hΨcov⟩ := exists_torus_lift_ambientIsotopy Φ
   refine ⟨Φ, Ψ, hΨcov, fun t u m n ↦ ?_, fun t z hz ↦ ?_⟩
-  · have h0 : Ψ.toContinuousMap (t, u.1) = (Φ_J.toContinuousMap (t, u) : ℂ) :=
+  · have h0 : Ψ.toContinuousMap (t, u.val) = (Φ_J.toContinuousMap (t, u) : ℂ) :=
       congrFun (isCoveringMap_torusCover.eq_of_comp_eq
         (Ψ.continuous.comp (continuous_id.prodMk continuous_const))
-        (continuous_subtype_val.comp (Φ_J.continuous.comp (continuous_id.prodMk continuous_const)))
+        (continuous_subtypeVal.comp (Φ_J.continuous.comp (continuous_id.prodMk continuous_const)))
         (funext fun s ↦ by
-          change torusCover (Ψ.toContinuousMap (s, u.1)) = ι (Φ_J.toContinuousMap (s, u))
+          change torusCover (Ψ.toContinuousMap (s, u.val)) = ι (Φ_J.toContinuousMap (s, u))
           rw [hΨcov]; exact hΦin s u)
         0 (by
-          change Ψ.toContinuousMap (0, u.1) = (Φ_J.toContinuousMap (0, u) : ℂ)
+          change Ψ.toContinuousMap (0, u.val) = (Φ_J.toContinuousMap (0, u) : ℂ)
           rw [Ψ.map_zero_left, Φ_J.map_zero_left])) t
-    have hs := hΨshift t m n u.1
+    have hs := hΨshift t m n u.val
     rw [latticeVec_apply] at hs
     rw [add_assoc, hs, h0, add_assoc]
   · have hnot : torusCover z ∉ range ι := by
@@ -859,8 +858,8 @@ theorem exists_extend_filledHull_to_torus {J : Set ℂ} (hJ : TauCeti.IsJordanCu
       obtain ⟨m, n, hmn⟩ := torusCover_eq_iff.mp hu.symm
       rw [latticeVec_apply] at hmn
       exact hz m n (by
-        have : z - (m : ℂ) - (n : ℂ) * Complex.I = u.1 := by linear_combination hmn
-        rw [this]; exact u.2)
+        have : z - (m : ℂ) - (n : ℂ) * Complex.I = u.val := by linear_combination hmn
+        rw [this]; exact u.property)
     exact congrFun (isCoveringMap_torusCover.eq_of_comp_eq
       (Ψ.continuous.comp (continuous_id.prodMk continuous_const)) continuous_const
       (funext fun s ↦ by

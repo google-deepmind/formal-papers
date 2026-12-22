@@ -1,5 +1,6 @@
 module
 
+public import Mathlib.Basic.Real.Basic
 public import PaperLib.Combinatorics.StructuralDecomposition.ThickTeInterlace
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -109,18 +110,18 @@ lemma mem_finsetCone_iff {n : Type*} (σ : Finset (n → ℤ)) (x : n → ℝ) :
 /-- A *unimodular lattice simplex* for `C`: linearly independent lattice vectors whose `ℤ`-span
 equals `saturatedSublattice C`. -/
 def IsUnimodularLatticeSimplex {n : Type*} (C : Set (n → ℝ)) (σ : Finset (n → ℤ)) : Prop :=
-  LinearIndependent ℝ (fun v : σ ↦ fun j ↦ (v.1 j : ℝ)) ∧
+  LinearIndependent ℝ (fun v : σ ↦ fun j ↦ (v.val j : ℝ)) ∧
     (Submodule.span ℤ (σ : Set (n → ℤ)) : Set (n → ℤ)) = saturatedSublattice C
 
 lemma isUnimodularLatticeSimplex_def {n : Type*} (C : Set (n → ℝ)) (σ : Finset (n → ℤ)) :
     IsUnimodularLatticeSimplex C σ =
-      (LinearIndependent ℝ (fun v : σ ↦ fun j ↦ (v.1 j : ℝ)) ∧
+      (LinearIndependent ℝ (fun v : σ ↦ fun j ↦ (v.val j : ℝ)) ∧
         (Submodule.span ℤ (σ : Set (n → ℤ)) : Set (n → ℤ)) = saturatedSublattice C) := rfl
 
 @[simp, grind =]
 lemma isUnimodularLatticeSimplex_iff {n : Type*} {C : Set (n → ℝ)} {σ : Finset (n → ℤ)} :
     IsUnimodularLatticeSimplex C σ ↔
-      LinearIndependent ℝ (fun v : σ ↦ fun j ↦ (v.1 j : ℝ)) ∧
+      LinearIndependent ℝ (fun v : σ ↦ fun j ↦ (v.val j : ℝ)) ∧
         (Submodule.span ℤ (σ : Set (n → ℤ)) : Set (n → ℤ)) = saturatedSublattice C := Iff.rfl
 
 /-- A *regular unimodular Hilbert triangulation* of `C ⊆ (n → ℝ)`. -/
@@ -269,7 +270,7 @@ theorem hasRegularUnimodularHilbertTriangulation_of_sublattice_transfer
     (hHilb : ∀ σ ∈ T, ∀ v ∈ σ, v ≠ 0 ∧ (fun i ↦ (v i : ℝ)) ∈ C₀ ∧
       ∀ u ∈ L, ∀ w ∈ L, (fun i ↦ (u i : ℝ)) ∈ C₀ → (fun i ↦ (w i : ℝ)) ∈ C₀ →
         v = u + w → u = 0 ∨ w = 0)
-    (hLi : ∀ σ ∈ T, LinearIndependent ℝ (fun v : σ ↦ fun i ↦ (v.1 i : ℝ)))
+    (hLi : ∀ σ ∈ T, LinearIndependent ℝ (fun v : σ ↦ fun i ↦ (v.val i : ℝ)))
     (hSpan : ∀ σ ∈ T, (Submodule.span ℤ (σ : Set (m → ℤ)) : Set (m → ℤ)) = (L : Set (m → ℤ)))
     (hCover : (⋃ σ ∈ T, finsetCone σ) = C₀)
     (hReg : ∃ ω : (m → ℤ) → ℝ, ∀ σ ∈ T, ∃ l : (m → ℝ) →ₗ[ℝ] ℝ,
@@ -351,16 +352,16 @@ theorem hasRegularUnimodularHilbertTriangulation_of_sublattice_transfer
     rcases Finset.mem_image.mp hτ with ⟨σ, hσ, rfl⟩
     refine ⟨?_, ?_⟩
     · let eσ : σ ≃ (σ.image ΦZ : Finset (n → ℤ)) := Equiv.ofBijective
-        (fun v ↦ ⟨ΦZ v.1, Finset.mem_image_of_mem ΦZ v.2⟩)
-        ⟨fun a b h ↦ Subtype.ext (hΦZ_inj a.1 (hSubL σ hσ a.2) b.1 (hSubL σ hσ b.2)
-            (congrArg Subtype.val h)),
+        (fun v ↦ ⟨ΦZ v.val, Finset.mem_image_of_mem ΦZ v.property⟩)
+        ⟨fun a b h ↦ Subtype.ext (hΦZ_inj a.val (hSubL σ hσ a.property)
+            b.val (hSubL σ hσ b.property) (congrArg Subtype.val h)),
           fun w ↦ by
-            rcases Finset.mem_image.mp w.2 with ⟨v, hv, hv_eq⟩
+            rcases Finset.mem_image.mp w.property with ⟨v, hv, hv_eq⟩
             exact ⟨⟨v, hv⟩, Subtype.ext hv_eq⟩⟩
       refine (linearIndependent_equiv eσ).mp ?_
-      have hcomp : ((fun w : (σ.image ΦZ : Finset (n → ℤ)) ↦ fun j ↦ (w.1 j : ℝ)) ∘ eσ) =
-          (fun v : σ ↦ Φ (fun i ↦ (v.1 i : ℝ))) := by
-        ext v j; exact congrFun (hΦ_cast v.1 (hSubL σ hσ v.2)) j
+      have hcomp : ((fun w : (σ.image ΦZ : Finset (n → ℤ)) ↦ fun j ↦ (w.val j : ℝ)) ∘ eσ) =
+          (fun v : σ ↦ Φ (fun i ↦ (v.val i : ℝ))) := by
+        ext v j; exact congrFun (hΦ_cast v.val (hSubL σ hσ v.property)) j
       rw [hcomp]
       exact (hLi σ hσ).map' Φ hΦ_ker
     · rw [← hΦ_lat]; ext z; simp only [SetLike.mem_coe, Set.mem_image]
@@ -368,14 +369,14 @@ theorem hasRegularUnimodularHilbertTriangulation_of_sublattice_transfer
       · intro hz
         rw [Finsupp.mem_span_iff_linearCombination] at hz
         rcases hz with ⟨c, rfl⟩
-        have hlift : ∀ w : (σ.image ΦZ : Finset (n → ℤ)), ∃ v ∈ σ, ΦZ v = w.1 :=
-          fun w ↦ Finset.mem_image.mp w.2
+        have hlift : ∀ w : (σ.image ΦZ : Finset (n → ℤ)), ∃ v ∈ σ, ΦZ v = w.val :=
+          fun w ↦ Finset.mem_image.mp w.property
         choose pre hpre_mem hpre_eq using hlift
         refine ⟨∑ w ∈ c.support, c w • pre w,
           L.sum_mem fun w _ ↦ L.zsmul_mem (hSubL σ hσ (hpre_mem w)) (c w), ?_⟩
         rw [Finsupp.linearCombination_apply, Finsupp.sum]
         have hΦZ_sum_pre : ∀ (s : Finset (σ.image ΦZ : Finset (n → ℤ))),
-            ΦZ (∑ w ∈ s, c w • pre w) = ∑ w ∈ s, c w • w.1 := fun s ↦ by
+            ΦZ (∑ w ∈ s, c w • pre w) = ∑ w ∈ s, c w • w.val := fun s ↦ by
           induction s using Finset.induction_on with
           | empty => simpa using hΦZ_zero
           | @insert a t ha ih =>
@@ -391,17 +392,17 @@ theorem hasRegularUnimodularHilbertTriangulation_of_sublattice_transfer
         rcases hy_span with ⟨c, rfl⟩
         rw [Finsupp.linearCombination_apply, Finsupp.sum]
         have hΦZ_sum : ∀ (s : Finset (σ : Set (m → ℤ))),
-            ΦZ (∑ v ∈ s, c v • v.1) = ∑ v ∈ s, c v • ΦZ v.1 := fun s ↦ by
+            ΦZ (∑ v ∈ s, c v • v.val) = ∑ v ∈ s, c v • ΦZ v.val := fun s ↦ by
           induction s using Finset.induction_on with
           | empty => simpa using hΦZ_zero
           | @insert a t ha ih =>
             rw [Finset.sum_insert ha, Finset.sum_insert ha,
-              hΦZ_add _ (L.zsmul_mem (hSubL σ hσ a.2) (c a)) _
-                (L.sum_mem fun w _ ↦ L.zsmul_mem (hSubL σ hσ w.2) (c w)),
-              hΦZ_zsmul (c a) (hSubL σ hσ a.2), ih]
+              hΦZ_add _ (L.zsmul_mem (hSubL σ hσ a.property) (c a)) _
+                (L.sum_mem fun w _ ↦ L.zsmul_mem (hSubL σ hσ w.property) (c w)),
+              hΦZ_zsmul (c a) (hSubL σ hσ a.property), ih]
         rw [hΦZ_sum]
-        exact Submodule.sum_mem _ fun v _ ↦
-          Submodule.smul_mem _ (c v) (Submodule.subset_span (Finset.mem_image_of_mem ΦZ v.2))
+        exact Submodule.sum_mem _ fun v _ ↦ Submodule.smul_mem _ (c v)
+          (Submodule.subset_span (Finset.mem_image_of_mem ΦZ v.property))
   · rw [← hΦ_cone, ← hCover, Set.image_iUnion₂]
     ext x; simp only [Set.mem_iUnion, Finset.mem_image, exists_prop, exists_exists_and_eq_and]
     exact exists_congr fun σ ↦ and_congr_right fun hσ ↦ by rw [hcone_img σ hσ]
@@ -808,43 +809,45 @@ theorem hasRegularUnimodularHilbertTriangulation_fromBlocks {k₁ k₂ : ℕ}
     have hd := hdisj σ₁ h₁ σ₂ h₂
     refine ⟨?_, ?_⟩
     · rw [Fintype.linearIndependent_iff]; intro c hc
-      have hsplit : ∑ z : join σ₁ σ₂, c z • (fun s ↦ (z.1 s : ℝ)) =
-          (∑ v₁ : σ₁, c ⟨inlZ v₁.1, Finset.mem_union_left _ (Finset.mem_image_of_mem _ v₁.2)⟩ •
-            (fun s ↦ (inlZ v₁.1 s : ℝ))) +
-          (∑ v₂ : σ₂, c ⟨inrZ v₂.1, Finset.mem_union_right _ (Finset.mem_image_of_mem _ v₂.2)⟩ •
-            (fun s ↦ (inrZ v₂.1 s : ℝ))) := by
+      have hsplit : ∑ z : join σ₁ σ₂, c z • (fun s ↦ (z.val s : ℝ)) =
+          (∑ v₁ : σ₁,
+            c ⟨inlZ v₁.val, Finset.mem_union_left _ (Finset.mem_image_of_mem _ v₁.property)⟩ •
+            (fun s ↦ (inlZ v₁.val s : ℝ))) +
+          (∑ v₂ : σ₂,
+            c ⟨inrZ v₂.val, Finset.mem_union_right _ (Finset.mem_image_of_mem _ v₂.property)⟩ •
+            (fun s ↦ (inrZ v₂.val s : ℝ))) := by
         let f : (Fin k₁ ⊕ Fin k₂ → ℤ) → (Fin k₁ ⊕ Fin k₂ → ℝ) :=
           fun z ↦ if hz : z ∈ join σ₁ σ₂ then c ⟨z, hz⟩ • fun s ↦ (z s : ℝ) else 0
-        have hLHS : ∑ z : join σ₁ σ₂, c z • (fun s ↦ (z.1 s : ℝ)) =
+        have hLHS : ∑ z : join σ₁ σ₂, c z • (fun s ↦ (z.val s : ℝ)) =
             ∑ z ∈ σ₁.image inlZ ∪ σ₂.image inrZ, f z := by
           rw [← Finset.sum_attach (join σ₁ σ₂) f]
-          exact Finset.sum_congr rfl fun z _ ↦ by simp [f, z.2]
+          exact Finset.sum_congr rfl fun z _ ↦ by simp [f, z.property]
         rw [hLHS, Finset.sum_union hd,
           Finset.sum_image (fun _ _ _ _ h ↦ hinl_inj h),
           Finset.sum_image (fun _ _ _ _ h ↦ hinr_inj h),
           ← Finset.sum_attach σ₁, ← Finset.sum_attach σ₂]
         congr 1
         · exact Finset.sum_congr rfl fun v₁ _ ↦ by
-            have hmem : inlZ v₁.1 ∈ join σ₁ σ₂ :=
-              Finset.mem_union_left _ (Finset.mem_image_of_mem _ v₁.2)
+            have hmem : inlZ v₁.val ∈ join σ₁ σ₂ :=
+              Finset.mem_union_left _ (Finset.mem_image_of_mem _ v₁.property)
             simp only [f, hmem, ↓reduceDIte]
         · exact Finset.sum_congr rfl fun v₂ _ ↦ by
-            have hmem : inrZ v₂.1 ∈ join σ₁ σ₂ :=
-              Finset.mem_union_right _ (Finset.mem_image_of_mem _ v₂.2)
+            have hmem : inrZ v₂.val ∈ join σ₁ σ₂ :=
+              Finset.mem_union_right _ (Finset.mem_image_of_mem _ v₂.property)
             simp only [f, hmem, ↓reduceDIte]
       rw [hsplit] at hc
       have hc1 : ∀ v₁ : σ₁,
-          c ⟨inlZ v₁.1, Finset.mem_union_left _ (Finset.mem_image_of_mem _ v₁.2)⟩ = 0 :=
+          c ⟨inlZ v₁.val, Finset.mem_union_left _ (Finset.mem_image_of_mem _ v₁.property)⟩ = 0 :=
         Fintype.linearIndependent_iff.mp (hSimp₁ σ₁ h₁).1 _ (by
           ext i; have hi := congrFun hc (Sum.inl i)
           simpa [inlZ, inrZ, Finset.sum_apply] using hi)
       have hc2 : ∀ v₂ : σ₂,
-          c ⟨inrZ v₂.1, Finset.mem_union_right _ (Finset.mem_image_of_mem _ v₂.2)⟩ = 0 :=
+          c ⟨inrZ v₂.val, Finset.mem_union_right _ (Finset.mem_image_of_mem _ v₂.property)⟩ = 0 :=
         Fintype.linearIndependent_iff.mp (hSimp₂ σ₂ h₂).1 _ (by
           ext j; have hj := congrFun hc (Sum.inr j)
           simpa [inlZ, inrZ, Finset.sum_apply] using hj)
       intro z
-      rcases Finset.mem_union.mp z.2 with hz1 | hz2
+      rcases Finset.mem_union.mp z.property with hz1 | hz2
       · rcases Finset.mem_image.mp hz1 with ⟨v₁, hv₁, hv_eq⟩
         have hz_eq : z = ⟨inlZ v₁, Finset.mem_union_left _ (Finset.mem_image_of_mem _ hv₁)⟩ :=
           Subtype.ext hv_eq.symm
@@ -1017,7 +1020,7 @@ theorem hasRegularUnimodularHilbertTriangulation_of_det_natAbs_eq_one {k : ℕ}
       ⟨fun _ _ h ↦ heZ_inj (congrArg Subtype.val h),
         fun ⟨_, hv⟩ ↦ by rcases Finset.mem_image.mp hv with ⟨i, _, rfl⟩; exact ⟨i, rfl⟩⟩
     refine (linearIndependent_equiv eqv).mp ?_
-    rw [show ((fun v : σ₀ ↦ fun j ↦ (v.1 j : ℝ)) ∘ eqv) = ⇑(Pi.basisFun ℝ (Fin k)) by
+    rw [show ((fun v : σ₀ ↦ fun j ↦ (v.val j : ℝ)) ∘ eqv) = ⇑(Pi.basisFun ℝ (Fin k)) by
       ext i j; rw [Pi.basisFun_apply]; change ((eZ i j : ℤ) : ℝ) = _
       by_cases h : j = i <;> simp [eZ, h]]
     exact (Pi.basisFun ℝ (Fin k)).linearIndependent
@@ -1135,7 +1138,7 @@ theorem hasRegularUnimodularHilbertTriangulation_of_det_natAbs_eq_two {k : ℕ} 
     have hyA : y ᵥ* A = (2 : ℤ) • z := by
       simp only [y, smul_vecMul, vecMul_vecMul, adjugate_mul, hdet_eq, vecMul_smul, vecMul_one,
         smul_smul]
-      rw [show s * (2 * s) = 2 by linear_combination 2 * hs_sq]
+      rw [show s * (2 * s) = 2 by rw [mul_left_comm, hs_sq, mul_one]]
     ext j; simp only [ΦZ]
     have hj : ∑ i : Fin k, y i * A i j = 2 * z j := by
       simpa [vecMul, dotProduct, Pi.smul_apply, smul_eq_mul] using congrFun hyA j
@@ -1253,7 +1256,7 @@ theorem hasRegularUnimodularHilbertTriangulation_of_det_natAbs_eq_two {k : ℕ} 
         _ = k := by
           rw [Finset.card_erase_of_mem (Finset.mem_univ r), Finset.card_univ, Fintype.card_fin]
           omega
-    let f : σ r → (Fin k → ℝ) := fun v j ↦ (v.1 j : ℝ)
+    let f : σ r → (Fin k → ℝ) := fun v j ↦ (v.val j : ℝ)
     have hspan_top : Submodule.span ℝ (Set.range f) = ⊤ := by
       refine eq_top_iff.mpr fun y _ ↦ ?_
       rw [hrecon_R r y]

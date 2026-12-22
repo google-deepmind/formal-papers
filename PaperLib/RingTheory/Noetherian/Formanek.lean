@@ -85,6 +85,11 @@ triangular matrix rings.
   `Module.exists_nontrivial_hasIdealFormanekQuotient`,
   `Module.exists_nontrivial_not_hasPrincipalFormanekQuotient`:
   boundary sharpness witnesses and nontrivial positive/negative Formanek quotient witnesses.
+
+## References
+
+* Magdalena Jankowska, Lukasz Matysiak, *A polynomial composites and monoid domains as algebraic
+  structures and their applications*, arXiv:2105.15145 (2021) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -360,9 +365,9 @@ theorem Submodule.sSup_colon_univ_eq_bot_of_isChain [Module.Finite R M]
   rw [eq_bot_iff]
   intro r hr
   rw [Submodule.mem_colon_univ_iff] at hr
-  have hmem : ∀ m : s, ∃ N : C, r • m.1 ∈ N.1 := by
+  have hmem : ∀ m : s, ∃ N : C, r • m.val ∈ N.val := by
     intro m
-    have hrm : r • m.1 ∈ sSup C := hr m.1
+    have hrm : r • m.val ∈ sSup C := hr m.val
     rw [Submodule.mem_sSup_of_directed hne hC.directedOn] at hrm
     obtain ⟨N, hNC, hrmN⟩ := hrm
     exact ⟨⟨N, hNC⟩, hrmN⟩
@@ -370,13 +375,13 @@ theorem Submodule.sSup_colon_univ_eq_bot_of_isChain [Module.Finite R M]
   choose g hg using hmem
   have : Nonempty C := hne.to_subtype
   obtain ⟨Nmax, hNmax⟩ := hC.directed.finset_le (s.attach.image g)
-  have hrNmax : r ∈ Nmax.1.colon Set.univ := by
+  have hrNmax : r ∈ Nmax.val.colon Set.univ := by
     rw [Submodule.mem_colon_univ_iff]
     intro x
     have hx : x ∈ Submodule.span R (s : Set M) := hs ▸ Submodule.mem_top
     refine Submodule.span_induction ?_ ?_ ?_ ?_ hx
     · intro m hm
-      have hgm_le : (g ⟨m, hm⟩).1 ≤ Nmax.1 :=
+      have hgm_le : (g ⟨m, hm⟩).val ≤ Nmax.val :=
         hNmax (g ⟨m, hm⟩) (Finset.mem_image_of_mem g (Finset.mem_attach _ ⟨m, hm⟩))
       exact hgm_le (hg ⟨m, hm⟩)
     · rw [smul_zero]
@@ -387,7 +392,7 @@ theorem Submodule.sSup_colon_univ_eq_bot_of_isChain [Module.Finite R M]
     · intro c u _ hu
       rw [smul_comm]
       exact Submodule.smul_mem _ c hu
-  rw [hbot Nmax.1 Nmax.2] at hrNmax
+  rw [hbot Nmax.val Nmax.property] at hrNmax
   exact hrNmax
 
 /-- By Zorn's lemma, every finitely generated faithful `R`-module `M` possesses a submodule `N₀`

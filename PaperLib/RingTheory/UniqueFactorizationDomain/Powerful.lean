@@ -539,7 +539,7 @@ theorem IsPower.of_mul_left_of_coprime {j a b : ℕ}
   rcases h with ⟨g, hg⟩
   refine ⟨floorRoot j a, ?_⟩
   refine eq_of_factorization_eq ha (pow_ne_zero j (floorRoot_ne_zero.mpr ⟨hj, ha⟩)) fun p ↦ ?_
-  rw [factorization_pow, factorization_floorRoot, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+  rw [factorization_pow, factorization_floorRoot, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
     Finsupp.floorDiv_apply]
   by_cases hpa : a.factorization p = 0
   · simp [hpa]

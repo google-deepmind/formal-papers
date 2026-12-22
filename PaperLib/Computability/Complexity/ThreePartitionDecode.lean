@@ -23,6 +23,11 @@ vertex-incident `P`-`Q`-`L` triple.
 - `Computability.targetSum_threeSATToRestrictedThreePartition_pos`: positivity of `targetSum` on
   nonempty reduced instances (supporting internal `BucketClass` / `decode_bucket` bucket decoding
   for `PaperLib.Computability.Complexity.ThreePartitionSoundness`).
+
+## References
+
+* Thomas Garrison, Marijn J. H. Heule, Bernardo Subercaseaux, *PackIt! Gamified Rectangle
+  Packing*, arXiv:2403.12195 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,8 +207,8 @@ lemma tSqZ_def (c t : ℕ) :
     tSqZ c t = if c < 2 then ((t : ℤ) + 1) ^ 2 else -2 * ((t : ℤ) + 1) ^ 2 := rfl
 
 lemma clause_gadget_sound (p : Fin 16 → Bool)
-    (h6 : ∀ k : Fin 21, 6 ≤ k.1 →
-      ((clauseIncLocal k.1).filter fun r ↦ if hr : r < 16 then p ⟨r, hr⟩ else false).length = 1)
+    (h6 : ∀ k : Fin 21, 6 ≤ k.val →
+      ((clauseIncLocal k.val).filter fun r ↦ if hr : r < 16 then p ⟨r, hr⟩ else false).length = 1)
     (h0 : ((clauseIncLocal 0).filter
       fun r ↦ if hr : r < 16 then p ⟨r, hr⟩ else false).length = 1)
     (_h1 : ((clauseIncLocal 1).filter

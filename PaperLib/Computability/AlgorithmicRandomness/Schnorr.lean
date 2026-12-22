@@ -320,16 +320,16 @@ theorem fairCoinMeasure_prefixDeficiencyTest_le (m : ℕ) :
   let S : Set (List Bool) := {σ : List Bool | prefixComplexity σ + m ≤ σ.length}
   rw [prefixDeficiencyTest_def m]
   calc fairCoinMeasure (⋃ σ ∈ S, PiNat.wordCylinder σ)
-      ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length := fairCoinMeasure_biUnion_le_tsum S
-    _ ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ m * (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.1 := by
+      ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length := fairCoinMeasure_biUnion_le_tsum S
+    _ ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ m * (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.val := by
         refine tsum_le_tsum fun σ ↦ ?_
-        have hpow : (2 : ℝ≥0∞)⁻¹ ^ σ.1.length ≤ (2 : ℝ≥0∞)⁻¹ ^ (prefixComplexity σ.1 + m) :=
-          pow_le_pow_of_le_one (by norm_num) (by norm_num) σ.2
+        have hpow : (2 : ℝ≥0∞)⁻¹ ^ σ.val.length ≤ (2 : ℝ≥0∞)⁻¹ ^ (prefixComplexity σ.val + m) :=
+          pow_le_pow_of_le_one (by norm_num) (by norm_num) σ.property
         exact hpow.trans_eq (by rw [pow_add, mul_comm])
-    _ = (2 : ℝ≥0∞)⁻¹ ^ m * ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.1 :=
+    _ = (2 : ℝ≥0∞)⁻¹ ^ m * ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.val :=
         ENNReal.tsum_mul_left
     _ ≤ (2 : ℝ≥0∞)⁻¹ ^ m * ∑' σ : List Bool, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ := by
-        have hinj : (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.1) ≤
+        have hinj : (∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.val) ≤
             ∑' σ : List Bool, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ :=
           tsum_comp_le_tsum_of_injective Subtype.val_injective
             (fun σ : List Bool ↦ (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ)
@@ -486,7 +486,7 @@ private lemma length_ge_of_mem_disjUnivSet {r : ℕ} {w : List Bool} (hw : w ∈
     _ ≤ (2 : ℝ≥0∞)⁻¹ ^ r := isMartinLofTest_universalMLTest.measure_le r
 
 private lemma tsum_disjUnivSet_le (r : ℕ) :
-    (∑' w : disjUnivSet r, (2 : ℝ≥0∞)⁻¹ ^ w.1.length) ≤ (2 : ℝ≥0∞)⁻¹ ^ r := by
+    (∑' w : disjUnivSet r, (2 : ℝ≥0∞)⁻¹ ^ w.val.length) ≤ (2 : ℝ≥0∞)⁻¹ ^ r := by
   rw [← fairCoinMeasure_biUnion_of_isPrefixFree (isPrefixFree_disjUnivSet r)]
   refine (MeasureTheory.measure_mono ?_).trans (isMartinLofTest_universalMLTest.measure_le r)
   intro Y hY
@@ -531,41 +531,41 @@ theorem IsPrefixComplexRandom.isMartinLofRandom {X : ℕ → Bool}
       ⟨fun ⟨u, hu₁, hu₂⟩ ↦ ⟨u.unpair.1, ⟨u.unpair.2, hu₁⟩, hu₂⟩,
         fun ⟨k, ⟨t, ht⟩, hd⟩ ↦ ⟨Nat.pair k t, by simpa [P] using ht, by simpa [P] using hd⟩⟩
   let ι : S → (Σ k : ℕ, disjUnivSet (2 * k + 2)) := fun p ↦
-    ⟨p.1.2.length - p.1.1 - 1,
-      ⟨p.1.2, by
-        obtain ⟨k, hk, hd⟩ := p.2
-        obtain rfl : k = p.1.2.length - p.1.1 - 1 := by omega
+    ⟨p.val.2.length - p.val.1 - 1,
+      ⟨p.val.2, by
+        obtain ⟨k, hk, hd⟩ := p.property
+        obtain rfl : k = p.val.2.length - p.val.1 - 1 := by omega
         exact hk⟩⟩
   have hι_inj : Function.Injective ι := by
     rintro ⟨⟨d₁, w₁⟩, hp₁⟩ ⟨⟨d₂, w₂⟩, hp₂⟩ h
     have hpair : (w₁.length - d₁ - 1, w₁) = (w₂.length - d₂ - 1, w₂) :=
-      congr_arg (fun kw : (Σ k : ℕ, disjUnivSet (2 * k + 2)) ↦ (kw.1, kw.2.1)) h
+      congr_arg (fun kw : (Σ k : ℕ, disjUnivSet (2 * k + 2)) ↦ (kw.1, kw.2.val)) h
     rcases Prod.mk.inj hpair with ⟨hk_eq, rfl⟩
     obtain ⟨k₁, -, hd₁⟩ := hp₁
     obtain ⟨k₂, -, hd₂⟩ := hp₂
     dsimp only at hd₁ hd₂
     exact Subtype.ext (Prod.ext (show d₁ = d₂ by omega) rfl)
   have hι_val : ∀ p : S,
-      (2 : ℝ≥0∞)⁻¹ ^ p.1.1 = (2 : ℝ≥0∞)⁻¹ ^ ((ι p).2.1.length - ((ι p).1 + 1)) := by
+      (2 : ℝ≥0∞)⁻¹ ^ p.val.1 = (2 : ℝ≥0∞)⁻¹ ^ ((ι p).2.val.length - ((ι p).1 + 1)) := by
     rintro ⟨⟨d, w⟩, k, -, hd⟩
     dsimp only [ι] at hd ⊢
     congr 1; omega
-  have hS_kraft : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.1.1) ≤ 1 := by
+  have hS_kraft : (∑' p : S, (2 : ℝ≥0∞)⁻¹ ^ p.val.1) ≤ 1 := by
     let g : (Σ k : ℕ, disjUnivSet (2 * k + 2)) → ℝ≥0∞ :=
-      fun kw ↦ (2 : ℝ≥0∞)⁻¹ ^ (kw.2.1.length - (kw.1 + 1))
-    have hcomp : (fun p : S ↦ (2 : ℝ≥0∞)⁻¹ ^ p.1.1) = fun p : S ↦ g (ι p) := by
+      fun kw ↦ (2 : ℝ≥0∞)⁻¹ ^ (kw.2.val.length - (kw.1 + 1))
+    have hcomp : (fun p : S ↦ (2 : ℝ≥0∞)⁻¹ ^ p.val.1) = fun p : S ↦ g (ι p) := by
       ext p; exact hι_val p
     rw [hcomp]
     calc (∑' p : S, g (ι p))
         ≤ ∑' kw : (Σ k : ℕ, disjUnivSet (2 * k + 2)), g kw :=
           tsum_comp_le_tsum_of_injective hι_inj g
       _ = ∑' k : ℕ, ∑' w : disjUnivSet (2 * k + 2),
-            (2 : ℝ≥0∞)⁻¹ ^ (w.1.length - (k + 1)) := tsum_sigma' g
+            (2 : ℝ≥0∞)⁻¹ ^ (w.val.length - (k + 1)) := tsum_sigma' g
       _ = ∑' k : ℕ, (2 : ℝ≥0∞) ^ (k + 1) *
-            ∑' w : disjUnivSet (2 * k + 2), (2 : ℝ≥0∞)⁻¹ ^ w.1.length := by
+            ∑' w : disjUnivSet (2 * k + 2), (2 : ℝ≥0∞)⁻¹ ^ w.val.length := by
           congr 1; ext k; rw [← ENNReal.tsum_mul_left]; congr 1; ext w
-          have hle : k + 1 ≤ w.1.length := by
-            have h := length_ge_of_mem_disjUnivSet w.2; omega
+          have hle : k + 1 ≤ w.val.length := by
+            have h := length_ge_of_mem_disjUnivSet w.property; omega
           exact (two_pow_mul_two_inv_pow hle).symm
       _ ≤ ∑' k : ℕ, (2 : ℝ≥0∞) ^ (k + 1) * (2 : ℝ≥0∞)⁻¹ ^ (2 * k + 2) := by
           refine tsum_le_tsum fun k ↦ ?_
@@ -702,24 +702,24 @@ theorem finite_prefixComplexity_prefixWord_le_add_of_isMartinLofRandom
       (Computable.id.pair
         (Primrec.nat_add.comp Primrec.list_length (Primrec.const d)).to_comp)
       fun _ ↦ Iff.rfl
-  have hsum : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length) ≠ ⊤ := by
+  have hsum : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length) ≠ ⊤ := by
     refine ne_of_lt ?_
-    calc (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length)
+    calc (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length)
         ≤ ∑' σ : {σ : List Bool | A σ},
-            (2 : ℝ≥0∞) ^ d * (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.1 := by
+            (2 : ℝ≥0∞) ^ d * (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.val := by
           refine tsum_le_tsum fun σ ↦ ?_
-          have hpow : (2 : ℝ≥0∞)⁻¹ ^ (σ.1.length + d) ≤
-              (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.1 :=
-            pow_le_pow_of_le_one (by norm_num) (by norm_num) σ.2
-          have hident : (2 : ℝ≥0∞)⁻¹ ^ σ.1.length =
-              (2 : ℝ≥0∞) ^ d * (2 : ℝ≥0∞)⁻¹ ^ (σ.1.length + d) := by
-            simpa [show σ.1.length + d - d = σ.1.length by omega] using
-              (two_pow_mul_two_inv_pow (a := σ.1.length + d) (b := d) (by omega)).symm
+          have hpow : (2 : ℝ≥0∞)⁻¹ ^ (σ.val.length + d) ≤
+              (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.val :=
+            pow_le_pow_of_le_one (by norm_num) (by norm_num) σ.property
+          have hident : (2 : ℝ≥0∞)⁻¹ ^ σ.val.length =
+              (2 : ℝ≥0∞) ^ d * (2 : ℝ≥0∞)⁻¹ ^ (σ.val.length + d) := by
+            simpa [show σ.val.length + d - d = σ.val.length by omega] using
+              (two_pow_mul_two_inv_pow (a := σ.val.length + d) (b := d) (by omega)).symm
           rw [hident]; gcongr
-      _ = (2 : ℝ≥0∞) ^ d * ∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.1 :=
+      _ = (2 : ℝ≥0∞) ^ d * ∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.val :=
           ENNReal.tsum_mul_left
       _ ≤ (2 : ℝ≥0∞) ^ d * ∑' σ : List Bool, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ := by
-          have hinj : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.1) ≤
+          have hinj : (∑' σ : {σ : List Bool | A σ}, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ.val) ≤
               ∑' σ : List Bool, (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ :=
             tsum_comp_le_tsum_of_injective Subtype.val_injective
               (fun σ : List Bool ↦ (2 : ℝ≥0∞)⁻¹ ^ prefixComplexity σ)

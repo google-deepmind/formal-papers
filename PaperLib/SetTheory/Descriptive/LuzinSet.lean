@@ -374,7 +374,7 @@ theorem IsLuzinSet.countable_of_baireMeasurableSet {X : Type*} [TopologicalSpace
     have : PolishSpace S := (hUo.isGδ.inter hG_gδ).polishSpace
     have hS_ana : AnalyticSet S := by
       rw [← Subtype.range_val (s := S), ← image_univ]
-      exact isClosed_univ.analyticSet.image_of_continuous continuous_subtype_val
+      exact isClosed_univ.analyticSet.image_of_continuous continuous_subtypeVal
     have hS_unc : ¬ S.Countable := by
       intro hcnt
       have hGc_meagre : IsMeagre Gᶜ := by

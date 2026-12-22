@@ -38,6 +38,13 @@ opfibrations between preorders and posets.
   `OrderHom.IsOpfibration.of_comp_injective`: preorder/poset opfibrations, exact bridge to
   categorical opfibrations, cosieve/upper-set characterizations, restriction to preimages, and
   factorization through injective monotone maps.
+
+## References
+
+* Guido Boccali, Andrea Laretto, Fosco Loregian, Stefano Luneia, *Bicategories of Automata,
+  Automata in Bicategories*, arXiv:2303.03865 (2023) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2303.03865):
+  https://github.com/iwilare/agda-categories/blob/mealy/src.
 -/
 
 @[expose] public section
@@ -594,17 +601,17 @@ theorem isOpfibration_orderEmbedding_iff (e : α ↪o β) :
 /-- Restriction of a monotone map `f : α →o β` to the preimage subtype `{x : α // f x ∈ s}` into
 `s`. -/
 def restrictPreimage (f : α →o β) (s : Set β) : {x : α // f x ∈ s} →o s where
-  toFun x := ⟨f x.1, x.2⟩
+  toFun x := ⟨f x.val, x.property⟩
   monotone' _ _ h := f.monotone h
 
 /-- Definitional expansion of `OrderHom.restrictPreimage`. -/
 lemma restrictPreimage_def (f : α →o β) (s : Set β) :
-    f.restrictPreimage s = ⟨fun x ↦ ⟨f x.1, x.2⟩, fun _ _ h ↦ f.monotone h⟩ := rfl
+    f.restrictPreimage s = ⟨fun x ↦ ⟨f x.val, x.property⟩, fun _ _ h ↦ f.monotone h⟩ := rfl
 
 /-- Evaluation of `OrderHom.restrictPreimage`. -/
 @[simp, grind =]
 lemma restrictPreimage_apply (f : α →o β) (s : Set β) (x : {x : α // f x ∈ s}) :
-    f.restrictPreimage s x = ⟨f x.1, x.2⟩ := rfl
+    f.restrictPreimage s x = ⟨f x.val, x.property⟩ := rfl
 
 /-- Restricting an order opfibration `f : α →o β` to the preimage of any subset `s : Set β`
 (in particular, any upper set) yields an opfibration `{x : α // f x ∈ s} →o s`. -/

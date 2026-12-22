@@ -31,6 +31,12 @@ Quantitative Taylor jet calculus on $[0, 1]$ for higher-order Bernstein smoothne
 - `Approximation.iteratedDeriv_sub_on_Ioo`,
   `Approximation.abs_iteratedDeriv_sub_jetTaylorPoly_le`,
   `Approximation.abs_sub_jetTaylorPoly_le_on_Icc`.
+
+## References
+
+* Luisa Fermo, Domenico Mezzanotte, Donatella Occorsio, *A product integration rule on
+  equispaced nodes for highly oscillating integrals*, arXiv:2207.08881 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

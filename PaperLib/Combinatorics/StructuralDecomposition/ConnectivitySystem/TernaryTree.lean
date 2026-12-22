@@ -43,6 +43,11 @@ canonical `SimpleGraph I` carriers under standard Lean axioms:
   `SimpleGraph.IsTernaryTree.exists_two_children_of_internal`,
   `SimpleGraph.IsTernaryTree.ncard_eq_three_of_treeParent_ne`,
   `SimpleGraph.IsTernaryTree.treeChildren`, `SimpleGraph.IsTernaryTree.treeChildren_spec`.
+
+## References
+
+* Eva Fluck, *Tangles and Hierarchical Clustering*, arXiv:2203.08731 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -202,24 +207,24 @@ Vertices `0` and `2i + 2` together with `2n - 3` are leaves, and vertices `1, 3,
 internal nodes of degree `3`. -/
 def IsTernaryTree.caterpillar (n : ℕ) : SimpleGraph (Fin (2 * n - 2)) where
   Adj u v :=
-    ((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 % 2 = 1 ∧ (v.1 = u.1 + 1 ∨ v.1 = u.1 + 2))) ∨
-    ((v.1 = 0 ∧ u.1 = 1) ∨ (v.1 % 2 = 1 ∧ (u.1 = v.1 + 1 ∨ u.1 = v.1 + 2)))
+    ((u.val = 0 ∧ v.val = 1) ∨ (u.val % 2 = 1 ∧ (v.val = u.val + 1 ∨ v.val = u.val + 2))) ∨
+    ((v.val = 0 ∧ u.val = 1) ∨ (v.val % 2 = 1 ∧ (u.val = v.val + 1 ∨ u.val = v.val + 2)))
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun u h ↦ by rcases h with (h | h) | (h | h) <;> omega⟩
 
 /-- Definitional expansion of adjacency in `SimpleGraph.IsTernaryTree.caterpillar`. -/
 theorem IsTernaryTree.caterpillar_def (n : ℕ) (u v : Fin (2 * n - 2)) :
     (IsTernaryTree.caterpillar n).Adj u v =
-      (((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 % 2 = 1 ∧ (v.1 = u.1 + 1 ∨ v.1 = u.1 + 2))) ∨
-       ((v.1 = 0 ∧ u.1 = 1) ∨ (v.1 % 2 = 1 ∧ (u.1 = v.1 + 1 ∨ u.1 = v.1 + 2)))) :=
+      (((u.val = 0 ∧ v.val = 1) ∨ (u.val % 2 = 1 ∧ (v.val = u.val + 1 ∨ v.val = u.val + 2))) ∨
+       ((v.val = 0 ∧ u.val = 1) ∨ (v.val % 2 = 1 ∧ (u.val = v.val + 1 ∨ u.val = v.val + 2)))) :=
   propext Iff.rfl
 
 /-- Characterization of adjacency in `SimpleGraph.IsTernaryTree.caterpillar`. -/
 @[simp, grind =]
 theorem IsTernaryTree.caterpillar_adj {n : ℕ} {u v : Fin (2 * n - 2)} :
     (IsTernaryTree.caterpillar n).Adj u v ↔
-      (((u.1 = 0 ∧ v.1 = 1) ∨ (u.1 % 2 = 1 ∧ (v.1 = u.1 + 1 ∨ v.1 = u.1 + 2))) ∨
-       ((v.1 = 0 ∧ u.1 = 1) ∨ (v.1 % 2 = 1 ∧ (u.1 = v.1 + 1 ∨ u.1 = v.1 + 2)))) :=
+      (((u.val = 0 ∧ v.val = 1) ∨ (u.val % 2 = 1 ∧ (v.val = u.val + 1 ∨ v.val = u.val + 2))) ∨
+       ((v.val = 0 ∧ u.val = 1) ∨ (v.val % 2 = 1 ∧ (u.val = v.val + 1 ∨ u.val = v.val + 2)))) :=
   Iff.rfl
 
 /-- Decidability of adjacency in `SimpleGraph.IsTernaryTree.caterpillar`. -/
@@ -314,7 +319,7 @@ private def caterpillarSuccIso {n : ℕ} (hn : 2 ≤ n) :
   let toFun : Option (Option (Fin (2 * n - 2))) → Fin (2 * (n + 1) - 2)
     | none => ⟨2 * n - 2, by omega⟩
     | some none => ⟨2 * n - 1, by omega⟩
-    | some (some j) => ⟨j.1, by omega⟩
+    | some (some j) => ⟨j.val, by omega⟩
   let invFun : Fin (2 * (n + 1) - 2) → Option (Option (Fin (2 * n - 2)))
     | ⟨i, hi⟩ =>
       if h1 : i = 2 * n - 2 then none

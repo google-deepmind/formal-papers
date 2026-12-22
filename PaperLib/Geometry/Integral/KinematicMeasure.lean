@@ -58,6 +58,12 @@ inner product space `E` together with the rigid-motion-invariant kinematic measu
   `OrientedLine.self_notMem_kinematicFundDomain_euclideanSpace`,
   `OrientedLine.kinematicMeasure_euclideanSpace_fin_two_ne_zero`: general and planar non-degeneracy
   and fundamental-domain witnesses.
+
+## References
+
+* Bernhard Albach, Jean-François Barraud, Misha Bialy, Johanna Bimmermann, Ana Chávez Cáliz, et
+  al., *Open problems in billiards and quantitative symplectic geometry*, arXiv:2602.12896
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -253,7 +259,7 @@ lemma orthBase_def (ℓ : OrientedLine E) :
 
 /-- Evaluates `OrientedLine.orthBase` on a pair `(u, z)`. -/
 lemma orthBase_mk (u : Metric.sphere (0 : E) 1) (z : E) :
-    orthBase (u, z) = z - ⟪u.1, z⟫ • u.1 := rfl
+    orthBase (u, z) = z - ⟪u.val, z⟫ • u.val := rfl
 
 /-- The orthogonal basepoint $\pi^\perp(\ell)$ is orthogonal to $\mathrm{dir}(\ell)$:
 $\langle u, \pi^\perp(\ell) \rangle = 0$. -/
@@ -519,7 +525,7 @@ lemma mem_kinematicFundDomain_iff {ℓ : OrientedLine E} :
 
 @[simp, grind =]
 lemma preimage_mk_kinematicFundDomain (u : Metric.sphere (0 : E) 1) :
-    Prod.mk u ⁻¹' kinematicFundDomain E = {z : E | ⟪u.1, z⟫ ∈ Set.Ico (0 : ℝ) 1} := rfl
+    Prod.mk u ⁻¹' kinematicFundDomain E = {z : E | ⟪u.val, z⟫ ∈ Set.Ico (0 : ℝ) 1} := rfl
 
 /-- The homeomorphism of $\mathcal{L}(E)$ induced by a linear isometric equivalence
 $U : E \simeq_{\mathrm{li}} E$, acting diagonally as $(u, z) \mapsto (U u, U z)$. -/
@@ -567,11 +573,11 @@ def translateOrthHomeomorph (v : E) : OrientedLine E ≃ₜ OrientedLine E where
   left_inv ℓ := by ext <;> simp
   right_inv ℓ := by ext <;> simp
   continuous_toFun := continuous_fst.prodMk (continuous_snd.add (continuous_const.sub
-    ((Continuous.inner (continuous_subtype_val.comp continuous_fst) continuous_const).smul
-      (continuous_subtype_val.comp continuous_fst))))
+    ((Continuous.inner (continuous_subtypeVal.comp continuous_fst) continuous_const).smul
+      (continuous_subtypeVal.comp continuous_fst))))
   continuous_invFun := continuous_fst.prodMk (continuous_snd.sub (continuous_const.sub
-    ((Continuous.inner (continuous_subtype_val.comp continuous_fst) continuous_const).smul
-      (continuous_subtype_val.comp continuous_fst))))
+    ((Continuous.inner (continuous_subtypeVal.comp continuous_fst) continuous_const).smul
+      (continuous_subtypeVal.comp continuous_fst))))
 
 @[simp, grind =]
 lemma translateOrthHomeomorph_apply (v : E) (ℓ : OrientedLine E) :
@@ -719,7 +725,7 @@ lemma preimage_translateOrthEquiv_kinematicFundDomain (v : E) :
 /-- The fundamental domain `OrientedLine.kinematicFundDomain` is a Borel measurable subset of
 $\mathcal{L}(E)$. -/
 lemma measurableSet_kinematicFundDomain : MeasurableSet (kinematicFundDomain E) :=
-  (Continuous.inner (continuous_subtype_val.comp continuous_fst) continuous_snd).measurable
+  (Continuous.inner (continuous_subtypeVal.comp continuous_fst) continuous_snd).measurable
     measurableSet_Ico
 
 variable (E) in
@@ -879,7 +885,7 @@ theorem kinematicMeasure_ne_zero (E : Type*) [NormedAddCommGroup E] [InnerProduc
     {ℓ : OrientedLine E | ⟪(ℓ.dir : E), ℓ.base⟫ ∈ Set.Ioo (0 : ℝ) 1}
   have hU_open : IsOpen U :=
     isOpen_Ioo.preimage
-      (Continuous.inner (continuous_subtype_val.comp continuous_fst) continuous_snd)
+      (Continuous.inner (continuous_subtypeVal.comp continuous_fst) continuous_snd)
   have hU_ne : U.Nonempty := by
     refine ⟨(⟨u, hu⟩, (1 / 2 : ℝ) • u), ?_⟩
     have hu1 : ⟪u, u⟫ = 1 := inner_dir_self (⟨u, hu⟩, 0)

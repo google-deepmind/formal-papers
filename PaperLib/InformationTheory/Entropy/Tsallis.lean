@@ -45,6 +45,11 @@ for concave/convex compositions with nonnegative modular set functions.
   `tsallisEntropy_le_uniform_of_one_lt`, `tsallisEntropy_eq_uniform_of_one_lt_iff`.
 - `isSubmodular_comp_sum_of_concaveOn`, `isSubmodular_neg_comp_sum_of_convexOn`,
   `comp_sum_le_union_add_inter_of_convexOn`.
+
+## References
+
+* Wuchen Li, Hansol Park, *Mean field Kuramoto models on graphs*, arXiv:2203.00142 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

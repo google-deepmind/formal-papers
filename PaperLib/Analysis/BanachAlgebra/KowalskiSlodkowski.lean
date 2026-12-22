@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 
 import PaperLib.Analysis.BanachAlgebra.KaplanskyAupetit
+import PaperLib.Analysis.BanachAlgebra.KowalskiSlodkowski.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.Analysis.Calculus.Rademacher
@@ -38,6 +39,11 @@ counterexamples on `ℂ` and `ℂ × ℂ`.
 * `NormedSpace.add_one_sub_mem_spectrum_and_not_exists_algHom`
 * `NormedSpace.exists_rotated_character_not_algHom_prod_complex`
 * `NormedSpace.star_mem_circleSpectrum_and_not_exists_circle_algHom`
+
+## References
+
+* Rudi Brits, Muhammad Hassen, Cheick Toure, *The Multiplicative Kowalski-Slodkowski Theorem for
+  Hermitian Algebras*, arXiv:2509.03663 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -65,14 +71,6 @@ private lemma mem_spectrum_algebraMap_iff [Nontrivial A] (c z : ℂ) :
     h ((IsUnit.mk0 (z - c) (sub_ne_zero.mpr hne)).map (algebraMap ℂ A)), ?_⟩
   rintro rfl; rw [sub_self, map_zero]; exact not_isUnit_zero
 
-private lemma map_add_algebraMap_of_sub_mem_spectrum {φ : A → ℂ}
-    (hsub : ∀ x y : A, φ x - φ y ∈ spectrum ℂ (x - y)) (a : A) (c : ℂ) :
-    φ (a + algebraMap ℂ A c) = φ a + c := by
-  have : Nontrivial A := nontrivial_of_mem_spectrum (hsub 0 0)
-  have hmem := hsub (a + algebraMap ℂ A c) a
-  rw [add_sub_cancel_left, mem_spectrum_algebraMap_iff] at hmem
-  exact eq_add_of_sub_eq' hmem
-
 private lemma mem_spectrum_smul_iff {c : ℂ} (hc : c ≠ 0) (b : A) (w : ℂ) :
     w ∈ spectrum ℂ (c • b) ↔ c⁻¹ * w ∈ spectrum ℂ b := by
   rw [spectrum.mem_iff, spectrum.mem_iff]
@@ -98,32 +96,12 @@ section NormedSpectralHelpers
 
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 
-private lemma norm_le_norm_of_mem_spectrum {b : A} {z : ℂ} (hz : z ∈ spectrum ℂ b) :
-    ‖z‖ ≤ ‖b‖ := by
-  rw [spectrum.mem_iff] at hz
-  by_contra! hlt
-  have hzpos : 0 < ‖z‖ := (norm_nonneg b).trans_lt hlt
-  have hz0 : z ≠ 0 := norm_ne_zero_iff.mp hzpos.ne'
-  have hnorm : ‖z⁻¹ • b‖ < 1 := calc
-    ‖z⁻¹ • b‖ ≤ ‖z⁻¹‖ * ‖b‖ := norm_smul_le z⁻¹ b
-    _ = ‖z‖⁻¹ * ‖b‖ := by rw [norm_inv]
-    _ < ‖z‖⁻¹ * ‖z‖ := mul_lt_mul_of_pos_left hlt (inv_pos.mpr hzpos)
-    _ = 1 := inv_mul_cancel₀ hzpos.ne'
-  have heq : algebraMap ℂ A z - b = algebraMap ℂ A z * (1 - z⁻¹ • b) := by
-    rw [mul_sub, mul_one, ← Algebra.smul_def, smul_smul, mul_inv_cancel₀ hz0, one_smul]
-  exact hz (heq ▸ ((IsUnit.mk0 z hz0).map (algebraMap ℂ A)).mul (Units.oneSub _ hnorm).isUnit)
-
-private lemma norm_sub_le_of_sub_mem_spectrum {φ : A → ℂ}
-    (hsub : ∀ x y : A, φ x - φ y ∈ spectrum ℂ (x - y)) (x y : A) :
-    ‖φ x - φ y‖ ≤ ‖x - y‖ :=
-  norm_le_norm_of_mem_spectrum (hsub x y)
-
-private lemma lipschitzWith_slice_of_sub_mem_spectrum {φ : A → ℂ}
-    (hsub : ∀ x y : A, φ x - φ y ∈ spectrum ℂ (x - y)) (a₀ x : A) :
+private lemma lipschitzWith_slice_of_isAdditiveSpectral {φ : A → ℂ}
+    (hF : NormedAlgebra.IsAdditiveSpectral φ) (a₀ x : A) :
     LipschitzWith ‖x‖₊ (fun z₀ : ℂ ↦ φ (a₀ + z₀ • x)) := by
   refine LipschitzWith.of_dist_le_mul fun z₁ z₂ ↦ ?_
   rw [dist_eq_norm, dist_eq_norm]
-  have h1 := norm_sub_le_of_sub_mem_spectrum hsub (a₀ + z₁ • x) (a₀ + z₂ • x)
+  have h1 := hF.norm_sub_le (a₀ + z₁ • x) (a₀ + z₂ • x)
   rw [add_sub_add_left_eq_sub, ← sub_smul] at h1
   exact h1.trans ((norm_smul_le (z₁ - z₂) x).trans (by rw [mul_comm]; rfl))
 
@@ -559,7 +537,7 @@ section ClassicalProof
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A]
 
 private lemma dbar_bound_at_differentiableAt {φ : A → ℂ}
-    (hsub : ∀ x y : A, φ x - φ y ∈ spectrum ℂ (x - y))
+    (hF : NormedAlgebra.IsAdditiveSpectral φ)
     (a₀ x : A) {R : ℝ} (hR : 0 < R) {N : ℕ}
     (hN : ∀ ζ ∈ Metric.closedBall (0 : ℂ) R,
       IsUnit ((1 : A) + ζ • x +
@@ -576,13 +554,13 @@ private lemma dbar_bound_at_differentiableAt {φ : A → ℂ}
   let D : (Fin N → ℂ) × ℂ →L[ℝ] ℂ := fderiv ℝ F pt
   have hD_spec : ∀ v : (Fin N → ℂ) × ℂ, D v ∈ spectrum ℂ (Λ v) := fun v ↦ by
     have hld : HasLineDerivAt ℝ F (D v) pt v := hdiff.hasFDerivAt.hasLineDerivAt v
-    refine (spectrum.isClosed (Λ v)).mem_of_tendsto hld.tendsto_slope_zero_right ?_
+    refine (spectrum.isClosed ℂ (Λ v)).mem_of_tendsto hld.tendsto_slope_zero_right ?_
     filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
     have ht_ne : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
     have heq : (a₀ + Λ (pt + t • v)) - (a₀ + Λ pt) = (t : ℂ) • Λ v := by
       rw [map_add, add_sub_add_left_eq_sub, add_sub_cancel_left]; exact Λ.map_smul (t : ℂ) v
     have hmem : F (pt + t • v) - F pt ∈ spectrum ℂ ((t : ℂ) • Λ v) := by
-      simpa [F, heq] using hsub (a₀ + Λ (pt + t • v)) (a₀ + Λ pt)
+      simpa [F, heq] using hF.sub_mem_spectrum (a₀ + Λ (pt + t • v)) (a₀ + Λ pt)
     rw [mem_spectrum_smul_iff ht_ne] at hmem
     simpa [Complex.real_smul] using hmem
   let α : ((Fin N → ℂ) × ℂ) →ₗ[ℂ] ℂ := wirtingerLinearMap D.toLinearMap
@@ -663,7 +641,7 @@ private lemma dbar_bound_at_differentiableAt {φ : A → ℂ}
     _ = 2 / R := mul_one_div 2 R
 
 private lemma integral_slice_dbar_eq_zero {φ : A → ℂ}
-    (hsub : ∀ x y : A, φ x - φ y ∈ spectrum ℂ (x - y))
+    (hF : NormedAlgebra.IsAdditiveSpectral φ)
     (a₀ x : A) (η : ℂ → ℝ) (hη_smooth : ContDiff ℝ 1 η) (hη_comp : HasCompactSupport η) :
     ∫ z₀ : ℂ, φ (a₀ + z₀ • x) * (Complex.ofReal (lineDeriv ℝ η z₀ (-1)) +
       Complex.I * Complex.ofReal (lineDeriv ℝ η z₀ (-Complex.I))) = 0 := by
@@ -714,7 +692,7 @@ private lemma integral_slice_dbar_eq_zero {φ : A → ℂ}
   let F : (Fin N → ℂ) × ℂ → ℂ := fun p ↦ φ (a₀ + Λ p)
   have hF_lip : LipschitzWith ‖Λ‖₊ F := LipschitzWith.of_dist_le_mul fun p₁ p₂ ↦ by
     rw [dist_eq_norm, dist_eq_norm]
-    have h1 := norm_sub_le_of_sub_mem_spectrum hsub (a₀ + Λ p₁) (a₀ + Λ p₂)
+    have h1 := hF.norm_sub_le (a₀ + Λ p₁) (a₀ + Λ p₂)
     rw [add_sub_add_left_eq_sub, ← map_sub] at h1
     exact h1.trans (Λ.le_opNorm (p₁ - p₂))
   let μprod : Measure ((Fin N → ℂ) × ℂ) :=
@@ -731,9 +709,9 @@ private lemma integral_slice_dbar_eq_zero {φ : A → ℂ}
       φ ((a₀ + ∑ k : Fin N, z k • x ^ ((k : ℕ) + 2)) + z₀ • x) := fun z₀ ↦ by
     dsimp [gz, F]; rw [hΛ]; congr 1; abel
   have hgz_lip : LipschitzWith ‖x‖₊ gz := by
-    rw [funext hgz_eq_slice]; exact lipschitzWith_slice_of_sub_mem_spectrum hsub _ x
+    rw [funext hgz_eq_slice]; exact lipschitzWith_slice_of_isAdditiveSpectral hF _ x
   have hgz_g₀ : ∀ z₀ : ℂ, ‖g₀ z₀ - gz z₀‖ ≤ 1 / R := fun z₀ ↦ by
-    have h1 := norm_sub_le_of_sub_mem_spectrum hsub (a₀ + z₀ • x) (a₀ + Λ (z, z₀))
+    have h1 := hF.norm_sub_le (a₀ + z₀ • x) (a₀ + Λ (z, z₀))
     have heq : (a₀ + z₀ • x) - (a₀ + Λ (z, z₀)) = -(∑ k : Fin N, z k • x ^ ((k : ℕ) + 2)) := by
       rw [hΛ]; abel
     rw [heq, norm_neg] at h1; exact h1.trans hzU.le
@@ -761,9 +739,9 @@ private lemma integral_slice_dbar_eq_zero {φ : A → ℂ}
       rw [hre.lineDeriv, him.lineDeriv, mul_comm Complex.I, Complex.re_add_im]
     rw [hld_eq 1, hld_eq Complex.I, norm_mul, Complex.norm_real, Real.norm_eq_abs]
     gcongr
-    exact dbar_bound_at_differentiableAt hsub a₀ x hR hN Λ hΛ hz₀
+    exact dbar_bound_at_differentiableAt hF a₀ x hR hN Λ hΛ hz₀
   have hg₀_int : Integrable (fun z₀ : ℂ ↦ g₀ z₀ * ψ z₀) volume :=
-    ((lipschitzWith_slice_of_sub_mem_spectrum hsub a₀ x).continuous.mul
+    ((lipschitzWith_slice_of_isAdditiveSpectral hF a₀ x).continuous.mul
       hψ_cont).integrable_of_hasCompactSupport hψ_comp.mul_left
   have hgz_int : Integrable (fun z₀ : ℂ ↦ gz z₀ * ψ z₀) volume :=
     (hgz_lip.continuous.mul hψ_cont).integrable_of_hasCompactSupport hψ_comp.mul_left
@@ -784,12 +762,12 @@ private lemma integral_slice_dbar_eq_zero {φ : A → ℂ}
       add_le_add hdiff_bound hlhs_bound
     _ = ((∫ z₀ : ℂ, ‖ψ z₀‖) + 2 * ∫ z₀ : ℂ, |η z₀|) / R := by ring
 
-private lemma slice_affine_of_sub_mem_spectrum {φ : A → ℂ}
-    (hsub : ∀ x y : A, φ x - φ y ∈ spectrum ℂ (x - y)) (a₀ x : A) (w : ℂ) :
+private lemma slice_affine_of_isAdditiveSpectral {φ : A → ℂ}
+    (hF : NormedAlgebra.IsAdditiveSpectral φ) (a₀ x : A) (w : ℂ) :
     φ (a₀ + w • x) = φ a₀ + (φ (a₀ + x) - φ a₀) * w := by
   simpa using affine_of_lipschitz_of_weak_dbar_zero
-    (lipschitzWith_slice_of_sub_mem_spectrum hsub a₀ x)
-    (integral_slice_dbar_eq_zero hsub a₀ x) w
+    (lipschitzWith_slice_of_isAdditiveSpectral hF a₀ x)
+    (integral_slice_dbar_eq_zero hF a₀ x) w
 
 /-- **Kowalski–Słodkowski Theorem** (component form): on any complete unital normed complex algebra
 `A` (without assuming `‖(1 : A)‖ = 1`), any map `φ : A → ℂ` satisfying `φ 0 = 0` and
@@ -800,14 +778,15 @@ theorem map_one_and_linear_and_mul_of_sub_mem_spectrum {φ : A → ℂ} (h0 : φ
     φ 1 = 1 ∧ (∀ x y : A, φ (x + y) = φ x + φ y) ∧
       (∀ (c : ℂ) (x : A), φ (c • x) = c * φ x) ∧
       (∀ x y : A, φ (x * y) = φ x * φ y) := by
-  have h1 : φ 1 = 1 := by simpa [h0] using map_add_algebraMap_of_sub_mem_spectrum hsub 0 1
+  have hF : NormedAlgebra.IsAdditiveSpectral φ := ⟨h0, hsub⟩
+  have h1 : φ 1 = 1 := hF.map_one
   have hsmul : ∀ (c : ℂ) (x : A), φ (c • x) = c * φ x := fun c x ↦ by
-    simpa [h0, mul_comm] using slice_affine_of_sub_mem_spectrum hsub 0 x c
+    simpa [h0, mul_comm] using slice_affine_of_isAdditiveSpectral hF 0 x c
   have hadd : ∀ x y : A, φ (x + y) = φ x + φ y := fun x y ↦ by
     let c : ℂ := φ (x + y) - φ x
     have hbound : ∀ w : ℂ, ‖φ x + (c - φ y) * w‖ ≤ ‖x‖ := fun w ↦ by
-      have hlip := norm_sub_le_of_sub_mem_spectrum hsub (x + w • y) (w • y)
-      rw [slice_affine_of_sub_mem_spectrum hsub x y w, hsmul w y, mul_comm w (φ y),
+      have hlip := hF.norm_sub_le (x + w • y) (w • y)
+      rw [slice_affine_of_isAdditiveSpectral hF x y w, hsmul w y, mul_comm w (φ y),
         add_sub_cancel_right] at hlip
       rwa [show φ x + c * w - φ y * w = φ x + (c - φ y) * w by ring] at hlip
     have hc_eq : c = φ y := by
@@ -824,7 +803,7 @@ theorem map_one_and_linear_and_mul_of_sub_mem_spectrum {φ : A → ℂ} (h0 : φ
     exact eq_add_of_sub_eq' hc_eq
   let L : A →ₗ[ℂ] ℂ := ⟨⟨φ, hadd⟩, fun c x ↦ by simp [hsmul c x]⟩
   have hunit : ∀ u : A, IsUnit u → L u ≠ 0 := fun u hu hLu ↦ by
-    have hmem : L u ∈ spectrum ℂ u := by simpa [L, h0] using hsub u 0
+    have hmem : L u ∈ spectrum ℂ u := by simpa [L] using hF.mem_spectrum u
     rw [hLu, spectrum.mem_iff, map_zero, zero_sub, IsUnit.neg_iff] at hmem
     exact hmem hu
   exact ⟨h1, hadd, hsmul, fun x y ↦ LinearMap.gleason_kahane_zelazko (φ := L) h1 hunit x y⟩
@@ -912,7 +891,7 @@ theorem exists_circle_algHom_of_map_smul_of_sub_mem_circleSpectrum {φ : A → �
   have hψ_lip : ∀ x y : A, ‖ψ x - ψ y‖ ≤ ‖x - y‖ := fun x y ↦ by
     obtain ⟨v, z, hz, hxy⟩ := hψ_sub x y
     rw [hxy, norm_mul, Circle.norm_coe, one_mul]
-    exact norm_le_norm_of_mem_spectrum hz
+    exact NormedAlgebra.norm_le_norm_of_mem_spectrum hz
   have hψ_shift : ∀ (x : A) (α : ℂ), ψ (x + algebraMap ℂ A α) = ψ x + α := fun x α ↦ by
     let g : ℂ → ℂ := fun w ↦ ψ (x + algebraMap ℂ A w)
     let h : ℂ → ℂ := fun w ↦ g w - g 0

@@ -19,7 +19,6 @@ import PaperLib.NumberTheory.Kloosterman.WeilBound.TwistedBound
 
 /-!
 # Diagonal Quaternary Kloosterman Sums and Global Weil--Estermann Bounds
-
 Arithmetic and analytic infrastructure (under standard Lean axioms) for diagonal quaternary
 Kloosterman-type sums `S(q; a, h, m, u)` associated with a nonzero diagonal quadratic form
 `a_0 x_0^2 + a_1 x_1^2 + a_2 x_2^2 + a_3 x_3^2`: CRT multiplicativity, prime-power Gauss-sum
@@ -48,7 +47,8 @@ global estimate `O_ε(q^(5/2 + ε) gcd(q, |m|)^(1/2) ∏_j gcd(q, |a_j|)^(1/2))`
 - H. Iwaniec and E. Kowalski, *Analytic Number Theory*, AMS Colloquium Publications 53, 2004.
 - T. Estermann, *On Kloosterman's sum*, Mathematika 8 (1961), 83–86.
 - A. Weil, *On some exponential sums*, Proc. Nat. Acad. Sci. U.S.A. 34 (1948), 204–207.
--/
+* Xiao-Hui Yan, Ya-Ting Xu, *A necessary condition for a Romanoff type theorem*,
+  arXiv:2610.28237 (2026) (CC BY 4.0). -/
 
 public section
 

@@ -59,6 +59,11 @@ measures for linear Ornstein–Uhlenbeck evolutions on real Hilbert spaces:
 * `ProbabilityTheory.map_adjoint_conv_eq_self_of_stationaryOUCovarianceOp`,
   `ProbabilityTheory.map_adjoint_map_add_conv_ne_of_ne`: centered Gaussian invariance under the
   Ornstein–Uhlenbeck transition step and shifted-mean non-invariance.
+
+## References
+
+* Björn Birnir, Luis Bonilla, Manuel Carretero, Filippo Terragni, *The statistical theory of the
+  angiogenesis equations*, arXiv:2210.15584 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,7 +130,7 @@ noncomputable def ouCovarianceBilin (T : StronglyContinuousSemigroup H) (R : H �
       obtain ⟨ω, M, hM⟩ := T.existsGrowthBound
       let K : ℝ := M * Real.exp (max ω 0 * (t : ℝ))
       have hK0 : 0 ≤ K := mul_nonneg (zero_le_one.trans hM.one_le) (Real.exp_nonneg _)
-      have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+      have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
       refine ⟨(t : ℝ) * K ^ 2 * ‖R‖, fun x y ↦ ?_⟩
       have hbound : ∀ s ∈ Set.uIoc (0 : ℝ) (t : ℝ),
           ‖⟪R (T.realOperator s x), T.realOperator s y⟫_ℝ‖ ≤ K ^ 2 * ‖R‖ * ‖x‖ * ‖y‖ := by
@@ -185,7 +190,7 @@ private lemma integrableOn_and_norm_setIntegral_Ioi_le_of_hasGrowthBound
   have hpoint : ∀ s ∈ Set.Ioi (t : ℝ),
       ‖⟪R (T.realOperator s x), T.realOperator s y⟫_ℝ‖ ≤
         (M ^ 2 * ‖R‖ * ‖x‖ * ‖y‖) * Real.exp ((-2 * γ) * s) := fun s hs ↦ by
-    have hs0 : 0 ≤ s := (t.2.trans_lt hs).le
+    have hs0 : 0 ≤ s := (t.val_nonneg.trans_lt hs).le
     have hB0 : 0 ≤ M * Real.exp (-γ * s) := mul_nonneg hM0 (Real.exp_nonneg _)
     refine (norm_inner_realOperator_le_of_norm_le R hB0 (hT.bound s hs0) x y).trans_eq ?_
     have hexp : Real.exp (-γ * s) ^ 2 = Real.exp ((-2 * γ) * s) := by
@@ -319,7 +324,7 @@ theorem ouCovarianceOp_expShift_id_real {γ : ℝ} (hγ : 0 < γ) (σ : ℝ) (t 
       (σ ^ 2 / (2 * γ) * (1 - Real.exp (-2 * γ * (t : ℝ)))) • ContinuousLinearMap.id ℝ ℝ := by
   apply ContinuousLinearMap.ext; intro x; refine ext_inner_right ℝ fun y ↦ ?_
   rw [inner_ouCovarianceOp_left]
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
   rw [intervalIntegral.integral_congr (g := fun s ↦ (σ ^ 2 * x * y) * Real.exp ((-2 * γ) * s))
     (fun s hs ↦ inner_expShift_id_real_apply γ σ x y s ((Set.uIcc_of_le ht0 ▸ hs).1)),
     intervalIntegral.integral_const_mul]
@@ -417,7 +422,7 @@ theorem inner_ouCovarianceOp_self_nonneg (T : StronglyContinuousSemigroup H) {R 
     (hR : ∀ x : H, 0 ≤ ⟪R x, x⟫_ℝ) (t : ℝ≥0) (x : H) :
     0 ≤ ⟪ouCovarianceOp T R t x, x⟫_ℝ := by
   rw [inner_ouCovarianceOp_left]
-  exact intervalIntegral.integral_nonneg t.2 fun s _ ↦ hR (T.realOperator s x)
+  exact intervalIntegral.integral_nonneg t.val_nonneg fun s _ ↦ hR (T.realOperator s x)
 
 /-- If $R \in \mathcal{L}(H)$ is positive (symmetric and nonnegative), then $Q_t$ is positive. -/
 theorem isPositive_ouCovarianceOp (T : StronglyContinuousSemigroup H) {R : H →L[ℝ] H}
@@ -443,10 +448,11 @@ theorem ouCovarianceOp_add (T : StronglyContinuousSemigroup H) (R : H →L[ℝ] 
     (fun u : ℝ ↦ ⟪R (T.realOperator u x), T.realOperator u y⟫_ℝ) (s : ℝ)
     (a := (0 : ℝ)) (b := (t : ℝ))
   rw [zero_add, add_comm (t : ℝ) (s : ℝ)] at hshift; rw [← hshift]
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
   refine intervalIntegral.integral_congr fun u hu ↦ ?_
   rw [Set.uIcc_of_le ht0] at hu
-  rw [T.realOperator_add_apply u (s : ℝ) hu.1 s.2, T.realOperator_add_apply u (s : ℝ) hu.1 s.2,
+  rw [T.realOperator_add_apply u (s : ℝ) hu.1 s.val_nonneg,
+    T.realOperator_add_apply u (s : ℝ) hu.1 s.val_nonneg,
     T.realOperator_coe]
 
 /-- Loewner quadratic-form monotonicity: if $\langle R z, z \rangle_H \ge 0$ for all $z \in H$,
@@ -499,7 +505,7 @@ private lemma lintegral_tsum_of_lowerSemicontinuous {α ι : Type*}
     refine le_antisymm (hle_tsum (fun i ↦ f i x)) (le_of_forall_lt fun c hc ↦ ?_)
     obtain ⟨d, hd_Ioo, hd_D⟩ := hD_dense.inter_open_nonempty _ isOpen_Ioo (exists_between hc)
     rw [tsum_eq_iSup_sum] at hd_Ioo; obtain ⟨s, hs⟩ := lt_iSup_iff.mp hd_Ioo.2
-    have hx_mem : x ∈ ⋃ s' : Finset ι, {y | (⟨d, hd_D⟩ : D).1 < g s' y} :=
+    have hx_mem : x ∈ ⋃ s' : Finset ι, {y | (⟨d, hd_D⟩ : D).val < g s' y} :=
       Set.mem_iUnion.mpr ⟨s, hs⟩
     rw [← hU_eq ⟨d, hd_D⟩] at hx_mem; obtain ⟨s', hs'U, hxs'⟩ := Set.mem_iUnion₂.mp hx_mem
     have hs'_sub : ∀ j ∈ s', j ∈ I₀ :=
@@ -536,7 +542,7 @@ theorem tsum_ofReal_inner_ouCovarianceOp_eq_lintegral_hilbertSchmidtEnergy
       ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   have hcont (i : ι) : Continuous (fun s : ℝ ↦ ‖G.adjoint (T.realOperator s (b i))‖ ^ 2) :=
     ((G.adjoint.continuous.comp (T.continuous_realOperator_apply (b i))).norm).pow 2
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
   have hint_eq (i : ι) : ENNReal.ofReal ⟪ouCovarianceOp T R t (b i), b i⟫_ℝ =
       ∫⁻ s in Set.Ioc (0 : ℝ) (t : ℝ),
         ENNReal.ofReal (‖G.adjoint (T.realOperator s (b i))‖ ^ 2) := by
@@ -632,7 +638,7 @@ theorem norm_stationaryOUCovarianceOp_sub_ouCovarianceOp_le
   refine ContinuousLinearMap.opNorm_le_of_re_inner_le (by positivity) fun x y hx hy ↦ ?_
   have hint0 := integrableOn_inner_realOperator_Ioi_of_hasGrowthBound T R hT hγ x y
   have hint_t := (integrableOn_and_norm_setIntegral_Ioi_le_of_hasGrowthBound T R hT hγ x y t).1
-  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.2
+  have ht0 : (0 : ℝ) ≤ (t : ℝ) := t.val_nonneg
   have hunion := setIntegral_union (μ := volume)
     (f := fun s : ℝ ↦ ⟪R (T.realOperator s x), T.realOperator s y⟫_ℝ)
     (s := Set.Ioc (0 : ℝ) (t : ℝ)) (t := Set.Ioi (t : ℝ))
@@ -696,10 +702,10 @@ theorem stationaryOUCovarianceOp_lyapunov_eq (T : StronglyContinuousSemigroup H)
   let yv : H := y
   have hqx : Tendsto (fun h : ℝ ↦ (1 / h) • (T.realOperator h xv - xv))
       (𝓝[>] 0) (𝓝 (T.generator x)) := by
-    simpa [xv] using T.generator_tendsto ⟨xv, T.generator_domain ▸ x.2⟩
+    simpa [xv] using T.generator_tendsto ⟨xv, T.generator_domain ▸ x.property⟩
   have hqy : Tendsto (fun h : ℝ ↦ (1 / h) • (T.realOperator h yv - yv))
       (𝓝[>] 0) (𝓝 (T.generator y)) := by
-    simpa [yv] using T.generator_tendsto ⟨yv, T.generator_domain ▸ y.2⟩
+    simpa [yv] using T.generator_tendsto ⟨yv, T.generator_domain ▸ y.property⟩
   have hty : Tendsto (fun h : ℝ ↦ T.realOperator h yv) (𝓝[>] 0) (𝓝 yv) := by
     simpa [T.realOperator_zero_apply] using
       ((T.continuous_realOperator_apply yv).continuousAt (x := 0)).tendsto.mono_left
@@ -747,8 +753,8 @@ theorem eq_stationaryOUCovarianceOp_of_lyapunov_eq (T : StronglyContinuousSemigr
     intro x y
     let xv : H := x
     let yv : H := y
-    have hxv : xv ∈ T.domain := T.generator_domain ▸ x.2
-    have hyv : yv ∈ T.domain := T.generator_domain ▸ y.2
+    have hxv : xv ∈ T.domain := T.generator_domain ▸ x.property
+    have hyv : yv ∈ T.domain := T.generator_domain ▸ y.property
     have hftc_step : ∀ t : ℝ≥0,
         ⟪P (T.realOperator (t : ℝ) xv), T.realOperator (t : ℝ) yv⟫_ℝ - ⟪P xv, yv⟫_ℝ =
           -⟪ouCovarianceOp T R t xv, yv⟫_ℝ := fun t ↦ by
@@ -769,7 +775,7 @@ theorem eq_stationaryOUCovarianceOp_of_lyapunov_eq (T : StronglyContinuousSemigr
       have hint : IntervalIntegrable
           (fun s ↦ -⟪R (T.realOperator s xv), T.realOperator s yv⟫_ℝ) volume 0 (t : ℝ) :=
         ((continuous_inner_realOperator T R xv yv).neg).intervalIntegrable 0 (t : ℝ)
-      have hftc := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le t.2
+      have hftc := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le t.val_nonneg
         (continuous_inner_realOperator T P xv yv).continuousOn hψ_deriv hint
       rw [intervalIntegral.integral_neg] at hftc; rw [inner_ouCovarianceOp_left]
       simpa [ψ] using hftc.symm
@@ -788,7 +794,8 @@ theorem eq_stationaryOUCovarianceOp_of_lyapunov_eq (T : StronglyContinuousSemigr
       refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun t ↦ ?_) hexp
       rw [sub_zero]
       have hB0 : 0 ≤ M * Real.exp (-γ * (t : ℝ)) := mul_nonneg hM0 (Real.exp_nonneg _)
-      refine (norm_inner_realOperator_le_of_norm_le P hB0 (hT.bound (t : ℝ) t.2) xv yv).trans_eq ?_
+      refine (norm_inner_realOperator_le_of_norm_le P hB0 (hT.bound
+        (t : ℝ) t.val_nonneg) xv yv).trans_eq ?_
       have he : Real.exp (-γ * (t : ℝ)) ^ 2 = Real.exp (-2 * γ * (t : ℝ)) := by
         rw [sq, ← Real.exp_add]; congr 1; ring
       linear_combination (‖P‖ * M ^ 2 * ‖xv‖ * ‖yv‖) * he

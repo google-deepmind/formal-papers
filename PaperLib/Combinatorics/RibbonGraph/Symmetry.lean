@@ -23,13 +23,13 @@ automorphism-regularity (Galois) theory for finite bipartite ribbon graphs
   explicit bijections `disjointUnionFaceEquiv` on faces and
   `disjointUnionConnectedComponentEquiv` on connected components, additivity of cell counts and
   Euler characteristic, and symmetric monoidal commutativity and associativity isomorphisms.
-  Comparing connected components with monodromy orbits yields the unconditional bound
-  `χ(Γ) ≤ 2 |π₀(Γ)|` for arbitrary (possibly disconnected or empty) graphs, together with the
-  explicit disconnected witness `segmentDessin.disjointUnion torusDessin` separating the
-  `Int.toNat`-truncated `genus` formula from component surface genera.
+  Comparing connected components with monodromy orbits gives an explicit bijection
+  `connectedComponentEquivMonodromyOrbit`, and the explicit disconnected witness
+  `segmentDessin.disjointUnion torusDessin` separates the `Int.toNat`-truncated `genus` formula
+  from component surface genera.
 * **Automorphism action and regular (Galois) ribbon graphs**: `Aut.edgeHom` embeds `Γ.Aut`
   faithfully into `Equiv.Perm Γ.E` with image equal to the centralizer of `Γ.rotationGroup`,
-  inducing a canonical `MulAction Γ.Aut Γ.E` that is free when `Γ` is connected. A connected
+  and the canonical `MulAction Γ.Aut Γ.E` is free when `Γ` is connected. A connected
   graph with transitive automorphism action (`IsRegular`) is characterized equivalently by
   regularity of any edge-numbered permutation triple, by `|Aut(Γ)| = |E|`, by
   `|rotationGroup(Γ)| = |E|`, and by freeness (`IsCancelSMul`) of the rotation-group action, is
@@ -52,8 +52,6 @@ automorphism-regularity (Galois) theory for finite bipartite ribbon graphs
   isomorphisms for `disjointUnion`.
 * `TauCeti.BipartiteRibbonGraph.connectedComponentEquivMonodromyOrbit`: bijection between
   `Γ.ConnectedComponent` and monodromy orbits of `Γ.toPermutationTriple ν`.
-* `TauCeti.BipartiteRibbonGraph.eulerChar_le_two_mul_card_connectedComponent`: unconditional
-  component Euler bound `Γ.eulerChar ≤ 2 * Fintype.card Γ.ConnectedComponent`.
 * `TauCeti.BipartiteRibbonGraph.disconnected_eulerChar_two_with_torus_component`: disconnected
   separation witness with a genus-one component, total `eulerChar = 2`, and truncated `genus = 0`.
 * `TauCeti.BipartiteRibbonGraph.Aut.edgeHom`,
@@ -631,47 +629,47 @@ def disjointUnionConnectedComponentEquiv :
     (Γ.disjointUnion Δ).ConnectedComponent ≃ Γ.ConnectedComponent ⊕ Δ.ConnectedComponent where
   toFun := Quotient.lift (Sum.map Quotient.mk'' Quotient.mk'') <| by
     rintro (x | y) (x' | y') ⟨g, hg⟩
-    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.1
+    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.val
       obtain ⟨p, hp, hpg⟩ := Subgroup.mem_map.mp
-        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.2)
+        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.property)
       have hg' : g' (Sum.inl x') = Sum.inl x := hg
       rw [← hpg, Equiv.Perm.sumCongrHom_apply, Equiv.Perm.sumCongr_apply, Sum.map_inl] at hg'
       exact congrArg Sum.inl (Quotient.sound' ⟨⟨p.1, (Subgroup.mem_prod.mp hp).1⟩, Sum.inl.inj hg'⟩)
-    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.1
+    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.val
       obtain ⟨p, -, hpg⟩ := Subgroup.mem_map.mp
-        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.2)
+        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.property)
       have hg' : g' (Sum.inr y') = Sum.inl x := hg
       rw [← hpg, Equiv.Perm.sumCongrHom_apply, Equiv.Perm.sumCongr_apply, Sum.map_inr] at hg'
       cases hg'
-    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.1
+    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.val
       obtain ⟨p, -, hpg⟩ := Subgroup.mem_map.mp
-        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.2)
+        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.property)
       have hg' : g' (Sum.inl x') = Sum.inr y := hg
       rw [← hpg, Equiv.Perm.sumCongrHom_apply, Equiv.Perm.sumCongr_apply, Sum.map_inl] at hg'
       cases hg'
-    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.1
+    · let g' : Equiv.Perm (Γ.E ⊕ Δ.E) := g.val
       obtain ⟨p, hp, hpg⟩ := Subgroup.mem_map.mp
-        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.2)
+        (mem_map_sumCongrHom_of_mem_rotationGroup_disjointUnion Γ Δ (g' := g') g.property)
       have hg' : g' (Sum.inr y') = Sum.inr y := hg
       rw [← hpg, Equiv.Perm.sumCongrHom_apply, Equiv.Perm.sumCongr_apply, Sum.map_inr] at hg'
       exact congrArg Sum.inr
         (Quotient.sound' ⟨⟨p.2, (Subgroup.mem_prod.mp hp).2⟩, Sum.inr.inj hg'⟩)
   invFun := Sum.elim
     (Quotient.map' Sum.inl fun x x' ⟨g, hg⟩ ↦ by
-      obtain ⟨h, hh⟩ := exists_sumCongr_mem_rotationGroup_left Γ Δ g.2
-      refine ⟨⟨Equiv.Perm.sumCongr g.1 h, hh⟩, ?_⟩
-      change Equiv.Perm.sumCongr g.1 h (.inl x') = .inl x
+      obtain ⟨h, hh⟩ := exists_sumCongr_mem_rotationGroup_left Γ Δ g.property
+      refine ⟨⟨Equiv.Perm.sumCongr g.val h, hh⟩, ?_⟩
+      change Equiv.Perm.sumCongr g.val h (.inl x') = .inl x
       rw [Equiv.Perm.sumCongr_apply, Sum.map_inl]
       exact congrArg Sum.inl hg)
     (Quotient.map' Sum.inr fun y y' ⟨h, hh⟩ ↦ by
-      obtain ⟨g, hg⟩ := exists_sumCongr_mem_rotationGroup_right Γ Δ h.2
-      refine ⟨⟨Equiv.Perm.sumCongr g h.1, hg⟩, ?_⟩
-      change Equiv.Perm.sumCongr g h.1 (.inr y') = .inr y
+      obtain ⟨g, hg⟩ := exists_sumCongr_mem_rotationGroup_right Γ Δ h.property
+      refine ⟨⟨Equiv.Perm.sumCongr g h.val, hg⟩, ?_⟩
+      change Equiv.Perm.sumCongr g h.val (.inr y') = .inr y
       rw [Equiv.Perm.sumCongr_apply, Sum.map_inr]
       exact congrArg Sum.inr hh)
-  left_inv q := Quotient.inductionOn' q fun z ↦ by rcases z with x | y <;> rfl
+  left_inv q := Quotient.inductionOn q fun z ↦ by rcases z with x | y <;> rfl
   right_inv q := by
-    rcases q with q | q <;> exact Quotient.inductionOn' q fun _ ↦ rfl
+    rcases q with q | q <;> exact Quotient.inductionOn q fun _ ↦ rfl
 
 /-- `disjointUnionConnectedComponentEquiv` maps a left-summand component to the left summand. -/
 @[simp] theorem disjointUnionConnectedComponentEquiv_mk_inl (e : Γ.E) :
@@ -798,20 +796,6 @@ component of `ν.symm i`. -/
       Quotient.mk'' (ν.symm i) :=
   TauCeti.MulAction.orbitRelQuotientCongr_symm_mk _ _ _ i
 
-/-- Global component Euler bound: for every finite bipartite ribbon graph (connected or
-disconnected, empty or nonempty), the Euler characteristic is at most twice the number of
-connected components. -/
-theorem eulerChar_le_two_mul_card_connectedComponent :
-    Γ.eulerChar ≤ 2 * (Fintype.card Γ.ConnectedComponent : ℤ) := by
-  let ν := Fintype.equivFin Γ.E
-  have hcard : Nat.card
-      (MulAction.orbitRel.Quotient (Γ.toPermutationTriple ν).monodromyGroup
-        (Fin (Fintype.card Γ.E))) = Fintype.card Γ.ConnectedComponent := by
-    rw [← Nat.card_congr (Γ.connectedComponentEquivMonodromyOrbit ν), Nat.card_eq_fintype_card]
-  have hbound := (Γ.toPermutationTriple ν).eulerChar_le_two_mul_card_monodromyOrbits
-  rw [Γ.eulerChar_toPermutationTriple ν, hcard] at hbound
-  exact hbound
-
 end DisjointUnion
 
 /-- Disconnected separation witness for `BipartiteRibbonGraph.genus`: the disjoint union of the
@@ -872,24 +856,6 @@ theorem Aut.edgeHom_range_eq_centralizer (Γ : BipartiteRibbonGraph.{u}) :
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
   exact and_congr eq_comm eq_comm
 
-/-- Canonical left action of the automorphism group `Γ.Aut` on the edge set `Γ.E`. -/
-instance instMulActionAutEdge (Γ : BipartiteRibbonGraph.{u}) : MulAction Γ.Aut Γ.E where
-  smul f e := f.edge e
-  one_smul e := by
-    change (1 : Γ.Aut).edge e = e
-    rw [Aut.one_edge, Equiv.Perm.one_apply]
-  mul_smul f g e := by
-    change (f * g).edge e = f.edge (g.edge e)
-    rw [Aut.mul_edge, Equiv.Perm.mul_apply]
-
-/-- An automorphism `f : Γ.Aut` acts on an edge `e : Γ.E` by its edge permutation `f.edge e`. -/
-@[simp] theorem Aut.smul_def {Γ : BipartiteRibbonGraph.{u}} (f : Γ.Aut) (e : Γ.E) :
-    f • e = f.edge e := (rfl)
-
-/-- The automorphism group of a finite bipartite ribbon graph is finite. -/
-instance instFiniteAut (Γ : BipartiteRibbonGraph.{u}) : Finite Γ.Aut :=
-  Finite.of_injective (Aut.edgeHom Γ) (Aut.edgeHom_injective Γ)
-
 /-- Noncomputable `Fintype` structure on `Γ.Aut` transported along `Aut.edgeHom`. -/
 noncomputable instance instFintypeAut (Γ : BipartiteRibbonGraph.{u}) : Fintype Γ.Aut :=
   Fintype.ofInjective (Aut.edgeHom Γ) (Aut.edgeHom_injective Γ)
@@ -903,7 +869,7 @@ theorem IsConnected.aut_eq_one_of_edge_apply_eq {Γ : BipartiteRibbonGraph.{u}}
   rw [map_one]
   apply Subtype.ext
   refine PermutationTriple.eq_one_of_mem_automorphismGroup_of_apply_eq ht
-    (Γ.autEquivAutomorphismGroup ν f).2 (i := ν e) ?_
+    (Γ.autEquivAutomorphismGroup ν f).property (i := ν e) ?_
   rw [coe_autEquivAutomorphismGroup_apply, Equiv.permCongr_apply, ν.symm_apply_apply, he]
 
 /-- On a connected bipartite ribbon graph, the order of the automorphism group divides the number

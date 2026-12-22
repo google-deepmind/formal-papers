@@ -14,10 +14,10 @@ This module develops formal Laurent-coefficient extraction in $z$ over
 `(LaurentPolynomial R)⟦X⟧`, the bilateral Jacobi theta series $\Theta(z, q)$, Jacobi's triple
 product in `(LaurentPolynomial R)⟦X⟧`, and Jacobi's identity for $f_1(q)^3$:
 
-1. **Laurent coefficient extraction (`coeffZ`, `constantTermZ`, `laurentMulPow`)**: extracting
-   $[z^m]$ and the constant term $\mathrm{CT}_z$ from `(LaurentPolynomial R)⟦X⟧`, linearity and
-   scalar-series factoring laws, $z \mapsto z^k$ invariance of $\mathrm{CT}_z$, and modular
-   residue vanishing `PowerSeries.coeffZ_mul_eq_zero_of_mod`.
+1. **Laurent coefficient extraction (`laurentCoeffZ`, `constantTermZ`, `laurentMulPow`)**:
+   extracting $[z^m]$ and the constant term $\mathrm{CT}_z$ from `(LaurentPolynomial R)⟦X⟧`,
+   linearity and scalar-series factoring laws, $z \mapsto z^k$ invariance of $\mathrm{CT}_z$, and
+   modular residue vanishing `PowerSeries.coeffZ_mul_eq_zero_of_mod`.
 2. **Bilateral theta series $\Theta(z, q)$**:
    $\Theta(z, q) = \sum_{r \in \mathbb{Z}} z^r q^{r(r+1)/2}$, its finite truncated product formula
    `PowerSeries.thetaZ_eq_prod_trunc`, and Jacobi's triple product
@@ -28,10 +28,15 @@ product in `(LaurentPolynomial R)⟦X⟧`, and Jacobi's identity for $f_1(q)^3$:
 
 ## Main declarations
 
-* `PowerSeries.coeffZ`, `PowerSeries.constantTermZ`, `PowerSeries.laurentMulPow`,
+* `PowerSeries.laurentCoeffZ`, `PowerSeries.constantTermZ`, `PowerSeries.laurentMulPow`,
   `PowerSeries.constantTermZ_map_laurentMulPow`, `PowerSeries.coeffZ_mul_eq_zero_of_mod`.
 * `PowerSeries.thetaZ`, `PowerSeries.thetaZ_eq_prod_trunc`, `PowerSeries.thetaZ_eq_tprod`.
 * `PowerSeries.pentagonalSeries_cube_eq_sum`, `PowerSeries.pentagonalSeries_cube_eq_tsum`.
+
+## References
+
+* Manjil P. Saikia, *Generalized Frobenius Partitions Modulo Powers of $2$*, arXiv:2609.11813
+  (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -53,7 +58,7 @@ private lemma laurent_coeff_finset_sum {ι R : Type*} [Semiring R] (s : Finset �
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private lemma laurent_coeff_mul_C {R : Type*} [Semiring R] (p : LaurentPolynomial R) (r : R)
     (m : ℤ) : (p * LaurentPolynomial.C r).coeff m = p.coeff m * r := by
@@ -67,88 +72,89 @@ private lemma laurent_coeff_mul_C {R : Type*} [Semiring R] (p : LaurentPolynomia
     split_ifs <;> simp
 
 /-- Extract the coefficient of $z^m$ from a formal $q$-series over `LaurentPolynomial R`. -/
-@[expose] noncomputable def coeffZ {R : Type*} [Semiring R] (m : ℤ)
+@[expose] noncomputable def laurentCoeffZ {R : Type*} [Semiring R] (m : ℤ)
     (f : (LaurentPolynomial R)⟦X⟧) : R⟦X⟧ :=
   mk fun n ↦ (coeff n f).coeff m
 
-lemma coeffZ_def {R : Type*} [Semiring R] (m : ℤ) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m f = mk fun n ↦ (coeff n f).coeff m := rfl
+lemma laurentCoeffZ_def {R : Type*} [Semiring R] (m : ℤ) (f : (LaurentPolynomial R)⟦X⟧) :
+    laurentCoeffZ m f = mk fun n ↦ (coeff n f).coeff m := rfl
 
 /-- Extract the constant term $\mathrm{CT}_z$ in $z$ from `(LaurentPolynomial R)⟦X⟧`. -/
 noncomputable abbrev constantTermZ {R : Type*} [Semiring R]
     (f : (LaurentPolynomial R)⟦X⟧) : R⟦X⟧ :=
-  coeffZ 0 f
+  laurentCoeffZ 0 f
 
 section SemiringExtraction
 variable {R : Type*} [Semiring R]
 
 @[simp, grind =] lemma coeff_coeffZ (m : ℤ) (n : ℕ) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeff n (coeffZ m f) = (coeff n f).coeff m := coeff_mk n _
+    coeff n (laurentCoeffZ m f) = (coeff n f).coeff m := coeff_mk n _
 
-@[simp, grind =] lemma coeffZ_zero (m : ℤ) : coeffZ m (0 : (LaurentPolynomial R)⟦X⟧) = 0 := by
+@[simp, grind =] lemma coeffZ_zero (m : ℤ) :
+    laurentCoeffZ m (0 : (LaurentPolynomial R)⟦X⟧) = 0 := by
   ext n; simp
 
 @[simp, grind =] lemma coeffZ_one (m : ℤ) :
-    coeffZ m (1 : (LaurentPolynomial R)⟦X⟧) = if m = 0 then 1 else 0 := by
+    laurentCoeffZ m (1 : (LaurentPolynomial R)⟦X⟧) = if m = 0 then 1 else 0 := by
   ext n; rcases n with _ | n
   · simp only [coeff_coeffZ, coeff_zero_eq_constantCoeff, map_one, LaurentPolynomial.coeff_one]
     split_ifs <;> simp
   · rw [coeff_coeffZ, coeff_one]
     simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte, AddMonoidAlgebra.coeff_zero,
-      Finsupp.coe_zero, Pi.zero_apply]
+      FunLike.coe_zero, Pi.zero_apply]
     split_ifs <;> simp [coeff_one]
 
 @[simp, grind =] lemma coeffZ_add (m : ℤ) (f g : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (f + g) = coeffZ m f + coeffZ m g := by
+    laurentCoeffZ m (f + g) = laurentCoeffZ m f + laurentCoeffZ m g := by
   ext n; simp [AddMonoidAlgebra.coeff_add]
 
 lemma coeffZ_nsmul (m : ℤ) (c : ℕ) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (c • f) = c • coeffZ m f := by
+    laurentCoeffZ m (c • f) = c • laurentCoeffZ m f := by
   ext n; simp
 
 @[simp, grind =] lemma coeffZ_smul (m : ℤ) (c : R) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (C (LaurentPolynomial.C c) * f) = C c * coeffZ m f := by
+    laurentCoeffZ m (C (LaurentPolynomial.C c) * f) = C c * laurentCoeffZ m f := by
   ext n; simp [LaurentPolynomial.coeff_C_mul]
 
 @[simp, grind =] lemma coeffZ_map_C_mul (m : ℤ) (c : R⟦X⟧) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (map LaurentPolynomial.C c * f) = c * coeffZ m f := by
+    laurentCoeffZ m (map LaurentPolynomial.C c * f) = c * laurentCoeffZ m f := by
   ext n
   simp only [coeff_coeffZ, coeff_mul, laurent_coeff_finset_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [coeff_map, LaurentPolynomial.coeff_C_mul]
 
 @[simp, grind =] lemma coeffZ_mul_map_C (m : ℤ) (f : (LaurentPolynomial R)⟦X⟧) (c : R⟦X⟧) :
-    coeffZ m (f * map LaurentPolynomial.C c) = coeffZ m f * c := by
+    laurentCoeffZ m (f * map LaurentPolynomial.C c) = laurentCoeffZ m f * c := by
   ext n
   simp only [coeff_coeffZ, coeff_mul, laurent_coeff_finset_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [coeff_map, laurent_coeff_mul_C]
 
 @[simp, grind =] lemma coeffZ_map_C (m : ℤ) (c : R⟦X⟧) :
-    coeffZ m (map LaurentPolynomial.C c) = if m = 0 then c else 0 := by
+    laurentCoeffZ m (map LaurentPolynomial.C c) = if m = 0 then c else 0 := by
   have h := coeffZ_map_C_mul (R := R) m c 1
   simp only [mul_one, coeffZ_one] at h
   rw [h]; split_ifs <;> simp
 
 lemma coeffZ_map {S : Type*} [Semiring S] (φ : R →+* S) (m : ℤ)
     (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (map (AddMonoidAlgebra.mapRingHom ℤ φ) f) = map φ (coeffZ m f) := by
+    laurentCoeffZ m (map (AddMonoidAlgebra.mapRingHom ℤ φ) f) = map φ (laurentCoeffZ m f) := by
   ext n
   rw [coeff_coeffZ, coeff_map, coeff_map, coeff_coeffZ, AddMonoidAlgebra.coeff_mapRingHom]
 
 lemma coeffZ_X_pow_mul (m : ℤ) (k : ℕ) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (X ^ k * f) = X ^ k * coeffZ m f := by
+    laurentCoeffZ m (X ^ k * f) = X ^ k * laurentCoeffZ m f := by
   ext n
   simp only [coeff_coeffZ, coeff_X_pow_mul']
   split_ifs <;> simp
 
 lemma coeffZ_C_T_mul (m d : ℤ) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (C (LaurentPolynomial.T d) * f) = coeffZ (m - d) f := by
+    laurentCoeffZ m (C (LaurentPolynomial.T d) * f) = laurentCoeffZ (m - d) f := by
   ext n
-  simp only [coeff_coeffZ, coeff_C_mul, LaurentPolynomial.coeff_T_mul]
+  simp only [coeff_coeffZ, coeff_C_mul, LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T]
 
 lemma coeffZ_eq_zero_of_forall {m : ℤ} {f : (LaurentPolynomial R)⟦X⟧}
-    (hf : ∀ n : ℕ, (coeff n f).coeff m = 0) : coeffZ m f = 0 := by
+    (hf : ∀ n : ℕ, (coeff n f).coeff m = 0) : laurentCoeffZ m f = 0 := by
   ext n; simpa using hf n
 
 end SemiringExtraction
@@ -182,8 +188,9 @@ lemma laurentMulPow_def (R : Type*) [CommSemiring R] (k : ℤ) :
     rw [laurentMulPow_def, AddMonoidAlgebra.mapDomainRingHom_apply,
       AddMonoidAlgebra.mapDomain_single, AddMonoidAlgebra.coeff_single,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    have hmul : m * k = 0 ↔ m = 0 := mul_eq_zero.trans (or_iff_left hk)
-    simp [hmul]
+    by_cases hm : m = 0
+    · simp [hm]
+    · simp [hm, hk, Ne.symm hm]
 
 /-- Scaling $z \mapsto z^k$ for $k \ne 0$ preserves $\mathrm{CT}_z$. -/
 theorem constantTermZ_map_laurentMulPow {R : Type*} [CommSemiring R] {k : ℤ} (hk : k ≠ 0)
@@ -192,16 +199,16 @@ theorem constantTermZ_map_laurentMulPow {R : Type*} [CommSemiring R] {k : ℤ} (
   ext n; simp [coeff_laurentMulPow_zero hk]
 
 @[simp] lemma coeffZ_sub {R : Type*} [Ring R] (m : ℤ) (f g : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (f - g) = coeffZ m f - coeffZ m g := by
+    laurentCoeffZ m (f - g) = laurentCoeffZ m f - laurentCoeffZ m g := by
   ext n; simp [AddMonoidAlgebra.coeff_sub]
 
 @[simp] lemma coeffZ_neg {R : Type*} [Ring R] (m : ℤ) (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (-f) = -coeffZ m f := by
+    laurentCoeffZ m (-f) = -laurentCoeffZ m f := by
   ext n; simp [AddMonoidAlgebra.coeff_neg]
 
 lemma coeffZ_expand {R : Type*} [CommRing R] (m : ℤ) {k : ℕ} (hk : k ≠ 0)
     (f : (LaurentPolynomial R)⟦X⟧) :
-    coeffZ m (expand k hk f) = expand k hk (coeffZ m f) := by
+    laurentCoeffZ m (expand k hk f) = expand k hk (laurentCoeffZ m f) := by
   ext n
   by_cases hd : k ∣ n
   · obtain ⟨q, rfl⟩ := hd; simp [coeff_expand_mul]
@@ -214,7 +221,7 @@ theorem coeffZ_mul_eq_zero_of_mod {R : Type*} [Semiring R] {m : ℤ}
     {f g : (LaurentPolynomial R)⟦X⟧}
     (hf : ∀ n r, (coeff n f).coeff r ≠ 0 → r % m = a % m)
     (hg : ∀ n r, (coeff n g).coeff r ≠ 0 → r % m = b % m) :
-    coeffZ c (f * g) = 0 := by
+    laurentCoeffZ c (f * g) = 0 := by
   ext n
   rw [coeff_coeffZ, coeff_mul, map_zero, laurent_coeff_finset_sum]
   refine Finset.sum_eq_zero fun x _ ↦ ?_
@@ -284,6 +291,7 @@ private lemma mem_Icc_of_tri_le {r : ℤ} {n : ℕ} (h : r * (r + 1) / 2 ≤ (n 
 private lemma coeff_T_apply {R : Type*} [Semiring R] (a b : ℤ) :
     (LaurentPolynomial.T a : LaurentPolynomial R).coeff b = if a = b then 1 else 0 := by
   rw [LaurentPolynomial.T, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[simp, grind =] lemma coeff_coeff_thetaZ {R : Type*} [Semiring R] (n : ℕ) (r : ℤ) :
     (coeff n (thetaZ R)).coeff r = if r * (r + 1) / 2 = (n : ℤ) then 1 else 0 := by
@@ -293,7 +301,7 @@ private lemma coeff_T_apply {R : Type*} [Semiring R] (a b : ℤ) :
     rw [Finset.sum_eq_single r]
     · simp [h]
     · intro b _ hbr; split_ifs with hb
-      · simp [hbr]
+      · simp [hbr.symm]
       · rfl
     · intro hmem; exact False.elim (hmem (mem_Icc_of_tri_le (le_of_eq h)))
   · simp only [h, ↓reduceIte]
@@ -305,11 +313,11 @@ private lemma coeff_T_apply {R : Type*} [Semiring R] (a b : ℤ) :
     · rfl
 
 lemma coeff_coeffZ_thetaZ {R : Type*} [Semiring R] (r : ℤ) (n : ℕ) :
-    coeff n (coeffZ r (thetaZ R)) = if r * (r + 1) / 2 = (n : ℤ) then 1 else 0 := by
+    coeff n (laurentCoeffZ r (thetaZ R)) = if r * (r + 1) / 2 = (n : ℤ) then 1 else 0 := by
   rw [coeff_coeffZ, coeff_coeff_thetaZ]
 
 @[simp, grind =] lemma coeffZ_thetaZ {R : Type*} [Semiring R] (r : ℤ) :
-    coeffZ r (thetaZ R) = X ^ (r * (r + 1) / 2).toNat := by
+    laurentCoeffZ r (thetaZ R) = X ^ (r * (r + 1) / 2).toNat := by
   ext n
   rw [coeff_coeffZ_thetaZ, coeff_X_pow]
   have hn := int_tri_nonneg r
@@ -336,7 +344,7 @@ lemma coeff_thetaZ_eq_add_of_tri {R : Type*} [Semiring R] (k : ℕ) :
     coeff (k * (k + 1) / 2) (thetaZ R) =
       LaurentPolynomial.T (k : ℤ) + LaurentPolynomial.T (-((k : ℤ) + 1)) := by
   ext r
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_T_apply, coeff_T_apply,
+  rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_T_apply, coeff_T_apply,
     coeff_coeff_thetaZ]
   have h2k := two_mul_int_cast_tri k
   have h2r := Int.mul_ediv_cancel' (two_dvd_int_mul_succ r)
@@ -367,7 +375,7 @@ lemma coeff_thetaZ_eq_add_of_tri {R : Type*} [Semiring R] (k : ℕ) :
 lemma coeff_thetaZ_eq_zero_of_not_tri {R : Type*} [Semiring R] {n : ℕ}
     (hn : ∀ k : ℕ, k * (k + 1) / 2 ≠ n) : coeff n (thetaZ R) = 0 := by
   ext r
-  rw [coeff_coeff_thetaZ, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [coeff_coeff_thetaZ, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   split_ifs with h
   · exfalso
     rcases le_or_gt 0 r with hr | hr
@@ -695,8 +703,9 @@ private lemma mul_one_sub_T_neg_one_cancel {R : Type*} [Ring R] {p q : LaurentPo
   obtain ⟨m, hm_mem, hm_min⟩ := (p - q).coeff.support.exists_min_image id hne
   have hc : ((1 - LaurentPolynomial.T (-1 : ℤ)) * (p - q)).coeff (m - 1) = 0 := by
     rw [hsub]; rfl
-  rw [sub_mul, one_mul, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
-    LaurentPolynomial.coeff_T_mul, show m - 1 - (-1 : ℤ) = m by omega] at hc
+  rw [sub_mul, one_mul, AddMonoidAlgebra.coeff_sub, sub_apply,
+    LaurentPolynomial.T_mul, LaurentPolynomial.coeff_mul_T,
+    show m - 1 - (-1 : ℤ) = m by omega] at hc
   have hm1_zero : (p - q).coeff (m - 1) = 0 := by
     by_contra hnz
     have hlt : m ≤ m - 1 := hm_min (m - 1) (Finsupp.mem_support_iff.mpr hnz)

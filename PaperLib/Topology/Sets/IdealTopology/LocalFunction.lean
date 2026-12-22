@@ -87,6 +87,8 @@ Kuratowski–Vaidyanathaswamy–Janković–Hamlett local functions
   Sect. A **20** (1944), 51–61, `doi:10.1007/bf03048958`.
 - D. Janković and T. R. Hamlett, *New Topologies from Old via Ideals*, Amer. Math. Monthly
   **97** (1990), no. 4, 295–310, `doi:10.2307/2324512`.
+* Aleksandar Pavlović, *Relations between several topologies obtained by the ideal of countable
+  sets*, arXiv:2412.20624 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

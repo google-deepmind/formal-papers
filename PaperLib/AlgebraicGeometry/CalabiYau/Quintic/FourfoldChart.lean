@@ -45,6 +45,12 @@ hypersurface charts over commutative rings and fields:
   `AlgebraicGeometry.fermatQuinticChartToSpec`,
   `AlgebraicGeometry.smoothOfRelativeDimension_fermatQuinticChartToSpec`,
   `AlgebraicGeometry.span_insert_pderiv_fermatQuinticChartPoly_ne_top_of_five_eq_zero`.
+
+## References
+
+* D Yang Eng, *Geometric priors for single-patch neural Calabi--Yau metrics on the quintic: a
+  conservative fixed-$ψ$ Ablation study*, arXiv:2610.35920 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

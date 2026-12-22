@@ -25,6 +25,11 @@ Reusable edge-count, tree, independence-number, and extremal bipartition theory 
 - **Independence number & bipartition witness (`2 ≤ k`)**:
   `SimpleGraph.indepNum_doubleBroom`, `SimpleGraph.doubleBroom_bipartite_witness`,
   `SimpleGraph.card_edgeFinset_doubleBroom_8_5_3`.
+
+## References
+
+* Cheng Chi, Long-Tu Yuan, *The Tur\'an number for the edge blow-up of trees: the missing case*,
+  arXiv:2206.05162 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +83,7 @@ section EdgeCountAndTree
 private noncomputable def doubleBroomEdgeEquiv {k : ℕ} (hk : 2 ≤ k) (a b : ℕ) :
     (Fin (k - 2) ⊕ Fin a ⊕ Fin b) ≃ (doubleBroom k a b).edgeSet := by
   let f : Fin (k - 2) ⊕ Fin a ⊕ Fin b → (doubleBroom k a b).edgeSet
-    | .inl i => ⟨s(.inl ⟨i.1, by omega⟩, .inl ⟨i.1 + 1, by omega⟩), by simp⟩
+    | .inl i => ⟨s(.inl ⟨i.val, by omega⟩, .inl ⟨i.val + 1, by omega⟩), by simp⟩
     | .inr (.inl x) => ⟨s(.inl ⟨0, by omega⟩, .inr (.inl x)), by simp⟩
     | .inr (.inr y) => ⟨s(.inl ⟨k - 2, by omega⟩, .inr (.inr y)), by simp; omega⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
@@ -117,10 +122,10 @@ private noncomputable def doubleBroomEdgeEquiv {k : ℕ} (hk : 2 ≤ k) (a b : �
     rcases u with i | x | y <;> rcases v with j | x' | y'
     · rw [mem_edgeSet, doubleBroom_adj_inl_inl] at he
       rcases he with hij | hji
-      · refine ⟨.inl ⟨i.1, by omega⟩, Subtype.ext (Sym2.eq_iff.mpr (Or.inl ⟨?_, ?_⟩))⟩
+      · refine ⟨.inl ⟨i.val, by omega⟩, Subtype.ext (Sym2.eq_iff.mpr (Or.inl ⟨?_, ?_⟩))⟩
         · exact congrArg Sum.inl (Fin.ext rfl)
         · exact congrArg Sum.inl (Fin.ext hij)
-      · refine ⟨.inl ⟨j.1, by omega⟩, Subtype.ext (Sym2.eq_iff.mpr (Or.inr ⟨?_, ?_⟩))⟩
+      · refine ⟨.inl ⟨j.val, by omega⟩, Subtype.ext (Sym2.eq_iff.mpr (Or.inr ⟨?_, ?_⟩))⟩
         · exact congrArg Sum.inl (Fin.ext rfl)
         · exact congrArg Sum.inl (Fin.ext hji)
     · rw [mem_edgeSet, doubleBroom_adj_inl_inr_inl] at he
@@ -166,7 +171,7 @@ private theorem reachable_doubleBroom_root {k : ℕ} (hk : 2 ≤ k) (a b : ℕ)
     (v : Fin (k - 1) ⊕ Fin a ⊕ Fin b) :
     (doubleBroom k a b).Reachable (.inl ⟨0, by omega⟩) v := by
   rcases v with i | x | y
-  · exact reachable_doubleBroom_spine hk a b i.1 i.2
+  · exact reachable_doubleBroom_spine hk a b i.val i.isLt
   · exact Adj.reachable (by simp)
   · exact (reachable_doubleBroom_spine hk a b (k - 2) (by omega)).trans
       (Adj.reachable (by simp; omega))
@@ -196,13 +201,13 @@ private abbrev DBVert (k s t : ℕ) := Fin (2 * k) ⊕ Fin s ⊕ Fin t
 
 private def dbEvenSet (k s t : ℕ) : Set (DBVert k s t) :=
   {z | match z with
-    | .inl i => i.1 % 2 = 0
+    | .inl i => i.val % 2 = 0
     | .inr (.inl _) => False
     | .inr (.inr _) => True}
 
 private def dbOddSet (k s t : ℕ) : Set (DBVert k s t) :=
   {z | match z with
-    | .inl i => i.1 % 2 = 1
+    | .inl i => i.val % 2 = 1
     | .inr (.inl _) => True
     | .inr (.inr _) => False}
 
@@ -224,7 +229,7 @@ private theorem isBipartiteWith_dbEvenSet_dbOddSet {k : ℕ} (hk : 2 ≤ k) (s t
     · exact h2
   · rintro (i₁ | a₁ | b₁) (i₂ | a₂ | b₂) hadj
     · rw [doubleBroom_adj_inl_inl] at hadj
-      by_cases hpar : i₁.1 % 2 = 0
+      by_cases hpar : i₁.val % 2 = 0
       · left
         exact ⟨by dsimp [dbEvenSet]; exact hpar, by dsimp [dbOddSet]; omega⟩
       · right
@@ -248,7 +253,7 @@ private theorem isBipartiteWith_dbEvenSet_dbOddSet {k : ℕ} (hk : 2 ≤ k) (s t
 
 private noncomputable def dbEvenEquiv (k s t : ℕ) : Fin k ⊕ Fin t ≃ dbEvenSet k s t := by
   let f : Fin k ⊕ Fin t → dbEvenSet k s t := fun z ↦ match z with
-    | .inl j => ⟨.inl ⟨2 * j.1, by omega⟩, by dsimp [dbEvenSet]; omega⟩
+    | .inl j => ⟨.inl ⟨2 * j.val, by omega⟩, by dsimp [dbEvenSet]; omega⟩
     | .inr b => ⟨.inr (.inr b), trivial⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · rintro (j₁ | b₁) (j₂ | b₂) h
@@ -259,14 +264,14 @@ private noncomputable def dbEvenEquiv (k s t : ℕ) : Fin k ⊕ Fin t ≃ dbEven
     · exact congrArg Sum.inr (Sum.inr.inj (Sum.inr.inj (Subtype.mk.inj h)))
   · rintro ⟨(i | a | b), hi⟩
     · dsimp [dbEvenSet] at hi
-      refine ⟨.inl ⟨i.1 / 2, by omega⟩, Subtype.ext ?_⟩
+      refine ⟨.inl ⟨i.val / 2, by omega⟩, Subtype.ext ?_⟩
       exact congrArg Sum.inl (Fin.ext (by dsimp [f]; omega))
     · exact False.elim hi
     · exact ⟨.inr b, rfl⟩
 
 private noncomputable def dbOddEquiv (k s t : ℕ) : Fin k ⊕ Fin s ≃ dbOddSet k s t := by
   let f : Fin k ⊕ Fin s → dbOddSet k s t := fun z ↦ match z with
-    | .inl j => ⟨.inl ⟨2 * j.1 + 1, by omega⟩, by dsimp [dbOddSet]; omega⟩
+    | .inl j => ⟨.inl ⟨2 * j.val + 1, by omega⟩, by dsimp [dbOddSet]; omega⟩
     | .inr a => ⟨.inr (.inl a), trivial⟩
   refine Equiv.ofBijective f ⟨?_, ?_⟩
   · rintro (j₁ | a₁) (j₂ | a₂) h
@@ -277,7 +282,7 @@ private noncomputable def dbOddEquiv (k s t : ℕ) : Fin k ⊕ Fin s ≃ dbOddSe
     · exact congrArg Sum.inr (Sum.inl.inj (Sum.inr.inj (Subtype.mk.inj h)))
   · rintro ⟨(i | a | b), hi⟩
     · dsimp [dbOddSet] at hi
-      refine ⟨.inl ⟨i.1 / 2, by omega⟩, Subtype.ext ?_⟩
+      refine ⟨.inl ⟨i.val / 2, by omega⟩, Subtype.ext ?_⟩
       exact congrArg Sum.inl (Fin.ext (by dsimp [f]; omega))
     · exact ⟨.inr a, rfl⟩
     · exact False.elim hi
@@ -297,11 +302,11 @@ private theorem ncard_neighborSet_doubleBroom_pos {k : ℕ} (hk : 2 ≤ k) (s t 
     1 ≤ ((doubleBroom (2 * k + 1) s t).neighborSet v).ncard := by
   refine (Set.ncard_pos (Set.toFinite _)).mpr ?_
   rcases v with i | a | b
-  · by_cases hi : i.1 = 0
+  · by_cases hi : i.val = 0
     · refine ⟨.inl ⟨1, by omega⟩, ?_⟩
       rw [mem_neighborSet, doubleBroom_adj_inl_inl]
       left; dsimp; omega
-    · refine ⟨.inl ⟨i.1 - 1, by omega⟩, ?_⟩
+    · refine ⟨.inl ⟨i.val - 1, by omega⟩, ?_⟩
       rw [mem_neighborSet, doubleBroom_adj_inl_inl]
       right; dsimp; omega
   · exact ⟨.inl ⟨0, by omega⟩, by simp⟩
@@ -354,14 +359,14 @@ private theorem minDegreeOn_doubleBroom_odd {k : ℕ} (hk : 2 ≤ k) (s t : ℕ)
 
 private def dbIndepPart {k : ℕ} (hk : 2 ≤ k) (s t : ℕ) : DBVert k s t → Fin (k + 1)
   | .inl i =>
-    if h0 : i.1 = 0 then ⟨0, by omega⟩
-    else if h1 : i.1 = 2 * k - 1 then ⟨1, by omega⟩
-    else ⟨(i.1 - 1) / 2 + 2, by omega⟩
+    if h0 : i.val = 0 then ⟨0, by omega⟩
+    else if h1 : i.val = 2 * k - 1 then ⟨1, by omega⟩
+    else ⟨(i.val - 1) / 2 + 2, by omega⟩
   | .inr (.inl _) => ⟨0, by omega⟩
   | .inr (.inr _) => ⟨1, by omega⟩
 
 private theorem dbIndepPart_val_eq_zero_iff {k : ℕ} (hk : 2 ≤ k) (s t : ℕ) {v : DBVert k s t} :
-    (dbIndepPart hk s t v).1 = 0 ↔
+    (dbIndepPart hk s t v).val = 0 ↔
       v = .inl ⟨0, by omega⟩ ∨ ∃ a : Fin s, v = .inr (.inl a) := by
   rcases v with i | a | b
   · dsimp only [dbIndepPart]
@@ -387,7 +392,7 @@ private theorem dbIndepPart_val_eq_zero_iff {k : ℕ} (hk : 2 ≤ k) (s t : ℕ)
     · rintro (h | ⟨_, h⟩) <;> cases h
 
 private theorem dbIndepPart_val_eq_one_iff {k : ℕ} (hk : 2 ≤ k) (s t : ℕ) {v : DBVert k s t} :
-    (dbIndepPart hk s t v).1 = 1 ↔
+    (dbIndepPart hk s t v).val = 1 ↔
       v = .inl ⟨2 * k - 1, by omega⟩ ∨ ∃ b : Fin t, v = .inr (.inr b) := by
   rcases v with i | a | b
   · dsimp only [dbIndepPart]
@@ -413,16 +418,16 @@ private theorem dbIndepPart_val_eq_one_iff {k : ℕ} (hk : 2 ≤ k) (s t : ℕ) 
     · intro _; rfl
 
 private theorem dbIndepPart_val_eq_ge_two {k : ℕ} (hk : 2 ≤ k) (s t : ℕ) {c : Fin (k + 1)}
-    (hc0 : c.1 ≠ 0) (hc1 : c.1 ≠ 1) {v : DBVert k s t} (hv : dbIndepPart hk s t v = c) :
-    v = .inl ⟨2 * (c.1 - 2) + 1, by omega⟩ ∨ v = .inl ⟨2 * (c.1 - 2) + 2, by omega⟩ := by
-  have hval : (dbIndepPart hk s t v).1 = c.1 := congrArg Fin.val hv
+    (hc0 : c.val ≠ 0) (hc1 : c.val ≠ 1) {v : DBVert k s t} (hv : dbIndepPart hk s t v = c) :
+    v = .inl ⟨2 * (c.val - 2) + 1, by omega⟩ ∨ v = .inl ⟨2 * (c.val - 2) + 2, by omega⟩ := by
+  have hval : (dbIndepPart hk s t v).val = c.val := congrArg Fin.val hv
   rcases v with i | a | b
   · dsimp only [dbIndepPart] at hval
     split_ifs at hval with h0 h1
     · dsimp at hval; omega
     · dsimp at hval; omega
     · dsimp at hval
-      have hcases : i.1 = 2 * (c.1 - 2) + 1 ∨ i.1 = 2 * (c.1 - 2) + 2 := by omega
+      have hcases : i.val = 2 * (c.val - 2) + 1 ∨ i.val = 2 * (c.val - 2) + 2 := by omega
       rcases hcases with hi | hi
       · left; exact congrArg Sum.inl (Fin.ext hi)
       · right; exact congrArg Sum.inl (Fin.ext hi)
@@ -434,14 +439,14 @@ private theorem card_filter_dbIndepPart_le {k : ℕ} (hk : 2 ≤ k) {s t : ℕ} 
     (hI : (doubleBroom (2 * k + 1) s t).IsIndepSet (I : Set (DBVert k s t)))
     (c : Fin (k + 1)) :
     (I.filter fun v ↦ dbIndepPart hk s t v = c).card ≤
-      if c.1 = 0 then s else if c.1 = 1 then t else 1 := by
+      if c.val = 0 then s else if c.val = 1 then t else 1 := by
   classical
   split_ifs with hc0 hc1
   · by_cases h0 : (.inl ⟨0, by omega⟩ : DBVert k s t) ∈ I
     · have hsub : I.filter (fun v ↦ dbIndepPart hk s t v = c) ⊆ {.inl ⟨0, by omega⟩} := by
         intro v hv
         obtain ⟨hvI, hpv⟩ := Finset.mem_filter.mp hv
-        have hv0 : (dbIndepPart hk s t v).1 = 0 := (congrArg Fin.val hpv).trans hc0
+        have hv0 : (dbIndepPart hk s t v).val = 0 := (congrArg Fin.val hpv).trans hc0
         rcases (dbIndepPart_val_eq_zero_iff hk s t).mp hv0 with rfl | ⟨a, rfl⟩
         · exact Finset.mem_singleton_self _
         · exfalso
@@ -453,7 +458,7 @@ private theorem card_filter_dbIndepPart_le {k : ℕ} (hk : 2 ≤ k) {s t : ℕ} 
           Finset.univ.image (fun a : Fin s ↦ (Sum.inr (.inl a) : DBVert k s t)) := by
         intro v hv
         obtain ⟨hvI, hpv⟩ := Finset.mem_filter.mp hv
-        have hv0 : (dbIndepPart hk s t v).1 = 0 := (congrArg Fin.val hpv).trans hc0
+        have hv0 : (dbIndepPart hk s t v).val = 0 := (congrArg Fin.val hpv).trans hc0
         rcases (dbIndepPart_val_eq_zero_iff hk s t).mp hv0 with rfl | ⟨a, rfl⟩
         · exact False.elim (h0 hvI)
         · exact Finset.mem_image_of_mem _ (Finset.mem_univ a)
@@ -463,7 +468,7 @@ private theorem card_filter_dbIndepPart_le {k : ℕ} (hk : 2 ≤ k) {s t : ℕ} 
           {.inl ⟨2 * k - 1, by omega⟩} := by
         intro v hv
         obtain ⟨hvI, hpv⟩ := Finset.mem_filter.mp hv
-        have hv1 : (dbIndepPart hk s t v).1 = 1 := (congrArg Fin.val hpv).trans hc1
+        have hv1 : (dbIndepPart hk s t v).val = 1 := (congrArg Fin.val hpv).trans hc1
         rcases (dbIndepPart_val_eq_one_iff hk s t).mp hv1 with rfl | ⟨b, rfl⟩
         · exact Finset.mem_singleton_self _
         · exfalso
@@ -476,13 +481,13 @@ private theorem card_filter_dbIndepPart_le {k : ℕ} (hk : 2 ≤ k) {s t : ℕ} 
           Finset.univ.image (fun b : Fin t ↦ (Sum.inr (.inr b) : DBVert k s t)) := by
         intro v hv
         obtain ⟨hvI, hpv⟩ := Finset.mem_filter.mp hv
-        have hv1 : (dbIndepPart hk s t v).1 = 1 := (congrArg Fin.val hpv).trans hc1
+        have hv1 : (dbIndepPart hk s t v).val = 1 := (congrArg Fin.val hpv).trans hc1
         rcases (dbIndepPart_val_eq_one_iff hk s t).mp hv1 with rfl | ⟨b, rfl⟩
         · exact False.elim (h1 hvI)
         · exact Finset.mem_image_of_mem _ (Finset.mem_univ b)
       exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans (by simp))
-  · let u : DBVert k s t := .inl ⟨2 * (c.1 - 2) + 1, by omega⟩
-    let w : DBVert k s t := .inl ⟨2 * (c.1 - 2) + 2, by omega⟩
+  · let u : DBVert k s t := .inl ⟨2 * (c.val - 2) + 1, by omega⟩
+    let w : DBVert k s t := .inl ⟨2 * (c.val - 2) + 2, by omega⟩
     have huw_adj : (doubleBroom (2 * k + 1) s t).Adj u w := by
       rw [doubleBroom_adj_inl_inl]
       left; rfl
@@ -507,7 +512,7 @@ private theorem indepNum_doubleBroom_le {k s t : ℕ} (hk : 2 ≤ k) (hs : 1 ≤
   have hfib : I.card = ∑ c : Fin (k + 1), (I.filter fun v ↦ dbIndepPart hk s t v = c).card :=
     Finset.card_eq_sum_card_fiberwise (f := dbIndepPart hk s t) (s := I) (t := Finset.univ)
       (fun _ _ ↦ Finset.mem_univ _)
-  let g : Fin (k + 1) → ℕ := fun c ↦ if c.1 = 0 then s else if c.1 = 1 then t else 1
+  let g : Fin (k + 1) → ℕ := fun c ↦ if c.val = 0 then s else if c.val = 1 then t else 1
   let c0 : Fin (k + 1) := ⟨0, by omega⟩
   let c1 : Fin (k + 1) := ⟨1, by omega⟩
   have hc0 : c0 ∈ (Finset.univ : Finset (Fin (k + 1))) := Finset.mem_univ _
@@ -525,8 +530,8 @@ private theorem indepNum_doubleBroom_le {k s t : ℕ} (hk : 2 ≤ k) (hs : 1 ≤
           ∑ _c ∈ (Finset.univ.erase c0).erase c1, 1 := by
         refine Finset.sum_congr rfl fun c hc ↦ ?_
         rw [Finset.mem_erase, Finset.mem_erase] at hc
-        have hc1' : c.1 ≠ 1 := fun h ↦ hc.1 (Fin.ext h)
-        have hc0' : c.1 ≠ 0 := fun h ↦ hc.2.1 (Fin.ext h)
+        have hc1' : c.val ≠ 1 := fun h ↦ hc.1 (Fin.ext h)
+        have hc0' : c.val ≠ 0 := fun h ↦ hc.2.1 (Fin.ext h)
         dsimp [g]
         split_ifs <;> omega
       rw [hcongr, Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem hc1,
@@ -541,7 +546,7 @@ private theorem indepNum_doubleBroom_le {k s t : ℕ} (hk : 2 ≤ k) (hs : 1 ≤
 private theorem le_indepNum_doubleBroom {k s t : ℕ} (hk : 2 ≤ k) :
     k - 1 + s + t ≤ (doubleBroom (2 * k + 1) s t).indepNum := by
   let φ : Fin (k - 1) ⊕ Fin s ⊕ Fin t → DBVert k s t := fun z ↦ match z with
-    | .inl m => .inl ⟨2 * m.1 + 1, by omega⟩
+    | .inl m => .inl ⟨2 * m.val + 1, by omega⟩
     | .inr (.inl a) => .inr (.inl a)
     | .inr (.inr b) => .inr (.inr b)
   have hφ_inj : Function.Injective φ := by
@@ -571,7 +576,7 @@ private theorem le_indepNum_doubleBroom {k s t : ℕ} (hk : 2 ≤ k) :
       omega
     · rw [doubleBroom_adj_inl_inr_inr] at hadj
       dsimp at hadj
-      have hm := m₁.2
+      have hm := m₁.isLt
       omega
     · rw [doubleBroom_adj_inr_inl_inl] at hadj
       dsimp at hadj
@@ -580,7 +585,7 @@ private theorem le_indepNum_doubleBroom {k s t : ℕ} (hk : 2 ≤ k) :
     · exact not_doubleBroom_adj_inr_inr _ _ hadj
     · rw [doubleBroom_adj_inr_inr_inl] at hadj
       dsimp at hadj
-      have hm := m₂.2
+      have hm := m₂.isLt
       omega
     · exact not_doubleBroom_adj_inr_inr _ _ hadj
     · exact not_doubleBroom_adj_inr_inr _ _ hadj

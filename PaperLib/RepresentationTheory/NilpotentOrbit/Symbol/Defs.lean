@@ -42,6 +42,11 @@ row-parity invariants.
   `Nat.Partition.classicalSymbolC`, `Nat.Partition.classicalSymbolD`,
   `Nat.Partition.classicalSymbolB_one`, `Nat.Partition.classicalSymbolC_two_and_one_one`,
   `Nat.Partition.classicalSymbolD_rigid_d4`.
+
+## References
+
+* Bao Shou, Qiao Wu, *Construction of the Symbol Invariant of Partition*, arXiv:1708.07090
+  (2017) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

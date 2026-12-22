@@ -4,11 +4,15 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
+import PaperLib.Optimization.Fractional.QuadraticTransformExt
+
 /-!
 # Complex Quadratic Transform, Lagrangian Dual Transform, and Hermitian QCQP Optimality
 
 Convex-analytic and algebraic foundations for fractional programming of ratio-sums and
-sum-of-logarithms objectives (Shen–Yu 2018, Part I):
+sum-of-logarithms objectives (Shen–Yu 2018, Part I), factored onto the canonical carriers
+`PaperLib.Optimization.FractionalProgramming.quadTransformTerm`,
+`PaperLib.Optimization.lagrangianDualLogTerm`, and `PaperLib.Matrix.hermQuadForm`:
 
 1. **Complex quadratic transform**: `Optimization.complexQuadraticTransformTerm`, upper bound
    `complexQuadraticTransformTerm a b y ≤ ‖a‖ ^ 2 / b`, and unique attainment at
@@ -21,6 +25,11 @@ sum-of-logarithms objectives (Shen–Yu 2018, Part I):
 4. **Complex Hermitian quadratic optimality (KKT sufficiency)**:
    `Optimization.hermitianQuadraticObj`, positive-definiteness preservation under conic shifts,
    and KKT global optimality for quadratically constrained complex Hermitian quadratic maximization.
+
+## References
+
+* Zijian Zhang, Linglong Dai, Xibi Chen, Changhao Liu, Fan Yang, et al., *Active RIS vs. Passive
+  RIS: Which Will Prevail in 6G?*, arXiv:2103.15154 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -31,154 +40,106 @@ open scoped ComplexOrder Matrix
 
 namespace Optimization
 
-private lemma log_le_sub_one_of_pos {t : ℝ} (ht : 0 < t) : Real.log t ≤ t - 1 := by
-  have h := Real.add_one_le_exp (Real.log t)
-  rw [Real.exp_log ht] at h
-  linarith
-
-private lemma log_eq_sub_one_iff {t : ℝ} (ht : 0 < t) : Real.log t = t - 1 ↔ t = 1 := by
-  constructor
-  · intro h
-    by_contra hne
-    have hlog_ne : Real.log t ≠ 0 := by
-      intro hz
-      rcases Real.log_eq_zero.mp hz with h0 | h1 | hm1
-      · exact ht.ne' h0
-      · exact hne h1
-      · linarith
-    have hlt := Real.add_one_lt_exp hlog_ne
-    rw [Real.exp_log ht] at hlt
-    linarith
-  · rintro rfl
-    simp
-
 /-! ### 1. Complex quadratic transform -/
 
 /-- Complex quadratic transform surrogate `2 * Re(y^* a) - ‖y‖^2 * b` for a complex-numerator,
 positive-denominator ratio `‖a‖^2 / b`. -/
 def complexQuadraticTransformTerm (a : ℂ) (b : ℝ) (y : ℂ) : ℝ :=
-  2 * (star y * a).re - ‖y‖ ^ 2 * b
+  PaperLib.Optimization.FractionalProgramming.quadTransformTerm a b y
+
+@[simp, grind =] lemma complexQuadraticTransformTerm_apply (a : ℂ) (b : ℝ) (y : ℂ) :
+    complexQuadraticTransformTerm a b y = 2 * (star y * a).re - ‖y‖ ^ 2 * b := by
+  rw [complexQuadraticTransformTerm,
+    PaperLib.Optimization.FractionalProgramming.quadTransformTerm_def]
+  rfl
 
 lemma complexQuadraticTransformTerm_def :
     complexQuadraticTransformTerm =
-      fun (a : ℂ) (b : ℝ) (y : ℂ) ↦ 2 * (star y * a).re - ‖y‖ ^ 2 * b := by rfl
-
-@[simp, grind =] lemma complexQuadraticTransformTerm_apply (a : ℂ) (b : ℝ) (y : ℂ) :
-    complexQuadraticTransformTerm a b y = 2 * (star y * a).re - ‖y‖ ^ 2 * b := by rfl
+      fun (a : ℂ) (b : ℝ) (y : ℂ) ↦ 2 * (star y * a).re - ‖y‖ ^ 2 * b := by
+  funext a b y
+  exact complexQuadraticTransformTerm_apply a b y
 
 /-- Completing-the-square identity for `Optimization.complexQuadraticTransformTerm` when
 `b ≠ 0`. -/
 theorem complexQuadraticTransformTerm_eq_sub (a : ℂ) {b : ℝ} (hb : b ≠ 0) (y : ℂ) :
     complexQuadraticTransformTerm a b y =
       ‖a‖ ^ 2 / b - b * ‖y - a / (b : ℂ)‖ ^ 2 := by
-  rw [complexQuadraticTransformTerm_apply]
-  have hre : (y * star (a / (b : ℂ))).re = (star y * a).re / b := by
-    have hconj : star (a / (b : ℂ)) = star a / (b : ℂ) := by simp
-    rw [hconj, mul_div_assoc', Complex.div_ofReal_re]
-    congr 1
-    rw [← Complex.conj_re (y * star a)]
-    simp [mul_comm]
-  have hsq : ‖y - a / (b : ℂ)‖ ^ 2 =
-      ‖y‖ ^ 2 - 2 * (star y * a).re / b + ‖a‖ ^ 2 / b ^ 2 := by
-    simp only [Complex.sq_norm, Complex.normSq_sub, Complex.normSq_div, Complex.normSq_ofReal]
-    rw [← Complex.star_def, hre]
-    ring
-  rw [hsq]
-  field_simp
-  ring
+  rw [complexQuadraticTransformTerm]
+  simpa only [Complex.coe_algebraMap] using
+    PaperLib.Optimization.FractionalProgramming.quadTransformTerm_eq_sub_sq a hb y
 
 /-- The complex quadratic transform surrogate is globally upper-bounded by `‖a‖^2 / b` for
 `0 < b`. -/
 theorem complexQuadraticTransformTerm_le (a : ℂ) {b : ℝ} (hb : 0 < b) (y : ℂ) :
-    complexQuadraticTransformTerm a b y ≤ ‖a‖ ^ 2 / b := by
-  rw [complexQuadraticTransformTerm_eq_sub a hb.ne' y]
-  have hnonneg : 0 ≤ b * ‖y - a / (b : ℂ)‖ ^ 2 := by positivity
-  linarith
+    complexQuadraticTransformTerm a b y ≤ ‖a‖ ^ 2 / b :=
+  PaperLib.Optimization.FractionalProgramming.quadTransformTerm_le_div a hb y
 
 /-- Evaluating `Optimization.complexQuadraticTransformTerm` at `y = a / b` recovers
 `‖a‖^2 / b`. -/
 theorem complexQuadraticTransformTerm_opt (a : ℂ) {b : ℝ} (hb : b ≠ 0) :
     complexQuadraticTransformTerm a b (a / (b : ℂ)) = ‖a‖ ^ 2 / b := by
-  rw [complexQuadraticTransformTerm_eq_sub a hb, sub_self, norm_zero]
-  ring
+  rw [complexQuadraticTransformTerm]
+  simpa only [Complex.coe_algebraMap] using
+    PaperLib.Optimization.FractionalProgramming.quadTransformTerm_opt a hb
 
 /-- For `0 < b`, equality `complexQuadraticTransformTerm a b y = ‖a‖^2 / b` holds iff
 `y = a / b`. -/
 theorem complexQuadraticTransformTerm_eq_iff (a : ℂ) {b : ℝ} (hb : 0 < b) (y : ℂ) :
     complexQuadraticTransformTerm a b y = ‖a‖ ^ 2 / b ↔ y = a / (b : ℂ) := by
-  rw [complexQuadraticTransformTerm_eq_sub a hb.ne' y]
-  constructor
-  · intro h
-    have hmul : b * ‖y - a / (b : ℂ)‖ ^ 2 = 0 := by linarith
-    have hnorm : ‖y - a / (b : ℂ)‖ = 0 := by
-      rcases mul_eq_zero.mp hmul with h0 | h0
-      · exact absurd h0 hb.ne'
-      · exact sq_eq_zero_iff.mp h0
-    exact sub_eq_zero.mp (norm_eq_zero.mp hnorm)
-  · rintro rfl
-    simp
+  rw [complexQuadraticTransformTerm]
+  simpa only [Complex.coe_algebraMap] using
+    PaperLib.Optimization.FractionalProgramming.quadTransformTerm_eq_div_iff a hb y
 
 /-- For `0 < b`, `‖a‖^2 / b` is the maximum of `complexQuadraticTransformTerm a b` over `ℂ`. -/
 theorem isGreatest_range_complexQuadraticTransformTerm (a : ℂ) {b : ℝ} (hb : 0 < b) :
     IsGreatest (Set.range (complexQuadraticTransformTerm a b)) (‖a‖ ^ 2 / b) :=
-  ⟨⟨a / (b : ℂ), complexQuadraticTransformTerm_opt a hb.ne'⟩, by
-    rintro _ ⟨y, rfl⟩
-    exact complexQuadraticTransformTerm_le a hb y⟩
+  PaperLib.Optimization.FractionalProgramming.isGreatest_range_quadTransformTerm a hb
 
 /-! ### 2. Lagrangian dual transform for logarithmic ratio objectives -/
 
 /-- Lagrangian dual surrogate `log (1 + ρ) - ρ + (1 + ρ) * γ / (1 + γ)` for `log (1 + γ)`. -/
 def lagrangianDualRatioTerm (γ ρ : ℝ) : ℝ :=
-  Real.log (1 + ρ) - ρ + (1 + ρ) * γ / (1 + γ)
+  PaperLib.Optimization.lagrangianDualLogTerm γ 1 ρ
+
+@[simp, grind =] lemma lagrangianDualRatioTerm_apply (γ ρ : ℝ) :
+    lagrangianDualRatioTerm γ ρ = Real.log (1 + ρ) - ρ + (1 + ρ) * γ / (1 + γ) := by
+  rw [lagrangianDualRatioTerm, PaperLib.Optimization.lagrangianDualLogTerm_apply, add_comm γ 1]
 
 lemma lagrangianDualRatioTerm_def :
     lagrangianDualRatioTerm =
-      fun γ ρ : ℝ ↦ Real.log (1 + ρ) - ρ + (1 + ρ) * γ / (1 + γ) := by rfl
-
-@[simp, grind =] lemma lagrangianDualRatioTerm_apply (γ ρ : ℝ) :
-    lagrangianDualRatioTerm γ ρ = Real.log (1 + ρ) - ρ + (1 + ρ) * γ / (1 + γ) := by rfl
+      fun γ ρ : ℝ ↦ Real.log (1 + ρ) - ρ + (1 + ρ) * γ / (1 + γ) := by
+  funext γ ρ
+  exact lagrangianDualRatioTerm_apply γ ρ
 
 /-- Evaluating `Optimization.lagrangianDualRatioTerm` at `ρ = γ` recovers `Real.log (1 + γ)`. -/
 theorem lagrangianDualRatioTerm_self {γ : ℝ} (hγ : -1 < γ) :
     lagrangianDualRatioTerm γ γ = Real.log (1 + γ) := by
-  rw [lagrangianDualRatioTerm_apply]
-  have h1γ : 1 + γ ≠ 0 := by linarith
-  field_simp
-  ring
-
-private lemma lagrangianDualRatioTerm_sub_log {γ ρ : ℝ} (hγ : -1 < γ) (hρ : -1 < ρ) :
-    lagrangianDualRatioTerm γ ρ - Real.log (1 + γ) =
-      Real.log ((1 + ρ) / (1 + γ)) - ((1 + ρ) / (1 + γ) - 1) := by
-  have h1γ : 0 < 1 + γ := by linarith
-  have h1ρ : 0 < 1 + ρ := by linarith
-  rw [lagrangianDualRatioTerm_apply, Real.log_div h1ρ.ne' h1γ.ne']
-  field_simp
-  ring
+  rw [lagrangianDualRatioTerm]
+  simpa only [div_one] using
+    (PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff_of_add_pos
+      (by linarith) zero_lt_one hγ).2 (div_one γ).symm
 
 /-- For `γ > -1` and `ρ > -1`, `lagrangianDualRatioTerm γ ρ ≤ Real.log (1 + γ)`. -/
 theorem lagrangianDualRatioTerm_le {γ ρ : ℝ} (hγ : -1 < γ) (hρ : -1 < ρ) :
     lagrangianDualRatioTerm γ ρ ≤ Real.log (1 + γ) := by
-  have hpos : 0 < (1 + ρ) / (1 + γ) := div_pos (by linarith) (by linarith)
-  have hsub := lagrangianDualRatioTerm_sub_log hγ hρ
-  have hle := log_le_sub_one_of_pos hpos
-  linarith
+  rw [lagrangianDualRatioTerm]
+  simpa only [div_one] using
+    PaperLib.Optimization.lagrangianDualLogTerm_le_log_of_add_pos (by linarith) zero_lt_one hρ
 
 /-- For `γ > -1` and `ρ > -1`, `lagrangianDualRatioTerm γ ρ = Real.log (1 + γ)` iff `ρ = γ`. -/
 theorem lagrangianDualRatioTerm_eq_iff {γ ρ : ℝ} (hγ : -1 < γ) (hρ : -1 < ρ) :
     lagrangianDualRatioTerm γ ρ = Real.log (1 + γ) ↔ ρ = γ := by
-  have hpos : 0 < (1 + ρ) / (1 + γ) := div_pos (by linarith) (by linarith)
-  have h1γ : 1 + γ ≠ 0 := by linarith
-  rw [← sub_eq_zero, lagrangianDualRatioTerm_sub_log hγ hρ, sub_eq_zero,
-    log_eq_sub_one_iff hpos, div_eq_one_iff_eq h1γ]
-  constructor <;> intro h <;> linarith
+  rw [lagrangianDualRatioTerm]
+  simpa only [div_one] using
+    PaperLib.Optimization.lagrangianDualLogTerm_eq_log_iff_of_add_pos (by linarith) zero_lt_one hρ
 
 /-- For `0 ≤ γ`, `Real.log (1 + γ)` is the maximum of `lagrangianDualRatioTerm γ` on
 `[0, ∞)`. -/
 theorem isGreatest_image_Ici_lagrangianDualRatioTerm {γ : ℝ} (hγ : 0 ≤ γ) :
-    IsGreatest (lagrangianDualRatioTerm γ '' Set.Ici 0) (Real.log (1 + γ)) :=
-  ⟨⟨γ, hγ, lagrangianDualRatioTerm_self (by linarith)⟩, by
-    rintro _ ⟨ρ, hρ, rfl⟩
-    exact lagrangianDualRatioTerm_le (by linarith) (by linarith [Set.mem_Ici.mp hρ])⟩
+    IsGreatest (lagrangianDualRatioTerm γ '' Set.Ici 0) (Real.log (1 + γ)) := by
+  change IsGreatest (PaperLib.Optimization.lagrangianDualLogTerm γ 1 '' Set.Ici 0) _
+  simpa only [div_one] using
+    PaperLib.Optimization.isGreatest_Ici_lagrangianDualLogTerm hγ zero_lt_one
 
 /-- Closed-form maximizer of `ρ ↦ log (1 + ρ) - ρ + 2 * √(1 + ρ) * ξ` over `ρ ∈ [0, ∞)`,
 taking `(ξ^2 + ξ * √(ξ^2 + 4)) / 2` for `ξ ≥ 0` and `0` for `ξ < 0`. -/
@@ -254,7 +215,7 @@ theorem isMaxOn_Ici_lagrangianDualAux (ξ : ℝ) :
     have hlog_opt : Real.log (1 + lagrangianDualRhoOpt ξ) = 2 * Real.log u₀ := by
       rw [hopt_sq, Real.log_pow]; norm_num
     have hlog_div : Real.log (u / u₀) ≤ u / u₀ - 1 :=
-      log_le_sub_one_of_pos (div_pos hu_pos hu₀_pos)
+      Real.log_le_sub_one_of_pos (div_pos hu_pos hu₀_pos)
     rw [Real.log_div hu_pos.ne' hu₀_pos.ne'] at hlog_div
     have hid : 2 * (u / u₀ - 1) - (u ^ 2 - u₀ ^ 2) + 2 * (u - u₀) * ξ = -(u - u₀) ^ 2 := by
       have hu₀_ne : u₀ ≠ 0 := hu₀_pos.ne'
@@ -271,7 +232,7 @@ theorem isMaxOn_Ici_lagrangianDualAux (ξ : ℝ) :
     nlinarith [sq_nonneg (u - u₀)]
   · have hξle : ξ ≤ 0 := le_of_not_ge hξ
     rw [lagrangianDualRhoOpt_of_nonpos hξle]
-    have hlog_div : Real.log u ≤ u - 1 := log_le_sub_one_of_pos hu_pos
+    have hlog_div : Real.log u ≤ u - 1 := Real.log_le_sub_one_of_pos hu_pos
     rw [hlog_u]
     simp only [add_zero, Real.log_one, Real.sqrt_one, sub_zero, mul_one]
     have hneg_prod : 2 * (u - 1) * ξ ≤ 0 := by
@@ -385,7 +346,7 @@ theorem fpSumRateTerm_eq_log_sinr_iff (a : ℂ) {b ρ : ℝ} (hb : 0 < b) (hρ :
 `ρ ∈ [0, ∞)` and `y ∈ ℂ`. -/
 theorem isGreatest_fpSumRateTerm (a : ℂ) {b : ℝ} (hb : 0 < b) :
     IsGreatest
-      (Set.range fun p : Set.Ici (0 : ℝ) × ℂ ↦ fpSumRateTerm a b p.1.1 p.2)
+      (Set.range fun p : Set.Ici (0 : ℝ) × ℂ ↦ fpSumRateTerm a b p.1.val p.2)
       (Real.log (1 + ‖a‖ ^ 2 / b)) := by
   refine ⟨⟨(⟨‖a‖ ^ 2 / b, div_nonneg (sq_nonneg _) hb.le⟩,
       ((Real.sqrt (1 + ‖a‖ ^ 2 / b) : ℂ) * a) / ((‖a‖ ^ 2 + b : ℝ) : ℂ)),
@@ -398,15 +359,19 @@ theorem isGreatest_fpSumRateTerm (a : ℂ) {b : ℝ} (hb : 0 < b) :
 /-- Real quadratic objective `2 * Re(bᴴ x) - Re(xᴴ A x)` for complex matrix `A` and vectors
 `b, x : n → ℂ`. -/
 def hermitianQuadraticObj {n : Type*} [Fintype n] (A : Matrix n n ℂ) (b x : n → ℂ) : ℝ :=
-  2 * (star b ⬝ᵥ x).re - (star x ⬝ᵥ (A *ᵥ x)).re
-
-lemma hermitianQuadraticObj_def {n : Type*} [Fintype n] :
-    hermitianQuadraticObj (n := n) =
-      fun A b x ↦ 2 * (star b ⬝ᵥ x).re - (star x ⬝ᵥ (A *ᵥ x)).re := by rfl
+  2 * (star b ⬝ᵥ x).re - PaperLib.Matrix.hermQuadForm A x
 
 @[simp, grind =] lemma hermitianQuadraticObj_apply {n : Type*} [Fintype n]
     (A : Matrix n n ℂ) (b x : n → ℂ) :
-    hermitianQuadraticObj A b x = 2 * (star b ⬝ᵥ x).re - (star x ⬝ᵥ (A *ᵥ x)).re := by rfl
+    hermitianQuadraticObj A b x = 2 * (star b ⬝ᵥ x).re - (star x ⬝ᵥ (A *ᵥ x)).re := by
+  rw [hermitianQuadraticObj, PaperLib.Matrix.hermQuadForm_def]
+  rfl
+
+lemma hermitianQuadraticObj_def {n : Type*} [Fintype n] :
+    hermitianQuadraticObj (n := n) =
+      fun A b x ↦ 2 * (star b ⬝ᵥ x).re - (star x ⬝ᵥ (A *ᵥ x)).re := by
+  funext A b x
+  exact hermitianQuadraticObj_apply A b x
 
 private lemma re_star_dotProduct_comm {n : Type*} [Fintype n] (u v : n → ℂ) :
     (star u ⬝ᵥ v).re = (star v ⬝ᵥ u).re := by
@@ -414,31 +379,19 @@ private lemma re_star_dotProduct_comm {n : Type*} [Fintype n] (u v : n → ℂ) 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Complex.conj_re (star (u i) * v i), ← Complex.star_def, star_mul', star_star, mul_comm]
 
-private lemma re_dotProduct_hermitian_symm {n : Type*} [Fintype n]
-    {A : Matrix n n ℂ} (hA : A.IsHermitian) (x y : n → ℂ) :
-    (star x ⬝ᵥ (A *ᵥ y)).re = (star y ⬝ᵥ (A *ᵥ x)).re := by
-  have h1 : star x ⬝ᵥ (A *ᵥ y) = (star x ᵥ* A) ⬝ᵥ y :=
-    Matrix.dotProduct_mulVec (star x) A y
-  have h2 : star x ᵥ* A = star (A *ᵥ x) := by
-    rw [Matrix.star_mulVec, hA.eq]
-  rw [h1, h2, re_star_dotProduct_comm]
-
 /-- Exact second-order expansion around a stationary point `A *ᵥ x₀ = b` for Hermitian `A`. -/
 theorem hermitianQuadraticObj_sub_of_isHermitian {n : Type*} [Fintype n]
     {A : Matrix n n ℂ} (hA : A.IsHermitian) {b x₀ : n → ℂ} (hstat : A *ᵥ x₀ = b) (x : n → ℂ) :
     hermitianQuadraticObj A b x₀ - hermitianQuadraticObj A b x =
       (star (x - x₀) ⬝ᵥ (A *ᵥ (x - x₀))).re := by
-  have h1 : (star (x - x₀) ⬝ᵥ (A *ᵥ (x - x₀))).re =
-      (star x ⬝ᵥ (A *ᵥ x)).re - 2 * (star x₀ ⬝ᵥ (A *ᵥ x)).re +
-        (star x₀ ⬝ᵥ (A *ᵥ x₀)).re := by
-    have hsym := re_dotProduct_hermitian_symm hA x₀ x
-    simp only [Matrix.mulVec_sub, star_sub, dotProduct_sub, sub_dotProduct, Complex.sub_re]
-    linarith
-  have h2 : (star x₀ ⬝ᵥ (A *ᵥ x)).re = (star b ⬝ᵥ x).re := by
-    rw [re_dotProduct_hermitian_symm hA x₀ x, hstat, re_star_dotProduct_comm]
-  have h3 : (star x₀ ⬝ᵥ (A *ᵥ x₀)).re = (star b ⬝ᵥ x₀).re := by
-    rw [hstat, re_star_dotProduct_comm]
-  rw [hermitianQuadraticObj_apply, hermitianQuadraticObj_apply, h1, h2, h3]
+  have h1 := PaperLib.Matrix.IsHermitian.hermQuadForm_sub_vec hA x x₀
+  have h2 : (star x ⬝ᵥ b).re = (star b ⬝ᵥ x).re := re_star_dotProduct_comm x b
+  have h3 : PaperLib.Matrix.hermQuadForm A x₀ = (star b ⬝ᵥ x₀).re := by
+    rw [PaperLib.Matrix.hermQuadForm_def, hstat, RCLike.re_eq_complex_re, re_star_dotProduct_comm]
+  have hrhs : (star (x - x₀) ⬝ᵥ (A *ᵥ (x - x₀))).re = PaperLib.Matrix.hermQuadForm A (x - x₀) :=
+    rfl
+  rw [hstat, RCLike.re_eq_complex_re, h2] at h1
+  rw [hermitianQuadraticObj, hermitianQuadraticObj, hrhs, h1, h3]
   ring
 
 /-- Global unconstrained optimality at `A *ᵥ x₀ = b` when `A` is Hermitian positive
@@ -447,9 +400,8 @@ theorem hermitianQuadraticObj_le_of_mulVec_eq {n : Type*} [Fintype n]
     {A : Matrix n n ℂ} (hA : A.PosSemidef) {b x₀ : n → ℂ} (hstat : A *ᵥ x₀ = b) (x : n → ℂ) :
     hermitianQuadraticObj A b x ≤ hermitianQuadraticObj A b x₀ := by
   have hdiff := hermitianQuadraticObj_sub_of_isHermitian hA.isHermitian hstat x
-  have hnonneg : 0 ≤ (star (x - x₀) ⬝ᵥ (A *ᵥ (x - x₀))).re := by
-    have hp := hA.dotProduct_mulVec_nonneg (x - x₀)
-    exact (Complex.nonneg_iff.mp hp).1
+  have hnonneg : 0 ≤ (star (x - x₀) ⬝ᵥ (A *ᵥ (x - x₀))).re :=
+    PaperLib.Matrix.PosSemidef.hermQuadForm_nonneg hA (x - x₀)
   linarith
 
 /-- Sum of a positive semidefinite matrix and a positive multiple of a positive definite matrix
@@ -523,7 +475,7 @@ theorem isMaxOn_hermitianQuadraticObj_of_kkt {n : Type*} [Fintype n] [DecidableE
 
 /-- Non-vacuous finite-dimensional witness realizing `fpSumRateTerm` equality and
 KKT Hermitian quadratic optimality on `Fin 2`. -/
-theorem exists_finTwo_complexQuadraticTransform_witness :
+private theorem exists_finTwo_complexQuadraticTransform_witness :
     ∃ (a : ℂ) (b : ℝ), 0 < b ∧
       fpSumRateTerm a b (‖a‖ ^ 2 / b)
           (((Real.sqrt (1 + ‖a‖ ^ 2 / b) : ℂ) * a) / ((‖a‖ ^ 2 + b : ℝ) : ℂ)) =

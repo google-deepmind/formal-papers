@@ -34,6 +34,11 @@ across $\mathcal{C}$, $\mathcal{S}_{1/2}$, and $\mathcal{A}_{1/2}$.
   `Complex.sSup_norm_feketeSzego_isStarlikeOfOrder_half`,
   `Complex.IsHalfRealPartAnalytic.norm_feketeSzego_le`,
   `Complex.sSup_norm_feketeSzego_isHalfRealPartAnalytic`.
+
+## References
+
+* Mark Elin, Fiana Jacobzon, Nikola Tuneski, *The Fekete--Szeg\"{o} problem and filtration of
+  generators*, arXiv:2111.04176 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -807,7 +812,7 @@ private lemma hasDerivAt_one_sub_sq_cpow_neg_half {z : ℂ} (hz : z ∈ Metric.b
       (z * ((1 - z ^ 2) ^ (-(1 / 2 : ℂ)) * (1 - z ^ 2)⁻¹)) z := by
   obtain ⟨hsq, hne, _, _, _, _⟩ := inv_one_sub_sq_props
   have hslit : 1 - z ^ 2 ∈ slitPlane :=
-    one_sub_mem_slitPlane_iff.mpr (ball_zero_one_subset_slitPlaneOne (hsq z hz))
+    one_sub_mem_slitPlane_iff_slitPlaneOne.mpr (ball_zero_one_subset_slitPlaneOne (hsq z hz))
   have hsub : HasDerivAt (fun w : ℂ ↦ 1 - w ^ 2) (-2 * z) z :=
     (((hasDerivAt_id' z).fun_mul (hasDerivAt_id' z)).congr_of_eventuallyEq
       (Eventually.of_forall fun _ ↦ sq _)).const_sub 1 |>.congr_deriv (by ring)

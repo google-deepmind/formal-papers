@@ -53,6 +53,12 @@ counterexamples:
 * `ConvexOn.exists_not_monotoneOn_of_not_continuousOn`,
   `ConvexOn.exists_not_monotoneOn_of_empty_interior`,
   `ConvexOn.exists_not_isPositiveLinearMap_gateauxDeriv_on_intrinsicInterior`: sharpness witnesses.
+
+## References
+
+* Geanina Maria Lachescu, Ionel Roventa, *The Hardy-Littlewood-Polya inequality of majorization
+  in the context of w-m-star-convex functions*, arXiv:2207.08058 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -119,7 +125,7 @@ theorem MonotoneOn.gateauxDeriv_nonneg_intrinsicInterior {C : Set E} {Φ : E →
   have hmem_span : ∀ t : ℝ, (aA : E) + t • v ∈ affineSpan ℝ C := fun t ↦ by
     rw [add_comm, ← vadd_eq_add]
     exact AffineSubspace.vadd_mem_of_mem_direction
-      ((affineSpan ℝ C).direction.smul_mem t hv_dir) aA.2
+      ((affineSpan ℝ C).direction.smul_mem t hv_dir) aA.property
   have hmap : Continuous (fun t : ℝ ↦ (⟨(aA : E) + t • v, hmem_span t⟩ : affineSpan ℝ C)) :=
     Continuous.subtype_mk (continuous_const.add (continuous_id.smul continuous_const)) _
   have hev_mem : ∀ᶠ t : ℝ in 𝓝[>] 0, (aA : E) + t • v ∈ C := by

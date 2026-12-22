@@ -26,6 +26,11 @@ and a sharpness witness showing that constant $C = 1$ fails for $f = 1$ at every
 * `Pretentious.exists_norm_sum_Icc_div_le_log_mul_exp_neg_half_distanceSq`
 * `Pretentious.tendsto_log_inv_mul_sum_Icc_div_zero`
 * `Pretentious.lt_log_inv_mul_norm_sum_Icc_div_one`
+
+## References
+
+* Kübra Benli, Cécile Dartyge, Charlotte Dombrowsky, Paul Pollack, Lola Thompson, *On the digits
+  of the sum of proper divisors*, arXiv:2607.18981 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,7 +230,7 @@ private lemma dyadic_exp_sum_le {J : ℕ} (hJ : 1 ≤ J) {a q S L_seq : ℕ → 
               linarith [hmax j (Finset.mem_range.mpr (lt_of_le_of_lt hj_le hjs_lt)),
                 hpair j j_star hj_le hjs_lt]
             exact (Real.exp_le_exp.mpr hEj).trans_eq <| by
-              rw [sub_eq_add_neg, Real.exp_add, ← Real.exp_nat_mul]; congr 2; ring
+              rw [sub_eq_add_neg, Real.exp_add, ← Real.exp_natCast_mul]; congr 2; ring
       _ = Real.exp (1 / 100 : ℝ) * ∑ k ∈ Finset.range (j_star + 1), r ^ k := by
           rw [← Finset.mul_sum, ← Finset.sum_range_reflect (fun k ↦ r ^ k) (j_star + 1)]
           simp only [Nat.add_sub_cancel]
@@ -242,7 +247,7 @@ private lemma dyadic_exp_sum_le {J : ℕ} (hJ : 1 ≤ J) {a q S L_seq : ℕ → 
             have hEj : E j ≤ 1 / 100 - (2 / 25 : ℝ) * ((j - j_star : ℕ) : ℝ) := by
               linarith [hmax j (Finset.mem_range.mpr hj_lt), hpair j_star j hj_gt.le hj_lt]
             exact (Real.exp_le_exp.mpr hEj).trans_eq <| by
-              rw [sub_eq_add_neg, Real.exp_add, ← Real.exp_nat_mul]; congr 2; ring
+              rw [sub_eq_add_neg, Real.exp_add, ← Real.exp_natCast_mul]; congr 2; ring
       _ ≤ Real.exp (1 / 100 : ℝ) * ∑ k ∈ Finset.range (J - (j_star + 1)), r ^ k := by
           rw [← Finset.mul_sum, Finset.sum_Ico_eq_sum_range]
           refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ ↦ ?_) (Real.exp_pos _).le
@@ -1222,7 +1227,7 @@ private lemma exists_completelyMultiplicative_factorization {f : ArithmeticFunct
             ∏ p ∈ m.primeFactors ∪ n.primeFactors, f p ^ (n.factorization p) by
         rw [← Finset.prod_mul_distrib]
         exact Finset.prod_congr rfl fun p _ ↦ by
-          rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply, pow_add]]
+          rw [Nat.factorization_mul hm0 hn0, add_apply, pow_add]]
     congr 1
     · exact (Finset.prod_subset Finset.subset_union_left fun p _ hp ↦ by
         rw [hfac_zero hp, pow_zero]).symm
@@ -1247,7 +1252,7 @@ private lemma exists_completelyMultiplicative_factorization {f : ArithmeticFunct
       ite_eq_right_iff.mpr (fun heq ↦ (hn0 heq).elim)]
     rw [Nat.primeFactors_mul hm0 hn0, Finset.prod_union hcop.disjoint_primeFactors]
     congr 1 <;> refine Finset.prod_congr rfl fun p hp ↦ by
-      rw [Nat.factorization_mul hm0 hn0, Finsupp.add_apply]
+      rw [Nat.factorization_mul hm0 hn0, add_apply]
       first
       | rw [hfac_zero (Finset.disjoint_left.mp hcop.disjoint_primeFactors hp), add_zero]
       | rw [hfac_zero (Finset.disjoint_right.mp hcop.disjoint_primeFactors hp), zero_add]

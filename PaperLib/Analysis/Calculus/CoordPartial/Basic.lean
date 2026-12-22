@@ -50,6 +50,11 @@ open convex boxes, and matrix-inverse coordinate differentiation.
 * `quadWitness3`, `coordPartial_comm_quadWitness3`, `coordPartial_matrix_inv_witness`,
   `peanoWitness`, `not_coordPartial_comm_peanoWitness`,
   `not_eq_const_nonconvex_witness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Adam Doliwa, *Bäcklund transformations as integrable discretization. The geometric approach*,
+  arXiv:2308.15959 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -246,7 +251,7 @@ theorem coordPartial_transpose {K L : Type*} [Fintype K] [Fintype L]
     have hT : HasDerivAt (fun t ↦ (B (Function.update x i t))ᵀ)
         (Matrix.of fun k l ↦ deriv (fun t ↦ B (Function.update x i t) k l) (x i))ᵀ (x i) :=
       hasDerivAt_fintypeMatrix_iff_entrywise.mpr fun l k ↦ (hdiff k l).hasDerivAt
-    rw [coordPartial_def, coordPartial_def, hB.deriv, hT.deriv]
+    exact hT.deriv.trans (congrArg Matrix.transpose hB.deriv.symm)
   · simp_rw [coordPartial_def]
     rw [deriv_zero_of_not_differentiableAt ?_, deriv_zero_of_not_differentiableAt ?_,
       Matrix.transpose_zero]
@@ -265,17 +270,20 @@ theorem coordPartial_matrix_mul {K L M : Type*} [Fintype K] [Fintype L] [Fintype
     (hB : DifferentiableAt ℝ (fun t ↦ B (Function.update x i t)) (x i)) :
     coordPartial (fun y ↦ A y * B y) i x =
       coordPartial A i x * B x + A x * coordPartial B i x := by
-  have hAe := hasDerivAt_fintypeMatrix_iff_entrywise.mp hA.hasDerivAt
-  have hBe := hasDerivAt_fintypeMatrix_iff_entrywise.mp hB.hasDerivAt
+  have hAe : ∀ k l, HasDerivAt (fun t ↦ A (Function.update x i t) k l)
+      (coordPartial A i x k l) (x i) :=
+    hasDerivAt_fintypeMatrix_iff_entrywise.mp hA.hasDerivAt
+  have hBe : ∀ l m, HasDerivAt (fun t ↦ B (Function.update x i t) l m)
+      (coordPartial B i x l m) (x i) :=
+    hasDerivAt_fintypeMatrix_iff_entrywise.mp hB.hasDerivAt
   have hmul : HasDerivAt (fun t ↦ A (Function.update x i t) * B (Function.update x i t))
       (coordPartial A i x * B x + A x * coordPartial B i x) (x i) := by
     rw [hasDerivAt_fintypeMatrix_iff_entrywise]
     intro k m
     simp only [Matrix.mul_apply, Matrix.add_apply]
     rw [← Finset.sum_add_distrib]
-    refine HasDerivAt.fun_sum fun l _ ↦ ?_
-    have hkl := (hAe k l).fun_mul (hBe l m)
-    simpa [coordPartial_def] using hkl
+    exact HasDerivAt.fun_sum fun l _ ↦ by
+      simpa [smul_eq_mul, add_comm] using (hAe k l).fun_smul (hBe l m)
   exact hmul.deriv
 
 end MatrixCalculusRules

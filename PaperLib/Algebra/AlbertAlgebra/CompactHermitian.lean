@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Algebra.Quaternion.Map
 public import PaperLib.Algebra.AlbertAlgebra.CubicJordan
 public import TauCeti.Algebra.AlbertAlgebra.Compact
 
@@ -16,8 +17,9 @@ multiplicativity of quadratic operators, and rank-one diagonal frame idempotents
 Cayley--Dickson `27`-dimensional octonionic Hermitian space `TauCeti.CompactAlbertAlgebra R` over
 any commutative ring `R`:
 
-1. **Invariants and functorial base change (`\label{def:albert-hermitian-octonion-invariants}`)**:
-   - Coordinatewise functoriality `Quaternion.map` (`ℍ[R] →+* ℍ[S]`) and
+1. **Invariants and functorial base change**:
+   - Scalar-linearity and norm-squared lemmas for `Quaternion.map` (from
+     `TauCeti.Algebra.Quaternion.Map`), and coordinatewise functoriality
      `TauCeti.CayleyDickson.map` (`CayleyDickson A →+* CayleyDickson B`) commuting with `star`,
      scalar multiplication, `normSq`, and `trace`.
    - The cubic determinant `det`, quadratic `spur`, Freudenthal `adjoint`, symmetric `R`-bilinear
@@ -25,29 +27,29 @@ any commutative ring `R`:
      (`CompactAlbertAlgebra R →+ CompactAlbertAlgebra S`) commuting with `1`, scalar
      multiplication, `det`, `spur`, `trace`, `adjoint`, `traceBilin`,
      `CubicJordan.freudenthalProd`, and `CubicJordan.springerQuadOp`.
-2. **Cubic norm structure instance (`\label{thm:albert-hermitian-cubic-norm-instances}`)**:
+2. **Cubic norm structure instance**:
    - Over every commutative ring `R` (including characteristic `2` and `3`), we prove
      `A.adjoint.adjoint = A.det • A` via the middle Moufang and conjugation-cancellation
      identities of `TauCeti.CayleyDickson ℍ[R]`, and transfer all remaining
      `CubicJordan.CubicNorm` axioms from `MvPolynomial (Fin 54) ℤ ↪ MvPolynomial (Fin 54) ℚ`.
 3. **Compatible cubic Jordan algebra, Jordan identity, and universal `det (U_A B)`
-   (`\label{cor:albert-compact-jordan-invertibility}`)**:
+**:
    - Over every commutative ring `R`, `(CubicJordan.springerQuadOp R A B).det = A.det ^ 2 * B.det`.
-   - When `Invertible (2 : R)`, `CompactAlbertAlgebra R` satisfies `CubicJordan.IsCubicJordan` and
+   - When `Invertible (2: R)`, `CompactAlbertAlgebra R` satisfies `CubicJordan.IsCubicJordan` and
      hence `IsCommJordan` (`instIsCommJordan`) and the cubic Hamilton--Cayley equation
      `mul_mul_self`, with `CommJordan.quadOp R A B = trace (A * B) • A -
      CubicJordan.freudenthalProd R A.adjoint B`, `(CommJordan.quadOp R A B).det =
      A.det ^ 2 * B.det`, and Jordan invertibility iff `IsUnit A.det` with unique inverse
-     `(↑h.unit⁻¹ : R) • A.adjoint`.
+     `(↑h.unit⁻¹: R) • A.adjoint`.
 4. **Rank-one diagonal frame idempotents and separation witnesses
-   (`\label{prop:albert-rank-one-idempotents}`)**:
-   - Each `diagIdempotent R i` (`i : Fin 3`) is a rank-one idempotent and Freudenthal white point
+**:
+   - Each `diagIdempotent R i` (`i: Fin 3`) is a rank-one idempotent and Freudenthal white point
      over any commutative ring `R`, accompanied by `[Nontrivial R]` separation witnesses.
 
 ## Main declarations
 
-- `Quaternion.map`, `TauCeti.CayleyDickson.map`, `TauCeti.CayleyDickson.normSq_map_quaternion`,
-  `TauCeti.CayleyDickson.trace_map_quaternion`
+- `Quaternion.map_smul`, `Quaternion.normSq_map`, `TauCeti.CayleyDickson.map`,
+  `TauCeti.CayleyDickson.normSq_map_quaternion`, `TauCeti.CayleyDickson.trace_map_quaternion`
 - `TauCeti.CompactAlbertAlgebra.det`, `TauCeti.CompactAlbertAlgebra.spur`,
   `TauCeti.CompactAlbertAlgebra.adjoint`, `TauCeti.CompactAlbertAlgebra.traceBilin`,
   `TauCeti.CompactAlbertAlgebra.map`, `TauCeti.CompactAlbertAlgebra.adjoint_adjoint`,
@@ -71,51 +73,16 @@ open scoped Quaternion
 
 namespace Quaternion
 
-variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
-
-/-- Coordinatewise functoriality of Hamilton's quaternion algebra `ℍ[R]` along
-`φ : R →+* S`. -/
-def map (φ : R →+* S) : ℍ[R] →+* ℍ[S] where
-  toFun q := ⟨φ q.re, φ q.imI, φ q.imJ, φ q.imK⟩
-  map_one' := by ext <;> simp
-  map_mul' p q := by ext <;> simp <;> ring
-  map_zero' := by ext <;> simp
-  map_add' p q := by ext <;> simp
+variable {R S : Type*} [CommRing R] [CommRing S]
 
 /-- Definitional unfolding of `Quaternion.map`. -/
 theorem map_def (φ : R →+* S) (q : ℍ[R]) :
-    Quaternion.map φ q = ⟨φ q.re, φ q.imI, φ q.imJ, φ q.imK⟩ := by rfl
-
-/-- Real part of `Quaternion.map φ q`. -/
-@[simp, grind =] theorem re_map (φ : R →+* S) (q : ℍ[R]) :
-    (Quaternion.map φ q).re = φ q.re := by rfl
-
-/-- `i`-imaginary component of `Quaternion.map φ q`. -/
-@[simp, grind =] theorem imI_map (φ : R →+* S) (q : ℍ[R]) :
-    (Quaternion.map φ q).imI = φ q.imI := by rfl
-
-/-- `j`-imaginary component of `Quaternion.map φ q`. -/
-@[simp, grind =] theorem imJ_map (φ : R →+* S) (q : ℍ[R]) :
-    (Quaternion.map φ q).imJ = φ q.imJ := by rfl
-
-/-- `k`-imaginary component of `Quaternion.map φ q`. -/
-@[simp, grind =] theorem imK_map (φ : R →+* S) (q : ℍ[R]) :
-    (Quaternion.map φ q).imK = φ q.imK := by rfl
-
-/-- `Quaternion.map` of the identity ring homomorphism is the identity. -/
-@[simp] theorem map_id : Quaternion.map (RingHom.id R) = RingHom.id ℍ[R] := by ext <;> rfl
-
-/-- `Quaternion.map` preserves composition of ring homomorphisms. -/
-@[simp] theorem map_comp (ψ : S →+* T) (φ : R →+* S) :
-    Quaternion.map (ψ.comp φ) = (Quaternion.map ψ).comp (Quaternion.map φ) := by ext <;> rfl
+    Quaternion.map φ q = ⟨φ q.re, φ q.imI, φ q.imJ, φ q.imK⟩ := by
+  ext <;> simp
 
 /-- `Quaternion.map φ` is `φ`-semilinear for scalar multiplication. -/
 @[simp, grind =] theorem map_smul (φ : R →+* S) (r : R) (q : ℍ[R]) :
     Quaternion.map φ (r • q) = φ r • Quaternion.map φ q := by ext <;> simp
-
-/-- `Quaternion.map φ` commutes with quaternion conjugation `star`. -/
-@[simp, grind =] theorem map_star (φ : R →+* S) (q : ℍ[R]) :
-    Quaternion.map φ (star q) = star (Quaternion.map φ q) := by ext <;> simp
 
 /-- `Quaternion.map φ` commutes with the quaternion norm squared `normSq`. -/
 @[simp, grind =] theorem normSq_map (φ : R →+* S) (q : ℍ[R]) :
@@ -353,14 +320,14 @@ theorem map_def (φ : R →+* S) (A : CompactAlbertAlgebra R) :
 /-- Base change along `RingHom.id R` is the identity on `CompactAlbertAlgebra R`. -/
 @[simp] theorem map_id : map (RingHom.id R) = AddMonoidHom.id (CompactAlbertAlgebra R) := by
   ext A : 1
-  exact CompactAlbertAlgebra.ext (funext fun _ ↦ rfl) (funext fun _ ↦ by ext <;> rfl)
+  exact CompactAlbertAlgebra.ext (funext fun _ ↦ rfl) (funext fun _ ↦ by ext <;> simp)
 
 /-- Base change `CompactAlbertAlgebra.map` preserves composition of ring homomorphisms. -/
 @[simp] theorem map_comp (ψ : S →+* T) (φ : R →+* S) :
     CompactAlbertAlgebra.map (ψ.comp φ) =
       (CompactAlbertAlgebra.map ψ).comp (CompactAlbertAlgebra.map φ) := by
   ext A : 1
-  exact CompactAlbertAlgebra.ext (funext fun _ ↦ rfl) (funext fun _ ↦ by ext <;> rfl)
+  exact CompactAlbertAlgebra.ext (funext fun _ ↦ rfl) (funext fun _ ↦ by ext <;> simp)
 
 /-- Base change `CompactAlbertAlgebra.map φ` preserves the basepoint `1`. -/
 @[simp, grind =] theorem map_one (φ : R →+* S) : map φ (1 : CompactAlbertAlgebra R) = 1 :=
@@ -584,12 +551,14 @@ private lemma universal_identities (R : Type*) [CommRing R] :
         have hi := congrFun (congrArg CompactAlbertAlgebra.offDiag h) i
         have h1 := congrArg CayleyDickson.fst hi; have h2 := congrArg CayleyDickson.snd hi
         exact CayleyDickson.ext
-          (QuaternionAlgebra.ext (hι (congrArg QuaternionAlgebra.re h1))
-            (hι (congrArg QuaternionAlgebra.imI h1)) (hι (congrArg QuaternionAlgebra.imJ h1))
-            (hι (congrArg QuaternionAlgebra.imK h1)))
-          (QuaternionAlgebra.ext (hι (congrArg QuaternionAlgebra.re h2))
-            (hι (congrArg QuaternionAlgebra.imI h2)) (hι (congrArg QuaternionAlgebra.imJ h2))
-            (hι (congrArg QuaternionAlgebra.imK h2))))
+          (QuaternionAlgebra.ext (hι (by simpa using congrArg QuaternionAlgebra.re h1))
+            (hι (by simpa using congrArg QuaternionAlgebra.imI h1))
+            (hι (by simpa using congrArg QuaternionAlgebra.imJ h1))
+            (hι (by simpa using congrArg QuaternionAlgebra.imK h1)))
+          (QuaternionAlgebra.ext (hι (by simpa using congrArg QuaternionAlgebra.re h2))
+            (hι (by simpa using congrArg QuaternionAlgebra.imI h2))
+            (hι (by simpa using congrArg QuaternionAlgebra.imJ h2))
+            (hι (by simpa using congrArg QuaternionAlgebra.imK h2))))
   have hgenA : genAZ.det ≠ 0 := fun h ↦ by
     obtain ⟨ψ, h1, -⟩ := exists_eval_gen (1 : CompactAlbertAlgebra ℤ) 0
     have hdet : ψ genAZ.det = 1 := by rw [← det_map, h1, det_one]

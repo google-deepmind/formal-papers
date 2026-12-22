@@ -266,7 +266,8 @@ lemma tGateUnitary_def {n : ℕ} (j : Fin n) :
 
 /-- Underlying matrix of `tGateUnitary j`. -/
 @[simp, grind =]
-lemma coe_tGateUnitary {n : ℕ} (j : Fin n) : (tGateUnitary j).1 = qubitEmbedMat j tGateMat := by rfl
+lemma coe_tGateUnitary {n : ℕ} (j : Fin n) : (tGateUnitary j).val = qubitEmbedMat j tGateMat := by
+  rfl
 
 /-- Set $W_T = \{T^{(j)} : j < n\}$ of single-qubit $T$ gates on `n` qubits. -/
 @[expose]
@@ -334,11 +335,11 @@ private lemma tGateUnitary_inv_decomp {n : ℕ} (j : Fin n) :
     ⟨qubitEmbedMat j phaseSMat, qubitEmbedMat_mem_unitaryGroup j phaseSMat_mem_unitaryGroup⟩
   refine ⟨S_j⁻¹, (cliffordGroup n).inv_mem (qubitEmbedMat_phaseSMat_mem_cliffordGroup n j), ?_⟩
   ext x y
-  have hTinv : ((tGateUnitary j)⁻¹).1 = (qubitEmbedMat j tGateMat)ᴴ := by
-    change star (tGateUnitary j).1 = _; rw [Matrix.star_eq_conjTranspose, coe_tGateUnitary]
-  have hSinv : (S_j⁻¹).1 = (qubitEmbedMat j phaseSMat)ᴴ := by
-    change star S_j.1 = _; rw [Matrix.star_eq_conjTranspose]
-  change ((tGateUnitary j)⁻¹).1 x y = ((S_j⁻¹).1 * (tGateUnitary j).1) x y
+  have hTinv : ((tGateUnitary j)⁻¹).val = (qubitEmbedMat j tGateMat)ᴴ := by
+    change star (tGateUnitary j).val = _; rw [Matrix.star_eq_conjTranspose, coe_tGateUnitary]
+  have hSinv : (S_j⁻¹).val = (qubitEmbedMat j phaseSMat)ᴴ := by
+    change star S_j.val = _; rw [Matrix.star_eq_conjTranspose]
+  change ((tGateUnitary j)⁻¹).val x y = ((S_j⁻¹).val * (tGateUnitary j).val) x y
   rw [hTinv, hSinv, coe_tGateUnitary, ← qubitEmbedMat_conjTranspose, ← qubitEmbedMat_conjTranspose,
     ← qubitEmbedMat_mul, phaseSMat_conjTranspose_mul_tGateMat]
 
@@ -377,12 +378,12 @@ theorem tCount_qubitEmbedMat_tGateMat {n : ℕ} (j : Fin n) :
 private noncomputable def tensorOneLeftUnitaryHom (m n : ℕ) :
     Matrix.unitaryGroup (Fin n → Bool) ℂ →*
       Matrix.unitaryGroup (Fin (m + n) → Bool) ℂ where
-  toFun U := ⟨tensorMat 1 U.1,
-    tensorMat_mem_unitaryGroup (Submonoid.one_mem _) U.2⟩
+  toFun U := ⟨tensorMat 1 U.val,
+    tensorMat_mem_unitaryGroup (Submonoid.one_mem _) U.property⟩
   map_one' := Subtype.ext tensorMat_one
   map_mul' U V := Subtype.ext (by
-    change tensorMat (1 : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) (U.1 * V.1) =
-      tensorMat 1 U.1 * tensorMat 1 V.1
+    change tensorMat (1 : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) (U.val * V.val) =
+      tensorMat 1 U.val * tensorMat 1 V.val
     rw [tensorMat_mul, Matrix.one_mul])
 
 private lemma tensorMat_one_left_qubitEmbedMat {m n : ℕ} (j : Fin n) (A : Matrix Bool Bool ℂ) :
@@ -417,8 +418,8 @@ private lemma tensorMat_one_left_qubitEmbedMat {m n : ℕ} (j : Fin n) (A : Matr
 /-- Extending a unitary by the identity tensor factor on the left does not increase its
 $T$-count: $t(I_{2^m} \otimes U) \le t(U)$. -/
 theorem tCount_tensorMat_one_left {m n : ℕ} (U : Matrix.unitaryGroup (Fin n → Bool) ℂ) :
-    tCount ⟨tensorMat (1 : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) U.1,
-      tensorMat_mem_unitaryGroup (Submonoid.one_mem _) U.2⟩ ≤
+    tCount ⟨tensorMat (1 : Matrix (Fin m → Bool) (Fin m → Bool) ℂ) U.val,
+      tensorMat_mem_unitaryGroup (Submonoid.one_mem _) U.property⟩ ≤
       tCount U := by
   refine gateSynthesisCount_map_le (tensorOneLeftUnitaryHom m n) ?_ ?_ U
   · intro C hC

@@ -291,7 +291,7 @@ variable {Z} in
 @[simp, grind =]
 theorem mem_asCoboundarySubgroup_succ_iff (k : ℕ)
     {c : asCocycleSubgroup Z (k + 1)} :
-    c ∈ asCoboundarySubgroup Z (k + 1) ↔ ∃ b : ASCochain Z k, asCoboundary Z k b = c.1 :=
+    c ∈ asCoboundarySubgroup Z (k + 1) ↔ ∃ b : ASCochain Z k, asCoboundary Z k b = c.val :=
   ⟨fun ⟨b, hb⟩ ↦ ⟨b, congrArg Subtype.val hb⟩, fun ⟨b, hb⟩ ↦ ⟨b, Subtype.ext hb⟩⟩
 
 /-- Integral Alexander–Spanier cohomology group $H^k_{\mathrm{AS}}(Z; \mathbb{Z})$. -/
@@ -407,8 +407,8 @@ section RelativeAndFunctoriality
 $F(A') \subseteq A$. -/
 def restrictSubsetMap {Z' : Type v} {Z : Type u} [TopologicalSpace Z'] [TopologicalSpace Z]
     {A' : Set Z'} {A : Set Z} (F : C(Z', Z)) (hF : F '' A' ⊆ A) : C(A', A) :=
-  ⟨fun a' ↦ ⟨F a'.1, hF ⟨a'.1, a'.2, rfl⟩⟩,
-    (F.continuous.comp continuous_subtype_val).subtype_mk _⟩
+  ⟨fun a' ↦ ⟨F a'.val, hF ⟨a'.val, a'.property, rfl⟩⟩,
+    (F.continuous.comp continuous_subtypeVal).subtype_mk _⟩
 
 /-- Pullback along a continuous map $f : C(Z', Z)$ on quotient Alexander–Spanier $k$-cochains. -/
 def asCochainMap {Z' : Type v} {Z : Type u} [TopologicalSpace Z'] [TopologicalSpace Z]
@@ -450,7 +450,7 @@ theorem asCoboundary_asCochainMap {Z' : Type v} {Z : Type u} [TopologicalSpace Z
 /-- Restriction of Alexander–Spanier $k$-cochains on $Z$ to a subspace $A \subseteq Z$. -/
 def asRestrict (Z : Type u) [TopologicalSpace Z] (A : Set Z) (k : ℕ) :
     ASCochain Z k →+ ASCochain A k :=
-  asCochainMap (⟨Subtype.val, continuous_subtype_val⟩ : C(A, Z)) k
+  asCochainMap (⟨Subtype.val, continuous_subtypeVal⟩ : C(A, Z)) k
 
 @[simp, grind =]
 theorem asRestrict_asCochainMk {Z : Type u} [TopologicalSpace Z] (A : Set Z) (k : ℕ)
@@ -491,9 +491,9 @@ theorem asCochainMap_mem_relASCochainSubgroup {Z' : Type v} {Z : Type u} [Topolo
     {c : ASCochain Z k} (hc : c ∈ relASCochainSubgroup Z A k) :
     asCochainMap F k c ∈ relASCochainSubgroup Z' A' k := by
   rw [← asRestrict_eq_zero_iff_mem] at hc ⊢
-  have hcomm : F.comp (⟨Subtype.val, continuous_subtype_val⟩ : C(A', Z')) =
-      (⟨Subtype.val, continuous_subtype_val⟩ : C(A, Z)).comp (restrictSubsetMap F hF) := rfl
-  change asCochainMap ⟨Subtype.val, continuous_subtype_val⟩ k (asCochainMap F k c) = 0
+  have hcomm : F.comp (⟨Subtype.val, continuous_subtypeVal⟩ : C(A', Z')) =
+      (⟨Subtype.val, continuous_subtypeVal⟩ : C(A, Z)).comp (restrictSubsetMap F hF) := rfl
+  change asCochainMap ⟨Subtype.val, continuous_subtypeVal⟩ k (asCochainMap F k c) = 0
   rw [← AddMonoidHom.comp_apply, ← asCochainMap_comp, hcomm, asCochainMap_comp,
     AddMonoidHom.comp_apply]
   change asCochainMap (restrictSubsetMap F hF) k (asRestrict Z A k c) = 0
@@ -503,11 +503,11 @@ theorem asCochainMap_mem_relASCochainSubgroup {Z' : Type v} {Z : Type u} [Topolo
 def relASCoboundary (Z : Type u) [TopologicalSpace Z] (A : Set Z) (k : ℕ) :
     RelASCochain Z A k →+ RelASCochain Z A (k + 1) :=
   ((asCoboundary Z k).comp (relASCochainSubgroup Z A k).subtype).codRestrict
-    (relASCochainSubgroup Z A (k + 1)) fun c ↦ asCoboundary_mem_relASCochainSubgroup A k c.2
+    (relASCochainSubgroup Z A (k + 1)) fun c ↦ asCoboundary_mem_relASCochainSubgroup A k c.property
 
 @[simp, grind =]
 theorem val_relASCoboundary {Z : Type u} [TopologicalSpace Z] (A : Set Z) (k : ℕ)
-    (c : RelASCochain Z A k) : (relASCoboundary Z A k c).1 = asCoboundary Z k c.1 := rfl
+    (c : RelASCochain Z A k) : (relASCoboundary Z A k c).val = asCoboundary Z k c.val := rfl
 
 @[simp]
 theorem relASCoboundary_relASCoboundary {Z : Type u} [TopologicalSpace Z] (A : Set Z) (k : ℕ)
@@ -534,7 +534,7 @@ def relASCoboundarySubgroup (Z : Type u) [TopologicalSpace Z] (A : Set Z) :
 theorem mem_relASCoboundarySubgroup_succ_iff {Z : Type u} [TopologicalSpace Z] {A : Set Z} (k : ℕ)
     {c : relASCocycleSubgroup Z A (k + 1)} :
     c ∈ relASCoboundarySubgroup Z A (k + 1) ↔
-      ∃ b : RelASCochain Z A k, relASCoboundary Z A k b = c.1 :=
+      ∃ b : RelASCochain Z A k, relASCoboundary Z A k b = c.val :=
   ⟨fun ⟨b, hb⟩ ↦ ⟨b, congrArg Subtype.val hb⟩, fun ⟨b, hb⟩ ↦ ⟨b, Subtype.ext hb⟩⟩
 
 /-- Relative Alexander–Spanier cohomology group $H^k_{\mathrm{AS}}(Z, A; \mathbb{Z})$. -/
@@ -546,9 +546,9 @@ induced by $f : C(Z', Z)$. -/
 def asCohomologyMap {Z' : Type v} {Z : Type u} [TopologicalSpace Z'] [TopologicalSpace Z]
     (f : C(Z', Z)) (k : ℕ) : ASCohomology Z k →+ ASCohomology Z' k :=
   QuotientAddGroup.map (asCoboundarySubgroup Z k) (asCoboundarySubgroup Z' k)
-    { toFun := fun c ↦ ⟨asCochainMap f k c.1, by
+    { toFun := fun c ↦ ⟨asCochainMap f k c.val, by
         simp only [mem_asCocycleSubgroup_iff] at *
-        rw [asCoboundary_asCochainMap, c.2, map_zero]⟩
+        rw [asCoboundary_asCochainMap, c.property, map_zero]⟩
       map_zero' := by ext1; simp
       map_add' := fun a b ↦ by ext1; simp }
     (by
@@ -566,9 +566,9 @@ theorem asCohomologyMap_mk {Z' : Type v} {Z : Type u} [TopologicalSpace Z'] [Top
     (f : C(Z', Z)) (k : ℕ) (c : asCocycleSubgroup Z k) :
     asCohomologyMap f k (QuotientAddGroup.mk' (asCoboundarySubgroup Z k) c) =
       QuotientAddGroup.mk' (asCoboundarySubgroup Z' k)
-        ⟨asCochainMap f k c.1, by
+        ⟨asCochainMap f k c.val, by
           simp only [mem_asCocycleSubgroup_iff]
-          rw [asCoboundary_asCochainMap, mem_asCocycleSubgroup_iff.mp c.2, map_zero]⟩ := rfl
+          rw [asCoboundary_asCochainMap, mem_asCocycleSubgroup_iff.mp c.property, map_zero]⟩ := rfl
 
 @[simp]
 theorem asCohomologyMap_id {Z : Type u} [TopologicalSpace Z] (k : ℕ) :
@@ -671,11 +671,12 @@ def relASCohomologyMap {Z' : Type v} {Z : Type u} [TopologicalSpace Z'] [Topolog
     RelASCohomology Z A k →+ RelASCohomology Z' A' k :=
   QuotientAddGroup.map (relASCoboundarySubgroup Z A k) (relASCoboundarySubgroup Z' A' k)
     { toFun := fun c ↦
-        ⟨⟨asCochainMap F k c.1.1, asCochainMap_mem_relASCochainSubgroup F hF k c.1.2⟩, by
+        ⟨⟨asCochainMap F k c.val.val, asCochainMap_mem_relASCochainSubgroup F hF k c.val.property⟩,
+          by
           rw [mem_relASCocycleSubgroup_iff]; ext1
-          change asCoboundary Z' k (asCochainMap F k c.1.1) = 0
+          change asCoboundary Z' k (asCochainMap F k c.val.val) = 0
           rw [asCoboundary_asCochainMap,
-            show asCoboundary Z k c.1.1 = 0 from congrArg Subtype.val c.2, map_zero]⟩
+            show asCoboundary Z k c.val.val = 0 from congrArg Subtype.val c.property, map_zero]⟩
       map_zero' := by ext1; simp
       map_add' := fun a b ↦ by ext1; simp }
     (by
@@ -684,12 +685,13 @@ def relASCohomologyMap {Z' : Type v} {Z : Type u} [TopologicalSpace Z'] [Topolog
       | succ k =>
         rintro ⟨c, hc⟩ ⟨b, hb⟩
         rw [AddSubgroup.mem_comap, mem_relASCoboundarySubgroup_succ_iff]
-        refine ⟨⟨asCochainMap F k b.1, asCochainMap_mem_relASCochainSubgroup F hF k b.2⟩, ?_⟩
+        refine ⟨⟨asCochainMap F k b.val, asCochainMap_mem_relASCochainSubgroup F hF k b.property⟩,
+          ?_⟩
         ext1
-        change asCoboundary Z' k (asCochainMap F k b.1) = asCochainMap F (k + 1) c.1
+        change asCoboundary Z' k (asCochainMap F k b.val) = asCochainMap F (k + 1) c.val
         rw [asCoboundary_asCochainMap]
         exact congrArg (asCochainMap F (k + 1))
-          (congrArg (fun u : relASCocycleSubgroup Z A (k + 1) ↦ u.1.1) hb))
+          (congrArg (fun u : relASCocycleSubgroup Z A (k + 1) ↦ u.val.val) hb))
 
 @[grind =]
 theorem relASCohomologyMap_mk {Z' : Type v} {Z : Type u} [TopologicalSpace Z']
@@ -697,11 +699,13 @@ theorem relASCohomologyMap_mk {Z' : Type v} {Z : Type u} [TopologicalSpace Z']
     (c : relASCocycleSubgroup Z A k) :
     relASCohomologyMap F hF k (QuotientAddGroup.mk' (relASCoboundarySubgroup Z A k) c) =
       QuotientAddGroup.mk' (relASCoboundarySubgroup Z' A' k)
-        ⟨⟨asCochainMap F k c.1.1, asCochainMap_mem_relASCochainSubgroup F hF k c.1.2⟩, by
+        ⟨⟨asCochainMap F k c.val.val, asCochainMap_mem_relASCochainSubgroup F hF k c.val.property⟩,
+          by
           rw [mem_relASCocycleSubgroup_iff]; ext1
-          change asCoboundary Z' k (asCochainMap F k c.1.1) = 0
+          change asCoboundary Z' k (asCochainMap F k c.val.val) = 0
           rw [asCoboundary_asCochainMap,
-            show asCoboundary Z k c.1.1 = 0 from congrArg Subtype.val c.2, map_zero]⟩ := rfl
+            show asCoboundary Z k c.val.val = 0 from congrArg Subtype.val c.property, map_zero]⟩ :=
+              rfl
 
 end RelativeAndFunctoriality
 
@@ -719,7 +723,7 @@ lemma zeroExtendRawCochain_restrict {Z : Type u} (A : Set Z) (k : ℕ)
     (ψ : (Fin (k + 1) → A) → ℤ) (x : Fin (k + 1) → A) :
     zeroExtendRawCochain A k ψ (Subtype.val ∘ x) = ψ x := by
   classical
-  have hx : ∀ i, (Subtype.val ∘ x) i ∈ A := fun i ↦ (x i).2
+  have hx : ∀ i, (Subtype.val ∘ x) i ∈ A := fun i ↦ (x i).property
   rw [zeroExtendRawCochain]; split_ifs; rfl
 
 /-- Cochain restriction `asRestrict Z A k` is surjective for any subset $A \subseteq Z$. -/
@@ -775,15 +779,15 @@ lemma asRestrict_asZeroExtendCochain {Z : Type u} [TopologicalSpace Z] {A : Set 
 
 lemma asCoboundary_asZeroExtendCochain_mem_rel {Z : Type u} [TopologicalSpace Z]
     {A : Set Z} (hA : IsClosed A) {k : ℕ} (b : asCocycleSubgroup A k) :
-    asCoboundary Z k (asZeroExtendCochain hA k b.1) ∈ relASCochainSubgroup Z A (k + 1) := by
+    asCoboundary Z k (asZeroExtendCochain hA k b.val) ∈ relASCochainSubgroup Z A (k + 1) := by
   rw [← asRestrict_eq_zero_iff_mem, asRestrict, ← asCoboundary_asCochainMap, ← asRestrict,
     asRestrict_asZeroExtendCochain]
-  exact mem_asCocycleSubgroup_iff.mp b.2
+  exact mem_asCocycleSubgroup_iff.mp b.property
 
 /-- Cocycle-level connecting lift for a closed subspace $A \subseteq Z$. -/
 noncomputable def asConnectingCocycle {Z : Type u} [TopologicalSpace Z] {A : Set Z}
     (hA : IsClosed A) (k : ℕ) : asCocycleSubgroup A k →+ relASCocycleSubgroup Z A (k + 1) where
-  toFun b := ⟨⟨asCoboundary Z k (asZeroExtendCochain hA k b.1),
+  toFun b := ⟨⟨asCoboundary Z k (asZeroExtendCochain hA k b.val),
       asCoboundary_asZeroExtendCochain_mem_rel hA b⟩,
     by rw [mem_relASCocycleSubgroup_iff]; ext1; simp⟩
   map_zero' := Subtype.ext (Subtype.ext (by simp))
@@ -820,14 +824,14 @@ noncomputable def asConnectingHom {Z : Type u} [TopologicalSpace Z] {A : Set Z}
       rw [mem_asCoboundarySubgroup_succ_iff] at hc; obtain ⟨d, hd⟩ := hc
       refine (QuotientAddGroup.eq_zero_iff _).mpr
         ((mem_relASCoboundarySubgroup_succ_iff (k + 1)).mpr ?_)
-      refine ⟨⟨asZeroExtendCochain hA (k + 1) c.1 -
+      refine ⟨⟨asZeroExtendCochain hA (k + 1) c.val -
           asCoboundary Z k (asZeroExtendCochain hA k d), ?_⟩, Subtype.ext ?_⟩
       · rw [← asRestrict_eq_zero_iff_mem, map_sub, asRestrict_asZeroExtendCochain,
           asRestrict, ← asCoboundary_asCochainMap, ← asRestrict,
           asRestrict_asZeroExtendCochain, hd, sub_self]
-      · change asCoboundary Z (k + 1) (asZeroExtendCochain hA (k + 1) c.1 -
+      · change asCoboundary Z (k + 1) (asZeroExtendCochain hA (k + 1) c.val -
             asCoboundary Z k (asZeroExtendCochain hA k d)) =
-          asCoboundary Z (k + 1) (asZeroExtendCochain hA (k + 1) c.1)
+          asCoboundary Z (k + 1) (asZeroExtendCochain hA (k + 1) c.val)
         rw [map_sub, asCoboundary_asCoboundary, sub_zero]
 
 private lemma asConnectingHom_apply_mk {Z : Type u} [TopologicalSpace Z] {A : Set Z}
@@ -843,21 +847,21 @@ private lemma asConnectingHom_apply_mk {Z : Type u} [TopologicalSpace Z] {A : Se
 restriction to `A` equals `b`. -/
 theorem asConnectingHom_eq_of_restrict {Z : Type u} [TopologicalSpace Z] {A : Set Z}
     (hA : IsClosed A) (k : ℕ) (b : asCocycleSubgroup A k)
-    (c : ASCochain Z k) (hc : asRestrict Z A k c = b.1) :
+    (c : ASCochain Z k) (hc : asRestrict Z A k c = b.val) :
     asConnectingHom hA k
         (toReducedASCohomology A k (QuotientAddGroup.mk' (asCoboundarySubgroup A k) b)) =
       QuotientAddGroup.mk' (relASCoboundarySubgroup Z A (k + 1))
         ⟨⟨asCoboundary Z k c, by
           rw [← asRestrict_eq_zero_iff_mem, asRestrict, ← asCoboundary_asCochainMap, ← asRestrict,
-            hc]; exact mem_asCocycleSubgroup_iff.mp b.2⟩,
+            hc]; exact mem_asCocycleSubgroup_iff.mp b.property⟩,
          by rw [mem_relASCocycleSubgroup_iff]; ext1; simp⟩ := by
   rw [asConnectingHom_apply_mk, ← sub_eq_zero,
     ← map_sub (QuotientAddGroup.mk' (relASCoboundarySubgroup Z A (k + 1)))]
   refine (QuotientAddGroup.eq_zero_iff _).mpr ((mem_relASCoboundarySubgroup_succ_iff k).mpr ?_)
-  refine ⟨⟨asZeroExtendCochain hA k b.1 - c, ?_⟩, Subtype.ext ?_⟩
+  refine ⟨⟨asZeroExtendCochain hA k b.val - c, ?_⟩, Subtype.ext ?_⟩
   · rw [← asRestrict_eq_zero_iff_mem, map_sub, asRestrict_asZeroExtendCochain, hc, sub_self]
-  · change asCoboundary Z k (asZeroExtendCochain hA k b.1 - c) =
-      asCoboundary Z k (asZeroExtendCochain hA k b.1) - asCoboundary Z k c
+  · change asCoboundary Z k (asZeroExtendCochain hA k b.val - c) =
+      asCoboundary Z k (asZeroExtendCochain hA k b.val) - asCoboundary Z k c
     exact map_sub _ _ _
 
 /-- Exactness of the closed-pair long exact sequence at $\widetilde{H}^k_{\mathrm{AS}}(A)$:
@@ -874,20 +878,20 @@ theorem asConnectingHom_injective_of_subsingleton {Z : Type u} [TopologicalSpace
       (asConnectingCocycle hA k b) = 0 := by rwa [← asConnectingHom_apply_mk hA k b]
   obtain ⟨u, hu⟩ := (mem_relASCoboundarySubgroup_succ_iff k).mp
     ((QuotientAddGroup.eq_zero_iff _).mp hδ0)
-  let z : ASCochain Z k := asZeroExtendCochain hA k b.1 - u.1
+  let z : ASCochain Z k := asZeroExtendCochain hA k b.val - u.val
   have hz_cocyc : asCoboundary Z k z = 0 := by
-    have hu' : asCoboundary Z k u.1 = asCoboundary Z k (asZeroExtendCochain hA k b.1) :=
+    have hu' : asCoboundary Z k u.val = asCoboundary Z k (asZeroExtendCochain hA k b.val) :=
       congrArg Subtype.val hu
     simp [z, hu']
   have hz_red : toReducedASCohomology Z k
       (QuotientAddGroup.mk' (asCoboundarySubgroup Z k) ⟨z, hz_cocyc⟩) = 0 :=
     Subsingleton.elim _ 0
-  have hz_res : asRestrict Z A k z = b.1 := by
-    have hu0 : asRestrict Z A k u.1 = 0 := u.2; simp [z, hu0]
+  have hz_res : asRestrict Z A k z = b.val := by
+    have hu0 : asRestrict Z A k u.val = 0 := u.property; simp [z, hu0]
   cases k with
   | zero =>
     rw [toReducedASCohomology_zero_eq_zero_iff] at hz_red; obtain ⟨n, hn⟩ := hz_red
-    have hres_aug : asCohomologyMap ⟨Subtype.val, continuous_subtype_val⟩ 0
+    have hres_aug : asCohomologyMap ⟨Subtype.val, continuous_subtypeVal⟩ 0
         (QuotientAddGroup.mk' (asCoboundarySubgroup Z 0) ⟨z, hz_cocyc⟩) =
         QuotientAddGroup.mk' (asCoboundarySubgroup A 0) b := by
       rw [asCohomologyMap_mk]
@@ -899,7 +903,7 @@ theorem asConnectingHom_injective_of_subsingleton {Z : Type u} [TopologicalSpace
     have hcob : (⟨z, hz_cocyc⟩ : asCocycleSubgroup Z (k + 1)) ∈ asCoboundarySubgroup Z (k + 1) :=
       (QuotientAddGroup.eq_zero_iff _).mp hz_red
     rw [mem_asCoboundarySubgroup_succ_iff] at hcob; obtain ⟨w, hw⟩ := hcob
-    have hw' : asCoboundary A k (asRestrict Z A k w) = b.1 := by
+    have hw' : asCoboundary A k (asRestrict Z A k w) = b.val := by
       rw [asRestrict, asCoboundary_asCochainMap, ← asRestrict, hw, hz_res]
     exact (QuotientAddGroup.eq_zero_iff b).mpr
       ((mem_asCoboundarySubgroup_succ_iff (Z := ↑A) k).mpr ⟨asRestrict Z A k w, hw'⟩)
@@ -925,21 +929,21 @@ theorem asConnectingHom_naturality {Z₁ : Type v} {Z₂ : Type u}
   let fA := restrictSubsetMap F hF
   obtain ⟨y, rfl⟩ := toReducedASCohomology_surjective A₂ k x
   obtain ⟨b, rfl⟩ := QuotientAddGroup.mk'_surjective (asCoboundarySubgroup A₂ k) y
-  let c₂ : ASCochain Z₂ k := asZeroExtendCochain hA₂ k b.1
-  have hc₂ : asRestrict Z₂ A₂ k c₂ = b.1 := asRestrict_asZeroExtendCochain hA₂ k b.1
+  let c₂ : ASCochain Z₂ k := asZeroExtendCochain hA₂ k b.val
+  have hc₂ : asRestrict Z₂ A₂ k c₂ = b.val := asRestrict_asZeroExtendCochain hA₂ k b.val
   rw [asConnectingHom_eq_of_restrict hA₂ k b c₂ hc₂, relASCohomologyMap_mk]
   let b₁ : asCocycleSubgroup A₁ k :=
-    ⟨asCochainMap fA k b.1, by
+    ⟨asCochainMap fA k b.val, by
       rw [mem_asCocycleSubgroup_iff, asCoboundary_asCochainMap,
-        mem_asCocycleSubgroup_iff.mp b.2, map_zero]⟩
-  have hc₁ : asRestrict Z₁ A₁ k (asCochainMap F k c₂) = b₁.1 := by
-    have hcomm : F.comp (⟨Subtype.val, continuous_subtype_val⟩ : C(A₁, Z₁)) =
-        (⟨Subtype.val, continuous_subtype_val⟩ : C(A₂, Z₂)).comp fA := rfl
-    change asCochainMap ⟨Subtype.val, continuous_subtype_val⟩ k (asCochainMap F k c₂) =
-      asCochainMap fA k b.1
+        mem_asCocycleSubgroup_iff.mp b.property, map_zero]⟩
+  have hc₁ : asRestrict Z₁ A₁ k (asCochainMap F k c₂) = b₁.val := by
+    have hcomm : F.comp (⟨Subtype.val, continuous_subtypeVal⟩ : C(A₁, Z₁)) =
+        (⟨Subtype.val, continuous_subtypeVal⟩ : C(A₂, Z₂)).comp fA := rfl
+    change asCochainMap ⟨Subtype.val, continuous_subtypeVal⟩ k (asCochainMap F k c₂) =
+      asCochainMap fA k b.val
     rw [← AddMonoidHom.comp_apply, ← asCochainMap_comp, hcomm, asCochainMap_comp,
       AddMonoidHom.comp_apply]
-    change asCochainMap fA k (asRestrict Z₂ A₂ k c₂) = asCochainMap fA k b.1; rw [hc₂]
+    change asCochainMap fA k (asRestrict Z₂ A₂ k c₂) = asCochainMap fA k b.val; rw [hc₂]
   have hred : reducedASCohomologyMap fA k
       (toReducedASCohomology A₂ k (QuotientAddGroup.mk' (asCoboundarySubgroup A₂ k) b)) =
       toReducedASCohomology A₁ k (QuotientAddGroup.mk' (asCoboundarySubgroup A₁ k) b₁) := by

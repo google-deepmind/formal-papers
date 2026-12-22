@@ -33,6 +33,11 @@ on canonical `SimpleGraph` carriers:
    non-maximal `IsPlanarThreeTree` (`cycleGraph 4`), and separate `IsPlanarThreeTree` from general
    `IsPartialTTree 3` (`K_{3,3}` has treewidth `3` yet is not a planar $3$-tree, and `K_5` is not
    a planar $3$-tree).
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,13 +189,13 @@ theorem IsMaximalPlanarThreeTree.comp_iso {V : Type u} {W : Type v}
       let G' : SimpleGraph U := G₀.comap φ.symm
       let ψ : G₀ ≃g G' := { toEquiv := φ, map_rel_iff' := by simp [G'] }
       let eOpt : Option U ≃ W' :=
-        { toFun := fun | none => v₀ | some u => u.1
+        { toFun := fun | none => v₀ | some u => u.val
           invFun := fun w ↦ if hw : w = v₀ then none else some ⟨w, hw⟩
           left_inv := fun
             | none => by simp
             | some u => by
               dsimp; split_ifs with h
-              · exact (u.2 h).elim
+              · exact (u.property h).elim
               · rfl
           right_inv := fun w ↦ by by_cases hw : w = v₀ <;> simp [hw] }
       let χ : attachCliqueGraph G' {φ a, φ b, φ c} ≃g H' :=
@@ -717,7 +722,7 @@ private lemma ncard_edgeSet_induce_le_three {V : Type u} [Finite V] (G : SimpleG
   have hcard : Fintype.card (↥S) = 3 := by
     rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq, hS]
   have hsub : (G.induce S).edgeSet ⊆ (⊤ : SimpleGraph (↥S)).edgeSet := fun e he ↦ by
-    induction e with | h x y => exact Subtype.ext_iff.not.mpr he.ne
+    induction e with | mk x y => exact Subtype.ext_iff.not.mpr he.ne
   have htop : (⊤ : SimpleGraph (↥S)).edgeSet.ncard = 3 := by
     rw [← coe_edgeFinset (⊤ : SimpleGraph (↥S)), Set.ncard_coe_finset,
       SimpleGraph.card_edgeFinset_top_eq_card_choose_two, hcard]
@@ -751,12 +756,12 @@ private lemma ncard_edgeSet_induce_le_of_state {V : Type u} {G : SimpleGraph V}
         let ι : ↥S₀ → ↥S := fun ⟨v, hv⟩ ↦ ⟨some v, hv⟩
         let spokes : Set (Sym2 (↥S)) :=
           (fun x : ↥S ↦ s(⟨none, hnone⟩, x)) ''
-            {x : ↥S | x.1 = some a ∨ x.1 = some b ∨ x.1 = some c}
+            {x : ↥S | x.val = some a ∨ x.val = some b ∨ x.val = some c}
         have hspokes : spokes.ncard ≤ 3 := by
-          have himg : Subtype.val '' {x : ↥S | x.1 = some a ∨ x.1 = some b ∨ x.1 = some c} ⊆
+          have himg : Subtype.val '' {x : ↥S | x.val = some a ∨ x.val = some b ∨ x.val = some c} ⊆
               {some a, some b, some c} := by rintro _ ⟨x, hx, rfl⟩; exact hx
-          have hnc : ({x : ↥S | x.1 = some a ∨ x.1 = some b ∨
-              x.1 = some c} : Set (↥S)).ncard ≤ 3 := by
+          have hnc : ({x : ↥S | x.val = some a ∨ x.val = some b ∨
+              x.val = some c} : Set (↥S)).ncard ≤ 3 := by
             rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
             exact (Set.ncard_le_ncard himg (Set.toFinite _)).trans
               ((Set.ncard_insert_le _ _).trans (by
@@ -765,7 +770,7 @@ private lemma ncard_edgeSet_induce_le_of_state {V : Type u} {G : SimpleGraph V}
           exact (Set.ncard_image_le (Set.toFinite _)).trans hnc
         have hunion : ((attachCliqueGraph G₀ {a, b, c}).induce S).edgeSet ⊆
             (Sym2.map ι '' (G₀.induce S₀).edgeSet) ∪ spokes := by
-          intro e he; induction e with | h x y =>
+          intro e he; induction e with | mk x y =>
           rcases x with ⟨_ | u, hx⟩ <;> rcases y with ⟨_ | w, hy⟩
           · simp at he
           · exact Or.inr ⟨⟨some w, hy⟩, by simpa using he, rfl⟩
@@ -823,7 +828,8 @@ theorem IsPlanarThreeTree.ncard_edgeSet_add_six_le {V : Type u} {G : SimpleGraph
   let S : Set (Fin n) := Set.range f
   have hS_card : S.ncard = Nat.card V := Set.ncard_range_of_injective f.injective
   let g : G.edgeSet → (H.induce S).edgeSet := fun ⟨e, he⟩ ↦
-    ⟨Sym2.map (fun v ↦ ⟨f v, ⟨v, rfl⟩⟩) e, by induction e with | h u v => exact f.toHom.map_adj he⟩
+    ⟨Sym2.map (fun v ↦ ⟨f v, ⟨v, rfl⟩⟩) e,
+      by induction e with | mk u v => exact f.toHom.map_adj he⟩
   have hg_inj : Function.Injective g := fun ⟨e₁, _⟩ ⟨e₂, _⟩ hge ↦
     Subtype.ext ((Sym2.map.injective fun x y hxy ↦
       f.injective (congrArg Subtype.val hxy)) (congrArg Subtype.val hge))
@@ -859,7 +865,7 @@ theorem isMaximalPlanarThreeTree_completeGraph_fin_four :
     isStackedTriangulationState_completeGraph_fin3 (Set.mem_singleton ((0 : Fin 3), 1, 2))
   let eFin : Option (Fin 3) ≃ Fin 4 :=
     { toFun := fun | none => 3 | some i => i.castSucc
-      invFun := fun i ↦ if hi : i.1 < 3 then some ⟨i.1, hi⟩ else none
+      invFun := fun i ↦ if hi : i.val < 3 then some ⟨i.val, hi⟩ else none
       left_inv := fun | none => by simp | some i => by simp [i.isLt]
       right_inv := fun i ↦ by fin_cases i <;> rfl }
   let iso : attachCliqueGraph (completeGraph (Fin 3)) {(0 : Fin 3), 1, 2} ≃g
@@ -883,7 +889,7 @@ theorem exists_isMaximalPlanarThreeTree_card_five :
   have h5 := IsStackedTriangulationState.stack h4
     (by simp : (none, some (0 : Fin 3), some (1 : Fin 3)) ∈ _)
   let eFin : Option (Option (Fin 3)) ≃ Fin 5 :=
-    { toFun := fun | none => 4 | some none => 3 | some (some i) => ⟨i.1, by omega⟩
+    { toFun := fun | none => 4 | some none => 3 | some (some i) => ⟨i.val, by omega⟩
       invFun := fun
         | 0 => some (some 0) | 1 => some (some 1) | 2 => some (some 2)
         | 3 => some none | 4 => none

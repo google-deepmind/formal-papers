@@ -110,7 +110,7 @@ private lemma integral_rpow_neg_div_one_add_le {θ : ℝ} (hθ0 : 0 < θ) (hθ1 
 
 private lemma resolvent_zero_pos_of_ne_zero {X : Type*} [NormedAddCommGroup X]
     [NormedSpace ℂ X] {S : StronglyContinuousSemigroup X}
-    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (hS : S.IsComplexLinear) (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {z : X} (hz0 : z ≠ 0) : 0 < ‖LinearPMap.resolvent (S.complexGenerator hS) 0 z‖ := by
   set A := S.complexGenerator hS
   refine norm_pos_iff.mpr fun hRz ↦ hz0 ?_
@@ -173,7 +173,7 @@ theorem negPow_eq_balakrishnanInv (S : StronglyContinuousSemigroup X) (hS : S.Is
 
 omit [CompleteSpace X] in
 private lemma resolvent_comm_pow {A : X →ₗ.[ℂ] X} {z w : ℂ}
-    (hz : z ∈ A.resolventSet) (hw : w ∈ A.resolventSet) (n : ℕ) :
+    (hz : z ∈ A.continuousResolventSet) (hw : w ∈ A.continuousResolventSet) (n : ℕ) :
     A.resolvent z ∘L (A.resolvent w ^ n) = (A.resolvent w ^ n) ∘L A.resolvent z := by
   induction n with
   | zero => simp [ContinuousLinearMap.one_def]
@@ -185,8 +185,8 @@ private lemma resolvent_comm_pow {A : X →ₗ.[ℂ] X} {z w : ℂ}
 /-- `R(z, A)` commutes with `negPow S hS r` for every `z ∈ ρ(A)` and `r : ℝ`. -/
 theorem resolvent_negPow_comm {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
-    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).resolventSet) (r : ℝ) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
+    {z : ℂ} (hz : z ∈ (S.complexGenerator hS).continuousResolventSet) (r : ℝ) :
     LinearPMap.resolvent (S.complexGenerator hS) z ∘L S.negPow hS r =
       S.negPow hS r ∘L LinearPMap.resolvent (S.complexGenerator hS) z := by
   rw [negPow_def]; split_ifs with hr hθ
@@ -202,7 +202,7 @@ theorem resolvent_negPow_comm {S : StronglyContinuousSemigroup X}
 /-- `S(t)` commutes with `negPow S hS r` for every `t : ℝ` and `r : ℝ`. -/
 theorem realOperator_negPow_comm {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) (r t : ℝ) (x : X) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) (r t : ℝ) (x : X) :
     S.realOperator t (S.negPow hS r x) = S.negPow hS r (S.realOperator t x) := by
   have hpow : ∀ (n : ℕ) (y : X),
       S.realOperator t ((LinearPMap.resolvent (S.complexGenerator hS) 0 ^ n) y) =
@@ -223,7 +223,7 @@ theorem realOperator_negPow_comm {S : StronglyContinuousSemigroup X}
 
 private lemma balakrishnanInv_comp_gt_one {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {u v : ℝ} (hu0 : 0 < u) (hu1 : u < 1) (hv1 : v < 1) (huv : 1 < u + v) :
     S.balakrishnanInv hS u ∘L S.balakrishnanInv hS v =
       LinearPMap.resolvent (S.complexGenerator hS) 0 ∘L S.balakrishnanInv hS (u + v - 1) := by
@@ -237,7 +237,7 @@ private lemma balakrishnanInv_comp_gt_one {S : StronglyContinuousSemigroup X}
 `negPow S hS r₁ ∘L negPow S hS r₂ = negPow S hS (r₁ + r₂)`. -/
 theorem negPow_add {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) (hr₂ : 0 ≤ r₂) :
     S.negPow hS r₁ ∘L S.negPow hS r₂ = S.negPow hS (r₁ + r₂) := by
   set R := LinearPMap.resolvent (S.complexGenerator hS) 0
@@ -317,7 +317,7 @@ theorem negPow_add {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
 `(negPow S hS r) ^ m = negPow S hS (m * r)`. -/
 theorem negPow_pow {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
     {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {r : ℝ} (hr : 0 ≤ r) (m : ℕ) :
     S.negPow hS r ^ m = S.negPow hS ((m : ℝ) * r) := by
   induction m with
@@ -328,7 +328,7 @@ theorem negPow_pow {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear)
 
 private lemma norm_resolvent_zero_le_sq_half {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) (z : X) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) (z : X) :
     ‖LinearPMap.resolvent (S.complexGenerator hS) 0 z‖ ≤
       (1 + 2 * M) ^ 4 *
         ‖(LinearPMap.resolvent (S.complexGenerator hS) 0 ^ 2) z‖ ^ (1 / 2 : ℝ) *
@@ -398,7 +398,7 @@ private lemma norm_resolvent_zero_le_sq_half {S : StronglyContinuousSemigroup X}
 
 private lemma norm_resolvent_zero_le_pow_interp {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) :
     ∀ n : ℕ, 1 ≤ n → ∃ C > 0, ∀ y : X,
       ‖LinearPMap.resolvent (S.complexGenerator hS) 0 y‖ ≤
         C * ‖(LinearPMap.resolvent (S.complexGenerator hS) 0 ^ n) y‖ ^ (1 / (n : ℝ)) *
@@ -467,7 +467,7 @@ admits `C > 0` such that `‖R(0, A) y‖ ≤ C * ‖(-A)^{-r} y‖ ^ (1 / r) * 
 for all `y ∈ X`. -/
 theorem norm_resolvent_zero_apply_le_interp {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet) {r : ℝ} (hr : 1 ≤ r) :
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet) {r : ℝ} (hr : 1 ≤ r) :
     ∃ C > 0, ∀ y : X,
       ‖LinearPMap.resolvent (S.complexGenerator hS) 0 y‖ ≤
         C * ‖S.negPow hS r y‖ ^ (1 / r) * ‖y‖ ^ (1 - 1 / r) := by
@@ -567,9 +567,9 @@ for `0 ≤ r ≤ 1`, a uniformly bounded complex-linear semigroup `S` with `0 �
 `‖R(z, A) ∘L (-A)^{-r}‖ ≤ C * |z.im| ^ (-r) * (1 + ‖R(z, A)‖)`. -/
 theorem norm_resolvent_comp_negPow_le {S : StronglyContinuousSemigroup X}
     (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) :
-    ∃ C > 0, ∀ {z : ℂ}, z ∈ (S.complexGenerator hS).resolventSet → z.im ≠ 0 →
+    ∃ C > 0, ∀ {z : ℂ}, z ∈ (S.complexGenerator hS).continuousResolventSet → z.im ≠ 0 →
       ‖LinearPMap.resolvent (S.complexGenerator hS) z ∘L S.negPow hS r‖ ≤
         C * |z.im| ^ (-r) * (1 + ‖LinearPMap.resolvent (S.complexGenerator hS) z‖) := by
   set A := S.complexGenerator hS
@@ -669,7 +669,7 @@ theorem norm_resolvent_comp_negPow_le {S : StronglyContinuousSemigroup X}
             · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
               have hs0 : 0 < s := hs.1
               have hs_re : (0 : ℝ) < (s : ℂ).re := by simpa using hs0
-              have hs_mem := S.mem_resolventSet_complexGenerator hS hb hs_re
+              have hs_mem := S.mem_continuousResolventSet_complexGenerator hS hb hs_re
               have hsz_ge : |ω| ≤ ‖(s : ℂ) - z‖ := by
                 have h := Complex.abs_im_le_norm ((s : ℂ) - z)
                 rwa [show ((s : ℂ) - z).im = -ω by simp [ω], abs_neg] at h

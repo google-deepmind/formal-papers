@@ -119,26 +119,26 @@ variable [Fintype κ]
 degree at most `L` is integrated exactly against `volume.toSphere`. -/
 def IsExactOfDegree (Q : SphericalQuadratureRule κ) (L : ℕ) : Prop :=
   ∀ p : MvPolynomial (Fin 3) ℝ, p.totalDegree ≤ L →
-    ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).1 p =
+    ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).val p =
       ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        MvPolynomial.eval u.1 p ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere
+        MvPolynomial.eval u.val p ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere
 
 /-- Definitional unfolding of `SphericalQuadratureRule.IsExactOfDegree`. -/
 theorem isExactOfDegree_def (Q : SphericalQuadratureRule κ) (L : ℕ) :
     Q.IsExactOfDegree L =
       (∀ p : MvPolynomial (Fin 3) ℝ, p.totalDegree ≤ L →
-        ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).1 p =
+        ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).val p =
           ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-            MvPolynomial.eval u.1 p ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) :=
+            MvPolynomial.eval u.val p ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) :=
   rfl
 
 @[simp, grind =]
 theorem isExactOfDegree_iff {Q : SphericalQuadratureRule κ} {L : ℕ} :
     Q.IsExactOfDegree L ↔
       ∀ p : MvPolynomial (Fin 3) ℝ, p.totalDegree ≤ L →
-        ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).1 p =
+        ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).val p =
           ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-            MvPolynomial.eval u.1 p ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
+            MvPolynomial.eval u.val p ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
   Iff.rfl
 
 /-- Exactness of degree `L₂` implies exactness of every lower degree `L₁ ≤ L₂`. -/
@@ -196,14 +196,14 @@ theorem IsOctahedrallyInvariant.quadInner_comp_toSphereEquiv {Q : SphericalQuadr
 octahedrally invariant spherical quadrature rule on $S^2$. -/
 theorem IsOctahedrallyInvariant.sum_monomial_eq_zero_of_odd {Q : SphericalQuadratureRule κ}
     (hQ : Q.IsOctahedrallyInvariant) (α : Fin 3 → ℕ) (hodd : ∃ i, Odd (α i)) :
-    ∑ k : κ, Q.weights k * (∏ j : Fin 3, (Q.nodes k).1 j ^ α j) = 0 := by
+    ∑ k : κ, Q.weights k * (∏ j : Fin 3, (Q.nodes k).val j ^ α j) = 0 := by
   obtain ⟨i, hi⟩ := hodd
   have hflip (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-      (∏ j : Fin 3, ((EuclideanGeometry.SignedPerm.coordFlip i).toSphereEquiv 1 u).1 j ^ α j) =
-        -(∏ j : Fin 3, u.1 j ^ α j) := by
+      (∏ j : Fin 3, ((EuclideanGeometry.SignedPerm.coordFlip i).toSphereEquiv 1 u).val j ^ α j) =
+        -(∏ j : Fin 3, u.val j ^ α j) := by
     have hterm (j : Fin 3) :
-        ((EuclideanGeometry.SignedPerm.coordFlip i).toSphereEquiv 1 u).1 j ^ α j =
-          if j = i then -(u.1 i ^ α i) else u.1 j ^ α j := by
+        ((EuclideanGeometry.SignedPerm.coordFlip i).toSphereEquiv 1 u).val j ^ α j =
+          if j = i then -(u.val i ^ α i) else u.val j ^ α j := by
       rw [EuclideanGeometry.SignedPerm.coe_toSphereEquiv_apply,
         EuclideanGeometry.SignedPerm.toLinearIsometryEquiv_coordFlip_apply]
       split_ifs with hj
@@ -211,15 +211,15 @@ theorem IsOctahedrallyInvariant.sum_monomial_eq_zero_of_odd {Q : SphericalQuadra
       · rfl
     simp_rw [hterm]
     rw [← Finset.mul_prod_erase Finset.univ
-        (fun j ↦ if j = i then -(u.1 i ^ α i) else u.1 j ^ α j) (Finset.mem_univ i),
-      ← Finset.mul_prod_erase Finset.univ (fun j ↦ u.1 j ^ α j) (Finset.mem_univ i)]
+        (fun j ↦ if j = i then -(u.val i ^ α i) else u.val j ^ α j) (Finset.mem_univ i),
+      ← Finset.mul_prod_erase Finset.univ (fun j ↦ u.val j ^ α j) (Finset.mem_univ i)]
     have hrest :
-        (∏ j ∈ Finset.univ.erase i, if j = i then -(u.1 i ^ α i) else u.1 j ^ α j) =
-          ∏ j ∈ Finset.univ.erase i, u.1 j ^ α j :=
+        (∏ j ∈ Finset.univ.erase i, if j = i then -(u.val i ^ α i) else u.val j ^ α j) =
+          ∏ j ∈ Finset.univ.erase i, u.val j ^ α j :=
       Finset.prod_congr rfl fun j hj ↦ by simp [Finset.ne_of_mem_erase hj]
     simp [hrest]
   have hinv := hQ.sum_comp_toSphereEquiv (EuclideanGeometry.SignedPerm.coordFlip i)
-    (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ ∏ j : Fin 3, u.1 j ^ α j)
+    (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ ∏ j : Fin 3, u.val j ^ α j)
   simp_rw [hflip, mul_neg, Finset.sum_neg_distrib] at hinv
   linarith
 
@@ -233,47 +233,36 @@ end SphericalQuadratureRule
 
 section SpherePolynomials
 
-/-- Linear map restricting real polynomials in `3` variables to functions on $S^2$. -/
-noncomputable def spherePolyEval :
-    MvPolynomial (Fin 3) ℝ →ₗ[ℝ] (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ) where
-  toFun p u := MvPolynomial.eval u.1 p
-  map_add' p q := by ext u; simp
-  map_smul' c p := by ext u; simp
-
-/-- Definitional equation for `Quadrature.spherePolyEval`. -/
-theorem spherePolyEval_def (p : MvPolynomial (Fin 3) ℝ) :
-    spherePolyEval p = fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
-      MvPolynomial.eval u.1 p := rfl
-
-@[simp, grind =]
-theorem spherePolyEval_apply (p : MvPolynomial (Fin 3) ℝ)
-    (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    spherePolyEval p u = MvPolynomial.eval u.1 p := rfl
-
 /-- The subspace $\mathcal{P}_d(S^2)$ of real functions on $S^2$ given by restricting
 multivariate polynomials of total degree at most `d`. -/
 noncomputable def spherePolySubmodule (d : ℕ) :
     Submodule ℝ (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ) :=
-  (MvPolynomial.restrictTotalDegree (Fin 3) ℝ d).map spherePolyEval
+  (MvPolynomial.restrictTotalDegree (Fin 3) ℝ d).map
+    ((FunLike.coeLinearMap ℝ _).comp MvPolynomial.sphereEval.toLinearMap)
 
 /-- Definitional unfolding of `Quadrature.spherePolySubmodule`. -/
 theorem spherePolySubmodule_def (d : ℕ) :
-    spherePolySubmodule d = (MvPolynomial.restrictTotalDegree (Fin 3) ℝ d).map spherePolyEval := rfl
+    spherePolySubmodule d = (MvPolynomial.restrictTotalDegree (Fin 3) ℝ d).map
+      ((FunLike.coeLinearMap ℝ _).comp MvPolynomial.sphereEval.toLinearMap) := rfl
 
 @[simp, grind =]
 theorem mem_spherePolySubmodule_iff {d : ℕ}
     {f : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ} :
     f ∈ spherePolySubmodule d ↔
       ∃ p : MvPolynomial (Fin 3) ℝ, p.totalDegree ≤ d ∧
-        ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, f u = MvPolynomial.eval u.1 p := by
+        ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, f u = MvPolynomial.eval u.val p := by
   rw [spherePolySubmodule_def, Submodule.mem_map]
   constructor
   · rintro ⟨p, hp, rfl⟩
-    exact ⟨p, (MvPolynomial.mem_restrictTotalDegree (σ := Fin 3) (R := ℝ) (m := d) p).mp hp,
-      fun _ ↦ rfl⟩
+    refine ⟨p, (MvPolynomial.mem_restrictTotalDegree (σ := Fin 3) (R := ℝ) (m := d) p).mp hp,
+      fun u ↦ ?_⟩
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, FunLike.coeLinearMap_apply,
+      MvPolynomial.sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply]
   · rintro ⟨p, hp, hfeq⟩
     refine ⟨p, (MvPolynomial.mem_restrictTotalDegree (σ := Fin 3) (R := ℝ) (m := d) p).mpr hp, ?_⟩
-    ext u; exact (hfeq u).symm
+    ext u
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, FunLike.coeLinearMap_apply,
+      MvPolynomial.sphereEval_apply, Algebra.algebraMap_self, RingHom.id_apply, hfeq u]
 
 /-- Monotonicity of `spherePolySubmodule` in the polynomial degree bound. -/
 theorem spherePolySubmodule_mono {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) :
@@ -287,9 +276,9 @@ theorem one_mem_spherePolySubmodule (d : ℕ) :
       spherePolySubmodule d :=
   mem_spherePolySubmodule_iff.mpr ⟨1, by simp, fun _ ↦ by simp⟩
 
-/-- Every coordinate function `u ↦ u.1 i` belongs to `spherePolySubmodule d` whenever `1 ≤ d`. -/
+/-- Every coordinate function `u ↦ u.val i` belongs to `spherePolySubmodule d` whenever `1 ≤ d`. -/
 theorem coord_mem_spherePolySubmodule {d : ℕ} (hd : 1 ≤ d) (i : Fin 3) :
-    (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.1 i) ∈
+    (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.val i) ∈
       spherePolySubmodule d :=
   mem_spherePolySubmodule_iff.mpr
     ⟨MvPolynomial.X i, (MvPolynomial.totalDegree_X i).le.trans hd, fun _ ↦ by simp⟩
@@ -298,18 +287,14 @@ theorem coord_mem_spherePolySubmodule {d : ℕ} (hd : 1 ≤ d) (i : Fin 3) :
 theorem continuous_of_mem_spherePolySubmodule {d : ℕ}
     {f : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ} (hf : f ∈ spherePolySubmodule d) :
     Continuous f := by
-  rcases mem_spherePolySubmodule_iff.mp hf with ⟨p, -, hfeq⟩
-  have hfun : f = fun u ↦ (MvPolynomial.sphereEval p :
-      C(Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, ℝ)) u := by
-    ext u; rw [hfeq u, MvPolynomial.sphereEval_apply]
-  rw [hfun]
+  rcases Submodule.mem_map.mp hf with ⟨p, -, rfl⟩
   exact (MvPolynomial.sphereEval p).continuous
 
 /-- Every harmonic polynomial in `MvPolynomial.harmonicSubmodule (Fin 3) ℝ k` with `k ≤ d`
 restricts to a function in `spherePolySubmodule d`. -/
 theorem harmonicSubmodule_eval_mem_spherePolySubmodule {k d : ℕ} (hkd : k ≤ d)
     {p : MvPolynomial (Fin 3) ℝ} (hp : p ∈ MvPolynomial.harmonicSubmodule (Fin 3) ℝ k) :
-    (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ MvPolynomial.eval u.1 p) ∈
+    (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ MvPolynomial.eval u.val p) ∈
       spherePolySubmodule d :=
   mem_spherePolySubmodule_iff.mpr
     ⟨p, (MvPolynomial.mem_harmonicSubmodule_iff.mp hp).1.totalDegree_le.trans hkd, fun _ ↦ rfl⟩
@@ -321,9 +306,9 @@ theorem sphericalHarmonicSubmodule_coe_mem_spherePolySubmodule {k d : ℕ} (hkd 
     (hY : Y ∈ MvPolynomial.sphericalHarmonicSubmodule (Fin 3) k) :
     (Y : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ) ∈ spherePolySubmodule d := by
   rcases MvPolynomial.mem_sphericalHarmonicSubmodule_iff.mp hY with ⟨p, hp, rfl⟩
-  exact mem_spherePolySubmodule_iff.mpr
-    ⟨p, (MvPolynomial.mem_harmonicSubmodule_iff.mp hp).1.totalDegree_le.trans hkd, fun u ↦ by
-      rw [MvPolynomial.sphereEval_apply]⟩
+  exact Submodule.mem_map_of_mem
+    ((MvPolynomial.mem_restrictTotalDegree (σ := Fin 3) (R := ℝ) (m := d) p).mpr
+      ((MvPolynomial.mem_harmonicSubmodule_iff.mp hp).1.totalDegree_le.trans hkd))
 
 end SpherePolynomials
 
@@ -351,13 +336,13 @@ theorem IsExactOfDegree.isQuadratureExactOn_of_two_mul_le {Q : SphericalQuadratu
     (MvPolynomial.totalDegree_mul p q).trans (by omega)
   have hexact := hQ (p * q) hdeg
   have hlhs : Quadrature.quadInner Q.weights Q.nodes u v =
-      ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).1 (p * q) := by
+      ∑ k : κ, Q.weights k * MvPolynomial.eval (Q.nodes k).val (p * q) := by
     rw [Quadrature.quadInner_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [map_mul, ← hup (Q.nodes k), ← hvq (Q.nodes k), mul_assoc]
   have hrhs :
       (∫ x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-          MvPolynomial.eval x.1 (p * q) ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) =
+          MvPolynomial.eval x.val (p * q) ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere) =
         ∫ x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
           u x * v x ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
     integral_congr_ae (Filter.Eventually.of_forall fun x ↦ by
@@ -524,9 +509,9 @@ theorem lebedevAxialRule6_isQuadratureExactOn_one :
 noncomputable def sphereLinearOrthonormalBasis :
     Fin 4 → Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → ℝ
   | 0 => fun _ ↦ 1 / Real.sqrt (4 * Real.pi)
-  | 1 => fun u ↦ Real.sqrt (3 / (4 * Real.pi)) * u.1 0
-  | 2 => fun u ↦ Real.sqrt (3 / (4 * Real.pi)) * u.1 1
-  | 3 => fun u ↦ Real.sqrt (3 / (4 * Real.pi)) * u.1 2
+  | 1 => fun u ↦ Real.sqrt (3 / (4 * Real.pi)) * u.val 0
+  | 2 => fun u ↦ Real.sqrt (3 / (4 * Real.pi)) * u.val 1
+  | 3 => fun u ↦ Real.sqrt (3 / (4 * Real.pi)) * u.val 2
 
 @[simp, grind =]
 theorem sphereLinearOrthonormalBasis_zero (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
@@ -534,15 +519,15 @@ theorem sphereLinearOrthonormalBasis_zero (u : Metric.sphere (0 : EuclideanSpace
 
 @[simp, grind =]
 theorem sphereLinearOrthonormalBasis_one (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    sphereLinearOrthonormalBasis 1 u = Real.sqrt (3 / (4 * Real.pi)) * u.1 0 := rfl
+    sphereLinearOrthonormalBasis 1 u = Real.sqrt (3 / (4 * Real.pi)) * u.val 0 := rfl
 
 @[simp, grind =]
 theorem sphereLinearOrthonormalBasis_two (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    sphereLinearOrthonormalBasis 2 u = Real.sqrt (3 / (4 * Real.pi)) * u.1 1 := rfl
+    sphereLinearOrthonormalBasis 2 u = Real.sqrt (3 / (4 * Real.pi)) * u.val 1 := rfl
 
 @[simp, grind =]
 theorem sphereLinearOrthonormalBasis_three (u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
-    sphereLinearOrthonormalBasis 3 u = Real.sqrt (3 / (4 * Real.pi)) * u.1 2 := rfl
+    sphereLinearOrthonormalBasis 3 u = Real.sqrt (3 / (4 * Real.pi)) * u.val 2 := rfl
 
 /-- Every element of `sphereLinearOrthonormalBasis` belongs to `spherePolySubmodule 1`. -/
 theorem sphereLinearOrthonormalBasis_mem (i : Fin 4) :
@@ -585,16 +570,16 @@ theorem span_sphereLinearOrthonormalBasis :
       rw [heq]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩)
     have hcoord_mem (j : Fin 3) :
-        (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.1 j) ∈
+        (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.val j) ∈
           Submodule.span ℝ (Set.range sphereLinearOrthonormalBasis) := by
       have hidx : ∃ i : Fin 4, ∀ u, sphereLinearOrthonormalBasis i u =
-          Real.sqrt (3 / (4 * Real.pi)) * u.1 j := by
+          Real.sqrt (3 / (4 * Real.pi)) * u.val j := by
         fin_cases j
         · exact ⟨1, fun _ ↦ rfl⟩
         · exact ⟨2, fun _ ↦ rfl⟩
         · exact ⟨3, fun _ ↦ rfl⟩
       obtain ⟨i, hi⟩ := hidx
-      have heq : (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.1 j) =
+      have heq : (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.val j) =
           (Real.sqrt (3 / (4 * Real.pi)))⁻¹ • sphereLinearOrthonormalBasis i := by
         ext u
         rw [Pi.smul_apply, smul_eq_mul, hi u, inv_mul_cancel_left₀ hc1]
@@ -602,7 +587,7 @@ theorem span_sphereLinearOrthonormalBasis :
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
     have hf_sum : f = ∑ α ∈ p.support,
         p.coeff α • (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
-          ∏ j : Fin 3, u.1 j ^ α j) := by
+          ∏ j : Fin 3, u.val j ^ α j) := by
       ext u; rw [hfeq u, MvPolynomial.eval_eq', Finset.sum_apply]
       simp [Pi.smul_apply, smul_eq_mul]
     rw [hf_sum]
@@ -618,7 +603,7 @@ theorem span_sphereLinearOrthonormalBasis :
         | 1 => by omega
         | 2 => by omega
       have hfun : (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
-          ∏ j : Fin 3, u.1 j ^ α j) = fun _ ↦ 1 := by
+          ∏ j : Fin 3, u.val j ^ α j) = fun _ ↦ 1 := by
         ext u; simp [hα0]
       rwa [hfun]
     · have hsingle : ∃ j : Fin 3, α j = 1 ∧ ∀ l ≠ j, α l = 0 := by
@@ -629,7 +614,7 @@ theorem span_sphereLinearOrthonormalBasis :
           · exact ⟨2, by omega, fun | 0 => by omega | 1 => by omega | 2 => by simp⟩
       obtain ⟨j, hj1, hj0⟩ := hsingle
       have hfun : (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
-          ∏ l : Fin 3, u.1 l ^ α l) = fun u ↦ u.1 j := by
+          ∏ l : Fin 3, u.val l ^ α l) = fun u ↦ u.val j := by
         ext u
         rw [Finset.prod_eq_single j (fun l _ hl ↦ by rw [hj0 l hl, pow_zero])
           (fun hj' ↦ (hj' (Finset.mem_univ j)).elim), hj1, pow_one]
@@ -637,7 +622,7 @@ theorem span_sphereLinearOrthonormalBasis :
 
 private lemma integral_coord_toSphere_finThree (j : Fin 3) :
     ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        u.1 j ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere = 0 := by
+        u.val j ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere = 0 := by
   have h := EuclideanGeometry.integral_monomial_toSphere_eq_zero_of_odd (n := 3)
     (fun l ↦ if l = j then 1 else 0) ⟨j, by simp⟩
   refine Eq.trans ?_ h
@@ -647,7 +632,7 @@ private lemma integral_coord_toSphere_finThree (j : Fin 3) :
 
 private lemma integral_coord_mul_coord_toSphere_finThree {j l : Fin 3} (hjl : j ≠ l) :
     ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        u.1 j * u.1 l ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere = 0 := by
+        u.val j * u.val l ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere = 0 := by
   have h := EuclideanGeometry.integral_monomial_toSphere_eq_zero_of_odd (n := 3)
     (fun r ↦ if r = j ∨ r = l then 1 else 0) ⟨j, by simp⟩
   refine Eq.trans ?_ h
@@ -656,7 +641,7 @@ private lemma integral_coord_mul_coord_toSphere_finThree {j l : Fin 3} (hjl : j 
     ← Finset.mul_prod_erase (Finset.univ.erase j) _
       (Finset.mem_erase.mpr ⟨hjl.symm, Finset.mem_univ l⟩)]
   have hrest :
-      ∏ r ∈ (Finset.univ.erase j).erase l, u.1 r ^ (if r = j ∨ r = l then 1 else 0) = 1 :=
+      ∏ r ∈ (Finset.univ.erase j).erase l, u.val r ^ (if r = j ∨ r = l then 1 else 0) = 1 :=
     Finset.prod_eq_one fun r hr ↦ by
       have hrl : r ≠ l := (Finset.mem_erase.mp hr).1
       have hrj : r ≠ j := (Finset.mem_erase.mp (Finset.mem_erase.mp hr).2).1
@@ -665,19 +650,19 @@ private lemma integral_coord_mul_coord_toSphere_finThree {j l : Fin 3} (hjl : j 
 
 private lemma integral_const_mul_coord_toSphere (c : ℝ) (j : Fin 3) :
     ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        c * u.1 j ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere = 0 := by
+        c * u.val j ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere = 0 := by
   rw [integral_const_mul, integral_coord_toSphere_finThree j, mul_zero]
 
 private lemma integral_linearBasis_coord_pair (j l : Fin 3) :
     ∫ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        (Real.sqrt (3 / (4 * Real.pi)) * u.1 j) * (Real.sqrt (3 / (4 * Real.pi)) * u.1 l)
+        (Real.sqrt (3 / (4 * Real.pi)) * u.val j) * (Real.sqrt (3 / (4 * Real.pi)) * u.val l)
         ∂(volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere =
       if j = l then 1 else 0 := by
   have hpi : 0 < Real.pi := Real.pi_pos
   have h4pi : (4 * Real.pi) ≠ 0 := by positivity
   have hfac : ∀ u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-      (Real.sqrt (3 / (4 * Real.pi)) * u.1 j) * (Real.sqrt (3 / (4 * Real.pi)) * u.1 l) =
-        (Real.sqrt (3 / (4 * Real.pi)) * Real.sqrt (3 / (4 * Real.pi))) * (u.1 j * u.1 l) :=
+      (Real.sqrt (3 / (4 * Real.pi)) * u.val j) * (Real.sqrt (3 / (4 * Real.pi)) * u.val l) =
+        (Real.sqrt (3 / (4 * Real.pi)) * Real.sqrt (3 / (4 * Real.pi))) * (u.val j * u.val l) :=
     fun _ ↦ by ring
   simp_rw [hfac, integral_const_mul]
   by_cases hjl : j = l
@@ -787,7 +772,7 @@ theorem not_isOctahedrallyInvariant_antipodalRule2 :
     ¬ antipodalPoleRule2.IsOctahedrallyInvariant := by
   intro h
   obtain ⟨σ, hσ⟩ := h (EuclideanGeometry.SignedPerm.ofPerm (Equiv.swap 0 2))
-  have h0 := congrArg (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.1 0)
+  have h0 := congrArg (fun u : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ u.val 0)
     (hσ 0).1
   have hlhs :
       (((EuclideanGeometry.SignedPerm.ofPerm (Equiv.swap (0 : Fin 3) 2)).toSphereEquiv 1

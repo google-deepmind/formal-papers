@@ -4,7 +4,16 @@ public import PaperLib.Topology.ComplexProjectiveSpace.Subspace.Basic
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Homogeneous
 
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 
 /-!
 # Complex Conjugation, Real Locus `RPⁿ`, and Unitary Symmetries of `CPⁿ`
@@ -44,28 +53,30 @@ section Conjugation
 
 /-- Coordinatewise complex conjugation preserves the unit sphere `S²ⁿ⁺¹ ⊆ ℂⁿ⁺¹`. -/
 theorem norm_conj_toLp_eq_one {n : ℕ} (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    ‖(WithLp.toLp 2 (fun j : Fin (n + 1) ↦ starRingEnd ℂ (v.1 j)) :
+    ‖(WithLp.toLp 2 (fun j : Fin (n + 1) ↦ starRingEnd ℂ (v.val j)) :
       EuclideanSpace ℂ (Fin (n + 1)))‖ = 1 :=
-  ((LinearIsometryEquiv.piLpCongrRight 2 fun _ : Fin (n + 1) ↦ Complex.conjLIE).norm_map v.1).trans
-    (mem_sphere_zero_iff_norm.1 v.2)
+  ((LinearIsometryEquiv.piLpCongrRight 2 fun _ : Fin (n +
+      1) ↦ Complex.conjLIE).norm_map v.val).trans
+    (mem_sphere_zero_iff_norm.1 v.property)
 
 private def conjMap (n : ℕ) : ComplexProjectiveSpace n → ComplexProjectiveSpace n :=
   ComplexProjectiveSpace.lift n
-    (fun v ↦ mk n ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.1 j),
+    (fun v ↦ mk n ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.val j),
       mem_sphere_zero_iff_norm.2 (norm_conj_toLp_eq_one v)⟩)
     fun c v ↦ by
       let cBar : sphere (0 : ℂ) 1 := ⟨starRingEnd ℂ (c : ℂ), by
-        rw [mem_sphere_zero_iff_norm, RingHomIsometric.norm_map, mem_sphere_zero_iff_norm.1 c.2]⟩
-      rw [show (⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ ((c • v).1 j),
+        rw [mem_sphere_zero_iff_norm, RingHomIsometric.norm_map, mem_sphere_zero_iff_norm.1
+            c.property]⟩
+      rw [show (⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ ((c • v).val j),
           mem_sphere_zero_iff_norm.2 (norm_conj_toLp_eq_one (c • v))⟩ :
           sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) =
-        cBar • ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.1 j),
+        cBar • ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.val j),
           mem_sphere_zero_iff_norm.2 (norm_conj_toLp_eq_one v)⟩ from
         Subtype.ext (PiLp.ext fun _ ↦ by simp [cBar, Sphere.coe_sphere_smul]), mk_smul]
 
 private theorem conjMap_mk (n : ℕ) (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     conjMap n (mk n v) =
-      mk n ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.1 j),
+      mk n ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.val j),
         mem_sphere_zero_iff_norm.2 (norm_conj_toLp_eq_one v)⟩ :=
   ComplexProjectiveSpace.lift_mk n _ _ v
 
@@ -73,14 +84,14 @@ private theorem continuous_conjMap (n : ℕ) : Continuous (conjMap n) :=
   (isOpenQuotientMap_mk n).isQuotientMap.continuous_iff.2 <|
     ((continuous_mk n).comp <| Continuous.subtype_mk
       ((PiLp.continuous_toLp 2 _).comp <| continuous_pi fun j ↦
-        Complex.continuous_conj.comp ((PiLp.continuous_apply 2 _ j).comp continuous_subtype_val))
+        Complex.continuous_conj.comp ((PiLp.continuous_apply 2 _ j).comp continuous_subtypeVal))
       fun v ↦ mem_sphere_zero_iff_norm.2 (norm_conj_toLp_eq_one v)).congr
     fun v ↦ (conjMap_mk n v).symm
 
 private theorem conjMap_involutive (n : ℕ) : Function.Involutive (conjMap n) := fun p ↦ by
   induction p using ComplexProjectiveSpace.inductionOn with | h v => ?_
   rw [conjMap_mk, conjMap_mk]
-  exact congrArg (mk n) (Subtype.ext <| PiLp.ext fun j ↦ Complex.conj_conj (v.1 j))
+  exact congrArg (mk n) (Subtype.ext <| PiLp.ext fun j ↦ Complex.conj_conj (v.val j))
 
 /-- Involutive complex conjugation homeomorphism `τ_n : CPⁿ ≃ₜ CPⁿ`. -/
 def conjHomeomorph (n : ℕ) : ComplexProjectiveSpace n ≃ₜ ComplexProjectiveSpace n where
@@ -95,7 +106,7 @@ def conjHomeomorph (n : ℕ) : ComplexProjectiveSpace n ≃ₜ ComplexProjective
 @[simp, grind =]
 theorem conjHomeomorph_mk (n : ℕ) (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     conjHomeomorph n (mk n v) =
-      mk n ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.1 j),
+      mk n ⟨WithLp.toLp 2 fun j ↦ starRingEnd ℂ (v.val j),
         mem_sphere_zero_iff_norm.2 (norm_conj_toLp_eq_one v)⟩ :=
   conjMap_mk n v
 
@@ -132,25 +143,26 @@ theorem conjHomeomorph_mem_hyperplane_iff {n : ℕ} (k : Fin (n + 1))
 /-- Embedding a real unit vector of `ℝⁿ⁺¹` coordinatewise into `ℂⁿ⁺¹` preserves unit norm. -/
 theorem norm_ofReal_toLp_eq_one {n : ℕ}
     (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
-    ‖(WithLp.toLp 2 (fun j : Fin (n + 1) ↦ (x.1 j : ℂ)) : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1 := by
-  have hx : ‖x.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 x.2, one_pow]
-  have hsq : ‖(WithLp.toLp 2 (fun j : Fin (n + 1) ↦ (x.1 j : ℂ)) :
+    ‖(WithLp.toLp 2 (fun j : Fin (n + 1) ↦ (x.val j : ℂ)) : EuclideanSpace ℂ (Fin (n + 1)))‖ =
+        1 := by
+  have hx : ‖x.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 x.property, one_pow]
+  have hsq : ‖(WithLp.toLp 2 (fun j : Fin (n + 1) ↦ (x.val j : ℂ)) :
       EuclideanSpace ℂ (Fin (n + 1)))‖ ^ 2 = 1 := by
     rw [EuclideanSpace.norm_sq_eq] at hx ⊢; simpa [Complex.norm_real] using hx
-  nlinarith [norm_nonneg (WithLp.toLp 2 (fun j : Fin (n + 1) ↦ (x.1 j : ℂ)) :
+  nlinarith [norm_nonneg (WithLp.toLp 2 (fun j : Fin (n + 1) ↦ (x.val j : ℂ)) :
     EuclideanSpace ℂ (Fin (n + 1)))]
 
 /-- Canonical real-locus map `ρ_n : RPⁿ → CPⁿ` induced by coordinatewise inclusion `ℝⁿ⁺¹ → ℂⁿ⁺¹`. -/
 def ofRealProjectiveSpace (n : ℕ) : RealProjectiveSpace n → ComplexProjectiveSpace n :=
   RealProjectiveSpace.lift n
-    (fun x ↦ mk n ⟨WithLp.toLp 2 fun j ↦ (x.1 j : ℂ),
+    (fun x ↦ mk n ⟨WithLp.toLp 2 fun j ↦ (x.val j : ℂ),
       mem_sphere_zero_iff_norm.2 (norm_ofReal_toLp_eq_one x)⟩)
     fun x ↦ by
       let negOne : sphere (0 : ℂ) 1 := ⟨-1, by simp⟩
-      rw [show (⟨WithLp.toLp 2 fun j ↦ ((-x).1 j : ℂ),
+      rw [show (⟨WithLp.toLp 2 fun j ↦ ((-x).val j : ℂ),
           mem_sphere_zero_iff_norm.2 (norm_ofReal_toLp_eq_one (-x))⟩ :
           sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) =
-        negOne • ⟨WithLp.toLp 2 fun j ↦ (x.1 j : ℂ),
+        negOne • ⟨WithLp.toLp 2 fun j ↦ (x.val j : ℂ),
           mem_sphere_zero_iff_norm.2 (norm_ofReal_toLp_eq_one x)⟩ from
         Subtype.ext (PiLp.ext fun _ ↦ by simp [negOne, Sphere.coe_sphere_smul]), mk_smul]
 
@@ -158,7 +170,7 @@ def ofRealProjectiveSpace (n : ℕ) : RealProjectiveSpace n → ComplexProjectiv
 @[simp, grind =]
 theorem ofRealProjectiveSpace_mk (n : ℕ) (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
     ofRealProjectiveSpace n (RealProjectiveSpace.mk n x) =
-      mk n ⟨WithLp.toLp 2 fun j ↦ (x.1 j : ℂ),
+      mk n ⟨WithLp.toLp 2 fun j ↦ (x.val j : ℂ),
         mem_sphere_zero_iff_norm.2 (norm_ofReal_toLp_eq_one x)⟩ :=
   RealProjectiveSpace.lift_mk n _ _ x
 
@@ -168,7 +180,7 @@ theorem continuous_ofRealProjectiveSpace (n : ℕ) : Continuous (ofRealProjectiv
   (RealProjectiveSpace.isQuotientMap_mk n).continuous_iff.2 <|
     ((continuous_mk n).comp <| Continuous.subtype_mk
       ((PiLp.continuous_toLp 2 _).comp <| continuous_pi fun j ↦
-        Complex.continuous_ofReal.comp ((PiLp.continuous_apply 2 _ j).comp continuous_subtype_val))
+        Complex.continuous_ofReal.comp ((PiLp.continuous_apply 2 _ j).comp continuous_subtypeVal))
       fun x ↦ mem_sphere_zero_iff_norm.2 (norm_ofReal_toLp_eq_one x)).congr
     fun x ↦ (ofRealProjectiveSpace_mk n x).symm
 
@@ -180,15 +192,15 @@ theorem ofRealProjectiveSpace_injective (n : ℕ) :
   induction q using RealProjectiveSpace.inductionOn with | h y => ?_
   rw [ofRealProjectiveSpace_mk, ofRealProjectiveSpace_mk, mk_eq_mk_iff] at hpq
   obtain ⟨c, hc⟩ := hpq
-  obtain ⟨k, hk⟩ : ∃ k : Fin (n + 1), y.1 k ≠ 0 := by
+  obtain ⟨k, hk⟩ : ∃ k : Fin (n + 1), y.val k ≠ 0 := by
     by_contra! hall; exact ne_zero_of_mem_sphere one_ne_zero y (PiLp.ext hall)
-  have hcoord (j : Fin (n + 1)) : (c : ℂ) * (y.1 j : ℂ) = (x.1 j : ℂ) := by
+  have hcoord (j : Fin (n + 1)) : (c : ℂ) * (y.val j : ℂ) = (x.val j : ℂ) := by
     simpa [Sphere.coe_sphere_smul] using
-      congrArg (fun v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦ v.1 j) hc
-  have hck : (c : ℂ) = ((x.1 k / y.1 k : ℝ) : ℂ) := by
+      congrArg (fun v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦ v.val j) hc
+  have hck : (c : ℂ) = ((x.val k / y.val k : ℝ) : ℂ) := by
     rw [Complex.ofReal_div, eq_div_iff (Complex.ofReal_ne_zero.2 hk)]; exact hcoord k
-  have hnorm : |x.1 k / y.1 k| = 1 := by
-    have hc1 : ‖(c : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.1 c.2
+  have hnorm : |x.val k / y.val k| = 1 := by
+    have hc1 : ‖(c : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.1 c.property
     rwa [hck, Complex.norm_real, Real.norm_eq_abs] at hc1
   rw [RealProjectiveSpace.mk_eq_mk_iff]
   rcases (abs_eq (zero_le_one' ℝ)).1 hnorm with hpos | hneg
@@ -217,9 +229,9 @@ theorem range_ofRealProjectiveSpace_eq_fixedPoints_conjHomeomorph (n : ℕ) :
   induction p using ComplexProjectiveSpace.inductionOn with | h v => ?_
   rw [Function.mem_fixedPoints_iff, conjHomeomorph_mk, mk_eq_mk_iff] at hp
   obtain ⟨c, hc⟩ := hp
-  have hconj (j : Fin (n + 1)) : (c : ℂ) * v.1 j = starRingEnd ℂ (v.1 j) := by
+  have hconj (j : Fin (n + 1)) : (c : ℂ) * v.val j = starRingEnd ℂ (v.val j) := by
     simpa [Sphere.coe_sphere_smul] using
-      congrArg (fun u : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦ u.1 j) hc
+      congrArg (fun u : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦ u.val j) hc
   obtain ⟨y, hy⟩ := (Circle.homeomorphSphere.symm c).exists_pow_nat_eq two_ne_zero
   let ζ : sphere (0 : ℂ) 1 := Circle.homeomorphSphere y
   have hζsq : (ζ : ℂ) * (ζ : ℂ) = (c : ℂ) := by
@@ -227,22 +239,22 @@ theorem range_ofRealProjectiveSpace_eq_fixedPoints_conjHomeomorph (n : ℕ) :
   have hζconj_mul : starRingEnd ℂ (ζ : ℂ) * (ζ : ℂ) = 1 := by
     simp [ζ, ← Circle.coe_inv_eq_conj]
   let w : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 := ζ • v
-  have hw_real (j : Fin (n + 1)) : starRingEnd ℂ (w.1 j) = w.1 j := by
+  have hw_real (j : Fin (n + 1)) : starRingEnd ℂ (w.val j) = w.val j := by
     simp only [w, Sphere.coe_sphere_smul, PiLp.smul_apply, smul_eq_mul, map_mul]
     rw [← hconj j, ← hζsq, ← mul_assoc, ← mul_assoc, hζconj_mul, one_mul]
-  let xVec : EuclideanSpace ℝ (Fin (n + 1)) := WithLp.toLp 2 fun j ↦ (w.1 j).re
-  have hx_coe (j : Fin (n + 1)) : (xVec j : ℂ) = w.1 j := Complex.conj_eq_iff_re.1 (hw_real j)
+  let xVec : EuclideanSpace ℝ (Fin (n + 1)) := WithLp.toLp 2 fun j ↦ (w.val j).re
+  have hx_coe (j : Fin (n + 1)) : (xVec j : ℂ) = w.val j := Complex.conj_eq_iff_re.1 (hw_real j)
   have hx_norm : ‖xVec‖ = 1 := by
-    have hwnorm : ‖w.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 w.2, one_pow]
+    have hwnorm : ‖w.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.1 w.property, one_pow]
     have hsq : ‖xVec‖ ^ 2 = 1 := by
       rw [EuclideanSpace.norm_sq_eq] at hwnorm ⊢
-      simpa only [show ∀ j : Fin (n + 1), ‖xVec j‖ ^ 2 = ‖w.1 j‖ ^ 2 from fun j ↦ by
+      simpa only [show ∀ j : Fin (n + 1), ‖xVec j‖ ^ 2 = ‖w.val j‖ ^ 2 from fun j ↦ by
         rw [← Complex.norm_real, hx_coe j]] using hwnorm
     nlinarith [norm_nonneg xVec]
   let x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 :=
     ⟨xVec, mem_sphere_zero_iff_norm.2 hx_norm⟩
   refine ⟨RealProjectiveSpace.mk n x, (ofRealProjectiveSpace_mk n x).trans ?_⟩
-  rw [show (⟨WithLp.toLp 2 fun j ↦ (x.1 j : ℂ),
+  rw [show (⟨WithLp.toLp 2 fun j ↦ (x.val j : ℂ),
       mem_sphere_zero_iff_norm.2 (norm_ofReal_toLp_eq_one x)⟩ :
       sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) = w from Subtype.ext (PiLp.ext hx_coe)]
   exact mk_smul n ζ v
@@ -312,34 +324,35 @@ section UnitaryAction
 /-- Restricted scalar action of the special unitary group `SU(n + 1)` on `CPⁿ`. -/
 instance instSMulSpecialUnitaryGroup {n : ℕ} :
     SMul (specialUnitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n) where
-  smul A p := (⟨A.1, A.2.1⟩ : unitaryGroup (Fin (n + 1)) ℂ) • p
+  smul A p := (⟨A.val, A.property.1⟩ : unitaryGroup (Fin (n + 1)) ℂ) • p
 
 /-- Acting by `A ∈ SU(n + 1)` on `CPⁿ` agrees with acting by `A` viewed in `U(n + 1)`. -/
 theorem specialUnitaryGroup_smul_eq {n : ℕ}
     (A : specialUnitaryGroup (Fin (n + 1)) ℂ) (p : ComplexProjectiveSpace n) :
-    A • p = (⟨A.1, A.2.1⟩ : unitaryGroup (Fin (n + 1)) ℂ) • p := (rfl)
+    A • p = (⟨A.val, A.property.1⟩ : unitaryGroup (Fin (n + 1)) ℂ) • p := (rfl)
 
 /-- Explicit formula for the `SU(n + 1)` action on sphere representatives of `CPⁿ`. -/
 @[simp, grind =]
 theorem specialUnitaryGroup_smul_mk {n : ℕ}
     (A : specialUnitaryGroup (Fin (n + 1)) ℂ)
     (x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    A • mk n x = mk n (UnitaryGroup.toLinearIsometryEquiv ⟨A.1, A.2.1⟩ • x) :=
-  smul_mk ⟨A.1, A.2.1⟩ x
+    A • mk n x = mk n (UnitaryGroup.toLinearIsometryEquiv ⟨A.val, A.property.1⟩ • x) :=
+  smul_mk ⟨A.val, A.property.1⟩ x
 
 /-- Multiplicative group action of `SU(n + 1)` on `CPⁿ`. -/
 instance instMulActionSpecialUnitaryGroup {n : ℕ} :
     MulAction (specialUnitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n) where
   one_smul p := one_smul (unitaryGroup (Fin (n + 1)) ℂ) p
-  mul_smul A B p := mul_smul (⟨A.1, A.2.1⟩ : unitaryGroup (Fin (n + 1)) ℂ) ⟨B.1, B.2.1⟩ p
+  mul_smul A B p :=
+      mul_smul (⟨A.val, A.property.1⟩ : unitaryGroup (Fin (n + 1)) ℂ) ⟨B.val, B.property.1⟩ p
 
 /-- The action of `SU(n + 1)` on `CPⁿ` is jointly continuous. -/
 instance instContinuousSMulSpecialUnitaryGroup {n : ℕ} :
     ContinuousSMul (specialUnitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n) where
   continuous_smul := by
     let incl : specialUnitaryGroup (Fin (n + 1)) ℂ → unitaryGroup (Fin (n + 1)) ℂ :=
-      fun A ↦ ⟨A.1, A.2.1⟩
-    have hincl : Continuous incl := Continuous.subtype_mk continuous_subtype_val _
+      fun A ↦ ⟨A.val, A.property.1⟩
+    have hincl : Continuous incl := Continuous.subtype_mk continuous_subtypeVal _
     exact (hincl.comp continuous_fst).smul continuous_snd
 
 /-- The special unitary group `SU(n + 1)` acts transitively on `CPⁿ`. -/
@@ -347,17 +360,18 @@ instance instIsPretransitiveSpecialUnitaryGroup {n : ℕ} :
     MulAction.IsPretransitive (specialUnitaryGroup (Fin (n + 1)) ℂ) (ComplexProjectiveSpace n) := by
   refine .of_orbit (x₀ := basePoint n) fun p ↦ ?_
   obtain ⟨A, hA⟩ := MulAction.exists_smul_eq (unitaryGroup (Fin (n + 1)) ℂ) (basePoint n) p
-  let d : unitary ℂ := ⟨A.1.det, Matrix.det_of_mem_unitary A.2⟩
+  let d : unitary ℂ := ⟨A.val.det, Matrix.det_of_mem_unitary A.property⟩
   let D : unitaryGroup (Fin (n + 1)) ℂ := UnitaryGroup.prodBlockSucc ℂ n (d⁻¹, 1)
   have hD_fix : D • basePoint n = basePoint n :=
     MulAction.mem_stabilizer_iff.1 (range_prodBlockSucc_eq_stabilizer ▸ ⟨(d⁻¹, 1), rfl⟩)
-  have hD_det : D.1.det = (d⁻¹ : unitary ℂ) := by
+  have hD_det : D.val.det = (d⁻¹ : unitary ℂ) := by
     rw [UnitaryGroup.coe_prodBlockSucc, Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₂₁,
       Matrix.det_diagonal, Fin.prod_univ_one]; simp
-  have hAD_det : (A * D).1.det = 1 := by
-    change (A.1 * D.1).det = 1
+  have hAD_det : (A * D).val.det = 1 := by
+    change (A.val * D.val).det = 1
     rw [Matrix.det_mul, hD_det]; exact congrArg Subtype.val (mul_inv_cancel d)
-  exact ⟨⟨(A * D).1, (A * D).2, hAD_det⟩, by rw [specialUnitaryGroup_smul_eq, mul_smul, hD_fix, hA]⟩
+  exact ⟨⟨(A * D).val,
+      (A * D).property, hAD_det⟩, by rw [specialUnitaryGroup_smul_eq, mul_smul, hD_fix, hA]⟩
 
 /-- A unitary matrix `A ∈ U(n + 1)` fixes every point of `CPⁿ` iff `A = c • 1` for some `c ∈ S¹`. -/
 theorem forall_smul_eq_self_iff_exists_smul_one {n : ℕ} {A : unitaryGroup (Fin (n + 1)) ℂ} :
@@ -365,19 +379,19 @@ theorem forall_smul_eq_self_iff_exists_smul_one {n : ℕ} {A : unitaryGroup (Fin
       ∃ c : sphere (0 : ℂ) 1, (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) = (c : ℂ) • 1 := by
   refine ⟨fun hfix ↦ ?_, fun ⟨c, hc⟩ p ↦ ?_⟩
   · have hcol (j : Fin (n + 1)) :
-        ∃ cj : sphere (0 : ℂ) 1, ∀ i : Fin (n + 1), A.1 i j = if i = j then (cj : ℂ) else 0 := by
+        ∃ cj : sphere (0 : ℂ) 1, ∀ i : Fin (n + 1), A.val i j = if i = j then (cj : ℂ) else 0 := by
       let ej : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 :=
         ⟨EuclideanSpace.single j 1, by simp⟩
       obtain ⟨cj, hcj⟩ := (mk_eq_mk_iff n _ _).1 ((smul_mk A ej).symm.trans (hfix (mk n ej)))
       refine ⟨cj, fun i ↦ ?_⟩
-      have hi := congrArg (fun v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦ v.1 i) hcj
+      have hi := congrArg (fun v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦ v.val i) hcj
       simp only [ej, Sphere.coe_sphere_smul, LinearIsometryEquiv.coe_smul_unitSphere,
         UnitaryGroup.toLinearIsometryEquiv_single, PiLp.smul_apply, PiLp.toLp_apply,
         Matrix.col_apply, PiLp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] at hi
       exact hi.symm
     obtain ⟨c, hc0⟩ := hcol 0
     refine ⟨c, ?_⟩
-    have hdiag (j : Fin (n + 1)) : A.1 j j = (c : ℂ) := by
+    have hdiag (j : Fin (n + 1)) : A.val j j = (c : ℂ) := by
       by_cases hj0 : j = 0
       · subst hj0; simpa using hc0 0
       · obtain ⟨cj, hcj⟩ := hcol j
@@ -392,21 +406,22 @@ theorem forall_smul_eq_self_iff_exists_smul_one {n : ℕ} {A : unitaryGroup (Fin
         obtain ⟨lam, hlam⟩ := (mk_eq_mk_iff n _ _).1 ((smul_mk A u).symm.trans (hfix (mk n u)))
         have hr_ne : ((‖uRaw‖⁻¹ : ℝ) : ℂ) ≠ 0 :=
           Complex.ofReal_ne_zero.2 (inv_ne_zero (norm_ne_zero_iff.2 huRaw_ne))
-        have hAu : (UnitaryGroup.toLinearIsometryEquiv A u.1 :
+        have hAu : (UnitaryGroup.toLinearIsometryEquiv A u.val :
             EuclideanSpace ℂ (Fin (n + 1))) =
-            ((‖uRaw‖⁻¹ : ℝ) : ℂ) • (WithLp.toLp 2 (A.1.col 0) + WithLp.toLp 2 (A.1.col j)) := by
-          rw [show u.1 = ((‖uRaw‖⁻¹ : ℝ) : ℂ) • uRaw from
+            ((‖uRaw‖⁻¹ : ℝ) : ℂ) • (WithLp.toLp 2 (A.val.col 0) + WithLp.toLp 2 (A.val.col j)) := by
+          rw [show u.val = ((‖uRaw‖⁻¹ : ℝ) : ℂ) • uRaw from
             PiLp.ext fun _ ↦ by simp [u, NormedSpace.normalize, Complex.real_smul], map_smul]
           congr 1
           rw [show uRaw = EuclideanSpace.single 0 1 + EuclideanSpace.single j 1 from rfl, map_add,
             UnitaryGroup.toLinearIsometryEquiv_single, UnitaryGroup.toLinearIsometryEquiv_single]
         have heval (k : Fin (n + 1)) (hk : uRaw k = 1) :
-            ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (lam : ℂ) = ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (A.1 k 0 + A.1 k j) := by
-          have heq := congrArg (fun v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦ v.1 k) hlam
-          have hlhs : (lam • u).1 k = ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (lam : ℂ) := by
+            ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (lam : ℂ) = ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (A.val k 0 + A.val k j) := by
+          have heq := congrArg (fun v : sphere (0 : EuclideanSpace ℂ (Fin (n +
+              1))) 1 ↦ v.val k) hlam
+          have hlhs : (lam • u).val k = ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (lam : ℂ) := by
             simp [u, Sphere.coe_sphere_smul, NormedSpace.normalize, hk, Complex.real_smul, mul_comm]
-          have hrhs : (UnitaryGroup.toLinearIsometryEquiv A • u).1 k =
-              ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (A.1 k 0 + A.1 k j) := by
+          have hrhs : (UnitaryGroup.toLinearIsometryEquiv A • u).val k =
+              ((‖uRaw‖⁻¹ : ℝ) : ℂ) * (A.val k 0 + A.val k j) := by
             rw [LinearIsometryEquiv.coe_smul_unitSphere, hAu]; simp [mul_add]
           exact hlhs.symm.trans (heq.trans hrhs)
         have hlam_c : (lam : ℂ) = (c : ℂ) := mul_left_cancel₀ hr_ne <| by

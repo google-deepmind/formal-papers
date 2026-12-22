@@ -26,6 +26,11 @@ that `x` is weakly regular on `ColimMod R x B₀`, defines finite triangular mod
   `δ ^ witnessWeight w ∈ (Ideal.ofList x • ⊤ : Submodule R B₀)`.
 * `ModWitness.one_mem_of_isWeaklyRegular`: pushes a finite `ModWitness` into any weakly
   `x`-regular `B₀`-algebra `C`.
+
+## References
+
+* Weiheng Xia, *The Auslander--Reiten conjecture for quantum complete intersections*,
+  arXiv:2609.24007 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -98,7 +103,7 @@ theorem isWeaklyRegular_iff_syzygy {C : Type v} [CommRing C] [Algebra R C] (x : 
           ∑ j : Fin k.val, algebraMap R C (x.get ⟨j.val, lt_trans j.isLt k.isLt⟩) * r j →
         ∃ q : Fin k.val → C,
           a = ∑ j : Fin k.val, algebraMap R C (x.get ⟨j.val, lt_trans j.isLt k.isLt⟩) * q j := by
-  rw [isWeaklyRegular_iff_Fin]
+  rw [isWeaklyRegular_iff_fin]
   constructor
   · intro h k a r hrel
     have hsmul : x[k] • (Submodule.Quotient.mk a :

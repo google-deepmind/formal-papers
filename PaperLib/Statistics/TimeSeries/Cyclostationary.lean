@@ -72,6 +72,9 @@ wide-sense stationary (WSS) lifting equivalence under standard Lean axioms (`pro
   Signal Processing **86** (2006), no. 4, 639–697, `doi:10.1016/j.sigpro.2005.06.016`.
 - H. L. Hurd and A. Miamee, *Periodically Correlated Random Sequences: Spectral Theory and
   Practice*, John Wiley & Sons, Hoboken, NJ, 2007, `doi:10.1002/9780470182833`.
+* Harish Doddi, Deepjyoti Deka, Murti V. Salapaka, *Topology Learning of unknown Networked
+  Linear Dynamical System excited by Cyclostationary inputs*, arXiv:2009.12667 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,19 +408,20 @@ theorem isJointlyCyclostationary_lcm_of_uncorrelated (s : Finset ι) (period : �
     (hcyc : ∀ i ∈ s, IsComplexWSCS (period i) (x i) μ)
     (huncorr : ∀ i ∈ s, ∀ j ∈ s, i ≠ j →
       ∀ t₁ t₂ : ℤ, complexCrossCorr (x i) (x j) μ t₁ t₂ = 0) :
-    IsJointlyCyclostationary (s.lcm period) (fun i : s ↦ x i.1) μ := by
+    IsJointlyCyclostationary (s.lcm period) (fun i : s ↦ x i.val) μ := by
   have hlcm_pos : 0 < s.lcm period :=
     finset_lcm_pos_of_pos s period fun i hi ↦ (hcyc i hi).pos
-  have hmarg : ∀ i : s, IsComplexWSCS (s.lcm period) (x i.1) μ := fun i ↦
-    (hcyc i.1 i.2).of_dvd (Finset.dvd_lcm i.2) hlcm_pos
+  have hmarg : ∀ i : s, IsComplexWSCS (s.lcm period) (x i.val) μ := fun i ↦
+    (hcyc i.val i.property).of_dvd (Finset.dvd_lcm i.property) hlcm_pos
   refine ⟨hlcm_pos, fun i ↦ (hmarg i).memLp, fun i ↦ (hmarg i).mean_periodic,
     fun i j t₁ t₂ ↦ ?_⟩
   classical
-  by_cases hij : i.1 = j.1
+  by_cases hij : i.val = j.val
   · have heq : i = j := Subtype.ext hij
     subst heq
     exact (hmarg i).autoCorr_periodic t₁ t₂
-  · rw [huncorr i.1 i.2 j.1 j.2 hij, huncorr i.1 i.2 j.1 j.2 hij]
+  · rw [huncorr i.val i.property j.val j.property hij, huncorr i.val i.property j.val j.property
+      hij]
 
 /-- Finite-index specialization of `isJointlyCyclostationary_lcm_of_uncorrelated`. -/
 theorem isJointlyCyclostationary_fintype_lcm_of_uncorrelated [Fintype ι] (period : ι → ℕ)

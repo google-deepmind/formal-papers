@@ -32,6 +32,11 @@ complement duality `(g, f) ↦ (d_G - f, d_G - g)`, and necessity of the deficit
 - `SimpleGraph.hasPartialParityFactor_top_fin_two`,
   `SimpleGraph.not_hasPartialParityFactor_bot_fin_two`: `[Nontrivial]` positive and negative
   witnesses on `Fin 2`.
+
+## References
+
+* Yuping Gao, Songling Shan, Gexin Yu, *A sufficient condition for a hypergraph to have a
+  Berge-$k$-factor*, arXiv:2304.14172 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -382,11 +387,11 @@ private theorem biUnion_compVertsAB_eq_sdiff [DecidableEq V] (G : SimpleGraph V)
 omit [Finite V] in
 private theorem deleteVerts_top_coe_adj {G : SimpleGraph V} {S : Set V}
     {a b : ((⊤ : G.Subgraph).deleteVerts S).verts} :
-    ((⊤ : G.Subgraph).deleteVerts S).coe.Adj a b ↔ G.Adj a.1 b.1 := by
-  change ((⊤ : G.Subgraph).deleteVerts S).Adj a.1 b.1 ↔ G.Adj a.1 b.1
+    ((⊤ : G.Subgraph).deleteVerts S).coe.Adj a b ↔ G.Adj a.val b.val := by
+  change ((⊤ : G.Subgraph).deleteVerts S).Adj a.val b.val ↔ G.Adj a.val b.val
   rw [Subgraph.deleteVerts_adj]
   exact ⟨fun ⟨_, _, _, _, hadj⟩ ↦ hadj,
-    fun hadj ↦ ⟨Set.mem_univ _, a.2.2, Set.mem_univ _, b.2.2, hadj⟩⟩
+    fun hadj ↦ ⟨Set.mem_univ _, a.property.2, Set.mem_univ _, b.property.2, hadj⟩⟩
 
 private theorem mem_compVertsAB_of_adj {G : SimpleGraph V} {A B : Set V}
     {C : ((⊤ : G.Subgraph).deleteVerts (A ∪ B)).coe.ConnectedComponent} {u w : V}
@@ -403,14 +408,14 @@ $G - (A \cup B)$ entering the Kano–Matsuda odd-component parity condition. -/
 noncomputable def partialParityCompWeight (G : SimpleGraph V) (f : V → ℤ) (A B : Set V)
     (C : ((⊤ : G.Subgraph).deleteVerts (A ∪ B)).coe.ConnectedComponent) : ℤ := by
   classical
-  exact ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.1 +
+  exact ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.val +
     (G.crossEdgeCount ((Set.toFinite C.supp).toFinset.image Subtype.val)
       (Set.toFinite B).toFinset : ℤ)
 
 theorem partialParityCompWeight_eq (G : SimpleGraph V) [DecidableEq V] (f : V → ℤ) (A B : Set V)
     (C : ((⊤ : G.Subgraph).deleteVerts (A ∪ B)).coe.ConnectedComponent) :
     G.partialParityCompWeight f A B C =
-      ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.1 +
+      ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.val +
         (G.crossEdgeCount ((Set.toFinite C.supp).toFinset.image Subtype.val)
           (Set.toFinite B).toFinset : ℤ) := by
   unfold partialParityCompWeight
@@ -424,7 +429,7 @@ private theorem partialParityCompWeight_eq_sum_compVertsAB (G : SimpleGraph V)
         (G.crossEdgeCount (compVertsAB G (A : Set V) (B : Set V) C) B : ℤ) := by
   classical
   unfold partialParityCompWeight compVertsAB
-  have h1 : ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.1 =
+  have h1 : ∑ v ∈ (Set.toFinite C.supp).toFinset, f v.val =
       ∑ v ∈ (Set.toFinite C.supp).toFinset.image Subtype.val, f v :=
     (Finset.sum_image (fun _ _ _ _ heq ↦ Subtype.ext heq)).symm
   have h2 : (Set.toFinite (B : Set V)).toFinset = B := by ext x; simp
@@ -434,14 +439,14 @@ private theorem partialParityCompWeight_eq_sum_compVertsAB (G : SimpleGraph V)
 `g v = f v` for all `v ∈ V(C) \ W` and `∑ v ∈ V(C), f v + e_G(C, B) ≡ 1 [ZMOD 2]`. -/
 def IsPartialParityOddComponent (G : SimpleGraph V) (W : Set V) (g f : V → ℤ) (A B : Set V)
     (C : ((⊤ : G.Subgraph).deleteVerts (A ∪ B)).coe.ConnectedComponent) : Prop :=
-  (∀ v ∈ C.supp, v.1 ∉ W → g v.1 = f v.1) ∧
+  (∀ v ∈ C.supp, v.val ∉ W → g v.val = f v.val) ∧
     G.partialParityCompWeight f A B C ≡ 1 [ZMOD 2]
 
 theorem isPartialParityOddComponent_def (G : SimpleGraph V) (W : Set V) (g f : V → ℤ)
     (A B : Set V)
     (C : ((⊤ : G.Subgraph).deleteVerts (A ∪ B)).coe.ConnectedComponent) :
     G.IsPartialParityOddComponent W g f A B C =
-      ((∀ v ∈ C.supp, v.1 ∉ W → g v.1 = f v.1) ∧
+      ((∀ v ∈ C.supp, v.val ∉ W → g v.val = f v.val) ∧
         G.partialParityCompWeight f A B C ≡ 1 [ZMOD 2]) := rfl
 
 @[simp, grind =]
@@ -449,7 +454,7 @@ theorem isPartialParityOddComponent_iff (G : SimpleGraph V) (W : Set V) (g f : V
     (A B : Set V)
     (C : ((⊤ : G.Subgraph).deleteVerts (A ∪ B)).coe.ConnectedComponent) :
     G.IsPartialParityOddComponent W g f A B C ↔
-      (∀ v ∈ C.supp, v.1 ∉ W → g v.1 = f v.1) ∧
+      (∀ v ∈ C.supp, v.val ∉ W → g v.val = f v.val) ∧
         G.partialParityCompWeight f A B C ≡ 1 [ZMOD 2] := Iff.rfl
 
 /-- The set of $(W, g, f)$-odd connected components of $G - (A \cup B)$. -/
@@ -521,16 +526,16 @@ private theorem even_crossEdgeCount_self (G : SimpleGraph V) (S : Finset V) :
   let _ : G'.LocallyFinite := fun _ ↦ Fintype.ofFinite _
   have hcard : G.crossEdgeCount S S = ∑ u : (S : Set V), G'.degree u := by
     rw [crossEdgeCount_eq_sum_neighborFinset G S S]
-    trans ∑ u ∈ S.attach, (G.neighborFinset u.1 ∩ S).card
+    trans ∑ u ∈ S.attach, (G.neighborFinset u.val ∩ S).card
     · exact (Finset.sum_attach S fun u ↦ (G.neighborFinset u ∩ S).card).symm
     rw [← Finset.univ_eq_attach]
     refine Finset.sum_congr rfl fun u _ ↦ ?_
     rw [← G'.card_neighborFinset_eq_degree]
     symm
-    refine Finset.card_bij (fun w _ ↦ w.1) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
+    refine Finset.card_bij (fun w _ ↦ w.val) ?_ (fun _ _ _ _ h ↦ Subtype.ext h) ?_
     · intro w hw
       rw [mem_neighborFinset] at hw
-      exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hw, w.2⟩
+      exact Finset.mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hw, w.property⟩
     · intro w hw
       rw [Finset.mem_inter, mem_neighborFinset] at hw
       exact ⟨⟨w, hw.2⟩, (G'.mem_neighborFinset _ _).mpr hw.1, rfl⟩
@@ -653,8 +658,9 @@ theorem partialParityDelta_dual (G : SimpleGraph V) [G.LocallyFinite] {W : Set V
     sum_degree_sdiff_eq G B A, crossEdgeCount_comm G B A]
   let eH : ((⊤ : G.Subgraph).deleteVerts ((A : Set V) ∪ (B : Set V))).coe ≃g
       ((⊤ : G.Subgraph).deleteVerts ((B : Set V) ∪ (A : Set V))).coe :=
-    { toFun := fun x ↦ ⟨x.1, ⟨x.2.1, by simpa [Set.mem_union, or_comm] using x.2.2⟩⟩
-      invFun := fun x ↦ ⟨x.1, ⟨x.2.1, by simpa [Set.mem_union, or_comm] using x.2.2⟩⟩
+    { toFun := fun x ↦ ⟨x.val, ⟨x.property.1, by simpa [Set.mem_union, or_comm] using x.property.2⟩⟩
+      invFun := fun x ↦ ⟨x.val, ⟨x.property.1, by simpa [Set.mem_union, or_comm] using
+          x.property.2⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl
       map_rel_iff' := by
@@ -693,20 +699,20 @@ theorem partialParityDelta_dual (G : SimpleGraph V) [G.LocallyFinite] {W : Set V
         G.IsPartialParityOddComponent W g f (B : Set V) (A : Set V) (eC C) := by
     intro C
     rw [isPartialParityOddComponent_iff, isPartialParityOddComponent_iff]
-    have hp : (∀ v ∈ C.supp, v.1 ∉ W →
-          (G.degree v.1 : ℤ) - f v.1 = (G.degree v.1 : ℤ) - g v.1) ↔
-        (∀ w ∈ (eC C).supp, w.1 ∉ W → g w.1 = f w.1) := by
+    have hp : (∀ v ∈ C.supp, v.val ∉ W →
+          (G.degree v.val : ℤ) - f v.val = (G.degree v.val : ℤ) - g v.val) ↔
+        (∀ w ∈ (eC C).supp, w.val ∉ W → g w.val = f w.val) := by
       constructor
       · intro h w hw hwW
         have hw' := (hmem_eC C w).mp hw
         have hgf := h (eH.symm w) hw' hwW
-        change (G.degree w.1 : ℤ) - f w.1 = (G.degree w.1 : ℤ) - g w.1 at hgf
+        change (G.degree w.val : ℤ) - f w.val = (G.degree w.val : ℤ) - g w.val at hgf
         omega
       · intro h v hv hvW
         have hv' : eH v ∈ (eC C).supp := (hmem_eC C (eH v)).mpr (by simpa using hv)
         have hgf := h (eH v) hv' hvW
-        change g v.1 = f v.1 at hgf
-        change (G.degree v.1 : ℤ) - f v.1 = (G.degree v.1 : ℤ) - g v.1
+        change g v.val = f v.val at hgf
+        change (G.degree v.val : ℤ) - f v.val = (G.degree v.val : ℤ) - g v.val
         omega
     set S := compVertsAB G (A : Set V) (B : Set V) C
     have hweight_mod :

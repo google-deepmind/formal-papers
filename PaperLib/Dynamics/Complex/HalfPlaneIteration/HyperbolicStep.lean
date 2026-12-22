@@ -45,6 +45,11 @@ bridge from `IsFiniteShiftSemigroup`, and translation witnesses (`z + β`, `z + 
   `Complex.IsFiniteShiftSemigroup.isFiniteShiftDiscAt_one`, `Complex.isFiniteShiftUHP_add_real`,
   `Complex.isPositiveHyperbolicStepUHP_add_real`, `Complex.isParabolicAtInf_add_I`,
   `Complex.isInfiniteShiftUHP_add_I`, `Complex.isZeroHyperbolicStepUHP_add_I`.
+
+## References
+
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,7 +384,7 @@ end HyperbolicStepTransfer
 
 section BasepointIndependence
 
-/-- **Cayley horodisk equivalence (`\label{lem:uhp-step-shift-basepoint}`)**: for `‖τ‖ = 1`,
+/-- **Cayley horodisk equivalence**: for `‖τ‖ = 1`,
 `w ∈ ball 0 1`, and `R > 0`, `w ∈ horodisk τ R ↔ R⁻¹ < (cayleyToUHP τ w).im`. -/
 theorem mem_horodisk_iff_inv_lt_im_cayleyToUHP {τ w : ℂ} (hτ : ‖τ‖ = 1)
     (hw : w ∈ ball (0 : ℂ) 1) {R : ℝ} (hR : 0 < R) :
@@ -392,7 +397,7 @@ theorem notMem_horodisk_iff_im_cayleyToUHP_le {τ w : ℂ} (hτ : ‖τ‖ = 1)
     w ∉ horodisk τ R ↔ (cayleyToUHP τ w).im ≤ R⁻¹ := by
   rw [mem_horodisk_iff_inv_lt_im_cayleyToUHP hτ hw hR, not_lt]
 
-/-- **Basepoint independence of finite shift on `ℍ` (`\label{lem:uhp-step-shift-basepoint}`)**:
+/-- **Basepoint independence of finite shift on `ℍ`**:
 if `f` has finite shift at infinity, then `(f^[n] z).im` is bounded above for every `z ∈ ℍ`. -/
 theorem IsFiniteShiftUHP.bddAbove_im_iterate {f : ℂ → ℂ} (hf : IsFiniteShiftUHP f)
     {z : ℂ} (hz : z ∈ upperHalfPlaneSet) :

@@ -427,7 +427,7 @@ private lemma vertexModulusToInf_singleton_step {V : Type*} {G : SimpleGraph V} 
     have h4 : (4 : ℝ≥0∞)⁻¹ ≤ (η x) ^ 2 := by
       calc (4 : ℝ≥0∞)⁻¹ = ((2 : ℝ≥0∞)⁻¹) ^ 2 := by
             rw [sq, ← ENNReal.mul_inv (Or.inl (by norm_num)) (Or.inl (by norm_num))]; norm_num
-        _ ≤ (η x) ^ 2 := pow_le_pow_left' hgt.le 2
+        _ ≤ (η x) ^ 2 := pow_le_pow_left hgt.le 2
     exact not_lt_of_ge (h4.trans (single_le_vertexMetricEnergy η x))
       (hηE.trans_le (min_le_left _ _))
   let W' : Finset V := insert y W
@@ -758,11 +758,11 @@ theorem sum_vertexExtremalLength_le_of_separating {V : Type*} {G : SimpleGraph V
     (hsep : ∀ (i₁ i₂ i₃ : Fin (2 * m)), i₁ < i₂ → i₂ < i₃ →
       ∀ u ∈ S i₁, ∀ v ∈ S i₃, ∀ p : G.Walk u v, ∃ w ∈ S i₂, w ∈ p.support) :
     ∑ k : Fin m,
-        vertexExtremalLength G (S ⟨2 * k.1, by omega⟩) (S ⟨2 * k.1 + 1, by omega⟩) ≤
+        vertexExtremalLength G (S ⟨2 * k.val, by omega⟩) (S ⟨2 * k.val + 1, by omega⟩) ≤
       vertexExtremalLength G (S ⟨0, by omega⟩) (S ⟨2 * m - 1, by omega⟩) := by
   classical
-  let A : Fin m → Set V := fun k ↦ S ⟨2 * k.1, by omega⟩
-  let B : Fin m → Set V := fun k ↦ S ⟨2 * k.1 + 1, by omega⟩
+  let A : Fin m → Set V := fun k ↦ S ⟨2 * k.val, by omega⟩
+  let B : Fin m → Set V := fun k ↦ S ⟨2 * k.val + 1, by omega⟩
   let R : Fin m → Set V := fun k ↦ directRegion G (A k) (B k)
   let L : Fin m → ℝ≥0∞ := fun k ↦ vertexExtremalLength G (A k) (B k)
   let M : Fin m → ℝ≥0∞ := fun k ↦ vertexModulus G (A k) (B k)
@@ -772,31 +772,31 @@ theorem sum_vertexExtremalLength_le_of_separating {V : Type*} {G : SimpleGraph V
     intro k l hkl
     rcases lt_or_gt_of_ne hkl with hlt | hgt
     · exact disjoint_directRegion_of_separating
-        (hdisj (show (⟨2 * k.1 + 1, by omega⟩ : Fin (2 * m)) ≠ ⟨2 * l.1, by omega⟩ by
+        (hdisj (show (⟨2 * k.val + 1, by omega⟩ : Fin (2 * m)) ≠ ⟨2 * l.val, by omega⟩ by
           intro h; have := congrArg Fin.val h; dsimp at this; omega))
-        (hsep ⟨2 * k.1, by omega⟩ ⟨2 * k.1 + 1, by omega⟩ ⟨2 * l.1 + 1, by omega⟩
+        (hsep ⟨2 * k.val, by omega⟩ ⟨2 * k.val + 1, by omega⟩ ⟨2 * l.val + 1, by omega⟩
           (by simp) (by simp only [Fin.mk_lt_mk]; omega))
-        (hsep ⟨2 * k.1 + 1, by omega⟩ ⟨2 * l.1, by omega⟩ ⟨2 * l.1 + 1, by omega⟩
+        (hsep ⟨2 * k.val + 1, by omega⟩ ⟨2 * l.val, by omega⟩ ⟨2 * l.val + 1, by omega⟩
           (by simp only [Fin.mk_lt_mk]; omega) (by simp))
     · exact (disjoint_directRegion_of_separating
-        (hdisj (show (⟨2 * l.1 + 1, by omega⟩ : Fin (2 * m)) ≠ ⟨2 * k.1, by omega⟩ by
+        (hdisj (show (⟨2 * l.val + 1, by omega⟩ : Fin (2 * m)) ≠ ⟨2 * k.val, by omega⟩ by
           intro h; have := congrArg Fin.val h; dsimp at this; omega))
-        (hsep ⟨2 * l.1, by omega⟩ ⟨2 * l.1 + 1, by omega⟩ ⟨2 * k.1 + 1, by omega⟩
+        (hsep ⟨2 * l.val, by omega⟩ ⟨2 * l.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩
           (by simp) (by simp only [Fin.mk_lt_mk]; omega))
-        (hsep ⟨2 * l.1 + 1, by omega⟩ ⟨2 * k.1, by omega⟩ ⟨2 * k.1 + 1, by omega⟩
+        (hsep ⟨2 * l.val + 1, by omega⟩ ⟨2 * k.val, by omega⟩ ⟨2 * k.val + 1, by omega⟩
           (by simp only [Fin.mk_lt_mk]; omega) (by simp))).symm
   have hwalk_cross : ∀ (k : Fin m) {u v : V}, u ∈ S₀ → v ∈ S₁ → ∀ p : G.Walk u v,
       ∀ η : V → ℝ≥0∞, IsVertexMetricAdmissible G (A k) (B k) η → 1 ≤ (p.support.map η).sum := by
     intro k u v hu hv p η hη
     have hA : ∃ a ∈ A k, a ∈ p.support := by
-      by_cases hk0 : k.1 = 0
+      by_cases hk0 : k.val = 0
       · exact ⟨u, by simpa [A, S₀, hk0] using hu, SimpleGraph.Walk.start_mem_support p⟩
-      · exact hsep ⟨0, by omega⟩ ⟨2 * k.1, by omega⟩ ⟨2 * m - 1, by omega⟩
+      · exact hsep ⟨0, by omega⟩ ⟨2 * k.val, by omega⟩ ⟨2 * m - 1, by omega⟩
           (by simp only [Fin.mk_lt_mk]; omega) (by simp only [Fin.mk_lt_mk]; omega) u hu v hv p
     have hB : ∃ b ∈ B k, b ∈ p.support := by
-      by_cases hkm : 2 * k.1 + 1 = 2 * m - 1
+      by_cases hkm : 2 * k.val + 1 = 2 * m - 1
       · exact ⟨v, by simpa [B, S₁, hkm] using hv, SimpleGraph.Walk.end_mem_support p⟩
-      · exact hsep ⟨0, by omega⟩ ⟨2 * k.1 + 1, by omega⟩ ⟨2 * m - 1, by omega⟩
+      · exact hsep ⟨0, by omega⟩ ⟨2 * k.val + 1, by omega⟩ ⟨2 * m - 1, by omega⟩
           (by simp only [Fin.mk_lt_mk]; omega) (by simp only [Fin.mk_lt_mk]; omega) u hu v hv p
     obtain ⟨a, b, q, ha, hb, hsub | hsub⟩ := walk_exists_subwalk_between p hA hB
     · exact (hη a ha b hb q).trans (walk_support_sum_le_of_sublist hsub η)
@@ -957,16 +957,16 @@ theorem isVELParabolic_of_separating_seq {V : Type*} {G : SimpleGraph V} (hconn 
   have hMpos : 0 < M := Nat.succ_pos _
   obtain ⟨W, hVW, hWsep⟩ := hsep_inf (2 * M - 1)
   have hsum_le_fin : ∑ k ∈ s, vertexExtremalLength G (V_seq (2 * k)) (V_seq (2 * k + 1)) ≤
-      ∑ k : Fin M, vertexExtremalLength G (V_seq (2 * k.1)) (V_seq (2 * k.1 + 1)) := by
+      ∑ k : Fin M, vertexExtremalLength G (V_seq (2 * k.val)) (V_seq (2 * k.val + 1)) := by
     rw [Fin.sum_univ_eq_sum_range
       (fun k ↦ vertexExtremalLength G (V_seq (2 * k)) (V_seq (2 * k + 1))) M]
     refine Finset.sum_le_sum_of_subset fun k hk ↦ Finset.mem_range.mpr ?_
     have := Finset.le_sup (f := id) hk; simp only [id_eq] at this; omega
-  have hfin_le : ∑ k : Fin M, vertexExtremalLength G (V_seq (2 * k.1)) (V_seq (2 * k.1 + 1)) ≤
+  have hfin_le : ∑ k : Fin M, vertexExtremalLength G (V_seq (2 * k.val)) (V_seq (2 * k.val + 1)) ≤
       vertexExtremalLength G (V_seq 0) (V_seq (2 * M - 1)) :=
-    sum_vertexExtremalLength_le_of_separating hMpos (fun i : Fin (2 * M) ↦ V_seq i.1)
+    sum_vertexExtremalLength_le_of_separating hMpos (fun i : Fin (2 * M) ↦ V_seq i.val)
       (fun i j hij ↦ hdisj (Fin.val_ne_of_ne hij))
-      (fun i₁ i₂ i₃ h12 h23 ↦ hsep i₁.1 i₂.1 i₃.1 h12 h23)
+      (fun i₁ i₂ i₃ h12 h23 ↦ hsep i₁.val i₂.val i₃.val h12 h23)
   have hlayer_le_W : vertexExtremalLength G (V_seq 0) (V_seq (2 * M - 1)) ≤
       vertexExtremalLength G (V₀ : Set V) (W : Set V)ᶜ := by
     rw [vertexExtremalLength_def, vertexExtremalLength_def, ENNReal.inv_le_inv, hV₀]
@@ -1073,7 +1073,7 @@ theorem vertexExtremalLength_fin_three_path :
               norm_cast; rw [← NNReal.coe_le_coe]; push_cast
               nlinarith [sq_nonneg ((a : ℝ) - b), sq_nonneg ((b : ℝ) - c), sq_nonneg ((c : ℝ) - a)]
       have h1le : (1 : ℝ≥0∞) ≤ 3 * (η 0 ^ 2 + η 1 ^ 2 + η 2 ^ 2) :=
-        ((show (1 : ℝ≥0∞) = 1 ^ 2 by simp).trans_le (pow_le_pow_left' hge1 2)).trans hcs
+        ((show (1 : ℝ≥0∞) = 1 ^ 2 by simp).trans_le (pow_le_pow_left hge1 2)).trans hcs
       calc (3 : ℝ≥0∞)⁻¹ = (3 : ℝ≥0∞)⁻¹ * 1 := (mul_one _).symm
         _ ≤ (3 : ℝ≥0∞)⁻¹ * (3 * (η 0 ^ 2 + η 1 ^ 2 + η 2 ^ 2)) := mul_le_mul_right h1le _
         _ = η 0 ^ 2 + η 1 ^ 2 + η 2 ^ 2 := by
@@ -1151,7 +1151,7 @@ theorem not_isVELParabolic_natComplete : ¬ IsVELParabolic (⊤ : SimpleGraph �
   have hη0_lt : η 0 < 1 := by
     by_contra! hge
     have h1 : (1 : ℝ≥0∞) ≤ vertexMetricEnergy η :=
-      ((show (1 : ℝ≥0∞) = 1 ^ 2 by simp).trans_le (pow_le_pow_left' hge 2)).trans
+      ((show (1 : ℝ≥0∞) = 1 ^ 2 by simp).trans_le (pow_le_pow_left hge 2)).trans
         (single_le_vertexMetricEnergy η 0)
     exact not_lt_of_ge h1 (hηE.trans (by norm_num))
   have hstep_lb : ∀ k : ℕ, 1 - η 0 ≤ η (N + k) := fun k ↦ by
@@ -1167,7 +1167,7 @@ theorem not_isVELParabolic_natComplete : ¬ IsVELParabolic (⊤ : SimpleGraph �
     have hinf : (∑' k : ℕ, (1 - η 0) ^ 2) = ⊤ :=
       ENNReal.tsum_const_eq_top_of_ne_zero (pow_ne_zero 2 hdiff_pos.ne')
     calc (⊤ : ℝ≥0∞) = ∑' k : ℕ, (1 - η 0) ^ 2 := hinf.symm
-      _ ≤ ∑' k : ℕ, (η (N + k)) ^ 2 := tsum_le_tsum fun k ↦ pow_le_pow_left' (hstep_lb k) 2
+      _ ≤ ∑' k : ℕ, (η (N + k)) ^ 2 := tsum_le_tsum fun k ↦ pow_le_pow_left (hstep_lb k) 2
       _ ≤ ∑' v : ℕ, (η v) ^ 2 :=
           tsum_comp_le_tsum_of_injective (fun a b h ↦ by omega) fun v ↦ (η v) ^ 2
   rw [hE_top] at hηE

@@ -25,13 +25,14 @@ sharpness witnesses.
 
 ## Main declarations
 
-* `Distribution.localFourier_lineDerivOp`, `Distribution.exists_localFourier_iteratedLineDerivOp`:
-  first-order and iterated localized Fourier derivative expansions.
-* `Distribution.IsMicrolocallySmoothAt.lineDerivOp`,
-  `Distribution.waveFrontSet_lineDerivOp_subset`,
-  `Distribution.waveFrontSet_iteratedLineDerivOp_subset`,
+* `Distribution.exists_localFourier_iteratedLineDerivOp`:
+  iterated localized Fourier derivative expansion.
+* `Distribution.IsMicrolocallySmoothAt.smulLeftOnCLM`,
   `Distribution.waveFrontSet_smulLeftOnCLM_subset`,
   `Distribution.waveFrontSet_sum_smulLeftOnCLM_iteratedLineDerivOp_subset`,
+  `Distribution.lineDerivOp_apply_eq_integral_fderiv`,
+  `Distribution.singularSupport_lineDerivOp_subset`,
+  `Distribution.singularSupport_iteratedLineDerivOp_subset`,
   `Distribution.singularSupport_sum_smulLeftOnCLM_iteratedLineDerivOp_subset`:
   microlocality and pseudolocality of linear partial differential operators.
 * `Distribution.constDiffOp`, `Distribution.constDiffSymbol`,
@@ -42,8 +43,7 @@ sharpness witnesses.
   symbols, conic/topological characteristic set properties, and ellipticity.
 * `Distribution.waveFrontSet_subset_constDiffOp_union_charSet`,
   `Distribution.waveFrontSet_constDiffOp_eq`, `Distribution.singularSupport_constDiffOp_eq`,
-  `Distribution.IsSmoothNear.of_constDiffOp`,
-  `Distribution.IsSmoothNear.of_hasSmoothRepOn_constDiffOp`:
+  `Distribution.exists_contDiffOn_apply_eq_integral_of_constDiffOp`:
   Hörmander's microlocal elliptic regularity and hypoellipticity theorems.
 * `Distribution.constDiffPrincipalSymbol_laplacian`, `Distribution.isConstDiffElliptic_laplacian`,
   `Distribution.waveFrontSet_laplacian_delta`, `Distribution.constDiffCharSet_lineDeriv_e0`,
@@ -198,13 +198,15 @@ theorem waveFrontSet_sum_smulLeftOnCLM_iteratedLineDerivOp_subset {ι : Type*} {
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- Directional differentiation along `v` preserves smooth local representations on open `U`. -/
-theorem HasSmoothRepOn.lineDerivOp {T : 𝓓'(Ω, ℂ)} {U : Set E} (hU : IsOpen U)
-    (h : T.HasSmoothRepOn U) (v : E) : (∂_{v} T).HasSmoothRepOn U := by
-  obtain ⟨f, hf, hT⟩ := h
+/-- If `T` is represented by a `C^∞` function `f` on an open set `U`, then `∂_{v} T` is
+represented on `U` by the directional derivative `y ↦ fderiv ℝ f y v`. -/
+theorem lineDerivOp_apply_eq_integral_fderiv {T : 𝓓'(Ω, ℂ)} {U : Set E} (hU : IsOpen U)
+    {f : E → ℂ} (hf : ContDiffOn ℝ ∞ f U)
+    (hT : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y) (v : E)
+    {φ : 𝓓(Ω, ℝ)} (hφU : tsupport φ ⊆ U) :
+    (∂_{v} T) φ = ∫ y, φ y • fderiv ℝ f y v := by
   have hdf : ContDiffOn ℝ ∞ (fun y ↦ fderiv ℝ f y v) U :=
     (hf.fderiv_of_isOpen hU (le_refl ∞)).clm_apply contDiffOn_const
-  refine ⟨fun y ↦ fderiv ℝ f y v, hdf, fun φ hφU ↦ ?_⟩
   obtain ⟨L, hL⟩ := (φ.contDiff.of_le (m := 1) (by simp)).lipschitzWith_of_hasCompactSupport
     φ.hasCompactSupport one_ne_zero
   let dφ : 𝓓(Ω, ℝ) := ∂_{v} φ
@@ -232,17 +234,12 @@ theorem HasSmoothRepOn.lineDerivOp {T : 𝓓'(Ω, ℂ)} {U : Set E} (hU : IsOpen
       ((p.contDiff.comp_contDiffOn hf).of_le (by simp)) hL φ.hasCompactSupport hφU v, neg_neg]
   exact Complex.ext (hpart reCLM) (hpart imCLM)
 
-/-- Directional differentiation along `v` preserves local smoothness near `x`. -/
-theorem IsSmoothNear.lineDerivOp {T : 𝓓'(Ω, ℂ)} {x : E} (h : T.IsSmoothNear x) (v : E) :
-    (∂_{v} T).IsSmoothNear x :=
-  let ⟨U, hUo, hUΩ, hxU, hrep⟩ := h; ⟨U, hUo, hUΩ, hxU, hrep.lineDerivOp hUo v⟩
-
 /-- Directional differentiation does not enlarge `singularSupport`:
 `singsupp(∂_{v} T) ⊆ singsupp(T)`. -/
 theorem singularSupport_lineDerivOp_subset (T : 𝓓'(Ω, ℂ)) (v : E) :
-    (∂_{v} T).singularSupport ⊆ T.singularSupport := fun _ h ↦ by
-  rw [mem_singularSupport_iff_not_isSmoothNear] at h ⊢
-  exact ⟨h.1, fun hs ↦ h.2 (hs.lineDerivOp v)⟩
+    (∂_{v} T).singularSupport ⊆ T.singularSupport := by
+  rw [← fst_image_waveFrontSet, ← fst_image_waveFrontSet]
+  exact image_mono (waveFrontSet_lineDerivOp_subset T v)
 
 /-- Iterated directional differentiation does not enlarge `singularSupport`:
 `singsupp(∂^{v} T) ⊆ singsupp(T)`. -/
@@ -594,20 +591,20 @@ private theorem bootstrap_constDiffOp_localFourier {Ω : Opens E} {ι : Type*} {
                 gcongr; linarith [norm_nonneg η]
             _ = P_J * C_ih * (1 + ‖η‖) ^ (M₀ + m) := by rw [← pow_add, add_comm m M₀]
         choose B_J hB_J0 hB_J using fun J : Finset.univ.filter
-          (fun J : Finset (Fin (k i)) ↦ J.Nonempty) ↦ hJ_b J.1 J.2
+          (fun J : Finset (Fin (k i)) ↦ J.Nonempty) ↦ hJ_b J.val J.property
         refine ⟨∑ J, B_J J, Finset.sum_nonneg fun J _ ↦ hB_J0 J, fun η hη ↦ ?_⟩
         rw [Finset.sum_mul]
         refine ((mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_)
         rw [Finset.mul_sum, ← Finset.sum_attach, Finset.univ_eq_attach]
         exact Finset.sum_le_sum fun J _ ↦ hB_J J η hη
-      choose B_i hB_i0 hB_i using fun i : s ↦ h_inner i.1 i.2
-      refine ⟨∑ i : s, ‖c i.1‖ * B_i i, Finset.sum_nonneg fun i _ ↦
+      choose B_i hB_i0 hB_i using fun i : s ↦ h_inner i.val i.property
+      refine ⟨∑ i : s, ‖c i.val‖ * B_i i, Finset.sum_nonneg fun i _ ↦
         mul_nonneg (norm_nonneg _) (hB_i0 i), fun η hη ↦ ?_⟩
       rw [Finset.sum_mul]
       refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_
       rw [Finset.mul_sum, ← Finset.sum_attach s, Finset.univ_eq_attach]
       refine Finset.sum_le_sum fun i _ ↦ ?_
-      rw [norm_mul, ← mul_assoc, mul_comm ((1 + ‖η‖) ^ (d + 1)), mul_assoc, mul_assoc (‖c i.1‖)]
+      rw [norm_mul, ← mul_assoc, mul_comm ((1 + ‖η‖) ^ (d + 1)), mul_assoc, mul_assoc (‖c i.val‖)]
       exact mul_le_mul_of_nonneg_left (hB_i i η hη) (norm_nonneg _)
     obtain ⟨C_rem, hC_rem0, hC_rem⟩ := hrem
     obtain ⟨B_PT, hB_PT⟩ := hPT_decay φ (hφK.trans hKU) (d + 1)
@@ -657,8 +654,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem waveFrontSet_constDiffOp_subset {ι : Type*} {k : ι → ℕ} (s : Finset ι)
     (v : ∀ i, Fin (k i) → E) (c : ι → ℂ) (T : 𝓓'(Ω, ℂ)) :
     (constDiffOp s v c T).waveFrontSet ⊆ T.waveFrontSet :=
-  (waveFrontSet_sum_subset s _).trans <| iUnion₂_subset fun i _ ↦
-    (waveFrontSet_smul_subset (c i) _).trans (waveFrontSet_iteratedLineDerivOp_subset T (v i))
+  waveFrontSet_sum_smul_iteratedLineDerivOp_subset s c v T
 
 /-- **Hörmander's Microlocal Elliptic Regularity Theorem for Constant-Coefficient Differential
 Operators.** If `∀ i ∈ s, k i ≤ m`, then `WF(T) ⊆ WF(P(D) T) ∪ Char_m(P, Ω)`. -/
@@ -681,13 +677,12 @@ theorem waveFrontSet_subset_constDiffOp_union_charSet {ι : Type*} {k : ι → �
   obtain ⟨M₀, hM₀⟩ := exists_uniform_order_localFourier T (K := ⟨Kset, hK_cpt⟩)
     (hK_U.trans (hU_sub.trans inter_subset_right))
   obtain ⟨φ, hφ_supp, hφx₀⟩ := TestFunction.exists_tsupport_subset_apply_eq (n := ⊤)
-    (inter_mem (isOpen_interior.mem_nhds (hx₀_K rfl)) (Ω.isOpen.mem_nhds hx₀))
-    inter_subset_right (1 : ℂ)
+    (isOpen_interior.mem_nhds (hx₀_K rfl)) hx₀ (1 : ℂ)
   refine hT_ns (isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx₀], Γ, hΓ_open, hξ₀_Γ, hΓ_cone,
     fun N ↦ ?_⟩)
   obtain ⟨C, _, hC⟩ := bootstrap_constDiffOp_localFourier hm
     (hK_U.trans (hU_sub.trans inter_subset_left)) hΓ_sub hc₀_pos hp_lower hPT_decay hM₀
-    (N + M₀) ((hφ_supp.trans inter_subset_left).trans interior_subset)
+    (N + M₀) (hφ_supp.trans interior_subset)
   refine ⟨C, fun η hη ↦ ?_⟩
   have hbound := hC η hη; rw [pow_add, mul_right_comm] at hbound
   exact le_of_mul_le_mul_right hbound (by positivity)
@@ -712,26 +707,21 @@ theorem singularSupport_constDiffOp_eq {ι : Type*} {k : ι → ℕ} {m : ℕ}
     (constDiffOp s v c T).singularSupport = T.singularSupport := by
   rw [← fst_image_waveFrontSet, ← fst_image_waveFrontSet, waveFrontSet_constDiffOp_eq hm hell T]
 
-/-- If `P(D)` is elliptic of order `m` and `P(D) T` is smooth near `x`, then `T` is smooth near
-`x`. -/
-theorem IsSmoothNear.of_constDiffOp {ι : Type*} {k : ι → ℕ} {m : ℕ}
-    {s : Finset ι} {v : ∀ i, Fin (k i) → E} {c : ι → ℂ} (hm : ∀ i ∈ s, k i ≤ m)
-    (hell : IsConstDiffElliptic m s v c) {T : 𝓓'(Ω, ℂ)} {x : E}
-    (hPT : (constDiffOp s v c T).IsSmoothNear x) : T.IsSmoothNear x := by
-  have hxΩ : x ∈ Ω := let ⟨_, _, hUΩ, hxU, _⟩ := hPT; hUΩ hxU
-  by_contra hns
-  have hx_mem : x ∈ T.singularSupport := mem_singularSupport_iff_not_isSmoothNear.2 ⟨hxΩ, hns⟩
-  rw [← singularSupport_constDiffOp_eq hm hell T] at hx_mem
-  exact (mem_singularSupport_iff_not_isSmoothNear.1 hx_mem).2 hPT
-
-/-- If `P(D)` is elliptic of order `m` and `P(D) T` admits a smooth representation on an open
-subset `U ⊆ Ω`, then `T` is smooth near every point of `U`. -/
-theorem IsSmoothNear.of_hasSmoothRepOn_constDiffOp {ι : Type*} {k : ι → ℕ} {m : ℕ}
+/-- If `P(D)` is elliptic of order `m` and `P(D) T` is represented by a `C^∞` function `g` on an
+open subset `U ⊆ Ω`, then `T` is represented by a `C^∞` function `f` on `U`. -/
+theorem exists_contDiffOn_apply_eq_integral_of_constDiffOp {ι : Type*} {k : ι → ℕ} {m : ℕ}
     {s : Finset ι} {v : ∀ i, Fin (k i) → E} {c : ι → ℂ} (hm : ∀ i ∈ s, k i ≤ m)
     (hell : IsConstDiffElliptic m s v c) {T : 𝓓'(Ω, ℂ)} {U : Set E} (hUo : IsOpen U)
-    (hUΩ : U ⊆ Ω) (hrep : (constDiffOp s v c T).HasSmoothRepOn U) {x : E} (hxU : x ∈ U) :
-    T.IsSmoothNear x :=
-  IsSmoothNear.of_constDiffOp hm hell ⟨U, hUo, hUΩ, hxU, hrep⟩
+    (hUΩ : U ⊆ Ω) {g : E → ℂ} (hg : ContDiffOn ℝ ∞ g U)
+    (hrep : ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → constDiffOp s v c T φ = ∫ y, φ y • g y) :
+    ∃ f : E → ℂ, ContDiffOn ℝ ∞ f U ∧
+      ∀ φ : 𝓓(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ y, φ y • f y := by
+  have hU_sub : U ⊆ (Ω : Set E) \ T.singularSupport := fun x hx ↦ by
+    refine ⟨hUΩ hx, ?_⟩
+    rw [← singularSupport_constDiffOp_eq hm hell T, notMem_singularSupport_iff (hUΩ hx)]
+    exact ⟨U, hUo, hx, g, hg, hrep⟩
+  obtain ⟨f, hf, hT⟩ := exists_contDiffOn_apply_eq_integral T
+  exact ⟨f, hf.mono hU_sub, fun φ hφ ↦ hT φ (hφ.trans hU_sub)⟩
 end RegularityTheorem
 end ConstDiffElliptic
 

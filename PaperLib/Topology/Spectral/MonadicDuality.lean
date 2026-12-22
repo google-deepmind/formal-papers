@@ -49,6 +49,11 @@ and negative models on Halmos functional algebras $2^{2^2}$, $2^2$, and $\mathca
   `BoolProperFilter.exists_nontrivial_isEmpty_equiv_isMonadicUVMap`,
   `BoolProperFilter.exists_nontrivial_isUVMap_comap_not_isMonadicUVMap`: concrete nontrivial
   spectrum models and non-examples.
+
+## References
+
+* Joseph McDonald, *Monadic and cylindric expansions of bounded implication algebras*,
+  arXiv:2606.03400 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -628,7 +633,7 @@ theorem exists_nontrivial_not_isMonadicUVRel_fin2 :
           (∃ U : Set (BoolProperFilter (Set (Fin 2))), IsCoReg U ∧ ¬ IsCoReg (S.image U)) ∧
           ¬ IsMonadicUVRel S := by
   let hUniv : (Set.univ : Set (Fin 2)) ≠ ⊥ := (Set.univ_nonempty (α := Fin 2)).ne_empty
-  let hZero : ({(0 : Fin 2)} : Set (Fin 2)) ≠ ⊥ := Set.singleton_ne_empty (0 : Fin 2)
+  let hZero : ({(0 : Fin 2)} : Set (Fin 2)) ≠ ⊥ := (Set.singleton_nonempty (0 : Fin 2)).ne_empty
   let Ftop := principal hUniv
   let F0 := principal hZero
   let S : SetRel (BoolProperFilter (Set (Fin 2))) (BoolProperFilter (Set (Fin 2))) :=

@@ -16,6 +16,11 @@ monotonicity, and the uniform-dithering Massey–Bobkov–Rioul lattice entropy 
 - `HasMaximalLatticeSpan.map_sum_range_iid`, `shannonEntropy_le_shannonEntropy_conv`,
   `sum_mul_shannonEntropy_cond_le`, `diffEntropy_conv_uniformCenteredMeasure`,
   `toReal_shannonEntropy_add_log_le`, `toReal_shannonEntropy_add_log_lt`.
+
+## References
+
+* Lampros Gavalakis, Ioannis Kontoyiannis, *Entropy and the Discrete Central Limit Theorem*,
+  arXiv:2106.00514 (2021) (source licensed under CC0 1.0).
 -/
 @[expose] public section
 noncomputable section
@@ -315,7 +320,7 @@ theorem HasMaximalLatticeSpan.map_sum_range_iid {Ω : Type*} [MeasurableSpace Ω
         (Set.countable_range _).measurableSet).1 ((hident i).map_eq.symm ▸ hae)
     set L_n := Set.range (fun k : ℤ ↦ (n : ℝ) * a + (k : ℝ) * h)
     rw [ae_map_iff (p := (· ∈ L_n)) hS_aem (Set.countable_range _).measurableSet]
-    filter_upwards [hall] with ω hω; choose k hk using fun i : Finset.range n ↦ hω i.1 i.2
+    filter_upwards [hall] with ω hω; choose k hk using fun i : Finset.range n ↦ hω i.val i.property
     refine ⟨∑ i : Finset.range n, k i, ?_⟩
     rw [← Finset.sum_coe_sort (Finset.range n), Finset.sum_congr rfl fun i _ ↦ (hk i).symm,
       Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_coe,
@@ -575,44 +580,44 @@ theorem shannonEntropy_le_shannonEntropy_conv {μ ν : Measure ℝ} [IsProbabili
     [IsProbabilityMeasure ν] (hν : ∃ S : Set ℝ, S.Countable ∧ ∀ᵐ y ∂ν, y ∈ S) :
     shannonEntropy μ ≤ shannonEntropy (μ ∗ ν) := by
   obtain ⟨S, hS_cnt, hS_ae⟩ := hν; have _ : Countable S := hS_cnt.to_subtype
-  have hν_decomp : ν = Measure.sum (fun y : S ↦ ν {y.1} • Measure.dirac y.1) :=
+  have hν_decomp : ν = Measure.sum (fun y : S ↦ ν {y.val} • Measure.dirac y.val) :=
     ProbabilityTheory.measure_eq_sum_dirac_of_ae_mem_range_injective Subtype.val_injective
       (by simpa using hS_ae)
-  have hp1 : HasSum (fun y : S ↦ ν.real {y.1}) 1 := by
+  have hp1 : HasSum (fun y : S ↦ ν.real {y.val}) 1 := by
     have hu := congrArg (fun ρ : Measure ℝ ↦ ρ Set.univ) hν_decomp
     simp only [measure_univ, Measure.sum_apply_of_countable, smul_apply, smul_eq_mul,
       Measure.dirac_apply_of_mem (Set.mem_univ _), mul_one] at hu
     simpa only [Measure.real, ENNReal.toReal_one] using
       ProbabilityTheory.hasSum_toReal_of_tsum_eq (fun _ ↦ measure_ne_top ν _) ENNReal.one_ne_top
         hu.symm
-  have hconv_real (z : ℝ) : HasSum (fun y : S ↦ ν.real {y.1} * μ.real {z - y.1})
+  have hconv_real (z : ℝ) : HasSum (fun y : S ↦ ν.real {y.val} * μ.real {z - y.val})
       ((μ ∗ ν).real {z}) := by
-    have hconv_z : (μ ∗ ν) {z} = ∑' y : S, ν {y.1} * μ {z - y.1} := by
+    have hconv_z : (μ ∗ ν) {z} = ∑' y : S, ν {y.val} * μ {z - y.val} := by
       rw [Measure.conv_comm μ ν, ← lintegral_indicator_one (measurableSet_singleton z),
         Measure.lintegral_conv (f := ({z} : Set ℝ).indicator 1)
           (measurable_one.indicator (measurableSet_singleton z))]
       conv_lhs => rw [hν_decomp]
       rw [lintegral_sum_measure]; refine tsum_congr fun y ↦ ?_
       rw [lintegral_smul_measure, lintegral_dirac]; congr 1
-      rw [← lintegral_indicator_one (measurableSet_singleton (z - y.1))]
-      refine lintegral_congr fun x ↦ ?_; by_cases hx : y.1 + x = z
-      · simp [show x = z - y.1 by linarith]
-      · simp [hx, show x ≠ z - y.1 from fun h ↦ hx (by linarith)]
+      rw [← lintegral_indicator_one (measurableSet_singleton (z - y.val))]
+      refine lintegral_congr fun x ↦ ?_; by_cases hx : y.val + x = z
+      · simp [show x = z - y.val by linarith]
+      · simp [hx, show x ≠ z - y.val from fun h ↦ hx (by linarith)]
     exact (ProbabilityTheory.hasSum_toReal_of_tsum_eq
       (fun _ ↦ ENNReal.mul_ne_top (measure_ne_top ν _) (measure_ne_top μ _))
       (measure_ne_top (μ ∗ ν) {z}) hconv_z.symm).congr_fun fun _ ↦ by
         simp [Measure.real, ENNReal.toReal_mul]
   calc shannonEntropy μ
-      = ∑' y : S, ENNReal.ofReal (ν.real {y.1}) *
-          (∑' z : ℝ, ENNReal.ofReal (Real.negMulLog (μ.real {z - y.1}))) := by
+      = ∑' y : S, ENNReal.ofReal (ν.real {y.val}) *
+          (∑' z : ℝ, ENNReal.ofReal (Real.negMulLog (μ.real {z - y.val}))) := by
         conv_lhs => rw [← one_mul (shannonEntropy μ), ← ENNReal.ofReal_one, ← hp1.tsum_eq,
           ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ measureReal_nonneg) hp1.summable,
           ← ENNReal.tsum_mul_right]
         refine tsum_congr fun y ↦ congrArg _ ?_; rw [shannonEntropy_def]
-        exact ((Equiv.subRight y.1).tsum_eq
+        exact ((Equiv.subRight y.val).tsum_eq
           (fun x ↦ ENNReal.ofReal (Real.negMulLog (μ.real {x})))).symm
-    _ = ∑' z : ℝ, ∑' y : S, ENNReal.ofReal (ν.real {y.1}) *
-          ENNReal.ofReal (Real.negMulLog (μ.real {z - y.1})) := by
+    _ = ∑' z : ℝ, ∑' y : S, ENNReal.ofReal (ν.real {y.val}) *
+          ENNReal.ofReal (Real.negMulLog (μ.real {z - y.val})) := by
         simp_rw [← ENNReal.tsum_mul_left]; exact tsum_comm
     _ ≤ shannonEntropy (μ ∗ ν) := tsum_le_tsum fun z ↦
         tsum_ofReal_mul_negMulLog_le (fun _ ↦ measureReal_nonneg) hp1

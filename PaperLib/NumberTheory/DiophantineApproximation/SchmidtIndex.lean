@@ -4,29 +4,38 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import TauCeti.NumberTheory.DiophantineApproximation.Roth.IndexEstimate
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.NumberTheory.Height.MvPolynomial
 public import TauCeti.RingTheory.MvPolynomial.FormIndex.Dehomogenize
 public import TauCeti.RingTheory.MvPolynomial.FormIndex.Hyperplane
-public import TauCeti.RingTheory.MvPolynomial.FormIndex.Specialization
-public import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Grid
 
+import TauCeti.Algebra.Order.BigOperators.Fin
+import TauCeti.NumberTheory.DiophantineApproximation.Roth.IndexEstimate
 import TauCeti.NumberTheory.Height.Basic
 import TauCeti.NumberTheory.Height.NumberField
-import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
+import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Grid
 import TauCeti.RingTheory.MvPolynomial.HasseDeriv.Taylor
 
 /-!
 # Roth's Lemma for Linear Forms (`formIndex`)
 
-This file proves the multihomogeneous Roth's lemma for `MvPolynomial.formIndex` over a number
-field `K`, reducing `formIndex d M P` to `TauCeti.weightedIndex_le_of_logHeight_le` via:
+This file proves Roth's lemma for `MvPolynomial.formIndex` over a number field `K`, reducing
+`formIndex d M P` to `TauCeti.weightedIndex_le_of_logHeight_le` via:
 
 1. `formIndex_le_formIndex_hasseDeriv_add`: Hasse derivative drop bound for `formIndex`.
 2. `formIndex_le_weightedIndex_of_map_form`: monotonicity of `formIndex` under affine linear-form
    specialization to univariate factors `X h - C (β h)`.
-3. `exists_ne_mul_logHeight₁_div_ge`: pigeonhole coordinate-ratio height lower bound.
-4. `formIndex_le_of_logHeight_le`: two-step finite-grid specialization avoiding the at-most-one
+3. `formIndex_le_of_logHeight_le`: two-step finite-grid specialization avoiding the at-most-one
    bad integer per block, followed by `TauCeti.weightedIndex_le_of_logHeight_le`.
+
+## References
+
+* E. Bombieri and W. Gubler, *Heights in Diophantine Geometry*, Cambridge University Press (2006).
+* K. F. Roth, *Rational approximations to algebraic numbers*, Mathematika 2 (1955), 1–20,
+  doi:10.1112/s0025579300000644.
+* W. M. Schmidt, *Norm form equations*, Ann. of Math. 96 (1972), 526–551, doi:10.2307/1970824.
+* W. M. Schmidt, *Diophantine Approximation*, Lecture Notes in Mathematics 785, Springer (1980),
+  doi:10.1007/bfb0087376.
 -/
 
 public section
@@ -141,7 +150,7 @@ theorem formIndex_le_formIndex_hasseDeriv_add {K κ ι : Type*} [Field K]
               have : ∑ i : ι, x.1 (h, i) ≤ ∑ i : ι, e (h, i) :=
                 sum_le_sum fun i _ ↦ by
                   have := DFunLike.congr_fun hadd (h, i)
-                  simp only [Finsupp.add_apply] at this
+                  simp only [add_apply] at this
                   omega
               omega
             have hmem1 := hasseDeriv_pow_mem_ideal_span (Lf h) (j h) x.1
@@ -155,7 +164,7 @@ theorem formIndex_le_formIndex_hasseDeriv_add {K κ ι : Type*} [Field K]
               have : ∑ i : ι, x.2 (h', i) ≤ ∑ i : ι, e (h', i) :=
                 sum_le_sum fun i _ ↦ by
                   have := DFunLike.congr_fun hadd (h', i)
-                  simp only [Finsupp.add_apply] at this
+                  simp only [add_apply] at this
                   omega
               omega
             have hprod_dvd : (∏ h' ∈ s, Lf h' ^ (j h' - ∑ i : ι, e (h', i))) ∣
@@ -191,7 +200,7 @@ theorem formIndex_le_formIndex_hasseDeriv_add {K κ ι : Type*} [Field K]
         refine tsub_le_tsub_left (sum_le_sum fun h _ ↦ ENNReal.div_le_div_right ?_ _) t
         exact_mod_cast sum_le_sum fun i _ ↦ by
           have := DFunLike.congr_fun hadd (h, i)
-          simp only [Finsupp.add_apply] at this
+          simp only [add_apply] at this
           omega
       exact Ideal.mul_mem_left _ _ (formIdeal_antitone d M hle (hx p.2))
   rw [formIndex_def]
@@ -260,99 +269,10 @@ theorem formIndex_le_weightedIndex_of_map_form {K κ ι : Type*} [Field K]
     rw [smul_eq_mul, map_mul, weightedIndex_mul]
     exact hx.trans le_add_self
 
-/-- Pigeonhole coordinate ratio: for `n ≥ 2` and `v : Fin n → K` with `v a ≠ 0`, some `b ≠ a`
-satisfies `(n - 1) * logHeight₁ (v b / v a) ≥ logHeight v`. -/
-lemma exists_ne_mul_logHeight₁_div_ge {K : Type*} [Field K] [NumberField K]
-    {n : ℕ} (hn : 2 ≤ n) (v : Fin n → K) {a : Fin n} (ha : v a ≠ 0) :
-    ∃ b : Fin n, b ≠ a ∧
-      Height.logHeight v ≤ ((n - 1 : ℕ) : ℝ) * Height.logHeight₁ (v b / v a) := by
-  classical
-  let u : Fin n → K := fun i ↦ v i / v a
-  have hu_eq : Height.mulHeight u = Height.mulHeight v := by
-    have : u = (v a)⁻¹ • v := by ext i; simp [u, div_eq_inv_mul]
-    rw [this]
-    exact Height.mulHeight_smul_eq_mulHeight v (inv_ne_zero ha)
-  have hu_a : u a = 1 := div_self ha
-  have hmax_le (w : AbsoluteValue K ℝ) :
-      (⨆ i : Fin n, w (u i)) ≤ ∏ b ∈ univ.erase a, max (w (u b)) 1 := by
-    refine Real.iSup_le (fun i ↦ ?_) (prod_nonneg fun _ _ ↦ zero_le_one.trans (le_max_right _ _))
-    by_cases hi : i = a
-    · rw [hi, hu_a, map_one]
-      simpa using prod_le_prod₀ (s := univ.erase a) (fun _ _ ↦ zero_le_one)
-        fun b _ ↦ le_max_right (w (u b)) 1
-    · have hmem : i ∈ univ.erase a := mem_erase.mpr ⟨hi, mem_univ i⟩
-      have h1 : (1 : ℝ) ≤ ∏ b ∈ (univ.erase a).erase i, max (w (u b)) 1 := by
-        simpa using prod_le_prod₀ (s := (univ.erase a).erase i) (fun _ _ ↦ zero_le_one)
-          fun b _ ↦ le_max_right (w (u b)) 1
-      calc w (u i) ≤ max (w (u i)) 1 := le_max_left _ _
-        _ = max (w (u i)) 1 * 1 := (mul_one _).symm
-        _ ≤ max (w (u i)) 1 * ∏ b ∈ (univ.erase a).erase i, max (w (u b)) 1 :=
-            mul_le_mul_of_nonneg_left h1 (zero_le_one.trans (le_max_right _ _))
-        _ = ∏ b ∈ univ.erase a, max (w (u b)) 1 :=
-            mul_prod_erase (univ.erase a) (fun b ↦ max (w (u b)) 1) hmem
-  have hmul_le : Height.mulHeight u ≤ ∏ b ∈ univ.erase a, Height.mulHeight₁ (u b) := by
-    have hu0 : u ≠ 0 := Function.ne_iff.mpr ⟨a, by simp [hu_a]⟩
-    rw [NumberField.mulHeight_eq hu0]
-    have hprod_inf :
-        ∏ w : NumberField.InfinitePlace K, (⨆ i : Fin n, w (u i)) ^ w.mult ≤
-          ∏ w : NumberField.InfinitePlace K,
-            (∏ b ∈ univ.erase a, max (w (u b)) 1) ^ w.mult :=
-      prod_le_prod₀ (fun w _ ↦ pow_nonneg (Real.iSup_nonneg fun _ ↦ apply_nonneg _ _) _)
-        fun w _ ↦ pow_le_pow_left₀ (Real.iSup_nonneg fun _ ↦ apply_nonneg _ _) (hmax_le w.1) _
-    have hprod_fin :
-        (∏ᶠ w : NumberField.FinitePlace K, ⨆ i : Fin n, w (u i)) ≤
-          ∏ᶠ w : NumberField.FinitePlace K, ∏ b ∈ univ.erase a, max (w (u b)) 1 := by
-      have hsupp_l : Function.HasFiniteMulSupport
-          (fun w : NumberField.FinitePlace K ↦ ⨆ i : Fin n, w (u i)) :=
-        NumberField.FinitePlace.hasFiniteMulSupport_iSup hu0
-      have hsupp_r : Function.HasFiniteMulSupport
-          (fun w : NumberField.FinitePlace K ↦ ∏ b ∈ univ.erase a, max (w (u b)) 1) :=
-        Function.HasFiniteMulSupport.prod (fun b ↦
-          NumberField.FinitePlace.hasFiniteMulSupport_max_one (u b)) _
-      exact finprod_le_finprod₀ hsupp_l (fun _ ↦ Real.iSup_nonneg fun _ ↦ apply_nonneg _ _)
-        hsupp_r fun w ↦ hmax_le w.1
-    calc (∏ w : NumberField.InfinitePlace K, (⨆ i : Fin n, w (u i)) ^ w.mult) *
-            ∏ᶠ w : NumberField.FinitePlace K, ⨆ i : Fin n, w (u i)
-        ≤ (∏ w : NumberField.InfinitePlace K,
-              (∏ b ∈ univ.erase a, max (w (u b)) 1) ^ w.mult) *
-            ∏ᶠ w : NumberField.FinitePlace K, ∏ b ∈ univ.erase a, max (w (u b)) 1 :=
-          mul_le_mul hprod_inf hprod_fin
-            (finprod_nonneg fun _ ↦ Real.iSup_nonneg fun _ ↦ apply_nonneg _ _)
-            (prod_nonneg fun _ _ ↦ pow_nonneg
-              (prod_nonneg fun _ _ ↦ zero_le_one.trans (le_max_right _ _)) _)
-      _ = ∏ b ∈ univ.erase a, Height.mulHeight₁ (u b) := by
-          have hinf_eq : ∏ w : NumberField.InfinitePlace K,
-              (∏ b ∈ univ.erase a, max (w (u b)) 1) ^ w.mult =
-              ∏ b ∈ univ.erase a, ∏ w : NumberField.InfinitePlace K,
-                max (w (u b)) 1 ^ w.mult := by
-            simp_rw [← Finset.prod_pow]
-            exact Finset.prod_comm
-          rw [hinf_eq, finprod_prod_comm _ _ (fun b _ ↦
-            NumberField.FinitePlace.hasFiniteMulSupport_max_one (u b)), ← prod_mul_distrib]
-          refine prod_congr rfl fun b _ ↦ (NumberField.mulHeight₁_eq (u b)).symm
-  have hlog_le : Height.logHeight v ≤ ∑ b ∈ univ.erase a, Height.logHeight₁ (u b) := by
-    rw [Height.logHeight_eq_log_mulHeight, ← hu_eq]
-    calc Real.log (Height.mulHeight u)
-        ≤ Real.log (∏ b ∈ univ.erase a, Height.mulHeight₁ (u b)) :=
-          Real.log_le_log (Height.mulHeight_pos u) hmul_le
-      _ = ∑ b ∈ univ.erase a, Height.logHeight₁ (u b) := by
-          rw [Real.log_prod (fun b _ ↦ (Height.mulHeight₁_pos (u b)).ne')]
-          simp_rw [Height.logHeight₁_eq_log_mulHeight₁]
-  have hne : (univ.erase a).Nonempty := by
-    rw [← card_pos, card_erase_of_mem (mem_univ a), card_univ, Fintype.card_fin]
-    omega
-  obtain ⟨b, hb, hmax⟩ := exists_max_image (univ.erase a) (fun b ↦ Height.logHeight₁ (u b)) hne
-  refine ⟨b, (mem_erase.mp hb).1, ?_⟩
-  calc Height.logHeight v
-      ≤ ∑ c ∈ univ.erase a, Height.logHeight₁ (u c) := hlog_le
-    _ ≤ ∑ _c ∈ univ.erase a, Height.logHeight₁ (u b) := sum_le_sum hmax
-    _ = ((n - 1 : ℕ) : ℝ) * Height.logHeight₁ (v b / v a) := by
-        rw [sum_const, card_erase_of_mem (mem_univ a), card_univ, Fintype.card_fin, nsmul_eq_mul]
-
 /-- Bound the logarithmic height of `φ (hasseDeriv I P)` where `φ` substitutes nonnegative integers
 `≤ B` for every variable `X (h, i)` with `i ≠ a h`, and keeps `X (h, a h) ↦ X h`. -/
 private lemma logHeight_specialize_hasseDeriv_le {K : Type*} [Field K] [NumberField K]
-    {m n : ℕ} {d : Fin m → ℕ} {P : MvPolynomial (Fin m × Fin n) K} (hP : P ≠ 0)
+    {m n : ℕ} {d : Fin m → ℕ} {P : MvPolynomial (Fin m × Fin n) K}
     (hdeg : ∀ h i, P.degreeOf (h, i) ≤ d h) (a : Fin m → Fin n)
     (I : Fin m × Fin n →₀ ℕ) (u : Fin m → Fin n → ℕ) {B : ℕ} (hB : 1 ≤ B)
     (hu : ∀ h i, u h i ≤ B) :
@@ -439,7 +359,7 @@ private lemma logHeight_specialize_hasseDeriv_le {K : Type*} [Field K] [NumberFi
         mul_one]
     conv_lhs => rw [show Q = φ (hasseDeriv I P) from rfl, hD]
     rw [map_sum, coeff_sum]
-    simp_rw [hφ_mon, coeff_monomial]
+    simp_rw [hφ_mon, coeff_monomial, eq_comm (a := ν)]
     rw [sum_filter]
   have hwt_le (μ : Fin m × Fin n →₀ ℕ) (hμ : μ ∈ box) : wt μ ≤ B ^ (n * R) := by
     rw [mem_image] at hμ
@@ -458,34 +378,28 @@ private lemma logHeight_specialize_hasseDeriv_le {K : Type*} [Field K] [NumberFi
                 sum_le_sum fun h _ ↦ sum_le_sum fun i _ ↦
                   Nat.lt_succ_iff.mp (mem_range.mp (hf (h, i)))
             _ = n * R := by simp [R, mul_sum]
-  have hP_vec : (fun μ : box ↦ P.coeff μ.1) ≠ 0 := by
-    intro h0
-    apply hP
-    ext μ
-    by_cases hμ : μ ∈ box
-    · exact congrFun h0 ⟨μ, hμ⟩
-    · exact notMem_support_iff.mp fun hs ↦ hμ (hP_supp hs)
   have hQ_mul : Q.mulHeight ≤ ((4 * (B : ℝ)) ^ (n * R)) ^ (finrank ℚ K) * P.mulHeight := by
     rw [MvPolynomial.mulHeight_eq_support, MvPolynomial.mulHeight_eq_coeff P box hP_supp,
       ← NumberField.totalWeight_eq_finrank]
     have hC1 : (1 : ℝ) ≤ (4 * (B : ℝ)) ^ (n * R) :=
       one_le_pow₀ (by linarith [show (1 : ℝ) ≤ B by exact_mod_cast hB])
-    refine (Height.mulHeight_le_of_forall_iSup_le hP_vec (fun ν : Q.support ↦ Q.coeff ν.1)
-      hC1 (p := 1) ?_ ?_).trans_eq (by rw [pow_one])
+    refine (Height.mulHeight_le_of_forall_iSup_le (fun μ : box ↦ P.coeff μ.val)
+      (fun ν : Q.support ↦ Q.coeff ν.val) hC1 (p := 1) ?_ ?_).trans_eq (by rw [pow_one])
     · intro v _
       simp only [pow_one]
       refine Real.iSup_le (fun ν ↦ ?_)
         (mul_nonneg (by positivity) (Real.iSup_nonneg fun _ ↦ v.nonneg _))
       rw [hQ_coeff]
-      calc v (∑ μ ∈ box with proj μ = ν.1, (hasseDeriv I P).coeff μ * ((wt μ : ℕ) : K))
-          ≤ ∑ μ ∈ box with proj μ = ν.1, v ((hasseDeriv I P).coeff μ * ((wt μ : ℕ) : K)) :=
+      calc v (∑ μ ∈ box with proj μ = ν.val, (hasseDeriv I P).coeff μ * ((wt μ : ℕ) : K))
+          ≤ ∑ μ ∈ box with proj μ = ν.val, v ((hasseDeriv I P).coeff μ * ((wt μ : ℕ) : K)) :=
             v.sum_le _ _
-        _ ≤ ∑ _μ ∈ box.filter (fun μ ↦ proj μ = ν.1),
-              (2 ^ (n * R) * (B : ℝ) ^ (n * R) * ⨆ e : box, v (P.coeff e.1)) := by
+        _ ≤ ∑ _μ ∈ box.filter (fun μ ↦ proj μ = ν.val),
+              (2 ^ (n * R) * (B : ℝ) ^ (n * R) * ⨆ e : box, v (P.coeff e.val)) := by
             refine sum_le_sum fun μ hμ ↦ ?_
             have hμbox : μ ∈ box := (mem_filter.mp hμ).1
             rw [map_mul]
-            have h1 : v ((hasseDeriv I P).coeff μ) ≤ 2 ^ (n * R) * ⨆ e : box, v (P.coeff e.1) := by
+            have h1 : v ((hasseDeriv I P).coeff μ) ≤
+                2 ^ (n * R) * ⨆ e : box, v (P.coeff e.val) := by
               have hstep := MvPolynomial.abv_coeff_hasseDeriv_le_of_degreeOf_le v
                 (r := fun p : Fin m × Fin n ↦ d p.1) (fun p ↦ hdeg p.1 p.2) I μ
               have hsum_r : ∑ p : Fin m × Fin n, d p.1 = n * R := by
@@ -494,7 +408,7 @@ private lemma logHeight_specialize_hasseDeriv_le {K : Type*} [Field K] [NumberFi
               rw [hsum_r] at hstep
               refine hstep.trans (mul_le_mul_of_nonneg_left ?_ (by positivity))
               by_cases hmem : μ + I ∈ box
-              · exact Finite.le_ciSup (fun e : box ↦ v (P.coeff e.1)) ⟨μ + I, hmem⟩
+              · exact Finite.le_ciSup (fun e : box ↦ v (P.coeff e.val)) ⟨μ + I, hmem⟩
               · rw [notMem_support_iff.mp fun hs ↦ hmem (hP_supp hs), map_zero]
                 exact Real.iSup_nonneg fun _ ↦ v.nonneg _
             have h2 : v ((wt μ : ℕ) : K) ≤ (B : ℝ) ^ (n * R) := by
@@ -502,16 +416,16 @@ private lemma logHeight_specialize_hasseDeriv_le {K : Type*} [Field K] [NumberFi
                   ≤ (wt μ : ℝ) := v.apply_nat_le_self _
                 _ ≤ (B : ℝ) ^ (n * R) := by exact_mod_cast hwt_le μ hμbox
             calc v ((hasseDeriv I P).coeff μ) * v ((wt μ : ℕ) : K)
-                ≤ (2 ^ (n * R) * ⨆ e : box, v (P.coeff e.1)) * (B : ℝ) ^ (n * R) :=
+                ≤ (2 ^ (n * R) * ⨆ e : box, v (P.coeff e.val)) * (B : ℝ) ^ (n * R) :=
                   mul_le_mul h1 h2 (v.nonneg _)
                     (mul_nonneg (by positivity) (Real.iSup_nonneg fun _ ↦ v.nonneg _))
-              _ = 2 ^ (n * R) * (B : ℝ) ^ (n * R) * ⨆ e : box, v (P.coeff e.1) := by ring
-        _ ≤ (4 * (B : ℝ)) ^ (n * R) * ⨆ e : box, v (P.coeff e.1) := by
+              _ = 2 ^ (n * R) * (B : ℝ) ^ (n * R) * ⨆ e : box, v (P.coeff e.val) := by ring
+        _ ≤ (4 * (B : ℝ)) ^ (n * R) * ⨆ e : box, v (P.coeff e.val) := by
             rw [sum_const, nsmul_eq_mul, ← mul_assoc]
             refine mul_le_mul_of_nonneg_right ?_ (Real.iSup_nonneg fun _ ↦ v.nonneg _)
-            have hc : (#(box.filter fun μ ↦ proj μ = ν.1) : ℝ) ≤ 2 ^ (n * R) := by
+            have hc : (#(box.filter fun μ ↦ proj μ = ν.val) : ℝ) ≤ 2 ^ (n * R) := by
               exact_mod_cast (card_filter_le _ _).trans hbox_card
-            calc (#(box.filter fun μ ↦ proj μ = ν.1) : ℝ) * (2 ^ (n * R) * (B : ℝ) ^ (n * R))
+            calc (#(box.filter fun μ ↦ proj μ = ν.val) : ℝ) * (2 ^ (n * R) * (B : ℝ) ^ (n * R))
                 ≤ 2 ^ (n * R) * (2 ^ (n * R) * (B : ℝ) ^ (n * R)) := by gcongr
               _ = (4 * (B : ℝ)) ^ (n * R) := by
                   rw [← mul_assoc, ← mul_pow, ← mul_pow]
@@ -521,14 +435,14 @@ private lemma logHeight_specialize_hasseDeriv_le {K : Type*} [Field K] [NumberFi
       have hna := Height.AdmissibleAbsValues.isNonarchimedean v hv
       refine Real.iSup_le (fun ν ↦ ?_) (Real.iSup_nonneg fun _ ↦ v.nonneg _)
       rw [hQ_coeff]
-      by_cases hne : (box.filter fun μ ↦ proj μ = ν.1).Nonempty
+      by_cases hne : (box.filter fun μ ↦ proj μ = ν.val).Nonempty
       · refine (hna.apply_sum_le_sup hne).trans (sup'_le hne _ fun μ _ ↦ ?_)
         rw [map_mul]
         refine (mul_le_of_le_one_right (v.nonneg _)
           (hna.apply_natCast_le_one (by simp) (by simp))).trans ?_
         refine (abv_coeff_hasseDeriv_le_of_isNonarchimedean hna I μ P).trans ?_
         by_cases hmem : μ + I ∈ box
-        · exact Finite.le_ciSup (fun e : box ↦ v (P.coeff e.1)) ⟨μ + I, hmem⟩
+        · exact Finite.le_ciSup (fun e : box ↦ v (P.coeff e.val)) ⟨μ + I, hmem⟩
         · rw [notMem_support_iff.mp fun hs ↦ hmem (hP_supp hs), map_zero]
           exact Real.iSup_nonneg fun _ ↦ v.nonneg _
       · rw [not_nonempty_iff_eq_empty.mp hne, sum_empty, map_zero]
@@ -571,10 +485,10 @@ private lemma sumAlgEquiv_monomial {K S₁ S₂ : Type*} [CommSemiring K]
     ext x
     cases x with
     | inl j =>
-      rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
+      rw [add_apply, Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
         Finsupp.mapDomain_of_notMem_range _ _ (by simp), add_zero, Finsupp.comapDomain_apply]
     | inr j =>
-      rw [Finsupp.add_apply, Finsupp.mapDomain_of_notMem_range _ _ (by simp),
+      rw [add_apply, Finsupp.mapDomain_of_notMem_range _ _ (by simp),
         Finsupp.mapDomain_apply_of_injective Sum.inr_injective, zero_add, Finsupp.comapDomain_apply]
   conv_lhs => rw [← hμ, ← sumAlgEquiv_symm_monomial]
   exact (sumAlgEquiv K S₁ S₂).apply_symm_apply _
@@ -739,7 +653,12 @@ theorem formIndex_le_of_logHeight_le {K : Type*} [Field K] [NumberField K]
   classical
   -- Step 1: Pick `a h` with `M h (a h) ≠ 0` and `b h ≠ a h` with large coordinate-ratio height.
   choose a ha using fun h ↦ Function.ne_iff.mp (hM h)
-  choose b hba hbH using fun h ↦ exists_ne_mul_logHeight₁_div_ge hn (M h) (ha h)
+  have : Nontrivial (Fin n) := ⟨⟨⟨0, by omega⟩, ⟨1, by omega⟩, by simp⟩⟩
+  have hdiv (h : Fin m) : ∃ b : Fin n, b ≠ a h ∧
+      Height.logHeight (M h) ≤ ((n - 1 : ℕ) : ℝ) * Height.logHeight₁ (M h b / M h (a h)) := by
+    simpa [Nat.card_fin, Nat.cast_sub (show 1 ≤ n by omega)] using
+      Height.exists_ne_logHeight_le_mul_logHeight₁_div (ha h)
+  choose b hba hbH using hdiv
   -- Step 2: Specialize variables in `V₁ = {p | p.2 ≠ a p.1 ∧ p.2 ≠ b p.1}` on `{0, ..., B}`.
   let S_V₁ : Set (Fin m × Fin n) := {p | p.2 ≠ a p.1 ∧ p.2 ≠ b p.1}
   let V₁ := S_V₁
@@ -757,11 +676,11 @@ theorem formIndex_le_of_logHeight_le {K : Type*} [Field K] [NumberField K]
     have h1 := degreeOf_rename_of_injective (p := P) e₁.injective (e₁.symm x)
     simpa [F₁] using h1
   obtain ⟨u₁K, I₁, hu₁K, hI₁, hQ₁_ne, hQ₁_deg⟩ := exists_partialEval_hasseDeriv_ne_zero hF₁
-    S₁ (fun q ↦ d q.1.1 / (B + 1)) fun q ↦ by
+    S₁ (fun q ↦ d q.val.1 / (B + 1)) fun q ↦ by
       rw [hS₁_card q, hF₁_deg]
-      have hq : e₁.symm (.inl q) = q.1 := Equiv.Set.sumCompl_apply_inl S_V₁ q
+      have hq : e₁.symm (.inl q) = q.val := Equiv.Set.sumCompl_apply_inl S_V₁ q
       rw [hq]
-      exact (hdeg q.1.1 q.1.2).trans_lt (hdiv_lt _)
+      exact (hdeg q.val.1 q.val.2).trans_lt (hdiv_lt _)
   have hu₁_ex (q : V₁) : ∃ k ∈ range (B + 1), (k : K) = u₁K q := mem_image.mp (hu₁K q)
   choose u₁ hu₁_mem hu₁_eq using hu₁_ex
   set Q₁ : MvPolynomial V₁c K :=
@@ -840,7 +759,7 @@ theorem formIndex_le_of_logHeight_le {K : Type*} [Field K] [NumberField K]
     omega
   -- Construct bijection `e₂ : V₁c ≃ Fin m ⊕ Fin m` sending `(h, b h) ↦ inl h`, `(h, a h) ↦ inr h`.
   let e₂ : V₁c ≃ Fin m ⊕ Fin m :=
-    { toFun := fun q ↦ if q.1.2 = b q.1.1 then Sum.inl q.1.1 else Sum.inr q.1.1
+    { toFun := fun q ↦ if q.val.2 = b q.val.1 then Sum.inl q.val.1 else Sum.inr q.val.1
       invFun := Sum.elim
         (fun h ↦ ⟨(h, b h), fun ⟨_, hb'⟩ ↦ hb' rfl⟩)
         (fun h ↦ ⟨(h, a h), fun ⟨ha', _⟩ ↦ ha' rfl⟩)
@@ -1027,7 +946,7 @@ theorem formIndex_le_of_logHeight_le {K : Type*} [Field K] [NumberField K]
   have hQ_logH : Q.logHeight ≤
       P.logHeight + (finrank ℚ K : ℝ) * (2 * n * d 0 * Real.log (4 * (B + 1))) := by
     rw [hQ_eq]
-    have h1 := logHeight_specialize_hasseDeriv_le hP hdeg a I u (B := B + 1) (by omega) hu_le
+    have h1 := logHeight_specialize_hasseDeriv_le hdeg a I u (B := B + 1) (by omega) hu_le
     have hlog0 : 0 ≤ Real.log (4 * ((B : ℝ) + 1)) :=
       Real.log_nonneg (by linarith [show (1 : ℝ) ≤ B by exact_mod_cast hB])
     push_cast at h1
@@ -1082,7 +1001,7 @@ theorem formIndex_le_of_logHeight_le {K : Type*} [Field K] [NumberField K]
         dsimp only [I]
         conv_lhs => rw [show (h, i) = e₁.symm (e₁ (h, i)) from (e₁.symm_apply_apply _).symm]
         exact Finsupp.mapDomain_apply_of_injective e₁.symm.injective _ _
-      rw [hIe, Finsupp.add_apply]
+      rw [hIe, add_apply]
       by_cases hia : i = a h
       · subst hia
         have hnot : (h, a h) ∉ S_V₁ := by simp [S_V₁]

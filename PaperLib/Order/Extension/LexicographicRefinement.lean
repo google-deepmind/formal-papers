@@ -21,6 +21,11 @@ witnesses on `ℕ × ℕ`.
 - `Order.RefinedRelList`: iterated lexicographic refinement of a finite list of binary relations,
   compatible with list concatenation and preserving reflexivity, transitivity, totality, and joint
   antisymmetry.
+
+## References
+
+* Jaime Cesar dos Santos Filho, *Regular orders for triangular fuzzy numbers and the Weak Law of
+  Trichotomy*, arXiv:2504.21001 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -403,7 +408,7 @@ refinement across `Fin rs.length`. -/
 theorem antisymmRel_refinedRelList_iff_forall_fin {rs : List (α → α → Prop)} {x y : α} :
     AntisymmRel (RefinedRelList rs) x y ↔ ∀ i : Fin rs.length, AntisymmRel rs[i] x y := by
   rw [antisymmRel_refinedRelList_iff, List.forall_mem_iff_forall_getElem]
-  exact ⟨fun h i ↦ h i.1 i.2, fun h i hi ↦ h ⟨i, hi⟩⟩
+  exact ⟨fun h i ↦ h i.val i.isLt, fun h i hi ↦ h ⟨i, hi⟩⟩
 
 /-- Index-wise characterization of the strict part of an iterated lexicographic refinement via the
 first index where the strict part holds after symmetric equivalence ties. -/
@@ -418,7 +423,7 @@ theorem strictPart_refinedRelList_iff {rs : List (α → α → Prop)} {x y : α
     rw [refinedRelList_cons, strictPart_refinedRel_iff, ih]
     refine ⟨?_, ?_⟩
     · rintro (hs | ⟨he, i, hsi, hji⟩)
-      · exact ⟨⟨0, Nat.zero_lt_succ _⟩, hs, fun j hj ↦ False.elim (Nat.not_lt_zero j.1 hj)⟩
+      · exact ⟨⟨0, Nat.zero_lt_succ _⟩, hs, fun j hj ↦ False.elim (Nat.not_lt_zero j.val hj)⟩
       · refine ⟨i.succ, hsi, fun j ↦ ?_⟩
         exact Fin.cases (fun _ ↦ he) (fun k hj ↦ hji k (Fin.succ_lt_succ_iff.mp hj)) j
     · rintro ⟨i, hsi, hji⟩

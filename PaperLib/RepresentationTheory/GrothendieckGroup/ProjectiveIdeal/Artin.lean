@@ -2,7 +2,7 @@ module
 
 public import PaperLib.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Basic
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.ExtEuler
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 
 import PaperLib.RepresentationTheory.GrothendieckGroup.ProjectiveIdeal.Induction
 import Mathlib.RepresentationTheory.Maschke
@@ -14,6 +14,7 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.EulerDuality
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Artin
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
 import TauCeti.RepresentationTheory.Induction.Artin.Modular
+import TauCeti.RingTheory.Semisimple.Schur
 
 /-!
 # Modular Artin Annihilation, Cartan Injectivity, and Sharp `p`-Group Non-Surjectivity
@@ -124,7 +125,7 @@ theorem natCard_nsmul_one_mem_cartanIdealK0 :
       Finsupp.linearCombination_apply]
     refine Submodule.sum_mem (cartanIdealK0 k G) fun D _ ↦ ?_
     have : NeZero (Nat.card D.val : k) :=
-      ⟨(CharP.cast_eq_zero_iff k p (Nat.card D.val)).not.mpr D.2.2⟩
+      ⟨(CharP.cast_eq_zero_iff k p (Nat.card D.val)).not.mpr D.property.2⟩
     exact (cartanIdealK0 k G).toAddSubgroup.zsmul_mem
       (indK0_mem_cartanIdealK0_of_neZero_natCard D.val _) (a D)
 
@@ -285,8 +286,8 @@ theorem cartanMap_groupAlgebra_injective : Function.Injective (cartanMap k[G]) :
     change L (cartanMap k[G] v) = 0; rw [AddMonoidHom.mem_ker.mp hv, map_zero]
   have hsmul : (Nat.card G : ℤ) • v = 0 := by simpa using (LinearMap.congr_fun hLC v).symm.trans hv0
   have hi := congrArg (fun f : Fin n →₀ ℤ ↦ f i) (bP.repr.map_smul (Nat.card G : ℤ) v)
-  rw [hsmul, map_zero, Finsupp.zero_apply, Finsupp.smul_apply, smul_eq_mul] at hi
-  simpa [Finsupp.zero_apply] using (mul_eq_zero.mp hi.symm).resolve_left hd_ne
+  rw [hsmul, map_zero, zero_apply, smul_apply, smul_eq_mul] at hi
+  simpa [zero_apply] using (mul_eq_zero.mp hi.symm).resolve_left hd_ne
 
 /-- **Nondegeneracy of `projectiveExtEuler` on `k[G]`** over every field `k`: both left and right
 radicals of `projectiveExtEuler k k[G] : K₀(proj k[G]) × G₀(k[G]) → ℤ` vanish. -/

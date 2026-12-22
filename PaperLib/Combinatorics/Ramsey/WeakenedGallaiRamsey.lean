@@ -44,6 +44,11 @@ together with indexed-block minimal Gallai partitions.
   `SimpleGraph.exists_isMinimalIndexedGallaiPartition_four_pathGraph`,
   `SimpleGraph.weakenedGallaiRamseyNumber_three_two_top_fin_three`, and
   `SimpleGraph.weakenedGallaiRamseyNumber_lt_gallaiRamseyNumber_top_fin_three`.
+
+## References
+
+* Mark Budden, Adam Gregory, *Weakened Gallai-Ramsey Numbers for Books*, arXiv:2608.12673 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,7 +92,7 @@ theorem TopEdgeLabeling.isGallaiColoring_iff_not_hasRainbowCopy_top_fin_three
       Copy.isRainbow_iff_forall_ne.mpr fun e₁ e₂ he₁ he₂ hne hc ↦ ?_⟩
     have hedge : ∀ {e : Sym2 (Fin 3)}, e ∈ (⊤ : SimpleGraph (Fin 3)).edgeSet →
         e = s(0, 1) ∨ e = s(1, 2) ∨ e = s(2, 0) := by
-      intro e he; induction e using Sym2.inductionOn with | hf a b =>
+      intro e he; induction e using Sym2.inductionOn with | mk a b =>
       fin_cases a <;> fin_cases b <;> simp_all [Sym2.eq_swap]
     rcases hedge he₁ with rfl | rfl | rfl <;> rcases hedge he₂ with rfl | rfl | rfl <;> first
       | exact absurd rfl hne | exact h1 hc | exact h1 hc.symm
@@ -161,7 +166,7 @@ theorem gallaiRamseyNumber_two_top_fin_three [Finite W] [Nonempty W] (H : Simple
     by_contra! h0
     have hER : (⊤ : SimpleGraph (Fin 0)).IsEdgeRamsey₂ H H :=
       edgeRamseyNumber₂_le_iff.mp (Nat.lt_one_iff.mp h0).le
-    rcases isEdgeRamsey₂_iff.mp hER (fun e ↦ False.elim (Fin.elim0 e.1.out.1)) with
+    rcases isEdgeRamsey₂_iff.mp hER (fun e ↦ False.elim (Fin.elim0 e.val.out.1)) with
         ⟨⟨f⟩⟩ | ⟨⟨f⟩⟩ <;> exact Fin.elim0 (f (Classical.arbitrary W))
   exact le_antisymm
     ((gallaiRamseyNumber_le_iff hpos).mpr ((hiff _).mpr (isEdgeRamsey₂_top_edgeRamseyNumber₂ H H)))
@@ -227,7 +232,7 @@ theorem EdgeLabeling.usesAtMostColors_one_iff [Nonempty κ] {C : G.EdgeLabeling 
     exact ⟨c, ⟨⟨⟨f, fun {u v} huv ↦ (EdgeLabeling.labelGraph_adj (f u) (f v)).mpr
       ⟨f.toHom.map_adj huv, Finset.mem_singleton.mp (hc (hm ⟨s(u, v), huv⟩))⟩⟩, f.injective⟩⟩⟩
   · refine ⟨(Copy.ofLE _ _ C.labelGraph_le).comp g, {c}, by simp, fun ⟨e, he⟩ ↦ ?_⟩
-    induction e using Sym2.inductionOn with | hf u v =>
+    induction e using Sym2.inductionOn with | mk u v =>
     exact Finset.mem_singleton.mpr ((EdgeLabeling.labelGraph_adj (g u) (g v)).mp
       (g.toHom.map_adj he)).2
 
@@ -297,7 +302,7 @@ theorem IsGallaiRamsey.isWeakenedGallaiRamsey {G : SimpleGraph V} {H : SimpleGra
     G.IsWeakenedGallaiRamsey H κ s := by
   intro C hC; obtain ⟨i, ⟨g⟩⟩ := (hR C).resolve_left hC
   refine ⟨(Copy.ofLE _ _ C.labelGraph_le).comp g, {i}, by simpa using hs, fun ⟨e, he⟩ ↦ ?_⟩
-  induction e using Sym2.inductionOn with | hf u v =>
+  induction e using Sym2.inductionOn with | mk u v =>
   exact Finset.mem_singleton.mpr ((EdgeLabeling.labelGraph_adj (g u) (g v)).mp
     (g.toHom.map_adj he)).2
 
@@ -367,7 +372,7 @@ theorem weakenedGallaiRamseyNumber_one_eq_gallaiRamseyNumber [Finite W] [Nonempt
     by_contra! h0
     have hW := (weakenedGallaiRamseyNumber_le_iff (by decide : 1 ≤ 1)).mp
       (Nat.lt_one_iff.mp h0).le
-    obtain ⟨f, _⟩ | ⟨_, ⟨f⟩⟩ := (hiff 0).mp hW (fun e ↦ False.elim (Fin.elim0 e.1.out.1))
+    obtain ⟨f, _⟩ | ⟨_, ⟨f⟩⟩ := (hiff 0).mp hW (fun e ↦ False.elim (Fin.elim0 e.val.out.1))
     · exact Fin.elim0 (f 0)
     · exact Fin.elim0 (f (Classical.arbitrary W))
   apply le_antisymm
@@ -583,8 +588,8 @@ theorem TopEdgeLabeling.IsGallaiColoring.exists_isIndexedGallaiPartition [Fintyp
     fun hA hvA ↦ ((hpart.2 _).choose_spec.2 _ ⟨hA, hvA⟩).symm
   let block : V → Fin k := fun v ↦ e (partOf v)
   have hsurj : Function.Surjective block := fun i ↦ by
-    obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.mpr fun h ↦ hpart.1 (h ▸ (e.symm i).2)
-    exact ⟨v, by simpa [block] using congrArg e (Subtype.ext (hpart_eq (e.symm i).2 hv))⟩
+    obtain ⟨v, hv⟩ := Set.ne_empty_iff_nonempty.mp fun h ↦ hpart.1 (h ▸ (e.symm i).property)
+    exact ⟨v, by simpa [block] using congrArg e (Subtype.ext (hpart_eq (e.symm i).property hv))⟩
   let rep : Fin k → V := fun i ↦ (hsurj i).choose
   have hrep : ∀ i : Fin k, block (rep i) = i := fun i ↦ (hsurj i).choose_spec
   have hrep_ne : ∀ {i j : Fin k}, i ≠ j → rep i ≠ rep j := fun {i j} hij heq ↦
@@ -601,9 +606,10 @@ theorem TopEdgeLabeling.IsGallaiColoring.exists_isIndexedGallaiPartition [Fintyp
   have hv_rep : rep (block v) ∈ (partOf v : Set V) :=
     (e.injective (hrep (block v))) ▸ hmem (rep (block v))
   have heq_c : C.get u v huv = C.get (rep (block u)) (rep (block v)) (hrep_ne hb) :=
-    hP.get_eq (partOf u).2 (partOf v).2 hne (hmem u) hu_rep (hmem v) hv_rep huv (hrep_ne hb)
+    hP.get_eq (partOf u).property (partOf v).property hne (hmem u) hu_rep (hmem v) hv_rep huv
+        (hrep_ne hb)
   rw [EdgeLabeling.get_mk]
-  rcases htwo (partOf u).2 (partOf v).2 hne (hmem u) (hmem v) huv with hc0 | hc1
+  rcases htwo (partOf u).property (partOf v).property hne (hmem u) (hmem v) huv with hc0 | hc1
   · simp [hc0, ← heq_c]
   · by_cases h01 : c₁ = c₀ <;> simp [hc1, ← heq_c, h01]
 
@@ -749,7 +755,7 @@ theorem TopEdgeLabeling.IsMinimalIndexedGallaiPartition.isPrimeGraph_base
       · exact ⟨s, by dsimp [collapse]; rw [show (⟨rep s, hrep_mem s⟩ : S) = ⟨s, hs⟩ from
           Subtype.ext (by simp [rep, hsM]), he_eq]⟩
     let embS : Fin S.card ↪ Fin k :=
-      ⟨fun j ↦ (e.symm j).1, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
+      ⟨fun j ↦ (e.symm j).val, fun _ _ h ↦ e.symm.injective (Subtype.ext h)⟩
     refine hmin.not_isIndexedGallaiPartition hS_lt (collapse ∘ block) c₀ c₁ (B.pullback embS)
       ⟨hS_two, hcollapse_surj.comp hP.surjective, fun {u v} huv hb' ↦ ?_⟩
     have hb : block u ≠ block v := fun h ↦ hb' (by simp [Function.comp_apply, h])

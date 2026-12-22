@@ -78,6 +78,11 @@ delay recoverability for systematic linear block codes:
   `PaperLib.InformationTheory.isCoordDelayRecoverable_checkedBy_systematicParityCheckLeft_iff`,
   `PaperLib.InformationTheory.isMBSWStreamingCode_diagonalEmbed_of_delayDecodable`,
   `PaperLib.InformationTheory.exists_mbswStreamingCode_of_delayDecodable`.
+
+## References
+
+* Shobhit Bhatnagar, P. Vijay Kumar, *On Streaming Codes for Burst and Random Errors*,
+  arXiv:2405.06606 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,7 +371,7 @@ theorem IsBlockMultiBurst.mono_b {z b₁ b₂ n : ℕ} {E : Set (Fin n)}
 /-- Every contiguous block interval `{i : Fin n | s₀ ≤ i.1 ∧ i.1 < s₀ + b}` is a `(z, b)` block
 multi-burst when `1 ≤ z`. -/
 theorem isBlockMultiBurst_Ico {z : ℕ} (hz : 1 ≤ z) (b n s₀ : ℕ) :
-    IsBlockMultiBurst z b n {i : Fin n | s₀ ≤ i.1 ∧ i.1 < s₀ + b} :=
+    IsBlockMultiBurst z b n {i : Fin n | s₀ ≤ i.val ∧ i.val < s₀ + b} :=
   (isMultiBurstPattern_Ico hz b s₀).subset (fun _ ⟨_, hi, h⟩ ↦ h ▸ hi)
 
 /-- Union of a `(z₁, b)` block multi-burst and a `(z₂, b)` block multi-burst is a `(z₁ + z₂, b)`
@@ -385,26 +390,26 @@ associated to a parity matrix `P : Matrix (Fin k) (Fin r) F`. -/
 def systematicParityCheckLeft {F : Type*} [Ring F] {k r : ℕ}
     (P : Matrix (Fin k) (Fin r) F) : Matrix (Fin r) (Fin (k + r)) F :=
   Matrix.of fun a j ↦
-    if h : j.1 < k then -P ⟨j.1, h⟩ a
-    else (1 : Matrix (Fin r) (Fin r) F) a ⟨j.1 - k, by omega⟩
+    if h : j.val < k then -P ⟨j.val, h⟩ a
+    else (1 : Matrix (Fin r) (Fin r) F) a ⟨j.val - k, by omega⟩
 
 /-- Explicit unfolding equation for `systematicParityCheckLeft`. -/
 theorem systematicParityCheckLeft_def {F : Type*} [Ring F] {k r : ℕ}
     (P : Matrix (Fin k) (Fin r) F) :
     systematicParityCheckLeft P = Matrix.of fun a j ↦
-      if h : j.1 < k then -P ⟨j.1, h⟩ a
-      else (1 : Matrix (Fin r) (Fin r) F) a ⟨j.1 - k, by omega⟩ := by rfl
+      if h : j.val < k then -P ⟨j.val, h⟩ a
+      else (1 : Matrix (Fin r) (Fin r) F) a ⟨j.val - k, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem systematicParityCheckLeft_apply_lt {F : Type*} [Ring F] {k r : ℕ}
-    (P : Matrix (Fin k) (Fin r) F) (a : Fin r) {j : Fin (k + r)} (h : j.1 < k) :
-    systematicParityCheckLeft P a j = -P ⟨j.1, h⟩ a := by simp [systematicParityCheckLeft, h]
+    (P : Matrix (Fin k) (Fin r) F) (a : Fin r) {j : Fin (k + r)} (h : j.val < k) :
+    systematicParityCheckLeft P a j = -P ⟨j.val, h⟩ a := by simp [systematicParityCheckLeft, h]
 
 @[simp, grind =]
 theorem systematicParityCheckLeft_apply_ge {F : Type*} [Ring F] {k r : ℕ}
-    (P : Matrix (Fin k) (Fin r) F) (a : Fin r) {j : Fin (k + r)} (h : k ≤ j.1) :
-    systematicParityCheckLeft P a j = if a.1 = j.1 - k then 1 else 0 := by
-  simp [systematicParityCheckLeft, show ¬ j.1 < k by omega, Matrix.one_apply, Fin.ext_iff]
+    (P : Matrix (Fin k) (Fin r) F) (a : Fin r) {j : Fin (k + r)} (h : k ≤ j.val) :
+    systematicParityCheckLeft P a j = if a.val = j.val - k then 1 else 0 := by
+  simp [systematicParityCheckLeft, show ¬ j.val < k by omega, Matrix.one_apply, Fin.ext_iff]
 
 theorem systematicParityCheckLeft_apply_castAdd {F : Type*} [Ring F] {k r : ℕ}
     (P : Matrix (Fin k) (Fin r) F) (a : Fin r) (i : Fin k) :
@@ -421,26 +426,26 @@ associated to a parity matrix `P : Matrix (Fin k) (Fin r) F`. -/
 def systematicGeneratorMatrix {F : Type*} [Zero F] [One F] {k r : ℕ}
     (P : Matrix (Fin k) (Fin r) F) : Matrix (Fin k) (Fin (k + r)) F :=
   Matrix.of fun i j ↦
-    if h : j.1 < k then (1 : Matrix (Fin k) (Fin k) F) i ⟨j.1, h⟩ else P i ⟨j.1 - k, by omega⟩
+    if h : j.val < k then (1 : Matrix (Fin k) (Fin k) F) i ⟨j.val, h⟩ else P i ⟨j.val - k, by omega⟩
 
 /-- Explicit unfolding equation for `systematicGeneratorMatrix`. -/
 theorem systematicGeneratorMatrix_def {F : Type*} [Zero F] [One F] {k r : ℕ}
     (P : Matrix (Fin k) (Fin r) F) :
     systematicGeneratorMatrix P = Matrix.of fun i j ↦
-      if h : j.1 < k then (1 : Matrix (Fin k) (Fin k) F) i ⟨j.1, h⟩
-      else P i ⟨j.1 - k, by omega⟩ := by rfl
+      if h : j.val < k then (1 : Matrix (Fin k) (Fin k) F) i ⟨j.val, h⟩
+      else P i ⟨j.val - k, by omega⟩ := by rfl
 
 @[simp, grind =]
 theorem systematicGeneratorMatrix_apply_lt {F : Type*} [Zero F] [One F] {k r : ℕ}
-    (P : Matrix (Fin k) (Fin r) F) (i : Fin k) {j : Fin (k + r)} (h : j.1 < k) :
-    systematicGeneratorMatrix P i j = if i.1 = j.1 then 1 else 0 := by
+    (P : Matrix (Fin k) (Fin r) F) (i : Fin k) {j : Fin (k + r)} (h : j.val < k) :
+    systematicGeneratorMatrix P i j = if i.val = j.val then 1 else 0 := by
   simp [systematicGeneratorMatrix, h, Matrix.one_apply, Fin.ext_iff]
 
 @[simp, grind =]
 theorem systematicGeneratorMatrix_apply_ge {F : Type*} [Zero F] [One F] {k r : ℕ}
-    (P : Matrix (Fin k) (Fin r) F) (i : Fin k) {j : Fin (k + r)} (h : k ≤ j.1) :
-    systematicGeneratorMatrix P i j = P i ⟨j.1 - k, by omega⟩ := by
-  simp [systematicGeneratorMatrix, show ¬ j.1 < k by omega]
+    (P : Matrix (Fin k) (Fin r) F) (i : Fin k) {j : Fin (k + r)} (h : k ≤ j.val) :
+    systematicGeneratorMatrix P i j = P i ⟨j.val - k, by omega⟩ := by
+  simp [systematicGeneratorMatrix, show ¬ j.val < k by omega]
 
 theorem systematicGeneratorMatrix_apply_castAdd {F : Type*} [Zero F] [One F] {k r : ℕ}
     (P : Matrix (Fin k) (Fin r) F) (i i' : Fin k) :
@@ -503,10 +508,10 @@ theorem exists_msg_of_mem_checkedBy_systematicParityCheckLeft {F : Type*} [Field
     ∃ m : Fin k → F, m ᵥ* systematicGeneratorMatrix P = c := by
   refine ⟨fun i ↦ c (Fin.castAdd r i), ?_⟩
   ext j
-  by_cases hj : j.1 < k
-  · obtain ⟨i, rfl⟩ : ∃ i : Fin k, j = Fin.castAdd r i := ⟨⟨j.1, hj⟩, Fin.ext rfl⟩; simp
+  by_cases hj : j.val < k
+  · obtain ⟨i, rfl⟩ : ∃ i : Fin k, j = Fin.castAdd r i := ⟨⟨j.val, hj⟩, Fin.ext rfl⟩; simp
   · obtain ⟨a, rfl⟩ : ∃ a : Fin r, j = Fin.natAdd k a :=
-      ⟨⟨j.1 - k, by omega⟩, Fin.ext (by simp; omega)⟩
+      ⟨⟨j.val - k, by omega⟩, Fin.ext (by simp; omega)⟩
     rw [systematicGeneratorMatrix_vecMul_natAdd,
       (mem_checkedBy_systematicParityCheckLeft_iff P c).mp hc a]
 
@@ -524,14 +529,14 @@ systematic coordinates in `(systematicParityCheckLeft P).checkedBy`. -/
 theorem isSubsetRecoverableFromCompl_checkedBy_systematicParityCheckLeft_parity
     {F : Type*} [Field F] {k r : ℕ} (P : Matrix (Fin k) (Fin r) F) :
     IsSubsetRecoverableFromCompl (systematicParityCheckLeft P).checkedBy
-      {j : Fin (k + r) | k ≤ j.1} := by
+      {j : Fin (k + r) | k ≤ j.val} := by
   rw [isSubsetRecoverableFromCompl_iff_ker]
   intro c hc hcompl
   ext j
-  by_cases hj : j.1 < k
+  by_cases hj : j.val < k
   · exact hcompl j (by simpa using hj)
   · obtain ⟨a, rfl⟩ : ∃ a : Fin r, j = Fin.natAdd k a :=
-      ⟨⟨j.1 - k, by omega⟩, Fin.ext (by simp; omega)⟩
+      ⟨⟨j.val - k, by omega⟩, Fin.ext (by simp; omega)⟩
     rw [(mem_checkedBy_systematicParityCheckLeft_iff P c).mp hc a, Pi.zero_apply,
       Finset.sum_eq_zero]
     intro i _; rw [hcompl (Fin.castAdd r i) (by simp), zero_mul]
@@ -593,27 +598,27 @@ theorem puncturedParityCheck_apply {F : Type*} {m n k : ℕ} (H : Matrix (Fin m)
 (n - 1) ∧ j ∉ E}` in the prefix window `[0, min (i.1 + τ) (n - 1)]`. -/
 def IsCoordDelayRecoverable {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) (τ : ℕ) (i : Fin n) (E : Set (Fin n)) : Prop :=
-  IsCoordRecoverableFrom C i {j : Fin n | j.1 ≤ min (i.1 + τ) (n - 1) ∧ j ∉ E}
+  IsCoordRecoverableFrom C i {j : Fin n | j.val ≤ min (i.val + τ) (n - 1) ∧ j ∉ E}
 
 /-- Explicit unfolding equation for `IsCoordDelayRecoverable`. -/
 theorem isCoordDelayRecoverable_def {F : Type*} [Field F] {n : ℕ}
     (C : TauCeti.LinearCode F (Fin n)) (τ : ℕ) (i : Fin n) (E : Set (Fin n)) :
     IsCoordDelayRecoverable C τ i E =
-      IsCoordRecoverableFrom C i {j : Fin n | j.1 ≤ min (i.1 + τ) (n - 1) ∧ j ∉ E} := by rfl
+      IsCoordRecoverableFrom C i {j : Fin n | j.val ≤ min (i.val + τ) (n - 1) ∧ j ∉ E} := by rfl
 
 /-- Linear kernel characterization of `IsCoordDelayRecoverable`. -/
 theorem isCoordDelayRecoverable_iff_ker {F : Type*} [Field F] {n : ℕ}
     {C : TauCeti.LinearCode F (Fin n)} {τ : ℕ} {i : Fin n} {E : Set (Fin n)} :
     IsCoordDelayRecoverable C τ i E ↔
       ∀ ⦃c : Fin n → F⦄, c ∈ C →
-        (∀ j : Fin n, j.1 ≤ min (i.1 + τ) (n - 1) → j ∉ E → c j = 0) → c i = 0 := by
+        (∀ j : Fin n, j.val ≤ min (i.val + τ) (n - 1) → j ∉ E → c j = 0) → c i = 0 := by
   rw [isCoordDelayRecoverable_def, isCoordRecoverableFrom_iff_ker]; simp
 
 /-- Kernel elimination rule for `IsCoordDelayRecoverable`. -/
 theorem IsCoordDelayRecoverable.eq_zero {F : Type*} [Field F] {n : ℕ}
     {C : TauCeti.LinearCode F (Fin n)} {τ : ℕ} {i : Fin n} {E : Set (Fin n)}
     (h : IsCoordDelayRecoverable C τ i E) {c : Fin n → F} (hc : c ∈ C)
-    (hobs : ∀ j : Fin n, j.1 ≤ min (i.1 + τ) (n - 1) → j ∉ E → c j = 0) : c i = 0 :=
+    (hobs : ∀ j : Fin n, j.val ≤ min (i.val + τ) (n - 1) → j ∉ E → c j = 0) : c i = 0 :=
   isCoordDelayRecoverable_iff_ker.mp h hc hobs
 
 /-- Monotonicity of `IsCoordDelayRecoverable` in the decoding delay `τ`. -/
@@ -622,7 +627,7 @@ theorem IsCoordDelayRecoverable.mono_τ {F : Type*} [Field F] {n : ℕ}
     (h : IsCoordDelayRecoverable C τ₁ i E) (hτ : τ₁ ≤ τ₂) :
     IsCoordDelayRecoverable C τ₂ i E :=
   IsCoordRecoverableFrom.mono h fun _ ⟨hj1, hj2⟩ ↦
-    ⟨hj1.trans (min_le_min_right (n - 1) (Nat.add_le_add_left hτ i.1)), hj2⟩
+    ⟨hj1.trans (min_le_min_right (n - 1) (Nat.add_le_add_left hτ i.val)), hj2⟩
 
 /-- Antitonicity of `IsCoordDelayRecoverable` with respect to smaller erasure sets. -/
 theorem IsCoordDelayRecoverable.anti_erasure {F : Type*} [Field F] {n : ℕ}
@@ -634,18 +639,18 @@ theorem IsCoordDelayRecoverable.anti_erasure {F : Type*} [Field F] {n : ℕ}
 /-- When `n - 1 ≤ i.1 + τ`, delay-`τ` recoverability from `E` coincides with standard block
 recoverability from `Eᶜ`. -/
 theorem isCoordDelayRecoverable_iff_isCoordRecoverableFrom_compl {F : Type*} [Field F] {n : ℕ}
-    {C : TauCeti.LinearCode F (Fin n)} {τ : ℕ} {i : Fin n} (hτ : n - 1 ≤ i.1 + τ)
+    {C : TauCeti.LinearCode F (Fin n)} {τ : ℕ} {i : Fin n} (hτ : n - 1 ≤ i.val + τ)
     (E : Set (Fin n)) :
     IsCoordDelayRecoverable C τ i E ↔ IsCoordRecoverableFrom C i Eᶜ := by
-  have hset : {j : Fin n | j.1 ≤ min (i.1 + τ) (n - 1) ∧ j ∉ E} = Eᶜ := by
-    ext j; have hj : j.1 ≤ n - 1 := by have := j.2; omega
+  have hset : {j : Fin n | j.val ≤ min (i.val + τ) (n - 1) ∧ j ∉ E} = Eᶜ := by
+    ext j; have hj : j.val ≤ n - 1 := by have := j.isLt; omega
     simp [min_eq_right hτ, hj]
   rw [isCoordDelayRecoverable_def, hset]
 
 private lemma sum_fin_split {M : Type*} [AddCommMonoid M] {m n : ℕ} (hmn : m ≤ n)
     (f : Fin n → M) :
     (∑ j : Fin n, f j) =
-      (∑ j : Fin m, f (Fin.castLE hmn j)) + ∑ j : Fin (n - m), f ⟨m + j.1, by omega⟩ := by
+      (∑ j : Fin m, f (Fin.castLE hmn j)) + ∑ j : Fin (n - m), f ⟨m + j.val, by omega⟩ := by
   have hcongr : (∑ j : Fin n, f j) = ∑ j : Fin (m + (n - m)), f (Fin.castLE (by omega) j) :=
     Fintype.sum_equiv (finCongr (by omega)) _ _ fun _ ↦ rfl
   rw [hcongr, Fin.sum_univ_add]
@@ -664,13 +669,13 @@ private lemma restrict_mem_checkedBy_puncturedParityCheck {F : Type*} [Field F]
   rw [sum_fin_split (min_le_right (τ + i + 1) (k + r))] at ha_full
   have htail : (∑ j : Fin (k + r - min (τ + i + 1) (k + r)),
       systematicParityCheckLeft P (Fin.castLE (min_le_right _ _) a)
-        ⟨min (τ + i + 1) (k + r) + j.1, by omega⟩ *
-      c ⟨min (τ + i + 1) (k + r) + j.1, by omega⟩) = 0 := by
+        ⟨min (τ + i + 1) (k + r) + j.val, by omega⟩ *
+      c ⟨min (τ + i + 1) (k + r) + j.val, by omega⟩) = 0 := by
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hj_ge : k ≤ (⟨min (τ + i + 1) (k + r) + j.1, by omega⟩ : Fin (k + r)).1 := by
+    have hj_ge : k ≤ (⟨min (τ + i + 1) (k + r) + j.val, by omega⟩ : Fin (k + r)).val := by
       dsimp only; omega
-    have hne : (Fin.castLE (min_le_right _ _) a : Fin r).1 ≠
-        (⟨min (τ + i + 1) (k + r) + j.1, by omega⟩ : Fin (k + r)).1 - k := by
+    have hne : (Fin.castLE (min_le_right _ _) a : Fin r).val ≠
+        (⟨min (τ + i + 1) (k + r) + j.val, by omega⟩ : Fin (k + r)).val - k := by
       simp only [Fin.val_castLE]; omega
     rw [systematicParityCheckLeft_apply_ge P _ hj_ge,
       ite_eq_right_iff.mpr fun h ↦ absurd h hne, zero_mul]
@@ -686,65 +691,66 @@ private lemma exists_extend_mem_checkedBy_of_puncturedParityCheck {F : Type*} [F
   let m_i := min (τ - k + i + 1) r
   have hk_le_ni : k ≤ n_i := by omega
   let c : Fin (k + r) → F := fun j ↦
-    if hj : j.1 < n_i then c₀ ⟨j.1, hj⟩
-    else ∑ x : Fin k, c₀ ⟨x.1, by omega⟩ * P x ⟨j.1 - k, by omega⟩
+    if hj : j.val < n_i then c₀ ⟨j.val, hj⟩
+    else ∑ x : Fin k, c₀ ⟨x.val, by omega⟩ * P x ⟨j.val - k, by omega⟩
   have hc_castLE : ∀ j : Fin n_i, c (Fin.castLE (min_le_right _ _) j) = c₀ j :=
-    fun j ↦ by simp [c, j.2]
-  have hc_castAdd : ∀ x : Fin k, c (Fin.castAdd r x) = c₀ ⟨x.1, by omega⟩ :=
-    fun x ↦ hc_castLE ⟨x.1, by omega⟩
+    fun j ↦ by simp [c, j.isLt]
+  have hc_castAdd : ∀ x : Fin k, c (Fin.castAdd r x) = c₀ ⟨x.val, by omega⟩ :=
+    fun x ↦ hc_castLE ⟨x.val, by omega⟩
   refine ⟨c, ?_, hc_castLE⟩
   rw [mem_checkedBy_systematicParityCheckLeft_iff]
   intro a
-  by_cases ha : a.1 < m_i
-  · have hka_lt : k + a.1 < n_i := by omega
-    rw [show c (Fin.natAdd k a) = c₀ ⟨k + a.1, hka_lt⟩ by simp [c, hka_lt]]
+  by_cases ha : a.val < m_i
+  · have hka_lt : k + a.val < n_i := by omega
+    rw [show c (Fin.natAdd k a) = c₀ ⟨k + a.val, hka_lt⟩ by simp [c, hka_lt]]
     simp_rw [hc_castAdd]
     rw [Matrix.mem_checkedBy_iff] at hc₀
-    have ha₀ := congr_fun hc₀ ⟨a.1, ha⟩
+    have ha₀ := congr_fun hc₀ ⟨a.val, ha⟩
     simp only [Matrix.mulVec_apply, Matrix.row_apply, dotProduct, Pi.zero_apply,
       puncturedParityCheck_apply] at ha₀
     rw [sum_fin_split (m := k) (n := n_i) hk_le_ni] at ha₀
     have hleft : (∑ x : Fin k,
-        systematicParityCheckLeft P (Fin.castLE (min_le_right _ _) ⟨a.1, ha⟩)
+        systematicParityCheckLeft P (Fin.castLE (min_le_right _ _) ⟨a.val, ha⟩)
           (Fin.castLE (min_le_right _ _) (Fin.castLE hk_le_ni x)) *
-        c₀ (Fin.castLE hk_le_ni x)) = -∑ x : Fin k, c₀ ⟨x.1, by omega⟩ * P x a := by
+        c₀ (Fin.castLE hk_le_ni x)) = -∑ x : Fin k, c₀ ⟨x.val, by omega⟩ * P x a := by
       rw [← Finset.sum_neg_distrib]
       refine Finset.sum_congr rfl fun x _ ↦ ?_
       have hx_lt : (Fin.castLE (min_le_right _ _) (Fin.castLE hk_le_ni x) :
-          Fin (k + r)).1 < k := by simp
+          Fin (k + r)).val < k := by simp
       rw [systematicParityCheckLeft_apply_lt P _ hx_lt]
-      have hx1 : (⟨(Fin.castLE (min_le_right _ _) (Fin.castLE hk_le_ni x)).1, hx_lt⟩ :
+      have hx1 : (⟨(Fin.castLE (min_le_right _ _) (Fin.castLE hk_le_ni x)).val, hx_lt⟩ :
           Fin k) = x := Fin.ext rfl
-      have hx2 : (Fin.castLE (min_le_right _ _) ⟨a.1, ha⟩ : Fin r) = a := Fin.ext rfl
-      have hx3 : Fin.castLE hk_le_ni x = (⟨x.1, by omega⟩ : Fin n_i) := Fin.ext rfl
+      have hx2 : (Fin.castLE (min_le_right _ _) ⟨a.val, ha⟩ : Fin r) = a := Fin.ext rfl
+      have hx3 : Fin.castLE hk_le_ni x = (⟨x.val, by omega⟩ : Fin n_i) := Fin.ext rfl
       rw [hx1, hx2, hx3, mul_comm, mul_neg]
-    have ha_sub : a.1 < n_i - k := by omega
-    have hb_lt : ∀ b : Fin (n_i - k), k + b.1 < n_i :=
-      fun b ↦ Nat.add_comm k b.1 ▸ Nat.add_lt_of_lt_sub b.2
+    have ha_sub : a.val < n_i - k := by omega
+    have hb_lt : ∀ b : Fin (n_i - k), k + b.val < n_i :=
+      fun b ↦ Nat.add_comm k b.val ▸ Nat.add_lt_of_lt_sub b.isLt
     have hright : (∑ b : Fin (n_i - k),
-        systematicParityCheckLeft P (Fin.castLE (min_le_right _ _) ⟨a.1, ha⟩)
-          (Fin.castLE (min_le_right _ _) ⟨k + b.1, hb_lt b⟩) *
-        c₀ ⟨k + b.1, hb_lt b⟩) = c₀ ⟨k + a.1, hka_lt⟩ := by
-      rw [Finset.sum_eq_single ⟨a.1, ha_sub⟩]
+        systematicParityCheckLeft P (Fin.castLE (min_le_right _ _) ⟨a.val, ha⟩)
+          (Fin.castLE (min_le_right _ _) ⟨k + b.val, hb_lt b⟩) *
+        c₀ ⟨k + b.val, hb_lt b⟩) = c₀ ⟨k + a.val, hka_lt⟩ := by
+      rw [Finset.sum_eq_single ⟨a.val, ha_sub⟩]
       · have hb_ge : k ≤ (Fin.castLE (min_le_right _ _)
-            (⟨k + a.1, hka_lt⟩ : Fin n_i) : Fin (k + r)).1 := by simp
+            (⟨k + a.val, hka_lt⟩ : Fin n_i) : Fin (k + r)).val := by simp
         rw [systematicParityCheckLeft_apply_ge P _ hb_ge]
         simp only [Fin.val_castLE, add_tsub_cancel_left, ↓reduceIte, one_mul]
       · intro b _ hba
         have hb_ge : k ≤ (Fin.castLE (min_le_right _ _)
-            (⟨k + b.1, hb_lt b⟩ : Fin n_i) : Fin (k + r)).1 := by simp
-        have hne : (Fin.castLE (min_le_right _ _) ⟨a.1, ha⟩ : Fin r).1 ≠
+            (⟨k + b.val, hb_lt b⟩ : Fin n_i) : Fin (k + r)).val := by simp
+        have hne : (Fin.castLE (min_le_right _ _) ⟨a.val, ha⟩ : Fin r).val ≠
             (Fin.castLE (min_le_right _ _)
-              (⟨k + b.1, hb_lt b⟩ : Fin n_i) : Fin (k + r)).1 - k := by
+              (⟨k + b.val, hb_lt b⟩ : Fin n_i) : Fin (k + r)).val - k := by
           simp only [Fin.val_castLE, add_tsub_cancel_left]; exact fun h ↦ hba (Fin.ext h.symm)
         rw [systematicParityCheckLeft_apply_ge P _ hb_ge,
           ite_eq_right_iff.mpr fun h ↦ absurd h hne, zero_mul]
       · simp
     rw [hleft, hright, neg_add_eq_zero] at ha₀; exact ha₀.symm
-  · have hka_ge : ¬ k + a.1 < n_i := by omega
+  · have hka_ge : ¬ k + a.val < n_i := by omega
     simp only [c, Fin.val_natAdd, hka_ge, ↓reduceDIte, hc_castAdd]
     exact Finset.sum_congr rfl fun x _ ↦ by
-      rw [show (⟨k + a.1 - k, by omega⟩ : Fin r) = a from Fin.ext (Nat.add_sub_cancel_left k a.1)]
+      rw [show (⟨k + a.val - k, by omega⟩ : Fin r) = a from
+        Fin.ext (Nat.add_sub_cancel_left k a.val)]
 
 /-- **Parity-check matrix of the punctured systematic code**: for a systematic `[k + r, k]` code
 `Matrix.checkedBy (systematicParityCheckLeft P)` and decoding delay `k ≤ τ`, the punctured parity
@@ -777,18 +783,18 @@ theorem isCoordDelayRecoverable_checkedBy_systematicParityCheckLeft_coord_iff
     {F : Type*} [Field F] {k r τ : ℕ} (P : Matrix (Fin k) (Fin r) F)
     (hkτ : k ≤ τ) (i : Fin (k + r)) {E : Set (Fin (k + r))} (hiE : i ∈ E) :
     IsCoordDelayRecoverable (systematicParityCheckLeft P).checkedBy τ i E ↔
-      (puncturedParityCheck (k := k) (systematicParityCheckLeft P) τ i.1).col
-        ⟨i.1, lt_min (by omega) i.2⟩ ∉
+      (puncturedParityCheck (k := k) (systematicParityCheckLeft P) τ i.val).col
+        ⟨i.val, lt_min (by omega) i.isLt⟩ ∉
         Submodule.span F
-          ((puncturedParityCheck (k := k) (systematicParityCheckLeft P) τ i.1).col ''
-            {j : Fin (min (τ + i.1 + 1) (k + r)) |
+          ((puncturedParityCheck (k := k) (systematicParityCheckLeft P) τ i.val).col ''
+            {j : Fin (min (τ + i.val + 1) (k + r)) |
               Fin.castLE (min_le_right _ _) j ∈ E \ {i}}) := by
-  let i_col : Fin (min (τ + i.1 + 1) (k + r)) := ⟨i.1, lt_min (by omega) i.2⟩
-  let S_i : Set (Fin (min (τ + i.1 + 1) (k + r))) := {j | Fin.castLE (min_le_right _ _) j ∉ E}
+  let i_col : Fin (min (τ + i.val + 1) (k + r)) := ⟨i.val, lt_min (by omega) i.isLt⟩
+  let S_i : Set (Fin (min (τ + i.val + 1) (k + r))) := {j | Fin.castLE (min_le_right _ _) j ∉ E}
   have hi_cast : Fin.castLE (min_le_right _ _) i_col = i := Fin.ext rfl
   have hi_not_Si : i_col ∉ S_i := fun h ↦ h (hi_cast.symm ▸ hiE)
   have hcompl : (S_i ∪ {i_col})ᶜ =
-      {j : Fin (min (τ + i.1 + 1) (k + r)) |
+      {j : Fin (min (τ + i.val + 1) (k + r)) |
         Fin.castLE (min_le_right _ _) j ∈ E \ {i}} := by
     ext j
     simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_singleton_iff, Set.mem_ofPred_eq,
@@ -800,15 +806,15 @@ theorem isCoordDelayRecoverable_checkedBy_systematicParityCheckLeft_coord_iff
     obtain ⟨c, hc, hc_eq⟩ := exists_extend_mem_checkedBy_of_puncturedParityCheck P hkτ hc₀
     have hci : c i = 0 := by
       refine hfull hc fun j hj_le hjE ↦ ?_
-      have hj_le' : j.1 ≤ i.1 + τ := hj_le.trans (min_le_left _ _)
-      have hj_lt : j.1 < min (τ + i.1 + 1) (k + r) := lt_min (by omega) j.2
-      have hj_eq : j = Fin.castLE (min_le_right _ _) ⟨j.1, hj_lt⟩ := Fin.ext rfl
-      rw [hj_eq, hc_eq]; exact hSi ⟨j.1, hj_lt⟩ hjE
+      have hj_le' : j.val ≤ i.val + τ := hj_le.trans (min_le_left _ _)
+      have hj_lt : j.val < min (τ + i.val + 1) (k + r) := lt_min (by omega) j.isLt
+      have hj_eq : j = Fin.castLE (min_le_right _ _) ⟨j.val, hj_lt⟩ := Fin.ext rfl
+      rw [hj_eq, hc_eq]; exact hSi ⟨j.val, hj_lt⟩ hjE
     simpa [← hc_eq i_col, hi_cast] using hci
   · intro hpunc c hc hobs
     refine hpunc (restrict_mem_checkedBy_puncturedParityCheck P hkτ hc) fun j hj ↦ ?_
-    have hj1 : j.1 ≤ i.1 + τ := by have := j.2.trans_le (min_le_left _ _); omega
-    have hj2 : j.1 ≤ k + r - 1 := by have := j.2.trans_le (min_le_right _ _); omega
+    have hj1 : j.val ≤ i.val + τ := by have := j.isLt.trans_le (min_le_left _ _); omega
+    have hj2 : j.val ≤ k + r - 1 := by have := j.isLt.trans_le (min_le_right _ _); omega
     exact hobs (Fin.castLE (min_le_right _ _) j) (le_min hj1 hj2) hj
 
 /-- **Punctured parity-check criterion for systematic codes**: for
@@ -840,7 +846,7 @@ theorem isMBSWStreamingCode_diagonalEmbed {F : Type*} [Field F] {k n z b w : ℕ
     (hw : 0 < w) {hkn : k ≤ n} {C : TauCeti.LinearCode F (Fin n)}
     {σ : (Fin k → F) →ₗ[F] (Fin n → F)}
     (hdec : ∀ E : Set (Fin n), IsBlockMultiBurst z b n E →
-      ∀ i : Fin n, i.1 < k → IsCoordDelayRecoverable C (w - 1) i E)
+      ∀ i : Fin n, i.val < k → IsCoordDelayRecoverable C (w - 1) i E)
     (hmem : ∀ m, σ m ∈ C)
     (hsys : ∀ (m : Fin k → F) (i : Fin k), σ m (Fin.castLE hkn i) = m i) :
     IsMBSWStreamingCode z b w (w - 1) (diagonalEmbed σ) := by
@@ -861,40 +867,40 @@ theorem isMBSWStreamingCode_diagonalEmbed {F : Type*} [Field F] {k n z b w : ℕ
         hst.eq_or_lt.elim (fun h ↦ h ▸ hu_t) (fun hlt ↦ (ih s hlt (hlt.le.trans htT)).1)
     ext r
     let r' : Fin n := Fin.castLE hkn r
-    let d : ℤ := (t : ℤ) - (r.1 : ℤ)
+    let d : ℤ := (t : ℤ) - (r.val : ℤ)
     let c : Fin n → F := diagonalCodeword σ d u
     have hc_mem : c ∈ C := diagonalCodeword_mem hmem d u
     have hcr_eq : u t r = c r' := by
       have h1 := diagonalCodeword_apply_eq_diagonalEmbed σ d u (i := r')
         (by dsimp only [d, r', Fin.val_castLE]; omega)
-      rw [show (d + (r'.1 : ℤ)).toNat = t by dsimp only [d, r', Fin.val_castLE]; omega,
+      rw [show (d + (r'.val : ℤ)).toNat = t by dsimp only [d, r', Fin.val_castLE]; omega,
         hsys_pkt t u r] at h1
       exact h1.symm
     rw [Pi.zero_apply, hcr_eq]
     let E_blk : Set (Fin n) :=
-      {j : Fin n | r.1 ≤ j.1 ∧ j.1 ≤ min (r.1 + (w - 1)) (n - 1) ∧ t + (j.1 - r.1) ∈ E}
+      {j : Fin n | r.val ≤ j.val ∧ j.val ≤ min (r.val + (w - 1)) (n - 1) ∧ t + (j.val - r.val) ∈ E}
     have hE_blk : IsBlockMultiBurst z b n E_blk := by
       rw [isBlockMultiBurst_def]
-      refine ((hE t).preimage_add t |>.translate r.1).subset ?_
+      refine ((hE t).preimage_add t |>.translate r.val).subset ?_
       rintro m ⟨j, ⟨hj_ge, hj_le, hj_E⟩, rfl⟩
-      exact ⟨j.1 - r.1, ⟨hj_E, Nat.le_add_right t _, by omega⟩, by dsimp only; omega⟩
-    refine (hdec E_blk hE_blk r' r.2).eq_zero hc_mem fun j hj_le hj_not_E ↦ ?_
-    by_cases hj_lt : j.1 < r.1
-    · by_cases hd_j : 0 ≤ d + (j.1 : ℤ)
-      · have hs_lt : (d + (j.1 : ℤ)).toNat < t := by dsimp only [d] at hd_j ⊢; omega
+      exact ⟨j.val - r.val, ⟨hj_E, Nat.le_add_right t _, by omega⟩, by dsimp only; omega⟩
+    refine (hdec E_blk hE_blk r' r.isLt).eq_zero hc_mem fun j hj_le hj_not_E ↦ ?_
+    by_cases hj_lt : j.val < r.val
+    · by_cases hd_j : 0 ≤ d + (j.val : ℤ)
+      · have hs_lt : (d + (j.val : ℤ)).toNat < t := by dsimp only [d] at hd_j ⊢; omega
         rw [show c j = diagonalCodeword σ d u j from rfl,
           diagonalCodeword_apply_eq_diagonalEmbed σ d u hd_j,
           (ih _ hs_lt (hs_lt.le.trans htT)).2, Pi.zero_apply]
       · push Not at hd_j
         rw [show c j = diagonalCodeword σ d u j from rfl,
-          show j = Fin.castLE hkn ⟨j.1, hj_lt.trans r.2⟩ from Fin.ext rfl]
+          show j = Fin.castLE hkn ⟨j.val, hj_lt.trans r.isLt⟩ from Fin.ext rfl]
         exact diagonalCodeword_apply_castLE_of_lt hsys u hd_j
-    · have hj_le' : j.1 ≤ min (r.1 + (w - 1)) (n - 1) := hj_le
-      have hj_notE : t + (j.1 - r.1) ∉ E := fun hmemE ↦ hj_not_E ⟨by omega, hj_le', hmemE⟩
+    · have hj_le' : j.val ≤ min (r.val + (w - 1)) (n - 1) := hj_le
+      have hj_notE : t + (j.val - r.val) ∉ E := fun hmemE ↦ hj_not_E ⟨by omega, hj_le', hmemE⟩
       rw [show c j = diagonalCodeword σ d u j from rfl,
         diagonalCodeword_apply_eq_diagonalEmbed σ d u (by dsimp only [d]; omega),
-        show (d + (j.1 : ℤ)).toNat = t + (j.1 - r.1) by dsimp only [d]; omega,
-        hobs (t + (j.1 - r.1)) (by omega) hj_notE, Pi.zero_apply]
+        show (d + (j.val : ℤ)).toNat = t + (j.val - r.val) by dsimp only [d]; omega,
+        hobs (t + (j.val - r.val)) (by omega) hj_notE, Pi.zero_apply]
 
 /-- Causality of the diagonal-embedded systematic encoder attached to
 `systematicParityCheckLeft P`. -/
@@ -923,7 +929,7 @@ within delay `w - 1` against every `(z, b)` block multi-burst `E : Set (Fin (k +
 theorem isMBSWStreamingCode_diagonalEmbed_of_delayDecodable {F : Type*} [Field F]
     {k r z b w : ℕ} (hw : 0 < w) (P : Matrix (Fin k) (Fin r) F)
     (hdec : ∀ E : Set (Fin (k + r)), IsBlockMultiBurst z b (k + r) E →
-      ∀ i : Fin (k + r), i.1 < k →
+      ∀ i : Fin (k + r), i.val < k →
         IsCoordDelayRecoverable (systematicParityCheckLeft P).checkedBy (w - 1) i E) :
     IsMBSWStreamingCode z b w (w - 1)
       (diagonalEmbed (systematicScalarEncoder (Nat.le_add_right k r)
@@ -938,7 +944,7 @@ streaming code from a delay-`(w - 1)` `(z, b)`-burst decodable systematic parity
 theorem exists_mbswStreamingCode_of_delayDecodable {F : Type*} [Field F]
     {k r z b w : ℕ} (hw : 0 < w) (P : Matrix (Fin k) (Fin r) F)
     (hdec : ∀ E : Set (Fin (k + r)), IsBlockMultiBurst z b (k + r) E →
-      ∀ i : Fin (k + r), i.1 < k →
+      ∀ i : Fin (k + r), i.val < k →
         IsCoordDelayRecoverable (systematicParityCheckLeft P).checkedBy (w - 1) i E) :
     ∃ enc : (ℕ → Fin k → F) →ₗ[F] (ℕ → Fin (k + r) → F),
       IsCausalPacketEncoder enc ∧
@@ -964,7 +970,7 @@ theorem isMBSWChannelPattern_two_one_three_pair_and_not_one :
   · obtain ⟨m, hm, s, hs⟩ := h 0
     obtain ⟨i0, hi01, hi02⟩ := Set.mem_iUnion.mp (hs (by simp : 0 ∈ ({0, 1} : Set ℕ) ∩ Set.Ico 0 3))
     obtain ⟨i1, hi11, hi12⟩ := Set.mem_iUnion.mp (hs (by simp : 1 ∈ ({0, 1} : Set ℕ) ∩ Set.Ico 0 3))
-    have hm1 : m = 1 := by have := i0.2; omega
+    have hm1 : m = 1 := by have := i0.isLt; omega
     subst hm1; rw [Fin.eq_zero i0] at hi01 hi02; rw [Fin.eq_zero i1] at hi11 hi12; omega
 
 /-- Non-vacuity witness for multi-burst diagonal embedding: over any field `F`, the `[3, 1]`
@@ -977,7 +983,7 @@ private theorem exists_mbswStreamingCode_two_one_three_witness (F : Type*) [Fiel
       IsMBSWStreamingCode 2 1 3 2 enc := by
   let P : Matrix (Fin 1) (Fin 2) F := Matrix.of ![![1, 1]]
   have hdec : ∀ E : Set (Fin 3), IsBlockMultiBurst 2 1 3 E →
-      ∀ i : Fin 3, i.1 < 1 →
+      ∀ i : Fin 3, i.val < 1 →
         IsCoordDelayRecoverable (systematicParityCheckLeft P).checkedBy (3 - 1) i E := by
     intro E ⟨m, hm, s, hs⟩ i hi
     obtain rfl : i = 0 := Fin.ext (by omega)
@@ -990,12 +996,12 @@ private theorem exists_mbswStreamingCode_two_one_three_witness (F : Type*) [Fiel
       obtain ⟨j2, hj21, hj22⟩ := Set.mem_iUnion.mp (hs ⟨2, h2, rfl⟩)
       have hne_idx : ∀ {x y : ℕ} {jx jy : Fin m},
           x ∈ Set.Ico (s jx) (s jx + 1) → y ∈ Set.Ico (s jy) (s jy + 1) →
-          x ≠ y → jx.1 ≠ jy.1 := fun ⟨hx1, hx2⟩ ⟨hy1, hy2⟩ hxy h ↦ by
+          x ≠ y → jx.val ≠ jy.val := fun ⟨hx1, hx2⟩ ⟨hy1, hy2⟩ hxy h ↦ by
         have : _ = _ := Fin.ext h; rw [this] at hx1 hx2; omega
       have := hne_idx ⟨hj01, hj02⟩ ⟨hj11, hj12⟩ (by omega)
       have := hne_idx ⟨hj01, hj02⟩ ⟨hj21, hj22⟩ (by omega)
       have := hne_idx ⟨hj11, hj12⟩ ⟨hj21, hj22⟩ (by omega)
-      have := j0.2; have := j1.2; have := j2.2; omega
+      have := j0.isLt; have := j1.isLt; have := j2.isLt; omega
     have hmem := (mem_checkedBy_systematicParityCheckLeft_iff P c).mp hc
     have hc1 : c 1 = c 0 := by simpa [P] using hmem 0
     have hc2 : c 2 = c 0 := by simpa [P] using hmem 1

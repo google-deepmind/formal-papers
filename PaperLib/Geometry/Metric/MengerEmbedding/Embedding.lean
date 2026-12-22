@@ -3,6 +3,7 @@ module
 public import PaperLib.Geometry.Metric.MengerEmbedding.Basic
 public import PaperLib.Topology.MetricSpace.RegularSemimetric
 
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
@@ -51,6 +52,8 @@ All results are proved under standard Lean axioms.
   doi:10.1007/978-3-642-04295-9.
 * D. Burago, Y. Burago, and S. Ivanov, *A Course in Metric Geometry*, Graduate Studies in
   Mathematics **33**, American Mathematical Society, 2001, doi:10.1090/gsm/033.
+* Victor Alexandrov, *On the existence of two affine-equivalent frameworks with prescribed edge
+  lengths in Euclidean $d$-space*, arXiv:2306.13859 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,7 +69,7 @@ section AbstractEmbedding
 private lemma exists_finset_card_affineIndependent_of_affineSpan_eq_top
     {α : Type*} {d : ℕ} {p : α → EuclideanSpace ℝ (Fin d)}
     (hspan : affineSpan ℝ (Set.range p) = ⊤) :
-    ∃ s₀ : Finset α, s₀.card = d + 1 ∧ AffineIndependent ℝ (fun x : ↥s₀ ↦ p x.1) := by
+    ∃ s₀ : Finset α, s₀.card = d + 1 ∧ AffineIndependent ℝ (fun x : ↥s₀ ↦ p x.val) := by
   classical
   obtain ⟨t, ht_sub, ht_span, ht_ind⟩ :=
     exists_affineIndependent ℝ (EuclideanSpace ℝ (Fin d)) (Set.range p)
@@ -79,12 +82,12 @@ private lemma exists_finset_card_affineIndependent_of_affineSpan_eq_top
       FiniteDimensional ℝ (vectorSpan ℝ (Set.range ((↑) : t → EuclideanSpace ℝ (Fin d)))) := by
     rw [hvec_top]
     infer_instance
-  have ht_fin : t.Finite := (finiteDimensional_iff_setFinite ℝ ht_ind).mp hfd
+  have ht_fin : t.Finite := (finite_vectorSpan_iff_setFinite ℝ ht_ind).mp hfd
   let _ft : Fintype t := ht_fin.fintype
   have ht_card : Fintype.card t = d + 1 := by
     have h1 := (ht_ind.affineSpan_eq_top_iff_card_eq_finrank_add_one).mp (by simpa using ht_top)
     simpa [finrank_euclideanSpace_fin] using h1
-  have hpre : ∀ q : t, ∃ a : α, p a = q.1 := fun q ↦ ht_sub q.2
+  have hpre : ∀ q : t, ∃ a : α, p a = q.val := fun q ↦ ht_sub q.property
   choose g hg using hpre
   have hg_inj : Function.Injective g := by
     intro q₁ q₂ hq
@@ -94,19 +97,19 @@ private lemma exists_finset_card_affineIndependent_of_affineSpan_eq_top
   have hs₀_card : s₀.card = d + 1 := by
     rw [Finset.card_image_of_injective _ hg_inj, Finset.card_univ, ht_card]
   let e : ↥s₀ ≃ t :=
-    { toFun := fun x ↦ Classical.choose (Finset.mem_image.mp x.2)
+    { toFun := fun x ↦ Classical.choose (Finset.mem_image.mp x.property)
       invFun := fun q ↦ ⟨g q, Finset.mem_image_of_mem g (Finset.mem_univ q)⟩
       left_inv := fun x ↦ by
         apply Subtype.ext
-        exact (Classical.choose_spec (Finset.mem_image.mp x.2)).2
+        exact (Classical.choose_spec (Finset.mem_image.mp x.property)).2
       right_inv := fun q ↦ by
         apply hg_inj
         exact (Classical.choose_spec (Finset.mem_image.mp
           (Finset.mem_image_of_mem g (Finset.mem_univ q)))).2 }
-  have hp_eq : (fun x : ↥s₀ ↦ p x.1) = (fun q : t ↦ q.1) ∘ e := by
+  have hp_eq : (fun x : ↥s₀ ↦ p x.val) = (fun q : t ↦ q.val) ∘ e := by
     ext x
-    have hspec := Classical.choose_spec (Finset.mem_image.mp x.2)
-    have hgx : p x.1 = p (g (e x)) := congrArg p hspec.2.symm
+    have hspec := Classical.choose_spec (Finset.mem_image.mp x.property)
+    have hgx : p x.val = p (g (e x)) := congrArg p hspec.2.symm
     exact congrArg (fun u : EuclideanSpace ℝ (Fin d) ↦ u _) (hgx.trans (hg (e x)))
   refine ⟨s₀, hs₀_card, ?_⟩
   rw [hp_eq]
@@ -115,12 +118,12 @@ private lemma exists_finset_card_affineIndependent_of_affineSpan_eq_top
 private lemma centeredGramMatrix_eq_gram_of_dist_sq {α : Type*} {d : ℕ}
     {z : α → α → ℝ} {p : α → EuclideanSpace ℝ (Fin d)}
     (hdist : ∀ x y, dist (p x) (p y) ^ 2 = z x y) (s : Finset α) (i₀ : ↥s) :
-    centeredGramMatrix (fun x y : ↥s ↦ z x.1 y.1) i₀ =
-      Matrix.gram ℝ (fun x : {x : ↥s // x ≠ i₀} ↦ p x.1.1 -ᵥ p i₀.1) := by
-  rw [← centeredGramMatrix_dist_sq_eq_gram (fun x : ↥s ↦ p x.1) i₀]
+    centeredGramMatrix (fun x y : ↥s ↦ z x.val y.val) i₀ =
+      Matrix.gram ℝ (fun x : {x : ↥s // x ≠ i₀} ↦ p x.val.val -ᵥ p i₀.val) := by
+  rw [← centeredGramMatrix_dist_sq_eq_gram (fun x : ↥s ↦ p x.val) i₀]
   congr 1
   ext x y
-  exact (hdist x.1 y.1).symm
+  exact (hdist x.val y.val).symm
 
 /-- **Forward abstract Cayley–Menger conditions**: for `1 ≤ d`, if
 `p : α → EuclideanSpace ℝ (Fin d)` has full affine span `⊤` and realizes the symmetric
@@ -132,11 +135,11 @@ theorem abstractCayleyMenger_of_exists_dist_sq_eq {α : Type*} [DecidableEq α] 
     (hz_symm : ∀ x y, z x y = z y x) {p : α → EuclideanSpace ℝ (Fin d)}
     (hspan : affineSpan ℝ (Set.range p) = ⊤) (hdist : ∀ x y, dist (p x) (p y) ^ 2 = z x y) :
     (∀ s : Finset α, s.card ≤ d + 1 →
-      0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1)) ∧
+      0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val)) ∧
     (∃ s₀ : Finset α, s₀.card = d + 1 ∧
-      0 < (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.1 y.1)) ∧
+      0 < (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.val y.val)) ∧
     (∀ s : Finset α, d + 2 ≤ s.card →
-      abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1) = 0) := by
+      abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val) = 0) := by
   refine ⟨?_, ?_, ?_⟩
   · intro s _
     rcases s.eq_empty_or_nonempty with rfl | ⟨i₀, hi₀⟩
@@ -145,7 +148,7 @@ theorem abstractCayleyMenger_of_exists_dist_sq_eq {α : Type*} [DecidableEq α] 
       have hcard : Fintype.card ↥s = (s.card - 1) + 1 := by
         rw [Fintype.card_coe]; have hpos : 0 < s.card := Finset.card_pos.mpr ⟨i₀, hi₀⟩; omega
       have hcm := neg_one_pow_mul_abstractCayleyMengerDet_eq
-        (fun x : ↥s ↦ hz_diag x.1) (fun x y : ↥s ↦ hz_symm x.1 y.1) i₀' hcard
+        (fun x : ↥s ↦ hz_diag x.val) (fun x y : ↥s ↦ hz_symm x.val y.val) i₀' hcard
       rw [Nat.sub_add_cancel (Finset.card_pos.mpr ⟨i₀, hi₀⟩)] at hcm
       rw [hcm, centeredGramMatrix_eq_gram_of_dist_sq hdist s i₀']
       exact mul_nonneg (pow_nonneg (by norm_num) _) (Matrix.posSemidef_gram ℝ _).det_nonneg
@@ -154,11 +157,11 @@ theorem abstractCayleyMenger_of_exists_dist_sq_eq {α : Type*} [DecidableEq α] 
     obtain ⟨i₀, hi₀⟩ := Finset.card_pos.mp (by omega : 0 < s₀.card)
     let i₀' : ↥s₀ := ⟨i₀, hi₀⟩
     have hcm := neg_one_pow_mul_abstractCayleyMengerDet_eq
-      (fun x : ↥s₀ ↦ hz_diag x.1) (fun x y : ↥s₀ ↦ hz_symm x.1 y.1) i₀' (k := d)
+      (fun x : ↥s₀ ↦ hz_diag x.val) (fun x y : ↥s₀ ↦ hz_symm x.val y.val) i₀' (k := d)
       (by simp [hs₀_card])
-    have hli : LinearIndependent ℝ (fun x : {x : ↥s₀ // x ≠ i₀'} ↦ p x.1.1 -ᵥ p i₀'.1) :=
-      (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : ↥s₀ ↦ p x.1) i₀').mp hs₀_ind
-    have hpd : (Matrix.gram ℝ (fun x : {x : ↥s₀ // x ≠ i₀'} ↦ p x.1.1 -ᵥ p i₀'.1)).PosDef :=
+    have hli : LinearIndependent ℝ (fun x : {x : ↥s₀ // x ≠ i₀'} ↦ p x.val.val -ᵥ p i₀'.val) :=
+      (affineIndependent_iff_linearIndependent_vsub ℝ (fun x : ↥s₀ ↦ p x.val) i₀').mp hs₀_ind
+    have hpd : (Matrix.gram ℝ (fun x : {x : ↥s₀ // x ≠ i₀'} ↦ p x.val.val -ᵥ p i₀'.val)).PosDef :=
       Matrix.posDef_gram_iff_linearIndependent.mpr hli
     refine ⟨s₀, hs₀_card, ?_⟩
     rw [hcm, centeredGramMatrix_eq_gram_of_dist_sq hdist s₀ i₀']
@@ -168,9 +171,9 @@ theorem abstractCayleyMenger_of_exists_dist_sq_eq {α : Type*} [DecidableEq α] 
     let i₀' : ↥s := ⟨i₀, hi₀⟩
     have hcard : Fintype.card ↥s = (s.card - 1) + 1 := by rw [Fintype.card_coe]; omega
     have hcm := abstractCayleyMengerDet_eq_centeredGramMatrix_det
-      (fun x : ↥s ↦ hz_diag x.1) (fun x y : ↥s ↦ hz_symm x.1 y.1) i₀' hcard
+      (fun x : ↥s ↦ hz_diag x.val) (fun x y : ↥s ↦ hz_symm x.val y.val) i₀' hcard
     have hnot_li :
-        ¬ LinearIndependent ℝ (fun x : {x : ↥s // x ≠ i₀'} ↦ p x.1.1 -ᵥ p i₀'.1) := by
+        ¬ LinearIndependent ℝ (fun x : {x : ↥s // x ≠ i₀'} ↦ p x.val.val -ᵥ p i₀'.val) := by
       intro hli
       have hle := hli.fintype_card_le_finrank
       have hκ_card : Fintype.card {x : ↥s // x ≠ i₀'} = s.card - 1 := by
@@ -179,7 +182,7 @@ theorem abstractCayleyMenger_of_exists_dist_sq_eq {α : Type*} [DecidableEq α] 
         rw [Fintype.card_coe]; omega
       rw [hκ_card, finrank_euclideanSpace_fin] at hle; omega
     have hdet0 :
-        (Matrix.gram ℝ (fun x : {x : ↥s // x ≠ i₀'} ↦ p x.1.1 -ᵥ p i₀'.1)).det = 0 := by
+        (Matrix.gram ℝ (fun x : {x : ↥s // x ≠ i₀'} ↦ p x.val.val -ᵥ p i₀'.val)).det = 0 := by
       by_contra hne
       exact hnot_li (Matrix.det_gram_ne_zero_iff_linearIndependent.mp hne)
     rw [hcm, centeredGramMatrix_eq_gram_of_dist_sq hdist s i₀', hdet0, mul_zero]
@@ -287,11 +290,11 @@ private lemma dotProduct_eq_of_schur_fin_two {d : ℕ} {B : Matrix (Fin d) (Fin 
 private lemma centeredGramMatrix_posDef_of_minors {α : Type*} [DecidableEq α] {d : ℕ}
     {z : α → α → ℝ} (hz_diag : ∀ x, z x x = 0) (hz_symm : ∀ x y, z x y = z y x)
     (hminor : ∀ s : Finset α, s.card ≤ d + 1 →
-      0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1))
+      0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val))
     {s₀ : Finset α} (hs₀_card : s₀.card = d + 1)
-    (hs₀_det : abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.1 y.1) ≠ 0)
+    (hs₀_det : abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.val y.val) ≠ 0)
     (i₀ : ↥s₀) :
-    (centeredGramMatrix (fun x y : ↥s₀ ↦ z x.1 y.1) i₀).PosDef := by
+    (centeredGramMatrix (fun x y : ↥s₀ ↦ z x.val y.val) i₀).PosDef := by
   let κ := {x : ↥s₀ // x ≠ i₀}
   have hk_card : Fintype.card κ = d := by
     change Fintype.card {x : ↥s₀ // x ≠ i₀} = d
@@ -299,18 +302,18 @@ private lemma centeredGramMatrix_posDef_of_minors {α : Type*} [DecidableEq α] 
     have h1 : Fintype.card {x : ↥s₀ // x = i₀} = 1 := Fintype.card_unique
     have hs₀_fin : Fintype.card ↥s₀ = d + 1 := by simp [hs₀_card]
     omega
-  let B : Matrix κ κ ℝ := centeredGramMatrix (fun x y : ↥s₀ ↦ z x.1 y.1) i₀
-  have hB_symm : B.IsSymm := isSymm_centeredGramMatrix (fun x y ↦ hz_symm x.1 y.1) i₀
+  let B : Matrix κ κ ℝ := centeredGramMatrix (fun x y : ↥s₀ ↦ z x.val y.val) i₀
+  have hB_symm : B.IsSymm := isSymm_centeredGramMatrix (fun x y ↦ hz_symm x.val y.val) i₀
   have hB_pm : ∀ t : Finset κ, 0 ≤ B.principalMinor t := by
     intro t
     have hpm_eq := two_pow_mul_principalMinor_centeredGramMatrix_eq
-      (fun x : ↥s₀ ↦ hz_diag x.1) (fun x y : ↥s₀ ↦ hz_symm x.1 y.1) i₀ t
+      (fun x : ↥s₀ ↦ hz_diag x.val) (fun x y : ↥s₀ ↦ hz_symm x.val y.val) i₀ t
     let t' : Finset ↥s₀ := insert i₀ (t.image Subtype.val)
     let u : Finset α := t'.map ⟨Subtype.val, Subtype.val_injective⟩
     have hi₀_not : i₀ ∉ t.image Subtype.val := by
       simp only [Finset.mem_image, not_exists, not_and]
       intro a _ ha
-      exact a.2 ha
+      exact a.property ha
     have ht'_card : t'.card = t.card + 1 := by
       rw [Finset.card_insert_of_notMem hi₀_not,
         Finset.card_image_of_injective _ Subtype.val_injective]
@@ -318,9 +321,9 @@ private lemma centeredGramMatrix_posDef_of_minors {α : Type*} [DecidableEq α] 
       rw [Finset.card_map, ht'_card]
       have ht_le : t.card ≤ Fintype.card κ := Finset.card_le_univ t
       omega
-    have hdet_eq : abstractCayleyMengerDet (fun a b : ↥t' ↦ z a.1 b.1) =
-        abstractCayleyMengerDet (fun a b : ↥u ↦ z a.1 b.1) :=
-      abstractCayleyMengerDet_comp_equiv (fun a b : ↥u ↦ z a.1 b.1)
+    have hdet_eq : abstractCayleyMengerDet (fun a b : ↥t' ↦ z a.val b.val) =
+        abstractCayleyMengerDet (fun a b : ↥u ↦ z a.val b.val) :=
+      abstractCayleyMengerDet_comp_equiv (fun a b : ↥u ↦ z a.val b.val)
         (t'.equivMap ⟨Subtype.val, Subtype.val_injective⟩)
     have hnonneg : 0 ≤ 2 ^ t.card * B.principalMinor t := by
       rw [hpm_eq, hdet_eq, show t.card + 1 = u.card by rw [Finset.card_map, ht'_card]]
@@ -328,13 +331,13 @@ private lemma centeredGramMatrix_posDef_of_minors {α : Type*} [DecidableEq α] 
     exact nonneg_of_mul_nonneg_right hnonneg (pow_pos (by norm_num) _)
   have hB_det_pos : 0 < B.det := by
     have hcm := neg_one_pow_mul_abstractCayleyMengerDet_eq
-      (fun x : ↥s₀ ↦ hz_diag x.1) (fun x y : ↥s₀ ↦ hz_symm x.1 y.1) i₀
+      (fun x : ↥s₀ ↦ hz_diag x.val) (fun x y : ↥s₀ ↦ hz_symm x.val y.val) i₀
       (k := d) (by simp [hs₀_card])
     have hs₀_nonneg := hminor s₀ (by omega)
     rw [hs₀_card] at hs₀_nonneg
-    have hne : (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.1 y.1) ≠ 0 :=
+    have hne : (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.val y.val) ≠ 0 :=
       mul_ne_zero (pow_ne_zero _ (by norm_num)) hs₀_det
-    have hpos : 0 < (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.1 y.1) :=
+    have hpos : 0 < (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.val y.val) :=
       lt_of_le_of_ne hs₀_nonneg hne.symm
     rw [hcm] at hpos
     exact pos_of_mul_pos_right hpos (pow_nonneg (by norm_num) _)
@@ -346,54 +349,54 @@ private lemma dotProduct_inv_eq_of_insert_flat {α : Type*} [DecidableEq α] {d 
     {s₀ : Finset α} (hs₀_card : s₀.card = d + 1) (i₀ : ↥s₀)
     (e : {x : ↥s₀ // x ≠ i₀} ≃ Fin d)
     {Bfin : Matrix (Fin d) (Fin d) ℝ}
-    (hBfin : Bfin = (centeredGramMatrix (fun x y : ↥s₀ ↦ z x.1 y.1) i₀).submatrix e.symm e.symm)
+    (hBfin : Bfin = (centeredGramMatrix (fun x y : ↥s₀ ↦ z x.val y.val) i₀).submatrix e.symm e.symm)
     (hBfin_det : Bfin.det ≠ 0)
     (b : α → Fin d → ℝ)
-    (hb : ∀ x r, b x r = (z i₀.1 x + z i₀.1 (e.symm r).1.1 - z (e.symm r).1.1 x) / 2)
+    (hb : ∀ x r, b x r = (z i₀.val x + z i₀.val (e.symm r).val.val - z (e.symm r).val.val x) / 2)
     {x : α} (hx : x ∉ s₀)
-    (hflat_x : abstractCayleyMengerDet (fun a b : ↥(insert x s₀) ↦ z a.1 b.1) = 0) :
-    z i₀.1 x = b x ⬝ᵥ (Bfin⁻¹ *ᵥ b x) := by
+    (hflat_x : abstractCayleyMengerDet (fun a b : ↥(insert x s₀) ↦ z a.val b.val) = 0) :
+    z i₀.val x = b x ⬝ᵥ (Bfin⁻¹ *ᵥ b x) := by
   let t := insert x s₀
   have ht_card : t.card = d + 2 := by
     rw [Finset.card_insert_of_notMem hx, hs₀_card]
-  let i₀' : ↥t := ⟨i₀.1, Finset.mem_insert_of_mem i₀.2⟩
-  have hi₀'_val : i₀'.1 = i₀.1 := rfl
+  let i₀' : ↥t := ⟨i₀.val, Finset.mem_insert_of_mem i₀.property⟩
+  have hi₀'_val : i₀'.val = i₀.val := rfl
   have hcard_t : Fintype.card ↥t = (d + 1) + 1 := by simp [ht_card]
   have hcm := abstractCayleyMengerDet_eq_centeredGramMatrix_det
-    (fun a : ↥t ↦ hz_diag a.1) (fun a b : ↥t ↦ hz_symm a.1 b.1) i₀' hcard_t
+    (fun a : ↥t ↦ hz_diag a.val) (fun a b : ↥t ↦ hz_symm a.val b.val) i₀' hcard_t
   rw [hflat_x] at hcm
-  have hcg_det : (centeredGramMatrix (fun a b : ↥t ↦ z a.1 b.1) i₀').det = 0 := by
+  have hcg_det : (centeredGramMatrix (fun a b : ↥t ↦ z a.val b.val) i₀').det = 0 := by
     have hcoeff : (-1 : ℝ) ^ (d + 2) * 2 ^ (d + 1) ≠ 0 := by positivity
     exact (mul_eq_zero.mp hcm.symm).resolve_left hcoeff
-  have hxi : x ≠ i₀.1 := fun h ↦ hx (h ▸ i₀.2)
+  have hxi : x ≠ i₀.val := fun h ↦ hx (h ▸ i₀.property)
   let e₁ : Fin d ⊕ Unit ≃ {a : ↥t // a ≠ i₀'} :=
     { toFun := Sum.elim
-        (fun r ↦ ⟨⟨(e.symm r).1.1, Finset.mem_insert_of_mem (e.symm r).1.2⟩,
-          fun h ↦ (e.symm r).2 (Subtype.ext (congrArg (Subtype.val : ↥t → α) h))⟩)
+        (fun r ↦ ⟨⟨(e.symm r).val.val, Finset.mem_insert_of_mem (e.symm r).val.property⟩,
+          fun h ↦ (e.symm r).property (Subtype.ext (congrArg (Subtype.val : ↥t → α) h))⟩)
         (fun _ ↦ ⟨⟨x, Finset.mem_insert_self x s₀⟩,
           fun h ↦ hxi (congrArg (Subtype.val : ↥t → α) h)⟩)
       invFun := fun a ↦
-        if hmem : a.1.1 ∈ s₀ then
-          Sum.inl (e ⟨⟨a.1.1, hmem⟩,
-            fun h ↦ a.2 (Subtype.ext (congrArg (Subtype.val : ↥s₀ → α) h))⟩)
+        if hmem : a.val.val ∈ s₀ then
+          Sum.inl (e ⟨⟨a.val.val, hmem⟩,
+            fun h ↦ a.property (Subtype.ext (congrArg (Subtype.val : ↥s₀ → α) h))⟩)
         else Sum.inr ()
       left_inv := fun y ↦ by
         rcases y with r | ⟨⟩
-        · simp [(e.symm r).1.2]
+        · simp [(e.symm r).val.property]
         · simp [hx]
       right_inv := fun a ↦ by
-        by_cases hmem : a.1.1 ∈ s₀
+        by_cases hmem : a.val.val ∈ s₀
         · apply Subtype.ext; apply Subtype.ext; simp [hmem]
-        · have hax : a.1.1 = x := by
-            rcases Finset.mem_insert.mp a.1.2 with h | h
+        · have hax : a.val.val = x := by
+            rcases Finset.mem_insert.mp a.val.property with h | h
             · exact h
             · exact absurd h hmem
           apply Subtype.ext; apply Subtype.ext; dsimp only
           split_ifs
           exact hax.symm }
-  have he₁_inl (r : Fin d) : (e₁ (Sum.inl r)).1.1 = (e.symm r).1.1 := rfl
-  have he₁_inr : (e₁ (Sum.inr ())).1.1 = x := rfl
-  let M₁ := (centeredGramMatrix (fun a b : ↥t ↦ z a.1 b.1) i₀').submatrix e₁ e₁
+  have he₁_inl (r : Fin d) : (e₁ (Sum.inl r)).val.val = (e.symm r).val.val := rfl
+  have he₁_inr : (e₁ (Sum.inr ())).val.val = x := rfl
+  let M₁ := (centeredGramMatrix (fun a b : ↥t ↦ z a.val b.val) i₀').submatrix e₁ e₁
   have hM₁_det : M₁.det = 0 := by
     rw [Matrix.det_submatrix_equiv_self e₁, hcg_det]
   have h11 : M₁.toBlocks₁₁ = Bfin := by
@@ -407,74 +410,74 @@ private lemma dotProduct_inv_eq_of_insert_flat {α : Type*} [DecidableEq α] {d 
   have h21 : ∀ s, M₁.toBlocks₂₁ () s = b x s := fun s ↦ by
     dsimp only [M₁, Matrix.toBlocks₂₁, Matrix.submatrix_apply, Matrix.of_apply]
     rw [centeredGramMatrix_apply, hi₀'_val, he₁_inl, he₁_inr, hb, hz_symm x]
-  have h22 : M₁.toBlocks₂₂ () () = z i₀.1 x := by
+  have h22 : M₁.toBlocks₂₂ () () = z i₀.val x := by
     dsimp only [M₁, Matrix.toBlocks₂₂, Matrix.submatrix_apply, Matrix.of_apply]
     rw [centeredGramMatrix_apply, hi₀'_val, he₁_inr, hz_diag]; ring
-  exact norm_sq_eq_of_schur_unit hBfin_det hM₁_det (b x) (z i₀.1 x) h11 h12 h21 h22
+  exact norm_sq_eq_of_schur_unit hBfin_det hM₁_det (b x) (z i₀.val x) h11 h12 h21 h22
 
 private lemma dotProduct_inv_eq_of_insert_two_flat {α : Type*} [DecidableEq α] {d : ℕ}
     {z : α → α → ℝ} (hz_diag : ∀ x, z x x = 0) (hz_symm : ∀ x y, z x y = z y x)
     {s₀ : Finset α} (hs₀_card : s₀.card = d + 1) (i₀ : ↥s₀)
     (e : {x : ↥s₀ // x ≠ i₀} ≃ Fin d)
     {Bfin : Matrix (Fin d) (Fin d) ℝ}
-    (hBfin : Bfin = (centeredGramMatrix (fun x y : ↥s₀ ↦ z x.1 y.1) i₀).submatrix e.symm e.symm)
+    (hBfin : Bfin = (centeredGramMatrix (fun x y : ↥s₀ ↦ z x.val y.val) i₀).submatrix e.symm e.symm)
     (hBfin_symm : Bfin.IsSymm) (hBfin_det : Bfin.det ≠ 0)
     (b : α → Fin d → ℝ)
-    (hb : ∀ x r, b x r = (z i₀.1 x + z i₀.1 (e.symm r).1.1 - z (e.symm r).1.1 x) / 2)
+    (hb : ∀ x r, b x r = (z i₀.val x + z i₀.val (e.symm r).val.val - z (e.symm r).val.val x) / 2)
     {x y : α} (hxy : x ≠ y) (hx : x ∉ s₀) (hy : y ∉ s₀)
-    (hbx : b x ⬝ᵥ (Bfin⁻¹ *ᵥ b x) = z i₀.1 x)
-    (hby : b y ⬝ᵥ (Bfin⁻¹ *ᵥ b y) = z i₀.1 y)
+    (hbx : b x ⬝ᵥ (Bfin⁻¹ *ᵥ b x) = z i₀.val x)
+    (hby : b y ⬝ᵥ (Bfin⁻¹ *ᵥ b y) = z i₀.val y)
     (hflat_xy :
-      abstractCayleyMengerDet (fun a b : ↥(insert x (insert y s₀)) ↦ z a.1 b.1) = 0) :
-    (z i₀.1 x + z i₀.1 y - z x y) / 2 = b x ⬝ᵥ (Bfin⁻¹ *ᵥ b y) := by
+      abstractCayleyMengerDet (fun a b : ↥(insert x (insert y s₀)) ↦ z a.val b.val) = 0) :
+    (z i₀.val x + z i₀.val y - z x y) / 2 = b x ⬝ᵥ (Bfin⁻¹ *ᵥ b y) := by
   let t := insert x (insert y s₀)
   have hx_not : x ∉ insert y s₀ := by
     simp only [Finset.mem_insert, not_or]
     exact ⟨hxy, hx⟩
   have ht_card : t.card = d + 3 := by
     rw [Finset.card_insert_of_notMem hx_not, Finset.card_insert_of_notMem hy, hs₀_card]
-  let i₀' : ↥t := ⟨i₀.1, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem i₀.2)⟩
-  have hi₀'_val : i₀'.1 = i₀.1 := rfl
+  let i₀' : ↥t := ⟨i₀.val, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem i₀.property)⟩
+  have hi₀'_val : i₀'.val = i₀.val := rfl
   have hcard_t : Fintype.card ↥t = (d + 2) + 1 := by simp [ht_card]
   have hcm := abstractCayleyMengerDet_eq_centeredGramMatrix_det
-    (fun a : ↥t ↦ hz_diag a.1) (fun a b : ↥t ↦ hz_symm a.1 b.1) i₀' hcard_t
+    (fun a : ↥t ↦ hz_diag a.val) (fun a b : ↥t ↦ hz_symm a.val b.val) i₀' hcard_t
   rw [hflat_xy] at hcm
-  have hcg_det : (centeredGramMatrix (fun a b : ↥t ↦ z a.1 b.1) i₀').det = 0 := by
+  have hcg_det : (centeredGramMatrix (fun a b : ↥t ↦ z a.val b.val) i₀').det = 0 := by
     have hcoeff : (-1 : ℝ) ^ (d + 3) * 2 ^ (d + 2) ≠ 0 := by positivity
     exact (mul_eq_zero.mp hcm.symm).resolve_left hcoeff
-  have hxi : x ≠ i₀.1 := fun h ↦ hx (h ▸ i₀.2)
-  have hyi : y ≠ i₀.1 := fun h ↦ hy (h ▸ i₀.2)
+  have hxi : x ≠ i₀.val := fun h ↦ hx (h ▸ i₀.property)
+  have hyi : y ≠ i₀.val := fun h ↦ hy (h ▸ i₀.property)
   let e₂ : Fin d ⊕ Fin 2 ≃ {a : ↥t // a ≠ i₀'} :=
     { toFun := Sum.elim
-        (fun r ↦ ⟨⟨(e.symm r).1.1,
-          Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (e.symm r).1.2)⟩,
-          fun h ↦ (e.symm r).2 (Subtype.ext (congrArg (Subtype.val : ↥t → α) h))⟩)
+        (fun r ↦ ⟨⟨(e.symm r).val.val,
+          Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (e.symm r).val.property)⟩,
+          fun h ↦ (e.symm r).property (Subtype.ext (congrArg (Subtype.val : ↥t → α) h))⟩)
         (fun k ↦ if k = 0 then
             ⟨⟨x, Finset.mem_insert_self x _⟩, fun h ↦ hxi (congrArg (Subtype.val : ↥t → α) h)⟩
           else
             ⟨⟨y, Finset.mem_insert_of_mem (Finset.mem_insert_self y _)⟩,
               fun h ↦ hyi (congrArg (Subtype.val : ↥t → α) h)⟩)
       invFun := fun a ↦
-        if hmem : a.1.1 ∈ s₀ then
-          Sum.inl (e ⟨⟨a.1.1, hmem⟩,
-            fun h ↦ a.2 (Subtype.ext (congrArg (Subtype.val : ↥s₀ → α) h))⟩)
-        else if a.1.1 = x then Sum.inr 0
+        if hmem : a.val.val ∈ s₀ then
+          Sum.inl (e ⟨⟨a.val.val, hmem⟩,
+            fun h ↦ a.property (Subtype.ext (congrArg (Subtype.val : ↥s₀ → α) h))⟩)
+        else if a.val.val = x then Sum.inr 0
         else Sum.inr 1
       left_inv := fun q ↦ by
         rcases q with r | k
-        · simp [(e.symm r).1.2]
+        · simp [(e.symm r).val.property]
         · fin_cases k
           · simp [hx]
           · simp [hy, Ne.symm hxy]
       right_inv := fun a ↦ by
-        by_cases hmem : a.1.1 ∈ s₀
+        by_cases hmem : a.val.val ∈ s₀
         · apply Subtype.ext; apply Subtype.ext; simp [hmem]
-        · by_cases hax : a.1.1 = x
+        · by_cases hax : a.val.val = x
           · apply Subtype.ext; apply Subtype.ext; dsimp only
             split_ifs
             exact hax.symm
-          · have hay : a.1.1 = y := by
-              rcases Finset.mem_insert.mp a.1.2 with h | h
+          · have hay : a.val.val = y := by
+              rcases Finset.mem_insert.mp a.val.property with h | h
               · exact absurd h hax
               · rcases Finset.mem_insert.mp h with h | h
                 · exact h
@@ -482,10 +485,10 @@ private lemma dotProduct_inv_eq_of_insert_two_flat {α : Type*} [DecidableEq α]
             apply Subtype.ext; apply Subtype.ext; dsimp only
             split_ifs
             exact hay.symm }
-  have he₂_inl (r : Fin d) : (e₂ (Sum.inl r)).1.1 = (e.symm r).1.1 := rfl
-  have he₂_inr0 : (e₂ (Sum.inr 0)).1.1 = x := rfl
-  have he₂_inr1 : (e₂ (Sum.inr 1)).1.1 = y := rfl
-  let M₂ := (centeredGramMatrix (fun a b : ↥t ↦ z a.1 b.1) i₀').submatrix e₂ e₂
+  have he₂_inl (r : Fin d) : (e₂ (Sum.inl r)).val.val = (e.symm r).val.val := rfl
+  have he₂_inr0 : (e₂ (Sum.inr 0)).val.val = x := rfl
+  have he₂_inr1 : (e₂ (Sum.inr 1)).val.val = y := rfl
+  let M₂ := (centeredGramMatrix (fun a b : ↥t ↦ z a.val b.val) i₀').submatrix e₂ e₂
   have hM₂_det : M₂.det = 0 := by
     rw [Matrix.det_submatrix_equiv_self e₂, hcg_det]
   have h11 : M₂.toBlocks₁₁ = Bfin := by
@@ -511,14 +514,14 @@ private lemma dotProduct_inv_eq_of_insert_two_flat {α : Type*} [DecidableEq α]
   have h22_11 : M₂.toBlocks₂₂ 1 1 = b y ⬝ᵥ (Bfin⁻¹ *ᵥ b y) := by
     rw [hby]; dsimp only [M₂, Matrix.toBlocks₂₂, Matrix.submatrix_apply, Matrix.of_apply]
     rw [centeredGramMatrix_apply, hi₀'_val, he₂_inr1, hz_diag]; ring
-  have h22_01 : M₂.toBlocks₂₂ 0 1 = (z i₀.1 x + z i₀.1 y - z x y) / 2 := by
+  have h22_01 : M₂.toBlocks₂₂ 0 1 = (z i₀.val x + z i₀.val y - z x y) / 2 := by
     dsimp only [M₂, Matrix.toBlocks₂₂, Matrix.submatrix_apply, Matrix.of_apply]
     rw [centeredGramMatrix_apply, hi₀'_val, he₂_inr0, he₂_inr1]
-  have h22_10 : M₂.toBlocks₂₂ 1 0 = (z i₀.1 x + z i₀.1 y - z x y) / 2 := by
+  have h22_10 : M₂.toBlocks₂₂ 1 0 = (z i₀.val x + z i₀.val y - z x y) / 2 := by
     dsimp only [M₂, Matrix.toBlocks₂₂, Matrix.submatrix_apply, Matrix.of_apply]
     rw [centeredGramMatrix_apply, hi₀'_val, he₂_inr0, he₂_inr1, hz_symm y x]; ring
   exact dotProduct_eq_of_schur_fin_two hBfin_symm hBfin_det hM₂_det
-    (b x) (b y) ((z i₀.1 x + z i₀.1 y - z x y) / 2)
+    (b x) (b y) ((z i₀.val x + z i₀.val y - z x y) / 2)
     h11 h12_0 h12_1 h21_0 h21_1 h22_00 h22_11 h22_01 h22_10
 
 /-- **Backward abstract Cayley–Menger embedding theorem**: for `1 ≤ d`, if a symmetric,
@@ -531,11 +534,11 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
     (hd : 1 ≤ d) {z : α → α → ℝ} (hz_diag : ∀ x, z x x = 0)
     (hz_symm : ∀ x y, z x y = z y x) (hz_nonneg : ∀ x y, 0 ≤ z x y)
     (hminor : ∀ s : Finset α, s.card ≤ d + 1 →
-      0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1))
+      0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val))
     (hsimplex : ∃ s₀ : Finset α, s₀.card = d + 1 ∧
-      abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.1 y.1) ≠ 0)
+      abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.val y.val) ≠ 0)
     (hflat : ∀ s : Finset α, s.card = d + 2 ∨ s.card = d + 3 →
-      abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1) = 0) :
+      abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val) = 0) :
     ∃ p : α → EuclideanSpace ℝ (Fin d),
       affineSpan ℝ (Set.range p) = ⊤ ∧ ∀ x y, dist (p x) (p y) ^ 2 = z x y := by
   obtain ⟨s₀, hs₀_card, hs₀_det⟩ := hsimplex
@@ -548,8 +551,8 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
     have h1 : Fintype.card {x : ↥s₀ // x = i₀} = 1 := Fintype.card_unique
     have hs₀_fin : Fintype.card ↥s₀ = d + 1 := by simp [hs₀_card]
     omega
-  let B : Matrix κ κ ℝ := centeredGramMatrix (fun x y : ↥s₀ ↦ z x.1 y.1) i₀
-  have hB_symm : B.IsSymm := isSymm_centeredGramMatrix (fun x y ↦ hz_symm x.1 y.1) i₀
+  let B : Matrix κ κ ℝ := centeredGramMatrix (fun x y : ↥s₀ ↦ z x.val y.val) i₀
+  have hB_symm : B.IsSymm := isSymm_centeredGramMatrix (fun x y ↦ hz_symm x.val y.val) i₀
   have hB_pd : B.PosDef :=
     centeredGramMatrix_posDef_of_minors hz_diag hz_symm hminor hs₀_card hs₀_det i₀
   let e : κ ≃ Fin d := Fintype.equivFinOfCardEq hk_card
@@ -563,22 +566,22 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
     rw [hUT_U, Matrix.det_mul, Matrix.det_transpose, h0, mul_zero])
   have hUT_unit : IsUnit (Uᵀ).det := isUnit_iff_ne_zero.mpr (by simpa using hU_det)
   let b : α → Fin d → ℝ :=
-    fun x r ↦ (z i₀.1 x + z i₀.1 (e.symm r).1.1 - z (e.symm r).1.1 x) / 2
+    fun x r ↦ (z i₀.val x + z i₀.val (e.symm r).val.val - z (e.symm r).val.val x) / 2
   let p : α → EuclideanSpace ℝ (Fin d) := fun x ↦ WithLp.toLp 2 ((Uᵀ)⁻¹ *ᵥ b x)
   let v : κ → EuclideanSpace ℝ (Fin d) := fun j ↦ WithLp.toLp 2 (fun r ↦ U r (e j))
-  have hp_i₀ : p i₀.1 = 0 := by
-    have hb0 : b i₀.1 = 0 := funext fun r ↦ by simp [b, hz_diag, hz_symm]
+  have hp_i₀ : p i₀.val = 0 := by
+    have hb0 : b i₀.val = 0 := funext fun r ↦ by simp [b, hz_diag, hz_symm]
     simp [p, hb0]
-  have hp_mem : ∀ j : κ, p j.1.1 = v j := fun j ↦ by
-    have hb_eq : b j.1.1 = Uᵀ *ᵥ (fun r ↦ U r (e j)) := funext fun r ↦ by
-      have hBentry : Bfin r (e j) = b j.1.1 r := by
+  have hp_mem : ∀ j : κ, p j.val.val = v j := fun j ↦ by
+    have hb_eq : b j.val.val = Uᵀ *ᵥ (fun r ↦ U r (e j)) := funext fun r ↦ by
+      have hBentry : Bfin r (e j) = b j.val.val r := by
         simp [Bfin, B, centeredGramMatrix_apply, b]; ring
       rw [← hBentry, hUT_U, Matrix.mul_apply]; rfl
-    have hmul : (Uᵀ)⁻¹ *ᵥ b j.1.1 = fun r ↦ U r (e j) := by
+    have hmul : (Uᵀ)⁻¹ *ᵥ b j.val.val = fun r ↦ U r (e j) := by
       rw [hb_eq, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul (Uᵀ) hUT_unit, Matrix.one_mulVec]
     simp [p, v, hmul]
   have hinner_v_p : ∀ (j : κ) (x : α),
-      ⟪v j, p x⟫ = (z i₀.1 x + z i₀.1 j.1.1 - z j.1.1 x) / 2 := by
+      ⟪v j, p x⟫ = (z i₀.val x + z i₀.val j.val.val - z j.val.val x) / 2 := by
     intro j x
     rw [PiLp.inner_apply]
     have hdot :
@@ -588,17 +591,17 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
       refine Finset.sum_congr rfl fun r _ ↦ ?_; ring
     rw [hdot, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv (Uᵀ) hUT_unit, Matrix.one_mulVec]
     simp [b]
-  have hnorm_p_sq : ∀ x : α, ‖p x‖ ^ 2 = z i₀.1 x := by
+  have hnorm_p_sq : ∀ x : α, ‖p x‖ ^ 2 = z i₀.val x := by
     intro x
     by_cases hx : x ∈ s₀
-    · by_cases hxi : x = i₀.1
+    · by_cases hxi : x = i₀.val
       · rw [hxi, hp_i₀, hz_diag]; norm_num
       · let j : κ := ⟨⟨x, hx⟩, fun h ↦ hxi (congrArg Subtype.val h)⟩
         have hpx : p x = v j := hp_mem j
         have hinner := hinner_v_p j x
         rw [← hpx] at hinner
         rw [← real_inner_self_eq_norm_sq, hinner, hz_diag]; ring
-    · have hflat_x : abstractCayleyMengerDet (fun a b : ↥(insert x s₀) ↦ z a.1 b.1) = 0 :=
+    · have hflat_x : abstractCayleyMengerDet (fun a b : ↥(insert x s₀) ↦ z a.val b.val) = 0 :=
         hflat (insert x s₀) (Or.inl (by rw [Finset.card_insert_of_notMem hx, hs₀_card]))
       have hdot_eq := dotProduct_inv_eq_of_insert_flat hz_diag hz_symm hs₀_card i₀ e rfl
         hBfin_det_ne b (fun _ _ ↦ rfl) hx hflat_x
@@ -609,14 +612,14 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
     by_cases hxy : x = y
     · subst hxy; simp [hz_diag]
     · by_cases hx : x ∈ s₀
-      · by_cases hxi : x = i₀.1
+      · by_cases hxi : x = i₀.val
         · subst hxi; rw [hp_i₀, dist_zero_left, hnorm_p_sq]
         · let j : κ := ⟨⟨x, hx⟩, fun h ↦ hxi (congrArg Subtype.val h)⟩
           have hpx : p x = v j := hp_mem j
           rw [dist_eq_norm, norm_sub_sq_real, hnorm_p_sq x, hnorm_p_sq y, hpx, hinner_v_p j y]
           ring
       · by_cases hy : y ∈ s₀
-        · by_cases hyi : y = i₀.1
+        · by_cases hyi : y = i₀.val
           · subst hyi; rw [hp_i₀, dist_zero_right, hnorm_p_sq, hz_symm]
           · let j : κ := ⟨⟨y, hy⟩, fun h ↦ hyi (congrArg Subtype.val h)⟩
             have hpy : p y = v j := hp_mem j
@@ -625,17 +628,17 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
         · have hx_not : x ∉ insert y s₀ := by
             simp only [Finset.mem_insert, not_or]; exact ⟨hxy, hx⟩
           have hflat_xy :
-              abstractCayleyMengerDet (fun a b : ↥(insert x (insert y s₀)) ↦ z a.1 b.1) = 0 :=
+              abstractCayleyMengerDet (fun a b : ↥(insert x (insert y s₀)) ↦ z a.val b.val) = 0 :=
             hflat (insert x (insert y s₀)) (Or.inr (by
               rw [Finset.card_insert_of_notMem hx_not, Finset.card_insert_of_notMem hy,
                 hs₀_card]))
-          have hdot_w (u : α) : b u ⬝ᵥ (Bfin⁻¹ *ᵥ b u) = z i₀.1 u := by
+          have hdot_w (u : α) : b u ⬝ᵥ (Bfin⁻¹ *ᵥ b u) = z i₀.val u := by
             rw [← toLp_inner_mulVec_inv_transpose hUT_U hU_det hBfin_det_ne,
               show WithLp.toLp 2 ((Uᵀ)⁻¹ *ᵥ b u) = p u from rfl, real_inner_self_eq_norm_sq,
               hnorm_p_sq u]
           have hg_eq := dotProduct_inv_eq_of_insert_two_flat hz_diag hz_symm hs₀_card i₀ e rfl
             hBfin_symm hBfin_det_ne b (fun _ _ ↦ rfl) hxy hx hy (hdot_w x) (hdot_w y) hflat_xy
-          have hinner_xy : ⟪p x, p y⟫ = (z i₀.1 x + z i₀.1 y - z x y) / 2 := by
+          have hinner_xy : ⟪p x, p y⟫ = (z i₀.val x + z i₀.val y - z x y) / 2 := by
             rw [show p x = WithLp.toLp 2 ((Uᵀ)⁻¹ *ᵥ b x) from rfl,
               show p y = WithLp.toLp 2 ((Uᵀ)⁻¹ *ᵥ b y) from rfl,
               toLp_inner_mulVec_inv_transpose hUT_U hU_det hBfin_det_ne, ← hg_eq]
@@ -644,7 +647,7 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
     rw [← hdist_sq x y, Real.sqrt_sq dist_nonneg]
   have hgram_v : Matrix.gram ℝ v = B := by
     ext i j
-    rw [Matrix.gram_apply, ← hp_mem j, hinner_v_p i j.1.1]
+    rw [Matrix.gram_apply, ← hp_mem j, hinner_v_p i j.val.val]
     simp [B, centeredGramMatrix_apply, hz_symm]
     ring
   have hv_li : LinearIndependent ℝ v :=
@@ -655,12 +658,12 @@ theorem exists_dist_sq_eq_of_abstractCayleyMenger {α : Type*} [DecidableEq α] 
     refine eq_top_iff.mpr ?_
     rw [← hv_span, Submodule.span_le]
     rintro _ ⟨j, rfl⟩
-    rw [← hp_mem j, show p j.1.1 = p j.1.1 -ᵥ p i₀.1 by simp [hp_i₀]]
-    exact vsub_mem_vectorSpan ℝ ⟨j.1.1, rfl⟩ ⟨i₀.1, rfl⟩
+    rw [← hp_mem j, show p j.val.val = p j.val.val -ᵥ p i₀.val by simp [hp_i₀]]
+    exact vsub_mem_vectorSpan ℝ ⟨j.val.val, rfl⟩ ⟨i₀.val, rfl⟩
   have haff_span : affineSpan ℝ (Set.range p) = ⊤ :=
     (AffineSubspace.affineSpan_eq_top_iff_vectorSpan_eq_top_of_nonempty
       ℝ (EuclideanSpace ℝ (Fin d)) (EuclideanSpace ℝ (Fin d))
-      (s := Set.range p) ⟨p i₀.1, ⟨i₀.1, rfl⟩⟩).mpr hvec_span
+      (s := Set.range p) ⟨p i₀.val, ⟨i₀.val, rfl⟩⟩).mpr hvec_span
   exact ⟨p, haff_span, fun x y ↦ by rw [hdist_sqrt x y, Real.sq_sqrt (hz_nonneg x y)]⟩
 
 /-- **Full abstract Cayley–Menger characterization**: for `1 ≤ d`, a symmetric, nonnegative,
@@ -675,11 +678,11 @@ theorem exists_dist_sq_eq_iff_abstractCayleyMenger {α : Type*} [DecidableEq α]
     (∃ p : α → EuclideanSpace ℝ (Fin d),
       affineSpan ℝ (Set.range p) = ⊤ ∧ ∀ x y, dist (p x) (p y) ^ 2 = z x y) ↔
       (∀ s : Finset α, s.card ≤ d + 1 →
-        0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1)) ∧
+        0 ≤ (-1 : ℝ) ^ s.card * abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val)) ∧
       (∃ s₀ : Finset α, s₀.card = d + 1 ∧
-        0 < (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.1 y.1)) ∧
+        0 < (-1 : ℝ) ^ (d + 1) * abstractCayleyMengerDet (fun x y : ↥s₀ ↦ z x.val y.val)) ∧
       (∀ s : Finset α, s.card = d + 2 ∨ s.card = d + 3 →
-        abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1) = 0) := by
+        abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val) = 0) := by
   refine ⟨?_, ?_⟩
   · rintro ⟨p, hspan, hdist⟩
     obtain ⟨hminor, hsimplex, hflat⟩ :=
@@ -714,7 +717,7 @@ theorem exists_isometry_euclideanSpace_of_cayleyMenger {X : Type*} {ρ : X → X
   have hz_symm : ∀ x y, z x y = z y x := fun x y ↦ by simp [z, hρ.comm x y]
   have hz_nonneg : ∀ x y, 0 ≤ z x y := fun x y ↦ sq_nonneg _
   have hcm_eq (s : Finset X) :
-      cayleyMengerDetFinset ρ s = abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1) :=
+      cayleyMengerDetFinset ρ s = abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val) :=
     cayleyMengerDetFinset_def ρ s
   simp_rw [hcm_eq] at hminor hsimplex hflat
   obtain ⟨f, hspan, hdist⟩ := exists_dist_sq_eq_of_abstractCayleyMenger hd hz_diag hz_symm hz_nonneg
@@ -744,7 +747,7 @@ theorem exists_isometry_euclideanSpace_iff_cayleyMenger {X : Type*} {ρ : X → 
   have hz_nonneg : ∀ x y, 0 ≤ z x y := fun x y ↦ sq_nonneg _
   have hiff := exists_dist_sq_eq_iff_abstractCayleyMenger hd hz_diag hz_symm hz_nonneg
   have hcm_eq (s : Finset X) :
-      cayleyMengerDetFinset ρ s = abstractCayleyMengerDet (fun x y : ↥s ↦ z x.1 y.1) :=
+      cayleyMengerDetFinset ρ s = abstractCayleyMengerDet (fun x y : ↥s ↦ z x.val y.val) :=
     cayleyMengerDetFinset_def ρ s
   simp_rw [← hcm_eq] at hiff
   refine Iff.trans ⟨?_, ?_⟩ hiff
@@ -761,7 +764,7 @@ section Witnesses
 
 private def finTwoEquivNeZero : Fin 2 ≃ {i : Fin 3 // i ≠ 0} where
   toFun := Fin.cases ⟨1, by decide⟩ (fun _ ↦ ⟨2, by decide⟩)
-  invFun i := if i.1 = 1 then 0 else 1
+  invFun i := if i.val = 1 then 0 else 1
   left_inv a := by fin_cases a <;> rfl
   right_inv i := by
     rcases i with ⟨i, hi⟩
@@ -796,8 +799,8 @@ private theorem exists_unitEquilateralTriangle_embedding :
       (fun i ↦ by simp [z₃, ρ]) (fun i j ↦ by simp [z₃, hρ.comm i j]) (0 : Fin 3) (k := 2)
       (by simp)
     have hcg : (centeredGramMatrix z₃ 0).det = 3 / 4 := by
-      have he₂0 : (finTwoEquivNeZero 0).1 = 1 := rfl
-      have he₂1 : (finTwoEquivNeZero 1).1 = 2 := rfl
+      have he₂0 : (finTwoEquivNeZero 0).val = 1 := rfl
+      have he₂1 : (finTwoEquivNeZero 1).val = 2 := rfl
       rw [← Matrix.det_submatrix_equiv_self finTwoEquivNeZero, Matrix.det_fin_two]
       simp [centeredGramMatrix_apply, he₂0, he₂1, z₃, ρ]
       norm_num
@@ -860,15 +863,15 @@ private lemma cayleyMengerDetFinset_pseudoEuclidean_triple_zero {a b c : Fin 4}
     cayleyMengerDetFinset pseudoEuclideanFourPointSemimetric {a, b, c} = 0 := by
   let e : Fin 3 ≃ ↥({a, b, c} : Finset (Fin 4)) :=
     { toFun := ![⟨a, by simp⟩, ⟨b, by simp⟩, ⟨c, by simp⟩]
-      invFun := fun x ↦ if x.1 = a then 0 else if x.1 = b then 1 else 2
+      invFun := fun x ↦ if x.val = a then 0 else if x.val = b then 1 else 2
       left_inv := fun i ↦ by fin_cases i <;> simp [hab.symm, hac.symm, hbc.symm]
       right_inv := fun x ↦ by
-        by_cases hxa : x.1 = a
+        by_cases hxa : x.val = a
         · exact Subtype.ext (by simp [hxa])
-        · by_cases hxb : x.1 = b
+        · by_cases hxb : x.val = b
           · exact Subtype.ext (by simp [hxb, hab.symm])
-          · have hxc : x.1 = c := by
-              rcases Finset.mem_insert.mp x.2 with h | h
+          · have hxc : x.val = c := by
+              rcases Finset.mem_insert.mp x.property with h | h
               · exact absurd h hxa
               · rcases Finset.mem_insert.mp h with h | h
                 · exact absurd h hxb
@@ -876,7 +879,7 @@ private lemma cayleyMengerDetFinset_pseudoEuclidean_triple_zero {a b c : Fin 4}
             exact Subtype.ext (by simp [hxc, hac.symm, hbc.symm]) }
   rw [cayleyMengerDetFinset_def, ← abstractCayleyMengerDet_comp_equiv _ e]
   let z₃ : Fin 3 → Fin 3 → ℝ :=
-    fun i j ↦ pseudoEuclideanFourPointSemimetric (e i).1 (e j).1 ^ 2
+    fun i j ↦ pseudoEuclideanFourPointSemimetric (e i).val (e j).val ^ 2
   have hz₃_diag : ∀ i, z₃ i i = 0 := fun i ↦ by
     simp [z₃, isSemimetric_pseudoEuclideanFourPointSemimetric.self]
   have hz₃_symm : ∀ i j, z₃ i j = z₃ j i := fun i j ↦ by
@@ -892,8 +895,8 @@ private lemma cayleyMengerDetFinset_pseudoEuclidean_triple_zero {a b c : Fin 4}
     have h12 : z₃ 1 2 = 1 / 4 := by
       change pseudoEuclideanFourPointSemimetric b c ^ 2 = 1 / 4; rw [h3]; norm_num
     have h21 : z₃ 2 1 = 1 / 4 := by rw [hz₃_symm, h12]
-    have he₂0 : (finTwoEquivNeZero 0).1 = 1 := rfl
-    have he₂1 : (finTwoEquivNeZero 1).1 = 2 := rfl
+    have he₂0 : (finTwoEquivNeZero 0).val = 1 := rfl
+    have he₂1 : (finTwoEquivNeZero 1).val = 2 := rfl
     simp only [Matrix.submatrix_apply, centeredGramMatrix_apply, he₂0, he₂1, h01, h02, h12,
       h21, hz₃_diag 1, hz₃_diag 2]
     norm_num

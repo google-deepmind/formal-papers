@@ -56,6 +56,9 @@ Deaconu–Renault system `shiftMap` with dense iterated domains.
   Discrete Contin. Dyn. Syst. **39** (2019), 1033–1048, DOI: `10.3934/dcds.2019043`.
 * D. Lind and B. Marcus, *An Introduction to Symbolic Dynamics and Coding*, Cambridge University
   Press, 1995, DOI: `10.1017/9781108899727`.
+* Daniel Gonçalves, Danilo Royer, Felipe Augusto Tasca, *Entropy of local homeomorphisms with
+  applications to infinite alphabet shift spaces*, arXiv:2301.09238 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -197,7 +200,7 @@ theorem ultrapathDist_eq_zero_iff (p : ℕ → G.Ultrapath)
     exact hsep ⟨i, by tauto⟩
 
 private lemma exists_infPath_from (hns : G.HasNoSinks) (v : V) :
-    ∃ γ : G.InfPath, G.source (γ.1 0) = v := by
+    ∃ γ : G.InfPath, G.source (γ.val 0) = v := by
   classical
   have hstep : ∀ w : V, ∃ e : E, G.source e = w ∧ ∃ w' : V, w' ∈ G.range e := fun w ↦
     let ⟨e, he⟩ := hns w
@@ -210,7 +213,7 @@ private lemma exists_infPath_from (hns : G.HasNoSinks) (v : V) :
   exact hmem (vertSeq n)
 
 private lemma exists_infPath_with_first_edge (hns : G.HasNoSinks) (e : E) :
-    ∃ γ : G.InfPath, γ.1 0 = e := by
+    ∃ γ : G.InfPath, γ.val 0 = e := by
   obtain ⟨v, hv⟩ := G.range_nonempty e
   obtain ⟨γ, hγ⟩ := G.exists_infPath_from hns v
   exact ⟨G.infPathCons e γ (hγ ▸ hv), rfl⟩
@@ -225,17 +228,17 @@ private lemma infinite_simple_ultrapath [Nonempty V] (hns : G.HasNoSinks) :
     have := congrArg List.length hemp
     rw [hlen n] at this
     simp at this
-  have hlast (n : ℕ) : (pref n).getLast (hne n) = γ.1 n := by
+  have hlast (n : ℕ) : (pref n).getLast (hne n) = γ.val n := by
     rw [List.getLast_eq_getElem]
     simp only [pref, ShiftPoint.prefixList_inf, List.length_ofFn, Nat.add_sub_cancel,
       List.getElem_ofFn]
   let f : ℕ → {q : G.Ultrapath // q.IsSimple} := fun n ↦
     let q : G.Ultrapath := .pos (pref n) (hne n) ((ShiftPoint.inf γ).prefixList_isPath (n + 1))
-      {G.source (γ.1 (n + 1))} (.singleton _)
-      (singleton_subset_iff.mpr (by rw [pathRange_def, hlast n]; exact γ.2 n))
-    ⟨q, Or.inl ⟨G.source (γ.1 (n + 1)), rfl⟩⟩
+      {G.source (γ.val (n + 1))} (.singleton _)
+      (singleton_subset_iff.mpr (by rw [pathRange_def, hlast n]; exact γ.property n))
+    ⟨q, Or.inl ⟨G.source (γ.val (n + 1)), rfl⟩⟩
   refine Infinite.of_injective f fun m n hmn ↦ ?_
-  have hqlen : (f m).1.length = (f n).1.length := congrArg (fun x ↦ x.1.length) hmn
+  have hqlen : (f m).val.length = (f n).val.length := congrArg (fun x ↦ x.val.length) hmn
   change (pref m).length = (pref n).length at hqlen
   rw [hlen m, hlen n] at hqlen
   exact Nat.succ.inj hqlen
@@ -260,7 +263,7 @@ theorem exists_bijective_simple_ultrapath [Countable V] [Countable E] [Nonempty 
   have := G.countable_ultrapath
   have := G.infinite_simple_ultrapath hns
   obtain ⟨e⟩ := nonempty_equiv_of_countable (α := ℕ) (β := {q : G.Ultrapath // q.IsSimple})
-  refine ⟨fun i ↦ (e i).1, fun i ↦ (e i).2, fun q hq ↦ ⟨e.symm ⟨q, hq⟩,
+  refine ⟨fun i ↦ (e i).val, fun i ↦ (e i).property, fun q hq ↦ ⟨e.symm ⟨q, hq⟩,
     congrArg Subtype.val (e.apply_symm_apply ⟨q, hq⟩), fun j hj ↦ ?_⟩⟩
   have hsub : e j = ⟨q, hq⟩ := Subtype.ext hj
   simpa using congrArg e.symm hsub
@@ -312,11 +315,11 @@ private lemma ultrapathDist_eq_top (p : ℕ → G.Ultrapath)
           · obtain ⟨S, hS, hEq⟩ :=
               G.cylinder_eq_union_rfum hns hrfum ((x.toUltrapath hx₀).appendEdge e he)
             choose idx hidx using fun r (hr : r ∈ S) ↦ hp r (hS r hr)
-            refine ⟨S.attach.sup (fun r ↦ idx r.1 r.2), fun _ y hy hyc ↦ ?_⟩
+            refine ⟨S.attach.sup (fun r ↦ idx r.val r.property), fun _ y hy hyc ↦ ?_⟩
             rw [hEq, mem_iUnion₂] at hyc
             obtain ⟨r, hrS, hyr⟩ := hyc
-            have hle : idx r hrS ≤ S.attach.sup (fun r' ↦ idx r'.1 r'.2) :=
-              Finset.le_sup (f := fun r' : {r' // r' ∈ S} ↦ idx r'.1 r'.2)
+            have hle : idx r hrS ≤ S.attach.sup (fun r' ↦ idx r'.val r'.property) :=
+              Finset.le_sup (f := fun r' : {r' // r' ∈ S} ↦ idx r'.val r'.property)
                 (Finset.mem_attach S ⟨r, hrS⟩)
             have hiff := (G.ultrapathDist_lt_iff p x y _).mp hy (idx r hrS) hle
             rw [hidx r hrS] at hiff
@@ -425,8 +428,8 @@ section Compactness
 variable {V E : Type*} (G : Ultragraph V E)
 
 private def appendInfPath (p : G.Ultrapath) (γ : G.InfPath)
-    (h : G.source (γ.1 0) ∈ p.range) : G.InfPath where
-  val i := if hi : i < p.edges.length then p.edges[i] else γ.1 (i - p.edges.length)
+    (h : G.source (γ.val 0) ∈ p.range) : G.InfPath where
+  val i := if hi : i < p.edges.length then p.edges[i] else γ.val (i - p.edges.length)
   property i := by
     dsimp only
     by_cases hi1 : i + 1 < p.edges.length
@@ -452,10 +455,10 @@ private def appendInfPath (p : G.Ultrapath) (γ : G.InfPath)
           exact hsub h
       · have hk : i + 1 - p.edges.length = i - p.edges.length + 1 := by omega
         rw [dite_eq_right hi1, dite_eq_right hi, hk]
-        exact γ.2 (i - p.edges.length)
+        exact γ.property (i - p.edges.length)
 
 private lemma prefixList_appendInfPath (p : G.Ultrapath) (γ : G.InfPath)
-    (h : G.source (γ.1 0) ∈ p.range) :
+    (h : G.source (γ.val 0) ∈ p.range) :
     (ShiftPoint.inf (G.appendInfPath p γ h)).prefixList p.length = p.edges := by
   refine List.ext_getElem ?_ fun i hi1 hi2 ↦ ?_
   · rw [ShiftPoint.prefixList_length (le_of_lt (ENat.natCast_lt_top p.length)), p.edges_length]
@@ -463,8 +466,8 @@ private lemma prefixList_appendInfPath (p : G.Ultrapath) (γ : G.InfPath)
     exact dite_eq_left (by simpa [p.edges_length] using hi2)
 
 private lemma edgeAt?_appendInfPath (p : G.Ultrapath) (γ : G.InfPath)
-    (h : G.source (γ.1 0) ∈ p.range) :
-    (ShiftPoint.inf (G.appendInfPath p γ h)).edgeAt? p.length = some (γ.1 0) := by
+    (h : G.source (γ.val 0) ∈ p.range) :
+    (ShiftPoint.inf (G.appendInfPath p γ h)).edgeAt? p.length = some (γ.val 0) := by
   simp only [ShiftPoint.edgeAt?_inf, appendInfPath]
   rw [dite_eq_right (by rw [p.edges_length]; exact lt_irrefl _), p.edges_length, Nat.sub_self]
 
@@ -484,8 +487,8 @@ private lemma seqCompact_cylinder_dichotomy (hns : G.HasNoSinks) (hrfum : G.Sati
   by_cases hI : {n : ℕ | (y n).length = (q.length : ℕ∞)}.Infinite
   · refine Or.inl ?_
     have hfin_map : ∀ n : {n : ℕ // (y n).length = (q.length : ℕ∞)},
-        ∃ hfin : (y n.1).IsFin, ((y n.1).toUltrapath hfin).edges = q.edges ∧
-          ((y n.1).toUltrapath hfin).range ∈ J_A := by
+        ∃ hfin : (y n.val).IsFin, ((y n.val).toUltrapath hfin).edges = q.edges ∧
+          ((y n.val).toUltrapath hfin).range ∈ J_A := by
       rintro ⟨n, hn⟩
       rcases G.mem_cylinder_iff.mp (hy n) with ⟨hfin, hed, hr⟩ | ⟨_, _, _, hedge⟩
       · refine ⟨hfin, hed, (G.mem_rfum_minInf_iff hFA hJA hA).mpr
@@ -495,7 +498,7 @@ private lemma seqCompact_cylinder_dichotomy (hns : G.HasNoSinks) (hrfum : G.Sati
         exact absurd hlt (lt_irrefl _)
     choose hfin_y hed_y hJ_y using hfin_map
     let f : {n : ℕ // (y n).length = (q.length : ℕ∞)} → {M : Set V // M ∈ J_A} :=
-      fun n ↦ ⟨((y n.1).toUltrapath (hfin_y n)).range, hJ_y n⟩
+      fun n ↦ ⟨((y n.val).toUltrapath (hfin_y n)).range, hJ_y n⟩
     have : Infinite {n : ℕ // (y n).length = (q.length : ℕ∞)} := hI.to_subtype
     have : Finite {M : Set V // M ∈ J_A} := J_A.finite_toSet
     obtain ⟨M₀, hM₀⟩ := Finite.exists_infinite_fiber f
@@ -631,12 +634,12 @@ theorem isCompact_cylinder [Countable V] [Countable E] (hns : G.HasNoSinks)
     s.1.length = p.length + k ∧ G.cylinder s.1 ⊆ G.cylinder p ∧
     StrictMono s.2 ∧ ∀ n, x (s.2 n) ∈ G.cylinder s.1 }
   have hnext : ∀ (k : ℕ) (s : State k),
-      ∃ (e : E) (he : G.source e ∈ s.1.1.range) (τ : ℕ → ℕ),
-        StrictMono τ ∧ ∀ n, x (s.1.2 (τ n)) ∈ G.cylinder (s.1.1.appendEdge e he) := by
+      ∃ (e : E) (he : G.source e ∈ s.val.1.range) (τ : ℕ → ℕ),
+        StrictMono τ ∧ ∀ n, x (s.val.2 (τ n)) ∈ G.cylinder (s.val.1.appendEdge e he) := by
     intro k s
-    rcases G.seqCompact_cylinder_dichotomy hns hrfum s.1.1 (x ∘ s.1.2) s.2.2.2.2 with
+    rcases G.seqCompact_cylinder_dichotomy hns hrfum s.val.1 (x ∘ s.val.2) s.property.2.2.2 with
       ⟨z, hz, τ, hτ, ht⟩ | hstep
-    · exact absurd ⟨z, s.2.2.1 hz, s.1.2 ∘ τ, s.2.2.2.1.comp hτ, ht⟩ hno
+    · exact absurd ⟨z, s.property.2.1 hz, s.val.2 ∘ τ, s.property.2.2.1.comp hτ, ht⟩ hno
     · exact hstep
   let S : ∀ k : ℕ, State k := Nat.rec
     ⟨(p, id), rfl, Subset.rfl, strictMono_id, hx⟩
@@ -645,12 +648,12 @@ theorem isCompact_cylinder [Countable V] [Countable E] (hns : G.HasNoSinks)
       let he := Classical.choose (Classical.choose_spec (hnext k s))
       let τ := Classical.choose (Classical.choose_spec (Classical.choose_spec (hnext k s)))
       let hτ := Classical.choose_spec (Classical.choose_spec (Classical.choose_spec (hnext k s)))
-      ⟨(s.1.1.appendEdge e he, s.1.2 ∘ τ),
-        by rw [Ultrapath.appendEdge_length, s.2.1]; omega,
-        (G.cylinder_appendEdge_subset s.1.1 e he).trans s.2.2.1,
-        s.2.2.2.1.comp hτ.1, hτ.2⟩
-  let q : ℕ → G.Ultrapath := fun k ↦ (S k).1.1
-  let ι : ℕ → ℕ → ℕ := fun k ↦ (S k).1.2
+      ⟨(s.val.1.appendEdge e he, s.val.2 ∘ τ),
+        by rw [Ultrapath.appendEdge_length, s.property.1]; omega,
+        (G.cylinder_appendEdge_subset s.val.1 e he).trans s.property.2.1,
+        s.property.2.2.1.comp hτ.1, hτ.2⟩
+  let q : ℕ → G.Ultrapath := fun k ↦ (S k).val.1
+  let ι : ℕ → ℕ → ℕ := fun k ↦ (S k).val.2
   have hstep_prop : ∀ k : ℕ, ∃ (e : E) (he : G.source e ∈ (q k).range) (τ : ℕ → ℕ),
       StrictMono τ ∧ q (k + 1) = (q k).appendEdge e he ∧ ι (k + 1) = ι k ∘ τ := fun k ↦ by
     let hspec := hnext k (S k)
@@ -663,7 +666,7 @@ theorem isCompact_cylinder [Countable V] [Countable E] (hns : G.HasNoSinks)
       have hlt : k < τ k (k + 1) := Nat.lt_of_lt_of_le (Nat.lt_succ_self k) ((hτ_mono k).id_le _)
       change ι k k < ι (k + 1) (k + 1)
       rw [hι_succ k]
-      exact (S k).2.2.2.1 hlt
+      exact (S k).property.2.2.1 hlt
   have hsub_chain : ∀ {k j}, k ≤ j → G.cylinder (q j) ⊆ G.cylinder (q k) := by
     intro k j hkj
     induction hkj with
@@ -685,7 +688,7 @@ theorem isCompact_cylinder [Countable V] [Countable E] (hns : G.HasNoSinks)
       have hed_k : (ShiftPoint.inf γ).edgeAt? (q k).length = some (e k) := by
         simp only [ShiftPoint.edgeAt?_inf, γ, appendInfPath]
         have hlen_k : (q k).length = p.edges.length + k := by
-          rw [p.edges_length]; exact (S k).2.1
+          rw [p.edges_length]; exact (S k).property.1
         rw [dite_eq_right (by omega), hlen_k, Nat.add_sub_cancel_left]
       rw [hq_succ k, Ultrapath.appendEdge_length, Ultrapath.appendEdge_edges,
         ShiftPoint.prefixList_succ_eq hed_k, ih]
@@ -697,10 +700,10 @@ theorem isCompact_cylinder [Countable V] [Countable E] (hns : G.HasNoSinks)
   intro n _
   refine eventually_atTop.mpr ⟨n + 1, fun j hj ↦ ?_⟩
   rw [G.mem_cylinder_prefixPath_iff (ENat.natCast_lt_top n)]
-  have hjmem : x (ι j j) ∈ G.cylinder (q (n + 1)) := hsub_chain hj ((S j).2.2.2.2 j)
+  have hjmem : x (ι j j) ∈ G.cylinder (q (n + 1)) := hsub_chain hj ((S j).property.2.2.2 j)
   have hpre := (G.mem_cylinder_length_le hjmem).2
   have hle_n : n + 1 ≤ (q (n + 1)).length := by
-    rw [(S (n + 1)).2.1]
+    rw [(S (n + 1)).property.1]
     exact Nat.le_add_left _ _
   calc (x (ι j j)).prefixList (n + 1)
       = ((x (ι j j)).prefixList (q (n + 1)).length).take (n + 1) :=
@@ -841,7 +844,7 @@ theorem prefixList_shiftFun (x : G.ShiftPoint) (n : ℕ) :
   let _ := Classical.propDecidable
   match x with
   | .inf γ =>
-    if h : G.source (γ.1 0) ∈ G.range e then .inf (G.infPathCons e γ h) else .inf γ
+    if h : G.source (γ.val 0) ∈ G.range e then .inf (G.infPathCons e γ h) else .inf γ
   | .finZero A hA =>
     if h : A ⊆ G.range e then
       .finPos [e] (List.cons_ne_nil _ _) (G.isPath_singleton e) A hA (by simpa using h)
@@ -853,7 +856,7 @@ theorem prefixList_shiftFun (x : G.ShiftPoint) (n : ℕ) :
     else .finPos α hne hpath A hA hsub
 
 @[simp, grind =]
-theorem consShift_inf {e : E} {γ : G.InfPath} (h : G.source (γ.1 0) ∈ G.range e) :
+theorem consShift_inf {e : E} {γ : G.InfPath} (h : G.source (γ.val 0) ∈ G.range e) :
     G.consShift e (.inf γ) = .inf (G.infPathCons e γ h) := by
   let _ := Classical.propDecidable
   exact dite_eq_left h
@@ -888,7 +891,7 @@ private lemma shiftFun_mem_cylinder_zero {e : E} {x : G.ShiftPoint}
   cases x with
   | inf γ =>
     simp only [ShiftPoint.edgeAt?_inf, Option.some.injEq] at hx
-    simpa [hx] using γ.2 0
+    simpa [hx] using γ.property 0
   | finZero _ _ => simp at hx
   | finPos α hne hpath A hA hsub =>
     cases α with
@@ -1296,7 +1299,7 @@ private lemma continuousOn_consShift_cylinder_zero (e : E) :
               refine and_congr_left fun hy ↦ ?_
               cases y with
               | inf γ =>
-                have hy' : G.source (γ.1 0) ∈ G.range b := hy
+                have hy' : G.source (γ.val 0) ∈ G.range b := hy
                 rw [G.consShift_inf hy', mem_cylinder_pos_inf, mem_cylinder_zero_inf]
                 simp only [List.length_singleton, List.ofFn_succ, List.ofFn_zero,
                   Fin.isValue, Fin.val_zero]
@@ -1454,16 +1457,16 @@ theorem dense_infPath (hns : G.HasNoSinks) : Dense {x : G.ShiftPoint | ¬ x.IsFi
   rcases hU with ⟨p, _, rfl⟩ | ⟨x, hx, F, rfl⟩
   · obtain ⟨v, hv⟩ := p.range_memSetAlg.nonempty
     obtain ⟨γ, hγ⟩ := G.exists_infPath_from hns v
-    have hmem : G.source (γ.1 0) ∈ p.range := by rw [hγ]; exact hv
+    have hmem : G.source (γ.val 0) ∈ p.range := by rw [hγ]; exact hv
     let δ := G.appendInfPath p γ hmem
     refine ⟨ShiftPoint.inf δ, G.mem_cylinder_iff.mpr (Or.inr
-      ⟨G.prefixList_appendInfPath p γ hmem, γ.1 0, hmem, G.edgeAt?_appendInfPath p γ hmem⟩),
+      ⟨G.prefixList_appendInfPath p γ hmem, γ.val 0, hmem, G.edgeAt?_appendInfPath p γ hmem⟩),
       by simp⟩
   · have hinf : (G.emitted (x.toUltrapath hx).range \ (F : Set E)).Infinite :=
       (x.toUltrapath_range_isMinInfEmitter hx).1.2.sdiff F.finite_toSet
     obtain ⟨e, he⟩ := hinf.nonempty
     obtain ⟨γ, hγ⟩ := G.exists_infPath_with_first_edge hns e
-    have hmem : G.source (γ.1 0) ∈ (x.toUltrapath hx).range := by rw [hγ]; exact he.1
+    have hmem : G.source (γ.val 0) ∈ (x.toUltrapath hx).range := by rw [hγ]; exact he.1
     let δ := G.appendInfPath (x.toUltrapath hx) γ hmem
     refine ⟨ShiftPoint.inf δ, (G.mem_puncturedCylinder_iff hx).mpr (Or.inr
       ⟨G.prefixList_appendInfPath _ γ hmem, e, he,

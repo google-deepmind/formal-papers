@@ -53,6 +53,12 @@ for nonnegative weak superharmonic functions on a finite-dimensional real inner 
   via Liouville-type theorems. I. Elliptic equations and systems*, Duke Math. J. **139** (2007),
   no. 3, Section 5.
 * L. C. Evans, *Partial Differential Equations*, §2.2 (strong minimum principle).
+
+## References
+
+* Wenguo Liang, Zhengce Zhang, *Gradient estimates and Liouville-type theorems for the
+  semilinear elliptic equation involving the nonlinear gradient source*, arXiv:2609.13738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +136,7 @@ theorem exists_contDiff_one_tendstoLocallyUniformly_of_uniform_c1r
     have hsub_ball : B m ⊆ ball (0 : E) (((m : ℝ) + 1) + 1) :=
       closedBall_subset_ball (by linarith)
     let F : ℕ → C(X, ℝ × (E →L[ℝ] ℝ)) := fun j ↦
-      ⟨fun x ↦ (v (idx j) x.1, fderiv ℝ (v (idx j)) x.1), by
+      ⟨fun x ↦ (v (idx j) x.val, fderiv ℝ (v (idx j)) x.val), by
         have hcd := (hspec m (idx j) (hidx_ge j)).1
         exact (hcd.continuousOn.mono hsub_ball).domRestrict.prodMk
           ((hcd.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).mono hsub_ball).domRestrict⟩
@@ -145,38 +151,39 @@ theorem exists_contDiff_one_tendstoLocallyUniformly_of_uniform_c1r
       let δ : ℝ := min (ε / (2 * M')) ((ε / (2 * K')) ^ ((α m : ℝ)⁻¹))
       have hδ : 0 < δ := lt_min (by positivity) (Real.rpow_pos_of_pos (by positivity) _)
       refine ⟨δ, hδ, fun y hy j ↦ ?_⟩
-      have hxy : dist y.1 x.1 < δ := hy
+      have hxy : dist y.val x.val < δ := hy
       have hspecj := hspec m (idx j) (hidx_ge j)
-      have hv_lip : dist (v (idx j) y.1) (v (idx j) x.1) ≤ M' * dist y.1 x.1 := by
+      have hv_lip : dist (v (idx j) y.val) (v (idx j) x.val) ≤ M' * dist y.val x.val := by
         rw [dist_eq_norm, dist_eq_norm]
         refine (convex_closedBall 0 ((m : ℝ) + 1)).norm_image_sub_le_of_norm_fderiv_le
           (fun z hz ↦ ((hspecj.1.differentiableOn one_ne_zero).differentiableAt
             (isOpen_ball.mem_nhds (hsub_ball hz))))
-          (fun z hz ↦ (hspecj.2.1 z hz).2.trans (le_max_left _ _)) x.2 y.2
-      have hv_lt : dist (v (idx j) x.1) (v (idx j) y.1) < ε := by
+          (fun z hz ↦ (hspecj.2.1 z hz).2.trans (le_max_left _ _)) x.property y.property
+      have hv_lt : dist (v (idx j) x.val) (v (idx j) y.val) < ε := by
         rw [dist_comm]
-        calc dist (v (idx j) y.1) (v (idx j) x.1)
-            ≤ M' * dist y.1 x.1 := hv_lip
+        calc dist (v (idx j) y.val) (v (idx j) x.val)
+            ≤ M' * dist y.val x.val := hv_lip
           _ ≤ M' * (ε / (2 * M')) :=
               mul_le_mul_of_nonneg_left (hxy.le.trans (min_le_left _ _)) hM'.le
           _ = ε / 2 := by field_simp
           _ < ε := half_lt_self hε
-      have hDv_le : dist (fderiv ℝ (v (idx j)) y.1) (fderiv ℝ (v (idx j)) x.1) ≤
-          K' * dist y.1 x.1 ^ (α m : ℝ) := by
-        have h0 := hspecj.2.2.dist_le y.2 x.2
+      have hDv_le : dist (fderiv ℝ (v (idx j)) y.val) (fderiv ℝ (v (idx j)) x.val) ≤
+          K' * dist y.val x.val ^ (α m : ℝ) := by
+        have h0 := hspecj.2.2.dist_le y.property x.property
         exact h0.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
-      have hDv_lt : dist (fderiv ℝ (v (idx j)) x.1) (fderiv ℝ (v (idx j)) y.1) < ε := by
+      have hDv_lt : dist (fderiv ℝ (v (idx j)) x.val) (fderiv ℝ (v (idx j)) y.val) < ε := by
         rw [dist_comm]
-        have hpow : dist y.1 x.1 ^ (α m : ℝ) ≤ ε / (2 * K') := by
-          have h1 : dist y.1 x.1 ≤ (ε / (2 * K')) ^ ((α m : ℝ)⁻¹) := hxy.le.trans (min_le_right _ _)
-          calc dist y.1 x.1 ^ (α m : ℝ)
+        have hpow : dist y.val x.val ^ (α m : ℝ) ≤ ε / (2 * K') := by
+          have h1 : dist y.val x.val ≤ (ε / (2 * K')) ^ ((α m : ℝ)⁻¹) :=
+              hxy.le.trans (min_le_right _ _)
+          calc dist y.val x.val ^ (α m : ℝ)
               ≤ ((ε / (2 * K')) ^ ((α m : ℝ)⁻¹)) ^ (α m : ℝ) :=
                 Real.rpow_le_rpow dist_nonneg h1 (hα m).le
             _ = ε / (2 * K') := by
                 rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ (NNReal.coe_pos.2 (hα m)).ne',
                   Real.rpow_one]
-        calc dist (fderiv ℝ (v (idx j)) y.1) (fderiv ℝ (v (idx j)) x.1)
-            ≤ K' * dist y.1 x.1 ^ (α m : ℝ) := hDv_le
+        calc dist (fderiv ℝ (v (idx j)) y.val) (fderiv ℝ (v (idx j)) x.val)
+            ≤ K' * dist y.val x.val ^ (α m : ℝ) := hDv_le
           _ ≤ K' * (ε / (2 * K')) := mul_le_mul_of_nonneg_left hpow hK'.le
           _ = ε / 2 := by field_simp
           _ < ε := half_lt_self hε
@@ -185,7 +192,7 @@ theorem exists_contDiff_one_tendstoLocallyUniformly_of_uniform_c1r
       refine ⟨closedBall (0 : ℝ) (max (M₀ m) 0) ×ˢ
           closedBall (0 : E →L[ℝ] ℝ) (max (M₁ m) 0),
         (isCompact_closedBall _ _).prod (isCompact_closedBall _ _), fun j ↦ ?_⟩
-      have hspecj := (hspec m (idx j) (hidx_ge j)).2.1 x.1 x.2
+      have hspecj := (hspec m (idx j) (hidx_ge j)).2.1 x.val x.property
       exact ⟨mem_closedBall_zero_iff.2 (hspecj.1.trans (le_max_left _ _)),
         mem_closedBall_zero_iff.2 (hspecj.2.trans (le_max_left _ _))⟩
     obtain ⟨g, -, ψ₀, hψ₀, hlim⟩ :=
@@ -563,7 +570,9 @@ theorem weak_superharmonic_const_zero_witness :
             (closedBall 0 r) := fun c r _ ↦ by
     refine ⟨0, 1 / 2, |c|, 0, by norm_num, 0, fun _ _ ↦ ⟨contDiffOn_const, fun x _ ↦ ?_, ?_⟩⟩
     · simp [Real.norm_eq_abs]
-    · exact HolderOnWith.of_dist_le fun _ _ _ _ ↦ by simp
+    · rw [show (fderiv ℝ fun _ : EuclideanSpace ℝ (Fin 2) ↦ c) = 0 from
+        funext fun _ ↦ fderiv_const_apply _]
+      exact HolderWith.zero.holderOnWith _
   have hweak_const : ∀ (c : ℝ) (r : ℝ), 0 < r →
       ∃ (ε : ℕ → ℝ), Tendsto ε atTop (𝓝 0) ∧
         ∃ k₀ : ℕ, ∀ k ≥ k₀, ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin 2))), ℝ),

@@ -19,7 +19,7 @@ with the finite-dimensional Powers–Størmer trace inequality and vector-functi
 
 ## Main declarations
 
-- `StarSubalgebra.centralizer_centralizer_of_finiteDimensional`,
+- `StarSubalgebra.centralizer_centralizer_eq_self_of_finiteDimensional`,
   `StarSubalgebra.toVonNeumannAlgebraOfFiniteDimensional`: finite-dimensional unital
   `⋆`-subalgebras of `H →L[ℂ] H` are WOT-closed von Neumann algebras.
 - `VonNeumannAlgebra.finite_spectrum_real_of_finiteDimensional`,
@@ -52,9 +52,9 @@ section FiniteDimensionalVNA
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-/-- Every finite-dimensional unital `⋆`-subalgebra of bounded operators on a complex Hilbert space
-is weak-operator closed and therefore equals its double commutant. -/
-theorem centralizer_centralizer_of_finiteDimensional
+/-- Every finite-dimensional unital `⋆`-subalgebra of bounded operators on an arbitrary complex
+Hilbert space is weak-operator closed and therefore equals its double commutant. -/
+theorem centralizer_centralizer_eq_self_of_finiteDimensional
     (S : StarSubalgebra ℂ (H →L[ℂ] H)) [FiniteDimensional ℂ S] :
     (S : Set (H →L[ℂ] H)).centralizer.centralizer = S := by
   rw [S.double_commutant_iff_isClosed_image_ofCLM]
@@ -71,7 +71,7 @@ theorem centralizer_centralizer_of_finiteDimensional
 noncomputable def toVonNeumannAlgebraOfFiniteDimensional
     (S : StarSubalgebra ℂ (H →L[ℂ] H)) [FiniteDimensional ℂ S] : VonNeumannAlgebra H where
   toStarSubalgebra := S
-  centralizer_centralizer' := S.centralizer_centralizer_of_finiteDimensional
+  centralizer_centralizer' := S.centralizer_centralizer_eq_self_of_finiteDimensional
 
 /-- Definitional unfolding of `StarSubalgebra.toVonNeumannAlgebraOfFiniteDimensional`. -/
 theorem toVonNeumannAlgebraOfFiniteDimensional_def
@@ -256,10 +256,10 @@ theorem isMinimalProj_iff_starProjection_isMinimalProjection
   rw [isMinimalProj_iff, StarProjection.isMinimalProjection_iff]
   have hisp : ∀ {x : H →L[ℂ] H} (hx : x ∈ M),
       IsStarProjection (⟨x, hx⟩ : M) ↔ IsStarProjection x := fun _ ↦
-    ⟨fun h ↦ ⟨congrArg Subtype.val h.1, congrArg Subtype.val h.2⟩,
-      fun h ↦ ⟨Subtype.ext h.1, Subtype.ext h.2⟩⟩
+    ⟨fun h ↦ ⟨congrArg Subtype.val h.isIdempotentElem, congrArg Subtype.val h.isSelfAdjoint⟩,
+      fun h ↦ ⟨Subtype.ext h.isIdempotentElem, Subtype.ext h.isSelfAdjoint⟩⟩
   exact ⟨fun ⟨_, hproj, hne, hmin⟩ ↦ ⟨fun h ↦ hne (congrArg Subtype.val h), (hisp hp).mpr hproj,
-      fun q hq hqp ↦ (hmin q q.2 ((hisp q.2).mp hq) (congrArg Subtype.val hqp)).imp
+      fun q hq hqp ↦ (hmin q q.property ((hisp q.property).mp hq) (congrArg Subtype.val hqp)).imp
         Subtype.ext Subtype.ext⟩,
     fun ⟨hne, hproj, hmin⟩ ↦ ⟨hp, (hisp hp).mp hproj, fun h ↦ hne (Subtype.ext h),
       fun q hqM hq hqp ↦ (hmin ⟨q, hqM⟩ ((hisp hqM).mpr hq) (Subtype.ext hqp)).imp
@@ -408,7 +408,7 @@ theorem exists_central_decomp_of_finiteDimensional (M : VonNeumannAlgebra H)
     ∃ (r : ℕ) (z : Fin r → H →L[ℂ] H),
       (∀ k, M.center.IsMinimalProj (z k)) ∧ (∀ k l, k ≠ l → z k * z l = 0) ∧ ∑ k, z k = 1 := by
   have : FiniteDimensional ℂ M.center := FiniteDimensional.of_injective
-    (⟨⟨fun x ↦ ⟨x.1, M.center_le x.2⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩ : M.center →ₗ[ℂ] M)
+    (⟨⟨fun x ↦ ⟨x.val, M.center_le x.property⟩, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩ : M.center →ₗ[ℂ] M)
     fun x y h ↦ Subtype.ext (congrArg (Subtype.val : M → H →L[ℂ] H) h)
   exact exists_sum_minimalProj_of_finiteDimensional (M := M.center)
     (one_mem _) (IsStarProjection.one _)
@@ -794,9 +794,9 @@ theorem exists_starAlgEquiv_matrix_of_isFactor_finiteDimensional {M : VonNeumann
         rw [star_sum, Finset.sum_comm]; refine Finset.sum_congr rfl fun i _ ↦ ?_
         rw [star_sum]; exact Finset.sum_congr rfl fun j _ ↦ by simp [Matrix.star_apply, star_smul] }
   refine ⟨n, hn, ⟨StarAlgEquiv.ofBijective Φ ⟨fun C D hCD ↦ ?_, fun T ↦ ?_⟩⟩⟩
-  · obtain ⟨_, _, huniq⟩ := hexp (Φ D).1 (Φ D).2
+  · obtain ⟨_, _, huniq⟩ := hexp (Φ D).val (Φ D).property
     exact (huniq C (congrArg Subtype.val hCD.symm)).trans (huniq D rfl).symm
-  · obtain ⟨C, hC, _⟩ := hexp T.1 T.2; exact ⟨C, Subtype.ext hC.symm⟩
+  · obtain ⟨C, hC, _⟩ := hexp T.val T.property; exact ⟨C, Subtype.ext hC.symm⟩
 
 /-- **Operator-norm domination for spatial matrix-unit combinations.** Given partial isometries
 `v : Fin n → H →L[ℂ] H` with common initial projection `e₀` and pairwise orthogonal ranges, the
@@ -974,7 +974,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [FiniteDim
 
 private lemma IsSymmetric.operatorAbs_eq_cfc_abs {L : E →ₗ[ℂ] E} (hL : L.IsSymmetric) :
     L.operatorAbs = hL.cfc abs := by
-  refine (IsPositive.eq_operatorAbs (hL.isPositive_cfc fun _ _ ↦ abs_nonneg _) ?_).symm
+  refine (IsPositive.eq_operatorAbs (hL.isPositive_cfc_iff.mpr fun _ _ ↦ abs_nonneg _) ?_).symm
   change hL.cfc abs * hL.cfc abs = L.adjoint * L
   have hsq : (abs * abs : ℝ → ℝ) = (_root_.id * _root_.id : ℝ → ℝ) := by
     ext x; simp [Pi.mul_apply, abs_mul_abs_self]
@@ -1154,7 +1154,7 @@ private lemma exists_proj_and_contraction_of_isMinimalProj_center {M : VonNeuman
         rw [← W₀.inner_orthogonalProjectionOnto_eq_of_mem_left,
           ← W₀.inner_orthogonalProjectionOnto_eq_of_mem_right, hp₀_sym]⟩
   have he₀P : e₀ * P = P := ContinuousLinearMap.ext fun u ↦
-    he₀_W₀ (P u) (p₀ (W₀.orthogonalProjectionOnto u)).2
+    he₀_W₀ (P u) (p₀ (W₀.orthogonalProjectionOnto u)).property
   let Q : H →L[ℂ] H := ∑ i, v i * P * star (v i)
   obtain ⟨hQ_proj, hQz, hzQ, hQcomm⟩ := lift_starProjection_mem_commutant hz.1 hinit horth hsum
     (fun U hUM ↦ ⟨(hexp U hUM).choose, (hexp U hUM).choose_spec.1⟩) hP_proj he₀P

@@ -42,6 +42,11 @@ preimage multiplicity on `TauCeti.HardySpace`, and provides positive and negativ
 - Positive and negative witnesses:
   `Complex.bijOn_ball_hInftyCoord`, `Complex.not_bijOn_ball_hInftyCoord_sq`,
   `Complex.not_mapsTo_ball_one`, `Hardy.not_isBlaschkeMultiplier_atomicSingularInner_one`.
+
+## References
+
+* Yuxia Liang, Jonathan R. Partington, *Cyclic nearly invariant subspaces for semigroups of
+  isometries*, arXiv:2309.08306 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,8 +78,9 @@ private lemma coe_toeplitz_hardyBasis_zero_ae {a : LinfT} (ha : a ∈ hardyMulti
     ((toeplitz a (hardyBasis 0) : HardySpace) : L2T) =ᵐ[μT] (a : UnitAddCircle → ℂ) := by
   rw [coe_toeplitz_apply_of_mem_hardyMultiplierAlgebra ha]
   filter_upwards [Lp.multiplicationOperator_ae a ((hardyBasis 0 : HardySpace) : L2T),
-    coeFn_fourierLp (T := 1) 2 0] with t ht h0
-  rw [ht, coe_hardyBasis, coe_fourierBasis, Nat.cast_zero, h0, fourier_zero, smul_eq_mul, mul_one]
+    AddCircle.coeFn_fourierLp (T := 1) 2 0] with t ht h0
+  rw [ht, coe_hardyBasis, AddCircle.coe_fourierBasis, Nat.cast_zero, h0, AddCircle.fourier_zero,
+    smul_eq_mul, mul_one]
 
 /-- Embed an analytic multiplier `a ∈ hardyMultiplierAlgebra` into the bounded holomorphic algebra
 `Complex.HInftyBanachAlg (ball (0 : ℂ) 1)` via its disk function `F_{T_a e_0}`. -/
@@ -94,12 +100,12 @@ theorem multiplierHInfty_def (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
 @[simp, grind =]
 theorem coe_multiplierHInfty_apply (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)))
     (ha : a ∈ hardyMultiplierAlgebra) (w : Metric.ball (0 : ℂ) 1) :
-    (multiplierHInfty a ha).1 w = (toeplitz a (hardyBasis 0)).diskFunction w.1 := by
+    (multiplierHInfty a ha).val w = (toeplitz a (hardyBasis 0)).diskFunction w.val := by
   have hbh : Complex.IsBoundedHolomorphicOn (Metric.ball (0 : ℂ) 1)
       (toeplitz a (hardyBasis 0)).diskFunction :=
     ⟨(toeplitz a (hardyBasis 0)).differentiableOn_diskFunction, ‖a‖,
       norm_nonneg a, fun _ hw ↦ norm_diskFunction_toeplitz_hardyBasis_zero_le ha hw⟩
-  change (Complex.toHInftyBanachAlg hbh).1 w = _
+  change (Complex.toHInftyBanachAlg hbh).val w = _
   rw [Complex.coe_toHInftyBanachAlg_apply hbh w]
 
 private def radSeqM (n : ℕ) : ℝ := 1 - 1 / ((n : ℝ) + 2)
@@ -127,10 +133,10 @@ theorem isInnerElement_multiplierHInfty {θ : Lp ℂ ∞ (AddCircle.haarAddCircl
     Complex.IsInnerElement (multiplierHInfty θ hθ.mem_hardyMultiplierAlgebra) := by
   refine Complex.isInnerElement_iff.mpr ⟨(BoundedContinuousFunction.norm_le zero_le_one).mpr
     fun w ↦ by
-      change ‖(multiplierHInfty θ hθ.mem_hardyMultiplierAlgebra).1 w‖ ≤ 1
+      change ‖(multiplierHInfty θ hθ.mem_hardyMultiplierAlgebra).val w‖ ≤ 1
       rw [coe_multiplierHInfty_apply]
       exact (norm_diskFunction_toeplitz_hardyBasis_zero_le
-        hθ.mem_hardyMultiplierAlgebra w.2).trans hθ.norm_eq_one.le, ?_⟩
+        hθ.mem_hardyMultiplierAlgebra w.property).trans hθ.norm_eq_one.le, ?_⟩
   obtain ⟨ns, hns_mono, hae_seq⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero
     ((toeplitz θ (hardyBasis 0)).tendsto_eLpNorm_diskFunction_sub.comp
       tendsto_radSeqM_nhdsLT)).exists_seq_tendsto_ae
@@ -172,7 +178,7 @@ theorem isBlaschkeMultiplier_of_isBlaschkeElement {b : Lp ℂ ∞ (AddCircle.haa
     (hb : IsInnerMultiplier b) {B : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1)}
     (hB : Complex.IsBlaschkeElement B)
     (heq : ∀ w : Metric.ball (0 : ℂ) 1,
-      (toeplitz b (hardyBasis 0)).diskFunction w.1 = B.1 w) :
+      (toeplitz b (hardyBasis 0)).diskFunction w.val = B.val w) :
     IsBlaschkeMultiplier b := by
   refine isBlaschkeMultiplier_iff.mpr ⟨hb, ?_⟩
   rcases Complex.isBlaschkeElement_iff.mp hB with ⟨u, A, hA, rfl⟩ | ⟨u, z, hz, rfl⟩
@@ -204,19 +210,19 @@ theorem isBlaschkeMultiplier_of_isBlaschkeElement {b : Lp ℂ ∞ (AddCircle.haa
 to $L^\infty(\mathbb{T})$ for any inner multiplier $\theta$ and $w \in B(0, 1)$. -/
 theorem memLp_frostmanShift_boundary (w : Metric.ball (0 : ℂ) 1)
     {θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))} (hθ : IsInnerMultiplier θ) :
-    MemLp (fun t : UnitAddCircle ↦ (θ t - w.1) / (1 - starRingEnd ℂ w.1 * θ t)) ∞
+    MemLp (fun t : UnitAddCircle ↦ (θ t - w.val) / (1 - starRingEnd ℂ w.val * θ t)) ∞
       (AddCircle.haarAddCircle (T := 1)) := by
-  have hw_lt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
+  have hw_lt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
   have hae_meas : AEStronglyMeasurable
-      (fun t : UnitAddCircle ↦ (θ t - w.1) / (1 - starRingEnd ℂ w.1 * θ t))
+      (fun t : UnitAddCircle ↦ (θ t - w.val) / (1 - starRingEnd ℂ w.val * θ t))
       (AddCircle.haarAddCircle (T := 1)) :=
-    (((Lp.aestronglyMeasurable θ).aemeasurable.sub_const w.1).div
+    (((Lp.aestronglyMeasurable θ).aemeasurable.sub_const w.val).div
       (aemeasurable_const.sub (aemeasurable_const.mul
         (Lp.aestronglyMeasurable θ).aemeasurable))).aestronglyMeasurable
   refine memLp_top_of_bound hae_meas 1 ?_
   filter_upwards [hθ.ae_norm_eq_one] with t ht
   have hden_pos := TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one ht.le hw_lt
-  have hid := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub (θ t) w.1
+  have hid := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub (θ t) w.val
   rw [ht, one_pow, sub_self, zero_mul, sub_eq_zero] at hid
   rw [norm_div, (sq_eq_sq₀ (norm_nonneg _) hden_pos.le).mp hid.symm, div_self hden_pos.ne']
 
@@ -226,20 +232,20 @@ almost everywhere by $t \mapsto (\theta(t) - w)/(1 - \bar{w}\theta(t))$. -/
     (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (hθ : IsInnerMultiplier θ) :
     Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)) :=
   (memLp_frostmanShift_boundary w hθ).toLp
-    (fun t : UnitAddCircle ↦ (θ t - w.1) / (1 - starRingEnd ℂ w.1 * θ t))
+    (fun t : UnitAddCircle ↦ (θ t - w.val) / (1 - starRingEnd ℂ w.val * θ t))
 
 /-- Explicit `MemLp.toLp` definition of `Hardy.frostmanShiftMultiplier`. -/
 theorem frostmanShiftMultiplier_def (w : Metric.ball (0 : ℂ) 1)
     (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (hθ : IsInnerMultiplier θ) :
     frostmanShiftMultiplier w θ hθ = (memLp_frostmanShift_boundary w hθ).toLp
-      (fun t : UnitAddCircle ↦ (θ t - w.1) / (1 - starRingEnd ℂ w.1 * θ t)) := rfl
+      (fun t : UnitAddCircle ↦ (θ t - w.val) / (1 - starRingEnd ℂ w.val * θ t)) := rfl
 
 /-- Pointwise almost-everywhere boundary values of `Hardy.frostmanShiftMultiplier`. -/
 @[simp]
 theorem coe_frostmanShiftMultiplier_ae (w : Metric.ball (0 : ℂ) 1)
     (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (hθ : IsInnerMultiplier θ) :
     (frostmanShiftMultiplier w θ hθ : UnitAddCircle → ℂ) =ᵐ[AddCircle.haarAddCircle (T := 1)]
-      fun t ↦ (θ t - w.1) / (1 - starRingEnd ℂ w.1 * θ t) :=
+      fun t ↦ (θ t - w.val) / (1 - starRingEnd ℂ w.val * θ t) :=
   (memLp_frostmanShift_boundary w hθ).coeFn_toLp
 
 /-- Every Frostman shift multiplier `frostmanShiftMultiplier w θ hθ` belongs to
@@ -251,17 +257,17 @@ theorem mem_hardyMultiplierAlgebra_and_diskFunction_frostmanShiftMultiplier
     frostmanShiftMultiplier w θ hθ ∈ hardyMultiplierAlgebra ∧
       ∀ z ∈ Metric.ball (0 : ℂ) 1,
         (toeplitz (frostmanShiftMultiplier w θ hθ) (hardyBasis 0)).diskFunction z =
-          ((toeplitz θ (hardyBasis 0)).diskFunction z - w.1) /
-            (1 - starRingEnd ℂ w.1 * (toeplitz θ (hardyBasis 0)).diskFunction z) := by
+          ((toeplitz θ (hardyBasis 0)).diskFunction z - w.val) /
+            (1 - starRingEnd ℂ w.val * (toeplitz θ (hardyBasis 0)).diskFunction z) := by
   let Bw := PaperLib.Complex.frostmanShift w (multiplierHInfty θ hθ.mem_hardyMultiplierAlgebra)
     (isInnerElement_multiplierHInfty hθ).norm_le_one
   obtain ⟨ns, hns_mono, hae_seq⟩ := (tendstoInMeasure_of_tendsto_eLpNorm (p := 2) two_ne_zero
     ((toeplitz θ (hardyBasis 0)).tendsto_eLpNorm_diskFunction_sub.comp
       tendsto_radSeqM_nhdsLT)).exists_seq_tendsto_ae
   let rn : ℕ → ℝ := fun k ↦ radSeqM (ns k)
-  have hae_lim : ∀ᵐ t ∂μT, Tendsto (fun k ↦ Complex.bcfZeroExtend Bw.1
+  have hae_lim : ∀ᵐ t ∂μT, Tendsto (fun k ↦ Complex.bcfZeroExtend Bw.val
       ((rn k : ℂ) * toC t)) atTop (𝓝 ((frostmanShiftMultiplier w θ hθ) t)) := by
-    have hw_lt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
+    have hw_lt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
     filter_upwards [coe_frostmanShiftMultiplier_ae w θ hθ,
       coe_toeplitz_hardyBasis_zero_ae hθ.mem_hardyMultiplierAlgebra,
       hae_seq, hθ.ae_norm_eq_one] with t hft hct hseq h1t
@@ -275,9 +281,9 @@ theorem mem_hardyMultiplierAlgebra_and_diskFunction_frostmanShiftMultiplier
       rw [mem_ball_zero_iff, norm_mul, Circle.norm_coe, mul_one,
         Complex.norm_of_nonneg (radSeqM_pos _).le]; exact radSeqM_lt_one _
     rw [Complex.bcfZeroExtend_of_mem _ hmem]
-    change ((toeplitz θ (hardyBasis 0)).diskFunction ((rn k : ℂ) * toC t) - w.1) /
-        (1 - starRingEnd ℂ w.1 * (toeplitz θ (hardyBasis 0)).diskFunction ((rn k : ℂ) * toC t)) =
-      Bw.1 ⟨_, hmem⟩
+    change ((toeplitz θ (hardyBasis 0)).diskFunction ((rn k : ℂ) * toC t) - w.val) /
+        (1 - starRingEnd ℂ w.val * (toeplitz θ (hardyBasis 0)).diskFunction ((rn k : ℂ) * toC t)) =
+      Bw.val ⟨_, hmem⟩
     rw [PaperLib.Complex.coe_frostmanShift_apply, coe_multiplierHInfty_apply]
   have hspec := mem_hardyMultiplierAlgebra_and_diskFunction_eq_of_tendsto_ae
     (Complex.isBoundedHolomorphicOn_bcfZeroExtend Bw).1
@@ -301,8 +307,8 @@ theorem diskFunction_toeplitz_frostmanShiftMultiplier (w : Metric.ball (0 : ℂ)
     (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (hθ : IsInnerMultiplier θ)
     {z : ℂ} (hz : z ∈ Metric.ball (0 : ℂ) 1) :
     (toeplitz (frostmanShiftMultiplier w θ hθ) (hardyBasis 0)).diskFunction z =
-      ((toeplitz θ (hardyBasis 0)).diskFunction z - w.1) /
-        (1 - starRingEnd ℂ w.1 * (toeplitz θ (hardyBasis 0)).diskFunction z) :=
+      ((toeplitz θ (hardyBasis 0)).diskFunction z - w.val) /
+        (1 - starRingEnd ℂ w.val * (toeplitz θ (hardyBasis 0)).diskFunction z) :=
   (mem_hardyMultiplierAlgebra_and_diskFunction_frostmanShiftMultiplier w θ hθ).2 z hz
 
 /-- Every Frostman shift multiplier `frostmanShiftMultiplier w θ hθ` is an inner multiplier. -/
@@ -310,11 +316,11 @@ theorem isInnerMultiplier_frostmanShiftMultiplier (w : Metric.ball (0 : ℂ) 1)
     (θ : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (hθ : IsInnerMultiplier θ) :
     IsInnerMultiplier (frostmanShiftMultiplier w θ hθ) := by
   refine isInnerMultiplier_iff.mpr ⟨mem_hardyMultiplierAlgebra_frostmanShiftMultiplier w θ hθ, ?_⟩
-  have hw_lt : ‖w.1‖ < 1 := mem_ball_zero_iff.mp w.2
+  have hw_lt : ‖w.val‖ < 1 := mem_ball_zero_iff.mp w.property
   filter_upwards [coe_frostmanShiftMultiplier_ae w θ hθ, hθ.ae_norm_eq_one] with t hft h1t
   rw [hft]
   have hden_pos := TauCeti.norm_one_sub_conj_mul_pos_of_norm_le_one_of_norm_lt_one h1t.le hw_lt
-  have hid := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub (θ t) w.1
+  have hid := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub (θ t) w.val
   rw [h1t, one_pow, sub_self, zero_mul, sub_eq_zero] at hid
   rw [norm_div, (sq_eq_sq₀ (norm_nonneg _) hden_pos.le).mp hid.symm, div_self hden_pos.ne']
 
@@ -345,7 +351,7 @@ theorem ae_isBlaschkeMultiplier_frostmanShiftMultiplier
     with ζ ⟨hζ, hB⟩
   refine ⟨hζ, isBlaschkeMultiplier_of_isBlaschkeElement
     (isInnerMultiplier_frostmanShiftMultiplier ⟨ζ, hζ⟩ θ hθ) hB fun w ↦ ?_⟩
-  rw [diskFunction_toeplitz_frostmanShiftMultiplier ⟨ζ, hζ⟩ θ hθ w.2,
+  rw [diskFunction_toeplitz_frostmanShiftMultiplier ⟨ζ, hζ⟩ θ hθ w.property,
     PaperLib.Complex.coe_frostmanShift_apply, coe_multiplierHInfty_apply]
 
 /-- **Frostman's Theorem for $H^\infty(\mathbb{T})$ Inner Multipliers (negated shift)**: for every
@@ -368,7 +374,7 @@ theorem mapsTo_diskFunction_iff_not_const_of_isInnerMultiplier
       ∀ u : Circle, θ ≠ (u : ℂ) • 1 := by
   let Θ := multiplierHInfty θ hθ.mem_hardyMultiplierAlgebra
   have heq_maps :
-      MapsTo (Complex.bcfZeroExtend Θ.1) (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1) ↔
+      MapsTo (Complex.bcfZeroExtend Θ.val) (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1) ↔
       MapsTo (toeplitz θ (hardyBasis 0)).diskFunction (Metric.ball (0 : ℂ) 1)
         (Metric.ball (0 : ℂ) 1) :=
     ⟨fun h z hz ↦ by simpa [Θ, Complex.bcfZeroExtend_of_mem _ hz] using h hz,
@@ -387,7 +393,8 @@ theorem mapsTo_diskFunction_iff_not_const_of_isInnerMultiplier
     simp [Algebra.algebraMap_eq_smul_one]
   · refine eq_of_eqOn_diskFunction_toeplitz hθ.mem_hardyMultiplierAlgebra
       (Subalgebra.smul_mem hardyMultiplierAlgebra (one_mem _) (u : ℂ)) fun w hw ↦ ?_
-    have hval := congrArg (fun f : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ f.1 ⟨w, hw⟩) hu
+    have hval := congrArg
+      (fun f : Complex.HInftyBanachAlg (Metric.ball (0 : ℂ) 1) ↦ f.val ⟨w, hw⟩) hu
     rw [coe_multiplierHInfty_apply] at hval
     rw [hval, map_smul, smul_apply, HardySpace.diskFunction_smul, h1_df, mul_one]
     simp [Algebra.algebraMap_eq_smul_one]
@@ -407,16 +414,16 @@ theorem ae_exists_ne_diskFunction_eq_of_isInnerMultiplier
         (toeplitz θ (hardyBasis 0)).diskFunction α = ζ ∧
         (toeplitz θ (hardyBasis 0)).diskFunction β = ζ := by
   let Θ := multiplierHInfty θ hθ.mem_hardyMultiplierAlgebra
-  have hΘ_maps : MapsTo (Complex.bcfZeroExtend Θ.1)
+  have hΘ_maps : MapsTo (Complex.bcfZeroExtend Θ.val)
       (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1) := fun z hz ↦ by
     rw [Complex.bcfZeroExtend_of_mem _ hz, coe_multiplierHInfty_apply]; exact hmaps hz
-  have hΘ_nbij : ¬ BijOn (Complex.bcfZeroExtend Θ.1)
+  have hΘ_nbij : ¬ BijOn (Complex.bcfZeroExtend Θ.val)
       (Metric.ball (0 : ℂ) 1) (Metric.ball (0 : ℂ) 1) := fun hbij ↦
     hnbij (hbij.congr fun z hz ↦ by
       rw [Complex.bcfZeroExtend_of_mem _ hz, coe_multiplierHInfty_apply])
   filter_upwards [Complex.ae_exists_ne_eq_of_isInnerElement (isInnerElement_multiplierHInfty hθ)
     hΘ_maps hΘ_nbij] with ζ ⟨α, β, hab, hα, hβ⟩
-  exact ⟨α.1, α.2, β.1, β.2, fun h ↦ hab (Subtype.ext h),
+  exact ⟨α.val, α.property, β.val, β.property, fun h ↦ hab (Subtype.ext h),
     by simpa [Θ, coe_multiplierHInfty_apply] using hα,
     by simpa [Θ, coe_multiplierHInfty_apply] using hβ⟩
 
@@ -432,7 +439,7 @@ section Witnesses
 
 /-- Positive witness: `hInftyCoord` ($z \mapsto z$) is a holomorphic bijection of $B(0, 1)$. -/
 theorem bijOn_ball_hInftyCoord :
-    BijOn (bcfZeroExtend hInftyCoord.1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) :=
+    BijOn (bcfZeroExtend hInftyCoord.val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) :=
   ⟨fun z hz ↦ by simpa [bcfZeroExtend_of_mem _ hz] using hz,
     fun z₁ hz₁ z₂ hz₂ h ↦ by simpa [bcfZeroExtend_of_mem _ hz₁, bcfZeroExtend_of_mem _ hz₂] using h,
     fun w hw ↦ ⟨w, hw, by simp [bcfZeroExtend_of_mem _ hw]⟩⟩
@@ -441,11 +448,12 @@ theorem bijOn_ball_hInftyCoord :
 element that is not a disc automorphism (both $1/2$ and $-1/2$ map to $1/4$). -/
 theorem not_bijOn_ball_hInftyCoord_sq :
     IsInnerElement (hInftyCoord ^ 2) ∧
-      MapsTo (bcfZeroExtend (hInftyCoord ^ 2).1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) ∧
-      ¬ BijOn (bcfZeroExtend (hInftyCoord ^ 2).1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
-  have hmaps : MapsTo (bcfZeroExtend (hInftyCoord ^ 2).1) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
+      MapsTo (bcfZeroExtend (hInftyCoord ^ 2).val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) ∧
+      ¬ BijOn (bcfZeroExtend (hInftyCoord ^ 2).val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
+  have hmaps : MapsTo (bcfZeroExtend (hInftyCoord ^ 2).val) (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := by
     intro z hz; rw [mem_ball_zero_iff, bcfZeroExtend_of_mem _ hz]
-    rw [show (hInftyCoord ^ 2).1 ⟨z, hz⟩ = hInftyCoord.1 ⟨z, hz⟩ * hInftyCoord.1 ⟨z, hz⟩ from by
+    rw [show (hInftyCoord ^ 2).val ⟨z, hz⟩ =
+        hInftyCoord.val ⟨z, hz⟩ * hInftyCoord.val ⟨z, hz⟩ from by
       rw [sq]; rfl, coe_hInftyCoord_apply, norm_mul, ← sq]
     nlinarith [norm_nonneg z, mem_ball_zero_iff.mp hz]
   refine ⟨by rw [sq]; exact isInnerElement_hInftyCoord.mul isInnerElement_hInftyCoord, hmaps,
@@ -454,12 +462,14 @@ theorem not_bijOn_ball_hInftyCoord_sq :
     rw [mem_ball_zero_iff, Complex.norm_of_nonneg (by norm_num)]; norm_num
   have h2 : ((-(1 / 2 : ℝ) : ℝ) : ℂ) ∈ ball (0 : ℂ) 1 := by
     rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_eq_abs]; norm_num
-  have heq : bcfZeroExtend (hInftyCoord ^ 2).1 ((1 / 2 : ℝ) : ℂ) =
-      bcfZeroExtend (hInftyCoord ^ 2).1 ((-(1 / 2 : ℝ) : ℝ) : ℂ) := by
+  have heq : bcfZeroExtend (hInftyCoord ^ 2).val ((1 / 2 : ℝ) : ℂ) =
+      bcfZeroExtend (hInftyCoord ^ 2).val ((-(1 / 2 : ℝ) : ℝ) : ℂ) := by
     rw [bcfZeroExtend_of_mem _ h1, bcfZeroExtend_of_mem _ h2]
-    rw [show (hInftyCoord ^ 2).1 ⟨_, h1⟩ = hInftyCoord.1 ⟨_, h1⟩ * hInftyCoord.1 ⟨_, h1⟩ from by
+    rw [show (hInftyCoord ^ 2).val ⟨_, h1⟩ =
+        hInftyCoord.val ⟨_, h1⟩ * hInftyCoord.val ⟨_, h1⟩ from by
       rw [sq]; rfl]
-    rw [show (hInftyCoord ^ 2).1 ⟨_, h2⟩ = hInftyCoord.1 ⟨_, h2⟩ * hInftyCoord.1 ⟨_, h2⟩ from by
+    rw [show (hInftyCoord ^ 2).val ⟨_, h2⟩ =
+        hInftyCoord.val ⟨_, h2⟩ * hInftyCoord.val ⟨_, h2⟩ from by
       rw [sq]; rfl]
     rw [coe_hInftyCoord_apply, coe_hInftyCoord_apply]; push_cast; ring
   have hne := hbij.injOn h1 h2 heq
@@ -467,7 +477,7 @@ theorem not_bijOn_ball_hInftyCoord_sq :
 
 /-- Negative non-constancy witness: the inner unit `1` does not map $B(0, 1)$ into $B(0, 1)$. -/
 theorem not_mapsTo_ball_one :
-    ¬ MapsTo (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).1)
+    ¬ MapsTo (bcfZeroExtend (1 : HInftyBanachAlg (ball (0 : ℂ) 1)).val)
       (ball (0 : ℂ) 1) (ball (0 : ℂ) 1) := fun h ↦ by
   have h0 := h (mem_ball_self zero_lt_one)
   rw [mem_ball_zero_iff, bcfZeroExtend_of_mem _ (mem_ball_self zero_lt_one)] at h0; simp at h0

@@ -53,6 +53,11 @@ regularity assumptions:
   `Real.exists_isSymmetricCocycleOn_not_proj_fin2`:
   vector Jessen–Karpf–Thorup characterization on `Real.openPosOrthant ι`, non-vacuity, and
   sharpness witnesses on `Fin 2`.
+
+## References
+
+* Eszter Gselmann, *On the modified entropy equation*, arXiv:1307.0655 (2013) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -277,7 +282,7 @@ theorem exists_cauchyDiff_of_isSymmetricCocycleOn_openPosOrthant {ι : Type*}
           change r₁ + r₂ = r₁ + r₂ + coneG₀ G 0 0; rw [coneG₀_zl, add_zero] }
     have hj_inj : Function.Injective j := fun r₁ r₂ h ↦
       congrArg ConeAddExt.val (Algebra.GrothendieckAddGroup.of_injective h)
-    obtain ⟨σ, hσ⟩ := (Module.Baer.of_divisible ℝ).extension_property_addMonoidHom
+    obtain ⟨σ, hσ⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom
       j hj_inj (AddMonoidHom.id ℝ)
     let φ : (ι → ℝ) → ℝ := fun x ↦
       if hx : x ∈ openPosOrthant ι then

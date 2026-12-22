@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Optimization.Control.PontryaginDifference
 public import PaperLib.Statistics.GaussianProcess.Calibration
+public import PaperLib.Statistics.GaussianProcess.Defs
 public import PaperLib.Statistics.GaussianProcess.SquaredExponential
 public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
@@ -38,8 +39,20 @@ are proved under standard Lean axioms.
 * `ProbabilityTheory.gaussianReal_real_Icc_centered_eq_erf`,
   `ProbabilityTheory.HasLaw.measureReal_Icc_ge_erf_of_mem_pontryaginDiff`,
   `ProbabilityTheory.measureReal_mem_ge_of_mem_pontryaginDiff`,
-  `ProbabilityTheory.measureReal_mem_ge_one_sub_sum_of_mem_pontryaginDiff`,
-  `ProbabilityTheory.exists_gpPosterior_fin_two_witness`: Gaussian and Pontryagin bounds + witness.
+  `ProbabilityTheory.measureReal_mem_ge_one_sub_sum_of_mem_pontryaginDiff`: Gaussian and
+  Pontryagin chance-constraint bounds.
+
+## References
+
+* C. E. Rasmussen and C. K. I. Williams, *Gaussian Processes for Machine Learning*, MIT Press,
+  2006, ISBN 978-0-262-18253-9.
+* R. J. Adler and J. E. Taylor, *Random Fields and Geometry*, Springer, 2007,
+  doi:10.1007/978-0-387-48116-6.
+* H. Wendland, *Scattered Data Approximation*, Cambridge University Press, 2004,
+  doi:10.1017/cbo9780511617539.
+* E. Schulz, M. Speekenbrink, and A. Krause, *A tutorial on Gaussian process regression:
+  Modelling, exploring, and exploiting functions*, J. Math. Psychol. 85 (2018), 1--16,
+  doi:10.1016/j.jmp.2018.03.001.
 -/
 
 public section
@@ -59,7 +72,11 @@ variable {X ι : Type*}
 
 /-- Finite Gram matrix `(κ (xs i) (xs j))_{i, j}` of `κ : X → X → ℝ` at `xs : ι → X`. -/
 def gpGramMatrix (κ : X → X → ℝ) (xs : ι → X) : Matrix ι ι ℝ :=
-  Matrix.of fun i j ↦ κ (xs i) (xs j)
+  kernelGram κ xs xs
+
+/-- Bridge identifying `ProbabilityTheory.gpGramMatrix` with `ProbabilityTheory.kernelGram`. -/
+theorem gpGramMatrix_eq_kernelGram (κ : X → X → ℝ) (xs : ι → X) :
+    gpGramMatrix κ xs = kernelGram κ xs xs := by rfl
 
 /-- Unfolding equation for `ProbabilityTheory.gpGramMatrix`. -/
 theorem gpGramMatrix_def (κ : X → X → ℝ) (xs : ι → X) :
@@ -70,7 +87,12 @@ theorem gpGramMatrix_apply (κ : X → X → ℝ) (xs : ι → X) (i j : ι) :
     gpGramMatrix κ xs i j = κ (xs i) (xs j) := by rfl
 
 /-- Cross-covariance vector `i ↦ κ (xs i) x` between `xs : ι → X` and query point `x : X`. -/
-def gpCrossCov (κ : X → X → ℝ) (xs : ι → X) (x : X) : ι → ℝ := fun i ↦ κ (xs i) x
+def gpCrossCov (κ : X → X → ℝ) (xs : ι → X) (x : X) : ι → ℝ :=
+  kernelVec κ xs x
+
+/-- Bridge identifying `ProbabilityTheory.gpCrossCov` with `ProbabilityTheory.kernelVec`. -/
+theorem gpCrossCov_eq_kernelVec (κ : X → X → ℝ) (xs : ι → X) (x : X) :
+    gpCrossCov κ xs x = kernelVec κ xs x := by rfl
 
 /-- Unfolding equation for `ProbabilityTheory.gpCrossCov`. -/
 theorem gpCrossCov_def (κ : X → X → ℝ) (xs : ι → X) (x : X) :
@@ -88,17 +110,19 @@ theorem gpGramMatrix_squaredExpKernel {V : Type*} [Norm V] [Sub V] (lam beta : �
 
 /-- Symmetry of `gpGramMatrix` for any symmetric kernel `κ`. -/
 theorem isSymm_gpGramMatrix {κ : X → X → ℝ} (hκ : ∀ x y, κ x y = κ y x) (xs : ι → X) :
-    (gpGramMatrix κ xs).IsSymm := by ext i j; simp [hκ]
+    (gpGramMatrix κ xs).IsSymm :=
+  kernelGram_transpose hκ xs xs
 
 /-- Positive semidefiniteness of `gpGramMatrix κ xs` for any covariance kernel `κ`. -/
 theorem posSemidef_gpGramMatrix {κ : X → X → ℝ} (hκ : IsCovarianceKernel κ) (xs : ι → X) :
-    (gpGramMatrix κ xs).PosSemidef := (IsCovarianceKernel.posSemidef hκ).submatrix xs
+    (gpGramMatrix κ xs).PosSemidef :=
+  posSemidef_kernelGram (IsCovarianceKernel.posSemidef hκ) xs
 
 /-- Strict positive definiteness of `nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2)` for `σ ≠ 0`. -/
 theorem posDef_nuggetMatrix_gpGramMatrix [DecidableEq ι] {κ : X → X → ℝ}
     (hκ : IsCovarianceKernel κ) (xs : ι → X) {σ : ℝ} (hσ : σ ≠ 0) :
     (nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2)).PosDef :=
-  posDef_nuggetMatrix_of_posSemidef (posSemidef_gpGramMatrix hκ xs) (sq_pos_of_ne_zero hσ)
+  posDef_regKernelGram (IsCovarianceKernel.posSemidef hκ) xs hσ
 
 private lemma posSemidef_fromBlocks_smul_one_zero [DecidableEq ι] {τ : Type*} (σ : ℝ) :
     (Matrix.fromBlocks (σ ^ 2 • (1 : Matrix ι ι ℝ)) (0 : Matrix ι τ ℝ)
@@ -116,19 +140,6 @@ private lemma posSemidef_fromBlocks_smul_one_zero [DecidableEq ι] {τ : Type*} 
   rintro (i | b); · exact sq_nonneg σ
   exact le_rfl
 
-private lemma posSemidef_joint_gpBlock [DecidableEq ι] {τ : Type*} {κ : X → X → ℝ}
-    (hκ : IsCovarianceKernel κ) (xs : ι → X) (ts : τ → X) (σ : ℝ) :
-    (Matrix.fromBlocks (nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2))
-      (Matrix.of fun a i ↦ gpCrossCov κ xs (ts a) i)ᵀ
-      (Matrix.of fun a i ↦ gpCrossCov κ xs (ts a) i) (gpGramMatrix κ ts)).PosSemidef := by
-  have hdecomp : Matrix.fromBlocks (nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2))
-        (Matrix.of fun a i ↦ gpCrossCov κ xs (ts a) i)ᵀ
-        (Matrix.of fun a i ↦ gpCrossCov κ xs (ts a) i) (gpGramMatrix κ ts) =
-      gpGramMatrix κ (Sum.elim xs ts) + Matrix.fromBlocks (σ ^ 2 • (1 : Matrix ι ι ℝ)) 0 0 0 := by
-    ext (i | a) (j | b) <;> simp [nuggetMatrix_def, hκ.symm]
-  rw [hdecomp]
-  exact (posSemidef_gpGramMatrix hκ (Sum.elim xs ts)).add (posSemidef_fromBlocks_smul_one_zero σ)
-
 end GramAndCrossCov
 
 section PosteriorFunctions
@@ -140,15 +151,19 @@ and `σ ≠ 0`. -/
 theorem isUnit_nuggetMatrix_gpGramMatrix {κ : X → X → ℝ}
     (hκ : IsCovarianceKernel κ) (xs : ι → X) {σ : ℝ} (hσ : σ ≠ 0) :
     IsUnit (nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2)) :=
-  (posDef_nuggetMatrix_gpGramMatrix hκ xs hσ).isUnit
+  isUnit_regKernelGram (IsCovarianceKernel.posSemidef hκ) xs hσ
 
 /-- Function-space Gaussian process posterior mean (simple-kriging predictor) at query location `x`
 given prior mean `m`, covariance kernel `κ`, sample locations `xs : ι → X`, noise scale `σ`, and
 observations `y : ι → ℝ`. -/
 noncomputable def gpPosteriorMean
     (m : X → ℝ) (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (y : ι → ℝ) (x : X) : ℝ :=
-  m x + gpCrossCov κ xs x ⬝ᵥ
-    ((nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2))⁻¹ *ᵥ (y - fun i ↦ m (xs i)))
+  m x + gpRegMean κ xs σ (y - fun i ↦ m (xs i)) x
+
+/-- Bridge expressing `ProbabilityTheory.gpPosteriorMean` via `ProbabilityTheory.gpRegMean`. -/
+theorem gpPosteriorMean_eq_add_gpRegMean
+    (m : X → ℝ) (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (y : ι → ℝ) (x : X) :
+    gpPosteriorMean m κ xs σ y x = m x + gpRegMean κ xs σ (y - fun i ↦ m (xs i)) x := by rfl
 
 /-- Unfolding equation for `ProbabilityTheory.gpPosteriorMean`. -/
 theorem gpPosteriorMean_def (m : X → ℝ) (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (y : ι → ℝ) :
@@ -166,8 +181,11 @@ theorem gpPosteriorMean_apply
 /-- Function-space Gaussian process posterior covariance kernel at query pair `(x, x')` given
 covariance kernel `κ`, sample locations `xs : ι → X`, and noise scale `σ`. -/
 noncomputable def gpPosteriorCov (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (x x' : X) : ℝ :=
-  κ x x' - gpCrossCov κ xs x ⬝ᵥ
-    ((nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2))⁻¹ *ᵥ gpCrossCov κ xs x')
+  gpRegCov κ xs σ x x'
+
+/-- Bridge identifying `ProbabilityTheory.gpPosteriorCov` with `ProbabilityTheory.gpRegCov`. -/
+theorem gpPosteriorCov_eq_gpRegCov (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) :
+    gpPosteriorCov κ xs σ = gpRegCov κ xs σ := by rfl
 
 /-- Unfolding equation for `ProbabilityTheory.gpPosteriorCov`. -/
 theorem gpPosteriorCov_def (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) :
@@ -184,7 +202,11 @@ theorem gpPosteriorCov_apply (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (
 /-- Function-space Gaussian process posterior marginal variance `gpPosteriorCov κ xs σ x x` at `x`.
 -/
 noncomputable def gpPosteriorVar (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (x : X) : ℝ :=
-  gpPosteriorCov κ xs σ x x
+  gpRegVar κ xs σ x
+
+/-- Bridge identifying `ProbabilityTheory.gpPosteriorVar` with `ProbabilityTheory.gpRegVar`. -/
+theorem gpPosteriorVar_eq_gpRegVar (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) :
+    gpPosteriorVar κ xs σ = gpRegVar κ xs σ := by rfl
 
 /-- Unfolding equation for `ProbabilityTheory.gpPosteriorVar`. -/
 theorem gpPosteriorVar_def (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) :
@@ -196,7 +218,11 @@ theorem gpPosteriorVar_apply (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (
 
 /-- Function-space Gaussian process posterior standard deviation `√(gpPosteriorVar κ xs σ x)`. -/
 noncomputable def gpPosteriorStd (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (x : X) : ℝ :=
-  Real.sqrt (gpPosteriorVar κ xs σ x)
+  gpRegStd κ xs σ x
+
+/-- Bridge identifying `ProbabilityTheory.gpPosteriorStd` with `ProbabilityTheory.gpRegStd`. -/
+theorem gpPosteriorStd_eq_gpRegStd (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) :
+    gpPosteriorStd κ xs σ = gpRegStd κ xs σ := by rfl
 
 /-- Unfolding equation for `ProbabilityTheory.gpPosteriorStd`. -/
 theorem gpPosteriorStd_def (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) :
@@ -208,7 +234,8 @@ theorem gpPosteriorStd_apply (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (
 
 /-- Nonnegativity of `gpPosteriorStd`. -/
 theorem gpPosteriorStd_nonneg (κ : X → X → ℝ) (xs : ι → X) (σ : ℝ) (x : X) :
-    0 ≤ gpPosteriorStd κ xs σ x := Real.sqrt_nonneg _
+    0 ≤ gpPosteriorStd κ xs σ x :=
+  gpRegStd_nonneg κ xs σ x
 
 /-- Squaring `gpPosteriorStd` recovers `gpPosteriorVar` whenever `0 ≤ gpPosteriorVar κ xs σ x`. -/
 theorem sq_gpPosteriorStd {κ : X → X → ℝ} {xs : ι → X} {σ : ℝ} {x : X}
@@ -240,32 +267,23 @@ theorem gpPosteriorCov_eq_simpleKrigingPredCov {τ : Type*}
 
 /-- Symmetry of `gpPosteriorCov` whenever the prior kernel `κ` is symmetric. -/
 theorem gpPosteriorCov_symm {κ : X → X → ℝ} (hκ : ∀ x y, κ x y = κ y x)
-    (xs : ι → X) (σ : ℝ) (x x' : X) : gpPosteriorCov κ xs σ x x' = gpPosteriorCov κ xs σ x' x := by
-  have hsymm : (nuggetMatrix (gpGramMatrix κ xs) (σ ^ 2)).IsSymm :=
-    (isSymm_gpGramMatrix hκ xs).add (Matrix.isSymm_one.smul (σ ^ 2))
-  rw [gpPosteriorCov_apply, gpPosteriorCov_apply, hκ x x']; congr 1
-  rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hsymm.inv.eq, dotProduct_comm]
+    (xs : ι → X) (σ : ℝ) (x x' : X) : gpPosteriorCov κ xs σ x x' = gpPosteriorCov κ xs σ x' x :=
+  gpRegCov_symm hκ xs σ x x'
 
 /-- **Schur-complement covariance-kernel preservation**: when `IsCovarianceKernel κ` and `σ ≠ 0`,
 the posterior covariance `gpPosteriorCov κ xs σ` is itself a valid covariance kernel on `X`. -/
 theorem isCovarianceKernel_gpPosteriorCov {κ : X → X → ℝ}
     (hκ : IsCovarianceKernel κ) (xs : ι → X) {σ : ℝ} (hσ : σ ≠ 0) :
-    IsCovarianceKernel (gpPosteriorCov κ xs σ) := fun I ↦ by
-  change (gpGramMatrix (gpPosteriorCov κ xs σ) (Subtype.val : I → X)).PosSemidef
-  rw [gpPosteriorCov_eq_simpleKrigingPredCov]
-  exact posSemidef_simpleKrigingPredCov (posDef_nuggetMatrix_gpGramMatrix hκ xs hσ)
-    (posSemidef_joint_gpBlock hκ xs Subtype.val σ)
+    IsCovarianceKernel (gpPosteriorCov κ xs σ) :=
+  isCovarianceKernel_iff_posSemidef.mpr
+    (posSemidef_gpRegCov (IsCovarianceKernel.posSemidef hκ) xs hσ)
 
 /-- **Posterior variance nonnegativity** via the Schur complement whenever `IsCovarianceKernel κ`
 and `σ ≠ 0`. -/
 theorem gpPosteriorVar_nonneg {κ : X → X → ℝ}
     (hκ : IsCovarianceKernel κ) (xs : ι → X) {σ : ℝ} (hσ : σ ≠ 0) (x : X) :
-    0 ≤ gpPosteriorVar κ xs σ x := by
-  have hpsd : (gpGramMatrix (gpPosteriorCov κ xs σ) (fun _ : Fin 1 ↦ x)).PosSemidef := by
-    rw [gpPosteriorCov_eq_simpleKrigingPredCov]
-    exact posSemidef_simpleKrigingPredCov (posDef_nuggetMatrix_gpGramMatrix hκ xs hσ)
-      (posSemidef_joint_gpBlock hκ xs (fun _ : Fin 1 ↦ x) σ)
-  simpa using hpsd.diag_nonneg (i := (0 : Fin 1))
+    0 ≤ gpPosteriorVar κ xs σ x :=
+  gpRegVar_nonneg (IsCovarianceKernel.posSemidef hκ) xs hσ x
 
 /-- **Posterior variance reduction**: for any covariance kernel `κ` and noise `σ : ℝ`, conditioning
 never increases variance beyond the prior `κ x x`. -/
@@ -355,7 +373,7 @@ theorem gpJointObservation_hasLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure
         (pad ∘ fun ω ↦ WithLp.toLp 2 fun i ↦ η i ω)) =
       fun ω ↦ WithLp.toLp 2
         (Sum.elim (fun i ↦ f (xs i) ω + η i ω) (fun _ : Fin 1 ↦ f xStar ω)) := by
-    ext ω (i | _) <;> simp [pad, L, toLin'_apply, Matrix.mulVec, dotProduct, Matrix.one_apply]
+    ext ω (i | _) <;> simp [pad, L, Matrix.mulVec, dotProduct, Matrix.one_apply]
   have hmean : (WithLp.toLp 2 fun k ↦ m (xs' k)) + 0 =
       WithLp.toLp 2 (Sum.elim (fun i ↦ m (xs i)) (fun _ : Fin 1 ↦ m xStar)) := by
     ext (i | _) <;> simp [xs']
@@ -489,15 +507,13 @@ theorem contDiff_squaredExpKernel {F : Type*} [NormedAddCommGroup F] [InnerProdu
     (lam beta : ℝ) (k : WithTop ℕ∞) :
     ContDiff ℝ k (Function.uncurry (squaredExpKernel (V := F) lam beta)) := by
   have heq : Function.uncurry (squaredExpKernel (V := F) lam beta) =
-      fun pq : F × F ↦ lam * Real.exp (-⟪pq.1 - pq.2, pq.1 - pq.2⟫_ℝ / (2 * beta ^ 2)) := by
+      fun pq : F × F ↦ lam * rbfKernel (1 / (2 * beta ^ 2)) pq.1 pq.2 := by
     ext ⟨x, y⟩
-    rw [Function.uncurry_apply_pair, squaredExpKernel_apply, ← real_inner_self_eq_norm_sq]
+    rw [Function.uncurry_apply_pair, squaredExpKernel_apply, rbfKernel_def]
+    congr 2
+    ring
   rw [heq]
-  have hsub : ContDiff ℝ k (fun pq : F × F ↦ (pq.1 - pq.2, pq.1 - pq.2)) :=
-    (contDiff_fst.sub contDiff_snd).prodMk (contDiff_fst.sub contDiff_snd)
-  have hinner : ContDiff ℝ k (fun pq : F × F ↦ ⟪pq.1 - pq.2, pq.1 - pq.2⟫_ℝ) :=
-    isBoundedBilinearMap_inner (𝕜 := ℝ) (E := F).contDiff.comp hsub
-  exact contDiff_const.mul (Real.contDiff_exp.comp (hinner.neg.div_const (2 * beta ^ 2)))
+  exact contDiff_const.mul ((contDiff_rbfKernel (V := F) (1 / (2 * beta ^ 2))).of_le le_top)
 
 private noncomputable def invSeq (n : ℕ) : ℝ := 1 / ((n : ℝ) + 1)
 
@@ -675,7 +691,7 @@ theorem gaussianReal_real_Icc_centered_eq_erf (μ : ℝ) {σ k : ℝ} (hσ : 0 <
     (gaussianReal μ ⟨σ ^ 2, sq_nonneg σ⟩).real (Set.Icc (μ - k * σ) (μ + k * σ)) =
       TauCeti.Real.erf (k / Real.sqrt 2) := by
   let v : ℝ≥0 := ⟨σ ^ 2, sq_nonneg σ⟩
-  have hv : v ≠ 0 := fun h0 ↦ (sq_pos_of_pos hσ).ne' (congr_arg Subtype.val h0)
+  have hv : v ≠ 0 := fun h0 ↦ (sq_pos_of_pos hσ).ne' (congr_arg Nonneg.val h0)
   have hlr : μ - k * σ ≤ μ + k * σ := by linarith [mul_nonneg hk hσ.le]
   have hcdf := TauCeti.Probability.measureReal_gaussianReal_eq_cdf_zero_one μ hv hlr
     Ioo_subset_Icc_self Subset.rfl
@@ -771,7 +787,7 @@ section Witness
 
 /-- Concrete two-site witness on `EuclideanSpace ℝ (Fin 2)` instantiating `gpPosteriorMean`,
 `gpPosteriorVar`, `gpPosteriorStd`, smooth/locally-Lipschitz regularity, and `erf` bounds. -/
-theorem exists_gpPosterior_fin_two_witness :
+private theorem exists_gpPosterior_fin_two_witness :
     ∃ (xs : Fin 2 → EuclideanSpace ℝ (Fin 2)) (y : Fin 2 → ℝ),
       let κ := squaredExpKernel (V := EuclideanSpace ℝ (Fin 2)) 1 1
       Function.Injective xs ∧ (gpGramMatrix κ xs).PosDef ∧

@@ -44,6 +44,7 @@ All results are proved under standard Lean axioms.
 
 - `InformationTheory.relDiffEntropy_map_measurableEquiv`, `InformationTheory.complexDiffEntropy`,
   `InformationTheory.complexDiffEntropy_eq_multivariateDiffEntropy_map`,
+  `InformationTheory.complexDiffEntropy_ne_top_of_memLp_two`,
   `InformationTheory.det_re_pos_of_posDef`, `InformationTheory.det_complexGaussianRealCovariance`,
   `InformationTheory.complexDiffEntropy_properComplexGaussianMeasure`,
   `InformationTheory.complexDiffEntropy_properComplexGaussianMeasure_eq_log`,
@@ -76,6 +77,12 @@ All results are proved under standard Lean axioms.
   `InformationTheory.mutualInfo_properComplexGaussianScalarVecPairLaw`,
   `InformationTheory.toReal_mutualInfo_properComplexGaussianScalarVecPairLaw_div_log_two`,
   `InformationTheory.exists_properComplexGaussian_mutualInfo_pos_and_zero`.
+
+## References
+
+* Hibatallah Alwazani, Anas Chaaban, *Disruptive RIS for Enhancing Key Generation and Secret
+  Transmission in Low-Entropy Environments*, arXiv:2409.15303 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -182,7 +189,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- The *complex Lebesgue differential entropy* `h(μ) = relDiffEntropy volume μ ∈ [-∞, +∞]` on
 `ι → ℂ`. -/
-noncomputable def complexDiffEntropy (μ : Measure (ι → ℂ)) : EReal :=
+@[expose] noncomputable def complexDiffEntropy (μ : Measure (ι → ℂ)) : EReal :=
   relDiffEntropy volume μ
 
 /-- Definitional unfolding of `complexDiffEntropy` as `relDiffEntropy volume μ`. -/
@@ -215,6 +222,20 @@ theorem complexDiffEntropy_dirac [Nonempty ι] (z : ι → ℂ) :
   rw [complexDiffEntropy_eq_multivariateDiffEntropy_map,
     Measure.map_dirac' (complexToRealEuclidean ι).continuous.measurable,
     multivariateDiffEntropy_dirac]
+
+/-- Every square-integrable probability measure `P` on `ι → ℂ` satisfies
+`complexDiffEntropy P ≠ ⊤`. -/
+theorem complexDiffEntropy_ne_top_of_memLp_two {P : Measure (ι → ℂ)}
+    [IsProbabilityMeasure P] (hP : MemLp id 2 P) :
+    complexDiffEntropy P ≠ ⊤ := by
+  let e := TauCeti.complexToRealEuclidean ι
+  have hmem : MemLp id 2 (P.map e) := by
+    rw [memLp_map_measure_iff aestronglyMeasurable_id e.continuous.measurable.aemeasurable]
+    exact e.toContinuousLinearMap.comp_memLp' hP
+  have : IsProbabilityMeasure (P.map e) :=
+    (Measure.isProbabilityMeasure_map_iff e.continuous.measurable.aemeasurable).mpr ‹_›
+  rw [complexDiffEntropy_eq_multivariateDiffEntropy_map]
+  exact multivariateDiffEntropy_ne_top_of_memLp_two hmem
 
 variable [DecidableEq ι]
 

@@ -59,7 +59,7 @@ private lemma card_noninj_fun_le (k N : ℕ) :
     rintro ⟨i, j⟩ hij
     let J : Finset (Fin k) := Finset.univ.erase j
     have hbij : #(badPair (i, j)) = #(Finset.univ : Finset (J → Fin N)) := by
-      refine Finset.card_bij (fun x _ (t : J) ↦ x t.1) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
+      refine Finset.card_bij (fun x _ (t : J) ↦ x t.val) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_
       · intro x₁ hx₁ x₂ hx₂ hEq
         have heq₁ : x₁ i = x₁ j := (Finset.mem_filter.mp hx₁).2
         have heq₂ : x₂ i = x₂ j := (Finset.mem_filter.mp hx₂).2
@@ -171,7 +171,7 @@ public theorem hypergraph_removal_ge_two.{u, w} {r : ℕ} (hr : 2 ≤ r)
         (Finset.univ.image fun i : S ↦ eV (u i)) ∈ H.edges
     let copies : Finset (Fin k → Fin N) :=
       Finset.univ.filter fun x : Fin k → Fin N ↦
-        ∀ S ∈ E_F, (fun i : S ↦ x i.1) ∈ Hp S
+        ∀ S ∈ E_F, (fun i : S ↦ x i.val) ∈ Hp S
     have hinj_le : #(copies.filter fun x ↦ Function.Injective x) ≤ F.injHomCount H := by
       by_cases hne : (copies.filter fun x ↦ Function.Injective x).Nonempty
       · rcases hne with ⟨x₀, hx₀⟩
@@ -190,12 +190,12 @@ public theorem hypergraph_removal_ge_two.{u, w} {r : ℕ} (hr : 2 ≤ r)
           rw [isHom_iff]
           intro e heF
           have hS_mem : e.image eU.symm ∈ E_F := Finset.mem_image_of_mem _ heF
-          have hHp : (fun i : (e.image eU.symm) ↦ x i.1) ∈ Hp (e.image eU.symm) :=
+          have hHp : (fun i : (e.image eU.symm) ↦ x i.val) ∈ Hp (e.image eU.symm) :=
             (Finset.mem_filter.mp hx_copy).2 (e.image eU.symm) hS_mem
-          have himg_mem : (Finset.univ.image fun i : (e.image eU.symm) ↦ eV (x i.1)) ∈ H.edges :=
+          have himg_mem : (Finset.univ.image fun i : (e.image eU.symm) ↦ eV (x i.val)) ∈ H.edges :=
             (Finset.mem_filter.mp hHp).2
           have himg_eq : e.image (eV ∘ x ∘ eU.symm) =
-              Finset.univ.image fun i : (e.image eU.symm) ↦ eV (x i.1) := by
+              Finset.univ.image fun i : (e.image eU.symm) ↦ eV (x i.val) := by
             ext v
             simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply,
               Subtype.exists]
@@ -263,7 +263,7 @@ public theorem hypergraph_removal_ge_two.{u, w} {r : ℕ} (hr : 2 ≤ r)
         exact_mod_cast hsplit
       linarith
     have hcopies_le' : ∀ (dp : DecidablePred fun x : Fin k → Fin N ↦
-        ∀ S ∈ E_F, (fun i : S ↦ x i.1) ∈ Hp S),
+        ∀ S ∈ E_F, (fun i : S ↦ x i.val) ∈ Hp S),
         (#(@Finset.filter _ _ dp Finset.univ) : ℝ) ≤ δp * (N : ℝ) ^ k := fun dp ↦ by
       have hfeq : @Finset.filter _ _ dp Finset.univ = copies := by
         ext x; simp only [copies, Finset.mem_filter]
@@ -306,7 +306,7 @@ public theorem hypergraph_removal_ge_two.{u, w} {r : ℕ} (hr : 2 ≤ r)
       have himg_H' : e.image f ∈ H'.edges := (isHom_iff.mp hhom) e heF
       have himg_H : e.image f ∈ H.edges := (Finset.mem_sdiff.mp himg_H').1
       have himg_notbad : e.image f ∉ badEdges := (Finset.mem_sdiff.mp himg_H').2
-      let u : (e.image eU.symm) → Fin N := fun i ↦ x i.1
+      let u : (e.image eU.symm) → Fin N := fun i ↦ x i.val
       have himg_eq : (Finset.univ.image fun i : (e.image eU.symm) ↦ eV (u i)) = e.image f := by
         ext v
         simp only [Finset.mem_image, Finset.mem_univ, true_and, u, x, Equiv.apply_symm_apply,

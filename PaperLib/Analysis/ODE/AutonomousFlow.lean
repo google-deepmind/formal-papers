@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import Mathlib.Topology.Algebra.Order.Floor
+import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
@@ -79,6 +80,11 @@ inner-product, and proper normed spaces:
   scalar right-derivative barrier comparison lemmas.
 - `ODE.exists_globalForward_neg_id_witness`, `ODE.not_exists_globalForward_sq_one_witness`:
   nontrivial positive and blowup sharpness witnesses on `ℝ`.
+
+## References
+
+* Prashant Bansode, Aniket Deshpande, Navdeep Singh, *A Graph-Theoretic Analysis of Distributed
+  Replicator Dynamic*, arXiv:1806.07369 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,12 +105,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private theorem contMDiff_openSubmanifold_vectorField {U : Set E} (hU : IsOpen U) {v : E → E}
     (hv : ContDiffOn ℝ 1 v U) :
     let M : Opens E := ⟨U, hU⟩
-    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.1
+    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.val
     CMDiff 1 (fun x : M ↦ (⟨x, vM x⟩ : TangentBundle 𝓘(ℝ, E) M)) := by
   intro M vM x
   rw [Bundle.contMDiffAt_totalSpace_iff]
   refine ⟨contMDiffAt_id, ?_⟩
-  have hv_at : ContDiffAt ℝ 1 v (x : E) := hv.contDiffAt (hU.mem_nhds x.2)
+  have hv_at : ContDiffAt ℝ 1 v (x : E) := hv.contDiffAt (hU.mem_nhds x.property)
   have hcoord :
       (fun y : M ↦
         (trivializationAt E (TangentSpace 𝓘(ℝ, E) : M → Type _) x ⟨y, vM y⟩).2) =ᶠ[𝓝 x]
@@ -143,7 +149,7 @@ private theorem contMDiff_openSubmanifold_vectorField {U : Set E} (hU : IsOpen U
     rw [hmodel, TauCeti.Manifold.tangentSpaceOpenEquiv_apply] at hz2
     exact hz2.symm
   have hv_mdiff : CMDiffAt 1 (fun y : M ↦ v (y : E)) x :=
-    hv_at.contMDiffAt.comp x (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := M) x)
+    hv_at.contMDiffAt.comp x (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := M) x)
   exact hv_mdiff.congr_of_eventuallyEq hcoord
 
 /-- An integral curve on the open submanifold `M = ⟨U, hU⟩` pushes forward via `Subtype.val` to an
@@ -151,14 +157,14 @@ ordinary solution of `γ' = v ∘ γ` in `E`. -/
 private theorem hasDerivWithinAt_val_of_isMIntegralCurveOn {U : Set E} (hU : IsOpen U) {v : E → E}
     {s : Set ℝ} {γM : ℝ → (⟨U, hU⟩ : Opens E)}
     (hγ : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) γM
-      (fun x : (⟨U, hU⟩ : Opens E) ↦ (v x.1 : TangentSpace 𝓘(ℝ, E) x)) s)
+      (fun x : (⟨U, hU⟩ : Opens E) ↦ (v x.val : TangentSpace 𝓘(ℝ, E) x)) s)
     {t : ℝ} (ht : t ∈ s) :
     HasDerivWithinAt (fun r ↦ (γM r : E)) (v (γM t : E)) s t := by
   let M : Opens E := ⟨U, hU⟩
   have hpush : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) (Subtype.val ∘ γM)
       (fun x : E ↦ (v x : TangentSpace 𝓘(ℝ, E) x)) s :=
     hγ.map_of_mfderiv_eq (f := (Subtype.val : M → E))
-      (fun r _ ↦ (contMDiff_subtype_val (I := 𝓘(ℝ, E)) (U := M)).mdifferentiableAt one_ne_zero)
+      (fun r _ ↦ (contMDiff_subtypeVal (I := 𝓘(ℝ, E)) (U := M)).mdifferentiableAt one_ne_zero)
       (fun r _ ↦ by
         rw [TauCeti.Manifold.mfderiv_subtype_val]
         exact TauCeti.Manifold.tangentSpaceOpenEquiv_apply (I := 𝓘(ℝ, E)) (γM r) (v (γM r : E)))
@@ -173,7 +179,7 @@ private theorem isMIntegralCurveOn_lift_of_hasDerivWithinAt {U : Set E} (hU : Is
     let M : Opens E := ⟨U, hU⟩
     let γM : ℝ → M := fun t ↦ if h : γ t ∈ U then ⟨γ t, h⟩ else ⟨x₀, hx₀⟩
     IsMIntegralCurveOn (I := 𝓘(ℝ, E)) γM
-      (fun x : M ↦ (v x.1 : TangentSpace 𝓘(ℝ, E) x)) s := by
+      (fun x : M ↦ (v x.val : TangentSpace 𝓘(ℝ, E) x)) s := by
   intro M γM t ht
   have hγM_val : ∀ r ∈ s, (γM r : E) = γ r := fun r hr ↦ by
     dsimp only [γM]; rw [dite_eq_left (hmem r hr)]
@@ -219,7 +225,7 @@ theorem eqOn_Ici_of_contDiffOn_open {U : Set E} (hU : IsOpen U) {v : E → E}
     EqOn γ₁ γ₂ (Ici 0) := by
   let _ : DecidablePred (· ∈ U) := Classical.decPred _
   let M : Opens E := ⟨U, hU⟩
-  let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.1
+  let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.val
   have hvM : CMDiff 1 (fun x : M ↦ (⟨x, vM x⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
     contMDiff_openSubmanifold_vectorField hU hv
   have hx₀ : γ₁ 0 ∈ U := (hγ₁ 0 le_rfl).1
@@ -237,8 +243,7 @@ theorem eqOn_Ici_of_contDiffOn_open {U : Set E} (hU : IsOpen U) {v : E → E}
     rw [dite_eq_left hx₀, dite_eq_left (h0 ▸ hx₀)]
     exact h0
   have heqM : EqOn γ₁M γ₂M (Ici 0) :=
-    h1.eqOn_of_isPreconnected h2 isPreconnected_Ici le_rfl
-      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun _ _ ↦ hvM.contMDiffAt) h0M
+    h1.eqOn_of_isPreconnected h2 isPreconnected_Ici le_rfl (fun _ _ ↦ hvM.contMDiffAt) h0M
   intro t ht
   have hval := congrArg Subtype.val (heqM ht)
   dsimp only [γ₁M, γ₂M] at hval
@@ -250,7 +255,7 @@ private lemma subset_maximalIntegralCurveInterval_of_open_ordConnected
     (h0I : (0 : ℝ) ∈ I) (hδ0 : δ 0 = x₀)
     (hδ : ∀ t ∈ I, δ t ∈ U ∧ HasDerivAt δ (v (δ t)) t) :
     let M : Opens E := ⟨U, hU⟩
-    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.1
+    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.val
     I ⊆ maximalIntegralCurveInterval vM ⟨x₀, hx₀⟩ := by
   classical
   intro M vM t ht
@@ -297,7 +302,7 @@ private lemma Ico_subset_and_eqOn_maximalIntegralCurve [CompleteSpace E] {U : Se
     (hT : 0 < T) (hδ0 : δ 0 = x₀)
     (hδ : ∀ t ∈ Ico 0 T, δ t ∈ U ∧ HasDerivWithinAt δ (v (δ t)) (Ici 0) t) :
     let M : Opens E := ⟨U, hU⟩
-    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.1
+    let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.val
     Ico 0 T ⊆ maximalIntegralCurveInterval vM ⟨x₀, hx₀⟩ ∧
       EqOn δ (fun t ↦ Subtype.val (maximalIntegralCurve vM (⟨x₀, hx₀⟩ : M) t)) (Ico 0 T) := by
   classical
@@ -322,8 +327,7 @@ private lemma Ico_subset_and_eqOn_maximalIntegralCurve [CompleteSpace E] {U : Se
     have hpre : IsPreconnected (J ∩ Ico 0 T) := (hJ_ord.inter ordConnected_Ico).isPreconnected
     exact (hδM_Ico.mono inter_subset_right).eqOn_of_isPreconnected
       (hγM_ic.mono inter_subset_left) hpre ⟨h0J, ⟨le_rfl, hT⟩⟩
-      (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun _ _ ↦ hvM.contMDiffAt)
-      (hδM0.trans hγM0.symm)
+      (fun _ _ ↦ hvM.contMDiffAt) (hδM0.trans hγM0.symm)
   have hsub : Ico 0 T ⊆ J := by
     by_contra hnot
     have hbdd : BddAbove J := by
@@ -379,7 +383,7 @@ theorem exists_maximalSolutionOn_open [CompleteSpace E] {U : Set E} (hU : IsOpen
       (BddAbove J → ∀ K : Set E, IsCompact K → K ⊆ U → ∀ᶠ t in 𝓝[<] (sSup J), γ t ∉ K) := by
   let _ : DecidablePred (· ∈ U) := Classical.decPred _
   let M : Opens E := ⟨U, hU⟩
-  let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.1
+  let vM : (x : M) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ v x.val
   let x₀M : M := ⟨x₀, hx₀⟩
   have hvM : CMDiff 1 (fun x : M ↦ (⟨x, vM x⟩ : TangentBundle 𝓘(ℝ, E) M)) :=
     contMDiff_openSubmanifold_vectorField hU hv
@@ -394,7 +398,7 @@ theorem exists_maximalSolutionOn_open [CompleteSpace E] {U : Set E} (hU : IsOpen
   have hγM_ic : IsMIntegralCurveOn (I := 𝓘(ℝ, E)) γM vM J :=
     isMIntegralCurveOn_maximalIntegralCurve hvM
   have hγ_sol : ∀ t ∈ J, γ t ∈ U ∧ HasDerivAt γ (v (γ t)) t := fun t ht ↦
-    ⟨(γM t).2, (hasDerivWithinAt_val_of_isMIntegralCurveOn hU hγM_ic ht).hasDerivAt
+    ⟨(γM t).property, (hasDerivWithinAt_val_of_isMIntegralCurveOn hU hγM_ic ht).hasDerivAt
       (hJ_open.mem_nhds ht)⟩
   have huniq_open :
       ∀ (I : Set ℝ) (δ : ℝ → E), IsOpen I → I.OrdConnected → (0 : ℝ) ∈ I → δ 0 = x₀ →
@@ -410,8 +414,7 @@ theorem exists_maximalSolutionOn_open [CompleteSpace E] {U : Set E} (hU : IsOpen
       subset_maximalIntegralCurveInterval_of_open_ordConnected hU hx₀ hI_open hI_ord h0I hδ0 hδ
     have heqM : EqOn δM γM I :=
       hδM_ic.eqOn_of_isPreconnected (hγM_ic.mono hsub) hI_ord.isPreconnected h0I
-        (fun _ _ ↦ BoundarylessManifold.isInteriorPoint) (fun _ _ ↦ hvM.contMDiffAt)
-        (hδM0.trans hγM0.symm)
+        (fun _ _ ↦ hvM.contMDiffAt) (hδM0.trans hγM0.symm)
     refine ⟨hsub, fun t ht ↦ ?_⟩
     have hval := congrArg Subtype.val (heqM ht)
     dsimp only [δM, γ] at hval ⊢
@@ -614,7 +617,7 @@ theorem expConv_of_hasFDerivAt_negDef_of_solution {v : H → H} {xbar : H} {A : 
   rw [sub_zero] at hbound
   refine le_of_sq_le_sq ?_ (by positivity)
   have hexp_sq : (Real.exp (-(c / 2) * t)) ^ 2 = Real.exp (-c * t) := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← exp_natCast_mul]; congr 1; ring
   calc ‖γ t - xbar‖ ^ 2 ≤ ‖γ 0 - xbar‖ ^ 2 * Real.exp (-c * t) := hbound
     _ = (‖γ 0 - xbar‖ * Real.exp (-(c / 2) * t)) ^ 2 := by rw [mul_pow, hexp_sq]
 
@@ -632,7 +635,7 @@ private lemma sub_mem_of_tangent_closedSubspace [CompleteSpace H] {U : Set H} {v
     have hq_mem : ∀ w : H, q w = 0 ↔ w ∈ V := fun w ↦ by
       change w - (V.orthogonalProjectionOnto w : H) = 0 ↔ w ∈ V
       rw [sub_eq_zero]
-      exact ⟨fun h ↦ h ▸ (V.orthogonalProjectionOnto w).2,
+      exact ⟨fun h ↦ h ▸ (V.orthogonalProjectionOnto w).property,
         fun hw ↦ (congrArg Subtype.val
           (Submodule.orthogonalProjectionOnto_mem_subspace_eq_self ⟨w, hw⟩)).symm⟩
     have hq_const := (convex_Icc (0 : ℝ) t).is_const_of_fderivWithin_eq_zero (𝕜 := ℝ)
@@ -782,11 +785,11 @@ theorem existsUnique_globalForward_expConv_of_hasFDerivAt_negDef [ProperSpace H]
           ⟪γ s - xbar, A (γ s - xbar)⟫ + ⟪γ s - xbar, v (γ s) - A (γ s - xbar)⟫ := by
         rw [inner_sub_right]; ring
       dsimp [W', W]; linarith
-    have hbound := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_d hdec ht
-    rw [sub_zero] at hbound
+    have hbound := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_d hdec ht
+    rw [sub_zero, ← neg_mul] at hbound
     refine le_of_sq_le_sq ?_ (by positivity)
     have hexp_sq : (Real.exp (-(c / 2) * t)) ^ 2 = Real.exp (-c * t) := by
-      rw [← Real.exp_nat_mul]; congr 1; ring
+      rw [← Real.exp_natCast_mul]; congr 1; ring
     calc ‖γ t - xbar‖ ^ 2 ≤ ‖x₀ - xbar‖ ^ 2 * Real.exp (-c * t) := by
           simpa only [W, hγ0] using hbound
       _ = (‖x₀ - xbar‖ * Real.exp (-(c / 2) * t)) ^ 2 := by rw [mul_pow, hexp_sq]
@@ -989,17 +992,18 @@ theorem exists_globalForward_of_continuous_lyapunov [ProperSpace E] {v : E → E
     have hmem := mem_lyapunovSlice_of_hasDerivWithinAt_Icc hW hWv φ hφv hδ_pos hα0 hα_deriv hs
     exact ⟨hmem.1.trans hy.1, hmem.2.trans hy.2⟩
   let nextPair : {y : E // y ∈ K} → {y : E // y ∈ K} × (ℝ → E) := fun y ↦
-    let h := hstep y.1 y.2
+    let h := hstep y.val y.property
     let α := h.choose
     (⟨α δ, h.choose_spec.2.2.1 δ ⟨hδ_pos.le, le_rfl⟩⟩, α)
   let stateSeq : ℕ → {y : E // y ∈ K} := Nat.rec ⟨x₀, hx₀K⟩ (fun _ y ↦ (nextPair y).1)
   let seg : ℕ → ℝ → E := fun n ↦ (nextPair (stateSeq n)).2
-  have hseg_0 : ∀ n, seg n 0 = (stateSeq n).1 := fun n ↦ (hstep _ (stateSeq n).2).choose_spec.2.1
-  have hseg_δ : ∀ n, seg n δ = (stateSeq (n + 1)).1 := fun _ ↦ rfl
+  have hseg_0 : ∀ n, seg n 0 = (stateSeq n).val :=
+      fun n ↦ (hstep _ (stateSeq n).property).choose_spec.2.1
+  have hseg_δ : ∀ n, seg n δ = (stateSeq (n + 1)).val := fun _ ↦ rfl
   have hseg_K : ∀ n, ∀ s ∈ Icc 0 δ, seg n s ∈ K := fun n ↦
-    (hstep _ (stateSeq n).2).choose_spec.2.2.1
+    (hstep _ (stateSeq n).property).choose_spec.2.2.1
   have hseg_deriv : ∀ n, ∀ s ∈ Icc 0 δ, HasDerivWithinAt (seg n) (v (seg n s)) (Icc 0 δ) s :=
-    fun n ↦ (hstep _ (stateSeq n).2).choose_spec.2.2.2
+    fun n ↦ (hstep _ (stateSeq n).property).choose_spec.2.2.2
   obtain ⟨γ, hγ0, hγ⟩ :=
     glue_peanoSegments hδ_pos seg (fun n ↦ (hseg_0 (n + 1)).trans (hseg_δ n).symm) hseg_K hseg_deriv
   exact ⟨γ, hγ0.trans (hseg_0 0), fun t ht ↦

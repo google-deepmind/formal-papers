@@ -94,6 +94,11 @@ comparison principles for conditional expectations under mutually equivalent bou
 * `MeasureTheory.lpMeasIncl`
 * `MeasureTheory.lpMeasIncl_def`
 * `MeasureTheory.condExpLpEquivCLM`
+
+## References
+
+* Igor Cialenco, Gabriela Kováčová, *Vector-valued robust stochastic control*, arXiv:2407.00266
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -891,7 +896,7 @@ theorem lpMeasConst_ae_eq {Ω E : Type*} (m : MeasurableSpace Ω) {m₀ : Measur
           ((mem_lpMeas_iff_aestronglyMeasurable.mp X.mem).mono hm₁₂)⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
-  cont := continuous_induced_rng.mpr continuous_subtype_val
+  cont := continuous_induced_rng.mpr continuous_subtypeVal
 
 /-- Definitional characterization of `MeasureTheory.lpMeasIncl`. -/
 theorem lpMeasIncl_def {Ω E : Type*} {m₁ m₂ m₀ : MeasurableSpace Ω} {μ : Measure[m₀] Ω}

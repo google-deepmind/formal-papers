@@ -77,6 +77,11 @@ corollaries over both the ambient ordered domain and `ℤ`:
   `Matrix.det_genVandermonde_dup_exp_counterexample_fin_two`,
   `Matrix.det_genVandermonde_dup_node_counterexample_fin_two`,
   `Matrix.det_genVandermonde_zero_node_counterexample_fin_two`
+
+## References
+
+* Mingwang Zhao, *Analytical Factors for Describing the Control Ability of Linear Discrete-time
+  Systems*, arXiv:2004.07982 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,11 +154,9 @@ theorem signVariations_sum_lt [Semiring R] [LinearOrder R] {n : ℕ} (w : Fin n 
     intro k hk
     rw [mem_support_iff, finsetSum_coeff] at hk
     obtain ⟨j, _, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero hk
-    have hcoeff : (C (w j) * X ^ e j).coeff k = if e j = k then w j else 0 := by
-      rw [C_mul_X_pow_eq_monomial, coeff_monomial, Finsupp.single_apply]
-    rw [hcoeff] at hj
+    rw [coeff_C_mul_X_pow] at hj
     split_ifs at hj with heq
-    · exact Finset.mem_image.mpr ⟨j, Finset.mem_univ j, heq⟩
+    · exact Finset.mem_image.mpr ⟨j, Finset.mem_univ j, heq.symm⟩
     · exact absurd rfl hj
   have hcard : (∑ j : Fin n, C (w j) * X ^ e j).support.card ≤ n := by
     calc
@@ -176,7 +179,7 @@ theorem sum_C_mul_X_pow_ne_zero [Semiring R] {n : ℕ} {w : Fin n → R} {e : Fi
     rw [Finset.sum_eq_single j₀]
     · simp [C_mul_X_pow_eq_monomial]
     · intro j _ hjne
-      rw [C_mul_X_pow_eq_monomial, coeff_monomial, Finsupp.single_apply, ite_eq_right (he.ne hjne)]
+      rw [coeff_C_mul_X_pow, ite_eq_right (he.ne hjne.symm)]
     · simp
   rw [hsum] at hcoeff
   exact hj₀ hcoeff
@@ -225,7 +228,7 @@ theorem genVandermonde_map {S : Type*} [Semiring R] [Semiring S] (φ : R →+* S
 
 /-- The classical Vandermonde matrix is the special case `e j = j`. -/
 theorem genVandermonde_eq_vandermonde [CommRing R] {n : ℕ} (c : Fin n → R) :
-    genVandermonde c (fun j : Fin n ↦ j.1) = vandermonde c := by
+    genVandermonde c (fun j : Fin n ↦ j.val) = vandermonde c := by
   ext i j
   simp
 
@@ -325,7 +328,7 @@ section Ambient
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 private lemma pow_base_injective {p n : ℕ} (hp : 2 ≤ p) :
-    Function.Injective (fun j : Fin n ↦ p ^ j.1) :=
+    Function.Injective (fun j : Fin n ↦ p ^ j.val) :=
   fun _ _ h ↦ Fin.ext (Nat.pow_right_injective hp h)
 
 /-- Column linear independence of a generalized Vandermonde matrix with positive distinct nodes
@@ -364,21 +367,21 @@ theorem linearIndependent_rows_genVandermonde_of_abs_inj {n : ℕ} {c : Fin n �
 `2 ≤ p` and positive distinct nodes `c`. -/
 theorem linearIndependent_primePow_of_pos {p : ℕ} (hp : 2 ≤ p) {n : ℕ} {c : Fin n → R}
     (hc_inj : Function.Injective c) (hc_pos : ∀ i, 0 < c i) :
-    LinearIndependent R (fun j i : Fin n ↦ c i ^ p ^ j.1) :=
+    LinearIndependent R (fun j i : Fin n ↦ c i ^ p ^ j.val) :=
   linearIndependent_cols_genVandermonde hc_inj hc_pos (pow_base_injective hp)
 
 /-- Row linear independence of prime-power evaluations `(fun i j ↦ c i ^ p ^ j)` for any base
 `2 ≤ p` and positive distinct nodes `c`. -/
 theorem linearIndependent_rows_primePow_of_pos {p : ℕ} (hp : 2 ≤ p) {n : ℕ} {c : Fin n → R}
     (hc_inj : Function.Injective c) (hc_pos : ∀ i, 0 < c i) :
-    LinearIndependent R (fun i j : Fin n ↦ c i ^ p ^ j.1) :=
+    LinearIndependent R (fun i j : Fin n ↦ c i ^ p ^ j.val) :=
   linearIndependent_rows_genVandermonde hc_inj hc_pos (pow_base_injective hp)
 
 /-- Column linear independence of odd prime-power evaluations `(fun j i ↦ c i ^ p ^ j)` for any
 odd base `2 ≤ p` (e.g., an odd prime `p ≠ 2`) and nonzero nodes `c` with `|c ·|` injective. -/
 theorem linearIndependent_primePow_of_abs_inj {p : ℕ} (hp : 2 ≤ p) (hp_odd : Odd p) {n : ℕ}
     {c : Fin n → R} (hc_ne : ∀ i, c i ≠ 0) (hc_abs : Function.Injective (fun i ↦ |c i|)) :
-    LinearIndependent R (fun j i : Fin n ↦ c i ^ p ^ j.1) :=
+    LinearIndependent R (fun j i : Fin n ↦ c i ^ p ^ j.val) :=
   linearIndependent_cols_genVandermonde_of_abs_inj hc_ne hc_abs (pow_base_injective hp)
     (fun _ ↦ hp_odd.pow)
 
@@ -386,7 +389,7 @@ theorem linearIndependent_primePow_of_abs_inj {p : ℕ} (hp : 2 ≤ p) (hp_odd :
 odd base `2 ≤ p` (e.g., an odd prime `p ≠ 2`) and nonzero nodes `c` with `|c ·|` injective. -/
 theorem linearIndependent_rows_primePow_of_abs_inj {p : ℕ} (hp : 2 ≤ p) (hp_odd : Odd p) {n : ℕ}
     {c : Fin n → R} (hc_ne : ∀ i, c i ≠ 0) (hc_abs : Function.Injective (fun i ↦ |c i|)) :
-    LinearIndependent R (fun i j : Fin n ↦ c i ^ p ^ j.1) :=
+    LinearIndependent R (fun i j : Fin n ↦ c i ^ p ^ j.val) :=
   linearIndependent_rows_genVandermonde_of_abs_inj hc_ne hc_abs (pow_base_injective hp)
     (fun _ ↦ hp_odd.pow)
 
@@ -451,14 +454,14 @@ theorem linearIndependent_rows_int_genVandermonde_of_abs_inj {n : ℕ} {c : Fin 
 `2 ≤ p` and positive distinct nodes `c`. -/
 theorem linearIndependent_int_primePow_of_pos {p : ℕ} (hp : 2 ≤ p) {n : ℕ} {c : Fin n → R}
     (hc_inj : Function.Injective c) (hc_pos : ∀ i, 0 < c i) :
-    LinearIndependent ℤ (fun j i : Fin n ↦ c i ^ p ^ j.1) :=
+    LinearIndependent ℤ (fun j i : Fin n ↦ c i ^ p ^ j.val) :=
   (linearIndependent_primePow_of_pos hp hc_inj hc_pos).restrict_scalars intCast_smul_one_injective
 
 /-- `ℤ`-linear independence of odd prime-power evaluations `(fun j i ↦ c i ^ p ^ j)` for any odd
 base `2 ≤ p` and nonzero nodes `c` with `|c ·|` injective. -/
 theorem linearIndependent_int_primePow_of_abs_inj {p : ℕ} (hp : 2 ≤ p) (hp_odd : Odd p) {n : ℕ}
     {c : Fin n → R} (hc_ne : ∀ i, c i ≠ 0) (hc_abs : Function.Injective (fun i ↦ |c i|)) :
-    LinearIndependent ℤ (fun j i : Fin n ↦ c i ^ p ^ j.1) :=
+    LinearIndependent ℤ (fun j i : Fin n ↦ c i ^ p ^ j.val) :=
   (linearIndependent_primePow_of_abs_inj hp hp_odd hc_ne hc_abs).restrict_scalars
     intCast_smul_one_injective
 
@@ -485,8 +488,8 @@ theorem det_genVandermonde_witness_fin_two :
 /-- Positive `p = 3` prime-power witness over `ℤ` for `c = ![1, 2]`: determinant is `6 ≠ 0` and
 the columns are `ℤ`-linearly independent. -/
 theorem det_genVandermonde_primePow_three_witness_fin_two :
-    (genVandermonde (![1, 2] : Fin 2 → ℤ) (fun j ↦ 3 ^ j.1)).det = 6 ∧
-      LinearIndependent ℤ (fun j i : Fin 2 ↦ (![1, 2] : Fin 2 → ℤ) i ^ 3 ^ j.1) := by
+    (genVandermonde (![1, 2] : Fin 2 → ℤ) (fun j ↦ 3 ^ j.val)).det = 6 ∧
+      LinearIndependent ℤ (fun j i : Fin 2 ↦ (![1, 2] : Fin 2 → ℤ) i ^ 3 ^ j.val) := by
   constructor
   · rw [det_genVandermonde_fin_two]
     norm_num
@@ -495,8 +498,8 @@ theorem det_genVandermonde_primePow_three_witness_fin_two :
 /-- Positive `p = 3` signed prime-power witness over `ℤ` for `c = ![1, -2]`: determinant is
 `-6 ≠ 0` and the columns are `ℤ`-linearly independent. -/
 theorem det_genVandermonde_primePow_three_abs_witness_fin_two :
-    (genVandermonde (![1, -2] : Fin 2 → ℤ) (fun j ↦ 3 ^ j.1)).det = -6 ∧
-      LinearIndependent ℤ (fun j i : Fin 2 ↦ (![1, -2] : Fin 2 → ℤ) i ^ 3 ^ j.1) := by
+    (genVandermonde (![1, -2] : Fin 2 → ℤ) (fun j ↦ 3 ^ j.val)).det = -6 ∧
+      LinearIndependent ℤ (fun j i : Fin 2 ↦ (![1, -2] : Fin 2 → ℤ) i ^ 3 ^ j.val) := by
   constructor
   · rw [det_genVandermonde_fin_two]
     norm_num
@@ -530,16 +533,16 @@ the determinant vanishes and the columns are not `ℤ`-linearly independent. -/
 theorem det_genVandermonde_primePow_two_abs_counterexample_fin_three :
     (∀ i : Fin 3, (![1, 2, -3] : Fin 3 → ℤ) i ≠ 0) ∧
       Function.Injective (fun i : Fin 3 ↦ |(![1, 2, -3] : Fin 3 → ℤ) i|) ∧
-      StrictMono (fun j : Fin 3 ↦ 2 ^ j.1) ∧
-      (genVandermonde (![1, 2, -3] : Fin 3 → ℤ) (fun j ↦ 2 ^ j.1)).det = 0 ∧
-      ¬ LinearIndependent ℤ (fun j i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ j.1) := by
+      StrictMono (fun j : Fin 3 ↦ 2 ^ j.val) ∧
+      (genVandermonde (![1, 2, -3] : Fin 3 → ℤ) (fun j ↦ 2 ^ j.val)).det = 0 ∧
+      ¬ LinearIndependent ℤ (fun j i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ j.val) := by
   refine ⟨by decide, by decide, by decide, ?_, ?_⟩
   · simp [Matrix.det_fin_three]
   · intro hli
     have hrel :
-        (6 : ℤ) • (fun i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ (0 : Fin 3).1) +
-          (-7 : ℤ) • (fun i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ (1 : Fin 3).1) +
-          (1 : ℤ) • (fun i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ (2 : Fin 3).1) = 0 := by
+        (6 : ℤ) • (fun i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ (0 : Fin 3).val) +
+          (-7 : ℤ) • (fun i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ (1 : Fin 3).val) +
+          (1 : ℤ) • (fun i : Fin 3 ↦ (![1, 2, -3] : Fin 3 → ℤ) i ^ 2 ^ (2 : Fin 3).val) = 0 := by
       ext i
       fin_cases i <;> decide
     have hsum :

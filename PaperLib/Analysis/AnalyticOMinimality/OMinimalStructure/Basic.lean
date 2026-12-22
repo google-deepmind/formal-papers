@@ -32,6 +32,11 @@ and maps, and proves the non-definability witnesses for `ℤ ⊆ ℝ` and global
   definable functions and maps and their algebraic and compositional calculus.
 - `Real.OMinimalStructure.not_isDefinable_intCast`,
   `Real.OMinimalStructure.not_isDefinableFun_sin`: non-definability of `ℤ` and global `Real.sin`.
+
+## References
+
+* Shreya Arya, Justin Curry, *Kan Approximations of the Persistent Homology Transform*,
+  arXiv:2507.22816 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -74,9 +79,9 @@ def OMinimalStructure : Type := {S : ∀ n : ℕ, Set (Set (Fin n → ℝ)) // I
 namespace OMinimalStructure
 
 /-- The family of `n`-ary definable subsets of `Fin n → ℝ` belonging to `D`. -/
-def definableSets (D : OMinimalStructure) (n : ℕ) : Set (Set (Fin n → ℝ)) := D.1 n
+def definableSets (D : OMinimalStructure) (n : ℕ) : Set (Set (Fin n → ℝ)) := D.val n
 
-lemma definableSets_def (D : OMinimalStructure) (n : ℕ) : D.definableSets n = D.1 n := rfl
+lemma definableSets_def (D : OMinimalStructure) (n : ℕ) : D.definableSets n = D.val n := rfl
 
 /-- A subset `A ⊆ (Fin n → ℝ)` is *definable in `D`* if `A ∈ D.definableSets n`. -/
 def IsDefinable (D : OMinimalStructure) {n : ℕ} (A : Set (Fin n → ℝ)) : Prop :=
@@ -126,11 +131,12 @@ namespace IsDefinable
 variable {D : OMinimalStructure}
 
 /-- The empty set in `Fin n → ℝ` is definable in `D`. -/
-theorem empty (D : OMinimalStructure) (n : ℕ) : D.IsDefinable (∅ : Set (Fin n → ℝ)) := D.2.1 n
+theorem empty (D : OMinimalStructure) (n : ℕ) : D.IsDefinable (∅ : Set (Fin n → ℝ)) :=
+    D.property.1 n
 
 /-- The complement of a definable set is definable in `D`. -/
 theorem compl {n : ℕ} {A : Set (Fin n → ℝ)} (hA : D.IsDefinable A) : D.IsDefinable Aᶜ :=
-  D.2.2.1 n A hA
+  D.property.2.1 n A hA
 
 /-- The whole space `Set.univ` in `Fin n → ℝ` is definable in `D`. -/
 theorem univ (D : OMinimalStructure) (n : ℕ) : D.IsDefinable (Set.univ : Set (Fin n → ℝ)) := by
@@ -138,7 +144,7 @@ theorem univ (D : OMinimalStructure) (n : ℕ) : D.IsDefinable (Set.univ : Set (
 
 /-- The union of two definable sets is definable in `D`. -/
 theorem union {n : ℕ} {A B : Set (Fin n → ℝ)} (hA : D.IsDefinable A) (hB : D.IsDefinable B) :
-    D.IsDefinable (A ∪ B) := D.2.2.2.1 n A B hA hB
+    D.IsDefinable (A ∪ B) := D.property.2.2.1 n A B hA hB
 
 /-- The intersection of two definable sets is definable in `D`. -/
 theorem inter {n : ℕ} {A B : Set (Fin n → ℝ)} (hA : D.IsDefinable A) (hB : D.IsDefinable B) :
@@ -162,7 +168,7 @@ private theorem iInter_fin {k n : ℕ} {F : Fin k → Set (Fin n → ℝ)}
 
 /-- Existential projection of the last coordinate (`Fin.snoc`) preserves definability. -/
 theorem exists_snoc {n : ℕ} {A : Set (Fin (n + 1) → ℝ)} (hA : D.IsDefinable A) :
-    D.IsDefinable {x : Fin n → ℝ | ∃ t : ℝ, Fin.snoc x t ∈ A} := D.2.2.2.2.2.2.1 n A hA
+    D.IsDefinable {x : Fin n → ℝ | ∃ t : ℝ, Fin.snoc x t ∈ A} := D.property.2.2.2.2.2.1 n A hA
 
 /-- Universal quantification over the last coordinate (`Fin.snoc`) preserves definability. -/
 theorem forall_snoc {n : ℕ} {A : Set (Fin (n + 1) → ℝ)} (hA : D.IsDefinable A) :
@@ -186,7 +192,7 @@ theorem exists_append {n m : ℕ} {A : Set (Fin (n + m) → ℝ)} (hA : D.IsDefi
 
 /-- Strict coordinate comparison `{x | x i < x j}` is definable in `D`. -/
 theorem lt_coord (D : OMinimalStructure) {n : ℕ} (i j : Fin n) :
-    D.IsDefinable {x : Fin n → ℝ | x i < x j} := D.2.2.2.2.2.2.2.1 n i j
+    D.IsDefinable {x : Fin n → ℝ | x i < x j} := D.property.2.2.2.2.2.2.1 n i j
 
 /-- Non-strict coordinate comparison `{x | x i ≤ x j}` is definable in `D`. -/
 theorem le_coord (D : OMinimalStructure) {n : ℕ} (i j : Fin n) :
@@ -199,7 +205,7 @@ theorem eq_coord (D : OMinimalStructure) {n : ℕ} (i j : Fin n) :
 
 /-- Every real multivariate polynomial zero locus `{x | eval x P = 0}` is definable in `D`. -/
 theorem poly_zero (D : OMinimalStructure) {n : ℕ} (P : MvPolynomial (Fin n) ℝ) :
-    D.IsDefinable {x : Fin n → ℝ | MvPolynomial.eval x P = 0} := D.2.2.2.2.2.2.2.2.1 n P
+    D.IsDefinable {x : Fin n → ℝ | MvPolynomial.eval x P = 0} := D.property.2.2.2.2.2.2.2.1 n P
 
 /-- Every real multivariate polynomial inequality `{x | eval x P ≤ eval x Q}` is definable in
 `D`. -/
@@ -235,8 +241,8 @@ private theorem lift_natAdd (n : ℕ) {k : ℕ} {A : Set (Fin k → ℝ)} (hA : 
       D.IsDefinable {z : Fin m₂ → ℝ | (fun i ↦ z (Fin.cast h i)) ∈ B} := by
     rintro _ _ rfl _ hB; exact hB
   have htail : ∀ m, D.IsDefinable
-      {z : Fin (k + m) → ℝ | (fun j : Fin k ↦ z ⟨j.1 + m, by omega⟩) ∈ A} := fun m ↦ by
-    induction m with | zero => exact hA | succ m ih => exact D.2.2.2.2.2.1 _ _ ih
+      {z : Fin (k + m) → ℝ | (fun j : Fin k ↦ z ⟨j.val + m, by omega⟩) ∈ A} := fun m ↦ by
+    induction m with | zero => exact hA | succ m ih => exact D.property.2.2.2.2.1 _ _ ih
   exact (hcast (Nat.add_comm k n) (htail n)).of_eq (Set.ext fun z ↦ iff_of_eq <| congrArg (· ∈ A) <|
     funext fun j ↦ congrArg z (by ext; simp [Nat.add_comm]))
 
@@ -269,7 +275,7 @@ theorem preimage_coord {n k : ℕ} {A : Set (Fin k → ℝ)} (hA : D.IsDefinable
 /-- Every unary definable subset of `Fin 1 → ℝ` yields a finite union of points and open intervals
 in `ℝ`. -/
 theorem isFiniteUnionOfPointsAndIntervals_fin_one {A : Set (Fin 1 → ℝ)} (hA : D.IsDefinable A) :
-    ({t : ℝ | ![t] ∈ A}).IsFiniteUnionOfPointsAndIntervals := D.2.2.2.2.2.2.2.2.2 A hA
+    ({t : ℝ | ![t] ∈ A}).IsFiniteUnionOfPointsAndIntervals := D.property.2.2.2.2.2.2.2.2 A hA
 
 end IsDefinable
 
@@ -292,7 +298,7 @@ def lang (D : OMinimalStructure) : FirstOrder.Language.{0, 0} where
 /-- Canonical `D.lang`-structure on `ℝ` interpreting each definable-set symbol as itself. -/
 instance instLangStructure (D : OMinimalStructure) : D.lang.Structure ℝ where
   funMap f := Empty.elim f
-  RelMap R x := x ∈ R.1
+  RelMap R x := x ∈ R.val
 
 /-- `D.lang` is an ordered language via the definable relation `{x : Fin 2 → ℝ | x 0 ≤ x 1}`. -/
 instance instLangIsOrdered (D : OMinimalStructure) : D.lang.IsOrdered where
@@ -307,7 +313,7 @@ private def decodeTerm {D : OMinimalStructure} {n m : ℕ} :
   | .var (Sum.inl i) => Sum.inl (Fin.castAdd m i)
   | .var (Sum.inr j) => Sum.inl (Fin.natAdd n j)
   | .func (Sum.inl f) _ => Empty.elim f
-  | @FirstOrder.Language.Term.func _ _ 0 (Sum.inr c) _ => Sum.inr c.1
+  | @FirstOrder.Language.Term.func _ _ 0 (Sum.inr c) _ => Sum.inr c.val
   | @FirstOrder.Language.Term.func _ _ (_ + 1) (Sum.inr c) _ => PEmpty.elim c
 
 private lemma realize_decodeTerm {D : OMinimalStructure} {n m : ℕ}
@@ -337,10 +343,10 @@ private lemma isDefinable_realize_boundedFormula (D : OMinimalStructure) {n m : 
   | rel R ts => cases R with
     | inr r => exact Empty.elim r
     | inl R =>
-      refine (IsDefinable.preimage_term_tuple R.2 (fun j ↦ decodeTerm (ts j))).of_eq
+      refine (IsDefinable.preimage_term_tuple R.property (fun j ↦ decodeTerm (ts j))).of_eq
         (Set.ext fun z ↦ ?_)
-      change (fun j ↦ Sum.elim z id (decodeTerm (ts j))) ∈ R.1 ↔
-        (fun j ↦ (ts j).realize (Sum.elim _ _)) ∈ R.1
+      change (fun j ↦ Sum.elim z id (decodeTerm (ts j))) ∈ R.val ↔
+        (fun j ↦ (ts j).realize (Sum.elim _ _)) ∈ R.val
       simp only [realize_decodeTerm, append_castAdd_natAdd]
   | imp _ _ ih₁ ih₂ => exact (ih₁.compl.union ih₂).of_eq (by ext z; simp [imp_iff_not_or])
   | @all k φ ih =>

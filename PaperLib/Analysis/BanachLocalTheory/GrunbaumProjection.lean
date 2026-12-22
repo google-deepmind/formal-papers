@@ -60,6 +60,11 @@ constant theorem:
   `Submodule.exists_projection_norm_lt_of_finrank_le_two`,
   `NormedSpace.exists_finrank_two_projectionConstant_eq_four_thirds`: relative projection bounds,
   existence of `< c` retractions for `c > 4 / 3`, and exact attainment `= 4 / 3` in dimension `2`.
+
+## References
+
+* Pavel Shvartsman, *On the Core of a Low Dimensional Set-Valued Mapping*, arXiv:2102.07609
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -126,7 +131,7 @@ private theorem sum_cos_and_sin_two_mul_pi_div_eq_zero {N : ℕ} (hN : 2 ≤ N) 
   let ζ : ℂ := Complex.exp (2 * ↑Real.pi * Complex.I / (N : ℂ))
   have hζ_pow : ζ ^ N = 1 := by
     dsimp [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hmul : (N : ℂ) * (2 * ↑Real.pi * Complex.I / (N : ℂ)) = 2 * ↑Real.pi * Complex.I :=
       mul_div_cancel₀ _ hN_ne
     rw [hmul, Complex.exp_two_pi_mul_I]
@@ -157,7 +162,7 @@ private theorem sum_cos_and_sin_two_mul_pi_div_eq_zero {N : ℕ} (hN : 2 ≤ N) 
   have hterm : ∀ k : Fin N,
       ζ ^ (k : ℕ) = Complex.exp (↑(2 * ((k : ℝ) * Real.pi / (N : ℝ))) * Complex.I) := fun k ↦ by
     dsimp [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -588,9 +593,9 @@ private lemma relativeProjectionConstant_zeroSumHyperplane_le (n : ℕ) :
   have hP_retract : ∀ y : M, P y = y := fun y ↦ by
     apply Subtype.ext
     ext j
-    have hy0 : ∑ i : Fin (n + 1), y.1.ofLp i = 0 := (hmem y.1).1 y.2
-    have hj : (P y).1.ofLp j = y.1.ofLp j - (∑ i : Fin (n + 1), y.1.ofLp i) / ((n : ℝ) + 1) :=
-      hQ_ofLp y.1 j
+    have hy0 : ∑ i : Fin (n + 1), y.val.ofLp i = 0 := (hmem y.val).1 y.property
+    have hj : (P y).val.ofLp j = y.val.ofLp j - (∑ i : Fin (n + 1), y.val.ofLp i) / ((n : ℝ) + 1) :=
+      hQ_ofLp y.val j
     rw [hj, hy0, zero_div, sub_zero]
   have hP_norm : ‖P‖ ≤ 2 * (n : ℝ) / ((n : ℝ) + 1) := by
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
@@ -619,22 +624,22 @@ private lemma le_relativeProjectionConstant_zeroSumHyperplane (n : ℕ) :
       change ∑ j : Fin (n + 1), (e k).ofLp j = 1
       simp [e, Pi.single_apply]
     rw [he_φ 0, he_φ i, sub_self]
-  set u₀ : X := (P (e 0)).1
-  have hu₀_sum : ∑ j : Fin (n + 1), u₀.ofLp j = 0 := (hmem u₀).1 (P (e 0)).2
-  have hPe_eq : ∀ i : Fin (n + 1), (P (e i)).1 = u₀ - e 0 + e i := fun i ↦ by
+  set u₀ : X := (P (e 0)).val
+  have hu₀_sum : ∑ j : Fin (n + 1), u₀.ofLp j = 0 := (hmem u₀).1 (P (e 0)).property
+  have hPe_eq : ∀ i : Fin (n + 1), (P (e i)).val = u₀ - e 0 + e i := fun i ↦ by
     have hfix := congrArg Subtype.val (hP ⟨e 0 - e i, hdiff_mem i⟩)
     rw [map_sub, Submodule.coe_sub] at hfix
-    change u₀ - (P (e i)).1 = e 0 - e i at hfix
+    change u₀ - (P (e i)).val = e 0 - e i at hfix
     ext j
     have hj := congrArg (fun z : X ↦ z.ofLp j) hfix
-    change u₀.ofLp j - (P (e i)).1.ofLp j = (e 0).ofLp j - (e i).ofLp j at hj
-    change (P (e i)).1.ofLp j = u₀.ofLp j - (e 0).ofLp j + (e i).ofLp j
+    change u₀.ofLp j - (P (e i)).val.ofLp j = (e 0).ofLp j - (e i).ofLp j at hj
+    change (P (e i)).val.ofLp j = u₀.ofLp j - (e 0).ofLp j + (e i).ofLp j
     linarith
   have hcol_lb : ∀ j : Fin (n + 1),
       (if j = 0 then (n : ℝ) else 1) + (1 - (n : ℝ)) * u₀.ofLp j ≤
-        ∑ i : Fin (n + 1), |(P (e i)).1.ofLp j| := fun j ↦ by
+        ∑ i : Fin (n + 1), |(P (e i)).val.ofLp j| := fun j ↦ by
     have hrew : ∀ i : Fin (n + 1),
-        |(P (e i)).1.ofLp j| = |u₀.ofLp j - (e 0).ofLp j + (e i).ofLp j| := fun i ↦ by
+        |(P (e i)).val.ofLp j| = |u₀.ofLp j - (e 0).ofLp j + (e i).ofLp j| := fun i ↦ by
       rw [hPe_eq i]; rfl
     simp_rw [hrew]
     by_cases hj0 : j = 0
@@ -671,9 +676,9 @@ private lemma le_relativeProjectionConstant_zeroSumHyperplane (n : ℕ) :
         rw [Pi.single_eq_of_ne hne, add_zero]
         exact neg_le_abs (u₀.ofLp j)
       linarith
-  have htot_lb : 2 * (n : ℝ) ≤ ∑ i : Fin (n + 1), ‖(P (e i)).1‖ := by
-    have hnorm_sum : (∑ i : Fin (n + 1), ‖(P (e i)).1‖) =
-        ∑ j : Fin (n + 1), ∑ i : Fin (n + 1), |(P (e i)).1.ofLp j| := by
+  have htot_lb : 2 * (n : ℝ) ≤ ∑ i : Fin (n + 1), ‖(P (e i)).val‖ := by
+    have hnorm_sum : (∑ i : Fin (n + 1), ‖(P (e i)).val‖) =
+        ∑ j : Fin (n + 1), ∑ i : Fin (n + 1), |(P (e i)).val.ofLp j| := by
       simp_rw [PiLp.norm_eq_of_L1, Real.norm_eq_abs]
       exact Finset.sum_comm
     rw [hnorm_sum]
@@ -697,12 +702,12 @@ private lemma le_relativeProjectionConstant_zeroSumHyperplane (n : ℕ) :
       _ = ∑ j : Fin (n + 1),
             ((if j = 0 then (n : ℝ) else 1) + (1 - (n : ℝ)) * u₀.ofLp j) := by
           rw [Finset.sum_add_distrib, ← Finset.mul_sum]
-      _ ≤ ∑ j : Fin (n + 1), ∑ i : Fin (n + 1), |(P (e i)).1.ofLp j| :=
+      _ ≤ ∑ j : Fin (n + 1), ∑ i : Fin (n + 1), |(P (e i)).val.ofLp j| :=
           Finset.sum_le_sum fun j _ ↦ hcol_lb j
-  have htot_ub : (∑ i : Fin (n + 1), ‖(P (e i)).1‖) ≤ ((n : ℝ) + 1) * ‖P‖ := by
-    have hterm : ∀ i : Fin (n + 1), ‖(P (e i)).1‖ ≤ ‖P‖ := fun i ↦ by
+  have htot_ub : (∑ i : Fin (n + 1), ‖(P (e i)).val‖) ≤ ((n : ℝ) + 1) * ‖P‖ := by
+    have hterm : ∀ i : Fin (n + 1), ‖(P (e i)).val‖ ≤ ‖P‖ := fun i ↦ by
       simpa [he_norm i] using P.le_opNorm (e i)
-    calc (∑ i : Fin (n + 1), ‖(P (e i)).1‖)
+    calc (∑ i : Fin (n + 1), ‖(P (e i)).val‖)
         ≤ ∑ _ : Fin (n + 1), ‖P‖ := Finset.sum_le_sum fun i _ ↦ hterm i
       _ = ((n : ℝ) + 1) * ‖P‖ := by simp [nsmul_eq_mul]
   have hP_ge : 2 * (n : ℝ) / ((n : ℝ) + 1) ≤ ‖P‖ := by

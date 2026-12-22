@@ -145,11 +145,11 @@ theorem exists_short_closed_walk_meeting_partition {G : SimpleGraph V} [Decidabl
         · rw [mem_edgeBoundary_pair] at he
           rcases hS with rfl | rfl
           · rcases he.2 with ⟨_, h⟩ | ⟨_, h⟩
-            · exact h p2.2
-            · exact h p1.2
+            · exact h p2.property
+            · exact h p1.property
           · rcases he.2 with ⟨h, _⟩ | ⟨h, _⟩
-            · exact p1.2 h
-            · exact p2.2 h
+            · exact p1.property h
+            · exact p2.property h
         · exact ih hrest
     exact this q hmem
   have hsumW : ∑ e ∈ E₁, walkEdgeParity W e = 1 := by
@@ -409,7 +409,8 @@ theorem finite_edgeOrbits_of_locallyFinite {G : SimpleGraph V} [G.LocallyFinite]
   let _ : Fintype (MulAction.orbitRel.Quotient Γ V) := Fintype.ofFinite _
   let _ : MulAction Γ G.edgeSet := edgeMulAction G Γ
   let f : (Σ q : MulAction.orbitRel.Quotient Γ V, G.neighborFinset q.out) → EdgeOrbits G Γ :=
-    fun p ↦ mkEdgeOrbit G Γ ⟨s(p.1.out, p.2.1), (mem_neighborFinset G p.1.out p.2.1).mp p.2.2⟩
+    fun p ↦ mkEdgeOrbit G Γ ⟨s(p.1.out, p.2.val),
+        (mem_neighborFinset G p.1.out p.2.val).mp p.2.property⟩
   have hsurj : Function.Surjective f := by
     intro qe
     induction qe using Quotient.inductionOn with | _ e =>
@@ -796,13 +797,13 @@ private theorem exists_next_goodCutStage {G : SimpleGraph V} [G.LocallyFinite] (
   let _ : MulAction Γ S.UnorientedCut := S.unorientedAction hinv
   let _ : MulAction Γ S'.UnorientedCut := S'.unorientedAction hinv'
   let emb : S.UnorientedCut → S'.UnorientedCut :=
-    Quotient.map (fun C : S.cuts ↦ (⟨C.1, Or.inl C.2⟩ : S'.cuts)) (fun _ _ h ↦ h)
+    Quotient.map (fun C : S.cuts ↦ (⟨C.val, Or.inl C.property⟩ : S'.cuts)) (fun _ _ h ↦ h)
   have hemb_inj : Function.Injective emb := by
     intro q₁ q₂ hEq
     induction q₁ using Quotient.inductionOn with | _ C₁ =>
     induction q₂ using Quotient.inductionOn with | _ C₂ =>
-    change Quotient.mk S'.unorientedSetoid ⟨C₁.1, Or.inl C₁.2⟩ =
-      Quotient.mk S'.unorientedSetoid ⟨C₂.1, Or.inl C₂.2⟩ at hEq
+    change Quotient.mk S'.unorientedSetoid ⟨C₁.val, Or.inl C₁.property⟩ =
+      Quotient.mk S'.unorientedSetoid ⟨C₂.val, Or.inl C₂.property⟩ at hEq
     exact Quotient.sound (s := S.unorientedSetoid)
       (Quotient.exact (s := S'.unorientedSetoid) hEq)
   have hemb_smul : ∀ (g : Γ) (q : S.UnorientedCut), emb (g • q) = g • emb q := by
@@ -839,22 +840,23 @@ private theorem exists_next_goodCutStage {G : SimpleGraph V} [G.LocallyFinite] (
         induction q₂ using Quotient.inductionOn with | _ u₂ =>
         induction u₂ using Quotient.inductionOn with | _ C₂ =>
         have hEq' : Quotient.mk rS' uA =
-            Quotient.mk rS' (Quotient.mk S'.unorientedSetoid ⟨C₂.1, Or.inl C₂.2⟩) := hEq
+            Quotient.mk rS' (Quotient.mk S'.unorientedSetoid ⟨C₂.val, Or.inl C₂.property⟩) := hEq
         obtain ⟨g, hg⟩ := Quotient.exact (s := rS') hEq'
-        have hg' : Quotient.mk S'.unorientedSetoid ⟨(g • ·) '' C₂.1, _⟩ = uA := hg
+        have hg' : Quotient.mk S'.unorientedSetoid ⟨(g • ·) '' C₂.val, _⟩ = uA := hg
         rcases Quotient.exact (s := S'.unorientedSetoid) hg' with h | h
-        · exact (hdisj_orbit C₂.2 g).1 h
-        · exact (hdisj_orbit C₂.2 g).2 h
+        · exact (hdisj_orbit C₂.property g).1 h
+        · exact (hdisj_orbit C₂.property g).2 h
       · exfalso
         induction q₁ using Quotient.inductionOn with | _ u₁ =>
         induction u₁ using Quotient.inductionOn with | _ C₁ =>
         have hEq' : Quotient.mk rS' uA =
-            Quotient.mk rS' (Quotient.mk S'.unorientedSetoid ⟨C₁.1, Or.inl C₁.2⟩) := hEq.symm
+            Quotient.mk rS' (Quotient.mk S'.unorientedSetoid ⟨C₁.val, Or.inl C₁.property⟩) :=
+                hEq.symm
         obtain ⟨g, hg⟩ := Quotient.exact (s := rS') hEq'
-        have hg' : Quotient.mk S'.unorientedSetoid ⟨(g • ·) '' C₁.1, _⟩ = uA := hg
+        have hg' : Quotient.mk S'.unorientedSetoid ⟨(g • ·) '' C₁.val, _⟩ = uA := hg
         rcases Quotient.exact (s := S'.unorientedSetoid) hg' with h | h
-        · exact (hdisj_orbit C₁.2 g).1 h
-        · exact (hdisj_orbit C₁.2 g).2 h
+        · exact (hdisj_orbit C₁.property g).1 h
+        · exact (hdisj_orbit C₁.property g).2 h
       · congr 1
         induction q₁ using Quotient.inductionOn with | _ u₁ =>
         induction q₂ using Quotient.inductionOn with | _ u₂ =>
@@ -865,17 +867,17 @@ private theorem exists_next_goodCutStage {G : SimpleGraph V} [G.LocallyFinite] (
     · intro q'
       induction q' using Quotient.inductionOn with | _ u' =>
       induction u' using Quotient.inductionOn with | _ C' =>
-      rcases C'.2 with hCS | ⟨g, hEq | hEq⟩
-      · exact ⟨some (Quotient.mk rS (Quotient.mk S.unorientedSetoid ⟨C'.1, hCS⟩)), rfl⟩
+      rcases C'.property with hCS | ⟨g, hEq | hEq⟩
+      · exact ⟨some (Quotient.mk rS (Quotient.mk S.unorientedSetoid ⟨C'.val, hCS⟩)), rfl⟩
       · refine ⟨none, Quotient.sound (s := rS') ⟨g⁻¹, ?_⟩⟩
-        change Quotient.mk S'.unorientedSetoid ⟨(g⁻¹ • ·) '' C'.1, _⟩ = uA
+        change Quotient.mk S'.unorientedSetoid ⟨(g⁻¹ • ·) '' C'.val, _⟩ = uA
         apply Quotient.sound (s := S'.unorientedSetoid); left
-        change (g⁻¹ • ·) '' C'.1 = A
+        change (g⁻¹ • ·) '' C'.val = A
         rw [hEq]; ext x; simp [Set.mem_image]
       · refine ⟨none, Quotient.sound (s := rS') ⟨g⁻¹, ?_⟩⟩
-        change Quotient.mk S'.unorientedSetoid ⟨(g⁻¹ • ·) '' C'.1, _⟩ = uA
+        change Quotient.mk S'.unorientedSetoid ⟨(g⁻¹ • ·) '' C'.val, _⟩ = uA
         apply Quotient.sound (s := S'.unorientedSetoid); right
-        change (g⁻¹ • ·) '' C'.1 = Aᶜ
+        change (g⁻¹ • ·) '' C'.val = Aᶜ
         rw [hEq]; ext x; simp [Set.mem_image]
   let eOrb := Equiv.ofBijective toOrb htoOrb_bij
   have hfin' : @Finite (@MulAction.orbitRel.Quotient Γ S'.UnorientedCut _
@@ -920,7 +922,7 @@ theorem isVertexAccessible_of_cycleSpace_generated_le {G : SimpleGraph V} [G.Loc
       have hinv₀ : ∀ (g : Γ) {A : Set V}, A ∈ S₀.cuts → (g • ·) '' A ∈ S₀.cuts :=
         fun _ _ h ↦ h.elim
       have hemp_unor : IsEmpty S₀.UnorientedCut :=
-        ⟨fun q ↦ Quotient.inductionOn q fun A ↦ A.2.elim⟩
+        ⟨fun q ↦ Quotient.inductionOn q fun A ↦ A.property.elim⟩
       have hemp_orb : IsEmpty (@MulAction.orbitRel.Quotient Γ S₀.UnorientedCut _
           (S₀.unorientedAction hinv₀)) :=
         ⟨fun q ↦ Quotient.inductionOn q fun u ↦ hemp_unor.false u⟩

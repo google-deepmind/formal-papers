@@ -8,6 +8,7 @@ import PaperLib.Analysis.SpecialFunctions.Hypergeometric.GammaPairResidues
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
@@ -33,6 +34,11 @@ residue sums over expanding plain rectangles, under standard Lean axioms.
   residue sums up to height `2 * N` to `∫ z : ℝ, deBrangesWilsonIntegrandPos c u y (z : ℂ)` on
   the generic box `‖c k - ((2 * k + 1) - (1 / 8) * I)‖ < 1 / 16`.
 * `Complex.exists_wilsonRectangle_box_params`: non-vacuity witness for the box condition.
+
+## References
+
+* Erdal Catak, Mustafa Mullahasanoglu, *More solutions to the decoration transformation*,
+  arXiv:2509.11842 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -428,28 +434,22 @@ private lemma rectangle_residue_identity
   have hcont_fr : ContinuousOn (deBrangesWilsonIntegrandPos c u y) (frontier (Rectangle z_lo z_hi))
     :=
     (hdiff.continuousOn).mono hfr_sub
-  have hmero : ∀ p ∈ S, p ∈ U → MeromorphicAt (deBrangesWilsonIntegrandPos c u y) p := by
-    intro p hp _
-    obtain ⟨k, r, _, rfl⟩ := mem_wilsonPoleFinset_iff.mp hp
-    exact meromorphicAt_deBrangesWilsonIntegrandPos_pole
-      (fun j ↦ by linarith [(box_im_bounds hc j).2])
-      (fun j l hjl ↦ box_re_ne hc hjl) k
-      (wilsonPoleM_sub_wilsonPoleMt (u k - y) r)
   have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous
     (f := deBrangesWilsonIntegrandPos c u y) (S := S) (U := U)
-    (isOpen_wilsonStrip N) hdiff hmero
-    (isPiecewiseC1On_rectBoundary z_lo z_hi)
+    (isOpen_wilsonStrip N) hdiff
+    (isPiecewiseC1On_rectBoundary z_lo z_hi).absolutelyContinuousOnInterval
     (fun t _ ↦ hRectU (rectBoundary_mem_rectangle t))
     (by rw [rectBoundary_zero, rectBoundary_four])
     (fun t _ ↦ hfr_not_S _ (rectBoundary_mem_frontier t))
     (TauCeti.Contour.isNullHomologous_rectBoundary hRectU)
   rw [Complex.integral_rectBoundary hcont_fr] at hres_thm
   have hsum_wind :
-      2 * (Real.pi : ℂ) * I *
-          ∑ p ∈ S, TauCeti.Contour.windingNumber (rectBoundary z_lo z_hi) 0 4 p *
+      (2 * (Real.pi : ℂ) * I) •
+          ∑ p ∈ S, TauCeti.Contour.windingNumber (rectBoundary z_lo z_hi) 0 4 p •
             TauCeti.Contour.residue (deBrangesWilsonIntegrandPos c u y) p =
         -(∑ k : Fin 4, ∑ r ∈ Finset.range (wilsonPoleCount (u k - y) N),
           wilsonPoleTerm c u k (wilsonPoleM (u k - y) r) (wilsonPoleMt (u k - y) r)) := by
+    simp only [smul_eq_mul]
     have h1 : ∀ p ∈ S,
         TauCeti.Contour.windingNumber (rectBoundary z_lo z_hi) 0 4 p *
             TauCeti.Contour.residue (deBrangesWilsonIntegrandPos c u y) p =

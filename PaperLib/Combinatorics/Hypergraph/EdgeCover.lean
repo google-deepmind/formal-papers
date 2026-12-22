@@ -66,6 +66,11 @@ and strict-separation witnesses on `Fin 3` and `Fin 2`.
   `Hypergraph.isolatedHypergraphFinTwo`,
   `Hypergraph.not_exists_isEdgeCover_isolatedHypergraphFinTwo`: non-vacuity and strict-separation
   witnesses on `Fin 3` and `Fin 2`.
+
+## References
+
+* Dominic van der Zypen, *Counterexample to a conjecture of Aharoni and Korman*,
+  arXiv:2205.02296 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -313,10 +318,10 @@ theorem isEdgeCover_singletons_finiteSubsetsOn (s : Set V) :
   refine isEdgeCover_iff.mpr ⟨?_, ?_⟩
   · rintro _ ⟨x, rfl⟩
     exact mem_finiteSubsetsOn_edgeSet_iff.mpr
-      ⟨Set.singleton_subset_iff.mpr x.2, Set.finite_singleton _⟩
+      ⟨Set.singleton_subset_iff.mpr x.property, Set.finite_singleton _⟩
   · ext v
     simp only [Set.mem_sUnion, Set.mem_range, finiteSubsetsOn_vertexSet]
-    exact ⟨fun ⟨_, ⟨x, rfl⟩, hv⟩ ↦ (Set.mem_singleton_iff.mp hv) ▸ x.2,
+    exact ⟨fun ⟨_, ⟨x, rfl⟩, hv⟩ ↦ (Set.mem_singleton_iff.mp hv) ▸ x.property,
       fun hv ↦ ⟨{v}, ⟨⟨v, hv⟩, rfl⟩, Set.mem_singleton v⟩⟩
 
 end IsEdgeCover
@@ -366,7 +371,7 @@ theorem IsMinimalEdgeCover.empty_notMem {H : Hypergraph V} {M : Set (Set V)}
 /-- Every member of an inclusion-minimal edge cover is nonempty. -/
 theorem IsMinimalEdgeCover.nonempty_of_mem {H : Hypergraph V} {M : Set (Set V)}
     (hM : H.IsMinimalEdgeCover M) {e : Set V} (he : e ∈ M) : e.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun h0 ↦ hM.empty_notMem (h0 ▸ he)
+  Set.ne_empty_iff_nonempty.mp fun h0 ↦ hM.empty_notMem (h0 ▸ he)
 
 /-- Every inclusion-minimal edge cover is an antichain under set inclusion. -/
 theorem IsMinimalEdgeCover.isAntichain {H : Hypergraph V} {M : Set (Set V)}
@@ -539,7 +544,7 @@ theorem IsStronglyMinimalEdgeCover.isMinimalEdgeCover {H : Hypergraph V} {M : Se
   have hle := hM.card_sdiff_le hK
   have hKM : K \ M = ∅ := Set.sdiff_eq_empty.mpr hsub
   rw [hKM, Cardinal.mk_set_eq_zero_iff.mpr rfl] at hle
-  have hMK : M \ K = ∅ := Cardinal.mk_set_eq_zero_iff.mp (le_zero_iff.mp hle)
+  have hMK : M \ K = ∅ := Cardinal.mk_set_eq_zero_iff.mp (nonpos_iff_eq_zero.mp hle)
   exact Set.Subset.antisymm (Set.sdiff_eq_empty.mp hMK) hsub
 
 /-- The unique strongly minimal edge cover of `⊥` is `∅`. -/
@@ -568,7 +573,7 @@ theorem IsEdgeCover.isStronglyMinimalEdgeCover_of_finite_le {H : Hypergraph V} {
           (Cardinal.mk_sdiff_add_mk Set.inter_subset_right).symm
       _ = #(K \ M : Set (Set V)) + #(M ∩ K : Set (Set V)) := by
           rw [Set.sdiff_inter_self_eq_sdiff]
-  exact (Cardinal.add_le_add_iff_of_lt_aleph0 (hfin.inter_of_left K).lt_aleph0).mp hadd
+  exact (Cardinal.add_le_add_iff_of_lt_aleph0 (hfin.inter_of_left K).mk_lt_aleph0).mp hadd
 
 /-- Every hypergraph with finitely many hyperedges and no isolated vertices (`⋃₀ E(H) = V(H)`)
 admits a strongly minimal edge cover. -/

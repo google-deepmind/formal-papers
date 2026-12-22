@@ -54,6 +54,9 @@ conjecture, and the block-matrix representation over $\mathbb{F}_2$.
   (1988), no. 4, 290–295.
 * Helmut Meyn, *On the construction of irreducible self-reciprocal polynomials over finite fields*,
   Applicable Algebra in Engineering, Communication and Computing **1** (1990), 43–53.
+* Victor Gonzalez Avella, Jakub Czartowski, Dardo Goyeneche, Karol Życzkowski, *Cyclic
+  measurements and simplified quantum state tomography*, arXiv:2404.18847 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

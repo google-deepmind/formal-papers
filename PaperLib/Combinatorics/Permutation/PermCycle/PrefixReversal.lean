@@ -31,6 +31,8 @@ identities.
   Mathematics, 1979 (DOI: `10.1016/0012-365x(79)90068-2`).
 - R. P. Stanley, *Enumerative Combinatorics*, Cambridge Studies in Advanced Mathematics, Cambridge
   University Press, 1997 (DOI: `10.1017/cbo9780511805967`).
+* Jonathan Parlett, *Fixed Point Homing Shuffles*, arXiv:2410.22548 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -42,8 +44,8 @@ namespace PaperLib.Equiv.Perm
 /-- `prefixRevPerm m` is the involution on `Fin n` reversing the prefix `[0, m]` via
 `i ↦ m - i` for `i ≤ m` and fixing all `i > m`. -/
 @[expose] def prefixRevPerm {n : ℕ} (m : Fin n) : Perm (Fin n) where
-  toFun i := if i ≤ m then ⟨m.1 - i.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ else i
-  invFun i := if i ≤ m then ⟨m.1 - i.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ else i
+  toFun i := if i ≤ m then ⟨m.val - i.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ else i
+  invFun i := if i ≤ m then ⟨m.val - i.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ else i
   left_inv i := by
     dsimp only
     split_ifs with hi hle
@@ -60,17 +62,17 @@ namespace PaperLib.Equiv.Perm
 /-- Definitional unfolding of `prefixRevPerm`. -/
 theorem prefixRevPerm_def {n : ℕ} (m i : Fin n) :
     prefixRevPerm m i =
-      if i ≤ m then ⟨m.1 - i.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ else i := rfl
+      if i ≤ m then ⟨m.val - i.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ else i := rfl
 
 /-- Evaluation of `prefixRevPerm m` on an index `i ≤ m`. -/
 theorem prefixRevPerm_apply_of_le {n : ℕ} {m i : Fin n} (hi : i ≤ m) :
-    prefixRevPerm m i = ⟨m.1 - i.1, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ := by
+    prefixRevPerm m i = ⟨m.val - i.val, Nat.lt_of_le_of_lt (Nat.sub_le _ _) m.isLt⟩ := by
   dsimp [prefixRevPerm]
   rw [ite_eq_left hi]
 
 /-- Coordinate value of `prefixRevPerm m i` when `i ≤ m`. -/
 @[simp, grind =] theorem val_prefixRevPerm_of_le {n : ℕ} {m i : Fin n} (hi : i ≤ m) :
-    (prefixRevPerm m i).1 = m.1 - i.1 := by
+    (prefixRevPerm m i).val = m.val - i.val := by
   rw [prefixRevPerm_apply_of_le hi]
 
 /-- `prefixRevPerm m` fixes every index strictly greater than `m`. -/
@@ -81,7 +83,7 @@ theorem prefixRevPerm_apply_of_le {n : ℕ} {m i : Fin n} (hi : i ≤ m) :
 
 /-- Unified coordinate formula for `prefixRevPerm m`. -/
 theorem prefixRevPerm_val_eq {n : ℕ} (m i : Fin n) :
-    (prefixRevPerm m i).1 = if i ≤ m then m.1 - i.1 else i.1 := by
+    (prefixRevPerm m i).val = if i ≤ m then m.val - i.val else i.val := by
   by_cases hi : i ≤ m
   · rw [ite_eq_left hi, val_prefixRevPerm_of_le hi]
   · rw [ite_eq_right hi, prefixRevPerm_apply_of_gt (lt_of_not_ge hi)]

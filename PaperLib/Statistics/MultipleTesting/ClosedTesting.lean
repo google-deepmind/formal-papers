@@ -69,6 +69,11 @@ hypothesis testing on a finite hypothesis index type `ι` (`[Fintype ι] [Decida
   `Statistics.IsClosedTestingEnvelope.le_card`, `Statistics.closedTestingBound_coverage`,
   `Statistics.isConfidenceEnvelope_closedTestingBound`,
   `Statistics.exists_isCoherentEnvelope_le_card_not_isClosedTestingEnvelope`.
+
+## References
+
+* Romain Périer, Gilles Blanchard, Guillermo Durand, *On strongly coherent confidence envelopes
+  for the false discoveries*, arXiv:2610.22601 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -307,19 +312,19 @@ theorem exists_isCoherentEnvelope_not_monotone :
         (le_ghsOp_iff.mpr fun U ↦ by simp [V])
     · rw [show V S = 0 by simp [V, hS]]
       apply Nat.eq_zero_of_le_zero
-      obtain ⟨a, ha⟩ := Finset.nonempty_iff_ne_empty.mpr hS
+      obtain ⟨a, ha⟩ := Finset.ne_empty_iff_nonempty.mp hS
       by_cases hcard : #S = 1
       · obtain ⟨b, hb⟩ : ∃ b : Fin 2, b ≠ a := exists_ne a
         have hne2 : S \ {b} ≠ ∅ :=
-          Finset.nonempty_iff_ne_empty.mp ⟨a, Finset.mem_sdiff.mpr ⟨ha, by simp [hb.symm]⟩⟩
-        simpa [V, Finset.singleton_ne_empty b, hne2] using ghsOp_le_add V S {b}
+          Finset.ne_empty_iff_nonempty.mpr ⟨a, Finset.mem_sdiff.mpr ⟨ha, by simp [hb.symm]⟩⟩
+        simpa [V, (Finset.singleton_nonempty b).ne_empty, hne2] using ghsOp_le_add V S {b}
       · have hne2 : S \ {a} ≠ ∅ := fun hemp ↦ by
           have hle1 : #S ≤ 1 :=
             (Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp hemp)).trans_eq
               (Finset.card_singleton a)
           have hpos : 0 < #S := Finset.card_pos.mpr ⟨a, ha⟩
           omega
-        simpa [V, Finset.singleton_ne_empty a, hne2] using ghsOp_le_add V S {a}
+        simpa [V, (Finset.singleton_nonempty a).ne_empty, hne2] using ghsOp_le_add V S {a}
   · have hle := hmono (Finset.empty_subset (Finset.univ : Finset (Fin 2)))
     simp [V, huniv] at hle
 
@@ -858,7 +863,7 @@ theorem exists_isCoherentEnvelope_le_card_not_isClosedTestingEnvelope :
   have hV0 : V ∅ = 0 := by simp [V]
   have hVle2 : ∀ S : Finset (Fin 3), V S ≤ 2 := fun S ↦ by simp only [V]; split_ifs <;> omega
   have hVpos : ∀ S : Finset (Fin 3), S ≠ ∅ → 1 ≤ V S := fun S hS ↦ by
-    have hcard : 1 ≤ #S := Finset.one_le_card.mpr (Finset.nonempty_iff_ne_empty.mpr hS)
+    have hcard : 1 ≤ #S := Finset.one_le_card.mpr (Finset.ne_empty_iff_nonempty.mp hS)
     simp only [V]; split_ifs <;> omega
   have hmono : Monotone V := fun S₁ S₂ hsub ↦ by
     by_cases h1 : S₁ = ∅

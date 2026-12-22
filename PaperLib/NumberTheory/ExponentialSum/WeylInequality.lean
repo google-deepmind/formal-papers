@@ -46,6 +46,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 * R. C. Vaughan, *The Hardy--Littlewood Method*, 2nd ed., Cambridge University Press, 1997.
 * H. Davenport, *Multiplicative Number Theory*, 2nd ed., Springer, 1980.
 * N. M. Korobov, *Exponential Sums and their Applications*, Springer, 1992.
+* Constantinos Poulias, *Diophantine inequalities of fractional degree*, arXiv:2107.14536 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -37,6 +37,11 @@ measures (`ProbabilityTheory.gtsStableLevyMeasure`, `ProbabilityTheory.gtsLevyMe
   `ProbabilityTheory.isFiniteVariationLevyMeasure_gtsLevyMeasure`,
   `ProbabilityTheory.not_isFiniteVariationLevyMeasure_gtsLevyMeasure_of_one_le`: jump activity,
   bounded variation, and boundary sharpness theorems.
+
+## References
+
+* A. H. Nzokem, *Comparing Bitcoin and Ethereum tail behavior via Q-Q analysis of cryptocurrency
+  returns*, arXiv:2507.01983 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

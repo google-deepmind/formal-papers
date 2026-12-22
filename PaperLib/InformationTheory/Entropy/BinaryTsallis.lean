@@ -6,10 +6,10 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.InformationTheory.Entropy.Tsallis
-public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
-import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -45,9 +45,14 @@ $[0, 1]$, and exact interior derivatives for $q \ne 1$.
   `InformationTheory.strictConcaveOn_binTsallisEntropy`,
   `InformationTheory.continuousOn_binTsallisEntropy`,
   `InformationTheory.hasDerivAt_binTsallisEntropy`.
+
+## References
+
+* O. K. Kazemi, S. M. Taheri, *Entropy of spatial network with applications to non-extensive
+  statistical mechanics*, arXiv:2502.13225 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -61,22 +66,22 @@ namespace InformationTheory
 section BinaryEntropy
 
 /-- Natural-base binary Shannon entropy $h(p) = -(p \log p + (1 - p) \log(1 - p))$ of a real
-parameter $p \in \mathbb{R}$ (with $0 \log 0 = 0$). -/
-def binShannonEntropy (p : ℝ) : ℝ :=
-  -(p * Real.log p + (1 - p) * Real.log (1 - p))
+parameter $p \in \mathbb{R}$ (with $0 \log 0 = 0$), coinciding with `Real.binEntropy`. -/
+abbrev binShannonEntropy : ℝ → ℝ :=
+  Real.binEntropy
 
 /-- Definitional unfolding of `InformationTheory.binShannonEntropy`. -/
 lemma binShannonEntropy_def (p : ℝ) :
-    binShannonEntropy p = -(p * Real.log p + (1 - p) * Real.log (1 - p)) :=
-  rfl
+    binShannonEntropy p = -(p * Real.log p + (1 - p) * Real.log (1 - p)) := by
+  dsimp only [binShannonEntropy]
+  rw [Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub, Real.negMulLog_def]
+  dsimp only
+  ring
 
 /-- Bridge between `InformationTheory.binShannonEntropy` and `Real.binEntropy`. -/
 theorem binShannonEntropy_eq_binEntropy (p : ℝ) :
-    binShannonEntropy p = Real.binEntropy p := by
-  rw [binShannonEntropy_def, Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub,
-    Real.negMulLog_def]
-  dsimp only
-  ring
+    binShannonEntropy p = Real.binEntropy p :=
+  rfl
 
 /-- Bridge between `InformationTheory.binShannonEntropy` and
 `InformationTheory.finiteShannonEntropy` on the binary vector `![p, 1 - p]`. -/
@@ -85,28 +90,29 @@ theorem binShannonEntropy_eq_finiteShannonEntropy (p : ℝ) :
   rw [binShannonEntropy_def, finiteShannonEntropy_def, Fin.sum_univ_two]
   simp
 
-@[simp, grind =]
-lemma binShannonEntropy_zero : binShannonEntropy 0 = 0 := by
-  simp [binShannonEntropy_def]
+@[grind =]
+lemma binShannonEntropy_zero : binShannonEntropy 0 = 0 :=
+  Real.binEntropy_zero
 
-@[simp, grind =]
-lemma binShannonEntropy_one : binShannonEntropy 1 = 0 := by
-  simp [binShannonEntropy_def]
+@[grind =]
+lemma binShannonEntropy_one : binShannonEntropy 1 = 0 :=
+  Real.binEntropy_one
 
 /-- At $p = 1/2$, binary Shannon entropy equals $\log 2$. -/
 theorem binShannonEntropy_half : binShannonEntropy (1 / 2) = Real.log 2 := by
-  rw [binShannonEntropy_eq_binEntropy, one_div, Real.binEntropy_two_inv]
+  rw [one_div]
+  exact Real.binEntropy_two_inv
 
 /-- Reflection symmetry $h(1 - p) = h(p)$ of binary Shannon entropy. -/
 theorem binShannonEntropy_one_sub (p : ℝ) :
-    binShannonEntropy (1 - p) = binShannonEntropy p := by
-  simp only [binShannonEntropy_def, sub_sub_cancel, add_comm]
+    binShannonEntropy (1 - p) = binShannonEntropy p :=
+  Real.binEntropy_one_sub p
 
 /-- Binary Tsallis entropy of real order $q \in \mathbb{R}$:
 $h_q(p) = (1 - (p^q + (1 - p)^q)) / (q - 1)$ for $q \ne 1$, and
 $h_1(p) = h(p)$ at the Shannon limit $q = 1$. -/
-def binTsallisEntropy (q p : ℝ) : ℝ :=
-  if q = 1 then binShannonEntropy p else (1 - (p ^ q + (1 - p) ^ q)) / (q - 1)
+@[expose] def binTsallisEntropy (q p : ℝ) : ℝ :=
+  if q = 1 then Real.binEntropy p else (1 - (p ^ q + (1 - p) ^ q)) / (q - 1)
 
 /-- Definitional unfolding of `InformationTheory.binTsallisEntropy`. -/
 lemma binTsallisEntropy_def (q p : ℝ) :
@@ -155,7 +161,7 @@ theorem binTsallisEntropy_one_right {q : ℝ} (hq : 0 < q) :
 theorem binTsallisEntropy_one_sub (q p : ℝ) :
     binTsallisEntropy q (1 - p) = binTsallisEntropy q p := by
   by_cases hq : q = 1
-  · subst hq; simp [binShannonEntropy_one_sub]
+  · subst hq; simp
   · simp only [binTsallisEntropy_of_ne_one hq, sub_sub_cancel, add_comm]
 
 /-- Value of `InformationTheory.binTsallisEntropy` at $p = 1/2$ for $q \ne 1$. -/
@@ -208,8 +214,7 @@ theorem binTsallisEntropy_le_half {q p : ℝ} (hq : 0 < q) (hp0 : 0 ≤ p) (hp1 
       have h2 : q - 1 ≠ 0 := sub_ne_zero.mpr hlt.ne
       field_simp [h1, h2]; ring
     exact hle.trans_eq heq
-  · rw [binTsallisEntropy_one, binTsallisEntropy_one, binShannonEntropy_half,
-      binShannonEntropy_eq_binEntropy]
+  · rw [binTsallisEntropy_one, binTsallisEntropy_one, binShannonEntropy_half]
     exact Real.binEntropy_le_log_two
   · rw [binTsallisEntropy_eq_tsallisEntropy, binTsallisEntropy_half hgt.ne']
     have hle := tsallisEntropy_le_uniform_of_one_lt hgt (isProbDist_binVec hp0 hp1)
@@ -406,7 +411,7 @@ theorem continuousOn_binTsallisEntropy {q : ℝ} (hq : 0 < q) :
   by_cases hq1 : q = 1
   · subst hq1
     have hfun : binTsallisEntropy 1 = Real.binEntropy :=
-      funext fun p ↦ (binTsallisEntropy_one p).trans (binShannonEntropy_eq_binEntropy p)
+      funext binTsallisEntropy_one
     rw [hfun]
     exact Real.binEntropy_continuous.continuousOn
   · have hfun : binTsallisEntropy q =

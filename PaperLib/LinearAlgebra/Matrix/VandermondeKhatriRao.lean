@@ -52,6 +52,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   ISBN 978-0-521-54823-6, `doi:10.1017/cbo9781139020411`.
 - S. Lang, *Algebra*, 3rd ed., Graduate Texts in Mathematics 211, Springer, 2002,
   ISBN 978-0-387-95385-4, `doi:10.1007/978-1-4613-0041-0`.
+* Weidong Li, Haifan Yin, Ziao Qin, Yandi Cao, Merouane Debbah, *A Multi-Dimensional Matrix
+  Pencil-Based Channel Prediction Method for Massive MIMO with Mobility*, arXiv:2208.01935
+  (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -94,8 +97,7 @@ variable {K : Type*} [Field K]
 private theorem rank_eq_card_of_mulVec_injective {α β : Type*} [Fintype β]
     {A : Matrix α β K} (hinj : Function.Injective A.mulVec) :
     A.rank = Fintype.card β := by
-  classical
-  rw [Matrix.rank, LinearMap.finrank_range_of_inj hinj, Module.finrank_pi]
+  rw [← Matrix.finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj, Module.finrank_pi]
 
 /-- A column Vandermonde matrix `colVandermonde M z` over a field `K` with at least `P` rows
 (`P ≤ M`) and pairwise distinct generators `z` has injective `mulVec`. -/
@@ -105,7 +107,7 @@ theorem mulVec_colVandermonde_injective {P M : ℕ} {z : Fin P → K}
   intro x y hxy
   have hsub : (Matrix.vandermonde z)ᵀ *ᵥ x = (Matrix.vandermonde z)ᵀ *ᵥ y := by
     ext i
-    have hi := congr_fun hxy ⟨i.1, lt_of_lt_of_le i.2 hM⟩
+    have hi := congr_fun hxy ⟨i.val, lt_of_lt_of_le i.isLt hM⟩
     simpa [Matrix.mulVec, dotProduct, Matrix.vandermonde_apply, colVandermonde_apply] using hi
   have hdet : ((Matrix.vandermonde z)ᵀ).det ≠ 0 := by
     rw [Matrix.det_transpose, Matrix.det_vandermonde_ne_zero_iff]
@@ -244,8 +246,7 @@ private theorem rank_lt_of_not_mulVec_injective {m P : ℕ} (A : Matrix (Fin m) 
     ⟨⟨⟨v, hv_mem⟩, 0, Subtype.coe_ne_coe.mp hv_ne⟩⟩
   have hker_pos : 0 < Module.finrank K (LinearMap.ker A.mulVecLin) := Module.finrank_pos
   have hrk := LinearMap.finrank_range_add_finrank_ker A.mulVecLin
-  rw [Module.finrank_pi, Fintype.card_fin] at hrk
-  change A.rank + Module.finrank K (LinearMap.ker A.mulVecLin) = P at hrk
+  rw [Matrix.finrank_range_mulVecLin, Module.finrank_pi, Fintype.card_fin] at hrk
   omega
 
 /- Concrete non-degenerate `Fin 3` witness over `ℚ`: even when individual generator coordinates

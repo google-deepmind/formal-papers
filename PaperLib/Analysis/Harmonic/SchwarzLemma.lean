@@ -58,6 +58,11 @@ $u : E \to F$ taking values in any real normed space $F$.
 * `InnerProductSpace.exists_harmonicOnNhd_ball_norm_gradient_zero_gt_of_unbounded`: sharpness
   counterexample on $\mathbb{R}^2$ showing that the uniform unit-ball bound $|u| \le 1$ cannot be
   omitted.
+
+## References
+
+* Marijan Markovic, *A condition equivalent to the Hölder continuity of harmonic functions on
+  unbounded Lipschitz domains*, arXiv:2507.14511 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -417,16 +422,16 @@ private lemma setIntegral_ball_fderiv_unit_abs_le {E : Type*} [NormedAddCommGrou
           refine ContinuousOn.integrableOn_compact (isCompact_closedBall 0 r) ?_
           have h_cont_h : ContinuousOn h (Metric.closedBall (0 : (ℝ ∙ e)ᗮ) r) := by
             refine ContinuousOn.sqrt (continuousOn_const.sub ?_)
-            exact ((continuous_subtype_val.norm).pow 2).continuousOn
+            exact ((continuous_subtypeVal.norm).pow 2).continuousOn
           refine (ContinuousOn.sub ?_ ?_).abs
           · refine hu.continuousOn.comp
-              (continuous_subtype_val.continuousOn.add (h_cont_h.smul continuousOn_const))
+              (continuous_subtypeVal.continuousOn.add (h_cont_h.smul continuousOn_const))
               fun y hy ↦ by
                 have hy' : ‖(y : E)‖ ≤ r := by
                   simpa [Metric.mem_closedBall, dist_zero_right] using hy
                 simpa using h_pm_mem 1 (by norm_num) y hy'
           · refine hu.continuousOn.comp
-              (continuous_subtype_val.continuousOn.sub (h_cont_h.smul continuousOn_const))
+              (continuous_subtypeVal.continuousOn.sub (h_cont_h.smul continuousOn_const))
               fun y hy ↦ by
                 have hy' : ‖(y : E)‖ ≤ r := by
                   simpa [Metric.mem_closedBall, dist_zero_right] using hy

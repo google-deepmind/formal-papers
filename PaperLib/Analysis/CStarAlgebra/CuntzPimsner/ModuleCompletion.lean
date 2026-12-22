@@ -62,6 +62,8 @@ and provides universal continuous linear and adjointable operator extensions out
   (2004), 366–401, `doi:10.1016/j.jfa.2004.03.010`.
 * D. P. Blecher and C. Le Merdy, *Operator Algebras and Their Modules*, Oxford University Press
   (2004), `doi:10.1093/acprof:oso/9780198526599.001.0001`.
+* Mariusz Tobolski, *On morphisms of topological quivers*, arXiv:2506.23913 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -386,12 +388,12 @@ noncomputable instance Completion.instCStarModule :
         · simp only [← map_smul, inner_coeCLM, inner_smul_right_complex]
       have hzero : (0 : Completion A E₀) = (0 : ℂ) • (0 : Completion A E₀) := (zero_smul ℂ _).symm
       rw [hzero, hsmul, zero_smul]
-  inner_op_smul_right {a x y} := by
+  inner_smul_right {a x y} := by
     refine Completion.induction_on₂ x y ?_ fun u v ↦ ?_
     · exact isClosed_eq
         (continuous_inner_completion.comp (continuous_fst.prodMk (continuous_snd.const_smul a)))
         (continuous_const_mul a |>.comp continuous_inner_completion)
-    · simp only [smul_coeCLM, inner_coeCLM, inner_op_smul_right]
+    · simp only [smul_coeCLM, inner_coeCLM, _root_.CStarModule.inner_smul_right]
   inner_smul_right_complex {z x y} := by
     refine Completion.induction_on₂ x y ?_ fun a b ↦ ?_
     · exact isClosed_eq
@@ -507,6 +509,9 @@ end Completion
 
 /-! ### Non-Vacuity Witnesses on `ℂ` -/
 
+section NonVacuityWitnesses
+open scoped WithCStarModule
+
 private theorem nontrivial_completion_witness :
     ∃ x : Completion ℂ ℂ, x ≠ 0 ∧ ⟪x, x⟫_ℂ ≠ 0 := by
   refine ⟨coeCLM ℂ (1 : ℂ), ?_, ?_⟩
@@ -534,5 +539,7 @@ private theorem nontrivial_extendAdjointableEnd_witness :
 
 example : (Completion.instSMul : SMul ℂ (Completion ℂ ℂ)) = Completion.instSMulComplex := by
   with_reducible_and_instances rfl
+
+end NonVacuityWitnesses
 
 end PaperLib.CStarModule

@@ -197,10 +197,10 @@ lemma adicQuotientRingEquiv_symm_apply_mk (ε : B →+* A) (n : ℕ) (b : B) :
 lemma adicQuotientRingEquiv_coherent (ε : B →+* A) (x : AdicCompletion ε)
     {m n : ℕ} (hmn : m ≤ n) :
     _root_.AdicCompletion.transitionMap (RingHom.ker ε) B hmn
-      (adicQuotientRingEquiv ε n (x.1 n)) =
-      adicQuotientRingEquiv ε m (x.1 m) := by
-  have hx := x.2 hmn
-  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (x.1 n)
+      (adicQuotientRingEquiv ε n (x.val n)) =
+      adicQuotientRingEquiv ε m (x.val m) := by
+  have hx := x.property hmn
+  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (x.val n)
   rw [← hx, ← hb, adicTransition_mk]
   rfl
 
@@ -224,14 +224,14 @@ lemma adicQuotientRingEquiv_symm_coherent (ε : B →+* A)
 module-theoretic `_root_.AdicCompletion (RingHom.ker ε) B`. -/
 noncomputable def adicCompletionRingEquiv (ε : B →+* A) :
     AdicCompletion ε ≃+* _root_.AdicCompletion (RingHom.ker ε) B where
-  toFun x := ⟨fun n ↦ adicQuotientRingEquiv ε n (x.1 n),
+  toFun x := ⟨fun n ↦ adicQuotientRingEquiv ε n (x.val n),
     fun hmn ↦ adicQuotientRingEquiv_coherent ε x hmn⟩
   invFun y := ⟨fun n ↦ (adicQuotientRingEquiv ε n).symm
       (_root_.AdicCompletion.eval (RingHom.ker ε) B n y),
     fun _ _ hmn ↦ adicQuotientRingEquiv_symm_coherent ε y hmn⟩
   left_inv x := by
     ext n
-    exact (adicQuotientRingEquiv ε n).symm_apply_apply (x.1 n)
+    exact (adicQuotientRingEquiv ε n).symm_apply_apply (x.val n)
   right_inv y := by
     ext n
     exact (adicQuotientRingEquiv ε n).apply_symm_apply
@@ -246,14 +246,14 @@ noncomputable def adicCompletionRingEquiv (ε : B →+* A) :
 /-- Coordinatewise formula for `RingHom.adicCompletionRingEquiv`. -/
 @[simp, grind =]
 lemma val_adicCompletionRingEquiv_apply (ε : B →+* A) (x : AdicCompletion ε) (n : ℕ) :
-    (adicCompletionRingEquiv ε x).val n = adicQuotientRingEquiv ε n (x.1 n) :=
+    (adicCompletionRingEquiv ε x).val n = adicQuotientRingEquiv ε n (x.val n) :=
   rfl
 
 /-- Coordinatewise formula for `(RingHom.adicCompletionRingEquiv ε).symm`. -/
 @[simp, grind =]
 lemma adicCompletionRingEquiv_symm_val (ε : B →+* A)
     (y : _root_.AdicCompletion (RingHom.ker ε) B) (n : ℕ) :
-    ((adicCompletionRingEquiv ε).symm y).1 n =
+    ((adicCompletionRingEquiv ε).symm y).val n =
       (adicQuotientRingEquiv ε n).symm (_root_.AdicCompletion.eval (RingHom.ker ε) B n y) :=
   rfl
 
@@ -289,8 +289,8 @@ theorem exists_mem_and_not_mem_adicCompletion_fst :
         x ∈ AdicCompletion (RingHom.fst ℤ ℤ)) ∧
       ∃ y : ∀ n : ℕ, AdicQuotient (RingHom.fst ℤ ℤ) n,
         y ∉ AdicCompletion (RingHom.fst ℤ ℤ) := by
-  refine ⟨⟨(toAdicCompletion (RingHom.fst ℤ ℤ) (1, 0)).1,
-    (toAdicCompletion (RingHom.fst ℤ ℤ) (1, 0)).2⟩, ?_⟩
+  refine ⟨⟨(toAdicCompletion (RingHom.fst ℤ ℤ) (1, 0)).val,
+    (toAdicCompletion (RingHom.fst ℤ ℤ) (1, 0)).property⟩, ?_⟩
   refine ⟨fun n ↦ if n ≤ 1 then 0 else 1, fun hy ↦ ?_⟩
   have h12 : adicTransition (RingHom.fst ℤ ℤ) (by omega : 1 ≤ 2)
       ((fun n : ℕ ↦ if n ≤ 1 then (0 : AdicQuotient (RingHom.fst ℤ ℤ) n) else 1) 2) =

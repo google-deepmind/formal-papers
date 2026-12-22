@@ -36,6 +36,11 @@ $d_Q(C(\rho_1), C(\rho_2)) = \sqrt{2}\,|\mathrm{fisherZ}(\rho_2) -
 * `Real.fisherZ`, `Matrix.PosDefCorrMatrix.bivariate`,
   `Matrix.PosDefMatrix.quotientAffineDist_bivariate`: Fisher's $z$-transformation and the exact
   bivariate quotient-affine distance formula.
+
+## References
+
+* Argyn Kuketayev, *Connecting Riemannian Geometry and Statistical Inference for Correlation
+  Matrices*, arXiv:2608.27209 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -117,19 +122,22 @@ theorem dist_diagPosCongr_diagPosCongr {d : n → ℝ} (hd : ∀ i : n, 0 < d i)
 infimum of the affine-invariant distance `dist P (diagPosCongr hd Q)` over all strictly positive
 diagonal scalings `d`. -/
 @[expose] def quotientAffineDist (P Q : PosDefMatrix n) : ℝ :=
-  sInf (Set.range fun d : {d : n → ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.2 Q))
+  sInf (Set.range fun d : {d : n → ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.property Q))
 
 theorem quotientAffineDist_def (P Q : PosDefMatrix n) :
     quotientAffineDist P Q =
-      sInf (Set.range fun d : {d : n → ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.2 Q)) :=
+      sInf (Set.range fun d : {d : n →
+          ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.property Q)) :=
   rfl
 
 private lemma bddBelow_range_diagCongrDist (P Q : PosDefMatrix n) :
-    BddBelow (Set.range fun d : {d : n → ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.2 Q)) :=
+    BddBelow (Set.range fun d : {d : n →
+        ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.property Q)) :=
   ⟨0, by rintro _ ⟨_, rfl⟩; exact dist_nonneg⟩
 
 private lemma nonempty_range_diagCongrDist (P Q : PosDefMatrix n) :
-    (Set.range fun d : {d : n → ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.2 Q)).Nonempty :=
+    (Set.range fun d : {d : n →
+        ℝ // ∀ i : n, 0 < d i} ↦ dist P (diagPosCongr d.property Q)).Nonempty :=
   ⟨_, ⟨⟨fun _ ↦ 1, fun _ ↦ zero_lt_one⟩, rfl⟩⟩
 
 /-- The quotient-affine distance is nonnegative. -/
@@ -162,9 +170,9 @@ theorem quotientAffineDist_congr_diag_right (P Q : PosDefMatrix n) {d : n → �
   · refine le_csInf (nonempty_range_diagCongrDist P Q) ?_
     rintro _ ⟨v, rfl⟩
     dsimp only
-    let u : n → ℝ := fun i ↦ v.1 i * (d i)⁻¹
-    have hu : ∀ i, 0 < u i := fun i ↦ mul_pos (v.2 i) (inv_pos.mpr (hd i))
-    have hmul : diagPosCongr hu (diagPosCongr hd Q) = diagPosCongr v.2 Q := by
+    let u : n → ℝ := fun i ↦ v.val i * (d i)⁻¹
+    have hu : ∀ i, 0 < u i := fun i ↦ mul_pos (v.property i) (inv_pos.mpr (hd i))
+    have hmul : diagPosCongr hu (diagPosCongr hd Q) = diagPosCongr v.property Q := by
       rw [diagPosCongr_diagPosCongr hu hd Q]
       congr 1
       ext i
@@ -174,8 +182,8 @@ theorem quotientAffineDist_congr_diag_right (P Q : PosDefMatrix n) {d : n → �
   · refine le_csInf (nonempty_range_diagCongrDist P (diagPosCongr hd Q)) ?_
     rintro _ ⟨u, rfl⟩
     dsimp only
-    rw [diagPosCongr_diagPosCongr u.2 hd Q]
-    exact quotientAffineDist_le_dist_diagPosCongr P Q fun i ↦ mul_pos (u.2 i) (hd i)
+    rw [diagPosCongr_diagPosCongr u.property hd Q]
+    exact quotientAffineDist_le_dist_diagPosCongr P Q fun i ↦ mul_pos (u.property i) (hd i)
 
 /-- Left invariance of `quotientAffineDist` under positive diagonal congruence. -/
 theorem quotientAffineDist_congr_diag_left (P Q : PosDefMatrix n) {d : n → ℝ}
@@ -197,9 +205,9 @@ theorem quotientAffineDist_congr_diag_left (P Q : PosDefMatrix n) {d : n → ℝ
   · refine le_csInf (nonempty_range_diagCongrDist P Q) ?_
     rintro _ ⟨v, rfl⟩
     dsimp only
-    let u : n → ℝ := fun i ↦ d i * v.1 i
-    have hu : ∀ i, 0 < u i := fun i ↦ mul_pos (hd i) (v.2 i)
-    have heq : (fun i ↦ dinv i * u i) = v.1 := by
+    let u : n → ℝ := fun i ↦ d i * v.val i
+    have hu : ∀ i, 0 < u i := fun i ↦ mul_pos (hd i) (v.property i)
+    have heq : (fun i ↦ dinv i * u i) = v.val := by
       ext i; simp [dinv, u, ← mul_assoc, inv_mul_cancel₀ (hd i).ne']
     have hstep := quotientAffineDist_le_dist_diagPosCongr (diagPosCongr hd P) Q hu
     rw [hcancel hu] at hstep
@@ -207,8 +215,8 @@ theorem quotientAffineDist_congr_diag_left (P Q : PosDefMatrix n) {d : n → ℝ
   · refine le_csInf (nonempty_range_diagCongrDist (diagPosCongr hd P) Q) ?_
     rintro _ ⟨u, rfl⟩
     dsimp only
-    rw [hcancel u.2]
-    exact quotientAffineDist_le_dist_diagPosCongr P Q fun i ↦ mul_pos (hdinv i) (u.2 i)
+    rw [hcancel u.property]
+    exact quotientAffineDist_le_dist_diagPosCongr P Q fun i ↦ mul_pos (hdinv i) (u.property i)
 
 /-- Symmetry of the quotient-affine distance: `d_Q(P, Q) = d_Q(Q, P)`. -/
 theorem quotientAffineDist_comm (P Q : PosDefMatrix n) :
@@ -218,12 +226,13 @@ theorem quotientAffineDist_comm (P Q : PosDefMatrix n) :
     refine le_csInf (nonempty_range_diagCongrDist B A) ?_
     rintro _ ⟨u, rfl⟩
     dsimp only
-    let uinv : n → ℝ := fun i ↦ (u.1 i)⁻¹
-    have huinv : ∀ i, 0 < uinv i := fun i ↦ inv_pos.mpr (u.2 i)
-    have hcongr : dist B (diagPosCongr u.2 A) = dist A (diagPosCongr huinv B) := by
-      rw [← dist_diagPosCongr_diagPosCongr huinv, diagPosCongr_diagPosCongr huinv u.2 A, dist_comm]
-      have h1 : (fun i ↦ uinv i * u.1 i) = fun _ ↦ (1 : ℝ) := by
-        ext i; simp [uinv, inv_mul_cancel₀ (u.2 i).ne']
+    let uinv : n → ℝ := fun i ↦ (u.val i)⁻¹
+    have huinv : ∀ i, 0 < uinv i := fun i ↦ inv_pos.mpr (u.property i)
+    have hcongr : dist B (diagPosCongr u.property A) = dist A (diagPosCongr huinv B) := by
+      rw [← dist_diagPosCongr_diagPosCongr huinv, diagPosCongr_diagPosCongr huinv u.property A,
+          dist_comm]
+      have h1 : (fun i ↦ uinv i * u.val i) = fun _ ↦ (1 : ℝ) := by
+        ext i; simp [uinv, inv_mul_cancel₀ (u.property i).ne']
       simp only [h1, diagPosCongr_one]
     rw [hcongr]
     exact quotientAffineDist_le_dist_diagPosCongr A B huinv
@@ -234,21 +243,21 @@ theorem quotientAffineDist_comm (P Q : PosDefMatrix n) :
 theorem quotientAffineDist_triangle (P Q R : PosDefMatrix n) :
     quotientAffineDist P R ≤ quotientAffineDist P Q + quotientAffineDist Q R := by
   have hstep1 : ∀ v : {v : n → ℝ // ∀ i : n, 0 < v i},
-      quotientAffineDist P R - dist Q (diagPosCongr v.2 R) ≤ quotientAffineDist P Q := by
+      quotientAffineDist P R - dist Q (diagPosCongr v.property R) ≤ quotientAffineDist P Q := by
     intro v
     refine le_csInf (nonempty_range_diagCongrDist P Q) ?_
     rintro _ ⟨u, rfl⟩
     dsimp only
     rw [sub_le_iff_le_add]
-    have huv : ∀ i, 0 < u.1 i * v.1 i := fun i ↦ mul_pos (u.2 i) (v.2 i)
+    have huv : ∀ i, 0 < u.val i * v.val i := fun i ↦ mul_pos (u.property i) (v.property i)
     calc
       quotientAffineDist P R ≤ dist P (diagPosCongr huv R) :=
         quotientAffineDist_le_dist_diagPosCongr P R huv
-      _ ≤ dist P (diagPosCongr u.2 Q) +
-            dist (diagPosCongr u.2 Q) (diagPosCongr huv R) := dist_triangle _ _ _
-      _ = dist P (diagPosCongr u.2 Q) + dist Q (diagPosCongr v.2 R) := by
-            rw [← diagPosCongr_diagPosCongr u.2 v.2 R,
-              dist_diagPosCongr_diagPosCongr u.2 Q (diagPosCongr v.2 R)]
+      _ ≤ dist P (diagPosCongr u.property Q) +
+            dist (diagPosCongr u.property Q) (diagPosCongr huv R) := dist_triangle _ _ _
+      _ = dist P (diagPosCongr u.property Q) + dist Q (diagPosCongr v.property R) := by
+            rw [← diagPosCongr_diagPosCongr u.property v.property R,
+              dist_diagPosCongr_diagPosCongr u.property Q (diagPosCongr v.property R)]
   have hstep2 : quotientAffineDist P R - quotientAffineDist P Q ≤ quotientAffineDist Q R := by
     refine le_csInf (nonempty_range_diagCongrDist Q R) ?_
     rintro _ ⟨v, rfl⟩
@@ -581,13 +590,13 @@ theorem quotientAffineDist_bivariate (ρ₁ ρ₂ : ℝ) (h₁ : ρ₁ ∈ Set.I
     dsimp only
     let M : PosDefMatrix (Fin 2) :=
       PosDefMatrix.congr (C₁.invSqrt : Matrix (Fin 2) (Fin 2) ℝ)
-        C₁.invSqrt.prop.isUnit (diagPosCongr d.2 C₂)
+        C₁.invSqrt.prop.isUnit (diagPosCongr d.property C₂)
     have hM_eq : (M : Matrix (Fin 2) (Fin 2) ℝ) =
         (C₁ : Matrix (Fin 2) (Fin 2) ℝ) ^ (-(1 / 2 : ℝ)) *
-          (diagPosCongr d.2 C₂ : Matrix (Fin 2) (Fin 2) ℝ) *
+          (diagPosCongr d.property C₂ : Matrix (Fin 2) (Fin 2) ℝ) *
           (C₁ : Matrix (Fin 2) (Fin 2) ℝ) ^ (-(1 / 2 : ℝ)) := by
       rw [coe_congr, ← conjTranspose_eq_transpose_of_trivial, C₁.invSqrt.prop.1.eq, coe_invSqrt]
-    obtain ⟨htr, hdet⟩ := hformula d.2
+    obtain ⟨htr, hdet⟩ := hformula d.property
     have htr_ev := trace_eq_sum_eigenvalues_two M.prop.1
     have hdet_ev := det_eq_prod_eigenvalues_two M.prop.1
     let μ₀ : ℝ := M.prop.1.eigenvalues 0
@@ -620,9 +629,9 @@ theorem quotientAffineDist_bivariate (ρ₁ ρ₂ : ℝ) (h₁ : ρ₁ ∈ Set.I
         _ = (μ₀ + μ₁) / Real.sqrt (μ₀ * μ₁) := by rw [h1, h2]
     have hle_sum : u + u⁻¹ ≤ t + t⁻¹ := by
       rw [hu_sum, ht_sum, ← htr_ev, ← hdet_ev, htr, hdet]
-      have hdprod : 0 < d.1 0 * d.1 1 := mul_pos (d.2 0) (d.2 1)
-      have hden : Real.sqrt ((1 - ρ₂ ^ 2) / (1 - ρ₁ ^ 2) * (d.1 0 * d.1 1) ^ 2) =
-          d.1 0 * d.1 1 * Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)) / (1 - ρ₁ ^ 2) := by
+      have hdprod : 0 < d.val 0 * d.val 1 := mul_pos (d.property 0) (d.property 1)
+      have hden : Real.sqrt ((1 - ρ₂ ^ 2) / (1 - ρ₁ ^ 2) * (d.val 0 * d.val 1) ^ 2) =
+          d.val 0 * d.val 1 * Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)) / (1 - ρ₁ ^ 2) := by
         rw [Real.sqrt_mul (div_pos h1ρ₂ h1ρ₁).le, Real.sqrt_sq hdprod.le,
           Real.sqrt_div h1ρ₂.le, Real.sqrt_mul h1ρ₁.le]
         have hsq : Real.sqrt (1 - ρ₁ ^ 2) ^ 2 = 1 - ρ₁ ^ 2 := Real.sq_sqrt h1ρ₁.le
@@ -630,20 +639,20 @@ theorem quotientAffineDist_bivariate (ρ₁ ρ₂ : ℝ) (h₁ : ρ₁ ∈ Set.I
         nlinarith [hsq]
       rw [hden]
       have h1ρ₁ρ₂ : 0 < 1 - ρ₁ * ρ₂ := by nlinarith [h₁.1, h₁.2, h₂.1, h₂.2]
-      have hnum : 2 * (1 - ρ₁ * ρ₂) * (d.1 0 * d.1 1) ≤
-          d.1 0 ^ 2 + d.1 1 ^ 2 - 2 * ρ₁ * ρ₂ * d.1 0 * d.1 1 := by
-        nlinarith [sq_nonneg (d.1 0 - d.1 1), h1ρ₁ρ₂]
+      have hnum : 2 * (1 - ρ₁ * ρ₂) * (d.val 0 * d.val 1) ≤
+          d.val 0 ^ 2 + d.val 1 ^ 2 - 2 * ρ₁ * ρ₂ * d.val 0 * d.val 1 := by
+        nlinarith [sq_nonneg (d.val 0 - d.val 1), h1ρ₁ρ₂]
       have hden_pos : 0 < Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)) :=
         Real.sqrt_pos.mpr (mul_pos h1ρ₁ h1ρ₂)
       rw [div_div_eq_mul_div, div_le_div_iff₀ hden_pos (mul_pos hdprod hden_pos)]
       have hmul_le := mul_le_mul_of_nonneg_right hnum hden_pos.le
       calc
-        2 * (1 - ρ₁ * ρ₂) * (d.1 0 * d.1 1 * Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)))
-            = (2 * (1 - ρ₁ * ρ₂) * (d.1 0 * d.1 1)) *
+        2 * (1 - ρ₁ * ρ₂) * (d.val 0 * d.val 1 * Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)))
+            = (2 * (1 - ρ₁ * ρ₂) * (d.val 0 * d.val 1)) *
                 Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)) := by ring
-        _ ≤ (d.1 0 ^ 2 + d.1 1 ^ 2 - 2 * ρ₁ * ρ₂ * d.1 0 * d.1 1) *
+        _ ≤ (d.val 0 ^ 2 + d.val 1 ^ 2 - 2 * ρ₁ * ρ₂ * d.val 0 * d.val 1) *
               Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)) := hmul_le
-        _ = (d.1 0 ^ 2 + d.1 1 ^ 2 - 2 * ρ₁ * ρ₂ * d.1 0 * d.1 1) / (1 - ρ₁ ^ 2) *
+        _ = (d.val 0 ^ 2 + d.val 1 ^ 2 - 2 * ρ₁ * ρ₂ * d.val 0 * d.val 1) / (1 - ρ₁ ^ 2) *
               (1 - ρ₁ ^ 2) * Real.sqrt ((1 - ρ₁ ^ 2) * (1 - ρ₂ ^ 2)) := by
             field_simp [h1ρ₁.ne']
     have hlogt : Real.log t = (1 / 2 : ℝ) * (Real.log μ₀ - Real.log μ₁) := by

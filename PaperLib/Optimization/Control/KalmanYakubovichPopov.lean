@@ -43,6 +43,12 @@ observability assumptions:
   `Matrix.exists_posDef_kyp_of_hurwitz_freq_lt`,
   `Matrix.dotProduct_kyp_le_neg_mul`.
 * `Matrix.kyp_finTwo_witnesses`.
+
+## References
+
+* Nikita Savin, Elena Ambrosovskaya, Dmitry Romaev, Anton Proskurnikov, *Assessing Linear
+  Control Strategies for Zero-Speed Fin Roll Damping*, arXiv:2507.05867 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,13 +86,13 @@ private def symmSubmodule (m : Type*) : Submodule ℝ (Matrix m m ℝ) where
   smul_mem' _ _ h := h.smul _
 
 private def negPosDefSet (m : Type*) : Set (symmSubmodule m) :=
-  {Z | (-Z.1).PosDef}
+  {Z | (-Z.val).PosDef}
 
 private lemma convex_negPosDefSet (m : Type*) : Convex ℝ (negPosDefSet m) := by
   intro Z₁ hZ₁ Z₂ hZ₂ a b ha hb hab
-  change (-Z₁.1).PosDef at hZ₁
-  change (-Z₂.1).PosDef at hZ₂
-  change (-(a • Z₁.1 + b • Z₂.1)).PosDef
+  change (-Z₁.val).PosDef at hZ₁
+  change (-Z₂.val).PosDef at hZ₂
+  change (-(a • Z₁.val + b • Z₂.val)).PosDef
   rw [neg_add, ← smul_neg, ← smul_neg]
   rcases eq_or_lt_of_le ha with rfl | ha_pos
   · have hb1 : b = 1 := by linarith
@@ -106,64 +112,65 @@ private lemma isOpen_negPosDefSet (m : Type*) [Finite m] :
   · have huniv : negPosDefSet m = Set.univ := by
       ext Z
       refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
-      change (-(Z.1)).PosDef
+      change (-(Z.val)).PosDef
       rw [Matrix.posDef_iff_dotProduct_mulVec]
-      refine ⟨Matrix.isHermitian_iff_isSymm.mpr Z.2.neg, fun x hx ↦ ?_⟩
+      refine ⟨Matrix.isHermitian_iff_isSymm.mpr Z.property.neg, fun x hx ↦ ?_⟩
       exact absurd (Subsingleton.elim x 0) hx
     rw [huniv]
     exact isOpen_univ
   · rw [not_isEmpty_iff] at hm
     refine Metric.isOpen_iff.mpr fun Z hZ ↦ ?_
-    have hM : (-Z.1).PosDef := hZ
+    have hM : (-Z.val).PosDef := hZ
     obtain ⟨a, _, ha_pos, _, ha_lb⟩ := TauCeti.exists_uniform_quadratic_bounds
-      (fun _ : Unit ↦ -Z.1) continuous_const (fun _ ↦ hM)
+      (fun _ : Unit ↦ -Z.val) continuous_const (fun _ ↦ hM)
     have hcard_pos : (0 : ℝ) < Fintype.card m := Nat.cast_pos.mpr Fintype.card_pos
     set δ : ℝ := a / (Fintype.card m : ℝ)
     refine ⟨δ, div_pos ha_pos hcard_pos, fun Z' hZ'_dist ↦ ?_⟩
     rw [Metric.mem_ball, Subtype.dist_eq, dist_eq_norm] at hZ'_dist
-    change (-(Z'.1)).PosDef
+    change (-(Z'.val)).PosDef
     rw [Matrix.posDef_iff_dotProduct_mulVec]
-    refine ⟨Matrix.isHermitian_iff_isSymm.mpr Z'.2.neg, fun v hv ↦ ?_⟩
+    refine ⟨Matrix.isHermitian_iff_isSymm.mpr Z'.property.neg, fun v hv ↦ ?_⟩
     rw [star_trivial]
     set ξ : EuclideanSpace ℝ m := WithLp.toLp 2 v
     have hξ_norm : ‖ξ‖ ^ 2 = v ⬝ᵥ v := by
       simpa [ξ, dotProduct, sq] using EuclideanSpace.real_norm_sq_eq ξ
-    have hquad_lb : a * (v ⬝ᵥ v) ≤ v ⬝ᵥ ((-Z.1) *ᵥ v) := by
+    have hquad_lb : a * (v ⬝ᵥ v) ≤ v ⬝ᵥ ((-Z.val) *ᵥ v) := by
       have h1 := (ha_lb () ξ).1
       rw [hξ_norm, Matrix.toQuadraticForm'_apply] at h1
       simpa [ξ, Matrix.neg_mulVec, dotProduct_neg] using h1
     have hcs : (∑ i : m, |v i|) ^ 2 ≤ Fintype.card m * ∑ i : m, |v i| ^ 2 :=
       sq_sum_abs_le_card_mul_sum_sq v
-    have hdiff_ub : |v ⬝ᵥ ((Z'.1 - Z.1) *ᵥ v)| ≤ ‖Z'.1 - Z.1‖ * (Fintype.card m * (v ⬝ᵥ v)) := by
-      calc |v ⬝ᵥ ((Z'.1 - Z.1) *ᵥ v)|
-          = |∑ i : m, v i * ∑ j : m, (Z'.1 - Z.1) i j * v j| := by
+    have hdiff_ub : |v ⬝ᵥ ((Z'.val - Z.val) *ᵥ v)| ≤
+        ‖Z'.val - Z.val‖ * (Fintype.card m * (v ⬝ᵥ v)) := by
+      calc |v ⬝ᵥ ((Z'.val - Z.val) *ᵥ v)|
+          = |∑ i : m, v i * ∑ j : m, (Z'.val - Z.val) i j * v j| := by
             simp [dotProduct, mulVec]
-        _ ≤ ∑ i : m, |v i| * ∑ j : m, ‖Z'.1 - Z.1‖ * |v j| := by
+        _ ≤ ∑ i : m, |v i| * ∑ j : m, ‖Z'.val - Z.val‖ * |v j| := by
             refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
             rw [abs_mul]
             refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
               (Finset.sum_le_sum fun j _ ↦ ?_)) (abs_nonneg _)
             rw [abs_mul]
             exact mul_le_mul_of_nonneg_right
-              ((Matrix.norm_le_iff (norm_nonneg (Z'.1 - Z.1))).mp le_rfl i j) (abs_nonneg _)
-        _ = ‖Z'.1 - Z.1‖ * (∑ i : m, |v i|) ^ 2 := by
+              ((Matrix.norm_le_iff (norm_nonneg (Z'.val - Z.val))).mp le_rfl i j) (abs_nonneg _)
+        _ = ‖Z'.val - Z.val‖ * (∑ i : m, |v i|) ^ 2 := by
             simp_rw [← Finset.mul_sum, ← Finset.sum_mul, sq]
             ring
-        _ ≤ ‖Z'.1 - Z.1‖ * (Fintype.card m * ∑ i : m, |v i| ^ 2) :=
+        _ ≤ ‖Z'.val - Z.val‖ * (Fintype.card m * ∑ i : m, |v i| ^ 2) :=
             mul_le_mul_of_nonneg_left hcs (norm_nonneg _)
-        _ = ‖Z'.1 - Z.1‖ * (Fintype.card m * (v ⬝ᵥ v)) := by
+        _ = ‖Z'.val - Z.val‖ * (Fintype.card m * (v ⬝ᵥ v)) := by
             simp [dotProduct, sq]
     have hvv_pos : 0 < v ⬝ᵥ v := by
       obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
       exact Finset.sum_pos' (fun i _ ↦ mul_self_nonneg (v i))
         ⟨i₀, Finset.mem_univ i₀, mul_self_pos.mpr hi₀⟩
-    have hdiff_lt : ‖Z'.1 - Z.1‖ * Fintype.card m < a := by
+    have hdiff_lt : ‖Z'.val - Z.val‖ * Fintype.card m < a := by
       rw [← lt_div_iff₀ hcard_pos]
       exact hZ'_dist
-    have hsub_eq : v ⬝ᵥ ((-Z'.1) *ᵥ v) = v ⬝ᵥ ((-Z.1) *ᵥ v) - v ⬝ᵥ ((Z'.1 - Z.1) *ᵥ v) := by
+    have hsub_eq : v ⬝ᵥ ((-Z'.val) *ᵥ v) = v ⬝ᵥ ((-Z.val) *ᵥ v) - v ⬝ᵥ ((Z'.val - Z.val) *ᵥ v) := by
       simp only [neg_mulVec, sub_mulVec, dotProduct_neg, dotProduct_sub]; ring
     rw [hsub_eq]
-    have hle_abs := le_abs_self (v ⬝ᵥ ((Z'.1 - Z.1) *ᵥ v))
+    have hle_abs := le_abs_self (v ⬝ᵥ ((Z'.val - Z.val) *ᵥ v))
     nlinarith
 
 private noncomputable def symElem {m : Type*} [DecidableEq m] (i j : m) :
@@ -175,41 +182,43 @@ private noncomputable def symElem {m : Type*} [DecidableEq m] (i j : m) :
     ring⟩
 
 private lemma symElem_repr {m : Type*} [Fintype m] [DecidableEq m] (Z : symmSubmodule m) :
-    Z = ∑ i : m, ∑ j : m, Z.1 i j • symElem i j := by
-  have hcoe : (∑ i : m, ∑ j : m, Z.1 i j • symElem i j).1 =
-      ∑ i : m, ∑ j : m, Z.1 i j • (symElem i j).1 := by
+    Z = ∑ i : m, ∑ j : m, Z.val i j • symElem i j := by
+  have hcoe : (∑ i : m, ∑ j : m, Z.val i j • symElem i j).val =
+      ∑ i : m, ∑ j : m, Z.val i j • (symElem i j).val := by
     simp only [Submodule.coe_sum, SetLike.val_smul]
   ext a b
   rw [hcoe]
   simp only [Matrix.sum_apply, Matrix.smul_apply, symElem, Matrix.add_apply, Matrix.single_apply,
     smul_eq_mul]
-  have h1 : (∑ i : m, ∑ j : m, Z.1 i j * ((1 / 2 : ℝ) *
+  have h1 : (∑ i : m, ∑ j : m, Z.val i j * ((1 / 2 : ℝ) *
       ((if i = a ∧ j = b then 1 else 0) + (if j = a ∧ i = b then 1 else 0)))) =
-      (1 / 2 : ℝ) * (Z.1 a b + Z.1 b a) := by
-    have ha : (∑ i : m, ∑ j : m, Z.1 i j * (if i = a ∧ j = b then (1 : ℝ) else 0)) = Z.1 a b := by
+      (1 / 2 : ℝ) * (Z.val a b + Z.val b a) := by
+    have ha : (∑ i : m, ∑ j : m, Z.val i j * (if i = a ∧
+        j = b then (1 : ℝ) else 0)) = Z.val a b := by
       rw [Finset.sum_eq_single a (fun i _ hi ↦ Finset.sum_eq_zero fun j _ ↦ by simp [hi])
         (fun h ↦ absurd (Finset.mem_univ a) h),
         Finset.sum_eq_single b (fun j _ hj ↦ by simp [hj])
         (fun h ↦ absurd (Finset.mem_univ b) h)]
       simp
-    have hb : (∑ i : m, ∑ j : m, Z.1 i j * (if j = a ∧ i = b then (1 : ℝ) else 0)) = Z.1 b a := by
+    have hb : (∑ i : m, ∑ j : m, Z.val i j * (if j = a ∧
+        i = b then (1 : ℝ) else 0)) = Z.val b a := by
       rw [Finset.sum_eq_single b (fun i _ hi ↦ Finset.sum_eq_zero fun j _ ↦ by simp [hi])
         (fun h ↦ absurd (Finset.mem_univ b) h),
         Finset.sum_eq_single a (fun j _ hj ↦ by simp [hj])
         (fun h ↦ absurd (Finset.mem_univ a) h)]
       simp
-    have hsplit : ∀ i j : m, Z.1 i j * ((1 / 2 : ℝ) *
+    have hsplit : ∀ i j : m, Z.val i j * ((1 / 2 : ℝ) *
         ((if i = a ∧ j = b then (1 : ℝ) else 0) + (if j = a ∧ i = b then (1 : ℝ) else 0))) =
-        (1 / 2 : ℝ) * (Z.1 i j * (if i = a ∧ j = b then 1 else 0) +
-          Z.1 i j * (if j = a ∧ i = b then 1 else 0)) := fun _ _ ↦ by ring
+        (1 / 2 : ℝ) * (Z.val i j * (if i = a ∧ j = b then 1 else 0) +
+          Z.val i j * (if j = a ∧ i = b then 1 else 0)) := fun _ _ ↦ by ring
     simp_rw [hsplit, ← Finset.mul_sum, Finset.sum_add_distrib, ha, hb]
-  rw [h1, Z.2.apply b a]
+  rw [h1, Z.property.apply b a]
   ring
 
 private lemma dual_symmSubmodule_repr {m : Type*} [Fintype m]
     (f : StrongDual ℝ (symmSubmodule m)) :
     ∃ W : Matrix m m ℝ, W.IsSymm ∧
-      ∀ Z : symmSubmodule m, f Z = ∑ i : m, ∑ j : m, W i j * Z.1 i j := by
+      ∀ Z : symmSubmodule m, f Z = ∑ i : m, ∑ j : m, W i j * Z.val i j := by
   classical
   refine ⟨Matrix.of fun i j ↦ f (symElem i j), ?_, fun Z ↦ ?_⟩
   · ext i j
@@ -220,7 +229,7 @@ private lemma dual_symmSubmodule_repr {m : Type*} [Fintype m]
       ring
     simp [Matrix.transpose_apply, hsym]
   · conv_lhs => rw [symElem_repr Z]
-    simp only [map_sum, map_smul, smul_eq_mul, Matrix.of_apply, mul_comm (Z.1 _ _)]
+    simp only [map_sum, map_smul, smul_eq_mul, Matrix.of_apply, mul_comm (Z.val _ _)]
 
 private lemma sum_sum_unit_mul {n : Type*} [Fintype n] (W Z : Matrix (n ⊕ Unit) (n ⊕ Unit) ℝ) :
     (∑ i : n ⊕ Unit, ∑ j : n ⊕ Unit, W i j * Z i j) =
@@ -294,11 +303,11 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
         A * W₁₁ + W₁₁ * Aᵀ + Matrix.vecMulVec B w₁₂ + Matrix.vecMulVec w₁₂ B = 0 := by
   set m := n ⊕ Unit
   let L_sub : symmSubmodule n → symmSubmodule m := fun P ↦
-    ⟨PaperLib.Dynamics.kypMatrix A B C 0 P.1 (2 * γ) (-1) 0,
-      PaperLib.Dynamics.kypMatrix_isSymm A B C 0 P.2 (2 * γ) (-1) 0⟩
+    ⟨PaperLib.Dynamics.kypMatrix A B C 0 P.val (2 * γ) (-1) 0,
+      PaperLib.Dynamics.kypMatrix_isSymm A B C 0 P.property (2 * γ) (-1) 0⟩
   let L_lin : symmSubmodule n →ₗ[ℝ] symmSubmodule m :=
-    { toFun := fun P ↦ ⟨PaperLib.Dynamics.kypLyapunovBlock A B P.1,
-        PaperLib.Dynamics.kypLyapunovBlock_isSymm A B P.2⟩
+    { toFun := fun P ↦ ⟨PaperLib.Dynamics.kypLyapunovBlock A B P.val,
+        PaperLib.Dynamics.kypLyapunovBlock_isSymm A B P.property⟩
       map_add' := fun P₁ P₂ ↦ by
         ext x y
         rcases x with i | ⟨⟩ <;> rcases y with j | ⟨⟩
@@ -337,7 +346,7 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
   have hdisj : Disjoint (negPosDefSet m) (Set.range L_sub) := by
     rw [Set.disjoint_left]
     rintro Z hZ ⟨P, rfl⟩
-    exact hno ⟨P.1, P.2, hZ⟩
+    exact hno ⟨P.val, P.property, hZ⟩
   obtain ⟨f, u, hf_neg, hf_range⟩ := geometric_hahn_banach_open
     (convex_negPosDefSet m) (isOpen_negPosDefSet m) hrange_conv hdisj
   obtain ⟨W, hW_symm, hf_eq⟩ := dual_symmSubmodule_repr f
@@ -359,15 +368,15 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
             Matrix.vecMulVec_apply, Matrix.one_apply, smul_eq_mul, eq_comm]
           ring⟩
       have hM_mem : M_sym ∈ negPosDefSet m := by
-        change (-(M_sym.1)).PosDef
+        change (-(M_sym.val)).PosDef
         rw [Matrix.posDef_iff_dotProduct_mulVec]
-        refine ⟨Matrix.isHermitian_iff_isSymm.mpr M_sym.2.neg, fun x hx ↦ ?_⟩
+        refine ⟨Matrix.isHermitian_iff_isSymm.mpr M_sym.property.neg, fun x hx ↦ ?_⟩
         rw [star_trivial]
         have hvv : x ⬝ᵥ (Matrix.vecMulVec v v *ᵥ x) = (x ⬝ᵥ v) ^ 2 := by
           simp only [dotProduct, mulVec, Matrix.vecMulVec_apply, sq, Finset.sum_mul,
             Finset.mul_sum]
           exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-        have hcalc : x ⬝ᵥ ((-(M_sym.1)) *ᵥ x) =
+        have hcalc : x ⬝ᵥ ((-(M_sym.val)) *ᵥ x) =
             t * ((x ⬝ᵥ v) ^ 2 + δ * (x ⬝ᵥ x)) := by
           simp only [M_sym, neg_smul, neg_neg, smul_mulVec, add_mulVec, dotProduct_smul,
             dotProduct_add, one_mulVec, smul_eq_mul, hvv]
@@ -378,7 +387,7 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
         exact mul_pos ht_pos (add_pos_of_nonneg_of_pos (sq_nonneg _) (mul_pos hδ hxx))
       have hlt_u := hf_neg M_sym hM_mem
       rw [hf_eq] at hlt_u
-      have hfM : (∑ i : m, ∑ j : m, W i j * M_sym.1 i j) = -t * S := by
+      have hfM : (∑ i : m, ∑ j : m, W i j * M_sym.val i j) = -t * S := by
         have h1 : (∑ i : m, ∑ j : m, W i j * (if i = j then (1 : ℝ) else 0)) =
             ∑ i : m, W i i := Finset.sum_congr rfl fun i _ ↦ by
           rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj.symm])
@@ -421,9 +430,9 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
       simp only [Matrix.transpose_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
         eq_comm]⟩
     have hmem : negOne ∈ negPosDefSet m := by
-      change (-(negOne.1)).PosDef
+      change (-(negOne.val)).PosDef
       rw [Matrix.posDef_iff_dotProduct_mulVec]
-      refine ⟨Matrix.isHermitian_iff_isSymm.mpr negOne.2.neg, fun x hx ↦ ?_⟩
+      refine ⟨Matrix.isHermitian_iff_isSymm.mpr negOne.property.neg, fun x hx ↦ ?_⟩
       rw [star_trivial]
       obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
       have hxx : 0 < x ⬝ᵥ x := Finset.sum_pos' (fun i _ ↦ mul_self_nonneg (x i))
@@ -431,7 +440,7 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
       simpa [negOne, smul_mulVec, dotProduct_smul] using mul_pos ht_pos hxx
     have hlt_u := hf_neg negOne hmem
     rw [hf_eq] at hlt_u
-    have hf1 : (∑ i : m, ∑ j : m, W i j * negOne.1 i j) = -t * ∑ i : m, W i i := by
+    have hf1 : (∑ i : m, ∑ j : m, W i j * negOne.val i j) = -t * ∑ i : m, W i i := by
       have h1 : (∑ i : m, ∑ j : m, W i j * (if i = j then (1 : ℝ) else 0)) =
           ∑ i : m, W i i := Finset.sum_congr rfl fun i _ ↦ by
         rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj.symm])
@@ -457,14 +466,14 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
       ext i j
       simp only [Matrix.transpose_apply, Matrix.neg_apply, Matrix.one_apply, eq_comm]⟩
     have hmem : negOne ∈ negPosDefSet m := by
-      change (-(negOne.1)).PosDef
+      change (-(negOne.val)).PosDef
       rw [Matrix.posDef_iff_dotProduct_mulVec]
-      refine ⟨Matrix.isHermitian_iff_isSymm.mpr negOne.2.neg, fun x hx ↦ ?_⟩
+      refine ⟨Matrix.isHermitian_iff_isSymm.mpr negOne.property.neg, fun x hx ↦ ?_⟩
       rw [star_trivial]
       obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hx
       have hxx : 0 < x ⬝ᵥ x := Finset.sum_pos' (fun i _ ↦ mul_self_nonneg (x i))
         ⟨i₀, Finset.mem_univ i₀, mul_self_pos.mpr hi₀⟩
-      have hmul : (-(negOne.1)) *ᵥ x = x := by simp [negOne]
+      have hmul : (-(negOne.val)) *ᵥ x = x := by simp [negOne]
       rw [hmul]
       exact hxx
     have hlt := hf_neg negOne hmem
@@ -580,22 +589,22 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
         have h0 := hf_lin_zero S₀
         rw [hf_eq] at h0
         apply hsq_zero
-        have h1 : (∑ i : m, ∑ j : m, W i j * (L_lin S₀).1 i j) =
-            ∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.1 + S₀.1 * A) i j := by
+        have h1 : (∑ i : m, ∑ j : m, W i j * (L_lin S₀).val i j) =
+            ∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.val + S₀.val * A) i j := by
           have hw12_pt : ∀ i : n, W (Sum.inl i) (Sum.inr ()) = 0 := fun i ↦
             congrFun hw₁₂_zero i
           have hw21_pt : ∀ j : n, W (Sum.inr ()) (Sum.inl j) = 0 := fun j ↦
             (entry_eq_of_isSymm hW_symm (Sum.inr ()) (Sum.inl j)).trans (hw12_pt j)
-          have hcoe : (L_lin S₀).1 = PaperLib.Dynamics.kypLyapunovBlock A B S₀.1 := rfl
+          have hcoe : (L_lin S₀).val = PaperLib.Dynamics.kypLyapunovBlock A B S₀.val := rfl
           rw [hcoe, sum_sum_unit_mul]
           simp only [PaperLib.Dynamics.kypLyapunovBlock_inl_inl,
             PaperLib.Dynamics.kypLyapunovBlock_inl_inr,
             PaperLib.Dynamics.kypLyapunovBlock_inr_inl, PaperLib.Dynamics.kypLyapunovBlock_inr_inr,
               hw12_pt,
             hw21_pt, zero_mul, mul_zero, add_zero, Finset.sum_const_zero, W₁₁, Matrix.of_apply]
-        have h2 : (∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.1 + S₀.1 * A) i j) =
-            ∑ i : n, ∑ j : n, (S₀.1 i j) ^ 2 := by
-          rw [sum_mul_lyapunov A W₁₁ S₀.1]
+        have h2 : (∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.val + S₀.val * A) i j) =
+            ∑ i : n, ∑ j : n, (S₀.val i j) ^ 2 := by
+          rw [sum_mul_lyapunov A W₁₁ S₀.val]
           exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
             simp [S₀, sq]
         rwa [h1, h2] at h0
@@ -610,13 +619,13 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
       · exact hw0.symm
     · exact hw_pos
   · rw [hf_eq] at hf_zero_nonneg
-    have hval : (∑ i : m, ∑ j : m, W i j * (L_sub 0).1 i j) =
+    have hval : (∑ i : m, ∑ j : m, W i j * (L_sub 0).val i j) =
         2 * dotProduct C w₁₂ - 2 * γ * w₂₂ := by
       have hsym : (∑ i : n, W (Sum.inl i) (Sum.inr ()) * C i) =
           ∑ j : n, W (Sum.inr ()) (Sum.inl j) * C j :=
         Finset.sum_congr rfl fun i _ ↦ by
           rw [entry_eq_of_isSymm hW_symm (Sum.inl i) (Sum.inr ())]
-      have hcoe : (L_sub 0).1 =
+      have hcoe : (L_sub 0).val =
         PaperLib.Dynamics.kypMatrix A B C 0 (0 : Matrix n n ℝ) (2 * γ) (-1) 0 :=
         rfl
       rw [hcoe, sum_sum_unit_mul]
@@ -637,15 +646,15 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
     have h0 := hf_lin_zero S₀
     rw [hf_eq] at h0
     apply hsq_zero
-    have h1 : (∑ i : m, ∑ j : m, W i j * (L_lin S₀).1 i j) =
-        (∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.1 + S₀.1 * A) i j) +
-          2 * ∑ i : n, w₁₂ i * (S₀.1 *ᵥ B) i := by
-      have hsym : (∑ i : n, W (Sum.inl i) (Sum.inr ()) * (S₀.1 *ᵥ B) i) =
-          ∑ j : n, W (Sum.inr ()) (Sum.inl j) * (B ᵥ* S₀.1) j :=
+    have h1 : (∑ i : m, ∑ j : m, W i j * (L_lin S₀).val i j) =
+        (∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.val + S₀.val * A) i j) +
+          2 * ∑ i : n, w₁₂ i * (S₀.val *ᵥ B) i := by
+      have hsym : (∑ i : n, W (Sum.inl i) (Sum.inr ()) * (S₀.val *ᵥ B) i) =
+          ∑ j : n, W (Sum.inr ()) (Sum.inl j) * (B ᵥ* S₀.val) j :=
         Finset.sum_congr rfl fun i _ ↦ by
           rw [entry_eq_of_isSymm hW_symm (Sum.inl i) (Sum.inr ()),
-            ← Matrix.mulVec_transpose, S₀.2.eq]
-      have hcoe : (L_lin S₀).1 = PaperLib.Dynamics.kypLyapunovBlock A B S₀.1 := rfl
+            ← Matrix.mulVec_transpose, S₀.property.eq]
+      have hcoe : (L_lin S₀).val = PaperLib.Dynamics.kypLyapunovBlock A B S₀.val := rfl
       rw [hcoe, sum_sum_unit_mul]
       simp only [PaperLib.Dynamics.kypLyapunovBlock_inl_inl,
         PaperLib.Dynamics.kypLyapunovBlock_inl_inr,
@@ -654,26 +663,26 @@ private lemma hahn_banach_kyp_dual {n : Type*} [Fintype n] [DecidableEq n]
       rw [← hsym]
       simp only [W₁₁, w₁₂, Matrix.of_apply]
       ring
-    have h2 : (∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.1 + S₀.1 * A) i j) +
-        2 * ∑ i : n, w₁₂ i * (S₀.1 *ᵥ B) i = ∑ i : n, ∑ j : n, (S₀.1 i j) ^ 2 := by
-      have hvec : 2 * ∑ i : n, w₁₂ i * (S₀.1 *ᵥ B) i =
+    have h2 : (∑ i : n, ∑ j : n, W₁₁ i j * (Aᵀ * S₀.val + S₀.val * A) i j) +
+        2 * ∑ i : n, w₁₂ i * (S₀.val *ᵥ B) i = ∑ i : n, ∑ j : n, (S₀.val i j) ^ 2 := by
+      have hvec : 2 * ∑ i : n, w₁₂ i * (S₀.val *ᵥ B) i =
           ∑ i : n, ∑ j : n, (Matrix.vecMulVec B w₁₂ + Matrix.vecMulVec w₁₂ B) i j *
-            S₀.1 i j := by
+            S₀.val i j := by
         simp only [Matrix.add_apply, Matrix.vecMulVec_apply, add_mul, Finset.sum_add_distrib]
-        have hs1 : (∑ i : n, ∑ j : n, B i * w₁₂ j * S₀.1 i j) =
-            ∑ i : n, w₁₂ i * (S₀.1 *ᵥ B) i := by
+        have hs1 : (∑ i : n, ∑ j : n, B i * w₁₂ j * S₀.val i j) =
+            ∑ i : n, w₁₂ i * (S₀.val *ᵥ B) i := by
           rw [Finset.sum_comm]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           simp only [mulVec, dotProduct, Finset.mul_sum]
           exact Finset.sum_congr rfl fun i _ ↦ by
-            rw [entry_eq_of_isSymm S₀.2 i j]; ring
-        have hs2 : (∑ i : n, ∑ j : n, w₁₂ i * B j * S₀.1 i j) =
-            ∑ i : n, w₁₂ i * (S₀.1 *ᵥ B) i := by
+            rw [entry_eq_of_isSymm S₀.property i j]; ring
+        have hs2 : (∑ i : n, ∑ j : n, w₁₂ i * B j * S₀.val i j) =
+            ∑ i : n, w₁₂ i * (S₀.val *ᵥ B) i := by
           refine Finset.sum_congr rfl fun i _ ↦ ?_
           simp only [mulVec, dotProduct, Finset.mul_sum]
           exact Finset.sum_congr rfl fun j _ ↦ by ring
         rw [hs1, hs2, two_mul]
-      rw [sum_mul_lyapunov A W₁₁ S₀.1, hvec]
+      rw [sum_mul_lyapunov A W₁₁ S₀.val, hvec]
       simp_rw [← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [S₀, Matrix.add_apply, sq]

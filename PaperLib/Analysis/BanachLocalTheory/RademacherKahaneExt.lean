@@ -59,6 +59,12 @@ norm secant-slope monotonicity, and the Rademacher contraction principle) and de
   `BanachLocalTheory.tendsto_steinhausDiscreteMoment`,
   `BanachLocalTheory.rademacherMoment_equiv_integral_circle`: Riemann-sum convergence on
   `Fin n → Circle` and continuous Steinhaus--Rademacher equivalence.
+
+## References
+
+* Nicolás Caro-Montoya, Daniel Núñez-Alarcón, Diana Serrano-Rodríguez, *The sharp constants in
+  the real anisotropic Littlewood's $\boldsymbol{4 / 3}$ inequality and applications*,
+  arXiv:2407.06804 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,29 +209,31 @@ theorem steinhausDiscreteAvg_two {ι E : Type*} [Fintype ι] [DecidableEq ι]
   rw [← steinhausDiscreteMoment_one, steinhausDiscreteMoment_two]
 
 private def halfStepEquiv (m : ℕ) (hm : 1 ≤ m) : Fin (2 * m) ≃ Fin (2 * m) where
-  toFun k := ⟨(k.1 + m) % (2 * m), Nat.mod_lt _ (by omega)⟩
-  invFun k := ⟨(k.1 + m) % (2 * m), Nat.mod_lt _ (by omega)⟩
+  toFun k := ⟨(k.val + m) % (2 * m), Nat.mod_lt _ (by omega)⟩
+  invFun k := ⟨(k.val + m) % (2 * m), Nat.mod_lt _ (by omega)⟩
   left_inv k := Fin.ext (by
-    dsimp only; rw [Nat.mod_add_mod, add_assoc, ← two_mul, Nat.add_mod_right, Nat.mod_eq_of_lt k.2])
+    dsimp only; rw [Nat.mod_add_mod, add_assoc, ← two_mul, Nat.add_mod_right, Nat.mod_eq_of_lt
+        k.isLt])
   right_inv k := Fin.ext (by
-    dsimp only; rw [Nat.mod_add_mod, add_assoc, ← two_mul, Nat.add_mod_right, Nat.mod_eq_of_lt k.2])
+    dsimp only; rw [Nat.mod_add_mod, add_assoc, ← two_mul, Nat.add_mod_right, Nat.mod_eq_of_lt
+        k.isLt])
 
 private lemma circleExp_halfStep (m : ℕ) (hm : 1 ≤ m) (k : Fin (2 * m)) :
     (Circle.exp (2 * Real.pi * (halfStepEquiv m hm k : ℝ) / (2 * m : ℕ)) : ℂ) =
       -(Circle.exp (2 * Real.pi * (k : ℝ) / (2 * m : ℕ)) : ℂ) := by
   rw [Circle.coe_exp, Circle.coe_exp]
   have hm_ne : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  by_cases hk : k.1 < m
+  by_cases hk : k.val < m
   · have harg : 2 * Real.pi * ((halfStepEquiv m hm k : ℕ) : ℝ) / (2 * m : ℕ) =
         2 * Real.pi * (k : ℝ) / (2 * m : ℕ) + Real.pi := by
-      have hval : (halfStepEquiv m hm k : ℕ) = k.1 + m := Nat.mod_eq_of_lt (by omega)
+      have hval : (halfStepEquiv m hm k : ℕ) = k.val + m := Nat.mod_eq_of_lt (by omega)
       rw [hval]; push_cast; field_simp [hm_ne]
     rw [harg]; push_cast; rw [add_mul, Complex.exp_add, Complex.exp_pi_mul_I, mul_neg_one]
-  · have hkm : m ≤ k.1 := Nat.le_of_not_lt hk
-    have hk2 : k.1 < 2 * m := k.2
-    have hval : (halfStepEquiv m hm k : ℕ) = k.1 - m := by
-      have : k.1 + m = 2 * m + (k.1 - m) := by omega
-      change (k.1 + m) % (2 * m) = k.1 - m
+  · have hkm : m ≤ k.val := Nat.le_of_not_lt hk
+    have hk2 : k.val < 2 * m := k.isLt
+    have hval : (halfStepEquiv m hm k : ℕ) = k.val - m := by
+      have : k.val + m = 2 * m + (k.val - m) := by omega
+      change (k.val + m) % (2 * m) = k.val - m
       rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
     have harg : 2 * Real.pi * ((halfStepEquiv m hm k : ℕ) : ℝ) / (2 * m : ℕ) =
         2 * Real.pi * (k : ℝ) / (2 * m : ℕ) - Real.pi := by
@@ -233,29 +241,29 @@ private lemma circleExp_halfStep (m : ℕ) (hm : 1 ≤ m) (k : Fin (2 * m)) :
     rw [harg]; push_cast; rw [sub_mul, Complex.exp_sub, Complex.exp_pi_mul_I, div_neg, div_one]
 
 private def negStepEquiv (M : ℕ) (hM : 0 < M) : Fin M ≃ Fin M where
-  toFun k := ⟨(M - k.1) % M, Nat.mod_lt _ hM⟩
-  invFun k := ⟨(M - k.1) % M, Nat.mod_lt _ hM⟩
+  toFun k := ⟨(M - k.val) % M, Nat.mod_lt _ hM⟩
+  invFun k := ⟨(M - k.val) % M, Nat.mod_lt _ hM⟩
   left_inv k := Fin.ext (by
-    dsimp only; rcases Nat.eq_zero_or_pos k.1 with hk | hk
+    dsimp only; rcases Nat.eq_zero_or_pos k.val with hk | hk
     · simp [hk]
-    · rw [Nat.mod_eq_of_lt (by omega : M - k.1 < M), Nat.mod_eq_of_lt (by omega)]; omega)
+    · rw [Nat.mod_eq_of_lt (by omega : M - k.val < M), Nat.mod_eq_of_lt (by omega)]; omega)
   right_inv k := Fin.ext (by
-    dsimp only; rcases Nat.eq_zero_or_pos k.1 with hk | hk
+    dsimp only; rcases Nat.eq_zero_or_pos k.val with hk | hk
     · simp [hk]
-    · rw [Nat.mod_eq_of_lt (by omega : M - k.1 < M), Nat.mod_eq_of_lt (by omega)]; omega)
+    · rw [Nat.mod_eq_of_lt (by omega : M - k.val < M), Nat.mod_eq_of_lt (by omega)]; omega)
 
 private lemma circleExp_negStep (M : ℕ) (hM : 0 < M) (k : Fin M) :
     (Circle.exp (2 * Real.pi * (negStepEquiv M hM k : ℝ) / M) : ℂ) =
       (Circle.exp (2 * Real.pi * (k : ℝ) / M) : ℂ)⁻¹ := by
   rw [Circle.coe_exp, Circle.coe_exp, ← Complex.exp_neg]
-  rcases Nat.eq_zero_or_pos k.1 with hk | hk
+  rcases Nat.eq_zero_or_pos k.val with hk | hk
   · have h0 : (negStepEquiv M hM k : ℕ) = 0 := by simp [negStepEquiv, hk]
     simp [hk, h0]
-  · have hval : (negStepEquiv M hM k : ℕ) = M - k.1 := Nat.mod_eq_of_lt (by omega)
+  · have hval : (negStepEquiv M hM k : ℕ) = M - k.val := Nat.mod_eq_of_lt (by omega)
     have hM_ne : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hM.ne'
     have harg : 2 * Real.pi * ((negStepEquiv M hM k : ℕ) : ℝ) / M =
         2 * Real.pi - 2 * Real.pi * (k : ℝ) / M := by
-      rw [hval, Nat.cast_sub k.2.le]; field_simp [hM_ne]
+      rw [hval, Nat.cast_sub k.isLt.le]; field_simp [hM_ne]
     rw [harg]; push_cast
     rw [sub_mul, Complex.exp_sub, Complex.exp_two_pi_mul_I, one_div, ← Complex.exp_neg]
 
@@ -283,24 +291,24 @@ private lemma expect_abs_cos_two_mul_ge (m : ℕ) (hm : 1 ≤ m) :
         have hlt := Real.strictAntiOn_cos (Set.left_mem_Icc.2 Real.pi_pos.le) ⟨hpos.le, hle⟩ hpos
         linarith [Real.cos_zero]
       have hpow : ζ ^ (2 * m) = 1 := by
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         have hm_ne : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
         have hexp : ((2 * m : ℕ) : ℂ) * (((2 * Real.pi / (m : ℝ) : ℝ) : ℂ) * Complex.I) =
             ((2 : ℕ) : ℂ) * (2 * Real.pi * Complex.I) := by
           push_cast; field_simp [hm_ne]
-        rw [hexp, Complex.exp_nat_mul, Complex.exp_two_pi_mul_I, one_pow]
+        rw [hexp, Complex.exp_natCast_mul, Complex.exp_two_pi_mul_I, one_pow]
       have hsum_zero : ∑ k ∈ range (2 * m), ζ ^ k = 0 := by
         have hg := geom_sum_mul ζ (2 * m)
         rw [hpow, sub_self] at hg
         exact (mul_eq_zero.1 hg).resolve_right (sub_ne_zero.2 hζ_ne)
-      have hre_sum : ∑ k : Fin (2 * m), (ζ ^ k.1).re = 0 := by
+      have hre_sum : ∑ k : Fin (2 * m), (ζ ^ k.val).re = 0 := by
         rw [Fin.sum_univ_eq_sum_range (fun k ↦ (ζ ^ k).re), ← Complex.re_sum, hsum_zero,
           Complex.zero_re]
       rw [← hre_sum]
       refine sum_congr rfl fun k _ ↦ ?_
-      rw [← Complex.exp_nat_mul]
-      have harg : (k.1 : ℂ) * (((2 * Real.pi / (m : ℝ) : ℝ) : ℂ) * Complex.I) =
-          ((2 * (2 * Real.pi * (k.1 : ℝ) / (2 * m : ℕ)) : ℝ) : ℂ) * Complex.I := by
+      rw [← Complex.exp_natCast_mul]
+      have harg : (k.val : ℂ) * (((2 * Real.pi / (m : ℝ) : ℝ) : ℂ) * Complex.I) =
+          ((2 * (2 * Real.pi * (k.val : ℝ) / (2 * m : ℕ)) : ℝ) : ℂ) * Complex.I := by
         push_cast; ring
       rw [harg, Complex.exp_ofReal_mul_I_re]
     have hexp_sq : 𝔼 k : Fin (2 * m), Real.cos (2 * Real.pi * (k : ℝ) / (2 * m : ℕ)) ^ 2 =
@@ -319,7 +327,7 @@ private lemma expect_coord_eq {ι M : Type*} [Fintype ι] [DecidableEq ι] [Fint
     (i₀ : ι) (f : M → ℝ) :
     𝔼 k : ι → M, f (k i₀) = 𝔼 m : M, f m := by
   let e : (ι → M) ≃ M × ({i : ι // i ≠ i₀} → M) :=
-    { toFun := fun k ↦ (k i₀, fun j ↦ k j.1)
+    { toFun := fun k ↦ (k i₀, fun j ↦ k j.val)
       invFun := fun p i ↦ if h : i = i₀ then p.1 else p.2 ⟨i, h⟩
       left_inv := fun k ↦ funext fun i ↦ by by_cases h : i = i₀ <;> simp [h]
       right_inv := fun ⟨m, g⟩ ↦ Prod.ext (by simp) (funext fun ⟨j, hj⟩ ↦ by simp [hj]) }
@@ -1118,16 +1126,16 @@ end LatalaOleszkiewiczRange
 section RootsOfUnityBilinearDiscretization
 
 private def finAddEquiv {M : ℕ} (hM : 0 < M) (r : Fin M) : Fin M ≃ Fin M where
-  toFun k := ⟨(k.1 + r.1) % M, Nat.mod_lt _ hM⟩
-  invFun k := ⟨(k.1 + (M - r.1)) % M, Nat.mod_lt _ hM⟩
+  toFun k := ⟨(k.val + r.val) % M, Nat.mod_lt _ hM⟩
+  invFun k := ⟨(k.val + (M - r.val)) % M, Nat.mod_lt _ hM⟩
   left_inv k := Fin.ext (by
     dsimp only
-    rw [Nat.mod_add_mod, add_assoc, Nat.add_sub_of_le r.2.le, Nat.add_mod_right,
-      Nat.mod_eq_of_lt k.2])
+    rw [Nat.mod_add_mod, add_assoc, Nat.add_sub_of_le r.isLt.le, Nat.add_mod_right,
+      Nat.mod_eq_of_lt k.isLt])
   right_inv k := Fin.ext (by
     dsimp only
-    rw [Nat.mod_add_mod, add_assoc, Nat.sub_add_cancel r.2.le, Nat.add_mod_right,
-      Nat.mod_eq_of_lt k.2])
+    rw [Nat.mod_add_mod, add_assoc, Nat.sub_add_cancel r.isLt.le, Nat.add_mod_right,
+      Nat.mod_eq_of_lt k.isLt])
 
 private lemma circleExp_finAddEquiv {M : ℕ} (hM : 0 < M) (r k : Fin M) :
     (Circle.exp (2 * Real.pi * (k : ℝ) / M) : ℂ) *
@@ -1136,15 +1144,15 @@ private lemma circleExp_finAddEquiv {M : ℕ} (hM : 0 < M) (r k : Fin M) :
   rw [← Circle.coe_mul, ← Circle.exp_add]
   congr 1
   have hM_ne : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hM.ne'
-  by_cases hlt : k.1 + r.1 < M
-  · have hval : (finAddEquiv hM r k : ℕ) = k.1 + r.1 := Nat.mod_eq_of_lt hlt
+  by_cases hlt : k.val + r.val < M
+  · have hval : (finAddEquiv hM r k : ℕ) = k.val + r.val := Nat.mod_eq_of_lt hlt
     congr 1; rw [hval, Nat.cast_add]; ring
-  · have hge : M ≤ k.1 + r.1 := le_of_not_gt hlt
-    have hval : (finAddEquiv hM r k : ℕ) = k.1 + r.1 - M := by
-      change (k.1 + r.1) % M = k.1 + r.1 - M
-      calc (k.1 + r.1) % M = (M + (k.1 + r.1 - M)) % M := by rw [Nat.add_sub_of_le hge]
-        _ = (k.1 + r.1 - M) % M := Nat.add_mod_left _ _
-        _ = k.1 + r.1 - M := Nat.mod_eq_of_lt (by omega)
+  · have hge : M ≤ k.val + r.val := le_of_not_gt hlt
+    have hval : (finAddEquiv hM r k : ℕ) = k.val + r.val - M := by
+      change (k.val + r.val) % M = k.val + r.val - M
+      calc (k.val + r.val) % M = (M + (k.val + r.val - M)) % M := by rw [Nat.add_sub_of_le hge]
+        _ = (k.val + r.val - M) % M := Nat.add_mod_left _ _
+        _ = k.val + r.val - M := Nat.mod_eq_of_lt (by omega)
     have harg : 2 * Real.pi * (k : ℝ) / M + 2 * Real.pi * (r : ℝ) / M =
         2 * Real.pi * ((finAddEquiv hM r k : ℕ) : ℝ) / M + 2 * Real.pi := by
       rw [hval, Nat.cast_sub hge, Nat.cast_add]; field_simp [hM_ne]; ring
@@ -1183,7 +1191,7 @@ private lemma sum_circleExp_rootsOfUnity_eq_zero {M : ℕ} (hM : 2 ≤ M) :
       Real.cos_zero]
   have hpow : ζ ^ M = 1 := by
     dsimp [ζ]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hM_ne : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM_pos.ne'
     have hexp : (M : ℂ) * (((2 * Real.pi / (M : ℝ) : ℝ) : ℂ) * Complex.I) =
         2 * Real.pi * Complex.I := by push_cast; field_simp [hM_ne]
@@ -1191,7 +1199,7 @@ private lemma sum_circleExp_rootsOfUnity_eq_zero {M : ℕ} (hM : 2 ≤ M) :
   have hsum_zero : ∑ j ∈ range M, ζ ^ j = 0 :=
     (mul_eq_zero.1 (by simpa [hpow] using geom_sum_mul ζ M)).resolve_right (sub_ne_zero.2 hζ_ne)
   have hterm (j : ℕ) : (Circle.exp (2 * Real.pi * (j : ℝ) / M) : ℂ) = ζ ^ j := by
-    rw [Circle.coe_exp]; dsimp [ζ]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    rw [Circle.coe_exp]; dsimp [ζ]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   simp_rw [hterm, Fin.sum_univ_eq_sum_range (fun j ↦ ζ ^ j), hsum_zero]
 
 private lemma cos_pi_div_mul_mem_convexHull_rootsOfUnity {M : ℕ} (hM : 3 ≤ M) {u : ℂ}

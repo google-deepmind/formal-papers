@@ -15,6 +15,11 @@ This module establishes the invariance of `C.Realization` under strict combinato
   `StrictIso.toOneSkeletonHomeomorph`, `StrictIso.toRealizationHomeomorph`.
 - `TauCeti.PolygonalComplex.rotateFace`,
   `TauCeti.PolygonalComplex.rotateFaceRealizationHomeomorph`.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -31,7 +36,7 @@ namespace TauCeti.PolygonalComplex
 section IsoSection
 
 private lemma side_congr {C : PolygonalComplex.{0, 0, 0}} {f₁ f₂ : C.Face} (hf : f₁ = f₂)
-    (k₁ : Fin (C.sides f₁)) (k₂ : Fin (C.sides f₂)) (hk : k₁.1 = k₂.1) :
+    (k₁ : Fin (C.sides f₁)) (k₂ : Fin (C.sides f₂)) (hk : k₁.val = k₂.val) :
     C.side f₁ k₁ = C.side f₂ k₂ := by
   subst hf; exact congrArg (C.side f₁) (Fin.ext hk)
 
@@ -53,7 +58,7 @@ structure StrictIso (C₁ C₂ : PolygonalComplex.{0, 0, 0}) where
   sides_mapF : ∀ f, C₂.sides (mapF f) = C₁.sides f
   /-- Compatibility with face boundaries. -/
   side_mapF : ∀ (f : C₁.Face) (k : Fin (C₁.sides f)),
-    mapE (C₁.side f k) = C₂.side (mapF f) ⟨k.1, (sides_mapF f).symm ▸ k.2⟩
+    mapE (C₁.side f k) = C₂.side (mapF f) ⟨k.val, (sides_mapF f).symm ▸ k.isLt⟩
 
 namespace StrictIso
 
@@ -84,8 +89,8 @@ def symm {C₁ C₂ : PolygonalComplex.{0, 0, 0}} (e : StrictIso C₁ C₂) : St
     apply e.mapE.injective
     rw [e.mapE.apply_symm_apply]
     have hside := e.side_mapF (e.mapF.symm f)
-      ⟨k.1, ((e.sides_mapF (e.mapF.symm f)).symm.trans
-        (congrArg C₂.sides (e.mapF.apply_symm_apply f))).symm ▸ k.2⟩
+      ⟨k.val, ((e.sides_mapF (e.mapF.symm f)).symm.trans
+        (congrArg C₂.sides (e.mapF.apply_symm_apply f))).symm ▸ k.isLt⟩
     refine (side_congr (e.mapF.apply_symm_apply f).symm k _ rfl).trans hside.symm
 
 /-- Composition of strict isomorphisms `e₁ : StrictIso C₁ C₂` and `e₂ : StrictIso C₂ C₃`. -/
@@ -252,31 +257,31 @@ section RotateFace
   sides_pos := C.sides_pos
   side f i :=
     if f = f₀ then
-      C.side f ⟨(i.1 + r) % C.sides f, Nat.mod_lt _ (C.sides_pos f)⟩
+      C.side f ⟨(i.val + r) % C.sides f, Nat.mod_lt _ (C.sides_pos f)⟩
     else
       C.side f i
   tgt_side f i := by
     split_ifs with hf
     · subst hf
       have hn : 0 < C.sides f := C.sides_pos f
-      let j : Fin (C.sides f) := ⟨(i.1 + r) % C.sides f, Nat.mod_lt _ hn⟩
+      let j : Fin (C.sides f) := ⟨(i.val + r) % C.sides f, Nat.mod_lt _ hn⟩
       have hadj := C.tgt_side f j
       have hrot : finRotate (C.sides f) j =
-          ⟨((finRotate (C.sides f) i).1 + r) % C.sides f, Nat.mod_lt _ hn⟩ := by
+          ⟨((finRotate (C.sides f) i).val + r) % C.sides f, Nat.mod_lt _ hn⟩ := by
         apply Fin.ext
-        have hval : ∀ {n : ℕ} (k : Fin n), (finRotate n k).1 = (k.1 + 1) % n := by
+        have hval : ∀ {n : ℕ} (k : Fin n), (finRotate n k).val = (k.val + 1) % n := by
           intro n k
           rcases n with _ | m
           · exact k.elim0
-          · have hk : k.1 < m + 1 := k.2
-            by_cases h1 : k.1 + 1 < m + 1
+          · have hk : k.val < m + 1 := k.isLt
+            by_cases h1 : k.val + 1 < m + 1
             · rw [finRotate_of_lt (by omega), Nat.mod_eq_of_lt h1]
             · have hkm : k = Fin.last m := Fin.ext (by dsimp [Fin.last]; omega)
               subst hkm; simp
         rw [hval, hval]
         dsimp only [j]
-        rw [Nat.add_mod ((i.1 + r) % C.sides f), Nat.mod_mod, ← Nat.add_mod,
-          Nat.add_mod ((i.1 + 1) % C.sides f), Nat.mod_mod, ← Nat.add_mod,
+        rw [Nat.add_mod ((i.val + r) % C.sides f), Nat.mod_mod, ← Nat.add_mod,
+          Nat.add_mod ((i.val + 1) % C.sides f), Nat.mod_mod, ← Nat.add_mod,
           Nat.add_right_comm]
       rw [hrot] at hadj
       exact hadj
@@ -300,7 +305,7 @@ theorem rotateFace_sides (C : PolygonalComplex.{0, 0, 0}) [DecidableEq C.Face] (
 theorem rotateFace_side_eq (C : PolygonalComplex.{0, 0, 0}) [DecidableEq C.Face] (f₀ : C.Face)
     (r : ℕ) (i : Fin (C.sides f₀)) :
     (C.rotateFace f₀ r).side f₀ i =
-      C.side f₀ ⟨(i.1 + r) % C.sides f₀, Nat.mod_lt _ (C.sides_pos f₀)⟩ :=
+      C.side f₀ ⟨(i.val + r) % C.sides f₀, Nat.mod_lt _ (C.sides_pos f₀)⟩ :=
   ite_eq_left rfl
 
 theorem rotateFace_side_ne (C : PolygonalComplex.{0, 0, 0}) [DecidableEq C.Face] {f₀ f : C.Face}
@@ -405,7 +410,7 @@ private lemma rotateFaceToSkel_faceBoundaryPath_eq (C : PolygonalComplex.{0, 0, 
     · exact Or.inl hk0
     · right
       exact le_trans (Nat.cast_le.mpr (min_le_left _ _))
-        (Nat.floor_le (mul_nonneg t.2.1 hn_real.le))
+        (Nat.floor_le (mul_nonneg t.property.1 hn_real.le))
   have hhi : (t : ℝ) * (n : ℝ) ≤ (k : ℝ) + 1 := by
     by_cases hmin : Nat.floor ((t : ℝ) * (n : ℝ)) ≤ n - 1
     · have hk_eq : k = Nat.floor ((t : ℝ) * (n : ℝ)) := min_eq_left hmin
@@ -413,7 +418,7 @@ private lemma rotateFaceToSkel_faceBoundaryPath_eq (C : PolygonalComplex.{0, 0, 
       exact (Nat.lt_floor_add_one ((t : ℝ) * (n : ℝ))).le
     · have hk_eq : k = n - 1 := min_eq_right (le_of_not_ge hmin)
       rw [hk_eq, show ((n - 1 : ℕ) : ℝ) + 1 = (n : ℝ) by exact_mod_cast (by omega : n - 1 + 1 = n)]
-      nlinarith [t.2.2]
+      nlinarith [t.property.2]
   have hL := (C.rotateFace f₀ r).faceBoundaryPath_subinterval_eq f₀ k hk_lt t hlo hhi
   let j : ℕ := (k + r) % n
   let q : ℕ := (k + r) / n
@@ -423,7 +428,7 @@ private lemma rotateFaceToSkel_faceBoundaryPath_eq (C : PolygonalComplex.{0, 0, 
   let u : ℝ := (t : ℝ) * (n : ℝ) - (k : ℝ)
   have hu0 : 0 ≤ u := by
     rcases hlo with hk0 | hk_le
-    · dsimp only [u]; rw [hk0, Nat.cast_zero, sub_zero]; exact mul_nonneg t.2.1 hn_real.le
+    · dsimp only [u]; rw [hk0, Nat.cast_zero, sub_zero]; exact mul_nonneg t.property.1 hn_real.le
     · linarith
   have hu1 : u ≤ 1 := by dsimp only [u]; linarith
   let t' : I := ⟨((j : ℝ) + u) / (n : ℝ),

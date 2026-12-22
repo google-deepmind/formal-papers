@@ -83,6 +83,8 @@ highest-weight modules `A11Irred` of $\widehat{A}(1,1)$:
 - V. G. Kac, *Infinite-Dimensional Lie Algebras*, 3rd ed., Cambridge Univ. Press, 1990,
   Prop. 10.6; V. G. Kac, M. Wakimoto, *Integrable highest weight modules over affine superalgebras
   and Appell's function*, Commun. Math. Phys. 215 (2001), 631--682, §2.
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -385,7 +387,7 @@ theorem appellA11Phi_self_sub_tau_eq_zero (m : ℝ) (τ w t : ℂ) :
   · have hden : (1 - E⁻¹) ^ 2 = (1 - E) ^ 2 / E ^ 2 := by
       field_simp [hE0]
       ring
-    rw [hden, div_div_eq_mul_div, ← Complex.exp_nat_mul]
+    rw [hden, div_div_eq_mul_div, ← exp_natCast_mul]
     congr 1
     rw [← Complex.exp_add]
     congr 1; push_cast; ring
@@ -673,15 +675,14 @@ theorem exists_not_integrable_char_outside_weylKacCone :
 
 /-- **Gorelik--Kac / Kac--Wakimoto Integrable Character Formula for $\widehat{A}(1,1)$ (`M = 1`).**
 For any positive integer `0 < m`, integer `m₂ ≤ m`, `(τ, z₁, z₂) ∈ InWeylKacCone τ z₁ z₂`,
-`t : ℂ`, and `sign : Bool`, the $M = 1$ integer-level relatively integrable atypical
+`t: ℂ`, and `sign: Bool`, the $M = 1$ integer-level relatively integrable atypical
 $\widehat{A}(1,1)$-module $L(\Lambda^{[K(m), m_2]}; 0)$ has `(±)` character multiplied by the
 rank-2 $\widehat{\mathfrak{psl}}(2\mid 2)$ Weyl--Kac denominator `a11Denom` ($\eta(\tau)^4$) given
 by $(-1)^{m_2 + 1} \Phi^{(A(1|1))[m, m_2 + 1]}(\tau, z_1 + 1/2, z_2 + 1/2, t)$ for `sign = true`
 (`(+)`) and $\Phi^{(A(1|1))[m, m_2 + 1]}(\tau, z_1, z_2, t)$ for `sign = false` (`(-)`).
 
 Citations: M. Gorelik, V. G. Kac, *Japan. J. Math.* 10 (2015), 135--235, Thm. 1.1 & §§10--13;
-V. G. Kac, M. Wakimoto, *Transform. Groups* 19 (2014), 387--455, §§7--8
-(`\label{thm:a11-kac-wakimoto-admissible-char}`). -/
+V. G. Kac, M. Wakimoto, *Transform. Groups* 19 (2014), 387--455, §§7--8. -/
 megatheorem kac_wakimoto_a11_admissible_character
     (m m₂ : ℕ) (hm : 0 < m) (hm₂ : m₂ ≤ m)
     {τ z₁ z₂ : ℂ} (hcone : InWeylKacCone τ z₁ z₂) (t : ℂ) (sign : Bool) :
@@ -696,11 +697,10 @@ megatheorem kac_wakimoto_a11_admissible_character
 /-- **Kac--Wakimoto Principal Admissible Character Conjecture for $\widehat{A}(1,1)$ (`M ≥ 1`).**
 Conjectural extension of `kac_wakimoto_a11_admissible_character` to all principal admissible
 $\widehat{A}(1,1)$-modules $L(\Lambda^{(M)[K(m), m_2](\mathrm{tp})}_{k_1, k_2}; 0)$ across all
-four types `tp : AdmissibleType`, positive integers `0 < M` and `0 < m` with `Nat.Coprime M m`,
+four types `tp: AdmissibleType`, positive integers `0 < M` and `0 < m` with `Nat.Coprime M m`,
 `m₂ ≤ m`, `(k₁, k₂)` in `tp.paramRange M k₁ k₂`, and `(τ, z₁, z₂) ∈ InWeylKacCone τ z₁ z₂`.
 See V. G. Kac, M. Wakimoto, *Transform. Groups* 19 (2014), 387--455, §§7--8; *Adv. Math.* 300
-(2016), 17--70; *Trans. Moscow Math. Soc.* 78 (2017), 9--74, §8
-(`\label{def:a11-kac-wakimoto-admissible-conj}`). -/
+(2016), 17--70; *Trans. Moscow Math. Soc.* 78 (2017), 9--74, §8. -/
 def KacWakimotoA11AdmissibleConjecture : Prop :=
   ∀ (tp : AdmissibleType) {M : ℕ} (m m₂ : ℕ) (k₁ k₂ : ℤ),
     0 < M → 0 < m → Nat.Coprime M m → m₂ ≤ m → tp.paramRange M k₁ k₂ →
@@ -812,7 +812,7 @@ private lemma summable_finsupp_prod_pow {ι : Type*} {ρ : ι → ℝ}
     (fun f ↦ Finset.prod_nonneg fun i _ ↦ pow_nonneg (hρ0 i) _) fun T ↦ ?_
   let I₀ : Finset ι := T.biUnion Finsupp.support
   let M : ℕ := T.sup fun f ↦ I₀.sup f
-  let restr : (ι →₀ ℕ) → (I₀ → ℕ) := fun f i ↦ f i.1
+  let restr : (ι →₀ ℕ) → (I₀ → ℕ) := fun f i ↦ f i.val
   have hinj : Set.InjOn restr (T : Set (ι →₀ ℕ)) := fun f hf g hg hfg ↦ by
     ext i
     by_cases hi : i ∈ I₀
@@ -824,43 +824,44 @@ private lemma summable_finsupp_prod_pow {ι : Type*} {ρ : ι → ℝ}
       rw [hf0, hg0]
   have hmem_pi : ∀ f ∈ T, restr f ∈ Fintype.piFinset fun _ : I₀ ↦ Finset.range (M + 1) :=
     fun f hf ↦ Fintype.mem_piFinset.mpr fun i ↦ Finset.mem_range.mpr <| Nat.lt_succ_of_le <| by
-      have h1 : f i.1 ≤ I₀.sup f := Finset.le_sup (f := f) i.2
+      have h1 : f i.val ≤ I₀.sup f := Finset.le_sup (f := f) i.property
       have h2 : I₀.sup f ≤ M := Finset.le_sup (f := fun g : ι →₀ ℕ ↦ I₀.sup g) hf
       exact h1.trans h2
-  have hprod_eq : ∀ f ∈ T, f.prod (fun i m ↦ ρ i ^ m) = ∏ i : I₀, ρ i.1 ^ restr f i :=
+  have hprod_eq : ∀ f ∈ T, f.prod (fun i m ↦ ρ i ^ m) = ∏ i : I₀, ρ i.val ^ restr f i :=
     fun f hf ↦ by
       rw [Finsupp.prod_of_support_subset f
         (fun i hi ↦ Finset.mem_biUnion.mpr ⟨f, hf, hi⟩) (fun i m ↦ ρ i ^ m) (fun _ _ ↦ pow_zero _),
         ← Finset.prod_coe_sort I₀]
   have hsum_img : ∑ f ∈ T, f.prod (fun i m ↦ ρ i ^ m) =
-      ∑ g ∈ T.image restr, ∏ i : I₀, ρ i.1 ^ g i := by
+      ∑ g ∈ T.image restr, ∏ i : I₀, ρ i.val ^ g i := by
     rw [Finset.sum_image (fun f hf g hg h ↦ hinj hf hg h)]
     exact Finset.sum_congr rfl hprod_eq
-  have hpi : ∏ i : I₀, ∑ m ∈ Finset.range (M + 1), ρ i.1 ^ m =
-      ∑ g ∈ Fintype.piFinset (fun _ : I₀ ↦ Finset.range (M + 1)), ∏ i : I₀, ρ i.1 ^ g i :=
-    Finset.prod_univ_sum (t := fun _ : I₀ ↦ Finset.range (M + 1)) (f := fun i m ↦ ρ i.1 ^ m)
+  have hpi : ∏ i : I₀, ∑ m ∈ Finset.range (M + 1), ρ i.val ^ m =
+      ∑ g ∈ Fintype.piFinset (fun _ : I₀ ↦ Finset.range (M + 1)), ∏ i : I₀, ρ i.val ^ g i :=
+    Finset.prod_univ_sum (t := fun _ : I₀ ↦ Finset.range (M + 1)) (f := fun i m ↦ ρ i.val ^ m)
   calc ∑ f ∈ T, f.prod (fun i m ↦ ρ i ^ m)
-      = ∑ g ∈ T.image restr, ∏ i : I₀, ρ i.1 ^ g i := hsum_img
-    _ ≤ ∑ g ∈ Fintype.piFinset (fun _ : I₀ ↦ Finset.range (M + 1)), ∏ i : I₀, ρ i.1 ^ g i :=
+      = ∑ g ∈ T.image restr, ∏ i : I₀, ρ i.val ^ g i := hsum_img
+    _ ≤ ∑ g ∈ Fintype.piFinset (fun _ : I₀ ↦ Finset.range (M + 1)), ∏ i : I₀, ρ i.val ^ g i :=
         Finset.sum_le_sum_of_subset_of_nonneg
           (Finset.image_subset_iff.mpr hmem_pi)
-          (fun g _ _ ↦ Finset.prod_nonneg fun i _ ↦ pow_nonneg (hρ0 i.1) _)
-    _ = ∏ i : I₀, ∑ m ∈ Finset.range (M + 1), ρ i.1 ^ m := hpi.symm
-    _ ≤ ∏ i : I₀, (1 - ρ i.1)⁻¹ := by
+          (fun g _ _ ↦ Finset.prod_nonneg fun i _ ↦ pow_nonneg (hρ0 i.val) _)
+    _ = ∏ i : I₀, ∑ m ∈ Finset.range (M + 1), ρ i.val ^ m := hpi.symm
+    _ ≤ ∏ i : I₀, (1 - ρ i.val)⁻¹ := by
         gcongr with i _
-        · exact fun i _ ↦ Finset.sum_nonneg fun m _ ↦ pow_nonneg (hρ0 i.1) m
-        · have h1 : 0 < 1 - ρ i.1 := sub_pos.mpr (hρ1 i.1)
-          rw [geom_sum_eq (ne_of_lt (hρ1 i.1)), ← neg_div_neg_eq, neg_sub, neg_sub, div_eq_mul_inv]
-          calc (1 - ρ i.1 ^ (M + 1)) * (1 - ρ i.1)⁻¹
-              ≤ 1 * (1 - ρ i.1)⁻¹ :=
+        · exact fun i _ ↦ Finset.sum_nonneg fun m _ ↦ pow_nonneg (hρ0 i.val) m
+        · have h1 : 0 < 1 - ρ i.val := sub_pos.mpr (hρ1 i.val)
+          rw [geom_sum_eq (ne_of_lt
+              (hρ1 i.val)), ← neg_div_neg_eq, neg_sub, neg_sub, div_eq_mul_inv]
+          calc (1 - ρ i.val ^ (M + 1)) * (1 - ρ i.val)⁻¹
+              ≤ 1 * (1 - ρ i.val)⁻¹ :=
                 mul_le_mul_of_nonneg_right
-                  (sub_le_self 1 (pow_nonneg (hρ0 i.1) _)) (inv_nonneg.mpr h1.le)
-            _ = (1 - ρ i.1)⁻¹ := one_mul _
-    _ ≤ ∏ i : I₀, Real.exp (c * ρ i.1) := by
+                  (sub_le_self 1 (pow_nonneg (hρ0 i.val) _)) (inv_nonneg.mpr h1.le)
+            _ = (1 - ρ i.val)⁻¹ := one_mul _
+    _ ≤ ∏ i : I₀, Real.exp (c * ρ i.val) := by
         gcongr with i _
-        · exact fun i _ ↦ inv_nonneg.mpr (sub_pos.mpr (hρ1 i.1)).le
-        · exact hinv_le i.1
-    _ = Real.exp (∑ i : I₀, c * ρ i.1) := (Real.exp_sum _ _).symm
+        · exact fun i _ ↦ inv_nonneg.mpr (sub_pos.mpr (hρ1 i.val)).le
+        · exact hinv_le i.val
+    _ = Real.exp (∑ i : I₀, c * ρ i.val) := (Real.exp_sum _ _).symm
     _ = Real.exp (c * ∑ i ∈ I₀, ρ i) := by
         rw [Finset.sum_coe_sort I₀ (fun i ↦ c * ρ i), ← Finset.mul_sum]
     _ ≤ Real.exp (c * ∑' i, ρ i) :=
@@ -878,7 +879,7 @@ private lemma summable_uNeg_rho {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
       summable_geometric_of_lt_one (Real.exp_pos _).le
         (Real.exp_lt_one_iff.mpr (by linarith))
     refine Summable.of_nonneg_of_le (fun _ ↦ hρ_nn _) (fun k ↦ ?_) hgeom
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     refine Real.exp_le_exp.mpr ?_
     have hc1 : (2 * (k + 1) : ℝ) ≤ (uNegCoeffs (.degGe2 k i)).2.1 := by
       exact_mod_cast uNegCoeffs_degGe2_c1 k i
@@ -1093,13 +1094,13 @@ theorem summable_a11Char_of_inWeylKacCone (lam : Cartan) (p₀ : ZMod 2)
       _ = C_lam * q ^ p.2 *
             Real.exp (p.1.sum fun s m ↦
               (m : ℝ) * (-(((uNegCoeffs s).2.1 : ℝ) * a₁ + ((uNegCoeffs s).2.2 : ℝ) * a₂))) := by
-          rw [Real.exp_add, Real.exp_add]; simp only [C_lam, q, ← Real.exp_nat_mul]
+          rw [Real.exp_add, Real.exp_add]; simp only [C_lam, q, ← Real.exp_natCast_mul]
       _ = F_tot p := by
           dsimp only [F_tot, ρ, Finsupp.sum, Finsupp.prod]
           rw [Real.exp_sum, mul_right_comm]
           congr 2
           refine Finset.prod_congr rfl fun s _ ↦ ?_
-          rw [Real.exp_nat_mul]
+          rw [Real.exp_natCast_mul]
   refine Summable.of_norm_bounded hG_summ fun mu ↦ ?_
   have hcard : ((weightEvenDim a11Triangular (a11IrredGrading lam p₀) mu : ℝ) +
       (weightOddDim a11Triangular (a11IrredGrading lam p₀) mu : ℝ)) ≤
@@ -1225,7 +1226,7 @@ private lemma continuous_a11WeightVal_qhrRegCoord (σ : SmallN4Sector) (τ z : �
   fun_prop
 
 /-- **Regularity at the $\alpha_0$-Wall for $\alpha_0$-Integrable $\widehat{A}(1,1)$-Modules.**
-Whenever `lam : Cartan` is integrable with respect to the even real simple root
+Whenever `lam: Cartan` is integrable with respect to the even real simple root
 $\alpha_0 = \delta - \theta$ (`IsIntegrableAt lam alpha0`), the root $\mathfrak{sl}_2$-subalgebra
 $\mathfrak{g}_{(\alpha_0)}$ acts locally finitely on `A11Irred lam p₀`, so for every
 `(τ, z) ∈ InSmallN4Strip`, the character `a11Char sign (a11IrredGrading lam p₀)` along the
@@ -1237,8 +1238,7 @@ vector annihilation, parabolic nilradical PBW weight-space fiber bound (`AffineA
 dominated convergence for `tsum`.
 
 Citations: V. G. Kac, *Infinite-Dimensional Lie Algebras*, 3rd ed., Cambridge Univ. Press, 1990,
-Lemma 10.1 & Prop. 10.6; V. G. Kac, M. Wakimoto, *Commun. Math. Phys.* 215 (2001), 631--682, §2
-(`\label{thm:a11-alpha0-integrable-wall-limit}`). -/
+Lemma 10.1 & Prop. 10.6; V. G. Kac, M. Wakimoto, *Commun. Math. Phys.* 215 (2001), 631--682, §2. -/
 theorem kac_wakimoto_a11_alpha0_integrable_wall_limit
     (lam : Cartan) (hα0 : IsIntegrableAt lam alpha0) (p₀ : ZMod 2)
     (σ : SmallN4Sector) (sign : Bool) {τ z : ℂ} (hz : InSmallN4Strip τ z) :
@@ -1376,7 +1376,7 @@ theorem kac_wakimoto_a11_alpha0_integrable_wall_limit
           rw [Real.exp_sum]
           congr 1
           refine Finset.prod_congr rfl fun s _ ↦ ?_
-          rw [Real.exp_nat_mul]
+          rw [Real.exp_natCast_mul]
   let coeff : (↥a11Triangular.H →ₗ[ℂ] ℂ) → ℂ := fun mu ↦
     if sign then
       (weightEvenDim a11Triangular (a11IrredGrading lam p₀) mu : ℂ) +

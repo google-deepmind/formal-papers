@@ -232,11 +232,11 @@ theorem IsBrauerAdmissibleGroup.isMetacyclic_of_isPGroup_of_ne_ringChar
   with_local_admissible_extension (K := K) (G := G) fun L _ _ _ _ _ _ _ e ↦ by
     let H' : Subgroup (L ≃ₐ[K] L) := H.comap e.toMonoidHom
     let eH : H' ≃* H :=
-      { toFun := fun x ↦ ⟨e x.1, x.2⟩
-        invFun := fun y ↦ ⟨e.symm y.1, by simp [H']⟩
-        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.1 y.1) }
+      { toFun := fun x ↦ ⟨e x.val, x.property⟩
+        invFun := fun y ↦ ⟨e.symm y.val, by simp [H']⟩
+        left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+        map_mul' := fun x y ↦ Subtype.ext (map_mul e x.val y.val) }
     have hH' : IsPGroup ℓ H' := hH.of_surjective eH.symm.toMonoidHom eH.symm.surjective
     have _ : Group.IsMetacyclic H' :=
       LocalFieldsRamification.isMetacyclic_of_isPGroup_of_ne_ringChar K L hℓ hne H' hH'
@@ -409,8 +409,8 @@ private lemma exists_two_places_of_prime_pow_eq_two
       (w : HeightOneSpectrum (𝓞 L)) [w.asIdeal.LiesOver v.asIdeal] :
       2 ∣ finrank (v.adicCompletion K) (w.adicCompletion L) := by
     obtain ⟨Q, hQ⟩ := NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv
-    let w₀ : HeightOneSpectrum (𝓞 L) := ⟨Q.1, Q.2.1, hQ.ne_bot⟩
-    have _ : w₀.asIdeal.LiesOver v.asIdeal := Q.2.2
+    let w₀ : HeightOneSpectrum (𝓞 L) := ⟨Q.val, Q.property.1, hQ.ne_bot⟩
+    have _ : w₀.asIdeal.LiesOver v.asIdeal := Q.property.2
     rw [← v.finrank_adicCompletion_eq_of_liesOver w₀ w,
       ← v.card_stabilizer_eq_finrank_adicCompletion w₀, ← hτ_ord, ← Nat.card_zpowers]
     exact Subgroup.card_dvd_of_le (Subgroup.zpowers_le.mpr hQ.mem_stabilizer)

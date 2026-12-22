@@ -122,20 +122,21 @@ theorem spectralPartOnRange_def {A : E →ₗ.[ℂ] E} {W : Set ℂ} {C : Cycle}
 @[simp]
 theorem coe_spectralPartOnRange_apply {A : E →ₗ.[ℂ] E} {W : Set ℂ} {C : Cycle}
     (hC : A.IsSpectralCycle W C) (y : LinearMap.range (A.rieszProjection C).toLinearMap) :
-    (spectralPartOnRange hC y : E) = A ⟨(y : E), range_rieszProjection_le_domain hC y.2⟩ := by
-  obtain ⟨z, hz⟩ := y.2
+    (spectralPartOnRange hC y : E) =
+        A ⟨(y : E), range_rieszProjection_le_domain hC y.property⟩ := by
+  obtain ⟨z, hz⟩ := y.property
   have hyP : A.rieszProjection C (y : E) = (y : E) := by
     have hz' : A.rieszProjection C z = (y : E) := hz
     rw [← hz', rieszProjection_apply_idem hC]
   have hEq : (⟨A.rieszProjection C (y : E),
       rieszProjection_mem_domain hC.isIn_resolventSet (y : E)⟩ : A.domain) =
-      ⟨(y : E), range_rieszProjection_le_domain hC y.2⟩ :=
+      ⟨(y : E), range_rieszProjection_le_domain hC y.property⟩ :=
     Subtype.ext hyP
   rw [spectralPartOnRange_def, ← apply_rieszProjection hC.isIn_resolventSet (y : E), hEq]
 
 /-- The kernel `N = ker P` of the Riesz projection is invariant under `A`. -/
 theorem isInvariant_ker_rieszProjection {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) :
+    (hC : C.IsIn A.continuousResolventSet) :
     A.IsInvariant (LinearMap.ker (A.rieszProjection C).toLinearMap) := by
   rw [isInvariant_iff]
   intro x hx
@@ -148,48 +149,51 @@ theorem isInvariant_ker_rieszProjection {A : E →ₗ.[ℂ] E} {C : Cycle}
 
 /-- The **closed part of `A` on the complementary subspace `N = ker P`**, defined via
 `LinearPMap.restrict`. -/
-def spectralPartOnKer {A : E →ₗ.[ℂ] E} {C : Cycle} (hC : C.IsIn A.resolventSet) :
+def spectralPartOnKer {A : E →ₗ.[ℂ] E} {C : Cycle} (hC : C.IsIn A.continuousResolventSet) :
     LinearMap.ker (A.rieszProjection C).toLinearMap →ₗ.[ℂ]
       LinearMap.ker (A.rieszProjection C).toLinearMap :=
   A.restrict (isInvariant_ker_rieszProjection hC).apply_mem
 
 /-- Unfolding lemma for `LinearPMap.spectralPartOnKer`. -/
-theorem spectralPartOnKer_def {A : E →ₗ.[ℂ] E} {C : Cycle} (hC : C.IsIn A.resolventSet) :
+theorem spectralPartOnKer_def {A : E →ₗ.[ℂ] E} {C : Cycle}
+    (hC : C.IsIn A.continuousResolventSet) :
     spectralPartOnKer hC = A.restrict (isInvariant_ker_rieszProjection hC).apply_mem := by
   rw [spectralPartOnKer]
 
 /-- Membership in the domain of `spectralPartOnKer hC`. -/
 @[simp]
-theorem mem_spectralPartOnKer_domain {A : E →ₗ.[ℂ] E} {C : Cycle} (hC : C.IsIn A.resolventSet)
+theorem mem_spectralPartOnKer_domain {A : E →ₗ.[ℂ] E} {C : Cycle}
+    (hC : C.IsIn A.continuousResolventSet)
     {x : LinearMap.ker (A.rieszProjection C).toLinearMap} :
     x ∈ (spectralPartOnKer hC).domain ↔ (x : E) ∈ A.domain := by
   rw [spectralPartOnKer_def, mem_restrict_domain]
 
 /-- Action of `spectralPartOnKer hC` in the ambient space `E`. -/
 @[simp]
-theorem coe_spectralPartOnKer_apply {A : E →ₗ.[ℂ] E} {C : Cycle} (hC : C.IsIn A.resolventSet)
+theorem coe_spectralPartOnKer_apply {A : E →ₗ.[ℂ] E} {C : Cycle}
+    (hC : C.IsIn A.continuousResolventSet)
     (x : (spectralPartOnKer hC).domain) :
     ((spectralPartOnKer hC x : LinearMap.ker (A.rieszProjection C).toLinearMap) : E) =
       A ⟨((x : LinearMap.ker (A.rieszProjection C).toLinearMap) : E),
-        (mem_spectralPartOnKer_domain hC).1 x.2⟩ := by
+        (mem_spectralPartOnKer_domain hC).1 x.property⟩ := by
   unfold spectralPartOnKer
   exact coe_restrict_apply (isInvariant_ker_rieszProjection hC).apply_mem x
 
 /-- The restriction of a closed operator `A` to `N = ker P` is closed. -/
 theorem isClosed_spectralPartOnKer {A : E →ₗ.[ℂ] E} (hA : A.IsClosed) {C : Cycle}
-    (hC : C.IsIn A.resolventSet) :
+    (hC : C.IsIn A.continuousResolventSet) :
     (spectralPartOnKer hC).IsClosed :=
   hA.restrict (isInvariant_ker_rieszProjection hC).apply_mem
 
-/-- For `z ∈ A.resolventSet`, the resolvent of `A` maps `M = range P` into itself and inverts
-`z • 1 - A_M`. -/
+/-- For `z ∈ A.continuousResolventSet`, the resolvent of `A` maps `M = range P` into itself and
+inverts `z • 1 - A_M`. -/
 theorem mem_resolventSet_spectralPartOnRange_of_mem {A : E →ₗ.[ℂ] E} {W : Set ℂ} {C : Cycle}
-    (hC : A.IsSpectralCycle W C) {z : ℂ} (hz : z ∈ A.resolventSet) :
+    (hC : A.IsSpectralCycle W C) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     z ∈ _root_.resolventSet ℂ (spectralPartOnRange hC) := by
   let M := LinearMap.range (A.rieszProjection C).toLinearMap
   let R_M : M →L[ℂ] M :=
     ((A.resolvent z).comp M.subtypeL).codRestrict M fun y ↦ by
-      obtain ⟨u, hu⟩ := y.2
+      obtain ⟨u, hu⟩ := y.property
       refine ⟨A.resolvent z u, ?_⟩
       change (A.rieszProjection C * A.resolvent z) u = A.resolvent z (y : E)
       rw [rieszProjection_comm_resolvent hC.isIn_resolventSet hz]
@@ -203,13 +207,13 @@ theorem mem_resolventSet_spectralPartOnRange_of_mem {A : E →ₗ.[ℂ] E} {W : 
     ext y
     change A.resolvent z (z • (y : E) - (spectralPartOnRange hC y : E)) = (y : E)
     rw [coe_spectralPartOnRange_apply]
-    exact resolvent_smul_sub_apply hz ⟨(y : E), range_rieszProjection_le_domain hC y.2⟩
+    exact resolvent_smul_sub_apply hz ⟨(y : E), range_rieszProjection_le_domain hC y.property⟩
   exact _root_.spectrum.mem_resolventSet_of_left_right_inverse hright hleft
 
-/-- For `z ∈ A.resolventSet`, the resolvent of `A` restricts to a continuous resolvent of `A_N`
-on `N = ker P`. -/
+/-- For `z ∈ A.continuousResolventSet`, the resolvent of `A` restricts to a continuous resolvent
+of `A_N` on `N = ker P`. -/
 theorem isResolventAt_spectralPartOnKer_of_mem {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) {z : ℂ} (hz : z ∈ A.resolventSet) :
+    (hC : C.IsIn A.continuousResolventSet) {z : ℂ} (hz : z ∈ A.continuousResolventSet) :
     IsResolventAt (spectralPartOnKer hC) z
       (((A.resolvent z).comp
         (LinearMap.ker (A.rieszProjection C).toLinearMap).subtypeL).codRestrict
@@ -217,7 +221,8 @@ theorem isResolventAt_spectralPartOnKer_of_mem {A : E →ₗ.[ℂ] E} {C : Cycle
             change (A.rieszProjection C * A.resolvent z) (y : E) = 0
             rw [rieszProjection_comm_resolvent hC hz]
             change A.resolvent z (A.rieszProjection C (y : E)) = 0
-            rw [show A.rieszProjection C (y : E) = 0 from y.2, (A.resolvent z).map_zero]) where
+            rw [show A.rieszProjection C (y : E) = 0 from y.property,
+              (A.resolvent z).map_zero]) where
   mem_domain y := (mem_spectralPartOnKer_domain hC).mpr (resolvent_mem_domain hz (y : E))
   smul_sub_apply y := Subtype.ext <| by
     change z • A.resolvent z (y : E) -
@@ -231,22 +236,24 @@ theorem isResolventAt_spectralPartOnKer_of_mem {A : E →ₗ.[ℂ] E} {C : Cycle
       ((x : LinearMap.ker (A.rieszProjection C).toLinearMap) : E)
     rw [coe_spectralPartOnKer_apply]
     exact resolvent_smul_sub_apply hz ⟨((x : LinearMap.ker (A.rieszProjection C).toLinearMap) : E),
-      (mem_spectralPartOnKer_domain hC).1 x.2⟩
+      (mem_spectralPartOnKer_domain hC).1 x.property⟩
 
-/-- For `z ∈ A.resolventSet`, the resolvent of `A_N` agrees with `A.resolvent z` on `N = ker P`. -/
+/-- For `z ∈ A.continuousResolventSet`, the resolvent of `A_N` agrees with `A.resolvent z` on
+`N = ker P`. -/
 theorem coe_resolvent_spectralPartOnKer_apply {A : E →ₗ.[ℂ] E} {C : Cycle}
-    (hC : C.IsIn A.resolventSet) {z : ℂ} (hz : z ∈ A.resolventSet)
+    (hC : C.IsIn A.continuousResolventSet) {z : ℂ} (hz : z ∈ A.continuousResolventSet)
     (y : LinearMap.ker (A.rieszProjection C).toLinearMap) :
     ((spectralPartOnKer hC).resolvent z y : E) = A.resolvent z (y : E) := by
   rw [resolvent_eq_of_isResolventAt (isResolventAt_spectralPartOnKer_of_mem hC hz)]
   rfl
 
-/-- If `z` lies in the resolvent sets of both `A_M` and `A_N`, then `z ∈ A.resolventSet`. -/
+/-- If `z` lies in the resolvent sets of both `A_M` and `A_N`, then
+`z ∈ A.continuousResolventSet`. -/
 theorem mem_resolventSet_of_mem_range_ker {A : E →ₗ.[ℂ] E} {W : Set ℂ} {C : Cycle}
     (hC : A.IsSpectralCycle W C) {z : ℂ}
     (hM : z ∈ _root_.resolventSet ℂ (spectralPartOnRange hC))
-    (hN : z ∈ (spectralPartOnKer hC.isIn_resolventSet).resolventSet) :
-    z ∈ A.resolventSet := by
+    (hN : z ∈ (spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet) :
+    z ∈ A.continuousResolventSet := by
   let P := A.rieszProjection C
   let M := LinearMap.range P.toLinearMap
   let N := LinearMap.ker P.toLinearMap
@@ -262,11 +269,11 @@ theorem mem_resolventSet_of_mem_range_ker {A : E →ₗ.[ℂ] E} {W : Set ℂ} {
     fun u ↦ congrArg Subtype.val (hMres.smul_sub_apply u)
   have hRM_left : ∀ u : M, R_M (z • u - spectralPartOnRange hC u) = u :=
     fun u ↦ hMres.apply_smul_sub ⟨u, Submodule.mem_top⟩
-  refine IsResolventAt.mem_resolventSet (R := R) ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_⟩
-  · exact A.domain.add_mem (range_rieszProjection_le_domain hC (R_M (P_M y)).2)
+  refine IsResolventAt.mem_continuousResolventSet (R := R) ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_⟩
+  · exact A.domain.add_mem (range_rieszProjection_le_domain hC (R_M (P_M y)).property)
       ((mem_spectralPartOnKer_domain hC.isIn_resolventSet).1 (resolvent_mem_domain hN (Q_N y)))
   · have hmem1 : (R_M (P_M y) : E) ∈ A.domain :=
-      range_rieszProjection_le_domain hC (R_M (P_M y)).2
+      range_rieszProjection_le_domain hC (R_M (P_M y)).property
     have hmem2 : (R_N (Q_N y) : E) ∈ A.domain :=
       (mem_spectralPartOnKer_domain hC.isIn_resolventSet).1 (resolvent_mem_domain hN (Q_N y))
     have hsum : (⟨R y, A.domain.add_mem hmem1 hmem2⟩ : A.domain) =
@@ -294,7 +301,7 @@ theorem mem_resolventSet_of_mem_range_ker {A : E →ₗ.[ℂ] E} {W : Set ℂ} {
       _ = (P_M y : E) + (Q_N y : E) := by rw [hRM_right (P_M y), hN_eq]
       _ = y := hy_split
   · have hPx_dom : P (x : E) ∈ A.domain := rieszProjection_mem_domain hC.isIn_resolventSet (x : E)
-    have hQx_dom : (Q_N (x : E) : E) ∈ A.domain := A.domain.sub_mem x.2 hPx_dom
+    have hQx_dom : (Q_N (x : E) : E) ∈ A.domain := A.domain.sub_mem x.property hPx_dom
     have hPM_eq : P_M (z • (x : E) - A x) =
         z • P_M (x : E) - spectralPartOnRange hC (P_M (x : E)) := by
       apply Subtype.ext
@@ -312,7 +319,7 @@ theorem mem_resolventSet_of_mem_range_ker {A : E →ₗ.[ℂ] E} {W : Set ℂ} {
       rw [coe_spectralPartOnKer_apply]
       have hsub_dom : (⟨((⟨Q_N (x : E),
           (mem_spectralPartOnKer_domain hC.isIn_resolventSet).2 hQx_dom⟩ :
-            (spectralPartOnKer hC.isIn_resolventSet).domain).1 : E), hQx_dom⟩ : A.domain) =
+            (spectralPartOnKer hC.isIn_resolventSet).domain).val : E), hQx_dom⟩ : A.domain) =
           x - ⟨P (x : E), hPx_dom⟩ := rfl
       rw [hsub_dom, map_sub, P.map_sub, P.map_smul,
         rieszProjection_apply_comm hC.isIn_resolventSet x, smul_sub]
@@ -401,7 +408,7 @@ private theorem mem_resolventSet_spectralPartOnRange_of_notMem {A : E →ₗ.[�
     rw [coe_spectralPartOnRange_apply]
     change z • S (y : E) - A ⟨S (y : E), _⟩ = (y : E)
     rw [hkey (y : E)]
-    obtain ⟨u, hu⟩ := y.2
+    obtain ⟨u, hu⟩ := y.property
     have hu' : P u = (y : E) := hu
     rw [← hu', rieszProjection_apply_idem hC]
   have hleft : S_M * (algebraMap ℂ (M →L[ℂ] M) z - spectralPartOnRange hC) = 1 := by
@@ -409,8 +416,8 @@ private theorem mem_resolventSet_spectralPartOnRange_of_notMem {A : E →ₗ.[�
     change S (z • (y : E) - (spectralPartOnRange hC y : E)) = (y : E)
     rw [coe_spectralPartOnRange_apply, S.map_sub, S.map_smul,
       rieszIntegral_apply_comm hscΓ.isIn_resolventSet hψ_cont
-        ⟨(y : E), range_rieszProjection_le_domain hC y.2⟩, hkey (y : E)]
-    obtain ⟨u, hu⟩ := y.2
+        ⟨(y : E), range_rieszProjection_le_domain hC y.property⟩, hkey (y : E)]
+    obtain ⟨u, hu⟩ := y.property
     have hu' : P u = (y : E) := hu
     rw [← hu', rieszProjection_apply_idem hC]
   exact _root_.spectrum.mem_resolventSet_of_left_right_inverse hright hleft
@@ -418,7 +425,7 @@ private theorem mem_resolventSet_spectralPartOnRange_of_notMem {A : E →ₗ.[�
 /-- Every point of `W` lies in the resolvent set of the complementary part `A_N`. -/
 private theorem mem_resolventSet_spectralPartOnKer_of_mem {A : E →ₗ.[ℂ] E} {W : Set ℂ}
     {C : Cycle} (hC : A.IsSpectralCycle W C) {z : ℂ} (hz : z ∈ W) :
-    z ∈ (spectralPartOnKer hC.isIn_resolventSet).resolventSet := by
+    z ∈ (spectralPartOnKer hC.isIn_resolventSet).continuousResolventSet := by
   let P := A.rieszProjection C
   let N := LinearMap.ker P.toLinearMap
   have hz_not_tr : z ∉ Cycle.trace C := fun hztr ↦
@@ -438,7 +445,7 @@ private theorem mem_resolventSet_spectralPartOnKer_of_mem {A : E →ₗ.[ℂ] E}
     change (P * T) (y : E) = 0
     rw [hPT]
     change T (P (y : E)) = 0
-    rw [show P (y : E) = 0 from y.2, T.map_zero]
+    rw [show P (y : E) = 0 from y.property, T.map_zero]
   have hint_ψ : (2 * (Real.pi : ℂ) * Complex.I)⁻¹ * Cycle.integral ψ C = 1 := by
     rw [← Cycle.windingNumber_eq_integral_of_not_mem_trace C hz_not_tr,
       hC.windingNumber_eq_one z hz]
@@ -467,23 +474,23 @@ private theorem mem_resolventSet_spectralPartOnKer_of_mem {A : E →ₗ.[ℂ] E}
           = (z • T x - A.rieszIntegral (fun s ↦ s * ψ s) C x) + x := by abel
         _ = -P x + x := by rw [hsub_eq]
         _ = x - P x := by abel
-  refine IsResolventAt.mem_resolventSet (R := T_N) ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_⟩
+  refine IsResolventAt.mem_continuousResolventSet (R := T_N) ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_⟩
   · exact (mem_spectralPartOnKer_domain hC.isIn_resolventSet).2
       (rieszIntegral_mem_domain hC.isIn_resolventSet hψ_cont (y : E))
   · refine Subtype.ext ?_
     change z • T (y : E) - ((spectralPartOnKer hC.isIn_resolventSet ⟨T_N y, _⟩ : N) : E) = (y : E)
     rw [coe_spectralPartOnKer_apply]
     have hy := hkey (y : E)
-    rw [show P (y : E) = 0 from y.2, sub_zero] at hy
+    rw [show P (y : E) = 0 from y.property, sub_zero] at hy
     exact hy
   · refine Subtype.ext ?_
     have hxdom : ((x : N) : E) ∈ A.domain :=
-      (mem_spectralPartOnKer_domain hC.isIn_resolventSet).1 x.2
+      (mem_spectralPartOnKer_domain hC.isIn_resolventSet).1 x.property
     change T (z • ((x : N) : E) - ((spectralPartOnKer hC.isIn_resolventSet x : N) : E)) =
       ((x : N) : E)
     rw [coe_spectralPartOnKer_apply, T.map_sub, T.map_smul,
       rieszIntegral_apply_comm hC.isIn_resolventSet hψ_cont ⟨_, hxdom⟩, hkey _,
-      show P ((x : N) : E) = 0 from x.1.2, sub_zero]
+      show P ((x : N) : E) = 0 from x.val.property, sub_zero]
 
 /-- **Spectral Decomposition Theorem (bounded part).** The spectrum of the bounded restriction
 `A_M = spectralPartOnRange hC` equals `W`. -/
@@ -518,7 +525,8 @@ theorem spectrum_spectralPartOnKer {A : E →ₗ.[ℂ] E} {W : Set ℂ} {C : Cyc
     have hzA : z ∈ A.spectrum := by
       rw [mem_spectrum_iff]
       intro hzres
-      exact hz (isResolventAt_spectralPartOnKer_of_mem hC.isIn_resolventSet hzres).mem_resolventSet
+      have hres := isResolventAt_spectralPartOnKer_of_mem hC.isIn_resolventSet hzres
+      exact hz hres.mem_continuousResolventSet
     refine ⟨hzA, fun hzW ↦ hz (mem_resolventSet_spectralPartOnKer_of_mem hC hzW)⟩
   · rintro ⟨hzA, hzW⟩
     rw [mem_spectrum_iff] at hzA ⊢
@@ -536,8 +544,8 @@ theorem rieszProjection_ne_zero_of_nonempty {A : E →ₗ.[ℂ] E} {W : Set ℂ}
     rwa [spectrum_spectralPartOnRange hC]
   have hsub : Subsingleton (LinearMap.range (A.rieszProjection C).toLinearMap) := by
     refine ⟨fun a b ↦ Subtype.ext ?_⟩
-    obtain ⟨u, hu⟩ := a.2
-    obtain ⟨v, hv⟩ := b.2
+    obtain ⟨u, hu⟩ := a.property
+    obtain ⟨v, hv⟩ := b.property
     have hu' : A.rieszProjection C u = (a : E) := hu
     have hv' : A.rieszProjection C v = (b : E) := hv
     rw [← hu', ← hv', h0]

@@ -39,6 +39,11 @@ and finite-dimensional Hilbert spaces, following Samarskii and Vabishchevich:
 - `NumericalAnalysis.threeLevelEnergy`, `NumericalAnalysis.IsThreeLevelStep`,
   `NumericalAnalysis.IsThreeLevelScheme`, `NumericalAnalysis.threeLevelStep_energy_eq`,
   `NumericalAnalysis.threeLevelScheme_stability`
+
+## References
+
+* Petr N. Vabishchevich, *Decoupling technology for systems of evolutionary equations*,
+  arXiv:2408.13553 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -145,7 +145,7 @@ theorem hasBoundedGaps_image_add_right_iff (H : Finset ℕ) (c d : ℕ) :
 theorem hasBoundedGaps_iff_orderEmbOfFin (H : Finset ℕ) (d : ℕ) :
     H.HasBoundedGaps d ↔
       ∀ i : Fin (H.card - 1),
-        H.orderEmbOfFin rfl ⟨i.1 + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.1, by omega⟩ ≤ d := by
+        H.orderEmbOfFin rfl ⟨i.val + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.val, by omega⟩ ≤ d := by
   let e := H.orderEmbOfFin rfl
   constructor
   · intro h i
@@ -153,22 +153,22 @@ theorem hasBoundedGaps_iff_orderEmbOfFin (H : Finset ℕ) (d : ℕ) :
       (e.strictMono (by simp [Fin.lt_def])) fun z hz ⟨hxz, hzy⟩ ↦ ?_
     have ⟨k, hk⟩ : z ∈ Set.range e := by rw [range_orderEmbOfFin]; exact hz
     subst hk
-    have h1 : (⟨i.1, by omega⟩ : Fin H.card) < k := e.lt_iff_lt.mp hxz
-    have h2 : k < (⟨i.1 + 1, by omega⟩ : Fin H.card) := e.lt_iff_lt.mp hzy
+    have h1 : (⟨i.val, by omega⟩ : Fin H.card) < k := e.lt_iff_lt.mp hxz
+    have h2 : k < (⟨i.val + 1, by omega⟩ : Fin H.card) := e.lt_iff_lt.mp hzy
     simp only [Fin.lt_def] at h1 h2; omega
   · intro h x hx y hy hxy hcons
     have ⟨ix, hix⟩ : x ∈ Set.range e := by rw [range_orderEmbOfFin]; exact hx
     have ⟨iy, hiy⟩ : y ∈ Set.range e := by rw [range_orderEmbOfFin]; exact hy
     subst hix; subst hiy
-    have hixy : ix.1 < iy.1 := e.lt_iff_lt.mp hxy
-    have hsucc : iy.1 = ix.1 + 1 := by
+    have hixy : ix.val < iy.val := e.lt_iff_lt.mp hxy
+    have hsucc : iy.val = ix.val + 1 := by
       by_contra hne
-      let iz : Fin H.card := ⟨ix.1 + 1, by omega⟩
+      let iz : Fin H.card := ⟨ix.val + 1, by omega⟩
       exact hcons (e iz) (orderEmbOfFin_mem H rfl iz)
         ⟨e.strictMono (by simp [Fin.lt_def, iz]),
          e.strictMono (by simp [Fin.lt_def, iz]; omega)⟩
-    have hle := h ⟨ix.1, by omega⟩
-    have hiy_eq : iy = ⟨ix.1 + 1, by omega⟩ := Fin.ext hsucc
+    have hle := h ⟨ix.val, by omega⟩
+    have hiy_eq : iy = ⟨ix.val + 1, by omega⟩ := Fin.ext hsucc
     simpa [e, hiy_eq] using hle
 
 /-- The gap size of a finite set `H : Finset ℕ`: `1` if `H.card ≤ 1`, and the maximum consecutive
@@ -176,14 +176,14 @@ gap `H.orderEmbOfFin rfl ⟨i + 1, _⟩ - H.orderEmbOfFin rfl ⟨i, _⟩` otherw
 def gapSize (H : Finset ℕ) : ℕ :=
   if H.card ≤ 1 then 1
   else Finset.univ.sup fun i : Fin (H.card - 1) ↦
-    H.orderEmbOfFin rfl ⟨i.1 + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.1, by omega⟩
+    H.orderEmbOfFin rfl ⟨i.val + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.val, by omega⟩
 
 /-- Definitional equality for `Finset.gapSize`. -/
 theorem gapSize_def (H : Finset ℕ) :
     H.gapSize =
       if H.card ≤ 1 then 1
       else Finset.univ.sup fun i : Fin (H.card - 1) ↦
-        H.orderEmbOfFin rfl ⟨i.1 + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.1, by omega⟩ := rfl
+        H.orderEmbOfFin rfl ⟨i.val + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.val, by omega⟩ := rfl
 
 /-- If `H.card ≤ 1`, then `H.gapSize = 1`. -/
 theorem gapSize_eq_one_of_card_le_one {H : Finset ℕ} (h : H.card ≤ 1) : H.gapSize = 1 := by
@@ -204,7 +204,7 @@ theorem gapSize_pos (H : Finset ℕ) : 0 < H.gapSize := by
     have hlt : H.orderEmbOfFin rfl ⟨0, by omega⟩ < H.orderEmbOfFin rfl ⟨1, by omega⟩ :=
       (H.orderEmbOfFin rfl).strictMono (by simp [Fin.lt_def])
     have hle := Finset.le_sup (f := fun i : Fin (H.card - 1) ↦
-      H.orderEmbOfFin rfl ⟨i.1 + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.1, by omega⟩)
+      H.orderEmbOfFin rfl ⟨i.val + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨i.val, by omega⟩)
       (mem_univ i₀)
     dsimp [i₀] at hle; omega
 
@@ -212,10 +212,10 @@ theorem gapSize_pos (H : Finset ℕ) : 0 < H.gapSize := by
 theorem hasBoundedGaps_gapSize (H : Finset ℕ) : H.HasBoundedGaps H.gapSize := by
   rw [hasBoundedGaps_iff_orderEmbOfFin]
   intro i
-  have hnot : ¬ H.card ≤ 1 := by have := i.2; omega
+  have hnot : ¬ H.card ≤ 1 := by have := i.isLt; omega
   rw [gapSize_def, ite_eq_right_iff.mpr fun h ↦ absurd h hnot]
   exact Finset.le_sup (f := fun j : Fin (H.card - 1) ↦
-    H.orderEmbOfFin rfl ⟨j.1 + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨j.1, by omega⟩)
+    H.orderEmbOfFin rfl ⟨j.val + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨j.val, by omega⟩)
     (mem_univ i)
 
 /-- If `H` has gaps bounded by `d` and `1 ≤ d`, then `H.gapSize ≤ d`. -/
@@ -244,16 +244,16 @@ theorem gapSize_eq_iff_of_two_le {H : Finset ℕ} {d : ℕ} (hc : 2 ≤ H.card) 
     refine ⟨hasBoundedGaps_gapSize H, ?_⟩
     obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup (s := (Finset.univ : Finset (Fin (H.card - 1))))
       ⟨⟨0, by omega⟩, mem_univ _⟩ (fun j : Fin (H.card - 1) ↦
-        H.orderEmbOfFin rfl ⟨j.1 + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨j.1, by omega⟩)
+        H.orderEmbOfFin rfl ⟨j.val + 1, by omega⟩ - H.orderEmbOfFin rfl ⟨j.val, by omega⟩)
     let e := H.orderEmbOfFin rfl
-    refine ⟨e ⟨i.1, by omega⟩, orderEmbOfFin_mem H rfl _,
-      e ⟨i.1 + 1, by omega⟩, orderEmbOfFin_mem H rfl _,
+    refine ⟨e ⟨i.val, by omega⟩, orderEmbOfFin_mem H rfl _,
+      e ⟨i.val + 1, by omega⟩, orderEmbOfFin_mem H rfl _,
       e.strictMono (by simp [Fin.lt_def]), ?_, ?_⟩
     · intro z hz ⟨h1, h2⟩
       have ⟨k, hk⟩ : z ∈ Set.range e := by rw [range_orderEmbOfFin]; exact hz
       subst hk
-      have hk1 : (⟨i.1, by omega⟩ : Fin H.card) < k := e.lt_iff_lt.mp h1
-      have hk2 : k < (⟨i.1 + 1, by omega⟩ : Fin H.card) := e.lt_iff_lt.mp h2
+      have hk1 : (⟨i.val, by omega⟩ : Fin H.card) < k := e.lt_iff_lt.mp h1
+      have hk2 : k < (⟨i.val + 1, by omega⟩ : Fin H.card) := e.lt_iff_lt.mp h2
       simp only [Fin.lt_def] at hk1 hk2; omega
     · rw [gapSize_def, ite_eq_right_iff.mpr fun h ↦ absurd h hnot, hi]
   · rintro ⟨hbg, x, hx, y, hy, hxy, hcons, hdiff⟩
@@ -293,23 +293,23 @@ theorem gapSize_pair {a b : ℕ} (hab : a < b) : ({a, b} : Finset ℕ).gapSize =
 theorem HasBoundedGaps.image_orderEmbOfFin_take {H : Finset ℕ} {d k : ℕ}
     (h : H.HasBoundedGaps d) (hk : k ≤ H.card) :
     ((Finset.univ : Finset (Fin k)).image
-      (fun i ↦ H.orderEmbOfFin rfl ⟨i.1, lt_of_lt_of_le i.2 hk⟩)).HasBoundedGaps d := by
+      (fun i ↦ H.orderEmbOfFin rfl ⟨i.val, lt_of_lt_of_le i.isLt hk⟩)).HasBoundedGaps d := by
   let e := H.orderEmbOfFin rfl
-  let f : Fin k → ℕ := fun i ↦ e ⟨i.1, lt_of_lt_of_le i.2 hk⟩
+  let f : Fin k → ℕ := fun i ↦ e ⟨i.val, lt_of_lt_of_le i.isLt hk⟩
   have hf_strict : StrictMono f := fun i j hij ↦
-    e.strictMono (show (⟨i.1, _⟩ : Fin H.card) < ⟨j.1, _⟩ from hij)
+    e.strictMono (show (⟨i.val, _⟩ : Fin H.card) < ⟨j.val, _⟩ from hij)
   intro x hx y hy hxy hcons
   rcases mem_image.mp hx with ⟨ix, _, rfl⟩
   rcases mem_image.mp hy with ⟨iy, _, rfl⟩
-  have hixy : ix.1 < iy.1 := hf_strict.lt_iff_lt.mp hxy
-  have hsucc : iy.1 = ix.1 + 1 := by
+  have hixy : ix.val < iy.val := hf_strict.lt_iff_lt.mp hxy
+  have hsucc : iy.val = ix.val + 1 := by
     by_contra hne
-    let iz : Fin k := ⟨ix.1 + 1, by omega⟩
+    let iz : Fin k := ⟨ix.val + 1, by omega⟩
     exact hcons (f iz) (mem_image_of_mem f (mem_univ iz))
       ⟨hf_strict (show ix < iz from Nat.lt_succ_self _),
        hf_strict (show iz < iy from by simp [Fin.lt_def, iz]; omega)⟩
-  have hle := (hasBoundedGaps_iff_orderEmbOfFin H d).mp h ⟨ix.1, by omega⟩
-  have heq : (⟨iy.1, lt_of_lt_of_le iy.2 hk⟩ : Fin H.card) = ⟨ix.1 + 1, by omega⟩ :=
+  have hle := (hasBoundedGaps_iff_orderEmbOfFin H d).mp h ⟨ix.val, by omega⟩
+  have heq : (⟨iy.val, lt_of_lt_of_le iy.isLt hk⟩ : Fin H.card) = ⟨ix.val + 1, by omega⟩ :=
     Fin.ext hsucc
   simpa [f, e, heq] using hle
 
@@ -323,29 +323,29 @@ theorem HasBoundedGaps.filter_gt {H : Finset ℕ} {d : ℕ} (h : H.HasBoundedGap
 
 /-- Distance bound along `orderEmbOfFin` for a finite set with gaps bounded by `d`. -/
 theorem orderEmbOfFin_sub_le_mul_of_hasBoundedGaps {H : Finset ℕ} {d : ℕ}
-    (h : H.HasBoundedGaps d) {i j : Fin H.card} (hij : i.1 ≤ j.1) :
-    H.orderEmbOfFin rfl j - H.orderEmbOfFin rfl i ≤ (j.1 - i.1) * d := by
+    (h : H.HasBoundedGaps d) {i j : Fin H.card} (hij : i.val ≤ j.val) :
+    H.orderEmbOfFin rfl j - H.orderEmbOfFin rfl i ≤ (j.val - i.val) * d := by
   let e := H.orderEmbOfFin rfl
-  obtain ⟨k, hk⟩ : ∃ k, j.1 = i.1 + k := ⟨j.1 - i.1, by omega⟩
-  have haux : ∀ m (hm : i.1 + m < H.card), e ⟨i.1 + m, hm⟩ - e i ≤ m * d := by
+  obtain ⟨k, hk⟩ : ∃ k, j.val = i.val + k := ⟨j.val - i.val, by omega⟩
+  have haux : ∀ m (hm : i.val + m < H.card), e ⟨i.val + m, hm⟩ - e i ≤ m * d := by
     intro m
     induction m with
     | zero => intro hm; simp
     | succ m ih =>
       intro hm
       have hprev := ih (by omega)
-      have hstep : e ⟨i.1 + m + 1, hm⟩ - e ⟨i.1 + m, by omega⟩ ≤ d := by
-        simpa [e] using (hasBoundedGaps_iff_orderEmbOfFin H d).mp h ⟨i.1 + m, by omega⟩
-      have h1 : e i ≤ e ⟨i.1 + m, by omega⟩ := e.monotone (by simp [Fin.le_def])
-      have h2 : e ⟨i.1 + m, by omega⟩ ≤ e ⟨i.1 + m + 1, hm⟩ := e.monotone (by simp [Fin.le_def])
+      have hstep : e ⟨i.val + m + 1, hm⟩ - e ⟨i.val + m, by omega⟩ ≤ d := by
+        simpa [e] using (hasBoundedGaps_iff_orderEmbOfFin H d).mp h ⟨i.val + m, by omega⟩
+      have h1 : e i ≤ e ⟨i.val + m, by omega⟩ := e.monotone (by simp [Fin.le_def])
+      have h2 : e ⟨i.val + m, by omega⟩ ≤ e ⟨i.val + m + 1, hm⟩ := e.monotone (by simp [Fin.le_def])
       have hmul : (m + 1) * d = m * d + d := Nat.succ_mul m d
-      have hadd : e ⟨i.1 + (m + 1), hm⟩ = e ⟨i.1 + m + 1, hm⟩ :=
-        congrArg e (Fin.ext (Nat.add_assoc i.1 m 1).symm)
+      have hadd : e ⟨i.val + (m + 1), hm⟩ = e ⟨i.val + m + 1, hm⟩ :=
+        congrArg e (Fin.ext (Nat.add_assoc i.val m 1).symm)
       rw [hadd]; omega
-  have hj_eq : j = ⟨i.1 + k, by omega⟩ := Fin.ext hk
+  have hj_eq : j = ⟨i.val + k, by omega⟩ := Fin.ext hk
   have hres := haux k (by omega)
   rw [← hj_eq] at hres
-  have hsub : j.1 - i.1 = k := by omega
+  have hsub : j.val - i.val = k := by omega
   rwa [hsub]
 
 end Finset
@@ -657,7 +657,7 @@ theorem isPiecewiseSyndeticWith_iff_exists_le_card (X : Set ℕ) (d : ℕ) :
   · intro h n
     obtain ⟨H, hHX, hcard, hgap⟩ := h n
     let H' := (Finset.univ : Finset (Fin n)).image
-      (fun j ↦ H.orderEmbOfFin rfl ⟨j.1, lt_of_lt_of_le j.2 hcard⟩)
+      (fun j ↦ H.orderEmbOfFin rfl ⟨j.val, lt_of_lt_of_le j.isLt hcard⟩)
     refine ⟨H', ?_, ?_, hgap.image_orderEmbOfFin_take hcard⟩
     · intro x hx
       rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩
@@ -757,17 +757,17 @@ private lemma card_filter_Ico_ge_of_syndetic {Y : Set ℕ} {d x₀ b n : ℕ}
       have : (j + 1) * d ≤ n * d := Nat.mul_le_mul_right d hj; nlinarith
     exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨by omega, hltN⟩, hxY⟩, hbx, hlt⟩
   choose g hg_mem hg_lo hg_hi using hblock
-  have hg_inj : Function.Injective (fun j : Fin n ↦ g j.1 j.2) := by
+  have hg_inj : Function.Injective (fun j : Fin n ↦ g j.val j.isLt) := by
     intro j₁ j₂ hjeq; ext; by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have := Nat.mul_le_mul_right d hlt; have := hg_hi j₁.1 j₁.2; have := hg_lo j₂.1 j₂.2
+    · have := Nat.mul_le_mul_right d hlt; have := hg_hi j₁.val j₁.isLt; have := hg_lo j₂.val j₂.isLt
       nlinarith
-    · have := Nat.mul_le_mul_right d hgt; have := hg_lo j₁.1 j₁.2; have := hg_hi j₂.1 j₂.2
+    · have := Nat.mul_le_mul_right d hgt; have := hg_lo j₁.val j₁.isLt; have := hg_hi j₂.val j₂.isLt
       nlinarith
   have hcard : n ≤ K.card := by
-    have hsub : (Finset.univ : Finset (Fin n)).image (fun j ↦ g j.1 j.2) ⊆ K := by
-      intro x hx; rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩; exact hg_mem j.1 j.2
-    calc n = ((Finset.univ : Finset (Fin n)).image (fun j ↦ g j.1 j.2)).card := by
+    have hsub : (Finset.univ : Finset (Fin n)).image (fun j ↦ g j.val j.isLt) ⊆ K := by
+      intro x hx; rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩; exact hg_mem j.val j.isLt
+    calc n = ((Finset.univ : Finset (Fin n)).image (fun j ↦ g j.val j.isLt)).card := by
           rw [Finset.card_image_of_injective _ hg_inj, Finset.card_univ, Fintype.card_fin]
       _ ≤ K.card := Finset.card_le_card hsub
   exact ⟨K, fun x hx ↦ (Finset.mem_filter.mp hx).2,
@@ -947,9 +947,9 @@ theorem IsPiecewiseSyndetic.isAPSet {X : Set ℕ} (hX : X.IsPiecewiseSyndetic) :
       have hc := Finset.card_le_card (show H ⊆ Finset.Icc (H.min' hH) (H.max' hH) from
         fun x hx ↦ Finset.mem_Icc.mpr ⟨Finset.min'_le H x hx, Finset.le_max' H x hx⟩)
       rw [Nat.card_Icc] at hc; omega
-    have hnear : ∀ k : Fin W, ∃ s : Fin d', H.min' hH + k.1 + s.1 ∈ H := by
+    have hnear : ∀ k : Fin W, ∃ s : Fin d', H.min' hH + k.val + s.val ∈ H := by
       intro k
-      let y := H.min' hH + k.1
+      let y := H.min' hH + k.val
       have hy_le : y ≤ H.max' hH := by omega
       let H_ge := H.filter (y ≤ ·)
       have hge_ne : H_ge.Nonempty :=
@@ -973,16 +973,16 @@ theorem IsPiecewiseSyndetic.isAPSet {X : Set ℕ} (hX : X.IsPiecewiseSyndetic) :
             have := Finset.min'_le H_ge u (Finset.mem_filter.mpr ⟨hu.1, by omega⟩); omega
           omega
       refine ⟨⟨v - y, hvy_lt⟩, ?_⟩
-      have heq : H.min' hH + k.1 + (v - y) = v := by dsimp [y]; omega
+      have heq : H.min' hH + k.val + (v - y) = v := by dsimp [y]; omega
       rw [heq]; exact hv.1
     let c : Fin W → Fin d' := fun k ↦ (hnear k).choose
     obtain ⟨s, a, step, hstep, hap⟩ := Nat.isArithProgRamsey_vanDerWaerden d' l c
-    refine ⟨H.min' hH + a + s.1, step, hstep, fun i hi ↦ ?_⟩
+    refine ⟨H.min' hH + a + s.val, step, hstep, fun i hi ↦ ?_⟩
     obtain ⟨hk_lt, hck⟩ := hap i hi
     have hmem := (hnear ⟨a + i * step, hk_lt⟩).choose_spec
-    change H.min' hH + (a + i * step) + (c ⟨a + i * step, hk_lt⟩).1 ∈ H at hmem
+    change H.min' hH + (a + i * step) + (c ⟨a + i * step, hk_lt⟩).val ∈ H at hmem
     rw [hck] at hmem
-    have heq : H.min' hH + a + s.1 + i * step = H.min' hH + (a + i * step) + s.1 := by ring
+    have heq : H.min' hH + a + s.val + i * step = H.min' hH + (a + i * step) + s.val := by ring
     rw [heq]; exact hHX hmem
 
 end Set
@@ -1146,7 +1146,7 @@ private lemma exists_finset_gt_of_isPiecewiseSyndeticWith {X : Set ℕ} {d : ℕ
     omega
   have hn_le : n ≤ H_gt.card := by omega
   let H' := (Finset.univ : Finset (Fin n)).image
-    (fun j ↦ H_gt.orderEmbOfFin rfl ⟨j.1, lt_of_lt_of_le j.2 hn_le⟩)
+    (fun j ↦ H_gt.orderEmbOfFin rfl ⟨j.val, lt_of_lt_of_le j.isLt hn_le⟩)
   refine ⟨H', ?_, ?_, (hgap.filter_gt a).image_orderEmbOfFin_take hn_le, ?_⟩
   · intro x hx
     rcases Finset.mem_image.mp hx with ⟨j, _, rfl⟩
@@ -1185,13 +1185,13 @@ private noncomputable def triIdx (k : ℕ) : ℕ := (exists_triBlock k).choose
 private lemma triIdx_spec (k : ℕ) : triNum (triIdx k) ≤ k ∧ k < triNum (triIdx k + 1) :=
   (exists_triBlock k).choose_spec
 
-private lemma triIdx_add (m : ℕ) (j : Fin (m + 1)) : triIdx (triNum m + j.1) = m := by
-  have hm' := triIdx_spec (triNum m + j.1)
+private lemma triIdx_add (m : ℕ) (j : Fin (m + 1)) : triIdx (triNum m + j.val) = m := by
+  have hm' := triIdx_spec (triNum m + j.val)
   by_contra hne
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · have hle := triNum_mono (show triIdx (triNum m + j.1) + 1 ≤ m by omega)
+  · have hle := triNum_mono (show triIdx (triNum m + j.val) + 1 ≤ m by omega)
     omega
-  · have hle := triNum_mono (show m + 1 ≤ triIdx (triNum m + j.1) by omega)
+  · have hle := triNum_mono (show m + 1 ≤ triIdx (triNum m + j.val) by omega)
     rw [triNum_succ] at hle
     omega
 
@@ -1236,12 +1236,14 @@ theorem isPartitionRegular_piecewiseSyndetic :
   have hseq_mem_X : ∀ k, seq k ∈ X := fun k ↦
     (hB_spec (triIdx k)).1 _ (Finset.orderEmbOfFin_mem (B (triIdx k)) rfl _)
   have hseq_block : ∀ m (j : Fin (m + 1)),
-      seq (triNum m + j.1) = (B m).orderEmbOfFin rfl ⟨j.1, by rw [(hB_spec m).2.1]; exact j.2⟩ := by
+      seq (triNum m + j.val) =
+          (B m).orderEmbOfFin rfl ⟨j.val, by rw [(hB_spec m).2.1]; exact j.isLt⟩ := by
     intro m j
-    have h1 : ∀ m' r' (hr' : r' < m' + 1), m' = m → r' = j.1 →
-        seqAt m' r' hr' = (B m).orderEmbOfFin rfl ⟨j.1, by rw [(hB_spec m).2.1]; exact j.2⟩ := by
+    have h1 : ∀ m' r' (hr' : r' < m' + 1), m' = m → r' = j.val →
+        seqAt m' r' hr' =
+            (B m).orderEmbOfFin rfl ⟨j.val, by rw [(hB_spec m).2.1]; exact j.isLt⟩ := by
       rintro _ _ _ rfl rfl; rfl
-    exact h1 _ _ (by have hm := triIdx_spec (triNum m + j.1); rw [triNum_succ] at hm; omega)
+    exact h1 _ _ (by have hm := triIdx_spec (triNum m + j.val); rw [triNum_succ] at hm; omega)
       (triIdx_add m j) (by rw [triIdx_add m j]; omega)
   have hseq_strict : StrictMono seq := by
     intro k₁ k₂ hk
@@ -1321,8 +1323,8 @@ theorem isPartitionRegular_piecewiseSyndetic :
       rw [hu_eq, hv_eq, hseq_block m ⟨u - triNum m, hu_lt⟩, hseq_block m ⟨v - triNum m, hv_lt⟩]
       let iu : Fin (B m).card := ⟨u - triNum m, by rw [(hB_spec m).2.1]; exact hu_lt⟩
       let iv : Fin (B m).card := ⟨v - triNum m, by rw [(hB_spec m).2.1]; exact hv_lt⟩
-      have hiuv : iu.1 ≤ iv.1 := by dsimp [iu, iv]; omega
-      have hsub_iv : iv.1 - iu.1 ≤ e := by dsimp [iu, iv]; omega
+      have hiuv : iu.val ≤ iv.val := by dsimp [iu, iv]; omega
+      have hsub_iv : iv.val - iu.val ≤ e := by dsimp [iu, iv]; omega
       have hdist := Finset.orderEmbOfFin_sub_le_mul_of_hasBoundedGaps (hB_spec m).2.2 hiuv
       exact le_trans hdist (Nat.mul_le_mul_right d hsub_iv)
 
@@ -1346,7 +1348,7 @@ theorem isPartitionRegular_isAPSet : Set.IsPartitionRegular {X : Set ℕ | X.IsA
   let l := Finset.univ.sup L
   obtain ⟨a, step, hstep, hap⟩ := hX (Nat.vanDerWaerden r l)
   obtain ⟨i, a₀, step₀, hstep₀, hmono⟩ :=
-    Nat.isArithProgRamsey_vanDerWaerden r l (fun k ↦ f (a + k.1 * step))
+    Nat.isArithProgRamsey_vanDerWaerden r l (fun k ↦ f (a + k.val * step))
   apply hL i
   refine ⟨a + a₀ * step, step₀ * step, Nat.mul_pos hstep₀ hstep, fun j hj ↦ ?_⟩
   obtain ⟨hk_lt, hck⟩ := hmono j (lt_of_lt_of_le hj (Finset.le_sup (f := L) (Finset.mem_univ i)))

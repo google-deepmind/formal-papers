@@ -50,6 +50,8 @@ None.
   American Mathematical Society, 1997.
 - S. Y. Chung and C. A. Berenstein, *$\omega$-harmonic functions and inverse conductivity
   problems on networks*, SIAM J. Appl. Math. 65 (2005), 1200–1226.
+* Yuanyang Hu, Chengxia Lei, *Lotka-Volterra competition models on finite graphs*,
+  arXiv:2209.13327 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -168,55 +170,55 @@ diagonal. -/
 noncomputable def dirichletOperatorMatrix (ω : V → V → ℝ) (μ : V → ℝ) (Ω : Finset V) :
     Matrix Ω Ω ℝ :=
   Matrix.of fun x y : Ω ↦
-    if x = y then -(∑ z : V, ω z x.1) / μ x.1 else ω y.1 x.1 / μ x.1
+    if x = y then -(∑ z : V, ω z x.val) / μ x.val else ω y.val x.val / μ x.val
 
 /-- Definitional expansion of `WeightedGraph.dirichletOperatorMatrix`. -/
 theorem dirichletOperatorMatrix_def (ω : V → V → ℝ) (μ : V → ℝ) (Ω : Finset V) :
     dirichletOperatorMatrix ω μ Ω =
       Matrix.of fun x y : Ω ↦
-        if x = y then -(∑ z : V, ω z x.1) / μ x.1 else ω y.1 x.1 / μ x.1 := (rfl)
+        if x = y then -(∑ z : V, ω z x.val) / μ x.val else ω y.val x.val / μ x.val := (rfl)
 
 /-- Entrywise evaluation of `WeightedGraph.dirichletOperatorMatrix`. -/
 @[simp, grind =]
 theorem dirichletOperatorMatrix_apply (ω : V → V → ℝ) (μ : V → ℝ) (Ω : Finset V) (x y : Ω) :
     dirichletOperatorMatrix ω μ Ω x y =
-      if x = y then -(∑ z : V, ω z x.1) / μ x.1 else ω y.1 x.1 / μ x.1 := (rfl)
+      if x = y then -(∑ z : V, ω z x.val) / μ x.val else ω y.val x.val / μ x.val := (rfl)
 
 private lemma dirichletOperatorMatrix_mulVec {ω : V → V → ℝ} (hω : IsGraphWeight ω)
     (μ : V → ℝ) (Ω : Finset V) {u : V → ℝ} (hu : ∀ x ∉ Ω, u x = 0) (x : Ω) :
-    (dirichletOperatorMatrix ω μ Ω *ᵥ (fun y : Ω ↦ u y.1)) x =
-      -measureLaplacian ω μ u x.1 := by
-  have hsum_V : ∑ y : V, u y * (ω y x.1 / μ x.1) =
-      ∑ y : Ω, u y.1 * (ω y.1 x.1 / μ x.1) := by
-    have hsub : ∑ y ∈ Ω, u y * (ω y x.1 / μ x.1) = ∑ y : V, u y * (ω y x.1 / μ x.1) :=
+    (dirichletOperatorMatrix ω μ Ω *ᵥ (fun y : Ω ↦ u y.val)) x =
+      -measureLaplacian ω μ u x.val := by
+  have hsum_V : ∑ y : V, u y * (ω y x.val / μ x.val) =
+      ∑ y : Ω, u y.val * (ω y.val x.val / μ x.val) := by
+    have hsub : ∑ y ∈ Ω, u y * (ω y x.val / μ x.val) = ∑ y : V, u y * (ω y x.val / μ x.val) :=
       Finset.sum_subset (Finset.subset_univ Ω) fun y _ hy ↦ by simp [hu y hy]
     rw [← hsub]
-    exact (Finset.sum_coe_sort Ω fun y ↦ u y * (ω y x.1 / μ x.1)).symm
-  have hmul : (dirichletOperatorMatrix ω μ Ω *ᵥ (fun y : Ω ↦ u y.1)) x =
-      ∑ y : Ω, (dirichletOperatorMatrix ω μ Ω x y * u y.1) := rfl
+    exact (Finset.sum_coe_sort Ω fun y ↦ u y * (ω y x.val / μ x.val)).symm
+  have hmul : (dirichletOperatorMatrix ω μ Ω *ᵥ (fun y : Ω ↦ u y.val)) x =
+      ∑ y : Ω, (dirichletOperatorMatrix ω μ Ω x y * u y.val) := rfl
   rw [hmul, measureLaplacian_eq_inv_mul_sum]
-  have hsplit : ∑ y : Ω, dirichletOperatorMatrix ω μ Ω x y * u y.1 =
-      -(∑ z : V, ω z x.1) / μ x.1 * u x.1 +
-        ∑ y ∈ Finset.univ.erase x, ω y.1 x.1 / μ x.1 * u y.1 := by
+  have hsplit : ∑ y : Ω, dirichletOperatorMatrix ω μ Ω x y * u y.val =
+      -(∑ z : V, ω z x.val) / μ x.val * u x.val +
+        ∑ y ∈ Finset.univ.erase x, ω y.val x.val / μ x.val * u y.val := by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ x)]
     simp only [dirichletOperatorMatrix_apply, ↓reduceIte]
     congr 1
     refine Finset.sum_congr rfl fun y hy ↦ ?_
     have hxy : x ≠ y := (Finset.mem_erase.mp hy).1.symm
     simp [hxy]
-  have hdiag_term : ∑ y : Ω, ω y.1 x.1 / μ x.1 * u y.1 =
-      ∑ y ∈ Finset.univ.erase x, ω y.1 x.1 / μ x.1 * u y.1 := by
-    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ x), hω.diag x.1, zero_div, zero_mul,
+  have hdiag_term : ∑ y : Ω, ω y.val x.val / μ x.val * u y.val =
+      ∑ y ∈ Finset.univ.erase x, ω y.val x.val / μ x.val * u y.val := by
+    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ x), hω.diag x.val, zero_div, zero_mul,
       zero_add]
-  have hlap : -((μ x.1)⁻¹ * ∑ y : V, ω x.1 y * (u x.1 - u y)) =
-      (∑ y : V, u y * (ω y x.1 / μ x.1)) - (∑ z : V, ω z x.1) / μ x.1 * u x.1 := by
+  have hlap : -((μ x.val)⁻¹ * ∑ y : V, ω x.val y * (u x.val - u y)) =
+      (∑ y : V, u y * (ω y x.val / μ x.val)) - (∑ z : V, ω z x.val) / μ x.val * u x.val := by
     rw [Finset.mul_sum, ← Finset.sum_neg_distrib, Finset.sum_div, Finset.sum_mul,
       ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [hω.symm y x.1]; ring
+    rw [hω.symm y x.val]; ring
   rw [hlap, hsum_V, hsplit]
-  have hcomm : ∑ y : Ω, u y.1 * (ω y.1 x.1 / μ x.1) =
-      ∑ y : Ω, ω y.1 x.1 / μ x.1 * u y.1 :=
+  have hcomm : ∑ y : Ω, u y.val * (ω y.val x.val / μ x.val) =
+      ∑ y : Ω, ω y.val x.val / μ x.val * u y.val :=
     Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _
   rw [hcomm, hdiag_term]
   ring
@@ -226,7 +228,7 @@ private lemma isMetzler_dirichletOperatorMatrix {ω : V → V → ℝ} (hω : Is
     (dirichletOperatorMatrix ω μ Ω).IsMetzler := by
   intro i j hij
   simp only [dirichletOperatorMatrix_apply, hij, ↓reduceIte]
-  exact div_nonneg (hω.nonneg j.1 i.1) (hμ i.1).le
+  exact div_nonneg (hω.nonneg j.val i.val) (hμ i.val).le
 
 private lemma isBlockIrreducible_dirichletOperatorMatrix {ω : V → V → ℝ} (hω : IsGraphWeight ω)
     {μ : V → ℝ} (hμ : ∀ x, 0 < μ x) {Ω : Finset V} (hΩ : Ω.Nonempty)
@@ -254,13 +256,13 @@ private lemma isBlockIrreducible_dirichletOperatorMatrix {ω : V → V → ℝ} 
       · exact ih hbs hj
   obtain ⟨a, has, b, hbs, hab⟩ := hex
   have hne : a ≠ b := hab.ne
-  have hpos : 0 < ω a.1 b.1 := (supportGraph_adj ω hω a.1 b.1).mp hab
-  have hpos' : 0 < ω b.1 a.1 := by rw [hω.symm b.1 a.1]; exact hpos
-  have hentry : dirichletOperatorMatrix ω μ Ω a b = ω b.1 a.1 / μ a.1 := by
+  have hpos : 0 < ω a.val b.val := (supportGraph_adj ω hω a.val b.val).mp hab
+  have hpos' : 0 < ω b.val a.val := by rw [hω.symm b.val a.val]; exact hpos
+  have hentry : dirichletOperatorMatrix ω μ Ω a b = ω b.val a.val / μ a.val := by
     simp [dirichletOperatorMatrix_apply, hne]
   have hne0 : dirichletOperatorMatrix ω μ Ω a b ≠ 0 := by
     rw [hentry]
-    exact (div_pos hpos' (hμ a.1)).ne'
+    exact (div_pos hpos' (hμ a.val)).ne'
   exact hne0 (hzero a has b hbs)
 
 end MatrixDef
@@ -297,7 +299,7 @@ theorem exists_pos_dirichletPrincipalEigenpair [Finite V] {ω : V → V → ℝ}
   have hφ_lap : ∀ x ∈ Ω, -measureLaplacian ω μ φ x = B.spectralBound * φ x := by
     intro x hx
     have hmul := dirichletOperatorMatrix_mulVec hω μ Ω hφ_out ⟨x, hx⟩
-    have hfun : (fun y : Ω ↦ φ y.1) = v := by ext y; exact hφ_in y.1 y.2
+    have hfun : (fun y : Ω ↦ φ y.val) = v := by ext y; exact hφ_in y.val y.property
     rw [hfun] at hmul
     have hrow := congrFun hBv ⟨x, hx⟩
     simp only [Pi.smul_apply, smul_eq_mul] at hrow
@@ -336,7 +338,7 @@ theorem exists_pos_dirichletPrincipalEigenpair [Finite V] {ω : V → V → ℝ}
       exact mul_pos (by positivity) hsum_pos
     exact pos_of_mul_pos_left hprod_pos hnorm_pos.le
   refine ⟨lam₀, φ, hlam_pos, heig, hφ_pos, fun lam ψ hψ ↦ ?_⟩
-  let w : Ω → ℝ := fun x ↦ ψ x.1
+  let w : Ω → ℝ := fun x ↦ ψ x.val
   have hw_ne : w ≠ 0 := by
     intro hw
     apply hψ.1
@@ -346,9 +348,9 @@ theorem exists_pos_dirichletPrincipalEigenpair [Finite V] {ω : V → V → ℝ}
     · exact hψ.2.1 x hx
   have hBw : B *ᵥ w = (-lam) • w := by
     ext x
-    change (B *ᵥ (fun y : Ω ↦ ψ y.1)) x = (-lam) * ψ x.1
+    change (B *ᵥ (fun y : Ω ↦ ψ y.val)) x = (-lam) * ψ x.val
     rw [dirichletOperatorMatrix_mulVec hω μ Ω hψ.2.1 x]
-    have hx := hψ.2.2 x.1 x.2
+    have hx := hψ.2.2 x.val x.property
     linarith
   have hspec : ((-lam : ℝ) : ℂ) ∈ spectrum ℂ (B.map Complex.ofReal) := by
     rw [Matrix.mem_spectrum_iff_exists_mulVec_eq_smul]

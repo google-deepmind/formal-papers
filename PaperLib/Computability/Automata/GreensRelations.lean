@@ -66,6 +66,8 @@ theory underlying algebraic automata theory (Eilenberg, 1976; Pin, 1986; Tesson�
 * P. Tesson and D. Thérien, *Diamonds are forever: the variety DA*, in *Semigroups, Algorithms,
   Automata and Languages*, World Scientific, 2002, pp. 475–499,
   `doi:10.1142/9789812776884_0021`.
+* Nathan Grosshans, Pierre McKenzie, Luc Segoufin, *Tameness and the power of programs over
+  monoids in DA*, arXiv:2101.07495 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -340,17 +342,17 @@ theorem trans (h₁ : SemigroupDivides S T) (h₂ : SemigroupDivides T W) :
         rw [map_mul]
         exact U₁.mul_mem hfa hfb }
   let f₃ : U₃ →ₙ* S :=
-    { toFun := fun w ↦ f₁ ⟨f₂ ⟨w.1, w.2.1⟩, w.2.2⟩
+    { toFun := fun w ↦ f₁ ⟨f₂ ⟨w.val, w.property.1⟩, w.property.2⟩
       map_mul' := fun a b ↦ by
         rw [← map_mul]
         congr 1
         ext
-        exact map_mul f₂ ⟨a.1, a.2.1⟩ ⟨b.1, b.2.1⟩ }
+        exact map_mul f₂ ⟨a.val, a.property.1⟩ ⟨b.val, b.property.1⟩ }
   refine ⟨U₃, f₃, fun s ↦ ?_⟩
   obtain ⟨t, rfl⟩ := hf₁ s
-  obtain ⟨w, hw⟩ := hf₂ t.1
-  refine ⟨⟨w.1, w.2, ?_⟩, ?_⟩
-  · rw [hw]; exact t.2
+  obtain ⟨w, hw⟩ := hf₂ t.val
+  refine ⟨⟨w.val, w.property, ?_⟩, ?_⟩
+  · rw [hw]; exact t.property
   · simp only [f₃, MulHom.coe_mk]
     congr 1
     ext
@@ -358,7 +360,7 @@ theorem trans (h₁ : SemigroupDivides S T) (h₂ : SemigroupDivides T W) :
 
 /-- A surjective semigroup homomorphism `T →ₙ* S` witnesses `SemigroupDivides S T`. -/
 theorem of_surjective (f : T →ₙ* S) (hf : Function.Surjective f) : SemigroupDivides S T :=
-  ⟨⊤, { toFun := fun t ↦ f t.1, map_mul' := fun a b ↦ map_mul f a.1 b.1 }, fun s ↦
+  ⟨⊤, { toFun := fun t ↦ f t.val, map_mul' := fun a b ↦ map_mul f a.val b.val }, fun s ↦
     let ⟨t, ht⟩ := hf s
     ⟨⟨t, trivial⟩, ht⟩⟩
 
@@ -371,10 +373,10 @@ theorem of_injective (f : S →ₙ* T) (hf : Function.Injective f) : SemigroupDi
         rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
         exact ⟨a * b, map_mul f a b⟩ }
   let g : U →ₙ* S :=
-    { toFun := fun u ↦ Classical.choose u.2
+    { toFun := fun u ↦ Classical.choose u.property
       map_mul' := fun u v ↦ hf <| by
-        rw [map_mul, Classical.choose_spec (U.mul_mem u.2 v.2),
-          Classical.choose_spec u.2, Classical.choose_spec v.2] }
+        rw [map_mul, Classical.choose_spec (U.mul_mem u.property v.property),
+          Classical.choose_spec u.property, Classical.choose_spec v.property] }
   refine ⟨U, g, fun s ↦
     ⟨⟨f s, s, rfl⟩, hf (Classical.choose_spec (⟨s, rfl⟩ : f s ∈ Set.range f))⟩⟩
 
@@ -392,15 +394,15 @@ theorem prodMap {S₁ T₁ S₂ T₂ : Type*} [Semigroup S₁] [Semigroup T₁] 
     { carrier := {p | p.1 ∈ U₁ ∧ p.2 ∈ U₂}
       mul_mem' := fun ha hb ↦ ⟨U₁.mul_mem ha.1 hb.1, U₂.mul_mem ha.2 hb.2⟩ }
   let f : U →ₙ* S₁ × S₂ :=
-    { toFun := fun p ↦ (f₁ ⟨p.1.1, p.2.1⟩, f₂ ⟨p.1.2, p.2.2⟩)
+    { toFun := fun p ↦ (f₁ ⟨p.val.1, p.property.1⟩, f₂ ⟨p.val.2, p.property.2⟩)
       map_mul' := fun a b ↦ by
         ext
-        · exact map_mul f₁ ⟨a.1.1, a.2.1⟩ ⟨b.1.1, b.2.1⟩
-        · exact map_mul f₂ ⟨a.1.2, a.2.2⟩ ⟨b.1.2, b.2.2⟩ }
+        · exact map_mul f₁ ⟨a.val.1, a.property.1⟩ ⟨b.val.1, b.property.1⟩
+        · exact map_mul f₂ ⟨a.val.2, a.property.2⟩ ⟨b.val.2, b.property.2⟩ }
   refine ⟨U, f, fun ⟨s₁, s₂⟩ ↦ ?_⟩
   obtain ⟨t₁, rfl⟩ := hf₁ s₁
   obtain ⟨t₂, rfl⟩ := hf₂ s₂
-  exact ⟨⟨(t₁.1, t₂.1), t₁.2, t₂.2⟩, rfl⟩
+  exact ⟨⟨(t₁.val, t₂.val), t₁.property, t₂.property⟩, rfl⟩
 
 end SemigroupDivides
 
@@ -433,7 +435,7 @@ theorem trans (h₁ : MonoidDivides M N) (h₂ : MonoidDivides N P) : MonoidDivi
         rw [map_mul]
         exact U₁.mul_mem hfa hfb }
   let f₃ : U₃ →* M :=
-    { toFun := fun p ↦ f₁ ⟨f₂ ⟨p.1, p.2.1⟩, p.2.2⟩
+    { toFun := fun p ↦ f₁ ⟨f₂ ⟨p.val, p.property.1⟩, p.property.2⟩
       map_one' := by
         rw [← map_one f₁]
         congr 1
@@ -443,12 +445,12 @@ theorem trans (h₁ : MonoidDivides M N) (h₂ : MonoidDivides N P) : MonoidDivi
         rw [← map_mul]
         congr 1
         ext
-        exact map_mul f₂ ⟨a.1, a.2.1⟩ ⟨b.1, b.2.1⟩ }
+        exact map_mul f₂ ⟨a.val, a.property.1⟩ ⟨b.val, b.property.1⟩ }
   refine ⟨U₃, f₃, fun m ↦ ?_⟩
   obtain ⟨n, rfl⟩ := hf₁ m
-  obtain ⟨p, hp⟩ := hf₂ n.1
-  refine ⟨⟨p.1, p.2, ?_⟩, ?_⟩
-  · rw [hp]; exact n.2
+  obtain ⟨p, hp⟩ := hf₂ n.val
+  refine ⟨⟨p.val, p.property, ?_⟩, ?_⟩
+  · rw [hp]; exact n.property
   · simp only [f₃, MonoidHom.coe_mk, OneHom.coe_mk]
     congr 1
     ext
@@ -457,7 +459,8 @@ theorem trans (h₁ : MonoidDivides M N) (h₂ : MonoidDivides N P) : MonoidDivi
 /-- A surjective monoid homomorphism `N →* M` witnesses `MonoidDivides M N`. -/
 theorem of_surjective (f : N →* M) (hf : Function.Surjective f) : MonoidDivides M N :=
   ⟨⊤,
-    { toFun := fun n ↦ f n.1, map_one' := map_one f, map_mul' := fun a b ↦ map_mul f a.1 b.1 },
+    { toFun := fun n ↦ f n.val, map_one' := map_one f, map_mul' :=
+      fun a b ↦ map_mul f a.val b.val },
     fun m ↦ let ⟨n, hn⟩ := hf m; ⟨⟨n, trivial⟩, hn⟩⟩
 
 /-- An injective monoid homomorphism `M →* N` witnesses `MonoidDivides M N`. -/
@@ -470,11 +473,11 @@ theorem of_injective (f : M →* N) (hf : Function.Injective f) : MonoidDivides 
         rintro _ _ ⟨a, rfl⟩ ⟨b, rfl⟩
         exact ⟨a * b, map_mul f a b⟩ }
   let g : U →* M :=
-    { toFun := fun u ↦ Classical.choose u.2
+    { toFun := fun u ↦ Classical.choose u.property
       map_one' := hf <| by rw [Classical.choose_spec U.one_mem, map_one]
       map_mul' := fun u v ↦ hf <| by
-        rw [map_mul, Classical.choose_spec (U.mul_mem u.2 v.2),
-          Classical.choose_spec u.2, Classical.choose_spec v.2] }
+        rw [map_mul, Classical.choose_spec (U.mul_mem u.property v.property),
+          Classical.choose_spec u.property, Classical.choose_spec v.property] }
   exact ⟨U, g, fun m ↦ ⟨⟨f m, m, rfl⟩, hf (Classical.choose_spec (⟨m, rfl⟩ : f m ∈ Set.range f))⟩⟩
 
 /-- Isomorphic monoids divide each other. -/
@@ -499,16 +502,16 @@ theorem prodMap {M₁ N₁ M₂ N₂ : Type*} [Monoid M₁] [Monoid N₁] [Monoi
       one_mem' := ⟨U₁.one_mem, U₂.one_mem⟩
       mul_mem' := fun ha hb ↦ ⟨U₁.mul_mem ha.1 hb.1, U₂.mul_mem ha.2 hb.2⟩ }
   let f : U →* M₁ × M₂ :=
-    { toFun := fun p ↦ (f₁ ⟨p.1.1, p.2.1⟩, f₂ ⟨p.1.2, p.2.2⟩)
+    { toFun := fun p ↦ (f₁ ⟨p.val.1, p.property.1⟩, f₂ ⟨p.val.2, p.property.2⟩)
       map_one' := Prod.ext (map_one f₁) (map_one f₂)
       map_mul' := fun a b ↦ by
         ext
-        · exact map_mul f₁ ⟨a.1.1, a.2.1⟩ ⟨b.1.1, b.2.1⟩
-        · exact map_mul f₂ ⟨a.1.2, a.2.2⟩ ⟨b.1.2, b.2.2⟩ }
+        · exact map_mul f₁ ⟨a.val.1, a.property.1⟩ ⟨b.val.1, b.property.1⟩
+        · exact map_mul f₂ ⟨a.val.2, a.property.2⟩ ⟨b.val.2, b.property.2⟩ }
   refine ⟨U, f, fun ⟨m₁, m₂⟩ ↦ ?_⟩
   obtain ⟨n₁, rfl⟩ := hf₁ m₁
   obtain ⟨n₂, rfl⟩ := hf₂ m₂
-  exact ⟨⟨(n₁.1, n₂.1), n₁.2, n₂.2⟩, rfl⟩
+  exact ⟨⟨(n₁.val, n₂.val), n₁.property, n₂.property⟩, rfl⟩
 
 end MonoidDivides
 

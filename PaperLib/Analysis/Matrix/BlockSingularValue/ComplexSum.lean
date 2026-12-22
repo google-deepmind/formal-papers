@@ -88,6 +88,11 @@ second-singular-value reversal.
   `Matrix.singularValues_one_andoSep_add_lt`,
   `Matrix.not_forall_posSemidef_singularValues_add_I_smul_le`,
   `Matrix.exists_posDef_singularValues_one_add_lt_add_I_smul`.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *New Orders Among Hilbert Space Operators*,
+  arXiv:2212.06382 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

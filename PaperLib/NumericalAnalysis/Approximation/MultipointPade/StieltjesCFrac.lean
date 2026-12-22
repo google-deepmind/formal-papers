@@ -33,6 +33,11 @@ Thiele–Stieltjes continued-fraction Padé reconstruction over an arbitrary fie
   earlier-node pole-avoidance characterization, and closed-form `[0 / 1]` verification.
 
 All results are proved over arbitrary fields under standard Lean axioms.
+
+## References
+
+* Alexey Kuznetsov, Armin Mohammadioroojeh, *Approximating functions on ${\mathbb R}^+$ by
+  exponential sums*, arXiv:2508.19095 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -803,7 +808,7 @@ theorem initAsympSeq_succ_of_lt {n_inf : ℕ} (ξ : Fin n_inf → F) {j : ℕ} (
   rw [initAsympSeq, dite_eq_left_of_eq_true (eq_true hj)]
 
 theorem initAsympSeq_fin_succ {n_inf : ℕ} (ξ : Fin n_inf → F) (k : Fin n_inf) :
-    initAsympSeq ξ (k.1 + 1) = ξ k :=
+    initAsympSeq ξ (k.val + 1) = ξ k :=
   initAsympSeq_succ_of_lt ξ k.isLt
 
 /-- Finite-point Thiele reciprocal-difference table `a^{(s)}_i` at step `s : ℕ` and node
@@ -831,14 +836,14 @@ theorem thieleInterpVal_succ_of_lt {p : ℕ} (z a : Fin p → F) {s : ℕ} (hs :
 /-- Diagonal finite-point Thiele coefficient `α_k = a^{(k)}_k` (`k : Fin p`) used in the `k`-th
 linear fractional step `thieleStep (z k) (α k)`. -/
 def thieleDiagVal {p : ℕ} (z a : Fin p → F) (k : Fin p) : F :=
-  thieleInterpVal z a k.1 k
+  thieleInterpVal z a k.val k
 
 theorem thieleDiagVal_def {p : ℕ} (z a : Fin p → F) :
-    thieleDiagVal z a = fun k ↦ thieleInterpVal z a k.1 k := by rfl
+    thieleDiagVal z a = fun k ↦ thieleInterpVal z a k.val k := by rfl
 
 @[simp, grind =]
 theorem thieleDiagVal_apply {p : ℕ} (z a : Fin p → F) (k : Fin p) :
-    thieleDiagVal z a k = thieleInterpVal z a k.1 k := by rfl
+    thieleDiagVal z a k = thieleInterpVal z a k.val k := by rfl
 
 theorem thieleDiagVal_zero {p : ℕ} (z a : Fin (p + 1) → F) :
     thieleDiagVal z a 0 = a 0 := by rfl
@@ -1031,7 +1036,7 @@ theorem thieleMultipointPade_def {p n_inf : ℕ} (z a : Fin p → F) (ξ : Fin n
 
 private lemma forall_not_hasPoleAt_thieleChainTail_iff {p : ℕ} {z α : Fin p → F} {Rp : RatFunc F}
     (hz : Function.Injective z) (hα : ∀ k : Fin p, α k ≠ 0) :
-    (∀ k : Fin p, ¬ (thieleChainTail z α Rp (k.1 + 1)).HasPoleAt (z k)) ↔
+    (∀ k : Fin p, ¬ (thieleChainTail z α Rp (k.val + 1)).HasPoleAt (z k)) ↔
       (∀ hp : 0 < p, ¬ Rp.HasPoleAt (z ⟨p - 1, Nat.sub_lt hp zero_lt_one⟩)) ∧
       ∀ (k : ℕ) (hk : k + 1 < p),
         ¬ (¬ (thieleChainTail z α Rp (k + 2)).HasPoleAt (z ⟨k, by omega⟩) ∧
@@ -1082,7 +1087,7 @@ for all `k : Fin p` iff `R_p` has no pole at the last node `z_{p-1}` (when `0 < 
 theorem not_hasPoleAt_thieleStepRatFunc_iff {p n_inf : ℕ} {z a : Fin p → F}
     {ξ : Fin n_inf → F} (hz : Function.Injective z)
     (hα : ∀ k : Fin p, thieleDiagVal z a k ≠ 0) :
-    (∀ k : Fin p, ¬ (thieleStepRatFunc z a ξ (k.1 + 1)).HasPoleAt (z k)) ↔
+    (∀ k : Fin p, ¬ (thieleStepRatFunc z a ξ (k.val + 1)).HasPoleAt (z k)) ↔
       (∀ hp : 0 < p, ¬ (thieleBottomCFrac z a ξ).HasPoleAt
         (z ⟨p - 1, Nat.sub_lt hp zero_lt_one⟩)) ∧
       ∀ (k : ℕ) (hk : k + 1 < p),
@@ -1145,13 +1150,13 @@ private lemma thieleRecAux_succ (b : Bool) (L : ℕ) {p : ℕ} (z a : Fin (p + 1
 private lemma thieleChain_master (L p : ℕ) :
     (∀ (M K : ℕ) (z a : Fin p → F) (γ : ℕ → F),
       1 ≤ M → 1 ≤ K → p + K = 2 * M → K / 2 = L → γ 0 = 0 → Function.Injective z →
-      (∀ (k i : Fin p), k ≤ i → thieleInterpVal z a k.1 i ≠ 0) →
+      (∀ (k i : Fin p), k ≤ i → thieleInterpVal z a k.val i ≠ 0) →
       (∀ s < p, Even s → thieleAsympSeqAux true z (thieleDiagVal z a) γ s 1 ≠ 0) →
       (∀ j < 2 * L,
         cfracPartialNum (thieleAsympSeqAux true z (thieleDiagVal z a) γ p) j ≠ 0) →
       (∀ k : Fin p,
         ¬ (thieleChainTail z (thieleDiagVal z a) (thieleBotAux true L z a γ)
-          (k.1 + 1)).HasPoleAt (z k)) →
+          (k.val + 1)).HasPoleAt (z k)) →
       (thieleRecAux true L z a γ).HasExactDegree (M - 1) M ∧
         (∀ j : Fin p,
           ¬ (thieleRecAux true L z a γ).HasPoleAt (z j) ∧
@@ -1159,13 +1164,13 @@ private lemma thieleChain_master (L p : ℕ) :
         (∀ k ≤ K, ((thieleRecAux true L z a γ).inftySeries).coeff k = γ k)) ∧
     (∀ (d K : ℕ) (z a : Fin p → F) (γ : ℕ → F),
       p + K = 2 * d → (K + 1) / 2 = L → γ 0 ≠ 0 → Function.Injective z →
-      (∀ (k i : Fin p), k ≤ i → thieleInterpVal z a k.1 i ≠ 0) →
+      (∀ (k i : Fin p), k ≤ i → thieleInterpVal z a k.val i ≠ 0) →
       (∀ s < p, Odd s → thieleAsympSeqAux false z (thieleDiagVal z a) γ s 1 ≠ 0) →
       (∀ j < 2 * L,
         cfracPartialNum (thieleAsympSeqAux false z (thieleDiagVal z a) γ p) j ≠ 0) →
       (∀ k : Fin p,
         ¬ (thieleChainTail z (thieleDiagVal z a) (thieleBotAux false L z a γ)
-          (k.1 + 1)).HasPoleAt (z k)) →
+          (k.val + 1)).HasPoleAt (z k)) →
       (thieleRecAux false L z a γ).HasExactDegree d d ∧
         (∀ j : Fin p,
           ¬ (thieleRecAux false L z a γ).HasPoleAt (z j) ∧
@@ -1203,7 +1208,7 @@ private lemma thieleChain_master (L p : ℕ) :
         rw [show γ' 0 = a 0 / γ 1 from thieleCase1Coeff_zero (z 0) (a 0) γ]
         exact div_ne_zero ha0 hγ1
       have hz' : Function.Injective z' := fun _ _ hij ↦ Fin.succ_injective p (hz hij)
-      have ha' : ∀ (k i : Fin p), k ≤ i → thieleInterpVal z' a' k.1 i ≠ 0 := fun k i hki ↦ by
+      have ha' : ∀ (k i : Fin p), k ≤ i → thieleInterpVal z' a' k.val i ≠ 0 := fun k i hki ↦ by
         rw [← thieleInterpVal_succ_succ]; exact ha k.succ i.succ (Fin.succ_le_succ_iff.mpr hki)
       have hγ' : ∀ s < p, Odd s →
           thieleAsympSeqAux false z' (thieleDiagVal z' a') γ' s 1 ≠ 0 := fun s hs ⟨c, hc⟩ ↦ by
@@ -1214,7 +1219,7 @@ private lemma thieleChain_master (L p : ℕ) :
         rwa [thieleAsympSeqAux_step_shift] at hd
       have hpole' : ∀ k : Fin p,
           ¬ (thieleChainTail z' (thieleDiagVal z' a') (thieleBotAux false L z' a' γ')
-            (k.1 + 1)).HasPoleAt (z' k) := fun k ↦ by
+            (k.val + 1)).HasPoleAt (z' k) := fun k ↦ by
         have hk := hpole k.succ
         rwa [thieleBotAux_succ, thieleChainTail_succ_shift, tail_thieleDiagVal] at hk
       obtain ⟨hR₁_deg, hR₁_int, hR₁_inf⟩ := ih1 (M - 1) (K - 1) z' a' γ'
@@ -1246,7 +1251,7 @@ private lemma thieleChain_master (L p : ℕ) :
       have ha0 : a 0 ≠ 0 := ha 0 0 le_rfl
       have hγ'0 : γ' 0 = 0 := thieleCase2Coeff_zero (z 0) (a 0) γ
       have hz' : Function.Injective z' := fun _ _ hij ↦ Fin.succ_injective p (hz hij)
-      have ha' : ∀ (k i : Fin p), k ≤ i → thieleInterpVal z' a' k.1 i ≠ 0 := fun k i hki ↦ by
+      have ha' : ∀ (k i : Fin p), k ≤ i → thieleInterpVal z' a' k.val i ≠ 0 := fun k i hki ↦ by
         rw [← thieleInterpVal_succ_succ]; exact ha k.succ i.succ (Fin.succ_le_succ_iff.mpr hki)
       have hγ' : ∀ s < p, Even s →
           thieleAsympSeqAux true z' (thieleDiagVal z' a') γ' s 1 ≠ 0 := fun s hs ⟨c, hc⟩ ↦ by
@@ -1257,7 +1262,7 @@ private lemma thieleChain_master (L p : ℕ) :
         rwa [thieleAsympSeqAux_step_shift] at hd
       have hpole' : ∀ k : Fin p,
           ¬ (thieleChainTail z' (thieleDiagVal z' a') (thieleBotAux true L z' a' γ')
-            (k.1 + 1)).HasPoleAt (z' k) := fun k ↦ by
+            (k.val + 1)).HasPoleAt (z' k) := fun k ↦ by
         have hk := hpole k.succ
         rwa [thieleBotAux_succ, thieleChainTail_succ_shift, tail_thieleDiagVal] at hk
       obtain ⟨hR₁_deg, hR₁_int, hR₁_inf⟩ := ih0 d (K + 1) z' a' γ'
@@ -1295,12 +1300,12 @@ theorem hasExactDegree_and_isMultipointPade_thieleMultipointPade
     (hM : 1 ≤ M)
     (hdim : p + n_inf = 2 * M)
     (hz : Function.Injective z)
-    (ha : ∀ (k i : Fin p), k ≤ i → thieleInterpVal z a k.1 i ≠ 0)
+    (ha : ∀ (k i : Fin p), k ≤ i → thieleInterpVal z a k.val i ≠ 0)
     (hγ : ∀ s < p, Even s →
       thieleAsympSeq z (thieleDiagVal z a) (initAsympSeq ξ) s 1 ≠ 0)
     (hd : ∀ j < 2 * (n_inf / 2),
       cfracPartialNum (thieleAsympSeq z (thieleDiagVal z a) (initAsympSeq ξ) p) j ≠ 0)
-    (hpole : ∀ k : Fin p, ¬ (thieleStepRatFunc z a ξ (k.1 + 1)).HasPoleAt (z k)) :
+    (hpole : ∀ k : Fin p, ¬ (thieleStepRatFunc z a ξ (k.val + 1)).HasPoleAt (z k)) :
     (thieleMultipointPade z a ξ).HasExactDegree (M - 1) M ∧
       IsMultipointPade M z a ξ (thieleMultipointPade z a ξ) := by
   have hn_pos : 1 ≤ n_inf := by
@@ -1317,7 +1322,7 @@ theorem hasExactDegree_and_isMultipointPade_thieleMultipointPade
   refine ⟨hdeg, ?_⟩
   rw [isMultipointPade_iff]
   refine ⟨hdeg.2.2.le, degree_lt_of_hasExactDegree_pred hM hdeg, hint, fun k ↦ ?_⟩
-  exact (hinf (k.1 + 1) (Nat.succ_le_of_lt k.isLt)).trans (initAsympSeq_fin_succ ξ k)
+  exact (hinf (k.val + 1) (Nat.succ_le_of_lt k.isLt)).trans (initAsympSeq_fin_succ ξ k)
 
 /-- Closed-form identity for `p = 1, n_inf = 1` (`M = 1`): when `a₀ ≠ 0` and `ξ₀ ≠ 0`,
 `thieleMultipointPade ![z₀] ![a₀] ![ξ₀] = C ξ₀ / (X + C (ξ₀ / a₀ - z₀))`. -/

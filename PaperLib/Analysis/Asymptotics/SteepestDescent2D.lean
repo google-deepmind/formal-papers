@@ -29,6 +29,12 @@ steepest-descent theorem with $O(\lambda^{-2} \mathrm{e}^{\lambda M})$ error
 - `Asymptotics.saddleContrib2D`, `Asymptotics.norm_cexp_sub_one_sub_le`,
   `Asymptotics.isBigO_integral_cexp_sub_sum_saddleContrib2D`.
 - `Asymptotics.integral_cexp_neg_half_quad2D_identity`, `Asymptotics.not_schur2D_re_pos_indefinite`.
+
+## References
+
+* Inês Aniceto, Job Feldbrugge, Christopher J. Howls, *Which Saddles Contribute? The South-East
+  Rule for Multidimensional Integrals*, arXiv:2606.28271 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -846,10 +852,11 @@ theorem isBigO_integral_cexp_sub_sum_saddleContrib2D
       hδ hK₃ hK₄ hodd hP₃c htay hP₃b hRb
   choose rp hrp Cp hCp hbound_p using hlocal
   let r : ℝ := if hS : S.Nonempty then
-    min (δ / 2) (S.attach.inf' (Finset.attach_nonempty_iff.mpr hS) fun q ↦ rp q.1 q.2) else δ / 2
+    min (δ / 2) (S.attach.inf' (Finset.attach_nonempty_iff.mpr hS) fun q ↦
+      rp q.val q.property) else δ / 2
   have hr_pos : 0 < r := by
     dsimp only [r]; split_ifs with hS
-    · exact lt_min (half_pos hδ) ((Finset.lt_inf'_iff _).mpr fun q _ ↦ (hrp q.1 q.2).1)
+    · exact lt_min (half_pos hδ) ((Finset.lt_inf'_iff _).mpr fun q _ ↦ (hrp q.val q.property).1)
     · exact half_pos hδ
   have hr_lt_δ : r < δ := by
     dsimp only [r]; split_ifs <;>
@@ -858,7 +865,8 @@ theorem isBigO_integral_cexp_sub_sum_saddleContrib2D
     have hS : S.Nonempty := ⟨p, hp⟩
     dsimp only [r]; simp only [hS, ↓reduceDIte]
     exact (min_le_right _ _).trans
-      (Finset.inf'_le (f := fun q : {x // x ∈ S} ↦ rp q.1 q.2) (Finset.mem_attach S ⟨p, hp⟩))
+      (Finset.inf'_le (f :=
+        fun q : {x // x ∈ S} ↦ rp q.val q.property) (Finset.mem_attach S ⟨p, hp⟩))
   obtain ⟨ε, hε, hgap_r⟩ := h_gap r hr_pos
   have hAnn_gap : ∀ p (hp : p ∈ S), ∀ ξ ∈ Metric.ball p (rp p hp) \ Metric.ball p r,
       (ϕ ξ).re ≤ M - ε := fun p hp ξ hξ ↦ hgap_r ξ fun q hq ↦ by
@@ -875,7 +883,8 @@ theorem isBigO_integral_cexp_sub_sum_saddleContrib2D
   have hU_meas : MeasurableSet U :=
     Finset.measurableSet_biUnion S fun _ _ ↦ Metric.isOpen_ball.measurableSet
   rw [Asymptotics.isBigO_iff]
-  refine ⟨(∑ q ∈ S.attach, Cp q.1 q.2) + ((S.card : ℝ) + 1) * (Cexp * Real.exp (-lam₀ * M) * J₀),
+  refine ⟨(∑ q ∈ S.attach, Cp q.val q.property) + ((S.card : ℝ) +
+    1) * (Cexp * Real.exp (-lam₀ * M) * J₀),
     (eventually_ge_atTop (max 1 lam₀)).mono fun lam hlam ↦ ?_⟩
   have hlam1 : 1 ≤ lam := (le_max_left 1 lam₀).trans hlam
   have hlam_ge0 : lam₀ ≤ lam := (le_max_right 1 lam₀).trans hlam
@@ -912,30 +921,32 @@ theorem isBigO_integral_cexp_sub_sum_saddleContrib2D
       (Cexp / lam ^ 2) * Real.exp (-lam₀ * M) * Real.exp (lam * M) * J₀ by gcongr).trans_eq
       (by ring)
   have hterm : ∀ q ∈ S.attach,
-      ‖(∫ ξ in Metric.ball q.1 r, Complex.exp ((lam : ℂ) * ϕ ξ)) -
-          saddleContrib2D (ϕ q.1) (a q.1) (b q.1) (c q.1) lam‖ ≤
-        (Cp q.1 q.2 + Cexp * Real.exp (-lam₀ * M) * J₀) * (Real.exp (lam * M) / lam ^ 2) := by
+      ‖(∫ ξ in Metric.ball q.val r, Complex.exp ((lam : ℂ) * ϕ ξ)) -
+          saddleContrib2D (ϕ q.val) (a q.val) (b q.val) (c q.val) lam‖ ≤
+        (Cp q.val q.property +
+          Cexp * Real.exp (-lam₀ * M) * J₀) * (Real.exp (lam * M) / lam ^ 2) := by
     intro q _
-    have hBsplit : ∫ ξ in Metric.ball q.1 (rp q.1 q.2), Complex.exp ((lam : ℂ) * ϕ ξ) =
-        (∫ ξ in Metric.ball q.1 r, Complex.exp ((lam : ℂ) * ϕ ξ)) +
-          ∫ ξ in Metric.ball q.1 (rp q.1 q.2) \ Metric.ball q.1 r,
+    have hBsplit : ∫ ξ in Metric.ball q.val (rp q.val q.property), Complex.exp ((lam : ℂ) * ϕ ξ) =
+        (∫ ξ in Metric.ball q.val r, Complex.exp ((lam : ℂ) * ϕ ξ)) +
+          ∫ ξ in Metric.ball q.val (rp q.val q.property) \ Metric.ball q.val r,
             Complex.exp ((lam : ℂ) * ϕ ξ) := by
       conv_lhs =>
-        rw [← Set.union_sdiff_cancel (Metric.ball_subset_ball (x := q.1) (hr_le_rp q.1 q.2))]
+        rw [← Set.union_sdiff_cancel (Metric.ball_subset_ball (x :=
+          q.val) (hr_le_rp q.val q.property))]
       exact MeasureTheory.setIntegral_union disjoint_sdiff_self_right
         (Metric.isOpen_ball.measurableSet.diff Metric.isOpen_ball.measurableSet)
         hint.integrableOn hint.integrableOn
-    rw [show (∫ ξ in Metric.ball q.1 r, Complex.exp ((lam : ℂ) * ϕ ξ)) -
-        saddleContrib2D (ϕ q.1) (a q.1) (b q.1) (c q.1) lam =
-      ((∫ ξ in Metric.ball q.1 (rp q.1 q.2), Complex.exp ((lam : ℂ) * ϕ ξ)) -
-          saddleContrib2D (ϕ q.1) (a q.1) (b q.1) (c q.1) lam) -
-        ∫ ξ in Metric.ball q.1 (rp q.1 q.2) \ Metric.ball q.1 r,
+    rw [show (∫ ξ in Metric.ball q.val r, Complex.exp ((lam : ℂ) * ϕ ξ)) -
+        saddleContrib2D (ϕ q.val) (a q.val) (b q.val) (c q.val) lam =
+      ((∫ ξ in Metric.ball q.val (rp q.val q.property), Complex.exp ((lam : ℂ) * ϕ ξ)) -
+          saddleContrib2D (ϕ q.val) (a q.val) (b q.val) (c q.val) lam) -
+        ∫ ξ in Metric.ball q.val (rp q.val q.property) \ Metric.ball q.val r,
           Complex.exp ((lam : ℂ) * ϕ ξ) by rw [hBsplit]; ring]
     exact (norm_sub_le _ _).trans <| by
-      linarith [hbound_p q.1 q.2 lam hlam1,
-        hgap_set (Metric.ball q.1 (rp q.1 q.2) \ Metric.ball q.1 r)
+      linarith [hbound_p q.val q.property lam hlam1,
+        hgap_set (Metric.ball q.val (rp q.val q.property) \ Metric.ball q.val r)
           (Metric.isOpen_ball.measurableSet.diff Metric.isOpen_ball.measurableSet)
-          (hAnn_gap q.1 q.2)]
+          (hAnn_gap q.val q.property)]
   have hU_compl := hgap_set Uᶜ hU_meas.compl fun ξ hξ ↦ hgap_r ξ fun p hp ↦ by
     simpa [Metric.mem_ball, not_lt] using fun hmem ↦ hξ (Set.mem_biUnion hp hmem)
   rw [Real.norm_of_nonneg (show 0 ≤ Real.exp (lam * M) / lam ^ 2 by positivity)]

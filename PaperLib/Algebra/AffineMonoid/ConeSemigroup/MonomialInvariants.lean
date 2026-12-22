@@ -34,6 +34,12 @@ arbitrary dimension and dimension `2`.
   `ConeSemigroup.ncard_lt_top_degLex_vec2`, `ConeSemigroup.frobeniusRank_top_degLex_vec2`,
   `ConeSemigroup.rayMultiplicity_ordinary_top_degLex_zero`,
   `ConeSemigroup.rayMultiplicity_ordinary_top_degLex_one`: `degLex` specializations.
+
+## References
+
+* J. C. Rosales, R. Tapia-Ramos, A. Vigneron-Tenorio, *A computational approach to the study of
+  finite-complement submonoids of an affine cone*, arXiv:2409.06376 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -91,7 +97,7 @@ theorem primaryWeight_add (w : Fin p → ℝ) (x y : Fin p →₀ ℕ) :
 @[simp]
 theorem primaryWeight_nsmul (w : Fin p → ℝ) (n : ℕ) (x : Fin p →₀ ℕ) :
     primaryWeight w (n • x) = (n : ℝ) * primaryWeight w x := by
-  simp only [primaryWeight_def, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Nat.cast_mul,
+  simp only [primaryWeight_def, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, Nat.cast_mul,
     Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
@@ -202,8 +208,8 @@ theorem HasFrobenius.nonempty_gaps {C S : AddSubmonoid (Fin p →₀ ℕ)} (h : 
 theorem hasFrobenius_iff_lt {C S : AddSubmonoid (Fin p →₀ ℕ)} :
     HasFrobenius C S ↔ IsConeSemigroup C S ∧ S < C := by
   refine ⟨fun ⟨hS, hne⟩ ↦ ⟨hS, lt_of_le_of_ne hS.le fun heq ↦ ?_⟩, fun ⟨hS, hlt⟩ ↦ ⟨hS, ?_⟩⟩
-  · rw [← gaps_eq_empty_iff hS.le] at heq; exact (Set.nonempty_iff_ne_empty.mp hne) heq
-  · rw [Set.nonempty_iff_ne_empty, ne_eq, gaps_eq_empty_iff hS.le]; exact hlt.ne
+  · rw [← gaps_eq_empty_iff hS.le] at heq; exact (Set.ne_empty_iff_nonempty.mpr hne) heq
+  · rw [← Set.ne_empty_iff_nonempty, ne_eq, gaps_eq_empty_iff hS.le]; exact hlt.ne
 
 /-- A `C`-semigroup `S` has a Frobenius element if and only if `0 < genus C S`. -/
 theorem hasFrobenius_iff_genus_pos {C S : AddSubmonoid (Fin p →₀ ℕ)} :
@@ -686,8 +692,8 @@ theorem rayMultiplicity_mem_msg {C S τ : AddSubmonoid (Fin p →₀ ℕ)}
     (hτ.2.2 y (hS.le hy) z (hS.le hz) (hsum ▸ rayMultiplicity_mem_ray hτ hS)).1
   have hle := rayMultiplicity_le_of_mem hτ hS hyτ hy hne.1
   rw [hsum] at hle
-  exact hne.2 (Finsupp.ext fun i ↦ by have hi := hle i; simp only [Finsupp.coe_add,
-    Pi.add_apply, Finsupp.coe_zero, Pi.zero_apply] at hi ⊢; omega)
+  exact hne.2 (Finsupp.ext fun i ↦ by have hi := hle i; simp only [FunLike.coe_add,
+    Pi.add_apply, FunLike.coe_zero, Pi.zero_apply] at hi ⊢; omega)
 
 end MonomialInvariants
 
@@ -1064,7 +1070,7 @@ theorem genus_irreducibleDelta {C : AddSubmonoid (Fin p →₀ ℕ)}
         simpa using congrArg (fun v : Fin p →₀ ℕ ↦ v i) (add_sub_of_mem_coneBox hxB)
       have hfx_i : f i - x i = f i := by
         simpa using congrArg (fun v : Fin p →₀ ℕ ↦ v i) hfx_eq
-      simp only [Finsupp.coe_zero, Pi.zero_apply]; omega)
+      simp only [FunLike.coe_zero, Pi.zero_apply]; omega)
   · rintro ⟨hfx0, -, h2fx⟩
     rw [gaps_irreducibleDelta hf0] at hxG
     rcases hxG.2 with rfl | ⟨-, -, h2x⟩
@@ -1149,7 +1155,7 @@ private lemma sub_mem_semigroup_of_specialGaps_eq_singleton
     have h2hs : 2 • (h + s) ≠ f := fun h2eq ↦ by
       have h2s0 : 2 • s ≠ 0 := fun h0 ↦ hs0 (Finsupp.ext fun i ↦ by
         have := congrArg (fun v : Fin p →₀ ℕ ↦ v i) h0
-        simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, Finsupp.coe_zero,
+        simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, FunLike.coe_zero,
           Pi.zero_apply] at this ⊢; omega)
       have hlt : m.toSyn f < m.toSyn (2 • (h + s)) := by
         refine lt_trans hf_lt_2h ?_

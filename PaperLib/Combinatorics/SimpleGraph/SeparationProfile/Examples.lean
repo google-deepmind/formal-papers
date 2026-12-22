@@ -228,7 +228,7 @@ section LoomisWhitney
 
 /-- Coordinate projection dropping coordinate `i : Fin k` from a tuple `x : Fin k → α`. -/
 def coordDrop {k : ℕ} {α : Type*} (i : Fin k) (x : Fin k → α) : {j : Fin k // j ≠ i} → α :=
-  fun j ↦ x j.1
+  fun j ↦ x j.val
 
 /-- Real power distributes over finite products of nonnegative reals. -/
 private lemma finset_prod_rpow {ι : Type*} (s : Finset ι) (f : ι → ℝ) (hf : ∀ i ∈ s, 0 ≤ f i)
@@ -457,8 +457,8 @@ private lemma exists_vertexBoundary_on_fiber {k m : ℕ} (A : Finset (Fin k → 
     have hnext_lt : nextVal < m := by
       dsimp only [nextVal]
       split_ifs with hlt
-      · exact lt_of_le_of_lt (Nat.succ_le_of_lt hlt) (v i).2
-      · exact lt_of_le_of_lt (Nat.sub_le _ _) (u i).2
+      · exact lt_of_le_of_lt (Nat.succ_le_of_lt hlt) (v i).isLt
+      · exact lt_of_le_of_lt (Nat.sub_le _ _) (u i).isLt
     let u' : Fin k → Fin m := Function.update u i ⟨nextVal, hnext_lt⟩
     have hu'i : (u' i : ℕ) = nextVal := by simp [u']
     have hadj : (intGridBox k m).Adj u u' := by
@@ -747,17 +747,17 @@ theorem cutNumber_subgraph_intGridGraph_le {k : ℕ} (hk : 1 ≤ k)
           (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hle⟩)
         omega
       let W : (Fin k → Fin L) → Finset H.verts := fun a ↦
-        Finset.univ.filter fun v : H.verts ↦ ∃ i : Fin k, v.1 i % (L : ℤ) = (a i : ℤ)
+        Finset.univ.filter fun v : H.verts ↦ ∃ i : Fin k, v.val i % (L : ℤ) = (a i : ℤ)
       have hsum_W : ∑ a : Fin k → Fin L, (W a).card ≤ k * L ^ (k - 1) * n := by
         rw [show ∑ a : Fin k → Fin L, (W a).card = ∑ v : H.verts, (Finset.univ.filter fun
-            a : Fin k → Fin L ↦ ∃ i : Fin k, v.1 i % (L : ℤ) = (a i : ℤ)).card by
+            a : Fin k → Fin L ↦ ∃ i : Fin k, v.val i % (L : ℤ) = (a i : ℤ)).card by
           simp_rw [W, Finset.card_filter]; exact Finset.sum_comm]
         have hv_le : ∀ v : H.verts, (Finset.univ.filter fun a : Fin k → Fin L ↦
-              ∃ i : Fin k, v.1 i % (L : ℤ) = (a i : ℤ)).card ≤ k * L ^ (k - 1) := fun v ↦ by
+              ∃ i : Fin k, v.val i % (L : ℤ) = (a i : ℤ)).card ≤ k * L ^ (k - 1) := fun v ↦ by
           let F : Fin k → Finset (Fin k → Fin L) := fun i ↦
-            Finset.univ.filter fun a : Fin k → Fin L ↦ v.1 i % (L : ℤ) = (a i : ℤ)
+            Finset.univ.filter fun a : Fin k → Fin L ↦ v.val i % (L : ℤ) = (a i : ℤ)
           have hsub : (Finset.univ.filter fun a : Fin k → Fin L ↦
-              ∃ i : Fin k, v.1 i % (L : ℤ) = (a i : ℤ)) ⊆ Finset.univ.biUnion F := fun a ha ↦ by
+              ∃ i : Fin k, v.val i % (L : ℤ) = (a i : ℤ)) ⊆ Finset.univ.biUnion F := fun a ha ↦ by
             obtain ⟨i, hi⟩ := (Finset.mem_filter.mp ha).2
             exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ i,
               Finset.mem_filter.mpr ⟨Finset.mem_univ a, hi⟩⟩
@@ -800,57 +800,59 @@ theorem cutNumber_subgraph_intGridGraph_le {k : ℕ} (hk : 1 ≤ k)
         let cell : (Fin k → ℤ) → (Fin k → ℤ) := fun x i ↦ (x i - (a i : ℤ)) / (L : ℤ)
         have hLz : (0 : ℤ) < (L : ℤ) := by omega
         have hmod_ne : ∀ (z : H.verts) (j : Fin k), z ∉ W a →
-            (z.1 j - (a j : ℤ)) % (L : ℤ) ≠ 0 := fun z j hz h0 ↦ hz <|
+            (z.val j - (a j : ℤ)) % (L : ℤ) ≠ 0 := fun z j hz h0 ↦ hz <|
           Finset.mem_filter.mpr ⟨Finset.mem_univ z, j, by
-            have hdvd : (L : ℤ) ∣ z.1 j - (a j : ℤ) := Int.dvd_of_emod_eq_zero h0
-            have hmeq : z.1 j % (L : ℤ) = (a j : ℤ) % (L : ℤ) :=
+            have hdvd : (L : ℤ) ∣ z.val j - (a j : ℤ) := Int.dvd_of_emod_eq_zero h0
+            have hmeq : z.val j % (L : ℤ) = (a j : ℤ) % (L : ℤ) :=
               Int.ModEq.eq (Int.modEq_iff_dvd.mpr (by simpa using hdvd.neg_right))
-            rwa [Int.emod_eq_of_lt (Nat.cast_nonneg _) (by exact_mod_cast (a j).2)] at hmeq⟩
+            rwa [Int.emod_eq_of_lt (Nat.cast_nonneg _) (by exact_mod_cast (a j).isLt)] at hmeq⟩
         have hcell_adj : ∀ {x y : H.verts}, x ∉ W a → y ∉ W a → H.coe.Adj x y →
-            cell x.1 = cell y.1 := by
+            cell x.val = cell y.val := by
           intro x y hx hy hadj
-          obtain ⟨i, hi, hrest⟩ := (intGridGraph_adj_iff x.1 y.1).mp (H.adj_sub hadj)
+          obtain ⟨i, hi, hrest⟩ := (intGridGraph_adj_iff x.val y.val).mp (H.adj_sub hadj)
           funext j
           by_cases hji : j = i
           · subst hji
             have hx_mod := hmod_ne x j hx; have hy_mod := hmod_ne y j hy
-            have h1 := Int.mul_ediv_add_emod (x.1 j - (a j : ℤ)) (L : ℤ)
-            have h2 := Int.mul_ediv_add_emod (y.1 j - (a j : ℤ)) (L : ℤ)
-            have hrx1 : 1 ≤ (x.1 j - (a j : ℤ)) % (L : ℤ) := by
-              have := Int.emod_nonneg (x.1 j - (a j : ℤ)) hLz.ne'; omega
-            have hrx2 := Int.emod_lt_of_pos (x.1 j - (a j : ℤ)) hLz
-            have hry1 : 1 ≤ (y.1 j - (a j : ℤ)) % (L : ℤ) := by
-              have := Int.emod_nonneg (y.1 j - (a j : ℤ)) hLz.ne'; omega
-            have hry2 := Int.emod_lt_of_pos (y.1 j - (a j : ℤ)) hLz
+            have h1 := Int.mul_ediv_add_emod (x.val j - (a j : ℤ)) (L : ℤ)
+            have h2 := Int.mul_ediv_add_emod (y.val j - (a j : ℤ)) (L : ℤ)
+            have hrx1 : 1 ≤ (x.val j - (a j : ℤ)) % (L : ℤ) := by
+              have := Int.emod_nonneg (x.val j - (a j : ℤ)) hLz.ne'; omega
+            have hrx2 := Int.emod_lt_of_pos (x.val j - (a j : ℤ)) hLz
+            have hry1 : 1 ≤ (y.val j - (a j : ℤ)) % (L : ℤ) := by
+              have := Int.emod_nonneg (y.val j - (a j : ℤ)) hLz.ne'; omega
+            have hry2 := Int.emod_lt_of_pos (y.val j - (a j : ℤ)) hLz
             rw [abs_eq (by norm_num : (0 : ℤ) ≤ 1)] at hi
             dsimp only [cell]
             rcases hi with hdiff | hdiff <;> nlinarith
           · dsimp only [cell]; rw [hrest j hji]
-        have hcell_eq : ∀ z ∈ c.supp, cell z.1.1 = cell v₀.1 := fun z hz ↦ by
+        have hcell_eq : ∀ z ∈ c.supp, cell z.val.val = cell v₀.val := fun z hz ↦ by
           obtain ⟨w⟩ := c.reachable_of_mem_supp hv₀_mem hz
           have hwalk : ∀ {p q : {v : H.verts | v ∉ W a}},
-              (H.coe.induce {v : H.verts | v ∉ W a}).Walk p q → cell p.1.1 = cell q.1.1 := by
+              (H.coe.induce {v : H.verts | v ∉ W a}).Walk p q →
+                  cell p.val.val = cell q.val.val := by
             intro p q path
             induction path with
             | nil => rfl
-            | @cons p₁ p₂ _ hadj _ ih => exact (hcell_adj p₁.2 p₂.2 hadj).trans ih
+            | @cons p₁ p₂ _ hadj _ ih => exact (hcell_adj p₁.property p₂.property hadj).trans ih
           exact (hwalk w).symm
         let f : c.supp → (Fin k → Fin L) := fun z i ↦
-          ⟨((z.1.1.1 i - (a i : ℤ)) % (L : ℤ)).toNat, by
-            have := Int.emod_nonneg (z.1.1.1 i - (a i : ℤ)) hLz.ne'
-            have := Int.emod_lt_of_pos (z.1.1.1 i - (a i : ℤ)) hLz; omega⟩
+          ⟨((z.val.val.val i - (a i : ℤ)) % (L : ℤ)).toNat, by
+            have := Int.emod_nonneg (z.val.val.val i - (a i : ℤ)) hLz.ne'
+            have := Int.emod_lt_of_pos (z.val.val.val i - (a i : ℤ)) hLz; omega⟩
         have hf_inj : Function.Injective f := fun z₁ z₂ hfz ↦ by
-          have hceq := (hcell_eq z₁.1 z₁.2).trans (hcell_eq z₂.1 z₂.2).symm
+          have hceq := (hcell_eq z₁.val z₁.property).trans (hcell_eq z₂.val z₂.property).symm
           apply Subtype.ext; apply Subtype.ext; apply Subtype.ext; funext i
           have hq := congrFun hceq i
           have hmod_nat := congrArg Fin.val (congrFun hfz i)
           dsimp only [f, cell] at hq hmod_nat
-          have hr1 := Int.emod_nonneg (z₁.1.1.1 i - (a i : ℤ)) hLz.ne'
-          have hr2 := Int.emod_nonneg (z₂.1.1.1 i - (a i : ℤ)) hLz.ne'
-          have hmod : (z₁.1.1.1 i - (a i : ℤ)) % (L : ℤ) = (z₂.1.1.1 i - (a i : ℤ)) % (L : ℤ) := by
+          have hr1 := Int.emod_nonneg (z₁.val.val.val i - (a i : ℤ)) hLz.ne'
+          have hr2 := Int.emod_nonneg (z₂.val.val.val i - (a i : ℤ)) hLz.ne'
+          have hmod : (z₁.val.val.val i - (a i : ℤ)) % (L : ℤ) =
+              (z₂.val.val.val i - (a i : ℤ)) % (L : ℤ) := by
             omega
-          have hd1 := Int.mul_ediv_add_emod (z₁.1.1.1 i - (a i : ℤ)) (L : ℤ)
-          have hd2 := Int.mul_ediv_add_emod (z₂.1.1.1 i - (a i : ℤ)) (L : ℤ)
+          have hd1 := Int.mul_ediv_add_emod (z₁.val.val.val i - (a i : ℤ)) (L : ℤ)
+          have hd2 := Int.mul_ediv_add_emod (z₂.val.val.val i - (a i : ℤ)) (L : ℤ)
           rw [hq, hmod] at hd1; linarith
         have hcard_c : Nat.card c.supp ≤ L ^ k :=
           (Nat.card_le_card_of_injective f hf_inj).trans_eq (by
@@ -1162,8 +1164,8 @@ theorem cycleReplacement_isRegularOfDegree {V : Type*} (G : SimpleGraph V)
   rintro ⟨u, i⟩
   rw [← (cycleReplacement G hd hreg).card_neighborFinset_eq_degree]
   let wPair : G.neighborFinset u := (cycleReplacementPort G hreg u).symm i
-  let w : V := wPair.1
-  have huw : G.Adj u w := (G.mem_neighborFinset u w).mp wPair.2
+  let w : V := wPair.val
+  have huw : G.Adj u w := (G.mem_neighborFinset u w).mp wPair.property
   let jw : ZMod d := cycleReplacementPort G hreg w ⟨u, (G.mem_neighborFinset w u).mpr huw.symm⟩
   have hneigh : (cycleReplacement G hd hreg).neighborFinset (u, i) =
       {(u, i + 1), (u, i - 1), (w, jw)} := by
@@ -1260,20 +1262,20 @@ theorem vertexCheegerConstant_cycleReplacement_ge {V : Type*} [Fintype V] (G : S
   have hinter_le : (Rel.interedges G.Adj Vfull Vfullᶜ).card ≤ B.card + d * Vpart.card := by
     let target : Finset (V × ZMod d) := B ∪ (Vpart ×ˢ (Finset.univ : Finset (ZMod d)))
     let f : ↥(Rel.interedges G.Adj Vfull Vfullᶜ) → ↥target := fun e ↦
-      have he := Rel.mem_interedges_iff.mp e.2
+      have he := Rel.mem_interedges_iff.mp e.property
       let j : ZMod d :=
-        cycleReplacementPort G hreg e.1.2 ⟨e.1.1, (G.mem_neighborFinset _ _).mpr he.2.2.symm⟩
-      ⟨(e.1.2, j), by
-        by_cases hmem : (e.1.2, j) ∈ A
+        cycleReplacementPort G hreg e.val.2 ⟨e.val.1, (G.mem_neighborFinset _ _).mpr he.2.2.symm⟩
+      ⟨(e.val.2, j), by
+        by_cases hmem : (e.val.2, j) ∈ A
         · refine Finset.mem_union_right B (Finset.mem_product.mpr ⟨?_, Finset.mem_univ j⟩)
-          have hnot_full : ¬ ∀ k : ZMod d, (e.1.2, k) ∈ A := fun hall ↦
+          have hnot_full : ¬ ∀ k : ZMod d, (e.val.2, k) ∈ A := fun hall ↦
             (Finset.mem_compl.mp he.2.1) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hall⟩)
           push Not at hnot_full
           exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨j, hmem⟩, hnot_full⟩
         · refine Finset.mem_union_left _ (mem_vertexBoundary_iff.mpr ⟨hmem, ?_⟩)
           let i : ZMod d :=
-            cycleReplacementPort G hreg e.1.1 ⟨e.1.2, (G.mem_neighborFinset _ _).mpr he.2.2⟩
-          exact ⟨(e.1.1, i), (Finset.mem_filter.mp he.1).2 i, Or.inr ⟨he.2.2, rfl, rfl⟩⟩⟩
+            cycleReplacementPort G hreg e.val.1 ⟨e.val.2, (G.mem_neighborFinset _ _).mpr he.2.2⟩
+          exact ⟨(e.val.1, i), (Finset.mem_filter.mp he.1).2 i, Or.inr ⟨he.2.2, rfl, rfl⟩⟩⟩
     have hf_inj : Function.Injective f := by
       rintro ⟨⟨u₁, v₁⟩, h₁⟩ ⟨⟨u₂, v₂⟩, h₂⟩ heq
       have hval := congrArg Subtype.val heq

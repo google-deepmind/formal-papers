@@ -58,6 +58,11 @@ graphs `G : SimpleGraph V`:
   `isGroverPeriodicWith_bot_fin_one`, `isGroverPeriodicWith_top_fin_two`,
   `isGroverPeriodicWith_top_fin_three`, `symNormAdjMatrix_bot_fin_one`,
   `ker_symNormAdjMatrix_sub_id_bot_fin_one`.
+
+## References
+
+* Sho Kubota, Hiroto Sekido, Kiyoto Yoshino, *Regular graphs to induce even periodic Grover
+  walks*, arXiv:2307.13227 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

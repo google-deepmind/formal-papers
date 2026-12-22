@@ -255,7 +255,7 @@ theorem isInner_iff_forall_center (σ : S ≃+* S) :
   ⟨fun hσ c ↦ by
     rw [← algebraMap_centerRestrict C σ c, centerRestrict_eq_one_of_isInner C hσ,
       RingAut.one_apply],
-   fun hfix ↦ TauCeti.exists_unit_conj_of_algEquiv C (AlgEquiv.ofRingEquiv (f := σ) hfix)⟩
+   fun hfix ↦ TauCeti.exists_unit_conj_of_algEquiv C (AlgEquiv.ofCommutes σ hfix)⟩
 
 /-- **Skolem–Noether criterion for inner powers**: `(σ ^ k).IsInner` holds iff `σ^[k]` fixes `C`
 pointwise. -/
@@ -295,9 +295,9 @@ theorem finrank_eq_innerOrder_of_fixed_center {F : Type*} [Field F] [Algebra F C
   let G := Subgroup.zpowers τ
   let _ : Fintype G := Fintype.ofEquiv (Fin (orderOf τ)) (finEquivZPowers hτ_fin)
   let _ : MulSemiringAction G C :=
-    { smul := fun g c ↦ g.1 c, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl
-      smul_zero := fun g ↦ map_zero g.1, smul_add := fun g ↦ map_add g.1
-      smul_one := fun g ↦ map_one g.1, smul_mul := fun g ↦ map_mul g.1 }
+    { smul := fun g c ↦ g.val c, one_smul := fun _ ↦ rfl, mul_smul := fun _ _ _ ↦ rfl
+      smul_zero := fun g ↦ map_zero g.val, smul_add := fun g ↦ map_add g.val
+      smul_one := fun g ↦ map_one g.val, smul_mul := fun g ↦ map_mul g.val }
   have _ : FaithfulSMul G C := ⟨fun h ↦ Subtype.ext (RingEquiv.ext fun c ↦ h c)⟩
   have hsub_eq : ∀ c : C, c ∈ FixedPoints.subfield G C ↔ c ∈ Set.range (algebraMap F C) := by
     intro c; rw [← hfix c]
@@ -339,7 +339,7 @@ theorem finrank_eq_innerOrder_of_fixed_center {F : Type*} [Field F] [Algebra F C
           ext i
           have hsmul : r • x = eF r • x := by rw [Algebra.smul_def]; rfl
           change eF.symm (b.repr (r • x) i) = r * eF.symm (b.repr x i)
-          rw [hsmul, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, map_mul,
+          rw [hsmul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, map_mul,
             RingEquiv.symm_apply_apply] }
   exact ⟨Module.Finite.of_basis bF, by
     rw [Module.finrank_eq_nat_card_basis bF, ← Module.finrank_eq_nat_card_basis b,
@@ -1099,10 +1099,10 @@ private theorem exists_colIdeal_matrix {F Δ : Type*} [Field F] [DivisionRing Δ
   let eJ : (Fin r × {j : Fin r // P j} → Δ) ≃ₗ[F] (J.restrictScalars F) :=
     { toFun := fun v ↦ ⟨Matrix.of fun i j ↦ if hj : P j then v (i, ⟨j, hj⟩) else 0,
         fun _ _ hj ↦ by simp [hj]⟩
-      invFun := fun N p ↦ N.1 p.1 p.2.1
+      invFun := fun N p ↦ N.val p.1 p.2.val
       left_inv := fun _ ↦ funext fun ⟨_, ⟨_, hj⟩⟩ ↦ by simp [hj]
       right_inv := fun N ↦ Subtype.ext <| Matrix.ext fun i j ↦ by
-        by_cases hj : P j <;> simp [hj, N.2 i j]
+        by_cases hj : P j <;> simp [hj, N.property i j]
       map_add' := fun _ _ ↦ Subtype.ext <| Matrix.ext fun i j ↦ by
         simp only [Submodule.coe_add, Matrix.add_apply, Matrix.of_apply, Pi.add_apply]
         split_ifs <;> simp
@@ -1181,7 +1181,7 @@ theorem isDivision_generalizedCyclicAlgebra_iff_of_prime {F C A : Type*} [Field 
         { toFun := fun M ↦ M 0 0, invFun := fun d ↦ Matrix.of fun _ _ ↦ d
           left_inv := fun M ↦ by ext i j; rw [Fin.eq_zero i, Fin.eq_zero j]; rfl
           right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ by simp [Matrix.mul_apply]
-          map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ by simp [Matrix.algebraMap_eq_diagonal] }
+          map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
       let eD := eW.trans e1
       have hzD : eD z₀ ≠ 0 := fun h ↦ hz₀_ne (eD.injective (h.trans (map_zero eD).symm))
       have hu : IsUnit (eD.symm (eD z₀)) := (IsUnit.mk0 (eD z₀) hzD).map (eD.symm : Δ →* B)
@@ -1192,18 +1192,18 @@ theorem isDivision_generalizedCyclicAlgebra_iff_of_prime {F C A : Type*} [Field 
     rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_subtype_eq] at hrankM_mat
     let comapEquiv : ∀ J : Ideal (Matrix (Fin r) (Fin r) Δ),
         ((Ideal.comap eW.toRingHom J).restrictScalars F) ≃ₗ[F] (J.restrictScalars F) := fun J ↦
-      { toFun := fun x ↦ ⟨eW x.1, x.2⟩
-        invFun := fun y ↦ ⟨eW.symm y.1, by
-          change eW (eW.symm y.1) ∈ J; rw [eW.apply_symm_apply]; exact y.2⟩
-        left_inv := fun x ↦ Subtype.ext (eW.symm_apply_apply x.1)
-        right_inv := fun y ↦ Subtype.ext (eW.apply_symm_apply y.1)
+      { toFun := fun x ↦ ⟨eW x.val, x.property⟩
+        invFun := fun y ↦ ⟨eW.symm y.val, by
+          change eW (eW.symm y.val) ∈ J; rw [eW.apply_symm_apply]; exact y.property⟩
+        left_inv := fun x ↦ Subtype.ext (eW.symm_apply_apply x.val)
+        right_inv := fun y ↦ Subtype.ext (eW.apply_symm_apply y.val)
         map_add' := fun _ _ ↦ Subtype.ext (map_add eW _ _)
         map_smul' := fun _ _ ↦ Subtype.ext (map_smul eW _ _) }
     let L : Ideal B := Ideal.comap eW.toRingHom L_mat
     let _ : Module A (L.restrictScalars F) := Module.compHom L (inc σ q a).toRingHom
     have _ : IsScalarTower F A (L.restrictScalars F) :=
       ⟨fun k x l ↦ Subtype.ext (by
-        change inc σ q a (k • x) * l.1 = k • (inc σ q a x * l.1)
+        change inc σ q a (k • x) * l.val = k • (inc σ q a x * l.val)
         rw [map_smul, smul_mul_assoc])⟩
     obtain ⟨d, hd⟩ :=
       finrank_mul_of_divisionRing_module (F := F) (A := A) (M := L.restrictScalars F)

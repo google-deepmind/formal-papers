@@ -66,6 +66,11 @@ characterizations for four canonical families of graphs:
   `SimpleGraph.isWeightedIntegral_crownMultipartiteGraph_of_int`,
   `SimpleGraph.charpoly_weightedAdjMatrix_crownGraph`, `SimpleGraph.weightedEnergy_crownGraph`,
   `SimpleGraph.energy_crownGraph`, `SimpleGraph.isWeightedIntegral_crownGraph_iff`.
+
+## References
+
+* Johnny Lim, *Closed Walks Of Low Dimension And Twisted Moments On Self-Loop Graphs*,
+  arXiv:2509.17035 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

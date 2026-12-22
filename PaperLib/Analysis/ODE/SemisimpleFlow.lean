@@ -85,6 +85,11 @@ invariant projection `P : Matrix ι ι ℝ`:
   `Matrix.unstableDiagTwoProj_apply`, `Matrix.semisimpleWitness_properties`,
   `Matrix.nilpotentJordanTwo_not_exists_semisimpleProj`,
   `Matrix.unstableDiagTwo_not_isHurwitzStable_sub`.
+
+## References
+
+* Minh Hoang Trinh, Dung Van Vu, Quoc Van Tran, Hyo-Sung Ahn, *Matrix-Scaled Consensus*,
+  arXiv:2204.10723 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,8 +197,8 @@ private lemma prodEquivOfIsCompl_conj_mulVecLin {ι : Type*} [Fintype ι] {A P :
       e (c • u, A.mulVecLin.restrict hV_inv v) = c • (u : ι → ℝ) + A.mulVecLin (v : ι → ℝ) :=
     rfl
   rw [hc, he_rhs, he_uv, hlin, map_add, LinearMap.add_apply, LinearMap.add_apply,
-    LinearMap.smul_apply, LinearMap.smul_apply, hU_zero u u.2, zero_add, hU_fix u u.2,
-    hV_zero v v.2, smul_zero, add_zero, add_comm]
+    LinearMap.smul_apply, LinearMap.smul_apply, hU_zero u u.property, zero_add, hU_fix u u.property,
+    hV_zero v v.property, smul_zero, add_zero, add_comm]
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -239,7 +244,7 @@ private lemma exists_charpoly_direct_sum_factor {A P : Matrix ι ι ℝ}
       intro v hv
       have hAv : A *ᵥ (v : ι → ℝ) = 0 := congrArg Subtype.val (LinearMap.mem_ker.1 hv)
       have hPv_fix : P *ᵥ (v : ι → ℝ) = v := hker v hAv
-      have hPv_zero : P *ᵥ (v : ι → ℝ) = 0 := LinearMap.mem_ker.1 v.2
+      have hPv_zero : P *ᵥ (v : ι → ℝ) = 0 := LinearMap.mem_ker.1 v.property
       exact Subtype.ext (hPv_fix.symm.trans hPv_zero)
     have hneg_inj : Function.Injective (-fV) := neg_injective.comp hfV_inj
     exact mt LinearMap.det_eq_zero_iff_ker_ne_bot.1

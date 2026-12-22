@@ -61,7 +61,7 @@ private lemma siegelVeechENNReal_piecewise {Y : Type*} (S : Y → Set (Euclidean
     siegelVeechENNReal S (SimpleFunc.piecewise B hB (SimpleFunc.const _ a) (SimpleFunc.const _ 0)) =
       fun y ↦ a * siegelVeechENNReal S (B.indicator 1) y := by
   funext y; rw [siegelVeechENNReal_def, siegelVeechENNReal_def, ← ENNReal.tsum_mul_left]
-  exact tsum_congr fun v ↦ by by_cases hv : v.1 ∈ B <;> simp [hv]
+  exact tsum_congr fun v ↦ by by_cases hv : v.val ∈ B <;> simp [hv]
 
 private lemma siegelVeechENNReal_eq_iSup_eapprox {Y : Type*}
     {S : Y → Set (EuclideanSpace ℝ (Fin 2))} (hcount : ∀ y, (S y).Countable)
@@ -69,8 +69,8 @@ private lemma siegelVeechENNReal_eq_iSup_eapprox {Y : Type*}
     siegelVeechENNReal S f = fun y ↦ ⨆ n, siegelVeechENNReal S (SimpleFunc.eapprox f n) y := by
   funext y; have : Countable (S y) := (hcount y).to_subtype
   simp_rw [siegelVeechENNReal_def]
-  conv_lhs => arg 1; ext v; rw [← SimpleFunc.iSup_eapprox_apply hf v.1]
-  exact tsum_iSup_monotone (fun _ _ hmn v ↦ SimpleFunc.monotone_eapprox f hmn v.1)
+  conv_lhs => arg 1; ext v; rw [← SimpleFunc.iSup_eapprox_apply hf v.val]
+  exact tsum_iSup_monotone (fun _ _ hmn v ↦ SimpleFunc.monotone_eapprox f hmn v.val)
 
 /-- Measurability of `Dynamics.siegelVeechENNReal` for Borel $f : \mathbb{R}^2 \to [0, \infty]$. -/
 theorem measurable_siegelVeechENNReal {Y : Type*} [MeasurableSpace Y]
@@ -97,7 +97,7 @@ private lemma siegelVeech_from_indicator {Y : Type*} [MeasurableSpace Y]
     (∀ f : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞, Measurable f →
       ∫⁻ y, siegelVeechENNReal S f y ∂ν = ENNReal.ofReal c * ∫⁻ v, f v ∂volume) ∧
     (∀ f : EuclideanSpace ℝ (Fin 2) → ℝ, Integrable f volume →
-      (∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.1‖)) ∧ Integrable (siegelVeechTransform S f) ν ∧
+      (∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.val‖)) ∧ Integrable (siegelVeechTransform S f) ν ∧
       ∫ y, siegelVeechTransform S f y ∂ν = c * ∫ v, f v ∂volume) := by
   have hsf : ∀ φ : SimpleFunc (EuclideanSpace ℝ (Fin 2)) ℝ≥0∞,
       ∫⁻ y, siegelVeechENNReal S φ y ∂ν = ENNReal.ofReal c * ∫⁻ v, φ v ∂volume := fun φ ↦ by
@@ -120,7 +120,7 @@ private lemma siegelVeech_from_indicator {Y : Type*} [MeasurableSpace Y]
       (fun n ↦ measurable_siegelVeechENNReal hS (SimpleFunc.eapprox f n).measurable)
       (fun _ _ hmn _ ↦ by
         simp_rw [siegelVeechENNReal_def]
-        exact tsum_le_tsum (fun v ↦ SimpleFunc.monotone_eapprox f hmn v.1))]
+        exact tsum_le_tsum (fun v ↦ SimpleFunc.monotone_eapprox f hmn v.val))]
     simp_rw [hsf, ← ENNReal.mul_iSup]; congr 1
     rw [← lintegral_iSup (fun n ↦ (SimpleFunc.eapprox f n).measurable)
       (SimpleFunc.monotone_eapprox f)]
@@ -131,23 +131,23 @@ private lemma siegelVeech_from_indicator {Y : Type*} [MeasurableSpace Y]
   let N : Set (EuclideanSpace ℝ (Fin 2)) := toMeasurable volume {v | f v ≠ g v}
   have hN_sv : ∫⁻ y, siegelVeechENNReal S (N.indicator 1) y ∂ν = 0 := by
     rw [h_ind N (measurableSet_toMeasurable _ _), measure_toMeasurable, ae_iff.mp hfg_ae, mul_zero]
-  have hae_noN : ∀ᵐ y ∂ν, ∀ v : S y, f v.1 = g v.1 := by
+  have hae_noN : ∀ᵐ y ∂ν, ∀ v : S y, f v.val = g v.val := by
     filter_upwards [(lintegral_eq_zero_iff (hS.measurable_indicator
       (measurableSet_toMeasurable _ _))).mp hN_sv] with y hy v
     rw [siegelVeechENNReal_def] at hy
     by_contra hne; exact zero_lt_one.not_ge (((indicator_of_mem (subset_toMeasurable volume
       {w | f w ≠ g w} hne) (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞)).symm.trans_le
-      (le_tsum (fun w : S y ↦ N.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) w.1) v)).trans_eq
+      (le_tsum (fun w : S y ↦ N.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) w.val) v)).trans_eq
       hy)
   have hg_int : Integrable g volume := hf.congr hfg_ae
   have hgnorm_meas : Measurable (fun v ↦ (‖g v‖₊ : ℝ≥0∞)) := hg_meas.nnNorm.coe_nnreal_ennreal
-  have hae_sum_g : ∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖g v.1‖) := by
+  have hae_sum_g : ∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖g v.val‖) := by
     filter_upwards [ae_lt_top (measurable_siegelVeechENNReal hS hgnorm_meas)
       (by rw [h_enn _ hgnorm_meas]; exact (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg_int.2).ne)]
       with y hy
     rw [siegelVeechENNReal_def] at hy
     simpa [coe_nnNorm] using NNReal.summable_coe.mpr (ENNReal.tsum_coe_ne_top_iff_summable.mp hy.ne)
-  have hae_sum_f : ∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.1‖) := by
+  have hae_sum_f : ∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.val‖) := by
     filter_upwards [hae_sum_g, hae_noN] with y hsum heq; exact hsum.congr fun v ↦ by rw [heq v]
   let gpos := fun v ↦ max (g v) 0; let gneg := fun v ↦ max (-g v) 0
   have h_part : ∀ (h : EuclideanSpace ℝ (Fin 2) → ℝ), Measurable h → (∀ v, 0 ≤ h v) →
@@ -163,9 +163,9 @@ private lemma siegelVeech_from_indicator {Y : Type*} [MeasurableSpace Y]
     have hae_toReal : (fun y ↦ (siegelVeechENNReal S he y).toReal) =ᵐ[ν]
         siegelVeechTransform S h := by
       filter_upwards [hae_he_lt] with y hy
-      let hn : S y → ℝ≥0 := fun v ↦ ⟨h v.1, hh_nn v.1⟩
-      have h_eq : (fun v : S y ↦ he v.1) = fun v ↦ (hn v : ℝ≥0∞) :=
-        funext fun v ↦ ENNReal.ofReal_eq_coe_nnreal (hh_nn v.1)
+      let hn : S y → ℝ≥0 := fun v ↦ ⟨h v.val, hh_nn v.val⟩
+      have h_eq : (fun v : S y ↦ he v.val) = fun v ↦ (hn v : ℝ≥0∞) :=
+        funext fun v ↦ ENNReal.ofReal_eq_coe_nnreal (hh_nn v.val)
       rw [siegelVeechENNReal_def, h_eq] at hy ⊢
       rw [← ENNReal.coe_tsum (ENNReal.tsum_coe_ne_top_iff_summable.mp hy.ne), ENNReal.coe_toReal,
         siegelVeechTransform_def]; exact NNReal.coe_tsum
@@ -188,7 +188,7 @@ private lemma siegelVeech_from_indicator {Y : Type*} [MeasurableSpace Y]
       (fun _ ↦ max_le (neg_le_abs _) (abs_nonneg _)) hsum
     rw [siegelVeechTransform_def, siegelVeechTransform_def, siegelVeechTransform_def,
       ← hsp.tsum_sub hsn]
-    exact tsum_congr fun v ↦ by rw [heq v]; exact max_zero_sub_max_neg_zero_eq_self (g v.1)
+    exact tsum_congr fun v ↦ by rw [heq v]; exact max_zero_sub_max_neg_zero_eq_self (g v.val)
   have hfg_decomp : (fun v ↦ gpos v - gneg v) =ᵐ[volume] f := by
     filter_upwards [hfg_ae] with v hv; rw [hv]; exact max_zero_sub_max_neg_zero_eq_self (g v)
   refine ⟨hae_sum_f, (hint_pos.sub hint_neg).congr hae_decomp, ?_⟩
@@ -203,12 +203,12 @@ private noncomputable def holonomyIntensityMeasure {Y : Type*} [MeasurableSpace 
       have hfun : ∀ y, siegelVeechENNReal S ((⋃ n, f n).indicator 1) y =
           ∑' n, siegelVeechENNReal S ((f n).indicator 1) y := fun y ↦ by
         simp_rw [siegelVeechENNReal_def]; rw [← tsum_comm]; congr 1 with v
-        by_cases hv : ∃ n, v.1 ∈ f n
+        by_cases hv : ∃ n, v.val ∈ f n
         · rcases hv with ⟨n₀, hn₀⟩
           rw [indicator_of_mem (mem_iUnion.mpr ⟨n₀, hn₀⟩), tsum_eq_single n₀]
           · simp [hn₀]
           · intro n hne; simp [Set.disjoint_left.mp (hdisj hne.symm) hn₀]
-        · push Not at hv; have hnot : v.1 ∉ ⋃ n, f n := by simpa using hv
+        · push Not at hv; have hnot : v.val ∉ ⋃ n, f n := by simpa using hv
           simp [hnot, hv]
       simp_rw [hfun]; exact lintegral_tsum fun n ↦ (hS.measurable_indicator (hf n)).aemeasurable
 
@@ -244,7 +244,7 @@ theorem existsUnique_siegelVeechConst (hS : IsEquivariantHolonomyConfig S ν)
     refine lt_of_le_of_lt (lintegral_mono fun y ↦ by
         simp_rw [siegelVeechENNReal_def]
         exact tsum_le_tsum fun v ↦
-          indicator_le_indicator_of_subset hsub (fun _ ↦ by positivity) v.1)
+          indicator_le_indicator_of_subset hsub (fun _ ↦ by positivity) v.val)
       (hS.lintegral_closedBall_lt_top (lt_of_lt_of_le zero_lt_one (le_max_right R 1)))
   have hσ_inv : ∀ (g : Matrix.SpecialLinearGroup (Fin 2) ℝ) (E : Set (EuclideanSpace ℝ (Fin 2))),
       MeasurableSet E → (0 : EuclideanSpace ℝ (Fin 2)) ∉ E → σ (sl2PlanarAct g '' E) = σ E := by
@@ -254,18 +254,18 @@ theorem existsUnique_siegelVeechConst (hS : IsEquivariantHolonomyConfig S ν)
       ← (hν_inv g).lintegral_comp (hS.measurable_indicator himg)]
     refine lintegral_congr fun y ↦ ?_
     let e : S y ≃ S (g • y) :=
-      ⟨fun v ↦ ⟨sl2PlanarAct g v.1, by rw [hS.equivariant]; exact ⟨v.1, v.2, rfl⟩⟩,
-       fun w ↦ ⟨sl2PlanarAct g⁻¹ w.1, by
-         rcases (show w.1 ∈ sl2PlanarAct g '' S y by rw [← hS.equivariant]; exact w.2) with
+      ⟨fun v ↦ ⟨sl2PlanarAct g v.val, by rw [hS.equivariant]; exact ⟨v.val, v.property, rfl⟩⟩,
+       fun w ↦ ⟨sl2PlanarAct g⁻¹ w.val, by
+         rcases (show w.val ∈ sl2PlanarAct g '' S y by rw [← hS.equivariant]; exact w.property) with
            ⟨u, hu, hwu⟩; rw [← hwu]; simpa using hu⟩,
-       fun v ↦ Subtype.ext (sl2PlanarAct_inv_apply g v.1),
-       fun w ↦ Subtype.ext (sl2PlanarAct_apply_inv g w.1)⟩
+       fun v ↦ Subtype.ext (sl2PlanarAct_inv_apply g v.val),
+       fun w ↦ Subtype.ext (sl2PlanarAct_apply_inv g w.val)⟩
     change siegelVeechENNReal S ((sl2PlanarAct g '' E).indicator 1) (g • y) =
       siegelVeechENNReal S (E.indicator 1) y
     rw [siegelVeechENNReal_def, siegelVeechENNReal_def, ← Equiv.tsum_eq e]
     exact tsum_congr fun v ↦ by
-      have hmem := (sl2PlanarAct_injective g).mem_set_image (s := E) (a := v.1)
-      by_cases hv : v.1 ∈ E <;> simp [e, hv, hmem]
+      have hmem := (sl2PlanarAct_injective g).mem_set_image (s := E) (a := v.val)
+      by_cases hv : v.val ∈ E <;> simp [e, hv, hmem]
   obtain ⟨c, ⟨hc_nn, hc_eq⟩, hc_uniq⟩ :=
     existsUnique_sl2Invariant_radon_ambient σ hσ0 hσ_radon hσ_inv
   refine ⟨c, ⟨hc_nn, (siegelVeech_from_indicator hS hc_nn fun B hB ↦ by
@@ -339,7 +339,7 @@ theorem siegelVeechConst_empty (ν : Measure Y) :
 private lemma siegelVeech_l1_bundle (hS : IsEquivariantHolonomyConfig S ν)
     (hν_inv : ∀ g : Matrix.SpecialLinearGroup (Fin 2) ℝ, MeasurePreserving (g • ·) ν ν)
     {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf : Integrable f volume) :
-    (∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.1‖)) ∧ Integrable (siegelVeechTransform S f) ν ∧
+    (∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.val‖)) ∧ Integrable (siegelVeechTransform S f) ν ∧
       ∫ y, siegelVeechTransform S f y ∂ν = siegelVeechConst S ν * ∫ v, f v ∂volume :=
   (siegelVeech_from_indicator hS (siegelVeechConst_nonneg S ν) fun B hB ↦ by
     rw [lintegral_siegelVeechENNReal hS hν_inv (f := B.indicator 1)
@@ -350,7 +350,7 @@ $f \in L^1(\mathbb{R}^2)$. -/
 theorem ae_summable_norm_of_integrable (hS : IsEquivariantHolonomyConfig S ν)
     (hν_inv : ∀ g : Matrix.SpecialLinearGroup (Fin 2) ℝ, MeasurePreserving (g • ·) ν ν)
     {f : EuclideanSpace ℝ (Fin 2) → ℝ} (hf : Integrable f volume) :
-    ∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.1‖) := (siegelVeech_l1_bundle hS hν_inv hf).1
+    ∀ᵐ y ∂ν, Summable (fun v : S y ↦ ‖f v.val‖) := (siegelVeech_l1_bundle hS hν_inv hf).1
 
 /-- Integrability in $L^1(\nu)$ of `Dynamics.siegelVeechTransform` for $f \in L^1(\mathbb{R}^2)$. -/
 theorem integrable_siegelVeechTransform (hS : IsEquivariantHolonomyConfig S ν)
@@ -507,7 +507,7 @@ theorem exists_isEquivariantHolonomyConfig :
       fun _ _ ↦ Eventually.of_forall fun y ↦ by by_cases hy : y = 0 <;>
         simp [S, hy, ((finite_singleton (-y)).insert y).subset inter_subset_left],
       fun _ _ ↦ integrable_dirac (by simp [S])⟩
-    have hfun : (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.1) =
+    have hfun : (fun y ↦ ∑' v : S y, B.indicator (1 : EuclideanSpace ℝ (Fin 2) → ℝ≥0∞) v.val) =
         (B \ {0}).indicator 1 + ((- ·) ⁻¹' (B \ {0})).indicator 1 := funext fun y ↦ by
       rw [← siegelVeechENNReal_def, siegelVeechENNReal_indicator_one]
       by_cases hy : y = 0; · simp [S, hy]

@@ -11,6 +11,8 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Operator
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Parseval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
@@ -45,6 +47,11 @@ with quadratic $N$-domain bounds for $a^2$ and $(a^\dagger)^2$.
   `SymmetricFock.fockDilate_mem_numberOp_domain`,
   `SymmetricFock.fockDilate_symm_annihilOp_fockDilate`,
   `SymmetricFock.fockDilate_symm_createOp_fockDilate`
+
+## References
+
+* Nick Laskin, *Stretched Coherent States*, arXiv:2302.07563 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -118,7 +125,7 @@ theorem numberOp_fockNumberVec (n : ℕ) :
     numberOp ⟨fockNumberVec n, fockNumberVec_mem_numberOp_domain n⟩ =
       (n : ℂ) • fockNumberVec n := by
   refine lp.ext (funext fun k ↦ ?_)
-  rw [numberOp_apply, lp.coeFn_smul, Pi.smul_apply]
+  rw [numberOp_apply, FunLike.coe_smul, Pi.smul_apply]
   rcases eq_or_ne k n with rfl | h
   · simp [fockNumberVec_apply_same]
   · simp [fockNumberVec_apply_of_ne h]
@@ -144,7 +151,7 @@ theorem annihilOp_fockNumberVec_succ (n : ℕ) :
   change annihilOp (1 : ℂ)
     ⟨fockNumberVec (n + 1), fockNumberVec_mem_numberOpSqrt_domain (n + 1)⟩ k =
     (((Real.sqrt (n + 1 : ℝ) : ℝ) : ℂ) • fockNumberVec n) k
-  rw [hk, lp.coeFn_smul, Pi.smul_apply]
+  rw [hk, FunLike.coe_smul, Pi.smul_apply]
   rcases eq_or_ne k n with rfl | h
   · rw [fockNumberVec_apply_same, fockNumberVec_apply_same, annihilSector_symPow]
     simp
@@ -162,7 +169,7 @@ theorem createOp_fockNumberVec (n : ℕ) :
       createOp_apply_zero (1 : ℂ) ⟨fockNumberVec n, fockNumberVec_mem_numberOpSqrt_domain n⟩
     change createOp (1 : ℂ) ⟨fockNumberVec n, fockNumberVec_mem_numberOpSqrt_domain n⟩ 0 =
       (((Real.sqrt (n + 1 : ℝ) : ℝ) : ℂ) • fockNumberVec (n + 1)) 0
-    rw [h0, lp.coeFn_smul, Pi.smul_apply,
+    rw [h0, FunLike.coe_smul, Pi.smul_apply,
       fockNumberVec_apply_of_ne (Nat.zero_ne_add_one n), smul_zero]
   | succ m =>
     have hm : createOp (1 : ℂ)
@@ -172,7 +179,7 @@ theorem createOp_fockNumberVec (n : ℕ) :
     change createOp (1 : ℂ)
       ⟨fockNumberVec n, fockNumberVec_mem_numberOpSqrt_domain n⟩ (m + 1) =
       (((Real.sqrt (n + 1 : ℝ) : ℝ) : ℂ) • fockNumberVec (n + 1)) (m + 1)
-    rw [hm, lp.coeFn_smul, Pi.smul_apply]
+    rw [hm, FunLike.coe_smul, Pi.smul_apply]
     rcases eq_or_ne m n with rfl | h
     · rw [fockNumberVec_apply_same, fockNumberVec_apply_same, createSector_symPow_self]
     · rw [fockNumberVec_apply_of_ne h, fockNumberVec_apply_of_ne (by omega : m + 1 ≠ n + 1),
@@ -214,7 +221,7 @@ def fockNumberBasis : HilbertBasis ℕ ℂ (SymFock ℂ) :=
 -/
 theorem tsum_norm_sq_inner_fockNumberVec (Ψ : SymFock ℂ) :
     ∑' n : ℕ, ‖⟪fockNumberVec n, Ψ⟫_ℂ‖ ^ 2 = ‖Ψ‖ ^ 2 := by
-  have h := fockNumberBasis.tsum_norm_sq_inner Ψ
+  have h := fockNumberBasis.tsum_norm_inner_sq Ψ
   simpa only [coe_fockNumberBasis] using h
 
 /-! ### 2. Hermite–Fock Unitary Equivalence -/
@@ -243,117 +250,35 @@ private theorem quasiMeasurePreserving_mul_exp (r : ℝ) :
   simpa only [smul_eq_mul] using
     Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (Real.exp_ne_zero r)
 
-private theorem eLpNorm_l2DilateFun (r : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    eLpNorm (fun x : ℝ ↦ ((Real.exp (r / 2) : ℝ) : ℂ) * f (Real.exp r * x)) 2 volume =
-      eLpNorm f 2 volume := by
-  change eLpNorm (((Real.exp (r / 2) : ℝ) : ℂ) • fun x : ℝ ↦ f (Real.exp r * x)) 2 volume = _
-  rw [eLpNorm_const_smul]
-  have hmap : Measure.map (fun x : ℝ ↦ Real.exp r * x) volume =
-      ENNReal.ofReal (Real.exp (-r)) • volume := by
-    have hval : |(Real.exp r ^ Module.finrank ℝ ℝ)⁻¹| = Real.exp (-r) := by
-      rw [Module.finrank_self, pow_one, Real.exp_neg, abs_of_pos (inv_pos.mpr (Real.exp_pos r))]
-    simpa only [smul_eq_mul, hval] using
-      (Measure.map_addHaar_smul (volume : Measure ℝ) (Real.exp_ne_zero r))
-  have hf_meas : AEStronglyMeasurable f (Measure.map (fun x : ℝ ↦ Real.exp r * x) volume) := by
-    rw [hmap]; exact (Lp.aestronglyMeasurable f).smul_measure _
-  have hcomp : eLpNorm (fun x : ℝ ↦ f (Real.exp r * x)) 2 volume =
-      eLpNorm f 2 (Measure.map (fun x : ℝ ↦ Real.exp r * x) volume) :=
-    (eLpNorm_map_measure hf_meas (measurable_const_mul _).aemeasurable).symm
-  rw [hcomp, hmap, eLpNorm_smul_measure_of_ne_zero_of_ne_top (by norm_num) (by norm_num),
-    smul_eq_mul, ← mul_assoc]
-  have hcoeff : ‖((Real.exp (r / 2) : ℝ) : ℂ)‖ₑ *
-      ENNReal.ofReal (Real.exp (-r)) ^ (1 / (2 : ℝ≥0∞)).toReal = 1 := by
-    rw [ENNReal.toReal_div, ENNReal.toReal_one, ENNReal.toReal_ofNat, ← ofReal_norm,
-      Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-      ENNReal.ofReal_rpow_of_pos (Real.exp_pos (-r)), ← Real.exp_mul,
-      ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add,
-      show r / 2 + -r * (1 / 2) = 0 by ring, Real.exp_zero, ENNReal.ofReal_one]
-  rw [hcoeff, one_mul]
-
-private theorem memLp_l2DilateFun (r : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    MemLp (fun x : ℝ ↦ ((Real.exp (r / 2) : ℝ) : ℂ) * f (Real.exp r * x)) 2 volume := by
-  change eLpNorm _ 2 volume < ∞
-  rw [eLpNorm_l2DilateFun]
-  exact Lp.eLpNorm_lt_top f
-
-private def l2DilateFun (r : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    Lp ℂ 2 (volume : Measure ℝ) :=
-  (memLp_l2DilateFun r f).toLp _
-
-private theorem l2DilateFun_apply_ae (r : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    ⇑(l2DilateFun r f) =ᵐ[volume]
-      fun x : ℝ ↦ ((Real.exp (r / 2) : ℝ) : ℂ) * f (Real.exp r * x) :=
-  MemLp.coeFn_toLp (memLp_l2DilateFun r f)
-
-private theorem l2DilateFun_add (r : ℝ) (f g : Lp ℂ 2 (volume : Measure ℝ)) :
-    l2DilateFun r (f + g) = l2DilateFun r f + l2DilateFun r g := by
-  refine Lp.ext ?_
-  have hadd := QuasiMeasurePreserving.ae_eq_comp
-    (quasiMeasurePreserving_mul_exp r) (Lp.coeFn_add f g)
-  filter_upwards [l2DilateFun_apply_ae r (f + g), l2DilateFun_apply_ae r f,
-    l2DilateFun_apply_ae r g, hadd, Lp.coeFn_add (l2DilateFun r f) (l2DilateFun r g)] with
-    x h1 h2 h3 h4 h5
-  rw [Function.comp_apply, Function.comp_apply, Pi.add_apply] at h4
-  rw [h1, h5, Pi.add_apply, h2, h3, h4, mul_add]
-
-private theorem l2DilateFun_smul (r : ℝ) (c : ℂ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    l2DilateFun r (c • f) = c • l2DilateFun r f := by
-  refine Lp.ext ?_
-  have hsmul := QuasiMeasurePreserving.ae_eq_comp
-    (quasiMeasurePreserving_mul_exp r) (Lp.coeFn_smul c f)
-  filter_upwards [l2DilateFun_apply_ae r (c • f), l2DilateFun_apply_ae r f, hsmul,
-    Lp.coeFn_smul c (l2DilateFun r f)] with x h1 h2 h3 h4
-  rw [Function.comp_apply, Function.comp_apply, Pi.smul_apply, smul_eq_mul] at h3
-  rw [h1, h4, Pi.smul_apply, h2, h3, smul_eq_mul]; ring
-
-private theorem l2DilateFun_norm (r : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    ‖l2DilateFun r f‖ = ‖f‖ := by
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (l2DilateFun_apply_ae r f), eLpNorm_l2DilateFun]
-
-private theorem l2DilateFun_comp (r₁ r₂ : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    l2DilateFun r₁ (l2DilateFun r₂ f) = l2DilateFun (r₁ + r₂) f := by
-  refine Lp.ext ?_
-  have h2 := QuasiMeasurePreserving.ae_eq_comp
-    (quasiMeasurePreserving_mul_exp r₁) (l2DilateFun_apply_ae r₂ f)
-  filter_upwards [l2DilateFun_apply_ae r₁ (l2DilateFun r₂ f), h2,
-    l2DilateFun_apply_ae (r₁ + r₂) f] with x h1 h2 h3
-  rw [Function.comp_apply, Function.comp_apply] at h2
-  rw [h1, h2, h3, ← mul_assoc, ← Complex.ofReal_mul, ← Real.exp_add,
-    show r₁ / 2 + r₂ / 2 = (r₁ + r₂) / 2 by ring, ← mul_assoc, ← Real.exp_add, add_comm r₂ r₁]
-
-private theorem l2DilateFun_zero (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    l2DilateFun 0 f = f := by
-  refine Lp.ext ?_
-  filter_upwards [l2DilateFun_apply_ae 0 f] with x h
-  rw [h]; simp
-
 /-- Unitary dilation operator $(D_r f)(x) = e^{r/2} f(e^r x)$ on $L^2(\mathbb{R}, \mathbb{C})$. -/
-def l2Dilate (r : ℝ) : Lp ℂ 2 (volume : Measure ℝ) ≃ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure ℝ) where
-  toFun := l2DilateFun r
-  map_add' := l2DilateFun_add r
-  map_smul' := l2DilateFun_smul r
-  invFun := l2DilateFun (-r)
-  left_inv f := by rw [l2DilateFun_comp, neg_add_cancel, l2DilateFun_zero]
-  right_inv f := by rw [l2DilateFun_comp, add_neg_cancel, l2DilateFun_zero]
-  norm_map' := l2DilateFun_norm r
+def l2Dilate (r : ℝ) : Lp ℂ 2 (volume : Measure ℝ) ≃ₗᵢ[ℂ] Lp ℂ 2 (volume : Measure ℝ) :=
+  Measure.dilateLp (volume : Measure ℝ) ℂ 2 (Real.exp (-r)) (Real.exp_pos (-r))
 
 theorem l2Dilate_apply_ae (r : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     ⇑(l2Dilate r f) =ᵐ[volume]
       fun x : ℝ ↦ ((Real.exp (r / 2) : ℝ) : ℂ) * f (Real.exp r * x) := by
-  exact MemLp.coeFn_toLp (memLp_l2DilateFun r f)
+  filter_upwards [Measure.coeFn_dilateLp (𝕜 := ℂ) (Real.exp_pos (-r)) f] with x hx
+  rw [l2Dilate, hx, Module.finrank_self, Nat.cast_one, ENNReal.toReal_ofNat, ← Real.exp_mul,
+    show -r * -(1 / 2) = r / 2 by ring, Complex.real_smul, Real.exp_neg, inv_inv, smul_eq_mul]
 
 @[simp] theorem l2Dilate_zero :
     l2Dilate 0 = LinearIsometryEquiv.refl ℂ (Lp ℂ 2 (volume : Measure ℝ)) := by
   refine LinearIsometryEquiv.ext fun f ↦ ?_
-  exact l2DilateFun_zero f
+  simp [l2Dilate]
 
 @[simp] theorem l2Dilate_symm (r : ℝ) : (l2Dilate r).symm = l2Dilate (-r) := by
   refine LinearIsometryEquiv.ext fun f ↦ ?_
-  rfl
+  rw [l2Dilate, l2Dilate, Measure.dilateLp_symm]
+  simp only [← Real.exp_neg, neg_neg]
 
 theorem l2Dilate_comp (r₁ r₂ : ℝ) (f : Lp ℂ 2 (volume : Measure ℝ)) :
     l2Dilate r₁ (l2Dilate r₂ f) = l2Dilate (r₁ + r₂) f := by
-  exact l2DilateFun_comp r₁ r₂ f
+  have h := congrFun (congrArg DFunLike.coe
+    (Measure.dilateLp_mul (μ := (volume : Measure ℝ)) (𝕜 := ℂ) (F := ℂ) (p := 2)
+      (Real.exp_pos (-r₁)) (Real.exp_pos (-r₂)))) f
+  rw [LinearIsometryEquiv.trans_apply] at h
+  rw [l2Dilate, l2Dilate, l2Dilate, ← h]
+  simp only [← Real.exp_add, show -r₁ + -r₂ = -(r₁ + r₂) by ring]
 
 /-- Position dilation unitary on `SymFock ℂ` transferred via `hermiteFockEquiv`. -/
 def fockDilate (r : ℝ) : SymFock ℂ ≃ₗᵢ[ℂ] SymFock ℂ :=
@@ -452,7 +377,7 @@ private theorem annihilSector_symPow_one (n : ℕ) :
 @[simp] theorem phaseOp_fockNumberVec (θ : ℝ) (n : ℕ) :
     phaseOp θ (fockNumberVec n) = (Complex.exp (Complex.I * θ) ^ n) • fockNumberVec n := by
   refine lp.ext (funext fun k ↦ ?_)
-  rw [phaseOp_apply, lp.coeFn_smul, Pi.smul_apply]
+  rw [phaseOp_apply, FunLike.coe_smul, Pi.smul_apply]
   rcases eq_or_ne k n with rfl | h
   · rw [fockNumberVec_apply_same, symEquiv_phaseUnitEquiv_symPow]
   · rw [fockNumberVec_apply_of_ne h, map_zero, smul_zero]
@@ -485,19 +410,19 @@ theorem phaseOp_mem_numberOp_domain (θ : ℝ) {Ψ : SymFock ℂ}
 
 theorem phaseOp_symm_annihilOp_phaseOp (θ : ℝ) (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (phaseOp θ).symm (annihilOp (1 : ℂ)
-      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩) =
+      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩) =
       Complex.exp (Complex.I * θ) • annihilOp (1 : ℂ) Ψ := by
   refine lp.ext (funext fun n ↦ ?_)
   rw [phaseOp_symm]
-  have han : annihilOp (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩ n =
+  have han : annihilOp (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩ n =
       annihilSector n (1 : ℂ) ((phaseOp θ Ψ) (n + 1)) :=
-    annihilOp_apply (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩ n
+    annihilOp_apply (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩ n
   have han0 : annihilOp (1 : ℂ) Ψ n = annihilSector n (1 : ℂ) ((Ψ : SymFock ℂ) (n + 1)) :=
     annihilOp_apply (1 : ℂ) Ψ n
   change (phaseOp (-θ) (annihilOp (1 : ℂ)
-    ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩)) n =
+    ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩)) n =
     (Complex.exp (Complex.I * θ) • annihilOp (1 : ℂ) Ψ) n
-  rw [phaseOp_apply, han, lp.coeFn_smul, Pi.smul_apply, han0, phaseOp_apply,
+  rw [phaseOp_apply, han, FunLike.coe_smul, Pi.smul_apply, han0, phaseOp_apply,
     symSector_eq_inner_smul ((Ψ : SymFock ℂ) (n + 1))]
   simp only [map_smul, symEquiv_phaseUnitEquiv_symPow, annihilSector_symPow_one, smul_smul]
   congr 1
@@ -509,30 +434,30 @@ theorem phaseOp_symm_annihilOp_phaseOp (θ : ℝ) (Ψ : (numberOpSqrt (H := ℂ)
 
 theorem phaseOp_symm_createOp_phaseOp (θ : ℝ) (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (phaseOp θ).symm (createOp (1 : ℂ)
-      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩) =
+      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩) =
       Complex.exp (-Complex.I * θ) • createOp (1 : ℂ) Ψ := by
   refine lp.ext (funext fun k ↦ ?_)
   rw [phaseOp_symm]
   cases k with
   | zero =>
-    have hcr : createOp (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩ 0 = 0 :=
-      createOp_apply_zero (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩
+    have hcr : createOp (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩ 0 = 0 :=
+      createOp_apply_zero (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩
     have hcr0 : createOp (1 : ℂ) Ψ 0 = 0 := createOp_apply_zero (1 : ℂ) Ψ
     change (phaseOp (-θ) (createOp (1 : ℂ)
-      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩)) 0 =
+      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩)) 0 =
       (Complex.exp (-Complex.I * θ) • createOp (1 : ℂ) Ψ) 0
-    rw [phaseOp_apply, hcr, map_zero, lp.coeFn_smul, Pi.smul_apply, hcr0, smul_zero]
+    rw [phaseOp_apply, hcr, map_zero, FunLike.coe_smul, Pi.smul_apply, hcr0, smul_zero]
   | succ n =>
     have hcr : createOp (1 : ℂ)
-        ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩ (n + 1) =
+        ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩ (n + 1) =
         createSector n (1 : ℂ) ((phaseOp θ Ψ) n) :=
-      createOp_apply_succ (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩ n
+      createOp_apply_succ (1 : ℂ) ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩ n
     have hcr0 : createOp (1 : ℂ) Ψ (n + 1) = createSector n (1 : ℂ) ((Ψ : SymFock ℂ) n) :=
       createOp_apply_succ (1 : ℂ) Ψ n
     change (phaseOp (-θ) (createOp (1 : ℂ)
-      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.2⟩)) (n + 1) =
+      ⟨phaseOp θ Ψ, phaseOp_mem_numberOpSqrt_domain θ Ψ.property⟩)) (n + 1) =
       (Complex.exp (-Complex.I * θ) • createOp (1 : ℂ) Ψ) (n + 1)
-    rw [phaseOp_apply, hcr, lp.coeFn_smul, Pi.smul_apply, hcr0, phaseOp_apply,
+    rw [phaseOp_apply, hcr, FunLike.coe_smul, Pi.smul_apply, hcr0, phaseOp_apply,
       symSector_eq_inner_smul ((Ψ : SymFock ℂ) n)]
     simp only [map_smul, symEquiv_phaseUnitEquiv_symPow, createSector_symPow_self, smul_smul]
     congr 1
@@ -547,11 +472,11 @@ theorem phaseOp_symm_createOp_phaseOp (θ : ℝ) (Ψ : (numberOpSqrt (H := ℂ))
 /-! ### 4. Schwartz–Fock Bridge, Domain Preservation, and Bogoliubov Identities -/
 
 private def schwartzToL2 (f : SchwartzMap ℝ ℝ) : Lp ℂ 2 (volume : Measure ℝ) :=
-  ((f.memLp 2 volume).ofReal (K := ℂ)).toLp _
+  ((f.memLp 2 two_ne_zero volume).ofReal (K := ℂ)).toLp _
 
 private theorem schwartzToL2_apply_ae (f : SchwartzMap ℝ ℝ) :
     ⇑(schwartzToL2 f) =ᵐ[volume] fun x : ℝ ↦ (f x : ℂ) :=
-  MemLp.coeFn_toLp ((f.memLp 2 volume).ofReal (K := ℂ))
+  MemLp.coeFn_toLp ((f.memLp 2 two_ne_zero volume).ofReal (K := ℂ))
 
 private theorem schwartzToL2_add (f g : SchwartzMap ℝ ℝ) :
     schwartzToL2 (f + g) = schwartzToL2 f + schwartzToL2 g := by
@@ -584,7 +509,7 @@ private theorem schwartzToL2_hermiteSchwartzMap (n : ℕ) :
 private theorem integrable_schwartz_mul (f g : SchwartzMap ℝ ℝ) :
     Integrable (fun x : ℝ ↦ f x * g x) volume := by
   simpa only [RCLike.inner_apply, starRingEnd_apply, star_trivial, mul_comm] using
-    SchwartzMap.integrable_inner (μ := volume) f g
+    SchwartzMap.integrable_inner (𝕜 := ℝ) (μ := volume) f g
 
 private theorem inner_schwartzToL2 (f g : SchwartzMap ℝ ℝ) :
     ⟪schwartzToL2 f, schwartzToL2 g⟫_ℂ = ((∫ x : ℝ, f x * g x : ℝ) : ℂ) := by
@@ -663,7 +588,7 @@ private theorem norm_sector_eq_norm_inner_fockNumberVec (n : ℕ) (Ψ : SymFock 
 private theorem schwartzToFock_mem_numberOpSqrt_domain (f : SchwartzMap ℝ ℝ) :
     schwartzToFock f ∈ (numberOpSqrt (H := ℂ)).domain := by
   rw [mem_numberOpSqrt_domain_iff, ← summable_nat_add_iff 1]
-  have hs := fockNumberBasis.summable_norm_sq_inner
+  have hs := fockNumberBasis.summable_norm_inner_sq
     (schwartzToFock (TauCeti.hermiteAnnihilationCLM f))
   simp only [coe_fockNumberBasis] at hs
   refine hs.congr fun n ↦ ?_
@@ -744,25 +669,12 @@ private theorem createOp_schwartzToFock (f : SchwartzMap ℝ ℝ) :
     annihilOp_schwartzToFock, inner_schwartzToFock_hermiteAnnihilationCLM,
     schwartzToFock_hermiteSchwartzMap]
 
-private def dilateCLE (r : ℝ) : ℝ ≃L[ℝ] ℝ where
-  toFun x := Real.exp r * x
-  map_add' _ _ := mul_add _ _ _
-  map_smul' c x := by simp only [RingHom.id_apply, smul_eq_mul]; ring
-  invFun x := Real.exp (-r) * x
-  left_inv x := by dsimp only; rw [← mul_assoc, ← Real.exp_add, neg_add_cancel, Real.exp_zero,
-    one_mul]
-  right_inv x := by dsimp only; rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero,
-    one_mul]
-  continuous_toFun := continuous_const_mul _
-  continuous_invFun := continuous_const_mul _
-
 private def dilateSchwartz (r : ℝ) : SchwartzMap ℝ ℝ →L[ℝ] SchwartzMap ℝ ℝ :=
-  Real.exp (r / 2) • SchwartzMap.compCLMOfContinuousLinearEquiv ℝ (dilateCLE r)
+  Real.exp (r / 2) • SchwartzMap.compSMulCLM ℝ (Units.mk0 (Real.exp r) (Real.exp_ne_zero r))
 
 private theorem dilateSchwartz_apply (r : ℝ) (f : SchwartzMap ℝ ℝ) (x : ℝ) :
     dilateSchwartz r f x = Real.exp (r / 2) * f (Real.exp r * x) := by
-  rw [dilateSchwartz, smul_apply, smul_apply, smul_eq_mul,
-    SchwartzMap.compCLMOfContinuousLinearEquiv_apply]; rfl
+  simp [dilateSchwartz, Units.smul_def]
 
 private theorem deriv_dilateSchwartz (r : ℝ) (f : SchwartzMap ℝ ℝ) (x : ℝ) :
     deriv (dilateSchwartz r f) x = Real.exp (r / 2) * Real.exp r * deriv f (Real.exp r * x) := by
@@ -865,7 +777,7 @@ private theorem numberOpSqrt_fockNumberVec (n : ℕ) :
     numberOpSqrt ⟨fockNumberVec n, fockNumberVec_mem_numberOpSqrt_domain n⟩ =
       ((Real.sqrt (n : ℝ) : ℝ) : ℂ) • fockNumberVec n := by
   refine lp.ext (funext fun k ↦ ?_)
-  rw [numberOpSqrt_apply, lp.coeFn_smul, Pi.smul_apply]
+  rw [numberOpSqrt_apply, FunLike.coe_smul, Pi.smul_apply]
   rcases eq_or_ne k n with rfl | h
   · simp [fockNumberVec_apply_same]
   · simp [fockNumberVec_apply_of_ne h]
@@ -1112,7 +1024,7 @@ private theorem tendsto_annihilOp_fockTrunc (Ψ : (numberOpSqrt (H := ℂ)).doma
   rw [tendsto_iff_norm_sub_tendsto_zero]
   refine (tendsto_iff_norm_sub_tendsto_zero.mp (tendsto_fockTrunc (numberOpSqrt Ψ))).congr
     fun K ↦ ?_
-  have h := norm_annihilOp_sub_eq (fockTrunc_mem_numberOpSqrt_domain K Ψ) Ψ.2
+  have h := norm_annihilOp_sub_eq (fockTrunc_mem_numberOpSqrt_domain K Ψ) Ψ.property
   rw [← numberOpSqrt_fockTrunc K Ψ]; exact h.symm
 
 private theorem tendsto_createOp_fockTrunc (Ψ : (numberOpSqrt (H := ℂ)).domain) :
@@ -1127,7 +1039,7 @@ private theorem tendsto_createOp_fockTrunc (Ψ : (numberOpSqrt (H := ℂ)).domai
   rw [zero_pow two_ne_zero, add_zero] at h0
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by simpa using h0.sqrt)
     (fun _ ↦ norm_nonneg _)
-    (fun K ↦ norm_createOp_sub_le (fockTrunc_mem_numberOpSqrt_domain K Ψ) Ψ.2)
+    (fun K ↦ norm_createOp_sub_le (fockTrunc_mem_numberOpSqrt_domain K Ψ) Ψ.property)
 
 private theorem fockDilate_numberOpSqrt_limit (r : ℝ) (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     ∃ h : fockDilate r (Ψ : SymFock ℂ) ∈ (numberOpSqrt (H := ℂ)).domain,
@@ -1163,7 +1075,8 @@ private theorem tendsto_annihilOp_fockDilate_fockTrunc (r : ℝ)
     (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     Tendsto (fun K ↦ annihilOp (1 : ℂ) ⟨fockDilate r (fockTrunc K Ψ),
       fockDilate_fockTrunc_mem_numberOpSqrt_domain r K Ψ⟩) atTop
-      (𝓝 (annihilOp (1 : ℂ) ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩)) := by
+      (𝓝 (annihilOp (1 : ℂ) ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩)) :=
+          by
   obtain ⟨hdom, hlim⟩ := fockDilate_numberOpSqrt_limit r Ψ
   rw [tendsto_iff_norm_sub_tendsto_zero] at hlim ⊢
   exact hlim.congr fun K ↦ (norm_annihilOp_sub_eq
@@ -1173,7 +1086,7 @@ private theorem tendsto_annihilOp_fockDilate_fockTrunc (r : ℝ)
 `D(r)⁻¹ a D(r) = cosh r · a - sinh r · a†`. -/
 theorem fockDilate_symm_annihilOp_fockDilate (r : ℝ) (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (fockDilate r).symm (annihilOp (1 : ℂ)
-      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩) =
+      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩) =
       (Real.cosh r : ℂ) • annihilOp (1 : ℂ) Ψ - (Real.sinh r : ℂ) • createOp (1 : ℂ) Ψ := by
   have h1 := ((fockDilate r).symm.continuous.tendsto _).comp
     (tendsto_annihilOp_fockDilate_fockTrunc r Ψ)
@@ -1189,28 +1102,28 @@ theorem fockDilate_symm_annihilOp_fockDilate (r : ℝ) (Ψ : (numberOpSqrt (H :=
 `D(r)⁻¹ a† D(r) = cosh r · a† - sinh r · a`. -/
 theorem fockDilate_symm_createOp_fockDilate (r : ℝ) (Ψ : (numberOpSqrt (H := ℂ)).domain) :
     (fockDilate r).symm (createOp (1 : ℂ)
-      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩) =
+      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩) =
       (Real.cosh r : ℂ) • createOp (1 : ℂ) Ψ - (Real.sinh r : ℂ) • annihilOp (1 : ℂ) Ψ := by
   refine eq_of_inner_fockNumberVec fun n ↦ ?_
   let Φ : (numberOpSqrt (H := ℂ)).domain :=
     ⟨fockNumberVec n, fockNumberVec_mem_numberOpSqrt_domain n⟩
   have h1 : ⟪fockNumberVec n, (fockDilate r).symm (createOp (1 : ℂ)
-      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩)⟫_ℂ =
+      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩)⟫_ℂ =
       ⟪fockDilate r (Φ : SymFock ℂ), createOp (1 : ℂ)
-        ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩⟫_ℂ :=
+        ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩⟫_ℂ :=
     ((fockDilate r).inner_map_eq_flip (fockNumberVec n)
-      (createOp (1 : ℂ) ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩)).symm
+      (createOp (1 : ℂ) ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩)).symm
   have h2 : ⟪fockDilate r (Φ : SymFock ℂ), createOp (1 : ℂ)
-      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩⟫_ℂ =
-      ⟪annihilOp (1 : ℂ) ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.2⟩,
+      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩⟫_ℂ =
+      ⟪annihilOp (1 : ℂ) ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.property⟩,
         fockDilate r (Ψ : SymFock ℂ)⟫_ℂ :=
     (inner_annihilOp_eq_inner_createOp (1 : ℂ)
-      ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.2⟩
-      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.2⟩).symm
-  have h3 : ⟪annihilOp (1 : ℂ) ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.2⟩,
+      ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.property⟩
+      ⟨fockDilate r Ψ, fockDilate_mem_numberOpSqrt_domain r Ψ.property⟩).symm
+  have h3 : ⟪annihilOp (1 : ℂ) ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.property⟩,
       fockDilate r (Ψ : SymFock ℂ)⟫_ℂ =
       ⟪(fockDilate r).symm (annihilOp (1 : ℂ)
-        ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.2⟩), (Ψ : SymFock ℂ)⟫_ℂ := by
+        ⟨fockDilate r Φ, fockDilate_mem_numberOpSqrt_domain r Φ.property⟩), (Ψ : SymFock ℂ)⟫_ℂ := by
     rw [← (fockDilate r).symm.inner_map_map, LinearIsometryEquiv.symm_apply_apply]
   have h4 : ⟪annihilOp (1 : ℂ) Φ, (Ψ : SymFock ℂ)⟫_ℂ =
       ⟪(Φ : SymFock ℂ), createOp (1 : ℂ) Ψ⟫_ℂ :=

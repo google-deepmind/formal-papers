@@ -105,24 +105,24 @@ private lemma exists_linearIndependent_three_of_generic {W : Type*}
   let S : Finset W := {w₀, x', y'}
   have hS3 : S.card = 3 := by
     rw [Finset.card_insert_of_notMem (by simp [hwx, hwy]), Finset.card_pair hxy]
-  have haff : AffineIndependent ℝ (fun a : S ↦ p' a.1) :=
+  have haff : AffineIndependent ℝ (fun a : S ↦ p' a.val) :=
     hp'.inGeneralPosition S (by omega)
   let wS : S := ⟨w₀, by simp [S]⟩
   let xS : S := ⟨x', by simp [S]⟩
   let yS : S := ⟨y', by simp [S]⟩
   have hli_vsub :=
-    (affineIndependent_iff_linearIndependent_vsub ℝ (fun a : S ↦ p' a.1) wS).mp haff
+    (affineIndependent_iff_linearIndependent_vsub ℝ (fun a : S ↦ p' a.val) wS).mp haff
   let a₁ : EuclideanSpace ℝ (Fin 3) := p' w₀ - p' x'
   let a₂ : EuclideanSpace ℝ (Fin 3) := p' w₀ - p' y'
   have hli_pair : LinearIndependent ℝ ![a₁, a₂] := by
     rw [LinearIndependent.pair_iff]
     intro s t hst
     let g : {a : S // a ≠ wS} → ℝ := fun a ↦
-      if a.1 = xS then -s else if a.1 = yS then -t else 0
+      if a.val = xS then -s else if a.val = yS then -t else 0
     have hx_ne : xS ≠ wS := fun h ↦ hwx (congrArg Subtype.val h).symm
     have hy_ne : yS ≠ wS := fun h ↦ hwy (congrArg Subtype.val h).symm
     have hxy_S : xS ≠ yS := fun h ↦ hxy (congrArg Subtype.val h)
-    have hsum : ∑ a : {a : S // a ≠ wS}, g a • (p' a.1.1 -ᵥ p' wS.1) = 0 := by
+    have hsum : ∑ a : {a : S // a ≠ wS}, g a • (p' a.val.val -ᵥ p' wS.val) = 0 := by
       have huniv :
           (Finset.univ : Finset {a : S // a ≠ wS}) = {⟨xS, hx_ne⟩, ⟨yS, hy_ne⟩} := by
         ext ⟨⟨u, hu⟩, hne⟩
@@ -275,7 +275,7 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
       · exact hvx_ne hxv.symm
   obtain ⟨p', hp'⟩ := EuclideanGeometry.exists_isGenericConfig V' 3
   have hli' : LinearIndependent ℝ (fun e : G'.edgeSet ↦
-      EuclideanGeometry.undirectedRigidityRow p' e.1) := by
+      EuclideanGeometry.undirectedRigidityRow p' e.val) := by
     have hrk := (isRigidityIndep_iff_rigidityRank_eq_card_edgeSet G' 3).mp hG'
     rw [rigidityRank_eq_finrank_range_of_isGenericConfig G' hp',
       EuclideanGeometry.finrank_range_asimowRothRigidityMap_eq_card_edgeSet_iff] at hrk
@@ -296,7 +296,7 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
         simp only [Pi.smul_apply, ← smul_sub, real_inner_smul_right, RingHom.id_apply,
           smul_eq_mul] }
   let row₀ : G.edgeSet → ((V → EuclideanSpace ℝ (Fin 3)) →ₗ[ℝ] ℝ) := fun e ↦
-    if e = e_uv then row_uv else EuclideanGeometry.undirectedRigidityRow (p' ∘ π) e.1
+    if e = e_uv then row_uv else EuclideanGeometry.undirectedRigidityRow (p' ∘ π) e.val
   -- Step A: Linear independence of the degenerate limit rows `row₀`.
   have hli₀ : LinearIndependent ℝ row₀ := by
     rw [Fintype.linearIndependent_iff]
@@ -306,7 +306,7 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
         have h := congrArg (fun φ : (V → EuclideanSpace ℝ (Fin 3)) →ₗ[ℝ] ℝ ↦ φ f) hg
         simpa [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] using h
     -- Test 1: f = f' ∘ π annihilates row_uv and pushes remaining rows to G'.
-    have hmap_mem : ∀ e : G.edgeSet, e ≠ e_uv → Sym2.map π e.1 ∈ G'.edgeSet := by
+    have hmap_mem : ∀ e : G.edgeSet, e ≠ e_uv → Sym2.map π e.val ∈ G'.edgeSet := by
       intro ⟨e, he⟩ hne
       induction e using Sym2.inductionOn with | _ a b =>
       have hab : G.Adj a b := G.mem_edgeSet.mp he
@@ -314,10 +314,10 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
       refine ⟨fun hp ↦ hne (Subtype.ext ((contractProj_eq_iff.mp hp).resolve_left hab.ne)),
         a, b, hab, rfl, rfl⟩
     let φ : {e : G.edgeSet // e ≠ e_uv} → G'.edgeSet :=
-      fun e ↦ ⟨Sym2.map π e.1.1, hmap_mem e.1 e.2⟩
+      fun e ↦ ⟨Sym2.map π e.val.val, hmap_mem e.val e.property⟩
     have hfiber_zero : ∀ e' : G'.edgeSet,
         ∑ e ∈ Finset.univ.filter (fun e : {e : G.edgeSet // e ≠ e_uv} ↦ φ e = e'),
-          g e.1 = 0 := by
+          g e.val = 0 := by
       refine Fintype.linearIndependent_iff.mp hli' _ (LinearMap.ext fun f' ↦ ?_)
       simp only [LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul, LinearMap.zero_apply]
       have h0 := hsum (f' ∘ π)
@@ -327,10 +327,11 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
       rw [huv_zero, mul_zero, zero_add] at h0
       have hbij_ne : ∑ e ∈ Finset.univ.erase e_uv, g e * row₀ e (f' ∘ π) =
           ∑ e : {e : G.edgeSet // e ≠ e_uv},
-            g e.1 * EuclideanGeometry.undirectedRigidityRow p' (φ e).1 f' := by
+            g e.val * EuclideanGeometry.undirectedRigidityRow p' (φ e).val f' := by
         refine Finset.sum_bij (fun e he ↦ ⟨e, (Finset.mem_erase.mp he).1⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-          (fun e _ ↦ ⟨e.1, Finset.mem_erase.mpr ⟨e.2, Finset.mem_univ _⟩, rfl⟩) fun e he ↦ ?_
+          (fun e _ ↦ ⟨e.val, Finset.mem_erase.mpr ⟨e.property, Finset.mem_univ _⟩, rfl⟩) fun e he
+              ↦ ?_
         have hne : e ≠ e_uv := (Finset.mem_erase.mp he).1
         simp only [row₀, hne, ↓reduceIte]
         rcases e with ⟨e, heG⟩
@@ -392,8 +393,8 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton,
           Subtype.mk.injEq]
         refine ⟨fun hφ ↦ ?_, by rintro rfl; rfl⟩
-        have hmap : Sym2.map π e₁.1 = Sym2.map π e.1 := congrArg Subtype.val hφ
-        rcases fiber_map_contractProj_eq hcommon e₁.2 e.2
+        have hmap : Sym2.map π e₁.val = Sym2.map π e.val := congrArg Subtype.val hφ
+        rcases fiber_map_contractProj_eq hcommon e₁.property e.property
             (fun h ↦ he₁ (Subtype.ext h)) (fun h ↦ h1 (Subtype.ext h)) hmap with
           heq | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
         · exact Subtype.ext heq
@@ -411,8 +412,8 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
           Finset.mem_singleton, Subtype.mk.injEq]
         constructor
         · intro hφ
-          have hmap : Sym2.map π e₁.1 = Sym2.map π e_ux.1 := congrArg Subtype.val hφ
-          rcases fiber_map_contractProj_eq hcommon e₁.2 e_ux.2
+          have hmap : Sym2.map π e₁.val = Sym2.map π e_ux.val := congrArg Subtype.val hφ
+          rcases fiber_map_contractProj_eq hcommon e₁.property e_ux.property
               (fun h ↦ he₁ (Subtype.ext h)) (fun h ↦ hux_ne_uv (Subtype.ext h)) hmap with
             heq | ⟨_, heq⟩ | ⟨heq, _⟩ | ⟨_, heq⟩ | ⟨_, heq⟩
           · exact Or.inl (Subtype.ext heq)
@@ -434,8 +435,8 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
           Finset.mem_singleton, Subtype.mk.injEq]
         constructor
         · intro hφ
-          have hmap : Sym2.map π e₁.1 = Sym2.map π e_uy.1 := congrArg Subtype.val hφ
-          rcases fiber_map_contractProj_eq hcommon e₁.2 e_uy.2
+          have hmap : Sym2.map π e₁.val = Sym2.map π e_uy.val := congrArg Subtype.val hφ
+          rcases fiber_map_contractProj_eq hcommon e₁.property e_uy.property
               (fun h ↦ he₁ (Subtype.ext h)) (fun h ↦ huy_ne_uv (Subtype.ext h)) hmap with
             heq | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨_, heq⟩ | ⟨heq, _⟩
           · exact Or.inl (Subtype.ext heq)
@@ -510,7 +511,7 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
       (if ak.1 = b then Q b ak.2 - Q a ak.2 else 0),
       fun _ _ ↦ add_comm _ _⟩ e
   let N : Matrix G.edgeSet (V × Fin 3) (Polynomial ℝ) := Matrix.of fun e ak ↦
-    if e = e_uv then Polynomial.C (evalCoord (row₀ e_uv) ak) else polyEntry e.1 ak
+    if e = e_uv then Polynomial.C (evalCoord (row₀ e_uv) ak) else polyEntry e.val ak
   have hQ0 : ∀ a k, (Q a k).eval 0 = (p' ∘ π) a k := fun a k ↦ by
     by_cases ha : a = u <;> simp [Q, ha, Function.comp_apply]
   have hN0_row : (N.map (Polynomial.evalRingHom 0)).row = evalCoord ∘ row₀ := by
@@ -520,7 +521,7 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
     by_cases he : e = e_uv
     · subst he; simp [row₀]
     · simp only [he, ↓reduceIte, row₀]
-      exact poly_eval_rigidityEntry Q (p' ∘ π) 0 hQ0 e.1 ak
+      exact poly_eval_rigidityEntry Q (p' ∘ π) 0 hQ0 e.val ak
   have hli_N0 : LinearIndependent ℝ (N.map (Polynomial.evalRingHom 0)).row :=
     hN0_row ▸ (LinearMap.linearIndependent_iff evalCoord heval_ker).mpr hli₀
   obtain ⟨c, hc0⟩ := Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero.mp hli_N0
@@ -546,11 +547,11 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
     · simp [Q, q_t, ha]; ring
     · simp [Q, q_t, ha]
   let M_t : Matrix G.edgeSet (V × Fin 3) ℝ :=
-    Matrix.of fun e ak ↦ (polyEntry e.1 ak).eval t
+    Matrix.of fun e ak ↦ (polyEntry e.val ak).eval t
   have hMt_row : M_t.row =
-      evalCoord ∘ fun e : G.edgeSet ↦ EuclideanGeometry.undirectedRigidityRow q_t e.1 := by
+      evalCoord ∘ fun e : G.edgeSet ↦ EuclideanGeometry.undirectedRigidityRow q_t e.val := by
     ext e ak
-    exact poly_eval_rigidityEntry Q q_t t hQt e.1 ak
+    exact poly_eval_rigidityEntry Q q_t t hQt e.val ak
   have hMt_eq_update : M_t.submatrix id c =
       ((N.map (Polynomial.evalRingHom t)).submatrix id c).updateRow e_uv
         (t • ((N.map (Polynomial.evalRingHom t)).submatrix id c e_uv)) := by
@@ -581,7 +582,7 @@ theorem isRigidityIndep_three_of_contractEdge {V : Type*} [Finite V] {G : Simple
     rw [hdet_Nt]
     exact mul_ne_zero ht0 hPt
   have hli_qt : LinearIndependent ℝ (fun e : G.edgeSet ↦
-      EuclideanGeometry.undirectedRigidityRow q_t e.1) :=
+      EuclideanGeometry.undirectedRigidityRow q_t e.val) :=
     (LinearMap.linearIndependent_iff evalCoord heval_ker).mp <|
       hMt_row ▸ Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero.mpr ⟨c, hdet_Mt⟩
   have hfr_qt : Module.finrank ℝ (LinearMap.range (EuclideanGeometry.asimowRothRigidityMap G q_t)) =

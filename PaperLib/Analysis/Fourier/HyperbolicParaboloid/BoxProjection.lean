@@ -55,6 +55,11 @@ monotonicity across hyperbolic paraboloid grid partitions `hpGridCollection`:
 * `MeasureTheory.eLpNorm_hpGridCollection_mono_le`.
 * `MeasureTheory.freqProj_hpCoordStrip_unitLocBump_witness`,
   `MeasureTheory.hpGridCollection_mono_saddle_witness`.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -522,17 +527,17 @@ private theorem freqProj_eq_freqProj_hpCoordStrip_sum {d : ℕ} {κ : Type*}
     (hf : HasFourierSupport E f) :
     freqProj S hS f =
       freqProj (hpCoordStrip I a b) (measurableSet_hpCoordStrip I a b)
-        (∑ v ∈ t.attach, freqProj (V v.1) (hV v.1 v.2) f) := by
+        (∑ v ∈ t.attach, freqProj (V v.val) (hV v.val v.property) f) := by
   classical
   rw [hasFourierSupport_iff] at hf
   let B := hpCoordStrip I a b
   let hB := measurableSet_hpCoordStrip I a b
   let g_sum : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-    ∑ v ∈ t.attach, freqProj (V v.1) (hV v.1 v.2) f
+    ∑ v ∈ t.attach, freqProj (V v.val) (hV v.val v.property) f
   refine lp_fourier_injective ?_
   dsimp only
   have hmap_sum : (𝓕 g_sum : Lp ℂ 2 volume) =
-      ∑ v ∈ t.attach, (𝓕 (freqProj (V v.1) (hV v.1 v.2) f) : Lp ℂ 2 volume) :=
+      ∑ v ∈ t.attach, (𝓕 (freqProj (V v.val) (hV v.val v.property) f) : Lp ℂ 2 volume) :=
     map_sum (Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ) _ _
   refine Lp.ext ?_
   have hSB_ae : ∀ᵐ ξ ∂(volume : Measure (EuclideanSpace ℝ (Fin d))),
@@ -549,19 +554,19 @@ private theorem freqProj_eq_freqProj_hpCoordStrip_sum {d : ℕ} {κ : Type*}
       exact hnot
   have hV_ae : ∀ᵐ ξ ∂(volume : Measure (EuclideanSpace ℝ (Fin d))),
       ∀ v ∈ t.attach,
-        ⇑(𝓕 (freqProj (V v.1) (hV v.1 v.2) f) : Lp ℂ 2 volume) ξ =
-          (V v.1).indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
+        ⇑(𝓕 (freqProj (V v.val) (hV v.val v.property) f) : Lp ℂ 2 volume) ξ =
+          (V v.val).indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
     (ae_ball_iff t.attach.countable_toSet).mpr fun v _ ↦
-      fourier_freqProj_ae (V v.1) (hV v.1 v.2) f
+      fourier_freqProj_ae (V v.val) (hV v.val v.property) f
   have hg_sum_ae : ⇑(𝓕 g_sum : Lp ℂ 2 volume) =ᵐ[volume]
-      ⇑(∑ v ∈ t.attach, (𝓕 (freqProj (V v.1) (hV v.1 v.2) f) : Lp ℂ 2 volume)) := by
+      ⇑(∑ v ∈ t.attach, (𝓕 (freqProj (V v.val) (hV v.val v.property) f) : Lp ℂ 2 volume)) := by
     rw [hmap_sum]
   filter_upwards [hf, hSB_ae, hcov_ae, hdisj_ae, hV_ae,
     fourier_freqProj_ae S hS f,
     fourier_freqProj_ae B hB g_sum,
     hg_sum_ae,
     Lp.coeFn_fun_finsetSum t.attach
-      (fun v ↦ (𝓕 (freqProj (V v.1) (hV v.1 v.2) f) : Lp ℂ 2 volume))]
+      (fun v ↦ (𝓕 (freqProj (V v.val) (hV v.val v.property) f) : Lp ℂ 2 volume))]
     with ξ hξE hξSB hξcov hξdisj hξV hlhs hrhs hg_eq hsum
   rw [hlhs, hrhs]
   by_cases hmemE : ξ ∈ E
@@ -582,16 +587,16 @@ private theorem freqProj_eq_freqProj_hpCoordStrip_sum {d : ℕ} {κ : Type*}
         exact hξcov ⟨⟨hξB, hmemE⟩, by simpa [Set.mem_iUnion] using hnot⟩
       rcases hcov_ex with ⟨v₀, hv₀, hξv₀⟩
       have hsum_ind : ∑ v ∈ t.attach,
-            ⇑(𝓕 (freqProj (V v.1) (hV v.1 v.2) f) : Lp ℂ 2 volume) ξ =
-          ∑ v ∈ t.attach, (V v.1).indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
+            ⇑(𝓕 (freqProj (V v.val) (hV v.val v.property) f) : Lp ℂ 2 volume) ξ =
+          ∑ v ∈ t.attach, (V v.val).indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
         Finset.sum_congr rfl fun v hv ↦ hξV v hv
       rw [hsum_ind]
-      have hsingle : ∑ v ∈ t.attach, (V v.1).indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ =
+      have hsingle : ∑ v ∈ t.attach, (V v.val).indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ =
           (V v₀).indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
         Finset.sum_eq_single (⟨v₀, hv₀⟩ : {v // v ∈ t})
           (fun v _ hne ↦ by
-            have hvalne : v.1 ≠ v₀ := fun heq ↦ hne (Subtype.ext heq)
-            have hnotv : ξ ∉ V v.1 := fun hξv ↦ hξdisj v.1 v.2 v₀ hv₀ hvalne ⟨hξv, hξv₀⟩
+            have hvalne : v.val ≠ v₀ := fun heq ↦ hne (Subtype.ext heq)
+            have hnotv : ξ ∉ V v.val := fun hξv ↦ hξdisj v.val v.property v₀ hv₀ hvalne ⟨hξv, hξv₀⟩
             exact Set.indicator_of_notMem hnotv _)
           (fun hnotmem ↦ absurd (Finset.mem_attach t ⟨v₀, hv₀⟩) hnotmem)
       rw [hsingle, Set.indicator_of_mem hξv₀]
@@ -604,7 +609,7 @@ private theorem freqProj_eq_freqProj_hpCoordStrip_sum {d : ℕ} {κ : Type*}
       rw [hg_eq, hsum]
       refine Finset.sum_eq_zero fun v hv ↦ ?_
       rw [hξV v hv]
-      by_cases hξv : ξ ∈ V v.1 <;> simp [hξv, hf0]
+      by_cases hξv : ξ ∈ V v.val <;> simp [hξv, hf0]
     rw [hlhs0]
     by_cases hξB : ξ ∈ B <;> simp [hξB, hsum0]
 
@@ -647,7 +652,7 @@ theorem eLpNorm_sum_hpCoordStrip_retile_ennreal_le {d : ℕ} {ι κ : Type*} [De
     intro u hu
     have hproj_eq := freqProj_eq_freqProj_hpCoordStrip_sum (hSu u) (I u) (a u) (b u)
       (hSB u hu) (sub u) (fun v _ ↦ hV v) (hdisj u hu) (hcov u hu) hf
-    have hsum_att : (∑ v ∈ (sub u).attach, freqProj (V v.1) (hV v.1) f) =
+    have hsum_att : (∑ v ∈ (sub u).attach, freqProj (V v.val) (hV v.val) f) =
         ∑ v ∈ sub u, freqProj (V v) (hV v) f :=
       Finset.sum_attach (sub u) (fun v ↦ freqProj (V v) (hV v) f)
     rw [hproj_eq, hsum_att]
@@ -781,52 +786,55 @@ theorem eLpNorm_sum_attach_hpCoordStrip_retile_le {d : ℕ} {ι κ : Type*} [Dec
     (hcov : ∀ u ∈ 𝓤, volume ((hpCoordStrip (I u) (a u) (b u) ∩ E) \ ⋃ v ∈ sub u, V v) = 0)
     {f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))} (hf : HasFourierSupport E f) :
     (∑ u ∈ 𝓤.attach,
-        eLpNorm (freqProj (S u.1) (hSu u.1 u.2) f) (ENNReal.ofReal p) volume ^ p) ^ (1 / p) ≤
+        eLpNorm (freqProj (S u.val) (hSu u.val u.property) f) (ENNReal.ofReal p) volume ^ p) ^
+            (1 / p) ≤
       ENNReal.ofReal ((C : ℝ) * (M : ℝ) ^ (1 - 1 / p) * (K : ℝ) ^ (1 / p)) *
         (∑ v ∈ 𝓥.attach,
-          eLpNorm (freqProj (V v.1) (hV v.1 v.2) f) (ENNReal.ofReal p) volume ^ p) ^ (1 / p) := by
+          eLpNorm (freqProj (V v.val) (hV v.val v.property) f) (ENNReal.ofReal p) volume ^ p) ^
+              (1 / p) := by
   classical
   let sub' : {u // u ∈ 𝓤} → Finset {v // v ∈ 𝓥} := fun u ↦
-    𝓥.attach.filter fun v ↦ v.1 ∈ sub u.1
+    𝓥.attach.filter fun v ↦ v.val ∈ sub u.val
   have hcard_sub' : ∀ u ∈ 𝓤.attach, (sub' u).card ≤ M := by
     intro u _
-    have hinj : ∀ x ∈ sub' u, ∀ y ∈ sub' u, x.1 = y.1 → x = y :=
+    have hinj : ∀ x ∈ sub' u, ∀ y ∈ sub' u, x.val = y.val → x = y :=
       fun _ _ _ _ h ↦ Subtype.ext h
-    have hmap : (sub' u).image Subtype.val ⊆ sub u.1 := by
+    have hmap : (sub' u).image Subtype.val ⊆ sub u.val := by
       intro v hv
       rcases Finset.mem_image.mp hv with ⟨w, hw, rfl⟩
       exact (Finset.mem_filter.mp hw).2
     rw [← Finset.card_image_of_injOn hinj]
-    exact (Finset.card_le_card hmap).trans (hM u.1 u.2)
+    exact (Finset.card_le_card hmap).trans (hM u.val u.property)
   have hcard_K' : ∀ v ∈ 𝓥.attach, (𝓤.attach.filter fun u ↦ v ∈ sub' u).card ≤ K := by
     intro v _
     have hinj : ∀ x ∈ (𝓤.attach.filter fun u ↦ v ∈ sub' u),
-        ∀ y ∈ (𝓤.attach.filter fun u ↦ v ∈ sub' u), x.1 = y.1 → x = y :=
+        ∀ y ∈ (𝓤.attach.filter fun u ↦ v ∈ sub' u), x.val = y.val → x = y :=
       fun _ _ _ _ h ↦ Subtype.ext h
     have hmap : ((𝓤.attach.filter fun u ↦ v ∈ sub' u).image Subtype.val) ⊆
-        𝓤.filter fun u ↦ v.1 ∈ sub u := by
+        𝓤.filter fun u ↦ v.val ∈ sub u := by
       intro u hu
       rcases Finset.mem_image.mp hu with ⟨w, hw, rfl⟩
       have hw' := (Finset.mem_filter.mp hw).2
-      exact Finset.mem_filter.mpr ⟨w.2, (Finset.mem_filter.mp hw').2⟩
+      exact Finset.mem_filter.mpr ⟨w.property, (Finset.mem_filter.mp hw').2⟩
     rw [← Finset.card_image_of_injOn hinj]
-    exact (Finset.card_le_card hmap).trans (hK v.1 v.2)
-  refine eLpNorm_sum_hpCoordStrip_retile_le hp hC 𝓤.attach (fun u ↦ I u.1) (fun u ↦ a u.1)
-    (fun u ↦ b u.1) (fun u ↦ S u.1) (fun u ↦ hSu u.1 u.2) (fun u _ ↦ hSB u.1 u.2) 𝓥.attach
-    (fun v ↦ V v.1) (fun v ↦ hV v.1 v.2) sub' (fun _ _ ↦ Finset.filter_subset _ _)
-    hcard_sub' hcard_K' (fun u _ v₁ hv₁ v₂ hv₂ hne ↦ hdisj u.1 u.2 v₁.1
-      (Finset.mem_filter.mp hv₁).2 v₂.1 (Finset.mem_filter.mp hv₂).2
+    exact (Finset.card_le_card hmap).trans (hK v.val v.property)
+  refine eLpNorm_sum_hpCoordStrip_retile_le hp hC 𝓤.attach (fun u ↦ I u.val) (fun u ↦ a u.val)
+    (fun u ↦ b u.val) (fun u ↦ S u.val) (fun u ↦ hSu u.val u.property)
+        (fun u _ ↦ hSB u.val u.property) 𝓥.attach
+    (fun v ↦ V v.val) (fun v ↦ hV v.val v.property) sub' (fun _ _ ↦ Finset.filter_subset _ _)
+    hcard_sub' hcard_K' (fun u _ v₁ hv₁ v₂ hv₂ hne ↦ hdisj u.val u.property v₁.val
+      (Finset.mem_filter.mp hv₁).2 v₂.val (Finset.mem_filter.mp hv₂).2
       (fun heq ↦ hne (Subtype.ext heq))) (fun u _ ↦ ?_) hf
-  have hunion_eq : (⋃ v ∈ sub' u, V v.1) = ⋃ v ∈ sub u.1, V v := by
+  have hunion_eq : (⋃ v ∈ sub' u, V v.val) = ⋃ v ∈ sub u.val, V v := by
     ext ξ
     simp only [Set.mem_iUnion, sub', Finset.mem_filter, Finset.mem_attach, true_and]
     constructor
     · rintro ⟨v, hv, hξ⟩
-      exact ⟨v.1, hv, hξ⟩
+      exact ⟨v.val, hv, hξ⟩
     · rintro ⟨v, hv, hξ⟩
-      exact ⟨⟨v, hsub u.1 u.2 hv⟩, hv, hξ⟩
+      exact ⟨⟨v, hsub u.val u.property hv⟩, hv, hξ⟩
   rw [hunion_eq]
-  exact hcov u.1 u.2
+  exact hcov u.val u.property
 
 end StripRetiling
 
@@ -867,11 +875,11 @@ theorem eLpNorm_hpGridCollection_mono_le (m : ℕ) {p : ℝ} (hp : 1 < p) :
           ∀ {f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin (m + 1))))},
             HasFourierSupport (hpNbhd v R⁻¹) f →
             (∑ τ ∈ (hpGridCollection v α R).attach,
-                eLpNorm (freqProj τ.1 (measurableSet_of_mem_hpGridCollection τ.2) f)
+                eLpNorm (freqProj τ.val (measurableSet_of_mem_hpGridCollection τ.property) f)
                   (ENNReal.ofReal p) volume ^ p) ^ (1 / p) ≤
               ENNReal.ofReal (C * (∏ i : Fin m, R ^ (β i - α i)) ^ (1 - 1 / p)) *
                 (∑ θ ∈ (hpGridCollection v β R).attach,
-                  eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) f)
+                  eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) f)
                     (ENNReal.ofReal p) volume ^ p) ^ (1 / p) := by
   classical
   have hp_pos : 0 < p := zero_lt_one.trans hp
@@ -885,9 +893,9 @@ theorem eLpNorm_hpGridCollection_mono_le (m : ℕ) {p : ℝ} (hp : 1 < p) :
   let E := hpNbhd v R⁻¹
   let I₀ : Finset (Fin (m + 1)) := Finset.univ.map Fin.castSuccEmb
   let c₁_of : 𝓤 → (Fin m → ℤ) := fun τ ↦
-    ((mem_hpGridCollection_iff hR_pos).mp τ.2).choose
-  have hc₁_eq : ∀ τ : 𝓤, τ.1 = hpGridPiece v α R (c₁_of τ) :=
-    fun τ ↦ ((mem_hpGridCollection_iff hR_pos).mp τ.2).choose_spec.2
+    ((mem_hpGridCollection_iff hR_pos).mp τ.property).choose
+  have hc₁_eq : ∀ τ : 𝓤, τ.val = hpGridPiece v α R (c₁_of τ) :=
+    fun τ ↦ ((mem_hpGridCollection_iff hR_pos).mp τ.property).choose_spec.2
   let a_fn : Set (EuclideanSpace ℝ (Fin (m + 1))) → Fin (m + 1) → ℝ := fun τ ↦
     if h : τ ∈ 𝓤 then
       Fin.snoc (α := fun _ ↦ ℝ) (fun i ↦ (c₁_of ⟨τ, h⟩ i : ℝ) * R ^ (-α i)) 0
@@ -1088,8 +1096,8 @@ theorem freqProj_hpCoordStrip_unitLocBump_witness :
         with x hx hz
       exact hx.trans hz.symm
     exact pos_iff_ne_zero.mpr hne0
-  · rw [hproj, eLpNorm_congr_ae ((unitLocBump 3).coeFn_toLp 2 volume)]
-    exact ((unitLocBump 3).memLp 4 volume).eLpNorm_lt_top
+  · rw [hproj, eLpNorm_congr_ae ((unitLocBump 3).coeFn_toLp (p := 2) (by norm_num) volume)]
+    exact ((unitLocBump 3).memLp 4 (by norm_num) volume).eLpNorm_lt_top
 
 /-- Non-vacuity witness for `eLpNorm_hpGridCollection_mono_le` in `ℝ³` (`m = 2`, saddle signature
 `![1, -1]`, `p = 4`, `R = 4`, `α = 1 / 2 ≤ β = 1`): `locBump` at scale `R = 4` embeds into `L²` as
@@ -1105,16 +1113,16 @@ theorem hpGridCollection_mono_saddle_witness :
     f ≠ 0 ∧
       HasFourierSupport (hpNbhd v (4 : ℝ)⁻¹) f ∧
       0 < (∑ τ ∈ (hpGridCollection v α 4).attach,
-          eLpNorm (freqProj τ.1 (measurableSet_of_mem_hpGridCollection τ.2) f)
+          eLpNorm (freqProj τ.val (measurableSet_of_mem_hpGridCollection τ.property) f)
             (ENNReal.ofReal 4) volume ^ (4 : ℝ)) ^ (1 / (4 : ℝ)) ∧
       (∑ θ ∈ (hpGridCollection v β 4).attach,
-          eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) f)
+          eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) f)
             (ENNReal.ofReal 4) volume ^ (4 : ℝ)) ^ (1 / (4 : ℝ)) < ∞ := by
   intro v α β g f
   have hf_ne : f ≠ 0 := by
     intro h0
     have hae : (g : EuclideanSpace ℝ (Fin 3) → ℂ) =ᵐ[volume] 0 := by
-      filter_upwards [g.coeFn_toLp 2 volume,
+      filter_upwards [g.coeFn_toLp (p := 2) (by norm_num) volume,
         Lp.coeFn_zero ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin 3)))] with x hx hz
       have hfx : ⇑(g.toLp 2 volume) x = ⇑f x := rfl
       rw [← hx, hfx, h0, hz]
@@ -1140,7 +1148,7 @@ theorem hpGridCollection_mono_saddle_witness :
     (freqProj_schwartz_toLp (measurableSet_hpNbhd v (4 : ℝ)⁻¹) g
       ((tsupport_fourier_locBump (by norm_num : (0 : ℝ) < 4) 0).trans hball_sub)).1
   have hcoarse_pos : 0 < (∑ τ ∈ (hpGridCollection v α 4).attach,
-      eLpNorm (freqProj τ.1 (measurableSet_of_mem_hpGridCollection τ.2) f)
+      eLpNorm (freqProj τ.val (measurableSet_of_mem_hpGridCollection τ.property) f)
         (ENNReal.ofReal 4) volume ^ (4 : ℝ)) ^ (1 / (4 : ℝ)) := by
     have hq1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal 4 := (ENNReal.one_lt_ofReal.mpr (by norm_num)).le
     have hq0 : ENNReal.ofReal 4 ≠ 0 := (zero_lt_one.trans_le hq1).ne'
@@ -1164,21 +1172,21 @@ theorem hpGridCollection_mono_saddle_witness :
   obtain ⟨C, _, hC⟩ := exists_eLpNorm_freqProj_hpCoordStrip_le (d := 3)
     (p := ENNReal.ofReal 4) (ENNReal.one_lt_ofReal.mpr (by norm_num)) ENNReal.ofReal_ne_top
   have hf_p_lt : eLpNorm ⇑f (ENNReal.ofReal 4) volume < ∞ := by
-    rw [eLpNorm_congr_ae (g.coeFn_toLp 2 volume)]
-    exact (g.memLp (ENNReal.ofReal 4) volume).eLpNorm_lt_top
+    rw [eLpNorm_congr_ae (g.coeFn_toLp (p := 2) (by norm_num) volume)]
+    exact (g.memLp (ENNReal.ofReal 4) (by simp) volume).eLpNorm_lt_top
   have hsum_lt : ∑ θ ∈ (hpGridCollection v β 4).attach,
-      eLpNorm (freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) f)
+      eLpNorm (freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) f)
         (ENNReal.ofReal 4) volume ^ (4 : ℝ) < ∞ := by
     refine ENNReal.sum_lt_top.mpr fun θ _ ↦ ENNReal.rpow_lt_top_of_nonneg (by positivity) ?_
-    obtain ⟨c, _, hθ_eq⟩ := (mem_hpGridCollection_iff (by norm_num : (0 : ℝ) < 4)).mp θ.2
+    obtain ⟨c, _, hθ_eq⟩ := (mem_hpGridCollection_iff (by norm_num : (0 : ℝ) < 4)).mp θ.property
     let I₀ : Finset (Fin 3) := Finset.univ.map Fin.castSuccEmb
     let a₀ := Fin.snoc (α := fun _ ↦ ℝ) (fun i : Fin 2 ↦ (c i : ℝ) * (4 : ℝ) ^ (-β i)) 0
     let b₀ := Fin.snoc (α := fun _ ↦ ℝ) (fun i : Fin 2 ↦ ((c i : ℝ) + 1) * (4 : ℝ) ^ (-β i)) 0
-    have hproj_eq : freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) f =
+    have hproj_eq : freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) f =
         freqProj (hpCoordStrip I₀ a₀ b₀) (measurableSet_hpCoordStrip I₀ a₀ b₀) f := by
-      have hcyl : hpCoordStrip I₀ a₀ b₀ ∩ hpNbhd v (4 : ℝ)⁻¹ = θ.1 := by
+      have hcyl : hpCoordStrip I₀ a₀ b₀ ∩ hpNbhd v (4 : ℝ)⁻¹ = θ.val := by
         rw [← hpGridBox_cyl_eq_hpCoordStrip β 4 c, ← hpGridPiece_def, hθ_eq]
-      calc freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) f
+      calc freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) f
           = freqProj (hpCoordStrip I₀ a₀ b₀ ∩ hpNbhd v (4 : ℝ)⁻¹)
               ((measurableSet_hpCoordStrip I₀ a₀ b₀).inter (measurableSet_hpNbhd v (4 : ℝ)⁻¹)) f :=
             congrFun (congrArg DFunLike.coe

@@ -52,6 +52,11 @@ proved in Lean under standard Lean axioms:
   `MeasureTheory.ProbabilityMeasure.isStronglySeparating_arctanPowFamily`,
   `MeasureTheory.ProbabilityMeasure.isConvergenceDetermining_arctanPowFamily`,
   `MeasureTheory.ProbabilityMeasure.exists_isSeparating_not_isConvergenceDetermining`.
+
+## References
+
+* Dominika Jasinska, Yuri Kozitsky, *A Markov process for an infinite age-structured
+  population*, arXiv:2112.04992 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -191,9 +196,9 @@ theorem borel_eq_generateFrom_of_isStronglySeparating {E : Type*} [PseudoMetricS
     {s : Set E | ∃ f ∈ ℱ, ∃ U : Set ℝ, IsOpen U ∧ s = (f : E → ℝ) ⁻¹' U}
   refine le_antisymm (MeasurableSpace.generateFrom_le fun G hG ↦ ?_)
     (MeasurableSpace.generateFrom_le ?_)
-  · choose ε hε_pos hε_sub using fun x : G ↦ Metric.isOpen_iff.mp hG x.1 x.2
-    choose S hS_sub δ hδ_pos hsep using fun x : G ↦ hℱ x.1 (hε_pos x)
-    let V : G → Set E := fun x ↦ ⋂ f ∈ S x, (f : E → ℝ) ⁻¹' Metric.ball (f x.1) (δ x)
+  · choose ε hε_pos hε_sub using fun x : G ↦ Metric.isOpen_iff.mp hG x.val x.property
+    choose S hS_sub δ hδ_pos hsep using fun x : G ↦ hℱ x.val (hε_pos x)
+    let V : G → Set E := fun x ↦ ⋂ f ∈ S x, (f : E → ℝ) ⁻¹' Metric.ball (f x.val) (δ x)
     have hV_open : ∀ x : G, IsOpen (V x) := fun x ↦
       isOpen_biInter_finset fun f _ ↦ Metric.isOpen_ball.preimage f.continuous
     have hxV : ∀ x : G, (x : E) ∈ V x := fun x ↦ by
@@ -201,15 +206,15 @@ theorem borel_eq_generateFrom_of_isStronglySeparating {E : Type*} [PseudoMetricS
     have hVG : ∀ x : G, V x ⊆ G := fun x y hy ↦ hε_sub x <| by
       by_contra hy_ball
       obtain ⟨f, hfS, hle⟩ := hsep x y hy_ball
-      have hy_lt : dist (f y) (f x.1) < δ x := mem_iInter₂.mp hy f hfS
-      linarith [Real.dist_eq (f y) (f x.1)]
+      have hy_lt : dist (f y) (f x.val) < δ x := mem_iInter₂.mp hy f hfS
+      linarith [Real.dist_eq (f y) (f x.val)]
     obtain ⟨T₀, hT₀_count, hT₀_eq⟩ := isOpen_iUnion_countable V hV_open
     rw [show G = ⋃ x ∈ T₀, V x from hT₀_eq ▸
       Subset.antisymm (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, hxV ⟨y, hy⟩⟩) (iUnion_subset hVG)]
     let _ : MeasurableSpace E := m₀
     exact MeasurableSet.biUnion hT₀_count fun x _ ↦
       Finset.measurableSet_biInter (S x) fun f hfS ↦ MeasurableSpace.measurableSet_generateFrom
-        ⟨f, hS_sub x hfS, Metric.ball (f x.1) (δ x), Metric.isOpen_ball, rfl⟩
+        ⟨f, hS_sub x hfS, Metric.ball (f x.val) (δ x), Metric.isOpen_ball, rfl⟩
   · rintro s ⟨f, _, U, hU, rfl⟩
     let _ : MeasurableSpace E := borel E; have : BorelSpace E := ⟨rfl⟩
     exact f.continuous.measurable hU.measurableSet
@@ -348,7 +353,7 @@ private lemma compContinuous_mem_topologicalClosure {E : Type*} [TopologicalSpac
   have hpg : pg ∈ A := by
     rw [show pg = A.val (Polynomial.aeval (⟨g, hg⟩ : A) p) from
       Polynomial.aeval_algHom_apply A.val (⟨g, hg⟩ : A) p]
-    exact (Polynomial.aeval (⟨g, hg⟩ : A) p).2
+    exact (Polynomial.aeval (⟨g, hg⟩ : A) p).property
   refine ⟨pg, hpg, lt_of_le_of_lt ((dist_le (half_pos hε).le).mpr fun x ↦ ?_) (half_lt_self hε)⟩
   let evx : (E →ᵇ ℝ) →ₐ[ℝ] ℝ :=
     { toFun := fun f ↦ f x, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
@@ -416,7 +421,7 @@ theorem tendsto_of_isStronglySeparating {E ι : Type*} [PseudoMetricSpace E] [Se
   refine MeasureTheory.tendsto_of_forall_isOpen_le_liminf fun G hG ↦
     le_of_forall_lt_imp_le_of_dense fun r hr ↦ ?_
   choose U h hU_open hxU hUG hh_mem hh_nn hh_le hh_one hh_zero using
-    fun x : G ↦ exists_bump_mem_topologicalClosure hsep hmul hG x.2
+    fun x : G ↦ exists_bump_mem_topologicalClosure hsep hmul hG x.property
   obtain ⟨T₀, hT₀_count, hT₀_eq⟩ := isOpen_iUnion_countable U hU_open
   have hG_eq : G = ⋃ x ∈ T₀, U x := hT₀_eq ▸
     Subset.antisymm (fun y hy ↦ mem_iUnion.mpr ⟨⟨y, hy⟩, hxU ⟨y, hy⟩⟩) (iUnion_subset hUG)

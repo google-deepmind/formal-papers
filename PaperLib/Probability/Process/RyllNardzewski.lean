@@ -32,6 +32,11 @@ almost surely.
 * `ProbabilityTheory.ryllNardzewski_naturalBoundary`: unconditional proof under standard Lean
   axioms of the Ryll–Nardzewski dichotomy for independent measurable coefficient sequences on any
   probability space `(Ω, μ)`.
+
+## References
+
+* Stamatis Dostoglou, Petros Valettas, *On the clustering of Pad\'e zeros and poles of random
+  power series*, arXiv:2401.11532 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -237,7 +242,7 @@ private lemma changeOrigin_ofScalars_apply_one {x : ℕ → ℂ}
     ((n + l).choose l : ℂ) * x (n + l) * w ^ l
   simp only [FormalMultilinearSeries.changeOriginSeries, sum_apply]
   have hterm : ∀ s : { s : Finset (Fin (n + l)) // s.card = l },
-      (p.changeOriginSeriesTerm n l s.1 s.2 (fun _ ↦ w)) (fun _ ↦ 1) =
+      (p.changeOriginSeriesTerm n l s.val s.property (fun _ ↦ w)) (fun _ ↦ 1) =
         x (n + l) * w ^ l := fun ⟨s, hs⟩ ↦ by
     rw [FormalMultilinearSeries.changeOriginSeriesTerm_apply]
     simp only [p, FormalMultilinearSeries.ofScalars, smul_apply,
@@ -328,9 +333,9 @@ private lemma dist_zeta_tailCenter (q : ℚ) (k : ℕ) :
 private lemma hasConvergenceRadius_one_iff_rat_bounds (x : ℕ → ℂ) :
     (PowerSeries.mk x).HasConvergenceRadius 1 ↔
       (∀ q : {q : ℚ // 0 < q ∧ q < 1}, ∀ k : ℕ, ∃ N : ℕ, ∀ j ≥ N,
-        ‖x j‖ * (q.1 : ℝ) ^ j ≤ 1 / (k + 1 : ℝ)) ∧
+        ‖x j‖ * (q.val : ℝ) ^ j ≤ 1 / (k + 1 : ℝ)) ∧
       (∀ q : {q : ℚ // 1 < q}, ∀ N : ℕ, ∃ j ≥ N,
-        1 ≤ ‖x j‖ * (q.1 : ℝ) ^ j) := by
+        1 ≤ ‖x j‖ * (q.val : ℝ) ^ j) := by
   constructor
   · intro hf
     refine ⟨fun ⟨q, hq0, hq1⟩ k ↦ ?_, fun ⟨q, hq1⟩ N ↦ ?_⟩
@@ -408,9 +413,9 @@ private lemma measurableSet_tail_hasConvergenceRadius_one (M : ℕ) :
   let _ : MeasurableSpace (ℕ → ℂ) := tailSigma M
   have heq : {x : ℕ → ℂ | (PowerSeries.mk x).HasConvergenceRadius 1} =
       (⋂ q : {q : ℚ // 0 < q ∧ q < 1}, ⋂ k : ℕ, ⋃ N : ℕ, ⋂ j : ℕ, ⋂ _ : max N M ≤ j,
-        {x : ℕ → ℂ | ‖x j‖ * (q.1 : ℝ) ^ j ≤ 1 / (k + 1 : ℝ)}) ∩
+        {x : ℕ → ℂ | ‖x j‖ * (q.val : ℝ) ^ j ≤ 1 / (k + 1 : ℝ)}) ∩
       (⋂ q : {q : ℚ // 1 < q}, ⋂ N : ℕ, ⋃ j : ℕ, ⋃ _ : max N M ≤ j,
-        {x : ℕ → ℂ | 1 ≤ ‖x j‖ * (q.1 : ℝ) ^ j}) := by
+        {x : ℕ → ℂ | 1 ≤ ‖x j‖ * (q.val : ℝ) ^ j}) := by
     ext x
     simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_iInter, Set.mem_iUnion,
       hasConvergenceRadius_one_iff_rat_bounds]
@@ -772,7 +777,7 @@ private lemma radius_gt_one_of_swap_tailEvents {x y : ℕ → ℂ} {q₀ : ℚ} 
     exact Complex.norm_exp_ofReal_mul_I _
   have hξ_pow_Q : ξ ^ Q = 1 := by
     have hQ0 : (Q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hQ.ne'
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have harg : (Q : ℂ) * (2 * Real.pi * Complex.I / (Q : ℂ)) = 2 * Real.pi * Complex.I := by
       field_simp [hQ0]
     rw [harg, Complex.exp_two_pi_mul_I]
@@ -793,7 +798,7 @@ private lemma radius_gt_one_of_swap_tailEvents {x y : ℕ → ℂ} {q₀ : ℚ} 
       obtain ⟨l, hl⟩ := exists_pow_exp_dist_lt hQ hζ₀_norm hu_norm
       have hξl : Complex.exp (2 * Real.pi * Complex.I * ((l : ℕ) : ℂ) / (Q : ℂ)) =
           ξ ^ (l : ℕ) := by
-        rw [← Complex.exp_nat_mul]
+        rw [← Complex.exp_natCast_mul]
         congr 1; ring
       rw [hξl] at hl
       refine ⟨l, Metric.mem_ball.mpr ?_⟩

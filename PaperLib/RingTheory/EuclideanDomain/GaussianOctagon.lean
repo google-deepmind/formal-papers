@@ -22,6 +22,11 @@ $S_n = D_n \sqcup (1 + i) D_{n-1}$ for $n \ge 1$.
   $2 \nmid (\mathrm{Re}(z) + \mathrm{Im}(z))$.
 - `GaussianInt.snowflakeSet_eq_doilySet_union`, `GaussianInt.disjoint_doilySet_one_add_i_mul`:
   disjoint partition $S_n = D_n \sqcup (1 + i) D_{n-1}$ for $n \ge 1$.
+
+## References
+
+* Hester Graves, *The Minimal Euclidean Function on the Gaussian Integers*, arXiv:2110.13112
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

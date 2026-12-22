@@ -47,17 +47,17 @@ public lemma unitIcoMeasure_def : unitIcoMeasure = volume.comap Subtype.val := r
 public lemma isProbabilityMeasure_unitIco : IsProbabilityMeasure unitIcoMeasure := by
   constructor
   have hemb : MeasurableEmbedding (Subtype.val : UnitIco → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ico
+    MeasurableEmbedding.subtypeVal measurableSet_Ico
   rw [unitIcoMeasure_def, hemb.comap_apply, Set.image_univ, Subtype.range_coe, Real.volume_Ico,
     sub_zero, ENNReal.ofReal_one]
 
 /-- Translation modulo `1` on `UnitIco = [0, 1)`. -/
 @[expose] public noncomputable def rotAdd (c : ℝ) (θ : UnitIco) : UnitIco :=
-  ⟨Int.fract (θ.1 + c), Int.fract_nonneg _, Int.fract_lt_one _⟩
+  ⟨Int.fract (θ.val + c), Int.fract_nonneg _, Int.fract_lt_one _⟩
 
 /-- Coercion to `ℝ` of `rotAdd c θ`. -/
 @[simp] public lemma rotAdd_val (c : ℝ) (θ : UnitIco) :
-    (rotAdd c θ).1 = Int.fract (θ.1 + c) := rfl
+    (rotAdd c θ).val = Int.fract (θ.val + c) := rfl
 
 private lemma fract_fract_add (x y : ℝ) : Int.fract (Int.fract x + y) = Int.fract (x + y) := by
   rw [show Int.fract x + y = (x + y) - ↑⌊x⌋ by rw [Int.fract]; ring, Int.fract_sub_intCast]
@@ -72,17 +72,17 @@ public lemma rotAdd_add (c₁ c₂ : ℝ) (θ : UnitIco) :
 @[simp] public lemma rotAdd_zero (θ : UnitIco) : rotAdd 0 θ = θ := by
   apply Subtype.ext
   simp only [rotAdd_val, add_zero]
-  exact Int.fract_eq_self.mpr θ.2
+  exact Int.fract_eq_self.mpr θ.property
 
 /-- Measurability of `rotAdd c`. -/
 public lemma measurable_rotAdd (c : ℝ) : Measurable (rotAdd c) :=
-  (measurable_fract.comp (measurable_subtype_coe.add measurable_const)).subtype_mk
+  (measurable_fract.comp (measurable_subtypeVal.add measurable_const)).subtype_mk
 
 /-- Every modulo-`1` translation `rotAdd c` preserves `unitIcoMeasure`. -/
 public lemma measurePreserving_rotAdd (c : ℝ) :
     MeasurePreserving (rotAdd c) unitIcoMeasure unitIcoMeasure := by
   have hemb : MeasurableEmbedding (Subtype.val : UnitIco → ℝ) :=
-    MeasurableEmbedding.subtype_coe measurableSet_Ico
+    MeasurableEmbedding.subtypeVal measurableSet_Ico
   refine ⟨measurable_rotAdd c, ?_⟩
   ext s hs
   rw [Measure.map_apply (measurable_rotAdd c) hs, unitIcoMeasure_def,
@@ -90,7 +90,7 @@ public lemma measurePreserving_rotAdd (c : ℝ) :
   set S : Set ℝ := Subtype.val '' s
   have hS_meas : MeasurableSet S := hemb.measurableSet_image.mpr hs
   have hS_sub : S ⊆ Set.Ico 0 1 := fun x hx ↦ by
-    obtain ⟨θ, _, rfl⟩ := hx; exact θ.2
+    obtain ⟨θ, _, rfl⟩ := hx; exact θ.property
   set a : ℝ := Int.fract c
   have ha0 : 0 ≤ a := Int.fract_nonneg c
   have ha1 : a < 1 := Int.fract_lt_one c
@@ -104,21 +104,21 @@ public lemma measurePreserving_rotAdd (c : ℝ) :
       Set.mem_Ico]
     constructor
     · rintro ⟨θ, hθs, rfl⟩
-      have hθ0 : 0 ≤ θ.1 := θ.2.1
-      have hθ1 : θ.1 < 1 := θ.2.2
-      have hmemS : Int.fract (θ.1 + a) ∈ S := by
+      have hθ0 : 0 ≤ θ.val := θ.property.1
+      have hθ1 : θ.val < 1 := θ.property.2
+      have hmemS : Int.fract (θ.val + a) ∈ S := by
         rw [← hfract_a]
         exact ⟨rotAdd c θ, hθs, rfl⟩
-      by_cases hlt : θ.1 + a < 1
+      by_cases hlt : θ.val + a < 1
       · left
-        have hf : Int.fract (θ.1 + a) = θ.1 + a :=
+        have hf : Int.fract (θ.val + a) = θ.val + a :=
           Int.fract_eq_self.mpr ⟨by linarith, hlt⟩
         rw [hf] at hmemS
         exact ⟨hmemS, by linarith, hlt⟩
       · right
-        have hge : 1 ≤ θ.1 + a := not_lt.mp hlt
-        have hf : Int.fract (θ.1 + a) = θ.1 + (a - 1) := by
-          have h1 : θ.1 + a = (θ.1 + (a - 1)) + (1 : ℤ) := by push_cast; ring
+        have hge : 1 ≤ θ.val + a := not_lt.mp hlt
+        have hf : Int.fract (θ.val + a) = θ.val + (a - 1) := by
+          have h1 : θ.val + a = (θ.val + (a - 1)) + (1 : ℤ) := by push_cast; ring
           rw [h1, Int.fract_add_intCast]
           exact Int.fract_eq_self.mpr ⟨by linarith, by linarith⟩
         rw [hf] at hmemS
@@ -178,7 +178,7 @@ public lemma measurable_rotSkew {X : Type*} [MeasurableSpace X] {T : X → X} (h
     {α : X → ℝ} (hα : Measurable α) : Measurable (rotSkew T α) := by
   refine (hT.comp measurable_fst).prodMk ?_
   exact (measurable_fract.comp
-    ((measurable_subtype_coe.comp measurable_snd).add (hα.comp measurable_fst))).subtype_mk
+    ((measurable_subtypeVal.comp measurable_snd).add (hα.comp measurable_fst))).subtype_mk
 
 /-- Measure preservation of `rotSkew T α` under `ν.prod unitIcoMeasure`. -/
 public lemma measurePreserving_rotSkew {X : Type*} [MeasurableSpace X]
@@ -399,34 +399,35 @@ private lemma sum_negMulLog_le_binary_of_one_sub {ι : Type*}
 
 /-- Uniform grid index `θ ↦ ⌊θ * L⌋₊` on `UnitIco = [0, 1)`. -/
 @[expose] public noncomputable def unifCell (L : ℕ) (hL : 0 < L) (θ : UnitIco) : Fin L :=
-  ⟨⌊θ.1 * (L : ℝ)⌋₊, (Nat.floor_lt (mul_nonneg θ.2.1 (Nat.cast_nonneg L))).mpr (by
+  ⟨⌊θ.val * (L : ℝ)⌋₊, (Nat.floor_lt (mul_nonneg θ.property.1 (Nat.cast_nonneg L))).mpr (by
     have hLpos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL
-    nlinarith [θ.2.2])⟩
+    nlinarith [θ.property.2])⟩
 
 /-- Underlying natural number of `unifCell L hL θ`. -/
 @[simp] public lemma unifCell_val (L : ℕ) (hL : 0 < L) (θ : UnitIco) :
-    (unifCell L hL θ).1 = ⌊θ.1 * (L : ℝ)⌋₊ := rfl
+    (unifCell L hL θ).val = ⌊θ.val * (L : ℝ)⌋₊ := rfl
 
 /-- Measurability of `unifCell L hL`. -/
 public lemma measurable_unifCell (L : ℕ) (hL : 0 < L) : Measurable (unifCell L hL) := by
   refine measurable_to_countable' fun k ↦ ?_
   have hLpos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr hL
   have hpre : unifCell L hL ⁻¹' {k} =
-      Subtype.val ⁻¹' Set.Ico ((k.1 : ℝ) / (L : ℝ)) (((k.1 + 1 : ℕ) : ℝ) / (L : ℝ)) := by
+      Subtype.val ⁻¹' Set.Ico ((k.val : ℝ) / (L : ℝ)) (((k.val + 1 : ℕ) : ℝ) / (L : ℝ)) := by
     ext θ
     simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_Ico, Fin.ext_iff, unifCell]
     constructor
     · intro h
-      have hle : (k.1 : ℝ) ≤ θ.1 * (L : ℝ) := h ▸ Nat.floor_le (mul_nonneg θ.2.1 hLpos.le)
-      have hlt : θ.1 * (L : ℝ) < (k.1 : ℝ) + 1 := h ▸ Nat.lt_floor_add_one (θ.1 * (L : ℝ))
+      have hle : (k.val : ℝ) ≤ θ.val * (L : ℝ) :=
+          h ▸ Nat.floor_le (mul_nonneg θ.property.1 hLpos.le)
+      have hlt : θ.val * (L : ℝ) < (k.val : ℝ) + 1 := h ▸ Nat.lt_floor_add_one (θ.val * (L : ℝ))
       exact ⟨(div_le_iff₀ hLpos).mpr hle, (lt_div_iff₀ hLpos).mpr (by push_cast; exact hlt)⟩
     · rintro ⟨hlo, hhi⟩
-      have hle : (k.1 : ℝ) ≤ θ.1 * (L : ℝ) := (div_le_iff₀ hLpos).mp hlo
-      have hlt : θ.1 * (L : ℝ) < (k.1 : ℝ) + 1 := by
+      have hle : (k.val : ℝ) ≤ θ.val * (L : ℝ) := (div_le_iff₀ hLpos).mp hlo
+      have hlt : θ.val * (L : ℝ) < (k.val : ℝ) + 1 := by
         have := (lt_div_iff₀ hLpos).mp hhi; push_cast at this; exact this
-      exact (Nat.floor_eq_iff (mul_nonneg θ.2.1 hLpos.le)).mpr ⟨hle, hlt⟩
+      exact (Nat.floor_eq_iff (mul_nonneg θ.property.1 hLpos.le)).mpr ⟨hle, hlt⟩
   rw [hpre]
-  exact measurable_subtype_coe measurableSet_Ico
+  exact measurable_subtypeVal measurableSet_Ico
 
 /-- Uniform partition of `UnitIco = [0, 1)` into `L` subintervals `[k/L, (k+1)/L)`. -/
 @[expose] public noncomputable def unifPart (L : ℕ) (hL : 0 < L) :
@@ -449,26 +450,26 @@ private lemma dyadicPart_antitone {n₁ n₂ : ℕ} (h : n₁ ≤ n₂) :
   obtain ⟨θ₀, rfl⟩ := Finpartition.mem_ofFibers_parts.mp hC
   refine ⟨unifCell (2 ^ n₁) _ ⁻¹' {unifCell (2 ^ n₁) _ θ₀},
     Finpartition.mem_ofFibers_parts.mpr ⟨θ₀, rfl⟩, fun θ hθ ↦ ?_⟩
-  have heq : ⌊θ.1 * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ = ⌊θ₀.1 * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ :=
+  have heq : ⌊θ.val * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ = ⌊θ₀.val * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ :=
     congrArg Fin.val (Set.mem_singleton_iff.mp hθ)
   have hpow : (2 ^ n₂ : ℕ) = 2 ^ n₁ * 2 ^ (n₂ - n₁) := by
     rw [← pow_add, Nat.add_sub_of_le h]
   have hdiv (u : UnitIco) :
-      ⌊u.1 * ((2 ^ n₁ : ℕ) : ℝ)⌋₊ = ⌊u.1 * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ / 2 ^ (n₂ - n₁) := by
+      ⌊u.val * ((2 ^ n₁ : ℕ) : ℝ)⌋₊ = ⌊u.val * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ / 2 ^ (n₂ - n₁) := by
     have hd_pos : 0 < (2 ^ (n₂ - n₁) : ℕ) := pow_pos (by norm_num) _
     have hd_rpos : (0 : ℝ) < ((2 ^ (n₂ - n₁) : ℕ) : ℝ) := Nat.cast_pos.mpr hd_pos
-    have hmul : u.1 * ((2 ^ n₂ : ℕ) : ℝ) =
-        (u.1 * ((2 ^ n₁ : ℕ) : ℝ)) * ((2 ^ (n₂ - n₁) : ℕ) : ℝ) := by
+    have hmul : u.val * ((2 ^ n₂ : ℕ) : ℝ) =
+        (u.val * ((2 ^ n₁ : ℕ) : ℝ)) * ((2 ^ (n₂ - n₁) : ℕ) : ℝ) := by
       rw [hpow, Nat.cast_mul, mul_assoc]
-    have h1 := Nat.floor_le (mul_nonneg u.2.1 (Nat.cast_nonneg (2 ^ n₁)))
-    have h2 := Nat.lt_floor_add_one (u.1 * ((2 ^ n₁ : ℕ) : ℝ))
-    have hlo : (⌊u.1 * ((2 ^ n₁ : ℕ) : ℝ)⌋₊ * 2 ^ (n₂ - n₁) : ℕ) ≤
-        ⌊u.1 * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ := by
-      rw [Nat.le_floor_iff (mul_nonneg u.2.1 (Nat.cast_nonneg _)), Nat.cast_mul, hmul]
+    have h1 := Nat.floor_le (mul_nonneg u.property.1 (Nat.cast_nonneg (2 ^ n₁)))
+    have h2 := Nat.lt_floor_add_one (u.val * ((2 ^ n₁ : ℕ) : ℝ))
+    have hlo : (⌊u.val * ((2 ^ n₁ : ℕ) : ℝ)⌋₊ * 2 ^ (n₂ - n₁) : ℕ) ≤
+        ⌊u.val * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ := by
+      rw [Nat.le_floor_iff (mul_nonneg u.property.1 (Nat.cast_nonneg _)), Nat.cast_mul, hmul]
       exact mul_le_mul_of_nonneg_right h1 hd_rpos.le
-    have hhi : ⌊u.1 * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ <
-        (⌊u.1 * ((2 ^ n₁ : ℕ) : ℝ)⌋₊ + 1) * 2 ^ (n₂ - n₁) := by
-      rw [Nat.floor_lt (mul_nonneg u.2.1 (Nat.cast_nonneg _)), Nat.cast_mul, Nat.cast_add,
+    have hhi : ⌊u.val * ((2 ^ n₂ : ℕ) : ℝ)⌋₊ <
+        (⌊u.val * ((2 ^ n₁ : ℕ) : ℝ)⌋₊ + 1) * 2 ^ (n₂ - n₁) := by
+      rw [Nat.floor_lt (mul_nonneg u.property.1 (Nat.cast_nonneg _)), Nat.cast_mul, Nat.cast_add,
         Nat.cast_one, hmul]
       exact mul_lt_mul_of_pos_right h2 hd_rpos
     exact le_antisymm ((Nat.le_div_iff_mul_le hd_pos).mpr hlo)
@@ -592,9 +593,9 @@ private lemma generateFrom_prodAlg_eq (X : Type*) [MeasurableSpace X] :
     · rw [MeasurableSpace.comap_le_iff_le_map]
       intro A hA
       have hmem : Prod.fst ⁻¹' A ∈ ProdAlg X := by
-        let P := Finpartition.bipartition A
+        let P := Finpartition.splitPartition (Set.univ : Set X) A
         have hP : ∀ C ∈ P.parts, MeasurableSet C := fun _ ↦
-          Finpartition.measurableSet_of_mem_bipartition hA
+          Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hA
         let S := (prodPart P (dyadicPart 0)).parts.filter fun D ↦ D ⊆ Prod.fst ⁻¹' A
         refine ⟨P, hP, 0, S, Finset.filter_subset _ _, ?_⟩
         ext p
@@ -605,12 +606,9 @@ private lemma generateFrom_prodAlg_eq (X : Type*) [MeasurableSpace X] :
           refine ⟨D, ⟨hD, fun q hqD ↦ ?_⟩, hpD⟩
           obtain ⟨W, hW, hDW⟩ := (inf_le_left : prodPart P (dyadicPart 0) ≤ P.preimage Prod.fst) hD
           obtain ⟨_, C, hC, rfl⟩ := Finpartition.mem_parts_preimage_iff.mp hW
-          have hmemC : C ∈ ({A, Aᶜ} : Finset (Set X)) :=
-            Finset.mem_of_mem_erase (Finpartition.parts_bipartition A ▸ hC)
-          rcases Finset.mem_insert.mp hmemC with rfl | hC'
-          · exact hDW hqD
-          · rw [Finset.mem_singleton.mp hC'] at hDW
-            exact False.elim (hDW hpD hpA)
+          rcases (Finpartition.le_splitPartition_iff.mp le_rfl) C hC with hCA | hCA
+          · exact hCA (hDW hqD)
+          · exact False.elim (Set.disjoint_left.mp hCA (hDW hpD) hpA)
         · rintro ⟨D, ⟨_, hDA⟩, hpD⟩
           exact hDA hpD
       exact MeasurableSpace.measurableSet_generateFrom hmem
@@ -656,7 +654,7 @@ private lemma generateFrom_prodAlg_eq (X : Type*) [MeasurableSpace X] :
             Set.Iio b = ∅ := by
           ext p; simp only [Set.mem_preimage, Function.comp_apply, Set.mem_Iio,
             Set.mem_empty_iff_false, iff_false, not_lt]
-          exact hb0.trans p.2.2.1
+          exact hb0.trans p.2.property.1
         rw [hempty]
         exact @MeasurableSet.empty _ (MeasurableSpace.generateFrom (ProdAlg X))
       · push Not at hb0
@@ -665,14 +663,14 @@ private lemma generateFrom_prodAlg_eq (X : Type*) [MeasurableSpace X] :
               Set.Iio b = Set.univ := by
             ext p; simp only [Set.mem_preimage, Function.comp_apply, Set.mem_Iio,
               Set.mem_univ, iff_true]
-            exact p.2.2.2.trans_le hb1
+            exact p.2.property.2.trans_le hb1
           rw [huniv]
           exact @MeasurableSet.univ _ (MeasurableSpace.generateFrom (ProdAlg X))
         · push Not at hb1
           have heq : ((Subtype.val : UnitIco → ℝ) ∘ (Prod.snd : X × UnitIco → UnitIco)) ⁻¹'
               Set.Iio b =
               ⋃ N : ℕ, ⋃ k : Fin (2 ^ N),
-                ⋃ (_ : ((k.1 + 1 : ℕ) : ℝ) / ((2 ^ N : ℕ) : ℝ) < b),
+                ⋃ (_ : ((k.val + 1 : ℕ) : ℝ) / ((2 ^ N : ℕ) : ℝ) < b),
                   (Prod.snd : X × UnitIco → UnitIco) ⁻¹'
                     (unifCell (2 ^ N) (pow_pos (by norm_num) N) ⁻¹' {k}) := by
             ext ⟨x, θ⟩
@@ -680,28 +678,28 @@ private lemma generateFrom_prodAlg_eq (X : Type*) [MeasurableSpace X] :
               Set.mem_singleton_iff]
             constructor
             · intro hθb
-              have hpos : 0 < b - θ.1 := sub_pos.mpr hθb
-              obtain ⟨N, hN⟩ := exists_nat_gt (1 / (b - θ.1))
-              have hpow_gt : 1 / (b - θ.1) < ((2 ^ N : ℕ) : ℝ) :=
+              have hpos : 0 < b - θ.val := sub_pos.mpr hθb
+              obtain ⟨N, hN⟩ := exists_nat_gt (1 / (b - θ.val))
+              have hpow_gt : 1 / (b - θ.val) < ((2 ^ N : ℕ) : ℝ) :=
                 hN.trans_le (by exact_mod_cast (Nat.lt_two_pow_self (n := N)).le)
               have h2N : (0 : ℝ) < ((2 ^ N : ℕ) : ℝ) := by positivity
               let k : Fin (2 ^ N) := unifCell (2 ^ N) (pow_pos (by norm_num) N) θ
               refine ⟨N, k, ?_, rfl⟩
               rw [div_lt_iff₀ h2N]
-              have hk_le : (k.1 : ℝ) ≤ θ.1 * ((2 ^ N : ℕ) : ℝ) :=
-                Nat.floor_le (mul_nonneg θ.2.1 h2N.le)
-              have h1_lt : (1 : ℝ) < (b - θ.1) * ((2 ^ N : ℕ) : ℝ) :=
+              have hk_le : (k.val : ℝ) ≤ θ.val * ((2 ^ N : ℕ) : ℝ) :=
+                Nat.floor_le (mul_nonneg θ.property.1 h2N.le)
+              have h1_lt : (1 : ℝ) < (b - θ.val) * ((2 ^ N : ℕ) : ℝ) :=
                 ((div_lt_iff₀ hpos).mp hpow_gt).trans_eq (mul_comm _ _)
               push_cast at hk_le h1_lt ⊢
               linarith
             · rintro ⟨N, k, hkb, hk_eq⟩
               have h2N : (0 : ℝ) < ((2 ^ N : ℕ) : ℝ) := by positivity
-              have hk_lt : θ.1 * ((2 ^ N : ℕ) : ℝ) < (k.1 : ℝ) + 1 := by
+              have hk_lt : θ.val * ((2 ^ N : ℕ) : ℝ) < (k.val : ℝ) + 1 := by
                 have := congrArg Fin.val hk_eq
                 dsimp only [unifCell] at this
                 rw [← this]
                 exact Nat.lt_floor_add_one _
-              have hdiv : θ.1 < ((k.1 + 1 : ℕ) : ℝ) / ((2 ^ N : ℕ) : ℝ) := by
+              have hdiv : θ.val < ((k.val + 1 : ℕ) : ℝ) / ((2 ^ N : ℕ) : ℝ) := by
                 rw [lt_div_iff₀ h2N]; push_cast at hk_lt ⊢; exact hk_lt
               exact hdiv.trans hkb
           rw [heq]

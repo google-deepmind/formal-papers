@@ -51,6 +51,11 @@ This module develops structural theorems for monophonic (induced-path) convexity
 - `SimpleGraph.Connected.caratheodoryNumber_monophonicConvexity`
 - `SimpleGraph.Connected.caratheodoryNumber_monophonicConvexity_of_isClique`
 - `SimpleGraph.Connected.caratheodoryNumber_monophonicConvexity_of_not_isClique`
+
+## References
+
+* Mohammed Elaroussi, Lhouari Nourine, Simon Vilmin, *Half-space separation in monophonic
+  convexity*, arXiv:2404.17564 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -146,11 +151,11 @@ theorem image_monophonicHull_subset (f : G ↪g H) (S : Set V) :
 
 /-- Every monophonic interval in `G.induce D` embeds into the monophonic interval of `G`. -/
 theorem monophonicInterval_induce_subset (G : SimpleGraph V) (D : Set V) (u v : D) :
-    Subtype.val '' (G.induce D).monophonicInterval u v ⊆ G.monophonicInterval u.1 v.1 := by
+    Subtype.val '' (G.induce D).monophonicInterval u v ⊆ G.monophonicInterval u.val v.val := by
   rintro _ ⟨z, ⟨p, hp, hzp⟩, rfl⟩
   let q := p.map (Embedding.induce (G := G) D).toHom
   have hq : q.IsInducedPath := hp.map_embedding (Embedding.induce (G := G) D)
-  have hmem : z.1 ∈ q.support := by
+  have hmem : z.val ∈ q.support := by
     change (Embedding.induce (G := G) D).toHom z ∈ q.support
     rw [Walk.support_map, List.mem_map]
     exact ⟨z, hzp, rfl⟩
@@ -172,7 +177,7 @@ theorem monophonicHull_induce_subset (G : SimpleGraph V) (D Y : Set V) :
   exact (G.induce D).monophonicHull_min (fun _ h ↦ G.subset_monophonicHull Y h)
     ((G.isMonophonicConvex_monophonicHull Y).induce_preimage D) hz
 
-private lemma mem_support_induce_of_mem_support {X : Set V} {u v : X} {p : G.Walk u.1 v.1}
+private lemma mem_support_induce_of_mem_support {X : Set V} {u v : X} {p : G.Walk u.val v.val}
     (hp : ∀ w ∈ p.support, w ∈ X) {w : V} (hw : w ∈ p.support) :
     (⟨w, hp w hw⟩ : X) ∈ (p.induce X hp).support := by
   have h1 : w ∈ ((p.induce X hp).map (Embedding.induce X).toHom).support := by
@@ -192,7 +197,7 @@ theorem IsMonophonicConvex.monophonicHull_induce_eq {D Y : Set V} (hD : G.IsMono
     exact ⟨⟨y, hYD hy⟩, (G.induce D).subset_monophonicHull _ hy, rfl⟩
   · rintro u v ⟨u', hu', rfl⟩ ⟨v', hv', rfl⟩ z ⟨p, hp, hzp⟩
     have hpD : ∀ w ∈ p.support, w ∈ D := fun w hw ↦
-      hD u'.2 v'.2 (mem_monophonicInterval_iff.mpr ⟨p, hp, hw⟩)
+      hD u'.property v'.property (mem_monophonicInterval_iff.mpr ⟨p, hp, hw⟩)
     have hzin : z ∈ D := hpD z hzp
     refine ⟨⟨z, hzin⟩, ((G.induce D).isMonophonicConvex_monophonicHull _) hu' hv' ?_, rfl⟩
     exact ⟨p.induce D hpD, hp.induce hpD, mem_support_induce_of_mem_support hpD hzp⟩
@@ -227,11 +232,11 @@ private lemma exists_finset_mem_iterate_monophonicStep_induce (G : SimpleGraph V
     have hF₂ : (F₂ : Set V) ⊆ (F : Set V) := fun w hw ↦
       Finset.mem_coe.mpr (Finset.mem_union_left _ (Finset.mem_union_right _ hw))
     let f₁ : G.induce (F₁ : Set V) ↪g G.induce (F : Set V) :=
-      { toFun := fun x ↦ ⟨x.1, hF₁ x.2⟩
+      { toFun := fun x ↦ ⟨x.val, hF₁ x.property⟩
         inj' := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
         map_rel_iff' := Iff.rfl }
     let f₂ : G.induce (F₂ : Set V) ↪g G.induce (F : Set V) :=
-      { toFun := fun x ↦ ⟨x.1, hF₂ x.2⟩
+      { toFun := fun x ↦ ⟨x.val, hF₂ x.property⟩
         inj' := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
         map_rel_iff' := Iff.rfl }
     have huF : ⟨u, hF₁ huF₁⟩ ∈ ((G.induce (F : Set V)).monophonicStep^[k])
@@ -277,9 +282,9 @@ theorem IsMonophonicConvex.connected_induce (hG : G.Connected) {C : Set V}
     (hC : G.IsMonophonicConvex C) (hne : C.Nonempty) : (G.induce C).Connected := by
   rw [connected_iff]
   refine ⟨fun u v ↦ ?_, hne.to_subtype⟩
-  obtain ⟨p, hp, -⟩ := (hG u.1 v.1).exists_isInducedPath_length_eq_dist
+  obtain ⟨p, hp, -⟩ := (hG u.val v.val).exists_isInducedPath_length_eq_dist
   exact reachable_induce_iff.mpr
-    ⟨p, fun w hw ↦ hC u.2 v.2 (mem_monophonicInterval_iff.mpr ⟨p, hp, hw⟩)⟩
+    ⟨p, fun w hw ↦ hC u.property v.property (mem_monophonicInterval_iff.mpr ⟨p, hp, hw⟩)⟩
 
 /-- **Gonzalez et al. Separator Convexity Lemma** (general component-union form): if `K : Set V`
 is a clique in `G` and `X` is anti-complete to `Kᶜ \ X` (in particular, when `X ⊆ Kᶜ` is a
@@ -292,58 +297,58 @@ theorem IsClique.isMonophonicConvex_union_of_isAntiCompleteBetween {K X : Set V}
   by_contra hznot
   obtain ⟨p, hp, hzp⟩ := mem_monophonicInterval_iff.mp hz
   let S : Finset (Fin (p.length + 1)) :=
-    Finset.univ.filter fun i ↦ p.getVert i.1 ∉ X ∪ K
+    Finset.univ.filter fun i ↦ p.getVert i.val ∉ X ∪ K
   obtain ⟨kz, hkz_eq, hkz_le⟩ := Walk.mem_support_iff_exists_getVert.mp hzp
   have hSne : S.Nonempty := ⟨⟨kz, Nat.lt_succ_of_le hkz_le⟩,
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hkz_eq, hznot]⟩⟩
   let i₀ := S.min' hSne
   let j₀ := S.max' hSne
-  have hi₀_mem : p.getVert i₀.1 ∉ X ∪ K := (Finset.mem_filter.mp (S.min'_mem hSne)).2
-  have hj₀_mem : p.getVert j₀.1 ∉ X ∪ K := (Finset.mem_filter.mp (S.max'_mem hSne)).2
-  have hi₀_pos : 0 < i₀.1 := by
+  have hi₀_mem : p.getVert i₀.val ∉ X ∪ K := (Finset.mem_filter.mp (S.min'_mem hSne)).2
+  have hj₀_mem : p.getVert j₀.val ∉ X ∪ K := (Finset.mem_filter.mp (S.max'_mem hSne)).2
+  have hi₀_pos : 0 < i₀.val := by
     by_contra! hle
-    have h0 : i₀.1 = 0 := by omega
+    have h0 : i₀.val = 0 := by omega
     rw [h0, Walk.getVert_zero] at hi₀_mem
     exact hi₀_mem hu
-  have hj₀_lt : j₀.1 < p.length := by
+  have hj₀_lt : j₀.val < p.length := by
     by_contra! hge
-    have hl : j₀.1 = p.length := by have := j₀.isLt; omega
+    have hl : j₀.val = p.length := by have := j₀.isLt; omega
     rw [hl, Walk.getVert_length] at hj₀_mem
     exact hj₀_mem hv
   have hij : i₀ ≤ j₀ := S.min'_le j₀ (S.max'_mem hSne)
-  have ha_mem : p.getVert (i₀.1 - 1) ∈ X ∪ K := by
+  have ha_mem : p.getVert (i₀.val - 1) ∈ X ∪ K := by
     by_contra hanot
-    have hlt := S.min'_le ⟨i₀.1 - 1, by omega⟩
+    have hlt := S.min'_le ⟨i₀.val - 1, by omega⟩
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hanot⟩)
-    have : i₀.1 ≤ i₀.1 - 1 := hlt
+    have : i₀.val ≤ i₀.val - 1 := hlt
     omega
-  have hb_mem : p.getVert (j₀.1 + 1) ∈ X ∪ K := by
+  have hb_mem : p.getVert (j₀.val + 1) ∈ X ∪ K := by
     by_contra hbnot
-    have hle := S.le_max' ⟨j₀.1 + 1, by omega⟩
+    have hle := S.le_max' ⟨j₀.val + 1, by omega⟩
       (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hbnot⟩)
-    have : j₀.1 + 1 ≤ j₀.1 := hle
+    have : j₀.val + 1 ≤ j₀.val := hle
     omega
-  have hadj_a : G.Adj (p.getVert (i₀.1 - 1)) (p.getVert i₀.1) := by
-    have h := p.adj_getVert_succ (i := i₀.1 - 1) (by have := i₀.isLt; omega)
-    rwa [show i₀.1 - 1 + 1 = i₀.1 by omega] at h
-  have hadj_b : G.Adj (p.getVert j₀.1) (p.getVert (j₀.1 + 1)) :=
-    p.adj_getVert_succ (i := j₀.1) hj₀_lt
-  have haK : p.getVert (i₀.1 - 1) ∈ K := ha_mem.elim
+  have hadj_a : G.Adj (p.getVert (i₀.val - 1)) (p.getVert i₀.val) := by
+    have h := p.adj_getVert_succ (i := i₀.val - 1) (by have := i₀.isLt; omega)
+    rwa [show i₀.val - 1 + 1 = i₀.val by omega] at h
+  have hadj_b : G.Adj (p.getVert j₀.val) (p.getVert (j₀.val + 1)) :=
+    p.adj_getVert_succ (i := j₀.val) hj₀_lt
+  have haK : p.getVert (i₀.val - 1) ∈ K := ha_mem.elim
     (fun haX ↦ (hanti haX ⟨fun h ↦ hi₀_mem (Or.inr h), fun h ↦ hi₀_mem (Or.inl h)⟩ hadj_a).elim)
     id
-  have hbK : p.getVert (j₀.1 + 1) ∈ K := hb_mem.elim
+  have hbK : p.getVert (j₀.val + 1) ∈ K := hb_mem.elim
     (fun hbX ↦ (hanti hbX ⟨fun h ↦ hj₀_mem (Or.inr h), fun h ↦ hj₀_mem (Or.inl h)⟩
       hadj_b.symm).elim)
     id
-  have hab_ne : p.getVert (i₀.1 - 1) ≠ p.getVert (j₀.1 + 1) := fun heq ↦ by
+  have hab_ne : p.getVert (i₀.val - 1) ≠ p.getVert (j₀.val + 1) := fun heq ↦ by
     have hinj := hp.isPath.getVert_injOn
-      (by rw [Set.mem_ofPred_eq]; have := i₀.isLt; omega)
-      (by rw [Set.mem_ofPred_eq]; omega) heq
-    have : i₀.1 ≤ j₀.1 := hij
+      (by rw [Set.mem_Iic]; have := i₀.isLt; omega)
+      (by rw [Set.mem_Iic]; omega) heq
+    have : i₀.val ≤ j₀.val := hij
     omega
   have hadj_ab := hK haK hbK hab_ne
   have hcons := (hp.adj_getVert_iff (by have := i₀.isLt; omega) (by omega)).mp hadj_ab
-  have : i₀.1 ≤ j₀.1 := hij
+  have : i₀.val ≤ j₀.val := hij
   omega
 
 /-- **Gonzalez et al. Separator Convexity Lemma** (connected-component union form): for any
@@ -492,12 +497,12 @@ theorem isMonophonicConvex_iff_forall_component_isClique_innerFrontier (G : Simp
       have hwalk : ∀ {x y : (Cᶜ : Set V)} (r : (G.induce Cᶜ).Walk x y),
           (G.induce Cᶜ).connectedComponentMk x =
             (G.induce Cᶜ).connectedComponentMk ⟨v, hvC⟩ →
-            ∃ hx : x.1 ∈ S, ∃ hy : y.1 ∈ S, (G.induce S).Reachable ⟨x.1, hx⟩ ⟨y.1, hy⟩ := by
+            ∃ hx : x.val ∈ S, ∃ hy : y.val ∈ S, (G.induce S).Reachable ⟨x.val, hx⟩ ⟨y.val, hy⟩ := by
         intro x y r
         induction r with
         | @nil x =>
           intro hx
-          have hx' : x.1 ∈ S := ⟨x.2, hx⟩
+          have hx' : x.val ∈ S := ⟨x.property, hx⟩
           exact ⟨hx', hx', Reachable.refl _⟩
         | @cons x y z hxy r ih =>
           intro hx
@@ -505,8 +510,8 @@ theorem isMonophonicConvex_iff_forall_component_isClique_innerFrontier (G : Simp
               (G.induce Cᶜ).connectedComponentMk ⟨v, hvC⟩ :=
             (ConnectedComponent.eq.mpr hxy.reachable).symm.trans hx
           obtain ⟨hyS, hzS, hrz⟩ := ih hy
-          have hx' : x.1 ∈ S := ⟨x.2, hx⟩
-          have hxyS : (G.induce S).Adj ⟨x.1, hx'⟩ ⟨y.1, hyS⟩ := hxy
+          have hx' : x.val ∈ S := ⟨x.property, hx⟩
+          have hxyS : (G.induce S).Adj ⟨x.val, hx'⟩ ⟨y.val, hyS⟩ := hxy
           exact ⟨hx', hzS, hxyS.reachable.trans hrz⟩
       obtain ⟨haS, hbS, hqS⟩ := hwalk q ha.2
       exact hqS
@@ -515,45 +520,45 @@ theorem isMonophonicConvex_iff_forall_component_isClique_innerFrontier (G : Simp
     by_contra hznot
     obtain ⟨p, hp, hzp⟩ := mem_monophonicInterval_iff.mp hz
     let S₁ : Finset (Fin (p.length + 1)) :=
-      Finset.univ.filter fun i ↦ p.getVert i.1 ∉ C
+      Finset.univ.filter fun i ↦ p.getVert i.val ∉ C
     obtain ⟨kz, hkz_eq, hkz_le⟩ := Walk.mem_support_iff_exists_getVert.mp hzp
     have hS₁ne : S₁.Nonempty := ⟨⟨kz, Nat.lt_succ_of_le hkz_le⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp [hkz_eq, hznot]⟩⟩
     let i₀ := S₁.min' hS₁ne
-    have hi₀_mem : p.getVert i₀.1 ∉ C := (Finset.mem_filter.mp (S₁.min'_mem hS₁ne)).2
-    have hi₀_pos : 0 < i₀.1 := by
+    have hi₀_mem : p.getVert i₀.val ∉ C := (Finset.mem_filter.mp (S₁.min'_mem hS₁ne)).2
+    have hi₀_pos : 0 < i₀.val := by
       by_contra! hle
-      have h0 : i₀.1 = 0 := by omega
+      have h0 : i₀.val = 0 := by omega
       rw [h0, Walk.getVert_zero] at hi₀_mem
       exact hi₀_mem hu
     let S₂ : Finset (Fin (p.length + 1)) :=
-      Finset.univ.filter fun j ↦ i₀.1 < j.1 ∧ p.getVert j.1 ∈ C
+      Finset.univ.filter fun j ↦ i₀.val < j.val ∧ p.getVert j.val ∈ C
     have hS₂ne : S₂.Nonempty := ⟨Fin.last p.length, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
       by have := i₀.isLt; simp only [Fin.val_last]; exact ⟨by
         by_contra! hge
-        have hl : i₀.1 = p.length := by have := i₀.isLt; omega
+        have hl : i₀.val = p.length := by have := i₀.isLt; omega
         rw [hl, Walk.getVert_length] at hi₀_mem
         exact hi₀_mem hv, by simpa using hv⟩⟩⟩
     let j₀ := S₂.min' hS₂ne
     have hj₀_spec := (Finset.mem_filter.mp (S₂.min'_mem hS₂ne)).2
-    have hj₀_gt : i₀.1 < j₀.1 := hj₀_spec.1
-    have hj₀_mem : p.getVert j₀.1 ∈ C := hj₀_spec.2
-    have ha_mem : p.getVert (i₀.1 - 1) ∈ C := by
+    have hj₀_gt : i₀.val < j₀.val := hj₀_spec.1
+    have hj₀_mem : p.getVert j₀.val ∈ C := hj₀_spec.2
+    have ha_mem : p.getVert (i₀.val - 1) ∈ C := by
       by_contra hanot
-      have hle := S₁.min'_le ⟨i₀.1 - 1, by have := i₀.isLt; omega⟩
+      have hle := S₁.min'_le ⟨i₀.val - 1, by have := i₀.isLt; omega⟩
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hanot⟩)
-      have : i₀.1 ≤ i₀.1 - 1 := hle
+      have : i₀.val ≤ i₀.val - 1 := hle
       omega
-    have hmid_notC : ∀ t, i₀.1 ≤ t → t < j₀.1 → p.getVert t ∉ C := by
+    have hmid_notC : ∀ t, i₀.val ≤ t → t < j₀.val → p.getVert t ∉ C := by
       intro t hti htj htC
       rcases eq_or_lt_of_le hti with rfl | hlt
       · exact hi₀_mem htC
       · have hle := S₂.min'_le ⟨t, by have := j₀.isLt; omega⟩
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hlt, htC⟩)
-        have : j₀.1 ≤ t := hle
+        have : j₀.val ≤ t := hle
         omega
-    have hreach_step : ∀ t (hti : i₀.1 ≤ t) (htj : t < j₀.1),
-        (G.induce Cᶜ).Reachable ⟨p.getVert i₀.1, hi₀_mem⟩
+    have hreach_step : ∀ t (hti : i₀.val ≤ t) (htj : t < j₀.val),
+        (G.induce Cᶜ).Reachable ⟨p.getVert i₀.val, hi₀_mem⟩
           ⟨p.getVert t, hmid_notC t hti htj⟩ := by
       intro t hti htj
       obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hti
@@ -562,31 +567,31 @@ theorem isMonophonicConvex_iff_forall_component_isClique_innerFrontier (G : Simp
       | succ d ih =>
         have hprev := ih (by omega) (by omega)
         have hadj : (G.induce Cᶜ).Adj
-            ⟨p.getVert (i₀.1 + d), hmid_notC (i₀.1 + d) (by omega) (by omega)⟩
-            ⟨p.getVert (i₀.1 + d + 1), hmid_notC (i₀.1 + d + 1) (by omega) htj⟩ :=
+            ⟨p.getVert (i₀.val + d), hmid_notC (i₀.val + d) (by omega) (by omega)⟩
+            ⟨p.getVert (i₀.val + d + 1), hmid_notC (i₀.val + d + 1) (by omega) htj⟩ :=
           p.adj_getVert_succ (by have := j₀.isLt; omega)
         exact hprev.trans hadj.reachable
-    let c := (G.induce Cᶜ).connectedComponentMk ⟨p.getVert i₀.1, hi₀_mem⟩
+    let c := (G.induce Cᶜ).connectedComponentMk ⟨p.getVert i₀.val, hi₀_mem⟩
     let S : Set V := {w : V | ∃ hw : w ∉ C, (G.induce Cᶜ).connectedComponentMk ⟨w, hw⟩ = c}
-    have hi₀S : p.getVert i₀.1 ∈ S := ⟨hi₀_mem, rfl⟩
-    have hj₁S : p.getVert (j₀.1 - 1) ∈ S := by
-      refine ⟨hmid_notC (j₀.1 - 1) (by omega) (by omega), ?_⟩
-      exact (ConnectedComponent.eq.mpr (hreach_step (j₀.1 - 1) (by omega) (by omega))).symm
-    have hadj_a : G.Adj (p.getVert i₀.1) (p.getVert (i₀.1 - 1)) := by
-      have h := p.adj_getVert_succ (i := i₀.1 - 1) (by have := i₀.isLt; omega)
-      rw [show i₀.1 - 1 + 1 = i₀.1 by omega] at h
+    have hi₀S : p.getVert i₀.val ∈ S := ⟨hi₀_mem, rfl⟩
+    have hj₁S : p.getVert (j₀.val - 1) ∈ S := by
+      refine ⟨hmid_notC (j₀.val - 1) (by omega) (by omega), ?_⟩
+      exact (ConnectedComponent.eq.mpr (hreach_step (j₀.val - 1) (by omega) (by omega))).symm
+    have hadj_a : G.Adj (p.getVert i₀.val) (p.getVert (i₀.val - 1)) := by
+      have h := p.adj_getVert_succ (i := i₀.val - 1) (by have := i₀.isLt; omega)
+      rw [show i₀.val - 1 + 1 = i₀.val by omega] at h
       exact h.symm
-    have hadj_b : G.Adj (p.getVert (j₀.1 - 1)) (p.getVert j₀.1) := by
-      have h := p.adj_getVert_succ (i := j₀.1 - 1) (by have := j₀.isLt; omega)
-      rwa [show j₀.1 - 1 + 1 = j₀.1 by omega] at h
-    have haF : p.getVert (i₀.1 - 1) ∈ G.innerFrontier C S :=
-      mem_innerFrontier_iff.mpr ⟨ha_mem, Or.inr ⟨p.getVert i₀.1, hi₀S, hadj_a⟩⟩
-    have hbF : p.getVert j₀.1 ∈ G.innerFrontier C S :=
-      mem_innerFrontier_iff.mpr ⟨hj₀_mem, Or.inr ⟨p.getVert (j₀.1 - 1), hj₁S, hadj_b⟩⟩
-    have hab_ne : p.getVert (i₀.1 - 1) ≠ p.getVert j₀.1 := fun heq ↦ by
+    have hadj_b : G.Adj (p.getVert (j₀.val - 1)) (p.getVert j₀.val) := by
+      have h := p.adj_getVert_succ (i := j₀.val - 1) (by have := j₀.isLt; omega)
+      rwa [show j₀.val - 1 + 1 = j₀.val by omega] at h
+    have haF : p.getVert (i₀.val - 1) ∈ G.innerFrontier C S :=
+      mem_innerFrontier_iff.mpr ⟨ha_mem, Or.inr ⟨p.getVert i₀.val, hi₀S, hadj_a⟩⟩
+    have hbF : p.getVert j₀.val ∈ G.innerFrontier C S :=
+      mem_innerFrontier_iff.mpr ⟨hj₀_mem, Or.inr ⟨p.getVert (j₀.val - 1), hj₁S, hadj_b⟩⟩
+    have hab_ne : p.getVert (i₀.val - 1) ≠ p.getVert j₀.val := fun heq ↦ by
       have hinj := hp.isPath.getVert_injOn
-        (by rw [Set.mem_ofPred_eq]; have := i₀.isLt; omega)
-        (by rw [Set.mem_ofPred_eq]; have := j₀.isLt; omega) heq
+        (by rw [Set.mem_Iic]; have := i₀.isLt; omega)
+        (by rw [Set.mem_Iic]; have := j₀.isLt; omega) heq
       omega
     have hadj_ab := hcli c haF hbF hab_ne
     have hcons := (hp.adj_getVert_iff (by have := i₀.isLt; omega)
@@ -669,39 +674,39 @@ private lemma monophonicHull_union_compl_component_mem {C S : Set V}
       by_cases hvS : v ∈ Sᶜ
       · exact Or.inr (hSc_conv huS hvS (mem_monophonicInterval_iff.mpr ⟨q, hq, ht⟩))
       · let T : Finset (Fin (q.length + 1)) :=
-          Finset.univ.filter fun i ↦ q.getVert i.1 ∈ Sᶜ
+          Finset.univ.filter fun i ↦ q.getVert i.val ∈ Sᶜ
         have hTne : T.Nonempty := ⟨0, Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, by simpa using huS⟩⟩
         let i₀ := T.max' hTne
-        have hi₀_mem : q.getVert i₀.1 ∈ Sᶜ := (Finset.mem_filter.mp (T.max'_mem hTne)).2
-        have hi₀_lt : i₀.1 < q.length := by
+        have hi₀_mem : q.getVert i₀.val ∈ Sᶜ := (Finset.mem_filter.mp (T.max'_mem hTne)).2
+        have hi₀_lt : i₀.val < q.length := by
           by_contra! hge
-          have hl : i₀.1 = q.length := by have := i₀.isLt; omega
+          have hl : i₀.val = q.length := by have := i₀.isLt; omega
           rw [hl, Walk.getVert_length] at hi₀_mem
           exact hvS hi₀_mem
-        have hi₁_mem : q.getVert (i₀.1 + 1) ∈ S := by
+        have hi₁_mem : q.getVert (i₀.val + 1) ∈ S := by
           by_contra hnot
-          have hle := T.le_max' ⟨i₀.1 + 1, by omega⟩
+          have hle := T.le_max' ⟨i₀.val + 1, by omega⟩
             (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩)
-          have : i₀.1 + 1 ≤ i₀.1 := hle
+          have : i₀.val + 1 ≤ i₀.val := hle
           omega
-        have hadj : G.Adj (q.getVert i₀.1) (q.getVert (i₀.1 + 1)) :=
+        have hadj : G.Adj (q.getVert i₀.val) (q.getVert (i₀.val + 1)) :=
           q.adj_getVert_succ hi₀_lt
-        have hi₀K : q.getVert i₀.1 ∈ K := by
+        have hi₀K : q.getVert i₀.val ∈ K := by
           by_contra hnotK
           exact hS_antiK hi₁_mem ⟨hnotK, hi₀_mem⟩ hadj.symm
         obtain ⟨kt, hkt_eq, hkt_le⟩ := Walk.mem_support_iff_exists_getVert.mp ht
-        rcases le_or_gt kt i₀.1 with hle | hgt
-        · have hkt_mem : t ∈ (q.take i₀.1).support := by
-            have hm := (q.take i₀.1).getVert_mem_support kt
+        rcases le_or_gt kt i₀.val with hle | hgt
+        · have hkt_mem : t ∈ (q.take i₀.val).support := by
+            have hm := (q.take i₀.val).getVert_mem_support kt
             rwa [q.take_getVert, Nat.min_eq_right hle, hkt_eq] at hm
           exact Or.inr (hSc_conv huS hi₀_mem
-            (mem_monophonicInterval_iff.mpr ⟨q.take i₀.1, hq.take i₀.1, hkt_mem⟩))
-        · have hd_mem : t ∈ (q.drop i₀.1).support := by
-            have hm := (q.drop i₀.1).getVert_mem_support (kt - i₀.1)
-            rwa [Walk.drop_getVert, show i₀.1 + (kt - i₀.1) = kt by omega, hkt_eq] at hm
+            (mem_monophonicInterval_iff.mpr ⟨q.take i₀.val, hq.take i₀.val, hkt_mem⟩))
+        · have hd_mem : t ∈ (q.drop i₀.val).support := by
+            have hm := (q.drop i₀.val).getVert_mem_support (kt - i₀.val)
+            rwa [Walk.drop_getVert, show i₀.val + (kt - i₀.val) = kt by omega, hkt_eq] at hm
           exact Or.inl (hXK_conv (G.subset_monophonicHull _ (Set.mem_insert_of_mem _ hi₀K)) hvH
-            (mem_monophonicInterval_iff.mpr ⟨q.drop i₀.1, hq.drop i₀.1, hd_mem⟩))
+            (mem_monophonicInterval_iff.mpr ⟨q.drop i₀.val, hq.drop i₀.val, hd_mem⟩))
     rcases ha with haH | haS <;> rcases hb with hbH | hbS
     · exact Or.inl (hXK_conv haH hbH hw)
     · exact hsub p.reverse hp.reverse hbS haH w (by simpa using hwp)
@@ -930,10 +935,10 @@ private lemma extract_frontier_pair_in_convex {C₁ C₂ S₁ : Set V}
   have hS₁'_sub : S₁' ⊆ C₁'ᶜ := fun _ hx ↦ hS₁_sub hx
   have hS₁'_anti : H.IsAntiCompleteBetween S₁' (C₁'ᶜ \ S₁') :=
     fun _ hx _ hy hadj ↦ hS₁_anti hx hy hadj
-  have hK₁'_sub : ∀ k' : C₂, k' ∈ H.innerFrontier C₁' S₁' → k'.1 ∈ G.innerFrontier C₁ S₁ := by
+  have hK₁'_sub : ∀ k' : C₂, k' ∈ H.innerFrontier C₁' S₁' → k'.val ∈ G.innerFrontier C₁ S₁ := by
     intro k' hk'
     rw [mem_innerFrontier_iff] at hk' ⊢
-    refine ⟨hk'.1, hk'.2.elim (fun h ↦ Or.inl h) fun ⟨s, hs, hadj⟩ ↦ Or.inr ⟨s.1, hs, hadj⟩⟩
+    refine ⟨hk'.1, hk'.2.elim (fun h ↦ Or.inl h) fun ⟨s, hs, hadj⟩ ↦ Or.inr ⟨s.val, hs, hadj⟩⟩
   have hK₁' : H.IsClique (H.innerFrontier C₁' S₁') := fun x hx y hy hxy ↦
     hK₁ (hK₁'_sub x hx) (hK₁'_sub y hy) (Subtype.coe_ne_coe.mpr hxy)
   have huH : (⟨u, huC₂⟩ : C₂) ∈ H.monophonicHull (Subtype.val ⁻¹' {a, b}) :=
@@ -950,8 +955,8 @@ private lemma extract_frontier_pair_in_convex {C₁ C₂ S₁ : Set V}
   rcases huHK with heq | hmem
   · exact (hua (congrArg Subtype.val heq)).elim
   · obtain ⟨k', hk', huk'⟩ := Set.mem_iUnion₂.mp hmem
-    refine ⟨k'.1, ⟨hK₁'_sub k' hk', k'.2⟩, ?_⟩
-    refine G.monophonicHull_induce_subset C₂ {a, k'.1} ⟨⟨u, huC₂⟩, ?_, rfl⟩
+    refine ⟨k'.val, ⟨hK₁'_sub k' hk', k'.property⟩, ?_⟩
+    refine G.monophonicHull_induce_subset C₂ {a, k'.val} ⟨⟨u, huC₂⟩, ?_, rfl⟩
     refine H.monophonicHull_mono ?_ huk'
     rintro w (rfl | rfl)
     · exact Set.mem_insert _ _
@@ -1007,117 +1012,117 @@ private lemma triple_contradiction_ordered {a b c u v w : V}
   · have hvSb : v ∉ Sb := fun h ↦ hSb_sub h hv
     obtain ⟨p, hp, hwp⟩ := mem_monophonicInterval_iff.mp hw_uv
     obtain ⟨kz, hkz_eq, hkz_le⟩ := Walk.mem_support_iff_exists_getVert.mp hwp
-    let Ta : Finset (Fin (p.length + 1)) := Finset.univ.filter fun i ↦ p.getVert i.1 ∉ Sa
+    let Ta : Finset (Fin (p.length + 1)) := Finset.univ.filter fun i ↦ p.getVert i.val ∉ Sa
     have hTa_ne : Ta.Nonempty := ⟨Fin.last p.length, Finset.mem_filter.mpr
       ⟨Finset.mem_univ _, by simpa using hvSa⟩⟩
     let ja := Ta.min' hTa_ne
-    have hja_mem : p.getVert ja.1 ∉ Sa := (Finset.mem_filter.mp (Ta.min'_mem hTa_ne)).2
-    have hja_pos : 0 < ja.1 := by
+    have hja_mem : p.getVert ja.val ∉ Sa := (Finset.mem_filter.mp (Ta.min'_mem hTa_ne)).2
+    have hja_pos : 0 < ja.val := by
       by_contra! hle
-      have h0 : ja.1 = 0 := by omega
+      have h0 : ja.val = 0 := by omega
       rw [h0, Walk.getVert_zero] at hja_mem
       exact hja_mem huSa
-    have hja1_mem : p.getVert (ja.1 - 1) ∈ Sa := by
+    have hja1_mem : p.getVert (ja.val - 1) ∈ Sa := by
       by_contra hnot
-      have hle := Ta.min'_le ⟨ja.1 - 1, by have := ja.isLt; omega⟩
+      have hle := Ta.min'_le ⟨ja.val - 1, by have := ja.isLt; omega⟩
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩)
-      have : ja.1 ≤ ja.1 - 1 := hle
+      have : ja.val ≤ ja.val - 1 := hle
       omega
-    have hja_adj : G.Adj (p.getVert (ja.1 - 1)) (p.getVert ja.1) := by
-      have h := p.adj_getVert_succ (i := ja.1 - 1) (by have := ja.isLt; omega)
-      rwa [show ja.1 - 1 + 1 = ja.1 by omega] at h
-    have hka_mem : p.getVert ja.1 ∈ G.innerFrontier Ca Sa := by
-      by_cases hC : p.getVert ja.1 ∈ Ca
-      · exact mem_innerFrontier_iff.mpr ⟨hC, Or.inr ⟨p.getVert (ja.1 - 1), hja1_mem, hja_adj⟩⟩
+    have hja_adj : G.Adj (p.getVert (ja.val - 1)) (p.getVert ja.val) := by
+      have h := p.adj_getVert_succ (i := ja.val - 1) (by have := ja.isLt; omega)
+      rwa [show ja.val - 1 + 1 = ja.val by omega] at h
+    have hka_mem : p.getVert ja.val ∈ G.innerFrontier Ca Sa := by
+      by_cases hC : p.getVert ja.val ∈ Ca
+      · exact mem_innerFrontier_iff.mpr ⟨hC, Or.inr ⟨p.getVert (ja.val - 1), hja1_mem, hja_adj⟩⟩
       · exact (hSa_anti hja1_mem ⟨hC, hja_mem⟩ hja_adj).elim
-    have hdrop_Sa : ∀ t, ja.1 ≤ t → t ≤ p.length → p.getVert t ∉ Sa := by
+    have hdrop_Sa : ∀ t, ja.val ≤ t → t ≤ p.length → p.getVert t ∉ Sa := by
       intro t hjt htl
-      have hm : p.getVert t ∈ (p.drop ja.1).support := by
-        have hg := (p.drop ja.1).getVert_mem_support (t - ja.1)
-        rwa [Walk.drop_getVert, show ja.1 + (t - ja.1) = t by omega] at hg
-      have he1 : p.getVert ja.1 ∈ Saᶜ := hja_mem
-      exact hSac he1 hvSa (mem_monophonicInterval_iff.mpr ⟨p.drop ja.1, hp.drop ja.1, hm⟩)
-    let Tb : Finset (Fin (p.length + 1)) := Finset.univ.filter fun i ↦ p.getVert i.1 ∉ Sb
+      have hm : p.getVert t ∈ (p.drop ja.val).support := by
+        have hg := (p.drop ja.val).getVert_mem_support (t - ja.val)
+        rwa [Walk.drop_getVert, show ja.val + (t - ja.val) = t by omega] at hg
+      have he1 : p.getVert ja.val ∈ Saᶜ := hja_mem
+      exact hSac he1 hvSa (mem_monophonicInterval_iff.mpr ⟨p.drop ja.val, hp.drop ja.val, hm⟩)
+    let Tb : Finset (Fin (p.length + 1)) := Finset.univ.filter fun i ↦ p.getVert i.val ∉ Sb
     have hTb_ne : Tb.Nonempty := ⟨Fin.last p.length, Finset.mem_filter.mpr
       ⟨Finset.mem_univ _, by simpa using hvSb⟩⟩
     let jb := Tb.min' hTb_ne
-    have hjb_mem : p.getVert jb.1 ∉ Sb := (Finset.mem_filter.mp (Tb.min'_mem hTb_ne)).2
-    have hjb_pos : 0 < jb.1 := by
+    have hjb_mem : p.getVert jb.val ∉ Sb := (Finset.mem_filter.mp (Tb.min'_mem hTb_ne)).2
+    have hjb_pos : 0 < jb.val := by
       by_contra! hle
-      have h0 : jb.1 = 0 := by omega
+      have h0 : jb.val = 0 := by omega
       rw [h0, Walk.getVert_zero] at hjb_mem
       exact hjb_mem huSb
-    have hjb1_mem : p.getVert (jb.1 - 1) ∈ Sb := by
+    have hjb1_mem : p.getVert (jb.val - 1) ∈ Sb := by
       by_contra hnot
-      have hle := Tb.min'_le ⟨jb.1 - 1, by have := jb.isLt; omega⟩
+      have hle := Tb.min'_le ⟨jb.val - 1, by have := jb.isLt; omega⟩
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hnot⟩)
-      have : jb.1 ≤ jb.1 - 1 := hle
+      have : jb.val ≤ jb.val - 1 := hle
       omega
-    have hjb_adj : G.Adj (p.getVert (jb.1 - 1)) (p.getVert jb.1) := by
-      have h := p.adj_getVert_succ (i := jb.1 - 1) (by have := jb.isLt; omega)
-      rwa [show jb.1 - 1 + 1 = jb.1 by omega] at h
-    have hlb_mem : p.getVert jb.1 ∈ G.innerFrontier Cb Sb := by
-      by_cases hC : p.getVert jb.1 ∈ Cb
-      · exact mem_innerFrontier_iff.mpr ⟨hC, Or.inr ⟨p.getVert (jb.1 - 1), hjb1_mem, hjb_adj⟩⟩
+    have hjb_adj : G.Adj (p.getVert (jb.val - 1)) (p.getVert jb.val) := by
+      have h := p.adj_getVert_succ (i := jb.val - 1) (by have := jb.isLt; omega)
+      rwa [show jb.val - 1 + 1 = jb.val by omega] at h
+    have hlb_mem : p.getVert jb.val ∈ G.innerFrontier Cb Sb := by
+      by_cases hC : p.getVert jb.val ∈ Cb
+      · exact mem_innerFrontier_iff.mpr ⟨hC, Or.inr ⟨p.getVert (jb.val - 1), hjb1_mem, hjb_adj⟩⟩
       · exact (hSb_anti hjb1_mem ⟨hC, hjb_mem⟩ hjb_adj).elim
-    have hdrop_Sb : ∀ t, jb.1 ≤ t → t ≤ p.length → p.getVert t ∉ Sb := by
+    have hdrop_Sb : ∀ t, jb.val ≤ t → t ≤ p.length → p.getVert t ∉ Sb := by
       intro t hjt htl
-      have hm : p.getVert t ∈ (p.drop jb.1).support := by
-        have hg := (p.drop jb.1).getVert_mem_support (t - jb.1)
-        rwa [Walk.drop_getVert, show jb.1 + (t - jb.1) = t by omega] at hg
-      have he1 : p.getVert jb.1 ∈ Sbᶜ := hjb_mem
-      exact hSbc he1 hvSb (mem_monophonicInterval_iff.mpr ⟨p.drop jb.1, hp.drop jb.1, hm⟩)
-    have hkz_lt_jb : kz < jb.1 := by
+      have hm : p.getVert t ∈ (p.drop jb.val).support := by
+        have hg := (p.drop jb.val).getVert_mem_support (t - jb.val)
+        rwa [Walk.drop_getVert, show jb.val + (t - jb.val) = t by omega] at hg
+      have he1 : p.getVert jb.val ∈ Sbᶜ := hjb_mem
+      exact hSbc he1 hvSb (mem_monophonicInterval_iff.mpr ⟨p.drop jb.val, hp.drop jb.val, hm⟩)
+    have hkz_lt_jb : kz < jb.val := by
       by_contra! hge
-      have hm : w ∈ (p.drop jb.1).support := by
-        have hg := (p.drop jb.1).getVert_mem_support (kz - jb.1)
-        rwa [Walk.drop_getVert, show jb.1 + (kz - jb.1) = kz by omega, hkz_eq] at hg
-      have hlbCb : p.getVert jb.1 ∈ Cb := innerFrontier_subset_left G Cb Sb hlb_mem
-      exact hwCb (hCb hlbCb hv (mem_monophonicInterval_iff.mpr ⟨p.drop jb.1, hp.drop jb.1, hm⟩))
-    rcases le_or_gt ja.1 jb.1 with hjab | hjba
-    · have hl_notSa : p.getVert jb.1 ∉ Sa := hdrop_Sa jb.1 hjab (Nat.le_of_lt_succ jb.isLt)
+      have hm : w ∈ (p.drop jb.val).support := by
+        have hg := (p.drop jb.val).getVert_mem_support (kz - jb.val)
+        rwa [Walk.drop_getVert, show jb.val + (kz - jb.val) = kz by omega, hkz_eq] at hg
+      have hlbCb : p.getVert jb.val ∈ Cb := innerFrontier_subset_left G Cb Sb hlb_mem
+      exact hwCb (hCb hlbCb hv (mem_monophonicInterval_iff.mpr ⟨p.drop jb.val, hp.drop jb.val, hm⟩))
+    rcases le_or_gt ja.val jb.val with hjab | hjba
+    · have hl_notSa : p.getVert jb.val ∉ Sa := hdrop_Sa jb.val hjab (Nat.le_of_lt_succ jb.isLt)
       have hr₁Sa : r₁ ∈ Sa := by
         by_contra hr₁not
         have hbnot : b ∉ Sa := fun h ↦ hSa_sub h hbCa
         exact (G.monophonicHull_min (Set.insert_subset_iff.mpr ⟨hbnot,
           Set.singleton_subset_iff.mpr hr₁not⟩) hSac hur₁) huSa
-      have hne_rl : r₁ ≠ p.getVert jb.1 := fun h ↦ hl_notSa (h ▸ hr₁Sa)
-      have hadj_rl : G.Adj r₁ (p.getVert jb.1) := hKb hr₁Kb hlb_mem hne_rl
-      have hl_Ka : p.getVert jb.1 ∈ G.innerFrontier Ca Sa := by
-        by_cases hC : p.getVert jb.1 ∈ Ca
+      have hne_rl : r₁ ≠ p.getVert jb.val := fun h ↦ hl_notSa (h ▸ hr₁Sa)
+      have hadj_rl : G.Adj r₁ (p.getVert jb.val) := hKb hr₁Kb hlb_mem hne_rl
+      have hl_Ka : p.getVert jb.val ∈ G.innerFrontier Ca Sa := by
+        by_cases hC : p.getVert jb.val ∈ Ca
         · exact mem_innerFrontier_iff.mpr ⟨hC, Or.inr ⟨r₁, hr₁Sa, hadj_rl⟩⟩
         · exact (hSa_anti hr₁Sa ⟨hC, hl_notSa⟩ hadj_rl).elim
-      have hw_ul : w ∈ G.monophonicInterval u (p.getVert jb.1) := by
-        have hm : w ∈ (p.take jb.1).support := by
-          have hg := (p.take jb.1).getVert_mem_support kz
+      have hw_ul : w ∈ G.monophonicInterval u (p.getVert jb.val) := by
+        have hm : w ∈ (p.take jb.val).support := by
+          have hg := (p.take jb.val).getVert_mem_support kz
           rwa [p.take_getVert, Nat.min_eq_right (le_of_lt hkz_lt_jb), hkz_eq] at hg
-        exact mem_monophonicInterval_iff.mpr ⟨p.take jb.1, hp.take jb.1, hm⟩
-      have hconv := hull_union_pair_clique_convex G b r₁ (p.getVert jb.1) (Or.inr hadj_rl)
+        exact mem_monophonicInterval_iff.mpr ⟨p.take jb.val, hp.take jb.val, hm⟩
+      have hconv := hull_union_pair_clique_convex G b r₁ (p.getVert jb.val) (Or.inr hadj_rl)
       rcases hconv (Or.inl hur₁) (Or.inr (G.subset_monophonicHull _ (by simp))) hw_ul with
         hw1 | hw2
       · exact hwCc (G.monophonicHull_min (Set.insert_subset_iff.mpr ⟨hbCc,
           Set.singleton_subset_iff.mpr hr₁Cc⟩) hCc hw1)
       · exact hwCa (G.monophonicHull_min (Set.insert_subset_iff.mpr ⟨hbCa,
           Set.singleton_subset_iff.mpr (innerFrontier_subset_left G Ca Sa hl_Ka)⟩) hCa hw2)
-    · have hk_notSb : p.getVert ja.1 ∉ Sb :=
-        hdrop_Sb ja.1 (le_of_lt hjba) (Nat.le_of_lt_succ ja.isLt)
+    · have hk_notSb : p.getVert ja.val ∉ Sb :=
+        hdrop_Sb ja.val (le_of_lt hjba) (Nat.le_of_lt_succ ja.isLt)
       have hk₁Sb : k₁ ∈ Sb := by
         by_contra hk₁not
         have hanot : a ∉ Sb := fun h ↦ hSb_sub h haCb
         exact (G.monophonicHull_min (Set.insert_subset_iff.mpr ⟨hanot,
           Set.singleton_subset_iff.mpr hk₁not⟩) hSbc huk₁) huSb
-      have hne_kk : k₁ ≠ p.getVert ja.1 := fun h ↦ hk_notSb (h ▸ hk₁Sb)
-      have hadj_kk : G.Adj k₁ (p.getVert ja.1) := hKa hk₁Ka hka_mem hne_kk
-      have hk_Kb : p.getVert ja.1 ∈ G.innerFrontier Cb Sb := by
-        by_cases hC : p.getVert ja.1 ∈ Cb
+      have hne_kk : k₁ ≠ p.getVert ja.val := fun h ↦ hk_notSb (h ▸ hk₁Sb)
+      have hadj_kk : G.Adj k₁ (p.getVert ja.val) := hKa hk₁Ka hka_mem hne_kk
+      have hk_Kb : p.getVert ja.val ∈ G.innerFrontier Cb Sb := by
+        by_cases hC : p.getVert ja.val ∈ Cb
         · exact mem_innerFrontier_iff.mpr ⟨hC, Or.inr ⟨k₁, hk₁Sb, hadj_kk⟩⟩
         · exact (hSb_anti hk₁Sb ⟨hC, hk_notSb⟩ hadj_kk).elim
-      have hw_uk : w ∈ G.monophonicInterval u (p.getVert ja.1) := by
-        have hm : w ∈ (p.take ja.1).support := by
-          have hg := (p.take ja.1).getVert_mem_support kz
+      have hw_uk : w ∈ G.monophonicInterval u (p.getVert ja.val) := by
+        have hm : w ∈ (p.take ja.val).support := by
+          have hg := (p.take ja.val).getVert_mem_support kz
           rwa [p.take_getVert, Nat.min_eq_right (le_of_lt (hkz_lt_jb.trans hjba)), hkz_eq] at hg
-        exact mem_monophonicInterval_iff.mpr ⟨p.take ja.1, hp.take ja.1, hm⟩
-      have hconv := hull_union_pair_clique_convex G a k₁ (p.getVert ja.1) (Or.inr hadj_kk)
+        exact mem_monophonicInterval_iff.mpr ⟨p.take ja.val, hp.take ja.val, hm⟩
+      have hconv := hull_union_pair_clique_convex G a k₁ (p.getVert ja.val) (Or.inr hadj_kk)
       rcases hconv (Or.inl huk₁) (Or.inr (G.subset_monophonicHull _ (by simp))) hw_uk with
         hw1 | hw2
       · exact hwCc (G.monophonicHull_min (Set.insert_subset_iff.mpr ⟨haCc,
@@ -1271,7 +1276,7 @@ theorem hasCaratheodoryBound_monophonicConvexity_two (G : SimpleGraph V) :
   change z ∈ G.monophonicHull X at hz
   obtain ⟨F, hzF, hz_ind⟩ := exists_finset_mem_monophonicHull_induce hz
   let H := G.induce (F : Set V)
-  let FW : Finset (F : Set V) := Finset.univ.filter fun v ↦ v.1 ∈ X
+  let FW : Finset (F : Set V) := Finset.univ.filter fun v ↦ v.val ∈ X
   have hFW : (FW : Set (F : Set V)) = Subtype.val ⁻¹' (X ∩ (F : Set V)) := by
     ext v; simp [FW]
   rw [← hFW] at hz_ind

@@ -24,6 +24,11 @@ vertex candidate-set and subgraph-containment separation witnesses.
 - `SimpleGraph.isContained_matching_bipartite_fin4`,
   `SimpleGraph.not_isContained_cherry_matching_fin4`: positive and negative candidate-set and
   subgraph-containment separation witnesses on `Fin 4`.
+
+## References
+
+* Yaping Mao, *The Erdős-Faudree Problems and the Isolate-Free Core*, arXiv:2604.16012 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -70,12 +75,12 @@ theorem IsSparseRegular.card_filter_lt_of_add_le_sparseDensity
     (#(X.filter fun z ↦ (#(Y.filter (G.Adj z ·)) : ℝ) < d' * p * (#Y : ℝ)) : ℝ) <
       ε * (#X : ℝ) := by
   have hX_ne : X.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     rintro rfl
     rw [G.sparseDensity_empty_left] at hdens
     linarith
   have hY_ne : Y.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     rintro rfl
     rw [G.sparseDensity_empty_right] at hdens
     linarith
@@ -859,7 +864,7 @@ private lemma hall_cond_goodCand
     rw [hk0, mul_zero] at hI_le_Δfib
     omega
   let e : Fin k_j ≃ ↥(fib j) := (Fintype.equivFinOfCardEq (Fintype.card_coe (fib j))).symm
-  let T : Fin k_j → Finset (Fin N) := fun idx ↦ (embNbrs col H s (e idx).1).image ϕ
+  let T : Fin k_j → Finset (Fin N) := fun idx ↦ (embNbrs col H s (e idx).val).image ϕ
   have hT_disj : Pairwise fun α β ↦ Disjoint (T α) (T β) := by
     intro α β hne
     rw [Finset.disjoint_left]
@@ -870,16 +875,16 @@ private lemma hall_cond_goodCand
     rcases (mem_filter.mp hq₂).2 with ⟨hx₂q₂, hq₂_lt⟩
     have hq_eq : q₁ = q₂ := hϕ_inj q₁ q₂ hq₁_lt hq₂_lt hϕ_eq.symm
     rw [← hq_eq] at hx₂q₂
-    have hx₁W : (e α).1 ∈ W ⟨s, hs_lt⟩ := hIW (mem_filter.mp (e α).2).1
-    have hx₂W : (e β).1 ∈ W ⟨s, hs_lt⟩ := hIW (mem_filter.mp (e β).2).1
-    have hx_ne : (e α).1 ≠ (e β).1 := fun hval ↦ hne (e.injective (Subtype.ext hval))
-    exact hW_noCommon ⟨s, hs_lt⟩ (e α).1 hx₁W (e β).1 hx₂W hx_ne q₁ ⟨hx₁q₁, hx₂q₂⟩
+    have hx₁W : (e α).val ∈ W ⟨s, hs_lt⟩ := hIW (mem_filter.mp (e α).property).1
+    have hx₂W : (e β).val ∈ W ⟨s, hs_lt⟩ := hIW (mem_filter.mp (e β).property).1
+    have hx_ne : (e α).val ≠ (e β).val := fun hval ↦ hne (e.injective (Subtype.ext hval))
+    exact hW_noCommon ⟨s, hs_lt⟩ (e α).val hx₁W (e β).val hx₂W hx_ne q₁ ⟨hx₁q₁, hx₂q₂⟩
   have hT_card : ∀ α : Fin k_j, #(T α) = j := by
     intro α
-    have hinj_on : Set.InjOn ϕ (embNbrs col H s (e α).1) := fun q₁ hq₁ q₂ hq₂ hϕ_eq ↦
+    have hinj_on : Set.InjOn ϕ (embNbrs col H s (e α).val) := fun q₁ hq₁ q₂ hq₂ hϕ_eq ↦
       hϕ_inj q₁ q₂ (mem_filter.mp hq₁).2.2 (mem_filter.mp hq₂).2.2 hϕ_eq
     rw [card_image_of_injOn hinj_on]
-    exact (mem_filter.mp (e α).2).2
+    exact (mem_filter.mp (e α).property).2
   have hU_sub_Va : U ⊆ V ⟨s, hs_lt⟩ := by
     intro v hvU
     rcases mem_biUnion.mp hvU with ⟨x, hxI, hvgood⟩
@@ -900,8 +905,8 @@ private lemma hall_cond_goodCand
       8 * (Δ : ℝ) ^ 2 * (n : ℝ) * p ^ j ≤
         (#(U.filter fun v ↦ ∀ w ∈ T α, F.Adj w v) : ℝ) := by
     intro α
-    set x := (e α).1
-    have hx_fib : x ∈ fib j := (e α).2
+    set x := (e α).val
+    have hx_fib : x ∈ fib j := (e α).property
     have hxI : x ∈ I := (mem_filter.mp hx_fib).1
     have hxW : x ∈ W ⟨s, hs_lt⟩ := hIW hxI
     have hx_col : col x = ⟨s, hs_lt⟩ := (hcol_iff x ⟨s, hs_lt⟩).mp hxW
@@ -975,21 +980,21 @@ private lemma stepInv_succ
   rcases hinv with ⟨hϕ_mem, hϕ_inj, hϕ_hom, hϕ_card, hϕ_reg⟩
   have hdp_nonneg : 0 ≤ d' * p := mul_nonneg hd'.le hp₀.le
   set L := goodCand col W H G V p d' ε_seq d_seq ϕ s
-  have hHall_subtype : ∀ S : Finset ↥(W ⟨s, hs_lt⟩), #S ≤ #(S.biUnion fun x ↦ L x.1) := by
+  have hHall_subtype : ∀ S : Finset ↥(W ⟨s, hs_lt⟩), #S ≤ #(S.biUnion fun x ↦ L x.val) := by
     intro S
     set I := S.map ⟨Subtype.val, Subtype.val_injective⟩
     have hIW : I ⊆ W ⟨s, hs_lt⟩ := by
       intro x hx
       rcases mem_map.mp hx with ⟨x_sub, _, rfl⟩
-      exact x_sub.2
-    have hbiU : I.biUnion L = S.biUnion fun x ↦ L x.1 := by
+      exact x_sub.property
+    have hbiU : I.biUnion L = S.biUnion fun x ↦ L x.val := by
       ext v
       simp [I]
     rw [← card_map ⟨Subtype.val, Subtype.val_injective⟩, ← hbiU]
     exact hHall_sub I hIW
   obtain ⟨f_a, hf_inj, hf_mem⟩ :=
     (Finset.all_card_le_biUnion_card_iff_existsInjective'
-      (fun x : ↥(W ⟨s, hs_lt⟩) ↦ L x.1)).mp hHall_subtype
+      (fun x : ↥(W ⟨s, hs_lt⟩) ↦ L x.val)).mp hHall_subtype
   let ϕ' : Fin n → Fin N := fun u ↦ if hu : u ∈ W ⟨s, hs_lt⟩ then f_a ⟨u, hu⟩ else ϕ u
   have hcol_ne_s : ∀ {q : Fin n}, (col q).val < s → col q ≠ ⟨s, hs_lt⟩ :=
     fun hq h ↦ ne_of_lt hq (congrArg Fin.val h)

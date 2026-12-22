@@ -47,6 +47,11 @@ standard Lean axioms.
   hypothesis-sharpness counterexamples under standard Lean axioms showing that dropping
   $\dim_{\mathcal{H}}(A) > 5/4$ permits compact sets (even with nonempty pinned realizations) whose
   pinned edge-length sets have zero Lebesgue measure at every pin.
+
+## References
+
+* Thang Pham, Steven Senger, Dung The Tran, *The Erdos-Falconer distance problem in the tree
+  setting*, arXiv:2203.10423 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -63,14 +68,14 @@ $\psi : V \to \mathbb{R}^2$ along the edges of a finite simple graph $T$. -/
 noncomputable def edgeLengthMap {V : Type*} [Fintype V]
     (T : SimpleGraph V) [DecidableRel T.Adj]
     (ψ : V → EuclideanSpace ℝ (Fin 2)) : T.edgeFinset → ℝ :=
-  fun e ↦ e.1.lift ⟨fun a b ↦ dist (ψ a) (ψ b), fun _ _ ↦ dist_comm _ _⟩
+  fun e ↦ e.val.lift ⟨fun a b ↦ dist (ψ a) (ψ b), fun _ _ ↦ dist_comm _ _⟩
 
 /-- Definitional equality for `EuclideanGeometry.edgeLengthMap`. -/
 theorem edgeLengthMap_def {V : Type*} [Fintype V]
     (T : SimpleGraph V) [DecidableRel T.Adj]
     (ψ : V → EuclideanSpace ℝ (Fin 2)) :
     edgeLengthMap T ψ =
-      fun e ↦ e.1.lift ⟨fun a b ↦ dist (ψ a) (ψ b), fun _ _ ↦ dist_comm _ _⟩ := by
+      fun e ↦ e.val.lift ⟨fun a b ↦ dist (ψ a) (ψ b), fun _ _ ↦ dist_comm _ _⟩ := by
   rfl
 
 @[simp, grind =]
@@ -78,7 +83,7 @@ theorem edgeLengthMap_apply {V : Type*} [Fintype V]
     (T : SimpleGraph V) [DecidableRel T.Adj]
     (ψ : V → EuclideanSpace ℝ (Fin 2)) (e : T.edgeFinset) :
     edgeLengthMap T ψ e =
-      e.1.lift ⟨fun a b ↦ dist (ψ a) (ψ b), fun _ _ ↦ dist_comm _ _⟩ := by
+      e.val.lift ⟨fun a b ↦ dist (ψ a) (ψ b), fun _ _ ↦ dist_comm _ _⟩ := by
   rfl
 
 /-- Evaluation of `EuclideanGeometry.edgeLengthMap` on an explicit unordered edge `s(a, b)`. -/

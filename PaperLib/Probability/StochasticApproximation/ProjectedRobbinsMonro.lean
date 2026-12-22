@@ -80,6 +80,12 @@ Approximation and Recursive Algorithms and Applications*, 2nd ed., Springer, 200
   `ProbabilityTheory.tendsto_projIccRobbinsMonro_strictMax_witness`,
   `ProbabilityTheory.exists_nontrivial_biased_projIccRobbinsMonro_bool`: active-boundary,
   strict-maximizer divergence, and nontrivial biased stochastic witnesses.
+
+## References
+
+* Yoshiaki Inoue, Michel Mandjes, Liron Ravner, *Structure-Aware Online Optimization of the Age
+  of Information with Unknown System Statistics*, arXiv:2610.13142 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

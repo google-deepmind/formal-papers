@@ -37,6 +37,12 @@ polynomial-time token extractors.
 - **`#3DM`**: `ThreeDMHypergraph`, `ThreeDMHypergraph.IsMatching`, `ThreeDMHypergraph.Covers`,
   `countThreeDM`, `countThreeDM_eq_card_perm_pair`, `encodeThreeDMHypergraph`,
   `encodeThreeDMHypergraph_injective`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

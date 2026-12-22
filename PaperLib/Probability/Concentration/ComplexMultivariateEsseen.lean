@@ -43,6 +43,11 @@ constant vector in $\mathbb{C}^d$ ($d \ge 1$) fails it.
 * `ProbabilityTheory.isComplexNonDegenerate_of_real_rademacher`,
   `ProbabilityTheory.not_isComplexNonDegenerate_of_const`: Rademacher and constant-vector examples
   for `IsComplexNonDegenerate`.
+
+## References
+
+* Marcus Michelen, Xuan-Truong Vu, *Almost sure behavior of the zeros of iterated derivatives of
+  random polynomials*, arXiv:2307.06788 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -348,10 +353,10 @@ theorem esseen_multivariate_complex_smallBall_le {d : ℕ} {Ω : Type*} [Measura
     omega
   let emb : Fin d ↪ b :=
     Function.Embedding.trans (Fin.castLEEmb hd_le_card) (Fintype.equivFin b).symm.toEmbedding
-  let w : Fin d → (Fin d → ℂ) := fun k ↦ (emb k).1
+  let w : Fin d → (Fin d → ℂ) := fun k ↦ (emb k).val
   have hw_li : LinearIndependent ℝ w :=
     hb_li.comp (fun k ↦ emb k) emb.injective
-  have hw_supp : ∀ k : Fin d, w k ∈ S := fun k ↦ hbS (emb k).2
+  have hw_supp : ∀ k : Fin d, w k ∈ S := fun k ↦ hbS (emb k).property
   let rdot : (Fin d → ℂ) → (Fin d → ℂ) → ℝ := fun a b ↦
     ∑ j : Fin d, ((a j).re * (b j).re + (a j).im * (b j).im)
   let π : (Fin d → ℂ) →ₗ[ℝ] (Fin d → ℝ) :=

@@ -24,6 +24,11 @@ cells on the complete flag set $\mathrm{Fl}_n(K^n)$.
 - `Module.CompleteFlag.bruhatCell`, `Module.CompleteFlag.bruhatCellEquivFun`,
   `Module.CompleteFlag.pairwise_disjoint_bruhatCell`,
   `Module.CompleteFlag.iUnion_bruhatCell_eq_univ`
+
+## References
+
+* Mark Colarusso, Sam Evens, *Orbits on a product of two flags and a line and the Bruhat Order,
+  I*, arXiv:2502.10912 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -170,28 +175,28 @@ theorem parabolicSchubertCell_minimalCosetRep (J : Set T.simple) (w : T.WeylGrou
 representatives. -/
 theorem parabolicSchubertCell_injective_on_minimalCosetRep (J : Set T.simple) :
     Function.Injective (fun w : {w : T.WeylGroup // T.coxeterSystem.IsMinimalCosetRep J w} ↦
-      T.parabolicSchubertCell J w.1) := by
+      T.parabolicSchubertCell J w.val) := by
   intro w₁ w₂ h
-  exact Subtype.ext (w₁.2.eq_of_inv_mul_mem T.coxeterSystem w₂.2
-    ((T.parabolicSchubertCell_eq_iff J w₁.1 w₂.1).mp h))
+  exact Subtype.ext (w₁.property.eq_of_inv_mul_mem T.coxeterSystem w₂.property
+    ((T.parabolicSchubertCell_eq_iff J w₁.val w₂.val).mp h))
 
 /-- The parabolic Schubert cells $\{C_w^{P_J}\}_{w \in W^J}$ indexed by minimal coset
 representatives are pairwise disjoint. -/
 theorem pairwise_disjoint_parabolicSchubertCell (J : Set T.simple) :
     Pairwise (Function.onFun Disjoint
       (fun w : {w : T.WeylGroup // T.coxeterSystem.IsMinimalCosetRep J w} ↦
-        T.parabolicSchubertCell J w.1)) := by
+        T.parabolicSchubertCell J w.val)) := by
   intro w₁ w₂ hne
   rw [Function.onFun, Set.disjoint_iff_inter_eq_empty, Set.eq_empty_iff_forall_notMem]
   intro x hx
-  exact hne (Subtype.ext (w₁.2.eq_of_inv_mul_mem T.coxeterSystem w₂.2
+  exact hne (Subtype.ext (w₁.property.eq_of_inv_mul_mem T.coxeterSystem w₂.property
     (T.inv_mul_mem_parabolic_of_mem_inter hx)))
 
 /-- Parabolic Bruhat decomposition $G / P_J = \bigsqcup_{w \in W^J} C_w^{P_J}$: the parabolic
 Schubert cells indexed by minimal coset representatives cover $G / P_J$. -/
 theorem iUnion_parabolicSchubertCell_eq_univ (J : Set T.simple) :
     (⋃ w : {w : T.WeylGroup // T.coxeterSystem.IsMinimalCosetRep J w},
-      T.parabolicSchubertCell J w.1) = Set.univ := by
+      T.parabolicSchubertCell J w.val) = Set.univ := by
   refine Set.eq_univ_of_forall fun q ↦ ?_
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   obtain ⟨x, hx, -⟩ := T.existsUnique_mem_bruhatCell g
@@ -273,7 +278,7 @@ finite word $\omega$ of simple reflections in a Tits system. -/
 theorem rankOneParabolicProd_mul_subgroupB (ω : List T.simple) :
     T.rankOneParabolicProd ω * (T.subgroupB : Set G) =
       ⋃ v : {v : List T.simple // v.Sublist ω},
-        T.bruhatCell (T.coxeterSystem.wordProd v.1) := by
+        T.bruhatCell (T.coxeterSystem.wordProd v.val) := by
   induction ω with
   | nil =>
     rw [rankOneParabolicProd_nil, one_mul]; ext g
@@ -303,7 +308,7 @@ theorem image_mk_rankOneParabolicProd_mul_standardParabolic (J : Set T.simple)
       ⋃ u : {u : T.WeylGroup // T.coxeterSystem.IsMinimalCosetRep J u ∧
           ∃ v : List T.simple, v.Sublist ω ∧
             u⁻¹ * T.coxeterSystem.wordProd v ∈ T.coxeterSystem.parabolic J},
-        T.parabolicSchubertCell J u.1 := by
+        T.parabolicSchubertCell J u.val := by
   have hBP : (T.subgroupB : Set G) * (T.standardParabolic J : Set G) =
       (T.standardParabolic J : Set G) := by
     refine Set.Subset.antisymm ?_ fun p hp ↦ ⟨1, T.subgroupB.one_mem, p, hp, one_mul p⟩
@@ -401,7 +406,7 @@ theorem bruhatCell_nonempty (w : Equiv.Perm (Fin n)) :
     (bruhatCell K w).Nonempty :=
   ⟨equivQuotientUpperTriangular (TauCeti.unitriangularInversionGroupEquivBruhatCell K w 1),
     equivQuotientUpperTriangular_mem_bruhatCell_iff.mpr
-      (TauCeti.unitriangularInversionGroupEquivBruhatCell K w 1).2⟩
+      (TauCeti.unitriangularInversionGroupEquivBruhatCell K w 1).property⟩
 
 variable (K) in
 /-- Explicit coordinate parametrization of `Module.CompleteFlag.bruhatCell K w` by the space

@@ -35,6 +35,11 @@ on rank-one projections onto real nonnegative states.
 * `LiebThirring.hoffmannOstenhof_rankOne`, `LiebThirring.exists_hoffmannOstenhof_eq_pos`:
   rank-one equality attainment for arbitrary nonnegative `u ∈ W^{1,2}(E; ℝ)` and non-vacuity
   witness with `0 ≤ γ ≤ 1` and strictly positive kinetic energy.
+
+## References
+
+* Robert Seiringer, Jan Philip Solovej, *A simple approach to Lieb--Thirring type inequalities*,
+  arXiv:2303.04504 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -456,18 +461,14 @@ private theorem hasWeakFDerivOn_sqrtSumSq (u v : TauCeti.W1p (volume : Measure E
     (TauCeti.W1p.denseRange_ofTestFunctionₗ_top (mu := (volume : Measure E)) (p := 2)
       ENNReal.ofNat_ne_top v)
   choose φn hφn using han_mem; choose ψn hψn using hbn_mem
-  have hva : Tendsto (fun n ↦ TauCeti.W1p.value (an n)) atTop (𝓝 (TauCeti.W1p.value u)) := by
-    have h := (TauCeti.W1p.valueL.continuous.tendsto u).comp han
-    rw [TauCeti.W1p.valueL_apply] at h; exact h.congr fun n ↦ TauCeti.W1p.valueL_apply (an n)
-  have hvb : Tendsto (fun n ↦ TauCeti.W1p.value (bn n)) atTop (𝓝 (TauCeti.W1p.value v)) := by
-    have h := (TauCeti.W1p.valueL.continuous.tendsto v).comp hbn
-    rw [TauCeti.W1p.valueL_apply] at h; exact h.congr fun n ↦ TauCeti.W1p.valueL_apply (bn n)
-  have hga : Tendsto (fun n ↦ TauCeti.W1p.gradient (an n)) atTop (𝓝 (TauCeti.W1p.gradient u)) := by
-    have h := (TauCeti.W1p.gradientL.continuous.tendsto u).comp han
-    rw [TauCeti.W1p.gradientL_apply] at h; exact h.congr fun n ↦ TauCeti.W1p.gradientL_apply (an n)
-  have hgb : Tendsto (fun n ↦ TauCeti.W1p.gradient (bn n)) atTop (𝓝 (TauCeti.W1p.gradient v)) := by
-    have h := (TauCeti.W1p.gradientL.continuous.tendsto v).comp hbn
-    rw [TauCeti.W1p.gradientL_apply] at h; exact h.congr fun n ↦ TauCeti.W1p.gradientL_apply (bn n)
+  have hva : Tendsto (fun n ↦ TauCeti.W1p.value (an n)) atTop (𝓝 (TauCeti.W1p.value u)) :=
+    (TauCeti.W1p.value.continuous.tendsto u).comp han
+  have hvb : Tendsto (fun n ↦ TauCeti.W1p.value (bn n)) atTop (𝓝 (TauCeti.W1p.value v)) :=
+    (TauCeti.W1p.value.continuous.tendsto v).comp hbn
+  have hga : Tendsto (fun n ↦ TauCeti.W1p.gradient (an n)) atTop (𝓝 (TauCeti.W1p.gradient u)) :=
+    (TauCeti.W1p.gradient.continuous.tendsto u).comp han
+  have hgb : Tendsto (fun n ↦ TauCeti.W1p.gradient (bn n)) atTop (𝓝 (TauCeti.W1p.gradient v)) :=
+    (TauCeti.W1p.gradient.continuous.tendsto v).comp hbn
   obtain ⟨ns, hns, hns_a⟩ := (tendstoInMeasure_of_tendsto_Lp hva).exists_seq_tendsto_ae
   obtain ⟨ms, hms, hms_b⟩ :=
     (tendstoInMeasure_of_tendsto_Lp (hvb.comp hns.tendsto_atTop)).exists_seq_tendsto_ae
@@ -638,8 +639,7 @@ theorem sqrtSumSqW1p_zero_zero :
   refine TauCeti.W1p.ext_value (Lp.ext (ae_restrict_top_of ?_))
   have h0 : (TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) : E → ℝ)
       =ᵐ[volume] 0 := by
-    rw [show TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 by
-      rw [← TauCeti.W1p.valueL_apply, map_zero]]
+    rw [map_zero]
     exact ae_of_restrict_top (Lp.coeFn_zero ℝ 2 _)
   filter_upwards [value_sqrtSumSqW1p_ae (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) 0, h0]
     with x hx hzr
@@ -695,7 +695,7 @@ theorem finite_sum_hoffmannOstenhof
     have hsm (w : TauCeti.W1p (volume : Measure E) ⊤ 2) :
         ‖TauCeti.W1p.gradient (Real.sqrt (lam n) • w)‖ ^ 2 =
           lam n * ‖TauCeti.W1p.gradient w‖ ^ 2 := by
-      rw [← TauCeti.W1p.gradientL_apply, map_smul, TauCeti.W1p.gradientL_apply, norm_smul,
+      rw [map_smul, norm_smul,
         Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt (hlam_nonneg n)]
     calc ‖TauCeti.W1p.gradient (q n)‖ ^ 2
         ≤ ‖TauCeti.W1p.gradient (Real.sqrt (lam n) • (u n).re)‖ ^ 2 +
@@ -712,8 +712,7 @@ theorem finite_sum_hoffmannOstenhof
     | zero =>
       have h0 : (TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) : E → ℝ)
           =ᵐ[volume] 0 := by
-        rw [show TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 by
-          rw [← TauCeti.W1p.valueL_apply, map_zero]]
+        rw [map_zero]
         exact ae_of_restrict_top (Lp.coeFn_zero ℝ 2 _)
       filter_upwards [h0] with x _; simp [w]
     | succ N ih =>
@@ -726,8 +725,7 @@ theorem finite_sum_hoffmannOstenhof
       rw [Real.sq_sqrt hnn1, Real.sq_sqrt hnn2]
   · induction N with
     | zero =>
-      have h0 : TauCeti.W1p.gradient (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := by
-        rw [← TauCeti.W1p.gradientL_apply, map_zero]
+      have h0 : TauCeti.W1p.gradient (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := map_zero _
       simp [w, h0]
     | succ N ih =>
       calc ‖TauCeti.W1p.gradient (w (N + 1))‖ ^ 2
@@ -819,14 +817,15 @@ private theorem exists_weak_subseq_Lp {H : Type*} [NormedAddCommGroup H]
     have hnorm : ‖G‖ = ‖WeakDual.toStrongDual L_lim‖ :=
       (InnerProductSpace.toDual ℝ H).symm.norm_map _
     exact hnorm.le.trans hL_mem
-  · have heval := ((WeakDual.eval_continuous (𝕜 := ℝ) (E := H) h).tendsto L_lim).comp hsub_lim
+  · have heval : Tendsto (fun k ↦ L (sub k) h) atTop (𝓝 (L_lim h)) :=
+      ((WeakDual.continuous_eval (𝕜 := ℝ) (E := H) continuous_id h).tendsto L_lim).comp hsub_lim
     have hlim_eq : L_lim h = ⟪G, h⟫_ℝ := by
       change WeakDual.toStrongDual L_lim h = ⟪G, h⟫_ℝ
       rw [← InnerProductSpace.toDual_apply_apply (𝕜 := ℝ)]
       simp [G]
     rw [hlim_eq] at heval
     refine heval.congr fun k ↦ ?_
-    simp only [Function.comp_def, L]
+    simp only [L]
     exact InnerProductSpace.toDual_apply_apply (𝕜 := ℝ)
 
 private theorem exists_sqrtOneBodyDensity
@@ -1020,8 +1019,7 @@ theorem hoffmannOstenhof_rankOne
           ae_of_restrict_top (TauCeti.W12Complex.value_apply_ae uC),
           ae_of_restrict_top (Lp.coeFn_zero ℝ 2
             ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)))] with x h1 h2 h3
-        have h0 : TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := by
-          rw [← TauCeti.W1p.valueL_apply, map_zero]
+        have h0 : TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := map_zero _
         rw [h1, h2, TauCeti.W12Complex.re_mk, TauCeti.W12Complex.im_mk, h0, h3, Pi.zero_apply,
           Complex.ofReal_zero, mul_zero, add_zero, Complex.norm_real]
       rw [heq1, ← setIntegral_top_eq]
@@ -1062,8 +1060,7 @@ theorem hoffmannOstenhof_rankOne
     simp only [lam_seq, φ_seq, ↓reduceIte, ENNReal.ofReal_one, one_mul, ψ]
     exact lintegral_norm_sq_mul_bochnerPlancherel_eq_dirichletEnergy uC
   have hkin_ne_top : kineticEnergyENorm γ ≠ ∞ := by rw [hkin_eq]; exact ENNReal.ofReal_ne_top
-  have hgrad0 : TauCeti.W1p.gradient (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := by
-    rw [← TauCeti.W1p.gradientL_apply, map_zero]
+  have hgrad0 : TauCeti.W1p.gradient (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := map_zero _
   have hdir_eq : dirichletEnergy uC = ‖TauCeti.W1p.gradient u‖ ^ 2 := by
     rw [dirichletEnergy_def, TauCeti.W12Complex.gradRe_def, TauCeti.W12Complex.gradIm_def,
       TauCeti.W12Complex.re_mk, TauCeti.W12Complex.im_mk, hgrad0, norm_zero,
@@ -1074,8 +1071,7 @@ theorem hoffmannOstenhof_rankOne
     have htsum := oneBodyDensity_ae_eq_tsum_of_spectral hγ_pos hγ_tr hspec_nn hspec_norm hspec_orth
       hspec_quad
     have him0 : (TauCeti.W1p.value uC.im : E → ℝ) =ᵐ[volume] 0 := by
-      have him_val : TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := by
-        rw [← TauCeti.W1p.valueL_apply, map_zero]
+      have him_val : TauCeti.W1p.value (0 : TauCeti.W1p (volume : Measure E) ⊤ 2) = 0 := map_zero _
       rw [TauCeti.W12Complex.im_mk, him_val]
       exact ae_of_restrict_top (Lp.coeFn_zero ℝ 2 _)
     filter_upwards [htsum, w12ToL2_apply_ae uC,
@@ -1141,14 +1137,12 @@ theorem exists_hoffmannOstenhof_eq_pos [Nontrivial E] :
     filter_upwards [ae_of_restrict_top (TauCeti.W1p.value_smul_ae c u₀), hu₀_val] with x h1 h2
     rw [h1, Pi.smul_apply, smul_eq_mul, h2]; exact mul_nonneg hc_pos.le b.nonneg
   have hu_norm : ‖TauCeti.W1p.value u‖ = 1 := by
-    rw [← TauCeti.W1p.valueL_apply, map_smul, TauCeti.W1p.valueL_apply, norm_smul,
-      Real.norm_of_nonneg hc_pos.le]
+    rw [map_smul, norm_smul, Real.norm_of_nonneg hc_pos.le]
     exact inv_mul_cancel₀ hnorm_pos.ne'
   obtain ⟨hγ_pos, hγ_le, hγ_nuc, hkin_ne_top, hsqrt_eq, _, hkin_eq⟩ :=
     hoffmannOstenhof_rankOne u hu_nn hu_norm
   have hgrad_pos : 0 < ‖TauCeti.W1p.gradient u‖ ^ 2 := by
-    rw [← TauCeti.W1p.gradientL_apply, map_smul, TauCeti.W1p.gradientL_apply, norm_smul,
-      Real.norm_of_nonneg hc_pos.le, mul_pow]
+    rw [map_smul, norm_smul, Real.norm_of_nonneg hc_pos.le, mul_pow]
     exact mul_pos (sq_pos_of_pos hc_pos) (sq_pos_of_pos (norm_pos_iff.mpr hgrad₀_ne))
   refine ⟨_, hγ_pos, hγ_le, by rw [hγ_nuc]; exact ENNReal.one_ne_top, hkin_ne_top,
     by rwa [hkin_eq], ?_⟩

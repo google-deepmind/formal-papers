@@ -55,6 +55,11 @@ constraints (`Fin κ → (Fin n → ℝ) → (Fin n → ℝ) → ℝ → ℝ`).
   `PaperLib.Dynamics.disjoint_consistentVelAffine_of_lagrangianDerivMatrix_mulVec_ne_zero`,
   `PaperLib.Dynamics.forall_cetaev_sum_lagrangianDeriv_eq_zero_iff_exists_multipliers`, and
   `PaperLib.Dynamics.existsUnique_multipliers_of_isRegularConstraint`.
+
+## References
+
+* Federico Talamucci, *Transpositional rule for constrained systems*, arXiv:2601.00032 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1035,7 +1040,7 @@ theorem finrank_cetaevSubspace_eq {g : Fin κ → (Fin n → ℝ) → (Fin n →
     Module.finrank ℝ (cetaevSubspace g q v t) = n - κ := by
   have hsum := LinearMap.finrank_range_add_finrank_ker (velJacobian g q v t).mulVecLin
   have hrange : Module.finrank ℝ (LinearMap.range (velJacobian g q v t).mulVecLin) = κ := by
-    rw [← Matrix.rank, isRegularConstraint_iff.mp hreg]
+    rw [Matrix.finrank_range_mulVecLin, isRegularConstraint_iff.mp hreg]
   rw [← cetaevSubspace_def, hrange, Module.finrank_fin_fun] at hsum; omega
 
 /-- The affine subspace of constraint-compatible velocity variations

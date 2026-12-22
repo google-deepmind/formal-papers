@@ -40,6 +40,11 @@ and the Schur and Bogomolov multiplier functors `ℳ(L)`, `ℳ₀(L)`, `B(L)`:
   `LieAlgebra.ExteriorSquare.schurMultiplierEquivSecondHomology`,
   `LieAlgebra.ExteriorSquare.commutingHomologySubmodule`,
   `LieAlgebra.ExteriorSquare.bogomolovMultiplierEquivSecondHomologyQuot`.
+
+## References
+
+* Pradeep K. Rai, *Bogomolov multiplier of Lie algebras*, arXiv:2301.01963 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -542,26 +547,26 @@ theorem schurMultiplier_le_center :
 noncomputable def schurMultiplierEquivSecondHomology :
     schurMultiplier R L ≃ₗ[R] SecondHomology R L where
   toFun u :=
-    ⟨equivGarlandCover R L u.1, by
-      simpa [schurMultiplier, kappa, LieHom.mem_ker] using u.2⟩
-  invFun z := ⟨(equivGarlandCover R L).symm z.1, by
+    ⟨equivGarlandCover R L u.val, by
+      simpa [schurMultiplier, kappa, LieHom.mem_ker] using u.property⟩
+  invFun z := ⟨(equivGarlandCover R L).symm z.val, by
     rw [schurMultiplier, LieHom.mem_ker, kappa, LieHom.comp_apply, LieEquiv.coe_toLieHom,
       LieEquiv.apply_symm_apply]
-    exact z.2⟩
+    exact z.property⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' _ _ := Subtype.ext (map_smul _ _ _)
-  left_inv u := Subtype.ext ((equivGarlandCover R L).symm_apply_apply u.1)
-  right_inv z := Subtype.ext ((equivGarlandCover R L).apply_symm_apply z.1)
+  left_inv u := Subtype.ext ((equivGarlandCover R L).symm_apply_apply u.val)
+  right_inv z := Subtype.ext ((equivGarlandCover R L).apply_symm_apply z.val)
 
 @[simp, grind =]
 theorem coe_schurMultiplierEquivSecondHomology_apply (u : schurMultiplier R L) :
     (schurMultiplierEquivSecondHomology R L u : GarlandCover R L) =
-      equivGarlandCover R L u.1 := by rfl
+      equivGarlandCover R L u.val := by rfl
 
 @[simp, grind =]
 theorem coe_schurMultiplierEquivSecondHomology_symm_apply (z : SecondHomology R L) :
     ((schurMultiplierEquivSecondHomology R L).symm z : ExteriorSquare R L) =
-      (equivGarlandCover R L).symm z.1 := by rfl
+      (equivGarlandCover R L).symm z.val := by rfl
 
 /-- The submodule / Lie ideal `ℳ₀(L) = ⟨m ∧ n | ⁅m, n⁆ = 0⟩` inside `ExteriorSquare R L`. -/
 noncomputable def commutingWedgeIdeal : LieIdeal R (ExteriorSquare R L) :=
@@ -654,7 +659,7 @@ theorem map_bogomolovSubmodule_eq_commutingHomologySubmodule :
   apply le_antisymm
   · rw [Submodule.map_le_iff_le_comap]
     rintro ⟨z, hz⟩ hmem
-    rw [Submodule.mem_comap, LinearEquiv.coe_coe]
+    rw [Submodule.mem_comap, LinearEquiv.coe_toLinearMap]
     have hz_comap : z ∈ (commutingWedgeIdeal R L).toSubmodule := hmem
     rw [commutingWedgeIdeal_toSubmodule] at hz_comap
     have hgen : ∀ w (hw : w ∈ Submodule.span R
@@ -691,7 +696,7 @@ theorem map_bogomolovSubmodule_eq_commutingHomologySubmodule :
 `commutingWedgeIdeal R L`. -/
 @[simp, grind =]
 theorem mem_bogomolovSubmodule_iff (x : schurMultiplier R L) :
-    x ∈ bogomolovSubmodule R L ↔ x.1 ∈ commutingWedgeIdeal R L := Iff.rfl
+    x ∈ bogomolovSubmodule R L ↔ x.val ∈ commutingWedgeIdeal R L := Iff.rfl
 
 /-- `bogomolovSubmodule R L = ⊤` iff `commutingWedgeIdeal R L = schurMultiplier R L`. -/
 theorem bogomolovSubmodule_eq_top_iff :
@@ -704,7 +709,7 @@ theorem bogomolovSubmodule_eq_top_iff :
     rw [eq_top_iff]
     intro x _
     rw [mem_bogomolovSubmodule_iff, h]
-    exact x.2
+    exact x.property
 
 /-- `BogomolovMultiplier R L` is subsingleton iff `bogomolovSubmodule R L = ⊤`. -/
 theorem subsingleton_bogomolovMultiplier_iff :

@@ -37,6 +37,8 @@ $y : \mathrm{Fin}\, n \to \mathbb{Z}$ satisfying $G_i(y) \equiv 0 \pmod{p^l}$ wi
 - J.-P. Serre, *Local Fields*, Springer, New York, 1979, `doi:10.1007/978-1-4757-5673-9`.
 - N. Koblitz, *$p$-adic Numbers, $p$-adic Analysis, and Zeta-Functions*, Springer, New York, 1984,
   `doi:10.1007/978-1-4612-1112-9`.
+* Boqing Xue, Thang Pham, Le Q. Hung, Le Q. Ham, Nguyen D. Phuong, *On a theorem of Mattila in
+  the p-adic setting*, arXiv:2502.05818 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,7 +237,7 @@ private lemma card_filter_mulVec_eq_of_mem {m n p : ℕ} [Fact p.Prime]
       ZMod.card]
   have hrn : A.rank + Module.finrank (ZMod p) (LinearMap.ker A.mulVecLin) = n := by
     have h := A.mulVecLin.finrank_range_add_finrank_ker
-    rwa [Module.finrank_fin_fun (ZMod p), ← Matrix.rank] at h
+    rwa [Module.finrank_fin_fun (ZMod p), Matrix.finrank_range_mulVecLin] at h
   rw [hbij, hcardK, Nat.eq_sub_of_add_eq' hrn]
 
 private lemma card_filter_linearMap_eq_le {m n p : ℕ} [Fact p.Prime]
@@ -617,6 +619,7 @@ private theorem card_mvHenselLiftFinset_circle_witness :
           LinearMap.range (mvJacobianMod 3 G y).mulVecLin := ⟨![1, 0], rfl⟩
       rw [hbot, Submodule.mem_bot] at hmem
       exact hmul (congrFun hmem 0)
+    rw [← Matrix.finrank_range_mulVecLin]
     exact Submodule.one_le_finrank_iff.mpr hne
   refine ⟨hy1, hrank, fun l k hl ↦ ?_⟩
   have hyl : ∀ i : Fin 1, (MvPolynomial.eval y (G i) : ZMod (3 ^ l)) = 0 := fun i ↦ by

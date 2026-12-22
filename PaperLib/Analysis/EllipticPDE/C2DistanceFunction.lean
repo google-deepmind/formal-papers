@@ -33,6 +33,12 @@ bounds for compositions `ψ ∘ d` and supplies explicit non-vacuity witnesses o
 * `EllipticPDE.infDist_frontier_ball`, `EllipticPDE.isC2Domain_unitBall_two`,
   `EllipticPDE.exists_collar_unitBall_two`:
   explicit non-vacuity witnesses on Euclidean balls.
+
+## References
+
+* Isabeau Birindelli, Giulio Galise, Hitoshi Ishii, *Balance between degenerate elliptic
+  operators and coercive Hamiltonians*, arXiv:2608.02198 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -81,9 +87,9 @@ theorem exists_collar_contDiffOn_two_infDist_frontier {n : ℕ} {hn : 0 < n}
       ∃ (c : TauCeti.PDE.C2AlphaChart hn Ω 0)
         (e : OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)))
         (r : ℝ),
-        c.x₀ = p.1 ∧ 0 < r ∧ r ≤ c.ρ ∧ ball 0 r ⊆ e.source ∧
+        c.x₀ = p.val ∧ 0 < r ∧ r ≤ c.ρ ∧ ball 0 r ⊆ e.source ∧
         (∀ y, e y = tubularMap c y) ∧ ContDiffOn ℝ 1 e.symm (e '' ball 0 r) := fun p ↦ by
-    obtain ⟨c, hc⟩ := TauCeti.PDE.exists_c2AlphaChart hΩ p.2
+    obtain ⟨c, hc⟩ := TauCeti.PDE.exists_c2AlphaChart hΩ p.property
     obtain ⟨e, r, hr, hrρ, hsrc, heq, hcd⟩ := exists_tubular_local_diffeo c
     exact ⟨c, e, r, hc, hr, hrρ, hsrc, heq, hcd⟩
   choose ch eh rh hch_x₀ hrh_pos hrh_le hrh_src heh_eq heh_cd using hloc
@@ -97,18 +103,18 @@ theorem exists_collar_contDiffOn_two_infDist_frontier {n : ℕ} {hn : 0 < n}
     (fun p ↦ (ch p).isOpen_subDomain _) hcover
   let eqv : Fin (Fintype.card ↥t) ≃ ↥t := (Fintype.equivFin ↥t).symm
   let k : ℕ := Fintype.card ↥t
-  let C : Fin k → TauCeti.PDE.C2AlphaChart hn Ω 0 := fun i ↦ ch (eqv i).1
+  let C : Fin k → TauCeti.PDE.C2AlphaChart hn Ω 0 := fun i ↦ ch (eqv i).val
   let e : Fin k → OpenPartialHomeomorph (EuclideanSpace ℝ (Fin n)) (EuclideanSpace ℝ (Fin n)) :=
-    fun i ↦ eh (eqv i).1
-  let r : Fin k → ℝ := fun i ↦ rh (eqv i).1
-  have hr_pos : ∀ i : Fin k, 0 < r i := fun i ↦ hrh_pos (eqv i).1
-  have hr_le : ∀ i : Fin k, r i ≤ (C i).ρ := fun i ↦ hrh_le (eqv i).1
+    fun i ↦ eh (eqv i).val
+  let r : Fin k → ℝ := fun i ↦ rh (eqv i).val
+  have hr_pos : ∀ i : Fin k, 0 < r i := fun i ↦ hrh_pos (eqv i).val
+  have hr_le : ∀ i : Fin k, r i ≤ (C i).ρ := fun i ↦ hrh_le (eqv i).val
   have hr_src : ∀ i : Fin k, ball (0 : EuclideanSpace ℝ (Fin n)) (r i) ⊆ (e i).source :=
-    fun i ↦ hrh_src (eqv i).1
+    fun i ↦ hrh_src (eqv i).val
   have he_eq : ∀ (i : Fin k) (y : EuclideanSpace ℝ (Fin n)), e i y = tubularMap (C i) y :=
-    fun i y ↦ heh_eq (eqv i).1 y
+    fun i y ↦ heh_eq (eqv i).val y
   have he_cd : ∀ i : Fin k, ContDiffOn ℝ 1 (e i).symm ((e i) '' ball 0 (r i)) :=
-    fun i ↦ heh_cd (eqv i).1
+    fun i ↦ heh_cd (eqv i).val
   have hfin_cover : frontier Ω ⊆ ⋃ i : Fin k, (C i).subDomain (r i / 2) := fun p hp ↦ by
     obtain ⟨q, hqt, hpq⟩ := mem_iUnion₂.mp (ht hp)
     refine mem_iUnion.mpr ⟨eqv.symm ⟨q, hqt⟩, ?_⟩

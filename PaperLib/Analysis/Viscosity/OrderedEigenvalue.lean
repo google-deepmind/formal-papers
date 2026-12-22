@@ -5,17 +5,26 @@ Authors: The PaperLib contributors
 -/
 module
 
+public import Mathlib.Algebra.Star.Module
 public import PaperLib.Analysis.Matrix.Interlacing
 public import PaperLib.Analysis.Viscosity.Semijet
 
 import Mathlib.Analysis.Calculus.Deriv.Inv
-import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
+import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 /-!
 # Ordered Eigenvalue Operators, Rank-One Spectra, Radial $C^2$ Calculus, and Truncated Laplacians
 
 Spectral and radial-calculus toolkit for degenerate elliptic viscosity PDEs.
+
+## References
+
+* Isabeau Birindelli, Giulio Galise, Hitoshi Ishii, *Balance between degenerate elliptic
+  operators and coercive Hamiltonians*, arXiv:2608.02198 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -25,103 +34,76 @@ open Filter InnerProductSpace Metric Set TauCeti TauCeti.PDE Topology
 open scoped Gradient Matrix
 namespace Viscosity
 
-/-! ### Section 1: Symmetric Part and Nondecreasing Eigenvalues -/
+/-! ### Section 1: Self-Adjoint Part and Nondecreasing Eigenvalues -/
 section SymmPart
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-/-- Symmetric part `(1 / 2) • (X + X*)` of a continuous linear endomorphism `X : E →L[ℝ] E`. -/
-def symmPart (X : E →L[ℝ] E) : E →L[ℝ] E := (1 / 2 : ℝ) • (X + adjoint X)
 
-theorem symmPart_def (X : E →L[ℝ] E) : symmPart X = (1 / 2 : ℝ) • (X + adjoint X) := by
-  rw [symmPart]
+private lemma isSymmetric_selfAdjointPart (X : E →L[ℝ] E) :
+    ((selfAdjointPart ℝ X : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric :=
+  ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp (selfAdjointPart ℝ X).prop
 
-theorem isSymmetric_symmPart (X : E →L[ℝ] E) : (symmPart X).IsSymmetric := fun v w ↦ by
-  simp only [symmPart_def, ContinuousLinearMap.coe_coe, smul_apply, add_apply,
-    real_inner_smul_left, real_inner_smul_right, inner_add_left, inner_add_right,
-    ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right]; ring
+@[simp, grind =] theorem inner_selfAdjointPart_self (X : E →L[ℝ] E) (v : E) :
+    ⟪(selfAdjointPart ℝ X : E →L[ℝ] E) v, v⟫_ℝ = ⟪X v, v⟫_ℝ := by
+  simp only [selfAdjointPart_apply_coe, ContinuousLinearMap.star_eq_adjoint, invOf_eq_inv,
+    smul_apply, add_apply, real_inner_smul_left, inner_add_left,
+    ContinuousLinearMap.adjoint_inner_left, real_inner_comm v (X v)]
+  ring
 
-theorem symmPart_eq_self {X : E →L[ℝ] E} (hX : X.IsSymmetric) : symmPart X = X := by
-  have hadj : adjoint X = X := by
-    ext v; refine ext_inner_right ℝ fun w ↦ ?_
-    rw [ContinuousLinearMap.adjoint_inner_left]; exact (hX v w).symm
-  rw [symmPart_def, hadj, ← two_smul ℝ X, smul_smul]; norm_num
-
-@[simp, grind =] theorem symmPart_zero : symmPart (0 : E →L[ℝ] E) = 0 := by simp [symmPart_def]
-
-@[simp, grind =] theorem symmPart_id :
-    symmPart (ContinuousLinearMap.id ℝ E) = ContinuousLinearMap.id ℝ E :=
-  symmPart_eq_self fun _ _ ↦ rfl
-
-@[simp, grind =] theorem symmPart_add (X Y : E →L[ℝ] E) :
-    symmPart (X + Y) = symmPart X + symmPart Y := by
-  simp only [symmPart_def, map_add, smul_add]; abel
-
-@[simp, grind =] theorem symmPart_smul (c : ℝ) (X : E →L[ℝ] E) :
-    symmPart (c • X) = c • symmPart X := by
-  rw [symmPart_def, symmPart_def, map_smulₛₗ, starRingEnd_apply, star_trivial, ← smul_add,
-    smul_comm]
-
-@[simp, grind =] theorem symmPart_neg (X : E →L[ℝ] E) : symmPart (-X) = -symmPart X := by
-  simpa using symmPart_smul (-1 : ℝ) X
-
-@[simp, grind =] theorem symmPart_sub (X Y : E →L[ℝ] E) :
-    symmPart (X - Y) = symmPart X - symmPart Y := by
-  rw [sub_eq_add_neg, symmPart_add, symmPart_neg, ← sub_eq_add_neg]
-
-@[simp, grind =] theorem inner_symmPart_self (X : E →L[ℝ] E) (v : E) :
-    ⟪symmPart X v, v⟫_ℝ = ⟪X v, v⟫_ℝ := by
-  simp only [symmPart_def, smul_apply, add_apply, real_inner_smul_left, inner_add_left,
-    ContinuousLinearMap.adjoint_inner_left, real_inner_comm v (X v)]; ring
-
-theorem norm_symmPart_le (X : E →L[ℝ] E) : ‖symmPart X‖ ≤ ‖X‖ := by
-  rw [symmPart_def, norm_smul, Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / 2)]
+theorem norm_selfAdjointPart_le (X : E →L[ℝ] E) :
+    ‖(selfAdjointPart ℝ X : E →L[ℝ] E)‖ ≤ ‖X‖ := by
+  rw [selfAdjointPart_apply_coe, ContinuousLinearMap.star_eq_adjoint, invOf_eq_inv, norm_smul,
+    Real.norm_of_nonneg (by positivity : (0 : ℝ) ≤ (2 : ℝ)⁻¹)]
   linarith [norm_add_le X (adjoint X), adjoint.norm_map X]
-
-theorem continuous_symmPart : Continuous (symmPart : (E →L[ℝ] E) → (E →L[ℝ] E)) := by
-  change Continuous fun X : E →L[ℝ] E ↦ (1 / 2 : ℝ) • (X + adjoint X)
-  exact (continuous_const : Continuous fun _ : E →L[ℝ] E ↦ (1 / 2 : ℝ)).smul
-    (continuous_id.add (adjoint (𝕜 := ℝ) (E := E)).continuous)
 end SymmPart
 
 section OrderedEig
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   [FiniteDimensional ℝ E] {N : ℕ} (hn : Module.finrank ℝ E = N)
 
-/-- The `i`-th eigenvalue of `symmPart X` in nondecreasing order. -/
+/-- The `i`-th eigenvalue of `(selfAdjointPart ℝ X : E →L[ℝ] E)` in nondecreasing order. -/
 def orderedEig (i : Fin N) (X : E →L[ℝ] E) : ℝ :=
-  (isSymmetric_symmPart X).eigenvalues hn i.rev
+  (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
+    (selfAdjointPart ℝ X).prop).eigenvalues hn i.rev
 
 theorem orderedEig_def (i : Fin N) (X : E →L[ℝ] E) :
-    orderedEig hn i X = (isSymmetric_symmPart X).eigenvalues hn i.rev := by rw [orderedEig]
+    orderedEig hn i X =
+      (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
+        (selfAdjointPart ℝ X).prop).eigenvalues hn i.rev := by
+  rw [orderedEig]
 
 theorem orderedEig_eq_of_isSymmetric (i : Fin N) {X : E →L[ℝ] E} (hX : X.IsSymmetric) :
     orderedEig hn i X = hX.eigenvalues hn i.rev :=
   congrFun (LinearMap.IsSymmetric.eigenvalues_congr
-    (congrArg ContinuousLinearMap.toLinearMap (symmPart_eq_self hX)) _ hX hn) i.rev
+    (congrArg ContinuousLinearMap.toLinearMap
+      (IsSelfAdjoint.coe_selfAdjointPart_apply ℝ
+        (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr hX))) _ hX hn) i.rev
 
-@[simp, grind =] theorem orderedEig_symmPart (i : Fin N) (X : E →L[ℝ] E) :
-    orderedEig hn i (symmPart X) = orderedEig hn i X :=
-  orderedEig_eq_of_isSymmetric hn i (isSymmetric_symmPart X)
+@[simp, grind =] theorem orderedEig_selfAdjointPart (i : Fin N) (X : E →L[ℝ] E) :
+    orderedEig hn i (selfAdjointPart ℝ X : E →L[ℝ] E) = orderedEig hn i X :=
+  orderedEig_eq_of_isSymmetric hn i (isSymmetric_selfAdjointPart X)
 
 theorem orderedEig_eq_of_eigenbasis {X : E →L[ℝ] E} (hX : X.IsSymmetric)
     (w : OrthonormalBasis (Fin N) ℝ E) {μ : Fin N → ℝ} (hμ : Monotone μ)
     (hw : ∀ j : Fin N, X (w j) = μ j • w j) (i : Fin N) : orderedEig hn i X = μ i := by
   rw [orderedEig_eq_of_isSymmetric hn i hX]
   simpa only [Fin.rev_rev] using congrFun (LinearMap.IsSymmetric.eigenvalues_eq_of_eigenbasis hX hn
-    (w.reindex Fin.revPerm) (μ := fun j ↦ μ j.rev) (fun _ _ h ↦ hμ (Fin.rev_le_rev.mpr h))
+    (w.reindex Fin.revPerm).toBasis (μ := fun j ↦ μ j.rev)
+    (fun _ _ h ↦ hμ (Fin.rev_le_rev.mpr h))
     (fun j ↦ by
-      simpa only [OrthonormalBasis.reindex_apply, Fin.revPerm_symm, Fin.revPerm_apply,
-        ContinuousLinearMap.coe_coe, RCLike.ofReal_real_eq_id, id_eq] using hw j.rev)) i.rev
+      simpa only [OrthonormalBasis.coe_toBasis, OrthonormalBasis.reindex_apply, Fin.revPerm_symm,
+        Fin.revPerm_apply, ContinuousLinearMap.coe_coe, RCLike.ofReal_real_eq_id, id_eq] using
+        hw j.rev)) i.rev
 
-private lemma apply_symmPart_eigenvectorBasis (X : E →L[ℝ] E) (j : Fin N) :
-    symmPart X ((isSymmetric_symmPart X).eigenvectorBasis hn j) =
-      (isSymmetric_symmPart X).eigenvalues hn j •
-        (isSymmetric_symmPart X).eigenvectorBasis hn j := by
+private lemma apply_selfAdjointPart_eigenvectorBasis (X : E →L[ℝ] E) (j : Fin N) :
+    (selfAdjointPart ℝ X : E →L[ℝ] E) ((isSymmetric_selfAdjointPart X).eigenvectorBasis hn j) =
+      (isSymmetric_selfAdjointPart X).eigenvalues hn j •
+        (isSymmetric_selfAdjointPart X).eigenvectorBasis hn j := by
   simpa only [ContinuousLinearMap.coe_coe, RCLike.ofReal_real_eq_id, id_eq] using
-    (isSymmetric_symmPart X).apply_eigenvectorBasis hn j
+    (isSymmetric_selfAdjointPart X).apply_eigenvectorBasis hn j
 
 theorem orderedEig_monotone_index {i j : Fin N} (hij : i ≤ j) (X : E →L[ℝ] E) :
     orderedEig hn i X ≤ orderedEig hn j X :=
-  (isSymmetric_symmPart X).eigenvalues_antitone hn (Fin.rev_le_rev.mpr hij)
+  (isSymmetric_selfAdjointPart X).eigenvalues_antitone hn (Fin.rev_le_rev.mpr hij)
 
 theorem orderedEig_mono_of_isSymmetric (i : Fin N) {X Y : E →L[ℝ] E} (hX : X.IsSymmetric)
     (hY : Y.IsSymmetric) (h : ∀ v : E, ⟪X v, v⟫_ℝ ≤ ⟪Y v, v⟫_ℝ) :
@@ -131,31 +113,37 @@ theorem orderedEig_mono_of_isSymmetric (i : Fin N) {X Y : E →L[ℝ] E} (hX : X
 
 theorem orderedEig_mono (i : Fin N) {X Y : E →L[ℝ] E} (h : ∀ v : E, ⟪X v, v⟫_ℝ ≤ ⟪Y v, v⟫_ℝ) :
     orderedEig hn i X ≤ orderedEig hn i Y := by
-  rw [← orderedEig_symmPart hn i X, ← orderedEig_symmPart hn i Y]
-  exact orderedEig_mono_of_isSymmetric hn i (isSymmetric_symmPart X) (isSymmetric_symmPart Y)
-    (fun v ↦ by simpa [inner_symmPart_self] using h v)
+  rw [← orderedEig_selfAdjointPart hn i X, ← orderedEig_selfAdjointPart hn i Y]
+  exact orderedEig_mono_of_isSymmetric hn i
+    (isSymmetric_selfAdjointPart X) (isSymmetric_selfAdjointPart Y)
+    (fun v ↦ by rw [inner_selfAdjointPart_self, inner_selfAdjointPart_self]; exact h v)
 
 theorem orderedEig_smul_nonneg (i : Fin N) {t : ℝ} (ht : 0 ≤ t) (X : E →L[ℝ] E) :
     orderedEig hn i (t • X) = t * orderedEig hn i X := by
-  rw [← orderedEig_symmPart hn i (t • X)]
-  exact orderedEig_eq_of_eigenbasis hn (isSymmetric_symmPart (t • X))
-    (((isSymmetric_symmPart X).eigenvectorBasis hn).reindex Fin.revPerm)
+  rw [← orderedEig_selfAdjointPart hn i (t • X)]
+  exact orderedEig_eq_of_eigenbasis hn (isSymmetric_selfAdjointPart (t • X))
+    (((isSymmetric_selfAdjointPart X).eigenvectorBasis hn).reindex Fin.revPerm)
     (fun _ _ h ↦ mul_le_mul_of_nonneg_left (orderedEig_monotone_index hn h X) ht)
-    (fun j ↦ by simp [apply_symmPart_eigenvectorBasis, orderedEig_def, mul_smul]) i
+    (fun j ↦ by
+      simp [-selfAdjointPart_apply_coe, apply_selfAdjointPart_eigenvectorBasis, orderedEig_def,
+        mul_smul]) i
 
 theorem orderedEig_neg (i : Fin N) (X : E →L[ℝ] E) :
     orderedEig hn i (-X) = -orderedEig hn i.rev X := by
-  rw [← orderedEig_symmPart hn i (-X)]
-  simpa only [orderedEig_def, Fin.rev_rev] using orderedEig_eq_of_eigenbasis hn
-    (isSymmetric_symmPart (-X)) ((isSymmetric_symmPart X).eigenvectorBasis hn)
-    (fun _ _ h ↦ neg_le_neg ((isSymmetric_symmPart X).eigenvalues_antitone hn h))
-    (fun j ↦ by simp [apply_symmPart_eigenvectorBasis]) i
+  rw [← orderedEig_selfAdjointPart hn i (-X)]
+  simpa only [orderedEig_def, isSymmetric_selfAdjointPart, Fin.rev_rev] using
+    orderedEig_eq_of_eigenbasis hn
+      (isSymmetric_selfAdjointPart (-X)) ((isSymmetric_selfAdjointPart X).eigenvectorBasis hn)
+      (fun _ _ h ↦ neg_le_neg ((isSymmetric_selfAdjointPart X).eigenvalues_antitone hn h))
+      (fun j ↦ by simp [-selfAdjointPart_apply_coe, apply_selfAdjointPart_eigenvectorBasis]) i
 
 theorem abs_orderedEig_sub_le_norm (i : Fin N) (X Y : E →L[ℝ] E) :
     |orderedEig hn i X - orderedEig hn i Y| ≤ ‖X - Y‖ := by
   have h := LinearMap.IsSymmetric.abs_eigenvalue_sub_eigenvalue_le_norm
-    (isSymmetric_symmPart X) (isSymmetric_symmPart Y) hn i.rev
-  rw [← symmPart_sub] at h; exact h.trans (norm_symmPart_le (X - Y))
+    (isSymmetric_selfAdjointPart X) (isSymmetric_selfAdjointPart Y) hn i.rev
+  rw [show (selfAdjointPart ℝ X : E →L[ℝ] E) - (selfAdjointPart ℝ Y : E →L[ℝ] E) =
+      (selfAdjointPart ℝ (X - Y) : E →L[ℝ] E) by rw [map_sub]; rfl] at h
+  exact h.trans (norm_selfAdjointPart_le (X - Y))
 
 theorem continuous_orderedEig (i : Fin N) : Continuous (orderedEig hn i) :=
   (LipschitzWith.of_dist_le_mul (K := 1) fun X Y ↦ by
@@ -163,8 +151,9 @@ theorem continuous_orderedEig (i : Fin N) : Continuous (orderedEig hn i) :=
 
 @[simp, grind =] theorem orderedEig_smul_id (i : Fin N) (c : ℝ) :
     orderedEig hn i (c • ContinuousLinearMap.id ℝ E) = c := by
-  rw [← orderedEig_symmPart hn i]
-  exact orderedEig_eq_of_eigenbasis hn (isSymmetric_symmPart _)
+  have hsym : ((c • ContinuousLinearMap.id ℝ E : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric :=
+    fun v w ↦ by simp [real_inner_smul_left, real_inner_smul_right]
+  exact orderedEig_eq_of_eigenbasis hn hsym
     ((stdOrthonormalBasis ℝ E).reindex (finCongr hn)) monotone_const (fun _ ↦ by simp) i
 
 @[simp, grind =] theorem orderedEig_zero (i : Fin N) : orderedEig hn i (0 : E →L[ℝ] E) = 0 := by
@@ -175,41 +164,52 @@ theorem continuous_orderedEig (i : Fin N) : Continuous (orderedEig hn i) :=
 
 theorem orderedEig_add_smul_id (i : Fin N) (X : E →L[ℝ] E) (c : ℝ) :
     orderedEig hn i (X + c • ContinuousLinearMap.id ℝ E) = orderedEig hn i X + c := by
-  rw [← orderedEig_symmPart hn i]
-  exact orderedEig_eq_of_eigenbasis hn (isSymmetric_symmPart _)
-    (((isSymmetric_symmPart X).eigenvectorBasis hn).reindex Fin.revPerm)
+  have hid : (selfAdjointPart ℝ (ContinuousLinearMap.id ℝ E) : E →L[ℝ] E) =
+      ContinuousLinearMap.id ℝ E :=
+    IsSelfAdjoint.coe_selfAdjointPart_apply ℝ
+      (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mpr fun _ _ ↦ rfl)
+  rw [← orderedEig_selfAdjointPart hn i]
+  exact orderedEig_eq_of_eigenbasis hn (isSymmetric_selfAdjointPart _)
+    (((isSymmetric_selfAdjointPart X).eigenvectorBasis hn).reindex Fin.revPerm)
     (fun _ _ h ↦ add_le_add_left (orderedEig_monotone_index hn h X) c)
-    (fun j ↦ by simp [apply_symmPart_eigenvectorBasis, add_smul, orderedEig_def]) i
+    (fun j ↦ by
+      simp [-selfAdjointPart_apply_coe, hid, apply_selfAdjointPart_eigenvectorBasis, add_smul,
+        orderedEig_def]) i
 
 /-- Orthogonal invariance of `orderedEig` under conjugation by a linear isometry equivalence. -/
 theorem orderedEig_conj_linearIsometryEquiv (i : Fin N) (U : E ≃ₗᵢ[ℝ] E) (X : E →L[ℝ] E) :
     orderedEig hn i (U.toLinearIsometry.toContinuousLinearMap ∘L X ∘L
       U.symm.toLinearIsometry.toContinuousLinearMap) = orderedEig hn i X := by
   let u := U.toLinearIsometry.toContinuousLinearMap
-  let u' := U.symm.toLinearIsometry.toContinuousLinearMap; set S := u ∘L symmPart X ∘L u'
+  let u' := U.symm.toLinearIsometry.toContinuousLinearMap
+  set S := u ∘L (selfAdjointPart ℝ X : E →L[ℝ] E) ∘L u'
   have hq : ∀ v, ⟪(u ∘L X ∘L u') v, v⟫_ℝ = ⟪S v, v⟫_ℝ := fun v ↦ by
-    simp [S, u, u', U.inner_map_eq_flip]
+    simp [-selfAdjointPart_apply_coe, S, u, u', U.inner_map_eq_flip]
   rw [le_antisymm (orderedEig_mono hn i fun v ↦ (hq v).le) (orderedEig_mono hn i fun v ↦ (hq v).ge)]
   have hS : S.IsSymmetric := fun v w ↦ by
-    have hs : ⟪symmPart X (U.symm v), U.symm w⟫_ℝ = ⟪U.symm v, symmPart X (U.symm w)⟫_ℝ :=
-      isSymmetric_symmPart X _ _
+    have hs : ⟪(selfAdjointPart ℝ X : E →L[ℝ] E) (U.symm v), U.symm w⟫_ℝ =
+        ⟪U.symm v, (selfAdjointPart ℝ X : E →L[ℝ] E) (U.symm w)⟫_ℝ :=
+      isSymmetric_selfAdjointPart X _ _
     simp only [S, u, u', ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply,
       LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
     rw [U.inner_map_eq_flip, hs, ← U.inner_map_map, U.apply_symm_apply]
   exact orderedEig_eq_of_eigenbasis hn hS
-    ((((isSymmetric_symmPart X).eigenvectorBasis hn).map U).reindex Fin.revPerm)
+    ((((isSymmetric_selfAdjointPart X).eigenvectorBasis hn).map U).reindex Fin.revPerm)
     (fun _ _ h ↦ orderedEig_monotone_index hn h X)
-    (fun j ↦ by simp [S, u, u', apply_symmPart_eigenvectorBasis, orderedEig_def]) i
+    (fun j ↦ by
+      simp [-selfAdjointPart_apply_coe, S, u, u', apply_selfAdjointPart_eigenvectorBasis,
+        orderedEig_def]) i
 
 private lemma fin_last_rev (hN : 0 < N) :
     (⟨N - 1, Nat.sub_lt hN zero_lt_one⟩ : Fin N).rev = ⟨0, hN⟩ := by ext; simp [Fin.val_rev]; omega
 
 theorem orderedEig_last_ge_rayleigh (hN : 0 < N) (X : E →L[ℝ] E) {v : E} (hv : ‖v‖ = 1) :
     ⟪X v, v⟫_ℝ ≤ orderedEig hn ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩ X := by
-  rw [← inner_symmPart_self X v, orderedEig_def, fin_last_rev hN]
-  simpa [hv] using (isSymmetric_symmPart X).re_inner_apply_self_le_of_mem_spanIndices hn
-    (s := Set.univ) (c := (isSymmetric_symmPart X).eigenvalues hn ⟨0, hN⟩)
-    (fun _ _ ↦ (isSymmetric_symmPart X).eigenvalues_antitone hn (Fin.le_def.mpr (Nat.zero_le _)))
+  rw [← inner_selfAdjointPart_self X v, orderedEig_def, fin_last_rev hN]
+  simpa [hv] using (isSymmetric_selfAdjointPart X).re_inner_apply_self_le_of_mem_spanIndices hn
+    (s := Set.univ) (c := (isSymmetric_selfAdjointPart X).eigenvalues hn ⟨0, hN⟩)
+    (fun _ _ ↦ (isSymmetric_selfAdjointPart X).eigenvalues_antitone hn
+      (Fin.le_def.mpr (Nat.zero_le _)))
     (by simp) (x := v)
 
 theorem orderedEig_zero_le_rayleigh (hN : 0 < N) (X : E →L[ℝ] E) {v : E} (hv : ‖v‖ = 1) :
@@ -220,11 +220,12 @@ theorem orderedEig_zero_le_rayleigh (hN : 0 < N) (X : E →L[ℝ] E) {v : E} (hv
 theorem orderedEig_last_le_of_rayleigh (hN : 0 < N) (X : E →L[ℝ] E) {c : ℝ}
     (hc : ∀ v : E, ‖v‖ = 1 → ⟪X v, v⟫_ℝ ≤ c) :
     orderedEig hn ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩ X ≤ c := by
-  set v := (isSymmetric_symmPart X).eigenvectorBasis hn ⟨0, hN⟩
-  have hv : ‖v‖ = 1 := ((isSymmetric_symmPart X).eigenvectorBasis hn).orthonormal.1 ⟨0, hN⟩
+  set v := (isSymmetric_selfAdjointPart X).eigenvectorBasis hn ⟨0, hN⟩
+  have hv : ‖v‖ = 1 := ((isSymmetric_selfAdjointPart X).eigenvectorBasis hn).orthonormal.1 ⟨0, hN⟩
   have hval : ⟪X v, v⟫_ℝ = orderedEig hn ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩ X := by
-    rw [← inner_symmPart_self X v, orderedEig_def, fin_last_rev hN,
-      apply_symmPart_eigenvectorBasis, real_inner_smul_left, real_inner_self_eq_norm_sq, hv]; ring
+    rw [← inner_selfAdjointPart_self X v, orderedEig_def, fin_last_rev hN,
+      apply_selfAdjointPart_eigenvectorBasis, real_inner_smul_left, real_inner_self_eq_norm_sq, hv]
+    ring
   rw [← hval]; exact hc v hv
 
 theorem orderedEig_zero_ge_of_rayleigh (hN : 0 < N) (X : E →L[ℝ] E) {c : ℝ}
@@ -255,7 +256,7 @@ theorem orderedEig_toEuclideanCLM {A : Matrix (Fin N) (Fin N) ℝ} (hA : A.IsHer
 /-- Closed-form nondecreasing spectrum of `a • id + (b - a) • symmRankOne e` for `‖e‖ = 1`. -/
 theorem orderedEig_rankOne {e : E} (he : ‖e‖ = 1) (a b : ℝ) (i : Fin N) :
     orderedEig hn i (a • ContinuousLinearMap.id ℝ E + (b - a) • symmRankOne e) =
-      if b ≤ a then (if i.1 = 0 then b else a) else (if i.1 + 1 = N then b else a) := by
+      if b ≤ a then (if i.val = 0 then b else a) else (if i.val + 1 = N then b else a) := by
   have hN : 0 < N := Nat.pos_of_ne_zero fun h0 ↦ zero_ne_one <| by
     have : Subsingleton E := Module.finrank_zero_iff.mp (hn.trans h0)
     rwa [Subsingleton.elim e 0, norm_zero] at he
@@ -267,13 +268,13 @@ theorem orderedEig_rankOne {e : E} (he : ‖e‖ = 1) (a b : ℝ) (i : Fin N) :
   set idx : Fin N := if b ≤ a then ⟨0, hN⟩ else ⟨N - 1, Nat.sub_lt hN zero_lt_one⟩
   set μ : Fin N → ℝ := fun j ↦ if j = idx then b else a
   have hμ : Monotone μ := fun j k hjk ↦ by
-    have := Fin.le_def.mp hjk; have := k.2; by_cases hba : b ≤ a
+    have := Fin.le_def.mp hjk; have := k.isLt; by_cases hba : b ≤ a
     · simp only [μ, idx, hba, ite_true, Fin.ext_iff]; split_ifs <;> first | rfl | exact hba | omega
     · simp only [μ, idx, hba, ite_false, Fin.ext_iff]
       split_ifs <;> first | rfl | exact le_of_not_ge hba | omega
   have horth : Orthonormal ℝ (({idx} : Set (Fin N)).domRestrict (fun _ : Fin N ↦ e)) :=
-    ⟨fun _ ↦ he, fun j k h ↦ (h (Subtype.ext ((Set.mem_singleton_iff.mp j.2).trans
-      (Set.mem_singleton_iff.mp k.2).symm))).elim⟩
+    ⟨fun _ ↦ he, fun j k h ↦ (h (Subtype.ext ((Set.mem_singleton_iff.mp j.property).trans
+      (Set.mem_singleton_iff.mp k.property).symm))).elim⟩
   obtain ⟨w, hw_idx⟩ := horth.exists_orthonormalBasis_extension_of_card_eq
     (by rw [hn, Fintype.card_fin])
   have hwe : w idx = e := hw_idx idx (Set.mem_singleton idx)
@@ -283,8 +284,8 @@ theorem orderedEig_rankOne {e : E} (he : ‖e‖ = 1) (a b : ℝ) (i : Fin N) :
     · simp [X, μ, hj, show ⟪e, w j⟫_ℝ = 0 by rw [← hwe]; exact w.orthonormal.2 (Ne.symm hj)]) i]
   by_cases hba : b ≤ a
   · simp [μ, idx, hba, Fin.ext_iff]
-  · have := i.2
-    simp only [μ, idx, hba, ite_false, Fin.ext_iff, show (i.1 = N - 1) ↔ (i.1 + 1 = N) by omega]
+  · have := i.isLt
+    simp only [μ, idx, hba, ite_false, Fin.ext_iff, show (i.val = N - 1) ↔ (i.val + 1 = N) by omega]
 
 theorem orderedEig_rankOne_eq_min (hN : 2 ≤ N) {e : E} (he : ‖e‖ = 1) (a b : ℝ) :
     orderedEig hn ⟨0, by omega⟩ (a • ContinuousLinearMap.id ℝ E + (b - a) • symmRankOne e) =
@@ -301,12 +302,12 @@ theorem orderedEig_rankOne_eq_max (hN : 2 ≤ N) {e : E} (he : ‖e‖ = 1) (a b
   · simp [hba, show N - 1 + 1 = N by omega, max_eq_right (le_of_not_ge hba)]
 
 theorem orderedEig_rankOne_eq_of_lt_of_lt {e : E} (he : ‖e‖ = 1) (a b : ℝ) {i : Fin N}
-    (hi0 : 0 < i.1) (hiN : i.1 + 1 < N) :
+    (hi0 : 0 < i.val) (hiN : i.val + 1 < N) :
     orderedEig hn i (a • ContinuousLinearMap.id ℝ E + (b - a) • symmRankOne e) = a := by
   rw [orderedEig_rankOne hn he a b]; split_ifs <;> first | rfl | omega
 
 theorem orderedEig_rankOne_le_of_lt {e : E} (he : ‖e‖ = 1) (a b : ℝ) {i : Fin N}
-    (hiN : i.1 + 1 < N) :
+    (hiN : i.val + 1 < N) :
     orderedEig hn i (a • ContinuousLinearMap.id ℝ E + (b - a) • symmRankOne e) ≤ a := by
   rw [orderedEig_rankOne hn he a b]; split_ifs with hba <;> first | exact hba | exact le_rfl | omega
 
@@ -342,17 +343,18 @@ theorem orderedEig_last_eq_of_eigenvector_ge_orth (hN : 0 < N) {X : E →L[ℝ] 
 
 /-! ### Section 3: Truncated Laplacians -/
 /-- Lower `k`-truncated Laplacian $\mathcal{P}_k^-(X) = \sum_{i < k} \lambda_i(X)$. -/
-def truncLaplaceMinus (k : ℕ) (X : E →L[ℝ] E) : ℝ := ∑ i : Fin N with i.1 < k, orderedEig hn i X
+def truncLaplaceMinus (k : ℕ) (X : E →L[ℝ] E) : ℝ := ∑ i : Fin N with i.val < k, orderedEig hn i X
 
 /-- Upper `k`-truncated Laplacian $\mathcal{P}_k^+(X) = \sum_{i \ge N - k} \lambda_i(X)$. -/
-def truncLaplacePlus (k : ℕ) (X : E →L[ℝ] E) : ℝ := ∑ i : Fin N with N - k ≤ i.1, orderedEig hn i X
+def truncLaplacePlus (k : ℕ) (X : E →L[ℝ] E) : ℝ :=
+    ∑ i : Fin N with N - k ≤ i.val, orderedEig hn i X
 
 theorem truncLaplaceMinus_def (k : ℕ) (X : E →L[ℝ] E) :
-    truncLaplaceMinus hn k X = ∑ i : Fin N with i.1 < k, orderedEig hn i X := by
+    truncLaplaceMinus hn k X = ∑ i : Fin N with i.val < k, orderedEig hn i X := by
   rw [truncLaplaceMinus]
 
 theorem truncLaplacePlus_def (k : ℕ) (X : E →L[ℝ] E) :
-    truncLaplacePlus hn k X = ∑ i : Fin N with N - k ≤ i.1, orderedEig hn i X := by
+    truncLaplacePlus hn k X = ∑ i : Fin N with N - k ≤ i.val, orderedEig hn i X := by
   rw [truncLaplacePlus]
 
 @[simp, grind =] theorem truncLaplaceMinus_zero (X : E →L[ℝ] E) : truncLaplaceMinus hn 0 X = 0 := by
@@ -394,24 +396,27 @@ theorem truncLaplaceMinus_le_truncLaplacePlus (k : ℕ) (X : E →L[ℝ] E) :
     truncLaplaceMinus hn k X ≤ truncLaplacePlus hn k X := by
   rw [truncLaplaceMinus_def, truncLaplacePlus_def]; by_cases hk : k ≤ N
   · have hbi : ∀ (d : ℕ) (hd : d ≤ N - k),
-        (∑ j : Fin N with d ≤ j.1 ∧ j.1 < d + k, orderedEig hn j X) =
-          ∑ i : Fin k, orderedEig hn ⟨i.1 + d, by have := i.2; omega⟩ X := fun d hd ↦
-      (Finset.sum_bij (fun (i : Fin k) _ ↦ (⟨i.1 + d, by have := i.2; omega⟩ : Fin N))
-        (fun i _ ↦ by simp only [Finset.mem_filter, Finset.mem_univ, true_and]; have := i.2; omega)
+        (∑ j : Fin N with d ≤ j.val ∧ j.val < d + k, orderedEig hn j X) =
+          ∑ i : Fin k, orderedEig hn ⟨i.val + d, by have := i.isLt; omega⟩ X := fun d hd ↦
+      (Finset.sum_bij (fun (i : Fin k) _ ↦ (⟨i.val + d, by have := i.isLt; omega⟩ : Fin N))
+        (fun i _ ↦ by
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          have := i.isLt
+          omega)
         (fun _ _ _ _ h ↦ Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
-        (fun j hj ↦ ⟨⟨j.1 - d, by simp at hj; omega⟩, Finset.mem_univ _,
+        (fun j hj ↦ ⟨⟨j.val - d, by simp at hj; omega⟩, Finset.mem_univ _,
           Fin.ext (by simp at hj; dsimp; omega)⟩) (fun _ _ ↦ rfl)).symm
-    rw [show (Finset.univ.filter fun i : Fin N ↦ i.1 < k) =
-        Finset.univ.filter fun i : Fin N ↦ 0 ≤ i.1 ∧ i.1 < 0 + k by ext; simp,
-      hbi 0 (Nat.zero_le _), show (Finset.univ.filter fun j : Fin N ↦ N - k ≤ j.1) =
-        Finset.univ.filter fun j : Fin N ↦ N - k ≤ j.1 ∧ j.1 < (N - k) + k by
+    rw [show (Finset.univ.filter fun i : Fin N ↦ i.val < k) =
+        Finset.univ.filter fun i : Fin N ↦ 0 ≤ i.val ∧ i.val < 0 + k by ext; simp,
+      hbi 0 (Nat.zero_le _), show (Finset.univ.filter fun j : Fin N ↦ N - k ≤ j.val) =
+        Finset.univ.filter fun j : Fin N ↦ N - k ≤ j.val ∧ j.val < (N - k) + k by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega, hbi (N - k) le_rfl]
     exact Finset.sum_le_sum fun _ _ ↦ orderedEig_monotone_index hn (by simp [Fin.le_def]) X
   · exact le_of_eq (Finset.sum_congr (by ext; simp; omega) fun _ _ ↦ rfl)
 
 theorem abs_truncLaplaceMinus_sub_le (k : ℕ) (X Y : E →L[ℝ] E) :
     |truncLaplaceMinus hn k X - truncLaplaceMinus hn k Y| ≤ (k : ℝ) * ‖X - Y‖ := by
-  have hcard : (Finset.univ.filter fun i : Fin N ↦ i.1 < k).card ≤ k :=
+  have hcard : (Finset.univ.filter fun i : Fin N ↦ i.val < k).card ≤ k :=
     (Finset.card_le_card_of_injOn Fin.val (fun i hi ↦ by
       simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at hi
       simpa using hi) (fun _ _ _ _ h ↦ Fin.ext h)).trans (Finset.card_range k).le

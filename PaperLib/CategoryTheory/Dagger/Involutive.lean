@@ -42,6 +42,11 @@ We establish:
   `CategoryTheory.DaggerCategory.instIsStrictInvolutive`,
   `CategoryTheory.IsStrictInvolutive.toDaggerCategory`,
   `CategoryTheory.DaggerCategory.equivStrictInvolutive`.
+
+## References
+
+* Robin Cockett, Durgesh Kumar, Priyaa Varshinee Srinivasan, *Unitary, Inner product, and Dagger
+  categories*, arXiv:2603.27614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -713,7 +718,7 @@ def equivStrictInvolutive (D : Type u) [instCat : Category.{v} D] :
           dagger_dagger := hdd }
       ⟨@DaggerCategory.toInvolutiveCategory D d',
         @DaggerCategory.instIsStrictInvolutive D d'⟩
-  invFun s := ⟨@IsStrictInvolutive.toDaggerCategory D instCat s.1 s.2, rfl⟩
+  invFun s := ⟨@IsStrictInvolutive.toDaggerCategory D instCat s.val s.property, rfl⟩
   left_inv
     | ⟨{ toCategory := _, dagger := dag, dagger_id := hid, dagger_comp := hcomp,
           dagger_dagger := hdd }, rfl⟩ =>
@@ -721,7 +726,7 @@ def equivStrictInvolutive (D : Type u) [instCat : Category.{v} D] :
         { toCategory := instCat, dagger := dag, dagger_id := hid, dagger_comp := hcomp,
           dagger_dagger := hdd })
   right_inv s :=
-    Subtype.ext (@IsStrictInvolutive.toInvolutiveCategory_toDaggerCategory D _ s.1 s.2)
+    Subtype.ext (@IsStrictInvolutive.toInvolutiveCategory_toDaggerCategory D _ s.val s.property)
 
 /-- The involutive category structures on `Dᵒᵖ` obtained via `InvolutiveCategory.instOpposite`
 and via `Opposite.instDaggerCategory` coincide. -/

@@ -62,32 +62,33 @@ variable {V : Type*}
 `S : Set V`: two vertices of `S` are adjacent iff their extended shortest-path distance in `G` is
 `2`. -/
 def halvedGraph (G : SimpleGraph V) (S : Set V) : SimpleGraph S where
-  Adj u v := G.edist u.1 v.1 = 2
+  Adj u v := G.edist u.val v.val = 2
   symm.symm _ _ h := by rwa [edist_comm]
   loopless := ⟨fun u h ↦ by simp at h⟩
 
 /-- Definitional unfolding of `SimpleGraph.halvedGraph` adjacency. -/
 theorem halvedGraph_def (G : SimpleGraph V) (S : Set V) :
-    (G.halvedGraph S).Adj = fun u v ↦ G.edist u.1 v.1 = 2 := rfl
+    (G.halvedGraph S).Adj = fun u v ↦ G.edist u.val v.val = 2 := rfl
 
 @[simp, grind =] theorem halvedGraph_adj (G : SimpleGraph V) (S : Set V) (u v : S) :
-    (G.halvedGraph S).Adj u v ↔ G.edist u.1 v.1 = 2 := Iff.rfl
+    (G.halvedGraph S).Adj u v ↔ G.edist u.val v.val = 2 := Iff.rfl
 
 /-- In a connected graph `G`, adjacency in `G.halvedGraph S` is equivalent to
 `G.dist u.1 v.1 = 2`. -/
 theorem halvedGraph_adj_iff_dist {G : SimpleGraph V} (hG : G.Connected) (S : Set V) (u v : S) :
-    (G.halvedGraph S).Adj u v ↔ G.dist u.1 v.1 = 2 := by
-  rw [halvedGraph_adj, ← (hG u.1 v.1).coe_dist_eq_edist]
+    (G.halvedGraph S).Adj u v ↔ G.dist u.val v.val = 2 := by
+  rw [halvedGraph_adj, ← (hG u.val v.val).coe_dist_eq_edist]
   exact_mod_cast Iff.rfl
 
 /-- Every walk in `G.halvedGraph S` from `u` to `v` satisfies `G.edist u.1 v.1 ≤ 2 * p.length`. -/
 theorem edist_le_two_mul_length_halvedGraph {G : SimpleGraph V} {S : Set V} {u v : S}
-    (p : (G.halvedGraph S).Walk u v) : G.edist u.1 v.1 ≤ (2 * p.length : ℕ) := by
+    (p : (G.halvedGraph S).Walk u v) : G.edist u.val v.val ≤ (2 * p.length : ℕ) := by
   induction p with
   | nil => simp
   | @cons x y z hxy q ih =>
-    have hxy' : G.edist x.1 y.1 = 2 := hxy
-    calc G.edist x.1 z.1 ≤ G.edist x.1 y.1 + G.edist y.1 z.1 := SimpleGraph.edist_triangle
+    have hxy' : G.edist x.val y.val = 2 := hxy
+    calc G.edist x.val z.val ≤ G.edist x.val y.val + G.edist y.val z.val :=
+        SimpleGraph.edist_triangle
       _ ≤ 2 + ((2 * q.length : ℕ) : ENat) := add_le_add hxy'.le ih
       _ = ((2 * (Walk.cons hxy q).length : ℕ) : ENat) := by
         simp only [Walk.length_cons, Nat.mul_add, Nat.mul_one, Nat.cast_add, Nat.cast_ofNat]
@@ -181,37 +182,38 @@ theorem connected_halvedGraph_bipartite {G : SimpleGraph V} (hG : G.Connected)
     (c : G.Coloring (Fin 2)) (b : Fin 2) (hnon : ∃ v : V, c v = b) :
     (G.halvedGraph {v : V | c v = b}).Connected := by
   refine @Connected.mk _ _ (fun u v ↦ ?_) (let ⟨v₀, hv₀⟩ := hnon; ⟨⟨v₀, hv₀⟩⟩)
-  obtain ⟨p, hp⟩ := (hG u.1 v.1).exists_walk_length_eq_dist
-  obtain ⟨d, hd⟩ := even_dist_of_coloring_eq hG c (u.2.trans v.2.symm)
-  have hgeo : G.edist u.1 v.1 = (p.length : ENat) := by
-    rw [hp, (hG u.1 v.1).coe_dist_eq_edist]
-  obtain ⟨q, -⟩ := exists_walk_halvedGraph_of_geodesic c b d u.2 v.2 p (by omega) hgeo
+  obtain ⟨p, hp⟩ := (hG u.val v.val).exists_walk_length_eq_dist
+  obtain ⟨d, hd⟩ := even_dist_of_coloring_eq hG c (u.property.trans v.property.symm)
+  have hgeo : G.edist u.val v.val = (p.length : ENat) := by
+    rw [hp, (hG u.val v.val).coe_dist_eq_edist]
+  obtain ⟨q, -⟩ := exists_walk_halvedGraph_of_geodesic c b d u.property v.property p (by omega) hgeo
   exact ⟨q⟩
 
 /-- Extended shortest-path distance in the halved graph on a color class of a connected
 $2$-colored graph: `(G.halvedGraph {v | c v = b}).edist u v = (G.dist u.1 v.1 / 2 : ℕ)`. -/
 theorem edist_halvedGraph_bipartite {G : SimpleGraph V} (hG : G.Connected)
     (c : G.Coloring (Fin 2)) (b : Fin 2) (u v : {v : V | c v = b}) :
-    (G.halvedGraph {v : V | c v = b}).edist u v = ((G.dist u.1 v.1 / 2 : ℕ) : ENat) := by
-  obtain ⟨p, hp⟩ := (hG u.1 v.1).exists_walk_length_eq_dist
-  obtain ⟨d, hd⟩ := even_dist_of_coloring_eq hG c (u.2.trans v.2.symm)
-  have hhalf : G.dist u.1 v.1 / 2 = d := by omega
+    (G.halvedGraph {v : V | c v = b}).edist u v = ((G.dist u.val v.val / 2 : ℕ) : ENat) := by
+  obtain ⟨p, hp⟩ := (hG u.val v.val).exists_walk_length_eq_dist
+  obtain ⟨d, hd⟩ := even_dist_of_coloring_eq hG c (u.property.trans v.property.symm)
+  have hhalf : G.dist u.val v.val / 2 = d := by omega
   rw [hhalf]
   refine le_antisymm ?_ (le_iInf fun q ↦ ?_)
-  · have hgeo : G.edist u.1 v.1 = (p.length : ENat) := by
-      rw [hp, (hG u.1 v.1).coe_dist_eq_edist]
-    obtain ⟨q, hq⟩ := exists_walk_halvedGraph_of_geodesic c b d u.2 v.2 p (by omega) hgeo
+  · have hgeo : G.edist u.val v.val = (p.length : ENat) := by
+      rw [hp, (hG u.val v.val).coe_dist_eq_edist]
+    obtain ⟨q, hq⟩ :=
+        exists_walk_halvedGraph_of_geodesic c b d u.property v.property p (by omega) hgeo
     exact (edist_le q).trans_eq (by simp [hq])
   · have hle := edist_le_two_mul_length_halvedGraph q
-    rw [← (hG u.1 v.1).coe_dist_eq_edist] at hle
-    have hle' : G.dist u.1 v.1 ≤ 2 * q.length := by exact_mod_cast hle
+    rw [← (hG u.val v.val).coe_dist_eq_edist] at hle
+    have hle' : G.dist u.val v.val ≤ 2 * q.length := by exact_mod_cast hle
     exact Nat.cast_le.mpr (by omega)
 
 /-- Exact shortest-path distance in the halved graph on a color class of a connected $2$-colored
 graph: `(G.halvedGraph {v | c v = b}).dist u v = G.dist u.1 v.1 / 2`. -/
 theorem dist_halvedGraph_bipartite {G : SimpleGraph V} (hG : G.Connected)
     (c : G.Coloring (Fin 2)) (b : Fin 2) (u v : {v : V | c v = b}) :
-    (G.halvedGraph {v : V | c v = b}).dist u v = G.dist u.1 v.1 / 2 := by
+    (G.halvedGraph {v : V | c v = b}).dist u v = G.dist u.val v.val / 2 := by
   rw [SimpleGraph.dist, edist_halvedGraph_bipartite hG c b u v, ENat.toNat_natCast]
 
 end GeneralHalvedGraph
@@ -250,22 +252,22 @@ private lemma hammingDist_add_two_mul_inter {ι : Type*} [Fintype ι] (u v : ι 
 their Hamming distance is `2`. -/
 def halvedCubeGraph (ι : Type*) [Fintype ι] :
     SimpleGraph {u : ι → Bool // Even (hammingDist u (fun _ ↦ false))} where
-  Adj u v := hammingDist u.1 v.1 = 2
+  Adj u v := hammingDist u.val v.val = 2
   symm.symm _ _ h := by rwa [hammingDist_comm]
   loopless := ⟨fun u h ↦ by simp at h⟩
 
 /-- Definitional unfolding of `SimpleGraph.halvedCubeGraph` adjacency. -/
 theorem halvedCubeGraph_def (ι : Type*) [Fintype ι] :
-    (halvedCubeGraph ι).Adj = fun u v ↦ hammingDist u.1 v.1 = 2 := rfl
+    (halvedCubeGraph ι).Adj = fun u v ↦ hammingDist u.val v.val = 2 := rfl
 
 @[simp, grind =] theorem halvedCubeGraph_adj {ι : Type*} [Fintype ι]
     (u v : {u : ι → Bool // Even (hammingDist u (fun _ ↦ false))}) :
-    (halvedCubeGraph ι).Adj u v ↔ hammingDist u.1 v.1 = 2 := Iff.rfl
+    (halvedCubeGraph ι).Adj u v ↔ hammingDist u.val v.val = 2 := Iff.rfl
 
 /-- Decidable adjacency for `SimpleGraph.halvedCubeGraph`. -/
 instance instDecidableRelHalvedCubeGraphAdj (ι : Type*) [Fintype ι] :
     DecidableRel (halvedCubeGraph ι).Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (hammingDist u.1 v.1 = 2))
+  fun u v ↦ inferInstanceAs (Decidable (hammingDist u.val v.val = 2))
 
 /-- The $n$-dimensional halved cube
 $\frac{1}{2} Q_n = \mathrm{halvedCubeGraph}(\mathrm{Fin}\ n)$. -/
@@ -278,7 +280,7 @@ theorem halvedCube_def (n : ℕ) : halvedCube n = halvedCubeGraph (Fin n) := rfl
 
 @[simp, grind =] theorem halvedCube_adj (n : ℕ)
     (u v : {u : Fin n → Bool // Even (hammingDist u (fun _ ↦ false))}) :
-    (halvedCube n).Adj u v ↔ hammingDist u.1 v.1 = 2 := Iff.rfl
+    (halvedCube n).Adj u v ↔ hammingDist u.val v.val = 2 := Iff.rfl
 
 /-- Canonical isomorphism identifying `halvedCubeGraph ι` with the general halved graph of
 `indexedHypercubeGraph ι` on its even-weight bipartition class. -/
@@ -299,11 +301,11 @@ def halvedCubeGraphIsoHalvedGraph (ι : Type*) [Fintype ι] :
 /-- Any two vertices of `halvedCubeGraph ι` lie at even Hamming distance. -/
 theorem even_hammingDist_halvedCubeGraph {ι : Type*} [Fintype ι]
     (u v : {u : ι → Bool // Even (hammingDist u (fun _ ↦ false))}) :
-    Even (hammingDist u.1 v.1) := by
-  have h := hammingDist_add_two_mul_inter u.1 v.1
-  obtain ⟨a, ha⟩ := u.2
-  obtain ⟨b, hb⟩ := v.2
-  refine ⟨a + b - (Finset.univ.filter fun i ↦ u.1 i = true ∧ v.1 i = true).card, ?_⟩
+    Even (hammingDist u.val v.val) := by
+  have h := hammingDist_add_two_mul_inter u.val v.val
+  obtain ⟨a, ha⟩ := u.property
+  obtain ⟨b, hb⟩ := v.property
+  refine ⟨a + b - (Finset.univ.filter fun i ↦ u.val i = true ∧ v.val i = true).card, ?_⟩
   omega
 
 private def indexedHypercubeParityColoring (ι : Type*) [Fintype ι] :
@@ -347,42 +349,42 @@ theorem connected_halvedCube (n : ℕ) : (halvedCube n).Connected :=
 `(halvedCubeGraph ι).edist u v = (hammingDist u.1 v.1 / 2 : ℕ)`. -/
 @[simp] theorem edist_halvedCubeGraph {ι : Type*} [Fintype ι]
     (u v : {u : ι → Bool // Even (hammingDist u (fun _ ↦ false))}) :
-    (halvedCubeGraph ι).edist u v = ((hammingDist u.1 v.1 / 2 : ℕ) : ENat) := by
+    (halvedCubeGraph ι).edist u v = ((hammingDist u.val v.val / 2 : ℕ) : ENat) := by
   let e : halvedCubeGraph ι ≃g
       (indexedHypercubeGraph ι).halvedGraph
         {u : ι → Bool | indexedHypercubeParityColoring ι u = 0} :=
     { toEquiv :=
-        { toFun := fun w ↦ ⟨w.1, (mem_even_weight_iff_coloring_zero w.1).mp w.2⟩
-          invFun := fun w ↦ ⟨w.1, (mem_even_weight_iff_coloring_zero w.1).mpr w.2⟩
+        { toFun := fun w ↦ ⟨w.val, (mem_even_weight_iff_coloring_zero w.val).mp w.property⟩
+          invFun := fun w ↦ ⟨w.val, (mem_even_weight_iff_coloring_zero w.val).mpr w.property⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       map_rel_iff' := fun {a b} ↦ by
         rw [halvedGraph_adj, halvedCubeGraph_adj]
-        have hed : (indexedHypercubeGraph ι).edist a.1 b.1 = (hammingDist a.1 b.1 : ENat) :=
-          edist_hammingGraph a.1 b.1
-        change (indexedHypercubeGraph ι).edist a.1 b.1 = 2 ↔ hammingDist a.1 b.1 = 2
+        have hed : (indexedHypercubeGraph ι).edist a.val b.val = (hammingDist a.val b.val : ENat) :=
+          edist_hammingGraph a.val b.val
+        change (indexedHypercubeGraph ι).edist a.val b.val = 2 ↔ hammingDist a.val b.val = 2
         rw [hed]
         exact_mod_cast Iff.rfl }
   have hconnH : (indexedHypercubeGraph ι).Connected := connected_hammingGraph
-  have hdist : (indexedHypercubeGraph ι).dist u.1 v.1 = hammingDist u.1 v.1 :=
-    dist_hammingGraph u.1 v.1
+  have hdist : (indexedHypercubeGraph ι).dist u.val v.val = hammingDist u.val v.val :=
+    dist_hammingGraph u.val v.val
   rw [← e.edist_eq,
     edist_halvedGraph_bipartite hconnH (indexedHypercubeParityColoring ι) 0 (e u) (e v)]
-  change (((indexedHypercubeGraph ι).dist u.1 v.1 / 2 : ℕ) : ENat) = _
+  change (((indexedHypercubeGraph ι).dist u.val v.val / 2 : ℕ) : ENat) = _
   rw [hdist]
 
 /-- Shortest-path distance in `halvedCubeGraph ι`:
 `(halvedCubeGraph ι).dist u v = hammingDist u.1 v.1 / 2`. -/
 @[simp] theorem dist_halvedCubeGraph {ι : Type*} [Fintype ι]
     (u v : {u : ι → Bool // Even (hammingDist u (fun _ ↦ false))}) :
-    (halvedCubeGraph ι).dist u v = hammingDist u.1 v.1 / 2 := by
+    (halvedCubeGraph ι).dist u v = hammingDist u.val v.val / 2 := by
   simp [SimpleGraph.dist]
 
 /-- Shortest-path distance in `halvedCube n`:
 `(halvedCube n).dist u v = hammingDist u.1 v.1 / 2`. -/
 @[simp] theorem dist_halvedCube (n : ℕ)
     (u v : {u : Fin n → Bool // Even (hammingDist u (fun _ ↦ false))}) :
-    (halvedCube n).dist u v = hammingDist u.1 v.1 / 2 :=
+    (halvedCube n).dist u v = hammingDist u.val v.val / 2 :=
   dist_halvedCubeGraph u v
 
 end HalvedCube
@@ -393,74 +395,76 @@ section Witnesses
 
 /-- At `n = 2`, the halved $2$-cube `halvedCube 2` is isomorphic to $K_2$. -/
 def halvedCubeTwoIsoTop : halvedCube 2 ≃g (⊤ : SimpleGraph (Fin 2)) where
-  toFun u := if u.1 0 then 1 else 0
+  toFun u := if u.val 0 then 1 else 0
   invFun p := ⟨fun _ ↦ decide (p = 1), by fin_cases p <;> decide⟩
   left_inv u := by
     apply Subtype.ext
-    have hu : u.1 = ![u.1 0, u.1 1] := funext fun i ↦ by fin_cases i <;> rfl
-    have hev := u.2; rw [hu] at hev
-    have h01 : (u.1 0 = false ∧ u.1 1 = false) ∨ (u.1 0 = true ∧ u.1 1 = true) := by
-      revert hev; cases u.1 0 <;> cases u.1 1 <;> decide
+    have hu : u.val = ![u.val 0, u.val 1] := funext fun i ↦ by fin_cases i <;> rfl
+    have hev := u.property; rw [hu] at hev
+    have h01 : (u.val 0 = false ∧ u.val 1 = false) ∨ (u.val 0 = true ∧ u.val 1 = true) := by
+      revert hev; cases u.val 0 <;> cases u.val 1 <;> decide
     funext i
     fin_cases i <;> rcases h01 with ⟨h0, h1⟩ | ⟨h0, h1⟩ <;> simp [h0, h1]
   right_inv p := by fin_cases p <;> rfl
   map_rel_iff' {u v} := by
-    change (if u.1 0 then (1 : Fin 2) else 0) ≠ (if v.1 0 then 1 else 0) ↔ hammingDist u.1 v.1 = 2
-    have hu : u.1 = ![u.1 0, u.1 1] := funext fun i ↦ by fin_cases i <;> rfl
-    have hv : v.1 = ![v.1 0, v.1 1] := funext fun i ↦ by fin_cases i <;> rfl
-    have heu := u.2; have hev := v.2; rw [hu] at heu; rw [hv] at hev
-    have h01 : (u.1 0 = false ∧ u.1 1 = false) ∨ (u.1 0 = true ∧ u.1 1 = true) := by
-      revert heu; cases u.1 0 <;> cases u.1 1 <;> decide
-    have g01 : (v.1 0 = false ∧ v.1 1 = false) ∨ (v.1 0 = true ∧ v.1 1 = true) := by
-      revert hev; cases v.1 0 <;> cases v.1 1 <;> decide
+    change (if u.val 0 then (1 : Fin 2) else 0) ≠ (if v.val 0 then 1 else 0) ↔
+        hammingDist u.val v.val = 2
+    have hu : u.val = ![u.val 0, u.val 1] := funext fun i ↦ by fin_cases i <;> rfl
+    have hv : v.val = ![v.val 0, v.val 1] := funext fun i ↦ by fin_cases i <;> rfl
+    have heu := u.property; have hev := v.property; rw [hu] at heu; rw [hv] at hev
+    have h01 : (u.val 0 = false ∧ u.val 1 = false) ∨ (u.val 0 = true ∧ u.val 1 = true) := by
+      revert heu; cases u.val 0 <;> cases u.val 1 <;> decide
+    have g01 : (v.val 0 = false ∧ v.val 1 = false) ∨ (v.val 0 = true ∧ v.val 1 = true) := by
+      revert hev; cases v.val 0 <;> cases v.val 1 <;> decide
     rw [hu, hv]
     rcases h01 with ⟨h0, h1⟩ | ⟨h0, h1⟩ <;> rcases g01 with ⟨g0, g1⟩ | ⟨g0, g1⟩ <;>
       rw [h0, h1, g0, g1] <;> decide
 
 /-- At `n = 3`, the halved $3$-cube `halvedCube 3` is isomorphic to the complete graph $K_4$. -/
 def halvedCubeThreeIsoTop : halvedCube 3 ≃g (⊤ : SimpleGraph (Fin 4)) where
-  toFun u := ⟨(if u.1 0 then 2 else 0) + (if u.1 1 then 1 else 0), by split_ifs <;> omega⟩
+  toFun u := ⟨(if u.val 0 then 2 else 0) + (if u.val 1 then 1 else 0), by split_ifs <;> omega⟩
   invFun p :=
     ⟨![decide (2 ≤ p.val), decide (p.val % 2 = 1),
         xor (decide (2 ≤ p.val)) (decide (p.val % 2 = 1))], by
       fin_cases p <;> decide⟩
   left_inv u := by
     apply Subtype.ext
-    have hu : u.1 = ![u.1 0, u.1 1, u.1 2] := funext fun i ↦ by fin_cases i <;> rfl
-    have hev := u.2; rw [hu] at hev
-    have h012 : (u.1 0 = false ∧ u.1 1 = false ∧ u.1 2 = false) ∨
-        (u.1 0 = false ∧ u.1 1 = true ∧ u.1 2 = true) ∨
-        (u.1 0 = true ∧ u.1 1 = false ∧ u.1 2 = true) ∨
-        (u.1 0 = true ∧ u.1 1 = true ∧ u.1 2 = false) := by
-      revert hev; cases u.1 0 <;> cases u.1 1 <;> cases u.1 2 <;> decide
+    have hu : u.val = ![u.val 0, u.val 1, u.val 2] := funext fun i ↦ by fin_cases i <;> rfl
+    have hev := u.property; rw [hu] at hev
+    have h012 : (u.val 0 = false ∧ u.val 1 = false ∧ u.val 2 = false) ∨
+        (u.val 0 = false ∧ u.val 1 = true ∧ u.val 2 = true) ∨
+        (u.val 0 = true ∧ u.val 1 = false ∧ u.val 2 = true) ∨
+        (u.val 0 = true ∧ u.val 1 = true ∧ u.val 2 = false) := by
+      revert hev; cases u.val 0 <;> cases u.val 1 <;> cases u.val 2 <;> decide
     funext i
     fin_cases i <;>
       rcases h012 with ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ <;>
       simp [h0, h1, h2]
   right_inv p := by fin_cases p <;> rfl
   map_rel_iff' {u v} := by
-    change (⟨(if u.1 0 then 2 else 0) + (if u.1 1 then 1 else 0), _⟩ : Fin 4) ≠
-        ⟨(if v.1 0 then 2 else 0) + (if v.1 1 then 1 else 0), _⟩ ↔
-      hammingDist u.1 v.1 = 2
-    have hbij : (⟨(if u.1 0 then 2 else 0) + (if u.1 1 then 1 else 0),
+    change (⟨(if u.val 0 then 2 else 0) + (if u.val 1 then 1 else 0), _⟩ : Fin 4) ≠
+        ⟨(if v.val 0 then 2 else 0) + (if v.val 1 then 1 else 0), _⟩ ↔
+      hammingDist u.val v.val = 2
+    have hbij : (⟨(if u.val 0 then 2 else 0) + (if u.val 1 then 1 else 0),
         by split_ifs <;> omega⟩ : Fin 4) =
-        ⟨(if v.1 0 then 2 else 0) + (if v.1 1 then 1 else 0), by split_ifs <;> omega⟩ ↔ u = v := by
+        ⟨(if v.val 0 then 2 else 0) + (if v.val 1 then 1 else 0), by split_ifs <;> omega⟩ ↔
+            u = v := by
       constructor
       · intro h
         apply Subtype.ext
-        have hu : u.1 = ![u.1 0, u.1 1, u.1 2] := funext fun i ↦ by fin_cases i <;> rfl
-        have hv : v.1 = ![v.1 0, v.1 1, v.1 2] := funext fun i ↦ by fin_cases i <;> rfl
-        have heu := u.2; have hev := v.2; rw [hu] at heu; rw [hv] at hev
-        have h012 : (u.1 0 = false ∧ u.1 1 = false ∧ u.1 2 = false) ∨
-            (u.1 0 = false ∧ u.1 1 = true ∧ u.1 2 = true) ∨
-            (u.1 0 = true ∧ u.1 1 = false ∧ u.1 2 = true) ∨
-            (u.1 0 = true ∧ u.1 1 = true ∧ u.1 2 = false) := by
-          revert heu; cases u.1 0 <;> cases u.1 1 <;> cases u.1 2 <;> decide
-        have g012 : (v.1 0 = false ∧ v.1 1 = false ∧ v.1 2 = false) ∨
-            (v.1 0 = false ∧ v.1 1 = true ∧ v.1 2 = true) ∨
-            (v.1 0 = true ∧ v.1 1 = false ∧ v.1 2 = true) ∨
-            (v.1 0 = true ∧ v.1 1 = true ∧ v.1 2 = false) := by
-          revert hev; cases v.1 0 <;> cases v.1 1 <;> cases v.1 2 <;> decide
+        have hu : u.val = ![u.val 0, u.val 1, u.val 2] := funext fun i ↦ by fin_cases i <;> rfl
+        have hv : v.val = ![v.val 0, v.val 1, v.val 2] := funext fun i ↦ by fin_cases i <;> rfl
+        have heu := u.property; have hev := v.property; rw [hu] at heu; rw [hv] at hev
+        have h012 : (u.val 0 = false ∧ u.val 1 = false ∧ u.val 2 = false) ∨
+            (u.val 0 = false ∧ u.val 1 = true ∧ u.val 2 = true) ∨
+            (u.val 0 = true ∧ u.val 1 = false ∧ u.val 2 = true) ∨
+            (u.val 0 = true ∧ u.val 1 = true ∧ u.val 2 = false) := by
+          revert heu; cases u.val 0 <;> cases u.val 1 <;> cases u.val 2 <;> decide
+        have g012 : (v.val 0 = false ∧ v.val 1 = false ∧ v.val 2 = false) ∨
+            (v.val 0 = false ∧ v.val 1 = true ∧ v.val 2 = true) ∨
+            (v.val 0 = true ∧ v.val 1 = false ∧ v.val 2 = true) ∨
+            (v.val 0 = true ∧ v.val 1 = true ∧ v.val 2 = false) := by
+          revert hev; cases v.val 0 <;> cases v.val 1 <;> cases v.val 2 <;> decide
         have hval := congrArg Fin.val h; dsimp at hval
         funext i
         fin_cases i <;>
@@ -471,10 +475,10 @@ def halvedCubeThreeIsoTop : halvedCube 3 ≃g (⊤ : SimpleGraph (Fin 4)) where
     rw [ne_eq, hbij]
     refine ⟨fun hne ↦ ?_, fun hd heq ↦ by subst heq; simp at hd⟩
     obtain ⟨d, hd⟩ := even_hammingDist_halvedCubeGraph u v
-    have hpos : 0 < hammingDist u.1 v.1 :=
+    have hpos : 0 < hammingDist u.val v.val :=
       hammingDist_pos.mpr fun heq ↦ hne (Subtype.ext heq)
-    have hle : hammingDist u.1 v.1 ≤ 3 :=
-      (hammingDist_le_card_fintype (x := u.1) (y := v.1)).trans_eq (Fintype.card_fin 3)
+    have hle : hammingDist u.val v.val ≤ 3 :=
+      (hammingDist_le_card_fintype (x := u.val) (y := v.val)).trans_eq (Fintype.card_fin 3)
     omega
 
 /-- Non-adjacency witness in `halvedCube 4`: the all-`false` and all-`true` words are distinct

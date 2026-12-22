@@ -62,6 +62,11 @@ complex unit ball `Metric.ball (0 : E) 1` and on `EuclideanSpace ℂ (Fin n)`:
   `Complex.unitSphereMeasure_rpow_sq_mul_le_rpow`.
 * `Complex.weightedBergman_reproducing`.
 * `Complex.norm_fderiv_le_of_uniform_bound_on_ball`, `Complex.montel_unitBall`.
+
+## References
+
+* Hongxin Chen, Xuejun Zhang, *Composition Operators on $\bf H^{p,q,s}(B_{n})$ of $\bf
+  \mathbb{C}^{n}$*, arXiv:2505.08661 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -190,7 +195,7 @@ private lemma integral_unitSphereMeasure_smul_eq_integral_circleAverage
   have hΦ_cont : ContinuousOn Φ (Icc (0 : ℝ) (2 * Real.pi) ×ˢ univ) := by
     have hmap : Continuous (fun p : ℝ × S ↦
         (circleMap 0 r p.1) • (p.2 : EuclideanSpace ℂ (Fin n))) :=
-      (continuous_circleMap 0 r).fst'.smul continuous_subtype_val.snd'
+      (continuous_circleMap 0 r).fst'.smul continuous_subtypeVal.snd'
     refine hg.comp hmap.continuousOn fun p _ ↦ sphere_smul_mem_closedBall ?_ p.2
     rw [mem_closedBall_zero_iff, norm_circleMap_zero, abs_of_nonneg hr0]
   have hΦ_int : Integrable Φ (μ.prod (unitSphereMeasure n)) := by
@@ -402,8 +407,8 @@ private lemma circleAverage_norm_rpow_mono_pos_of_ne_zero {f : ℂ → ℂ}
     have hf_U_an : AnalyticOnNhd ℂ f U := hf_an.mono hU_sub
     have h₁f : MeromorphicOn f U := hf_U_an.meromorphicOn
     have h₂f : ∀ u : U, meromorphicOrderAt f u ≠ ⊤ := fun u ↦ by
-      rw [(hf_U_an u.1 u.2).meromorphicOrderAt_eq]
-      obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp (hord_ne_top u.1 (hU_sub u.2))
+      rw [(hf_U_an u.val u.property).meromorphicOrderAt_eq]
+      obtain ⟨m, hm⟩ := WithTop.ne_top_iff_exists.mp (hord_ne_top u.val (hU_sub u.property))
       rw [← hm]
       change ((m : ℤ) : WithTop ℤ) ≠ ⊤
       exact WithTop.coe_ne_top
@@ -769,7 +774,7 @@ theorem norm_eval_rpow_le_integral_unitSphereMeasure_rpow {n : ℕ} [NeZero n]
             ∂(unitSphereMeasure n) := by
           refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
           have hξ : ‖(ξ : EuclideanSpace ℂ (Fin n))‖ ≤ 1 :=
-            (mem_sphere_zero_iff_norm.mp ξ.2).le
+            (mem_sphere_zero_iff_norm.mp ξ.property).le
           have hq_ne : 1 - ⟪a, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ ≠ 0 :=
             Complex.slitPlane_ne_zero (one_sub_inner_mem_slitPlane ha_norm hξ)
           have hq_pos : 0 < ‖1 - ⟪a, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖ :=
@@ -792,7 +797,7 @@ theorem norm_eval_rpow_le_integral_unitSphereMeasure_rpow {n : ℕ} [NeZero n]
           ‖H (ballAutomorphism a (ξ : EuclideanSpace ℂ (Fin n)))‖ ^ p ∂(unitSphereMeasure n) =
         ∫ ξ, g (ballAutomorphism a (ξ : EuclideanSpace ℂ (Fin n))) ∂(unitSphereMeasure n) := by
     refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
-    have hξ : ‖(ξ : EuclideanSpace ℂ (Fin n))‖ ≤ 1 := (mem_sphere_zero_iff_norm.mp ξ.2).le
+    have hξ : ‖(ξ : EuclideanSpace ℂ (Fin n))‖ ≤ 1 := (mem_sphere_zero_iff_norm.mp ξ.property).le
     have hden_ne : 1 - ⟪a, (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ ≠ 0 :=
       Complex.slitPlane_ne_zero (one_sub_inner_mem_slitPlane ha_norm hξ)
     have hnorm_sq : ‖1 - ⟪a, ballAutomorphism a (ξ : EuclideanSpace ℂ (Fin n))⟫_ℂ‖ ^ 2 =
@@ -814,7 +819,7 @@ theorem norm_eval_rpow_le_integral_unitSphereMeasure_rpow {n : ℕ} [NeZero n]
           ∂(unitSphereMeasure n) =
         ∫ η, ‖H (η : EuclideanSpace ℂ (Fin n))‖ ^ p ∂(unitSphereMeasure n) := by
     refine integral_congr_ae (ae_of_all _ fun η ↦ ?_)
-    have hη : ‖(η : EuclideanSpace ℂ (Fin n))‖ ≤ 1 := (mem_sphere_zero_iff_norm.mp η.2).le
+    have hη : ‖(η : EuclideanSpace ℂ (Fin n))‖ ≤ 1 := (mem_sphere_zero_iff_norm.mp η.property).le
     have hP_pos : 0 < P (η : EuclideanSpace ℂ (Fin n)) := pow_pos (div_pos h1a_pos (pow_pos
       (norm_pos_iff.mpr (Complex.slitPlane_ne_zero
         (one_sub_inner_mem_slitPlane ha_norm hη))) 2)) n
@@ -947,7 +952,7 @@ theorem unitSphereMeasure_rpow_sq_mul_le_rpow {n : ℕ} [NeZero n]
   have hint_fn : ∀ r : ℝ, 0 < r → Continuous (fun ζ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦
       ‖h ((ρ ^ 2) • (ζ : EuclideanSpace ℂ (Fin n)))‖ ^ r) := fun r hr ↦
     ((hh.continuousOn.mono (closedBall_subset_ball (show ρ ^ 2 < 1 by nlinarith))).comp_continuous
-      (continuous_subtype_val.const_smul (ρ ^ 2)) fun ζ ↦ by
+      (continuous_subtypeVal.const_smul (ρ ^ 2)) fun ζ ↦ by
         rw [mem_closedBall_zero_iff, Pi.smul_apply, norm_smul, norm_eq_of_mem_sphere ζ, mul_one,
           Real.norm_of_nonneg (sq_nonneg ρ)]).norm.rpow_const fun _ ↦ Or.inr hr.le
   have hint_p : Integrable (fun ζ : sphere (0 : EuclideanSpace ℂ (Fin n)) 1 ↦

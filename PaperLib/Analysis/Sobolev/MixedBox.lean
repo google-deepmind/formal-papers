@@ -45,6 +45,12 @@ open boxes `PeriodicBox.boxDomain`, coordinatewise mixed partial derivatives of 
   `MixedBox.mixedH2NormSq`, `MixedBox.mixedH2NormSq_nonneg`.
 * `MixedBox.isH2OrthonormalOn_unitAffinePair`, `MixedBox.exists_isH2OrthonormalOn_fin_two`,
   `MixedBox.exists_not_isH2OrthonormalOn_fin_two`.
+
+## References
+
+* Mathias Oster, Leon Sallandt, Reinhold Schneider, *Approximating Optimal feedback Controllers
+  of Finite Horizon Control Problems Using Hierarchical Tensor Formats*, arXiv:2104.06108 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,9 +191,9 @@ theorem univariateIterDeriv_def (k : Fin 3) (f : ℝ → ℝ) :
 
 /-- Composition of `MixedBox.univariateIterDeriv` of orders `b ∈ {0, 1}` and `e ≤ 1` adds
 their orders. -/
-theorem univariateIterDeriv_comp_of_le_one (b : Fin 2) {e : Fin 3} (he : e.1 ≤ 1) (f : ℝ → ℝ) :
-    univariateIterDeriv ⟨b.1, by omega⟩ (univariateIterDeriv e f) =
-      univariateIterDeriv ⟨b.1 + e.1, by omega⟩ f := by
+theorem univariateIterDeriv_comp_of_le_one (b : Fin 2) {e : Fin 3} (he : e.val ≤ 1) (f : ℝ → ℝ) :
+    univariateIterDeriv ⟨b.val, by omega⟩ (univariateIterDeriv e f) =
+      univariateIterDeriv ⟨b.val + e.val, by omega⟩ f := by
   rcases b with ⟨bv, hbv⟩; rcases e with ⟨ev, hev⟩
   interval_cases bv <;> interval_cases ev <;> rfl
 
@@ -196,14 +202,14 @@ private lemma contDiff_one_deriv_of_contDiff_two {f : ℝ → ℝ} (hf : ContDif
 
 /-- Continuity of `MixedBox.univariateIterDeriv k f` whenever `f ∈ C^k(ℝ)`. -/
 theorem continuous_univariateIterDeriv (k : Fin 3) {f : ℝ → ℝ}
-    (hf : ContDiff ℝ (k.1 : ℕ) f) : Continuous (univariateIterDeriv k f) := by
+    (hf : ContDiff ℝ (k.val : ℕ) f) : Continuous (univariateIterDeriv k f) := by
   rcases k with ⟨v, hv⟩; interval_cases v
   · exact hf.continuous
   · exact (show ContDiff ℝ 1 f by simpa using hf).continuous_deriv_one
   · exact (contDiff_one_deriv_of_contDiff_two (by simpa using hf)).continuous_deriv_one
 
 private lemma univariateIterDeriv_sum_const_mul {ι : Type*} [Fintype ι] (k : Fin 3)
-    (c : ι → ℝ) (f : ι → ℝ → ℝ) (hf : ∀ m, k.1 = 0 ∨ ContDiff ℝ (k.1 : ℕ) (f m)) (z : ℝ) :
+    (c : ι → ℝ) (f : ι → ℝ → ℝ) (hf : ∀ m, k.val = 0 ∨ ContDiff ℝ (k.val : ℕ) (f m)) (z : ℝ) :
     univariateIterDeriv k (fun t ↦ ∑ m : ι, c m * f m t) z =
       ∑ m : ι, c m * univariateIterDeriv k (f m) z := by
   rcases k with ⟨v, hv⟩; interval_cases v
@@ -458,35 +464,35 @@ theorem mixedPartial_def {d : ℕ} (α : Fin d → Fin 3) (v : (Fin d → ℝ) �
 derivative along coordinate `k`. -/
 theorem mixedPartial_single_one {d : ℕ} (k : Fin d) (v : (Fin d → ℝ) → ℝ) (x : Fin d → ℝ) :
     mixedPartial (Pi.single k 1) v x = deriv (fun t ↦ v (Function.update x k t)) (x k) := by
-  have hle : ∀ (m : ℕ) (hm : m ≤ k.1),
-      mixedPartialAux m (hm.trans k.2.le) (Pi.single k 1) v = v := fun m hm ↦ by
+  have hle : ∀ (m : ℕ) (hm : m ≤ k.val),
+      mixedPartialAux m (hm.trans k.isLt.le) (Pi.single k 1) v = v := fun m hm ↦ by
     induction m with
     | zero => rfl
     | succ m ih =>
       ext y
-      have hne : (⟨m, (Nat.lt_of_succ_le hm).trans k.2⟩ : Fin d) ≠ k := fun h ↦ by
-        have hv : m = k.1 := congr_arg Fin.val h; omega
+      have hne : (⟨m, (Nat.lt_of_succ_le hm).trans k.isLt⟩ : Fin d) ≠ k := fun h ↦ by
+        have hv : m = k.val := congr_arg Fin.val h; omega
       simp [mixedPartialAux_succ, Pi.single_eq_of_ne hne, ih (Nat.le_of_succ_le hm)]
-  have hgt : ∀ (m : ℕ) (hkm : k.1 < m) (hm : m ≤ d) (y : Fin d → ℝ),
+  have hgt : ∀ (m : ℕ) (hkm : k.val < m) (hm : m ≤ d) (y : Fin d → ℝ),
       mixedPartialAux m hm (Pi.single k 1) v y =
         deriv (fun t ↦ v (Function.update y k t)) (y k) := fun m hkm hm ↦ by
     induction m with
     | zero => omega
     | succ m ih =>
       intro y; rcases Nat.eq_or_lt_of_le (Nat.le_of_lt_succ hkm) with rfl | hlt
-      · simp [mixedPartialAux_succ, hle k.1 le_rfl]
+      · simp [mixedPartialAux_succ, hle k.val le_rfl]
       · have hne : (⟨m, hm⟩ : Fin d) ≠ k := fun h ↦ by
-          have hv : m = k.1 := congr_arg Fin.val h; omega
+          have hv : m = k.val := congr_arg Fin.val h; omega
         simp [mixedPartialAux_succ, Pi.single_eq_of_ne hne, ih hlt (Nat.le_of_succ_le hm)]
-  exact hgt d k.2 le_rfl x
+  exact hgt d k.isLt le_rfl x
 
 private lemma mixedPartialAux_sum_mul_prod_of_contDiff {d : ℕ} {ι : Type*} [Fintype ι]
     (α : Fin d → Fin 3) (c : ι → ℝ) (g : ι → Fin d → ℝ → ℝ)
-    (hg : ∀ (m : ι) (p : Fin d), (α p).1 = 0 ∨ ContDiff ℝ ((α p).1 : ℕ) (g m p))
+    (hg : ∀ (m : ι) (p : Fin d), (α p).val = 0 ∨ ContDiff ℝ ((α p).val : ℕ) (g m p))
     (k : ℕ) (hk : k ≤ d) (x : Fin d → ℝ) :
     mixedPartialAux k hk α (fun y ↦ ∑ m : ι, c m * ∏ p : Fin d, g m p (y p)) x =
       ∑ m : ι, c m * ∏ p : Fin d,
-        if p.1 < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p) := by
+        if p.val < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p) := by
   induction k generalizing x with
   | zero => simp
   | succ k ih =>
@@ -495,17 +501,17 @@ private lemma mixedPartialAux_sum_mul_prod_of_contDiff {d : ℕ} {ι : Type*} [F
     have hfun : (fun t ↦ mixedPartialAux k (Nat.le_of_succ_le hk) α
           (fun y ↦ ∑ m : ι, c m * ∏ p : Fin d, g m p (y p)) (Function.update x p₀ t)) =
         fun t ↦ ∑ m : ι, (c m * ∏ p ∈ Finset.univ.erase p₀,
-          (if p.1 < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p))) *
+          (if p.val < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p))) *
             g m p₀ t := by
       ext t; rw [ih (Nat.le_of_succ_le hk) (Function.update x p₀ t)]
       refine Finset.sum_congr rfl fun m _ ↦ ?_
       rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ p₀)]
       simp only [p₀, Nat.lt_irrefl k, ↓reduceIte, Function.update_self]
       have herase : ∏ p ∈ Finset.univ.erase p₀,
-          (if p.1 < k then univariateIterDeriv (α p) (g m p) (Function.update x p₀ t p)
+          (if p.val < k then univariateIterDeriv (α p) (g m p) (Function.update x p₀ t p)
            else g m p (Function.update x p₀ t p)) =
           ∏ p ∈ Finset.univ.erase p₀,
-            (if p.1 < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p)) :=
+            (if p.val < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p)) :=
         Finset.prod_congr rfl fun p hp ↦ by
           rw [Function.update_of_ne (Finset.ne_of_mem_erase hp)]
       rw [herase]; ring
@@ -514,12 +520,12 @@ private lemma mixedPartialAux_sum_mul_prod_of_contDiff {d : ℕ} {ι : Type*} [F
     symm; rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ p₀)]
     simp only [p₀, Nat.lt_succ_self k, ↓reduceIte]
     have herase : ∏ p ∈ Finset.univ.erase p₀,
-        (if p.1 < k + 1 then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p)) =
+        (if p.val < k + 1 then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p)) =
         ∏ p ∈ Finset.univ.erase p₀,
-          (if p.1 < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p)) :=
+          (if p.val < k then univariateIterDeriv (α p) (g m p) (x p) else g m p (x p)) :=
       Finset.prod_congr rfl fun p hp ↦ by
-        have hne : p.1 ≠ k := fun h ↦ (Finset.ne_of_mem_erase hp) (Fin.ext h)
-        simp only [show (p.1 < k + 1) ↔ (p.1 < k) from ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩]
+        have hne : p.val ≠ k := fun h ↦ (Finset.ne_of_mem_erase hp) (Fin.ext h)
+        simp only [show (p.val < k + 1) ↔ (p.val < k) from ⟨fun _ ↦ by omega, fun _ ↦ by omega⟩]
     rw [herase]; ring
 
 /-- **Linearity and separable product factorization of `MixedBox.mixedPartial`** for finite
@@ -530,13 +536,13 @@ theorem mixedPartial_sum_mul_prod {d : ℕ} {ι : Type*} [Fintype ι] (α : Fin 
     mixedPartial α (fun y ↦ ∑ m : ι, c m * ∏ p : Fin d, g m p (y p)) x =
       ∑ m : ι, c m * ∏ p : Fin d, univariateIterDeriv (α p) (g m p) (x p) := by
   rw [mixedPartial_def, mixedPartialAux_sum_mul_prod_of_contDiff α c g (fun m p ↦ Or.inr <|
-    (hg m p).of_le (by exact_mod_cast Nat.le_of_lt_succ (α p).2))]
+    (hg m p).of_le (by exact_mod_cast Nat.le_of_lt_succ (α p).isLt))]
   simp only [Fin.is_lt, ↓reduceIte]
 
 /-- **Linearity and separable product factorization of `MixedBox.mixedPartial`** for finite
 `C^1` tensor-product expansions when every coordinate order satisfies `(α p).1 ≤ 1`. -/
 theorem mixedPartial_sum_mul_prod_of_le_one {d : ℕ} {ι : Type*} [Fintype ι] {α : Fin d → Fin 3}
-    (hα : ∀ p : Fin d, (α p).1 ≤ 1) (c : ι → ℝ) {g : ι → Fin d → ℝ → ℝ}
+    (hα : ∀ p : Fin d, (α p).val ≤ 1) (c : ι → ℝ) {g : ι → Fin d → ℝ → ℝ}
     (hg : ∀ (m : ι) (p : Fin d), ContDiff ℝ 1 (g m p)) (x : Fin d → ℝ) :
     mixedPartial α (fun y ↦ ∑ m : ι, c m * ∏ p : Fin d, g m p (y p)) x =
       ∑ m : ι, c m * ∏ p : Fin d, univariateIterDeriv (α p) (g m p) (x p) := by
@@ -555,7 +561,7 @@ theorem mixedPartial_prod {d : ℕ} (α : Fin d → Fin 3) {g : Fin d → ℝ �
 /-- **Separable product factorization of `MixedBox.mixedPartial`** for `C^1` univariate
 factors when `(α p).1 ≤ 1` for all `p`. -/
 theorem mixedPartial_prod_of_le_one {d : ℕ} {α : Fin d → Fin 3}
-    (hα : ∀ p : Fin d, (α p).1 ≤ 1) {g : Fin d → ℝ → ℝ} (hg : ∀ p : Fin d, ContDiff ℝ 1 (g p))
+    (hα : ∀ p : Fin d, (α p).val ≤ 1) {g : Fin d → ℝ → ℝ} (hg : ∀ p : Fin d, ContDiff ℝ 1 (g p))
     (x : Fin d → ℝ) :
     mixedPartial α (fun y ↦ ∏ p : Fin d, g p (y p)) x =
       ∏ p : Fin d, univariateIterDeriv (α p) (g p) (x p) := by

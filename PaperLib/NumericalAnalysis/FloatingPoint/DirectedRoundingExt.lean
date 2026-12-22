@@ -1,26 +1,25 @@
 module
 
-public import PaperLib.NumericalAnalysis.FloatingPoint.Binade
+public import PaperLib.NumericalAnalysis.FloatingPoint.DirectedRounding
 
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
 # Binary Directed Floating-Point Rounding and ULP Brackets
 
-This module develops radix-2 precision-$p$ directed floating-point rounding (`roundDownBinade`,
-`roundUpBinade`, `directedRound`) on top of `FloatingPoint.binadeUlp` and
-`FloatingPoint.IsBinaryFloat` from `PaperLib.NumericalAnalysis.FloatingPoint.Binade`, proving
-negation duality, power-of-two scaling equivariance, binade containment, global monotonicity,
-binary-grid closure, fixed-point characterizations, ULP bracket width identities, relative-error
-bridges to `FloatingPoint.IsFloatRound` at `FloatingPoint.machineEps`, and IEEE-754 binary64
-binade-boundary witnesses under standard Lean axioms.
+This module provides `roundDownBinade`, `roundUpBinade`, and Boolean-dispatched `directedRound`
+as wrappers around `FloatingPoint.rdBinade` and `FloatingPoint.ruBinade` from
+`PaperLib.NumericalAnalysis.FloatingPoint.DirectedRounding`, exposing symmetric bracketing,
+monotonicity, grid-closure, fixed-point, ULP bracket width, and `FloatingPoint.IsFloatRound`
+relative-error APIs together with IEEE-754 binary64 boundary witnesses under standard Lean axioms.
 
 ## Main declarations
 
 - `FloatingPoint.roundDownBinade`, `FloatingPoint.roundUpBinade`, `FloatingPoint.directedRound`,
+  `FloatingPoint.roundDownBinade_eq_rdBinade`, `FloatingPoint.roundUpBinade_eq_ruBinade`,
   and their `_def` / `@[simp, grind =]` evaluation API.
 - `FloatingPoint.roundUpBinade_neg`, `FloatingPoint.roundDownBinade_neg`,
   `FloatingPoint.directedRound_neg`, `FloatingPoint.roundDownBinade_mul_zpow_two`,
@@ -50,6 +49,11 @@ binade-boundary witnesses under standard Lean axioms.
 - `FloatingPoint.roundUpBinade_binary64_near_two`,
   `FloatingPoint.roundDownBinade_binary64_near_two`,
   `FloatingPoint.roundDownBinade_binary64_near_neg_two`.
+
+## References
+
+* Xinye Chen, *Automated Numerical Stability Analysis of Deep Learning Operators*,
+  arXiv:2607.25494 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,52 +64,62 @@ namespace FloatingPoint
 
 section Definitions
 
-/-- Radix-2 precision-`p` directed rounding toward `-∞` (`RD`), returning `0` at `0` and
-`⌊x / binadeUlp p x⌋ * binadeUlp p x` for `x ≠ 0`. -/
-noncomputable def roundDownBinade (p : ℕ) (x : ℝ) : ℝ :=
-  if x = 0 then 0 else (Int.floor (x / binadeUlp p x) : ℝ) * binadeUlp p x
+/-- Radix-2 precision-`p` directed rounding toward `-∞` (`RD`), equal to
+`FloatingPoint.rdBinade p x`. -/
+@[expose] noncomputable def roundDownBinade (p : ℕ) (x : ℝ) : ℝ :=
+  rdBinade p x
 
-/-- Radix-2 precision-`p` directed rounding toward `+∞` (`RU`), returning `0` at `0` and
-`⌈x / binadeUlp p x⌉ * binadeUlp p x` for `x ≠ 0`. -/
-noncomputable def roundUpBinade (p : ℕ) (x : ℝ) : ℝ :=
-  if x = 0 then 0 else (Int.ceil (x / binadeUlp p x) : ℝ) * binadeUlp p x
+/-- Radix-2 precision-`p` directed rounding toward `+∞` (`RU`), equal to
+`FloatingPoint.ruBinade p x`. -/
+@[expose] noncomputable def roundUpBinade (p : ℕ) (x : ℝ) : ℝ :=
+  ruBinade p x
 
 /-- Radix-2 precision-`p` directed rounding parameterized by direction `up : Bool`
 (`true` for round-up `RU`, `false` for round-down `RD`). -/
-noncomputable def directedRound (p : ℕ) (up : Bool) (x : ℝ) : ℝ :=
+@[expose] noncomputable def directedRound (p : ℕ) (up : Bool) (x : ℝ) : ℝ :=
   if up then roundUpBinade p x else roundDownBinade p x
+
+/-- Identification of `roundDownBinade` with canonical `FloatingPoint.rdBinade`. -/
+theorem roundDownBinade_eq_rdBinade (p : ℕ) (x : ℝ) :
+    roundDownBinade p x = rdBinade p x := rfl
+
+/-- Identification of `roundUpBinade` with canonical `FloatingPoint.ruBinade`. -/
+theorem roundUpBinade_eq_ruBinade (p : ℕ) (x : ℝ) :
+    roundUpBinade p x = ruBinade p x := rfl
 
 /-- Definitional expansion of `FloatingPoint.roundDownBinade`. -/
 theorem roundDownBinade_def (p : ℕ) (x : ℝ) :
     roundDownBinade p x =
-      if x = 0 then 0 else (Int.floor (x / binadeUlp p x) : ℝ) * binadeUlp p x := by rfl
+      if x = 0 then 0 else (Int.floor (x / binadeUlp p x) : ℝ) * binadeUlp p x :=
+  rdBinade_def p x
 
 /-- Definitional expansion of `FloatingPoint.roundUpBinade`. -/
 theorem roundUpBinade_def (p : ℕ) (x : ℝ) :
     roundUpBinade p x =
-      if x = 0 then 0 else (Int.ceil (x / binadeUlp p x) : ℝ) * binadeUlp p x := by rfl
+      if x = 0 then 0 else (Int.ceil (x / binadeUlp p x) : ℝ) * binadeUlp p x :=
+  ruBinade_def p x
 
 /-- Definitional expansion of `FloatingPoint.directedRound`. -/
 theorem directedRound_def (p : ℕ) (up : Bool) (x : ℝ) :
     directedRound p up x = if up then roundUpBinade p x else roundDownBinade p x := by rfl
 
 /-- Downward directed rounding fixes `0`. -/
-@[simp, grind =] theorem roundDownBinade_zero (p : ℕ) : roundDownBinade p 0 = 0 := by
-  simp [roundDownBinade_def]
+@[simp, grind =] theorem roundDownBinade_zero (p : ℕ) : roundDownBinade p 0 = 0 :=
+  rdBinade_zero p
 
 /-- Upward directed rounding fixes `0`. -/
-@[simp, grind =] theorem roundUpBinade_zero (p : ℕ) : roundUpBinade p 0 = 0 := by
-  simp [roundUpBinade_def]
+@[simp, grind =] theorem roundUpBinade_zero (p : ℕ) : roundUpBinade p 0 = 0 :=
+  ruBinade_zero p
 
 /-- Evaluation of `roundDownBinade` on nonzero inputs in terms of `binadeUlp`. -/
 theorem roundDownBinade_of_ne_zero (p : ℕ) {x : ℝ} (hx : x ≠ 0) :
-    roundDownBinade p x = (Int.floor (x / binadeUlp p x) : ℝ) * binadeUlp p x := by
-  simp [roundDownBinade_def, hx]
+    roundDownBinade p x = (Int.floor (x / binadeUlp p x) : ℝ) * binadeUlp p x :=
+  rdBinade_of_ne_zero p hx
 
 /-- Evaluation of `roundUpBinade` on nonzero inputs in terms of `binadeUlp`. -/
 theorem roundUpBinade_of_ne_zero (p : ℕ) {x : ℝ} (hx : x ≠ 0) :
-    roundUpBinade p x = (Int.ceil (x / binadeUlp p x) : ℝ) * binadeUlp p x := by
-  simp [roundUpBinade_def, hx]
+    roundUpBinade p x = (Int.ceil (x / binadeUlp p x) : ℝ) * binadeUlp p x :=
+  ruBinade_of_ne_zero p hx
 
 /-- `directedRound p true` coincides with `roundUpBinade p`. -/
 @[simp, grind =] theorem directedRound_true (p : ℕ) (x : ℝ) :
@@ -127,19 +141,14 @@ section SymmetryScaling
 
 /-- Negation duality for upward directed rounding: `roundUpBinade p (-x) = -roundDownBinade p x`. -/
 @[simp, grind =] theorem roundUpBinade_neg (p : ℕ) (x : ℝ) :
-    roundUpBinade p (-x) = -roundDownBinade p x := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · rw [roundUpBinade_of_ne_zero p (neg_ne_zero.mpr hx), roundDownBinade_of_ne_zero p hx,
-      binadeUlp_neg, neg_div, Int.ceil_neg, Int.cast_neg, neg_mul]
+    roundUpBinade p (-x) = -roundDownBinade p x :=
+  ruBinade_neg p x
 
 /-- Negation duality for downward directed rounding:
 `roundDownBinade p (-x) = -roundUpBinade p x`. -/
 @[simp, grind =] theorem roundDownBinade_neg (p : ℕ) (x : ℝ) :
-    roundDownBinade p (-x) = -roundUpBinade p x := by
-  have h := roundUpBinade_neg p (-x)
-  rw [neg_neg] at h
-  linarith
+    roundDownBinade p (-x) = -roundUpBinade p x :=
+  rdBinade_neg p x
 
 /-- Negation duality for parameterized directed rounding: negating the input flips the rounding
 direction and negates the output. -/
@@ -149,23 +158,13 @@ direction and negates the output. -/
 
 /-- Scaling equivariance of `roundDownBinade` under powers of two. -/
 theorem roundDownBinade_mul_zpow_two (p : ℕ) (x : ℝ) (k : ℤ) :
-    roundDownBinade p (x * (2 : ℝ) ^ k) = roundDownBinade p x * (2 : ℝ) ^ k := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · have hkpos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-    rw [roundDownBinade_of_ne_zero p (mul_ne_zero hx hkpos.ne'),
-      roundDownBinade_of_ne_zero p hx, binadeUlp_mul_zpow_two,
-      mul_div_mul_right _ _ hkpos.ne', mul_assoc]
+    roundDownBinade p (x * (2 : ℝ) ^ k) = roundDownBinade p x * (2 : ℝ) ^ k :=
+  rdBinade_mul_zpow_two p x k
 
 /-- Scaling equivariance of `roundUpBinade` under powers of two. -/
 theorem roundUpBinade_mul_zpow_two (p : ℕ) (x : ℝ) (k : ℤ) :
-    roundUpBinade p (x * (2 : ℝ) ^ k) = roundUpBinade p x * (2 : ℝ) ^ k := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · have hkpos : (0 : ℝ) < (2 : ℝ) ^ k := by positivity
-    rw [roundUpBinade_of_ne_zero p (mul_ne_zero hx hkpos.ne'),
-      roundUpBinade_of_ne_zero p hx, binadeUlp_mul_zpow_two,
-      mul_div_mul_right _ _ hkpos.ne', mul_assoc]
+    roundUpBinade p (x * (2 : ℝ) ^ k) = roundUpBinade p x * (2 : ℝ) ^ k :=
+  ruBinade_mul_zpow_two p x k
 
 /-- Scaling equivariance of `directedRound` under powers of two. -/
 theorem directedRound_mul_zpow_two (p : ℕ) (up : Bool) (x : ℝ) (k : ℤ) :
@@ -180,164 +179,40 @@ end SymmetryScaling
 
 section BracketingMonotonicity
 
-private lemma two_pow_pred_mul_zpow {p : ℕ} (hp : 1 ≤ p) (e : ℤ) :
-    (2 : ℝ) ^ (p - 1) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) = (2 : ℝ) ^ e := by
-  have hp1 : ((p - 1 : ℕ) : ℤ) = (p : ℤ) - 1 := by omega
-  rw [← zpow_natCast, hp1, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-  congr 1; ring
-
-private lemma two_pow_mul_zpow (p : ℕ) (e : ℤ) :
-    (2 : ℝ) ^ p * (2 : ℝ) ^ (e + 1 - (p : ℤ)) = (2 : ℝ) ^ (e + 1) := by
-  rw [← zpow_natCast, ← zpow_add₀ (by norm_num : (2 : ℝ) ≠ 0)]
-  congr 1; ring
-
 /-- Lower bracket inequality: `roundDownBinade p x ≤ x` for all `p` and `x`. -/
-theorem roundDownBinade_le (p : ℕ) (x : ℝ) : roundDownBinade p x ≤ x := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · have hu : 0 < binadeUlp p x := binadeUlp_pos p hx
-    rw [roundDownBinade_of_ne_zero p hx]
-    calc (Int.floor (x / binadeUlp p x) : ℝ) * binadeUlp p x
-        ≤ (x / binadeUlp p x) * binadeUlp p x :=
-          mul_le_mul_of_nonneg_right (Int.floor_le _) hu.le
-      _ = x := div_mul_cancel₀ x hu.ne'
+theorem roundDownBinade_le (p : ℕ) (x : ℝ) : roundDownBinade p x ≤ x :=
+  rdBinade_le_self p x
 
 /-- Upper bracket inequality: `x ≤ roundUpBinade p x` for all `p` and `x`. -/
-theorem le_roundUpBinade (p : ℕ) (x : ℝ) : x ≤ roundUpBinade p x := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · have hu : 0 < binadeUlp p x := binadeUlp_pos p hx
-    rw [roundUpBinade_of_ne_zero p hx]
-    calc x = (x / binadeUlp p x) * binadeUlp p x := (div_mul_cancel₀ x hu.ne').symm
-      _ ≤ (Int.ceil (x / binadeUlp p x) : ℝ) * binadeUlp p x :=
-          mul_le_mul_of_nonneg_right (Int.le_ceil _) hu.le
+theorem le_roundUpBinade (p : ℕ) (x : ℝ) : x ≤ roundUpBinade p x :=
+  le_ruBinade_self p x
 
 /-- Directed rounding bracket ordering: `roundDownBinade p x ≤ roundUpBinade p x`. -/
 theorem roundDownBinade_le_roundUpBinade (p : ℕ) (x : ℝ) :
     roundDownBinade p x ≤ roundUpBinade p x :=
-  le_trans (roundDownBinade_le p x) (le_roundUpBinade p x)
-
-private lemma div_binadeUlp_pos_bounds {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
-    ((2 ^ (p - 1) : ℤ) : ℝ) ≤ x / binadeUlp p x ∧ x / binadeUlp p x < ((2 ^ p : ℤ) : ℝ) := by
-  have hu : 0 < binadeUlp p x := binadeUlp_pos p hx.ne'
-  refine ⟨?_, ?_⟩
-  · rw [le_div_iff₀ hu, binadeUlp_of_ne_zero p hx.ne']
-    push_cast
-    rw [two_pow_pred_mul_zpow hp]
-    simpa [abs_of_pos hx] using zpow_binadeExponent_le_abs hx.ne'
-  · rw [div_lt_iff₀ hu, binadeUlp_of_ne_zero p hx.ne']
-    push_cast
-    rw [two_pow_mul_zpow]
-    simpa [abs_of_pos hx] using abs_lt_zpow_binadeExponent_add_one hx.ne'
-
-private lemma floor_pos_bounds {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
-    (2 ^ (p - 1) : ℤ) ≤ Int.floor (x / binadeUlp p x) ∧
-      Int.floor (x / binadeUlp p x) < (2 ^ p : ℤ) := by
-  obtain ⟨hlo, hhi⟩ := div_binadeUlp_pos_bounds hp hx
-  exact ⟨Int.le_floor.mpr hlo, Int.floor_lt.mpr hhi⟩
-
-private lemma ceil_pos_bounds {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
-    (2 ^ (p - 1) : ℤ) ≤ Int.ceil (x / binadeUlp p x) ∧
-      Int.ceil (x / binadeUlp p x) ≤ (2 ^ p : ℤ) := by
-  obtain ⟨hlo, hhi⟩ := div_binadeUlp_pos_bounds hp hx
-  exact ⟨by exact_mod_cast le_trans hlo (Int.le_ceil _), Int.ceil_le.mpr hhi.le⟩
+  rdBinade_le_ruBinade p x
 
 /-- For `1 ≤ p` and `0 < x`, `roundDownBinade p x` lies in
 `[2 ^ binadeExponent x, 2 ^ (binadeExponent x + 1))`. -/
 theorem roundDownBinade_mem_binade {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
     (2 : ℝ) ^ binadeExponent x ≤ roundDownBinade p x ∧
-      roundDownBinade p x < (2 : ℝ) ^ (binadeExponent x + 1) := by
-  have hu : 0 < binadeUlp p x := binadeUlp_pos p hx.ne'
-  obtain ⟨hlo, hhi⟩ := floor_pos_bounds hp hx
-  rw [roundDownBinade_of_ne_zero p hx.ne']
-  refine ⟨?_, ?_⟩
-  · rw [← two_pow_pred_mul_zpow hp (binadeExponent x), ← binadeUlp_of_ne_zero p hx.ne']
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hlo) hu.le
-  · rw [← two_pow_mul_zpow p (binadeExponent x), ← binadeUlp_of_ne_zero p hx.ne']
-    exact mul_lt_mul_of_pos_right (by exact_mod_cast hhi) hu
+      roundDownBinade p x < (2 : ℝ) ^ (binadeExponent x + 1) :=
+  rdBinade_mem_binade hp hx
 
 /-- For `1 ≤ p` and `0 < x`, `roundUpBinade p x` stays in the closed binade
 `[2 ^ binadeExponent x, 2 ^ (binadeExponent x + 1)]`. -/
 theorem roundUpBinade_mem_closed_binade {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
     (2 : ℝ) ^ binadeExponent x ≤ roundUpBinade p x ∧
-      roundUpBinade p x ≤ (2 : ℝ) ^ (binadeExponent x + 1) := by
-  have hu : 0 < binadeUlp p x := binadeUlp_pos p hx.ne'
-  obtain ⟨hlo, hhi⟩ := ceil_pos_bounds hp hx
-  rw [roundUpBinade_of_ne_zero p hx.ne']
-  refine ⟨?_, ?_⟩
-  · rw [← two_pow_pred_mul_zpow hp (binadeExponent x), ← binadeUlp_of_ne_zero p hx.ne']
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hlo) hu.le
-  · rw [← two_pow_mul_zpow p (binadeExponent x), ← binadeUlp_of_ne_zero p hx.ne']
-    exact mul_le_mul_of_nonneg_right (by exact_mod_cast hhi) hu.le
-
-private lemma binadeExponent_le_of_pos_le {x y : ℝ} (hx : 0 < x) (hxy : x ≤ y) :
-    binadeExponent x ≤ binadeExponent y := by
-  have hy : 0 < y := lt_of_lt_of_le hx hxy
-  rw [binadeExponent_def, binadeExponent_def, abs_of_pos hx, abs_of_pos hy]
-  exact Int.floor_mono (Real.logb_le_logb_of_le (by norm_num) hx hxy)
-
-private lemma roundDownBinade_mono_pos {p : ℕ} (hp : 1 ≤ p) {x y : ℝ} (hx : 0 < x)
-    (hxy : x ≤ y) : roundDownBinade p x ≤ roundDownBinade p y := by
-  have hy : 0 < y := lt_of_lt_of_le hx hxy
-  rcases (binadeExponent_le_of_pos_le hx hxy).eq_or_lt with heq | hlt
-  · have hu_eq : binadeUlp p x = binadeUlp p y := by
-      rw [binadeUlp_of_ne_zero p hx.ne', binadeUlp_of_ne_zero p hy.ne', heq]
-    have hu : 0 < binadeUlp p y := binadeUlp_pos p hy.ne'
-    rw [roundDownBinade_of_ne_zero p hx.ne', roundDownBinade_of_ne_zero p hy.ne', hu_eq]
-    exact mul_le_mul_of_nonneg_right
-      (by exact_mod_cast Int.floor_mono (div_le_div_of_nonneg_right hxy hu.le)) hu.le
-  · calc roundDownBinade p x ≤ (2 : ℝ) ^ (binadeExponent x + 1) :=
-          (roundDownBinade_mem_binade hp hx).2.le
-      _ ≤ (2 : ℝ) ^ binadeExponent y :=
-          zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega)
-      _ ≤ roundDownBinade p y := (roundDownBinade_mem_binade hp hy).1
-
-private lemma roundUpBinade_mono_pos {p : ℕ} (hp : 1 ≤ p) {x y : ℝ} (hx : 0 < x)
-    (hxy : x ≤ y) : roundUpBinade p x ≤ roundUpBinade p y := by
-  have hy : 0 < y := lt_of_lt_of_le hx hxy
-  rcases (binadeExponent_le_of_pos_le hx hxy).eq_or_lt with heq | hlt
-  · have hu_eq : binadeUlp p x = binadeUlp p y := by
-      rw [binadeUlp_of_ne_zero p hx.ne', binadeUlp_of_ne_zero p hy.ne', heq]
-    have hu : 0 < binadeUlp p y := binadeUlp_pos p hy.ne'
-    rw [roundUpBinade_of_ne_zero p hx.ne', roundUpBinade_of_ne_zero p hy.ne', hu_eq]
-    exact mul_le_mul_of_nonneg_right
-      (by exact_mod_cast Int.ceil_mono (div_le_div_of_nonneg_right hxy hu.le)) hu.le
-  · calc roundUpBinade p x ≤ (2 : ℝ) ^ (binadeExponent x + 1) :=
-          (roundUpBinade_mem_closed_binade hp hx).2
-      _ ≤ (2 : ℝ) ^ binadeExponent y :=
-          zpow_le_zpow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (by omega)
-      _ ≤ roundUpBinade p y := (roundUpBinade_mem_closed_binade hp hy).1
+      roundUpBinade p x ≤ (2 : ℝ) ^ (binadeExponent x + 1) :=
+  ruBinade_mem_closed_binade hp hx
 
 /-- `roundDownBinade p` is monotone on `ℝ` whenever `1 ≤ p`. -/
-theorem roundDownBinade_mono {p : ℕ} (hp : 1 ≤ p) : Monotone (roundDownBinade p) := by
-  intro x y hxy
-  have hnn_dn : ∀ {z : ℝ}, 0 < z → 0 ≤ roundDownBinade p z := fun hz ↦
-    le_trans (by positivity) (roundDownBinade_mem_binade hp hz).1
-  have hnn_up : ∀ {z : ℝ}, 0 < z → 0 ≤ roundUpBinade p z := fun hz ↦
-    le_trans (by positivity) (roundUpBinade_mem_closed_binade hp hz).1
-  rcases lt_trichotomy x 0 with hxneg | rfl | hxpos
-  · have hxle : roundDownBinade p x ≤ 0 := by
-      have hpos := hnn_up (neg_pos.mpr hxneg)
-      have hneg := roundUpBinade_neg p x
-      linarith
-    rcases lt_trichotomy y 0 with hyneg | rfl | hypos
-    · have hpos := roundUpBinade_mono_pos hp (neg_pos.mpr hyneg) (neg_le_neg hxy)
-      rw [roundUpBinade_neg, roundUpBinade_neg] at hpos
-      linarith
-    · rw [roundDownBinade_zero]
-      exact hxle
-    · linarith [hnn_dn hypos]
-  · rcases hxy.eq_or_lt with rfl | hypos
-    · exact le_rfl
-    · rw [roundDownBinade_zero]; exact hnn_dn hypos
-  · exact roundDownBinade_mono_pos hp hxpos hxy
+theorem roundDownBinade_mono {p : ℕ} (hp : 1 ≤ p) : Monotone (roundDownBinade p) :=
+  rdBinade_mono hp
 
 /-- `roundUpBinade p` is monotone on `ℝ` whenever `1 ≤ p`. -/
-theorem roundUpBinade_mono {p : ℕ} (hp : 1 ≤ p) : Monotone (roundUpBinade p) := by
-  intro x y hxy
-  have hdn := roundDownBinade_mono hp (neg_le_neg hxy)
-  rw [roundDownBinade_neg, roundDownBinade_neg] at hdn
-  linarith
+theorem roundUpBinade_mono {p : ℕ} (hp : 1 ≤ p) : Monotone (roundUpBinade p) :=
+  ruBinade_mono hp
 
 /-- `directedRound p up` is monotone on `ℝ` whenever `1 ≤ p`. -/
 theorem directedRound_mono {p : ℕ} (hp : 1 ≤ p) (up : Bool) : Monotone (directedRound p up) := by
@@ -352,65 +227,15 @@ end BracketingMonotonicity
 
 section GridMembership
 
-private lemma isBinaryFloat_roundDownBinade_pos {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
-    IsBinaryFloat p (roundDownBinade p x) := by
-  obtain ⟨hlo, hhi⟩ := floor_pos_bounds hp hx
-  set m : ℤ := Int.floor (x / binadeUlp p x)
-  have hm_nn : 0 ≤ m := le_trans (by positivity) hlo
-  have hlo_nat : 2 ^ (p - 1) ≤ m.natAbs := by
-    exact_mod_cast (by rwa [Int.natAbs_of_nonneg hm_nn] : (2 ^ (p - 1) : ℤ) ≤ m.natAbs)
-  have hhi_nat : m.natAbs < 2 ^ p := by
-    exact_mod_cast (by rwa [Int.natAbs_of_nonneg hm_nn] : (m.natAbs : ℤ) < 2 ^ p)
-  rw [isBinaryFloat_iff]
-  refine Or.inr ⟨binadeExponent x, m, hlo_nat, hhi_nat, ?_⟩
-  rw [roundDownBinade_of_ne_zero p hx.ne']
-  change (m : ℝ) * binadeUlp p x = _
-  rw [binadeUlp_of_ne_zero p hx.ne']
-
-private lemma isBinaryFloat_roundUpBinade_pos {p : ℕ} (hp : 1 ≤ p) {x : ℝ} (hx : 0 < x) :
-    IsBinaryFloat p (roundUpBinade p x) := by
-  obtain ⟨hlo, hhi⟩ := ceil_pos_bounds hp hx
-  set m : ℤ := Int.ceil (x / binadeUlp p x)
-  have hm_nn : 0 ≤ m := le_trans (by positivity) hlo
-  have hlo_nat : 2 ^ (p - 1) ≤ m.natAbs := by
-    exact_mod_cast (by rwa [Int.natAbs_of_nonneg hm_nn] : (2 ^ (p - 1) : ℤ) ≤ m.natAbs)
-  have hhi_nat : m.natAbs ≤ 2 ^ p := by
-    exact_mod_cast (by rwa [Int.natAbs_of_nonneg hm_nn] : (m.natAbs : ℤ) ≤ 2 ^ p)
-  rcases hhi_nat.eq_or_lt with heq | hlt
-  · have hm_eq : m = (2 ^ p : ℤ) := by
-      have hm_z : (m.natAbs : ℤ) = (2 ^ p : ℤ) := by exact_mod_cast heq
-      omega
-    have hval : roundUpBinade p x = (2 : ℝ) ^ (binadeExponent x + 1) := by
-      rw [roundUpBinade_of_ne_zero p hx.ne']
-      change (m : ℝ) * binadeUlp p x = _
-      rw [hm_eq, binadeUlp_of_ne_zero p hx.ne']
-      push_cast
-      exact two_pow_mul_zpow p _
-    rw [hval]
-    exact isBinaryFloat_zpow_two hp (binadeExponent x + 1)
-  · rw [isBinaryFloat_iff]
-    refine Or.inr ⟨binadeExponent x, m, hlo_nat, hlt, ?_⟩
-    rw [roundUpBinade_of_ne_zero p hx.ne']
-    change (m : ℝ) * binadeUlp p x = _
-    rw [binadeUlp_of_ne_zero p hx.ne']
-
 /-- `roundDownBinade p x` lies in `IsBinaryFloat p` whenever `1 ≤ p`. -/
 theorem isBinaryFloat_roundDownBinade {p : ℕ} (hp : 1 ≤ p) (x : ℝ) :
-    IsBinaryFloat p (roundDownBinade p x) := by
-  rcases lt_trichotomy x 0 with hneg | rfl | hpos
-  · rw [show roundDownBinade p x = -roundUpBinade p (-x) by rw [roundUpBinade_neg, neg_neg]]
-    exact (isBinaryFloat_roundUpBinade_pos hp (neg_pos.mpr hneg)).neg
-  · simp
-  · exact isBinaryFloat_roundDownBinade_pos hp hpos
+    IsBinaryFloat p (roundDownBinade p x) :=
+  isBinaryFloat_rdBinade hp x
 
 /-- `roundUpBinade p x` lies in `IsBinaryFloat p` whenever `1 ≤ p`. -/
 theorem isBinaryFloat_roundUpBinade {p : ℕ} (hp : 1 ≤ p) (x : ℝ) :
-    IsBinaryFloat p (roundUpBinade p x) := by
-  rcases lt_trichotomy x 0 with hneg | rfl | hpos
-  · rw [show roundUpBinade p x = -roundDownBinade p (-x) by rw [roundDownBinade_neg, neg_neg]]
-    exact (isBinaryFloat_roundDownBinade_pos hp (neg_pos.mpr hneg)).neg
-  · simp
-  · exact isBinaryFloat_roundUpBinade_pos hp hpos
+    IsBinaryFloat p (roundUpBinade p x) :=
+  isBinaryFloat_ruBinade hp x
 
 /-- `directedRound p up x` lies in `IsBinaryFloat p` whenever `1 ≤ p`. -/
 theorem isBinaryFloat_directedRound {p : ℕ} (hp : 1 ≤ p) (up : Bool) (x : ℝ) :
@@ -419,45 +244,15 @@ theorem isBinaryFloat_directedRound {p : ℕ} (hp : 1 ≤ p) (up : Bool) (x : �
   · exact isBinaryFloat_roundDownBinade hp x
   · exact isBinaryFloat_roundUpBinade hp x
 
-private lemma isBinaryFloat_nonzero_div_ulp {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
-    (hx : IsBinaryFloat p x) (hne : x ≠ 0) :
-    ∃ m : ℤ, x / binadeUlp p x = (m : ℝ) := by
-  rw [isBinaryFloat_iff] at hx
-  rcases hx with rfl | ⟨e, m, hlo, hhi, rfl⟩
-  · exact absurd rfl hne
-  · have hm_ne : (m : ℝ) ≠ 0 := by
-      exact_mod_cast Int.natAbs_pos.mp (lt_of_lt_of_le (by positivity) hlo)
-    have hu_pos : (0 : ℝ) < (2 : ℝ) ^ (e + 1 - (p : ℤ)) := by positivity
-    have hx_ne : (m : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ)) ≠ 0 := mul_ne_zero hm_ne hu_pos.ne'
-    have hexp_eq : binadeExponent ((m : ℝ) * (2 : ℝ) ^ (e + 1 - (p : ℤ))) = e := by
-      rw [binadeExponent_eq_iff hx_ne, abs_mul, abs_of_pos hu_pos,
-        show |(m : ℝ)| = (m.natAbs : ℝ) by
-          rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]]
-      refine ⟨?_, ?_⟩
-      · rw [← two_pow_pred_mul_zpow hp e]
-        exact mul_le_mul_of_nonneg_right (by exact_mod_cast hlo) hu_pos.le
-      · rw [← two_pow_mul_zpow p e]
-        exact mul_lt_mul_of_pos_right (by exact_mod_cast hhi) hu_pos
-    refine ⟨m, ?_⟩
-    rw [binadeUlp_of_ne_zero p hx_ne, hexp_eq, mul_div_cancel_right₀ _ hu_pos.ne']
-
 /-- Every exact binary precision-`p` float is a fixed point of `roundDownBinade p` when `1 ≤ p`. -/
 theorem roundDownBinade_eq_self_of_isBinaryFloat {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
-    (hx : IsBinaryFloat p x) : roundDownBinade p x = x := by
-  by_cases hne : x = 0
-  · simp [hne]
-  · obtain ⟨m, hm⟩ := isBinaryFloat_nonzero_div_ulp hp hx hne
-    have hu : binadeUlp p x ≠ 0 := (binadeUlp_pos p hne).ne'
-    rw [roundDownBinade_of_ne_zero p hne, hm, Int.floor_intCast, ← hm, div_mul_cancel₀ _ hu]
+    (hx : IsBinaryFloat p x) : roundDownBinade p x = x :=
+  rdBinade_eq_self_of_isBinaryFloat hp hx
 
 /-- Every exact binary precision-`p` float is a fixed point of `roundUpBinade p` when `1 ≤ p`. -/
 theorem roundUpBinade_eq_self_of_isBinaryFloat {p : ℕ} (hp : 1 ≤ p) {x : ℝ}
-    (hx : IsBinaryFloat p x) : roundUpBinade p x = x := by
-  by_cases hne : x = 0
-  · simp [hne]
-  · obtain ⟨m, hm⟩ := isBinaryFloat_nonzero_div_ulp hp hx hne
-    have hu : binadeUlp p x ≠ 0 := (binadeUlp_pos p hne).ne'
-    rw [roundUpBinade_of_ne_zero p hne, hm, Int.ceil_intCast, ← hm, div_mul_cancel₀ _ hu]
+    (hx : IsBinaryFloat p x) : roundUpBinade p x = x :=
+  ruBinade_eq_self_of_isBinaryFloat hp hx
 
 /-- Every exact binary precision-`p` float is a fixed point of `directedRound p up` when
 `1 ≤ p`. -/
@@ -471,13 +266,13 @@ theorem directedRound_eq_self_of_isBinaryFloat {p : ℕ} (hp : 1 ≤ p) (up : Bo
 `roundDownBinade p x = x ↔ IsBinaryFloat p x`. -/
 theorem roundDownBinade_eq_self_iff {p : ℕ} (hp : 1 ≤ p) {x : ℝ} :
     roundDownBinade p x = x ↔ IsBinaryFloat p x :=
-  ⟨fun h ↦ h ▸ isBinaryFloat_roundDownBinade hp x, roundDownBinade_eq_self_of_isBinaryFloat hp⟩
+  rdBinade_eq_self_iff hp
 
 /-- Fixed-point characterization for `roundUpBinade`: for `1 ≤ p`,
 `roundUpBinade p x = x ↔ IsBinaryFloat p x`. -/
 theorem roundUpBinade_eq_self_iff {p : ℕ} (hp : 1 ≤ p) {x : ℝ} :
     roundUpBinade p x = x ↔ IsBinaryFloat p x :=
-  ⟨fun h ↦ h ▸ isBinaryFloat_roundUpBinade hp x, roundUpBinade_eq_self_of_isBinaryFloat hp⟩
+  ruBinade_eq_self_iff hp
 
 /-- Fixed-point characterization for `directedRound`: for `1 ≤ p`,
 `directedRound p up x = x ↔ IsBinaryFloat p x`. -/
@@ -488,12 +283,12 @@ theorem directedRound_eq_self_iff {p : ℕ} (hp : 1 ≤ p) (up : Bool) {x : ℝ}
 /-- `roundDownBinade p` is idempotent for `1 ≤ p`. -/
 theorem roundDownBinade_idem {p : ℕ} (hp : 1 ≤ p) (x : ℝ) :
     roundDownBinade p (roundDownBinade p x) = roundDownBinade p x :=
-  roundDownBinade_eq_self_of_isBinaryFloat hp (isBinaryFloat_roundDownBinade hp x)
+  rdBinade_idem hp x
 
 /-- `roundUpBinade p` is idempotent for `1 ≤ p`. -/
 theorem roundUpBinade_idem {p : ℕ} (hp : 1 ≤ p) (x : ℝ) :
     roundUpBinade p (roundUpBinade p x) = roundUpBinade p x :=
-  roundUpBinade_eq_self_of_isBinaryFloat hp (isBinaryFloat_roundUpBinade hp x)
+  ruBinade_idem hp x
 
 /-- `roundDownBinade p (2 ^ k) = 2 ^ k` whenever `1 ≤ p`. -/
 theorem roundDownBinade_zpow_two {p : ℕ} (hp : 1 ≤ p) (k : ℤ) :
@@ -523,44 +318,15 @@ section WidthErrorBounds
 
 /-- The directed-rounding bracket width is always at most `binadeUlp p x`. -/
 theorem roundUpBinade_sub_roundDownBinade_le_ulp (p : ℕ) (x : ℝ) :
-    roundUpBinade p x - roundDownBinade p x ≤ binadeUlp p x := by
-  by_cases hx : x = 0
-  · simp [hx]
-  · have hu : 0 < binadeUlp p x := binadeUlp_pos p hx
-    have hceil : Int.ceil (x / binadeUlp p x) ≤ Int.floor (x / binadeUlp p x) + 1 :=
-      Int.ceil_le.mpr (by push_cast; exact (Int.lt_floor_add_one _).le)
-    have hdiff :
-        (Int.ceil (x / binadeUlp p x) : ℝ) - (Int.floor (x / binadeUlp p x) : ℝ) ≤ 1 := by
-      exact_mod_cast
-        (by omega : Int.ceil (x / binadeUlp p x) - Int.floor (x / binadeUlp p x) ≤ 1)
-    rw [roundUpBinade_of_ne_zero p hx, roundDownBinade_of_ne_zero p hx, ← sub_mul]
-    calc ((Int.ceil (x / binadeUlp p x) : ℝ) - (Int.floor (x / binadeUlp p x) : ℝ)) *
-          binadeUlp p x
-        ≤ 1 * binadeUlp p x := mul_le_mul_of_nonneg_right hdiff hu.le
-      _ = binadeUlp p x := one_mul _
+    roundUpBinade p x - roundDownBinade p x ≤ binadeUlp p x :=
+  ruBinade_sub_rdBinade_le_binadeUlp p x
 
 /-- For `1 ≤ p` and `x` outside `IsBinaryFloat p`, `roundUpBinade p x` equals
 `roundDownBinade p x + binadeUlp p x`. -/
 theorem roundUpBinade_eq_roundDownBinade_add_ulp_of_not_isBinaryFloat {p : ℕ} (hp : 1 ≤ p)
     {x : ℝ} (hx : ¬ IsBinaryFloat p x) :
-    roundUpBinade p x = roundDownBinade p x + binadeUlp p x := by
-  have hne : x ≠ 0 := by rintro rfl; exact hx (isBinaryFloat_zero p)
-  have hu : 0 < binadeUlp p x := binadeUlp_pos p hne
-  have hlt : roundDownBinade p x < x :=
-    lt_of_le_of_ne (roundDownBinade_le p x) (mt (roundDownBinade_eq_self_iff hp).mp hx)
-  have hfl_lt : (Int.floor (x / binadeUlp p x) : ℝ) < x / binadeUlp p x := by
-    rw [roundDownBinade_of_ne_zero p hne] at hlt
-    exact (lt_div_iff₀ hu).mpr hlt
-  have hceil_ge : Int.floor (x / binadeUlp p x) + 1 ≤ Int.ceil (x / binadeUlp p x) := by
-    have hlt_ceil : Int.floor (x / binadeUlp p x) < Int.ceil (x / binadeUlp p x) := by
-      exact_mod_cast lt_of_lt_of_le hfl_lt (Int.le_ceil _)
-    omega
-  have hceil_le : Int.ceil (x / binadeUlp p x) ≤ Int.floor (x / binadeUlp p x) + 1 :=
-    Int.ceil_le.mpr (by push_cast; exact (Int.lt_floor_add_one _).le)
-  have hceil_eq : Int.ceil (x / binadeUlp p x) = Int.floor (x / binadeUlp p x) + 1 :=
-    le_antisymm hceil_le hceil_ge
-  rw [roundUpBinade_of_ne_zero p hne, roundDownBinade_of_ne_zero p hne, hceil_eq]
-  push_cast; ring
+    roundUpBinade p x = roundDownBinade p x + binadeUlp p x :=
+  ruBinade_eq_rdBinade_add_binadeUlp_of_not_isBinaryFloat hp hx
 
 /-- Exact bracket width on non-grid inputs: for `1 ≤ p` and `¬ IsBinaryFloat p x`,
 `roundUpBinade p x - roundDownBinade p x = binadeUlp p x`. -/
@@ -573,20 +339,13 @@ theorem roundUpBinade_sub_roundDownBinade_eq_ulp_of_not_isBinaryFloat {p : ℕ} 
 /-- One-ULP absolute rounding error bound for `roundDownBinade`. -/
 theorem abs_roundDownBinade_sub_le_ulp (p : ℕ) (x : ℝ) :
     |roundDownBinade p x - x| ≤ binadeUlp p x := by
-  have hle := roundDownBinade_le p x
-  have hup := le_roundUpBinade p x
-  have hwid := roundUpBinade_sub_roundDownBinade_le_ulp p x
-  rw [abs_of_nonpos (sub_nonpos.mpr hle)]
-  linarith
+  rw [roundDownBinade_eq_rdBinade, abs_sub_comm]
+  exact abs_sub_rdBinade_le_binadeUlp p x
 
 /-- One-ULP absolute rounding error bound for `roundUpBinade`. -/
 theorem abs_roundUpBinade_sub_le_ulp (p : ℕ) (x : ℝ) :
-    |roundUpBinade p x - x| ≤ binadeUlp p x := by
-  have hle := roundDownBinade_le p x
-  have hup := le_roundUpBinade p x
-  have hwid := roundUpBinade_sub_roundDownBinade_le_ulp p x
-  rw [abs_of_nonneg (sub_nonneg.mpr hup)]
-  linarith
+    |roundUpBinade p x - x| ≤ binadeUlp p x :=
+  abs_ruBinade_sub_le_binadeUlp p x
 
 /-- One-ULP absolute rounding error bound for `directedRound`. -/
 theorem abs_directedRound_sub_le_ulp (p : ℕ) (up : Bool) (x : ℝ) :

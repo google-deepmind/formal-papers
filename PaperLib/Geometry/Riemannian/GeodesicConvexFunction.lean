@@ -62,6 +62,12 @@ finite-dimensional Riemannian manifolds without assuming geodesic completeness:
   `Riemannian.laplaceBeltrami_saddleSubharmonicEuclidean2`,
   `Riemannian.not_isGeodesicallyConvex_saddleSubharmonicEuclidean2`,
   `Riemannian.laplaceBeltrami_nonneg_and_not_isGeodesicallyConvex_euclidean2`
+
+## References
+
+* Absos Ali Shaikh, Chandan Kumar Mondal, *Some results on $\eta$-Ricci Soliton and gradient
+  $\rho$-Einstein soliton in a complete Riemannian manifold*, arXiv:1808.04789 (2018) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -413,7 +419,7 @@ theorem hessian_self_nonneg_of_isGeodesicallyConvex {u : M → ℝ}
     exact div_nonneg (sub_nonneg.mpr hle) hr.1.le
   have hg'_nonneg : 0 ≤ g' := ge_of_tendsto htend hnonneg_slope
   have hinit_hess : g' = hessian I u x v v :=
-    congrArg (fun z : TangentBundle I M ↦ hessian I u z.proj z.2 z.2) hγs.initial_eq
+    congrArg (fun z : TangentBundle I M ↦ hessian I u z.proj z.snd z.snd) hγs.initial_eq
   rwa [hinit_hess] at hg'_nonneg
 
 /-- **Second-order covariant Hessian characterization of geodesic convexity.** On a smooth

@@ -43,6 +43,11 @@ Frohman--Gelca closed-torus skein algebra $K_A(T^2)$.
   centrality of $w$, $\partial$, and $\eta$.
 * `KnotTheory.PuncturedTorusSkein.fillPunctureAlgHom`: canonical puncture-filling homomorphism
   $\iota \colon K_A(\Sigma_{1,1}) \toₐ[R] K_A(T^2)$ killing $\eta$.
+
+## References
+
+* Siki Wang, Helen Wong, *Fast Algorithm for Multiplication on the Skein Algebra of One-hole
+  Torus*, arXiv:2405.20159 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -483,9 +488,9 @@ theorem induction {A : Rˣ} {motive : PuncturedTorusSkein R A → Prop}
       (Subtype.ext (qCommutator_y_z A))
   have hid : S.val.comp proj = AlgHom.id R (PuncturedTorusSkein R A) := by
     apply hom_ext <;> simp [proj]
-  have ha : (proj a).1 = a := DFunLike.congr_fun hid a
+  have ha : (proj a).val = a := DFunLike.congr_fun hid a
   rw [← ha]
-  exact hmem _ (proj a).2
+  exact hmem _ (proj a).property
 
 end Universal
 

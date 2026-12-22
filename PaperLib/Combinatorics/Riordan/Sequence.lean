@@ -2,7 +2,7 @@ module
 
 public import PaperLib.Combinatorics.Riordan.Basic
 
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
@@ -41,6 +41,11 @@ specializations to Pascal's triangle, the Catalan triangle, and Raney $m$-Fussâ€
   `Combinatorics.RiordanArray.zSeries_fussCatalan`, `Combinatorics.RiordanArray.aSeries_catalan`,
   `Combinatorics.RiordanArray.aSeq_catalan`, `Combinatorics.RiordanArray.zSeries_catalan`,
   `Combinatorics.RiordanArray.zSeq_catalan`.
+
+## References
+
+* Tian-Xiao He, *The Vertical Recursive Relation of Riordan Arrays and Their Matrix
+  Representation*, arXiv:2206.12898 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

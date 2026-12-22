@@ -321,27 +321,28 @@ theorem exists_strongDual_iff {𝕜 E F : Type*} [RCLike 𝕜]
     have hws := (ProjectiveTensor.withSeminorms (𝕜 := 𝕜) (E := E) (F := F)).completion
     obtain ⟨s, C, -, hbound⟩ := Seminorm.bound_of_continuous hws
       ((normSeminorm 𝕜 𝕜).comp Λ.toLinearMap) (continuous_norm.comp Λ.continuous)
-    let p₀ : Seminorm 𝕜 E := ∑ pq ∈ s, pq.1.1
-    let q₀ : Seminorm 𝕜 F := ∑ pq ∈ s, pq.2.1
-    have hp₀ : Continuous p₀ := Seminorm.continuous_finsetSum fun pq _ ↦ pq.1.2
-    have hq₀ : Continuous q₀ := Seminorm.continuous_finsetSum fun pq _ ↦ pq.2.2
+    let p₀ : Seminorm 𝕜 E := ∑ pq ∈ s, pq.1.val
+    let q₀ : Seminorm 𝕜 F := ∑ pq ∈ s, pq.2.val
+    have hp₀ : Continuous p₀ := Seminorm.continuous_finsetSum fun pq _ ↦ pq.1.property
+    have hq₀ : Continuous q₀ := Seminorm.continuous_finsetSum fun pq _ ↦ pq.2.property
     refine ⟨C • p₀, q₀, hp₀.const_smul (C : ℝ), hq₀, fun x y ↦ ?_⟩
     rw [← hΛ x y]
     have hle := hbound (tmul 𝕜 E F x y)
     change ‖Λ (tmul 𝕜 E F x y)‖ ≤
-      (C : ℝ) * (s.sup fun pq ↦ seminorm pq.1.2 pq.2.2) (tmul 𝕜 E F x y) at hle
-    have hsup : (s.sup fun pq ↦ seminorm pq.1.2 pq.2.2) (tmul 𝕜 E F x y) ≤ p₀ x * q₀ y := by
+      (C : ℝ) * (s.sup fun pq ↦ seminorm pq.1.property pq.2.property) (tmul 𝕜 E F x y) at hle
+    have hsup : (s.sup fun pq ↦ seminorm pq.1.property pq.2.property) (tmul 𝕜 E F x y) ≤
+        p₀ x * q₀ y := by
       refine Seminorm.finset_sup_apply_le (mul_nonneg (apply_nonneg p₀ x) (apply_nonneg q₀ y))
         fun pq hpq ↦ ?_
-      rw [seminorm_tmul pq.1.2 pq.2.2 x y]
-      have hx : pq.1.1 x ≤ p₀ x := by
-        change pq.1.1 x ≤ (FunLike.coeAddMonoidHom _ _ _ p₀) x
+      rw [seminorm_tmul pq.1.property pq.2.property x y]
+      have hx : pq.1.val x ≤ p₀ x := by
+        change pq.1.val x ≤ (FunLike.coeAddMonoidHom _ _ _ p₀) x
         simp only [p₀, map_sum, Finset.sum_apply]
-        exact Finset.single_le_sum (fun pq' _ ↦ apply_nonneg pq'.1.1 x) hpq
-      have hy : pq.2.1 y ≤ q₀ y := by
-        change pq.2.1 y ≤ (FunLike.coeAddMonoidHom _ _ _ q₀) y
+        exact Finset.single_le_sum (fun pq' _ ↦ apply_nonneg pq'.1.val x) hpq
+      have hy : pq.2.val y ≤ q₀ y := by
+        change pq.2.val y ≤ (FunLike.coeAddMonoidHom _ _ _ q₀) y
         simp only [q₀, map_sum, Finset.sum_apply]
-        exact Finset.single_le_sum (fun pq' _ ↦ apply_nonneg pq'.2.1 y) hpq
+        exact Finset.single_le_sum (fun pq' _ ↦ apply_nonneg pq'.2.val y) hpq
       exact mul_le_mul hx hy (apply_nonneg _ y) (apply_nonneg p₀ x)
     calc
       ‖Λ (tmul 𝕜 E F x y)‖ ≤ (C : ℝ) * (p₀ x * q₀ y) :=

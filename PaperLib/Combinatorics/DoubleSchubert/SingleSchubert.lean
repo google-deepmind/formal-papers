@@ -8,7 +8,8 @@ public import PaperLib.Combinatorics.DoubleSchubert.Polynomial
 
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # Single Schubert Polynomials, Prefix Symmetric Polynomials, and Monk's Rule
@@ -32,6 +33,11 @@ divided-difference laws, and Monk's multiplication rule.
   `adjNatDivDiff_esymmPrefixPoly_succ`, `adjNatDivDiff_hsymmPrefixPoly_of_ne`,
   `adjNatDivDiff_hsymmPrefixPoly_succ`, `monkPairs`, `esymmPrefixPoly_one_mul_schubertPoly`,
   `hsymmPrefixPoly_one_mul_schubertPoly`.
+
+## References
+
+* Dora Woodruff, *Single-SEM Schubert Polynomials*, arXiv:2503.03903 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -307,10 +313,10 @@ theorem adjNatDivDiff_mem_staircaseSubmodule {n r : ℕ} (hr : r + 1 < n) {f : M
   | mem _ hg =>
     obtain ⟨m, hm, rfl⟩ := hg; let m₀ : ℕ →₀ ℕ := (m.erase r).erase (r + 1)
     have hsplit : m = m₀ + Finsupp.single r (m r) + Finsupp.single (r + 1) (m (r + 1)) := by
-      ext i; simp only [Finsupp.add_apply, m₀, Finsupp.erase_apply, Finsupp.single_apply]
+      ext i; simp only [add_apply, m₀, Finsupp.erase_apply, Finsupp.single_apply]
       by_cases hi1 : i = r + 1; · subst i; simp
       · by_cases hir : i = r; · subst i; simp
-        · simp [hi1, hir, Ne.symm hi1, Ne.symm hir]
+        · simp [hi1, hir]
     have hswap0 : MvPolynomial.rename (Equiv.swap r (r + 1)) (MvPolynomial.monomial m₀ (1 : R)) =
         MvPolynomial.monomial m₀ 1 := by
       rw [MvPolynomial.rename_monomial]
@@ -332,7 +338,7 @@ theorem adjNatDivDiff_mem_staircaseSubmodule {n r : ℕ} (hr : r + 1 < n) {f : M
       have hklt : k < a - b := Finset.mem_range.mp hk
       rw [MvPolynomial.monomial_mul_monomial, mul_one]
       refine monomial_mem_staircaseSubmodule fun i ↦ ?_
-      simp only [Finsupp.add_apply, m₀, Finsupp.erase_apply, Finsupp.single_apply]
+      simp only [add_apply, m₀, Finsupp.erase_apply, Finsupp.single_apply]
       by_cases hir : i = r; · subst i; simp; omega
       · by_cases hi1 : i = r + 1; · subst i; simp; omega
         · simpa [hir, hi1, Ne.symm hir, Ne.symm hi1] using hm i
@@ -414,7 +420,7 @@ variable (R) in
 noncomputable def staircaseSchubertBasis (n : ℕ) :
     Module.Basis (symmSubgroup n) R (staircaseSubmodule R n) := by
   refine Module.Basis.mk (v := fun u : symmSubgroup n ↦
-      ⟨schubertPoly R u.1, schubertPoly_mem_staircaseSubmodule u.2⟩) ?_ ?_
+      ⟨schubertPoly R u.val, schubertPoly_mem_staircaseSubmodule u.property⟩) ?_ ?_
   · rw [linearIndependent_iff']; intro s g hg u hu
     have hg' : ∑ v ∈ s, g v • (schubertPoly R ∘ Subtype.val) v = 0 := by
       simpa only [Submodule.coe_sum, SetLike.val_smul, ZeroMemClass.coe_zero,
@@ -428,18 +434,18 @@ noncomputable def staircaseSchubertBasis (n : ℕ) :
       rw [Finsupp.mem_support_iff, schubertPolyBasis_repr_apply, h0, map_zero] at hw; exact hw rfl
     have heq : (⟨f, hf⟩ : staircaseSubmodule R n) =
         ∑ w ∈ ((schubertPolyBasis R).repr f).support.attach,
-          (MvPolynomial.eval (fun _ ↦ (0 : R)) (divDiff R w.1 f)) •
-            (⟨schubertPoly R w.1, schubertPoly_mem_staircaseSubmodule (hmem w.1 w.2)⟩ :
+          (MvPolynomial.eval (fun _ ↦ (0 : R)) (divDiff R w.val f)) •
+            (⟨schubertPoly R w.val, schubertPoly_mem_staircaseSubmodule (hmem w.val w.property)⟩ :
               staircaseSubmodule R n) := by
       apply Subtype.ext; rw [Submodule.coe_sum]; change f = _
       conv_lhs => rw [eq_sum_evalZero_divDiff_mul_schubertPoly f]
       rw [← Finset.sum_attach]
       exact Finset.sum_congr rfl fun _ _ ↦ by simp [MvPolynomial.smul_eq_C_mul]
     rw [heq]; exact Submodule.sum_mem _ fun w _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨w.1, hmem w.1 w.2⟩, rfl⟩)
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨w.val, hmem w.val w.property⟩, rfl⟩)
 
 @[simp, grind =] theorem staircaseSchubertBasis_apply (n : ℕ) (u : symmSubgroup n) :
-    (staircaseSchubertBasis R n u : MvPolynomial ℕ R) = schubertPoly R u.1 := by
+    (staircaseSchubertBasis R n u : MvPolynomial ℕ R) = schubertPoly R u.val := by
   simp [staircaseSchubertBasis]
 
 /-- Predicate asserting that a polynomial $f \in R[x]$ is a single monic monomial $x^m$. -/
@@ -511,7 +517,8 @@ theorem esymmPrefixPoly_zero_left {d : ℕ} (hd : 1 ≤ d) : esymmPrefixPoly R 0
 /-- Vanishing of $h^0_d(x)$ for $d \ge 1$. -/
 theorem hsymmPrefixPoly_zero_left {d : ℕ} (hd : 1 ≤ d) : hsymmPrefixPoly R 0 d = 0 := by
   have : IsEmpty (Sym (Fin 0) d) := ⟨fun s ↦ by
-    obtain ⟨x, -⟩ := Multiset.card_pos_iff_exists_mem.mp (by rw [s.2]; omega); exact Fin.elim0 x⟩
+    obtain ⟨x, -⟩ :=
+        Multiset.card_pos_iff_exists_mem.mp (by rw [s.property]; omega); exact Fin.elim0 x⟩
   simp [hsymmPrefixPoly_def, MvPolynomial.hsymm]
 
 /-- Top elementary symmetric polynomial: $e^k_k(x) = \prod_{i=0}^{k-1} x_i$. -/
@@ -814,9 +821,9 @@ theorem not_isSingleMonomial_schubertPoly_simpleReflection_one :
     have := congrFun (congrArg DFunLike.coe h) 0; simp at this
   have h0 := congrArg (fun p : MvPolynomial ℕ ℤ ↦ p.coeff (Finsupp.single 0 1)) hm
   have h1 := congrArg (fun p : MvPolynomial ℕ ℤ ↦ p.coeff (Finsupp.single 1 1)) hm
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_X,
+  simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_X,
     MvPolynomial.coeff_monomial, hne, hne.symm, ↓reduceIte, add_zero, zero_add] at h0 h1
-  exact hne ((by by_contra h; simp [h] at h0 : m = _).symm.trans (by by_contra h; simp [h] at h1))
+  exact hne ((by simpa using h0 : Finsupp.single 0 1 = m).trans (by simpa using h1 : _ = m).symm)
 
 /-- Concrete Monk-pair witness: $\mathrm{monkPairs}(1, 1) = \{(0, 1)\}$. -/
 theorem monkPairs_one_one : monkPairs 1 1 = {(0, 1)} := by

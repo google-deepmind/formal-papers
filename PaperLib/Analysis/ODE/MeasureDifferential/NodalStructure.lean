@@ -20,6 +20,12 @@ differential eigenvalue problem `d y• + λ y dt + y dμ = 0` on `[a, b]`
    `ODE.mde_groundState_ne_zero_on_Ioo`, `ODE.mde_groundState_pos_or_neg_on_Ioo`.
 2. **Second eigenfunction unique interior node and sign change**:
    `ODE.mde_second_eigenfunction_unique_zero`.
+
+## References
+
+* Gang Meng, Yuzhou Tian, Bing Xie, Meirong Zhang, *Characterization of Maximizers for Sums of
+  the First Two Eigenvalues of Sturm-Liouville Operators*, arXiv:2603.06019 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -68,23 +74,23 @@ private lemma eq_zero_of_eigenfunction_eqOn_zero_Ioo (hab : a < b)
   obtain ⟨hy_all, _, _, _⟩ :=
     eqOn_zero_of_isMeasureDiffEqSol_zero_at hab.le hsol (Ioo_subset_Icc_self ht₀_ab) hy_t₀ hdy_t₀
   refine h10RepL_injective hab (ContinuousMap.ext fun t ↦ ?_)
-  rw [map_zero, ContinuousMap.zero_apply]
-  have h := hy_all t.2
+  rw [map_zero, zero_apply]
+  have h := hy_all t.property
   dsimp only [y, Pi.zero_apply] at h
-  rwa [Set.projIcc_of_mem hab.le t.2] at h
+  rwa [Set.projIcc_of_mem hab.le t.property] at h
 
 private lemma exists_left_split_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c) (hcb : c < b)
     (u : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2)
     (huc : h10RepL hab u ⟨c, hac.le, hcb.le⟩ = 0) :
     ∃ vL : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
-      (∀ t : Icc a b, h10RepL hab vL t = if t.1 ≤ c then h10RepL hab u t else 0) ∧
-      (TauCeti.W1p.gradient vL.1 =ᵐ[volume.restrict (Ioo a b)]
-        (Ioo a c).indicator (TauCeti.W1p.gradient u.1)) := by
+      (∀ t : Icc a b, h10RepL hab vL t = if t.val ≤ c then h10RepL hab u t else 0) ∧
+      (TauCeti.W1p.gradient vL.val =ᵐ[volume.restrict (Ioo a b)]
+        (Ioo a c).indicator (TauCeti.W1p.gradient u.val)) := by
   let f : ℝ → ℝ := fun t ↦ h10RepL hab u (Set.projIcc a b hab.le t)
   let fL : ℝ → ℝ := fun t ↦ if t ≤ c then f t else 0
-  let gL : ℝ → ℝ := (Ioo a c).indicator (TauCeti.W1p.gradient u.1)
+  let gL : ℝ → ℝ := (Ioo a c).indicator (TauCeti.W1p.gradient u.val)
   have hgL_mem : MemLp gL 2 (volume.restrict (Ioo a b)) :=
-    (Lp.memLp (TauCeti.W1p.gradient u.1)).indicator measurableSet_Ioo.nullMeasurableSet
+    (Lp.memLp (TauCeti.W1p.gradient u.val)).indicator measurableSet_Ioo.nullMeasurableSet
   have hgL_int : IntervalIntegrable gL volume a b := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le, integrableOn_Ioc_iff_integrableOn_Ioo]
     exact hgL_mem.integrable one_le_two
@@ -92,7 +98,7 @@ private lemma exists_left_split_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c)
     have hint_le_c : ∀ (t : ℝ) (ht : t ∈ Icc a b), t ≤ c →
         ∫ s in a..t, gL s = h10RepL hab u ⟨t, ht.1, ht.2⟩ := by
       intro t ht htc
-      have hae_g : ∀ᵐ s ∂volume, s ∈ Ioc a t → gL s = TauCeti.W1p.gradient u.1 s := by
+      have hae_g : ∀ᵐ s ∂volume, s ∈ Ioc a t → gL s = TauCeti.W1p.gradient u.val s := by
         have hne_c : ∀ᵐ s : ℝ ∂volume, s ≠ c := ae_iff.2 (by simp)
         filter_upwards [hne_c] with s hsc hs
         have hsc_lt : s < c := lt_of_le_of_ne (hs.2.trans htc) hsc
@@ -100,7 +106,7 @@ private lemma exists_left_split_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c)
         exact Set.indicator_of_mem (s := Ioo a c) ⟨hs.1, hsc_lt⟩ _
       rw [intervalIntegral.integral_of_le ht.1, setIntegral_congr_ae measurableSet_Ioc hae_g,
         ← intervalIntegral.integral_of_le ht.1,
-        TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u.1
+        TauCeti.W1p.integral_gradient_eq_intervalRepresentativeL_sub hab u.val
           ⟨a, left_mem_Icc.2 hab.le⟩ ⟨t, ht.1, ht.2⟩,
         ← DFunLike.congr_fun (h10RepL_apply hab u) ⟨t, ht.1, ht.2⟩,
         ← DFunLike.congr_fun (h10RepL_apply hab u) ⟨a, left_mem_Icc.2 hab.le⟩,
@@ -131,12 +137,14 @@ private lemma exists_left_split_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c)
   have hderiv_ae : deriv fL =ᵐ[volume.restrict (Ioo a b)] gL := by
     have hne_c : ∀ᵐ t : ℝ ∂volume, t ≠ c := ae_iff.2 (by simp)
     have hfun_f :
-        (fun s ↦ TauCeti.W1p.intervalRepresentativeL hab u.1 (Set.projIcc a b hab.le s)) = f := by
+        (fun s ↦ TauCeti.W1p.intervalRepresentativeL hab u.val (Set.projIcc a b hab.le s)) =
+          f := by
       rw [← h10RepL_apply hab u]
-    filter_upwards [ae_restrict_of_ae (TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab u.1),
-      ae_restrict_of_ae hne_c, ae_restrict_mem measurableSet_Ioo] with t hder htc ht_ab
+    filter_upwards
+      [ae_restrict_of_ae (TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab u.val),
+        ae_restrict_of_ae hne_c, ae_restrict_mem measurableSet_Ioo] with t hder htc ht_ab
     rw [hfun_f] at hder
-    have hder' : HasDerivAt f (TauCeti.W1p.gradient u.1 t) t :=
+    have hder' : HasDerivAt f (TauCeti.W1p.gradient u.val t) t :=
       hder (by rw [uIoc_of_le hab.le]; exact Ioo_subset_Ioc_self ht_ab)
     rcases lt_or_gt_of_ne htc with hlt | hgt
     · have heq : fL =ᶠ[𝓝 t] f :=
@@ -145,14 +153,14 @@ private lemma exists_left_split_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c)
       rw [(hder'.congr_of_eventuallyEq heq).deriv]
       dsimp only [gL]
       exact (Set.indicator_of_mem (s := Ioo a c) ⟨ht_ab.1, hlt⟩
-        (TauCeti.W1p.gradient u.1 : ℝ → ℝ)).symm
+        (TauCeti.W1p.gradient u.val : ℝ → ℝ)).symm
     · have heq : fL =ᶠ[𝓝 t] (fun _ : ℝ ↦ (0 : ℝ)) :=
         Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ⟨hgt, ht_ab.2⟩) fun s hs ↦
           ite_eq_right_iff.mpr fun (hle : s ≤ c) ↦ (hle.not_gt hs.1).elim
       rw [((hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq heq).deriv]
       dsimp only [gL]
       exact (Set.indicator_of_notMem (s := Ioo a c) (fun h : t ∈ Ioo a c ↦ hgt.not_gt h.2)
-        (TauCeti.W1p.gradient u.1 : ℝ → ℝ)).symm
+        (TauCeti.W1p.gradient u.val : ℝ → ℝ)).symm
   have hdfL_mem : MemLp (deriv fL) 2 (volume.restrict (Ioo a b)) :=
     hgL_mem.ae_eq hderiv_ae.symm
   obtain ⟨wL, hwL, _⟩ := TauCeti.W1p.existsUnique_intervalRepresentativeL_eq hab hfL_ac hdfL_mem
@@ -171,13 +179,14 @@ private lemma exists_left_split_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c)
   let vL : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := ⟨wL, hwL_mem⟩
   refine ⟨vL, fun t ↦ ?_, ?_⟩
   · rw [h10RepL_apply, hwL t]
-    simp only [fL, f, Set.projIcc_of_mem hab.le t.2]
-  · have hae : TauCeti.W1p.gradient vL.1 =ᵐ[volume.restrict (Ioo a b)] deriv fL := by
+    simp only [fL, f, Set.projIcc_of_mem hab.le t.property]
+  · have hae : TauCeti.W1p.gradient vL.val =ᵐ[volume.restrict (Ioo a b)] deriv fL := by
       filter_upwards
-        [ae_restrict_of_ae (TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab vL.1),
+        [ae_restrict_of_ae (TauCeti.W1p.ae_hasDerivAt_intervalRepresentativeL hab vL.val),
           ae_restrict_mem measurableSet_Ioo] with t hder ht_ab
       have heq :
-          (fun s ↦ TauCeti.W1p.intervalRepresentativeL hab vL.1 (Set.projIcc a b hab.le s)) =ᶠ[
+          (fun s ↦
+            TauCeti.W1p.intervalRepresentativeL hab vL.val (Set.projIcc a b hab.le s)) =ᶠ[
             𝓝 t] fL :=
         Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ht_ab) fun s hs ↦ by
           rw [← h10RepL_apply hab vL]
@@ -191,51 +200,51 @@ private lemma exists_left_split_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c)
 private lemma h10RepL_eq_zero_iff_of_eq_ite_le (hab : a < b) {c : ℝ} (hac : a < c) (hcb : c < b)
     {u vL : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
     (huc : h10RepL hab u ⟨c, hac.le, hcb.le⟩ = 0)
-    (hvL_rep : ∀ t : Icc a b, h10RepL hab vL t = if t.1 ≤ c then h10RepL hab u t else 0) :
+    (hvL_rep : ∀ t : Icc a b, h10RepL hab vL t = if t.val ≤ c then h10RepL hab u t else 0) :
     vL = 0 ↔ ∀ (t : ℝ) (ht : t ∈ Ioo a c),
       h10RepL hab u ⟨t, ht.1.le, ht.2.le.trans hcb.le⟩ = 0 := by
   constructor
   · intro hvL0 t ht
     have h := hvL_rep ⟨t, ht.1.le, ht.2.le.trans hcb.le⟩
-    rw [hvL0, (h10RepL hab).map_zero, ContinuousMap.zero_apply,
+    rw [hvL0, (h10RepL hab).map_zero, zero_apply,
       ite_eq_left_iff.mpr fun hnot ↦ (hnot ht.2.le).elim] at h
     exact h.symm
   · intro hzero
     suffices h : h10RepL hab vL = 0 from
       h10RepL_injective hab (h.trans (h10RepL hab).map_zero.symm)
     ext t
-    rw [hvL_rep t, ContinuousMap.zero_apply]
+    rw [hvL_rep t, zero_apply]
     split_ifs with htc
-    · rcases t.2.1.eq_or_lt with hat | hat
+    · rcases t.property.1.eq_or_lt with hat | hat
       · rw [show t = ⟨a, left_mem_Icc.2 hab.le⟩ from Subtype.ext hat.symm, h10RepL_left]
       · rcases htc.eq_or_lt with htc_eq | htc_lt
         · rw [show t = ⟨c, hac.le, hcb.le⟩ from Subtype.ext htc_eq, huc]
-        · exact hzero t.1 ⟨hat, htc_lt⟩
+        · exact hzero t.val ⟨hat, htc_lt⟩
     · rfl
 
 private lemma h10RepL_eq_zero_iff_of_eq_ite_ge (hab : a < b) {c : ℝ} (hac : a < c) (hcb : c < b)
     {u vR : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2}
     (huc : h10RepL hab u ⟨c, hac.le, hcb.le⟩ = 0)
-    (hvR_rep : ∀ t : Icc a b, h10RepL hab vR t = if c ≤ t.1 then h10RepL hab u t else 0) :
+    (hvR_rep : ∀ t : Icc a b, h10RepL hab vR t = if c ≤ t.val then h10RepL hab u t else 0) :
     vR = 0 ↔ ∀ (t : ℝ) (ht : t ∈ Ioo c b),
       h10RepL hab u ⟨t, hac.le.trans ht.1.le, ht.2.le⟩ = 0 := by
   constructor
   · intro hvR0 t ht
     have h := hvR_rep ⟨t, hac.le.trans ht.1.le, ht.2.le⟩
-    rw [hvR0, (h10RepL hab).map_zero, ContinuousMap.zero_apply,
+    rw [hvR0, (h10RepL hab).map_zero, zero_apply,
       ite_eq_left_iff.mpr fun hnot ↦ (hnot ht.1.le).elim] at h
     exact h.symm
   · intro hzero
     suffices h : h10RepL hab vR = 0 from
       h10RepL_injective hab (h.trans (h10RepL hab).map_zero.symm)
     ext t
-    rw [hvR_rep t, ContinuousMap.zero_apply]
+    rw [hvR_rep t, zero_apply]
     split_ifs with hct
     · rcases hct.eq_or_lt with hct_eq | hct_lt
       · rw [show t = ⟨c, hac.le, hcb.le⟩ from Subtype.ext hct_eq.symm, huc]
-      · rcases t.2.2.eq_or_lt with htb | htb
+      · rcases t.property.2.eq_or_lt with htb | htb
         · rw [show t = ⟨b, right_mem_Icc.2 hab.le⟩ from Subtype.ext htb, h10RepL_right]
-        · exact hzero t.1 ⟨hct_lt, htb⟩
+        · exact hzero t.val ⟨hct_lt, htb⟩
     · rfl
 
 private lemma split_at_zero_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c) (hcb : c < b)
@@ -243,14 +252,14 @@ private lemma split_at_zero_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c) (hc
     (huc : h10RepL hab u ⟨c, hac.le, hcb.le⟩ = 0) :
     ∃ vL vR : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
       vL + vR = u ∧
-      (∀ t : Icc a b, h10RepL hab vL t = if t.1 ≤ c then h10RepL hab u t else 0) ∧
-      (∀ t : Icc a b, h10RepL hab vR t = if c ≤ t.1 then h10RepL hab u t else 0) ∧
-      (TauCeti.W1p.gradient vL.1 =ᵐ[volume.restrict (Ioo a b)]
-        (Ioo a c).indicator (TauCeti.W1p.gradient u.1)) ∧
-      (TauCeti.W1p.gradient vR.1 =ᵐ[volume.restrict (Ioo a b)]
-        (Ioo c b).indicator (TauCeti.W1p.gradient u.1)) ∧
+      (∀ t : Icc a b, h10RepL hab vL t = if t.val ≤ c then h10RepL hab u t else 0) ∧
+      (∀ t : Icc a b, h10RepL hab vR t = if c ≤ t.val then h10RepL hab u t else 0) ∧
+      (TauCeti.W1p.gradient vL.val =ᵐ[volume.restrict (Ioo a b)]
+        (Ioo a c).indicator (TauCeti.W1p.gradient u.val)) ∧
+      (TauCeti.W1p.gradient vR.val =ᵐ[volume.restrict (Ioo a b)]
+        (Ioo c b).indicator (TauCeti.W1p.gradient u.val)) ∧
       ⟪TauCeti.W1p0.valueL vL, TauCeti.W1p0.valueL vR⟫_ℝ = 0 ∧
-      ⟪TauCeti.W1p.gradient vL.1, TauCeti.W1p.gradient vR.1⟫_ℝ = 0 ∧
+      ⟪TauCeti.W1p.gradient vL.val, TauCeti.W1p.gradient vR.val⟫_ℝ = 0 ∧
       (∀ μ, sturmForm hab μ vL vR = 0) ∧
       (vL = 0 ↔ ∀ (t : ℝ) (ht : t ∈ Ioo a c),
         h10RepL hab u ⟨t, ht.1.le, ht.2.le.trans hcb.le⟩ = 0) ∧
@@ -259,20 +268,20 @@ private lemma split_at_zero_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c) (hc
   obtain ⟨vL, hvL_rep, hvL_grad⟩ := exists_left_split_of_h10RepL hab hac hcb u huc
   let vR : TauCeti.W1p0 volume ⟨Ioo a b, isOpen_Ioo⟩ 2 := u - vL
   have hvR_rep : ∀ t : Icc a b,
-      h10RepL hab vR t = if c ≤ t.1 then h10RepL hab u t else 0 := fun t ↦ by
-    simp only [vR, map_sub, ContinuousMap.sub_apply, hvL_rep]
-    rcases lt_trichotomy t.1 c with hlt | heq | hgt
+      h10RepL hab vR t = if c ≤ t.val then h10RepL hab u t else 0 := fun t ↦ by
+    simp only [vR, map_sub, sub_apply, hvL_rep]
+    rcases lt_trichotomy t.val c with hlt | heq | hgt
     · simp [hlt.le, not_le.2 hlt]
     · have ht_eq : t = ⟨c, hac.le, hcb.le⟩ := Subtype.ext heq
       rw [ht_eq, huc]; simp
     · simp [not_le.2 hgt, hgt.le]
-  have hvR_grad : TauCeti.W1p.gradient vR.1 =ᵐ[volume.restrict (Ioo a b)]
-      (Ioo c b).indicator (TauCeti.W1p.gradient u.1) := by
-    have hgrad_sub : TauCeti.W1p.gradient vR.1 =
-        TauCeti.W1p.gradient u.1 - TauCeti.W1p.gradient vL.1 :=
-      TauCeti.W1p.gradient_sub u.1 vL.1
+  have hvR_grad : TauCeti.W1p.gradient vR.val =ᵐ[volume.restrict (Ioo a b)]
+      (Ioo c b).indicator (TauCeti.W1p.gradient u.val) := by
+    have hgrad_sub : TauCeti.W1p.gradient vR.val =
+        TauCeti.W1p.gradient u.val - TauCeti.W1p.gradient vL.val :=
+      map_sub TauCeti.W1p.gradient u.val vL.val
     rw [hgrad_sub]
-    have hcoe := Lp.coeFn_sub (TauCeti.W1p.gradient u.1) (TauCeti.W1p.gradient vL.1)
+    have hcoe := Lp.coeFn_sub (TauCeti.W1p.gradient u.val) (TauCeti.W1p.gradient vL.val)
     have hne_c : ∀ᵐ t : ℝ ∂volume, t ≠ c := ae_iff.2 (by simp)
     filter_upwards [hcoe, hvL_grad, ae_restrict_of_ae hne_c, ae_restrict_mem measurableSet_Ioo]
       with t hsub_t hvl_t htc ht_ab
@@ -288,7 +297,7 @@ private lemma split_at_zero_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c) (hc
       h10RepL hab vL (Set.projIcc a b hab.le s) *
         h10RepL hab vR (Set.projIcc a b hab.le s) = 0 := fun s ↦ by
     rw [hvL_rep, hvR_rep]
-    let x := (Set.projIcc a b hab.le s).1
+    let x := (Set.projIcc a b hab.le s).val
     change (if x ≤ c then h10RepL hab u _ else 0) * (if c ≤ x then h10RepL hab u _ else 0) = 0
     rcases lt_trichotomy x c with hlt | heq | hgt
     · simp [not_le.2 hlt]
@@ -299,10 +308,10 @@ private lemma split_at_zero_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c) (hc
     rw [inner_valueL_eq_intervalIntegral_h10RepL hab]
     exact (intervalIntegral.integral_congr fun s _ ↦ hprod_zero s).trans
       intervalIntegral.integral_zero
-  have hortho_grad : ⟪TauCeti.W1p.gradient vL.1, TauCeti.W1p.gradient vR.1⟫_ℝ = 0 := by
+  have hortho_grad : ⟪TauCeti.W1p.gradient vL.val, TauCeti.W1p.gradient vR.val⟫_ℝ = 0 := by
     rw [inner_gradient_eq_intervalIntegral hab, intervalIntegral.integral_of_le hab.le,
       integral_Ioc_eq_integral_Ioo]
-    have hae0 : (fun t ↦ TauCeti.W1p.gradient vL.1 t * TauCeti.W1p.gradient vR.1 t) =ᵐ[
+    have hae0 : (fun t ↦ TauCeti.W1p.gradient vL.val t * TauCeti.W1p.gradient vR.val t) =ᵐ[
         volume.restrict (Ioo a b)] 0 := by
       filter_upwards [hvL_grad, hvR_grad] with t h1 h2
       rw [Pi.zero_apply, h1, h2]
@@ -311,7 +320,7 @@ private lemma split_at_zero_of_h10RepL (hab : a < b) {c : ℝ} (hac : a < c) (hc
         rw [Set.indicator_of_notMem (s := Ioo c b) hnot, mul_zero]
       · have hnot : t ∉ Ioo a c := fun h ↦ htc h.2
         rw [Set.indicator_of_notMem (s := Ioo a c) hnot, zero_mul]
-    calc ∫ t in Ioo a b, TauCeti.W1p.gradient vL.1 t * TauCeti.W1p.gradient vR.1 t
+    calc ∫ t in Ioo a b, TauCeti.W1p.gradient vL.val t * TauCeti.W1p.gradient vR.val t
         = ∫ _ in Ioo a b, (0 : ℝ) := integral_congr_ae (hae0.mono fun _ h ↦ h)
       _ = 0 := integral_zero (α := ℝ) (G := ℝ)
   have hortho_form : ∀ μ, sturmForm hab μ vL vR = 0 := fun μ ↦ by
@@ -381,7 +390,7 @@ theorem mde_groundState_ne_zero_on_Ioo (hab : a < b) (μ : RadonSignedMeasure (I
   have hwL_ne : wL ≠ 0 := fun h0 ↦ by simp [h0] at hwL_norm
   refine hwL_ne (eq_zero_of_eigenfunction_eqOn_zero_Ioo hab μ lam₀ hwL_eig hc.1.le hc.2 le_rfl ?_)
   intro t ht
-  simp only [wL, map_smul, ContinuousMap.smul_apply, smul_eq_mul]
+  simp only [wL, map_smul, smul_apply, smul_eq_mul]
   rw [hvL_rep ⟨t, hc.1.le.trans ht.1.le, ht.2.le⟩,
     ite_eq_right_iff.mpr fun hle ↦ (hle.not_gt ht.1).elim, mul_zero]
 
@@ -666,7 +675,7 @@ private lemma mde_second_eigenfunction_zero_unique (hab : a < b)
       rw [inner_valueL_eq_intervalIntegral_h10RepL hab]
       refine (intervalIntegral.integral_congr fun s _ ↦ ?_).trans intervalIntegral.integral_zero
       rw [hw₁_rep, hw₂_rep, hvR₁_rep]
-      let x := (Set.projIcc a b hab.le s).1
+      let x := (Set.projIcc a b hab.le s).val
       change (if x ≤ s₁ then h10RepL hab u _ else 0) *
         (if x ≤ s₂ then (if s₁ ≤ x then h10RepL hab u _ else 0) else 0) = 0
       rcases lt_trichotomy x s₁ with hlt | heq | hgt
@@ -678,7 +687,7 @@ private lemma mde_second_eigenfunction_zero_unique (hab : a < b)
       rw [inner_valueL_eq_intervalIntegral_h10RepL hab]
       refine (intervalIntegral.integral_congr fun s _ ↦ ?_).trans intervalIntegral.integral_zero
       rw [hw₁_rep, hw₃_rep, hvR₁_rep]
-      let x := (Set.projIcc a b hab.le s).1
+      let x := (Set.projIcc a b hab.le s).val
       change (if x ≤ s₁ then h10RepL hab u _ else 0) *
         (if s₂ ≤ x then (if s₁ ≤ x then h10RepL hab u _ else 0) else 0) = 0
       by_cases hxs₁ : x ≤ s₁
@@ -687,7 +696,7 @@ private lemma mde_second_eigenfunction_zero_unique (hab : a < b)
     have h13_form : sturmForm hab μ w₁ w₃ = 0 := by
       rw [sturmForm_def, inner_gradient_eq_intervalIntegral hab,
         intervalIntegral.integral_of_le hab.le, integral_Ioc_eq_integral_Ioo]
-      have hae0 : (fun t ↦ TauCeti.W1p.gradient w₁.1 t * TauCeti.W1p.gradient w₃.1 t) =ᵐ[
+      have hae0 : (fun t ↦ TauCeti.W1p.gradient w₁.val t * TauCeti.W1p.gradient w₃.val t) =ᵐ[
           volume.restrict (Ioo a b)] 0 := by
         filter_upwards [hw₁_grad, hw₃_grad, ae_restrict_mem measurableSet_Ioo]
           with t hg1 hg3 _
@@ -700,7 +709,7 @@ private lemma mde_second_eigenfunction_zero_unique (hab : a < b)
         zero_sub, neg_eq_zero, ← mdeIntegral_zero_fun μ (Icc a b)]
       refine mdeIntegral_congr_Icc μ (fun s _ ↦ ?_) (Icc a b)
       rw [hw₁_rep, hw₃_rep, hvR₁_rep]
-      let x := (Set.projIcc a b hab.le s).1
+      let x := (Set.projIcc a b hab.le s).val
       change (if x ≤ s₁ then h10RepL hab u _ else 0) *
         (if s₂ ≤ x then (if s₁ ≤ x then h10RepL hab u _ else 0) else 0) = 0
       by_cases hxs₁ : x ≤ s₁
@@ -777,9 +786,9 @@ theorem mde_second_eigenfunction_unique_zero (hab : a < b) (μ : RadonSignedMeas
         rw [map_neg, inner_neg_right, hortho_φ₀, neg_zero]
       exact not_orthog_of_constant_sign hab hortho_neg hφ₀_sign
         (fun t ht ↦ by
-          rw [map_neg, ContinuousMap.neg_apply, Left.nonneg_neg_iff]
+          rw [map_neg, neg_apply, Left.nonneg_neg_iff]
           exact (hu_neg t ht).le)
-        htmid (by rw [map_neg, ContinuousMap.neg_apply, neg_pos]; exact hu_neg tmid htmid)
+        htmid (by rw [map_neg, neg_apply, neg_pos]; exact hu_neg tmid htmid)
   have huniq : ∀ (t₁ : ℝ) (ht₁ : t₁ ∈ Ioo a b) (t₂ : ℝ) (ht₂ : t₂ ∈ Ioo a b),
       h10RepL hab u ⟨t₁, Ioo_subset_Icc_self ht₁⟩ = 0 →
       h10RepL hab u ⟨t₂, Ioo_subset_Icc_self ht₂⟩ = 0 → t₁ = t₂ := fun _ ht₁ _ ht₂ ↦

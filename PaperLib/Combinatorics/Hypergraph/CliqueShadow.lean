@@ -52,6 +52,11 @@ strict `< 1 / 2` Chebyshev centrality distance bound.
   `Hypergraph.chebyshevCentralityDist_le_half`.
 - **Separation witnesses**: `Hypergraph.finFourThreeStar`,
   `Hypergraph.finFourThreeStar_attains_bound_and_not_isPartite`.
+
+## References
+
+* Gregory J. Clark, Felipe Thomaz, Andrew Stephen, *On the Effect of Data Dimensionality on
+  Eigenvector Centrality*, arXiv:2201.12034 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

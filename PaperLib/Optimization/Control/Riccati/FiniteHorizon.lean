@@ -21,6 +21,11 @@ hypotheses.
   `Matrix.lqrOptimalControl_of_lt`, `Matrix.lqrOptimalControl_of_le`.
 - `Matrix.controlTrajectory_lqrOptimalControl`, `Matrix.lqrFiniteCost_lqrOptimalControl`,
   `Matrix.lqrFiniteCost_lqrOptimalControl_le`, `Matrix.lqrFiniteCost_eq_optimal_iff`.
+
+## References
+
+* Behrooz Amini, Robert R. Bitmead, *LQG Control Performance with Low Bitrate Periodic Coding*,
+  arXiv:2004.03648 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

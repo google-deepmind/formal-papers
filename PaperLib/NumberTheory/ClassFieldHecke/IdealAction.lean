@@ -166,7 +166,7 @@ private theorem idealQuotient_iso_self_iff {F : Type*} [Field F] [Finite F]
       rw [hψ_ker]
       exact iInf_le (fun α : { α : 𝓞 (QuadraticEnd.FractionField hπ) //
           α ∈ Ideal.span {β} ∧ α ∈ (QuadraticEnd.order hπ).toRingOfIntegers ∧ α ≠ 0 } ↦
-          ((isogenyOfOrderElem hπ α.1 α.2.2.1 α.2.2.2).map (algebraMap F Kbar)).ker)
+          ((isogenyOfOrderElem hπ α.val α.property.2.1 α.property.2.2).map (algebraMap F Kbar)).ker)
         ⟨β, Ideal.subset_span (Set.mem_singleton β), hβ_mem, hβ0⟩
     have hcard_eq : Nat.card (φβ.map (algebraMap F Kbar)).ker =
         Nat.card (ψ.map (algebraMap F Kbar)).ker := by
@@ -266,7 +266,7 @@ private theorem ker_comp_eq_idealKernel_mul {F : Type*} [Field F] [Finite F]
     (index_eq_of_order_iff (isogenyAlgEquiv ψ₁ hπ hπ₁) horder).1
   have hea₂_mem : e a₂ ∈ (QuadraticEnd.order hπ₁).toRingOfIntegers :=
     (NumberFieldOrder.mem_toRingOfIntegers _).mpr
-      ((horder a₂.1).mp ((NumberFieldOrder.mem_toRingOfIntegers _).mp ha₂_mem))
+      ((horder a₂.val).mp ((NumberFieldOrder.mem_toRingOfIntegers _).mp ha₂_mem))
   have hea₂0 : e a₂ ≠ 0 := by simpa using ha₂0
   have hspan₂' : Ideal.span {e a₂} = J₂' * L₂.map e.toRingHom := by
     have h1 := congrArg (Ideal.map e.toRingHom) hspan₂
@@ -413,7 +413,7 @@ private theorem idealKernel_top_eq_bot {F : Type*} [Field F] [Finite F]
       (QuadraticEnd.order hπ).toRingOfIntegers := one_mem _
   have hle := iInf_le (fun α : { α : 𝓞 (QuadraticEnd.FractionField hπ) //
       α ∈ (⊤ : Ideal _) ∧ α ∈ (QuadraticEnd.order hπ).toRingOfIntegers ∧ α ≠ 0 } ↦
-      ((isogenyOfOrderElem hπ α.1 α.2.2.1 α.2.2.2).map
+      ((isogenyOfOrderElem hπ α.val α.property.2.1 α.property.2.2).map
         (algebraMap F (AlgebraicClosure F))).ker) ⟨1, Submodule.mem_top, h1_mem, one_ne_zero⟩
   have hone : isogenyOfOrderElem hπ 1 h1_mem one_ne_zero = Isogeny.id W.toAffine := by
     apply Hom.ofIsogeny_injective
@@ -525,8 +525,8 @@ private theorem exists_ideal_coprime_prime_index {K : Type*} [Field K] [NumberFi
   obtain ⟨r', rfl⟩ := classMap_surjective hdiv r
   obtain ⟨J, rfl⟩ := idealClass_surjective 𝔫 r'
   obtain ⟨hJ_bot, hJ_cop⟩ :=
-    Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp J.2)
-  refine ⟨J.1, hJ_bot, hJ_cop, ?_⟩
+    Modulus.isCoprimeTo_iff_sup_eq_top.mp (Modulus.mem_integralIdealsPrimeTo.mp J.property)
+  refine ⟨J.val, hJ_bot, hJ_cop, ?_⟩
   rw [classMap_idealClass, NumberFieldOrder.rayClassToPic_idealClass]
   exact congrArg O.picClass (Subtype.ext (coe_integralIdealsPrimeToInclusion hdiv J).symm)
 
@@ -655,7 +655,7 @@ private theorem idealQuotientClass_eq_iff_picClass_eq
     have hJ₃_map_eq : (J₃.map e₁.toRingHom).map
         (ringOfIntegersEquiv (isogenyAlgEquiv γ hπ₁ hπ₂)).toRingHom = J₃.map e₂.toRingHom := by
       rw [Ideal.map_map]
-      congr 1; ext z; exact hγ_alg z.1
+      congr 1; ext z; exact hγ_alg z.val
     have hker_ξ₂γ := ker_comp_variableChange_eq_idealKernel hp hπ₁ hC' hJ₃1_bot hJ₃1_cop
       (ψ' := ξ₂) (by dsimp only; rw [hJ₃_map_eq]; exact hξ₂_ker)
     have : Algebra.IsSeparable γ.fieldPullback.fieldRange W₁.toAffine.FunctionField :=
@@ -694,7 +694,7 @@ private theorem idealQuotientClass_eq_iff_picClass_eq
           RingHom.id _ := by
         ext z
         change isogenyAlgEquiv γ₁ hπU hπ
-          (isogenyAlgEquiv ξ₁ hπ₁ hπU (isogenyAlgEquiv ψ₁ hπ hπ₁ z.1)) = z.1
+          (isogenyAlgEquiv ξ₁ hπ₁ hπU (isogenyAlgEquiv ψ₁ hπ hπ₁ z.val)) = z.val
         rw [isogenyAlgEquiv_comp, isogenyAlgEquiv_comp, isogenyAlgEquiv_self]
       rw [hid, Ideal.map_id]
     have hker_ψ₂γ₁ := ker_comp_variableChange_eq_idealKernel hp hπU hC₁' hJ₂U_bot hJ₂U_cop
@@ -716,7 +716,7 @@ private theorem idealQuotientClass_eq_iff_picClass_eq
       rfl
     have heβ_mem : e₁ β ∈ (QuadraticEnd.order hπ₁).toRingOfIntegers :=
       (NumberFieldOrder.mem_toRingOfIntegers _).mpr
-        ((hord₁ β.1).mp ((NumberFieldOrder.mem_toRingOfIntegers _).mp hβ_mem))
+        ((hord₁ β.val).mp ((NumberFieldOrder.mem_toRingOfIntegers _).mp hβ_mem))
     have h32_bot : J₃.map e₁.toRingHom * J₂.map e₁.toRingHom ≠ ⊥ := mul_ne_zero hJ₃1_bot hJ₂1_bot
     have h32_cop : (J₃.map e₁.toRingHom * J₂.map e₁.toRingHom) ⊔
         Ideal.span {((p * (QuadraticEnd.order hπ₁).index : ℕ) :
@@ -990,15 +990,15 @@ public theorem exists_orbitCount_of_curveFiber [Fintype (IsoClass F)]
         W.frobeniusTrace = t ∧ QuadraticEnd.endDiscr W hπ = D := by
     intro c hc
     obtain ⟨E, rfl⟩ := Quotient.exists_rep c
-    let _ := E.2
-    have htr : E.1.frobeniusTrace = t := by
+    let _ := E.property
+    have htr : E.val.frobeniusTrace = t := by
       simpa [IsoClass.frobeniusTrace_mk] using hc.1
     have hdiscr_c : isoClassEndDiscr (Quotient.mk (isoSetoid F) E) = D := hc.2
-    by_cases hπ : Hom.ofIsogeny (frobeniusIsogeny E.1.toAffine) ∉
-        Set.range (Int.cast : ℤ → Hom E.1.toAffine E.1.toAffine)
-    · have hD_eq : QuadraticEnd.endDiscr E.1 hπ = D := by
+    by_cases hπ : Hom.ofIsogeny (frobeniusIsogeny E.val.toAffine) ∉
+        Set.range (Int.cast : ℤ → Hom E.val.toAffine E.val.toAffine)
+    · have hD_eq : QuadraticEnd.endDiscr E.val hπ = D := by
         rwa [isoClassEndDiscr_mk E hπ] at hdiscr_c
-      exact ⟨E.1, E.2, hπ, rfl, htr, hD_eq⟩
+      exact ⟨E.val, E.property, hπ, rfl, htr, hD_eq⟩
     · exfalso
       have h0 : isoClassEndDiscr (Quotient.mk (isoSetoid F) E) = 0 :=
         isoClassEndDiscr_mk_of_mem E (not_not.mp hπ)

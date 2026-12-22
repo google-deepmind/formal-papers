@@ -158,7 +158,7 @@ theorem range_abelianizedTowerInl_eq_ker :
   rintro ⟨x, hx⟩; obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective x
   change T.abelianizedTowerInl (Group.Abelianization.of n) = QuotientGroup.mk g at hx
   rw [abelianizedTowerInl_of, QuotientGroup.eq] at hx
-  have hmul := T.galHom.ker.mul_mem n.2 (Subgroup.commutator_le_self T.galHom.ker hx)
+  have hmul := T.galHom.ker.mul_mem n.property (Subgroup.commutator_le_self T.galHom.ker hx)
   rwa [mul_inv_cancel_left] at hmul
 
 /-- The quotient homomorphism `abelianizedTowerRightHom` is surjective. -/
@@ -198,8 +198,8 @@ theorem abelianizedTowerExtension_rightHom :
 
 /-- Conjugation in `abelianizedTowerExtension` induces `kerAbelianizationAction`. -/
 theorem inducesAction_abelianizedTowerExtension :
-    TauCeti.GroupExtension.InducesAction T.abelianizedTowerExtension := by
-  rw [TauCeti.GroupExtension.inducesAction_iff]; intro q x
+    GroupExtension.InducesAction T.abelianizedTowerExtension := by
+  rw [GroupExtension.inducesAction_iff]; intro q x
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
   obtain ⟨n, rfl⟩ := QuotientGroup.mk_surjective x
   change T.abelianizedTowerExtension.conjAct (QuotientGroup.mk g) (Group.Abelianization.of n) =
@@ -288,16 +288,17 @@ private theorem cast_gal_abelianization_of {L₁ L₂ : NormalLayer G} (hL : L�
 
 private theorem subgroupLayer_ker_conjugate_eq (u : old.ground) :
     (new.subgroupLayer T.galHom.ker).conjugate (u : G) = new.subgroupLayer T.galHom.ker := by
-  let u_new : new.ground := ⟨(u : G), T.same_ground ▸ u.2⟩
+  let u_new : new.ground := ⟨(u : G), T.same_ground ▸ u.property⟩
   apply NormalLayer.ext <;> apply OpenSubgroup.toSubgroup_injective <;> ext g
   · rw [OpenSubgroup.mem_toSubgroup, OpenSubgroup.mem_toSubgroup,
       NormalLayer.mem_ground_conjugate, T.subgroupLayer_ker_ground_eq_old_top]
-    exact ⟨fun h ↦ by simpa [mul_assoc] using old.conj_mem_top u.2 h,
-      fun h ↦ by simpa using old.conj_mem_top (old.ground.toSubgroup.inv_mem u.2) h⟩
+    exact ⟨fun h ↦ by simpa [mul_assoc] using old.conj_mem_top u.property h,
+      fun h ↦ by simpa using old.conj_mem_top (old.ground.toSubgroup.inv_mem u.property) h⟩
   · rw [OpenSubgroup.mem_toSubgroup, OpenSubgroup.mem_toSubgroup,
       NormalLayer.mem_top_conjugate, new.top_subgroupLayer]
-    exact ⟨fun h ↦ by simpa [u_new, mul_assoc] using new.conj_mem_top u_new.2 h,
-      fun h ↦ by simpa [u_new] using new.conj_mem_top (new.ground.toSubgroup.inv_mem u_new.2) h⟩
+    exact ⟨fun h ↦ by simpa [u_new, mul_assoc] using new.conj_mem_top u_new.property h,
+      fun h ↦ by
+        simpa [u_new] using new.conj_mem_top (new.ground.toSubgroup.inv_mem u_new.property) h⟩
 
 private def upperArtinLinearMap (cf : ClassFormation F) :
     F.level old.top →ₗ[ℤ] Additive (Group.Abelianization T.galHom.ker) :=
@@ -313,7 +314,7 @@ private theorem upperArtinLinearMap_isIntertwining (cf : ClassFormation F) (γ :
   | H u =>
     ext x
     set L_up := new.subgroupLayer T.galHom.ker
-    let u_new : new.ground := ⟨(u : G), T.same_ground ▸ u.2⟩
+    let u_new : new.ground := ⟨(u : G), T.same_ground ▸ u.property⟩
     have hγ : (QuotientGroup.mk u : old.Gal) = T.galHom (QuotientGroup.mk u_new) := by
       rw [T.galHom_mk]; exact congrArg QuotientGroup.mk (Subtype.ext rfl)
     have hconjL : L_up.conjugate (u : G) = L_up := subgroupLayer_ker_conjugate_eq T u
@@ -349,7 +350,7 @@ private theorem upperArtinLinearMap_isIntertwining (cf : ClassFormation F) (γ :
         rw [Group.Abelianization.map_of, MulEquiv.coe_toMonoidHom, NormalLayer.conjugateGalEquiv_mk]
       rw [h1]
       have hv_mem : (u : G) * (v : G) * (u : G)⁻¹ ∈ L_up.ground := by
-        have := (L_up.conjugateGroundEquiv (u : G) v).2
+        have := (L_up.conjugateGroundEquiv (u : G) v).property
         rwa [NormalLayer.conjugateGroundEquiv_apply_coe, hconjL] at this
       rw [cast_gal_abelianization_of hconjL (L_up.conjugateGroundEquiv (u : G) v)
         ⟨(u : G) * (v : G) * (u : G)⁻¹, hv_mem⟩
@@ -455,7 +456,7 @@ private theorem subgroupNorm_cocycle_eq_nsmul_add_d₁₂ [Fintype T.galHom.ker]
   let _ : DistribMulAction new.Gal (F.level new.top) :=
     DistribMulAction.compHom (F.level new.top) (new.rep F).ρ
   have hc : groupCohomology.IsCocycle₂ (c : new.Gal × new.Gal → F.level new.top) := fun x y z ↦ by
-    have h0 := (groupCohomology.mem_cocycles₂_def c).mp c.2 x y z
+    have h0 := (groupCohomology.mem_cocycles₂_def c).mp c.property x y z
     change c (x * y, z) + c (x, y) = (new.rep F).ρ x (c (y, z)) + c (x, y * z)
     linear_combination (norm := abel) h0.symm
   have hsum := TauCeti.groupCohomology.sum_smul_apply_of_isCocycle₂ T.galHom.ker hc g₁ g₂
@@ -561,7 +562,7 @@ theorem ClassFormation.map_upperArtinRepHom_fundamentalClass (cf : ClassFormatio
       have hsec : W.inl (β (g₁, g₂)) =
           (s g₁ : cf.FundamentalWeilGroup new) * s g₂ * (s (g₁ * g₂))⁻¹ := by
         have := TauCeti.GroupExtension.inl_factorSet s hs1
-          (TauCeti.GroupExtension.inducesAction_groupExtension β) g₁ g₂
+          (TauCeti.FactorSet.inducesAction_groupExtension β) g₁ g₂
         rwa [TauCeti.GroupExtension.factorSet_canonicalSection] at this
       simp only [w, ψ, tilde_σ, Subgroup.coe_mul, Subgroup.coe_inv, MulAut.conjNormal_apply,
         GroupExtension.restrict_inl, hsec, map_mul T.galHom]; group
@@ -781,7 +782,7 @@ theorem not_nonempty_splitting_cyclicFourTower :
         T.abelianizedTowerInl (Group.Abelianization.of n) = 1
       rw [T.abelianizedTowerInl_of, ← QuotientGroup.mk_mul]
       obtain ⟨u, hu⟩ := QuotientGroup.mk_surjective (n : new.Gal)
-      have hn_ker : T.galHom (QuotientGroup.mk u) = 1 := by rw [hu]; exact n.2
+      have hn_ker : T.galHom (QuotientGroup.mk u) = 1 := by rw [hu]; exact n.property
       rw [LayerRefinement.galHom_ofOpenNormal_mk_eq_one_iff bot_le,
         mem_cyclicFourEvenSubgroup_iff, Subgroup.mem_zpowers_iff] at hn_ker
       obtain ⟨k, hk⟩ := hn_ker

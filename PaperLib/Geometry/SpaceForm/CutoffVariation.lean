@@ -36,6 +36,11 @@ establishes the exact `s`-derivatives, lens area monotonicity, unique cutoff thr
   `SpaceForm.hasDerivAt_cutoffVolAtArea`, `SpaceForm.strictMonoOn_cutoffVolAtArea`: unique
   area-matching cutoff threshold, its derivative, and strict monotonicity of the area-constrained
   cutoff volume.
+
+## References
+
+* Kostiantyn Drach, Kateryna Tatarko, *A complete solution to the reverse isoperimetric problem
+  for $λ$-convex bodies*, arXiv:2610.40291 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1122,8 +1127,9 @@ private lemma hasDerivAt_bivariate_comp {F : ℝ → ℝ → ℝ} {T : ℝ → �
     exact (hasStrictFDerivAt_uncurry_coprod (f := F) (f₁ := f₁) (f₂ := f₂)
       (Filter.eventually_of_mem hU fun p hp ↦ (hFs p hp).hasFDerivAt)
       (Filter.eventually_of_mem hU fun p hp ↦ (hFT p hp).hasFDerivAt)
-      (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).continuous.continuousAt).comp hFs_c)
-      (((ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).continuous.continuousAt).comp hFT_c)).hasFDerivAt
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).continuous.continuousAt.comp hFs_c)
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).continuous.continuousAt.comp
+        hFT_c)).hasFDerivAt
   have hcomp := (hfderiv.comp s₀ ((hasDerivAt_id s₀).hasFDerivAt.prodMk hT.hasFDerivAt)).hasDerivAt
   exact hcomp.congr_deriv (by simp [f₁, f₂, hT0, mul_comm])
 
@@ -1196,7 +1202,7 @@ theorem hasDerivAt_cutoffThreshold {n : ℕ} (hn : 2 ≤ n) {c lam A₀ s : ℝ}
       have hd := hasDerivAt_cutoffArea_T hn hlam (hbox_s p.1 hp.1).1 (hT1_nn.trans hp.2.1)
         (htm.symm ▸ hp.2.2.trans hT2_lt.le) fun h ↦ absurd h (hbox_s p.1 hp.1).2.1.not_ge
       rw [← hd.deriv] at hd; exact hd.hasFDerivAt
-  have smul1 := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ 1).continuous
+  have smul1 := (ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ 1).continuous
   have cf₁ : ContinuousAt ↿f₁ (s, T₀) := smul1.continuousAt.comp (hpart.1.continuousAt hU)
   have cf₂ : ContinuousAt ↿f₂ (s, T₀) := smul1.continuousAt.comp (hpart.2.continuousAt hU)
   let e : ℝ ≃L[ℝ] ℝ := ContinuousLinearEquiv.unitsEquivAut ℝ (Units.mk0 _ hFT_ne)

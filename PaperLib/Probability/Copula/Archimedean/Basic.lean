@@ -4,7 +4,8 @@ public import PaperLib.Statistics.Dependence.Copula.Basic
 public import PaperLib.Statistics.Dependence.Copula.Sklar
 public import PaperLib.Statistics.Dependence.Copula.SurvivalSklar
 
-import TauCeti.Analysis.Convex.Midpoint
+import TauCeti.Analysis.Convex.Midpoint.Basic
+import TauCeti.Analysis.Convex.Midpoint.Continuity
 
 /-!
 # Finite Archimedean Generators, Truncated Pseudo-Inverses, and Schweizer–Sklar Theorem
@@ -325,7 +326,8 @@ theorem convexOn_iff_convexOn_archimedeanPseudoInv {φ : ℝ → ℝ}
 /-- For any finite Archimedean pre-generator `φ`, `archimedeanOp φ u v ∈ [0, 1]`. -/
 theorem archimedeanOp_mem_Icc {φ : ℝ → ℝ} (hφ : IsFiniteArchimedeanPreGenerator φ)
     (u v : unitInterval) : archimedeanOp φ u v ∈ Set.Icc (0 : ℝ) 1 :=
-  archimedeanPseudoInv_mem_Icc hφ (add_nonneg (hφ.apply_nonneg u.2) (hφ.apply_nonneg v.2))
+  archimedeanPseudoInv_mem_Icc hφ (add_nonneg (hφ.apply_nonneg u.property)
+      (hφ.apply_nonneg v.property))
 
 /-- Bundled `unitInterval`-valued finite Archimedean binary operation. -/
 def archimedeanOpUnit (φ : ℝ → ℝ) (hφ : IsFiniteArchimedeanPreGenerator φ)
@@ -339,23 +341,25 @@ def archimedeanOpUnit (φ : ℝ → ℝ) (hφ : IsFiniteArchimedeanPreGenerator 
 @[grind =] theorem archimedeanOp_zero_right {φ : ℝ → ℝ}
     (hφ : IsFiniteArchimedeanPreGenerator φ) (u : unitInterval) : archimedeanOp φ u 0 = 0 := by
   rw [archimedeanOp_def, Icc.coe_zero]
-  exact archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg u.2])
+  exact archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg u.property])
 
 /-- Groundedness `C_φ(0, v) = 0`. -/
 @[grind =] theorem archimedeanOp_zero_left {φ : ℝ → ℝ}
     (hφ : IsFiniteArchimedeanPreGenerator φ) (v : unitInterval) : archimedeanOp φ 0 v = 0 := by
   rw [archimedeanOp_def, Icc.coe_zero]
-  exact archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg v.2])
+  exact archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg v.property])
 
 /-- Right identity `C_φ(u, 1) = u`. -/
 @[grind =] theorem archimedeanOp_one_right {φ : ℝ → ℝ}
     (hφ : IsFiniteArchimedeanPreGenerator φ) (u : unitInterval) : archimedeanOp φ u 1 = u := by
-  rw [archimedeanOp_def, Icc.coe_one, hφ.map_one, add_zero, archimedeanPseudoInv_apply_self hφ u.2]
+  rw [archimedeanOp_def, Icc.coe_one, hφ.map_one, add_zero, archimedeanPseudoInv_apply_self hφ
+      u.property]
 
 /-- Left identity `C_φ(1, v) = v`. -/
 @[grind =] theorem archimedeanOp_one_left {φ : ℝ → ℝ}
     (hφ : IsFiniteArchimedeanPreGenerator φ) (v : unitInterval) : archimedeanOp φ 1 v = v := by
-  rw [archimedeanOp_def, Icc.coe_one, hφ.map_one, zero_add, archimedeanPseudoInv_apply_self hφ v.2]
+  rw [archimedeanOp_def, Icc.coe_one, hφ.map_one, zero_add, archimedeanPseudoInv_apply_self hφ
+      v.property]
 
 /-- Commutativity `C_φ(u, v) = C_φ(v, u)`. -/
 theorem archimedeanOp_comm (φ : ℝ → ℝ) (u v : unitInterval) :
@@ -367,12 +371,13 @@ theorem archimedeanOp_assoc_left {φ : ℝ → ℝ} (hφ : IsFiniteArchimedeanPr
     (u v w : unitInterval) :
     archimedeanOp φ (archimedeanOpUnit φ hφ u v) w = archimedeanPseudoInv φ (φ u + φ v + φ w) := by
   rw [archimedeanOp_def, coe_archimedeanOpUnit, archimedeanOp_def,
-    apply_archimedeanPseudoInv hφ (add_nonneg (hφ.apply_nonneg u.2) (hφ.apply_nonneg v.2))]
+    apply_archimedeanPseudoInv hφ (add_nonneg (hφ.apply_nonneg u.property)
+        (hφ.apply_nonneg v.property))]
   rcases le_or_gt (φ u + φ v) (φ 0) with hle | hgt
   · rw [min_eq_left hle]
   · rw [min_eq_right hgt.le,
-      archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg w.2]),
-      archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg w.2])]
+      archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg w.property]),
+      archimedeanPseudoInv_eq_zero_of_ge hφ (by linarith [hφ.apply_nonneg w.property])]
 
 /-- Right three-fold formula `C_φ(u, C_φ(v, w)) = φ^{[-1]}(φ u + φ v + φ w)`. -/
 theorem archimedeanOp_assoc_right {φ : ℝ → ℝ} (hφ : IsFiniteArchimedeanPreGenerator φ)
@@ -514,8 +519,9 @@ theorem isCopula_archimedeanOp_iff {φ : ℝ → ℝ} (hφ : IsFiniteArchimedean
   · refine ⟨archimedeanOp_zero_right hφ, archimedeanOp_zero_left hφ, archimedeanOp_one_right hφ,
       archimedeanOp_one_left hφ, fun u₁ u₂ v₁ v₂ hu hv ↦ ?_⟩
     simp only [archimedeanOp_def]
-    exact convex_four_point_nonneg hconv (hφ.apply_nonneg u₂.2) (hφ.antitoneOn u₁.2 u₂.2 hu)
-      (hφ.apply_nonneg v₂.2) (hφ.antitoneOn v₁.2 v₂.2 hv)
+    exact convex_four_point_nonneg hconv (hφ.apply_nonneg u₂.property)
+        (hφ.antitoneOn u₁.property u₂.property hu)
+      (hφ.apply_nonneg v₂.property) (hφ.antitoneOn v₁.property v₂.property hv)
 
 /-- Reformulation of Schweizer–Sklar: for a finite Archimedean pre-generator `φ`, `archimedeanOp φ`
 is a bivariate copula iff `φ` is a finite Archimedean generator. -/

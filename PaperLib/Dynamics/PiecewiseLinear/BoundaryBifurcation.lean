@@ -29,6 +29,12 @@ $-2 < t_L < 0 < t_R < 2$.
   scaling and reflection-time-reversal transport of periodic trajectories (yielding linear radius
   scaling with $|z_0|$ and constant period), and supercritical ($z_0 > 0$, $t_L + t_R < 0$) and
   subcritical ($z_0 < 0$, $t_L + t_R > 0$) Hopf-like limit-cycle bifurcation theorems.
+
+## References
+
+* Jordi Penalva, Mathieu Desroches, Antonio E. Teruel, Catalina Vich, *Slow passage through a
+  Hopf-like bifurcation in piecewise linear systems: application to elliptic bursting*,
+  arXiv:2111.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -440,27 +446,27 @@ theorem exists_periodicTrajectory_planarTwoZoneFlow_one_of_add_neg {tL tR : ℝ}
     refine SeqContinuous.continuous fun u x hux ↦ ?_
     refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
     obtain ⟨τ0, hτ0, φ, hφ_mono, hsub⟩ :=
-      isCompact_Icc.tendsto_subseq fun n ↦ hτFun_mem (u (ns n)) (u (ns n)).2
+      isCompact_Icc.tendsto_subseq fun n ↦ hτFun_mem (u (ns n)) (u (ns n)).property
     refine ⟨φ, ?_⟩
     have h_lhs : Tendsto (fun n ↦ hopfLikeRightEntry tR (τFun (u (ns (φ n))))) atTop
         (𝓝 (hopfLikeRightEntry tR τ0)) :=
       (hcont_rE.continuousWithinAt hτ0).tendsto.comp
         (tendsto_nhdsWithin_iff.2 ⟨hsub,
-          Filter.Eventually.of_forall fun n ↦ hτFun_mem (u (ns (φ n))) (u (ns (φ n))).2⟩)
+          Filter.Eventually.of_forall fun n ↦ hτFun_mem (u (ns (φ n))) (u (ns (φ n))).property⟩)
     have h_u_sub : Tendsto (fun n ↦ (u (ns (φ n)) : ℝ)) atTop (𝓝 (x : ℝ)) :=
-      (continuous_subtype_val.tendsto x).comp (hux.comp (hns.comp hφ_mono.tendsto_atTop))
+      (continuous_subtypeVal.tendsto x).comp (hux.comp (hns.comp hφ_mono.tendsto_atTop))
     have h_rhs : Tendsto (fun n ↦ hopfLikeLeftExit tL (u (ns (φ n)))) atTop
         (𝓝 (hopfLikeLeftExit tL x)) :=
-      (hcont_y1.continuousWithinAt x.2).tendsto.comp
+      (hcont_y1.continuousWithinAt x.property).tendsto.comp
         (tendsto_nhdsWithin_iff.2 ⟨h_u_sub,
-          Filter.Eventually.of_forall fun n ↦ (u (ns (φ n))).2⟩)
+          Filter.Eventually.of_forall fun n ↦ (u (ns (φ n))).property⟩)
     have h_congr : (fun n ↦ hopfLikeRightEntry tR (τFun (u (ns (φ n))))) =
         (fun n ↦ hopfLikeLeftExit tL (u (ns (φ n)))) :=
-      funext fun n ↦ hτFun_eq (u (ns (φ n))) (u (ns (φ n))).2
+      funext fun n ↦ hτFun_eq (u (ns (φ n))) (u (ns (φ n))).property
     rw [h_congr] at h_lhs
     have heq_val : hopfLikeRightEntry tR τ0 = hopfLikeRightEntry tR (τFun x) :=
-      (tendsto_nhds_unique h_lhs h_rhs).trans (hτFun_eq x x.2).symm
-    have hτ_eq : τ0 = τFun x := hτ_anti.injOn hτ0 (hτFun_mem x x.2) heq_val
+      (tendsto_nhds_unique h_lhs h_rhs).trans (hτFun_eq x x.property).symm
+    have hτ_eq : τ0 = τFun x := hτ_anti.injOn hτ0 (hτFun_mem x x.property) heq_val
     simpa [Set.domRestrict, Function.comp_def, hτ_eq] using hsub
   let D : ℝ → ℝ := fun s ↦ hopfLikeRightExit tR (τFun s) - hopfLikeLeftEntry tL s
   have hD_cont : ContinuousOn D (Set.Icc s_low s_high) :=

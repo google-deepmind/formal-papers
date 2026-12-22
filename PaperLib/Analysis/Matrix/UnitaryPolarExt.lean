@@ -2,14 +2,13 @@ module
 
 public import PaperLib.Analysis.Matrix.SchattenNorm
 public import PaperLib.NumericalAnalysis.LinearAlgebra.Householder
-public import PaperLib.NumericalAnalysis.LinearAlgebra.RandomizedSketching
 public import TauCeti.Analysis.InnerProductSpace.Projection.FrobeniusSine
+public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
+public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Analysis.Matrix.Frobenius
 
-import PaperLib.NumericalAnalysis.LinearAlgebra.SketchedLeastSquares
-import PaperLib.NumericalAnalysis.LinearAlgebra.Sparsity.Frobenius
+import Mathlib.LinearAlgebra.Matrix.PosDef
 import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
 # Complex and Real Stiefel Polar Decomposition, Trace Duality, and Polar `sin Θ` Bounds
@@ -66,6 +65,11 @@ Stiefel manifolds:
   `Matrix.re_trace_conjTranspose_mul_lt_schattenNorm_one_fin_two_complex`,
   `Matrix.polar_sinTheta_tight_witness_fin_two_real`,
   `Matrix.polar_sinTheta_tight_witness_fin_two_complex`.
+
+## References
+
+* Ren-Cang Li, Li Wang, Mei Yang, *An NPDo Approach for Tensor Block-Diagonalization*,
+  arXiv:2605.12932 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -101,18 +105,18 @@ theorem unitaryColsSet_nonempty_iff (𝕜 m n : Type*) [Fintype m] [Fintype n] [
     (unitaryColsSet 𝕜 m n).Nonempty ↔ Fintype.card n ≤ Fintype.card m := by
   refine ⟨fun ⟨_, hQ⟩ ↦ hQ.card_le, fun hcard ↦ ?_⟩
   let em := Fintype.equivFin m; let en := Fintype.equivFin n
-  refine ⟨Matrix.of fun i j ↦ if (em i).1 = (en j).1 then 1 else 0,
+  refine ⟨Matrix.of fun i j ↦ if (em i).val = (en j).val then 1 else 0,
     isUnitaryCols_iff.mpr <| Matrix.ext fun j₁ j₂ ↦ ?_⟩
   rw [Matrix.mul_apply, Matrix.one_apply]
   by_cases h12 : j₁ = j₂
-  · subst h12; let i₀ : m := em.symm ⟨(en j₁).1, lt_of_lt_of_le (en j₁).2 hcard⟩
+  · subst h12; let i₀ : m := em.symm ⟨(en j₁).val, lt_of_lt_of_le (en j₁).isLt hcard⟩
     simp only [↓reduceIte, conjTranspose_apply, of_apply]
     rw [Finset.sum_eq_single i₀ (fun i _ hne ↦ by
-      have hi : (em i).1 ≠ (en j₁).1 := fun hv ↦ hne (em.injective (Fin.ext (by simp [i₀, hv])))
+      have hi : (em i).val ≠ (en j₁).val := fun hv ↦ hne (em.injective (Fin.ext (by simp [i₀, hv])))
       simp [hi]) (fun h ↦ (h (Finset.mem_univ i₀)).elim)]; simp [i₀]
-  · have hv : (en j₁).1 ≠ (en j₂).1 := fun hv ↦ h12 (en.injective (Fin.ext hv))
+  · have hv : (en j₁).val ≠ (en j₂).val := fun hv ↦ h12 (en.injective (Fin.ext hv))
     simp only [h12, ↓reduceIte, conjTranspose_apply, of_apply]
-    exact Finset.sum_eq_zero fun i _ ↦ by by_cases hi : (em i).1 = (en j₁).1 <;> simp [hi, hv]
+    exact Finset.sum_eq_zero fun i _ ↦ by by_cases hi : (em i).val = (en j₁).val <;> simp [hi, hv]
 
 /-- `Matrix.unitaryColsSet 𝕜 m n` is closed in the product topology. -/
 theorem isClosed_unitaryColsSet (𝕜 m n : Type*) [RCLike 𝕜] [Fintype m] [Finite n]
@@ -184,7 +188,7 @@ theorem exists_thinSVD_unitaryCols_of_card_le {𝕜 n k : Type*} [RCLike 𝕜]
   obtain ⟨w₀, hw₀⟩ := T.exists_orthonormalBasis_apply_eq_leftSingularVector
   let w := w₀.reindex (finCongr finrank_euclideanSpace)
   let emb : Fin (Fintype.card k) ↪ Fin (Fintype.card n) :=
-    ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 hcard⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
+    ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hcard⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩
   let U : Matrix n (Fin (Fintype.card k)) 𝕜 := Matrix.of fun i l ↦ (w (emb l)).ofLp i
   let V : Matrix k (Fin (Fintype.card k)) 𝕜 := Matrix.of fun j l ↦ (v l).ofLp j
   have hU : U.IsUnitaryCols := isUnitaryCols_iff.mpr <| Matrix.ext fun l₁ l₂ ↦ by
@@ -201,17 +205,17 @@ theorem exists_thinSVD_unitaryCols_of_card_le {𝕜 n k : Type*} [RCLike 𝕜]
       one_mul, PiLp.single_apply] at h
     simpa [Matrix.mul_apply, Matrix.one_apply, V, RCLike.star_def, mul_comm, eq_comm] using h
   have hv_eq (l : Fin (Fintype.card k)) :
-      v l = T.rightSingularBasis ⟨l.1, by simp [finrank_euclideanSpace]⟩ := by
+      v l = T.rightSingularBasis ⟨l.val, by simp [finrank_euclideanSpace]⟩ := by
     simp only [v, OrthonormalBasis.reindex_apply, finCongr_symm]
     exact congrArg T.rightSingularBasis (Fin.ext rfl)
   have hTv (l : Fin (Fintype.card k)) : T (v l) = (σ l : 𝕜) • w (emb l) := by
-    rw [hv_eq l, T.apply_rightSingularBasis ⟨l.1, by simp [finrank_euclideanSpace]⟩]
+    rw [hv_eq l, T.apply_rightSingularBasis ⟨l.val, by simp [finrank_euclideanSpace]⟩]
     by_cases hσ0 : σ l = 0
     · simp [σ, hσ0]
-    · have hw_eq : w (emb l) = w₀ ⟨l.1, by simp [finrank_euclideanSpace]; omega⟩ := by
+    · have hw_eq : w (emb l) = w₀ ⟨l.val, by simp [finrank_euclideanSpace]; omega⟩ := by
         simp only [w, emb, OrthonormalBasis.reindex_apply, finCongr_symm]
         exact congrArg w₀ (Fin.ext rfl)
-      rw [hw_eq, hw₀ ⟨l.1, by simp [finrank_euclideanSpace]⟩ _ rfl hσ0]
+      rw [hw_eq, hw₀ ⟨l.val, by simp [finrank_euclideanSpace]⟩ _ rfl hσ0]
   refine ⟨U, V, hU, hV, hVVh, toEuclideanLin.injective <| v.toBasis.ext fun l ↦ ?_⟩
   simp only [OrthonormalBasis.coe_toBasis]
   have hVhv : Vᴴ *ᵥ (v l).ofLp = fun m ↦ if m = l then 1 else 0 := funext fun m ↦ by
@@ -393,11 +397,10 @@ theorem subsingleton_isUnitaryPolarFactor_iff_rank_eq
   · intro hrank P₁ h₁ P₂ h₂
     have hinj : Function.Injective H.mulVec := by
       have hadd := LinearMap.finrank_range_add_finrank_ker H.mulVecLin
-      change H.rank + Module.finrank 𝕜 (LinearMap.ker H.mulVecLin) = _ at hadd
-      rw [hrank, Module.finrank_fintype_fun_eq_card] at hadd
+      rw [Matrix.finrank_range_mulVecLin, hrank, Module.finrank_fintype_fun_eq_card] at hadd
       have hker : LinearMap.ker H.mulVecLin = ⊥ := Submodule.finrank_eq_zero.mp (by omega)
       exact LinearMap.ker_eq_bot.mp hker
-    have hG : (Hᴴ * H).PosDef := posDef_conjTranspose_mul_self_of_mulVec_injective hinj
+    have hG : (Hᴴ * H).PosDef := Matrix.PosDef.conjTranspose_mul_self H hinj
     have hS_det : IsUnit (CFC.sqrt (Hᴴ * H)).det :=
       (isUnit_iff_isUnit_det _).mp (hG.isStrictlyPositive.isUnit_cfcSqrt (Hᴴ * H))
     have hP₁S : P₁ * CFC.sqrt (Hᴴ * H) = H := by
@@ -485,7 +488,26 @@ theorem IsUnitaryPolarFactor.re_trace_conjTranspose_mul_eq
     RCLike.re (Pᴴ * H).trace = schattenNorm 1 H := by
   let Λ := Pᴴ * H; have hΛ : Λ.PosSemidef := hP.posSemidef_conjTranspose_mul
   have hsv : H.toEuclideanLin.singularValues = Λ.toEuclideanLin.singularValues := by
-    conv_lhs => rw [hP.eq_mul_conjTranspose_mul]; exact hP.isUnitaryCols.singularValues_mul Λ
+    let W : EuclideanSpace 𝕜 k →ₗᵢ[𝕜] EuclideanSpace 𝕜 n :=
+      { toLinearMap := P.toEuclideanLin
+        norm_map' := fun x ↦ by
+          classical
+          have hsq : ((‖P.toEuclideanLin x‖ ^ 2 : ℝ) : 𝕜) = ((‖x‖ ^ 2 : ℝ) : 𝕜) := by
+            rw [RCLike.ofReal_pow, RCLike.ofReal_pow, ← inner_self_eq_norm_sq_to_K,
+              ← inner_self_eq_norm_sq_to_K, ← LinearMap.adjoint_inner_right,
+              ← toEuclideanLin_conjTranspose_eq_adjoint]
+            have hcomp : Pᴴ.toEuclideanLin (P.toEuclideanLin x) = x := by
+              have hmul : (Pᴴ * P).toEuclideanLin x = Pᴴ.toEuclideanLin (P.toEuclideanLin x) := by
+                simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
+              rw [← hmul, isUnitaryCols_iff.mp hP.isUnitaryCols, toEuclideanLin, toLpLin_one,
+                LinearMap.id_apply]
+            rw [hcomp]
+          exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (RCLike.ofReal_inj.mp hsq) }
+    have hcomp : H.toEuclideanLin = W.toLinearMap.comp Λ.toEuclideanLin := by
+      conv_lhs => rw [hP.eq_mul_conjTranspose_mul]
+      ext x
+      simp only [W, Λ, LinearMap.comp_apply, toEuclideanLin, toLpLin_mul_same]
+    rw [hcomp, LinearMap.singularValues_linearIsometry_comp]
   have hsch : schattenNorm 1 H = schattenNorm 1 Λ := by rw [schattenNorm_one, schattenNorm_one, hsv]
   rw [hsch, schattenNorm_eq_re_trace_rpow 1 Λ, abs_of_posSemidef hΛ,
     CFC.rpow_one (ha := hΛ.nonneg), div_one, Real.rpow_one]
@@ -609,7 +631,8 @@ theorem frobenius_norm_sq_sub_proj_le_sq_sinThetaFrobenius
   let V := LinearMap.range X.toEuclideanLin
   have hgap : U.directedProjectionGap V ≤ U.sinThetaFrobenius V :=
     U.directedProjectionGap_le_sinThetaFrobenius V
-  rw [frobenius_norm_sq_eq_sum_col_norm_sq, frobenius_norm_sq_eq_sum_col_norm_sq, Finset.mul_sum]
+  rw [frobenius_norm_sq_eq_sum_norm_col_sq, frobenius_norm_sq_eq_sum_norm_col_sq, Finset.mul_sum]
+  simp_rw [Matrix.col_apply']
   refine Finset.sum_le_sum fun j _ ↦ ?_
   let hj : EuclideanSpace 𝕜 n := WithLp.toLp 2 fun i : n ↦ H i j
   have hj_mem : hj ∈ U :=
@@ -690,7 +713,7 @@ private lemma minSingularValue_mul_sq_sinThetaFrobenius_span_svd
       (H.toEuclideanLin.singularValues i : 𝕜)) * Vᴴ) :
     let u : Fin (Fintype.card k) → EuclideanSpace 𝕜 n :=
       fun i ↦ WithLp.toLp 2 (fun a : n ↦ U a i)
-    H.minSingularValue *
+    H.toEuclideanLin.minimalStretch *
         ((Submodule.span 𝕜 (Set.range u)).sinThetaFrobenius
           (LinearMap.range X.toEuclideanLin)) ^ 2 ≤
       2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace) := by
@@ -722,25 +745,31 @@ private lemma minSingularValue_mul_sq_sinThetaFrobenius_span_svd
         ‖Wᗮ.starProjection (u i)‖ ^ 2 + ‖W.starProjection (u i) - q i‖ ^ 2 := by
       rw [hsplit, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth, ← sq, ← sq]
     linarith [sq_nonneg ‖W.starProjection (u i) - q i‖]
-  have hsum_le : H.minSingularValue * ∑ i : Fin r, ‖Wᗮ.starProjection (u i)‖ ^ 2 ≤
+  have hsum_le : H.toEuclideanLin.minimalStretch * ∑ i : Fin r, ‖Wᗮ.starProjection (u i)‖ ^ 2 ≤
       ∑ i : Fin r, σ i * ‖u i - q i‖ ^ 2 := by
     rw [Finset.mul_sum]; refine Finset.sum_le_sum fun i _ ↦ ?_
-    exact (mul_le_mul_of_nonneg_left (hproj_le i) H.minSingularValue_nonneg).trans
-      (mul_le_mul_of_nonneg_right (H.minSingularValue_le_singularValues i.isLt) (sq_nonneg _))
+    have hi : i.val < Module.finrank 𝕜 (EuclideanSpace 𝕜 k) := by
+      rw [finrank_euclideanSpace]; exact i.isLt
+    exact (mul_le_mul_of_nonneg_left (hproj_le i) H.toEuclideanLin.minimalStretch_nonneg).trans
+      (mul_le_mul_of_nonneg_right (H.toEuclideanLin.minimalStretch_le_singularValues hi)
+        (sq_nonneg _))
   rw [hsin_sq, two_mul_schattenNorm_one_sub_re_trace_eq hX H hU hV hH]; exact hsum_le
 
 /-- **Polar `sin Θ` coercivity on the column space of `H` (`[Li 2026, Theorem 4.1]`)**:
 for any `X : Matrix n k 𝕜` with unitary columns and any `H : Matrix n k 𝕜`,
-`H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+`H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
 (LinearMap.range X.toEuclideanLin)) ^ 2 ≤ 2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace)`. -/
 theorem minSingularValue_mul_sq_sinThetaFrobenius_le_two_mul
     {X : Matrix n k 𝕜} (hX : X.IsUnitaryCols) (H : Matrix n k 𝕜) :
-    H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+    H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
       (LinearMap.range X.toEuclideanLin)) ^ 2 ≤
       2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace) := by
-  rcases eq_or_lt_of_le H.minSingularValue_nonneg with h0 | hpos
+  rcases eq_or_lt_of_le H.toEuclideanLin.minimalStretch_nonneg with h0 | hpos
   · rw [← h0, zero_mul]; linarith [re_trace_conjTranspose_mul_le_schattenNorm_one hX H]
-  · obtain ⟨_, hinj⟩ := H.minSingularValue_pos_iff.mp hpos
+  · have : Nontrivial (EuclideanSpace 𝕜 k) := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
+      rw [H.toEuclideanLin.minimalStretch_of_subsingleton] at hpos; exact lt_irrefl 0 hpos
+    have hinj : Function.Injective H.toEuclideanLin :=
+      H.toEuclideanLin.minimalStretch_pos_iff.mp hpos
     obtain ⟨U, V, hU, hV, _, hH⟩ := exists_thinSVD_unitaryCols_of_card_le hX.card_le H
     let u : Fin (Fintype.card k) → EuclideanSpace 𝕜 n := fun i ↦ WithLp.toLp 2 fun a : n ↦ U a i
     have hU_span : LinearMap.range U.toEuclideanLin = Submodule.span 𝕜 (Set.range u) := by
@@ -767,17 +796,20 @@ theorem minSingularValue_mul_sq_sinThetaFrobenius_le_two_mul
 
 /-- **Polar `sin Θ` coercivity on the column space of a polar factor (`[Li 2026, Theorem 4.1]`)**:
 for any polar factor `P` of `H` and any `X` with unitary columns,
-`H.minSingularValue * ((LinearMap.range P.toEuclideanLin).sinThetaFrobenius
+`H.toEuclideanLin.minimalStretch * ((LinearMap.range P.toEuclideanLin).sinThetaFrobenius
 (LinearMap.range X.toEuclideanLin)) ^ 2 ≤ 2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace)`. -/
 theorem IsUnitaryPolarFactor.minSingularValue_mul_sq_sinThetaFrobenius_le_two_mul
     {H P : Matrix n k 𝕜} (hP : H.IsUnitaryPolarFactor P) {X : Matrix n k 𝕜}
     (hX : X.IsUnitaryCols) :
-    H.minSingularValue * ((LinearMap.range P.toEuclideanLin).sinThetaFrobenius
+    H.toEuclideanLin.minimalStretch * ((LinearMap.range P.toEuclideanLin).sinThetaFrobenius
       (LinearMap.range X.toEuclideanLin)) ^ 2 ≤
       2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace) := by
-  rcases eq_or_lt_of_le H.minSingularValue_nonneg with h0 | hpos
+  rcases eq_or_lt_of_le H.toEuclideanLin.minimalStretch_nonneg with h0 | hpos
   · rw [← h0, zero_mul]; linarith [re_trace_conjTranspose_mul_le_schattenNorm_one hX H]
-  · obtain ⟨_, hinj⟩ := H.minSingularValue_pos_iff.mp hpos
+  · have : Nontrivial (EuclideanSpace 𝕜 k) := not_subsingleton_iff_nontrivial.mp fun _ ↦ by
+      rw [H.toEuclideanLin.minimalStretch_of_subsingleton] at hpos; exact lt_irrefl 0 hpos
+    have hinj : Function.Injective H.toEuclideanLin :=
+      H.toEuclideanLin.minimalStretch_pos_iff.mp hpos
     have hrank : H.rank = Fintype.card k := by
       rw [rank_eq_finrank_range_toEuclideanLin, LinearMap.finrank_range_of_inj hinj,
         finrank_euclideanSpace]
@@ -906,9 +938,9 @@ private lemma polar_sinTheta_tight_witness_aux {𝕜 : Type*} [RCLike 𝕜] (c :
     X.IsUnitaryCols ∧ ‖H - X * (Xᴴ * H)‖ ^ 2 = ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 * ‖H‖ ^ 2 ∧
       ‖H - X * (Xᴴ * H)‖ ^ 2 = ‖c‖ ^ 2 ∧
-      0 < H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+      0 < H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 ∧
-      H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+      H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 ≤
         2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace) := by
   have hX : X.IsUnitaryCols := isUnitaryCols_iff.mpr <| Matrix.ext fun i j ↦ by
@@ -916,8 +948,8 @@ private lemma polar_sinTheta_tight_witness_aux {𝕜 : Type*} [RCLike 𝕜] (c :
   have hXH : Xᴴ * H = 0 := Matrix.ext fun i j ↦ by
     fin_cases i; fin_cases j; simp [hX_eq, hH, Matrix.mul_apply]
   have hH_norm : ‖H‖ ^ 2 = ‖c‖ ^ 2 := by
-    rw [frobenius_norm_sq_eq_sum_col_norm_sq, Fintype.sum_unique, EuclideanSpace.norm_sq_eq,
-      Fin.sum_univ_two]; simp [hH]
+    rw [frobenius_norm_sq_eq_sum_norm_col_sq, Fintype.sum_unique, EuclideanSpace.norm_sq_eq,
+      Fin.sum_univ_two]; simp [hH, Matrix.col_apply]
   have hres_norm : ‖H - X * (Xᴴ * H)‖ ^ 2 = ‖c‖ ^ 2 := by
     rw [hXH, Matrix.mul_zero, sub_zero, hH_norm]
   have hU_span := range_toEuclideanLin_fin_two_one H (EuclideanSpace.single 0 (1 : 𝕜)) hc
@@ -925,8 +957,8 @@ private lemma polar_sinTheta_tight_witness_aux {𝕜 : Type*} [RCLike 𝕜] (c :
   have hV_span := range_toEuclideanLin_fin_two_one X (EuclideanSpace.single 1 (1 : 𝕜)) one_ne_zero
     (WithLp.ofLp_injective 2 (by ext i; fin_cases i <;> simp [hX_eq]))
   have hsin_sq := sinThetaFrobenius_sq_fin_two_e0_e1 hU_span hV_span
-  have hmin : H.minSingularValue = ‖c‖ := by
-    rw [minSingularValue_def, Fintype.card_fin, Nat.sub_self]
+  have hmin : H.toEuclideanLin.minimalStretch = ‖c‖ := by
+    rw [LinearMap.minimalStretch_def, finrank_euclideanSpace, Fintype.card_fin, Nat.sub_self]
     have h1 := LinearMap.singularValues_eq_single_of_finrank_eq_one H.toEuclideanLin
       (by simp [finrank_euclideanSpace]) (x := EuclideanSpace.single 0 (1 : 𝕜)) (by simp)
     have hcol : H.toEuclideanLin (EuclideanSpace.single 0 (1 : 𝕜)) =
@@ -947,9 +979,9 @@ theorem polar_sinTheta_tight_witness_fin_two_real :
     X.IsUnitaryCols ∧ ‖H - X * (Xᴴ * H)‖ ^ 2 = ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 * ‖H‖ ^ 2 ∧
       0 < ‖H - X * (Xᴴ * H)‖ ^ 2 ∧
-      0 < H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+      0 < H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 ∧
-      H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+      H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 ≤
         2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace) := by
   extract_lets H X
@@ -966,9 +998,9 @@ theorem polar_sinTheta_tight_witness_fin_two_complex :
     X.IsUnitaryCols ∧ ‖H - X * (Xᴴ * H)‖ ^ 2 = ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 * ‖H‖ ^ 2 ∧
       ‖H - X * (Xᴴ * H)‖ ^ 2 = 4 ∧
-      0 < H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+      0 < H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 ∧
-      H.minSingularValue * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
+      H.toEuclideanLin.minimalStretch * ((LinearMap.range H.toEuclideanLin).sinThetaFrobenius
         (LinearMap.range X.toEuclideanLin)) ^ 2 ≤
         2 * (schattenNorm 1 H - RCLike.re (Xᴴ * H).trace) := by
   extract_lets H X

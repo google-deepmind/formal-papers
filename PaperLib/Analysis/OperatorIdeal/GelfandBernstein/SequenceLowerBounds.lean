@@ -22,7 +22,7 @@ import Mathlib.LinearAlgebra.Dimension.Finrank
 # Lower Bounds for Finite-Dimensional Banach Sequence-Space Gelfand Numbers
 
 This module proves all lower bounds in the Vybíral (2008) / Gluskin (1983) / Kashin (1977)
-characterization of Gelfand numbers `c_m(id : ℓ_p^N(𝕜) → ℓ_q^N(𝕜))` over an arbitrary
+characterization of Gelfand numbers `c_m(id: ℓ_p^N(𝕜) → ℓ_q^N(𝕜))` over an arbitrary
 `RCLike 𝕜` field (`ℝ` or `ℂ`), completely under standard Lean axioms:
 
 1. **Universal Hölder lower bound** (`1 ≤ p ≤ q ≤ ∞`, `m < N`):
@@ -40,9 +40,9 @@ characterization of Gelfand numbers `c_m(id : ℓ_p^N(𝕜) → ℓ_q^N(𝕜))` 
 * `PaperLib.NormedSpace.lpFin_sparse_sign_lower_bound`: sharp lower bound for `1 < p < q ≤ 2`.
 
 *:
-  * `\label{lem:oi-gb-holder-lower}`: `lpFin_holder_lower_bound`.
-  * `\label{lem:oi-gb-trace-frobenius-lower}`: `lpFin_trace_frobenius_lower_bound`.
-  * `\label{thm:oi-gb-sparse-sign-lower}`: `lpFin_sparse_sign_lower_bound`.
+  * `lpFin_holder_lower_bound`.
+  * `lpFin_trace_frobenius_lower_bound`.
+  * `lpFin_sparse_sign_lower_bound`.
 
 ## References
 
@@ -70,7 +70,7 @@ section Helpers
 /-- Linear equivalence identifying `lp (fun _ : Fin N ↦ 𝕜) p` with `Fin N → 𝕜`. -/
 private def lpFinLinearEquiv (𝕜 : Type u) [NontriviallyNormedField 𝕜] (N : ℕ) (p : ℝ≥0∞) :
     lp (fun _ : Fin N ↦ 𝕜) p ≃ₗ[𝕜] (Fin N → 𝕜) where
-  toFun x := x.1
+  toFun x := ⇑x
   invFun v := ⟨v, Memℓp.all v⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
@@ -158,6 +158,7 @@ private lemma lpFin_norm_le_of_le {𝕜 : Type u} [RCLike 𝕜] {N : ℕ} {p q :
     have hq_pos : 0 < q.toReal := ENNReal.toReal_pos hq0 hq_top
     have hpq_r : p.toReal ≤ q.toReal := ENNReal.toReal_mono hq_top hpq
     rw [lpFin_norm_eq_sum_rpow hq_pos, lpFin_norm_eq_sum_rpow hp_pos]
+    simp only [lp.coe_mk]
     set S := (∑ i : Fin N, ‖x i‖ ^ p.toReal) ^ (1 / p.toReal)
     by_cases hS : S = 0
     · have hx0 : ∀ i : Fin N, x i = 0 := fun i ↦ by
@@ -170,7 +171,8 @@ private lemma lpFin_norm_le_of_le {𝕜 : Type u} [RCLike 𝕜] {N : ℕ} {p q :
         have hi0 := (Finset.sum_eq_zero_iff_of_nonneg fun j (_ : j ∈ Finset.univ) ↦
           Real.rpow_nonneg (norm_nonneg (x j)) p.toReal).mp hsum0 i (Finset.mem_univ i)
         exact norm_eq_zero.mp ((Real.rpow_eq_zero (norm_nonneg _) hp_pos.ne').mp hi0)
-      simp [hx0, Real.zero_rpow hq_pos.ne', Real.zero_rpow (inv_ne_zero hq_pos.ne'), hS]
+      rw [hS]
+      simp [hx0, Real.zero_rpow hq_pos.ne', Real.zero_rpow (inv_ne_zero hq_pos.ne')]
     · have hsum_pos : 0 < ∑ i : Fin N, ‖x i‖ ^ p.toReal := by
         by_contra hle
         push Not at hle
@@ -260,7 +262,7 @@ theorem lpFin_holder_lower_bound {𝕜 : Type u} [RCLike 𝕜] {N m : ℕ} (hmn 
     {p q : ℝ≥0∞} (hp1 : 1 ≤ p) (hp_top : p ≠ ⊤) (hpq : p ≤ q)
     (M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) p))
     (hM : Module.rank 𝕜 ((lp (fun _ : Fin N ↦ 𝕜) p) ⧸ M) ≤ m)
-    {ε : ℝ} (hε : ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖) :
+    {ε : ℝ} (hε : ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖) :
     (N : ℝ) ^ ((if q = ⊤ then 0 else 1 / q.toReal) - 1 / p.toReal) ≤ ε := by
   have : Fact (1 ≤ p) := ⟨hp1⟩
   have := finiteDimensional_lpFin 𝕜 N p
@@ -280,13 +282,13 @@ theorem lpFin_holder_lower_bound {𝕜 : Type u} [RCLike 𝕜] {N m : ℕ} (hmn 
   obtain ⟨x, hxM, hx0⟩ := hM_nontriv
   have hxnorm_pos : 0 < ‖x‖ := norm_pos_iff.mpr hx0
   have hN_pos : (0 : ℝ) < N := by exact_mod_cast (Nat.zero_lt_of_lt hmn)
-  have hholder := lpFin_norm_p_le_rpow_mul_q hp1 hp_top hpq x.1
+  have hholder := lpFin_norm_p_le_rpow_mul_q hp1 hp_top hpq ⇑x
   have hle := hε x hxM
   have h1 : ‖x‖ ≤ (N : ℝ) ^ (1 / p.toReal - if q = ⊤ then 0 else 1 / q.toReal) * (ε * ‖x‖) := by
     calc ‖x‖
-        = ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) p)‖ := rfl
+        = ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) p)‖ := rfl
       _ ≤ (N : ℝ) ^ (1 / p.toReal - if q = ⊤ then 0 else 1 / q.toReal) *
-            ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ := hholder
+            ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ := hholder
       _ ≤ (N : ℝ) ^ (1 / p.toReal - if q = ⊤ then 0 else 1 / q.toReal) * (ε * ‖x‖) :=
             mul_le_mul_of_nonneg_left hle (Real.rpow_nonneg hN_pos.le _)
   have h2 : 1 ≤ (N : ℝ) ^ (1 / p.toReal - if q = ⊤ then 0 else 1 / q.toReal) * ε := by
@@ -434,7 +436,7 @@ theorem lpFin_trace_frobenius_lower_bound {𝕜 : Type u} [RCLike 𝕜] {N m : �
     (M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)))
     (hM : Module.rank 𝕜 ((lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)) ⧸ M) ≤ m)
     {ε : ℝ} (hε0 : 0 ≤ ε)
-    (hε : ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖) :
+    (hε : ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ ≤ ε * ‖x‖) :
     (1 / 2 : ℝ) * min 1 ((N : ℝ) ^ (1 - 1 / p) * (m : ℝ) ^ (-(1 / 2 : ℝ))) *
       Real.sqrt (1 - (m : ℝ) / N) ≤ ε := by
   have hp_pos : 0 < p := zero_lt_one.trans_le hp1
@@ -464,17 +466,18 @@ theorem lpFin_trace_frobenius_lower_bound {𝕜 : Type u} [RCLike 𝕜] {N m : �
   have hp_toReal : (ENNReal.ofReal p).toReal = p := ENNReal.toReal_ofReal hp_pos.le
   -- Extend each coordinate functional x ↦ x i on M to g_i : ℓ_p^N(𝕜) →L[𝕜] 𝕜 with ‖g_i‖ ≤ ε
   have hexist : ∀ i : Fin N, ∃ g : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p) →L[𝕜] 𝕜,
-      (∀ x : M, g x = x.1 i) ∧ ‖g‖ ≤ ε := by
+      (∀ x : M, g x = x.val i) ∧ ‖g‖ ≤ ε := by
     intro i
     let f_lin : M →ₗ[𝕜] 𝕜 :=
-      { toFun := fun x ↦ x.1 i
+      { toFun := fun x ↦ x.val i
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hf_bound : ∀ x : M, ‖f_lin x‖ ≤ ε * ‖x‖ := fun x ↦ by
-      calc ‖x.1 i‖
-          ≤ ‖(⟨x.1.1, Memℓp.all x.1.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ :=
-            lp.norm_apply_le_norm hq0 (⟨x.1.1, Memℓp.all x.1.1⟩ : lp (fun _ : Fin N ↦ 𝕜) q) i
-        _ ≤ ε * ‖x.1‖ := hε x.1 x.2
+      calc ‖x.val i‖
+          ≤ ‖(⟨⇑x.val, Memℓp.all ⇑x.val⟩ : lp (fun _ : Fin N ↦ 𝕜) q)‖ :=
+            lp.norm_apply_le_norm hq0 (⟨⇑x.val,
+              Memℓp.all ⇑x.val⟩ : lp (fun _ : Fin N ↦ 𝕜) q) i
+        _ ≤ ε * ‖x.val‖ := hε x.val x.property
         _ = ε * ‖x‖ := rfl
     let f : M →L[𝕜] 𝕜 := f_lin.mkContinuous ε hf_bound
     obtain ⟨g, hg_ext, hg_norm⟩ := exists_extension_norm_eq M f
@@ -502,8 +505,7 @@ theorem lpFin_trace_frobenius_lower_bound {𝕜 : Type u} [RCLike 𝕜] {N m : �
     intro i x
     have hx_eq : x = ∑ j : Fin N, x j • e_p j := by
       ext r
-      change x r = (∑ j : Fin N, x j • e_p j).1 r
-      rw [lp.coeFn_sum]
+      rw [FunLike.coe_sum]
       simp [e_p, Pi.single_apply, Finset.sum_apply]
     conv_lhs => rw [hx_eq]
     rw [map_sum]
@@ -532,7 +534,7 @@ theorem lpFin_trace_frobenius_lower_bound {𝕜 : Type u} [RCLike 𝕜] {N m : �
         (by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal hp1)
         ENNReal.ofReal_ne_top
         (by rw [← ENNReal.ofReal_ofNat]; exact ENNReal.ofReal_le_ofReal hp2)
-        x.1
+        ⇑x
       have h2 : (2 : ℝ≥0∞) ≠ ⊤ := by norm_num
       simp only [h2, ↓reduceIte, hp_toReal, ENNReal.toReal_ofNat] at h1
       rw [lpFin_norm_eq_sum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)] at h1
@@ -597,7 +599,7 @@ theorem lpFin_trace_frobenius_lower_bound {𝕜 : Type u} [RCLike 𝕜] {N m : �
       dsimp [A]
       simp_rw [sub_mul, Finset.sum_sub_distrib]
       congr 1
-      · simp [f_iso, e_iso, lpFinLinearEquiv]; rfl
+      · simp [f_iso, e_iso, lpFinLinearEquiv]
       · exact (hg_expand i x).symm
     change ∑ j : Fin N, A i j * (f_iso x).ofLp j = 0
     rw [hsum, hg_ext i ⟨x, hxM⟩, sub_self]
@@ -863,7 +865,7 @@ theorem lpFin_sparse_sign_lower_bound {p q : ℝ} (hp1 : 1 < p) (hpq : p < q) (h
         ∀ (M : Submodule 𝕜 (lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p))),
           Module.rank 𝕜 ((lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal p)) ⧸ M) ≤ m →
           ∀ {ε : ℝ}, 0 ≤ ε →
-            (∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
+            (∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ ≤
               ε * ‖x‖) →
             c₁ * (min 1 ((N : ℝ) ^ (1 - 1 / p) * (m : ℝ) ^ (-(1 / 2 : ℝ)))) ^
               ((1 / p - 1 / q) / (1 / p - 1 / 2)) ≤ ε := by
@@ -927,10 +929,10 @@ theorem lpFin_sparse_sign_lower_bound {p q : ℝ} (hp1 : 1 < p) (hpq : p < q) (h
   push Not at hN_small
   by_cases hlam1 : 1 ≤ lam
   · rw [min_eq_left hlam1, Real.one_rpow, mul_one]
-    have hq2_le : ∀ x ∈ M, ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) 2)‖ ≤ ε * ‖x‖ :=
+    have hq2_le : ∀ x ∈ M, ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) 2)‖ ≤ ε * ‖x‖ :=
       fun x hxM ↦ (lpFin_norm_le_of_le
         (by rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (hp1.le.trans hpq.le))
-        (by rw [← ENNReal.ofReal_ofNat]; exact ENNReal.ofReal_le_ofReal hq2) x.1).trans (hε x hxM)
+        (by rw [← ENNReal.ofReal_ofNat]; exact ENNReal.ofReal_le_ofReal hq2) ⇑x).trans (hε x hxM)
     have htf := lpFin_trace_frobenius_lower_bound (𝕜 := 𝕜) hm hmn hp1.le hp2.le le_rfl
       M hM hε0 hq2_le
     rw [min_eq_left hlam1, mul_one] at htf
@@ -1136,7 +1138,7 @@ theorem lpFin_sparse_sign_lower_bound {p q : ℝ} (hp1 : 1 < p) (hpq : p < q) (h
         inner 𝕜 ((bM k : M₂) : EuclideanSpace 𝕜 (Fin N)) (uVec ω)
       have hproj := Submodule.inner_starProjection_left_eq_right M₂
         ((bM k : M₂) : EuclideanSpace 𝕜 (Fin N)) (uVec ω)
-      rw [Submodule.starProjection_eq_self_iff.mpr (bM k).2] at hproj
+      rw [Submodule.starProjection_eq_self_iff.mpr (bM k).property] at hproj
       exact hproj.symm
     simp_rw [hPu_sq]
     rw [Finset.sum_comm]
@@ -1180,7 +1182,7 @@ theorem lpFin_sparse_sign_lower_bound {p q : ℝ} (hp1 : 1 < p) (hpq : p < q) (h
             inner 𝕜 ((bO k : M₂ᗮ) : EuclideanSpace 𝕜 (Fin N)) (e_std r) := by
           have hp := Submodule.inner_starProjection_left_eq_right M₂ᗮ
             ((bO k : M₂ᗮ) : EuclideanSpace 𝕜 (Fin N)) (e_std r)
-          rw [Submodule.starProjection_eq_self_iff.mpr (bO k).2] at hp
+          rw [Submodule.starProjection_eq_self_iff.mpr (bO k).property] at hp
           exact hp.symm
         change ‖inner 𝕜 ((bO k : M₂ᗮ) : EuclideanSpace 𝕜 (Fin N)) (Q (e_std r))‖ ^ 2 = _
         rw [h1, PiLp.inner_apply]
@@ -1403,21 +1405,21 @@ theorem lpFin_sparse_sign_lower_bound {p q : ℝ} (hp1 : 1 < p) (hpq : p < q) (h
           have hnb : ‖boolSign 𝕜 (ω.2 r)‖ = 1 := by cases ω.2 r <;> simp [boolSign]
           rw [RCLike.inner_apply, norm_mul, RCLike.norm_conj, hnb, one_mul]
   have hx_lq_ge : (1 / 4 : ℝ) * (s : ℝ) ^ (1 / q) ≤
-      ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ := by
+      ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ := by
     have hhold := finset_sum_rpow_le_card_mul_rpow ω.1 (a := fun r ↦ ‖y r‖)
       (fun _ _ ↦ norm_nonneg _) zero_lt_one (hp1.le.trans hpq.le)
     simp only [Real.rpow_one, div_one, hS_card] at hhold
     have hsub_le : (∑ r ∈ ω.1, ‖y r‖ ^ q) ^ (1 / q) ≤
-        ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ := by
+        ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ := by
       rw [lpFin_norm_eq_sum_rpow (by rw [ENNReal.toReal_ofReal hq0.le]; exact hq0),
         ENNReal.toReal_ofReal hq0.le]
-      simp_rw [hx_coord]
+      simp_rw [lp.coe_mk, hx_coord]
       exact Real.rpow_le_rpow
         (Finset.sum_nonneg fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
         (Finset.sum_le_univ_sum_of_nonneg fun r ↦ Real.rpow_nonneg (norm_nonneg _) _)
         (one_div_nonneg.mpr hq0.le)
     have hprod : (s : ℝ) / 4 ≤ (s : ℝ) ^ (1 - 1 / q) *
-        ‖(⟨x.1, Memℓp.all x.1⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ :=
+        ‖(⟨⇑x, Memℓp.all ⇑x⟩ : lp (fun _ : Fin N ↦ 𝕜) (ENNReal.ofReal q))‖ :=
       hy2_ge.trans (hy_inner.trans (hhold.trans
         (mul_le_mul_of_nonneg_left hsub_le (by positivity))))
     have hs_split : (s : ℝ) / 4 = (s : ℝ) ^ (1 - 1 / q) * ((1 / 4 : ℝ) * (s : ℝ) ^ (1 / q)) := by

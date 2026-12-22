@@ -1,5 +1,4 @@
 module
-
 public import PaperLib.Logic.NonClassical.MVAlgebra
 public import PaperLib.Algebra.Order.EffectAlgebra.Basic
 public import PaperLib.Order.Lattice.OrthomodularPoset.Basic
@@ -9,7 +8,6 @@ import Mathlib.Tactic.TFAE
 
 /-!
 # Homogeneous Effect Algebras, Atomic Test Spaces, and Canonical Bridges
-
 An effect algebra $E$ is *homogeneous* (Jen\v{c}a, 2003) if every element $u$ satisfying
 $u \le u_1 \oplus u_2 \le u'$ splits as $u = v_1 \oplus v_2$ with $v_1 \le u_1$ and $v_2 \le u_2$.
 Homogeneity weakens the Riesz decomposition property to intervals bounded above by $u'$, yet on
@@ -63,7 +61,9 @@ This module develops:
   `PaperLib.unitInterval.toEffectAlgebra_eq_mvAlgebra`,
   `PaperLib.unitInterval.isHomogeneous_toEffectAlgebra`,
   `PaperLib.unitInterval.isSharp_toEffectAlgebra_iff`
--/
+## References
+* Grzegorz Binczak, Joanna Kaleta, Andrzej Zembrzuski, *Joins and meets in effect
+  algebras*, arXiv:2107.14141 (2021) (CC BY 4.0). -/
 
 public section
 
@@ -202,17 +202,16 @@ lemma atomicFinsupp_add (f g : {x : E // x ≠ 0} → ℕ) :
   ext x; by_cases hx : x = 0 <;> simp [hx]
 
 private lemma atomicFinsupp_single (a : {x : E // x ≠ 0}) (n : ℕ) :
-    atomicFinsupp (atomicSingle a n) = Finsupp.single a.1 n := by
+    atomicFinsupp (atomicSingle a n) = Finsupp.single a.val n := by
   classical
   ext x; by_cases hx : x = 0
-  · subst hx; rw [atomicFinsupp_apply_zero, Finsupp.single_apply]
-    split_ifs with h <;> [exact absurd h a.2; rfl]
+  · subst hx; rw [atomicFinsupp_apply_zero, Finsupp.single_apply, ite_eq_right a.property.symm]
   · rw [atomicFinsupp_apply_ne_zero _ hx, Finsupp.single_apply]
-    by_cases hxa : x = a.1
+    by_cases hxa : x = a.val
     · have hsub : (⟨x, hx⟩ : {y : E // y ≠ 0}) = a := Subtype.ext hxa
-      subst hsub; rw [atomicSingle_apply_self]; split_ifs with h <;> [rfl; exact absurd hxa h]
+      subst hsub; rw [atomicSingle_apply_self, ite_eq_left rfl]
     · have hsub : (⟨x, hx⟩ : {y : E // y ≠ 0}) ≠ a := fun h ↦ hxa (congrArg Subtype.val h)
-      rw [atomicSingle_apply_of_ne n hsub]; split_ifs with h <;> [exact absurd h.symm hxa; rfl]
+      rw [atomicSingle_apply_of_ne n hsub, ite_eq_right hxa]
 
 /-- Partial orthogonal sum `atomicEval f : Option E` of a multiplicity function
 `f : {x : E // x ≠ 0} → ℕ`, computed via `finsuppOrthSum`. -/
@@ -233,11 +232,11 @@ theorem atomicEval_add (f g : {x : E // x ≠ 0} → ℕ) :
   rw [atomicEval_def, atomicFinsupp_add, finsuppOrthSum_add, ← atomicEval_def, ← atomicEval_def]
 
 private lemma atomicEval_single (a : {x : E // x ≠ 0}) (n : ℕ) :
-    atomicEval (atomicSingle a n) = paddNSMul n a.1 := by
+    atomicEval (atomicSingle a n) = paddNSMul n a.val := by
   rw [atomicEval_def, atomicFinsupp_single, finsuppOrthSum_single]
 
 private lemma atomicEval_single_one (a : {x : E // x ≠ 0}) :
-    atomicEval (atomicSingle a 1) = some a.1 := by rw [atomicEval_single, paddNSMul_one]
+    atomicEval (atomicSingle a 1) = some a.val := by rw [atomicEval_single, paddNSMul_one]
 
 /-- `atomicEval f = some 0` if and only if `f = 0`. -/
 theorem atomicEval_eq_some_zero_iff {f : {x : E // x ≠ 0} → ℕ} :
@@ -268,7 +267,7 @@ lemma atomicSum_eq_of_atomicEval_eq_some {f : {x : E // x ≠ 0} → ℕ} {s : E
 lemma atomicSum_zero :
     atomicSum (0 : {x : E // x ≠ 0} → ℕ) = 0 := by rw [atomicSum_def, atomicEval_zero]; rfl
 
-private lemma atomicSum_single_one (a : {x : E // x ≠ 0}) : atomicSum (atomicSingle a 1) = a.1 :=
+private lemma atomicSum_single_one (a : {x : E // x ≠ 0}) : atomicSum (atomicSingle a 1) = a.val :=
   atomicSum_eq_of_atomicEval_eq_some (atomicEval_single_one a)
 
 /-- If `(atomicEval g).isSome` and `f ≤ g`, then `(atomicEval f).isSome`. -/
@@ -301,16 +300,16 @@ theorem atomicSum_le_of_le {f g : {x : E // x ≠ 0} → ℕ} (hg : (atomicEval 
 /-- An *atomic test* on a finite effect algebra `E` is a function `t : {x : E // x ≠ 0} → ℕ`
 supported on `IsEffectAtom` whose orthogonal sum exists and equals `1`. -/
 @[expose] def IsAtomicTest (t : {x : E // x ≠ 0} → ℕ) : Prop :=
-  (∀ x : {y : E // y ≠ 0}, t x ≠ 0 → IsEffectAtom x.1) ∧ atomicEval t = some (1 : E)
+  (∀ x : {y : E // y ≠ 0}, t x ≠ 0 → IsEffectAtom x.val) ∧ atomicEval t = some (1 : E)
 
 /-- Definitional unfolding of `EffectAlgebra.IsAtomicTest`. -/
 lemma isAtomicTest_def (t : {x : E // x ≠ 0} → ℕ) :
     IsAtomicTest t =
-      ((∀ x : {y : E // y ≠ 0}, t x ≠ 0 → IsEffectAtom x.1) ∧ atomicEval t = some (1 : E)) := rfl
+      ((∀ x : {y : E // y ≠ 0}, t x ≠ 0 → IsEffectAtom x.val) ∧ atomicEval t = some (1 : E)) := rfl
 
 /-- Support characterization of `EffectAlgebra.IsAtomicTest`. -/
 theorem isAtomicTest_iff {t : {x : E // x ≠ 0} → ℕ} :
-    IsAtomicTest t ↔ Function.support t ⊆ {x : {y : E // y ≠ 0} | IsEffectAtom x.1} ∧
+    IsAtomicTest t ↔ Function.support t ⊆ {x : {y : E // y ≠ 0} | IsEffectAtom x.val} ∧
       atomicEval t = some (1 : E) := Iff.rfl
 
 /-- An *atomic event* on a finite effect algebra `E` is a function `f : {x : E // x ≠ 0} → ℕ`
@@ -336,7 +335,7 @@ theorem IsAtomicTest.atomicSum_eq_one {t : {x : E // x ≠ 0} → ℕ}
 
 /-- Every element in the support of an atomic event is an atom. -/
 theorem IsAtomicEvent.isEffectAtom {f : {x : E // x ≠ 0} → ℕ} (hf : IsAtomicEvent f)
-    {x : {y : E // y ≠ 0}} (hx : f x ≠ 0) : IsEffectAtom x.1 := by
+    {x : {y : E // y ≠ 0}} (hx : f x ≠ 0) : IsEffectAtom x.val := by
   obtain ⟨t, ht, hft⟩ := hf; exact ht.1 x fun h ↦ hx (Nat.le_zero.mp (h ▸ hft x))
 
 /-- Every atomic event has a defined `atomicEval`. -/
@@ -354,13 +353,13 @@ theorem IsAtomicEvent.atomicSum_le_of_le {f g : {x : E // x ≠ 0} → ℕ} (hg 
   EffectAlgebra.atomicSum_le_of_le hg.isSome_atomicEval hfg
 
 private lemma IsAtomicEvent.le_atomicSum_of_ne_zero {f : {x : E // x ≠ 0} → ℕ}
-    (hf : IsAtomicEvent f) {a : {x : E // x ≠ 0}} (ha : f a ≠ 0) : a.1 ≤ atomicSum f := by
+    (hf : IsAtomicEvent f) {a : {x : E // x ≠ 0}} (ha : f a ≠ 0) : a.val ≤ atomicSum f := by
   simpa [atomicSum_single_one] using hf.atomicSum_le_of_le
     (atomicSingle_le_iff.mpr (Nat.succ_le_of_lt (Nat.pos_of_ne_zero ha)))
 
 private lemma exists_atoms_atomicEval_eq (x : E) :
     ∃ f : {y : E // y ≠ 0} → ℕ,
-      (∀ y : {z : E // z ≠ 0}, f y ≠ 0 → IsEffectAtom y.1) ∧ atomicEval f = some x := by
+      (∀ y : {z : E // z ≠ 0}, f y ≠ 0 → IsEffectAtom y.val) ∧ atomicEval f = some x := by
   classical
   induction x using WellFoundedLT.induction with
   | ind x ih =>
@@ -394,7 +393,7 @@ theorem exists_isAtomicEvent_atomicSum_eq (x : E) :
 /-- Characterization of atomic events as atom-supported functions with defined `atomicEval`. -/
 theorem isAtomicEvent_iff_support_atoms_and_isSome {f : {x : E // x ≠ 0} → ℕ} :
     IsAtomicEvent f ↔
-      Function.support f ⊆ {x : {y : E // y ≠ 0} | IsEffectAtom x.1} ∧ (atomicEval f).isSome := by
+      Function.support f ⊆ {x : {y : E // y ≠ 0} | IsEffectAtom x.val} ∧ (atomicEval f).isSome := by
   refine ⟨fun hf ↦ ⟨fun _ hx ↦ hf.isEffectAtom hx, hf.isSome_atomicEval⟩, ?_⟩
   rintro ⟨hsupp, his⟩; obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp his
   obtain ⟨r, hr_atoms, hr_eval⟩ := exists_atoms_atomicEval_eq (orthCompl s)
@@ -520,7 +519,7 @@ private lemma jenca_c_to_b
       obtain ⟨hu_orth, hu_eq⟩ :=
         atomicSum_add_eq_oadd (by rw [hu_decomp]; exact hu.isSome_atomicEval)
       rw [hu_decomp, atomicSum_single_one] at hu_eq; rw [atomicSum_single_one] at hu_orth
-      have ha_le_u : a.1 ≤ atomicSum u := hu_eq ▸ le_oadd_left hu_orth
+      have ha_le_u : a.val ≤ atomicSum u := hu_eq ▸ le_oadd_left hu_orth
       have hfa : f a ≠ 0 := by
         simpa [Function.mem_support] using
           hc (hu.isEffectAtom ha) hf (ha_le_u.trans huf) (hfu.trans (orthCompl_anti ha_le_u))
@@ -531,8 +530,8 @@ private lemma jenca_c_to_b
         atomicSum_add_eq_oadd (by rw [hf_decomp]; exact hf.isSome_atomicEval)
       rw [hf_decomp, atomicSum_single_one] at hf_eq; rw [atomicSum_single_one] at hf_orth
       have hu₀_le_f₀ : atomicSum u₀ ≤ atomicSum f₀ := by
-        have hle : oadd (atomicSum u₀) a.1 ≤ oadd (atomicSum f₀) a.1 := by
-          rw [oadd_comm _ a.1, oadd_comm _ a.1, ← hu_eq, ← hf_eq]; exact huf
+        have hle : oadd (atomicSum u₀) a.val ≤ oadd (atomicSum f₀) a.val := by
+          rw [oadd_comm _ a.val, oadd_comm _ a.val, ← hu_eq, ← hf_eq]; exact huf
         exact le_of_oadd_le_oadd hu_orth.symm hf_orth.symm hle
       have hf₀_le_u₀c : atomicSum f₀ ≤ orthCompl (atomicSum u₀) :=
         ((hf_eq ▸ le_oadd_right hf_orth).trans hfu).trans
@@ -579,11 +578,11 @@ private lemma jenca_c_to_d
       atomicEvent_compl_of_le_test hs₀ hf (atomicSingle_le_iff.mpr le_rfl)
     obtain ⟨hg₀, _, hg₀_eq, _⟩ :=
       atomicEvent_compl_of_le_test hs₀ hg (atomicSingle_le_iff.mpr hfg.le)
-    have hx_le_s₀ : x.1 ≤ atomicSum s₀ := by
+    have hx_le_s₀ : x.val ≤ atomicSum s₀ := by
       have h1 : atomicSingle x 1 ≤ s₀ := atomicSingle_le_iff.mpr (by
         dsimp [s₀]; rw [atomicSingle_apply_self]; exact Nat.succ_le_of_lt (Nat.pos_of_ne_zero hfx))
       simpa [atomicSum_single_one] using hs₀.atomicSum_le_of_le h1
-    have hx_le_g₀ : x.1 ≤ atomicSum (g - s₀) := by
+    have hx_le_g₀ : x.val ≤ atomicSum (g - s₀) := by
       have h1 : atomicSingle x 1 ≤ g - s₀ := atomicSingle_le_iff.mpr (by
         simp only [Pi.sub_apply, s₀, atomicSingle_apply_self]; omega)
       simpa [atomicSum_single_one] using hg₀.atomicSum_le_of_le h1
@@ -1252,7 +1251,7 @@ partial addition `padd x y := if x.1 + y.1 ≤ 1 then some ⟨x.1 + y.1, ...⟩ 
 noncomputable def toEffectAlgebra : EffectAlgebra _root_.unitInterval where
   toPartialOrder := Subtype.partialOrder _; toZero := inferInstance; toOne := inferInstance
   padd x y := @dite (Option _root_.unitInterval) ((x : ℝ) + y ≤ 1) (Classical.propDecidable _)
-    (fun h ↦ some ⟨(x : ℝ) + y, add_nonneg x.2.1 y.2.1, h⟩) (fun _ ↦ none)
+    (fun h ↦ some ⟨(x : ℝ) + y, add_nonneg x.property.1 y.property.1, h⟩) (fun _ ↦ none)
   padd_comm x y := by
     classical
     by_cases h : (x : ℝ) + y ≤ 1
@@ -1261,7 +1260,7 @@ noncomputable def toEffectAlgebra : EffectAlgebra _root_.unitInterval where
     · have h' : ¬ (y : ℝ) + x ≤ 1 := fun hy ↦ h (by linarith); simp only [h, h', ↓reduceDIte]
   padd_assoc := EffectAlgebra.padd_assoc_of
     (fun x y ↦ @dite (Option _root_.unitInterval) ((x : ℝ) + y ≤ 1) (Classical.propDecidable _)
-      (fun h ↦ some ⟨(x : ℝ) + y, add_nonneg x.2.1 y.2.1, h⟩) (fun _ ↦ none))
+      (fun h ↦ some ⟨(x : ℝ) + y, add_nonneg x.property.1 y.property.1, h⟩) (fun _ ↦ none))
     (fun x y ↦ by
       classical
       by_cases h : (x : ℝ) + y ≤ 1
@@ -1274,9 +1273,9 @@ noncomputable def toEffectAlgebra : EffectAlgebra _root_.unitInterval where
       · simp only [hqr_le, ↓reduceDIte] at hqr; obtain rfl := Option.some.inj hqr
         by_cases hp_le : (p : ℝ) + ((q : ℝ) + r) ≤ 1
         · simp only [hp_le, ↓reduceDIte] at hpqr; obtain rfl := Option.some.inj hpqr
-          have hpq_le : (p : ℝ) + q ≤ 1 := by linarith [r.2.1]
+          have hpq_le : (p : ℝ) + q ≤ 1 := by linarith [r.property.1]
           have hpqr_le : (p : ℝ) + q + r ≤ 1 := by linarith
-          refine ⟨⟨(p : ℝ) + q, add_nonneg p.2.1 q.2.1, hpq_le⟩,
+          refine ⟨⟨(p : ℝ) + q, add_nonneg p.property.1 q.property.1, hpq_le⟩,
             by simp only [hpq_le, ↓reduceDIte], ?_⟩
           simp only [hpqr_le, ↓reduceDIte]
           exact congrArg some (Subtype.ext (add_assoc (p : ℝ) q r))
@@ -1295,7 +1294,7 @@ noncomputable def toEffectAlgebra : EffectAlgebra _root_.unitInterval where
   eq_zero_of_padd_one {p} hp := by
     classical
     by_cases h : ((1 : _root_.unitInterval) : ℝ) + p ≤ 1
-    · have hp0 := p.2.1; have h1 : ((1 : _root_.unitInterval) : ℝ) = 1 := rfl
+    · have hp0 := p.property.1; have h1 : ((1 : _root_.unitInterval) : ℝ) = 1 := rfl
       exact Subtype.ext (by change (p : ℝ) = 0; linarith)
     · simp only [h, ↓reduceDIte] at hp; cases hp
   le_iff_exists_padd {p q} := by
@@ -1303,14 +1302,14 @@ noncomputable def toEffectAlgebra : EffectAlgebra _root_.unitInterval where
     refine ⟨fun hpq ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
     · have hpq' : (p : ℝ) ≤ q := hpq
       let r : _root_.unitInterval :=
-        ⟨(q : ℝ) - p, sub_nonneg.mpr hpq', (sub_le_self _ p.2.1).trans q.2.2⟩
-      have hle : (p : ℝ) + r ≤ 1 := by dsimp [r]; linarith [q.2.2]
+        ⟨(q : ℝ) - p, sub_nonneg.mpr hpq', (sub_le_self _ p.property.1).trans q.property.2⟩
+      have hle : (p : ℝ) + r ≤ 1 := by dsimp [r]; linarith [q.property.2]
       exact ⟨r, by
         simp only [hle, ↓reduceDIte]; exact congrArg some (Subtype.ext (by dsimp [r]; linarith))⟩
     · by_cases hpr : (p : ℝ) + r ≤ 1
       · simp only [hpr, ↓reduceDIte] at hr
         have hq : (p : ℝ) + r = q := congrArg Subtype.val (Option.some.inj hr)
-        exact Subtype.coe_le_coe.mp (by linarith [r.2.1])
+        exact Subtype.coe_le_coe.mp (by linarith [r.property.1])
       · simp only [hpr, ↓reduceDIte] at hr; cases hr
 
 /-- Characterization of partial addition in `unitInterval.toEffectAlgebra`. -/
@@ -1319,7 +1318,7 @@ theorem padd_toEffectAlgebra_eq_some_iff {x y s : _root_.unitInterval} :
       (x : ℝ) + y ≤ 1 ∧ (x : ℝ) + y = s := by
   classical
   change (if h : (x : ℝ) + y ≤ 1 then
-    some ⟨(x : ℝ) + y, add_nonneg x.2.1 y.2.1, h⟩ else none) = some s ↔
+    some ⟨(x : ℝ) + y, add_nonneg x.property.1 y.property.1, h⟩ else none) = some s ↔
       (x : ℝ) + y ≤ 1 ∧ (x : ℝ) + y = s
   split_ifs with h <;> [exact ⟨fun hs ↦ ⟨h, congrArg Subtype.val (Option.some.inj hs)⟩,
       fun ⟨_, hs⟩ ↦ congrArg some (Subtype.ext hs)⟩;
@@ -1371,10 +1370,10 @@ theorem isSharp_toEffectAlgebra_iff {x : _root_.unitInterval} :
     @EffectAlgebra.IsSharp _root_.unitInterval toEffectAlgebra x ↔ x = 0 ∨ x = 1 := by
   rw [@EffectAlgebra.isSharp_iff _root_.unitInterval toEffectAlgebra]; constructor
   · intro h; by_contra h01; push Not at h01
-    have hx0 : 0 < (x : ℝ) := lt_of_le_of_ne x.2.1 (Subtype.coe_ne_coe.mpr h01.1).symm
-    have hx1 : (x : ℝ) < 1 := lt_of_le_of_ne x.2.2 (Subtype.coe_ne_coe.mpr h01.2)
+    have hx0 : 0 < (x : ℝ) := lt_of_le_of_ne x.property.1 (Subtype.coe_ne_coe.mpr h01.1).symm
+    have hx1 : (x : ℝ) < 1 := lt_of_le_of_ne x.property.2 (Subtype.coe_ne_coe.mpr h01.2)
     let z : _root_.unitInterval := ⟨min (x : ℝ) (1 - x),
-      le_min x.2.1 (sub_nonneg.mpr x.2.2), (min_le_left _ _).trans x.2.2⟩
+      le_min x.property.1 (sub_nonneg.mpr x.property.2), (min_le_left _ _).trans x.property.2⟩
     have hz_le_xc : z ≤ @EffectAlgebra.orthCompl _root_.unitInterval toEffectAlgebra x := by
       rw [orthCompl_toEffectAlgebra]; exact Subtype.coe_le_coe.mp (min_le_right _ _)
     have hz0 := h z (Subtype.coe_le_coe.mp (min_le_left _ _)) hz_le_xc
@@ -1432,7 +1431,7 @@ theorem exists_finite_isHomogeneous_not_isSharp :
   have h0 : @OfNat.ofNat (Set.Icc (0 : ℤ) 2) 0
       (@Zero.toOfNat0 (Set.Icc (0 : ℤ) 2) (MVAlgebra.toEffectAlgebra _).toZero) =
       _root_.MVAlgebra.mvZero := rfl
-  rw [h0] at hz; have h10 : (1 : ℤ) = (_root_.MVAlgebra.mvZero : Set.Icc (0 : ℤ) 2).1 :=
+  rw [h0] at hz; have h10 : (1 : ℤ) = (_root_.MVAlgebra.mvZero : Set.Icc (0 : ℤ) 2).val :=
     congrArg Subtype.val hz
   rw [coe_mvZero_icc] at h10; omega
 

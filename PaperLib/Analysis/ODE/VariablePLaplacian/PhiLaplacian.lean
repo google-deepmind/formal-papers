@@ -59,6 +59,12 @@ ordinary differential equations:
   `PaperLib.ODE.IsCaratheodoryOn.tendsto_integral_abs_sub_of_bound`.
 * `PaperLib.ODE.phiPower_three_two`, `PaperLib.ODE.not_strictMono_phiPower_one`,
   `PaperLib.ODE.isCaratheodoryOn_const_mul_add`, `PaperLib.ODE.not_isCaratheodoryOn_inv_t`.
+
+## References
+
+* Petru Jebelean, Jean Mawhin, Calin Serban, *Periodic solutions for p(t)-Lienard equations with
+  a singular nonlinearity of attractive type*, arXiv:2506.04927 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -53,6 +53,11 @@ definite parity for `|y| ^ (ν - 1)` (`ν ∈ (0, 1)`), `|y| ^ (α - 1) * Real.s
   `PaperLib.MeasureTheory.tendsto_periodicHilbertPV_periodicSymmExt_sign_nhdsNE_zero`,
   `PaperLib.MeasureTheory.exists_periodicHilbertPV_periodicSymmExt_sign_ne_zero`: `Real.sign`,
   `abs`, and concrete benchmarks.
+
+## References
+
+* Spencer Locke, Dmitry E. Pelinovsky, *Peaked Stokes waves as solutions of Babenko's equation*,
+  arXiv:2410.20452 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

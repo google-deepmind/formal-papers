@@ -54,6 +54,8 @@ are proved unconditionally under standard Lean axioms.
   Amsterdam, 2007, `doi:10.1016/s0049-237x(07)x8002-9`.
 - G. Grätzer, *Lattice Theory: Foundation*, Springer, Basel, 2011,
   `doi:10.1007/978-3-0348-0018-1`, `ISBN 978-3-0348-0018-1`.
+* Jiang Yang, Pengfei He, Juntao Wang, *On profiniteness and Hausdorffness of topological
+  residuated lattices*, arXiv:2302.11333 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,17 +203,17 @@ instance instBoundedOrder : BoundedOrder (DirectedInverseLimit P f) where
   le_top _ _ := le_top
 
 @[simp, grind =]
-lemma le_iff {x y : DirectedInverseLimit P f} : x ≤ y ↔ ∀ γ : Γ, x.1 γ ≤ y.1 γ := Iff.rfl
+lemma le_iff {x y : DirectedInverseLimit P f} : x ≤ y ↔ ∀ γ : Γ, x.val γ ≤ y.val γ := Iff.rfl
 
-@[simp] lemma proj_bot (γ : Γ) : (⊥ : DirectedInverseLimit P f).1 γ = ⊥ := rfl
+@[simp] lemma proj_bot (γ : Γ) : (⊥ : DirectedInverseLimit P f).val γ = ⊥ := rfl
 
-@[simp] lemma proj_top (γ : Γ) : (⊤ : DirectedInverseLimit P f).1 γ = ⊤ := rfl
-
-@[simp, grind =]
-lemma proj_sup (x y : DirectedInverseLimit P f) (γ : Γ) : (x ⊔ y).1 γ = x.1 γ ⊔ y.1 γ := rfl
+@[simp] lemma proj_top (γ : Γ) : (⊤ : DirectedInverseLimit P f).val γ = ⊤ := rfl
 
 @[simp, grind =]
-lemma proj_inf (x y : DirectedInverseLimit P f) (γ : Γ) : (x ⊓ y).1 γ = x.1 γ ⊓ y.1 γ := rfl
+lemma proj_sup (x y : DirectedInverseLimit P f) (γ : Γ) : (x ⊔ y).val γ = x.val γ ⊔ y.val γ := rfl
+
+@[simp, grind =]
+lemma proj_inf (x y : DirectedInverseLimit P f) (γ : Γ) : (x ⊓ y).val γ = x.val γ ⊓ y.val γ := rfl
 
 section Integral
 variable [∀ γ, IsIntegralResiduated (P γ)]
@@ -233,24 +235,24 @@ instance instCommResiduatedLattice : CommResiduatedLattice (DirectedInverseLimit
 instance instIsIntegralResiduated : IsIntegralResiduated (DirectedInverseLimit P f) :=
   ⟨fun x γ ↦ IsIntegralResiduated.le_one (proj γ x)⟩
 
-@[simp] lemma proj_one (γ : Γ) : (1 : DirectedInverseLimit P f).1 γ = 1 := rfl
+@[simp] lemma proj_one (γ : Γ) : (1 : DirectedInverseLimit P f).val γ = 1 := rfl
 
 @[simp, grind =]
-lemma proj_mul (x y : DirectedInverseLimit P f) (γ : Γ) : (x * y).1 γ = x.1 γ * y.1 γ := rfl
+lemma proj_mul (x y : DirectedInverseLimit P f) (γ : Γ) : (x * y).val γ = x.val γ * y.val γ := rfl
 
 @[simp, grind =]
-lemma proj_himp (x y : DirectedInverseLimit P f) (γ : Γ) : (x ⇨ y).1 γ = x.1 γ ⇨ y.1 γ := rfl
+lemma proj_himp (x y : DirectedInverseLimit P f) (γ : Γ) : (x ⇨ y).val γ = x.val γ ⇨ y.val γ := rfl
 
 /-- Coordinate projection `DirectedInverseLimit P f → P γ` bundled as an `RLHom`. -/
 @[expose] def projRLHom (γ : Γ) : RLHom (DirectedInverseLimit P f) (P γ) :=
   ⟨proj γ, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl, rfl, rfl⟩
 
 @[simp, grind =] lemma projRLHom_apply (γ : Γ) (x : DirectedInverseLimit P f) :
-    projRLHom (f := f) γ x = x.1 γ := rfl
+    projRLHom (f := f) γ x = x.val γ := rfl
 
 /-- Restricted inverse system over a subset `Γ' ⊆ Γ` satisfies `RLInverseSystem`. -/
 instance instFactRLInverseSystemRestrict (Γ' : Set Γ) :
-    Fact (RLInverseSystem (P := fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) where
+    Fact (RLInverseSystem (P := fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) where
   out := ⟨⟨fun _ x ↦ hf.out.1.map_self x, fun _ _ _ h₁₂ h₂₃ x ↦ hf.out.1.map_map h₁₂ h₂₃ x⟩,
     fun _ _ h ↦ hf.out.2 h⟩
 
@@ -259,26 +261,26 @@ as a bundled `RLIso`. -/
 @[expose] noncomputable def cofinalRLIso [IsDirected Γ (· ≤ ·)] {Γ' : Set Γ}
     (h_cof : ∀ γ : Γ, ∃ γ' ∈ Γ', γ ≤ γ') :
     RLIso (DirectedInverseLimit P f)
-      (DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) :=
+      (DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) :=
   { cofinalEquiv h_cof (fun _ _ _ h₁₂ h₂₃ x ↦ (hf.out.1.map_map h₁₂ h₂₃ x).symm) with
     map_sup' := fun _ _ ↦ rfl, map_inf' := fun _ _ ↦ rfl, map_mul' := fun _ _ ↦ rfl,
     map_himp' := fun _ _ ↦ rfl, map_bot' := rfl, map_top' := rfl }
 
 @[simp, grind =] lemma cofinalRLIso_apply [IsDirected Γ (· ≤ ·)] {Γ' : Set Γ}
     (h_cof : ∀ γ : Γ, ∃ γ' ∈ Γ', γ ≤ γ') (x : DirectedInverseLimit P f) (γ' : Γ') :
-    (cofinalRLIso h_cof x).1 γ' = x.1 γ'.1 := rfl
+    (cofinalRLIso h_cof x).val γ' = x.val γ'.val := rfl
 
 @[simp, grind =] lemma cofinalRLIso_symm_apply [IsDirected Γ (· ≤ ·)] {Γ' : Set Γ}
     (h_cof : ∀ γ : Γ, ∃ γ' ∈ Γ', γ ≤ γ')
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h)) (γ : Γ) :
-    (RLIso.symm (cofinalRLIso h_cof) y).1 γ = (cofinalExtend h_cof
-      (fun _ _ _ h₁₂ h₂₃ x ↦ (hf.out.1.map_map h₁₂ h₂₃ x).symm) y).1 γ := rfl
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h)) (γ : Γ) :
+    (RLIso.symm (cofinalRLIso h_cof) y).val γ = (cofinalExtend h_cof
+      (fun _ _ _ h₁₂ h₂₃ x ↦ (hf.out.1.map_map h₁₂ h₂₃ x).symm) y).val γ := rfl
 
 /-- Coordinate evaluation of `(cofinalRLIso h_cof).symm y` at any cofinal upper bound `γ' ≥ γ`. -/
 theorem cofinalRLIso_symm_apply_of_le [IsDirected Γ (· ≤ ·)] {Γ' : Set Γ}
     (h_cof : ∀ γ : Γ, ∃ γ' ∈ Γ', γ ≤ γ')
-    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.1) (fun _ _ h ↦ f h))
-    {γ : Γ} {γ' : Γ'} (h : γ ≤ γ'.1) :
+    (y : DirectedInverseLimit (fun γ' : Γ' ↦ P γ'.val) (fun _ _ h ↦ f h))
+    {γ : Γ} {γ' : Γ'} (h : γ ≤ γ'.val) :
     proj γ (RLIso.symm (cofinalRLIso h_cof) y) = f h (proj γ' y) :=
   cofinalExtend_apply_of_le h_cof (fun _ _ _ h₁₂ h₂₃ x ↦ (hf.out.1.map_map h₁₂ h₂₃ x).symm) y h
 

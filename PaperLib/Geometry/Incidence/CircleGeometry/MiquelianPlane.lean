@@ -57,6 +57,11 @@ $\mathbb{F}_{q^2}/\mathbb{F}_q$ with $\sigma(x) = x^q$):
   `CircleGeometry.circleInversionAut`
 * `CircleGeometry.miquelianGF4_card_point`, `CircleGeometry.miquelianGF4_card_circle`,
   `CircleGeometry.not_isQuadraticInvolution_refl`
+
+## References
+
+* Jeremy M. Dover, *Nests and nest accessories*, arXiv:2610.05514 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,27 +118,28 @@ theorem IsQuadraticInvolution.finrank_eq_two {σ : E ≃+* E} (hσ : IsQuadratic
   obtain ⟨α, hα⟩ := hσ.exists_notMem_miquelianSubfield
   have hα_ne : α - σ α ≠ 0 := fun h ↦ hα (sub_eq_zero.mp h).symm
   let φ : (Fin 2 → miquelianSubfield σ) →ₗ[miquelianSubfield σ] E :=
-    { toFun := fun c ↦ (c 0).1 + (c 1).1 * α
+    { toFun := fun c ↦ (c 0).val + (c 1).val * α
       map_add' := fun c d ↦ by simp only [Pi.add_apply]; push_cast; ring
       map_smul' := fun r c ↦ by
         simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-        change r.1 * (c 0).1 + r.1 * (c 1).1 * α = r.1 * ((c 0).1 + (c 1).1 * α)
+        change r.val * (c 0).val + r.val * (c 1).val * α = r.val * ((c 0).val + (c 1).val * α)
         ring }
   have hbij : Function.Bijective φ := by
     refine ⟨fun c d hcd ↦ ?_, fun x ↦ ?_⟩
-    · have hcd' : (c 0).1 + (c 1).1 * α = (d 0).1 + (d 1).1 * α := hcd
-      have hc0 : σ (c 0).1 = (c 0).1 := (c 0).2
-      have hc1 : σ (c 1).1 = (c 1).1 := (c 1).2
-      have hd0 : σ (d 0).1 = (d 0).1 := (d 0).2
-      have hd1 : σ (d 1).1 = (d 1).1 := (d 1).2
-      have hcdσ : (c 0).1 + (c 1).1 * σ α = (d 0).1 + (d 1).1 * σ α := by
+    · have hcd' : (c 0).val + (c 1).val * α = (d 0).val + (d 1).val * α := hcd
+      have hc0 : σ (c 0).val = (c 0).val := (c 0).property
+      have hc1 : σ (c 1).val = (c 1).val := (c 1).property
+      have hd0 : σ (d 0).val = (d 0).val := (d 0).property
+      have hd1 : σ (d 1).val = (d 1).val := (d 1).property
+      have hcdσ : (c 0).val + (c 1).val * σ α = (d 0).val + (d 1).val * σ α := by
         have := congrArg σ hcd'
         rw [map_add, map_add, map_mul, map_mul, hc0, hc1, hd0, hd1] at this
         exact this
-      have hb_diff : ((c 1).1 - (d 1).1) * (α - σ α) = 0 := by
+      have hb_diff : ((c 1).val - (d 1).val) * (α - σ α) = 0 := by
         linear_combination hcd' - hcdσ
-      have hb : (c 1).1 = (d 1).1 := sub_eq_zero.mp ((mul_eq_zero.mp hb_diff).resolve_right hα_ne)
-      have ha : (c 0).1 = (d 0).1 := by linear_combination hcd' - α * hb
+      have hb : (c 1).val = (d 1).val :=
+        sub_eq_zero.mp ((mul_eq_zero.mp hb_diff).resolve_right hα_ne)
+      have ha : (c 0).val = (d 0).val := by linear_combination hcd' - α * hb
       funext i; fin_cases i
       · exact Subtype.ext ha
       · exact Subtype.ext hb
@@ -168,7 +174,7 @@ theorem IsQuadraticInvolution.finiteDimensional {σ : E ≃+* E} (hσ : IsQuadra
 /-- Canonical algebra automorphism of $E$ over `CircleGeometry.miquelianSubfield` induced by
 $\sigma$. -/
 def miquelianAlgEquiv (σ : E ≃+* E) : E ≃ₐ[miquelianSubfield σ] E :=
-  AlgEquiv.ofRingEquiv (f := σ) fun x ↦ x.2
+  AlgEquiv.ofCommutes σ fun x ↦ x.property
 
 @[simp, grind =] lemma miquelianAlgEquiv_apply (σ : E ≃+* E) (x : E) :
     miquelianAlgEquiv σ x = σ x := rfl
@@ -217,10 +223,10 @@ theorem ringEquiv_comm (σ τ : E ≃+* E) (x : E) : τ (σ x) = σ (τ x) := by
   have hp : p.Prime := CharP.char_is_prime E p
   have _ : Fact p.Prime := ⟨hp⟩
   let _ : Algebra (ZMod p) E := ZMod.algebra E p
-  let σa : E ≃ₐ[ZMod p] E := AlgEquiv.ofRingEquiv (f := σ) fun z ↦ by
+  let σa : E ≃ₐ[ZMod p] E := AlgEquiv.ofCommutes σ fun z ↦ by
     obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective z
     rw [map_natCast, map_natCast]
-  let τa : E ≃ₐ[ZMod p] E := AlgEquiv.ofRingEquiv (f := τ) fun z ↦ by
+  let τa : E ≃ₐ[ZMod p] E := AlgEquiv.ofCommutes τ fun z ↦ by
     obtain ⟨k, rfl⟩ := ZMod.natCast_zmod_surjective z
     rw [map_natCast, map_natCast]
   obtain ⟨g, hg⟩ := IsCyclic.exists_zpow_surjective (G := E ≃ₐ[ZMod p] E)
@@ -372,7 +378,7 @@ theorem exists_pgl_onePoint_eq (a b : OnePoint E) :
 $b \in E$. -/
 noncomputable def affPGL (a : Eˣ) (b : E) : PGL(2, E) :=
   Matrix.ProjGenLinGroup.mk <| Matrix.GeneralLinearGroup.mk''
-    (Matrix.of fun | 0, 0 => a.1 | 0, 1 => b | 1, 0 => 0 | 1, 1 => 1)
+    (Matrix.of fun | 0, 0 => a.val | 0, 1 => b | 1, 0 => 0 | 1, 1 => 1)
     (by simp [Matrix.det_fin_two])
 
 @[simp, grind =] lemma affPGL_smul_infty (a : Eˣ) (b : E) :
@@ -381,12 +387,12 @@ noncomputable def affPGL (a : Eˣ) (b : E) : PGL(2, E) :=
   rw [affPGL, pglToPermHom_mk_infty]; simp
 
 @[simp, grind =] lemma affPGL_smul_coe (a : Eˣ) (b x : E) :
-    pglToPermHom E (affPGL a b) x = ↑(a.1 * x + b) := by
+    pglToPermHom E (affPGL a b) x = ↑(a.val * x + b) := by
   classical
   rw [affPGL, pglToPermHom_mk_coe]; simp
 
 lemma affPGL_mul (a₁ a₂ : Eˣ) (b₁ b₂ : E) :
-    affPGL a₁ b₁ * affPGL a₂ b₂ = affPGL (a₁ * a₂) (a₁.1 * b₂ + b₁) := by
+    affPGL a₁ b₁ * affPGL a₂ b₂ = affPGL (a₁ * a₂) (a₁.val * b₂ + b₁) := by
   apply pglToPermHom_injective
   ext z; cases z with
   | infty => simp [map_mul]
@@ -415,9 +421,9 @@ theorem pgl_fix_infty_iff_exists_affPGL {g : PGL(2, E)} :
     simp only [Units.val_mul, Matrix.GeneralLinearGroup.coe_scalar, Matrix.mul_apply,
       Fin.sum_univ_two]
     have hrhs : ((Matrix.GeneralLinearGroup.mk''
-        (Matrix.of fun | 0, 0 => a.1 | 0, 1 => A 0 1 / A 1 1 | 1, 0 => 0 | 1, 1 => 1)
+        (Matrix.of fun | 0, 0 => a.val | 0, 1 => A 0 1 / A 1 1 | 1, 0 => 0 | 1, 1 => 1)
         (by simp [Matrix.det_fin_two]) : GL (Fin 2) E) : Matrix (Fin 2) (Fin 2) E) i j =
-        (Matrix.of fun | 0, 0 => a.1 | 0, 1 => A 0 1 / A 1 1 | 1, 0 => 0 | 1, 1 => 1) i j := rfl
+        (Matrix.of fun | 0, 0 => a.val | 0, 1 => A 0 1 / A 1 1 | 1, 0 => 0 | 1, 1 => 1) i j := rfl
     rw [hrhs]
     fin_cases i <;> fin_cases j <;>
       simp [a, d, div_eq_mul_inv, mul_inv_cancel₀ hd0, h10]
@@ -517,7 +523,7 @@ def onePointSubfieldEquivBaseCircle (σ : E ≃+* E) :
   toFun z := ⟨OnePoint.map (miquelianSubfield σ).subtype z, by
     cases z with
     | infty => rfl
-    | coe x => exact OnePoint.coe_eq_coe.mpr x.2⟩
+    | coe x => exact OnePoint.coe_eq_coe.mpr x.property⟩
   invFun z := match z with
     | ⟨∞, _⟩ => ∞
     | ⟨(x : E), hx⟩ => ↑(⟨x, coe_mem_miquelianBaseCircle_iff.mp hx⟩ : miquelianSubfield σ)
@@ -551,7 +557,7 @@ noncomputable def miquelianBaseCircleObj (σ : E ≃+* E) : MiquelianCircle σ :
   mkMiquelianCircle σ 1
 
 @[simp, grind =] lemma coe_miquelianBaseCircleObj (σ : E ≃+* E) :
-    (miquelianBaseCircleObj σ).1 = miquelianBaseCircle σ := by
+    (miquelianBaseCircleObj σ).val = miquelianBaseCircle σ := by
   simp [miquelianBaseCircleObj, mkMiquelianCircle]
 
 /-- Canonical injective embedding $\mathrm{PGL}(2, \mathrm{Fix}(\sigma)) \hookrightarrow
@@ -602,7 +608,7 @@ theorem pglSubfieldHom_injective (σ : E ≃+* E) : Function.Injective (pglSubfi
 
 lemma pglSubfieldHom_affPGL (σ : E ≃+* E) (a : (miquelianSubfield σ)ˣ) (b : miquelianSubfield σ) :
     pglSubfieldHom σ (affPGL a b) =
-      affPGL (Units.map (miquelianSubfield σ).subtype.toMonoidHom a) b.1 := by
+      affPGL (Units.map (miquelianSubfield σ).subtype.toMonoidHom a) b.val := by
   rw [affPGL, affPGL, pglSubfieldHom, Matrix.ProjGenLinGroup.map_mk]
   congr 1; ext i j; fin_cases i <;> fin_cases j <;> rfl
 
@@ -625,7 +631,7 @@ lemma pglSubfieldHom_smul_comm_map (σ : E ≃+* E) (k : PGL(2, miquelianSubfiel
   induction k using Matrix.ProjGenLinGroup.induction_on with | mk A =>
   rw [pglSubfieldHom, Matrix.ProjGenLinGroup.map_mk, Matrix.ProjGenLinGroup.map_mk]
   congr 1; ext i j
-  exact (A i j).2
+  exact (A i j).property
 
 lemma pglSubfieldHom_image_baseCircle (σ : E ≃+* E) (k : PGL(2, miquelianSubfield σ)) :
     pglToPermHom E (pglSubfieldHom σ k) '' miquelianBaseCircle σ = miquelianBaseCircle σ := by
@@ -744,18 +750,18 @@ noncomputable def miquelianCircleEquivQuotient (σ : E ≃+* E) :
 /-- Miquelian inversive (Möbius) plane incidence structure $\mathcal{M}(E, \sigma)$ on
 `OnePoint E` and `CircleGeometry.MiquelianCircle`. -/
 def miquelianPlane (σ : E ≃+* E) : CircleGeometry 0 (OnePoint E) (MiquelianCircle σ) where
-  circleSet c := c.1
+  circleSet c := c.val
   parallelRel := Fin.elim0
 
 lemma miquelianPlane_def (σ : E ≃+* E) :
     miquelianPlane σ = ⟨Subtype.val, Fin.elim0⟩ := rfl
 
 @[simp, grind =] lemma mem_miquelianPlane_circleSet {σ : E ≃+* E} {p : OnePoint E}
-    {c : MiquelianCircle σ} : p ∈ (miquelianPlane σ).circleSet c ↔ p ∈ c.1 := Iff.rfl
+    {c : MiquelianCircle σ} : p ∈ (miquelianPlane σ).circleSet c ↔ p ∈ c.val := Iff.rfl
 
 private lemma miquelian_existsUnique_circle (σ : E ≃+* E) {p₁ p₂ p₃ : OnePoint E}
     (h₁₂ : p₁ ≠ p₂) (h₁₃ : p₁ ≠ p₃) (h₂₃ : p₂ ≠ p₃) :
-    ∃! c : MiquelianCircle σ, p₁ ∈ c.1 ∧ p₂ ∈ c.1 ∧ p₃ ∈ c.1 := by
+    ∃! c : MiquelianCircle σ, p₁ ∈ c.val ∧ p₂ ∈ c.val ∧ p₃ ∈ c.val := by
   obtain ⟨g, ⟨hg1, hg2, hg3⟩, -⟩ := existsUnique_pgl_onePoint_three
     (a₁ := ∞) (a₂ := ((0 : E) : OnePoint E)) (a₃ := ((1 : E) : OnePoint E))
     (by simp) (by simp) (by simp) h₁₂ h₁₃ h₂₃
@@ -769,7 +775,7 @@ private lemma miquelian_existsUnique_circle (σ : E ≃+* E) {p₁ p₂ p₃ : O
   let y₃ := (onePointSubfieldEquivBaseCircle σ).symm ⟨x₃, hx₃⟩
   have hy_val (z : miquelianBaseCircle σ) :
       ((onePointSubfieldEquivBaseCircle σ).symm z : OnePoint (miquelianSubfield σ)).map
-        (miquelianSubfield σ).subtype = z.1 :=
+        (miquelianSubfield σ).subtype = z.val :=
     congrArg Subtype.val ((onePointSubfieldEquivBaseCircle σ).apply_symm_apply z)
   have hy_ne : ∀ {a b : OnePoint E} {u v : OnePoint (miquelianSubfield σ)},
       a ≠ b → (onePointSubfieldEquivBaseCircle σ u : OnePoint E) = a →
@@ -815,7 +821,7 @@ private lemma miquelian_existsUnique_circle (σ : E ≃+* E) {p₁ p₂ p₃ : O
 private lemma mem_transPGL_image_baseCircle_iff (σ : E ≃+* E)
     {x₀ : E} (z : OnePoint E) :
     z ∈ pglToPermHom E (affPGL 1 x₀) '' miquelianBaseCircle σ ↔
-      z = ∞ ∨ ∃ t : miquelianSubfield σ, (z = ↑(t.1 + x₀)) := by
+      z = ∞ ∨ ∃ t : miquelianSubfield σ, (z = ↑(t.val + x₀)) := by
   refine ⟨?_, ?_⟩
   · rintro ⟨w, hw, rfl⟩
     cases w with
@@ -825,11 +831,12 @@ private lemma mem_transPGL_image_baseCircle_iff (σ : E ≃+* E)
       exact Or.inr ⟨⟨w, hw⟩, by simp⟩
   · rintro (rfl | ⟨t, rfl⟩)
     · exact ⟨∞, infty_mem_miquelianBaseCircle σ, affPGL_smul_infty 1 x₀⟩
-    · exact ⟨(t.1 : OnePoint E), coe_mem_miquelianBaseCircle_iff.mpr t.2, by simp⟩
+    · exact ⟨(t.val : OnePoint E), coe_mem_miquelianBaseCircle_iff.mpr t.property, by simp⟩
 
 private lemma miquelian_existsUnique_tangentCircle {σ : E ≃+* E} (hσ : IsQuadraticInvolution σ)
-    {c : MiquelianCircle σ} {p q : OnePoint E} (hpc : p ∈ c.1) (_hpq : p ≠ q) (hqc : q ∉ c.1) :
-    ∃! c' : MiquelianCircle σ, p ∈ c'.1 ∧ q ∈ c'.1 ∧ c'.1 ∩ c.1 = {p} := by
+    {c : MiquelianCircle σ} {p q : OnePoint E} (hpc : p ∈ c.val) (_hpq : p ≠ q)
+    (hqc : q ∉ c.val) :
+    ∃! c' : MiquelianCircle σ, p ∈ c'.val ∧ q ∈ c'.val ∧ c'.val ∩ c.val = {p} := by
   rcases c with ⟨_, g, rfl⟩
   obtain ⟨w, hw, rfl⟩ := hpc
   obtain ⟨k, hk⟩ := exists_pgl_onePoint_eq (∞ : OnePoint (miquelianSubfield σ))
@@ -879,7 +886,7 @@ private lemma miquelian_existsUnique_tangentCircle {σ : E ≃+* E} (hσ : IsQua
         · rfl
         · exfalso
           rw [coe_mem_miquelianBaseCircle_iff] at hz
-          exact hx₀ (by simpa using (miquelianSubfield σ).sub_mem hz t.2)
+          exact hx₀ (by simpa using (miquelianSubfield σ).sub_mem hz t.property)
       · rintro rfl; exact ⟨Or.inl rfl, infty_mem_miquelianBaseCircle σ⟩
     rw [hdisj, Set.image_singleton]
   · rcases c' with ⟨_, h, rfl⟩
@@ -918,34 +925,34 @@ private lemma miquelian_existsUnique_tangentCircle {σ : E ≃+* E} (hσ : IsQua
       exact (hq₀_ne_inf hv₀_eq.symm).elim
     | coe v₀ =>
       rw [coe_mem_miquelianBaseCircle_iff] at hv₀
-      have hxb : x₀ = a.1 * v₀ + b := by
+      have hxb : x₀ = a.val * v₀ + b := by
         rw [ha_eq, affPGL_smul_coe, ← hx₀_eq] at hv₀_eq
         exact (OnePoint.coe_eq_coe.mp hv₀_eq).symm
       have hx₀_range : x₀ ∉ Set.range (algebraMap (miquelianSubfield σ) E) := by
         rintro ⟨y, hy⟩
-        change y.1 = x₀ at hy
-        exact hx₀ (hy ▸ y.2)
+        change y.val = x₀ at hy
+        exact hx₀ (hy ▸ y.property)
       obtain ⟨β, α, ha_decomp⟩ :=
         Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul
-          (miquelianSubfield σ) E hx₀_range a.1
+          (miquelianSubfield σ) E hx₀_range a.val
       have hβ0 : β = 0 := by
         by_contra hβ
-        let t : E := -(β.1)⁻¹
+        let t : E := -(β.val)⁻¹
         have ht : t ∈ miquelianSubfield σ :=
-          (miquelianSubfield σ).neg_mem ((miquelianSubfield σ).inv_mem β.2)
-        let y : E := a.1 * (t + v₀) + b
+          (miquelianSubfield σ).neg_mem ((miquelianSubfield σ).inv_mem β.property)
+        let y : E := a.val * (t + v₀) + b
         have hy_img : (y : OnePoint E) ∈ pglToPermHom E h₁ '' miquelianBaseCircle σ := by
           refine ⟨↑(t + v₀), coe_mem_miquelianBaseCircle_iff.mpr
             ((miquelianSubfield σ).add_mem ht hv₀), ?_⟩
           rw [ha_eq, affPGL_smul_coe]
-        have hy_eq : y = α.1 * t + (β.1 * t + 1) * x₀ := by
-          have : y = a.1 * t + x₀ := by simp only [y, hxb]; ring
-          rw [this, ha_decomp]; change (α.1 + β.1 * x₀) * t + x₀ = _; ring
+        have hy_eq : y = α.val * t + (β.val * t + 1) * x₀ := by
+          have : y = a.val * t + x₀ := by simp only [y, hxb]; ring
+          rw [this, ha_decomp]; change (α.val + β.val * x₀) * t + x₀ = _; ring
         have hy_sub : y ∈ miquelianSubfield σ := by
-          have hbt : β.1 * t + 1 = 0 := by
+          have hbt : β.val * t + 1 = 0 := by
             simp only [t, mul_neg, mul_inv_cancel₀ (Subtype.coe_ne_coe.mpr hβ), neg_add_cancel]
           rw [hy_eq, hbt, zero_mul, add_zero]
-          exact (miquelianSubfield σ).mul_mem α.2 ht
+          exact (miquelianSubfield σ).mul_mem α.property ht
         have hinter0 : pglToPermHom E g₁ y ∈
             (pglToPermHom E h '' miquelianBaseCircle σ) ∩
               (pglToPermHom E g '' miquelianBaseCircle σ) := by
@@ -961,16 +968,16 @@ private lemma miquelian_existsUnique_tangentCircle {σ : E ≃+* E} (hσ : IsQua
             exact ⟨y, coe_mem_miquelianBaseCircle_iff.mpr hy_sub, rfl⟩
         rw [hinter', Set.mem_singleton_iff, ← hg₁_inf] at hinter0
         exact OnePoint.coe_ne_infty y ((pglToPermHom E g₁).injective hinter0)
-      have haF : a.1 ∈ miquelianSubfield σ := by
-        have h1 : a.1 = α.1 := by
-          change a.1 = α.1 + β.1 * x₀ at ha_decomp
+      have haF : a.val ∈ miquelianSubfield σ := by
+        have h1 : a.val = α.val := by
+          change a.val = α.val + β.val * x₀ at ha_decomp
           rw [hβ0, ZeroMemClass.coe_zero, zero_mul, add_zero] at ha_decomp
           exact ha_decomp
-        exact h1 ▸ α.2
+        exact h1 ▸ α.property
       let aF : (miquelianSubfield σ)ˣ :=
-        Units.mk0 ⟨a.1, haF⟩ (fun he ↦ a.ne_zero (congrArg Subtype.val he))
+        Units.mk0 ⟨a.val, haF⟩ (fun he ↦ a.ne_zero (congrArg Subtype.val he))
       let vF : miquelianSubfield σ := ⟨v₀, hv₀⟩
-      let k₀ : PGL(2, miquelianSubfield σ) := affPGL aF (-aF.1 * vF)
+      let k₀ : PGL(2, miquelianSubfield σ) := affPGL aF (-aF.val * vF)
       have h_eq : h₁ = affPGL 1 x₀ * pglSubfieldHom σ k₀ := by
         rw [ha_eq, pglSubfieldHom_affPGL, affPGL_mul, one_mul]
         congr 1
@@ -1056,16 +1063,16 @@ variable {E : Type*} [Field E]
 `CircleGeometry.onePointRingEquiv` by any $g \in \mathrm{PGL}(2, E)$ representing $c$. -/
 noncomputable def circleInversion (σ : E ≃+* E) (c : MiquelianCircle σ) :
     Equiv.Perm (OnePoint E) :=
-  let g : PGL(2, E) := c.2.choose
+  let g : PGL(2, E) := c.property.choose
   pglToPermHom E g * onePointRingEquiv σ * pglToPermHom E g⁻¹
 
 theorem circleInversion_mkCircle (σ : E ≃+* E) (g : PGL(2, E)) :
     circleInversion σ (mkMiquelianCircle σ g) =
       pglToPermHom E g * onePointRingEquiv σ * pglToPermHom E g⁻¹ := by
   dsimp only [circleInversion]
-  let g₀ : PGL(2, E) := (mkMiquelianCircle σ g).2.choose
+  let g₀ : PGL(2, E) := (mkMiquelianCircle σ g).property.choose
   have hmk : mkMiquelianCircle σ g₀ = mkMiquelianCircle σ g :=
-    Subtype.ext (mkMiquelianCircle σ g).2.choose_spec.symm
+    Subtype.ext (mkMiquelianCircle σ g).property.choose_spec.symm
   obtain ⟨k, hk⟩ := (mkMiquelianCircle_eq_iff σ).mp hmk
   have hg₀ : g₀ = g * pglSubfieldHom σ k := by
     calc g₀ = g * (g⁻¹ * g₀) := by group
@@ -1106,7 +1113,7 @@ theorem circleInversion_involutive {σ : E ≃+* E} (hσ : Function.Involutive �
 
 /-- Circle inversion across $c$ fixes a point iff that point lies on $c$. -/
 theorem circleInversion_fix_iff (σ : E ≃+* E) (c : MiquelianCircle σ) (z : OnePoint E) :
-    circleInversion σ c z = z ↔ z ∈ c.1 := by
+    circleInversion σ c z = z ↔ z ∈ c.val := by
   rcases c with ⟨_, g, rfl⟩
   change circleInversion σ (mkMiquelianCircle σ g) z = z ↔
     z ∈ pglToPermHom E g '' miquelianBaseCircle σ
@@ -1128,24 +1135,24 @@ theorem circleInversion_fix_iff (σ : E ≃+* E) (c : MiquelianCircle σ) (z : O
 
 /-- `CircleGeometry.circleInversion` fixes every point of its defining circle. -/
 theorem circleInversion_apply_of_mem (σ : E ≃+* E) {c : MiquelianCircle σ} {z : OnePoint E}
-    (hz : z ∈ c.1) : circleInversion σ c z = z :=
+    (hz : z ∈ c.val) : circleInversion σ c z = z :=
   (circleInversion_fix_iff σ c z).mpr hz
 
 /-- Circle permutation induced by $g \in \mathrm{PGL}(2, E)$ on `CircleGeometry.MiquelianCircle`. -/
 noncomputable def pglCircleEquiv (σ : E ≃+* E) (g : PGL(2, E)) :
     Equiv.Perm (MiquelianCircle σ) where
-  toFun c := ⟨pglToPermHom E g '' c.1, by
+  toFun c := ⟨pglToPermHom E g '' c.val, by
     rcases c with ⟨_, h, rfl⟩
     exact ⟨g * h, by rw [map_mul, Equiv.Perm.coe_mul, Set.image_comp]⟩⟩
-  invFun c := ⟨pglToPermHom E g⁻¹ '' c.1, by
+  invFun c := ⟨pglToPermHom E g⁻¹ '' c.val, by
     rcases c with ⟨_, h, rfl⟩
     exact ⟨g⁻¹ * h, by rw [map_mul, Equiv.Perm.coe_mul, Set.image_comp]⟩⟩
   left_inv c := Subtype.ext <| by
-    change pglToPermHom E g⁻¹ '' (pglToPermHom E g '' c.1) = c.1
+    change pglToPermHom E g⁻¹ '' (pglToPermHom E g '' c.val) = c.val
     rw [← Set.image_comp, ← Equiv.Perm.coe_mul, ← map_mul, inv_mul_cancel, map_one]
     simp
   right_inv c := Subtype.ext <| by
-    change pglToPermHom E g '' (pglToPermHom E g⁻¹ '' c.1) = c.1
+    change pglToPermHom E g '' (pglToPermHom E g⁻¹ '' c.val) = c.val
     rw [← Set.image_comp, ← Equiv.Perm.coe_mul, ← map_mul, mul_inv_cancel, map_one]
     simp
 
@@ -1162,7 +1169,7 @@ noncomputable def pglAut (σ : E ≃+* E) (g : PGL(2, E)) : (miquelianPlane σ).
 theorem pglAut_mem_autSubgroup (σ : E ≃+* E) (g : PGL(2, E)) :
     pglAut σ g ∈ (miquelianPlane σ).autSubgroup := by
   refine ⟨fun p c ↦ ?_, fun i ↦ Fin.elim0 i⟩
-  change pglToPermHom E g p ∈ pglToPermHom E g '' c.1 ↔ p ∈ c.1
+  change pglToPermHom E g p ∈ pglToPermHom E g '' c.val ↔ p ∈ c.val
   exact (pglToPermHom E g).injective.mem_set_image
 
 lemma pGammaL_image_isMiquelianCircle (σ : E ≃+* E) (g : PGL(2, E)) (τ : E ≃+* E)
@@ -1211,19 +1218,19 @@ noncomputable def pGammaLAutOfComm (σ : E ≃+* E) (g : PGL(2, E)) (τ : E ≃+
     (hτ : ∀ x : E, τ (σ x) = σ (τ x)) : (miquelianPlane σ).Aut where
   pointEquiv := pglToPermHom E g * onePointRingEquiv τ
   circleEquiv :=
-    { toFun := fun c ↦ ⟨(pglToPermHom E g * onePointRingEquiv τ) '' c.1,
-        pGammaL_image_isMiquelianCircle σ g τ hτ c.2⟩
-      invFun := fun c ↦ ⟨(onePointRingEquiv τ.symm * pglToPermHom E g⁻¹) '' c.1, by
+    { toFun := fun c ↦ ⟨(pglToPermHom E g * onePointRingEquiv τ) '' c.val,
+        pGammaL_image_isMiquelianCircle σ g τ hτ c.property⟩
+      invFun := fun c ↦ ⟨(onePointRingEquiv τ.symm * pglToPermHom E g⁻¹) '' c.val, by
         rw [pGammaL_inv_eq]
         refine pGammaL_image_isMiquelianCircle σ (mapPGLMulAut E τ.symm g⁻¹) τ.symm
-          (fun x ↦ ?_) c.2
+          (fun x ↦ ?_) c.property
         have h1 := congrArg τ.symm (hτ (τ.symm x))
         rw [τ.symm_apply_apply, τ.apply_symm_apply] at h1
         exact h1.symm⟩
       left_inv := fun c ↦ Subtype.ext <| by
         ext z
         change z ∈ (onePointRingEquiv τ.symm * pglToPermHom E g⁻¹) ''
-          ((pglToPermHom E g * onePointRingEquiv τ) '' c.1) ↔ z ∈ c.1
+          ((pglToPermHom E g * onePointRingEquiv τ) '' c.val) ↔ z ∈ c.val
         simp only [Set.mem_image, Equiv.Perm.mul_apply]
         refine ⟨fun ⟨w, ⟨u, hu, hu_eq⟩, hw_eq⟩ ↦ ?_, fun hz ↦ ?_⟩
         · have : z = u := by
@@ -1238,7 +1245,7 @@ noncomputable def pGammaLAutOfComm (σ : E ≃+* E) (g : PGL(2, E)) (τ : E ≃+
       right_inv := fun c ↦ Subtype.ext <| by
         ext z
         change z ∈ (pglToPermHom E g * onePointRingEquiv τ) ''
-          ((onePointRingEquiv τ.symm * pglToPermHom E g⁻¹) '' c.1) ↔ z ∈ c.1
+          ((onePointRingEquiv τ.symm * pglToPermHom E g⁻¹) '' c.val) ↔ z ∈ c.val
         simp only [Set.mem_image, Equiv.Perm.mul_apply]
         refine ⟨fun ⟨w, ⟨u, hu, hu_eq⟩, hw_eq⟩ ↦ ?_, fun hz ↦ ?_⟩
         · have : z = u := by
@@ -1261,7 +1268,7 @@ theorem pGammaLAutOfComm_mem_autSubgroup (σ : E ≃+* E) (g : PGL(2, E)) (τ : 
   dsimp only [pGammaLAutOfComm]
   refine ⟨fun p c ↦ ?_, fun i ↦ Fin.elim0 i⟩
   change (pglToPermHom E g * onePointRingEquiv τ) p ∈
-      (pglToPermHom E g * onePointRingEquiv τ) '' c.1 ↔ p ∈ c.1
+      (pglToPermHom E g * onePointRingEquiv τ) '' c.val ↔ p ∈ c.val
   exact (pglToPermHom E g * onePointRingEquiv τ).injective.mem_set_image
 
 /-- Over a finite field $E$, every pair $(g, \tau) \in \mathrm{PGL}(2, E) \times \mathrm{Aut}(E)$
@@ -1282,7 +1289,7 @@ theorem pGammaLAut_mem_autSubgroup [Finite E] (σ : E ≃+* E) (g : PGL(2, E)) (
 `CircleGeometry.miquelianPlane`. -/
 noncomputable def circleInversionAut (σ : E ≃+* E) (c : MiquelianCircle σ) :
     (miquelianPlane σ).Aut :=
-  let g : PGL(2, E) := c.2.choose
+  let g : PGL(2, E) := c.property.choose
   pGammaLAutOfComm σ (g * mapPGLMulAut E σ g⁻¹) σ fun _ ↦ rfl
 
 theorem circleInversionAut_pointEquiv (σ : E ≃+* E) (c : MiquelianCircle σ) :
@@ -1291,8 +1298,8 @@ theorem circleInversionAut_pointEquiv (σ : E ≃+* E) (c : MiquelianCircle σ) 
   ext z
   rw [Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply, map_mul,
     Equiv.Perm.mul_apply]
-  change pglToPermHom E c.2.choose (pglToPermHom E (Matrix.ProjGenLinGroup.map σ.toRingHom
-    c.2.choose⁻¹) (onePointRingEquiv σ z)) = _
+  change pglToPermHom E c.property.choose (pglToPermHom E (Matrix.ProjGenLinGroup.map σ.toRingHom
+    c.property.choose⁻¹) (onePointRingEquiv σ z)) = _
   rw [← onePointRingEquiv_pglPerm]
 
 theorem circleInversionAut_mem_autSubgroup (σ : E ≃+* E) (c : MiquelianCircle σ) :

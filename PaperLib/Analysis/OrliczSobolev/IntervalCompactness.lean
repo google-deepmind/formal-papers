@@ -6,7 +6,7 @@ import PaperLib.Topology.UniformSpace.EquicontinuousClosure
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Subset Weak-Star Lower Semicontinuity and 1D Orlicz–Sobolev Compactness
@@ -25,6 +25,11 @@ witnesses.
 * `orliczIntervalModulus_one_pos`, `nontrivial_w1PhiInterval_real`,
   `not_mem_w1PhiIntervalSubmodule_step`, `exists_memW1PhiLoc_nontrivial`,
   `not_memW1PhiLoc_heaviside`.
+
+## References
+
+* Renan J. S. Isneri, Piero Montecchiari, *Prescribed--Energy Connecting Orbits for Quasilinear
+  Conservative Systems*, arXiv:2606.22031 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -133,7 +138,7 @@ theorem OrliczSpace.extendByZeroCLM_indicatorConst {s t : Set α} (hs : Measurab
 `μ`. -/
 theorem OrliczSpace.extendByZeroCLM_mem_orliczClosure {s : Set α} (hs : MeasurableSet s)
     (v : orliczClosure E Φ (μ.restrict s)) :
-    OrliczSpace.extendByZeroCLM hs v.1 ∈ orliczClosure E Φ μ := by
+    OrliczSpace.extendByZeroCLM hs v.val ∈ orliczClosure E Φ μ := by
   have hle : orliczClosure E Φ (μ.restrict s) ≤
       (orliczClosure E Φ μ).comap
         (OrliczSpace.extendByZeroCLM (E := E) (Φ := Φ) hs).toLinearMap := by
@@ -143,7 +148,7 @@ theorem OrliczSpace.extendByZeroCLM_mem_orliczClosure {s : Set α} (hs : Measura
     change OrliczSpace.extendByZeroCLM hs (OrliczSpace.indicatorConst ht hμt c) ∈
       orliczClosure E Φ μ
     rw [OrliczSpace.extendByZeroCLM_indicatorConst]; exact indicatorConst_mem_orliczClosure _ _ _
-  exact hle v.2
+  exact hle v.property
 
 /-- Restriction `OrliczSpace E Φ μ →L[ℝ] OrliczSpace E Φ (μ.restrict s)`. -/
 def OrliczSpace.restrictCLM (μ : Measure α) (s : Set α) :
@@ -216,20 +221,20 @@ theorem OrliczSpace.integral_inner_restrictCLM_eq {s : Set α}
 theorem OrliczSpace.weakStar_tendsto_restrict {ι : Type*} {l : Filter ι}
     {s : Set α} (hs : MeasurableSet s) {u : ι → OrliczSpace E Φ μ} {u₀ : OrliczSpace E Φ μ}
     (hw : ∀ v : orliczClosure E (nComplement Φ) μ,
-      Tendsto (fun i ↦ ∫ x, ⟪u i x, v.1 x⟫ ∂μ) l (𝓝 (∫ x, ⟪u₀ x, v.1 x⟫ ∂μ))) :
+      Tendsto (fun i ↦ ∫ x, ⟪u i x, v.val x⟫ ∂μ) l (𝓝 (∫ x, ⟪u₀ x, v.val x⟫ ∂μ))) :
     ∀ v : orliczClosure E (nComplement Φ) (μ.restrict s),
-      Tendsto (fun i ↦ ∫ x, ⟪(OrliczSpace.restrictCLM μ s (u i)) x, v.1 x⟫ ∂(μ.restrict s)) l
-        (𝓝 (∫ x, ⟪(OrliczSpace.restrictCLM μ s u₀) x, v.1 x⟫ ∂(μ.restrict s))) := fun v ↦ by
+      Tendsto (fun i ↦ ∫ x, ⟪(OrliczSpace.restrictCLM μ s (u i)) x, v.val x⟫ ∂(μ.restrict s)) l
+        (𝓝 (∫ x, ⟪(OrliczSpace.restrictCLM μ s u₀) x, v.val x⟫ ∂(μ.restrict s))) := fun v ↦ by
   let w : orliczClosure E (nComplement Φ) μ :=
-    ⟨OrliczSpace.extendByZeroCLM hs v.1, OrliczSpace.extendByZeroCLM_mem_orliczClosure hs v⟩
-  simpa only [OrliczSpace.integral_inner_restrictCLM_eq hs _ v.1] using hw w
+    ⟨OrliczSpace.extendByZeroCLM hs v.val, OrliczSpace.extendByZeroCLM_mem_orliczClosure hs v⟩
+  simpa only [OrliczSpace.integral_inner_restrictCLM_eq hs _ v.val] using hw w
 
 /-- **Subset weak-star modular lower semicontinuity** (without `Δ₂`). -/
 theorem OrliczSpace.orliczModular_restrict_le_liminf_of_weakStar
     [SigmaFinite μ] {s : Set α} (hs : MeasurableSet s)
     {u : ℕ → OrliczSpace E Φ μ} {u₀ : OrliczSpace E Φ μ}
     (hw : ∀ v : orliczClosure E (nComplement Φ) μ,
-      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.1 x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.1 x⟫ ∂μ))) :
+      Tendsto (fun n ↦ ∫ x, ⟪u n x, v.val x⟫ ∂μ) atTop (𝓝 (∫ x, ⟪u₀ x, v.val x⟫ ∂μ))) :
     orliczModular (toYoungFunction Φ) u₀ (μ.restrict s) ≤
       liminf (fun n ↦ orliczModular (toYoungFunction Φ) (u n) (μ.restrict s)) atTop := by
   have hlsc :=
@@ -265,8 +270,8 @@ theorem exists_subseq_tendstoUniformlyOn_weakStar_Icc
       (∀ t ∈ Icc a b, ‖q₀ t‖ ≤ max B 0) ∧
       TauCeti.HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩ q₀ g₀ 1 ∧
       (∀ v : orliczClosure E (nComplement Φ) (volume.restrict (Ioo a b)),
-        Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.1 t⟫ ∂volume) atTop
-          (𝓝 (∫ t in Ioo a b, ⟪g₀ t, v.1 t⟫ ∂volume))) ∧
+        Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.val t⟫ ∂volume) atTop
+          (𝓝 (∫ t in Ioo a b, ⟪g₀ t, v.val t⟫ ∂volume))) ∧
       (∀ s : Set ℝ, MeasurableSet s → s ⊆ Ioo a b →
         ∫⁻ t in s, toYoungFunction Φ ‖g₀ t‖₊ ∂volume ≤
           liminf (fun n ↦ ∫⁻ t in s, toYoungFunction Φ ‖q' (φ n) t‖₊ ∂volume) atTop) := by
@@ -278,8 +283,8 @@ theorem exists_subseq_tendstoUniformlyOn_weakStar_Icc
       ((Icc a b).domRestrict ∘ q) fun x y n ↦ ?_
     change dist (q n x) (q n y) ≤ orliczIntervalModulus Φ (dist x y) * R₀
     rw [dist_eq_norm, ← (hq_wk n).integral_eq_sub (hq'_mem n).integrableOn_Ioo (hq_cont n)
-      EventuallyEq.rfl y.2 x.2]
-    refine ((hq'_mem n).norm_intervalIntegral_le y.2 x.2).trans ?_
+      EventuallyEq.rfl y.property x.property]
+    refine ((hq'_mem n).norm_intervalIntegral_le y.property x.property).trans ?_
     simpa [Subtype.dist_eq, Real.dist_eq, abs_sub_comm] using mul_le_mul_of_nonneg_left
       ((hR n).trans (le_max_left R 0)) (orliczIntervalModulus_nonneg hΦ.out _)
   let B₀ : ℝ := max B 0
@@ -298,8 +303,8 @@ theorem exists_subseq_tendstoUniformlyOn_weakStar_Icc
   have hq_unif' : TendstoUniformlyOn (q ∘ φ) q₀ atTop (Icc a b) :=
     fun u hu ↦ hφ₂.tendsto_atTop.eventually (hq_unif u hu)
   have hwg' : ∀ v : orliczClosure E (nComplement Φ) (volume.restrict (Ioo a b)),
-      Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.1 t⟫ ∂volume) atTop
-        (𝓝 (∫ t in Ioo a b, ⟪g₀ t, v.1 t⟫ ∂volume)) := fun v ↦
+      Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.val t⟫ ∂volume) atTop
+        (𝓝 (∫ t in Ioo a b, ⟪g₀ t, v.val t⟫ ∂volume)) := fun v ↦
     (hwg v).congr fun n ↦ integral_congr_ae
       ((OrliczSpace.coeFn_toOrliczSpace (hq'_mem (φ n))).mono fun t ht ↦ by
         dsimp only [φ, Function.comp_apply] at ht ⊢; rw [ht])
@@ -313,7 +318,7 @@ theorem exists_subseq_tendstoUniformlyOn_weakStar_Icc
     have hL : Tendsto (fun n ↦ ∫ t, lineDeriv ℝ (ψ : ℝ → ℝ) t 1 • q (φ n) t ∂volume) atTop
         (𝓝 (∫ t, lineDeriv ℝ (ψ : ℝ → ℝ) t 1 • q₀ t ∂volume)) := by
       simpa only [hdψ] using TauCeti.MeasureTheory.tendsto_integral_smul_of_tendstoUniformlyOn
-        (μ := volume) dψ.continuous dψ.hasCompactSupport
+        (μ := volume) dψ.continuous.continuousOn dψ.hasCompactSupport
         (Eventually.of_forall fun n ↦
           (hq_cont (φ n)).mono (dψ.tsupport_subset.trans Ioo_subset_Icc_self))
         (hq_unif'.mono (dψ.tsupport_subset.trans Ioo_subset_Icc_self))
@@ -384,31 +389,32 @@ private theorem exists_subseq_diagonal_Icc (P : ℕ → (ℕ → ℕ) → Prop)
       ∃ ρ : ℕ → ℕ, StrictMono ρ ∧ P k ρ ∧ ∀ n, φ (n + k) = ρ (idx n) := by
   choose τ hτ_mono hτ_P using hstep
   let build : ℕ → {ρ : ℕ → ℕ // StrictMono ρ} := Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-    ⟨prev.1 ∘ τ k prev.1 prev.2, prev.2.comp (hτ_mono k _ prev.2)⟩
+    ⟨prev.val ∘ τ k prev.val prev.property, prev.property.comp (hτ_mono k _ prev.property)⟩
   have hle_sub : ∀ {a b : ℕ},
-      a ≤ b → ∃ σ : ℕ → ℕ, StrictMono σ ∧ (build b).1 = (build a).1 ∘ σ := by
+      a ≤ b → ∃ σ : ℕ → ℕ, StrictMono σ ∧ (build b).val = (build a).val ∘ σ := by
     intro a b hab; induction b, hab using Nat.le_induction with
     | base => exact ⟨id, strictMono_id, rfl⟩
     | succ b hab ih =>
-        obtain ⟨σ₁, hσ₁, heq₁⟩ := ih; let τb := τ b (build b).1 (build b).2
-        refine ⟨σ₁ ∘ τb, hσ₁.comp (hτ_mono b _ (build b).2), ?_⟩
-        calc (build (b + 1)).1 = (build b).1 ∘ τb := rfl
-          _ = ((build a).1 ∘ σ₁) ∘ τb := by rw [heq₁]
-  let φ : ℕ → ℕ := fun n ↦ (build (n + 1)).1 n
+        obtain ⟨σ₁, hσ₁, heq₁⟩ := ih; let τb := τ b (build b).val (build b).property
+        refine ⟨σ₁ ∘ τb, hσ₁.comp (hτ_mono b _ (build b).property), ?_⟩
+        calc (build (b + 1)).val = (build b).val ∘ τb := rfl
+          _ = ((build a).val ∘ σ₁) ∘ τb := by rw [heq₁]
+  let φ : ℕ → ℕ := fun n ↦ (build (n + 1)).val n
   have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun n ↦ by
-    change (build (n + 1)).1 n <
-      ((build (n + 1)).1 ∘ τ (n + 1) (build (n + 1)).1 (build (n + 1)).2) (n + 1)
-    exact (build (n + 1)).2
-      (lt_of_lt_of_le (Nat.lt_succ_self n) ((hτ_mono (n + 1) _ (build (n + 1)).2).id_le (n + 1)))
+    change (build (n + 1)).val n <
+      ((build (n + 1)).val ∘ τ (n + 1) (build (n + 1)).val (build (n + 1)).property) (n + 1)
+    exact (build (n + 1)).property
+      (lt_of_lt_of_le (Nat.lt_succ_self n) ((hτ_mono (n + 1) _ (build (n +
+          1)).property).id_le (n + 1)))
   refine ⟨φ, hφ_mono, fun k ↦ ?_⟩
-  have htail : ∀ n, ∃ j ≥ n, φ (n + k) = (build (k + 1)).1 j := fun n ↦ by
+  have htail : ∀ n, ∃ j ≥ n, φ (n + k) = (build (k + 1)).val j := fun n ↦ by
     obtain ⟨σ, hσ, heq⟩ := hle_sub (show k + 1 ≤ n + k + 1 by omega)
     refine ⟨σ (n + k), le_trans (Nat.le_add_right n k) (hσ.id_le (n + k)), ?_⟩
-    change (build (n + k + 1)).1 (n + k) = (build (k + 1)).1 (σ (n + k))
+    change (build (n + k + 1)).val (n + k) = (build (k + 1)).val (σ (n + k))
     rw [heq, Function.comp_apply]
   choose idx hidx_ge hidx_eq using htail
-  exact ⟨idx, tendsto_atTop_mono hidx_ge tendsto_id, (build (k + 1)).1, (build (k + 1)).2,
-    hτ_P k (build k).1 (build k).2, hidx_eq⟩
+  exact ⟨idx, tendsto_atTop_mono hidx_ge tendsto_id, (build (k + 1)).val, (build (k + 1)).property,
+    hτ_P k (build k).val (build k).property, hidx_eq⟩
 
 private lemma memOrlicz_of_continuousOn_Ioo {f : ℝ → E} {a b : ℝ} (hab : a < b)
     (hf : ContinuousOn f (Icc a b)) :
@@ -438,39 +444,40 @@ private lemma measurableSet_nat_floor_abs_eq (k : ℕ) : MeasurableSet {t : ℝ 
 
 private lemma exists_orliczClosure_congr_measure [InnerProductSpace ℝ E] {μ ν : Measure ℝ}
     (hμν : μ = ν) (v : orliczClosure E (nComplement Φ) ν) :
-    ∃ v' : orliczClosure E (nComplement Φ) μ, (v'.1 : ℝ → E) =ᵐ[μ] v.1 := by
+    ∃ v' : orliczClosure E (nComplement Φ) μ, (v'.val : ℝ → E) =ᵐ[μ] v.val := by
   subst hμν; exact ⟨v, EventuallyEq.rfl⟩
 
 private lemma weakStar_Ioo_of_subset [InnerProductSpace ℝ E] {a b : ℝ} {s : Set ℝ}
     (hs : MeasurableSet s) (hsub : Ioo a b ⊆ s)
     {q' : ℕ → ℝ → E} {q₀' g : ℝ → E} (hg : q₀' =ᵐ[volume.restrict s] g)
     (hws : ∀ w : orliczClosure E (nComplement Φ) (volume.restrict s),
-      Tendsto (fun n ↦ ∫ t in s, ⟪q' n t, w.1 t⟫ ∂volume) atTop
-        (𝓝 (∫ t in s, ⟪g t, w.1 t⟫ ∂volume)))
+      Tendsto (fun n ↦ ∫ t in s, ⟪q' n t, w.val t⟫ ∂volume) atTop
+        (𝓝 (∫ t in s, ⟪g t, w.val t⟫ ∂volume)))
     (v : orliczClosure E (nComplement Φ) (volume.restrict (Ioo a b))) :
-    Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' n t, v.1 t⟫ ∂volume) atTop
-      (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.1 t⟫ ∂volume)) := by
+    Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' n t, v.val t⟫ ∂volume) atTop
+      (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.val t⟫ ∂volume)) := by
   have hres : (volume.restrict s).restrict (Ioo a b) = volume.restrict (Ioo a b) := by
     rw [Measure.restrict_restrict measurableSet_Ioo, inter_eq_left.2 hsub]
   obtain ⟨v', hv'_ae⟩ := exists_orliczClosure_congr_measure (E := E) (Φ := Φ) hres v
   let w : orliczClosure E (nComplement Φ) (volume.restrict s) :=
-    ⟨OrliczSpace.extendByZeroCLM measurableSet_Ioo v'.1,
+    ⟨OrliczSpace.extendByZeroCLM measurableSet_Ioo v'.val,
       OrliczSpace.extendByZeroCLM_mem_orliczClosure measurableSet_Ioo v'⟩
-  have hae_w : w.1 =ᵐ[volume.restrict s] (Ioo a b).indicator v.1 := by
-    refine (OrliczSpace.coeFn_extendByZeroCLM (Φ := nComplement Φ) measurableSet_Ioo v'.1).trans ?_
+  have hae_w : w.val =ᵐ[volume.restrict s] (Ioo a b).indicator v.val := by
+    refine (OrliczSpace.coeFn_extendByZeroCLM (Φ :=
+        nComplement Φ) measurableSet_Ioo v'.val).trans ?_
     filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1 hv'_ae] with t ht
     by_cases hI : t ∈ Ioo a b <;> simp [hI, ht]
   have hint_eq : ∀ f : ℝ → E,
-      ∫ t in s, ⟪f t, w.1 t⟫ ∂volume = ∫ t in Ioo a b, ⟪f t, v.1 t⟫ ∂volume :=
+      ∫ t in s, ⟪f t, w.val t⟫ ∂volume = ∫ t in Ioo a b, ⟪f t, v.val t⟫ ∂volume :=
     fun f ↦ by
-      calc ∫ t in s, ⟪f t, w.1 t⟫ ∂volume
-          = ∫ t in s, (Ioo a b).indicator (fun r ↦ ⟪f r, v.1 r⟫) t ∂volume := by
+      calc ∫ t in s, ⟪f t, w.val t⟫ ∂volume
+          = ∫ t in s, (Ioo a b).indicator (fun r ↦ ⟪f r, v.val r⟫) t ∂volume := by
             refine setIntegral_congr_ae hs ?_
             filter_upwards [(ae_restrict_iff' hs).1 hae_w] with t ht hts
             rw [ht hts]; by_cases hI : t ∈ Ioo a b <;> simp [hI]
-        _ = ∫ t in Ioo a b, ⟪f t, v.1 t⟫ ∂volume := by
+        _ = ∫ t in Ioo a b, ⟪f t, v.val t⟫ ∂volume := by
             rw [setIntegral_indicator measurableSet_Ioo, inter_eq_right.2 hsub]
-  have hright : ∫ t in s, ⟪g t, w.1 t⟫ ∂volume = ∫ t in Ioo a b, ⟪q₀' t, v.1 t⟫ ∂volume := by
+  have hright : ∫ t in s, ⟪g t, w.val t⟫ ∂volume = ∫ t in Ioo a b, ⟪q₀' t, v.val t⟫ ∂volume := by
     rw [hint_eq g]
     refine setIntegral_congr_ae measurableSet_Ioo ?_
     filter_upwards [(ae_restrict_iff' measurableSet_Ioo).1
@@ -492,8 +499,8 @@ theorem exists_subseq_tendstoLocallyUniformly_weakStar_of_memW1PhiLoc_norm
       TendstoLocallyUniformly (fun n ↦ q (φ n)) q₀ atTop ∧
       (∀ a b : ℝ, a < b →
         ∀ v : orliczClosure E (nComplement Φ) (volume.restrict (Ioo a b)),
-          Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.1 t⟫ ∂volume) atTop
-            (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.1 t⟫ ∂volume))) ∧
+          Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.val t⟫ ∂volume) atTop
+            (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.val t⟫ ∂volume))) ∧
       (∀ s : Set ℝ, MeasurableSet s →
         ∫⁻ t in s, toYoungFunction Φ ‖q₀' t‖₊ ∂volume ≤
           liminf (fun n ↦ ∫⁻ t in s, toYoungFunction Φ ‖q' (φ n) t‖₊ ∂volume) atTop) := by
@@ -504,8 +511,8 @@ theorem exists_subseq_tendstoLocallyUniformly_weakStar_of_memW1PhiLoc_norm
       ContinuousOn qk (K k) ∧ TendstoUniformlyOn (q ∘ ρ) qk atTop (K k) ∧
       TauCeti.HasWeakLineDerivOn volume ⟨I k, isOpen_Ioo⟩ qk gk 1 ∧
       (∀ v : orliczClosure E (nComplement Φ) (volume.restrict (I k)),
-        Tendsto (fun n ↦ ∫ t in I k, ⟪q' (ρ n) t, v.1 t⟫ ∂volume) atTop
-          (𝓝 (∫ t in I k, ⟪gk t, v.1 t⟫ ∂volume))) ∧
+        Tendsto (fun n ↦ ∫ t in I k, ⟪q' (ρ n) t, v.val t⟫ ∂volume) atTop
+          (𝓝 (∫ t in I k, ⟪gk t, v.val t⟫ ∂volume))) ∧
       (∀ s : Set ℝ, MeasurableSet s → s ⊆ I k →
         ∫⁻ t in s, toYoungFunction Φ ‖gk t‖₊ ∂volume ≤
           liminf (fun n ↦ ∫⁻ t in s, toYoungFunction Φ ‖q' (ρ n) t‖₊ ∂volume) atTop)
@@ -527,8 +534,8 @@ theorem exists_subseq_tendstoLocallyUniformly_weakStar_of_memW1PhiLoc_norm
       have h1 := hN (m - k) hle
       simpa only [Function.comp_apply, ← hcomp (m - k), hmk] using h1
     have hws_phi : ∀ v : orliczClosure E (nComplement Φ) (volume.restrict (I k)),
-        Tendsto (fun n ↦ ∫ t in I k, ⟪q' (φ n) t, v.1 t⟫ ∂volume) atTop
-          (𝓝 (∫ t in I k, ⟪gk t, v.1 t⟫ ∂volume)) := fun v ↦ by
+        Tendsto (fun n ↦ ∫ t in I k, ⟪q' (φ n) t, v.val t⟫ ∂volume) atTop
+          (𝓝 (∫ t in I k, ⟪gk t, v.val t⟫ ∂volume)) := fun v ↦ by
       rw [← tendsto_add_atTop_iff_nat k]
       exact ((hws_k v).comp hidx).congr fun n ↦ by simp [hcomp n]
     have hlsc_phi : ∀ s : Set ℝ, MeasurableSet s → s ⊆ I k →
@@ -537,8 +544,8 @@ theorem exists_subseq_tendstoLocallyUniformly_weakStar_of_memW1PhiLoc_norm
       intro s hs hs_sub
       have hws_orlicz : ∀ v : orliczClosure E (nComplement Φ) (volume.restrict (I k)),
           Tendsto (fun n ↦ ∫ t, ⟪((hq_loc (φ n)).memOrlicz_Ioo_right _ _).toOrliczSpace
-              (q' (φ n)) t, v.1 t⟫ ∂(volume.restrict (I k))) atTop
-            (𝓝 (∫ t, ⟪gk t, v.1 t⟫ ∂(volume.restrict (I k)))) := fun v ↦
+              (q' (φ n)) t, v.val t⟫ ∂(volume.restrict (I k))) atTop
+            (𝓝 (∫ t, ⟪gk t, v.val t⟫ ∂(volume.restrict (I k)))) := fun v ↦
         (hws_phi v).congr fun n ↦ integral_congr_ae
           ((OrliczSpace.coeFn_toOrliczSpace
             ((hq_loc (φ n)).memOrlicz_Ioo_right _ _)).symm.mono fun t ht ↦ by rw [ht])
@@ -616,8 +623,8 @@ theorem exists_subseq_tendstoLocallyUniformly_weakStar_of_memW1PhiLoc_norm
       hres.congr_ae (ae_restrict_of_ae_restrict_of_subset hsub (hq₀'_eq_ae m).symm)⟩
   have hws_ab : ∀ a b : ℝ, a < b →
       ∀ v : orliczClosure E (nComplement Φ) (volume.restrict (Ioo a b)),
-        Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.1 t⟫ ∂volume) atTop
-          (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.1 t⟫ ∂volume)) := fun a b _ v ↦
+        Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.val t⟫ ∂volume) atTop
+          (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.val t⟫ ∂volume)) := fun a b _ v ↦
     let ⟨m, hsub⟩ := hcover a b
     weakStar_Ioo_of_subset measurableSet_Ioo hsub (hq₀'_eq_ae m) (hws_k m) v
   have hq₀'_nn_meas : Measurable (fun t ↦ ‖q₀' t‖₊) := fun U hU ↦ by
@@ -677,8 +684,8 @@ theorem exists_subseq_tendstoLocallyUniformly_weakStar_of_memW1PhiLoc
       TendstoLocallyUniformly (fun n ↦ q (φ n)) q₀ atTop ∧
       (∀ a b : ℝ, a < b →
         ∀ v : orliczClosure E (nComplement Φ) (volume.restrict (Ioo a b)),
-          Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.1 t⟫ ∂volume) atTop
-            (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.1 t⟫ ∂volume))) ∧
+          Tendsto (fun n ↦ ∫ t in Ioo a b, ⟪q' (φ n) t, v.val t⟫ ∂volume) atTop
+            (𝓝 (∫ t in Ioo a b, ⟪q₀' t, v.val t⟫ ∂volume))) ∧
       (∀ s : Set ℝ, MeasurableSet s →
         ∫⁻ t in s, toYoungFunction Φ ‖q₀' t‖₊ ∂volume ≤
           liminf (fun n ↦ ∫⁻ t in s, toYoungFunction Φ ‖q' (φ n) t‖₊ ∂volume) atTop) := by

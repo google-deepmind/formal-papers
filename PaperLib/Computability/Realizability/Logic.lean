@@ -27,6 +27,11 @@ equipped with an elementary subalgebra (`A' : ElementarySubPCA A`), following va
   `Realizability.RzPred.IsNotNotDense`, `Realizability.RzPred.isNotNotDense_iff_forall_nonempty`,
   `Realizability.Assembly.IsPartitioned.rzTruthEntails_forallUnary_existsUnary`,
   `Realizability.RzPred.eqPred`: substitution, quantifiers, `¬¬`-density, choice, and equality.
+
+## References
+
+* Andrej Bauer, *Instance reducibility and Weihrauch degrees*, arXiv:2106.01734 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -301,7 +306,7 @@ lemma notNotPred_def (φ : RzPred S) : notNotPred φ = notPred (notPred φ) := b
 @[simp, grind =] theorem mem_notNotPred_iff {φ : RzPred S} {x : S.carrier} {r : A} :
     r ∈ notNotPred φ x ↔ (φ x).Nonempty := by
   rw [notNotPred_def, mem_notPred_iff, Set.eq_empty_iff_forall_notMem]; simp only [mem_notPred_iff]
-  refine ⟨fun h ↦ Set.nonempty_iff_ne_empty.mpr (h kComb), fun ⟨u, hu⟩ _ hφ ↦ ?_⟩
+  refine ⟨fun h ↦ Set.ne_empty_iff_nonempty.mp (h kComb), fun ⟨u, hu⟩ _ hφ ↦ ?_⟩
   rw [hφ] at hu; exact hu
 
 /-- Ex falso quodlibet: `bot S` entails every predicate `φ` on `S`. -/
@@ -706,7 +711,7 @@ theorem Assembly.IsPartitioned.rzTruthEntails_forallUnary_existsUnary
     rzTruthEntails A'
       (RzPred.forallUnary (S := P) ⟨fun z ↦ RzPred.existsUnary (S := T) ⟨fun x ↦ ρ (z, x)⟩⟩)
       (RzPred.existsUnary (S := P.expAsm T)
-        ⟨fun f ↦ RzPred.forallUnary (S := P) ⟨fun z ↦ ρ (z, f.1 z)⟩⟩) := by
+        ⟨fun f ↦ RzPred.forallUnary (S := P) ⟨fun z ↦ ρ (z, f.val z)⟩⟩) := by
   let tF : PCATerm A 2 := .app (.const fstComb) (.app (.var 0) (.var 1))
   let tW : PCATerm A 2 := .app (.const sndComb) (.app (.var 0) (.var 1))
   have htF : abst₂ tF ∈ A' := abst₂_mem ⟨fstComb_mem A', trivial, trivial⟩

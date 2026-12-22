@@ -490,11 +490,11 @@ theorem hoferZehnderCapacity_le_of_isSymplecticEmbeddingOn {n : ℕ}
   refine iSup₂_le fun F m ↦ iSup_le fun hF ↦ ?_
   let K := tsupport F; have hKU : K ⊆ U := hU.interior_eq ▸ hF.tsupport_subset
   have hfK_compact := hF.hasCompactSupport.image_of_continuousOn (hf_iff.1.continuousOn.mono hKU)
-  let ι : U → EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) := fun x ↦ f x.1
-  have hι_inj : Injective ι := fun x₁ x₂ h ↦ Subtype.ext (hf_iff.2.2.1 x₁.2 x₂.2 h)
-  let G := Function.extend ι (fun x : U ↦ F x.1) (fun _ ↦ (0 : ℝ))
+  let ι : U → EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n) := fun x ↦ f x.val
+  have hι_inj : Injective ι := fun x₁ x₂ h ↦ Subtype.ext (hf_iff.2.2.1 x₁.property x₂.property h)
+  let G := Function.extend ι (fun x : U ↦ F x.val) (fun _ ↦ (0 : ℝ))
   have hG_comp : ∀ x ∈ U, G (f x) = F x := fun x hx ↦
-    hι_inj.extend_apply (fun z : U ↦ F z.1) (fun _ ↦ 0) ⟨x, hx⟩
+    hι_inj.extend_apply (fun z : U ↦ F z.val) (fun _ ↦ 0) ⟨x, hx⟩
   have hG_out : ∀ y ∉ f '' U, G y = 0 := fun y hy ↦
     Function.extend_apply' _ _ y fun ⟨⟨x, hx⟩, hfx⟩ ↦ hy ⟨x, hx, hfx⟩
   have hG_out_fK : ∀ y ∉ f '' K, G y = 0 := fun y hy ↦ by

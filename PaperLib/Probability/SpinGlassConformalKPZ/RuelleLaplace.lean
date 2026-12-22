@@ -43,7 +43,7 @@ private lemma exp_neg_le_rpow {p u : ℝ} (hp : 0 ≤ p) (hu : 0 < u) :
     have hpow : (u / (n : ℝ)) ^ n ≤ Real.exp u := by
       have h1 : u / (n : ℝ) ≤ 1 + u / (n : ℝ) := by linarith
       have hpow1 := pow_le_pow_left₀ (by positivity) (h1.trans hadd) n
-      rw [← Real.exp_nat_mul] at hpow1
+      rw [← Real.exp_natCast_mul] at hpow1
       have harg : (n : ℝ) * (u / (n : ℝ)) = u := by field_simp [hn_pos.ne']
       rwa [harg] at hpow1
     have hexp_le : Real.exp (-u) ≤ ((u / (n : ℝ)) ^ n)⁻¹ := by
@@ -482,7 +482,7 @@ theorem ruelle_exp_neg_le :
               hI_c0.trans (by linarith [Real.add_one_le_exp (-(c₀ * δ))])
             have hI_pow : I_val ^ B 0 ≤ Real.exp (-(c₀ * t ^ (m 0 / 2))) := by
               have hpow := pow_le_pow_left₀ hI_nonneg hI_exp (B 0)
-              rw [← Real.exp_nat_mul] at hpow
+              rw [← Real.exp_natCast_mul] at hpow
               refine hpow.trans_eq ?_
               congr 1
               dsimp only [δ]

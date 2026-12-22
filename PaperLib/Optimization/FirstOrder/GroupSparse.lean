@@ -7,10 +7,10 @@ module
 public import PaperLib.Analysis.Variational.MoreauDecomposition
 public import PaperLib.Statistics.HighDimensional.SoftThresholding
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Coordinate $\ell_1$ and Group $\ell_{2,1}$ Convex Regularizers and Proximal Maps
@@ -65,6 +65,12 @@ nontrivial positive, negative, and sharpness witnesses.
   `Optimization.exists_weightedGroupL21_subdifferential_witnesses`,
   `Optimization.exists_unit_normalization_jump_two`: nontrivial positive, negative, and sharpness
   witnesses.
+
+## References
+
+* Yandong Shi, Hayoung Choi, Yuanming Shi, Yong Zhou, *Algorithm Unrolling for Massive Access
+  via Deep Neural Network with Theoretical Guarantee*, arXiv:2106.10426 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,10 +149,8 @@ theorem lowerSemicontinuous_weightedL1_ereal (ω : ℝ) :
 
 /-- For `0 ≤ ω`, the extended-real coercion of `weightedL1 ω` has convex real epigraph. -/
 theorem convex_epigraph_weightedL1_ereal {ω : ℝ} (hω : 0 ≤ ω) :
-    Convex ℝ {p : EuclideanSpace ℝ ι × ℝ | (weightedL1 ω p.1 : EReal) ≤ p.2} := by
-  have h := (TauCeti.convexOn_iff_convex_epigraph_ite (Ω := (Set.univ : Set (EuclideanSpace ℝ ι)))
-    (u := weightedL1 ω)).mp (convexOn_weightedL1 hω)
-  simpa only [Set.mem_univ, ↓reduceIte] using h
+    Convex ℝ {p : EuclideanSpace ℝ ι × ℝ | (weightedL1 ω p.1 : EReal) ≤ p.2} :=
+  (convexOn_weightedL1 hω).convex_epigraph_coe
 
 /-- **Product-form subdifferential characterization for `weightedL1`**: for `0 ≤ ω`, `ξ` belongs to
 the convex subdifferential of `weightedL1 ω` at `x` if and only if every coordinate satisfies
@@ -466,10 +470,8 @@ theorem convexOn_weightedGroupL21 {ω : ℝ} (hω : 0 ≤ ω) :
 
 /-- For `0 ≤ ω`, the extended-real coercion of `weightedGroupL21 ω` has convex real epigraph. -/
 theorem convex_epigraph_weightedGroupL21_ereal {ω : ℝ} (hω : 0 ≤ ω) :
-    Convex ℝ {p : PiLp 2 H × ℝ | (weightedGroupL21 ω p.1 : EReal) ≤ p.2} := by
-  have h := (TauCeti.convexOn_iff_convex_epigraph_ite (Ω := (Set.univ : Set (PiLp 2 H)))
-    (u := weightedGroupL21 ω)).mp (convexOn_weightedGroupL21 hω)
-  simpa only [Set.mem_univ, ↓reduceIte] using h
+    Convex ℝ {p : PiLp 2 H × ℝ | (weightedGroupL21 ω p.1 : EReal) ≤ p.2} :=
+  (convexOn_weightedGroupL21 hω).convex_epigraph_coe
 
 /-- **Cauchy–Schwarz equality subdifferential characterization for `weightedGroupL21`**: for
 `0 ≤ ω`, `ξ ∈ ∂(weightedGroupL21 ω)(x)` if and only if every block `g` satisfies `‖ξ g‖ ≤ ω` and

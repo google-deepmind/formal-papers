@@ -49,6 +49,11 @@ measures `ν` on `ℝ` (`ν ≠ Measure.dirac 0`) and ferromagnetic polynomial i
 - `ProbabilityTheory.integral_gksTiltMeasure_scaledRademacher`.
 - `ProbabilityTheory.wells_gksTiltMeasure_ge`, `ProbabilityTheory.wells_pi_ge`,
   `ProbabilityTheory.wells_threePoint_twoSite_witness`.
+
+## References
+
+* Tobias Schmidt, Mark Sellke, *On Anti-Confinement Estimates for Self-Repelling Random Walks*,
+  arXiv:2602.14497 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -518,7 +523,7 @@ private lemma wells_1d_kernel_nonneg {ν : Measure ℝ} [IsProbabilityMeasure ν
         ring
       rw [h1, h2, hrs_odd.neg_one_pow]
       ring
-    rw [MeasureTheory.integral_eq_zero_of_odd hg_odd]
+    rw [MeasureTheory.integral_eq_zero_of_odd (ae_of_all _ hg_odd)]
   · rw [Nat.not_odd_iff_even] at hrs_odd
     by_cases hr_even : Even r
     · have hs_even : Even s := (Nat.even_add.1 hrs_odd).mp hr_even

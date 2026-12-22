@@ -38,6 +38,11 @@ This module establishes the $\beta$-dual (associate space) and the exact charact
   `SequenceSpace.not_abs_cesaroSpace`, `SequenceSpace.not_abs_fkpSpace`,
   `SequenceSpace.twoPowGamma`, `SequenceSpace.memMatrixClass_gammaRatioMatrix_twoPow`,
   `SequenceSpace.isAbsolute_gammaSpace_twoPow`.
+
+## References
+
+* Bikram Das, Atanu Manna, *On the improvements of Hardy and Copson inequalities*,
+  arXiv:2209.02612 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -176,11 +181,12 @@ private lemma memCSSeq_mul_iff_matrixTransform_gammaBetaMatrix {𝕜 : Type*} [R
 theorem mem_betaDual_gammaSpace_iff_matrix {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) {γ q : ℕ → ℝ} (hγ : ∀ n, 0 < γ n) (hq : ∀ n, 0 < q n) (b : ℕ → 𝕜) :
     b ∈ betaDual (Set.range (gammaSpaceToSeqLM 𝕜 p γ q hγ hq)) ↔
-      MemMatrixClass (gammaBetaMatrix 𝕜 p.toReal γ q b) (Set.range (lpToSeqLM 𝕜 p))
+      MemMatrixClass (gammaBetaMatrix 𝕜 p.toReal γ q b)
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)))
         {y | MemConvergentSeq y} := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  rw [range_gammaSpaceToSeqLM hp0 hp γ q hγ hq, range_lpToSeqLM_eq_memLpSeq 𝕜 p hp,
+  rw [range_gammaSpaceToSeqLM hp0 hp γ q hγ hq, range_coeLinearMap_lp_eq_memLpSeq 𝕜 p hp,
     mem_betaDual_iff, memMatrixClass_iff]
   simp only [Set.mem_ofPred_eq, memLpSeq_def]
   constructor
@@ -229,9 +235,10 @@ theorem mem_betaDual_gammaSpace_iff {𝕜 : Type*} [RCLike 𝕜] {p r : ℝ≥0�
   rw [mem_betaDual_gammaSpace_iff_matrix hp hγ hq b,
     memMatrixClass_convergentSeq_iff_of_schauderBasis (isBKSpace_lp 𝕜 p)
       ((lp.unconditionalBasis hp).toSchauderBasis),
-    ← range_lpToSeqLM_infty 𝕜, memMatrixClass_lp_infty_iff (isBKSpace_lp 𝕜 p)]
-  have hrow_mem : ∀ n : ℕ, A n ∈ betaDual (Set.range (lpToSeqLM 𝕜 p)) := fun n ↦
-    mem_betaDual_iff.2 fun _ _ ↦ memCSSeq_of_eventually_zero (N := n) fun k hk ↦ by
+    ← range_coeLinearMap_lp_infty 𝕜, memMatrixClass_lp_infty_iff (isBKSpace_lp 𝕜 p)]
+  have hrow_mem :
+      ∀ n : ℕ, A n ∈ betaDual (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))) :=
+    fun n ↦ mem_betaDual_iff.2 fun _ _ ↦ memCSSeq_of_eventually_zero (N := n) fun k hk ↦ by
       simp [A, gammaBetaMatrix_apply_of_gt 𝕜 p.toReal γ q b hk]
   have htsum_eq : ∀ n : ℕ,
       ∑' k : ℕ, ‖A n k‖ ^ r.toReal =
@@ -250,15 +257,17 @@ theorem mem_betaDual_gammaSpace_iff {𝕜 : Type*} [RCLike 𝕜] {p r : ℝ≥0�
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     rw [gammaBetaMatrix_apply_of_lt 𝕜 p.toReal γ q b (Finset.mem_range.1 hk), norm_mul,
       RCLike.norm_ofReal, abs_of_pos (Real.rpow_pos_of_pos (hγ k) _)]
-  have hbnorm_rpow : ∀ n : ℕ, betaDualNorm (lpToSeqLM 𝕜 p) (A n) ^ r.toReal =
-      ∑' k : ℕ, ‖A n k‖ ^ r.toReal := fun n ↦ by
+  have hbnorm_rpow :
+      ∀ n : ℕ, betaDualNorm (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) (A n) ^ r.toReal =
+        ∑' k : ℕ, ‖A n k‖ ^ r.toReal := fun n ↦ by
     let f := betaDualCLM (isBKSpace_lp 𝕜 p) (hrow_mem n)
-    have hfn : betaDualNorm (lpToSeqLM 𝕜 p) (A n) = ‖f‖ :=
+    have hfn : betaDualNorm (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) (A n) = ‖f‖ :=
       betaDualNorm_eq_norm_betaDualCLM (isBKSpace_lp 𝕜 p) (hrow_mem n)
     rw [hfn, f.norm_rpow_eq_tsum_norm_lp_single_rpow hr hp]
     refine tsum_congr fun k ↦ ?_
-    have hsingle : lpToSeqLM 𝕜 p (lp.single (E := fun _ : ℕ ↦ 𝕜) p k 1) = unitSeq k := by
-      ext j; simp [lpToSeqLM_apply, lp.single_apply, Pi.single_apply, unitSeq_apply]
+    have hsingle : FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)
+        (lp.single (E := fun _ : ℕ ↦ 𝕜) p k 1) = unitSeq k := by
+      ext j; simp [FunLike.coeLinearMap_apply, lp.single_apply, Pi.single_apply, unitSeq_apply]
     have hfval : f (lp.single p k 1) = A n k := by
       rw [betaDualCLM_apply, hsingle]
       exact seriesLim_eq_of_tendsto <| tendsto_atTop_of_eventually_const (i₀ := k) fun N hN ↦ by
@@ -269,9 +278,11 @@ theorem mem_betaDual_gammaSpace_iff {𝕜 : Type*} [RCLike 𝕜] {p r : ℝ≥0�
     rw [hfval]
   have hcol_conv : ∀ k : ℕ,
       MemConvergentSeq (matrixTransform A
-        (lpToSeqLM 𝕜 p ((lp.unconditionalBasis hp).toSchauderBasis k))) := fun k ↦ by
-    have hsingle : lpToSeqLM 𝕜 p ((lp.unconditionalBasis hp).toSchauderBasis k) = unitSeq k := by
-      ext j; simp [lpToSeqLM_apply, lp.single_apply, Pi.single_apply, unitSeq_apply]
+        (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)
+          ((lp.unconditionalBasis hp).toSchauderBasis k))) := fun k ↦ by
+    have hsingle : FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)
+        ((lp.unconditionalBasis hp).toSchauderBasis k) = unitSeq k := by
+      ext j; simp [FunLike.coeLinearMap_apply, lp.single_apply, Pi.single_apply, unitSeq_apply]
     have hcol : matrixTransform A (unitSeq k) = fun n ↦ A n k := matrixTransform_unitSeq A k
     rw [hsingle, hcol]
     exact (memConvergentSeq_def _).2
@@ -290,7 +301,8 @@ theorem mem_betaDual_gammaSpace_iff {𝕜 : Type*} [RCLike 𝕜] {p r : ℝ≥0�
   · rintro ⟨M, hM⟩
     refine ⟨⟨hrow_mem, max M 0 ^ (1 / r.toReal), ?_⟩, hcol_conv⟩
     rintro _ ⟨n, rfl⟩
-    have h1 : betaDualNorm (lpToSeqLM 𝕜 p) (A n) ^ r.toReal ≤ max M 0 := by
+    have h1 : betaDualNorm (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)) (A n) ^ r.toReal ≤
+        max M 0 := by
       rw [hbnorm_rpow n, htsum_eq n]
       exact (hM ⟨n, rfl⟩).trans (le_max_left _ _)
     have h2 := Real.rpow_le_rpow (Real.rpow_nonneg (betaDualNorm_nonneg _ _) _) h1
@@ -374,13 +386,14 @@ private lemma norm_gammaRatioMatrix_transform_rpow_le {𝕜 : Type*} [RCLike �
 private lemma memMatrixClass_gammaRatioMatrix_iff_pos {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≠ ∞) {γ : ℕ → ℝ} (hγ : ∀ n, 0 < γ n) :
     MemMatrixClass (gammaRatioMatrix 𝕜 p.toReal γ)
-        (Set.range (lpToSeqLM 𝕜 p)) (Set.range (lpToSeqLM 𝕜 p)) ↔
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)))
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))) ↔
       ∀ u : ℕ → 𝕜, (Summable fun k : ℕ ↦ ‖u k‖ ^ p.toReal) →
         Summable fun n : ℕ ↦ γ n * (∑ k ∈ Finset.range (n + 1),
           (γ k) ^ (-(1 / p.toReal)) * ‖u k‖) ^ p.toReal := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  rw [range_lpToSeqLM_eq_memLpSeq 𝕜 p hp, memMatrixClass_iff]
+  rw [range_coeLinearMap_lp_eq_memLpSeq 𝕜 p hp, memMatrixClass_iff]
   simp only [Set.mem_ofPred_eq, memLpSeq_def]
   constructor
   · rintro ⟨_, hmap⟩ u hu
@@ -404,7 +417,8 @@ theorem isAbsolute_gammaSpace_iff (𝕜 : Type*) [RCLike 𝕜] {p : ℝ≥0∞} 
     (∀ a : ℕ → 𝕜, MemGammaSeq 𝕜 p.toReal γ q a →
         MemGammaSeq 𝕜 p.toReal γ q (fun k ↦ (‖a k‖ : 𝕜))) ↔
       MemMatrixClass (gammaRatioMatrix 𝕜 p.toReal γ)
-        (Set.range (lpToSeqLM 𝕜 p)) (Set.range (lpToSeqLM 𝕜 p)) := by
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)))
+        (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   rw [memMatrixClass_gammaRatioMatrix_iff_pos hp hγ]
@@ -739,7 +753,8 @@ theorem twoPowGamma_pos (n : ℕ) : 0 < twoPowGamma n := by
 theorem memMatrixClass_gammaRatioMatrix_twoPow (𝕜 : Type*) [RCLike 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : p ≠ ∞) :
     MemMatrixClass (gammaRatioMatrix 𝕜 p.toReal twoPowGamma)
-      (Set.range (lpToSeqLM 𝕜 p)) (Set.range (lpToSeqLM 𝕜 p)) := by
+      (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p)))
+      (Set.range (FunLike.coeLinearMap 𝕜 (lp (fun _ : ℕ ↦ 𝕜) p))) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have hp_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   have hp1 : 1 ≤ p.toReal := by

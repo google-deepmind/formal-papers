@@ -80,6 +80,11 @@ and provides positive and sharpness witnesses on `unitInterval`, `ℕ`, and
   `TopologicalSpace.not_omegaLimitPointCompactSpace_nat_prod_indiscreteBool`,
   `TopologicalSpace.exists_limitPointCompactSpace_not_omegaLimitPointCompactSpace`: positive and
   sharpness witnesses.
+
+## References
+
+* David V. Feldman, Alexander Wilce, *A Note on Compactness and Clique Size*, arXiv:2608.13320
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -212,7 +217,7 @@ instance (priority := 100) instOmegaLimitPointCompactSpaceOfCountablyCompactSpac
     [CountablyCompactSpace X] : OmegaLimitPointCompactSpace X where
   exists_isOmegaLimitPt A hA := by
     let e := hA.natEmbedding
-    let u : ℕ → X := fun n ↦ (e n).1
+    let u : ℕ → X := fun n ↦ (e n).val
     have hu_inj : Injective u := Subtype.val_injective.comp e.injective
     obtain ⟨x, -, hx⟩ := CountablyCompactSpace.isCountablyCompact_univ.seq_clusterPt u
       (Eventually.of_forall fun _ ↦ mem_univ _)
@@ -223,7 +228,7 @@ instance (priority := 100) instOmegaLimitPointCompactSpaceOfCountablyCompactSpac
       rwa [← Nat.cofinite_eq_atTop, frequently_cofinite_iff_infinite] at hfreq
     exact (hinf_nat.image hu_inj.injOn).mono (by
       rintro _ ⟨n, hnU, rfl⟩
-      exact ⟨hnU, (e n).2⟩)
+      exact ⟨hnU, (e n).property⟩)
 
 /-- Every countably compact space is $\omega$-limit point compact (with no separation axiom). -/
 theorem omegaLimitPointCompactSpace_of_countablyCompactSpace [CountablyCompactSpace X] :
@@ -388,7 +393,7 @@ theorem UltrafilterCompactSpace.of_isClosed [UltrafilterCompactSpace u X] {s : S
     (hs : IsClosed s) : UltrafilterCompactSpace u s where
   exists_tendsto f := by
     obtain ⟨x, hx⟩ := UltrafilterCompactSpace.exists_tendsto (u := u) (fun n ↦ (f n : X))
-    have hxs : x ∈ s := hs.mem_of_tendsto hx (Eventually.of_forall fun n ↦ (f n).2)
+    have hxs : x ∈ s := hs.mem_of_tendsto hx (Eventually.of_forall fun n ↦ (f n).property)
     exact ⟨⟨x, hxs⟩, tendsto_subtype_rng.mpr hx⟩
 
 /-- $\mathfrak{u}$-compactness is invariant under homeomorphisms. -/
@@ -444,7 +449,7 @@ theorem UltrafilterCompactSpace.omegaLimitPointCompactSpace_of_le_cofinite
     (hu : (u : Filter ℕ) ≤ Filter.cofinite) : OmegaLimitPointCompactSpace X where
   exists_isOmegaLimitPt A hA := by
     let e := hA.natEmbedding
-    let f : ℕ → X := fun n ↦ (e n).1
+    let f : ℕ → X := fun n ↦ (e n).val
     have hf_inj : Injective f := Subtype.val_injective.comp e.injective
     obtain ⟨x, hx⟩ := UltrafilterCompactSpace.exists_tendsto (u := u) f
     refine ⟨x, isOmegaLimitPt_iff.mpr fun U hUo hxU ↦ ?_⟩
@@ -453,7 +458,7 @@ theorem UltrafilterCompactSpace.omegaLimitPointCompactSpace_of_le_cofinite
       compl_notMem hpre_mem (hu hfin.compl_mem_cofinite)
     exact (hpre_inf.image hf_inj.injOn).mono (by
       rintro _ ⟨n, hnU, rfl⟩
-      exact ⟨hnU, (e n).2⟩)
+      exact ⟨hnU, (e n).property⟩)
 
 /-- If $u$ is a free ultrafilter on $\mathbb{N}$
 ($(u : \mathrm{Filter}\ \mathbb{N}) \le \mathrm{cofinite}$), every $u$-compact space is countably

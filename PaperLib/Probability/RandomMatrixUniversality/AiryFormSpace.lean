@@ -367,16 +367,16 @@ instance completeSpace_airyFormSpace : CompleteSpace AiryFormSpace :=
   isClosed_airyFormSubmodule.completeSpace_coe
 
 /-- Derivative component `f' ∈ L²(0, ∞)` of `u ∈ AiryFormSpace`. -/
-def airyDeriv (u : AiryFormSpace) : AiryL2 := u.1.ofLp.1
+def airyDeriv (u : AiryFormSpace) : AiryL2 := u.val.ofLp.1
 
 /-- Definitional expansion of `ProbabilityTheory.airyDeriv`. -/
-theorem airyDeriv_def (u : AiryFormSpace) : airyDeriv u = u.1.ofLp.1 := by rfl
+theorem airyDeriv_def (u : AiryFormSpace) : airyDeriv u = u.val.ofLp.1 := by rfl
 
 /-- Weighted function component `√(1 + x) f ∈ L²(0, ∞)` of `u ∈ AiryFormSpace`. -/
-def airyWeight (u : AiryFormSpace) : AiryL2 := u.1.ofLp.2
+def airyWeight (u : AiryFormSpace) : AiryL2 := u.val.ofLp.2
 
 /-- Definitional expansion of `ProbabilityTheory.airyWeight`. -/
-theorem airyWeight_def (u : AiryFormSpace) : airyWeight u = u.1.ofLp.2 := by rfl
+theorem airyWeight_def (u : AiryFormSpace) : airyWeight u = u.val.ofLp.2 := by rfl
 
 /-- Continuous pointwise evaluation `f(x) = ∫_0^x f'(t) dt` of `u ∈ AiryFormSpace`. -/
 def airyEval (u : AiryFormSpace) (x : ℝ) : ℝ := ∫ t in (0 : ℝ)..x, (airyDeriv u : ℝ → ℝ) t
@@ -431,7 +431,7 @@ theorem norm_airyWeight_le (u : AiryFormSpace) : ‖airyWeight u‖ ≤ ‖u‖ 
 /-- Almost-everywhere relation `airyWeight u x = √(1 + x) * airyEval u x`. -/
 theorem airyWeight_ae_eq (u : AiryFormSpace) :
     (airyWeight u : ℝ → ℝ) =ᵐ[airyMeasure] fun x ↦ Real.sqrt (1 + x) * airyEval u x :=
-  u.2
+  u.property
 
 /-- Continuous linear map extracting `airyDeriv`. -/
 def airyDerivCLM : AiryFormSpace →L[ℝ] AiryL2 :=

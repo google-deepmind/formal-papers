@@ -27,6 +27,11 @@ quadratic Hensel lifting on `R[X][Y]` over commutative rings and fields:
 * `Polynomial.Bivariate.henselQuadStep`, `Polynomial.Bivariate.bivarXIdeal`,
   `Polynomial.Bivariate.henselQuadIter`, `Polynomial.Bivariate.totDeg_henselQuadIter_le`,
   `Polynomial.Bivariate.exists_henselQuadIter_unit_factors`.
+
+## References
+
+* Soham Chatterjee, Prahladh Harsha, Mrinal Kumar, *Deterministic list decoding of Reed-Solomon
+  codes*, arXiv:2511.05176 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

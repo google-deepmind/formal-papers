@@ -34,9 +34,9 @@ arbitrary and finite vertex types:
    `Digraph.IsOriented.orientedChromaticNumber_le_eraseArc_add_two`).
 3. **Concrete `[Nontrivial]` boundary witnesses**:
    exact oriented chromatic numbers on `Digraph.cycTournamentFinThree`, `Digraph.singleArc`, and
-   the symmetric loopless digraph `(⊤ : Digraph (Fin 2)).loopless`.
+   the symmetric loopless digraph `(⊤: Digraph (Fin 2)).loopless`.
 
-### Boundary regimes (`\label{rem:digraph_oriented_coloring_boundaries}`)
+### Boundary regimes
 Any digraph admitting an oriented coloring is forced to be oriented (`IsOriented`); hence every
 non-oriented digraph (including digraphs with self-loops or symmetric $2$-cycles) has
 `orientedEchromaticNumber = ⊤` (with `.toNat = 0`). All `ℕ`-valued chromatic identities are
@@ -61,6 +61,11 @@ therefore guarded by `[Finite V]` and `D.IsOriented`. On an empty vertex type, b
   `Digraph.IsOriented.orientedChromaticNumber_le_eraseArc_add_two`
 - `Digraph.orientedChromaticNumber_cycTournamentFinThree`,
   `Digraph.exists_fin_two_orientedColoring_boundary_witnesses`
+
+## References
+
+* Alexander Clow, Ladislav Stacho, *Oriented Colouring Graphs of Bounded Degree and Degeneracy*,
+  arXiv:2304.09320 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -176,7 +181,7 @@ theorem IsOrientedColoring.isAcyclicColoring {D : Digraph V} {c : V → α}
     (hc : D.IsOrientedColoring c) : D.IsAcyclicColoring c := by
   intro a; rw [isAcyclic_iff]; intro x hx
   obtain ⟨y, hxy, -⟩ := TransGen.head'_iff.mp hx
-  exact hc.ne_of_adj (induce_adj.mp hxy) (x.2.trans y.2.symm)
+  exact hc.ne_of_adj (induce_adj.mp hxy) (x.property.trans y.property.symm)
 
 theorem IsOrientedColoring.comp_injective {D : Digraph V} {c : V → α}
     (hc : D.IsOrientedColoring c) {f : α → β} (hf : Injective f) :
@@ -194,7 +199,7 @@ theorem IsOrientedColoring.anti {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) {c
   hc.comp_hom ⟨_root_.id, fun huv ↦ hle huv⟩
 
 theorem IsOrientedColoring.induce {D : Digraph V} {c : V → α} (hc : D.IsOrientedColoring c)
-    (S : Set V) : (D.induce S).IsOrientedColoring (fun x : S ↦ c x.1) :=
+    (S : Set V) : (D.induce S).IsOrientedColoring (fun x : S ↦ c x.val) :=
   hc.comp_hom ⟨Subtype.val, fun h ↦ induce_adj.mp h⟩
 
 theorem IsOrientedColoring.of_copy {D₁ : Digraph U} {D₂ : Digraph V} (f : D₁.Copy D₂)
@@ -288,7 +293,7 @@ theorem OrientedColorable.anti {D₁ D₂ : Digraph V} (hle : D₁ ≤ D₂) {n 
   h.of_hom ⟨_root_.id, fun huv ↦ hle huv⟩
 
 theorem OrientedColorable.induce {D : Digraph V} {n : ℕ} (h : D.OrientedColorable n) (S : Set V) :
-    (D.induce S).OrientedColorable n := let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.1, hc.induce S⟩
+    (D.induce S).OrientedColorable n := let ⟨c, hc⟩ := h; ⟨fun x ↦ c x.val, hc.induce S⟩
 
 theorem OrientedColorable.of_copy {D₁ : Digraph U} {D₂ : Digraph V} (f : D₁.Copy D₂) {n : ℕ}
     (h : D₂.OrientedColorable n) : D₁.OrientedColorable n := h.of_hom f.toHom
@@ -353,11 +358,11 @@ theorem orientedColorable_sum {D₁ : Digraph U} {D₂ : Digraph W} {m n : ℕ}
           (Fin.natAdd_injective n m heq))
       | (simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply, Fin.ext_iff,
            Fin.val_castAdd, Fin.val_natAdd] at heq
-         have hcu : (c₁ u).1 < m := (c₁ u).2
+         have hcu : (c₁ u).val < m := (c₁ u).isLt
          omega)
       | (simp only [Sum.elim_inr, Sum.elim_inl, Function.comp_apply, Fin.ext_iff,
            Fin.val_natAdd, Fin.val_castAdd] at heq
-         have hcy : (c₁ y).1 < m := (c₁ y).2
+         have hcy : (c₁ y).val < m := (c₁ y).isLt
          omega)
 
 /-- Extended (`ℕ∞`) oriented chromatic number of `D`: infimum of `n : ℕ∞` with

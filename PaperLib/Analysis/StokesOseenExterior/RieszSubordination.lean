@@ -9,7 +9,9 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
-import TauCeti.MeasureTheory.Integral.RieszPotential
+import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
+import TauCeti.MeasureTheory.Integral.RieszPotential.Bounded
+import TauCeti.MeasureTheory.Integral.RieszPotential.FiniteMeasure
 
 /-!
 # Gaussian Subordination and Iterated One-Dimensional Hardy–Littlewood–Sobolev Bounds

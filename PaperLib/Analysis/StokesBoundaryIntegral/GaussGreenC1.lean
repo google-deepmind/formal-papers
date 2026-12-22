@@ -14,7 +14,11 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.Calculus.GraphFlattening
+import TauCeti.Analysis.Calculus.GraphFlattening.Basic
+import TauCeti.Analysis.Calculus.GraphFlattening.Direction
+import TauCeti.Analysis.Calculus.GraphFlattening.Extension
+import TauCeti.Analysis.Calculus.GraphFlattening.Mollification
+import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 
 /-!
@@ -65,6 +69,12 @@ of the Euclidean surface measure and coordinate and scalar integration-by-parts 
   $\int_\Omega \langle \nabla\varphi, F\rangle =
     \int_{\partial\Omega} \varphi \langle F, \nu\rangle\,d\sigma -
     \int_\Omega \varphi\,\mathrm{div}\,F$.
+
+## References
+
+* Arjun Vijaywargiya, Guosheng Fu, Stanley Osher, Wuchen Li, *Efficient Computation of Mean
+  field Control based Barycenters from Reaction-Diffusion Systems*, arXiv:2404.01586 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -437,12 +447,12 @@ theorem IsBoundedCkHolderDomain.isFiniteMeasure_euclideanSurfaceMeasure
   rcases hasCkHolderBoundary_iff.mp hck with ⟨_, _, _, _, hr₀, hM, _, hcharts⟩
   have hK : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  choose C_fn hcent _ hcd hbd _ hmatch using fun z : frontier Ω ↦ hcharts z.1 z.2
-  obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover (fun z : frontier Ω ↦ ball z.1 r₀)
+  choose C_fn hcent _ hcd hbd _ hmatch using fun z : frontier Ω ↦ hcharts z.val z.property
+  obtain ⟨t, ht_cov⟩ := hK.elim_finite_subcover (fun z : frontier Ω ↦ ball z.val r₀)
     (fun _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, mem_ball_self hr₀⟩)
   refine ⟨?_⟩
   rw [euclideanSurfaceMeasure_apply Ω MeasurableSet.univ, univ_inter]
-  have hsub : frontier Ω ⊆ ⋃ z ∈ t, frontier Ω ∩ ball z.1 r₀ := fun x hx ↦ by
+  have hsub : frontier Ω ⊆ ⋃ z ∈ t, frontier Ω ∩ ball z.val r₀ := fun x hx ↦ by
     rcases mem_iUnion₂.mp (ht_cov hx) with ⟨z, hzt, hxb⟩
     exact mem_iUnion₂.mpr ⟨z, hzt, hx, hxb⟩
   refine lt_of_le_of_lt ((measure_mono hsub).trans (measure_biUnion_finset_le t _)) ?_
@@ -450,7 +460,7 @@ theorem IsBoundedCkHolderDomain.isFiniteMeasure_euclideanSurfaceMeasure
   set C := C_fn z
   let e := chartSplitIso hd0 C
   let E := EuclideanSpace ℝ (Fin (d - 1))
-  have hsub_img : frontier Ω ∩ ball z.1 r₀ ⊆
+  have hsub_img : frontier Ω ∩ ball z.val r₀ ⊆
       e.symm '' (TauCeti.normalGraphEmbedding C.profile '' ball (0 : E) r₀) := by
     intro x ⟨hxfr, hxb⟩
     rw [← hcent z] at hxb
@@ -470,7 +480,7 @@ theorem IsBoundedCkHolderDomain.isFiniteMeasure_euclideanSurfaceMeasure
       μHE[Module.finrank ℝ E] (TauCeti.normalGraphEmbedding C.profile '' ball (0 : E) r₀) := by
     rw [finrank_euclideanSpace_fin]
     exact e.symm.isometry.euclideanHausdorffMeasure_image _
-  calc μHE[d - 1] (frontier Ω ∩ ball z.1 r₀)
+  calc μHE[d - 1] (frontier Ω ∩ ball z.val r₀)
       ≤ μHE[d - 1] (e.symm '' (TauCeti.normalGraphEmbedding C.profile '' ball (0 : E) r₀)) :=
         measure_mono hsub_img
     _ = μHE[Module.finrank ℝ E] (TauCeti.normalGraphEmbedding C.profile '' ball (0 : E) r₀) :=
@@ -723,9 +733,9 @@ private lemma exists_chart_partitionOfUnity (hΩ : IsBoundedCkHolderDomain k γ 
   rcases hasCkHolderBoundary_iff.mp hck with ⟨_, _, _, _, hr₀, hM, hopen, hcharts⟩
   have hK_fr : IsCompact (frontier Ω) :=
     hbdd.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  choose C_fn hcent _ hcd _ _ hmatch using fun z : frontier Ω ↦ hcharts z.1 z.2
-  have hz_in_short : ∀ z : frontier Ω, z.1 ∈ shortChartCyl (C_fn z) r₀ M := fun z ↦ by
-    have h0 : (C_fn z).toCoord z.1 = 0 := by simp [BoundaryGraphChart.toCoord_apply, hcent z]
+  choose C_fn hcent _ hcd _ _ hmatch using fun z : frontier Ω ↦ hcharts z.val z.property
+  have hz_in_short : ∀ z : frontier Ω, z.val ∈ shortChartCyl (C_fn z) r₀ M := fun z ↦ by
+    have h0 : (C_fn z).toCoord z.val = 0 := by simp [BoundaryGraphChart.toCoord_apply, hcent z]
     refine ⟨?_, ?_⟩
     · rw [h0]
       have ht0 : tangentialCoord (0 : EuclideanSpace ℝ (Fin d)) = 0 := by
@@ -737,7 +747,7 @@ private lemma exists_chart_partitionOfUnity (hΩ : IsBoundedCkHolderDomain k γ 
     (fun z ↦ isOpen_shortChartCyl hd0 (C_fn z) r₀ M)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, hz_in_short ⟨x, hx⟩⟩)
   let eqv : Fin t.card ≃ t := (Finset.equivFin t).symm
-  let C_arr : Fin t.card → BoundaryGraphChart d := fun i ↦ C_fn (eqv i).1
+  let C_arr : Fin t.card → BoundaryGraphChart d := fun i ↦ C_fn (eqv i).val
   let U : Option (Fin t.card) → Set (EuclideanSpace ℝ (Fin d)) :=
     fun o ↦ o.elim Ω fun i ↦ shortChartCyl (C_arr i) r₀ M
   have hU_open : ∀ o, IsOpen (U o) := by

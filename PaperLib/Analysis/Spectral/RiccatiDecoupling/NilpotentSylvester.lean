@@ -57,6 +57,11 @@ commutative rings, together with nilpotency of block upper-triangular matrices:
   `Matrix.not_bijective_sylvesterMap_zero_fin_two_rat`,
   `Matrix.exists_nilpotent_sylvester_fin_two_witnesses`: positive and sharpness witnesses on
   `Fin 2` over `ℚ`.
+
+## References
+
+* Hongguo Xu, *Invariant subspace perturbation of a matrix with Jordan blocks*, arXiv:2311.12219
+  (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -347,12 +352,12 @@ variable {m n R : Type*} [CommRing R] [Fintype m] [Fintype n]
 commutative ring `R`. -/
 def genSylvesterLinearMap (V U : Matrix m m R) (B : Matrix n n R) :
     Matrix m n R →ₗ[R] Matrix m n R :=
-  mulLeftLinearMap R n V - mulRightLinearMap R m B ∘ₗ mulLeftLinearMap R n U
+  mulLeftLinearMap n R V - mulRightLinearMap m R B ∘ₗ mulLeftLinearMap n R U
 
 /-- Definitional expansion of `Matrix.genSylvesterLinearMap`. -/
 theorem genSylvesterLinearMap_def (V U : Matrix m m R) (B : Matrix n n R) :
     genSylvesterLinearMap V U B =
-      mulLeftLinearMap R n V - mulRightLinearMap R m B ∘ₗ mulLeftLinearMap R n U := by
+      mulLeftLinearMap n R V - mulRightLinearMap m R B ∘ₗ mulLeftLinearMap n R U := by
   rfl
 
 /-- Applying `Matrix.genSylvesterLinearMap V U B` to `X` returns `V * X - U * X * B`. -/

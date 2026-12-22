@@ -46,6 +46,11 @@ homeomorphically irreducible spanning trees (HISTs) in finite connected simple g
 - `SimpleGraph.exists_isHIST_of_four_mul_sqrt_two_mul_le_minDegree`
 - `SimpleGraph.four_mul_sqrt_card_le_minDegree_top_fin_eighteen`
 - `SimpleGraph.exists_isHIST_top_fin_eighteen`
+
+## References
+
+* Michitaka Furuya, Shoichi Tsuchiya, *A new strategy for finding spanning trees without small
+  degree stems*, arXiv:2303.03762 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -194,126 +199,131 @@ private noncomputable def rewireParent {n : ℕ} {W N_R : Finset (Fin n)}
     {T : SimpleGraph ↥(W : Set (Fin n))} (hT : T.IsTree) (s₀ ℓ : ↥(W : Set (Fin n)))
     (Z : Finset ↥(W : Set (Fin n))) (x : ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n))) :
     ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n)) :=
-  if hxW : x.1 ∈ W then
-    if ⟨x.1, hxW⟩ ∈ Z then ⟨ℓ.1, Finset.mem_union_left _ ℓ.2⟩
+  if hxW : x.val ∈ W then
+    if ⟨x.val, hxW⟩ ∈ Z then ⟨ℓ.val, Finset.mem_union_left _ ℓ.property⟩
     else
-      let p := hT.treeParent s₀ ⟨x.1, hxW⟩
-      ⟨p.1, Finset.mem_union_left _ p.2⟩
-  else ⟨ℓ.1, Finset.mem_union_left _ ℓ.2⟩
+      let p := hT.treeParent s₀ ⟨x.val, hxW⟩
+      ⟨p.val, Finset.mem_union_left _ p.property⟩
+  else ⟨ℓ.val, Finset.mem_union_left _ ℓ.property⟩
 
 private noncomputable def rewireHeight {n : ℕ} {W N_R : Finset (Fin n)}
     (T : SimpleGraph ↥(W : Set (Fin n))) (s₀ ℓ : ↥(W : Set (Fin n)))
     (x : ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n))) : ℕ :=
-  if hxW : x.1 ∈ W then
-    if x.1 = s₀.1 then 0
-    else if x.1 = ℓ.1 then 1
-    else 1 + T.vertexLength s₀ ⟨x.1, hxW⟩
+  if hxW : x.val ∈ W then
+    if x.val = s₀.val then 0
+    else if x.val = ℓ.val then 1
+    else 1 + T.vertexLength s₀ ⟨x.val, hxW⟩
   else 2
 
 private noncomputable def rewireTree {n : ℕ} {W N_R : Finset (Fin n)}
     {T : SimpleGraph ↥(W : Set (Fin n))} (hT : T.IsTree) (s₀ ℓ : ↥(W : Set (Fin n)))
     (Z : Finset ↥(W : Set (Fin n))) :
     SimpleGraph ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n)) :=
-  parentTree ⟨s₀.1, Finset.mem_union_left _ s₀.2⟩ (rewireParent hT s₀ ℓ Z)
+  parentTree ⟨s₀.val, Finset.mem_union_left _ s₀.property⟩ (rewireParent hT s₀ ℓ Z)
 
 private lemma rewireHeight_lt {n : ℕ} {W N_R : Finset (Fin n)}
     {T : SimpleGraph ↥(W : Set (Fin n))} (hT : T.IsTree) {s₀ ℓ : ↥(W : Set (Fin n))}
     (hℓ : T.neighborSet ℓ = {s₀}) {Z : Finset ↥(W : Set (Fin n))}
     (hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ) :
-    ∀ x ≠ (⟨s₀.1, Finset.mem_union_left _ s₀.2⟩ : ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n))),
+    ∀ x ≠ (⟨s₀.val, Finset.mem_union_left _ s₀.property⟩ : ↥((W ∪ N_R : Finset (Fin n)) : Set
+        (Fin n))),
       rewireHeight T s₀ ℓ (rewireParent hT s₀ ℓ Z x) < rewireHeight T s₀ ℓ x := by
   obtain ⟨hparℓ, hℓ_ne, hno_child⟩ := treeParent_leaf_eq_root hT hℓ
-  have hℓ_ne_val : ℓ.1 ≠ s₀.1 := fun h ↦ hℓ_ne (Subtype.ext h)
-  have hℓ_height : rewireHeight (N_R := N_R) T s₀ ℓ ⟨ℓ.1, Finset.mem_union_left _ ℓ.2⟩ = 1 := by
+  have hℓ_ne_val : ℓ.val ≠ s₀.val := fun h ↦ hℓ_ne (Subtype.ext h)
+  have hℓ_height : rewireHeight (N_R :=
+      N_R) T s₀ ℓ ⟨ℓ.val, Finset.mem_union_left _ ℓ.property⟩ = 1 := by
     simp [rewireHeight, hℓ_ne_val]
-  have hs_height : rewireHeight (N_R := N_R) T s₀ ℓ ⟨s₀.1, Finset.mem_union_left _ s₀.2⟩ = 0 := by
+  have hs_height : rewireHeight (N_R :=
+      N_R) T s₀ ℓ ⟨s₀.val, Finset.mem_union_left _ s₀.property⟩ = 0 := by
     simp [rewireHeight]
   intro x hx
-  have hxs_val : x.1 ≠ s₀.1 := fun h ↦ hx (Subtype.ext h)
-  by_cases hxW : x.1 ∈ W
-  · let u : ↥(W : Set (Fin n)) := ⟨x.1, hxW⟩
+  have hxs_val : x.val ≠ s₀.val := fun h ↦ hx (Subtype.ext h)
+  by_cases hxW : x.val ∈ W
+  · let u : ↥(W : Set (Fin n)) := ⟨x.val, hxW⟩
     have hus : u ≠ s₀ := fun h ↦ hxs_val (congrArg Subtype.val h)
     by_cases huZ : u ∈ Z
     · obtain ⟨_, huℓ⟩ := hZ u huZ
-      have hxℓ_val : x.1 ≠ ℓ.1 := fun h ↦ huℓ (Subtype.ext h)
+      have hxℓ_val : x.val ≠ ℓ.val := fun h ↦ huℓ (Subtype.ext h)
       have hpos : 0 < T.vertexLength s₀ u := hT.vertexLength_pos_of_ne hus
       have hp_eq : rewireParent (N_R := N_R) hT s₀ ℓ Z x =
-          ⟨ℓ.1, Finset.mem_union_left _ ℓ.2⟩ := by simp [rewireParent, hxW, huZ, u]
+          ⟨ℓ.val, Finset.mem_union_left _ ℓ.property⟩ := by simp [rewireParent, hxW, huZ, u]
       have hx_h : rewireHeight T s₀ ℓ x = 1 + T.vertexLength s₀ u := by
         simp [rewireHeight, hxW, hxs_val, hxℓ_val, u]
       rw [hp_eq, hℓ_height, hx_h]; omega
     · by_cases huℓ : u = ℓ
-      · have hxℓ_val : x.1 = ℓ.1 := congrArg Subtype.val huℓ
+      · have hxℓ_val : x.val = ℓ.val := congrArg Subtype.val huℓ
         have hℓnotZ : ℓ ∉ Z := huℓ ▸ huZ
         have hp_eq : rewireParent (N_R := N_R) hT s₀ ℓ Z x =
-            ⟨s₀.1, Finset.mem_union_left _ s₀.2⟩ := by
+            ⟨s₀.val, Finset.mem_union_left _ s₀.property⟩ := by
           simp [rewireParent, hxW, u, huℓ, hℓnotZ, hparℓ]
         have hx_h : rewireHeight T s₀ ℓ x = 1 := by
           simp [rewireHeight, hℓ_ne_val, hxℓ_val]
         rw [hp_eq, hs_height, hx_h]; omega
-      · have hxℓ_val : x.1 ≠ ℓ.1 := fun h ↦ huℓ (Subtype.ext h)
+      · have hxℓ_val : x.val ≠ ℓ.val := fun h ↦ huℓ (Subtype.ext h)
         let p := hT.treeParent s₀ u
         have hpℓ : p ≠ ℓ := hno_child u hus
-        have hpℓ_val : p.1 ≠ ℓ.1 := fun h ↦ hpℓ (Subtype.ext h)
+        have hpℓ_val : p.val ≠ ℓ.val := fun h ↦ hpℓ (Subtype.ext h)
         have hstep : T.vertexLength s₀ p + 1 = T.vertexLength s₀ u :=
           hT.vertexLength_treeParent_add_one hus
         have hp_eq : rewireParent (N_R := N_R) hT s₀ ℓ Z x =
-            ⟨p.1, Finset.mem_union_left _ p.2⟩ := by simp [rewireParent, hxW, huZ, u, p]
+            ⟨p.val, Finset.mem_union_left _ p.property⟩ := by simp [rewireParent, hxW, huZ, u, p]
         have hx_h : rewireHeight T s₀ ℓ x = 1 + T.vertexLength s₀ u := by
           simp [rewireHeight, hxW, hxs_val, hxℓ_val, u]
         rw [hp_eq, hx_h]
-        by_cases hps : p.1 = s₀.1
-        · have hph : rewireHeight (N_R := N_R) T s₀ ℓ ⟨p.1, Finset.mem_union_left _ p.2⟩ = 0 := by
+        by_cases hps : p.val = s₀.val
+        · have hph : rewireHeight (N_R :=
+            N_R) T s₀ ℓ ⟨p.val, Finset.mem_union_left _ p.property⟩ = 0 := by
             simp [rewireHeight, hps]
           rw [hph]; omega
-        · have hph : rewireHeight (N_R := N_R) T s₀ ℓ ⟨p.1, Finset.mem_union_left _ p.2⟩ =
+        · have hph : rewireHeight (N_R := N_R) T s₀ ℓ ⟨p.val, Finset.mem_union_left _ p.property⟩ =
               1 + T.vertexLength s₀ p := by
             simp [rewireHeight, hps, hpℓ_val]
           rw [hph]; omega
   · have hp_eq : rewireParent (N_R := N_R) hT s₀ ℓ Z x =
-        ⟨ℓ.1, Finset.mem_union_left _ ℓ.2⟩ := by simp [rewireParent, hxW]
+        ⟨ℓ.val, Finset.mem_union_left _ ℓ.property⟩ := by simp [rewireParent, hxW]
     have hx_h : rewireHeight T s₀ ℓ x = 2 := by simp [rewireHeight, hxW]
     rw [hp_eq, hℓ_height, hx_h]; omega
 
 private lemma rewireTree_spec {n : ℕ} {G : SimpleGraph (Fin n)} {W N_R : Finset (Fin n)}
     (hdisj : Disjoint W N_R) {T : SimpleGraph ↥(W : Set (Fin n))}
     (hsub : T ≤ G.induce (W : Set (Fin n))) (hT : T.IsTree) {s₀ ℓ : ↥(W : Set (Fin n))}
-    (hNR : ∀ y ∈ N_R, G.Adj ℓ.1 y) (hℓ : T.neighborSet ℓ = {s₀})
-    {Z : Finset ↥(W : Set (Fin n))} (hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.1 u.1) :
+    (hNR : ∀ y ∈ N_R, G.Adj ℓ.val y) (hℓ : T.neighborSet ℓ = {s₀})
+    {Z : Finset ↥(W : Set (Fin n))} (hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.val u.val) :
     let W' := W ∪ N_R
-    let ι : ↥(W : Set (Fin n)) → ↥(W' : Set (Fin n)) := fun u ↦ ⟨u.1, Finset.mem_union_left _ u.2⟩
+    let ι : ↥(W : Set (Fin n)) → ↥(W' : Set (Fin n)) :=
+        fun u ↦ ⟨u.val, Finset.mem_union_left _ u.property⟩
     let T' := rewireTree (N_R := N_R) hT s₀ ℓ Z
     T' ≤ G.induce (W' : Set (Fin n)) ∧
       T'.IsTree ∧
       (T'.neighborSet (ι ℓ)).ncard = 1 + N_R.card + Z.card ∧
       (∀ v : ↥(W : Set (Fin n)), v ≠ ℓ →
         (T'.neighborSet (ι v)).ncard = (T.neighborSet v).ncard - (cStar hT s₀ ℓ v ∩ Z).card) ∧
-      (∀ x : ↥(W' : Set (Fin n)), x.1 ∈ N_R → (T'.neighborSet x).ncard = 1) := by
+      (∀ x : ↥(W' : Set (Fin n)), x.val ∈ N_R → (T'.neighborSet x).ncard = 1) := by
   intro W' ι T'
   obtain ⟨hparℓ, hℓ_ne, hno_child⟩ := treeParent_leaf_eq_root hT hℓ
   have hZ_ne : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ := fun u hu ↦ ⟨(hZ u hu).1, (hZ u hu).2.1⟩
   have hρ := rewireHeight_lt (N_R := N_R) hT hℓ hZ_ne
   have hsub' : T' ≤ G.induce (W' : Set (Fin n)) := by
     refine parentTree_le fun x hx ↦ ?_
-    change G.Adj x.1 (rewireParent hT s₀ ℓ Z x).1
-    by_cases hxW : x.1 ∈ W
-    · by_cases huZ : (⟨x.1, hxW⟩ : ↥(W : Set (Fin n))) ∈ Z
+    change G.Adj x.val (rewireParent hT s₀ ℓ Z x).val
+    by_cases hxW : x.val ∈ W
+    · by_cases huZ : (⟨x.val, hxW⟩ : ↥(W : Set (Fin n))) ∈ Z
       · simp only [rewireParent, hxW, ↓reduceDIte, huZ, ↓reduceIte]
-        exact (hZ ⟨x.1, hxW⟩ huZ).2.2.symm
+        exact (hZ ⟨x.val, hxW⟩ huZ).2.2.symm
       · simp only [rewireParent, hxW, ↓reduceDIte, huZ, ↓reduceIte]
-        have hus : (⟨x.1, hxW⟩ : ↥(W : Set (Fin n))) ≠ s₀ := fun h ↦
-          hx (Subtype.ext (congrArg Subtype.val h : x.1 = s₀.1))
+        have hus : (⟨x.val, hxW⟩ : ↥(W : Set (Fin n))) ≠ s₀ := fun h ↦
+          hx (Subtype.ext (congrArg Subtype.val h : x.val = s₀.val))
         exact hsub (hT.adj_treeParent hus).symm
     · simp only [rewireParent, hxW, ↓reduceDIte]
-      have hxNR : x.1 ∈ N_R := (Finset.mem_union.mp x.2).resolve_left hxW
-      exact (hNR x.1 hxNR).symm
+      have hxNR : x.val ∈ N_R := (Finset.mem_union.mp x.property).resolve_left hxW
+      exact (hNR x.val hxNR).symm
   have htree' : T'.IsTree := isTree_parentTree_of_lt hρ
   have hι_inj : Function.Injective ι := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
   have hdeg_ℓ : (T'.neighborSet (ι ℓ)).ncard = 1 + N_R.card + Z.card := by
     have hℓ'_ne : ι ℓ ≠ ι s₀ := hι_inj.ne hℓ_ne
     change ((parentTree (ι s₀) (rewireParent hT s₀ ℓ Z)).neighborSet (ι ℓ)).ncard = _
     rw [ncard_neighborSet_parentTree_of_ne hρ hℓ'_ne]
-    let ιNR : ↥N_R → ↥(W' : Set (Fin n)) := fun y ↦ ⟨y.1, Finset.mem_union_right _ y.2⟩
+    let ιNR : ↥N_R → ↥(W' : Set (Fin n)) := fun y ↦ ⟨y.val, Finset.mem_union_right _ y.property⟩
     have hιNR_inj : Function.Injective ιNR := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
     let Z_fin : Finset ↥(W' : Set (Fin n)) := Z.map ⟨ι, hι_inj⟩
     let NR_fin : Finset ↥(W' : Set (Fin n)) := N_R.attach.map ⟨ιNR, hιNR_inj⟩
@@ -323,8 +333,8 @@ private lemma rewireTree_spec {n : ℕ} {G : SimpleGraph (Fin n)} {W N_R : Finse
       obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hyZ
       obtain ⟨⟨z, hzNR⟩, _, hz_eq⟩ := Finset.mem_map.mp hyNR
       have hzW : z ∈ W := by
-        have : z = u.1 := congrArg Subtype.val hz_eq
-        exact this ▸ u.2
+        have : z = u.val := congrArg Subtype.val hz_eq
+        exact this ▸ u.property
       exact Finset.disjoint_left.mp hdisj hzW hzNR
     have hset : {y : ↥(W' : Set (Fin n)) | y ≠ ι s₀ ∧ rewireParent hT s₀ ℓ Z y = ι ℓ} =
         ((Z_fin ∪ NR_fin : Finset ↥(W' : Set (Fin n))) : Set ↥(W' : Set (Fin n))) := by
@@ -332,14 +342,14 @@ private lemma rewireTree_spec {n : ℕ} {G : SimpleGraph (Fin n)} {W N_R : Finse
       simp only [Set.mem_ofPred_eq, Finset.coe_union, Set.mem_union, Finset.mem_coe,
         Finset.mem_map, Function.Embedding.coeFn_mk, Finset.mem_attach, true_and,
         Z_fin, NR_fin, ιNR]
-      by_cases hyW : y.1 ∈ W
-      · let u : ↥(W : Set (Fin n)) := ⟨y.1, hyW⟩
+      by_cases hyW : y.val ∈ W
+      · let u : ↥(W : Set (Fin n)) := ⟨y.val, hyW⟩
         have hy_eq : y = ι u := Subtype.ext rfl
-        have hnotNR : ¬ ∃ a : ↥N_R, (⟨a.1, Finset.mem_union_right W a.2⟩ :
+        have hnotNR : ¬ ∃ a : ↥N_R, (⟨a.val, Finset.mem_union_right W a.property⟩ :
             ↥(W' : Set (Fin n))) = y := by
           rintro ⟨a, heq⟩
-          have ha_eq : a.1 = y.1 := congrArg Subtype.val heq
-          exact Finset.disjoint_left.mp hdisj hyW (ha_eq ▸ a.2)
+          have ha_eq : a.val = y.val := congrArg Subtype.val heq
+          exact Finset.disjoint_left.mp hdisj hyW (ha_eq ▸ a.property)
         simp only [hnotNR, or_false]
         by_cases huZ : u ∈ Z
         · have hp : rewireParent hT s₀ ℓ Z y = ι ℓ := by simp [rewireParent, hyW, huZ, u, ι]
@@ -354,15 +364,15 @@ private lemma rewireTree_spec {n : ℕ} {G : SimpleGraph (Fin n)} {W N_R : Finse
             exact absurd (hι_inj hp) (hno_child u hus)
           · have : u' = u := hι_inj (hu'eq.trans hy_eq)
             exact absurd (this ▸ hu'Z) huZ
-      · have hyNR : y.1 ∈ N_R := (Finset.mem_union.mp y.2).resolve_left hyW
+      · have hyNR : y.val ∈ N_R := (Finset.mem_union.mp y.property).resolve_left hyW
         have hnotZ : ¬ ∃ u ∈ Z, ι u = y := by
           rintro ⟨u, _, heq⟩
-          have : y.1 = u.1 := (congrArg Subtype.val heq).symm
-          exact hyW (this ▸ u.2)
-        have hys : y ≠ ι s₀ := fun h ↦ hyW ((congrArg Subtype.val h).symm ▸ s₀.2)
+          have : y.val = u.val := (congrArg Subtype.val heq).symm
+          exact hyW (this ▸ u.property)
+        have hys : y ≠ ι s₀ := fun h ↦ hyW ((congrArg Subtype.val h).symm ▸ s₀.property)
         have hp : rewireParent hT s₀ ℓ Z y = ι ℓ := by simp [rewireParent, hyW, ι]
         simp only [hnotZ, false_or]
-        exact ⟨fun _ ↦ ⟨⟨y.1, hyNR⟩, Subtype.ext rfl⟩, fun _ ↦ ⟨hys, hp⟩⟩
+        exact ⟨fun _ ↦ ⟨⟨y.val, hyNR⟩, Subtype.ext rfl⟩, fun _ ↦ ⟨hys, hp⟩⟩
     rw [hset, Set.ncard_coe_finset, Finset.card_union_of_disjoint hdisj_f]
     have hcZ : Z_fin.card = Z.card := Finset.card_map _
     have hcNR : NR_fin.card = N_R.card := by rw [Finset.card_map, Finset.card_attach]
@@ -372,8 +382,8 @@ private lemma rewireTree_spec {n : ℕ} {G : SimpleGraph (Fin n)} {W N_R : Finse
         (v = s₀ ∧ y = ι ℓ) ∨ y ∈ ((cStar hT s₀ ℓ v \ Z).map ⟨ι, hι_inj⟩ : Finset _) := by
     intro v hvℓ y
     simp only [Finset.mem_map, Finset.mem_sdiff, mem_cStar_iff, Function.Embedding.coeFn_mk]
-    by_cases hyW : y.1 ∈ W
-    · let u : ↥(W : Set (Fin n)) := ⟨y.1, hyW⟩
+    by_cases hyW : y.val ∈ W
+    · let u : ↥(W : Set (Fin n)) := ⟨y.val, hyW⟩
       have hy_eq : y = ι u := Subtype.ext rfl
       by_cases huZ : u ∈ Z
       · have hp : rewireParent hT s₀ ℓ Z y = ι ℓ := by simp [rewireParent, hyW, huZ, u, ι]
@@ -398,8 +408,8 @@ private lemma rewireTree_spec {n : ℕ} {G : SimpleGraph (Fin n)} {W N_R : Finse
     · have hp : rewireParent hT s₀ ℓ Z y = ι ℓ := by simp [rewireParent, hyW, ι]
       refine ⟨fun ⟨_, hpv⟩ ↦ absurd (hp.symm.trans hpv) (hι_inj.ne hvℓ.symm), ?_⟩
       rintro (⟨_, rfl⟩ | ⟨u', _, rfl⟩)
-      · exact absurd ℓ.2 hyW
-      · exact absurd u'.2 hyW
+      · exact absurd ℓ.property hyW
+      · exact absurd u'.property hyW
   have hdeg_old : ∀ v : ↥(W : Set (Fin n)), v ≠ ℓ →
       (T'.neighborSet (ι v)).ncard = (T.neighborSet v).ncard - (cStar hT s₀ ℓ v ∩ Z).card := by
     intro v hvℓ
@@ -427,16 +437,16 @@ private lemma rewireTree_spec {n : ℕ} {G : SimpleGraph (Fin n)} {W N_R : Finse
           (rem : Set ↥(W' : Set (Fin n))) := by
         ext y; simp [Set.mem_ofPred_eq, hchild_iff hvℓ y, hvs, rem]
       rw [hset, Set.ncard_coe_finset, hrem_card, hcard_T]; omega
-  have hdeg_new : ∀ x : ↥(W' : Set (Fin n)), x.1 ∈ N_R → (T'.neighborSet x).ncard = 1 := by
+  have hdeg_new : ∀ x : ↥(W' : Set (Fin n)), x.val ∈ N_R → (T'.neighborSet x).ncard = 1 := by
     intro x hxNR
-    have hxnotW : x.1 ∉ W := Finset.disjoint_right.mp hdisj hxNR
-    have hxs : x ≠ ι s₀ := fun h ↦ hxnotW ((congrArg Subtype.val h).symm ▸ s₀.2)
+    have hxnotW : x.val ∉ W := Finset.disjoint_right.mp hdisj hxNR
+    have hxs : x ≠ ι s₀ := fun h ↦ hxnotW ((congrArg Subtype.val h).symm ▸ s₀.property)
     change ((parentTree (ι s₀) (rewireParent hT s₀ ℓ Z)).neighborSet x).ncard = 1
     rw [ncard_neighborSet_parentTree_of_ne hρ hxs]
     have hemp : {y : ↥(W' : Set (Fin n)) | y ≠ ι s₀ ∧ rewireParent hT s₀ ℓ Z y = x} = ∅ := by
       ext y; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
       intro _ hp
-      have hpW : (rewireParent hT s₀ ℓ Z y).1 ∈ W := by
+      have hpW : (rewireParent hT s₀ ℓ Z y).val ∈ W := by
         simp only [rewireParent]; split_ifs <;> simp
       exact hxnotW (hp ▸ hpW)
     rw [hemp, Set.ncard_empty]
@@ -458,9 +468,9 @@ private noncomputable def potential (k : ℕ) {n : ℕ} {W : Finset (Fin n)}
 private lemma potential_eq_sum_old {n k : ℕ} (hk : 1 ≤ k) {W N_R : Finset (Fin n)}
     {T' : SimpleGraph ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n))}
     (hnew : ∀ x : ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n)),
-      x.1 ∈ N_R → (T'.neighborSet x).ncard = 1) :
+      x.val ∈ N_R → (T'.neighborSet x).ncard = 1) :
     let ι : ↥(W : Set (Fin n)) → ↥((W ∪ N_R : Finset (Fin n)) : Set (Fin n)) :=
-      fun u ↦ ⟨u.1, Finset.mem_union_left _ u.2⟩
+      fun u ↦ ⟨u.val, Finset.mem_union_left _ u.property⟩
     potential k T' = ∑ v : ↥(W : Set (Fin n)), stemDeficit k (T'.neighborSet (ι v)).ncard := by
   intro ι
   have hι_inj : Function.Injective ι := fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
@@ -469,9 +479,9 @@ private lemma potential_eq_sum_old {n k : ℕ} (hk : 1 ≤ k) {W N_R : Finset (F
       ∑ x ∈ Finset.univ.map ⟨ι, hι_inj⟩, stemDeficit k (T'.neighborSet x).ncard := by simp
   rw [hmap]; symm
   refine Finset.sum_subset (Finset.subset_univ _) fun x _ hxnot ↦ ?_
-  have hxnotW : x.1 ∉ W := fun hxW ↦
-    hxnot (Finset.mem_map.mpr ⟨⟨x.1, hxW⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
-  rw [hnew x ((Finset.mem_union.mp x.2).resolve_left hxnotW)]
+  have hxnotW : x.val ∉ W := fun hxW ↦
+    hxnot (Finset.mem_map.mpr ⟨⟨x.val, hxW⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
+  rw [hnew x ((Finset.mem_union.mp x.property).resolve_left hxnotW)]
   simp only [stemDeficit, ite_eq_right_iff]; omega
 
 private structure ValidState {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) where
@@ -481,67 +491,67 @@ private structure ValidState {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) where
   hsf : T.IsStemFreeTree k
   hcard : 3 ≤ W.card
   hisol : ∀ s : ↥(W : Set (Fin n)), k + 1 ≤ (T.neighborSet s).ncard →
-    G.neighborSet s.1 ⊆ (W : Set (Fin n))
+    G.neighborSet s.val ⊆ (W : Set (Fin n))
 
 private def IsSaturated {n k : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
     (st : ValidState G k) : Prop :=
   ∀ ℓ : ↥(st.W : Set (Fin n)), (st.T.neighborSet ℓ).ncard = 1 →
-    (G.neighborFinset ℓ.1 \ st.W).card ≤ 2 * k - 2
+    (G.neighborFinset ℓ.val \ st.W).card ≤ 2 * k - 2
 
 private lemma exists_validState_rewire {n k : ℕ} (hk : 1 ≤ k) {G : SimpleGraph (Fin n)}
     [DecidableRel G.Adj] (st : ValidState G k) {s₀ ℓ : ↥(st.W : Set (Fin n))}
     (hℓ : st.T.neighborSet ℓ = {s₀}) {Z : Finset ↥(st.W : Set (Fin n))}
-    (hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.1 u.1)
-    (hℓ_deg : k + 1 ≤ 1 + (G.neighborFinset ℓ.1 \ st.W).card + Z.card)
+    (hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.val u.val)
+    (hℓ_deg : k + 1 ≤ 1 + (G.neighborFinset ℓ.val \ st.W).card + Z.card)
     (hold_deg : ∀ v : ↥(st.W : Set (Fin n)), v ≠ ℓ →
       (st.T.neighborSet v).ncard - (cStar st.hsf.1 s₀ ℓ v ∩ Z).card = 1 ∨
         k + 1 ≤ (st.T.neighborSet v).ncard - (cStar st.hsf.1 s₀ ℓ v ∩ Z).card) :
     ∃ st' : ValidState G k,
-      st'.W = st.W ∪ (G.neighborFinset ℓ.1 \ st.W) ∧
+      st'.W = st.W ∪ (G.neighborFinset ℓ.val \ st.W) ∧
       (∀ y : ↥(st'.W : Set (Fin n)),
-        y.1 ∈ G.neighborFinset ℓ.1 \ st.W → (st'.T.neighborSet y).ncard = 1) ∧
+        y.val ∈ G.neighborFinset ℓ.val \ st.W → (st'.T.neighborSet y).ncard = 1) ∧
       potential k st'.T =
-        stemDeficit k (1 + (G.neighborFinset ℓ.1 \ st.W).card + Z.card) +
+        stemDeficit k (1 + (G.neighborFinset ℓ.val \ st.W).card + Z.card) +
           ∑ v ∈ Finset.univ.erase ℓ,
             stemDeficit k ((st.T.neighborSet v).ncard - (cStar st.hsf.1 s₀ ℓ v ∩ Z).card) := by
-  set N_R := G.neighborFinset ℓ.1 \ st.W
+  set N_R := G.neighborFinset ℓ.val \ st.W
   obtain ⟨hsub', htree', hdeg_ℓ, hdeg_old, hdeg_new⟩ :=
     rewireTree_spec (Finset.disjoint_sdiff (s := st.W)) st.hsub st.hsf.1
-      (fun y hy ↦ (G.mem_neighborFinset ℓ.1 y).mp (Finset.mem_sdiff.mp hy).1) hℓ hZ
+      (fun y hy ↦ (G.mem_neighborFinset ℓ.val y).mp (Finset.mem_sdiff.mp hy).1) hℓ hZ
   let T' := rewireTree (N_R := N_R) st.hsf.1 s₀ ℓ Z
   let ι : ↥(st.W : Set (Fin n)) → ↥((st.W ∪ N_R : Finset (Fin n)) : Set (Fin n)) :=
-    fun u ↦ ⟨u.1, Finset.mem_union_left _ u.2⟩
+    fun u ↦ ⟨u.val, Finset.mem_union_left _ u.property⟩
   have hdeg_ℓ' : (T'.neighborSet (ι ℓ)).ncard = 1 + N_R.card + Z.card := hdeg_ℓ
   have hdeg_old' : ∀ v : ↥(st.W : Set (Fin n)), v ≠ ℓ →
       (T'.neighborSet (ι v)).ncard =
         (st.T.neighborSet v).ncard - (cStar st.hsf.1 s₀ ℓ v ∩ Z).card := hdeg_old
   have hsf' : T'.IsStemFreeTree k := by
     refine ⟨htree', fun x ⟨h2, hlek⟩ ↦ ?_⟩
-    by_cases hxW : x.1 ∈ st.W
-    · let v : ↥(st.W : Set (Fin n)) := ⟨x.1, hxW⟩
+    by_cases hxW : x.val ∈ st.W
+    · let v : ↥(st.W : Set (Fin n)) := ⟨x.val, hxW⟩
       have hx_eq : x = ι v := Subtype.ext rfl
       by_cases hvℓ : v = ℓ
       · rw [hx_eq, hvℓ, hdeg_ℓ'] at hlek; omega
       · rw [hx_eq, hdeg_old' v hvℓ] at h2 hlek
         rcases hold_deg v hvℓ with h1 | hk1 <;> omega
-    · rw [hdeg_new x ((Finset.mem_union.mp x.2).resolve_left hxW)] at h2; omega
+    · rw [hdeg_new x ((Finset.mem_union.mp x.property).resolve_left hxW)] at h2; omega
   have hisol' : ∀ x : ↥((st.W ∪ N_R : Finset (Fin n)) : Set (Fin n)),
       k + 1 ≤ (T'.neighborSet x).ncard →
-        G.neighborSet x.1 ⊆ ((st.W ∪ N_R : Finset (Fin n)) : Set (Fin n)) := by
+        G.neighborSet x.val ⊆ ((st.W ∪ N_R : Finset (Fin n)) : Set (Fin n)) := by
     intro x hxk
-    by_cases hxW : x.1 ∈ st.W
-    · let v : ↥(st.W : Set (Fin n)) := ⟨x.1, hxW⟩
+    by_cases hxW : x.val ∈ st.W
+    · let v : ↥(st.W : Set (Fin n)) := ⟨x.val, hxW⟩
       have hx_eq : x = ι v := Subtype.ext rfl
       by_cases hvℓ : v = ℓ
       · intro y hy
-        have hy_mem : y ∈ G.neighborFinset ℓ.1 := (G.mem_neighborFinset ℓ.1 y).mpr (hvℓ ▸ hy)
+        have hy_mem : y ∈ G.neighborFinset ℓ.val := (G.mem_neighborFinset ℓ.val y).mpr (hvℓ ▸ hy)
         rw [Finset.mem_coe]
         by_cases hyW : y ∈ st.W
         · exact Finset.mem_union_left _ hyW
         · exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hy_mem, hyW⟩)
       · rw [hx_eq, hdeg_old' v hvℓ] at hxk
         exact (st.hisol v (by omega)).trans (Finset.coe_subset.mpr Finset.subset_union_left)
-    · rw [hdeg_new x ((Finset.mem_union.mp x.2).resolve_left hxW)] at hxk; omega
+    · rw [hdeg_new x ((Finset.mem_union.mp x.property).resolve_left hxW)] at hxk; omega
   let st' : ValidState G k :=
     ⟨st.W ∪ N_R, T', hsub', hsf',
       st.hcard.trans (Finset.card_le_card Finset.subset_union_left), hisol'⟩
@@ -553,10 +563,10 @@ private lemma exists_validState_rewire {n k : ℕ} (hk : 1 ≤ k) {G : SimpleGra
 
 private lemma phase1Step {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
     (st : ValidState G k) {ℓ : ↥(st.W : Set (Fin n))} (hℓ1 : (st.T.neighborSet ℓ).ncard = 1)
-    (hNR_ge : 2 * k - 1 ≤ (G.neighborFinset ℓ.1 \ st.W).card) :
+    (hNR_ge : 2 * k - 1 ≤ (G.neighborFinset ℓ.val \ st.W).card) :
     ∃ st' : ValidState G k,
-      st'.W = st.W ∪ (G.neighborFinset ℓ.1 \ st.W) ∧
-      st'.W.card = st.W.card + (G.neighborFinset ℓ.1 \ st.W).card ∧
+      st'.W = st.W ∪ (G.neighborFinset ℓ.val \ st.W) ∧
+      st'.W.card = st.W.card + (G.neighborFinset ℓ.val \ st.W).card ∧
       potential k st'.T = potential k st.T := by
   have hW3 := st.hcard
   obtain ⟨s₀, hℓ⟩ := Set.ncard_eq_one.mp hℓ1
@@ -568,7 +578,7 @@ private lemma phase1Step {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [D
   rw [hpot']; unfold potential
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ ℓ), hℓ1]
   simp only [Finset.card_empty, Finset.inter_empty, Nat.add_zero, Nat.sub_zero]
-  have h1 : stemDeficit k (1 + (G.neighborFinset ℓ.1 \ st.W).card) = 0 := by
+  have h1 : stemDeficit k (1 + (G.neighborFinset ℓ.val \ st.W).card) = 0 := by
     simp only [stemDeficit]; split_ifs <;> omega
   have h2 : stemDeficit k 1 = 0 := by simp only [stemDeficit]; split_ifs <;> omega
   rw [h1, h2]
@@ -580,7 +590,7 @@ private lemma saturatePhase1_aux {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fi
         st.W ⊆ st'.W ∧ IsSaturated st' ∧ potential k st'.T = potential k st.T
   | m, st, hm => by
     by_cases hex : ∃ ℓ : ↥(st.W : Set (Fin n)),
-        (st.T.neighborSet ℓ).ncard = 1 ∧ 2 * k - 1 ≤ (G.neighborFinset ℓ.1 \ st.W).card
+        (st.T.neighborSet ℓ).ncard = 1 ∧ 2 * k - 1 ≤ (G.neighborFinset ℓ.val \ st.W).card
     · obtain ⟨ℓ, hℓ1, hNR⟩ := hex
       obtain ⟨st₁, hW₁, hcard₁, hpot₁⟩ := phase1Step hk st hℓ1 hNR
       have hcard_le_n : st₁.W.card ≤ n := by
@@ -614,14 +624,14 @@ private lemma initState_exists {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin 
   let T₀ : SimpleGraph ↥(W₀ : Set (Fin n)) := starGraph c₀
   have hsub₀ : T₀ ≤ G.induce (W₀ : Set (Fin n)) := by
     intro u v ⟨hne, h⟩
-    change G.Adj u.1 v.1
+    change G.Adj u.val v.val
     rcases h with rfl | rfl
-    · have hv_mem : v.1 ∈ insert r₀ (G.neighborFinset r₀) := v.2
-      have hv_ne : v.1 ≠ r₀ := fun h ↦ hne (Subtype.ext h.symm)
-      exact (G.mem_neighborFinset r₀ v.1).mp ((Finset.mem_insert.mp hv_mem).resolve_left hv_ne)
-    · have hu_mem : u.1 ∈ insert r₀ (G.neighborFinset r₀) := u.2
-      have hu_ne : u.1 ≠ r₀ := fun h ↦ hne (Subtype.ext h)
-      exact ((G.mem_neighborFinset r₀ u.1).mp
+    · have hv_mem : v.val ∈ insert r₀ (G.neighborFinset r₀) := v.property
+      have hv_ne : v.val ≠ r₀ := fun h ↦ hne (Subtype.ext h.symm)
+      exact (G.mem_neighborFinset r₀ v.val).mp ((Finset.mem_insert.mp hv_mem).resolve_left hv_ne)
+    · have hu_mem : u.val ∈ insert r₀ (G.neighborFinset r₀) := u.property
+      have hu_ne : u.val ≠ r₀ := fun h ↦ hne (Subtype.ext h)
+      exact ((G.mem_neighborFinset r₀ u.val).mp
         ((Finset.mem_insert.mp hu_mem).resolve_left hu_ne)).symm
   have hsf₀ : T₀.IsStemFreeTree k := by
     refine isStemFreeTree_starGraph c₀ (Or.inr ?_)
@@ -639,7 +649,7 @@ private lemma initState_exists {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin 
     have h1 : (T₀.neighborSet s).ncard = T₀.degree s := by simp
     rw [h1, degree_starGraph_of_ne_center hs]
   have hisol₀ : ∀ s : ↥(W₀ : Set (Fin n)), k + 1 ≤ (T₀.neighborSet s).ncard →
-      G.neighborSet s.1 ⊆ (W₀ : Set (Fin n)) := by
+      G.neighborSet s.val ⊆ (W₀ : Set (Fin n)) := by
     intro s hsk
     by_cases hsc : s = c₀
     · subst hsc
@@ -706,7 +716,7 @@ private lemma walk_exists_boundary_edge {n : ℕ} {G : SimpleGraph (Fin n)} {W :
 private lemma exists_leaf_adj_outside {n k : ℕ} {G : SimpleGraph (Fin n)} (hconn : G.Connected)
     (st : ValidState G k) (hne : st.W ≠ Finset.univ) :
     ∃ ℓ : ↥(st.W : Set (Fin n)), (st.T.neighborSet ℓ).ncard = 1 ∧
-      ∃ x : Fin n, x ∉ st.W ∧ G.Adj ℓ.1 x := by
+      ∃ x : Fin n, x ∉ st.W ∧ G.Adj ℓ.val x := by
   have hW3 := st.hcard
   obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < st.W.card)
   have hex_out : ∃ b : Fin n, b ∉ st.W := by
@@ -733,37 +743,37 @@ private structure StepEdge {n k : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel G
 private lemma finishRound {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [DecidableRel G.Adj]
     {D_R : ℕ} (hDR : 4 * k - 4 ≤ D_R) (st st_mid : ValidState G k)
     {ℓ : ↥(st.W : Set (Fin n))} {x : Fin n}
-    (hx_NR : x ∈ G.neighborFinset ℓ.1 \ st.W)
-    (hr_le : (G.neighborFinset ℓ.1 \ st.W).card ≤ 2 * k - 2)
-    (hW_mid : st_mid.W = st.W ∪ (G.neighborFinset ℓ.1 \ st.W))
+    (hx_NR : x ∈ G.neighborFinset ℓ.val \ st.W)
+    (hr_le : (G.neighborFinset ℓ.val \ st.W).card ≤ 2 * k - 2)
+    (hW_mid : st_mid.W = st.W ∪ (G.neighborFinset ℓ.val \ st.W))
     (hx_leaf : ∀ y : ↥(st_mid.W : Set (Fin n)),
-      y.1 ∈ G.neighborFinset ℓ.1 \ st.W → (st_mid.T.neighborSet y).ncard = 1)
+      y.val ∈ G.neighborFinset ℓ.val \ st.W → (st_mid.T.neighborSet y).ncard = 1)
     (hpot_mid : potential k st_mid.T ≤ potential k st.T + 2 * (k - 1)) :
     ∃ st' : ValidState G k, IsSaturated st' ∧ Nonempty (StepEdge D_R st st') := by
   have hx_notW : x ∉ st.W := (Finset.mem_sdiff.mp hx_NR).2
   have hx_mem_mid : x ∈ st_mid.W := hW_mid ▸ Finset.mem_union_right _ hx_NR
-  have hcard_mid : st_mid.W.card = st.W.card + (G.neighborFinset ℓ.1 \ st.W).card := by
+  have hcard_mid : st_mid.W.card = st.W.card + (G.neighborFinset ℓ.val \ st.W).card := by
     rw [hW_mid, Finset.card_union_of_disjoint Finset.disjoint_sdiff]
   let x_v : ↥(st_mid.W : Set (Fin n)) := ⟨x, hx_mem_mid⟩
   have hx_v_leaf : (st_mid.T.neighborSet x_v).ncard = 1 := hx_leaf x_v hx_NR
   have hsdiff_bound :
       (G.neighborFinset x \ st.W).card ≤
-        (G.neighborFinset x \ st_mid.W).card + ((G.neighborFinset ℓ.1 \ st.W).erase x).card := by
+        (G.neighborFinset x \ st_mid.W).card + ((G.neighborFinset ℓ.val \ st.W).erase x).card := by
     have hsub_u : G.neighborFinset x \ st.W ⊆
-        (G.neighborFinset x \ st_mid.W) ∪ ((G.neighborFinset ℓ.1 \ st.W).erase x) := by
+        (G.neighborFinset x \ st_mid.W) ∪ ((G.neighborFinset ℓ.val \ st.W).erase x) := by
       intro z hz
       obtain ⟨hz_adj, hz_notW⟩ := Finset.mem_sdiff.mp hz
       by_cases hz_mid : z ∈ st_mid.W
       · rw [hW_mid] at hz_mid
-        have hz_NR : z ∈ G.neighborFinset ℓ.1 \ st.W :=
+        have hz_NR : z ∈ G.neighborFinset ℓ.val \ st.W :=
           (Finset.mem_union.mp hz_mid).resolve_left hz_notW
         have hzx : z ≠ x := fun h ↦ G.notMem_neighborFinset_self x (h ▸ hz_adj)
         exact Finset.mem_union_right _ (Finset.mem_erase.mpr ⟨hzx, hz_NR⟩)
       · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨hz_adj, hz_mid⟩)
     exact (Finset.card_le_card hsub_u).trans (Finset.card_union_le _ _)
-  have herase_card : ((G.neighborFinset ℓ.1 \ st.W).erase x).card =
-      (G.neighborFinset ℓ.1 \ st.W).card - 1 := Finset.card_erase_of_mem hx_NR
-  have hr_pos : 1 ≤ (G.neighborFinset ℓ.1 \ st.W).card := Finset.card_pos.mpr ⟨x, hx_NR⟩
+  have herase_card : ((G.neighborFinset ℓ.val \ st.W).erase x).card =
+      (G.neighborFinset ℓ.val \ st.W).card - 1 := Finset.card_erase_of_mem hx_NR
+  have hr_pos : 1 ≤ (G.neighborFinset ℓ.val \ st.W).card := Finset.card_pos.mpr ⟨x, hx_NR⟩
   by_cases hprom : 2 * k - 1 ≤ (G.neighborFinset x \ st_mid.W).card
   · obtain ⟨st₂, hW₂, hcard₂, hpot₂⟩ := phase1Step hk st_mid hx_v_leaf hprom
     change st₂.W.card = st_mid.W.card + (G.neighborFinset x \ st_mid.W).card at hcard₂
@@ -788,16 +798,16 @@ private lemma stepOrStuck {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [
   have hW3 := st.hcard
   obtain ⟨ℓ, hℓ1, x, hx_notW, hadj_x⟩ := exists_leaf_adj_outside hconn st hne
   obtain ⟨s₀, hℓ⟩ := Set.ncard_eq_one.mp hℓ1
-  set N_R := G.neighborFinset ℓ.1 \ st.W
+  set N_R := G.neighborFinset ℓ.val \ st.W
   set r := N_R.card
-  have hr_def : (G.neighborFinset ℓ.1 \ st.W).card = r := rfl
-  have hx_NR : x ∈ N_R := Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset ℓ.1 x).mpr hadj_x, hx_notW⟩
+  have hr_def : (G.neighborFinset ℓ.val \ st.W).card = r := rfl
+  have hx_NR : x ∈ N_R := Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset ℓ.val x).mpr hadj_x, hx_notW⟩
   have hr_pos : 1 ≤ r := Finset.card_pos.mpr ⟨x, hx_NR⟩
   have hr_le : r ≤ 2 * k - 2 := hsat ℓ hℓ1
   let S : Finset ↥(st.W : Set (Fin n)) :=
     Finset.univ.filter fun s ↦ k + 1 ≤ (st.T.neighborSet s).ncard
   let A : ↥(st.W : Set (Fin n)) → Finset ↥(st.W : Set (Fin n)) :=
-    fun s ↦ (cStar st.hsf.1 s₀ ℓ s).filter fun u ↦ G.Adj ℓ.1 u.1
+    fun s ↦ (cStar st.hsf.1 s₀ ℓ s).filter fun u ↦ G.Adj ℓ.val u.val
   by_cases hMoveA : ∃ s ∈ S, cStar st.hsf.1 s₀ ℓ s ⊆ A s
   · -- Move A
     obtain ⟨s, hsS, hsA⟩ := hMoveA
@@ -806,7 +816,7 @@ private lemma stepOrStuck {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [
     set Z := cStar st.hsf.1 s₀ ℓ s
     have hZ_card : (st.T.neighborSet s).ncard = Z.card + 1 :=
       ncard_neighborSet_eq_card_cStar_add_one st.hsf.1 hℓ s
-    have hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.1 u.1 := fun u hu ↦ by
+    have hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.val u.val := fun u hu ↦ by
       obtain ⟨huC, hadj⟩ := Finset.mem_filter.mp (hsA hu)
       obtain ⟨hus, _, huℓ⟩ := mem_cStar_iff.mp huC; exact ⟨hus, huℓ, hadj⟩
     have hold_deg : ∀ v : ↥(st.W : Set (Fin n)), v ≠ ℓ →
@@ -867,7 +877,7 @@ private lemma stepOrStuck {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [
           · exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hk1⟩) hv
         have hc0 := ncard_neighborSet_eq_card_cStar_add_one st.hsf.1 hℓ v
         simp [Finset.card_eq_zero.mp (by omega : (cStar st.hsf.1 s₀ ℓ v).card = 0)]
-      have hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.1 u.1 := fun u hu ↦ by
+      have hZ : ∀ u ∈ Z, u ≠ s₀ ∧ u ≠ ℓ ∧ G.Adj ℓ.val u.val := fun u hu ↦ by
         obtain ⟨s, hs, huZ⟩ := Finset.mem_biUnion.mp hu
         obtain ⟨huC, hadj⟩ := Finset.mem_filter.mp ((hZf_mem s hs).1 huZ)
         obtain ⟨hus, _, huℓ⟩ := mem_cStar_iff.mp huC; exact ⟨hus, huℓ, hadj⟩
@@ -919,18 +929,19 @@ private lemma stepOrStuck {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [
         fun s₁ _ s₂ _ hne ↦
           (disjoint_cStar st.hsf.1 s₀ ℓ hne).mono (Finset.filter_subset _ _)
             (Finset.filter_subset _ _)
-      have hdeg_split : G.degree ℓ.1 = r + 1 + ∑ s ∈ S, (A s).card := by
+      have hdeg_split : G.degree ℓ.val = r + 1 + ∑ s ∈ S, (A s).card := by
         rw [← G.card_neighborFinset_eq_degree]
-        have hu_eq : G.neighborFinset ℓ.1 =
-            (G.neighborFinset ℓ.1 \ st.W) ∪ (G.neighborFinset ℓ.1 ∩ st.W) := by
+        have hu_eq : G.neighborFinset ℓ.val =
+            (G.neighborFinset ℓ.val \ st.W) ∪ (G.neighborFinset ℓ.val ∩ st.W) := by
           ext y; simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_inter]; tauto
-        have hdisj_part : Disjoint (G.neighborFinset ℓ.1 \ st.W) (G.neighborFinset ℓ.1 ∩ st.W) :=
+        have hdisj_part : Disjoint (G.neighborFinset ℓ.val \ st.W)
+            (G.neighborFinset ℓ.val ∩ st.W) :=
           Finset.disjoint_left.mpr fun _ h1 h2 ↦
             (Finset.mem_sdiff.mp h1).2 (Finset.mem_inter.mp h2).2
         rw [hu_eq, Finset.card_union_of_disjoint hdisj_part]
-        let inW : Finset ↥(st.W : Set (Fin n)) := Finset.univ.filter fun u ↦ G.Adj ℓ.1 u.1
-        have hinW_card : (G.neighborFinset ℓ.1 ∩ st.W).card = inW.card := by
-          have himg : G.neighborFinset ℓ.1 ∩ st.W =
+        let inW : Finset ↥(st.W : Set (Fin n)) := Finset.univ.filter fun u ↦ G.Adj ℓ.val u.val
+        have hinW_card : (G.neighborFinset ℓ.val ∩ st.W).card = inW.card := by
+          have himg : G.neighborFinset ℓ.val ∩ st.W =
               inW.map ⟨Subtype.val, Subtype.val_injective⟩ := by
             ext y
             simp only [Finset.mem_inter, G.mem_neighborFinset, Finset.mem_map, Finset.mem_filter,
@@ -938,7 +949,7 @@ private lemma stepOrStuck {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [
             exact ⟨fun ⟨hadj, hyW⟩ ↦ ⟨y, hyW, hadj, rfl⟩,
               fun ⟨_, hyW, hadj, heq⟩ ↦ heq ▸ ⟨hadj, hyW⟩⟩
           rw [himg, Finset.card_map]
-        have hs₀_adj : G.Adj ℓ.1 s₀.1 := by
+        have hs₀_adj : G.Adj ℓ.val s₀.val := by
           have : st.T.Adj ℓ s₀ := by
             have : s₀ ∈ st.T.neighborSet ℓ := by simp [hℓ]
             exact this
@@ -950,7 +961,7 @@ private lemma stepOrStuck {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [
           refine ⟨fun hadj ↦ ?_, ?_⟩
           · by_cases hus : u = s₀
             · exact Or.inl hus
-            · have huℓ : u ≠ ℓ := fun h ↦ G.loopless.irrefl ℓ.1 (h ▸ hadj)
+            · have huℓ : u ≠ ℓ := fun h ↦ G.loopless.irrefl ℓ.val (h ▸ hadj)
               let p := st.hsf.1.treeParent s₀ u
               have huC : u ∈ cStar st.hsf.1 s₀ ℓ p :=
                 mem_cStar_iff.mpr ⟨hus, rfl, huℓ⟩
@@ -1001,7 +1012,7 @@ private lemma stepOrStuck {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)} [
         have hnotk : ¬ k + 1 ≤ (st.T.neighborSet v).ncard := fun hk1 ↦
           hvnotS (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hk1⟩)
         simp [stemDeficit, hnotk]
-      have hmin_le : G.minDegree ≤ G.degree ℓ.1 := G.minDegree_le_degree ℓ.1
+      have hmin_le : G.minDegree ≤ G.degree ℓ.val := G.minDegree_le_degree ℓ.val
       omega
 
 private lemma buildTrajectory_aux {n k : ℕ} (hk : 2 ≤ k) {G : SimpleGraph (Fin n)}
@@ -1085,11 +1096,11 @@ private lemma seq_mono {n k B D_R : ℕ} {G : SimpleGraph (Fin n)} [DecidableRel
     (e : ∀ j : Fin B, StepEdge D_R (seq j.castSucc) (seq j.succ)) :
     ∀ ⦃i₁ i₂ : Fin (B + 1)⦄, i₁ ≤ i₂ → (seq i₁).W ⊆ (seq i₂).W := by
   intro i₁ i₂ hle
-  obtain ⟨d, hd⟩ : ∃ d, i₂.1 = i₁.1 + d := ⟨i₂.1 - i₁.1, by omega⟩
+  obtain ⟨d, hd⟩ : ∃ d, i₂.val = i₁.val + d := ⟨i₂.val - i₁.val, by omega⟩
   induction d generalizing i₂ with
   | zero => exact (Fin.ext (by omega) : i₁ = i₂) ▸ Finset.Subset.refl _
   | succ d ih =>
-    let j : Fin B := ⟨i₁.1 + d, by omega⟩
+    let j : Fin B := ⟨i₁.val + d, by omega⟩
     have hj_succ : j.succ = i₂ := Fin.ext (by simp [j, hd, Nat.add_assoc])
     have hj_le : i₁ ≤ j.castSucc := Fin.le_iff_val_le_val.mpr (by simp [j])
     exact (ih hj_le (by simp [j])).trans (hj_succ ▸ (e j).hsub)

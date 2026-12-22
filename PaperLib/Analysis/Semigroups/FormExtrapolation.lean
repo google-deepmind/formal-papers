@@ -20,7 +20,8 @@ import Mathlib.Analysis.Normed.Algebra.Exponential
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.Normed.Operator.Exponential
-import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate
+import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Basic
+import TauCeti.Analysis.PDE.Parabolic.EnergyEstimate.Second
 import TauCeti.Analysis.PDE.Parabolic.Existence
 import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
 import TauCeti.Analysis.Semigroups.Dissipative.Hilbert
@@ -180,7 +181,7 @@ private theorem range_graphSpaceToLpLI (K : H →ₗ.[ℝ] Y) :
   · intro hp
     simp only [Set.mem_preimage, SetLike.mem_coe, WithLp.prodContinuousLinearEquiv_apply] at hp
     obtain ⟨x, hx1, hx2⟩ := K.mem_graph_iff.mp hp
-    exact ⟨⟨x.1, x.2⟩, WithLp.ofLp_injective 2 (Prod.ext hx1 hx2)⟩
+    exact ⟨⟨x.val, x.property⟩, WithLp.ofLp_injective 2 (Prod.ext hx1 hx2)⟩
 
 /-- If `H` and `Y` are separable, then `GraphSpace K` is separable. -/
 instance instSeparableSpaceGraphSpace [SeparableSpace H] [SeparableSpace Y] (K : H →ₗ.[ℝ] Y) :
@@ -346,19 +347,21 @@ private def formOperatorDomain (K : H →ₗ.[ℝ] Y) : Submodule ℝ H where
 
 private def formOperatorAux (K : H →ₗ.[ℝ] Y) (hd : Dense (K.domain : Set H)) :
     formOperatorDomain K →ₗ[ℝ] H where
-  toFun x := x.2.choose_spec.choose
+  toFun x := x.property.choose_spec.choose
   map_add' x₁ x₂ := hd.eq_of_inner_left ℝ fun y hy ↦ by
-    rw [← (x₁ + x₂).2.choose_spec.choose_spec ⟨y, hy⟩,
-      show K ⟨((x₁ + x₂ : formOperatorDomain K) : H), (x₁ + x₂).2.choose⟩ =
-        K ⟨(x₁ : H), x₁.2.choose⟩ + K ⟨(x₂ : H), x₂.2.choose⟩ from
-          K.toFun.map_add ⟨(x₁ : H), x₁.2.choose⟩ ⟨(x₂ : H), x₂.2.choose⟩, inner_add_left,
-      x₁.2.choose_spec.choose_spec ⟨y, hy⟩, x₂.2.choose_spec.choose_spec ⟨y, hy⟩, inner_add_left]
+    rw [← (x₁ + x₂).property.choose_spec.choose_spec ⟨y, hy⟩,
+      show K ⟨((x₁ + x₂ : formOperatorDomain K) : H), (x₁ + x₂).property.choose⟩ =
+        K ⟨(x₁ : H), x₁.property.choose⟩ + K ⟨(x₂ : H), x₂.property.choose⟩ from
+          K.toFun.map_add ⟨(x₁ : H), x₁.property.choose⟩ ⟨(x₂ : H), x₂.property.choose⟩,
+            inner_add_left,
+      x₁.property.choose_spec.choose_spec ⟨y, hy⟩, x₂.property.choose_spec.choose_spec ⟨y, hy⟩,
+        inner_add_left]
   map_smul' c x := hd.eq_of_inner_left ℝ fun y hy ↦ by
     simp only [RingHom.id_apply]
-    rw [← (c • x).2.choose_spec.choose_spec ⟨y, hy⟩,
-      show K ⟨((c • x : formOperatorDomain K) : H), (c • x).2.choose⟩ =
-        c • K ⟨(x : H), x.2.choose⟩ from K.toFun.map_smul c ⟨(x : H), x.2.choose⟩,
-      real_inner_smul_left, x.2.choose_spec.choose_spec ⟨y, hy⟩, real_inner_smul_left]
+    rw [← (c • x).property.choose_spec.choose_spec ⟨y, hy⟩,
+      show K ⟨((c • x : formOperatorDomain K) : H), (c • x).property.choose⟩ =
+        c • K ⟨(x : H), x.property.choose⟩ from K.toFun.map_smul c ⟨(x : H), x.property.choose⟩,
+      real_inner_smul_left, x.property.choose_spec.choose_spec ⟨y, hy⟩, real_inner_smul_left]
 
 /-- The unbounded operator `G : H →ₗ.[ℝ] H` associated with `a(u, v) = ⟪K u, K v⟫_Y`:
 `x ∈ dom(G)` iff `x ∈ dom(K)` and there exists `F ∈ H` with `⟪K x, K y⟫_Y = ⟪F, y⟫_H` for all
@@ -380,17 +383,17 @@ theorem formOperator_domain_le (K : H →ₗ.[ℝ] Y) : K.formOperator.domain �
 /-- Form identity for `formOperator K` when `K` is densely defined. -/
 theorem inner_formOperator {K : H →ₗ.[ℝ] Y} (hd : Dense (K.domain : Set H))
     (x : K.formOperator.domain) (y : K.domain) :
-    ⟪K.formOperator x, (y : H)⟫_ℝ = ⟪K ⟨x, K.formOperator_domain_le x.2⟩, K y⟫_ℝ := by
+    ⟪K.formOperator x, (y : H)⟫_ℝ = ⟪K ⟨x, K.formOperator_domain_le x.property⟩, K y⟫_ℝ := by
   classical
   rw [show K.formOperator x = formOperatorAux K hd x by
     change (if hd : Dense (K.domain : Set H) then formOperatorAux K hd else 0) x = _
     simp only [hd, dite_true]]
-  exact (x.2.choose_spec.choose_spec y).symm
+  exact (x.property.choose_spec.choose_spec y).symm
 
 /-- Uniqueness characterization of `K.formOperator x` via its form identity. -/
 theorem formOperator_apply_eq {K : H →ₗ.[ℝ] Y} (hd : Dense (K.domain : Set H))
     (x : K.formOperator.domain) {F : H}
-    (hF : ∀ y : K.domain, ⟪K ⟨x, K.formOperator_domain_le x.2⟩, K y⟫_ℝ = ⟪F, (y : H)⟫_ℝ) :
+    (hF : ∀ y : K.domain, ⟪K ⟨x, K.formOperator_domain_le x.property⟩, K y⟫_ℝ = ⟪F, (y : H)⟫_ℝ) :
     K.formOperator x = F :=
   hd.eq_of_inner_left ℝ fun y hy ↦ (inner_formOperator hd x ⟨y, hy⟩).trans (hF ⟨y, hy⟩)
 
@@ -416,7 +419,8 @@ theorem isSelfAdjoint_formOperator [CompleteSpace H] [CompleteSpace Y]
 /-- The form operator `formOperator K` is nonnegative on its domain. -/
 theorem isNonnegative_formOperator (K : H →ₗ.[ℝ] Y) (hd : Dense (K.domain : Set H))
     (x : K.formOperator.domain) : 0 ≤ ⟪K.formOperator x, (x : H)⟫_ℝ := by
-  rw [inner_formOperator hd x ⟨(x : H), K.formOperator_domain_le x.2⟩]; exact real_inner_self_nonneg
+  rw [inner_formOperator hd x ⟨(x : H),
+    K.formOperator_domain_le x.property⟩]; exact real_inner_self_nonneg
 
 private theorem norm_sq_graphSpace_of_mem_adjointComp [CompleteSpace H] (K : H →ₗ.[ℝ] Y)
     (hd : Dense (K.domain : Set H)) (u : GraphSpace K) (hu : u.val ∈ K.adjointComp.domain) :
@@ -517,7 +521,7 @@ private theorem adjointComp_apply_comm (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
 private theorem resolvent_neg_adjointComp_symmetric (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     (hd : Dense (K.domain : Set H)) {lam : ℝ} (hlam : 0 < lam) (u v : H) :
     ⟪(-K.adjointComp).resolvent lam u, v⟫_ℝ = ⟪u, (-K.adjointComp).resolvent lam v⟫_ℝ := by
-  have hres := (K.isMDissipative_neg_adjointComp hK hd).mem_resolventSet hlam
+  have hres := (K.isMDissipative_neg_adjointComp hK hd).mem_continuousResolventSet hlam
   let x : (-K.adjointComp).domain := ⟨_, LinearPMap.resolvent_mem_domain hres u⟩
   let y : (-K.adjointComp).domain := ⟨_, LinearPMap.resolvent_mem_domain hres v⟩
   have hu : lam • (x : H) + K.adjointComp x = u := by
@@ -526,8 +530,9 @@ private theorem resolvent_neg_adjointComp_symmetric (K : H →ₗ.[ℝ] Y) (hK :
     simpa [LinearPMap.neg_apply, sub_neg_eq_add] using LinearPMap.smul_sub_apply_resolvent hres v
   have hsym : ⟪(x : H), K.adjointComp y⟫_ℝ = ⟪K.adjointComp x, (y : H)⟫_ℝ := by
     rw [real_inner_comm (K.adjointComp y) (x : H),
-      inner_adjointComp hd y (K.adjointComp_domain_le x.2),
-      real_inner_comm (K ⟨(x : H), _⟩), ← inner_adjointComp hd x (K.adjointComp_domain_le y.2)]
+      inner_adjointComp hd y (K.adjointComp_domain_le x.property),
+      real_inner_comm (K ⟨(x : H), _⟩),
+      ← inner_adjointComp hd x (K.adjointComp_domain_le y.property)]
   calc ⟪(-K.adjointComp).resolvent lam u, v⟫_ℝ
       = ⟪(x : H), lam • (y : H) + K.adjointComp y⟫_ℝ := by rw [hv]
     _ = lam * ⟪(x : H), (y : H)⟫_ℝ + ⟪K.adjointComp x, (y : H)⟫_ℝ := by
@@ -587,8 +592,10 @@ private theorem dense_graphDomainPowTwo (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
       Submodule.eq_bot_iff]
     intro z hz
     obtain ⟨y, hy⟩ := K.surjective_add_adjointComp hK hd z.val
-    have hperp : ⟪(⟨(y : H), K.adjointComp_domain_le y.2⟩ : GraphSpace K), z⟫_ℝ = 0 := hz _ y.2
-    rw [show ⟪(⟨(y : H), K.adjointComp_domain_le y.2⟩ : GraphSpace K), z⟫_ℝ = ⟪z.val, z.val⟫_ℝ by
+    have hperp : ⟪(⟨(y : H), K.adjointComp_domain_le y.property⟩ : GraphSpace K), z⟫_ℝ = 0 :=
+      hz _ y.property
+    rw [show ⟪(⟨(y : H), K.adjointComp_domain_le y.property⟩ : GraphSpace K), z⟫_ℝ =
+      ⟪z.val, z.val⟫_ℝ by
       simp only [inner_graphSpace, graphInclL_apply, graphEvalL_apply]
       rw [← inner_adjointComp hd y z.mem, ← inner_add_left]
       exact congrArg (fun w ↦ ⟪w, z.val⟫_ℝ) hy] at hperp
@@ -603,13 +610,14 @@ private theorem dense_graphDomainPowTwo (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     have hyA : y.val ∈ A.domain := hy
     let seq : ℝ → GraphSpace K := fun lam ↦
       if h : 0 < lam then ⟨lam • A.resolvent lam y.val, K.adjointComp_domain_le
-        (Submodule.smul_mem _ lam (LinearPMap.resolvent_mem_domain (hm.mem_resolventSet h) y.val))⟩
+        (Submodule.smul_mem _ lam
+          (LinearPMap.resolvent_mem_domain (hm.mem_continuousResolventSet h) y.val))⟩
       else 0
     have hseq_mem : ∀ᶠ lam : ℝ in atTop, seq lam ∈ (graphDomainPowTwo K : Set (GraphSpace K)) := by
       filter_upwards [eventually_gt_atTop (0 : ℝ)] with lam hlam
       simp only [seq, hlam, dite_true, SetLike.mem_coe, mem_graphDomainPowTwo]
       exact Submodule.smul_mem _ lam
-        (TauCeti.resolvent_mem_domainPow_succ (hm.mem_resolventSet hlam)
+        (TauCeti.resolvent_mem_domainPow_succ (hm.mem_continuousResolventSet hlam)
           (by rwa [LinearPMap.domainPow_one]))
     have hlim₁ : Tendsto (fun lam : ℝ ↦ lam • A.resolvent lam y.val - y.val) atTop (𝓝 0) := by
       simpa only [sub_self] using
@@ -622,7 +630,7 @@ private theorem dense_graphDomainPowTwo (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
       refine squeeze_zero' (Eventually.of_forall fun _ ↦ sq_nonneg _) ?_
         (by simpa using (hlim₁.norm.pow 2).add (hlim₂.norm.mul hlim₁.norm))
       filter_upwards [eventually_gt_atTop (0 : ℝ)] with lam hlam
-      have hres := hm.mem_resolventSet hlam
+      have hres := hm.mem_continuousResolventSet hlam
       have hseq_val : (seq lam - y).val = lam • A.resolvent lam y.val - y.val := by simp [seq, hlam]
       have hmem_G : (seq lam - y).val ∈ K.adjointComp.domain := by
         rw [hseq_val]
@@ -711,38 +719,38 @@ private theorem norm_eval_negAdjointCompSemigroup_le (K : H →ₗ.[ℝ] Y) (hK 
 
 private theorem formHalf_powTwo_mem (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     (hd : Dense (K.domain : Set H)) (t : ℝ≥0) (u : graphDomainPowTwo K) :
-    (K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup.realOperator t u.1.val ∈
+    (K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup.realOperator t u.val.val ∈
       (-K.adjointComp).domainPow 2 := by
   let S := (K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup
   have h := S.realOperator_mem_domainPow (t := (t : ℝ))
-    (by rw [K.negAdjointCompSemigroup_generator hK hd]; exact mem_graphDomainPowTwo.mp u.2)
+    (by rw [K.negAdjointCompSemigroup_generator hK hd]; exact mem_graphDomainPowTwo.mp u.property)
   rwa [K.negAdjointCompSemigroup_generator hK hd] at h
 
 private theorem formHalf_powTwo_norm_le (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     (hd : Dense (K.domain : Set H)) (t : ℝ≥0) (u : graphDomainPowTwo K) :
-    ‖(⟨(K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup.realOperator t u.1.val,
+    ‖(⟨(K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup.realOperator t u.val.val,
         K.adjointComp_domain_le ((-K.adjointComp).domainPow_succ_le_domain 1
-          (K.formHalf_powTwo_mem hK hd t u))⟩ : GraphSpace K)‖ ≤ ‖u.1‖ := by
+          (K.formHalf_powTwo_mem hK hd t u))⟩ : GraphSpace K)‖ ≤ ‖u.val‖ := by
   let S := (K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup
-  refine le_of_sq_le_sq ?_ (norm_nonneg u.1)
+  refine le_of_sq_le_sq ?_ (norm_nonneg u.val)
   rw [norm_sq_graphSpace, norm_sq_graphSpace, graphInclL_apply, graphInclL_apply,
     graphEvalL_apply, graphEvalL_apply]
-  have h1 : ‖S.realOperator t u.1.val‖ ^ 2 ≤ ‖u.1.val‖ ^ 2 := by
+  have h1 : ‖S.realOperator t u.val.val‖ ^ 2 ≤ ‖u.val.val‖ ^ 2 := by
     refine pow_le_pow_left₀ (norm_nonneg _) (((S.realOperator t).le_opNorm _).trans ?_) 2
     simpa only [one_mul] using mul_le_mul_of_nonneg_right
       ((K.negAdjointCompSemigroup hK hd).contracting_real t) (norm_nonneg _)
   exact add_le_add h1 (K.norm_eval_negAdjointCompSemigroup_le hK hd
-    (mem_graphDomainPowTwo.mp u.2) t.coe_nonneg _)
+    (mem_graphDomainPowTwo.mp u.property) t.coe_nonneg _)
 
 private def formHalfOnPowTwo (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     (hd : Dense (K.domain : Set H)) (t : ℝ≥0) : graphDomainPowTwo K →L[ℝ] GraphSpace K :=
   let S := (K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup
   LinearMap.mkContinuous
-    { toFun u := ⟨S.realOperator t u.1.val,
+    { toFun u := ⟨S.realOperator t u.val.val,
         K.adjointComp_domain_le ((-K.adjointComp).domainPow_succ_le_domain 1
           (K.formHalf_powTwo_mem hK hd t u))⟩
-      map_add' u v := GraphSpace.ext ((S.realOperator t).map_add u.1.val v.1.val)
-      map_smul' c u := GraphSpace.ext ((S.realOperator t).map_smul c u.1.val) }
+      map_add' u v := GraphSpace.ext ((S.realOperator t).map_add u.val.val v.val.val)
+      map_smul' c u := GraphSpace.ext ((S.realOperator t).map_smul c u.val.val) }
     1 fun u ↦ by
       dsimp only [LinearMap.coe_mk, AddHom.coe_mk]; rw [one_mul]
       exact K.formHalf_powTwo_norm_le hK hd t u
@@ -754,10 +762,10 @@ private def formHalfCLM (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
 
 private theorem formHalfCLM_apply_of_mem (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     (hd : Dense (K.domain : Set H)) (t : ℝ≥0) (u : graphDomainPowTwo K) :
-    K.formHalfCLM hK hd t u.1 = K.formHalfOnPowTwo hK hd t u := by
+    K.formHalfCLM hK hd t u.val = K.formHalfOnPowTwo hK hd t u := by
   let _ : CompleteSpace (GraphSpace K) := K.completeSpace_graphSpace hK
-  exact ContinuousLinearMap.extend_eq _ (K.dense_graphDomainPowTwo hK hd).denseRange_val
-    isUniformEmbedding_subtype_val.isUniformInducing u
+  exact ContinuousLinearMap.extend_eq _ (K.dense_graphDomainPowTwo hK hd).denseRange_subtypeVal
+    isUniformEmbedding_subtypeVal.isUniformInducing u
 
 private theorem norm_formHalfCLM_le (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     (hd : Dense (K.domain : Set H)) (t : ℝ≥0) : ‖K.formHalfCLM hK hd t‖ ≤ 1 :=
@@ -900,27 +908,27 @@ generator domain of `negAdjointCompSemigroup` (i.e. `dom(K†K)`), intertwining 
 theorem formHalfSemigroup_domain_intertwine (K : H →ₗ.[ℝ] Y) (hK : K.IsClosed)
     (hd : Dense (K.domain : Set H))
     (u : (K.formHalfSemigroup hK hd).toStronglyContinuousSemigroup.generator.domain) :
-    ∃ hmem : K.graphInclL u.1 ∈ (-K.adjointComp).domain,
+    ∃ hmem : K.graphInclL u.val ∈ (-K.adjointComp).domain,
       K.graphInclL ((K.formHalfSemigroup hK hd).toStronglyContinuousSemigroup.generator u) =
-        (-K.adjointComp) ⟨K.graphInclL u.1, hmem⟩ := by
+        (-K.adjointComp) ⟨K.graphInclL u.val, hmem⟩ := by
   let S := (K.negAdjointCompSemigroup hK hd).toStronglyContinuousSemigroup
   let S₁ := (K.formHalfSemigroup hK hd).toStronglyContinuousSemigroup
   have hgen := K.negAdjointCompSemigroup_generator hK hd
-  have huD : u.1 ∈ S₁.domain := by rw [← S₁.generator_domain]; exact u.2
+  have huD : u.val ∈ S₁.domain := by rw [← S₁.generator_domain]; exact u.property
   have htend : Tendsto
-      (fun t : ℝ ↦ (1 / t) • (S.realOperator t (K.graphInclL u.1) - K.graphInclL u.1))
+      (fun t : ℝ ↦ (1 / t) • (S.realOperator t (K.graphInclL u.val) - K.graphInclL u.val))
       (𝓝[>] 0) (𝓝 (K.graphInclL (S₁.generator u))) := by
-    refine ((K.graphInclL.continuous.tendsto _).comp (S₁.generator_tendsto ⟨u.1, huD⟩)).congr
+    refine ((K.graphInclL.continuous.tendsto _).comp (S₁.generator_tendsto ⟨u.val, huD⟩)).congr
       fun t ↦ ?_
     rw [Function.comp_apply, K.graphInclL.map_smul, K.graphInclL.map_sub,
-      K.formHalfSemigroup_realOperator_intertwine hK hd t u.1]
-  have hmemS : K.graphInclL u.1 ∈ S.domain := (S.mem_domain_iff_tendsto _).mpr ⟨_, htend⟩
-  have hmem : K.graphInclL u.1 ∈ (-K.adjointComp).domain := by
+      K.formHalfSemigroup_realOperator_intertwine hK hd t u.val]
+  have hmemS : K.graphInclL u.val ∈ S.domain := (S.mem_domain_iff_tendsto _).mpr ⟨_, htend⟩
+  have hmem : K.graphInclL u.val ∈ (-K.adjointComp).domain := by
     rwa [← S.generator_domain, hgen] at hmemS
   refine ⟨hmem, ?_⟩
   have heq := (S.generator_eq_of_tendsto hmemS htend).symm
   rw [K.generator_negAdjointComp_apply hK hd _ hmem] at heq
-  exact heq.trans (LinearPMap.neg_apply K.adjointComp ⟨K.graphInclL u.1, hmem⟩).symm
+  exact heq.trans (LinearPMap.neg_apply K.adjointComp ⟨K.graphInclL u.val, hmem⟩).symm
 
 /-! ### Extrapolated Semigroup `T_{-1/2}` on `StrongDual ℝ (GraphSpace K)` -/
 
@@ -1016,7 +1024,7 @@ theorem formExtrapolatedSemigroup_generator_gelfandDual (K : H →ₗ.[ℝ] Y) (
     rw [← InnerProductSpace.toDual_apply_apply, e.apply_symm_apply,
       ContinuousLinearMap.gelfandDual_apply]
   have hw_form : ∀ y : K.domain, ⟪K ⟨w.val, w.mem⟩, K y⟫_ℝ = ⟪u.val - w.val, (y : H)⟫_ℝ := by
-    intro y; have h := hw_inner ⟨y.1, y.2⟩
+    intro y; have h := hw_inner ⟨y.val, y.property⟩
     simp only [inner_graphSpace, graphInclL_apply, graphEvalL_apply] at h
     rw [inner_sub_left]; linarith
   have hw_dom : w.val ∈ K.formOperator.domain := ⟨w.mem, u.val - w.val, hw_form⟩
@@ -1030,13 +1038,13 @@ theorem formExtrapolatedSemigroup_generator_gelfandDual (K : H →ₗ.[ℝ] Y) (
   obtain ⟨x, hx⟩ := (K.formHalfSemigroup hK hd).isMDissipative_generator.smul_sub_surjective
     (lambda := 1) one_pos u
   obtain ⟨hx_dom, hx_inter⟩ := K.formHalfSemigroup_domain_intertwine hK hd x
-  have hx_eq : (1 : ℝ) • x.1.val - (-K.adjointComp) ⟨x.1.val, hx_dom⟩ = u.val := by
+  have hx_eq : (1 : ℝ) • x.val.val - (-K.adjointComp) ⟨x.val.val, hx_dom⟩ = u.val := by
     have h := congrArg K.graphInclL hx; dsimp only at h
     rwa [K.graphInclL.map_sub, K.graphInclL.map_smul, hx_inter] at h
-  have hxw : x.1 = w := GraphSpace.ext (congrArg Subtype.val
+  have hxw : x.val = w := GraphSpace.ext (congrArg Subtype.val
     ((K.isMDissipative_neg_adjointComp hK hd).isDissipative.smul_sub_injective (lambda := 1)
-      one_pos (a₁ := ⟨x.1.val, hx_dom⟩) (a₂ := ⟨w.val, hw_G⟩) (hx_eq.trans hw_eq.symm)))
-  have hw_S₁ : w ∈ S₁.domain := by rw [← hxw, ← S₁.generator_domain]; exact x.2
+      one_pos (a₁ := ⟨x.val.val, hx_dom⟩) (a₂ := ⟨w.val, hw_G⟩) (hx_eq.trans hw_eq.symm)))
+  have hw_S₁ : w ∈ S₁.domain := by rw [← hxw, ← S₁.generator_domain]; exact x.property
   have hw_gen : S₁.generator ⟨w, by rw [S₁.generator_domain]; exact hw_S₁⟩ = w - u := by
     rw [show S₁.generator ⟨w, by rw [S₁.generator_domain]; exact hw_S₁⟩ = S₁.generator x from
       congrArg S₁.generator (Subtype.ext hxw.symm), ← hxw]

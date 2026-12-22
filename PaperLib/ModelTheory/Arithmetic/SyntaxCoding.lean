@@ -958,7 +958,7 @@ theorem substVarFormulaCode_encodeBoundedFormula_substLast {k : ℕ}
     (φ : Language.arithmetic.BoundedFormula Empty (k + 1))
     (t : Language.arithmetic.Term (Empty ⊕ Fin k)) :
     substVarFormulaCode k (encodeTerm t) (encodeBoundedFormula φ) =
-      encodeBoundedFormula (substLast φ t) := by
+      encodeBoundedFormula (PaperLib.FirstOrder.Language.BoundedFormula.substLast φ t) := by
   rw [substVarFormulaCode_encodeBoundedFormula_aux φ k (Nat.lt_succ_self k) t,
     substLast_def, substBound_eq_paperLib]
   congr 2; funext i

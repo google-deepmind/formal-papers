@@ -236,16 +236,16 @@ theorem toGraph_restrict_reachable_iff (F : Set Γ.Edge) (u v : Γ.V) :
     | @cons a b _ _ h _ ih =>
       obtain ⟨e, heq⟩ := Γ.exists_hom_of_toGraph_isLink h.2
       obtain ⟨p⟩ := ih
-      have heF : e.1 ∈ Γ.edgePreimageDarts F := by rw [mem_edgePreimageDarts_iff, heq]; exact h.1
+      have heF : e.val ∈ Γ.edgePreimageDarts F := by rw [mem_edgePreimageDarts_iff, heq]; exact h.1
       let e' : @Quiver.Hom (Γ.restrictEdges F).V (Γ.restrictEdges F).toQuiver a b :=
-        ⟨⟨e.1, heF⟩, e.2⟩
+        ⟨⟨e.val, heF⟩, e.property⟩
       exact ⟨e'.toPath.comp p⟩
   · rintro ⟨p⟩; induction p with
     | nil => exact ⟨.nil⟩
     | @cons b c _ e ih =>
       obtain ⟨w⟩ := ih
-      have hlink : (Γ.toGraph.restrict F).IsLink (Γ.edge e.1.1) b c :=
-        ⟨e.1.2, Γ.toGraph_isLink_edge ⟨e.1.1, e.2⟩⟩
+      have hlink : (Γ.toGraph.restrict F).IsLink (Γ.edge e.val.val) b c :=
+        ⟨e.val.property, Γ.toGraph_isLink_edge ⟨e.val.val, e.property⟩⟩
       exact ⟨w.append hlink.toWalk⟩
 
 /-- Any dart in `Γ.edgePreimageDarts F` has its source in a connected component `C` of
@@ -253,7 +253,7 @@ theorem toGraph_restrict_reachable_iff (F : Set Γ.Edge) (u v : Γ.V) :
 theorem src_mem_iff_tgt_mem_of_mem_edgePreimageDarts {F : Set Γ.Edge}
     (C : (Γ.toGraph.restrict F).ConnectedComponent) {e : Γ.E}
     (he : e ∈ Γ.edgePreimageDarts F) :
-    Γ.src e ∈ V(C.1) ↔ Γ.tgt e ∈ V(C.1) := by
+    Γ.src e ∈ V(C.val) ↔ Γ.tgt e ∈ V(C.val) := by
   have hlink : (Γ.toGraph.restrict F).IsLink (Γ.edge e) (Γ.src e) (Γ.tgt e) :=
     ⟨he, Γ.toGraph_isLink_edge_src_tgt e⟩
   exact ⟨fun hs ↦ C.property.isClosedSubgraph.mem_vertexSet_of_reachable hs hlink.reachable,
@@ -288,20 +288,20 @@ theorem IsGainAssignment.isBalancedOn_iff_exists_potential {G : Type w} [Group G
 `{e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.1)}` form a `ψ`-balanced set. -/
 def IsBalancedComponent {G : Type w} [Monoid G] (ψ : Γ.E → G) (F : Set Γ.Edge)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) : Prop :=
-  Γ.IsBalancedOn ψ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.1)}
+  Γ.IsBalancedOn ψ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.val)}
 
 /-- Definitional unfolding of `TauCeti.SerreGraph.IsBalancedComponent`. -/
 theorem isBalancedComponent_def {G : Type w} [Monoid G] (ψ : Γ.E → G) (F : Set Γ.Edge)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) :
     Γ.IsBalancedComponent ψ F C =
-      Γ.IsBalancedOn ψ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.1)} := rfl
+      Γ.IsBalancedOn ψ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.val)} := rfl
 
 /-- Logical characterization of `TauCeti.SerreGraph.IsBalancedComponent`. -/
 @[grind =]
 theorem isBalancedComponent_iff {G : Type w} [Monoid G] (ψ : Γ.E → G) (F : Set Γ.Edge)
     (C : (Γ.toGraph.restrict F).ConnectedComponent) :
     Γ.IsBalancedComponent ψ F C ↔
-      Γ.IsBalancedOn ψ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.1)} := Iff.rfl
+      Γ.IsBalancedOn ψ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.val)} := Iff.rfl
 
 /-- Vertex-potential switching preserves whether a connected component is balanced. -/
 @[simp, grind =]
@@ -314,10 +314,10 @@ theorem isBalancedComponent_switchGain_iff {G : Type w} [Group G] (ψ : Γ.E →
 of `Γ.toGraph.restrict F` coincides with the induced darts `{e ∈ F̃ | Γ.src e ∈ V(C.1)}`. -/
 theorem edgePreimageDarts_edgeSet_component {F : Set Γ.Edge}
     (C : (Γ.toGraph.restrict F).ConnectedComponent) :
-    Γ.edgePreimageDarts E(C.1) = {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.1)} := by
+    Γ.edgePreimageDarts E(C.val) = {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.val)} := by
   ext e; simp only [mem_edgePreimageDarts_iff, mem_ofPred_eq]
   refine ⟨fun heC ↦ ?_, fun ⟨heF, hsC⟩ ↦ ?_⟩
-  · obtain ⟨x, y, hxy⟩ := C.1.exists_isLink_of_mem_edgeSet heC
+  · obtain ⟨x, y, hxy⟩ := C.val.exists_isLink_of_mem_edgeSet heC
     have hxyR := hxy.mono C.property.le
     exact ⟨hxyR.1, ((Γ.toGraph_isLink_edge_src_tgt e).inc_left.eq_or_eq_of_isLink hxyR.2).elim
       (· ▸ hxy.left_mem) (· ▸ hxy.right_mem)⟩
@@ -329,15 +329,15 @@ theorem edgePreimageDarts_edgeSet_component {F : Set Γ.Edge}
 /-- For any connected component `C` of `Γ.toGraph.restrict F` with at least one edge, the incident
 vertex span `Γ.toGraph.edgeVertexSpan E(C.1)` equals `V(C.1)`. -/
 theorem edgeVertexSpan_edgeSet_component {F : Set Γ.Edge}
-    (C : (Γ.toGraph.restrict F).ConnectedComponent) (hne : E(C.1).Nonempty) :
-    Γ.toGraph.edgeVertexSpan E(C.1) = V(C.1) := by
+    (C : (Γ.toGraph.restrict F).ConnectedComponent) (hne : E(C.val).Nonempty) :
+    Γ.toGraph.edgeVertexSpan E(C.val) = V(C.val) := by
   ext v; rw [Graph.mem_edgeVertexSpan_iff_exists_inc]
   refine ⟨fun ⟨q, hqC, hinc⟩ ↦ ?_, fun hvC ↦ ?_⟩
-  · obtain ⟨x, y, hxy⟩ := C.1.exists_isLink_of_mem_edgeSet hqC
+  · obtain ⟨x, y, hxy⟩ := C.val.exists_isLink_of_mem_edgeSet hqC
     exact (hinc.eq_or_eq_of_isLink (hxy.mono C.property.le).2).elim
       (· ▸ hxy.left_mem) (· ▸ hxy.right_mem)
   · obtain ⟨q₀, hq₀C⟩ := hne
-    obtain ⟨u₀, _, hu₀w₀⟩ := C.1.exists_isLink_of_mem_edgeSet hq₀C
+    obtain ⟨u₀, _, hu₀w₀⟩ := C.val.exists_isLink_of_mem_edgeSet hq₀C
     by_cases hvu : v = u₀
     · exact hvu ▸ ⟨q₀, hq₀C, (hu₀w₀.mono C.property.le).2.inc_left⟩
     · obtain ⟨-, ⟨p⟩⟩ := Graph.reachable_def.mp (C.property.connected.reachable hvC hu₀w₀.left_mem)
@@ -354,10 +354,10 @@ theorem isBalancedComponent_iff_exists_potential {G : Type w} [Group G] {ψ : Γ
     (hψ : Γ.IsGainAssignment ψ) {F : Set Γ.Edge}
     (C : (Γ.toGraph.restrict F).ConnectedComponent) :
     Γ.IsBalancedComponent ψ F C ↔
-      ∃ η : Γ.V → G, ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.1) →
+      ∃ η : Γ.V → G, ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.val) →
         ψ e = η (Γ.src e) * (η (Γ.tgt e))⁻¹ := by
-  have hSrev : ∀ e ∈ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.1)},
-      Γ.rev e ∈ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.1)} := fun e ⟨heF, hs⟩ ↦
+  have hSrev : ∀ e ∈ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.val)},
+      Γ.rev e ∈ {e ∈ Γ.edgePreimageDarts F | Γ.src e ∈ V(C.val)} := fun e ⟨heF, hs⟩ ↦
     ⟨Γ.rev_mem_edgePreimageDarts heF,
       Γ.src_rev e ▸ (Γ.src_mem_iff_tgt_mem_of_mem_edgePreimageDarts C heF).mp hs⟩
   rw [isBalancedComponent_iff, hψ.isBalancedOn_iff_exists_potential hSrev]
@@ -369,17 +369,17 @@ theorem isBalancedComponent_iff_exists_potential {G : Type w} [Group G] {ψ : Γ
 `C` differ on `V(C.1)` by right multiplication by a single group element `g₀ : G`. -/
 theorem exists_eq_mul_const_of_component_potential {G : Type w} [Group G] {ψ : Γ.E → G}
     {F : Set Γ.Edge} (C : (Γ.toGraph.restrict F).ConnectedComponent) {η₁ η₂ : Γ.V → G}
-    (h₁ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.1) →
+    (h₁ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.val) →
       ψ e = η₁ (Γ.src e) * (η₁ (Γ.tgt e))⁻¹)
-    (h₂ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.1) →
+    (h₂ : ∀ e ∈ Γ.edgePreimageDarts F, Γ.src e ∈ V(C.val) →
       ψ e = η₂ (Γ.src e) * (η₂ (Γ.tgt e))⁻¹) :
-    ∃ g₀ : G, ∀ v ∈ V(C.1), η₂ v = η₁ v * g₀ := by
+    ∃ g₀ : G, ∀ v ∈ V(C.val), η₂ v = η₁ v * g₀ := by
   obtain ⟨u₀, hu₀⟩ := C.property.nonempty
   refine ⟨(η₁ u₀)⁻¹ * η₂ u₀, fun v hv ↦ ?_⟩
   obtain ⟨p⟩ := (Γ.toGraph_restrict_reachable_iff F u₀ v).mp
     ((C.property.connected.reachable hu₀ hv).mono C.property.le)
   have hstep : ∀ {a b : Γ.V} (q : (Γ.restrictEdges F).Path a b),
-      a ∈ V(C.1) → (η₁ a)⁻¹ * η₂ a = (η₁ b)⁻¹ * η₂ b := by
+      a ∈ V(C.val) → (η₁ a)⁻¹ * η₂ a = (η₁ b)⁻¹ * η₂ b := by
     intro a b q; induction q with
     | nil => exact fun _ ↦ rfl
     | @cons b _ q' e ih =>
@@ -426,9 +426,9 @@ theorem isBalancedOn_edgePreimageDarts_of_isForest [Finite Γ.V] {G : Type w} [G
       rw [hdel] at hnr
       let Cs := (Γ.toGraph.restrict s).connectedComponentOf (Γ.src e₀) (by simp)
       let c₀ : G := (η (Γ.tgt e₀))⁻¹ * (ψ e₀)⁻¹ * η (Γ.src e₀)
-      let η' : Γ.V → G := fun v ↦ if v ∈ V(Cs.1) then η v else η v * c₀
-      have hsCs : Γ.src e₀ ∈ V(Cs.1) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
-      have htCs : Γ.tgt e₀ ∉ V(Cs.1) := fun ht ↦
+      let η' : Γ.V → G := fun v ↦ if v ∈ V(Cs.val) then η v else η v * c₀
+      have hsCs : Γ.src e₀ ∈ V(Cs.val) := Graph.mem_vertexSet_connectedComponentOf_self (by simp)
+      have htCs : Γ.tgt e₀ ∉ V(Cs.val) := fun ht ↦
         hnr ((Graph.mem_vertexSet_connectedComponentOf_iff (by simp)).mp ht)
       have h0 : ψ e₀ = η' (Γ.src e₀) * (η' (Γ.tgt e₀))⁻¹ := by
         simp only [η', hsCs, htCs, ↓reduceIte, c₀]; group
@@ -438,10 +438,10 @@ theorem isBalancedOn_edgePreimageDarts_of_isForest [Finite Γ.V] {G : Type w} [G
       · rcases (Γ.edge_eq_iff d e₀).mp hd0 with rfl | rfl
         · exact h0
         · rw [hψ e₀, Γ.src_rev, Γ.tgt_rev, h0]; group
-      · by_cases hs : Γ.src d ∈ V(Cs.1)
+      · by_cases hs : Γ.src d ∈ V(Cs.val)
         · have ht := (Γ.src_mem_iff_tgt_mem_of_mem_edgePreimageDarts Cs hds).mp hs
           simp only [η', hs, ht, ↓reduceIte]; exact hη d hds
-        · have ht : Γ.tgt d ∉ V(Cs.1) := fun ht' ↦
+        · have ht : Γ.tgt d ∉ V(Cs.val) := fun ht' ↦
             hs ((Γ.src_mem_iff_tgt_mem_of_mem_edgePreimageDarts Cs hds).mpr ht')
           simp only [η', hs, ht, ↓reduceIte, hη d hds]; group
   exact hmain F hFfin hfor
@@ -451,13 +451,13 @@ variable {Γ} in
 is `ψ`-balanced. -/
 theorem isBalancedComponent_of_isForest [Finite Γ.V] {G : Type w} [Group G]
     {ψ : Γ.E → G} (hψ : Γ.IsGainAssignment ψ) {F : Set Γ.Edge}
-    (C : (Γ.toGraph.restrict F).ConnectedComponent) (hfor : C.1.IsForest) :
+    (C : (Γ.toGraph.restrict F).ConnectedComponent) (hfor : C.val.IsForest) :
     Γ.IsBalancedComponent ψ F C := by
   rw [isBalancedComponent_iff, ← Γ.edgePreimageDarts_edgeSet_component C]
   refine isBalancedOn_edgePreimageDarts_of_isForest hψ (Graph.isForest_def.mpr fun u p hp ↦ ?_)
-  have hle : C.1 ≤ Γ.toGraph.restrict E(C.1) :=
+  have hle : C.val ≤ Γ.toGraph.restrict E(C.val) :=
     ⟨by simp, fun _ _ _ hxy ↦ ⟨hxy.edge_mem, (hxy.mono C.property.le).2⟩⟩
-  have hpE : ∀ q, q ∈ p.edges → q ∈ E(C.1) := fun q hq ↦ (p.edges_subset_edgeSet hq).2
+  have hpE : ∀ q, q ∈ p.edges → q ∈ E(C.val) := fun q hq ↦ (p.edges_subset_edgeSet hq).2
   exact Graph.isForest_def.mp hfor (p.transfer hle hpE)
     ((Graph.Walk.isCycle_transfer hle p hpE).mpr hp)
 

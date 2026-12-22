@@ -31,6 +31,11 @@ factorial Schur polynomials, and the Cauchy and Molev–Sagan formulas for $E_{p
 * `factorialSchur`, `doubleSchubert_of_isDominant`, `doubleSchubert_domApprox`, `chevalleyCovers`,
   `X_sub_C_mul_doubleSchubert`, `factElemSymm`, `factElemSymm_eq_cauchyElemSum`,
   `factElemSymm_eq_molevSaganElemSum`.
+
+## References
+
+* Matthew J. Samuel, *A Molev-Sagan type formula for double Schubert polynomials*,
+  arXiv:2401.11060 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -484,7 +489,7 @@ theorem eq_zero_of_evalDiag_eq_zero_of_forall_adjNatDivDiff_eq_zero {D : DoubleP
     (hdiff : ∀ i : ℕ, adjNatDivDiff (MvPolynomial ℕ R) i D = 0) : D = 0 := by
   have hvars : D.vars = ∅ := by
     by_contra hne
-    have hnonempty : D.vars.Nonempty := Finset.nonempty_iff_ne_empty.mpr hne
+    have hnonempty : D.vars.Nonempty := Finset.ne_empty_iff_nonempty.mp hne
     set k := D.vars.max' hnonempty
     have hswap : MvPolynomial.rename (Equiv.swap k (k + 1)) D = D :=
       (adjNatDivDiff_eq_zero_iff k).mp (hdiff k)
@@ -512,16 +517,16 @@ theorem eq_zero_of_forall_evalDiag_divDiff_eq_zero {D : DoublePoly R}
   have hDm : ∀ x ∈ D.vars, x < m := fun _ hx ↦ Nat.lt_succ_of_le (Finset.le_sup (f := id) hx)
   set N := m + D.totalDegree
   obtain ⟨u, huS, humax⟩ := Finset.exists_max_image
-    (Finset.univ.filter fun w : symmSubgroup N ↦ divDiff (MvPolynomial ℕ R) w.1 D ≠ 0)
-    (fun w ↦ coxeterLength w.1) ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa⟩⟩
+    (Finset.univ.filter fun w : symmSubgroup N ↦ divDiff (MvPolynomial ℕ R) w.val D ≠ 0)
+    (fun w ↦ coxeterLength w.val) ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa⟩⟩
   apply (Finset.mem_filter.mp huS).2
-  refine eq_zero_of_evalDiag_eq_zero_of_forall_adjNatDivDiff_eq_zero (h u.1) fun i ↦ ?_
+  refine eq_zero_of_evalDiag_eq_zero_of_forall_adjNatDivDiff_eq_zero (h u.val) fun i ↦ ?_
   rw [← divDiff_simpleReflection]
-  rcases eq_or_lt_of_le (coxeterLength_mul_le (simpleReflection i) u.1) with heq | hlt
+  rcases eq_or_lt_of_le (coxeterLength_mul_le (simpleReflection i) u.val) with heq | hlt
   · rw [divDiff_mul_of_length_add_apply heq]
-    by_cases hmem : simpleReflection i * u.1 ∈ symmSubgroup N
+    by_cases hmem : simpleReflection i * u.val ∈ symmSubgroup N
     · by_contra hne0
-      have hle_max := humax ⟨simpleReflection i * u.1, hmem⟩
+      have hle_max := humax ⟨simpleReflection i * u.val, hmem⟩
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hne0⟩)
       rw [heq, coxeterLength_simpleReflection] at hle_max; omega
     · exact divDiff_eq_zero_of_not_mem_symmSubgroup_add_totalDegree hDm hmem
@@ -542,7 +547,8 @@ $w \notin S_N$. -/
 theorem eq_sum_evalDiag_divDiff_mul_doubleSchubert_of_bound {N : ℕ} {F : DoublePoly R}
     (hF : ∀ w : SymmInf, w ∉ symmSubgroup N → divDiff (MvPolynomial ℕ R) w F = 0) :
     F = ∑ w : symmSubgroup N,
-      MvPolynomial.C (evalDiag R (divDiff (MvPolynomial ℕ R) w.1 F)) * doubleSchubert R w.1 := by
+      MvPolynomial.C (evalDiag R (divDiff
+          (MvPolynomial ℕ R) w.val F)) * doubleSchubert R w.val := by
   classical
   rw [← sub_eq_zero]; refine eq_zero_of_forall_evalDiag_divDiff_eq_zero fun v ↦ ?_
   rw [map_sub, map_sub, map_sum, map_sum]
@@ -553,7 +559,7 @@ theorem eq_sum_evalDiag_divDiff_mul_doubleSchubert_of_bound {N : ℕ} {F : Doubl
       (fun w _ hne ↦ by rw [ite_eq_right fun h ↦ hne (Subtype.ext h), mul_zero])
       (fun h ↦ absurd (Finset.mem_univ _) h), ite_eq_left rfl, mul_one, sub_self]
   · rw [hF v hv, map_zero, Finset.sum_eq_zero fun w _ ↦ by
-      rw [ite_eq_right fun (h : w.1 = v) ↦ hv (h ▸ w.2), mul_zero], sub_self]
+      rw [ite_eq_right fun (h : w.val = v) ↦ hv (h ▸ w.property), mul_zero], sub_self]
 
 variable (R) in
 /-- The free $R[y]$-module basis $\{\mathfrak{S}_w(x; y) \mid w \in S_\infty\}$ of $R[x; y]$. -/
@@ -566,7 +572,7 @@ noncomputable def doubleSchubertBasis :
       (fun _ hw ↦ divDiff_eq_zero_of_not_mem_symmSubgroup_add_totalDegree hFm hw)]
     exact Submodule.sum_mem _ fun w _ ↦ by
       rw [← MvPolynomial.smul_eq_C_mul]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨w.1, rfl⟩)
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨w.val, rfl⟩)
 
 @[simp, grind =] theorem doubleSchubertBasis_apply (w : SymmInf) :
     doubleSchubertBasis R w = doubleSchubert R w := by simp [doubleSchubertBasis]

@@ -45,6 +45,11 @@ simpliciality theorem:
   `MvPolynomial.isCriticalCell_lyubeznikMatching_iff_forall_subset`,
   `MvPolynomial.isCriticalCell_lyubeznikMatching_mono`,
   `MvPolynomial.lyubeznikWitnessIdeal_properties`
+
+## References
+
+* Trung Chau, Selvi Kara, Augustine O'Keefe, *The MorseResolutions package for Macaulay2*,
+  arXiv:2307.03633 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -400,7 +405,7 @@ lemma lyubeznikV_def (ord : LinearOrder (minimalMonomialGenFinset I)) (σ : Tayl
 theorem lyubeznikV_ne_bot_iff (ord : LinearOrder (minimalMonomialGenFinset I))
     (σ : TaylorCell I) :
     lyubeznikV ord σ ≠ ⊥ ↔ (lyubeznikIndexSet ord σ).Nonempty := by
-  rw [Ne, lyubeznikV_eq_bot_iff, Finset.nonempty_iff_ne_empty]
+  rw [Ne, lyubeznikV_eq_bot_iff, ← Finset.ne_empty_iff_nonempty]
 
 /-- **Order-filter characterization of `lyubeznikV ord σ = ⊥`.** The Lyubeznik threshold vanishes
 (`= ⊥`) if and only if for every `x ∈ σ`, no generator strictly smaller than `x` under `ord`

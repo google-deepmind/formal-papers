@@ -7,7 +7,9 @@ module
 
 public import PaperLib.Analysis.Complex.DiskSpace.BergmanProjection
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 
 import PaperLib.Analysis.IntegralEquation.Compact
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -51,6 +53,11 @@ non-compactness of the identity.
   `Complex.DiskBergmanSpace.not_isCompactOperator_id_diskBergmanSpace`:
   Bergman Toeplitz operators, adjoints, kernel representation, compactness from radial truncation
   and essential boundary vanishing, weak-to-norm continuity, and non-compactness of the identity.
+
+## References
+
+* Guangfu Cao, Li He, Shuqing Zhang, *Compactness of Toeplitz Operators on the Bergman Space*,
+  arXiv:2609.24614 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -156,25 +163,26 @@ net `a : ι → ball (0 : ℂ) 1` with `‖(a i : ℂ)‖ → 1` along `l`,
 theorem tendsto_inner_normedBergmanKernel_zero {ι : Type*} {l : Filter ι}
     {a : ι → ball (0 : ℂ) 1} (ha : Tendsto (fun i ↦ ‖(a i : ℂ)‖) l (𝓝 1))
     (f : DiskBergmanSpace 2) :
-    Tendsto (fun i ↦ ⟪f, normedBergmanKernel (a i).1 (a i).2⟫_ℂ) l (𝓝 0) := by
+    Tendsto (fun i ↦ ⟪f, normedBergmanKernel (a i).val (a i).property⟫_ℂ) l (𝓝 0) := by
   have h1a : Tendsto (fun i ↦ 1 - ‖(a i : ℂ)‖ ^ 2) l (𝓝 0) := by
     simpa using (ha.pow 2).const_sub 1
   have hspan : ∀ q ∈ Submodule.span ℂ (Set.range (monomial 2)),
-      Tendsto (fun i ↦ ⟪q, normedBergmanKernel (a i).1 (a i).2⟫_ℂ) l (𝓝 0) := by
+      Tendsto (fun i ↦ ⟪q, normedBergmanKernel (a i).val (a i).property⟫_ℂ) l (𝓝 0) := by
     intro q hq
     refine Submodule.span_induction (p := fun x _ ↦
-      Tendsto (fun i ↦ ⟪x, normedBergmanKernel (a i).1 (a i).2⟫_ℂ) l (𝓝 0))
+      Tendsto (fun i ↦ ⟪x, normedBergmanKernel (a i).val (a i).property⟫_ℂ) l (𝓝 0))
       ?_ ?_ ?_ ?_ hq
     · rintro _ ⟨n, rfl⟩
       rw [Metric.tendsto_nhds]
       intro ε hε
       filter_upwards [Metric.tendsto_nhds.mp h1a ε hε] with i hi
-      have hpos : 0 < 1 - ‖(a i : ℂ)‖ ^ 2 := one_sub_norm_sq_pos (a i).2
+      have hpos : 0 < 1 - ‖(a i : ℂ)‖ ^ 2 := one_sub_norm_sq_pos (a i).property
       rw [Real.dist_eq, sub_zero, abs_of_pos hpos] at hi
       rw [dist_zero_right, inner_right_normedBergmanKernel, norm_mul,
-        Complex.norm_of_nonneg hpos.le, norm_star, monomial_apply_of_mem 2 n (a i).2, norm_pow]
+        Complex.norm_of_nonneg hpos.le, norm_star,
+        monomial_apply_of_mem 2 n (a i).property, norm_pow]
       exact (mul_le_of_le_one_right hpos.le
-        (pow_le_one₀ (norm_nonneg _) (mem_ball_zero_iff.mp (a i).2).le)).trans_lt hi
+        (pow_le_one₀ (norm_nonneg _) (mem_ball_zero_iff.mp (a i).property).le)).trans_lt hi
     · simpa only [inner_zero_left] using tendsto_const_nhds
     · intro x y _ _ hx hy; simpa [inner_add_left] using hx.add hy
     · intro c x _ hx; simpa [inner_smul_left] using hx.const_mul (starRingEnd ℂ c)
@@ -185,11 +193,12 @@ theorem tendsto_inner_normedBergmanKernel_zero {ι : Type*} {l : Filter ι}
   rw [Metric.mem_ball, dist_eq_norm, norm_sub_rev] at hqf
   filter_upwards [Metric.tendsto_nhds.mp (hspan q hq_mem) (ε / 2) (half_pos hε)] with i hi
   rw [dist_zero_right] at hi ⊢
-  calc ‖⟪f, normedBergmanKernel (a i).1 (a i).2⟫_ℂ‖
-      = ‖⟪f - q, normedBergmanKernel (a i).1 (a i).2⟫_ℂ +
-          ⟪q, normedBergmanKernel (a i).1 (a i).2⟫_ℂ‖ := by rw [← inner_add_left, sub_add_cancel]
-    _ ≤ ‖f - q‖ * ‖normedBergmanKernel (a i).1 (a i).2‖ +
-          ‖⟪q, normedBergmanKernel (a i).1 (a i).2⟫_ℂ‖ := (norm_add_le _ _).trans
+  calc ‖⟪f, normedBergmanKernel (a i).val (a i).property⟫_ℂ‖
+      = ‖⟪f - q, normedBergmanKernel (a i).val (a i).property⟫_ℂ +
+          ⟪q, normedBergmanKernel (a i).val (a i).property⟫_ℂ‖ := by
+          rw [← inner_add_left, sub_add_cancel]
+    _ ≤ ‖f - q‖ * ‖normedBergmanKernel (a i).val (a i).property‖ +
+          ‖⟪q, normedBergmanKernel (a i).val (a i).property⟫_ℂ‖ := (norm_add_le _ _).trans
         (add_le_add (norm_inner_le_norm (𝕜 := ℂ) (f - q) _) le_rfl)
     _ < ε / 2 + ε / 2 := by rw [norm_normedBergmanKernel, mul_one]; exact add_lt_add hqf hi
     _ = ε := add_halves ε
@@ -199,7 +208,7 @@ slot. -/
 theorem tendsto_normedBergmanKernel_inner_zero {ι : Type*} {l : Filter ι}
     {a : ι → ball (0 : ℂ) 1} (ha : Tendsto (fun i ↦ ‖(a i : ℂ)‖) l (𝓝 1))
     (f : DiskBergmanSpace 2) :
-    Tendsto (fun i ↦ ⟪normedBergmanKernel (a i).1 (a i).2, f⟫_ℂ) l (𝓝 0) := by
+    Tendsto (fun i ↦ ⟪normedBergmanKernel (a i).val (a i).property, f⟫_ℂ) l (𝓝 0) := by
   have h := (continuous_star.tendsto (0 : ℂ)).comp (tendsto_inner_normedBergmanKernel_zero ha f)
   simpa only [Function.comp_def, Complex.star_def, inner_conj_symm, map_zero] using h
 
@@ -397,7 +406,7 @@ theorem isCompactOperator_bergmanToeplitz_of_tendsto_essSup_zero {φ : Lp ℂ �
       dsimp only [ψFun] at hw
       rw [hw, indicator_of_notMem (by rwa [mem_closedBall_zero_iff, not_le])]
     have hdiff_le : ‖φ - ψ‖ ≤ ε / 2 := by
-      refine Lp.norm_top_le_of_ae_bound (half_pos hε).le ?_
+      refine Lp.norm_le_of_ae_bound_top (half_pos hε).le ?_
       filter_upwards [Lp.coeFn_sub φ ψ, hψ_mem.coeFn_toLp, hRφ] with z hsub hψz hbd
       rw [hsub, Pi.sub_apply, hψz]
       dsimp only [ψFun]
@@ -460,8 +469,8 @@ theorem not_isCompactOperator_id_diskBergmanSpace :
     have hinv : Tendsto (fun n : ℕ ↦ (n + 2 : ℝ)⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
     simpa [r] using tendsto_const_nhds.sub hinv
-  let u : ℕ → DiskBergmanSpace 2 := fun n ↦ normedBergmanKernel (a n).1 (a n).2
-  have hu_norm : ∀ n : ℕ, ‖u n‖ = 1 := fun n ↦ norm_normedBergmanKernel (a n).1 (a n).2
+  let u : ℕ → DiskBergmanSpace 2 := fun n ↦ normedBergmanKernel (a n).val (a n).property
+  have hu_norm : ∀ n : ℕ, ‖u n‖ = 1 := fun n ↦ norm_normedBergmanKernel (a n).val (a n).property
   have hu_tendsto := tendsto_zero_of_isCompactOperator_of_tendsto_inner hId
     (Eventually.of_forall fun n ↦ (hu_norm n).le)
     (tendsto_inner_normedBergmanKernel_zero ha_tendsto)

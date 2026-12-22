@@ -26,6 +26,11 @@ attainment for $M$-ideals in normed spaces, proved strictly under standard Lean 
 * `Submodule.IsMIdeal.exists_extremePoint_bidual_infDist_of_isCompactOperator`: for any compact
   operator `T : X →L[ℝ] Y` and $M$-ideal `Z`, the supremum bidual quotient distance is attained at
   an extreme point of the closed bidual unit ball.
+
+## References
+
+* Arpita Mal, *An approximation problem in the space of bounded operators*, arXiv:2203.10266
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -53,25 +58,26 @@ private lemma unit_smul_mem_sphere {𝕜 E : Type*} [RCLike 𝕜] [NormedAddComm
 private lemma bddAbove_sphere_infDist {𝕜 X Y : Type*} [RCLike 𝕜]
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
     (Z : Submodule 𝕜 Y) (T : X →L[𝕜] Y) :
-    BddAbove (Set.range fun x : Metric.sphere (0 : X) 1 ↦ Metric.infDist (T x.1) (Z : Set Y)) := by
+    BddAbove (Set.range fun x : Metric.sphere (0 : X) 1 ↦
+      Metric.infDist (T x.val) (Z : Set Y)) := by
   refine ⟨‖T‖, ?_⟩
   rintro _ ⟨x, rfl⟩
-  calc Metric.infDist (T x.1) (Z : Set Y)
-      ≤ dist (T x.1) 0 := Metric.infDist_le_dist_of_mem Z.zero_mem
-    _ = ‖T x.1‖ := dist_zero_right _
-    _ ≤ ‖T‖ * ‖x.1‖ := T.le_opNorm x.1
-    _ = ‖T‖ := by rw [mem_sphere_zero_iff_norm.mp x.2, mul_one]
+  calc Metric.infDist (T x.val) (Z : Set Y)
+      ≤ dist (T x.val) 0 := Metric.infDist_le_dist_of_mem Z.zero_mem
+    _ = ‖T x.val‖ := dist_zero_right _
+    _ ≤ ‖T‖ * ‖x.val‖ := T.le_opNorm x.val
+    _ = ‖T‖ := by rw [mem_sphere_zero_iff_norm.mp x.property, mul_one]
 
 private lemma opNorm_eq_iSup_sphere {𝕜 E F : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E]
     [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (A : E →L[𝕜] F) :
-    ‖A‖ = ⨆ x : Metric.sphere (0 : E) 1, ‖A x.1‖ := by
+    ‖A‖ = ⨆ x : Metric.sphere (0 : E) 1, ‖A x.val‖ := by
   have hne : (Metric.sphere (0 : E) 1).Nonempty := sphere_nonempty_rclike (𝕜 := 𝕜)
   have : Nonempty (Metric.sphere (0 : E) 1) := hne.to_subtype
-  have hbdd : BddAbove (Set.range fun x : Metric.sphere (0 : E) 1 ↦ ‖A x.1‖) := by
+  have hbdd : BddAbove (Set.range fun x : Metric.sphere (0 : E) 1 ↦ ‖A x.val‖) := by
     refine ⟨‖A‖, ?_⟩
     rintro _ ⟨x, rfl⟩
-    simpa [mem_sphere_zero_iff_norm.mp x.2] using A.le_opNorm x.1
+    simpa [mem_sphere_zero_iff_norm.mp x.property] using A.le_opNorm x.val
   refine le_antisymm ?_ (ciSup_le fun x ↦ ?_)
   · refine A.opNorm_le_bound (le_ciSup_of_le hbdd ⟨hne.some, hne.some_mem⟩ (norm_nonneg _))
       fun x ↦ ?_
@@ -84,20 +90,20 @@ private lemma opNorm_eq_iSup_sphere {𝕜 E F : Type*} [RCLike 𝕜]
           RCLike.ofReal_one, one_smul]
       calc ‖A x‖ = ‖x‖ * ‖A u‖ := by
             conv_lhs => rw [hxu, map_smul, norm_smul, RCLike.norm_ofReal, abs_of_nonneg hxpos.le]
-        _ ≤ ‖x‖ * ⨆ y : Metric.sphere (0 : E) 1, ‖A y.1‖ :=
+        _ ≤ ‖x‖ * ⨆ y : Metric.sphere (0 : E) 1, ‖A y.val‖ :=
           mul_le_mul_of_nonneg_left (le_ciSup hbdd ⟨u, unit_smul_mem_sphere hx⟩) hxpos.le
-        _ = (⨆ y : Metric.sphere (0 : E) 1, ‖A y.1‖) * ‖x‖ := mul_comm _ _
-  · simpa [mem_sphere_zero_iff_norm.mp x.2] using A.le_opNorm x.1
+        _ = (⨆ y : Metric.sphere (0 : E) 1, ‖A y.val‖) * ‖x‖ := mul_comm _ _
+  · simpa [mem_sphere_zero_iff_norm.mp x.property] using A.le_opNorm x.val
 
 private lemma opNorm_precomp_lProjection_le_one {𝕜 Y : Type*} [RCLike 𝕜]
-    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal) :
     ‖(ContinuousLinearMap.precomp 𝕜 hZ.lProjection :
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y))‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u ↦ by
     rw [one_mul]; exact hZ.isMProjection_precomp_lProjection.norm_smul_le u
 
 private lemma precomp_lProjection_eq_zero_of_mem_doubleOrthogonal {𝕜 Y : Type*} [RCLike 𝕜]
-    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
+    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] {Z : Submodule 𝕜 Y} (hZ : Z.IsMIdeal)
     {w : StrongDual 𝕜 (StrongDual 𝕜 Y)} (hw : w ∈ Z.doubleOrthogonal) :
     (ContinuousLinearMap.precomp 𝕜 hZ.lProjection :
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) w = 0 := by
@@ -114,7 +120,7 @@ private lemma isCompact_closure_image_closedBall {𝕜 E F : Type*} [Nontriviall
 
 section RCLikeBidual
 
-variable {𝕜 X Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+variable {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
 
 /-- For an $M$-ideal `Z` of `Y`, the distance from any bidual element `u : Y**` to the double
 annihilator `Z.doubleOrthogonal` equals `‖(ContinuousLinearMap.precomp 𝕜 hZ.lProjection) u‖`. -/
@@ -183,7 +189,7 @@ private lemma opNorm_precomp_lProjection_comp_bidual_eq
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)).comp
       (ContinuousLinearMap.precomp 𝕜
         (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X))‖ =
-      ⨆ x : Metric.sphere (0 : X) 1, Metric.infDist (T x.1) (Z : Set Y) := by
+      ⨆ x : Metric.sphere (0 : X) 1, Metric.infDist (T x.val) (Z : Set Y) := by
   let T₂ : StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y) :=
     ContinuousLinearMap.precomp 𝕜
       (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X)
@@ -201,24 +207,24 @@ private lemma opNorm_precomp_lProjection_comp_bidual_eq
       Metric.infDist_nonneg) fun f ↦ ?_
     rw [opNorm_eq_iSup_sphere (K_op f)]
     refine ciSup_le fun x ↦ ?_
-    calc ‖(K_op f) x.1‖
-        = ‖(P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.1))) f‖ := rfl
-      _ ≤ ‖P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.1))‖ * ‖f‖ :=
-        (P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.1))).le_opNorm f
-      _ = Metric.infDist (T x.1) (Z : Set Y) * ‖f‖ := by
-        rw [hZ.norm_precomp_lProjection_inclusionInDoubleDual (T x.1)]
-      _ ≤ (⨆ u : Metric.sphere (0 : X) 1, Metric.infDist (T u.1) (Z : Set Y)) * ‖f‖ :=
+    calc ‖(K_op f) x.val‖
+        = ‖(P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.val))) f‖ := rfl
+      _ ≤ ‖P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.val))‖ * ‖f‖ :=
+        (P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.val))).le_opNorm f
+      _ = Metric.infDist (T x.val) (Z : Set Y) * ‖f‖ := by
+        rw [hZ.norm_precomp_lProjection_inclusionInDoubleDual (T x.val)]
+      _ ≤ (⨆ u : Metric.sphere (0 : X) 1, Metric.infDist (T u.val) (Z : Set Y)) * ‖f‖ :=
         mul_le_mul_of_nonneg_right (le_ciSup hbdd x) (norm_nonneg f)
-  · have hJx : ‖NormedSpace.inclusionInDoubleDual 𝕜 X x.1‖ = 1 :=
-      ((NormedSpace.inclusionInDoubleDualLi (E := X) 𝕜).norm_map x.1).trans
-        (mem_sphere_zero_iff_norm.mp x.2)
-    have hnat : T₂ (NormedSpace.inclusionInDoubleDual 𝕜 X x.1) =
-        NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.1) := by ext f; rfl
-    calc Metric.infDist (T x.1) (Z : Set Y)
-        = ‖P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.1))‖ :=
-          (hZ.norm_precomp_lProjection_inclusionInDoubleDual (T x.1)).symm
-      _ = ‖(P₂.comp T₂) (NormedSpace.inclusionInDoubleDual 𝕜 X x.1)‖ := by rw [← hnat]; rfl
-      _ ≤ ‖P₂.comp T₂‖ * ‖NormedSpace.inclusionInDoubleDual 𝕜 X x.1‖ := (P₂.comp T₂).le_opNorm _
+  · have hJx : ‖NormedSpace.inclusionInDoubleDual 𝕜 X x.val‖ = 1 :=
+      ((NormedSpace.inclusionInDoubleDualLi (E := X) 𝕜).norm_map x.val).trans
+        (mem_sphere_zero_iff_norm.mp x.property)
+    have hnat : T₂ (NormedSpace.inclusionInDoubleDual 𝕜 X x.val) =
+        NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.val) := by ext f; rfl
+    calc Metric.infDist (T x.val) (Z : Set Y)
+        = ‖P₂ (NormedSpace.inclusionInDoubleDual 𝕜 Y (T x.val))‖ :=
+          (hZ.norm_precomp_lProjection_inclusionInDoubleDual (T x.val)).symm
+      _ = ‖(P₂.comp T₂) (NormedSpace.inclusionInDoubleDual 𝕜 X x.val)‖ := by rw [← hnat]; rfl
+      _ ≤ ‖P₂.comp T₂‖ * ‖NormedSpace.inclusionInDoubleDual 𝕜 X x.val‖ := (P₂.comp T₂).le_opNorm _
       _ = ‖P₂.comp T₂‖ := by rw [hJx, mul_one]
 
 /-- Bidual minimax distance identities for a bounded operator `T : X →L[𝕜] Y` and an $M$-ideal
@@ -247,15 +253,15 @@ theorem IsMIdeal.iSup_bidual_infDist_doubleOrthogonal_eq
         Metric.infDist
           ((ContinuousLinearMap.precomp 𝕜
             (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X) :
-            StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) xStar2.1)
+            StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) xStar2.val)
           (Z.doubleOrthogonal : Set _) ∧
     (⨆ xStar2 : Metric.sphere (0 : StrongDual 𝕜 (StrongDual 𝕜 X)) 1,
         Metric.infDist
           ((ContinuousLinearMap.precomp 𝕜
             (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X) :
-            StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) xStar2.1)
+            StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) xStar2.val)
           (Z.doubleOrthogonal : Set _)) =
-      ⨆ x : Metric.sphere (0 : X) 1, Metric.infDist (T x.1) (Z : Set Y) := by
+      ⨆ x : Metric.sphere (0 : X) 1, Metric.infDist (T x.val) (Z : Set Y) := by
   have h1 := hZ.infDist_bidualMap_doubleOrthogonal_eq T
   have h3 := opNorm_precomp_lProjection_comp_bidual_eq hZ T
   have h_sphere :
@@ -267,7 +273,7 @@ theorem IsMIdeal.iSup_bidual_infDist_doubleOrthogonal_eq
         Metric.infDist
           ((ContinuousLinearMap.precomp 𝕜
             (ContinuousLinearMap.precomp 𝕜 T : StrongDual 𝕜 Y →L[𝕜] StrongDual 𝕜 X) :
-            StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) xStar2.1)
+            StrongDual 𝕜 (StrongDual 𝕜 X) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)) xStar2.val)
           (Z.doubleOrthogonal : Set _) := by
     rw [opNorm_eq_iSup_sphere ((ContinuousLinearMap.precomp 𝕜 hZ.lProjection :
         StrongDual 𝕜 (StrongDual 𝕜 Y) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 Y)).comp
@@ -321,7 +327,7 @@ private lemma exists_extremePoint_norm_comp_eq_of_isCompactOperator
     { toFun := fun u ↦ (WeakDual.toStrongDual u) f₀
       map_add' := fun u v ↦ by simp
       map_smul' := fun c u ↦ by simp
-      cont := WeakDual.eval_continuous f₀ }
+      cont := WeakDual.continuous_eval continuous_id f₀ }
   obtain ⟨u_max, hu_max, hu_max_on⟩ :=
     hBw_compact.exists_isMaxOn ⟨0, h0Bw⟩ ell.continuous.continuousOn
   have hF_exposed : IsExposed ℝ B_weak (ell.toExposed B_weak) :=

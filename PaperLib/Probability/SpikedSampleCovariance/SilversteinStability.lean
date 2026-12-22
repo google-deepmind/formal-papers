@@ -21,9 +21,13 @@ convergence and the Bai–Silverstein no-eigenvalues-outside-support bootstrap:
    decomposition `(U₁ k, B k)` with `B k * U₁ k = 0`, `CFC.sqrt (B k) * U₁ k = 0`, `‖B k‖ → u_H`,
    and weak convergence of the empirical spectral measures of `B k` to `H`.
 2. **Quantitative Silverstein stability and finite-`k` deterministic equivalents**: perturbation
-   bounds for approximate solutions of `-m⁻¹ = z - c ∫ t / (1 + t m) dH`, weak convergence of
-   `generalizedCompanionMPStieltjes (c k) (H k) z` to `generalizedCompanionMPStieltjes c H z`, and
-   uniform outside-support stability bounds on `[b + ε / 2, K] × (0, v_max]`.
+   bounds for approximate solutions of `-m⁻¹ = z - c ∫ t / (1 + t m) dH` (both stability-factor
+   and constant-free `4 / z.im ^ 2` forms), weak-convergence continuity of
+   `generalizedCompanionMPStieltjes (c k) (H k) z` to `generalizedCompanionMPStieltjes c H z`,
+   the upper-half-plane sign `(-(z * m(z))).im ≤ 0`, and uniform outside-support stability bounds
+   on `[b + ε / 2, K] × (0, v_max]`.
+
+All results are proved under standard Lean axioms.
 -/
 
 public section
@@ -68,6 +72,13 @@ theorem isCompactNonnegProbMeasure_spectralMeasure_posSemidef {p : ℕ} [Nonempt
   exact isCompactNonnegProbMeasure_iff.mpr
     ⟨hprob, isCompact_Icc.of_isClosed_subset Measure.isClosed_support hsub,
       hsub.trans Icc_subset_Ici_self⟩
+
+/-- The empirical spectral measure of a PSD real matrix on `Fin p` (`p > 0`) is a compactly
+supported nonnegative probability measure. -/
+theorem isCompactNonnegProbMeasure_spectralMeasure {p : ℕ} [Nonempty (Fin p)]
+    {A : Matrix (Fin p) (Fin p) ℝ} (hA : A.PosSemidef) :
+    IsCompactNonnegProbMeasure (A.spectralMeasure hA.isHermitian : Measure ℝ) :=
+  isCompactNonnegProbMeasure_spectralMeasure_posSemidef hA
 
 /-- The upper support edge of the empirical spectral measure of a positive-semidefinite real
 matrix equals its `ℓ²` operator norm (and top eigenvalue `nthEigenvalue 0`). -/
@@ -364,34 +375,45 @@ theorem one_sub_silversteinStabFactor_ge {c : ℝ} (hc : 0 ≤ c) {H : Measure �
       _ = z.im ^ 2 + c * upperSupportEdge H ^ 2 := by field_simp [hz.ne']
   nlinarith
 
-/-- **Quantitative Silverstein perturbation bound**: if `m ∈ ℂ⁺` solves the Silverstein
-equation up to additive residual `δ` with `‖δ‖ ≤ z.im / 2`, then `‖m - m₀‖` is controlled
-linearly by `‖δ‖` with constant `2 * ‖m‖ * ‖m₀‖ / (1 - silversteinStabFactor c H (-m₀⁻¹))`. -/
-theorem norm_sub_generalizedCompanionMPStieltjes_le {c : ℝ} (hc : 0 ≤ c) {H : Measure ℝ}
+private lemma silverstein_perturbation_core {c : ℝ} (hc : 0 ≤ c) {H : Measure ℝ}
     (hH : IsCompactNonnegProbMeasure H) {z m δ : ℂ} (hz : 0 < z.im) (hm : 0 < m.im)
     (heq : -m⁻¹ = z - (c : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H + δ)
     (hδ : ‖δ‖ ≤ z.im / 2) :
     let m₀ := generalizedCompanionMPStieltjes c H z
-    ‖m - m₀‖ ≤
-      (2 * ‖m‖ * ‖m₀‖ / (1 - silversteinStabFactor c H (-m₀⁻¹))) * ‖δ‖ := by
-  intro m₀
+    let s := -m⁻¹
+    let s₀ := -m₀⁻¹
+    0 < s.im ∧ 0 < s₀.im ∧
+      0 ≤ silversteinStabFactor c H s ∧ silversteinStabFactor c H s < 1 ∧
+      0 ≤ silversteinStabFactor c H s₀ ∧ silversteinStabFactor c H s₀ < 1 ∧
+      s.im * (1 - silversteinStabFactor c H s) = z.im + δ.im ∧
+      s₀.im * (1 - silversteinStabFactor c H s₀) = z.im ∧
+      (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) *
+        ‖s - s₀‖ ≤ ‖δ‖ ∧
+      m - m₀ = m * m₀ * (s - s₀) ∧
+      ‖m - m₀‖ * (‖s‖ * ‖s₀‖) = ‖s - s₀‖ := by
+  intro m₀ s s₀
   have hm₀ : 0 < m₀.im := im_generalizedCompanionMPStieltjes_pos hc hH hz
-  set s := -m⁻¹
-  set s₀ := -m₀⁻¹
+  have hm_ne : m ≠ 0 := fun h ↦ hm.ne' (by simp [h])
+  have hm₀_ne : m₀ ≠ 0 := fun h ↦ hm₀.ne' (by simp [h])
   have hs : 0 < s.im := im_neg_inv_pos_of_im_pos hm
   have hs₀ : 0 < s₀.im := im_neg_inv_pos_of_im_pos hm₀
+  have him_s : s.im * (1 - silversteinStabFactor c H s) = z.im + δ.im :=
+    im_neg_inv_eq_of_fixedPoint hH hm heq
+  have him_s₀ : s₀.im * (1 - silversteinStabFactor c H s₀) = z.im := by
+    have h := im_neg_inv_eq_of_fixedPoint hH hm₀ (δ := 0) (by
+      simpa using neg_inv_generalizedCompanionMPStieltjes_eq hc hH hz)
+    simpa only [zero_im, add_zero] using h
   have hAs_lt : silversteinStabFactor c H s < 1 := by
-    have him := im_neg_inv_eq_of_fixedPoint hH hm heq
     have hδim : -(z.im / 2) ≤ δ.im := by
       have := (abs_le.mp ((Complex.abs_im_le_norm δ).trans hδ)).1
       linarith
     have hpos : 0 < s.im * (1 - silversteinStabFactor c H s) := by linarith
     nlinarith
-  have hAs₀_pos : 0 < 1 - silversteinStabFactor c H s₀ :=
-    (one_sub_silversteinStabFactor_ge hc hH hz).2
+  have hAs₀_lt : silversteinStabFactor c H s₀ < 1 := by
+    have hpos := (one_sub_silversteinStabFactor_ge hc hH hz).2
+    linarith
   have hAs_nn := silversteinStabFactor_nonneg hc H s
   have hAs₀_nn := silversteinStabFactor_nonneg hc H s₀
-  -- Subtract the two fixed-point equations in the `s`-variable
   have heqs : s = z - (c : ℂ) * ∫ t : ℝ, (t : ℂ) * s / (s - (t : ℂ)) ∂H + δ := by
     rw [← integral_congr_ae (hH.ae_mem_Icc_upperSupportEdge.mono fun t ht ↦
       silverstein_kernel_eq_s hm ht.1)]
@@ -416,31 +438,31 @@ theorem norm_sub_generalizedCompanionMPStieltjes_le {c : ℝ} (hc : 0 ≤ c) {H 
       ring
     dsimp only [J]
     linear_combination heqs - heqs₀ - (c : ℂ) * hsub_int
-  -- Cauchy–Schwarz bound `‖J‖ ≤ √(A(s) * A(s₀)) ≤ √(A(s₀))`
-  have hJ_le : ‖J‖ ≤ Real.sqrt (silversteinStabFactor c H s₀) := by
-    have hnorm_le : ‖J‖ ≤ c * ∫ t : ℝ,
-        (t / ‖s - (t : ℂ)‖) * (t / ‖s₀ - (t : ℂ)‖) ∂H := by
-      dsimp only [J]
-      rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hc]
-      refine mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans_eq ?_) hc
-      refine integral_congr_ae (hH.ae_mem_Icc_upperSupportEdge.mono fun t ht ↦ ?_)
-      simp only [norm_div, norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-        abs_of_nonneg ht.1]
-      ring
-    let f (t : ℝ) : ℝ := t / ‖s - (t : ℂ)‖
-    let g (t : ℝ) : ℝ := t / ‖s₀ - (t : ℂ)‖
+  have hJ_le : ‖J‖ ≤ Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀) := by
+    let f (t : ℝ) : ℝ := |t| / ‖s - (t : ℂ)‖
+    let g (t : ℝ) : ℝ := |t| / ‖s₀ - (t : ℂ)‖
     have hf_cont : Continuous f :=
-      continuous_id.div (continuous_norm.comp (continuous_const.sub Complex.continuous_ofReal))
+      continuous_abs.div (continuous_norm.comp (continuous_const.sub Complex.continuous_ofReal))
         fun t ↦ norm_ne_zero_iff.mpr (sub_ofReal_ne_zero_of_im_ne_zero hs.ne' t)
     have hg_cont : Continuous g :=
-      continuous_id.div (continuous_norm.comp (continuous_const.sub Complex.continuous_ofReal))
+      continuous_abs.div (continuous_norm.comp (continuous_const.sub Complex.continuous_ofReal))
         fun t ↦ norm_ne_zero_iff.mpr (sub_ofReal_ne_zero_of_im_ne_zero hs₀.ne' t)
-    have hf2 : Integrable (fun t ↦ f t ^ 2) H :=
-      hH.integrable_of_continuousOn (hf_cont.pow 2).continuousOn
-    have hg2 : Integrable (fun t ↦ g t ^ 2) H :=
-      hH.integrable_of_continuousOn (hg_cont.pow 2).continuousOn
+    have hf_sq : (fun t : ℝ ↦ f t ^ 2) = fun t : ℝ ↦ t ^ 2 / Complex.normSq (s - (t : ℂ)) :=
+      funext fun t ↦ by simp only [f, div_pow, sq_abs, Complex.normSq_eq_norm_sq]
+    have hg_sq : (fun t : ℝ ↦ g t ^ 2) = fun t : ℝ ↦ t ^ 2 / Complex.normSq (s₀ - (t : ℂ)) :=
+      funext fun t ↦ by simp only [g, div_pow, sq_abs, Complex.normSq_eq_norm_sq]
+    have hf2 : Integrable (fun t ↦ f t ^ 2) H := by
+      rw [hf_sq]; exact integrable_silverstein_sq_div_normSq hH hs.ne'
+    have hg2 : Integrable (fun t ↦ g t ^ 2) H := by
+      rw [hg_sq]; exact integrable_silverstein_sq_div_normSq hH hs₀.ne'
     have hfg : Integrable (fun t ↦ f t * g t) H :=
       hH.integrable_of_continuousOn (hf_cont.mul hg_cont).continuousOn
+    have hnorm_le : ‖J‖ ≤ c * ∫ t : ℝ, f t * g t ∂H := by
+      dsimp only [J]
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hc]
+      refine mul_le_mul_of_nonneg_left ((norm_integral_le_integral_norm _).trans_eq ?_) hc
+      refine integral_congr_ae (.of_forall fun t ↦ ?_)
+      simp only [f, g, norm_div, norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs]; ring
     have hcs : (∫ t, f t * g t ∂H) ^ 2 ≤ (∫ t, f t ^ 2 ∂H) * (∫ t, g t ^ 2 ∂H) := by
       have hquad (a : ℝ) : 0 ≤ a ^ 2 * (∫ t, f t ^ 2 ∂H) +
           2 * a * (∫ t, f t * g t ∂H) + (∫ t, g t ^ 2 ∂H) := by
@@ -459,61 +481,79 @@ theorem norm_sub_generalizedCompanionMPStieltjes_le {c : ℝ} (hc : 0 ≤ c) {H 
           ring
         linarith
       by_cases hA0 : ∫ t, f t ^ 2 ∂H = 0
-      · have hlin := fun a ↦ by have := hquad a; rw [hA0, mul_zero, zero_add] at this; exact this
-        have hfg0 : ∫ t, f t * g t ∂H = 0 := by
+      · have hfg0 : ∫ t, f t * g t ∂H = 0 := by
           by_contra hne
-          have := hlin (-((∫ t, g t ^ 2 ∂H) + 1) / (2 * ∫ t, f t * g t ∂H))
+          have h := hquad (-((∫ t, g t ^ 2 ∂H) + 1) / (2 * ∫ t, f t * g t ∂H))
+          rw [hA0, mul_zero, zero_add] at h
           have h2ne : 2 * ∫ t, f t * g t ∂H ≠ 0 := mul_ne_zero two_ne_zero hne
-          field_simp [h2ne] at this; linarith
+          field_simp [h2ne] at h; linarith
         rw [hfg0, zero_pow two_ne_zero, hA0, zero_mul]
       · have hApos : 0 < ∫ t, f t ^ 2 ∂H :=
           lt_of_le_of_ne (integral_nonneg fun _ ↦ sq_nonneg _) (Ne.symm hA0)
-        have := hquad (-(∫ t, f t * g t ∂H) / (∫ t, f t ^ 2 ∂H))
-        have hmul := mul_nonneg hApos.le this
-        have : (∫ t, f t ^ 2 ∂H) * ((-(∫ t, f t * g t ∂H) / (∫ t, f t ^ 2 ∂H)) ^ 2 *
+        have h := mul_nonneg hApos.le (hquad (-(∫ t, f t * g t ∂H) / (∫ t, f t ^ 2 ∂H)))
+        have heq_cs : (∫ t, f t ^ 2 ∂H) * ((-(∫ t, f t * g t ∂H) / (∫ t, f t ^ 2 ∂H)) ^ 2 *
             (∫ t, f t ^ 2 ∂H) + 2 * (-(∫ t, f t * g t ∂H) / (∫ t, f t ^ 2 ∂H)) *
             (∫ t, f t * g t ∂H) + ∫ t, g t ^ 2 ∂H) =
             (∫ t, f t ^ 2 ∂H) * (∫ t, g t ^ 2 ∂H) - (∫ t, f t * g t ∂H) ^ 2 := by
           field_simp [hApos.ne']; ring
         linarith
-    have hf_eq : c * ∫ t, f t ^ 2 ∂H = silversteinStabFactor c H s := by
-      rw [silversteinStabFactor_def]
-      congr 1; refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-      simp [f, div_pow, Complex.normSq_eq_norm_sq]
-    have hg_eq : c * ∫ t, g t ^ 2 ∂H = silversteinStabFactor c H s₀ := by
-      rw [silversteinStabFactor_def]
-      congr 1; refine integral_congr_ae (ae_of_all _ fun t ↦ ?_)
-      simp [g, div_pow, Complex.normSq_eq_norm_sq]
     refine Real.le_sqrt_of_sq_le ?_
-    have hsq : (c * ∫ t, f t * g t ∂H) ^ 2 ≤ silversteinStabFactor c H s₀ := by
+    have hsq : (c * ∫ t, f t * g t ∂H) ^ 2 ≤
+        silversteinStabFactor c H s * silversteinStabFactor c H s₀ := by
       calc (c * ∫ t, f t * g t ∂H) ^ 2
           = c ^ 2 * (∫ t, f t * g t ∂H) ^ 2 := mul_pow ..
         _ ≤ c ^ 2 * ((∫ t, f t ^ 2 ∂H) * (∫ t, g t ^ 2 ∂H)) :=
             mul_le_mul_of_nonneg_left hcs (sq_nonneg c)
         _ = (c * ∫ t, f t ^ 2 ∂H) * (c * ∫ t, g t ^ 2 ∂H) := by ring
-        _ = silversteinStabFactor c H s * silversteinStabFactor c H s₀ := by rw [hf_eq, hg_eq]
-        _ ≤ 1 * silversteinStabFactor c H s₀ :=
-            mul_le_mul_of_nonneg_right hAs_lt.le hAs₀_nn
-        _ = silversteinStabFactor c H s₀ := one_mul _
+        _ = silversteinStabFactor c H s * silversteinStabFactor c H s₀ := by
+            rw [hf_sq, hg_sq, silversteinStabFactor_def, silversteinStabFactor_def]
     exact (pow_le_pow_left₀ (norm_nonneg _) hnorm_le 2).trans hsq
-  have h1sub_J : (1 - silversteinStabFactor c H s₀) / 2 ≤ ‖1 - J‖ := by
-    have hsqrt_le : Real.sqrt (silversteinStabFactor c H s₀) ≤
-        (1 + silversteinStabFactor c H s₀) / 2 := by
-      nlinarith [sq_nonneg (Real.sqrt (silversteinStabFactor c H s₀) - 1),
-        Real.sq_sqrt hAs₀_nn]
-    have htri := norm_sub_norm_le (1 : ℂ) J
-    rw [norm_one] at htri
-    linarith
-  have hs_norm : ‖s - s₀‖ ≤ (2 / (1 - silversteinStabFactor c H s₀)) * ‖δ‖ := by
+  have hs_diff_le :
+      (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) *
+        ‖s - s₀‖ ≤ ‖δ‖ := by
+    have h1sub : 1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀) ≤
+        ‖1 - J‖ := by
+      have htri := norm_sub_norm_le (1 : ℂ) J
+      rw [norm_one] at htri
+      linarith
     have hmul := congrArg norm hdiff_s
     rw [norm_mul] at hmul
-    have hle := (mul_le_mul_of_nonneg_right h1sub_J (norm_nonneg (s - s₀))).trans_eq hmul
+    exact (mul_le_mul_of_nonneg_right h1sub (norm_nonneg (s - s₀))).trans_eq hmul
+  have hm_eq : m - m₀ = m * m₀ * (s - s₀) := by
+    dsimp only [s, s₀]; field_simp [hm_ne, hm₀_ne]; ring
+  have hm_norm_eq : ‖m - m₀‖ * (‖s‖ * ‖s₀‖) = ‖s - s₀‖ := by
+    have hrel : (m - m₀) * (s * s₀) = s - s₀ := by
+      dsimp only [s, s₀]; field_simp [hm_ne, hm₀_ne]; ring
+    rw [← norm_mul, ← norm_mul, hrel]
+  exact ⟨hs, hs₀, hAs_nn, hAs_lt, hAs₀_nn, hAs₀_lt, him_s, him_s₀, hs_diff_le, hm_eq, hm_norm_eq⟩
+
+/-- **Quantitative Silverstein perturbation bound**: if `m ∈ ℂ⁺` solves the Silverstein
+equation up to additive residual `δ` with `‖δ‖ ≤ z.im / 2`, then `‖m - m₀‖` is controlled
+linearly by `‖δ‖` with constant `2 * ‖m‖ * ‖m₀‖ / (1 - silversteinStabFactor c H (-m₀⁻¹))`. -/
+theorem norm_sub_generalizedCompanionMPStieltjes_le {c : ℝ} (hc : 0 ≤ c) {H : Measure ℝ}
+    (hH : IsCompactNonnegProbMeasure H) {z m δ : ℂ} (hz : 0 < z.im) (hm : 0 < m.im)
+    (heq : -m⁻¹ = z - (c : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H + δ)
+    (hδ : ‖δ‖ ≤ z.im / 2) :
+    let m₀ := generalizedCompanionMPStieltjes c H z
+    ‖m - m₀‖ ≤
+      (2 * ‖m‖ * ‖m₀‖ / (1 - silversteinStabFactor c H (-m₀⁻¹))) * ‖δ‖ := by
+  intro m₀
+  set s := -m⁻¹
+  set s₀ := -m₀⁻¹
+  obtain ⟨_, _, _, hAs_lt, hAs₀_nn, hAs₀_lt, _, _, hs_diff_le, hm_eq, _⟩ :=
+    silverstein_perturbation_core hc hH hz hm heq hδ
+  have hAs₀_pos : 0 < 1 - silversteinStabFactor c H s₀ := sub_pos.mpr hAs₀_lt
+  have hsqrt_le : Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀) ≤
+      (1 + silversteinStabFactor c H s₀) / 2 := by
+    have hprod : silversteinStabFactor c H s * silversteinStabFactor c H s₀ ≤
+        silversteinStabFactor c H s₀ := by nlinarith
+    have hmono := Real.sqrt_le_sqrt hprod
+    nlinarith [sq_nonneg (Real.sqrt (silversteinStabFactor c H s₀) - 1), Real.sq_sqrt hAs₀_nn]
+  have hs_norm : ‖s - s₀‖ ≤ (2 / (1 - silversteinStabFactor c H s₀)) * ‖δ‖ := by
+    have hle : ((1 - silversteinStabFactor c H s₀) / 2) * ‖s - s₀‖ ≤ ‖δ‖ :=
+      (mul_le_mul_of_nonneg_right (by linarith) (norm_nonneg (s - s₀))).trans hs_diff_le
     rw [div_mul_eq_mul_div, le_div_iff₀ hAs₀_pos]
     linarith
-  have hm_eq : m - m₀ = m * m₀ * (s - s₀) := by
-    have hm_ne : m ≠ 0 := fun h ↦ hm.ne' (by simp [h])
-    have hm₀_ne : m₀ ≠ 0 := fun h ↦ hm₀.ne' (by simp [h])
-    dsimp only [s, s₀]; field_simp [hm_ne, hm₀_ne]; ring
   rw [hm_eq, norm_mul, norm_mul]
   calc ‖m‖ * ‖m₀‖ * ‖s - s₀‖
       ≤ ‖m‖ * ‖m₀‖ * ((2 / (1 - silversteinStabFactor c H s₀)) * ‖δ‖) :=
@@ -553,6 +593,165 @@ theorem norm_sub_generalizedCompanionMPStieltjes_le_of_mul_eq {c : ℝ} (hc : 0 
     _ = (2 * ‖m₀‖ / (1 - silversteinStabFactor c H (-m₀⁻¹))) * ‖Δ‖ := by
         field_simp [hm_pos.ne']
 
+/-- **Constant-free Silverstein stability bound**: if `m ∈ ℂ⁺` solves the Silverstein equation
+up to additive residual `δ` with `‖δ‖ ≤ z.im / 2`, then
+`‖m - generalizedCompanionMPStieltjes c H z‖ ≤ (4 / z.im ^ 2) * ‖δ‖`. -/
+theorem norm_sub_genCompanionMPStieltjes_le {c : ℝ} (hc : 0 ≤ c) {H : Measure ℝ}
+    (hH : IsCompactNonnegProbMeasure H) {z m δ : ℂ} (hz : 0 < z.im) (hm : 0 < m.im)
+    (hδ : ‖δ‖ ≤ z.im / 2)
+    (hfix : -m⁻¹ = z - (c : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H + δ) :
+    ‖m - generalizedCompanionMPStieltjes c H z‖ ≤ (4 / z.im ^ 2) * ‖δ‖ := by
+  set m₀ := generalizedCompanionMPStieltjes c H z
+  set s := -m⁻¹
+  set s₀ := -m₀⁻¹
+  obtain ⟨hs, hs₀, hAs_nn, hAs_lt, hAs₀_nn, hAs₀_lt, him_s, him_s₀, hs_diff_le, _, hm_norm_eq⟩ :=
+    silverstein_perturbation_core hc hH hz hm hfix hδ
+  have hzδ : z.im / 2 ≤ z.im + δ.im := by
+    have h1 : -‖δ‖ ≤ δ.im := neg_le_of_abs_le (Complex.abs_im_le_norm δ)
+    linarith
+  have h1m_ge : (1 - silversteinStabFactor c H s) * (1 - silversteinStabFactor c H s₀) / 2 ≤
+      1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀) := by
+    have hprod_nn : 0 ≤ silversteinStabFactor c H s * silversteinStabFactor c H s₀ :=
+      mul_nonneg hAs_nn hAs₀_nn
+    have hprod_le : silversteinStabFactor c H s * silversteinStabFactor c H s₀ ≤ 1 := by nlinarith
+    have hsqrt_le : Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀) ≤ 1 :=
+      Real.sqrt_le_one.mpr hprod_le
+    have h1 : (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) *
+        (1 + Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) =
+        1 - silversteinStabFactor c H s * silversteinStabFactor c H s₀ := by
+      nlinarith [Real.sq_sqrt hprod_nn]
+    have h2 : (1 - silversteinStabFactor c H s) * (1 - silversteinStabFactor c H s₀) ≤
+        1 - silversteinStabFactor c H s * silversteinStabFactor c H s₀ := by nlinarith
+    nlinarith [Real.sqrt_nonneg (silversteinStabFactor c H s * silversteinStabFactor c H s₀)]
+  have hsnorm : s.im * s₀.im ≤ ‖s‖ * ‖s₀‖ :=
+    mul_le_mul ((le_abs_self _).trans (Complex.abs_im_le_norm s))
+      ((le_abs_self _).trans (Complex.abs_im_le_norm s₀)) hs₀.le (norm_nonneg s)
+  have hdenom_ge : z.im ^ 2 / 4 ≤
+      ‖s‖ * ‖s₀‖ *
+        (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) := by
+    calc z.im ^ 2 / 4
+        = (z.im / 2) * z.im / 2 := by ring
+      _ ≤ (z.im + δ.im) * z.im / 2 := by gcongr
+      _ = (s.im * (1 - silversteinStabFactor c H s)) *
+            (s₀.im * (1 - silversteinStabFactor c H s₀)) / 2 := by rw [him_s, him_s₀]
+      _ = (s.im * s₀.im) *
+            ((1 - silversteinStabFactor c H s) * (1 - silversteinStabFactor c H s₀) / 2) := by ring
+      _ ≤ (‖s‖ * ‖s₀‖) *
+            (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) :=
+          mul_le_mul hsnorm h1m_ge
+            (div_nonneg (mul_nonneg (sub_nonneg.mpr hAs_lt.le) (sub_nonneg.mpr hAs₀_lt.le))
+              (by norm_num))
+            (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+  have hfinal : (z.im ^ 2 / 4) * ‖m - m₀‖ ≤ ‖δ‖ := by
+    calc (z.im ^ 2 / 4) * ‖m - m₀‖
+        ≤ (‖s‖ * ‖s₀‖ *
+            (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀))) *
+            ‖m - m₀‖ :=
+          mul_le_mul_of_nonneg_right hdenom_ge (norm_nonneg _)
+      _ = (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) *
+            (‖m - m₀‖ * (‖s‖ * ‖s₀‖)) := by ring
+      _ = (1 - Real.sqrt (silversteinStabFactor c H s * silversteinStabFactor c H s₀)) *
+            ‖s - s₀‖ := by rw [hm_norm_eq]
+      _ ≤ ‖δ‖ := hs_diff_le
+  calc ‖m - m₀‖ = (4 / z.im ^ 2) * ((z.im ^ 2 / 4) * ‖m - m₀‖) := by field_simp [hz.ne']
+    _ ≤ (4 / z.im ^ 2) * ‖δ‖ := mul_le_mul_of_nonneg_left hfinal (by positivity)
+
+private lemma tendsto_silverstein_residual_zero {c : ℕ → ℝ} {c₀ : ℝ}
+    (hc₀ : 0 ≤ c₀) (hc_lim : Tendsto c atTop (𝓝 c₀))
+    {H : ℕ → Measure ℝ} {H₀ : Measure ℝ}
+    (hH : ∀ k, IsCompactNonnegProbMeasure (H k)) (hH₀ : IsCompactNonnegProbMeasure H₀)
+    (hH_lim : Tendsto (β := ProbabilityMeasure ℝ)
+      (fun k ↦ ⟨H k, (hH k).isProbabilityMeasure⟩)
+      atTop (𝓝 ⟨H₀, hH₀.isProbabilityMeasure⟩))
+    {z : ℂ} (hz : 0 < z.im) :
+    let m₀ := generalizedCompanionMPStieltjes c₀ H₀ z
+    Tendsto (fun k ↦
+        (c k : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂(H k) -
+          (c₀ : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂H₀)
+      atTop (𝓝 0) := by
+  intro m₀
+  have hm₀ : 0 < m₀.im := im_generalizedCompanionMPStieltjes_pos hc₀ hH₀ hz
+  let g : ℝ → ℂ := fun t ↦ ((max 0 t : ℝ) : ℂ) / (1 + ((max 0 t : ℝ) : ℂ) * m₀)
+  have hg_cont : Continuous g :=
+    (Complex.continuous_ofReal.comp (continuous_const.max continuous_id)).div
+      (continuous_const.add
+        ((Complex.continuous_ofReal.comp (continuous_const.max continuous_id)).mul
+          continuous_const))
+      fun t ↦ one_add_mul_ne_zero_of_im_pos hm₀ (le_max_left 0 t)
+  have hg_bdd : ∀ t : ℝ, ‖g t‖ ≤ m₀.im⁻¹ := by
+    intro t
+    dsimp only [g]
+    set u : ℝ := max 0 t
+    have hu : 0 ≤ u := le_max_left 0 t
+    rcases hu.eq_or_lt with hu0 | hu_pos
+    · rw [← hu0]
+      simp only [Complex.ofReal_zero, zero_mul, add_zero, div_one, norm_zero, inv_nonneg]
+      exact hm₀.le
+    · have him : u * m₀.im ≤ ‖1 + (u : ℂ) * m₀‖ := by
+        have h1 : (1 + (u : ℂ) * m₀).im = u * m₀.im := by simp
+        rw [← h1]
+        exact (le_abs_self _).trans (Complex.abs_im_le_norm _)
+      rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hu_pos.le]
+      calc u / ‖1 + (u : ℂ) * m₀‖
+          ≤ u / (u * m₀.im) :=
+            div_le_div_of_nonneg_left hu_pos.le (mul_pos hu_pos hm₀) him
+        _ = m₀.im⁻¹ := by field_simp [hu_pos.ne', hm₀.ne']
+  let gBCF : BoundedContinuousFunction ℝ ℂ :=
+    BoundedContinuousFunction.ofNormedAddCommGroup g hg_cont m₀.im⁻¹ hg_bdd
+  have hg_eq : ∀ {μ : Measure ℝ}, IsCompactNonnegProbMeasure μ →
+      ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂μ = ∫ t : ℝ, gBCF t ∂μ := fun hμ ↦
+    integral_congr_ae <| hμ.ae_mem_Icc_upperSupportEdge.mono fun t ht ↦ by
+      simp only [gBCF, g, BoundedContinuousFunction.coe_ofNormedAddCommGroup, max_eq_right ht.1]
+  have hint_lim : Tendsto (fun k ↦ ∫ t : ℝ, gBCF t ∂(H k)) atTop (𝓝 (∫ t : ℝ, gBCF t ∂H₀)) :=
+    (ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 hH_lim gBCF
+  have h1 : Tendsto (fun k ↦ (c k : ℂ) * ∫ t : ℝ, gBCF t ∂(H k)) atTop
+      (𝓝 ((c₀ : ℂ) * ∫ t : ℝ, gBCF t ∂H₀)) :=
+    (Complex.continuous_ofReal.tendsto c₀ |>.comp hc_lim).mul hint_lim
+  have hrew : (fun k ↦
+        (c k : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂(H k) -
+          (c₀ : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂H₀) =
+      fun k ↦ (c k : ℂ) * ∫ t : ℝ, gBCF t ∂(H k) - (c₀ : ℂ) * ∫ t : ℝ, gBCF t ∂H₀ :=
+    funext fun k ↦ by simp only [hg_eq (hH k), hg_eq hH₀]
+  rw [hrew, ← sub_self ((c₀ : ℂ) * ∫ t : ℝ, gBCF t ∂H₀)]
+  exact h1.sub tendsto_const_nhds
+
+/-- **Weak-convergence continuity of the Silverstein solution**: if `c_k → c₀` and `H_k → H₀`
+weakly among compactly supported nonnegative probability measures, then
+`generalizedCompanionMPStieltjes (c k) (H k) z → generalizedCompanionMPStieltjes c₀ H₀ z`
+for every `z ∈ ℂ⁺`. -/
+theorem tendsto_genCompanionMPStieltjes_of_tendsto {c : ℕ → ℝ} {c₀ : ℝ}
+    (hc_nn : ∀ k, 0 ≤ c k) (hc_lim : Tendsto c atTop (𝓝 c₀))
+    {H : ℕ → Measure ℝ} {H₀ : Measure ℝ}
+    (hH : ∀ k, IsCompactNonnegProbMeasure (H k)) (hH₀ : IsCompactNonnegProbMeasure H₀)
+    (hH_lim : Tendsto (β := ProbabilityMeasure ℝ)
+      (fun k ↦ ⟨H k, (hH k).isProbabilityMeasure⟩)
+      atTop (𝓝 ⟨H₀, hH₀.isProbabilityMeasure⟩))
+    {z : ℂ} (hz : 0 < z.im) :
+    Tendsto (fun k ↦ generalizedCompanionMPStieltjes (c k) (H k) z)
+      atTop (𝓝 (generalizedCompanionMPStieltjes c₀ H₀ z)) := by
+  have hc₀ : 0 ≤ c₀ := ge_of_tendsto' hc_lim hc_nn
+  set m₀ := generalizedCompanionMPStieltjes c₀ H₀ z
+  have hm₀ : 0 < m₀.im := im_generalizedCompanionMPStieltjes_pos hc₀ hH₀ hz
+  let δ : ℕ → ℂ := fun k ↦
+    (c k : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂(H k) -
+      (c₀ : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂H₀
+  have hδ_lim : Tendsto δ atTop (𝓝 0) :=
+    tendsto_silverstein_residual_zero hc₀ hc_lim hH hH₀ hH_lim hz
+  have hδ_norm : Tendsto (fun k ↦ ‖δ k‖) atTop (𝓝 0) :=
+    tendsto_zero_iff_norm_tendsto_zero.mp hδ_lim
+  have hδ_small : ∀ᶠ k in atTop, ‖δ k‖ ≤ z.im / 2 :=
+    hδ_norm.eventually (Iic_mem_nhds (half_pos hz))
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_
+    (by simpa using hδ_norm.const_mul (4 / z.im ^ 2))
+  filter_upwards [hδ_small] with k hk
+  rw [norm_sub_rev]
+  have hfix_k : -m₀⁻¹ =
+      z - (c k : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m₀) ∂(H k) + δ k := by
+    have h0 := neg_inv_generalizedCompanionMPStieltjes_eq hc₀ hH₀ hz
+    dsimp only [δ, m₀]; linear_combination h0
+  exact norm_sub_genCompanionMPStieltjes_le (hc_nn k) (hH k) hz hm₀ hk hfix_k
+
 /-- **Continuity of the companion MP Stieltjes transform**: if `c k → c` and `H k → H` weakly
 with uniformly bounded supports on `[0, U]`, then `m_{c_k, H_k}(z) → m_{c, H}(z)`. -/
 theorem tendsto_generalizedCompanionMPStieltjes_of_tendsto {c_seq : ℕ → ℝ} {c : ℝ}
@@ -569,67 +768,12 @@ theorem tendsto_generalizedCompanionMPStieltjes_of_tendsto {c_seq : ℕ → ℝ}
       atTop (𝓝 (generalizedCompanionMPStieltjes c H z)) := by
   set m := generalizedCompanionMPStieltjes c H z
   have hm : 0 < m.im := im_generalizedCompanionMPStieltjes_pos hc hH hz
-  have hm_ne : m ≠ 0 := fun h ↦ hm.ne' (by simp [h])
   have hU_nn : 0 ≤ U := (hH_seq 0).upperSupportEdge_nonneg.trans (hU 0)
-  -- Construct a bounded continuous function agreeing with `t ↦ t / (1 + t m)` on `[0, ∞)`
-  let g : ℝ → ℂ := fun t ↦ ((max 0 t : ℝ) : ℂ) / (1 + ((max 0 t : ℝ) : ℂ) * m)
-  have hg_cont : Continuous g := by
-    refine (Complex.continuous_ofReal.comp (continuous_const.max continuous_id)).div
-      (continuous_const.add ((Complex.continuous_ofReal.comp
-        (continuous_const.max continuous_id)).mul continuous_const)) fun t ↦
-      one_add_mul_ne_zero_of_im_pos hm (le_max_left 0 t)
-  have hg_bdd : ∀ t : ℝ, ‖g t‖ ≤ ‖m‖⁻¹ + (m.im)⁻¹ := by
-    intro t
-    set u : ℝ := max 0 t
-    have hu : 0 ≤ u := le_max_left 0 t
-    have hden : 1 + (u : ℂ) * m ≠ 0 := one_add_mul_ne_zero_of_im_pos hm hu
-    have hsplit : (u : ℂ) / (1 + (u : ℂ) * m) = m⁻¹ - m⁻¹ / (1 + (u : ℂ) * m) := by
-      field_simp [hm_ne, hden]; ring
-    have hden_ge : m.im / ‖m‖ ≤ ‖1 + (u : ℂ) * m‖ := by
-      have hnorm : ‖(1 + (u : ℂ) * m) / m‖ = ‖m⁻¹ + (u : ℂ)‖ := by
-        congr 1; field_simp [hm_ne]
-      have hge : m.im / ‖m‖ ^ 2 ≤ ‖m⁻¹ + (u : ℂ)‖ := by
-        have him_val : (m⁻¹ + (u : ℂ)).im = -m.im / ‖m‖ ^ 2 := by
-          simp [inv_im, Complex.normSq_eq_norm_sq, neg_div]
-        calc m.im / ‖m‖ ^ 2 = |(m⁻¹ + (u : ℂ)).im| := by
-              rw [him_val, abs_div, abs_neg, abs_of_pos hm, abs_of_pos (sq_pos_of_pos
-                (norm_pos_iff.mpr hm_ne))]
-          _ ≤ ‖m⁻¹ + (u : ℂ)‖ := Complex.abs_im_le_norm _
-      rw [← hnorm, norm_div] at hge
-      have hmp : 0 < ‖m‖ := norm_pos_iff.mpr hm_ne
-      calc m.im / ‖m‖ = (m.im / ‖m‖ ^ 2) * ‖m‖ := by field_simp [hmp.ne']
-        _ ≤ (‖1 + (u : ℂ) * m‖ / ‖m‖) * ‖m‖ := mul_le_mul_of_nonneg_right hge hmp.le
-        _ = ‖1 + (u : ℂ) * m‖ := div_mul_cancel₀ _ hmp.ne'
-    dsimp only [g]
-    rw [hsplit]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_inv, norm_div, norm_inv]
-    refine add_le_add le_rfl ?_
-    rw [div_le_iff₀ (norm_pos_iff.mpr hden)]
-    have hmp_ne : ‖m‖ ≠ 0 := (norm_pos_iff.mpr hm_ne).ne'
-    calc ‖m‖⁻¹ = (m.im)⁻¹ * (m.im / ‖m‖) := by field_simp [hm.ne', hmp_ne]
-      _ ≤ (m.im)⁻¹ * ‖1 + (u : ℂ) * m‖ :=
-          mul_le_mul_of_nonneg_left hden_ge (inv_nonneg.mpr hm.le)
-  let gBCF : BoundedContinuousFunction ℝ ℂ :=
-    BoundedContinuousFunction.ofNormedAddCommGroup g hg_cont (‖m‖⁻¹ + (m.im)⁻¹) hg_bdd
-  have hg_int_lim : Tendsto (fun k ↦ ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H_seq k)
-      atTop (𝓝 (∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H)) := by
-    have hweak := (ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).mp hH_lim gBCF
-    change Tendsto (fun k ↦ ∫ t : ℝ, gBCF t ∂H_seq k) atTop
-      (𝓝 (∫ t : ℝ, gBCF t ∂H)) at hweak
-    have heqH : ∫ t : ℝ, gBCF t ∂H = ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H :=
-      integral_congr_ae (hH.ae_mem_Icc_upperSupportEdge.mono fun t ht ↦ by
-        simp [gBCF, g, max_eq_right ht.1])
-    rw [heqH] at hweak
-    refine hweak.congr fun k ↦ integral_congr_ae
-      ((hH_seq k).ae_mem_Icc_upperSupportEdge.mono fun t ht ↦ by
-        simp [gBCF, g, max_eq_right ht.1])
   let δ : ℕ → ℂ := fun k ↦
     (c_seq k : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H_seq k -
       (c : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H
-  have hδ_lim : Tendsto δ atTop (𝓝 0) := by
-    have hmul := (Complex.continuous_ofReal.tendsto c |>.comp hc_lim).mul hg_int_lim
-    simpa [δ] using hmul.sub_const ((c : ℂ) * ∫ t : ℝ, (t : ℂ) / (1 + (t : ℂ) * m) ∂H)
+  have hδ_lim : Tendsto δ atTop (𝓝 0) :=
+    tendsto_silverstein_residual_zero hc hc_lim hH_seq hH hH_lim hz
   have hδ_norm : Tendsto (fun k ↦ ‖δ k‖) atTop (𝓝 0) :=
     tendsto_zero_iff_norm_tendsto_zero.mp hδ_lim
   have hev_c : ∀ᶠ k in atTop, c_seq k ≤ c + 1 :=
@@ -679,6 +823,31 @@ theorem tendsto_generalizedCompanionMPStieltjes_of_tendsto {c_seq : ℕ → ℝ}
         refine mul_le_mul (mul_le_mul_of_nonneg_left hmk_norm (by positivity)) hinv_le
           (inv_nonneg.mpr hden_pos.le) (by positivity)
     _ = C₀ := rfl
+
+/-- For `0 ≤ c`, `IsCompactNonnegProbMeasure H`, and `0 < z.im`,
+`(-z * generalizedCompanionMPStieltjes c H z).im ≤ 0`. -/
+theorem im_neg_mul_generalizedCompanionMPStieltjes_nonpos {c : ℝ} (hc : 0 ≤ c) {H : Measure ℝ}
+    (hH : IsCompactNonnegProbMeasure H) {z : ℂ} (hz : 0 < z.im) :
+    (-(z * generalizedCompanionMPStieltjes c H z)).im ≤ 0 := by
+  set μ := generalizedCompanionMPMeasure c H
+  have hμ := isCompactNonnegProbMeasure_generalizedCompanionMPMeasure hc hH
+  have := hμ.isProbabilityMeasure
+  rw [← resolventTransform_generalizedCompanionMPMeasure hc hH hz, resolventTransform_apply]
+  have hint : Integrable (resolvent (R := ℝ) z) μ := integrable_resolvent_of_im_ne_zero hz.ne'
+  rw [Complex.neg_im, neg_nonpos, ← integral_const_mul]
+  rw [show (∫ t : ℝ, z * resolvent (R := ℝ) z t ∂μ).im =
+      ∫ t : ℝ, (z * resolvent (R := ℝ) z t).im ∂μ from
+    (Complex.imCLM.integral_comp_comm (hint.const_mul z)).symm]
+  refine integral_nonneg_of_ae (hμ.ae_mem_Icc_upperSupportEdge.mono fun t ht ↦ ?_)
+  dsimp only [Pi.zero_apply]
+  have hres : resolvent (R := ℝ) z t = ((t : ℂ) - z)⁻¹ := by
+    simp [resolvent, Ring.inverse_eq_inv']
+  rw [hres, show z * ((t : ℂ) - z)⁻¹ = z / ((t : ℂ) - z) from by rw [div_eq_mul_inv],
+    Complex.div_im]
+  have hnum : z.im * ((t : ℂ) - z).re - z.re * ((t : ℂ) - z).im = t * z.im := by
+    simp only [Complex.sub_re, Complex.sub_im, Complex.ofReal_re, Complex.ofReal_im]; ring
+  rw [← sub_div, hnum]
+  exact div_nonneg (mul_nonneg ht.1 hz.le) (Complex.normSq_nonneg _)
 
 private lemma upperSupportEdge_companionMP_le_bulkEdge {c' : ℝ} (hc' : 0 < c')
     {H' : Measure ℝ} (hH' : IsCompactNonnegProbMeasure H') :

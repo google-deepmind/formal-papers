@@ -85,7 +85,7 @@ theorem coe_expNeg_coe (r : ℝ) :
 
 /-- `WithTop.expNeg` sends `0` to `1`. -/
 @[simp, grind =] theorem expNeg_zero : expNeg (0 : WithTop ℝ) = 1 := by
-  rw [← WithTop.coe_zero, expNeg_coe]; exact Subtype.ext (by simp)
+  rw [← WithTop.coe_zero, expNeg_coe]; exact Nonneg.ext (by simp)
 
 /-- `WithTop.expNeg` converts extended real addition into nonnegative real multiplication. -/
 @[simp, grind =] theorem expNeg_add (x y : WithTop ℝ) : expNeg (x + y) = expNeg x * expNeg y := by
@@ -96,7 +96,7 @@ theorem coe_expNeg_coe (r : ℝ) :
     | top => rw [WithTop.add_top, expNeg_top, mul_zero]
     | coe s =>
       rw [← WithTop.coe_add, expNeg_coe, expNeg_coe, expNeg_coe]
-      refine Subtype.ext ?_
+      refine Nonneg.ext ?_
       change Real.exp (-(r + s)) = Real.exp (-r) * Real.exp (-s)
       rw [neg_add, Real.exp_add]
 
@@ -104,7 +104,7 @@ theorem coe_expNeg_coe (r : ℝ) :
 @[simp, grind =] theorem expNeg_eq_zero_iff {x : WithTop ℝ} : expNeg x = 0 ↔ x = ⊤ := by
   cases x with
   | top => simp
-  | coe r => exact ⟨fun h ↦ absurd (congrArg Subtype.val h) (Real.exp_pos (-r)).ne',
+  | coe r => exact ⟨fun h ↦ absurd (congrArg Nonneg.val h) (Real.exp_pos (-r)).ne',
       fun h ↦ absurd h (WithTop.coe_ne_top (a := r))⟩
 
 /-- Extended negative logarithm `ℝ≥0 → WithTop ℝ` sending `0 ↦ ⊤` and `u > 0 ↦ -Real.log u`. -/
@@ -145,7 +145,7 @@ theorem negLog_of_ne_zero {u : ℝ≥0} (hu : u ≠ 0) :
   by_cases hu : u = 0
   · subst hu; simp
   · rw [negLog_of_ne_zero hu, expNeg_coe]
-    refine Subtype.ext ?_
+    refine Nonneg.ext ?_
     change Real.exp (- -Real.log (u : ℝ)) = (u : ℝ)
     rw [neg_neg, Real.exp_log (NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hu))]
 
@@ -207,16 +207,16 @@ noncomputable def toUnitIco : WithTop ℝ → Set.Ico (0 : ℝ) 1
 
 /-- Inverse map `Set.Ico (0 : ℝ) 1 → WithTop ℝ` sending `0 ↦ ⊤` and `w > 0 ↦ log ((1 - w) / w)`. -/
 noncomputable def ofUnitIco (w : Set.Ico (0 : ℝ) 1) : WithTop ℝ :=
-  if w.1 = 0 then ⊤ else ((Real.log ((1 - w.1) / w.1) : ℝ) : WithTop ℝ)
+  if w.val = 0 then ⊤ else ((Real.log ((1 - w.val) / w.val) : ℝ) : WithTop ℝ)
 
 /-- `WithTop.toUnitIco` is a left inverse to `WithTop.ofUnitIco`. -/
 @[simp, grind =] theorem toUnitIco_ofUnitIco (w : Set.Ico (0 : ℝ) 1) :
     toUnitIco (ofUnitIco w) = w := by
   ext
-  by_cases hw : w.1 = 0
+  by_cases hw : w.val = 0
   · simp [ofUnitIco, hw]
-  · have hdiv : 0 < (1 - w.1) / w.1 :=
-      div_pos (sub_pos.mpr w.2.2) (lt_of_le_of_ne w.2.1 (Ne.symm hw))
+  · have hdiv : 0 < (1 - w.val) / w.val :=
+      div_pos (sub_pos.mpr w.property.2) (lt_of_le_of_ne w.property.1 (Ne.symm hw))
     simp only [ofUnitIco, hw, ↓reduceIte, coe_toUnitIco_coe, Real.exp_log hdiv]
     field_simp; ring
 
@@ -267,7 +267,7 @@ noncomputable def realHomeomorphUnitIco : (WithTop ℝ)ᵒᵈ ≃ₜ Set.Ico (0 
 
 /-- Map `Set.Icc (0 : WithTop ℝ) ⊤ → Set.Icc (0 : ℝ) 1` sending `⊤ ↦ 0` and `r ≥ 0 ↦ exp (-r)`. -/
 noncomputable def nonnegToUnitIcc (x : Set.Icc (0 : WithTop ℝ) ⊤) : Set.Icc (0 : ℝ) 1 :=
-  ⟨(expNeg x.1 : ℝ), ⟨(expNeg x.1).2, by
+  ⟨(expNeg x.val : ℝ), ⟨(expNeg x.val).val_nonneg, by
     rcases x with ⟨x, hx0, _⟩
     cases x with
     | top => simp
@@ -277,34 +277,34 @@ noncomputable def nonnegToUnitIcc (x : Set.Icc (0 : WithTop ℝ) ⊤) : Set.Icc 
 
 /-- Real coercion of `WithTop.nonnegToUnitIcc x` equals `(WithTop.expNeg x.1 : ℝ)`. -/
 @[simp, grind =] theorem coe_nonnegToUnitIcc (x : Set.Icc (0 : WithTop ℝ) ⊤) :
-    (nonnegToUnitIcc x : ℝ) = (expNeg x.1 : ℝ) := rfl
+    (nonnegToUnitIcc x : ℝ) = (expNeg x.val : ℝ) := rfl
 
 /-- Inverse map `Set.Icc (0 : ℝ) 1 → Set.Icc (0 : WithTop ℝ) ⊤` via `negLog`. -/
 noncomputable def ofUnitIcc (w : Set.Icc (0 : ℝ) 1) : Set.Icc (0 : WithTop ℝ) ⊤ :=
-  ⟨negLog ⟨w.1, w.2.1⟩, ⟨by
-    let u : ℝ≥0 := ⟨w.1, w.2.1⟩
+  ⟨negLog ⟨w.val, w.property.1⟩, ⟨by
+    let u : ℝ≥0 := ⟨w.val, w.property.1⟩
     change 0 ≤ negLog u
     by_cases hu : u = 0
     · rw [hu, negLog_zero]; exact le_top
     · rw [negLog_of_ne_zero hu, ← WithTop.coe_zero, WithTop.coe_le_coe, Left.nonneg_neg_iff]
-      exact Real.log_nonpos w.2.1 w.2.2, le_top⟩⟩
+      exact Real.log_nonpos w.property.1 w.property.2, le_top⟩⟩
 
 /-- Coercion of `WithTop.ofUnitIcc w` to `WithTop ℝ` equals `WithTop.negLog ⟨w.1, w.2.1⟩`. -/
 @[simp, grind =] theorem coe_ofUnitIcc (w : Set.Icc (0 : ℝ) 1) :
-    (ofUnitIcc w : WithTop ℝ) = negLog ⟨w.1, w.2.1⟩ := rfl
+    (ofUnitIcc w : WithTop ℝ) = negLog ⟨w.val, w.property.1⟩ := rfl
 
 /-- `WithTop.nonnegToUnitIcc` is a left inverse to `WithTop.ofUnitIcc`. -/
 @[simp, grind =] theorem nonnegToUnitIcc_ofUnitIcc (w : Set.Icc (0 : ℝ) 1) :
     nonnegToUnitIcc (ofUnitIcc w) = w := by
   ext
-  change (expNeg (negLog ⟨w.1, w.2.1⟩) : ℝ) = w.1
-  exact congrArg Subtype.val (expNeg_negLog ⟨w.1, w.2.1⟩)
+  change (expNeg (negLog ⟨w.val, w.property.1⟩) : ℝ) = w.val
+  exact congrArg Nonneg.val (expNeg_negLog ⟨w.val, w.property.1⟩)
 
 /-- `WithTop.ofUnitIcc` is a left inverse to `WithTop.nonnegToUnitIcc`. -/
 @[simp, grind =] theorem ofUnitIcc_nonnegToUnitIcc (x : Set.Icc (0 : WithTop ℝ) ⊤) :
     ofUnitIcc (nonnegToUnitIcc x) = x := by
   ext
-  exact negLog_expNeg x.1
+  exact negLog_expNeg x.val
 
 /-- Order-reversing isomorphism `(Set.Icc (0 : WithTop ℝ) ⊤)ᵒᵈ ≃o Set.Icc (0 : ℝ) 1` sending
 `⊤ ↦ 0` and `(r : ℝ) ↦ exp (-r)`. -/
@@ -316,7 +316,7 @@ noncomputable def nonnegRealOrderIsoUnitIcc :
   right_inv := nonnegToUnitIcc_ofUnitIcc
   map_rel_iff' {x y} := by
     change nonnegToUnitIcc (OrderDual.ofDual x) ≤ nonnegToUnitIcc (OrderDual.ofDual y) ↔
-      (OrderDual.ofDual y).1 ≤ (OrderDual.ofDual x).1
+      (OrderDual.ofDual y).val ≤ (OrderDual.ofDual x).val
     rw [← Subtype.coe_le_coe, coe_nonnegToUnitIcc, coe_nonnegToUnitIcc, NNReal.coe_le_coe]
     exact nnrealNegLogOrderIso.symm.le_iff_le
 
@@ -349,8 +349,8 @@ theorem not_compactSpace_real : ¬ CompactSpace (WithTop ℝ) := by
     rw [← heq]; exact isCompact_univ.image continuous_expNeg
   have hcomp_ici : IsCompact (Set.Ici (0 : ℝ)) := by
     have heq : ((↑) : ℝ≥0 → ℝ) '' Set.univ = Set.Ici (0 : ℝ) := by
-      ext r; exact ⟨fun ⟨u, _, hr⟩ ↦ hr ▸ u.2, fun hr ↦ ⟨⟨r, hr⟩, trivial, rfl⟩⟩
-    rw [← heq]; exact hcomp_nn.image continuous_subtype_val
+      ext r; exact ⟨fun ⟨u, _, hr⟩ ↦ hr ▸ u.val_nonneg, fun hr ↦ ⟨⟨r, hr⟩, trivial, rfl⟩⟩
+    rw [← heq]; exact hcomp_nn.image NNReal.continuous_coe
   obtain ⟨R, hR⟩ := hcomp_ici.bddAbove
   have hmem : max R 0 + 1 ∈ Set.Ici (0 : ℝ) := by
     change 0 ≤ max R 0 + 1; linarith [le_max_right R 0]
@@ -363,7 +363,7 @@ theorem isClosed_Icc_zero_top : IsClosed (Set.Icc (0 : WithTop ℝ) ⊤) := isCl
 theorem isCompact_Icc_zero_top : IsCompact (Set.Icc (0 : WithTop ℝ) ⊤) := by
   have heq : Set.Icc (0 : WithTop ℝ) ⊤ = negLog '' Set.Icc (0 : ℝ≥0) 1 := by
     ext x
-    refine ⟨fun ⟨hx0, _⟩ ↦ ⟨expNeg x, ⟨(expNeg x).2, ?_⟩, negLog_expNeg x⟩, ?_⟩
+    refine ⟨fun ⟨hx0, _⟩ ↦ ⟨expNeg x, ⟨(expNeg x).val_nonneg, ?_⟩, negLog_expNeg x⟩, ?_⟩
     · cases x with
       | top => simp
       | coe r =>
@@ -769,7 +769,7 @@ theorem exists_comap_inclusion_eq_iff (h₁ : S₁ ≤ S₃) (h₂ : S₂ ≤ S�
     exact congrArg z (Subtype.ext hst)
   · let π : S₁ × S₂ →+ S₃ := (AddSubmonoid.inclusion h₁).coprod (AddSubmonoid.inclusion h₂)
     have hπ : Function.Surjective π := fun w ↦ by
-      obtain ⟨s, hs, t, ht, hst⟩ := AddSubmonoid.mem_sup.mp (h₃ w.2)
+      obtain ⟨s, hs, t, ht, hst⟩ := AddSubmonoid.mem_sup.mp (h₃ w.property)
       exact ⟨(⟨s, hs⟩, ⟨t, ht⟩), Subtype.ext hst⟩
     let χ : S₁ × S₂ → WithTop ℝ := fun p ↦ x p.1 + y p.2
     have hχ : ∀ p, χ (Function.surjInv hπ (π p)) = χ p := fun p ↦
@@ -827,17 +827,18 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
 noncomputable def ofVector (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (v : V) :
     AffineExtendedTrop (dualSemigroup hi σ) where
   toAddMonoidHom :=
-    { toFun := fun m ↦ ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ)
+    { toFun := fun m ↦ ((hi.realCharacter m.val v : ℝ) : WithTop ℝ)
       map_zero' := by simp
       map_add' := fun a b ↦ by
         rw [← WithTop.coe_add]; congr 1
-        change hi.realCharacter (a.1 + b.1) v = hi.realCharacter a.1 v + hi.realCharacter b.1 v
+        change hi.realCharacter (a.val + b.val) v =
+            hi.realCharacter a.val v + hi.realCharacter b.val v
         rw [map_add, LinearMap.add_apply] }
 
 /-- Evaluation of `ofVector hi σ v` at a dual semigroup element `m`. -/
 @[simp, grind =] theorem ofVector_apply (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) (v : V)
     (m : dualSemigroup hi σ) :
-    ofVector hi σ v m = ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ) := rfl
+    ofVector hi σ v m = ((hi.realCharacter m.val v : ℝ) : WithTop ℝ) := rfl
 
 /-- `ofVector hi σ` sends `0 : V` to `0 : AffineExtendedTrop (dualSemigroup hi σ)`. -/
 @[simp, grind =] theorem ofVector_zero (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
@@ -856,7 +857,7 @@ noncomputable instance instVAddVectorAffineExtendedTrop (hi : IsIntegralLattice 
 /-- Evaluation of the tropical torus translation `v +ᵥ x` at `m : dualSemigroup hi σ`. -/
 @[simp, grind =] theorem vadd_apply (hi : IsIntegralLattice i) (v : V)
     (x : AffineExtendedTrop (dualSemigroup hi σ)) (m : dualSemigroup hi σ) :
-    (v +ᵥ x) m = ((hi.realCharacter m.1 v : ℝ) : WithTop ℝ) + x m := rfl
+    (v +ᵥ x) m = ((hi.realCharacter m.val v : ℝ) : WithTop ℝ) + x m := rfl
 
 /-- `V` acts additively on `AffineExtendedTrop (dualSemigroup hi σ)`. -/
 noncomputable instance instAddActionVectorAffineExtendedTrop (hi : IsIntegralLattice i) :
@@ -877,7 +878,7 @@ variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
     Continuous (ofVector hi σ) := by
   have := hi.finiteDimensional
   exact AffineExtendedTrop.continuous_iff.mpr fun m ↦
-    WithTop.continuous_coe.comp (hi.realCharacter m.1).continuous_of_finiteDimensional
+    WithTop.continuous_coe.comp (hi.realCharacter m.val).continuous_of_finiteDimensional
 
 /-- Joint continuity of the additive `V`-action on `Trop(S_σ)`. -/
 instance instContinuousVAddVectorAffineExtendedTrop (hi : IsIntegralLattice i) :

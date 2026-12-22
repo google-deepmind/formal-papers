@@ -34,6 +34,11 @@ C (4 * b₁) * X + 1`) in the regime `b₂ ≤ 1`, together with boundary and sh
   `Polynomial.unitQuarticPoly_zero_two_zero_pd`,
   `Polynomial.unitQuarticPoly_gt_one_not_psd`,
   `Polynomial.unitQuarticPoly_one_zero_zero_not_psd`
+
+## References
+
+* Li Ye, Yisheng Song, *Positive Definiteness of $4$th Order $3$-Dimensional Symmetric Tensors
+  with entries $-1$, $0$, $1$*, arXiv:2503.03127 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

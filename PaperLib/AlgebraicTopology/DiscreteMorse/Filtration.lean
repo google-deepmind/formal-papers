@@ -31,6 +31,12 @@ free pair `(α, β)` via an elementary collapse `K_{r+1} ↘ K_r`.
   discrete Morse filtration from `⊥` to `K` for any gradient vector field on a finite precomplex.
 - `DiscreteVectorField.not_exists_filtration_step_empty_triangleCyclic`: sharpness witness showing
   `triangleCyclic` admits no acyclic block ordering starting collapse at every pair.
+
+## References
+
+* Anupam Mondal, Pritam Chandra Pramanik, *A note on an application of discrete Morse theoretic
+  techniques on the complex of disconnected graphs*, arXiv:2305.08086 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -110,20 +116,20 @@ private lemma mem_blockSet_self (V : DiscreteVectorField K) (b : Finset ι) :
   Or.inl rfl
 
 private lemma mem_of_mem_blockSet {V : DiscreteVectorField K} {b : Block V} {τ : Finset ι}
-    (hτ : τ ∈ blockSet V b.1) : τ ∈ K := by
+    (hτ : τ ∈ blockSet V b.val) : τ ∈ K := by
   rcases hτ with rfl | hpair
-  · exact b.2.1
+  · exact b.property.1
   · exact snd_mem (mem_restrictNonempty_iff.mp hpair).1
 
 private lemma blockSet_disjoint {V : DiscreteVectorField K} {b₁ b₂ : Block V}
-    (hne : b₁ ≠ b₂) {τ : Finset ι} (h₁ : τ ∈ blockSet V b₁.1) (h₂ : τ ∈ blockSet V b₂.1) :
+    (hne : b₁ ≠ b₂) {τ : Finset ι} (h₁ : τ ∈ blockSet V b₁.val) (h₂ : τ ∈ blockSet V b₂.val) :
     False := by
   rcases h₁ with rfl | hp₁
   · rcases h₂ with h₂ | hp₂
     · exact hne (Subtype.ext h₂)
-    · exact b₁.2.2 (isHead_def.mpr ⟨b₂.1, hp₂⟩)
+    · exact b₁.property.2 (isHead_def.mpr ⟨b₂.val, hp₂⟩)
   · rcases h₂ with rfl | hp₂
-    · exact b₂.2.2 (isHead_def.mpr ⟨b₁.1, hp₁⟩)
+    · exact b₂.property.2 (isHead_def.mpr ⟨b₁.val, hp₁⟩)
     · exact hne (Subtype.ext (fst_unique
         (mem_restrictNonempty_iff.mp hp₁).1 (mem_restrictNonempty_iff.mp hp₂).1))
 
@@ -137,7 +143,7 @@ private noncomputable def blockRep (V : DiscreteVectorField K) (τ : Finset ι)
     ⟨τ, hτ, fun hh ↦ h (isHead_def.mp hh)⟩
 
 private lemma mem_blockSet_blockRep (V : DiscreteVectorField K) (τ : Finset ι) (hτ : τ ∈ K) :
-    τ ∈ blockSet V (blockRep V τ hτ).1 := by
+    τ ∈ blockSet V (blockRep V τ hτ).val := by
   classical
   dsimp only [blockRep]
   split_ifs with h
@@ -145,17 +151,17 @@ private lemma mem_blockSet_blockRep (V : DiscreteVectorField K) (τ : Finset ι)
   · exact Or.inl rfl
 
 private lemma blockRep_eq_of_mem {V : DiscreteVectorField K} {b : Block V} {τ : Finset ι}
-    (hτ : τ ∈ K) (hb : τ ∈ blockSet V b.1) : blockRep V τ hτ = b := by
+    (hτ : τ ∈ K) (hb : τ ∈ blockSet V b.val) : blockRep V τ hτ = b := by
   by_contra hne
   exact blockSet_disjoint hne (mem_blockSet_blockRep V τ hτ) hb
 
 /-- Strict dependency relation between distinct blocks: `b₁ ≺ b₂` when some simplex of `b₁` is a
 proper face of some simplex of `b₂`. -/
 private def blockRel (V : DiscreteVectorField K) (b₁ b₂ : Block V) : Prop :=
-  b₁ ≠ b₂ ∧ ∃ τ₁ ∈ blockSet V b₁.1, ∃ τ₂ ∈ blockSet V b₂.1, τ₁ ⊂ τ₂
+  b₁ ≠ b₂ ∧ ∃ τ₁ ∈ blockSet V b₁.val, ∃ τ₂ ∈ blockSet V b₂.val, τ₁ ⊂ τ₂
 
 private lemma blockSet_card_diff_le_one {V : DiscreteVectorField K} {b : Block V}
-    {ω τ : Finset ι} (hω : ω ∈ blockSet V b.1) (hτ : τ ∈ blockSet V b.1) :
+    {ω τ : Finset ι} (hω : ω ∈ blockSet V b.val) (hτ : τ ∈ blockSet V b.val) :
     (ω.card : ℤ) - (τ.card : ℤ) ≤ 1 := by
   rcases hω with rfl | hpω <;> rcases hτ with rfl | hpτ
   · omega
@@ -168,9 +174,9 @@ private lemma blockSet_card_diff_le_one {V : DiscreteVectorField K} {b : Block V
     omega
 
 private lemma blockSet_card_diff_eq_one_imp {V : DiscreteVectorField K} {b : Block V}
-    {ω τ : Finset ι} (hω : ω ∈ blockSet V b.1) (hτ : τ ∈ blockSet V b.1)
+    {ω τ : Finset ι} (hω : ω ∈ blockSet V b.val) (hτ : τ ∈ blockSet V b.val)
     (heq : (ω.card : ℤ) - (τ.card : ℤ) = 1) :
-    τ = b.1 ∧ (b.1, ω) ∈ V.restrictNonempty := by
+    τ = b.val ∧ (b.val, ω) ∈ V.restrictNonempty := by
   rcases hω with rfl | hpω <;> rcases hτ with rfl | hpτ
   · omega
   · have hcard := V.card_eq_succ (mem_restrictNonempty_iff.mp hpτ).1
@@ -214,14 +220,14 @@ private lemma irrefl_transGen_blockRel {V : DiscreteVectorField K} (hgrad : V.Is
   refine ⟨fun b₀ hcycle ↦ ?_⟩
   obtain ⟨n, f, hn, hf0, hfn, hstep⟩ := transGen_exists_fin_chain hcycle
   have hωτ : ∀ i : Fin n, ∃ τ ω : Finset ι,
-      τ ∈ blockSet V (f i.castSucc).1 ∧ ω ∈ blockSet V (f i.succ).1 ∧ τ ⊂ ω := fun i ↦
+      τ ∈ blockSet V (f i.castSucc).val ∧ ω ∈ blockSet V (f i.succ).val ∧ τ ⊂ ω := fun i ↦
     let ⟨τ, hτ, ω, hω, hss⟩ := (hstep i).2
     ⟨τ, ω, hτ, hω, hss⟩
   let τ : Fin n → Finset ι := fun i ↦ (hωτ i).choose
   let ω' : Fin n → Finset ι := fun i ↦ (hωτ i).choose_spec.choose
-  have hτ_mem (i : Fin n) : τ i ∈ blockSet V (f i.castSucc).1 :=
+  have hτ_mem (i : Fin n) : τ i ∈ blockSet V (f i.castSucc).val :=
     (hωτ i).choose_spec.choose_spec.1
-  have hω'_mem (i : Fin n) : ω' i ∈ blockSet V (f i.succ).1 :=
+  have hω'_mem (i : Fin n) : ω' i ∈ blockSet V (f i.succ).val :=
     (hωτ i).choose_spec.choose_spec.2.1
   have hss_step (i : Fin n) : τ i ⊂ ω' i :=
     (hωτ i).choose_spec.choose_spec.2.2
@@ -274,7 +280,7 @@ private lemma irrefl_transGen_blockRel {V : DiscreteVectorField K} (hgrad : V.Is
         omega
       rw [hpsucc]
   let ω (i : Fin n) : Finset ι := ω' (prevIdx i)
-  have hω_mem (i : Fin n) : ω i ∈ blockSet V (f i.castSucc).1 := by
+  have hω_mem (i : Fin n) : ω i ∈ blockSet V (f i.castSucc).val := by
     have hmem := hω'_mem (prevIdx i)
     rwa [hf_prev i] at hmem
   have hterm_ge (i : Fin n) :
@@ -315,7 +321,7 @@ private lemma irrefl_transGen_blockRel {V : DiscreteVectorField K} (hgrad : V.Is
       ((ω' i).card : ℤ) - (τ i).card + ((τ i).card - (ω i).card) = 0 := fun i ↦
     (hsum_ind Finset.univ _ (fun j _ ↦ hterm_ge j)).2 hsum_eq_zero i (Finset.mem_univ i)
   have hpair_all : ∀ i : Fin n,
-      τ i = (f i.castSucc).1 ∧ ((f i.castSucc).1, ω i) ∈ V.restrictNonempty ∧
+      τ i = (f i.castSucc).val ∧ ((f i.castSucc).val, ω i) ∈ V.restrictNonempty ∧
         (ω' i).card = (τ i).card + 1 := by
     intro i
     have hz := hterm_zero i
@@ -352,7 +358,7 @@ private lemma irrefl_transGen_blockRel {V : DiscreteVectorField K} (hgrad : V.Is
         rw [h1, h2]
         have hsum : n - j.val + n - 1 = (n - (j.val + 1)) + n := by omega
         rw [hsum, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  let α : Fin ((n - 1) + 2) → Finset ι := fun j ↦ (f (revIdx j.val).castSucc).1
+  let α : Fin ((n - 1) + 2) → Finset ι := fun j ↦ (f (revIdx j.val).castSucc).val
   let β : Fin ((n - 1) + 1) → Finset ι := fun j ↦ ω (revIdx j.val)
   have hα_eq (j : Fin ((n - 1) + 2)) : α j = τ (revIdx j.val) :=
     (hpair_all (revIdx j.val)).1.symm
@@ -403,7 +409,7 @@ private lemma exists_topological_order {B : Type*} [Finite B] (r : B → B → P
   classical
   let _ : Fintype B := Fintype.ofFinite B
   have haux : ∀ s : ℕ, ∀ S : Finset B, S.card = s →
-      ∃ g : Fin s ≃ S, ∀ i j : Fin s, Relation.TransGen r (g i).1 (g j).1 → i < j := by
+      ∃ g : Fin s ≃ S, ∀ i j : Fin s, Relation.TransGen r (g i).val (g j).val → i < j := by
     intro s
     induction s with
     | zero =>
@@ -422,7 +428,7 @@ private lemma exists_topological_order {B : Type*} [Finite B] (r : B → B → P
         omega
       obtain ⟨g', hg'⟩ := ih (S.erase u) hcard_er
       let toFun : Fin (k + 1) → S := fun i ↦
-        i.lastCases ⟨u, huS⟩ (fun j ↦ ⟨(g' j).1, Finset.erase_subset u S (g' j).2⟩)
+        i.lastCases ⟨u, huS⟩ (fun j ↦ ⟨(g' j).val, Finset.erase_subset u S (g' j).property⟩)
       have hinj : Function.Injective toFun := by
         intro a b hab
         rcases eq_or_ne a (Fin.last k) with rfl | ha
@@ -436,8 +442,8 @@ private lemma exists_topological_order {B : Type*} [Finite B] (r : B → B → P
             have hbe : b = b'.castSucc := Fin.ext rfl
             rw [hbe] at hab
             simp only [toFun, Fin.lastCases_last, Fin.lastCases_castSucc] at hab
-            have heq : u = (g' b').1 := congrArg (fun x : S ↦ x.1) hab
-            exact absurd heq.symm (Finset.mem_erase.mp (g' b').2).1
+            have heq : u = (g' b').val := congrArg (fun x : S ↦ x.val) hab
+            exact absurd heq.symm (Finset.mem_erase.mp (g' b').property).1
         · have hlta : a.val < k := by
             have hle := a.isLt
             have hne : a.val ≠ k := fun h ↦ ha (Fin.ext h)
@@ -447,8 +453,8 @@ private lemma exists_topological_order {B : Type*} [Finite B] (r : B → B → P
           rcases eq_or_ne b (Fin.last k) with rfl | hb
           · rw [hae] at hab
             simp only [toFun, Fin.lastCases_last, Fin.lastCases_castSucc] at hab
-            have heq : (g' a').1 = u := congrArg (fun x : S ↦ x.1) hab
-            exact absurd heq (Finset.mem_erase.mp (g' a').2).1
+            have heq : (g' a').val = u := congrArg (fun x : S ↦ x.val) hab
+            exact absurd heq (Finset.mem_erase.mp (g' a').property).1
           · have hltb : b.val < k := by
               have hle := b.isLt
               have hne : b.val ≠ k := fun h ↦ hb (Fin.ext h)
@@ -457,7 +463,7 @@ private lemma exists_topological_order {B : Type*} [Finite B] (r : B → B → P
             have hbe : b = b'.castSucc := Fin.ext rfl
             rw [hae, hbe] at hab ⊢
             simp only [toFun, Fin.lastCases_castSucc] at hab
-            have hsub : g' a' = g' b' := Subtype.ext (congrArg (fun x : S ↦ x.1) hab)
+            have hsub : g' a' = g' b' := Subtype.ext (congrArg (fun x : S ↦ x.val) hab)
             rw [g'.injective hsub]
       have hbij : Function.Bijective toFun :=
         (Fintype.bijective_iff_injective_and_card toFun).mpr
@@ -476,7 +482,7 @@ private lemma exists_topological_order {B : Type*} [Finite B] (r : B → B → P
           have hje : j = j'.castSucc := Fin.ext rfl
           rw [hje] at hij
           simp only [toFun, Fin.lastCases_last, Fin.lastCases_castSucc] at hij
-          exact absurd hij (humax (g' j').1 (Finset.erase_subset u S (g' j').2))
+          exact absurd hij (humax (g' j').val (Finset.erase_subset u S (g' j').property))
       · have hlti : i.val < k := by
           have hle := i.isLt
           have hne : i.val ≠ k := fun h ↦ hi (Fin.ext h)
@@ -512,19 +518,19 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
   classical
   have : Finite K.faces := hfin.to_subtype
   have : Finite (Block V) :=
-    Finite.of_injective (fun b : Block V ↦ (⟨b.1, b.2.1⟩ : K.faces))
-      fun (b₁ b₂ : Block V) h ↦ Subtype.ext (congrArg (fun x : K.faces ↦ x.1) h)
+    Finite.of_injective (fun b : Block V ↦ (⟨b.val, b.property.1⟩ : K.faces))
+      fun (b₁ b₂ : Block V) h ↦ Subtype.ext (congrArg (fun x : K.faces ↦ x.val) h)
   obtain ⟨m, g, hg⟩ := exists_topological_order (blockRel V) (irrefl_transGen_blockRel hgrad)
   let F : Fin (m + 1) → PreAbstractSimplicialComplex ι := fun t ↦
     { faces := {τ : Finset ι | ∃ hτ : τ ∈ K, ∃ j : Fin m,
-        j.val < t.val ∧ τ ∈ blockSet V (g j).1}
+        j.val < t.val ∧ τ ∈ blockSet V (g j).val}
       isRelLowerSet_faces := by
         rintro τ ⟨hτK, j, hj, hτb⟩
         refine ⟨(K.isRelLowerSet_faces hτK).1, fun σ hστ hσne ↦ ?_⟩
         have hσK : σ ∈ K := (K.isRelLowerSet_faces hτK).2 hστ hσne
         let bσ := blockRep V σ hσK
         let jσ := g.symm bσ
-        have hbσ : σ ∈ blockSet V (g jσ).1 := by
+        have hbσ : σ ∈ blockSet V (g jσ).val := by
           simpa [jσ] using mem_blockSet_blockRep V σ hσK
         refine ⟨hσK, jσ, ?_, hbσ⟩
         by_cases heq : jσ = j
@@ -538,10 +544,10 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
           exact lt_trans (hg jσ j hrel) hj }
   refine ⟨m, F, ?_, ?_, fun i ↦ ?_⟩
   · ext τ
-    change (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < 0 ∧ τ ∈ blockSet V (g j).1) ↔ False
+    change (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < 0 ∧ τ ∈ blockSet V (g j).val) ↔ False
     simp
   · ext τ
-    change (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < m ∧ τ ∈ blockSet V (g j).1) ↔ τ ∈ K
+    change (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < m ∧ τ ∈ blockSet V (g j).val) ↔ τ ∈ K
     constructor
     · rintro ⟨hτK, -⟩
       exact hτK
@@ -549,10 +555,10 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
       refine ⟨hτK, g.symm (blockRep V τ hτK), (g.symm _).isLt, ?_⟩
       simpa using mem_blockSet_blockRep V τ hτK
   · have hmem_succ (τ : Finset ι) :
-        τ ∈ F i.succ ↔ τ ∈ F i.castSucc ∨ τ ∈ blockSet V (g i).1 := by
-      change (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < i.val + 1 ∧ τ ∈ blockSet V (g j).1) ↔
-        (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < i.val ∧ τ ∈ blockSet V (g j).1) ∨
-          τ ∈ blockSet V (g i).1
+        τ ∈ F i.succ ↔ τ ∈ F i.castSucc ∨ τ ∈ blockSet V (g i).val := by
+      change (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < i.val + 1 ∧ τ ∈ blockSet V (g j).val) ↔
+        (∃ hτ : τ ∈ K, ∃ j : Fin m, j.val < i.val ∧ τ ∈ blockSet V (g j).val) ∨
+          τ ∈ blockSet V (g i).val
       constructor
       · rintro ⟨hτK, j, hjlt, hτb⟩
         rcases Nat.lt_succ_iff_lt_or_eq.mp hjlt with hj | hjeq
@@ -563,16 +569,16 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
       · rintro (⟨hτK, j, hj, hτb⟩ | hτb)
         · exact ⟨hτK, j, by omega, hτb⟩
         · exact ⟨mem_of_mem_blockSet hτb, i, Nat.lt_succ_self i.val, hτb⟩
-    by_cases htail : V.restrictNonempty.IsTail (g i).1
+    by_cases htail : V.restrictNonempty.IsTail (g i).val
     · obtain ⟨β, hβ⟩ := isTail_def.mp htail
       obtain ⟨hβmem, hαne⟩ := mem_restrictNonempty_iff.mp hβ
-      have hnot_mem_prev (τ : Finset ι) (hτb : τ ∈ blockSet V (g i).1) :
+      have hnot_mem_prev (τ : Finset ι) (hτb : τ ∈ blockSet V (g i).val) :
           τ ∉ F i.castSucc := by
         rintro ⟨_, j, hjlt, hτj⟩
         have hij : i ≠ j := fun h ↦ by subst h; exact (lt_irrefl _ hjlt)
         exact blockSet_disjoint (fun h ↦ hij (g.injective h)) hτb hτj
       have hmem_iff (τ : Finset ι) :
-          τ ∈ F i.succ ↔ τ ∈ F i.castSucc ∨ τ = (g i).1 ∨ τ = β := by
+          τ ∈ F i.succ ↔ τ ∈ F i.castSucc ∨ τ = (g i).val ∨ τ = β := by
         rw [hmem_succ]
         refine or_congr_right ⟨fun h ↦ ?_, fun h ↦ ?_⟩
         · rcases h with rfl | hp
@@ -581,8 +587,8 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
         · rcases h with rfl | rfl
           · exact Or.inl rfl
           · exact Or.inr hβ
-      have hfree : IsFreePair (F i.succ) (g i).1 β :=
-        { lower_mem := (hmem_iff (g i).1).mpr (Or.inr (Or.inl rfl))
+      have hfree : IsFreePair (F i.succ) (g i).val β :=
+        { lower_mem := (hmem_iff (g i).val).mpr (Or.inr (Or.inl rfl))
           upper_mem := (hmem_iff β).mpr (Or.inr (Or.inr rfl))
           lower_ssubset_upper := V.ssubset_of_mem hβmem
           eq_lower_or_eq_upper := by
@@ -593,19 +599,19 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
                 have := g.injective h
                 subst this
                 exact lt_irrefl _ hjlt
-              by_cases heq : (g i).1 = ω
+              by_cases heq : (g i).val = ω
               · rw [← heq] at hωj
-                exact blockSet_disjoint hne (mem_blockSet_self V (g i).1) hωj
-              · have hsub' : (g i).1 ⊂ ω := Finset.ssubset_iff_subset_ne.mpr ⟨hsub, heq⟩
+                exact blockSet_disjoint hne (mem_blockSet_self V (g i).val) hωj
+              · have hsub' : (g i).val ⊂ ω := Finset.ssubset_iff_subset_ne.mpr ⟨hsub, heq⟩
                 have hrel : blockRel V (g i) (g j) :=
-                  ⟨hne, (g i).1, mem_blockSet_self V (g i).1, ω, hωj, hsub'⟩
+                  ⟨hne, (g i).val, mem_blockSet_self V (g i).val, ω, hωj, hsub'⟩
                 exact absurd (lt_trans (hg i j hrel) hjlt) (lt_irrefl _)
             · rcases hωi with rfl | hp
               · exact Or.inl rfl
               · exact Or.inr (snd_unique (mem_restrictNonempty_iff.mp hp).1 hβmem) }
-      have hdel : F i.castSucc = deletion (F i.succ) (g i).1 := by
+      have hdel : F i.castSucc = deletion (F i.succ) (g i).val := by
         ext ω
-        change ω ∈ F i.castSucc ↔ ω ∈ deletion (F i.succ) (g i).1
+        change ω ∈ F i.castSucc ↔ ω ∈ deletion (F i.succ) (g i).val
         rw [mem_deletion, mem_deletion_of_isFreePair _ hfree, hmem_iff]
         constructor
         · intro hω
@@ -618,9 +624,9 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
           · exact hω
           · exact absurd rfl h1
           · exact absurd rfl h2
-      exact DiscreteMorseStep.collapse (g i).1 β hβ
+      exact DiscreteMorseStep.collapse (g i).val β hβ
         (ElementaryCollapsesTo.of_isFreePair hfree hdel) hmem_iff
-    · have hblock_eq : ∀ τ : Finset ι, τ ∈ blockSet V (g i).1 ↔ τ = (g i).1 := by
+    · have hblock_eq : ∀ τ : Finset ι, τ ∈ blockSet V (g i).val ↔ τ = (g i).val := by
         intro τ
         constructor
         · rintro (rfl | hp)
@@ -628,38 +634,38 @@ theorem exists_filtration {V : DiscreteVectorField K} (hfin : K.faces.Finite)
           · exact absurd (isTail_def.mpr ⟨τ, hp⟩) htail
         · rintro rfl
           exact Or.inl rfl
-      have hcrit : V.IsCritical (g i).1 := by
+      have hcrit : V.IsCritical (g i).val := by
         rw [← isCritical_restrictNonempty_iff]
-        refine isCritical_of_not_isPaired (g i).2.1 ?_
+        refine isCritical_of_not_isPaired (g i).property.1 ?_
         rw [isPaired_def]
         rintro (ht | hh)
         · exact htail ht
-        · exact (g i).2.2 hh
-      have hnotmem : (g i).1 ∉ F i.castSucc := by
+        · exact (g i).property.2 hh
+      have hnotmem : (g i).val ∉ F i.castSucc := by
         rintro ⟨_, j, hjlt, hmem⟩
         have hne : g i ≠ g j := fun h ↦ by
           have := g.injective h
           subst this
           exact lt_irrefl _ hjlt
-        exact blockSet_disjoint hne (mem_blockSet_self V (g i).1) hmem
-      have hfaces : ∀ τ : Finset ι, τ.Nonempty → τ ⊂ (g i).1 → τ ∈ F i.castSucc := by
+        exact blockSet_disjoint hne (mem_blockSet_self V (g i).val) hmem
+      have hfaces : ∀ τ : Finset ι, τ.Nonempty → τ ⊂ (g i).val → τ ∈ F i.castSucc := by
         intro τ hτne hτss
-        have hτK : τ ∈ K := (K.isRelLowerSet_faces (g i).2.1).2 hτss.subset hτne
+        have hτK : τ ∈ K := (K.isRelLowerSet_faces (g i).property.1).2 hτss.subset hτne
         let bτ := blockRep V τ hτK
         let jτ := g.symm bτ
-        have hbτ : τ ∈ blockSet V (g jτ).1 := by
+        have hbτ : τ ∈ blockSet V (g jτ).val := by
           simpa [jτ] using mem_blockSet_blockRep V τ hτK
         have hne : g jτ ≠ g i := by
           intro h
-          have hmem' : τ ∈ blockSet V (g i).1 := h ▸ hbτ
+          have hmem' : τ ∈ blockSet V (g i).val := h ▸ hbτ
           rw [hblock_eq] at hmem'
           exact hτss.ne hmem'
         have hrel : blockRel V (g jτ) (g i) :=
-          ⟨hne, τ, hbτ, (g i).1, mem_blockSet_self V (g i).1, hτss⟩
+          ⟨hne, τ, hbτ, (g i).val, mem_blockSet_self V (g i).val, hτss⟩
         exact ⟨hτK, jτ, hg jτ i hrel, hbτ⟩
-      have hmem_iff (τ : Finset ι) : τ ∈ F i.succ ↔ τ ∈ F i.castSucc ∨ τ = (g i).1 := by
+      have hmem_iff (τ : Finset ι) : τ ∈ F i.succ ↔ τ ∈ F i.castSucc ∨ τ = (g i).val := by
         rw [hmem_succ, hblock_eq]
-      exact DiscreteMorseStep.critical (g i).1 hcrit hnotmem hfaces hmem_iff
+      exact DiscreteMorseStep.critical (g i).val hcrit hnotmem hfaces hmem_iff
 
 end FiltrationProof
 

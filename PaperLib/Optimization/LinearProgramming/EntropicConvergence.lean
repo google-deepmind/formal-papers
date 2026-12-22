@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Extreme
 import PaperLib.Geometry.Convex.MinkowskiCaratheodory
 import Mathlib.Analysis.Convex.Join
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 
 /-!
 # Polyhedral Extreme Points, Basic-Solution Sparsity, and Entropic LP Convergence
@@ -20,19 +21,17 @@ This module establishes the polyhedral, linear-algebraic, and convex-analytic fo
 entropically regularized linear programming, culminating in Weed's (2018) exponential $\ell_1$
 convergence rate:
 
-1. **Polyhedra extreme points & Minkowski–Carathéodory**: injectivity of `TauCeti.activeSet` on
-   the extreme points of `TauCeti.polyhedron` over any linearly ordered field, finiteness of
-   extreme points for finitely many half-spaces, extreme-point membership of unique linear
+1. **Polyhedra extreme points & Minkowski–Carathéodory**: extreme-point membership of unique linear
    minimizers and maximizers, closedness, compactness under boundedness, and the finite-vertex
-   Minkowski–Carathéodory representation in finite-dimensional real normed spaces.
+   Minkowski–Carathéodory representation in finite-dimensional real normed spaces (building on
+   `TauCeti.finite_extremePoints_polyhedron`).
 2. **Basic-solution support bounds**: rank–nullity dimension bound between active-constraint
    nullspaces and dual constraint subspaces (`finrank_le_finrank_of_extremePoint_polyhedron`),
    coordinate support bound (`ncard_support_le_finrank_of_extremePoint_polyhedron`), and matrix
    nonzero count bound (`nnz_le_finrank_of_extremePoint_polyhedron`) via `Matrix.nnz`.
 3. **Coordinate negative entropy & splitting inequalities**: `lpNegEntropy`, continuity and strict
-   convexity on the nonnegative orthant, the scalar and entropic splitting bounds
-   `mul_log_add_mul_log_le_add_mul_log`, `neg_one_sub_mul_log_one_sub_le`,
-   `lpNegEntropy_combo_ge`, and `lpNegEntropy_sub_combo_le`.
+   convexity on the nonnegative orthant, and the entropic splitting bounds
+   `lpNegEntropy_combo_ge` and `lpNegEntropy_sub_combo_le`.
 4. **Entropic LP objective & Weed's (2018) convergence bound**: `lpEntropicObj`, existence
    and uniqueness of the regularized minimizer on compact convex nonnegative domains,
    optimal/non-optimal vertex partitioning (`lpOptVal`, `lpOptVertices`, `lpNonOptVertices`,
@@ -45,9 +44,7 @@ convergence rate:
 
 ## Main declarations
 
-- `LinearProgramming.injOn_activeSet_extremePoints_polyhedron`,
-  `LinearProgramming.finite_extremePoints_polyhedron`,
-  `LinearProgramming.mem_extremePoints_of_unique_isMinOn`,
+- `LinearProgramming.mem_extremePoints_of_unique_isMinOn`,
   `LinearProgramming.mem_extremePoints_of_unique_isMaxOn`,
   `LinearProgramming.isClosed_polyhedron`, `LinearProgramming.isCompact_polyhedron`,
   `LinearProgramming.convexHull_extremePoints_polyhedron`,
@@ -58,8 +55,6 @@ convergence rate:
 - `LinearProgramming.lpNegEntropy`, `LinearProgramming.lpNegEntropy_def`,
   `LinearProgramming.lpNegEntropy_zero`, `LinearProgramming.continuous_lpNegEntropy`,
   `LinearProgramming.convexOn_lpNegEntropy`, `LinearProgramming.strictConvexOn_lpNegEntropy`,
-  `LinearProgramming.mul_log_add_mul_log_le_add_mul_log`,
-  `LinearProgramming.neg_one_sub_mul_log_one_sub_le`,
   `LinearProgramming.lpNegEntropy_combo_ge`, `LinearProgramming.lpNegEntropy_sub_combo_le`.
 - `LinearProgramming.lpEntropicObj`, `LinearProgramming.lpEntropicObj_def`,
   `LinearProgramming.continuous_lpEntropicObj`, `LinearProgramming.strictConvexOn_lpEntropicObj`,
@@ -80,6 +75,12 @@ convergence rate:
   `LinearProgramming.entropicLP_simplexTwo_witness`,
   `LinearProgramming.exists_basicSupport_witness_finThree`,
   `LinearProgramming.exists_nnz_witness_matrixTwo`.
+
+## References
+
+* Xun Tang, Michael Shavlovsky, Holakou Rahmanian, Tesi Xiao, Lexing Ying, *An efficient
+  algorithm for entropic optimal transport under martingale-type constraints*, arXiv:2508.17641
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -89,33 +90,6 @@ namespace LinearProgramming
 /-! ### 1. Polyhedra Extreme Points & Minkowski–Carathéodory -/
 
 section PolyhedronExtreme
-
-section OrderedField
-
-variable {𝕜 E ι : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-  [AddCommGroup E] [Module 𝕜 E]
-
-/-- On a polyhedron defined by finitely many half-spaces over a linearly ordered field, the
-active constraint set map `TauCeti.activeSet f c` is injective on the extreme points. -/
-theorem injOn_activeSet_extremePoints_polyhedron [Finite ι]
-    (f : ι → Module.Dual 𝕜 E) (c : ι → 𝕜) :
-    Set.InjOn (TauCeti.activeSet f c) ((TauCeti.polyhedron f c).extremePoints 𝕜) := by
-  intro x hx y hy hact
-  have hker : ∀ j ∈ TauCeti.activeSet f c x, f j (x - y) = 0 := by
-    intro j hjx
-    have hjy : j ∈ TauCeti.activeSet f c y := hact ▸ hjx
-    rw [map_sub, TauCeti.mem_activeSet.mp hjx, TauCeti.mem_activeSet.mp hjy, sub_self]
-  exact sub_eq_zero.mp ((TauCeti.mem_extremePoints_polyhedron_iff.mp hx).2 (x - y) hker)
-
-/-- A polyhedron cut out by finitely many half-spaces over a linearly ordered field has only
-finitely many extreme points. -/
-theorem finite_extremePoints_polyhedron [Finite ι]
-    (f : ι → Module.Dual 𝕜 E) (c : ι → 𝕜) :
-    ((TauCeti.polyhedron f c).extremePoints 𝕜).Finite :=
-  Set.Finite.of_injOn (Set.mapsTo_univ _ _)
-    (injOn_activeSet_extremePoints_polyhedron f c) (Set.toFinite Set.univ)
-
-end OrderedField
 
 section UniqueOptExtreme
 
@@ -198,7 +172,8 @@ theorem exists_finset_extremePoints_polyhedron [Finite ι]
     (hbdd : Bornology.IsBounded (TauCeti.polyhedron f c)) :
     ∃ V : Finset E, (V : Set E) = (TauCeti.polyhedron f c).extremePoints ℝ ∧
       convexHull ℝ (V : Set E) = TauCeti.polyhedron f c := by
-  have hfin := finite_extremePoints_polyhedron f c
+  have hfin : ((TauCeti.polyhedron f c).extremePoints ℝ).Finite :=
+    TauCeti.finite_extremePoints_polyhedron
   refine ⟨hfin.toFinset, hfin.coe_toFinset, ?_⟩
   rw [hfin.coe_toFinset]
   exact convexHull_extremePoints_polyhedron hbdd
@@ -228,25 +203,25 @@ theorem finrank_le_finrank_of_extremePoint_polyhedron
     Module.finrank 𝕜 V₀ ≤ Module.finrank 𝕜 S₀ := by
   let Φ : V₀ →ₗ[𝕜] Module.Dual 𝕜 S₀ :=
     { toFun := fun w ↦
-        { toFun := fun ℓ ↦ ℓ.1 w.1
+        { toFun := fun ℓ ↦ ℓ.val w.val
           map_add' := fun ℓ₁ ℓ₂ ↦ rfl
           map_smul' := fun a ℓ ↦ rfl }
       map_add' := fun w₁ w₂ ↦ by
         ext ℓ
-        exact map_add ℓ.1 w₁.1 w₂.1
+        exact map_add ℓ.val w₁.val w₂.val
       map_smul' := fun a w ↦ by
         ext ℓ
-        exact map_smul ℓ.1 a w.1 }
+        exact map_smul ℓ.val a w.val }
   have hinj : Function.Injective Φ := by
     rw [injective_iff_map_eq_zero]
     intro w hw
-    have hker : ∀ j ∈ TauCeti.activeSet f c x, f j w.1 = 0 := by
+    have hker : ∀ j ∈ TauCeti.activeSet f c x, f j w.val = 0 := by
       intro j hj
       rcases hact j hj with hzero | hS₀
-      · exact hzero w.1 w.2
+      · exact hzero w.val w.property
       · have h0 : Φ w ⟨f j, hS₀⟩ = 0 := LinearMap.congr_fun hw ⟨f j, hS₀⟩
         exact h0
-    exact Subtype.ext ((TauCeti.mem_extremePoints_polyhedron_iff.mp hx).2 w.1 hker)
+    exact Subtype.ext ((TauCeti.mem_extremePoints_polyhedron_iff.mp hx).2 w.val hker)
   have h1 := LinearMap.finrank_le_finrank_of_injective hinj
   exact h1.trans (@Subspace.dual_finrank_eq 𝕜 S₀ _ _ _).le
 
@@ -274,7 +249,7 @@ theorem ncard_support_le_finrank_of_extremePoint_polyhedron [Finite α]
       add_mem' := fun {u v} hu hv a ha ↦ by simp [hu a ha, hv a ha]
       smul_mem' := fun a {u} hu k hk ↦ by simp [hu k hk] }
   let e : V₀ ≃ₗ[𝕜] (Function.support x → 𝕜) :=
-    { toFun := fun w a ↦ w.1 a.1
+    { toFun := fun w a ↦ w.val a.val
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl
       invFun := fun g ↦
@@ -286,7 +261,7 @@ theorem ncard_support_le_finrank_of_extremePoint_polyhedron [Finite α]
         by_cases ha : a ∈ Function.support x
         · simp [ha]
         · have hx0 : x a = 0 := by simpa [Function.mem_support] using ha
-          simp [ha, w.2 a hx0]
+          simp [ha, w.property a hx0]
       right_inv := fun g ↦ by
         ext ⟨a, ha⟩
         simp [ha] }
@@ -298,7 +273,7 @@ theorem ncard_support_le_finrank_of_extremePoint_polyhedron [Finite α]
 
 /-- **Matrix Basic-Solution Sparsity Bound**: at any extreme matrix `x` of a polyhedron in
 `Matrix m n 𝕜` (`[Finite m] [Finite n]`), if every active constraint either vanishes on
-matrices supported in `x.supportPattern` or lies in `S₀`, then
+matrices supported in `x.sparsityPattern` or lies in `S₀`, then
 `x.nnz ≤ Module.finrank 𝕜 S₀`. -/
 theorem nnz_le_finrank_of_extremePoint_polyhedron [Finite m] [Finite n]
     {f : ι → Module.Dual 𝕜 (Matrix m n 𝕜)} {c : ι → 𝕜}
@@ -310,9 +285,9 @@ theorem nnz_le_finrank_of_extremePoint_polyhedron [Finite m] [Finite n]
   classical
   have _im : Fintype m := Fintype.ofFinite m
   have _in : Fintype n := Fintype.ofFinite n
-  let V₀ : Submodule 𝕜 (Matrix m n 𝕜) := Matrix.sparsitySubmodule 𝕜 x.supportPattern
+  let V₀ : Submodule 𝕜 (Matrix m n 𝕜) := Matrix.sparsitySubmodule 𝕜 x.sparsityPattern
   have hdim : x.nnz = Module.finrank 𝕜 V₀ := by
-    rw [Matrix.nnz_def, Matrix.finrank_sparsitySubmodule 𝕜 x.supportPattern]
+    rw [Matrix.nnz_def, Matrix.finrank_sparsitySubmodule 𝕜 x.sparsityPattern]
   rw [hdim]
   refine finrank_le_finrank_of_extremePoint_polyhedron V₀ S₀ hx fun j hj ↦ ?_
   rcases hact j hj with hzero | hS₀
@@ -320,7 +295,7 @@ theorem nnz_le_finrank_of_extremePoint_polyhedron [Finite m] [Finite n]
     intro w hw
     refine hzero w fun i j' hx0 ↦ ?_
     exact (Matrix.mem_sparsitySubmodule_iff.mp hw) i j'
-      (by simpa [Matrix.mem_supportPattern_iff] using hx0)
+      (by simpa [Matrix.mem_sparsityPattern_iff] using hx0)
   · exact Or.inr hS₀
 
 end CoordinateAndMatrixBound
@@ -396,37 +371,6 @@ end CoordinateNegEntropy
 
 section SplittingInequalities
 
-/-- **Scalar entropy splitting inequality**: for all nonnegative `u, v`,
-`u * log u + v * log v ≤ (u + v) * log (u + v)`. -/
-theorem mul_log_add_mul_log_le_add_mul_log {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v) :
-    u * Real.log u + v * Real.log v ≤ (u + v) * Real.log (u + v) := by
-  rcases hu.eq_or_lt with rfl | hu_pos
-  · simp
-  rcases hv.eq_or_lt with rfl | hv_pos
-  · simp
-  have hlu : Real.log u ≤ Real.log (u + v) :=
-    Real.log_le_log hu_pos (by linarith)
-  have hlv : Real.log v ≤ Real.log (u + v) :=
-    Real.log_le_log hv_pos (by linarith)
-  nlinarith
-
-/-- For `α < 1`, `-(1 - α) * Real.log (1 - α) ≤ α`. -/
-theorem neg_one_sub_mul_log_one_sub_le {α : ℝ} (hα₁ : α < 1) :
-    -(1 - α) * Real.log (1 - α) ≤ α := by
-  have h1 : 0 ≤ 1 - α := sub_nonneg.mpr hα₁.le
-  have hneg : Real.negMulLog (1 - α) ≤ 1 - (1 - α) := Real.negMulLog_le_one_sub_self h1
-  rw [Real.negMulLog_def] at hneg
-  linarith
-
-private lemma mul_mul_log_eq {a u : ℝ} (ha : 0 ≤ a) (hu : 0 ≤ u) :
-    (a * u) * Real.log (a * u) = a * (u * Real.log u) + a * Real.log a * u := by
-  rcases ha.eq_or_lt with rfl | ha_pos
-  · simp
-  rcases hu.eq_or_lt with rfl | hu_pos
-  · simp
-  rw [Real.log_mul ha_pos.ne' hu_pos.ne']
-  ring
-
 variable {ι : Type*} [Fintype ι]
 
 /-- **Coordinate entropy convex-combination lower bound**: for `z₁, z₂ ≥ 0` and `α ∈ (0, 1)`,
@@ -449,12 +393,14 @@ theorem lpNegEntropy_combo_ge {α : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1)
         (α * z₂ i) * Real.log (α * z₂ i)) := by
     simp only [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [mul_mul_log_eq h1α (hz₁ i), mul_mul_log_eq hα₀.le (hz₂ i)]
+    rw [Real.mul_log_mul, Real.mul_log_mul]
     ring
   rw [hsum]
   refine Finset.sum_le_sum fun i _ ↦ ?_
-  exact mul_log_add_mul_log_le_add_mul_log
+  have hsub := Real.negMulLog_add_le
     (mul_nonneg h1α (hz₁ i)) (mul_nonneg hα₀.le (hz₂ i))
+  simp only [Real.negMulLog_def] at hsub
+  linarith
 
 /-- **Weed's entropic splitting upper bound**: for `z₁, z₂ ≥ 0` and `α ∈ (0, 1)`,
 `lpNegEntropy z₁ - lpNegEntropy ((1 - α) • z₁ + α • z₂)` is bounded above by
@@ -466,8 +412,12 @@ theorem lpNegEntropy_sub_combo_le {α : ℝ} (hα₀ : 0 < α) (hα₁ : α < 1)
         α * Real.log (1 / α) * (∑ i, z₂ i) := by
   have hcombo := lpNegEntropy_combo_ge hα₀ hα₁ hz₁ hz₂
   have hsum1 : 0 ≤ ∑ i, z₁ i := Finset.sum_nonneg fun i _ ↦ hz₁ i
+  have hneg_one_sub : -(1 - α) * Real.log (1 - α) ≤ α := by
+    have hneg := Real.negMulLog_le_one_sub_self (sub_nonneg.mpr hα₁.le)
+    rw [Real.negMulLog_def] at hneg
+    linarith
   have hlog_sub : -(1 - α) * Real.log (1 - α) * (∑ i, z₁ i) ≤ α * (∑ i, z₁ i) :=
-    mul_le_mul_of_nonneg_right (neg_one_sub_mul_log_one_sub_le hα₁) hsum1
+    mul_le_mul_of_nonneg_right hneg_one_sub hsum1
   have hlog_inv : α * Real.log (1 / α) * (∑ i, z₂ i) = -(α * Real.log α * (∑ i, z₂ i)) := by
     rw [one_div, Real.log_inv]
     ring
@@ -1345,9 +1295,9 @@ theorem exists_nnz_witness_matrixTwo :
       · simp [f, c1, evalEntry_apply, W]
     have h00 := congrFun (congrFun hker 0) 0
     simp [W] at h00
-  have hX₁_supp : X₁.supportPattern = Set.univ := by
+  have hX₁_supp : X₁.sparsityPattern = Set.univ := by
     ext ⟨i, j⟩
-    simp [Matrix.mem_supportPattern_iff, X₁]
+    simp [Matrix.mem_sparsityPattern_iff, X₁]
   have hX₁_not_le : ¬ X₁.nnz ≤ Module.finrank ℝ S₀ := by
     rw [Matrix.nnz_def, hX₁_supp, Set.ncard_univ, Nat.card_prod, Nat.card_eq_fintype_card,
       Fintype.card_fin]

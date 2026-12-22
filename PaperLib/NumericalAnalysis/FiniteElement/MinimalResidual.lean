@@ -15,6 +15,12 @@ discretizations for coupled operator equations `B_e u = (B u, γ₀ u) = (f, u�
 `List.TFAE` equivalence and Lax–Milgram well-posedness, Kato–Szyld projection bound and Fortin
 quasi-best approximation, two-sided a posteriori error control with data oscillation, and concrete
 `[Nontrivial]` witnesses on `EuclideanSpace ℝ (Fin 2)`.
+
+## References
+
+* Anton Schiela, Matthias Stöcklein, Martin Weiser, *A primal dual projection algorithm for
+  efficient constraint preconditioning*, arXiv:2012.01848 (2020) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -533,12 +539,12 @@ theorem tfae_minRes_subspace {U V : Type*} [NormedAddCommGroup U] [InnerProductS
        schurOp B_h γ₀_h M_h u_h = schurRhs B_h γ₀_h M_h f_h (γ₀ u),
        ∃ v_h : V_h, hM.toEquiv.symm v_h + B_h u_h = f_h ∧
           ∀ w_h : U_h, B_h w_h v_h - ⟪γ₀_h u_h, γ₀_h w_h⟫_ℝ = -⟪γ₀ u, γ₀_h w_h⟫_ℝ,
-       ∀ w_h : U_h, ((B (u - u_h.1)).comp V_h.subtypeL) (M_h (B_h w_h)) +
-          ⟪γ₀ (u - u_h.1), γ₀ w_h.1⟫_ℝ = 0] := by
+       ∀ w_h : U_h, ((B (u - u_h.val)).comp V_h.subtypeL) (M_h (B_h w_h)) +
+          ⟪γ₀ (u - u_h.val), γ₀ w_h.val⟫_ℝ = 0] := by
   intro B_h γ₀_h f_h
   have ht := tfae_minRes B_h γ₀_h hM f_h (γ₀ u) u_h
-  rw [show f_h - B_h u_h = (B (u - u_h.1)).comp V_h.subtypeL by ext v_h; simp [f_h, B_h],
-    show γ₀ u - γ₀_h u_h = γ₀ (u - u_h.1) from (map_sub γ₀ u u_h.1).symm] at ht
+  rw [show f_h - B_h u_h = (B (u - u_h.val)).comp V_h.subtypeL by ext v_h; simp [f_h, B_h],
+    show γ₀ u - γ₀_h u_h = γ₀ (u - u_h.val) from (map_sub γ₀ u u_h.val).symm] at ht
   exact ht
 
 section Existence
@@ -643,7 +649,7 @@ theorem norm_sub_apply_le_of_idempotent {E : Type*} [NormedAddCommGroup E] [Inne
 
 private lemma norm_sub_le_infDist_of_forall {U : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
     (U_h : Submodule ℝ U) {K : ℝ} (hK_nn : 0 ≤ K) {u v : U}
-    (h : ∀ w_h : U_h, ‖u - v‖ ≤ K * ‖u - w_h.1‖) :
+    (h : ∀ w_h : U_h, ‖u - v‖ ≤ K * ‖u - w_h.val‖) :
     ‖u - v‖ ≤ K * Metric.infDist u (U_h : Set U) := by
   by_cases hK : K = 0
   · have h0 := h 0; rw [hK, zero_mul] at h0 ⊢; exact h0
@@ -654,7 +660,7 @@ private lemma norm_sub_le_infDist_of_forall {U : Type*} [NormedAddCommGroup U] [
 
 private lemma opNorm_comp_subtypeL_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (V_h : Submodule ℝ V) (φ : StrongDual ℝ V) : ‖φ.comp V_h.subtypeL‖ ≤ ‖φ‖ :=
-  (φ.comp V_h.subtypeL).opNorm_le_bound (norm_nonneg _) fun v_h ↦ φ.le_opNorm v_h.1
+  (φ.comp V_h.subtypeL).opNorm_le_bound (norm_nonneg _) fun v_h ↦ φ.le_opNorm v_h.val
 
 private lemma norm_Be_sq_eq {U V H : Type*} [NormedAddCommGroup U] [NormedSpace ℝ U]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup H] [NormedSpace ℝ H]
@@ -680,11 +686,11 @@ variable {U V H : Type*}
 /-- Fortin dual-norm control: `‖B z_h‖ ≤ C_F * ‖(B|_{U_h × V_h}) z_h‖` for all `z_h : U_h`. -/
 theorem norm_le_mul_bilinearComp_of_fortin {B : U →L[ℝ] StrongDual ℝ V}
     {U_h : Submodule ℝ U} {V_h : Submodule ℝ V} {Q_h : V →L[ℝ] V_h} {C_F : ℝ}
-    (hC_F : 0 < C_F) (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v)
+    (hC_F : 0 < C_F) (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v)
     (hQ_bound : ‖Q_h‖ ≤ C_F) (z_h : U_h) :
-    ‖B z_h.1‖ ≤ C_F * ‖(B.bilinearComp U_h.subtypeL V_h.subtypeL) z_h‖ := by
-  refine (B z_h.1).opNorm_le_bound (mul_nonneg hC_F.le (norm_nonneg _)) fun v ↦ ?_
-  calc ‖B z_h.1 v‖ = ‖(B.bilinearComp U_h.subtypeL V_h.subtypeL) z_h (Q_h v)‖ := by
+    ‖B z_h.val‖ ≤ C_F * ‖(B.bilinearComp U_h.subtypeL V_h.subtypeL) z_h‖ := by
+  refine (B z_h.val).opNorm_le_bound (mul_nonneg hC_F.le (norm_nonneg _)) fun v ↦ ?_
+  calc ‖B z_h.val v‖ = ‖(B.bilinearComp U_h.subtypeL V_h.subtypeL) z_h (Q_h v)‖ := by
         rw [← hQ_orth z_h v]; rfl
     _ ≤ ‖(B.bilinearComp U_h.subtypeL V_h.subtypeL) z_h‖ * (C_F * ‖v‖) :=
         (((B.bilinearComp U_h.subtypeL V_h.subtypeL) z_h).le_opNorm _).trans
@@ -696,12 +702,12 @@ theorem norm_le_mul_bilinearComp_of_fortin {B : U →L[ℝ] StrongDual ℝ V}
 /-- Whenever `B` does not vanish identically on `U_h`, any Fortin constant satisfies `1 ≤ C_F`. -/
 lemma one_le_of_fortin {B : U →L[ℝ] StrongDual ℝ V}
     {U_h : Submodule ℝ U} {V_h : Submodule ℝ V} {Q_h : V →L[ℝ] V_h} {C_F : ℝ}
-    (hC_F : 0 < C_F) (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v)
-    (hQ_bound : ‖Q_h‖ ≤ C_F) (hne : ∃ w_h : U_h, B w_h.1 ≠ 0) : 1 ≤ C_F := by
+    (hC_F : 0 < C_F) (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v)
+    (hQ_bound : ‖Q_h‖ ≤ C_F) (hne : ∃ w_h : U_h, B w_h.val ≠ 0) : 1 ≤ C_F := by
   obtain ⟨w_h, hw⟩ := hne
   have h1 := norm_le_mul_bilinearComp_of_fortin hC_F hQ_orth hQ_bound w_h
-  have h2 : ‖(B.bilinearComp U_h.subtypeL V_h.subtypeL) w_h‖ ≤ ‖B w_h.1‖ :=
-    opNorm_comp_subtypeL_le V_h (B w_h.1)
+  have h2 : ‖(B.bilinearComp U_h.subtypeL V_h.subtypeL) w_h‖ ≤ ‖B w_h.val‖ :=
+    opNorm_comp_subtypeL_le V_h (B w_h.val)
   nlinarith [norm_pos_iff.mpr hw]
 
 private def dualProdIso [CompleteSpace V] :
@@ -727,7 +733,7 @@ variable {B : U →L[ℝ] StrongDual ℝ V} {γ₀ : U →L[ℝ] H}
   (hB : ∀ u : U, (Be u).ofLp.1 = B u) (hγ : ∀ u : U, (Be u).ofLp.2 = γ₀ u)
   (U_h : Submodule ℝ U) (V_h : Submodule ℝ V)
   {Q_h : V →L[ℝ] V_h} {C_F : ℝ}
-  (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v) (hQ_bound : ‖Q_h‖ ≤ C_F)
+  (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v) (hQ_bound : ‖Q_h‖ ≤ C_F)
 
 include hB hγ hQ_orth hQ_bound
 
@@ -739,30 +745,30 @@ theorem schurOp_coercive_bound_of_fortin (hC_F : 0 < C_F)
     min (c₁ / C_F ^ 2) 1 * ‖Be.symm.toContinuousLinearMap‖⁻¹ ^ 2 * ‖z_h‖ ^ 2 ≤
       schurOp (B.bilinearComp U_h.subtypeL V_h.subtypeL) (γ₀.comp U_h.subtypeL) M_h z_h z_h := by
   let B_h := B.bilinearComp U_h.subtypeL V_h.subtypeL
-  have hF : ‖B z_h.1‖ ^ 2 ≤ C_F ^ 2 * ‖B_h z_h‖ ^ 2 := by
+  have hF : ‖B z_h.val‖ ^ 2 ≤ C_F ^ 2 * ‖B_h z_h‖ ^ 2 := by
     have := mul_self_le_mul_self (norm_nonneg _)
       (norm_le_mul_bilinearComp_of_fortin hC_F hQ_orth hQ_bound z_h); nlinarith
-  have hS_step : min (c₁ / C_F ^ 2) 1 * ‖Be z_h.1‖ ^ 2 ≤
+  have hS_step : min (c₁ / C_F ^ 2) 1 * ‖Be z_h.val‖ ^ 2 ≤
       schurOp B_h (γ₀.comp U_h.subtypeL) M_h z_h z_h := by
     rw [norm_Be_sq_eq Be hB hγ, schurOp_apply, real_inner_self_eq_norm_sq]
-    have hγeq : ‖(γ₀.comp U_h.subtypeL) z_h‖ = ‖γ₀ z_h.1‖ := rfl; rw [hγeq]
-    have hBterm : (c₁ / C_F ^ 2) * ‖B z_h.1‖ ^ 2 ≤ (B_h z_h) (M_h (B_h z_h)) :=
+    have hγeq : ‖(γ₀.comp U_h.subtypeL) z_h‖ = ‖γ₀ z_h.val‖ := rfl; rw [hγeq]
+    have hBterm : (c₁ / C_F ^ 2) * ‖B z_h.val‖ ^ 2 ≤ (B_h z_h) (M_h (B_h z_h)) :=
       (by rw [div_mul_eq_mul_div, div_le_iff₀ (sq_pos_of_pos hC_F)]; nlinarith [hM.pos_left] :
-        (c₁ / C_F ^ 2) * ‖B z_h.1‖ ^ 2 ≤ c₁ * ‖B_h z_h‖ ^ 2).trans (hM.le_apply_self (B_h z_h))
+        (c₁ / C_F ^ 2) * ‖B z_h.val‖ ^ 2 ≤ c₁ * ‖B_h z_h‖ ^ 2).trans (hM.le_apply_self (B_h z_h))
     nlinarith [min_le_left (c₁ / C_F ^ 2) 1, min_le_right (c₁ / C_F ^ 2) 1,
-      sq_nonneg ‖B z_h.1‖, sq_nonneg ‖γ₀ z_h.1‖]
+      sq_nonneg ‖B z_h.val‖, sq_nonneg ‖γ₀ z_h.val‖]
   set K := ‖Be.symm.toContinuousLinearMap‖
-  have hnorm_Be : K⁻¹ ^ 2 * ‖z_h‖ ^ 2 ≤ ‖Be z_h.1‖ ^ 2 := by
+  have hnorm_Be : K⁻¹ ^ 2 * ‖z_h‖ ^ 2 ≤ ‖Be z_h.val‖ ^ 2 := by
     by_cases hK : K = 0
     · rw [hK, inv_zero, zero_pow two_ne_zero, zero_mul]; exact sq_nonneg _
-    · have hsq : ‖z_h‖ ^ 2 ≤ K ^ 2 * ‖Be z_h.1‖ ^ 2 := by
-        have := mul_self_le_mul_self (norm_nonneg z_h.1) (norm_le_opNorm_symm Be z_h.1)
-        change ‖z_h.1‖ ^ 2 ≤ K ^ 2 * ‖Be z_h.1‖ ^ 2; nlinarith
+    · have hsq : ‖z_h‖ ^ 2 ≤ K ^ 2 * ‖Be z_h.val‖ ^ 2 := by
+        have := mul_self_le_mul_self (norm_nonneg z_h.val) (norm_le_opNorm_symm Be z_h.val)
+        change ‖z_h.val‖ ^ 2 ≤ K ^ 2 * ‖Be z_h.val‖ ^ 2; nlinarith
       rw [inv_pow, inv_mul_eq_div,
         div_le_iff₀' (sq_pos_of_pos (lt_of_le_of_ne (norm_nonneg _) (Ne.symm hK)))]; exact hsq
   calc min (c₁ / C_F ^ 2) 1 * K⁻¹ ^ 2 * ‖z_h‖ ^ 2
       = min (c₁ / C_F ^ 2) 1 * (K⁻¹ ^ 2 * ‖z_h‖ ^ 2) := mul_assoc _ _ _
-    _ ≤ min (c₁ / C_F ^ 2) 1 * ‖Be z_h.1‖ ^ 2 := mul_le_mul_of_nonneg_left hnorm_Be
+    _ ≤ min (c₁ / C_F ^ 2) 1 * ‖Be z_h.val‖ ^ 2 := mul_le_mul_of_nonneg_left hnorm_Be
         (le_min (div_nonneg hM.pos_left.le (sq_nonneg C_F)) zero_le_one)
     _ ≤ schurOp B_h (γ₀.comp U_h.subtypeL) M_h z_h z_h := hS_step
 
@@ -774,8 +780,8 @@ theorem isCoercive_schurOp_of_fortin (hC_F : 0 < C_F)
   by_cases hK : K = 0
   · refine ⟨1, zero_lt_one, fun z_h ↦ ?_⟩
     have hz : ‖z_h‖ = 0 := le_antisymm (by
-      have h1 : ‖z_h.1‖ ≤ K * ‖Be z_h.1‖ := norm_le_opNorm_symm Be z_h.1
-      change ‖z_h.1‖ ≤ 0; rw [hK, zero_mul] at h1; exact h1) (norm_nonneg _)
+      have h1 : ‖z_h.val‖ ≤ K * ‖Be z_h.val‖ := norm_le_opNorm_symm Be z_h.val
+      change ‖z_h.val‖ ≤ 0; rw [hK, zero_mul] at h1; exact h1) (norm_nonneg _)
     simpa [hz] using schurOp_self_nonneg (B.bilinearComp U_h.subtypeL V_h.subtypeL)
       (γ₀.comp U_h.subtypeL) hM z_h
   · refine ⟨min (c₁ / C_F ^ 2) 1 * K⁻¹ ^ 2,
@@ -794,8 +800,8 @@ theorem norm_sub_le_precond_of_fortin [CompleteSpace V] [CompleteSpace U_h] (hC_
       schurRhs (B.bilinearComp U_h.subtypeL V_h.subtypeL) (γ₀.comp U_h.subtypeL) M_h
         ((B u).comp V_h.subtypeL) (γ₀ u))
     (w_h : U_h) :
-    ‖u - u_h.1‖ ≤ Real.sqrt (max c₂ 1 / min c₁ 1) * max C_F 1 *
-      ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ * ‖u - w_h.1‖ := by
+    ‖u - u_h.val‖ ≤ Real.sqrt (max c₂ 1 / min c₁ 1) * max C_F 1 *
+      ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ * ‖u - w_h.val‖ := by
   let B_h := B.bilinearComp U_h.subtypeL V_h.subtypeL; let γ₀_h := γ₀.comp U_h.subtypeL
   have hS := isCoercive_schurOp_of_fortin Be hB hγ U_h V_h hQ_orth hQ_bound hC_F hM
   let rhsMap : U →L[ℝ] StrongDual ℝ U_h :=
@@ -805,9 +811,9 @@ theorem norm_sub_le_precond_of_fortin [CompleteSpace V] [CompleteSpace U_h] (hC_
   have hrhs : ∀ z : U, rhsMap z = schurRhs B_h γ₀_h M_h ((B z).comp V_h.subtypeL) (γ₀ z) :=
     fun _ ↦ by ext _; rfl
   let R_h : U →L[ℝ] U := U_h.subtypeL.comp (hS.solutionOfFunctional.comp rhsMap)
-  have hR_self : ∀ z_h : U_h, R_h z_h.1 = z_h.1 := fun z_h ↦
+  have hR_self : ∀ z_h : U_h, R_h z_h.val = z_h.val := fun z_h ↦
     congrArg Subtype.val (hS.eq_solutionOfFunctional fun _ ↦ rfl).symm
-  have hR_u : R_h u = u_h.1 := congrArg Subtype.val (hS.eq_solutionOfFunctional fun x ↦ by
+  have hR_u : R_h u = u_h.val := congrArg Subtype.val (hS.eq_solutionOfFunctional fun x ↦ by
     change schurOp B_h γ₀_h M_h u_h x = rhsMap u x; rw [hrhs]; exact congr($hu_h x)).symm
   let e : WithLp 2 (StrongDual ℝ V × H) ≃ₗᵢ[ℝ] WithLp 2 (V × H) := dualProdIso
   let T : U ≃L[ℝ] WithLp 2 (V × H) := Be.trans e.toContinuousLinearEquiv
@@ -829,8 +835,8 @@ theorem norm_sub_le_precond_of_fortin [CompleteSpace V] [CompleteSpace U_h] (hC_
     have hz_sol : schurOp B_h γ₀_h M_h z_h =
         schurRhs B_h γ₀_h M_h ((B z).comp V_h.subtypeL) (γ₀ z) := by
       ext y; rw [← hrhs z]; exact hS.apply_solutionOfFunctional_eq (rhsMap z) y
-    change ‖T z_h.1‖ ≤ C * ‖x‖; rw [← T.apply_symm_apply x, hT_norm, hT_norm]
-    have hF_sq : ‖B z_h.1‖ ^ 2 ≤ (max C_F 1) ^ 2 * ‖B_h z_h‖ ^ 2 := by
+    change ‖T z_h.val‖ ≤ C * ‖x‖; rw [← T.apply_symm_apply x, hT_norm, hT_norm]
+    have hF_sq : ‖B z_h.val‖ ^ 2 ≤ (max C_F 1) ^ 2 * ‖B_h z_h‖ ^ 2 := by
       have h1 := (norm_le_mul_bilinearComp_of_fortin hC_F hQ_orth hQ_bound z_h).trans
         (mul_le_mul_of_nonneg_right (le_max_left C_F 1) (norm_nonneg _))
       have := mul_self_le_mul_self (norm_nonneg _) h1; nlinarith
@@ -849,37 +855,40 @@ theorem norm_sub_le_precond_of_fortin [CompleteSpace V] [CompleteSpace U_h] (hC_
         nlinarith [hM.apply_self_le ((B z).comp V_h.subtypeL), le_max_left c₂ 1, le_max_right c₂ 1,
           hM.pos_right, sq_nonneg ‖B z‖, sq_nonneg ‖γ₀ z‖]
       linarith
-    have hBe_le : ‖Be z_h.1‖ ^ 2 ≤ ((max C_F 1) ^ 2 / min c₁ 1) * schurOp B_h γ₀_h M_h z_h z_h := by
+    have hBe_le : ‖Be z_h.val‖ ^ 2 ≤
+        ((max C_F 1) ^ 2 / min c₁ 1) * schurOp B_h γ₀_h M_h z_h z_h := by
       rw [norm_Be_sq_eq Be hB hγ, schurOp_apply, real_inner_self_eq_norm_sq]
-      have hγeq : ‖γ₀_h z_h‖ = ‖γ₀ z_h.1‖ := rfl; rw [hγeq]
-      have hB_est : ‖B z_h.1‖ ^ 2 ≤ ((max C_F 1) ^ 2 / min c₁ 1) * ((B_h z_h) (M_h (B_h z_h))) := by
+      have hγeq : ‖γ₀_h z_h‖ = ‖γ₀ z_h.val‖ := rfl; rw [hγeq]
+      have hB_est : ‖B z_h.val‖ ^ 2 ≤
+          ((max C_F 1) ^ 2 / min c₁ 1) * ((B_h z_h) (M_h (B_h z_h))) := by
         rw [div_mul_eq_mul_div, le_div_iff₀ hmin_pos]
         nlinarith [hM.le_apply_self (B_h z_h), min_le_left c₁ 1, sq_nonneg ‖B_h z_h‖]
       have : 1 ≤ (max C_F 1) ^ 2 / min c₁ 1 :=
         (one_le_div hmin_pos).mpr (by nlinarith [min_le_right c₁ 1, le_max_right C_F 1])
-      nlinarith [sq_nonneg ‖γ₀ z_h.1‖]
-    have hsq : ‖Be z_h.1‖ ^ 2 ≤ (C * ‖Be z‖) ^ 2 := by
+      nlinarith [sq_nonneg ‖γ₀ z_h.val‖]
+    have hsq : ‖Be z_h.val‖ ^ 2 ≤ (C * ‖Be z‖) ^ 2 := by
       rw [mul_pow, mul_pow,
         Real.sq_sqrt (div_nonneg (le_trans zero_le_one (le_max_right _ _)) hmin_pos.le)]
-      calc ‖Be z_h.1‖ ^ 2 ≤ ((max C_F 1) ^ 2 / min c₁ 1) * (max c₂ 1 * ‖Be z‖ ^ 2) :=
+      calc ‖Be z_h.val‖ ^ 2 ≤ ((max C_F 1) ^ 2 / min c₁ 1) * (max c₂ 1 * ‖Be z‖ ^ 2) :=
             hBe_le.trans (mul_le_mul_of_nonneg_left hS_le (div_nonneg (sq_nonneg _) hmin_pos.le))
         _ = max c₂ 1 / min c₁ 1 * (max C_F 1) ^ 2 * ‖Be z‖ ^ 2 := by ring
     exact le_of_sq_le_sq hsq (mul_nonneg (by linarith) (norm_nonneg _))
-  have hT_sub : T (u - R_h u) = T (u - w_h.1) - P (T (u - w_h.1)) := by
-    rw [show u - R_h u = (u - w_h.1) - R_h (u - w_h.1) by rw [map_sub, hR_self w_h]; abel, map_sub]
-    congr 1; change T (R_h (u - w_h.1)) = T (R_h (T.symm (T (u - w_h.1))))
+  have hT_sub : T (u - R_h u) = T (u - w_h.val) - P (T (u - w_h.val)) := by
+    rw [show u - R_h u =
+        (u - w_h.val) - R_h (u - w_h.val) by rw [map_sub, hR_self w_h]; abel, map_sub]
+    congr 1; change T (R_h (u - w_h.val)) = T (R_h (T.symm (T (u - w_h.val))))
     rw [T.symm_apply_apply]
   rw [← hR_u]
   calc ‖u - R_h u‖ ≤ ‖Be.symm.toContinuousLinearMap‖ * ‖T (u - R_h u)‖ := by
         rw [hT_norm]; exact norm_le_opNorm_symm Be _
-    _ = ‖Be.symm.toContinuousLinearMap‖ * ‖T (u - w_h.1) - P (T (u - w_h.1))‖ := by rw [hT_sub]
-    _ ≤ ‖Be.symm.toContinuousLinearMap‖ * (C * ‖T (u - w_h.1)‖) :=
+    _ = ‖Be.symm.toContinuousLinearMap‖ * ‖T (u - w_h.val) - P (T (u - w_h.val))‖ := by rw [hT_sub]
+    _ ≤ ‖Be.symm.toContinuousLinearMap‖ * (C * ‖T (u - w_h.val)‖) :=
         mul_le_mul_of_nonneg_left (norm_sub_apply_le_of_idempotent hP_idem hC1 hP_bound _)
           (norm_nonneg _)
-    _ ≤ ‖Be.symm.toContinuousLinearMap‖ * (C * (‖Be.toContinuousLinearMap‖ * ‖u - w_h.1‖)) := by
+    _ ≤ ‖Be.symm.toContinuousLinearMap‖ * (C * (‖Be.toContinuousLinearMap‖ * ‖u - w_h.val‖)) := by
         rw [hT_norm]; exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
           (Be.toContinuousLinearMap.le_opNorm _) (by linarith)) (norm_nonneg _)
-    _ = C * ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ * ‖u - w_h.1‖ := by ring
+    _ = C * ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ * ‖u - w_h.val‖ := by ring
 
 /-- **Preconditioned Fortin Quasi-Best Approximation** under `1 ≤ C_F`:
 `‖u - u_h‖ ≤ √(max c₂ 1 / min c₁ 1) * C_F * ‖Be‖ * ‖Be.symm‖ * ‖u - w_h‖`. -/
@@ -889,8 +898,8 @@ theorem norm_sub_le_precond_of_fortin_of_one_le [CompleteSpace V] [CompleteSpace
     (hu_h : schurOp (B.bilinearComp U_h.subtypeL V_h.subtypeL) (γ₀.comp U_h.subtypeL) M_h u_h =
       schurRhs (B.bilinearComp U_h.subtypeL V_h.subtypeL) (γ₀.comp U_h.subtypeL) M_h
         ((B u).comp V_h.subtypeL) (γ₀ u)) (w_h : U_h) :
-    ‖u - u_h.1‖ ≤ Real.sqrt (max c₂ 1 / min c₁ 1) * C_F *
-      ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ * ‖u - w_h.1‖ := by
+    ‖u - u_h.val‖ ≤ Real.sqrt (max c₂ 1 / min c₁ 1) * C_F *
+      ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ * ‖u - w_h.val‖ := by
   simpa only [max_eq_left hC_F] using
     norm_sub_le_precond_of_fortin Be hB hγ U_h V_h hQ_orth hQ_bound (by linarith) hM u hu_h w_h
 
@@ -901,7 +910,7 @@ theorem norm_sub_le_precond_infDist_of_fortin_of_one_le [CompleteSpace V] [Compl
     (hu_h : schurOp (B.bilinearComp U_h.subtypeL V_h.subtypeL) (γ₀.comp U_h.subtypeL) M_h u_h =
       schurRhs (B.bilinearComp U_h.subtypeL V_h.subtypeL) (γ₀.comp U_h.subtypeL) M_h
         ((B u).comp V_h.subtypeL) (γ₀ u)) :
-    ‖u - u_h.1‖ ≤ Real.sqrt (max c₂ 1 / min c₁ 1) * C_F *
+    ‖u - u_h.val‖ ≤ Real.sqrt (max c₂ 1 / min c₁ 1) * C_F *
       ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ *
       Metric.infDist u (U_h : Set U) :=
   norm_sub_le_infDist_of_forall U_h (by positivity)
@@ -913,11 +922,11 @@ theorem norm_sub_le_exact_of_fortin_of_one_le [CompleteSpace V] [CompleteSpace U
     [CompleteSpace V_h] (hC_F : 1 ≤ C_F) (u : U) {u_h : U_h}
     (hu_h : ∀ w_h : U_h,
       ‖(B u).comp V_h.subtypeL - (B.bilinearComp U_h.subtypeL V_h.subtypeL) u_h‖ ^ 2 +
-          ‖γ₀ u - γ₀ u_h.1‖ ^ 2 ≤
+          ‖γ₀ u - γ₀ u_h.val‖ ^ 2 ≤
         ‖(B u).comp V_h.subtypeL - (B.bilinearComp U_h.subtypeL V_h.subtypeL) w_h‖ ^ 2 +
-          ‖γ₀ u - γ₀ w_h.1‖ ^ 2) (w_h : U_h) :
-    ‖u - u_h.1‖ ≤ C_F * ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ *
-      ‖u - w_h.1‖ := by
+          ‖γ₀ u - γ₀ w_h.val‖ ^ 2) (w_h : U_h) :
+    ‖u - u_h.val‖ ≤ C_F * ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ *
+      ‖u - w_h.val‖ := by
   have hS := ((tfae_minRes_exact (B.bilinearComp U_h.subtypeL V_h.subtypeL)
     (γ₀.comp U_h.subtypeL) ((B u).comp V_h.subtypeL) (γ₀ u) u_h).out 1 2).mp hu_h
   simpa only [max_self, min_self, div_one, Real.sqrt_one, one_mul] using
@@ -930,10 +939,10 @@ theorem norm_sub_le_exact_infDist_of_fortin_of_one_le [CompleteSpace V] [Complet
     [CompleteSpace V_h] (hC_F : 1 ≤ C_F) (u : U) {u_h : U_h}
     (hu_h : ∀ w_h : U_h,
       ‖(B u).comp V_h.subtypeL - (B.bilinearComp U_h.subtypeL V_h.subtypeL) u_h‖ ^ 2 +
-          ‖γ₀ u - γ₀ u_h.1‖ ^ 2 ≤
+          ‖γ₀ u - γ₀ u_h.val‖ ^ 2 ≤
         ‖(B u).comp V_h.subtypeL - (B.bilinearComp U_h.subtypeL V_h.subtypeL) w_h‖ ^ 2 +
-          ‖γ₀ u - γ₀ w_h.1‖ ^ 2) :
-    ‖u - u_h.1‖ ≤ C_F * ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ *
+          ‖γ₀ u - γ₀ w_h.val‖ ^ 2) :
+    ‖u - u_h.val‖ ≤ C_F * ‖Be.toContinuousLinearMap‖ * ‖Be.symm.toContinuousLinearMap‖ *
       Metric.infDist u (U_h : Set U) :=
   norm_sub_le_infDist_of_forall U_h (by positivity)
     (norm_sub_le_exact_of_fortin_of_one_le Be hB hγ U_h V_h hQ_orth hQ_bound hC_F u hu_h)
@@ -964,7 +973,7 @@ private def prodH0Iso (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] :
 
 variable (B : U ≃L[ℝ] StrongDual ℝ V) (U_h : Submodule ℝ U) (V_h : Submodule ℝ V)
   {Q_h : V →L[ℝ] V_h} {C_F : ℝ}
-  (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v) (hQ_bound : ‖Q_h‖ ≤ C_F)
+  (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v) (hQ_bound : ‖Q_h‖ ≤ C_F)
 
 include hQ_orth hQ_bound
 
@@ -991,8 +1000,8 @@ theorem norm_sub_le_homog_precond_of_fortin [CompleteSpace V] [CompleteSpace U_h
         (0 : U_h →L[ℝ] ℝ) M_h u_h =
       schurRhs (B.toContinuousLinearMap.bilinearComp U_h.subtypeL V_h.subtypeL)
         (0 : U_h →L[ℝ] ℝ) M_h ((B u).comp V_h.subtypeL) 0) (w_h : U_h) :
-    ‖u - u_h.1‖ ≤ Real.sqrt (c₂ / c₁) * C_F *
-      ‖B.toContinuousLinearMap‖ * ‖B.symm.toContinuousLinearMap‖ * ‖u - w_h.1‖ := by
+    ‖u - u_h.val‖ ≤ Real.sqrt (c₂ / c₁) * C_F *
+      ‖B.toContinuousLinearMap‖ * ‖B.symm.toContinuousLinearMap‖ * ‖u - w_h.val‖ := by
   let e := prodH0Iso (StrongDual ℝ V); let Be := B.trans e.toContinuousLinearEquiv
   have hM' : (c₁⁻¹ • M_h).IsRieszPreconditioner 1 (c₂ / c₁) := by
     simpa [inv_mul_cancel₀ hM.pos_left.ne', inv_mul_eq_div] using hM.smul (inv_pos.mpr hM.pos_left)
@@ -1031,8 +1040,8 @@ theorem norm_sub_le_homog_exact_of_fortin [CompleteSpace V] [CompleteSpace U_h] 
           (B.toContinuousLinearMap.bilinearComp U_h.subtypeL V_h.subtypeL) u_h‖ ^ 2 ≤
         ‖(B u).comp V_h.subtypeL -
           (B.toContinuousLinearMap.bilinearComp U_h.subtypeL V_h.subtypeL) w_h‖ ^ 2) (w_h : U_h) :
-    ‖u - u_h.1‖ ≤ C_F * ‖B.toContinuousLinearMap‖ * ‖B.symm.toContinuousLinearMap‖ *
-      ‖u - w_h.1‖ := by
+    ‖u - u_h.val‖ ≤ C_F * ‖B.toContinuousLinearMap‖ * ‖B.symm.toContinuousLinearMap‖ *
+      ‖u - w_h.val‖ := by
   have hS := ((tfae_minRes_exact (B.toContinuousLinearMap.bilinearComp U_h.subtypeL V_h.subtypeL)
     (0 : U_h →L[ℝ] ℝ) ((B u).comp V_h.subtypeL) 0 u_h).out 1 2).mp
       (fun w ↦ by simpa using hu_h w)
@@ -1071,7 +1080,7 @@ private lemma opNorm_sub_fortin_le {V_h : Submodule ℝ V} {Q_h : V →L[ℝ] V_
     ‖ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h‖ ≤ 1 + C_F := by
   refine opNorm_le_bound _ (by linarith) fun v ↦ ?_
   simp only [sub_apply, id_apply, comp_apply, Submodule.coe_subtypeL, Submodule.coe_subtype]
-  calc ‖v - (Q_h v).1‖ ≤ ‖v‖ + ‖Q_h v‖ := norm_sub_le _ _
+  calc ‖v - (Q_h v).val‖ ≤ ‖v‖ + ‖Q_h v‖ := norm_sub_le _ _
     _ ≤ ‖v‖ + C_F * ‖v‖ := by
         gcongr; exact (Q_h.le_opNorm v).trans (mul_le_mul_of_nonneg_right hQ_bound (norm_nonneg v))
     _ = (1 + C_F) * ‖v‖ := by ring
@@ -1079,9 +1088,9 @@ private lemma opNorm_sub_fortin_le {V_h : Submodule ℝ V} {Q_h : V →L[ℝ] V_
 /-- Fortin annihilation shows `(f - B u_h) ∘ (1 - Q_h) = f ∘ (1 - Q_h)`. -/
 theorem residual_comp_sub_fortin_eq {B : U →L[ℝ] StrongDual ℝ V}
     {U_h : Submodule ℝ U} {V_h : Submodule ℝ V} {Q_h : V →L[ℝ] V_h}
-    (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v)
+    (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v)
     (f : StrongDual ℝ V) (u_h : U_h) :
-    (f - B u_h.1).comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h) =
+    (f - B u_h.val).comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h) =
       f.comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h) := by
   ext v; simp only [comp_apply, sub_apply, id_apply, Submodule.coe_subtypeL, Submodule.coe_subtype,
     map_sub, hQ_orth u_h v]; ring
@@ -1113,25 +1122,25 @@ theorem minResErrorEstSq_le_norm_sub_sq
     {f : StrongDual ℝ V} {u₀ : H} {u : U} (huB : B u = f) (hu0 : γ₀ u = u₀) (u_h : U_h) :
     minResErrorEstSq (B.bilinearComp U_h.subtypeL V_h.subtypeL)
         (γ₀.comp U_h.subtypeL) M_h (f.comp V_h.subtypeL) u₀ u_h ≤
-      max c₂ 1 * ‖Be.toContinuousLinearMap‖ ^ 2 * ‖u - u_h.1‖ ^ 2 := by
+      max c₂ 1 * ‖Be.toContinuousLinearMap‖ ^ 2 * ‖u - u_h.val‖ ^ 2 := by
   rw [minResErrorEstSq_def, minResFunctional_def,
     show f.comp V_h.subtypeL - (B.bilinearComp U_h.subtypeL V_h.subtypeL) u_h =
-      (B (u - u_h.1)).comp V_h.subtypeL by ext v_h; simp [map_sub, huB],
-    show u₀ - (γ₀.comp U_h.subtypeL) u_h = γ₀ (u - u_h.1) by simp [map_sub, hu0]]
-  have hres_sq : ‖(B (u - u_h.1)).comp V_h.subtypeL‖ ^ 2 ≤ ‖B (u - u_h.1)‖ ^ 2 := by
-    nlinarith [opNorm_comp_subtypeL_le V_h (B (u - u_h.1)),
-      norm_nonneg ((B (u - u_h.1)).comp V_h.subtypeL), norm_nonneg (B (u - u_h.1))]
-  have hBe_sq : ‖B (u - u_h.1)‖ ^ 2 + ‖γ₀ (u - u_h.1)‖ ^ 2 ≤
-      ‖Be.toContinuousLinearMap‖ ^ 2 * ‖u - u_h.1‖ ^ 2 := by
+      (B (u - u_h.val)).comp V_h.subtypeL by ext v_h; simp [map_sub, huB],
+    show u₀ - (γ₀.comp U_h.subtypeL) u_h = γ₀ (u - u_h.val) by simp [map_sub, hu0]]
+  have hres_sq : ‖(B (u - u_h.val)).comp V_h.subtypeL‖ ^ 2 ≤ ‖B (u - u_h.val)‖ ^ 2 := by
+    nlinarith [opNorm_comp_subtypeL_le V_h (B (u - u_h.val)),
+      norm_nonneg ((B (u - u_h.val)).comp V_h.subtypeL), norm_nonneg (B (u - u_h.val))]
+  have hBe_sq : ‖B (u - u_h.val)‖ ^ 2 + ‖γ₀ (u - u_h.val)‖ ^ 2 ≤
+      ‖Be.toContinuousLinearMap‖ ^ 2 * ‖u - u_h.val‖ ^ 2 := by
     rw [← norm_Be_sq_eq Be hB hγ]
-    have h2 : ‖Be (u - u_h.1)‖ ≤ ‖Be.toContinuousLinearMap‖ * ‖u - u_h.1‖ :=
-      Be.toContinuousLinearMap.le_opNorm (u - u_h.1)
+    have h2 : ‖Be (u - u_h.val)‖ ≤ ‖Be.toContinuousLinearMap‖ * ‖u - u_h.val‖ :=
+      Be.toContinuousLinearMap.le_opNorm (u - u_h.val)
     have := mul_self_le_mul_self (norm_nonneg _) h2; nlinarith
-  nlinarith [hM.apply_self_le ((B (u - u_h.1)).comp V_h.subtypeL), le_max_left c₂ 1,
-    le_max_right c₂ 1, hM.pos_right, sq_nonneg ‖B (u - u_h.1)‖, sq_nonneg ‖γ₀ (u - u_h.1)‖]
+  nlinarith [hM.apply_self_le ((B (u - u_h.val)).comp V_h.subtypeL), le_max_left c₂ 1,
+    le_max_right c₂ 1, hM.pos_right, sq_nonneg ‖B (u - u_h.val)‖, sq_nonneg ‖γ₀ (u - u_h.val)‖]
 
 variable {Q_h : V →L[ℝ] V_h} {C_F : ℝ} (hC_F : 0 < C_F)
-  (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.1 (Q_h v).1 = B u_h.1 v) (hQ_bound : ‖Q_h‖ ≤ C_F)
+  (hQ_orth : ∀ u_h : U_h, ∀ v : V, B u_h.val (Q_h v).val = B u_h.val v) (hQ_bound : ‖Q_h‖ ≤ C_F)
 
 include hC_F hQ_orth hQ_bound
 
@@ -1139,7 +1148,7 @@ include hC_F hQ_orth hQ_bound
 theorem norm_sub_le_minResErrorEst_add_osc
     {M_h : StrongDual ℝ V_h →L[ℝ] V_h} {c₁ c₂ : ℝ} (hM : M_h.IsRieszPreconditioner c₁ c₂)
     {f : StrongDual ℝ V} {u₀ : H} {u : U} (huB : B u = f) (hu0 : γ₀ u = u₀) (u_h : U_h) :
-    ‖u - u_h.1‖ ≤ ‖Be.symm.toContinuousLinearMap‖ *
+    ‖u - u_h.val‖ ≤ ‖Be.symm.toContinuousLinearMap‖ *
       (Real.sqrt (max (C_F ^ 2 / c₁) 1) *
           Real.sqrt (minResErrorEstSq (B.bilinearComp U_h.subtypeL V_h.subtypeL)
             (γ₀.comp U_h.subtypeL) M_h (f.comp V_h.subtypeL) u₀ u_h) +
@@ -1147,9 +1156,9 @@ theorem norm_sub_le_minResErrorEst_add_osc
   let B_h := B.bilinearComp U_h.subtypeL V_h.subtypeL
   let γ₀_h := γ₀.comp U_h.subtypeL; let f_h := f.comp V_h.subtypeL
   set D := ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h; set osc := ‖f.comp D‖
-  have hres_bound : ‖B (u - u_h.1)‖ ≤ C_F * ‖f_h - B_h u_h‖ + osc := by
-    refine (B (u - u_h.1)).opNorm_le_bound (by positivity) fun v ↦ ?_
-    rw [show B (u - u_h.1) v = (f_h - B_h u_h) (Q_h v) + (f.comp D) v by
+  have hres_bound : ‖B (u - u_h.val)‖ ≤ C_F * ‖f_h - B_h u_h‖ + osc := by
+    refine (B (u - u_h.val)).opNorm_le_bound (by positivity) fun v ↦ ?_
+    rw [show B (u - u_h.val) v = (f_h - B_h u_h) (Q_h v) + (f.comp D) v by
       simp only [map_sub, huB, sub_apply, f_h, B_h, D, comp_apply, bilinearComp_apply,
         Submodule.coe_subtypeL, Submodule.coe_subtype, id_apply, hQ_orth u_h v]; ring]
     calc ‖(f_h - B_h u_h) (Q_h v) + (f.comp D) v‖
@@ -1170,13 +1179,13 @@ theorem norm_sub_le_minResErrorEst_add_osc
       nlinarith [hM.le_apply_self (f_h - B_h u_h), sq_nonneg C_F]
     nlinarith [le_max_left (C_F ^ 2 / c₁) 1, le_max_right (C_F ^ 2 / c₁) 1,
       hM.apply_self_nonneg (f_h - B_h u_h), sq_nonneg ‖u₀ - γ₀_h u_h‖]
-  have hBe_bound : ‖Be (u - u_h.1)‖ ≤ A + osc := by
-    have hBe_sq : ‖Be (u - u_h.1)‖ ^ 2 = ‖B (u - u_h.1)‖ ^ 2 + ‖u₀ - γ₀_h u_h‖ ^ 2 := by
+  have hBe_bound : ‖Be (u - u_h.val)‖ ≤ A + osc := by
+    have hBe_sq : ‖Be (u - u_h.val)‖ ^ 2 = ‖B (u - u_h.val)‖ ^ 2 + ‖u₀ - γ₀_h u_h‖ ^ 2 := by
       rw [norm_Be_sq_eq Be hB hγ, map_sub (f := γ₀), hu0]; rfl
     have hCF_le : C_F * ‖f_h - B_h u_h‖ ≤ A :=
       le_of_sq_le_sq (by nlinarith [sq_nonneg ‖u₀ - γ₀_h u_h‖]) (by positivity)
-    have hBsq : ‖B (u - u_h.1)‖ ^ 2 ≤ (C_F * ‖f_h - B_h u_h‖ + osc) ^ 2 := by
-      nlinarith [norm_nonneg (B (u - u_h.1)), mul_nonneg hC_F.le (norm_nonneg (f_h - B_h u_h)),
+    have hBsq : ‖B (u - u_h.val)‖ ^ 2 ≤ (C_F * ‖f_h - B_h u_h‖ + osc) ^ 2 := by
+      nlinarith [norm_nonneg (B (u - u_h.val)), mul_nonneg hC_F.le (norm_nonneg (f_h - B_h u_h)),
         norm_nonneg (f.comp D)]
     exact le_of_sq_le_sq (by rw [hBe_sq]; nlinarith [norm_nonneg (f.comp D)]) (by positivity)
   exact (norm_le_opNorm_symm Be _).trans (mul_le_mul_of_nonneg_left hBe_bound (norm_nonneg _))
@@ -1186,7 +1195,7 @@ theorem norm_sub_le_minResErrorEst_add_osc
 theorem norm_sub_sq_le_minResErrorEstSq_add_osc
     {M_h : StrongDual ℝ V_h →L[ℝ] V_h} {c₁ c₂ : ℝ} (hM : M_h.IsRieszPreconditioner c₁ c₂)
     {f : StrongDual ℝ V} {u₀ : H} {u : U} (huB : B u = f) (hu0 : γ₀ u = u₀) (u_h : U_h) :
-    ‖u - u_h.1‖ ^ 2 ≤ ‖Be.symm.toContinuousLinearMap‖ ^ 2 * max (max (2 * C_F ^ 2 / c₁) 1) 2 *
+    ‖u - u_h.val‖ ^ 2 ≤ ‖Be.symm.toContinuousLinearMap‖ ^ 2 * max (max (2 * C_F ^ 2 / c₁) 1) 2 *
       (minResErrorEstSq (B.bilinearComp U_h.subtypeL V_h.subtypeL)
           (γ₀.comp U_h.subtypeL) M_h (f.comp V_h.subtypeL) u₀ u_h +
         ‖f.comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h)‖ ^ 2) := by
@@ -1196,7 +1205,7 @@ theorem norm_sub_sq_le_minResErrorEstSq_add_osc
     (γ₀.comp U_h.subtypeL) M_h (f.comp V_h.subtypeL) u₀ u_h
   set osc := ‖f.comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h)‖
   have hη_nn : 0 ≤ η2 := minResErrorEstSq_nonneg _ _ hM _ _ _
-  have hsq : ‖u - u_h.1‖ ^ 2 ≤
+  have hsq : ‖u - u_h.val‖ ^ 2 ≤
       ‖Be.symm.toContinuousLinearMap‖ ^ 2 * (2 * max (C_F ^ 2 / c₁) 1 * η2 + 2 * osc ^ 2) := by
     have hmul := mul_self_le_mul_self (norm_nonneg _) hrel
     have hsq1 : (Real.sqrt (max (C_F ^ 2 / c₁) 1) * Real.sqrt η2) ^ 2 =
@@ -1208,7 +1217,7 @@ theorem norm_sub_sq_le_minResErrorEstSq_add_osc
     rcases le_total (C_F ^ 2 / c₁) 1 with hle | hle
     · rw [max_eq_right hle, mul_one]; exact le_max_right _ _
     · rw [max_eq_left hle, ← mul_div_assoc]; exact (le_max_left _ _).trans (le_max_left _ _)
-  calc ‖u - u_h.1‖ ^ 2
+  calc ‖u - u_h.val‖ ^ 2
       ≤ ‖Be.symm.toContinuousLinearMap‖ ^ 2 * (2 * max (C_F ^ 2 / c₁) 1 * η2 + 2 * osc ^ 2) := hsq
     _ ≤ ‖Be.symm.toContinuousLinearMap‖ ^ 2 * (max (max (2 * C_F ^ 2 / c₁) 1) 2 * (η2 + osc ^ 2)) :=
         mul_le_mul_of_nonneg_left
@@ -1220,17 +1229,17 @@ theorem norm_sub_sq_le_minResErrorEstSq_add_osc
 `‖f ∘ (1 - Q_h)‖ ≤ (1 + C_F) * ‖Be‖ * ‖u - u_h‖`. -/
 theorem osc_le_norm_sub {f : StrongDual ℝ V} {u : U} (huB : B u = f) (u_h : U_h) :
     ‖f.comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h)‖ ≤
-      (1 + C_F) * ‖Be.toContinuousLinearMap‖ * ‖u - u_h.1‖ := by
+      (1 + C_F) * ‖Be.toContinuousLinearMap‖ * ‖u - u_h.val‖ := by
   rw [← residual_comp_sub_fortin_eq hQ_orth f u_h, ← huB, ← map_sub]
-  have hB_le : ‖B (u - u_h.1)‖ ≤ ‖Be (u - u_h.1)‖ :=
-    le_of_sq_le_sq (by rw [norm_Be_sq_eq Be hB hγ]; linarith [sq_nonneg ‖γ₀ (u - u_h.1)‖])
+  have hB_le : ‖B (u - u_h.val)‖ ≤ ‖Be (u - u_h.val)‖ :=
+    le_of_sq_le_sq (by rw [norm_Be_sq_eq Be hB hγ]; linarith [sq_nonneg ‖γ₀ (u - u_h.val)‖])
       (norm_nonneg _)
-  calc ‖(B (u - u_h.1)).comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h)‖
-      ≤ ‖Be (u - u_h.1)‖ * (1 + C_F) := (opNorm_comp_le _ _).trans
+  calc ‖(B (u - u_h.val)).comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h)‖
+      ≤ ‖Be (u - u_h.val)‖ * (1 + C_F) := (opNorm_comp_le _ _).trans
           (mul_le_mul hB_le (opNorm_sub_fortin_le hC_F hQ_bound) (norm_nonneg _) (norm_nonneg _))
-    _ ≤ (‖Be.toContinuousLinearMap‖ * ‖u - u_h.1‖) * (1 + C_F) :=
+    _ ≤ (‖Be.toContinuousLinearMap‖ * ‖u - u_h.val‖) * (1 + C_F) :=
         mul_le_mul_of_nonneg_right (Be.toContinuousLinearMap.le_opNorm _) (by linarith)
-    _ = (1 + C_F) * ‖Be.toContinuousLinearMap‖ * ‖u - u_h.1‖ := by ring
+    _ = (1 + C_F) * ‖Be.toContinuousLinearMap‖ * ‖u - u_h.val‖ := by ring
 
 /-- **Combined A Posteriori Efficiency (Squared Form):**
 `η²(u_h) + ‖f ∘ (1 - Q_h)‖ ^ 2 ≤ (max c₂ 1 + (1 + C_F) ^ 2) * ‖Be‖ ^ 2 * ‖u - u_h‖ ^ 2`. -/
@@ -1240,7 +1249,7 @@ theorem minResErrorEstSq_add_osc_le_norm_sub_sq
     minResErrorEstSq (B.bilinearComp U_h.subtypeL V_h.subtypeL)
         (γ₀.comp U_h.subtypeL) M_h (f.comp V_h.subtypeL) u₀ u_h +
       ‖f.comp (ContinuousLinearMap.id ℝ V - V_h.subtypeL.comp Q_h)‖ ^ 2 ≤
-      (max c₂ 1 + (1 + C_F) ^ 2) * ‖Be.toContinuousLinearMap‖ ^ 2 * ‖u - u_h.1‖ ^ 2 := by
+      (max c₂ 1 + (1 + C_F) ^ 2) * ‖Be.toContinuousLinearMap‖ ^ 2 * ‖u - u_h.val‖ ^ 2 := by
   have h1 := minResErrorEstSq_le_norm_sub_sq Be hB hγ U_h V_h hM huB hu0 u_h
   have h2 := mul_self_le_mul_self (norm_nonneg _)
     (osc_le_norm_sub Be hB hγ U_h V_h hC_F hQ_orth hQ_bound huB u_h)
@@ -1345,7 +1354,7 @@ theorem exists_minRes_precond_witness :
       (Q_h : EuclideanSpace ℝ (Fin 2) →L[ℝ] V_h)
       (M_h : StrongDual ℝ V_h →L[ℝ] V_h),
       (∀ u : U, (Be u).ofLp.1 = B u) ∧ (∀ u : U, (Be u).ofLp.2 = γ₀ u) ∧
-      (∀ u_h : U_h, ∀ v : EuclideanSpace ℝ (Fin 2), B u_h.1 (Q_h v).1 = B u_h.1 v) ∧
+      (∀ u_h : U_h, ∀ v : EuclideanSpace ℝ (Fin 2), B u_h.val (Q_h v).val = B u_h.val v) ∧
       ‖Q_h‖ ≤ 1 ∧ M_h.IsRieszPreconditioner 1 4 ∧
       ∃ u_h : U_h,
         let u : U := WithLp.toLp 2 (e₀, (0 : ℝ))
@@ -1353,8 +1362,8 @@ theorem exists_minRes_precond_witness :
         let γ₀_h := γ₀.comp U_h.subtypeL
         let f_h := (B u).comp V_h.subtypeL
         schurOp B_h γ₀_h M_h u_h = schurRhs B_h γ₀_h M_h f_h (γ₀ u) ∧
-        u_h.1 = ((1 / 5 : ℝ) • WithLp.toLp 2 (e₀ + e₁, (0 : ℝ))) ∧
-        ‖u - u_h.1‖ ^ 2 = 17 / 25 ∧
+        u_h.val = ((1 / 5 : ℝ) • WithLp.toLp 2 (e₀ + e₁, (0 : ℝ))) ∧
+        ‖u - u_h.val‖ ^ 2 = 17 / 25 ∧
         minResErrorEstSq B_h γ₀_h M_h f_h (γ₀ u) u_h = 4 / 5 := by
   intro e₀ e₁ U U_h V_h
   let Be : U ≃L[ℝ] WithLp 2 (StrongDual ℝ E2 × ℝ) :=
@@ -1386,17 +1395,17 @@ theorem exists_minRes_precond_witness :
     fun φ ψ ↦ apply_diagRieszPrecond φ ψ
   have hw_fst : ∀ a : ℝ, (a • w).fst = a • (e₀ + e₁) := fun _ ↦ rfl
   have hw_snd : ∀ a : ℝ, (a • w).snd = 0 := fun a ↦ by change a * 0 = 0; ring
-  have hfst : (u - u_h.1).fst = (4 / 5 : ℝ) • e₀ - (1 / 5 : ℝ) • e₁ := by
+  have hfst : (u - u_h.val).fst = (4 / 5 : ℝ) • e₀ - (1 / 5 : ℝ) • e₁ := by
     ext i
     change e₀ i - (1 / 5 : ℝ) * (e₀ i + e₁ i) = (4 / 5 : ℝ) * e₀ i - (1 / 5 : ℝ) * e₁ i; ring
-  have hsnd : (u - u_h.1).snd = 0 := by change (0 : ℝ) - (1 / 5 : ℝ) * 0 = 0; ring
+  have hsnd : (u - u_h.val).snd = 0 := by change (0 : ℝ) - (1 / 5 : ℝ) * 0 = 0; ring
   refine ⟨B, γ₀, Be, Q_h, M_h, fun _ ↦ rfl, fun _ ↦ rfl, fun _ _ ↦ rfl, hQ_norm,
     diagRieszPrecond_isRieszPreconditioner.congr eTop, u_h, ?_, rfl, ?_, ?_⟩
-  · ext z_h; rcases Submodule.mem_span_singleton.mp z_h.2 with ⟨c, hc⟩
+  · ext z_h; rcases Submodule.mem_span_singleton.mp z_h.property with ⟨c, hc⟩
     simp only [schurOp_apply, schurRhs_apply]
-    change ((B u_h.1).comp V_h.subtypeL) (M_h ((B z_h.1).comp V_h.subtypeL)) +
-        ⟪γ₀ u_h.1, γ₀ z_h.1⟫_ℝ =
-      ((B u).comp V_h.subtypeL) (M_h ((B z_h.1).comp V_h.subtypeL)) + ⟪γ₀ u, γ₀ z_h.1⟫_ℝ
+    change ((B u_h.val).comp V_h.subtypeL) (M_h ((B z_h.val).comp V_h.subtypeL)) +
+        ⟪γ₀ u_h.val, γ₀ z_h.val⟫_ℝ =
+      ((B u).comp V_h.subtypeL) (M_h ((B z_h.val).comp V_h.subtypeL)) + ⟪γ₀ u, γ₀ z_h.val⟫_ℝ
     rw [hM_pair, hM_pair, ← hc]
     change (⟪((1 / 5 : ℝ) • w).fst, e₀⟫_ℝ * ⟪(c • w).fst, e₀⟫_ℝ +
         4 * (⟪((1 / 5 : ℝ) • w).fst, e₁⟫_ℝ * ⟪(c • w).fst, e₁⟫_ℝ)) +
@@ -1413,11 +1422,11 @@ theorem exists_minRes_precond_witness :
     simp [e₀, e₁]; norm_num
   · rw [minResErrorEstSq_def, minResFunctional_def,
       show (B u).comp V_h.subtypeL - (B.bilinearComp U_h.subtypeL V_h.subtypeL) u_h =
-        (B (u - u_h.1)).comp V_h.subtypeL by ext v_h; simp [map_sub],
+        (B (u - u_h.val)).comp V_h.subtypeL by ext v_h; simp [map_sub],
       hM_pair, show γ₀ u - (γ₀.comp U_h.subtypeL) u_h = 0 from hsnd, norm_zero,
       zero_pow two_ne_zero, add_zero]
-    change ⟪(u - u_h.1).fst, e₀⟫_ℝ * ⟪(u - u_h.1).fst, e₀⟫_ℝ +
-      4 * (⟪(u - u_h.1).fst, e₁⟫_ℝ * ⟪(u - u_h.1).fst, e₁⟫_ℝ) = 4 / 5
+    change ⟪(u - u_h.val).fst, e₀⟫_ℝ * ⟪(u - u_h.val).fst, e₀⟫_ℝ +
+      4 * (⟪(u - u_h.val).fst, e₁⟫_ℝ * ⟪(u - u_h.val).fst, e₁⟫_ℝ) = 4 / 5
     rw [hfst]
     simp only [inner_sub_left, inner_smul_left, conj_trivial, h00, h01, h10, h11]; norm_num
 

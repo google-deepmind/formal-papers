@@ -27,7 +27,7 @@ Lean axioms.
    system `F` containing `X i ^ 2 - X i` for all `i : σ`, and any `m : ℕ`, if `F` admits no
    degree-`2 * m` SoS refutation, then `1` lies in the interior of the truncated degree-`2 * m`
    SoS cone, so geometric Hahn–Banach separation produces a degree-`2 * m`
-   `Cslib.Logic.PL.SOS.PseudoExpectation F (2 * m)`.
+   `SOS.PseudoExpectation F (2 * m)`.
 2. **Full-degree Boolean zero-variance absorption**: for `r ≥ 1`, if a degree-`2 * r` Boolean
    pseudo-expectation satisfies `Ẽ (1 - X w) = 0`, then `Ẽ ((1 - X w) * q) = 0` for every
    polynomial `q` of total degree at most `2 * r - 1`, restricting `X w ← 1` with zero degree
@@ -60,7 +60,6 @@ Lean axioms.
 namespace PaperLib.ProofComplexity
 
 open MvPolynomial Finset
-open Cslib.Logic.PL
 
 /-! ### Truncated SoS Cone and Even-Degree Boolean Strong Duality -/
 
@@ -311,16 +310,16 @@ public theorem exists_pseudoExpectation_of_not_refutableInDegree {F : List (MvPo
     · rw [Finsupp.notMem_support_iff.mp hi]; exact Nat.zero_le _
   have hfin : Finite Idx :=
     Finite.of_injective
-      (fun (α : Idx) (i : σ) ↦ (⟨α.1 i, Nat.lt_succ_of_le ((hle_sum α.1 i).trans α.2)⟩ :
+      (fun (α : Idx) (i : σ) ↦ (⟨α.val i, Nat.lt_succ_of_le ((hle_sum α.val i).trans α.property)⟩ :
         Fin (2 * m + 1)))
       fun a b hab ↦ Subtype.ext (Finsupp.ext fun i ↦ congrArg Fin.val (congrFun hab i))
   let _ : Fintype Idx := Fintype.ofFinite Idx
   let toPoly : (Idx → ℝ) →ₗ[ℝ] MvPolynomial σ ℝ :=
-    { toFun := fun v ↦ ∑ α : Idx, monomial α.1 (v α)
+    { toFun := fun v ↦ ∑ α : Idx, monomial α.val (v α)
       map_add' := fun u v ↦ by simp [Finset.sum_add_distrib]
       map_smul' := fun r v ↦ by simp [Finset.smul_sum, smul_monomial] }
   let ofPoly : MvPolynomial σ ℝ →ₗ[ℝ] (Idx → ℝ) :=
-    { toFun := fun p α ↦ p.coeff α.1
+    { toFun := fun p α ↦ p.coeff α.val
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
   have hleft : ∀ p : MvPolynomial σ ℝ, p.totalDegree ≤ 2 * m → toPoly (ofPoly p) = p := by
@@ -329,8 +328,8 @@ public theorem exists_pseudoExpectation_of_not_refutableInDegree {F : List (MvPo
     simp only [toPoly, ofPoly, LinearMap.coe_mk, AddHom.coe_mk, coeff_sum, coeff_monomial]
     by_cases hβ : (β.sum fun _ e ↦ e) ≤ 2 * m
     · rw [Finset.sum_eq_single (⟨β, hβ⟩ : Idx)
-        (fun γ _ hne ↦ ite_eq_right fun h ↦ hne (Subtype.ext h)) (by simp), ite_eq_left rfl]
-    · rw [Finset.sum_eq_zero fun γ _ ↦ ite_eq_right fun h ↦ hβ (by rw [← h]; exact γ.2)]
+        (fun γ _ hne ↦ ite_eq_right fun h ↦ hne (Subtype.ext h.symm)) (by simp), ite_eq_left rfl]
+    · rw [Finset.sum_eq_zero fun γ _ ↦ ite_eq_right fun h ↦ hβ (by rw [h]; exact γ.property)]
       symm
       rw [← notMem_support_iff]
       exact fun hmβ ↦ hβ ((le_totalDegree hmβ).trans hp)
@@ -364,7 +363,7 @@ public theorem exists_pseudoExpectation_of_not_refutableInDegree {F : List (MvPo
     change toPoly (vOne + u) ∈ sosCone F (2 * m)
     rw [map_add, hvOne]
     let sgn (α : Idx) : ℝ := if 0 ≤ u α then 1 else -1
-    have hu_term (α : Idx) : monomial α.1 (u α) = |u α| • (C (sgn α) * monomial α.1 1) := by
+    have hu_term (α : Idx) : monomial α.val (u α) = |u α| • (C (sgn α) * monomial α.val 1) := by
       rw [C_mul_monomial, mul_one, smul_monomial, smul_eq_mul]
       congr 1
       dsimp only [sgn]
@@ -373,8 +372,8 @@ public theorem exists_pseudoExpectation_of_not_refutableInDegree {F : List (MvPo
       · rw [abs_of_neg (lt_of_not_ge h), mul_neg_one, neg_neg]
     have hdecomp : (1 : MvPolynomial σ ℝ) + toPoly u =
         (1 - ∑ α : Idx, 2 * |u α|) • (1 : MvPolynomial σ ℝ) +
-        ∑ α : Idx, |u α| • ((2 : MvPolynomial σ ℝ) + C (sgn α) * monomial α.1 1) := by
-      have hsum_rhs : ∑ α : Idx, |u α| • ((2 : MvPolynomial σ ℝ) + C (sgn α) * monomial α.1 1) =
+        ∑ α : Idx, |u α| • ((2 : MvPolynomial σ ℝ) + C (sgn α) * monomial α.val 1) := by
+      have hsum_rhs : ∑ α : Idx, |u α| • ((2 : MvPolynomial σ ℝ) + C (sgn α) * monomial α.val 1) =
           (∑ α : Idx, 2 * |u α|) • (1 : MvPolynomial σ ℝ) + toPoly u := by
         simp_rw [smul_add, Finset.sum_add_distrib, ← hu_term]
         congr 1
@@ -385,7 +384,7 @@ public theorem exists_pseudoExpectation_of_not_refutableInDegree {F : List (MvPo
     rw [hdecomp]
     refine add_mem_sosCone (smul_mem_sosCone (by linarith) (one_mem_sosCone F _))
       (sum_mem_sosCone Finset.univ _ fun α _ ↦ smul_mem_sosCone (abs_nonneg _)
-        (two_add_monomial_mem_sosCone hbool α.2 (sgn α) ?_))
+        (two_add_monomial_mem_sosCone hbool α.property (sgn α) ?_))
     dsimp only [sgn]; split_ifs <;> simp
   have hvOne_int : vOne ∈ interior K :=
     mem_interior.mpr ⟨Metric.ball vOne r₀, fun w hw ↦ by
@@ -603,7 +602,7 @@ private theorem sub_evalZero_eq_X_mul {σ : Type*} [DecidableEq σ] (v : σ)
     have hpos : 0 < m v := (Finset.mem_filter.mp hm).2
     congr 2; ext j
     rcases eq_or_ne j v with rfl | hj
-    · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+    · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
     · simp [hj]
   · by_cases hh : h = 0
     · exact .inl hh
@@ -624,7 +623,7 @@ private theorem sub_evalZero_eq_X_mul {σ : Type*} [DecidableEq σ] (v : σ)
         have hadd : (m - Finsupp.single v 1) + Finsupp.single v 1 = m := by
           ext j
           rcases eq_or_ne j v with rfl | hj
-          · simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
+          · simp only [add_apply, Finsupp.tsub_apply, Finsupp.single_eq_same]; omega
           · simp [hj]
         have hdeg : ((m - Finsupp.single v 1).sum fun _ e ↦ e) + 1 = (m.sum fun _ e ↦ e) := by
           conv_rhs => rw [← hadd]
@@ -1265,8 +1264,8 @@ public theorem atserias_hakoniemi_size_degree {σ : Type*} [Fintype σ] [Nonempt
   have hk2 : 2 ≤ k := by
     let i₀ : σ := Classical.arbitrary σ
     have hmem : Finsupp.single i₀ 2 ∈ (boolAxiom ℝ i₀).support := by
-      rw [mem_support_iff, boolAxiom_eq_sub, coeff_sub, X_pow_eq_monomial, X, coeff_monomial,
-        coeff_monomial, ite_eq_left rfl, ite_eq_right (fun h ↦ by
+      rw [mem_support_iff, boolAxiom_eq_sub, AddMonoidAlgebra.coeff_sub_apply, X_pow_eq_monomial, X,
+        coeff_monomial, coeff_monomial, ite_eq_left rfl, ite_eq_right (fun h ↦ by
           have := congrArg (fun f ↦ f i₀) h; simp at this), sub_zero]
       exact one_ne_zero
     have h2 : 2 ≤ (boolAxiom ℝ i₀).totalDegree := by
@@ -1296,7 +1295,8 @@ public theorem atserias_hakoniemi_size_degree {σ : Type*} [Fintype σ] [Nonempt
           have := Real.add_one_le_exp (-(361 / 1800 : ℝ))
           rw [Real.exp_neg] at this; linarith
         calc
-          Real.exp (361 / 600) = Real.exp (361 / 1800) ^ 3 := by rw [← Real.exp_nat_mul]; norm_num
+          Real.exp (361 / 600) = Real.exp (361 / 1800) ^ 3 := by
+            rw [← Real.exp_natCast_mul]; norm_num
           _ ≤ ((1 - 361 / 1800 : ℝ)⁻¹) ^ 3 := pow_le_pow_left₀ (Real.exp_pos _).le hthird 3
           _ ≤ 2 := by norm_num
       exact (Real.exp_le_exp.mpr harg).trans (hexp2.trans (by exact_mod_cast hsz2))
@@ -1362,7 +1362,7 @@ public theorem atserias_hakoniemi_size_degree {σ : Type*} [Fintype σ] [Nonempt
             _ ≤ (Real.exp (-((b : ℝ) / (n : ℝ)))) ^ (b - 1) * (π.size : ℝ) :=
               mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hfnn hexp_dec _) (by positivity)
             _ = Real.exp (-(((b - 1 : ℕ) : ℝ) * (b : ℝ) / (n : ℝ))) * (π.size : ℝ) := by
-              rw [← Real.exp_nat_mul]; congr 2; ring
+              rw [← Real.exp_natCast_mul]; congr 2; ring
         have h2 : Real.exp (((b - 1 : ℕ) : ℝ) * (b : ℝ) / (n : ℝ)) ≤ (π.size : ℝ) := by
           have := mul_le_mul_of_nonneg_left h1
             (Real.exp_pos (((b - 1 : ℕ) : ℝ) * (b : ℝ) / (n : ℝ))).le
@@ -1427,7 +1427,7 @@ public theorem atserias_hakoniemi_size_degree_twin {V : Type*}
     have : Nonempty σ := ⟨(⟨hUne.choose, hUne.choose_spec⟩, false)⟩
     let ρ : AtomSubst (Lit V) σ := fun l ↦
       if hl : l.1 ∈ U then .inr (⟨l.1, hl⟩, l.2) else .inl false
-    let ι : σ → Lit V := fun s ↦ (s.1.1, s.2)
+    let ι : σ → Lit V := fun s ↦ (s.1.val, s.2)
     have hround : ∀ f ∈ F, MvPolynomial.rename ι (ρ.evalHom f) = f := fun f hf ↦ by
       conv_rhs => rw [f.as_sum]
       conv_lhs => rw [f.as_sum, map_sum, map_sum]

@@ -265,11 +265,12 @@ theorem OutPath.exists_maximalOutPath_hasPrefix {V : Type u} [Quiver.{v} V] {x :
   · obtain ⟨z, r, hz⟩ := hsink
     exact ⟨.ofSink (OutPath.comp ⟨pt, pp⟩ r) hz, OutPath.comp_le_self ⟨pt, pp⟩ r⟩
   · push Not at hsink
-    let step : ∀ w : {z : V // Reachable pt z}, Star w.1 := fun w ↦
-      Classical.choice (not_isSink_iff_nonempty_star.mp (let ⟨r⟩ := w.2; hsink w.1 r))
+    let step : ∀ w : {z : V // Reachable pt z}, Star w.val := fun w ↦
+      Classical.choice (not_isSink_iff_nonempty_star.mp (let ⟨r⟩ := w.property; hsink w.val r))
     let vSeq : ℕ → {z : V // Reachable pt z} := fun n ↦
-      Nat.rec ⟨pt, Reachable.refl _⟩ (fun _ w ↦ ⟨(step w).1, w.2.trans (step w).2.reachable⟩) n
-    let γ : InfinitePath V := ⟨fun n ↦ (vSeq n).1, fun n ↦ (step (vSeq n)).2⟩
+      Nat.rec ⟨pt, Reachable.refl _⟩ (fun _ w ↦ ⟨(step w).1, w.property.trans
+          (step w).2.reachable⟩) n
+    let γ : InfinitePath V := ⟨fun n ↦ (vSeq n).val, fun n ↦ (step (vSeq n)).2⟩
     exact ⟨.ofRay (γ.prependPath pp) (γ.head_prependPath pp), γ.prefixOutPath_prependPath pp⟩
 
 /-- Split a positive-length path `r : Path a b` at its first outgoing arrow `e : a ⟶ y`. -/
@@ -320,26 +321,27 @@ private lemma finite_star_and_branching_of_isNoetherianPoset {x : V}
   by_contra hinf
   have : Infinite {p : OutPath V x // Nontrivial (Star p.target)} := Set.infinite_coe_iff.mpr hinf
   let seq : ℕ ↪ {p : OutPath V x // Nontrivial (Star p.target)} := Infinite.natEmbedding _
-  obtain ⟨ν, hν, hanti_seq⟩ := h.exists_strictMono_antitone (fun n ↦ (seq n).1)
+  obtain ⟨ν, hν, hanti_seq⟩ := h.exists_strictMono_antitone (fun n ↦ (seq n).val)
   let q : ℕ → {p : OutPath V x // Nontrivial (Star p.target)} := fun k ↦ seq (ν k)
-  have hq_lt : ∀ k : ℕ, (q (k + 1)).1 < (q k).1 := fun k ↦
+  have hq_lt : ∀ k : ℕ, (q (k + 1)).val < (q k).val := fun k ↦
     lt_of_le_of_ne (hanti_seq (Nat.lt_succ_self k)) fun heq ↦
       (Nat.succ_ne_self k) (hν.injective (seq.injective (Subtype.ext heq)))
-  have hstep : ∀ k : ℕ, ∃ s : Star (q k).1.target, (q (k + 1)).1 ≤ (q k).1.cons s.2 := fun k ↦ by
+  have hstep : ∀ k : ℕ, ∃ s : Star (q k).val.target, (q (k + 1)).val ≤ (q k).val.cons s.2 :=
+      fun k ↦ by
     obtain ⟨r, hrpos, hr⟩ := OutPath.lt_iff_exists_pos.mp (hq_lt k)
     obtain ⟨y, e, r', rfl⟩ := Path.exists_toPath_comp_of_length_pos hrpos
     exact ⟨⟨y, e⟩, r', by rw [hr, ← Path.comp_assoc]; rfl⟩
   choose eStar heStar using hstep
-  choose bStar hbStar using fun k ↦ @exists_ne (Star (q k).1.target) (q k).2 (eStar k)
-  let u : ℕ → OutPath V x := fun k ↦ (q k).1.cons (bStar k).2
+  choose bStar hbStar using fun k ↦ @exists_ne (Star (q k).val.target) (q k).property (eStar k)
+  let u : ℕ → OutPath V x := fun k ↦ (q k).val.cons (bStar k).2
   have hu_len : ∀ ⦃i j : ℕ⦄, i < j → (u i).path.length < (u j).path.length := fun i j hij ↦ by
-    have h₁ : (u i).path.length ≤ (q (i + 1)).1.path.length := by
+    have h₁ : (u i).path.length ≤ (q (i + 1)).val.path.length := by
       simpa [u] using OutPath.length_le_of_le (heStar i)
-    have h₂ : (q (i + 1)).1.path.length ≤ (q j).1.path.length := by
+    have h₂ : (q (i + 1)).val.path.length ≤ (q j).val.path.length := by
       rcases (Nat.add_one_le_iff.mpr hij).eq_or_lt with heq | hlt
       · rw [heq]
       · exact OutPath.length_le_of_le (hanti_seq hlt)
-    have h₃ : (q j).1.path.length < (u j).path.length := by simp [u]
+    have h₃ : (q j).val.path.length < (u j).path.length := by simp [u]
     omega
   have hu_inj : Function.Injective u := fun i j hij ↦ by
     rcases lt_trichotomy i j with hlt | rfl | hgt
@@ -350,15 +352,15 @@ private lemma finite_star_and_branching_of_isNoetherianPoset {x : V}
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hne hle
     rcases lt_or_gt_of_ne (fun h ↦ hne (congrArg u h)) with hij | hji
     · exact absurd (hu_len hij) (not_lt_of_ge (OutPath.length_le_of_le hle))
-    · have hqj : u i ≤ (q (j + 1)).1 := by
-        refine le_trans ((q i).1.cons_le_self (bStar i).2) ?_
+    · have hqj : u i ≤ (q (j + 1)).val := by
+        refine le_trans ((q i).val.cons_le_self (bStar i).2) ?_
         rcases (Nat.add_one_le_iff.mpr hji).eq_or_lt with heq | hlt
         · rw [heq]
         · exact hanti_seq hlt
-      have heq_cons : (q j).1.cons (bStar j).2 = (q j).1.cons (eStar j).2 :=
+      have heq_cons : (q j).val.cons (bStar j).2 = (q j).val.cons (eStar j).2 :=
         OutPath.eq_of_le_of_length_eq (OutPath.le_of_ge_of_ge_of_length_le
           (le_trans hqj (heStar j)) hle (by simp)) (by simp)
-      exact hbStar j (cons_star_injective (q j).1 heq_cons)
+      exact hbStar j (cons_star_injective (q j).val heq_cons)
   have : Finite (Set.range u) := (h.finite_of_isAntichain hu_anti).to_subtype
   have : Finite ℕ := Finite.of_injective (Set.rangeFactorization u)
     (fun _ _ hij ↦ hu_inj (congrArg Subtype.val hij))
@@ -414,8 +416,10 @@ private lemma finite_maximalOutPath_of_finite_star_and_branching {x : V}
     Finite (MaximalOutPath V x) := by
   let B := {p : OutPath V x // Nontrivial (Star p.target)}
   have : Finite B := hbranch.to_subtype
-  have : ∀ b : B, Finite (Option (Star b.1.target)) := fun b ↦ by have := hstar b.1; infer_instance
-  let Φ : MaximalOutPath V x → ∀ b : B, Option (Star b.1.target) := fun m b ↦ nextArrow? m b.1
+  have : ∀ b : B, Finite (Option (Star b.val.target)) := fun b ↦ by
+    have := hstar b.val
+    infer_instance
+  let Φ : MaximalOutPath V x → ∀ b : B, Option (Star b.val.target) := fun m b ↦ nextArrow? m b.val
   refine Finite.of_injective Φ fun m₁ m₂ hΦ ↦ MaximalOutPath.ext_hasPrefix ?_
   suffices ∀ (n : ℕ) (p : OutPath V x), p.path.length = n →
       (m₁.HasPrefix p ↔ m₂.HasPrefix p) from fun p ↦ this p.path.length p rfl
@@ -446,10 +450,12 @@ private lemma isNoetherianPoset_of_finite_maximalOutPath {x : V}
   let M : Finset (MaximalOutPath V x) := Finset.univ.filter fun m ↦ ∃ p ∈ I, m.HasPrefix p
   have hex : ∀ m ∈ M, ∃ n : ℕ, ∃ p ∈ I, m.HasPrefix p ∧ p.path.length = n := fun m hm ↦ by
     obtain ⟨p, hpI, hmp⟩ := (Finset.mem_filter.mp hm).2; exact ⟨p.path.length, p, hpI, hmp, rfl⟩
-  let pick (m : {m // m ∈ M}) : OutPath V x := Classical.choose (Nat.find_spec (hex m.1 m.2))
+  let pick (m : {m // m ∈ M}) : OutPath V x :=
+      Classical.choose (Nat.find_spec (hex m.val m.property))
   have hpick_spec (m : {m // m ∈ M}) :
-      pick m ∈ I ∧ m.1.HasPrefix (pick m) ∧ (pick m).path.length = Nat.find (hex m.1 m.2) :=
-    Classical.choose_spec (Nat.find_spec (hex m.1 m.2))
+      pick m ∈ I ∧ m.val.HasPrefix (pick m) ∧
+          (pick m).path.length = Nat.find (hex m.val m.property) :=
+    Classical.choose_spec (Nat.find_spec (hex m.val m.property))
   obtain ⟨p₀, hp₀I⟩ := I.nonempty
   obtain ⟨m₀, hm₀⟩ := p₀.exists_maximalOutPath_hasPrefix
   have hm₀M : m₀ ∈ M := Finset.mem_filter.mpr ⟨Finset.mem_univ _, p₀, hp₀I, hm₀⟩
@@ -544,7 +550,7 @@ theorem subsingleton_star_of_reachable_of_cycle {x y z : V}
     fun m ↦ ⟨⟨z, p₀.comp ((c.loopPow m).comp q)⟩, hnt⟩
   have hfinj : Function.Injective f := fun m₁ m₂ hm ↦ by
     have hlen := congrArg (fun u : {p : OutPath V x // Nontrivial (Star p.target)} ↦
-      u.1.path.length) hm
+      u.val.path.length) hm
     simp only [f, Path.length_comp, Path.length_loopPow] at hlen
     exact Nat.mul_right_cancel hc (by omega)
   have : Finite ℕ := Finite.of_injective f hfinj

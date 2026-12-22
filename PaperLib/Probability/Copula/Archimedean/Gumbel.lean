@@ -47,6 +47,12 @@ ordering across the entire Gumbel family.
   `ProbabilityTheory.MultivariateCopula.indep_lt_ofArchimedean_gumbelGen`: super-additivity of
   composite generators, independence specialization at `γ = 1`, and strict multivariate concordance
   ordering for the Gumbel family.
+
+## References
+
+* Idir Arab, Milto Hadjikyriakou, Paulo Eduardo Oliveira, *Stochastic Ordering of Dependent
+  Systems under Transformation Models and Archimedean Copulas*, arXiv:2604.26026 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

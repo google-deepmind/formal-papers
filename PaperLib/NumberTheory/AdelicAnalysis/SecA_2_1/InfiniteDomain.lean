@@ -177,7 +177,7 @@ theorem mem_fundamentalDomainOfBasis_iff_exists_sum {ι : Type*} [Fintype ι]
           ∑ j, t j • B j := by
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [mixedEmbedding.mixedSpaceBasis_apply]
-      rw [hsum, map_sum, Finset.sum_apply']
+      rw [hsum, map_sum, sum_apply]
       classical
       simp [B.repr_self, Finsupp.single_apply]
     rw [hrepr]
@@ -227,7 +227,7 @@ parallelepiped of `mixedSpaceBasis K b`. -/
 theorem closure_fundamentalDomainOfBasis {ι : Type*} [Fintype ι] (b : Module.Basis ι ℤ (𝓞 K)) :
     closure (fundamentalDomainOfBasis K b) =
       InfiniteAdeleRing.ringEquiv_mixedSpace K ⁻¹'
-        parallelepiped (mixedEmbedding.mixedSpaceBasis K b) := by
+        parallelepiped ℝ (mixedEmbedding.mixedSpaceBasis K b) := by
   ext x
   rw [mem_closure_fundamentalDomainOfBasis_iff, Set.mem_preimage, parallelepiped_basis_eq]
   rfl
@@ -313,13 +313,13 @@ theorem existsUnique_sub_algebraMap_mem_fundamentalDomainOfBasis {ι : Type*}
   obtain ⟨v, hv, huniq⟩ := ZSpan.exist_unique_vadd_mem_fundamentalDomain B (e x)
   have hspan : Submodule.span ℤ (Set.range B) = mixedEmbedding.integerLattice K :=
     mixedEmbedding.span_int_mixedSpaceBasis K b
-  let vL : mixedEmbedding.integerLattice K := ⟨v.1, hspan ▸ v.2⟩
+  let vL : mixedEmbedding.integerLattice K := ⟨v.val, hspan ▸ v.property⟩
   let y : 𝓞 K := -((mixedEmbedding.ringOfIntegersEquivIntegerLattice K).symm vL)
   have hmem (z : 𝓞 K) :
       x - algebraMap K (InfiniteAdeleRing K) (algebraMap (𝓞 K) K z) ∈
         fundamentalDomainOfBasis K b ↔
       (⟨-(mixedEmbedding.ringOfIntegersEquivIntegerLattice K z : mixedEmbedding.mixedSpace K),
-        hspan.symm ▸ neg_mem (mixedEmbedding.ringOfIntegersEquivIntegerLattice K z).2⟩ :
+        hspan.symm ▸ neg_mem (mixedEmbedding.ringOfIntegersEquivIntegerLattice K z).property⟩ :
         Submodule.span ℤ (Set.range B)) +ᵥ e x ∈ ZSpan.fundamentalDomain B := by
     rw [mem_fundamentalDomainOfBasis_iff, ZSpan.mem_fundamentalDomain, map_sub,
       ← InfiniteAdeleRing.mixedEmbedding_eq_algebraMap_comp]

@@ -60,6 +60,8 @@ establishes under standard Lean axioms two foundational matrix and `K`-theoretic
 
 - P. Ara, K. R. Goodearl, and E. Pardo, *$K_0$ of purely infinite simple regular rings*,
   $K$-Theory **26** (2002), no. 1, 69–100, doi:10.1023/A:1016358107918, Theorem 2.4.
+* Huynh Viet Khanh, Vo Hoang Thanh, *Matrix generators for the unit groups of $L_K(1,d)$*,
+  arXiv:2607.10351 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -215,12 +217,12 @@ private def glTwoModTwoPermHom :
     (Matrix (Fin 2) (Fin 2) (ZMod 2))ˣ →* Equiv.Perm {v : Fin 2 → ZMod 2 // v ≠ 0} where
   toFun U :=
     { toFun := fun v ↦
-        ⟨Matrix.mulVec U.val v.1, fun h0 ↦ v.2 <| by
+        ⟨Matrix.mulVec U.val v.val, fun h0 ↦ v.property <| by
           have h := congrArg (Matrix.mulVec U.inv) h0
           rw [Matrix.mulVec_mulVec, U.inv_val, Matrix.one_mulVec, Matrix.mulVec_zero] at h
           exact h⟩
       invFun := fun v ↦
-        ⟨Matrix.mulVec U.inv v.1, fun h0 ↦ v.2 <| by
+        ⟨Matrix.mulVec U.inv v.val, fun h0 ↦ v.property <| by
           have h := congrArg (Matrix.mulVec U.val) h0
           rw [Matrix.mulVec_mulVec, U.val_inv, Matrix.one_mulVec, Matrix.mulVec_zero] at h
           exact h⟩
@@ -233,7 +235,7 @@ private def glTwoModTwoPermHom :
   map_mul' U V := by
     ext v : 1
     apply Subtype.ext
-    change Matrix.mulVec (U.val * V.val) v.1 = Matrix.mulVec U.val (Matrix.mulVec V.val v.1)
+    change Matrix.mulVec (U.val * V.val) v.val = Matrix.mulVec U.val (Matrix.mulVec V.val v.val)
     rw [Matrix.mulVec_mulVec]
 
 private theorem zmod_two_eq_zero_or_one (x : ZMod 2) : x = 0 ∨ x = 1 := by
@@ -276,7 +278,7 @@ private theorem glTwoModTwoPermHom_nontrivial :
   let v₁ : {v : Fin 2 → ZMod 2 // v ≠ 0} := ⟨v₁vec, hv₁_ne⟩
   let v₂ : {v : Fin 2 → ZMod 2 // v ≠ 0} := ⟨v₂vec, hv₂_ne⟩
   have hv12 : v₁ ≠ v₂ := fun h ↦
-    one_ne_zero (congrArg (fun u : {v : Fin 2 → ZMod 2 // v ≠ 0} ↦ u.1 0) h)
+    one_ne_zero (congrArg (fun u : {v : Fin 2 → ZMod 2 // v ≠ 0} ↦ u.val 0) h)
   have hmulVec_apply : ∀ (u : Fin 2 → ZMod 2) (j : Fin 2),
       Matrix.mulVec swapMat u j = swapMat j 0 * u 0 + swapMat j 1 * u 1 := by
     intro u j
@@ -330,9 +332,9 @@ private theorem glTwoModTwoPermHom_nontrivial :
       · simp [swapMat, v₁vec, v₂vec]
       · simp [swapMat, v₁vec, v₂vec]
     · have hne1 : (⟨v₃vec, hw⟩ : {v : Fin 2 → ZMod 2 // v ≠ 0}) ≠ v₁ := fun h ↦
-        one_ne_zero (congrArg (fun u : {v : Fin 2 → ZMod 2 // v ≠ 0} ↦ u.1 1) h)
+        one_ne_zero (congrArg (fun u : {v : Fin 2 → ZMod 2 // v ≠ 0} ↦ u.val 1) h)
       have hne2 : (⟨v₃vec, hw⟩ : {v : Fin 2 → ZMod 2 // v ≠ 0}) ≠ v₂ := fun h ↦
-        one_ne_zero (congrArg (fun u : {v : Fin 2 → ZMod 2 // v ≠ 0} ↦ u.1 0) h)
+        one_ne_zero (congrArg (fun u : {v : Fin 2 → ZMod 2 // v ≠ 0} ↦ u.val 0) h)
       rw [Equiv.swap_apply_of_ne_of_ne hne1 hne2]
       ext j
       change Matrix.mulVec swapMat v₃vec j = v₃vec j

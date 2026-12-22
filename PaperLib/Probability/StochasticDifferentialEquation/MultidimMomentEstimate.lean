@@ -7,7 +7,7 @@ public import PaperLib.Probability.StochasticCalculus.MultiItoExpectation
 import PaperLib.Probability.HypoellipticDiffusion.TimeIntegralBounds
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.MultiIto
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Multidimensional Itô SDE Solutions, Mao Moment Estimates, and Parabolic Cauchy Solutions
@@ -29,6 +29,11 @@ Applications* (2nd ed., Horwood, 2008, Ch. 2, Theorems 4.1 and 4.3), I. Karatzas
   `ProbabilityTheory.isClassicalParabolicCauchySolution_exp_const`,
   `ProbabilityTheory.isMultiItoSDESolution_smul_multiWienerCoord`,
   `ProbabilityTheory.exists_isMultiItoSDESolution_not_bound_without_growth_factor`
+
+## References
+
+* Alberto Lanconelli, Ramiro Scorolli, *A small time approximation for the solution to the Zakai
+  Equation*, arXiv:2105.12416 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,15 +268,15 @@ private lemma norm_sq_gronwall {ζ : ℝ≥0 → Ω → Euc(d)} {ζ₀ : Fin d �
     let S (ω : Ω) : ℝ := sSup ((fun s ↦ |(ζ s ω).ofLp i|) '' Icc 0 T)
     rw [continuousOn_iff_continuous_domRestrict]
     refine continuous_of_dominated (bound := fun ω ↦ (S ω) ^ 2)
-      (fun r ↦ ((hZ i).memLp_X r.1.toNNReal).integrable_sq.aestronglyMeasurable)
+      (fun r ↦ ((hZ i).memLp_X r.val.toNNReal).integrable_sq.aestronglyMeasurable)
       (fun r ↦ ?_) ((hZ i).memLp_sSup_abs_Icc hB_cont T).integrable_sq ?_
     · filter_upwards [(hZ i).ae_continuous_X] with ω hω
-      have hr : r.1.toNNReal ≤ T := by
-        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.2.1]; exact r.2.2
+      have hr : r.val.toNNReal ≤ T := by
+        rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.property.1]; exact r.property.2
       rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _)
-        (le_csSup (isCompact_Icc.image hω.abs).bddAbove ⟨r.1.toNNReal, ⟨zero_le, hr⟩, rfl⟩) 2
+        (le_csSup (isCompact_Icc.image hω.abs).bddAbove ⟨r.val.toNNReal, ⟨zero_le, hr⟩, rfl⟩) 2
     · filter_upwards [(hZ i).ae_continuous_X] with ω hω
-      exact (hω.comp (continuous_real_toNNReal.comp continuous_subtype_val)).pow 2
+      exact (hω.comp (continuous_real_toNNReal.comp continuous_subtypeVal)).pow 2
   have hφ_cont : ContinuousOn φ (Icc 0 (T : ℝ)) := by
     rw [show φ = fun r : ℝ ↦ c + ∑ i : Fin d, ∫ ω, ((ζ r.toNNReal ω).ofLp i) ^ 2 ∂P from
       funext fun r ↦ congrArg (c + ·) (integral_norm_sq_eq_sum fun i ↦ (hZ i).memLp_X _)]
@@ -285,8 +290,10 @@ private lemma norm_sq_gronwall {ζ : ℝ≥0 → Ω → Euc(d)} {ζ₀ : Fin d �
     exact intervalIntegral.integral_congr fun u _ ↦ by
       rw [integral_add (integrable_const c) (integrable_norm_sq_of_memLp (hζ_lp _)),
         integral_const, probReal_univ, one_smul]
+  have hT_mem : (T : ℝ) ∈ Icc (0 : ℝ) (T : ℝ) := ⟨T.coe_nonneg, le_rfl⟩
   simpa only [φ, Real.toNNReal_coe, sub_zero] using
-    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont hK hφ_ineq (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩
+    TauCeti.le_mul_exp_of_le_add_mul_integral hφ_cont.integrableOn_Icc hK
+      ((ae_restrict_mem measurableSet_Icc).mono hφ_ineq) hT_mem (hφ_ineq (T : ℝ) hT_mem)
 
 private lemma isMultiItoProcess_sub {X Y : ℝ≥0 → Ω → ℝ} {X₀ Y₀ : Ω → ℝ}
     {a₁ a₂ : ℝ≥0 → Ω → ℝ} {b₁ b₂ : κ → ℝ≥0 → Ω → ℝ}

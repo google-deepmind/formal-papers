@@ -62,6 +62,11 @@ most $N$ iterations to the fine solution, and Hilbert/Banach $L^2$-in-time defec
   `NumericalAnalysis.MultipleShooting.norm_precondDefectOp_le_mul`: explicit lower-triangular defect
   expansion, index-$N$ nilpotency, dimension-independent Krylov stabilization, finite-step
   Parareal convergence, and $L^2$-in-time operator norm bounds.
+
+## References
+
+* Mohamed Kamel Riahi, *PiTSBiCG: Parallel in Time Stable Bi-Conjugate Gradient Algorithm*,
+  arXiv:2203.10148 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -533,7 +538,7 @@ private lemma forwardSub_eq_blockLowerTriPowers_aux {N : ℕ} (F : E →L[ℝ] E
 lower-triangular operator power sum `blockLowerTriPowers`. -/
 theorem forwardSub_eq_blockLowerTriPowers {N : ℕ} (F : E →L[ℝ] E) (y : Fin N → E) (i : Fin N) :
     forwardSub F y i = blockLowerTriPowers N F y i :=
-  forwardSub_eq_blockLowerTriPowers_aux F y i.1 i.isLt
+  forwardSub_eq_blockLowerTriPowers_aux F y i.val i.isLt
 
 private lemma forwardSub_comp_blockLowerBidiag_aux {N : ℕ} (F : E →L[ℝ] E) (x : Fin N → E) :
     ∀ (k : ℕ) (hk : k < N), forwardSub F (blockLowerBidiag N F x) ⟨k, hk⟩ = x ⟨k, hk⟩
@@ -576,7 +581,7 @@ theorem blockLowerTriPowersOp_comp_blockLowerBidiagOp (N : ℕ) (F : E →L[ℝ]
     blockLowerTriPowersOp_apply]
   change blockLowerTriPowers N F (blockLowerBidiag N F (WithLp.ofLp x)) i = x i
   rw [← forwardSub_eq_blockLowerTriPowers]
-  exact forwardSub_comp_blockLowerBidiag_aux F (WithLp.ofLp x) i.1 i.isLt
+  exact forwardSub_comp_blockLowerBidiag_aux F (WithLp.ofLp x) i.val i.isLt
 
 /-- Bundled continuous linear equivalence between `PiLp 2 (fun _ : Fin N ↦ E)` and itself
 induced by `blockLowerBidiagOp N F` and its explicit lower-triangular inverse
@@ -670,7 +675,7 @@ private lemma orbit_pow_eq_iff_rec (N : ℕ) (F : E →L[ℝ] E) (y0 : E)
       | succ k ih =>
         intro hk
         rw [hstep k hk, ih (Nat.lt_of_succ_lt hk), clm_pow_succ_apply]
-    exact aux i.1 i.isLt
+    exact aux i.val i.isLt
   · intro hpow
     refine ⟨fun hN ↦ ?_, fun k hk ↦ ?_⟩
     · simpa using hpow ⟨0, hN⟩
@@ -828,7 +833,7 @@ theorem precondDefectOp_apply (N : ℕ) (F G : E →L[ℝ] E)
     precondDefectOp N F G x i =
       ∑ j ∈ Finset.univ.filter (· < i),
         (G ^ ((i : ℕ) - 1 - (j : ℕ))) ((G - F) (x j)) :=
-  precondDefectOp_apply_aux N F G x i.1 i.isLt
+  precondDefectOp_apply_aux N F G x i.val i.isLt
 
 /-- Vanishing of `precondDefectOp N F G` when `G = F`. -/
 @[simp, grind =]
@@ -981,7 +986,7 @@ theorem pararealStep_eq_pararealPrecondStep (N : ℕ) (F G : E →L[ℝ] E) (y0 
     WithLp.toLp 2 (pararealStep F G y0 (WithLp.ofLp x)) =
       pararealPrecondStep N F G (shootingRHS N y0) x := by
   ext i
-  exact pararealStep_eq_pararealPrecondStep_aux N F G y0 x i.1 i.isLt
+  exact pararealStep_eq_pararealPrecondStep_aux N F G y0 x i.val i.isLt
 
 /-- Exact one-step error propagation for `pararealPrecondStep`: relative to the exact fine
 solution `xStar = blockLowerTriPowersOp N F rhs`, the residual transforms by

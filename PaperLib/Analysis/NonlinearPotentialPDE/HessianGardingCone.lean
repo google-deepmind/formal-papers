@@ -511,7 +511,7 @@ private lemma continuousOn_elemSymmPolyC_coeff {k : ℕ} {S : Set ℝ}
   have hlin : (fun s ↦ (C (C₀ s (σ l) l) + C (D s (σ l) l) * X).coeff n) =
       fun s ↦ (if n = 0 then C₀ s (σ l) l else 0) + (if n = 1 then D s (σ l) l else 0) := by
     funext s
-    simp [Polynomial.coeff_C, Polynomial.coeff_X, eq_comm]
+    simp [Polynomial.coeff_C, Polynomial.coeff_X]
   rw [hlin]
   refine ContinuousOn.add ?_ ?_
   · split_ifs
@@ -825,9 +825,9 @@ private lemma roots_im_neg_of_homotopy {k : ℕ} (hk1 : 1 ≤ k) (p : ℝ → �
       linarith
     linarith [htS.2 z₁ hz₁_root]
   -- Step 3: Conclude S = Icc 0 1 by connectedness of [0, 1].
-  let U : Set ℝ := ⋃ s : S, Metric.ball s.1 (Classical.choose (hS_open s.1 s.2))
+  let U : Set ℝ := ⋃ s : S, Metric.ball s.val (Classical.choose (hS_open s.val s.property))
   let V : Set ℝ :=
-    ⋃ s : ↑(Icc (0 : ℝ) 1 \ S), Metric.ball s.1 (Classical.choose (hSc_open s.1 s.2))
+    ⋃ s : ↑(Icc (0 : ℝ) 1 \ S), Metric.ball s.val (Classical.choose (hSc_open s.val s.property))
   have hU_open : IsOpen U := isOpen_iUnion fun _ ↦ Metric.isOpen_ball
   have hV_open : IsOpen V := isOpen_iUnion fun _ ↦ Metric.isOpen_ball
   have hcover : Icc (0 : ℝ) 1 ⊆ U ∪ V := fun s hs ↦ by

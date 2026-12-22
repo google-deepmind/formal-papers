@@ -58,6 +58,12 @@ nondegenerate alternating bilinear forms under standard Lean axioms.
   `LinearMap.BilinForm.isNullPolarity_orthogonal_symplecticFinFour_zmod_two`,
   `LinearMap.BilinForm.exists_isNullPolarity_fin_four_zmod_two`,
   `LinearMap.BilinForm.not_exists_isNullPolarity_fin_three_zmod_two`.
+
+## References
+
+* Michael Braun, Dean Crnković, Maarten De Boeck, Vedrana Mikulić Crnković, Andrea Švob,
+  *$q$-Analogs of strongly regular graphs*, arXiv:2105.14525 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -466,7 +472,7 @@ private noncomputable def coordEquiv {V : Type v} [AddCommGroup V] [Module F V]
                 simp [sub_smul]; abel
           _ = ((q.2 - p.2 : U) : V) := by rw [hpq, sub_self, zero_add, Submodule.coe_sub]
       have hmem : (p.1 0 - q.1 0) • e₁ + (p.1 1 - q.1 1) • e₂ ∈ H (F ∙ e₁) ⊓ H (F ∙ e₂) := by
-        rw [hdiff, ← hU]; exact (q.2 - p.2).2
+        rw [hdiff, ← hU]; exact (q.2 - p.2).property
       obtain ⟨h0, h1⟩ := coeff_zero_of_mem_inf_hyperplanes hH he₁ he₂ hmem
       have hc : p.1 = q.1 := by
         ext i; fin_cases i
@@ -567,7 +573,7 @@ private lemma exists_pointwise_scalar {V : Type v} [AddCommGroup V] [Module F V]
   have he₁_not : e₁ ∉ H (F ∙ e₂) := fun h12 ↦ he₂ ((hH.mem_comm he₁ he₂0).mpr h12)
   set X_u : Submodule F V := F ∙ (e₁ + (u : V))
   have hXu : Module.finrank F X_u = 1 := finrank_span_singleton he₁u_ne
-  have hu_mem : (u : V) ∈ H (F ∙ e₁) ⊓ H (F ∙ e₂) := by rw [← hU]; exact u.2
+  have hu_mem : (u : V) ∈ H (F ∙ e₁) ⊓ H (F ∙ e₂) := by rw [← hU]; exact u.property
   have he₁_in : e₁ ∈ H X_u :=
     (hH.mem_comm he₁u_ne he₁).mpr ((H (F ∙ e₁)).add_mem (hH.mem_self he₁) hu_mem.1)
   have he₂_notin : e₂ ∉ H X_u := fun he₂_in ↦ by
@@ -807,7 +813,7 @@ private lemma assemble_form_from_subspace {V : Type v} [AddCommGroup V] [Module 
             rw [hB_eval 1 0 0 (c 0) (c 1) x] at hBw
             simpa using hBw
           rw [hw', hc1, zero_smul, add_zero]
-          have hx_mem : (x : V) ∈ H (F ∙ e₁) ⊓ H (F ∙ e₂) := by rw [← hU_def]; exact x.2
+          have hx_mem : (x : V) ∈ H (F ∙ e₁) ⊓ H (F ∙ e₂) := by rw [← hU_def]; exact x.property
           exact (H (F ∙ e₁)).add_mem
             ((H (F ∙ e₁)).smul_mem (c 0) (hH.mem_self he₁)) hx_mem.1
         exact (Submodule.eq_of_le_of_finrank_eq hle (by

@@ -23,6 +23,11 @@ contains a copy of `H` in `G` that is induced in `Γ`
 
 - `SimpleGraph.exists_hasHostInducedCopy_of_coloring_degree_le`
 - `SimpleGraph.exists_hasHostInducedCopy_of_isBipartiteWith_degree_le`
+
+## References
+
+* Laihao Ding, Jun Gao, Hong Liu, Bingyu Luan, Shumin Sun, *Induced even cycles in locally
+  sparse graphs*, arXiv:2411.12659 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,39 +324,39 @@ private lemma card_bad_for_vertex_lt {V : Type u} (Γ G : SimpleGraph V)
     (#(X.filter fun x ↦ (∀ j ∈ S, G.Adj x (y j)) ∧ (∀ j ∈ T, ¬ Γ.Adj x (y j))) : ℝ) <
       c₀ ^ b₀ * M * t
   have hcov : #BadY ≤ #(US.sigma FibS) := by
-    refine card_le_card_of_injOn (fun y ↦ ⟨fun s : S ↦ y s.1, fun i : Fin q ↦ y (eT i).1⟩) ?_ ?_
+    refine card_le_card_of_injOn (fun y ↦ ⟨fun s : S ↦ y s.val, fun i : Fin q ↦ y (eT i).val⟩) ?_ ?_
     · intro y hy
       rw [mem_coe, mem_filter, Fintype.mem_piFinset] at hy
       rcases hy with ⟨hyU, hy_lt⟩
       rw [mem_coe, mem_sigma]
-      have hσ_mem : (fun s : S ↦ y s.1) ∈ US := Fintype.mem_piFinset.mpr fun s ↦ hyU s.1
+      have hσ_mem : (fun s : S ↦ y s.val) ∈ US := Fintype.mem_piFinset.mpr fun s ↦ hyU s.val
       refine ⟨hσ_mem, ?_⟩
       dsimp only [FibS]
       split_ifs with hlight
-      · exact Fintype.mem_piFinset.mpr fun i ↦ hyU (eT i).1
-      · have hheavy : M * t ≤ (#(W₀ (fun s : S ↦ y s.1)) : ℝ) := by
+      · exact Fintype.mem_piFinset.mpr fun i ↦ hyU (eT i).val
+      · have hheavy : M * t ≤ (#(W₀ (fun s : S ↦ y s.val)) : ℝ) := by
           by_contra! hlt
           exact hlight (mem_filter.mpr ⟨hσ_mem, hlt⟩)
         rw [mem_filter]
-        refine ⟨Fintype.mem_piFinset.mpr fun i ↦ hyU (eT i).1, ?_⟩
-        have hfilt_eq : (W₀ (fun s : S ↦ y s.1)).filter
-            (fun x ↦ ∀ i : Fin q, ¬ Γ.Adj x (y (eT i).1)) =
+        refine ⟨Fintype.mem_piFinset.mpr fun i ↦ hyU (eT i).val, ?_⟩
+        have hfilt_eq : (W₀ (fun s : S ↦ y s.val)).filter
+            (fun x ↦ ∀ i : Fin q, ¬ Γ.Adj x (y (eT i).val)) =
             X.filter (fun x ↦ (∀ j ∈ S, G.Adj x (y j)) ∧ (∀ j ∈ T, ¬ Γ.Adj x (y j))) := by
           ext x
           simp only [W₀, mem_filter, Subtype.forall, and_assoc]
           refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
           exact ⟨fun h j hj ↦ by simpa using h (eT.symm ⟨j, hj⟩),
-            fun h i ↦ h (eT i).1 (eT i).2⟩
+            fun h i ↦ h (eT i).val (eT i).property⟩
         rw [hfilt_eq]
         have hc_pow : c₀ ^ b₀ ≤ c₀ ^ q := pow_le_pow_of_le_one hc0.le hc1 hq_le
         calc
           (#(X.filter fun x ↦ (∀ j ∈ S, G.Adj x (y j)) ∧ (∀ j ∈ T, ¬ Γ.Adj x (y j))) : ℝ)
             < c₀ ^ b₀ * M * t := hy_lt
           _ ≤ c₀ ^ q * (M * t) := by rw [mul_assoc]; gcongr
-          _ ≤ c₀ ^ q * (#(W₀ (fun s : S ↦ y s.1)) : ℝ) := by gcongr
+          _ ≤ c₀ ^ q * (#(W₀ (fun s : S ↦ y s.val)) : ℝ) := by gcongr
     · intro y₁ _ y₂ _ heq
-      have h1 : (fun s : S ↦ y₁ s.1) = (fun s : S ↦ y₂ s.1) := congrArg Sigma.fst heq
-      have h2 : (fun i : Fin q ↦ y₁ (eT i).1) = (fun i : Fin q ↦ y₂ (eT i).1) :=
+      have h1 : (fun s : S ↦ y₁ s.val) = (fun s : S ↦ y₂ s.val) := congrArg Sigma.fst heq
+      have h2 : (fun i : Fin q ↦ y₁ (eT i).val) = (fun i : Fin q ↦ y₂ (eT i).val) :=
         eq_of_heq (Sigma.mk.inj heq).2
       ext j
       by_cases hj : j ∈ S

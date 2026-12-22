@@ -48,6 +48,9 @@ means (`PaperLib.Real.holderMean`) and weighted Lehmer means (`PaperLib.Real.leh
   879–883, DOI: `10.1080/00029890.1974.11993684`.
 * Y.-M. Chu and M.-K. Wang, *Optimal Lehmer Mean Bounds for the Toader Mean*, Results Math. 61
   (2012), no. 3–4, 223–229, DOI: `10.1007/s00025-010-0090-9`.
+* Djemel Ziou, Issam Fakir, *Deriving Lehmer and H\"older means as maximum weighted likelihood
+  estimates for the multivariate exponential family*, arXiv:2405.00964 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

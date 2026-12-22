@@ -26,6 +26,11 @@ identity, constant, and projection maps.
 - `Computability.computableInPolyTime_id`, `Computability.computableInPolyTime_const`,
   `Computability.computableInPolyTime_fst`, `Computability.computableInPolyTime_snd`: closure of
   `Computability.ComputableInPolyTime` under identity, constants, and projections.
+
+## References
+
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

@@ -53,6 +53,11 @@ standard-form linear programming $\min \{c^\top x : A x = b,\; x \ge 0\}$:
   `LinearProgramming.sum_le_sub_of_step_bound`,
   `LinearProgramming.ergodic_gap_le_of_step_bound`,
   `LinearProgramming.ergodic_gap_le_tol_of_natCeil_le`.
+
+## References
+
+* Dongwei Zhao, Hao Wang, Jianwei Huang, Xiaojun Lin, *Virtual Energy Storage Sharing and
+  Capacity Allocation*, arXiv:1907.02005 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

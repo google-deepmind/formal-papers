@@ -35,6 +35,11 @@ and their exact closed-form quadratic Bellman marginals under surjective linear 
   `ProbabilityTheory.infCostPushforward_gaussianQuadraticCost`,
   `ProbabilityTheory.possPushforwardReal_gaussianPossibilityProfile`: closed-form quadratic Bellman
   projection and Gaussian marginal covariance under surjective linear maps.
+
+## References
+
+* Oliver J. Maclaren, *Is profile likelihood a true likelihood? An argument in favor*,
+  arXiv:1801.04369 (2018) (source licensed under CC BY 4.0).
 -/
 
 public section

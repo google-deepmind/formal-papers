@@ -28,6 +28,12 @@ single interval term survives on each side and the two terms match via index rev
 
 * `RuijsenaarsMacdonald.ruijsenaarsCommSum_eq_neg_jacobiOddTheta`: invariance of
   `RuijsenaarsMacdonald.ruijsenaarsCommSum τ.jacobiOddTheta p x κ δ` under `(κ, δ) ↦ (-κ, -δ)`.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -380,11 +386,9 @@ private lemma jacobiOddTheta_commSum_eq_of_good (τ : ℍ) {m₀ : ℕ} {κ δ :
     let S : Finset ℂ := Finset.univ.image x ∪ Finset.univ.image xStar
     obtain ⟨z, hz_good, hz_avoid⟩ := exists_goodX_avoiding
       (UpperHalfPlane.differentiable_jacobiOddTheta τ)
-      ⟨1 / 2, fun h ↦ by
-        have h0 := (UpperHalfPlane.jacobiOddTheta_eq_zero_iff τ (1 / 2)).mp h
-        have hm := UpperHalfPlane.intCast_comp_eq_zero_of_div_mem_lattice_periodPair
-          (N := 2) (b := ![0, 1]) (z := τ) (by simpa using h0)
-        simpa using congrFun hm 1⟩
+      ⟨1 / 2, fun h ↦
+        τ.periodPair.ω₂_div_two_notMem_lattice
+          (by simpa using (UpperHalfPlane.jacobiOddTheta_eq_zero_iff τ (1 / 2)).mp h)⟩
       (UpperHalfPlane.jacobiOddTheta_neg τ) δ S (n + 2)
     have hz_good' := (goodX_iff (n + 2) τ.jacobiOddTheta z δ).mp hz_good
     have hbridge : ∀ (y : Fin (n + 2) → ℂ), GoodX (n + 2) τ.jacobiOddTheta y δ →
@@ -462,11 +466,9 @@ theorem ruijsenaarsCommSum_eq_neg_jacobiOddTheta (τ : ℍ) {m : ℕ} (p : ℕ) 
       ruijsenaarsCommSum τ.jacobiOddTheta p x (-κ) (-δ) := by
   refine ruijsenaarsCommSum_eq_neg_of_dense_goodTuple
     (UpperHalfPlane.differentiable_jacobiOddTheta τ)
-    ⟨1 / 2, fun h ↦ by
-      have h0' := (UpperHalfPlane.jacobiOddTheta_eq_zero_iff τ (1 / 2)).mp h
-      have hm := UpperHalfPlane.intCast_comp_eq_zero_of_div_mem_lattice_periodPair
-        (N := 2) (b := ![0, 1]) (z := τ) (by simpa using h0')
-      simpa using congrFun hm 1⟩
+    ⟨1 / 2, fun h ↦
+      τ.periodPair.ω₂_div_two_notMem_lattice
+        (by simpa using (UpperHalfPlane.jacobiOddTheta_eq_zero_iff τ (1 / 2)).mp h)⟩
     p (fun q hq ↦ by
       have hq' := (mem_goodTuple_iff _ _ _).mp hq
       exact jacobiOddTheta_commSum_eq_of_good τ hq'.1 m le_rfl p q.1 hq'.2)

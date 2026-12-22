@@ -17,7 +17,7 @@ import TauCeti.Analysis.Analytic.ZeroCount
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
 import TauCeti.Analysis.Complex.Conformal.ImageSimplyConnected
 import TauCeti.Analysis.Complex.Conformal.LocalDegree
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Rigidity
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 

@@ -33,6 +33,8 @@ low-frequency cutoff bounds on the orthogonal complement (standard Lean axioms).
 
 * S. Ding, Q. Li, and Z. Xin, *Stability analysis for the incompressible Navier–Stokes equations
   with Navier boundary conditions*, J. Math. Fluid Mech. **20** (2018), no. 2, 603–629.
+* Tien-Tai Nguyen, *A nonlinear instability result to the Navier-Stokes equations with Navier
+  slip boundary conditions*, arXiv:2512.23946 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -276,19 +278,19 @@ private abbrev ModeIdx (N M₀ : ℕ) := Unit ⊕ Fin M₀ ⊕ (Fin N × Fin M�
 
 private def rawMode (L : ℝ) (N M₀ : ℕ) (δ : ℝ) : ModeIdx N M₀ → E2 → E2
   | .inl () => fun x ↦ pt2 (vertCutoff δ (x 1)) 0
-  | .inr (.inl m) => curlPerp (streamZeroMode δ m.1)
-  | .inr (.inr (n, m, 0)) => curlPerp (streamCosMode L δ n.1 m.1)
-  | .inr (.inr (n, m, 1)) => curlPerp (streamSinMode L δ n.1 m.1)
+  | .inr (.inl m) => curlPerp (streamZeroMode δ m.val)
+  | .inr (.inr (n, m, 0)) => curlPerp (streamCosMode L δ n.val m.val)
+  | .inr (.inr (n, m, 1)) => curlPerp (streamSinMode L δ n.val m.val)
 
 private theorem rawMode_contDiff (L : ℝ) (N M₀ : ℕ) (δ : ℝ) (k : ModeIdx N M₀) :
     ContDiff ℝ (⊤ : ℕ∞) (rawMode L N M₀ δ k) := by
   rcases k with ⟨⟩ | m | ⟨n, m, b⟩
   · exact contDiff_pt2_uncurry.comp
       (((vertCutoff_contDiff δ).comp coord1.contDiff).prodMk contDiff_const)
-  · exact curlPerp_contDiff (streamZeroMode_contDiff δ m.1)
+  · exact curlPerp_contDiff (streamZeroMode_contDiff δ m.val)
   · fin_cases b
-    · exact curlPerp_contDiff (streamCosMode_contDiff L δ n.1 m.1)
-    · exact curlPerp_contDiff (streamSinMode_contDiff L δ n.1 m.1)
+    · exact curlPerp_contDiff (streamCosMode_contDiff L δ n.val m.val)
+    · exact curlPerp_contDiff (streamSinMode_contDiff L δ n.val m.val)
 
 private theorem rawMode_isHorizPeriodic {L : ℝ} (hL : 0 < L) (N M₀ : ℕ) (δ : ℝ)
     (k : ModeIdx N M₀) : IsHorizPeriodic L (rawMode L N M₀ δ k) := by
@@ -296,8 +298,8 @@ private theorem rawMode_isHorizPeriodic {L : ℝ} (hL : 0 < L) (N M₀ : ℕ) (�
   · rw [isHorizPeriodic_iff]; intro x₁ x₂; simp [rawMode]
   · exact curlPerp_isHorizPeriodic (isHorizPeriodic_iff.2 fun _ _ ↦ by simp [streamZeroMode])
   · fin_cases b
-    · exact curlPerp_isHorizPeriodic (streamCosMode_isHorizPeriodic hL δ n.1 m.1)
-    · exact curlPerp_isHorizPeriodic (streamSinMode_isHorizPeriodic hL δ n.1 m.1)
+    · exact curlPerp_isHorizPeriodic (streamCosMode_isHorizPeriodic hL δ n.val m.val)
+    · exact curlPerp_isHorizPeriodic (streamSinMode_isHorizPeriodic hL δ n.val m.val)
 
 private theorem rawMode_isClassicalDivergenceFreeOn (L : ℝ) (N M₀ : ℕ) (δ : ℝ)
     (k : ModeIdx N M₀) : IsClassicalDivergenceFreeOn Set.univ (rawMode L N M₀ δ k) := by
@@ -307,10 +309,10 @@ private theorem rawMode_isClassicalDivergenceFreeOn (L : ℝ) (N M₀ : ℕ) (δ
         planarShearVelocity_apply_one]
     rw [heq]
     exact isClassicalDivergenceFreeOn_planarShearVelocity (vertCutoff_contDiff δ) Set.univ
-  · exact curlPerp_isClassicalDivergenceFreeOn (streamZeroMode_contDiff δ m.1)
+  · exact curlPerp_isClassicalDivergenceFreeOn (streamZeroMode_contDiff δ m.val)
   · fin_cases b
-    · exact curlPerp_isClassicalDivergenceFreeOn (streamCosMode_contDiff L δ n.1 m.1)
-    · exact curlPerp_isClassicalDivergenceFreeOn (streamSinMode_contDiff L δ n.1 m.1)
+    · exact curlPerp_isClassicalDivergenceFreeOn (streamCosMode_contDiff L δ n.val m.val)
+    · exact curlPerp_isClassicalDivergenceFreeOn (streamSinMode_contDiff L δ n.val m.val)
 
 private theorem rawMode_zero_of_abs_ge (L : ℝ) (N M₀ : ℕ) {δ : ℝ} (hδ : 0 < δ)
     (k : ModeIdx N M₀) {x₁ y : ℝ} (hy : 1 - δ / 4 ≤ |y|) :
@@ -386,7 +388,7 @@ private theorem orthonormalize_rawMode {L : ℝ} (hL : 0 < L) (N M₀ : ℕ) {δ
   let b := stdOrthonormalBasis ℝ S
   let M := Module.finrank ℝ S
   have hc : ∀ j : Fin M, ∃ c : ModeIdx N M₀ → ℝ, ∑ k, c k • fLp k = (b j : H) := fun j ↦
-    (Submodule.mem_span_range_iff_exists_fun ℝ).1 (b j).2
+    (Submodule.mem_span_range_iff_exists_fun ℝ).1 (b j).property
   let c : Fin M → ModeIdx N M₀ → ℝ := fun j ↦ Classical.choose (hc j)
   have hc_spec : ∀ j : Fin M, ∑ k, c j k • fLp k = (b j : H) := fun j ↦
     Classical.choose_spec (hc j)
@@ -496,7 +498,7 @@ private theorem horizFourierCoeff_div_eq_zero {L : ℝ} (hL : 0 < L) {U : Set E2
       rw [pointwiseDiv_eq_coord_sum] at hdiv0
       rw [fderiv_coord_eq hU hw 0 (hstrip hmem) e₀, fderiv_coord_eq hU hw 1 (hstrip hmem) e₁]
       exact hdiv0
-    simp only [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral, sub_zero,
+    simp only [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral, sub_zero,
       Complex.real_smul, smul_eq_mul]
     have hc0 : ContinuousOn (fun x ↦ fderiv ℝ w₀ x e₀) closedChannelStrip :=
       ((hw₀.continuousOn_fderiv_of_isOpen hU le_rfl).clm_apply continuousOn_const).mono hstrip
@@ -506,8 +508,8 @@ private theorem horizFourierCoeff_div_eq_zero {L : ℝ} (hL : 0 < L) {U : Set E2
       (intervalIntegrable_horizSlice_of_continuousOn L hc0 hy)).fourier_smul (2 * Real.pi * L) (-n)
     have hi1 := (intervalIntegrable_ofReal
       (intervalIntegrable_horizSlice_of_continuousOn L hc1 hy)).fourier_smul (2 * Real.pi * L) (-n)
-    simp_rw [smul_eq_mul, _root_.fourier_coe_apply] at hi0 hi1
-    simp_rw [_root_.fourier_coe_apply, sub_zero]
+    simp_rw [smul_eq_mul, AddCircle.fourier_coe_apply] at hi0 hi1
+    simp_rw [AddCircle.fourier_coe_apply, sub_zero]
     rw [← mul_add, ← intervalIntegral.integral_add hi0 hi1,
       intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℂ)) (fun x₁ _ ↦ by
         rw [← mul_add, ← Complex.ofReal_add, hpt x₁, Complex.ofReal_zero, mul_zero]),
@@ -521,7 +523,7 @@ private theorem horizFourierCoeff_v1_eq_zero_of_bdry {L : ℝ} (hL : 0 < L)
     {w : E2 → E2} (hw_bdry : ∀ x₁ : ℝ, w (pt2 x₁ 1) 1 = 0 ∧ w (pt2 x₁ (-1)) 1 = 0) (n : ℤ) :
     horizFourierCoeff L (fun x ↦ w x 1) n (-1) = 0 ∧
       horizFourierCoeff L (fun x ↦ w x 1) n 1 = 0 := by
-  simp only [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral, sub_zero,
+  simp only [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral, sub_zero,
     Complex.real_smul, smul_eq_mul]
   constructor
   · rw [intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℂ))
@@ -815,16 +817,16 @@ private theorem intervalIntegral_cutoff_error_sq_le_one {δ B₁ : ℝ}
 private theorem horizFourierCoeff_eq_integral_div {L : ℝ} (hL : 0 < L) (f : E2 → ℝ) (n : ℤ)
     (y : ℝ) :
     ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-        fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f (pt2 x₁ y) : ℂ) =
+        AddCircle.fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f (pt2 x₁ y) : ℂ) =
       ((2 * Real.pi * L : ℝ) : ℂ) * horizFourierCoeff L f n y := by
   have hint_eq :
       (∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-          fourier (-n) (x₁ : AddCircle (2 * Real.pi * L - 0)) * (f (pt2 x₁ y) : ℂ)) =
+          AddCircle.fourier (-n) (x₁ : AddCircle (2 * Real.pi * L - 0)) * (f (pt2 x₁ y) : ℂ)) =
         ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-          fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f (pt2 x₁ y) : ℂ) := by
+          AddCircle.fourier (-n) (x₁ : AddCircle (2 * Real.pi * L)) * (f (pt2 x₁ y) : ℂ) := by
     refine intervalIntegral.integral_congr fun x₁ _ ↦ ?_
-    simp only [_root_.fourier_coe_apply, sub_zero]
-  rw [horizFourierCoeff_apply_pos hL, fourierCoeffOn_eq_integral]
+    simp only [AddCircle.fourier_coe_apply, sub_zero]
+  rw [horizFourierCoeff_apply_pos hL, AddCircle.fourierCoeffOn_eq_integral]
   simp only [Complex.real_smul, smul_eq_mul]
   rw [hint_eq, ← mul_assoc]
   push_cast
@@ -838,12 +840,12 @@ private theorem continuousOn_horizIntegral_of_continuousOn {L : ℝ} (hL : 0 ≤
   have hI : (-1 : ℝ) ≤ 1 := by norm_num
   let pX := Set.projIcc (0 : ℝ) (2 * Real.pi * L) hP
   let pY := Set.projIcc (-1 : ℝ) 1 hI
-  have hG : Continuous (fun y x₁ ↦ g (pt2 (pX x₁).1 (pY y).1)).uncurry :=
+  have hG : Continuous (fun y x₁ ↦ g (pt2 (pX x₁).val (pY y).val)).uncurry :=
     hg.comp_continuous (contDiff_pt2_uncurry.continuous.comp
-      ((continuous_subtype_val.comp ((continuous_projIcc (h := hP)).comp continuous_snd)).prodMk
-       (continuous_subtype_val.comp ((continuous_projIcc (h := hI)).comp continuous_fst))))
+      ((continuous_subtypeVal.comp ((continuous_projIcc (h := hP)).comp continuous_snd)).prodMk
+       (continuous_subtypeVal.comp ((continuous_projIcc (h := hI)).comp continuous_fst))))
       fun p ↦ mem_closedChannelStrip_iff.2 (by
-        simpa only [pt2_apply_one] using Set.mem_Icc.1 (pY p.1).2)
+        simpa only [pt2_apply_one] using Set.mem_Icc.1 (pY p.1).property)
   refine (continuous_parametric_integral_of_continuous (μ := volume)
     (s := Icc (0 : ℝ) (2 * Real.pi * L)) hG isCompact_Icc).continuousOn.congr fun y hy ↦ ?_
   rw [intervalIntegral.integral_of_le hP, ← integral_Icc_eq_integral_Ioc]
@@ -883,7 +885,7 @@ private theorem vertCosCoeff_zero_bound_of_orth {L : ℝ} (hL : 0 < L) (N M₀ :
       rw [intervalIntegral.integral_mul_const, Complex.ofReal_mul,
         ← intervalIntegral.integral_ofReal]
       have h0 := horizFourierCoeff_eq_integral_div hL w₀ 0 y
-      simp only [neg_zero, fourier_zero, one_mul] at h0
+      simp only [neg_zero, AddCircle.fourier_zero, one_mul] at h0
       rw [h0]; ring
     rw [← intervalIntegral.integral_ofReal, hy_eq, intervalIntegral.integral_const_mul] at hcmplx
     exact (mul_eq_zero.1 hcmplx).resolve_left (Complex.ofReal_ne_zero.2 (by positivity))
@@ -925,12 +927,12 @@ private theorem vertCosCoeff_succ_bound_of_orth {L : ℝ} (hL : 0 < L) (N M₀ :
     (hC_cut : ∀ y : ℝ, |deriv (vertCutoff δ) y| ≤ C_cut / δ)
     {w : E2 → E2} (hw_cont : ContinuousOn w closedChannelStrip)
     (m : Fin M₀) (horth : cellInner L w (rawMode L N M₀ δ (.inr (.inl m))) = 0) :
-    ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) (m.1 + 1)‖ ^ 2 ≤
+    ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) (m.val + 1)‖ ^ 2 ≤
       4 * δ * (C_cut + 1) ^ 2 *
         ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L (fun x ↦ w x 0) 0 y‖ ^ 2 := by
   have hδ0 : 0 < δ := hδ.1
   let w₀ : E2 → ℝ := fun x ↦ w x 0
-  let α : ℝ := ((m.1 : ℝ) + 1) * Real.pi / 2
+  let α : ℝ := ((m.val : ℝ) + 1) * Real.pi / 2
   have hα_pos : 0 < α := by positivity
   have hw₀_cont : ContinuousOn w₀ closedChannelStrip := coord0.continuous.comp_continuousOn hw_cont
   have hprod_cont : ContinuousOn (fun x ↦ ⟪w x, rawMode L N M₀ δ (.inr (.inl m)) x⟫_ℝ)
@@ -939,10 +941,10 @@ private theorem vertCosCoeff_succ_bound_of_orth {L : ℝ} (hL : 0 < L) (N M₀ :
   have hfub := setIntegral_channelSlice_eq_iterated (by positivity : (0 : ℝ) ≤ 2 * Real.pi * L)
     (integrableOn_periodicCell_of_continuousOn L hprod_cont)
   have hzero : ∫ y in (-1 : ℝ)..1,
-      ((deriv (vertCutSin δ m.1) y : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y = 0 := by
+      ((deriv (vertCutSin δ m.val) y : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y = 0 := by
     have hcell : cellInner L w (rawMode L N M₀ δ (.inr (.inl m))) =
         -(∫ y in (-1 : ℝ)..1, ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-          w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.1) y) := by
+          w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.val) y) := by
       rw [cellInner, ← hfub.1, hfub.2, ← intervalIntegral.integral_neg]
       refine intervalIntegral.integral_congr fun y _ ↦ by
         rw [← intervalIntegral.integral_neg]
@@ -951,85 +953,85 @@ private theorem vertCosCoeff_succ_bound_of_orth {L : ℝ} (hL : 0 < L) (N M₀ :
         simp [w₀]; ring
     rw [horth] at hcell
     have hcmplx : ((∫ y in (-1 : ℝ)..1, ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-        w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.1) y : ℝ) : ℂ) = 0 := by
+        w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.val) y : ℝ) : ℂ) = 0 := by
       have h0 : ∫ y in (-1 : ℝ)..1, ∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-          w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.1) y = 0 := by linarith
+          w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.val) y = 0 := by linarith
       rw [h0]; simp
     have hy_eq : (fun y : ℝ ↦ ((∫ x₁ in (0 : ℝ)..(2 * Real.pi * L),
-        w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.1) y : ℝ) : ℂ)) =
+        w₀ (pt2 x₁ y) * deriv (vertCutSin δ m.val) y : ℝ) : ℂ)) =
         fun y : ℝ ↦ ((2 * Real.pi * L : ℝ) : ℂ) *
-          (((deriv (vertCutSin δ m.1) y : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y) := by
+          (((deriv (vertCutSin δ m.val) y : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y) := by
       ext y
       rw [intervalIntegral.integral_mul_const, Complex.ofReal_mul,
         ← intervalIntegral.integral_ofReal]
       have h0 := horizFourierCoeff_eq_integral_div hL w₀ 0 y
-      simp only [neg_zero, fourier_zero, one_mul] at h0
+      simp only [neg_zero, AddCircle.fourier_zero, one_mul] at h0
       rw [h0]; ring
     rw [← intervalIntegral.integral_ofReal, hy_eq, intervalIntegral.integral_const_mul] at hcmplx
     exact (mul_eq_zero.1 hcmplx).resolve_left (Complex.ofReal_ne_zero.2 (by positivity))
   let E₁ : ℝ → ℂ := fun y ↦
-    (((1 - vertCutoff δ y) * vertCosMode (m.1 + 1) y -
-      (deriv (vertCutoff δ) y / α) * vertSinMode m.1 y : ℝ) : ℂ)
-  have hE₁_eq : vertCosCoeff (horizFourierCoeff L w₀ 0) (m.1 + 1) =
+    (((1 - vertCutoff δ y) * vertCosMode (m.val + 1) y -
+      (deriv (vertCutoff δ) y / α) * vertSinMode m.val y : ℝ) : ℂ)
+  have hE₁_eq : vertCosCoeff (horizFourierCoeff L w₀ 0) (m.val + 1) =
       ∫ y in (-1 : ℝ)..1, E₁ y * horizFourierCoeff L w₀ 0 y := by
-    have hdiv_zero : ∫ y in (-1 : ℝ)..1, ((deriv (vertCutSin δ m.1) y / α : ℝ) : ℂ) *
+    have hdiv_zero : ∫ y in (-1 : ℝ)..1, ((deriv (vertCutSin δ m.val) y / α : ℝ) : ℂ) *
         horizFourierCoeff L w₀ 0 y = 0 := by
-      have hfact : (fun y : ℝ ↦ ((deriv (vertCutSin δ m.1) y / α : ℝ) : ℂ) *
+      have hfact : (fun y : ℝ ↦ ((deriv (vertCutSin δ m.val) y / α : ℝ) : ℂ) *
           horizFourierCoeff L w₀ 0 y) = fun y : ℝ ↦
           ((1 / α : ℝ) : ℂ) *
-            (((deriv (vertCutSin δ m.1) y : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y) := by
+            (((deriv (vertCutSin δ m.val) y : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y) := by
         ext y; simp only [Complex.ofReal_div, Complex.ofReal_one]; ring
       rw [hfact, intervalIntegral.integral_const_mul, hzero, mul_zero]
     have h1 : IntervalIntegrable
-        (fun y : ℝ ↦ (vertCosMode (m.1 + 1) y : ℂ) * horizFourierCoeff L w₀ 0 y)
+        (fun y : ℝ ↦ (vertCosMode (m.val + 1) y : ℂ) * horizFourierCoeff L w₀ 0 y)
         volume (-1) 1 :=
       ((Complex.continuous_ofReal.comp
-        (vertCosMode_contDiff (m.1 + 1)).continuous).continuousOn.mul
+        (vertCosMode_contDiff (m.val + 1)).continuous).continuousOn.mul
         (continuousOn_horizFourierCoeff hL hw₀_cont 0)).intervalIntegrable_of_Icc (by norm_num)
     have h2 : IntervalIntegrable
-        (fun y : ℝ ↦ ((deriv (vertCutSin δ m.1) y / α : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y)
+        (fun y : ℝ ↦ ((deriv (vertCutSin δ m.val) y / α : ℝ) : ℂ) * horizFourierCoeff L w₀ 0 y)
         volume (-1) 1 :=
       ((Complex.continuous_ofReal.comp
-        (((vertCutSin_contDiff δ m.1).continuous_deriv (by simp)).div_const α)).continuousOn.mul
+        (((vertCutSin_contDiff δ m.val).continuous_deriv (by simp)).div_const α)).continuousOn.mul
         (continuousOn_horizFourierCoeff hL hw₀_cont 0)).intervalIntegrable_of_Icc (by norm_num)
     have hsub := intervalIntegral.integral_sub h1 h2
     rw [hdiv_zero, sub_zero, ← vertCosCoeff_apply] at hsub
     rw [← hsub]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
     dsimp only [E₁, α]
-    rw [deriv_vertCutSin δ m.1 y]
+    rw [deriv_vertCutSin δ m.val y]
     push_cast
     field_simp [Complex.ofReal_ne_zero.2 hα_pos.ne']
     ring
   have hE₁_cont : ContinuousOn E₁ (Icc (-1) 1) :=
     (Complex.continuous_ofReal.comp
       (((continuous_const.sub (vertCutoff_contDiff δ).continuous).mul
-        (vertCosMode_contDiff (m.1 + 1)).continuous).sub
+        (vertCosMode_contDiff (m.val + 1)).continuous).sub
         ((((vertCutoff_contDiff δ).continuous_deriv (by simp)).div_const α).mul
-          (vertSinMode_contDiff m.1).continuous))).continuousOn
+          (vertSinMode_contDiff m.val).continuous))).continuousOn
   have hE₁_zero : ∀ y ∈ Ioo (-(1 - δ)) (1 - δ), E₁ y = 0 := fun y hy ↦ by
-    rw [show E₁ y = (((1 - vertCutoff δ y) * vertCosMode (m.1 + 1) y -
-        (deriv (vertCutoff δ) y / α) * vertSinMode m.1 y : ℝ) : ℂ) from rfl,
+    rw [show E₁ y = (((1 - vertCutoff δ y) * vertCosMode (m.val + 1) y -
+        (deriv (vertCutoff δ) y / α) * vertSinMode m.val y : ℝ) : ℂ) from rfl,
       vertCutoff_one_of_abs_le hδ0 (abs_lt.2 hy).le,
       deriv_vertCutoff_zero_of_abs_lt hδ0 (abs_lt.2 hy)]
     simp
   have hE₁_bd : ∀ y ∈ Icc (-1 : ℝ) 1, ‖E₁ y‖ ≤ C_cut + 1 := fun y hy ↦ by
     rw [Complex.norm_real, Real.norm_eq_abs]
     by_cases hy_in : |y| < 1 - δ
-    · rw [show (1 - vertCutoff δ y) * vertCosMode (m.1 + 1) y -
-          deriv (vertCutoff δ) y / α * vertSinMode m.1 y = 0 by
+    · rw [show (1 - vertCutoff δ y) * vertCosMode (m.val + 1) y -
+          deriv (vertCutoff δ) y / α * vertSinMode m.val y = 0 by
         rw [vertCutoff_one_of_abs_le hδ0 hy_in.le, deriv_vertCutoff_zero_of_abs_lt hδ0 hy_in]
         ring, abs_zero]
       linarith
     · have h1my : 1 - |y| ≤ δ := by linarith [not_lt.1 hy_in]
-      have hs : |vertSinMode m.1 y| ≤ α * δ :=
-        (vertSinMode_abs_le m.1 hy).trans (mul_le_mul_of_nonneg_left h1my hα_pos.le)
+      have hs : |vertSinMode m.val y| ≤ α * δ :=
+        (vertSinMode_abs_le m.val hy).trans (mul_le_mul_of_nonneg_left h1my hα_pos.le)
       have hc := vertCutoff_mem_Icc δ y
-      have ht1 : |(1 - vertCutoff δ y) * vertCosMode (m.1 + 1) y| ≤ 1 := by
+      have ht1 : |(1 - vertCutoff δ y) * vertCosMode (m.val + 1) y| ≤ 1 := by
         rw [abs_mul, abs_of_nonneg (by linarith [hc.2]), vertCosMode_apply]
         exact (mul_le_mul (by linarith [hc.1]) (Real.abs_cos_le_one _) (abs_nonneg _)
           zero_le_one).trans_eq (one_mul 1)
-      have ht2 : |(deriv (vertCutoff δ) y / α) * vertSinMode m.1 y| ≤ C_cut := by
+      have ht2 : |(deriv (vertCutoff δ) y / α) * vertSinMode m.val y| ≤ C_cut := by
         rw [abs_mul, abs_div, abs_of_pos hα_pos]
         exact (mul_le_mul (div_le_div_of_nonneg_right (hC_cut y) hα_pos.le) hs
           (abs_nonneg _) (by positivity)).trans_eq (by field_simp [hδ0.ne', hα_pos.ne'])
@@ -1048,11 +1050,11 @@ private theorem nonzero_mode_coeffs_bound_of_orth {L : ℝ} (hL : 0 < L) {U : Se
     (n : Fin N) (m : Fin M₀)
     (horth_c : cellInner L w (rawMode L N M₀ δ (.inr (.inr (n, m, 0)))) = 0)
     (horth_s : cellInner L w (rawMode L N M₀ δ (.inr (.inr (n, m, 1)))) = 0) :
-    let nZ : ℤ := (n.1 : ℤ) + 1
-    let α : ℝ := ((m.1 : ℝ) + 1) * Real.pi / 2
+    let nZ : ℤ := (n.val : ℤ) + 1
+    let α : ℝ := ((m.val : ℝ) + 1) * Real.pi / 2
     let k : ℝ := horizFreq L nZ
-    ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) nZ) (m.1 + 1)‖ ^ 2 +
-      ‖vertSinCoeff (horizFourierCoeff L (fun x ↦ w x 1) nZ) m.1‖ ^ 2 ≤
+    ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) nZ) (m.val + 1)‖ ^ 2 +
+      ‖vertSinCoeff (horizFourierCoeff L (fun x ↦ w x 1) nZ) m.val‖ ^ 2 ≤
       8 * δ * ((C_cut + 1) ^ 2 * α ^ 2 + k ^ 2) *
         ((∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L (fun x ↦ w x 0) nZ y‖ ^ 2) +
           ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L (fun x ↦ w x 1) nZ y‖ ^ 2) := by
@@ -1075,8 +1077,8 @@ private theorem nonzero_mode_coeffs_bound_of_orth {L : ℝ} (hL : 0 < L) {U : Se
     (integrableOn_periodicCell_of_continuousOn L hc_cont)
   have hfub_s := setIntegral_channelSlice_eq_iterated (by positivity : (0 : ℝ) ≤ 2 * Real.pi * L)
     (integrableOn_periodicCell_of_continuousOn L hs_cont)
-  let u : ℝ → ℝ := vertCutSin δ m.1
-  let u' : ℝ → ℝ := deriv (vertCutSin δ m.1)
+  let u : ℝ → ℝ := vertCutSin δ m.val
+  let u' : ℝ → ℝ := deriv (vertCutSin δ m.val)
   have hzero_cmplx :
       ∫ y in (-1 : ℝ)..1, ((u' y : ℂ) * horizFourierCoeff L w₀ nZ y +
         Complex.I * (k : ℂ) * (u y : ℂ) * horizFourierCoeff L w₁ nZ y) = 0 := by
@@ -1117,9 +1119,11 @@ private theorem nonzero_mode_coeffs_bound_of_orth {L : ℝ} (hL : 0 < L) {U : Se
         ← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_sub hi_c hi_s]
       have hintegrand : (fun x₁ : ℝ ↦ (gc (pt2 x₁ y) : ℂ) - Complex.I * (gs (pt2 x₁ y) : ℂ)) =
           fun x₁ : ℝ ↦
-            -(u' y : ℂ) * (fourier (-nZ) (x₁ : AddCircle (2 * Real.pi * L)) * (w₀ (pt2 x₁ y) : ℂ)) -
+            -(u' y : ℂ) * (AddCircle.fourier (-nZ) (x₁ : AddCircle (2 * Real.pi * L)) * (w₀
+                (pt2 x₁ y) : ℂ)) -
             (Complex.I * (k : ℂ) * (u y : ℂ)) *
-              (fourier (-nZ) (x₁ : AddCircle (2 * Real.pi * L)) * (w₁ (pt2 x₁ y) : ℂ)) := by
+              (AddCircle.fourier (-nZ) (x₁ : AddCircle (2 * Real.pi * L)) * (w₁
+                  (pt2 x₁ y) : ℂ)) := by
         ext x₁
         have hgc : gc (pt2 x₁ y) = -(w₀ (pt2 x₁ y) * Real.cos (k * x₁) * u' y) -
             w₁ (pt2 x₁ y) * (k * Real.sin (k * x₁) * u y) := by
@@ -1131,9 +1135,9 @@ private theorem nonzero_mode_coeffs_bound_of_orth {L : ℝ} (hL : 0 < L) {U : Se
           dsimp [gs, w₀, w₁, u, u', k, nZ]
           rw [rawMode, curlPerp_streamSinMode_apply, PiLp.inner_apply, Fin.sum_univ_two]
           simp only [pt2_apply_zero, pt2_apply_one, RCLike.inner_apply, conj_trivial]; ring
-        have hf_exp : fourier (-nZ) (x₁ : AddCircle (2 * Real.pi * L)) =
+        have hf_exp : AddCircle.fourier (-nZ) (x₁ : AddCircle (2 * Real.pi * L)) =
             (Real.cos (k * x₁) : ℂ) - Complex.I * (Real.sin (k * x₁) : ℂ) := by
-          rw [_root_.fourier_coe_apply]
+          rw [AddCircle.fourier_coe_apply]
           have harg : 2 * Real.pi * Complex.I * ((-nZ : ℤ) : ℂ) * (x₁ : ℂ) /
               ((2 * Real.pi * L : ℝ) : ℂ) = ((-(k * x₁) : ℝ) : ℂ) * Complex.I := by
             dsimp [k, nZ]; rw [horizFreq_apply]; push_cast
@@ -1158,28 +1162,29 @@ private theorem nonzero_mode_coeffs_bound_of_orth {L : ℝ} (hL : 0 < L) {U : Se
       intervalIntegral.integral_const_mul] at hsub_y
     exact (mul_eq_zero.1 hsub_y).resolve_left
       (neg_ne_zero.2 (Complex.ofReal_ne_zero.2 (by positivity)))
-  let J : ℂ := -(((α : ℝ) : ℂ)) * vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1) -
-    Complex.I * (k : ℂ) * vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1
-  have hrel := vertSinCoeff_v1_eq_mul_vertCosCoeff_v0 hL hU hstrip hw hw_per hdiv hw_bdry nZ m.1
-  change vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1 =
-    (-(Complex.I * (k : ℂ)) / (α : ℂ)) * vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1) at hrel
+  let J : ℂ := -(((α : ℝ) : ℂ)) * vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1) -
+    Complex.I * (k : ℂ) * vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val
+  have hrel := vertSinCoeff_v1_eq_mul_vertCosCoeff_v0 hL hU hstrip hw hw_per hdiv hw_bdry nZ m.val
+  change vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val =
+    (-(Complex.I * (k : ℂ)) / (α : ℂ)) * vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val +
+        1) at hrel
   have hαc : (α : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hα_pos.ne'
   have hkc : (k : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hk_pos.ne'
   have hJ_rel1 : J = -((((α ^ 2 + k ^ 2) / α : ℝ) : ℂ)) *
-      vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1) := by
+      vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1) := by
     dsimp [J]; rw [hrel]; push_cast
-    calc -(α : ℂ) * vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1) -
+    calc -(α : ℂ) * vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1) -
           Complex.I * (k : ℂ) * (-(Complex.I * (k : ℂ)) / (α : ℂ) *
-            vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1))
+            vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1))
         = (-(α : ℂ) + (Complex.I * Complex.I) * (k : ℂ) ^ 2 / (α : ℂ)) *
-            vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1) := by ring
+            vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1) := by ring
       _ = -(((α : ℂ) ^ 2 + (k : ℂ) ^ 2) / (α : ℂ)) *
-            vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1) := by
+            vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1) := by
           rw [Complex.I_mul_I]; field_simp [hαc]; ring
   have hJ_rel2 : J = -Complex.I * ((((α ^ 2 + k ^ 2) / k : ℝ) : ℂ)) *
-      vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1 := by
-    have hcos_eq : vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1) =
-        (Complex.I * (α : ℂ) / (k : ℂ)) * vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1 := by
+      vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val := by
+    have hcos_eq : vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1) =
+        (Complex.I * (α : ℂ) / (k : ℂ)) * vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val := by
       have h1 := congrArg (fun z : ℂ ↦ (Complex.I * (α : ℂ) / (k : ℂ)) * z) hrel
       rw [← mul_assoc] at h1
       have hcoef : (Complex.I * (α : ℂ) / (k : ℂ)) * (-(Complex.I * (k : ℂ)) / (α : ℂ)) = 1 := by
@@ -1187,60 +1192,60 @@ private theorem nonzero_mode_coeffs_bound_of_orth {L : ℝ} (hL : 0 < L) {U : Se
           _ = 1 := by rw [Complex.I_mul_I, neg_neg, div_self hαc, div_self hkc]; ring
       rw [hcoef, one_mul] at h1; exact h1.symm
     dsimp [J]; rw [hcos_eq]; push_cast; field_simp [hkc]; ring
-  have hcos_le_J : ‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1)‖ ^ 2 ≤ ‖J‖ ^ 2 := by
+  have hcos_le_J : ‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1)‖ ^ 2 ≤ ‖J‖ ^ 2 := by
     have hpi : (2 : ℝ) < Real.pi := by linarith [Real.pi_gt_three]
-    have hα1 : 1 ≤ α := by dsimp [α]; nlinarith [show (1 : ℝ) ≤ (m.1 : ℝ) + 1 by linarith]
+    have hα1 : 1 ≤ α := by dsimp [α]; nlinarith [show (1 : ℝ) ≤ (m.val : ℝ) + 1 by linarith]
     have hgt : 1 ≤ (α ^ 2 + k ^ 2) / α :=
       hα1.trans ((le_div_iff₀ hα_pos).2 (by nlinarith [sq_nonneg k]))
     have hnormJ : ‖J‖ = ((α ^ 2 + k ^ 2) / α) *
-        ‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.1 + 1)‖ := by
+        ‖vertCosCoeff (horizFourierCoeff L w₀ nZ) (m.val + 1)‖ := by
       rw [hJ_rel1, norm_mul, norm_neg, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     rw [hnormJ]; exact pow_le_pow_left₀ (norm_nonneg _)
       (le_mul_of_one_le_left (norm_nonneg _) hgt) 2
-  have hsin_le_J : ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1‖ ^ 2 ≤ ‖J‖ ^ 2 := by
+  have hsin_le_J : ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val‖ ^ 2 ≤ ‖J‖ ^ 2 := by
     have hpi : (2 : ℝ) < Real.pi := by linarith [Real.pi_gt_three]
-    have hα1 : 1 ≤ 2 * α := by dsimp [α]; nlinarith [show (1 : ℝ) ≤ (m.1 : ℝ) + 1 by linarith]
+    have hα1 : 1 ≤ 2 * α := by dsimp [α]; nlinarith [show (1 : ℝ) ≤ (m.val : ℝ) + 1 by linarith]
     have hgt : 1 ≤ (α ^ 2 + k ^ 2) / k :=
       hα1.trans ((le_div_iff₀ hk_pos).2 (by nlinarith [sq_nonneg (α - k)]))
     have hnormJ : ‖J‖ = ((α ^ 2 + k ^ 2) / k) *
-        ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.1‖ := by
+        ‖vertSinCoeff (horizFourierCoeff L w₁ nZ) m.val‖ := by
       rw [hJ_rel2, norm_mul, norm_mul, norm_neg, Complex.norm_I, one_mul, Complex.norm_real,
         Real.norm_of_nonneg (by positivity)]
     rw [hnormJ]; exact pow_le_pow_left₀ (norm_nonneg _)
       (le_mul_of_one_le_left (norm_nonneg _) hgt) 2
   let E₁ : ℝ → ℂ := fun y ↦
-    ((deriv (vertCutoff δ) y * vertSinMode m.1 y +
-      (vertCutoff δ y - 1) * α * vertCosMode (m.1 + 1) y : ℝ) : ℂ)
+    ((deriv (vertCutoff δ) y * vertSinMode m.val y +
+      (vertCutoff δ y - 1) * α * vertCosMode (m.val + 1) y : ℝ) : ℂ)
   let E₂ : ℝ → ℂ := fun y ↦
-    Complex.I * (k : ℂ) * (((vertCutoff δ y - 1) * vertSinMode m.1 y : ℝ) : ℂ)
+    Complex.I * (k : ℂ) * (((vertCutoff δ y - 1) * vertSinMode m.val y : ℝ) : ℂ)
   have hJ_int : J = ∫ y in (-1 : ℝ)..1,
       (E₁ y * horizFourierCoeff L w₀ nZ y + E₂ y * horizFourierCoeff L w₁ nZ y) := by
     have h1 : IntervalIntegrable
-        (fun y : ℝ ↦ -((α : ℂ) * (vertCosMode (m.1 + 1) y : ℂ)) * horizFourierCoeff L w₀ nZ y)
+        (fun y : ℝ ↦ -((α : ℂ) * (vertCosMode (m.val + 1) y : ℂ)) * horizFourierCoeff L w₀ nZ y)
         volume (-1) 1 :=
       ((((continuousOn_const (c := (α : ℂ))).mul (Complex.continuous_ofReal.comp
-        (vertCosMode_contDiff (m.1 + 1)).continuous).continuousOn).neg).mul
+        (vertCosMode_contDiff (m.val + 1)).continuous).continuousOn).neg).mul
         (continuousOn_horizFourierCoeff hL hw₀_cont nZ)).intervalIntegrable_of_Icc (by norm_num)
     have h2 : IntervalIntegrable
-        (fun y : ℝ ↦ -(Complex.I * (k : ℂ) * (vertSinMode m.1 y : ℂ)) *
+        (fun y : ℝ ↦ -(Complex.I * (k : ℂ) * (vertSinMode m.val y : ℂ)) *
           horizFourierCoeff L w₁ nZ y) volume (-1) 1 :=
       ((((continuousOn_const (c := Complex.I * (k : ℂ))).mul (Complex.continuous_ofReal.comp
-        (vertSinMode_contDiff m.1).continuous).continuousOn).neg).mul
+        (vertSinMode_contDiff m.val).continuous).continuousOn).neg).mul
         (continuousOn_horizFourierCoeff hL hw₁_cont nZ)).intervalIntegrable_of_Icc (by norm_num)
     have hJ_comb : J = ∫ y in (-1 : ℝ)..1,
-        (-((α : ℂ) * (vertCosMode (m.1 + 1) y : ℂ)) * horizFourierCoeff L w₀ nZ y +
-          -(Complex.I * (k : ℂ) * (vertSinMode m.1 y : ℂ)) * horizFourierCoeff L w₁ nZ y) := by
+        (-((α : ℂ) * (vertCosMode (m.val + 1) y : ℂ)) * horizFourierCoeff L w₀ nZ y +
+          -(Complex.I * (k : ℂ) * (vertSinMode m.val y : ℂ)) * horizFourierCoeff L w₁ nZ y) := by
       dsimp only [J]
       rw [intervalIntegral.integral_add h1 h2, vertCosCoeff_apply, vertSinCoeff_apply]
-      have hi1 : ∫ y in (-1 : ℝ)..1, -((α : ℂ) * (vertCosMode (m.1 + 1) y : ℂ)) *
+      have hi1 : ∫ y in (-1 : ℝ)..1, -((α : ℂ) * (vertCosMode (m.val + 1) y : ℂ)) *
           horizFourierCoeff L w₀ nZ y =
-          -(α : ℂ) * ∫ y in (-1 : ℝ)..1, (vertCosMode (m.1 + 1) y : ℂ) *
+          -(α : ℂ) * ∫ y in (-1 : ℝ)..1, (vertCosMode (m.val + 1) y : ℂ) *
             horizFourierCoeff L w₀ nZ y := by
         rw [← intervalIntegral.integral_const_mul]
         exact intervalIntegral.integral_congr fun y _ ↦ by ring
-      have hi2 : ∫ y in (-1 : ℝ)..1, -(Complex.I * (k : ℂ) * (vertSinMode m.1 y : ℂ)) *
+      have hi2 : ∫ y in (-1 : ℝ)..1, -(Complex.I * (k : ℂ) * (vertSinMode m.val y : ℂ)) *
           horizFourierCoeff L w₁ nZ y =
-          -(Complex.I * (k : ℂ)) * ∫ y in (-1 : ℝ)..1, (vertSinMode m.1 y : ℂ) *
+          -(Complex.I * (k : ℂ)) * ∫ y in (-1 : ℝ)..1, (vertSinMode m.val y : ℂ) *
             horizFourierCoeff L w₁ nZ y := by
         rw [← intervalIntegral.integral_const_mul]
         exact intervalIntegral.integral_congr fun y _ ↦ by ring
@@ -1248,55 +1253,55 @@ private theorem nonzero_mode_coeffs_bound_of_orth {L : ℝ} (hL : 0 < L) {U : Se
     have hu_int : IntervalIntegrable (fun y ↦ (u' y : ℂ) * horizFourierCoeff L w₀ nZ y +
         Complex.I * (k : ℂ) * (u y : ℂ) * horizFourierCoeff L w₁ nZ y) volume (-1) 1 :=
       (((Complex.continuous_ofReal.comp
-        ((vertCutSin_contDiff δ m.1).continuous_deriv (by simp))).continuousOn.mul
+        ((vertCutSin_contDiff δ m.val).continuous_deriv (by simp))).continuousOn.mul
         (continuousOn_horizFourierCoeff hL hw₀_cont nZ)).add
         ((continuousOn_const.mul (Complex.continuous_ofReal.comp
-          (vertCutSin_contDiff δ m.1).continuous).continuousOn).mul
+          (vertCutSin_contDiff δ m.val).continuous).continuousOn).mul
           (continuousOn_horizFourierCoeff hL hw₁_cont nZ))).intervalIntegrable_of_Icc
         (μ := volume) (by norm_num)
     rw [hJ_comb, ← add_zero (∫ y in (-1 : ℝ)..1, _), ← hzero_cmplx,
       ← intervalIntegral.integral_add (h1.add h2) hu_int]
     refine intervalIntegral.integral_congr fun y _ ↦ ?_
-    dsimp only [E₁, E₂, u, u', α, vertCutSin]; rw [deriv_vertCutSin δ m.1 y]; push_cast; ring
+    dsimp only [E₁, E₂, u, u', α, vertCutSin]; rw [deriv_vertCutSin δ m.val y]; push_cast; ring
   have hE₁_cont : ContinuousOn E₁ (Icc (-1) 1) :=
     (Complex.continuous_ofReal.comp
       ((((vertCutoff_contDiff δ).continuous_deriv (by simp)).mul
-        (vertSinMode_contDiff m.1).continuous).add
+        (vertSinMode_contDiff m.val).continuous).add
         ((((vertCutoff_contDiff δ).continuous.sub continuous_const).mul continuous_const).mul
-          (vertCosMode_contDiff (m.1 + 1)).continuous))).continuousOn
+          (vertCosMode_contDiff (m.val + 1)).continuous))).continuousOn
   have hE₂_cont : ContinuousOn E₂ (Icc (-1) 1) :=
     continuousOn_const.mul (Complex.continuous_ofReal.comp
       (((vertCutoff_contDiff δ).continuous.sub continuous_const).mul
-        (vertSinMode_contDiff m.1).continuous)).continuousOn
+        (vertSinMode_contDiff m.val).continuous)).continuousOn
   have hE₁_zero : ∀ y ∈ Ioo (-(1 - δ)) (1 - δ), E₁ y = 0 := fun y hy ↦ by
-    rw [show E₁ y = ((deriv (vertCutoff δ) y * vertSinMode m.1 y +
-        (vertCutoff δ y - 1) * α * vertCosMode (m.1 + 1) y : ℝ) : ℂ) from rfl,
+    rw [show E₁ y = ((deriv (vertCutoff δ) y * vertSinMode m.val y +
+        (vertCutoff δ y - 1) * α * vertCosMode (m.val + 1) y : ℝ) : ℂ) from rfl,
       vertCutoff_one_of_abs_le hδ0 (abs_lt.2 hy).le,
       deriv_vertCutoff_zero_of_abs_lt hδ0 (abs_lt.2 hy)]
     simp
   have hE₂_zero : ∀ y ∈ Ioo (-(1 - δ)) (1 - δ), E₂ y = 0 := fun y hy ↦ by
     rw [show E₂ y = Complex.I * (k : ℂ) *
-        (((vertCutoff δ y - 1) * vertSinMode m.1 y : ℝ) : ℂ) from rfl,
+        (((vertCutoff δ y - 1) * vertSinMode m.val y : ℝ) : ℂ) from rfl,
       vertCutoff_one_of_abs_le hδ0 (abs_lt.2 hy).le]
     simp
   have hE₁_bd : ∀ y ∈ Icc (-1 : ℝ) 1, ‖E₁ y‖ ≤ (C_cut + 1) * α := fun y hy ↦ by
     rw [Complex.norm_real, Real.norm_eq_abs]
     by_cases hy_in : |y| < 1 - δ
-    · rw [show deriv (vertCutoff δ) y * vertSinMode m.1 y +
-          (vertCutoff δ y - 1) * α * vertCosMode (m.1 + 1) y = 0 by
+    · rw [show deriv (vertCutoff δ) y * vertSinMode m.val y +
+          (vertCutoff δ y - 1) * α * vertCosMode (m.val + 1) y = 0 by
         rw [vertCutoff_one_of_abs_le hδ0 hy_in.le, deriv_vertCutoff_zero_of_abs_lt hδ0 hy_in]
         ring, abs_zero]; positivity
     · have h1my : 1 - |y| ≤ δ := by linarith [not_lt.1 hy_in]
-      have hs : |vertSinMode m.1 y| ≤ α * δ :=
-        (vertSinMode_abs_le m.1 hy).trans (mul_le_mul_of_nonneg_left h1my hα_pos.le)
+      have hs : |vertSinMode m.val y| ≤ α * δ :=
+        (vertSinMode_abs_le m.val hy).trans (mul_le_mul_of_nonneg_left h1my hα_pos.le)
       have hc := vertCutoff_mem_Icc δ y
       have hcut1 : |vertCutoff δ y - 1| ≤ 1 :=
         abs_sub_le_iff.2 ⟨by linarith [hc.2], by linarith [hc.1]⟩
-      have ht1 : |deriv (vertCutoff δ) y * vertSinMode m.1 y| ≤ C_cut * α := by
+      have ht1 : |deriv (vertCutoff δ) y * vertSinMode m.val y| ≤ C_cut * α := by
         rw [abs_mul]
         exact (mul_le_mul (hC_cut y) hs (abs_nonneg _) (by positivity)).trans_eq
           (by field_simp [hδ0.ne'])
-      have ht2 : |(vertCutoff δ y - 1) * α * vertCosMode (m.1 + 1) y| ≤ α := by
+      have ht2 : |(vertCutoff δ y - 1) * α * vertCosMode (m.val + 1) y| ≤ α := by
         rw [abs_mul, abs_mul, abs_of_pos hα_pos, vertCosMode_apply]
         exact (mul_le_mul (mul_le_mul_of_nonneg_right hcut1 hα_pos.le)
           (Real.abs_cos_le_one _) (abs_nonneg _) (by positivity)).trans_eq (by ring)
@@ -1347,18 +1352,18 @@ theorem exists_orthonormal_divFree_mode_bounds {L : ℝ} (hL : 0 < L) (N M₀ : 
         (‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) 0‖ ^ 2 ≤
           4 * δ * ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L (fun x ↦ w x 0) 0 y‖ ^ 2) ∧
         (∀ m : Fin M₀,
-          ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) (m.1 + 1)‖ ^ 2 ≤
+          ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) 0) (m.val + 1)‖ ^ 2 ≤
             4 * δ * (C_cut + 1) ^ 2 *
               ∫ y in (-1 : ℝ)..1, ‖horizFourierCoeff L (fun x ↦ w x 0) 0 y‖ ^ 2) ∧
         (∀ (n : Fin N) (m : Fin M₀),
-          ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) ((n.1 : ℤ) + 1)) (m.1 + 1)‖ ^ 2 +
-            ‖vertSinCoeff (horizFourierCoeff L (fun x ↦ w x 1) ((n.1 : ℤ) + 1)) m.1‖ ^ 2 ≤
-            8 * δ * ((C_cut + 1) ^ 2 * (((m.1 : ℝ) + 1) * Real.pi / 2) ^ 2 +
-              horizFreq L ((n.1 : ℤ) + 1) ^ 2) *
+          ‖vertCosCoeff (horizFourierCoeff L (fun x ↦ w x 0) ((n.val : ℤ) + 1)) (m.val + 1)‖ ^ 2 +
+            ‖vertSinCoeff (horizFourierCoeff L (fun x ↦ w x 1) ((n.val : ℤ) + 1)) m.val‖ ^ 2 ≤
+            8 * δ * ((C_cut + 1) ^ 2 * (((m.val : ℝ) + 1) * Real.pi / 2) ^ 2 +
+              horizFreq L ((n.val : ℤ) + 1) ^ 2) *
               ((∫ y in (-1 : ℝ)..1,
-                  ‖horizFourierCoeff L (fun x ↦ w x 0) ((n.1 : ℤ) + 1) y‖ ^ 2) +
+                  ‖horizFourierCoeff L (fun x ↦ w x 0) ((n.val : ℤ) + 1) y‖ ^ 2) +
                 ∫ y in (-1 : ℝ)..1,
-                  ‖horizFourierCoeff L (fun x ↦ w x 1) ((n.1 : ℤ) + 1) y‖ ^ 2))) := by
+                  ‖horizFourierCoeff L (fun x ↦ w x 1) ((n.val : ℤ) + 1) y‖ ^ 2))) := by
   obtain ⟨M, φ, hφ_cd, hφ_per, hφ_div, hφ_supp, hφ_orth, hφ_raw⟩ :=
     orthonormalize_rawMode hL N M₀ hδ.1
   refine ⟨M, φ, hφ_cd, hφ_per, hφ_div, hφ_supp, hφ_orth, ?_⟩

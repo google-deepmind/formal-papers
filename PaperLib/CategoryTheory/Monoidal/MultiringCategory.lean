@@ -46,6 +46,11 @@ AMS 2015), together with two-sided tensor-ideals and two-sided Serre tensor-idea
 * `FGModuleCat.isTensorCategory`: concrete non-degenerate witness showing that `FGModuleCat k`
   over any field `k` is a tensor category (and hence multitensor, ring, multiring, and locally
   finite `k`-linear abelian).
+
+## References
+
+* Zhenbang Zuo, Gongxiang Liu, *Quotient Category of a Multiring Category*, arXiv:2403.06244
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,6 +79,8 @@ Ostrik) if every Hom-space is finite-dimensional over `k` and every object has f
 @[mk_iff]
 class IsLocallyFiniteLinearAbelian (A : Type u) [Category.{v} A] [Abelian A] [Linear k A] : Prop
     extends IsHomFiniteCategory k A, IsLengthAbelianCat A where
+
+attribute [instance 10] IsLocallyFiniteLinearAbelian.toIsLengthAbelianCat
 
 variable {k}
 
@@ -191,6 +198,8 @@ category with `k`-bilinear (`MonoidalLinear k`) and biexact tensor product. -/
 class IsMultiringCategory (A : Type u) [Category.{v} A] [Abelian A] [Linear k A]
     [MonoidalCategory A] [MonoidalPreadditive A] [MonoidalLinear k A] : Prop
     extends IsLocallyFiniteLinearAbelian k A, IsBiexactMonoidal A where
+
+attribute [instance 10] IsMultiringCategory.toIsBiexactMonoidal
 
 /-- A **ring category** over a field `k` is a multiring category over `k` whose unit object
 satisfies `End (𝟙_ A) ≅ k` (i.e. `c ↦ c • 𝟙 (𝟙_ A)` is bijective). -/

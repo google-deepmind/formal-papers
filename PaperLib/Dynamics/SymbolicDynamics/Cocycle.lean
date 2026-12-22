@@ -60,21 +60,21 @@ private lemma add_not_mem_z2Box_of_lt {R r : ℕ} {w u : ℤ × ℤ}
 
 private lemma exists_cylinder_subset_of_isOpen {A G : Type*} [TopologicalSpace A]
     [AddMonoid G] {X : Subshift A G} {U : Set X} (hU : IsOpen U)
-    {x : X} (hx : x ∈ U) : ∃ S : Finset G, Subtype.val ⁻¹' cylinder S x.1 ⊆ U := by
+    {x : X} (hx : x ∈ U) : ∃ S : Finset G, Subtype.val ⁻¹' cylinder S x.val ⊆ U := by
   obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
-  obtain ⟨S, u, hu, hpi⟩ := isOpen_pi_iff.mp hV x.1 hx
+  obtain ⟨S, u, hu, hpi⟩ := isOpen_pi_iff.mp hV x.val hx
   exact ⟨S, fun _ hy ↦ hpi fun i hi ↦ by rw [hy i (Finset.mem_coe.mp hi)]; exact (hu i hi).2⟩
 
 private lemma exists_finset_eq_of_continuous_discrete {A G B : Type*} [TopologicalSpace A]
     [CompactSpace A] [AddMonoid G] [TopologicalSpace B] [DiscreteTopology B]
     {X : Subshift A G} {f : X → B} (hf : Continuous f) :
-    ∃ U : Finset G, ∀ x₁ x₂ : X, (∀ u ∈ U, x₁.1 u = x₂.1 u) → f x₁ = f x₂ := by
+    ∃ U : Finset G, ∀ x₁ x₂ : X, (∀ u ∈ U, x₁.val u = x₂.val u) → f x₁ = f x₂ := by
   classical
   have hloc : ∀ x : X, ∃ (Ux : Finset G) (ux : G → Set A),
-      (∀ i ∈ Ux, IsOpen (ux i) ∧ x.1 i ∈ ux i) ∧
-      ∀ x' : X, x'.1 ∈ (↑Ux : Set G).pi ux → f x' = f x := fun x ↦ by
+      (∀ i ∈ Ux, IsOpen (ux i) ∧ x.val i ∈ ux i) ∧
+      ∀ x' : X, x'.val ∈ (↑Ux : Set G).pi ux → f x' = f x := fun x ↦ by
     obtain ⟨V, hV, hVe⟩ := isOpen_induced_iff.mp ((isOpen_discrete {f x}).preimage hf)
-    obtain ⟨Ux, ux, hux, hpi⟩ := isOpen_pi_iff.mp hV x.1
+    obtain ⟨Ux, ux, hux, hpi⟩ := isOpen_pi_iff.mp hV x.val
       (show x ∈ Subtype.val ⁻¹' V from hVe.symm ▸ mem_singleton _)
     exact ⟨Ux, ux, fun i hi ↦ hux i (Finset.mem_coe.mp hi), fun x' hx' ↦
       mem_singleton_iff.mp (show x' ∈ f ⁻¹' {f x} from hVe ▸ (hpi hx' : x' ∈ _ ⁻¹' V))⟩
@@ -82,7 +82,7 @@ private lemma exists_finset_eq_of_continuous_discrete {A G B : Type*} [Topologic
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
     (fun x : X ↦ Subtype.val ⁻¹' ((↑(Ux x) : Set G).pi (ux x)))
     (fun x ↦ (isOpen_set_pi (Ux x).finite_toSet fun i hi ↦ (hux_open x i hi).1).preimage
-      continuous_subtype_val)
+      continuous_subtypeVal)
     fun x _ ↦ mem_iUnion.mpr ⟨x, fun i hi ↦ (hux_open x i (Finset.mem_coe.mp hi)).2⟩
   refine ⟨t.biUnion Ux, fun x₁ x₂ heq ↦ ?_⟩
   obtain ⟨z, hzt, hx₁O⟩ := mem_iUnion₂.mp (ht (mem_univ x₁))
@@ -92,17 +92,17 @@ private lemma exists_finset_eq_of_continuous_discrete {A G B : Type*} [Topologic
 private lemma exists_z2Box_eq_of_continuous_discrete {A B : Type*} [TopologicalSpace A]
     [CompactSpace A] [TopologicalSpace B] [DiscreteTopology B]
     {X : Subshift A (ℤ × ℤ)} {f : X → B} (hf : Continuous f) :
-    ∃ r : ℕ, ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.1 u = x₂.1 u) → f x₁ = f x₂ :=
+    ∃ r : ℕ, ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.val u = x₂.val u) → f x₁ = f x₂ :=
   let ⟨U, hU⟩ := exists_finset_eq_of_continuous_discrete hf
   let ⟨r, hr⟩ := exists_subset_z2Box U
   ⟨r, fun x₁ x₂ h ↦ hU x₁ x₂ fun u hu ↦ h u (hr hu)⟩
 
 private lemma continuous_of_depends_on_z2Box {A B : Type*} [TopologicalSpace A]
     [DiscreteTopology A] [TopologicalSpace B] {X : Subshift A (ℤ × ℤ)} {f : X → B} {r : ℕ}
-    (hf : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.1 u = x₂.1 u) → f x₁ = f x₂) : Continuous f :=
+    (hf : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.val u = x₂.val u) → f x₁ = f x₂) : Continuous f :=
   continuous_def.mpr fun _ _ ↦ isOpen_iff_forall_mem_open.mpr fun x hx ↦
-    ⟨Subtype.val ⁻¹' cylinder (z2Box r) x.1, fun y hy ↦ by simpa [hf y x hy] using hx,
-      (isOpen_cylinder (z2Box r) x.1).preimage continuous_subtype_val, fun _ _ ↦ rfl⟩
+    ⟨Subtype.val ⁻¹' cylinder (z2Box r) x.val, fun y hy ↦ by simpa [hf y x hy] using hx,
+      (isOpen_cylinder (z2Box r) x.val).preimage continuous_subtypeVal, fun _ _ ↦ rfl⟩
 
 private lemma eq_const_of_dense_discrete {X B : Type*} [TopologicalSpace X]
     [TopologicalSpace B] [DiscreteTopology B] {S : Set X} (hS : Dense S) {f : X → B}
@@ -182,12 +182,12 @@ theorem isTopologicallyMixing_iff_cylinder [DiscreteTopology A] (X : Subshift A 
   refine and_congr_right fun _ ↦ ⟨fun hmix S₁ S₂ x₁ hx₁ x₂ hx₂ ↦ ?_,
     fun hcyl U V hU ⟨x₁, hx₁⟩ hV ⟨x₂, hx₂⟩ ↦ ?_⟩
   · obtain ⟨F, hF⟩ := hmix (Subtype.val ⁻¹' cylinder S₁ x₁) (Subtype.val ⁻¹' cylinder S₂ x₂)
-      ((isOpen_cylinder S₁ x₁).preimage continuous_subtype_val) ⟨⟨x₁, hx₁⟩, fun _ _ ↦ rfl⟩
-      ((isOpen_cylinder S₂ x₂).preimage continuous_subtype_val) ⟨⟨x₂, hx₂⟩, fun _ _ ↦ rfl⟩
-    exact ⟨F, fun g hg ↦ let ⟨z, hzU, hzV⟩ := hF g hg; ⟨z.1, z.2, hzU, hzV⟩⟩
+      ((isOpen_cylinder S₁ x₁).preimage continuous_subtypeVal) ⟨⟨x₁, hx₁⟩, fun _ _ ↦ rfl⟩
+      ((isOpen_cylinder S₂ x₂).preimage continuous_subtypeVal) ⟨⟨x₂, hx₂⟩, fun _ _ ↦ rfl⟩
+    exact ⟨F, fun g hg ↦ let ⟨z, hzU, hzV⟩ := hF g hg; ⟨z.val, z.property, hzU, hzV⟩⟩
   · obtain ⟨S₁, hS₁⟩ := exists_cylinder_subset_of_isOpen hU hx₁
     obtain ⟨S₂, hS₂⟩ := exists_cylinder_subset_of_isOpen hV hx₂
-    obtain ⟨F, hF⟩ := hcyl S₁ S₂ x₁.1 x₁.2 x₂.1 x₂.2
+    obtain ⟨F, hF⟩ := hcyl S₁ S₂ x₁.val x₁.property x₂.val x₂.property
     exact ⟨F, fun g hg ↦
       let ⟨z, hzX, hz₁, hz₂⟩ := hF g hg; ⟨⟨z, hzX⟩, hS₁ hz₁, hS₂ hz₂⟩⟩
 
@@ -217,7 +217,7 @@ theorem isTopologicallyMixing_z2_iff_box [DiscreteTopology A] (X : Subshift A (�
 theorem isTopologicallyMixing_of_subshiftEquiv {B : Type*} [TopologicalSpace B]
     {X : Subshift A G} {Y : Subshift B G} (e : SubshiftEquiv X Y)
     (hX : X.IsTopologicallyMixing) : Y.IsTopologicallyMixing := by
-  refine ⟨let ⟨x, hx⟩ := hX.nonempty; ⟨(e ⟨x, hx⟩).1, (e ⟨x, hx⟩).2⟩,
+  refine ⟨let ⟨x, hx⟩ := hX.nonempty; ⟨(e ⟨x, hx⟩).val, (e ⟨x, hx⟩).property⟩,
     fun U V hU ⟨y₁, hy₁⟩ hV ⟨y₂, hy₂⟩ ↦ ?_⟩
   have hfin := hX.2 (e ⁻¹' U) (e ⁻¹' V) (hU.preimage e.continuous)
     ⟨e.symm y₁, by simp [hy₁]⟩ (hV.preimage e.continuous) ⟨e.symm y₂, by simp [hy₂]⟩
@@ -438,7 +438,7 @@ private lemma countable_subgroup_closure {Γ : Type*} [Group Γ] {S : Set Γ} (h
     ⟨(l.map Subtype.val).prod, by
       rw [← SetLike.mem_coe, ← Group.submonoid_closure_symmUnit_eq_subgroup_closure]
       exact Submonoid.list_prod_mem _ fun _ hx ↦ by
-        obtain ⟨a, _, rfl⟩ := List.mem_map.mp hx; exact Submonoid.subset_closure a.2⟩
+        obtain ⟨a, _, rfl⟩ := List.mem_map.mp hx; exact Submonoid.subset_closure a.property⟩
   refine Function.Surjective.countable (f := f) fun ⟨g, hg⟩ ↦ ?_
   rw [← SetLike.mem_coe, ← Group.submonoid_closure_symmUnit_eq_subgroup_closure] at hg
   obtain ⟨w, hw, rfl⟩ := Monoid.mem_closure_iff_exists_isWordOver.mp hg
@@ -507,14 +507,14 @@ theorem IsGibbsEquiv.shift [AddMonoid G] [IsLeftCancelAdd G] {x y : G → A}
 
 /-- The Gibbs equivalence class of a reference configuration `x₀` inside a subshift `X`. -/
 def Subshift.gibbsClass [TopologicalSpace A] [AddMonoid G] (X : Subshift A G) (x₀ : G → A) :
-    Set X := {x : X | IsGibbsEquiv x.1 x₀}
+    Set X := {x : X | IsGibbsEquiv x.val x₀}
 
 theorem Subshift.gibbsClass_def [TopologicalSpace A] [AddMonoid G] (X : Subshift A G)
-    (x₀ : G → A) : X.gibbsClass x₀ = {x : X | IsGibbsEquiv x.1 x₀} := rfl
+    (x₀ : G → A) : X.gibbsClass x₀ = {x : X | IsGibbsEquiv x.val x₀} := rfl
 
 @[simp, grind =]
 theorem Subshift.mem_gibbsClass_iff [TopologicalSpace A] [AddMonoid G] {X : Subshift A G}
-    {x₀ : G → A} {x : X} : x ∈ X.gibbsClass x₀ ↔ IsGibbsEquiv x.1 x₀ := Iff.rfl
+    {x₀ : G → A} {x : X} : x ∈ X.gibbsClass x₀ ↔ IsGibbsEquiv x.val x₀ := Iff.rfl
 
 theorem Subshift.mem_gibbsClass_self [TopologicalSpace A] [AddMonoid G] (X : Subshift A G)
     {x₀ : G → A} (hx₀ : x₀ ∈ X) : (⟨x₀, hx₀⟩ : X) ∈ X.gibbsClass x₀ :=
@@ -541,43 +541,43 @@ is a threshold `r₀` such that for all `r ≥ r₀` and `x, x' ∈ X.gibbsClass
 `(-∞, r] × [-r, r]`. -/
 def HasWeakStripGluing (X : Subshift A (ℤ × ℤ)) (x₀ : (ℤ × ℤ) → A) : Prop :=
   ∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x ∈ X.gibbsClass x₀, ∀ x' ∈ X.gibbsClass x₀,
-    (∀ u ∈ z2Box r, x.1 u = x'.1 u) → ∃ z ∈ X.gibbsClass x₀,
-      (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.1 u = x.1 u) ∧
-      (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.1 u = x'.1 u)
+    (∀ u ∈ z2Box r, x.val u = x'.val u) → ∃ z ∈ X.gibbsClass x₀,
+      (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.val u = x.val u) ∧
+      (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.val u = x'.val u)
 
 theorem hasWeakStripGluing_def (X : Subshift A (ℤ × ℤ)) (x₀ : (ℤ × ℤ) → A) :
     X.HasWeakStripGluing x₀ = (∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x ∈ X.gibbsClass x₀,
-      ∀ x' ∈ X.gibbsClass x₀, (∀ u ∈ z2Box r, x.1 u = x'.1 u) → ∃ z ∈ X.gibbsClass x₀,
-        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.1 u = x.1 u) ∧
-        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.1 u = x'.1 u)) := rfl
+      ∀ x' ∈ X.gibbsClass x₀, (∀ u ∈ z2Box r, x.val u = x'.val u) → ∃ z ∈ X.gibbsClass x₀,
+        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.val u = x.val u) ∧
+        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.val u = x'.val u)) := rfl
 
 @[simp]
 theorem hasWeakStripGluing_iff (X : Subshift A (ℤ × ℤ)) (x₀ : (ℤ × ℤ) → A) :
     X.HasWeakStripGluing x₀ ↔ ∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x ∈ X.gibbsClass x₀,
-      ∀ x' ∈ X.gibbsClass x₀, (∀ u ∈ z2Box r, x.1 u = x'.1 u) → ∃ z ∈ X.gibbsClass x₀,
-        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.1 u = x.1 u) ∧
-        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.1 u = x'.1 u) := Iff.rfl
+      ∀ x' ∈ X.gibbsClass x₀, (∀ u ∈ z2Box r, x.val u = x'.val u) → ∃ z ∈ X.gibbsClass x₀,
+        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.val u = x.val u) ∧
+        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.val u = x'.val u) := Iff.rfl
 
 /-- A `ℤ × ℤ` subshift `X` satisfies *uniform weak strip gluing* if weak strip gluing holds with
 a single threshold `r₀` across all Gibbs-equivalent pairs `(x, x')` in `X`. -/
 def HasUniformWeakStripGluing (X : Subshift A (ℤ × ℤ)) : Prop :=
-  ∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x x' : X, IsGibbsEquiv x.1 x'.1 →
-    (∀ u ∈ z2Box r, x.1 u = x'.1 u) → ∃ z : X, IsGibbsEquiv z.1 x.1 ∧
-      (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.1 u = x.1 u) ∧
-      (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.1 u = x'.1 u)
+  ∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x x' : X, IsGibbsEquiv x.val x'.val →
+    (∀ u ∈ z2Box r, x.val u = x'.val u) → ∃ z : X, IsGibbsEquiv z.val x.val ∧
+      (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.val u = x.val u) ∧
+      (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.val u = x'.val u)
 
 theorem hasUniformWeakStripGluing_def (X : Subshift A (ℤ × ℤ)) :
-    X.HasUniformWeakStripGluing = (∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x x' : X, IsGibbsEquiv x.1 x'.1 →
-      (∀ u ∈ z2Box r, x.1 u = x'.1 u) → ∃ z : X, IsGibbsEquiv z.1 x.1 ∧
-        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.1 u = x.1 u) ∧
-        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.1 u = x'.1 u)) := rfl
+    X.HasUniformWeakStripGluing = (∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x x' : X, IsGibbsEquiv x.val x'.val →
+      (∀ u ∈ z2Box r, x.val u = x'.val u) → ∃ z : X, IsGibbsEquiv z.val x.val ∧
+        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.val u = x.val u) ∧
+        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.val u = x'.val u)) := rfl
 
 @[simp]
 theorem hasUniformWeakStripGluing_iff (X : Subshift A (ℤ × ℤ)) :
-    X.HasUniformWeakStripGluing ↔ ∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x x' : X, IsGibbsEquiv x.1 x'.1 →
-      (∀ u ∈ z2Box r, x.1 u = x'.1 u) → ∃ z : X, IsGibbsEquiv z.1 x.1 ∧
-        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.1 u = x.1 u) ∧
-        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.1 u = x'.1 u) := Iff.rfl
+    X.HasUniformWeakStripGluing ↔ ∃ r₀ : ℕ, ∀ r ≥ r₀, ∀ x x' : X, IsGibbsEquiv x.val x'.val →
+      (∀ u ∈ z2Box r, x.val u = x'.val u) → ∃ z : X, IsGibbsEquiv z.val x.val ∧
+        (∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.val u = x.val u) ∧
+        (∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.val u = x'.val u) := Iff.rfl
 
 theorem HasUniformWeakStripGluing.hasWeakStripGluing {X : Subshift A (ℤ × ℤ)}
     (h : X.HasUniformWeakStripGluing) (x₀ : (ℤ × ℤ) → A) : X.HasWeakStripGluing x₀ :=
@@ -638,7 +638,7 @@ private lemma exterior_const_of_unit_steps {α : Type*} {f : (ℤ × ℤ) → α
 private lemma exists_sight_radius {A Γ : Type*} [TopologicalSpace A] [CompactSpace A]
     [Group Γ] [TopologicalSpace Γ] [DiscreteTopology Γ]
     {X : Subshift A (ℤ × ℤ)} {c : X → (ℤ × ℤ) → Γ} (hc : X.IsCocycle c) (r₀ : ℕ) :
-    ∃ r : ℕ, r₀ ≤ r ∧ ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.1 u = x₂.1 u) →
+    ∃ r : ℕ, r₀ ≤ r ∧ ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.val u = x₂.val u) →
       c x₁ (1, 0) = c x₂ (1, 0) ∧ c x₁ (-1, 0) = c x₂ (-1, 0) ∧
       c x₁ (0, 1) = c x₂ (0, 1) ∧ c x₁ (0, -1) = c x₂ (0, -1) := by
   obtain ⟨r₁, hr₁⟩ := exists_z2Box_eq_of_continuous_discrete (hc.continuous (1, 0))
@@ -653,10 +653,10 @@ private lemma exists_sight_radius {A Γ : Type*} [TopologicalSpace A] [CompactSp
 
 private lemma exists_gibbs_limit {A Γ : Type*} [TopologicalSpace A] [Group Γ]
     [TopologicalSpace Γ] {X : Subshift A (ℤ × ℤ)} {c : X → (ℤ × ℤ) → Γ} (hc : X.IsCocycle c)
-    {r : ℕ} (hr : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.1 u = x₂.1 u) →
+    {r : ℕ} (hr : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.val u = x₂.val u) →
       c x₁ (1, 0) = c x₂ (1, 0) ∧ c x₁ (-1, 0) = c x₂ (-1, 0) ∧
       c x₁ (0, 1) = c x₂ (0, 1) ∧ c x₁ (0, -1) = c x₂ (0, -1))
-    {x y : X} (hxy : IsGibbsEquiv x.1 y.1) :
+    {x y : X} (hxy : IsGibbsEquiv x.val y.val) :
     ∃ (γ : Γ) (L : ℕ),
       ∀ w : ℤ × ℤ, L < max w.1.natAbs w.2.natAbs → c x w * (c y w)⁻¹ = γ := by
   obtain ⟨R, hR⟩ := isGibbsEquiv_z2_iff_exists_z2Box.mp hxy
@@ -670,10 +670,10 @@ private lemma exists_gibbs_limit {A Γ : Type*} [TopologicalSpace A] [Group Γ]
 
 private lemma cocycle_eq_horiz_ray {A Γ : Type*} [TopologicalSpace A] [Group Γ]
     [TopologicalSpace Γ] {X : Subshift A (ℤ × ℤ)} {c : X → (ℤ × ℤ) → Γ} (hc : X.IsCocycle c)
-    {r : ℕ} {dir : ℤ} (hr : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.1 u = x₂.1 u) →
+    {r : ℕ} {dir : ℤ} (hr : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.val u = x₂.val u) →
       c x₁ (dir, 0) = c x₂ (dir, 0))
     {z x : X} (hstrip : ∀ (k : ℕ) (u : ℤ × ℤ), u ∈ z2Box r →
-      z.1 (((k : ℤ) * dir, 0) + u) = x.1 (((k : ℤ) * dir, 0) + u)) (k : ℕ) :
+      z.val (((k : ℤ) * dir, 0) + u) = x.val (((k : ℤ) * dir, 0) + u)) (k : ℕ) :
     c z ((k : ℤ) * dir, 0) = c x ((k : ℤ) * dir, 0) := by
   induction k with
   | zero =>
@@ -687,12 +687,12 @@ private lemma cocycle_eq_horiz_ray {A Γ : Type*} [TopologicalSpace A] [Group Γ
 
 private lemma gibbs_ratio_eq_of_gluing {A Γ : Type*} [TopologicalSpace A] [Group Γ]
     [TopologicalSpace Γ] {X : Subshift A (ℤ × ℤ)} {c : X → (ℤ × ℤ) → Γ} (hc : X.IsCocycle c)
-    {r : ℕ} (hr : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.1 u = x₂.1 u) →
+    {r : ℕ} (hr : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.val u = x₂.val u) →
       c x₁ (1, 0) = c x₂ (1, 0) ∧ c x₁ (-1, 0) = c x₂ (-1, 0) ∧
       c x₁ (0, 1) = c x₂ (0, 1) ∧ c x₁ (0, -1) = c x₂ (0, -1))
     {z x x' y : X} {γz γx γx' : Γ} {Lz Lx Lx' : ℕ}
-    (hright : ∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.1 u = x.1 u)
-    (hleft : ∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.1 u = x'.1 u)
+    (hright : ∀ u : ℤ × ℤ, -(r : ℤ) ≤ u.1 → |u.2| ≤ r → z.val u = x.val u)
+    (hleft : ∀ u : ℤ × ℤ, u.1 ≤ r → |u.2| ≤ r → z.val u = x'.val u)
     (hLz : ∀ w : ℤ × ℤ, Lz < max w.1.natAbs w.2.natAbs → c z w * (c y w)⁻¹ = γz)
     (hLx : ∀ w : ℤ × ℤ, Lx < max w.1.natAbs w.2.natAbs → c x w * (c y w)⁻¹ = γx)
     (hLx' : ∀ w : ℤ × ℤ, Lx' < max w.1.natAbs w.2.natAbs → c x' w * (c y w)⁻¹ = γx') :
@@ -740,8 +740,8 @@ private lemma cocycle_conj_pow_eq_self {A Γ : Type*} [TopologicalSpace A] [Comp
   let R : Set Γ := range fun x : X ↦ c' x u
   let _ : Fintype R := ((isCompact_range (hc'.continuous u)).finite_of_discrete).fintype
   let g : ℕ → (R → R) := fun k y ↦
-    ⟨(γ ^ k)⁻¹ * y.1 * γ ^ k,
-      let ⟨x, hx⟩ := y.2; ⟨X.restrictShift (k • v) x, hx ▸ hpow k x⟩⟩
+    ⟨(γ ^ k)⁻¹ * y.val * γ ^ k,
+      let ⟨x, hx⟩ := y.property; ⟨X.restrictShift (k • v) x, hx ▸ hpow k x⟩⟩
   obtain ⟨k₁, k₂, hne, hgk⟩ := Finite.exists_ne_map_eq_of_infinite g
   wlog hlt : k₁ < k₂ generalizing k₁ k₂
   · exact this k₂ k₁ hne.symm hgk.symm (lt_of_le_of_ne (not_lt.mp hlt) hne.symm)
@@ -758,9 +758,9 @@ private lemma cocycle_conj_pow_eq_self {A Γ : Type*} [TopologicalSpace A] [Comp
 
 private lemma exists_gibbs_eq_on_z2Box {A : Type*} [TopologicalSpace A] [DiscreteTopology A]
     {X : Subshift A (ℤ × ℤ)} {x₀ : (ℤ × ℤ) → A} (hdense : Dense (X.gibbsClass x₀))
-    (M : ℕ) (x : X) : ∃ y ∈ X.gibbsClass x₀, ∀ u ∈ z2Box M, y.1 u = x.1 u :=
+    (M : ℕ) (x : X) : ∃ y ∈ X.gibbsClass x₀, ∀ u ∈ z2Box M, y.val u = x.val u :=
   let ⟨y, hycyl, hygibbs⟩ := hdense.inter_open_nonempty _
-    ((isOpen_cylinder (z2Box M) x.1).preimage continuous_subtype_val) ⟨x, fun _ _ ↦ rfl⟩
+    ((isOpen_cylinder (z2Box M) x.val).preimage continuous_subtypeVal) ⟨x, fun _ _ ↦ rfl⟩
   ⟨y, hygibbs, hycyl⟩
 
 private lemma isTrivialCocycle_of_const_conj {A Γ : Type*} [TopologicalSpace A] [Group Γ]
@@ -806,18 +806,18 @@ private lemma exists_transfer_cocycle_of_hasWeakStripGluing {Γ : Type*} [Group 
       ∀ w : ℤ × ℤ, L < max w.1.natAbs w.2.natAbs → c x w * (c x₀' w)⁻¹ = ψ x hx :=
     fun x hx ↦ Classical.choose_spec (hlim x hx)
   have hψ_eq : ∀ x (hx : x ∈ X.gibbsClass x₀) x' (hx' : x' ∈ X.gibbsClass x₀),
-      (∀ u ∈ z2Box r, x.1 u = x'.1 u) → ψ x hx = ψ x' hx' := fun x hx x' hx' heq ↦ by
+      (∀ u ∈ z2Box r, x.val u = x'.val u) → ψ x hx = ψ x' hx' := fun x hx x' hx' heq ↦ by
     obtain ⟨z, hz, hright, hleft⟩ := hr₀ r hr_ge x hx x' hx' heq
     obtain ⟨Lz, hLz⟩ := hψ_spec z hz; obtain ⟨Lx, hLx⟩ := hψ_spec x hx
     obtain ⟨Lx', hLx'⟩ := hψ_spec x' hx'
     exact gibbs_ratio_eq_of_gluing hc hr hright hleft hLz hLx hLx'
   let g : X → X := fun x ↦ Classical.choose (exists_gibbs_eq_on_z2Box hdense r x)
-  have hg : ∀ x : X, g x ∈ X.gibbsClass x₀ ∧ ∀ u ∈ z2Box r, (g x).1 u = x.1 u :=
+  have hg : ∀ x : X, g x ∈ X.gibbsClass x₀ ∧ ∀ u ∈ z2Box r, (g x).val u = x.val u :=
     fun x ↦ Classical.choose_spec (exists_gibbs_eq_on_z2Box hdense r x)
   let b : X → Γ := fun x ↦ ψ (g x) (hg x).1
   have hb_gibbs : ∀ x (hx : x ∈ X.gibbsClass x₀), b x = ψ x hx :=
     fun x hx ↦ hψ_eq (g x) (hg x).1 x hx (hg x).2
-  have hb_box : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.1 u = x₂.1 u) → b x₁ = b x₂ :=
+  have hb_box : ∀ x₁ x₂ : X, (∀ u ∈ z2Box r, x₁.val u = x₂.val u) → b x₁ = b x₂ :=
     fun x₁ x₂ heq ↦ hψ_eq (g x₁) (hg x₁).1 (g x₂) (hg x₂).1 fun u hu ↦
       (hg x₁).2 u hu |>.trans ((heq u hu).trans ((hg x₂).2 u hu).symm)
   have hb_cont : Continuous b := continuous_of_depends_on_z2Box hb_box
@@ -916,7 +916,7 @@ theorem isCohomologicallyTrivial_of_hasUniformWeakStripGluing (X : Subshift A (�
   change ∀ x ∈ X.gibbsClass x₀, ∃ L, ∀ w,
     L < max w.1.natAbs w.2.natAbs → c' x w = c' x₀' w at hc'_stab
   obtain ⟨r, hr_ge, hr⟩ := exists_sight_radius hc'_coc r₀
-  have hphi'_eq : ∀ x y : X, IsGibbsEquiv x.1 y.1 → (∀ u ∈ z2Box r, x.1 u = y.1 u) →
+  have hphi'_eq : ∀ x y : X, IsGibbsEquiv x.val y.val → (∀ u ∈ z2Box r, x.val u = y.val u) →
       ∃ L : ℕ, ∀ w : ℤ × ℤ, L < max w.1.natAbs w.2.natAbs → c' x w = c' y w :=
     fun x y hxy heq ↦ by
       obtain ⟨z, hzx, hright, hleft⟩ := hr₀ r hr_ge x y hxy heq
@@ -927,7 +927,7 @@ theorem isCohomologicallyTrivial_of_hasUniformWeakStripGluing (X : Subshift A (�
         (Lx' := 0) fun w _ ↦ mul_inv_cancel _
       exact ⟨Lx, fun w hw ↦ eq_of_mul_inv_eq_one (hγx ▸ hLx w hw)⟩
   have hend_only : ∀ (v : ℤ × ℤ) (u₁ u₂ : X),
-      (∀ t ∈ z2Box r, (X.restrictShift v u₁).1 t = (X.restrictShift v u₂).1 t) →
+      (∀ t ∈ z2Box r, (X.restrictShift v u₁).val t = (X.restrictShift v u₂).val t) →
       c' u₁ v = c' u₂ v := fun v u₁ u₂ hagree ↦ by
     obtain ⟨Rv, hRv⟩ := exists_z2Box_eq_of_continuous_discrete (hc'_coc.continuous v)
     let M : ℕ := max Rv (r + max v.1.natAbs v.2.natAbs)
@@ -940,7 +940,7 @@ theorem isCohomologicallyTrivial_of_hasUniformWeakStripGluing (X : Subshift A (�
         have hvt : v + t ∈ z2Box M := by
           rw [mem_z2Box_iff_max_natAbs] at ht ⊢
           simp only [Prod.fst_add, Prod.snd_add]; dsimp only [M]; omega
-        change u₁'.1 (v + t) = u₂'.1 (v + t)
+        change u₁'.val (v + t) = u₂'.val (v + t)
         rw [hu₁'eq (v + t) hvt, hu₂'eq (v + t) hvt]; exact hagree t ht
     let w : ℤ × ℤ := (((max L₁ (max L₂ L₃) + max v.1.natAbs v.2.natAbs + 1 : ℕ) : ℤ), 0)
     have h1 : c' u₁' (v + w) = c' u₂' (v + w) :=
@@ -953,7 +953,7 @@ theorem isCohomologicallyTrivial_of_hasUniformWeakStripGluing (X : Subshift A (�
   refine isTrivialCocycle_of_const_conj (x₀' := x₀') hb_cont hc'_coc fun v x ↦ ?_
   obtain ⟨Rv, hRv⟩ := exists_z2Box_eq_of_continuous_discrete (hc'_coc.continuous v)
   have hcyl := (isTopologicallyMixing_iff_cylinder X).mp hmix
-  obtain ⟨F₁, hF₁⟩ := hcyl.2 (z2Box Rv) (z2Box r) x.1 x.2 x₀ hx₀
+  obtain ⟨F₁, hF₁⟩ := hcyl.2 (z2Box Rv) (z2Box r) x.val x.property x₀ hx₀
   obtain ⟨F₂, hF₂⟩ := hcyl.2 (z2Box Rv) (z2Box r) x₀ hx₀ x₀ hx₀
   obtain ⟨M, hM⟩ := exists_subset_z2Box (F₁ ∪ F₂)
   let w : ℤ × ℤ := (((M + 1 : ℕ) : ℤ), 0)
@@ -963,7 +963,7 @@ theorem isCohomologicallyTrivial_of_hasUniformWeakStripGluing (X : Subshift A (�
   obtain ⟨z₂v, hz₂X, hz₂_eq, hz₂_s⟩ := hF₂ w fun h ↦ hw_not (Finset.mem_union_right _ h)
   let z₁ : X := ⟨z₁v, hz₁X⟩; let z₂ : X := ⟨z₂v, hz₂X⟩
   have hw_agree : ∀ t ∈ z2Box r,
-      (X.restrictShift w z₁).1 t = (X.restrictShift w z₂).1 t :=
+      (X.restrictShift w z₁).val t = (X.restrictShift w z₂).val t :=
     fun t ht ↦ (hz₁_s t ht).trans (hz₂_s t ht).symm
   have hcw := hend_only w z₁ z₂ hw_agree
   have hcwv : c' (X.restrictShift v z₁) (w - v) = c' (X.restrictShift v z₂) (w - v) :=
@@ -1007,7 +1007,7 @@ theorem not_isTopologicallyMixing_twoConstSubshift {A G : Type*} [TopologicalSpa
   let X := twoConstSubshift (G := G) a b
   let xa : X := ⟨Function.const G a, Or.inl rfl⟩; let xb : X := ⟨Function.const G b, Or.inr rfl⟩
   have hne : xa ≠ xb := fun h ↦ hab (congrFun (congrArg Subtype.val h) 0)
-  have hall : ∀ x : X, x = xa ∨ x = xb := fun x ↦ x.2.imp Subtype.ext Subtype.ext
+  have hall : ∀ x : X, x = xa ∨ x = xb := fun x ↦ x.property.imp Subtype.ext Subtype.ext
   have hopen : ∀ p q : X, p ≠ q → (∀ x : X, x = p ∨ x = q) → IsOpen ({p} : Set X) :=
     fun p q hpq h ↦ (show ({p} : Set X) = ({q} : Set X)ᶜ by
       ext x; rcases h x with rfl | rfl <;> simp [hpq, hpq.symm]) ▸
@@ -1029,26 +1029,26 @@ theorem dense_gibbsClass_top {A G : Type*} [TopologicalSpace A]
   classical
   refine dense_iff_inter_open.mpr fun U hU ⟨x, hxU⟩ ↦ ?_
   obtain ⟨S, hS⟩ := exists_cylinder_subset_of_isOpen hU hxU
-  exact ⟨⟨fun g ↦ if g ∈ S then x.1 g else x₀ g, trivial⟩, hS fun _ hu ↦ ite_eq_left hu,
+  exact ⟨⟨fun g ↦ if g ∈ S then x.val g else x₀ g, trivial⟩, hS fun _ hu ↦ ite_eq_left hu,
     S.finite_toSet.subset fun _ hg ↦ by_contra fun hgS ↦ hg (ite_eq_right hgS)⟩
 
 /-- The full shift `⊤ : Subshift A (ℤ × ℤ)` satisfies uniform weak strip gluing (`r₀ = 0`). -/
 theorem hasUniformWeakStripGluing_top {A : Type*} [TopologicalSpace A] :
     (⊤ : Subshift A (ℤ × ℤ)).HasUniformWeakStripGluing := by
   refine ⟨0, fun r _ x x' hxx' heq ↦ ?_⟩
-  let z : (⊤ : Subshift A (ℤ × ℤ)) := ⟨fun u ↦ if 0 ≤ u.1 then x.1 u else x'.1 u, trivial⟩
+  let z : (⊤ : Subshift A (ℤ × ℤ)) := ⟨fun u ↦ if 0 ≤ u.1 then x.val u else x'.val u, trivial⟩
   refine ⟨z, (equivalence_isGibbsEquiv.symm hxx').subset fun u hu ↦ ?_,
     fun u hu1 hu2 ↦ ?_, fun u hu1 hu2 ↦ ?_⟩
   · dsimp only [mem_ofPred_eq] at hu ⊢
     by_cases h0 : 0 ≤ u.1
     · exact False.elim (hu (ite_eq_left h0))
-    · rwa [show z.1 u = x'.1 u from ite_eq_right h0] at hu
+    · rwa [show z.val u = x'.val u from ite_eq_right h0] at hu
   · by_cases h0 : 0 ≤ u.1
     · exact ite_eq_left h0
-    · exact (show z.1 u = x'.1 u from ite_eq_right h0).trans
+    · exact (show z.val u = x'.val u from ite_eq_right h0).trans
         (heq u (mem_z2Box_iff.mpr ⟨abs_le.mpr ⟨hu1, by omega⟩, hu2⟩)).symm
   · by_cases h0 : 0 ≤ u.1
-    · exact (show z.1 u = x.1 u from ite_eq_left h0).trans
+    · exact (show z.val u = x.val u from ite_eq_left h0).trans
         (heq u (mem_z2Box_iff.mpr ⟨abs_le.mpr ⟨by omega, hu1⟩, hu2⟩))
     · exact ite_eq_right h0
 
@@ -1102,17 +1102,17 @@ theorem not_isCohomologicallyTrivial_twoConstSubshift {A : Type*} [TopologicalSp
   let _ : TopologicalSpace (Multiplicative ℤ) := ⊥
   have : DiscreteTopology (Multiplicative ℤ) := ⟨rfl⟩
   let c : X → (ℤ × ℤ) → Multiplicative ℤ :=
-    fun x v ↦ if x.1 (0, 0) = a then Multiplicative.ofAdd v.1 else 1
+    fun x v ↦ if x.val (0, 0) = a then Multiplicative.ofAdd v.1 else 1
   have hc : X.IsCocycle c := by
     refine ⟨fun v ↦ ?_, fun x v₁ v₂ ↦ ?_⟩
     · have hdisc : Continuous (fun d : A ↦ if d = a then Multiplicative.ofAdd v.1 else 1) :=
         continuous_of_discreteTopology
       have happ : Continuous (fun f : (ℤ × ℤ) → A ↦ f (0, 0)) :=
         continuous_apply ((0, 0) : ℤ × ℤ)
-      exact hdisc.comp (happ.comp continuous_subtype_val)
-    · have hfix : (X.restrictShift v₁ x).1 (0, 0) = x.1 (0, 0) := by
-        rcases x.2 with hx | hx <;> (rw [coe_restrictShift, hx]; rfl)
-      by_cases hxa : x.1 (0, 0) = a <;> simp [c, hfix, hxa, ofAdd_add]
+      exact hdisc.comp (happ.comp continuous_subtypeVal)
+    · have hfix : (X.restrictShift v₁ x).val (0, 0) = x.val (0, 0) := by
+        rcases x.property with hx | hx <;> (rw [coe_restrictShift, hx]; rfl)
+      by_cases hxa : x.val (0, 0) = a <;> simp [c, hfix, hxa, ofAdd_add]
   obtain ⟨K, hK⟩ := (htriv (Multiplicative ℤ) c hc).exists_natDist_wordLength_le
     Group.isSymmetricGeneratingSet_intSymmetricGenSet.closure_eq_top
   let xa : X := ⟨Function.const (ℤ × ℤ) a, Or.inl rfl⟩

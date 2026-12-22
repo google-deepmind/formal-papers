@@ -61,6 +61,11 @@ nonempty directed preorder), together with its equicontinuity and Banach–Stein
   `LocallyConvex.isAsymptoticallyEquicontinuous_atTop_iff_equicontinuous`,
   `LocallyConvex.isAsymptoticallyEquicontinuous_atTop_iff_isEquicontinuousAtZero`
 * `LocallyConvex.exists_isAsymptoticallyEquicontinuous_not_isEquicontinuousAtZero`
+
+## References
+
+* Javad Mashreghi, Thomas Ransford, *Asymptotically equicontinuous sequences of operators and a
+  Banach-Steinhaus type theorem*, arXiv:2302.06722 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -638,27 +643,27 @@ theorem exists_isAsymptoticallyEquicontinuous_not_isEquicontinuousAtZero :
         (Function.support_add (x : ℕ → ℝ) (y : ℕ → ℝ))
       zero_mem' := by
         change (Function.support ((0 : lp (fun _ : ℕ ↦ ℝ) ∞) : ℕ → ℝ)).Finite
-        rw [lp.coeFn_zero, Function.support_zero]
+        rw [FunLike.coe_zero, Function.support_zero]
         exact Set.finite_empty
       smul_mem' := fun c {x} hx ↦ hx.subset
         (Function.support_const_smul_subset c (x : ℕ → ℝ)) }
   let X := ↥c00
   let π (n : ℕ) : X →L[ℝ] ℝ :=
     LinearMap.mkContinuous
-      { toFun x := x.1 n
+      { toFun x := x.val n
         map_add' _ _ := rfl
         map_smul' _ _ := rfl }
       1
       fun x ↦ by
         rw [one_mul]
-        exact lp.norm_apply_le_norm ENNReal.top_ne_zero x.1 n
+        exact lp.norm_apply_le_norm ENNReal.top_ne_zero x.val n
   let T (n : ℕ) : X →L[ℝ] ℝ := (n : ℝ) • π n
   have hconv : ∀ x : X, Tendsto (fun n ↦ T n x) atTop (𝓝 0) := by
     intro x
     refine tendsto_const_nhds.congr' ?_
-    have hfin : (Function.support (x.1 : ℕ → ℝ)).Finite := x.2
-    obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ n ≥ N, (x.1 : ℕ → ℝ) n = 0 := by
-      by_cases hne : (Function.support (x.1 : ℕ → ℝ)).Nonempty
+    have hfin : (Function.support (x.val : ℕ → ℝ)).Finite := x.property
+    obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ n ≥ N, (x.val : ℕ → ℝ) n = 0 := by
+      by_cases hne : (Function.support (x.val : ℕ → ℝ)).Nonempty
       · refine ⟨hfin.toFinset.sup id + 1, fun n hn ↦ ?_⟩
         by_contra hx0
         have hmem : n ∈ hfin.toFinset := hfin.mem_toFinset.mpr hx0
@@ -668,7 +673,7 @@ theorem exists_isAsymptoticallyEquicontinuous_not_isEquicontinuousAtZero :
         rw [Set.not_nonempty_iff_eq_empty, Function.support_eq_empty_iff] at hne
         exact congrFun hne n
     filter_upwards [eventually_ge_atTop N] with n hn
-    have hπ : π n x = (x.1 : ℕ → ℝ) n := rfl
+    have hπ : π n x = (x.val : ℕ → ℝ) n := rfl
     simp [T, hπ, hN n hn]
   have hasymp : IsAsymptoticallyEquicontinuous (fun n x ↦ T n x) atTop :=
     isAsymptoticallyEquicontinuous_of_forall_tendsto_zero hconv
@@ -689,7 +694,7 @@ theorem exists_isAsymptoticallyEquicontinuous_not_isEquicontinuousAtZero :
   have hlt : |T N e| < 1 := by
     simpa only [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] using hTU e he_mem N
   have he_val : T N e = (N : ℝ) * (r / 2) := by
-    have hπ : π N e = (e.1 : ℕ → ℝ) N := rfl
+    have hπ : π N e = (e.val : ℕ → ℝ) N := rfl
     simp [T, hπ, e]
   rw [he_val, abs_of_nonneg (mul_nonneg (Nat.cast_nonneg _) (by positivity))] at hlt
   have hNgt : 2 < (N : ℝ) * r := (div_lt_iff₀ hr_pos).mp hN

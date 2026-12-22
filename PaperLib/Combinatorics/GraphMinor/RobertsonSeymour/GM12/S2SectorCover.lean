@@ -61,11 +61,11 @@ theorem exists_sectors_with_cover (hS : IsClosedSurface S) (Γ : Drawing S) {γ 
     exact ⟨k, hin hr hxr k hk⟩
   · intro k
     obtain ⟨q, hq, O, -, -, -, h₁, -⟩ := hsid k
-    exact edge_subset_closure_of_incident hS (next k).2.1 (hρ k)
+    exact edge_subset_closure_of_incident hS (next k).property.1 (hρ k)
       ⟨q, hq, closure_mono (hsub k) h₁⟩
   · intro k
     obtain ⟨q, hq, O, -, -, -, -, h₂⟩ := hsid k
-    exact edge_subset_closure_of_incident hS (next k).2.1 (hρ _)
+    exact edge_subset_closure_of_incident hS (next k).property.1 (hρ _)
       ⟨q, hq, closure_mono (hsub _) h₂⟩
   · intro k r hr hsubr
     obtain ⟨q, hq, O, hO, hqO, hOs, -, -⟩ := hsid k

@@ -41,6 +41,11 @@ evaluation $B(a_0, \dots, a_n) = \prod_{j=0}^{n} \Gamma(a_j) / \Gamma(\sum_{j=0}
   `Real.integrableOn_simplexBetaIntegrand`,
   `Real.simplexBetaIntegral_eq_prod_Gamma_div_Gamma_sum`: integrability and Gamma-quotient
   evaluation of the multivariate simplex Beta integral.
+
+## References
+
+* Bruno Giménez Umbert, Bernd Sturmfels, *Splitting CEGM Amplitudes*, arXiv:2501.10805 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -216,7 +221,7 @@ private lemma abs_deriv_smul_cpow_div_one_add (a b : ℂ) {u : ℝ} (hu : u ∈ 
     push_cast; field_simp; ring
   have hdiv : (((u / (1 - u) : ℝ) : ℂ) ^ (a - 1)) =
       (u : ℂ) ^ (a - 1) * (1 - (u : ℂ)) ^ (-(a - 1)) := by
-    rw [div_eq_mul_inv, ofReal_mul, mul_cpow_ofReal_nonneg hu.1.le (inv_nonneg.mpr h1u.le),
+    rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow hu.1.le,
       ofReal_inv, ← h1u_eq, inv_cpow _ _ h1u_arg, ← cpow_neg]
   rw [real_smul, abs_of_nonneg (by positivity), ofReal_inv, ofReal_pow, ofReal_sub, ofReal_one,
     hbase, hdiv, show ((1 - (u : ℂ)) ^ 2)⁻¹ = (1 - (u : ℂ)) ^ (-2 : ℂ) by
@@ -337,7 +342,7 @@ private lemma sum_snoc_add {n : ℕ} (a : Fin (n + 2) → ℂ) :
 /-- Algebraic factorization of `simplexBetaIntegrand` in dimension `n + 1` under splitting off the
 last coordinate `y` and scaling the remaining `n` coordinates by `(1 + y)`. -/
 private lemma simplexBetaIntegrand_insertNth_last_smul {n : ℕ} (a : Fin (n + 2) → ℂ)
-    {y : ℝ} (hy : 0 < y) {u : Fin n → ℝ} (hu : ∀ i, 0 < u i) :
+    {y : ℝ} (hy : 0 < y) {u : Fin n → ℝ} (_hu : ∀ i, 0 < u i) :
     ((1 + (y : ℂ)) ^ n) *
         simplexBetaIntegrand a
           ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) (Fin.last n)).symm
@@ -352,8 +357,6 @@ private lemma simplexBetaIntegrand_insertNth_last_smul {n : ℕ} (a : Fin (n + 2
   let v : Fin (n + 1) → ℝ := Fin.insertNth (α := fun _ ↦ ℝ) (Fin.last n) y ((1 + y) • u)
   change (1 + (y : ℂ)) ^ n * simplexBetaIntegrand a v = _
   have h1y : 0 < 1 + y := by linarith
-  have h1u : 0 ≤ 1 + ∑ i : Fin n, u i :=
-    add_nonneg zero_le_one (Finset.sum_nonneg fun i _ ↦ (hu i).le)
   have h1yc_eq : (1 + (y : ℂ)) = ((1 + y : ℝ) : ℂ) := by push_cast; rfl
   have h1yc : (1 + (y : ℂ)) ≠ 0 := h1yc_eq ▸ ofReal_ne_zero.mpr h1y.ne'
   have hden : 1 + ∑ i : Fin (n + 1), (v i : ℂ) =
@@ -364,9 +367,7 @@ private lemma simplexBetaIntegrand_insertNth_last_smul {n : ℕ} (a : Fin (n + 2
   have hden_pow : (1 + ∑ i : Fin (n + 1), (v i : ℂ)) ^ (∑ j : Fin (n + 2), a j) =
       (1 + (y : ℂ)) ^ (∑ j : Fin (n + 2), a j) *
         (1 + ∑ i : Fin n, (u i : ℂ)) ^ (∑ j : Fin (n + 1), b j) := by
-    rw [hden, sum_snoc_add, h1yc_eq,
-      show (1 + ∑ i : Fin n, (u i : ℂ)) = ((1 + ∑ i : Fin n, u i : ℝ) : ℂ) by push_cast; rfl,
-      mul_cpow_ofReal_nonneg h1y.le h1u]
+    rw [hden, sum_snoc_add, h1yc_eq, ofReal_mul_cpow h1y.le]
   have hnum : (∏ i : Fin (n + 1), (v i : ℂ) ^ (a i.castSucc - 1)) =
       (y : ℂ) ^ (a (Fin.last n).castSucc - 1) *
         (1 + (y : ℂ)) ^ (∑ i : Fin n, (a i.castSucc.castSucc - 1)) *
@@ -378,7 +379,7 @@ private lemma simplexBetaIntegrand_insertNth_last_smul {n : ℕ} (a : Fin (n + 2
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       rw [show v i.castSucc = (1 + y) * u i by simp [v, Fin.snoc_castSucc], ofReal_mul, h1yc_eq,
-        mul_cpow_ofReal_nonneg h1y.le (hu i).le]
+        ofReal_mul_cpow h1y.le]
       simp [b]
     rw [hprod, prod_cpow_of_ne_zero h1yc]; ring
   have hpow1y : ((1 + (y : ℂ)) ^ n) * (1 + (y : ℂ)) ^ (∑ i : Fin n, (a i.castSucc.castSucc - 1)) /

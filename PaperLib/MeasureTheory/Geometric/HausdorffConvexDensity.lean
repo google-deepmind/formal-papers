@@ -70,6 +70,8 @@ $\mathcal{H}^t|_E$-almost every $x$.
   DOI: `10.1017/CBO9780511623813`, ISBN `0-521-46576-1`.
 - H. Federer, *Geometric Measure Theory*, Classics in Mathematics, Springer, 1996, 2.10.19.
   DOI: `10.1007/978-3-642-62010-2`.
+* Daniel Ingebretson, *The Hausdorff and packing measure of some digital expansions*,
+  arXiv:2204.04725 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -249,43 +251,43 @@ private lemma pre_hausdorffMeasure_highSetDensity_le {t : ℝ} (ht : 0 ≤ t) {E
     (hJ_disj_ball hp hq hpq).mono (hp_sub_ball p (hJT hp)) (hp_sub_ball q (hJT hq))
   have hJ_cnt : J.Countable := by
     have hcnt := Measure.countable_meas_pos_of_disjoint_of_meas_iUnion_ne_top (μH[t].restrict E)
-      (As := fun p : J ↦ p.1.2) (fun p ↦ (hJT p.2).2.2.1.measurableSet)
-      (fun p q hpq ↦ hJ_disj p.2 q.2 (Subtype.coe_ne_coe.mpr hpq))
+      (As := fun p : J ↦ p.val.2) (fun p ↦ (hJT p.property).2.2.1.measurableSet)
+      (fun p q hpq ↦ hJ_disj p.property q.property (Subtype.coe_ne_coe.mpr hpq))
       (ne_top_of_le_ne_top (by rwa [Measure.restrict_apply_univ]) (measure_mono (subset_univ _)))
-    have hall : {p : J | 0 < (μH[t].restrict E) p.1.2} = univ := eq_univ_of_forall fun p ↦ by
-      have hp := hJT p.2
-      change 0 < (μH[t].restrict E) p.1.2
+    have hall : {p : J | 0 < (μH[t].restrict E) p.val.2} = univ := eq_univ_of_forall fun p ↦ by
+      have hp := hJT p.property
+      change 0 < (μH[t].restrict E) p.val.2
       rw [Measure.restrict_apply hp.2.2.1.measurableSet, inter_comm]
       have h1ε : (0 : ℝ≥0∞) < 1 + ε := zero_lt_one.trans_le le_self_add
-      have hd_pos : 0 < ENNReal.ofReal (Metric.diam p.1.2) ^ t :=
+      have hd_pos : 0 < ENNReal.ofReal (Metric.diam p.val.2) ^ t :=
         ENNReal.rpow_pos (ENNReal.ofReal_pos.mpr hp.2.2.2.1) ENNReal.ofReal_ne_top
       exact (ENNReal.mul_pos h1ε.ne' hd_pos.ne').trans_le hp.2.2.2.2.2
     rw [hall] at hcnt
     exact Set.countable_coe_iff.mp (countable_univ_iff.mp hcnt)
   -- Step 3: Bound `ε * ∑' p : J, (diam p.2)^t ≤ η` via finite-subsum cancellation.
-  have htsum_bound : ε * ∑' p : J, ENNReal.ofReal (Metric.diam p.1.2) ^ t ≤ η := by
+  have htsum_bound : ε * ∑' p : J, ENNReal.ofReal (Metric.diam p.val.2) ^ t ≤ η := by
     rw [tsum_eq_iSup_sum, ENNReal.mul_iSup]
     refine iSup_le fun F ↦ ?_
-    set S_F : ℝ≥0∞ := ∑ p ∈ F, ENNReal.ofReal (Metric.diam p.1.2) ^ t
-    set K_F : Set X := ⋃ p ∈ F, p.1.2
+    set S_F : ℝ≥0∞ := ∑ p ∈ F, ENNReal.ofReal (Metric.diam p.val.2) ^ t
+    set K_F : Set X := ⋃ p ∈ F, p.val.2
     have hK_meas : MeasurableSet K_F :=
-      Finset.measurableSet_biUnion F fun p _ ↦ (hJT p.2).2.2.1.measurableSet
-    have hF_disj : (F : Set J).PairwiseDisjoint (fun p : J ↦ p.1.2) :=
-      fun p _ q _ hpq ↦ hJ_disj p.2 q.2 (Subtype.coe_ne_coe.mpr hpq)
+      Finset.measurableSet_biUnion F fun p _ ↦ (hJT p.property).2.2.1.measurableSet
+    have hF_disj : (F : Set J).PairwiseDisjoint (fun p : J ↦ p.val.2) :=
+      fun p _ q _ hpq ↦ hJ_disj p.property q.property (Subtype.coe_ne_coe.mpr hpq)
     have hSF_le : (1 + ε) * S_F ≤ μH[t] (E ∩ K_F) := by
       calc (1 + ε) * S_F
-          = ∑ p ∈ F, (1 + ε) * ENNReal.ofReal (Metric.diam p.1.2) ^ t := Finset.mul_sum _ _ _
-        _ ≤ ∑ p ∈ F, μH[t] (E ∩ p.1.2) := Finset.sum_le_sum fun p _ ↦ (hJT p.2).2.2.2.2.2
-        _ = ∑ p ∈ F, (μH[t].restrict E) p.1.2 := Finset.sum_congr rfl fun p _ ↦ by
-              rw [Measure.restrict_apply (hJT p.2).2.2.1.measurableSet, inter_comm]
+          = ∑ p ∈ F, (1 + ε) * ENNReal.ofReal (Metric.diam p.val.2) ^ t := Finset.mul_sum _ _ _
+        _ ≤ ∑ p ∈ F, μH[t] (E ∩ p.val.2) := Finset.sum_le_sum fun p _ ↦ (hJT p.property).2.2.2.2.2
+        _ = ∑ p ∈ F, (μH[t].restrict E) p.val.2 := Finset.sum_congr rfl fun p _ ↦ by
+              rw [Measure.restrict_apply (hJT p.property).2.2.1.measurableSet, inter_comm]
         _ = (μH[t].restrict E) K_F :=
-              (measure_biUnion_finset hF_disj fun p _ ↦ (hJT p.2).2.2.1.measurableSet).symm
+              (measure_biUnion_finset hF_disj fun p _ ↦ (hJT p.property).2.2.1.measurableSet).symm
         _ = μH[t] (E ∩ K_F) := by rw [Measure.restrict_apply hK_meas, inter_comm]
     have hH_KF : H r₀ K_F ≤ S_F :=
       (measure_biUnion_finset_le F _).trans <| Finset.sum_le_sum fun p _ ↦ by
-        have hp := hJT p.2
+        have hp := hJT p.property
         have hed := ediam_eq_ofReal_diam_of_diam_pos hp.2.2.2.1
-        have hed_le : Metric.ediam p.1.2 ≤ r₀ := by
+        have hed_le : Metric.ediam p.val.2 ≤ r₀ := by
           rw [hed, ← hr₀_eq]
           exact ENNReal.ofReal_le_ofReal (by linarith [hp.2.2.2.2.1])
         exact (OuterMeasure.mkMetric'.pre_le hed_le).trans_eq (by rw [hed])
@@ -313,23 +315,23 @@ private lemma pre_hausdorffMeasure_highSetDensity_le {t : ℝ} (ht : 0 ≤ t) {E
     exact (ENNReal.add_le_add_iff_right (ENNReal.add_ne_top.mpr ⟨hSF_ne_top, hdiff_ne_top⟩)).mp
       hchain
   -- Step 4: Cover `A` by the `5`-fold enlarged balls of diameter ≤ `δ`.
-  have hA_cov : A ⊆ ⋃ p : J, closedBall p.1.1 (5 * Metric.diam p.1.2) := fun x hx ↦ by
+  have hA_cov : A ⊆ ⋃ p : J, closedBall p.val.1 (5 * Metric.diam p.val.2) := fun x hx ↦ by
     obtain ⟨V, hV⟩ := hA_T x hx
     obtain ⟨b, hbJ, hsub⟩ := hJ_cov (x, V) hV
     exact mem_iUnion.mpr ⟨⟨b, hbJ⟩, hsub (mem_closedBall_self hV.2.2.2.1.le)⟩
   have : Countable J := hJ_cnt.to_subtype
-  have hH_A : H δ A ≤ (10 : ℝ≥0∞) ^ t * ∑' p : J, ENNReal.ofReal (Metric.diam p.1.2) ^ t := by
-    calc H δ A ≤ H δ (⋃ p : J, closedBall p.1.1 (5 * Metric.diam p.1.2)) :=
+  have hH_A : H δ A ≤ (10 : ℝ≥0∞) ^ t * ∑' p : J, ENNReal.ofReal (Metric.diam p.val.2) ^ t := by
+    calc H δ A ≤ H δ (⋃ p : J, closedBall p.val.1 (5 * Metric.diam p.val.2)) :=
           OuterMeasure.mono _ hA_cov
-      _ ≤ ∑' p : J, H δ (closedBall p.1.1 (5 * Metric.diam p.1.2)) := measure_iUnion_le _
-      _ ≤ ∑' p : J, (10 : ℝ≥0∞) ^ t * ENNReal.ofReal (Metric.diam p.1.2) ^ t :=
+      _ ≤ ∑' p : J, H δ (closedBall p.val.1 (5 * Metric.diam p.val.2)) := measure_iUnion_le _
+      _ ≤ ∑' p : J, (10 : ℝ≥0∞) ^ t * ENNReal.ofReal (Metric.diam p.val.2) ^ t :=
             tsum_le_tsum fun p ↦ by
-              have hp := hJT p.2
-              have hdiam_ball : Metric.ediam (closedBall p.1.1 (5 * Metric.diam p.1.2)) ≤
-                  10 * ENNReal.ofReal (Metric.diam p.1.2) :=
+              have hp := hJT p.property
+              have hdiam_ball : Metric.ediam (closedBall p.val.1 (5 * Metric.diam p.val.2)) ≤
+                  10 * ENNReal.ofReal (Metric.diam p.val.2) :=
                 (ediam_closedBall_le_two_mul _).trans_eq <| by
                   rw [ENNReal.ofReal_mul (by norm_num), ← mul_assoc]; norm_num
-              have hdiam_le_δ : Metric.ediam (closedBall p.1.1 (5 * Metric.diam p.1.2)) ≤ δ :=
+              have hdiam_le_δ : Metric.ediam (closedBall p.val.1 (5 * Metric.diam p.val.2)) ≤ δ :=
                 hdiam_ball.trans <| le_trans (by
                   rw [← hr₀_eq, show (10 : ℝ≥0∞) = ENNReal.ofReal 10 by norm_num,
                     ← ENNReal.ofReal_mul (by norm_num)]
@@ -337,11 +339,11 @@ private lemma pre_hausdorffMeasure_highSetDensity_le {t : ℝ} (ht : 0 ≤ t) {E
               exact (OuterMeasure.mkMetric'.pre_le hdiam_le_δ).trans <|
                 (ENNReal.rpow_le_rpow hdiam_ball ht).trans_eq
                   (ENNReal.mul_rpow_of_nonneg _ _ ht)
-      _ = (10 : ℝ≥0∞) ^ t * ∑' p : J, ENNReal.ofReal (Metric.diam p.1.2) ^ t :=
+      _ = (10 : ℝ≥0∞) ^ t * ∑' p : J, ENNReal.ofReal (Metric.diam p.val.2) ^ t :=
           ENNReal.tsum_mul_left
   calc ε * H δ A
-      ≤ ε * ((10 : ℝ≥0∞) ^ t * ∑' p : J, ENNReal.ofReal (Metric.diam p.1.2) ^ t) := by gcongr
-    _ = (10 : ℝ≥0∞) ^ t * (ε * ∑' p : J, ENNReal.ofReal (Metric.diam p.1.2) ^ t) := by ring
+      ≤ ε * ((10 : ℝ≥0∞) ^ t * ∑' p : J, ENNReal.ofReal (Metric.diam p.val.2) ^ t) := by gcongr
+    _ = (10 : ℝ≥0∞) ^ t * (ε * ∑' p : J, ENNReal.ofReal (Metric.diam p.val.2) ^ t) := by ring
     _ ≤ (10 : ℝ≥0∞) ^ t * η := by gcongr
 
 private lemma hausdorffMeasure_highSetDensity_eq_zero {t : ℝ} (ht : 0 ≤ t) {E S : Set X}

@@ -49,6 +49,8 @@ generalized triangle `F_5` (`generalizedTriangle`), under standard Lean axioms:
   **3** (1983), 341–349.
 - P. Keevash and D. Mubayi, *Stability theorems for cancellative hypergraphs*, J. Combin. Theory
   Ser. B **92** (2004), 163–175.
+* Xizhi Liu, Sijie Ren, Jian Wang, *Positive codegree Andr\'{a}sfai--Erd\H{o}s--S\'{o}s theorem
+  for the generalized triangle*, arXiv:2411.07090 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,10 +381,10 @@ has degree `m ^ 2`. -/
 theorem degree_balancedTripartite3_three_mul (m : ℕ) (v : Fin (3 * m)) :
     (TauCeti.UniformHypergraph.balancedTripartite3 (3 * m)).degree v = m ^ 2 := by
   let H := TauCeti.UniformHypergraph.balancedTripartite3 (3 * m)
-  let P (r : ℕ) : Finset (Fin (3 * m)) := univ.filter fun x ↦ x.1 % 3 = r
+  let P (r : ℕ) : Finset (Fin (3 * m)) := univ.filter fun x ↦ x.val % 3 = r
   have hP_card : ∀ r < 3, #(P r) = m := fun r hr ↦ by
     refine Eq.trans ?_ (card_range m)
-    refine card_bij (fun x _ ↦ x.1 / 3) (fun x hx ↦ ?_) (fun x₁ hx₁ x₂ hx₂ hEq ↦ ?_) fun k hk ↦ ?_
+    refine card_bij (fun x _ ↦ x.val / 3) (fun x hx ↦ ?_) (fun x₁ hx₁ x₂ hx₂ hEq ↦ ?_) fun k hk ↦ ?_
     · rw [mem_filter] at hx
       rw [mem_range]
       have hxlt := x.isLt
@@ -394,10 +396,10 @@ theorem degree_balancedTripartite3_three_mul (m : ℕ) (v : Fin (3 * m)) :
         by dsimp; omega⟩
   change H.degree v = m ^ 2
   rw [TauCeti.UniformHypergraph.degree_def]
-  let r₀ := v.1 % 3
+  let r₀ := v.val % 3
   let r₁ := (r₀ + 1) % 3
   let r₂ := (r₀ + 2) % 3
-  have hr₀ : r₀ < 3 := Nat.mod_lt v.1 (by decide)
+  have hr₀ : r₀ < 3 := Nat.mod_lt v.val (by decide)
   have hr₁ : r₁ < 3 := Nat.mod_lt _ (by decide)
   have hr₂ : r₂ < 3 := Nat.mod_lt _ (by decide)
   have hr01 : r₀ ≠ r₁ := by omega
@@ -433,7 +435,7 @@ theorem degree_balancedTripartite3_three_mul (m : ℕ) (v : Fin (3 * m)) :
         hEq ▸ mem_insert_of_mem (mem_insert_self _ _)
       simp only [mem_insert, mem_singleton] at hm
       rcases hm with h | h | h
-      · exact absurd ((congrArg (fun x : Fin (3 * m) ↦ x.1 % 3) h.symm).trans ha₁') hr01
+      · exact absurd ((congrArg (fun x : Fin (3 * m) ↦ x.val % 3) h.symm).trans ha₁') hr01
       · exact h
       · exact absurd (ha₁'.symm.trans (h ▸ hb₂')) hr12
     have hb_eq : p₁.2 = p₂.2 := by
@@ -441,7 +443,7 @@ theorem degree_balancedTripartite3_three_mul (m : ℕ) (v : Fin (3 * m)) :
         hEq ▸ mem_insert_of_mem (mem_insert_of_mem (mem_singleton_self _))
       simp only [mem_insert, mem_singleton] at hm
       rcases hm with h | h | h
-      · exact absurd ((congrArg (fun x : Fin (3 * m) ↦ x.1 % 3) h.symm).trans hb₁') hr02
+      · exact absurd ((congrArg (fun x : Fin (3 * m) ↦ x.val % 3) h.symm).trans hb₁') hr02
       · exact absurd (hb₁'.symm.trans (h ▸ ha₂')) hr12.symm
       · exact h
     exact Prod.ext ha_eq hb_eq
@@ -456,10 +458,10 @@ theorem degree_balancedTripartite3_three_mul (m : ℕ) (v : Fin (3 * m)) :
     have hxv : x ≠ v := (mem_erase.mp (h_erase.symm ▸ mem_insert_self x {y})).1
     have hyv : y ≠ v :=
       (mem_erase.mp (h_erase.symm ▸ mem_insert_of_mem (mem_singleton_self y))).1
-    have hm_xv : x.1 % 3 ≠ v.1 % 3 := he_mod x hx_mem v hv_mem hxv
-    have hm_yv : y.1 % 3 ≠ v.1 % 3 := he_mod y hy_mem v hv_mem hyv
-    have hm_xy : x.1 % 3 ≠ y.1 % 3 := he_mod x hx_mem y hy_mem hxy
-    have hx_cases : x.1 % 3 = r₁ ∨ x.1 % 3 = r₂ := by omega
+    have hm_xv : x.val % 3 ≠ v.val % 3 := he_mod x hx_mem v hv_mem hxv
+    have hm_yv : y.val % 3 ≠ v.val % 3 := he_mod y hy_mem v hv_mem hyv
+    have hm_xy : x.val % 3 ≠ y.val % 3 := he_mod x hx_mem y hy_mem hxy
+    have hx_cases : x.val % 3 = r₁ ∨ x.val % 3 = r₂ := by omega
     have he_eq : ∀ a b : Fin (3 * m), a ∈ e → b ∈ e → a ≠ b → a ≠ v → b ≠ v →
         ({v, a, b} : Finset (Fin (3 * m))) = e := fun a b haE hbE hab hav hbv ↦ by
       refine eq_of_subset_of_card_le ?_ ?_
@@ -468,10 +470,10 @@ theorem degree_balancedTripartite3_three_mul (m : ℕ) (v : Fin (3 * m)) :
         rcases hz with rfl | rfl | rfl <;> assumption
       · rw [he_card, card_insert_of_notMem (by simp [hav.symm, hbv.symm]), card_pair hab]
     rcases hx_cases with hx1 | hx2
-    · have hy2 : y.1 % 3 = r₂ := by omega
+    · have hy2 : y.val % 3 = r₂ := by omega
       exact ⟨(x, y), mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _, hx1⟩,
         mem_filter.mpr ⟨mem_univ _, hy2⟩⟩, he_eq x y hx_mem hy_mem hxy hxv hyv⟩
-    · have hy1 : y.1 % 3 = r₁ := by omega
+    · have hy1 : y.val % 3 = r₁ := by omega
       exact ⟨(y, x), mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _, hy1⟩,
         mem_filter.mpr ⟨mem_univ _, hx2⟩⟩, he_eq y x hy_mem hx_mem hxy.symm hyv hxv⟩
 

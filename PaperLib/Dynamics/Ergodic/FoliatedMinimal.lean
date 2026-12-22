@@ -246,8 +246,9 @@ theorem exists_isPartitionMinimalSubset_of_isCompact_isClosed
         (fun h ↦ ⟨⟨s₂, hs₂⟩, h, Subset.rfl⟩)
     have hne_inter : (⋂ s : c, (s : Set M)).Nonempty :=
       IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-        (fun s : c ↦ (s : Set M)) hdir (fun s ↦ (hcS s.2).2.1)
-        (fun s ↦ hK.of_isClosed_subset (hcS s.2).2.2.1 (hcS s.2).1) (fun s ↦ (hcS s.2).2.2.1)
+        (fun s : c ↦ (s : Set M)) hdir (fun s ↦ (hcS s.property).2.1)
+        (fun s ↦ hK.of_isClosed_subset (hcS s.property).2.2.1 (hcS s.property).1) (fun s ↦
+            (hcS s.property).2.2.1)
     rcases hcne with ⟨s₀, hs₀⟩
     refine ⟨⋂ s ∈ c, s, ⟨(biInter_subset_of_mem hs₀).trans (hcS hs₀).1,
       by rwa [biInter_eq_iInter], isClosed_biInter fun s hs ↦ (hcS hs).2.2.1,
@@ -673,8 +674,8 @@ theorem exists_isKernelSemigroupErgodic_of_exists_invariant
             ≤ ‖∫ w, f w ∂(κ t x)‖ + ‖∫ w, f w ∂(κ t y)‖ := dist_le_norm_add_norm _ _
           _ ≤ ‖f‖ + ‖f‖ := add_le_add (hb x) (hb y)
           _ = 2 * ‖f‖ := (two_mul _).symm
-    exact isClosed_eq (ProbabilityMeasure.continuous_integral_boundedContinuousFunction Tf)
-      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f)
+    exact isClosed_eq (ProbabilityMeasure.continuous_integral Tf)
+      (ProbabilityMeasure.continuous_integral f)
   have hS_cpt : IsCompact S := by
     rw [hS_eq]; exact hSK_cpt.inter_right hS_closed_inv
   have hS_ne : S.Nonempty := ⟨μ₀, hμ₀_inv, hμ₀_K⟩

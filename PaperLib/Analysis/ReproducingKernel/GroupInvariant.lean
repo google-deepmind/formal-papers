@@ -84,6 +84,12 @@ Specifically:
   `PaperLib.Analysis.ReproducingKernel.isMinimalActionInvariant_span_circlePowMap`,
   `PaperLib.Analysis.ReproducingKernel.kerAt_diag_re_pos_span_circlePowMap`,
   `PaperLib.Analysis.ReproducingKernel.isMinimalActionInvariant_top_unit`.
+
+## References
+
+* Tyler Blom, Samuel A. Hokamp, Alejandro Jimenez, Jacob Laubacher, *Properties of reproducing
+  kernel Hilbert spaces of a group action*, arXiv:2504.10701 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

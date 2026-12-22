@@ -61,6 +61,11 @@ This module develops:
 * `Finset.sumExcess_pair_zero_one_int`,
   `Finset.diffExcess_singleton_left_and_sumExcess_singleton_left`,
   `Finset.sumExcess_lt_diffExcess_int`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Jin-Hui Fang, Csaba Sándor, *Additive completition of thin sets*, arXiv:2209.08509 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

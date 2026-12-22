@@ -48,6 +48,12 @@ nonzero (`Matrix.AllMinorsNeZero`) form an open, dense, Haar-probability-`1` sub
   `Matrix.isOpen_dense_haarProb_one_allMinorsNeZero`: explicit Cayley–Hilbert witness with all
   minors nonzero and genericity (openness, density, and Haar probability `1`) of
   `Matrix.AllMinorsNeZero` on `Matrix.unitaryGroup (Fin d) ℂ`.
+
+## References
+
+* Christopher Langrenez, Stephan De Bièvre, David R. M. Arvidsson-Shukur, *Convex roofs
+  witnessing Kirkwood-Dirac nonpositivity*, arXiv:2407.04558 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -239,63 +245,6 @@ private lemma continuous_mvPolynomial_eval {σ : Type*} (P : MvPolynomial σ ℝ
   | add _ _ hp hq => simp only [map_add]; exact hp.add hq
   | mul_X _ i hp => simp only [map_mul, MvPolynomial.eval_X]; exact hp.mul (continuous_apply i)
 
-private lemma inverse_cayley_hermitian {n : Type*} [Fintype n] [DecidableEq n]
-    {W : Matrix n n ℂ} (hW : W ∈ unitaryGroup n ℂ) (hdet : IsUnit (1 + W).det) :
-    let A : Matrix n n ℂ := I • ((1 - W) * (1 + W)⁻¹)
-    A.IsHermitian ∧ cayley A = W := by
-  intro A
-  have hW_mul : W * star W = 1 := Matrix.mem_unitaryGroup_iff.mp hW
-  have hW_star_mul : star W * W = 1 := Matrix.mem_unitaryGroup_iff'.mp hW
-  have h1W_inv_mul : (1 + W)⁻¹ * (1 + W) = 1 := Matrix.nonsing_inv_mul _ hdet
-  have h1W_mul_inv : (1 + W) * (1 + W)⁻¹ = 1 := Matrix.mul_nonsing_inv _ hdet
-  have hcomm_prod : (1 + W) * (1 - W) = (1 - W) * (1 + W) := by
-    simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_add, Matrix.add_mul,
-      Matrix.one_mul, Matrix.mul_one]; abel
-  have hcomm_inv : (1 + W)⁻¹ * (1 - W) = (1 - W) * (1 + W)⁻¹ := by
-    calc (1 + W)⁻¹ * (1 - W)
-        = (1 + W)⁻¹ * (((1 - W) * (1 + W)) * (1 + W)⁻¹) := by
-            rw [Matrix.mul_assoc, h1W_mul_inv, Matrix.mul_one]
-      _ = ((1 + W)⁻¹ * (1 + W)) * ((1 - W) * (1 + W)⁻¹) := by
-            rw [← hcomm_prod]; simp only [Matrix.mul_assoc]
-      _ = (1 - W) * (1 + W)⁻¹ := by rw [h1W_inv_mul, Matrix.one_mul]
-  have hA_herm : A.IsHermitian := by
-    rw [Matrix.IsHermitian]
-    have hstar_1W : star (1 + W) = star W * (1 + W) := by
-      rw [star_add, star_one, Matrix.mul_add, Matrix.mul_one, hW_star_mul, add_comm]
-    have hstar_1W_inv : star (1 + W)⁻¹ = (1 + W)⁻¹ * W := by
-      have hprod : star (1 + W) * ((1 + W)⁻¹ * W) = 1 := by
-        rw [hstar_1W, Matrix.mul_assoc, ← Matrix.mul_assoc (1 + W) (1 + W)⁻¹ W,
-          h1W_mul_inv, Matrix.one_mul, hW_star_mul]
-      rw [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_nonsing_inv,
-        ← Matrix.star_eq_conjTranspose]
-      exact Matrix.inv_eq_right_inv hprod
-    have hstar_sub : star (1 - W) = -(star W * (1 - W)) := by
-      rw [star_sub, star_one, Matrix.mul_sub, Matrix.mul_one, hW_star_mul]; abel
-    calc Aᴴ = (-I) • (star (1 + W)⁻¹ * star (1 - W)) := by
-            change star (I • ((1 - W) * (1 + W)⁻¹)) = _
-            rw [star_smul, star_mul, RCLike.star_def, conj_I]
-      _ = I • ((1 + W)⁻¹ * (1 - W)) := by
-          rw [hstar_1W_inv, hstar_sub, Matrix.mul_neg, smul_neg, neg_smul, neg_neg,
-            Matrix.mul_assoc, ← Matrix.mul_assoc W (star W) (1 - W), hW_mul, Matrix.one_mul]
-      _ = I • ((1 - W) * (1 + W)⁻¹) := by rw [hcomm_inv]
-  refine ⟨hA_herm, ?_⟩
-  have hIA : I • A = (W - 1) * (1 + W)⁻¹ := by
-    simp only [A, smul_smul, I_mul_I, neg_one_smul, ← Matrix.neg_mul]; congr 1; abel
-  have h1_add : 1 + I • A = ((2 : ℂ) • W) * (1 + W)⁻¹ := by
-    calc 1 + I • A = ((1 + W) + (W - 1)) * (1 + W)⁻¹ := by
-            rw [Matrix.add_mul, h1W_mul_inv, hIA]
-      _ = ((2 : ℂ) • W) * (1 + W)⁻¹ := by congr 1; ext i j; simp; ring
-  have h1_sub : 1 - I • A = ((2 : ℂ) • (1 : Matrix n n ℂ)) * (1 + W)⁻¹ := by
-    calc 1 - I • A = ((1 + W) - (W - 1)) * (1 + W)⁻¹ := by
-            rw [Matrix.sub_mul, h1W_mul_inv, hIA]
-      _ = ((2 : ℂ) • (1 : Matrix n n ℂ)) * (1 + W)⁻¹ := by congr 1; ext i j; simp; ring
-  have h1_sub_inv : (1 - I • A)⁻¹ = (2 : ℂ)⁻¹ • (1 + W) := Matrix.inv_eq_right_inv (by
-    rw [h1_sub, Matrix.mul_smul, Matrix.mul_assoc, h1W_inv_mul, Matrix.mul_one, smul_smul]
-    norm_num)
-  rw [cayley_def, h1_add, h1_sub_inv, Matrix.mul_smul, Matrix.mul_assoc, h1W_inv_mul,
-    Matrix.mul_one, smul_smul]
-  norm_num
-
 private def cayleyAsubPoly (n : Type*) [DecidableEq n] [LinearOrder n] :
     Matrix n n (MvPolynomial (n × n) ℂ) :=
   1 - (MvPolynomial.C I : MvPolynomial (n × n) ℂ) • hermMvPoly n
@@ -421,18 +370,20 @@ private lemma eval_cayleyClearDenomPoly {n : Type*} [Fintype n] [DecidableEq n] 
 
 private lemma exists_theta_unitary_cayley {n : Type*} [Fintype n] [DecidableEq n]
     (P : MvPolynomial (n × n × Bool) ℝ) (V U₀ : unitaryGroup n ℂ)
-    (hU₀ : MvPolynomial.eval (realCoord U₀.1) P ≠ 0) :
-    ∃ A : Matrix n n ℂ, A.IsHermitian ∧ MvPolynomial.eval (realCoord (V.1 * cayley A)) P ≠ 0 := by
+    (hU₀ : MvPolynomial.eval (realCoord U₀.val) P ≠ 0) :
+    ∃ A : Matrix n n ℂ, A.IsHermitian ∧
+      MvPolynomial.eval (realCoord (V.val * cayley A)) P ≠ 0 := by
   let f : Polynomial ℂ :=
-    (V.1.map Polynomial.C + (Polynomial.X : Polynomial ℂ) • U₀.1.map Polynomial.C).det
-  have hf_eval (z : ℂ) : f.eval z = (V.1 + z • U₀.1).det := by
+    (V.val.map Polynomial.C + (Polynomial.X : Polynomial ℂ) • U₀.val.map Polynomial.C).det
+  have hf_eval (z : ℂ) : f.eval z = (V.val + z • U₀.val).det := by
     have hev := (Polynomial.evalRingHom z).map_det
-      (V.1.map Polynomial.C + (Polynomial.X : Polynomial ℂ) • U₀.1.map Polynomial.C)
+      (V.val.map Polynomial.C + (Polynomial.X : Polynomial ℂ) • U₀.val.map Polynomial.C)
     change f.eval z = _ at hev
     rw [hev]; congr 1; ext i j; simp; ring
   have hf_ne : f ≠ 0 := fun h0 ↦
-    det_ne_zero_of_mem_unitaryGroup V.2 (by simpa [hf_eval] using congrArg (Polynomial.eval 0) h0)
-  let g : ℝ → ℝ := fun θ ↦ MvPolynomial.eval (realCoord (exp (I * (θ : ℂ)) • U₀.1)) P
+    det_ne_zero_of_mem_unitaryGroup V.property
+      (by simpa [hf_eval] using congrArg (Polynomial.eval 0) h0)
+  let g : ℝ → ℝ := fun θ ↦ MvPolynomial.eval (realCoord (exp (I * (θ : ℂ)) • U₀.val)) P
   have hg_cont : Continuous g := (continuous_mvPolynomial_eval P).comp (continuous_realCoord.comp
     ((Complex.continuous_exp.comp (continuous_const.mul Complex.continuous_ofReal)).smul
       continuous_const))
@@ -448,8 +399,9 @@ private lemma exists_theta_unitary_cayley {n : Type*} [Fintype n] [DecidableEq n
       have hε_pi : ε ≤ Real.pi := (min_le_right _ _).trans (by linarith [Real.two_le_pi])
       exact Real.strictAntiOn_cos.injOn ⟨hθ₁.1.le, hθ₁.2.le.trans hε_pi⟩
         ⟨hθ₂.1.le, hθ₂.2.le.trans hε_pi⟩ hcos
-    let g_exp : Set.Ioo (0 : ℝ) ε → ℂ := fun θ ↦ exp (I * (θ.1 : ℂ))
-    have hg_inj : Function.Injective g_exp := fun θ₁ θ₂ hEq ↦ Subtype.ext (hinj θ₁.2 θ₂.2 hEq)
+    let g_exp : Set.Ioo (0 : ℝ) ε → ℂ := fun θ ↦ exp (I * (θ.val : ℂ))
+    have hg_inj : Function.Injective g_exp := fun θ₁ θ₂ hEq ↦
+      Subtype.ext (hinj θ₁.property θ₂.property hEq)
     have hset_eq : {θ ∈ Set.Ioo (0 : ℝ) ε | f.eval (exp (I * (θ : ℂ))) = 0} =
         Subtype.val '' (g_exp ⁻¹' {z | f.IsRoot z}) := by
       ext θ
@@ -471,42 +423,44 @@ private lemma exists_theta_unitary_cayley {n : Type*} [Fintype n] [DecidableEq n
       exact hθ_mem.2.trans_le (min_le_left _ _))
     rw [Real.dist_eq] at hlt
     intro h0; rw [h0, zero_sub, abs_neg] at hlt; exact lt_irrefl _ hlt
-  have hV_star : star V.1 * V.1 = 1 := Matrix.mem_unitaryGroup_iff'.mp V.2
-  have hV_mul_star : V.1 * star V.1 = 1 := Matrix.mem_unitaryGroup_iff.mp V.2
-  let W : Matrix n n ℂ := star V.1 * (z • U₀.1)
+  have hV_star : star V.val * V.val = 1 := Matrix.mem_unitaryGroup_iff'.mp V.property
+  have hV_mul_star : V.val * star V.val = 1 := Matrix.mem_unitaryGroup_iff.mp V.property
+  let W : Matrix n n ℂ := star V.val * (z • U₀.val)
   have hW_mem : W ∈ unitaryGroup n ℂ := by
     rw [Matrix.mem_unitaryGroup_iff']
     calc star W * W
-        = star (z • U₀.1) * ((V.1 * star V.1) * (z • U₀.1)) := by
+        = star (z • U₀.val) * ((V.val * star V.val) * (z • U₀.val)) := by
             simp only [W, star_mul, star_star, Matrix.mul_assoc]
-      _ = (star z * z) • (star U₀.1 * U₀.1) := by
+      _ = (star z * z) • (star U₀.val * U₀.val) := by
             rw [hV_mul_star, Matrix.one_mul, star_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-      _ = 1 := by rw [hz_mul, one_smul, Matrix.mem_unitaryGroup_iff'.mp U₀.2]
+      _ = 1 := by rw [hz_mul, one_smul, Matrix.mem_unitaryGroup_iff'.mp U₀.property]
   have h1W_det : IsUnit (1 + W).det := by
-    have hV_star_det : (star V.1).det ≠ 0 := by
+    have hV_star_det : (star V.val).det ≠ 0 := by
       rw [Matrix.star_eq_conjTranspose, Matrix.det_conjTranspose]
-      exact star_ne_zero.mpr (det_ne_zero_of_mem_unitaryGroup V.2)
-    rw [show 1 + W = star V.1 * (V.1 + z • U₀.1) by rw [Matrix.mul_add, hV_star], Matrix.det_mul]
+      exact star_ne_zero.mpr (det_ne_zero_of_mem_unitaryGroup V.property)
+    rw [show 1 + W = star V.val * (V.val + z • U₀.val) by rw [Matrix.mul_add, hV_star],
+      Matrix.det_mul]
     exact (isUnit_iff_ne_zero.mpr hV_star_det).mul
       (isUnit_iff_ne_zero.mpr fun h0 ↦ hθ_root ⟨hθ_mem, (hf_eval z).symm ▸ h0⟩)
-  obtain ⟨hA_herm, hA_cay⟩ := inverse_cayley_hermitian hW_mem h1W_det
-  refine ⟨I • ((1 - W) * (1 + W)⁻¹), hA_herm, ?_⟩
-  rw [hA_cay, show V.1 * W = z • U₀.1 by rw [← Matrix.mul_assoc, hV_mul_star, Matrix.one_mul]]
+  refine ⟨inverseCayley W, isHermitian_inverseCayley hW_mem, ?_⟩
+  rw [cayley_inverseCayley h1W_det,
+    show V.val * W = z • U₀.val by rw [← Matrix.mul_assoc, hV_mul_star, Matrix.one_mul]]
   exact hgθ
 
 private lemma clearDenomCayleyPoly_exists {n : Type*} [Fintype n] [DecidableEq n] [LinearOrder n]
     (P : MvPolynomial (n × n × Bool) ℝ) (V U₀ : unitaryGroup n ℂ)
-    (hU₀ : MvPolynomial.eval (realCoord U₀.1) P ≠ 0) :
+    (hU₀ : MvPolynomial.eval (realCoord U₀.val) P ≠ 0) :
     ∃ Q : MvPolynomial (n × n) ℝ, Q ≠ 0 ∧
       ∀ x : n × n → ℝ,
         (MvPolynomial.eval x Q = 0 ↔
-          MvPolynomial.eval (realCoord (V.1 * cayley (hermRealEquiv.symm x).toMatrix)) P = 0) := by
-  refine ⟨cayleyClearDenomPoly V.1 P, ?_, fun x ↦ ?_⟩
+          MvPolynomial.eval
+            (realCoord (V.val * cayley (hermRealEquiv.symm x).toMatrix)) P = 0) := by
+  refine ⟨cayleyClearDenomPoly V.val P, ?_, fun x ↦ ?_⟩
   · obtain ⟨A, hA_herm, hA_ne⟩ := exists_theta_unitary_cayley P V U₀ hU₀
     let x := hermRealEquiv (HermFrobenius.ofIsHermitian A hA_herm)
     have hx_eq : (hermRealEquiv.symm x).toMatrix = A := by simp [x]
     intro hQ0
-    have hQ_ev0 : MvPolynomial.eval x (cayleyClearDenomPoly V.1 P) = 0 := by rw [hQ0, map_zero]
+    have hQ_ev0 : MvPolynomial.eval x (cayleyClearDenomPoly V.val P) = 0 := by rw [hQ0, map_zero]
     rw [eval_cayleyClearDenomPoly, mul_eq_zero, pow_eq_zero_iff', hx_eq] at hQ_ev0
     rcases hQ_ev0 with ⟨hden0, _⟩ | hP0
     · exact (cayleyDenPoly_pos x).ne' hden0
@@ -533,7 +487,7 @@ theorem haarProb_eval_eq_zero_of_exists_ne_zero {n : Type*} [Fintype n] [Decidab
     (P : MvPolynomial (n × n × Bool) ℝ)
     (hP : ∃ U₀ ∈ unitaryGroup n ℂ, MvPolynomial.eval (realCoord U₀) P ≠ 0) :
     TauCeti.haarProb (unitaryGroup n ℂ)
-      {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P = 0} = 0 := by
+      {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P = 0} = 0 := by
   classical
   obtain ⟨U₀_mat, hU₀_mem, hU₀_ne⟩ := hP
   let U₀ : unitaryGroup n ℂ := ⟨U₀_mat, hU₀_mem⟩
@@ -548,12 +502,12 @@ theorem haarProb_eval_eq_zero_of_exists_ne_zero {n : Type*} [Fintype n] [Decidab
     ⟨cayley (@hermRealEquiv n hlin |>.symm x).toMatrix,
       (@hermRealEquiv n hlin |>.symm x).isHermitian_toMatrix.cayley_mem_unitaryGroup⟩
   have hφ_cont : Continuous φ := Continuous.subtype_mk
-    ((continuous_subtype_val.comp continuous_cayley_herm).comp
+    ((continuous_subtypeVal.comp continuous_cayley_herm).comp
       (LinearMap.continuous_of_finiteDimensional (@hermRealEquiv n hlin).symm.toLinearMap)) _
   let S : Set (unitaryGroup n ℂ) :=
-    {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P = 0}
+    {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P = 0}
   have hS_closed : IsClosed S := isClosed_singleton.preimage
-    ((continuous_mvPolynomial_eval P).comp (continuous_realCoord.comp continuous_subtype_val))
+    ((continuous_mvPolynomial_eval P).comp (continuous_realCoord.comp continuous_subtypeVal))
   let E : Set (unitaryGroup n ℂ × (n × n → ℝ)) := {p | p.1 * φ p.2 ∈ S}
   have hE_meas : MeasurableSet E :=
     hS_closed.measurableSet.preimage (continuous_fst.mul (hφ_cont.comp continuous_snd)).measurable
@@ -581,20 +535,20 @@ and has `TauCeti.haarProb` measure `1`. -/
 theorem isOpen_dense_haarProb_one_eval_ne_zero {n : Type*} [Fintype n] [DecidableEq n]
     (P : MvPolynomial (n × n × Bool) ℝ)
     (hP : ∃ U₀ ∈ unitaryGroup n ℂ, MvPolynomial.eval (realCoord U₀) P ≠ 0) :
-    IsOpen {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P ≠ 0} ∧
-      Dense {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P ≠ 0} ∧
+    IsOpen {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P ≠ 0} ∧
+      Dense {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P ≠ 0} ∧
       TauCeti.haarProb (unitaryGroup n ℂ)
-        {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P ≠ 0} = 1 := by
+        {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P ≠ 0} = 1 := by
   let S : Set (unitaryGroup n ℂ) :=
-    {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P = 0}
+    {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P = 0}
   have hS_closed : IsClosed S := isClosed_singleton.preimage
-    ((continuous_mvPolynomial_eval P).comp (continuous_realCoord.comp continuous_subtype_val))
+    ((continuous_mvPolynomial_eval P).comp (continuous_realCoord.comp continuous_subtypeVal))
   have hμ0 : TauCeti.haarProb (unitaryGroup n ℂ) S = 0 :=
     haarProb_eval_eq_zero_of_exists_ne_zero P hP
   exact ⟨hS_closed.isOpen_compl, dense_of_haarProb_compl_eq_zero (by
-      rw [show {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P ≠ 0} = Sᶜ from rfl,
+      rw [show {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P ≠ 0} = Sᶜ from rfl,
         compl_compl]; exact hμ0),
-    by rw [show {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.1) P ≠ 0} = Sᶜ from rfl,
+    by rw [show {U : unitaryGroup n ℂ | MvPolynomial.eval (realCoord U.val) P ≠ 0} = Sᶜ from rfl,
       measure_compl hS_closed.measurableSet (measure_ne_top _ _), hμ0, measure_univ, tsub_zero]⟩
 
 end CayleyFubini
@@ -889,8 +843,8 @@ private lemma hilbertCayley_perm_bij {k m : ℕ} (p : Fin k → Prop) [Decidable
     rw [Equiv.Perm.extendDomain_apply_not_subtype _ _ (fun hna ↦ hna ha)]
   refine ⟨hemb_fix, fun τ₁ τ₂ hEq ↦ ?_, fun σ hσ ↦ ?_⟩
   · ext i
-    have h1 := congrArg (fun σ : Equiv.Perm (Fin k) ↦ (σ₀⁻¹ * σ) (α_A i).1) hEq
-    have h2 : (τ₁.extendDomain α_A) (α_A i).1 = (τ₂.extendDomain α_A) (α_A i).1 := by
+    have h1 := congrArg (fun σ : Equiv.Perm (Fin k) ↦ (σ₀⁻¹ * σ) (α_A i).val) hEq
+    have h2 : (τ₁.extendDomain α_A) (α_A i).val = (τ₂.extendDomain α_A) (α_A i).val := by
       simpa [emb, ← mul_assoc] using h1
     rw [Equiv.Perm.extendDomain_apply_image, Equiv.Perm.extendDomain_apply_image] at h2
     exact congrArg Fin.val (α_A.injective (Subtype.ext h2))
@@ -899,9 +853,9 @@ private lemma hilbertCayley_perm_bij {k m : ℕ} (p : Fin k → Prop) [Decidable
       change σ₀.symm (σ a) = a; rw [hσ a ha, σ₀.symm_apply_apply]
     have hπ_not_p {a : Fin k} (ha : ¬ p a) : ¬ p (π a) := fun hp_π ↦
       ha ((π.injective (hπ_fix hp_π)) ▸ hp_π)
-    let f : Fin m → Fin m := fun i ↦ α_A.symm ⟨π (α_A i).1, hπ_not_p (α_A i).2⟩
+    let f : Fin m → Fin m := fun i ↦ α_A.symm ⟨π (α_A i).val, hπ_not_p (α_A i).property⟩
     have hf_inj : Function.Injective f := fun i₁ i₂ hEq ↦ by
-      have h1 := congrArg (fun j ↦ (α_A j).1) hEq
+      have h1 := congrArg (fun j ↦ (α_A j).val) hEq
       simp only [f, Equiv.apply_symm_apply] at h1
       exact α_A.injective (Subtype.ext (π.injective h1))
     let τ : Equiv.Perm (Fin m) :=
@@ -911,11 +865,11 @@ private lemma hilbertCayley_perm_bij {k m : ℕ} (p : Fin k → Prop) [Decidable
     by_cases ha : p a
     · rw [hemb_fix τ a ha, hσ a ha]
     · let i := α_A.symm ⟨a, ha⟩
-      have hi : (α_A i).1 = a := congrArg Subtype.val (α_A.apply_symm_apply ⟨a, ha⟩)
+      have hi : (α_A i).val = a := congrArg Subtype.val (α_A.apply_symm_apply ⟨a, ha⟩)
       have hcalc : emb τ a = σ a := calc
-        emb τ a = σ₀ ((τ.extendDomain α_A) (α_A i).1) := by rw [hi]; rfl
-        _ = σ₀ (α_A (τ i)).1 := by rw [Equiv.Perm.extendDomain_apply_image]
-        _ = σ₀ (π (α_A i).1) := by simp [τ, f]
+        emb τ a = σ₀ ((τ.extendDomain α_A) (α_A i).val) := by rw [hi]; rfl
+        _ = σ₀ (α_A (τ i)).val := by rw [Equiv.Perm.extendDomain_apply_image]
+        _ = σ₀ (π (α_A i).val) := by simp [τ, f]
         _ = σ a := by simp [π, hi]
       exact congrArg Fin.val hcalc
 
@@ -929,7 +883,8 @@ private lemma det_submatrix_hilbertMatrix_ne_zero {d m : ℕ} {u v : Fin m → F
       hilbertMatrix_apply, x, y]; push_cast; ring_nf]
   exact det_cauchyMatrix_ne_zero
     (fun i j ↦ by
-      rw [show x i + y j = (((u i).1 + (v j).1 + 1 : ℕ) : ℂ) by simp only [x, y]; push_cast; ring]
+      rw [show x i + y j = (((u i).val + (v j).val + 1 : ℕ) : ℂ) by
+        simp only [x, y]; push_cast; ring]
       exact Nat.cast_ne_zero.mpr (Nat.succ_ne_zero _))
     (fun i₁ i₂ h ↦ hu (Fin.ext (Nat.cast_injective (add_right_cancel h))))
     (fun j₁ j₂ h ↦ hv (Fin.ext (Nat.cast_injective h)))
@@ -969,9 +924,9 @@ private lemma det_submatrix_hilbertCayleyPoly_ne_zero {d k : ℕ} (r c : Fin k �
   let β_B : Fin m ≃ {b : Fin k // ¬ q b} :=
     (Fintype.equivFinOfCardEq
       (by rw [Fintype.card_subtype (fun b ↦ ¬ q b)]; convert hAB_card.symm)).symm
-  have h_ex_c (a : {a : Fin k // p a}) : ∃ b : {b : Fin k // q b}, c b.1 = r a.1 := by
-    obtain ⟨b, -, hb⟩ := Finset.mem_image.mp a.2
-    exact ⟨⟨b, Finset.mem_image.mpr ⟨a.1, Finset.mem_univ a.1, hb.symm⟩⟩, hb⟩
+  have h_ex_c (a : {a : Fin k // p a}) : ∃ b : {b : Fin k // q b}, c b.val = r a.val := by
+    obtain ⟨b, -, hb⟩ := Finset.mem_image.mp a.property
+    exact ⟨⟨b, Finset.mem_image.mpr ⟨a.val, Finset.mem_univ a.val, hb.symm⟩⟩, hb⟩
   let φ₀ : {a : Fin k // p a} ≃ {b : Fin k // q b} :=
     Equiv.ofBijective (fun a ↦ (h_ex_c a).choose) (by
       refine (Fintype.bijective_iff_injective_and_card _).mpr ⟨fun a₁ a₂ ha ↦ ?_,
@@ -988,7 +943,7 @@ private lemma det_submatrix_hilbertCayleyPoly_ne_zero {d k : ℕ} (r c : Fin k �
     simp only [σ₀, Equiv.trans_apply, h1, Equiv.sumCongr_apply, Sum.map_inl,
       Equiv.sumCompl_apply_inl]
     exact (h_ex_c ⟨a, ha⟩).choose_spec
-  have hσ₀_not_p {a : Fin k} (ha : ¬ p a) : σ₀ a = (β_B (α_A.symm ⟨a, ha⟩)).1 := by
+  have hσ₀_not_p {a : Fin k} (ha : ¬ p a) : σ₀ a = (β_B (α_A.symm ⟨a, ha⟩)).val := by
     have h1 : (Equiv.sumCompl p).symm a = Sum.inr ⟨a, ha⟩ :=
       (Equiv.sumCompl p).symm_apply_eq.mpr (by simp)
     simp [σ₀, h1]
@@ -1000,12 +955,13 @@ private lemma det_submatrix_hilbertCayleyPoly_ne_zero {d k : ℕ} (r c : Fin k �
   obtain ⟨hemb_fix, hemb_inj, hemb_surj⟩ := hilbertCayley_perm_bij p α_A σ₀
   have hemb_mem (τ : Equiv.Perm (Fin m)) : emb τ ∈ T_perm :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, hemb_fix τ⟩
-  have hemb_apply (τ : Equiv.Perm (Fin m)) (i : Fin m) : emb τ (α_A i).1 = (β_B (τ i)).1 := by
-    change σ₀ ((τ.extendDomain α_A) (α_A i).1) = _
-    rw [Equiv.Perm.extendDomain_apply_image, hσ₀_not_p (α_A (τ i)).2, α_A.symm_apply_apply]
+  have hemb_apply (τ : Equiv.Perm (Fin m)) (i : Fin m) :
+      emb τ (α_A i).val = (β_B (τ i)).val := by
+    change σ₀ ((τ.extendDomain α_A) (α_A i).val) = _
+    rw [Equiv.Perm.extendDomain_apply_image, hσ₀_not_p (α_A (τ i)).property, α_A.symm_apply_apply]
   have hdet_coeff : ((hilbertCayleyPoly d).submatrix r c).det.coeff m =
       (σ₀.sign : ℂ) * (2 * I) ^ m *
-        (H.submatrix (fun i : Fin m ↦ r (α_A i).1) (fun j : Fin m ↦ c (β_B j).1)).det := by
+        (H.submatrix (fun i : Fin m ↦ r (α_A i).val) (fun j : Fin m ↦ c (β_B j).val)).det := by
     rw [← Matrix.det_transpose ((hilbertCayleyPoly d).submatrix r c), Matrix.det_apply,
       coeff_finset_sum]
     simp_rw [Matrix.transpose_apply, Matrix.submatrix_apply, Units.smul_def]
@@ -1020,24 +976,24 @@ private lemma det_submatrix_hilbertCayleyPoly_ne_zero {d k : ℕ} (r c : Fin k �
             obtain ⟨τ, rfl⟩ := hemb_surj σ (Finset.mem_filter.mp hσ).2
             exact ⟨τ, Finset.mem_univ _, rfl⟩
       _ = ∑ τ : Equiv.Perm (Fin m), (σ₀.sign : ℂ) * (2 * I) ^ m *
-            ((τ.sign : ℂ) * ∏ i : Fin m, H (r (α_A i).1) (c (β_B (τ i)).1)) := by
+            ((τ.sign : ℂ) * ∏ i : Fin m, H (r (α_A i).val) (c (β_B (τ i)).val)) := by
             refine Finset.sum_congr rfl fun τ _ ↦ ?_
             have hsign : (Equiv.Perm.sign (emb τ) : ℂ) = (σ₀.sign : ℂ) * (τ.sign : ℂ) := by
               simp [emb, Equiv.Perm.sign_mul, Equiv.Perm.sign_extendDomain]
             have hprod : ∏ a ∈ A_idx, H (r a) (c (emb τ a)) =
-                ∏ i : Fin m, H (r (α_A i).1) (c (β_B (τ i)).1) := by
+                ∏ i : Fin m, H (r (α_A i).val) (c (β_B (τ i)).val) := by
               symm
-              refine Finset.prod_bij (fun i _ ↦ (α_A i).1)
-                (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (α_A i).2⟩)
+              refine Finset.prod_bij (fun i _ ↦ (α_A i).val)
+                (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, (α_A i).property⟩)
                 (fun _ _ _ _ h ↦ α_A.injective (Subtype.ext h))
                 (fun a ha ↦ ⟨α_A.symm ⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _,
                   by simp⟩)
                 (fun i _ ↦ by rw [hemb_apply])
             rw [hsign, hprod]; ring
       _ = (σ₀.sign : ℂ) * (2 * I) ^ m *
-            (H.submatrix (fun i : Fin m ↦ r (α_A i).1) (fun j : Fin m ↦ c (β_B j).1)).det := by
+            (H.submatrix (fun i : Fin m ↦ r (α_A i).val) (fun j : Fin m ↦ c (β_B j).val)).det := by
             rw [← Finset.mul_sum, ← Matrix.det_transpose
-              (H.submatrix (fun i : Fin m ↦ r (α_A i).1) (fun j : Fin m ↦ c (β_B j).1)),
+              (H.submatrix (fun i : Fin m ↦ r (α_A i).val) (fun j : Fin m ↦ c (β_B j).val)),
               Matrix.det_apply']; rfl
   have hdet_sub_ne := det_submatrix_hilbertMatrix_ne_zero
     (fun i₁ i₂ h ↦ α_A.injective (Subtype.ext (r.injective h)))
@@ -1057,7 +1013,7 @@ theorem exists_allMinorsNeZero_cayley_hilbertMatrix (d : ℕ) :
       (cayley ((t₀ : ℂ) • (hilbertMatrix ℝ d).map Complex.ofReal)).AllMinorsNeZero := by
   classical
   let F : Polynomial ℂ :=
-    ∏ k : Fin (d + 1), ∏ r : Fin k.1 ↪ Fin d, ∏ c : Fin k.1 ↪ Fin d,
+    ∏ k : Fin (d + 1), ∏ r : Fin k.val ↪ Fin d, ∏ c : Fin k.val ↪ Fin d,
       ((hilbertCayleyPoly d).submatrix r c).det
   have hF_ne : F ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Finset.prod_ne_zero_iff.mpr fun _ _ ↦
@@ -1072,10 +1028,10 @@ theorem exists_allMinorsNeZero_cayley_hilbertMatrix (d : ℕ) :
     ⟨k, Nat.lt_succ_of_le (by simpa using Fintype.card_le_of_injective r r.injective)⟩
   have hdet_eval : ((hilbertCayleyPoly d).submatrix r c).det.eval (t₀ : ℂ) ≠ 0 := by
     have h1 : ((hilbertCayleyPoly d).submatrix r c).det ∣
-        ∏ c' : Fin k'.1 ↪ Fin d, ((hilbertCayleyPoly d).submatrix r c').det :=
+        ∏ c' : Fin k'.val ↪ Fin d, ((hilbertCayleyPoly d).submatrix r c').det :=
       Finset.dvd_prod_of_mem _ (Finset.mem_univ c)
-    have h2 : (∏ c' : Fin k'.1 ↪ Fin d, ((hilbertCayleyPoly d).submatrix r c').det) ∣
-        ∏ r' : Fin k'.1 ↪ Fin d, ∏ c' : Fin k'.1 ↪ Fin d,
+    have h2 : (∏ c' : Fin k'.val ↪ Fin d, ((hilbertCayleyPoly d).submatrix r c').det) ∣
+        ∏ r' : Fin k'.val ↪ Fin d, ∏ c' : Fin k'.val ↪ Fin d,
           ((hilbertCayleyPoly d).submatrix r' c').det :=
       Finset.dvd_prod_of_mem _ (Finset.mem_univ r)
     exact fun h0 ↦ hF_eval (Polynomial.eval_eq_zero_of_dvd_of_eval_eq_zero
@@ -1113,10 +1069,10 @@ theorem exists_allMinorsNeZero_cayley_hilbertMatrix (d : ℕ) :
 `d × d` unitary matrices with all square minors nonzero is open, dense, and has `TauCeti.haarProb`
 measure `1`. -/
 theorem isOpen_dense_haarProb_one_allMinorsNeZero (d : ℕ) :
-    IsOpen {U : unitaryGroup (Fin d) ℂ | U.1.AllMinorsNeZero} ∧
-      Dense {U : unitaryGroup (Fin d) ℂ | U.1.AllMinorsNeZero} ∧
+    IsOpen {U : unitaryGroup (Fin d) ℂ | U.val.AllMinorsNeZero} ∧
+      Dense {U : unitaryGroup (Fin d) ℂ | U.val.AllMinorsNeZero} ∧
       TauCeti.haarProb (unitaryGroup (Fin d) ℂ)
-        {U : unitaryGroup (Fin d) ℂ | U.1.AllMinorsNeZero} = 1 := by
+        {U : unitaryGroup (Fin d) ℂ | U.val.AllMinorsNeZero} = 1 := by
   classical
   obtain ⟨t₀, hU₀_mem, hU₀_all⟩ := exists_allMinorsNeZero_cayley_hilbertMatrix d
   let U₀ : Matrix (Fin d) (Fin d) ℂ := cayley ((t₀ : ℂ) • (hilbertMatrix ℝ d).map Complex.ofReal)
@@ -1139,29 +1095,29 @@ theorem isOpen_dense_haarProb_one_allMinorsNeZero (d : ℕ) :
         Complex.normSq_apply]; ring
     rw [hval, ne_eq, Complex.normSq_eq_zero]
   let S_minor (k : ℕ) (r c : Fin k ↪ Fin d) : Set (unitaryGroup (Fin d) ℂ) :=
-    {U : unitaryGroup (Fin d) ℂ | MvPolynomial.eval (realCoord U.1) (polyMinor k r c) ≠ 0}
-  have h_inter : {U : unitaryGroup (Fin d) ℂ | U.1.AllMinorsNeZero} =
-      ⋂ (k : Fin (d + 1)) (r : Fin k.1 ↪ Fin d) (c : Fin k.1 ↪ Fin d), S_minor k.1 r c := by
+    {U : unitaryGroup (Fin d) ℂ | MvPolynomial.eval (realCoord U.val) (polyMinor k r c) ≠ 0}
+  have h_inter : {U : unitaryGroup (Fin d) ℂ | U.val.AllMinorsNeZero} =
+      ⋂ (k : Fin (d + 1)) (r : Fin k.val ↪ Fin d) (c : Fin k.val ↪ Fin d), S_minor k.val r c := by
     ext U; simp only [Set.mem_ofPred_eq, Set.mem_iInter, S_minor, hpoly_iff, allMinorsNeZero_iff]
-    exact ⟨fun h k r c ↦ h k.1 r c, fun h k r c ↦ h
+    exact ⟨fun h k r c ↦ h k.val r c, fun h k r c ↦ h
       ⟨k, Nat.lt_succ_of_le (by simpa using Fintype.card_le_of_injective r r.injective)⟩ r c⟩
-  have h_minor_prop (k : Fin (d + 1)) (r c : Fin k.1 ↪ Fin d) :
-      IsOpen (S_minor k.1 r c) ∧
-        TauCeti.haarProb (unitaryGroup (Fin d) ℂ) (S_minor k.1 r c)ᶜ = 0 := by
-    obtain ⟨hopen, _, hprob⟩ := isOpen_dense_haarProb_one_eval_ne_zero (polyMinor k.1 r c)
-      ⟨U₀, hU₀_mem, (hpoly_iff U₀ k.1 r c).mpr (hU₀_all.submatrix_det_ne_zero r c)⟩
+  have h_minor_prop (k : Fin (d + 1)) (r c : Fin k.val ↪ Fin d) :
+      IsOpen (S_minor k.val r c) ∧
+        TauCeti.haarProb (unitaryGroup (Fin d) ℂ) (S_minor k.val r c)ᶜ = 0 := by
+    obtain ⟨hopen, _, hprob⟩ := isOpen_dense_haarProb_one_eval_ne_zero (polyMinor k.val r c)
+      ⟨U₀, hU₀_mem, (hpoly_iff U₀ k.val r c).mpr (hU₀_all.submatrix_det_ne_zero r c)⟩
     exact ⟨hopen, by
       rw [measure_compl hopen.measurableSet (measure_ne_top _ _), hprob, measure_univ, tsub_self]⟩
-  have h_open : IsOpen {U : unitaryGroup (Fin d) ℂ | U.1.AllMinorsNeZero} :=
+  have h_open : IsOpen {U : unitaryGroup (Fin d) ℂ | U.val.AllMinorsNeZero} :=
     h_inter ▸ isOpen_iInter_of_finite fun k ↦ isOpen_iInter_of_finite fun r ↦
       isOpen_iInter_of_finite fun c ↦ (h_minor_prop k r c).1
   have h_compl_zero : TauCeti.haarProb (unitaryGroup (Fin d) ℂ)
-      {U : unitaryGroup (Fin d) ℂ | U.1.AllMinorsNeZero}ᶜ = 0 := by
+      {U : unitaryGroup (Fin d) ℂ | U.val.AllMinorsNeZero}ᶜ = 0 := by
     rw [h_inter]; simp only [Set.compl_iInter]
     exact measure_iUnion_null fun k ↦ measure_iUnion_null fun r ↦
       measure_iUnion_null fun c ↦ (h_minor_prop k r c).2
   have h_prob : TauCeti.haarProb (unitaryGroup (Fin d) ℂ)
-      {U : unitaryGroup (Fin d) ℂ | U.1.AllMinorsNeZero} = 1 := by
+      {U : unitaryGroup (Fin d) ℂ | U.val.AllMinorsNeZero} = 1 := by
     have heq := measure_compl h_open.measurableSet.compl
       (measure_ne_top (TauCeti.haarProb (unitaryGroup (Fin d) ℂ)) _)
     rwa [compl_compl, h_compl_zero, measure_univ, tsub_zero] at heq

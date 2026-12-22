@@ -37,6 +37,11 @@ groups:
 - `Group.exists_relCayley_word_slim_zero_multiplicative_int_empty`,
   `Group.exists_relCayley_word_slim_perm_fin_three_swap`,
   `Group.not_relCayley_word_slim_prod_int_axes`
+
+## References
+
+* Chris Karpinski, *Hyperfiniteness of boundary actions of relatively hyperbolic groups*,
+  arXiv:2212.00236 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

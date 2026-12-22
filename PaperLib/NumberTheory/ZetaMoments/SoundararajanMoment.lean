@@ -41,6 +41,8 @@ Provides the self-contained analytic components for upper-tail moment bounds on
 - Winston Heap, Maksym Radziwiłł, and Kannan Soundararajan, *Sharp upper bounds for fractional
   moments of the Riemann zeta function*, The Quarterly Journal of Mathematics 70 (2019), no. 4,
   1387–1396, DOI:10.1093/qmathj/haz027.
+* Tingyu Tao, *Optimization of the Implicit Constant for Upper Bounds for Moments of the Riemann
+  zeta Function*, arXiv:2407.20023 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

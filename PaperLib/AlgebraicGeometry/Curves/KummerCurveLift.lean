@@ -9,17 +9,24 @@ public import TauCeti.AlgebraicGeometry.Curves.Category
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.EffectiveBertini
 import PaperLib.AlgebraicGeometry.LangWeilHypersurface.SliceMoments
 import Mathlib.Algebra.CharZero.Infinite
+import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.FieldTheory.SplittingField.Construction
 import Mathlib.RingTheory.Polynomial.Eisenstein.Criterion
-import TauCeti.Algebra.Polynomial.Bivariate
+import TauCeti.Algebra.MvPolynomial.Funext
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
+import TauCeti.Algebra.Polynomial.Bivariate.Evaluation
+import TauCeti.Algebra.Polynomial.Bivariate.PowerGraphs
+import TauCeti.Algebra.Polynomial.Bivariate.SchwartzZippel
+import TauCeti.Algebra.Polynomial.Bivariate.Specialization
+import TauCeti.Algebra.Polynomial.Bivariate.Vanishing
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Curve
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Regular
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 import TauCeti.FieldTheory.FunctionField.Different.Separating
 import TauCeti.FieldTheory.FunctionField.Place.Existence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.RingTheory.TensorProduct.IsDomain
 
 /-!
@@ -52,8 +59,7 @@ The proof proceeds in three stages:
 
 ## Main results
 
-- `PaperLib.AlgebraicGeometry.exists_eval_algebraMap_ne_zero_of_infinite`,
-  `PaperLib.AlgebraicGeometry.exists_eval_ne_zero_of_infinite`: non-vanishing of nonzero
+- `PaperLib.AlgebraicGeometry.exists_eval_algebraMap_ne_zero_of_infinite`: non-vanishing of nonzero
   multivariate polynomials on $K^n$ for an infinite subfield $K \subseteq \Omega$.
 - `PaperLib.AlgebraicGeometry.exists_monic_irreducible_no_root_of_not_isAlgClosed`: existence of a
   monic irreducible polynomial over $K$ without roots in a non-algebraically-closed algebraic
@@ -69,6 +75,8 @@ The proof proceeds in three stages:
 
 - [FJ08] M. D. Fried and M. Jarden, *Field Arithmetic*, 3rd ed., Ergebnisse der Mathematik und
   ihrer Grenzgebiete 3. Folge, Vol. 11, Springer, 2008.
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -92,64 +100,20 @@ section LayerOneHelpers
 theorem exists_eval_algebraMap_ne_zero_of_infinite {K Ω : Type*} [Field K] [Infinite K]
     [Field Ω] [Algebra K Ω] :
     ∀ {n : ℕ} {p : MvPolynomial (Fin n) Ω}, p ≠ 0 →
-      ∃ u : Fin n → K, MvPolynomial.eval (algebraMap K Ω ∘ u) p ≠ 0
-  | 0, p, hp => by
-    refine ⟨fun i ↦ False.elim (Nat.not_lt_zero i.1 i.2), ?_⟩
-    have hc : MvPolynomial.C (p.coeff 0) = p := by
-      ext d
-      have hd : d = 0 := Subsingleton.elim d 0
-      subst hd
-      simp
-    rw [← hc, MvPolynomial.eval_C]
-    intro h0
-    apply hp
-    rw [← hc, h0, map_zero]
-  | m + 1, p, hp => by
-    classical
-    let P : Polynomial (MvPolynomial (Fin m) Ω) := MvPolynomial.finSuccEquiv Ω m p
-    have hP0 : P ≠ 0 := (map_ne_zero_iff _ (MvPolynomial.finSuccEquiv Ω m).injective).mpr hp
-    have hcoeff : ∃ k : ℕ, P.coeff k ≠ 0 := by
-      by_contra hall
-      push Not at hall
-      exact hP0 (Polynomial.leadingCoeff_eq_zero.mp (hall P.natDegree))
-    obtain ⟨k, hk⟩ := hcoeff
-    obtain ⟨u', hu'⟩ := exists_eval_algebraMap_ne_zero_of_infinite (K := K) hk
-    let q : Polynomial Ω := P.map (MvPolynomial.eval (algebraMap K Ω ∘ u'))
-    have hq_ne : q ≠ 0 := by
-      intro hq0
-      have hck : q.coeff k = 0 := by rw [hq0, Polynomial.coeff_zero]
-      rw [Polynomial.coeff_map] at hck
-      exact hu' hck
-    have h_not_all : ∃ u₀ : K, q.eval (algebraMap K Ω u₀) ≠ 0 := by
-      by_contra hall0
-      push Not at hall0
-      have hinj : Function.Injective (fun c : K ↦
-          (⟨algebraMap K Ω c,
-            Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hq_ne).mpr (hall0 c))⟩ :
-            q.roots.toFinset)) := by
-        intro c₁ c₂ hEq
-        exact (algebraMap K Ω).injective (congrArg Subtype.val hEq)
-      exact not_finite_iff_infinite.mpr ‹Infinite K› (Finite.of_injective _ hinj)
-    obtain ⟨u₀, hu₀⟩ := h_not_all
-    refine ⟨Fin.cons u₀ u', ?_⟩
-    have hev : MvPolynomial.eval (algebraMap K Ω ∘ Fin.cons u₀ u') p =
-        q.eval (algebraMap K Ω u₀) := by
-      have hfn : (algebraMap K Ω ∘ Fin.cons u₀ u') =
-          Fin.cons (algebraMap K Ω u₀) (algebraMap K Ω ∘ u') := by
-        ext i
-        cases i using Fin.cases with
-        | zero => rfl
-        | succ j => rfl
-      rw [hfn, MvPolynomial.eval_eq_eval_mv_eval']
-    rw [hev]
-    exact hu₀
-
-/-- Over an infinite field `K`, every nonzero multivariate polynomial `p ∈ K[X_0, …, X_{n-1}]`
-evaluates to a nonzero value at some point `u : Fin n → K`. -/
-theorem exists_eval_ne_zero_of_infinite {K : Type*} [Field K] [Infinite K] {n : ℕ}
-    {p : MvPolynomial (Fin n) K} (hp : p ≠ 0) :
-    ∃ u : Fin n → K, MvPolynomial.eval u p ≠ 0 := by
-  simpa using exists_eval_algebraMap_ne_zero_of_infinite (K := K) (Ω := K) hp
+      ∃ u : Fin n → K, MvPolynomial.eval (algebraMap K Ω ∘ u) p ≠ 0 := by
+  classical
+  intro n p hp
+  have hinf : (Set.range (algebraMap K Ω)).Infinite :=
+    Set.infinite_range_of_injective (algebraMap K Ω).injective
+  have hne : ∃ x ∈ Set.pi Set.univ (fun _ : Fin n ↦ Set.range (algebraMap K Ω)),
+      MvPolynomial.eval x p ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    exact hp (MvPolynomial.funext_set (fun _ ↦ Set.range (algebraMap K Ω)) (fun _ ↦ hinf)
+      fun x hx ↦ by simpa using hall x hx)
+  obtain ⟨x, hx, hpx⟩ := hne
+  choose u hu using fun i ↦ hx i (Set.mem_univ i)
+  exact ⟨u, by simpa [Function.comp_def, hu] using hpx⟩
 
 /-- If `L` is a non-algebraically-closed algebraic field extension of a characteristic-zero field
 `K`, there exists a monic irreducible polynomial `h₀ ∈ K[X]` admitting no root in `L`. -/
@@ -244,9 +208,10 @@ theorem isRegularExtension_fractionRing_quotient_span {K σ : Type*} [Field K]
     simp [φ, MvPolynomial.algebraTensorAlgEquiv_tmul]
   let eqv : A_q ⊗[K] Ω ≃+* MvPolynomial σ Ω ⧸ Ideal.span {q.map (algebraMap K Ω)} :=
     e1.toRingEquiv.trans (Ideal.quotientEquiv _ _ φ.toRingEquiv hmap)
-  have hqΩ_ne : q.map (algebraMap K Ω) ≠ 0 := hq.1.ne_zero
+  have hqΩ_ne : q.map (algebraMap K Ω) ≠ 0 := hq.irreducible_map_algebraicClosure.ne_zero
   have hdom_quot : IsDomain (MvPolynomial σ Ω ⧸ Ideal.span {q.map (algebraMap K Ω)}) :=
-    (Ideal.Quotient.isDomain_iff_prime _).mpr ((Ideal.span_singleton_prime hqΩ_ne).mpr hq.1.prime)
+    (Ideal.Quotient.isDomain_iff_prime _).mpr
+        ((Ideal.span_singleton_prime hqΩ_ne).mpr hq.irreducible_map_algebraicClosure.prime)
   have : IsDomain (A_q ⊗[K] Ω) := eqv.toMulEquiv.isDomain _
   have : IsDomain (FractionRing A_q ⊗[K] Ω) :=
     TauCeti.isDomain_tensorProduct_of_isLocalization (nonZeroDivisors A_q) le_rfl
@@ -420,14 +385,14 @@ private theorem exists_monic_mul_inv_eq_aeval_quotient {K : Type*} [Field K]
       hQ_i, map_mul]
     field_simp [hden_ne]
   choose a_fn ha_fn using hterm
-  let p_inv : A_q := ∑ i ∈ S_idx.attach, a_fn i.1 i.2
+  let p_inv : A_q := ∑ i ∈ S_idx.attach, a_fn i.val i.property
   refine ⟨B_poly, p_inv, hB_monic, IsFractionRing.injective A_q F ?_⟩
   have hsum_F : algebraMap A_q F p_inv = Polynomial.aeval x B_poly * β⁻¹ := by
     calc algebraMap A_q F p_inv
-        = ∑ i ∈ S_idx.attach, algebraMap A_q F (a_fn i.1 i.2) := map_sum _ _ _
+        = ∑ i ∈ S_idx.attach, algebraMap A_q F (a_fn i.val i.property) := map_sum _ _ _
       _ = ∑ i ∈ S_idx.attach,
-            Polynomial.aeval x B_poly * algebraMap K⟮x⟯ F (R_poly.coeff i.1) * y ^ i.1 :=
-          Finset.sum_congr rfl fun i _ ↦ ha_fn i.1 i.2
+            Polynomial.aeval x B_poly * algebraMap K⟮x⟯ F (R_poly.coeff i.val) * y ^ i.val :=
+          Finset.sum_congr rfl fun i _ ↦ ha_fn i.val i.property
       _ = ∑ i ∈ S_idx,
             Polynomial.aeval x B_poly * (algebraMap K⟮x⟯ F (R_poly.coeff i) * y ^ i) := by
           rw [Finset.sum_attach S_idx (fun i ↦
@@ -777,7 +742,7 @@ private theorem exists_algHom_quotient_of_kummer_point {K L F' : Type u} [Field 
   let D := B_poly.natDegree
   have hx'_mem_of_winv : ∀ P : TauCeti.Place K F', w'⁻¹ ∈ P.integers → x' ∈ P.integers := by
     intro P hwP
-    refine P.mem_integers_of_isIntegral (R := P.integers) (fun r ↦ r.2) ?_
+    refine P.mem_integers_of_isIntegral (R := P.integers) (fun r ↦ r.property) ?_
     let p_lead : Polynomial P.integers :=
       (Polynomial.X - Polynomial.C (algebraMap K P.integers a₀)) *
         (Polynomial.X - Polynomial.C (algebraMap K P.integers a₁)) ^ (D + 1)
@@ -808,7 +773,7 @@ private theorem exists_algHom_quotient_of_kummer_point {K L F' : Type u} [Field 
     rw [Polynomial.eval₂_sub, hval_lead, hval_tail, hx'_eq, sub_self]
   have hy'_mem_of_x' : ∀ P : TauCeti.Place K F', x' ∈ P.integers → y' ∈ P.integers := by
     intro P hxP
-    refine P.mem_integers_of_isIntegral (R := P.integers) (fun r ↦ r.2) ?_
+    refine P.mem_integers_of_isIntegral (R := P.integers) (fun r ↦ r.property) ?_
     let Q := MvPolynomial.mvToBivX K q
     let ev_xP : Polynomial K →+* P.integers :=
       Polynomial.eval₂RingHom (algebraMap K P.integers) ⟨x', hxP⟩
@@ -1276,7 +1241,8 @@ theorem exists_eval_of_monic_pderiv_ne_zero
   set P_g := MvPolynomial.finSuccEquiv K m g
   set P_b := MvPolynomial.finSuccEquiv K m g_b
   have hPg_eq : P_g = MvPolynomial.fiberPoly g MvPolynomial.X := by
-    simpa using finSuccEquiv_map_aeval g (MvPolynomial.X : Fin m → MvPolynomial (Fin m) K)
+    simpa [P_g, MvPolynomial.aeval_X_left] using
+      finSuccEquiv_map_aeval g (MvPolynomial.X : Fin m → MvPolynomial (Fin m) K)
   have hPg_monic : P_g.Monic := hPg_eq ▸ MvPolynomial.fiberPoly_monic le_rfl hg_lead MvPolynomial.X
   have hPg_deg : P_g.natDegree = d :=
     hPg_eq ▸ MvPolynomial.fiberPoly_natDegree le_rfl hg_lead MvPolynomial.X
@@ -1300,7 +1266,7 @@ theorem exists_eval_of_monic_pderiv_ne_zero
     have hrem_C : rem_b = Polynomial.C (rem_b.coeff 0) :=
       Polynomial.eq_C_of_natDegree_eq_zero hrem_nat0
     have hc0_ne : rem_b.coeff 0 ≠ 0 := fun h0 ↦ hrem_ne (by rw [hrem_C, h0, map_zero])
-    obtain ⟨u', hu'⟩ := exists_eval_ne_zero_of_infinite hc0_ne
+    obtain ⟨u', hu'⟩ := MvPolynomial.exists_eval_ne_zero hc0_ne
     let w_L : Fin m → L := algebraMap K L ∘ u'
     have haev_w : ∀ p : MvPolynomial (Fin m) K,
         MvPolynomial.aeval w_L p = algebraMap K L (MvPolynomial.eval u' p) := by
@@ -1337,7 +1303,7 @@ theorem exists_eval_of_monic_pderiv_ne_zero
     have hk_ne : rem_b.coeff k ≠ 0 := Polynomial.mem_support_iff.mp hk_mem
     obtain ⟨hdiscr_ne, -, hdiscr_sep⟩ :=
       MvPolynomial.discr_finSuccEquiv_props hd_pos hg.irreducible le_rfl hg_lead hp0
-    obtain ⟨w₀, hw₀⟩ := exists_eval_ne_zero_of_infinite (mul_ne_zero hdiscr_ne hk_ne)
+    obtain ⟨w₀, hw₀⟩ := MvPolynomial.exists_eval_ne_zero (mul_ne_zero hdiscr_ne hk_ne)
     rw [map_mul, mul_ne_zero_iff] at hw₀
     have hsep₀ : (MvPolynomial.fiberPoly g w₀).Separable := hdiscr_sep w₀ hw₀.1
     let Ω := AlgebraicClosure K

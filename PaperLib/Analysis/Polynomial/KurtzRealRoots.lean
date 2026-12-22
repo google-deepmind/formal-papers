@@ -3,7 +3,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.FieldTheory.Separable
 
-import Mathlib.Analysis.Calculus.LocalExtr.Polynomial
+import Mathlib.Topology.Algebra.Polynomial
 
 /-!
 # Kurtz's Real-Root Criterion
@@ -26,6 +26,11 @@ degree $n = 2$.
   `Polynomial.kurtz_root_lt_zero`, `Polynomial.kurtz_sum_range`: Kurtz's real-root criterion.
 - `Polynomial.kurtz_sharp_eq_four`, `Polynomial.kurtz_sharp_lt_four`: sharpness of the
   constant $4$ at equality and for any strictly smaller constant $4 / (1 + \varepsilon)$.
+
+## References
+
+* Asaf Shapira, Mykhaylo Tyomkyn, *Quasirandom Graphs and the Pantograph Equation*,
+  arXiv:2101.08173 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -665,7 +670,7 @@ theorem kurtz_sharp_lt_four {ε : ℝ} (hε : 0 < ε) :
       ¬ P.Splits := by
   intro P
   have hcoeff_gen : ∀ j, P.coeff j =
-      (if j = 0 then 1 else 0) + 2 * (if 1 = j then 1 else 0) +
+      (if j = 0 then 1 else 0) + 2 * (if j = 1 then 1 else 0) +
         (1 + ε) * (if j = 2 then 1 else 0) := fun j ↦ by
     rw [show P = 1 + 2 * X + C (1 + ε) * X ^ 2 from rfl, coeff_add, coeff_add, coeff_one,
       coeff_ofNat_mul, coeff_X, coeff_C_mul, coeff_X_pow]
@@ -686,7 +691,7 @@ theorem kurtz_sharp_lt_four {ε : ℝ} (hε : 0 < ε) :
     refine le_antisymm (natDegree_le_iff_coeff_eq_zero.mpr fun j hj ↦ ?_)
       (le_natDegree_of_ne_zero (n := 2) (by rw [hc2]; linarith))
     rw [hcoeff_gen]
-    simp [show j ≠ 0 by omega, show 1 ≠ j by omega, show j ≠ 2 by omega]
+    simp [show j ≠ 0 by omega, show j ≠ 1 by omega, show j ≠ 2 by omega]
   refine ⟨hpos, ?_, heval_pos, fun hsp ↦ ?_⟩
   · rw [hc0, hc1, hc2]; have : (1 + ε : ℝ) ≠ 0 := by linarith
     field_simp; ring

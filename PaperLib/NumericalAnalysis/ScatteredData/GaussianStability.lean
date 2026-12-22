@@ -51,6 +51,12 @@ sharpness witnesses for node separation and shape-parameter positivity:
 * `RadialBasis.wendland_gaussian_minEigenvalue_bound_of_unique`,
   `RadialBasis.exists_not_wendland_bound_of_not_separated`,
   `RadialBasis.exists_not_posDef_gaussianGramMatrix_of_nonpos`.
+
+## References
+
+* Andreas Oslandsbotn, Zeljko Kereta, Valeriya Naumova, Yoav Freund, Alexander Cloninger,
+  *StreaMRAK a Streaming Multi-Resolution Adaptive Kernel Algorithm*, arXiv:2108.10411 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

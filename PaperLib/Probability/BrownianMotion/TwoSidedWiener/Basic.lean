@@ -73,6 +73,12 @@ shift, and the full-measure shift-invariant subspace of paths with sublinear gro
   `measurable_temperedWienerShift`, `measurePreserving_temperedWienerShift`.
 * `zero_mem_temperedWienerSet`, `id_notMem_temperedWienerSet`,
   `twoSidedWienerMeasure_singleton_zero`.
+
+## References
+
+* Anhui Gu, Yangrong Li, *Sufficient Criteria for Existence of Pullback Attractors for
+  Stochastic Lattice Dynamical Systems with Deterministic Non-autonomous Terms*, arXiv:1404.0488
+  (2014) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -430,18 +436,18 @@ private lemma hasGaussianLaw_glued_eval_of_mp {Ω' : Type*} [MeasurableSpace Ω'
     {proj : Ω' → (ℕ → C(unitInterval, ℝ))}
     {P' : Measure Ω'} (hmp : MeasurePreserving proj P' stdWienerInfinitePi)
     (I : Finset ℝ) (φ : ℝ → ℝ≥0) :
-    HasGaussianLaw (fun (p : Ω') (t : I) ↦ gluedWienerProcess (φ t.1) (proj p)) P' := by
+    HasGaussianLaw (fun (p : Ω') (t : I) ↦ gluedWienerProcess (φ t.val) (proj p)) P' := by
   have hgp : IsGaussianProcess
       (fun (t : ℝ) (ω : ℕ → C(unitInterval, ℝ)) ↦ gluedWienerProcess (φ t) ω)
       stdWienerInfinitePi :=
     isPreBrownianReal_gluedWienerProcess.isGaussianProcess.comp_right φ
   have hlaw := hgp.hasGaussianLaw I
   have hm_base : Measurable (fun (ω : ℕ → C(unitInterval, ℝ)) (t : I) ↦
-      gluedWienerProcess (φ t.1) ω) :=
+      gluedWienerProcess (φ t.val) ω) :=
     measurable_pi_iff.mpr fun _ ↦ measurable_gluedWienerProcess _
   refine ⟨(hm_base.comp hmp.measurable).aemeasurable, ?_⟩
-  have hcomp : (fun (p : Ω') (t : I) ↦ gluedWienerProcess (φ t.1) (proj p)) =
-      (fun (ω : ℕ → C(unitInterval, ℝ)) (t : I) ↦ gluedWienerProcess (φ t.1) ω) ∘ proj := rfl
+  have hcomp : (fun (p : Ω') (t : I) ↦ gluedWienerProcess (φ t.val) (proj p)) =
+      (fun (ω : ℕ → C(unitInterval, ℝ)) (t : I) ↦ gluedWienerProcess (φ t.val) ω) ∘ proj := rfl
   rw [hcomp, ← Measure.map_map hm_base hmp.measurable, hmp.map_eq]
   exact hlaw.isGaussian_map
 
@@ -455,9 +461,9 @@ theorem isGaussianProcess_eval_twoSidedWienerMeasure :
     let G := fun p : (ℕ → C(unitInterval, ℝ)) × (ℕ → C(unitInterval, ℝ)) ↦
       glueTwoSidedPath p.1 p.2
     let X₁ (p : (ℕ → C(unitInterval, ℝ)) × (ℕ → C(unitInterval, ℝ))) (t : I) : ℝ :=
-      gluedWienerProcess (Real.toNNReal t.1) p.1
+      gluedWienerProcess (Real.toNNReal t.val) p.1
     let X₂ (p : (ℕ → C(unitInterval, ℝ)) × (ℕ → C(unitInterval, ℝ))) (t : I) : ℝ :=
-      gluedWienerProcess (Real.toNNReal (-t.1)) p.2
+      gluedWienerProcess (Real.toNNReal (-t.val)) p.2
     have hind : IndepFun X₁ X₂ P₂ :=
       indepFun_prod (measurable_pi_iff.mpr fun _ ↦ measurable_gluedWienerProcess _)
         (measurable_pi_iff.mpr fun _ ↦ measurable_gluedWienerProcess _)
@@ -465,15 +471,15 @@ theorem isGaussianProcess_eval_twoSidedWienerMeasure :
       hind.hasGaussianLaw (hasGaussianLaw_glued_eval_of_mp measurePreserving_fst I Real.toNNReal)
         (hasGaussianLaw_glued_eval_of_mp measurePreserving_snd I fun t ↦ Real.toNNReal (-t))
     let L : (I → ℝ) × (I → ℝ) →L[ℝ] (I → ℝ) :=
-      { toFun z t := if 0 ≤ t.1 then z.1 t else z.2 t
+      { toFun z t := if 0 ≤ t.val then z.1 t else z.2 t
         map_add' z w := by ext t; dsimp; split_ifs <;> rfl
         map_smul' c z := by ext t; dsimp; split_ifs <;> rfl
         cont := continuous_pi fun t ↦ by
-          by_cases ht : 0 ≤ t.1 <;> simp only [ht, ↓reduceIte] <;> fun_prop }
+          by_cases ht : 0 ≤ t.val <;> simp only [ht, ↓reduceIte] <;> fun_prop }
     have hLG : (fun p ↦ L (X₁ p, X₂ p)) =
         (fun ω : TwoSidedWienerPath ↦ fun t : I ↦ ω t) ∘ G := by
       ext p t
-      change (if 0 ≤ t.1 then X₁ p t else X₂ p t) = G p t.1
+      change (if 0 ≤ t.val then X₁ p t else X₂ p t) = G p t.val
       split_ifs with ht
       · exact (glueTwoSidedPath_apply_nonneg p.1 p.2 ht).symm
       · exact (glueTwoSidedPath_apply_nonpos p.1 p.2 (not_le.mp ht).le).symm
@@ -588,7 +594,7 @@ theorem hasLaw_sub_twoSidedWienerMeasure (s t : ℝ) :
     ring
   rw [hm, hvar]
   congr 1
-  exact Subtype.ext (Real.coe_toNNReal _ (abs_nonneg _))
+  exact Real.toNNReal_of_nonneg (abs_nonneg _)
 
 /-- Under `twoSidedWienerMeasure`, the nonnegative half-line process `t : ℝ≥0 ↦ (ω ↦ ω t)` is a
 standard real Brownian motion. -/
@@ -639,8 +645,8 @@ theorem measurePreserving_wienerShift (t : ℝ) :
     apply (MeasurableEquiv.toLp 2 (I → ℝ)).map_measurableEquiv_injective
     rw [MeasurableEquiv.coe_toLp, Measure.map_map (by fun_prop) (by fun_prop),
       Measure.map_map (by fun_prop) (by fun_prop)]
-    let X₁ (ω : TwoSidedWienerPath) (s : I) : ℝ := ω (s.1 + t) - ω t
-    let X₂ (ω : TwoSidedWienerPath) (s : I) : ℝ := ω s.1
+    let X₁ (ω : TwoSidedWienerPath) (s : I) : ℝ := ω (s.val + t) - ω t
+    let X₂ (ω : TwoSidedWienerPath) (s : I) : ℝ := ω s.val
     have hX₁_eq :
         (WithLp.toLp 2 ∘ ContinuousMap.evalFinset I ∘ ι ∘ wienerShift t) =
           fun ω ↦ WithLp.toLp 2 (X₁ ω) := by
@@ -678,7 +684,7 @@ theorem measurePreserving_wienerShift (t : ℝ) :
           (isGaussianProcess_eval_twoSidedWienerMeasure.hasGaussianLaw_eval _).integrable,
           integral_eval_twoSidedWienerMeasure, integral_eval_twoSidedWienerMeasure, sub_zero]
       rw [he X₁ hX₁_int (fun s ↦ (hlaw₁.eval s).integrable),
-        he X₂ (fun s ↦ integral_eval_twoSidedWienerMeasure s.1)
+        he X₂ (fun s ↦ integral_eval_twoSidedWienerMeasure s.val)
           (fun s ↦ (hlaw₂.eval s).integrable)]
     · rw [← ContinuousLinearMap.toBilinForm_inj]
       refine LinearMap.BilinForm.ext_of_isSymm isPosSemidef_covarianceBilin.isSymm
@@ -690,12 +696,12 @@ theorem measurePreserving_wienerShift (t : ℝ) :
       have hm (r : ℝ) : MemLp (fun ω : TwoSidedWienerPath ↦ ω r) 2 twoSidedWienerMeasure :=
         (isGaussianProcess_eval_twoSidedWienerMeasure.hasGaussianLaw_eval r).memLp_two
       dsimp only [X₁, X₂]
-      rw [covariance_fun_sub_fun_sub (hm (i.1 + t)) (hm t) (hm (j.1 + t)) (hm t),
+      rw [covariance_fun_sub_fun_sub (hm (i.val + t)) (hm t) (hm (j.val + t)) (hm t),
         covariance_eval_twoSidedWienerMeasure, covariance_eval_twoSidedWienerMeasure,
         covariance_eval_twoSidedWienerMeasure, covariance_eval_twoSidedWienerMeasure,
         covariance_eval_twoSidedWienerMeasure,
-        show i.1 + t - (j.1 + t) = i.1 - j.1 by ring, show i.1 + t - t = i.1 by ring,
-        show t - (j.1 + t) = -j.1 by ring, abs_neg, sub_self, abs_zero]
+        show i.val + t - (j.val + t) = i.val - j.val by ring, show i.val + t - t = i.val by ring,
+        show t - (j.val + t) = -j.val by ring, abs_neg, sub_self, abs_zero]
       ring
 
 /-! ### 4. Tempered Sublinear-Growth Invariant Subspace -/

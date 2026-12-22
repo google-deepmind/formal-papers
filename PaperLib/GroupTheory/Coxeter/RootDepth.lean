@@ -61,6 +61,11 @@ right coset representatives, and Bruhat functoriality:
   `CoxeterSystem.bruhatLE_mul_of_reflectionSubgroupSystem`,
   `CoxeterSystem.bruhatLT_mul_of_reflectionSubgroupSystem`.
 * `CoxeterSystem.rootDepth_and_minRightCosetReps_infiniteDihedral_witness`.
+
+## References
+
+* Matthew Dyer, Christophe Hohlweg, Susanna Fishel, Alice Mark, *Shi arrangements and low
+  elements in Coxeter groups*, arXiv:2303.16569 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -113,8 +118,8 @@ theorem rootDepth_eq_zero_iff {β : B →₀ ℝ} (hβ : β ∈ cs.posGeometricR
   exact ⟨i, hg⟩
 
 /-- **Palindromic reduced-word decomposition for reflections** (Springer; Dyer;
-`\label{prop:Palind-00}`): for every reflection `t` and every reduced word `ω` for `t`, there
-exists `k : ℕ` with `k < ω.length` such that `cs.length t = 2 * k + 1`, `ω.length = 2 * k + 1`,
+ ): for every reflection `t` and every reduced word `ω` for `t`, there
+exists `k: ℕ` with `k < ω.length` such that `cs.length t = 2 * k + 1`, `ω.length = 2 * k + 1`,
 and the palindromic word `ω.take k ++ [ω[k]] ++ (ω.take k).reverse` is a reduced word for `t`. -/
 theorem isReduced_palindrome_of_isReflection_of_isReduced {t : W} (ht : cs.IsReflection t)
     {ω : List B} (hred : cs.IsReduced ω) (hprod : cs.wordProd ω = t) :
@@ -211,9 +216,9 @@ theorem isReduced_palindrome_of_isReflection_of_isReduced {t : W} (ht : cs.IsRef
 
 /-- The reflection associated to a positive root `β` has Coxeter length `2 * cs.rootDepth β + 1`. -/
 theorem length_reflectionOfPosRoot_eq_two_mul_rootDepth_add_one (β : cs.posGeometricRoots) :
-    cs.length (cs.reflectionOfPosRoot β).1 = 2 * cs.rootDepth β.1 + 1 := by
-  set t := (cs.reflectionOfPosRoot β).1
-  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot β).2
+    cs.length (cs.reflectionOfPosRoot β).val = 2 * cs.rootDepth β.val + 1 := by
+  set t := (cs.reflectionOfPosRoot β).val
+  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot β).property
   obtain ⟨μ, j, hω, hprod⟩ := ht.exists_isReduced_palindrome
   set u := cs.wordProd μ
   have hred_prefix : cs.IsReduced (μ ++ [j]) := by
@@ -232,40 +237,40 @@ theorem length_reflectionOfPosRoot_eq_two_mul_rootDepth_add_one (β : cs.posGeom
     (cs.geometricRepresentation_single_mem_posGeometricRoots_iff u j).mpr hnotR
   have ht_eq_u : t = u * cs.simple j * u⁻¹ := by
     rw [← hprod, cs.wordProd_append, cs.wordProd_append, cs.wordProd_singleton, cs.wordProd_reverse]
-  have hβ_eq : β.1 = cs.geometricRepresentation u (Finsupp.single j 1) := by
+  have hβ_eq : β.val = cs.geometricRepresentation u (Finsupp.single j 1) := by
     have href : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation u (Finsupp.single j 1),
-        hpos_uj⟩).1 = t := (cs.reflectionOfPosRoot_coe_of_eq rfl).trans ht_eq_u.symm
+        hpos_uj⟩).val = t := (cs.reflectionOfPosRoot_coe_of_eq rfl).trans ht_eq_u.symm
     exact (congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext href))).symm
-  have hdep_le : cs.rootDepth β.1 ≤ μ.length := by
+  have hdep_le : cs.rootDepth β.val ≤ μ.length := by
     rw [rootDepth_def]
     refine Nat.sInf_le ⟨u⁻¹, j, by rw [cs.length_inv, hu_len], ?_⟩
     rw [hβ_eq, Representation.inv_self_apply]
   have ht_len : cs.length t = 2 * μ.length + 1 := by
     rw [← hprod, hω.eq]; simp; omega
-  obtain ⟨g, i, hglen, hg⟩ := cs.exists_length_eq_rootDepth β.2
-  have hβ_g : cs.geometricRepresentation g⁻¹ (Finsupp.single i 1) = β.1 := by
+  obtain ⟨g, i, hglen, hg⟩ := cs.exists_length_eq_rootDepth β.property
+  have hβ_g : cs.geometricRepresentation g⁻¹ (Finsupp.single i 1) = β.val := by
     rw [← hg, Representation.inv_self_apply]
   have ht_g : t = g⁻¹ * cs.simple i * g := by
     simpa using cs.reflectionOfPosRoot_coe_of_eq (β := β) hβ_g
-  have ht_le : cs.length t ≤ 2 * cs.rootDepth β.1 + 1 := by
+  have ht_le : cs.length t ≤ 2 * cs.rootDepth β.val + 1 := by
     calc
       cs.length t = cs.length (g⁻¹ * cs.simple i * g) := congrArg cs.length ht_g
       _ ≤ cs.length (g⁻¹ * cs.simple i) + cs.length g := cs.length_mul_le _ _
       _ ≤ cs.length g⁻¹ + cs.length (cs.simple i) + cs.length g :=
             Nat.add_le_add_right (cs.length_mul_le _ _) _
-      _ = 2 * cs.rootDepth β.1 + 1 := by rw [cs.length_inv, cs.length_simple, hglen]; omega
+      _ = 2 * cs.rootDepth β.val + 1 := by rw [cs.length_inv, cs.length_simple, hglen]; omega
   omega
 
 /-- If `g : W` has length `cs.rootDepth β` and maps the positive root `β` to a simple root `α_i`,
 then `s_β = g⁻¹ * s_i * g` is a reduced product of length `cs.length g⁻¹ + 1 + cs.length g`. -/
 theorem reflectionOfPosRoot_eq_inv_mul_simple_mul_of_rootDepth (β : cs.posGeometricRoots)
-    {g : W} {i : B} (hglen : cs.length g = cs.rootDepth β.1)
-    (hg : cs.geometricRepresentation g β.1 = Finsupp.single i 1) :
-    (cs.reflectionOfPosRoot β).1 = g⁻¹ * cs.simple i * g ∧
+    {g : W} {i : B} (hglen : cs.length g = cs.rootDepth β.val)
+    (hg : cs.geometricRepresentation g β.val = Finsupp.single i 1) :
+    (cs.reflectionOfPosRoot β).val = g⁻¹ * cs.simple i * g ∧
       cs.length (g⁻¹ * cs.simple i * g) = cs.length g⁻¹ + 1 + cs.length g := by
-  have hβ_g : cs.geometricRepresentation g⁻¹ (Finsupp.single i 1) = β.1 := by
+  have hβ_g : cs.geometricRepresentation g⁻¹ (Finsupp.single i 1) = β.val := by
     rw [← hg, Representation.inv_self_apply]
-  have ht : (cs.reflectionOfPosRoot β).1 = g⁻¹ * cs.simple i * g := by
+  have ht : (cs.reflectionOfPosRoot β).val = g⁻¹ * cs.simple i * g := by
     simpa using cs.reflectionOfPosRoot_coe_of_eq (β := β) hβ_g
   refine ⟨ht, ?_⟩
   rw [← ht, cs.length_reflectionOfPosRoot_eq_two_mul_rootDepth_add_one β, cs.length_inv, hglen]
@@ -274,42 +279,42 @@ theorem reflectionOfPosRoot_eq_inv_mul_simple_mul_of_rootDepth (β : cs.posGeome
 /-- For a non-simple positive root `β ≠ α_i`, `i` is a left descent of the reflection `s_β` if and
 only if `M.geometricForm (Finsupp.single i 1) β > 0`. -/
 theorem isLeftDescent_reflectionOfPosRoot_iff (β : cs.posGeometricRoots) {i : B}
-    (hne : β.1 ≠ Finsupp.single i 1) :
-    cs.IsLeftDescent (cs.reflectionOfPosRoot β).1 i ↔
-      0 < M.geometricForm (Finsupp.single i 1) β.1 := by
-  set t := (cs.reflectionOfPosRoot β).1
-  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot β).2
-  have hβmem := cs.mem_posGeometricRoots.mp β.2
+    (hne : β.val ≠ Finsupp.single i 1) :
+    cs.IsLeftDescent (cs.reflectionOfPosRoot β).val i ↔
+      0 < M.geometricForm (Finsupp.single i 1) β.val := by
+  set t := (cs.reflectionOfPosRoot β).val
+  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot β).property
+  have hβmem := cs.mem_posGeometricRoots.mp β.property
   have hsi_pos : (0 : B →₀ ℝ) < Finsupp.single i 1 :=
     (cs.mem_posGeometricRoots.mp (cs.single_mem_posGeometricRoots i)).2
   have hLR : cs.IsLeftDescent t i ↔ cs.IsRightDescent t i := by
     rw [← cs.isRightDescent_inv_iff, ht.inv]
   rw [hLR, ← cs.geometricRepresentation_single_neg_iff]
   have hact : cs.geometricRepresentation t (Finsupp.single i 1) =
-      Finsupp.single i 1 - (2 * M.geometricForm β.1 (Finsupp.single i 1)) • β.1 :=
+      Finsupp.single i 1 - (2 * M.geometricForm β.val (Finsupp.single i 1)) • β.val :=
     cs.geometricRepresentation_reflectionOfPosRoot_apply β (Finsupp.single i 1)
   have hroot : cs.geometricRepresentation t (Finsupp.single i 1) ∈ cs.geometricRoots :=
     (cs.geometricRepresentation_apply_mem_geometricRoots_iff t).mpr (cs.single_mem_geometricRoots i)
-  have hform_comm : M.geometricForm β.1 (Finsupp.single i 1) =
-      M.geometricForm (Finsupp.single i 1) β.1 := M.geometricForm_comm _ _
-  have hsupp_other : ∃ j : B, j ≠ i ∧ 0 < β.1 j := by
+  have hform_comm : M.geometricForm β.val (Finsupp.single i 1) =
+      M.geometricForm (Finsupp.single i 1) β.val := M.geometricForm_comm _ _
+  have hsupp_other : ∃ j : B, j ≠ i ∧ 0 < β.val j := by
     by_contra hno
     push Not at hno
-    have hzero : ∀ j : B, j ≠ i → β.1 j = 0 := fun j hj ↦
+    have hzero : ∀ j : B, j ≠ i → β.val j = 0 := fun j hj ↦
       le_antisymm (hno j hj) (hβmem.2.le j)
     rcases cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hβmem.1 hzero with h1 | h2
     · exact hne h1
-    · have hlt : β.1 < 0 := h2 ▸ neg_lt_zero.mpr hsi_pos
+    · have hlt : β.val < 0 := h2 ▸ neg_lt_zero.mpr hsi_pos
       exact lt_asymm hβmem.2 hlt
   obtain ⟨j₀, hj₀_ne, hj₀_pos⟩ := hsupp_other
   have hcoord : (cs.geometricRepresentation t (Finsupp.single i 1)) j₀ =
-      -(2 * M.geometricForm (Finsupp.single i 1) β.1) * β.1 j₀ := by
-    rw [hact, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul, hform_comm,
+      -(2 * M.geometricForm (Finsupp.single i 1) β.val) * β.val j₀ := by
+    rw [hact, sub_apply, smul_apply, smul_eq_mul, hform_comm,
       Finsupp.single_eq_of_ne hj₀_ne, zero_sub, neg_mul]
   refine ⟨fun hneg ↦ ?_, fun hpos ↦ ?_⟩
   · have hle : (cs.geometricRepresentation t (Finsupp.single i 1)) j₀ ≤ 0 := hneg.le j₀
     rw [hcoord] at hle
-    have hnn : 0 ≤ M.geometricForm (Finsupp.single i 1) β.1 := by nlinarith
+    have hnn : 0 ≤ M.geometricForm (Finsupp.single i 1) β.val := by nlinarith
     rcases eq_or_lt_of_le hnn with h0 | hgt
     · exfalso
       rw [hform_comm, ← h0, mul_zero, zero_smul, sub_zero] at hact
@@ -323,16 +328,16 @@ theorem isLeftDescent_reflectionOfPosRoot_iff (β : cs.posGeometricRoots) {i : B
 
 /-- Conjugation of `s_β` by `s_i` corresponds to reflecting `β` by `s_i`, for `β ≠ α_i`. -/
 private lemma reflectionOfPosRoot_simple_action (β : cs.posGeometricRoots) {i : B}
-    (hne : β.1 ≠ Finsupp.single i 1) :
-    let hpos : cs.geometricRepresentation (cs.simple i) β.1 ∈ cs.posGeometricRoots := by
+    (hne : β.val ≠ Finsupp.single i 1) :
+    let hpos : cs.geometricRepresentation (cs.simple i) β.val ∈ cs.posGeometricRoots := by
       rw [cs.geometricRepresentation_simple]
-      exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.2, hne⟩).1
-    (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation (cs.simple i) β.1, hpos⟩).1 =
-      cs.simple i * (cs.reflectionOfPosRoot β).1 * cs.simple i := by
+      exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.property, hne⟩).1
+    (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation (cs.simple i) β.val, hpos⟩).val =
+      cs.simple i * (cs.reflectionOfPosRoot β).val * cs.simple i := by
   intro hpos
-  obtain ⟨u, j, huj⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp β.2).1
+  obtain ⟨u, j, huj⟩ := cs.mem_geometricRoots.mp (cs.mem_posGeometricRoots.mp β.property).1
   have horb : cs.geometricRepresentation (cs.simple i * u) (Finsupp.single j 1) =
-      cs.geometricRepresentation (cs.simple i) β.1 := by
+      cs.geometricRepresentation (cs.simple i) β.val := by
     rw [map_mul, mul_apply_eq_comp, huj]
   rw [cs.reflectionOfPosRoot_coe_of_eq horb, cs.reflectionOfPosRoot_coe_of_eq huj, mul_inv_rev,
     cs.inv_simple]
@@ -342,11 +347,11 @@ private lemma reflectionOfPosRoot_simple_action (β : cs.posGeometricRoots) {i :
 the length drops by `2` when `B(α_i, β) > 0`, stays unchanged when `B(α_i, β) = 0`, and increases
 by `2` when `B(α_i, β) < 0`. -/
 theorem length_conj_reflectionOfPosRoot_of_pos (β : cs.posGeometricRoots) {i : B}
-    (hne : β.1 ≠ Finsupp.single i 1) (hform : 0 < M.geometricForm (Finsupp.single i 1) β.1) :
-    cs.length (cs.simple i * (cs.reflectionOfPosRoot β).1 * cs.simple i) + 2 =
-      cs.length (cs.reflectionOfPosRoot β).1 := by
-  set t := (cs.reflectionOfPosRoot β).1
-  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot β).2
+    (hne : β.val ≠ Finsupp.single i 1) (hform : 0 < M.geometricForm (Finsupp.single i 1) β.val) :
+    cs.length (cs.simple i * (cs.reflectionOfPosRoot β).val * cs.simple i) + 2 =
+      cs.length (cs.reflectionOfPosRoot β).val := by
+  set t := (cs.reflectionOfPosRoot β).val
+  have ht : cs.IsReflection t := (cs.reflectionOfPosRoot β).property
   have hiL : cs.IsLeftDescent t i := (cs.isLeftDescent_reflectionOfPosRoot_iff β hne).mpr hform
   have hiR : cs.IsRightDescent t i := by rwa [← cs.isRightDescent_inv_iff, ht.inv] at hiL
   have hL : cs.length (cs.simple i * t) + 1 = cs.length t := cs.isLeftDescent_iff.mp hiL
@@ -357,16 +362,16 @@ theorem length_conj_reflectionOfPosRoot_of_pos (β : cs.posGeometricRoots) {i : 
       cs.simple_mul_eq_mul_simple_of_length_eq (by omega) (by omega)
     have hconj : cs.simple i * t * cs.simple i = t := by
       rw [hcomm, cs.simple_mul_simple_cancel_right]
-    have hpos : cs.geometricRepresentation (cs.simple i) β.1 ∈ cs.posGeometricRoots := by
+    have hpos : cs.geometricRepresentation (cs.simple i) β.val ∈ cs.posGeometricRoots := by
       rw [cs.geometricRepresentation_simple]
-      exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.2, hne⟩).1
-    have hfix : cs.geometricRepresentation (cs.simple i) β.1 = β.1 := by
-      have href : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation (cs.simple i) β.1,
-          hpos⟩).1 = (cs.reflectionOfPosRoot β).1 :=
+      exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.property, hne⟩).1
+    have hfix : cs.geometricRepresentation (cs.simple i) β.val = β.val := by
+      have href : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation (cs.simple i) β.val,
+          hpos⟩).val = (cs.reflectionOfPosRoot β).val :=
         (reflectionOfPosRoot_simple_action cs β hne).trans hconj
       exact congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext href))
     rw [cs.geometricRepresentation_simple, M.geometricReflection_apply] at hfix
-    have h0 : 2 * M.geometricForm (Finsupp.single i 1) β.1 = 0 :=
+    have h0 : 2 * M.geometricForm (Finsupp.single i 1) β.val = 0 :=
       (smul_eq_zero.mp (sub_eq_self.mp hfix)).resolve_right
         (Finsupp.single_ne_zero.mpr one_ne_zero)
     linarith
@@ -419,12 +424,12 @@ theorem rootDepth_simple_action_of_neg {β : B →₀ ℝ} (hβ : β ∈ cs.posG
 
 /-- Length trichotomy for conjugating `s_β` by `s_i` when `B(α_i, β) = 0`. -/
 theorem length_conj_reflectionOfPosRoot_of_zero (β : cs.posGeometricRoots) {i : B}
-    (hne : β.1 ≠ Finsupp.single i 1) (hform : M.geometricForm (Finsupp.single i 1) β.1 = 0) :
-    cs.length (cs.simple i * (cs.reflectionOfPosRoot β).1 * cs.simple i) =
-      cs.length (cs.reflectionOfPosRoot β).1 := by
-  have hpos : cs.geometricRepresentation (cs.simple i) β.1 ∈ cs.posGeometricRoots := by
+    (hne : β.val ≠ Finsupp.single i 1) (hform : M.geometricForm (Finsupp.single i 1) β.val = 0) :
+    cs.length (cs.simple i * (cs.reflectionOfPosRoot β).val * cs.simple i) =
+      cs.length (cs.reflectionOfPosRoot β).val := by
+  have hpos : cs.geometricRepresentation (cs.simple i) β.val ∈ cs.posGeometricRoots := by
     rw [cs.geometricRepresentation_simple]
-    exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.2, hne⟩).1
+    exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.property, hne⟩).1
   rw [← reflectionOfPosRoot_simple_action cs β hne,
     cs.length_reflectionOfPosRoot_eq_two_mul_rootDepth_add_one,
     cs.length_reflectionOfPosRoot_eq_two_mul_rootDepth_add_one,
@@ -432,16 +437,16 @@ theorem length_conj_reflectionOfPosRoot_of_zero (β : cs.posGeometricRoots) {i :
 
 /-- Length trichotomy for conjugating `s_β` by `s_i` when `B(α_i, β) < 0`. -/
 theorem length_conj_reflectionOfPosRoot_of_neg (β : cs.posGeometricRoots) {i : B}
-    (hne : β.1 ≠ Finsupp.single i 1) (hform : M.geometricForm (Finsupp.single i 1) β.1 < 0) :
-    cs.length (cs.simple i * (cs.reflectionOfPosRoot β).1 * cs.simple i) =
-      cs.length (cs.reflectionOfPosRoot β).1 + 2 := by
-  have hpos : cs.geometricRepresentation (cs.simple i) β.1 ∈ cs.posGeometricRoots := by
+    (hne : β.val ≠ Finsupp.single i 1) (hform : M.geometricForm (Finsupp.single i 1) β.val < 0) :
+    cs.length (cs.simple i * (cs.reflectionOfPosRoot β).val * cs.simple i) =
+      cs.length (cs.reflectionOfPosRoot β).val + 2 := by
+  have hpos : cs.geometricRepresentation (cs.simple i) β.val ∈ cs.posGeometricRoots := by
     rw [cs.geometricRepresentation_simple]
-    exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.2, hne⟩).1
+    exact ((cs.bijOn_simple_posGeometricRoots_sdiff i).mapsTo ⟨β.property, hne⟩).1
   rw [← reflectionOfPosRoot_simple_action cs β hne,
     cs.length_reflectionOfPosRoot_eq_two_mul_rootDepth_add_one,
     cs.length_reflectionOfPosRoot_eq_two_mul_rootDepth_add_one,
-    cs.rootDepth_simple_action_of_neg β.2 hne hform]
+    cs.rootDepth_simple_action_of_neg β.property hne hform]
   omega
 
 /-- Suffix-reduction corollary of the palindromic reflection decomposition (`cor:Palind`): if `g`
@@ -456,10 +461,10 @@ theorem mem_rootInversions_and_length_conj_of_leftWeakLE {β : B →₀ ℝ}
     (hsb : cs.length b < cs.length (cs.simple s * b)) :
     ∃ hpos : cs.geometricRepresentation b β ∈ cs.posGeometricRoots,
       Finsupp.single s 1 ∈
-          cs.rootInversions (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 ∧
+          cs.rootInversions (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val ∧
         cs.length (cs.simple s *
-          (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 * cs.simple s) + 2 =
-          cs.length (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 := by
+          (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val * cs.simple s) + 2 =
+          cs.length (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val := by
   set a := g * (cs.simple s * b)⁻¹
   have hg_eq : g = a * cs.simple s * b := by simp [a, mul_assoc]
   have hsb_len : cs.length (cs.simple s * b) = cs.length b + 1 := by
@@ -509,13 +514,13 @@ theorem mem_rootInversions_and_length_conj_of_leftWeakLE {β : B →₀ ℝ}
   have hpos : cs.geometricRepresentation b β ∈ cs.posGeometricRoots := by
     rw [hbβ_eq]
     exact (cs.geometricRepresentation_single_mem_posGeometricRoots_iff _ r).mpr hnotR_sa
-  have hrefl : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 =
+  have hrefl : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val =
       cs.simple s * a⁻¹ * cs.simple r * (a * cs.simple s) := by
     have hinv : (cs.simple s * a⁻¹)⁻¹ = a * cs.simple s := by
       rw [mul_inv_rev, inv_inv, cs.inv_simple]
     rw [cs.reflectionOfPosRoot_coe_of_eq hbβ_eq.symm, hinv]
   have hconj_eq : cs.simple s *
-      (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 * cs.simple s =
+      (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val * cs.simple s =
       a⁻¹ * cs.simple r * a := by
     rw [hrefl]
     calc
@@ -528,9 +533,9 @@ theorem mem_rootInversions_and_length_conj_of_leftWeakLE {β : B →₀ ℝ}
     have h2 := cs.length_mul_le a⁻¹ (cs.simple r)
     rw [cs.length_inv, cs.length_simple] at h2
     omega
-  have hconj_ge : cs.length (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 ≤
+  have hconj_ge : cs.length (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val ≤
       cs.length (a⁻¹ * cs.simple r * a) + 2 := by
-    have heq : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 =
+    have heq : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val =
         cs.simple s * (a⁻¹ * cs.simple r * a) * cs.simple s := by
       rw [hrefl]; group
     rw [heq]
@@ -539,14 +544,14 @@ theorem mem_rootInversions_and_length_conj_of_leftWeakLE {β : B →₀ ℝ}
     rw [cs.length_simple] at h1 h2
     omega
   have hlen_drop : cs.length (cs.simple s *
-      (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 * cs.simple s) + 2 =
-      cs.length (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 := by
+      (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val * cs.simple s) + 2 =
+      cs.length (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val := by
     rw [hrefl, hlen_as] at hconj_ge
     rw [hconj_eq, hrefl, hlen_as]
     omega
   have hiL : cs.IsLeftDescent
-      (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 s := by
-    set t := (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1
+      (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val s := by
+    set t := (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val
     rcases cs.length_simple_mul t s with hinc | hdec
     · have hle := cs.length_mul_le (cs.simple s * t) (cs.simple s)
       rw [cs.length_simple] at hle
@@ -555,7 +560,7 @@ theorem mem_rootInversions_and_length_conj_of_leftWeakLE {β : B →₀ ℝ}
       omega
     · exact cs.isLeftDescent_iff.mpr hdec
   have hmem_inv : Finsupp.single s 1 ∈
-      cs.rootInversions (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).1 := by
+      cs.rootInversions (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation b β, hpos⟩).val := by
     rw [← cs.mem_leftInversions_reflectionOfPosRoot_iff _
       ⟨Finsupp.single s 1, cs.single_mem_posGeometricRoots s⟩, cs.reflectionOfPosRoot_single,
       cs.mem_leftInversions, cs.isLeftInversion_simple_iff_isLeftDescent]
@@ -572,17 +577,17 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
 /-- The set of positive geometric roots of `cs` whose associated reflections belong to `H`. -/
 def posSubRoots (H : Subgroup W) : Set (B →₀ ℝ) :=
-  {β | ∃ h : β ∈ cs.posGeometricRoots, (cs.reflectionOfPosRoot ⟨β, h⟩).1 ∈ H}
+  {β | ∃ h : β ∈ cs.posGeometricRoots, (cs.reflectionOfPosRoot ⟨β, h⟩).val ∈ H}
 
 /-- Definitional unfolding of `CoxeterSystem.posSubRoots`. -/
 theorem posSubRoots_def (H : Subgroup W) :
     cs.posSubRoots H =
-      {β | ∃ h : β ∈ cs.posGeometricRoots, (cs.reflectionOfPosRoot ⟨β, h⟩).1 ∈ H} := (rfl)
+      {β | ∃ h : β ∈ cs.posGeometricRoots, (cs.reflectionOfPosRoot ⟨β, h⟩).val ∈ H} := (rfl)
 
 @[simp, grind =]
 theorem mem_posSubRoots {H : Subgroup W} {β : B →₀ ℝ} :
     β ∈ cs.posSubRoots H ↔
-      ∃ h : β ∈ cs.posGeometricRoots, (cs.reflectionOfPosRoot ⟨β, h⟩).1 ∈ H := Iff.rfl
+      ∃ h : β ∈ cs.posGeometricRoots, (cs.reflectionOfPosRoot ⟨β, h⟩).val ∈ H := Iff.rfl
 
 /-- Every root in `cs.posSubRoots H` is a positive geometric root. -/
 theorem posSubRoots_subset_posGeometricRoots (H : Subgroup W) :
@@ -590,8 +595,8 @@ theorem posSubRoots_subset_posGeometricRoots (H : Subgroup W) :
 
 /-- Membership in `cs.posSubRoots H` for a positive geometric root `β`. -/
 theorem mem_posSubRoots_iff {H : Subgroup W} (β : cs.posGeometricRoots) :
-    β.1 ∈ cs.posSubRoots H ↔ (cs.reflectionOfPosRoot β).1 ∈ H :=
-  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨β.2, h⟩⟩
+    β.val ∈ cs.posSubRoots H ↔ (cs.reflectionOfPosRoot β).val ∈ H :=
+  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨β.property, h⟩⟩
 
 /-- The full root subsystem `Φ_H = Φ_H^+ ∪ (-Φ_H^+)` associated to a subgroup `H`. -/
 noncomputable def subRoots (H : Subgroup W) : Set (B →₀ ℝ) :=
@@ -610,19 +615,20 @@ theorem mem_subRoots {H : Subgroup W} {β : B →₀ ℝ} :
 /-- The canonical simple roots `Δ_H` of a subgroup `H`: positive geometric roots whose reflections
 belong to `cs.canonicalGenerators H`. -/
 def canonicalSimpleRoots (H : Subgroup W) : Set (B →₀ ℝ) :=
-  {β | ∃ h : β ∈ cs.posGeometricRoots, (cs.reflectionOfPosRoot ⟨β, h⟩).1 ∈ cs.canonicalGenerators H}
+  {β | ∃ h : β ∈ cs.posGeometricRoots,
+      (cs.reflectionOfPosRoot ⟨β, h⟩).val ∈ cs.canonicalGenerators H}
 
 /-- Definitional unfolding of `CoxeterSystem.canonicalSimpleRoots`. -/
 theorem canonicalSimpleRoots_def (H : Subgroup W) :
     cs.canonicalSimpleRoots H =
       {β | ∃ h : β ∈ cs.posGeometricRoots,
-        (cs.reflectionOfPosRoot ⟨β, h⟩).1 ∈ cs.canonicalGenerators H} := (rfl)
+        (cs.reflectionOfPosRoot ⟨β, h⟩).val ∈ cs.canonicalGenerators H} := (rfl)
 
 @[simp, grind =]
 theorem mem_canonicalSimpleRoots {H : Subgroup W} {β : B →₀ ℝ} :
     β ∈ cs.canonicalSimpleRoots H ↔
       ∃ h : β ∈ cs.posGeometricRoots,
-        (cs.reflectionOfPosRoot ⟨β, h⟩).1 ∈ cs.canonicalGenerators H := Iff.rfl
+        (cs.reflectionOfPosRoot ⟨β, h⟩).val ∈ cs.canonicalGenerators H := Iff.rfl
 
 /-- Every canonical simple root of `H` belongs to `cs.posSubRoots H`. -/
 theorem canonicalSimpleRoots_subset_posSubRoots (H : Subgroup W) :
@@ -636,8 +642,8 @@ theorem canonicalSimpleRoots_subset_posGeometricRoots (H : Subgroup W) :
 
 /-- Membership in `cs.canonicalSimpleRoots H` for a positive geometric root `β`. -/
 theorem mem_canonicalSimpleRoots_iff {H : Subgroup W} (β : cs.posGeometricRoots) :
-    β.1 ∈ cs.canonicalSimpleRoots H ↔ (cs.reflectionOfPosRoot β).1 ∈ cs.canonicalGenerators H :=
-  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨β.2, h⟩⟩
+    β.val ∈ cs.canonicalSimpleRoots H ↔ (cs.reflectionOfPosRoot β).val ∈ cs.canonicalGenerators H :=
+  ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨β.property, h⟩⟩
 
 /-- The set of minimal-length right coset representatives `X_H` for `H` in `W`: elements `v : W`
 having no left reflection inversion in `H`. -/
@@ -661,37 +667,37 @@ root `β` belongs to `cs.canonicalSimpleRoots H` if and only if
 `cs.rootInversions (cs.reflectionOfPosRoot β).1 ∩ cs.posSubRoots H = {β}`. -/
 theorem mem_canonicalSimpleRoots_iff_rootInversions_inter {H : Subgroup W}
     (β : cs.posGeometricRoots) :
-    β.1 ∈ cs.canonicalSimpleRoots H ↔
-      cs.rootInversions (cs.reflectionOfPosRoot β).1 ∩ cs.posSubRoots H = {β.1} := by
+    β.val ∈ cs.canonicalSimpleRoots H ↔
+      cs.rootInversions (cs.reflectionOfPosRoot β).val ∩ cs.posSubRoots H = {β.val} := by
   rw [cs.mem_canonicalSimpleRoots_iff, cs.mem_canonicalGenerators]
-  have hβ_inv : β.1 ∈ cs.rootInversions (cs.reflectionOfPosRoot β).1 := by
+  have hβ_inv : β.val ∈ cs.rootInversions (cs.reflectionOfPosRoot β).val := by
     rw [← cs.mem_leftInversions_reflectionOfPosRoot_iff]
-    refine cs.mem_leftInversions.mpr ⟨(cs.reflectionOfPosRoot β).2, ?_⟩
-    rw [(cs.reflectionOfPosRoot β).2.mul_self, cs.length_one]
-    exact (cs.reflectionOfPosRoot β).2.odd_length.pos
+    refine cs.mem_leftInversions.mpr ⟨(cs.reflectionOfPosRoot β).property, ?_⟩
+    rw [(cs.reflectionOfPosRoot β).property.mul_self, cs.length_one]
+    exact (cs.reflectionOfPosRoot β).property.odd_length.pos
   refine ⟨fun ⟨_, hmem, hsub⟩ ↦ ?_, fun hEq ↦ ?_⟩
   · ext γ
     simp only [Set.mem_inter_iff, Set.mem_singleton_iff]
-    refine ⟨fun ⟨hγ_inv, hγ_H⟩ ↦ ?_, fun hγ ↦ hγ ▸ ⟨hβ_inv, ⟨β.2, hmem⟩⟩⟩
-    have hγ_sub : (cs.reflectionOfPosRoot ⟨γ, hγ_H.1⟩).1 ∈
-        cs.subLeftInversions H (cs.reflectionOfPosRoot β).1 :=
+    refine ⟨fun ⟨hγ_inv, hγ_H⟩ ↦ ?_, fun hγ ↦ hγ ▸ ⟨hβ_inv, ⟨β.property, hmem⟩⟩⟩
+    have hγ_sub : (cs.reflectionOfPosRoot ⟨γ, hγ_H.1⟩).val ∈
+        cs.subLeftInversions H (cs.reflectionOfPosRoot β).val :=
       cs.mem_subLeftInversions.mpr
         ⟨(cs.mem_leftInversions_reflectionOfPosRoot_iff _ ⟨γ, hγ_H.1⟩).mpr hγ_inv, hγ_H.2⟩
     rw [hsub, Set.mem_singleton_iff] at hγ_sub
     exact congrArg Subtype.val (cs.reflectionOfPosRoot.injective (Subtype.ext hγ_sub))
-  · have hβ_H : (cs.reflectionOfPosRoot β).1 ∈ H := by
-      have : β.1 ∈ cs.rootInversions (cs.reflectionOfPosRoot β).1 ∩ cs.posSubRoots H := by
+  · have hβ_H : (cs.reflectionOfPosRoot β).val ∈ H := by
+      have : β.val ∈ cs.rootInversions (cs.reflectionOfPosRoot β).val ∩ cs.posSubRoots H := by
         rw [hEq]; exact Set.mem_singleton _
       exact this.2.2
-    refine ⟨(cs.reflectionOfPosRoot β).2, hβ_H, ?_⟩
+    refine ⟨(cs.reflectionOfPosRoot β).property, hβ_H, ?_⟩
     ext t
     simp only [cs.mem_subLeftInversions, Set.mem_singleton_iff]
     refine ⟨fun ⟨ht_inv, ht_H⟩ ↦ ?_, fun ht ↦ ?_⟩
     · let γ := cs.reflectionOfPosRoot.symm ⟨t, cs.isReflection_of_mem_leftInversions ht_inv⟩
-      have hγ_coe : (cs.reflectionOfPosRoot γ).1 = t := by simp [γ]
-      have hγ_mem : γ.1 ∈ cs.rootInversions (cs.reflectionOfPosRoot β).1 ∩ cs.posSubRoots H :=
+      have hγ_coe : (cs.reflectionOfPosRoot γ).val = t := by simp [γ]
+      have hγ_mem : γ.val ∈ cs.rootInversions (cs.reflectionOfPosRoot β).val ∩ cs.posSubRoots H :=
         ⟨(cs.mem_leftInversions_reflectionOfPosRoot_iff _ γ).mp (hγ_coe.symm ▸ ht_inv),
-          ⟨γ.2, hγ_coe.symm ▸ ht_H⟩⟩
+          ⟨γ.property, hγ_coe.symm ▸ ht_H⟩⟩
       rw [hEq, Set.mem_singleton_iff] at hγ_mem
       have : γ = β := Subtype.ext hγ_mem
       rw [← hγ_coe, this]
@@ -705,8 +711,8 @@ theorem geometricForm_le_zero_of_mem_canonicalSimpleRoots {H : Subgroup W} {α �
     M.geometricForm α β ≤ 0 := by
   by_contra hpos
   push Not at hpos
-  set sα := (cs.reflectionOfPosRoot ⟨α, hα.1⟩).1
-  set sβ := (cs.reflectionOfPosRoot ⟨β, hβ.1⟩).1
+  set sα := (cs.reflectionOfPosRoot ⟨α, hα.1⟩).val
+  set sβ := (cs.reflectionOfPosRoot ⟨β, hβ.1⟩).val
   have hαm := cs.mem_posGeometricRoots.mp hα.1
   have hβm := cs.mem_posGeometricRoots.mp hβ.1
   have hsα_can : sα ∈ cs.canonicalGenerators H := hα.2
@@ -717,7 +723,7 @@ theorem geometricForm_le_zero_of_mem_canonicalSimpleRoots {H : Subgroup W} {α �
     refine (cs.pos_or_neg_of_mem_geometricRoots hroot).resolve_right fun hneg ↦ ?_
     have hβ_inv : β ∈ cs.rootInversions sα := by
       refine cs.mem_rootInversions.mpr ⟨hβ.1, cs.mem_negGeometricRoots.mpr ?_⟩
-      rw [(cs.reflectionOfPosRoot ⟨α, hα.1⟩).2.inv]
+      rw [(cs.reflectionOfPosRoot ⟨α, hα.1⟩).property.inv]
       exact ⟨hroot, hneg⟩
     have hEq := (cs.mem_canonicalSimpleRoots_iff_rootInversions_inter ⟨α, hα.1⟩).mp hα
     have hmem : β ∈ cs.rootInversions sα ∩ cs.posSubRoots H :=
@@ -730,7 +736,7 @@ theorem geometricForm_le_zero_of_mem_canonicalSimpleRoots {H : Subgroup W} {α �
     refine (cs.pos_or_neg_of_mem_geometricRoots hroot).resolve_right fun hneg ↦ ?_
     have hα_inv : α ∈ cs.rootInversions sβ := by
       refine cs.mem_rootInversions.mpr ⟨hα.1, cs.mem_negGeometricRoots.mpr ?_⟩
-      rw [(cs.reflectionOfPosRoot ⟨β, hβ.1⟩).2.inv]
+      rw [(cs.reflectionOfPosRoot ⟨β, hβ.1⟩).property.inv]
       exact ⟨hroot, hneg⟩
     have hEq := (cs.mem_canonicalSimpleRoots_iff_rootInversions_inter ⟨β, hβ.1⟩).mp hβ
     have hmem : α ∈ cs.rootInversions sβ ∩ cs.posSubRoots H :=
@@ -746,14 +752,14 @@ theorem geometricForm_le_zero_of_mem_canonicalSimpleRoots {H : Subgroup W} {α �
     have horb : cs.geometricRepresentation (sα * u) (Finsupp.single j 1) =
         cs.geometricRepresentation sα β := by rw [map_mul, mul_apply_eq_comp, huj]
     rw [cs.reflectionOfPosRoot_coe_of_eq horb, mul_inv_rev,
-      (cs.reflectionOfPosRoot ⟨α, hα.1⟩).2.inv]
+      (cs.reflectionOfPosRoot ⟨α, hα.1⟩).property.inv]
     have hsβ_eq : sβ = u * cs.simple j * u⁻¹ := cs.reflectionOfPosRoot_coe_of_eq huj
     have heq : sα * u * cs.simple j * (u⁻¹ * sα) = sα * sβ * sα := by rw [hsβ_eq]; group
     rw [heq]
     exact mul_mem (mul_mem (cs.mem_canonicalGenerators.mp hsα_can).2.1
       (cs.mem_canonicalGenerators.mp hsβ_can).2.1) (cs.mem_canonicalGenerators.mp hsα_can).2.1
   have hγ_neg : cs.geometricRepresentation sβ⁻¹ (cs.geometricRepresentation sα β) < 0 := by
-    rw [(cs.reflectionOfPosRoot ⟨β, hβ.1⟩).2.inv,
+    rw [(cs.reflectionOfPosRoot ⟨β, hβ.1⟩).property.inv,
       cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨α, hα.1⟩ β, map_sub, map_smul,
       cs.geometricRepresentation_reflectionOfPosRoot_apply ⟨β, hβ.1⟩ β]
     dsimp only
@@ -798,151 +804,156 @@ theorem mem_minRightCosetReps_iff_forall_canonicalGenerators {H : Subgroup W}
     · exact hgt
   · rw [cs.mem_minRightCosetReps]
     by_contra hne
-    obtain ⟨t, ht⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨t, ht⟩ := Set.ne_empty_iff_nonempty.mp hne
     let csH := cs.reflectionSubgroupSystem hH
     have ht_mem := cs.mem_subLeftInversions.mp ht
-    have hex : ∃ n : ℕ, ∃ r : H, r.1 ∈ cs.subLeftInversions H v ∧ csH.length r = n :=
+    have hex : ∃ n : ℕ, ∃ r : H, r.val ∈ cs.subLeftInversions H v ∧ csH.length r = n :=
       ⟨csH.length ⟨t, ht_mem.2⟩, ⟨t, ht_mem.2⟩, ht, rfl⟩
     let n₀ := Nat.find hex
     obtain ⟨r, hr_mem, hr_len⟩ := Nat.find_spec hex
     have hr_sub := cs.mem_subLeftInversions.mp hr_mem
-    have hrR : cs.IsReflection r.1 := cs.isReflection_of_mem_leftInversions hr_sub.1
+    have hrR : cs.IsReflection r.val := cs.isReflection_of_mem_leftInversions hr_sub.1
     have hr_H : csH.IsReflection r := (cs.reflectionSubgroupSystem_isReflection_iff hH r).mpr hrR
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hr_H.odd_length.pos) with h1 | hgt1
     · obtain ⟨s, hs_eq⟩ := csH.length_eq_one_iff.mp h1.symm
-      have hr_can : r.1 ∈ cs.canonicalGenerators H := by
-        have : r.1 = s.1 := by rw [hs_eq, cs.reflectionSubgroupSystem_simple]
-        exact this ▸ s.2
-      have h1 := hlt r.1 hr_can
+      have hr_can : r.val ∈ cs.canonicalGenerators H := by
+        have : r.val = s.val := by rw [hs_eq, cs.reflectionSubgroupSystem_simple]
+        exact this ▸ s.property
+      have h1 := hlt r.val hr_can
       have h2 := (cs.mem_leftInversions.mp hr_sub.1).2
       omega
     · obtain ⟨s, hsL⟩ := csH.exists_leftDescent_of_ne_one (fun (h1 : r = 1) ↦ by
         rw [h1, csH.length_one] at hgt1; omega)
-      have hs_inv : s.1 * s.1 = 1 := (cs.mem_canonicalGenerators.mp s.2).1.mul_self
-      have hsH : s.1 ∈ H := (cs.mem_canonicalGenerators.mp s.2).2.1
-      have hs_sub : s.1 ∈ cs.subLeftInversions H r.1 := by
+      have hs_inv : s.val * s.val = 1 := (cs.mem_canonicalGenerators.mp s.property).1.mul_self
+      have hsH : s.val ∈ H := (cs.mem_canonicalGenerators.mp s.property).2.1
+      have hs_sub : s.val ∈ cs.subLeftInversions H r.val := by
         have hdrop : csH.length (csH.simple s * r) + 1 = csH.length r :=
           csH.isLeftDescent_iff.mp hsL
         rw [cs.reflectionSubgroupSystem_length, cs.reflectionSubgroupSystem_length,
           Subgroup.coe_mul, cs.reflectionSubgroupSystem_simple] at hdrop
-        have hstep := cs.subLeftInversions_mul hsH r.1
-        rw [(cs.mem_canonicalGenerators.mp s.2).2.2,
-          (cs.mem_canonicalGenerators.mp s.2).1.inv] at hstep
+        have hstep := cs.subLeftInversions_mul hsH r.val
+        rw [(cs.mem_canonicalGenerators.mp s.property).2.2,
+          (cs.mem_canonicalGenerators.mp s.property).1.inv] at hstep
         by_contra hnot
-        have hnot_img : s.1 ∉ (fun x ↦ s.1 * x * s.1) '' cs.subLeftInversions H r.1 := by
+        have hnot_img : s.val ∉ (fun x ↦ s.val * x * s.val) '' cs.subLeftInversions H r.val := by
           rintro ⟨x, hx, heq⟩
           dsimp only at heq
-          have hxs : x = s.1 := by
-            calc x = s.1 * (s.1 * x * s.1) * s.1 := by
+          have hxs : x = s.val := by
+            calc x = s.val * (s.val * x * s.val) * s.val := by
                   rw [← mul_assoc, ← mul_assoc, hs_inv, one_mul, mul_assoc, hs_inv, mul_one]
-              _ = s.1 * s.1 * s.1 := by rw [heq]
-              _ = s.1 := by rw [hs_inv, one_mul]
+              _ = s.val * s.val * s.val := by rw [heq]
+              _ = s.val := by rw [hs_inv, one_mul]
           exact hnot (hxs ▸ hx)
-        have hdisj : Disjoint ({s.1} : Set W)
-            ((fun x ↦ s.1 * x * s.1) '' cs.subLeftInversions H r.1) :=
+        have hdisj : Disjoint ({s.val} : Set W)
+            ((fun x ↦ s.val * x * s.val) '' cs.subLeftInversions H r.val) :=
           Set.disjoint_singleton_left.mpr hnot_img
         rw [hstep, hdisj.symmDiff_eq_sup, Set.singleton_union,
-          Set.ncard_insert_of_notMem hnot_img ((cs.finite_subLeftInversions H r.1).image _),
+          Set.ncard_insert_of_notMem hnot_img ((cs.finite_subLeftInversions H r.val).image _),
           Set.ncard_image_of_injective _ (fun x y h ↦ by
-            have := congrArg (fun z ↦ s.1 * z * s.1) h
+            have := congrArg (fun z ↦ s.val * z * s.val) h
             simpa [mul_assoc, hs_inv] using this)] at hdrop
         omega
-      have hs_not_v : s.1 ∉ cs.subLeftInversions H v := by
+      have hs_not_v : s.val ∉ cs.subLeftInversions H v := by
         intro hmem
         have := (cs.mem_leftInversions.mp (cs.mem_subLeftInversions.mp hmem).1).2
-        have := hlt s.1 s.2
+        have := hlt s.val s.property
         omega
-      have hsr_ne : s.1 ≠ r.1 := by
+      have hsr_ne : s.val ≠ r.val := by
         intro heq
         have hlen1 : csH.length r = 1 := by
           rw [show r = csH.simple s from
               Subtype.ext (by rw [cs.reflectionSubgroupSystem_simple, heq]),
             csH.length_simple]
         omega
-      let α := cs.reflectionOfPosRoot.symm ⟨s.1, (cs.mem_canonicalGenerators.mp s.2).1⟩
-      let β := cs.reflectionOfPosRoot.symm ⟨r.1, hrR⟩
-      have hα_coe : (cs.reflectionOfPosRoot α).1 = s.1 := by simp [α]
-      have hβ_coe : (cs.reflectionOfPosRoot β).1 = r.1 := by simp [β]
-      have hαm := cs.mem_posGeometricRoots.mp α.2
-      have hβm := cs.mem_posGeometricRoots.mp β.2
-      have hα_inv_r : α.1 ∈ cs.rootInversions r.1 :=
-        (cs.mem_leftInversions_reflectionOfPosRoot_iff r.1 α).mp
+      let α := cs.reflectionOfPosRoot.symm ⟨s.val, (cs.mem_canonicalGenerators.mp s.property).1⟩
+      let β := cs.reflectionOfPosRoot.symm ⟨r.val, hrR⟩
+      have hα_coe : (cs.reflectionOfPosRoot α).val = s.val := by simp [α]
+      have hβ_coe : (cs.reflectionOfPosRoot β).val = r.val := by simp [β]
+      have hαm := cs.mem_posGeometricRoots.mp α.property
+      have hβm := cs.mem_posGeometricRoots.mp β.property
+      have hα_inv_r : α.val ∈ cs.rootInversions r.val :=
+        (cs.mem_leftInversions_reflectionOfPosRoot_iff r.val α).mp
           (hα_coe.symm ▸ (cs.mem_subLeftInversions.mp hs_sub).1)
-      have hrα_neg : cs.geometricRepresentation r.1 α.1 < 0 := by
+      have hrα_neg : cs.geometricRepresentation r.val α.val < 0 := by
         have h := (cs.mem_negGeometricRoots.mp (cs.mem_rootInversions.mp hα_inv_r).2).2
         rwa [hrR.inv] at h
-      have hB_pos : 0 < M.geometricForm α.1 β.1 := by
+      have hB_pos : 0 < M.geometricForm α.val β.val := by
         by_contra hle
         push Not at hle
-        rw [← hβ_coe, cs.geometricRepresentation_reflectionOfPosRoot_apply β α.1,
+        rw [← hβ_coe, cs.geometricRepresentation_reflectionOfPosRoot_apply β α.val,
           M.geometricForm_comm] at hrα_neg
-        have hnn : 0 ≤ -(2 * M.geometricForm α.1 β.1) := by linarith
-        have hpos_sum : 0 < α.1 + (-(2 * M.geometricForm α.1 β.1)) • β.1 :=
+        have hnn : 0 ≤ -(2 * M.geometricForm α.val β.val) := by linarith
+        have hpos_sum : 0 < α.val + (-(2 * M.geometricForm α.val β.val)) • β.val :=
           add_pos_of_pos_of_nonneg hαm.2 (smul_nonneg hnn hβm.2.le)
-        have heq : α.1 - (2 * M.geometricForm α.1 β.1) • β.1 =
-            α.1 + (-(2 * M.geometricForm α.1 β.1)) • β.1 := by module
+        have heq : α.val - (2 * M.geometricForm α.val β.val) • β.val =
+            α.val + (-(2 * M.geometricForm α.val β.val)) • β.val := by module
         rw [heq] at hrα_neg
         exact lt_asymm hpos_sum hrα_neg
-      have hsβ_root : cs.geometricRepresentation s.1 β.1 ∈ cs.geometricRoots :=
-        (cs.geometricRepresentation_apply_mem_geometricRoots_iff s.1).mpr hβm.1
-      have hsβ_pos : cs.geometricRepresentation s.1 β.1 ∈ cs.posGeometricRoots := by
+      have hsβ_root : cs.geometricRepresentation s.val β.val ∈ cs.geometricRoots :=
+        (cs.geometricRepresentation_apply_mem_geometricRoots_iff s.val).mpr hβm.1
+      have hsβ_pos : cs.geometricRepresentation s.val β.val ∈ cs.posGeometricRoots := by
         refine cs.mem_posGeometricRoots.mpr
           ⟨hsβ_root, (cs.pos_or_neg_of_mem_geometricRoots hsβ_root).resolve_right fun hneg ↦ ?_⟩
-        have hβ_inv_s : β.1 ∈ cs.rootInversions s.1 :=
-          cs.mem_rootInversions.mpr ⟨β.2, cs.mem_negGeometricRoots.mpr
-            ⟨(cs.geometricRepresentation_apply_mem_geometricRoots_iff s.1⁻¹).mpr hβm.1,
-              by rwa [(cs.mem_canonicalGenerators.mp s.2).1.inv]⟩⟩
-        have hβ_sub_s : r.1 ∈ cs.subLeftInversions H s.1 :=
+        have hβ_inv_s : β.val ∈ cs.rootInversions s.val :=
+          cs.mem_rootInversions.mpr ⟨β.property, cs.mem_negGeometricRoots.mpr
+            ⟨(cs.geometricRepresentation_apply_mem_geometricRoots_iff s.val⁻¹).mpr hβm.1,
+              by rwa [(cs.mem_canonicalGenerators.mp s.property).1.inv]⟩⟩
+        have hβ_sub_s : r.val ∈ cs.subLeftInversions H s.val :=
           cs.mem_subLeftInversions.mpr
-            ⟨hβ_coe ▸ (cs.mem_leftInversions_reflectionOfPosRoot_iff s.1 β).mpr hβ_inv_s, r.2⟩
-        rw [(cs.mem_canonicalGenerators.mp s.2).2.2, Set.mem_singleton_iff] at hβ_sub_s
+            ⟨hβ_coe ▸ (cs.mem_leftInversions_reflectionOfPosRoot_iff s.val β).mpr hβ_inv_s,
+                r.property⟩
+        rw [(cs.mem_canonicalGenerators.mp s.property).2.2, Set.mem_singleton_iff] at hβ_sub_s
         exact hsr_ne hβ_sub_s.symm
-      have hvα_pos : 0 < cs.geometricRepresentation v⁻¹ α.1 := by
-        have hroot : cs.geometricRepresentation v⁻¹ α.1 ∈ cs.geometricRoots :=
+      have hvα_pos : 0 < cs.geometricRepresentation v⁻¹ α.val := by
+        have hroot : cs.geometricRepresentation v⁻¹ α.val ∈ cs.geometricRoots :=
           (cs.geometricRepresentation_apply_mem_geometricRoots_iff v⁻¹).mpr hαm.1
         refine (cs.pos_or_neg_of_mem_geometricRoots hroot).resolve_right fun hneg ↦ ?_
-        have hα_inv_v : α.1 ∈ cs.rootInversions v :=
-          cs.mem_rootInversions.mpr ⟨α.2, cs.mem_negGeometricRoots.mpr ⟨hroot, hneg⟩⟩
+        have hα_inv_v : α.val ∈ cs.rootInversions v :=
+          cs.mem_rootInversions.mpr ⟨α.property, cs.mem_negGeometricRoots.mpr ⟨hroot, hneg⟩⟩
         exact hs_not_v (cs.mem_subLeftInversions.mpr
           ⟨hα_coe ▸ (cs.mem_leftInversions_reflectionOfPosRoot_iff v α).mpr hα_inv_v, hsH⟩)
-      have hvβ_neg : cs.geometricRepresentation v⁻¹ β.1 < 0 := by
-        have hβ_inv_v : β.1 ∈ cs.rootInversions v :=
+      have hvβ_neg : cs.geometricRepresentation v⁻¹ β.val < 0 := by
+        have hβ_inv_v : β.val ∈ cs.rootInversions v :=
           (cs.mem_leftInversions_reflectionOfPosRoot_iff v β).mp (hβ_coe.symm ▸ hr_sub.1)
         exact (cs.mem_negGeometricRoots.mp (cs.mem_rootInversions.mp hβ_inv_v).2).2
-      have hvsβ_neg : cs.geometricRepresentation v⁻¹ (cs.geometricRepresentation s.1 β.1) < 0 := by
-        rw [← hα_coe, cs.geometricRepresentation_reflectionOfPosRoot_apply α β.1, map_sub, map_smul]
-        have hsmul : 0 < (2 * M.geometricForm α.1 β.1) • cs.geometricRepresentation v⁻¹ α.1 :=
+      have hvsβ_neg : cs.geometricRepresentation v⁻¹
+          (cs.geometricRepresentation s.val β.val) < 0 := by
+        rw [← hα_coe, cs.geometricRepresentation_reflectionOfPosRoot_apply α β.val, map_sub,
+            map_smul]
+        have hsmul : 0 < (2 * M.geometricForm α.val β.val) • cs.geometricRepresentation v⁻¹ α.val :=
           smul_pos (by linarith) hvα_pos
         have hsum := add_neg hvβ_neg (neg_lt_zero.mpr hsmul)
         simpa [sub_eq_add_neg] using hsum
       let r' : H := csH.simple s * r * csH.simple s
-      have hr'_coe : r'.1 = s.1 * r.1 * s.1 := by
+      have hr'_coe : r'.val = s.val * r.val * s.val := by
         simp [r', csH, cs.reflectionSubgroupSystem_simple]
-      have hrefl_sβ : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation s.1 β.1, hsβ_pos⟩).1 =
-          r'.1 := by
+      have hrefl_sβ : (cs.reflectionOfPosRoot ⟨cs.geometricRepresentation s.val β.val,
+          hsβ_pos⟩).val =
+          r'.val := by
         obtain ⟨u, j, huj⟩ := cs.mem_geometricRoots.mp hβm.1
-        have horb : cs.geometricRepresentation (s.1 * u) (Finsupp.single j 1) =
-            cs.geometricRepresentation s.1 β.1 := by rw [map_mul, mul_apply_eq_comp, huj]
+        have horb : cs.geometricRepresentation (s.val * u) (Finsupp.single j 1) =
+            cs.geometricRepresentation s.val β.val := by rw [map_mul, mul_apply_eq_comp, huj]
         rw [cs.reflectionOfPosRoot_coe_of_eq horb, mul_inv_rev,
-          (cs.mem_canonicalGenerators.mp s.2).1.inv, hr'_coe]
-        have hr_eq : r.1 = u * cs.simple j * u⁻¹ := hβ_coe ▸ cs.reflectionOfPosRoot_coe_of_eq huj
+          (cs.mem_canonicalGenerators.mp s.property).1.inv, hr'_coe]
+        have hr_eq : r.val = u * cs.simple j * u⁻¹ := hβ_coe ▸ cs.reflectionOfPosRoot_coe_of_eq huj
         rw [hr_eq]; group
-      have hr'_mem : r'.1 ∈ cs.subLeftInversions H v := by
-        refine cs.mem_subLeftInversions.mpr ⟨?_, r'.2⟩
+      have hr'_mem : r'.val ∈ cs.subLeftInversions H v := by
+        refine cs.mem_subLeftInversions.mpr ⟨?_, r'.property⟩
         rw [← hrefl_sβ, cs.mem_leftInversions_reflectionOfPosRoot_iff]
         exact cs.mem_rootInversions.mpr ⟨hsβ_pos, cs.mem_negGeometricRoots.mpr
           ⟨(cs.geometricRepresentation_apply_mem_geometricRoots_iff v⁻¹).mpr
             (cs.mem_posGeometricRoots.mp hsβ_pos).1, hvsβ_neg⟩⟩
       have hr'_len_lt : csH.length r' < csH.length r := by
         let βH : csH.posGeometricRoots := csH.reflectionOfPosRoot.symm ⟨r, hr_H⟩
-        have hβH_coe : (csH.reflectionOfPosRoot βH).1 = r := by simp [βH]
-        have hβH_ne : βH.1 ≠ Finsupp.single s 1 := fun h ↦ by
-          have : (csH.reflectionOfPosRoot βH).1 = csH.simple s := by
+        have hβH_coe : (csH.reflectionOfPosRoot βH).val = r := by simp [βH]
+        have hβH_ne : βH.val ≠ Finsupp.single s 1 := fun h ↦ by
+          have : (csH.reflectionOfPosRoot βH).val = csH.simple s := by
             rw [show βH = ⟨Finsupp.single s 1, csH.single_mem_posGeometricRoots s⟩ from
               Subtype.ext h, csH.reflectionOfPosRoot_single]
           rw [hβH_coe] at this
           exact hsr_ne (by rw [← cs.reflectionSubgroupSystem_simple hH s, ← this])
-        have hformH : 0 < (cs.reflectionSubgroupMatrix H).geometricForm (Finsupp.single s 1) βH.1 :=
+        have hformH : 0 < (cs.reflectionSubgroupMatrix H).geometricForm
+            (Finsupp.single s 1) βH.val :=
           (csH.isLeftDescent_reflectionOfPosRoot_iff βH hβH_ne).mp (hβH_coe.symm ▸ hsL)
         have hdrop2 := csH.length_conj_reflectionOfPosRoot_of_pos βH hβH_ne hformH
         rw [hβH_coe] at hdrop2
@@ -963,21 +974,21 @@ theorem subLeftInversions_mul_mem_minRightCosetReps {H : Subgroup W} {u v : W}
 `cs.subLeftInversions H u.1`. -/
 theorem subLeftInversions_eq_image_reflectionSubgroupSystem {H : Subgroup W}
     (hH : cs.IsReflectionSubgroup H) (u : H) :
-    cs.subLeftInversions H u.1 =
+    cs.subLeftInversions H u.val =
       Subtype.val '' (cs.reflectionSubgroupSystem hH).leftInversions u := by
   let csH := cs.reflectionSubgroupSystem hH
   suffices h : ∀ x : H,
-      cs.subLeftInversions H x.1 = Subtype.val '' csH.leftInversions x from h u
+      cs.subLeftInversions H x.val = Subtype.val '' csH.leftInversions x from h u
   intro x
   induction x using csH.simple_induction_left with
   | one => simp
   | mul_simple_left x s ih =>
-    have hsH : s.1 ∈ H := (cs.mem_canonicalGenerators.mp s.2).2.1
-    have hs_inv : s.1⁻¹ = s.1 := (cs.mem_canonicalGenerators.mp s.2).1.inv
-    have h1 : cs.subLeftInversions H (csH.simple s * x).1 =
-        symmDiff {s.1} ((fun t ↦ s.1 * t * s.1) '' cs.subLeftInversions H x.1) := by
-      rw [Subgroup.coe_mul, cs.reflectionSubgroupSystem_simple, cs.subLeftInversions_mul hsH x.1,
-        (cs.mem_canonicalGenerators.mp s.2).2.2, hs_inv]
+    have hsH : s.val ∈ H := (cs.mem_canonicalGenerators.mp s.property).2.1
+    have hs_inv : s.val⁻¹ = s.val := (cs.mem_canonicalGenerators.mp s.property).1.inv
+    have h1 : cs.subLeftInversions H (csH.simple s * x).val =
+        symmDiff {s.val} ((fun t ↦ s.val * t * s.val) '' cs.subLeftInversions H x.val) := by
+      rw [Subgroup.coe_mul, cs.reflectionSubgroupSystem_simple, cs.subLeftInversions_mul hsH x.val,
+        (cs.mem_canonicalGenerators.mp s.property).2.2, hs_inv]
     have h2 : csH.leftInversions (csH.simple s * x) =
         symmDiff {csH.simple s} ((fun t : H ↦ csH.simple s * t * csH.simple s) ''
           csH.leftInversions x) := by
@@ -986,7 +997,7 @@ theorem subLeftInversions_eq_image_reflectionSubgroupSystem {H : Subgroup W}
     have hinj : Function.Injective (Subtype.val : H → W) := Subtype.val_injective
     have himg : Subtype.val '' ((fun t : H ↦ csH.simple s * t * csH.simple s) ''
         csH.leftInversions x) =
-        (fun t ↦ s.1 * t * s.1) '' (Subtype.val '' csH.leftInversions x) := by
+        (fun t ↦ s.val * t * s.val) '' (Subtype.val '' csH.leftInversions x) := by
       rw [← Set.image_comp, ← Set.image_comp]
       congr 1; ext t; simp [csH, cs.reflectionSubgroupSystem_simple]
     rw [h1, ih, h2, symmDiff_def, symmDiff_def, Set.image_union, Set.image_sdiff hinj,
@@ -1000,13 +1011,13 @@ theorem rootInversions_mul_inter_posSubRoots {H : Subgroup W} {u v : W}
   ext β
   simp only [Set.mem_inter_iff]
   refine ⟨fun ⟨hinv, hH⟩ ↦ ⟨?_, hH⟩, fun ⟨hinv, hH⟩ ↦ ⟨?_, hH⟩⟩
-  · have hmem : (cs.reflectionOfPosRoot ⟨β, hH.1⟩).1 ∈ cs.subLeftInversions H (u * v) :=
+  · have hmem : (cs.reflectionOfPosRoot ⟨β, hH.1⟩).val ∈ cs.subLeftInversions H (u * v) :=
       cs.mem_subLeftInversions.mpr
         ⟨(cs.mem_leftInversions_reflectionOfPosRoot_iff (u * v) ⟨β, hH.1⟩).mpr hinv, hH.2⟩
     rw [cs.subLeftInversions_mul_mem_minRightCosetReps hu hv] at hmem
     exact (cs.mem_leftInversions_reflectionOfPosRoot_iff u ⟨β, hH.1⟩).mp
       (cs.mem_subLeftInversions.mp hmem).1
-  · have hmem : (cs.reflectionOfPosRoot ⟨β, hH.1⟩).1 ∈ cs.subLeftInversions H u :=
+  · have hmem : (cs.reflectionOfPosRoot ⟨β, hH.1⟩).val ∈ cs.subLeftInversions H u :=
       cs.mem_subLeftInversions.mpr
         ⟨(cs.mem_leftInversions_reflectionOfPosRoot_iff u ⟨β, hH.1⟩).mpr hinv, hH.2⟩
     rw [← cs.subLeftInversions_mul_mem_minRightCosetReps hu hv] at hmem
@@ -1020,20 +1031,20 @@ in `cs.reflectionSubgroupSystem hH`. -/
 theorem length_mul_lt_iff_reflectionSubgroupSystem {H : Subgroup W}
     (hH : cs.IsReflectionSubgroup H) (u : H) {v : W} (hv : v ∈ cs.minRightCosetReps H)
     {t : H} (ht : (cs.reflectionSubgroupSystem hH).IsReflection t) :
-    cs.length (t.1 * (u.1 * v)) < cs.length (u.1 * v) ↔
+    cs.length (t.val * (u.val * v)) < cs.length (u.val * v) ↔
       (cs.reflectionSubgroupSystem hH).length (t * u) <
         (cs.reflectionSubgroupSystem hH).length u := by
-  have htW : cs.IsReflection t.1 := (cs.reflectionSubgroupSystem_isReflection_iff hH t).mp ht
-  have h1 : cs.length (t.1 * (u.1 * v)) < cs.length (u.1 * v) ↔
-      t.1 ∈ cs.subLeftInversions H (u.1 * v) := by
+  have htW : cs.IsReflection t.val := (cs.reflectionSubgroupSystem_isReflection_iff hH t).mp ht
+  have h1 : cs.length (t.val * (u.val * v)) < cs.length (u.val * v) ↔
+      t.val ∈ cs.subLeftInversions H (u.val * v) := by
     rw [cs.mem_subLeftInversions, cs.mem_leftInversions]
-    exact ⟨fun h ↦ ⟨⟨htW, h⟩, t.2⟩, fun ⟨⟨_, h⟩, _⟩ ↦ h⟩
+    exact ⟨fun h ↦ ⟨⟨htW, h⟩, t.property⟩, fun ⟨⟨_, h⟩, _⟩ ↦ h⟩
   have h2 : (cs.reflectionSubgroupSystem hH).length (t * u) <
       (cs.reflectionSubgroupSystem hH).length u ↔
       t ∈ (cs.reflectionSubgroupSystem hH).leftInversions u := by
     rw [(cs.reflectionSubgroupSystem hH).mem_leftInversions]
     exact ⟨fun h ↦ ⟨ht, h⟩, fun ⟨_, h⟩ ↦ h⟩
-  rw [h1, h2, cs.subLeftInversions_mul_mem_minRightCosetReps u.2 hv,
+  rw [h1, h2, cs.subLeftInversions_mul_mem_minRightCosetReps u.property hv,
     cs.subLeftInversions_eq_image_reflectionSubgroupSystem hH u]
   exact Subtype.val_injective.mem_set_image
 
@@ -1041,12 +1052,12 @@ theorem length_mul_lt_iff_reflectionSubgroupSystem {H : Subgroup W}
 `v : cs.minRightCosetReps H`, for any reflection subgroup `H`. -/
 theorem existsUnique_mul_mem_minRightCosetReps {H : Subgroup W} (hH : cs.IsReflectionSubgroup H)
     (w : W) :
-    ∃! p : H × cs.minRightCosetReps H, p.1.1 * p.2.1 = w := by
+    ∃! p : H × cs.minRightCosetReps H, p.1.val * p.2.val = w := by
   classical
-  have hex_len : ∃ n : ℕ, ∃ u : H, cs.length (u.1 * w) = n := ⟨cs.length w, 1, by simp⟩
+  have hex_len : ∃ n : ℕ, ∃ u : H, cs.length (u.val * w) = n := ⟨cs.length w, 1, by simp⟩
   let n₀ := Nat.find hex_len
   obtain ⟨u₀, hu₀⟩ := Nat.find_spec hex_len
-  set v₀ := u₀.1 * w
+  set v₀ := u₀.val * w
   have hv₀_min : v₀ ∈ cs.minRightCosetReps H := by
     rw [cs.mem_minRightCosetReps_iff_forall_canonicalGenerators hH]
     intro s hs
@@ -1060,10 +1071,10 @@ theorem existsUnique_mul_mem_minRightCosetReps {H : Subgroup W} (hH : cs.IsRefle
   refine ⟨(u₀⁻¹, ⟨v₀, hv₀_min⟩), by simp [v₀], ?_⟩
   rintro ⟨u, ⟨v, hv⟩⟩ heq
   dsimp only at heq
-  have hrel : (u₀ * u).1 * v = v₀ := by
+  have hrel : (u₀ * u).val * v = v₀ := by
     simp [v₀, ← heq, mul_assoc]
-  have hsub_empty : cs.subLeftInversions H (u₀ * u).1 = ∅ := by
-    rw [← cs.subLeftInversions_mul_mem_minRightCosetReps (u₀ * u).2 hv, hrel]
+  have hsub_empty : cs.subLeftInversions H (u₀ * u).val = ∅ := by
+    rw [← cs.subLeftInversions_mul_mem_minRightCosetReps (u₀ * u).property hv, hrel]
     exact cs.mem_minRightCosetReps.mp hv₀_min
   have hlen0 : (cs.reflectionSubgroupSystem hH).length (u₀ * u) = 0 := by
     rw [cs.reflectionSubgroupSystem_length, hsub_empty, Set.ncard_empty]
@@ -1079,7 +1090,7 @@ theorem existsUnique_mul_mem_minRightCosetReps {H : Subgroup W} (hH : cs.IsRefle
 theorem bruhatLE_mul_of_reflectionSubgroupSystem {H : Subgroup W} (hH : cs.IsReflectionSubgroup H)
     {u₁ u₂ : H} {v : W} (hv : v ∈ cs.minRightCosetReps H)
     (hle : (cs.reflectionSubgroupSystem hH).BruhatLE u₁ u₂) :
-    cs.BruhatLE (u₁.1 * v) (u₂.1 * v) := by
+    cs.BruhatLE (u₁.val * v) (u₂.val * v) := by
   have hrt := (cs.reflectionSubgroupSystem hH).bruhatLE_iff_reflTransGen.mp hle
   clear hle
   induction hrt with
@@ -1089,14 +1100,14 @@ theorem bruhatLE_mul_of_reflectionSubgroupSystem {H : Subgroup W} (hH : cs.IsRef
     have hlt_inv : (cs.reflectionSubgroupSystem hH).length (t * (t * y)) <
         (cs.reflectionSubgroupSystem hH).length (t * y) := by
       rwa [← mul_assoc, ht.mul_self, one_mul]
-    have hlt_W : cs.length (t.1 * ((t * y).1 * v)) < cs.length ((t * y).1 * v) :=
+    have hlt_W : cs.length (t.val * ((t * y).val * v)) < cs.length ((t * y).val * v) :=
       (cs.length_mul_lt_iff_reflectionSubgroupSystem hH (t * y) hv ht).mpr hlt_inv
-    have htW : cs.IsReflection t.1 := (cs.reflectionSubgroupSystem_isReflection_iff hH t).mp ht
-    have hmul : t.1 * ((t * y).1 * v) = y.1 * v := by
+    have htW : cs.IsReflection t.val := (cs.reflectionSubgroupSystem_isReflection_iff hH t).mp ht
+    have hmul : t.val * ((t * y).val * v) = y.val * v := by
       rw [Subgroup.coe_mul, ← mul_assoc, ← mul_assoc, htW.mul_self, one_mul]
     rw [hmul] at hlt_W
-    have hstepW : cs.BruhatStep (y.1 * v) ((t * y).1 * v) :=
-      cs.bruhatStep_iff.mpr ⟨t.1, htW, by rw [Subgroup.coe_mul, mul_assoc], hlt_W⟩
+    have hstepW : cs.BruhatStep (y.val * v) ((t * y).val * v) :=
+      cs.bruhatStep_iff.mpr ⟨t.val, htW, by rw [Subgroup.coe_mul, mul_assoc], hlt_W⟩
     exact ih.tail hstepW
 
 /-- Strict Bruhat-order functoriality: for a reflection subgroup `H` and
@@ -1104,7 +1115,7 @@ theorem bruhatLE_mul_of_reflectionSubgroupSystem {H : Subgroup W} (hH : cs.IsRef
 theorem bruhatLT_mul_of_reflectionSubgroupSystem {H : Subgroup W} (hH : cs.IsReflectionSubgroup H)
     {u₁ u₂ : H} {v : W} (hv : v ∈ cs.minRightCosetReps H)
     (hlt : (cs.reflectionSubgroupSystem hH).BruhatLT u₁ u₂) :
-    cs.BruhatLT (u₁.1 * v) (u₂.1 * v) := by
+    cs.BruhatLT (u₁.val * v) (u₂.val * v) := by
   have hlt' := (cs.reflectionSubgroupSystem hH).bruhatLT_iff.mp hlt
   exact cs.bruhatLT_iff.mpr
     ⟨cs.bruhatLE_mul_of_reflectionSubgroupSystem hH hv hlt'.1,

@@ -55,6 +55,11 @@ categorical simplex-vertex increments in `Fin ℓ → ℤ` (`1 ≤ ℓ`):
   `ProbabilityTheory.exists_tendsto_zero_abs_sum_simplexOutcome_sub_gaussian_le`,
   `ProbabilityTheory.exists_two_sided_sum_simplexOutcome_bound`,
   `ProbabilityTheory.uniformMultinomial_lclt_witness`: main local CLT bounds and witness.
+
+## References
+
+* Jan Hązła, *On arithmetic progressions in symmetric sets in finite field model*,
+  arXiv:1811.09947 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

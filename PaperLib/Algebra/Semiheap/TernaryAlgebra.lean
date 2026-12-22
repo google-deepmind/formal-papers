@@ -57,6 +57,11 @@ over trivial-star scalars (`StarTernaryAlg`), and rectangular transpose matrices
   `SubternaryAlgebra.exists_nontrivial_proper_subternaryAlgebra`,
   `TernaryAlgebra.exists_assoc_and_star_ternaryAlg_hom_witness`: canonical ternary algebra
   constructions, orthogonal matrix biunit criteria, and concrete witnesses.
+
+## References
+
+* Viktor Abramov, *Biunits of ternary algebra of hypermatrices*, arXiv:2405.17907 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -559,7 +564,7 @@ namespace TernarMemClass
 /-- Any subobject satisfying `TernarMemClass` inherits a `Ternar` structure. -/
 instance (priority := 900) instTernar {A : Type*} [Ternar A]
     {S : Type*} [SetLike S A] [TernarMemClass S A] (s : S) : Ternar s where
-  br a b c := ⟨Ternar.br a.1 b.1 c.1, br_mem a.2 b.2 c.2⟩
+  br a b c := ⟨Ternar.br a.val b.val c.val, br_mem a.property b.property c.property⟩
 
 /-- Coercion of ternary multiplication on a `TernarMemClass` subobject to the ambient type. -/
 @[simp, norm_cast, grind =] theorem coe_br {A : Type*} [Ternar A]
@@ -701,18 +706,18 @@ instance instBot [Semiheap A] [TernaryAlgebra R A] : Bot (SubternaryAlgebra R A)
 /-- Induced `Semiheap` structure on a `SubternaryAlgebra` of a semiheap. -/
 instance instSemiheap [Semiheap A] (S : SubternaryAlgebra R A) : Semiheap ↥S where
   __ := TernarMemClass.instTernar S
-  br_assoc_left a b c f g := Subtype.ext (Semiheap.br_assoc_left a.1 b.1 c.1 f.1 g.1)
-  br_assoc_right a b c f g := Subtype.ext (Semiheap.br_assoc_right a.1 b.1 c.1 f.1 g.1)
+  br_assoc_left a b c f g := Subtype.ext (Semiheap.br_assoc_left a.val b.val c.val f.val g.val)
+  br_assoc_right a b c f g := Subtype.ext (Semiheap.br_assoc_right a.val b.val c.val f.val g.val)
 
 /-- Induced `TernaryAlgebra` structure on a `SubternaryAlgebra` of a ternary algebra. -/
 instance instTernaryAlgebra [Semiheap A] [TernaryAlgebra R A] (S : SubternaryAlgebra R A) :
     TernaryAlgebra R ↥S where
-  add_left' a₁ a₂ b c := Subtype.ext (TernaryAlgebra.add_left R a₁.1 a₂.1 b.1 c.1)
-  add_mid' a b₁ b₂ c := Subtype.ext (TernaryAlgebra.add_mid R a.1 b₁.1 b₂.1 c.1)
-  add_right' a b c₁ c₂ := Subtype.ext (TernaryAlgebra.add_right R a.1 b.1 c₁.1 c₂.1)
-  smul_left' r a b c := Subtype.ext (TernaryAlgebra.smul_left r a.1 b.1 c.1)
-  smul_mid' r a b c := Subtype.ext (TernaryAlgebra.smul_mid r a.1 b.1 c.1)
-  smul_right' r a b c := Subtype.ext (TernaryAlgebra.smul_right r a.1 b.1 c.1)
+  add_left' a₁ a₂ b c := Subtype.ext (TernaryAlgebra.add_left R a₁.val a₂.val b.val c.val)
+  add_mid' a b₁ b₂ c := Subtype.ext (TernaryAlgebra.add_mid R a.val b₁.val b₂.val c.val)
+  add_right' a b c₁ c₂ := Subtype.ext (TernaryAlgebra.add_right R a.val b.val c₁.val c₂.val)
+  smul_left' r a b c := Subtype.ext (TernaryAlgebra.smul_left r a.val b.val c.val)
+  smul_mid' r a b c := Subtype.ext (TernaryAlgebra.smul_mid r a.val b.val c.val)
+  smul_right' r a b c := Subtype.ext (TernaryAlgebra.smul_right r a.val b.val c.val)
 
 end SubternaryAlgebra
 

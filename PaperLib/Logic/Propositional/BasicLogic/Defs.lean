@@ -33,6 +33,13 @@ indexed products `∀ i, L i`, universe lifts `ULift L`, prelinear `HeytingAlgeb
 - `PaperLib.BLEquiv`, `PaperLib.BLEquiv.refl`, `PaperLib.BLEquiv.symm`, `PaperLib.BLEquiv.trans`,
   `PaperLib.BLEquiv.toOrderIso`, `PaperLib.ULift.blEquiv`: bundled BL-algebra isomorphisms and
   order-isomorphism bridge.
+
+## References
+
+* Willem J. Blok and Don Pigozzi (1989), Algebraizable Logics (Memoirs of the AMS 396),
+  referenced only in prose without citation details.
+* Morgan Ward and R. P. Dilworth (1939), Residuated lattices, Transactions of the AMS 45(3),
+  335-354, missing classical origin citation for residuated lattices.
 -/
 
 public section

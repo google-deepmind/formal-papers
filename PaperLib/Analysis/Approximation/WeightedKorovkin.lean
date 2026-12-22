@@ -32,7 +32,9 @@ positive and sharpness witnesses strictly under standard Lean axioms.
   norm-convergence corollary `PositiveLinearMap.tendsto_uniformOn_Icc_of_tendsto_quadWeighted`).
 - `PositiveLinearMap.exists_nontrivial_quadWeighted_korovkin_witness` and
   `PositiveLinearMap.exists_posLinearMap_seq_quadWeighted_not_tendsto`.
--/
+## References
+* Prashantkumar Patel, *Some Approximation Properties of New Families of Positive Linear
+  Operators*, arXiv:1904.08635 (2019) (CC0 1.0). -/
 
 @[expose] public section
 
@@ -223,7 +225,7 @@ private lemma isCompact_Ici_le (R : ℝ) : IsCompact {x : Set.Ici (0 : ℝ) | (x
   have heq : {x : Set.Ici (0 : ℝ) | (x : ℝ) ≤ R} =
       ((↑) : Set.Ici (0 : ℝ) → ℝ) ⁻¹' Set.Icc 0 R := by
     ext x; simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Icc]
-    exact ⟨fun hx ↦ ⟨x.2, hx⟩, fun hx ↦ hx.2⟩
+    exact ⟨fun hx ↦ ⟨x.property, hx⟩, fun hx ↦ hx.2⟩
   rw [heq]
   exact isClosed_Ici.isClosedEmbedding_subtypeVal.isCompact_preimage isCompact_Icc
 
@@ -461,7 +463,7 @@ def id : QuadWeightedSpace where
   toContinuousMap := ContinuousMap.restrict (Set.Ici (0 : ℝ)) (.id ℝ)
   bounded' := ⟨1, fun x ↦ by
     change |(x : ℝ)| ≤ 1 * (1 + (x : ℝ) ^ 2)
-    rw [abs_of_nonneg x.2, one_mul]; nlinarith [sq_nonneg ((x : ℝ) - 1)]⟩
+    rw [abs_of_nonneg x.property, one_mul]; nlinarith [sq_nonneg ((x : ℝ) - 1)]⟩
 
 /-- The quadratic monomial `x ↦ x ^ 2` in `QuadWeightedSpace`. -/
 def sq : QuadWeightedSpace where
@@ -619,7 +621,7 @@ private lemma quad_central_div_le (L : QuadWeightedSpace →ₚ[ℝ] QuadWeighte
     have ht2 : -(2 * (x : ℝ) * (L QuadWeightedSpace.id x - (x : ℝ))) ≤
         ‖L QuadWeightedSpace.id - QuadWeightedSpace.id‖ * (1 + (x : ℝ) ^ 2) ^ 2 := by
       have hneg := (neg_le_abs (L QuadWeightedSpace.id x - (x : ℝ))).trans h2
-      have hmul := mul_le_mul_of_nonneg_left hneg (mul_nonneg zero_le_two x.2)
+      have hmul := mul_le_mul_of_nonneg_left hneg (mul_nonneg zero_le_two x.property)
       have hmul2 := mul_le_mul_of_nonneg_right hxw
         (mul_nonneg (norm_nonneg (L QuadWeightedSpace.id - QuadWeightedSpace.id)) hw.le)
       calc
@@ -734,7 +736,7 @@ private lemma quadWeighted_global_majorant {f : QuadWeightedSpace} (hf : f ∈ s
   have hK_comp : IsCompact K := by
     have heq : K = ((↑) : Set.Ici (0 : ℝ) → ℝ) ⁻¹' Set.Icc 0 (R + 1) := by
       ext u; simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Icc, K]
-      exact ⟨fun hu ↦ ⟨u.2, hu⟩, fun hu ↦ hu.2⟩
+      exact ⟨fun hu ↦ ⟨u.property, hu⟩, fun hu ↦ hu.2⟩
     rw [heq]
     exact isClosed_Ici.isClosedEmbedding_subtypeVal.isCompact_preimage isCompact_Icc
   obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ := Metric.uniformContinuousOn_iff.mp
@@ -795,7 +797,7 @@ private lemma quadWeighted_global_majorant {f : QuadWeightedSpace} (hf : f ∈ s
         have hstep1 : |g t - g x| * (1 + (t : ℝ) ^ 2) * (1 + (x : ℝ) ^ 2) ≤
             2 * M * ((1 + (t : ℝ) ^ 2) * (1 + (x : ℝ) ^ 2)) := by
           rw [mul_assoc]; exact mul_le_mul_of_nonneg_right hdiff (by positivity)
-        have hkey := poly_weight_bound x.2 t.2 hR_pos hδ_pos hsq_ge htail_case
+        have hkey := poly_weight_bound x.property t.property hR_pos hδ_pos hsq_ge htail_case
         exact hstep1.trans ((mul_le_mul_of_nonneg_left hkey (by positivity : 0 ≤ 2 * M)).trans_eq
           (by dsimp [C]; ring))
       linarith [show 0 ≤ ε * (1 + (t : ℝ) ^ 2) by positivity]
@@ -961,7 +963,7 @@ private lemma compact_interval_quad_majorant (f : QuadWeightedSpace) {a b : ℝ}
   have hK_comp : IsCompact K := by
     have heq : K = ((↑) : Set.Ici (0 : ℝ) → ℝ) ⁻¹' Set.Icc 0 (b + 1) := by
       ext u; simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_Icc, K]
-      exact ⟨fun hu ↦ ⟨u.2, hu⟩, fun hu ↦ hu.2⟩
+      exact ⟨fun hu ↦ ⟨u.property, hu⟩, fun hu ↦ hu.2⟩
     rw [heq]
     exact isClosed_Ici.isClosedEmbedding_subtypeVal.isCompact_preimage isCompact_Icc
   obtain ⟨δ₀, hδ₀_pos, hδ₀⟩ := Metric.uniformContinuousOn_iff.mp
@@ -1041,7 +1043,7 @@ theorem tendsto_uniformOn_Icc_of_quadWeighted
   have hη_pos : 0 < η := div_pos hε (by positivity)
   filter_upwards [h1 η hη_pos, hid η hη_pos, hsq η hη_pos] with n hn1 hnid hnsq x hx
   have hfx_le : |f x| ≤ B := abs_apply_le_of_mem f hx
-  have hx0 : 0 ≤ (x : ℝ) := x.2
+  have hx0 : 0 ≤ (x : ℝ) := x.property
   have hxb : (x : ℝ) ≤ b := hx.2
   have hd1 : |L n QuadWeightedSpace.one x - 1| < η := by
     have h := hn1 x hx; rwa [Real.dist_eq, abs_sub_comm, one_apply] at h
@@ -1215,12 +1217,12 @@ private lemma compQuadWeighted_apply (u : ℕ → Set.Ici (0 : ℝ) → Set.Ici 
 
 private noncomputable def shiftQuadOp (n : ℕ) : QuadWeightedSpace →ₚ[ℝ] QuadWeightedSpace :=
   compQuadWeighted
-    (fun k x ↦ ⟨(x : ℝ) + 1 / ((k : ℝ) + 1), add_nonneg x.2 (by positivity)⟩)
-    (fun _ ↦ Continuous.subtype_mk (continuous_subtype_val.add continuous_const) _) n
+    (fun k x ↦ ⟨(x : ℝ) + 1 / ((k : ℝ) + 1), add_nonneg x.property (by positivity)⟩)
+    (fun _ ↦ Continuous.subtype_mk (continuous_subtypeVal.add continuous_const) _) n
 
 private lemma shiftQuadOp_apply (n : ℕ) (f : QuadWeightedSpace) (x : Set.Ici (0 : ℝ)) :
     shiftQuadOp n f x = ((1 + (x : ℝ) ^ 2) / (1 + ((x : ℝ) + 1 / ((n : ℝ) + 1)) ^ 2)) *
-      f ⟨(x : ℝ) + 1 / ((n : ℝ) + 1), add_nonneg x.2 (by positivity)⟩ := rfl
+      f ⟨(x : ℝ) + 1 / ((n : ℝ) + 1), add_nonneg x.property (by positivity)⟩ := rfl
 
 private lemma shiftQuadOp_tendsto_one :
     Tendsto (fun n ↦ shiftQuadOp n QuadWeightedSpace.one) atTop (𝓝 QuadWeightedSpace.one) := by
@@ -1232,7 +1234,7 @@ private lemma shiftQuadOp_tendsto_one :
       -(h * (2 * (x : ℝ) + h)) / (1 + ((x : ℝ) + h) ^ 2) := by
     rw [shiftQuadOp_apply, one_apply, one_apply]
     change ((1 + (x : ℝ) ^ 2) / (1 + ((x : ℝ) + h) ^ 2)) * 1 - 1 = _; field_simp [hpos.ne']; ring
-  have hx0 : 0 ≤ (x : ℝ) := x.2
+  have hx0 : 0 ≤ (x : ℝ) := x.property
   rw [hval, abs_div, abs_neg, abs_of_nonneg (mul_nonneg hh0 (by linarith)),
     abs_of_pos hpos, div_le_iff₀ hpos]
   have h2x : 2 * (x : ℝ) ≤ 1 + (x : ℝ) ^ 2 := by nlinarith [sq_nonneg ((x : ℝ) - 1)]
@@ -1253,7 +1255,7 @@ private lemma shiftQuadOp_tendsto_id :
     change ((1 + (x : ℝ) ^ 2) / (1 + ((x : ℝ) + h) ^ 2)) * ((x : ℝ) + h) - (x : ℝ) = _
     field_simp [hpos.ne']; ring
   rw [hval, abs_div, abs_mul, abs_of_nonneg hh0, abs_of_pos hpos, div_le_iff₀ hpos]
-  have hx0 : 0 ≤ (x : ℝ) := x.2
+  have hx0 : 0 ≤ (x : ℝ) := x.property
   have habs : |1 - (x : ℝ) ^ 2 - (x : ℝ) * h| ≤ 1 + (x : ℝ) ^ 2 + (x : ℝ) * h := by
     rw [abs_le]; constructor <;> nlinarith
   have hx_le : (x : ℝ) ≤ 1 + (x : ℝ) ^ 2 := by nlinarith [sq_nonneg ((x : ℝ) - 1)]
@@ -1273,7 +1275,7 @@ private lemma shiftQuadOp_tendsto_sq :
     rw [shiftQuadOp_apply, sq_apply, sq_apply]
     change ((1 + (x : ℝ) ^ 2) / (1 + ((x : ℝ) + h) ^ 2)) * ((x : ℝ) + h) ^ 2 - (x : ℝ) ^ 2 = _
     field_simp [hpos.ne']; ring
-  have hx0 : 0 ≤ (x : ℝ) := x.2
+  have hx0 : 0 ≤ (x : ℝ) := x.property
   rw [hval, abs_div, abs_of_nonneg (mul_nonneg hh0 (by linarith)),
     abs_of_pos hpos, div_le_iff₀ hpos]
   have h2x : 2 * (x : ℝ) ≤ 1 + (x : ℝ) ^ 2 := by nlinarith [sq_nonneg ((x : ℝ) - 1)]
@@ -1310,12 +1312,12 @@ theorem exists_nontrivial_quadWeighted_korovkin_witness :
 
 private noncomputable def dilateQuadOp (n : ℕ) : QuadWeightedSpace →ₚ[ℝ] QuadWeightedSpace :=
   compQuadWeighted
-    (fun k x ↦ ⟨(1 + 1 / ((k : ℝ) + 1)) * (x : ℝ), mul_nonneg (by positivity) x.2⟩)
-    (fun _ ↦ Continuous.subtype_mk (continuous_const.mul continuous_subtype_val) _) n
+    (fun k x ↦ ⟨(1 + 1 / ((k : ℝ) + 1)) * (x : ℝ), mul_nonneg (by positivity) x.property⟩)
+    (fun _ ↦ Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) _) n
 
 private lemma dilateQuadOp_apply (n : ℕ) (f : QuadWeightedSpace) (x : Set.Ici (0 : ℝ)) :
     dilateQuadOp n f x = ((1 + (x : ℝ) ^ 2) / (1 + ((1 + 1 / ((n : ℝ) + 1)) * (x : ℝ)) ^ 2)) *
-      f ⟨(1 + 1 / ((n : ℝ) + 1)) * (x : ℝ), mul_nonneg (by positivity) x.2⟩ := rfl
+      f ⟨(1 + 1 / ((n : ℝ) + 1)) * (x : ℝ), mul_nonneg (by positivity) x.property⟩ := rfl
 
 private lemma dilateQuadOp_tendsto_one :
     Tendsto (fun n ↦ dilateQuadOp n QuadWeightedSpace.one) atTop (𝓝 QuadWeightedSpace.one) := by
@@ -1348,7 +1350,7 @@ private lemma dilateQuadOp_tendsto_id :
     change ((1 + (x : ℝ) ^ 2) / (1 + ((1 + h) * (x : ℝ)) ^ 2)) * ((1 + h) * (x : ℝ)) - (x : ℝ) = _
     field_simp [hpos.ne']; ring
   rw [hval, abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
-  have hx0 : 0 ≤ (x : ℝ) := x.2
+  have hx0 : 0 ≤ (x : ℝ) := x.property
   have h1 : |1 - (1 + h) * (x : ℝ) ^ 2| ≤ 1 + (1 + h) * (x : ℝ) ^ 2 := by
     rw [abs_le]; constructor <;> nlinarith [sq_nonneg (x : ℝ)]
   have hx1 : (x : ℝ) ≤ 1 + (x : ℝ) ^ 2 := by nlinarith [sq_nonneg ((x : ℝ) - 1)]
@@ -1447,7 +1449,7 @@ private lemma two_le_norm_dilateQuadOp_oscQuadFun (n : ℕ) :
       Real.cos (Real.pi * ((n : ℝ) + 2)) - Real.cos (Real.pi * ((n : ℝ) + 1)) := by
     have hwx_ne : 1 + (x : ℝ) ^ 2 ≠ 0 := by positivity
     rw [dilateQuadOp_apply, oscQuadFun_apply]
-    have hsub_pt : (⟨(1 + 1 / ((n : ℝ) + 1)) * (x : ℝ), mul_nonneg (by positivity) x.2⟩ :
+    have hsub_pt : (⟨(1 + 1 / ((n : ℝ) + 1)) * (x : ℝ), mul_nonneg (by positivity) x.property⟩ :
         Set.Ici (0 : ℝ)) = ⟨(n : ℝ) + 2, add_nonneg (Nat.cast_nonneg n) (by norm_num)⟩ :=
       Subtype.ext ha_mul
     rw [hsub_pt, oscQuadFun_apply]

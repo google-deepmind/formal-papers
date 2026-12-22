@@ -174,20 +174,20 @@ theorem finiteIntervalRel_of_finite {D : Set α} (hD : D.Finite) (a b : α) :
 finitely. -/
 @[expose]
 def finiteIntervalSetoid (D : Set α) : Setoid D where
-  r a b := FiniteIntervalRel D a.1 b.1
+  r a b := FiniteIntervalRel D a.val b.val
   iseqv :=
-    ⟨fun a ↦ finiteIntervalRel_refl D a.1,
+    ⟨fun a ↦ finiteIntervalRel_refl D a.val,
      fun h ↦ finiteIntervalRel_symm h,
      fun h₁ h₂ ↦ finiteIntervalRel_trans h₁ h₂⟩
 
 /-- Definitional expansion of `(PaperLib.Order.finiteIntervalSetoid D).r`. -/
 theorem finiteIntervalSetoid_def (D : Set α) (a b : D) :
-    (finiteIntervalSetoid D).r a b ↔ FiniteIntervalRel D a.1 b.1 :=
+    (finiteIntervalSetoid D).r a b ↔ FiniteIntervalRel D a.val b.val :=
   Iff.rfl
 
 @[simp, grind =]
 theorem finiteIntervalSetoid_iff {D : Set α} {a b : D} :
-    (finiteIntervalSetoid D).r a b ↔ FiniteIntervalRel D a.1 b.1 :=
+    (finiteIntervalSetoid D).r a b ↔ FiniteIntervalRel D a.val b.val :=
   Iff.rfl
 
 /-- The `D`-block containing `a`, defined as the set of elements `b ∈ D` with finitely many
@@ -530,12 +530,12 @@ section OrderIso
 variable {α β : Type*} [LinearOrder α] [LinearOrder β]
 
 private lemma finite_uIcc_inter_iff_subtype {D : Set α} (a b : ↥D) :
-    (Set.uIcc a.1 b.1 ∩ D).Finite ↔ (Set.uIcc a b : Set ↥D).Finite := by
-  have heq : (Subtype.val : ↥D → α) '' (Set.uIcc a b : Set ↥D) = Set.uIcc a.1 b.1 ∩ D := by
+    (Set.uIcc a.val b.val ∩ D).Finite ↔ (Set.uIcc a b : Set ↥D).Finite := by
+  have heq : (Subtype.val : ↥D → α) '' (Set.uIcc a b : Set ↥D) = Set.uIcc a.val b.val ∩ D := by
     ext x
     constructor
     · rintro ⟨y, hy, rfl⟩
-      exact ⟨by simpa [Set.mem_uIcc] using hy, y.2⟩
+      exact ⟨by simpa [Set.mem_uIcc] using hy, y.property⟩
     · rintro ⟨hx, hxD⟩
       refine ⟨⟨x, hxD⟩, ?_, rfl⟩
       rw [Set.mem_uIcc] at hx ⊢
@@ -546,7 +546,7 @@ private lemma finite_uIcc_inter_iff_subtype {D : Set α} (a b : ↥D) :
 /-- An order isomorphism `e : ↥D₁ ≃o ↥D₂` preserves and reflects
 `PaperLib.Order.FiniteIntervalRel`. -/
 theorem finiteIntervalRel_map_iff {D₁ : Set α} {D₂ : Set β} (e : ↥D₁ ≃o ↥D₂) (a b : ↥D₁) :
-    FiniteIntervalRel D₂ (e a).1 (e b).1 ↔ FiniteIntervalRel D₁ a.1 b.1 := by
+    FiniteIntervalRel D₂ (e a).val (e b).val ↔ FiniteIntervalRel D₁ a.val b.val := by
   rw [finiteIntervalRel_iff, finiteIntervalRel_iff,
     finite_uIcc_inter_iff_subtype, finite_uIcc_inter_iff_subtype]
   have heq : (e '' (Set.uIcc a b : Set ↥D₁)) = Set.uIcc (e a) (e b) := by
@@ -564,17 +564,17 @@ private lemma isDBlock_image_of_isDBlock {D₁ : Set α} {D₂ : Set β} (e : �
     {B : Set ↥D₁} (hB : IsDBlock D₁ ((Subtype.val : ↥D₁ → α) '' B)) :
     IsDBlock D₂ ((Subtype.val : ↥D₂ → β) '' (e '' B)) := by
   rcases hB with ⟨a, haD, ha⟩
-  refine ⟨(e ⟨a, haD⟩).1, (e ⟨a, haD⟩).2, ?_⟩
+  refine ⟨(e ⟨a, haD⟩).val, (e ⟨a, haD⟩).property, ?_⟩
   ext y
   constructor
   · rintro ⟨v, ⟨u, hu, rfl⟩, rfl⟩
-    have hu' : u.1 ∈ dBlockOf D₁ a := ha ▸ ⟨u, hu, rfl⟩
-    exact ⟨(e u).2, (finiteIntervalRel_map_iff e ⟨a, haD⟩ u).mpr hu'.2⟩
+    have hu' : u.val ∈ dBlockOf D₁ a := ha ▸ ⟨u, hu, rfl⟩
+    exact ⟨(e u).property, (finiteIntervalRel_map_iff e ⟨a, haD⟩ u).mpr hu'.2⟩
   · rintro ⟨hyD, hrel⟩
     let u : ↥D₁ := e.symm ⟨y, hyD⟩
-    have hrel' : FiniteIntervalRel D₁ a u.1 :=
+    have hrel' : FiniteIntervalRel D₁ a u.val :=
       (finiteIntervalRel_map_iff e ⟨a, haD⟩ u).mp (by simpa [u] using hrel)
-    rcases (ha.symm ▸ ⟨u.2, hrel'⟩ : u.1 ∈ (Subtype.val : ↥D₁ → α) '' B) with ⟨w, hw, hwu⟩
+    rcases (ha.symm ▸ ⟨u.property, hrel'⟩ : u.val ∈ (Subtype.val : ↥D₁ → α) '' B) with ⟨w, hw, hwu⟩
     exact ⟨e w, ⟨w, hw, rfl⟩, by simp [Subtype.ext hwu, u]⟩
 
 /-- An order isomorphism `e : ↥D₁ ≃o ↥D₂` preserves and reflects the property of being a block. -/
@@ -658,7 +658,7 @@ theorem exists_not_isDBlock : ∃ D B : Set ℤ, B.Nonempty ∧ B ⊆ D ∧ ¬ I
     refine ⟨trivial, ?_⟩
     rw [finiteIntervalRel_iff, Set.inter_univ]
     exact Set.finite_Icc (min (0 : ℤ) 1) (max (0 : ℤ) 1)
-  norm_num at h1
+  exact one_ne_zero (Set.mem_singleton_iff.mp h1)
 
 /-- Non-tautology witness: `PaperLib.Order.FiniteIntervalRel` fails for `0 < 1` in
 `Set.univ : Set ℚ`. -/

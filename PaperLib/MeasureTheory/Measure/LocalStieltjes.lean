@@ -372,8 +372,10 @@ theorem sub_mul_eq_setIntegral_stieltjesOfMonotoneContinuous_sub
   let μG := (stieltjesOfAntitoneRightCont G hG_anti hG_rc).measure
   let mExt : ℝ → ℝ := IccExtend hz (m ∘ Subtype.val)
   let GExt : ℝ → ℝ := IccExtend hz (G ∘ Subtype.val)
-  have hm_bv : BoundedVariationOn mExt univ := (hm_mono.isLocallyBV z₁ z₂ hz).IccExtend hz
-  have hG_bv : BoundedVariationOn GExt univ := (hG_anti.isLocallyBV z₁ z₂ hz).IccExtend hz
+  have hm_bv : BoundedVariationOn mExt univ :=
+    (TauCeti.boundedVariationOn_IccExtend_iff hz).2 (hm_mono.isLocallyBV z₁ z₂ hz)
+  have hG_bv : BoundedVariationOn GExt univ :=
+    (TauCeti.boundedVariationOn_IccExtend_iff hz).2 (hG_anti.isLocallyBV z₁ z₂ hz)
   have hm_ext_cont : Continuous mExt := hm_cont.continuousOn.domRestrict.Icc_extend'
   have hG_ext_rc : ∀ x, ContinuousWithinAt GExt (Ici x) x := fun x ↦
     TauCeti.continuousWithinAt_IccExtend_Ici hz fun _ ↦ (hG_rc x).mono Icc_subset_Ici_self

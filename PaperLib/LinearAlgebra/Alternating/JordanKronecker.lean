@@ -45,6 +45,11 @@ All declarations in this module are proved under standard Lean axioms.
   `LinearMap.BilinForm.jordanSegre_eq_zero_iff`,
   `LinearMap.BilinForm.sum_kroneckerSizes_add_sum_jordanSegre`,
   `LinearMap.BilinForm.card_kroneckerSizes_eq_sum_ite`.
+
+## References
+
+* I. K. Kozlov, *A note on Jordan-Kronecker invariants of semi-direct sums of sl(n) with a
+  commutative ideal*, arXiv:2409.04454 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,25 +183,25 @@ variable {K : Type u} [CommRing K]
 /-- First canonical skew-symmetric matrix `A` on `Fin b.dim` associated to a block `b`. -/
 def matA : (b : SkewPencilBlock K) → Matrix (Fin b.dim) (Fin b.dim) K
   | .kronecker m => Matrix.of fun i j ↦
-      if i.1 < m ∧ j.1 = m + 1 + i.1 then 1
-      else if j.1 < m ∧ i.1 = m + 1 + j.1 then -1 else 0
+      if i.val < m ∧ j.val = m + 1 + i.val then 1
+      else if j.val < m ∧ i.val = m + 1 + j.val then -1 else 0
   | .jordanFinite r μ => Matrix.of fun i j ↦
-      if j.1 = (r + 1) + i.1 then μ
-      else if j.1 = (r + 1) + i.1 + 1 then 1
-      else if i.1 = (r + 1) + j.1 then -μ
-      else if i.1 = (r + 1) + j.1 + 1 then -1 else 0
+      if j.val = (r + 1) + i.val then μ
+      else if j.val = (r + 1) + i.val + 1 then 1
+      else if i.val = (r + 1) + j.val then -μ
+      else if i.val = (r + 1) + j.val + 1 then -1 else 0
   | .jordanInfty r => Matrix.of fun i j ↦
-      if j.1 = (r + 1) + i.1 then 1 else if i.1 = (r + 1) + j.1 then -1 else 0
+      if j.val = (r + 1) + i.val then 1 else if i.val = (r + 1) + j.val then -1 else 0
 
 /-- Second canonical skew-symmetric matrix `B` on `Fin b.dim` associated to a block `b`. -/
 def matB : (b : SkewPencilBlock K) → Matrix (Fin b.dim) (Fin b.dim) K
   | .kronecker m => Matrix.of fun i j ↦
-      if 0 < i.1 ∧ i.1 ≤ m ∧ j.1 + 1 = m + 1 + i.1 then 1
-      else if 0 < j.1 ∧ j.1 ≤ m ∧ i.1 + 1 = m + 1 + j.1 then -1 else 0
+      if 0 < i.val ∧ i.val ≤ m ∧ j.val + 1 = m + 1 + i.val then 1
+      else if 0 < j.val ∧ j.val ≤ m ∧ i.val + 1 = m + 1 + j.val then -1 else 0
   | .jordanFinite r _ => Matrix.of fun i j ↦
-      if j.1 = (r + 1) + i.1 then 1 else if i.1 = (r + 1) + j.1 then -1 else 0
+      if j.val = (r + 1) + i.val then 1 else if i.val = (r + 1) + j.val then -1 else 0
   | .jordanInfty r => Matrix.of fun i j ↦
-      if j.1 = (r + 1) + i.1 + 1 then 1 else if i.1 = (r + 1) + j.1 + 1 then -1 else 0
+      if j.val = (r + 1) + i.val + 1 then 1 else if i.val = (r + 1) + j.val + 1 then -1 else 0
 
 /-- Every diagonal entry of `b.matA` vanishes. -/
 @[simp] theorem matA_diag_zero (b : SkewPencilBlock K) (i : Fin b.dim) : b.matA i i = 0 := by
@@ -247,14 +252,14 @@ theorem kronecker_mulVec_first {m : ℕ} (μ lam : K)
   · split_ifs with h₁
     · rw [Finset.sum_eq_single ⟨m + 1 + k, by simp; omega⟩]
       · simp [h₁]
-      · intro j _ hj; have : j.1 ≠ m + 1 + k := fun h ↦ hj (Fin.ext h)
+      · intro j _ hj; have : j.val ≠ m + 1 + k := fun h ↦ hj (Fin.ext h)
         split_ifs <;> first | (exfalso; omega) | simp
       · exact fun h ↦ absurd (Finset.mem_univ _) h
     · exact Finset.sum_eq_zero fun j _ ↦ by split_ifs <;> first | (exfalso; omega) | simp
   · split_ifs with h₂
     · rw [Finset.sum_eq_single ⟨m + k, by simp; omega⟩]
       · dsimp only; split_ifs <;> first | (exfalso; omega) | ring
-      · intro j _ hj; have : j.1 ≠ m + k := fun h ↦ hj (Fin.ext h)
+      · intro j _ hj; have : j.val ≠ m + k := fun h ↦ hj (Fin.ext h)
         split_ifs <;> first | (exfalso; omega) | simp
       · exact fun h ↦ absurd (Finset.mem_univ _) h
     · exact Finset.sum_eq_zero fun j _ ↦ by split_ifs <;> first | (exfalso; omega) | simp
@@ -270,21 +275,21 @@ theorem kronecker_mulVec_last {m : ℕ} (μ lam : K)
   simp only [Matrix.mulVec, dotProduct, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
     matA, matB, Matrix.of_apply, add_mul, Finset.sum_add_distrib]
   have hA : ∑ j : Fin (kronecker m : SkewPencilBlock K).dim,
-      μ * (if m + 1 + r < m ∧ j.1 = m + 1 + (m + 1 + r) then (1 : K)
-        else if j.1 < m ∧ m + 1 + r = m + 1 + j.1 then -1 else 0) * x j =
+      μ * (if m + 1 + r < m ∧ j.val = m + 1 + (m + 1 + r) then (1 : K)
+        else if j.val < m ∧ m + 1 + r = m + 1 + j.val then -1 else 0) * x j =
       -μ * x ⟨r, by simp; omega⟩ := by
     rw [Finset.sum_eq_single ⟨r, by simp; omega⟩]
     · dsimp only; split_ifs <;> first | (exfalso; omega) | ring
-    · intro j _ hj; have : j.1 ≠ r := fun h ↦ hj (Fin.ext h)
+    · intro j _ hj; have : j.val ≠ r := fun h ↦ hj (Fin.ext h)
       split_ifs <;> first | (exfalso; omega) | simp
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   have hB : ∑ j : Fin (kronecker m : SkewPencilBlock K).dim,
-      lam * (if 0 < m + 1 + r ∧ m + 1 + r ≤ m ∧ j.1 + 1 = m + 1 + (m + 1 + r) then (1 : K)
-        else if 0 < j.1 ∧ j.1 ≤ m ∧ (m + 1 + r) + 1 = m + 1 + j.1 then -1 else 0) * x j =
+      lam * (if 0 < m + 1 + r ∧ m + 1 + r ≤ m ∧ j.val + 1 = m + 1 + (m + 1 + r) then (1 : K)
+        else if 0 < j.val ∧ j.val ≤ m ∧ (m + 1 + r) + 1 = m + 1 + j.val then -1 else 0) * x j =
       -lam * x ⟨r + 1, by simp; omega⟩ := by
     rw [Finset.sum_eq_single ⟨r + 1, by simp; omega⟩]
     · dsimp only; split_ifs <;> first | (exfalso; omega) | ring
-    · intro j _ hj; have : j.1 ≠ r + 1 := fun h ↦ hj (Fin.ext h)
+    · intro j _ hj; have : j.val ≠ r + 1 := fun h ↦ hj (Fin.ext h)
       split_ifs <;> first | (exfalso; omega) | simp
     · exact fun h ↦ absurd (Finset.mem_univ _) h
   rw [hA, hB]; ring
@@ -294,25 +299,25 @@ combinations of skew-Jordan blocks. -/
 def jordanPairMatrix (r : ℕ) (α β : K) :
     Matrix (Fin (2 * (r + 1))) (Fin (2 * (r + 1))) K :=
   Matrix.of fun i j ↦
-    if j.1 = (r + 1) + i.1 then α
-    else if j.1 = (r + 1) + i.1 + 1 then β
-    else if i.1 = (r + 1) + j.1 then -α
-    else if i.1 = (r + 1) + j.1 + 1 then -β else 0
+    if j.val = (r + 1) + i.val then α
+    else if j.val = (r + 1) + i.val + 1 then β
+    else if i.val = (r + 1) + j.val then -α
+    else if i.val = (r + 1) + j.val + 1 then -β else 0
 
 theorem jordanPairMatrix_def (r : ℕ) (α β : K) :
     jordanPairMatrix r α β = Matrix.of fun i j ↦
-      if j.1 = (r + 1) + i.1 then α
-      else if j.1 = (r + 1) + i.1 + 1 then β
-      else if i.1 = (r + 1) + j.1 then -α
-      else if i.1 = (r + 1) + j.1 + 1 then -β else 0 := by rfl
+      if j.val = (r + 1) + i.val then α
+      else if j.val = (r + 1) + i.val + 1 then β
+      else if i.val = (r + 1) + j.val then -α
+      else if i.val = (r + 1) + j.val + 1 then -β else 0 := by rfl
 
 @[simp]
 theorem jordanPairMatrix_apply (r : ℕ) (α β : K) (i j : Fin (2 * (r + 1))) :
     jordanPairMatrix r α β i j =
-      if j.1 = (r + 1) + i.1 then α
-      else if j.1 = (r + 1) + i.1 + 1 then β
-      else if i.1 = (r + 1) + j.1 then -α
-      else if i.1 = (r + 1) + j.1 + 1 then -β else 0 := by rfl
+      if j.val = (r + 1) + i.val then α
+      else if j.val = (r + 1) + i.val + 1 then β
+      else if i.val = (r + 1) + j.val then -α
+      else if i.val = (r + 1) + j.val + 1 then -β else 0 := by rfl
 
 /-- Scalar linear combination `μ • matA + λ • matB` of a finite skew-Jordan block expressed as
 `jordanPairMatrix`. -/
@@ -349,12 +354,12 @@ theorem jordanPairMatrix_mulVec_upper {r : ℕ} (α β : K) (x : Fin (2 * (r + 1
       (fun heq ↦ by have := congr_arg Fin.val heq; dsimp at this; omega)]
     · dsimp only; split_ifs <;> first | (exfalso; omega) | ring
     · intro j hj₁ hj₂
-      have : j.1 ≠ r + 1 + a := fun hv ↦ hj₁ (Fin.ext hv)
-      have : j.1 ≠ r + 1 + a + 1 := fun hv ↦ hj₂ (Fin.ext hv)
+      have : j.val ≠ r + 1 + a := fun hv ↦ hj₁ (Fin.ext hv)
+      have : j.val ≠ r + 1 + a + 1 := fun hv ↦ hj₂ (Fin.ext hv)
       split_ifs <;> first | (exfalso; omega) | simp
   · rw [Finset.sum_eq_single ⟨(r + 1) + a, by omega⟩]
     · dsimp only; split_ifs <;> first | (exfalso; omega) | ring
-    · intro j _ hj; have : j.1 ≠ r + 1 + a := fun hv ↦ hj (Fin.ext hv)
+    · intro j _ hj; have : j.val ≠ r + 1 + a := fun hv ↦ hj (Fin.ext hv)
       split_ifs <;> first | (exfalso; omega) | simp
     · exact fun hm ↦ absurd (Finset.mem_univ _) hm
 
@@ -370,12 +375,12 @@ theorem jordanPairMatrix_mulVec_lower {r : ℕ} (α β : K) (x : Fin (2 * (r + 1
       (fun heq ↦ by have := congr_arg Fin.val heq; dsimp at this; omega)]
     · dsimp only; split_ifs <;> first | (exfalso; omega) | ring
     · intro j hj₁ hj₂
-      have : j.1 ≠ b := fun hv ↦ hj₁ (Fin.ext hv)
-      have : j.1 ≠ b - 1 := fun hv ↦ hj₂ (Fin.ext hv)
+      have : j.val ≠ b := fun hv ↦ hj₁ (Fin.ext hv)
+      have : j.val ≠ b - 1 := fun hv ↦ hj₂ (Fin.ext hv)
       split_ifs <;> first | (exfalso; omega) | simp
   · rw [Finset.sum_eq_single ⟨b, by omega⟩]
     · dsimp only; split_ifs <;> first | (exfalso; omega) | ring
-    · intro j _ hj; have : j.1 ≠ b := fun hv ↦ hj (Fin.ext hv)
+    · intro j _ hj; have : j.val ≠ b := fun hv ↦ hj (Fin.ext hv)
       split_ifs <;> first | (exfalso; omega) | simp
     · exact fun hm ↦ absurd (Finset.mem_univ _) hm
 
@@ -528,9 +533,10 @@ def kerCanonicalPencilEquiv {K : Type u} [CommRing K]
     LinearMap.ker (μ • canonicalPencilA blocks + lam • canonicalPencilB blocks) ≃ₗ[K]
       ∀ i : Fin blocks.length,
         LinearMap.ker ((μ • (blocks.get i).matA + lam • (blocks.get i).matB).mulVecLin) where
-  toFun u i := ⟨u.1 i, (mem_ker_linearComb_canonicalPencil_iff blocks μ lam u.1).mp u.2 i⟩
-  invFun w := ⟨fun i ↦ (w i).1,
-    (mem_ker_linearComb_canonicalPencil_iff blocks μ lam _).mpr fun i ↦ (w i).2⟩
+  toFun u i := ⟨u.val i,
+    (mem_ker_linearComb_canonicalPencil_iff blocks μ lam u.val).mp u.property i⟩
+  invFun w := ⟨fun i ↦ (w i).val,
+    (mem_ker_linearComb_canonicalPencil_iff blocks μ lam _).mpr fun i ↦ (w i).property⟩
   left_inv _ := by ext; rfl
   right_inv _ := by ext; rfl
   map_add' _ _ := by ext; rfl
@@ -620,12 +626,13 @@ theorem mem_ker_linearComb_iff (e : SkewPencilEquiv A B A' B') (μ lam : K) (x :
 `μ • A' + λ • B'`. -/
 def kerLinearCombEquiv (e : SkewPencilEquiv A B A' B') (μ lam : K) :
     LinearMap.ker (μ • A + lam • B) ≃ₗ[K] LinearMap.ker (μ • A' + lam • B') where
-  toFun x := ⟨e x.1, (e.mem_ker_linearComb_iff μ lam x.1).mpr x.2⟩
-  invFun y := ⟨e.symm y.1, (e.mem_ker_linearComb_iff μ lam (e.symm y.1)).mp (by simp [y.2])⟩
+  toFun x := ⟨e x.val, (e.mem_ker_linearComb_iff μ lam x.val).mpr x.property⟩
+  invFun y := ⟨e.symm y.val,
+    (e.mem_ker_linearComb_iff μ lam (e.symm y.val)).mp (by simp [y.property])⟩
   left_inv x := by ext; simp
   right_inv y := by ext; simp
-  map_add' x y := by ext; exact map_add e.toLinearEquiv x.1 y.1
-  map_smul' c x := by ext; exact map_smul e.toLinearEquiv c x.1
+  map_add' x y := by ext; exact map_add e.toLinearEquiv x.val y.val
+  map_smul' c x := by ext; exact map_smul e.toLinearEquiv c x.val
 
 end Semiring
 

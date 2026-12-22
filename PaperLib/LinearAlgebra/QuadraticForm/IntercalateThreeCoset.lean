@@ -28,6 +28,11 @@ with two disjoint `4`-cosets `B₁ = {4, 5, 6, 7}` and `B₂ = {8, 9, 10, 11}` r
   rows and columns.
 * `Matrix.dyadic_of_three_coset_row_fin16`: dyadic completion when some row realizes the third
   coset `B₃ = {12..15}` on columns `{0..3}`.
+
+## References
+
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section

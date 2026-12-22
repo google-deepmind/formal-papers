@@ -28,6 +28,12 @@ barrier and prominent basin-capture estimates under standard Lean axioms.
   `AlgebraicTopology.exists_bijection_localMin_slots`
 - `AlgebraicTopology.max_ge_add_two_mul_of_consecutive_localMin`,
   `AlgebraicTopology.exists_localMin_Ioo_lt_deathOfLocalMin`
+
+## References
+
+* Thomas Bonis, Frédéric Chazal, Bertrand Michel, Wojciech Reise, *Topological phase estimation
+  method for reparameterized periodic functions*, arXiv:2205.14390 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -179,7 +185,7 @@ theorem exists_strictMono_partition_of_finite_localExtrema {a b : ℝ} {f : ℝ 
           Filter.eventually_of_mem (Icc_mem_nhds hoo.1 hoo.2) hxmax).isLocalMaxOn _)⟩)))
       have h1 := hz.lt_iff_lt.mp (hp ▸ hs.1.trans_lt hoo.1)
       have h2 := hz.lt_iff_lt.mp (hp ▸ hoo.2.trans_le ht.2)
-      have h1' : j.1 < p.1 := h1; have h2' : p.1 < j.1 + 1 := h2; omega
+      have h1' : j.val < p.val := h1; have h2' : p.val < j.val + 1 := h2; omega
   · have hoo : xmin ∈ Set.Ioo s t := ⟨lt_of_le_of_ne hxmin_mem.1 fun h ↦ by linarith [h ▸ hmin_lt],
       lt_of_le_of_ne hxmin_mem.2 fun h ↦ by linarith [h ▸ hmin_lt]⟩
     obtain ⟨p, hp⟩ := (hz_mem xmin).mp (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem
@@ -187,7 +193,7 @@ theorem exists_strictMono_partition_of_finite_localExtrema {a b : ℝ} {f : ℝ 
         Filter.eventually_of_mem (Icc_mem_nhds hoo.1 hoo.2) hxmin).isLocalMinOn _)⟩)))
     have h1 := hz.lt_iff_lt.mp (hp ▸ hs.1.trans_lt hoo.1)
     have h2 := hz.lt_iff_lt.mp (hp ▸ hoo.2.trans_le ht.2)
-    have h1' : j.1 < p.1 := h1; have h2' : p.1 < j.1 + 1 := h2; omega
+    have h1' : j.val < p.val := h1; have h2' : p.val < j.val + 1 := h2; omega
 
 private def finIcc {m : ℕ} (a b : Fin m) : Finset (Fin m) :=
   Finset.univ.filter fun k ↦ a ≤ k ∧ k ≤ b
@@ -199,7 +205,8 @@ private lemma finIcc_nonempty {m : ℕ} {a b : Fin m} (h : a ≤ b) : (finIcc a 
   ⟨a, mem_finIcc.mpr ⟨le_rfl, h⟩⟩
 
 private def IsStrictDiscreteMin {n : ℕ} (v : Fin (n + 1) → ℝ) (q : Fin (n + 1)) : Prop :=
-  (∀ h : 0 < q.1, v q < v ⟨q.1 - 1, by omega⟩) ∧ (∀ h : q.1 < n, v q < v ⟨q.1 + 1, by omega⟩)
+  (∀ h : 0 < q.val, v q < v ⟨q.val - 1, by omega⟩) ∧
+    (∀ h : q.val < n, v q < v ⟨q.val + 1, by omega⟩)
 
 private noncomputable def segMax {n : ℕ} (v : Fin (n + 1) → ℝ) (p q : Fin (n + 1)) : ℝ :=
   (finIcc (min p q) (max p q)).sup' (finIcc_nonempty min_le_max) v
@@ -217,19 +224,19 @@ private lemma lt_elderDeathVal {n : ℕ} {v : Fin (n + 1) → ℝ} (hn : 0 < n)
     v q < elderDeathVal v σ q := by
   classical
   dsimp [elderDeathVal]; split_ifs with h0
-  · rcases Nat.eq_zero_or_pos q.1 with hq0 | hq_pos
+  · rcases Nat.eq_zero_or_pos q.val with hq0 | hq_pos
     · exact (hq.2 (hq0 ▸ hn)).trans_le (Finset.le_sup' v (Finset.mem_univ _))
     · exact (hq.1 hq_pos).trans_le (Finset.le_sup' v (Finset.mem_univ _))
   · refine (Finset.lt_inf'_iff _).mpr fun p hp ↦ ?_
     have hpq : p ≠ q := fun heq ↦ lt_irrefl _ (heq ▸ (Finset.mem_filter.mp hp).2)
     rcases lt_or_gt_of_ne hpq with hlt | hgt
     · exact (hq.1 (Nat.zero_lt_of_lt hlt)).trans_le (Finset.le_sup' v (mem_finIcc.mpr
-        ⟨(min_eq_left hlt.le).le.trans (Fin.mk_le_mk.mpr (by change p.1 < q.1 at hlt; omega)),
-          (Fin.mk_le_mk.mpr (Nat.sub_le q.1 1)).trans (le_max_right p q)⟩))
-    · have hq_lt : q.1 < n := by have := p.2; change q.1 < p.1 at hgt; omega
+        ⟨(min_eq_left hlt.le).le.trans (Fin.mk_le_mk.mpr (by change p.val < q.val at hlt; omega)),
+          (Fin.mk_le_mk.mpr (Nat.sub_le q.val 1)).trans (le_max_right p q)⟩))
+    · have hq_lt : q.val < n := by have := p.isLt; change q.val < p.val at hgt; omega
       exact (hq.2 hq_lt).trans_le (Finset.le_sup' v (mem_finIcc.mpr
-        ⟨(min_le_right p q).trans (Fin.mk_le_mk.mpr (Nat.le_succ q.1)),
-          (Fin.mk_le_mk.mpr (by change q.1 < p.1 at hgt; omega)).trans (le_max_left p q)⟩))
+        ⟨(min_le_right p q).trans (Fin.mk_le_mk.mpr (Nat.le_succ q.val)),
+          (Fin.mk_le_mk.mpr (by change q.val < p.val at hgt; omega)).trans (le_max_left p q)⟩))
 
 private lemma elderDeathVal_le_of_lt {n : ℕ} {v : Fin (n + 1) → ℝ}
     {σ : Fin (n + 1) ≃ Fin (n + 1)} {p q : Fin (n + 1)} (hp : σ.symm p < σ.symm q) :
@@ -260,14 +267,14 @@ private lemma gridDiagram_mult_eq_card_strictDiscreteMin {n : ℕ} {v : Fin (n +
     simpa [σ] using Tuple.monotone_sort v h
   let M_min := Finset.univ.filter (IsStrictDiscreteMin v)
   let D_rhs : LocallyFiniteDiagram := ∑ q ∈ M_min.attach,
-    LocallyFiniteDiagram.single (v q.1, elderDeathVal v σ q.1)
-      (lt_elderDeathVal hn σ (Finset.mem_filter.mp q.2).2)
+    LocallyFiniteDiagram.single (v q.val, elderDeathVal v σ q.val)
+      (lt_elderDeathVal hn σ (Finset.mem_filter.mp q.property).2)
   have hgrid_eq : gridDiagram v = D_rhs := by
     apply eq_of_rectCount_eq; intro r s hrs
     have hrc_sum : ∀ T : Finset {q // q ∈ M_min}, (∑ q ∈ T, LocallyFiniteDiagram.single
-        (v q.1, elderDeathVal v σ q.1)
-        (lt_elderDeathVal hn σ (Finset.mem_filter.mp q.2).2)).rectCount r s =
-        ∑ q ∈ T, if v q.1 ≤ r ∧ s < elderDeathVal v σ q.1 then 1 else 0 := fun T ↦ by
+        (v q.val, elderDeathVal v σ q.val)
+        (lt_elderDeathVal hn σ (Finset.mem_filter.mp q.property).2)).rectCount r s =
+        ∑ q ∈ T, if v q.val ≤ r ∧ s < elderDeathVal v σ q.val then 1 else 0 := fun T ↦ by
       induction T using Finset.induction_on with
       | empty => simp
       | insert a T ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha,
@@ -275,7 +282,8 @@ private lemma gridDiagram_mult_eq_card_strictDiscreteMin {n : ℕ} {v : Fin (n +
     rw [rectCount_gridDiagram v hrs, gridRectCount_eq, hrc_sum]; split_ifs with hs
     · let Qset := Finset.univ.filter fun q : Fin (n + 1) ↦
         IsStrictDiscreteMin v q ∧ v q ≤ r ∧ s < elderDeathVal v σ q
-      have hsum_eq : (∑ q ∈ M_min.attach, if v q.1 ≤ r ∧ s < elderDeathVal v σ q.1 then 1 else 0) =
+      have hsum_eq :
+          (∑ q ∈ M_min.attach, if v q.val ≤ r ∧ s < elderDeathVal v σ q.val then 1 else 0) =
           Qset.card := by
         rw [Finset.sum_attach M_min fun q ↦ if v q ≤ r ∧ s < elderDeathVal v σ q then 1 else 0,
           ← Finset.card_filter]; congr 1; ext q; simp [M_min, Qset]
@@ -307,33 +315,34 @@ private lemma gridDiagram_mult_eq_card_strictDiscreteMin {n : ℕ} {v : Fin (n +
         let u := rEnd l hl_s; have huP := hrP l hl_s
         have hju : j ≤ u :=
           Finset.le_max' (rSet l) j (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hlj, hseg_j⟩)
-        have hu_next : ∀ hu : u.1 < n, s < v ⟨u.1 + 1, by omega⟩ := fun hu ↦ by
+        have hu_next : ∀ hu : u.val < n, s < v ⟨u.val + 1, by omega⟩ := fun hu ↦ by
           by_contra hle; push Not at hle
-          have hmem : (⟨u.1 + 1, by omega⟩ : Fin (n + 1)) ∈ rSet l :=
+          have hmem : (⟨u.val + 1, by omega⟩ : Fin (n + 1)) ∈ rSet l :=
             Finset.mem_filter.mpr
-              ⟨Finset.mem_univ _, huP.1.trans (Fin.mk_le_mk.mpr (Nat.le_succ u.1)),
+              ⟨Finset.mem_univ _, huP.1.trans (Fin.mk_le_mk.mpr (Nat.le_succ u.val)),
                 fun k hlk hku ↦ (eq_or_lt_of_le hku).elim (fun h ↦ h ▸ hle)
                   fun h ↦ huP.2 k hlk (Fin.mk_le_mk.mpr (Nat.lt_succ_iff.mp h))⟩
           exact absurd (Finset.le_max' (rSet l) _ hmem)
-            (not_le_of_gt (Fin.mk_lt_mk.mpr (Nat.lt_succ_self u.1)))
+            (not_le_of_gt (Fin.mk_lt_mk.mpr (Nat.lt_succ_self u.val)))
         let q := minSeg l u huP.1; have hqI : l ≤ q ∧ q ≤ u := mem_finIcc.mp (hmin_mem l u huP.1)
         have hvq_r : v q ≤ r :=
           (hσ_mono q j (hmin_le l u huP.1 j (mem_finIcc.mpr ⟨hlj, hju⟩))).trans hj_r
         have hq_min : IsStrictDiscreteMin v q := ⟨fun hq0 ↦ by
           rcases eq_or_lt_of_le hqI.1 with hlq | hgt
           · exact (hvq_r.trans_lt hrs).trans (by simpa [hlq] using hprev (hlq.symm ▸ hq0))
-          · have hgtv : l.1 < q.1 := hgt
-            have hv_diff : v q ≠ v ⟨q.1 - 1, by omega⟩ := fun heq ↦
-              hne ⟨q.1 - 1, by omega⟩ (heq.symm.trans (congrArg v (Fin.ext (by dsimp; omega))).symm)
+          · have hgtv : l.val < q.val := hgt
+            have hv_diff : v q ≠ v ⟨q.val - 1, by omega⟩ := fun heq ↦
+              hne ⟨q.val - 1, by omega⟩
+                (heq.symm.trans (congrArg v (Fin.ext (by dsimp; omega))).symm)
             exact lt_of_le_of_ne (hσ_mono q _ (hmin_le l u huP.1 _ (mem_finIcc.mpr
               ⟨Fin.mk_le_mk.mpr (by omega),
-                (Fin.mk_le_mk.mpr (Nat.sub_le q.1 1)).trans hqI.2⟩))) hv_diff,
+                (Fin.mk_le_mk.mpr (Nat.sub_le q.val 1)).trans hqI.2⟩))) hv_diff,
           fun hqn ↦ by
           rcases eq_or_lt_of_le hqI.2 with hqu | hlt
           · exact (hvq_r.trans_lt hrs).trans (by simpa [hqu] using hu_next (hqu ▸ hqn))
           · exact lt_of_le_of_ne (hσ_mono q _ (hmin_le l u huP.1 _ (mem_finIcc.mpr
-              ⟨hqI.1.trans (Fin.mk_le_mk.mpr (Nat.le_succ q.1)),
-                Fin.le_def.mpr (Nat.succ_le_of_lt (Fin.lt_def.mp hlt))⟩))) (hne ⟨q.1, hqn⟩)⟩
+              ⟨hqI.1.trans (Fin.mk_le_mk.mpr (Nat.le_succ q.val)),
+                Fin.le_def.mpr (Nat.succ_le_of_lt (Fin.lt_def.mp hlt))⟩))) (hne ⟨q.val, hqn⟩)⟩
         have hs_lt : s < elderDeathVal v σ q := by
           unfold elderDeathVal; split_ifs with h0
           · exact hs
@@ -341,14 +350,14 @@ private lemma gridDiagram_mult_eq_card_strictDiscreteMin {n : ℕ} {v : Fin (n +
             have hp_not : p ∉ finIcc l u := fun hpI ↦
               not_le_of_gt (Finset.mem_filter.mp hp).2 (hmin_le l u huP.1 p hpI)
             rw [mem_finIcc, not_and_or] at hp_not; rcases hp_not with hpl | hpu
-            · push Not at hpl; have hplv : p.1 < l.1 := hpl
+            · push Not at hpl; have hplv : p.val < l.val := hpl
               exact (hprev (Nat.zero_lt_of_lt hplv)).trans_le (Finset.le_sup' v (mem_finIcc.mpr
                 ⟨(min_eq_left (hpl.le.trans hqI.1)).le.trans (Fin.mk_le_mk.mpr (by omega)),
-                  (Fin.mk_le_mk.mpr (Nat.sub_le l.1 1)).trans (hqI.1.trans (le_max_right p q))⟩))
-            · push Not at hpu; have hpuv : u.1 < p.1 := hpu
-              have hun : u.1 < n := by have := p.2; omega
+                  (Fin.mk_le_mk.mpr (Nat.sub_le l.val 1)).trans (hqI.1.trans (le_max_right p q))⟩))
+            · push Not at hpu; have hpuv : u.val < p.val := hpu
+              have hun : u.val < n := by have := p.isLt; omega
               exact (hu_next hun).trans_le (Finset.le_sup' v (mem_finIcc.mpr
-                ⟨(min_le_right p q).trans (hqI.2.trans (Fin.mk_le_mk.mpr (Nat.le_succ u.1))),
+                ⟨(min_le_right p q).trans (hqI.2.trans (Fin.mk_le_mk.mpr (Nat.le_succ u.val))),
                   (Fin.mk_le_mk.mpr (by omega)).trans (le_max_left p q)⟩))
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ q, hq_min, hvq_r, hs_lt⟩
       have hinv : ∀ q (hqQ : q ∈ Qset),
@@ -359,10 +368,10 @@ private lemma gridDiagram_mult_eq_card_strictDiscreteMin {n : ℕ} {v : Fin (n +
         let l := lEnd q hqs; have hlP := hlP q hqs
         refine (isLeftEndMeeting_iff v r s l).mpr ⟨fun hl0 ↦ ?_, q, hlP.1, hlP.2, hvq_r⟩
         by_contra hle; push Not at hle
-        exact absurd (Finset.min'_le (lSet q) (⟨l.1 - 1, by omega⟩ : Fin (n + 1))
+        exact absurd (Finset.min'_le (lSet q) (⟨l.val - 1, by omega⟩ : Fin (n + 1))
           (Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, (Fin.mk_le_mk.mpr (Nat.sub_le l.1 1)).trans hlP.1, fun k hlk hkq ↦
-              (eq_or_lt_of_le hlk).elim (fun h ↦ h ▸ hle)
+            ⟨Finset.mem_univ _, (Fin.mk_le_mk.mpr (Nat.sub_le l.val 1)).trans hlP.1,
+              fun k hlk hkq ↦ (eq_or_lt_of_le hlk).elim (fun h ↦ h ▸ hle)
                 fun h ↦ hlP.2 k (Fin.le_def.mpr (Nat.le_of_pred_lt (Fin.lt_def.mp h))) hkq⟩))
           (not_le_of_gt (Fin.mk_lt_mk.mpr (Nat.sub_lt hl0 Nat.one_pos)))
       exact Nat.card_congr
@@ -378,9 +387,9 @@ private lemma gridDiagram_mult_eq_card_strictDiscreteMin {n : ℕ} {v : Fin (n +
               ⟨Finset.mem_univ l, hqI.1, fun k hlk hkq ↦ huP.2 k hlk (hkq.trans hqI.2)⟩))
               (Finset.le_min' (lSet _) _ _ fun l' hl' ↦ ?_)
             obtain ⟨_, _, hl's⟩ := Finset.mem_filter.mp hl'; by_contra hlt; push Not at hlt
-            have hv : l'.1 < l.1 := hlt
-            linarith [hprev (Nat.zero_lt_of_lt hv), hl's ⟨l.1 - 1, by omega⟩
-              (Fin.mk_le_mk.mpr (by omega)) ((Fin.mk_le_mk.mpr (Nat.sub_le l.1 1)).trans hqI.1)]
+            have hv : l'.val < l.val := hlt
+            linarith [hprev (Nat.zero_lt_of_lt hv), hl's ⟨l.val - 1, by omega⟩
+              (Fin.mk_le_mk.mpr (by omega)) ((Fin.mk_le_mk.mpr (Nat.sub_le l.val 1)).trans hqI.1)]
           right_inv := fun ⟨q, hq⟩ ↦ Subtype.ext <| by
             dsimp only; obtain ⟨_, _, hvq_r, hs_lt⟩ := Finset.mem_filter.mp hq
             let l := lEnd q (hvq_r.trans hrs.le); have hlP := hlP q (hvq_r.trans hrs.le)
@@ -396,12 +405,12 @@ private lemma gridDiagram_mult_eq_card_strictDiscreteMin {n : ℕ} {v : Fin (n +
                 exact huP.2 k ((le_min hpI.1 hlP.1).trans hk1) (hk2.trans (max_le hpI.2 hqu))
               linarith }
     · exact (Finset.sum_eq_zero fun q _ ↦ ite_eq_right_iff.mpr fun ⟨_, h⟩ ↦
-        (hs (h.trans_le (elderDeathVal_le_sup v σ q.1))).elim).symm
+        (hs (h.trans_le (elderDeathVal_le_sup v σ q.val))).elim).symm
   rw [hgrid_eq]
   have hmult_sum : ∀ T : Finset {q // q ∈ M_min}, (∑ q ∈ T, LocallyFiniteDiagram.single
-      (v q.1, elderDeathVal v σ q.1)
-      (lt_elderDeathVal hn σ (Finset.mem_filter.mp q.2).2)).mult pt =
-      ∑ q ∈ T, if pt = (v q.1, elderDeathVal v σ q.1) then 1 else 0 := fun T ↦ by
+      (v q.val, elderDeathVal v σ q.val)
+      (lt_elderDeathVal hn σ (Finset.mem_filter.mp q.property).2)).mult pt =
+      ∑ q ∈ T, if pt = (v q.val, elderDeathVal v σ q.val) then 1 else 0 := fun T ↦ by
     induction T using Finset.induction_on with
     | empty => simp
     | insert a T ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha,
@@ -419,7 +428,7 @@ private lemma isLocalMinOn_vertex_iff {a b : ℝ} {f : ℝ → ℝ} {n : ℕ} {z
   refine ⟨fun hmin ↦ ?_, fun hq ↦ ?_⟩
   · obtain ⟨ε, hε, hball⟩ := Metric.mem_nhdsWithin_iff.mp hmin
     refine ⟨fun hq0 ↦ ?_, fun hqn ↦ ?_⟩
-    · let j : Fin n := ⟨q.1 - 1, by omega⟩
+    · let j : Fin n := ⟨q.val - 1, by omega⟩
       have hjs : j.succ = q := Fin.ext (by dsimp [j]; omega)
       rcases hf_seg j with hinc | hdec
       · let y := max (z j.castSucc) (z q - ε / 2)
@@ -435,7 +444,7 @@ private lemma isLocalMinOn_vertex_iff {a b : ℝ} {f : ℝ → ℝ} {n : ℕ} {z
         rw [hjs] at h1; linarith
       · simpa [j, hjs] using hdec ⟨le_rfl, (hz (Fin.castSucc_lt_succ (i := j))).le⟩
           ⟨(hz (Fin.castSucc_lt_succ (i := j))).le, le_rfl⟩ (hz (Fin.castSucc_lt_succ (i := j)))
-    · let j : Fin n := ⟨q.1, hqn⟩; have hjc : j.castSucc = q := Fin.ext rfl
+    · let j : Fin n := ⟨q.val, hqn⟩; have hjc : j.castSucc = q := Fin.ext rfl
       rcases hf_seg j with hinc | hdec
       · simpa [j, hjc] using hinc ⟨le_rfl, (hz (Fin.castSucc_lt_succ (i := j))).le⟩
           ⟨(hz (Fin.castSucc_lt_succ (i := j))).le, le_rfl⟩ (hz (Fin.castSucc_lt_succ (i := j)))
@@ -450,24 +459,25 @@ private lemma isLocalMinOn_vertex_iff {a b : ℝ} {f : ℝ → ℝ} {n : ℕ} {z
           ⟨hz0 ▸ (hz.monotone (Fin.zero_le _)).trans hgt.le,
             hle.trans (hzn ▸ hz.monotone (Fin.le_last _))⟩⟩
         rw [hjc] at h1; linarith
-  · have hU1 : {y : ℝ | ∀ h : 0 < q.1, z ⟨q.1 - 1, by omega⟩ < y} ∈ nhds (z q) := by
-      by_cases h0 : 0 < q.1
-      · rw [show {y : ℝ | ∀ _ : 0 < q.1, z ⟨q.1 - 1, by omega⟩ < y} =
-          Set.Ioi (z ⟨q.1 - 1, by omega⟩) from by ext; simp [h0]]
+  · have hU1 : {y : ℝ | ∀ h : 0 < q.val, z ⟨q.val - 1, by omega⟩ < y} ∈ nhds (z q) := by
+      by_cases h0 : 0 < q.val
+      · rw [show {y : ℝ | ∀ _ : 0 < q.val, z ⟨q.val - 1, by omega⟩ < y} =
+          Set.Ioi (z ⟨q.val - 1, by omega⟩) from by ext; simp [h0]]
         exact Ioi_mem_nhds (hz (Fin.mk_lt_mk.mpr (Nat.sub_lt h0 Nat.one_pos)))
       · simp [h0]
-    have hU2 : {y : ℝ | ∀ h : q.1 < n, y < z ⟨q.1 + 1, by omega⟩} ∈ nhds (z q) := by
-      by_cases h1 : q.1 < n
-      · rw [show {y : ℝ | ∀ _ : q.1 < n, y < z ⟨q.1 + 1, by omega⟩} =
-          Set.Iio (z ⟨q.1 + 1, by omega⟩) from by ext; simp [h1]]
-        exact Iio_mem_nhds (hz (Fin.mk_lt_mk.mpr (Nat.lt_succ_self q.1)))
+    have hU2 : {y : ℝ | ∀ h : q.val < n, y < z ⟨q.val + 1, by omega⟩} ∈ nhds (z q) := by
+      by_cases h1 : q.val < n
+      · rw [show {y : ℝ | ∀ _ : q.val < n, y < z ⟨q.val + 1, by omega⟩} =
+          Set.Iio (z ⟨q.val + 1, by omega⟩) from by ext; simp [h1]]
+        exact Iio_mem_nhds (hz (Fin.mk_lt_mk.mpr (Nat.lt_succ_self q.val)))
       · simp [h1]
     refine eventually_nhdsWithin_iff.mpr
       (Filter.eventually_of_mem (Filter.inter_mem hU1 hU2) fun y ⟨hy1, hy2⟩ hy_ab ↦ ?_)
     rcases lt_trichotomy y (z q) with hlt | rfl | hgt
-    · have hq0 : 0 < q.1 := by
+    · have hq0 : 0 < q.val := by
         by_contra h0; linarith [hy_ab.1, hz0, (Fin.ext (Nat.eq_zero_of_not_pos h0) : q = 0) ▸ hlt]
-      let j : Fin n := ⟨q.1 - 1, by omega⟩; have hjs : j.succ = q := Fin.ext (by dsimp [j]; omega)
+      let j : Fin n := ⟨q.val - 1, by omega⟩
+      have hjs : j.succ = q := Fin.ext (by dsimp [j]; omega)
       have hyL := hy1 hq0
       rcases hf_seg j with hinc | hdec
       · have h1 := hinc ⟨le_rfl, (hz (Fin.castSucc_lt_succ (i := j))).le⟩
@@ -478,10 +488,11 @@ private lemma isLocalMinOn_vertex_iff {a b : ℝ} {f : ℝ → ℝ} {n : ℕ} {z
           (hjs.symm ▸ hlt)
         rw [hjs] at h1; exact h1.le
     · exact le_rfl
-    · have hqn : q.1 < n := by
-        by_contra h1; have heq : q = Fin.last n := Fin.ext (by have := q.2; dsimp [Fin.last]; omega)
+    · have hqn : q.val < n := by
+        by_contra h1
+        have heq : q = Fin.last n := Fin.ext (by have := q.isLt; dsimp [Fin.last]; omega)
         linarith [hy_ab.2, hzn, heq ▸ hgt]
-      let j : Fin n := ⟨q.1, hqn⟩; have hjc : j.castSucc = q := Fin.ext rfl
+      let j : Fin n := ⟨q.val, hqn⟩; have hjc : j.castSucc = q := Fin.ext rfl
       have hyR := hy2 hqn
       rcases hf_seg j with hinc | hdec
       · have h1 := hinc ⟨le_rfl, ((hjc.symm ▸ hgt).trans hyR).le⟩ ⟨(hjc.symm ▸ hgt).le, hyR.le⟩
@@ -512,8 +523,8 @@ noncomputable def deathOfLocalMin (a b : ℝ) (f : ℝ → ℝ) (c : LocalMinSet
       let z := Classical.choose (Classical.choose_spec spec)
       let hzs := Classical.choose_spec (Classical.choose_spec spec)
       elderDeathVal (f ∘ z) (Tuple.sort (f ∘ z))
-        (Classical.choose (hzs.2.2.2.2.1 c.1 c.2.1 (Or.inl c.2.2)))
-    else f c.1
+        (Classical.choose (hzs.2.2.2.2.1 c.val c.property.1 (Or.inl c.property.2)))
+    else f c.val
 
 private lemma exists_canonical_partition_eq {a b : ℝ} {f : ℝ → ℝ} (hab : a < b)
     (hf : ContinuousOn f (Set.Icc a b))
@@ -524,7 +535,7 @@ private lemma exists_canonical_partition_eq {a b : ℝ} {f : ℝ → ℝ} (hab :
         (IsLocalMinOn f (Set.Icc a b) x ∨ IsLocalMaxOn f (Set.Icc a b) x) → ∃ p, z p = x) ∧
       (∀ j : Fin n, StrictMonoOn f (Set.Icc (z j.castSucc) (z j.succ)) ∨
         StrictAntiOn f (Set.Icc (z j.castSucc) (z j.succ))) ∧
-      ∀ (c : LocalMinSet a b f) (q : Fin (n + 1)), z q = c.1 →
+      ∀ (c : LocalMinSet a b f) (q : Fin (n + 1)), z q = c.val →
         deathOfLocalMin a b f c = elderDeathVal (f ∘ z) (Tuple.sort (f ∘ z)) q := by
   classical
   have h : a < b ∧ ContinuousOn f (Set.Icc a b) ∧
@@ -536,10 +547,11 @@ private lemma exists_canonical_partition_eq {a b : ℝ} {f : ℝ → ℝ} (hab :
   refine ⟨n, z, hzs.1, hzs.2.1, hzs.2.2.1, hzs.2.2.2.1,
     hzs.2.2.2.2.1, hzs.2.2.2.2.2, fun c q hzq ↦ ?_⟩
   have hdef : deathOfLocalMin a b f c = elderDeathVal (f ∘ z) (Tuple.sort (f ∘ z))
-      (Classical.choose (hzs.2.2.2.2.1 c.1 c.2.1 (Or.inl c.2.2))) := by
+      (Classical.choose (hzs.2.2.2.2.1 c.val c.property.1 (Or.inl c.property.2))) := by
     unfold deathOfLocalMin; split_ifs; rfl
   rw [hdef, hzs.2.2.2.1.injective
-    ((Classical.choose_spec (hzs.2.2.2.2.1 c.1 c.2.1 (Or.inl c.2.2))).trans hzq.symm)]
+    ((Classical.choose_spec
+      (hzs.2.2.2.2.1 c.val c.property.1 (Or.inl c.property.2))).trans hzq.symm)]
 
 private noncomputable def strictDiscreteMinEquivLocalMinSet {a b : ℝ} {f : ℝ → ℝ} {n : ℕ}
     {z : Fin (n + 1) → ℝ} (hz0 : z 0 = a) (hzn : z (Fin.last n) = b) (hz : StrictMono z)
@@ -548,29 +560,32 @@ private noncomputable def strictDiscreteMinEquivLocalMinSet {a b : ℝ} {f : ℝ
     (hf_seg : ∀ j : Fin n, StrictMonoOn f (Set.Icc (z j.castSucc) (z j.succ)) ∨
       StrictAntiOn f (Set.Icc (z j.castSucc) (z j.succ))) :
     {q : Fin (n + 1) // IsStrictDiscreteMin (f ∘ z) q} ≃ LocalMinSet a b f where
-  toFun q := ⟨z q.1, ⟨hz0 ▸ hz.monotone (Fin.zero_le q.1), hzn ▸ hz.monotone (Fin.le_last q.1)⟩,
-    (isLocalMinOn_vertex_iff hz0 hzn hz hf_seg q.1).mpr q.2⟩
+  toFun q :=
+    ⟨z q.val, ⟨hz0 ▸ hz.monotone (Fin.zero_le q.val), hzn ▸ hz.monotone (Fin.le_last q.val)⟩,
+      (isLocalMinOn_vertex_iff hz0 hzn hz hf_seg q.val).mpr q.property⟩
   invFun c := by
     classical
-    let q := Classical.choose (hz_all c.1 c.2.1 (Or.inl c.2.2))
+    let q := Classical.choose (hz_all c.val c.property.1 (Or.inl c.property.2))
     exact ⟨q, (isLocalMinOn_vertex_iff hz0 hzn hz hf_seg q).mp
-      ((Classical.choose_spec (hz_all c.1 c.2.1 (Or.inl c.2.2))) ▸ c.2.2)⟩
-  left_inv q := Subtype.ext <| hz.injective (Classical.choose_spec (hz_all (z q.1)
-    ⟨hz0 ▸ hz.monotone (Fin.zero_le q.1), hzn ▸ hz.monotone (Fin.le_last q.1)⟩
-    (Or.inl ((isLocalMinOn_vertex_iff hz0 hzn hz hf_seg q.1).mpr q.2))))
-  right_inv c := Subtype.ext <| Classical.choose_spec (hz_all c.1 c.2.1 (Or.inl c.2.2))
+      ((Classical.choose_spec (hz_all c.val c.property.1 (Or.inl c.property.2))) ▸ c.property.2)⟩
+  left_inv q := Subtype.ext <| hz.injective (Classical.choose_spec (hz_all (z q.val)
+    ⟨hz0 ▸ hz.monotone (Fin.zero_le q.val), hzn ▸ hz.monotone (Fin.le_last q.val)⟩
+    (Or.inl ((isLocalMinOn_vertex_iff hz0 hzn hz hf_seg q.val).mpr q.property))))
+  right_inv c := Subtype.ext <|
+    Classical.choose_spec (hz_all c.val c.property.1 (Or.inl c.property.2))
 
 /-- Every local minimum $c \in \mathrm{LocalMinSet}(a, b, f)$ has strictly positive Elder
 persistence $f(c) < \mathrm{deathOfLocalMin}(a, b, f, c)$. -/
 theorem lt_deathOfLocalMin {a b : ℝ} {f : ℝ → ℝ} (hab : a < b) (hf : ContinuousOn f (Set.Icc a b))
     (hfin : {x ∈ Set.Icc a b |
       IsLocalMinOn f (Set.Icc a b) x ∨ IsLocalMaxOn f (Set.Icc a b) x}.Finite)
-    (c : LocalMinSet a b f) : f c.1 < deathOfLocalMin a b f c := by
+    (c : LocalMinSet a b f) : f c.val < deathOfLocalMin a b f c := by
   obtain ⟨n, z, hn, hz0, hzn, hz, hz_all, hf_seg, hdeath⟩ :=
     exists_canonical_partition_eq hab hf hfin
-  obtain ⟨q, hzq⟩ := hz_all c.1 c.2.1 (Or.inl c.2.2)
+  obtain ⟨q, hzq⟩ := hz_all c.val c.property.1 (Or.inl c.property.2)
   rw [hdeath c q hzq, ← hzq]
-  exact lt_elderDeathVal hn _ ((isLocalMinOn_vertex_iff hz0 hzn hz hf_seg q).mp (hzq ▸ c.2.2))
+  exact lt_elderDeathVal hn _
+    ((isLocalMinOn_vertex_iff hz0 hzn hz hf_seg q).mp (hzq ▸ c.property.2))
 
 /-- For every point $p \in \mathbb{R}^2$, the multiplicity of $p$ in `sublevelDiagram a b f` equals
 the number of local minima $c \in \mathrm{LocalMinSet}(a, b, f)$ paired with birth-death point
@@ -579,7 +594,7 @@ theorem card_localMin_eq_mult_sublevelDiagram {a b : ℝ} {f : ℝ → ℝ} (hab
     (hf : ContinuousOn f (Set.Icc a b))
     (hfin : {x ∈ Set.Icc a b |
       IsLocalMinOn f (Set.Icc a b) x ∨ IsLocalMaxOn f (Set.Icc a b) x}.Finite) (p : ℝ × ℝ) :
-    Nat.card {c : LocalMinSet a b f // (f c.1, deathOfLocalMin a b f c) = p} =
+    Nat.card {c : LocalMinSet a b f // (f c.val, deathOfLocalMin a b f c) = p} =
       (sublevelDiagram a b f).mult p := by
   classical
   obtain ⟨n, z, hn, hz0, hzn, hz, hz_all, hf_seg, hdeath⟩ :=
@@ -594,9 +609,9 @@ theorem card_localMin_eq_mult_sublevelDiagram {a b : ℝ} {f : ℝ → ℝ} (hab
   change _ = (gridDiagram (f ∘ z)).mult p; rw [gridDiagram_mult_eq_card_strictDiscreteMin hn hne p]
   let e := strictDiscreteMinEquivLocalMinSet hz0 hzn hz hz_all hf_seg
   exact Nat.card_congr
-    { toFun := fun ⟨c, hc⟩ ↦ ⟨(e.symm c).1, (e.symm c).2, by
-        have hzq : z (e.symm c).1 = c.1 := congrArg Subtype.val (e.apply_symm_apply c)
-        dsimp; rw [hzq, ← hdeath c (e.symm c).1 hzq, hc]⟩
+    { toFun := fun ⟨c, hc⟩ ↦ ⟨(e.symm c).val, (e.symm c).property, by
+        have hzq : z (e.symm c).val = c.val := congrArg Subtype.val (e.apply_symm_apply c)
+        dsimp; rw [hzq, ← hdeath c (e.symm c).val hzq, hc]⟩
       invFun := fun ⟨q, hqM, hqp⟩ ↦ ⟨e ⟨q, hqM⟩, by rw [hdeath (e ⟨q, hqM⟩) q rfl]; exact hqp⟩
       left_inv := fun ⟨c, _⟩ ↦ Subtype.ext (e.apply_symm_apply c)
       right_inv := fun ⟨q, hqM, _⟩ ↦ Subtype.ext <| by simp }
@@ -608,7 +623,7 @@ theorem localMin_mem_supp_sublevelDiagram {a b : ℝ} {f : ℝ → ℝ} (hab : a
     (hfin : {x ∈ Set.Icc a b |
       IsLocalMinOn f (Set.Icc a b) x ∨ IsLocalMaxOn f (Set.Icc a b) x}.Finite)
     (c : LocalMinSet a b f) :
-    (f c.1, deathOfLocalMin a b f c) ∈ (sublevelDiagram a b f).supp := by
+    (f c.val, deathOfLocalMin a b f c) ∈ (sublevelDiagram a b f).supp := by
   classical
   rw [LocallyFiniteDiagram.mem_supp_iff, ← card_localMin_eq_mult_sublevelDiagram hab hf hfin]
   have hfinMin : (LocalMinSet a b f).Finite := hfin.subset fun x hx ↦ ⟨hx.1, Or.inl hx.2⟩
@@ -624,12 +639,12 @@ theorem exists_bijection_localMin_slots {a b : ℝ} {f : ℝ → ℝ} (hab : a <
       IsLocalMinOn f (Set.Icc a b) x ∨ IsLocalMaxOn f (Set.Icc a b) x}.Finite) :
     ∃ e : LocalMinSet a b f ≃ (sublevelDiagram a b f).Slot,
       ∀ c : LocalMinSet a b f,
-        (sublevelDiagram a b f).point (e c) = (f c.1, deathOfLocalMin a b f c) := by
+        (sublevelDiagram a b f).point (e c) = (f c.val, deathOfLocalMin a b f c) := by
   classical
   have hfinMin : (LocalMinSet a b f).Finite := hfin.subset fun x hx ↦ ⟨hx.1, Or.inl hx.2⟩
   have _ : Finite (LocalMinSet a b f) := hfinMin.to_subtype
   let _ : Fintype (LocalMinSet a b f) := Fintype.ofFinite (LocalMinSet a b f)
-  let pairOf : LocalMinSet a b f → ℝ × ℝ := fun c ↦ (f c.1, deathOfLocalMin a b f c)
+  let pairOf : LocalMinSet a b f → ℝ × ℝ := fun c ↦ (f c.val, deathOfLocalMin a b f c)
   have hcard : ∀ p, Fintype.card {c : LocalMinSet a b f // pairOf c = p} =
       (sublevelDiagram a b f).mult p := fun p ↦ by
     rw [← Nat.card_eq_fintype_card]; exact card_localMin_eq_mult_sublevelDiagram hab hf hfin p
@@ -703,7 +718,7 @@ theorem exists_localMin_Ioo_lt_deathOfLocalMin {a b u w τ : ℝ} {f : ℝ → �
       IsLocalMinOn f (Set.Icc a b) x ∨ IsLocalMaxOn f (Set.Icc a b) x}.Finite)
     (hu : a ≤ u) (huw : u < w) (hw : w ≤ b) (hτ : 0 ≤ τ)
     (hbasin : ∃ x₀ ∈ Set.Ioo u w, f x₀ + τ < min (f u) (f w)) :
-    ∃ c : LocalMinSet a b f, c.1 ∈ Set.Ioo u w ∧ f c.1 + τ < deathOfLocalMin a b f c := by
+    ∃ c : LocalMinSet a b f, c.val ∈ Set.Ioo u w ∧ f c.val + τ < deathOfLocalMin a b f c := by
   classical
   obtain ⟨x₀, hx₀, hfx₀⟩ := hbasin; have hab : a < b := (hu.trans_lt huw).trans_le hw
   obtain ⟨n, z, _, hz0, hzn, hz, hz_all, hf_seg, hdeath⟩ :=
@@ -757,17 +772,17 @@ theorem exists_localMin_Ioo_lt_deathOfLocalMin {a b u w τ : ℝ} {f : ℝ → �
       have hi₀_le : z i₀ ≤ y := (Finset.mem_filter.mp (Finset.max'_mem S _)).2
       have hpi₀ : p ≤ i₀ := Finset.le_max' S p (Finset.mem_filter.mpr ⟨Finset.mem_univ p, hpy⟩)
       have hi₀r : i₀ < r := hz.lt_iff_lt.mp (hi₀_le.trans_lt hyr_lt)
-      have hi₀n : i₀.1 < n := by have := r.2; change i₀.1 < r.1 at hi₀r; omega
-      let j : Fin n := ⟨i₀.1, hi₀n⟩
+      have hi₀n : i₀.val < n := by have := r.isLt; change i₀.val < r.val at hi₀r; omega
+      let j : Fin n := ⟨i₀.val, hi₀n⟩
       have hy_lt : y < z j.succ := by
         by_contra hge; push Not at hge
         exact absurd (Finset.le_max' S j.succ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hge⟩))
-          (not_le_of_gt (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i₀.1)))
+          (not_le_of_gt (Fin.mk_lt_mk.mpr (Nat.lt_succ_self i₀.val)))
       have hjc : j.castSucc ∈ finIcc (min p r) (max p r) :=
         mem_finIcc.mpr ⟨(min_eq_left hpr).le.trans hpi₀, hi₀r.le.trans (le_max_right p r)⟩
       have hjs : j.succ ∈ finIcc (min p r) (max p r) := mem_finIcc.mpr
         ⟨(min_eq_left hpr).le.trans (hpi₀.trans (Fin.castSucc_le_succ j)),
-          (Fin.mk_le_mk.mpr (by change i₀.1 < r.1 at hi₀r; omega)).trans (le_max_right p r)⟩
+          (Fin.mk_le_mk.mpr (by change i₀.val < r.val at hi₀r; omega)).trans (le_max_right p r)⟩
       rcases hf_seg j with hinc | hdec
       · exact (hinc.monotoneOn ⟨hi₀_le, hy_lt.le⟩
           ⟨(hi₀_le.trans_lt hy_lt).le, le_rfl⟩ hy_lt.le).trans (Finset.le_sup' (f := f ∘ z) hjs)

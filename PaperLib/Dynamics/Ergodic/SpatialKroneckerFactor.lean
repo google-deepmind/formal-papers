@@ -67,6 +67,8 @@ differentiation. All results are proved unconditionally under standard Lean axio
 * B. Host and B. Kra, *Nilpotent Structures in Ergodic Theory*, Mathematical Surveys and
   Monographs **236**, American Mathematical Society, Providence, RI, 2018,
   `doi:10.1090/surv/236`.
+* John T. Griesmer, Anh N. Le, Thái Hoàng Lê, *Bohr sets in sumsets II: countable abelian
+  groups*, arXiv:2207.04150 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -262,15 +264,15 @@ theorem exists_mul_circle_eigenfunctions {G X : Type*} [AddCommGroup G] [Topolog
       μ E = 0 ∨ μ E = 1) :
     ∃ e : spatialEigenvalueSubgroup T hT_mp hT_erg → X → Circle,
       (∀ χ, Measurable (e χ)) ∧
-      (∀ χ g, ∀ᵐ x ∂μ, e χ (T g x) = χ.1 (Multiplicative.ofAdd g) * e χ x) ∧
+      (∀ χ g, ∀ᵐ x ∂μ, e χ (T g x) = χ.val (Multiplicative.ofAdd g) * e χ x) ∧
       (∀ χ₁ χ₂, ∀ᵐ x ∂μ, e (χ₁ * χ₂) x = e χ₁ x * e χ₂ x) ∧ (∀ᵐ x ∂μ, e 1 x = 1) := by
   classical
   let Λ := spatialEigenvalueSubgroup T hT_mp hT_erg
   -- Step 1: Choose unit `L²` eigenvectors and measurable `Circle`-valued representatives `e₀ χ`.
   have hunit (χ : Λ) : ∃ w : Lp ℂ 2 μ, ‖w‖ = 1 ∧
       ∀ g : G, Lp.compMeasurePreserving (T g) (hT_mp g) w =
-        (χ.1 (Multiplicative.ofAdd g) : ℂ) • w := by
-    obtain ⟨v, hv0, hv⟩ := mem_spatialEigenvalueSubgroup_iff.mp χ.2
+        (χ.val (Multiplicative.ofAdd g) : ℂ) • w := by
+    obtain ⟨v, hv0, hv⟩ := mem_spatialEigenvalueSubgroup_iff.mp χ.property
     refine ⟨(‖v‖ : ℂ)⁻¹ • v, ?_, fun g ↦ ?_⟩
     · rw [norm_smul, norm_inv, Complex.norm_real, norm_norm,
         inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv0)]
@@ -297,7 +299,8 @@ theorem exists_mul_circle_eigenfunctions {G X : Type*} [AddCommGroup G] [Topolog
       change ((if h : ‖f χ x‖ = 1 then ⟨f χ x, mem_sphere_zero_iff_norm.mpr h⟩ else (1 : Circle) :
         Circle) : ℂ) = f χ x
       simp [hx]
-  have he₀_eig (χ : Λ) (g : G) : ∀ᵐ x ∂μ, e₀ χ (T g x) = χ.1 (Multiplicative.ofAdd g) * e₀ χ x := by
+  have he₀_eig (χ : Λ) (g : G) : ∀ᵐ x ∂μ, e₀ χ (T g x) =
+      χ.val (Multiplicative.ofAdd g) * e₀ χ x := by
     filter_upwards [he₀_ae χ, (hT_mp g).quasiMeasurePreserving.ae_eq_comp (he₀_ae χ),
       hf_ae χ, (hT_mp g).quasiMeasurePreserving.ae_eq_comp (hf_ae χ),
       (Lp.coeFn_compMeasurePreserving (w χ) (hT_mp g)).symm.trans
@@ -312,13 +315,13 @@ theorem exists_mul_circle_eigenfunctions {G X : Type*} [AddCommGroup G] [Topolog
     have hq_inv (g : G) : q ∘ T g =ᵐ[μ] q := by
       filter_upwards [he₀_eig χ₁ g, he₀_eig χ₂ g, he₀_eig (χ₁ * χ₂) g] with x h1 h2 h12
       dsimp only [Function.comp_apply, q]; rw [h1, h2, h12]
-      change (χ₁.1 (Multiplicative.ofAdd g) * e₀ χ₁ x) *
-          (χ₂.1 (Multiplicative.ofAdd g) * e₀ χ₂ x) *
-          ((χ₁.1 (Multiplicative.ofAdd g) * χ₂.1 (Multiplicative.ofAdd g)) *
+      change (χ₁.val (Multiplicative.ofAdd g) * e₀ χ₁ x) *
+          (χ₂.val (Multiplicative.ofAdd g) * e₀ χ₂ x) *
+          ((χ₁.val (Multiplicative.ofAdd g) * χ₂.val (Multiplicative.ofAdd g)) *
             e₀ (χ₁ * χ₂) x)⁻¹ = _
       rw [mul_inv, mul_inv]
-      calc _ = (χ₁.1 (Multiplicative.ofAdd g) * (χ₁.1 (Multiplicative.ofAdd g))⁻¹) *
-            (χ₂.1 (Multiplicative.ofAdd g) * (χ₂.1 (Multiplicative.ofAdd g))⁻¹) *
+      calc _ = (χ₁.val (Multiplicative.ofAdd g) * (χ₁.val (Multiplicative.ofAdd g))⁻¹) *
+            (χ₂.val (Multiplicative.ofAdd g) * (χ₂.val (Multiplicative.ofAdd g))⁻¹) *
             (e₀ χ₁ x * e₀ χ₂ x * (e₀ (χ₁ * χ₂) x)⁻¹) := by ac_rfl
         _ = _ := by rw [mul_inv_cancel, mul_inv_cancel, one_mul, one_mul]
     obtain ⟨c, hc⟩ :=
@@ -562,26 +565,27 @@ theorem exists_spatialKroneckerFactor {G X : Type*} [AddCommGroup G] [Topologica
     · have heval_ne : evalChar Λ χ ≠ 1 :=
         fun h ↦ hχ ((injective_evalChar Λ) (h.trans (evalChar_one Λ).symm))
       rw [ite_eq_right_iff.mpr (fun h ↦ absurd h heval_ne)]
-      have hne1 : χ.1 ≠ 1 := fun h ↦ hχ (Subtype.ext h)
-      obtain ⟨g, hg⟩ : ∃ g : G, χ.1 (Multiplicative.ofAdd g) ≠ 1 := by
+      have hne1 : χ.val ≠ 1 := fun h ↦ hχ (Subtype.ext h)
+      obtain ⟨g, hg⟩ : ∃ g : G, χ.val (Multiplicative.ofAdd g) ≠ 1 := by
         by_contra! hall; exact hne1 (PontryaginDual.ext fun g ↦ hall g.toAdd)
       have hshift : ∫ x, ((e χ x : Circle) : ℂ) ∂μ =
-          (χ.1 (Multiplicative.ofAdd g) : ℂ) * ∫ x, ((e χ x : Circle) : ℂ) ∂μ := by
+          (χ.val (Multiplicative.ofAdd g) : ℂ) * ∫ x, ((e χ x : Circle) : ℂ) ∂μ := by
         calc ∫ x, ((e χ x : Circle) : ℂ) ∂μ
             = ∫ x, ((e χ (T g x) : Circle) : ℂ) ∂μ :=
               (integral_comp_mp (hT_mp g)
                 (Circle.measurable_coe.comp (he_meas χ)).aestronglyMeasurable).symm
-          _ = ∫ x, (χ.1 (Multiplicative.ofAdd g) : ℂ) * ((e χ x : Circle) : ℂ) ∂μ :=
+          _ = ∫ x, (χ.val (Multiplicative.ofAdd g) : ℂ) * ((e χ x : Circle) : ℂ) ∂μ :=
               integral_congr_ae ((he_eig χ g).mono fun x hx ↦ by
                 dsimp only; rw [hx, Circle.coe_mul])
           _ = _ := integral_const_mul _ _
       exact (mul_eq_zero.mp (by linear_combination -hshift :
-        ((χ.1 (Multiplicative.ofAdd g) : ℂ) - 1) * ∫ x, ((e χ x : Circle) : ℂ) ∂μ = 0)).resolve_left
+        ((χ.val (Multiplicative.ofAdd g) : ℂ) - 1) * ∫ x, ((e χ x : Circle) : ℂ) ∂μ =
+            0)).resolve_left
         (sub_ne_zero.mpr fun h ↦ hg (Circle.coe_injective (by simpa using h)))
   have hπ_mp : MeasurePreserving π μ (addHaarProb (DiscreteDual Λ)) := ⟨hπ_meas, hπ_map_eq⟩
   -- Step 4: Verify almost-everywhere `G`-equivariance of `π`.
   have hπ_equivar (g : G) : ∀ᵐ x ∂μ, π (T g x) = π x + evalToDual Λ g := by
-    have he_all : ∀ᵐ x ∂μ, ∀ χ : Λ, e χ (T g x) = χ.1 (Multiplicative.ofAdd g) * e χ x :=
+    have he_all : ∀ᵐ x ∂μ, ∀ χ : Λ, e χ (T g x) = χ.val (Multiplicative.ofAdd g) * e χ x :=
       ae_all_iff.mpr fun χ ↦ he_eig χ g
     filter_upwards [hS₀_ae, (hT_mp g).quasiMeasurePreserving.ae hS₀_ae, he_all] with x hx hgx hge
     refine DiscreteDual.ext fun χ ↦ ?_
@@ -618,13 +622,13 @@ theorem exists_spatialKroneckerFactor {G X : Type*} [AddCommGroup G] [Topologica
   have he_Lp_eig (χ : Λ) (g : G) :
       Lp.compMeasurePreserving (T g) (hT_mp g)
           (U (haarCharacterBasis (DiscreteDual Λ) (evalChar Λ χ))) =
-        (χ.1 (Multiplicative.ofAdd g) : ℂ) •
+        (χ.val (Multiplicative.ofAdd g) : ℂ) •
           U (haarCharacterBasis (DiscreteDual Λ) (evalChar Λ χ)) := by
     refine Lp.ext ?_
     filter_upwards [Lp.coeFn_compMeasurePreserving
         (U (haarCharacterBasis (DiscreteDual Λ) (evalChar Λ χ))) (hT_mp g),
       (hT_mp g).quasiMeasurePreserving.ae_eq_comp ((he_Lp_eq χ).symm ▸ (he_mem χ).coeFn_toLp),
-      Lp.coeFn_smul (χ.1 (Multiplicative.ofAdd g) : ℂ)
+      Lp.coeFn_smul (χ.val (Multiplicative.ofAdd g) : ℂ)
         (U (haarCharacterBasis (DiscreteDual Λ) (evalChar Λ χ))),
       (he_Lp_eq χ).symm ▸ (he_mem χ).coeFn_toLp, he_eig χ g] with x h1 h2 h3 h4 h5
     dsimp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul] at h1 h2 h3 h4 ⊢
@@ -644,7 +648,7 @@ theorem exists_spatialKroneckerFactor {G X : Type*} [AddCommGroup G] [Topologica
         induction hw using Submodule.span_induction with
         | mem _ hmem =>
           rcases hmem with ⟨γ, rfl⟩; obtain ⟨χ, rfl⟩ := surjective_evalChar Λ γ
-          exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨χ.1, he_Lp_eig χ⟩)
+          exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨χ.val, he_Lp_eig χ⟩)
         | zero => simp [E_sub.zero_mem]
         | add a b _ _ ha hb =>
           change U.toContinuousLinearMap (a + b) ∈ E_sub; rw [map_add]; exact E_sub.add_mem ha hb

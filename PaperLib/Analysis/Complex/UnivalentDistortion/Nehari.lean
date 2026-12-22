@@ -25,6 +25,11 @@ Lean axioms.
   `schwarzianNorm f (Metric.ball (0 : ℂ) 1) ≤ 2` is globally injective on `Metric.ball (0 : ℂ) 1`.
 * `Complex.innerRadius_ball_zero_one`: exact evaluation
   `innerRadius (Metric.ball (0 : ℂ) 1) = 2`.
+
+## References
+
+* Iason Efraimidis, Rodrigo Hernández, *Harmonic mappings, univalence criteria and a theorem of
+  Lehtinen*, arXiv:2604.00269 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

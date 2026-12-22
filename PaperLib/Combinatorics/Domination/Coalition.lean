@@ -83,6 +83,11 @@ number $C_r(G)$ on canonical Mathlib `SimpleGraph` carriers.
   `SimpleGraph.isRDCoalition_cycleGraph_four_zero_one`,
   `SimpleGraph.coalitionNumber_cycleGraph_four`,
   `SimpleGraph.restrainedCoalitionNumber_cycleGraph_four`.
+
+## References
+
+* Andrey A. Dobrynin, Aleksey N. Glebov, H. Golmohammadi, *On restrained coalitions in graphs:
+  bounds and exact values*, arXiv:2512.11440 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -303,7 +308,7 @@ theorem exists_isCoalitionPartition [Fintype V] [DecidableEq V] (G : SimpleGraph
         exact Finset.notMem_empty u (hR ▸ Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hu⟩)
       exact absurd (Finset.mem_filter.mp huU).2 (by simpa using hnA)
     · obtain ⟨u, _, rfl⟩ := Finpartition.mem_bot_iff.mp hA; simp
-  · have hRne : R.Nonempty := Finset.nonempty_iff_ne_empty.mpr hR
+  · have hRne : R.Nonempty := Finset.ne_empty_iff_nonempty.mp hR
     have hRdom : G.IsDominatingSet (R : Set V) := by
       refine isDominatingSet_iff.mpr fun x ↦ or_iff_not_imp_left.mpr fun hx ↦ ?_
       have hxU : x ∈ U := by simpa [R] using (show x ∉ R by simpa using hx)
@@ -456,47 +461,47 @@ lemma Iso.coalitionNumber_eq [Fintype V] [Fintype W] {G : SimpleGraph V} {H : Si
 and two parts are adjacent iff they form a dominating coalition in `G`. -/
 def coalitionGraph [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (π : Finpartition (Finset.univ : Finset V)) : SimpleGraph π.parts where
-  Adj A B := G.IsCoalition (A.1 : Set V) (B.1 : Set V)
+  Adj A B := G.IsCoalition (A.val : Set V) (B.val : Set V)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h.ne rfl⟩
 
 @[simp, grind =]
 lemma coalitionGraph_adj_iff [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (π : Finpartition (Finset.univ : Finset V)) (A B : π.parts) :
-    (G.coalitionGraph π).Adj A B ↔ G.IsCoalition (A.1 : Set V) (B.1 : Set V) := Iff.rfl
+    (G.coalitionGraph π).Adj A B ↔ G.IsCoalition (A.val : Set V) (B.val : Set V) := Iff.rfl
 
 /-- Graph isomorphism induces an isomorphism of coalition graphs. -/
 def Iso.coalitionGraphIso [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (π : Finpartition (Finset.univ : Finset V)) :
     G.coalitionGraph π ≃g H.coalitionGraph (e.mapFinpartition π) where
-  toFun A := ⟨A.1.map e.toEquiv.toEmbedding,
-    (e.mem_parts_mapFinpartition_iff π _).mpr ⟨A.1, A.2, rfl⟩⟩
-  invFun B := ⟨B.1.map e.symm.toEquiv.toEmbedding, by
-    obtain ⟨A, hA, hAB⟩ := (e.mem_parts_mapFinpartition_iff π B.1).mp B.2
-    have heq : B.1.map e.symm.toEquiv.toEmbedding = A := by
+  toFun A := ⟨A.val.map e.toEquiv.toEmbedding,
+    (e.mem_parts_mapFinpartition_iff π _).mpr ⟨A.val, A.property, rfl⟩⟩
+  invFun B := ⟨B.val.map e.symm.toEquiv.toEmbedding, by
+    obtain ⟨A, hA, hAB⟩ := (e.mem_parts_mapFinpartition_iff π B.val).mp B.property
+    have heq : B.val.map e.symm.toEquiv.toEmbedding = A := by
       rw [← hAB, Finset.map_map]; ext v; simp
     rw [heq]; exact hA⟩
   left_inv A := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext v; simp
   right_inv B := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext w; simp
   map_rel_iff' {A B} := by
     simp only [coalitionGraph_adj_iff, Equiv.coe_fn_mk, Finset.coe_map, Equiv.coe_toEmbedding]
-    exact e.isCoalition_image_iff (A.1 : Set V) (B.1 : Set V)
+    exact e.isCoalition_image_iff (A.val : Set V) (B.val : Set V)
 
 lemma Iso.coalitionGraphIso_apply [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (π : Finpartition (Finset.univ : Finset V)) (A : π.parts) :
     ((e.coalitionGraphIso π A : (e.mapFinpartition π).parts) : Finset W) =
-      A.1.map e.toEquiv.toEmbedding := rfl
+      A.val.map e.toEquiv.toEmbedding := rfl
 
 private noncomputable def closedNeighborParts [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (π : Finpartition (Finset.univ : Finset V)) (v : V) : Finset π.parts := by
   classical
-  exact Finset.univ.filter fun Q : π.parts ↦ ¬ Disjoint Q.1 (G.closedNeighborFinset v)
+  exact Finset.univ.filter fun Q : π.parts ↦ ¬ Disjoint Q.val (G.closedNeighborFinset v)
 
 private lemma mem_closedNeighborParts_iff [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (π : Finpartition (Finset.univ : Finset V)) (v : V) (Q : π.parts) :
-    Q ∈ closedNeighborParts G π v ↔ ¬ Disjoint Q.1 (G.closedNeighborFinset v) := by
+    Q ∈ closedNeighborParts G π v ↔ ¬ Disjoint Q.val (G.closedNeighborFinset v) := by
   classical simp [closedNeighborParts]
 
 private lemma card_closedNeighborParts_le [Fintype V] [DecidableEq V] (G : SimpleGraph V)
@@ -504,13 +509,13 @@ private lemma card_closedNeighborParts_le [Fintype V] [DecidableEq V] (G : Simpl
     (closedNeighborParts G π v).card ≤ (G.closedNeighborFinset v).card := by
   classical
   let f : G.closedNeighborFinset v → π.parts :=
-    fun x ↦ ⟨π.part x.1, π.part_mem.mpr (Finset.mem_univ x.1)⟩
+    fun x ↦ ⟨π.part x.val, π.part_mem.mpr (Finset.mem_univ x.val)⟩
   have hsub : closedNeighborParts G π v ⊆ (G.closedNeighborFinset v).attach.image f := by
     intro Q hQ
     rw [mem_closedNeighborParts_iff, Finset.not_disjoint_iff] at hQ
     obtain ⟨x, hxQ, hxv⟩ := hQ
     exact Finset.mem_image.mpr ⟨⟨x, hxv⟩, Finset.mem_attach _ _,
-      Subtype.ext (π.part_eq_of_mem Q.2 hxQ)⟩
+      Subtype.ext (π.part_eq_of_mem Q.property hxQ)⟩
   exact (Finset.card_le_card hsub).trans (Finset.card_image_le.trans_eq Finset.card_attach)
 
 private lemma card_closedNeighborFinset_le_three [Fintype V] [DecidableEq V] (G : SimpleGraph V)
@@ -524,11 +529,11 @@ private lemma card_closedNeighborFinset_le_three [Fintype V] [DecidableEq V] (G 
 
 private lemma adj_mem_closedNeighborParts [Fintype V] [DecidableEq V] {G : SimpleGraph V}
     {π : Finpartition (Finset.univ : Finset V)} {v : V} {P Q : π.parts}
-    (hdisj : Disjoint P.1 (G.closedNeighborFinset v))
+    (hdisj : Disjoint P.val (G.closedNeighborFinset v))
     (hadj : (G.coalitionGraph π).Adj P Q) : Q ∈ closedNeighborParts G π v := by
   rw [coalitionGraph_adj_iff, isCoalition_iff] at hadj
   rw [mem_closedNeighborParts_iff, Finset.not_disjoint_iff]
-  by_cases hv : v ∈ (P.1 : Set V) ∪ (Q.1 : Set V)
+  by_cases hv : v ∈ (P.val : Set V) ∪ (Q.val : Set V)
   · rcases hv with hvP | hvQ
     · exact absurd (Finset.disjoint_left.mp hdisj hvP (G.self_mem_closedNeighborFinset v)) id
     · exact ⟨v, hvQ, G.self_mem_closedNeighborFinset v⟩
@@ -542,7 +547,7 @@ private lemma coalition_mem_closedNeighborParts [Fintype V] [DecidableEq V] {G :
     {π : Finpartition (Finset.univ : Finset V)} (v : V) {R₁ R₂ : π.parts}
     (hadj : (G.coalitionGraph π).Adj R₁ R₂) :
     R₁ ∈ closedNeighborParts G π v ∨ R₂ ∈ closedNeighborParts G π v := by
-  by_cases h1 : Disjoint R₁.1 (G.closedNeighborFinset v)
+  by_cases h1 : Disjoint R₁.val (G.closedNeighborFinset v)
   · exact Or.inr (adj_mem_closedNeighborParts h1 hadj)
   · exact Or.inl ((mem_closedNeighborParts_iff G π v R₁).mpr h1)
 
@@ -559,7 +564,7 @@ private lemma exists_disjoint_closedNeighborFinset [Fintype V] [DecidableEq V]
 private lemma neighborFinset_subset_closedNeighborParts [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {π : Finpartition (Finset.univ : Finset V)}
     [DecidableRel (G.coalitionGraph π).Adj] {v : V} {P : π.parts}
-    (hdisj : Disjoint P.1 (G.closedNeighborFinset v)) :
+    (hdisj : Disjoint P.val (G.closedNeighborFinset v)) :
     (G.coalitionGraph π).neighborFinset P ⊆ closedNeighborParts G π v := fun _ hQ ↦
   adj_mem_closedNeighborParts hdisj ((mem_neighborFinset _ _ _).mp hQ)
 
@@ -603,14 +608,14 @@ private lemma card_inter_erase_add_one {α : Type*} [Fintype α] [DecidableEq α
 private lemma card_inter_closedNeighborParts_union_le [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] (hΔ : G.maxDegree ≤ 2)
     {π : Finpartition (Finset.univ : Finset V)} [DecidableRel (G.coalitionGraph π).Adj]
-    (hnondom : ∀ X : π.parts, ¬ G.IsDominatingSet (X.1 : Set V))
+    (hnondom : ∀ X : π.parts, ¬ G.IsDominatingSet (X.val : Set V))
     {X Q : π.parts} (hnadj : ¬ (G.coalitionGraph π).Adj X Q)
     {A B : Finset π.parts} (hA : A ⊆ (G.coalitionGraph π).neighborFinset X)
     (hB : B ⊆ (G.coalitionGraph π).neighborFinset Q) (hdisj : Disjoint A B) :
     A.card + B.card ≤ 3 := by
-  have hn_XQ : ¬ G.IsDominatingSet ((X.1 ∪ Q.1 : Finset V) : Set V) := by
+  have hn_XQ : ¬ G.IsDominatingSet ((X.val ∪ Q.val : Finset V) : Set V) := by
     intro hdom; rw [Finset.coe_union] at hdom
-    exact hnadj ⟨Finset.disjoint_coe.mpr (π.disjoint X.2 Q.2 fun hXQ ↦
+    exact hnadj ⟨Finset.disjoint_coe.mpr (π.disjoint X.property Q.property fun hXQ ↦
       hnondom X (by simpa [hXQ] using hdom)), hnondom X, hnondom Q, hdom⟩
   obtain ⟨w, hw⟩ := exists_disjoint_closedNeighborFinset hn_XQ
   have hsubX := neighborFinset_subset_closedNeighborParts (G := G) (π := π)
@@ -627,7 +632,7 @@ private lemma card_sdiff_erase_le_two_of_three_parts [Fintype V] [DecidableEq V]
     (S : Finset π.parts) (hScard : S.card = 3) (P₀ : π.parts) (hP₀ : P₀ ∉ S)
     (hT_sub : ∀ X ∈ Finset.univ \ S, (G.coalitionGraph π).neighborFinset X ⊆ S)
     (hdeg_pos : ∀ X : π.parts, 1 ≤ ((G.coalitionGraph π).neighborFinset X).card)
-    (hnondom : ∀ X : π.parts, ¬ G.IsDominatingSet (X.1 : Set V))
+    (hnondom : ∀ X : π.parts, ¬ G.IsDominatingSet (X.val : Set V))
     (hQ_le : ∀ Q ∈ S,
       ((G.coalitionGraph π).neighborFinset Q ∩ ((Finset.univ \ S).erase P₀)).card ≤ 1)
     {Q₁ Q₂ Q₃ : π.parts} (hQ₁ : Q₁ ∈ S) (hQ₂ : Q₂ ∈ S) (hQ₃ : Q₃ ∈ S)
@@ -683,9 +688,9 @@ private lemma card_sdiff_erase_le_two_of_three_parts [Fintype V] [DecidableEq V]
     exact hAU.trans hBU.symm
   have hX₁₂ : X₁ ≠ X₂ := fun h ↦ h12 (h_inj hX₁_T' hQ₁ hQ₂ hX₁_Q₁ (h ▸ hX₂_Q₂))
   have hX₃Q₁_not : ¬ CG.Adj X₃ Q₁ := fun h ↦ h13 (h_inj hX₃_T' hQ₁ hQ₃ h hX₃_Q₃)
-  have hn_X₃Q₁ : ¬ G.IsDominatingSet ((X₃.1 ∪ Q₁.1 : Finset V) : Set V) := by
+  have hn_X₃Q₁ : ¬ G.IsDominatingSet ((X₃.val ∪ Q₁.val : Finset V) : Set V) := by
     intro hdom; rw [Finset.coe_union] at hdom
-    exact hX₃Q₁_not ⟨Finset.disjoint_coe.mpr (π.disjoint X₃.2 Q₁.2 fun h ↦
+    exact hX₃Q₁_not ⟨Finset.disjoint_coe.mpr (π.disjoint X₃.property Q₁.property fun h ↦
       (Finset.mem_sdiff.mp (Finset.erase_subset _ _ hX₃_T')).2 (Subtype.ext h ▸ hQ₁)),
       hnondom X₃, hnondom Q₁, hdom⟩
   obtain ⟨w, hw⟩ := exists_disjoint_closedNeighborFinset hn_X₃Q₁
@@ -739,21 +744,21 @@ private lemma card_parts_le_six_of_maxDegree_le_two [Fintype V] [DecidableEq V]
     have : Nonempty V := not_isEmpty_iff.mp hV
     have : Nonempty π.parts :=
       Finset.Nonempty.coe_sort (π.parts_nonempty Finset.univ_nonempty.ne_empty)
-    have hnondom : ∀ A : π.parts, ¬ G.IsDominatingSet (A.1 : Set V) := fun A hdom ↦ by
-      obtain ⟨u, hu⟩ := Finset.card_eq_one.mp (hπ.2 A.1 A.2 hdom)
+    have hnondom : ∀ A : π.parts, ¬ G.IsDominatingSet (A.val : Set V) := fun A hdom ↦ by
+      obtain ⟨u, hu⟩ := Finset.card_eq_one.mp (hπ.2 A.val A.property hdom)
       exact hsing u (by simpa [hu] using hdom)
     let CG := G.coalitionGraph π
     have hdeg_pos : ∀ A : π.parts, 1 ≤ CG.degree A := fun A ↦ by
-      obtain ⟨B, hB, hcoal⟩ := hπ.1 A.1 A.2 (hnondom A)
+      obtain ⟨B, hB, hcoal⟩ := hπ.1 A.val A.property (hnondom A)
       exact Finset.card_pos.mpr ⟨⟨B, hB⟩, (mem_neighborFinset CG A ⟨B, hB⟩).mpr hcoal⟩
     have hdeg_le_three : ∀ A : π.parts, CG.degree A ≤ 3 := fun A ↦ by
-      obtain ⟨v, hv⟩ := exists_disjoint_closedNeighborFinset (D := A.1) (hnondom A)
+      obtain ⟨v, hv⟩ := exists_disjoint_closedNeighborFinset (D := A.val) (hnondom A)
       exact (Finset.card_le_card (neighborFinset_subset_closedNeighborParts hv)).trans
         ((card_closedNeighborParts_le G π v).trans (card_closedNeighborFinset_le_three G hΔ v))
     obtain ⟨P₀, hP₀_max⟩ := CG.exists_maximal_degree_vertex
     have hdeg_le_P₀ : ∀ A : π.parts, CG.degree A ≤ CG.degree P₀ := fun A ↦
       hP₀_max ▸ CG.degree_le_maxDegree A
-    obtain ⟨v₀, hv₀⟩ := exists_disjoint_closedNeighborFinset (D := P₀.1) (hnondom P₀)
+    obtain ⟨v₀, hv₀⟩ := exists_disjoint_closedNeighborFinset (D := P₀.val) (hnondom P₀)
     let S := closedNeighborParts G π v₀
     let T := Finset.univ \ S
     have hScard_le : S.card ≤ 3 :=
@@ -1119,7 +1124,8 @@ theorem exists_isRDPartition [Fintype V] [DecidableEq V] (G : SimpleGraph V) :
     have hABdisj : Disjoint A B := by simp [A, B]
     have hABuniv : A ⊔ B = Finset.univ := by simp [A, B]
     let π : Finpartition (Finset.univ : Finset V) :=
-      (Finpartition.indiscrete hAne.ne_empty).extend (Finset.singleton_ne_empty y) hABdisj hABuniv
+      (Finpartition.indiscrete hAne.ne_empty).extend
+        (Finset.singleton_nonempty y).ne_empty hABdisj hABuniv
     have hπparts : π.parts = {B, A} := by
       rw [Finpartition.extend_parts, Finpartition.indiscrete_parts]
     have hnA : ¬ G.IsRestrainedDominatingSet (A : Set V) := not_isRestrainedDominatingSet_erase G y
@@ -1263,14 +1269,14 @@ lemma Iso.restrainedCoalitionNumber_eq [Fintype V] [Fintype W]
 of `π`, and two parts are adjacent iff they form an RD-coalition in `G`. -/
 def restrainedCoalitionGraph [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (π : Finpartition (Finset.univ : Finset V)) : SimpleGraph π.parts where
-  Adj A B := G.IsRDCoalition (A.1 : Set V) (B.1 : Set V)
+  Adj A B := G.IsRDCoalition (A.val : Set V) (B.val : Set V)
   symm := ⟨fun _ _ h ↦ h.symm⟩
   loopless := ⟨fun _ h ↦ h.ne rfl⟩
 
 @[simp, grind =]
 lemma restrainedCoalitionGraph_adj_iff [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (π : Finpartition (Finset.univ : Finset V)) (A B : π.parts) :
-    (G.restrainedCoalitionGraph π).Adj A B ↔ G.IsRDCoalition (A.1 : Set V) (B.1 : Set V) :=
+    (G.restrainedCoalitionGraph π).Adj A B ↔ G.IsRDCoalition (A.val : Set V) (B.val : Set V) :=
   Iff.rfl
 
 /-- Graph isomorphism induces an isomorphism of restrained coalition graphs. -/
@@ -1278,11 +1284,11 @@ def Iso.restrainedCoalitionGraphIso [Fintype V] [DecidableEq V] [Fintype W] [Dec
     {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (π : Finpartition (Finset.univ : Finset V)) :
     G.restrainedCoalitionGraph π ≃g H.restrainedCoalitionGraph (e.mapFinpartition π) where
-  toFun A := ⟨A.1.map e.toEquiv.toEmbedding,
-    (e.mem_parts_mapFinpartition_iff π _).mpr ⟨A.1, A.2, rfl⟩⟩
-  invFun B := ⟨B.1.map e.symm.toEquiv.toEmbedding, by
-    obtain ⟨A, hA, hAB⟩ := (e.mem_parts_mapFinpartition_iff π B.1).mp B.2
-    have heq : B.1.map e.symm.toEquiv.toEmbedding = A := by
+  toFun A := ⟨A.val.map e.toEquiv.toEmbedding,
+    (e.mem_parts_mapFinpartition_iff π _).mpr ⟨A.val, A.property, rfl⟩⟩
+  invFun B := ⟨B.val.map e.symm.toEquiv.toEmbedding, by
+    obtain ⟨A, hA, hAB⟩ := (e.mem_parts_mapFinpartition_iff π B.val).mp B.property
+    have heq : B.val.map e.symm.toEquiv.toEmbedding = A := by
       rw [← hAB, Finset.map_map]; ext v; simp
     rw [heq]; exact hA⟩
   left_inv A := Subtype.ext <| by dsimp only; rw [Finset.map_map]; ext v; simp
@@ -1290,13 +1296,13 @@ def Iso.restrainedCoalitionGraphIso [Fintype V] [DecidableEq V] [Fintype W] [Dec
   map_rel_iff' {A B} := by
     simp only [restrainedCoalitionGraph_adj_iff, Equiv.coe_fn_mk, Finset.coe_map,
       Equiv.coe_toEmbedding]
-    exact e.isRDCoalition_image_iff (A.1 : Set V) (B.1 : Set V)
+    exact e.isRDCoalition_image_iff (A.val : Set V) (B.val : Set V)
 
 lemma Iso.restrainedCoalitionGraphIso_apply [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H)
     (π : Finpartition (Finset.univ : Finset V)) (A : π.parts) :
     ((e.restrainedCoalitionGraphIso π A : (e.mapFinpartition π).parts) : Finset W) =
-      A.1.map e.toEquiv.toEmbedding := rfl
+      A.val.map e.toEquiv.toEmbedding := rfl
 
 end RestrainedDomination
 

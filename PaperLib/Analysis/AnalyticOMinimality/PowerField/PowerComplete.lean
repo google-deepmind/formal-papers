@@ -53,7 +53,7 @@ theorem realize_isExistential_of_pow_ext {K : Subfield ℝ} {N : Type u} {M' : T
     (hB_pow : ∀ r : K, ∀ a ∈ (B : Set N), powFun K r a ∈ (B : Set N))
     (g₀ : ResEmb K M' B)
     (hg₀_pow : ∀ (r : K) (a : B),
-      g₀ ⟨powFun K r a.1, hB_pow r a.1 a.2⟩ = powFun K r (g₀ a))
+      g₀ ⟨powFun K r a.val, hB_pow r a.val a.property⟩ = powFun K r (g₀ a))
     (v : Fin k → B) (xs : Fin n → B)
     (hN : ψ.Realize (fun i ↦ (v i : N)) (fun j ↦ (xs j : N))) :
     ψ.Realize (g₀ ∘ v) (g₀ ∘ xs) := by
@@ -68,7 +68,7 @@ theorem realize_isExistential_of_pow_ext {K : Subfield ℝ} {N : Type u} {M' : T
         (hB'_pow : ∀ r : K, ∀ a ∈ (B' : Set N), powFun K r a ∈ (B' : Set N))
         (g' : ResEmb K P B')
         (_ : ∀ (r : K) (a : B'),
-          g' ⟨powFun K r a.1, hB'_pow r a.1 a.2⟩ = powFun K r (g' a))
+          g' ⟨powFun K r a.val, hB'_pow r a.val a.property⟩ = powFun K r (g' a))
         (v' : Fin k → B') (xs' : Fin m → B'),
         φ.Realize (fun i ↦ (v' i : N)) (fun j ↦ (xs' j : N)) →
         φ.Realize (g' ∘ v') (g' ∘ xs') from
@@ -80,8 +80,8 @@ theorem realize_isExistential_of_pow_ext {K : Subfield ℝ} {N : Type u} {M' : T
     let S := powSubstructureOfRes B' hB'_pow
     let h_pow : S ↪[realExpansion (powerFunctionFamily K)] P :=
       powEmbOfResEmb B' hB'_pow g' hg'_pow
-    let vS : Fin k → S := fun i ↦ ⟨(v' i).1, (v' i).2⟩
-    let xsS : Fin m → S := fun j ↦ ⟨(xs' j).1, (xs' j).2⟩
+    let vS : Fin k → S := fun i ↦ ⟨(v' i).val, (v' i).property⟩
+    let xsS : Fin m → S := fun j ↦ ⟨(xs' j).val, (xs' j).property⟩
     have hS : φ.Realize vS xsS :=
       (hqf.realize_embedding S.subtype (v := vS) (xs := xsS)).mp hN'
     exact (hqf.realize_embedding h_pow (v := vS) (xs := xsS)).mpr hS
@@ -90,9 +90,9 @@ theorem realize_isExistential_of_pow_ext {K : Subfield ℝ} {N : Type u} {M' : T
     obtain ⟨y, hy⟩ := BoundedFormula.realize_ex.mp hN'
     obtain ⟨M'', _, _, _, _, _, _, j, B'', hsub, hyB'', hB''_pow, g'', hg''_B, hg''_pow⟩ :=
       exists_pow_ext_step B' hB'_pow g' hg'_pow y
-    let v'' : Fin k → B'' := fun i ↦ ⟨(v' i).1, hsub (v' i).2⟩
+    let v'' : Fin k → B'' := fun i ↦ ⟨(v' i).val, hsub (v' i).property⟩
     let xs'' : Fin (m + 1) → B'' :=
-      Fin.snoc (fun i : Fin m ↦ (⟨(xs' i).1, hsub (xs' i).2⟩ : B'')) ⟨y, hyB''⟩
+      Fin.snoc (fun i : Fin m ↦ (⟨(xs' i).val, hsub (xs' i).property⟩ : B'')) ⟨y, hyB''⟩
     have hxs''_coe : (fun i : Fin (m + 1) ↦ (xs'' i : N)) =
         Fin.snoc (fun i : Fin m ↦ (xs' i : N)) y := by
       funext i
@@ -173,12 +173,12 @@ private noncomputable def resEmbInvOfPowEmb {K : Subfield ℝ} {P Q : Type*}
   let _ := resStructureOfPow K Q
   let f_res := resElemEmbOfPowEmb f
   refine
-    { toFun := fun a ↦ ((mem_resRangeOfPowEmb_iff f).mp a.2).choose
+    { toFun := fun a ↦ ((mem_resRangeOfPowEmb_iff f).mp a.property).choose
       map_formula' := fun {m} φ xs ↦ ?_ }
-  have hcomp : f_res ∘ (fun i : Fin m ↦ ((mem_resRangeOfPowEmb_iff f).mp (xs i).2).choose) =
-      fun i : Fin m ↦ (xs i).1 := by
-    funext i; exact ((mem_resRangeOfPowEmb_iff f).mp (xs i).2).choose_spec
-  have h1 := f_res.map_formula φ (fun i ↦ ((mem_resRangeOfPowEmb_iff f).mp (xs i).2).choose)
+  have hcomp : f_res ∘ (fun i : Fin m ↦ ((mem_resRangeOfPowEmb_iff f).mp (xs i).property).choose) =
+      fun i : Fin m ↦ (xs i).val := by
+    funext i; exact ((mem_resRangeOfPowEmb_iff f).mp (xs i).property).choose_spec
+  have h1 := f_res.map_formula φ (fun i ↦ ((mem_resRangeOfPowEmb_iff f).mp (xs i).property).choose)
   rw [hcomp] at h1
   let B₀ : ResSub K Q := resRangeOfPowEmb f
   let hsub := @ElementarySubstructure.subtype (realExpansion (restrictedPowerFamily K)) Q
@@ -212,14 +212,15 @@ private lemma resEmbInvOfPowEmb_map_powFun {K : Subfield ℝ} {P Q : Type*}
     (f : P ↪[realExpansion (powerFunctionFamily K)] Q) (r : K)
     (a : resRangeOfPowEmb f) :
     resEmbInvOfPowEmb f
-      ⟨powFun K r a.1, powFun_mem_resRangeOfPowEmb f r a.1 a.2⟩ =
+      ⟨powFun K r a.val, powFun_mem_resRangeOfPowEmb f r a.val a.property⟩ =
       powFun K r (resEmbInvOfPowEmb f a) := by
   apply f.injective
   have h1 : f (resEmbInvOfPowEmb f
-      ⟨powFun K r a.1, powFun_mem_resRangeOfPowEmb f r a.1 a.2⟩) =
-      powFun K r a.1 :=
-    ((mem_resRangeOfPowEmb_iff f).mp (powFun_mem_resRangeOfPowEmb f r a.1 a.2)).choose_spec
-  have h2 : f (resEmbInvOfPowEmb f a) = a.1 := ((mem_resRangeOfPowEmb_iff f).mp a.2).choose_spec
+      ⟨powFun K r a.val, powFun_mem_resRangeOfPowEmb f r a.val a.property⟩) =
+      powFun K r a.val :=
+    ((mem_resRangeOfPowEmb_iff f).mp (powFun_mem_resRangeOfPowEmb f r a.val a.property)).choose_spec
+  have h2 : f (resEmbInvOfPowEmb f a) = a.val :=
+      ((mem_resRangeOfPowEmb_iff f).mp a.property).choose_spec
   rw [h1, powEmb_map_powFun f r, h2]
 
 /-- **Model Completeness of `realExpansionTheory (powerFunctionFamily K)`**:
@@ -280,7 +281,7 @@ theorem realize_formula_of_pow_ext {K : Subfield ℝ} {N : Type u} {M' : Type w}
     (hB_pow : ∀ r : K, ∀ a ∈ (B : Set N), powFun K r a ∈ (B : Set N))
     (g₀ : ResEmb K M' B)
     (hg₀_pow : ∀ (r : K) (a : B),
-      g₀ ⟨powFun K r a.1, hB_pow r a.1 a.2⟩ = powFun K r (g₀ a))
+      g₀ ⟨powFun K r a.val, hB_pow r a.val a.property⟩ = powFun K r (g₀ a))
     {k : ℕ} (φ : (realExpansion (powerFunctionFamily K)).Formula (Fin k)) (v : Fin k → B) :
     φ.Realize (fun i ↦ (v i : N)) ↔ φ.Realize (g₀ ∘ v) := by
   have hfwd : ∀ (χ : (realExpansion (powerFunctionFamily K)).Formula (Fin k)),
@@ -482,8 +483,8 @@ theorem isOMinimal_powerFunctionFamily (K : Subfield ℝ) :
         (resStructureOfPow K ℝ) (resStructureOfPow K M₂)
         (resElemEmbOfPowEmb f₂) (resEmbInvOfPowEmb f₁)
     have hg₀_pow : ∀ (r : K) (a : B₀),
-        g₀ ⟨powFun K r a.1, hB₀_pow r a.1 a.2⟩ = powFun K r (g₀ a) := fun r a ↦ by
-      change f₂ (resEmbInvOfPowEmb f₁ ⟨powFun K r a.1, hB₀_pow r a.1 a.2⟩) =
+        g₀ ⟨powFun K r a.val, hB₀_pow r a.val a.property⟩ = powFun K r (g₀ a) := fun r a ↦ by
+      change f₂ (resEmbInvOfPowEmb f₁ ⟨powFun K r a.val, hB₀_pow r a.val a.property⟩) =
         powFun K r (f₂ (resEmbInvOfPowEmb f₁ a))
       rw [resEmbInvOfPowEmb_map_powFun f₁ r a]
       exact powEmb_map_powFun f₂ r _
@@ -495,9 +496,9 @@ theorem isOMinimal_powerFunctionFamily (K : Subfield ℝ) :
     have hcut : @SameCut (restrictedPowerFamily K) M₁ M₂ _ (resStructureOfPow K M₁) _
         (resStructureOfPow K M₂) B₀ g₀ (a₁ 0) (a₂ 0) := by
       intro x
-      let r : ℝ := ((mem_resRangeOfPowEmb_iff f₁).mp x.2).choose
-      have hx1 : realEmbed (powerFunctionFamily K) M₁ r = x.1 :=
-        ((mem_resRangeOfPowEmb_iff f₁).mp x.2).choose_spec
+      let r : ℝ := ((mem_resRangeOfPowEmb_iff f₁).mp x.property).choose
+      have hx1 : realEmbed (powerFunctionFamily K) M₁ r = x.val :=
+        ((mem_resRangeOfPowEmb_iff f₁).mp x.property).choose_spec
       have hgx : g₀ x = realEmbed (powerFunctionFamily K) M₂ r := rfl
       have hlt_r : realEmbed (powerFunctionFamily K) M₁ r < a₁ 0 →
           realEmbed (powerFunctionFamily K) M₂ r < a₂ 0 := fun h ↦ by
@@ -629,7 +630,7 @@ private lemma exists_Ioi_subset_of_unbounded_above {S : Set ℝ}
   choose bI hbI using hI_bdd
   let bP : ℝ := if h : hP.toFinset.Nonempty then hP.toFinset.max' h else 0
   let bℐ : ℝ := if h : hℐ.toFinset.Nonempty then
-    (hℐ.toFinset.attach.image fun I ↦ bI I.1 (hℐ.mem_toFinset.mp I.2)).max'
+    (hℐ.toFinset.attach.image fun I ↦ bI I.val (hℐ.mem_toFinset.mp I.property)).max'
       (Finset.image_nonempty.mpr (Finset.attach_nonempty_iff.mpr h)) else 0
   let M : ℝ := max bP bℐ
   obtain ⟨t, htM, htS⟩ := hunb M
@@ -714,18 +715,18 @@ theorem isPolynomiallyBounded_and_definableExponents_powerFunctionFamily (K : Su
         (resStructureOfPow K N) (resStructureOfPow K M'')
         (resElemEmbOfPowEmb j.toEmbedding) B_c.subtype
     have hg₁_pow : ∀ (r : K) (a : B_c),
-        g₁ ⟨powFun K r a.1, hBc_pow r a.1 a.2⟩ = powFun K r (g₁ a) := fun r a ↦
-      powEmb_map_powFun j.toEmbedding r a.1
+        g₁ ⟨powFun K r a.val, hBc_pow r a.val a.property⟩ = powFun K r (g₁ a) := fun r a ↦
+      powEmb_map_powFun j.toEmbedding r a.val
     have hcut_y : @SameCut (restrictedPowerFamily K) N M'' _ (resStructureOfPow K N) _
         (resStructureOfPow K M'') B_c g₁ y₀ y' := by
       intro a
-      have hne : a.1 ≠ y₀ := fun h ↦ hy₀_not (h ▸ a.2)
+      have hne : a.val ≠ y₀ := fun h ↦ hy₀_not (h ▸ a.property)
       rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hlt' : g₁ a < y' := hL a.1 ⟨a.2, hlt⟩
+      · have hlt' : g₁ a < y' := hL a.val ⟨a.property, hlt⟩
         exact ⟨⟨fun _ ↦ hlt, fun _ ↦ hlt'⟩,
           ⟨fun h ↦ absurd (h.trans hlt') (lt_irrefl _),
             fun h ↦ absurd (h.trans hlt) (lt_irrefl _)⟩⟩
-      · have hgt' : y' < g₁ a := hU a.1 ⟨a.2, hgt⟩
+      · have hgt' : y' < g₁ a := hU a.val ⟨a.property, hgt⟩
         exact ⟨⟨fun h ↦ absurd (h.trans hgt') (lt_irrefl _),
             fun h ↦ absurd (h.trans hgt) (lt_irrefl _)⟩,
           ⟨fun _ ↦ hgt, fun _ ↦ hgt'⟩⟩
@@ -1088,7 +1089,7 @@ theorem isPolynomiallyBounded_and_definableExponents_powerFunctionFamily (K : Su
             rw [map_mul, map_inv₀, map_natCast]; linarith
           exact not_lt_of_ge hN_ge hN_lt
       rw [← he_eq]
-      exact e.2
+      exact e.property
     · exact (OMinimalStructure.isExpansion_powerFunctionFamily_iff_subset_definableExponents
         (D := toOMinimalStructureOfRealExpansion hOmin) K).mp
         (isExpansion_toOMinimalStructureOfRealExpansion hOmin)

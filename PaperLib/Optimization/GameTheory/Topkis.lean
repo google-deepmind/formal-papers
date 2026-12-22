@@ -85,6 +85,9 @@ games under standard Lean axioms:
 * P. Milgrom and J. Roberts, *Rationalizability, learning, and equilibrium in games with
   strategic complementarities*, *Econometrica* **58** (1990), no. 6, 1255--1277,
   `doi:10.2307/2938316`.
+* Zhongyu Wang, Tiejun Lv, Jie Zeng, Wei Ni, *Placement and Resource Allocation of
+  Wireless-Powered Multiantenna UAV for Energy-Efficient Multiuser NOMA*, arXiv:2204.09350
+  (2022) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -342,15 +345,15 @@ theorem IsSupermodularGameOn.exists_least_greatest_isNashEquilibriumOn_Icc
   let TInf : (∀ i, Set.Icc (a i) (b i)) →o (∀ i, Set.Icc (a i) (b i)) :=
     { toFun := fun x i ↦ ⟨leastBestResponse S u (fun j ↦ (x j : ℝ)) i,
         IsBestResponseOn.mem (S := S)
-          (isLeast_leastBestResponse_Icc hab hcont (fun j _ ↦ (x j).2) i).1⟩
+          (isLeast_leastBestResponse_Icc hab hcont (fun j _ ↦ (x j).property) i).1⟩
       monotone' := fun x x' hxx' i ↦ monotoneOn_leastBestResponse_Icc hab hgame hcont i
-        (fun j _ ↦ (x j).2) (fun j _ ↦ (x' j).2) hxx' }
+        (fun j _ ↦ (x j).property) (fun j _ ↦ (x' j).property) hxx' }
   let TSup : (∀ i, Set.Icc (a i) (b i)) →o (∀ i, Set.Icc (a i) (b i)) :=
     { toFun := fun x i ↦ ⟨greatestBestResponse S u (fun j ↦ (x j : ℝ)) i,
         IsBestResponseOn.mem (S := S)
-          (isGreatest_greatestBestResponse_Icc hab hcont (fun j _ ↦ (x j).2) i).1⟩
+          (isGreatest_greatestBestResponse_Icc hab hcont (fun j _ ↦ (x j).property) i).1⟩
       monotone' := fun x x' hxx' i ↦ monotoneOn_greatestBestResponse_Icc hab hgame hcont i
-        (fun j _ ↦ (x j).2) (fun j _ ↦ (x' j).2) hxx' }
+        (fun j _ ↦ (x j).property) (fun j _ ↦ (x' j).property) hxx' }
   let xLeast : ι → ℝ := fun i ↦ (TInf.lfp i : ℝ)
   let xGreatest : ι → ℝ := fun i ↦ (TSup.gfp i : ℝ)
   have hxLeast_ne : IsNashEquilibriumOn S u xLeast := by
@@ -358,13 +361,13 @@ theorem IsSupermodularGameOn.exists_least_greatest_isNashEquilibriumOn_Icc
     have hfix : (TInf TInf.lfp i : ℝ) = xLeast i :=
       congrArg Subtype.val (congrFun TInf.map_lfp i)
     rw [← hfix]
-    exact (isLeast_leastBestResponse_Icc hab hcont (fun j _ ↦ (TInf.lfp j).2) i).1
+    exact (isLeast_leastBestResponse_Icc hab hcont (fun j _ ↦ (TInf.lfp j).property) i).1
   have hxGreatest_ne : IsNashEquilibriumOn S u xGreatest := by
     rw [isNashEquilibriumOn_iff_forall_isBestResponseOn]; intro i
     have hfix : (TSup TSup.gfp i : ℝ) = xGreatest i :=
       congrArg Subtype.val (congrFun TSup.map_gfp i)
     rw [← hfix]
-    exact (isGreatest_greatestBestResponse_Icc hab hcont (fun j _ ↦ (TSup.gfp j).2) i).1
+    exact (isGreatest_greatestBestResponse_Icc hab hcont (fun j _ ↦ (TSup.gfp j).property) i).1
   have hbound : ∀ x, IsNashEquilibriumOn S u x → xLeast ≤ x ∧ x ≤ xGreatest := by
     intro x hx
     have hx_br := isNashEquilibriumOn_iff_forall_isBestResponseOn.mp hx

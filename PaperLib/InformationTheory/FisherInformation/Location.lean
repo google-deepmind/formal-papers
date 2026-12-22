@@ -7,7 +7,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 /-!
@@ -36,6 +38,11 @@ smooth Lebesgue densities, Gaussian/Dirac evaluations, Cramér–Rao, and Stein'
   `InformationTheory.HasLocationScore.one_le_locationFisherInfo_mul_variance`,
   `InformationTheory.HasLocationScore.locationFisherInfo_mul_variance_eq_one_iff`: Cramér–Rao bound
   and Stein's Gaussian characterization, with separation witnesses (`bimodalGaussianMixture`).
+
+## References
+
+* Andrew Feutrill, Matthew Roughan, *NPD Entropy: A Non-Parametric Differential Entropy Rate
+  Estimator*, arXiv:2105.11580 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

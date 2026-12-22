@@ -6,7 +6,7 @@ public import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Columns
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Hilbert-Space Covariance Regularity, $Q$-Wiener Processes, and the Elementary Itô Isometry
@@ -41,6 +41,12 @@ operator-valued Hilbert-space Itô stochastic integral with its Hilbert–Schmid
   `ProbabilityTheory.IsFilteredQWiener.integral_inner_step_sub_eq_zero`,
   `ProbabilityTheory.IsFilteredQWiener.integral_norm_elementaryStochasticIntegral_sq`: simple
   predictable steps, $L^2$ integrability, mean-zero orthogonality, and elementary Itô isometry.
+
+## References
+
+* Muhammad Awais Khan, Jérôme Droniou, Kim-Ngan Le, Iuliu Sorin Pop, *Efficient iterative
+  linearised solvers for numerical approximations of stochastic Stefan problems*,
+  arXiv:2508.06867 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -90,7 +96,8 @@ theorem isFilteredQWiener_iff {ℱ : Filtration ℝ≥0 mΩ} {Q : U →L[ℝ] U}
       (∀ ⦃s t : ℝ≥0⦄, s ≤ t → ∀ u : U,
         HasLaw (fun ω ↦ ⟪u, W t ω - W s ω⟫_ℝ)
           (gaussianReal 0 (((t - s : ℝ≥0) : ℝ) * ⟪Q u, u⟫_ℝ).toNNReal) P) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7⟩,
+  ⟨fun h ↦ ⟨h.isSymmetric, h.inner_nonneg, h.eval_zero_ae_eq_zero, h.stronglyAdapted, h.indep_sub,
+      h.memLp_sub, h.hasLaw_inner_sub⟩,
    fun ⟨h1, h2, h3, h4, h5, h6, h7⟩ ↦ ⟨h1, h2, h3, h4, h5, h6, h7⟩⟩
 
 end QWienerAndElementary
@@ -214,13 +221,15 @@ theorem IsFilteredQWiener.isFilteredPreBrownianReal {Ω : Type*} {mΩ : Measurab
     {ℱ : Filtration ℝ≥0 mΩ} {B : ℝ≥0 → Ω → ℝ} {P : Measure Ω}
     (hB : IsFilteredQWiener ℱ (ContinuousLinearMap.id ℝ ℝ) B P) :
     TauCeti.Probability.IsFilteredPreBrownianReal ℱ B P := by
-  refine MeasureTheory.Adapted.isFilteredPreBrownianReal hB.adapted hB.eval_zero_ae_eq_zero
-    (fun s t hst ↦ ?_) hB.indep_sub
-  have hlaw := hB.hasLaw_inner_sub hst 1
-  have hfn : (fun ω ↦ ⟪(1 : ℝ), B t ω - B s ω⟫_ℝ) = B t - B s := by ext ω; simp
-  have hvar : (((t - s : ℝ≥0) : ℝ) * ⟪ContinuousLinearMap.id ℝ ℝ 1, (1 : ℝ)⟫_ℝ).toNNReal =
-      t - s := by simp
-  rwa [hfn, hvar] at hlaw
+  refine MeasureTheory.Adapted.isFilteredPreBrownianReal hB.adapted (fun t ↦ ?_) hB.indep_sub
+  have hlaw := hB.hasLaw_inner_sub (s := 0) (t := t) zero_le 1
+  have hfn : (fun ω ↦ ⟪(1 : ℝ), B t ω - B 0 ω⟫_ℝ) =ᵐ[P] B t := by
+    filter_upwards [hB.eval_zero_ae_eq_zero] with ω hω
+    simp [hω]
+  have hvar : (((t - 0 : ℝ≥0) : ℝ) * ⟪ContinuousLinearMap.id ℝ ℝ 1, (1 : ℝ)⟫_ℝ).toNNReal =
+      t := by simp
+  rw [hvar] at hlaw
+  exact hlaw.congr hfn.symm
 
 /-- Every filtered real pre-Brownian motion $B$ defines a filtered $(e \otimes e)$-Wiener process
 $t \mapsto B_t e$ on any real Hilbert space $U$ for any vector $e \in U$. -/
@@ -327,7 +336,7 @@ private lemma hasSum_integral_norm_sq_inner {U : Type*} [NormedAddCommGroup U]
   obtain ⟨S, ⟨D, hD_cnt, hS_sub⟩, hS_ae⟩ := hZ.aestronglyMeasurable.isSeparable_ae_range
   let J : Set ι := ⋃ d ∈ D, Function.support fun i ↦ ‖⟪b i, d⟫_ℝ‖ ^ 2
   have : Countable J :=
-    (hD_cnt.biUnion fun d _ ↦ (b.summable_norm_sq_inner d).countable_support).to_subtype
+    (hD_cnt.biUnion fun d _ ↦ (b.summable_norm_inner_sq d).countable_support).to_subtype
   have hz_out {z : U} (hz : z ∈ S) {i : ι} (hi : i ∉ J) : ‖⟪b i, z⟫_ℝ‖ ^ 2 = 0 := by
     have hclosed : IsClosed {y : U | ‖⟪b i, y⟫_ℝ‖ ^ 2 = 0} :=
       isClosed_eq (((innerSL ℝ (b i)).continuous.norm).pow 2) continuous_const
@@ -343,20 +352,20 @@ private lemma hasSum_integral_norm_sq_inner {U : Type*} [NormedAddCommGroup U]
     filter_upwards [hS_ae] with ω hω using hz_out hω fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
   change HasSum (fun i ↦ ∫ ω, f i ω ∂μ) (∫ ω, ‖Z ω‖ ^ 2 ∂μ)
   rw [← (Subtype.val_injective (p := (· ∈ J))).hasSum_iff fun i hi ↦ hzero_out hi]
-  have hae_sum : ∀ᵐ ω ∂μ, HasSum (fun j : J ↦ f j.1 ω) (‖Z ω‖ ^ 2) := by
+  have hae_sum : ∀ᵐ ω ∂μ, HasSum (fun j : J ↦ f j.val ω) (‖Z ω‖ ^ 2) := by
     filter_upwards [hS_ae] with ω hω
     exact ((Subtype.val_injective (p := (· ∈ J))).hasSum_iff (f := fun i ↦ f i ω)
-      fun i hi ↦ hz_out hω (fun h ↦ hi ⟨⟨i, h⟩, rfl⟩)).2 (b.hasSum_norm_sq_inner (Z ω))
-  have hdom : Summable fun j : J ↦ ∫ ω, ‖f j.1 ω‖ ∂μ := by
+      fun i hi ↦ hz_out hω (fun h ↦ hi ⟨⟨i, h⟩, rfl⟩)).2 (b.hasSum_norm_inner_sq (Z ω))
+  have hdom : Summable fun j : J ↦ ∫ ω, ‖f j.val ω‖ ∂μ := by
     refine summable_of_sum_le (c := ∫ ω, ‖Z ω‖ ^ 2 ∂μ)
       (fun j ↦ integral_nonneg fun _ ↦ norm_nonneg _) fun s ↦ ?_
-    rw [← integral_finsetSum s fun j _ ↦ (hint_i j.1).norm]
-    refine integral_mono_ae (integrable_finsetSum s fun j _ ↦ (hint_i j.1).norm) hint_norm ?_
+    rw [← integral_finsetSum s fun j _ ↦ (hint_i j.val).norm]
+    refine integral_mono_ae (integrable_finsetSum s fun j _ ↦ (hint_i j.val).norm) hint_norm ?_
     filter_upwards [hae_sum] with ω hω
-    simp_rw [show ∀ j : J, ‖f j.1 ω‖ = f j.1 ω from fun _ ↦ Real.norm_of_nonneg (sq_nonneg _)]
+    simp_rw [show ∀ j : J, ‖f j.val ω‖ = f j.val ω from fun _ ↦ Real.norm_of_nonneg (sq_nonneg _)]
     exact (hω.summable.sum_le_tsum s fun _ _ ↦ sq_nonneg _).trans_eq hω.tsum_eq
-  have htsum_int := hasSum_integral_of_summable_integral_norm (fun j : J ↦ hint_i j.1) hdom
-  have hint_congr : (∫ ω, ∑' j : J, f j.1 ω ∂μ) = ∫ ω, ‖Z ω‖ ^ 2 ∂μ :=
+  have htsum_int := hasSum_integral_of_summable_integral_norm (fun j : J ↦ hint_i j.val) hdom
+  have hint_congr : (∫ ω, ∑' j : J, f j.val ω ∂μ) = ∫ ω, ‖Z ω‖ ^ 2 ∂μ :=
     integral_congr_ae (hae_sum.mono fun _ hω ↦ hω.tsum_eq)
   rwa [← hint_congr]
 
@@ -596,11 +605,12 @@ theorem IsSimplePredictableStep.of_finset {Ω U H α : Type*} {mΩ : MeasurableS
     IsSimplePredictableStep ℱ t (fun ω ↦ ∑ a ∈ s, (E a).indicator (fun _ ↦ T a) ω) := by
   classical
   let e : Fin s.card ≃ s := s.equivFin.symm
-  refine ⟨s.card, fun i ↦ E (e i).1, fun i ↦ T (e i).1, fun i ↦ hE _ (e i).2,
-    fun i j hij ↦ hdisj (e i).2 (e j).2 (fun hval ↦ hij (e.injective (Subtype.ext hval))),
+  refine ⟨s.card, fun i ↦ E (e i).val, fun i ↦ T (e i).val, fun i ↦ hE _ (e i).property,
+    fun i j hij ↦ hdisj (e i).property (e j).property (fun hval ↦ hij (e.injective
+        (Subtype.ext hval))),
     fun ω ↦ ?_⟩
   dsimp only; rw [← s.sum_attach]
-  exact (Equiv.sum_comp e fun x : s ↦ (E x.1).indicator (fun _ ↦ T x.1) ω).symm
+  exact (Equiv.sum_comp e fun x : s ↦ (E x.val).indicator (fun _ ↦ T x.val) ω).symm
 
 /-- The zero integrand is a simple predictable step at every time $t$. -/
 theorem IsSimplePredictableStep.zero {Ω U H : Type*} {mΩ : MeasurableSpace Ω}

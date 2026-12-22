@@ -19,10 +19,9 @@ import TauCeti.CommutativeAlgebra.MatrixFactorization.Cokernel.Resolution
 /-!
 # Orlov's Singularity Equivalence and Eisenbud's Maximal Cohen–Macaulay Characterization
 
-For a left Noetherian ring $A$, this module identifies the Frobenius stable categories of
-`GorensteinProjectiveModuleCat A` and `GorensteinProjective (FGModuleCat A)` via a triangulated
-equivalence (`TauCeti.GorensteinProjectiveModuleCat.fgStableEquivalence`) and transports Buchweitz's
-equivalence to `ModuleCat.SingularityCategory A`.
+For a left Noetherian Iwanaga–Gorenstein ring $A$, this module packages Buchweitz's equivalence
+from the Frobenius stable category of `GorensteinProjectiveModuleCat A` to
+`ModuleCat.SingularityCategory A` (`TauCeti.GorensteinProjectiveModuleCat.singularityEquivalence`).
 
 For a commutative ring $S$, $w \in \mathrm{nonZeroDivisors}(S)$, and $R = S/(w)$, composing
 `HomotopyCategory.quotientGorensteinProjectiveStableCokernel hw` with Chen–Buchweitz yields Orlov's
@@ -35,21 +34,24 @@ cokernels of matrix factorizations.
 
 ## Main declarations
 
-- `TauCeti.GorensteinProjectiveModuleCat.fgEquivalence`, `fgStableEquivalence`,
-  `fgStableEquivalence_isTriangulated`, `singularityEquivalence`: exact-category comparison and
-  Buchweitz equivalence on `GorensteinProjectiveModuleCat`.
+- `TauCeti.GorensteinProjectiveModuleCat.singularityEquivalence`: Buchweitz equivalence on
+  `GorensteinProjectiveModuleCat`.
 - `TauCeti.MatrixFactorization.HomotopyCategory.toSingularityCategory`,
   `fullyFaithfulToSingularityCategory`, `orlovSingularityEquivalence`,
   `orlovSingularityEquivalenceOfGlobalDimensionLE`,
   `orlovSingularityEquivalenceOfIsRegularLocalRing`: Orlov's singularity functor and equivalences.
-- `TauCeti.MatrixFactorization.isLocalRing_quotient_span_singleton_of_not_isUnit`,
-  `isIwanagaGorenstein_self_of_isRegularLocalRing`,
-  `isIwanagaGorenstein_quotient_span_singleton_of_isRegularLocalRing`: local and
-  Iwanaga–Gorenstein hypersurface criteria for regular local rings.
+- `TauCeti.MatrixFactorization.isLocalRing_quotient_span_singleton_of_not_isUnit`: local
+  hypersurface criterion for local rings.
 - `TauCeti.MatrixFactorization.isMaximalCohenMacaulay_cokernelFunctor_obj_baseChangeFunctor_obj`,
   `isMaximalCohenMacaulay_quotientGorensteinProjectiveCokernel_obj`,
   `isMaximalCohenMacaulay_iff_exists_quotientCokernel_iso`: Eisenbud's maximal Cohen–Macaulay
   characterization over regular local rings.
+
+## References
+
+* Abdolnaser Bahlekeh, Fahimeh Sadat Fotouhi, Mohammad Amin Hamlehdari, Shokrollah Salarian,
+  *The stable category of monomorphisms between (Gorenstein) projective modules with
+  applications*, arXiv:2405.16514 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,149 +61,9 @@ universe w u
 
 open CategoryTheory _root_.IsLocalRing
 
-/-! ### 1. Exact-category and singularity-category comparison on Gorenstein-projectives -/
+/-! ### 1. Buchweitz's singularity equivalence on `GorensteinProjectiveModuleCat` -/
 
 namespace TauCeti.GorensteinProjectiveModuleCat
-
-section Noetherian
-
-variable (A : Type u) [Ring A] [IsNoetherianRing A]
-
-/-- Equivalence `GorensteinProjectiveModuleCat A ≌ GorensteinProjective (FGModuleCat A)`. -/
-@[expose] def fgEquivalence :
-    GorensteinProjectiveModuleCat.{u} A ≌ GorensteinProjective (FGModuleCat.{u} A) where
-  functor := ObjectProperty.lift _
-    (ObjectProperty.lift (ModuleCat.isFG A) (IsGorensteinProjective A).ι
-      (fun M ↦ (ModuleCat.isFG_iff M.obj).mpr M.property.finite))
-    (fun M ↦ (FGModuleCat.isGorensteinProjective_iff _).mpr M.property)
-  inverse := ObjectProperty.lift _
-    ((isGorensteinProjective (FGModuleCat.{u} A)).ι ⋙ (ModuleCat.isFG A).ι)
-    (fun M ↦ (FGModuleCat.isGorensteinProjective_iff M.obj).mp M.property)
-  unitIso := Iso.refl _
-  counitIso := Iso.refl _
-
-variable {A} in
-/-- The underlying `A`-module of `(fgEquivalence A).functor.obj M` is definitionally `M.obj`. -/
-@[simp] theorem fgEquivalence_functor_obj_obj_obj (M : GorensteinProjectiveModuleCat.{u} A) :
-    (((fgEquivalence A).functor.obj M).obj).obj = M.obj := rfl
-
-variable {A} in
-/-- The underlying `A`-module of `(fgEquivalence A).inverse.obj N` is definitionally
-`N.obj.obj`. -/
-@[simp] theorem fgEquivalence_inverse_obj_obj (N : GorensteinProjective (FGModuleCat.{u} A)) :
-    ((fgEquivalence A).inverse.obj N).obj = N.obj.obj := rfl
-
-/-- Additivity of `(fgEquivalence A).functor`. -/
-instance instAdditiveFgEquivalenceFunctor : (fgEquivalence A).functor.Additive := by
-  dsimp [fgEquivalence]; infer_instance
-
-/-- Additivity of `(fgEquivalence A).inverse`. -/
-instance instAdditiveFgEquivalenceInverse : (fgEquivalence A).inverse.Additive := by
-  dsimp [fgEquivalence]; infer_instance
-
-private theorem fgEquivalence_functor_isConflationExact :
-    (exactStructure.{u} A).IsConflationExact
-      (GorensteinProjective.exactStructure (FGModuleCat.{u} A)) (fgEquivalence A).functor where
-  map_conflation hT := by
-    rw [exactStructure_conflation_iff] at hT
-    exact (GorensteinProjective.exactStructure_conflation_iff _).mpr
-      (CategoryTheory.ShortExact.reflects_shortExact_of_faithful (ModuleCat.isFG A).ι hT)
-
-private theorem fgEquivalence_inverse_isConflationExact :
-    (GorensteinProjective.exactStructure (FGModuleCat.{u} A)).IsConflationExact
-      (exactStructure.{u} A) (fgEquivalence A).inverse where
-  map_conflation hT := by
-    rw [GorensteinProjective.exactStructure_conflation_iff] at hT
-    rw [exactStructure_conflation_iff]
-    exact hT.map_of_exact (forget₂ (FGModuleCat.{u} A) (ModuleCat.{u} A))
-
-/-- `(fgEquivalence A).functor` is stable conflation-exact. -/
-theorem fgEquivalence_functor_stableConflationExact :
-    StableConflationExact (exactStructure.{u} A)
-      (GorensteinProjective.exactStructure (FGModuleCat.{u} A)) (fgEquivalence A).functor :=
-  ExactStructure.IsConflationExact.stableConflationExact_of_equivalence
-    (fgEquivalence_functor_isConflationExact A) (fgEquivalence_inverse_isConflationExact A)
-
-/-- `(fgEquivalence A).inverse` is stable conflation-exact. -/
-theorem fgEquivalence_inverse_stableConflationExact :
-    StableConflationExact (GorensteinProjective.exactStructure (FGModuleCat.{u} A))
-      (exactStructure.{u} A) (fgEquivalence A).inverse :=
-  let _ : (fgEquivalence A).symm.functor.Additive :=
-    inferInstanceAs (fgEquivalence A).inverse.Additive
-  ExactStructure.IsConflationExact.stableConflationExact_of_equivalence
-    (e := (fgEquivalence A).symm)
-    (fgEquivalence_inverse_isConflationExact A) (fgEquivalence_functor_isConflationExact A)
-
-/-- Canonical equivalence between the Frobenius stable categories of `Gproj` on `ModuleCat` and
-`FGModuleCat`. -/
-@[expose] def fgStableEquivalence :
-    (exactStructure.{u} A).ProjectiveStableCategory ≌
-      (GorensteinProjective.exactStructure (FGModuleCat.{u} A)).ProjectiveStableCategory :=
-  StableConflationExact.stableEquivalence (fgEquivalence A)
-    (fgEquivalence_functor_stableConflationExact A) (fgEquivalence_inverse_stableConflationExact A)
-    (exactStructure_isFrobenius (A := A)) GorensteinProjective.exactStructure_isFrobenius
-
-/-- The forward functor of `fgStableEquivalence A` is the stable functor induced by
-`(fgEquivalence A).functor`. -/
-@[simp] theorem fgStableEquivalence_functor :
-    (fgStableEquivalence A).functor =
-      (fgEquivalence_functor_stableConflationExact A).stableFunctor
-        (exactStructure_isFrobenius (A := A)) :=
-  StableConflationExact.stableEquivalence_functor _ _ _ _ _
-
-/-- The inverse functor of `fgStableEquivalence A` is the stable functor induced by
-`(fgEquivalence A).inverse`. -/
-@[simp] theorem fgStableEquivalence_inverse :
-    (fgStableEquivalence A).inverse =
-      (fgEquivalence_inverse_stableConflationExact A).stableFunctor
-        GorensteinProjective.exactStructure_isFrobenius :=
-  StableConflationExact.stableEquivalence_inverse _ _ _ _ _
-
-/-- Additivity of `(fgStableEquivalence A).functor`. -/
-instance instAdditiveFgStableEquivalenceFunctor : (fgStableEquivalence A).functor.Additive := by
-  rw [fgStableEquivalence_functor, StableConflationExact.stableFunctor_eq_map]; infer_instance
-
-/-- Additivity of `(fgStableEquivalence A).inverse`. -/
-instance instAdditiveFgStableEquivalenceInverse : (fgStableEquivalence A).inverse.Additive := by
-  rw [fgStableEquivalence_inverse, StableConflationExact.stableFunctor_eq_map]; infer_instance
-
-/-- Compatibility of `(fgStableEquivalence A).functor` with Happel's `ℤ`-shifts. -/
-@[instance_reducible] def fgStableEquivalenceFunctorCommShift :
-    let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
-    let := (GorensteinProjective.exactStructure_isFrobenius (C := FGModuleCat.{u} A)).stableHasShift
-    (fgStableEquivalence A).functor.CommShift ℤ :=
-  StableConflationExact.stableEquivalenceFunctorCommShift
-    (fgEquivalence_functor_stableConflationExact A) (fgEquivalence_inverse_stableConflationExact A)
-    (exactStructure_isFrobenius (A := A)) GorensteinProjective.exactStructure_isFrobenius
-
-/-- Compatibility of `(fgStableEquivalence A).inverse` with Happel's `ℤ`-shifts. -/
-@[instance_reducible] def fgStableEquivalenceInverseCommShift :
-    let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
-    let := (GorensteinProjective.exactStructure_isFrobenius (C := FGModuleCat.{u} A)).stableHasShift
-    (fgStableEquivalence A).inverse.CommShift ℤ :=
-  StableConflationExact.stableEquivalenceInverseCommShift
-    (fgEquivalence_functor_stableConflationExact A) (fgEquivalence_inverse_stableConflationExact A)
-    (exactStructure_isFrobenius (A := A)) GorensteinProjective.exactStructure_isFrobenius
-
-/-- `fgStableEquivalence A` is a triangle equivalence for Happel's triangulations. -/
-theorem fgStableEquivalence_isTriangulated :
-    let := (exactStructure_isFrobenius.{u, u} (A := A)).stableHasShift
-    let := (GorensteinProjective.exactStructure_isFrobenius (C := FGModuleCat.{u} A)).stableHasShift
-    let := (exactStructure_isFrobenius.{u, u} (A := A)).stableShiftFunctor_additive
-    let := (GorensteinProjective.exactStructure_isFrobenius
-      (C := FGModuleCat.{u} A)).stableShiftFunctor_additive
-    let := (exactStructure_isFrobenius.{u, u} (A := A)).stablePretriangulated
-    let := (GorensteinProjective.exactStructure_isFrobenius
-      (C := FGModuleCat.{u} A)).stablePretriangulated
-    let := fgStableEquivalenceFunctorCommShift A
-    let := fgStableEquivalenceInverseCommShift A
-    let := (fgStableEquivalence A).commShift_of_functor ℤ
-    (fgStableEquivalence A).IsTriangulated :=
-  StableConflationExact.stableEquivalenceIsTriangulated
-    (fgEquivalence_functor_stableConflationExact A) (fgEquivalence_inverse_stableConflationExact A)
-    (exactStructure_isFrobenius (A := A)) GorensteinProjective.exactStructure_isFrobenius
-
-end Noetherian
 
 section IwanagaGorenstein
 
@@ -340,21 +202,24 @@ theorem toSingularityCategory_essSurj_of_globalDim_le
     (hw : w ∈ nonZeroDivisors S) (d : ℕ) (hd : globalDimension.{u} S ≤ d) :
     (toSingularityCategory.{w} hw).EssSurj :=
   toSingularityCategory_essSurj.{w} hw d
-    ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE
+      (ModuleCat.{u} S) d).1 hd)
 
 /-- `IsEquivalence` of `toSingularityCategory hw` under `globalDimension.{u} S ≤ d`. -/
 theorem toSingularityCategory_isEquiv_of_globalDim_le
     (hw : w ∈ nonZeroDivisors S) (d : ℕ) (hd : globalDimension.{u} S ≤ d) :
     (toSingularityCategory.{w} hw).IsEquivalence :=
   toSingularityCategory_isEquivalence.{w} hw d
-    ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE
+      (ModuleCat.{u} S) d).1 hd)
 
 /-- Bundled Orlov singularity equivalence under `globalDimension.{u} S ≤ d`. -/
 @[expose] def orlovSingularityEquivalenceOfGlobalDimensionLE
     (hw : w ∈ nonZeroDivisors S) (d : ℕ) (hd : globalDimension.{u} S ≤ d) :
     HomotopyCategory (S := S) (w := w) ≌ ModuleCat.SingularityCategory.{w} (S ⧸ Ideal.span {w}) :=
   orlovSingularityEquivalence.{w} hw d
-    ((globalDimension_le_iff_hasProjectiveDimensionLE S d).1 hd)
+    ((CategoryTheory.Abelian.globalDimension_le_iff_hasProjectiveDimensionLE
+      (ModuleCat.{u} S) d).1 hd)
 
 /-- The forward functor of `orlovSingularityEquivalenceOfGlobalDimensionLE` is definitionally
 `toSingularityCategory hw`. -/
@@ -382,24 +247,6 @@ theorem isLocalRing_quotient_span_singleton_of_not_isUnit [IsLocalRing S] {w : S
     (hw_unit : ¬ IsUnit w) : IsLocalRing (S ⧸ Ideal.span {w}) :=
   (IsLocalRing.isLocalRing_quotient_span_singleton_iff w).mpr hw_unit
 
-/-- Every regular local ring `S` is an Iwanaga–Gorenstein ring. -/
-theorem isIwanagaGorenstein_self_of_isRegularLocalRing [IsRegularLocalRing S] :
-    TauCeti.IsIwanagaGorenstein S :=
-  TauCeti.isIwanagaGorenstein_commRing_iff.mpr ⟨inferInstance, (maximalIdeal S).spanFinrank,
-    (TauCeti.globalDimension_le_iff_hasInjectiveDimensionLE.{u} S _).mp
-      (TauCeti.IsRegularLocalRing.globalDimension_eq_ringKrullDim.{u}.trans
-        (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).symm).le (ModuleCat.of S S)⟩
-
-/-- Over a regular local ring `S`, the hypersurface quotient `S ⧸ Ideal.span {w}` is
-Iwanaga–Gorenstein whenever `w` is a non-unit non-zerodivisor. -/
-theorem isIwanagaGorenstein_quotient_span_singleton_of_isRegularLocalRing
-    [IsRegularLocalRing S] {w : S} (hw : w ∈ nonZeroDivisors S) (hw_unit : ¬ IsUnit w) :
-    TauCeti.IsIwanagaGorenstein (S ⧸ Ideal.span {w}) :=
-  have := isIwanagaGorenstein_self_of_isRegularLocalRing (S := S)
-  (TauCeti.isIwanagaGorenstein_iff_quotient_span_singleton
-    ((mem_maximalIdeal w).mpr (mem_nonunits_iff.mpr hw_unit))
-    (Module.Flat.isSMulRegular_of_nonZeroDivisors hw)).mp inferInstance
-
 namespace HomotopyCategory
 
 /-- **Orlov's singularity theorem over regular local rings (`EssSurj`)**: for a non-unit
@@ -407,9 +254,12 @@ non-zerodivisor `w` in a regular local ring `S`, `toSingularityCategory hw` is e
 surjective. -/
 theorem toSingularityCategory_essSurj_of_isRegLocal [IsRegularLocalRing S] {w : S}
     [HasDerivedCategory.{w} (FGModuleCat.{u} (S ⧸ Ideal.span {w}))]
-    (hw : w ∈ nonZeroDivisors S) (hw_unit : ¬ IsUnit w) :
+    (hw : w ∈ nonZeroDivisors S) (_hw_unit : ¬ IsUnit w) :
     (toSingularityCategory.{w} hw).EssSurj :=
-  have := isIwanagaGorenstein_quotient_span_singleton_of_isRegularLocalRing hw hw_unit
+  have := TauCeti.IsIwanagaGorenstein.of_hasProjectiveDimensionLE S (maximalIdeal S).spanFinrank
+    (TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE
+      (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).ge)
+  have := TauCeti.IsIwanagaGorenstein.quotient_span_singleton hw
   toSingularityCategory_essSurj.{w} hw (maximalIdeal S).spanFinrank
     (TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE
       (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).ge)
@@ -419,9 +269,12 @@ non-zerodivisor `w` in a regular local ring `S`, `toSingularityCategory hw` is a
 categories. -/
 theorem toSingularityCategory_isEquiv_of_isRegLocal [IsRegularLocalRing S] {w : S}
     [HasDerivedCategory.{w} (FGModuleCat.{u} (S ⧸ Ideal.span {w}))]
-    (hw : w ∈ nonZeroDivisors S) (hw_unit : ¬ IsUnit w) :
+    (hw : w ∈ nonZeroDivisors S) (_hw_unit : ¬ IsUnit w) :
     (toSingularityCategory.{w} hw).IsEquivalence :=
-  have := isIwanagaGorenstein_quotient_span_singleton_of_isRegularLocalRing hw hw_unit
+  have := TauCeti.IsIwanagaGorenstein.of_hasProjectiveDimensionLE S (maximalIdeal S).spanFinrank
+    (TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE
+      (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).ge)
+  have := TauCeti.IsIwanagaGorenstein.quotient_span_singleton hw
   toSingularityCategory_isEquivalence.{w} hw (maximalIdeal S).spanFinrank
     (TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE
       (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).ge)
@@ -466,7 +319,10 @@ theorem isMaximalCohenMacaulay_cokernelFunctor_obj_baseChangeFunctor_obj
       (cokernelFunctor.obj
         ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj X)).obj := by
   intro _
-  have := isIwanagaGorenstein_quotient_span_singleton_of_isRegularLocalRing hw hw_unit
+  have := TauCeti.IsIwanagaGorenstein.of_hasProjectiveDimensionLE S (maximalIdeal S).spanFinrank
+    (TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE
+      (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).ge)
+  have := TauCeti.IsIwanagaGorenstein.quotient_span_singleton hw
   exact Module.isMaximalCohenMacaulay_iff_isGorensteinProjective.mpr
     (isGorensteinProjective_cokernelFunctor_obj_baseChangeFunctor_obj hw X)
 
@@ -495,7 +351,10 @@ theorem isMaximalCohenMacaulay_iff_exists_quotientCokernel_iso
         Nonempty ((cokernelFunctor.obj
           ((baseChangeFunctor (Ideal.Quotient.mk (Ideal.span {w}))).obj X)).obj ≅ M) := by
   intro _
-  have := isIwanagaGorenstein_quotient_span_singleton_of_isRegularLocalRing hw hw_unit
+  have := TauCeti.IsIwanagaGorenstein.of_hasProjectiveDimensionLE S (maximalIdeal S).spanFinrank
+    (TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE
+      (_root_.IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).ge)
+  have := TauCeti.IsIwanagaGorenstein.quotient_span_singleton hw
   rw [Module.isMaximalCohenMacaulay_iff_isGorensteinProjective]
   refine ⟨fun hM ↦ ?_, fun ⟨X, ⟨e⟩⟩ ↦ (IsGorensteinProjective _).prop_of_iso e
     (isGorensteinProjective_cokernelFunctor_obj_baseChangeFunctor_obj hw X)⟩

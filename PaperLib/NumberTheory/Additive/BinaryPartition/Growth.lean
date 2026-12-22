@@ -37,6 +37,11 @@ All results hold under standard Lean axioms.
 - `PaperLib.Nat.exists_le_mul_pow_lt_binaryPartition`
 - `PaperLib.Nat.exists_mul_pow_lt_binaryPartition`
 - `PaperLib.Nat.not_isBigO_binaryPartition_pow`
+
+## References
+
+* Bartosz Sobolewski, Maciej Ulas, *Solutions of certain meta-Fibonacci recurrences*,
+  arXiv:2204.04011 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -418,21 +418,21 @@ private lemma integral_conjIf_eq_zero {Ω : Type*} [MeasurableSpace Ω] {P : Mea
   · simpa [conjIf, Complex.star_def, hf] using (integral_conj (f := f) (μ := P))
 
 private lemma ofReal_norm_pow_two_mul (z : ℂ) (p : ℕ) :
-    ((‖z‖ ^ (2 * p) : ℝ) : ℂ) = ∏ t : Fin (2 * p), conjIf (decide (t.1 < p)) z := by
+    ((‖z‖ ^ (2 * p) : ℝ) : ℂ) = ∏ t : Fin (2 * p), conjIf (decide (t.val < p)) z := by
   have hnorm : ((‖z‖ ^ (2 * p) : ℝ) : ℂ) = (star z) ^ p * z ^ p := by
     rw [pow_mul, ← mul_pow, show star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) by
       rw [Complex.star_def, Complex.conj_mul']; simp]
     push_cast; rfl
   rw [hnorm]
-  let s₁ : Finset (Fin (2 * p)) := Finset.univ.filter fun t ↦ t.1 < p
-  let s₂ : Finset (Fin (2 * p)) := Finset.univ.filter fun t ↦ ¬ t.1 < p
+  let s₁ : Finset (Fin (2 * p)) := Finset.univ.filter fun t ↦ t.val < p
+  let s₂ : Finset (Fin (2 * p)) := Finset.univ.filter fun t ↦ ¬ t.val < p
   have hdisj : Disjoint s₁ s₂ := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1
   have hunion : s₁ ∪ s₂ = Finset.univ := by
     ext t; simp only [s₁, s₂, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
     exact iff_true_intro (em _)
   have hc1 : s₁.card = p := by
     have heq : s₁ = (Finset.univ : Finset (Fin p)).map
-        ⟨fun t : Fin p ↦ ⟨t.1, by omega⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
+        ⟨fun t : Fin p ↦ ⟨t.val, by omega⟩, fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
       ext ⟨k, hk⟩
       simp only [s₁, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
       exact ⟨fun h ↦ ⟨⟨k, h⟩, rfl⟩, fun ⟨⟨j, hj⟩, h⟩ ↦ by cases h; exact hj⟩
@@ -441,10 +441,10 @@ private lemma ofReal_norm_pow_two_mul (z : ℂ) (p : ℕ) :
     have hsum := Finset.card_union_of_disjoint hdisj
     rw [hunion, Finset.card_fin, hc1] at hsum; omega
   rw [← hunion, Finset.prod_union hdisj]
-  have hp1 : ∏ t ∈ s₁, conjIf (decide (t.1 < p)) z = (star z) ^ p := by
+  have hp1 : ∏ t ∈ s₁, conjIf (decide (t.val < p)) z = (star z) ^ p := by
     rw [Finset.prod_eq_pow_card (b := star z) fun t ht ↦ by
       simp [conjIf, (Finset.mem_filter.mp ht).2], hc1]
-  have hp2 : ∏ t ∈ s₂, conjIf (decide (t.1 < p)) z = z ^ p := by
+  have hp2 : ∏ t ∈ s₂, conjIf (decide (t.val < p)) z = z ^ p := by
     rw [Finset.prod_eq_pow_card (b := z) fun t ht ↦ by
       simp [conjIf, (Finset.mem_filter.mp ht).2], hc2]
   rw [hp1, hp2]
@@ -472,11 +472,11 @@ theorem integral_finset_prod_of_iIndepFun {Ω ι : Type*} [MeasurableSpace Ω] {
     {X : ι → Ω → ℂ} (hindep : iIndepFun X P) (hmeas : ∀ i, Measurable (X i))
     (S : Finset ι) (g : ι → ℂ → ℂ) (hg : ∀ i ∈ S, Measurable (g i)) :
     ∫ ω, ∏ i ∈ S, g i (X i ω) ∂P = ∏ i ∈ S, ∫ ω, g i (X i ω) ∂P := by
-  have h := (hindep.precomp Subtype.val_injective).integral_fun_prod_comp (f := fun i : S ↦ g i.1)
-    (fun i ↦ (hmeas i.1).aemeasurable) (fun i ↦ (hg i.1 i.2).aestronglyMeasurable)
-  have hl : (fun ω ↦ ∏ i : S, g i.1 (X i.1 ω)) = fun ω ↦ ∏ i ∈ S, g i (X i ω) :=
+  have h := (hindep.precomp Subtype.val_injective).integral_fun_prod_comp (f := fun i : S ↦ g i.val)
+    (fun i ↦ (hmeas i.val).aemeasurable) (fun i ↦ (hg i.val i.property).aestronglyMeasurable)
+  have hl : (fun ω ↦ ∏ i : S, g i.val (X i.val ω)) = fun ω ↦ ∏ i ∈ S, g i (X i ω) :=
     funext fun ω ↦ Finset.prod_coe_sort S fun i ↦ g i (X i ω)
-  have hr : (∏ i : S, ∫ ω, g i.1 (X i.1 ω) ∂P) = ∏ i ∈ S, ∫ ω, g i (X i ω) ∂P :=
+  have hr : (∏ i : S, ∫ ω, g i.val (X i.val ω) ∂P) = ∏ i ∈ S, ∫ ω, g i (X i ω) ∂P :=
     Finset.prod_coe_sort S fun i ↦ ∫ ω, g i (X i ω) ∂P
   rwa [hl, hr] at h
 
@@ -578,11 +578,11 @@ private lemma norm_integral_prod_conjIf_le {Ω ι : Type*} [MeasurableSpace Ω] 
 private lemma sum_canonMap_fiber_le {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ}
     (φ : Fin k → Fin k) (F : (Fin k → ι) → ℝ)
     (G : ((Finset.univ.image φ) → ι) → ℝ) (hG_nn : ∀ g, 0 ≤ G g)
-    (hFG : ∀ f : Fin k → ι, canonMap f = φ → F f = G (fun r ↦ f r.1)) :
+    (hFG : ∀ f : Fin k → ι, canonMap f = φ → F f = G (fun r ↦ f r.val)) :
     ∑ f ∈ Finset.univ.filter (fun f : Fin k → ι ↦ canonMap f = φ), F f ≤
       ∑ g : (Finset.univ.image φ) → ι, G g := by
   let Sφ := Finset.univ.filter (fun f : Fin k → ι ↦ canonMap f = φ)
-  let restrict : (Fin k → ι) → ((Finset.univ.image φ) → ι) := fun f r ↦ f r.1
+  let restrict : (Fin k → ι) → ((Finset.univ.image φ) → ι) := fun f r ↦ f r.val
   have hinj : Set.InjOn restrict Sφ := by
     intro f₁ hf₁ f₂ hf₂ hEq
     have hc₁ : canonMap f₁ = φ := (Finset.mem_filter.mp hf₁).2
@@ -618,7 +618,7 @@ theorem integral_norm_sum_mul_pow_two_mul_le {Ω ι : Type*} [MeasurableSpace Ω
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · simp
   have h2p : 1 ≤ 2 * p := by omega
-  let sgn : Fin (2 * p) → Bool := fun t ↦ decide (t.1 < p)
+  let sgn : Fin (2 * p) → Bool := fun t ↦ decide (t.val < p)
   have hterm_int (f : Fin (2 * p) → ι) :
       Integrable (fun ω ↦ (∏ t : Fin (2 * p), conjIf (sgn t) (a (f t))) *
         (∏ t : Fin (2 * p), conjIf (sgn t) (X (f t) ω))) P := by
@@ -690,15 +690,15 @@ theorem integral_norm_sum_mul_pow_two_mul_le {Ω ι : Type*} [MeasurableSpace Ω
       have hinj :
           ∑ f ∈ Finset.univ.filter (fun f : Fin (2 * p) → ι ↦ canonMap f = φ),
               ∏ t : Fin (2 * p), ‖a (f t)‖ ≤
-            ∑ g : R → ι, ∏ r : R, ‖a (g r)‖ ^ mult r.1 := by
-        refine sum_canonMap_fiber_le φ _ (fun g ↦ ∏ r : R, ‖a (g r)‖ ^ mult r.1)
+            ∑ g : R → ι, ∏ r : R, ‖a (g r)‖ ^ mult r.val := by
+        refine sum_canonMap_fiber_le φ _ (fun g ↦ ∏ r : R, ‖a (g r)‖ ^ mult r.val)
           (fun _ ↦ Finset.prod_nonneg fun _ _ ↦ pow_nonneg (norm_nonneg _) _) ?_
         intro f hcf
         rw [← Finset.prod_fiberwise_of_maps_to (g := φ) (t := R)
           (fun t _ ↦ Finset.mem_image_of_mem φ (Finset.mem_univ t)), ← Finset.prod_coe_sort]
         refine Finset.prod_congr rfl fun r _ ↦ ?_
-        have hcongr : ∏ t ∈ Finset.univ.filter (fun t ↦ φ t = r.1), ‖a (f t)‖ =
-            ∏ _ ∈ Finset.univ.filter (fun t ↦ φ t = r.1), ‖a (f r.1)‖ := by
+        have hcongr : ∏ t ∈ Finset.univ.filter (fun t ↦ φ t = r.val), ‖a (f t)‖ =
+            ∏ _ ∈ Finset.univ.filter (fun t ↦ φ t = r.val), ‖a (f r.val)‖ := by
           refine Finset.prod_congr rfl fun t ht ↦ ?_
           rw [← canonMap_apply_eq f t, hcf, (Finset.mem_filter.mp ht).2]
         rw [hcongr, Finset.prod_const]
@@ -707,9 +707,9 @@ theorem integral_norm_sum_mul_pow_two_mul_le {Ω ι : Type*} [MeasurableSpace Ω
         rw [pow_mul, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)]
       calc ∑ f ∈ Finset.univ.filter (fun f : Fin (2 * p) → ι ↦ canonMap f = φ),
               ∏ t : Fin (2 * p), ‖a (f t)‖
-          ≤ ∑ g : R → ι, ∏ r : R, ‖a (g r)‖ ^ mult r.1 := hinj
-        _ = ∏ r : R, ∑ i : ι, ‖a i‖ ^ mult r.1 :=
-            (Fintype.prod_sum (fun (r : R) (i : ι) ↦ ‖a i‖ ^ mult r.1)).symm
+          ≤ ∑ g : R → ι, ∏ r : R, ‖a (g r)‖ ^ mult r.val := hinj
+        _ = ∏ r : R, ∑ i : ι, ‖a i‖ ^ mult r.val :=
+            (Fintype.prod_sum (fun (r : R) (i : ι) ↦ ‖a i‖ ^ mult r.val)).symm
         _ = ∏ r ∈ R, ∑ i : ι, ‖a i‖ ^ mult r :=
             Finset.prod_coe_sort R (fun r ↦ ∑ i : ι, ‖a i‖ ^ mult r)
         _ ≤ ∏ r ∈ R, s ^ mult r := by
@@ -736,33 +736,33 @@ theorem integral_norm_sum_mul_pow_two_mul_le {Ω ι : Type*} [MeasurableSpace Ω
   push_cast; ring
 
 private def pairToFinEquiv (p : ℕ) (ι : Type*) : (Fin (2 * p) → ι × ι) ≃ (Fin (4 * p) → ι) where
-  toFun h s := if s.1 % 2 = 0 then (h ⟨s.1 / 2, by omega⟩).1 else (h ⟨s.1 / 2, by omega⟩).2
-  invFun f t := (f ⟨2 * t.1, by omega⟩, f ⟨2 * t.1 + 1, by omega⟩)
+  toFun h s := if s.val % 2 = 0 then (h ⟨s.val / 2, by omega⟩).1 else (h ⟨s.val / 2, by omega⟩).2
+  invFun f t := (f ⟨2 * t.val, by omega⟩, f ⟨2 * t.val + 1, by omega⟩)
   left_inv h := by
     funext t
-    have h1 : (2 * t.1) % 2 = 0 := by omega
-    have h3 : (2 * t.1) / 2 = t.1 := by omega
-    have h4 : (2 * t.1 + 1) / 2 = t.1 := by omega
+    have h1 : (2 * t.val) % 2 = 0 := by omega
+    have h3 : (2 * t.val) / 2 = t.val := by omega
+    have h4 : (2 * t.val + 1) / 2 = t.val := by omega
     ext <;> simp [h1, h3, h4]
   right_inv f := by
     funext s
-    by_cases hs : s.1 % 2 = 0
+    by_cases hs : s.val % 2 = 0
     · simp only [hs, ↓reduceIte]; exact congrArg f (Fin.ext (by dsimp; omega))
     · simp only [hs, ↓reduceIte]; exact congrArg f (Fin.ext (by dsimp; omega))
 
 private lemma prod_fin_four_mul_eq {p : ℕ} (F : Fin (4 * p) → ℂ) :
     ∏ s : Fin (4 * p), F s =
-      ∏ t : Fin (2 * p), (F ⟨2 * t.1, by omega⟩ * F ⟨2 * t.1 + 1, by omega⟩) := by
-  let ev : Finset (Fin (4 * p)) := Finset.univ.filter fun s ↦ s.1 % 2 = 0
-  let od : Finset (Fin (4 * p)) := Finset.univ.filter fun s ↦ s.1 % 2 ≠ 0
+      ∏ t : Fin (2 * p), (F ⟨2 * t.val, by omega⟩ * F ⟨2 * t.val + 1, by omega⟩) := by
+  let ev : Finset (Fin (4 * p)) := Finset.univ.filter fun s ↦ s.val % 2 = 0
+  let od : Finset (Fin (4 * p)) := Finset.univ.filter fun s ↦ s.val % 2 ≠ 0
   have hdisj : Disjoint ev od := Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ h2 h1
   have hunion : ev ∪ od = Finset.univ := by
     ext s; simp only [ev, od, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
     exact iff_true_intro (em _)
   let eEven : Fin (2 * p) ↪ Fin (4 * p) :=
-    ⟨fun t ↦ ⟨2 * t.1, by omega⟩, fun a b h ↦ Fin.ext (by have := Fin.mk.inj h; omega)⟩
+    ⟨fun t ↦ ⟨2 * t.val, by omega⟩, fun a b h ↦ Fin.ext (by have := Fin.mk.inj h; omega)⟩
   let eOdd : Fin (2 * p) ↪ Fin (4 * p) :=
-    ⟨fun t ↦ ⟨2 * t.1 + 1, by omega⟩, fun a b h ↦ Fin.ext (by have := Fin.mk.inj h; omega)⟩
+    ⟨fun t ↦ ⟨2 * t.val + 1, by omega⟩, fun a b h ↦ Fin.ext (by have := Fin.mk.inj h; omega)⟩
   have hev : ev = Finset.univ.map eEven := by
     ext ⟨k, hk⟩
     simp only [ev, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
@@ -779,12 +779,12 @@ private lemma prod_fin_four_mul_eq {p : ℕ} (F : Fin (4 * p) → ℂ) :
 
 private lemma card_parity_filter_eq {p : ℕ} (P : Fin (4 * p) → Prop) [DecidablePred P]
     (b : ℕ) (hb : b < 2) :
-    ((Finset.univ.filter P).filter fun s : Fin (4 * p) ↦ s.1 % 2 = b).card =
-      (Finset.univ.filter fun t : Fin (2 * p) ↦ P ⟨2 * t.1 + b, by omega⟩).card := by
-  refine Finset.card_bij (fun s _ ↦ ⟨s.1 / 2, by omega⟩) ?_ ?_ ?_
+    ((Finset.univ.filter P).filter fun s : Fin (4 * p) ↦ s.val % 2 = b).card =
+      (Finset.univ.filter fun t : Fin (2 * p) ↦ P ⟨2 * t.val + b, by omega⟩).card := by
+  refine Finset.card_bij (fun s _ ↦ ⟨s.val / 2, by omega⟩) ?_ ?_ ?_
   · intro s hs
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
-    have hEq : (⟨2 * (s.1 / 2) + b, by omega⟩ : Fin (4 * p)) = s := Fin.ext (by dsimp; omega)
+    have hEq : (⟨2 * (s.val / 2) + b, by omega⟩ : Fin (4 * p)) = s := Fin.ext (by dsimp; omega)
     rw [hEq]; exact hs.1
   · intro s₁ hs₁ s₂ hs₂ hEq
     simp only [Finset.mem_filter] at hs₁ hs₂
@@ -792,7 +792,7 @@ private lemma card_parity_filter_eq {p : ℕ} (P : Fin (4 * p) → Prop) [Decida
     exact Fin.ext (by omega)
   · intro t ht
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
-    refine ⟨⟨2 * t.1 + b, by omega⟩, ?_, Fin.ext (by dsimp; omega)⟩
+    refine ⟨⟨2 * t.val + b, by omega⟩, ?_, Fin.ext (by dsimp; omega)⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     exact ⟨ht, by omega⟩
 
@@ -846,13 +846,13 @@ theorem integral_norm_offDiagQuadForm_pow_two_mul_le {Ω ι : Type*} [Measurable
     exact Finset.sum_congr rfl fun k hk ↦ by
       simp only [(Finset.mem_erase.mp hk).1.symm, ↓reduceIte]; ring
   have h4p : 1 ≤ 4 * p := by omega
-  let u₀ : Fin (2 * p) → Fin (4 * p) := fun t ↦ ⟨2 * t.1, by omega⟩
-  let w₀ : Fin (2 * p) → Fin (4 * p) := fun t ↦ ⟨2 * t.1 + 1, by omega⟩
+  let u₀ : Fin (2 * p) → Fin (4 * p) := fun t ↦ ⟨2 * t.val, by omega⟩
+  let w₀ : Fin (2 * p) → Fin (4 * p) := fun t ↦ ⟨2 * t.val + 1, by omega⟩
   let sgnQ : Fin (4 * p) → Bool := fun s ↦
-    if s.1 % 2 = 0 then !(decide (s.1 / 2 < p)) else decide (s.1 / 2 < p)
+    if s.val % 2 = 0 then !(decide (s.val / 2 < p)) else decide (s.val / 2 < p)
   have hterm_int (f : Fin (4 * p) → ι) :
       Integrable (fun ω ↦
-        (∏ t : Fin (2 * p), conjIf (decide (t.1 < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
+        (∏ t : Fin (2 * p), conjIf (decide (t.val < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
         (∏ s : Fin (4 * p), conjIf (sgnQ s) (X (f s) ω))) P := by
     refine Integrable.const_mul ?_ _
     refine integrable_fin_prod_of_memLp h4p fun s ↦ ?_
@@ -861,7 +861,7 @@ theorem integral_norm_offDiagQuadForm_pow_two_mul_le {Ω ι : Type*} [Measurable
   have hexpand (ω : Ω) :
       ((‖offDiagQuadForm B X ω‖ ^ (2 * p) : ℝ) : ℂ) =
         ∑ f : Fin (4 * p) → ι,
-          (∏ t : Fin (2 * p), conjIf (decide (t.1 < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
+          (∏ t : Fin (2 * p), conjIf (decide (t.val < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
             (∏ s : Fin (4 * p), conjIf (sgnQ s) (X (f s) ω)) := by
     rw [hoff_eq, ofReal_norm_pow_two_mul]
     simp_rw [conjIf_sum, conjIf_mul, conjIf_star]
@@ -870,14 +870,14 @@ theorem integral_norm_offDiagQuadForm_pow_two_mul_le {Ω ι : Type*} [Measurable
     rw [Finset.prod_mul_distrib, prod_fin_four_mul_eq]
     congr 1
     refine Finset.prod_congr rfl fun t _ ↦ ?_
-    have h1 : (2 * t.1) % 2 = 0 := by omega
-    have h3 : (2 * t.1) / 2 = t.1 := by omega
-    have h4 : (2 * t.1 + 1) / 2 = t.1 := by omega
+    have h1 : (2 * t.val) % 2 = 0 := by omega
+    have h3 : (2 * t.val) / 2 = t.val := by omega
+    have h4 : (2 * t.val + 1) / 2 = t.val := by omega
     simp [pairToFinEquiv, sgnQ, h1, h3, h4]
   have hint_eq :
       ∫ ω, ‖offDiagQuadForm B X ω‖ ^ (2 * p) ∂P =
         (∑ f : Fin (4 * p) → ι,
-          (∏ t : Fin (2 * p), conjIf (decide (t.1 < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
+          (∏ t : Fin (2 * p), conjIf (decide (t.val < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
             ∫ ω, ∏ s : Fin (4 * p), conjIf (sgnQ s) (X (f s) ω) ∂P).re := by
     have hre : ∫ ω, ‖offDiagQuadForm B X ω‖ ^ (2 * p) ∂P =
         (∫ ω, ((‖offDiagQuadForm B X ω‖ ^ (2 * p) : ℝ) : ℂ) ∂P).re := by
@@ -888,7 +888,7 @@ theorem integral_norm_offDiagQuadForm_pow_two_mul_le {Ω ι : Type*} [Measurable
   rw [hint_eq]
   have hstep1 :
       (∑ f : Fin (4 * p) → ι,
-          (∏ t : Fin (2 * p), conjIf (decide (t.1 < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
+          (∏ t : Fin (2 * p), conjIf (decide (t.val < p)) (B' (f (u₀ t)) (f (w₀ t)))) *
             ∫ ω, ∏ s : Fin (4 * p), conjIf (sgnQ s) (X (f s) ω) ∂P).re ≤
         ∑ f : Fin (4 * p) → ι, (∏ t : Fin (2 * p), ‖B' (f (u₀ t)) (f (w₀ t))‖) *
           if ∀ s : Fin (4 * p), 2 ≤ (Finset.univ.filter fun r ↦ canonMap f r = canonMap f s).card
@@ -947,24 +947,29 @@ theorem integral_norm_offDiagQuadForm_pow_two_mul_le {Ω ι : Type*} [Measurable
         · intro t _ hEq; exact hloop t (congrArg Subtype.val (eR.injective hEq))
         · intro v
           let r : R := eR.symm v
-          obtain ⟨s₀, _, hs₀⟩ := Finset.mem_image.mp r.2
+          obtain ⟨s₀, _, hs₀⟩ := Finset.mem_image.mp r.property
           have hd : Disjoint
-              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.1).filter fun s ↦ s.1 % 2 = 0)
-              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.1).filter fun s ↦ s.1 % 2 = 1) :=
+              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.val).filter fun s ↦ s.val % 2 = 0)
+              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.val).filter fun s ↦ s.val % 2 =
+                  1) :=
             Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
           have hu :
-              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.1).filter fun s ↦ s.1 % 2 = 0) ∪
-              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.1).filter fun s ↦ s.1 % 2 = 1) =
-                Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.1 := by
+              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.val).filter fun s ↦ s.val % 2 =
+                  0) ∪
+              ((Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.val).filter fun s ↦ s.val % 2 =
+                  1) =
+                Finset.univ.filter fun s : Fin (4 * p) ↦ φ s = r.val := by
             ext s; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
             omega
-          have hcard0 := card_parity_filter_eq (fun s : Fin (4 * p) ↦ φ s = r.1) 0 (by omega)
-          have hcard1 := card_parity_filter_eq (fun s : Fin (4 * p) ↦ φ s = r.1) 1 (by omega)
-          have hu_eq : (Finset.univ.filter fun t : Fin (2 * p) ↦ φ ⟨2 * t.1 + 0, by omega⟩ = r.1) =
+          have hcard0 := card_parity_filter_eq (fun s : Fin (4 * p) ↦ φ s = r.val) 0 (by omega)
+          have hcard1 := card_parity_filter_eq (fun s : Fin (4 * p) ↦ φ s = r.val) 1 (by omega)
+          have hu_eq : (Finset.univ.filter fun t : Fin (2 * p) ↦ φ ⟨2 * t.val + 0, by omega⟩ =
+              r.val) =
               Finset.univ.filter fun t : Fin (2 * p) ↦ uG t = v := by
             ext t; simp only [Finset.mem_filter, Finset.mem_univ, true_and, uG,
               ← eR.eq_symm_apply, Subtype.ext_iff]; rfl
-          have hw_eq : (Finset.univ.filter fun t : Fin (2 * p) ↦ φ ⟨2 * t.1 + 1, by omega⟩ = r.1) =
+          have hw_eq : (Finset.univ.filter fun t : Fin (2 * p) ↦ φ ⟨2 * t.val + 1, by omega⟩ =
+              r.val) =
               Finset.univ.filter fun t : Fin (2 * p) ↦ wG t = v := by
             ext t; simp only [Finset.mem_filter, Finset.mem_univ, true_and, wG,
               ← eR.eq_symm_apply, Subtype.ext_iff]; rfl

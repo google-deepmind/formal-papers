@@ -67,6 +67,8 @@ This module complements `PaperLib.Probability.Distributions.EnergyDistance.Basic
   J. Amer. Statist. Assoc. 102 (2007), 359–378.
 - G. J. Székely and M. L. Rizzo, *Energy statistics: A class of statistics based on distances*,
   J. Statist. Plann. Inference 143 (2013), 1249–1272.
+* Giacomo Lorenzon, Francesco Regazzoni, *Optimal Transport Dropout for Structured Predictive
+  Uncertainty*, arXiv:2609.33377 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

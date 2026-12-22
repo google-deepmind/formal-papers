@@ -2,7 +2,7 @@ module
 
 public import PaperLib.MeasureTheory.Function.LorentzSpace
 
-import TauCeti.MeasureTheory.Integral.Marcinkiewicz.Basic
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
 /-!
 # Quantitative Marcinkiewicz Interpolation from Weak Type `(r, r)` to `L^∞`
@@ -44,6 +44,11 @@ reverse-Hölder self-improvement of maximal operators:
   `MeasureTheory.eLorentzNorm_weakLpPowerProfile_volume_top`,
   `MeasureTheory.memLorentz_weakLpPowerProfile_volume_and_not_memLp`,
   `MeasureTheory.lintegral_rpow_indicator_Ioi_weakLpPowerProfile`.
+
+## References
+
+* Sheldy Ombrosi, Guillermo Rey, *Improved weighted bounds for the strong maximal function*,
+  arXiv:2609.17246 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -345,7 +350,7 @@ theorem memLp_of_eLorentzNorm_top_le
     MemLp (T f) (ENNReal.ofReal p) ν := by
   have hp : 0 < p := hr.trans hrp
   have hsub : 0 < p - r := sub_pos.mpr hrp
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp)]
   have hbound := eLpNorm_le_of_eLorentzNorm_top_le hr hrp (M_r := M_r + 1) (by positivity)
     hT_meas hT_add hT_bdd fun g hg ↦
       (hT_weak g hg).trans (mul_le_mul_left (le_self_add) _)
@@ -442,7 +447,7 @@ theorem memLorentz_weakLpPowerProfile_volume_and_not_memLp {r : ℝ} (hr : 0 < r
   have heq := equimeasurableENorm_weakLpPowerProfile_volume (ENNReal.ofReal r)
   refine ⟨memLorentz_iff.mpr ⟨hmeas, ?_⟩, ?_⟩
   · rw [eLorentzNorm_weakLpPowerProfile_volume_top hr]; exact ENNReal.one_lt_top
-  · rw [← memLorentz_same_iff_memLp, heq.memLorentz_iff hmeas hmeas_rest]
+  · rw [← memLorentz_same_iff_memLp _ hr_ne0, heq.memLorentz_iff hmeas hmeas_rest]
     exact not_memLorentz_weakLpPowerProfile hr_ne0 hr_top hr_ne0 hr_top
 
 /-- **Sharpness of the `(p - r)⁻¹` factor under both weak-`L^r` and `L^∞` bounds on `(ℝ, volume)`.**

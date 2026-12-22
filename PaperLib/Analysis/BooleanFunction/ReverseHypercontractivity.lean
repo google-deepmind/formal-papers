@@ -25,6 +25,11 @@ reverse hypercontractive inequality on finite product probability spaces:
 ## Main declarations
 
 - `BooleanFunction.mos_reverse_hypercontractivity`.
+
+## References
+
+* Qiang Wu, *Approximate Counting for Mixed $p$-Spin Glasses in Weak External Fields via Cluster
+  Expansion*, arXiv:2610.37630 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -869,12 +874,12 @@ private lemma weighted_rpow_sum_comm {ι κ : Type*} [Fintype ι] [Fintype κ]
   exact hfin Finset.univ
 
 private lemma prod_piSplitAt {ι : Type*} [Fintype ι] [DecidableEq ι] (i₀ : ι)
-    {Ω : ι → Type*} (G : ∀ i, Ω i → ℝ) (a : Ω i₀) (b : ∀ j : {j // j ≠ i₀}, Ω j.1) :
+    {Ω : ι → Type*} (G : ∀ i, Ω i → ℝ) (a : Ω i₀) (b : ∀ j : {j // j ≠ i₀}, Ω j.val) :
     (∏ i : ι, G i ((Equiv.piSplitAt i₀ Ω).symm (a, b) i)) =
-      G i₀ a * ∏ j : {j // j ≠ i₀}, G j.1 (b j) := by
+      G i₀ a * ∏ j : {j // j ≠ i₀}, G j.val (b j) := by
   let e := Equiv.piSplitAt i₀ Ω
   have hfst : e.symm (a, b) i₀ = a := congrArg Prod.fst (e.apply_symm_apply (a, b))
-  have hsnd : ∀ j : {j // j ≠ i₀}, e.symm (a, b) j.1 = b j :=
+  have hsnd : ∀ j : {j // j ≠ i₀}, e.symm (a, b) j.val = b j :=
     fun j ↦ congrFun (congrArg Prod.snd (e.apply_symm_apply (a, b))) j
   rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i₀), hfst]
   congr 1
@@ -888,7 +893,7 @@ private lemma prod_piSplitAt {ι : Type*} [Fintype ι] [DecidableEq ι] (i₀ : 
 private lemma sum_piSplitAt {ι : Type*} [Fintype ι] [DecidableEq ι] (i₀ : ι)
     {Ω : ι → Type*} [∀ i, Fintype (Ω i)] (F : ((i : ι) → Ω i) → ℝ) :
     (∑ x : (i : ι) → Ω i, F x) =
-      ∑ a : Ω i₀, ∑ b : (∀ j : {j // j ≠ i₀}, Ω j.1),
+      ∑ a : Ω i₀, ∑ b : (∀ j : {j // j ≠ i₀}, Ω j.val),
         F ((Equiv.piSplitAt i₀ Ω).symm (a, b)) := by
   rw [← Fintype.sum_prod_type']
   exact (Fintype.sum_equiv (Equiv.piSplitAt i₀ Ω).symm
@@ -925,10 +930,10 @@ private lemma mos_reverse_hypercontractivity_nonzero :
     have hn' : Fintype.card ι' = n := by
       rw [Fintype.card_subtype_compl (fun j : ι ↦ j = i₀), Fintype.card_subtype_eq, hn,
         Nat.add_sub_cancel]
-    let Ω' : ι' → Type _ := fun j ↦ Ω j.1
-    let μ' : ∀ j, Ω' j → ℝ := fun j ↦ μ j.1
-    have hμ' : ∀ j y, 0 ≤ μ' j y := fun j y ↦ hμ j.1 y
-    have hμ'_sum : ∀ j, ∑ y, μ' j y = 1 := fun j ↦ hμ_sum j.1
+    let Ω' : ι' → Type _ := fun j ↦ Ω j.val
+    let μ' : ∀ j, Ω' j → ℝ := fun j ↦ μ j.val
+    have hμ' : ∀ j y, 0 ≤ μ' j y := fun j y ↦ hμ j.val y
+    have hμ'_sum : ∀ j, ∑ y, μ' j y = 1 := fun j ↦ hμ_sum j.val
     set e := Equiv.piSplitAt i₀ Ω
     set t : ℝ := Real.log ((1 - q) / (1 - p))
     have ht_nn : 0 ≤ t := Real.log_nonneg ((one_le_div (sub_pos.mpr hp1)).mpr (by linarith))
@@ -965,9 +970,9 @@ private lemma mos_reverse_hypercontractivity_nonzero :
       intro a b
       rw [prodMarkovOp_def, sum_piSplitAt i₀]
       have hfst : e.symm (a, b) i₀ = a := congrArg Prod.fst (e.apply_symm_apply (a, b))
-      have hsnd : ∀ j : ι', e.symm (a, b) j.1 = b j :=
+      have hsnd : ∀ j : ι', e.symm (a, b) j.val = b j :=
         fun j ↦ congrFun (congrArg Prod.snd (e.apply_symm_apply (a, b))) j
-      have hker : ∀ (c : Ω i₀) (d : (j : ι') → Ω j.1),
+      have hker : ∀ (c : Ω i₀) (d : (j : ι') → Ω j.val),
           prodMarkovKernel μ t ((Equiv.piSplitAt i₀ Ω).symm (a, b))
             ((Equiv.piSplitAt i₀ Ω).symm (c, d)) =
           prodMarkovSiteKernel μ t i₀ a c * prodMarkovKernel μ' t b d := fun c d ↦ by

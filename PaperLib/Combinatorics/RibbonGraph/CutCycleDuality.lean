@@ -82,6 +82,11 @@ dual cycles), and verifies concrete witnesses on `planarSquareCycle`, `planarBou
   `PaperLib.RibbonGraph.cutSpace_planarSquareCycle`,
   `PaperLib.RibbonGraph.cutSpace_lt_dual_cycleSpace_torusBouquet`: concrete planar and toroidal
   witnesses.
+
+## References
+
+* John S. McAlister, *Structured Coordination Games on Planar Graphs: a Dual Approach*,
+  arXiv:2607.22865 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -631,7 +636,7 @@ private theorem ker_coboundary_eq_range_const (hM : M.IsConnected) :
       · exact hedge d
     refine ⟨f (M.vertexOf d₀), ?_⟩
     ext v; obtain ⟨d, rfl⟩ := M.vertexOf_surjective v
-    obtain ⟨g, rfl⟩ := hpre.exists_smul_eq d₀ d; exact (hle g.2 d₀).symm
+    obtain ⟨g, rfl⟩ := hpre.exists_smul_eq d₀ d; exact (hle g.property d₀).symm
   · rintro _ ⟨c, rfl⟩; rw [LinearMap.mem_ker]
     ext e; obtain ⟨d, rfl⟩ := M.edgeOf_surjective e
     rw [coboundary_edgeOf, Pi.zero_apply]; exact CharTwo.add_self_eq_zero c
@@ -703,8 +708,9 @@ theorem finrank_cycleSpace (hM : M.IsConnected) :
     Module.finrank (ZMod 2) M.cycleSpace + M.vertexCount = M.edgeCount + 1 := by
   have hrange : Module.finrank (ZMod 2) (LinearMap.range M.boundary) =
       Module.finrank (ZMod 2) M.cutSpace := by
-    rw [← M.mulVecLin_transpose_incidenceMatrix, ← Matrix.rank, Matrix.rank_transpose,
-      Matrix.rank, M.mulVecLin_incidenceMatrix, ← M.cutSpace_def]
+    rw [← M.mulVecLin_transpose_incidenceMatrix, Matrix.finrank_range_mulVecLin,
+      Matrix.rank_transpose, ← Matrix.finrank_range_mulVecLin,
+      M.mulVecLin_incidenceMatrix, ← M.cutSpace_def]
   have hrk := LinearMap.finrank_range_add_finrank_ker M.boundary
   rw [hrange, ← M.cycleSpace_def, Module.finrank_fintype_fun_eq_card, ← M.edgeCount_def] at hrk
   have hcut := M.finrank_cutSpace hM; omega
@@ -745,7 +751,7 @@ noncomputable def cutSpaceEquivDualCycleSpace (hP : M.IsPlanar) :
 /-- Underlying edge vector of `M.cutSpaceEquivDualCycleSpace hP x`. -/
 @[simp]
 theorem cutSpaceEquivDualCycleSpace_apply (hP : M.IsPlanar) (x : M.cutSpace) :
-    (M.cutSpaceEquivDualCycleSpace hP x).1 = x.1 := (rfl)
+    (M.cutSpaceEquivDualCycleSpace hP x).val = x.val := (rfl)
 
 /-- Bundled $\mathbb{F}_2$-linear equivalence `M.cycleSpace ≃ₗ[ZMod 2] M.dual.cutSpace` for a
 planar ribbon graph `M`. -/
@@ -756,7 +762,7 @@ noncomputable def cycleSpaceEquivDualCutSpace (hP : M.IsPlanar) :
 /-- Underlying edge vector of `M.cycleSpaceEquivDualCutSpace hP x`. -/
 @[simp]
 theorem cycleSpaceEquivDualCutSpace_apply (hP : M.IsPlanar) (x : M.cycleSpace) :
-    (M.cycleSpaceEquivDualCutSpace hP x).1 = x.1 := (rfl)
+    (M.cycleSpaceEquivDualCutSpace hP x).val = x.val := (rfl)
 
 end PlanarDuality
 
@@ -1208,27 +1214,28 @@ subsets of `M.dual`. -/
 noncomputable def planarConnectedPartitionEquivDualBridgeFree (hP : M.IsPlanar) :
     {P : Setoid M.Vertex // M.IsConnectedPartition P} ≃
       {S : Finset M.Edge // M.dual.IsBridgeFree S} where
-  toFun P := by classical exact ⟨M.cutFinset P.1, M.isBridgeFree_dual_cutFinset P.1⟩
-  invFun S := ⟨M.dualPartition S.1, M.isConnectedPartition_dualPartition S.1⟩
+  toFun P := by classical exact ⟨M.cutFinset P.val, M.isBridgeFree_dual_cutFinset P.val⟩
+  invFun S := ⟨M.dualPartition S.val, M.isConnectedPartition_dualPartition S.val⟩
   left_inv P := by
-    classical exact Subtype.ext (M.dualPartition_cutFinset_of_isConnectedPartition P.2)
+    classical exact Subtype.ext (M.dualPartition_cutFinset_of_isConnectedPartition P.property)
   right_inv S := by
-    classical exact Subtype.ext (M.cutFinset_dualPartition_of_isPlanar_of_isBridgeFree hP S.2)
+    classical
+    exact Subtype.ext (M.cutFinset_dualPartition_of_isPlanar_of_isBridgeFree hP S.property)
 
 /-- Evaluation of `planarConnectedPartitionEquivDualBridgeFree` for any `DecidableRel` instance. -/
 @[simp]
 theorem planarConnectedPartitionEquivDualBridgeFree_apply (hP : M.IsPlanar)
-    (P : {P : Setoid M.Vertex // M.IsConnectedPartition P}) [inst : DecidableRel P.1.r] :
-    (M.planarConnectedPartitionEquivDualBridgeFree hP P : Finset M.Edge) = M.cutFinset P.1 := by
-  change @M.cutFinset P.1 (Classical.decRel P.1.r) = @M.cutFinset P.1 inst
-  exact M.cutFinset_congr_decidable P.1 (Classical.decRel P.1.r) inst
+    (P : {P : Setoid M.Vertex // M.IsConnectedPartition P}) [inst : DecidableRel P.val.r] :
+    (M.planarConnectedPartitionEquivDualBridgeFree hP P : Finset M.Edge) = M.cutFinset P.val := by
+  change @M.cutFinset P.val (Classical.decRel P.val.r) = @M.cutFinset P.val inst
+  exact M.cutFinset_congr_decidable P.val (Classical.decRel P.val.r) inst
 
 /-- Inverse evaluation of `planarConnectedPartitionEquivDualBridgeFree`. -/
 @[simp]
 theorem planarConnectedPartitionEquivDualBridgeFree_symm_apply (hP : M.IsPlanar)
     (S : {S : Finset M.Edge // M.dual.IsBridgeFree S}) :
     ((M.planarConnectedPartitionEquivDualBridgeFree hP).symm S : Setoid M.Vertex) =
-      M.dualPartition S.1 := (rfl)
+      M.dualPartition S.val := (rfl)
 
 /-- **Two-part partition / cutspace bijection**: for any connected ribbon graph `M`, vertex
 partitions into at most two parts (`∃ f : M.Vertex → Fin 2, P = Setoid.ker f`) are in canonical
@@ -1236,10 +1243,10 @@ bijection with `M.cutSpace`. -/
 noncomputable def twoPartPartitionEquivCutSpace (hM : M.IsConnected) :
     {P : Setoid M.Vertex // ∃ f : M.Vertex → Fin 2, P = Setoid.ker f} ≃ M.cutSpace where
   toFun P :=
-    ⟨M.edgeIndicator (@M.cutFinset P.1 (Classical.decRel P.1.r)),
-      @M.edgeIndicator_cutFinset_mem_cutSpace P.1 (Classical.decRel P.1.r) P.2⟩
+    ⟨M.edgeIndicator (@M.cutFinset P.val (Classical.decRel P.val.r)),
+      @M.edgeIndicator_cutFinset_mem_cutSpace P.val (Classical.decRel P.val.r) P.property⟩
   invFun x :=
-    let g := Classical.choose ((M.mem_cutSpace_iff x.1).mp x.2)
+    let g := Classical.choose ((M.mem_cutSpace_iff x.val).mp x.property)
     let f : M.Vertex → Fin 2 := fun v ↦ if g v = 0 then 0 else 1
     ⟨Setoid.ker f, ⟨f, rfl⟩⟩
   left_inv P := by
@@ -1269,10 +1276,11 @@ noncomputable def twoPartPartitionEquivCutSpace (hM : M.IsConnected) :
     rw [hinj_z.eq_iff, hgu, hgv, add_left_inj]; exact hinj_f.eq_iff
   right_inv x := by
     apply Subtype.ext; dsimp only
-    let pf : ∃ f : M.Vertex → ZMod 2, M.coboundary f = x.1 := (M.mem_cutSpace_iff x.1).mp x.2
-    let g := Classical.choose pf; have hg : M.coboundary g = x.1 := Classical.choose_spec pf
+    let pf : ∃ f : M.Vertex → ZMod 2, M.coboundary f = x.val :=
+      (M.mem_cutSpace_iff x.val).mp x.property
+    let g := Classical.choose pf; have hg : M.coboundary g = x.val := Classical.choose_spec pf
     let f : M.Vertex → Fin 2 := fun v ↦ if g v = 0 then 0 else 1
-    change M.edgeIndicator (@M.cutFinset (Setoid.ker f) (Classical.decRel _)) = x.1
+    change M.edgeIndicator (@M.cutFinset (Setoid.ker f) (Classical.decRel _)) = x.val
     rw [@M.edgeIndicator_cutFinset_ker_eq_coboundary f (Classical.decRel _), ← hg]
     congr 1; ext v; rcases zmodTwo_eq_zero_or_one (g v) with h | h <;> simp [f, h]
 
@@ -1280,12 +1288,12 @@ noncomputable def twoPartPartitionEquivCutSpace (hM : M.IsConnected) :
 @[simp]
 theorem twoPartPartitionEquivCutSpace_apply (hM : M.IsConnected)
     (P : {P : Setoid M.Vertex // ∃ f : M.Vertex → Fin 2, P = Setoid.ker f})
-    [inst : DecidableRel P.1.r] :
+    [inst : DecidableRel P.val.r] :
     (M.twoPartPartitionEquivCutSpace hM P : M.Edge → ZMod 2) =
-      M.edgeIndicator (M.cutFinset P.1) := by
-  change M.edgeIndicator (@M.cutFinset P.1 (Classical.decRel P.1.r)) =
-    M.edgeIndicator (@M.cutFinset P.1 inst)
-  rw [M.cutFinset_congr_decidable P.1 (Classical.decRel P.1.r) inst]
+      M.edgeIndicator (M.cutFinset P.val) := by
+  change M.edgeIndicator (@M.cutFinset P.val (Classical.decRel P.val.r)) =
+    M.edgeIndicator (@M.cutFinset P.val inst)
+  rw [M.cutFinset_congr_decidable P.val (Classical.decRel P.val.r) inst]
 
 /-- **Planar two-part partition / dual cycle-space bijection**: for any planar ribbon graph `M`,
 vertex partitions into at most two parts are in canonical bijection with `M.dual.cycleSpace`. -/
@@ -1298,11 +1306,12 @@ noncomputable def planarTwoPartPartitionEquivDualCycleSpace (hP : M.IsPlanar) :
 @[simp]
 theorem planarTwoPartPartitionEquivDualCycleSpace_apply (hP : M.IsPlanar)
     (P : {P : Setoid M.Vertex // ∃ f : M.Vertex → Fin 2, P = Setoid.ker f})
-    [DecidableRel P.1.r] :
-    (M.planarTwoPartPartitionEquivDualCycleSpace hP P).1 = M.edgeIndicator (M.cutFinset P.1) := by
+    [DecidableRel P.val.r] :
+    (M.planarTwoPartPartitionEquivDualCycleSpace hP P).val =
+      M.edgeIndicator (M.cutFinset P.val) := by
   change ((M.cutSpaceEquivDualCycleSpace hP)
-    (M.twoPartPartitionEquivCutSpace (M.isPlanar_iff.mp hP).1 P)).1 =
-    M.edgeIndicator (M.cutFinset P.1)
+    (M.twoPartPartitionEquivCutSpace (M.isPlanar_iff.mp hP).1 P)).val =
+    M.edgeIndicator (M.cutFinset P.val)
   rw [cutSpaceEquivDualCycleSpace_apply, twoPartPartitionEquivCutSpace_apply]
 
 end BridgeFreeAndPartitions
@@ -1372,7 +1381,7 @@ private theorem faceCount_eq_of_reps (M : RibbonGraph.{0}) {k : ℕ} (reps : Fin
   refine planarSquareCycle.isConnected_iff.mpr ⟨⟨(0 : Fin 8)⟩, ⟨fun x y ↦ ?_⟩⟩
   obtain ⟨gx, hgx⟩ := hfold (steps x) (0 : Fin 8); obtain ⟨gy, hgy⟩ := hfold (steps y) (0 : Fin 8)
   refine ⟨gy * gx⁻¹, ?_⟩
-  let gx1 : Equiv.Perm (Fin 8) := gx.1; let gy1 : Equiv.Perm (Fin 8) := gy.1
+  let gx1 : Equiv.Perm (Fin 8) := gx.val; let gy1 : Equiv.Perm (Fin 8) := gy.val
   change gy1 (gx1⁻¹ x) = y
   have hinv : gx1⁻¹ x = (0 : Fin 8) := by
     have hgx' : gx1 0 = x := hgx.trans (hsteps x)

@@ -47,6 +47,11 @@ symmetric channel witness separating lautum information from mutual information.
   of finite channel lautum and mutual information in terms of `klDiv` and `MeasureTheory.llr`.
 * `InformationTheory.bscQuarterKernel`, `InformationTheory.exists_channelLautumInfo_ne_mutualInfo`:
   binary symmetric channel witness on `Bool` showing $0 < I(\mu, \kappa) < L(\mu, \kappa) < \infty$.
+
+## References
+
+* Samir M. Perlaza, Gaetan Bisson, *Variations on the Expectation due to Changes in the
+  Probability Measure*, arXiv:2502.02887 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

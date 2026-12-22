@@ -32,6 +32,11 @@ $\mathrm{PW}_B^1$ ($B > 0$):
   $g(z) \mapsto \frac{z - x_0}{z - z_0} g(z)$ in $\mathrm{PW}_B^1$.
 * `Real.exists_isPaleyWienerLp_mul_linear_sinc_sq`: membership of
   $(1 - z / x_0)\,\mathrm{sinc}(\pi \frac{\delta}{2} z)^2$ in $\mathrm{PW}_{\delta/2}^1$.
+
+## References
+
+* Matthias Wellershoff, *Injectivity of sampled Gabor phase retrieval in spaces with general
+  integrability conditions*, arXiv:2112.10136 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

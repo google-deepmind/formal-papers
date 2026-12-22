@@ -58,6 +58,9 @@ Every definition and theorem in this module is proved constructively without `Cl
   997–1004. DOI: 10.1070/im1968v002n05abeh000690.
 * S. Görnemann, *A logic stronger than intuitionism*, J. Symbolic Logic 36 (1971), 249–261.
   DOI: 10.2307/2270260.
+* Melanija Mitrovic, Mahouton Norbert Hounkonnou, Marian Alexandru Baroni, *Theory of
+  constructive semigroups with apartness -- foundations, development and practice*,
+  arXiv:2008.11008 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

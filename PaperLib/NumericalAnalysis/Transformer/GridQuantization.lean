@@ -42,6 +42,12 @@ aggregator out of width-`4` residual `relu` feed-forward blocks (`FeedForwardSub
   `NeuralNetwork.evalFFNResidualVec_tokenPackOOBFFNs_mem_Icc`,
   `NeuralNetwork.evalFFNResidualVec_tokenPackOOBFFNs_good`,
   `NeuralNetwork.evalFFNResidualVec_tokenPackOOBFFNs_oob`.
+
+## References
+
+* Tran Anh Tuan, Nguyen Viet Dung, Tran Ngoc Thang, *A Hyper-Transformer model for Controllable
+  Pareto Front Learning with Split Feasibility Constraints*, arXiv:2402.05955 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

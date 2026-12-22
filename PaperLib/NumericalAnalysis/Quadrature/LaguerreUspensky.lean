@@ -52,6 +52,12 @@ extending `Quadrature.tendsto_gaussLaguerreExpQuad_of_continuousOn` and
 ## Formalization notes
 
 None.
+
+## References
+
+* Xiao Yue, Sotiris A. Tegos, Panagiotis D. Diamantoulakis, Zheng Ma, George K. Karagiannidis,
+  *On the Ergodic Rate of Cognitive Radio Inspired Uplink Multiple Access*, arXiv:2204.05825
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,8 +176,8 @@ private lemma modByMonic_nodal_sq_eval_le {n k : ℕ} (hn : 0 < n) {x : ℝ} (hx
           ((hμ_mono.monotone (Nat.zero_le _)).trans (le_max_right x (μ i₁)))
       · exact (min_le_right x (μ i₀)).trans_lt (lt_max_of_lt_left hgt)
     have hμ_Icc : ∀ i : Fin n, μ i ∈ Set.Icc a b := fun i ↦
-      ⟨(min_le_right _ _).trans (hμ_mono.monotone (Nat.zero_le i.1)),
-        (hμ_mono.monotone (Nat.le_sub_one_of_lt i.2)).trans (le_max_right _ _)⟩
+      ⟨(min_le_right _ _).trans (hμ_mono.monotone (Nat.zero_le i.val)),
+        (hμ_mono.monotone (Nat.le_sub_one_of_lt i.isLt)).trans (le_max_right _ _)⟩
     let L₁ : List (ℝ × ℕ) :=
       ((List.finRange n).filter (fun i ↦ decide (μ i < x))).map (fun i ↦ (μ i, 2))
     let L₂ : List (ℝ × ℕ) :=

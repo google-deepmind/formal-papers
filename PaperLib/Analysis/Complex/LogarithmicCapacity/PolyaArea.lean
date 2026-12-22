@@ -3,8 +3,10 @@ module
 public import PaperLib.Analysis.Complex.LogarithmicCapacity.Basic
 public import TauCeti.Analysis.Complex.Pompeiu.Basic
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
@@ -39,6 +41,11 @@ continuous curves, contrasted with an explicit typewriter sequence whose `limsup
   `Complex.not_frequently_curve_subset_of_tendsto_logCapacity_zero`,
   `Complex.not_curve_subset_biInter_of_tendsto_logCapacity_zero`,
   `Complex.exists_typewriter_tendsto_logCapacity_zero_iInter_iUnion`.
+
+## References
+
+* Davide Pradovera, *Interpolatory rational model order reduction of parametric problems lacking
+  uniform inf-sup stability*, arXiv:1905.12954 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

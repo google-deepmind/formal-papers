@@ -5,6 +5,7 @@ public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Reflection
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
+public import TauCeti.Topology.Bases
 public import TauCeti.Topology.Instances.Matrix
 
 import Mathlib.Analysis.Fourier.AddCircle
@@ -51,6 +52,11 @@ angular integration.
   `Matrix.SpecialOrthogonalGroup.existsUnique_so2Rotation_Ico`,
   `Matrix.SpecialOrthogonalGroup.integral_haarProbMeasure_fin_two`: planar rotations in $SO(2)$
   and the exact $(2\pi)^{-1}$ angular Haar integral formula, plus dimension $2$ and $3$ witnesses.
+
+## References
+
+* Eike Hermann Müller, *Exact conservation laws for neural network integrators of dynamical
+  systems*, arXiv:2209.11661 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -65,22 +71,6 @@ namespace Matrix.SpecialOrthogonalGroup
 /-! ### 1. Topology, Measurability, and Normalized Haar Probability Measure on $SO(d)$ -/
 
 section HaarMeasure
-
-instance instSecondCountableTopology (d : ℕ) :
-    SecondCountableTopology (Matrix.specialOrthogonalGroup (Fin d) ℝ) :=
-  TopologicalSpace.secondCountableTopology_induced _ (Matrix (Fin d) (Fin d) ℝ) Subtype.val
-
-instance instBorelSpace (d : ℕ) :
-    BorelSpace (Matrix.specialOrthogonalGroup (Fin d) ℝ) :=
-  Subtype.borelSpace _
-
-instance instMeasurableMul₂ (d : ℕ) :
-    MeasurableMul₂ (Matrix.specialOrthogonalGroup (Fin d) ℝ) :=
-  ContinuousMul.measurableMul₂
-
-instance instMeasurableInv (d : ℕ) :
-    MeasurableInv (Matrix.specialOrthogonalGroup (Fin d) ℝ) :=
-  ⟨continuous_inv.measurable⟩
 
 /-- The normalized Haar probability measure $\mu_d$ on `Matrix.specialOrthogonalGroup (Fin d) ℝ`,
 defined as `MeasureTheory.Measure.haarMeasure ⊤` on the compact group $SO(d)$. -/
@@ -132,13 +122,13 @@ element of `Matrix.specialOrthogonalGroup (Fin d) ℝ`. -/
 def toLinearIsometryEquiv {d : ℕ} :
     Matrix.specialOrthogonalGroup (Fin d) ℝ →*
       (EuclideanSpace ℝ (Fin d) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin d)) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv.comp
+  Matrix.UnitaryGroup.toLinearIsometryEquiv.toMonoidHom.comp
     (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup)
 
 /-- Definitional expansion of `toLinearIsometryEquiv`. -/
 theorem toLinearIsometryEquiv_def {d : ℕ} (g : Matrix.specialOrthogonalGroup (Fin d) ℝ) :
     toLinearIsometryEquiv g = Matrix.UnitaryGroup.toLinearIsometryEquiv
-      (⟨g.1, g.2.1⟩ : Matrix.unitaryGroup (Fin d) ℝ) := rfl
+      (⟨g.val, g.property.1⟩ : Matrix.unitaryGroup (Fin d) ℝ) := rfl
 
 /-- Evaluation of `toLinearIsometryEquiv g` on `x : EuclideanSpace ℝ (Fin d)`. -/
 @[simp, grind =]
@@ -160,13 +150,13 @@ theorem toLinearIsometryEquiv_single {d : ℕ} (g : Matrix.specialOrthogonalGrou
     (j : Fin d) :
     toLinearIsometryEquiv g (EuclideanSpace.single j 1) =
       WithLp.toLp 2 ((g : Matrix (Fin d) (Fin d) ℝ).col j) :=
-  Matrix.UnitaryGroup.toLinearIsometryEquiv_single ⟨g.1, g.2.1⟩ j
+  Matrix.UnitaryGroup.toLinearIsometryEquiv_single ⟨g.val, g.property.1⟩ j
 
 /-- Injectivity of `toLinearIsometryEquiv`. -/
 theorem toLinearIsometryEquiv_injective (d : ℕ) :
     Function.Injective (toLinearIsometryEquiv (d := d)) := fun g₁ g₂ h ↦ by
-  have hu : (⟨g₁.1, g₁.2.1⟩ : Matrix.unitaryGroup (Fin d) ℝ) = ⟨g₂.1, g₂.2.1⟩ :=
-    Matrix.UnitaryGroup.toLinearIsometryEquiv_injective (𝕜 := ℝ) (ι := Fin d) h
+  have hu : (⟨g₁.val, g₁.property.1⟩ : Matrix.unitaryGroup (Fin d) ℝ) = ⟨g₂.val, g₂.property.1⟩ :=
+    (Matrix.UnitaryGroup.toLinearIsometryEquiv (𝕜 := ℝ) (ι := Fin d)).injective h
   exact Subtype.ext (congrArg (Subtype.val : Matrix.unitaryGroup (Fin d) ℝ → _) hu)
 
 /-- Canonical action of `g ∈ SO(d)` on a unit vector `η ∈ 𝕊^{d-1}`. -/
@@ -221,25 +211,12 @@ theorem actSphere_eq_iff {d : ℕ} (g : Matrix.specialOrthogonalGroup (Fin d) �
   ⟨fun h ↦ by rw [← h, actSphere_inv_actSphere],
     fun h ↦ by rw [h, actSphere_actSphere_inv]⟩
 
-/-- The `MulAction` of $SO(d)$ on $\mathbb{S}^{d-1}$ induced by `actSphere`. -/
-instance instMulActionSphere (d : ℕ) :
-    MulAction (Matrix.specialOrthogonalGroup (Fin d) ℝ)
-      (Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1) where
-  smul := actSphere
-  one_smul := actSphere_one
-  mul_smul := actSphere_mul
-
 /-- Joint continuity of `(g, η) ↦ actSphere g η` on $SO(d) \times \mathbb{S}^{d-1}$. -/
 @[continuity, fun_prop]
 theorem continuous_actSphere {d : ℕ} :
     Continuous fun p : Matrix.specialOrthogonalGroup (Fin d) ℝ ×
-      Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ actSphere p.1 p.2 := by
-  have hsub : Continuous (Submonoid.inclusion
-      (Matrix.specialUnitaryGroup_le_unitaryGroup (n := Fin d) (α := ℝ))) :=
-    continuous_subtype_val.subtype_mk _
-  exact (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_smul_unitSphere.comp
-    (hsub.prodMap continuous_id)).congr fun p ↦
-      Subtype.ext (by simp [coe_actSphere, toLinearIsometryEquiv_def])
+      Metric.sphere (0 : EuclideanSpace ℝ (Fin d)) 1 ↦ actSphere p.1 p.2 :=
+  continuous_smul
 
 /-- Continuity of `η ↦ actSphere g η` for fixed `g ∈ SO(d)`. -/
 @[continuity, fun_prop]
@@ -324,10 +301,10 @@ def stabilizerEmb {m d : ℕ} (hmd : m ≤ d) :
     let e := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmd))
     ⟨Matrix.reindex e e (Matrix.fromBlocks (h : Matrix (Fin m) (Fin m) ℝ) 0 0 1), by
       rw [Matrix.mem_specialOrthogonalGroup_iff]
-      refine ⟨(Matrix.reindex_fromBlocks_zero_zero_mem_unitaryGroup_iff e).mpr
-        ⟨h.2.1, one_mem _⟩, ?_⟩
+      refine ⟨(Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff e).mpr
+        ⟨h.property.1, one_mem _⟩, ?_⟩
       rw [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one]
-      exact h.2.2⟩
+      exact h.property.2⟩
   map_one' := Subtype.ext <| by
     let e := finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmd))
     change Matrix.reindex e e (Matrix.fromBlocks 1 0 0 1) = 1
@@ -414,7 +391,7 @@ theorem continuous_stabilizerEmb {m d : ℕ} (hmd : m ≤ d) :
       Matrix.reindex (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmd)))
         (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmd)))
         (Matrix.fromBlocks (h : Matrix (Fin m) (Fin m) ℝ) 0 0 1) :=
-    (continuous_subtype_val.matrix_fromBlocks continuous_const continuous_const
+    (continuous_subtypeVal.matrix_fromBlocks continuous_const continuous_const
       continuous_const).matrix_reindex _ _
   exact hcont.congr fun h ↦ (coe_stabilizerEmb hmd h).symm
 
@@ -472,7 +449,7 @@ theorem mem_range_stabilizerEmb_pred_iff {d : ℕ} [NeZero d]
     simpa [Fin.ext_iff, hlast_val] using hi
   have hrow_sq : ∑ j : Fin d, ((g : Matrix (Fin d) (Fin d) ℝ) last j) ^ 2 = 1 := by
     simpa [Matrix.mul_apply, sq] using
-      congrFun (congrFun ((Matrix.mem_orthogonalGroup_iff _ _).1 g.2.1) last) last
+      congrFun (congrFun ((Matrix.mem_orthogonalGroup_iff _ _).1 g.property.1) last) last
   have hlast_one : (g : Matrix (Fin d) (Fin d) ℝ) last last = 1 := by simpa using hcol last
   have hrow : ∀ j : Fin d,
       (g : Matrix (Fin d) (Fin d) ℝ) last j = if last = j then 1 else 0 := fun j ↦ by
@@ -514,9 +491,9 @@ theorem mem_range_stabilizerEmb_pred_iff {d : ℕ} [NeZero d]
       subst hi_last; subst hj_last
       rw [sumDiff_symm_of_ge (Nat.sub_le d 1) (Nat.le_of_not_lt hi)]; simp [hlast_one]
   have hB_orth : B ∈ Matrix.orthogonalGroup (Fin (d - 1)) ℝ :=
-    ((Matrix.reindex_fromBlocks_zero_zero_mem_unitaryGroup_iff e).mp (hBg ▸ g.2.1)).1
+    ((Matrix.reindex_fromBlocks_zero_zero_mem_unitary_iff e).mp (hBg ▸ g.property.1)).1
   have hB_det : B.det = 1 := by
-    have hg_det : (Matrix.reindex e e (Matrix.fromBlocks B 0 0 1)).det = 1 := hBg ▸ g.2.2
+    have hg_det : (Matrix.reindex e e (Matrix.fromBlocks B 0 0 1)).det = 1 := hBg ▸ g.property.2
     rwa [Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₂₁, Matrix.det_one, mul_one]
       at hg_det
   refine ⟨⟨B, Matrix.mem_specialOrthogonalGroup_iff.mpr ⟨hB_orth, hB_det⟩⟩,
@@ -712,7 +689,8 @@ private lemma extractStabilizerPred_stabilizerEmb {d : ℕ}
       (stabilizerEmb (Nat.sub_le d 1) h : Matrix (Fin d) (Fin d) ℝ)
         (Fin.castLE (Nat.sub_le d 1) i) (Fin.castLE (Nat.sub_le d 1) j)) =
       (h : Matrix (Fin (d - 1)) (Fin (d - 1)) ℝ) := by ext i j; simp [Matrix.of_apply]
-  apply Subtype.ext; unfold extractStabilizerPred; dsimp only; simp only [hB, h.2, ↓reduceDIte]
+  apply Subtype.ext; unfold extractStabilizerPred; dsimp only; simp only [hB, h.property,
+    ↓reduceDIte]
 
 private lemma measurable_extractStabilizerPred (d : ℕ) :
     Measurable (extractStabilizerPred d) := by
@@ -722,7 +700,7 @@ private lemma measurable_extractStabilizerPred (d : ℕ) :
       (Fin.castLE (Nat.sub_le d 1) i) (Fin.castLE (Nat.sub_le d 1) j)
   have hBmeas : Measurable Bfn :=
     (Continuous.matrixOf (continuous_pi fun _ ↦ continuous_pi fun _ ↦
-      continuous_subtype_val.matrix_elem _ _)).measurable
+      continuous_subtypeVal.matrix_elem _ _)).measurable
   have hs : MeasurableSet (Bfn ⁻¹' (Matrix.specialOrthogonalGroup (Fin (d - 1)) ℝ :
       Set (Matrix (Fin (d - 1)) (Fin (d - 1)) ℝ))) :=
     (TauCeti.Matrix.isClosed_specialOrthogonalGroup).measurableSet.preimage hBmeas
@@ -737,7 +715,7 @@ private lemma measurable_extractStabilizerPred (d : ℕ) :
         then Bfn g else 1 := funext fun g ↦ by
     unfold extractStabilizerPred; dsimp only
     change (if hB : Bfn g ∈ Matrix.specialOrthogonalGroup (Fin (d - 1)) ℝ
-        then (⟨Bfn g, hB⟩ : Matrix.specialOrthogonalGroup (Fin (d - 1)) ℝ) else 1).1 = _
+        then (⟨Bfn g, hB⟩ : Matrix.specialOrthogonalGroup (Fin (d - 1)) ℝ) else 1).val = _
     by_cases hg : Bfn g ∈ Matrix.specialOrthogonalGroup (Fin (d - 1)) ℝ
     · have hmem : g ∈ Bfn ⁻¹' (Matrix.specialOrthogonalGroup (Fin (d - 1)) ℝ :
           Set (Matrix (Fin (d - 1)) (Fin (d - 1)) ℝ)) := hg
@@ -1035,33 +1013,33 @@ theorem continuous_so2Rotation : Continuous so2Rotation := by
 
 private def so2CircleHomeomorph : Circle ≃ₜ Matrix.specialOrthogonalGroup (Fin 2) ℝ where
   toFun z := ⟨Matrix.of fun i j ↦
-      if i = 0 then (if j = 0 then z.1.re else -z.1.im)
-      else (if j = 0 then z.1.im else z.1.re), by
+      if i = 0 then (if j = 0 then z.val.re else -z.val.im)
+      else (if j = 0 then z.val.im else z.val.re), by
     rw [Matrix.mem_specialOrthogonalGroup_fin_two_iff]
-    have hz : Complex.normSq z.1 = 1 := by
-      rw [Complex.normSq_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.2, one_pow]
+    have hz : Complex.normSq z.val = 1 := by
+      rw [Complex.normSq_eq_norm_sq, mem_sphere_zero_iff_norm.mp z.property, one_pow]
     exact ⟨rfl, by simp, by simpa [Complex.normSq_apply, sq] using hz⟩⟩
   invFun h :=
     ⟨⟨(h : Matrix (Fin 2) (Fin 2) ℝ) 0 0, (h : Matrix (Fin 2) (Fin 2) ℝ) 1 0⟩,
       mem_sphere_zero_iff_norm.mpr (by
-        obtain ⟨-, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp h.2
+        obtain ⟨-, h01, hsq⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp h.property
         rw [h01, neg_sq] at hsq
         rw [Complex.norm_def, Real.sqrt_eq_one]; simpa [Complex.normSq_apply, sq] using hsq)⟩
   left_inv _ := by ext; rfl
   right_inv h := by
-    obtain ⟨h00, h01, -⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp h.2
+    obtain ⟨h00, h01, -⟩ := Matrix.mem_specialOrthogonalGroup_fin_two_iff.mp h.property
     ext i j; fin_cases i <;> fin_cases j <;> simp [h00, h01]
   continuous_toFun := by
     refine Continuous.subtype_mk (continuous_matrix fun i j ↦ ?_) _
     fin_cases i <;> fin_cases j <;> dsimp
-    · exact Complex.continuous_re.comp continuous_subtype_val
-    · exact (Complex.continuous_im.comp continuous_subtype_val).neg
-    · exact Complex.continuous_im.comp continuous_subtype_val
-    · exact Complex.continuous_re.comp continuous_subtype_val
+    · exact Complex.continuous_re.comp continuous_subtypeVal
+    · exact (Complex.continuous_im.comp continuous_subtypeVal).neg
+    · exact Complex.continuous_im.comp continuous_subtypeVal
+    · exact Complex.continuous_re.comp continuous_subtypeVal
   continuous_invFun :=
     Continuous.subtype_mk (Complex.equivRealProdCLM.symm.continuous.comp
-      ((continuous_subtype_val.matrix_elem 0 0).prodMk
-        (continuous_subtype_val.matrix_elem 1 0))) _
+      ((continuous_subtypeVal.matrix_elem 0 0).prodMk
+        (continuous_subtypeVal.matrix_elem 1 0))) _
 
 private def so2AddCircleHomeomorph :
     AddCircle (2 * Real.pi) ≃ₜ Matrix.specialOrthogonalGroup (Fin 2) ℝ :=
@@ -1098,12 +1076,12 @@ theorem existsUnique_so2Rotation_Ico (h : Matrix.specialOrthogonalGroup (Fin 2) 
   let x : AddCircle (2 * Real.pi) := so2AddCircleHomeomorph.symm h
   let e := AddCircle.equivIco (2 * Real.pi) 0
   have hcoe : ((e x : ℝ) : AddCircle (2 * Real.pi)) = x := e.symm_apply_apply x
-  refine ⟨(e x).1, ⟨by simpa using (e x).2, ?_⟩, fun γ ⟨hγ_mem, hγ_eq⟩ ↦ ?_⟩
+  refine ⟨(e x).val, ⟨by simpa using (e x).property, ?_⟩, fun γ ⟨hγ_mem, hγ_eq⟩ ↦ ?_⟩
   · rw [← so2AddCircleHomeomorph_coe, hcoe, so2AddCircleHomeomorph.apply_symm_apply]
   · have hcoe_eq : (γ : AddCircle (2 * Real.pi)) = ((e x : ℝ) : AddCircle (2 * Real.pi)) := by
       apply so2AddCircleHomeomorph.injective
       rw [so2AddCircleHomeomorph_coe, hγ_eq, hcoe, so2AddCircleHomeomorph.apply_symm_apply]
-    exact (AddCircle.coe_eq_coe_iff_of_mem_Ico (by simpa using hγ_mem) (e x).2).mp hcoe_eq
+    exact (AddCircle.coe_eq_coe_iff_of_mem_Ico (by simpa using hγ_mem) (e x).property).mp hcoe_eq
 
 private lemma map_so2AddCircleHomeomorph_haarAddCircle :
     (@AddCircle.haarAddCircle (2 * Real.pi) ⟨by positivity⟩).map so2AddCircleHomeomorph =

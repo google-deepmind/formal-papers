@@ -52,6 +52,10 @@ building on `Dynamics.totalMass`, `Dynamics.barycenter`, `Dynamics.IsCentralConf
   `Dynamics.exists_collisionFree_not_isNewtonianSolutionOn_fin_two`,
   `Dynamics.exists_isPerverseSolutionOn_and_not_isReallyPerverseSolutionOn_fin_three`: two-body
   non-perversity and nontrivial positive/negative witnesses on every nontrivial real normed space.
+
+## References
+
+* Richard Montgomery, *Dropping Bodies*, arXiv:2207.02582 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

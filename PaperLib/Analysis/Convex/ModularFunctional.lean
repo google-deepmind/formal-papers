@@ -52,6 +52,11 @@ real quadratic modular, proved under standard Lean axioms.
   `Convex.not_isPosHomogeneous_one_quadraticModular`, `Convex.convexConjugate_quadraticModular`,
   `Convex.luxemburgFunctional_quadraticModular`, `Convex.orliczFunctional_quadraticModular`,
   `Convex.orliczFunctional_quadraticModular_eq_two_mul_luxemburgFunctional`.
+
+## References
+
+* Simon Puchert, Marcel Schmidt, *Nonlinear resistance forms*, arXiv:2507.03426 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -646,21 +651,21 @@ theorem IsGroundedConvex.mem_modularConeSubmodule (hρ : IsGroundedConvex ρ)
 functional `ρ`. -/
 def IsGroundedConvex.luxemburgSeminorm (hρ : IsGroundedConvex ρ)
     (hsym : ∀ x, ρ (-x) = ρ x) : Seminorm ℝ (hρ.modularConeSubmodule hsym) :=
-  Seminorm.of (fun x ↦ (luxemburgFunctional ρ x.1).toReal)
+  Seminorm.of (fun x ↦ (luxemburgFunctional ρ x.val).toReal)
     (fun x y ↦ by
-      have hx := ((hρ.luxemburgFunctional_lt_top_iff x.1).mpr x.2).ne
-      have hy := ((hρ.luxemburgFunctional_lt_top_iff y.1).mpr y.2).ne
+      have hx := ((hρ.luxemburgFunctional_lt_top_iff x.val).mpr x.property).ne
+      have hy := ((hρ.luxemburgFunctional_lt_top_iff y.val).mpr y.property).ne
       exact (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hx, hy⟩)
-        (hρ.luxemburgFunctional_add_le x.1 y.1)).trans_eq (ENNReal.toReal_add hx hy))
+        (hρ.luxemburgFunctional_add_le x.val y.val)).trans_eq (ENNReal.toReal_add hx hy))
     (fun a x ↦ by
-      change (luxemburgFunctional ρ (a • x.1)).toReal = ‖a‖ * (luxemburgFunctional ρ x.1).toReal
-      rw [hρ.luxemburgFunctional_smul_of_symm hsym a x.1, ENNReal.toReal_mul,
+      change (luxemburgFunctional ρ (a • x.val)).toReal = ‖a‖ * (luxemburgFunctional ρ x.val).toReal
+      rw [hρ.luxemburgFunctional_smul_of_symm hsym a x.val, ENNReal.toReal_mul,
         ENNReal.toReal_ofReal (abs_nonneg a), Real.norm_eq_abs])
 
 @[simp, grind =]
 theorem IsGroundedConvex.luxemburgSeminorm_apply (hρ : IsGroundedConvex ρ)
     (hsym : ∀ x, ρ (-x) = ρ x) (x : hρ.modularConeSubmodule hsym) :
-    hρ.luxemburgSeminorm hsym x = (luxemburgFunctional ρ x.1).toReal := by rfl
+    hρ.luxemburgSeminorm hsym x = (luxemburgFunctional ρ x.val).toReal := by rfl
 
 /-- Type copy of `hρ.modularConeSubmodule hsym` equipped with the Luxemburg seminorm. -/
 @[expose]
@@ -690,12 +695,12 @@ def IsGroundedConvex.toLuxemburgModule (hρ : IsGroundedConvex ρ) (hsym : ∀ x
 /-- Every vector in `hρ.LuxemburgModule hsym` belongs to `modularCone ρ`. -/
 theorem IsGroundedConvex.coe_luxemburgModule_mem (hρ : IsGroundedConvex ρ)
     (hsym : ∀ x, ρ (-x) = ρ x) (x : hρ.LuxemburgModule hsym) :
-    (x : V) ∈ modularCone ρ := (hρ.mem_modularConeSubmodule hsym).mp x.2
+    (x : V) ∈ modularCone ρ := (hρ.mem_modularConeSubmodule hsym).mp x.property
 
 @[simp, grind =]
 theorem IsGroundedConvex.coe_toLuxemburgModule (hρ : IsGroundedConvex ρ)
     (hsym : ∀ x, ρ (-x) = ρ x) (x : hρ.modularConeSubmodule hsym) :
-    ((hρ.toLuxemburgModule hsym x : hρ.LuxemburgModule hsym) : V) = x.1 := by rfl
+    ((hρ.toLuxemburgModule hsym x : hρ.LuxemburgModule hsym) : V) = x.val := by rfl
 
 @[simp, grind =]
 theorem IsGroundedConvex.norm_luxemburgModule (hρ : IsGroundedConvex ρ)
@@ -804,7 +809,7 @@ private lemma coe_ennreal_sub_eq_max (r : ℝ) (u : ℝ≥0∞) :
       rw [tsub_eq_zero_of_le h1, max_eq_right h2]; rfl
     · have hsub0 : 0 ≤ r - (t : ℝ) := sub_nonneg.mpr htr.le
       have h1 : ENNReal.ofReal r - (t : ℝ≥0∞) = ENNReal.ofReal (r - (t : ℝ)) := by
-        rw [← ENNReal.ofReal_coe_nnreal]; exact (ENNReal.ofReal_sub r t.2).symm
+        rw [← ENNReal.ofReal_coe_nnreal]; exact (ENNReal.ofReal_sub r t.val_nonneg).symm
       have h2 : (0 : EReal) ≤ (r : EReal) - ((t : ℝ≥0∞) : EReal) := by
         rw [ht_coe, ← EReal.coe_sub, EReal.coe_nonneg]; exact hsub0
       rw [h1, max_eq_left h2, EReal.coe_ennreal_ofReal, max_eq_left hsub0, ht_coe, EReal.coe_sub]
@@ -870,7 +875,7 @@ theorem lowerSemicontinuous_convexConjugate_of_continuous [TopologicalSpace V']
 theorem lowerSemicontinuous_convexConjugate (B : V' →ₗ[ℝ] V →ₗ[ℝ] ℝ) (ρ : V → ℝ≥0∞) :
     LowerSemicontinuous (convexConjugate B ρ : WeakBilin B → ℝ≥0∞) :=
   lowerSemicontinuous_convexConjugate_of_continuous (V' := WeakBilin B) B
-    (WeakBilin.eval_continuous B) ρ
+    (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B)) ρ
 
 /-- Weak lower semicontinuity of `convexConjugate B.flip ψ` on `WeakBilin B.flip`. -/
 theorem lowerSemicontinuous_convexConjugate_flip (B : V' →ₗ[ℝ] V →ₗ[ℝ] ℝ) (ψ : V' → ℝ≥0∞) :
@@ -1069,26 +1074,26 @@ functional `ρ`. -/
 def IsGroundedConvex.orliczSeminorm {ρ : V → ℝ≥0∞} (hρ : IsGroundedConvex ρ)
     (B : V' →ₗ[ℝ] V →ₗ[ℝ] ℝ) (hsym : ∀ x, ρ (-x) = ρ x) :
     Seminorm ℝ (hρ.modularConeSubmodule hsym) :=
-  Seminorm.of (fun x ↦ (orliczFunctional B ρ x.1).toReal)
+  Seminorm.of (fun x ↦ (orliczFunctional B ρ x.val).toReal)
     (fun x y ↦ by
-      have hx := (hρ.orliczFunctional_lt_top_of_mem_modularCone B x.2).ne
-      have hy := (hρ.orliczFunctional_lt_top_of_mem_modularCone B y.2).ne
+      have hx := (hρ.orliczFunctional_lt_top_of_mem_modularCone B x.property).ne
+      have hy := (hρ.orliczFunctional_lt_top_of_mem_modularCone B y.property).ne
       exact (ENNReal.toReal_mono (ENNReal.add_ne_top.mpr ⟨hx, hy⟩)
-        (orliczFunctional_add_le B ρ x.1 y.1)).trans_eq (ENNReal.toReal_add hx hy))
+        (orliczFunctional_add_le B ρ x.val y.val)).trans_eq (ENNReal.toReal_add hx hy))
     (fun a x ↦ by
-      change (orliczFunctional B ρ (a • x.1)).toReal = ‖a‖ * (orliczFunctional B ρ x.1).toReal
+      change (orliczFunctional B ρ (a • x.val)).toReal = ‖a‖ * (orliczFunctional B ρ x.val).toReal
       rcases le_total 0 a with ha | ha
-      · rw [orliczFunctional_smul B ρ x.1 ha, ENNReal.toReal_mul,
+      · rw [orliczFunctional_smul B ρ x.val ha, ENNReal.toReal_mul,
           ENNReal.toReal_ofReal ha, Real.norm_of_nonneg ha]
-      · have hneg : a • x.1 = -((-a) • x.1) := by rw [neg_smul, neg_neg]
-        rw [hneg, orliczFunctional_neg_of_symm B hsym, orliczFunctional_smul B ρ x.1
+      · have hneg : a • x.val = -((-a) • x.val) := by rw [neg_smul, neg_neg]
+        rw [hneg, orliczFunctional_neg_of_symm B hsym, orliczFunctional_smul B ρ x.val
           (neg_nonneg.mpr ha), ENNReal.toReal_mul, ENNReal.toReal_ofReal (neg_nonneg.mpr ha),
           Real.norm_of_nonpos ha])
 
 @[simp, grind =]
 theorem IsGroundedConvex.orliczSeminorm_apply {ρ : V → ℝ≥0∞} (hρ : IsGroundedConvex ρ)
     (B : V' →ₗ[ℝ] V →ₗ[ℝ] ℝ) (hsym : ∀ x, ρ (-x) = ρ x) (x : hρ.modularConeSubmodule hsym) :
-    hρ.orliczSeminorm B hsym x = (orliczFunctional B ρ x.1).toReal := by rfl
+    hρ.orliczSeminorm B hsym x = (orliczFunctional B ρ x.val).toReal := by rfl
 
 /-- Type copy of `hρ.modularConeSubmodule hsym` equipped with the Orlicz seminorm. -/
 @[expose]
@@ -1123,12 +1128,12 @@ def IsGroundedConvex.toOrliczModule {ρ : V → ℝ≥0∞} (hρ : IsGroundedCon
 /-- Every vector in `hρ.OrliczModule B hsym` belongs to `modularCone ρ`. -/
 theorem IsGroundedConvex.coe_orliczModule_mem {ρ : V → ℝ≥0∞} (hρ : IsGroundedConvex ρ)
     (B : V' →ₗ[ℝ] V →ₗ[ℝ] ℝ) (hsym : ∀ x, ρ (-x) = ρ x) (x : hρ.OrliczModule B hsym) :
-    (x : V) ∈ modularCone ρ := (hρ.mem_modularConeSubmodule hsym).mp x.2
+    (x : V) ∈ modularCone ρ := (hρ.mem_modularConeSubmodule hsym).mp x.property
 
 @[simp, grind =]
 theorem IsGroundedConvex.coe_toOrliczModule {ρ : V → ℝ≥0∞} (hρ : IsGroundedConvex ρ)
     (B : V' →ₗ[ℝ] V →ₗ[ℝ] ℝ) (hsym : ∀ x, ρ (-x) = ρ x) (x : hρ.modularConeSubmodule hsym) :
-    ((hρ.toOrliczModule B hsym x : hρ.OrliczModule B hsym) : V) = x.1 := by rfl
+    ((hρ.toOrliczModule B hsym x : hρ.OrliczModule B hsym) : V) = x.val := by rfl
 
 @[simp, grind =]
 theorem IsGroundedConvex.norm_orliczModule {ρ : V → ℝ≥0∞} (hρ : IsGroundedConvex ρ)

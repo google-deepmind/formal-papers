@@ -58,6 +58,11 @@ theory on the finite symmetric group `Equiv.Perm (Fin n)` ($0$-indexed), complem
   `Equiv.Perm.IsEulerian`, `Equiv.Perm.IsMahonian`, `Equiv.Perm.IsEulerMahonian`,
   `Equiv.Perm.IsREulerian`, `Equiv.Perm.IsREulerMahonian`: permutation statistic equidistribution
   framework and classes.
+
+## References
+
+* Shao-Hua Liu, *New $r$-Euler--Mahonian statistics involving Denert's statistic*,
+  arXiv:2508.12717 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -598,13 +603,13 @@ theorem isStatEquidistributedOn_of_equiv {n : ℕ} {α : Type*} {st₁ st₂ : P
     (e : Perm (Fin n) ≃ Perm (Fin n)) (he : ∀ σ : Perm (Fin n), st₂ (e σ) = st₁ σ) :
     IsStatEquidistributedOn n st₁ st₂ := fun a ↦
   Nat.card_congr
-    { toFun := fun x ↦ ⟨e x.1, (he x.1).trans x.2⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        have h1 := he (e.symm y.1)
+    { toFun := fun x ↦ ⟨e x.val, (he x.val).trans x.property⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        have h1 := he (e.symm y.val)
         rw [e.apply_symm_apply] at h1
-        exact h1.symm.trans y.2⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1) }
+        exact h1.symm.trans y.property⟩
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val) }
 
 /-- Post-composition preserves fixed-degree equidistribution `IsStatEquidistributedOn`. -/
 theorem IsStatEquidistributedOn.comp {n : ℕ} {α β : Type*} {st₁ st₂ : Perm (Fin n) → α}

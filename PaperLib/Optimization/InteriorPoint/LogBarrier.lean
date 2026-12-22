@@ -67,6 +67,12 @@ potential and its multi-constraint maximum over finite constraint families:
   `Optimization.quadLogBarrier_one_one_zero`,
   `Optimization.not_convexOn_univ_quadLogBarrier_neg_one`,
   `Optimization.not_antitone_quadLogBarrier_neg_one`.
+
+## References
+
+* Qian Zhang, Shanqing Liu, Jerome Darbon, George Karniadakis, *A Transformer-based Approach for
+  Real-time Multi-agent Path Planning with Varying Initial/Final Conditions*, arXiv:2610.30388
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

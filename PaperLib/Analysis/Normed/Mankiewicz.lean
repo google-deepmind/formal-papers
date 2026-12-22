@@ -42,6 +42,11 @@ normed spaces.
   invariance, and a nontrivial witness on `ℝ`.
 * `IsometryEquiv.closedBall_embedding_not_map_zero_witness`,
   `LinearMap.complexConj_not_complexLinear_witness`: sharpness witnesses on `ℝ` and `ℂ`.
+
+## References
+
+* Soon-Mo Jung, *Extension of isometries in real Hilbert spaces*, arXiv:2112.13563 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +65,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedSpac
 origin. -/
 theorem map_zero_of_closedBall {r : ℝ} (G : closedBall (0 : E) r ≃ᵢ closedBall (0 : F) r)
     (hr : 0 < r) : (G ⟨0, mem_closedBall_self hr.le⟩ : F) = 0 := by
-  set y₀ : F := (G ⟨0, mem_closedBall_self hr.le⟩).1
+  set y₀ : F := (G ⟨0, mem_closedBall_self hr.le⟩).val
   by_contra hy0
   have hnorm_pos : 0 < ‖y₀‖ := norm_pos_iff.mpr hy0
   set z : F := -(r / ‖y₀‖) • y₀
@@ -79,7 +84,7 @@ theorem map_zero_of_closedBall {r : ℝ} (G : closedBall (0 : E) r ≃ᵢ closed
       simp only [z, add_smul, one_smul, neg_smul, sub_neg_eq_add]]
     rw [norm_smul, Real.norm_of_nonneg (by positivity)]
     field_simp [hnorm_pos.ne']
-  have hx_le : ‖(x : E)‖ ≤ r := mem_closedBall_zero_iff.mp x.2
+  have hx_le : ‖(x : E)‖ ≤ r := mem_closedBall_zero_iff.mp x.property
   linarith
 
 private lemma norm_apply_of_closedBall {r : ℝ}
@@ -100,22 +105,22 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private noncomputable def lensRefl {V : Type*} [NormedAddCommGroup V] (v : V) :
     ({w : V | dist w 0 ≤ ‖v‖ ∧ dist w v ≤ ‖v‖} : Set V) ≃ᵢ
       ({w : V | dist w 0 ≤ ‖v‖ ∧ dist w v ≤ ‖v‖} : Set V) where
-  toFun w := ⟨v - w.1, by
+  toFun w := ⟨v - w.val, by
     refine ⟨?_, ?_⟩
     · rw [dist_zero_right, ← dist_eq_norm, dist_comm]
-      exact w.2.2
+      exact w.property.2
     · rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, ← dist_zero_right]
-      exact w.2.1⟩
-  invFun w := ⟨v - w.1, by
+      exact w.property.1⟩
+  invFun w := ⟨v - w.val, by
     refine ⟨?_, ?_⟩
     · rw [dist_zero_right, ← dist_eq_norm, dist_comm]
-      exact w.2.2
+      exact w.property.2
     · rw [dist_eq_norm, sub_sub_cancel_left, norm_neg, ← dist_zero_right]
-      exact w.2.1⟩
-  left_inv w := Subtype.ext (sub_sub_cancel v w.1)
-  right_inv w := Subtype.ext (sub_sub_cancel v w.1)
+      exact w.property.1⟩
+  left_inv w := Subtype.ext (sub_sub_cancel v w.val)
+  right_inv w := Subtype.ext (sub_sub_cancel v w.val)
   isometry_toFun := Isometry.of_dist_eq fun w₁ w₂ => by
-    change dist (v - w₁.1) (v - w₂.1) = dist w₁.1 w₂.1
+    change dist (v - w₁.val) (v - w₂.val) = dist w₁.val w₂.val
     rw [dist_eq_norm, dist_eq_norm, sub_sub_sub_cancel_left, norm_sub_rev]
 
 private lemma midpoint_fixed_lens {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (v : V) :
@@ -181,14 +186,14 @@ private lemma map_half_of_closedBall {r : ℝ} (G : closedBall (0 : E) r ≃ᵢ 
     (hr : 0 < r) (v : closedBall (0 : E) r) :
     (G ⟨(2⁻¹ : ℝ) • (v : E), by
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)]
-      have hv : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.2
+      have hv : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.property
       linarith [norm_nonneg (v : E)]⟩ : F) = (2⁻¹ : ℝ) • (G v : F) := by
   have hG0 := G.map_zero_of_closedBall hr
   have hG0' : G.symm ⟨0, mem_closedBall_self hr.le⟩ = ⟨0, mem_closedBall_self hr.le⟩ := by
     rw [symm_apply_eq]
     exact Subtype.ext hG0.symm
   have hnorm_v : ‖(G v : F)‖ = ‖(v : E)‖ := norm_apply_of_closedBall G hr v
-  have hv_le : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.2
+  have hv_le : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.property
   set W : Set E := {w : E | dist w 0 ≤ ‖(v : E)‖ ∧ dist w (v : E) ≤ ‖(v : E)‖}
   set W' : Set F := {w' : F | dist w' 0 ≤ ‖(G v : F)‖ ∧ dist w' (G v : F) ≤ ‖(G v : F)‖}
   have hW_sub : ∀ w ∈ W, w ∈ closedBall (0 : E) r := fun w hw =>
@@ -197,26 +202,27 @@ private lemma map_half_of_closedBall {r : ℝ} (G : closedBall (0 : E) r ≃ᵢ 
     mem_closedBall_zero_iff.mpr (by
       simpa [dist_zero_right] using hw'.1.trans (hnorm_v.symm ▸ hv_le))
   let GW : W ≃ᵢ W' :=
-    { toFun := fun w => ⟨(G ⟨w.1, hW_sub w.1 w.2⟩ : F), by
+    { toFun := fun w => ⟨(G ⟨w.val, hW_sub w.val w.property⟩ : F), by
         refine ⟨?_, ?_⟩
-        · have h1 := G.dist_eq ⟨w.1, hW_sub w.1 w.2⟩ ⟨0, mem_closedBall_self hr.le⟩
-          simpa only [Subtype.dist_eq, hG0, hnorm_v] using h1.le.trans w.2.1
-        · have h1 := G.dist_eq ⟨w.1, hW_sub w.1 w.2⟩ v
-          simpa only [Subtype.dist_eq, hnorm_v] using h1.le.trans w.2.2⟩
-      invFun := fun w' => ⟨(G.symm ⟨w'.1, hW'_sub w'.1 w'.2⟩ : E), by
+        · have h1 := G.dist_eq ⟨w.val, hW_sub w.val w.property⟩ ⟨0, mem_closedBall_self hr.le⟩
+          simpa only [Subtype.dist_eq, hG0, hnorm_v] using h1.le.trans w.property.1
+        · have h1 := G.dist_eq ⟨w.val, hW_sub w.val w.property⟩ v
+          simpa only [Subtype.dist_eq, hnorm_v] using h1.le.trans w.property.2⟩
+      invFun := fun w' => ⟨(G.symm ⟨w'.val, hW'_sub w'.val w'.property⟩ : E), by
         refine ⟨?_, ?_⟩
-        · have h1 := G.symm.dist_eq ⟨w'.1, hW'_sub w'.1 w'.2⟩ ⟨0, mem_closedBall_self hr.le⟩
-          simpa only [Subtype.dist_eq, hG0', ← hnorm_v] using h1.le.trans w'.2.1
-        · have h1 := G.symm.dist_eq ⟨w'.1, hW'_sub w'.1 w'.2⟩ (G v)
-          simpa only [Subtype.dist_eq, symm_apply_apply, ← hnorm_v] using h1.le.trans w'.2.2⟩
+        · have h1 := G.symm.dist_eq ⟨w'.val, hW'_sub w'.val w'.property⟩ ⟨0,
+          mem_closedBall_self hr.le⟩
+          simpa only [Subtype.dist_eq, hG0', ← hnorm_v] using h1.le.trans w'.property.1
+        · have h1 := G.symm.dist_eq ⟨w'.val, hW'_sub w'.val w'.property⟩ (G v)
+          simpa only [Subtype.dist_eq, symm_apply_apply, ← hnorm_v] using h1.le.trans w'.property.2⟩
       left_inv := fun w => Subtype.ext (by
-        change (G.symm (G ⟨w.1, hW_sub w.1 w.2⟩) : E) = w.1
-        exact congrArg Subtype.val (G.symm_apply_apply ⟨w.1, hW_sub w.1 w.2⟩))
+        change (G.symm (G ⟨w.val, hW_sub w.val w.property⟩) : E) = w.val
+        exact congrArg Subtype.val (G.symm_apply_apply ⟨w.val, hW_sub w.val w.property⟩))
       right_inv := fun w' => Subtype.ext (by
-        change (G (G.symm ⟨w'.1, hW'_sub w'.1 w'.2⟩) : F) = w'.1
-        exact congrArg Subtype.val (G.apply_symm_apply ⟨w'.1, hW'_sub w'.1 w'.2⟩))
+        change (G (G.symm ⟨w'.val, hW'_sub w'.val w'.property⟩) : F) = w'.val
+        exact congrArg Subtype.val (G.apply_symm_apply ⟨w'.val, hW'_sub w'.val w'.property⟩))
       isometry_toFun := fun w₁ w₂ =>
-        G.isometry ⟨w₁.1, hW_sub w₁.1 w₁.2⟩ ⟨w₂.1, hW_sub w₂.1 w₂.2⟩ }
+        G.isometry ⟨w₁.val, hW_sub w₁.val w₁.property⟩ ⟨w₂.val, hW_sub w₂.val w₂.property⟩ }
   set e : W ≃ᵢ W := ((GW.trans (lensRefl (G v : F))).trans GW.symm).trans (lensRefl (v : E))
   set z0 : W := ⟨0, ⟨by simp [norm_nonneg], by simp [dist_zero_left]⟩⟩
   set zv : W := ⟨(v : E), ⟨by simp [dist_zero_right], by simp [norm_nonneg]⟩⟩
@@ -262,14 +268,14 @@ private lemma map_pow_inv_two_of_closedBall {r : ℝ}
       (G ⟨(2⁻¹ : ℝ) ^ n • (v : E), by
         rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)]
         have h1 : (2⁻¹ : ℝ) ^ n ≤ 1 := pow_le_one₀ (by positivity) (by norm_num)
-        have h2 : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.2
+        have h2 : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.property
         nlinarith [norm_nonneg (v : E)]⟩ : F) = (2⁻¹ : ℝ) ^ n • (G v : F)
   | 0, v => by simp
   | n + 1, v => by
     have hmem : (2⁻¹ : ℝ) ^ n • (v : E) ∈ closedBall (0 : E) r := by
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)]
       have h1 : (2⁻¹ : ℝ) ^ n ≤ 1 := pow_le_one₀ (by positivity) (by norm_num)
-      have h2 : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.2
+      have h2 : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.property
       nlinarith [norm_nonneg (v : E)]
     have hstep := map_half_of_closedBall G hr ⟨(2⁻¹ : ℝ) ^ n • (v : E), hmem⟩
     have hih := map_pow_inv_two_of_closedBall G hr n v
@@ -278,7 +284,7 @@ private lemma map_pow_inv_two_of_closedBall {r : ℝ}
     have hsub : (⟨(2⁻¹ : ℝ) ^ (n + 1) • (v : E), by
         rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)]
         have h1 : (2⁻¹ : ℝ) ^ (n + 1) ≤ 1 := pow_le_one₀ (by positivity) (by norm_num)
-        have h2 : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.2
+        have h2 : ‖(v : E)‖ ≤ r := mem_closedBall_zero_iff.mp v.property
         nlinarith [norm_nonneg (v : E)]⟩ : closedBall (0 : E) r) =
         ⟨(2⁻¹ : ℝ) • ((2⁻¹ : ℝ) ^ n • (v : E)), by
           rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (by positivity)]
@@ -382,7 +388,7 @@ private lemma extendBallFun_left_inv {r : ℝ}
     rw [smul_smul, ← mul_pow]
     norm_num
   have hny : (2⁻¹ : ℝ) ^ n • ((2 : ℝ) ^ n • (G ⟨(2⁻¹ : ℝ) ^ n • x, hn⟩ : F)) ∈
-      closedBall (0 : F) r := hval.symm ▸ (G ⟨(2⁻¹ : ℝ) ^ n • x, hn⟩).2
+      closedBall (0 : F) r := hval.symm ▸ (G ⟨(2⁻¹ : ℝ) ^ n • x, hn⟩).property
   rw [extendBallFun_eq_of_mem G.symm hr hny]
   have hsub : (⟨(2⁻¹ : ℝ) ^ n • ((2 : ℝ) ^ n • (G ⟨(2⁻¹ : ℝ) ^ n • x, hn⟩ : F)), hny⟩ :
       closedBall (0 : F) r) = G ⟨(2⁻¹ : ℝ) ^ n • x, hn⟩ := Subtype.ext hval
@@ -410,9 +416,9 @@ noncomputable def extendOfClosedBall {r : ℝ}
 @[simp]
 theorem extendOfClosedBall_apply {r : ℝ}
     (G : closedBall (0 : E) r ≃ᵢ closedBall (0 : F) r) (hr : 0 < r)
-    (x : closedBall (0 : E) r) : G.extendOfClosedBall hr x.1 = (G x).1 := by
-  change extendBallFun G hr x.1 = (G x).1
-  have h0 : (2⁻¹ : ℝ) ^ 0 • x.1 ∈ closedBall (0 : E) r := by simp [x.2]
+    (x : closedBall (0 : E) r) : G.extendOfClosedBall hr x.val = (G x).val := by
+  change extendBallFun G hr x.val = (G x).val
+  have h0 : (2⁻¹ : ℝ) ^ 0 • x.val ∈ closedBall (0 : E) r := by simp [x.property]
   rw [extendBallFun_eq_of_mem G hr h0]
   simp
 
@@ -428,7 +434,7 @@ surjective isometry `G : Metric.closedBall (0 : E) r ≃ᵢ Metric.closedBall (0
 admits a unique extension to a surjective real-linear isometry `E ≃ₗᵢ[ℝ] F`. -/
 theorem existsUnique_linearIsometryEquiv_of_closedBall {r : ℝ}
     (G : closedBall (0 : E) r ≃ᵢ closedBall (0 : F) r) (hr : 0 < r) :
-    ∃! T : E ≃ₗᵢ[ℝ] F, ∀ x : closedBall (0 : E) r, T x.1 = (G x).1 := by
+    ∃! T : E ≃ₗᵢ[ℝ] F, ∀ x : closedBall (0 : E) r, T x.val = (G x).val := by
   refine ⟨G.extendOfClosedBall hr, G.extendOfClosedBall_apply hr, ?_⟩
   intro T hT
   ext x
@@ -449,7 +455,7 @@ noncomputable def extendOfClosedUnitBall
 @[simp]
 theorem extendOfClosedUnitBall_apply
     (G : closedBall (0 : E) 1 ≃ᵢ closedBall (0 : F) 1) (x : closedBall (0 : E) 1) :
-    G.extendOfClosedUnitBall x.1 = (G x).1 :=
+    G.extendOfClosedUnitBall x.val = (G x).val :=
   G.extendOfClosedBall_apply zero_lt_one x
 
 @[simp]
@@ -462,7 +468,7 @@ theorem extendOfClosedUnitBall_symm
 real-linear isometry `E ≃ₗᵢ[ℝ] F`. -/
 theorem existsUnique_linearIsometryEquiv_of_closedUnitBall
     (G : closedBall (0 : E) 1 ≃ᵢ closedBall (0 : F) 1) :
-    ∃! T : E ≃ₗᵢ[ℝ] F, ∀ x : closedBall (0 : E) 1, T x.1 = (G x).1 :=
+    ∃! T : E ≃ₗᵢ[ℝ] F, ∀ x : closedBall (0 : E) 1, T x.val = (G x).val :=
   G.existsUnique_linearIsometryEquiv_of_closedBall zero_lt_one
 
 end Mankiewicz
@@ -481,7 +487,7 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 /-- A real-linear map agreeing with `Δ` on the unit sphere is uniquely determined radially at every
 nonzero point by `f x = ‖x‖ • Δ (‖x‖⁻¹ • x)`. -/
 theorem apply_eq_norm_smul_of_eqOn_sphere {f : X →ₗ[ℝ] Y} {Δ : sphere (0 : X) 1 → Y}
-    (hΔ : ∀ u : sphere (0 : X) 1, f u.1 = Δ u) {x : X} (hx : x ≠ 0) :
+    (hΔ : ∀ u : sphere (0 : X) 1, f u.val = Δ u) {x : X} (hx : x ≠ 0) :
     f x = ‖x‖ • Δ ⟨‖x‖⁻¹ • x, by
       rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm]
       exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx)⟩ := by
@@ -505,19 +511,19 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 `Δ : sphere (0 : X) 1 → Y` is `ℂ`-linear if and only if `Δ` commutes with multiplication by
 `Complex.I` on the unit sphere. -/
 theorem isComplexLinear_of_eqOn_sphere_iff {f : X →ₗ[ℝ] Y} {Δ : sphere (0 : X) 1 → Y}
-    (hΔ : ∀ u : sphere (0 : X) 1, f u.1 = Δ u) :
+    (hΔ : ∀ u : sphere (0 : X) 1, f u.val = Δ u) :
     (∀ (c : ℂ) (x : X), f (c • x) = c • f x) ↔
       ∀ u : sphere (0 : X) 1,
-        Δ ⟨Complex.I • u.1, by
+        Δ ⟨Complex.I • u.val, by
           rw [mem_sphere_zero_iff_norm, norm_smul, Complex.norm_I, one_mul,
-            mem_sphere_zero_iff_norm.mp u.2]⟩ = Complex.I • Δ u := by
+            mem_sphere_zero_iff_norm.mp u.property]⟩ = Complex.I • Δ u := by
   constructor
   · intro hf u
-    have huI : Complex.I • u.1 ∈ sphere (0 : X) 1 := by
+    have huI : Complex.I • u.val ∈ sphere (0 : X) 1 := by
       rw [mem_sphere_zero_iff_norm, norm_smul, Complex.norm_I, one_mul,
-        mem_sphere_zero_iff_norm.mp u.2]
-    rw [← hΔ ⟨Complex.I • u.1, huI⟩, ← hΔ u]
-    exact hf Complex.I u.1
+        mem_sphere_zero_iff_norm.mp u.property]
+    rw [← hΔ ⟨Complex.I • u.val, huI⟩, ← hΔ u]
+    exact hf Complex.I u.val
   · intro hI c x
     have hfI : ∀ z : X, f (Complex.I • z) = Complex.I • f z := by
       intro z
@@ -527,18 +533,18 @@ theorem isComplexLinear_of_eqOn_sphere_iff {f : X →ₗ[ℝ] Y} {Δ : sphere (0
         set u : sphere (0 : X) 1 := ⟨‖z‖⁻¹ • z, by
           rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm]
           exact inv_mul_cancel₀ hnorm⟩
-        have huI : Complex.I • u.1 ∈ sphere (0 : X) 1 := by
+        have huI : Complex.I • u.val ∈ sphere (0 : X) 1 := by
           rw [mem_sphere_zero_iff_norm, norm_smul, Complex.norm_I, one_mul,
-            mem_sphere_zero_iff_norm.mp u.2]
-        have hz_eq : z = ‖z‖ • u.1 := (smul_inv_smul₀ hnorm z).symm
+            mem_sphere_zero_iff_norm.mp u.property]
+        have hz_eq : z = ‖z‖ • u.val := (smul_inv_smul₀ hnorm z).symm
         calc
-          f (Complex.I • z) = f (‖z‖ • (Complex.I • u.1)) := by
+          f (Complex.I • z) = f (‖z‖ • (Complex.I • u.val)) := by
             conv_lhs => rw [hz_eq]
             rw [smul_comm]
-          _ = ‖z‖ • f (Complex.I • u.1) := map_smul f ‖z‖ _
-          _ = ‖z‖ • Δ ⟨Complex.I • u.1, huI⟩ := by rw [hΔ ⟨Complex.I • u.1, huI⟩]
+          _ = ‖z‖ • f (Complex.I • u.val) := map_smul f ‖z‖ _
+          _ = ‖z‖ • Δ ⟨Complex.I • u.val, huI⟩ := by rw [hΔ ⟨Complex.I • u.val, huI⟩]
           _ = ‖z‖ • (Complex.I • Δ u) := by rw [hI u]
-          _ = Complex.I • (‖z‖ • f u.1) := by rw [hΔ u, smul_comm]
+          _ = Complex.I • (‖z‖ • f u.val) := by rw [hΔ u, smul_comm]
           _ = Complex.I • f z := by rw [← map_smul, ← hz_eq]
     have hc : c = (c.re : ℂ) + (c.im : ℂ) * Complex.I := (Complex.re_add_im c).symm
     conv_lhs => rw [hc, add_smul, mul_smul]
@@ -557,7 +563,7 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
 /-- Two surjective real-linear isometries agreeing on the unit sphere are equal. -/
 theorem eq_of_eqOn_sphere {T₁ T₂ : X ≃ₗᵢ[ℝ] Y}
-    (h : ∀ u : sphere (0 : X) 1, T₁ u.1 = T₂ u.1) : T₁ = T₂ := by
+    (h : ∀ u : sphere (0 : X) 1, T₁ u.val = T₂ u.val) : T₁ = T₂ := by
   have hlin : (T₁ : X →ₗ[ℝ] Y) = (T₂ : X →ₗ[ℝ] Y) :=
     TauCeti.LinearMap.eq_of_eqOn_unitSphere fun x hx => h ⟨x, hx⟩
   ext x
@@ -575,14 +581,14 @@ real normed space `Y` extends to a surjective real-linear isometry `E ≃ₗᵢ[
 def HasMazurUlamProperty.{u, v} (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E] : Prop :=
   ∀ (Y : Type v) [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     (Δ : sphere (0 : E) 1 ≃ᵢ sphere (0 : Y) 1),
-    ∃ T : E ≃ₗᵢ[ℝ] Y, ∀ x : sphere (0 : E) 1, T x.1 = (Δ x).1
+    ∃ T : E ≃ₗᵢ[ℝ] Y, ∀ x : sphere (0 : E) 1, T x.val = (Δ x).val
 
 /-- Unfolding characterization of `NormedSpace.HasMazurUlamProperty`. -/
 theorem hasMazurUlamProperty_iff.{u, v} (E : Type u) [NormedAddCommGroup E] [NormedSpace ℝ E] :
     HasMazurUlamProperty.{u, v} E ↔
       ∀ (Y : Type v) [NormedAddCommGroup Y] [NormedSpace ℝ Y]
         (Δ : sphere (0 : E) 1 ≃ᵢ sphere (0 : Y) 1),
-        ∃ T : E ≃ₗᵢ[ℝ] Y, ∀ x : sphere (0 : E) 1, T x.1 = (Δ x).1 :=
+        ∃ T : E ≃ₗᵢ[ℝ] Y, ∀ x : sphere (0 : E) 1, T x.val = (Δ x).val :=
   Iff.rfl
 
 /-- If `E` has the Mazur--Ulam property, then every surjective isometry from the unit sphere of `E`
@@ -592,7 +598,7 @@ theorem HasMazurUlamProperty.existsUnique_linearIsometryEquiv.{u, v}
     (hE : HasMazurUlamProperty.{u, v} E)
     {Y : Type v} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     (Δ : sphere (0 : E) 1 ≃ᵢ sphere (0 : Y) 1) :
-    ∃! T : E ≃ₗᵢ[ℝ] Y, ∀ x : sphere (0 : E) 1, T x.1 = (Δ x).1 := by
+    ∃! T : E ≃ₗᵢ[ℝ] Y, ∀ x : sphere (0 : E) 1, T x.val = (Δ x).val := by
   obtain ⟨T, hT⟩ := hE Y Δ
   exact ⟨T, hT, fun T' hT' => LinearIsometryEquiv.eq_of_eqOn_sphere fun u => by
     rw [hT' u, hT u]⟩
@@ -605,17 +611,17 @@ theorem HasMazurUlamProperty.of_linearIsometryEquiv.{u, w, v}
     HasMazurUlamProperty.{w, v} F := by
   intro Y _ _ Δ
   let eS : sphere (0 : E) 1 ≃ᵢ sphere (0 : F) 1 :=
-    { toFun := fun u => ⟨e u.1, by
-        rw [mem_sphere_zero_iff_norm, e.norm_map, mem_sphere_zero_iff_norm.mp u.2]⟩
-      invFun := fun v => ⟨e.symm v.1, by
-        rw [mem_sphere_zero_iff_norm, e.symm.norm_map, mem_sphere_zero_iff_norm.mp v.2]⟩
-      left_inv := fun u => Subtype.ext (e.symm_apply_apply u.1)
-      right_inv := fun v => Subtype.ext (e.apply_symm_apply v.1)
-      isometry_toFun := fun u₁ u₂ => e.isometry u₁.1 u₂.1 }
+    { toFun := fun u => ⟨e u.val, by
+        rw [mem_sphere_zero_iff_norm, e.norm_map, mem_sphere_zero_iff_norm.mp u.property]⟩
+      invFun := fun v => ⟨e.symm v.val, by
+        rw [mem_sphere_zero_iff_norm, e.symm.norm_map, mem_sphere_zero_iff_norm.mp v.property]⟩
+      left_inv := fun u => Subtype.ext (e.symm_apply_apply u.val)
+      right_inv := fun v => Subtype.ext (e.apply_symm_apply v.val)
+      isometry_toFun := fun u₁ u₂ => e.isometry u₁.val u₂.val }
   obtain ⟨T, hT⟩ := hE Y (eS.trans Δ)
   refine ⟨e.symm.trans T, fun v => ?_⟩
   have h1 := hT (eS.symm v)
-  have hval : (eS.symm v).1 = e.symm v.1 := rfl
+  have hval : (eS.symm v).val = e.symm v.val := rfl
   have hΔ : (eS.trans Δ) (eS.symm v) = Δ v := by
     rw [IsometryEquiv.trans_apply, eS.apply_symm_apply]
   rw [hval, hΔ] at h1
@@ -634,23 +640,23 @@ theorem hasMazurUlamProperty_real.{v} : HasMazurUlamProperty.{0, v} ℝ := by
   intro Y _ _ Δ
   set u₁ : sphere (0 : ℝ) 1 := ⟨1, by simp⟩
   set u₂ : sphere (0 : ℝ) 1 := ⟨-1, by simp⟩
-  set y₀ : Y := (Δ u₁).1
-  have hy₀ : ‖y₀‖ = 1 := mem_sphere_zero_iff_norm.mp (Δ u₁).2
+  set y₀ : Y := (Δ u₁).val
+  have hy₀ : ‖y₀‖ = 1 := mem_sphere_zero_iff_norm.mp (Δ u₁).property
   have hreal_sphere : ∀ x : sphere (0 : ℝ) 1, x = u₁ ∨ x = u₂ := by
     intro x
-    have h1 : |x.1| = 1 := by
+    have h1 : |x.val| = 1 := by
       rw [← Real.norm_eq_abs]
-      exact mem_sphere_zero_iff_norm.mp x.2
+      exact mem_sphere_zero_iff_norm.mp x.property
     rcases (abs_eq (by norm_num)).mp h1 with hx1 | hx2
     · exact Or.inl (Subtype.ext hx1)
     · exact Or.inr (Subtype.ext hx2)
-  have hΔu₂ : (Δ u₂).1 = -y₀ := by
+  have hΔu₂ : (Δ u₂).val = -y₀ := by
     have hneg_mem : -y₀ ∈ sphere (0 : Y) 1 := by
       rw [mem_sphere_zero_iff_norm, norm_neg, hy₀]
     rcases hreal_sphere (Δ.symm ⟨-y₀, hneg_mem⟩) with h1 | h2
     · exfalso
       have hEq : (-y₀ : Y) = y₀ := by
-        have := congrArg (fun z : sphere (0 : Y) 1 => z.1) (congrArg Δ h1)
+        have := congrArg (fun z : sphere (0 : Y) 1 => z.val) (congrArg Δ h1)
         simpa only [IsometryEquiv.apply_symm_apply] using this
       have hzero : y₀ = 0 := by
         have : (2 : ℝ) • y₀ = 0 := by
@@ -658,16 +664,16 @@ theorem hasMazurUlamProperty_real.{v} : HasMazurUlamProperty.{0, v} ℝ := by
           exact add_eq_zero_iff_neg_eq.mpr hEq
         exact (smul_eq_zero.mp this).resolve_left two_ne_zero
       simp [hzero] at hy₀
-    · have := congrArg (fun z : sphere (0 : Y) 1 => z.1) (congrArg Δ h2)
+    · have := congrArg (fun z : sphere (0 : Y) 1 => z.val) (congrArg Δ h2)
       simpa only [IsometryEquiv.apply_symm_apply] using this.symm
-  have hS : ∀ y : sphere (0 : Y) 1, y.1 = y₀ ∨ y.1 = -y₀ := by
+  have hS : ∀ y : sphere (0 : Y) 1, y.val = y₀ ∨ y.val = -y₀ := by
     intro y
     rcases hreal_sphere (Δ.symm y) with h1 | h2
     · left
-      have := congrArg (fun z : sphere (0 : Y) 1 => z.1) (congrArg Δ h1)
+      have := congrArg (fun z : sphere (0 : Y) 1 => z.val) (congrArg Δ h1)
       simpa only [IsometryEquiv.apply_symm_apply] using this
     · right
-      have := congrArg (fun z : sphere (0 : Y) 1 => z.1) (congrArg Δ h2)
+      have := congrArg (fun z : sphere (0 : Y) 1 => z.val) (congrArg Δ h2)
       rw [IsometryEquiv.apply_symm_apply] at this
       rw [this, hΔu₂]
   have hlin_surj : Function.Surjective (fun t : ℝ => t • y₀) := by
@@ -712,13 +718,13 @@ does not fix `0`. -/
 theorem IsometryEquiv.closedBall_embedding_not_map_zero_witness :
     ∃ f : closedBall (0 : ℝ) 1 → closedBall (0 : ℝ) 2,
       Isometry f ∧ (f ⟨0, by norm_num⟩ : ℝ) ≠ 0 := by
-  refine ⟨fun x => ⟨x.1 + 1, ?_⟩, ?_, by norm_num⟩
+  refine ⟨fun x => ⟨x.val + 1, ?_⟩, ?_, by norm_num⟩
   · rw [mem_closedBall_zero_iff, Real.norm_eq_abs]
-    have hx : |x.1| ≤ 1 := by simpa [Real.norm_eq_abs] using mem_closedBall_zero_iff.mp x.2
+    have hx : |x.val| ≤ 1 := by simpa [Real.norm_eq_abs] using mem_closedBall_zero_iff.mp x.property
     rw [abs_le] at hx ⊢
     constructor <;> linarith
   · intro x y
-    change edist (x.1 + 1) (y.1 + 1) = edist x.1 y.1
+    change edist (x.val + 1) (y.val + 1) = edist x.val y.val
     simp [edist_dist, Real.dist_eq]
 
 /-- Sharpness of `LinearMap.isComplexLinear_of_eqOn_sphere_iff`: complex conjugation on `ℂ` is a
@@ -727,7 +733,7 @@ surjective real-linear isometry that fails to be `ℂ`-linear, and indeed fails 
 theorem LinearMap.complexConj_not_complexLinear_witness :
     ¬ (∀ (c : ℂ) (z : ℂ), Complex.conjCLE (c • z) = c • Complex.conjCLE z) ∧
       ∃ u : sphere (0 : ℂ) 1,
-        Complex.conjCLE (Complex.I • u.1) ≠ Complex.I • Complex.conjCLE u.1 := by
+        Complex.conjCLE (Complex.I • u.val) ≠ Complex.I • Complex.conjCLE u.val := by
   refine ⟨?_, ⟨1, by simp⟩, ?_⟩
   · intro h
     have hI := h Complex.I 1

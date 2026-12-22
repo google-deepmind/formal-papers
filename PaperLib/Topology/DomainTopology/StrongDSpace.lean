@@ -57,6 +57,11 @@ separating examples.
   `TopologicalSpace.isStrongDSpace_withScott_set_nat`,
   `TopologicalSpace.not_isStrongDSpace_withScott_nat`,
   `TopologicalSpace.not_hasPropertyR_withScott_nat`: positive and negative separating examples.
+
+## References
+
+* Xiaoquan Xu, *Scott topologies on meet-continuous domains*, arXiv:2609.21274 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -321,7 +326,7 @@ theorem IsDSpace.hasPropertyR_of_finite_inter (X : Type*) [TopologicalSpace X] [
       · have hmemT' : K ∈ T' := Finset.mem_erase.mpr ⟨hKUc, hKT⟩
         rw [hT'e] at hmemT'
         exact False.elim (Finset.notMem_empty K hmemT')
-    · choose φ hφA hφeq using fun K : T' ↦ hT'sub K.1 K.2
+    · choose φ hφA hφeq using fun K : T' ↦ hT'sub K.val K.property
       let F : Finset X := T'.attach.image φ
       have hFne : F.Nonempty := hT'ne.attach.image φ
       have hFA : (↑F : Set X) ⊆ A := by
@@ -631,13 +636,13 @@ theorem hasPropertyR_of_isUpperSemicompact (P : Type*) [Preorder P]
     exact lawsonClosed_of_scottClosed _ hU.isClosed_compl
   have hK₀ : IsCompact (Ici (WithLawson.toLawson a₀)) :=
     IsLawson.IsUpperSemicompact.isCompact_Ici (WithLawson.toLawson a₀)
-  let W : A' → Set (WithLawson P) := fun a ↦ (Ici (WithLawson.toLawson a.1))ᶜ ∪ V
+  let W : A' → Set (WithLawson P) := fun a ↦ (Ici (WithLawson.toLawson a.val))ᶜ ∪ V
   have hWopen : ∀ a : A', IsOpen (W a) := fun a ↦ by
     refine IsOpen.union ?_ hVopen
     rw [isOpen_compl_iff]
-    change IsClosed (WithLawson.ofLawson ⁻¹' Ici a.1)
+    change IsClosed (WithLawson.ofLawson ⁻¹' Ici a.val)
     exact lawsonClosed_of_lowerClosed _
-      (@_root_.isClosed_Ici (WithLower P) _ _ _ (WithLower.toLower a.1))
+      (@_root_.isClosed_Ici (WithLower P) _ _ _ (WithLower.toLower a.val))
   have hcov : Ici (WithLawson.toLawson a₀) ⊆ ⋃ a : A', W a := by
     intro x _
     by_cases hxV : x ∈ V
@@ -652,14 +657,14 @@ theorem hasPropertyR_of_isUpperSemicompact (P : Type*) [Preorder P]
       rw [IsScott.nhdsKer_singleton, mem_Ici] at hnot_ker
       exact mem_iUnion.mpr ⟨⟨WithScott.ofScott s, hsA⟩, Or.inl hnot_ker⟩
   obtain ⟨t, ht⟩ := hK₀.elim_finite_subcover W hWopen hcov
-  let F₀ : Finset (WithScott P) := t.image (fun a : A' ↦ WithScott.toScott a.1)
+  let F₀ : Finset (WithScott P) := t.image (fun a : A' ↦ WithScott.toScott a.val)
   refine ⟨insert s₀ F₀, Finset.insert_nonempty _ _, ?_, ?_⟩
   · intro s hs
     rcases Finset.mem_insert.mp (Finset.mem_coe.mp hs) with rfl | hsF₀
     · exact hs₀
     · rw [Finset.mem_image] at hsF₀
       obtain ⟨a, _, rfl⟩ := hsF₀
-      exact a.2
+      exact a.property
   · intro y hy
     rw [mem_iInter₂] at hy
     have hy0 : a₀ ≤ WithScott.ofScott y := by
@@ -670,7 +675,7 @@ theorem hasPropertyR_of_isUpperSemicompact (P : Type*) [Preorder P]
     rcases haW with hnot_le | hyV
     · exfalso
       apply hnot_le
-      have hya := hy (WithScott.toScott a.1)
+      have hya := hy (WithScott.toScott a.val)
         (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _ hat))
       rwa [IsScott.nhdsKer_singleton, mem_Ici] at hya
     · exact hyV

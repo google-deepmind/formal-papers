@@ -55,6 +55,12 @@ real Euclidean spaces `EuclideanSpace ℝ ι`:
 - **Witnesses**: `Optimization.exists_nontrivial_randK_witness`,
   `Optimization.not_isUnbiasedCompressor_randK_of_lt`,
   `Optimization.not_isUnbiasedCompressor_unscaled_randK`.
+
+## References
+
+* Daniil Medyakov, Gleb Molodtsov, Aleksandr Beznosikov, *Effective Method with Compression for
+  Distributed and Federated Cocoercive Variational Inequalities*, arXiv:2412.14935 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory

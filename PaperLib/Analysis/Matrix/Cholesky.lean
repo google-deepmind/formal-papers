@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+public import TauCeti.Analysis.Matrix.L2OpNorm
 
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.Matrix.GramFactorization
+public import TauCeti.Analysis.Matrix.EuclideanLin.Transpose
 
 /-!
 # Semidefinite Cholesky Factorization and Euclidean Gram Norms
@@ -20,13 +22,13 @@ indefinite non-factorizability witnesses.
 
 ## Main declarations
 
-- `Matrix.mul_toEuclideanLin_apply`, `Matrix.inner_toEuclideanLin_eq_inner_conjTranspose`,
-  `Matrix.inner_toEuclideanLin_eq_inner_transpose`, `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
+- `Matrix.mul_toEuclideanLin_apply`, 
+  `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
   `Matrix.inner_sub_toEuclideanLin_sub`, `Matrix.inner_sub_toEuclideanLin_sub_of_isSymm`:
   Euclidean composition, adjointness, and quadratic difference expansions.
 - `Matrix.inner_conjTranspose_mul_self_toEuclideanLin`,
   `Matrix.inner_transpose_mul_self_toEuclideanLin`,
-  `Matrix.sqrt_inner_transpose_mul_self_toEuclideanLin`, `Matrix.l2_opNorm_transpose`,
+  `Matrix.sqrt_inner_transpose_mul_self_toEuclideanLin`,
   `Matrix.l2_opNorm_conjTranspose_mul_self_sq`, `Matrix.l2_opNorm_transpose_mul_self`,
   `Matrix.norm_toEuclideanLin_le`, `Matrix.norm_toEuclideanLin_smul_inv_norm_le`,
   `Matrix.norm_toEuclideanLin_eq_of_conjTranspose_mul_self_eq`,
@@ -66,17 +68,17 @@ indefinite non-factorizability witnesses.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-cholesky}`: `Matrix.l2OpNormMaximizer`, `Matrix.l2OpNormMaximizer_def`,
+- `Matrix.l2OpNormMaximizer`, `Matrix.l2OpNormMaximizer_def`,
   `Matrix.PosSemidef.choleskyLower`, `Matrix.PosSemidef.choleskyLower_def`.
-- `\label{prop:an-matrix-euclidean-gram}`: `Matrix.mul_toEuclideanLin_apply`,
-  `Matrix.inner_toEuclideanLin_eq_inner_conjTranspose`,
-  `Matrix.inner_toEuclideanLin_eq_inner_transpose`, `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
+- `Matrix.mul_toEuclideanLin_apply`,
+  
+  `Matrix.inner_toEuclideanLin_comm_of_isSymm`,
   `Matrix.inner_sub_toEuclideanLin_sub`, `Matrix.inner_sub_toEuclideanLin_sub_of_isSymm`,
   `Matrix.inner_conjTranspose_mul_self_toEuclideanLin`,
   `Matrix.inner_transpose_mul_self_toEuclideanLin`,
   `Matrix.sqrt_inner_transpose_mul_self_toEuclideanLin`,
   `Matrix.l2_opNorm_le_of_forall_norm_toEuclideanLin_le`, `Matrix.norm_toEuclideanLin_le`,
-  `Matrix.norm_toEuclideanLin_smul_inv_norm_le`, `Matrix.l2_opNorm_transpose`,
+  `Matrix.norm_toEuclideanLin_smul_inv_norm_le`,
   `Matrix.l2_opNorm_conjTranspose_mul_self_sq`, `Matrix.l2_opNorm_transpose_mul_self`,
   `Matrix.norm_toEuclideanLin_eq_of_conjTranspose_mul_self_eq`,
   `Matrix.norm_toEuclideanLin_eq_of_transpose_mul_self_eq`,
@@ -87,7 +89,7 @@ indefinite non-factorizability witnesses.
   `Matrix.norm_toEuclideanLin_l2OpNormMaximizer`,
   `Matrix.norm_conjTranspose_toEuclideanLin_l2OpNormMaximizer`,
   `Matrix.norm_transpose_toEuclideanLin_l2OpNormMaximizer`.
-- `\label{thm:an-matrix-semidef-cholesky}`: `InnerProductSpace.gramSchmidt_sum_Iic_eq`,
+- `InnerProductSpace.gramSchmidt_sum_Iic_eq`,
   `InnerProductSpace.gramSchmidt_sum_univ_eq`,
   `Matrix.PosSemidef.exists_isUpperTriangular_conjTranspose_mul_self`,
   `Matrix.posSemidef_iff_exists_isUpperTriangular_conjTranspose_mul_self`,
@@ -127,6 +129,11 @@ indefinite non-factorizability witnesses.
   `Matrix.choleskyNonUniqueRightFinTwo_def`, `Matrix.choleskyNonUniqueRightFinTwo_apply`,
   `Matrix.exists_ne_isLowerTriangular_transpose_mul_self_eq_fin_two`,
   `Matrix.isSymm_and_not_posSemidef_diagonal_fin_two`.
+
+## References
+
+* Alexandre J. Chorin, Xuemin Tu, *Interpolation and Iteration for Nonlinear Filters*,
+  arXiv:0910.3241 (2009) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -146,22 +153,6 @@ theorem mul_toEuclideanLin_apply {𝕜 l m n : Type*} [RCLike 𝕜] [Fintype m] 
     [Fintype n] [DecidableEq n] (A : Matrix l m 𝕜) (B : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 n) :
     (A * B).toEuclideanLin x = A.toEuclideanLin (B.toEuclideanLin x) := by
   simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
-
-/-- With respect to the standard Euclidean inner product, the conjugate transpose `Mᴴ` is the
-adjoint of `M.toEuclideanLin`. -/
-theorem inner_toEuclideanLin_eq_inner_conjTranspose {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (M : Matrix m n 𝕜) (x : EuclideanSpace 𝕜 m) (y : EuclideanSpace 𝕜 n) :
-    ⟪x, M.toEuclideanLin y⟫_𝕜 = ⟪Mᴴ.toEuclideanLin x, y⟫_𝕜 := by
-  rw [← LinearMap.adjoint_inner_left, toEuclideanLin_conjTranspose_eq_adjoint]
-
-/-- Over `ℝ`, the matrix transpose `Mᵀ` is the Euclidean adjoint of `M.toEuclideanLin`. -/
-theorem inner_toEuclideanLin_eq_inner_transpose {m n : Type*}
-    [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
-    (M : Matrix m n ℝ) (x : EuclideanSpace ℝ m) (y : EuclideanSpace ℝ n) :
-    ⟪x, M.toEuclideanLin y⟫_ℝ = ⟪Mᵀ.toEuclideanLin x, y⟫_ℝ := by
-  simpa only [conjTranspose_eq_transpose_of_trivial] using
-    inner_toEuclideanLin_eq_inner_conjTranspose M x y
 
 /-- A symmetric real matrix defines a symmetric bilinear pairing on `EuclideanSpace ℝ n`. -/
 theorem inner_toEuclideanLin_comm_of_isSymm {n : Type*} [Fintype n] [DecidableEq n]
@@ -242,25 +233,6 @@ theorem norm_toEuclideanLin_smul_inv_norm_le (M : Matrix m n 𝕜) (x : Euclidea
       _ = ‖M‖ := by
           rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_norm,
             inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx), mul_one]
-
-private lemma l2_opNorm_transpose_le [DecidableEq m] (M : Matrix m n 𝕜) : ‖Mᵀ‖ ≤ ‖M‖ := by
-  refine l2_opNorm_le_of_forall_norm_toEuclideanLin_le (norm_nonneg M) fun x ↦ ?_
-  let xb : EuclideanSpace 𝕜 m := WithLp.toLp 2 (fun i ↦ star (x.ofLp i))
-  have hxb : ‖xb‖ = ‖x‖ := by simp only [EuclideanSpace.norm_eq, xb, norm_star]
-  have hact : ‖Mᵀ.toEuclideanLin x‖ = ‖Mᴴ.toEuclideanLin xb‖ := by
-    simp only [EuclideanSpace.norm_eq]
-    refine congrArg Real.sqrt (Finset.sum_congr rfl fun j _ ↦ ?_)
-    have hj : (Mᵀ.toEuclideanLin x).ofLp j = star ((Mᴴ.toEuclideanLin xb).ofLp j) := by
-      simp [Matrix.mulVec, dotProduct, xb]
-    rw [show ‖Mᵀ.toEuclideanLin x j‖ = ‖(Mᵀ.toEuclideanLin x).ofLp j‖ from rfl, hj, norm_star]
-  calc ‖Mᵀ.toEuclideanLin x‖ = ‖Mᴴ.toEuclideanLin xb‖ := hact
-    _ ≤ ‖Mᴴ‖ * ‖xb‖ := norm_toEuclideanLin_le Mᴴ xb
-    _ = ‖M‖ * ‖x‖ := by rw [l2_opNorm_conjTranspose, hxb]
-
-/-- Matrix transposition preserves the Euclidean `ℓ₂` operator norm over any `RCLike` field. -/
-@[simp, grind =]
-theorem l2_opNorm_transpose [DecidableEq m] (M : Matrix m n 𝕜) : ‖Mᵀ‖ = ‖M‖ :=
-  le_antisymm (l2_opNorm_transpose_le M) (l2_opNorm_transpose_le Mᵀ)
 
 /-- Squared `C*`-identity `‖Lᴴ * L‖ = ‖L‖ ^ 2` for rectangular matrices in the `ℓ₂`
 operator norm. -/
@@ -608,12 +580,13 @@ section FactorInvariants
 
 /-- Any Gram factor `L : Matrix m n 𝕜` satisfying `M = Lᴴ * L` has the same rank as `M`. -/
 theorem rank_eq_of_eq_conjTranspose_mul_self {𝕜 m n : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype n] {M : Matrix n n 𝕜} {L : Matrix m n 𝕜} (hM : M = Lᴴ * L) :
+    [Fintype m] [Finite n] {M : Matrix n n 𝕜} {L : Matrix m n 𝕜} (hM : M = Lᴴ * L) :
     L.rank = M.rank := by
+  have := Fintype.ofFinite n
   rw [hM, rank_conjTranspose_mul_self]
 
 /-- Real specialization: if `M = Lᵀ * L` over `ℝ`, then `L.rank = M.rank`. -/
-theorem rank_eq_of_eq_transpose_mul_self {m n : Type*} [Fintype m] [Fintype n]
+theorem rank_eq_of_eq_transpose_mul_self {m n : Type*} [Fintype m] [Finite n]
     {M : Matrix n n ℝ} {L : Matrix m n ℝ} (hM : M = Lᵀ * L) :
     L.rank = M.rank :=
   rank_eq_of_eq_conjTranspose_mul_self

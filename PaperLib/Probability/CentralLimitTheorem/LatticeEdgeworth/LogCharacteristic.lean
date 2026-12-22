@@ -26,6 +26,11 @@ truncated cumulant exponential on `[-ε₀ √n, ε₀ √n]`.
   `n ^ ((s - 2) / 2)` weighted `L¹` approximation between
   `iteratedDeriv m (fun y ↦ (charFun μ (y / √n)) ^ n)` and `iteratedDeriv m` of the cumulant
   exponential on `[-ε₀ √n, ε₀ √n]`.
+
+## References
+
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -914,7 +919,7 @@ theorem exists_radius_charFun_pow_sub_cumulantExp_le {μ : Measure ℝ} [IsProba
         rw [h0, Complex.zero_re] at hpos
         exact lt_irrefl _ hpos
       dsimp only [Function.comp_apply, g₁]
-      rw [Complex.exp_nat_mul, Complex.exp_log hne]
+      rw [Complex.exp_natCast_mul, Complex.exp_log hne]
     exact hev.iteratedDeriv_eq m
   have hg₂_eq : (Complex.exp ∘ g₂) = fun y : ℝ ↦ Complex.exp (-((y ^ 2 / 2 : ℝ) : ℂ) +
       ∑ ℓ ∈ Finset.Icc 1 (s - 2),

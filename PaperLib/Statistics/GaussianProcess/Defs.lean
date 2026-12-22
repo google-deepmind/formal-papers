@@ -1,11 +1,11 @@
 module
 
-public import PaperLib.Analysis.PositiveDefinite.AnalyticClosure
 public import PaperLib.Analysis.PositiveDefinite.Aronszajn
 public import PaperLib.Statistics.Bayesian.UniversalKriging
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
+import PaperLib.Statistics.GaussianProcess.SquaredExponential
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
@@ -51,9 +51,16 @@ spaces, and squared-exponential (Gaussian radial basis function) kernels:
 * `ProbabilityTheory.rbfKernel`, `ProbabilityTheory.posSemidef_rbfKernel`,
   `ProbabilityTheory.contDiff_rbfKernel`,
   `ProbabilityTheory.exists_nontrivial_gpPosterior_rbf_finTwo`.
+
+## References
+
+* C. E. Rasmussen and C. K. I. Williams, *Gaussian Processes for Machine Learning*, MIT Press,
+  2006, ISBN 978-0-262-18253-9.
+* H. Wendland, *Scattered Data Approximation*, Cambridge University Press, 2004,
+  doi:10.1017/cbo9780511617539.
 -/
 
-@[expose] public section
+public section
 
 open Matrix InnerProductSpace
 open scoped RealInnerProductSpace
@@ -68,7 +75,7 @@ variable {X ι : Type*}
 
 /-- Cross-covariance Gram matrix $K_{Z Z'} \in \mathbb{R}^{\iota \times \kappa}$ with entries
 $(K_{Z Z'})_{i j} = k(Z_i, Z'_j)$. -/
-def kernelGram {κ : Type*} (k : X → X → ℝ) (Z : ι → X) (Z' : κ → X) : Matrix ι κ ℝ :=
+@[expose] def kernelGram {κ : Type*} (k : X → X → ℝ) (Z : ι → X) (Z' : κ → X) : Matrix ι κ ℝ :=
   Matrix.of fun i j ↦ k (Z i) (Z' j)
 
 /-- Unfolding identity for `ProbabilityTheory.kernelGram`. -/
@@ -81,7 +88,7 @@ lemma kernelGram_apply {κ : Type*} (k : X → X → ℝ) (Z : ι → X) (Z' : �
     kernelGram k Z Z' i j = k (Z i) (Z' j) := rfl
 
 /-- Query covariance vector $k_Z(x) \in \mathbb{R}^\iota$ with entries $k(Z_i, x)$. -/
-def kernelVec (k : X → X → ℝ) (Z : ι → X) (x : X) : ι → ℝ :=
+@[expose] def kernelVec (k : X → X → ℝ) (Z : ι → X) (x : X) : ι → ℝ :=
   fun i ↦ k (Z i) x
 
 /-- Unfolding identity for `ProbabilityTheory.kernelVec`. -/
@@ -99,7 +106,7 @@ variable [DecidableEq ι]
 
 /-- Regularized training Gram matrix $\tilde{K}_{ZZ} = K_{ZZ} + \lambda^2 I_\iota$, built directly
 on `ProbabilityTheory.nuggetMatrix`. -/
-def regKernelGram (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) : Matrix ι ι ℝ :=
+@[expose] def regKernelGram (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) : Matrix ι ι ℝ :=
   nuggetMatrix (kernelGram k Z Z) (lam ^ 2)
 
 /-- Unfolding identity for `ProbabilityTheory.regKernelGram`. -/
@@ -125,7 +132,8 @@ variable [Fintype ι] [DecidableEq ι]
 
 /-- Dual prediction weights $w_{Z, \lambda}(x) = \tilde{K}_{ZZ}^{-1} k_Z(x) \in \mathbb{R}^\iota$.
 -/
-noncomputable def gpDualWeights (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X) : ι → ℝ :=
+@[expose] noncomputable def gpDualWeights (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X) :
+    ι → ℝ :=
   (regKernelGram k Z lam)⁻¹ *ᵥ kernelVec k Z x
 
 /-- Unfolding identity for `ProbabilityTheory.gpDualWeights`. -/
@@ -139,7 +147,8 @@ lemma gpDualWeights_apply (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : 
 
 /-- Scalar Gaussian process posterior mean
 $\mu_{Z, \lambda, Y}(x) = k_Z(x)^\top \tilde{K}_{ZZ}^{-1} Y$. -/
-noncomputable def gpRegMean (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (Y : ι → ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def gpRegMean (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (Y : ι → ℝ) (x : X) :
+    ℝ :=
   kernelVec k Z x ⬝ᵥ ((regKernelGram k Z lam)⁻¹ *ᵥ Y)
 
 /-- Unfolding identity for `ProbabilityTheory.gpRegMean`. -/
@@ -154,7 +163,7 @@ theorem gpRegMean_zero_obs (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x :
 
 /-- Scalar Gaussian process posterior covariance kernel
 $k_{Z, \lambda}(x, x') = k(x, x') - k_Z(x)^\top \tilde{K}_{ZZ}^{-1} k_Z(x')$. -/
-noncomputable def gpRegCov (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x x' : X) : ℝ :=
+@[expose] noncomputable def gpRegCov (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x x' : X) : ℝ :=
   k x x' - kernelVec k Z x ⬝ᵥ gpDualWeights k Z lam x'
 
 /-- Unfolding identity for `ProbabilityTheory.gpRegCov`. -/
@@ -163,7 +172,7 @@ theorem gpRegCov_def (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x x' : X)
 
 /-- Scalar Gaussian process posterior variance
 $\sigma_{Z, \lambda}^2(x) = k_{Z, \lambda}(x, x)$. -/
-noncomputable def gpRegVar (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def gpRegVar (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X) : ℝ :=
   gpRegCov k Z lam x x
 
 /-- Unfolding identity for `ProbabilityTheory.gpRegVar`. -/
@@ -172,7 +181,7 @@ theorem gpRegVar_def (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X) :
 
 /-- Scalar Gaussian process posterior standard deviation
 $\sigma_{Z, \lambda}(x) = \sqrt{\sigma_{Z, \lambda}^2(x)}$. -/
-noncomputable def gpRegStd (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X) : ℝ :=
+@[expose] noncomputable def gpRegStd (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X) : ℝ :=
   Real.sqrt (gpRegVar k Z lam x)
 
 /-- Unfolding identity for `ProbabilityTheory.gpRegStd`. -/
@@ -185,8 +194,8 @@ theorem gpRegStd_nonneg (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (x : X)
   Real.sqrt_nonneg _
 
 /-- Batch Gaussian process posterior mean $\mu_{Z, \lambda, Y}(Z_\star) \in \mathbb{R}^\kappa$. -/
-noncomputable def gpRegBatchMean {κ : Type*} (k : X → X → ℝ) (Z : ι → X) (lam : ℝ) (Y : ι → ℝ)
-    (Z' : κ → X) : κ → ℝ :=
+@[expose] noncomputable def gpRegBatchMean {κ : Type*} (k : X → X → ℝ) (Z : ι → X) (lam : ℝ)
+    (Y : ι → ℝ) (Z' : κ → X) : κ → ℝ :=
   fun i ↦ gpRegMean k Z lam Y (Z' i)
 
 /-- Unfolding identity for `ProbabilityTheory.gpRegBatchMean`. -/
@@ -202,7 +211,7 @@ lemma gpRegBatchMean_apply {κ : Type*} (k : X → X → ℝ) (Z : ι → X) (la
 
 /-- Batch Gaussian process posterior covariance matrix
 $\Sigma_{Z, \lambda}(Z_\star, Z'_\star) \in \mathbb{R}^{\kappa \times \nu}$. -/
-noncomputable def gpRegBatchCov {κ ν : Type*} (k : X → X → ℝ) (Z : ι → X) (lam : ℝ)
+@[expose] noncomputable def gpRegBatchCov {κ ν : Type*} (k : X → X → ℝ) (Z : ι → X) (lam : ℝ)
     (Z₁ : κ → X) (Z₂ : ν → X) : Matrix κ ν ℝ :=
   Matrix.of fun i j ↦ gpRegCov k Z lam (Z₁ i) (Z₂ j)
 
@@ -503,7 +512,7 @@ variable {V : Type*} [SeminormedAddCommGroup V]
 
 /-- Squared-exponential (Gaussian RBF) kernel $k_{\mathrm{RBF}, c}(x, y) = \exp(-c \|x - y\|^2)$
 on a seminormed additive group $V$. -/
-noncomputable def rbfKernel (c : ℝ) (x y : V) : ℝ :=
+@[expose] noncomputable def rbfKernel (c : ℝ) (x y : V) : ℝ :=
   Real.exp (-c * ‖x - y‖ ^ 2)
 
 /-- Unfolding identity for `ProbabilityTheory.rbfKernel`. -/
@@ -548,32 +557,20 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 $k_{\mathrm{RBF}, c}(x, y) = \exp(-c \|x - y\|^2)$ is positive semidefinite. -/
 theorem posSemidef_rbfKernel {c : ℝ} (hc : 0 ≤ c) :
     Matrix.PosSemidef (rbfKernel (V := V) c) := by
-  have hinner : Matrix.PosSemidef (fun x y : V ↦ (2 * c) * ⟪x, y⟫_ℝ) := by
-    have hg : Matrix.PosSemidef (fun x y : V ↦ ⟪x, y⟫_ℝ) :=
-      TauCeti.posSemidef_of_inner_eq fun _ _ ↦ rfl
-    exact hg.smul (by positivity : 0 ≤ 2 * c)
-  have hexp : Matrix.PosSemidef (fun x y : V ↦ Real.exp ((2 * c) * ⟪x, y⟫_ℝ)) :=
-    hinner.real_exp
-  let f : V → ℝ := fun x ↦ Real.exp (-c * ‖x‖ ^ 2)
-  have hfact : rbfKernel (V := V) c = fun x y ↦ f x * Real.exp ((2 * c) * ⟪x, y⟫_ℝ) * f y := by
-    ext x y
-    rw [rbfKernel_def, norm_sub_sq_real, mul_assoc, ← Real.exp_add, ← Real.exp_add]
-    congr 1
-    ring
-  rw [hfact]
-  refine TauCeti.posSemidef_iff_finite_sum.{_, _, 0}.mpr ⟨fun x y ↦ ?_, fun w v ↦ ?_⟩
-  · simp only [real_inner_comm, star_trivial]
-    ring
-  · have hquad : (∑ i, ∑ j, star (v i) *
-        (f (w i) * Real.exp ((2 * c) * ⟪w i, w j⟫_ℝ) * f (w j)) * v j) =
-        star (fun i ↦ f (w i) * v i) ⬝ᵥ
-          ((Matrix.of fun i j ↦ Real.exp ((2 * c) * ⟪w i, w j⟫_ℝ)) *ᵥ
-            fun i ↦ f (w i) * v i) := by
-      simp only [dotProduct, Matrix.mulVec, Matrix.of_apply, Pi.star_apply, star_trivial,
-        Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-    rw [hquad]
-    exact (hexp.submatrix w).dotProduct_mulVec_nonneg (fun i ↦ f (w i) * v i)
+  rcases eq_or_lt_of_le hc with rfl | hc_pos
+  · exact TauCeti.posSemidef_of_inner_eq (Φ₀ := fun _ : V ↦ (1 : ℝ)) fun x y ↦ by
+      simp [rbfKernel_apply]
+  · let beta : ℝ := (Real.sqrt (2 * c))⁻¹
+    have hbeta : beta ≠ 0 := inv_ne_zero (Real.sqrt_ne_zero'.mpr (by positivity))
+    have heq : rbfKernel (V := V) c = PaperLib.ProbabilityTheory.squaredExpKernel 1 beta := by
+      ext x y
+      rw [rbfKernel_def, PaperLib.ProbabilityTheory.squaredExpKernel_apply, one_mul]
+      congr 1
+      have hsq : beta ^ 2 = (2 * c)⁻¹ := by
+        simp only [beta, inv_pow, Real.sq_sqrt (by positivity : 0 ≤ 2 * c)]
+      rw [hsq]
+      field_simp
+    exact heq ▸ PaperLib.ProbabilityTheory.posSemidef_squaredExpKernel zero_le_one hbeta
 
 /-- Joint $C^\infty$ smoothness of `rbfKernel` on any real inner-product space $V$. -/
 theorem contDiff_rbfKernel (c : ℝ) :

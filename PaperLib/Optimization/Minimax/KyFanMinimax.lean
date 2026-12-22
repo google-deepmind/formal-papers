@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import Mathlib.Topology.Semicontinuity.Defs
 public import TauCeti.Analysis.Convex.StdSimplex
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.Dual
@@ -18,10 +18,16 @@ import Mathlib.Topology.Sequences
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Analysis.Convex.SchauderFixedPoint
 import TauCeti.Analysis.Convex.Uniform.Basic
-import TauCeti.Analysis.LocallyConvex.WeakSpace
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Liminf
+import TauCeti.Analysis.LocallyConvex.WeakSpace.Norm
+import TauCeti.Analysis.LocallyConvex.WeakSpace.RestrictScalars
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Ky Fan's Minimax Inequality and Ghoussoub's Self-Dual Variational Principle
@@ -45,9 +51,6 @@ and Ghoussoub's self-dual variational principle for nonlinear operators on real 
   on a nonempty compact convex subset of an arbitrary real topological vector space.
 * `Optimization.isCompact_toWeakSpace_closedBall_hilbert`: weak compactness of every closed ball
   `Metric.closedBall (0 : H) R` in a real Hilbert space `H`.
-* `Optimization.dualEvalBilin`, `Optimization.dualEvalBilin_def`,
-  `Optimization.dualEvalBilin_apply`: canonical evaluation bilinear pairing
-  `H →ₗ[ℝ] StrongDual ℝ H →ₗ[ℝ] ℝ` between a real normed space and its strong dual.
 * `Optimization.IsWeaklyRegularOnBalls`, `Optimization.isWeaklyRegularOnBalls_def`,
   `Optimization.isWeaklyRegularOnBalls_iff`, `Optimization.IsWeaklyRegularOnBalls.of_weak`,
   `Optimization.IsWeaklyRegularOnBalls.of_seq_separable`: weak regularity on norm balls for a
@@ -61,13 +64,18 @@ and Ghoussoub's self-dual variational principle for nonlinear operators on real 
   the Ghoussoub minimax kernel and self-dual functional, its representation via the
   Legendre--Fenchel conjugate `TauCeti.fenchelConjugate`, nonnegativity, and zero-level
   equivalence with the subdifferential inclusion
-  `-Λ u ∈ TauCeti.subdifferential (dualEvalBilin H) (fun v ↦ (φ v : EReal)) u`.
+  `-Λ u ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip (fun v ↦ (φ v : EReal)) u`.
 * `Optimization.ghoussoub_selfDual_minimization`,
   `Optimization.ghoussoub_selfDual_minimization_of_tendsto_cobounded`: Ghoussoub's self-dual
   variational principle on real Hilbert spaces under ball-coercivity and cobounded coercivity.
 * `Optimization.exists_ghoussoub_selfDual_witness_l2`,
   `Optimization.not_ghoussoub_without_coercivity`: an infinite-dimensional nonlinear witness on
   `lp (fun _ : ℕ ↦ ℝ) 2` and a sharpness counterexample on `ℝ` without coercivity.
+
+## References
+
+* I. Bailleul, H. Eulry, T. Robert, *Variational methods for some singular stochastic elliptic
+  PDEs*, arXiv:2202.09628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,13 +133,13 @@ theorem kkm_stdSimplex {n : ℕ} [NeZero n] {C : Fin n → Set (Fin n → ℝ)}
     simp only [fVal, ← Finset.sum_div]
     exact div_self (hsum_pos x hxS).ne'
   let f : C(S, S) :=
-    { toFun := fun x ↦ ⟨fVal x.1, hf_mem x.1 x.2⟩
+    { toFun := fun x ↦ ⟨fVal x.val, hf_mem x.val x.property⟩
       continuous_toFun := by
         refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
-        exact ((Metric.continuous_infDist_pt (C i)).comp continuous_subtype_val).div
+        exact ((Metric.continuous_infDist_pt (C i)).comp continuous_subtypeVal).div
           (continuous_finsetSum _ fun j _ ↦
-            (Metric.continuous_infDist_pt (C j)).comp continuous_subtype_val)
-          fun x ↦ (hsum_pos x.1 x.2).ne' }
+            (Metric.continuous_infDist_pt (C j)).comp continuous_subtypeVal)
+          fun x ↦ (hsum_pos x.val x.property).ne' }
   obtain ⟨⟨xStar, hxStarS⟩, hfix⟩ :=
     TauCeti.schauderFixedPoint_compactConvex hS_comp hS_conv hS_ne f
   obtain ⟨i₀, hi₀_pos, hi₀_mem⟩ := Set.mem_iUnion₂.mp (hcov xStar hxStarS)
@@ -162,7 +170,7 @@ theorem kkm_stdSimplex_of_convexHull {n : ℕ} [NeZero n] {C : Fin n → Set (Fi
   have hI_ne : I.Nonempty := Finset.nonempty_of_sum_ne_zero (hI_sum.trans_ne one_ne_zero)
   have hx_face : x ∈ convexHull ℝ ((fun i : Fin n ↦ Pi.single i (1 : ℝ)) '' (I : Set (Fin n))) := by
     rw [TauCeti.mem_convexHull_pi_single_iff]
-    refine ⟨hx0, hx1, fun i hi ↦ ?_⟩
+    refine ⟨hxS, fun i hi ↦ ?_⟩
     exact le_antisymm (not_lt.mp (by simpa [I] using hi)) (hx0 i)
   obtain ⟨i, hiI, hxi⟩ := Set.mem_iUnion₂.mp (hface I hI_ne hx_face)
   exact Set.mem_iUnion₂.mpr ⟨i, (Finset.mem_filter.mp hiI).2, hxi⟩
@@ -191,11 +199,11 @@ theorem kyFan_minimax_inequality {K : Set E} (hK_ne : K.Nonempty) (hK_conv : Con
     ∃ u₀ ∈ K, ∀ v ∈ K, M u₀ v ≤ 0 := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK_comp
   have : Nonempty K := hK_ne.to_subtype
-  let F : K → Set K := fun v ↦ {u : K | M u.1 v.1 ≤ 0}
+  let F : K → Set K := fun v ↦ {u : K | M u.val v.val ≤ 0}
   have hF_closed : ∀ v : K, IsClosed (F v) := fun v ↦ by
-    have heq : F v = (K.domRestrict (fun u ↦ M u v.1)) ⁻¹' Set.Iic (0 : ℝ) := rfl
+    have heq : F v = (K.domRestrict (fun u ↦ M u v.val)) ⁻¹' Set.Iic (0 : ℝ) := rfl
     rw [heq]
-    exact (lowerSemicontinuous_restrict_iff.mpr (hlsc v.1 v.2)).isClosed_preimage 0
+    exact (lowerSemicontinuous_restrict_iff.mpr (hlsc v.val v.property)).isClosed_preimage 0
   have hF_fip : ∀ t : Finset K, (⋂ v ∈ t, F v).Nonempty := fun t ↦ by
     rcases t.eq_empty_or_nonempty with rfl | ht_ne
     · rcases hK_ne with ⟨u₀, hu₀⟩
@@ -205,8 +213,8 @@ theorem kyFan_minimax_inequality {K : Set E} (hK_ne : K.Nonempty) (hK_conv : Con
       have hn_pos : 0 < n := Finset.card_pos.mpr ht_ne
       have : NeZero n := ⟨hn_pos.ne'⟩
       let e : Fin n ≃ t := (Fintype.equivFinOfCardEq (Fintype.card_coe t)).symm
-      let v : Fin n → E := fun i ↦ (e i).1.1
-      have hvK : ∀ i : Fin n, v i ∈ K := fun i ↦ (e i).1.2
+      let v : Fin n → E := fun i ↦ (e i).val.val
+      have hvK : ∀ i : Fin n, v i ∈ K := fun i ↦ (e i).val.property
       let φ : (Fin n → ℝ) → E := fun w ↦ ∑ i, w i • v i
       have hφ_cont : Continuous φ :=
         continuous_finsetSum _ fun i _ ↦ (continuous_apply i).smul continuous_const
@@ -217,20 +225,20 @@ theorem kyFan_minimax_inequality {K : Set E} (hK_ne : K.Nonempty) (hK_conv : Con
       have hφ_maps : ∀ w ∈ S, φ w ∈ K := fun w hw ↦ by
         obtain ⟨hw0, hw1⟩ := Convexity.StdSimplex.mem_range_toFun_comp_weights_iff.mp hw
         exact hK_conv.sum_mem (fun i _ ↦ hw0 i) hw1 (fun i _ ↦ hvK i)
-      let φK : S → K := fun w ↦ ⟨φ w.1, hφ_maps w.1 w.2⟩
+      let φK : S → K := fun w ↦ ⟨φ w.val, hφ_maps w.val w.property⟩
       have hφK_cont : Continuous φK :=
-        (hφ_cont.comp continuous_subtype_val).subtype_mk _
+        (hφ_cont.comp continuous_subtypeVal).subtype_mk _
       let C : Fin n → Set (Fin n → ℝ) := fun i ↦ {w ∈ S | M (φ w) (v i) ≤ 0}
       have hC_closed : ∀ i : Fin n, IsClosed (C i) := fun i ↦ by
-        have hC_eq : C i = ((↑) : S → Fin n → ℝ) '' (φK ⁻¹' F (e i).1) := by
+        have hC_eq : C i = ((↑) : S → Fin n → ℝ) '' (φK ⁻¹' F (e i).val) := by
           ext w
           simp only [C, F, φK, v, Set.mem_image, Set.mem_preimage, Set.mem_ofPred_eq,
             Subtype.exists, exists_and_right, exists_eq_right]
           tauto
         rw [hC_eq]
         have : CompactSpace S := isCompact_iff_compactSpace.mp hS_comp
-        exact (((hF_closed (e i).1).preimage hφK_cont).isCompact.image
-          continuous_subtype_val).isClosed
+        exact (((hF_closed (e i).val).preimage hφK_cont).isCompact.image
+          continuous_subtypeVal).isClosed
       have hC_cov : ∀ w ∈ S, w ∈ ⋃ i ∈ {i : Fin n | 0 < w i}, C i := fun w hw ↦ by
         obtain ⟨hw0, hw1⟩ := Convexity.StdSimplex.mem_range_toFun_comp_weights_iff.mp hw
         let I : Finset (Fin n) := Finset.univ.filter fun i ↦ 0 < w i
@@ -259,7 +267,7 @@ theorem kyFan_minimax_inequality {K : Set E} (hK_ne : K.Nonempty) (hK_conv : Con
       refine ⟨φK ⟨wStar, hwStarS⟩, Set.mem_iInter₂.mpr fun x hxt ↦ ?_⟩
       let i : Fin n := e.symm ⟨x, hxt⟩
       have hwi : wStar ∈ C i := Set.mem_iInter.mp hwStar_inter i
-      have hvi : v i = x.1 := by simp [v, i]
+      have hvi : v i = x.val := by simp [v, i]
       simpa [F, φK, hvi] using hwi.2
   obtain ⟨⟨u₀, hu₀K⟩, hu₀_inter⟩ := CompactSpace.iInter_nonempty hF_closed hF_fip
   exact ⟨u₀, hu₀K, fun v hv ↦ Set.mem_iInter.mp hu₀_inter ⟨v, hv⟩⟩
@@ -290,27 +298,7 @@ theorem isCompact_toWeakSpace_closedBall_hilbert {H : Type*} [NormedAddCommGroup
 
 end HilbertWeakCompact
 
-/-! ### Dual evaluation pairing, weak regularity on balls, and Ghoussoub's functional -/
-
-section DualEvalBilin
-
-/-- The canonical evaluation bilinear pairing `u ↦ p ↦ p u` between a real normed space `H` and
-its strong dual `StrongDual ℝ H`. -/
-def dualEvalBilin (H : Type*) [NormedAddCommGroup H] [NormedSpace ℝ H] :
-    H →ₗ[ℝ] StrongDual ℝ H →ₗ[ℝ] ℝ :=
-  (topDualPairing ℝ H).flip
-
-/-- Definitional equality for `Optimization.dualEvalBilin`. -/
-theorem dualEvalBilin_def (H : Type*) [NormedAddCommGroup H] [NormedSpace ℝ H] :
-    dualEvalBilin H = (topDualPairing ℝ H).flip := by rfl
-
-/-- Evaluation formula for `Optimization.dualEvalBilin`. -/
-@[simp, grind =]
-theorem dualEvalBilin_apply {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
-    (u : H) (p : StrongDual ℝ H) :
-    dualEvalBilin H u p = p u := by rfl
-
-end DualEvalBilin
+/-! ### Weak regularity on balls and Ghoussoub's functional -/
 
 section WeakRegularity
 
@@ -384,22 +372,23 @@ theorem IsWeaklyRegularOnBalls.of_seq_separable {H : Type*} [NormedAddCommGroup 
   refine ⟨fun v ↦ ?_, ?_⟩
   · rw [continuousOn_iff_continuous_domRestrict]
     refine SeqContinuous.continuous fun x a hx ↦ ?_
-    have hweak : Tendsto (fun n ↦ toWeakSpace ℝ H ((toWeakSpace ℝ H).symm (x n).1)) atTop
-        (𝓝 (toWeakSpace ℝ H ((toWeakSpace ℝ H).symm a.1))) := by
+    have hweak : Tendsto (fun n ↦ toWeakSpace ℝ H ((toWeakSpace ℝ H).symm (x n).val)) atTop
+        (𝓝 (toWeakSpace ℝ H ((toWeakSpace ℝ H).symm a.val))) := by
       simp only [LinearEquiv.apply_symm_apply]
-      exact (continuous_subtype_val.tendsto a).comp hx
-    exact hseq_cont (fun n ↦ (toWeakSpace ℝ H).symm (x n).1) ((toWeakSpace ℝ H).symm a.1) hweak v
+      exact (continuous_subtypeVal.tendsto a).comp hx
+    exact hseq_cont (fun n ↦ (toWeakSpace ℝ H).symm (x n).val)
+      ((toWeakSpace ℝ H).symm a.val) hweak v
   · rw [← lowerSemicontinuous_restrict_iff, lowerSemicontinuous_iff_isClosed_preimage]
     intro c
     refine IsSeqClosed.isClosed fun x a hx hxa ↦ ?_
-    have hweak : Tendsto (fun n ↦ toWeakSpace ℝ H ((toWeakSpace ℝ H).symm (x n).1)) atTop
-        (𝓝 (toWeakSpace ℝ H ((toWeakSpace ℝ H).symm a.1))) := by
+    have hweak : Tendsto (fun n ↦ toWeakSpace ℝ H ((toWeakSpace ℝ H).symm (x n).val)) atTop
+        (𝓝 (toWeakSpace ℝ H ((toWeakSpace ℝ H).symm a.val))) := by
       simp only [LinearEquiv.apply_symm_apply]
-      exact (continuous_subtype_val.tendsto a).comp hxa
+      exact (continuous_subtypeVal.tendsto a).comp hxa
     have hle_liminf :=
-      hseq_lsc (fun n ↦ (toWeakSpace ℝ H).symm (x n).1) ((toWeakSpace ℝ H).symm a.1) hweak
-    have hliminf_le : liminf (fun n ↦ (Λ ((toWeakSpace ℝ H).symm (x n).1)
-        ((toWeakSpace ℝ H).symm (x n).1) : EReal)) atTop ≤ (c : EReal) :=
+      hseq_lsc (fun n ↦ (toWeakSpace ℝ H).symm (x n).val) ((toWeakSpace ℝ H).symm a.val) hweak
+    have hliminf_le : liminf (fun n ↦ (Λ ((toWeakSpace ℝ H).symm (x n).val)
+        ((toWeakSpace ℝ H).symm (x n).val) : EReal)) atTop ≤ (c : EReal) :=
       liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦ EReal.coe_le_coe_iff.mpr (hx n))
     exact EReal.coe_le_coe_iff.mp (hle_liminf.trans hliminf_le)
 
@@ -437,19 +426,27 @@ theorem ghoussoubFunctional_def (φ : H → ℝ) (Λ : H → StrongDual ℝ H) (
 theorem ghoussoubFunctional_eq_add_fenchelConjugate (φ : H → ℝ) (Λ : H → StrongDual ℝ H) (u : H) :
     ghoussoubFunctional φ Λ u =
       (φ u : EReal) +
-        TauCeti.fenchelConjugate (dualEvalBilin H) (fun v ↦ (φ v : EReal)) (-Λ u) +
+        TauCeti.fenchelConjugate (topDualPairing ℝ H).flip (fun v ↦ (φ v : EReal)) (-Λ u) +
         (Λ u u : EReal) := by
   have hterm : ∀ v : H, (ghoussoubKernel φ Λ u v : EReal) =
-      ((dualEvalBilin H v (-Λ u) : EReal) - (φ v : EReal)) - (-(φ u + Λ u u) : ℝ) := fun v ↦ by
-    simp only [ghoussoubKernel, dualEvalBilin_apply, neg_apply, map_sub]
+      (((topDualPairing ℝ H).flip v (-Λ u) : EReal) - (φ v : EReal)) -
+        (-(φ u + Λ u u) : ℝ) := fun v ↦ by
+    simp only [ghoussoubKernel, LinearMap.flip_apply, topDualPairing_apply, neg_apply, map_sub]
     norm_cast
     ring
   have hsup : (⨆ v : H, (ghoussoubKernel φ Λ u v : EReal)) =
-      (⨆ v : H, ((dualEvalBilin H v (-Λ u) : EReal) - (φ v : EReal))) -
+      (⨆ v : H, (((topDualPairing ℝ H).flip v (-Λ u) : EReal) - (φ v : EReal))) -
         ((-(φ u + Λ u u) : ℝ) : EReal) := by
     simp_rw [hterm]
-    exact EReal.iSup_sub_coe (fun v ↦ (dualEvalBilin H v (-Λ u) : EReal) - (φ v : EReal))
-      (-(φ u + Λ u u))
+    refine le_antisymm (iSup_le fun v ↦ EReal.sub_le_sub
+      (le_iSup (fun w : H ↦ ((topDualPairing ℝ H).flip w (-Λ u) : EReal) - (φ w : EReal)) v)
+      le_rfl) ?_
+    rw [EReal.sub_le_iff_le_add (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _))]
+    refine iSup_le fun v ↦ ?_
+    rw [← EReal.sub_le_iff_le_add (Or.inl (EReal.coe_ne_bot _)) (Or.inl (EReal.coe_ne_top _))]
+    exact le_iSup (fun w : H ↦
+      (((topDualPairing ℝ H).flip w (-Λ u) : EReal) - (φ w : EReal)) -
+        ((-(φ u + Λ u u) : ℝ) : EReal)) v
   rw [ghoussoubFunctional_def, hsup, ← TauCeti.fenchelConjugate_apply, sub_eq_add_neg,
     ← EReal.coe_neg, neg_neg, EReal.coe_add]
   ac_rfl
@@ -465,7 +462,7 @@ theorem ghoussoubFunctional_nonneg (φ : H → ℝ) (Λ : H → StrongDual ℝ H
 `ghoussoubFunctional φ Λ u = 0` if and only if `-Λ u ∈ ∂φ(u)`. -/
 theorem ghoussoubFunctional_eq_zero_iff (φ : H → ℝ) (Λ : H → StrongDual ℝ H) (u : H) :
     ghoussoubFunctional φ Λ u = 0 ↔
-      -Λ u ∈ TauCeti.subdifferential (dualEvalBilin H) (fun v ↦ (φ v : EReal)) u := by
+      -Λ u ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip (fun v ↦ (φ v : EReal)) u := by
   rw [TauCeti.mem_subdifferential_coe_iff]
   constructor
   · intro h v
@@ -474,14 +471,14 @@ theorem ghoussoubFunctional_eq_zero_iff (φ : H → ℝ) (Λ : H → StrongDual 
       exact le_iSup (fun w ↦ (ghoussoubKernel φ Λ u w : EReal)) v
     have hreal : ghoussoubKernel φ Λ u v ≤ 0 := EReal.coe_le_coe_iff.mp hle
     simp only [ghoussoubKernel, map_sub] at hreal
-    rw [dualEvalBilin_apply, neg_apply, map_sub]
+    rw [LinearMap.flip_apply, topDualPairing_apply, neg_apply, map_sub]
     linarith
   · intro h
     refine le_antisymm ?_ (ghoussoubFunctional_nonneg φ Λ u)
     rw [ghoussoubFunctional_def]
     refine iSup_le fun v ↦ ?_
     have hv := h v
-    rw [dualEvalBilin_apply, neg_apply, map_sub] at hv
+    rw [LinearMap.flip_apply, topDualPairing_apply, neg_apply, map_sub] at hv
     have hreal : ghoussoubKernel φ Λ u v ≤ 0 := by
       simp only [ghoussoubKernel, map_sub]
       linarith
@@ -504,7 +501,7 @@ theorem ghoussoub_selfDual_minimization {φ : H → ℝ} (hφ_conv : ConvexOn �
     (hφ_lsc : LowerSemicontinuous φ) {Λ : H → StrongDual ℝ H} (hΛ : IsWeaklyRegularOnBalls Λ)
     (hcoerc : ∃ R₀ > 0, ∀ u : H, R₀ ≤ ‖u‖ → φ 0 < φ u + Λ u u) :
     ∃ u₀ : H, ghoussoubFunctional φ Λ u₀ = 0 ∧
-      -Λ u₀ ∈ TauCeti.subdifferential (dualEvalBilin H) (fun v ↦ (φ v : EReal)) u₀ := by
+      -Λ u₀ ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip (fun v ↦ (φ v : EReal)) u₀ := by
   obtain ⟨R₀, hR₀_pos, hR₀⟩ := hcoerc
   set R : ℝ := R₀ + 1
   have hR_pos : 0 < R := by linarith
@@ -616,7 +613,7 @@ theorem ghoussoub_selfDual_minimization_of_tendsto_cobounded {φ : H → ℝ}
     {Λ : H → StrongDual ℝ H} (hΛ : IsWeaklyRegularOnBalls Λ)
     (hcoerc : Tendsto (fun u : H ↦ φ u + Λ u u) (Bornology.cobounded H) atTop) :
     ∃ u₀ : H, ghoussoubFunctional φ Λ u₀ = 0 ∧
-      -Λ u₀ ∈ TauCeti.subdifferential (dualEvalBilin H) (fun v ↦ (φ v : EReal)) u₀ := by
+      -Λ u₀ ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip (fun v ↦ (φ v : EReal)) u₀ := by
   have hev : ∀ᶠ u : H in Bornology.cobounded H, φ 0 + 1 ≤ φ u + Λ u u :=
     hcoerc.eventually (Filter.eventually_ge_atTop (φ 0 + 1))
   rw [(Metric.hasBasis_cobounded_compl_closedBall (0 : H)).eventually_iff] at hev
@@ -645,7 +642,7 @@ theorem exists_ghoussoub_selfDual_witness_l2 :
       ConvexOn ℝ Set.univ φ ∧ LowerSemicontinuous φ ∧ IsWeaklyRegularOnBalls Λ ∧
       (∃ R₀ > 0, ∀ u : H, R₀ ≤ ‖u‖ → φ 0 < φ u + Λ u u) ∧
       ∃ u₀ : H, ghoussoubFunctional φ Λ u₀ = 0 ∧
-        -Λ u₀ ∈ TauCeti.subdifferential (dualEvalBilin H) (fun v ↦ (φ v : EReal)) u₀ := by
+        -Λ u₀ ∈ TauCeti.subdifferential (topDualPairing ℝ H).flip (fun v ↦ (φ v : EReal)) u₀ := by
   intro H
   let e₀ : StrongDual ℝ H := lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 0
   let e₁ : StrongDual ℝ H := lp.evalCLM ℝ (fun _ : ℕ ↦ ℝ) 2 1
@@ -669,10 +666,12 @@ theorem exists_ghoussoub_selfDual_witness_l2 :
     linarith
   have hφ_lsc : LowerSemicontinuous φ :=
     ((continuous_norm.pow 2).div_const 2).lowerSemicontinuous
-  have he₀_cont : Continuous (fun x : WeakSpace ℝ H ↦ e₀ ((toWeakSpace ℝ H).symm x)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ H).flip e₀
-  have he₁_cont : Continuous (fun x : WeakSpace ℝ H ↦ e₁ ((toWeakSpace ℝ H).symm x)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ H).flip e₁
+  have he₀_cont : Continuous (fun x : WeakSpace ℝ H ↦ e₀ ((toWeakSpace ℝ H).symm x)) := by
+    simpa only [← WeakSpace.pairing_apply_apply] using
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ H) e₀
+  have he₁_cont : Continuous (fun x : WeakSpace ℝ H ↦ e₁ ((toWeakSpace ℝ H).symm x)) := by
+    simpa only [← WeakSpace.pairing_apply_apply] using
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ H) e₁
   have hΛ_reg : IsWeaklyRegularOnBalls Λ := by
     refine IsWeaklyRegularOnBalls.of_weak (fun v ↦ ?_) ?_
     · have hfun : (fun x : WeakSpace ℝ H ↦ Λ ((toWeakSpace ℝ H).symm x) v) =
@@ -710,20 +709,21 @@ theorem not_ghoussoub_without_coercivity :
     ∃ (φ : ℝ → ℝ) (Λ : ℝ → StrongDual ℝ ℝ),
       ConvexOn ℝ Set.univ φ ∧ LowerSemicontinuous φ ∧ IsWeaklyRegularOnBalls Λ ∧
       ∀ u₀ : ℝ, ghoussoubFunctional φ Λ u₀ ≠ 0 ∧
-        -Λ u₀ ∉ TauCeti.subdifferential (dualEvalBilin ℝ) (fun v ↦ (φ v : EReal)) u₀ := by
+        -Λ u₀ ∉ TauCeti.subdifferential (topDualPairing ℝ ℝ).flip (fun v ↦ (φ v : EReal)) u₀ := by
   let φ : ℝ → ℝ := fun _ ↦ 0
   let Λ : ℝ → StrongDual ℝ ℝ := fun u ↦ (-1 - u ^ 2) • ContinuousLinearMap.id ℝ ℝ
   have hφ_conv : ConvexOn ℝ Set.univ φ := convexOn_const 0 convex_univ
   have hφ_lsc : LowerSemicontinuous φ := lowerSemicontinuous_const
   have hid_cont : Continuous (fun x : WeakSpace ℝ ℝ ↦
-      (ContinuousLinearMap.id ℝ ℝ) ((toWeakSpace ℝ ℝ).symm x)) :=
-    WeakBilin.eval_continuous (topDualPairing ℝ ℝ).flip (ContinuousLinearMap.id ℝ ℝ)
+      (ContinuousLinearMap.id ℝ ℝ) ((toWeakSpace ℝ ℝ).symm x)) := by
+    simpa only [← WeakSpace.pairing_apply_apply] using
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ ℝ) (ContinuousLinearMap.id ℝ ℝ)
   have hΛ_reg : IsWeaklyRegularOnBalls Λ := by
     refine IsWeaklyRegularOnBalls.of_weak (fun v ↦ ?_) ?_
     · have hfun : (fun x : WeakSpace ℝ ℝ ↦ Λ ((toWeakSpace ℝ ℝ).symm x) v) =
           fun x ↦ (-1 - ((ContinuousLinearMap.id ℝ ℝ) ((toWeakSpace ℝ ℝ).symm x)) ^ 2) * v := by
         ext x
-        simp [Λ]
+        simp only [Λ, smul_apply, smul_eq_mul, ContinuousLinearMap.id_apply]
       rw [hfun]
       exact (continuous_const.sub (hid_cont.pow 2)).mul continuous_const
     · have hdiag : (fun x : WeakSpace ℝ ℝ ↦
@@ -731,15 +731,16 @@ theorem not_ghoussoub_without_coercivity :
           fun x ↦ (-1 - ((ContinuousLinearMap.id ℝ ℝ) ((toWeakSpace ℝ ℝ).symm x)) ^ 2) *
             (ContinuousLinearMap.id ℝ ℝ) ((toWeakSpace ℝ ℝ).symm x) := by
         ext x
-        simp [Λ]
+        simp only [Λ, smul_apply, smul_eq_mul, ContinuousLinearMap.id_apply]
       rw [hdiag]
       exact ((continuous_const.sub (hid_cont.pow 2)).mul hid_cont).lowerSemicontinuous
   refine ⟨φ, Λ, hφ_conv, hφ_lsc, hΛ_reg, fun u₀ ↦ ?_⟩
-  have hnot_sub : -Λ u₀ ∉ TauCeti.subdifferential (dualEvalBilin ℝ) (fun v ↦ (φ v : EReal)) u₀ := by
+  have hnot_sub :
+      -Λ u₀ ∉ TauCeti.subdifferential (topDualPairing ℝ ℝ).flip (fun v ↦ (φ v : EReal)) u₀ := by
     rw [TauCeti.mem_subdifferential_coe_iff]
     intro h
     have h1 := h (u₀ + 1)
-    rw [dualEvalBilin_apply] at h1
+    rw [LinearMap.flip_apply, topDualPairing_apply] at h1
     simp only [φ, Λ, neg_apply, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul] at h1
     nlinarith [sq_nonneg u₀]
   exact ⟨fun h0 ↦ hnot_sub ((ghoussoubFunctional_eq_zero_iff φ Λ u₀).mp h0), hnot_sub⟩

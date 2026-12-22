@@ -3,6 +3,8 @@ module
 public import PaperLib.Analysis.Asymptotics.EulerMaclaurin
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.PSeriesComplex
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.NumberTheory.Harmonic.ZetaAsymp
@@ -49,6 +51,8 @@ Functional Equation of `riemannZeta` in the critical strip `0 < s.re < 1`:
   Zeta-Function, with Applications to the Divisor-Problems of Dirichlet and Piltz*, Proceedings
   of the London Mathematical Society **s2-21** (1923), 39–74, `doi:10.1112/plms/s2-21.1.39`.
 * Harold M. Edwards, *Riemann's Zeta Function*, Academic Press, 1974.
+* Jan Moser, *On statistical arc length of the Riemann $Z(t)$-curve*, arXiv:1506.02395 (2015)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -944,9 +948,9 @@ theorem riemannZeta_sub_sum_Icc_eq_eulerMaclaurin_two
       rw [riemannZeta_eq_inv_sub_mul hz1]; field_simp [sub_ne_zero.mpr hz1]
     have hmul := congrArg (fun w : ℂ ↦ (z - 1) * w) h_em
     dsimp only [L, R]; rw [h_zeta1, ← mul_sub, hmul]; field_simp [sub_ne_zero.mpr hz1]
-  have hLR := (hL_diff.analyticOnNhd hU_open).eqOn_of_preconnected_of_eventuallyEq
-    (hR_diff.analyticOnNhd hU_open) (convex_halfSpace_re_gt 0).isPreconnected
-    (by simp [U] : (2 : ℂ) ∈ U) hev hs0
+  have hLR := AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq
+    (hL_diff.analyticOnNhd hU_open) (hR_diff.analyticOnNhd hU_open)
+    (convex_halfSpace_re_gt 0).isPreconnected (by simp [U] : (2 : ℂ) ∈ U) hev hs0
   have hs_sub : s - 1 ≠ 0 := sub_ne_zero.mpr hs1
   have h_zeta1 : riemannZeta₁ s = (s - 1) * riemannZeta s := by
     rw [riemannZeta_eq_inv_sub_mul hs1]; field_simp [hs_sub]
@@ -1191,8 +1195,9 @@ theorem integral_cpow_neg_sub_one_mul_sin_Ioi
     refine htend.frequently (Filter.Eventually.of_forall fun n ↦ ?_).frequently
     have h13 : (1 / ((n : ℝ) + 3) : ℝ) ≤ 1 / 3 := by gcongr; linarith
     exact integral_cpow_neg_sub_one_mul_sin_Ioi_ofReal (by positivity) (by linarith) ha
-  exact (hL_diff.analyticOnNhd hS_open).eqOn_of_preconnected_of_frequently_eq
-    (hR_diff.analyticOnNhd hS_open) hS_conn (by norm_num [S]) hfreq ⟨hs0, hs1⟩
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_frequently_eq
+    (hL_diff.analyticOnNhd hS_open) (hR_diff.analyticOnNhd hS_open)
+    hS_conn (by norm_num [S]) hfreq ⟨hs0, hs1⟩
 
 private lemma hasSum_periodicBernoulli_two (u : ℝ) :
     HasSum (fun k : ℕ ↦

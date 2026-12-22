@@ -81,7 +81,7 @@ private lemma l2_opNorm_coe_unitary_le_one [DecidableEq m] (U : unitaryGroup m �
     ‖(U : Matrix m m ℝ)‖ ≤ 1 := by
   have hsq : ‖(U : Matrix m m ℝ)‖ * ‖(U : Matrix m m ℝ)‖ ≤ 1 := by
     rw [← l2_opNorm_conjTranspose_mul_self (U : Matrix m m ℝ),
-      show (U : Matrix m m ℝ)ᴴ * (U : Matrix m m ℝ) = 1 from U.2.1]
+      show (U : Matrix m m ℝ)ᴴ * (U : Matrix m m ℝ) = 1 from U.property.1]
     rcases isEmpty_or_nonempty m with hm | hm
     · rw [Subsingleton.elim (1 : Matrix m m ℝ) 0, norm_zero]
       exact zero_le_one
@@ -107,7 +107,7 @@ private lemma l2_opNorm_conjStarAlgAut_unitary [DecidableEq m] (U : unitaryGroup
   refine le_antisymm (hle U D) ?_
   have hinv : Unitary.conjStarAlgAut ℝ (Matrix m m ℝ) (star U)
       (Unitary.conjStarAlgAut ℝ (Matrix m m ℝ) U D) = D := by
-    have hstar : star U * U = 1 := Subtype.ext U.2.1
+    have hstar : star U * U = 1 := Subtype.ext U.property.1
     rw [← Unitary.conjStarAlgAut_mul_apply, hstar, map_one]
     rfl
   simpa only [hinv] using hle (star U) (Unitary.conjStarAlgAut ℝ (Matrix m m ℝ) U D)
@@ -134,7 +134,7 @@ theorem IsHermitian.sum_sq_eigenvalues_eq_trace_sq [DecidableEq m] {B : Matrix m
     simp only [sq]
   rw [hsq, Unitary.conjStarAlgAut_apply, _root_.Matrix.trace_mul_cycle,
     show star (hB.eigenvectorUnitary : Matrix m m ℝ) * (hB.eigenvectorUnitary : Matrix m m ℝ) = 1
-      from hB.eigenvectorUnitary.2.1,
+      from hB.eigenvectorUnitary.property.1,
     one_mul, trace_diagonal]
 
 /-- Sum of eigenvalues of $A A^{\mathsf{T}}$ equals $\mathrm{tr}(A^{\mathsf{T}} A)$. -/

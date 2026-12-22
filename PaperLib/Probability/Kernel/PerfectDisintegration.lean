@@ -68,6 +68,8 @@ Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 - T. Fritz, *A synthetic approach to Markov kernels, conditional independence and theorems on
   sufficient statistics*, Adv. Math. 370 (2020), 107239,
   `doi:10.1016/j.aim.2020.107239`.
+* Jared Culbertson, Kirk Sturtz, *Bayesian machine learning via category theory*,
+  arXiv:1312.1445 (2013) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -240,15 +242,16 @@ theorem measurable_section_of_marczewskiReal {X : Type*} [MeasurableSpace X]
   intro A hA
   obtain ⟨B, hB, hAB⟩ := (measurableSet_iff_exists_preimage_marczewskiReal X).mp hA
   rw [preimage_section_of_marczewskiReal hs hAB]
-  exact measurable_subtype_coe hB
+  exact measurable_subtypeVal hB
 
 /-- Every subset `E ⊆ Set.range (marczewskiReal X)` admits a measurable right-inverse section
 `s : E → X` satisfying `marczewskiReal X (s r) = r`. -/
 theorem exists_measurable_section_of_subset_range_marczewskiReal {X : Type*} [MeasurableSpace X]
     [CountablyGenerated X] {E : Set ℝ} (hE : E ⊆ Set.range (marczewskiReal X)) :
     ∃ s : E → X, Measurable s ∧ ∀ r : E, marczewskiReal X (s r) = (r : ℝ) := by
-  let s : E → X := fun r ↦ Classical.choose (hE r.2)
-  have hs : ∀ r : E, marczewskiReal X (s r) = (r : ℝ) := fun r ↦ Classical.choose_spec (hE r.2)
+  let s : E → X := fun r ↦ Classical.choose (hE r.property)
+  have hs : ∀ r : E, marczewskiReal X (s r) = (r : ℝ) :=
+    fun r ↦ Classical.choose_spec (hE r.property)
   exact ⟨s, measurable_section_of_marczewskiReal hs, hs⟩
 
 end MarczewskiReal
@@ -347,12 +350,12 @@ theorem exists_condKernel_of_isPerfectMeasure {X Y : Type*}
   have hψ : Measurable ψ := measurable_snd.prodMk hφ_fst
   let ι : Y × B → Y × ℝ := Prod.map id ((↑) : B → ℝ)
   have hι : MeasurableEmbedding ι :=
-    MeasurableEmbedding.id.prodMap (MeasurableEmbedding.subtype_coe hB)
+    MeasurableEmbedding.id.prodMap (MeasurableEmbedding.subtypeVal hB)
   let J_B : Measure (Y × B) := (J.map ψ).comap ι
   have hJB_rect : ∀ (D : Set Y) (C : Set ℝ), MeasurableSet D → MeasurableSet C →
       J_B (D ×ˢ (((↑) : B → ℝ) ⁻¹' C)) = J ((φ ⁻¹' C) ×ˢ D) := fun D C hD hC ↦ by
     have hrect_meas : MeasurableSet (D ×ˢ (((↑) : B → ℝ) ⁻¹' C)) :=
-      hD.prod (measurable_subtype_coe hC)
+      hD.prod (measurable_subtypeVal hC)
     rw [Measure.comap_apply ι hι.injective (fun _ hs ↦ hι.measurableSet_image.mpr hs) (J.map ψ)
       hrect_meas]
     have himg : ι '' (D ×ˢ (((↑) : B → ℝ) ⁻¹' C)) = D ×ˢ (C ∩ B) := by
@@ -403,7 +406,7 @@ theorem exists_condKernel_of_isPerfectMeasure {X Y : Type*}
         refine setLIntegral_congr_fun hD fun y _ ↦ ?_
         rw [Kernel.map_apply' _ hs_meas _ hA, hs_pre]
       _ = (J_B.fst ⊗ₘ J_B.condKernel) (D ×ˢ (((↑) : B → ℝ) ⁻¹' C)) :=
-        (Measure.compProd_apply_prod hD (measurable_subtype_coe hC)).symm
+        (Measure.compProd_apply_prod hD (measurable_subtypeVal hC)).symm
       _ = J_B (D ×ˢ (((↑) : B → ℝ) ⁻¹' C)) := by rw [J_B.disintegrate J_B.condKernel]
       _ = J ((φ ⁻¹' C) ×ˢ D) := hJB_rect D C hD hC
       _ = J (A ×ˢ D) := by rw [hCA]

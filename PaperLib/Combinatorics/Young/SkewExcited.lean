@@ -61,6 +61,8 @@ standard Young tableaux and Naruse's hook-length formula, proved under standard 
   doi:10.1017/cbo9780511609589.
 * W. Fulton, *Young Tableaux*, Cambridge Univ. Press, Cambridge (1996),
   doi:10.1017/cbo9780511626241.
+* Dylan Heuer, Sara Solhjem, Jessica Striker, *On nu Faces of Partial Alternating Sign Matrix
+  Polytopes*, arXiv:2403.02204 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,7 +110,7 @@ namespace SkewSYT
         e.IsLinearExtension} where
   toFun T := ⟨T.toEquiv.symm, Equiv.isLinearExtension_iff_strictMono_symm.mpr (by
     simpa only [Equiv.symm_symm] using T.strictMono)⟩
-  invFun e := ⟨e.1.symm, Equiv.isLinearExtension_iff_strictMono_symm.mp e.2⟩
+  invFun e := ⟨e.val.symm, Equiv.isLinearExtension_iff_strictMono_symm.mp e.property⟩
   left_inv T := by
     ext c
     rfl
@@ -120,7 +122,7 @@ namespace SkewSYT
 /-- The underlying bijection of `equivLinearExtension inner outer T` is `T.toEquiv.symm`. -/
 @[simp, grind =]
 lemma equivLinearExtension_apply_coe {inner outer : YoungDiagram} (T : SkewSYT inner outer) :
-    (equivLinearExtension inner outer T).1 = T.toEquiv.symm :=
+    (equivLinearExtension inner outer T).val = T.toEquiv.symm :=
   rfl
 
 /-- The underlying bijection of `(equivLinearExtension inner outer).symm e` is `e.1.symm`. -/
@@ -128,7 +130,7 @@ lemma equivLinearExtension_apply_coe {inner outer : YoungDiagram} (T : SkewSYT i
 lemma equivLinearExtension_symm_apply_toEquiv {inner outer : YoungDiagram}
     (e : {e : Fin (Fintype.card (SkewCell inner outer)) ≃ SkewCell inner outer //
       e.IsLinearExtension}) :
-    ((equivLinearExtension inner outer).symm e).toEquiv = e.1.symm :=
+    ((equivLinearExtension inner outer).symm e).toEquiv = e.val.symm :=
   rfl
 
 /-- `SkewSYT inner outer` is finite. -/
@@ -154,49 +156,51 @@ theorem card_skewSYT_eq_linearExtensionCount (inner outer : YoungDiagram) :
 /-- The empty skew shape `outer / outer` has exactly one linear extension. -/
 theorem linearExtensionCount_skewCell_self (outer : YoungDiagram) :
     Order.linearExtensionCount (SkewCell outer outer) = 1 := by
-  have : IsEmpty (SkewCell outer outer) := ⟨fun c ↦ by simpa using c.2⟩
+  have : IsEmpty (SkewCell outer outer) := ⟨fun c ↦ by simpa using c.property⟩
   exact Order.linearExtensionCount_of_isEmpty _
 
 /-- In `SkewCell inner outer`, a cell is maximal if and only if it is a corner of `outer`. -/
 private lemma isMax_skewCell_iff {inner outer : YoungDiagram} (c : SkewCell inner outer) :
-    IsMax c ↔ IsCorner outer c.1 := by
-  have hc_mem : c.1 ∈ outer := (Finset.mem_sdiff.mp c.2).1
-  have hc_not : c.1 ∉ inner := (Finset.mem_sdiff.mp c.2).2
+    IsMax c ↔ IsCorner outer c.val := by
+  have hc_mem : c.val ∈ outer := (Finset.mem_sdiff.mp c.property).1
+  have hc_not : c.val ∉ inner := (Finset.mem_sdiff.mp c.property).2
   constructor
   · intro hmax
     rw [isCorner_def]
     refine ⟨hc_mem, fun hright ↦ ?_, fun hbelow ↦ ?_⟩
-    · have hnot : (c.1.1, c.1.2 + 1) ∉ inner := fun hi ↦
+    · have hnot : (c.val.1, c.val.2 + 1) ∉ inner := fun hi ↦
         hc_not (inner.up_left_mem le_rfl (Nat.le_succ _) hi)
       let d : SkewCell inner outer :=
-        ⟨(c.1.1, c.1.2 + 1), Finset.mem_sdiff.mpr ⟨hright, hnot⟩⟩
+        ⟨(c.val.1, c.val.2 + 1), Finset.mem_sdiff.mpr ⟨hright, hnot⟩⟩
       have hdc : d ≤ c := hmax ⟨le_rfl, Nat.le_succ _⟩
-      have hle : c.1.2 + 1 ≤ c.1.2 := hdc.2
+      have hle : c.val.2 + 1 ≤ c.val.2 := hdc.2
       omega
-    · have hnot : (c.1.1 + 1, c.1.2) ∉ inner := fun hi ↦
+    · have hnot : (c.val.1 + 1, c.val.2) ∉ inner := fun hi ↦
         hc_not (inner.up_left_mem (Nat.le_succ _) le_rfl hi)
       let d : SkewCell inner outer :=
-        ⟨(c.1.1 + 1, c.1.2), Finset.mem_sdiff.mpr ⟨hbelow, hnot⟩⟩
+        ⟨(c.val.1 + 1, c.val.2), Finset.mem_sdiff.mpr ⟨hbelow, hnot⟩⟩
       have hdc : d ≤ c := hmax ⟨Nat.le_succ _, le_rfl⟩
-      have hle : c.1.1 + 1 ≤ c.1.1 := hdc.1
+      have hle : c.val.1 + 1 ≤ c.val.1 := hdc.1
       omega
   · intro hcor d hcd
-    exact (hcor.eq_of_le (Finset.mem_sdiff.mp d.2).1 hcd).le
+    exact (hcor.eq_of_le (Finset.mem_sdiff.mp d.property).1 hcd).le
 
 /-- Deleting a corner `c` of `outer` outside `inner` from `SkewCell inner outer` is order-isomorphic
 to `SkewCell inner (outer.erase c)`. -/
 private def skewCellNeOrderIso {inner outer : YoungDiagram} {c : SkewCell inner outer}
-    (hc : IsCorner outer c.1) :
-    {x : SkewCell inner outer // x ≠ c} ≃o SkewCell inner (outer.erase c.1) where
-  toFun x := ⟨x.1.1, by
+    (hc : IsCorner outer c.val) :
+    {x : SkewCell inner outer // x ≠ c} ≃o SkewCell inner (outer.erase c.val) where
+  toFun x := ⟨x.val.val, by
     rw [hc.cells_erase]
-    have hx := Finset.mem_sdiff.mp x.1.2
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨fun h ↦ x.2 (Subtype.ext h), hx.1⟩, hx.2⟩⟩
-  invFun y := ⟨⟨y.1, by
-    have hy := Finset.mem_sdiff.mp y.2
-    have hy1 : y.1 ∈ outer.cells.erase c.1 := hc.cells_erase ▸ hy.1
+    have hx := Finset.mem_sdiff.mp x.val.property
+    exact Finset.mem_sdiff.mpr ⟨Finset.mem_erase.mpr ⟨fun h ↦ x.property
+        (Subtype.ext h), hx.1⟩, hx.2⟩⟩
+  invFun y := ⟨⟨y.val, by
+    have hy := Finset.mem_sdiff.mp y.property
+    have hy1 : y.val ∈ outer.cells.erase c.val := hc.cells_erase ▸ hy.1
     exact Finset.mem_sdiff.mpr ⟨Finset.mem_of_mem_erase hy1, hy.2⟩⟩, fun h ↦ by
-    have hy1 : y.1 ∈ outer.cells.erase c.1 := hc.cells_erase ▸ (Finset.mem_sdiff.mp y.2).1
+    have hy1 : y.val ∈ outer.cells.erase c.val :=
+        hc.cells_erase ▸ (Finset.mem_sdiff.mp y.property).1
     exact (Finset.mem_erase.mp hy1).1 (congrArg Subtype.val h)⟩
   left_inv x := Subtype.ext (Subtype.ext rfl)
   right_inv y := Subtype.ext rfl
@@ -218,10 +222,11 @@ theorem linearExtensionCount_skewCell_eq_sum_corners {inner outer : YoungDiagram
     let ⟨c, hc⟩ := hne_sdiff
     ⟨⟨c, hc⟩⟩
   rw [Order.linearExtensionCount_eq_sum_isMax (SkewCell inner outer)]
-  refine Finset.sum_bij (fun u _ ↦ u.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun u _ ↦ u.val) ?_ ?_ ?_ ?_
   · intro u hu
-    have hcor : IsCorner outer u.1 := (isMax_skewCell_iff u).mp ((Set.Finite.mem_toFinset _).mp hu)
-    exact Finset.mem_sdiff.mpr ⟨mem_corners.mpr hcor, (Finset.mem_sdiff.mp u.2).2⟩
+    have hcor : IsCorner outer u.val :=
+        (isMax_skewCell_iff u).mp ((Set.Finite.mem_toFinset _).mp hu)
+    exact Finset.mem_sdiff.mpr ⟨mem_corners.mpr hcor, (Finset.mem_sdiff.mp u.property).2⟩
   · intro u₁ _ u₂ _ hEq
     exact Subtype.ext hEq
   · intro c hc
@@ -230,7 +235,8 @@ theorem linearExtensionCount_skewCell_eq_sum_corners {inner outer : YoungDiagram
     refine ⟨⟨c, Finset.mem_sdiff.mpr ⟨hcor.mem, hcs.2⟩⟩, ?_, rfl⟩
     exact (Set.Finite.mem_toFinset _).mpr ((isMax_skewCell_iff _).mpr hcor)
   · intro u hu
-    have hcor : IsCorner outer u.1 := (isMax_skewCell_iff u).mp ((Set.Finite.mem_toFinset _).mp hu)
+    have hcor : IsCorner outer u.val :=
+        (isMax_skewCell_iff u).mp ((Set.Finite.mem_toFinset _).mp hu)
     exact (skewCellNeOrderIso hcor).linearExtensionCount_eq
 
 end SkewPoset
@@ -443,15 +449,15 @@ private structure ExcitedTrace (inner outer : YoungDiagram) (D : Finset (ℕ × 
   pos : ↥inner.cells → ℕ × ℕ
   inj : Function.Injective pos
   image_eq : Finset.univ.image pos = D
-  diag : ∀ u : ↥inner.cells, (pos u).2 + u.1.1 = u.1.2 + (pos u).1
-  row_le : ∀ (u v : ↥inner.cells), u.1.1 = v.1.1 → u.1.2 + 1 = v.1.2 →
+  diag : ∀ u : ↥inner.cells, (pos u).2 + u.val.1 = u.val.2 + (pos u).1
+  row_le : ∀ (u v : ↥inner.cells), u.val.1 = v.val.1 → u.val.2 + 1 = v.val.2 →
     (pos u).1 ≤ (pos v).1
-  col_le : ∀ (u v : ↥inner.cells), u.1.2 = v.1.2 → u.1.1 + 1 = v.1.1 →
+  col_le : ∀ (u v : ↥inner.cells), u.val.2 = v.val.2 → u.val.1 + 1 = v.val.1 →
     (pos u).2 ≤ (pos v).2
 
 private def excitedTraceRefl (inner outer : YoungDiagram) :
     ExcitedTrace inner outer inner.cells where
-  pos u := u.1
+  pos u := u.val
   inj := Subtype.val_injective
   image_eq := by
     ext x
@@ -508,7 +514,7 @@ private lemma excitedTrace_step {inner outer : YoungDiagram} {D D' : Finset (ℕ
       · exact ⟨u₀, by simp [pos']⟩
       · have hu : u ≠ u₀ := fun h ↦ hne (h ▸ hu₀)
         exact ⟨u, Function.update_of_ne hu _ _⟩
-  have hdiag' : ∀ u, (pos' u).2 + u.1.1 = u.1.2 + (pos' u).1 := by
+  have hdiag' : ∀ u, (pos' u).2 + u.val.1 = u.val.2 + (pos' u).1 := by
     intro u
     by_cases hu : u = u₀
     · subst hu
@@ -518,7 +524,7 @@ private lemma excitedTrace_step {inner outer : YoungDiagram} {D D' : Finset (ℕ
       omega
     · rw [show pos' u = T.pos u from Function.update_of_ne hu _ _]
       exact T.diag u
-  have hrow' : ∀ u v, u.1.1 = v.1.1 → u.1.2 + 1 = v.1.2 → (pos' u).1 ≤ (pos' v).1 := by
+  have hrow' : ∀ u v, u.val.1 = v.val.1 → u.val.2 + 1 = v.val.2 → (pos' u).1 ≤ (pos' v).1 := by
     intro u v h1 h2
     have hold := T.row_le u v h1 h2
     by_cases hu : u = u₀ <;> by_cases hv : v = u₀
@@ -543,7 +549,7 @@ private lemma excitedTrace_step {inner outer : YoungDiagram} {D D' : Finset (ℕ
     · rw [show pos' u = T.pos u from Function.update_of_ne hu _ _,
         show pos' v = T.pos v from Function.update_of_ne hv _ _]
       exact hold
-  have hcol' : ∀ u v, u.1.2 = v.1.2 → u.1.1 + 1 = v.1.1 → (pos' u).2 ≤ (pos' v).2 := by
+  have hcol' : ∀ u v, u.val.2 = v.val.2 → u.val.1 + 1 = v.val.1 → (pos' u).2 ≤ (pos' v).2 := by
     intro u v h2 h1
     have hold := T.col_le u v h2 h1
     by_cases hu : u = u₀ <;> by_cases hv : v = u₀
@@ -583,9 +589,9 @@ private lemma exists_inner_corner_and_erase_isExcited {inner outer : YoungDiagra
   have hmain : ∀ {E : Finset (ℕ × ℕ)},
       Relation.ReflTransGen (ExcitedStep outer) inner.cells E →
       ∃ T : ExcitedTrace inner outer E,
-        ∀ (u : ↥inner.cells), IsCorner inner u.1 →
+        ∀ (u : ↥inner.cells), IsCorner inner u.val →
           Relation.ReflTransGen (ExcitedStep outer)
-            (inner.erase u.1).cells (E.erase (T.pos u)) := by
+            (inner.erase u.val).cells (E.erase (T.pos u)) := by
     intro E hE
     induction hE with
     | refl =>
@@ -622,15 +628,15 @@ private lemma exists_inner_corner_and_erase_isExcited {inner outer : YoungDiagra
   obtain ⟨T, hT⟩ := hmain hD
   have hc_img : c ∈ Finset.univ.image T.pos := T.image_eq.symm ▸ hcD
   obtain ⟨u, -, hu⟩ := Finset.mem_image.mp hc_img
-  have hdiag : u.1.2 + c.1 = c.2 + u.1.1 := by
+  have hdiag : u.val.2 + c.1 = c.2 + u.val.1 := by
     have := T.diag u; rw [hu] at this; omega
-  have hu_cor : IsCorner inner u.1 := by
+  have hu_cor : IsCorner inner u.val := by
     rw [isCorner_def]
-    refine ⟨u.2, fun hright ↦ ?_, fun hbelow ↦ ?_⟩
-    · let v : ↥inner.cells := ⟨(u.1.1, u.1.2 + 1), hright⟩
+    refine ⟨u.property, fun hright ↦ ?_, fun hbelow ↦ ?_⟩
+    · let v : ↥inner.cells := ⟨(u.val.1, u.val.2 + 1), hright⟩
       have hrow : (T.pos u).1 ≤ (T.pos v).1 := T.row_le u v rfl rfl
       rw [hu] at hrow
-      have hdv : (T.pos v).2 + u.1.1 = (u.1.2 + 1) + (T.pos v).1 := T.diag v
+      have hdv : (T.pos v).2 + u.val.1 = (u.val.2 + 1) + (T.pos v).1 := T.diag v
       have hv_inD : T.pos v ∈ D := by
         have hv_img : T.pos v ∈ Finset.univ.image T.pos :=
           Finset.mem_image_of_mem _ (Finset.mem_univ v)
@@ -638,10 +644,10 @@ private lemma exists_inner_corner_and_erase_isExcited {inner outer : YoungDiagra
       have hv_mem : T.pos v ∈ outer := subset_of_isExcitedDiagram hle hD hv_inD
       have hle_right : (c.1, c.2 + 1) ≤ T.pos v := ⟨hrow, by omega⟩
       exact hc.right_notMem (outer.isLowerSet hle_right hv_mem)
-    · let v : ↥inner.cells := ⟨(u.1.1 + 1, u.1.2), hbelow⟩
+    · let v : ↥inner.cells := ⟨(u.val.1 + 1, u.val.2), hbelow⟩
       have hcol : (T.pos u).2 ≤ (T.pos v).2 := T.col_le u v rfl rfl
       rw [hu] at hcol
-      have hdv : (T.pos v).2 + (u.1.1 + 1) = u.1.2 + (T.pos v).1 := T.diag v
+      have hdv : (T.pos v).2 + (u.val.1 + 1) = u.val.2 + (T.pos v).1 := T.diag v
       have hv_inD : T.pos v ∈ D := by
         have hv_img : T.pos v ∈ Finset.univ.image T.pos :=
           Finset.mem_image_of_mem _ (Finset.mem_univ v)
@@ -649,27 +655,27 @@ private lemma exists_inner_corner_and_erase_isExcited {inner outer : YoungDiagra
       have hv_mem : T.pos v ∈ outer := subset_of_isExcitedDiagram hle hD hv_inD
       have hle_below : (c.1 + 1, c.2) ≤ T.pos v := ⟨by omega, hcol⟩
       exact hc.below_notMem (outer.isLowerSet hle_below hv_mem)
-  have hpath_outer : IsExcitedDiagram (inner.erase u.1) outer (D.erase c) := by
+  have hpath_outer : IsExcitedDiagram (inner.erase u.val) outer (D.erase c) := by
     rw [← hu]
     exact hT u hu_cor
-  have hle_erase : inner.erase u.1 ≤ outer := (inner.erase_le u.1).trans hle
-  have hc_not_in : c ∉ inner.erase u.1 := by
+  have hle_erase : inner.erase u.val ≤ outer := (inner.erase_le u.val).trans hle
+  have hc_not_in : c ∉ inner.erase u.val := by
     intro hmem
     have hstep_c : ∀ {E : Finset (ℕ × ℕ)},
-        Relation.ReflTransGen (ExcitedStep outer) (inner.erase u.1).cells E →
+        Relation.ReflTransGen (ExcitedStep outer) (inner.erase u.val).cells E →
         c ∈ E := by
       intro E hE
       induction hE with
       | refl => exact hmem
       | tail _ hs ihE => exact hs.mem_of_isCorner hc ihE
     exact Finset.notMem_erase c D (hstep_c hpath_outer)
-  have hmem_filt : D.erase c ∈ (excitedDiagrams (inner.erase u.1) outer).filter (fun E ↦ c ∉ E) :=
+  have hmem_filt : D.erase c ∈ (excitedDiagrams (inner.erase u.val) outer).filter (fun E ↦ c ∉ E) :=
     Finset.mem_filter.mpr ⟨(mem_excitedDiagrams_iff hle_erase).mpr hpath_outer,
       Finset.notMem_erase c D⟩
   rw [filter_notMem_excitedDiagrams hle_erase hc hc_not_in,
     mem_excitedDiagrams_iff (fun d hd ↦
       hc.mem_erase_iff.mpr ⟨hle_erase hd, fun hEq ↦ hc_not_in (hEq ▸ hd)⟩)] at hmem_filt
-  exact ⟨u.1, hu_cor, hdiag, hmem_filt⟩
+  exact ⟨u.val, hu_cor, hdiag, hmem_filt⟩
 
 /-- Two corners of a Young diagram on the same diagonal must coincide. -/
 private lemma isCorner_eq_of_diag_eq {μ : YoungDiagram} {c₁ c₂ : ℕ × ℕ}

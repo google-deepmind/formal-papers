@@ -49,7 +49,7 @@ private lemma exists_refSimplex_poly_approx_const_smooth (d : ℕ) [NeZero d] :
         (volume.restrict (simplexOpens (refSimplex d) : Set _))) →
       ∃ q : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) (m - 1),
         ∀ j ≤ m,
-          lpNorm (iteratedFDeriv ℝ j (fun x ↦ f x - q.1 x)) 2
+          lpNorm (iteratedFDeriv ℝ j (fun x ↦ f x - q.val x)) 2
               (volume.restrict (simplexOpens (refSimplex d) : Set _)) ≤
             C * lpNorm (iteratedFDeriv ℝ m f) 2
               (volume.restrict (simplexOpens (refSimplex d) : Set _))
@@ -141,28 +141,29 @@ private lemma exists_refSimplex_poly_approx_const_smooth (d : ℕ) [NeZero d] :
       exact htr.trans (mul_le_mul_of_nonneg_right (by linarith) hlp_nn)
     obtain ⟨qlow, hqlow⟩ := hIH g hg_cd_m hg_mem
     let q : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) m :=
-      ⟨fun x ↦ qm_fun x + qlow.1 x,
-        Submodule.add_mem _ hqm_mem (Module.polyFunSubmodule_mono (Nat.sub_le m 1) qlow.2)⟩
+      ⟨fun x ↦ qm_fun x + qlow.val x,
+        Submodule.add_mem _ hqm_mem (Module.polyFunSubmodule_mono (Nat.sub_le m 1) qlow.property)⟩
     refine ⟨q, fun j hj ↦ ?_⟩
     rcases eq_or_lt_of_le hj with rfl | hlt
-    · have hq_cd : ContDiff ℝ (⊤ : ℕ∞) q.1 := (analyticOnNhd_of_mem_polyFunSubmodule q.2).contDiff
-      have hae : iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.1 x) =ᵐ[volume.restrict (Ω : Set _)]
+    · have hq_cd : ContDiff ℝ (⊤ : ℕ∞) q.val :=
+        (analyticOnNhd_of_mem_polyFunSubmodule q.property).contDiff
+      have hae : iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.val x) =ᵐ[volume.restrict (Ω : Set _)]
           iteratedFDeriv ℝ (m + 1) f := by
         filter_upwards [ae_restrict_mem hΩ_open.measurableSet] with x hx
-        change iteratedFDeriv ℝ (m + 1) (f - q.1) x = iteratedFDeriv ℝ (m + 1) f x
+        change iteratedFDeriv ℝ (m + 1) (f - q.val) x = iteratedFDeriv ℝ (m + 1) f x
         rw [iteratedFDeriv_sub_apply (hf.contDiffAt (hΩ_open.mem_nhds hx))
             (hq_cd.of_le (by simp)).contDiffAt,
-          iteratedFDeriv_eq_zero_of_mem_polyFunSubmodule q.2 x, sub_zero]
-      have hl : lpNorm (iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.1 x)) 2
+          iteratedFDeriv_eq_zero_of_mem_polyFunSubmodule q.property x, sub_zero]
+      have hl : lpNorm (iteratedFDeriv ℝ (m + 1) (fun x ↦ f x - q.val x)) 2
             (volume.restrict (Ω : Set _)) =
           lpNorm (iteratedFDeriv ℝ (m + 1) f) 2 (volume.restrict (Ω : Set _)) := by
         simp only [lpNorm]; rw [eLpNorm_congr_ae hae]
       rw [hl]
       simpa only [one_mul] using mul_le_mul_of_nonneg_right (le_max_left (1 : ℝ) _) hlp_nn
-    · have heq_sub : (fun x ↦ f x - q.1 x) = (fun x ↦ g x - qlow.1 x) := by
+    · have heq_sub : (fun x ↦ f x - q.val x) = (fun x ↦ g x - qlow.val x) := by
         ext x; simp [q, g]; ring
       rw [heq_sub]
-      calc lpNorm (iteratedFDeriv ℝ j (fun x ↦ g x - qlow.1 x)) 2 (volume.restrict (Ω : Set _))
+      calc lpNorm (iteratedFDeriv ℝ j (fun x ↦ g x - qlow.val x)) 2 (volume.restrict (Ω : Set _))
           ≤ Cm * lpNorm (iteratedFDeriv ℝ m g) 2 (volume.restrict (Ω : Set _)) :=
             hqlow j (Nat.le_of_lt_succ hlt)
         _ ≤ Cm * ((Cpw + 1) * lpNorm (iteratedFDeriv ℝ (m + 1) f) 2
@@ -178,16 +179,16 @@ private noncomputable def polyToSimplexWkp [NeZero d]
     (q : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k) :
     TauCeti.Wkp volume (simplexOpens T) 2 m :=
   (TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact m isOpen_univ
-    ((analyticOnNhd_of_mem_polyFunSubmodule q.2).contDiff.of_le le_top).contDiffOn
+    ((analyticOnNhd_of_mem_polyFunSubmodule q.property).contDiff.of_le le_top).contDiffOn
     (isBounded_simplexOpens T).isCompact_closure subset_closure (subset_univ _)).choose
 
 private lemma value_polyToSimplexWkp_ae [NeZero d]
     (T : Affine.Simplex ℝ (EuclideanSpace ℝ (Fin d)) d) (m k : ℕ)
     (q : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k) :
     (TauCeti.Wkp.value m (polyToSimplexWkp T m k q) : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
-      volume.restrict (simplexOpens T)] q.1 :=
+      volume.restrict (simplexOpens T)] q.val :=
   (TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact m isOpen_univ
-    ((analyticOnNhd_of_mem_polyFunSubmodule q.2).contDiff.of_le le_top).contDiffOn
+    ((analyticOnNhd_of_mem_polyFunSubmodule q.property).contDiff.of_le le_top).contDiffOn
     (isBounded_simplexOpens T).isCompact_closure subset_closure (subset_univ _)).choose_spec
 
 private lemma polyToSimplexWkp_add [NeZero d]
@@ -223,7 +224,7 @@ private lemma polyToSimplexWkp_injective [NeZero d]
     Function.Injective (fun q : Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k ↦
       TauCeti.Wkp.value m (polyToSimplexWkp T m k q)) := by
   intro q₁ q₂ h
-  have hae : (q₁.1 - q₂.1 : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
+  have hae : (q₁.val - q₂.val : EuclideanSpace ℝ (Fin d) → ℝ) =ᵐ[
       volume.restrict (simplexOpens T)] 0 := by
     have h0 : TauCeti.Wkp.value m (polyToSimplexWkp T m k q₁) -
         TauCeti.Wkp.value m (polyToSimplexWkp T m k q₂) = 0 := sub_eq_zero.mpr h
@@ -236,30 +237,30 @@ private lemma polyToSimplexWkp_injective [NeZero d]
     change (TauCeti.Wkp.value m (polyToSimplexWkp T m k q₁) x -
       TauCeti.Wkp.value m (polyToSimplexWkp T m k q₂) x) = 0
     rw [← Pi.sub_apply, ← hsub, h0, hz]; rfl
-  have hcont : Continuous (q₁.1 - q₂.1) :=
+  have hcont : Continuous (q₁.val - q₂.val) :=
     (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-      (Submodule.sub_mem _ q₁.2 q₂.2)).1.continuous
-  have hzero : ∀ x ∈ (simplexOpens T : Set (EuclideanSpace ℝ (Fin d))), q₁.1 x = q₂.1 x := by
+      (Submodule.sub_mem _ q₁.property q₂.property)).1.continuous
+  have hzero : ∀ x ∈ (simplexOpens T : Set (EuclideanSpace ℝ (Fin d))), q₁.val x = q₂.val x := by
     intro x hx; by_contra hne
-    have hne' : (q₁.1 - q₂.1) x ≠ 0 := sub_ne_zero.mpr hne
-    let U := (q₁.1 - q₂.1) ⁻¹' ({(0 : ℝ)}ᶜ) ∩
+    have hne' : (q₁.val - q₂.val) x ≠ 0 := sub_ne_zero.mpr hne
+    let U := (q₁.val - q₂.val) ⁻¹' ({(0 : ℝ)}ᶜ) ∩
       (simplexOpens T : Set (EuclideanSpace ℝ (Fin d)))
     have hUopen : IsOpen U :=
       (isOpen_compl_singleton.preimage hcont).inter (simplexOpens T).isOpen
     have hUpos : 0 < volume U := hUopen.measure_pos volume ⟨x, hne', hx⟩
     have hUzero : volume U = 0 := by
       have h_ae_zero : volume.restrict (simplexOpens T : Set (EuclideanSpace ℝ (Fin d)))
-          {y | (q₁.1 - q₂.1) y ≠ 0} = 0 := ae_iff.mp hae
+          {y | (q₁.val - q₂.val) y ≠ 0} = 0 := ae_iff.mp hae
       rw [Measure.restrict_apply₀' (simplexOpens T).isOpen.nullMeasurableSet] at h_ae_zero
       exact measure_mono_null
-        (Set.inter_subset_inter_left _ fun y (hy : (q₁.1 - q₂.1) y ≠ 0) ↦ by
+        (Set.inter_subset_inter_left _ fun y (hy : (q₁.val - q₂.val) y ≠ 0) ↦ by
           simpa [Pi.sub_apply] using hy)
         h_ae_zero
     exact hUpos.ne' hUzero
   obtain ⟨x₀, hx₀⟩ := nonempty_simplexOpens T
-  have han : AnalyticOnNhd ℝ (q₁.1 - q₂.1) Set.univ :=
-    analyticOnNhd_of_mem_polyFunSubmodule (Submodule.sub_mem _ q₁.2 q₂.2)
-  have hev : (q₁.1 - q₂.1) =ᶠ[𝓝 x₀] 0 := by
+  have han : AnalyticOnNhd ℝ (q₁.val - q₂.val) Set.univ :=
+    analyticOnNhd_of_mem_polyFunSubmodule (Submodule.sub_mem _ q₁.property q₂.property)
+  have hev : (q₁.val - q₂.val) =ᶠ[𝓝 x₀] 0 := by
     filter_upwards [(simplexOpens T).isOpen.mem_nhds hx₀] with y hy
     exact sub_eq_zero.mpr (hzero y hy)
   have hall := han.eqOn_zero_of_preconnected_of_eventuallyEq_zero isPreconnected_univ
@@ -289,13 +290,13 @@ private lemma exists_refSimplex_poly_approx_const [NeZero d] (k : ℕ) :
     obtain ⟨qj, hqj⟩ := hsmooth (f j) hfj hmemj
     refine ⟨qj, fun m hm ↦ ?_⟩
     let qj_wkp := polyToSimplexWkp (refSimplex d) (k + 1) k qj
-    have hqj_cd : ContDiff ℝ (⊤ : ℕ∞) qj.1 :=
-      (analyticOnNhd_of_mem_polyFunSubmodule qj.2).contDiff
-    have hsub_cd : ContDiffOn ℝ (k + 1) (fun x ↦ f j x - qj.1 x) Ω :=
+    have hqj_cd : ContDiff ℝ (⊤ : ℕ∞) qj.val :=
+      (analyticOnNhd_of_mem_polyFunSubmodule qj.property).contDiff
+    have hsub_cd : ContDiffOn ℝ (k + 1) (fun x ↦ f j x - qj.val x) Ω :=
       hfj.sub (hqj_cd.of_le (by simp)).contDiffOn
     have hsub_ae : (TauCeti.Wkp.value (k + 1) (v j - qj_wkp) : _ → ℝ) =ᵐ[
         volume.restrict (Ω : Set _)]
-        (fun x ↦ f j x - qj.1 x) := by
+        (fun x ↦ f j x - qj.val x) := by
       have hs : TauCeti.Wkp.value (k + 1) (v j - qj_wkp) =
           TauCeti.Wkp.value (k + 1) (v j) - TauCeti.Wkp.value (k + 1) qj_wkp := by
         simpa only [← TauCeti.Wkp.valueL_apply] using
@@ -462,8 +463,9 @@ private lemma exists_pullback_affine_simplex {U V : Opens (EuclideanSpace ℝ (F
       have hmemV := TauCeti.Wkp.memLp_iteratedFDeriv_of_contDiffOn m u' hg hu' i hi
       have hle := eLpNorm_iteratedFDeriv_comp_affine_le_simplex e c g V i (hUV ▸ hmeas)
       rw [← hUV] at hle
-      exact lt_of_le_of_lt hle (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
-        (ENNReal.mul_lt_top hfac_ne_top.lt_top hmemV.eLpNorm_lt_top))
+      exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr <|
+        lt_of_le_of_lt hle (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+          (ENNReal.mul_lt_top hfac_ne_top.lt_top hmemV.eLpNorm_lt_top))
     obtain ⟨w', hw'⟩ := TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn
       (mu := volume) (Omega := U) (p := 2) m hgcomp hmem
     refine ⟨w', hw', fun i him ↦ ?_⟩
@@ -491,7 +493,7 @@ private lemma exists_pullback_affine_simplex {U V : Opens (EuclideanSpace ℝ (F
     (mu := volume) (Omega := V) (p := 2) (by norm_num) m u
   choose w hw hwnorm using fun j ↦ hsmooth ((hf j).of_le (by simp)) (v j) (hvf j)
   let K : ℝ := ∑ i : Fin (m + 1),
-    (‖(e : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d))‖ ^ i.1 * D) ^ 2
+    (‖(e : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d))‖ ^ i.val * D) ^ 2
   have hK0 : 0 ≤ K := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   have hdiff : ∀ j l, ‖w j - w l‖ ≤ √K * ‖v j - v l‖ := by
     intro j l
@@ -519,8 +521,8 @@ private lemma exists_pullback_affine_simplex {U V : Opens (EuclideanSpace ℝ (F
     refine le_of_pow_le_pow_left₀ two_ne_zero (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) ?_
     rw [norm_sq_eq_sum_sobolevSeminorm_sq U m wsub, mul_pow, Real.sq_sqrt hK0, Finset.sum_mul]
     refine Finset.sum_le_sum fun i _ ↦ ?_
-    have hi := (hsub_bound i.1 (Nat.le_of_lt_succ i.2)).trans
-      (mul_le_mul_of_nonneg_left (sobolevSeminorm_le_norm V i.1 m (Nat.le_of_lt_succ i.2) _)
+    have hi := (hsub_bound i.val (Nat.le_of_lt_succ i.isLt)).trans
+      (mul_le_mul_of_nonneg_left (sobolevSeminorm_le_norm V i.val m (Nat.le_of_lt_succ i.isLt) _)
         (mul_nonneg (pow_nonneg (norm_nonneg _) _) hD_nn))
     simpa [mul_pow] using pow_le_pow_left₀ (sobolevSeminorm_nonneg _ _ _ _ _) hi 2
   have hcauchy : CauchySeq w := by
@@ -634,9 +636,9 @@ theorem exists_sobolev_approx_simplex [NeZero d] (k : ℕ) (σ : ℝ) :
   obtain ⟨w, hw_ae, hw_est⟩ := exists_pullback_affine_simplex e (simplexChart T 0)
     (preimage_simplexChart T) (k + 1) u
   obtain ⟨qhat, hqhat⟩ := href w
-  let q : EuclideanSpace ℝ (Fin d) → ℝ := qhat.1 ∘ (simplexChart T).symm
+  let q : EuclideanSpace ℝ (Fin d) → ℝ := qhat.val ∘ (simplexChart T).symm
   have hq_mem : q ∈ Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k :=
-    comp_affineEquiv_mem_polyFunSubmodule (simplexChart T).symm qhat.2
+    comp_affineEquiv_mem_polyFunSubmodule (simplexChart T).symm qhat.property
   let qhat_wkp := polyToSimplexWkp (refSimplex d) (k + 1) k qhat
   obtain ⟨qWkp, hqWkp_ae, hqWkp_est⟩ := exists_pullback_affine_simplex e_inv
     ((simplexChart T).symm 0) (preimage_simplexChart_symm T) (k + 1) qhat_wkp
@@ -952,9 +954,9 @@ theorem exists_linfty_sobolev_approx_simplex [NeZero d] (hd : d ≤ 3) {k : ℕ}
     let diff2 : TauCeti.Wkp volume (simplexOpens (refSimplex d)) 2 2 :=
       lowerOrderN (simplexOpens (refSimplex d)) h2le (w_pull - qhat_wkp)
     let holder_diff := M_op (E_op diff2)
-    let q : EuclideanSpace ℝ (Fin d) → ℝ := qhat.1 ∘ (simplexChart T).symm
+    let q : EuclideanSpace ℝ (Fin d) → ℝ := qhat.val ∘ (simplexChart T).symm
     have hq_mem : q ∈ Module.polyFunSubmodule (EuclideanSpace ℝ (Fin d)) k :=
-      comp_affineEquiv_mem_polyFunSubmodule (simplexChart T).symm qhat.2
+      comp_affineEquiv_mem_polyFunSubmodule (simplexChart T).symm qhat.property
     have hpre_inv : ∀ x ∈ T.closedInterior,
         (simplexChart T).symm x ∈ closure (simplexOpens (refSimplex d) : Set _) := by
       intro x hx
@@ -968,21 +970,21 @@ theorem exists_linfty_sobolev_approx_simplex [NeZero d] (hd : d ≤ 3) {k : ℕ}
       else 0
     have hw_cont : ContinuousOn w_fun T.closedInterior := by
       have h_eq : T.closedInterior.domRestrict w_fun = fun x : T.closedInterior ↦
-          holder_diff ⟨(simplexChart T).symm x.1, hpre_inv x.1 x.2⟩ + q x.1 := by
+          holder_diff ⟨(simplexChart T).symm x.val, hpre_inv x.val x.property⟩ + q x.val := by
         ext x
         simp only [Set.domRestrict_apply, w_fun]
         split_ifs with hx'
         · rfl
-        · exact absurd x.2 hx'
+        · exact absurd x.property hx'
       rw [continuousOn_iff_continuous_domRestrict, h_eq]
       have h1 : Continuous (fun x : T.closedInterior ↦
-          holder_diff ⟨(simplexChart T).symm x.1, hpre_inv x.1 x.2⟩) :=
+          holder_diff ⟨(simplexChart T).symm x.val, hpre_inv x.val x.property⟩) :=
         holder_diff.continuous.comp (Continuous.subtype_mk
-          ((simplexChart T).symm.toContinuousAffineEquiv.continuous.comp continuous_subtype_val)
-          (fun x ↦ hpre_inv x.1 x.2))
-      have h2 : Continuous (fun x : T.closedInterior ↦ q x.1) :=
+          ((simplexChart T).symm.toContinuousAffineEquiv.continuous.comp continuous_subtypeVal)
+          (fun x ↦ hpre_inv x.val x.property))
+      have h2 : Continuous (fun x : T.closedInterior ↦ q x.val) :=
         (differentiable_and_continuous_fderiv_of_mem_polyFunSubmodule
-          hq_mem).1.continuous.comp continuous_subtype_val
+          hq_mem).1.continuous.comp continuous_subtypeVal
       exact h1.add h2
     have hqmp_inv :=
       qmp_affine_restrict e_inv ((simplexChart T).symm 0) (preimage_simplexChart_symm T)
@@ -1013,7 +1015,7 @@ theorem exists_linfty_sobolev_approx_simplex [NeZero d] (hd : d ≤ 3) {k : ℕ}
       have hΩ_pull : ∀ᵐ y ∂volume.restrict (simplexOpens (refSimplex d) : Set _),
           ∀ hy : y ∈ (simplexOpens (refSimplex d) : Set _),
             TauCeti.Wkp.value (k + 1) u (simplexChart T y) =
-              holder_diff ⟨y, subset_closure hy⟩ + qhat.1 y := by
+              holder_diff ⟨y, subset_closure hy⟩ + qhat.val y := by
         filter_upwards [hM_ae, hE_op diff2, hw_pull_ae, hqhat_ae,
           Lp.coeFn_sub (TauCeti.Wkp.value (k + 1) w_pull) (TauCeti.Wkp.value (k + 1) qhat_wkp)]
           with y hm_y he_y hwp_y hq_y hsub_y hyΩ
@@ -1021,7 +1023,7 @@ theorem exists_linfty_sobolev_approx_simplex [NeZero d] (hd : d ≤ 3) {k : ℕ}
             TauCeti.Wkp.value (k + 1) (w_pull - qhat_wkp) y := by
           simp [diff2, value_lowerOrderN]
         have h1 : holder_diff ⟨y, subset_closure hyΩ⟩ =
-            TauCeti.Wkp.value (k + 1) w_pull y - qhat.1 y := by
+            TauCeti.Wkp.value (k + 1) w_pull y - qhat.val y := by
           rw [hm_y hyΩ, he_y, hval2, hsub_val, hsub_y, Pi.sub_apply, hq_y]
         have h2 : TauCeti.Wkp.value (k + 1) w_pull y =
             TauCeti.Wkp.value (k + 1) u (simplexChart T y) := by
@@ -1040,7 +1042,7 @@ theorem exists_linfty_sobolev_approx_simplex [NeZero d] (hd : d ≤ 3) {k : ℕ}
             (simplexOpens (refSimplex d) : Set _),
           TauCeti.Wkp.value (k + 1) u (simplexChart T (e_inv x + (simplexChart T).symm 0)) =
             holder_diff ⟨e_inv x + (simplexChart T).symm 0, subset_closure hy⟩ +
-              qhat.1 (e_inv x + (simplexChart T).symm 0) := hxy
+              qhat.val (e_inv x + (simplexChart T).symm 0) := hxy
       rw [hA_inv x] at hxy'
       have hmain_eq := hxy' hsymm_Ω
       rw [AffineEquiv.apply_symm_apply] at hmain_eq
@@ -1056,14 +1058,14 @@ theorem exists_linfty_sobolev_approx_simplex [NeZero d] (hd : d ≤ 3) {k : ℕ}
       refine le_of_pow_le_pow_left₀ two_ne_zero (by
         exact mul_nonneg (mul_nonneg (Real.sqrt_nonneg _) hCref_pos.le) hsem_pull_nn) ?_
       rw [norm_sq_eq_sum_sobolevSeminorm_sq (simplexOpens (refSimplex d)) 2 diff2]
-      have hsum : ∑ i : Fin 3, sobolevSeminorm (simplexOpens (refSimplex d)) i.1 2
-            (Nat.le_of_lt_succ i.2) diff2 ^ 2 ≤
+      have hsum : ∑ i : Fin 3, sobolevSeminorm (simplexOpens (refSimplex d)) i.val 2
+            (Nat.le_of_lt_succ i.isLt) diff2 ^ 2 ≤
           ∑ _i : Fin 3, (C_ref * sobolevSeminorm (simplexOpens (refSimplex d)) (k + 1) (k + 1)
             le_rfl w_pull) ^ 2 := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
-        have hi_le : i.1 ≤ 2 := Nat.le_of_lt_succ i.2
-        have h_eq_sem : sobolevSeminorm (simplexOpens (refSimplex d)) i.1 2 hi_le diff2 =
-            sobolevSeminorm (simplexOpens (refSimplex d)) i.1 (k + 1) (hi_le.trans h2le)
+        have hi_le : i.val ≤ 2 := Nat.le_of_lt_succ i.isLt
+        have h_eq_sem : sobolevSeminorm (simplexOpens (refSimplex d)) i.val 2 hi_le diff2 =
+            sobolevSeminorm (simplexOpens (refSimplex d)) i.val (k + 1) (hi_le.trans h2le)
               (w_pull - qhat_wkp) := by
           rcases i with ⟨j, hj⟩
           cases j with
@@ -1074,11 +1076,11 @@ theorem exists_linfty_sobolev_approx_simplex [NeZero d] (hd : d ≤ 3) {k : ℕ}
                   (w_pull - qhat_wkp) :=
               TauCeti.Wkp.ext _ (by simp [diff2, value_lowerOrderN])
             simp only [sobolevSeminorm_succ_order, hcomp]
-        have hi : sobolevSeminorm (simplexOpens (refSimplex d)) i.1 2 hi_le diff2 ≤
+        have hi : sobolevSeminorm (simplexOpens (refSimplex d)) i.val 2 hi_le diff2 ≤
             C_ref * sobolevSeminorm (simplexOpens (refSimplex d)) (k + 1) (k + 1)
               le_rfl w_pull := by
           rw [h_eq_sem]
-          exact hqhat i.1 (hi_le.trans h2le)
+          exact hqhat i.val (hi_le.trans h2le)
         exact pow_le_pow_left₀ (sobolevSeminorm_nonneg _ _ _ _ _) hi 2
       refine hsum.trans_eq ?_
       simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_pow,

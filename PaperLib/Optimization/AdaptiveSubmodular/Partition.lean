@@ -49,6 +49,11 @@ Lean axioms:
   `Matroid.partitionMatroid E' P d hP`.
 * `AdaptiveSubmodular.isKIndepFamily_finsetPartition`: `1`-boundedness of finite pairwise-disjoint
   `Finset` partition capacity families, bridged to `Matroid.partitionMatroid`.
+
+## References
+
+* Shaojie Tang, *Robust Adaptive Submodular Maximization*, arXiv:2107.11333 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,7 +98,7 @@ theorem exists_partition_of_isKIndepFamily {E : Type*} [DecidableEq E]
       ∀ t : Fin b, ∀ x ∈ M t, insert x (S t.val) ∈ ℐ := by
   classical
   let T : ↑Sstar → Finset (Fin b) :=
-    fun x ↦ Finset.univ.filter (fun t : Fin b ↦ insert x.1 (S t.val) ∈ ℐ)
+    fun x ↦ Finset.univ.filter (fun t : Fin b ↦ insert x.val (S t.val) ∈ ℐ)
   let N : ↑Sstar → Finset (Fin b × Fin k) :=
     fun x ↦ T x ×ˢ (Finset.univ : Finset (Fin k))
   have hHall : ∀ s : Finset ↑Sstar, s.card ≤ (s.biUnion N).card := by
@@ -109,7 +114,7 @@ theorem exists_partition_of_isKIndepFamily {E : Type*} [DecidableEq E]
     have hAS : A ⊆ Sstar := by
       intro x hx
       obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
-      exact y.2
+      exact y.property
     have hAℐ : A ∈ ℐ := hk.isHereditaryFamily.subset hAS hSstar
     have hex_j : ∃ j ≤ b, j ≤ I.card ∧ ∀ x ∈ A \ S j, insert x (S j) ∉ ℐ := by
       by_cases hI : I = Finset.univ
@@ -162,7 +167,7 @@ theorem exists_partition_of_isKIndepFamily {E : Type*} [DecidableEq E]
   refine ⟨M, ?_, ?_, ?_, ?_, ?_⟩
   · intro t y hy
     obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
-    exact x.2
+    exact x.property
   · intro t₁ t₂ hne
     rw [Function.onFun, Finset.disjoint_left]
     intro y hy₁ hy₂
@@ -175,7 +180,7 @@ theorem exists_partition_of_isKIndepFamily {E : Type*} [DecidableEq E]
   · refine Finset.Subset.antisymm ?_ ?_
     · refine Finset.biUnion_subset.mpr fun t _ y hy ↦ ?_
       obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hy
-      exact x.2
+      exact x.property
     · intro y hy
       let x : ↑Sstar := ⟨y, hy⟩
       refine Finset.mem_biUnion.mpr
@@ -184,12 +189,12 @@ theorem exists_partition_of_isKIndepFamily {E : Type*} [DecidableEq E]
   · intro t
     let B : Finset ↑Sstar := Finset.univ.filter (fun x : ↑Sstar ↦ (f x).1 = t)
     have hMB : (M t).card = B.card := Finset.card_image_of_injective B Subtype.coe_injective
-    let g : ↑B → Fin k := fun x ↦ (f x.1).2
+    let g : ↑B → Fin k := fun x ↦ (f x.val).2
     have hg_inj : Function.Injective g := by
       intro x₁ x₂ hgx
-      have h1 : (f x₁.1).1 = t := (Finset.mem_filter.mp x₁.2).2
-      have h2 : (f x₂.1).1 = t := (Finset.mem_filter.mp x₂.2).2
-      have hprod : f x₁.1 = f x₂.1 := Prod.ext (h1.trans h2.symm) hgx
+      have h1 : (f x₁.val).1 = t := (Finset.mem_filter.mp x₁.property).2
+      have h2 : (f x₂.val).1 = t := (Finset.mem_filter.mp x₂.property).2
+      have hprod : f x₁.val = f x₂.val := Prod.ext (h1.trans h2.symm) hgx
       exact Subtype.ext (hfinj hprod)
     have hB_le : B.card ≤ k := by
       simpa [Fintype.card_coe, Fintype.card_fin] using Fintype.card_le_of_injective g hg_inj

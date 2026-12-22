@@ -113,20 +113,20 @@ lemma stokesUPref_ne_zero (k : ℤ) : stokesUPref k ≠ 0 := Complex.exp_ne_zero
 
 lemma stokesUPref_pow_four (k : ℤ) : (stokesUPref k) ^ 4 = stokesDir k := by
   dsimp [stokesUPref, stokesDir, stokesAngle]
-  rw [← Complex.exp_nat_mul]
+  rw [← exp_natCast_mul]
   have h : (4 : ℕ) * (((3 * Real.pi * (k : ℝ) / 5 : ℝ) : ℂ) * Complex.I) =
       (((2 * Real.pi * (k : ℝ) / 5 : ℝ) : ℂ) * Complex.I) +
         (k : ℂ) * (2 * Real.pi * Complex.I) := by push_cast; ring
-  rw [h, Complex.exp_add, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
+  rw [h, Complex.exp_add, exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
 
 lemma stokesUPref_sq_mul_stokesDir_sq (k : ℤ) :
     (stokesUPref k) ^ 2 * (stokesDir k) ^ 2 = 1 := by
   dsimp [stokesUPref, stokesDir, stokesAngle]
-  rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+  rw [← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_add]
   have h : (2 : ℕ) * (((3 * Real.pi * (k : ℝ) / 5 : ℝ) : ℂ) * Complex.I) +
       (2 : ℕ) * (((2 * Real.pi * (k : ℝ) / 5 : ℝ) : ℂ) * Complex.I) =
       (k : ℂ) * (2 * Real.pi * Complex.I) := by push_cast; ring
-  rw [h, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow]
+  rw [h, exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow]
 
 lemma stokesUPref_add_five (k : ℤ) : stokesUPref (k + 5) = -stokesUPref k := by
   dsimp [stokesUPref]
@@ -163,7 +163,7 @@ lemma stokesU_pow_four (k : ℤ) {y ζ : ℂ} (h : ζ + 2 * y ≠ 0) :
     mul_ne_zero (inv_ne_zero (stokesDir_ne_zero k)) h
   have hpow : (((stokesDir k)⁻¹ * (ζ + 2 * y)) ^ (1 / 4 : ℂ)) ^ (4 : ℕ) =
       (stokesDir k)⁻¹ * (ζ + 2 * y) := by
-    rw [Complex.cpow_def_of_ne_zero hw, ← Complex.exp_nat_mul]
+    rw [Complex.cpow_def_of_ne_zero hw, ← exp_natCast_mul]
     have h4 : (4 : ℕ) * (Complex.log ((stokesDir k)⁻¹ * (ζ + 2 * y)) * (1 / 4 : ℂ)) =
         Complex.log ((stokesDir k)⁻¹ * (ζ + 2 * y)) := by push_cast; ring
     rw [h4, Complex.exp_log hw]
@@ -358,7 +358,7 @@ lemma stokesU_midline (k : ℤ) {y : ℂ} {R : ℝ} (hR : 0 < R) (hy : ‖2 * y�
         dsimp [rot]
         rw [← mul_assoc, mul_comm (Complex.exp _), mul_assoc, ← Complex.exp_add]
         congr 2; push_cast; ring
-      rw [h1, Complex.arg_real_mul _ (norm_pos_iff.mpr hw_ne), Complex.exp_mul_I]
+      rw [h1, Complex.arg_ofReal_mul (norm_pos_iff.mpr hw_ne) _, Complex.exp_mul_I]
       exact Complex.arg_cos_add_sin_mul_I ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
     rw [Complex.log, Complex.log, hnorm, harg]
     push_cast; ring
@@ -557,7 +557,7 @@ lemma stokes_ray_phaseDeriv_re_ge (k : ℤ) {x y yp : ℂ} {R₀ : ℝ}
       rw [Complex.log_ofReal_mul hρ_pos h1δ_ne, Complex.ofReal_log hρ_pos.le]
     have hpow2 : (((ρ : ℂ) * (1 + δ)) ^ (1 / 4 : ℂ)) ^ (2 : ℕ) =
         ((ρ ^ (1 / 2 : ℝ) : ℝ) : ℂ) * (1 + δ) ^ (1 / 2 : ℂ) := by
-      rw [Complex.cpow_def_of_ne_zero (mul_ne_zero hρ_ne h1δ_ne), ← Complex.exp_nat_mul, hlog]
+      rw [Complex.cpow_def_of_ne_zero (mul_ne_zero hρ_ne h1δ_ne), ← exp_natCast_mul, hlog]
       have h1 : (2 : ℕ) * ((Complex.log (ρ : ℂ) + Complex.log (1 + δ)) * (1 / 4 : ℂ)) =
           Complex.log (ρ : ℂ) * (1 / 2 : ℂ) + Complex.log (1 + δ) * (1 / 2 : ℂ) := by
         push_cast; ring
@@ -567,7 +567,7 @@ lemma stokes_ray_phaseDeriv_re_ge (k : ℤ) {x y yp : ℂ} {R₀ : ℝ}
     rw [hpow2]; ring
   -- Bound ‖(1 + δ)^(1/2) - 1‖ ≤ ‖δ‖ ≤ 1/8 via ((1+δ)^(1/2) - 1)((1+δ)^(1/2) + 1) = δ
   have hsqrt_sq : ((1 + δ) ^ (1 / 2 : ℂ)) ^ 2 = 1 + δ := by
-    rw [Complex.cpow_def_of_ne_zero h1δ_ne, ← Complex.exp_nat_mul]
+    rw [Complex.cpow_def_of_ne_zero h1δ_ne, ← exp_natCast_mul]
     have : (2 : ℕ) * (Complex.log (1 + δ) * (1 / 2 : ℂ)) = Complex.log (1 + δ) := by
       push_cast; ring
     rw [this, Complex.exp_log h1δ_ne]

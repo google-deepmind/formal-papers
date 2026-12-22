@@ -8,7 +8,8 @@ public import Mathlib.MeasureTheory.Function.L2Space
 import PaperLib.Analysis.SeveralComplexVariablesDbar.FriedrichsApproximation.WeightedSpace
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -24,16 +25,18 @@ the closed `∂̄`-subspace orthogonal projection, and the Friedrichs mollifier 
 * `Complex.measurable_indicator_of_continuousOn`, `Complex.memLp_two_expWeightMeasure_restrict_iff`,
   `Complex.norm_toLp_expWeightMeasure_restrict_sq`, `Complex.inner_toLp_expWeightMeasure_restrict`,
   `Complex.locallyIntegrableOn_of_integrableOn_norm_sq_exp_neg`,
-  `Complex.memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset`: weighted `L²` API on an
-  open subset `D`.
+  `Complex.memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset`,
+  `Complex.memLp_restrict_of_memLp_expWeightMeasure_restrict`,
+  `Complex.memLp_mul_compact_of_memLp_restrict`: weighted `L²` API on an open subset `D`.
 * `Complex.weakDelBarClosedSubspaceOn`, `Complex.isClosed_weakDelBarClosedSubspaceOn`,
   `Complex.exists_memLp_isWeakDelBarClosedOn_div_eq_on`: closed distributional `∂̄`-subspace on `D`
   and orthogonal projection of compactly supported `C²` `(0, 1)`-forms.
-* `Complex.cutoff_friedrichs_weighted_l2_estimate_on`: open-domain Hörmander–Friedrichs commutator
-  estimate for compactly supported smooth cutoffs `χ` with `tsupport χ ⊆ D`.
+* `Complex.cutoff_friedrichs_weighted_l2_estimate_on_local`,
+  `Complex.cutoff_friedrichs_weighted_l2_estimate_on`: open-domain Hörmander–Friedrichs commutator
+  estimates for compactly supported smooth cutoffs `χ` with `tsupport χ ⊆ D`.
 -/
 
-@[expose] public section
+public section
 
 open ComplexConjugate ContinuousLinearMap Filter Finset InnerProductSpace MeasureTheory Metric Set
   TauCeti TopologicalSpace
@@ -154,6 +157,49 @@ theorem memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset
     rw [indicator_of_notMem hzK, hg0]
     simp
 
+/-- Weighted `L²(expWeightMeasure (μ.restrict D) (D.indicator φ))` membership restricts to
+unweighted `L²(μ.restrict K)` on any compact `K ⊆ D`. -/
+theorem memLp_restrict_of_memLp_expWeightMeasure_restrict [T2Space E] [NormedSpace ℝ F]
+    {D K : Set E} (hD : IsOpen D) (hK : IsCompact K) (hKD : K ⊆ D) {φ : E → ℝ}
+    (hφ : ContinuousOn φ D) {g : E → F}
+    (hg : MemLp g 2 (expWeightMeasure (μ.restrict D) (D.indicator φ))) :
+    MemLp g 2 (μ.restrict K) := by
+  obtain ⟨hmeas, hint⟩ := (memLp_two_expWeightMeasure_restrict_iff hD hφ).1 hg
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hφ.mono hKD)
+  have hmeasK : AEStronglyMeasurable g (μ.restrict K) :=
+    hmeas.mono_measure (Measure.restrict_mono hKD le_rfl)
+  refine (memLp_two_iff_integrable_sq_norm hmeasK).2 ?_
+  refine ((hint.mono_set hKD).const_mul (Real.exp M)).mono' (hmeasK.norm.pow 2) ?_
+  filter_upwards [ae_restrict_mem hK.measurableSet] with z hz
+  rw [Real.norm_of_nonneg (sq_nonneg _), mul_comm (Real.exp M), mul_assoc, ← Real.exp_add]
+  have hle : φ z ≤ M := (le_abs_self _).trans (by simpa using hM z hz)
+  nlinarith [sq_nonneg ‖g z‖, Real.one_le_exp (by linarith : 0 ≤ -φ z + M)]
+
+/-- Multiplying a `μ.restrict K`-`L²` function on compact `K` by a continuous function vanishing
+outside `K` yields a `μ`-`L²` function with topological support contained in `K`. -/
+theorem memLp_mul_compact_of_memLp_restrict [T2Space E] {K : Set E} (hK : IsCompact K)
+    {p a : E → ℂ} (hp : MemLp p 2 (μ.restrict K)) (ha : Continuous a)
+    (ha0 : ∀ z, z ∉ K → a z = 0) :
+    MemLp (fun z ↦ a z * p z) 2 μ ∧ tsupport (fun z ↦ a z * p z) ⊆ K := by
+  obtain ⟨Ma, hMa⟩ := hK.exists_bound_of_continuousOn ha.continuousOn
+  have hmeas : AEStronglyMeasurable (fun z ↦ a z * p z) μ := by
+    have hind : (fun z ↦ a z * p z) = K.indicator (fun z ↦ a z * p z) := by
+      ext z; by_cases hz : z ∈ K
+      · simp [indicator_of_mem hz]
+      · simp [indicator_of_notMem hz, ha0 z hz]
+    rw [hind]
+    exact (aestronglyMeasurable_indicator_iff hK.measurableSet).2
+      (ha.aestronglyMeasurable.restrict.mul hp.aestronglyMeasurable)
+  refine ⟨(memLp_two_iff_integrable_sq_norm hmeas).2 ?_,
+    closure_minimal (fun z hz ↦ by_contra fun hz0 ↦ hz (by simp [ha0 z hz0])) hK.isClosed⟩
+  have hp_int : Integrable (K.indicator fun z ↦ ‖p z‖ ^ 2) μ :=
+    (integrable_indicator_iff hK.measurableSet).2 (hp.integrable_norm_pow two_ne_zero)
+  refine (hp_int.const_mul (Ma ^ 2)).mono' (hmeas.norm.pow 2) (.of_forall fun z ↦ ?_)
+  by_cases hz : z ∈ K
+  · rw [Real.norm_of_nonneg (sq_nonneg _), norm_mul, mul_pow, indicator_of_mem hz]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hMa z hz) 2) (sq_nonneg _)
+  · simp [ha0 z hz, indicator_of_notMem hz]
+
 end OpenDomainWeightedSpace
 
 /-! ### Open-Domain Closed `∂̄`-Subspace and Orthogonal Projection -/
@@ -161,20 +207,6 @@ end OpenDomainWeightedSpace
 section OpenDomainSubspace
 
 variable {ι : Type*} [Fintype ι]
-
-private lemma continuous_dbar_of_c1 {g : (ι → ℂ) → ℂ} (hg : ContDiff ℝ 1 g) (v : ι → ℂ) :
-    Continuous fun z ↦ conjWirtingerDeriv g z v := by
-  have d := hg.continuous_fderiv one_ne_zero
-  simp only [conjWirtingerDeriv_apply]
-  exact (((d.clm_apply continuous_const).add
-    ((d.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹)
-
-private lemma continuous_wderiv_of_c1 {g : (ι → ℂ) → ℂ} (hg : ContDiff ℝ 1 g) (v : ι → ℂ) :
-    Continuous fun z ↦ wirtingerDeriv g z v := by
-  have d := hg.continuous_fderiv one_ne_zero
-  simp only [wirtingerDeriv_apply]
-  exact (((d.clm_apply continuous_const).sub
-    ((d.clm_apply continuous_const).const_smul I)).const_smul (2 : ℂ)⁻¹)
 
 private lemma hasCompactSupport_dbar {g : (ι → ℂ) → ℂ} (hgc : HasCompactSupport g) (v : ι → ℂ) :
     HasCompactSupport fun z ↦ conjWirtingerDeriv g z v :=
@@ -213,16 +245,17 @@ private lemma memLp_testDualFunOn (μ : Measure (ι → ℂ)) [IsFiniteMeasureOn
     {D : Set (ι → ℂ)} (hD : IsOpen D) {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ D)
     (η : SmoothCompactTestOn D) (j : ι) :
     MemLp (fun z ↦ (Real.exp (D.indicator φ z) : ℂ) *
-        conj (conjWirtingerDeriv η.1 z (Pi.single j 1))) 2
+        conj (conjWirtingerDeriv η.val z (Pi.single j 1))) 2
       (expWeightMeasure (μ.restrict D) (D.indicator φ)) := by
   refine memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset hD hφ ?_ ?_ ?_
   · refine ((continuous_ofReal.comp_continuousOn
       (Real.continuous_exp.comp_continuousOn hφ)).congr
         fun z hz ↦ by simp [indicator_of_mem hz]).mul
-      (continuous_conj.comp (continuous_dbar_of_c1 (η.2.1.of_le (by simp)) _)).continuousOn
-  · exact ((hasCompactSupport_dbar η.2.2.1 (Pi.single j 1)).comp_left (map_zero _)).mul_left
+      (continuous_conj.comp
+        ((η.property.1.of_le (by simp)).continuous_conjWirtingerDeriv_apply _)).continuousOn
+  · exact ((hasCompactSupport_dbar η.property.2.1 (Pi.single j 1)).comp_left (map_zero _)).mul_left
   · refine (tsupport_mul_subset_right.trans
-      (tsupport_comp_subset (map_zero _) _)).trans ((tsupport_dbar_subset _).trans η.2.2.2)
+      (tsupport_comp_subset (map_zero _) _)).trans ((tsupport_dbar_subset _).trans η.property.2.2)
 
 private noncomputable def curlPairCLMOn (μ : Measure (ι → ℂ)) [IsFiniteMeasureOnCompacts μ]
     {D : Set (ι → ℂ)} (hD : IsOpen D) {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ D)
@@ -235,7 +268,7 @@ private noncomputable def curlPairCLMOn (μ : Measure (ι → ℂ)) [IsFiniteMea
 
 /-- Subspace of `L²(expWeightMeasure (μ.restrict D) (D.indicator φ))` `(0, 1)`-forms
 distributionally `∂̄`-closed on an open set `D`. -/
-noncomputable def weakDelBarClosedSubspaceOn (μ : Measure (ι → ℂ)) {D : Set (ι → ℂ)}
+@[expose] noncomputable def weakDelBarClosedSubspaceOn (μ : Measure (ι → ℂ)) {D : Set (ι → ℂ)}
     (hD : IsOpen D) {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ D) :
     Submodule ℂ
       (PiLp 2 (fun _ : ι ↦ Lp ℂ 2 (expWeightMeasure (μ.restrict D) (D.indicator φ)))) where
@@ -255,24 +288,24 @@ private lemma inner_testDualFunOn_eq_integral {μ : Measure (ι → ℂ)} [IsFin
     (η : SmoothCompactTestOn D) (j : ι)
     (v : Lp ℂ 2 (expWeightMeasure (μ.restrict D) (D.indicator φ))) :
     ⟪(memLp_testDualFunOn μ hD hφ η j).toLp _, v⟫_ℂ =
-      ∫ z, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) ∂μ := by
+      ∫ z, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.val z (Pi.single j 1) ∂μ := by
   have hv : MemLp (v : (ι → ℂ) → ℂ) 2 (expWeightMeasure (μ.restrict D) (D.indicator φ)) :=
     Lp.memLp v
   conv_lhs => rw [show v = hv.toLp (v : (ι → ℂ) → ℂ) from Lp.ext hv.coeFn_toLp.symm]
   rw [inner_toLp_expWeightMeasure_restrict hD hφ]
   have heq : ∫ z in D, conj ((Real.exp (D.indicator φ z) : ℂ) *
-        conj (conjWirtingerDeriv η.1 z (Pi.single j 1))) *
+        conj (conjWirtingerDeriv η.val z (Pi.single j 1))) *
         (v : (ι → ℂ) → ℂ) z * Real.exp (-φ z) ∂μ =
-      ∫ z in D, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) ∂μ := by
+      ∫ z in D, (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.val z (Pi.single j 1) ∂μ := by
     refine setIntegral_congr_fun hD.measurableSet fun z hz ↦ ?_
     simp only [indicator_of_mem hz, map_mul, conj_ofReal, conj_conj]
     have hexp : (Real.exp (φ z) : ℂ) * (Real.exp (-φ z) : ℂ) = 1 := by
       rw [← ofReal_mul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, ofReal_one]
-    linear_combination (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.1 z (Pi.single j 1) * hexp
+    linear_combination (v : (ι → ℂ) → ℂ) z * conjWirtingerDeriv η.val z (Pi.single j 1) * hexp
   rw [heq]
   exact setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-    have hnot : z ∉ tsupport (fun t ↦ conjWirtingerDeriv η.1 t (Pi.single j 1)) := fun hm ↦
-      hz (η.2.2.2 (tsupport_dbar_subset _ hm))
+    have hnot : z ∉ tsupport (fun t ↦ conjWirtingerDeriv η.val t (Pi.single j 1)) := fun hm ↦
+      hz (η.property.2.2 (tsupport_dbar_subset _ hm))
     simp [image_eq_zero_of_notMem_tsupport hnot]
 
 /-- `Complex.weakDelBarClosedSubspaceOn μ hD hφ` is closed in weighted `L²`. -/
@@ -354,12 +387,13 @@ theorem exists_memLp_isWeakDelBarClosedOn_div_eq_on {μ : Measure (ι → ℂ)} 
       MemLp (fun z ↦ conjWirtingerDeriv w z (Pi.single j 1)) 2
         (expWeightMeasure (μ.restrict D) (D.indicator φ)) :=
     memLp_expWeightMeasure_restrict_of_continuousOn_tsupport_subset hD hφ_cont
-      (continuous_dbar_of_c1 (hw.of_le (by norm_num)) _).continuousOn
+      ((hw.of_le (by norm_num)).continuous_conjWirtingerDeriv_apply _).continuousOn
       (hasCompactSupport_dbar hwc _) ((tsupport_dbar_subset _).trans hwD)
   have hdw_closed :
       IsWeakDelBarClosedOn μ D (fun j z ↦ conjWirtingerDeriv w z (Pi.single j 1)) := by
     refine ⟨fun j ↦
-        (continuous_dbar_of_c1 (hw.of_le (by norm_num)) _).locallyIntegrable.locallyIntegrableOn D,
+        ((hw.of_le (by norm_num)).continuous_conjWirtingerDeriv_apply _).locallyIntegrable
+          |>.locallyIntegrableOn D,
       fun η hη hηc hηD j k ↦ ?_⟩
     have hhw : HasWeakDelBarOn μ D w (fun j z ↦ conjWirtingerDeriv w z (Pi.single j 1)) :=
       hasWeakDelBarOn_of_contDiffOn (μ := μ) hD (hw.contDiffOn.of_le (by norm_num))
@@ -430,44 +464,6 @@ private lemma tendsto_integral_norm_sq_mul_weight' [MeasurableSpace (ι → ℂ)
   simpa only [hsq] using tendsto_integral_norm_sq_of_tendsto_eLpNorm_sub (hmul hq₀ hsupp₀)
     (fun m ↦ hmul (hqm m) (hsuppm m)) hlim_m
 
-private lemma memLp_mul_of_memLp_restrict_of_zero_outside [MeasurableSpace (ι → ℂ)]
-    [BorelSpace (ι → ℂ)] {μ : Measure (ι → ℂ)} {D K : Set (ι → ℂ)} (hD : IsOpen D)
-    {φ : (ι → ℂ) → ℝ} (hφ : ContinuousOn φ D) (hK : IsCompact K) (hKD : K ⊆ D)
-    {p a : (ι → ℂ) → ℂ} (hp : MemLp p 2 (expWeightMeasure (μ.restrict D) (D.indicator φ)))
-    (ha : Continuous a) (ha0 : ∀ z, z ∉ K → a z = 0) :
-    MemLp (fun z ↦ a z * p z) 2 μ ∧ tsupport (fun z ↦ a z * p z) ⊆ K := by
-  obtain ⟨hp_meas, hp_l2⟩ := (memLp_two_expWeightMeasure_restrict_iff hD hφ).1 hp
-  obtain ⟨Ma, hMa⟩ := hK.exists_bound_of_continuousOn ha.continuousOn
-  obtain ⟨Mφ, hMφ⟩ := hK.bddAbove_image (hφ.mono hKD)
-  have hap_eq : (fun z ↦ a z * p z) = D.indicator (fun z ↦ a z * p z) := by
-    ext z
-    by_cases hz : z ∈ D
-    · simp [indicator_of_mem hz]
-    · simp [indicator_of_notMem hz, ha0 z fun hzK ↦ hz (hKD hzK)]
-  have hap_meas : AEStronglyMeasurable (fun z ↦ a z * p z) μ := by
-    rw [hap_eq]
-    exact (aestronglyMeasurable_indicator_iff hD.measurableSet).2
-      ((ha.aestronglyMeasurable.restrict).mul hp_meas)
-  have hts : tsupport (fun z ↦ a z * p z) ⊆ K :=
-    closure_minimal (fun z hz ↦ by_contra fun hz0 ↦ hz (by simp [ha0 z hz0])) hK.isClosed
-  refine ⟨(memLp_two_iff_integrable_sq_norm hap_meas).2 ?_, hts⟩
-  have hdom : Integrable (D.indicator fun z ↦ Ma ^ 2 * Real.exp Mφ *
-      (‖p z‖ ^ 2 * Real.exp (-φ z))) μ :=
-    (integrable_indicator_iff hD.measurableSet).2 (hp_l2.const_mul (Ma ^ 2 * Real.exp Mφ))
-  refine hdom.mono' (hap_meas.norm.pow 2) (.of_forall fun z ↦ ?_)
-  by_cases hz : z ∈ K
-  · have hzD : z ∈ D := hKD hz
-    rw [indicator_of_mem hzD, Real.norm_of_nonneg (sq_nonneg _), norm_mul, mul_pow]
-    have hexp1 : 1 ≤ Real.exp Mφ * Real.exp (-φ z) :=
-      Real.exp_add Mφ (-φ z) ▸ Real.one_le_exp (by linarith [hMφ ⟨z, hz, rfl⟩])
-    linarith [mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) (hMa z hz) 2)
-      (sq_nonneg ‖p z‖), le_mul_of_one_le_right (by positivity : 0 ≤ Ma ^ 2 * ‖p z‖ ^ 2) hexp1]
-  · simp only [ha0 z hz, zero_mul, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow]
-    by_cases hzD : z ∈ D
-    · rw [indicator_of_mem hzD]; positivity
-    · rw [indicator_of_notMem hzD]
-
 variable [Fintype ι]
 
 private lemma fderiv_ofReal_sub_apply' {κ : (ι → ℂ) → ℝ} (hκ : ContDiff ℝ ∞ κ) (x y w : ι → ℂ) :
@@ -505,6 +501,7 @@ private lemma contDiff_mollR {δ : ℝ} (hδ : 0 < δ) {F : (ι → ℂ) → ℂ
   let ρ := ContDiffBump.shrinking (c := (0 : ι → ℂ)) hδ m
   ρ.hasCompactSupport_normed.contDiff_convolution_left _ (ρ.contDiff_normed (n := (⊤ : ℕ∞))) hF
 
+omit [BorelSpace (ι → ℂ)] [μ.IsAddHaarMeasure] in
 private lemma tsupport_mollR_subset {δ : ℝ} (hδ : 0 < δ) {K : Set (ι → ℂ)} {q : (ι → ℂ) → ℂ}
     (hq : tsupport q ⊆ K) (m : ℕ) : tsupport (mollR μ hδ m q) ⊆ cthickening δ K := fun _ hz ↦ by
   obtain ⟨a, ha, b, hb, rfl⟩ := Set.mem_add.1
@@ -591,19 +588,20 @@ private lemma wderivC_mollR_eq {δ : ℝ} (hδ : 0 < δ) {F : (ι → ℂ) → �
   simpa only [wderivC, wirtingerDeriv_apply, sub_eq_add_neg, neg_smul] using
     fderiv_combo_mollR hδ hF (-I) m x (Pi.single j 1)
 
-/-- **Open-domain cutoff Friedrichs mollifier weighted `L²` inequality**: for an open set `D`,
-`C²` weight `φ` on `D` with Levi lower bound `c`, distributionally `∂̄`-closed weighted `L²`
-`(0, 1)`-form `g` on `D`, smooth cutoff `χ` compactly supported in `D`, and weak `ϑ_φ`-divergence
-`θ` with `χ • θ ∈ L²(μ)`, `χ • g` satisfies the Hörmander–Friedrichs commutator estimate on `D`. -/
-theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : IsOpen D)
+/-- **Localized open-domain cutoff Friedrichs mollifier weighted `L²` inequality**: for an open
+set `D`, `C²` weight `φ` on `D` with Levi lower bound `c`, smooth cutoff `χ` compactly supported
+in `D`, `(0, 1)`-form `g` locally `L²` on `tsupport χ` and distributionally `∂̄`-closed on `D`, and
+weak `ϑ_φ`-divergence `θ` with `χ • θ ∈ L²(μ)`, `χ • g` satisfies the Hörmander–Friedrichs
+commutator estimate on `D`. -/
+theorem cutoff_friedrichs_weighted_l2_estimate_on_local {D : Set (ι → ℂ)} (hD : IsOpen D)
     {φ c : (ι → ℂ) → ℝ} (hφ : ContDiffOn ℝ 2 φ D) (hc : ContinuousOn c D)
     (hc_pos : ∀ z ∈ D, 0 < c z)
     (hlevi : ∀ z ∈ D, ∀ v : ι → ℂ, c z * ∑ j : ι, ‖v j‖ ^ 2 ≤ (leviForm φ z v v).re)
     {g : ι → (ι → ℂ) → ℂ} {θ : (ι → ℂ) → ℂ}
-    (hg_mem : ∀ j, MemLp (g j) 2 (expWeightMeasure (μ.restrict D) (D.indicator φ)))
-    (hg_closed : IsWeakDelBarClosedOn μ D g)
     {χ : (ι → ℂ) → ℝ} (hχ_sm : ContDiff ℝ ∞ χ) (hχ_cpt : HasCompactSupport χ)
     (hχ_sub : tsupport χ ⊆ D)
+    (hg_mem : ∀ j, MemLp (g j) 2 (μ.restrict (tsupport χ)))
+    (hg_closed : IsWeakDelBarClosedOn μ D g)
     (hχθ_mem : MemLp (fun z ↦ (χ z : ℂ) * θ z) 2 μ)
     (hg_div : ∀ w : (ι → ℂ) → ℂ, ContDiff ℝ 2 w → HasCompactSupport w → tsupport w ⊆ D →
       ∑ j : ι, ∫ z in D, conj (conjWirtingerDeriv w z (Pi.single j 1)) * g j z *
@@ -669,10 +667,9 @@ theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : I
   have hχC_sm : ContDiff ℝ ∞ χC := ofRealCLM.contDiff.comp hχ_sm
   have hχC_zero {z : ι → ℂ} (hz : z ∉ K0) : χC z = 0 := by
     simp [χC, image_eq_zero_of_notMem_tsupport hz]
-  have hsub {p a : (ι → ℂ) → ℂ}
-      (hp : MemLp p 2 (expWeightMeasure (μ.restrict D) (D.indicator φ)))
+  have hsub {p a : (ι → ℂ) → ℂ} (hp : MemLp p 2 (μ.restrict K0))
       (ha : Continuous a) (ha0 : ∀ z, z ∉ K0 → a z = 0) :=
-    memLp_mul_of_memLp_restrict_of_zero_outside hD hφ.continuousOn hK0_cpt hχ_sub hp ha ha0
+    memLp_mul_compact_of_memLp_restrict hK0_cpt hp ha ha0
   let h (j : ι) (z : ι → ℂ) : ℂ := χC z * g j z
   have hh_prop (j : ι) := hsub (hg_mem j) hχC_sm.continuous fun _ ↦ hχC_zero
   have hh_loc (j : ι) : LocallyIntegrable (h j) μ := (hh_prop j).1.locallyIntegrable (by norm_num)
@@ -694,20 +691,20 @@ theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : I
   let divTerm (z : ι → ℂ) : ℂ := χC z * θ z - ∑ j : ι, wderivC χC j z * g j z
   have hcurl_prop (j k : ι) : MemLp (curlTerm j k) 2 μ ∧ tsupport (curlTerm j k) ⊆ K0 :=
     hsub_diff
-      (hsub (hg_mem k) (continuous_dbar_of_c1 (hχC_sm.of_le (by simp)) _)
+      (hsub (hg_mem k) ((hχC_sm.of_le (by simp)).continuous_conjWirtingerDeriv_apply _)
         fun _ hz ↦ (hdχ_zero j hz).1)
-      (hsub (hg_mem j) (continuous_dbar_of_c1 (hχC_sm.of_le (by simp)) _)
+      (hsub (hg_mem j) ((hχC_sm.of_le (by simp)).continuous_conjWirtingerDeriv_apply _)
         fun _ hz ↦ (hdχ_zero k hz).1)
   have hχθ_ts : tsupport (fun z ↦ χC z * θ z) ⊆ K0 :=
     closure_minimal (fun z hz ↦ by_contra fun hz0 ↦ hz (by simp [hχC_zero hz0])) hK0_cpt.isClosed
   have hdivTerm_prop : MemLp divTerm 2 μ ∧ tsupport divTerm ⊆ K0 :=
     hsub_diff ⟨hχθ_mem, hχθ_ts⟩
       (hsub_sum fun j ↦
-        hsub (hg_mem j) (continuous_wderiv_of_c1 (hχC_sm.of_le (by simp)) _)
+        hsub (hg_mem j) ((hχC_sm.of_le (by simp)).continuous_wirtingerDeriv_apply _)
           fun _ hz ↦ (hdχ_zero j hz).2)
   let dφg (j : ι) (z : ι → ℂ) : ℂ := wderivC (fun y ↦ (φg y : ℂ)) j z
   have hdφg_cont (j : ι) : Continuous (dφg j) :=
-    continuous_wderiv_of_c1 (ofRealCLM.contDiff.comp (hφg_sm.of_le (by norm_num))) _
+    (ofRealCLM.contDiff.comp (hφg_sm.of_le (by norm_num))).continuous_wirtingerDeriv_apply _
   let rawDiv (z : ι → ℂ) : ℂ := divTerm z - ∑ j : ι, dφg j z * h j z
   have hrawDiv_prop : MemLp rawDiv 2 μ ∧ tsupport rawDiv ⊆ K0 :=
     hsub_diff hdivTerm_prop (hsub_sum fun j ↦ by
@@ -737,10 +734,11 @@ theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : I
     simp_rw [hleib, mul_add] at htest
     have hi1 (a b : ι) : Integrable (fun y ↦ h a y * dbarC η b y) μ :=
       (hh_loc a).integrable_smul_right_of_hasCompactSupport
-        (continuous_dbar_of_c1 (hη_sm.of_le (by simp)) _) (hasCompactSupport_dbar hη_cpt _)
+        ((hη_sm.of_le (by simp)).continuous_conjWirtingerDeriv_apply _)
+        (hasCompactSupport_dbar hη_cpt _)
     have hi2 (a b : ι) : Integrable (fun y ↦ (dbarC χC b y * g a y) * η y) μ := by
       have hloc_db : LocallyIntegrable (fun y ↦ dbarC χC b y * g a y) μ :=
-        (hsub (hg_mem a) (continuous_dbar_of_c1 (hχC_sm.of_le (by simp)) _)
+        (hsub (hg_mem a) ((hχC_sm.of_le (by simp)).continuous_conjWirtingerDeriv_apply _)
           fun _ hz ↦ (hdχ_zero b hz).1).1.locallyIntegrable (by norm_num)
       exact hloc_db.integrable_smul_right_of_hasCompactSupport hη_sm.continuous hη_cpt
     have hsplit (a b : ι) :
@@ -839,7 +837,7 @@ theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : I
     have hi_12 (j : ι) :
         Integrable (fun y ↦ (dφg j y * h j y + wderivC χC j y * g j y) * η y) μ := by
       have hloc_wd : LocallyIntegrable (fun y ↦ wderivC χC j y * g j y) μ :=
-        (hsub (hg_mem j) (continuous_wderiv_of_c1 (hχC_sm.of_le (by simp)) _)
+        (hsub (hg_mem j) ((hχC_sm.of_le (by simp)).continuous_wirtingerDeriv_apply _)
           fun _ hz ↦ (hdχ_zero j hz).2).1.locallyIntegrable (by norm_num)
       exact (((hh_loc j).integrable_smul_left_of_hasCompactSupport
           ((hdφg_cont j).mul hη_sm.continuous) hη_cpt.mul_left).add
@@ -848,7 +846,8 @@ theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : I
           simp only [Pi.add_apply, Pi.mul_apply, smul_eq_mul]; ring)
     have hi_3 (j : ι) : Integrable (fun y ↦ h j y * wderivC η j y) μ :=
       (hh_loc j).integrable_smul_right_of_hasCompactSupport
-        (continuous_wderiv_of_c1 (hη_sm.of_le (by simp)) _) (hasCompactSupport_wderiv hη_cpt _)
+        ((hη_sm.of_le (by simp)).continuous_wirtingerDeriv_apply _)
+        (hasCompactSupport_wderiv hη_cpt _)
     have hi_θ : Integrable (fun y ↦ (χC y * θ y) * η y) μ :=
       (hχθ_mem.locallyIntegrable (by norm_num)).integrable_smul_right_of_hasCompactSupport
         hη_sm.continuous hη_cpt
@@ -882,7 +881,7 @@ theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : I
       simp
     have hAm_mem (m : ℕ) : MemLp (weightedDelBarAdjOne φg (fun j ↦ mollR μ hδ m (h j))) 2 μ :=
       (Continuous.neg (continuous_finsetSum Finset.univ fun j _ ↦
-        (continuous_wderiv_of_c1 ((hhm_sm m j).of_le (by simp)) _).sub
+        (((hhm_sm m j).of_le (by simp)).continuous_wirtingerDeriv_apply _).sub
           ((hdφg_cont j).mul (hhm_sm m j).continuous))).memLp_of_hasCompactSupport
         (HasCompactSupport.intro hK1_cpt (hAm_supp m))
     have hconv_K1 {q : (ι → ℂ) → ℂ} (hq_ts : tsupport q ⊆ K0) (m : ℕ) {z : ι → ℂ} (hz : z ∉ K1) :
@@ -1080,6 +1079,38 @@ theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : I
   rw [hLHS_global]
   simp_rw [hcurl_global, hdiv_global] at hineq_lim
   simpa only [curlTerm, divTerm, h, χC, dbarC, wderivC, Pi.mul_apply] using hineq_lim
+
+/-- **Open-domain cutoff Friedrichs mollifier weighted `L²` inequality**: for an open set `D`,
+`C²` weight `φ` on `D` with Levi lower bound `c`, distributionally `∂̄`-closed weighted `L²`
+`(0, 1)`-form `g` on `D`, smooth cutoff `χ` compactly supported in `D`, and weak `ϑ_φ`-divergence
+`θ` with `χ • θ ∈ L²(μ)`, `χ • g` satisfies the Hörmander–Friedrichs commutator estimate on `D`. -/
+theorem cutoff_friedrichs_weighted_l2_estimate_on {D : Set (ι → ℂ)} (hD : IsOpen D)
+    {φ c : (ι → ℂ) → ℝ} (hφ : ContDiffOn ℝ 2 φ D) (hc : ContinuousOn c D)
+    (hc_pos : ∀ z ∈ D, 0 < c z)
+    (hlevi : ∀ z ∈ D, ∀ v : ι → ℂ, c z * ∑ j : ι, ‖v j‖ ^ 2 ≤ (leviForm φ z v v).re)
+    {g : ι → (ι → ℂ) → ℂ} {θ : (ι → ℂ) → ℂ}
+    (hg_mem : ∀ j, MemLp (g j) 2 (expWeightMeasure (μ.restrict D) (D.indicator φ)))
+    (hg_closed : IsWeakDelBarClosedOn μ D g)
+    {χ : (ι → ℂ) → ℝ} (hχ_sm : ContDiff ℝ ∞ χ) (hχ_cpt : HasCompactSupport χ)
+    (hχ_sub : tsupport χ ⊆ D)
+    (hχθ_mem : MemLp (fun z ↦ (χ z : ℂ) * θ z) 2 μ)
+    (hg_div : ∀ w : (ι → ℂ) → ℂ, ContDiff ℝ 2 w → HasCompactSupport w → tsupport w ⊆ D →
+      ∑ j : ι, ∫ z in D, conj (conjWirtingerDeriv w z (Pi.single j 1)) * g j z *
+          Real.exp (-φ z) ∂μ =
+        ∫ z in D, conj (w z) * θ z * Real.exp (-φ z) ∂μ) :
+    IntegrableOn (fun z ↦ c z * (∑ j : ι, ‖χ z • g j z‖ ^ 2) * Real.exp (-φ z)) D μ ∧
+      ∫ z in D, c z * (∑ j : ι, ‖χ z • g j z‖ ^ 2) * Real.exp (-φ z) ∂μ ≤
+        (2 : ℝ)⁻¹ * ∑ j : ι, ∑ k : ι,
+            ∫ z in D, ‖conjWirtingerDeriv (fun t ↦ (χ t : ℂ)) z (Pi.single j 1) * g k z -
+                conjWirtingerDeriv (fun t ↦ (χ t : ℂ)) z (Pi.single k 1) * g j z‖ ^ 2 *
+              Real.exp (-φ z) ∂μ +
+          ∫ z in D, ‖(χ z : ℂ) * θ z -
+              ∑ j : ι, wirtingerDeriv (fun t ↦ (χ t : ℂ)) z (Pi.single j 1) * g j z‖ ^ 2 *
+            Real.exp (-φ z) ∂μ :=
+  cutoff_friedrichs_weighted_l2_estimate_on_local hD hφ hc hc_pos hlevi hχ_sm hχ_cpt hχ_sub
+    (fun j ↦ memLp_restrict_of_memLp_expWeightMeasure_restrict hD hχ_cpt hχ_sub hφ.continuousOn
+      (hg_mem j))
+    hg_closed hχθ_mem hg_div
 
 end OpenDomainMollifier
 

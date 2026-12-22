@@ -33,6 +33,11 @@ progress bounds (`O(√|V|)` general phases and `O(√n)` bipartite phases) unde
   `SimpleGraph.minAugPathLen_strict_increase_of_maximal`,
   `SimpleGraph.minAugPathLen_add_two_le_of_maximal`, `SimpleGraph.IsHopcroftKarpPhaseSeq`,
   `SimpleGraph.hopcroftKarp_terminates_le`, `SimpleGraph.hopcroftKarp_terminates_bipartite_le`.
+
+## References
+
+* Meyer Scetbon, *Polynomial-Time Solvers for the Discrete $\infty$-Optimal Transport Problems*,
+  arXiv:2304.13467 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1040,18 +1045,19 @@ theorem hopcroftKarp_terminates_bipartite_le [Finite V] [DecidableEq V] {G : Sim
   obtain ⟨M, hM, hMc⟩ := G.exists_isMatchingSet_card_eq_maxMatchingSize
   have hinj : ∀ e ∈ M, ∃ x ∈ X, x ∈ e := fun e he ↦ by
     induction e using Sym2.ind with | _ a b =>
-    rcases hbip.2 (hM.1 he) with ⟨ha, _⟩ | ⟨_, hb⟩
+    rcases hbip.mem_of_adj (hM.1 he) with ⟨ha, _⟩ | ⟨_, hb⟩
     · exact ⟨a, ha, Sym2.mem_mk_left a b⟩
     · exact ⟨b, hb, Sym2.mem_mk_right a b⟩
   have hM_le_X : M.card ≤ X.card := by
     calc M.card = M.attach.card := Finset.card_attach.symm
-      _ = (M.attach.image fun e : {x // x ∈ M} ↦ (hinj e.1 e.2).choose).card :=
+      _ = (M.attach.image fun e : {x // x ∈ M} ↦ (hinj e.val e.property).choose).card :=
           (Finset.card_image_of_injOn fun e₁ _ e₂ _ heq ↦
-            Subtype.ext (hM.eq_of_mem e₁.2 e₂.2 (hinj e₁.1 e₁.2).choose_spec.2
-              ((show (hinj e₁.1 e₁.2).choose = (hinj e₂.1 e₂.2).choose from heq) ▸
-                (hinj e₂.1 e₂.2).choose_spec.2))).symm
+            Subtype.ext (hM.eq_of_mem e₁.property e₂.property
+                (hinj e₁.val e₁.property).choose_spec.2
+              ((show (hinj e₁.val e₁.property).choose = (hinj e₂.val e₂.property).choose from heq) ▸
+                (hinj e₂.val e₂.property).choose_spec.2))).symm
       _ ≤ X.card := Finset.card_le_card fun _ hx ↦
-          let ⟨e, _, heq⟩ := Finset.mem_image.mp hx; heq ▸ (hinj e.1 e.2).choose_spec.1
+          let ⟨e, _, heq⟩ := Finset.mem_image.mp hx; heq ▸ (hinj e.val e.property).choose_spec.1
   exact hopcroftKarp_terminates_of_bound hseq n (2 * Nat.sqrt n + 2) (Nat.sqrt n)
     (by omega) (Nat.lt_succ_sqrt _) (by omega)
 

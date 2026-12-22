@@ -68,6 +68,8 @@ classical choice.
   338 (2003), 357–390, DOI:10.1090/conm/338/06080.
 - M. R. Bridson and A. Haefliger, *Metric Spaces of Non-Positive Curvature*, Springer, 1999,
   DOI:10.1007/978-3-662-12494-9.
+* Jo Andersson Stokke, Ronny Bergmann, Martin Hanik, Christoph von Tycowicz, *p-Laplacians for
+  Manifold-valued Hypergraphs*, arXiv:2507.10335 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section

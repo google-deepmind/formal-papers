@@ -57,6 +57,11 @@ the finite group-action averaging formulation:
   `ProbabilityTheory.gibbsAvg_orbitRel_eq_avg_actionMatrix`,
   `ProbabilityTheory.partitionPermSubgroup`,
   `ProbabilityTheory.orbitRel_partitionPermSubgroup_iff`: group-action averaging and realization.
+
+## References
+
+* Ryan J. Y. Lim, Michael C. H. Choi, *Optimising two-block averaging kernels to speed up Markov
+  chains*, arXiv:2603.10318 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -584,7 +589,8 @@ theorem rank_gibbsKernel [Fintype I] {π : S → ℝ} (hπ : ∀ x, 0 < π x) {b
       exact gibbsKernel_mulVec_eq_of_eq π b v (Classical.choose_spec (hb (b x)))
     · rintro ⟨g, rfl⟩
       exact ⟨L g, gibbsKernel_mulVec_of_block_const hπ b fun x y hxy ↦ congrArg g hxy⟩
-  rw [Matrix.rank, hrange, LinearMap.finrank_range_of_inj hL_inj, Module.finrank_pi]
+  rw [Matrix.rank, Matrix.cRank_toNat_eq_finrank, ← Matrix.range_mulVecLin, hrange,
+    LinearMap.finrank_range_of_inj hL_inj, Module.finrank_pi]
 
 /-- Exact rank of `gibbsKernel π b - stationaryProj π`: equals $|I| - 1$ when $b : S \to I$ is
 surjective and $\pi > 0$ is a probability distribution. -/
@@ -653,7 +659,8 @@ theorem rank_gibbsKernel_sub_stationaryProj [Fintype I] {π : S → ℝ} (hπ_pr
     at hker_add
   have hcomp_inj : Function.Injective (L.comp (LinearMap.ker φ).subtype) :=
     hL_inj.comp Subtype.val_injective
-  rw [Matrix.rank, hrange, LinearMap.finrank_range_of_inj hcomp_inj]
+  rw [Matrix.rank, Matrix.cRank_toNat_eq_finrank, ← Matrix.range_mulVecLin, hrange,
+    LinearMap.finrank_range_of_inj hcomp_inj]
   omega
 
 end GibbsProjection

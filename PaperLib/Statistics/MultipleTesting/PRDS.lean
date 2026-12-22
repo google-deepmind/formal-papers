@@ -66,6 +66,12 @@ Benjamini--Yekutieli FDR control under Positive Regression Dependence on a Subse
   `Statistics.IsPRDSOn.monotoneOn_cond`.
 - `Statistics.integral_bh_fdp_le_of_isPRDSOn`, `Statistics.fdr_bhRejectionSet_le_of_isPRDSOn`,
   `Statistics.prdsComonotoneWitness_fdr_le`.
+
+## References
+
+* Ulysse Gazin, Ruth Heller, Ariane Marandon, Etienne Roquain, *Selecting informative conformal
+  prediction sets with false coverage rate control*, arXiv:2403.12295 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -966,7 +972,7 @@ theorem integral_binomial_inv_add_one_le (n : ℕ) {p : unitInterval} (hp₀ : 0
       (((n : ℝ) + 1) * (p : ℝ))⁻¹ := by
   rw [integral_binomial_inv_add_one n hp₀, ← one_div]
   refine div_le_div_of_nonneg_right ?_ (by positivity)
-  have h1p : 0 ≤ (1 - (p : ℝ)) ^ (n + 1) := pow_nonneg (sub_nonneg.mpr p.2.2) _
+  have h1p : 0 ≤ (1 - (p : ℝ)) ^ (n + 1) := pow_nonneg (sub_nonneg.mpr p.property.2) _
   linarith
 
 end BinomialInvMoment

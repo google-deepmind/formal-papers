@@ -288,7 +288,7 @@ unitUniformProbMeasure`. -/
 def toCouplingEquiv :
     Permuton ≃ TauCeti.Coupling unitUniformProbMeasure unitUniformProbMeasure where
   toFun μ := ⟨μ.toProbMeasure, μ.isPermuton⟩
-  invFun π := ⟨π.1.toMeasure, π.2⟩
+  invFun π := ⟨π.val.toMeasure, π.property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -299,7 +299,7 @@ theorem coe_toCouplingEquiv_apply (μ : Permuton) :
 @[simp]
 theorem toMeasure_toCouplingEquiv_symm
     (π : TauCeti.Coupling unitUniformProbMeasure unitUniformProbMeasure) :
-    (toCouplingEquiv.symm π).toMeasure = π.1.toMeasure := by rfl
+    (toCouplingEquiv.symm π).toMeasure = π.val.toMeasure := by rfl
 
 /-- The **weak topology** on `Permuton`, induced from `MeasureTheory.ProbabilityMeasure (ℝ × ℝ)`
 along `Permuton.toProbMeasure`. -/

@@ -6,7 +6,8 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.Complex.DiskSpace.Basic
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -45,6 +46,11 @@ evaluation functionals and exact supremum operator norm.
   `Complex.DiskHardySpace.le_norm_mulOp_of_mem`, `Complex.DiskHardySpace.norm_mulOp_eq`:
   Banach-space adjoint eigenvalue identity $M_\psi^*(\mathrm{ev}_z) = \psi(z)\,\mathrm{ev}_z$ and
   exact operator norm `‖mulOp p ψ hψ_diff hψ_bdd‖ = sSup ((fun z ↦ ‖ψ z‖) '' ball 0 1)`.
+
+## References
+
+* Zhen Rong, *The dynamic behavior of conjugate multipliers on some reflexive Banach spaces of
+  analytic functions*, arXiv:2209.12187 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

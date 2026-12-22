@@ -38,6 +38,11 @@ block matrices, and coincidence with linear-algebraic column rank (`Matrix.rank`
   `Matrix.factorizationRank_fromBlocks_zero_le`: subadditivity and `2 × 2` block bounds.
 * `Matrix.factorizationRank_eq_rank`, `Matrix.factorizationRank_one`: equality
   `A.factorizationRank = A.rank` over any field `K` and identity-matrix evaluation.
+
+## References
+
+* João Gouveia, Amy Wiebe, *A Yannakakis-type theorem for lifts of affine semigroups*,
+  arXiv:2407.14764 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -493,12 +498,13 @@ end FactorizationRankTranspose
 
 section Field
 
-variable {m n K : Type*} [Fintype n] [Field K]
+variable {m n K : Type*} [Finite n] [Field K]
 
 /-- Over a field `K`, the factorization rank `A.factorizationRank` coincides with the
 linear-algebraic rank `A.rank = Module.finrank K (LinearMap.range A.mulVecLin)`. -/
 theorem factorizationRank_eq_rank (A : Matrix m n K) :
     A.factorizationRank = A.rank := by
+  have : Fintype n := Fintype.ofFinite n
   apply le_antisymm
   · rw [factorizationRank_le_iff]
     let W := LinearMap.range A.mulVecLin
@@ -519,7 +525,7 @@ theorem factorizationRank_eq_rank (A : Matrix m n K) :
       simp only [SetLike.val_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
         Submodule.coe_sum] at hsum
       simpa [B, C, Matrix.mul_apply, mul_comm] using hsum
-    change A.HasFactorizationOfSize (Module.finrank K W)
+    rw [← A.finrank_range_mulVecLin]
     exact ⟨B, C, hBC⟩
   · rcases hasFactorizationOfSize_factorizationRank A with ⟨B, C, hBC⟩
     have hmul : A.mulVecLin = B.mulVecLin.comp C.mulVecLin := by
@@ -535,12 +541,13 @@ theorem factorizationRank_eq_rank (A : Matrix m n K) :
         Module.finrank K (LinearMap.range B.mulVecLin) ≤
           Module.finrank K (Fin A.factorizationRank → K) :=
       B.mulVecLin.finrank_range_le
-    simpa [Matrix.rank] using hle1.trans hle2
+    rw [← A.finrank_range_mulVecLin]
+    simpa using hle1.trans hle2
 
 /-- Over any field `K`, the identity matrix on a finite index type `n` has factorization rank
 `Fintype.card n`. -/
 @[simp, grind =]
-theorem factorizationRank_one [DecidableEq n] :
+theorem factorizationRank_one [Fintype n] [DecidableEq n] :
     (1 : Matrix n n K).factorizationRank = Fintype.card n := by
   rw [factorizationRank_eq_rank, Matrix.rank_one]
 

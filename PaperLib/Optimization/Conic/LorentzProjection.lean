@@ -44,6 +44,12 @@ positivity for canonical Euclidean second-order (Lorentz) cones
   `Matrix.eigenvalues_lorentzProjJacobian_mem_Icc`, `Matrix.charpoly_lorentzProjJacobian`,
   `Matrix.map_eigenvalues_lorentzProjJacobian`.
 - `Matrix.socArrowBlock`, `Matrix.posSemidef_socArrowBlock`, `Matrix.posDef_socArrowBlock`.
+
+## References
+
+* Ellen H. Fukuda, Kosuke Okabe, *A second-order sequential optimality condition for nonlinear
+  second-order cone programming problems*, arXiv:2310.01971 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -794,7 +800,7 @@ theorem charpoly_lorentzProjJacobian {d : ℕ} (ξ : ℝ) {w : Fin d → ℝ}
         fin_cases a
         · exact Submodule.subset_span (by simp)
         · exact Submodule.subset_span (by simp)
-      exact (Submodule.mem_orthogonal S _).mp (bW b).2 _ haS
+      exact (Submodule.mem_orthogonal S _).mp (bW b).property _ haS
     · dsimp only [fam, Sum.elim_inr, Sum.elim_inl]
       simp only [Sum.inr_ne_inl, ↓reduceIte]
       rw [real_inner_comm]
@@ -802,7 +808,7 @@ theorem charpoly_lorentzProjJacobian {d : ℕ} (ξ : ℝ) {w : Fin d → ℝ}
         fin_cases b
         · exact Submodule.subset_span (by simp)
         · exact Submodule.subset_span (by simp)
-      exact (Submodule.mem_orthogonal S _).mp (bW a).2 _ hbS
+      exact (Submodule.mem_orthogonal S _).mp (bW a).property _ hbS
     · dsimp only [fam, Sum.elim_inr]
       simp only [Sum.inr.injEq]
       exact orthonormal_iff_ite.mp bW.orthonormal a b
@@ -852,7 +858,7 @@ theorem charpoly_lorentzProjJacobian {d : ℕ} (ξ : ℝ) {w : Fin d → ℝ}
         rw [zero_smul]
         exact hB2
     · dsimp only [vals, fam, Sum.elim_inr]
-      have huO : (bW k : E) ∈ Sᗮ := (bW k).2
+      have huO : (bW k : E) ∈ Sᗮ := (bW k).property
       have h1 : ⟪v₁, (bW k : E)⟫_ℝ = 0 :=
         (Submodule.mem_orthogonal S _).mp huO _ (Submodule.subset_span (by simp))
       have h2 : ⟪v₂, (bW k : E)⟫_ℝ = 0 :=

@@ -20,6 +20,7 @@ import Mathlib.MeasureTheory.Integral.Gamma
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.PosDef
 import TauCeti.Probability.Distributions.Wishart.Congruence
 
@@ -96,6 +97,12 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`):
 ## Formalization notes
 
 None.
+
+## References
+
+* Armine Bagyan, Donald Richards, *Hoffmann-J{\o}rgensen Inequalities for Random Walks on the
+  Cone of Positive Definite Matrices*, arXiv:2206.10138 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -140,8 +147,8 @@ theorem continuous_orderedSymmetricEigenvalues (m : ℕ) :
   let toHerm : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ) →
       {M : Matrix (Fin m) (Fin m) ℝ // M.IsHermitian} :=
     fun A ↦ ⟨(A : Matrix (Fin m) (Fin m) ℝ), selfAdjoint.isHermitian_coe A⟩
-  have hcont : Continuous (fun A ↦ (toHerm A).2.eigenvalues₀) :=
-    Matrix.continuous_eigenvalues₀.comp (continuous_subtype_val.subtype_mk _)
+  have hcont : Continuous (fun A ↦ (toHerm A).property.eigenvalues₀) :=
+    Matrix.continuous_eigenvalues₀.comp (continuous_subtypeVal.subtype_mk _)
   exact continuous_pi fun i ↦ (continuous_apply (i.cast (Fintype.card_fin m).symm)).comp hcont
 
 /-- Measurability of the nonincreasing eigenvalue map on real symmetric matrices. -/
@@ -250,7 +257,7 @@ theorem exists_mem_orthogonalGroup_conj_diagonalSelfAdjoint (m : ℕ)
         (diagonalSelfAdjoint (orderedSymmetricEigenvalues m A)) = A := by
   let hA := selfAdjoint.isHermitian_coe A
   let U : Matrix (Fin m) (Fin m) ℝ := (hA.eigenvectorUnitary : Matrix (Fin m) (Fin m) ℝ)
-  have hU : U ∈ Matrix.orthogonalGroup (Fin m) ℝ := hA.eigenvectorUnitary.2
+  have hU : U ∈ Matrix.orthogonalGroup (Fin m) ℝ := hA.eigenvectorUnitary.property
   let σ : Equiv.Perm (Fin m) := (eigIndexEquiv m).symm
   let P : Matrix (Fin m) (Fin m) ℝ := σ.permMatrix ℝ
   have hP : P ∈ Matrix.orthogonalGroup (Fin m) ℝ := permMatrix_mem_orthogonalGroup m σ
@@ -333,12 +340,13 @@ theorem mem_orderedSymmetricChamber {m : ℕ} {x : Fin m → ℝ} :
 theorem isOpen_orderedSymmetricChamber (m : ℕ) :
     IsOpen (orderedSymmetricChamber m) := by
   have heq : orderedSymmetricChamber m =
-      ⋂ p : {q : Fin m × Fin m // q.1 < q.2}, {x : Fin m → ℝ | x p.1.2 < x p.1.1} := by
+      ⋂ p : {q : Fin m × Fin m // q.1 < q.2}, {x : Fin m → ℝ | x p.val.2 < x p.val.1} := by
     ext x
     simp only [mem_orderedSymmetricChamber, StrictAnti, Set.mem_iInter, Set.mem_ofPred_eq,
       Subtype.forall, Prod.forall]
   rw [heq]
-  exact isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_apply p.1.2) (continuous_apply p.1.1)
+  exact isOpen_iInter_of_finite fun p ↦ isOpen_lt (continuous_apply p.val.2)
+      (continuous_apply p.val.1)
 
 /-- Measurability of the strictly decreasing Weyl chamber `orderedSymmetricChamber m`. -/
 theorem measurableSet_orderedSymmetricChamber (m : ℕ) :
@@ -1032,7 +1040,7 @@ theorem integral_posDef_of_orthogonallyInvariant (m : ℕ)
       (Finset.prod_nonneg fun i _ ↦ Finset.prod_nonneg fun j hj ↦
         (sub_pos.mpr (hx.1 (Finset.mem_Ioi.mp hj))).le)
   rw [hstep1, map_orderedSymmetricEigenvalues_symmetricLebesgue_posDef m,
-    TauCeti.Probability.integral_withDensity_ofReal hw_meas.aemeasurable hw_nonneg]
+    TauCeti.MeasureTheory.integral_withDensity_ofReal hw_meas.aemeasurable hw_nonneg]
   let φ : (Fin m → ℝ) → ℝ := fun x ↦
     g (diagonalSelfAdjoint x) * (∏ i : Fin m, ∏ j ∈ Finset.Ioi i, |x i - x j|)
   have hch_congr : ∫ x in orderedPosDefChamber m,
@@ -1285,7 +1293,7 @@ theorem integral_nonsingularWishartMeasure_one_eigenvalues (m : ℕ) {n : ℝ}
           (sub_pos.mpr (hx.1 (Finset.mem_Ioi.mp hj))).le))
       (Finset.prod_nonneg fun i _ ↦ mul_nonneg (Real.rpow_nonneg (hx.2 i).le _)
         (Real.exp_nonneg _))
-  rw [TauCeti.Probability.integral_withDensity_ofReal hw_meas.aemeasurable hw_nonneg]
+  rw [TauCeti.MeasureTheory.integral_withDensity_ofReal hw_meas.aemeasurable hw_nonneg]
   let ψ : (Fin m → ℝ) → ℝ := fun x ↦ φ x *
     ((∏ i : Fin m, ∏ j ∈ Finset.Ioi i, |x i - x j|) *
       (∏ i : Fin m, (x i) ^ ((n - (m : ℝ) - 1) / 2) * Real.exp (-(x i) / 2)))

@@ -104,16 +104,16 @@ theorem smul_top_ideal_pow (I : Ideal R) (n : ℕ) :
     I • (⊤ : Submodule R ↥(I ^ n)) = Submodule.comap (I ^ n).subtype (I ^ (n + 1)) := by
   refine le_antisymm (Submodule.smul_le.mpr fun r hr x _ ↦ ?_) fun x hx ↦ ?_
   · rw [Submodule.mem_comap, Submodule.coe_subtype, SetLike.val_smul, smul_eq_mul, pow_succ']
-    exact Ideal.mul_mem_mul hr x.2
+    exact Ideal.mul_mem_mul hr x.property
   · rw [Submodule.mem_comap, Submodule.coe_subtype, pow_succ'] at hx
     have hex : ∀ z ∈ I * I ^ n,
-        ∃ y : ↥(I ^ n), y.1 = z ∧ y ∈ I • (⊤ : Submodule R ↥(I ^ n)) := fun z hz ↦
+        ∃ y : ↥(I ^ n), y.val = z ∧ y ∈ I • (⊤ : Submodule R ↥(I ^ n)) := fun z hz ↦
       Submodule.mul_induction_on hz
         (fun r hr s hs ↦ ⟨r • (⟨s, hs⟩ : ↥(I ^ n)), rfl,
           Submodule.smul_mem_smul hr Submodule.mem_top⟩)
         (fun _ _ ⟨y₁, hy₁_eq, hy₁⟩ ⟨y₂, hy₂_eq, hy₂⟩ ↦
           ⟨y₁ + y₂, by rw [Submodule.coe_add, hy₁_eq, hy₂_eq], add_mem hy₁ hy₂⟩)
-    obtain ⟨y, hyx, hy⟩ := hex x.1 hx
+    obtain ⟨y, hyx, hy⟩ := hex x.val hx
     exact (Subtype.ext hyx : y = x) ▸ hy
 
 /-- Canonical $R$-linear equivalence identifying $(R / I) \otimes_R I^n$ with the associated graded
@@ -159,7 +159,7 @@ noncomputable def gradedPieceEquivNormalConeGradedPiece (I : Ideal R) (n : ℕ) 
 @[simp, grind =]
 lemma coe_gradedPieceEquivNormalConeGradedPiece_mk (I : Ideal R) (n : ℕ) (x : ↥(I ^ n)) :
     (gradedPieceEquivNormalConeGradedPiece I n (Submodule.Quotient.mk x) : R ⧸ I ^ (n + 1)) =
-      Ideal.Quotient.mk (I ^ (n + 1)) x.1 := by rfl
+      Ideal.Quotient.mk (I ^ (n + 1)) x.val := by rfl
 
 /-- Inverse evaluation of `Ideal.gradedPieceEquivNormalConeGradedPiece` on a quotient class. -/
 @[simp]
@@ -188,7 +188,7 @@ lemma coe_quotientTensorPowEquivNormalConeGradedPiece_tmul (I : Ideal R) (n : �
     (x : ↥(I ^ n)) :
     (quotientTensorPowEquivNormalConeGradedPiece I n (Ideal.Quotient.mk I r ⊗ₜ[R] x) :
         R ⧸ I ^ (n + 1)) =
-      Ideal.Quotient.mk (I ^ (n + 1)) (r * x.1) := by
+      Ideal.Quotient.mk (I ^ (n + 1)) (r * x.val) := by
   rw [quotientTensorPowEquivNormalConeGradedPiece_def, LinearEquiv.trans_apply,
     quotientTensorPowEquivGradedPiece_tmul, coe_gradedPieceEquivNormalConeGradedPiece_mk]
   rfl
@@ -281,7 +281,7 @@ noncomputable def spanSingletonPowLinearEquiv {R : Type*} [CommRing R] {d : R}
       exact sub_eq_zero.mp
         (mem_nonZeroDivisors_iff_right.mp (Submonoid.pow_mem _ hd n) (r₁ - r₂) hsub),
     fun y ↦ by
-      have hy : y.1 ∈ Ideal.span {d ^ n} := by rw [← Ideal.span_singleton_pow]; exact y.2
+      have hy : y.val ∈ Ideal.span {d ^ n} := by rw [← Ideal.span_singleton_pow]; exact y.property
       obtain ⟨r, hr⟩ := Ideal.mem_span_singleton.mp hy
       exact ⟨r, Subtype.ext ((mul_comm r (d ^ n)).trans hr.symm)⟩⟩
 
@@ -383,17 +383,17 @@ theorem IsNormallyFlat.map_ringEquiv {R S : Type*} [CommRing R] [CommRing S] {I 
     let ePow : (R ⧸ I ^ (n + 1)) ≃+* (S ⧸ J ^ (n + 1)) :=
       Ideal.quotientEquiv (I ^ (n + 1)) (J ^ (n + 1)) e (Ideal.map_pow e.toRingHom I (n + 1)).symm
     let eGr : I.normalConeGradedPiece n ≃+ J.normalConeGradedPiece n :=
-      { toFun := fun u ↦ ⟨ePow u.1, by
+      { toFun := fun u ↦ ⟨ePow u.val, by
           rcases u with ⟨q, hq⟩; obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
           exact (J.mk_mem_normalConeGradedPiece_iff n (e x)).mpr
             ((hmem x).mpr ((I.mk_mem_normalConeGradedPiece_iff n x).mp hq))⟩
-        invFun := fun v ↦ ⟨ePow.symm v.1, by
+        invFun := fun v ↦ ⟨ePow.symm v.val, by
           rcases v with ⟨q, hq⟩; obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
           exact (I.mk_mem_normalConeGradedPiece_iff n (e.symm y)).mpr
             ((hmem (e.symm y)).mp (by simpa using (J.mk_mem_normalConeGradedPiece_iff n y).mp hq))⟩
-        left_inv := fun u ↦ Subtype.ext (ePow.symm_apply_apply u.1)
-        right_inv := fun v ↦ Subtype.ext (ePow.apply_symm_apply v.1)
-        map_add' := fun u₁ u₂ ↦ Subtype.ext (map_add ePow u₁.1 u₂.1) }
+        left_inv := fun u ↦ Subtype.ext (ePow.symm_apply_apply u.val)
+        right_inv := fun v ↦ Subtype.ext (ePow.apply_symm_apply v.val)
+        map_add' := fun u₁ u₂ ↦ Subtype.ext (map_add ePow u₁.val u₂.val) }
     let g : ((R ⧸ I) ⊗[R] ↥(I ^ n)) ≃+ ((S ⧸ J) ⊗[S] ↥(J ^ n)) :=
       (I.quotientTensorPowEquivNormalConeGradedPiece n).toAddEquiv.trans
         (eGr.trans (J.quotientTensorPowEquivNormalConeGradedPiece n).symm.toAddEquiv)
@@ -560,12 +560,12 @@ theorem finrank_normalConeVerticalTorsion_eq_zero_iff (I : Ideal R) (τ : R) (n 
 $\sum_{i=0}^{n-1} (\dim_k K_i(I, \tau)) \cdot \delta_i$ across the first $n$ normal-cone graded
 pieces $I^i / I^{i+1}$. -/
 noncomputable def normalConeVerticalExcess (I : Ideal R) (τ : R) (n : ℕ) (δ : Fin n → ℕ) : ℕ :=
-  ∑ i : Fin n, Module.finrank k (I.normalConeVerticalTorsion τ i.1) * δ i
+  ∑ i : Fin n, Module.finrank k (I.normalConeVerticalTorsion τ i.val) * δ i
 
 /-- Definitional unfolding of `Ideal.normalConeVerticalExcess`. -/
 lemma normalConeVerticalExcess_def (I : Ideal R) (τ : R) (n : ℕ) (δ : Fin n → ℕ) :
     normalConeVerticalExcess k I τ n δ =
-      ∑ i : Fin n, Module.finrank k (I.normalConeVerticalTorsion τ i.1) * δ i := by rfl
+      ∑ i : Fin n, Module.finrank k (I.normalConeVerticalTorsion τ i.val) * δ i := by rfl
 
 /-- At `n = 0`, `Ideal.normalConeVerticalExcess` vanishes trivially. -/
 @[simp, grind =]
@@ -577,15 +577,15 @@ in degrees $i < n$ is finite-dimensional over $k$ and each polarized fiber degre
 strictly positive, `Ideal.normalConeVerticalExcess` vanishes if and only if $\tau$ acts regularly on
 `Ideal.GradedPiece I i.1` for every $i : \mathrm{Fin}\,n$. -/
 theorem normalConeVerticalExcess_eq_zero_iff (I : Ideal R) (τ : R) (n : ℕ) {δ : Fin n → ℕ}
-    [∀ i : Fin n, FiniteDimensional k (I.normalConeVerticalTorsion τ i.1)]
+    [∀ i : Fin n, FiniteDimensional k (I.normalConeVerticalTorsion τ i.val)]
     (hδ : ∀ i : Fin n, 0 < δ i) :
     normalConeVerticalExcess k I τ n δ = 0 ↔
-      ∀ i : Fin n, IsSMulRegular (I.GradedPiece i.1) τ := by
+      ∀ i : Fin n, IsSMulRegular (I.GradedPiece i.val) τ := by
   rw [normalConeVerticalExcess_def, Finset.sum_eq_zero_iff]
   refine ⟨fun h i ↦ ?_, fun h i _ ↦ by
-    rw [(finrank_normalConeVerticalTorsion_eq_zero_iff k I τ i.1).mpr (h i), zero_mul]⟩
-  rw [← finrank_normalConeVerticalTorsion_eq_zero_iff k I τ i.1]
-  rcases Nat.eq_zero_or_pos (Module.finrank k (I.normalConeVerticalTorsion τ i.1)) with h0 | hpos
+    rw [(finrank_normalConeVerticalTorsion_eq_zero_iff k I τ i.val).mpr (h i), zero_mul]⟩
+  rw [← finrank_normalConeVerticalTorsion_eq_zero_iff k I τ i.val]
+  rcases Nat.eq_zero_or_pos (Module.finrank k (I.normalConeVerticalTorsion τ i.val)) with h0 | hpos
   · exact h0
   · exact False.elim (Nat.mul_ne_zero (Nat.ne_of_gt hpos) (Nat.ne_of_gt (hδ i))
       (h i (Finset.mem_univ i)))
@@ -910,16 +910,16 @@ theorem isSMulRegular_quotient_cusp_localization (S : Type*) [CommRing S]
   rcases hmul with ⟨⟨g, v⟩, hgv⟩
   obtain ⟨w, hw⟩ := (IsLocalization.eq_iff_exists cuspOriginIdeal.primeCompl S).mp
     (by simpa [map_mul] using hgv :
-      algebraMap (MvPolynomial (Fin 3) ℚ) S (MvPolynomial.X 0 * f * v.1) =
-        algebraMap (MvPolynomial (Fin 3) ℚ) S g.1)
-  have hmemR : (w.1 * v.1) * (MvPolynomial.X 0 * f) ∈ cuspDeformationIdeal := by
-    convert cuspDeformationIdeal.mul_mem_left w.1 g.2 using 1; linear_combination hw
-  have hf_mem := mem_cuspDeformationIdeal_of_mul_X0_mem (w * v).2 hmemR
+      algebraMap (MvPolynomial (Fin 3) ℚ) S (MvPolynomial.X 0 * f * v.val) =
+        algebraMap (MvPolynomial (Fin 3) ℚ) S g.val)
+  have hmemR : (w.val * v.val) * (MvPolynomial.X 0 * f) ∈ cuspDeformationIdeal := by
+    convert cuspDeformationIdeal.mul_mem_left w.val g.property using 1; linear_combination hw
+  have hf_mem := mem_cuspDeformationIdeal_of_mul_X0_mem (w * v).property hmemR
   obtain ⟨u_inv, hu_inv⟩ := (IsLocalization.map_units S u).exists_left_inv
   have hz_eq : z = u_inv * algebraMap (MvPolynomial (Fin 3) ℚ) S f := by
-    calc z = u_inv * (algebraMap (MvPolynomial (Fin 3) ℚ) S u.1 * z) := by
+    calc z = u_inv * (algebraMap (MvPolynomial (Fin 3) ℚ) S u.val * z) := by
           rw [← mul_assoc, hu_inv, one_mul]
-      _ = u_inv * (z * algebraMap (MvPolynomial (Fin 3) ℚ) S u.1) := by ring
+      _ = u_inv * (z * algebraMap (MvPolynomial (Fin 3) ℚ) S u.val) := by ring
       _ = u_inv * algebraMap (MvPolynomial (Fin 3) ℚ) S f := by rw [hfu]
   exact hz_eq ▸ Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ hf_mem)
 
@@ -944,10 +944,10 @@ theorem not_isSMulRegular_gradedPiece_cusp_localization (S : Type*) [CommRing S]
     at hx3_sq
   rcases hx3_sq with ⟨⟨g, u⟩, hgu⟩
   obtain ⟨v, hv⟩ := (IsLocalization.eq_iff_exists cuspOriginIdeal.primeCompl S).mp
-    (by simpa [map_mul] using hgu : φ (x ^ 3 * u.1) = φ g.1)
-  have hvu_mem : (v.1 * u.1) * x ^ 3 ∈ cuspDeformationIdeal ^ 2 := by
-    convert (cuspDeformationIdeal ^ 2).mul_mem_left v.1 g.2 using 1; linear_combination hv
-  exact not_mul_X1_cube_mem_cuspDeformationIdeal_sq (v * u).2 hvu_mem
+    (by simpa [map_mul] using hgu : φ (x ^ 3 * u.val) = φ g.val)
+  have hvu_mem : (v.val * u.val) * x ^ 3 ∈ cuspDeformationIdeal ^ 2 := by
+    convert (cuspDeformationIdeal ^ 2).mul_mem_left v.val g.property using 1; linear_combination hv
+  exact not_mul_X1_cube_mem_cuspDeformationIdeal_sq (v * u).property hvu_mem
 
 /-- After localizing $\mathbb{Q}[\tau, x, y]$ at `Ideal.cuspOriginIdeal`, the extended cusp
 deformation ideal $I S$ is not normally flat. -/

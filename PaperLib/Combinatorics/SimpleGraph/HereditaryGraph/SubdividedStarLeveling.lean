@@ -6,7 +6,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.Combinatorics.SimpleGraph.Metric
-public import TauCeti.Combinatorics.SimpleGraph.PathGraph
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 import Mathlib.Combinatorics.SimpleGraph.Clique
 import Mathlib.Data.Finset.Sort
@@ -285,9 +288,9 @@ private lemma ramsey3_fin {a b q : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hq : 1 �
     · exact h0
     · exact absurd hgt (not_lt_of_gt hlt)
   · let G₁ : _root_.SimpleGraph B :=
-      { Adj u v := (u.1 < v.1 ∧ χ u.1 v.1 = 1) ∨ (v.1 < u.1 ∧ χ v.1 u.1 = 1)
+      { Adj u v := (u.val < v.val ∧ χ u.val v.val = 1) ∨ (v.val < u.val ∧ χ v.val u.val = 1)
         symm := ⟨fun _ _ h ↦ h.symm⟩
-        loopless := ⟨fun u h ↦ by rcases h with ⟨hlt, _⟩ | ⟨hlt, _⟩ <;> exact lt_irrefl u.1 hlt⟩ }
+        loopless := ⟨fun u h ↦ by rcases h with ⟨hlt, _⟩ | ⟨hlt, _⟩ <;> exact lt_irrefl u.val hlt⟩ }
     have hBcard : (b + q - 2).choose (b - 1) ≤ Nat.card B := by
       simp [t, hB.card_eq]
     rcases exists_isNClique_or_isNIndepSet_aux G₁ hb hq hBcard with ⟨A₁, hA₁⟩ | ⟨A₂, hA₂⟩
@@ -300,11 +303,11 @@ private lemma ramsey3_fin {a b q : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hq : 1 �
       have hjA : A.orderEmbOfFin hA_card j ∈ A := A.orderEmbOfFin_mem hA_card j
       obtain ⟨ui, hui, hEq_i⟩ := Finset.mem_map.mp hiA
       obtain ⟨uj, huj, hEq_j⟩ := Finset.mem_map.mp hjA
-      have hEq_i' : ui.1 = A.orderEmbOfFin hA_card i := hEq_i
-      have hEq_j' : uj.1 = A.orderEmbOfFin hA_card j := hEq_j
+      have hEq_i' : ui.val = A.orderEmbOfFin hA_card i := hEq_i
+      have hEq_j' : uj.val = A.orderEmbOfFin hA_card j := hEq_j
       have hne : ui ≠ uj := fun h ↦ (ne_of_lt hlt) (by rw [← hEq_i', ← hEq_j', h])
       have hadj : G₁.Adj ui uj := hA₁.isClique hui huj hne
-      have hlt' : ui.1 < uj.1 := by rw [hEq_i', hEq_j']; exact hlt
+      have hlt' : ui.val < uj.val := by rw [hEq_i', hEq_j']; exact hlt
       rcases hadj with ⟨_, h1⟩ | ⟨hgt, _⟩
       · rw [← hEq_i', ← hEq_j']; exact h1
       · exact absurd hgt (not_lt_of_gt hlt')
@@ -317,18 +320,18 @@ private lemma ramsey3_fin {a b q : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b) (hq : 1 �
       have hjA : A.orderEmbOfFin hA_card j ∈ A := A.orderEmbOfFin_mem hA_card j
       obtain ⟨ui, hui, hEq_i⟩ := Finset.mem_map.mp hiA
       obtain ⟨uj, huj, hEq_j⟩ := Finset.mem_map.mp hjA
-      have hEq_i' : ui.1 = A.orderEmbOfFin hA_card i := hEq_i
-      have hEq_j' : uj.1 = A.orderEmbOfFin hA_card j := hEq_j
+      have hEq_i' : ui.val = A.orderEmbOfFin hA_card i := hEq_i
+      have hEq_j' : uj.val = A.orderEmbOfFin hA_card j := hEq_j
       have hne : ui ≠ uj := fun h ↦ (ne_of_lt hlt) (by rw [← hEq_i', ← hEq_j', h])
-      have hlt' : ui.1 < uj.1 := by rw [hEq_i', hEq_j']; exact hlt
-      have hnot0 : χ ui.1 uj.1 ≠ 0 := fun h0 ↦
-        hB.isIndepSet ui.2 uj.2 (ne_of_lt hlt') (Or.inl ⟨hlt', h0⟩)
-      have hnot1 : χ ui.1 uj.1 ≠ 1 := fun h1 ↦
+      have hlt' : ui.val < uj.val := by rw [hEq_i', hEq_j']; exact hlt
+      have hnot0 : χ ui.val uj.val ≠ 0 := fun h0 ↦
+        hB.isIndepSet ui.property uj.property (ne_of_lt hlt') (Or.inl ⟨hlt', h0⟩)
+      have hnot1 : χ ui.val uj.val ≠ 1 := fun h1 ↦
         hA₂.isIndepSet hui huj hne (Or.inl ⟨hlt', h1⟩)
-      have h2 : χ ui.1 uj.1 = 2 := by
-        have hlt3 := (χ ui.1 uj.1).isLt
-        have h0' : (χ ui.1 uj.1).val ≠ 0 := fun h ↦ hnot0 (Fin.ext h)
-        have h1' : (χ ui.1 uj.1).val ≠ 1 := fun h ↦ hnot1 (Fin.ext h)
+      have h2 : χ ui.val uj.val = 2 := by
+        have hlt3 := (χ ui.val uj.val).isLt
+        have h0' : (χ ui.val uj.val).val ≠ 0 := fun h ↦ hnot0 (Fin.ext h)
+        have h1' : (χ ui.val uj.val).val ≠ 1 := fun h ↦ hnot1 (Fin.ext h)
         exact Fin.ext (by omega)
       rw [← hEq_i', ← hEq_j']
       exact h2
@@ -390,11 +393,11 @@ private lemma exists_connected_induce_not_colorable {V : Type*} {G : _root_.Simp
     rintro x ⟨⟨y, hyS⟩, -, rfl⟩
     exact hyS
   let e : (G.induce S).induce c.supp ≃g G.induce T :=
-    { toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
+    { toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
       invFun x :=
-        ⟨⟨x.1, hTS x.2⟩, by
-          rcases x.2 with ⟨⟨y, hyS⟩, hyc, hyEq⟩
-          have : (⟨x.1, hTS ⟨⟨y, hyS⟩, hyc, hyEq⟩⟩ : S) = ⟨y, hyS⟩ := Subtype.ext hyEq.symm
+        ⟨⟨x.val, hTS x.property⟩, by
+          rcases x.property with ⟨⟨y, hyS⟩, hyc, hyEq⟩
+          have : (⟨x.val, hTS ⟨⟨y, hyS⟩, hyc, hyEq⟩⟩ : S) = ⟨y, hyS⟩ := Subtype.ext hyEq.symm
           simpa [this] using hyc⟩
       left_inv x := rfl
       right_inv x := rfl
@@ -419,45 +422,48 @@ private lemma colorable_even_or_odd_levels {V : Type*} {G : _root_.SimpleGraph V
   let φ : ∀ s : ℕ, (G.induce (L s)).Coloring (Fin m) := fun s ↦ (hlevels s).some
   let S : Set V := {x : V | ∃ s : ℕ, P s ∧ x ∈ L s}
   let idx : S → ℕ := fun x ↦
-    ((G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.1, hsub x.2.choose_spec.2.1⟩).toNat
+    ((G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.val, hsub x.property.choose_spec.2.1⟩).toNat
   have hidx_eq : ∀ x : S,
-      (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.1, hsub x.2.choose_spec.2.1⟩ = idx x := by
+      (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.val, hsub x.property.choose_spec.2.1⟩ = idx x := by
     intro x
-    obtain ⟨s, -, -, hs⟩ := x.2
-    have hEq : (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.1, hsub x.2.choose_spec.2.1⟩ = s := hs
+    obtain ⟨s, -, -, hs⟩ := x.property
+    have hEq : (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.val, hsub x.property.choose_spec.2.1⟩ = s := hs
     simp [idx, hEq]
   have hidx_P : ∀ x : S, P (idx x) := by
     intro x
-    rcases x.2 with ⟨s, hPs, ⟨_, hs⟩⟩
+    rcases x.property with ⟨s, hPs, ⟨_, hs⟩⟩
     have hEq : idx x = s := by
       have hcast : ((idx x : ℕ) : ℕ∞) = (s : ℕ∞) := (hidx_eq x).symm.trans hs
       exact_mod_cast hcast
     rwa [hEq]
-  have hidx_mem : ∀ x : S, x.1 ∈ L (idx x) := fun x ↦ ⟨x.2.choose_spec.2.1, hidx_eq x⟩
-  refine ⟨Coloring.mk (fun x ↦ φ (idx x) ⟨x.1, hidx_mem x⟩) ?_⟩
+  have hidx_mem : ∀ x : S, x.val ∈ L (idx x) := fun x ↦ ⟨x.property.choose_spec.2.1, hidx_eq x⟩
+  refine ⟨Coloring.mk (fun x ↦ φ (idx x) ⟨x.val, hidx_mem x⟩) ?_⟩
   intro x y hadj
-  have hadj₀ : (G.induce C₀).Adj ⟨x.1, hsub x.2.choose_spec.2.1⟩ ⟨y.1, hsub y.2.choose_spec.2.1⟩ :=
+  have hadj₀ : (G.induce C₀).Adj ⟨x.val, hsub x.property.choose_spec.2.1⟩ ⟨y.val,
+    hsub y.property.choose_spec.2.1⟩ :=
     hadj
   have hle1 : (idx x : ℕ∞) ≤ (idx y : ℕ∞) + 1 := by
     calc
-      (idx x : ℕ∞) = (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.1, hsub x.2.choose_spec.2.1⟩ :=
+      (idx x : ℕ∞) = (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.val, hsub x.property.choose_spec.2.1⟩ :=
         (hidx_eq x).symm
-      _ ≤ (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨y.1, hsub y.2.choose_spec.2.1⟩ +
-          (G.induce C₀).edist ⟨y.1, hsub y.2.choose_spec.2.1⟩ ⟨x.1, hsub x.2.choose_spec.2.1⟩ :=
+      _ ≤ (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨y.val, hsub y.property.choose_spec.2.1⟩ +
+          (G.induce C₀).edist ⟨y.val, hsub y.property.choose_spec.2.1⟩ ⟨x.val,
+            hsub x.property.choose_spec.2.1⟩ :=
         (G.induce C₀).edist_triangle
       _ ≤ (idx y : ℕ∞) + 1 := add_le_add (le_of_eq (hidx_eq y)) (edist_adj_le_one hadj₀.symm)
   have hle2 : (idx y : ℕ∞) ≤ (idx x : ℕ∞) + 1 := by
     calc
-      (idx y : ℕ∞) = (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨y.1, hsub y.2.choose_spec.2.1⟩ :=
+      (idx y : ℕ∞) = (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨y.val, hsub y.property.choose_spec.2.1⟩ :=
         (hidx_eq y).symm
-      _ ≤ (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.1, hsub x.2.choose_spec.2.1⟩ +
-          (G.induce C₀).edist ⟨x.1, hsub x.2.choose_spec.2.1⟩ ⟨y.1, hsub y.2.choose_spec.2.1⟩ :=
+      _ ≤ (G.induce C₀).edist ⟨v₀, hv₀⟩ ⟨x.val, hsub x.property.choose_spec.2.1⟩ +
+          (G.induce C₀).edist ⟨x.val, hsub x.property.choose_spec.2.1⟩ ⟨y.val,
+            hsub y.property.choose_spec.2.1⟩ :=
         (G.induce C₀).edist_triangle
       _ ≤ (idx x : ℕ∞) + 1 := add_le_add (le_of_eq (hidx_eq x)) (edist_adj_le_one hadj₀)
   have hEq : idx x = idx y := hP _ _ (hidx_P x) (hidx_P y) (by exact_mod_cast hle1)
     (by exact_mod_cast hle2)
-  have hval : ∀ {s₁ s₂ : ℕ} (_ : s₁ = s₂) (hy₁ : y.1 ∈ L s₁) (hy₂ : y.1 ∈ L s₂),
-      φ s₂ ⟨y.1, hy₂⟩ = φ s₁ ⟨y.1, hy₁⟩ := by
+  have hval : ∀ {s₁ s₂ : ℕ} (_ : s₁ = s₂) (hy₁ : y.val ∈ L s₁) (hy₂ : y.val ∈ L s₂),
+      φ s₂ ⟨y.val, hy₂⟩ = φ s₁ ⟨y.val, hy₁⟩ := by
     rintro s _ rfl _ _
     rfl
   rw [hval hEq (hEq ▸ hidx_mem y) (hidx_mem y)]
@@ -471,11 +477,11 @@ private lemma colorable_induce_of_subset_union_aux {V : Type*} {G : _root_.Simpl
   obtain ⟨C₂⟩ := h₂
   let C : (G.induce s).Coloring (Fin c₁ ⊕ Fin c₂) :=
     Coloring.mk
-      (fun v ↦ if hv : v.1 ∈ t₁ then Sum.inl (C₁ ⟨v.1, hv⟩)
-        else Sum.inr (C₂ ⟨v.1, (hst v.2).resolve_left hv⟩))
+      (fun v ↦ if hv : v.val ∈ t₁ then Sum.inl (C₁ ⟨v.val, hv⟩)
+        else Sum.inr (C₂ ⟨v.val, (hst v.property).resolve_left hv⟩))
       (by
         intro u v hadj
-        by_cases hu : u.1 ∈ t₁ <;> by_cases hv : v.1 ∈ t₁
+        by_cases hu : u.val ∈ t₁ <;> by_cases hv : v.val ∈ t₁
         · simp only [hu, hv, ↓reduceDIte]
           exact Sum.inl_injective.ne (C₁.valid hadj)
         · simp [hu, hv]
@@ -669,7 +675,7 @@ theorem hasInducedSubdividedStar_of_not_colorable_of_ball_colorable {V : Type*}
   let P : ∀ i : Fin N, _root_.SimpleGraph.pathGraph (t i + 1) ↪g G :=
     fun i ↦ (Embedding.induce (C i.castSucc)).comp (P_ind i)
   have hP_mem : ∀ (i : Fin N) (m : Fin (t i + 1)), P i m ∈ C i.castSucc :=
-    fun i m ↦ (P_ind i m).2
+    fun i m ↦ (P_ind i m).property
   have hP_zero : ∀ i : Fin N, P i 0 = r := fun i ↦ congrArg Subtype.val (hP0 i)
   have ht_ge : ∀ i : Fin N, l + 2 ≤ t i := by
     intro i

@@ -24,6 +24,11 @@ powers.
   `SimpleGraph.RightAngledArtinGroup.IsCyclicallyReduced.syllableLength_pow_eq_mul_iff`,
   `SimpleGraph.RightAngledArtinGroup.IsCyclicallyReduced.syllableLength_pow`,
   `SimpleGraph.RightAngledArtinGroup.IsCyclicallyReducedSyllableWord.shuffle_cons_of_pow`
+
+## References
+
+* Laura Ciobanu, Albert Garreta, *Group equations with abelian predicates*, arXiv:2204.13946
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -211,13 +216,13 @@ theorem IsReducedSyllableWord.of_suffix {Γ : SimpleGraph V} {W₁ W₂ : List (
 theorem IsReducedSyllableWord.of_prefix {Γ : SimpleGraph V} {W₁ W₂ : List (Syllable V)}
     (hpre : W₁ <+: W₂) (hW : IsReducedSyllableWord Γ W₂) : IsReducedSyllableWord Γ W₁ := by
   rcases hpre with ⟨suf, rfl⟩; rw [isReducedSyllableWord_iff] at hW ⊢; intro i j hij hv
-  let i' : Fin (W₁ ++ suf).length := ⟨i.1, Nat.lt_of_lt_of_le i.2 (by simp)⟩
-  let j' : Fin (W₁ ++ suf).length := ⟨j.1, Nat.lt_of_lt_of_le j.2 (by simp)⟩
-  have hgi : (W₁ ++ suf)[i'] = W₁[i] := List.getElem_append_left i.2
-  have hgj : (W₁ ++ suf)[j'] = W₁[j] := List.getElem_append_left j.2
+  let i' : Fin (W₁ ++ suf).length := ⟨i.val, Nat.lt_of_lt_of_le i.isLt (by simp)⟩
+  let j' : Fin (W₁ ++ suf).length := ⟨j.val, Nat.lt_of_lt_of_le j.isLt (by simp)⟩
+  have hgi : (W₁ ++ suf)[i'] = W₁[i] := List.getElem_append_left i.isLt
+  have hgj : (W₁ ++ suf)[j'] = W₁[j] := List.getElem_append_left j.isLt
   obtain ⟨k, hik, hkj, hnotadj⟩ := hW i' j' hij (by simpa [hgi, hgj] using hv)
-  have hk_lt : k.1 < W₁.length := Nat.lt_trans hkj j.2
-  exact ⟨⟨k.1, hk_lt⟩, hik, hkj, by simpa [hgi, List.getElem_append_left hk_lt] using hnotadj⟩
+  have hk_lt : k.val < W₁.length := Nat.lt_trans hkj j.isLt
+  exact ⟨⟨k.val, hk_lt⟩, hik, hkj, by simpa [hgi, List.getElem_append_left hk_lt] using hnotadj⟩
 
 private lemma isReducedSyllableWord_cons_iff {Γ : SimpleGraph V} {s : Syllable V}
     {U : List (Syllable V)} :
@@ -232,8 +237,8 @@ private lemma isReducedSyllableWord_cons_iff {Γ : SimpleGraph V} {s : Syllable 
     cases k using Fin.cases with
     | zero => exact Nat.lt_irrefl 0 hk0
     | succ k' =>
-      have hk'_lt : k'.1 < pre.length := Nat.lt_of_succ_lt_succ hkj
-      have hgk : (s :: (pre ++ t :: suf))[k'.succ] = pre[k'.1] := List.getElem_append_left hk'_lt
+      have hk'_lt : k'.val < pre.length := Nat.lt_of_succ_lt_succ hkj
+      have hgk : (s :: (pre ++ t :: suf))[k'.succ] = pre[k'.val] := List.getElem_append_left hk'_lt
       exact hnotadj (by simpa [hgk] using (htv ▸ hpre _ (List.getElem_mem hk'_lt)))
   · rw [isReducedSyllableWord_iff] at hU ⊢; intro i j hij hv
     cases i using Fin.cases with
@@ -242,16 +247,18 @@ private lemma isReducedSyllableWord_cons_iff {Γ : SimpleGraph V} {s : Syllable 
       | zero => exact (Nat.lt_irrefl 0 hij).elim
       | succ j' =>
         classical by_contra! hall; apply hno
-        have hsp : U = U.take j'.1 ++ U[j'.1] :: U.drop (j'.1 + 1) := by
+        have hsp : U = U.take j'.val ++ U[j'.val] :: U.drop (j'.val + 1) := by
           simp [List.take_append_drop]
-        refine ⟨U[j'.1], U.take j'.1 ++ U.drop (j'.1 + 1), by simpa using hv.symm,
-          (SyllableShuffleEquiv.cons_iff.mpr ⟨U.take j'.1, U.drop (j'.1 + 1), hsp, fun a ha ↦ ?_,
+        refine ⟨U[j'.val], U.take j'.val ++ U.drop (j'.val + 1), by simpa using hv.symm,
+          (SyllableShuffleEquiv.cons_iff.mpr ⟨U.take j'.val, U.drop (j'.val +
+              1), hsp, fun a ha ↦ ?_,
             .refl _⟩).symm⟩
         obtain ⟨k', hk', rfl⟩ := List.mem_iff_getElem.mp ha
-        have hk'_lt : k' < j'.1 := by simpa [List.length_take, Nat.min_eq_left j'.2.le] using hk'
-        rw [show (U.take j'.1)[k'] = U[k'] from List.getElem_take]
-        simpa [show (U[j'.1]).1 = s.1 by simpa using hv.symm] using hall ⟨k' + 1, Nat.succ_lt_succ
-          (hk'_lt.trans j'.2)⟩ (Nat.succ_pos _) (Nat.succ_lt_succ hk'_lt)
+        have hk'_lt : k' < j'.val := by
+            simpa [List.length_take, Nat.min_eq_left j'.isLt.le] using hk'
+        rw [show (U.take j'.val)[k'] = U[k'] from List.getElem_take]
+        simpa [show (U[j'.val]).1 = s.1 by simpa using hv.symm] using hall ⟨k' + 1, Nat.succ_lt_succ
+          (hk'_lt.trans j'.isLt)⟩ (Nat.succ_pos _) (Nat.succ_lt_succ hk'_lt)
     | succ i' =>
       cases j using Fin.cases with
       | zero => exact (Nat.not_lt_zero _ hij).elim
@@ -260,7 +267,7 @@ private lemma isReducedSyllableWord_cons_iff {Γ : SimpleGraph V} {s : Syllable 
         exact ⟨k'.succ, Fin.succ_lt_succ_iff.mpr hik', Fin.succ_lt_succ_iff.mpr hkj', hnotadj⟩
 
 private def revInvSyllable (s : Syllable V) : Syllable V :=
-  (s.1, ⟨-s.2.1, neg_ne_zero.mpr s.2.2⟩)
+  (s.1, ⟨-s.2.val, neg_ne_zero.mpr s.2.property⟩)
 
 private def revInvWord (W : List (Syllable V)) : List (Syllable V) :=
   W.reverse.map revInvSyllable
@@ -320,19 +327,22 @@ private lemma isReducedSyllableWord_revInvWord_iff {Γ : SimpleGraph V} {W : Lis
     have hfst (t : ℕ) (ht : t < U.length) : ((revInvWord U)[t]'(hlen.symm ▸ ht)).1 =
         (U[U.length - 1 - t]'(by omega)).1 := by simp [revInvWord, revInvSyllable]
     intro i j hij hv
-    have hi_lt : i.1 < U.length := hlen ▸ i.2; have hj_lt : j.1 < U.length := hlen ▸ j.2
-    have hij_nat : i.1 < j.1 := hij
-    have hv' : (U[U.length - 1 - j.1]'(by omega)).1 = (U[U.length - 1 - i.1]'(by omega)).1 :=
-      ((hfst j.1 hj_lt).symm.trans hv.symm).trans (hfst i.1 hi_lt)
-    obtain ⟨k', hik', hkj', _⟩ := hU ⟨U.length - 1 - j.1, by omega⟩ ⟨U.length - 1 - i.1, by omega⟩
-      (by change U.length - 1 - j.1 < U.length - 1 - i.1; omega) hv'
-    let k : Fin (revInvWord U).length := ⟨U.length - 1 - k'.1, by omega⟩
-    refine ⟨k, by change i.1 < U.length - 1 - k'.1; change k'.1 < U.length - 1 - i.1 at hkj'; omega,
-      by change U.length - 1 - k'.1 < j.1; change U.length - 1 - j.1 < k'.1 at hik'; omega, ?_⟩
+    have hi_lt : i.val < U.length := hlen ▸ i.isLt; have hj_lt : j.val < U.length := hlen ▸ j.isLt
+    have hij_nat : i.val < j.val := hij
+    have hv' : (U[U.length - 1 - j.val]'(by omega)).1 = (U[U.length - 1 - i.val]'(by omega)).1 :=
+      ((hfst j.val hj_lt).symm.trans hv.symm).trans (hfst i.val hi_lt)
+    obtain ⟨k', hik', hkj', _⟩ :=
+        hU ⟨U.length - 1 - j.val, by omega⟩ ⟨U.length - 1 - i.val, by omega⟩
+      (by change U.length - 1 - j.val < U.length - 1 - i.val; omega) hv'
+    let k : Fin (revInvWord U).length := ⟨U.length - 1 - k'.val, by omega⟩
+    refine ⟨k, by change i.val < U.length - 1 - k'.val; change k'.val < U.length - 1 -
+        i.val at hkj'; omega,
+      by change U.length - 1 - k'.val < j.val; change U.length - 1 -
+          j.val < k'.val at hik'; omega, ?_⟩
     have hk_eq : ((revInvWord U)[k]).1 = (U[k']).1 := by
-      simpa [k, show U.length - 1 - (U.length - 1 - k'.1) = k'.1 by omega] using
-        hfst (U.length - 1 - k'.1) (by omega)
-    rwa [show ((revInvWord U)[i]).1 = _ from hfst i.1 hi_lt, hk_eq, ← hv']
+      simpa [k, show U.length - 1 - (U.length - 1 - k'.val) = k'.val by omega] using
+        hfst (U.length - 1 - k'.val) (by omega)
+    rwa [show ((revInvWord U)[i]).1 = _ from hfst i.val hi_lt, hk_eq, ← hv']
   exact ⟨fun h ↦ by simpa using fwd h, fwd⟩
 
 private lemma isReducedSyllableWord_append_singleton_iff {Γ : SimpleGraph V}
@@ -363,11 +373,12 @@ theorem IsReducedSyllableWord.of_map_fst_eq {Γ : SimpleGraph V} {W₁ W₂ : Li
     have h := congrArg (fun L : List V ↦ L[idx]?) hfst
     simpa [List.getElem?_eq_getElem (hlen.symm ▸ hidx), List.getElem?_eq_getElem hidx] using h
   intro i j hij hv
-  obtain ⟨k₁, hik₁, hkj₁, hnotadj⟩ := hW₁ ⟨i.1, hlen.symm ▸ i.2⟩ ⟨j.1, hlen.symm ▸ j.2⟩ hij
-    ((hget i.1 i.2).trans (hv.trans (hget j.1 j.2).symm))
-  refine ⟨⟨k₁.1, hlen ▸ k₁.2⟩, hik₁, hkj₁, ?_⟩
-  change ¬ Γ.Adj (W₂[i.1]'i.2).1 (W₂[k₁.1]'(hlen ▸ k₁.2)).1
-  rwa [← hget i.1 i.2, ← hget k₁.1 (hlen ▸ k₁.2)]
+  obtain ⟨k₁, hik₁, hkj₁, hnotadj⟩ :=
+      hW₁ ⟨i.val, hlen.symm ▸ i.isLt⟩ ⟨j.val, hlen.symm ▸ j.isLt⟩ hij
+    ((hget i.val i.isLt).trans (hv.trans (hget j.val j.isLt).symm))
+  refine ⟨⟨k₁.val, hlen ▸ k₁.isLt⟩, hik₁, hkj₁, ?_⟩
+  change ¬ Γ.Adj (W₂[i.val]'i.isLt).1 (W₂[k₁.val]'(hlen ▸ k₁.isLt)).1
+  rwa [← hget i.val i.isLt, ← hget k₁.val (hlen ▸ k₁.isLt)]
 
 /-- Shuffle-equivalent syllable words preserve cyclic reducedness. -/
 theorem SyllableShuffleEquiv.isCyclicallyReducedSyllableWord_iff {Γ : SimpleGraph V}
@@ -603,9 +614,9 @@ theorem exists_conj_isCyclicallyReduced (Γ : SimpleGraph V) (g : Γ.RightAngled
   · exact ⟨1, by simpa using ⟨W, hcyc, rfl⟩⟩
   · simp only [isCyclicallyReducedSyllableWord_iff, hW, true_and, not_forall, not_not] at hcyc
     obtain ⟨W', hsh, s, t, M, rfl, hst⟩ := hcyc
-    let h₀ := Γ.raagGen s.1 ^ s.2.1
+    let h₀ := Γ.raagGen s.1 ^ s.2.val
     let x' := h₀⁻¹ * evalSyllableWord Γ W * h₀
-    have hx' : x' = evalSyllableWord Γ M * Γ.raagGen s.1 ^ (t.2.1 + s.2.1) := by
+    have hx' : x' = evalSyllableWord Γ M * Γ.raagGen s.1 ^ (t.2.val + s.2.val) := by
       dsimp only [x']; rw [hsh.evalSyllableWord_eq]
       simp only [List.cons_append, evalSyllableWord_cons, evalSyllableWord_append,
         evalSyllableWord_nil, mul_one, h₀, hst, mul_assoc, inv_mul_cancel_left]
@@ -614,11 +625,11 @@ theorem exists_conj_isCyclicallyReduced (Γ : SimpleGraph V) (g : Γ.RightAngled
       rw [← hlen, syllableLength_evalSyllableWord_of_isReducedSyllableWord hW,
         hsh.length_eq]
       simp only [List.length_cons, List.length_append]
-      by_cases hsum : t.2.1 + s.2.1 = 0
+      by_cases hsum : t.2.val + s.2.val = 0
       · rw [hx', hsum, zpow_zero, mul_one]
         exact lt_of_le_of_lt (syllableLength_evalSyllableWord_le M) (by omega)
       · have hle : syllableLength x' ≤ M.length + 1 := by
-          rw [hx', ← evalSyllableWord_singleton Γ (s.1, ⟨t.2.1 + s.2.1, hsum⟩),
+          rw [hx', ← evalSyllableWord_singleton Γ (s.1, ⟨t.2.val + s.2.val, hsum⟩),
             ← evalSyllableWord_append]
           exact (syllableLength_evalSyllableWord_le _).trans (by simp)
         omega
@@ -699,8 +710,8 @@ private lemma isCyclicallyReducedSyllableWord_of_append_self {Γ : SimpleGraph V
     simp [List.append_assoc, hst]
   obtain ⟨k, hik, hkj, _⟩ := hred ⟨(s :: M).length, hi_lt⟩ ⟨(s :: M).length + 1, hj_lt⟩
     (Nat.lt_succ_self _) hv
-  change (s :: M).length < k.1 at hik
-  change k.1 < (s :: M).length + 1 at hkj
+  change (s :: M).length < k.val at hik
+  change k.val < (s :: M).length + 1 at hkj
   omega
 
 private def replicateWord (n : ℕ) (U : List (Syllable V)) : List (Syllable V) :=
@@ -756,123 +767,126 @@ private lemma isReducedSyllableWord_replicateWord {Γ : SimpleGraph V} {U : List
     rw [replicateWord_getElem_fst hU_ne hk]
     subst hmod; rfl
   intro i j hij hv
-  have hi : i.1 < (replicateWord n U).length := i.2
-  have hj : j.1 < (replicateWord n U).length := j.2
-  have hdiv_i : i.1 / U.length * U.length + i.1 % U.length = i.1 := Nat.div_add_mod' i.1 U.length
-  have hdiv_j : j.1 / U.length * U.length + j.1 % U.length = j.1 := Nat.div_add_mod' j.1 U.length
-  have hmod_i : i.1 % U.length < U.length := Nat.mod_lt _ hL
-  have hmod_j : j.1 % U.length < U.length := Nat.mod_lt _ hL
-  have hqi_le : i.1 / U.length ≤ j.1 / U.length := Nat.div_le_div_right (Nat.le_of_lt hij)
-  have hfst_i : ((replicateWord n U)[i.1]'hi).1 = (U[i.1 % U.length]'hmod_i).1 :=
+  have hi : i.val < (replicateWord n U).length := i.isLt
+  have hj : j.val < (replicateWord n U).length := j.isLt
+  have hdiv_i : i.val / U.length * U.length + i.val % U.length = i.val :=
+      Nat.div_add_mod' i.val U.length
+  have hdiv_j : j.val / U.length * U.length + j.val % U.length = j.val :=
+      Nat.div_add_mod' j.val U.length
+  have hmod_i : i.val % U.length < U.length := Nat.mod_lt _ hL
+  have hmod_j : j.val % U.length < U.length := Nat.mod_lt _ hL
+  have hqi_le : i.val / U.length ≤ j.val / U.length := Nat.div_le_div_right (Nat.le_of_lt hij)
+  have hfst_i : ((replicateWord n U)[i.val]'hi).1 = (U[i.val % U.length]'hmod_i).1 :=
     replicateWord_getElem_fst hU_ne hi
-  have hfst_j : ((replicateWord n U)[j.1]'hj).1 = (U[j.1 % U.length]'hmod_j).1 :=
+  have hfst_j : ((replicateWord n U)[j.val]'hj).1 = (U[j.val % U.length]'hmod_j).1 :=
     replicateWord_getElem_fst hU_ne hj
-  by_cases hdist : i.1 + U.length < j.1
-  · refine ⟨⟨i.1 + U.length, lt_trans hdist hj⟩, Fin.mk_lt_mk.mpr (by omega), hdist, ?_⟩
-    change ¬ Γ.Adj ((replicateWord n U)[i.1]'hi).1
-      ((replicateWord n U)[i.1 + U.length]'(lt_trans hdist hj)).1
+  by_cases hdist : i.val + U.length < j.val
+  · refine ⟨⟨i.val + U.length, lt_trans hdist hj⟩, Fin.mk_lt_mk.mpr (by omega), hdist, ?_⟩
+    change ¬ Γ.Adj ((replicateWord n U)[i.val]'hi).1
+      ((replicateWord n U)[i.val + U.length]'(lt_trans hdist hj)).1
     rw [hfst_i, hget_rep (lt_trans hdist hj) hmod_i (Nat.add_mod_right _ _)]
     exact Γ.loopless.irrefl _
-  · by_cases heq_len : i.1 + U.length = j.1
-    · obtain ⟨t, htU, htv, hna⟩ := hno_iso (U[i.1 % U.length]'hmod_i) (List.getElem_mem _)
+  · by_cases heq_len : i.val + U.length = j.val
+    · obtain ⟨t, htU, htv, hna⟩ := hno_iso (U[i.val % U.length]'hmod_i) (List.getElem_mem _)
       obtain ⟨r, hr_lt, rfl⟩ := List.mem_iff_getElem.mp htU
-      have hr_ne : r ≠ i.1 % U.length := fun heq ↦ htv (by subst heq; rfl)
-      by_cases hir : i.1 % U.length < r
-      · let k_val := i.1 / U.length * U.length + r
-        have hk_lt_j : k_val < j.1 := by change i.1 / U.length * U.length + r < j.1; omega
-        refine ⟨⟨k_val, lt_trans hk_lt_j hj⟩, by change i.1 < k_val; omega, hk_lt_j, ?_⟩
-        change ¬ Γ.Adj ((replicateWord n U)[i.1]'hi).1
+      have hr_ne : r ≠ i.val % U.length := fun heq ↦ htv (by subst heq; rfl)
+      by_cases hir : i.val % U.length < r
+      · let k_val := i.val / U.length * U.length + r
+        have hk_lt_j : k_val < j.val := by change i.val / U.length * U.length + r < j.val; omega
+        refine ⟨⟨k_val, lt_trans hk_lt_j hj⟩, by change i.val < k_val; omega, hk_lt_j, ?_⟩
+        change ¬ Γ.Adj ((replicateWord n U)[i.val]'hi).1
           ((replicateWord n U)[k_val]'(lt_trans hk_lt_j hj)).1
         rw [hfst_i, hget_rep (lt_trans hk_lt_j hj) hr_lt
           (by dsimp [k_val]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hr_lt])]
         exact hna
-      · let k_val := i.1 / U.length * U.length + U.length + r
-        have hk_lt_j : k_val < j.1 := by
-          have hqi1 : j.1 / U.length = i.1 / U.length + 1 := by
+      · let k_val := i.val / U.length * U.length + U.length + r
+        have hk_lt_j : k_val < j.val := by
+          have hqi1 : j.val / U.length = i.val / U.length + 1 := by
             rw [← heq_len, Nat.add_div_right _ hL]
-          have hmod_eq : j.1 % U.length = i.1 % U.length := by
+          have hmod_eq : j.val % U.length = i.val % U.length := by
             rw [← heq_len, Nat.add_mod_right]
-          rw [hqi1, Nat.succ_mul] at hdiv_j; change _ < j.1; omega
-        refine ⟨⟨k_val, lt_trans hk_lt_j hj⟩, by change i.1 < k_val; omega, hk_lt_j, ?_⟩
-        change ¬ Γ.Adj ((replicateWord n U)[i.1]'hi).1
+          rw [hqi1, Nat.succ_mul] at hdiv_j; change _ < j.val; omega
+        refine ⟨⟨k_val, lt_trans hk_lt_j hj⟩, by change i.val < k_val; omega, hk_lt_j, ?_⟩
+        change ¬ Γ.Adj ((replicateWord n U)[i.val]'hi).1
           ((replicateWord n U)[k_val]'(lt_trans hk_lt_j hj)).1
         rw [hfst_i, hget_rep (lt_trans hk_lt_j hj) hr_lt (by
           dsimp [k_val]; rw [add_assoc, Nat.mul_add_mod_self_right, Nat.add_mod_left,
             Nat.mod_eq_of_lt hr_lt])]
         exact hna
-    · have hlt_len : j.1 < i.1 + U.length := by omega
+    · have hlt_len : j.val < i.val + U.length := by omega
       rcases eq_or_lt_of_le hqi_le with hq_eq | hq_lt
-      · have hmod_lt : i.1 % U.length < j.1 % U.length := by
-          rw [hq_eq] at hdiv_i; change i.1 < j.1 at hij; omega
+      · have hmod_lt : i.val % U.length < j.val % U.length := by
+          rw [hq_eq] at hdiv_i; change i.val < j.val at hij; omega
         have hU_red := hU.1
         rw [isReducedSyllableWord_iff] at hU_red
-        obtain ⟨k', hik', hkj', hna'⟩ := hU_red ⟨i.1 % U.length, hmod_i⟩
-          ⟨j.1 % U.length, hmod_j⟩ hmod_lt (hfst_i.symm.trans (hv.trans hfst_j))
-        let k_val := i.1 / U.length * U.length + k'.1
-        change i.1 % U.length < k'.1 at hik'; change k'.1 < j.1 % U.length at hkj'
-        have hk_lt_j : k_val < j.1 := by dsimp [k_val]; rw [← hdiv_j, ← hq_eq]; omega
-        refine ⟨⟨k_val, lt_trans hk_lt_j hj⟩, by change i.1 < k_val; omega, hk_lt_j, ?_⟩
-        change ¬ Γ.Adj ((replicateWord n U)[i.1]'hi).1
+        obtain ⟨k', hik', hkj', hna'⟩ := hU_red ⟨i.val % U.length, hmod_i⟩
+          ⟨j.val % U.length, hmod_j⟩ hmod_lt (hfst_i.symm.trans (hv.trans hfst_j))
+        let k_val := i.val / U.length * U.length + k'.val
+        change i.val % U.length < k'.val at hik'; change k'.val < j.val % U.length at hkj'
+        have hk_lt_j : k_val < j.val := by dsimp [k_val]; rw [← hdiv_j, ← hq_eq]; omega
+        refine ⟨⟨k_val, lt_trans hk_lt_j hj⟩, by change i.val < k_val; omega, hk_lt_j, ?_⟩
+        change ¬ Γ.Adj ((replicateWord n U)[i.val]'hi).1
           ((replicateWord n U)[k_val]'(lt_trans hk_lt_j hj)).1
-        rw [hfst_i, hget_rep (lt_trans hk_lt_j hj) k'.2
-          (by dsimp [k_val]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt k'.2])]
+        rw [hfst_i, hget_rep (lt_trans hk_lt_j hj) k'.isLt
+          (by dsimp [k_val]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt k'.isLt])]
         exact hna'
-      · have hqi1 : j.1 / U.length = i.1 / U.length + 1 := by
+      · have hqi1 : j.val / U.length = i.val / U.length + 1 := by
           by_contra hne
-          have hge2 : i.1 / U.length + 2 ≤ j.1 / U.length := by omega
+          have hge2 : i.val / U.length + 2 ≤ j.val / U.length := by omega
           have hmul := Nat.mul_le_mul_right U.length hge2
           rw [Nat.add_mul] at hmul; omega
-        have hdiv_j' : i.1 / U.length * U.length + U.length + j.1 % U.length = j.1 := by
+        have hdiv_j' : i.val / U.length * U.length + U.length + j.val % U.length = j.val := by
           rw [hqi1, Nat.succ_mul] at hdiv_j; exact hdiv_j
-        have hmod_lt : j.1 % U.length < i.1 % U.length := by omega
+        have hmod_lt : j.val % U.length < i.val % U.length := by omega
         by_contra! hall
-        have hv' : ((replicateWord n U)[i.1]'hi).1 = ((replicateWord n U)[j.1]'hj).1 := hv
-        have hfront : ∀ t ∈ U.take (j.1 % U.length), Γ.Adj (U[j.1 % U.length]'hmod_j).1 t.1 := by
+        have hv' : ((replicateWord n U)[i.val]'hi).1 = ((replicateWord n U)[j.val]'hj).1 := hv
+        have hfront : ∀ t ∈ U.take (j.val % U.length), Γ.Adj
+            (U[j.val % U.length]'hmod_j).1 t.1 := by
           intro t ht; obtain ⟨r, hr, rfl⟩ := List.mem_iff_getElem.mp ht
-          have hr_j : r < j.1 % U.length := by
+          have hr_j : r < j.val % U.length := by
             simpa [List.length_take, Nat.min_eq_left hmod_j.le] using hr
           have hr_U : r < U.length := lt_trans hr_j hmod_j
-          let k_val := i.1 / U.length * U.length + U.length + r
-          have hk_lt : k_val < j.1 := by dsimp [k_val]; rw [← hdiv_j']; omega
-          have hi_lt : i.1 < k_val := by
+          let k_val := i.val / U.length * U.length + U.length + r
+          have hk_lt : k_val < j.val := by dsimp [k_val]; rw [← hdiv_j']; omega
+          have hi_lt : i.val < k_val := by
             conv_lhs => rw [← hdiv_i]
             dsimp [k_val]; omega
           have hadj := hall ⟨k_val, lt_trans hk_lt hj⟩ hi_lt hk_lt
-          change Γ.Adj ((replicateWord n U)[i.1]'hi).1
+          change Γ.Adj ((replicateWord n U)[i.val]'hi).1
             ((replicateWord n U)[k_val]'(lt_trans hk_lt hj)).1 at hadj
           rw [hv', hfst_j, hget_rep (lt_trans hk_lt hj) hr_U (by
             dsimp [k_val]; rw [add_assoc, Nat.mul_add_mod_self_right, Nat.add_mod_left,
               Nat.mod_eq_of_lt hr_U])] at hadj
           simpa [List.getElem_take] using hadj
-        have hback : ∀ t ∈ U.drop (i.1 % U.length + 1),
-            Γ.Adj (U[i.1 % U.length]'hmod_i).1 t.1 := by
+        have hback : ∀ t ∈ U.drop (i.val % U.length + 1),
+            Γ.Adj (U[i.val % U.length]'hmod_i).1 t.1 := by
           intro t ht; obtain ⟨r, hr, hget⟩ := List.mem_iff_getElem.mp ht
-          have hr_lt : i.1 % U.length + 1 + r < U.length := by
+          have hr_lt : i.val % U.length + 1 + r < U.length := by
             simp only [List.length_drop] at hr; omega
-          let k_val := i.1 / U.length * U.length + (i.1 % U.length + 1 + r)
-          have hk_lt : k_val < j.1 := by dsimp [k_val]; rw [← hdiv_j']; omega
-          have hi_lt : i.1 < k_val := by
+          let k_val := i.val / U.length * U.length + (i.val % U.length + 1 + r)
+          have hk_lt : k_val < j.val := by dsimp [k_val]; rw [← hdiv_j']; omega
+          have hi_lt : i.val < k_val := by
             conv_lhs => rw [← hdiv_i]
             dsimp [k_val]; omega
           have hadj := hall ⟨k_val, lt_trans hk_lt hj⟩ hi_lt hk_lt
-          change Γ.Adj ((replicateWord n U)[i.1]'hi).1
+          change Γ.Adj ((replicateWord n U)[i.val]'hi).1
             ((replicateWord n U)[k_val]'(lt_trans hk_lt hj)).1 at hadj
           rw [hfst_i, hget_rep (lt_trans hk_lt hj) hr_lt
             (by dsimp [k_val]; rw [Nat.mul_add_mod_self_right, Nat.mod_eq_of_lt hr_lt])] at hadj
           rw [← hget, List.getElem_drop]; exact hadj
-        let a := U[j.1 % U.length]'hmod_j; let b := U[i.1 % U.length]'hmod_i
-        let A := U.take (j.1 % U.length)
-        let B := (U.drop (j.1 % U.length + 1)).take (i.1 % U.length - (j.1 % U.length + 1))
-        let C := U.drop (i.1 % U.length + 1)
+        let a := U[j.val % U.length]'hmod_j; let b := U[i.val % U.length]'hmod_i
+        let A := U.take (j.val % U.length)
+        let B := (U.drop (j.val % U.length + 1)).take (i.val % U.length - (j.val % U.length + 1))
+        let C := U.drop (i.val % U.length + 1)
         have hU_eq : U = A ++ a :: (B ++ b :: C) := by
-          have h1 := (List.take_append_drop (j.1 % U.length) U).symm
+          have h1 := (List.take_append_drop (j.val % U.length) U).symm
           rw [← List.cons_getElem_drop_succ (h := hmod_j)] at h1
-          have h2 := (List.take_append_drop (i.1 % U.length - (j.1 % U.length + 1))
-            (U.drop (j.1 % U.length + 1))).symm
-          have hdrop : (U.drop (j.1 % U.length + 1)).drop
-              (i.1 % U.length - (j.1 % U.length + 1)) = b :: C := by
-            rw [List.drop_drop, show j.1 % U.length + 1 +
-                (i.1 % U.length - (j.1 % U.length + 1)) = i.1 % U.length by omega]
+          have h2 := (List.take_append_drop (i.val % U.length - (j.val % U.length + 1))
+            (U.drop (j.val % U.length + 1))).symm
+          have hdrop : (U.drop (j.val % U.length + 1)).drop
+              (i.val % U.length - (j.val % U.length + 1)) = b :: C := by
+            rw [List.drop_drop, show j.val % U.length + 1 +
+                (i.val % U.length - (j.val % U.length + 1)) = i.val % U.length by omega]
             exact (List.cons_getElem_drop_succ (h := hmod_i)).symm
           rw [hdrop] at h2; rw [h1, h2]
         have hsh₁ : SyllableShuffleEquiv Γ U (a :: (A ++ B ++ b :: C)) := by
@@ -977,15 +991,15 @@ theorem commute_evalSyllableWord_of_adj {Γ : SimpleGraph V} {A B : List (Syllab
 
 private lemma evalSyllableWord_scale_of_adj {Γ : SimpleGraph V} {n : ℕ} (hn : n ≠ 0) :
     ∀ L : List (Syllable V), (∀ s ∈ L, ∀ t ∈ L, s.1 ≠ t.1 → Γ.Adj s.1 t.1) →
-      evalSyllableWord Γ (L.map fun s ↦ (s.1, ⟨(n : ℤ) * s.2.1,
-        mul_ne_zero (Int.natCast_ne_zero.mpr hn) s.2.2⟩)) = evalSyllableWord Γ L ^ n
+      evalSyllableWord Γ (L.map fun s ↦ (s.1, ⟨(n : ℤ) * s.2.val,
+        mul_ne_zero (Int.natCast_ne_zero.mpr hn) s.2.property⟩)) = evalSyllableWord Γ L ^ n
   | [], _ => by simp
   | a :: L, hL => by
     have ih := evalSyllableWord_scale_of_adj hn L fun s hs t ht ↦
       hL s (List.mem_cons_of_mem _ hs) t (List.mem_cons_of_mem _ ht)
     have hcomm_L : ∀ b ∈ L, a.1 ≠ b.1 → Γ.Adj a.1 b.1 := fun b hb ↦
       hL a List.mem_cons_self b (List.mem_cons_of_mem _ hb)
-    have hcomm : Commute (Γ.raagGen a.1 ^ a.2.1) (evalSyllableWord Γ L) := by
+    have hcomm : Commute (Γ.raagGen a.1 ^ a.2.val) (evalSyllableWord Γ L) := by
       clear ih
       induction L with
       | nil => simp
@@ -1003,7 +1017,7 @@ private lemma evalSyllableWord_scale_of_adj {Γ : SimpleGraph V} {n : ℕ} (hn :
         · exact (Γ.commute_raagGen_of_adj (hcomm_L b List.mem_cons_self hne)).zpow_zpow _ _
     rw [List.map_cons, evalSyllableWord_cons, ih, evalSyllableWord_cons, hcomm.mul_pow]
     dsimp only
-    rw [mul_comm (n : ℤ) a.2.1, zpow_mul, zpow_natCast]
+    rw [mul_comm (n : ℤ) a.2.val, zpow_mul, zpow_natCast]
 
 private lemma isReducedSyllableWord_append_of_adj {Γ : SimpleGraph V} {A B : List (Syllable V)}
     (hA : IsReducedSyllableWord Γ A) (hB : IsReducedSyllableWord Γ B)
@@ -1011,38 +1025,38 @@ private lemma isReducedSyllableWord_append_of_adj {Γ : SimpleGraph V} {A B : Li
     IsReducedSyllableWord Γ (A ++ B) := by
   rw [isReducedSyllableWord_iff] at hA hB ⊢
   intro i j hij hv
-  by_cases hi : i.1 < A.length
-  · by_cases hj : j.1 < A.length
-    · obtain ⟨k, hik, hkj, hna⟩ := hA ⟨i.1, hi⟩ ⟨j.1, hj⟩ hij
+  by_cases hi : i.val < A.length
+  · by_cases hj : j.val < A.length
+    · obtain ⟨k, hik, hkj, hna⟩ := hA ⟨i.val, hi⟩ ⟨j.val, hj⟩ hij
         (by simpa [List.getElem_append_left hi, List.getElem_append_left hj] using hv)
-      exact ⟨⟨k.1, Nat.lt_of_lt_of_le k.2 (by simp)⟩, hik, hkj,
+      exact ⟨⟨k.val, Nat.lt_of_lt_of_le k.isLt (by simp)⟩, hik, hkj,
         by simpa [List.getElem_append_left hi,
           List.getElem_append_left (Nat.lt_trans hkj hj)] using hna⟩
-    · have hj_ge : A.length ≤ j.1 := Nat.le_of_not_lt hj
-      have hj_lt : j.1 - A.length < B.length := by
-        have := j.2; simp only [List.length_append] at this; omega
+    · have hj_ge : A.length ≤ j.val := Nat.le_of_not_lt hj
+      have hj_lt : j.val - A.length < B.length := by
+        have := j.isLt; simp only [List.length_append] at this; omega
       have h1 := hadj _ (List.getElem_mem hi) _ (List.getElem_mem hj_lt)
-      change (A ++ B)[i.1].1 = (A ++ B)[j.1].1 at hv
+      change (A ++ B)[i.val].1 = (A ++ B)[j.val].1 at hv
       rw [List.getElem_append_left hi, List.getElem_append_right hj_ge] at hv
       exact absurd (hv ▸ h1) (Γ.loopless.irrefl _)
-  · have hi_ge : A.length ≤ i.1 := Nat.le_of_not_lt hi
-    have hj_ge : A.length ≤ j.1 := le_trans hi_ge (le_of_lt hij)
-    have hj' : j.1 - A.length < B.length := by
-      have := j.2; simp only [List.length_append] at this; omega
-    have hi' : i.1 - A.length < B.length := by
-      have := i.2; simp only [List.length_append] at this; omega
-    have hv' : (B[i.1 - A.length]'hi').1 = (B[j.1 - A.length]'hj').1 := by
-      change (A ++ B)[i.1].1 = (A ++ B)[j.1].1 at hv
+  · have hi_ge : A.length ≤ i.val := Nat.le_of_not_lt hi
+    have hj_ge : A.length ≤ j.val := le_trans hi_ge (le_of_lt hij)
+    have hj' : j.val - A.length < B.length := by
+      have := j.isLt; simp only [List.length_append] at this; omega
+    have hi' : i.val - A.length < B.length := by
+      have := i.isLt; simp only [List.length_append] at this; omega
+    have hv' : (B[i.val - A.length]'hi').1 = (B[j.val - A.length]'hj').1 := by
+      change (A ++ B)[i.val].1 = (A ++ B)[j.val].1 at hv
       simpa [List.getElem_append_right hi_ge, List.getElem_append_right hj_ge] using hv
-    obtain ⟨k, hik, hkj, hna⟩ := hB ⟨i.1 - A.length, hi'⟩ ⟨j.1 - A.length, hj'⟩
+    obtain ⟨k, hik, hkj, hna⟩ := hB ⟨i.val - A.length, hi'⟩ ⟨j.val - A.length, hj'⟩
       (Fin.mk_lt_mk.mpr (by omega)) hv'
-    change i.1 - A.length < k.1 at hik
-    change k.1 < j.1 - A.length at hkj
-    refine ⟨⟨A.length + k.1, by simp only [List.length_append]; omega⟩,
+    change i.val - A.length < k.val at hik
+    change k.val < j.val - A.length at hkj
+    refine ⟨⟨A.length + k.val, by simp only [List.length_append]; omega⟩,
       Fin.mk_lt_mk.mpr (by omega), Fin.mk_lt_mk.mpr (by omega), ?_⟩
-    change ¬ Γ.Adj (A ++ B)[i.1].1 (A ++ B)[A.length + k.1].1
+    change ¬ Γ.Adj (A ++ B)[i.val].1 (A ++ B)[A.length + k.val].1
     simpa [List.getElem_append_right hi_ge,
-      List.getElem_append_right (by omega : A.length ≤ A.length + k.1)] using hna
+      List.getElem_append_right (by omega : A.length ≤ A.length + k.val)] using hna
 
 private lemma isCyclicallyReduced_pow_aux {Γ : SimpleGraph V} {g : Γ.RightAngledArtinGroup}
     (hg : IsCyclicallyReduced Γ g) {n : ℕ} (hn : 1 ≤ n) :
@@ -1054,8 +1068,8 @@ private lemma isCyclicallyReduced_pow_aux {Γ : SimpleGraph V} {g : Γ.RightAngl
   obtain ⟨W_iso, W_core, hsh, _, hcore_cyc, hiso_adj, hcross_adj, hcore_noiso, hiso_nodup⟩ :=
     exists_central_split_of_isCyclicallyReduced hW
   let W_iso_n : List (Syllable V) :=
-    W_iso.map fun s ↦ (s.1, ⟨(n : ℤ) * s.2.1, mul_ne_zero (Int.natCast_ne_zero.mpr (by omega))
-      s.2.2⟩)
+    W_iso.map fun s ↦ (s.1, ⟨(n : ℤ) * s.2.val, mul_ne_zero (Int.natCast_ne_zero.mpr (by omega))
+      s.2.property⟩)
   let W_core_n := replicateWord n W_core
   have heval_iso : evalSyllableWord Γ W_iso_n = evalSyllableWord Γ W_iso ^ n :=
     evalSyllableWord_scale_of_adj (by omega) W_iso hiso_adj
@@ -1245,8 +1259,8 @@ theorem IsCyclicallyReducedSyllableWord.shuffle_cons_of_pow {Γ : SimpleGraph V}
   obtain ⟨W_iso, W_core, hsh₀, _, hcore_cyc, hiso_adj, hcross_adj, hcore_noiso, _⟩ :=
     exists_central_split_of_isCyclicallyReduced hW₀
   let W_iso_n : List (Syllable V) :=
-    W_iso.map fun x ↦ (x.1, ⟨(n : ℤ) * x.2.1, mul_ne_zero (Int.natCast_ne_zero.mpr (by omega))
-      x.2.2⟩)
+    W_iso.map fun x ↦ (x.1, ⟨(n : ℤ) * x.2.val, mul_ne_zero (Int.natCast_ne_zero.mpr (by omega))
+      x.2.property⟩)
   let W_core_n := replicateWord n W_core
   have heval_full : evalSyllableWord Γ (W_iso_n ++ W_core_n) = evalSyllableWord Γ W₀ ^ n := by
     rw [evalSyllableWord_append, evalSyllableWord_scale_of_adj (by omega) W_iso hiso_adj,

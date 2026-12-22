@@ -45,7 +45,7 @@ This file develops two spectral tools for bounded operators on Hilbert and Banac
   `IsSelfAdjoint.exists_eigenvalue_of_approx_eigenpair_le`,
   `IsSelfAdjoint.exists_eigenvalue_of_essentialSpectrum_subset_Icc`,
   `IsSelfAdjoint.exists_eigenvalue_le_of_essentialSpectrum_subset_Icc`
-* `lp.evalCLM_comp_singleContinuousLinearMap`, `lp.norm_singleContinuousLinearMap_le`,
+* `lp.norm_singleContinuousLinearMap_le`,
   `lp.adjoint_singleContinuousLinearMap`, `lp.adjoint_evalCLM`, `lp.inner_single_eq_zero_of_ne`
 * `lp.hasEigenvalue_mapCLM_of_hasEigenvalue`, `lp.isUnit_of_isUnit_mapCLM`,
   `lp.spectrum_subset_spectrum_mapCLM`, `lp.iUnion_spectrum_subset_spectrum_mapCLM`
@@ -99,7 +99,7 @@ theorem exists_mem_spectrum_real_mul_norm_le (hT : IsSelfAdjoint T) (l : ℝ) {v
   obtain ⟨z, hz⟩ := spectrum.nonempty T
   have hneR : (spectrum ℝ T).Nonempty :=
     ⟨z.re, hT.coe_mem_spectrum_complex.mp (by rwa [← hT.mem_spectrum_eq_re hz])⟩
-  obtain ⟨μ, hμ, hmin⟩ := (spectrum.isCompact T).exists_isMinOn hneR
+  obtain ⟨μ, hμ, hmin⟩ := (spectrum.isCompact ℝ T).exists_isMinOn hneR
     (by fun_prop : ContinuousOn (fun t : ℝ ↦ |t - l|) _)
   refine ⟨μ, hT.coe_mem_spectrum_complex.mpr hμ, ?_⟩
   rcases eq_or_lt_of_le (abs_nonneg (μ - l)) with hd0 | hdpos
@@ -230,14 +230,6 @@ variable {ι 𝕜 : Type*} {E F : ι → Type*} [NontriviallyNormedField 𝕜]
   [∀ i, NormedAddCommGroup (E i)] [∀ i, NormedSpace 𝕜 (E i)]
   [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace 𝕜 (F i)]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- Evaluating the `i`-th coordinate after embedding into the `i`-th summand via
-`lp.singleContinuousLinearMap` is the identity on `E i`. -/
-@[simp]
-theorem evalCLM_comp_singleContinuousLinearMap [DecidableEq ι] (i : ι) :
-    evalCLM 𝕜 E p i ∘L singleContinuousLinearMap 𝕜 E p i = ContinuousLinearMap.id 𝕜 (E i) := by
-  ext x
-  simp
 
 /-- Evaluating a different coordinate `j ≠ i` after embedding into the `i`-th summand vanishes. -/
 theorem evalCLM_comp_singleContinuousLinearMap_of_ne [DecidableEq ι] {i j : ι} (hji : j ≠ i) :
@@ -479,8 +471,8 @@ theorem isFredholm_mapCLM_of_cofinite_isUnit (p : ℝ≥0∞) [Fact (1 ≤ p)]
       ext x j
       have hcoord : (S.comp (mapCLM p T hK hTK) - 1) x j = Sfam j (T j (x j)) - x j := by simp [S]
       rw [hcoord]
-      simp only [sum_apply, coeFn_sum, Finset.sum_apply, ContinuousLinearMap.comp_apply,
-        singleContinuousLinearMap_apply, lp.coeFn_single, evalCLM_apply, Finset.sum_pi_single]
+      simp only [sum_apply, ContinuousLinearMap.comp_apply, singleContinuousLinearMap_apply,
+        lp.coeFn_single, evalCLM_apply, Finset.sum_pi_single]
       by_cases hj : j ∈ s
       · simp [hj]
       · simp only [hj, ↓reduceIte, hSout j hj]
@@ -497,8 +489,8 @@ theorem isFredholm_mapCLM_of_cofinite_isUnit (p : ℝ≥0∞) [Fact (1 ≤ p)]
       ext x j
       have hcoord : ((mapCLM p T hK hTK).comp S - 1) x j = T j (Sfam j (x j)) - x j := by simp [S]
       rw [hcoord]
-      simp only [sum_apply, coeFn_sum, Finset.sum_apply, ContinuousLinearMap.comp_apply,
-        singleContinuousLinearMap_apply, lp.coeFn_single, evalCLM_apply, Finset.sum_pi_single]
+      simp only [sum_apply, ContinuousLinearMap.comp_apply, singleContinuousLinearMap_apply,
+        lp.coeFn_single, evalCLM_apply, Finset.sum_pi_single]
       by_cases hj : j ∈ s
       · simp [hj]
       · simp only [hj, ↓reduceIte, hSout j hj]

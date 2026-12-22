@@ -714,9 +714,9 @@ theorem exists_affineEquiv_isIsotropic {K : Set E} (hn : 0 < Module.finrank ℝ 
         Matrix.det_diagonal]; simp [lam]
     have hmat : LinearMap.toMatrix b.toBasis b.toBasis T.toLinearMap = Matrix.diagonal sc := by
       ext i j; rw [LinearMap.toMatrix_apply, LinearEquiv.coe_toLinearMap,
-        OrthonormalBasis.coe_toBasis, hTb j, map_smul, Matrix.diagonal_apply, Finsupp.smul_apply,
+        OrthonormalBasis.coe_toBasis, hTb j, map_smul, Matrix.diagonal_apply, smul_apply,
         smul_eq_mul, show b j = b.toBasis j from rfl, b.toBasis.repr_self, Finsupp.single_apply]
-      by_cases hij : i = j <;> simp [hij, Ne.symm]
+      by_cases hij : i = j <;> simp [hij]
     have hn_pos : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.mpr hn
     have hdet_pos := covarianceOp_det_pos hfin hsq hint
     rw [← LinearMap.det_toMatrix b.toBasis, hmat, Matrix.det_diagonal, Finset.prod_div_distrib,

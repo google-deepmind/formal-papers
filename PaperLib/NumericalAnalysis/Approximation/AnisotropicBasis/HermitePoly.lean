@@ -68,6 +68,9 @@ two-dimensional anisotropic Wendland--Hermite basis functions on $\mathbb{R}^2$.
 * J. R. C. King, S. J. Lind, and A. M. A. Nasar, *High order difference schemes using the local
   anisotropic basis function method*, J. Comput. Phys. **415** (2020), 109549,
   `doi:10.1016/j.jcp.2020.109549`.
+* Ruofeng Feng, Jack R. C. King, Steven J. Lind, *A p-adaptive high-order mesh-free framework
+  for fluid simulations in complex geometries*, arXiv:2511.21224 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -211,8 +214,8 @@ private lemma eval_physHermite_eq_scale_aeval (n : ℕ) :
     have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
     rw [physHermite_add_two n]
     simp only [eval_sub, eval_mul, eval_ofNat, eval_X, eval_C]
-    rw [ih1 u, ih0 u, hermite_add_two n, map_sub, map_mul, aeval_X, map_nsmul, nsmul_eq_mul]
-    push_cast
+    rw [ih1 u, ih0 u, hermite_add_two n, map_sub, map_mul, aeval_X, map_mul, map_add, map_natCast,
+      map_one]
     calc
       2 * u * (Real.sqrt 2 ^ (n + 1) * aeval (Real.sqrt 2 * u) (hermite (n + 1))) -
           2 * (↑n + 1) * (Real.sqrt 2 ^ n * aeval (Real.sqrt 2 * u) (hermite n))

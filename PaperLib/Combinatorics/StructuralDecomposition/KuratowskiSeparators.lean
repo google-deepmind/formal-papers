@@ -35,12 +35,12 @@ private lemma walk_cast_graph {G₁ G₂ : SimpleGraph V} (h : G₁ = G₂) {u v
 
 private lemma walk_of_induce {G : SimpleGraph V} {S : Set V} {u v : S}
     (p : (G.induce S).Walk u v) :
-    ∃ q : G.Walk u.1 v.1, q.support = p.support.map Subtype.val := by
+    ∃ q : G.Walk u.val v.val, q.support = p.support.map Subtype.val := by
   induction p with
   | nil => exact ⟨Walk.nil, rfl⟩
   | @cons a b c h _ ih =>
     obtain ⟨q, hq⟩ := ih
-    have h' : G.Adj a.1 b.1 := h
+    have h' : G.Adj a.val b.val := h
     exact ⟨Walk.cons h' q, by rw [Walk.support_cons, Walk.support_cons, List.map_cons, hq]⟩
 
 private def walk_to_induce {G : SimpleGraph V} {S : Set V} :
@@ -53,12 +53,12 @@ private def walk_to_induce {G : SimpleGraph V} {S : Set V} :
     Walk.cons hadj' (walk_to_induce r (fun x hx ↦ h x (List.mem_cons_of_mem _ hx)))
 
 private def walk_induce_subset {G : SimpleGraph V} {S T : Set V} :
-    ∀ {u v : S} (p : (G.induce S).Walk u v) (h : ∀ x ∈ p.support, x.1 ∈ T),
-      (G.induce T).Walk ⟨u.1, h u p.start_mem_support⟩ ⟨v.1, h v p.end_mem_support⟩
+    ∀ {u v : S} (p : (G.induce S).Walk u v) (h : ∀ x ∈ p.support, x.val ∈ T),
+      (G.induce T).Walk ⟨u.val, h u p.start_mem_support⟩ ⟨v.val, h v p.end_mem_support⟩
   | _, _, Walk.nil, _ => Walk.nil
   | _, _, @Walk.cons _ _ a b c hadj r, h =>
-    have hadj' : (G.induce T).Adj ⟨a.1, h a (List.mem_cons_self ..)⟩
-        ⟨b.1, h b (List.mem_cons_of_mem _ r.start_mem_support)⟩ := hadj
+    have hadj' : (G.induce T).Adj ⟨a.val, h a (List.mem_cons_self ..)⟩
+        ⟨b.val, h b (List.mem_cons_of_mem _ r.start_mem_support)⟩ := hadj
     Walk.cons hadj' (walk_induce_subset r (fun x hx ↦ h x (List.mem_cons_of_mem _ hx)))
 
 private lemma head_eq_of_support_cons {G : SimpleGraph V} {u v hd : V} {tl : List V}
@@ -849,7 +849,7 @@ theorem isVertexConnected_two_of_maximal_isKuratowskiPlanar [Finite V] {M : Simp
     intro ⟨u, _⟩ ⟨v, _⟩
     obtain ⟨p⟩ := hconn u v
     exact ⟨walk_to_induce (S := (∅ᶜ : Set V)) p (fun _ _ ↦ by simp)⟩
-  · obtain ⟨x, hxS⟩ := Set.nonempty_iff_ne_empty.mpr hSempty
+  · obtain ⟨x, hxS⟩ := Set.ne_empty_iff_nonempty.mp hSempty
     have hSeq : S = {x} := by
       apply Set.eq_singleton_iff_unique_mem.mpr
       refine ⟨hxS, fun y hy ↦ ?_⟩
@@ -1052,11 +1052,11 @@ private lemma exists_internal_path_in_component {M : SimpleGraph V}
   obtain ⟨b₂, hb₂, hyb₂⟩ := hex_y
   obtain ⟨r0⟩ := hBconn ⟨b₁, hb₁⟩ ⟨b₂, hb₂⟩
   let r := r0.toPath
-  obtain ⟨rM, hrMsup⟩ := walk_of_induce r.1
+  obtain ⟨rM, hrMsup⟩ := walk_of_induce r.val
   have hrMp : rM.IsPath := by
     refine Walk.IsPath.mk' ?_
     rw [hrMsup]
-    exact r.2.support_nodup.map Subtype.val_injective
+    exact r.property.support_nodup.map Subtype.val_injective
   have hrM_in_B : ∀ z ∈ rM.support, z ∈ B := by
     intro z hz
     rw [hrMsup, List.mem_map] at hz
@@ -1350,7 +1350,7 @@ theorem adj_of_two_separator_of_maximal_isKuratowskiPlanar [Finite V] {M : Simpl
           (M.induce B).Reachable ⟨u, hu, Reachable.refl _⟩ ⟨w, hw⟩ := by
         intro w ⟨hwxy, hr⟩
         obtain ⟨p⟩ := hr
-        exact ⟨walk_induce_subset (T := B) p (fun z' hz' ↦ ⟨z'.2, ⟨p.takeUntil z' hz'⟩⟩)⟩
+        exact ⟨walk_induce_subset (T := B) p (fun z' hz' ↦ ⟨z'.property, ⟨p.takeUntil z' hz'⟩⟩)⟩
       exact (hreach_u w₁ hw₁).symm.trans (hreach_u w₂ hw₂)
     exact @Connected.mk _ _ hpre ⟨⟨u, hu, Reachable.refl _⟩⟩
   let A₀ : Set V :=
@@ -1365,7 +1365,7 @@ theorem adj_of_two_separator_of_maximal_isKuratowskiPlanar [Finite V] {M : Simpl
           (M.induce A₀).Reachable ⟨v, hv, Reachable.refl _⟩ ⟨w, hw⟩ := by
         intro w ⟨hwxy, hr⟩
         obtain ⟨p⟩ := hr
-        exact ⟨walk_induce_subset (T := A₀) p (fun z' hz' ↦ ⟨z'.2, ⟨p.takeUntil z' hz'⟩⟩)⟩
+        exact ⟨walk_induce_subset (T := A₀) p (fun z' hz' ↦ ⟨z'.property, ⟨p.takeUntil z' hz'⟩⟩)⟩
       exact (hreach_v w₁ hw₁).symm.trans (hreach_v w₂ hw₂)
     exact @Connected.mk _ _ hpre ⟨⟨v, hv, Reachable.refl _⟩⟩
   have hA₀closed : ∀ ⦃a' w : V⦄, a' ∈ A₀ → M.Adj a' w → w ∈ A₀ ∨ w = x ∨ w = y := by

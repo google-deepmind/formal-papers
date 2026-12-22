@@ -51,6 +51,12 @@ exponential Volterra operators, proved under standard Lean axioms:
   `WeightedHistory.weightedHistoryVolterraL`,
   `WeightedHistory.weightedHistoryOneSubExpL`.
 * `WeightedHistory.isExponentialDampingKernel_exp`.
+
+## References
+
+* Afaf Ahmima, Abdelfeteh Fareh, *On the time behavior of a porous thermoelastic system with
+  only thermal dissipation given by Gurtin–Pipkin law*, arXiv:2307.04697 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

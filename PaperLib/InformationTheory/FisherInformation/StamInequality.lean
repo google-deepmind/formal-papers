@@ -42,6 +42,11 @@ linking minimum mean-square error to smoothed location Fisher information.
   `InformationTheory.gaussianMMSE_eq_sub_sq_mul_locationFisherInfo`: Gaussian smoothing, Tweedie's
   Bayes estimator, Pythagorean Bayes risk decomposition, Brown's Fisher–MMSE identity, and
   Gaussian/Dirac/bimodal separation witnesses.
+
+## References
+
+* Keith M. Ball, Barnabás Gárgyán, *On the discrete Fisher information*, arXiv:2610.19076 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

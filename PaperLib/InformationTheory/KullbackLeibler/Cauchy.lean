@@ -62,6 +62,8 @@ probability measures (`ProbabilityTheory.cauchyMeasure`), verified under standar
   `doi:10.48550/arxiv.1905.10965`.
 * Solomon Kullback and Richard A. Leibler (1951), *On Information and Sufficiency*, The Annals
   of Mathematical Statistics, `doi:10.1214/aoms/1177729694`.
+* John C. Duchi, Saminul Haque, *An information-theoretic lower bound in time-uniform
+  estimation*, arXiv:2402.08794 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

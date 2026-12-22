@@ -189,19 +189,19 @@ theorem mem_stabPerm_iff {r : ℕ} {x : Fin r → ℝ} {σ : Equiv.Perm (Fin r)}
 
 private lemma exists_perm_weights_of_majorizedBy {r : ℕ} {u v : Fin r → ℝ} (B : Finset (Fin r))
     (e : Fin B.card ≃ {i : Fin r // i ∈ B})
-    (hmaj : TauCeti.MajorizedBy (fun j ↦ u (e j).1) (fun j ↦ v (e j).1)) :
+    (hmaj : TauCeti.MajorizedBy (fun j ↦ u (e j).val) (fun j ↦ v (e j).val)) :
     ∃ w : Equiv.Perm {i : Fin r // i ∈ B} → ℝ,
       (∀ τ, 0 ≤ w τ) ∧ ∑ τ, w τ = 1 ∧
-      ∀ i : {i : Fin r // i ∈ B}, ∑ τ, w τ * v (τ i).1 = u i.1 := by
+      ∀ i : {i : Fin r // i ∈ B}, ∑ τ, w τ * v (τ i).val = u i.val := by
   classical
   have hmem := majorizedBy_iff_mem_convexHull_perm.mp hmaj
   rw [_root_.convexHull_eq] at hmem
   obtain ⟨ι, t, c, z, hc_nn, hc_sum, hz_mem, hcomb⟩ := hmem
-  have hσ_ex : ∀ p : ι, p ∈ t → ∃ σ : Equiv.Perm (Fin B.card), (fun j ↦ v (e j).1) ∘ σ = z p :=
+  have hσ_ex : ∀ p : ι, p ∈ t → ∃ σ : Equiv.Perm (Fin B.card), (fun j ↦ v (e j).val) ∘ σ = z p :=
     fun p hp ↦ hz_mem p hp
   let σOf : ι → Equiv.Perm (Fin B.card) := fun p ↦
     if hp : p ∈ t then (hσ_ex p hp).choose else 1
-  have hσ_spec : ∀ p ∈ t, (fun j ↦ v (e j).1) ∘ σOf p = z p := fun p hp ↦ by
+  have hσ_spec : ∀ p ∈ t, (fun j ↦ v (e j).val) ∘ σOf p = z p := fun p hp ↦ by
     simp only [σOf, hp, ↓reduceDIte]
     exact (hσ_ex p hp).choose_spec
   let τOf : ι → Equiv.Perm {i : Fin r // i ∈ B} := fun p ↦ e.symm.trans ((σOf p).trans e)
@@ -216,12 +216,12 @@ private lemma exists_perm_weights_of_majorizedBy {r : ℕ} {u v : Fin r → ℝ}
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Equiv.apply_symm_apply] at hcoord
     rw [← hcoord]
     have hstep : ∀ τ : Equiv.Perm {i : Fin r // i ∈ B},
-        w τ * v (τ i).1 = ∑ p ∈ t with τOf p = τ, c p * v (τOf p i).1 := fun τ ↦ by
+        w τ * v (τ i).val = ∑ p ∈ t with τOf p = τ, c p * v (τOf p i).val := fun τ ↦ by
       rw [Finset.sum_mul]
       exact Finset.sum_congr rfl fun p hp ↦ by rw [(Finset.mem_filter.mp hp).2]
     simp_rw [hstep]
     rw [Finset.sum_fiberwise_of_maps_to (s := t) (t := Finset.univ)
-      (g := τOf) (f := fun p ↦ c p * v (τOf p i).1) (fun _ _ ↦ Finset.mem_univ _)]
+      (g := τOf) (f := fun p ↦ c p * v (τOf p i).val) (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.sum_congr rfl fun p hp ↦ ?_
     have hz_eq := congrFun (hσ_spec p hp) (e.symm i)
     simp only [Function.comp_apply] at hz_eq
@@ -233,78 +233,81 @@ private lemma exists_perm_weights_of_majorizedBy {r : ℕ} {u v : Fin r → ℝ}
 theorem mem_convexHull_stabilizer_of_block_majorized {r : ℕ} {x u v : Fin r → ℝ}
     (hblock : ∀ a : ℝ, ∃ e : Fin (Finset.univ.filter fun i : Fin r ↦ x i = a).card ≃
         {i : Fin r // i ∈ Finset.univ.filter fun i : Fin r ↦ x i = a},
-      TauCeti.MajorizedBy (fun j ↦ u (e j).1) (fun j ↦ v (e j).1)) :
+      TauCeti.MajorizedBy (fun j ↦ u (e j).val) (fun j ↦ v (e j).val)) :
     u ∈ convexHull ℝ ((fun σ : Equiv.Perm (Fin r) ↦ v ∘ σ) '' stabPerm x) := by
   classical
   let B : ℝ → Finset (Fin r) := fun a ↦ Finset.univ.filter fun i : Fin r ↦ x i = a
   let S : Finset ℝ := Finset.univ.image x
   have hex_w : ∀ a : ℝ, ∃ w : Equiv.Perm {i : Fin r // i ∈ B a} → ℝ,
-      (∀ τ, 0 ≤ w τ) ∧ ∑ τ, w τ = 1 ∧ ∀ i : {i : Fin r // i ∈ B a}, ∑ τ, w τ * v (τ i).1 = u i.1 :=
+      (∀ τ, 0 ≤ w τ) ∧ ∑ τ, w τ = 1 ∧
+          ∀ i : {i : Fin r // i ∈ B a}, ∑ τ, w τ * v (τ i).val = u i.val :=
     fun a ↦ let ⟨e, hmaj⟩ := hblock a; exists_perm_weights_of_majorizedBy (B a) e hmaj
   choose w hw_nn hw_sum hw_eval using hex_w
-  let P := ∀ a : S, Equiv.Perm {i : Fin r // i ∈ B a.1}
+  let P := ∀ a : S, Equiv.Perm {i : Fin r // i ∈ B a.val}
   have hxS : ∀ i : Fin r, x i ∈ S := fun i ↦ Finset.mem_image_of_mem x (Finset.mem_univ i)
   have hiB : ∀ i : Fin r, i ∈ B (x i) := fun i ↦ by simp [B]
   have hsymm_cast : ∀ (π : P) {a₁ a₂ : S} (ha : a₁ = a₂)
-      (j₁ : {i : Fin r // i ∈ B a₁.1}) (j₂ : {i : Fin r // i ∈ B a₂.1}),
-      j₁.1 = j₂.1 → ((π a₁).symm j₁).1 = ((π a₂).symm j₂).1 := by
+      (j₁ : {i : Fin r // i ∈ B a₁.val}) (j₂ : {i : Fin r // i ∈ B a₂.val}),
+      j₁.val = j₂.val → ((π a₁).symm j₁).val = ((π a₂).symm j₂).val := by
     rintro π a _ rfl j₁ j₂ h; congr 2; exact Subtype.ext h
   have hfwd_cast : ∀ (π : P) {a₁ a₂ : S} (ha : a₁ = a₂)
-      (j₁ : {i : Fin r // i ∈ B a₁.1}) (j₂ : {i : Fin r // i ∈ B a₂.1}),
-      j₁.1 = j₂.1 → ((π a₁) j₁).1 = ((π a₂) j₂).1 := by
+      (j₁ : {i : Fin r // i ∈ B a₁.val}) (j₂ : {i : Fin r // i ∈ B a₂.val}),
+      j₁.val = j₂.val → ((π a₁) j₁).val = ((π a₂) j₂).val := by
     rintro π a _ rfl j₁ j₂ h; congr 2; exact Subtype.ext h
   let assemble : P → Equiv.Perm (Fin r) := fun π ↦
-    { toFun := fun i ↦ (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).1
-      invFun := fun i ↦ ((π ⟨x i, hxS i⟩).symm ⟨i, hiB i⟩).1
+    { toFun := fun i ↦ (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).val
+      invFun := fun i ↦ ((π ⟨x i, hxS i⟩).symm ⟨i, hiB i⟩).val
       left_inv := fun i ↦ by
         dsimp only
-        set k := (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).1
-        have hxeq : x k = x i := (Finset.mem_filter.mp (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).2).2
+        set k := (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).val
+        have hxeq : x k = x i := (Finset.mem_filter.mp (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).property).2
         have ha : (⟨x k, hxS k⟩ : S) = ⟨x i, hxS i⟩ := Subtype.ext hxeq
         exact (hsymm_cast π ha ⟨k, hiB k⟩ (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩) rfl).trans (by simp)
       right_inv := fun i ↦ by
         dsimp only
-        set k := ((π ⟨x i, hxS i⟩).symm ⟨i, hiB i⟩).1
-        have hxeq : x k = x i := (Finset.mem_filter.mp ((π ⟨x i, hxS i⟩).symm ⟨i, hiB i⟩).2).2
+        set k := ((π ⟨x i, hxS i⟩).symm ⟨i, hiB i⟩).val
+        have hxeq : x k = x i :=
+            (Finset.mem_filter.mp ((π ⟨x i, hxS i⟩).symm ⟨i, hiB i⟩).property).2
         have ha : (⟨x k, hxS k⟩ : S) = ⟨x i, hxS i⟩ := Subtype.ext hxeq
         exact (hfwd_cast π ha ⟨k, hiB k⟩ ((π ⟨x i, hxS i⟩).symm ⟨i, hiB i⟩) rfl).trans (by simp) }
   have hassemble_stab : ∀ π : P, assemble π ∈ stabPerm x := fun π ↦ by
     ext i
-    exact (Finset.mem_filter.mp (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).2).2
-  let W : P → ℝ := fun π ↦ ∏ a : S, w a.1 (π a)
-  have hW_nn : ∀ π : P, 0 ≤ W π := fun π ↦ Finset.prod_nonneg fun a _ ↦ hw_nn a.1 (π a)
+    exact (Finset.mem_filter.mp (π ⟨x i, hxS i⟩ ⟨i, hiB i⟩).property).2
+  let W : P → ℝ := fun π ↦ ∏ a : S, w a.val (π a)
+  have hW_nn : ∀ π : P, 0 ≤ W π := fun π ↦ Finset.prod_nonneg fun a _ ↦ hw_nn a.val (π a)
   have hW_sum : ∑ π : P, W π = 1 := by
-    have hps := Fintype.prod_sum (fun (a : S) (τ : Equiv.Perm {i : Fin r // i ∈ B a.1}) ↦ w a.1 τ)
+    have hps := Fintype.prod_sum (fun (a : S)
+        (τ : Equiv.Perm {i : Fin r // i ∈ B a.val}) ↦ w a.val τ)
     simp only [hw_sum, Finset.prod_const_one] at hps
     exact hps.symm
   have hW_comb : ∑ π : P, W π • (v ∘ assemble π) = u := by
     ext i
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Function.comp_apply]
     let a₀ : S := ⟨x i, hxS i⟩
-    let i₀ : {j : Fin r // j ∈ B a₀.1} := ⟨i, hiB i⟩
-    let f : ∀ a : S, Equiv.Perm {j : Fin r // j ∈ B a.1} → ℝ := fun a τ ↦
-      if h : a = a₀ then w a.1 τ * v (τ (h ▸ i₀)).1 else w a.1 τ
+    let i₀ : {j : Fin r // j ∈ B a₀.val} := ⟨i, hiB i⟩
+    let f : ∀ a : S, Equiv.Perm {j : Fin r // j ∈ B a.val} → ℝ := fun a τ ↦
+      if h : a = a₀ then w a.val τ * v (τ (h ▸ i₀)).val else w a.val τ
     have hprod_eq : ∀ π : P, W π * v (assemble π i) = ∏ a : S, f a (π a) := fun π ↦ by
       have hsplit := Finset.mul_prod_erase (Finset.univ : Finset S) (fun a ↦ f a (π a))
         (Finset.mem_univ a₀)
-      have hsplitW := Finset.mul_prod_erase (Finset.univ : Finset S) (fun a ↦ w a.1 (π a))
+      have hsplitW := Finset.mul_prod_erase (Finset.univ : Finset S) (fun a ↦ w a.val (π a))
         (Finset.mem_univ a₀)
       rw [← hsplit]
       have herase : ∏ a ∈ Finset.univ.erase a₀, f a (π a) =
-          ∏ a ∈ Finset.univ.erase a₀, w a.1 (π a) :=
+          ∏ a ∈ Finset.univ.erase a₀, w a.val (π a) :=
         Finset.prod_congr rfl fun a ha ↦ by simp [f, (Finset.mem_erase.mp ha).1]
       rw [herase]
       simp only [f, ↓reduceDIte, W]
       rw [← hsplitW]
-      change (w a₀.1 (π a₀) * ∏ a ∈ Finset.univ.erase a₀, w a.1 (π a)) * v (π a₀ i₀).1 =
-        w a₀.1 (π a₀) * v (π a₀ i₀).1 * ∏ a ∈ Finset.univ.erase a₀, w a.1 (π a)
+      change (w a₀.val (π a₀) * ∏ a ∈ Finset.univ.erase a₀, w a.val (π a)) * v (π a₀ i₀).val =
+        w a₀.val (π a₀) * v (π a₀ i₀).val * ∏ a ∈ Finset.univ.erase a₀, w a.val (π a)
       ring
     simp_rw [hprod_eq]
     rw [← Fintype.prod_sum f]
     have hval : ∀ a : S, ∑ τ, f a τ = if a = a₀ then u i else 1 := fun a ↦ by
       by_cases h : a = a₀
-      · subst h; simp only [f, ↓reduceDIte, ↓reduceIte]; exact hw_eval a₀.1 i₀
-      · simp only [f, h, ↓reduceDIte, ↓reduceIte]; exact hw_sum a.1
+      · subst h; simp only [f, ↓reduceDIte, ↓reduceIte]; exact hw_eval a₀.val i₀
+      · simp only [f, h, ↓reduceDIte, ↓reduceIte]; exact hw_sum a.val
     simp_rw [hval]
     simp [Finset.prod_ite_eq']
   have hmem_comb : ∑ π : P, W π • (v ∘ assemble π) ∈
@@ -319,12 +322,12 @@ theorem mem_convexHull_stabilizer_iff_block_majorized {r : ℕ} {x u v : Fin r �
     u ∈ convexHull ℝ ((fun σ : Equiv.Perm (Fin r) ↦ v ∘ σ) '' stabPerm x) ↔
       ∀ (a : ℝ) (e : Fin (Finset.univ.filter fun i : Fin r ↦ x i = a).card ≃
           {i : Fin r // i ∈ Finset.univ.filter fun i : Fin r ↦ x i = a}),
-        TauCeti.MajorizedBy (fun j ↦ u (e j).1) (fun j ↦ v (e j).1) := by
+        TauCeti.MajorizedBy (fun j ↦ u (e j).val) (fun j ↦ v (e j).val) := by
   constructor
   · intro hu a e
     let B := Finset.univ.filter fun i : Fin r ↦ x i = a
     let res : (Fin r → ℝ) →ₗ[ℝ] (Fin B.card → ℝ) :=
-      { toFun := fun w j ↦ w (e j).1
+      { toFun := fun w j ↦ w (e j).val
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl }
     have hconv : Convex ℝ {w : Fin r → ℝ | TauCeti.MajorizedBy (res w) (res v)} :=
@@ -340,10 +343,10 @@ theorem mem_convexHull_stabilizer_iff_block_majorized {r : ℕ} {x u v : Fin r �
         simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
         simpa [Function.comp_apply, hi] using (congrFun (mem_stabPerm_iff.mp hσ) (σ.symm i)).symm
       let σB : Equiv.Perm {i : Fin r // i ∈ B} :=
-        { toFun := fun i ↦ ⟨σ i.1, hB_inv i.1 i.2⟩
-          invFun := fun i ↦ ⟨σ.symm i.1, hB_inv_symm i.1 i.2⟩
-          left_inv := fun i ↦ Subtype.ext (σ.symm_apply_apply i.1)
-          right_inv := fun i ↦ Subtype.ext (σ.apply_symm_apply i.1) }
+        { toFun := fun i ↦ ⟨σ i.val, hB_inv i.val i.property⟩
+          invFun := fun i ↦ ⟨σ.symm i.val, hB_inv_symm i.val i.property⟩
+          left_inv := fun i ↦ Subtype.ext (σ.symm_apply_apply i.val)
+          right_inv := fun i ↦ Subtype.ext (σ.apply_symm_apply i.val) }
       let τ : Equiv.Perm (Fin B.card) := e.trans (σB.trans e.symm)
       have hEq : res (v ∘ σ) = res v ∘ τ := by ext j; simp [res, τ, σB]
       rw [Set.mem_ofPred_eq, hEq]
@@ -358,7 +361,7 @@ theorem mem_convexHull_stabilizer_of_block_majorized_euclideanSpace {r : ℕ}
     {x u v : EuclideanSpace ℝ (Fin r)}
     (hblock : ∀ a : ℝ, ∃ e : Fin (Finset.univ.filter fun i : Fin r ↦ x.ofLp i = a).card ≃
         {i : Fin r // i ∈ Finset.univ.filter fun i : Fin r ↦ x.ofLp i = a},
-      TauCeti.MajorizedBy (fun j ↦ u.ofLp (e j).1) (fun j ↦ v.ofLp (e j).1)) :
+      TauCeti.MajorizedBy (fun j ↦ u.ofLp (e j).val) (fun j ↦ v.ofLp (e j).val)) :
     u ∈ convexHull ℝ
       ((fun σ : Equiv.Perm (Fin r) ↦ WithLp.toLp 2 (v.ofLp ∘ σ)) '' stabPerm x.ofLp) := by
   have hu := mem_convexHull_stabilizer_of_block_majorized hblock
@@ -380,7 +383,7 @@ theorem mem_convexHull_stabilizer_iff_block_majorized_euclideanSpace {r : ℕ}
       ((fun σ : Equiv.Perm (Fin r) ↦ WithLp.toLp 2 (v.ofLp ∘ σ)) '' stabPerm x.ofLp) ↔
       ∀ (a : ℝ) (e : Fin (Finset.univ.filter fun i : Fin r ↦ x.ofLp i = a).card ≃
           {i : Fin r // i ∈ Finset.univ.filter fun i : Fin r ↦ x.ofLp i = a}),
-        TauCeti.MajorizedBy (fun j ↦ u.ofLp (e j).1) (fun j ↦ v.ofLp (e j).1) := by
+        TauCeti.MajorizedBy (fun j ↦ u.ofLp (e j).val) (fun j ↦ v.ofLp (e j).val) := by
   let e : (Fin r → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin r) := (WithLp.linearEquiv 2 ℝ (Fin r → ℝ)).symm
   have himg : ((fun σ : Equiv.Perm (Fin r) ↦ WithLp.toLp 2 (v.ofLp ∘ σ)) '' stabPerm x.ofLp) =
       e.toLinearMap '' ((fun σ : Equiv.Perm (Fin r) ↦ v.ofLp ∘ σ) '' stabPerm x.ofLp) := by
@@ -613,7 +616,7 @@ private lemma card_filter_active_partition (k : Fin r) (u v : EuclideanSpace ℝ
     (hL : ∀ l ∉ activeGeIdx k u, ¬ P (v.ofLp l)) :
     (Finset.univ.filter fun i : Fin r ↦ P (v.ofLp i)).card =
       (activeGtIdx k u).card +
-        (Finset.univ.filter fun j : Fin (activeEqIdx k u).card ↦ P (v.ofLp (e j).1)).card := by
+        (Finset.univ.filter fun j : Fin (activeEqIdx k u).card ↦ P (v.ofLp (e j).val)).card := by
   have hpart : (Finset.univ.filter fun i : Fin r ↦ P (v.ofLp i)) =
       activeGtIdx k u ∪ (activeEqIdx k u).filter (fun i ↦ P (v.ofLp i)) := by
     ext i
@@ -631,12 +634,13 @@ private lemma card_filter_active_partition (k : Fin r) (u v : EuclideanSpace ℝ
     Finset.disjoint_left.mpr fun i hiG hiE ↦
       ne_of_gt (mem_activeGtIdx_iff.mp hiG) (mem_activeEqIdx_iff.mp (Finset.mem_filter.mp hiE).1)
   have hcard : ((activeEqIdx k u).filter fun i ↦ P (v.ofLp i)).card =
-      (Finset.univ.filter fun j : Fin (activeEqIdx k u).card ↦ P (v.ofLp (e j).1)).card := by
+      (Finset.univ.filter fun j : Fin (activeEqIdx k u).card ↦ P (v.ofLp (e j).val)).card := by
     refine Finset.card_bij (fun i hi ↦ e.symm ⟨i, (Finset.mem_filter.mp hi).1⟩)
       (fun i hi ↦ ?_) (fun _ _ _ _ h ↦ congrArg Subtype.val (e.symm.injective h)) (fun j hj ↦ ?_)
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and, Equiv.apply_symm_apply]
       exact (Finset.mem_filter.mp hi).2
-    · exact ⟨(e j).1, Finset.mem_filter.mpr ⟨(e j).2, (Finset.mem_filter.mp hj).2⟩, by simp⟩
+    · exact ⟨(e j).val, Finset.mem_filter.mpr ⟨(e j).property,
+        (Finset.mem_filter.mp hj).2⟩, by simp⟩
   rw [hpart, Finset.card_union_of_disjoint hdisj, hcard]
 
 private lemma kthLargest_eq_decSort_activeEqIdx_of_sep (k : Fin r)
@@ -645,7 +649,7 @@ private lemma kthLargest_eq_decSort_activeEqIdx_of_sep (k : Fin r)
     (hgt : ∀ i ∈ activeGtIdx k u, ∀ j ∈ activeEqIdx k u, v.ofLp j < v.ofLp i)
     (hlt : ∀ l ∉ activeGeIdx k u, ∀ j ∈ activeEqIdx k u, v.ofLp l < v.ofLp j) :
     kthLargest k v =
-      TauCeti.decSort (fun j : Fin (activeEqIdx k u).card ↦ v.ofLp (e j).1)
+      TauCeti.decSort (fun j : Fin (activeEqIdx k u).card ↦ v.ofLp (e j).val)
         ⟨k.val - (activeGtIdx k u).card, by
           have := activeGtIdx_card_le k u
           have := lt_activeGeIdx_card k u
@@ -655,10 +659,10 @@ private lemma kthLargest_eq_decSort_activeEqIdx_of_sep (k : Fin r)
   have hk_lt := lt_activeGeIdx_card k u
   have hge_card := activeGeIdx_card_eq k u
   let mFin : Fin (activeEqIdx k u).card := ⟨k.val - (activeGtIdx k u).card, by omega⟩
-  set t : ℝ := TauCeti.decSort (fun j : Fin (activeEqIdx k u).card ↦ v.ofLp (e j).1) mFin
+  set t : ℝ := TauCeti.decSort (fun j : Fin (activeEqIdx k u).card ↦ v.ofLp (e j).val) mFin
   obtain ⟨j₀, hj₀, hj₀_eq⟩ : ∃ j₀ ∈ activeEqIdx k u, v.ofLp j₀ = t :=
-    ⟨(e (Tuple.sortDesc (fun j ↦ v.ofLp (e j).1) mFin)).1,
-      (e (Tuple.sortDesc (fun j ↦ v.ofLp (e j).1) mFin)).2, by
+    ⟨(e (Tuple.sortDesc (fun j ↦ v.ofLp (e j).val) mFin)).val,
+      (e (Tuple.sortDesc (fun j ↦ v.ofLp (e j).val) mFin)).property, by
       simp only [t, TauCeti.decSort_eq_comp_sortDesc, Function.comp_apply]⟩
   rw [kthLargest_def, decSort_eq_iff_card]
   rw [card_filter_active_partition k u v e (P := fun x ↦ t < x)
@@ -667,8 +671,8 @@ private lemma kthLargest_eq_decSort_activeEqIdx_of_sep (k : Fin r)
     card_filter_active_partition k u v e (P := fun x ↦ t ≤ x)
       (fun i hiG ↦ by rw [← hj₀_eq]; exact (hgt i hiG j₀ hj₀).le)
       (fun l hiL ↦ not_le_of_gt (by rw [← hj₀_eq]; exact hlt l hiL j₀ hj₀))]
-  have h1 := (card_filter_lt_decSort_le (fun j ↦ v.ofLp (e j).1) mFin t).mpr le_rfl
-  have h2 := (lt_card_filter_ge_decSort (fun j ↦ v.ofLp (e j).1) mFin t).mpr le_rfl
+  have h1 := (card_filter_lt_decSort_le (fun j ↦ v.ofLp (e j).val) mFin t).mpr le_rfl
+  have h2 := (lt_card_filter_ge_decSort (fun j ↦ v.ofLp (e j).val) mFin t).mpr le_rfl
   simp only [mFin] at h1 h2
   exact ⟨by omega, by omega⟩
 
@@ -884,8 +888,8 @@ private lemma single_mem_clarkeGradSubdiff_kthLargest (k : Fin r) (u : Euclidean
         (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
       filter_upwards [activeIdx_nhds k (uSeq n)] with v ⟨h1, h2⟩
       rw [kthLargest_eq_decSort_activeEqIdx_of_sep k (uSeq n) v e_n h1 h2]
-      have he_i₀ : ∀ j : Fin (activeEqIdx k (uSeq n)).card, (e_n j).1 = i₀ := fun j ↦
-        Finset.mem_singleton.mp (hEq_n ▸ (e_n j).2)
+      have he_i₀ : ∀ j : Fin (activeEqIdx k (uSeq n)).card, (e_n j).val = i₀ := fun j ↦
+        Finset.mem_singleton.mp (hEq_n ▸ (e_n j).property)
       rw [TauCeti.decSort_eq_comp_sortDesc]; simp only [Function.comp_apply, he_i₀]
     have hstrict_coord : HasStrictFDerivAt (fun v : EuclideanSpace ℝ (Fin r) ↦ v.ofLp i₀)
         (innerSL ℝ (EuclideanSpace.single i₀ (1 : ℝ))) (uSeq n) := by
@@ -927,7 +931,7 @@ theorem clarkeGradSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)
       rw [clarkeDirDeriv_def]
       refine ereal_limsup_le_of_eventually_le_aux ?_
       have hnhds : ∀ᶠ v in 𝓝 u,
-          kthLargest k v = TauCeti.decSort (fun j ↦ v.ofLp (e j).1) mFin :=
+          kthLargest k v = TauCeti.decSort (fun j ↦ v.ofLp (e j).val) mFin :=
         (activeIdx_nhds k u).mono fun v ⟨h1, h2⟩ ↦
           kthLargest_eq_decSort_activeEqIdx_of_sep k u v e h1 h2
       have hcont : ContinuousAt (fun p : EuclideanSpace ℝ (Fin r) × ℝ ↦ p.1 + p.2 • w) (u, 0) :=
@@ -935,27 +939,27 @@ theorem clarkeGradSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)
       have hle_prod : 𝓝 u ×ˢ 𝓝[>] (0 : ℝ) ≤ 𝓝 (u, (0 : ℝ)) := by
         rw [nhds_prod_eq]; exact Filter.prod_mono le_rfl nhdsWithin_le_nhds
       have h1 : ∀ᶠ p : EuclideanSpace ℝ (Fin r) × ℝ in 𝓝 u ×ˢ 𝓝[>] (0 : ℝ),
-          kthLargest k p.1 = TauCeti.decSort (fun j ↦ p.1.ofLp (e j).1) mFin :=
+          kthLargest k p.1 = TauCeti.decSort (fun j ↦ p.1.ofLp (e j).val) mFin :=
         Filter.Eventually.filter_mono hle_prod
           ((continuous_fst.continuousAt (x := (u, (0 : ℝ)))).eventually hnhds)
       have h2 : ∀ᶠ p : EuclideanSpace ℝ (Fin r) × ℝ in 𝓝 u ×ˢ 𝓝[>] (0 : ℝ),
           kthLargest k (p.1 + p.2 • w) =
-            TauCeti.decSort (fun j ↦ (p.1 + p.2 • w).ofLp (e j).1) mFin :=
+            TauCeti.decSort (fun j ↦ (p.1 + p.2 • w).ofLp (e j).val) mFin :=
         Filter.Eventually.filter_mono hle_prod (hcont.eventually (by simpa using hnhds))
       have hpos : ∀ᶠ p : EuclideanSpace ℝ (Fin r) × ℝ in 𝓝 u ×ˢ 𝓝[>] (0 : ℝ), (0 : ℝ) < p.2 :=
         Filter.Eventually.filter_mono Filter.tendsto_snd self_mem_nhdsWithin
       filter_upwards [h1, h2, hpos] with p hp1 hp2 hpt
       rw [EReal.coe_le_coe_iff, div_le_iff₀ hpt]
-      have hadd : TauCeti.decSort (fun j ↦ p.1.ofLp (e j).1 + p.2 * M) mFin =
-          TauCeti.decSort (fun j ↦ p.1.ofLp (e j).1) mFin + p.2 * M :=
+      have hadd : TauCeti.decSort (fun j ↦ p.1.ofLp (e j).val + p.2 * M) mFin =
+          TauCeti.decSort (fun j ↦ p.1.ofLp (e j).val) mFin + p.2 * M :=
         congrFun (TauCeti.decSort_comp_monotone (f := fun a : ℝ ↦ a + p.2 * M)
           (fun a b hab ↦ add_le_add_left hab _) _) mFin
-      have hmono : TauCeti.decSort (fun j ↦ (p.1 + p.2 • w).ofLp (e j).1) mFin ≤
-          TauCeti.decSort (fun j ↦ p.1.ofLp (e j).1 + p.2 * M) mFin :=
+      have hmono : TauCeti.decSort (fun j ↦ (p.1 + p.2 • w).ofLp (e j).val) mFin ≤
+          TauCeti.decSort (fun j ↦ p.1.ofLp (e j).val + p.2 * M) mFin :=
         TauCeti.decSort_mono (fun j ↦ by
           simp only [WithLp.ofLp_add, WithLp.ofLp_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
           exact add_le_add_right (mul_le_mul_of_nonneg_left
-            (Finset.le_sup' (f := fun i ↦ w.ofLp i) (e j).2) hpt.le) _) mFin
+            (Finset.le_sup' (f := fun i ↦ w.ofLp i) (e j).property) hpt.le) _) mFin
       linarith
     exact EReal.coe_le_coe_iff.mp
       ((mem_clarkeGradSubdiff_iff_forall_inner_le.mp hd w).trans hdir_le)
@@ -988,14 +992,14 @@ theorem frechetSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) :
   have hdir_bound : ∀ d : EuclideanSpace ℝ (Fin r),
       innerSL ℝ d ∈ frechetSubdiff (fun v ↦ (kthLargest k v : EReal)) u →
       ∀ w : EuclideanSpace ℝ (Fin r),
-        ⟪d, w⟫_ℝ ≤ TauCeti.decSort (fun j ↦ w.ofLp (e j).1) mFin := by
+        ⟪d, w⟫_ℝ ≤ TauCeti.decSort (fun j ↦ w.ofLp (e j).val) mFin := by
     intro d hd w
     rw [mem_frechetSubdiff_coe_iff] at hd
     refine le_of_forall_pos_le_add fun ε hε ↦ ?_
     have hcont : ContinuousAt (fun t : ℝ ↦ u + t • w) 0 := by fun_prop
     have hu0 : u + (0 : ℝ) • w = u := by simp
     have hnhds_u : ∀ᶠ v in 𝓝 (u + (0 : ℝ) • w),
-        kthLargest k v = TauCeti.decSort (fun j ↦ v.ofLp (e j).1) mFin := by
+        kthLargest k v = TauCeti.decSort (fun j ↦ v.ofLp (e j).val) mFin := by
       rw [hu0]
       exact (activeIdx_nhds k u).mono fun v ⟨h1, h2⟩ ↦
         kthLargest_eq_decSort_activeEqIdx_of_sep k u v e h1 h2
@@ -1003,7 +1007,7 @@ theorem frechetSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) :
         kthLargest k u + innerSL ℝ d (v - u) - (ε / (‖w‖ + 1)) * ‖v - u‖ ≤ kthLargest k v := by
       rw [hu0]; exact hd (ε / (‖w‖ + 1)) (by positivity)
     have hcomb : ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ),
-        kthLargest k (u + t • w) = TauCeti.decSort (fun j ↦ (u + t • w).ofLp (e j).1) mFin ∧
+        kthLargest k (u + t • w) = TauCeti.decSort (fun j ↦ (u + t • w).ofLp (e j).val) mFin ∧
         kthLargest k u + innerSL ℝ d ((u + t • w) - u) -
           (ε / (‖w‖ + 1)) * ‖(u + t • w) - u‖ ≤ kthLargest k (u + t • w) ∧
         0 < t := by
@@ -1011,17 +1015,17 @@ theorem frechetSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) :
         nhdsWithin_le_nhds (hcont.eventually hhd_u), self_mem_nhdsWithin] with t ht1 ht2 htpos
       exact ⟨ht1, ht2, htpos⟩
     obtain ⟨t, ht1, ht2, htpos⟩ := hcomb.exists
-    have hval : TauCeti.decSort (fun j ↦ (u + t • w).ofLp (e j).1) mFin =
-        kthLargest k u + t * TauCeti.decSort (fun j ↦ w.ofLp (e j).1) mFin := by
-      have hcoord : (fun j : Fin (activeEqIdx k u).card ↦ (u + t • w).ofLp (e j).1) =
-          fun j ↦ kthLargest k u + t * w.ofLp (e j).1 := by
+    have hval : TauCeti.decSort (fun j ↦ (u + t • w).ofLp (e j).val) mFin =
+        kthLargest k u + t * TauCeti.decSort (fun j ↦ w.ofLp (e j).val) mFin := by
+      have hcoord : (fun j : Fin (activeEqIdx k u).card ↦ (u + t • w).ofLp (e j).val) =
+          fun j ↦ kthLargest k u + t * w.ofLp (e j).val := by
         ext j
         simp only [WithLp.ofLp_add, WithLp.ofLp_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-          mem_activeEqIdx_iff.mp (e j).2]
+          mem_activeEqIdx_iff.mp (e j).property]
       rw [hcoord]
       have hmono : Monotone (fun x : ℝ ↦ kthLargest k u + t * x) :=
         fun a b hab ↦ add_le_add_right (mul_le_mul_of_nonneg_left hab htpos.le) _
-      exact congrFun (TauCeti.decSort_comp_monotone hmono (fun j ↦ w.ofLp (e j).1)) mFin
+      exact congrFun (TauCeti.decSort_comp_monotone hmono (fun j ↦ w.ofLp (e j).val)) mFin
     rw [ht1, hval, add_sub_cancel_left, innerSL_apply_apply, inner_smul_right, norm_smul,
       Real.norm_of_nonneg htpos.le] at ht2
     have hnorm_le : (ε / (‖w‖ + 1)) * (t * ‖w‖) ≤ t * ε := by
@@ -1029,7 +1033,7 @@ theorem frechetSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) :
       have h2' : (ε / (‖w‖ + 1)) * (t * ‖w‖) = t * ε * (‖w‖ / (‖w‖ + 1)) := by ring
       rw [h2']; nlinarith [mul_pos htpos hε]
     exact le_of_mul_le_mul_left (by linarith : t * ⟪d, w⟫_ℝ ≤
-      t * (TauCeti.decSort (fun j ↦ w.ofLp (e j).1) mFin + ε)) htpos
+      t * (TauCeti.decSort (fun j ↦ w.ofLp (e j).val) mFin + ε)) htpos
   split_ifs with hk
   · ext d
     simp only [Set.mem_preimage, clarkeGradSubdiff_kthLargest, Set.mem_ofPred_eq]
@@ -1038,7 +1042,7 @@ theorem frechetSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) :
       refine mem_simplex_of_forall_inner_le_sup (activeEqIdx k u) hE fun w ↦ ?_
       refine (hdir_bound d hd w).trans ?_
       rw [TauCeti.decSort_eq_comp_sortDesc]
-      exact Finset.le_sup' (f := fun i ↦ w.ofLp i) (e _).2
+      exact Finset.le_sup' (f := fun i ↦ w.ofLp i) (e _).property
     · rintro ⟨hnn, hsum, hsupp⟩
       rw [mem_frechetSubdiff_coe_iff]
       intro ε hε
@@ -1049,7 +1053,7 @@ theorem frechetSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) :
         have h0 : (⟨k.val - (activeGtIdx k u).card, by omega⟩ : Fin (activeEqIdx k u).card) =
             ⟨0, by omega⟩ := Fin.ext (by simp [hk])
         rw [h0]
-        simpa using TauCeti.le_decSort_zero (fun j ↦ v.ofLp (e j).1) (by omega) (e.symm ⟨i, hi⟩)
+        simpa using TauCeti.le_decSort_zero (fun j ↦ v.ofLp (e j).val) (by omega) (e.symm ⟨i, hi⟩)
       have hinner : innerSL ℝ d (v - u) ≤ kthLargest k v - kthLargest k u := by
         rw [innerSL_apply_apply, inner_euclideanSpace_eq_sum]
         calc ∑ i : Fin r, d.ofLp i * (v - u).ofLp i
@@ -1073,19 +1077,19 @@ theorem frechetSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) :
     have hsimp := mem_simplex_of_forall_inner_le_sup (activeEqIdx k u) hE fun w ↦
       (hdir_bound d hd w).trans (by
         rw [TauCeti.decSort_eq_comp_sortDesc]
-        exact Finset.le_sup' (f := fun i ↦ w.ofLp i) (e _).2)
+        exact Finset.le_sup' (f := fun i ↦ w.ofLp i) (e _).property)
     have hm_pos : 1 ≤ mFin.val := by simp only [mFin]; omega
     have hnonpos : ∀ i ∈ activeEqIdx k u, d.ofLp i ≤ 0 := fun i hi ↦ by
       have h1 := hdir_bound d hd (EuclideanSpace.single i (1 : ℝ))
       rw [inner_single_one] at h1
-      have hdec : TauCeti.decSort (fun j ↦ (EuclideanSpace.single i (1 : ℝ)).ofLp (e j).1) mFin ≤
+      have hdec : TauCeti.decSort (fun j ↦ (EuclideanSpace.single i (1 : ℝ)).ofLp (e j).val) mFin ≤
           0 := by
         rw [← card_filter_lt_decSort_le]
         have hsub : (Finset.univ.filter fun j : Fin (activeEqIdx k u).card ↦
-            (0 : ℝ) < (EuclideanSpace.single i (1 : ℝ)).ofLp (e j).1) ⊆ {e.symm ⟨i, hi⟩} := by
+            (0 : ℝ) < (EuclideanSpace.single i (1 : ℝ)).ofLp (e j).val) ⊆ {e.symm ⟨i, hi⟩} := by
           intro j hj
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, ofLp_single_one] at hj
-          by_cases hji : (e j).1 = i
+          by_cases hji : (e j).val = i
           · rw [Finset.mem_singleton]
             exact e.injective (by simpa using Subtype.ext hji)
           · simp [hji] at hj
@@ -1232,7 +1236,7 @@ theorem limitingSubdiff_kthLargest (k : Fin r) (u : EuclideanSpace ℝ (Fin r)) 
       have hkv := kthLargest_eq_decSort_activeEqIdx_of_sep k u (uSeq n) e h1 h2
       obtain ⟨j₀, hj₀E, hj₀_eq⟩ :
           ∃ j₀ ∈ activeEqIdx k u, (uSeq n).ofLp j₀ = kthLargest k (uSeq n) := by
-        rw [hkv, TauCeti.decSort_eq_comp_sortDesc]; exact ⟨(e _).1, (e _).2, rfl⟩
+        rw [hkv, TauCeti.decSort_eq_comp_sortDesc]; exact ⟨(e _).val, (e _).property, rfl⟩
       intro i hi
       by_contra hnot
       have hlt := h2 i hnot j₀ hj₀E

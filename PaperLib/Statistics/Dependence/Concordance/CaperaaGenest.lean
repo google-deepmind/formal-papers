@@ -66,6 +66,12 @@ All results in this module hold under standard Lean axioms.
 * Capéraà, P. and Genest, C. (1993), *Spearman's `ρ` is larger than Kendall's `τ` for
   positively dependent random variables*, Journal of Nonparametric Statistics, 2(2), 183--194.
 * Nelsen, R. B. (2006), *An Introduction to Copulas*, 2nd ed., Springer.
+
+## References
+
+* Ashok Kumar Pathak, Mohd. Arshad, Qazi J. Azhad, Mukti Khetan, Arvind Pandey, *A Novel
+  Bivariate Generalized Weibull Distribution with Properties and Applications*, arXiv:2107.11998
+  (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -84,8 +90,8 @@ private lemma integrable_of_continuous_compact {α : Type*} [TopologicalSpace α
 
 private lemma integral_unitInterval_eq_setIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in Set.Icc (0 : ℝ) 1, f x := by
-  rw [← unitInterval.measurePreserving_coe.map_eq,
-    unitInterval.measurableEmbedding_coe.integral_map]
+  rw [← unitInterval.measurePreserving_subtypeVal.map_eq,
+    unitInterval.measurableEmbedding_subtypeVal.integral_map]
 
 private lemma integral_unitInterval_eq_intervalIntegral (f : ℝ → ℝ) :
     (∫ u : unitInterval, f u) = ∫ x in (0 : ℝ)..1, f x := by
@@ -219,8 +225,8 @@ theorem continuous_caperaaGenestGap (C : Copula) :
   have h2 : Continuous (fun p : unitInterval × unitInterval ↦
       (C p.1 p.2 + (1 - (p.1 : ℝ)) * (p.2 : ℝ)) / 2) :=
     (C.continuous_uncurry.add
-      ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).mul
-        (continuous_subtype_val.comp continuous_snd))).div_const 2
+      ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
+        (continuous_subtypeVal.comp continuous_snd))).div_const 2
   exact h1.sub h2
 
 private lemma continuous_cdf_left (C : Copula) (y : ℝ) : Continuous (fun t : ℝ ↦ C.cdf t y) :=
@@ -229,23 +235,23 @@ private lemma continuous_cdf_left (C : Copula) (y : ℝ) : Continuous (fun t : �
 private lemma mul_div_le_cdf_of_ltd {C : Copula} (hLTD : C.IsLeftTailDecreasing)
     {u v : unitInterval} (hu : 0 < (u : ℝ)) {t : ℝ} (ht0 : 0 ≤ t) (htu : t ≤ u) :
     t * (C u v / u) ≤ C.cdf t v := by
-  let t' : unitInterval := ⟨t, ht0, htu.trans u.2.2⟩
+  let t' : unitInterval := ⟨t, ht0, htu.trans u.property.2⟩
   have hcdf : C.cdf t v = C t' v := by
-    simpa only [Subtype.eta] using C.cdf_of_mem_Icc ⟨ht0, htu.trans u.2.2⟩ v.2
+    simpa only [Subtype.eta] using C.cdf_of_mem_Icc ⟨ht0, htu.trans u.property.2⟩ v.property
   rw [hcdf, ← mul_div_assoc, div_le_iff₀ hu, mul_comm t]
   exact hLTD (Subtype.mk_le_mk.mpr htu)
 
 private lemma ltd_intervalIntegral_le {C : Copula} (hLTD : C.IsLeftTailDecreasing)
     (u v : unitInterval) :
     (u : ℝ) * C u v / 2 ≤ ∫ t in (0 : ℝ)..(u : ℝ), C.cdf t v := by
-  rcases eq_or_lt_of_le u.2.1 with hu0 | hu_pos
+  rcases eq_or_lt_of_le u.property.1 with hu0 | hu_pos
   · rw [← hu0, intervalIntegral.integral_same]; norm_num
   · have hlin : (∫ t in (0 : ℝ)..(u : ℝ), t * (C u v / u)) = (u : ℝ) * C u v / 2 := by
       rw [intervalIntegral.integral_mul_const, intervalIntegral_linear]
       have hne : (u : ℝ) ≠ 0 := hu_pos.ne'
       field_simp [hne]; ring
     rw [← hlin]
-    exact intervalIntegral.integral_mono_on u.2.1
+    exact intervalIntegral.integral_mono_on u.property.1
       ((continuous_id.mul continuous_const).intervalIntegrable 0 u)
       ((continuous_cdf_left C v).intervalIntegrable 0 u)
       fun t ht ↦ mul_div_le_cdf_of_ltd hLTD hu_pos ht.1 ht.2
@@ -253,7 +259,7 @@ private lemma ltd_intervalIntegral_le {C : Copula} (hLTD : C.IsLeftTailDecreasin
 private lemma rti_intervalIntegral_le {C : Copula} (hRTI : C.IsRightTailIncreasing)
     (u v : unitInterval) :
     (1 - (u : ℝ)) * ((v : ℝ) + C u v) / 2 ≤ ∫ t in (u : ℝ)..1, C.cdf t v := by
-  rcases eq_or_lt_of_le u.2.2 with hu1 | hu_lt
+  rcases eq_or_lt_of_le u.property.2 with hu1 | hu_lt
   · rw [hu1, intervalIntegral.integral_same]; norm_num
   · have h1u : 0 < 1 - (u : ℝ) := sub_pos.mpr hu_lt
     let slope : ℝ := ((v : ℝ) - C u v) / (1 - (u : ℝ))
@@ -268,13 +274,13 @@ private lemma rti_intervalIntegral_le {C : Copula} (hRTI : C.IsRightTailIncreasi
       have hne : 1 - (u : ℝ) ≠ 0 := h1u.ne'
       field_simp [hne]; ring
     rw [← hlin]
-    refine intervalIntegral.integral_mono_on u.2.2
+    refine intervalIntegral.integral_mono_on u.property.2
       ((continuous_const.sub ((continuous_const.sub continuous_id).mul
         continuous_const)).intervalIntegrable u 1)
       ((continuous_cdf_left C v).intervalIntegrable u 1) fun t ht ↦ ?_
-    let t' : unitInterval := ⟨t, u.2.1.trans ht.1, ht.2⟩
+    let t' : unitInterval := ⟨t, u.property.1.trans ht.1, ht.2⟩
     have hcdf : C.cdf t v = C t' v := by
-      simpa only [Subtype.eta] using C.cdf_of_mem_Icc ⟨u.2.1.trans ht.1, ht.2⟩ v.2
+      simpa only [Subtype.eta] using C.cdf_of_mem_Icc ⟨u.property.1.trans ht.1, ht.2⟩ v.property
     have hle := hRTI (u₁ := u) (u₂ := t') (v := v) (Subtype.mk_le_mk.mpr ht.1)
     have hdiv : (v : ℝ) - C t' v ≤ (1 - t) * slope := by
       dsimp only [slope]
@@ -313,19 +319,19 @@ theorem exists_pos_caperaaGenestGap {C : Copula} (hLTD : C.IsLeftTailDecreasing)
   rcases hex with ⟨u₀, v₀, hlt⟩
   rw [indep_apply] at hlt
   have hu₀_pos : 0 < (u₀ : ℝ) := by
-    rcases eq_or_lt_of_le u₀.2.1 with h0 | hp
+    rcases eq_or_lt_of_le u₀.property.1 with h0 | hp
     · exfalso; have h0' : u₀ = 0 := Subtype.ext h0.symm; simp [h0'] at hlt
     · exact hp
   have hu₀_lt1 : (u₀ : ℝ) < 1 := by
-    rcases eq_or_lt_of_le u₀.2.2 with h1 | hp
+    rcases eq_or_lt_of_le u₀.property.2 with h1 | hp
     · exfalso; have h1' : u₀ = 1 := Subtype.ext h1; simp [h1'] at hlt
     · exact hp
   have hv₀_pos : 0 < (v₀ : ℝ) := by
-    rcases eq_or_lt_of_le v₀.2.1 with h0 | hp
+    rcases eq_or_lt_of_le v₀.property.1 with h0 | hp
     · exfalso; have h0' : v₀ = 0 := Subtype.ext h0.symm; simp [h0'] at hlt
     · exact hp
   have hv₀_lt1 : (v₀ : ℝ) < 1 := by
-    rcases eq_or_lt_of_le v₀.2.2 with h1 | hp
+    rcases eq_or_lt_of_le v₀.property.2 with h1 | hp
     · exfalso; have h1' : v₀ = 1 := Subtype.ext h1; simp [h1'] at hlt
     · exact hp
   have hC_pos : 0 < C u₀ v₀ := (mul_pos hu₀_pos hv₀_pos).trans hlt
@@ -413,9 +419,9 @@ theorem isLeftTailDecreasing_sklarCopula {π : Measure (ℝ × ℝ)} [IsProbabil
     continuous_fst.min (continuous_fst.comp continuous_snd)
   have hΦ_cont : Continuous Φ :=
     ((C.continuous_uncurry.comp (hmax_c.prodMk (continuous_snd.comp continuous_snd))).mul
-      (continuous_subtype_val.comp hmin_c)).sub
+      (continuous_subtypeVal.comp hmin_c)).sub
       ((C.continuous_uncurry.comp (hmin_c.prodMk (continuous_snd.comp continuous_snd))).mul
-        (continuous_subtype_val.comp hmax_c))
+        (continuous_subtypeVal.comp hmax_c))
   have hdense : Dense (Set.range (cdfUnit π.fst) ×ˢ
       (Set.range (cdfUnit π.fst) ×ˢ Set.range (cdfUnit π.snd))) :=
     (dense_range_cdfUnit π.fst).prod
@@ -480,9 +486,9 @@ private lemma integral_one_sub_cdf_mul_one_sub_cdf (π : Measure (ℝ × ℝ))
     {q | cdf π.fst q.1.1 ≤ q.2.1 ∧ cdf π.snd q.1.2 ≤ q.2.2}
   have hE_meas : MeasurableSet E :=
     (measurableSet_le ((monotone_cdf π.fst).measurable.comp (measurable_fst.comp measurable_fst))
-      (measurable_subtype_coe.comp (measurable_fst.comp measurable_snd))).inter
+      (measurable_subtypeVal.comp (measurable_fst.comp measurable_snd))).inter
       (measurableSet_le ((monotone_cdf π.snd).measurable.comp (measurable_snd.comp measurable_fst))
-        (measurable_subtype_coe.comp (measurable_snd.comp measurable_snd)))
+        (measurable_subtypeVal.comp (measurable_snd.comp measurable_snd)))
   let Ψ : (ℝ × ℝ) × (unitInterval × unitInterval) → ℝ := E.indicator 1
   have hΨ_int : Integrable Ψ (π.prod (volume : Measure (unitInterval × unitInterval))) :=
     (integrable_const (1 : ℝ)).indicator hE_meas
@@ -735,18 +741,18 @@ private lemma spearmanRho_pos_of_indep_le_of_ne {C : Copula} (hle : Copula.indep
       ((ae_restrict_iff' hQ_m).mpr (Filter.Eventually.of_forall hδ_nn)) (hC_int.sub hp_int)]
     have hu₀_Ioo : (u₀ : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := by
       refine ⟨?_, ?_⟩
-      · rcases eq_or_lt_of_le u₀.2.1 with h0 | hp
+      · rcases eq_or_lt_of_le u₀.property.1 with h0 | hp
         · exfalso; have h0' : u₀ = 0 := Subtype.ext h0.symm; simp [h0'] at hlt
         · exact hp
-      · rcases eq_or_lt_of_le u₀.2.2 with h1 | hp
+      · rcases eq_or_lt_of_le u₀.property.2 with h1 | hp
         · exfalso; have h1' : u₀ = 1 := Subtype.ext h1; simp [h1'] at hlt
         · exact hp
     have hv₀_Ioo : (v₀ : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := by
       refine ⟨?_, ?_⟩
-      · rcases eq_or_lt_of_le v₀.2.1 with h0 | hp
+      · rcases eq_or_lt_of_le v₀.property.1 with h0 | hp
         · exfalso; have h0' : v₀ = 0 := Subtype.ext h0.symm; simp [h0'] at hlt
         · exact hp
-      · rcases eq_or_lt_of_le v₀.2.2 with h1 | hp
+      · rcases eq_or_lt_of_le v₀.property.2 with h1 | hp
         · exfalso; have h1' : v₀ = 1 := Subtype.ext h1; simp [h1'] at hlt
         · exact hp
     let W : Set (ℝ × ℝ) := Function.support δ ∩ (Set.Ioo (0 : ℝ) 1 ×ˢ Set.Ioo (0 : ℝ) 1)

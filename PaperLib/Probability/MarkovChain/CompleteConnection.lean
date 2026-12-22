@@ -26,6 +26,11 @@ identities $X_{n+1} = \mu(X_n, E_n)$, conditional event-kernel identities, and s
   conditional probability identity $\mathbb{P}(E_n \in A \mid X_n, E_{n-1}, \dots) = P(X_n, A)$,
   almost-sure recurrence $X_{n+1} = \mu(X_n, E_n)$, and state-marginal law coincidence.
 * `ProbabilityTheory.boolToggleSystem`, `boolToggleSystem_nonvacuity`: nontrivial finite witness.
+
+## References
+
+* Fangyuan Lin, *Applications of the Theory of Aggregated Markov Processes in Stochastic
+  Learning Theory*, arXiv:2311.01476 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -190,16 +195,16 @@ section Filtration
 
 private def historyProj (X E : Type*) (n : ℕ) (ω : ℕ → X × E) :
     (Fin n → X × E) × X :=
-  ((fun i : Fin n ↦ ω i.1), (ω n).1)
+  ((fun i : Fin n ↦ ω i.val), (ω n).1)
 
 private theorem measurable_historyProj (X E : Type*) [MeasurableSpace X] [MeasurableSpace E]
     (n : ℕ) : Measurable (historyProj X E n) :=
-  (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1).prodMk
+  (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val).prodMk
     (measurable_fst.comp (measurable_pi_apply n))
 
 private def restrictHistory {X E : Type*} {m n : ℕ} (hmn : m ≤ n)
     (p : (Fin n → X × E) × X) : (Fin m → X × E) × X :=
-  ((fun i : Fin m ↦ p.1 ⟨i.1, Nat.lt_of_lt_of_le i.2 hmn⟩),
+  ((fun i : Fin m ↦ p.1 ⟨i.val, Nat.lt_of_lt_of_le i.isLt hmn⟩),
     if hlt : m < n then (p.1 ⟨m, hlt⟩).1 else p.2)
 
 private theorem measurable_restrictHistory {X E : Type*} [MeasurableSpace X] [MeasurableSpace E]
@@ -259,7 +264,7 @@ theorem stateEventFiltration_succ (X E : Type*) [MeasurableSpace X] [MeasurableS
     (n : ℕ) :
     stateEventFiltration X E (n + 1) =
       MeasurableSpace.comap
-        (fun ω : ℕ → X × E ↦ ((fun i : Fin (n + 1) ↦ ω i.1), (ω (n + 1)).1))
+        (fun ω : ℕ → X × E ↦ ((fun i : Fin (n + 1) ↦ ω i.val), (ω (n + 1)).1))
         inferInstance := by
   rw [stateEventFiltration]; rfl
 
@@ -271,7 +276,7 @@ theorem stateEventFiltration_le_piLE (X E : Type*) [MeasurableSpace X] [Measurab
   dsimp only
   have hcomp : historyProj X E n =
       (fun w : Fin (n + 1) → X × E ↦ ((fun i : Fin n ↦ w i.castSucc), (w (Fin.last n)).1)) ∘
-        fun (ω : ℕ → X × E) (i : Fin (n + 1)) ↦ ω i.1 := by
+        fun (ω : ℕ → X × E) (i : Fin (n + 1)) ↦ ω i.val := by
     funext ω; simp [historyProj]
   rw [hcomp]
   exact Measurable.comap_le
@@ -375,24 +380,24 @@ theorem stateEventChainLaw_condExp_event (sys : RandomSystemCompleteConnection X
   | succ m =>
     rw [stateEventFiltration_succ]
     rintro - ⟨S, hS, rfl⟩ -
-    have hmap : μ.map (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.1), ω (m + 1))) =
-        (μ.map fun ω (i : Fin (m + 1)) ↦ ω i.1) ⊗ₘ
+    have hmap : μ.map (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.val), ω (m + 1))) =
+        (μ.map fun ω (i : Fin (m + 1)) ↦ ω i.val) ⊗ₘ
           (sys.stateEventKernel.comap (fun w : Fin (m + 1) → X × E ↦ w (Fin.last m))
             (measurable_pi_apply (Fin.last m))) :=
       markovChainLaw_map_prefix_succ_eq_compProd _ _ m
     let φ : (ℕ → X × E) → (Fin (m + 1) → X × E) × (X × E) :=
-      fun ω ↦ ((fun i : Fin (m + 1) ↦ ω i.1), ω (m + 1))
+      fun ω ↦ ((fun i : Fin (m + 1) ↦ ω i.val), ω (m + 1))
     have hφ : Measurable φ :=
-      (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1).prodMk (measurable_pi_apply (m + 1))
+      (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val).prodMk (measurable_pi_apply (m + 1))
     let T : Set ((Fin (m + 1) → X × E) × (X × E)) :=
       {q | (q.1, q.2.1) ∈ S}
     have hT : MeasurableSet T :=
       hS.preimage (measurable_fst.prodMk (measurable_fst.comp measurable_snd))
-    have hpre : (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.1), (ω (m + 1)).1)) ⁻¹' S =
+    have hpre : (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.val), (ω (m + 1)).1)) ⁻¹' S =
         φ ⁻¹' T := rfl
     let η := sys.stateEventKernel.comap (fun w : Fin (m + 1) → X × E ↦ w (Fin.last m))
       (measurable_pi_apply (Fin.last m))
-    let μpre := μ.map fun ω (i : Fin (m + 1)) ↦ ω i.1
+    let μpre := μ.map fun ω (i : Fin (m + 1)) ↦ ω i.val
     have hcomp_dir : ∀ (w : Fin (m + 1) → X × E) (f : X × E → ℝ)
         (hf : Measurable f) (hfbd : ∀ p, |f p| ≤ 1),
         (∫ p' in {p' : X × E | (w, p'.1) ∈ S}, f p' ∂(η w)) = by
@@ -442,7 +447,8 @@ theorem stateEventChainLaw_condExp_event (sys : RandomSystemCompleteConnection X
         (ae_of_all _ fun q ↦ by
           simp only [Function.comp_apply, Real.norm_of_nonneg measureReal_nonneg]
           exact measureReal_le_one)).indicator hT
-    have hlhs : (∫ ω in (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.1), (ω (m + 1)).1)) ⁻¹' S,
+    have hlhs : (∫ ω in (fun ω : ℕ →
+      X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.val), (ω (m + 1)).1)) ⁻¹' S,
         ((fun ω : ℕ → X × E ↦ (ω (m + 1)).2) ⁻¹' A).indicator
           (fun _ : ℕ → X × E ↦ (1 : ℝ)) ω ∂μ) =
         ∫ w, (∫ p' in {p' : X × E | (w, p'.1) ∈ S},
@@ -464,7 +470,8 @@ theorem stateEventChainLaw_condExp_event (sys : RandomSystemCompleteConnection X
       rw [hind_eq, integral_indicator
         (show MeasurableSet {p' : X × E | (w, p'.1) ∈ S} from
           hS.preimage (measurable_prodMk_left.comp measurable_fst))]
-    have hrhs : (∫ ω in (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.1), (ω (m + 1)).1)) ⁻¹' S,
+    have hrhs : (∫ ω in (fun ω : ℕ →
+      X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.val), (ω (m + 1)).1)) ⁻¹' S,
         (sys.kernel (ω (m + 1)).1).real A ∂μ) =
         ∫ w, (∫ p' in {p' : X × E | (w, p'.1) ∈ S},
           (sys.kernel p'.1).real A ∂(η w)) ∂μpre := by
@@ -533,18 +540,18 @@ theorem stateEventChainLaw_ae_update [MeasurableEq X] (sys : RandomSystemComplet
 
 private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnection X E)
     (ν : Measure X) [IsFiniteMeasure ν] (n : ℕ) :
-    (sys.stateEventChainLaw ν).map (fun ω (i : Fin (n + 1)) ↦ (ω i.1).1) =
-        (sys.stateChainLaw ν).map (fun x (i : Fin (n + 1)) ↦ x i.1) ∧
-      (sys.stateEventChainLaw ν).map (fun ω ↦ ((fun i : Fin (n + 1) ↦ (ω i.1).1), (ω n).2)) =
-        ((sys.stateEventChainLaw ν).map fun ω (i : Fin (n + 1)) ↦ (ω i.1).1) ⊗ₘ
+    (sys.stateEventChainLaw ν).map (fun ω (i : Fin (n + 1)) ↦ (ω i.val).1) =
+        (sys.stateChainLaw ν).map (fun x (i : Fin (n + 1)) ↦ x i.val) ∧
+      (sys.stateEventChainLaw ν).map (fun ω ↦ ((fun i : Fin (n + 1) ↦ (ω i.val).1), (ω n).2)) =
+        ((sys.stateEventChainLaw ν).map fun ω (i : Fin (n + 1)) ↦ (ω i.val).1) ⊗ₘ
           (sys.kernel.comap (fun w : Fin (n + 1) → X ↦ w (Fin.last n))
             (measurable_pi_apply (Fin.last n))) := by
   let μ := sys.stateEventChainLaw ν
   let μX := sys.stateChainLaw ν
-  change μ.map (fun ω (i : Fin (n + 1)) ↦ (ω i.1).1) =
-      μX.map (fun x (i : Fin (n + 1)) ↦ x i.1) ∧
-    μ.map (fun ω ↦ ((fun i : Fin (n + 1) ↦ (ω i.1).1), (ω n).2)) =
-      (μ.map fun ω (i : Fin (n + 1)) ↦ (ω i.1).1) ⊗ₘ
+  change μ.map (fun ω (i : Fin (n + 1)) ↦ (ω i.val).1) =
+      μX.map (fun x (i : Fin (n + 1)) ↦ x i.val) ∧
+    μ.map (fun ω ↦ ((fun i : Fin (n + 1) ↦ (ω i.val).1), (ω n).2)) =
+      (μ.map fun ω (i : Fin (n + 1)) ↦ (ω i.val).1) ⊗ₘ
         (sys.kernel.comap (fun w : Fin (n + 1) → X ↦ w (Fin.last n))
           (measurable_pi_apply (Fin.last n)))
   induction n with
@@ -553,7 +560,7 @@ private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnect
       markovChainLaw_map_eval_zero _ _
     let e₁ : X × E → (Fin 1 → X) × E := fun p ↦ ((fun _ ↦ p.1), p.2)
     have he₁ : Measurable e₁ := (measurable_pi_iff.2 fun _ ↦ measurable_fst).prodMk measurable_snd
-    have hmap2 : μ.map (fun ω ↦ ((fun i : Fin 1 ↦ (ω i.1).1), (ω 0).2)) =
+    have hmap2 : μ.map (fun ω ↦ ((fun i : Fin 1 ↦ (ω i.val).1), (ω 0).2)) =
         (ν ⊗ₘ sys.kernel).map e₁ := by
       rw [← h0, Measure.map_map he₁ (measurable_pi_apply 0)]
       congr 1; funext ω; apply Prod.ext
@@ -561,17 +568,17 @@ private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnect
       · rfl
     have hc1 : Measurable (fun (x : X) (_ : Fin 1) ↦ x) :=
       measurable_pi_iff.2 fun _ ↦ measurable_id
-    have hmap1 : μ.map (fun ω (i : Fin 1) ↦ (ω i.1).1) =
+    have hmap1 : μ.map (fun ω (i : Fin 1) ↦ (ω i.val).1) =
         ν.map (fun x (_ : Fin 1) ↦ x) := by
-      have hc : (fun (ω : ℕ → X × E) (i : Fin 1) ↦ (ω i.1).1) =
+      have hc : (fun (ω : ℕ → X × E) (i : Fin 1) ↦ (ω i.val).1) =
           (fun x (_ : Fin 1) ↦ x) ∘ Prod.fst ∘ (fun ω : ℕ → X × E ↦ ω 0) := by
         funext ω i; simp [Fin.fin_one_eq_zero i]
       rw [hc, ← Measure.map_map hc1 (measurable_fst.comp (measurable_pi_apply 0)),
         ← Measure.map_map measurable_fst (measurable_pi_apply 0), h0]
       change Measure.map (fun x _ ↦ x) ((ν ⊗ₘ sys.kernel).fst) = Measure.map (fun x _ ↦ x) ν
       rw [Measure.fst_compProd]
-    have hX1 : μX.map (fun x (i : Fin 1) ↦ x i.1) = ν.map (fun x (_ : Fin 1) ↦ x) := by
-      have hc : (fun (x : ℕ → X) (i : Fin 1) ↦ x i.1) =
+    have hX1 : μX.map (fun x (i : Fin 1) ↦ x i.val) = ν.map (fun x (_ : Fin 1) ↦ x) := by
+      have hc : (fun (x : ℕ → X) (i : Fin 1) ↦ x i.val) =
           (fun x (_ : Fin 1) ↦ x) ∘ (fun x : ℕ → X ↦ x 0) := by
         funext x i; simp [Fin.fin_one_eq_zero i]
       have hX0 : μX.map (fun x : ℕ → X ↦ x 0) = ν := markovChainLaw_map_eval_zero _ _
@@ -586,13 +593,13 @@ private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnect
     congr 1
   | succ m ih =>
     obtain ⟨ih1, ih2⟩ := ih
-    have hstep_se : μ.map (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.1), ω (m + 1))) =
-        (μ.map fun ω (i : Fin (m + 1)) ↦ ω i.1) ⊗ₘ
+    have hstep_se : μ.map (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.val), ω (m + 1))) =
+        (μ.map fun ω (i : Fin (m + 1)) ↦ ω i.val) ⊗ₘ
           (sys.stateEventKernel.comap (fun w : Fin (m + 1) → X × E ↦ w (Fin.last m))
             (measurable_pi_apply (Fin.last m))) :=
       markovChainLaw_map_prefix_succ_eq_compProd _ _ m
-    have hstep_X : μX.map (fun x : ℕ → X ↦ ((fun i : Fin (m + 1) ↦ x i.1), x (m + 1))) =
-        (μX.map fun x (i : Fin (m + 1)) ↦ x i.1) ⊗ₘ
+    have hstep_X : μX.map (fun x : ℕ → X ↦ ((fun i : Fin (m + 1) ↦ x i.val), x (m + 1))) =
+        (μX.map fun x (i : Fin (m + 1)) ↦ x i.val) ⊗ₘ
           (sys.stateKernel.comap (fun w : Fin (m + 1) → X ↦ w (Fin.last m))
             (measurable_pi_apply (Fin.last m))) :=
       markovChainLaw_map_prefix_succ_eq_compProd _ _ m
@@ -607,25 +614,25 @@ private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnect
     have hK_se_eq : sys.stateEventKernel.comap (fun w : Fin (m + 1) → X × E ↦ w (Fin.last m))
         (measurable_pi_apply (Fin.last m)) = K_se.comap projW hprojW := by
       ext w s _; simp [K_se, projW, Kernel.comap_apply]
-    have hmap_base : (μ.map fun ω (i : Fin (m + 1)) ↦ ω i.1).map projW =
-        (μ.map fun ω (i : Fin (m + 1)) ↦ (ω i.1).1) ⊗ₘ
+    have hmap_base : (μ.map fun ω (i : Fin (m + 1)) ↦ ω i.val).map projW =
+        (μ.map fun ω (i : Fin (m + 1)) ↦ (ω i.val).1) ⊗ₘ
           (sys.kernel.comap (fun w : Fin (m + 1) → X ↦ w (Fin.last m))
             (measurable_pi_apply (Fin.last m))) := by
-      rw [Measure.map_map hprojW (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.1)]
+      rw [Measure.map_map hprojW (measurable_pi_iff.2 fun i ↦ measurable_pi_apply i.val)]
       exact ih2
     have hjoint_red : μ.map (fun ω : ℕ → X × E ↦
-        (((fun i : Fin (m + 1) ↦ (ω i.1).1), (ω m).2), ω (m + 1))) =
-        ((μ.map fun ω (i : Fin (m + 1)) ↦ (ω i.1).1) ⊗ₘ
+        (((fun i : Fin (m + 1) ↦ (ω i.val).1), (ω m).2), ω (m + 1))) =
+        ((μ.map fun ω (i : Fin (m + 1)) ↦ (ω i.val).1) ⊗ₘ
           (sys.kernel.comap (fun w : Fin (m + 1) → X ↦ w (Fin.last m))
             (measurable_pi_apply (Fin.last m)))) ⊗ₘ K_se := by
-      have hc : (fun ω : ℕ → X × E ↦ (((fun i : Fin (m + 1) ↦ (ω i.1).1), (ω m).2), ω (m + 1))) =
-          Prod.map projW id ∘ (fun ω ↦ ((fun i : Fin (m + 1) ↦ ω i.1), ω (m + 1))) := by
+      have hc : (fun ω : ℕ → X × E ↦ (((fun i : Fin (m + 1) ↦ (ω i.val).1), (ω m).2), ω (m + 1))) =
+          Prod.map projW id ∘ (fun ω ↦ ((fun i : Fin (m + 1) ↦ ω i.val), ω (m + 1))) := by
         funext ω; simp [projW]
-      have hmid : Measurable fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.1), ω (m + 1)) := by
+      have hmid : Measurable fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 1) ↦ ω i.val), ω (m + 1)) := by
         fun_prop
       rw [hc, ← Measure.map_map (hprojW.prodMap measurable_id) hmid,
         hstep_se, hK_se_eq, Measure.map_prodMap_compProd_comap _ K_se hprojW, hmap_base]
-    let μW := μ.map fun ω (i : Fin (m + 1)) ↦ (ω i.1).1
+    let μW := μ.map fun ω (i : Fin (m + 1)) ↦ (ω i.val).1
     let ηK := sys.kernel.comap (fun w : Fin (m + 1) → X ↦ w (Fin.last m))
       (measurable_pi_apply (Fin.last m))
     let snocX' : (Fin (m + 1) → X) × X → Fin (m + 2) → X := fun q ↦ Fin.snoc q.1 q.2
@@ -633,11 +640,11 @@ private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnect
       refine measurable_pi_iff.2 fun i ↦ Fin.lastCases ?_ (fun j ↦ ?_) i
       · simp only [snocX', Fin.snoc_last]; exact measurable_snd
       · simp only [snocX', Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp measurable_fst
-    have hc2 : (fun x (i : Fin (m + 2)) ↦ x i.1) =
-        snocX' ∘ (fun x : ℕ → X ↦ ((fun i : Fin (m + 1) ↦ x i.1), x (m + 1))) := by
+    have hc2 : (fun x (i : Fin (m + 2)) ↦ x i.val) =
+        snocX' ∘ (fun x : ℕ → X ↦ ((fun i : Fin (m + 1) ↦ x i.val), x (m + 1))) := by
       funext x i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [snocX']
-    have hclaim1 : (μ.map fun ω (i : Fin (m + 2)) ↦ (ω i.1).1) =
-        μX.map fun x (i : Fin (m + 2)) ↦ x i.1 := by
+    have hclaim1 : (μ.map fun ω (i : Fin (m + 2)) ↦ (ω i.val).1) =
+        μX.map fun x (i : Fin (m + 2)) ↦ x i.val := by
       let snocX : ((Fin (m + 1) → X) × E) × (X × E) → Fin (m + 2) → X :=
         fun q ↦ Fin.snoc q.1.1 q.2.1
       have hsnocX : Measurable snocX := by
@@ -645,9 +652,9 @@ private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnect
         · simp only [snocX, Fin.snoc_last]; exact measurable_fst.comp measurable_snd
         · simp only [snocX, Fin.snoc_castSucc]
           exact (measurable_pi_apply j).comp (measurable_fst.comp measurable_fst)
-      have hc1 : (fun ω (i : Fin (m + 2)) ↦ (ω i.1).1) =
+      have hc1 : (fun ω (i : Fin (m + 2)) ↦ (ω i.val).1) =
           snocX ∘ (fun ω : ℕ → X × E ↦
-            (((fun i : Fin (m + 1) ↦ (ω i.1).1), (ω m).2), ω (m + 1))) := by
+            (((fun i : Fin (m + 1) ↦ (ω i.val).1), (ω m).2), ω (m + 1))) := by
         funext ω i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [snocX]
       rw [hc1, hc2, ← Measure.map_map hsnocX (by fun_prop),
         ← Measure.map_map hsnocX' (by fun_prop), hjoint_red, hstep_X, ← ih1]
@@ -684,13 +691,13 @@ private theorem stateEventChainLaw_prefix_ind (sys : RandomSystemCompleteConnect
       · simp only [Fin.snoc_last]; exact measurable_fst.comp measurable_snd
       · simp only [Fin.snoc_castSucc]
         exact (measurable_pi_apply j).comp (measurable_fst.comp measurable_fst)
-    have hc3 : (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 2) ↦ (ω i.1).1), (ω (m + 1)).2)) =
+    have hc3 : (fun ω : ℕ → X × E ↦ ((fun i : Fin (m + 2) ↦ (ω i.val).1), (ω (m + 1)).2)) =
         toPair ∘ (fun ω : ℕ → X × E ↦
-          (((fun i : Fin (m + 1) ↦ (ω i.1).1), (ω m).2), ω (m + 1))) := by
+          (((fun i : Fin (m + 1) ↦ (ω i.val).1), (ω m).2), ω (m + 1))) := by
       funext ω; apply Prod.ext
       · funext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp [toPair]
       · rfl
-    have hstep_snoc : (μ.map fun ω (i : Fin (m + 2)) ↦ (ω i.1).1) =
+    have hstep_snoc : (μ.map fun ω (i : Fin (m + 2)) ↦ (ω i.val).1) =
         (μW ⊗ₘ (sys.stateKernel.comap (fun w : Fin (m + 1) → X ↦ w (Fin.last m))
           (measurable_pi_apply (Fin.last m)))).map snocX' := by
       rw [hclaim1, hc2, ← Measure.map_map hsnocX' (by fun_prop), hstep_X, ← ih1]
@@ -744,10 +751,10 @@ theorem stateEventChainLaw_map_fst (sys : RandomSystemCompleteConnection X E)
   rw [Measure.map_map (measurable_prefixProj n) hmeas]
   have hcomp : prefixProj X n ∘ (fun ω : ℕ → X × E ↦ fun k ↦ (ω k).1) =
       (fun (w : Fin (n + 1) → X) (i : Fin n) ↦ w i.castSucc) ∘
-        (fun ω (i : Fin (n + 1)) ↦ (ω i.1).1) := by funext ω i; rfl
+        (fun ω (i : Fin (n + 1)) ↦ (ω i.val).1) := by funext ω i; rfl
   have hcomp' : prefixProj X n =
       (fun (w : Fin (n + 1) → X) (i : Fin n) ↦ w i.castSucc) ∘
-        (fun x (i : Fin (n + 1)) ↦ x i.1) := by funext x i; rfl
+        (fun x (i : Fin (n + 1)) ↦ x i.val) := by funext x i; rfl
   rw [hcomp, hcomp', ← Measure.map_map (by fun_prop) (by fun_prop),
     ← Measure.map_map (by fun_prop) (by fun_prop),
     (stateEventChainLaw_prefix_ind sys ν n).1]

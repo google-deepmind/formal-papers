@@ -54,10 +54,10 @@ algebraic, differential, and matrix apparatus of oriented Euclidean $3$-space
 
 ## Source correspondence
 
-- `\label{sec:frenet_serret}`: `InnerProductGeometry.cross3`, `InnerProductGeometry.tripleProduct3`,
+- `InnerProductGeometry.cross3`, `InnerProductGeometry.tripleProduct3`,
   `InnerProductGeometry.IsRightHandedFrame3`, `InnerProductGeometry.frenetMatrix3`,
   `InnerProductGeometry.frenet_serret_matrix_form`
-- `\label{def:frenet_matrix_and_frame}`: `InnerProductGeometry.cross3`,
+- `InnerProductGeometry.cross3`,
   `InnerProductGeometry.cross3_def`, `InnerProductGeometry.ofLp_cross3`,
   `InnerProductGeometry.cross3_apply_zero`, `InnerProductGeometry.cross3_apply_one`,
   `InnerProductGeometry.cross3_apply_two`, `InnerProductGeometry.tripleProduct3`,
@@ -73,7 +73,7 @@ algebraic, differential, and matrix apparatus of oriented Euclidean $3$-space
   `InnerProductGeometry.frenetMatrix3_apply_two_zero`,
   `InnerProductGeometry.frenetMatrix3_apply_two_one`,
   `InnerProductGeometry.frenetMatrix3_apply_two_two`
-- `\label{prop:frenet_matrix_and_jet_algebra}`: `InnerProductGeometry.cross3_anticomm`,
+- `InnerProductGeometry.cross3_anticomm`,
   `InnerProductGeometry.cross3_self`, `InnerProductGeometry.cross3_zero_left`,
   `InnerProductGeometry.cross3_zero_right`, `InnerProductGeometry.cross3_add_left`,
   `InnerProductGeometry.cross3_add_right`, `InnerProductGeometry.cross3_sub_left`,
@@ -140,6 +140,12 @@ algebraic, differential, and matrix apparatus of oriented Euclidean $3$-space
   `InnerProductGeometry.IsRightHandedFrame3.norm_cross3_jet1_jet2_sq`,
   `InnerProductGeometry.IsRightHandedFrame3.tripleProduct3_jet1_jet2_jet3`,
   `InnerProductGeometry.IsRightHandedFrame3.torsion_eq_tripleProduct3_div_norm_cross3_sq`
+
+## References
+
+* Alireza Khalili Golmankhaneh, Palle E. T. Jørgensen, Dimiter Prodanov, *Fractal Calculus to
+  Derive Fractal Frenet Equations for Fractal Curves*, arXiv:2404.07996 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

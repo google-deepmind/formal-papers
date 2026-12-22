@@ -45,6 +45,11 @@ inequality, and finite-dimensional orthonormal pullback for any isonormal Gaussi
   `ProbabilityTheory.HasIsonormalDeriv.comp_orthonormal_pi`: closable Hilbert-space Malliavin
   derivative `D : 𝔻^{1,2}(W, P) → Lp H 2 P`, Gaussian IBP, Poincaré inequality, and orthonormal
   tuple pullback.
+
+## References
+
+* Marius Butzek, Peter Eichelsbacher, *Non-uniform Berry--Esseen bounds for Gaussian, Poisson
+  and Rademacher processes*, arXiv:2409.09439 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ theorem IsIsonormalProcess.integral_hermite_mul_hermite (hW : IsIsonormalProcess
 `L²(P)`. -/
 theorem IsIsonormalProcess.memLp_two_eval (hW : IsIsonormalProcess W P) (p : ℝ[X]) (h : H) :
     MemLp (fun ω ↦ p.eval (W h ω)) 2 P :=
-  (TauCeti.memLp_two_eval_gaussianReal 0 (‖h‖₊ ^ 2) p).comp_measurePreserving
+  (TauCeti.memLp_eval_gaussianReal 0 (‖h‖₊ ^ 2) p (by norm_num)).comp_measurePreserving
     ⟨hW.measurable h, (hW.hasLaw h).map_eq⟩
 
 /-- Every probabilists' Hermite observable `ω ↦ aeval (W h ω) (hermite q)` belongs to `L²(P)`. -/

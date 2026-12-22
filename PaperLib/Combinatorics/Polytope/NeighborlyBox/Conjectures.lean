@@ -68,6 +68,9 @@ positive and negative benchmark witnesses in dimensions $1$, $2$, and $3$:
   DOI: 10.1007/978-1-4613-0039-7.
 - R. P. Stanley, *Enumerative Combinatorics, Vol. 1*, 2nd ed., Cambridge University Press, 2011.
   DOI: 10.1017/cbo9781139058520.
+* Jarosław Grytczuk, Andrzej P. Kisielewicz, Krzysztof Przesławski, *Neighborly boxes and
+  bipartite coverings; constructions and conjectures*, arXiv:2402.02199 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

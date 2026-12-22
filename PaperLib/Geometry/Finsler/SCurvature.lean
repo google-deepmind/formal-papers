@@ -45,6 +45,12 @@ unconditional implication from isotropic $S$-curvature to isotropic $E$-curvatur
 - **Witnesses**: `sCurvatureWith_euclidean`, `sprayDiv_euclidean`,
   `isIsotropicSCurvatureOn_riemannianMetric`, `isIsotropicECurvatureOn_riemannianMetric`,
   `not_isotropicSCurvature_euclidean_exp`, `distortionWith_zero_sigma`.
+
+## References
+
+* Ranadip Gangopadhyay, Anjali Shriwastawa, Bankteshwar Tiwari, *On equivalence of two
+  non-Riemannian curvatures in warped product Finsler metrics*, arXiv:2011.12045 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

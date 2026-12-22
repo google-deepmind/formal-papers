@@ -40,11 +40,11 @@ open scoped MatrixGroups Pointwise TauCeti.ExactDivisor
 
 private lemma glPosToPSL2R_atkinLehnerGL {N e : ℕ} (he : e ∥ N)
     (M : Matrix (Fin 2) (Fin 2) ℤ) (hM : TauCeti.IsAtkinLehnerMatrix N e M) :
-    glPosToPSL2R ⟨atkinLehnerGL N e M hM he.pos,
+    GLPos.toPSL ⟨atkinLehnerGL N e M hM he.pos,
         HasDetOne.le_glPos (moonshineGroup N) (atkinLehnerGL_mem_moonshineGroup he M hM)⟩ =
       PaperLib.ModularForm.atkinLehnerMatrixPSL he hM := by
   apply eq_of_smul_eq_smul (α := ℍ); intro z
-  rw [UpperHalfPlane.glPosToPSL2R_smul, PaperLib.ModularForm.atkinLehnerMatrixPSL_smul]
+  rw [GLPos.toPSL_smul, PaperLib.ModularForm.atkinLehnerMatrixPSL_smul]
   refine UpperHalfPlane.smul_eq_smul_of_coe_eq_smul (c := (Real.sqrt e)⁻¹) ?_ z
   ext i j
   simp [atkinLehnerGL_apply, TauCeti.coe_atkinLehnerGL, div_eq_inv_mul]
@@ -78,8 +78,8 @@ private lemma moonshinePSLExactDivisorHom_atkinLehnerMatrixPSL {N e : ℕ} (he :
     atkinLehnerGL_mem_moonshineGroup he M hM⟩
   have hsub : (⟨PaperLib.ModularForm.atkinLehnerMatrixPSL he hM,
       atkinLehnerMatrixPSL_mem_moonshinePSL he M hM⟩ : (moonshineGroup N).detOnePSLImage) =
-      ⟨glPosToPSL2R ⟨g.1, HasDetOne.le_glPos (moonshineGroup N) g.2⟩,
-        Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.1, g.2, rfl⟩⟩ :=
+      ⟨GLPos.toPSL ⟨g.val, HasDetOne.le_glPos (moonshineGroup N) g.property⟩,
+        Subgroup.mem_detOnePSLImage_iff.mpr ⟨g.val, g.property, rfl⟩⟩ :=
     Subtype.ext (glPosToPSL2R_atkinLehnerGL he M hM).symm
   rw [hsub, moonshinePSLExactDivisorHom_glPosToPSL2R (g := g)]
   exact moonshineExactDivisorHom_atkinLehnerGL he M hM
@@ -102,41 +102,43 @@ private lemma mem_moonshinePSLExactDivisorHom_stabilizer_iff {N : ℕ} (z : ℍ)
     (d : TauCeti.Nat.ExactDivisor N) :
     d ∈ (MulAction.stabilizer (moonshineGroup N).detOnePSLImage z).map
         (moonshinePSLExactDivisorHom N) ↔
-      PaperLib.ModularForm.atkinLehnerBiholomorph d.2 (.ofQuotient (Quotient.mk'' z)) =
+      PaperLib.ModularForm.atkinLehnerBiholomorph d.property (.ofQuotient (Quotient.mk'' z)) =
         .ofQuotient (Quotient.mk'' z) := by
   rw [Subgroup.mem_map, PaperLib.ModularForm.atkinLehnerBiholomorph_ofQuotient_mk]
   constructor
   · rintro ⟨g, hg, hgd⟩
-    have hw_mem : PaperLib.ModularForm.atkinLehnerPSL d.2 ∈ (moonshineGroup N).detOnePSLImage :=
-      atkinLehnerPSL_mem_moonshinePSL d.2
-    let w : (moonshineGroup N).detOnePSLImage := ⟨PaperLib.ModularForm.atkinLehnerPSL d.2, hw_mem⟩
+    have hw_mem : PaperLib.ModularForm.atkinLehnerPSL d.property ∈
+        (moonshineGroup N).detOnePSLImage :=
+      atkinLehnerPSL_mem_moonshinePSL d.property
+    let w : (moonshineGroup N).detOnePSLImage :=
+        ⟨PaperLib.ModularForm.atkinLehnerPSL d.property, hw_mem⟩
     have hker : w * g⁻¹ ∈ (moonshinePSLExactDivisorHom N).ker := by
       rw [MonoidHom.mem_ker, map_mul, map_inv, hgd, moonshinePSLExactDivisorHom_atkinLehnerPSL,
         mul_inv_cancel]
     rw [ker_moonshinePSLExactDivisorHom, Subgroup.mem_subgroupOf] at hker
     refine congrArg Subgroup.CompactifiedQuotient.ofQuotient (Quotient.sound' ?_)
     refine MulAction.orbitRel_apply.mpr
-      ⟨⟨(w * g⁻¹ : (moonshineGroup N).detOnePSLImage).1, hker⟩, ?_⟩
-    change (PaperLib.ModularForm.atkinLehnerPSL d.2 * g.1⁻¹) • z =
-      PaperLib.ModularForm.atkinLehnerPSL d.2 • z
-    have hgz : g.1 • z = z := hg
+      ⟨⟨(w * g⁻¹ : (moonshineGroup N).detOnePSLImage).val, hker⟩, ?_⟩
+    change (PaperLib.ModularForm.atkinLehnerPSL d.property * g.val⁻¹) • z =
+      PaperLib.ModularForm.atkinLehnerPSL d.property • z
+    have hgz : g.val • z = z := hg
     rw [mul_smul]
-    have hginv : g.1⁻¹ • z = z := by rw [inv_smul_eq_iff, hgz]
+    have hginv : g.val⁻¹ • z = z := by rw [inv_smul_eq_iff, hgz]
     rw [hginv]
   · intro heq
-    have hq : (Quotient.mk'' (PaperLib.ModularForm.atkinLehnerPSL d.2 • z) :
+    have hq : (Quotient.mk'' (PaperLib.ModularForm.atkinLehnerPSL d.property • z) :
         MulAction.orbitRel.Quotient ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) ℍ) =
         Quotient.mk'' z :=
       Subgroup.CompactifiedQuotient.ofQuotient.inj heq
     obtain ⟨⟨δ, hδ⟩, hδz⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' hq)
-    have hδz' : δ • z = PaperLib.ModularForm.atkinLehnerPSL d.2 • z := hδz
-    have hδw : (δ⁻¹ * PaperLib.ModularForm.atkinLehnerPSL d.2) • z = z := by
+    have hδz' : δ • z = PaperLib.ModularForm.atkinLehnerPSL d.property • z := hδz
+    have hδw : (δ⁻¹ * PaperLib.ModularForm.atkinLehnerPSL d.property) • z = z := by
       rw [mul_smul, ← hδz', inv_smul_smul]
     let gδ : (moonshineGroup N).detOnePSLImage := ⟨δ, gamma0PSL_le_moonshinePSL N hδ⟩
     let gw : (moonshineGroup N).detOnePSLImage :=
-      ⟨PaperLib.ModularForm.atkinLehnerPSL d.2, atkinLehnerPSL_mem_moonshinePSL d.2⟩
+      ⟨PaperLib.ModularForm.atkinLehnerPSL d.property, atkinLehnerPSL_mem_moonshinePSL d.property⟩
     refine ⟨gδ⁻¹ * gw, ?_, ?_⟩
-    · change (δ⁻¹ * PaperLib.ModularForm.atkinLehnerPSL d.2) • z = z; exact hδw
+    · change (δ⁻¹ * PaperLib.ModularForm.atkinLehnerPSL d.property) • z = z; exact hδw
     · rw [map_mul, map_inv]
       have hker : moonshinePSLExactDivisorHom N gδ = 1 := by
         rw [← MonoidHom.mem_ker, ker_moonshinePSLExactDivisorHom, Subgroup.mem_subgroupOf]
@@ -151,12 +153,12 @@ private lemma map_stabilizer_eq_of_card_stabilizer_gamma0_eq_two {N : ℕ} (hsq 
   classical
   let H := (MulAction.stabilizer (moonshineGroup N).detOnePSLImage z).map
     (moonshinePSLExactDivisorHom N)
-  have hmem : ∀ d : TauCeti.Nat.ExactDivisor N, d ∈ H ↔ d = 1 ∨ d.1 = 2 := fun d ↦ by
-    by_cases hd1 : d.1 = 1
+  have hmem : ∀ d : TauCeti.Nat.ExactDivisor N, d ∈ H ↔ d = 1 ∨ d.val = 2 := fun d ↦ by
+    by_cases hd1 : d.val = 1
     · have h1 : d = 1 := TauCeti.Nat.ExactDivisor.ext hd1
       subst h1; simp
     · rw [mem_moonshinePSLExactDivisorHom_stabilizer_iff,
-        (PaperLib.ModularForm.atkinLehner_orderTwo_fixed_iff d.2 hd1 hz).1]
+        (PaperLib.ModularForm.atkinLehner_orderTwo_fixed_iff d.property hd1 hz).1]
       exact ⟨fun h ↦ Or.inr h,
         fun h ↦ h.resolve_left (fun h1 ↦ hd1 (congrArg TauCeti.Nat.ExactDivisor.val h1))⟩
   split_ifs with h2
@@ -176,7 +178,7 @@ private lemma map_stabilizer_eq_of_card_stabilizer_gamma0_eq_two {N : ℕ} (hsq 
     rw [Nat.card_congr heq]; simp
   · have hbot : H = ⊥ := by
       ext d; rw [Subgroup.mem_bot, hmem d]
-      exact ⟨fun h ↦ h.resolve_right fun h2d ↦ h2 (h2d ▸ d.2.dvd), Or.inl⟩
+      exact ⟨fun h ↦ h.resolve_right fun h2d ↦ h2 (h2d ▸ d.property.dvd), Or.inl⟩
     change Nat.card H = 1
     rw [hbot]; simp
 
@@ -188,12 +190,12 @@ private lemma map_stabilizer_eq_of_card_stabilizer_gamma0_eq_three {N : ℕ} (hs
   classical
   let H := (MulAction.stabilizer (moonshineGroup N).detOnePSLImage z).map
     (moonshinePSLExactDivisorHom N)
-  have hmem : ∀ d : TauCeti.Nat.ExactDivisor N, d ∈ H ↔ d = 1 ∨ d.1 = 3 := fun d ↦ by
-    by_cases hd1 : d.1 = 1
+  have hmem : ∀ d : TauCeti.Nat.ExactDivisor N, d ∈ H ↔ d = 1 ∨ d.val = 3 := fun d ↦ by
+    by_cases hd1 : d.val = 1
     · have h1 : d = 1 := TauCeti.Nat.ExactDivisor.ext hd1
       subst h1; simp
     · rw [mem_moonshinePSLExactDivisorHom_stabilizer_iff,
-        (PaperLib.ModularForm.atkinLehner_orderThree_fixed_iff d.2 hd1 hz).1]
+        (PaperLib.ModularForm.atkinLehner_orderThree_fixed_iff d.property hd1 hz).1]
       exact ⟨fun h ↦ Or.inr h,
         fun h ↦ h.resolve_left (fun h1 ↦ hd1 (congrArg TauCeti.Nat.ExactDivisor.val h1))⟩
   split_ifs with h3
@@ -213,7 +215,7 @@ private lemma map_stabilizer_eq_of_card_stabilizer_gamma0_eq_three {N : ℕ} (hs
     rw [Nat.card_congr heq]; simp
   · have hbot : H = ⊥ := by
       ext d; rw [Subgroup.mem_bot, hmem d]
-      exact ⟨fun h ↦ h.resolve_right fun h3d ↦ h3 (h3d ▸ d.2.dvd), Or.inl⟩
+      exact ⟨fun h ↦ h.resolve_right fun h3d ↦ h3 (h3d ▸ d.property.dvd), Or.inl⟩
     change Nat.card H = 1
     rw [hbot]; simp
 
@@ -239,7 +241,7 @@ theorem cardStabilizerOnOrbit_mem_of_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq 
     (q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ) :
     TauCeti.cardStabilizerOnOrbit q ∈ ({1, 2, 3, 4, 6} : Set ℕ) := by
   have _ := hN
-  refine Quotient.inductionOn' q fun z ↦ ?_
+  refine Quotient.inductionOn q fun z ↦ ?_
   rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq]
   rcases card_stabilizer_gamma0_cases (N := N) z with h1 | h2 | h3
   · rw [h1, one_mul]
@@ -290,11 +292,8 @@ private lemma finite_moonshine_elliptic_card {N m : ℕ} (hN : 0 < N) (hm : 2 �
   have hsub : { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ |
       TauCeti.cardStabilizerOnOrbit q = m } ⊆ (moonshineGroup N).detOnePSLImage.ellipticOrbits := by
     intro q hq
-    refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
-    change TauCeti.cardStabilizerOnOrbit (Quotient.mk'' z) = m at hz
-    rw [Quotient.mk''_eq_mk, Subgroup.quotientMk_mem_ellipticOrbits_iff, TauCeti.mem_freeLocus,
-      ← Subgroup.card_eq_one]
-    rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
+    rw [Subgroup.mem_ellipticOrbits_iff_cardStabilizerOnOrbit_ne_one]
+    change TauCeti.cardStabilizerOnOrbit q = m at hq
     omega
   exact (hfin.subset hsub).to_subtype
 
@@ -381,7 +380,7 @@ private lemma card_fix1_atkinLehner {N d : ℕ} (hN : 0 < N) (hsq : Squarefree N
           if h1 : TauCeti.cardStabilizerOnOrbit q = 1 then .inl ⟨q, h1, hx⟩
           else if h2 : TauCeti.cardStabilizerOnOrbit q = 2 then .inr (.inl ⟨q, h2, hx⟩)
           else .inr (.inr ⟨q, by
-            refine Quotient.inductionOn' q (fun z h1' h2' ↦ ?_) h1 h2
+            refine Quotient.inductionOn q (fun z h1' h2' ↦ ?_) h1 h2
             rw [TauCeti.cardStabilizerOnOrbit_mk] at h1' h2' ⊢
             rcases card_stabilizer_gamma0_cases (N := N) z with h | h | h
             · exact absurd h h1'
@@ -417,14 +416,14 @@ private lemma card_fix1_atkinLehner {N d : ℕ} (hN : 0 < N) (hsq : Squarefree N
     · simp only [hd2, ↓reduceIte]
       refine congrArg Nat.cast (Nat.card_congr
         { toFun := fun ⟨q, h2, _⟩ ↦ ⟨q, h2⟩
-          invFun := fun ⟨q, h2⟩ ↦ ⟨q, h2, Quotient.inductionOn' q (fun z hz ↦ by
+          invFun := fun ⟨q, h2⟩ ↦ ⟨q, h2, Quotient.inductionOn q (fun z hz ↦ by
             rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
             exact (PaperLib.ModularForm.atkinLehner_orderTwo_fixed_iff hd hd1 hz).1.mpr hd2) h2⟩
           left_inv := fun ⟨_, _, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl })
     · simp only [hd2, ↓reduceIte]
       have h0 : Nat.card Q2 = 0 := Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, h2, hfix⟩ ↦
-        Quotient.inductionOn' q (fun z hz hfix' ↦ by
+        Quotient.inductionOn q (fun z hz hfix' ↦ by
           rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
           exact hd2 ((PaperLib.ModularForm.atkinLehner_orderTwo_fixed_iff hd hd1 hz).1.mp hfix'))
           h2 hfix⟩)
@@ -437,14 +436,14 @@ private lemma card_fix1_atkinLehner {N d : ℕ} (hN : 0 < N) (hsq : Squarefree N
     · simp only [hd3, ↓reduceIte]
       refine congrArg Nat.cast (Nat.card_congr
         { toFun := fun ⟨q, h3, _⟩ ↦ ⟨q, h3⟩
-          invFun := fun ⟨q, h3⟩ ↦ ⟨q, h3, Quotient.inductionOn' q (fun z hz ↦ by
+          invFun := fun ⟨q, h3⟩ ↦ ⟨q, h3, Quotient.inductionOn q (fun z hz ↦ by
             rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
             exact (PaperLib.ModularForm.atkinLehner_orderThree_fixed_iff hd hd1 hz).1.mpr hd3) h3⟩
           left_inv := fun ⟨_, _, _⟩ ↦ rfl
           right_inv := fun ⟨_, _⟩ ↦ rfl })
     · simp only [hd3, ↓reduceIte]
       have h0 : Nat.card Q3 = 0 := Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, h3, hfix⟩ ↦
-        Quotient.inductionOn' q (fun z hz hfix' ↦ by
+        Quotient.inductionOn q (fun z hz hfix' ↦ by
           rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
           exact hd3 ((PaperLib.ModularForm.atkinLehner_orderThree_fixed_iff hd hd1 hz).1.mp hfix'))
           h3 hfix⟩)
@@ -550,7 +549,7 @@ theorem card_atkinLehnerOrderTwoOrbit {N d : ℕ} (hN : 0 < N) (hsq : Squarefree
       PaperLib.ModularForm.atkinLehnerBiholomorph hdex x = x }
     have : Finite Fix :=
       PaperLib.ModularForm.finite_fixedPoints_atkinLehnerBiholomorph hsq hdex hd1
-    exact Finite.of_injective (fun q : Q1 ↦ (⟨.ofQuotient q.1, q.2.2⟩ : Fix)) fun a b h ↦
+    exact Finite.of_injective (fun q : Q1 ↦ (⟨.ofQuotient q.val, q.property.2⟩ : Fix)) fun a b h ↦
       Subtype.ext (Subgroup.CompactifiedQuotient.ofQuotient.inj (congrArg Subtype.val h))
   have : Finite O2 := by
     have := finite_moonshine_elliptic_card (N := N) (m := 2) hN (by decide)
@@ -562,13 +561,13 @@ theorem card_atkinLehnerOrderTwoOrbit {N d : ℕ} (hN : 0 < N) (hsq : Squarefree
         { q : MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ //
           TauCeti.cardStabilizerOnOrbit q = 2 })) fun ⟨_, _⟩ ⟨_, _⟩ h ↦
       Subtype.ext (by simpa using congrArg Subtype.val h)
-  let proj : Q1 → O2 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.1, by
-    refine Quotient.inductionOn' q.1 (fun z h1 hfix ↦ ?_) q.2.1 q.2.2
+  let proj : Q1 → O2 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.val, by
+    refine Quotient.inductionOn q.val (fun z h1 hfix ↦ ?_) q.property.1 q.property.2
     rw [TauCeti.cardStabilizerOnOrbit_mk] at h1
     exact (isAtkinLehnerOrderTwoOrbit_mk_iff hdex hd1 z).mpr ⟨h1, hfix⟩⟩
   have hfib : ∀ b : O2, Nat.card { a : Q1 // proj a = b } = 2 ^ (N.primeFactors.card - 1) := by
     intro ⟨q, hq⟩
-    refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
+    refine Quotient.inductionOn q (fun z hz ↦ ?_) hq
     obtain ⟨hz1, hfix⟩ := (isAtkinLehnerOrderTwoOrbit_mk_iff hdex hd1 z).mp hz
     have hmem : (⟨d, hdex⟩ : TauCeti.Nat.ExactDivisor N) ∈
         (MulAction.stabilizer (moonshineGroup N).detOnePSLImage z).map
@@ -588,7 +587,7 @@ theorem card_atkinLehnerOrderTwoOrbit {N d : ℕ} (hN : 0 < N) (hsq : Squarefree
             ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) ℍ //
           gamma0ToMoonshineOrbit N q = Quotient.mk'' z } :=
       { toFun := fun ⟨⟨q', _, _⟩, h⟩ ↦ ⟨q', congrArg Subtype.val h⟩
-        invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn' q' (fun w hw ↦ by
+        invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn q' (fun w hw ↦ by
             have h1w := card_stabilizer_gamma0_eq_of_gamma0ToMoonshineOrbit_eq hw
             have hmw := map_stabilizer_eq_of_gamma0ToMoonshineOrbit_eq hw
             refine ⟨by rw [TauCeti.cardStabilizerOnOrbit_mk, h1w]; exact hz1,
@@ -694,9 +693,9 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
               map_stabilizer_eq_of_card_stabilizer_gamma0_eq_two hsq hz2]
             simp only [hn2, ↓reduceIte, hz2, mul_one]⟩ : O2)) fun ⟨_, _⟩ ⟨_, _⟩ h ↦
           Subtype.ext (by simpa using congrArg Subtype.val h)
-      let proj : G2 → O2_base := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.1,
-        Quotient.inductionOn' q.1 (fun z hz ↦
-          ⟨z, rfl, by rwa [TauCeti.cardStabilizerOnOrbit_mk] at hz, h2⟩) q.2⟩
+      let proj : G2 → O2_base := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.val,
+        Quotient.inductionOn q.val (fun z hz ↦
+          ⟨z, rfl, by rwa [TauCeti.cardStabilizerOnOrbit_mk] at hz, h2⟩) q.property⟩
       have hfib : ∀ b : O2_base, Nat.card { a : G2 // proj a = b } = 2 ^ N.primeFactors.card := by
         rintro ⟨q, z, rfl, hz2, _⟩
         have heq : { a : G2 // proj a = ⟨Quotient.mk'' z, ⟨z, rfl, hz2, h2⟩⟩ } ≃
@@ -704,7 +703,7 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
               ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) ℍ //
                 gamma0ToMoonshineOrbit N q' = Quotient.mk'' z } :=
           { toFun := fun ⟨⟨q', _⟩, h⟩ ↦ ⟨q', congrArg Subtype.val h⟩
-            invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn' q' (fun w hw ↦ by
+            invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn q' (fun w hw ↦ by
                 rw [TauCeti.cardStabilizerOnOrbit_mk,
                   card_stabilizer_gamma0_eq_of_gamma0ToMoonshineOrbit_eq hw]
                 exact hz2) hq'⟩, Subtype.ext hq'⟩
@@ -720,14 +719,14 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
         exact_mod_cast hcnt
       rw [← hcntQ, mul_div_cancel_left₀ _ (by positivity)]
   rw [hbase_card]
-  have hpart : O2 ≃ O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.1 := by
+  have hpart : O2 ≃ O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.val := by
     have hchar : ∀ q : O2,
-        (∃ z : ℍ, Quotient.mk'' z = q.1 ∧
+        (∃ z : ℍ, Quotient.mk'' z = q.val ∧
           Nat.card (MulAction.stabilizer
             ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) z) = 2 ∧ ¬ 2 ∣ N) ∨
-        (∃ d ∈ N.divisors.erase 1, IsAtkinLehnerOrderTwoOrbit N d q.1) := by
+        (∃ d ∈ N.divisors.erase 1, IsAtkinLehnerOrderTwoOrbit N d q.val) := by
       rintro ⟨q, hq2⟩
-      refine Quotient.inductionOn' q (fun z hz2 ↦ ?_) hq2
+      refine Quotient.inductionOn q (fun z hz2 ↦ ?_) hq2
       rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq] at hz2
       rcases card_stabilizer_gamma0_cases (N := N) z with h1 | h2 | h3
       · right
@@ -736,9 +735,9 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
             (moonshinePSLExactDivisorHom N) ≠ ⊥ := fun hbot ↦ by
           rw [hbot, Nat.card_unique] at hz2; omega
         obtain ⟨⟨d, hd_mem⟩, hd1⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp hne_bot
-        have hd_ne1 : d.1 ≠ 1 := fun h ↦ hd1 (Subtype.ext (TauCeti.Nat.ExactDivisor.ext h))
-        refine ⟨d.1, Finset.mem_erase.mpr ⟨hd_ne1, Nat.mem_divisors.mpr ⟨d.2.dvd, hN.ne'⟩⟩,
-          hd_ne1, d.2, z, rfl, h1, hd_mem⟩
+        have hd_ne1 : d.val ≠ 1 := fun h ↦ hd1 (Subtype.ext (TauCeti.Nat.ExactDivisor.ext h))
+        refine ⟨d.val, Finset.mem_erase.mpr ⟨hd_ne1, Nat.mem_divisors.mpr ⟨d.property.dvd, hN.ne'⟩⟩,
+          hd_ne1, d.property, z, rfl, h1, hd_mem⟩
       · left
         rw [map_stabilizer_eq_of_card_stabilizer_gamma0_eq_two hsq h2, h2] at hz2
         by_cases h2N : 2 ∣ N
@@ -751,7 +750,7 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
           d₁ = d₂ := by
       classical
       intro q d₁ d₂ h₁ h₂
-      refine Quotient.inductionOn' q (fun z h₁' h₂' ↦ ?_) h₁ h₂
+      refine Quotient.inductionOn q (fun z h₁' h₂' ↦ ?_) h₁ h₂
       rcases h₁' with ⟨hd1, hd1ex, w₁, hw₁, -, hmem₁⟩
       rcases h₂' with ⟨hd2, hd2ex, w₂, hw₂, -, hmem₂⟩
       rw [map_stabilizer_eq_of_gamma0ToMoonshineOrbit_eq (z := w₁) (w := z) hw₁] at hmem₁
@@ -763,7 +762,7 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
           (fun h ↦ hd1 (congrArg TauCeti.Nat.ExactDivisor.val h)) hmem₁
       let _ : Fintype H := Fintype.ofFinite H
       have hne1 : (⟨⟨d₁, hd1ex⟩, hmem₁⟩ : H) ≠ ⟨1, Subgroup.one_mem H⟩ := fun h ↦
-        hd1 (congrArg (fun x : H ↦ x.1.1) h)
+        hd1 (congrArg (fun x : H ↦ x.val.val) h)
       have hpair : ({⟨⟨d₁, hd1ex⟩, hmem₁⟩, ⟨1, Subgroup.one_mem H⟩} : Finset H) = Finset.univ := by
         apply Finset.eq_of_subset_of_card_le (Finset.subset_univ _)
         rw [Finset.card_pair hne1, Finset.card_univ, ← Nat.card_eq_fintype_card, hcard2]
@@ -782,20 +781,20 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
       rintro q d ⟨z, rfl, hz2, _⟩ ⟨_, _, w, hw, hw1, _⟩
       rw [card_stabilizer_gamma0_eq_of_gamma0ToMoonshineOrbit_eq hw] at hw1
       omega
-    have hsigma_eq : ∀ {a b : N.divisors.erase 1} (h : a = b) (x : O2_al a.1) (y : O2_al b.1),
-        x.1 = y.1 → (⟨a, x⟩ : Σ d : N.divisors.erase 1, O2_al d.1) = ⟨b, y⟩ := by
+    have hsigma_eq : ∀ {a b : N.divisors.erase 1} (h : a = b) (x : O2_al a.val) (y : O2_al b.val),
+        x.val = y.val → (⟨a, x⟩ : Σ d : N.divisors.erase 1, O2_al d.val) = ⟨b, y⟩ := by
       rintro a _ rfl ⟨x, _⟩ ⟨y, _⟩ hxy
       congr 1; exact Subtype.ext hxy
     classical
     refine
       { toFun := fun q ↦
-          if hb : ∃ z : ℍ, Quotient.mk'' z = q.1 ∧
+          if hb : ∃ z : ℍ, Quotient.mk'' z = q.val ∧
               Nat.card (MulAction.stabilizer
                 ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) z) = 2 ∧ ¬ 2 ∣ N then
-            .inl ⟨q.1, hb⟩
+            .inl ⟨q.val, hb⟩
           else
             let hex := (hchar q).resolve_left hb
-            .inr ⟨⟨hex.choose, hex.choose_spec.1⟩, ⟨q.1, hex.choose_spec.2⟩⟩
+            .inr ⟨⟨hex.choose, hex.choose_spec.1⟩, ⟨q.val, hex.choose_spec.2⟩⟩
         invFun := fun s ↦ match s with
           | .inl ⟨q, hq⟩ => ⟨q, by
               rcases hq with ⟨z, hqz, hz2, hn2⟩
@@ -827,24 +826,24 @@ theorem card_orderTwoElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
               exact card_map_stabilizer_eq_two_of_mem_ne_one
                 (fun h ↦ hd1 (congrArg TauCeti.Nat.ExactDivisor.val h)) hmem⟩).resolve_left hnb
             exact hunique q _ _ hex.choose_spec.2 hq }
-  have : Finite (O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.1) := Finite.of_equiv O2 hpart
+  have : Finite (O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.val) := Finite.of_equiv O2 hpart
   have : Finite O2_base :=
-    Finite.of_injective (Sum.inl : O2_base → O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.1)
+    Finite.of_injective (Sum.inl : O2_base → O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.val)
       Sum.inl_injective
-  have : Finite (Σ d : N.divisors.erase 1, O2_al d.1) :=
+  have : Finite (Σ d : N.divisors.erase 1, O2_al d.val) :=
     Finite.of_injective
-      (Sum.inr : (Σ d : N.divisors.erase 1, O2_al d.1) →
-        O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.1)
+      (Sum.inr : (Σ d : N.divisors.erase 1, O2_al d.val) →
+        O2_base ⊕ Σ d : N.divisors.erase 1, O2_al d.val)
       Sum.inr_injective
-  have : ∀ d : N.divisors.erase 1, Finite (O2_al d.1) := fun d ↦
+  have : ∀ d : N.divisors.erase 1, Finite (O2_al d.val) := fun d ↦
     Finite.of_injective
-      (fun x : O2_al d.1 ↦ (⟨d, x⟩ : Σ d' : N.divisors.erase 1, O2_al d'.1))
+      (fun x : O2_al d.val ↦ (⟨d, x⟩ : Σ d' : N.divisors.erase 1, O2_al d'.val))
       fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
   have hcard_eq : Nat.card O2 = Nat.card O2_base +
       ∑ d ∈ N.divisors.erase 1, Nat.card (O2_al d) := by
     rw [Nat.card_congr hpart, Nat.card_sum]
     congr 1
-    let _ : ∀ d : N.divisors.erase 1, Fintype (O2_al d.1) := fun d ↦ Fintype.ofFinite _
+    let _ : ∀ d : N.divisors.erase 1, Fintype (O2_al d.val) := fun d ↦ Fintype.ofFinite _
     rw [Nat.card_eq_fintype_card, Fintype.card_sigma, ← Finset.sum_coe_sort (N.divisors.erase 1)]
     refine Finset.sum_congr rfl fun d _ ↦ ?_
     rw [Nat.card_eq_fintype_card]
@@ -866,7 +865,7 @@ theorem card_orderThreeElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squ
   by_cases h3 : 3 ∣ N
   · simp only [h3, ↓reduceIte]
     refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-    refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
+    refine Quotient.inductionOn q (fun z hz ↦ ?_) hq
     rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq] at hz
     rcases card_stabilizer_gamma0_cases (N := N) z with h1 | h2 | h3'
     · rw [h1, one_mul] at hz
@@ -881,17 +880,17 @@ theorem card_orderThreeElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squ
         TauCeti.cardStabilizerOnOrbit q = 3 }
     have : Finite G3 :=
       Finite.of_equiv { x : ZMod N // x ^ 2 - x + 1 = 0 } (TauCeti.gamma0OrderThreeEllipticEquiv N)
-    let proj : G3 → O3 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.1,
-      Quotient.inductionOn' q.1 (fun z hz ↦ by
+    let proj : G3 → O3 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.val,
+      Quotient.inductionOn q.val (fun z hz ↦ by
         rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
         change TauCeti.cardStabilizerOnOrbit (Quotient.mk'' z :
             MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ) = 3
         rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq,
           map_stabilizer_eq_of_card_stabilizer_gamma0_eq_three hsq hz]
-        simp only [h3, ↓reduceIte, hz, mul_one]) q.2⟩
+        simp only [h3, ↓reduceIte, hz, mul_one]) q.property⟩
     have hfib : ∀ b : O3, Nat.card { a : G3 // proj a = b } = 2 ^ N.primeFactors.card := by
       rintro ⟨q, hq⟩
-      refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
+      refine Quotient.inductionOn q (fun z hz ↦ ?_) hq
       have hz3 : Nat.card (MulAction.stabilizer
           ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) z) = 3 := by
         rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq] at hz
@@ -906,7 +905,7 @@ theorem card_orderThreeElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squ
             ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) ℍ //
               gamma0ToMoonshineOrbit N q' = Quotient.mk'' z } :=
         { toFun := fun ⟨⟨q', _⟩, h⟩ ↦ ⟨q', congrArg Subtype.val h⟩
-          invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn' q' (fun w hw ↦ by
+          invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn q' (fun w hw ↦ by
               rw [TauCeti.cardStabilizerOnOrbit_mk,
                 card_stabilizer_gamma0_eq_of_gamma0ToMoonshineOrbit_eq hw]
               exact hz3) hq'⟩, Subtype.ext hq'⟩
@@ -942,19 +941,19 @@ theorem card_orderFourElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squa
         TauCeti.cardStabilizerOnOrbit q = 2 }
     have : Finite G2 :=
       Finite.of_equiv { x : ZMod N // x ^ 2 + 1 = 0 } (TauCeti.gamma0OrderTwoEllipticEquiv N)
-    let proj : G2 → O4 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.1,
-      Quotient.inductionOn' q.1 (fun z hz ↦ by
+    let proj : G2 → O4 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.val,
+      Quotient.inductionOn q.val (fun z hz ↦ by
         rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
         change TauCeti.cardStabilizerOnOrbit (Quotient.mk'' z :
             MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ) = 4
         rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq,
           map_stabilizer_eq_of_card_stabilizer_gamma0_eq_two hsq hz]
-        simp only [h2, ↓reduceIte, hz]) q.2⟩
+        simp only [h2, ↓reduceIte, hz]) q.property⟩
     have hN_pf : 1 ≤ N.primeFactors.card :=
       Finset.card_pos.mpr ⟨2, Nat.mem_primeFactors.mpr ⟨Nat.prime_two, h2, hN.ne'⟩⟩
     have hfib : ∀ b : O4, Nat.card { a : G2 // proj a = b } = 2 ^ (N.primeFactors.card - 1) := by
       rintro ⟨q, hq⟩
-      refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
+      refine Quotient.inductionOn q (fun z hz ↦ ?_) hq
       have hz2 : Nat.card (MulAction.stabilizer
           ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) z) = 2 := by
         rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq] at hz
@@ -969,7 +968,7 @@ theorem card_orderFourElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squa
             ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) ℍ //
               gamma0ToMoonshineOrbit N q' = Quotient.mk'' z } :=
         { toFun := fun ⟨⟨q', _⟩, h⟩ ↦ ⟨q', congrArg Subtype.val h⟩
-          invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn' q' (fun w hw ↦ by
+          invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn q' (fun w hw ↦ by
               rw [TauCeti.cardStabilizerOnOrbit_mk,
                 card_stabilizer_gamma0_eq_of_gamma0ToMoonshineOrbit_eq hw]
               exact hz2) hq'⟩, Subtype.ext hq'⟩
@@ -987,7 +986,7 @@ theorem card_orderFourElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squa
     rw [← hcnt, Nat.mul_div_cancel_left _ (by positivity)]
   · simp only [h2, ↓reduceIte]
     refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-    refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
+    refine Quotient.inductionOn q (fun z hz ↦ ?_) hq
     rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq] at hz
     rcases card_stabilizer_gamma0_cases (N := N) z with h1 | h2' | h3'
     · rw [h1, one_mul] at hz
@@ -1018,19 +1017,19 @@ theorem card_orderSixElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
         TauCeti.cardStabilizerOnOrbit q = 3 }
     have : Finite G3 :=
       Finite.of_equiv { x : ZMod N // x ^ 2 - x + 1 = 0 } (TauCeti.gamma0OrderThreeEllipticEquiv N)
-    let proj : G3 → O6 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.1,
-      Quotient.inductionOn' q.1 (fun z hz ↦ by
+    let proj : G3 → O6 := fun q ↦ ⟨gamma0ToMoonshineOrbit N q.val,
+      Quotient.inductionOn q.val (fun z hz ↦ by
         rw [TauCeti.cardStabilizerOnOrbit_mk] at hz
         change TauCeti.cardStabilizerOnOrbit (Quotient.mk'' z :
             MulAction.orbitRel.Quotient (moonshineGroup N).detOnePSLImage ℍ) = 6
         rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq,
           map_stabilizer_eq_of_card_stabilizer_gamma0_eq_three hsq hz]
-        simp only [h3, ↓reduceIte, hz]) q.2⟩
+        simp only [h3, ↓reduceIte, hz]) q.property⟩
     have hN_pf : 1 ≤ N.primeFactors.card :=
       Finset.card_pos.mpr ⟨3, Nat.mem_primeFactors.mpr ⟨Nat.prime_three, h3, hN.ne'⟩⟩
     have hfib : ∀ b : O6, Nat.card { a : G3 // proj a = b } = 2 ^ (N.primeFactors.card - 1) := by
       rintro ⟨q, hq⟩
-      refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
+      refine Quotient.inductionOn q (fun z hz ↦ ?_) hq
       have hz3 : Nat.card (MulAction.stabilizer
           ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) z) = 3 := by
         rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq] at hz
@@ -1045,7 +1044,7 @@ theorem card_orderSixElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
             ((CongruenceSubgroup.Gamma0 N).map _root_.sl2zToPSL2R) ℍ //
               gamma0ToMoonshineOrbit N q' = Quotient.mk'' z } :=
         { toFun := fun ⟨⟨q', _⟩, h⟩ ↦ ⟨q', congrArg Subtype.val h⟩
-          invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn' q' (fun w hw ↦ by
+          invFun := fun ⟨q', hq'⟩ ↦ ⟨⟨q', Quotient.inductionOn q' (fun w hw ↦ by
               rw [TauCeti.cardStabilizerOnOrbit_mk,
                 card_stabilizer_gamma0_eq_of_gamma0ToMoonshineOrbit_eq hw]
               exact hz3) hq'⟩, Subtype.ext hq'⟩
@@ -1063,7 +1062,7 @@ theorem card_orderSixElliptic_moonshineGroup {N : ℕ} (hN : 0 < N) (hsq : Squar
     rw [← hcnt, Nat.mul_div_cancel_left _ (by positivity)]
   · simp only [h3, ↓reduceIte]
     refine Nat.card_eq_zero.mpr (Or.inl ⟨fun ⟨q, hq⟩ ↦ ?_⟩)
-    refine Quotient.inductionOn' q (fun z hz ↦ ?_) hq
+    refine Quotient.inductionOn q (fun z hz ↦ ?_) hq
     rw [TauCeti.cardStabilizerOnOrbit_mk, card_stabilizer_moonshinePSL_eq] at hz
     rcases card_stabilizer_gamma0_cases (N := N) z with h1 | h2' | h3'
     · rw [h1, one_mul] at hz
@@ -1092,12 +1091,9 @@ theorem finsum_ellipticOrbits_moonshineGroup_eq_cards {N : ℕ} (hN : 0 < N) (hs
   have hunion : (moonshineGroup N).detOnePSLImage.ellipticOrbits =
       ((S 2 ∪ S 3) ∪ S 4) ∪ S 6 := by
     ext q
-    refine Quotient.inductionOn' q fun z ↦ ?_
-    rw [Quotient.mk''_eq_mk, Subgroup.quotientMk_mem_ellipticOrbits_iff, TauCeti.mem_freeLocus,
-      ← Subgroup.card_eq_one, ← Quotient.mk''_eq_mk]
-    have hmem := cardStabilizerOnOrbit_mem_of_moonshineGroup hN hsq (Quotient.mk'' z)
-    rw [TauCeti.cardStabilizerOnOrbit_mk] at hmem
-    simp only [S, Set.mem_union, Set.mem_ofPred_eq, TauCeti.cardStabilizerOnOrbit_mk,
+    rw [Subgroup.mem_ellipticOrbits_iff_cardStabilizerOnOrbit_ne_one]
+    have hmem := cardStabilizerOnOrbit_mem_of_moonshineGroup hN hsq q
+    simp only [S, Set.mem_union, Set.mem_ofPred_eq,
       Set.mem_insert_iff, Set.mem_singleton_iff] at hmem ⊢
     omega
   have hfinS (m : ℕ) (hm : m ∈ ({2, 3, 4, 6} : Set ℕ)) : (S m).Finite :=

@@ -39,6 +39,11 @@ closed subset `X : Set M` on which `X.domRestrict f` is proper, realized inside
   `not_compactSpace_scaledRelativeCylinder_unit`,
   `isEmpty_homeomorph_scaledRelativeCylinder_nonCoercive`,
   `not_isEmbedding_inclDom_nonCoerciveDecayingScale`: sharpness counterexample.
+
+## References
+
+* Vladislav Zemlyanoy, *Fine shape of metrizable spaces as a left fraction localization*,
+  arXiv:2311.11624 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,12 +59,12 @@ variable {M : Type u} {N : Type v} [TopologicalSpace M] [TopologicalSpace N]
 private lemma tendsto_mkCyl_iff_height_leftProj [MetrizableSpace M] [MetrizableSpace N]
     {f : C(M, N)} {u : ℕ → MetrizableCylinder f} {m : M} {s : Set.Ioc (0 : ℝ) 1} :
     Tendsto u atTop (𝓝 (MetrizableCylinder.mkCyl m s)) ↔
-      Tendsto (fun k ↦ ((u k).height : ℝ)) atTop (𝓝 s.1) ∧
+      Tendsto (fun k ↦ ((u k).height : ℝ)) atTop (𝓝 s.val) ∧
         Tendsto (fun k ↦ (u k).toJoin.leftProj m) atTop (𝓝 m) := by
-  by_cases hs1 : s.1 = 1
+  by_cases hs1 : s.val = 1
   · rw [MetrizableCylinder.mkCyl_of_eq_one m hs1, hs1]
     exact MetrizableCylinder.tendsto_mkTop_iff_seq
-  · exact MetrizableCylinder.tendsto_mkCyl_iff_seq (lt_of_le_of_ne (mem_Ioc.mp s.2).2 hs1)
+  · exact MetrizableCylinder.tendsto_mkCyl_iff_seq (lt_of_le_of_ne (mem_Ioc.mp s.property).2 hs1)
 private def cylElim {α : Type*} {f : C(M, N)} (x : MetrizableCylinder f)
     (cyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1), x = MetrizableCylinder.mkCyl m s → α)
     (base : ∀ n : N, x = MetrizableCylinder.mkBase n → α) : α := by
@@ -100,15 +105,15 @@ private lemma cylElim_mkCyl {α : Type*} {f : C(M, N)} (m : M) (s : Set.Ioc (0 :
 def relativeMetrizableCylinderSet (f : C(M, N)) (h : C(M, unitInterval)) :
     Set (MetrizableCylinder f) :=
   Set.range (MetrizableCylinder.mkBase (f := f)) ∪
-    { z | ∃ (m : M) (s : Set.Ioc (0 : ℝ) 1), z = MetrizableCylinder.mkCyl m s ∧ s.1 ≤ (h m : ℝ) }
+    { z | ∃ (m : M) (s : Set.Ioc (0 : ℝ) 1), z = MetrizableCylinder.mkCyl m s ∧ s.val ≤ (h m : ℝ) }
 theorem relativeMetrizableCylinderSet_def (f : C(M, N)) (h : C(M, unitInterval)) :
     relativeMetrizableCylinderSet f h = Set.range (MetrizableCylinder.mkBase (f := f)) ∪
       { z | ∃ (m : M) (s : Set.Ioc (0 : ℝ) 1),
-        z = MetrizableCylinder.mkCyl m s ∧ s.1 ≤ (h m : ℝ) } := by rfl
+        z = MetrizableCylinder.mkCyl m s ∧ s.val ≤ (h m : ℝ) } := by rfl
 theorem mem_relativeMetrizableCylinderSet_iff {f : C(M, N)}
     {h : C(M, unitInterval)} {z : MetrizableCylinder f} :
     z ∈ relativeMetrizableCylinderSet f h ↔ (∃ n : N, z = MetrizableCylinder.mkBase n) ∨
-      ∃ (m : M) (s : Set.Ioc (0 : ℝ) 1), z = MetrizableCylinder.mkCyl m s ∧ s.1 ≤ (h m : ℝ) := by
+      ∃ (m : M) (s : Set.Ioc (0 : ℝ) 1), z = MetrizableCylinder.mkCyl m s ∧ s.val ≤ (h m : ℝ) := by
   simp [relativeMetrizableCylinderSet, eq_comm]
 @[simp]
 theorem mkBase_mem_relativeMetrizableCylinderSet (f : C(M, N)) (h : C(M, unitInterval))
@@ -116,7 +121,7 @@ theorem mkBase_mem_relativeMetrizableCylinderSet (f : C(M, N)) (h : C(M, unitInt
 @[simp]
 theorem mkCyl_mem_relativeMetrizableCylinderSet_iff {f : C(M, N)} {h : C(M, unitInterval)}
     {m : M} {s : Set.Ioc (0 : ℝ) 1} :
-    MetrizableCylinder.mkCyl m s ∈ relativeMetrizableCylinderSet f h ↔ s.1 ≤ (h m : ℝ) := by
+    MetrizableCylinder.mkCyl m s ∈ relativeMetrizableCylinderSet f h ↔ s.val ≤ (h m : ℝ) := by
   rw [mem_relativeMetrizableCylinderSet_iff]; refine ⟨?_, fun hs ↦ Or.inr ⟨m, s, rfl, hs⟩⟩
   rintro (⟨n, hn⟩ | ⟨m', s', heq, hle⟩)
   · exact (MetrizableCylinder.mkCyl_ne_mkBase m s n hn).elim
@@ -127,8 +132,8 @@ theorem mkPair_mem_relativeMetrizableCylinderSet_iff {f : C(M, N)} {h : C(M, uni
     MetrizableCylinder.mkPair m s ∈ relativeMetrizableCylinderSet f h ↔ s ≤ h m := by
   by_cases hs0 : (s : ℝ) = 0
   · rw [show s = 0 from Subtype.ext hs0, MetrizableCylinder.mkPair_zero]
-    exact iff_of_true (mkBase_mem_relativeMetrizableCylinderSet f h (f m)) (h m).2.1
-  · rw [MetrizableCylinder.mkPair_of_pos m (lt_of_le_of_ne s.2.1 (Ne.symm hs0)),
+    exact iff_of_true (mkBase_mem_relativeMetrizableCylinderSet f h (f m)) (h m).property.1
+  · rw [MetrizableCylinder.mkPair_of_pos m (lt_of_le_of_ne s.property.1 (Ne.symm hs0)),
       mkCyl_mem_relativeMetrizableCylinderSet_iff]; rfl
 theorem isClosed_relativeMetrizableCylinderSet [MetrizableSpace M] [MetrizableSpace N]
     (f : C(M, N)) (h : C(M, unitInterval)) : IsClosed (relativeMetrizableCylinderSet f h) := by
@@ -139,8 +144,8 @@ theorem isClosed_relativeMetrizableCylinderSet [MetrizableSpace M] [MetrizableSp
     rw [mkCyl_mem_relativeMetrizableCylinderSet_iff]
     obtain ⟨hht, hleft⟩ := tendsto_mkCyl_iff_height_leftProj.mp huz
     refine le_of_tendsto_of_tendsto hht
-      ((continuous_subtype_val.comp h.continuous).continuousAt.tendsto.comp hleft) ?_
-    filter_upwards [hht.eventually (Ioi_mem_nhds (mem_Ioc.mp s.2).1)] with k hk
+      ((continuous_subtypeVal.comp h.continuous).continuousAt.tendsto.comp hleft) ?_
+    filter_upwards [hht.eventually (Ioi_mem_nhds (mem_Ioc.mp s.property).1)] with k hk
     dsimp only [Function.comp_apply]
     rcases mem_relativeMetrizableCylinderSet_iff.mp (hu k) with ⟨n, hn⟩ | ⟨mk, sk, hmk, hsk⟩
     · rw [hn, MetrizableCylinder.height_mkBase, Icc.coe_zero] at hk; exact (lt_irrefl 0 hk).elim
@@ -158,9 +163,9 @@ instance instMetrizableSpace [MetrizableSpace M] [MetrizableSpace N] :
     MetrizableSpace (ScaledRelativeCylinder f h) :=
   inferInstanceAs (MetrizableSpace ↥(relativeMetrizableCylinderSet f h))
 /-- Canonical inclusion of `ScaledRelativeCylinder f h` into `MetrizableCylinder f`. -/
-def toCylinder (z : ScaledRelativeCylinder f h) : MetrizableCylinder f := z.1
+def toCylinder (z : ScaledRelativeCylinder f h) : MetrizableCylinder f := z.val
 theorem toCylinder_mem (z : ScaledRelativeCylinder f h) :
-    z.toCylinder ∈ relativeMetrizableCylinderSet f h := z.2
+    z.toCylinder ∈ relativeMetrizableCylinderSet f h := z.property
 @[ext] theorem ext {z₁ z₂ : ScaledRelativeCylinder f h} (heq : z₁.toCylinder = z₂.toCylinder) :
     z₁ = z₂ := Subtype.ext heq
 theorem toCylinder_injective : Injective (toCylinder (f := f) (h := h)) := Subtype.val_injective
@@ -176,7 +181,7 @@ theorem isClosedEmbedding_toCylinder [MetrizableSpace M] [MetrizableSpace N] :
 def mkBase (n : N) : ScaledRelativeCylinder f h :=
   ⟨MetrizableCylinder.mkBase n, mkBase_mem_relativeMetrizableCylinderSet f h n⟩
 /-- Positive-height cylinder constructor for `s : Set.Ioc (0 : ℝ) 1` with `s.1 ≤ (h m : ℝ)`. -/
-def mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)) : ScaledRelativeCylinder f h :=
+def mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)) : ScaledRelativeCylinder f h :=
   ⟨MetrizableCylinder.mkCyl m s, mkCyl_mem_relativeMetrizableCylinderSet_iff.mpr hs⟩
 /-- Rescaled pair map `M × unitInterval → ScaledRelativeCylinder f h` at height `t * h m`. -/
 def mkPair (m : M) (t : unitInterval) : ScaledRelativeCylinder f h :=
@@ -187,7 +192,7 @@ def mkSubPair {m : M} (s : unitInterval) (hs : s ≤ h m) : ScaledRelativeCylind
   ⟨MetrizableCylinder.mkPair m s, mkPair_mem_relativeMetrizableCylinderSet_iff.mpr hs⟩
 @[simp, grind =] theorem toCylinder_mkBase (n : N) :
     (mkBase (f := f) (h := h) n).toCylinder = MetrizableCylinder.mkBase n := by rfl
-@[simp, grind =] theorem toCylinder_mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)) :
+@[simp, grind =] theorem toCylinder_mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)) :
     (mkCyl (f := f) (h := h) s hs).toCylinder = MetrizableCylinder.mkCyl m s := by rfl
 @[simp, grind =] theorem toCylinder_mkPair (m : M) (t : unitInterval) :
     (mkPair (f := f) (h := h) m t).toCylinder = MetrizableCylinder.mkPair m (t * h m) := by rfl
@@ -197,33 +202,33 @@ def mkSubPair {m : M} (s : unitInterval) (hs : s ≤ h m) : ScaledRelativeCylind
 @[simp] theorem mkBase_inj {n₁ n₂ : N} : mkBase (f := f) (h := h) n₁ = mkBase n₂ ↔ n₁ = n₂ := by
   rw [ScaledRelativeCylinder.ext_iff, toCylinder_mkBase, toCylinder_mkBase,
     MetrizableCylinder.mkBase_inj]
-@[simp] theorem mkCyl_ne_mkBase {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)) (n : N) :
+@[simp] theorem mkCyl_ne_mkBase {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)) (n : N) :
     mkCyl (f := f) (h := h) s hs ≠ mkBase n :=
   fun heq ↦ MetrizableCylinder.mkCyl_ne_mkBase m s n (congrArg toCylinder heq)
 @[simp] theorem mkCyl_inj {m₁ m₂ : M} {s₁ s₂ : Set.Ioc (0 : ℝ) 1}
-    {hs₁ : s₁.1 ≤ (h m₁ : ℝ)} {hs₂ : s₂.1 ≤ (h m₂ : ℝ)} :
+    {hs₁ : s₁.val ≤ (h m₁ : ℝ)} {hs₂ : s₂.val ≤ (h m₂ : ℝ)} :
     mkCyl (f := f) (h := h) s₁ hs₁ = mkCyl s₂ hs₂ ↔ m₁ = m₂ ∧ s₁ = s₂ := by
   rw [ScaledRelativeCylinder.ext_iff, toCylinder_mkCyl, toCylinder_mkCyl,
     MetrizableCylinder.mkCyl_inj]
 theorem ind {motive : ScaledRelativeCylinder f h → Prop}
-    (cyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)), motive (mkCyl (m := m) s hs))
+    (cyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)), motive (mkCyl (m := m) s hs))
     (base : ∀ n : N, motive (mkBase n)) (z : ScaledRelativeCylinder f h) : motive z := by
   rcases z with ⟨x, hx⟩; induction x using MetrizableCylinder.ind with
   | cyl m s => exact cyl m s (mkCyl_mem_relativeMetrizableCylinderSet_iff.mp hx)
   | base n => exact base n
 private def elim {α : Type*} (z : ScaledRelativeCylinder f h)
-    (cyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)), z = mkCyl s hs → α)
+    (cyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)), z = mkCyl s hs → α)
     (base : ∀ n : N, z = mkBase n → α) : α :=
   cylElim z.toCylinder (fun m s hx ↦ cyl m s
     (mkCyl_mem_relativeMetrizableCylinderSet_iff.mp (hx ▸ z.toCylinder_mem)) (ext hx))
     (fun n hx ↦ base n (ext hx))
 private lemma elim_mkBase {α : Type*} (n : N)
-    (cyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)),
+    (cyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)),
       mkBase (f := f) (h := h) n = mkCyl s hs → α)
     (base : ∀ n' : N, mkBase (f := f) (h := h) n = mkBase n' → α) :
     elim (mkBase n) cyl base = base n rfl := cylElim_mkBase n _ _
-private lemma elim_mkCyl {α : Type*} {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ))
-    (cyl : ∀ (m' : M) (s' : Set.Ioc (0 : ℝ) 1) (hs' : s'.1 ≤ (h m' : ℝ)),
+private lemma elim_mkCyl {α : Type*} {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ))
+    (cyl : ∀ (m' : M) (s' : Set.Ioc (0 : ℝ) 1) (hs' : s'.val ≤ (h m' : ℝ)),
       mkCyl (f := f) (h := h) s hs = mkCyl s' hs' → α)
     (base : ∀ n : N, mkCyl (f := f) (h := h) s hs = mkBase n → α) :
     elim (mkCyl s hs) cyl base = cyl m s hs rfl := cylElim_mkCyl m s _ _
@@ -232,13 +237,14 @@ end BasicDefs
 
 private def clampHeight (h : C(M, unitInterval)) (m : M) (s u : unitInterval) : unitInterval :=
   ⟨(1 - (u : ℝ)) * (s : ℝ) + (u : ℝ) * min (s : ℝ) (h m : ℝ),
-    ⟨add_nonneg (mul_nonneg (sub_nonneg.mpr u.2.2) s.2.1)
-      (mul_nonneg u.2.1 (le_min s.2.1 (h m).2.1)),
-     by linarith [s.2.2, mul_le_mul_of_nonneg_left (min_le_left (s : ℝ) (h m : ℝ)) u.2.1]⟩⟩
+    ⟨add_nonneg (mul_nonneg (sub_nonneg.mpr u.property.2) s.property.1)
+      (mul_nonneg u.property.1 (le_min s.property.1 (h m).property.1)),
+     by linarith [s.property.2,
+       mul_le_mul_of_nonneg_left (min_le_left (s : ℝ) (h m : ℝ)) u.property.1]⟩⟩
 private def cylinderDeformationFun (f : C(M, N)) (h : C(M, unitInterval))
     (p : MetrizableCylinder f × unitInterval) : MetrizableCylinder f :=
   cylElim p.1 (fun m s _ ↦ MetrizableCylinder.mkPair m
-    (clampHeight h m ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ p.2))
+    (clampHeight h m ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ p.2))
     (fun n _ ↦ MetrizableCylinder.mkBase n)
 private lemma cylinderDeformationFun_mkBase (f : C(M, N)) (h : C(M, unitInterval))
     (n : N) (u : unitInterval) :
@@ -247,7 +253,7 @@ private lemma cylinderDeformationFun_mkBase (f : C(M, N)) (h : C(M, unitInterval
 private lemma cylinderDeformationFun_mkCyl (f : C(M, N)) (h : C(M, unitInterval))
     (m : M) (s : Set.Ioc (0 : ℝ) 1) (u : unitInterval) :
     cylinderDeformationFun f h (MetrizableCylinder.mkCyl m s, u) =
-      MetrizableCylinder.mkPair m (clampHeight h m ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ u) :=
+      MetrizableCylinder.mkPair m (clampHeight h m ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ u) :=
   cylElim_mkCyl m s _ _
 private lemma eventually_cyl_of_height_pos {f : C(M, N)} {x : ℕ → MetrizableCylinder f}
     {r : ℝ} (hr : 0 < r) (hht : Tendsto (fun k ↦ ((x k).height : ℝ)) atTop (𝓝 r))
@@ -262,7 +268,7 @@ private lemma eventually_scaledCyl_of_height_pos {f : C(M, N)} {h : C(M, unitInt
     {z : ℕ → ScaledRelativeCylinder f h} {r : ℝ} (hr : 0 < r)
     (hht : Tendsto (fun k ↦ ((z k).toCylinder.height : ℝ)) atTop (𝓝 r))
     {P : ScaledRelativeCylinder f h → Prop}
-    (hcyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)), P (mkCyl s hs)) :
+    (hcyl : ∀ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)), P (mkCyl s hs)) :
     ∀ᶠ k in atTop, P (z k) :=
   (hht.eventually (Ioi_mem_nhds hr)).mono fun k hk ↦ by
     induction zk : z k using ind with
@@ -300,7 +306,7 @@ theorem proj_def :
 @[simp, grind =] theorem proj_apply (z : ScaledRelativeCylinder f h) :
     proj f h z = MetrizableCylinder.proj f z.toCylinder := by rfl
 theorem proj_mkBase (n : N) : proj f h (mkBase n) = n := by simp
-theorem proj_mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)) :
+theorem proj_mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)) :
     proj f h (mkCyl s hs) = f m := by simp
 theorem proj_mkPair (m : M) (t : unitInterval) : proj f h (mkPair m t) = f m := by simp
 /-- Continuous height coordinate `ScaledRelativeCylinder f h → unitInterval`. -/
@@ -312,8 +318,8 @@ theorem height_def :
 @[simp, grind =] theorem height_apply (z : ScaledRelativeCylinder f h) :
     height f h z = z.toCylinder.height := by rfl
 theorem height_mkBase (n : N) : height f h (mkBase n) = 0 := by simp
-theorem coe_height_mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ)) :
-    (height f h (mkCyl s hs) : ℝ) = s.1 := by simp [MetrizableCylinder.height_mkCyl]
+theorem coe_height_mkCyl {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ)) :
+    (height f h (mkCyl s hs) : ℝ) = s.val := by simp [MetrizableCylinder.height_mkCyl]
 theorem height_mkPair (m : M) (t : unitInterval) : height f h (mkPair m t) = t * h m := by simp
 theorem height_eq_zero_iff (z : ScaledRelativeCylinder f h) :
     height f h z = 0 ↔ z ∈ Set.range (mkBase (f := f) (h := h)) :=
@@ -339,14 +345,14 @@ def cylinderDeformation : C(MetrizableCylinder f × unitInterval, MetrizableCyli
   toFun := cylinderDeformationFun f h
   continuous_toFun := SeqContinuous.continuous fun seq ⟨z, u⟩ hseq ↦ by
     have hz := continuous_fst.continuousAt.tendsto.comp hseq
-    have hu := (continuous_subtype_val.comp continuous_snd).continuousAt.tendsto.comp hseq
+    have hu := (continuous_subtypeVal.comp continuous_snd).continuousAt.tendsto.comp hseq
     induction z using MetrizableCylinder.ind with
     | base n =>
       rw [cylinderDeformationFun_mkBase]
       obtain ⟨hz_ht, hz_pr⟩ := MetrizableCylinder.tendsto_mkBase_iff_seq.mp hz
       refine MetrizableCylinder.tendsto_mkBase_iff_seq.mpr
         ⟨tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hz_ht
-          (fun k ↦ ((cylinderDeformationFun f h (seq k)).height).2.1) fun k ↦ ?_,
+          (fun k ↦ ((cylinderDeformationFun f h (seq k)).height).property.1) fun k ↦ ?_,
          hz_pr.congr fun k ↦ ?_⟩ <;>
         · dsimp only [Function.comp_apply]; rcases seq k with ⟨xk, uk⟩
           induction xk using MetrizableCylinder.ind with
@@ -356,24 +362,24 @@ def cylinderDeformation : C(MetrizableCylinder f × unitInterval, MetrizableCyli
             first | (rw [MetrizableCylinder.proj_mkPair, MetrizableCylinder.proj_mkCyl]) |
               (rw [MetrizableCylinder.height_mkPair, MetrizableCylinder.height_mkCyl]
                dsimp [clampHeight]
-               linarith [mul_le_mul_of_nonneg_left (min_le_left s.1 (h m : ℝ)) uk.2.1])
+               linarith [mul_le_mul_of_nonneg_left (min_le_left s.val (h m : ℝ)) uk.property.1])
     | cyl m s =>
       rw [cylinderDeformationFun_mkCyl]
       obtain ⟨hht, hleft⟩ := tendsto_mkCyl_iff_height_leftProj.mp hz
       have hclamp : Tendsto (fun k ↦ clampHeight h (((seq k).1).toJoin.leftProj m)
           ((seq k).1).height (seq k).2) atTop
-          (𝓝 (clampHeight h m ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ u)) := tendsto_subtype_rng.mpr
-        (((tendsto_const_nhds.sub hu).mul hht).add (hu.mul (hht.min
-          ((continuous_subtype_val.comp h.continuous).continuousAt.tendsto.comp hleft))))
+          (𝓝 (clampHeight h m ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ u)) :=
+        tendsto_subtype_rng.mpr (((tendsto_const_nhds.sub hu).mul hht).add (hu.mul (hht.min
+          ((continuous_subtypeVal.comp h.continuous).continuousAt.tendsto.comp hleft))))
       refine (MetrizableCylinder.continuous_mkPair.continuousAt.tendsto.comp
         (hleft.prodMk_nhds hclamp)).congr'
-        ((eventually_cyl_of_height_pos (x := fun k ↦ (seq k).1) (mem_Ioc.mp s.2).1 hht
+        ((eventually_cyl_of_height_pos (x := fun k ↦ (seq k).1) (mem_Ioc.mp s.property).1 hht
           (P := fun xk ↦ ∀ uk, MetrizableCylinder.mkPair (xk.toJoin.leftProj m)
             (clampHeight h (xk.toJoin.leftProj m) xk.height uk) =
             cylinderDeformationFun f h (xk, uk)) fun mk sk uk ↦ by
             rw [MetrizableCylinder.leftProj_mkCyl, cylinderDeformationFun_mkCyl,
               show (MetrizableCylinder.mkCyl (f := f) mk sk).height =
-                ⟨sk.1, Set.Ioc_subset_Icc_self sk.2⟩ from
+                ⟨sk.val, Set.Ioc_subset_Icc_self sk.property⟩ from
                 Subtype.ext (MetrizableCylinder.height_mkCyl _ _)]).mono
           fun k hk ↦ hk (seq k).2)
 @[simp] theorem cylinderDeformation_zero (x : MetrizableCylinder f) :
@@ -382,9 +388,10 @@ def cylinderDeformation : C(MetrizableCylinder f × unitInterval, MetrizableCyli
   | base n => exact cylinderDeformationFun_mkBase f h n 0
   | cyl m s =>
     change cylinderDeformationFun f h (MetrizableCylinder.mkCyl m s, 0) = _
-    rw [cylinderDeformationFun_mkCyl, show clampHeight h m ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ 0 =
-      ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ from Subtype.ext (by dsimp [clampHeight]; ring),
-      MetrizableCylinder.mkPair_of_pos m (mem_Ioc.mp s.2).1]
+    rw [cylinderDeformationFun_mkCyl,
+      show clampHeight h m ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ 0 =
+      ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ from Subtype.ext (by dsimp [clampHeight]; ring),
+      MetrizableCylinder.mkPair_of_pos m (mem_Ioc.mp s.property).1]
 @[simp] theorem cylinderDeformation_mkBase (n : N) (u : unitInterval) :
     cylinderDeformation f h (MetrizableCylinder.mkBase n, u) = MetrizableCylinder.mkBase n :=
   cylinderDeformationFun_mkBase f h n u
@@ -396,10 +403,11 @@ theorem cylinderDeformation_fixed {f : C(M, N)} {h : C(M, unitInterval)}
   rcases mem_relativeMetrizableCylinderSet_iff.mp hx with ⟨n, rfl⟩ | ⟨m, s, rfl, hs⟩
   · exact cylinderDeformation_mkBase f h n u
   · change cylinderDeformationFun f h (MetrizableCylinder.mkCyl m s, u) = _
-    rw [cylinderDeformationFun_mkCyl, show clampHeight h m ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ u =
-      ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ from Subtype.ext (by
+    rw [cylinderDeformationFun_mkCyl,
+      show clampHeight h m ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ u =
+      ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ from Subtype.ext (by
         dsimp [clampHeight]; rw [min_eq_left hs]; ring),
-      MetrizableCylinder.mkPair_of_pos m (mem_Ioc.mp s.2).1]
+      MetrizableCylinder.mkPair_of_pos m (mem_Ioc.mp s.property).1]
 
 section RetractAndHomotopy
 variable (f : C(M, N)) (h : C(M, unitInterval))
@@ -411,8 +419,8 @@ theorem cylinderDeformation_one_mem (x : MetrizableCylinder f) :
   | cyl m s =>
     change cylinderDeformationFun f h (MetrizableCylinder.mkCyl m s, 1) ∈ _
     rw [cylinderDeformationFun_mkCyl, mkPair_mem_relativeMetrizableCylinderSet_iff]
-    change (1 - (1 : ℝ)) * s.1 + (1 : ℝ) * min s.1 (h m : ℝ) ≤ (h m : ℝ)
-    linarith [min_le_right s.1 (h m : ℝ)]
+    change (1 - (1 : ℝ)) * s.val + (1 : ℝ) * min s.val (h m : ℝ) ≤ (h m : ℝ)
+    linarith [min_le_right s.val (h m : ℝ)]
 /-- Canonical clamping retraction `MetrizableCylinder f → ScaledRelativeCylinder f h`. -/
 def retractFromCylinder : C(MetrizableCylinder f, ScaledRelativeCylinder f h) where
   toFun x := ⟨cylinderDeformation f h (x, 1), cylinderDeformation_one_mem f h x⟩
@@ -500,7 +508,7 @@ theorem IsCoerciveScale.coe_eq_zero_iff {f : C(M, N)} {X : Set M} {h : C(M, unit
   ⟨fun h0 ↦ (hh.1 m).mp (Subtype.ext h0), fun hm ↦ congrArg Subtype.val ((hh.1 m).mpr hm)⟩
 theorem IsCoerciveScale.pos_iff {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) (m : M) : 0 < (h m : ℝ) ↔ m ∉ X :=
-  ⟨fun hp heq ↦ hp.ne' ((hh.coe_eq_zero_iff m).mpr heq), fun hne ↦ lt_of_le_of_ne (h m).2.1
+  ⟨fun hp heq ↦ hp.ne' ((hh.coe_eq_zero_iff m).mpr heq), fun hne ↦ lt_of_le_of_ne (h m).property.1
     (Ne.symm fun h0 ↦ hne ((hh.coe_eq_zero_iff m).mp h0))⟩
 theorem IsCoerciveScale.isClosed {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) : IsClosed X :=
@@ -549,31 +557,32 @@ private lemma isCoerciveScale_metricCanonicalScale [MetricSpace M] [MetricSpace 
     obtain ⟨x₀, hx₀⟩ := hXne
     have hΓne : (metricGraphSet f X).Nonempty := ⟨(x₀, f x₀), hx₀, rfl⟩
     have hmin_lim : Tendsto (fun k ↦ min (Metric.infDist (u k, f (u k)) (metricGraphSet f X)) 1)
-        atTop (𝓝 (0 : ℝ)) := (continuous_subtype_val.continuousAt.tendsto.comp huh).congr fun k ↦
+        atTop (𝓝 (0 : ℝ)) := (continuous_subtypeVal.continuousAt.tendsto.comp huh).congr fun k ↦
       by dsimp [metricCanonicalScale]; rw [ite_eq_left_iff.mpr fun h ↦ (h ⟨x₀, hx₀⟩).elim]; rfl
     have hd_lim : Tendsto (fun k ↦ Metric.infDist (u k, f (u k)) (metricGraphSet f X))
         atTop (𝓝 (0 : ℝ)) := hmin_lim.congr'
       ((hmin_lim.eventually (Iio_mem_nhds zero_lt_one)).mono fun k hk ↦ by
         rcases min_choice (Metric.infDist (u k, f (u k)) (metricGraphSet f X)) 1 with h1 | h2 <;>
           [exact h1; linarith])
-    have hex : ∀ k : ℕ, ∃ v : ↥X, dist (u k, f (u k)) (v.1, f v.1) <
+    have hex : ∀ k : ℕ, ∃ v : ↥X, dist (u k, f (u k)) (v.val, f v.val) <
         Metric.infDist (u k, f (u k)) (metricGraphSet f X) + 1 / ((k : ℝ) + 1) := fun k ↦ by
       obtain ⟨⟨m', n'⟩, hmem, hdist⟩ := (Metric.infDist_lt_iff hΓne).mp
         (lt_add_of_pos_right _ (by positivity : 0 < 1 / ((k : ℝ) + 1)))
       have hn' : n' = f m' := hmem.2; subst hn'; exact ⟨⟨m', hmem.1⟩, hdist⟩
     choose v hv using hex
-    have hd_pair : Tendsto (fun k ↦ dist (u k, f (u k)) ((v k).1, f (v k).1)) atTop (𝓝 (0 : ℝ)) :=
+    have hd_pair : Tendsto (fun k ↦ dist (u k, f (u k)) ((v k).val, f (v k).val)) atTop
+        (𝓝 (0 : ℝ)) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         (by simpa using hd_lim.add tendsto_one_div_add_atTop_nhds_zero_nat)
         (fun _ ↦ dist_nonneg) fun k ↦ (hv k).le
-    have hdu : Tendsto (fun k ↦ dist (u k) (v k).1) atTop (𝓝 (0 : ℝ)) :=
+    have hdu : Tendsto (fun k ↦ dist (u k) (v k).val) atTop (𝓝 (0 : ℝ)) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hd_pair (fun _ ↦ dist_nonneg)
-        fun k ↦ (le_max_left (dist (u k) (v k).1) (dist (f (u k)) (f (v k).1))).trans
-          (Prod.dist_eq (x := (u k, f (u k))) (y := ((v k).1, f (v k).1))).symm.le
-    have hdf : Tendsto (fun k ↦ dist (f (u k)) (f (v k).1)) atTop (𝓝 (0 : ℝ)) :=
+        fun k ↦ (le_max_left (dist (u k) (v k).val) (dist (f (u k)) (f (v k).val))).trans
+          (Prod.dist_eq (x := (u k, f (u k))) (y := ((v k).val, f (v k).val))).symm.le
+    have hdf : Tendsto (fun k ↦ dist (f (u k)) (f (v k).val)) atTop (𝓝 (0 : ℝ)) :=
       tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hd_pair (fun _ ↦ dist_nonneg)
-        fun k ↦ (le_max_right (dist (u k) (v k).1) (dist (f (u k)) (f (v k).1))).trans
-          (Prod.dist_eq (x := (u k, f (u k))) (y := ((v k).1, f (v k).1))).symm.le
+        fun k ↦ (le_max_right (dist (u k) (v k).val) (dist (f (u k)) (f (v k).val))).trans
+          (Prod.dist_eq (x := (u k, f (u k))) (y := ((v k).val, f (v k).val))).symm.le
     have hfv_lim : Tendsto (fun k ↦ X.domRestrict f (v k)) atTop (𝓝 n) :=
       tendsto_iff_dist_tendsto_zero.mpr (tendsto_of_tendsto_of_tendsto_of_le_of_le
         tendsto_const_nhds (by simpa using hdf.add (tendsto_iff_dist_tendsto_zero.mp huf))
@@ -583,8 +592,8 @@ private lemma isCoerciveScale_metricCanonicalScale [MetricSpace M] [MetricSpace 
       hfv_lim.isCompact_insert_range).tendsto_subseq fun k ↦
       Set.mem_preimage.mpr (Set.mem_insert_of_mem _ (Set.mem_range_self k))
     have hv_dist := tendsto_iff_dist_tendsto_zero.mp
-      (continuous_subtype_val.continuousAt.tendsto.comp hv_sub)
-    exact ⟨xLim.1, xLim.2, ns, hns, tendsto_iff_dist_tendsto_zero.mpr
+      (continuous_subtypeVal.continuousAt.tendsto.comp hv_sub)
+    exact ⟨xLim.val, xLim.property, ns, hns, tendsto_iff_dist_tendsto_zero.mpr
       (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
         (by simpa using (hdu.comp hns.tendsto_atTop).add hv_dist)
         (fun _ ↦ dist_nonneg) fun _ ↦ dist_triangle _ _ _)⟩
@@ -614,21 +623,21 @@ end CanonicalScaleMetric
 /-- Induced continuous map `C(↥(Xᶜ), ↥(Yᶜ))` between complements when `f ⁻¹' Y = X`. -/
 def complRestrict {M : Type u} {N : Type v} [TopologicalSpace M] [TopologicalSpace N]
     (f : C(M, N)) {X : Set M} {Y : Set N} (hpre : f ⁻¹' Y = X) : C(↥(Xᶜ), ↥(Yᶜ)) where
-  toFun x := ⟨f x.1, fun hy ↦ x.2 (by have hx : x.1 ∈ f ⁻¹' Y := hy; rwa [hpre] at hx)⟩
-  continuous_toFun := (f.continuous.comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨f x.val, fun hy ↦ x.property (by have hx : x.val ∈ f ⁻¹' Y := hy; rwa [hpre] at hx)⟩
+  continuous_toFun := (f.continuous.comp continuous_subtypeVal).subtype_mk _
 @[simp, grind =] theorem coe_complRestrict_apply {M : Type u} {N : Type v}
     [TopologicalSpace M] [TopologicalSpace N] (f : C(M, N)) {X : Set M} {Y : Set N}
-    (hpre : f ⁻¹' Y = X) (x : ↥(Xᶜ)) : ((complRestrict f hpre x) : N) = f x.1 := by rfl
+    (hpre : f ⁻¹' Y = X) (x : ↥(Xᶜ)) : ((complRestrict f hpre x) : N) = f x.val := by rfl
 
 namespace ScaledRelativeCylinder
 section PureScaleMaps
 variable {M : Type u} {N : Type v} [TopologicalSpace M] [TopologicalSpace N]
 private lemma pos_of_scale_bound {X : Set M} {h₁ h₂ : C(M, unitInterval)}
     (hh₁ : ∀ m, h₁ m = 0 ↔ m ∈ X) (hh₂ : ∀ m, h₂ m = 0 ↔ m ∈ X) {m : M}
-    {s : Set.Ioc (0 : ℝ) 1} (hs : s.1 ≤ (h₁ m : ℝ)) :
-    0 < (h₁ m : ℝ) ∧ 0 < (h₂ m : ℝ) ∧ s.1 * (h₂ m : ℝ) / (h₁ m : ℝ) ≤ (h₂ m : ℝ) := by
-  have hp₁ : 0 < (h₁ m : ℝ) := lt_of_lt_of_le (mem_Ioc.mp s.2).1 hs
-  have hp₂ : 0 < (h₂ m : ℝ) := lt_of_le_of_ne (h₂ m).2.1 (Ne.symm fun h0 ↦
+    {s : Set.Ioc (0 : ℝ) 1} (hs : s.val ≤ (h₁ m : ℝ)) :
+    0 < (h₁ m : ℝ) ∧ 0 < (h₂ m : ℝ) ∧ s.val * (h₂ m : ℝ) / (h₁ m : ℝ) ≤ (h₂ m : ℝ) := by
+  have hp₁ : 0 < (h₁ m : ℝ) := lt_of_lt_of_le (mem_Ioc.mp s.property).1 hs
+  have hp₂ : 0 < (h₂ m : ℝ) := lt_of_le_of_ne (h₂ m).property.1 (Ne.symm fun h0 ↦
     hp₁.ne' (congrArg Subtype.val ((hh₁ m).mpr ((hh₂ m).mp (Subtype.ext h0)))))
   exact ⟨hp₁, hp₂, (div_le_iff₀ hp₁).mpr (by linarith [mul_le_mul_of_nonneg_right hs hp₂.le])⟩
 private def rescaleFun {f : C(M, N)} {X : Set M} {h₁ h₂ : C(M, unitInterval)}
@@ -636,19 +645,19 @@ private def rescaleFun {f : C(M, N)} {X : Set M} {h₁ h₂ : C(M, unitInterval)
     (z : ScaledRelativeCylinder f h₁) : ScaledRelativeCylinder f h₂ :=
   z.elim (fun m s hs _ ↦
     have hp := pos_of_scale_bound hh₁ hh₂ hs
-    mkCyl (m := m) ⟨s.1 * (h₂ m : ℝ) / (h₁ m : ℝ), mem_Ioc.mpr
-      ⟨div_pos (mul_pos (mem_Ioc.mp s.2).1 hp.2.1) hp.1,
-       le_trans hp.2.2 (mem_Icc.mp (h₂ m).2).2⟩⟩ hp.2.2) (fun n _ ↦ mkBase n)
+    mkCyl (m := m) ⟨s.val * (h₂ m : ℝ) / (h₁ m : ℝ), mem_Ioc.mpr
+      ⟨div_pos (mul_pos (mem_Ioc.mp s.property).1 hp.2.1) hp.1,
+       le_trans hp.2.2 (mem_Icc.mp (h₂ m).property).2⟩⟩ hp.2.2) (fun n _ ↦ mkBase n)
 private lemma rescaleFun_mkBase {f : C(M, N)} {X : Set M} {h₁ h₂ : C(M, unitInterval)}
     (hh₁ : ∀ m, h₁ m = 0 ↔ m ∈ X) (hh₂ : ∀ m, h₂ m = 0 ↔ m ∈ X) (n : N) :
     rescaleFun (f := f) hh₁ hh₂ (mkBase n) = mkBase n := elim_mkBase n _ _
 private lemma rescaleFun_mkCyl {f : C(M, N)} {X : Set M} {h₁ h₂ : C(M, unitInterval)}
     (hh₁ : ∀ m, h₁ m = 0 ↔ m ∈ X) (hh₂ : ∀ m, h₂ m = 0 ↔ m ∈ X)
-    {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h₁ m : ℝ)) :
+    {m : M} (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h₁ m : ℝ)) :
     let hp := pos_of_scale_bound hh₁ hh₂ hs
-    rescaleFun (f := f) hh₁ hh₂ (mkCyl s hs) = mkCyl (m := m) ⟨s.1 * (h₂ m : ℝ) / (h₁ m : ℝ),
-      mem_Ioc.mpr ⟨div_pos (mul_pos (mem_Ioc.mp s.2).1 hp.2.1) hp.1,
-        le_trans hp.2.2 (mem_Icc.mp (h₂ m).2).2⟩⟩ hp.2.2 := elim_mkCyl s hs _ _
+    rescaleFun (f := f) hh₁ hh₂ (mkCyl s hs) = mkCyl (m := m) ⟨s.val * (h₂ m : ℝ) / (h₁ m : ℝ),
+      mem_Ioc.mpr ⟨div_pos (mul_pos (mem_Ioc.mp s.property).1 hp.2.1) hp.1,
+        le_trans hp.2.2 (mem_Icc.mp (h₂ m).property).2⟩⟩ hp.2.2 := elim_mkCyl s hs _ _
 private lemma rescaleFun_left_inv {f : C(M, N)} {X : Set M} {h₁ h₂ : C(M, unitInterval)}
     (hh₁ : ∀ m, h₁ m = 0 ↔ m ∈ X) (hh₂ : ∀ m, h₂ m = 0 ↔ m ∈ X)
     (z : ScaledRelativeCylinder f h₁) : rescaleFun hh₂ hh₁ (rescaleFun hh₁ hh₂ z) = z := by
@@ -661,12 +670,12 @@ private lemma rescaleFun_left_inv {f : C(M, N)} {X : Set M} {h₁ h₂ : C(M, un
 private def complToCylFun {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X)
     (w : ↥((mkBase (f := f) (h := h) '' Y)ᶜ)) : MetrizableCylinder (complRestrict f hpre) :=
-  w.1.elim (fun m s hs _ ↦
-    have hh_pos : 0 < (h m : ℝ) := lt_of_lt_of_le (mem_Ioc.mp s.2).1 hs
+  w.val.elim (fun m s hs _ ↦
+    have hh_pos : 0 < (h m : ℝ) := lt_of_lt_of_le (mem_Ioc.mp s.property).1 hs
     MetrizableCylinder.mkCyl ⟨m, (hh.pos_iff m).mp hh_pos⟩
-      ⟨s.1 / (h m : ℝ), mem_Ioc.mpr ⟨div_pos (mem_Ioc.mp s.2).1 hh_pos,
+      ⟨s.val / (h m : ℝ), mem_Ioc.mpr ⟨div_pos (mem_Ioc.mp s.property).1 hh_pos,
         (div_le_one hh_pos).mpr hs⟩⟩)
-    (fun n hz ↦ MetrizableCylinder.mkBase ⟨n, fun hy ↦ w.2 ⟨n, hy, hz.symm⟩⟩)
+    (fun n hz ↦ MetrizableCylinder.mkBase ⟨n, fun hy ↦ w.property ⟨n, hy, hz.symm⟩⟩)
 private lemma complToCylFun_mkBase {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X)
     {n : N} (hn : n ∉ Y) (hmem : mkBase (f := f) (h := h) n ∈ (mkBase '' Y)ᶜ) :
@@ -674,47 +683,52 @@ private lemma complToCylFun_mkBase {f : C(M, N)} {X : Set M} {h : C(M, unitInter
   elim_mkBase n _ _
 private lemma complToCylFun_mkCyl {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X) {m : M}
-    (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h m : ℝ))
+    (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h m : ℝ))
     (hmem : mkCyl (f := f) (h := h) s hs ∈ (mkBase '' Y)ᶜ) :
-    have hh_pos : 0 < (h m : ℝ) := lt_of_lt_of_le (mem_Ioc.mp s.2).1 hs
+    have hh_pos : 0 < (h m : ℝ) := lt_of_lt_of_le (mem_Ioc.mp s.property).1 hs
     complToCylFun hh hpre ⟨mkCyl s hs, hmem⟩ =
       MetrizableCylinder.mkCyl ⟨m, (hh.pos_iff m).mp hh_pos⟩
-        ⟨s.1 / (h m : ℝ), mem_Ioc.mpr ⟨div_pos (mem_Ioc.mp s.2).1 hh_pos,
+        ⟨s.val / (h m : ℝ), mem_Ioc.mpr ⟨div_pos (mem_Ioc.mp s.property).1 hh_pos,
           (div_le_one hh_pos).mpr hs⟩⟩ := elim_mkCyl s hs _ _
 private def cylToComplRaw {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X)
     (q : MetrizableCylinder (complRestrict f hpre)) : ScaledRelativeCylinder f h :=
   cylElim q (fun m t _ ↦
-    have hh_pos : 0 < (h m.1 : ℝ) := (hh.pos_iff m.1).mpr m.2
-    have hle : t.1 * (h m.1 : ℝ) ≤ (h m.1 : ℝ) :=
-      mul_le_of_le_one_left hh_pos.le (mem_Ioc.mp t.2).2
-    mkCyl (m := m.1) ⟨t.1 * (h m.1 : ℝ), mem_Ioc.mpr ⟨mul_pos (mem_Ioc.mp t.2).1 hh_pos,
-      le_trans hle (h m.1).2.2⟩⟩ hle) (fun n _ ↦ mkBase n.1)
+    have hh_pos : 0 < (h m.val : ℝ) := (hh.pos_iff m.val).mpr m.property
+    have hle : t.val * (h m.val : ℝ) ≤ (h m.val : ℝ) :=
+      mul_le_of_le_one_left hh_pos.le (mem_Ioc.mp t.property).2
+    mkCyl (m := m.val) ⟨t.val * (h m.val : ℝ), mem_Ioc.mpr
+      ⟨mul_pos (mem_Ioc.mp t.property).1 hh_pos, le_trans hle (h m.val).property.2⟩⟩ hle)
+      (fun n _ ↦ mkBase n.val)
 private lemma cylToComplRaw_mkBase {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X) (n : ↥(Yᶜ)) :
-    cylToComplRaw hh hpre (MetrizableCylinder.mkBase n) = mkBase n.1 := cylElim_mkBase n _ _
+    cylToComplRaw hh hpre (MetrizableCylinder.mkBase n) = mkBase n.val := cylElim_mkBase n _ _
 private lemma cylToComplRaw_mkCyl {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X)
     (m : ↥(Xᶜ)) (t : Set.Ioc (0 : ℝ) 1) :
-    have hle := mul_le_of_le_one_left ((hh.pos_iff m.1).mpr m.2).le (mem_Ioc.mp t.2).2
-    cylToComplRaw hh hpre (MetrizableCylinder.mkCyl m t) = mkCyl (m := m.1)
-      ⟨t.1 * (h m.1 : ℝ), mem_Ioc.mpr ⟨mul_pos (mem_Ioc.mp t.2).1 ((hh.pos_iff m.1).mpr m.2),
-        le_trans hle (h m.1).2.2⟩⟩ hle := cylElim_mkCyl m t _ _
+    have hle :=
+      mul_le_of_le_one_left ((hh.pos_iff m.val).mpr m.property).le (mem_Ioc.mp t.property).2
+    cylToComplRaw hh hpre (MetrizableCylinder.mkCyl m t) = mkCyl (m := m.val)
+      ⟨t.val * (h m.val : ℝ), mem_Ioc.mpr
+        ⟨mul_pos (mem_Ioc.mp t.property).1 ((hh.pos_iff m.val).mpr m.property),
+          le_trans hle (h m.val).property.2⟩⟩ hle := cylElim_mkCyl m t _ _
 private def cylToComplFun {f : C(M, N)} {X : Set M} {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X)
     (q : MetrizableCylinder (complRestrict f hpre)) : ↥((mkBase (f := f) (h := h) '' Y)ᶜ) :=
   ⟨cylToComplRaw hh hpre q, by
     induction q using MetrizableCylinder.ind with
-    | base n => rw [cylToComplRaw_mkBase]; rintro ⟨y, hy, heq⟩; exact n.2 (mkBase_inj.mp heq ▸ hy)
+    | base n =>
+      rw [cylToComplRaw_mkBase]; rintro ⟨y, hy, heq⟩; exact n.property (mkBase_inj.mp heq ▸ hy)
     | cyl m t =>
       rw [cylToComplRaw_mkCyl]; rintro ⟨y, _, heq⟩; exact mkCyl_ne_mkBase _ _ y heq.symm⟩
 private def subClamp (s t : unitInterval) : unitInterval :=
-  ⟨max ((s : ℝ) - (t : ℝ)) 0, ⟨le_max_right _ _, max_le (by linarith [t.2.1, s.2.2]) zero_le_one⟩⟩
+  ⟨max ((s : ℝ) - (t : ℝ)) 0,
+    ⟨le_max_right _ _, max_le (by linarith [t.property.1, s.property.2]) zero_le_one⟩⟩
 private def pushCylFun (f : C(M, N)) (H : C(N × unitInterval, N))
     (p : MetrizableCylinder f × unitInterval) : MetrizableCylinder f :=
   cylElim p.1 (fun m s _ ↦
-    let su : unitInterval := ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩
-    if (p.2 : ℝ) < s.1 then MetrizableCylinder.mkPair m (subClamp su p.2)
+    let su : unitInterval := ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩
+    if (p.2 : ℝ) < s.val then MetrizableCylinder.mkPair m (subClamp su p.2)
     else MetrizableCylinder.mkBase (H (f m, subClamp p.2 su)))
     (fun n _ ↦ MetrizableCylinder.mkBase (H (n, p.2)))
 private lemma pushCylFun_mkBase (f : C(M, N)) (H : C(N × unitInterval, N))
@@ -724,9 +738,10 @@ private lemma pushCylFun_mkBase (f : C(M, N)) (H : C(N × unitInterval, N))
 private lemma pushCylFun_mkCyl (f : C(M, N)) (H : C(N × unitInterval, N))
     (m : M) (s : Set.Ioc (0 : ℝ) 1) (t : unitInterval) :
     pushCylFun f H (MetrizableCylinder.mkCyl m s, t) =
-      if (t : ℝ) < s.1 then
-        MetrizableCylinder.mkPair m (subClamp ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ t)
-      else MetrizableCylinder.mkBase (H (f m, subClamp t ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩)) :=
+      if (t : ℝ) < s.val then
+        MetrizableCylinder.mkPair m (subClamp ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ t)
+      else MetrizableCylinder.mkBase
+        (H (f m, subClamp t ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩)) :=
   cylElim_mkCyl m s _ _
 end PureScaleMaps
 
@@ -738,8 +753,8 @@ private lemma tendsto_zero_of_coercive_bound {h₁ : C(M, unitInterval)}
     (hz : Tendsto z atTop (𝓝 (mkBase n))) {φ : M → ℝ} (hφ0 : ∀ m, 0 ≤ φ m) (hφ1 : ∀ m, φ m ≤ 1)
     (hφX : ∀ x ∈ X, f x = n → ContinuousAt φ x ∧ φ x = 0) {val : ℕ → ℝ} (hval0 : ∀ k, 0 ≤ val k)
     (hval_base : ∀ k n', z k = mkBase n' → val k = 0)
-    (hval_cyl : ∀ k (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h₁ m : ℝ)),
-      z k = mkCyl s hs → val k = s.1 / (h₁ m : ℝ) * φ m) : Tendsto val atTop (𝓝 (0 : ℝ)) := by
+    (hval_cyl : ∀ k (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h₁ m : ℝ)),
+      z k = mkCyl s hs → val k = s.val / (h₁ m : ℝ) * φ m) : Tendsto val atTop (𝓝 (0 : ℝ)) := by
   by_contra hnot; rw [Metric.tendsto_atTop] at hnot; push Not at hnot; obtain ⟨ε, hε, hex⟩ := hnot
   have hex' : ∀ N : ℕ, ∃ k ≥ N, ε ≤ val k := fun N ↦ by
     obtain ⟨k, hk, hd⟩ := hex N; rw [Real.dist_0_eq_abs, abs_of_nonneg (hval0 k)] at hd
@@ -749,7 +764,7 @@ private lemma tendsto_zero_of_coercive_bound {h₁ : C(M, unitInterval)}
     Nat.lt_of_succ_le (hex' (ns j + 1)).choose_spec.1
   have hval_ge : ∀ j, ε ≤ val (ns j) := fun j ↦ by
     cases j <;> [exact (hex' 0).choose_spec.2; exact (hex' _).choose_spec.2]
-  have hcyl : ∀ j, ∃ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.1 ≤ (h₁ m : ℝ)),
+  have hcyl : ∀ j, ∃ (m : M) (s : Set.Ioc (0 : ℝ) 1) (hs : s.val ≤ (h₁ m : ℝ)),
       z (ns j) = mkCyl s hs := fun j ↦ by
     induction zj : z (ns j) using ind with
     | cyl m s hs => exact ⟨m, s, hs, rfl⟩
@@ -757,18 +772,18 @@ private lemma tendsto_zero_of_coercive_bound {h₁ : C(M, unitInterval)}
   choose u s hs hz_eq using hcyl
   obtain ⟨hht_lim, hproj_lim⟩ := MetrizableCylinder.tendsto_mkBase_iff_seq.mp
     ((isEmbedding_toCylinder.tendsto_nhds_iff.mp hz).comp hns.tendsto_atTop)
-  have hs_lim : Tendsto (fun j ↦ (s j).1) atTop (𝓝 (0 : ℝ)) := hht_lim.congr fun j ↦ by
+  have hs_lim : Tendsto (fun j ↦ (s j).val) atTop (𝓝 (0 : ℝ)) := hht_lim.congr fun j ↦ by
     simp [Function.comp_apply, hz_eq j, MetrizableCylinder.height_mkCyl]
   have hfu_lim : Tendsto (fun j ↦ f (u j)) atTop (𝓝 n) :=
     hproj_lim.congr fun j ↦ by simp [Function.comp_apply, hz_eq j]
   have hh₁_lim : Tendsto (fun j ↦ h₁ (u j)) atTop (𝓝 0) := by
     rw [tendsto_subtype_rng, Icc.coe_zero]
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa using hs_lim.div_const ε) (fun j ↦ (h₁ (u j)).2.1) fun j ↦ ?_
+      (by simpa using hs_lim.div_const ε) (fun j ↦ (h₁ (u j)).property.1) fun j ↦ ?_
     have hv := hval_ge j; rw [hval_cyl (ns j) (u j) (s j) (hs j) (hz_eq j)] at hv
-    have hh_pos : 0 < (h₁ (u j) : ℝ) := lt_of_lt_of_le (mem_Ioc.mp (s j).2).1 (hs j)
-    have hε_le : ε ≤ (s j).1 / (h₁ (u j) : ℝ) := le_trans hv
-      (by nlinarith [div_nonneg (mem_Ioc.mp (s j).2).1.le hh_pos.le, hφ1 (u j)])
+    have hh_pos : 0 < (h₁ (u j) : ℝ) := lt_of_lt_of_le (mem_Ioc.mp (s j).property).1 (hs j)
+    have hε_le : ε ≤ (s j).val / (h₁ (u j) : ℝ) := le_trans hv
+      (by nlinarith [div_nonneg (mem_Ioc.mp (s j).property).1.le hh_pos.le, hφ1 (u j)])
     rw [le_div_iff₀ hh_pos] at hε_le; rw [le_div_iff₀ hε]; linarith
   obtain ⟨x, hxX, ms, hms, hu_sub⟩ := hh₁.2 u n hh₁_lim hfu_lim
   obtain ⟨hφ_cont, hφ_zero⟩ := hφX x hxX (tendsto_nhds_unique
@@ -778,8 +793,8 @@ private lemma tendsto_zero_of_coercive_bound {h₁ : C(M, unitInterval)}
   refine absurd (ge_of_tendsto hφ_lim (Filter.Eventually.of_forall fun i ↦ ?_)) (not_le.mpr hε)
   have hv := hval_ge (ms i)
   rw [hval_cyl (ns (ms i)) (u (ms i)) (s (ms i)) (hs (ms i)) (hz_eq (ms i))] at hv
-  have hs_le1 : (s (ms i)).1 / (h₁ (u (ms i)) : ℝ) ≤ 1 :=
-    (div_le_one (lt_of_lt_of_le (mem_Ioc.mp (s (ms i)).2).1 (hs (ms i)))).mpr (hs (ms i))
+  have hs_le1 : (s (ms i)).val / (h₁ (u (ms i)) : ℝ) ≤ 1 :=
+    (div_le_one (lt_of_lt_of_le (mem_Ioc.mp (s (ms i)).property).1 (hs (ms i)))).mpr (hs (ms i))
   nlinarith [hs_le1, hφ0 (u (ms i))]
 private lemma continuous_rescaleFun {h₁ h₂ : C(M, unitInterval)}
     (hh₁ : IsCoerciveScale f X h₁) (hh₂ : IsCoerciveScale f X h₂) :
@@ -789,10 +804,11 @@ private lemma continuous_rescaleFun {h₁ h₂ : C(M, unitInterval)}
   | base n =>
     rw [Function.comp_apply, rescaleFun_mkBase, toCylinder_mkBase]
     refine MetrizableCylinder.tendsto_mkBase_iff_seq.mpr ⟨?_, ?_⟩
-    · refine tendsto_zero_of_coercive_bound hh₁ huz (fun m ↦ (h₂ m).2.1) (fun m ↦ (h₂ m).2.2)
-        (fun x hx _ ↦ ⟨(continuous_subtype_val.comp h₂.continuous).continuousAt,
+    · refine tendsto_zero_of_coercive_bound hh₁ huz
+        (fun m ↦ (h₂ m).property.1) (fun m ↦ (h₂ m).property.2)
+        (fun x hx _ ↦ ⟨(continuous_subtypeVal.comp h₂.continuous).continuousAt,
           (hh₂.coe_eq_zero_iff x).mpr hx⟩)
-        (fun k ↦ ((rescaleFun hh₁.eq_zero_iff hh₂.eq_zero_iff (u k)).toCylinder.height).2.1)
+        (fun k ↦ ((rescaleFun hh₁.eq_zero_iff hh₂.eq_zero_iff (u k)).toCylinder.height).property.1)
         (fun k _ hk ↦ by simp [hk, rescaleFun_mkBase, MetrizableCylinder.height_mkBase])
         (fun k m s hs hk ↦ by
           simp [hk, rescaleFun_mkCyl, MetrizableCylinder.height_mkCyl]; ring)
@@ -805,9 +821,9 @@ private lemma continuous_rescaleFun {h₁ h₂ : C(M, unitInterval)}
     rw [Function.comp_apply, rescaleFun_mkCyl, toCylinder_mkCyl]
     obtain ⟨hht, hleft⟩ := tendsto_mkCyl_iff_height_leftProj.mp
       (by simpa using isEmbedding_toCylinder.tendsto_nhds_iff.mp huz)
-    have hh₂_l := (continuous_subtype_val.comp h₂.continuous).continuousAt.tendsto.comp hleft
-    have hh₁_l := (continuous_subtype_val.comp h₁.continuous).continuousAt.tendsto.comp hleft
-    have hev := eventually_scaledCyl_of_height_pos (mem_Ioc.mp s.2).1 hht
+    have hh₂_l := (continuous_subtypeVal.comp h₂.continuous).continuousAt.tendsto.comp hleft
+    have hh₁_l := (continuous_subtypeVal.comp h₁.continuous).continuousAt.tendsto.comp hleft
+    have hev := eventually_scaledCyl_of_height_pos (mem_Ioc.mp s.property).1 hht
       (P := fun zk ↦ (((rescaleFun hh₁.eq_zero_iff hh₂.eq_zero_iff zk).toCylinder).height : ℝ) =
         (zk.toCylinder.height : ℝ) * (h₂ (zk.toCylinder.toJoin.leftProj m) : ℝ) /
           (h₁ (zk.toCylinder.toJoin.leftProj m) : ℝ) ∧
@@ -842,7 +858,8 @@ theorem inclDom_of_mem {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h) {m 
     (hm : m ∈ X) : inclDom f h m = mkBase (f m) := inclDom_of_eq_zero ((hh.eq_zero_iff m).mpr hm)
 theorem inclDom_of_notMem {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h) {m : M}
     (hm : m ∉ X) :
-    inclDom f h m = mkCyl ⟨(h m : ℝ), mem_Ioc.mpr ⟨(hh.pos_iff m).mpr hm, (h m).2.2⟩⟩ le_rfl :=
+    inclDom f h m =
+      mkCyl ⟨(h m : ℝ), mem_Ioc.mpr ⟨(hh.pos_iff m).mpr hm, (h m).property.2⟩⟩ le_rfl :=
   ext (by rw [toCylinder_inclDom, MetrizableCylinder.mkPair_of_pos m ((hh.pos_iff m).mpr hm),
     toCylinder_mkCyl])
 @[simp] theorem scaleHomeomorph_inclDom {h₁ h₂ : C(M, unitInterval)}
@@ -877,17 +894,19 @@ theorem range_inclDom_inter_image_mkBase_eq_image {h : C(M, unitInterval)}
   exact ⟨fun ⟨_, ⟨m, hm, rfl⟩, hnz⟩ ↦ hnz ▸ ⟨m, hm, inclDom_of_mem hh hm⟩,
     fun ⟨m, hm, hmz⟩ ↦ hmz ▸ ⟨f m, ⟨m, hm, rfl⟩, (inclDom_of_mem hh hm).symm⟩⟩
 theorem isEmbedding_inclDomCompl {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h) :
-    IsEmbedding (fun m : ↥(Xᶜ) ↦ inclDom f h m.1) := by
+    IsEmbedding (fun m : ↥(Xᶜ) ↦ inclDom f h m.val) := by
   let γ : ↥(Xᶜ) → M × Set.Ioc (0 : ℝ) 1 :=
-    fun m ↦ (m.1, ⟨(h m.1 : ℝ), mem_Ioc.mpr ⟨(hh.pos_iff m.1).mpr m.2, (h m.1).2.2⟩⟩)
-  have hγ : IsEmbedding γ := IsEmbedding.of_comp (continuous_subtype_val.prodMk
-    ((continuous_subtype_val.comp (h.continuous.comp continuous_subtype_val)).subtype_mk _))
+    fun m ↦ (m.val, ⟨(h m.val : ℝ),
+      mem_Ioc.mpr ⟨(hh.pos_iff m.val).mpr m.property, (h m.val).property.2⟩⟩)
+  have hγ : IsEmbedding γ := IsEmbedding.of_comp (continuous_subtypeVal.prodMk
+    ((continuous_subtypeVal.comp (h.continuous.comp continuous_subtypeVal)).subtype_mk _))
     continuous_fst IsEmbedding.subtypeVal
   have hcomp :
-      (toCylinder ∘ fun m : ↥(Xᶜ) ↦ inclDom f h m.1) = MetrizableCylinder.cylOpen f ∘ γ :=
+      (toCylinder ∘ fun m : ↥(Xᶜ) ↦ inclDom f h m.val) = MetrizableCylinder.cylOpen f ∘ γ :=
     funext fun m ↦ by
       dsimp [Function.comp, γ]
-      rw [toCylinder_inclDom, MetrizableCylinder.mkPair_of_pos m.1 ((hh.pos_iff m.1).mpr m.2),
+      rw [toCylinder_inclDom,
+        MetrizableCylinder.mkPair_of_pos m.val ((hh.pos_iff m.val).mpr m.property),
         MetrizableCylinder.cylOpen_apply]
   exact isEmbedding_toCylinder.of_comp_iff.mp
     (hcomp ▸ (MetrizableCylinder.isOpenEmbedding_cylOpen f).isEmbedding.comp hγ)
@@ -912,7 +931,7 @@ theorem isClosedMap_inclDom {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h
     rw [toCylinder_mkCyl] at huz
     obtain ⟨hht, hleft⟩ := tendsto_mkCyl_iff_height_leftProj.mp huz
     have hu_lim : Tendsto u atTop (𝓝 m) := hleft.congr'
-      ((hht.eventually (Ioi_mem_nhds (mem_Ioc.mp s.2).1)).mono fun k hk ↦ by
+      ((hht.eventually (Ioi_mem_nhds (mem_Ioc.mp s.property).1)).mono fun k hk ↦ by
         rw [toCylinder_inclDom, MetrizableCylinder.height_mkPair] at hk
         rw [toCylinder_inclDom, MetrizableCylinder.mkPair_of_pos (u k) hk,
           MetrizableCylinder.leftProj_mkCyl])
@@ -936,8 +955,8 @@ theorem isClosedEmbedding_inclDom {h : C(M, unitInterval)} (hh : IsCoerciveScale
 private lemma continuous_complToCyl {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h)
     {Y : Set N} (hpre : f ⁻¹' Y = X) : Continuous (complToCylFun hh hpre) := by
   refine SeqContinuous.continuous fun u ⟨z, hz_mem⟩ huw ↦ ?_
-  have huz : Tendsto (fun k ↦ (u k).1) atTop (𝓝 z) :=
-    continuous_subtype_val.continuousAt.tendsto.comp huw
+  have huz : Tendsto (fun k ↦ (u k).val) atTop (𝓝 z) :=
+    continuous_subtypeVal.continuousAt.tendsto.comp huw
   induction z using ind with
   | base n =>
     have hn : n ∉ Y := fun hy ↦ hz_mem ⟨n, hy, rfl⟩
@@ -945,14 +964,14 @@ private lemma continuous_complToCyl {h : C(M, unitInterval)} (hh : IsCoerciveSca
     refine MetrizableCylinder.tendsto_mkBase_iff_seq.mpr ⟨?_, tendsto_subtype_rng.mpr ?_⟩
     · refine tendsto_zero_of_coercive_bound hh huz (fun _ ↦ zero_le_one) (fun _ ↦ le_rfl)
         (fun x _ hfxn ↦ (hn (by rwa [← hfxn, ← mem_preimage, hpre])).elim)
-        (fun k ↦ ((complToCylFun hh hpre (u k)).height).2.1) (fun k n' hk ↦ ?_)
+        (fun k ↦ ((complToCylFun hh hpre (u k)).height).property.1) (fun k n' hk ↦ ?_)
         (fun k m s hs hk ↦ ?_)
-      · have hsub : u k = ⟨mkBase n', hk ▸ (u k).2⟩ := Subtype.ext hk
+      · have hsub : u k = ⟨mkBase n', hk ▸ (u k).property⟩ := Subtype.ext hk
         change ((complToCylFun hh hpre (u k)).height : ℝ) = 0
-        rw [hsub, complToCylFun_mkBase hh hpre (fun hy ↦ (u k).2 ⟨n', hy, hk.symm⟩),
+        rw [hsub, complToCylFun_mkBase hh hpre (fun hy ↦ (u k).property ⟨n', hy, hk.symm⟩),
           MetrizableCylinder.height_mkBase, Icc.coe_zero]
-      · have hsub : u k = ⟨mkCyl s hs, hk ▸ (u k).2⟩ := Subtype.ext hk
-        change ((complToCylFun hh hpre (u k)).height : ℝ) = s.1 / (h m : ℝ) * 1
+      · have hsub : u k = ⟨mkCyl s hs, hk ▸ (u k).property⟩ := Subtype.ext hk
+        change ((complToCylFun hh hpre (u k)).height : ℝ) = s.val / (h m : ℝ) * 1
         rw [hsub, complToCylFun_mkCyl hh hpre s hs, MetrizableCylinder.height_mkCyl, mul_one]
     · have hp_lim := (proj f h).continuous.continuousAt.tendsto.comp huz
       rw [proj_mkBase] at hp_lim; refine hp_lim.congr fun k ↦ ?_
@@ -971,19 +990,20 @@ private lemma continuous_complToCyl {h : C(M, unitInterval)} (hh : IsCoerciveSca
     rw [complToCylFun_mkCyl hh hpre s hs hz_mem]
     obtain ⟨hht, hleft⟩ := tendsto_mkCyl_iff_height_leftProj.mp
       (by simpa using isEmbedding_toCylinder.tendsto_nhds_iff.mp huz)
-    have hdiv := hht.div ((continuous_subtype_val.comp h.continuous).continuousAt.tendsto.comp
-      hleft) (lt_of_lt_of_le (mem_Ioc.mp s.2).1 hs).ne'
-    have hev := eventually_scaledCyl_of_height_pos (z := fun k ↦ (u k).1) (mem_Ioc.mp s.2).1 hht
+    have hdiv := hht.div ((continuous_subtypeVal.comp h.continuous).continuousAt.tendsto.comp
+      hleft) (lt_of_lt_of_le (mem_Ioc.mp s.property).1 hs).ne'
+    have hev := eventually_scaledCyl_of_height_pos (z := fun k ↦ (u k).val)
+      (mem_Ioc.mp s.property).1 hht
       (P := fun zk ↦ ∀ hzk, (((complToCylFun hh hpre ⟨zk, hzk⟩).height : ℝ) =
         (zk.toCylinder.height : ℝ) / (h (zk.toCylinder.toJoin.leftProj m) : ℝ)) ∧
         ((complToCylFun hh hpre ⟨zk, hzk⟩).toJoin.leftProj
-          ⟨m, (hh.pos_iff m).mp (lt_of_lt_of_le (mem_Ioc.mp s.2).1 hs)⟩).1 =
+          ⟨m, (hh.pos_iff m).mp (lt_of_lt_of_le (mem_Ioc.mp s.property).1 hs)⟩).val =
           zk.toCylinder.toJoin.leftProj m) fun mk sk hsk hzk ↦ by
         simp [complToCylFun_mkCyl hh hpre sk hsk hzk, MetrizableCylinder.height_mkCyl,
           MetrizableCylinder.leftProj_mkCyl]
     exact tendsto_mkCyl_iff_height_leftProj.mpr
-      ⟨hdiv.congr' (hev.mono fun k hk ↦ (hk (u k).2).1.symm),
-       tendsto_subtype_rng.mpr (hleft.congr' (hev.mono fun k hk ↦ (hk (u k).2).2.symm))⟩
+      ⟨hdiv.congr' (hev.mono fun k hk ↦ (hk (u k).property).1.symm),
+       tendsto_subtype_rng.mpr (hleft.congr' (hev.mono fun k hk ↦ (hk (u k).property).2.symm))⟩
 private lemma continuous_cylToCompl {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h)
     {Y : Set N} (hpre : f ⁻¹' Y = X) : Continuous (cylToComplFun hh hpre) := by
   rw [IsEmbedding.subtypeVal.continuous_iff]; refine SeqContinuous.continuous fun u q huq ↦ ?_
@@ -996,13 +1016,13 @@ private lemma continuous_cylToCompl {h : C(M, unitInterval)} (hh : IsCoerciveSca
     obtain ⟨hht, hp⟩ := MetrizableCylinder.tendsto_mkBase_iff_seq.mp huq
     refine MetrizableCylinder.tendsto_mkBase_iff_seq.mpr
       ⟨tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hht
-        (fun k ↦ (((cylToComplRaw hh hpre (u k)).toCylinder).height).2.1) fun k ↦ ?_,
-       (continuous_subtype_val.continuousAt.tendsto.comp hp).congr fun k ↦ ?_⟩
+        (fun k ↦ (((cylToComplRaw hh hpre (u k)).toCylinder).height).property.1) fun k ↦ ?_,
+       (continuous_subtypeVal.continuousAt.tendsto.comp hp).congr fun k ↦ ?_⟩
     · dsimp only [Function.comp_apply]; induction u k using MetrizableCylinder.ind with
       | base _ => simp [cylToComplRaw_mkBase]
       | cyl mk tk =>
         simp only [cylToComplRaw_mkCyl, toCylinder_mkCyl, MetrizableCylinder.height_mkCyl]
-        exact mul_le_of_le_one_right (mem_Ioc.mp tk.2).1.le (h mk.1).2.2
+        exact mul_le_of_le_one_right (mem_Ioc.mp tk.property).1.le (h mk.val).property.2
     · dsimp only [Function.comp_apply]; induction u k using MetrizableCylinder.ind with
       | base _ => simp [cylToComplRaw_mkBase]
       | cyl mk tk =>
@@ -1011,16 +1031,16 @@ private lemma continuous_cylToCompl {h : C(M, unitInterval)} (hh : IsCoerciveSca
   | cyl m t =>
     rw [cylToComplRaw_mkCyl, toCylinder_mkCyl]
     obtain ⟨hht, hleft⟩ := tendsto_mkCyl_iff_height_leftProj.mp huq
-    have hm_val := continuous_subtype_val.continuousAt.tendsto.comp hleft
-    have hev := eventually_cyl_of_height_pos (mem_Ioc.mp t.2).1 hht
+    have hm_val := continuous_subtypeVal.continuousAt.tendsto.comp hleft
+    have hev := eventually_cyl_of_height_pos (mem_Ioc.mp t.property).1 hht
       (P := fun qk ↦ (((cylToComplRaw hh hpre qk).toCylinder).height : ℝ) =
-        (qk.height : ℝ) * (h (qk.toJoin.leftProj m).1 : ℝ) ∧
-        (cylToComplRaw hh hpre qk).toCylinder.toJoin.leftProj m.1 =
-        (qk.toJoin.leftProj m).1) fun mk tk ↦ by
+        (qk.height : ℝ) * (h (qk.toJoin.leftProj m).val : ℝ) ∧
+        (cylToComplRaw hh hpre qk).toCylinder.toJoin.leftProj m.val =
+        (qk.toJoin.leftProj m).val) fun mk tk ↦ by
       simp [cylToComplRaw_mkCyl, MetrizableCylinder.height_mkCyl,
         MetrizableCylinder.leftProj_mkCyl]
     exact tendsto_mkCyl_iff_height_leftProj.mpr
-      ⟨(hht.mul ((continuous_subtype_val.comp h.continuous).continuousAt.tendsto.comp
+      ⟨(hht.mul ((continuous_subtypeVal.comp h.continuous).continuousAt.tendsto.comp
         hm_val)).congr' (hev.mono fun k hk ↦ hk.1.symm),
        hm_val.congr' (hev.mono fun k hk ↦ hk.2.symm)⟩
 /-- Homeomorphism between `(mkBase '' Y)ᶜ` in `ScaledRelativeCylinder f h` and
@@ -1037,14 +1057,15 @@ def complHomeomorphCylinder {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h
     | cyl m s hs =>
       rw [complToCylFun_mkCyl hh hpre s hs hz]; change cylToComplRaw hh hpre _ = _
       rw [cylToComplRaw_mkCyl hh hpre, mkCyl_inj]
-      exact ⟨rfl, Subtype.ext (div_mul_cancel₀ s.1 (lt_of_lt_of_le (mem_Ioc.mp s.2).1 hs).ne')⟩
+      exact ⟨rfl, Subtype.ext
+        (div_mul_cancel₀ s.val (lt_of_lt_of_le (mem_Ioc.mp s.property).1 hs).ne')⟩
   right_inv q := by
     induction q using MetrizableCylinder.ind with
     | base n =>
-      have hmem : mkBase (f := f) (h := h) n.1 ∈ (mkBase '' Y)ᶜ :=
-        fun ⟨y, hy, heq⟩ ↦ n.2 (mkBase_inj.mp heq ▸ hy)
-      rw [show cylToComplFun hh hpre (MetrizableCylinder.mkBase n) = ⟨mkBase n.1, hmem⟩ from
-        Subtype.ext (cylToComplRaw_mkBase hh hpre n), complToCylFun_mkBase hh hpre n.2 hmem]
+      have hmem : mkBase (f := f) (h := h) n.val ∈ (mkBase '' Y)ᶜ :=
+        fun ⟨y, hy, heq⟩ ↦ n.property (mkBase_inj.mp heq ▸ hy)
+      rw [show cylToComplFun hh hpre (MetrizableCylinder.mkBase n) = ⟨mkBase n.val, hmem⟩ from
+        Subtype.ext (cylToComplRaw_mkBase hh hpre n), complToCylFun_mkBase hh hpre n.property hmem]
     | cyl m t =>
       have hmem : (cylToComplRaw hh hpre (MetrizableCylinder.mkCyl m t)) ∈ (mkBase '' Y)ᶜ := by
         rw [cylToComplRaw_mkCyl]; rintro ⟨y, _, heq⟩; exact mkCyl_ne_mkBase _ _ y heq.symm
@@ -1053,7 +1074,7 @@ def complHomeomorphCylinder {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h
       simp only [cylToComplRaw_mkCyl] at hmem ⊢
       rw [complToCylFun_mkCyl hh hpre _ _ hmem, MetrizableCylinder.mkCyl_inj]
       exact ⟨Subtype.ext rfl,
-        Subtype.ext (mul_div_cancel_right₀ t.1 ((hh.pos_iff m.1).mpr m.2).ne')⟩
+        Subtype.ext (mul_div_cancel_right₀ t.val ((hh.pos_iff m.val).mpr m.property).ne')⟩
   continuous_toFun := continuous_complToCyl hh hpre
   continuous_invFun := continuous_cylToCompl hh hpre
 @[simp] theorem complHomeomorphCylinder_mkBase {h : C(M, unitInterval)}
@@ -1063,21 +1084,22 @@ def complHomeomorphCylinder {h : C(M, unitInterval)} (hh : IsCoerciveScale f X h
   complToCylFun_mkBase hh hpre hn hmem
 @[simp] theorem complHomeomorphCylinder_inclDom {h : C(M, unitInterval)}
     (hh : IsCoerciveScale f X h) {Y : Set N} (hpre : f ⁻¹' Y = X) (m : ↥(Xᶜ))
-    (hmem : inclDom f h m.1 ∈ (mkBase (f := f) (h := h) '' Y)ᶜ) :
-    complHomeomorphCylinder hh hpre ⟨inclDom f h m.1, hmem⟩ = MetrizableCylinder.mkTop m := by
-  have hsub : (⟨inclDom f h m.1, hmem⟩ : ↥((mkBase (f := f) (h := h) '' Y)ᶜ)) =
-      ⟨mkCyl ⟨(h m.1 : ℝ), mem_Ioc.mpr ⟨(hh.pos_iff m.1).mpr m.2, (h m.1).2.2⟩⟩ le_rfl,
+    (hmem : inclDom f h m.val ∈ (mkBase (f := f) (h := h) '' Y)ᶜ) :
+    complHomeomorphCylinder hh hpre ⟨inclDom f h m.val, hmem⟩ = MetrizableCylinder.mkTop m := by
+  have hsub : (⟨inclDom f h m.val, hmem⟩ : ↥((mkBase (f := f) (h := h) '' Y)ᶜ)) =
+      ⟨mkCyl ⟨(h m.val : ℝ),
+          mem_Ioc.mpr ⟨(hh.pos_iff m.val).mpr m.property, (h m.val).property.2⟩⟩ le_rfl,
         fun ⟨y, _, heq⟩ ↦ mkCyl_ne_mkBase _ _ y heq.symm⟩ :=
-    Subtype.ext (inclDom_of_notMem hh m.2)
+    Subtype.ext (inclDom_of_notMem hh m.property)
   change complToCylFun hh hpre _ = _
   rw [hsub, complToCylFun_mkCyl, MetrizableCylinder.mkCyl_of_eq_one]
-  exact div_self ((hh.pos_iff m.1).mpr m.2).ne'
+  exact div_self ((hh.pos_iff m.val).mpr m.property).ne'
 omit [MetrizableSpace M] [MetrizableSpace N] in
 private lemma height_pushCylFun {H : C(N × unitInterval, N)} (x : MetrizableCylinder f)
     (t : unitInterval) :
     ((pushCylFun f H (x, t)).height : ℝ) = max ((x.height : ℝ) - (t : ℝ)) 0 := by
   induction x using MetrizableCylinder.ind with
-  | base n => simp [pushCylFun_mkBase, max_eq_right (neg_nonpos.mpr t.2.1)]
+  | base n => simp [pushCylFun_mkBase, max_eq_right (neg_nonpos.mpr t.property.1)]
   | cyl m s =>
     rw [pushCylFun_mkCyl, MetrizableCylinder.height_mkCyl]; split_ifs with ht
     · rw [MetrizableCylinder.height_mkPair]; rfl
@@ -1090,19 +1112,22 @@ private lemma proj_pushCylFun {H : C(N × unitInterval, N)}
   | base n =>
     simp only [pushCylFun_mkBase, MetrizableCylinder.proj_mkBase,
       MetrizableCylinder.height_mkBase]
-    exact congrArg H (Prod.ext rfl (Subtype.ext (by dsimp [subClamp]; simp [max_eq_left t.2.1])))
+    exact congrArg H (Prod.ext rfl
+      (Subtype.ext (by dsimp [subClamp]; simp [max_eq_left t.property.1])))
   | cyl m s =>
     have hm_ht : (MetrizableCylinder.mkCyl (f := f) m s).height =
-        ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ := Subtype.ext (MetrizableCylinder.height_mkCyl _ _)
+        ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ :=
+      Subtype.ext (MetrizableCylinder.height_mkCyl _ _)
     rw [pushCylFun_mkCyl, MetrizableCylinder.proj_mkCyl, hm_ht]; split_ifs with ht
-    · rw [MetrizableCylinder.proj_mkPair, show subClamp t ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ = 0
-        from Subtype.ext (max_eq_right (by linarith)), hH0]
+    · rw [MetrizableCylinder.proj_mkPair,
+        show subClamp t ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ = 0 from
+          Subtype.ext (max_eq_right (by linarith)), hH0]
     · rw [MetrizableCylinder.proj_mkBase]
 private lemma continuous_pushCylFun {H : C(N × unitInterval, N)} (hH0 : ∀ n, H (n, 0) = n) :
     Continuous (pushCylFun f H) := SeqContinuous.continuous fun seq ⟨x, t⟩ hseq ↦ by
   have hx := continuous_fst.continuousAt.tendsto.comp hseq
-  have ht := (continuous_subtype_val.comp continuous_snd).continuousAt.tendsto.comp hseq
-  have hx_ht := (continuous_subtype_val.comp
+  have ht := (continuous_subtypeVal.comp continuous_snd).continuousAt.tendsto.comp hseq
+  have hx_ht := (continuous_subtypeVal.comp
     MetrizableCylinder.continuous_height).continuousAt.tendsto.comp hx
   have hht_lim : Tendsto (fun k ↦ ((pushCylFun f H (seq k)).height : ℝ)) atTop
       (𝓝 (max ((x.height : ℝ) - (t : ℝ)) 0)) :=
@@ -1125,11 +1150,11 @@ private lemma continuous_pushCylFun {H : C(N × unitInterval, N)} (hH0 : ∀ n, 
     induction x using MetrizableCylinder.ind with
     | base n =>
       rw [MetrizableCylinder.height_mkBase, Icc.coe_zero] at hts
-      exact (not_lt_of_ge t.2.1 hts).elim
+      exact (not_lt_of_ge t.property.1 hts).elim
     | cyl m s =>
       rw [MetrizableCylinder.height_mkCyl] at hts hht_lim
       rw [pushCylFun_mkCyl, ite_eq_left_iff.mpr fun h ↦ (h hts).elim]
-      have hsub_pos : 0 < (subClamp ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ t : ℝ) := by
+      have hsub_pos : 0 < (subClamp ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ t : ℝ) := by
         dsimp [subClamp]; rw [max_eq_left (by linarith)]; linarith
       rw [MetrizableCylinder.mkPair_of_pos m hsub_pos]
       obtain ⟨_, hleft_x⟩ := tendsto_mkCyl_iff_height_leftProj.mp hx
@@ -1160,7 +1185,7 @@ theorem isDeformationNegligible_image_mkBase {Y : Set N} (hY : IsDeformationNegl
     | cyl m s hs =>
       rw [toCylinder_mkCyl, pushCylFun_mkCyl]; split_ifs
       · rw [mkPair_mem_relativeMetrizableCylinderSet_iff, Subtype.mk_le_mk]
-        exact max_le (le_trans (sub_le_self s.1 t.2.1) hs) (h m).2.1
+        exact max_le (le_trans (sub_le_self s.val t.property.1) hs) (h m).property.1
       · exact mkBase_mem_relativeMetrizableCylinderSet f h _
   refine ⟨{ toFun := fun p ↦ ⟨pushCylFun f H (p.1.toCylinder, p.2), hmem_push p.1 p.2⟩
             continuous_toFun := ((continuous_pushCylFun hH0).comp
@@ -1172,10 +1197,10 @@ theorem isDeformationNegligible_image_mkBase {Y : Set N} (hY : IsDeformationNegl
     | cyl m s _ =>
       rw [toCylinder_mkCyl, pushCylFun_mkCyl]; split_ifs with hs0
       · rw [MetrizableCylinder.mkPair_of_pos m (by
-          dsimp [subClamp]; rw [sub_zero, max_eq_left (mem_Ioc.mp s.2).1.le]
-          exact (mem_Ioc.mp s.2).1)]
-        congr 1; ext; dsimp [subClamp]; rw [sub_zero, max_eq_left (mem_Ioc.mp s.2).1.le]
-      · exact (hs0 (by rw [Icc.coe_zero]; exact (mem_Ioc.mp s.2).1)).elim
+          dsimp [subClamp]; rw [sub_zero, max_eq_left (mem_Ioc.mp s.property).1.le]
+          exact (mem_Ioc.mp s.property).1)]
+        congr 1; ext; dsimp [subClamp]; rw [sub_zero, max_eq_left (mem_Ioc.mp s.property).1.le]
+      · exact (hs0 (by rw [Icc.coe_zero]; exact (mem_Ioc.mp s.property).1)).elim
   · have hGy_cyl : pushCylFun f H (z.toCylinder, t) = MetrizableCylinder.mkBase y :=
       congrArg toCylinder hGy.symm
     induction z using ind with
@@ -1187,10 +1212,10 @@ theorem isDeformationNegligible_image_mkBase {Y : Set N} (hY : IsDeformationNegl
       · rw [MetrizableCylinder.mkPair_of_pos m (by
           dsimp [subClamp]; rw [max_eq_left (by linarith)]; linarith)] at hGy_cyl
         exact MetrizableCylinder.mkCyl_ne_mkBase _ _ y hGy_cyl
-      · rw [MetrizableCylinder.mkBase_inj] at hGy_cyl; by_cases hteq : (t : ℝ) = s.1
-        · rw [show subClamp t ⟨s.1, Set.Ioc_subset_Icc_self s.2⟩ = 0 from
+      · rw [MetrizableCylinder.mkBase_inj] at hGy_cyl; by_cases hteq : (t : ℝ) = s.val
+        · rw [show subClamp t ⟨s.val, Set.Ioc_subset_Icc_self s.property⟩ = 0 from
             Subtype.ext (by dsimp [subClamp]; rw [hteq, sub_self, max_self]), hH0] at hGy_cyl
-          exact (lt_of_lt_of_le (mem_Ioc.mp s.2).1 hs).ne'
+          exact (lt_of_lt_of_le (mem_Ioc.mp s.property).1 hs).ne'
             (congrArg Subtype.val ((hh0 m).mpr (hpre ▸ (show f m ∈ Y from hGy_cyl ▸ hy))))
         · exact hHY (f m) _ (by
             dsimp [subClamp]; rw [max_eq_left (by linarith [not_lt.mp hts])]
@@ -1275,7 +1300,7 @@ theorem inclDom_preimage_image_mkBase {Y : Set N} (hpre : f ⁻¹' Y = X) :
     inclDom f hX hfX ⁻¹' (mkBase (f := f) (hX := hX) (hfX := hfX) '' Y) = X :=
   ScaledRelativeCylinder.inclDom_preimage_image_mkBase
     (isCoerciveScale_canonicalScale f hX hfX) hpre
-theorem isEmbedding_inclDomCompl : IsEmbedding (fun m : ↥(Xᶜ) ↦ inclDom f hX hfX m.1) :=
+theorem isEmbedding_inclDomCompl : IsEmbedding (fun m : ↥(Xᶜ) ↦ inclDom f hX hfX m.val) :=
   ScaledRelativeCylinder.isEmbedding_inclDomCompl (isCoerciveScale_canonicalScale f hX hfX)
 theorem isClosedEmbedding_inclDom (hinj : Set.InjOn f X) : IsClosedEmbedding (inclDom f hX hfX) :=
   ScaledRelativeCylinder.isClosedEmbedding_inclDom (isCoerciveScale_canonicalScale f hX hfX) hinj
@@ -1302,33 +1327,33 @@ abbrev NonCoerciveDomain : Type := ↥nonCoerciveDomainSet
 def nonCoerciveZero : NonCoerciveDomain := ⟨0, Or.inl rfl⟩
 /-- Continuous map `f : C(NonCoerciveDomain, unitInterval)` sending `0 ↦ 0` and `m ↦ 1 / m`. -/
 def nonCoerciveBaseMap : C(NonCoerciveDomain, unitInterval) where
-  toFun x := ⟨min (max x.1 0) (1 / max x.1 1),
+  toFun x := ⟨min (max x.val 0) (1 / max x.val 1),
     ⟨le_min (le_max_right _ _) (by positivity),
      le_trans (min_le_right _ _) (div_le_one_of_le₀ (le_max_right _ _) (by positivity))⟩⟩
-  continuous_toFun := (((continuous_subtype_val.max continuous_const).min
-    (continuous_const.div (continuous_subtype_val.max continuous_const)
+  continuous_toFun := (((continuous_subtypeVal.max continuous_const).min
+    (continuous_const.div (continuous_subtypeVal.max continuous_const)
       fun _ ↦ by positivity))).subtype_mk _
-private lemma nonCoercive_cases (x : NonCoerciveDomain) : x.1 = 0 ∨ 1 ≤ x.1 := x.2
+private lemma nonCoercive_cases (x : NonCoerciveDomain) : x.val = 0 ∨ 1 ≤ x.val := x.property
 private lemma nonCoerciveBaseMap_zero : nonCoerciveBaseMap nonCoerciveZero = 0 :=
   Subtype.ext (by dsimp [nonCoerciveBaseMap, nonCoerciveZero]; norm_num)
-private lemma coe_nonCoerciveBaseMap_of_ge_one {x : NonCoerciveDomain} (hx : 1 ≤ x.1) :
-    (nonCoerciveBaseMap x : ℝ) = 1 / x.1 := by
-  change min (max x.1 0) (1 / max x.1 1) = 1 / x.1
+private lemma coe_nonCoerciveBaseMap_of_ge_one {x : NonCoerciveDomain} (hx : 1 ≤ x.val) :
+    (nonCoerciveBaseMap x : ℝ) = 1 / x.val := by
+  change min (max x.val 0) (1 / max x.val 1) = 1 / x.val
   rw [max_eq_left (by linarith), max_eq_left hx,
     min_eq_right (le_trans (div_le_one_of_le₀ hx (by linarith)) hx)]
 /-- Decaying non-coercive scale `h₁(0) = 0`, `h₁(m) = 1 / m` ($m \ge 1$). -/
 def nonCoerciveDecayingScale : C(NonCoerciveDomain, unitInterval) := nonCoerciveBaseMap
 /-- Coercive unit scale `h₂(0) = 0`, `h₂(m) = 1` ($m \ge 1$). -/
 def nonCoerciveUnitScale : C(NonCoerciveDomain, unitInterval) where
-  toFun x := ⟨min (max x.1 0) 1, ⟨le_min (le_max_right _ _) zero_le_one, min_le_right _ _⟩⟩
+  toFun x := ⟨min (max x.val 0) 1, ⟨le_min (le_max_right _ _) zero_le_one, min_le_right _ _⟩⟩
   continuous_toFun :=
-    ((continuous_subtype_val.max continuous_const).min continuous_const).subtype_mk _
-private lemma nonCoerciveUnitScale_of_ge_one {x : NonCoerciveDomain} (hx : 1 ≤ x.1) :
+    ((continuous_subtypeVal.max continuous_const).min continuous_const).subtype_mk _
+private lemma nonCoerciveUnitScale_of_ge_one {x : NonCoerciveDomain} (hx : 1 ≤ x.val) :
     nonCoerciveUnitScale x = 1 :=
-  Subtype.ext (by change min (max x.1 0) 1 = 1; rw [max_eq_left (by linarith), min_eq_right hx])
+  Subtype.ext (by change min (max x.val 0) 1 = 1; rw [max_eq_left (by linarith), min_eq_right hx])
 theorem isProperMap_nonCoerciveBaseMap_domRestrict :
     IsProperMap (({nonCoerciveZero} : Set NonCoerciveDomain).domRestrict nonCoerciveBaseMap) :=
-  (nonCoerciveBaseMap.continuous.comp continuous_subtype_val).isProperMap
+  (nonCoerciveBaseMap.continuous.comp continuous_subtypeVal).isProperMap
 theorem injOn_nonCoerciveBaseMap_singleton :
     Set.InjOn nonCoerciveBaseMap ({nonCoerciveZero} : Set NonCoerciveDomain) :=
   Set.injOn_singleton _ _
@@ -1341,20 +1366,20 @@ theorem nonCoerciveDecayingScale_eq_zero_iff (x : NonCoerciveDomain) :
       change 0 < (nonCoerciveBaseMap x : ℝ)
       rw [coe_nonCoerciveBaseMap_of_ge_one hx1]; exact div_pos zero_lt_one (by linarith)
     exact ⟨fun h0 ↦ (hpos.ne' (congrArg Subtype.val h0)).elim,
-      fun heq ↦ by have h0 : x.1 = 0 := congrArg Subtype.val heq; linarith⟩
+      fun heq ↦ by have h0 : x.val = 0 := congrArg Subtype.val heq; linarith⟩
 theorem nonCoerciveUnitScale_eq_zero_iff (x : NonCoerciveDomain) :
     nonCoerciveUnitScale x = 0 ↔ x ∈ ({nonCoerciveZero} : Set NonCoerciveDomain) := by
   rw [mem_singleton_iff]; rcases nonCoercive_cases x with hx0 | hx1
   · rw [show x = nonCoerciveZero from Subtype.ext hx0]
     exact ⟨fun _ ↦ rfl, fun _ ↦ Subtype.ext (by change min (max (0 : ℝ) 0) 1 = 0; norm_num)⟩
   · exact ⟨fun h0 ↦ (one_ne_zero ((nonCoerciveUnitScale_of_ge_one hx1).symm.trans h0)).elim,
-      fun heq ↦ by have h0 : x.1 = 0 := congrArg Subtype.val heq; linarith⟩
+      fun heq ↦ by have h0 : x.val = 0 := congrArg Subtype.val heq; linarith⟩
 theorem isCoerciveScale_nonCoerciveUnitScale :
     IsCoerciveScale nonCoerciveBaseMap ({nonCoerciveZero} : Set NonCoerciveDomain)
       nonCoerciveUnitScale := by
   refine ⟨nonCoerciveUnitScale_eq_zero_iff, fun u _ huh _ ↦ ⟨nonCoerciveZero, rfl, id,
     strictMono_id, tendsto_const_nhds.congr' ?_⟩⟩
-  filter_upwards [(continuous_subtype_val.continuousAt.tendsto.comp huh).eventually
+  filter_upwards [(continuous_subtypeVal.continuousAt.tendsto.comp huh).eventually
     (Iio_mem_nhds zero_lt_one)] with k hk
   dsimp only [Function.comp_apply, Icc.coe_zero] at hk ⊢
   rcases nonCoercive_cases (u k) with hx0 | hx1
@@ -1367,7 +1392,7 @@ theorem compactSpace_scaledRelativeCylinder_decaying :
     mem_univ (ScaledRelativeCylinder.height nonCoerciveBaseMap nonCoerciveDecayingScale (z k),
       ScaledRelativeCylinder.proj nonCoerciveBaseMap nonCoerciveDecayingScale (z k))
   have hs_lim : Tendsto (fun j ↦ ((z (ns j)).toCylinder.height : ℝ)) atTop (𝓝 (s₀ : ℝ)) :=
-    (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.comp hpair
+    (continuous_subtypeVal.comp continuous_fst).continuousAt.tendsto.comp hpair
   have hp_lim : Tendsto (fun j ↦ MetrizableCylinder.proj nonCoerciveBaseMap (z (ns j)).toCylinder)
       atTop (𝓝 n₀) := continuous_snd.continuousAt.tendsto.comp hpair
   by_cases hs0 : (s₀ : ℝ) = 0
@@ -1375,12 +1400,12 @@ theorem compactSpace_scaledRelativeCylinder_decaying :
     rw [ScaledRelativeCylinder.isEmbedding_toCylinder.tendsto_nhds_iff,
       ScaledRelativeCylinder.toCylinder_mkBase]; rw [hs0] at hs_lim
     exact MetrizableCylinder.tendsto_mkBase_iff_seq.mpr ⟨hs_lim, hp_lim⟩
-  · have hs_pos : 0 < (s₀ : ℝ) := lt_of_le_of_ne s₀.2.1 (Ne.symm hs0)
+  · have hs_pos : 0 < (s₀ : ℝ) := lt_of_le_of_ne s₀.property.1 (Ne.symm hs0)
     obtain ⟨J, hJ⟩ := Filter.eventually_atTop.mp
       (hs_lim.eventually (Ioi_mem_nhds (half_lt_self hs_pos)))
     have hcyl : ∀ i : ℕ, ∃ (m : NonCoerciveDomain) (s : Set.Ioc (0 : ℝ) 1)
-        (hs : s.1 ≤ (nonCoerciveDecayingScale m : ℝ)),
-        z (ns (i + J)) = ScaledRelativeCylinder.mkCyl s hs ∧ 1 ≤ m.1 ∧ m.1 ≤ 2 / (s₀ : ℝ) :=
+        (hs : s.val ≤ (nonCoerciveDecayingScale m : ℝ)),
+        z (ns (i + J)) = ScaledRelativeCylinder.mkCyl s hs ∧ 1 ≤ m.val ∧ m.val ≤ 2 / (s₀ : ℝ) :=
       fun i ↦ by
       have hi : (s₀ : ℝ) / 2 < ((z (ns (i + J))).toCylinder.height : ℝ) := hJ (i + J) (by omega)
       induction zi : z (ns (i + J)) using ScaledRelativeCylinder.ind with
@@ -1389,25 +1414,25 @@ theorem compactSpace_scaledRelativeCylinder_decaying :
           Icc.coe_zero] at hi; linarith
       | cyl mk sk hsk =>
         rw [zi, ScaledRelativeCylinder.toCylinder_mkCyl, MetrizableCylinder.height_mkCyl] at hi
-        have hmk1 : 1 ≤ mk.1 := (nonCoercive_cases mk).resolve_left fun h0 ↦
-          (lt_of_lt_of_le (mem_Ioc.mp sk.2).1 hsk).ne' (congrArg Subtype.val
+        have hmk1 : 1 ≤ mk.val := (nonCoercive_cases mk).resolve_left fun h0 ↦
+          (lt_of_lt_of_le (mem_Ioc.mp sk.property).1 hsk).ne' (congrArg Subtype.val
             ((nonCoerciveDecayingScale_eq_zero_iff mk).mpr (Subtype.ext h0)))
-        have h1 : (s₀ : ℝ) / 2 < 1 / mk.1 :=
+        have h1 : (s₀ : ℝ) / 2 < 1 / mk.val :=
           lt_of_lt_of_le hi ((coe_nonCoerciveBaseMap_of_ge_one hmk1) ▸ hsk)
         rw [div_lt_div_iff₀ zero_lt_two (by linarith)] at h1
         exact ⟨mk, sk, hsk, rfl, hmk1, (le_div_iff₀ hs_pos).mpr (by linarith)⟩
     choose mSeq sSeq hsSeq hz_eq hm1 hm_le using hcyl
-    have hK_dom : IsCompact { x : NonCoerciveDomain | 1 ≤ x.1 ∧ x.1 ≤ 2 / (s₀ : ℝ) } :=
+    have hK_dom : IsCompact { x : NonCoerciveDomain | 1 ≤ x.val ∧ x.val ≤ 2 / (s₀ : ℝ) } :=
       (isClosed_singleton.union isClosed_Ici).isClosedEmbedding_subtypeVal.isCompact_preimage
         isCompact_Icc
     obtain ⟨m₀, -, ms, hms, hm_sub⟩ := hK_dom.tendsto_subseq fun i ↦ ⟨hm1 i, hm_le i⟩
-    have hs_sub : Tendsto (fun k ↦ (sSeq (ms k)).1) atTop (𝓝 (s₀ : ℝ)) :=
+    have hs_sub : Tendsto (fun k ↦ (sSeq (ms k)).val) atTop (𝓝 (s₀ : ℝ)) :=
       (hs_lim.comp (hms.add_const J).tendsto_atTop).congr fun k ↦ by
         simp [Function.comp_apply, hz_eq (ms k), MetrizableCylinder.height_mkCyl]
     have hs₀_le : (s₀ : ℝ) ≤ (nonCoerciveDecayingScale m₀ : ℝ) := le_of_tendsto_of_tendsto hs_sub
-      ((continuous_subtype_val.comp nonCoerciveDecayingScale.continuous).continuousAt.tendsto.comp
+      ((continuous_subtypeVal.comp nonCoerciveDecayingScale.continuous).continuousAt.tendsto.comp
         hm_sub) (Filter.Eventually.of_forall fun k ↦ hsSeq (ms k))
-    refine ⟨ScaledRelativeCylinder.mkCyl ⟨(s₀ : ℝ), mem_Ioc.mpr ⟨hs_pos, s₀.2.2⟩⟩ hs₀_le,
+    refine ⟨ScaledRelativeCylinder.mkCyl ⟨(s₀ : ℝ), mem_Ioc.mpr ⟨hs_pos, s₀.property.2⟩⟩ hs₀_le,
       mem_univ _, fun k ↦ ns (ms k + J), hns.comp (hms.add_const J), ?_⟩
     rw [ScaledRelativeCylinder.isEmbedding_toCylinder.tendsto_nhds_iff,
       ScaledRelativeCylinder.toCylinder_mkCyl]
@@ -1421,8 +1446,8 @@ theorem not_compactSpace_scaledRelativeCylinder_unit :
   have _ : CompactSpace NonCoerciveDomain := (ScaledRelativeCylinder.isClosedEmbedding_inclDom
     isCoerciveScale_nonCoerciveUnitScale injOn_nonCoerciveBaseMap_singleton).compactSpace
   obtain ⟨B, hB⟩ := ((isClosed_le continuous_const
-    (continuous_subtype_val (p := fun x : ℝ ↦ x ∈ nonCoerciveDomainSet))).isCompact.image
-    continuous_subtype_val).bddAbove
+    (continuous_subtypeVal (p := fun x : ℝ ↦ x ∈ nonCoerciveDomainSet))).isCompact.image
+    continuous_subtypeVal).bddAbove
   have hle : max B 1 + 1 ≤ B := hB
     ⟨⟨max B 1 + 1, Or.inr (Set.mem_Ici.mpr (by linarith [le_max_right B 1]))⟩,
      by change (1 : ℝ) ≤ max B 1 + 1; linarith [le_max_right B 1], rfl⟩
@@ -1461,7 +1486,7 @@ theorem not_isEmbedding_inclDom_nonCoerciveDecayingScale :
     rwa [ScaledRelativeCylinder.inclDom_of_eq_zero (f := nonCoerciveBaseMap)
       (h := nonCoerciveDecayingScale) nonCoerciveBaseMap_zero, nonCoerciveBaseMap_zero]
   have hu0 : Tendsto (fun k ↦ (u k : ℝ)) atTop (𝓝 (0 : ℝ)) :=
-    continuous_subtype_val.continuousAt.tendsto.comp (hemb.tendsto_nhds_iff.mpr hlim')
+    continuous_subtypeVal.continuousAt.tendsto.comp (hemb.tendsto_nhds_iff.mpr hlim')
   linarith [ge_of_tendsto hu0 (Filter.Eventually.of_forall fun k ↦
     le_add_of_nonneg_left (Nat.cast_nonneg k))]
 end TopologicalSpace

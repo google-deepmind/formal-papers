@@ -30,6 +30,12 @@ their cosymplectic, `α`-Sasakian, and `β`-Kenmotsu subclasses, and witnesses o
   `IsCosymplectic`, `IsAlphaSasakian`, `IsBetaKenmotsu`: trans-Sasakian theory and subclasses.
 - `TauCeti.Manifold.standardCosymplecticR3`, `TauCeti.Manifold.nilSasakianStructure`: smooth
   witnesses on `EuclideanSpace ℝ (Fin 3)` and `TauCeti.Nil`.
+
+## References
+
+* Sumanjit Sarkar, Santu Dey, Arindam Bhattacharyya, *Ricci solitons and certain related metrics
+  on 3-dimensional trans-Sasakian manifold*, arXiv:2106.10722 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

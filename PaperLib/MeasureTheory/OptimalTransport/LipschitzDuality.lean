@@ -1,7 +1,7 @@
 module
 
-public import PaperLib.MeasureTheory.OptimalTransport.MomentConvergence
 public import TauCeti.MeasureTheory.OptimalTransport.Duality.LowerSemicontinuous
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Space
 
 import TauCeti.MeasureTheory.OptimalTransport.Duality.Attainment
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Pushforward
@@ -269,8 +269,11 @@ for `1 ≤ p`. -/
 theorem integrable_of_lipschitzWith_of_hasFiniteMoment [OpensMeasurableSpace X]
     {p : ℝ≥0∞} {μ : Measure X} [IsFiniteMeasure μ] (hp1 : 1 ≤ p)
     (hμ : TauCeti.HasFiniteMoment p μ) {K : ℝ≥0} {f : X → ℝ} (hf : LipschitzWith K f) :
-    Integrable f μ :=
-  (hasFiniteMoment_mono_exponent hp1 hμ).integrable_of_lipschitzWith hf
+    Integrable f μ := by
+  have h1 : TauCeti.HasFiniteMoment 1 μ := by
+    obtain ⟨x, hx⟩ := TauCeti.hasFiniteMoment_def.1 hμ
+    exact TauCeti.hasFiniteMoment_def.2 ⟨x, hx.mono_exponent hp1⟩
+  exact h1.integrable_of_lipschitzWith hf
 
 variable [PolishSpace X] [BorelSpace X]
 
@@ -333,10 +336,7 @@ theorem wassersteinEDist_rpow_toReal_eq_sSup_boundedLipschitz {p : ℝ≥0∞}
     (TauCeti.wassersteinEDist p μ ν ^ p.toReal).toReal =
       sSup {r : ℝ | ∃ (f g : X →ᵇ ℝ), IsWassersteinLipschitzDualFeasible p.toReal f g ∧
         TauCeti.kantorovichDualValue μ ν f g = r} :=
-  (isLUB_kantorovichDualValue_boundedLipschitz_wasserstein hp1 hp hμ hν).csSup_eq
-    ⟨0, BoundedContinuousFunction.const X 0, BoundedContinuousFunction.const X 0,
-      isWassersteinLipschitzDualFeasible_zero p.toReal,
-      TauCeti.kantorovichDualValue_zero⟩ |>.symm
+  (isLUB_kantorovichDualValue_boundedLipschitz_wasserstein hp1 hp hμ hν).sSup_eq.symm
 
 /-- **Polish `p`-Wasserstein Kantorovich duality over general Lipschitz pairs.**
 For probability measures with finite `p`-moment (`1 ≤ p < ∞`) on a Polish pseudometric space,
@@ -377,9 +377,7 @@ theorem wassersteinEDist_rpow_toReal_eq_sSup_lipschitz {p : ℝ≥0∞}
     (TauCeti.wassersteinEDist p μ ν ^ p.toReal).toReal =
       sSup {r : ℝ | ∃ f g : X → ℝ, IsWassersteinLipschitzDualFeasible p.toReal f g ∧
         TauCeti.kantorovichDualValue μ ν f g = r} :=
-  (isLUB_kantorovichDualValue_lipschitz_wasserstein hp1 hp hμ hν).csSup_eq
-    ⟨0, fun _ ↦ 0, fun _ ↦ 0, isWassersteinLipschitzDualFeasible_zero p.toReal,
-      TauCeti.kantorovichDualValue_zero⟩ |>.symm
+  (isLUB_kantorovichDualValue_lipschitz_wasserstein hp1 hp hμ hν).sSup_eq.symm
 
 /-- **Lipschitz Kantorovich duality on `TauCeti.WassersteinSpace`.**
 For `1 ≤ p < ∞` on a Polish pseudometric space, `dist μ ν ^ p.toReal` equals the supremum of

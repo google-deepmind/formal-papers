@@ -7,14 +7,16 @@ import PaperLib.NumberTheory.ExplicitPrimeAbundancy.DirichletPower
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.ZetaBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Integral.Gamma
-import Mathlib.NumberTheory.LSeries.Convolution
 import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
+import TauCeti.NumberTheory.ArithmeticFunction.TruncatedMoebius
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
-import TauCeti.NumberTheory.LSeries.SmoothedSum
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.MoebiusMollifier
+import TauCeti.NumberTheory.LSeries.SmoothedSum.MoebiusMollifier
 
 /-!
 # Type-I Mellin–Mollifier Zero Detection for Dirichlet L-Functions
@@ -40,18 +42,15 @@ open scoped Topology ArithmeticFunction ArithmeticFunction.Moebius DirichletChar
 
 namespace DirichletCharacter
 
-/-- Character-twisted truncated Möbius mollifier
-`M_{X₀}(s, χ) = ∑_{1 ≤ m ≤ X₀} μ(m) χ(m) m^{-s}`. -/
-private def twistedMollifier {q : ℕ} (χ : DirichletCharacter ℂ q) (X₀ : ℕ) (s : ℂ) : ℂ :=
-  ∑ m ∈ Finset.Icc 1 X₀, (ArithmeticFunction.moebius m : ℂ) * χ m * (m : ℂ) ^ (-s)
-
-/-- Pointwise bound `‖M_{X₀}(s, χ)‖ ≤ 2 * √X₀` on `Re s ≥ 1 / 2`. -/
-private lemma norm_twistedMollifier_le_two_sqrt {q : ℕ} (χ : DirichletCharacter ℂ q) {X₀ : ℕ}
+/-- Pointwise bound `‖χ.moebiusMollifier X₀ s‖ ≤ 2 * √X₀` on `Re s ≥ 1 / 2`. -/
+private lemma norm_moebiusMollifier_le_two_sqrt {q : ℕ} (χ : DirichletCharacter ℂ q) {X₀ : ℕ}
     {s : ℂ} (hs : (1 / 2 : ℝ) ≤ s.re) :
-    ‖twistedMollifier χ X₀ s‖ ≤ 2 * Real.sqrt (X₀ : ℝ) := by
+    ‖χ.moebiusMollifier X₀ s‖ ≤ 2 * Real.sqrt (X₀ : ℝ) := by
+  rw [DirichletCharacter.moebiusMollifier_def, show Finset.Ioc 0 X₀ = Finset.Icc 1 X₀ by
+    ext m; simp only [Finset.mem_Ioc, Finset.mem_Icc]; omega]
   refine (norm_sum_le _ _).trans ?_
   have h1 : ∀ m ∈ Finset.Icc 1 X₀,
-      ‖(μ m : ℂ) * χ m * (m : ℂ) ^ (-s)‖ ≤
+      ‖χ m * (μ m : ℂ) / (m : ℂ) ^ s‖ ≤
         2 * (Real.sqrt (m : ℝ) - Real.sqrt ((m - 1 : ℕ) : ℝ)) := by
     intro m hm; rw [Finset.mem_Icc] at hm
     have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -79,8 +78,9 @@ private lemma norm_twistedMollifier_le_two_sqrt {q : ℕ} (χ : DirichletCharact
       have heq : (Real.sqrt (m : ℝ))⁻¹ = 2 * (1 / (2 * Real.sqrt (m : ℝ))) := by
         field_simp [hsq_pos.ne']
       linarith
-    calc ‖(μ m : ℂ) * χ m * (m : ℂ) ^ (-s)‖
-        = ‖(μ m : ℂ)‖ * ‖χ m‖ * ‖(m : ℂ) ^ (-s)‖ := by rw [norm_mul, norm_mul]
+    calc ‖χ m * (μ m : ℂ) / (m : ℂ) ^ s‖
+        = ‖χ m‖ * ‖(μ m : ℂ)‖ * ‖(m : ℂ) ^ (-s)‖ := by
+          rw [div_eq_mul_inv, ← Complex.cpow_neg, norm_mul, norm_mul]
       _ ≤ 1 * 1 * (m : ℝ) ^ (-1 / 2 : ℝ) := by gcongr; exact χ.norm_le_one m
       _ ≤ 2 * (Real.sqrt (m : ℝ) - Real.sqrt ((m - 1 : ℕ) : ℝ)) := by linarith
   have htel : ∀ N : ℕ, ∑ m ∈ Finset.Icc 1 N,
@@ -92,57 +92,6 @@ private lemma norm_twistedMollifier_le_two_sqrt {q : ℕ} (χ : DirichletCharact
         ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega,
         Finset.sum_insert (by simp), ih, Nat.add_sub_cancel]; ring
   exact (Finset.sum_le_sum h1).trans (htel X₀).le
-
-/-- On `Re s > 1`, `LSeries (fun n ↦ mollifierConv X₀ n * χ n) s = χ.LFunction s * M_{X₀}(s, χ)`. -/
-private lemma LSeries_mollifierConv_mul_char_eq {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
-    (X₀ : ℕ) {s : ℂ} (hs : 1 < s.re) :
-    LSeriesSummable (fun n ↦ mollifierConv X₀ n * χ n) s ∧
-      LSeries (fun n ↦ mollifierConv X₀ n * χ n) s = χ.LFunction s * twistedMollifier χ X₀ s := by
-  set f : ℕ → ℂ := fun n ↦ if n = 0 then 0 else χ n
-  set g : ℕ → ℂ := fun m ↦ if 1 ≤ m ∧ m ≤ X₀ then (μ m : ℂ) * χ m else 0
-  have hf_sum : LSeriesSummable f s := (χ.LSeriesSummable_of_one_lt_re hs).congr fun n ↦ by
-    rcases eq_or_ne n 0 with rfl | hn; · simp [LSeries.term]
-    · simp [LSeries.term, f, hn]
-  have hg_sum : LSeriesSummable g s := LSeriesSummable_zero.congr' s (by
-    filter_upwards [Filter.eventually_gt_atTop X₀] with m hm
-    simp [g, show ¬ (1 ≤ m ∧ m ≤ X₀) by omega])
-  have hconv_eq : LSeries.convolution f g = fun n ↦ mollifierConv X₀ n * χ n := by
-    ext n
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [LSeries.convolution]
-    · rw [LSeries.convolution_def]
-      dsimp only
-      rw [show mollifierConv X₀ n = ∑ d ∈ n.divisors.filter (· ≤ X₀), (μ d : ℂ) from
-          ite_eq_right (fun h0 ↦ (hn h0).elim)]
-      rw [Nat.sum_divisorsAntidiagonal' (f := fun d e ↦ f d * g e), Finset.sum_mul]
-      have hterm : ∀ d ∈ n.divisors, f (n / d) * g d =
-          if d ≤ X₀ then (μ d : ℂ) * χ n else 0 := by
-        intro d hd
-        obtain ⟨hdvd, _⟩ := Nat.mem_divisors.mp hd
-        have hd_pos : 1 ≤ d := Nat.pos_of_dvd_of_pos hdvd (Nat.pos_of_ne_zero hn)
-        have hnd_ne : n / d ≠ 0 :=
-          Nat.div_ne_zero_iff.mpr ⟨by omega, Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hdvd⟩
-        by_cases hle : d ≤ X₀
-        · simp only [f, g, hnd_ne, ↓reduceIte, hd_pos, hle, and_self]
-          calc χ (n / d) * ((μ d : ℂ) * χ d) = (μ d : ℂ) * (χ (n / d) * χ d) := by ring
-            _ = (μ d : ℂ) * χ ((n / d) * d : ℕ) := by rw [Nat.cast_mul, map_mul]
-            _ = (μ d : ℂ) * χ n := by rw [Nat.div_mul_cancel hdvd]
-        · simp [g, hle]
-      rw [Finset.sum_congr rfl hterm, ← Finset.sum_filter]
-  have hf_val : LSeries f s = χ.LFunction s := by
-    rw [DirichletCharacter.LFunction_eq_LSeries χ hs]
-    exact tsum_congr fun n ↦ by
-      rcases eq_or_ne n 0 with rfl | hn; · simp [LSeries.term]
-      · simp [LSeries.term, f, hn]
-  have hg_val : LSeries g s = twistedMollifier χ X₀ s := by
-    rw [LSeries, tsum_eq_sum (s := Finset.Icc 1 X₀) (fun m hm ↦ by
-      rw [Finset.mem_Icc] at hm; simp [LSeries.term, g, hm])]
-    refine Finset.sum_congr rfl fun m hm ↦ ?_
-    rw [Finset.mem_Icc] at hm
-    simp only [LSeries.term, g, hm, show m ≠ 0 by omega, and_self, ↓reduceIte, Complex.cpow_neg,
-      div_eq_mul_inv]
-  exact ⟨hconv_eq ▸ hf_sum.convolution hg_sum,
-    by rw [← hconv_eq, LSeries_convolution' hf_sum hg_sum, hf_val, hg_val]⟩
 
 /-- Uniform exponential decay of `Complex.Gamma w` on `-1 / 2 ≤ w.re ≤ 2`, `1 / 12 ≤ ‖w‖`. -/
 theorem exists_norm_Gamma_strip_exp_le :
@@ -216,7 +165,7 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
     {χ : DirichletCharacter ℂ q} (hχ : χ ≠ 1) {X₀ : ℕ} {Y : ℝ} (hY : 1 ≤ Y) {ρ : ℂ}
     (hLρ : χ.LFunction ρ = 0) (hρ_lo : (3 / 4 : ℝ) ≤ ρ.re) :
     let G : ℂ → ℂ := fun w ↦
-      (Y : ℂ) ^ w * Complex.Gamma w * χ.LFunction (w + ρ) * twistedMollifier χ X₀ (w + ρ)
+      (Y : ℂ) ^ w * Complex.Gamma w * χ.LFunction (w + ρ) * χ.moebiusMollifier X₀ (w + ρ)
     HasSum (fun n : ℕ ↦
         mollifierConv X₀ n * χ n * (n : ℂ) ^ (-ρ) * (Real.exp (-(n : ℝ) / Y) : ℂ))
       (((2 * π : ℝ) : ℂ)⁻¹ * ∫ v : ℝ, G (((1 / 2 - ρ.re : ℝ) : ℂ) + (v : ℂ) * I)) := by
@@ -228,35 +177,23 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
   set u₀ : ℝ := 1 / 2 - ρ.re
   have hu₀_lo : (-1 / 2 : ℝ) < u₀ := by dsimp [u₀]; linarith
   have hu₀_hi : u₀ ≤ -1 / 4 := by dsimp [u₀]; linarith
-  set f : ℕ → ℂ := fun n ↦ mollifierConv X₀ n * χ n * (n : ℂ) ^ (-ρ)
-  have hterm_eq : ∀ (w : ℂ) (n : ℕ),
-      LSeries.term f w n = LSeries.term (fun k ↦ mollifierConv X₀ k * χ k) (w + ρ) n := fun w n ↦ by
-    rcases eq_or_ne n 0 with rfl | hn; · simp [LSeries.term]
-    · have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-      simp only [LSeries.term, hn, ↓reduceIte, f, Complex.cpow_add _ _ hn0, Complex.cpow_neg]
-      field_simp [Complex.cpow_ne_zero_iff.mpr (Or.inl hn0)]
-  have hL_sum : LSeriesSummable f (2 : ℂ) :=
-    (LSeries_mollifierConv_mul_char_eq χ X₀ (s := (2 : ℂ) + ρ) (by simp; linarith)).1.congr
-      (fun n ↦ (hterm_eq 2 n).symm)
-  have hhasSum := TauCeti.LSeries.hasSum_mellinInv_Gamma_mul_LSeries (f := f)
-    (by simp [f]) (by norm_num : (0 : ℝ) < 2) hL_sum (inv_pos.mpr hY_pos)
+  have hmoll_eq : ∀ n : ℕ, mollifierConv X₀ n =
+      (ArithmeticFunction.truncatedMoebiusDivisorSum X₀ n : ℂ) := fun n ↦ by
+    rw [ArithmeticFunction.truncatedMoebiusDivisorSum_apply, Int.cast_sum]
+    by_cases hn : n = 0 <;> simp [mollifierConv, hn]
+  have hhasSum := χ.hasSum_mul_moebiusMollifier_exp X₀ ρ (σ := 2) (x := Y⁻¹)
+    (by norm_num) (by linarith) (inv_pos.mpr hY_pos)
   have hinv_cpow : ∀ z : ℂ, ((Y⁻¹ : ℝ) : ℂ) ^ (-z) = (Y : ℂ) ^ z := fun z ↦ by
     rw [ofReal_inv, inv_cpow_eq_ite]; split_ifs with h
     · exfalso; rw [Complex.arg_ofReal_of_nonneg hY_pos.le] at h; exact Real.pi_ne_zero h.symm
     · rw [Complex.cpow_neg, inv_inv]
-  have hmel_eq : mellinInv 2 (fun w ↦ Complex.Gamma w * LSeries f w) Y⁻¹ =
+  have hmel_eq : mellinInv 2
+        (fun w ↦ Complex.Gamma w * (χ.LFunction (w + ρ) * χ.moebiusMollifier X₀ (w + ρ))) Y⁻¹ =
       ((2 * π : ℝ) : ℂ)⁻¹ * ∫ v : ℝ, G ((2 : ℂ) + (v : ℂ) * I) := by
     rw [mellinInv, Complex.real_smul, one_div, ofReal_inv]; congr 1
     refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
-    have hLw : LSeries f ((2 : ℂ) + (v : ℂ) * I) =
-        χ.LFunction ((2 : ℂ) + (v : ℂ) * I + ρ) *
-          twistedMollifier χ X₀ ((2 : ℂ) + (v : ℂ) * I + ρ) := by
-      rw [show LSeries f ((2 : ℂ) + (v : ℂ) * I) =
-            LSeries (fun k ↦ mollifierConv X₀ k * χ k) ((2 : ℂ) + (v : ℂ) * I + ρ) from
-            tsum_congr (hterm_eq _),
-        (LSeries_mollifierConv_mul_char_eq χ X₀ (by simp; linarith)).2]
     simp only [smul_eq_mul, G]
-    rw [show ((2 : ℝ) : ℂ) = (2 : ℂ) by norm_num, hinv_cpow, hLw]; ring
+    rw [show ((2 : ℝ) : ℂ) = (2 : ℂ) by norm_num, hinv_cpow]; ring
   obtain ⟨CΓ, hCΓ, hΓ⟩ := exists_norm_Gamma_strip_exp_le
   set K_G : ℝ := CΓ * (2 * (q : ℝ) * (3 + |ρ.im|)) * (2 * Real.sqrt (X₀ : ℝ)) * 2
   have hG_pt_bd : ∀ w : ℂ, u₀ ≤ w.re → w.re ≤ 2 → (1 / 12 : ℝ) ≤ ‖w‖ →
@@ -274,9 +211,9 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
         _ ≤ (q : ℝ) * ((3 + |ρ.im|) * (1 + |w.im|)) / (1 / 2 : ℝ) :=
             div_le_div₀ (by positivity) (by gcongr) (by norm_num) hre
         _ = 2 * (q : ℝ) * (3 + |ρ.im|) * (1 + |w.im|) := by ring
-    have hMw := norm_twistedMollifier_le_two_sqrt χ (X₀ := X₀) hre
+    have hMw := norm_moebiusMollifier_le_two_sqrt χ (X₀ := X₀) hre
     dsimp only [G]; rw [norm_mul, norm_mul, norm_mul, Complex.norm_cpow_eq_rpow_re_of_pos hY_pos w]
-    calc Y ^ w.re * ‖Complex.Gamma w‖ * ‖χ.LFunction (w + ρ)‖ * ‖twistedMollifier χ X₀ (w + ρ)‖
+    calc Y ^ w.re * ‖Complex.Gamma w‖ * ‖χ.LFunction (w + ρ)‖ * ‖χ.moebiusMollifier X₀ (w + ρ)‖
         ≤ Y ^ w.re * (CΓ * Real.exp (-|w.im|)) *
             (2 * (q : ℝ) * (3 + |ρ.im|) * (1 + |w.im|)) * (2 * Real.sqrt (X₀ : ℝ)) := by gcongr
       _ = Y ^ w.re * (CΓ * (2 * (q : ℝ) * (3 + |ρ.im|)) * (2 * Real.sqrt (X₀ : ℝ))) *
@@ -285,9 +222,8 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
             (2 * Real.exp (-|w.im| / 2)) :=
           mul_le_mul_of_nonneg_left one_add_mul_exp_neg_le (by positivity)
       _ = Y ^ w.re * K_G * Real.exp (-(1 / 2 : ℝ) * |w.im|) := by dsimp [K_G]; ring_nf
-  have hM_diff : Differentiable ℂ (fun z : ℂ ↦ twistedMollifier χ X₀ (z + ρ)) :=
-    Differentiable.fun_sum fun m hm ↦ (Differentiable.const_cpow (differentiable_id.add_const ρ).neg
-      (Or.inl (Nat.cast_ne_zero.mpr (by rw [Finset.mem_Icc] at hm; omega)))).const_mul _
+  have hM_diff : Differentiable ℂ (fun z : ℂ ↦ χ.moebiusMollifier X₀ (z + ρ)) :=
+    (χ.differentiable_moebiusMollifier X₀).comp (differentiable_id.add_const ρ)
   have hL_diff : Differentiable ℂ (fun z : ℂ ↦ χ.LFunction (z + ρ)) :=
     (DirichletCharacter.differentiable_LFunction hχ).comp (differentiable_id.add_const ρ)
   have hpow_diff : Differentiable ℂ (fun z : ℂ ↦ (Y : ℂ) ^ z) :=
@@ -329,12 +265,12 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
         linarith [show (0 : ℝ) ≤ (m : ℝ) from Nat.cast_nonneg m])).comp
       (f := fun w : ℂ ↦ w + 1) (analyticAt_id.add analyticAt_const)
   have hnum_an0 : AnalyticAt ℂ (fun w : ℂ ↦ (Y : ℂ) ^ w * Complex.Gamma (w + 1) *
-      χ.LFunction (w + ρ) * twistedMollifier χ X₀ (w + ρ)) 0 :=
+      χ.LFunction (w + ρ) * χ.moebiusMollifier X₀ (w + ρ)) 0 :=
     (((hpow_diff.analyticAt 0).mul hGamma1_an0).mul (hL_diff.analyticAt 0)).mul
       (hM_diff.analyticAt 0)
   have hmero0 : MeromorphicAt G 0 := by
     have heq : G =ᶠ[𝓝[≠] 0] fun w ↦ (w - 0)⁻¹ * ((Y : ℂ) ^ w * Complex.Gamma (w + 1) *
-        χ.LFunction (w + ρ) * twistedMollifier χ X₀ (w + ρ)) := by
+        χ.LFunction (w + ρ) * χ.moebiusMollifier X₀ (w + ρ)) := by
       filter_upwards [self_mem_nhdsWithin] with w (hw : w ≠ 0)
       dsimp only [G]; rw [sub_zero, Complex.Gamma_add_one w hw]; field_simp [hw]
     exact ((analyticAt_id.sub analyticAt_const).meromorphicAt.inv.mul
@@ -342,7 +278,7 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
   have hres0 : TauCeti.Contour.residue G 0 = 0 := by
     refine TauCeti.Contour.residue_eq_of_tendsto_sub_mul hmero0 ?_
     have hlim : Tendsto (fun w : ℂ ↦ (Y : ℂ) ^ w * Complex.Gamma (w + 1) *
-        χ.LFunction (w + ρ) * twistedMollifier χ X₀ (w + ρ)) (𝓝[≠] 0) (𝓝 0) := by
+        χ.LFunction (w + ρ) * χ.moebiusMollifier X₀ (w + ρ)) (𝓝[≠] 0) (𝓝 0) := by
       simpa [hLρ] using hnum_an0.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
     exact hlim.congr' (by
       filter_upwards [self_mem_nhdsWithin] with w (hw : w ≠ 0)
@@ -377,8 +313,7 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
         Set.mem_Icc, Complex.zero_re, Complex.zero_im] at hs
       rcases hs with ⟨_, him | him⟩ | ⟨hre | hre, _⟩ <;> linarith
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff
-      (fun s hs _ ↦ (by simpa [S_sing] using hs : s = 0) ▸ hmero0)
-      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
       (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
       (by simp) (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
       (TauCeti.Contour.isNullHomologous_rectBoundary hRect_sub)
@@ -389,10 +324,10 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
       show (∫ y in (-R)..R, G (((2 : ℝ) : ℂ) + (y : ℂ) * I)) =
         ∫ v in (-R)..R, G ((2 : ℂ) + (v : ℂ) * I) by simp only [ofReal_ofNat]] at hrect_int
     rw [hrect_int, show ∑ s ∈ S_sing,
-      TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 s *
+      TauCeti.Contour.windingNumber (Complex.rectBoundary z_bl w_tr) 0 4 s •
         TauCeti.Contour.residue G s = 0 by simp [S_sing, hres0]] at hres_thm
     have hmul := congrArg (fun u ↦ (2 * (π : ℂ) * I)⁻¹ * u) hres_thm
-    rw [mul_zero, mul_zero] at hmul; rw [← hmul]
+    rw [smul_zero, mul_zero] at hmul; rw [← hmul]
     simp only [smul_eq_mul, ofReal_mul, ofReal_ofNat]
     field_simp [ofReal_ne_zero.mpr Real.pi_ne_zero, Complex.I_ne_zero]; ring_nf
   have hhor_zero : ∀ sgn : ℝ, |sgn| = 1 →
@@ -437,14 +372,15 @@ private lemma mellin_mollifier_dirichlet_contour_shift {q : ℕ} [NeZero q]
       filter_upwards [Filter.eventually_ge_atTop (1 : ℝ)] with R hR; exact (hrect_eq R hR).symm)
   have heq_lim := tendsto_nhds_unique ((hlim_right.sub hlim_left).sub hlim_hor) hlim_zero
   rw [sub_zero, sub_eq_zero] at heq_lim; rw [hmel_eq, heq_lim] at hhasSum
-  exact hhasSum.congr_fun fun n ↦ by dsimp only [f]; rw [neg_mul, ← div_eq_mul_inv, neg_div]
+  exact hhasSum.congr_fun fun n ↦ by
+    rw [hmoll_eq n, neg_mul, ← div_eq_mul_inv, neg_div]; ring
 
 /-- Tail bound for the exponentially smoothed mollifier sum beyond `Y ^ 2`. -/
 private lemma tsum_tail_mollifier_le {q : ℕ} (χ : DirichletCharacter ℂ q) {X₀ : ℕ} {Y : ℝ}
     (hY : 8 ≤ Y) {ρ : ℂ} (hρ : 0 ≤ ρ.re) :
     ‖∑' n : {n : ℕ // ⌊Y ^ 2⌋₊ < n},
-        mollifierConv X₀ n.1 * χ n.1 * (n.1 : ℂ) ^ (-ρ) *
-          (Real.exp (-(n.1 : ℝ) / Y) : ℂ)‖ ≤
+        mollifierConv X₀ n.val * χ n.val * (n.val : ℂ) ^ (-ρ) *
+          (Real.exp (-(n.val : ℝ) / Y) : ℂ)‖ ≤
       32 * Y ^ 2 * Real.exp (-Y / 2) := by
   have hY_pos : 0 < Y := by linarith
   have hstep : ∀ n : ℕ, ⌊Y ^ 2⌋₊ < n →
@@ -499,7 +435,7 @@ private lemma tsum_tail_mollifier_le {q : ℕ} (χ : DirichletCharacter ℂ q) {
           rw [← Real.exp_add, show (n : ℝ) / (4 * Y) + -(n : ℝ) / (4 * Y) = 0 by ring,
             Real.exp_zero, mul_one]
     have hrn : r ^ n = Real.exp (-(n : ℝ) / (4 * Y)) := by
-      dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring
+      dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring
     have hsplit : Real.exp (-(n : ℝ) / (2 * Y)) =
         Real.exp (-(n : ℝ) / (4 * Y)) * Real.exp (-(n : ℝ) / (4 * Y)) := by
       rw [← Real.exp_add]; congr 1; field_simp [hY_pos.ne']; ring
@@ -510,22 +446,25 @@ private lemma tsum_tail_mollifier_le {q : ℕ} (χ : DirichletCharacter ℂ q) {
   have hsum_geom : Summable (fun n : ℕ ↦ Real.exp (-Y / 2) * (4 * Y * r ^ n)) :=
     ((summable_geometric_of_lt_one hr_pos.le hr_lt1).mul_left (4 * Y)).mul_left _
   have hsum_sub : Summable (fun n : {n : ℕ // ⌊Y ^ 2⌋₊ < n} ↦
-      Real.exp (-Y / 2) * (4 * Y * r ^ n.1)) := hsum_geom.comp_injective Subtype.val_injective
+      Real.exp (-Y / 2) * (4 * Y * r ^ n.val)) := hsum_geom.comp_injective Subtype.val_injective
   have hdom : ∀ n : {n : ℕ // ⌊Y ^ 2⌋₊ < n},
-      ‖mollifierConv X₀ n.1 * χ n.1 * (n.1 : ℂ) ^ (-ρ) *
-        (Real.exp (-(n.1 : ℝ) / Y) : ℂ)‖ ≤ Real.exp (-Y / 2) * (4 * Y * r ^ n.1) := fun n ↦
-    (hstep n.1 n.2).trans (mul_le_mul_of_nonneg_left (hterm_geom n.1) (Real.exp_pos _).le)
+      ‖mollifierConv X₀ n.val * χ n.val * (n.val : ℂ) ^ (-ρ) *
+        (Real.exp (-(n.val : ℝ) / Y) : ℂ)‖ ≤ Real.exp (-Y / 2) * (4 * Y * r ^ n.val) := fun n ↦
+    (hstep n.val n.property).trans (mul_le_mul_of_nonneg_left (hterm_geom n.val)
+        (Real.exp_pos _).le)
   have hsum_norm : Summable (fun n : {n : ℕ // ⌊Y ^ 2⌋₊ < n} ↦
-      ‖mollifierConv X₀ n.1 * χ n.1 * (n.1 : ℂ) ^ (-ρ) * (Real.exp (-(n.1 : ℝ) / Y) : ℂ)‖) :=
+      ‖mollifierConv X₀ n.val * χ n.val * (n.val : ℂ) ^ (-ρ) * (Real.exp
+          (-(n.val : ℝ) / Y) : ℂ)‖) :=
     hsum_sub.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hdom
   have hinv_le : (1 - r)⁻¹ ≤ 8 * Y := by
     simpa [one_div] using inv_anti₀ (by positivity : (0 : ℝ) < 1 / (8 * Y)) h1_sub_r
   calc ‖∑' n : {n : ℕ // ⌊Y ^ 2⌋₊ < n},
-          mollifierConv X₀ n.1 * χ n.1 * (n.1 : ℂ) ^ (-ρ) * (Real.exp (-(n.1 : ℝ) / Y) : ℂ)‖
+          mollifierConv X₀ n.val * χ n.val * (n.val : ℂ) ^ (-ρ) * (Real.exp (-(n.val : ℝ) / Y) : ℂ)‖
       ≤ ∑' n : {n : ℕ // ⌊Y ^ 2⌋₊ < n},
-          ‖mollifierConv X₀ n.1 * χ n.1 * (n.1 : ℂ) ^ (-ρ) * (Real.exp (-(n.1 : ℝ) / Y) : ℂ)‖ :=
+          ‖mollifierConv X₀ n.val * χ n.val * (n.val : ℂ) ^ (-ρ) * (Real.exp
+              (-(n.val : ℝ) / Y) : ℂ)‖ :=
         norm_tsum_le_tsum_norm hsum_norm
-    _ ≤ ∑' n : {n : ℕ // ⌊Y ^ 2⌋₊ < n}, Real.exp (-Y / 2) * (4 * Y * r ^ n.1) :=
+    _ ≤ ∑' n : {n : ℕ // ⌊Y ^ 2⌋₊ < n}, Real.exp (-Y / 2) * (4 * Y * r ^ n.val) :=
         hsum_norm.tsum_le_tsum hdom hsum_sub
     _ ≤ ∑' n : ℕ, Real.exp (-Y / 2) * (4 * Y * r ^ n) :=
         hsum_sub.tsum_le_tsum_of_inj Subtype.val Subtype.val_injective
@@ -589,12 +528,12 @@ theorem exists_typeI_mollifier_detector :
     have h1 := Real.add_one_le_exp (-(1 / Y))
     have h2 : (1 : ℝ) / Y ≤ 1 / 8 := by rw [div_le_div_iff₀ hY_pos (by norm_num)]; linarith
     linarith
-  have htail_compl : ‖∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.1‖ ≤ 1 / 4 := by
+  have htail_compl : ‖∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.val‖ ≤ 1 / 4 := by
     let heqv : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)} ≃ {n : ℕ // ⌊Y ^ 2⌋₊ < n} :=
       Equiv.subtypeEquivRight fun n ↦ by simp only [Finset.mem_range]; omega
-    have htsum_eq : (∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.1) =
-        ∑' n : {n : ℕ // ⌊Y ^ 2⌋₊ < n}, F n.1 := by
-      rw [← heqv.tsum_eq fun n ↦ F n.1]; exact tsum_congr fun _ ↦ rfl
+    have htsum_eq : (∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.val) =
+        ∑' n : {n : ℕ // ⌊Y ^ 2⌋₊ < n}, F n.val := by
+      rw [← heqv.tsum_eq fun n ↦ F n.val]; exact tsum_congr fun _ ↦ rfl
     rw [htsum_eq]
     have hexp : 32 * Y ^ 2 * Real.exp (-Y / 2) ≤ 1 / 4 := by
       have h3 := Real.pow_div_factorial_le_exp (Y / 2) (by positivity) 3
@@ -606,7 +545,7 @@ theorem exists_typeI_mollifier_detector :
       ∫ t : ℝ, (Y : ℂ) ^ (((1 / 2 - ρ.re : ℝ) : ℂ) + (t : ℂ) * I) *
         Complex.Gamma (((1 / 2 - ρ.re : ℝ) : ℂ) + (t : ℂ) * I) *
         χ.LFunction ((((1 / 2 - ρ.re : ℝ) : ℂ) + (t : ℂ) * I) + ρ) *
-        twistedMollifier χ X₀ ((((1 / 2 - ρ.re : ℝ) : ℂ) + (t : ℂ) * I) + ρ)
+        χ.moebiusMollifier X₀ ((((1 / 2 - ρ.re : ℝ) : ℂ) + (t : ℂ) * I) + ρ)
   have hint : ‖I_shift‖ ≤ 1 / 4 := by
     set u : ℝ := 1 / 2 - ρ.re
     have hρ_le1 : ρ.re ≤ 1 := by
@@ -617,7 +556,7 @@ theorem exists_typeI_mollifier_detector :
     set g : ℝ → ℂ := fun t ↦
       (Y : ℂ) ^ ((u : ℂ) + (t : ℂ) * I) * Complex.Gamma ((u : ℂ) + (t : ℂ) * I) *
         χ.LFunction (((u : ℂ) + (t : ℂ) * I) + ρ) *
-        twistedMollifier χ X₀ (((u : ℂ) + (t : ℂ) * I) + ρ)
+        χ.moebiusMollifier X₀ (((u : ℂ) + (t : ℂ) * I) + ρ)
     have hdom : ∀ t : ℝ, ‖g t‖ ≤
         Y ^ (-1 / 4 : ℝ) * (8 * CΓ * (Q : ℝ) * Real.sqrt (X₀ : ℝ) * (H + 2)) *
           Real.exp (-(1 / 2 : ℝ) * |t|) := fun t ↦ by
@@ -645,9 +584,9 @@ theorem exists_typeI_mollifier_detector :
           _ = 2 * (q : ℝ) * ‖w + ρ‖ := by rw [hs_re]; ring
           _ ≤ 2 * (Q : ℝ) * ((H + 2) * (1 + |t|)) := by gcongr
           _ = 2 * (Q : ℝ) * (H + 2) * (1 + |t|) := by ring
-      have hMw := norm_twistedMollifier_le_two_sqrt χ (X₀ := X₀) (by rw [hs_re])
+      have hMw := norm_moebiusMollifier_le_two_sqrt χ (X₀ := X₀) (by rw [hs_re])
       calc ‖g t‖ = ‖(Y : ℂ) ^ w‖ * ‖Complex.Gamma w‖ * ‖χ.LFunction (w + ρ)‖ *
-              ‖twistedMollifier χ X₀ (w + ρ)‖ := by simp [g, w]
+              ‖χ.moebiusMollifier X₀ (w + ρ)‖ := by simp [g, w]
         _ ≤ Y ^ (-1 / 4 : ℝ) * (CΓ * Real.exp (-|t|)) *
               (2 * (Q : ℝ) * (H + 2) * (1 + |t|)) * (2 * Real.sqrt (X₀ : ℝ)) := by gcongr
         _ = Y ^ (-1 / 4 : ℝ) * (4 * CΓ * (Q : ℝ) * Real.sqrt (X₀ : ℝ) * (H + 2)) *
@@ -707,10 +646,10 @@ theorem exists_typeI_mollifier_detector :
           exact mul_le_mul_of_nonneg_right hmul (by positivity)
       _ ≤ ((1 / 4) * P) * P⁻¹ := mul_le_mul_of_nonneg_left (inv_anti₀ hpos hY_cond) (by positivity)
       _ = 1 / 4 := by rw [mul_assoc, mul_inv_cancel₀ hpos.ne', mul_one]
-  have hF1_eq : F 1 = I_shift - (∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.1) -
+  have hF1_eq : F 1 = I_shift - (∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.val) -
       (∑ n ∈ Finset.Ioc X₀ ⌊Y ^ 2⌋₊, F n) := by
     rw [hfin_eq] at hsplit; exact eq_sub_of_add_eq (eq_sub_of_add_eq hsplit)
-  have htri : ‖F 1‖ ≤ ‖I_shift‖ + ‖∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.1‖ +
+  have htri : ‖F 1‖ ≤ ‖I_shift‖ + ‖∑' n : {x : ℕ // x ∉ Finset.range (⌊Y ^ 2⌋₊ + 1)}, F n.val‖ +
       ‖∑ n ∈ Finset.Ioc X₀ ⌊Y ^ 2⌋₊, F n‖ := by
     rw [hF1_eq]
     calc ‖_ - _ - _‖ ≤ ‖_ - _‖ + ‖_‖ := norm_sub_le _ _

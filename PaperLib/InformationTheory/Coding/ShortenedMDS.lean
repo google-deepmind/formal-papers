@@ -49,6 +49,8 @@ Maximum Distance Separable (`IsMDS`) linear codes over finite fields:
   University Press, ISBN 9780521782807.
 * R. M. Roth, *Introduction to Coding Theory* (2006), Cambridge University Press,
   doi:10.1017/cbo9780511808968, ISBN 0-521-84504-1.
+* Xu Pan, Hao Chen, Hongwei Liu, Shengwei Liu, *Optimal Few-GHW Linear Codes and Their Subcode
+  Support Weight Distributions*, arXiv:2408.10005 (2024) (source licensed under CC0 1.0).
 
 ## Tags
 
@@ -97,14 +99,14 @@ theorem finrank_shorten_of_isMDS {F ι : Type*} [Field F] [DecidableEq F] [Finty
   have hpunc_I : puncture C I = ⊤ := hI_info.puncture_eq_top
   have hpunc_Tc : puncture C Tᶜ = ⊤ := by
     refine eq_top_iff.mpr fun y _ ↦ ?_
-    let z : I → F := fun i ↦ if hi : i.1 ∈ Tᶜ then y ⟨i.1, hi⟩ else 0
+    let z : I → F := fun i ↦ if hi : i.val ∈ Tᶜ then y ⟨i.val, hi⟩ else 0
     have hz : z ∈ puncture C I := hpunc_I ▸ Submodule.mem_top
     obtain ⟨x, hxC, hxz⟩ := mem_puncture.mp hz
     refine mem_puncture.mpr ⟨x, hxC, fun j ↦ ?_⟩
-    have hjI : j.1 ∈ I := Finset.mem_coe.mpr (hTc_sub (Set.mem_toFinset.mpr j.2))
-    have h1 := hxz ⟨j.1, hjI⟩
+    have hjI : j.val ∈ I := Finset.mem_coe.mpr (hTc_sub (Set.mem_toFinset.mpr j.property))
+    have h1 := hxz ⟨j.val, hjI⟩
     dsimp only [z] at h1
-    rw [dite_eq_left j.2] at h1
+    rw [dite_eq_left j.property] at h1
     exact h1
   -- Step 3: Conclude via shortening-puncturing rank-nullity duality.
   have hrn := finrank_shorten_add_finrank_puncture_compl C T
@@ -149,24 +151,24 @@ private lemma natCard_shorten_eq_card_filter_add_one {F ι : Type*} [Field F] [F
     exact ⟨fun h i hi ↦ by_contra fun hci ↦ hi (h hci),
       fun h i hci ↦ by_contra fun hi ↦ hci (h i hi)⟩
   let e : ↥(shorten C (T : Set ι)) ≃ ↥P :=
-    { toFun := fun y ↦ ⟨fun i ↦ if hi : i ∈ T then y.1 ⟨i, hi⟩ else 0, by
-        obtain ⟨x, hxC, hx0, hxy⟩ := mem_shorten.mp y.2
-        have heq : (fun i ↦ if hi : i ∈ T then y.1 ⟨i, hi⟩ else 0) = x := by
+    { toFun := fun y ↦ ⟨fun i ↦ if hi : i ∈ T then y.val ⟨i, hi⟩ else 0, by
+        obtain ⟨x, hxC, hx0, hxy⟩ := mem_shorten.mp y.property
+        have heq : (fun i ↦ if hi : i ∈ T then y.val ⟨i, hi⟩ else 0) = x := by
           funext i
           by_cases hi : i ∈ T
           · exact (dite_eq_left hi).trans (hxy ⟨i, hi⟩).symm
           · exact (dite_eq_right hi).trans (hx0 i hi).symm
         rw [Finset.mem_filter]
         refine ⟨Finset.mem_univ _, heq ▸ hxC, (hsub_iff _).mpr fun i hi ↦ dite_eq_right hi⟩⟩
-      invFun := fun x ↦ ⟨fun j ↦ x.1 j.1, by
-        have hx := (Finset.mem_filter.mp (Finset.mem_coe.mp x.2)).2
-        exact mem_shorten.mpr ⟨x.1, hx.1, (hsub_iff x.1).mp hx.2, fun _ ↦ rfl⟩⟩
-      left_inv := fun y ↦ Subtype.ext (funext fun j ↦ dite_eq_left j.2)
+      invFun := fun x ↦ ⟨fun j ↦ x.val j.val, by
+        have hx := (Finset.mem_filter.mp (Finset.mem_coe.mp x.property)).2
+        exact mem_shorten.mpr ⟨x.val, hx.1, (hsub_iff x.val).mp hx.2, fun _ ↦ rfl⟩⟩
+      left_inv := fun y ↦ Subtype.ext (funext fun j ↦ dite_eq_left j.property)
       right_inv := fun x ↦ Subtype.ext (funext fun i ↦ by
-        have hx := (Finset.mem_filter.mp (Finset.mem_coe.mp x.2)).2
+        have hx := (Finset.mem_filter.mp (Finset.mem_coe.mp x.property)).2
         by_cases hi : i ∈ T
         · exact dite_eq_left hi
-        · exact (dite_eq_right hi).trans ((hsub_iff x.1).mp hx.2 i hi).symm) }
+        · exact (dite_eq_right hi).trans ((hsub_iff x.val).mp hx.2 i hi).symm) }
   have hP_eq : P = insert 0 (C_nz.filter fun c ↦ supportFinset c ⊆ T) := by
     ext c
     simp only [P, C_nz, Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and]
@@ -206,8 +208,8 @@ theorem exists_hammingNorm_eq_card_of_isMDS {F ι : Type*} [Field F] [Fintype F]
   have h0_not : (0 : ι → F) ∉ C_nz := by simp [C_nz]
   let eC : ↥C ≃ ↥C_fin :=
     { toFun := fun x ↦
-        ⟨x.1, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)⟩
-      invFun := fun x ↦ ⟨x.1, (Finset.mem_filter.mp (Finset.mem_coe.mp x.2)).2⟩
+        ⟨x.val, Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)⟩
+      invFun := fun x ↦ ⟨x.val, (Finset.mem_filter.mp (Finset.mem_coe.mp x.property)).2⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hC_card : C_fin.card = Fintype.card F ^ Module.finrank F C := by

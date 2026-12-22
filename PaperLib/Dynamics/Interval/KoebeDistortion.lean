@@ -31,6 +31,12 @@ sharpness witnesses.
 - `Dynamics.koebeDistortion_moebius_witness`,
   `Dynamics.exists_crossRatio_gt_absCrossRatio_of_posSchwarzian`: concrete Möbius equality and
   positive-Schwarzian cubic sharpness witnesses.
+
+## References
+
+* Jakub Bielawski, Thiparat Chotibut, Fryderyk Falniowski, Michał Misiurewicz, Georgios
+  Piliouras, *Interval maps mimicking circle rotations*, arXiv:2411.01495 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -291,7 +297,7 @@ private lemma normalized_crossRatio_ge {Φ : ℝ → ℝ} {u₃ : ℝ} (hu₃ : 
     have hΨt : 1 + m * (t - c₂) ≤ Ψ t := hΨ_lin t ht_mem
     have hΨ_sq : Ψ t ^ 2 = (deriv Φ t)⁻¹ := by
       dsimp only [Ψ]
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       have hexp : ((2 : ℕ) : ℝ) * (-1 / 2 * Real.log (deriv Φ t)) = -Real.log (deriv Φ t) := by
         push_cast; ring
       rw [hexp, Real.exp_neg, Real.exp_log (hpos t (hc₂_mem.trans ht_mem))]

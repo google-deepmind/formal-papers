@@ -37,6 +37,11 @@ polytopes, active monomial sets, tropical hypersurfaces, and polyhedral cells ov
   `TropicalPolynomial.IsHypersurfacePoint`, `TropicalPolynomial.hypersurface`,
   `TropicalPolynomial.closedCell`, `TropicalPolynomial.openStratum`,
   `TropicalPolynomial.intersectionCell`
+
+## References
+
+* Shelby Cox, Mark Curiel, *The tropical polytope is the set of all weighted tropical
+  Fermat-Weber points*, arXiv:2310.07732 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

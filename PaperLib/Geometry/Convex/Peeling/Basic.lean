@@ -15,6 +15,7 @@ import Mathlib.Analysis.Convex.Join
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.List.Permutation
 import Mathlib.Tactic.Positivity
+import TauCeti.Analysis.Convex.Extreme
 
 /-!
 # Convex-Hull Peeling Sequences, Minimum Peeling Numbers, and Partition Bounds
@@ -77,8 +78,7 @@ Dumitrescu–Tóth partition upper bound:
   `PaperLib.EuclideanSpace.minPeelingNumber_eq_factorial_of_le`,
   `PaperLib.EuclideanSpace.minPeelingNumber_zero_dim_of_two_le`
 * `PaperLib.Convex.peelingNumber_partition_le_multinomial`,
-  `PaperLib.Convex.peelingNumber_partition_le_pow`,
-  `PaperLib.Convex.peelingNumber_partition_fin_le`
+`PaperLib.Convex.peelingNumber_partition_le_pow`, `PaperLib.Convex.peelingNumber_partition_fin_le`
 * `PaperLib.EuclideanSpace.nonConvexWitness4`, `PaperLib.EuclideanSpace.card_nonConvexWitness4`,
   `PaperLib.EuclideanSpace.isInGeneralPositionSet_nonConvexWitness4`,
   `PaperLib.EuclideanSpace.not_mem_extremePoints_nonConvexWitness4`,
@@ -86,6 +86,11 @@ Dumitrescu–Tóth partition upper bound:
   `PaperLib.EuclideanSpace.peelingNumber_nonConvexWitness4`,
   `PaperLib.EuclideanSpace.peelingNumber_nonConvexWitness4_lt_factorial`,
   `PaperLib.EuclideanSpace.minPeelingNumber_two_four_le`
+
+## References
+
+* André Hisatsuga, Griffin Johnston, Rafael Miyazaki, *A base-$8$ upper bound for planar peeling
+  sequences*, arXiv:2609.13122 (2026) (CC BY 4.0).
 -/
 
 namespace PaperLib
@@ -187,16 +192,9 @@ theorem mem_extremePoints_convexHull_finset_iff [DecidableEq E] {P : Finset E} {
 then `x` is an extreme point of `convexHull ℝ (P : Set E)`. -/
 theorem mem_extremePoints_convexHull_of_lt {P : Finset E} {x : E} (ℓ : E →ₗ[ℝ] ℝ)
     (hx : x ∈ P) (hℓ : ∀ y ∈ P, y ≠ x → ℓ y < ℓ x) :
-    x ∈ (convexHull ℝ (P : Set E)).extremePoints ℝ := by
-  classical
-  rw [mem_extremePoints_convexHull_finset_iff]
-  refine ⟨hx, fun hmem ↦ ?_⟩
-  have hsub : ((P.erase x : Finset E) : Set E) ⊆ {z : E | ℓ z < ℓ x} := by
-    intro y hy
-    rcases Finset.mem_erase.mp (Finset.mem_coe.mp hy) with ⟨hyx, hyP⟩
-    exact hℓ y hyP hyx
-  have hconv : Convex ℝ {z : E | ℓ z < ℓ x} := (convex_Iio (ℓ x)).linear_preimage ℓ
-  exact lt_irrefl (ℓ x) (convexHull_min hsub hconv hmem)
+    x ∈ (convexHull ℝ (P : Set E)).extremePoints ℝ :=
+  TauCeti.mem_extremePoints_convexHull_of_strict_max (Finset.mem_coe.mpr hx) ℓ
+    fun y hy hne ↦ hℓ y (Finset.mem_coe.mp hy) hne
 
 /-- Taking extreme points of the convex hull of a finite set commutes with mapping by any affine
 equivalence `T : E ≃ᵃ[ℝ] F`. -/
@@ -274,9 +272,8 @@ theorem isPeelingSeq_nil_iff {P : Finset E} :
   · rintro rfl
     exact .nil
 
-/-- Cons characterization of `PaperLib.Convex.IsPeelingSeq`: `x :: xs` is a peeling sequence of
-`P` if and
-only if `x` is an extreme point of `convexHull ℝ (P : Set E)` and `xs` is a peeling sequence of
+/-- Cons characterization of `PaperLib.Convex.IsPeelingSeq`: `x :: xs` is a peeling sequence of `P`
+iff `x` is an extreme point of `convexHull ℝ (P : Set E)` and `xs` is a peeling sequence of
 `P.erase x`. -/
 @[simp, grind =]
 theorem isPeelingSeq_cons_iff [DecidableEq E] {P : Finset E} {x : E} {xs : List E} :
@@ -477,7 +474,7 @@ theorem peelingNumber_pair [DecidableEq E] {x y : E} (hxy : x ≠ y) :
     ext L
     rw [mem_peelingSeqs_iff]
     cases L with
-    | nil => simp [Finset.insert_ne_empty]
+    | nil => simp
     | cons a as =>
       rw [isPeelingSeq_cons_iff]
       simp only [Finset.mem_insert, Finset.mem_singleton, List.cons.injEq]
@@ -604,7 +601,7 @@ theorem peelingNumber_eq_factorial_of_affineIndependent {P : Finset E}
         rwa [extremePoints_convexHull_affineIndependent hP]
       refine ⟨hx_ext, ih ?_ ?_⟩
       · let emb : (P.erase x : Finset E) ↪ P :=
-          ⟨fun y ↦ ⟨y.1, Finset.erase_subset x P y.2⟩,
+          ⟨fun y ↦ ⟨y.val, Finset.erase_subset x P y.property⟩,
             fun y₁ y₂ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
         exact hP.comp_embedding emb
       · have hperm : List.Perm (x :: (P.erase x).toList) P.toList := by
@@ -639,18 +636,18 @@ theorem peelingNumber_three_of_affineIndependent [DecidableEq E] {a b c : E}
     dsimp [P]
     rw [Finset.card_insert_of_notMem (by simp [hab, hac]),
       Finset.card_insert_of_notMem (by simp [hbc]), Finset.card_singleton]
-  let f : P → Fin 3 := fun x ↦ if x.1 = a then 0 else if x.1 = b then 1 else 2
-  have hf_val : ∀ x : P, ![a, b, c] (f x) = x.1 := by
+  let f : P → Fin 3 := fun x ↦ if x.val = a then 0 else if x.val = b then 1 else 2
+  have hf_val : ∀ x : P, ![a, b, c] (f x) = x.val := by
     intro x
-    rcases Finset.mem_insert.mp x.2 with hxa | hbc_mem
+    rcases Finset.mem_insert.mp x.property with hxa | hbc_mem
     · simp [f, hxa]
     · rcases Finset.mem_insert.mp hbc_mem with hxb | hxc
-      · have hxa : x.1 ≠ a := hxb ▸ hab.symm
+      · have hxa : x.val ≠ a := hxb ▸ hab.symm
         simp only [f, ite_eq_right hxa, ite_eq_left hxb]
         exact hxb.symm
-      · have hxc' : x.1 = c := Finset.mem_singleton.mp hxc
-        have hxa : x.1 ≠ a := hxc' ▸ hac.symm
-        have hxb : x.1 ≠ b := hxc' ▸ hbc.symm
+      · have hxc' : x.val = c := Finset.mem_singleton.mp hxc
+        have hxa : x.val ≠ a := hxc' ▸ hac.symm
+        have hxb : x.val ≠ b := hxc' ▸ hbc.symm
         simp only [f, ite_eq_right hxa, ite_eq_right hxb]
         exact hxc'.symm
   let emb : P ↪ Fin 3 := ⟨f, fun x y hxy ↦ Subtype.ext (by rw [← hf_val x, ← hf_val y, hxy])⟩
@@ -759,7 +756,8 @@ theorem minPeelingNumber_zero_right (d : ℕ) :
     minPeelingNumber d 0 = 1 := by
   have hgp0 : IsInGeneralPositionSet (∅ : Finset (EuclideanSpace ℝ (Fin d))) :=
     isInGeneralPositionSet_iff.mpr fun s hs _ ↦ by
-      have hsub : Subsingleton s := ⟨fun a b ↦ False.elim (Finset.notMem_empty a.1 (hs a.2))⟩
+      have hsub : Subsingleton s :=
+          ⟨fun a b ↦ False.elim (Finset.notMem_empty a.val (hs a.property))⟩
       exact affineIndependent_of_subsingleton ℝ _
   apply le_antisymm
   · exact Nat.sInf_le ⟨∅, Finset.card_empty, hgp0, Convex.peelingNumber_empty⟩
@@ -824,7 +822,7 @@ namespace Convex
 section DumitrescuTothPartition
 
 private lemma count_fin_eq_filter_length {α : Type*} (L : List α) (p : α → Bool) :
-    (Finset.univ.filter fun k : Fin L.length ↦ p L[k.1]).card = (L.filter p).length := by
+    (Finset.univ.filter fun k : Fin L.length ↦ p L[k.val]).card = (L.filter p).length := by
   induction L with
   | nil => simp
   | cons a t ih =>
@@ -848,7 +846,7 @@ private lemma card_fiber_partition_eq_multinomial {ι : Type*} [Fintype ι] [Dec
       ext g; simp only [Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
       refine ⟨fun k ↦ ?_, fun _ hi ↦ False.elim (Finset.notMem_empty _ hi)⟩
       exfalso
-      have hk := k.2
+      have hk := k.isLt
       simp at hk
     rw [hfilt, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Finset.sum_empty, pow_zero,
       Nat.multinomial_empty]
@@ -893,8 +891,8 @@ private lemma card_fiber_partition_eq_multinomial {ι : Type*} [Fintype ι] [Dec
                 intro ⟨_, hka⟩; exact hia (hk.2.symm.trans hka)
               let iso := Aᶜ.orderIsoOfFin hAc
               refine ⟨iso.symm ⟨k, hkAc⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-              · change g (iso (iso.symm ⟨k, hkAc⟩)).1 = i; simpa using hk.2
-              · change (iso (iso.symm ⟨k, hkAc⟩)).1 = k; simp
+              · change g (iso (iso.symm ⟨k, hkAc⟩)).val = i; simpa using hk.2
+              · change (iso (iso.symm ⟨k, hkAc⟩)).val = k; simp
           rw [hcard_i, hgf i (Finset.mem_cons_of_mem hi)]
       · intro g₁ hg₁ g₂ hg₂ h
         have h1 : (Finset.univ.filter fun k : Fin N ↦ g₁ k = a) =
@@ -917,7 +915,7 @@ private lemma card_fiber_partition_eq_multinomial {ι : Type*} [Fintype ι] [Dec
           let iso₁ := (Finset.univ.filter fun k : Fin N ↦ g₁ k = a)ᶜ.orderIsoOfFin hAc₁
           let j : Fin M := iso₁.symm ⟨k, hkmem₁⟩
           have hj₁ : (Finset.univ.filter fun k : Fin N ↦ g₁ k = a)ᶜ.orderEmbOfFin hAc₁ j = k := by
-            change (iso₁ (iso₁.symm ⟨k, hkmem₁⟩)).1 = k; simp
+            change (iso₁ (iso₁.symm ⟨k, hkmem₁⟩)).val = k; simp
           have hj₂ : (Finset.univ.filter fun k : Fin N ↦ g₂ k = a)ᶜ.orderEmbOfFin hAc₂ j = k := by
             have hfun : (Finset.univ.filter fun k : Fin N ↦ g₂ k = a)ᶜ.orderEmbOfFin hAc₂ =
                 (Finset.univ.filter fun k : Fin N ↦ g₁ k = a)ᶜ.orderEmbOfFin hAc₁ := by
@@ -949,9 +947,9 @@ private lemma card_fiber_partition_eq_multinomial {ι : Type*} [Fintype ι] [Dec
             · have hia : i ≠ a := ne_of_mem_of_not_mem his ha
               have hcard_i : (Finset.univ.filter fun k : Fin N ↦ g k = i).card =
                   (Finset.univ.filter fun j : Fin M ↦ g' j = i).card := by
-                refine (Finset.card_bij (fun j _ ↦ (iso j).1) ?_ ?_ ?_).symm
+                refine (Finset.card_bij (fun j _ ↦ (iso j).val) ?_ ?_ ?_).symm
                 · intro j hj; rw [Finset.mem_filter] at hj ⊢
-                  have hnotin : (iso j).1 ∉ A := Finset.mem_compl.mp (iso j).2
+                  have hnotin : (iso j).val ∉ A := Finset.mem_compl.mp (iso j).property
                   exact ⟨Finset.mem_univ _, by simpa [g, hnotin] using hj.2⟩
                 · intro j₁ _ j₂ _ h; exact iso.toEquiv.injective (Subtype.ext h)
                 · intro k hk
@@ -1063,7 +1061,7 @@ theorem peelingNumber_partition_le_multinomial {E ι : Type*} [AddCommGroup E] [
       refine Finset.card_le_card_of_injOn
         (fun L ↦
           (fun k : Fin (∑ i : ι, (B i).card) ↦
-            if hk : k.1 < L.length then part L[k.1] else i₀,
+            if hk : k.val < L.length then part L[k.val] else i₀,
           fun i _ ↦ L.filter (· ∈ B i))) ?_ ?_
       · intro L hL
         rw [Finset.mem_coe, mem_peelingSeqs_iff] at hL
@@ -1080,18 +1078,18 @@ theorem peelingNumber_partition_le_multinomial {E ι : Type*} [AddCommGroup E] [
             have hxP : x ∈ P := hL.mem_iff.mp hx
             exact decide_eq_decide.mpr ⟨hmem_of_part hxP, hpart_of_mem⟩
           have hcard_fin : (Finset.univ.filter fun k : Fin (∑ i : ι, (B i).card) ↦
-              (if hk : k.1 < L.length then part L[k.1] else i₀) = i).card =
-              (Finset.univ.filter fun k : Fin L.length ↦ part L[k.1] = i).card := by
+              (if hk : k.val < L.length then part L[k.val] else i₀) = i).card =
+              (Finset.univ.filter fun k : Fin L.length ↦ part L[k.val] = i).card := by
             refine Finset.card_bij (fun k _ ↦ Fin.cast hlen.symm k) ?_ ?_ ?_
             · intro k hk
               rw [Finset.mem_filter] at hk ⊢
-              have hklt : k.1 < L.length := by omega
+              have hklt : k.val < L.length := by omega
               exact ⟨Finset.mem_univ _, by simpa [hklt] using hk.2⟩
             · intro k₁ _ k₂ _ h; exact Fin.cast_injective hlen.symm h
             · intro k hk
               rw [Finset.mem_filter] at hk
               refine ⟨Fin.cast hlen k, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by simp⟩
-              have hklt : (Fin.cast hlen k).1 < L.length := k.2
+              have hklt : (Fin.cast hlen k).val < L.length := k.isLt
               simpa [hklt] using hk.2
           rw [hcard_fin]
           simpa [hlen_Bi, hfilt_eq] using
@@ -1233,8 +1231,7 @@ theorem card_nonConvexWitness4 : nonConvexWitness4.card = 4 := by
     Finset.card_insert_of_notMem (by simp [h23]), Finset.card_singleton]
 
 /-- No three points of `PaperLib.EuclideanSpace.nonConvexWitness4` are collinear, so it is in
-general
-position in `EuclideanSpace ℝ (Fin 2)`. -/
+general position in `EuclideanSpace ℝ (Fin 2)`. -/
 theorem isInGeneralPositionSet_nonConvexWitness4 :
     IsInGeneralPositionSet nonConvexWitness4 := by
   classical
@@ -1257,13 +1254,13 @@ theorem isInGeneralPositionSet_nonConvexWitness4 :
     simpa [nonConvexWitness4_def, U, p₀, p₁, p₂, p₃] using hs hx
   let w' : EuclideanSpace ℝ (Fin 2) → ℝ := fun x ↦ if h : x ∈ s then w ⟨x, h⟩ else 0
   have hsum_eval (g : EuclideanSpace ℝ (Fin 2) → ℝ) :
-      ∑ x : s, w x * g x.1 =
+      ∑ x : s, w x * g x.val =
         w' p₀ * g p₀ + w' p₁ * g p₁ + w' p₂ * g p₂ + w' p₃ * g p₃ := by
-    have hU : ∑ x ∈ U, w' x * g x = ∑ x : s, w x * g x.1 := by
+    have hU : ∑ x ∈ U, w' x * g x = ∑ x : s, w x * g x.val := by
       have hsub : ∑ x ∈ U, w' x * g x = ∑ x ∈ s, w' x * g x :=
         (Finset.sum_subset hsU fun x _ hxs ↦ by simp [w', hxs]).symm
       rw [hsub, ← Finset.sum_coe_sort s]
-      exact Finset.sum_congr rfl fun x _ ↦ by simp [w', x.2]
+      exact Finset.sum_congr rfl fun x _ ↦ by simp [w', x.property]
     rw [← hU]; dsimp [U]
     rw [Finset.sum_insert (by simp [h01, h02, h03]), Finset.sum_insert (by simp [h12, h13]),
       Finset.sum_insert (by simp [h23]), Finset.sum_singleton]
@@ -1276,7 +1273,7 @@ theorem isInGeneralPositionSet_nonConvexWitness4 :
   have heq0 : 3 * w' p₁ + w' p₃ = 0 := by
     have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 0) hweighted
     simp only [Finset.weightedVSubOfPoint_apply, vsub_eq_sub, sub_zero, PiLp.zero_apply] at hcoord
-    have hcoord' : (∑ i : s, w i * (i.1 0)) = 0 := by simpa using hcoord.symm
+    have hcoord' : (∑ i : s, w i * (i.val 0)) = 0 := by simpa using hcoord.symm
     have hev := hsum_eval (fun x ↦ x 0)
     have hp0 : p₀ 0 = 0 := rfl; have hp1 : p₁ 0 = 3 := rfl
     have hp2 : p₂ 0 = 0 := rfl; have hp3 : p₃ 0 = 1 := rfl
@@ -1284,7 +1281,7 @@ theorem isInGeneralPositionSet_nonConvexWitness4 :
   have heq1 : 3 * w' p₂ + w' p₃ = 0 := by
     have hcoord := congrArg (fun v : EuclideanSpace ℝ (Fin 2) ↦ v 1) hweighted
     simp only [Finset.weightedVSubOfPoint_apply, vsub_eq_sub, sub_zero, PiLp.zero_apply] at hcoord
-    have hcoord' : (∑ i : s, w i * (i.1 1)) = 0 := by simpa using hcoord.symm
+    have hcoord' : (∑ i : s, w i * (i.val 1)) = 0 := by simpa using hcoord.symm
     have hev := hsum_eval (fun x ↦ x 1)
     have hp0 : p₀ 1 = 0 := rfl; have hp1 : p₁ 1 = 0 := rfl
     have hp2 : p₂ 1 = 3 := rfl; have hp3 : p₃ 1 = 1 := rfl
@@ -1314,9 +1311,9 @@ theorem isInGeneralPositionSet_nonConvexWitness4 :
     · have hc : w' p₃ = 0 := dite_eq_right fun h ↦ absurd h hp
       exact ⟨by linarith, by linarith, by linarith, hc⟩
   intro x
-  have hwx : w x = w' x.1 := by simp [w', x.2]
+  have hwx : w x = w' x.val := by simp [w', x.property]
   rw [hwx]
-  have hxU : x.1 ∈ U := hsU x.2
+  have hxU : x.val ∈ U := hsU x.property
   simp only [U, Finset.mem_insert, Finset.mem_singleton] at hxU
   rcases hxU with h | h | h | h
   · rw [h]; exact hw'0.1
@@ -1377,8 +1374,7 @@ theorem not_mem_extremePoints_nonConvexWitness4 :
     (Finset.sum_pos (fun _ _ ↦ zero_lt_one) (Finset.insert_nonempty _ _)) (fun _ hx ↦ hx)
 
 /-- The extreme points of the convex hull of `PaperLib.EuclideanSpace.nonConvexWitness4` are
-exactly the
-three triangle vertices `{(0, 0), (3, 0), (0, 3)}`. -/
+exactly the three triangle vertices `{(0, 0), (3, 0), (0, 3)}`. -/
 theorem extremePoints_convexHull_nonConvexWitness4 :
     (convexHull ℝ (nonConvexWitness4 : Set (EuclideanSpace ℝ (Fin 2)))).extremePoints ℝ =
       {!₂[(0 : ℝ), 0], !₂[(3 : ℝ), 0], !₂[(0 : ℝ), 3]} := by
@@ -1391,33 +1387,30 @@ theorem extremePoints_convexHull_nonConvexWitness4 :
     · simp
     · simp
     · exact absurd hx not_mem_extremePoints_nonConvexWitness4
-  · intro x hx
+  · have hmem : ∀ y ∈ (nonConvexWitness4 : Set (EuclideanSpace ℝ (Fin 2))),
+        y = !₂[(0 : ℝ), 0] ∨ y = !₂[3, 0] ∨ y = !₂[0, 3] ∨ y = !₂[1, 1] :=
+      fun y hy ↦ by simpa [nonConvexWitness4_def] using hy
+    intro x hx
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
     rcases hx with rfl | rfl | rfl
-    · refine mem_extremePoints_convexHull_of_lt
+    · refine TauCeti.mem_extremePoints_convexHull_of_strict_max (by simp [nonConvexWitness4_def])
         (-(EuclideanSpace.proj 0).toLinearMap - (EuclideanSpace.proj 1).toLinearMap)
-        (by simp [nonConvexWitness4_def]) fun y hy hyne ↦ ?_
-      simp only [nonConvexWitness4_def, Finset.mem_insert, Finset.mem_singleton] at hy
-      rcases hy with rfl | rfl | rfl | rfl
-      · exact absurd rfl hyne
+        fun y hy hne ↦ ?_
+      rcases hmem y hy with rfl | rfl | rfl | rfl
+      · exact absurd rfl hne
+      all_goals norm_num
+    · refine TauCeti.mem_extremePoints_convexHull_of_strict_max (by simp [nonConvexWitness4_def])
+        (EuclideanSpace.proj 0).toLinearMap fun y hy hne ↦ ?_
+      rcases hmem y hy with rfl | rfl | rfl | rfl
+      · norm_num
+      · exact absurd rfl hne
+      all_goals norm_num
+    · refine TauCeti.mem_extremePoints_convexHull_of_strict_max (by simp [nonConvexWitness4_def])
+        (EuclideanSpace.proj 1).toLinearMap fun y hy hne ↦ ?_
+      rcases hmem y hy with rfl | rfl | rfl | rfl
       · norm_num
       · norm_num
-      · norm_num
-    · refine mem_extremePoints_convexHull_of_lt (EuclideanSpace.proj 0).toLinearMap
-        (by simp [nonConvexWitness4_def]) fun y hy hyne ↦ ?_
-      simp only [nonConvexWitness4_def, Finset.mem_insert, Finset.mem_singleton] at hy
-      rcases hy with rfl | rfl | rfl | rfl
-      · norm_num
-      · exact absurd rfl hyne
-      · norm_num
-      · norm_num
-    · refine mem_extremePoints_convexHull_of_lt (EuclideanSpace.proj 1).toLinearMap
-        (by simp [nonConvexWitness4_def]) fun y hy hyne ↦ ?_
-      simp only [nonConvexWitness4_def, Finset.mem_insert, Finset.mem_singleton] at hy
-      rcases hy with rfl | rfl | rfl | rfl
-      · norm_num
-      · norm_num
-      · exact absurd rfl hyne
+      · exact absurd rfl hne
       · norm_num
 
 /-- Exact peeling number of `PaperLib.EuclideanSpace.nonConvexWitness4`:

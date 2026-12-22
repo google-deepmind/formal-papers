@@ -50,6 +50,12 @@ of bounded linear operators on `H²`.
   `TauCeti.HardySpace.exists_berezinRange_compositionOp_ne`:
   explicit Berezin transform formula, right-half-plane positivity, connectedness, boundedness,
   lower radius bound, and separating witnesses for `C_id` and `C_0`.
+
+## References
+
+* Jessica Doctor, Timothy Hodges, Scott Kaschner, Alexander McFarland, Derek Thompson, *Spectra
+  of Weighted Composition Operators with Quadratic Symbols*, arXiv:2111.07853 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -226,7 +232,7 @@ private lemma circleAverage_conj_pow_mul_pow {r : ℝ} (m n : ℕ) :
       starRingEnd ℂ (((r : ℂ) * (AddCircle.toCircle t : ℂ) + 0) ^ m) *
         ((r : ℂ) * (AddCircle.toCircle t : ℂ) + 0) ^ n) =
       fun t : UnitAddCircle ↦
-        ((r ^ (m + n) : ℝ) : ℂ) * (fourier (T := 1) ((n : ℤ) - (m : ℤ)) t) := by
+        ((r ^ (m + n) : ℝ) : ℂ) * (AddCircle.fourier (T := 1) ((n : ℤ) - (m : ℤ)) t) := by
     funext t
     have htoC : (AddCircle.toCircle (((n : ℤ) - (m : ℤ)) • t) : ℂ) =
         (starRingEnd ℂ (AddCircle.toCircle t : ℂ)) ^ m * (AddCircle.toCircle t : ℂ) ^ n := by
@@ -235,30 +241,32 @@ private lemma circleAverage_conj_pow_mul_pow {r : ℝ} (m n : ℕ) :
       rw [hsub, AddCircle.toCircle_add, AddCircle.toCircle_neg, AddCircle.toCircle_nsmul,
         AddCircle.toCircle_nsmul, Circle.coe_mul, Circle.coe_inv_eq_conj, Circle.coe_pow,
         Circle.coe_pow, map_pow, mul_comm]
-    rw [fourier_apply, htoC, add_zero, mul_pow, mul_pow, map_mul, map_pow, map_pow, conj_ofReal,
+    rw [AddCircle.fourier_apply, htoC, add_zero, mul_pow, mul_pow, map_mul, map_pow, map_pow,
+        conj_ofReal,
       Complex.ofReal_pow, pow_add]
     ring
   rw [hfun, integral_const_mul]
   by_cases hmn : m = n
   · subst hmn
-    simp only [sub_self, fourier_zero, integral_const, Measure.real_def, measure_univ,
+    simp only [sub_self, AddCircle.fourier_zero, integral_const, Measure.real_def, measure_univ,
       ENNReal.toReal_one, one_smul, mul_one, ↓reduceIte, two_mul]
   · simp only [hmn, ↓reduceIte]
     have hne : (n : ℤ) - (m : ℤ) ≠ 0 := by omega
-    have hzero : (∫ t : UnitAddCircle, fourier (T := 1) ((n : ℤ) - (m : ℤ)) t
+    have hzero : (∫ t : UnitAddCircle, AddCircle.fourier (T := 1) ((n : ℤ) - (m : ℤ)) t
         ∂AddCircle.haarAddCircle) = 0 := by
-      have h1 := orthonormal_iff_ite.mp (fourierBasis (T := 1)).orthonormal 0 ((n : ℤ) - (m : ℤ))
+      have h1 := orthonormal_iff_ite.mp (AddCircle.fourierBasis (T :=
+          1)).orthonormal 0 ((n : ℤ) - (m : ℤ))
       rw [ite_eq_right hne.symm, L2.inner_def] at h1
       have hae : (fun t : UnitAddCircle ↦
-          ⟪(fourierBasis (T := 1) 0 : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t,
-            (fourierBasis (T := 1) ((n : ℤ) - (m : ℤ)) :
+          ⟪(AddCircle.fourierBasis (T := 1) 0 : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t,
+            (AddCircle.fourierBasis (T := 1) ((n : ℤ) - (m : ℤ)) :
               Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) t⟫_ℂ) =ᵐ[AddCircle.haarAddCircle]
-          fun t : UnitAddCircle ↦ fourier (T := 1) ((n : ℤ) - (m : ℤ)) t := by
+          fun t : UnitAddCircle ↦ AddCircle.fourier (T := 1) ((n : ℤ) - (m : ℤ)) t := by
         filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle
-            (fourier (T := 1) 0),
+            (AddCircle.fourier (T := 1) 0),
           ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle
-            (fourier (T := 1) ((n : ℤ) - (m : ℤ)))] with t ht0 ht1
-        simp only [coe_fourierBasis, fourierLp, ht0, ht1, fourier_zero]
+            (AddCircle.fourier (T := 1) ((n : ℤ) - (m : ℤ)))] with t ht0 ht1
+        simp only [AddCircle.coe_fourierBasis, ht0, ht1, AddCircle.fourier_zero]
         rw [RCLike.inner_apply, map_one, mul_one]
       exact (integral_congr_ae hae).symm.trans h1
     rw [hzero, mul_zero]
@@ -464,10 +472,10 @@ private lemma diskFunction_compositionOpFun
     x.differentiableOn_diskFunction.comp hφdiff hφmaps
   rw [diskFunction_def]
   have hcoeff : ∀ n : ℕ,
-      fourierCoeff ((compositionOpFun φ hφdiff hφmaps x : HardySpace) :
+      AddCircle.fourierCoeff ((compositionOpFun φ hφdiff hφmaps x : HardySpace) :
         Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) (n : ℤ) =
       iteratedDeriv n (x.diskFunction ∘ φ) 0 / (n.factorial : ℂ) := fun n ↦ by
-    rw [← hardyBasis_repr, compositionOpFun, LinearIsometryEquiv.apply_symm_apply]
+    rw [← hardyBasis_repr, compositionOpFun, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
   simp_rw [hcoeff]
   have htaylor := Complex.taylorSeries_eq_on_ball' hz hcomp_diff
   simpa only [sub_zero, div_eq_inv_mul, Function.comp_apply] using htaylor
@@ -588,11 +596,11 @@ theorem adjoint_compositionOp_reproducingKernel {φ : ℂ → ℂ}
     (hφdiff : DifferentiableOn ℂ φ (ball 0 1)) (hφmaps : MapsTo φ (ball 0 1) (ball 0 1))
     (α : ball (0 : ℂ) 1) :
     (compositionOp φ hφdiff hφmaps).adjoint (reproducingKernel α) =
-      reproducingKernel ⟨φ α, hφmaps α.2⟩ := by
+      reproducingKernel ⟨φ α, hφmaps α.property⟩ := by
   rw [eq_reproducingKernel_iff]
   intro x
   rw [ContinuousLinearMap.adjoint_inner_left, inner_reproducingKernel,
-    diskFunction_compositionOp hφdiff hφmaps x α.2]
+    diskFunction_compositionOp hφdiff hφmaps x α.property]
 
 /-- Action of a composition operator on the `n`-th Hardy basis monomial:
 `(C_φ e_n)(z) = (φ z)^n`. -/
@@ -705,7 +713,7 @@ theorem compositionOpRotation_reproducingKernel (ζ : ℂ) (hζ : ‖ζ‖ = 1) 
     compositionOpRotation ζ hζ (reproducingKernel α) =
       reproducingKernel ⟨starRingEnd ℂ ζ * α, by
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_conj, hζ, one_mul]
-        exact mem_ball_zero_iff.mp α.2⟩ := by
+        exact mem_ball_zero_iff.mp α.property⟩ := by
   have hζ' : ‖starRingEnd ℂ ζ‖ = 1 := by simpa [Complex.norm_conj] using hζ
   have h1 : (compositionOpRotation ζ hζ : HardySpace →L[ℂ] HardySpace) =
       (compositionOp (fun z ↦ starRingEnd ℂ ζ * z) (differentiableOn_rotation _)
@@ -732,7 +740,7 @@ theorem compositionOpRotation_normalize_reproducingKernel (ζ : ℂ) (hζ : ‖�
     compositionOpRotation ζ hζ (NormedSpace.normalize (reproducingKernel α)) =
       NormedSpace.normalize (reproducingKernel ⟨starRingEnd ℂ ζ * α, by
         rw [mem_ball_zero_iff, norm_mul, Complex.norm_conj, hζ, one_mul]
-        exact mem_ball_zero_iff.mp α.2⟩) := by
+        exact mem_ball_zero_iff.mp α.property⟩) := by
   rw [normalize_reproducingKernel, normalize_reproducingKernel, map_smul,
     compositionOpRotation_reproducingKernel]
   have hnorm : ‖starRingEnd ℂ ζ * (α : ℂ)‖ = ‖(α : ℂ)‖ := by
@@ -801,7 +809,7 @@ theorem berezinRange_def (T : HardySpace →L[ℂ] HardySpace) :
 theorem mem_berezinRange_iff {T : HardySpace →L[ℂ] HardySpace} {z : ℂ} :
     z ∈ berezinRange T ↔ ∃ α ∈ ball (0 : ℂ) 1, berezinTransform T α = z := by
   rw [berezinRange_def, Set.mem_range]
-  exact ⟨fun ⟨α, hα⟩ ↦ ⟨α.1, α.2, hα⟩, fun ⟨α, hα, hz⟩ ↦ ⟨⟨α, hα⟩, hz⟩⟩
+  exact ⟨fun ⟨α, hα⟩ ↦ ⟨α.val, α.property, hα⟩, fun ⟨α, hα, hz⟩ ↦ ⟨⟨α, hα⟩, hz⟩⟩
 
 /-- The **Berezin radius** `ber(T)` of `T : HardySpace →L[ℂ] HardySpace`: the supremum of
 `‖z‖` over `z ∈ berezinRange T`. -/
@@ -908,8 +916,8 @@ private lemma continuous_reproducingKernel :
          (1 - starRingEnd ℂ (β : ℂ) * (α : ℂ))⁻¹ -
          (1 - starRingEnd ℂ (α : ℂ) * (β : ℂ))⁻¹ +
          (1 - starRingEnd ℂ (α : ℂ) * (α : ℂ))⁻¹).re := fun β ↦ by
-    have hβ : ‖(β : ℂ)‖ < 1 := mem_ball_zero_iff.mp β.2
-    have hα : ‖(α : ℂ)‖ < 1 := mem_ball_zero_iff.mp α.2
+    have hβ : ‖(β : ℂ)‖ < 1 := mem_ball_zero_iff.mp β.property
+    have hα : ‖(α : ℂ)‖ < 1 := mem_ball_zero_iff.mp α.property
     have hsq : (‖reproducingKernel β - reproducingKernel α‖ ^ 2 : ℝ) =
         (⟪reproducingKernel β - reproducingKernel α,
           reproducingKernel β - reproducingKernel α⟫_ℂ).re := by
@@ -927,8 +935,8 @@ private lemma continuous_reproducingKernel :
      (1 - starRingEnd ℂ (α : ℂ) * (β : ℂ))⁻¹ +
      (1 - starRingEnd ℂ (α : ℂ) * (α : ℂ))⁻¹).re
   have hne : ∀ (u v : ball (0 : ℂ) 1), 1 - starRingEnd ℂ (u : ℂ) * (v : ℂ) ≠ 0 := fun u v ↦ by
-    have hu : ‖(u : ℂ)‖ < 1 := mem_ball_zero_iff.mp u.2
-    have hv : ‖(v : ℂ)‖ < 1 := mem_ball_zero_iff.mp v.2
+    have hu : ‖(u : ℂ)‖ < 1 := mem_ball_zero_iff.mp u.property
+    have hv : ‖(v : ℂ)‖ < 1 := mem_ball_zero_iff.mp v.property
     have hmul : ‖starRingEnd ℂ (u : ℂ) * (v : ℂ)‖ < 1 := by
       rw [norm_mul, Complex.norm_conj]; nlinarith [norm_nonneg (u : ℂ), norm_nonneg (v : ℂ)]
     exact (isUnit_one_sub_of_norm_lt_one hmul).ne_zero
@@ -957,14 +965,14 @@ theorem continuousOn_berezinTransform (T : HardySpace →L[ℂ] HardySpace) :
       funext fun α ↦ normalize_reproducingKernel α
     rw [hfun]
     exact (Complex.continuous_ofReal.comp (Real.continuous_sqrt.comp
-      (continuous_const.sub (continuous_subtype_val.norm.pow 2)))).smul
+      (continuous_const.sub (continuous_subtypeVal.norm.pow 2)))).smul
       continuous_reproducingKernel
   have hsub_cont : Continuous (fun α : ball (0 : ℂ) 1 ↦ berezinTransform T α) := by
     have hfun : (fun α : ball (0 : ℂ) 1 ↦ berezinTransform T α) =
         fun α : ball (0 : ℂ) 1 ↦
           ⟪NormedSpace.normalize (reproducingKernel α),
             T (NormedSpace.normalize (reproducingKernel α))⟫_ℂ :=
-      funext fun α ↦ berezinTransform_apply_of_mem_ball T α.2
+      funext fun α ↦ berezinTransform_apply_of_mem_ball T α.property
     rw [hfun]
     exact Continuous.inner hnorm_cont (T.continuous.comp hnorm_cont)
   exact continuousOn_iff_continuous_domRestrict.mpr hsub_cont

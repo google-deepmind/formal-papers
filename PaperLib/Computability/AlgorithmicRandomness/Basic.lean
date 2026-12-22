@@ -46,6 +46,11 @@ randomness, building directly on `PiNat.prependWord` and `PiNat.wordCylinder` fr
   `Computability.IsMartinLofRandom`, `Computability.fairCoinMeasure_isMartinLofRandom`,
   `Computability.ae_isMartinLofRandom`: Martin-Löf tests, Martin-Löf randomness, and full fair-coin
   measure of random sequences.
+
+## References
+
+* Mushfeq Khan, Joseph S. Miller, *Forcing with Bushy Trees*, arXiv:1503.08870 (2015) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,22 +424,22 @@ instance instIsProbabilityMeasureFairCoinMeasure :
 `tsum`. -/
 theorem fairCoinMeasure_biUnion_of_isPrefixFree {S : Set (List Bool)}
     (hS : InformationTheory.IsPrefixFree S) :
-    fairCoinMeasure (⋃ σ ∈ S, PiNat.wordCylinder σ) = ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length := by
+    fairCoinMeasure (⋃ σ ∈ S, PiNat.wordCylinder σ) = ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length := by
   have : Countable S := S.to_countable
   rw [Set.biUnion_eq_iUnion, MeasureTheory.measure_iUnion]
   · simp only [fairCoinMeasure_wordCylinder]
   · intro σ τ hne
     exact PiNat.disjoint_wordCylinder_iff.mpr fun h ↦
-      h.elim (fun h1 ↦ hne (Subtype.ext (hS σ.1 σ.2 τ.1 τ.2 h1)))
-        (fun h2 ↦ hne (Subtype.ext (hS τ.1 τ.2 σ.1 σ.2 h2)).symm)
-  · exact fun σ ↦ PiNat.measurableSet_wordCylinder σ.1
+      h.elim (fun h1 ↦ hne (Subtype.ext (hS σ.val σ.property τ.val τ.property h1)))
+        (fun h2 ↦ hne (Subtype.ext (hS τ.val τ.property σ.val σ.property h2)).symm)
+  · exact fun σ ↦ PiNat.measurableSet_wordCylinder σ.val
 
 /-- For any `S`, `fairCoinMeasure (⋃ σ ∈ S, PiNat.wordCylinder σ) ≤ ∑' σ : S, 2⁻¹ ^ σ.1.length`. -/
 theorem fairCoinMeasure_biUnion_le_tsum (S : Set (List Bool)) :
-    fairCoinMeasure (⋃ σ ∈ S, PiNat.wordCylinder σ) ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.1.length := by
+    fairCoinMeasure (⋃ σ ∈ S, PiNat.wordCylinder σ) ≤ ∑' σ : S, (2 : ℝ≥0∞)⁻¹ ^ σ.val.length := by
   have : Countable S := S.to_countable
   rw [Set.biUnion_eq_iUnion]
-  exact (MeasureTheory.measure_iUnion_le (fun σ : S ↦ PiNat.wordCylinder σ.1)).trans_eq (by simp)
+  exact (MeasureTheory.measure_iUnion_le (fun σ : S ↦ PiNat.wordCylinder σ.val)).trans_eq (by simp)
 
 /-- Dyadic formula for `fairCoinMeasure (⋃ σ ∈ L, PiNat.wordCylinder σ)` when
 `∀ σ ∈ L, σ.length ≤ N`. -/

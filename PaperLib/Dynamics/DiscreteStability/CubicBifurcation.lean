@@ -58,6 +58,11 @@ extending `PaperLib.Analysis.ODE.RouthHurwitz` and
   `Polynomial.cubicBifPoly_r2_iff`, `Polynomial.cubicBifPoly_r3`, `Polynomial.cubicBifPoly_r4`,
   `Polynomial.cubicBifPoly_snf_iff`, `Polynomial.cubicBifPoly_doubleRoot_factor`,
   `Polynomial.cubicBifPoly_doubleRoot_deriv`.
+
+## References
+
+* Amanda E Hampton, James D Meiss, *Visualizing Attractors of the Three-Dimensional Generalized
+  H\'{e}non Map*, arXiv:2206.07855 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -244,7 +249,7 @@ theorem hasFDerivAt_iterate {n : ℕ} {f : (Fin n → ℝ) → (Fin n → ℝ)} 
     have hlin : (Matrix.toLin' (orbitJacobianProd f x₀ (p + 1))).toContinuousLinearMap =
         (Matrix.toLin' (jacobianMatrix f (f^[p] x₀))).toContinuousLinearMap.comp
           (Matrix.toLin' (orbitJacobianProd f x₀ p)).toContinuousLinearMap := by
-      ext v i; simp [orbitJacobianProd_succ, Matrix.toLin'_mul]
+      ext v i; simp [orbitJacobianProd_succ]
     rw [show f^[p + 1] = fun x ↦ f (f^[p] x) from funext fun x ↦ Function.iterate_succ_apply' f p x,
       hlin]
     exact hfp.comp x₀ ih'

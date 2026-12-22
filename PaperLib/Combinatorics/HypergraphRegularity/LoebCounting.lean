@@ -468,175 +468,133 @@ theorem counting_lemma {k : ℕ} {N : ℕ → ℕ} (hN : ∀ n, 0 < N n) {M : �
         coordSigma_le_ambient T _
           (measurableSet_atomSet (fun s c_val h1 h2 ↦ hπ s c_val h1 (by omega)) c T)
       have hwS_m : Measurable wS := hwS_meas.mono (coordSigma_le_ambient S) le_rfl
-      -- Step 1: Peel off `s ∈ L` one by one using conditional independence.
-      have hpeel : ∀ K : Finset (Finset (Fin k)), K ⊆ L →
+      -- Step 1: Factorize `∏ s ∈ L, 1_{atomCell s}` into `∏ s ∈ L, cellCondExp s`.
+      have hpeel_ind : ∀ J : Finset (Finset (Fin k)), J ⊆ L →
           ∫ x, wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
-              (∏ s ∈ K, (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
-              (∏ s ∈ L \ K, cellCondExp hN π s (c s) x) ∂μ =
+            (∏ s ∈ J, (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
+            (∏ s ∈ L \ J, cellCondExp hN π s (c s) x) ∂μ =
           ∫ x, wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
-              (∏ s ∈ L, cellCondExp hN π s (c s) x) ∂μ := by
-        intro K
-        induction K using Finset.induction_on with
-        | empty =>
-          intro _
-          simp
-        | insert s₀ K' hs₀ ihK =>
-          intro hKL
-          have hs₀L : s₀ ∈ L := hKL (Finset.mem_insert_self s₀ K')
-          have hK'L : K' ⊆ L := (Finset.subset_insert s₀ K').trans hKL
-          have hs₀_card : s₀.card = j' + 1 :=
-            (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hs₀L).1).2
-          have hs₀_notS : ¬ (s₀ ⊆ S) := (Finset.mem_filter.mp hs₀L).2
-          have hdiff_ins : L \ K' = insert s₀ (L \ insert s₀ K') := by
-            ext s
-            simp only [Finset.mem_sdiff, Finset.mem_insert]
-            constructor
-            · rintro ⟨hsL, hsK'⟩
-              by_cases h : s = s₀
-              · exact Or.inl h
-              · exact Or.inr ⟨hsL, fun h1 ↦ h1.elim h hsK'⟩
-            · rintro (rfl | ⟨hsL, hnot⟩)
-              · exact ⟨hs₀L, hs₀⟩
-              · exact ⟨hsL, fun hsK' ↦ hnot (Or.inr hsK')⟩
-          have hs₀_notDiff : s₀ ∉ L \ insert s₀ K' := by simp
-          let ι := Option ({t // t ∈ subSets j' T} ⊕ {s // s ∈ L.erase s₀})
-          let Sι : ι → Finset (Fin k) := fun i ↦
-            match i with
+            (∏ s ∈ L, cellCondExp hN π s (c s) x) ∂μ := by
+        intro J
+        induction J using Finset.induction_on with
+        | empty => intro _; simp
+        | insert e J' he ih =>
+          intro hsub
+          have heL : e ∈ L := hsub (Finset.mem_insert_self e J')
+          have hec : e.card = j' + 1 := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp heL).1).2
+          have hJ'L : J' ⊆ L := Finset.Subset.trans (Finset.subset_insert e J') hsub
+          have hsdiff_eq : insert e (L \ insert e J') = L \ J' := by
+            ext s; simp only [Finset.mem_insert, Finset.mem_sdiff]
+            by_cases hse : s = e <;> simp [hse, heL, he]
+          have he_nmem_sdiff : e ∉ L \ insert e J' := by simp
+          let f_e : UltraSpace k N → ℝ := fun x ↦ (atomCell π c e).indicator (fun _ ↦ (1 : ℝ)) x
+          have hf_meas : Measurable[coordSigma e] f_e :=
+            measurable_const.indicator
+              (measurableSet_coordSigma_of_mem_internalAlgebra
+                (hπ e (c e) (by omega) (by omega)))
+          have hf_mem : ∀ x, f_e x ∈ Set.Icc (0 : ℝ) 1 := fun x ↦ by
+            by_cases hx : x ∈ atomCell π c e <;> simp [f_e, hx]
+          let ι := Option (({t : Finset (Fin k) // t ∈ subSets j' T} ⊕
+            {s : Finset (Fin k) // s ∈ J'}) ⊕ {s : Finset (Fin k) // s ∈ L \ insert e J'})
+          let S_i : ι → Finset (Fin k) := fun i ↦ match i with
             | none => S
-            | some (Sum.inl t) => t.1
-            | some (Sum.inr s) => s.1
-          let gι : ι → UltraSpace k N → ℝ := fun i x ↦
-            match i with
+            | some (Sum.inl (Sum.inl t)) => t.val
+            | some (Sum.inl (Sum.inr s)) => s.val
+            | some (Sum.inr s) => s.val
+          let g_i : ι → UltraSpace k N → ℝ := fun i x ↦ match i with
             | none => wS x
-            | some (Sum.inl t) => (atomCell π c t.1).indicator (fun _ ↦ (1 : ℝ)) x
-            | some (Sum.inr s) =>
-                if s.1 ∈ K' then (atomCell π c s.1).indicator (fun _ ↦ (1 : ℝ)) x
-                else cellCondExp hN π s.1 (c s.1) x
-          have hSι : ∀ i : ι, ¬ (s₀ ⊆ Sι i) := by
-            rintro (_ | ⟨⟨t, ht⟩ | ⟨s, hs⟩⟩)
-            · exact hs₀_notS
-            · intro hsub
-              dsimp only [Sι] at hsub
-              have h1 := Finset.card_le_card hsub
-              rw [mem_subSets] at ht
-              omega
-            · intro hsub
-              dsimp only [Sι] at hsub
-              rw [Finset.mem_erase] at hs
-              have hsc : s.card = j' + 1 :=
-                (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hs.2).1).2
-              exact hs.1 (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
-          have hgι_meas : ∀ i : ι, Measurable[coordSigma (Sι i)] (gι i) := by
-            rintro (_ | ⟨⟨t, ht⟩ | ⟨s, hs⟩⟩)
+            | some (Sum.inl (Sum.inl t)) => (atomCell π c t.val).indicator (fun _ ↦ (1 : ℝ)) x
+            | some (Sum.inl (Sum.inr s)) => (atomCell π c s.val).indicator (fun _ ↦ (1 : ℝ)) x
+            | some (Sum.inr s) => cellCondExp hN π s.val (c s.val) x
+          have hS_not : ∀ i : ι, ¬ (e ⊆ S_i i) := by
+            rintro (_ | ((⟨t, ht⟩ | ⟨s, hs⟩) | ⟨s, hs⟩))
+            · exact (Finset.mem_filter.mp heL).2
+            · intro hsub_e
+              have hle := Finset.card_le_card hsub_e
+              have htc := (mem_subSets.mp ht).2.2
+              dsimp only [S_i] at hle; omega
+            · intro hsub_e
+              have hsL := hJ'L hs
+              have hsc := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hsL).1).2
+              dsimp only [S_i] at hsub_e
+              exact he (Finset.eq_of_subset_of_card_le hsub_e (by omega) ▸ hs)
+            · intro hsub_e
+              have hsL := (Finset.mem_sdiff.mp hs).1
+              have hsne : s ≠ e := by
+                intro hEq; rw [hEq] at hs; exact he_nmem_sdiff hs
+              have hsc := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hsL).1).2
+              dsimp only [S_i] at hsub_e
+              exact hsne (Finset.eq_of_subset_of_card_le hsub_e (by omega)).symm
+          have hg_meas : ∀ i : ι, Measurable[coordSigma (S_i i)] (g_i i) := by
+            rintro (_ | ((⟨t, ht⟩ | ⟨s, hs⟩) | ⟨s, _⟩))
             · exact hwS_meas
             · rw [mem_subSets] at ht
               exact measurable_const.indicator
-                (measurableSet_coordSigma_of_mem_internalAlgebra (hπ t (c t) ht.2.1 (by omega)))
-            · rw [Finset.mem_erase] at hs
-              have hsc : s.card = j' + 1 :=
-                (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hs.2).1).2
-              dsimp only [gι, Sι]
-              split_ifs
-              · exact measurable_const.indicator
-                  (measurableSet_coordSigma_of_mem_internalAlgebra
-                    (hπ s (c s) (by omega) (by omega)))
-              · exact (measurable_cellCondExp hN π s (c s)).mono (lowerSigma_le_coordSigma s) le_rfl
-          have hgι_bdd : ∀ i x, |gι i x| ≤ 1 := by
-            rintro (_ | ⟨⟨t, _⟩ | ⟨s, _⟩⟩) x
-            · rw [abs_of_nonneg (hwS_mem x).1]; exact (hwS_mem x).2
-            · by_cases hx : x ∈ atomCell π c t <;> simp [gι, hx]
-            · dsimp only [gι]
-              split_ifs
-              · by_cases hx : x ∈ atomCell π c s <;> simp [hx]
-              · have hm := cellCondExp_mem_Icc hN π s (c s) x
-                rw [abs_of_nonneg hm.1]; exact hm.2
-          have hprod_gι : ∀ x,
-              (∏ i : ι, gι i x) =
-                wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
-                  (∏ s ∈ K', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
-                  (∏ s ∈ L \ insert s₀ K', cellCondExp hN π s (c s) x) := by
+                (measurableSet_coordSigma_of_mem_internalAlgebra
+                  (hπ t (c t) ht.2.1 (by omega)))
+            · have hsL := hJ'L hs
+              have hsc := (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hsL).1).2
+              exact measurable_const.indicator
+                (measurableSet_coordSigma_of_mem_internalAlgebra
+                  (hπ s (c s) (by omega) (by omega)))
+            · exact (measurable_cellCondExp hN π s (c s)).mono (lowerSigma_le_coordSigma s) le_rfl
+          have hg_bdd : ∀ i : ι, ∀ x, |g_i i x| ≤ 1 := by
+            rintro (_ | ((⟨t, _⟩ | ⟨s, _⟩) | ⟨s, _⟩)) x
+            · dsimp only [g_i]; rw [abs_of_nonneg (hwS_mem x).1]; exact (hwS_mem x).2
+            · by_cases hx : x ∈ atomCell π c t <;> simp [g_i, hx]
+            · by_cases hx : x ∈ atomCell π c s <;> simp [g_i, hx]
+            · have hm := cellCondExp_mem_Icc hN π s (c s) x
+              dsimp only [g_i]; rw [abs_of_nonneg hm.1]; exact hm.2
+          have hprod_g : ∀ x, (∏ i : ι, g_i i x) =
+              wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
+                (∏ s ∈ J', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
+                (∏ s ∈ L \ insert e J', cellCondExp hN π s (c s) x) := by
             intro x
-            rw [Fintype.prod_option, Fintype.prod_sum_type]
-            have hleft : (∏ t : {t // t ∈ subSets j' T},
-                (atomCell π c t.1).indicator (fun _ ↦ (1 : ℝ)) x) =
+            rw [Fintype.prod_option, Fintype.prod_sum_type, Fintype.prod_sum_type]
+            have h1 : (∏ t : {t : Finset (Fin k) // t ∈ subSets j' T},
+                g_i (some (Sum.inl (Sum.inl t))) x) =
                 (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x := by
+              change (∏ t : {t : Finset (Fin k) // t ∈ subSets j' T},
+                (atomCell π c t.val).indicator (fun _ ↦ (1 : ℝ)) x) = _
               rw [Finset.prod_coe_sort (subSets j' T)
-                (fun t ↦ (atomCell π c t).indicator (fun _ ↦ (1 : ℝ)) x),
-                ← indicator_biInter_one]
+                (fun t ↦ (atomCell π c t).indicator (fun _ ↦ (1 : ℝ)) x), ← indicator_biInter_one]
               rfl
-            have hright : (∏ s : {s // s ∈ L.erase s₀},
-                if s.1 ∈ K' then (atomCell π c s.1).indicator (fun _ ↦ (1 : ℝ)) x
-                else cellCondExp hN π s.1 (c s.1) x) =
-                (∏ s ∈ K', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
-                  (∏ s ∈ L \ insert s₀ K', cellCondExp hN π s (c s) x) := by
-              rw [Finset.prod_coe_sort (L.erase s₀) (fun s ↦
-                if s ∈ K' then (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x
-                else cellCondExp hN π s (c s) x)]
-              have herase : L.erase s₀ = K' ∪ (L \ insert s₀ K') := by
-                ext s
-                simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_sdiff, Finset.mem_insert]
-                constructor
-                · rintro ⟨hne, hsL⟩
-                  by_cases h : s ∈ K'
-                  · exact Or.inl h
-                  · exact Or.inr ⟨hsL, fun h1 ↦ h1.elim hne h⟩
-                · rintro (hsK' | ⟨hsL, hnot⟩)
-                  · exact ⟨fun h ↦ hs₀ (h ▸ hsK'), hK'L hsK'⟩
-                  · exact ⟨fun h ↦ hnot (Or.inl h), hsL⟩
-              have hdisjK : Disjoint K' (L \ insert s₀ K') := by
-                rw [Finset.disjoint_left]
-                intro s hs1 hs2
-                exact (Finset.mem_sdiff.mp hs2).2 (Finset.mem_insert_of_mem hs1)
-              rw [herase, Finset.prod_union hdisjK]
-              congr 1
-              · refine Finset.prod_congr rfl fun s hs ↦ by simp [hs]
-              · refine Finset.prod_congr rfl fun s hs ↦ ?_
-                have hnot : s ∉ K' :=
-                  fun h ↦ (Finset.mem_sdiff.mp hs).2 (Finset.mem_insert_of_mem h)
-                simp [hnot]
-            dsimp only [gι]
-            rw [hleft, hright]
+            have h2 : (∏ s : {s : Finset (Fin k) // s ∈ J'},
+                g_i (some (Sum.inl (Sum.inr s))) x) =
+                ∏ s ∈ J', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x :=
+              Finset.prod_coe_sort J' (fun s ↦ (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x)
+            have h3 : (∏ s : {s : Finset (Fin k) // s ∈ L \ insert e J'},
+                g_i (some (Sum.inr s)) x) =
+                ∏ s ∈ L \ insert e J', cellCondExp hN π s (c s) x :=
+              Finset.prod_coe_sort (L \ insert e J') (fun s ↦ cellCondExp hN π s (c s) x)
+            dsimp only [g_i]
+            rw [h1, h2, h3]
             ring
-          have hf0_meas : Measurable[coordSigma s₀]
-              ((atomCell π c s₀).indicator (fun _ ↦ (1 : ℝ))) :=
-            measurable_const.indicator
-              (measurableSet_coordSigma_of_mem_internalAlgebra
-                (hπ s₀ (c s₀) (by omega) (by omega)))
-          have hf0_mem : ∀ x,
-              (atomCell π c s₀).indicator (fun _ ↦ (1 : ℝ)) x ∈ Set.Icc (0 : ℝ) 1 := by
-            intro x
-            by_cases hx : x ∈ atomCell π c s₀ <;> simp [hx]
-          have hstep_eq :
-              ∫ x, wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
-                  (∏ s ∈ insert s₀ K', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
-                  (∏ s ∈ L \ insert s₀ K', cellCondExp hN π s (c s) x) ∂μ =
-              ∫ x, wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
-                  (∏ s ∈ K', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
-                  (∏ s ∈ L \ K', cellCondExp hN π s (c s) x) ∂μ := by
-            have hlhs : (fun x ↦ wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
-                (∏ s ∈ insert s₀ K', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
-                (∏ s ∈ L \ insert s₀ K', cellCondExp hN π s (c s) x)) =
-                fun x ↦ (atomCell π c s₀).indicator (fun _ ↦ (1 : ℝ)) x * ∏ i : ι, gι i x := by
-              funext x
-              rw [hprod_gι x, Finset.prod_insert hs₀]
-              ring
-            have hrhs : (fun x ↦ wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
-                (∏ s ∈ K', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
-                (∏ s ∈ L \ K', cellCondExp hN π s (c s) x)) =
-                fun x ↦ cellCondExp hN π s₀ (c s₀) x * ∏ i : ι, gι i x := by
-              funext x
-              rw [hprod_gι x, hdiff_ins, Finset.prod_insert hs₀_notDiff]
-              ring
-            rw [hlhs, hrhs]
-            exact integral_mul_prod_eq_unitCondExp hN hf0_meas hf0_mem hSι hgι_meas hgι_bdd
-          rw [hstep_eq]
-          exact ihK hK'L
+          have hstep_e := integral_mul_prod_eq_unitCondExp hN hf_meas hf_mem hS_not hg_meas hg_bdd
+          have hLHS_eq : ∀ x,
+              wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
+                (∏ s ∈ insert e J', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
+                (∏ s ∈ L \ insert e J', cellCondExp hN π s (c s) x) =
+              f_e x * ∏ i : ι, g_i i x := fun x ↦ by
+            rw [hprod_g x, Finset.prod_insert he]; dsimp only [f_e]; ring
+          have hRHS_eq : ∀ x,
+              unitCondExp hN e f_e x * ∏ i : ι, g_i i x =
+              wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
+                (∏ s ∈ J', (atomCell π c s).indicator (fun _ ↦ (1 : ℝ)) x) *
+                (∏ s ∈ L \ J', cellCondExp hN π s (c s) x) := fun x ↦ by
+            rw [hprod_g x, ← hsdiff_eq, Finset.prod_insert he_nmem_sdiff]
+            change cellCondExp hN π e (c e) x * _ = _
+            ring
+          simp_rw [hLHS_eq]
+          rw [hstep_e]
+          simp_rw [hRHS_eq]
+          exact ih hJ'L
       have hpeel_L : ∫ x, w x * (atomSet π c (j' + 1) T).indicator (fun _ ↦ (1 : ℝ)) x ∂μ =
           ∫ x, wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
             (∏ s ∈ L, cellCondExp hN π s (c s) x) ∂μ := by
-        simp_rw [hatom_split]
-        have h1 := hpeel L Finset.Subset.rfl
-        simpa using h1
+        have h1 := hpeel_ind L Finset.Subset.rfl
+        simp only [Finset.sdiff_self, Finset.prod_empty, mul_one] at h1
+        simpa only [hatom_split] using h1
       -- Step 2: Split into telescoping term `|I₁ - I₂|` and lower-level IH term `|I₂ - I₃|`.
       let I₁ : ℝ := ∫ x, wS x * (atomSet π c j' T).indicator (fun _ ↦ (1 : ℝ)) x *
         (∏ s ∈ L, cellCondExp hN π s (c s) x) ∂μ

@@ -13,14 +13,14 @@ import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 Over a commutative ring $R$ and an arbitrary $R$-module $M$ (with no freeness or finite-generation
 hypothesis), Grothendieck's projective spectrum $\mathbb{P}(M) = \mathrm{Proj}(\mathrm{Sym}_R M)$
 classifies pairs $(\mathcal{L}, v)$ consisting of an invertible $\mathcal{O}_X$-module $\mathcal{L}$
-on an $R$-scheme $X$ and a basepoint-free $R$-linear map $v : M \to \Gamma(X, \mathcal{L})$ up to
-unique intertwining isomorphism (`\label{thm:lb-proj-universal-property}`(a)–(b)).
+on an $R$-scheme $X$ and a basepoint-free $R$-linear map $v: M \to \Gamma(X, \mathcal{L})$ up to
+unique intertwining isomorphism ( (a)–(b)).
 
 Building on `PaperLib.AlgebraicGeometry.LineBundle.GeneratingSection`, this module establishes:
 
 1. **Glued morphism to $\mathrm{Proj}(\mathrm{Sym}_R M)$ and twisting pullback isomorphism**:
    `InvertibleSheaf.toProjSym` glues the local chart morphisms on $(X_{v(m)})_{m \in M}$ to a
-   `Spec R`-morphism $\Phi_{\mathcal{L}, v} : X \to \mathrm{Proj}(\mathrm{Sym}_R M)$ satisfying
+   `Spec R`-morphism $\Phi_{\mathcal{L}, v}: X \to \mathrm{Proj}(\mathrm{Sym}_R M)$ satisfying
    $\Phi_{\mathcal{L}, v}^{-1}(D_+(\iota(m))) = X_{v(m)}$ and explicit chart coordinate maps,
    equipped with `InvertibleSheaf.pullbackTwistingIsoOfToProjSym`
    ($\Phi_{\mathcal{L}, v}^* \mathcal{O}(1) \cong \mathcal{L}$) sending
@@ -51,7 +51,7 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-/-! ### Universal property of `Proj (Sym_R M)` (`\label{thm:lb-proj-universal-property}`(a)–(b)) -/
+/-! ### Universal property of `Proj (Sym_R M)` ( (a)–(b)) -/
 
 section UniversalProperty
 
@@ -141,8 +141,8 @@ private theorem toProjSym_glue_condition (L : InvertibleSheaf X) (v : M →ₗ[R
   exact homOfLE_chartMorphism_eq L v a₁ a₂
 
 /-- Gluing the chart morphisms `chartMorphism R L v m` on $(X_{v(m)})_{m \in M}$ yields the
-canonical `Spec R`-morphism $\Phi_{\mathcal{L}, v} : X \to \mathrm{Proj}(\mathrm{Sym}_R M)$
-(`\label{thm:lb-proj-universal-property}`(a)). -/
+canonical `Spec R`-morphism $\Phi_{\mathcal{L}, v}: X \to \mathrm{Proj}(\mathrm{Sym}_R M)$
+( (a)). -/
 @[no_expose]
 def toProjSym (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤))
     (hv : L.IsGeneratingLinearMap R v) : X ⟶ Proj 𝒜 :=
@@ -259,8 +259,18 @@ theorem toProjSym_eq_of_iso {L₁ L₂ : InvertibleSheaf X} {v₁ : M →ₗ[R] 
     exact (ConcreteCategory.congr_hom
       ((X.baseRingToStructurePresheaf R).naturality (eqToHom hopen).op) r).symm
   · change X.presheaf.map (eqToHom hopen).op (chartAwayHom R L₂ v₂ m _) = chartAwayHom R L₁ v₁ m _
-    rw [chartAwayHom_mk_ι, chartAwayHom_mk_ι, sectionRatio_res]
-    simpa only [hφ m, hφ m'] using sectionRatio_hom_app φ (v₁ m) (v₁ m') le_rfl
+    rw [chartAwayHom_mk_ι, chartAwayHom_mk_ι]
+    have hstep : ∀ (s₂ : Γ(L₂.obj, ⊤)) (_ : s₂ = φ.hom.hom.app ⊤ (v₁ m))
+        (hle : L₁.obj.nonvanishingLocus (v₁ m) ≤ L₂.obj.nonvanishingLocus s₂),
+        X.presheaf.map (homOfLE hle).op (L₂.sectionRatio (fun x ↦ x) s₂ (v₂ m')) =
+          L₁.sectionRatio (fun x ↦ x) (v₁ m) (v₁ m') := by
+      rintro _ rfl hle
+      have h := sectionRatio_hom_app φ (v₁ m) (v₁ m') le_rfl
+      rw [show homOfLE (le_rfl : L₁.obj.nonvanishingLocus (v₁ m) ≤ _) = 𝟙 _ from rfl,
+        op_id, X.presheaf.map_id, ConcreteCategory.id_apply, hφ m'] at h
+      exact h
+    rw [show eqToHom hopen = homOfLE hopen.le from Subsingleton.elim _ _]
+    exact hstep (v₂ m) (hφ m).symm hopen.le
 
 private def pushLocVal (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤)) (f : X ⟶ Proj 𝒜)
     (m : M) (V : (Proj 𝒜).Opens) (hV : V ≤ Proj.basicOpen 𝒜 (SymmetricAlgebra.ι R M m))
@@ -322,7 +332,8 @@ private theorem pushLocVal_eq_of_toProjSym (L : InvertibleSheaf X) (v : M →ₗ
       L.obj.presheaf.map (L.obj.nonvanishingLocus (v m₁)).leTop.op (v m₁) =
       L.obj.presheaf.map (L.obj.nonvanishingLocus (v m₁)).leTop.op (v m₂) := by
     change ((Proj.awayToSection 𝒜 _ ≫ f.appLE _ _ _).hom _) • _ = _
-    rw [ha, chartAwayHom_mk_ι, sectionRatio_smul]
+    rw [ha, chartAwayHom_mk_ι]
+    simpa only [sectionOnNonvanishing_def] using sectionRatio_smul L (fun x ↦ x) (v m₁) (v m₂)
   have hsub : f ⁻¹ᵁ W ≤ L.obj.nonvanishingLocus (v m₁) := hpre ▸ Scheme.Hom.preimage_mono f h₁
   have hc := congrArg (L.obj.presheaf.map (homOfLE hsub).op) hchart
   rwa [L.obj.map_smul, ← L.obj.presheaf.map_comp_apply, ← L.obj.presheaf.map_comp_apply,
@@ -468,7 +479,8 @@ private theorem exists_pullback_iso_of_toProjSym (L : InvertibleSheaf X)
         L.obj.presheaf.map (L.obj.nonvanishingLocus (v m₀)).leTop.op (v m₀) =
         L.obj.presheaf.map (L.obj.nonvanishingLocus (v m₀)).leTop.op (v m) := by
       change ((Proj.awayToSection 𝒜 _ ≫ f.appLE _ _ _).hom _) • _ = _
-      rw [ha, chartAwayHom_mk_ι, sectionRatio_smul]
+      rw [ha, chartAwayHom_mk_ι]
+      simpa only [sectionOnNonvanishing_def] using sectionRatio_smul L (fun x ↦ x) (v m₀) (v m)
     have hsub : f ⁻¹ᵁ (⊤ ⊓ D m₀) ≤ L.obj.nonvanishingLocus (v m₀) :=
       hpre ▸ Scheme.Hom.preimage_mono f inf_le_right
     have hc := congrArg (L.obj.presheaf.map (homOfLE hsub).op) hchart
@@ -521,9 +533,9 @@ private theorem exists_pullback_iso_of_toProjSym (L : InvertibleSheaf X)
   simpa only [eqToIso_refl, Iso.refl_hom, Category.id_comp] using hψ_top m
 
 variable (R) in
-/-- Canonical isomorphism $\eta_{\mathcal{L}, v} : \Phi_{\mathcal{L}, v}^* \mathcal{O}(1) \cong
+/-- Canonical isomorphism $\eta_{\mathcal{L}, v}: \Phi_{\mathcal{L}, v}^* \mathcal{O}(1) \cong
 \mathcal{L}$ sending $\Phi_{\mathcal{L}, v}^*(\alpha_M(m))$ to $v(m)$
-(`\label{thm:lb-proj-universal-property}`(a)). -/
+( (a)). -/
 @[no_expose]
 def pullbackTwistingIsoOfToProjSym (L : InvertibleSheaf X) (v : M →ₗ[R] Γ(L.obj, ⊤))
     (hv : L.IsGeneratingLinearMap R v) :
@@ -587,8 +599,8 @@ private theorem awayToSection_mk_smul_toTwistingSheaf (m m' : M) :
     chartGen_eq_toTwisting R M m D le_rfl]
 
 /-- Applying `toProjSym` to the pullback of $(\mathcal{O}(1), \alpha_M)$ along any `Spec R`-morphism
-$f : X \to \mathrm{Proj}(\mathrm{Sym}_R M)$ recovers $f$
-(`\label{thm:lb-proj-universal-property}`(b)). -/
+$f: X \to \mathrm{Proj}(\mathrm{Sym}_R M)$ recovers $f$
+( (b)). -/
 theorem toProjSym_pullback_symUniversalPair (f : X ⟶ Proj 𝒜) [Scheme.Hom.IsOver f (Spec (.of R))] :
     (((symUniversalPair R M).pullback f).lineBundle).toProjSym R
       ((symUniversalPair R M).pullback f).linearMap
@@ -675,22 +687,23 @@ theorem toProjSym_pullback_symUniversalPair (f : X ⟶ Proj 𝒜) [Scheme.Hom.Is
         (f.appLE D (f ⁻¹ᵁ D) le_rfl (Proj.awayToSection 𝒜 _ _)) =
       chartAwayHom R P.lineBundle P.linearMap m _
     rw [chartAwayHom_mk_ι]
-    exact eq_sectionRatio_of_smul_eq P.lineBundle (P.linearMap m) (P.linearMap m') le_rfl
-      (pullbackSectionsLE_chart_smul f _ _ (awayToSection_mk_smul_toTwistingSheaf m m') hopen)
+    refine (eq_sectionRatio_iff P.lineBundle (fun x ↦ x) (P.linearMap m) (P.linearMap m') _).mpr ?_
+    rw [sectionOnNonvanishing_def, sectionOnNonvanishing_def]
+    exact pullbackSectionsLE_chart_smul f _ _ (awayToSection_mk_smul_toTwistingSheaf m m') hopen
 
 end InvertibleSheaf
 
 variable (M X) in
 /-- Universal property of $\mathrm{Proj}(\mathrm{Sym}_R M)$
-(`\label{thm:lb-proj-universal-property}`(b)): `Spec R`-morphisms
+( (b)): `Spec R`-morphisms
 $X \to \mathrm{Proj}(\mathrm{Sym}_R M)$ correspond bijectively to equivalence classes of
 basepoint-free linear pairs $(\mathcal{L}, v)$ on $X$. -/
 def projSymOverEquivGeneratingLinearClass :
     {f : X ⟶ Proj 𝒜 // f ≫ TauCeti.SymmetricAlgebra.projToSpec R M = X ↘ Spec (.of R)} ≃
       GeneratingLinearClass R M X where
   toFun f :=
-    let _ : f.1.IsOver (Spec (.of R)) := ⟨f.2⟩
-    GeneratingLinearClass.mk ((symUniversalPair R M).pullback f.1)
+    let _ : f.val.IsOver (Spec (.of R)) := ⟨f.property⟩
+    GeneratingLinearClass.mk ((symUniversalPair R M).pullback f.val)
   invFun := Quotient.lift
     (fun P : GeneratingLinearPair R M X ↦
       ⟨P.lineBundle.toProjSym R P.linearMap P.isGeneratingLinearMap,
@@ -698,8 +711,8 @@ def projSymOverEquivGeneratingLinearClass :
     fun P₁ P₂ ⟨φ, hφ⟩ ↦ Subtype.ext
       (InvertibleSheaf.toProjSym_eq_of_iso P₁.isGeneratingLinearMap P₂.isGeneratingLinearMap φ hφ)
   left_inv f := by
-    let _ : f.1.IsOver (Spec (.of R)) := ⟨f.2⟩
-    exact Subtype.ext (InvertibleSheaf.toProjSym_pullback_symUniversalPair f.1)
+    let _ : f.val.IsOver (Spec (.of R)) := ⟨f.property⟩
+    exact Subtype.ext (InvertibleSheaf.toProjSym_pullback_symUniversalPair f.val)
   right_inv := Quotient.ind fun P ↦ GeneratingLinearClass.mk_eq_mk_iff.mpr
     ⟨P.lineBundle.pullbackTwistingIsoOfToProjSym R P.linearMap P.isGeneratingLinearMap,
       P.lineBundle.pullbackTwistingIsoOfToProjSym_hom_app_top P.linearMap P.isGeneratingLinearMap⟩
@@ -710,14 +723,14 @@ along the given `Spec R`-morphism $f : X \to \mathrm{Proj}(\mathrm{Sym}_R M)$. -
 theorem projSymOverEquivGeneratingLinearClass_apply
     (f : {f : X ⟶ Proj 𝒜 // f ≫ TauCeti.SymmetricAlgebra.projToSpec R M = X ↘ Spec (.of R)}) :
     projSymOverEquivGeneratingLinearClass R M X f =
-      (let _ : f.1.IsOver (Spec (.of R)) := ⟨f.2⟩
-       GeneratingLinearClass.mk ((symUniversalPair R M).pullback f.1)) := rfl
+      (let _ : f.val.IsOver (Spec (.of R)) := ⟨f.property⟩
+       GeneratingLinearClass.mk ((symUniversalPair R M).pullback f.val)) := rfl
 
 /-- The underlying scheme morphism of `(projSymOverEquivGeneratingLinearClass R M X).symm`
 applied to the class of a generating linear pair `P` is `toProjSym` of `P`. -/
 @[simp]
 theorem projSymOverEquivGeneratingLinearClass_symm_mk (P : GeneratingLinearPair R M X) :
-    ((projSymOverEquivGeneratingLinearClass R M X).symm (GeneratingLinearClass.mk P)).1 =
+    ((projSymOverEquivGeneratingLinearClass R M X).symm (GeneratingLinearClass.mk P)).val =
       P.lineBundle.toProjSym R P.linearMap P.isGeneratingLinearMap := rfl
 
 end UniversalProperty

@@ -22,6 +22,11 @@ canonical ring isomorphism with $\mathrm{End}_{R^{\mathrm{op}}}(I \to_0 R^{\math
 * `Matrix.IsColFinite`, `Matrix.IsRowFinite`, `Matrix.IsRowColFinite`, `Matrix.IsFinSupport`.
 * `Matrix.ColFinite`, `Matrix.ColFinite.diagonal`, `Matrix.ColFinite.ringEquivEnd`,
   `Matrix.ColFinite.freeModuleBasis`, `Matrix.ColFinite.rank_freeModule_eq_card`.
+
+## References
+
+* O. Bezushchak, *Derivations of rings of infinite matrices*, arXiv:2310.11509 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -199,11 +204,11 @@ section Basic
 variable {I : Type u} {R : Type v} [Ring R]
 
 instance instFunLike : FunLike (ColFinite I R) I (I → R) where
-  coe A := A.1
+  coe A := A.val
   coe_injective := Subtype.val_injective
 
 /-- Every `A : ColFinite I R` has finite column support in each column `j`. -/
-theorem col_finite (A : ColFinite I R) (j : I) : {i : I | A i j ≠ 0}.Finite := A.2 j
+theorem col_finite (A : ColFinite I R) (j : I) : {i : I | A i j ≠ 0}.Finite := A.property j
 
 /-- Construct an element of `ColFinite I R` from a matrix and its column-finiteness proof. -/
 def ofMatrix (A : Matrix I I R) (hA : A.IsColFinite) : ColFinite I R := ⟨A, hA⟩
@@ -213,14 +218,14 @@ theorem ofMatrix_apply (A : Matrix I I R) (hA : A.IsColFinite) (i j : I) :
     ofMatrix A hA i j = A i j := rfl
 
 /-- The underlying `Matrix I I R` of a column-finite matrix. -/
-def toMatrix (A : ColFinite I R) : Matrix I I R := A.1
+def toMatrix (A : ColFinite I R) : Matrix I I R := A.val
 
-theorem toMatrix_def (A : ColFinite I R) : A.toMatrix = A.1 := rfl
+theorem toMatrix_def (A : ColFinite I R) : A.toMatrix = A.val := rfl
 
 @[simp, grind =]
 theorem toMatrix_apply (A : ColFinite I R) (i j : I) : A.toMatrix i j = A i j := rfl
 
-theorem toMatrix_isColFinite (A : ColFinite I R) : A.toMatrix.IsColFinite := A.2
+theorem toMatrix_isColFinite (A : ColFinite I R) : A.toMatrix.IsColFinite := A.property
 
 theorem toMatrix_injective : Function.Injective (toMatrix (I := I) (R := R)) :=
   Subtype.val_injective
@@ -235,29 +240,29 @@ instance instZero : Zero (ColFinite I R) := ⟨⟨0, isColFinite_zero⟩⟩
 
 theorem zero_apply (i j : I) : (0 : ColFinite I R) i j = 0 := rfl
 
-instance instAdd : Add (ColFinite I R) := ⟨fun A B ↦ ⟨A.1 + B.1, A.2.add B.2⟩⟩
+instance instAdd : Add (ColFinite I R) := ⟨fun A B ↦ ⟨A.val + B.val, A.property.add B.property⟩⟩
 
 @[simp, grind =]
 theorem add_apply (A B : ColFinite I R) (i j : I) : (A + B) i j = A i j + B i j := rfl
 
-instance instNeg : Neg (ColFinite I R) := ⟨fun A ↦ ⟨-A.1, A.2.neg⟩⟩
+instance instNeg : Neg (ColFinite I R) := ⟨fun A ↦ ⟨-A.val, A.property.neg⟩⟩
 
 @[simp, grind =]
 theorem neg_apply (A : ColFinite I R) (i j : I) : (-A) i j = -A i j := rfl
 
-instance instSub : Sub (ColFinite I R) := ⟨fun A B ↦ ⟨A.1 - B.1, A.2.sub B.2⟩⟩
+instance instSub : Sub (ColFinite I R) := ⟨fun A B ↦ ⟨A.val - B.val, A.property.sub B.property⟩⟩
 
 @[simp, grind =]
 theorem sub_apply (A B : ColFinite I R) (i j : I) : (A - B) i j = A i j - B i j := rfl
 
 instance instSMulNat : SMul ℕ (ColFinite I R) :=
-  ⟨fun n A ↦ ⟨n • A.1, fun j ↦ (A.2 j).subset fun _ hi h0 ↦ hi (by simp [h0])⟩⟩
+  ⟨fun n A ↦ ⟨n • A.val, fun j ↦ (A.property j).subset fun _ hi h0 ↦ hi (by simp [h0])⟩⟩
 
 @[simp, grind =]
 theorem nsmul_apply (n : ℕ) (A : ColFinite I R) (i j : I) : (n • A) i j = n • A i j := rfl
 
 instance instSMulInt : SMul ℤ (ColFinite I R) :=
-  ⟨fun n A ↦ ⟨n • A.1, fun j ↦ (A.2 j).subset fun _ hi h0 ↦ hi (by simp [h0])⟩⟩
+  ⟨fun n A ↦ ⟨n • A.val, fun j ↦ (A.property j).subset fun _ hi h0 ↦ hi (by simp [h0])⟩⟩
 
 @[simp, grind =]
 theorem zsmul_apply (n : ℤ) (A : ColFinite I R) (i j : I) : (n • A) i j = n • A i j := rfl
@@ -375,8 +380,8 @@ theorem toEnd_ofEnd (T : Module.End Rᵐᵒᵖ (I →₀ Rᵐᵒᵖ)) : toEnd (o
   refine Finsupp.lhom_ext fun j c ↦ ?_
   ext i
   have hc : Finsupp.single j c = c • Finsupp.single j (1 : Rᵐᵒᵖ) := by simp
-  rw [toEnd_single, Finsupp.smul_apply, colFinsupp_apply, ofEnd_apply, hc, map_smul,
-    Finsupp.smul_apply, MulOpposite.op_unop]
+  rw [toEnd_single, smul_apply, colFinsupp_apply, ofEnd_apply, hc, map_smul,
+    smul_apply, MulOpposite.op_unop]
 
 theorem toEnd_injective : Function.Injective (toEnd (I := I) (R := R)) :=
   Function.LeftInverse.injective ofEnd_toEnd
@@ -390,7 +395,7 @@ theorem toEnd_one : toEnd (1 : ColFinite I R) = 1 := by
   refine Finsupp.lhom_ext fun j c ↦ ?_
   ext i
   classical
-  simp only [toEnd_single, Finsupp.smul_apply, colFinsupp_apply, one_apply_eq_self]
+  simp only [toEnd_single, smul_apply, colFinsupp_apply, one_apply_eq_self]
   by_cases hij : i = j
   · subst hij; simp
   · rw [one_apply_ne hij, Finsupp.single_eq_of_ne hij]; simp
@@ -412,8 +417,8 @@ theorem toEnd_mul (A B : ColFinite I R) : toEnd (A * B) = toEnd A * toEnd B := b
   refine Finsupp.lhom_ext fun j c ↦ ?_
   ext i
   have hc : Finsupp.single j c = c • Finsupp.single j (1 : Rᵐᵒᵖ) := by simp
-  rw [toEnd_single, Finsupp.smul_apply, colFinsupp_apply, mul_apply_eq_comp, hc, map_smul,
-    map_smul, Finsupp.smul_apply, toEnd_single, one_smul]
+  rw [toEnd_single, smul_apply, colFinsupp_apply, mul_apply_eq_comp, hc, map_smul,
+    map_smul, smul_apply, toEnd_single, one_smul]
   rw [mul_apply_eq_sum_finset A B i j (s := (colFinsupp B j).support)]
   · have hsum_op :
         MulOpposite.op (∑ k ∈ (colFinsupp B j).support, A i k * B k j) =

@@ -15,6 +15,7 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Probability.BrownianMotion.Integral.Continuous
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.TimeAverage
 
@@ -38,6 +39,11 @@ proved under standard Lean axioms.
   `ProbabilityTheory.caglad_ito_rightLim_of_indist`,
   `ProbabilityTheory.caglad_ito_lift_from_cutoff`: reusable cutoff, local stochastic-integral
   subsequence, and right-limit lifting infrastructure.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,27 +154,6 @@ lemma ae_bdd_abs_add_caglad {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure
       ((hξ ω).abs_le_cagladTotalVar (hs.2.trans le_self_add))),
     (abs_add_le _ _).trans (add_le_add hys ((hξ ω).abs_rightLim_le_cagladTotalVar hs.2))⟩
 
-/-- Multiplying a locally Brownian-integrable process by a predictable process that is a.s.
-locally bounded in time preserves `LocallyBrownianIntegrable`. -/
-lemma locallyBrownianIntegrable_mul_of_ae_bdd_fn {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω} {σ g : ℝ≥0 → Ω → ℝ}
-    (hg_pred : IsStronglyPredictable ℱ g) (hσ : LocallyBrownianIntegrable ℱ P σ)
-    (hg_bd : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, ∃ C : ℝ, 0 ≤ C ∧ ∀ s ∈ Ioc 0 T, |g s ω| ≤ C) :
-    LocallyBrownianIntegrable ℱ P (fun s ω ↦ g s ω * σ s ω) := by
-  have hmul : IsStronglyPredictable ℱ (fun s ω ↦ g s ω * σ s ω) :=
-    hg_pred.mul hσ.isStronglyPredictable
-  refine ⟨hmul, ?_⟩
-  filter_upwards [hg_bd, hσ.ae_memLp] with ω hC hm T
-  obtain ⟨C, hC0, hCbd⟩ := hC T
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
-  have hm' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 T)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hm T
-  refine (hm'.const_mul C).mono
-    (measurable_of_isStronglyPredictable hmul ω).aestronglyMeasurable
-    ((ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ ?_)
-  rw [Real.norm_eq_abs, abs_mul, Real.norm_eq_abs, abs_mul, abs_of_nonneg hC0]
-  exact mul_le_mul_of_nonneg_right (hCbd s hs) (abs_nonneg _)
-
 /-- Composing $Y + \xi$ with a continuous function $g$ and multiplying by $\sigma$ is locally
 Brownian-integrable. -/
 lemma locallyBrownianIntegrable_comp_add_caglad_mul
@@ -177,13 +162,14 @@ lemma locallyBrownianIntegrable_comp_add_caglad_mul
     (hYp : IsStronglyPredictable ℱ Y) (hYc : ∀ᵐ ω ∂P, Continuous (fun t ↦ Y t ω))
     (hξ_adapt : StronglyAdapted ℱ ξ) (hξ_bv : ∀ ω, IsCagladBVZero (fun t ↦ ξ t ω))
     (hσ : LocallyBrownianIntegrable ℱ P σ) :
-    LocallyBrownianIntegrable ℱ P (fun s ω ↦ g (Y s ω + ξ s ω) * σ s ω) :=
-  locallyBrownianIntegrable_mul_of_ae_bdd_fn (hg.comp_stronglyMeasurable (hYp.add
-    (hξ_adapt.isStronglyPredictable_of_isLeftContinuous fun ω ↦
-      (hξ_bv ω).isCaglad.isLeftContinuous))) hσ
+    LocallyBrownianIntegrable ℱ P (fun s ω ↦ g (Y s ω + ξ s ω) * σ s ω) := by
+  have hp : IsStronglyPredictable ℱ (fun s ω ↦ g (Y s ω + ξ s ω)) :=
+    hg.comp_stronglyMeasurable (hYp.add (hξ_adapt.isStronglyPredictable_of_isLeftContinuous
+      fun ω ↦ (hξ_bv ω).isCaglad.isLeftContinuous))
+  simpa only [mul_comm] using hσ.mul_of_locally_bounded hp
     ((ae_bdd_abs_add_caglad hYc hξ_bv).mono fun _ hB T ↦
-      let ⟨B, _, hBbd⟩ := hB T; let ⟨C, hC0, hC⟩ := exists_bound_abs_Icc hg B
-      ⟨C, hC0, fun s hs ↦ hC _ (abs_le.mp (hBbd s ⟨zero_le, hs.2⟩).1)⟩)
+      let ⟨B, _, hBbd⟩ := hB T; let ⟨C, _, hC⟩ := exists_bound_abs_Icc hg B
+      ⟨C, fun s hs ↦ hC _ (abs_le.mp (hBbd s ⟨zero_le, hs⟩).1)⟩)
 
 /-- Almost-everywhere local `nnvolume`-integrability of the drift and quadratic-variation
 integrand $g_1(Y + \xi)\mu + \frac{1}{2} g_2(Y + \xi)\sigma^2$. -/
@@ -622,13 +608,16 @@ lemma exists_subseq_tendsto_localItoIntegral
       (fun k ↦ (hW.memLp_itoIntegral hcW (hHmk k) t).sub (hW.memLp_itoIntegral hcW hHm t))
       hL2_int)).exists_seq_tendsto_ae
   refine ⟨φ, hφ_mono, ?_⟩
+  have hloc_k (k : ℕ) : LocallyBrownianIntegrable ℱ P (fun s ω ↦ gk k s ω * σ s ω) := by
+    simpa only [mul_comm] using hσ.mul_of_locally_bounded (hgk_pred k)
+      (.of_forall fun _ _ ↦ ⟨M, fun s _ ↦ hgk_bd k s _⟩)
+  have hloc_g : LocallyBrownianIntegrable ℱ P (fun s ω ↦ g s ω * σ s ω) := by
+    simpa only [mul_comm] using hσ.mul_of_locally_bounded hg_pred
+      (.of_forall fun _ _ ↦ ⟨M, fun s _ ↦ hg_bd s _⟩)
   filter_upwards [hφ_ae,
     ae_all_iff.mpr fun k ↦ hW.localItoIntegral_eq_itoIntegral_on_event_ae hcW
-      (locallyBrownianIntegrable_mul_of_ae_bdd_fn (hgk_pred k) hσ
-        (.of_forall fun _ _ ↦ ⟨M, hM, fun s _ ↦ hgk_bd k s _⟩)) (hHmk k) t,
-    hW.localItoIntegral_eq_itoIntegral_on_event_ae hcW
-      (locallyBrownianIntegrable_mul_of_ae_bdd_fn hg_pred hσ
-        (.of_forall fun _ _ ↦ ⟨M, hM, fun s _ ↦ hg_bd s _⟩)) hHm t]
+      (hloc_k k) (hHmk k) t,
+    hW.localItoIntegral_eq_itoIntegral_on_event_ae hcW hloc_g hHm t]
     with ω hito_ae hloc_eq_k hloc_eq hm_le
   have h1 (j : ℕ) : hW.localItoIntegral (fun s ω' ↦ gk (φ j) s ω' * σ s ω') t ω =
       hW.itoIntegral (Hmk (φ j)) t ω :=

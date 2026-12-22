@@ -46,6 +46,12 @@ preventing Maker from ever completing a hyperedge (coinductive / greatest fixed 
   `Hypergraph.makerWins_starHypergraphFinThree`,
   `Hypergraph.exists_infinite_isUniform_breakerWins_nat`: concrete benchmarks on `Fin 1`, `Fin 2`,
   `Fin 3`, and infinite disjoint pairs on `ℕ`.
+
+## References
+
+* Csilla Bujtás, Pakanun Dokyeesun, Sandi Klavžar, Miloš Stojaković, *Criticality for
+  Maker-Breaker domination games with predomination*, arXiv:2503.11907 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -502,10 +508,11 @@ nonempty hyperedges, Breaker wins on `H` iff Breaker wins on `H.induce C` for al
 theorem breakerWins_iff_forall_mem_components {H : Hypergraph V} (hV : V(H).Finite)
     (hne : H.HasNonemptyEdges) : H.BreakerWins ↔ ∀ C ∈ H.components, (H.induce C).BreakerWins := by
   refine ⟨fun hB C _ ↦ hB.anti_isSubhypergraph hV (H.isSubhypergraph_induce C), fun hAll ↦ ?_⟩
-  refine BreakerWins.of_pairwiseDisjoint_family hV (fun C : H.components ↦ H.induce C.1)
-    (fun C₁ C₂ hneC ↦ (H.pairwiseDisjoint_components C₁.2 C₂.2 (Subtype.coe_ne_coe.mpr hneC)).mono
+  refine BreakerWins.of_pairwiseDisjoint_family hV (fun C : H.components ↦ H.induce C.val)
+    (fun C₁ C₂ hneC ↦ (H.pairwiseDisjoint_components C₁.property C₂.property
+        (Subtype.coe_ne_coe.mpr hneC)).mono
       Set.inter_subset_right Set.inter_subset_right) (fun _ ↦ Set.inter_subset_left) ?_
-    fun C ↦ hAll C.1 C.2
+    fun C ↦ hAll C.val C.property
   intro e he; obtain ⟨u, hue⟩ := hne e he
   exact ⟨⟨H.componentOf u, H.componentOf_mem_components (H.mem_vertexSet_of_mem_edgeSet he hue)⟩,
     e, mem_induce_edgeSet_iff.mpr ⟨he, H.subset_componentOf_of_mem_edgeSet he hue⟩, Set.Subset.rfl⟩

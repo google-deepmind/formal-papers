@@ -38,6 +38,11 @@ on a commutative `K`-algebra `A` over a perfect field `K`:
   `AlgEquiv.lfSemisimplePart_conj`, `AlgEquiv.lfUnipotentPart_conj`,
   `AlgEquiv.isotropySubgroup_le_isotropySubgroup_lfSemisimplePart`,
   `AlgEquiv.isotropySubgroup_le_isotropySubgroup_lfUnipotentPart`.
+
+## References
+
+* Luis Cid, Marcelo Veloso, *On isotropy group of locally finite derivations on
+  $\mathbb{K}[X,Y]$*, arXiv:2603.23709 (2026) (source licensed under CC BY 4.0).
 -/
 
 open scoped TensorProduct
@@ -95,7 +100,7 @@ omit [PerfectField K] in
 @[simp]
 theorem coe_restrictGL_apply (φ : A ≃ₐ[K] A) {V : Submodule K A} [Module.Finite K V]
     (hV : ∀ x ∈ V, φ x ∈ V) (x : V) :
-    (((restrictGL φ hV : LinearMap.GeneralLinearGroup K V) : Module.End K V) x : A) = φ x.1 := by
+    (((restrictGL φ hV : LinearMap.GeneralLinearGroup K V) : Module.End K V) x : A) = φ x.val := by
   rw [restrictGL, LinearMap.GeneralLinearGroup.coe_ofLinearEquiv]
   rfl
 
@@ -168,7 +173,7 @@ private noncomputable def lfSemisimplePartAlgHom (φ : A ≃ₐ[K] A) (hφ : φ.
     let m : V ⊗[K] W →ₗ[K] A :=
       TensorProduct.lift
         { toFun := fun v ↦
-            { toFun := fun w ↦ v.1 * w.1
+            { toFun := fun w ↦ v.val * w.val
               map_add' := fun _ _ ↦ by simp [mul_add]
               map_smul' := fun _ _ ↦ by simp }
           map_add' := fun _ _ ↦ by ext; simp [add_mul]
@@ -179,7 +184,7 @@ private noncomputable def lfSemisimplePartAlgHom (φ : A ≃ₐ[K] A) (hφ : φ.
       rcases hx with ⟨z, rfl⟩
       induction z using TensorProduct.inductionOn with
       | tmul v w =>
-        refine ⟨⟨φ v.1, hV v.1 v.2⟩ ⊗ₜ[K] ⟨φ w.1, hW w.1 w.2⟩, ?_⟩
+        refine ⟨⟨φ v.val, hV v.val v.property⟩ ⊗ₜ[K] ⟨φ w.val, hW w.val w.property⟩, ?_⟩
         simp [m, map_mul]
       | add _ _ hz₁ hz₂ => rw [map_add, map_add]; exact Submodule.add_mem _ hz₁ hz₂
     let m' : V ⊗[K] W →ₗ[K] U := m.rangeRestrict
@@ -402,12 +407,12 @@ theorem isLocallySemisimple_lfSemisimplePart (φ : A ≃ₐ[K] A) (hφ : φ.IsLo
     exact hV x hxV
   have hrest := hW_ss.restrict hV_W
   let fMap : V →ₗ[K] (V.comap W.subtype : Submodule K W) :=
-    { toFun := fun v ↦ ⟨⟨v.1, hVW v.2⟩, v.2⟩
+    { toFun := fun v ↦ ⟨⟨v.val, hVW v.property⟩, v.property⟩
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   let e : V ≃ₗ[K] (V.comap W.subtype : Submodule K W) :=
     LinearEquiv.ofBijective fMap
-      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.1.1) h),
+      ⟨fun _ _ h ↦ Subtype.ext (congrArg (fun z ↦ z.val.val) h),
        fun ⟨⟨y, _⟩, hy⟩ ↦ ⟨⟨y, hy⟩, rfl⟩⟩
   refine (e.isSemisimple_iff _ _ ?_).mpr hrest
   apply LinearMap.ext
@@ -506,7 +511,7 @@ theorem lfSemisimplePart_conj (φ σ : A ≃ₐ[K] A) (hφ : φ.IsLocallyFinite)
           rw [mul_inv_cancel, AlgEquiv.one_apply]
           exact hv)
         (LinearMap.codRestrict W (σ⁻¹.toLinearEquiv.toLinearMap.comp V.subtype) fun x ↦
-          Submodule.mem_map_of_mem x.2)
+          Submodule.mem_map_of_mem x.property)
         (LinearMap.ext fun ⟨v, _⟩ ↦ Subtype.ext (by
           change (σ * σ⁻¹) v = v; rw [mul_inv_cancel, AlgEquiv.one_apply]))
         (LinearMap.ext fun ⟨w, _⟩ ↦ Subtype.ext (by

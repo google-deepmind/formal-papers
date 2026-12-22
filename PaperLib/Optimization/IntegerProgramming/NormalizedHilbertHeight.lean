@@ -4,6 +4,9 @@ public import PaperLib.Combinatorics.StructuralDecomposition.EquimodularLattice
 public import PaperLib.Geometry.Convex.PolyhedralCone.AdjacentRays
 public import PaperLib.Optimization.IntegerProgramming.Basic
 public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Geometry.Convex.Cone.Dual
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 
 import PaperLib.Algebra.AffineMonoid.Gordan
@@ -35,12 +38,8 @@ namespace Matrix
 variable {m n : Type*}
 
 /-- The pointed cone `{x : n → ℝ | 0 ≤ A *ᵥ x}` associated to a real matrix `A`. -/
-def nonnegPointedCone [Fintype n] (A : Matrix m n ℝ) : PointedCone ℝ (n → ℝ) where
-  carrier := {x : n → ℝ | 0 ≤ A *ᵥ x}
-  add_mem' hx hy := by change 0 ≤ A *ᵥ (_ + _); rw [mulVec_add]; exact add_nonneg hx hy
-  zero_mem' := by change 0 ≤ A *ᵥ (0 : n → ℝ); simp
-  smul_mem' c _ hx := by
-    change 0 ≤ A *ᵥ ((c : ℝ) • _); rw [mulVec_smul]; exact smul_nonneg c.2 hx
+def nonnegPointedCone [Fintype n] (A : Matrix m n ℝ) : PointedCone ℝ (n → ℝ) :=
+  (PointedCone.positive ℝ (m → ℝ)).comap A.mulVecLin
 
 lemma nonnegPointedCone_def [Fintype n] (A : Matrix m n ℝ) :
     (A.nonnegPointedCone : Set (n → ℝ)) = {x : n → ℝ | 0 ≤ A *ᵥ x} := by rfl
@@ -123,42 +122,13 @@ theorem mem_interior_nonnegCone_iff [Finite m] [Fintype n] {A : Matrix m n ℝ} 
       exact interior_maximal hsub ((show {y : n → ℝ | 0 < (A *ᵥ y) i} = ℓ ⁻¹' Set.Ioi 0 by
         ext y; simp [ℓ, mulVec, dotProduct]) ▸ isOpen_Ioi.preimage ℓ.continuous) (hx i hAi)
 
-/-- The dual cone `{a : n → ℝ | ∀ y ∈ C, 0 ≤ y ⬝ᵥ a}` of a subset `C ⊆ (n → ℝ)`. -/
-def coneDual [Fintype n] (C : Set (n → ℝ)) : Set (n → ℝ) := {a | ∀ y ∈ C, 0 ≤ y ⬝ᵥ a}
-
-lemma coneDual_def [Fintype n] (C : Set (n → ℝ)) :
-    coneDual C = {a | ∀ y ∈ C, 0 ≤ y ⬝ᵥ a} := by rfl
-
-@[simp, grind =] lemma mem_coneDual_iff [Fintype n] {C : Set (n → ℝ)} {a : n → ℝ} :
-    a ∈ coneDual C ↔ ∀ y ∈ C, 0 ≤ y ⬝ᵥ a := by rfl
-
 section ColMinors
 variable [Fintype m] [Fintype n]
 
-/-- The nonnegative gcd of all `n × n` column minors `det (A.submatrix e id)` of `A`. -/
-noncomputable def colMinorGcd (A : Matrix m n ℤ) : ℕ := by classical exact Aᵀ.minorGcd.natAbs
-
-lemma colMinorGcd_def (A : Matrix m n ℤ) :
-    A.colMinorGcd = by classical exact Aᵀ.minorGcd.natAbs := by rfl
-
-private lemma coe_colMinorGcd [DecidableEq n] (A : Matrix m n ℤ) :
-    (A.colMinorGcd : ℤ) = Aᵀ.minorGcd := by
-  classical rw [colMinorGcd_def]; convert Int.natAbs_of_nonneg (minorGcd_nonneg Aᵀ)
-
-theorem colMinorGcd_dvd_det_submatrix [DecidableEq n] (A : Matrix m n ℤ) (e : n ↪ m) :
-    (A.colMinorGcd : ℤ) ∣ (A.submatrix e id).det := by
-  rw [coe_colMinorGcd]; have hdvd := minorGcd_dvd Aᵀ e
+theorem minorGcd_transpose_dvd_det_submatrix [DecidableEq n] (A : Matrix m n ℤ) (e : n ↪ m) :
+    Aᵀ.minorGcd ∣ (A.submatrix e id).det := by
+  have hdvd := minorGcd_dvd Aᵀ e
   rwa [← det_transpose, show (Aᵀ.submatrix id e)ᵀ = A.submatrix e id from rfl] at hdvd
-
-theorem dvd_colMinorGcd_iff [DecidableEq n] {A : Matrix m n ℤ} {d : ℕ} :
-    d ∣ A.colMinorGcd ↔ ∀ e : n ↪ m, (d : ℤ) ∣ (A.submatrix e id).det := by
-  rw [← Int.natCast_dvd_natCast, coe_colMinorGcd, dvd_minorGcd_iff]
-  exact forall_congr' fun e ↦ by rw [← det_transpose (Aᵀ.submatrix id e)]; rfl
-
-theorem colMinorGcd_mul_right [DecidableEq n] (A : Matrix m n ℤ) (B : Matrix n n ℤ) :
-    (A * B).colMinorGcd = B.det.natAbs * A.colMinorGcd := Int.natCast_inj.mp <| by
-  rw [Nat.cast_mul, coe_colMinorGcd, coe_colMinorGcd, transpose_mul, minorGcd_mul_left,
-    det_transpose, ← Int.abs_eq_normalize, Int.natCast_natAbs]
 
 private lemma exists_col_submatrix_det_ne_zero_of_rank_eq {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℤ}
     (hr : (A.map (Int.cast : ℤ → ℝ)).rank = n) :
@@ -170,16 +140,16 @@ private lemma exists_col_submatrix_det_ne_zero_of_rank_eq {m n : ℕ} {A : Matri
     ← det_transpose, show (B.submatrix id ec)ᵀ = Bᵀ.submatrix ec id from rfl, det_permute ec,
     det_transpose, ← RingHom.map_det, h0, map_zero, mul_zero]
 
-/-- If `A` has full column rank `n`, then `0 < A.colMinorGcd`. -/
-theorem colMinorGcd_pos_of_rank_eq {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℤ}
-    (hr : (A.map (Int.cast : ℤ → ℝ)).rank = n) : 0 < A.colMinorGcd := by
+/-- If `A` has full column rank `n`, then `0 < Aᵀ.minorGcd`. -/
+theorem minorGcd_transpose_pos_of_rank_eq {m n : ℕ} {A : Matrix (Fin m) (Fin n) ℤ}
+    (hr : (A.map (Int.cast : ℤ → ℝ)).rank = n) : 0 < Aᵀ.minorGcd := by
   obtain ⟨e, he⟩ := exists_col_submatrix_det_ne_zero_of_rank_eq hr
   have hdet : ((Aᵀ.map (Int.cast : ℤ → ℚ)).submatrix id e).det ≠ 0 := by
     rw [show (Aᵀ.map (Int.cast : ℤ → ℚ)).submatrix id e =
       ((Int.castRingHom ℚ).mapMatrix (A.submatrix e id))ᵀ by ext; simp,
       det_transpose, ← RingHom.map_det]; exact Int.cast_ne_zero.mpr he
   have := one_le_minorGcd (linearIndependent_row_iff_exists_det_submatrix_ne_zero.mpr ⟨e, hdet⟩)
-  exact Nat.cast_pos.mp (show (0 : ℤ) < A.colMinorGcd by rw [coe_colMinorGcd]; omega)
+  omega
 
 /-- The maximum absolute value of an `n × n` column minor `det (A.submatrix e id)`. -/
 noncomputable def maxFullColMinor [DecidableEq n] {R : Type*} [CommRing R] [LinearOrder R]
@@ -225,11 +195,11 @@ theorem maxFullColMinor_mul_right [DecidableEq n] {R : Type*} [CommRing R] [Line
     rw [← he, mul_comm, ← abs_mul, ← hd e]; exact (A * B).abs_det_submatrix_le_maxFullColMinor e
   · simp [maxFullColMinor_def, Finset.univ_eq_empty_iff.mpr (not_nonempty_iff.mp hne)]
 
-theorem colMinorGcd_dvd_maxFullColMinor [DecidableEq n] (A : Matrix m n ℤ) :
-    (A.colMinorGcd : ℤ) ∣ A.maxFullColMinor := by
+theorem minorGcd_transpose_dvd_maxFullColMinor [DecidableEq n] (A : Matrix m n ℤ) :
+    Aᵀ.minorGcd ∣ A.maxFullColMinor := by
   by_cases hne : Nonempty (n ↪ m)
   · obtain ⟨e, he⟩ := A.exists_abs_det_eq_maxFullColMinor hne
-    rw [← he, dvd_abs]; exact A.colMinorGcd_dvd_det_submatrix e
+    rw [← he, dvd_abs]; exact A.minorGcd_transpose_dvd_det_submatrix e
   · classical simp [maxFullColMinor_def, Finset.univ_eq_empty_iff.mpr (not_nonempty_iff.mp hne)]
 
 private lemma maxFullColMinor_map_ringHom [DecidableEq n] {R S : Type*} [CommRing R]
@@ -310,37 +280,48 @@ theorem intVecGcd_dvd_mulVec_apply (A : Matrix m n ℤ) (x : n → ℤ) (k : m) 
     (intVecGcd x : ℤ) ∣ (A *ᵥ x) k :=
   Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_right (intVecGcd_dvd x j) (A k j)
 
-/-- An integer vector `x : n → ℤ` is primitive when the gcd of its coordinates equals `1`. -/
-def IsPrimitiveIntVec (x : n → ℤ) : Prop := intVecGcd x = 1
+/-- An integer vector `x : n → ℤ` is primitive (`TauCeti.IsPrimitive x`) if and only if the gcd
+of its coordinates equals `1`. -/
+theorem isPrimitive_iff_intVecGcd_eq_one {x : n → ℤ} :
+    TauCeti.IsPrimitive x ↔ intVecGcd x = 1 := by
+  refine ⟨fun hx ↦ hx.eq_one_of_eq_nsmul (w := fun i ↦ x i / (intVecGcd x : ℤ))
+    (funext fun i ↦ by
+      simp only [Pi.smul_apply, nsmul_eq_mul]
+      exact (Int.mul_ediv_cancel' (intVecGcd_dvd x i)).symm), fun h1 ↦ ?_⟩
+  have hne : x ≠ 0 := intVecGcd_pos_iff.mp (h1 ▸ Nat.zero_lt_one)
+  obtain ⟨d, w, _, hw, hdw⟩ := TauCeti.exists_eq_nsmul_isPrimitive hne
+  have hd : d = 1 := Nat.dvd_one.mp <| h1 ▸ dvd_intVecGcd_iff.mpr fun i ↦ by
+    have hi := congrFun hdw i; simp only [Pi.smul_apply, nsmul_eq_mul] at hi
+    exact ⟨w i, hi⟩
+  rw [hdw, hd, one_smul]; exact hw
 
-lemma isPrimitiveIntVec_def (x : n → ℤ) : IsPrimitiveIntVec x = (intVecGcd x = 1) := by rfl
-
-@[simp, grind =] lemma isPrimitiveIntVec_iff {x : n → ℤ} :
-    IsPrimitiveIntVec x ↔ intVecGcd x = 1 := by rfl
-
-theorem IsPrimitiveIntVec.ne_zero {x : n → ℤ} (hx : IsPrimitiveIntVec x) : x ≠ 0 := by
-  rw [← intVecGcd_pos_iff, isPrimitiveIntVec_iff.mp hx]; exact Nat.zero_lt_one
-
-theorem div_intVecGcd_isPrimitiveIntVec {x : n → ℤ} (hx : x ≠ 0) :
-    IsPrimitiveIntVec (fun i ↦ x i / (intVecGcd x : ℤ)) ∧
+theorem div_intVecGcd_isPrimitive {x : n → ℤ} (hx : x ≠ 0) :
+    TauCeti.IsPrimitive (fun i ↦ x i / (intVecGcd x : ℤ)) ∧
       (intVecGcd x : ℤ) • (fun i ↦ x i / (intVecGcd x : ℤ)) = x := by
   have hmul : (intVecGcd x : ℤ) • (fun i ↦ x i / (intVecGcd x : ℤ)) = x :=
     funext fun i ↦ Int.mul_ediv_cancel' (intVecGcd_dvd x i)
-  refine ⟨isPrimitiveIntVec_iff.mpr ?_, hmul⟩
+  refine ⟨isPrimitive_iff_intVecGcd_eq_one.mpr ?_, hmul⟩
   have hgcd := congrArg intVecGcd hmul; rw [intVecGcd_smul, Int.natAbs_natCast] at hgcd
   exact Nat.eq_of_mul_eq_mul_left (intVecGcd_pos_iff.mpr hx) (hgcd.trans (mul_one _).symm)
 
-theorem IsPrimitiveIntVec.eq_of_real_smul {u v : n → ℤ} (hu : IsPrimitiveIntVec u)
-    (hv : IsPrimitiveIntVec v) {c : ℝ} (hc : 0 < c)
+omit [Fintype n] in
+theorem eq_of_isPrimitive_of_real_smul {u v : n → ℤ} (hu : TauCeti.IsPrimitive u)
+    (hv : TauCeti.IsPrimitive v) {c : ℝ} (hc : 0 < c)
     (huv : (fun i ↦ (u i : ℝ)) = c • fun i ↦ (v i : ℝ)) : c = 1 ∧ u = v := by
   obtain ⟨i₀, hvi₀⟩ := Function.ne_iff.mp hv.ne_zero
   have hi₀ : (u i₀ : ℝ) = c * (v i₀ : ℝ) := congrFun huv i₀
   have hrel : v i₀ • u = u i₀ • v := funext fun i ↦ Int.cast_injective (α := ℝ) <| by
     have hi := congrFun huv i; simp only [Pi.smul_apply, smul_eq_mul, Int.cast_mul] at hi ⊢
     rw [hi, hi₀]; ring
-  have habs : (v i₀).natAbs = (u i₀).natAbs := by
-    have hg := congrArg intVecGcd hrel
-    rwa [intVecGcd_smul, intVecGcd_smul, hu, hv, mul_one, mul_one] at hg
+  obtain ⟨f, hf⟩ := TauCeti.isPrimitive_def.mp hv
+  obtain ⟨g, hg⟩ := TauCeti.isPrimitive_def.mp hu
+  have h1 : v i₀ * f u = u i₀ := by
+    have := congrArg f hrel; simp only [map_smul, smul_eq_mul, hf, mul_one] at this; exact this
+  have h2 : v i₀ = u i₀ * g v := by
+    have := congrArg g hrel; simp only [map_smul, smul_eq_mul, hg, mul_one] at this; exact this
+  have habs : (v i₀).natAbs = (u i₀).natAbs :=
+    Nat.dvd_antisymm (Int.natAbs_dvd_natAbs.mpr ⟨f u, h1.symm⟩)
+      (Int.natAbs_dvd_natAbs.mpr ⟨g v, h2⟩)
   have hvi₀_R : (v i₀ : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hvi₀
   have heq : u i₀ = v i₀ := (Int.natAbs_eq_natAbs_iff.mp habs.symm).resolve_right fun h ↦
     mul_eq_zero.mp (show (c + 1) * (v i₀ : ℝ) = 0 by rw [h, Int.cast_neg] at hi₀; linarith) |>.elim
@@ -350,16 +331,16 @@ theorem IsPrimitiveIntVec.eq_of_real_smul {u v : n → ℤ} (hu : IsPrimitiveInt
 
 /-- Primitive integer vectors generating extremal rays of `(A.map Int.cast).nonnegPointedCone`. -/
 def primitiveRayGens (A : Matrix m n ℤ) : Set (n → ℤ) :=
-  {r : n → ℤ | IsPrimitiveIntVec r ∧
+  {r : n → ℤ | TauCeti.IsPrimitive r ∧
     ((A.map (Int.cast : ℤ → ℝ)).nonnegPointedCone).IsExtremalRayGen (fun j ↦ (r j : ℝ))}
 
 lemma primitiveRayGens_def (A : Matrix m n ℤ) : A.primitiveRayGens = {r : n → ℤ |
-    IsPrimitiveIntVec r ∧
+    TauCeti.IsPrimitive r ∧
       ((A.map (Int.cast : ℤ → ℝ)).nonnegPointedCone).IsExtremalRayGen (fun j ↦ (r j : ℝ))} :=
   by rfl
 
 @[simp, grind =] lemma mem_primitiveRayGens_iff {A : Matrix m n ℤ} {r : n → ℤ} :
-    r ∈ A.primitiveRayGens ↔ IsPrimitiveIntVec r ∧
+    r ∈ A.primitiveRayGens ↔ TauCeti.IsPrimitive r ∧
       ((A.map (Int.cast : ℤ → ℝ)).nonnegPointedCone).IsExtremalRayGen (fun j ↦ (r j : ℝ)) :=
   by rfl
 
@@ -393,7 +374,7 @@ theorem exists_mem_primitiveRayGens_smul_eq [Finite m] {A : Matrix m n ℤ} {v :
     ∃ r ∈ A.primitiveRayGens, ∃ c : ℝ, 0 < c ∧ c • (fun j ↦ (r j : ℝ)) = v := by
   obtain ⟨G, hG⟩ := exists_finset_int_mem_ray_of_isExtremalRayGen A
   obtain ⟨g, -, hg_ne, t, ht_pos, htv⟩ := hG hv
-  obtain ⟨hr_prim, hr_mul⟩ := div_intVecGcd_isPrimitiveIntVec hg_ne
+  obtain ⟨hr_prim, hr_mul⟩ := div_intVecGcd_isPrimitive hg_ne
   let r : n → ℤ := fun j ↦ g j / (intVecGcd g : ℤ)
   have hg_cast : (fun j ↦ (g j : ℝ)) = (intVecGcd g : ℝ) • fun j ↦ (r j : ℝ) := funext fun j ↦ by
     have hj := congrFun hr_mul j; simp only [Pi.smul_apply, smul_eq_mul] at hj ⊢
@@ -409,7 +390,7 @@ theorem primitiveRayGens_finite [Finite m] (A : Matrix m n ℤ) : A.primitiveRay
   refine ((G.filter (· ≠ 0)).image fun g : n → ℤ ↦
     fun j ↦ g j / (intVecGcd g : ℤ)).finite_toSet.subset fun r hr ↦ ?_
   obtain ⟨g, hgG, hg_ne, t, ht_pos, htv⟩ := hG hr.2
-  obtain ⟨hg_prim, hg_mul⟩ := div_intVecGcd_isPrimitiveIntVec hg_ne
+  obtain ⟨hg_prim, hg_mul⟩ := div_intVecGcd_isPrimitive hg_ne
   let gp : n → ℤ := fun j ↦ g j / (intVecGcd g : ℤ)
   have hg_pos : (0 : ℝ) < (intVecGcd g : ℝ) := Nat.cast_pos.mpr (intVecGcd_pos_iff.mpr hg_ne)
   have hrel : (fun j ↦ (gp j : ℝ)) = ((intVecGcd g : ℝ)⁻¹ * t) • fun j ↦ (r j : ℝ) :=
@@ -418,7 +399,8 @@ theorem primitiveRayGens_finite [Finite m] (A : Matrix m n ℤ) : A.primitiveRay
       have htj : t * (r j : ℝ) = (g j : ℝ) := by simpa using congrFun htv j
       rw [← inv_mul_cancel_left₀ hg_pos.ne' (gp j : ℝ), hj, ← htj]
       simp [Pi.smul_apply, smul_eq_mul, mul_assoc]
-  exact (hg_prim.eq_of_real_smul hr.1 (mul_pos (inv_pos.mpr hg_pos) ht_pos) hrel).2 ▸
+  exact (eq_of_isPrimitive_of_real_smul hg_prim hr.1
+      (mul_pos (inv_pos.mpr hg_pos) ht_pos) hrel).2 ▸
     Finset.mem_image.mpr ⟨g, Finset.mem_filter.mpr ⟨hgG, hg_ne⟩, rfl⟩
 
 section ScaleAndNormalize
@@ -455,7 +437,7 @@ theorem exists_active_submatrix_eq_rayScaleFactor {A : Matrix m n ℤ} {r : n �
       · rw [smul_eq_mul, (by simpa [A_I, A_R, mulVec, dotProduct] using congrFun hw ⟨i, hi⟩ :
           (A_R *ᵥ w) i = 0), mul_zero, add_zero]; exact hr.2.mem i
       · have hne : (A *ᵥ r) i ≠ 0 := fun h0 ↦ hi (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h0⟩)
-        have hnn := Int.cast_nonneg_iff.mp (hAr i ▸ hr.2.mem i)
+        have hnn := Int.cast_nonneg_iff.mp (hAr i ▸ mem_nonnegPointedCone_iff.mp hr.2.mem i)
         have h1v : (1 : ℝ) ≤ (A_R *ᵥ v) i :=
           hAr i ▸ by exact_mod_cast (show 1 ≤ (A *ᵥ r) i by omega)
         have hsw : |s * (A_R *ᵥ w) i| ≤ 1 := (abs_mul s _ ▸ mul_le_mul hs (le_add_of_nonneg_of_le
@@ -473,7 +455,7 @@ theorem exists_active_submatrix_eq_rayScaleFactor {A : Matrix m n ℤ} {r : n �
     have hrn := LinearMap.finrank_range_add_finrank_ker (A_I.map (Int.cast : ℤ → ℝ)).mulVecLin
     rw [hker, finrank_span_singleton hr.2.ne_zero, Module.finrank_fintype_fun_eq_card] at hrn
     have hrR : (A_I.map (Int.cast : ℤ → ℝ)).rank = Fintype.card n - 1 := by
-      change Module.finrank ℝ (LinearMap.range (A_I.map (Int.cast : ℤ → ℝ)).mulVecLin) = _; omega
+      rw [← Matrix.finrank_range_mulVecLin]; omega
     rwa [show A_I.map (Int.cast : ℤ → ℝ) = (A_I.map (Int.cast : ℤ → ℚ)).map (Rat.castHom ℝ) by
       ext; simp, rank_map] at hrR
   obtain ⟨e₀, c₀, hdet⟩ := le_rank_iff_exists_det_submatrix_ne_zero.mp hrQ.symm.le
@@ -485,7 +467,7 @@ theorem exists_active_submatrix_eq_rayScaleFactor {A : Matrix m n ℤ} {r : n �
   let F := Finset.univ.filter fun e : Fin (Fintype.card n - 1) ↪ m ↦ (A.submatrix e id) *ᵥ r = 0
   let φ := fun e : Fin (Fintype.card n - 1) ↪ m ↦ (A.submatrix e id).minorGcd.natAbs
   have he₁_mem : e₁ ∈ F := Finset.mem_filter.mpr
-    ⟨Finset.mem_univ e₁, funext fun k ↦ (Finset.mem_filter.mp (e₀ k).2).2⟩
+    ⟨Finset.mem_univ e₁, funext fun k ↦ (Finset.mem_filter.mp (e₀ k).property).2⟩
   obtain ⟨e_max, he_mem, he_sup⟩ := Finset.exists_mem_eq_sup F ⟨e₁, he₁_mem⟩ φ
   exact ⟨rayScaleFactor_def A r ▸ lt_of_lt_of_le hpos₁ (Finset.le_sup (f := φ) he₁_mem),
     e_max, (Finset.mem_filter.mp he_mem).2, rayScaleFactor_def A r ▸ he_sup.symm⟩
@@ -496,7 +478,7 @@ theorem rayScaleFactor_pos_of_mem_primitiveRayGens {A : Matrix m n ℤ} {r : n �
 
 private def augRowMat {d : ℕ} {R : Type*} (Y : Matrix (Fin (d - 1)) (Fin d) R) (z : Fin d → R) :
     Matrix (Fin d) (Fin d) R :=
-  Matrix.of fun i j ↦ if hi : i.1 < d - 1 then Y ⟨i.1, hi⟩ j else z j
+  Matrix.of fun i j ↦ if hi : i.val < d - 1 then Y ⟨i.val, hi⟩ j else z j
 
 private def rowCofactorVec {d : ℕ} {R : Type*} [CommRing R] (Y : Matrix (Fin (d - 1)) (Fin d) R) :
     Fin d → R := fun j ↦ (augRowMat Y (Pi.single j 1)).det
@@ -505,7 +487,7 @@ private lemma rowCofactorVec_map {d : ℕ} {R S : Type*} [CommRing R] [CommRing 
     (Y : Matrix (Fin (d - 1)) (Fin d) R) :
     rowCofactorVec (Y.map f) = fun j ↦ f (rowCofactorVec Y j) := by
   ext j; simp only [rowCofactorVec]; rw [f.map_det]; congr 1; ext r c
-  by_cases hr : r.1 < d - 1
+  by_cases hr : r.val < d - 1
   · simp [augRowMat, hr]
   · by_cases hc : c = j <;> simp [augRowMat, hr, Pi.single_apply, hc]
 
@@ -516,8 +498,8 @@ private lemma dotProduct_rowCofactorVec {d : ℕ} {R : Type*} [CommRing R] (hd :
   have hupd (u : Fin d → R) : augRowMat Y u = (augRowMat Y 0).updateRow r₀ u := by
     ext i j; by_cases hi : i = r₀
     · subst hi; simp [augRowMat, r₀]
-    · simp [augRowMat, Matrix.updateRow_ne hi, show i.1 < d - 1 by
-        have : i.1 ≠ d - 1 := fun h ↦ hi (Fin.ext h); omega]
+    · simp [augRowMat, Matrix.updateRow_ne hi, show i.val < d - 1 by
+        have : i.val ≠ d - 1 := fun h ↦ hi (Fin.ext h); omega]
   have hlin (s : Finset (Fin d)) : (augRowMat Y (∑ j ∈ s, z j • Pi.single j (1 : R))).det =
       ∑ j ∈ s, z j * rowCofactorVec Y j := by
     induction s using Finset.induction_on with
@@ -531,7 +513,7 @@ private lemma dotProduct_rowCofactorVec {d : ℕ} {R : Type*} [CommRing R] (hd :
 private lemma mulVec_rowCofactorVec_eq_zero {d : ℕ} {R : Type*} [CommRing R] (hd : 1 ≤ d)
     (Y : Matrix (Fin (d - 1)) (Fin d) R) : Y *ᵥ rowCofactorVec Y = 0 := by
   ext k; change (fun j ↦ Y k j) ⬝ᵥ rowCofactorVec Y = 0; rw [dotProduct_rowCofactorVec hd]
-  exact Matrix.det_zero_of_row_eq (i := ⟨k.1, by omega⟩) (j := ⟨d - 1, by omega⟩)
+  exact Matrix.det_zero_of_row_eq (i := ⟨k.val, by omega⟩) (j := ⟨d - 1, by omega⟩)
     (fun h ↦ by have := congrArg Fin.val h; simp at this; omega)
     (funext fun j ↦ by simp [augRowMat, k.isLt])
 
@@ -542,7 +524,7 @@ private lemma intVecGcd_rowCofactorVec_eq_minorGcd {d : ℕ} (hd : 1 ≤ d)
   let cEmb (j' : Fin (d - 1 + 1)) : Fin (d - 1) ↪ n :=
     (Fin.succAboveEmb j').trans (ef.toEmbedding.trans σ.toEmbedding)
   have hlap (j' : Fin (d - 1 + 1)) : rowCofactorVec Y (ef j') =
-      (-1 : ℤ) ^ ((d - 1) + j'.1) * (M.submatrix id (cEmb j')).det := by
+      (-1 : ℤ) ^ ((d - 1) + j'.val) * (M.submatrix id (cEmb j')).det := by
     let B := (augRowMat Y (Pi.single (ef j') (1 : ℤ))).submatrix ef ef
     dsimp only [rowCofactorVec]
     rw [← det_submatrix_equiv_self ef (augRowMat Y (Pi.single (ef j') (1 : ℤ)))]; change B.det = _
@@ -576,23 +558,24 @@ private lemma intVecGcd_rowCofactorVec_eq_minorGcd {d : ℕ} (hd : 1 ≤ d)
       ext l k; simp [hc_eq l]
     rw [← hsub, det_transpose, det_transpose] at hdp
     have hm : (M.submatrix id (cEmb j')).det =
-        (-1 : ℤ) ^ ((d - 1) + j'.1) * rowCofactorVec Y (σ.symm (σ (ef j'))) := by
+        (-1 : ℤ) ^ ((d - 1) + j'.val) * rowCofactorVec Y (σ.symm (σ (ef j'))) := by
       rw [Equiv.symm_apply_apply, hlap j', ← mul_assoc, ← pow_add, ← two_mul,
         Even.neg_one_pow ⟨_, two_mul _⟩, one_mul]
     rw [hdp, hm, ← mul_assoc]
     exact dvd_mul_of_dvd_right (intVecGcd_dvd (fun i ↦ rowCofactorVec Y (σ.symm i)) _) _
   · let j' := ef.symm (σ.symm i)
-    rw [show rowCofactorVec Y (σ.symm i) = (-1 : ℤ) ^ ((d - 1) + j'.1) *
+    rw [show rowCofactorVec Y (σ.symm i) = (-1 : ℤ) ^ ((d - 1) + j'.val) *
         (M.submatrix id (cEmb j')).det by simpa [j'] using hlap j',
       Int.natAbs_of_nonneg (minorGcd_nonneg M)]
     exact dvd_mul_of_dvd_right (minorGcd_dvd M (cEmb j')) _
 
 private lemma rowCofactorVec_eq_sign_smul (M : Matrix (Fin (Fintype.card n - 1)) n ℤ)
-    (σ : Fin (Fintype.card n) ≃ n) {r : n → ℤ} (hr : IsPrimitiveIntVec r) (hMr : M *ᵥ r = 0)
+    (σ : Fin (Fintype.card n) ≃ n) {r : n → ℤ} (hr : TauCeti.IsPrimitive r) (hMr : M *ᵥ r = 0)
     (hpos : 0 < M.minorGcd.natAbs) : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
       (fun i ↦ rowCofactorVec (M.submatrix id σ) (σ.symm i)) =
         ε • ((M.minorGcd.natAbs : ℤ) • r) := by
   obtain ⟨i₀, hri₀⟩ := Function.ne_iff.mp hr.ne_zero
+  have hrgcd : intVecGcd r = 1 := isPrimitive_iff_intVecGcd_eq_one.mp hr
   have hd : 1 ≤ Fintype.card n := Fintype.card_pos_iff.mpr ⟨i₀⟩
   let Y := M.submatrix id σ; let v : n → ℤ := fun i ↦ rowCofactorVec Y (σ.symm i)
   have hMv : M *ᵥ v = 0 := by
@@ -615,14 +598,14 @@ private lemma rowCofactorVec_eq_sign_smul (M : Matrix (Fin (Fintype.card n - 1))
     simp only [Pi.smul_apply, smul_eq_mul, Int.cast_mul] at hi hi₀ ⊢; rw [hi, hi₀]; ring
   have hgr : (r i₀).natAbs * M.minorGcd.natAbs = (v i₀).natAbs := by
     have hg := congrArg intVecGcd hrel
-    rwa [intVecGcd_smul, intVecGcd_smul, hr, mul_one,
+    rwa [intVecGcd_smul, intVecGcd_smul, hrgcd, mul_one,
       intVecGcd_rowCofactorVec_eq_minorGcd hd M σ] at hg
   obtain ⟨c, hc⟩ := Int.natAbs_dvd_natAbs.mp ⟨M.minorGcd.natAbs, hgr.symm⟩
   have hvc : v = c • r := funext fun i ↦ mul_left_cancel₀ hri₀
     (by have hi : r i₀ * v i = v i₀ * r i := congrFun hrel i; rwa [hc, mul_assoc] at hi)
   have hc_abs : c.natAbs = M.minorGcd.natAbs := by
     have hg := congrArg intVecGcd hvc
-    rwa [intVecGcd_rowCofactorVec_eq_minorGcd hd M σ, intVecGcd_smul, hr, mul_one, eq_comm] at hg
+    rwa [intVecGcd_rowCofactorVec_eq_minorGcd hd M σ, intVecGcd_smul, hrgcd, mul_one, eq_comm] at hg
   rcases Int.natAbs_eq_iff.mp hc_abs with rfl | rfl
   · exact ⟨1, Or.inl rfl, by rw [one_smul]; exact hvc⟩
   · exact ⟨-1, Or.inr rfl, by rw [neg_one_smul, ← neg_smul]; exact hvc⟩
@@ -652,7 +635,7 @@ lemma normalizedRayGensReal_def (A : Matrix m n ℤ) : A.normalizedRayGensReal =
 theorem intVecGcd_rayScaleFactor_smul {A : Matrix m n ℤ} {r : n → ℤ}
     (hr : r ∈ A.primitiveRayGens) :
     intVecGcd ((A.rayScaleFactor r : ℤ) • r) = A.rayScaleFactor r := by
-  rw [intVecGcd_smul, isPrimitiveIntVec_iff.mp hr.1, mul_one, Int.natAbs_natCast]
+  rw [intVecGcd_smul, isPrimitive_iff_intVecGcd_eq_one.mp hr.1, mul_one, Int.natAbs_natCast]
 
 theorem ne_zero_of_mem_normalizedRayGens {A : Matrix m n ℤ} {u : n → ℤ}
     (hu : u ∈ A.normalizedRayGens) : u ≠ 0 := by
@@ -671,7 +654,7 @@ theorem rayScaleFactor_smul_bijOn (A : Matrix m n ℤ) : Set.BijOn
         exact_mod_cast congrFun heq j
       simp only [Pi.smul_apply, smul_eq_mul]
       rw [← inv_mul_cancel_left₀ hs₁.ne' (r₁ j : ℝ), hj, mul_assoc]
-  exact (hr₁.1.eq_of_real_smul hr₂.1 (mul_pos (inv_pos.mpr hs₁) hs₂) hreal).2
+  exact (eq_of_isPrimitive_of_real_smul hr₁.1 hr₂.1 (mul_pos (inv_pos.mpr hs₁) hs₂) hreal).2
 
 theorem normalizedRayGens_finite (A : Matrix m n ℤ) : A.normalizedRayGens.Finite :=
   A.primitiveRayGens_finite.image _
@@ -703,17 +686,17 @@ theorem hull_normalizedRayGensReal_eq {A : Matrix m n ℤ}
 
 private def appendRowEmb {d : ℕ} {α : Type*} (e : Fin (d - 1) ↪ α) {k : α}
     (hk : k ∉ Set.range e) : Fin d ↪ α :=
-  ⟨fun i ↦ if hi : i.1 < d - 1 then e ⟨i.1, hi⟩ else k, fun i₁ i₂ h ↦ by
-    by_cases h₁ : i₁.1 < d - 1 <;> by_cases h₂ : i₂.1 < d - 1 <;>
+  ⟨fun i ↦ if hi : i.val < d - 1 then e ⟨i.val, hi⟩ else k, fun i₁ i₂ h ↦ by
+    by_cases h₁ : i₁.val < d - 1 <;> by_cases h₂ : i₂.val < d - 1 <;>
       simp only [h₁, h₂, ↓reduceDIte] at h
     · exact Fin.ext (by simpa using congrArg Fin.val (e.injective h))
-    · exact (hk ⟨⟨i₁.1, h₁⟩, h⟩).elim
-    · exact (hk ⟨⟨i₂.1, h₂⟩, h.symm⟩).elim
+    · exact (hk ⟨⟨i₁.val, h₁⟩, h⟩).elim
+    · exact (hk ⟨⟨i₂.val, h₂⟩, h.symm⟩).elim
     · exact Fin.ext (by omega)⟩
 
 private lemma appendRowEmb_apply {d : ℕ} {α : Type*} (e : Fin (d - 1) ↪ α) {k : α}
     (hk : k ∉ Set.range e) (i : Fin d) :
-    appendRowEmb e hk i = if hi : i.1 < d - 1 then e ⟨i.1, hi⟩ else k := rfl
+    appendRowEmb e hk i = if hi : i.val < d - 1 then e ⟨i.val, hi⟩ else k := rfl
 
 private lemma exists_sign_cofactor_mem_normalizedRayGens {A : Matrix m n ℤ} {u : n → ℤ}
     (hu : u ∈ A.normalizedRayGens) (σ : Fin (Fintype.card n) ≃ n) : 1 ≤ Fintype.card n ∧
@@ -746,12 +729,13 @@ private lemma exists_sign_cofactor_mem_normalizedRayGens {A : Matrix m n ℤ} {u
 /-- Cofactor bounds on row evaluations of any normalized extreme-ray generator `u`. -/
 theorem mulVec_mem_normalizedRayGens_bounds [DecidableEq n] {A : Matrix m n ℤ} {u : n → ℤ}
     (hu : u ∈ A.normalizedRayGens) (k : m) : 0 ≤ (A *ᵥ u) k ∧ (A *ᵥ u) k ≤ A.maxFullColMinor ∧
-      (A.colMinorGcd : ℤ) ∣ (A *ᵥ u) k ∧
+      Aᵀ.minorGcd ∣ (A *ᵥ u) k ∧
       ((A *ᵥ u) k = 0 ∨ ∃ e' : n ↪ m, (A *ᵥ u) k = |(A.submatrix e' id).det|) := by
   have hu_nn : 0 ≤ (A *ᵥ u) k := by
     obtain ⟨r, hr, rfl⟩ := hu
     have hr_nn : 0 ≤ (A *ᵥ r) k := Int.cast_nonneg_iff.mp ((show ((A.map (Int.cast : ℤ → ℝ)) *ᵥ
-      fun j ↦ (r j : ℝ)) k = ((A *ᵥ r) k : ℝ) by simp [mulVec, dotProduct]) ▸ hr.2.mem k)
+      fun j ↦ (r j : ℝ)) k = ((A *ᵥ r) k : ℝ) by simp [mulVec, dotProduct]) ▸
+      mem_nonnegPointedCone_iff.mp hr.2.mem k)
     change 0 ≤ (A *ᵥ ((A.rayScaleFactor r : ℤ) • r)) k
     rw [mulVec_smul, Pi.smul_apply, smul_eq_mul]; exact mul_nonneg (Nat.cast_nonneg _) hr_nn
   let σ := (Fintype.equivFin n).symm
@@ -768,12 +752,13 @@ theorem mulVec_mem_normalizedRayGens_bounds [DecidableEq n] {A : Matrix m n ℤ}
           ext i j; simp only [augRowMat, of_apply, submatrix_apply, map_apply,
             Int.coe_castRingHom, Function.comp_apply, e', Function.Embedding.trans_apply,
             Equiv.coe_toEmbedding, σ.symm_apply_apply, appendRowEmb_apply]
-          by_cases hi : i.1 < Fintype.card n - 1 <;> simp [hi], det_submatrix_equiv_self σ]
+          by_cases hi : i.val < Fintype.card n - 1 <;> simp [hi], det_submatrix_equiv_self σ]
     have habs_eq : (A *ᵥ u) k = |(A.submatrix e' id).det| := by
       rw [← abs_of_nonneg hu_nn, hAu, abs_mul,
         (by rcases hε with rfl | rfl <;> rfl : |ε| = 1), one_mul]
     exact ⟨hu_nn, habs_eq ▸ A.abs_det_submatrix_le_maxFullColMinor e',
-      hAu ▸ dvd_mul_of_dvd_right (A.colMinorGcd_dvd_det_submatrix e') ε, Or.inr ⟨e', habs_eq⟩⟩
+      hAu ▸ dvd_mul_of_dvd_right (A.minorGcd_transpose_dvd_det_submatrix e') ε,
+      Or.inr ⟨e', habs_eq⟩⟩
 
 /-- Laplace cofactor expansion for any `u ∈ A.normalizedRayGens` of
 `A : Matrix (Fin m) (Fin n) ℤ`. -/
@@ -792,14 +777,14 @@ theorem exists_sign_det_snoc_eq_dotProduct_mem_normalizedRayGens {m n : ℕ}
   let e' : Fin n ↪ Fin (m + 1) := appendRowEmb e_emb hk
   refine ⟨e, e', ε, hε, funext fun k ↦ congrFun he_zero (σ1 k), fun {R} _ a ↦ ?_⟩
   rw [hlap a]; congr 1; rw [← det_submatrix_equiv_self σ.symm]; congr 1; ext i j
-  by_cases hi : i.1 < n - 1
-  · have hi' : (σ.symm i).1 < Fintype.card (Fin n) - 1 := by simp [σ, Fintype.card_fin, hi]
+  by_cases hi : i.val < n - 1
+  · have hi' : (σ.symm i).val < Fintype.card (Fin n) - 1 := by simp [σ, Fintype.card_fin, hi]
     simp only [submatrix_apply, augRowMat, of_apply, id_eq, hi', ↓reduceDIte, map_apply,
       Int.coe_castRingHom, e', appendRowEmb_apply, hi, Function.Embedding.trans_apply,
       Function.Embedding.coeFn_mk, e_emb, σ.apply_symm_apply]
     exact (congrFun (Fin.snoc_castSucc (α := fun _ ↦ Fin n → R) a
-      (A.map (Int.cast : ℤ → R)) (e ⟨i.1, hi⟩)) j).symm
-  · have hi' : ¬(σ.symm i).1 < Fintype.card (Fin n) - 1 := by simp [σ, Fintype.card_fin, hi]
+      (A.map (Int.cast : ℤ → R)) (e ⟨i.val, hi⟩)) j).symm
+  · have hi' : ¬(σ.symm i).val < Fintype.card (Fin n) - 1 := by simp [σ, Fintype.card_fin, hi]
     simp only [submatrix_apply, augRowMat, of_apply, id_eq, hi', ↓reduceDIte, Function.comp_apply,
       e', appendRowEmb_apply, hi, σ.apply_symm_apply]
     exact (congrFun (Fin.snoc_last (α := fun _ ↦ Fin n → R) a (A.map (Int.cast : ℤ → R))) j).symm
@@ -821,10 +806,10 @@ open scoped Matrix
 variable {n : Type*}
 
 /-- The standard integer lattice `ℤ^n ⊆ ℝ^n` as an additive subgroup of `n → ℝ`. -/
-def intLatticeReal (n : Type*) : AddSubgroup (n → ℝ) := (Pi.intCastAddMonoidHom n).range
+def intLatticeReal (n : Type*) : AddSubgroup (n → ℝ) := ((Int.castAddHom ℝ).compLeft n).range
 
 lemma intLatticeReal_def (n : Type*) :
-    intLatticeReal n = (Pi.intCastAddMonoidHom n).range := by rfl
+    intLatticeReal n = ((Int.castAddHom ℝ).compLeft n).range := by rfl
 
 @[simp] theorem coe_intLatticeReal (n : Type*) :
     (intLatticeReal n : Set (n → ℝ)) = intPoints n := by
@@ -864,8 +849,8 @@ theorem coneHilbertBasis_intLatticeReal (C : Set (n → ℝ)) :
     intPoints_def, Set.mem_range, Set.mem_image, Matrix.mem_hilbertBasis_iff]; refine ⟨?_, ?_⟩
   · rintro ⟨hh0, hhC, ⟨z, rfl⟩, hirr⟩
     refine ⟨z, ⟨fun hz ↦ hh0 (by subst hz; simp), hhC, fun u v hu hv hz ↦ ?_⟩, rfl⟩
-    have hsum : Pi.intCastAddMonoidHom n z =
-        Pi.intCastAddMonoidHom n u + Pi.intCastAddMonoidHom n v := by rw [hz, map_add]
+    have hsum : ((Int.castAddHom ℝ).compLeft n) z =
+        ((Int.castAddHom ℝ).compLeft n) u + ((Int.castAddHom ℝ).compLeft n) v := by rw [hz, map_add]
     rcases hirr _ _ hu ⟨u, rfl⟩ hv ⟨v, rfl⟩ hsum with h1 | h2 <;>
       [exact Or.inl (funext fun i ↦ Int.cast_eq_zero.mp (congrFun h1 i));
        exact Or.inr (funext fun i ↦ Int.cast_eq_zero.mp (congrFun h2 i))]
@@ -873,7 +858,7 @@ theorem coneHilbertBasis_intLatticeReal (C : Set (n → ℝ)) :
     refine ⟨fun h0 ↦ hz0 (funext fun i ↦ Int.cast_eq_zero.mp (congrFun h0 i)), hzC, ⟨z, rfl⟩, ?_⟩
     rintro _ _ huC ⟨u, rfl⟩ hvC ⟨v, rfl⟩ hsum
     rcases hirr u v huC hvC (funext fun i ↦ Int.cast_injective (α := ℝ)
-      (by simpa [Pi.intCastAddMonoidHom_apply] using congrFun hsum i)) with rfl | rfl <;> simp
+      (by simpa [AddMonoidHom.compLeft_apply] using congrFun hsum i)) with rfl | rfl <;> simp
 
 theorem coneHilbertBasis_map_addEquiv (e : (n → ℝ) ≃+ (n → ℝ)) (C : Set (n → ℝ))
     (Λ : AddSubgroup (n → ℝ)) :
@@ -943,17 +928,17 @@ theorem coneHilbertBasis_finite_and_closure_of_rat_lattice {m n k : Type*} [Fini
     exact ⟨fun h ↦ nonneg_of_mul_nonneg_right (hcalc ▸ Int.cast_nonneg h) hDr,
       fun h ↦ Int.cast_nonneg_iff.mp (hcalc.symm ▸ mul_nonneg hDr.le h)⟩
   let S := AddMonoidHom.nonnegSubmonoid ℓ
-  have hinjS : ∀ {a b : S}, φ a.1 = φ b.1 → a = b := fun h ↦ Subtype.ext (hφ_inj h)
-  have hzS : ∀ {z : S}, φ z.1 = 0 → z = 0 := fun h ↦ hinjS (h.trans φ.map_zero.symm)
+  have hinjS : ∀ {a b : S}, φ a.val = φ b.val → a = b := fun h ↦ Subtype.ext (hφ_inj h)
+  have hzS : ∀ {z : S}, φ z.val = 0 → z = 0 := fun h ↦ hinjS (h.trans φ.map_zero.symm)
   let _ : Subsingleton (AddUnits S) :=
     (AddCommMonoid.subsingleton_addUnits_iff S).mpr fun x y hxy ↦ hinjS <| by
-      have hsum0 : φ x.1 + φ y.1 = 0 := by
-        rw [← map_add, show x.1 + y.1 = 0 from congrArg Subtype.val hxy, map_zero]
+      have hsum0 : φ x.val + φ y.val = 0 := by
+        rw [← map_add, show x.val + y.val = 0 from congrArg Subtype.val hxy, map_zero]
       by_contra hne
-      exact hSal (φ x.1) ((hℓ_iff x.1).mp x.2) (fun h0 ↦ hne (h0.trans φ.map_zero.symm))
-        ((eq_neg_of_add_eq_zero_right hsum0).symm ▸ (hℓ_iff y.1).mp y.2)
+      exact hSal (φ x.val) ((hℓ_iff x.val).mp x.property) (fun h0 ↦ hne (h0.trans φ.map_zero.symm))
+        ((eq_neg_of_add_eq_zero_right hsum0).symm ▸ (hℓ_iff y.val).mp y.property)
   have hHB_eq : coneHilbertBasis (A.map (Int.cast : ℤ → ℝ)).nonnegCone φ.range =
-      (fun s : S ↦ φ s.1) '' (AffineAddMonoid.hilbertBasis S : Set S) := by
+      (fun s : S ↦ φ s.val) '' (AffineAddMonoid.hilbertBasis S : Set S) := by
     ext h; simp only [mem_coneHilbertBasis_iff, isHilbertBasisElem_iff, Set.mem_image,
       Finset.mem_coe, AffineAddMonoid.mem_hilbertBasis_iff]; refine ⟨?_, ?_⟩
     · rintro ⟨hh0, hhC, ⟨z, rfl⟩, hirr⟩
@@ -961,12 +946,13 @@ theorem coneHilbertBasis_finite_and_closure_of_rat_lattice {m n k : Type*} [Fini
       · rw [AddCommMonoid.isAddUnit_iff_eq_zero_of_subsingleton]
         exact fun h0 ↦ hh0 (by rw [show z = 0 from congrArg Subtype.val h0, map_zero])
       · simp only [AddCommMonoid.isAddUnit_iff_eq_zero_of_subsingleton]
-        rcases hirr (φ a.1) (φ b.1) ((hℓ_iff a.1).mp a.2) ⟨a.1, rfl⟩ ((hℓ_iff b.1).mp b.2)
-          ⟨b.1, rfl⟩ (by rw [← map_add, show z = a.1 + b.1 from congrArg Subtype.val hab])
+        rcases hirr (φ a.val) (φ b.val) ((hℓ_iff a.val).mp a.property) ⟨a.val, rfl⟩
+            ((hℓ_iff b.val).mp b.property)
+          ⟨b.val, rfl⟩ (by rw [← map_add, show z = a.val + b.val from congrArg Subtype.val hab])
           with h0 | h0 <;> [exact Or.inl (hzS h0); exact Or.inr (hzS h0)]
     · rintro ⟨s, hs, rfl⟩
-      have hs0 := (AddCommMonoid.isAddUnit_iff_eq_zero_of_subsingleton s).not.mp hs.1
-      refine ⟨fun h0 ↦ hs0 (hzS h0), (hℓ_iff s.1).mp s.2, ⟨s.1, rfl⟩, ?_⟩
+      have hs0 := (AddCommMonoid.isAddUnit_iff_eq_zero_of_subsingleton s).not.mp hs.not_isAddUnit
+      refine ⟨fun h0 ↦ hs0 (hzS h0), (hℓ_iff s.val).mp s.property, ⟨s.val, rfl⟩, ?_⟩
       rintro _ _ hz₁C ⟨z₁, rfl⟩ hz₂C ⟨z₂, rfl⟩ hsum
       rcases hs.isAddUnit_or_isAddUnit (hinjS (hsum.trans (map_add φ z₁ z₂).symm) :
         s = ⟨z₁, (hℓ_iff z₁).mpr hz₁C⟩ + ⟨z₂, (hℓ_iff z₂).mpr hz₂C⟩) with h1 | h2
@@ -987,9 +973,8 @@ theorem coneHilbertBasis_intLatticeReal_finite_and_closure {m : Type*} [Finite m
         (coneHilbertBasis (A.map (Int.cast : ℤ → ℝ)).nonnegCone (intLatticeReal n)) :=
   coneHilbertBasis_finite_and_closure_of_rat_lattice
     (Matrix.salient_nonnegPointedCone_of_injective hinj)
-    (fun _ _ huv ↦ funext fun j ↦ Int.cast_injective (α := ℝ)
-      (by simpa [Pi.intCastAddMonoidHom_apply] using congrFun huv j))
-    fun z i ↦ ⟨z i, by simp [Pi.intCastAddMonoidHom_apply]⟩
+    (fun _ _ huv ↦ funext fun j ↦ Int.cast_injective (α := ℝ) (congrFun huv j))
+    fun z i ↦ ⟨z i, rfl⟩
 
 /-- The generator height of `h : n → ℝ` with respect to `R ⊆ (n → ℝ)`. -/
 noncomputable def genHeight (R : Set (n → ℝ)) (h : n → ℝ) : ℝ :=
@@ -1025,14 +1010,14 @@ theorem exists_nonneg_comb_eq_genHeight {R : Set (n → ℝ)} (hR : R.Finite) {h
     (hh : h ∈ PointedCone.hull ℝ R) : ∃ (k : ℕ) (r : Fin k → n → ℝ) (w : Fin k → ℝ),
       (∀ i, r i ∈ R) ∧ (∀ i, 0 ≤ w i) ∧ ∑ i, w i • r i = h ∧ ∑ i, w i = genHeight R h := by
   classical let F := hR.toFinset; let eqv : Fin F.card ≃ F := F.equivFin.symm
-  let r : Fin F.card → n → ℝ := fun i ↦ (eqv i).1
-  have hr_mem (i) : r i ∈ R := hR.mem_toFinset.mp (eqv i).2
+  let r : Fin F.card → n → ℝ := fun i ↦ (eqv i).val
+  have hr_mem (i) : r i ∈ R := hR.mem_toFinset.mp (eqv i).property
   obtain ⟨c, hc_supp, hc_nn, hc_sum⟩ := PointedCone.mem_hull_set.mp hh
   let w₀ : Fin F.card → ℝ := fun i ↦ c (r i); have hw₀_nn (i) : 0 ≤ w₀ i := hc_nn (r i)
   have hw₀_sum : ∑ i, w₀ i • r i = h := by
     rw [← hc_sum, Finsupp.sum, Finset.sum_subset (fun y hy ↦ hR.mem_toFinset.mpr (hc_supp hy))
       fun y _ hy ↦ by simp [Finsupp.notMem_support_iff.mp hy], ← Finset.sum_attach F]
-    exact Equiv.sum_comp eqv fun x : F ↦ c x.1 • x.1
+    exact Equiv.sum_comp eqv fun x : F ↦ c x.val • x.val
   let s₀ : ℝ := ∑ i, w₀ i
   let K : Set (Fin F.card → ℝ) := {w ∈ Set.Ici 0 | ∑ i, w i ≤ s₀ ∧ ∑ i, w i • r i = h}
   have hcs : Continuous (fun w : Fin F.card → ℝ ↦ ∑ i, w i) := by fun_prop
@@ -1072,13 +1057,13 @@ theorem mem_convexHull_insert_zero_iff_genHeight_le_one {R : Set (n → ℝ)} (h
       · rw [hz0, smul_zero]
       · exact (hnot (Finset.mem_filter.mpr ⟨hit, hR_i⟩)).elim
     let eqv : Fin tR.card ≃ tR := tR.equivFin.symm
-    have hcomb := genHeight_le_of_comb (r := fun j ↦ z (eqv j).1) (w := fun j ↦ w (eqv j).1)
-      (fun j ↦ (Finset.mem_filter.mp (eqv j).2).2)
-      (fun j ↦ hw_nn _ (Finset.mem_of_mem_filter _ (eqv j).2))
-      ((Equiv.sum_comp eqv fun x : tR ↦ w x.1 • z x.1).trans
+    have hcomb := genHeight_le_of_comb (r := fun j ↦ z (eqv j).val) (w := fun j ↦ w (eqv j).val)
+      (fun j ↦ (Finset.mem_filter.mp (eqv j).property).2)
+      (fun j ↦ hw_nn _ (Finset.mem_of_mem_filter _ (eqv j).property))
+      ((Equiv.sum_comp eqv fun x : tR ↦ w x.val • z x.val).trans
         ((Finset.sum_attach tR _).trans hsum_R))
-    have hsum_le : ∑ j : Fin tR.card, w (eqv j).1 ≤ ∑ i ∈ t, w i := by
-      rw [(Equiv.sum_comp eqv fun x : tR ↦ w x.1).trans (Finset.sum_attach tR w)]
+    have hsum_le : ∑ j : Fin tR.card, w (eqv j).val ≤ ∑ i ∈ t, w i := by
+      rw [(Equiv.sum_comp eqv fun x : tR ↦ w x.val).trans (Finset.sum_attach tR w)]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun i hi _ ↦ hw_nn i hi
     exact ⟨hsum_R ▸ Submodule.sum_mem (PointedCone.hull ℝ R) fun i hi ↦
       (PointedCone.hull ℝ R).smul_mem (hw_nn i (Finset.mem_of_mem_filter i hi))
@@ -1187,14 +1172,16 @@ lemma fullDimStrongHilbertBasisConjecture_def : FullDimStrongHilbertBasisConject
 def WeakHilbertBasisConjecture : Prop :=
   ∀ (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℤ), m ≥ n → (A.map (Int.cast : ℤ → ℝ)).rank = n →
     ∀ a : Fin n → ℤ,
-      (fun j ↦ -(a j : ℝ)) ∈ Matrix.coneDual (A.map (Int.cast : ℤ → ℝ)).nonnegCone →
+      (fun j ↦ -(a j : ℝ)) ∈
+        PointedCone.dual (dotProductBilin ℝ ℝ) (A.map (Int.cast : ℤ → ℝ)).nonnegCone →
       ∀ h ∈ coneHilbertBasis (A.map (Int.cast : ℤ → ℝ)).nonnegCone (intLatticeReal (Fin n)),
         -((fun j ↦ (a j : ℝ)) ⬝ᵥ h) ≤ ((Matrix.of (Fin.snoc A a)).maxFullColMinor : ℝ)
 
 lemma weakHilbertBasisConjecture_def : WeakHilbertBasisConjecture =
     (∀ (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℤ), m ≥ n → (A.map (Int.cast : ℤ → ℝ)).rank = n →
       ∀ a : Fin n → ℤ,
-        (fun j ↦ -(a j : ℝ)) ∈ Matrix.coneDual (A.map (Int.cast : ℤ → ℝ)).nonnegCone →
+        (fun j ↦ -(a j : ℝ)) ∈
+          PointedCone.dual (dotProductBilin ℝ ℝ) (A.map (Int.cast : ℤ → ℝ)).nonnegCone →
         ∀ h ∈ coneHilbertBasis (A.map (Int.cast : ℤ → ℝ)).nonnegCone (intLatticeReal (Fin n)),
           -((fun j ↦ (a j : ℝ)) ⬝ᵥ h) ≤ ((Matrix.of (Fin.snoc A a)).maxFullColMinor : ℝ)) := by
   rfl
@@ -1202,7 +1189,8 @@ lemma weakHilbertBasisConjecture_def : WeakHilbertBasisConjecture =
 @[simp] lemma weakHilbertBasisConjecture_iff : WeakHilbertBasisConjecture ↔
     ∀ (m n : ℕ) (A : Matrix (Fin m) (Fin n) ℤ), m ≥ n → (A.map (Int.cast : ℤ → ℝ)).rank = n →
       ∀ a : Fin n → ℤ,
-        (fun j ↦ -(a j : ℝ)) ∈ Matrix.coneDual (A.map (Int.cast : ℤ → ℝ)).nonnegCone →
+        (fun j ↦ -(a j : ℝ)) ∈
+          PointedCone.dual (dotProductBilin ℝ ℝ) (A.map (Int.cast : ℤ → ℝ)).nonnegCone →
         ∀ h ∈ coneHilbertBasis (A.map (Int.cast : ℤ → ℝ)).nonnegCone (intLatticeReal (Fin n)),
           -((fun j ↦ (a j : ℝ)) ⬝ᵥ h) ≤ ((Matrix.of (Fin.snoc A a)).maxFullColMinor : ℝ) := by
   rfl
@@ -1237,14 +1225,14 @@ theorem coneSatisfiesSHC_one (n : ℕ) : ConeSatisfiesSHC (1 : Matrix (Fin n) (F
   have hz_nn (j) : 0 ≤ z j := by
     rw [Matrix.mem_nonnegCone_iff] at hhC
     have hj := hhC j
-    rw [hI, Matrix.one_mulVec, Pi.intCastAddMonoidHom_apply] at hj
+    rw [hI, Matrix.one_mulVec] at hj
     exact Int.cast_nonneg_iff.mp hj
   obtain ⟨i₀, hi₀⟩ : ∃ i₀ : Fin n, z i₀ ≠ 0 := by
     by_contra hall; push Not at hall
-    exact hh0 (by ext j; simp [Pi.intCastAddMonoidHom_apply, hall j])
+    exact hh0 (by ext j; simp [hall j])
   let e₀ : Fin n → ℤ := Pi.single i₀ 1; let zr : Fin n → ℤ := z - e₀
   have hC_nn (w : Fin n → ℤ) (hw : ∀ j, 0 ≤ w j) :
-      Pi.intCastAddMonoidHom (Fin n) w ∈ (I.map (Int.cast : ℤ → ℝ)).nonnegCone := by
+      ((Int.castAddHom ℝ).compLeft (Fin n)) w ∈ (I.map (Int.cast : ℤ → ℝ)).nonnegCone := by
     rw [Matrix.mem_nonnegCone_iff, hI, Matrix.one_mulVec, Pi.le_def]
     exact fun j ↦ Int.cast_nonneg (hw j)
   have he₀_C := hC_nn e₀ fun j ↦ by by_cases hj : j = i₀ <;> simp [e₀, hj]
@@ -1252,17 +1240,13 @@ theorem coneSatisfiesSHC_one (n : ℕ) : ConeSatisfiesSHC (1 : Matrix (Fin n) (F
     by_cases hj : j = i₀
     · subst hj; simp [zr, e₀]; have := hz_nn j; omega
     · simp [zr, e₀, hj, hz_nn j]
-  have he₀_ne : Pi.intCastAddMonoidHom (Fin n) e₀ ≠ 0 := fun h0 ↦ by
-    have := congrFun h0 i₀; simp [e₀, Pi.intCastAddMonoidHom_apply] at this
+  have he₀_ne : ((Int.castAddHom ℝ).compLeft (Fin n)) e₀ ≠ 0 := fun h0 ↦ by
+    have := congrFun h0 i₀; simp [e₀] at this
   obtain rfl : z = e₀ := sub_eq_zero.mp <| funext fun j ↦ Int.cast_eq_zero.mp <|
     congrFun ((hirr _ _ he₀_C ⟨e₀, rfl⟩ hzr_C ⟨zr, rfl⟩
       (by rw [← map_add, add_sub_cancel])).resolve_left he₀_ne) j
-  have he₀_prim : Matrix.IsPrimitiveIntVec e₀ := by
-    rw [Matrix.isPrimitiveIntVec_iff]
-    refine Nat.dvd_antisymm (Nat.dvd_one.mpr ?_) (one_dvd _)
-    have hdvd : Matrix.intVecGcd e₀ ∣ (e₀ i₀).natAbs := by
-      rw [Matrix.intVecGcd_def]; exact Finset.gcd_dvd (Finset.mem_univ i₀)
-    simpa [e₀] using hdvd
+  have he₀_prim : TauCeti.IsPrimitive e₀ :=
+    TauCeti.isPrimitive_def.mpr ⟨LinearMap.proj i₀, by simp [e₀]⟩
   have he₀_C' : (fun j ↦ (e₀ j : ℝ)) ∈ (I.map (Int.cast : ℤ → ℝ)).nonnegPointedCone := by
     rw [Matrix.mem_nonnegPointedCone_iff, hI, Matrix.one_mulVec]
     intro j; by_cases hj : j = i₀ <;> simp [e₀, hj]
@@ -1304,5 +1288,5 @@ theorem coneSatisfiesSHC_one (n : ℕ) : ConeSatisfiesSHC (1 : Matrix (Fin n) (F
     omega
   change (1 : Matrix (Fin n) (Fin n) ℤ).rayScaleFactor e₀ = 1 at hs1
   exact subset_convexHull ℝ _ (Set.mem_insert_of_mem 0
-    ⟨e₀, ⟨e₀, he₀_ray, by simp [hs1]⟩, by ext j; simp [Pi.intCastAddMonoidHom_apply]⟩)
+    ⟨e₀, ⟨e₀, he₀_ray, by simp [hs1]⟩, rfl⟩)
 end Optimization

@@ -75,6 +75,9 @@ Under standard Lean axioms, this module establishes:
   78 (2015), 207–218, Theorem 3. doi:10.1002/jgt.21802
 * J. P. Spinrad, *Nonredundant 1's in $\Gamma$-free matrices*, SIAM J. Discrete Math. 8 (1995),
   251–257. doi:10.1137/S0895480193251289
+* Bogdan Alecu, Vladimir E. Alekseev, Aistis Atminas, Vadim Lozin, Viktor Zamaraev, *Graph
+  parameters, implicit representations and factorial properties*, arXiv:2303.04453 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -129,7 +132,7 @@ theorem isHereditaryGraphClass_acyclicClass :
 private noncomputable def encodeBoundedFinset {n d : ℕ} (S : Finset (Fin n))
     (t : Fin d) : Option (Fin n) :=
   let e : S ≃ Fin (Fintype.card S) := Fintype.equivFin S
-  if ht : t.1 < Fintype.card S then some (e.symm ⟨t.1, ht⟩).1 else none
+  if ht : t.val < Fintype.card S then some (e.symm ⟨t.val, ht⟩).val else none
 
 private lemma mem_iff_exists_encodeBoundedFinset_eq_some {n d : ℕ} (S : Finset (Fin n))
     (hS : S.card ≤ d) (j : Fin n) :
@@ -139,15 +142,15 @@ private lemma mem_iff_exists_encodeBoundedFinset_eq_some {n d : ℕ} (S : Finset
   constructor
   · intro hj
     let k := e ⟨j, hj⟩
-    refine ⟨⟨k.1, lt_of_lt_of_le k.2 hcard⟩, ?_⟩
-    have hk : k.1 < Fintype.card S := k.2
+    refine ⟨⟨k.val, lt_of_lt_of_le k.isLt hcard⟩, ?_⟩
+    have hk : k.val < Fintype.card S := k.isLt
     simp only [encodeBoundedFinset, hk, ↓reduceDIte]
     exact congrArg some (congrArg Subtype.val (e.symm_apply_apply ⟨j, hj⟩))
   · rintro ⟨t, ht_eq⟩
     simp only [encodeBoundedFinset] at ht_eq
     split_ifs at ht_eq with ht
     · obtain ⟨rfl⟩ := Option.some.inj ht_eq
-      exact ((Fintype.equivFin S).symm ⟨t.1, ht⟩).2
+      exact ((Fintype.equivFin S).symm ⟨t.val, ht⟩).property
 
 private lemma exists_fin_degeneracyOrdering {n d : ℕ} {G : SimpleGraph (Fin n)}
     (hG : G.IsDegenerate d) :
@@ -201,25 +204,25 @@ theorem hasAtMostFactorialSpeed_isDegenerate (d : ℕ) :
   let X : GraphClass := fun ⦃_⦄ G ↦ G.IsDegenerate d
   let α := (Fin n → Fin n) × (Fin n → Fin d → Option (Fin n))
   let pickOrd (G : labeledGraphsInClass X n) : Fin n ≃ Fin n :=
-    (exists_fin_degeneracyOrdering (mem_labeledGraphsInClass.mp G.2)).choose
+    (exists_fin_degeneracyOrdering (mem_labeledGraphsInClass.mp G.property)).choose
   have hpick (G : labeledGraphsInClass X n) :
-      ∀ i : Fin n, (G.1.earlierNeighborFinset (pickOrd G) i).card ≤ d :=
+      ∀ i : Fin n, (G.val.earlierNeighborFinset (pickOrd G) i).card ≤ d :=
     isDegeneracyOrdering_iff_card_earlierNeighborFinset_le.mp
-      (exists_fin_degeneracyOrdering (mem_labeledGraphsInClass.mp G.2)).choose_spec
+      (exists_fin_degeneracyOrdering (mem_labeledGraphsInClass.mp G.property)).choose_spec
   let enc : labeledGraphsInClass X n → α := fun G ↦
-    (⇑(pickOrd G), fun i ↦ encodeBoundedFinset (G.1.earlierNeighborFinset (pickOrd G) i))
+    (⇑(pickOrd G), fun i ↦ encodeBoundedFinset (G.val.earlierNeighborFinset (pickOrd G) i))
   have henc_inj : Function.Injective enc := by
     intro G₁ G₂ hEq
     have hord_fun : (⇑(pickOrd G₁) : Fin n → Fin n) = ⇑(pickOrd G₂) := congrArg Prod.fst hEq
     have hord : pickOrd G₁ = pickOrd G₂ := Equiv.ext (congrFun hord_fun)
     have hcode : ∀ (i : Fin n) (t : Fin d),
-        encodeBoundedFinset (G₁.1.earlierNeighborFinset (pickOrd G₁) i) t =
-          encodeBoundedFinset (G₂.1.earlierNeighborFinset (pickOrd G₂) i) t :=
+        encodeBoundedFinset (G₁.val.earlierNeighborFinset (pickOrd G₁) i) t =
+          encodeBoundedFinset (G₂.val.earlierNeighborFinset (pickOrd G₂) i) t :=
       fun i t ↦ congrFun (congrFun (congrArg Prod.snd hEq) i) t
     refine Subtype.ext (eq_of_earlierNeighborFinset_eq (pickOrd G₁) fun i ↦ ?_)
     ext j
-    have hj₂ : j ∈ G₂.1.earlierNeighborFinset (pickOrd G₁) i ↔
-        j ∈ G₂.1.earlierNeighborFinset (pickOrd G₂) i := by rw [hord]
+    have hj₂ : j ∈ G₂.val.earlierNeighborFinset (pickOrd G₁) i ↔
+        j ∈ G₂.val.earlierNeighborFinset (pickOrd G₂) i := by rw [hord]
     rw [hj₂, mem_iff_exists_encodeBoundedFinset_eq_some _ (hpick G₁ i),
       mem_iff_exists_encodeBoundedFinset_eq_some _ (hpick G₂ i)]
     exact exists_congr fun t ↦ by rw [hcode i t]
@@ -274,7 +277,7 @@ open PaperLib.SimpleGraph
 private noncomputable def encodeBoundedFinsetGen {α : Type*} {d : ℕ}
     (S : Finset α) (t : Fin d) : Option α :=
   let e : S ≃ Fin (Fintype.card S) := Fintype.equivFin S
-  if ht : t.1 < Fintype.card S then some (e.symm ⟨t.1, ht⟩).1 else none
+  if ht : t.val < Fintype.card S then some (e.symm ⟨t.val, ht⟩).val else none
 
 private lemma mem_iff_exists_encodeBoundedFinsetGen_eq_some {α : Type*} {d : ℕ}
     (S : Finset α) (hS : S.card ≤ d) (x : α) :
@@ -284,15 +287,15 @@ private lemma mem_iff_exists_encodeBoundedFinsetGen_eq_some {α : Type*} {d : �
   constructor
   · intro hx
     let k := e ⟨x, hx⟩
-    refine ⟨⟨k.1, lt_of_lt_of_le k.2 hcard⟩, ?_⟩
-    have hk : k.1 < Fintype.card S := k.2
+    refine ⟨⟨k.val, lt_of_lt_of_le k.isLt hcard⟩, ?_⟩
+    have hk : k.val < Fintype.card S := k.isLt
     simp only [encodeBoundedFinsetGen, hk, ↓reduceDIte]
     exact congrArg some (congrArg Subtype.val (e.symm_apply_apply ⟨x, hx⟩))
   · rintro ⟨t, ht_eq⟩
     simp only [encodeBoundedFinsetGen] at ht_eq
     split_ifs at ht_eq with ht
     · obtain ⟨rfl⟩ := Option.some.inj ht_eq
-      exact ((Fintype.equivFin S).symm ⟨t.1, ht⟩).2
+      exact ((Fintype.equivFin S).symm ⟨t.val, ht⟩).property
 
 private structure GammaFreeRep (N B : ℕ) (G : SimpleGraph (Fin N)) where
   S : Set (Fin N)
@@ -304,7 +307,7 @@ private structure GammaFreeRep (N B : ℕ) (G : SimpleGraph (Fin N)) where
   eR : Fin m ≃ S
   eC : Fin n ≃ U
   M : Fin m → Fin n → Bool
-  hM : ∀ i j, M i j = true ↔ G.Adj (eR i).1 (eC j).1
+  hM : ∀ i j, M i j = true ↔ G.Adj (eR i).val (eC j).val
   hnoΓ : ¬ HasGammaSubmatrix M
   hmn : m + n = N
   hcard : ∀ [DecidablePred fun p : Fin m × Fin n ↦ IsFreeGammaEntry M p.1 p.2],
@@ -314,18 +317,18 @@ private noncomputable def GammaFreeRep.sideRank {N B : ℕ} {G : SimpleGraph (Fi
     (R : GammaFreeRep N B G) (v : Fin N) : Bool × Fin N := by
   classical
   exact if hv : v ∈ R.S then
-    (false, ⟨(R.eR.symm ⟨v, hv⟩).1, by have := R.hmn; omega⟩)
+    (false, ⟨(R.eR.symm ⟨v, hv⟩).val, by have := R.hmn; omega⟩)
   else
     have hvU : v ∈ R.U := by
       have : v ∈ R.S ∪ R.U := by rw [R.hcov]; trivial
       exact this.resolve_left hv
-    (true, ⟨(R.eC.symm ⟨v, hvU⟩).1, by have := R.hmn; omega⟩)
+    (true, ⟨(R.eC.symm ⟨v, hvU⟩).val, by have := R.hmn; omega⟩)
 
 private noncomputable def GammaFreeRep.freeSet {N B : ℕ} {G : SimpleGraph (Fin N)}
     (R : GammaFreeRep N B G) : Finset (Fin N × Fin N) := by
   classical
   exact (Finset.univ.filter fun p : Fin R.m × Fin R.n ↦ IsFreeGammaEntry R.M p.1 p.2).image
-    fun p ↦ (⟨p.1.1, by have := R.hmn; omega⟩, ⟨p.2.1, by have := R.hmn; omega⟩)
+    fun p ↦ (⟨p.1.val, by have := R.hmn; omega⟩, ⟨p.2.val, by have := R.hmn; omega⟩)
 
 private lemma GammaFreeRep.card_freeSet_le {N B : ℕ} {G : SimpleGraph (Fin N)}
     (R : GammaFreeRep N B G) : R.freeSet.card ≤ B := by
@@ -334,14 +337,14 @@ private lemma GammaFreeRep.card_freeSet_le {N B : ℕ} {G : SimpleGraph (Fin N)}
 
 private lemma GammaFreeRep.mem_freeSet_iff {N B : ℕ} {G : SimpleGraph (Fin N)}
     (R : GammaFreeRep N B G) (i : Fin R.m) (j : Fin R.n) :
-    (⟨i.1, by have := R.hmn; omega⟩, ⟨j.1, by have := R.hmn; omega⟩) ∈ R.freeSet ↔
+    (⟨i.val, by have := R.hmn; omega⟩, ⟨j.val, by have := R.hmn; omega⟩) ∈ R.freeSet ↔
       IsFreeGammaEntry R.M i j := by
   classical
   simp only [GammaFreeRep.freeSet, Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
   constructor
   · rintro ⟨⟨i', j'⟩, hf, hpeq⟩
-    have hi : i' = i := Fin.ext (congrArg (fun x : Fin N ↦ x.1) (congrArg Prod.fst hpeq))
-    have hj : j' = j := Fin.ext (congrArg (fun x : Fin N ↦ x.1) (congrArg Prod.snd hpeq))
+    have hi : i' = i := Fin.ext (congrArg (fun x : Fin N ↦ x.val) (congrArg Prod.fst hpeq))
+    have hj : j' = j := Fin.ext (congrArg (fun x : Fin N ↦ x.val) (congrArg Prod.snd hpeq))
     subst hi; subst hj; exact hf
   · intro hf
     exact ⟨(i, j), hf, rfl⟩
@@ -384,7 +387,7 @@ private lemma eq_of_gammaFreeRep_eq {N B : ℕ} {G₁ G₂ : SimpleGraph (Fin N)
       ⟨i₁.cast hm_eq, i₂.cast hm_eq, j₁.cast hn_eq, j₂.cast hn_eq, hi, hj, h11, h12, h21, h22⟩)
   have hfree_eq : ∀ i j, IsFreeGammaEntry R₁.M i j ↔ IsFreeGammaEntry M₂' i j := by
     intro i j
-    let q : Fin N × Fin N := (⟨i.1, by have := R₁.hmn; omega⟩, ⟨j.1, by have := R₁.hmn; omega⟩)
+    let q : Fin N × Fin N := (⟨i.val, by have := R₁.hmn; omega⟩, ⟨j.val, by have := R₁.hmn; omega⟩)
     have hmem_iff : q ∈ R₁.freeSet ↔ q ∈ R₂.freeSet := by
       rw [mem_iff_exists_encodeBoundedFinsetGen_eq_some R₁.freeSet R₁.card_freeSet_le q,
           mem_iff_exists_encodeBoundedFinsetGen_eq_some R₂.freeSet R₂.card_freeSet_le q]
@@ -404,29 +407,29 @@ private lemma eq_of_gammaFreeRep_eq {N B : ℕ} {G₁ G₂ : SimpleGraph (Fin N)
     exact (R₁.mem_freeSet_iff i j).symm.trans
       (hmem_iff.trans ((R₂.mem_freeSet_iff (i.cast hm_eq) (j.cast hn_eq)).trans hcast_iff.symm))
   have hM_eq : R₁.M = M₂' := eq_of_isFreeGammaEntry_iff R₁.hnoΓ hnoΓ₂' hfree_eq
-  have heR_eq : ∀ i : Fin R₁.m, (R₁.eR i).1 = (R₂.eR (i.cast hm_eq)).1 := by
+  have heR_eq : ∀ i : Fin R₁.m, (R₁.eR i).val = (R₂.eR (i.cast hm_eq)).val := by
     intro i
-    let v : Fin N := (R₁.eR i).1
-    have hv1 : v ∈ R₁.S := (R₁.eR i).2
+    let v : Fin N := (R₁.eR i).val
+    have hv1 : v ∈ R₁.S := (R₁.eR i).property
     have hv2 : v ∈ R₂.S := hS_eq ▸ hv1
     have hpair := congrArg Prod.snd (congrFun hside v)
     simp only [GammaFreeRep.sideRank, hv1, hv2, ↓reduceDIte] at hpair
-    have hval : (R₁.eR.symm ⟨v, hv1⟩).1 = (R₂.eR.symm ⟨v, hv2⟩).1 := congrArg Fin.val hpair
+    have hval : (R₁.eR.symm ⟨v, hv1⟩).val = (R₂.eR.symm ⟨v, hv2⟩).val := congrArg Fin.val hpair
     rw [R₁.eR.symm_apply_apply i] at hval
     have hsym2 : R₂.eR.symm ⟨v, hv2⟩ = i.cast hm_eq := Fin.ext hval.symm
     have hback := congrArg Subtype.val (R₂.eR.apply_symm_apply ⟨v, hv2⟩)
     rw [hsym2] at hback
     exact hback.symm
-  have heC_eq : ∀ j : Fin R₁.n, (R₁.eC j).1 = (R₂.eC (j.cast hn_eq)).1 := by
+  have heC_eq : ∀ j : Fin R₁.n, (R₁.eC j).val = (R₂.eC (j.cast hn_eq)).val := by
     intro j
-    let v : Fin N := (R₁.eC j).1
-    have hv1 : v ∈ R₁.U := (R₁.eC j).2
+    let v : Fin N := (R₁.eC j).val
+    have hv1 : v ∈ R₁.U := (R₁.eC j).property
     have hv2 : v ∈ R₂.U := hU_eq ▸ hv1
     have hnotS₁ : v ∉ R₁.S := Set.disjoint_right.mp R₁.hbip.disjoint hv1
     have hnotS₂ : v ∉ R₂.S := Set.disjoint_right.mp R₂.hbip.disjoint hv2
     have hpair := congrArg Prod.snd (congrFun hside v)
     simp only [GammaFreeRep.sideRank, hnotS₁, hnotS₂, ↓reduceDIte] at hpair
-    have hval : (R₁.eC.symm ⟨v, hv1⟩).1 = (R₂.eC.symm ⟨v, hv2⟩).1 := congrArg Fin.val hpair
+    have hval : (R₁.eC.symm ⟨v, hv1⟩).val = (R₂.eC.symm ⟨v, hv2⟩).val := congrArg Fin.val hpair
     rw [R₁.eC.symm_apply_apply j] at hval
     have hsym2 : R₂.eC.symm ⟨v, hv2⟩ = j.cast hn_eq := Fin.ext hval.symm
     have hback := congrArg Subtype.val (R₂.eC.apply_symm_apply ⟨v, hv2⟩)
@@ -442,14 +445,14 @@ private lemma eq_of_gammaFreeRep_eq {N B : ℕ} {G₁ G₂ : SimpleGraph (Fin N)
         (R₂.hbip.mem_of_mem_adj (hS_eq ▸ huS) h)
   · let i := R₁.eR.symm ⟨u, huS⟩
     let j := R₁.eC.symm ⟨v, hvU⟩
-    have hui : (R₁.eR i).1 = u := congrArg Subtype.val (R₁.eR.apply_symm_apply ⟨u, huS⟩)
-    have hvj : (R₁.eC j).1 = v := congrArg Subtype.val (R₁.eC.apply_symm_apply ⟨v, hvU⟩)
+    have hui : (R₁.eR i).val = u := congrArg Subtype.val (R₁.eR.apply_symm_apply ⟨u, huS⟩)
+    have hvj : (R₁.eC j).val = v := congrArg Subtype.val (R₁.eC.apply_symm_apply ⟨v, hvU⟩)
     rw [← hui, ← hvj, ← R₁.hM i j, hM_eq, heR_eq i, heC_eq j]
     exact R₂.hM (i.cast hm_eq) (j.cast hn_eq)
   · let j := R₁.eC.symm ⟨u, huU⟩
     let i := R₁.eR.symm ⟨v, hvS⟩
-    have huj : (R₁.eC j).1 = u := congrArg Subtype.val (R₁.eC.apply_symm_apply ⟨u, huU⟩)
-    have hvi : (R₁.eR i).1 = v := congrArg Subtype.val (R₁.eR.apply_symm_apply ⟨v, hvS⟩)
+    have huj : (R₁.eC j).val = u := congrArg Subtype.val (R₁.eC.apply_symm_apply ⟨u, huU⟩)
+    have hvi : (R₁.eR i).val = v := congrArg Subtype.val (R₁.eR.apply_symm_apply ⟨v, hvS⟩)
     rw [G₁.adj_comm, G₂.adj_comm, ← hvi, ← huj, ← R₁.hM i j, hM_eq, heR_eq i, heC_eq j]
     exact R₂.hM (i.cast hm_eq) (j.cast hn_eq)
   · refine iff_of_false (fun h ↦ ?_) (fun h ↦ ?_)
@@ -475,13 +478,13 @@ private lemma exists_gammaFreeRep_of_isTree_free {N k : ℕ} (hk : 1 ≤ k)
             cases y with
             | inl y => exact congrArg Sum.inl (Subtype.ext hxy)
             | inr y =>
-                have hval : x.1 = y.1 := hxy
-                exact absurd (Set.disjoint_left.mp hbip.disjoint x.2 (hval ▸ y.2)) id
+                have hval : x.val = y.val := hxy
+                exact absurd (Set.disjoint_left.mp hbip.disjoint x.property (hval ▸ y.property)) id
         | inr x =>
             cases y with
             | inl y =>
-                have hval : y.1 = x.1 := hxy.symm
-                exact absurd (Set.disjoint_left.mp hbip.disjoint y.2 (hval ▸ x.2)) id
+                have hval : y.val = x.val := hxy.symm
+                exact absurd (Set.disjoint_left.mp hbip.disjoint y.property (hval ▸ x.property)) id
             | inr y => exact congrArg Sum.inr (Subtype.ext hxy)
       · intro v
         have hv : v ∈ S ∪ U := by rw [hcov]; trivial
@@ -502,9 +505,9 @@ private lemma hasAtMostFactorialSpeed_treeFreeChordalBipartite {k : ℕ} (hk : 1
   let X : GraphClass := fun ⦃_⦄ G ↦ G.IsChordalBipartite ∧ G.IsInducedSubgraphFree T
   refine hasAtMostFactorialSpeed_of_injective_encoding.{0} 2 (4 * k ^ 2 + 1) fun N hN ↦ ?_
   let Code := (Fin N → Bool × Fin N) × (Fin (2 * k ^ 2 * N) → Option (Fin N × Fin N))
-  let rep (G : labeledGraphsInClass X N) : GammaFreeRep N (2 * k ^ 2 * N) G.1 :=
+  let rep (G : labeledGraphsInClass X N) : GammaFreeRep N (2 * k ^ 2 * N) G.val :=
     Classical.choice (exists_gammaFreeRep_of_isTree_free hk T hT
-      (mem_labeledGraphsInClass.mp G.2).1 (mem_labeledGraphsInClass.mp G.2).2)
+      (mem_labeledGraphsInClass.mp G.property).1 (mem_labeledGraphsInClass.mp G.property).2)
   let enc (G : labeledGraphsInClass X N) : Code :=
     ((rep G).sideRank, encodeBoundedFinsetGen (d := 2 * k ^ 2 * N) (rep G).freeSet)
   have henc_inj : Function.Injective enc := fun G₁ G₂ hEq ↦
@@ -612,23 +615,23 @@ theorem IsBipartite.isInducedSubgraphFree_cycleGraph_three {V : Type*} {G : Simp
 
 private def bipMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool) : SimpleGraph (Fin (2 * k)) where
   Adj u v :=
-    (∃ (hu : u.1 < k) (hv : k ≤ v.1), M ⟨u.1, hu⟩ ⟨v.1 - k, by omega⟩ = true) ∨
-    (∃ (hv : v.1 < k) (hu : k ≤ u.1), M ⟨v.1, hv⟩ ⟨u.1 - k, by omega⟩ = true)
+    (∃ (hu : u.val < k) (hv : k ≤ v.val), M ⟨u.val, hu⟩ ⟨v.val - k, by omega⟩ = true) ∨
+    (∃ (hv : v.val < k) (hu : k ≤ u.val), M ⟨v.val, hv⟩ ⟨u.val - k, by omega⟩ = true)
   symm := ⟨fun _ _ h ↦ h.elim Or.inr Or.inl⟩
   loopless := ⟨fun _ h ↦ by rcases h with ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ <;> omega⟩
 
 private lemma bipMatrixGraph_adj_iff {k : ℕ} (M : Fin k → Fin k → Bool) (i j : Fin k) :
-    (bipMatrixGraph M).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔ M i j = true := by
+    (bipMatrixGraph M).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔ M i j = true := by
   simp only [bipMatrixGraph]
   refine ⟨?_, fun h ↦
-    Or.inl ⟨i.2, Nat.le_add_right k j.1, by simpa [Nat.add_sub_cancel_left] using h⟩⟩
+    Or.inl ⟨i.isLt, Nat.le_add_right k j.val, by simpa [Nat.add_sub_cancel_left] using h⟩⟩
   rintro (⟨_, _, h⟩ | ⟨hlt, _, _⟩)
   · simpa [Nat.add_sub_cancel_left] using h
   · omega
 
 private lemma isBipartite_bipMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool) :
     (bipMatrixGraph M).IsBipartite := by
-  refine ⟨Coloring.mk (fun u : Fin (2 * k) ↦ if u.1 < k then (0 : Fin 2) else 1) ?_⟩
+  refine ⟨Coloring.mk (fun u : Fin (2 * k) ↦ if u.val < k then (0 : Fin 2) else 1) ?_⟩
   intro u v hadj
   rcases hadj with ⟨hu, hv, _⟩ | ⟨hv, hu, _⟩
   · simp [hu, Nat.not_lt.mpr hv]
@@ -643,8 +646,8 @@ theorem not_hasAtMostFactorialSpeed_bipartiteClass :
   refine ⟨fun M ↦ ⟨bipMatrixGraph M, isBipartite_bipMatrixGraph M⟩, fun M₁ M₂ hM ↦ ?_⟩
   ext i j
   have hg : bipMatrixGraph M₁ = bipMatrixGraph M₂ := congrArg Subtype.val hM
-  have hadj : (bipMatrixGraph M₁).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔
-      (bipMatrixGraph M₂).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ := by rw [hg]
+  have hadj : (bipMatrixGraph M₁).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔
+      (bipMatrixGraph M₂).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ := by rw [hg]
   exact Bool.eq_iff_iff.mpr
     ((bipMatrixGraph_adj_iff M₁ i j).symm.trans (hadj.trans (bipMatrixGraph_adj_iff M₂ i j)))
 
@@ -668,9 +671,9 @@ theorem exists_nonAcyclic_not_hasAtMostFactorialSpeed_bipartiteFree :
 
 private def splitMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool) : SimpleGraph (Fin (2 * k)) where
   Adj u v :=
-    (u ≠ v ∧ u.1 < k ∧ v.1 < k) ∨
-    (∃ (hu : u.1 < k) (hv : k ≤ v.1), M ⟨u.1, hu⟩ ⟨v.1 - k, by omega⟩ = true) ∨
-    (∃ (hv : v.1 < k) (hu : k ≤ u.1), M ⟨v.1, hv⟩ ⟨u.1 - k, by omega⟩ = true)
+    (u ≠ v ∧ u.val < k ∧ v.val < k) ∨
+    (∃ (hu : u.val < k) (hv : k ≤ v.val), M ⟨u.val, hu⟩ ⟨v.val - k, by omega⟩ = true) ∨
+    (∃ (hv : v.val < k) (hu : k ≤ u.val), M ⟨v.val, hv⟩ ⟨u.val - k, by omega⟩ = true)
   symm := ⟨fun _ _ h ↦ by
     rcases h with ⟨hne, hu, hv⟩ | h1 | h2
     · exact Or.inl ⟨hne.symm, hv, hu⟩
@@ -683,17 +686,17 @@ private def splitMatrixGraph {k : ℕ} (M : Fin k → Fin k → Bool) : SimpleGr
     · omega⟩
 
 private lemma splitMatrixGraph_adj_iff {k : ℕ} (M : Fin k → Fin k → Bool) (i j : Fin k) :
-    (splitMatrixGraph M).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔ M i j = true := by
+    (splitMatrixGraph M).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔ M i j = true := by
   simp only [splitMatrixGraph]
   refine ⟨?_, fun h ↦ Or.inr <| Or.inl
-    ⟨i.2, Nat.le_add_right k j.1, by simpa [Nat.add_sub_cancel_left] using h⟩⟩
+    ⟨i.isLt, Nat.le_add_right k j.val, by simpa [Nat.add_sub_cancel_left] using h⟩⟩
   rintro (⟨_, _, hlt⟩ | ⟨_, _, h⟩ | ⟨hlt, _, _⟩)
   · omega
   · simpa [Nat.add_sub_cancel_left] using h
   · omega
 
 private lemma splitMatrixGraph_lt_or_lt_of_adj {k : ℕ} {M : Fin k → Fin k → Bool}
-    {u v : Fin (2 * k)} (h : (splitMatrixGraph M).Adj u v) : u.1 < k ∨ v.1 < k := by
+    {u v : Fin (2 * k)} (h : (splitMatrixGraph M).Adj u v) : u.val < k ∨ v.val < k := by
   rcases h with ⟨_, hu, _⟩ | ⟨hu, _, _⟩ | ⟨hv, _, _⟩
   · exact Or.inl hu
   · exact Or.inl hu
@@ -704,13 +707,13 @@ private lemma isInducedSubgraphFree_pathGraph_five_splitMatrixGraph {k : ℕ}
     (splitMatrixGraph M).IsInducedSubgraphFree (pathGraph 5) := by
   rw [isInducedSubgraphFree_iff]
   refine ⟨fun f ↦ ?_⟩
-  have h01 : (f 0).1 < k ∨ (f 1).1 < k :=
+  have h01 : (f 0).val < k ∨ (f 1).val < k :=
     splitMatrixGraph_lt_or_lt_of_adj (f.map_adj_iff.mpr (by decide))
-  have h34 : (f 3).1 < k ∨ (f 4).1 < k :=
+  have h34 : (f 3).val < k ∨ (f 4).val < k :=
     splitMatrixGraph_lt_or_lt_of_adj (f.map_adj_iff.mpr (by decide))
-  obtain ⟨a, ha, hfa⟩ : ∃ a : Fin 5, (a = 0 ∨ a = 1) ∧ (f a).1 < k :=
+  obtain ⟨a, ha, hfa⟩ : ∃ a : Fin 5, (a = 0 ∨ a = 1) ∧ (f a).val < k :=
     h01.elim (fun h ↦ ⟨0, Or.inl rfl, h⟩) (fun h ↦ ⟨1, Or.inr rfl, h⟩)
-  obtain ⟨b, hb, hfb⟩ : ∃ b : Fin 5, (b = 3 ∨ b = 4) ∧ (f b).1 < k :=
+  obtain ⟨b, hb, hfb⟩ : ∃ b : Fin 5, (b = 3 ∨ b = 4) ∧ (f b).val < k :=
     h34.elim (fun h ↦ ⟨3, Or.inl rfl, h⟩) (fun h ↦ ⟨4, Or.inr rfl, h⟩)
   have hab_ne : a ≠ b := by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
   have hadj_ab : (pathGraph 5).Adj a b :=
@@ -728,8 +731,8 @@ theorem not_hasAtMostFactorialSpeed_pathFiveFreeClass :
     fun M₁ M₂ hM ↦ ?_⟩
   ext i j
   have hg : splitMatrixGraph M₁ = splitMatrixGraph M₂ := congrArg Subtype.val hM
-  have hadj : (splitMatrixGraph M₁).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ ↔
-      (splitMatrixGraph M₂).Adj ⟨i.1, by omega⟩ ⟨k + j.1, by omega⟩ := by rw [hg]
+  have hadj : (splitMatrixGraph M₁).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ ↔
+      (splitMatrixGraph M₂).Adj ⟨i.val, by omega⟩ ⟨k + j.val, by omega⟩ := by rw [hg]
   exact Bool.eq_iff_iff.mpr
     ((splitMatrixGraph_adj_iff M₁ i j).symm.trans (hadj.trans (splitMatrixGraph_adj_iff M₂ i j)))
 

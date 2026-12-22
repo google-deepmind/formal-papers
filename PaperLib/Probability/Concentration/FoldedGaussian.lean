@@ -30,6 +30,12 @@ the empirical $\ell_1$ norm $n^{-1} \sum_{i \in \iota} |X_i|$ of i.i.d.\ centere
 - **Non-vacuity and degenerate witnesses**:
   `ProbabilityTheory.foldedGaussian_stdNormal_witness`,
   `ProbabilityTheory.foldedGaussian_zeroVar_witness`.
+
+## References
+
+* Antônio H. Ribeiro, Dave Zachariah, Francis Bach, Thomas B. Schön, *Regularization properties
+  of adversarially-trained linear regression*, arXiv:2310.10807 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

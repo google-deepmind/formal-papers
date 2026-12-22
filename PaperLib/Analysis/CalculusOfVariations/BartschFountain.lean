@@ -60,6 +60,8 @@ Banach-space ordinary differential equation flows.
   Mathematics **1560**, Springer, 1993.
 * M. Willem, *Minimax Theorems*, Progress in Nonlinear Differential Equations and Their
   Applications **24**, Birkhäuser, 1996.
+* I. Bailleul, H. Eulry, T. Robert, *Variational methods for some singular stochastic elliptic
+  PDEs*, arXiv:2202.09628 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +188,7 @@ of pathwise suprema over `TauCeti.oddBoundaryMapSpace Y R`. -/
 theorem fountainMinimaxLevel_eq_iInf_iSup (φ : E → ℝ) (Y : Submodule ℝ E) (R : ℝ) :
     fountainMinimaxLevel φ Y R =
       ⨅ γ : {γ : C(closedBall (0 : Y) R, E) // γ ∈ TauCeti.oddBoundaryMapSpace Y R},
-        ⨆ x : closedBall (0 : Y) R, φ (γ.1 x) := by
+        ⨆ x : closedBall (0 : Y) R, φ (γ.val x) := by
   rw [fountainMinimaxLevel_def, iInf]; congr 1; ext t
   simp only [Set.mem_image, Set.mem_range, Subtype.exists]
   exact ⟨fun ⟨γ, hγ, h⟩ ↦ ⟨γ, hγ, h ▸ (TauCeti.pathSupremum_def φ γ).symm⟩,
@@ -221,7 +223,7 @@ constant. -/
       ext y; simp only [Set.mem_range, Function.comp_apply, Set.mem_singleton_iff]
       refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hy ↦ ⟨⟨0, mem_closedBall_self le_rfl⟩, ?_⟩⟩
       · have hx0 : x = ⟨0, mem_closedBall_self le_rfl⟩ :=
-          Subtype.ext (norm_le_zero_iff.mp (mem_closedBall_zero_iff.mp x.2))
+          Subtype.ext (norm_le_zero_iff.mp (mem_closedBall_zero_iff.mp x.property))
         rw [← hx, hx0, TauCeti.map_zero_of_mem_oddBoundaryMapSpace le_rfl hγ]
       · rw [TauCeti.map_zero_of_mem_oddBoundaryMapSpace le_rfl hγ, hy]
     rw [TauCeti.pathSupremum_def, hrng, csSup_singleton]
@@ -313,16 +315,17 @@ theorem exists_approx_critical_point_fountainMinimaxLevel
   have : CompactSpace (closedBall (0 : Y) R) :=
     isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : Y) R)
   have : Nonempty (closedBall (0 : Y) R) := ⟨⟨0, mem_closedBall_self hR⟩⟩
-  let c := fountainMinimaxLevel φ Y R; let K₀ : Set (closedBall (0 : Y) R) := {x | ‖x.1‖ = R}
-  have hK₀_closed : IsClosed K₀ := isClosed_eq continuous_subtype_val.norm continuous_const
+  let c := fountainMinimaxLevel φ Y R; let K₀ : Set (closedBall (0 : Y) R) := {x | ‖x.val‖ = R}
+  have hK₀_closed : IsClosed K₀ := isClosed_eq continuous_subtypeVal.norm continuous_const
   by_contra! hno
-  obtain ⟨ε₀, hε₀_pos, hgap⟩ : ∃ ε₀ > 0, ∀ x ∈ K₀, φ (x.1 : E) ≤ c - ε₀ := by
+  obtain ⟨ε₀, hε₀_pos, hgap⟩ : ∃ ε₀ > 0, ∀ x ∈ K₀, φ (x.val : E) ≤ c - ε₀ := by
     by_cases hK₀_ne : K₀.Nonempty
     · obtain ⟨x_max, hx_mem, hx_max⟩ := hK₀_closed.isCompact.exists_isMaxOn hK₀_ne
-        (hφ.continuous.comp (continuous_subtype_val.comp continuous_subtype_val)).continuousOn
-      refine ⟨c - φ (x_max.1 : E), sub_pos.mpr (hboundary (x_max.1 : E) x_max.1.2 hx_mem),
+        (hφ.continuous.comp (continuous_subtypeVal.comp continuous_subtypeVal)).continuousOn
+      refine ⟨c - φ (x_max.val : E), sub_pos.mpr (hboundary
+          (x_max.val : E) x_max.val.property hx_mem),
         fun x hx ↦ ?_⟩
-      linarith [show φ (x.1 : E) ≤ φ (x_max.1 : E) from isMaxOn_iff.mp hx_max x hx]
+      linarith [show φ (x.val : E) ≤ φ (x_max.val : E) from isMaxOn_iff.mp hx_max x hx]
     · exact ⟨1, one_pos, fun x hx ↦ (hK₀_ne ⟨x, hx⟩).elim⟩
   let η := min (ε / 2) (ε₀ / 2); have hη_pos : 0 < η := lt_min (half_pos hε) (half_pos hε₀_pos)
   let δ := min (ε / 2) (Real.sqrt η)
@@ -575,7 +578,7 @@ private lemma lp_norm_le {u v : lp (fun _ : ℕ ↦ ℝ) 2} {c : ℝ} (hc : 0 �
 
 private lemma memℓp_l2DiagOp (u : lp (fun _ : ℕ ↦ ℝ) 2) :
     Memℓp (fun k : ℕ ↦ ((k : ℝ) + 1)⁻¹ * u k) 2 :=
-  u.2.mono' fun k ↦ by
+  u.memℓp.mono' fun k ↦ by
     rw [norm_mul, Real.norm_of_nonneg (inv_nonneg.mpr (by positivity))]
     exact mul_le_of_le_one_left (norm_nonneg _)
       (inv_le_one_of_one_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) k]))
@@ -616,7 +619,7 @@ private def l2TailSub (n : ℕ) : Submodule ℝ (lp (fun _ : ℕ ↦ ℝ) 2) :=
     smul_mem' := fun _ _ hu k hk ↦ by simp [hu k hk] }
 
 private noncomputable def l2Trunc (n : ℕ) (u : lp (fun _ : ℕ ↦ ℝ) 2) : lp (fun _ : ℕ ↦ ℝ) 2 :=
-  ⟨fun k ↦ if k ≤ n then u k else 0, u.2.mono' fun k ↦ by split_ifs <;> simp⟩
+  ⟨fun k ↦ if k ≤ n then u k else 0, u.memℓp.mono' fun k ↦ by split_ifs <;> simp⟩
 
 private lemma l2Trunc_mem_head (n : ℕ) (u : lp (fun _ : ℕ ↦ ℝ) 2) : l2Trunc n u ∈ l2HeadSub n :=
   fun k hk ↦ by change (if k ≤ n then u k else 0) = 0; split_ifs with h <;> [omega; rfl]
@@ -640,18 +643,18 @@ private lemma sub_l2Trunc_norm_le (n : ℕ) (u : lp (fun _ : ℕ ↦ ℝ) 2) :
 private lemma l2HeadSub_finDim_and_finrank (n : ℕ) :
     FiniteDimensional ℝ (l2HeadSub n) ∧ Module.finrank ℝ (l2HeadSub n) = n + 1 := by
   let e : l2HeadSub n ≃ₗ[ℝ] (Fin (n + 1) → ℝ) :=
-    { toFun := fun u i ↦ u.1 i.1, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
+    { toFun := fun u i ↦ u.val i.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl
       invFun := fun v ↦
         ⟨⟨fun k ↦ if h : k < n + 1 then v ⟨k, h⟩ else 0,
             (memℓp_zero_iff.mpr <| (Set.finite_lt_nat (n + 1)).subset fun k hk ↦ by
               by_contra hge; exact hk (dite_eq_right_iff.mpr fun h ↦ (hge h).elim)).of_exponent_ge
               zero_le⟩, fun k hk ↦ dite_eq_right_iff.mpr fun h ↦ (by omega : False).elim⟩
       left_inv := fun u ↦ by
-        ext k; change (if _ : k < n + 1 then u.1 k else 0) = u.1 k
-        split_ifs with h <;> [rfl; exact (u.2 k (by omega)).symm]
+        ext k; change (if _ : k < n + 1 then u.val k else 0) = u.val k
+        split_ifs with h <;> [rfl; exact (u.property k (by omega)).symm]
       right_inv := fun v ↦ by
-        ext i; change (if h : i.1 < n + 1 then v ⟨i.1, h⟩ else 0) = v i
-        split_ifs with h <;> [rfl; exact (h i.2).elim] }
+        ext i; change (if h : i.val < n + 1 then v ⟨i.val, h⟩ else 0) = v i
+        split_ifs with h <;> [rfl; exact (h i.isLt).elim] }
   exact ⟨e.symm.finiteDimensional, e.finrank_eq.trans (Module.finrank_fin_fun ℝ)⟩
 
 private lemma l2DiagOp_norm_tail_le (n : ℕ) {u : lp (fun _ : ℕ ↦ ℝ) 2} (hu : u ∈ l2TailSub n) :
@@ -684,7 +687,7 @@ private lemma totallyBounded_l2DiagOp_sq_image (B : ℝ) (hB : 0 ≤ B) :
     exact (mul_le_mul_of_nonneg_right (by nlinarith [inv_nonneg.mpr hN_pos.le]) hB).trans_lt hlt
   have := (l2HeadSub_finDim_and_finrank N).1; have := FiniteDimensional.proper ℝ (l2HeadSub N)
   obtain ⟨t, ht_fin, ht_cov⟩ := Metric.totallyBounded_iff.mp
-    ((isCompact_closedBall (0 : l2HeadSub N) B).image continuous_subtype_val).totallyBounded
+    ((isCompact_closedBall (0 : l2HeadSub N) B).image continuous_subtypeVal).totallyBounded
     (ε / 2) (half_pos hε)
   refine ⟨t, ht_fin, ?_⟩
   rintro _ ⟨u, hu, rfl⟩

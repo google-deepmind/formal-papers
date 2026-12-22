@@ -51,6 +51,11 @@ and the rational generating-function bridge yielding analytic continuation to
   partial-fraction and power-series coefficient decomposition for rational generating functions,
   analytic continuation of `∑' k, f k * (k + x) ^ (-s)` to `{s : ℂ | -1 < s.re}`, uniqueness,
   and exact value `A(1) / ∏ (1 - w)` at `s = 0`.
+
+## References
+
+* Sanchita Sharma, *Second-Jet Equivariant $η$ Separations on Lens Spaces*, arXiv:2606.06403
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

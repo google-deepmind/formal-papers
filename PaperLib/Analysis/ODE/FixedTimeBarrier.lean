@@ -3,6 +3,7 @@ module
 public import PaperLib.Analysis.ODE.ControlBarrier
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 
@@ -57,6 +58,12 @@ and domain-of-attraction (DoA) invariance and reachability results in `ODE`:
   `ODE.nonneg_of_isGlobalForwardODESol_fxtBarrier_sublevel`,
   `ODE.exists_fxtBarrier_reach_witness_fin_two`,
   `ODE.exists_fxtBarrier_supercritical_divergence_fin_two`
+
+## References
+
+* Kunal Garg, Ryan K. Cosner, Ugo Rosolia, Aaron D. Ames, Dimitra Panagou, *Multi-rate Control
+  Design under Input Constraints via Fixed-Time Barrier Functions*, arXiv:2103.03695 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

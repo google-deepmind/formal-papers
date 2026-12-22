@@ -52,6 +52,8 @@ joins that separates continuity from hypercontinuity.
   Cambridge University Press, 2013, doi:10.1017/cbo9781139524438.
 * B. A. Davey and H. A. Priestley, *Introduction to Lattices and Order*, 2nd ed., Cambridge
   University Press, 2002, doi:10.1017/cbo9780511809088.
+* Yinglong Song, Jinbo Yang, *Strongly Continuous Domains*, arXiv:2211.07163 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

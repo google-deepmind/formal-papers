@@ -102,6 +102,8 @@ standard Lean axioms:
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and its
   Applications, Vol. 20, Cambridge University Press, 1997, ISBN 978-0-521-39231-0,
   doi:10.1017/cbo9780511525926.
+* Zhixiong Chen, Zhihua Niu, Yuqi Sang, Chenhuang Wu, *Arithmetic Autocorrelation of Binary
+  $m$-Sequences*, arXiv:2111.11176 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -764,22 +766,22 @@ theorem mSequenceArithmeticAutocorrelationConjectureAt_three :
   let c₀ : ZMod 2 := E.charPoly.coeff 0
   let c₁ : ZMod 2 := E.charPoly.coeff 1
   let c₂ : ZMod 2 := E.charPoly.coeff 2
-  have hc_eq : ∀ j : Fin 3, E.coeffs ⟨j.1, by omega⟩ = E.charPoly.coeff j.1 := by
+  have hc_eq : ∀ j : Fin 3, E.coeffs ⟨j.val, by omega⟩ = E.charPoly.coeff j.val := by
     intro j
     rw [LinearRecurrence.charPoly, Polynomial.coeff_sub, Polynomial.coeff_monomial,
       Finsupp.single_apply, Polynomial.finsetSum_coeff]
-    have hj_lt : j.1 < E.order := by omega
+    have hj_lt : j.val < E.order := by omega
     have hsum : (∑ x : Fin E.order,
-        (Polynomial.monomial (x : ℕ) (E.coeffs x)).coeff j.1) =
-        E.coeffs ⟨j.1, hj_lt⟩ := by
+        (Polynomial.monomial (x : ℕ) (E.coeffs x)).coeff j.val) =
+        E.coeffs ⟨j.val, hj_lt⟩ := by
       simp_rw [Polynomial.coeff_monomial]
-      rw [Finset.sum_eq_single (⟨j.1, hj_lt⟩ : Fin E.order)]
+      rw [Finset.sum_eq_single (⟨j.val, hj_lt⟩ : Fin E.order)]
       · simp
       · intro k _ hk
-        have hkne : (k : ℕ) ≠ j.1 := fun h ↦ hk (Fin.ext h)
+        have hkne : (k : ℕ) ≠ j.val := fun h ↦ hk (Fin.ext h)
         simp [hkne]
       · intro hmem
-        exact absurd (Finset.mem_univ (⟨j.1, hj_lt⟩ : Fin E.order)) hmem
+        exact absurd (Finset.mem_univ (⟨j.val, hj_lt⟩ : Fin E.order)) hmem
     split_ifs with heq
     · omega
     · rw [hsum, zero_sub]
@@ -795,8 +797,8 @@ theorem mSequenceArithmeticAutocorrelationConjectureAt_three :
       exact hi
     rw [hi']
     let e : Fin 3 ≃ Fin E.order :=
-      { toFun := fun j ↦ ⟨j.1, by omega⟩
-        invFun := fun j ↦ ⟨j.1, by omega⟩
+      { toFun := fun j ↦ ⟨j.val, by omega⟩
+        invFun := fun j ↦ ⟨j.val, by omega⟩
         left_inv := fun j ↦ Fin.ext rfl
         right_inv := fun j ↦ Fin.ext rfl }
     rw [← Equiv.sum_comp e (fun j : Fin E.order ↦ E.coeffs j * m (i + (j : ℕ)))]
@@ -849,7 +851,7 @@ theorem mSequenceArithmeticAutocorrelationConjectureAt_three :
       simp
     · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (hdeg3 ▸ hk)]
       have hk0 : k ≠ 0 := by omega
-      have hk1 : 1 ≠ k := by omega
+      have hk1 : k ≠ 1 := by omega
       have hk2 : k ≠ 2 := by omega
       have hk3 : k ≠ 3 := by omega
       simp [Polynomial.coeff_X, Polynomial.coeff_C, hk0, hk1, hk2, hk3]

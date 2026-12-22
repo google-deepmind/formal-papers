@@ -45,6 +45,12 @@ standard Lean axioms:
   `Optimization.DiscreteCenter.forall_lifted_cutRhs_le_iff`
 - `Optimization.DiscreteCenter.IsElloumiPCenterFeasible`,
   `Optimization.DiscreteCenter.exists_u_isElloumiPCenterFeasible_iff`
+
+## References
+
+* Christof Brandstetter, Markus Sinnl, *Mixed-integer linear programming approaches for nested
+  $p$-center problems with absolute and relative regret objectives*, arXiv:2409.11346 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -462,13 +468,13 @@ def IsElloumiPCenterFeasible {ι κ : Type*} [Fintype ι] [Nonempty ι] [Fintype
           u k ≤ z) ∧
     (∀ i : ι, ∀ k : Fin (distFinset d Finset.univ Finset.univ).card,
       (k ∈ custDistIndices d Finset.univ Finset.univ i ∨
-        k.1 + 1 = (distFinset d Finset.univ Finset.univ).card) →
+        k.val + 1 = (distFinset d Finset.univ Finset.univ).card) →
       1 ≤ u k +
         ∑ j ∈ @Finset.univ κ _ |>.filter
           (fun j ↦ d i j < distOrderEmb d Finset.univ Finset.univ k), y j) ∧
     (∀ k : Fin (distFinset d Finset.univ Finset.univ).card,
-      ∀ hNext : k.1 + 1 < (distFinset d Finset.univ Finset.univ).card,
-      u ⟨k.1 + 1, hNext⟩ ≤ u k) ∧
+      ∀ hNext : k.val + 1 < (distFinset d Finset.univ Finset.univ).card,
+      u ⟨k.val + 1, hNext⟩ ≤ u k) ∧
     (∀ j : κ, IsBinary (y j)) ∧
     (∀ k : Fin (distFinset d Finset.univ Finset.univ).card, IsBinary (u k))
 
@@ -484,13 +490,13 @@ theorem isElloumiPCenterFeasible_def {ι κ : Type*} [Fintype ι] [Nonempty ι] 
               u k ≤ z) ∧
         (∀ i : ι, ∀ k : Fin (distFinset d Finset.univ Finset.univ).card,
           (k ∈ custDistIndices d Finset.univ Finset.univ i ∨
-            k.1 + 1 = (distFinset d Finset.univ Finset.univ).card) →
+            k.val + 1 = (distFinset d Finset.univ Finset.univ).card) →
           1 ≤ u k +
             ∑ j ∈ @Finset.univ κ _ |>.filter
               (fun j ↦ d i j < distOrderEmb d Finset.univ Finset.univ k), y j) ∧
         (∀ k : Fin (distFinset d Finset.univ Finset.univ).card,
-          ∀ hNext : k.1 + 1 < (distFinset d Finset.univ Finset.univ).card,
-          u ⟨k.1 + 1, hNext⟩ ≤ u k) ∧
+          ∀ hNext : k.val + 1 < (distFinset d Finset.univ Finset.univ).card,
+          u ⟨k.val + 1, hNext⟩ ≤ u k) ∧
         (∀ j : κ, IsBinary (y j)) ∧
         (∀ k : Fin (distFinset d Finset.univ Finset.univ).card, IsBinary (u k))) := by rfl
 
@@ -507,31 +513,31 @@ theorem isElloumiPCenterFeasible_iff {ι κ : Type*} [Fintype ι] [Nonempty ι] 
               u k ≤ z) ∧
         (∀ i : ι, ∀ k : Fin (distFinset d Finset.univ Finset.univ).card,
           (k ∈ custDistIndices d Finset.univ Finset.univ i ∨
-            k.1 + 1 = (distFinset d Finset.univ Finset.univ).card) →
+            k.val + 1 = (distFinset d Finset.univ Finset.univ).card) →
           1 ≤ u k +
             ∑ j ∈ @Finset.univ κ _ |>.filter
               (fun j ↦ d i j < distOrderEmb d Finset.univ Finset.univ k), y j) ∧
         (∀ k : Fin (distFinset d Finset.univ Finset.univ).card,
-          ∀ hNext : k.1 + 1 < (distFinset d Finset.univ Finset.univ).card,
-          u ⟨k.1 + 1, hNext⟩ ≤ u k) ∧
+          ∀ hNext : k.val + 1 < (distFinset d Finset.univ Finset.univ).card,
+          u ⟨k.val + 1, hNext⟩ ≤ u k) ∧
         (∀ j : κ, IsBinary (y j)) ∧
         (∀ k : Fin (distFinset d Finset.univ Finset.univ).card, IsBinary (u k)) := by rfl
 
 /-- Downward step inequality `u ⟨k + 1, _⟩ ≤ u k` implies `Antitone u`. -/
 theorem antitone_of_succ_le {K : ℕ} {u : Fin K → ℝ}
-    (h : ∀ k : Fin K, ∀ hNext : k.1 + 1 < K, u ⟨k.1 + 1, hNext⟩ ≤ u k) :
+    (h : ∀ k : Fin K, ∀ hNext : k.val + 1 < K, u ⟨k.val + 1, hNext⟩ ≤ u k) :
     Antitone u := by
   intro k₁ k₂ h₁₂
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, k₂.1 = k₁.1 + m := ⟨k₂.1 - k₁.1, by omega⟩
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, k₂.val = k₁.val + m := ⟨k₂.val - k₁.val, by omega⟩
   induction m generalizing k₂ with
   | zero =>
     have hEq : k₂ = k₁ := Fin.ext (by omega)
     subst hEq
     exact le_rfl
   | succ m ih =>
-    let prev : Fin K := ⟨k₂.1 - 1, by omega⟩
+    let prev : Fin K := ⟨k₂.val - 1, by omega⟩
     have hStep := h prev (by dsimp [prev]; omega)
-    have hEq : (⟨prev.1 + 1, by dsimp [prev]; omega⟩ : Fin K) = k₂ :=
+    have hEq : (⟨prev.val + 1, by dsimp [prev]; omega⟩ : Fin K) = k₂ :=
       Fin.ext (by dsimp [prev]; omega)
     rw [hEq] at hStep
     exact le_trans hStep (ih (Fin.mk_le_mk.mpr (by omega)) (by dsimp [prev]; omega))
@@ -636,7 +642,7 @@ theorem IsElloumiPCenterFeasible.serviceRadius_le {ι κ : Type*} [Fintype ι] [
     mul_nonneg (sub_nonneg.mpr (prevDist_le_distOrderEmb
       (fun i _ j _ ↦ hd i j) k)) (huBin k).nonneg
   let zeroK : Fin K := ⟨0, hKPos⟩
-  have hZeroLe : zeroK ≤ kStar := Nat.zero_le kStar.1
+  have hZeroLe : zeroK ≤ kStar := Nat.zero_le kStar.val
   have hIccLe :
       ∑ k ∈ Finset.Icc zeroK kStar, (D k - prevDist d I J k) * u k ≤
         ∑ k : Fin K, (D k - prevDist d I J k) * u k :=
@@ -690,7 +696,7 @@ theorem isElloumiPCenterFeasible_of_serviceRadius_le {ι κ : Type*} [Fintype ι
     exists_distOrderEmb_eq_serviceRadius d Finset.univ_nonempty hSn (Finset.subset_univ _)
   have hkStarEq : D kStar = r := hkStar.trans (maxServiceRadius_def d S hSn).symm
   let zeroK : Fin K := ⟨0, hKPos⟩
-  have hZeroLe : zeroK ≤ kStar := Nat.zero_le kStar.1
+  have hZeroLe : zeroK ≤ kStar := Nat.zero_le kStar.val
   refine ⟨u, (isElloumiPCenterFeasible_iff d p y u z).mpr ⟨hSum, ?_, ?_, ?_, hy, huBin⟩,
     fun _ ↦ rfl⟩
   · have hSumEq :
@@ -703,7 +709,7 @@ theorem isElloumiPCenterFeasible_of_serviceRadius_le {ι κ : Type*} [Fintype ι
         ext k
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Icc, Fin.le_def,
           zeroK]
-        exact ⟨fun hk ↦ ⟨Nat.zero_le k.1, hk⟩, fun hk ↦ hk.2⟩
+        exact ⟨fun hk ↦ ⟨Nat.zero_le k.val, hk⟩, fun hk ↦ hk.2⟩
       have hS1 :
           ∑ k ∈ Finset.univ.filter (fun k : Fin K ↦ k ≤ kStar),
             (D k - prevDist d I J k) * u k =
@@ -751,7 +757,7 @@ theorem isElloumiPCenterFeasible_of_serviceRadius_le {ι κ : Type*} [Fintype ι
     dsimp [u]
     split_ifs with h1 h2 h2
     · exact le_rfl
-    · have hMono : D k ≤ D ⟨k.1 + 1, hNext⟩ :=
+    · have hMono : D k ≤ D ⟨k.val + 1, hNext⟩ :=
         (distOrderEmb_strictMono d I J).monotone (Fin.mk_le_mk.mpr (by omega))
       exact absurd (le_trans hMono h1) h2
     · exact zero_le_one

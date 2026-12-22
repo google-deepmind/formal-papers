@@ -65,6 +65,9 @@ parameterized by an arbitrary vertex-excess bound `p`.
   doi:10.1007/b139094.
 * B. Bagchi and B. Datta, *Combinatorial triangulations of homology spheres* (2005),
   Discrete Mathematics, doi:10.1016/j.disc.2005.06.026.
+* Suyoung Choi, Hyeontae Jang, Mathieu Vallée, *The characterization of $(n-1)$-spheres with
+  $n+4$ vertices having maximal Buchstaber number*, arXiv:2301.00806 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Tags
 
@@ -93,7 +96,7 @@ set `{v : ι // ({v} : Finset ι) ∈ K}`. -/
   isRelLowerSet_faces := fun {_} hσ ↦ ⟨map_nonempty.mp (K.isRelLowerSet_faces hσ).1,
     fun {_} hτσ hτne ↦ (K.isRelLowerSet_faces hσ).2 (map_subset_map.mpr hτσ) hτne.map⟩
   singleton_mem := fun x ↦ by
-    simpa only [Set.mem_ofPred_eq, map_singleton, Function.Embedding.coe_subtype] using x.2
+    simpa only [Set.mem_ofPred_eq, map_singleton, Function.Embedding.coe_subtype] using x.property
 
 /-- Definitional equation for `PaperLib.PreAbstractSimplicialComplex.activeComplex`. -/
 theorem activeComplex_def {ι : Type*} (K : PreAbstractSimplicialComplex ι) :
@@ -117,7 +120,7 @@ theorem map_val_activeComplex {ι : Type*} [DecidableEq ι] (K : PreAbstractSimp
         mem_activeComplex_iff, map_eq_image] at hσ
       exact hσ), fun hτ ↦ ?_⟩
   let σ : Finset {v : ι // ({v} : Finset ι) ∈ K} :=
-    τ.attach.image fun x ↦ ⟨x.1, singleton_mem_of_mem hτ x.2⟩
+    τ.attach.image fun x ↦ ⟨x.val, singleton_mem_of_mem hτ x.property⟩
   have himg : σ.image Subtype.val = τ := ext fun y ↦ by
     simp only [σ, mem_image, mem_attach, true_and, Subtype.exists]
     exact ⟨fun ⟨w, _, ⟨z, hz, h1⟩, h2⟩ ↦ by
@@ -251,14 +254,15 @@ private lemma bettiNumber_eq_of_orderEmbedding_map {α β : Type*} [LinearOrder 
     obtain ⟨σ, hσ, hEq⟩ := hτ
     exact ⟨σ, hσ, (Finset.map_eq_image (f := f.toEmbedding) (s := σ)).trans hEq⟩
   let eCell (m : ℕ) : K.RealizationCell m ≃ L.RealizationCell m :=
-    { toFun := fun c ↦ ⟨⟨c.1.1.map f.toEmbedding, hmem c.1.2⟩, by rw [card_map, c.2]⟩,
+    { toFun := fun c ↦ ⟨⟨c.val.val.map f.toEmbedding, hmem c.val.property⟩, by rw [card_map,
+        c.property]⟩,
       invFun := fun d ↦
-        let h := hpre d.1.1 d.1.2
+        let h := hpre d.val.val d.val.property
         ⟨⟨h.choose, h.choose_spec.1⟩, by
-          have := congrArg card h.choose_spec.2; rwa [card_map, d.2] at this⟩,
+          have := congrArg card h.choose_spec.2; rwa [card_map, d.property] at this⟩,
       left_inv := fun c ↦ RealizationCell.ext
-        (Finset.map_injective f.toEmbedding ((hpre _ (hmem c.1.2)).choose_spec.2)),
-      right_inv := fun d ↦ RealizationCell.ext ((hpre d.1.1 d.1.2).choose_spec.2) }
+        (Finset.map_injective f.toEmbedding ((hpre _ (hmem c.val.property)).choose_spec.2)),
+      right_inv := fun d ↦ RealizationCell.ext ((hpre d.val.val d.val.property).choose_spec.2) }
   have hve (m : ℕ) (c : K.RealizationCell m) :
       ⇑(eCell m c).vertexEmbedding = f ∘ c.vertexEmbedding := by
     refine ((eCell m c).strictMono_vertexEmbedding.range_inj_of_wellFoundedLT
@@ -271,10 +275,11 @@ private lemma bettiNumber_eq_of_orderEmbedding_map {α β : Type*} [LinearOrder 
   have hface (m : ℕ) (c : K.RealizationCell (m + 1)) (j : Fin (m + 2)) :
       (eCell (m + 1) c).face j = eCell m (c.face j) := by
     apply RealizationCell.ext
-    have h1 : ((eCell (m + 1) c).face j).1.1 =
-        (c.1.1.map f.toEmbedding).erase ((eCell (m + 1) c).vertexEmbedding j) :=
+    have h1 : ((eCell (m + 1) c).face j).val.val =
+        (c.val.val.map f.toEmbedding).erase ((eCell (m + 1) c).vertexEmbedding j) :=
       RealizationCell.face_val _ _
-    have h2 : (eCell m (c.face j)).1.1 = (c.1.1.erase (c.vertexEmbedding j)).map f.toEmbedding :=
+    have h2 : (eCell m (c.face j)).val.val =
+        (c.val.val.erase (c.vertexEmbedding j)).map f.toEmbedding :=
       congrArg (·.map f.toEmbedding) (RealizationCell.face_val _ _)
     rw [h1, h2, congrFun (hve (m + 1) c) j]
     exact Finset.ext fun y ↦ by simp only [mem_erase, mem_map]; aesop
@@ -313,15 +318,15 @@ private lemma bettiNumber_eq_of_orderEmbedding_map {α β : Type*} [LinearOrder 
     cases m with | zero => exact Subsingleton.elim _ _ | succ m => exact hbd m x
   let fK : LinearMap.ker (K.orderedOutBoundary 𝔽 q) ≃ₗ[𝔽]
       LinearMap.ker (L.orderedOutBoundary 𝔽 q) :=
-    { toFun := fun x ↦ ⟨eChain q x.1, LinearMap.mem_ker.mpr (by
-        rw [← hout q x.1, LinearMap.mem_ker.mp x.2, map_zero])⟩,
-      invFun := fun y ↦ ⟨(eChain q).symm y.1, LinearMap.mem_ker.mpr (by
+    { toFun := fun x ↦ ⟨eChain q x.val, LinearMap.mem_ker.mpr (by
+        rw [← hout q x.val, LinearMap.mem_ker.mp x.property, map_zero])⟩,
+      invFun := fun y ↦ ⟨(eChain q).symm y.val, LinearMap.mem_ker.mpr (by
         apply (ePrev q).injective; rw [map_zero, hout q, (eChain q).apply_symm_apply]
-        exact LinearMap.mem_ker.mp y.2)⟩,
-      left_inv := fun x ↦ Subtype.ext ((eChain q).symm_apply_apply x.1),
-      right_inv := fun y ↦ Subtype.ext ((eChain q).apply_symm_apply y.1),
-      map_add' := fun x y ↦ Subtype.ext (map_add (eChain q) x.1 y.1),
-      map_smul' := fun r x ↦ Subtype.ext (map_smul (eChain q) r x.1) }
+        exact LinearMap.mem_ker.mp y.property)⟩,
+      left_inv := fun x ↦ Subtype.ext ((eChain q).symm_apply_apply x.val),
+      right_inv := fun y ↦ Subtype.ext ((eChain q).apply_symm_apply y.val),
+      map_add' := fun x y ↦ Subtype.ext (map_add (eChain q) x.val y.val),
+      map_smul' := fun r x ↦ Subtype.ext (map_smul (eChain q) r x.val) }
   exact (Submodule.Quotient.equiv _ _ fK (by
     ext ⟨y, hy⟩
     simp only [Submodule.mem_map, LinearMap.mem_range, Submodule.mem_comap,
@@ -383,7 +388,7 @@ theorem isHomologySphere_of_isCombinatorialSphere {ι : Type u} [LinearOrder ι]
     have : Finite (K.toPreAbstractSimplicialComplex.faces : Set (Finset ι)) :=
       hK.finite_faces.to_subtype
     exact Finite.of_injective (fun v : {v : ι // ({v} : Finset ι) ∈ K} ↦
-        (⟨{v.1}, v.2⟩ : K.toPreAbstractSimplicialComplex.faces))
+        (⟨{v.val}, v.property⟩ : K.toPreAbstractSimplicialComplex.faces))
       fun _ _ h ↦ Subtype.ext (singleton_injective (congrArg Subtype.val h))
   let : Fintype {v : ι // ({v} : Finset ι) ∈ K} := Fintype.ofFinite _
   let A := activeComplex K.toPreAbstractSimplicialComplex
@@ -521,57 +526,59 @@ theorem isCombinatorialSphere_of_excess_le_one {α : Type u}
       by_contra hall; push Not at hall
       have : Subsingleton (LinearMap.ker (L.orderedOutBoundary (ZMod 2) (r + 1))) :=
         ⟨fun a b ↦ Subtype.ext (by
-          rw [hall a.1 (LinearMap.mem_ker.mp a.2), hall b.1 (LinearMap.mem_ker.mp b.2)])⟩
+          rw [hall a.val (LinearMap.mem_ker.mp a.property), hall b.val
+              (LinearMap.mem_ker.mp b.property)])⟩
       have : Subsingleton (L.SimplicialHomology (ZMod 2) (r + 1)) := inferInstance
       rw [bettiNumber_def, Module.finrank_zero_of_subsingleton] at hbetti
       exact absurd hbetti (by decide)
     obtain ⟨c₀, hc₀⟩ := Finsupp.ne_iff.mp hz_ne
     have hcoface (j : Fin (r + 2)) :
-        ∃ c' : L.RealizationCell (r + 1), c' ≠ c₀ ∧ (c₀.face j).1.1 ⊆ c'.1.1 := by
+        ∃ c' : L.RealizationCell (r + 1), c' ≠ c₀ ∧ (c₀.face j).val.val ⊆ c'.val.val := by
       by_contra hno; push Not at hno
       have h0 : (TauCeti.OrderedSimplicialChain.boundary (ZMod 2) r
           (∑ c ∈ z.support, z c • Finsupp.single c (1 : ZMod 2))) (c₀.face j) = 0 := by
         simp_rw [Finsupp.smul_single, smul_eq_mul, mul_one]
         rw [show (∑ c ∈ z.support, Finsupp.single c (z c)) = z from Finsupp.sum_single z, hz_ker]
         rfl
-      rw [map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single c₀] at h0
-      · rw [map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.smul_apply,
+      rw [map_sum, sum_apply, Finset.sum_eq_single c₀] at h0
+      · rw [map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one, smul_apply,
           smul_eq_mul, TauCeti.OrderedSimplicialChain.boundaryCell_apply_face] at h0
         exact mul_ne_zero hc₀ (isUnit_neg_one.pow (j : ℕ)).ne_zero h0
       · intro c' _ hne
-        rw [map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.smul_apply,
+        rw [map_smul, TauCeti.OrderedSimplicialChain.boundary_single_one, smul_apply,
           smul_eq_mul, TauCeti.OrderedSimplicialChain.boundaryCell_apply_eq_zero_of_not_subset
             _ _ _ (hno c' hne), mul_zero]
       · exact fun h ↦ absurd (Finsupp.mem_support_iff.mpr hc₀) h
     have hcard : Fintype.card α = r + 1 + 2 := by
-      have hle1 : r + 2 ≤ Fintype.card α := c₀.2 ▸ card_le_univ c₀.1.1
+      have hle1 : r + 2 ≤ Fintype.card α := c₀.property ▸ card_le_univ c₀.val.val
       by_contra hne; have heq : Fintype.card α = r + 2 := by omega
       obtain ⟨c', hc'ne, _⟩ := hcoface 0
       exact hc'ne (RealizationCell.ext (by
-        rw [eq_univ_of_card c'.1.1 (c'.2.trans heq.symm),
-          eq_univ_of_card c₀.1.1 (c₀.2.trans heq.symm)]))
-    have herase_cell (c : L.RealizationCell (r + 1)) : ∃ u : α, c.1.1 = Finset.univ.erase u := by
-      obtain ⟨u, hu⟩ := card_eq_one.mp (show (Finset.univ \ c.1.1).card = 1 by
-        rw [card_sdiff_of_subset (subset_univ _), card_univ, hcard, c.2]; omega)
+        rw [eq_univ_of_card c'.val.val (c'.property.trans heq.symm),
+          eq_univ_of_card c₀.val.val (c₀.property.trans heq.symm)]))
+    have herase_cell (c : L.RealizationCell (r + 1)) : ∃ u : α, c.val.val =
+        Finset.univ.erase u := by
+      obtain ⟨u, hu⟩ := card_eq_one.mp (show (Finset.univ \ c.val.val).card = 1 by
+        rw [card_sdiff_of_subset (subset_univ _), card_univ, hcard, c.property]; omega)
       refine ⟨u, Finset.ext fun x ↦ ?_⟩
-      have hx : x ∉ c.1.1 ↔ x = u := iff_of_eq (by
+      have hx : x ∉ c.val.val ↔ x = u := iff_of_eq (by
         simpa only [mem_sdiff, mem_univ, true_and, mem_singleton] using congrArg (x ∈ ·) hu)
       simp only [mem_erase, mem_univ, and_true]; tauto
     obtain ⟨v₀, hv₀⟩ := herase_cell c₀
     refine isCombinatorialSphere_of_card_and_erase_mem hdim hcard fun v ↦ ?_
     by_cases hv : v = v₀
-    · rw [hv, ← hv₀]; exact c₀.1.2
+    · rw [hv, ← hv₀]; exact c₀.val.property
     · obtain ⟨j, -, hj⟩ := mem_image.mp (by
         rw [RealizationCell.image_vertexEmbedding (c := c₀), hv₀]
         exact mem_erase.mpr ⟨hv, mem_univ v⟩)
       obtain ⟨c', hc'ne, hsub⟩ := hcoface j; obtain ⟨u, hu⟩ := herase_cell c'
-      have hu_not : u ∉ (c₀.face j).1.1 := fun h ↦ (mem_erase.mp (hu ▸ hsub h)).1 rfl
+      have hu_not : u ∉ (c₀.face j).val.val := fun h ↦ (mem_erase.mp (hu ▸ hsub h)).1 rfl
       rw [RealizationCell.face_val, hj, hv₀] at hu_not
       have huv : u = v ∨ u = v₀ := by
         by_contra h; push Not at h
         exact hu_not (mem_erase.mpr ⟨h.1, mem_erase.mpr ⟨h.2, mem_univ u⟩⟩)
       rcases huv with rfl | rfl
-      · exact hu ▸ c'.1.2
+      · exact hu ▸ c'.val.property
       · exact absurd (RealizationCell.ext (hu.trans hv₀.symm)) hc'ne
 
 end BaseRecognition
@@ -614,8 +621,9 @@ theorem isCombinatorialSphere_of_forall_link_isZMod2HomologySphere {ι : Type u}
       have hLman : L.toPreAbstractSimplicialComplex.IsCombinatorialManifold (r + 1) := by
         refine _root_.PreAbstractSimplicialComplex.isCombinatorialManifold_succ_iff.mpr fun v _ ↦
           Or.inl ?_
-        obtain ⟨-, hdisj, hunion⟩ := _root_.PreAbstractSimplicialComplex.mem_link_nonempty.mp v.2
-        have hih := ih (insert v.1 σ) (by rwa [← singleton_union])
+        obtain ⟨-, hdisj, hunion⟩ :=
+            _root_.PreAbstractSimplicialComplex.mem_link_nonempty.mp v.property
+        have hih := ih (insert v.val σ) (by rwa [← singleton_union])
           (by rw [card_insert_of_notMem (disjoint_singleton_left.mp hdisj)]; omega)
         rw [← _root_.PreAbstractSimplicialComplex.isCombinatorialSphere_map_iff
             Subtype.val_injective,
@@ -625,8 +633,8 @@ theorem isCombinatorialSphere_of_forall_link_isZMod2HomologySphere {ι : Type u}
         exact hih
       have hLexcess : Fintype.card {v : ι // ({v} : Finset ι) ∈ M} - (r + 1 + 1) ≤ p := by
         let emb : {v : ι // ({v} : Finset ι) ∈ M} → (σᶜ : Finset ι) := fun v ↦
-          ⟨v.1, mem_compl.mpr (disjoint_singleton_left.mp
-            (_root_.PreAbstractSimplicialComplex.mem_link_nonempty.mp v.2).2.1)⟩
+          ⟨v.val, mem_compl.mpr (disjoint_singleton_left.mp
+            (_root_.PreAbstractSimplicialComplex.mem_link_nonempty.mp v.property).2.1)⟩
         have hle := Fintype.card_le_of_injective emb
           (fun _ _ h ↦ Subtype.ext (congrArg (Subtype.val : (σᶜ : Finset ι) → ι) h))
         rw [Fintype.card_coe] at hle; have := card_add_card_compl σ; omega

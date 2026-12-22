@@ -57,6 +57,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`):
 * `Matrix.det_one_add_eq_zero_of_mem_orthogonalGroup_of_det_eq_neg_one`,
   `Matrix.det_mul_orthogonalDiagonalReflection_eq_one`
 * `Matrix.exists_signature_realCayley_abs_le_one`
+
+## References
+
+* Hank Flury, Jan Hannig, Richard Smith, *Constrained Fiducial Inference for Gaussian Models*,
+  arXiv:2602.11080 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

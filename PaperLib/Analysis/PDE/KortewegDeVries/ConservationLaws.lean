@@ -58,6 +58,8 @@ orthogonality, periodic time-invariance, and the exact $\mathrm{sech}^2$ solitar
   DOI `10.1007/bf01086739`.
 - F. Linares and G. Ponce, *Introduction to Nonlinear Dispersive Equations*,
   Springer, 2014, DOI `10.1007/978-1-4939-2181-2`.
+* Kumar Abhinav, Partha Guha, *On Quasi-integrable Deformation Scheme of The KdV System*,
+  arXiv:2102.09881 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

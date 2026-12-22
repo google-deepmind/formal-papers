@@ -55,6 +55,11 @@ factorization and trace theory for Bochner-integral covariance operators:
   `OperatorDilation.covarianceOperator_mem_traceClass`,
   `OperatorDilation.operatorTrace_covarianceOperator`.
 * `OperatorDilation.exists_covarianceOperator_traceClass_witness`.
+
+## References
+
+* Palle E. T. Jorgensen, James Tian, *From Classical to Quantum: Polymorphisms in
+  Non-Commutative Probability*, arXiv:2407.11846 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -164,7 +169,7 @@ theorem IsWeaklyMeasurable.measurable_norm {S H : Type*} [MeasurableSpace S]
     (continuous_eNorm.measurable.comp (hF (b i))).pow_const 2
   have henorm_sq : Measurable fun s ↦ ‖F s‖ₑ ^ 2 := by
     have heq : (fun s ↦ ‖F s‖ₑ ^ 2) = fun s ↦ ∑' i, ‖⟪b i, F s⟫_ℂ‖ₑ ^ 2 :=
-      funext fun s ↦ (b.tsum_enorm_sq_inner (F s)).symm
+      funext fun s ↦ (b.tsum_eNorm_inner_sq (F s)).symm
     rw [heq]
     exact Measurable.tsum hterm
   have hnorm_eq : (fun s ↦ ‖F s‖) = fun s ↦ Real.sqrt (‖F s‖ₑ ^ 2).toReal := by
@@ -481,7 +486,7 @@ private lemma isHilbertSchmidt_and_norm_covarianceAnalysisCLM
     rw [ContinuousLinearMap.hilbertSchmidtEnergy_def]
     simp_rw [hterm]
     rw [← lintegral_tsum hmeas]
-    simp_rw [b.tsum_enorm_sq_inner]
+    simp_rw [b.tsum_eNorm_inner_sq]
     rw [ofReal_integral_eq_lintegral_ofReal hF2 (ae_of_all _ fun _ ↦ sq_nonneg _)]
     exact lintegral_congr fun s ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
   have hHS : T.IsHilbertSchmidt :=
@@ -588,7 +593,7 @@ theorem operatorTrace_covarianceOperator {S H : Type*} [MeasurableSpace S] {μ :
       _ = (∑' i, ‖⟪b i, F s⟫_ℂ‖ₑ ^ 2) + (∑' i, ‖⟪b i, G s⟫_ℂ‖ₑ ^ 2) :=
           Summable.tsum_add CompleteLattice.summable CompleteLattice.summable
       _ = ‖F s‖ₑ ^ 2 + ‖G s‖ₑ ^ 2 := by
-          rw [b.tsum_enorm_sq_inner (F s), b.tsum_enorm_sq_inner (G s)]
+          rw [b.tsum_eNorm_inner_sq (F s), b.tsum_eNorm_inner_sq (G s)]
   have hF_lin : (∫⁻ s, ‖F s‖ₑ ^ 2 ∂μ) < ⊤ := by
     have heq : (fun s ↦ ‖F s‖ₑ ^ 2) = fun s ↦ ENNReal.ofReal (‖F s‖ ^ 2) :=
       funext fun s ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]

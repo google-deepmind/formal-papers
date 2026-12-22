@@ -41,6 +41,12 @@ theorems on $\mathbb{C}^n$:
 * `Complex.exists_differentiable_eqOn_of_ne_poly_zero`: a locally bounded function on $\mathbb{C}^n$
   that is complex differentiable off the zero locus $\{P = 0\}$ of a nonzero polynomial extends to
   an entire function on $\mathbb{C}^n$ agreeing with $f$ on $\{P \ne 0\}$.
+
+## References
+
+* Molla Basir Ahamed, Sanju Mandal, *Characterization of solutions of refined Fermat-type
+  functional equations in $ \mathbb{C}^n $*, arXiv:2307.05549 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -89,6 +89,8 @@ published external modularity-lifting and Eichler–Shimura megatheorems, and th
 - M. Derickx, F. Najman, and S. Siksek, *Elliptic curves over totally real cubic fields are
   modular*, Ann. of Math. (2) 192 (2020), 1007–1026, Theorem 1,
   DOI `10.4007/annals.2020.192.3.7`.
+* Narasimha Kumar, Satyabrat Sahoo, *On the solutions of $x^2= By^p+Cz^p$ and $2x^2= By^p+Cz^p$
+  over totally real fields*, arXiv:2301.09263 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -478,7 +480,7 @@ theorem freitas_siksek_eichler_shimura_of_potentialMultiplicative
       (Polynomial.degree_cyclotomic_pos p Kbar hp.pos).ne'
     have hζ : IsPrimitiveRoot ζ p := (Polynomial.isRoot_cyclotomic_iff).mp hζ_root
     let S_gen : Finset Kbar := {ζ} ∪
-      ((Finset.univ : Finset (W.torsionPoints K p)).biUnion fun P ↦ esPointCoords P.1)
+      ((Finset.univ : Finset (W.torsionPoints K p)).biUnion fun P ↦ esPointCoords P.val)
     have hS_alg : ∀ x ∈ (S_gen : Set Kbar), _root_.IsIntegral K x :=
       fun x _ ↦ (Algebra.IsAlgebraic.isAlgebraic x).isIntegral
     let E₁ : IntermediateField K Kbar := IntermediateField.adjoin K (S_gen : Set Kbar)
@@ -506,8 +508,8 @@ theorem freitas_siksek_eichler_shimura_of_potentialMultiplicative
       obtain ⟨i, _, rfl⟩ := hζ.eq_pow_of_pow_eq_one hξ
       exact pow_mem hζ_mem i
     have hL_W : ∀ P : W.torsionPoints K p,
-        ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.1 :=
-      fun P ↦ exists_esPoint_baseChange_of_coords_mem W P.1 fun x hx ↦
+        ∃ Q : (W.baseChange L).toAffine.Point, WeierstrassCurve.Affine.Point.map L.val Q = P.val :=
+      fun P ↦ exists_esPoint_baseChange_of_coords_mem W P.val fun x hx ↦
         hE₁L (IntermediateField.subset_adjoin K (S_gen : Set Kbar) (by
           simp only [S_gen, Finset.mem_coe, Finset.mem_union, Finset.mem_biUnion,
             Finset.mem_univ, true_and]
@@ -523,7 +525,7 @@ theorem freitas_siksek_eichler_shimura_of_potentialMultiplicative
         ((Fin 2 → ZMod p) →ₗ[ZMod p] (Fin 2 → ZMod p)) :=
       { toFun := fun σ ↦ Matrix.toLin' (ρ σ : Matrix (Fin 2) (Fin 2) (ZMod p))
         map_one' := by simp; rfl
-        map_mul' := fun σ τ ↦ by simp [Matrix.toLin'_mul]; rfl }
+        map_mul' := fun σ τ ↦ by simp; rfl }
     have htr : ∀ σ : Field.absoluteGaloisGroup K,
         LinearMap.trace (ZMod p) (W.torsionPoints K p)
           (PaperLib.NumberTheory.modPGaloisRepEnd K W p σ) =
@@ -545,10 +547,10 @@ theorem freitas_siksek_eichler_shimura_of_potentialMultiplicative
         simpa [WeierstrassCurve.dvd_algorithmicConductor_iff] using hwW
       obtain ⟨Q, hQ⟩ :=
         NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hw_mem
-      have : Q.1.IsPrime := Q.2.1
-      have : Q.1.LiesOver w.asIdeal := Q.2.2
+      have : Q.val.IsPrime := Q.property.1
+      have : Q.val.LiesOver w.asIdeal := Q.property.2
       have hQ₀_frob : IsArithFrobAt (𝓞 K) (AlgEquiv.restrictNormalHom L₀ σ)
-          (Q.1.under (𝓞 L₀)) := by
+          (Q.val.under (𝓞 L₀)) := by
         have hres_frob := IsArithFrobAt.restrictNormal (M := L₀) hQ
         have hreq : (AlgEquiv.restrictNormalHom L σ).restrictNormal L₀ =
             AlgEquiv.restrictNormalHom L₀ σ := by
@@ -568,14 +570,14 @@ theorem freitas_siksek_eichler_shimura_of_potentialMultiplicative
             _ = σGal (x : Kbar) := rfl
             _ = (AlgEquiv.restrictNormalHom L₀ σ x : Kbar) := h4.symm
         rwa [hreq] at hres_frob
-      have : (Q.1.under (𝓞 L₀)).IsPrime := Ideal.IsPrime.under (𝓞 L₀) Q.1
-      have : (Q.1.under (𝓞 L₀)).LiesOver w.asIdeal := by
+      have : (Q.val.under (𝓞 L₀)).IsPrime := Ideal.IsPrime.under (𝓞 L₀) Q.val
+      have : (Q.val.under (𝓞 L₀)).LiesOver w.asIdeal := by
         constructor
         rw [Ideal.under_under]
-        exact Q.2.2.over
+        exact Q.property.2.over
       obtain ⟨a, ha⟩ := f.exists_int_eq_of_coeffField_eq_bot hbot w
       have htr_f : Matrix.trace (ρ σ : Matrix (Fin 2) (Fin 2) (ZMod p)) = (a : ZMod p) :=
-        htr_ρ w hwn hwp (Q.1.under (𝓞 L₀)) σ hQ₀_frob a ha
+        htr_ρ w hwn hwp (Q.val.under (𝓞 L₀)) σ hQ₀_frob a ha
       have htr_W : LinearMap.trace (ZMod p) (W.torsionPoints K p)
           (PaperLib.NumberTheory.modPGaloisRepEnd K W p σ) =
           (((W.minimal (Localization.AtPrime w.asIdeal)).reduction
@@ -665,18 +667,20 @@ theorem freitas_siksek_eichler_shimura_of_potentialMultiplicative
             Matrix.toLin' (g : Matrix (Fin 2) (Fin 2) (ZMod p)) (e P)) h12
       refine Nat.card_congr ?_
       exact
-        { toFun := fun y ↦ ⟨f₂ y.2.choose, ⟨y.2.choose, rfl⟩⟩
-          invFun := fun z ↦ ⟨f₁ z.2.choose, ⟨z.2.choose, rfl⟩⟩
+        { toFun := fun y ↦ ⟨f₂ y.property.choose, ⟨y.property.choose, rfl⟩⟩
+          invFun := fun z ↦ ⟨f₁ z.property.choose, ⟨z.property.choose, rfl⟩⟩
           left_inv := fun y ↦ Subtype.ext (by
-            have h1 : f₂ (⟨f₂ y.2.choose, ⟨y.2.choose, rfl⟩⟩ : f₂.range).2.choose =
-                f₂ y.2.choose :=
-              (⟨f₂ y.2.choose, ⟨y.2.choose, rfl⟩⟩ : f₂.range).2.choose_spec
-            exact ((hker _ _).mpr h1).trans y.2.choose_spec)
+            have h1 : f₂ (⟨f₂ y.property.choose, ⟨y.property.choose, rfl⟩⟩ :
+                f₂.range).property.choose =
+                f₂ y.property.choose :=
+              (⟨f₂ y.property.choose, ⟨y.property.choose, rfl⟩⟩ : f₂.range).property.choose_spec
+            exact ((hker _ _).mpr h1).trans y.property.choose_spec)
           right_inv := fun z ↦ Subtype.ext (by
-            have h1 : f₁ (⟨f₁ z.2.choose, ⟨z.2.choose, rfl⟩⟩ : f₁.range).2.choose =
-                f₁ z.2.choose :=
-              (⟨f₁ z.2.choose, ⟨z.2.choose, rfl⟩⟩ : f₁.range).2.choose_spec
-            exact ((hker _ _).mp h1).trans z.2.choose_spec) }
+            have h1 : f₁ (⟨f₁ z.property.choose, ⟨z.property.choose, rfl⟩⟩ :
+                f₁.range).property.choose =
+                f₁ z.property.choose :=
+              (⟨f₁ z.property.choose, ⟨z.property.choose, rfl⟩⟩ : f₁.range).property.choose_spec
+            exact ((hker _ _).mp h1).trans z.property.choose_spec) }
     obtain ⟨m, hm⟩ := hinert_ρ v hvp
     have hdvd' : p ∣ (Ideal.absNorm v.asIdeal - 1) * Ideal.absNorm v.asIdeal ^ m :=
       (hcard_eq ▸ hdvd).trans hm
@@ -941,10 +945,10 @@ theorem exists_bound_isModPIrreducible_of_semistable_away_from
     AddEquiv.cast (M := fun V : WeierstrassCurve (AlgebraicClosure L) ↦ V.toAffine.Point) hbase_eq
   let ptMap := castPt.toAddMonoidHom.comp (Affine.Point.map ι)
   let torMap : W.torsionPoints K p →+ (W⁄L).torsionPoints L p :=
-    { toFun := fun P ↦ ⟨ptMap P.1, AddSubgroup.torsionBy.nsmul_iff.mpr (by
-        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.2, map_zero])⟩
+    { toFun := fun P ↦ ⟨ptMap P.val, AddSubgroup.torsionBy.nsmul_iff.mpr (by
+        rw [← map_nsmul, AddSubgroup.torsionBy.nsmul_iff.mp P.property, map_zero])⟩
       map_zero' := Subtype.ext (map_zero ptMap)
-      map_add' := fun P Q ↦ Subtype.ext (map_add ptMap P.1 Q.1) }
+      map_add' := fun P Q ↦ Subtype.ext (map_add ptMap P.val Q.val) }
   have hcard1 : Nat.card (W.torsionPoints K p) = p ^ 2 := natCard_torsionPoints_prime W hp.ne_zero
   have hcard2 : Nat.card ((W⁄L).torsionPoints L p) = p ^ 2 :=
     natCard_torsionPoints_prime (W⁄L) hp.ne_zero
@@ -964,14 +968,14 @@ theorem exists_bound_isModPIrreducible_of_semistable_away_from
     obtain ⟨τL, hτL⟩ : ∃ τL : Gal(AlgebraicClosure L/L), τ.toAlgHom = τL.toAlgHom := ⟨τ, rfl⟩
     have hlhs : ((e (Multiplicative.toAdd (W.modPGaloisRep K p (resGal τ)) P) :
         (W⁄L).torsionPoints L p) : ((W⁄L)⁄(AlgebraicClosure L)).toAffine.Point) =
-        ptMap (Affine.Point.map σK.toAlgHom P.1) :=
+        ptMap (Affine.Point.map σK.toAlgHom P.val) :=
       (congrArg ptMap (coe_modPGaloisRep_apply K W p (resGal τ) P)).trans (by rw [hσK])
     have hrhs : ((Multiplicative.toAdd ((W⁄L).modPGaloisRep L p τ) (e P) :
         (W⁄L).torsionPoints L p) : ((W⁄L)⁄(AlgebraicClosure L)).toAffine.Point) =
-        Affine.Point.map τL.toAlgHom (ptMap P.1) :=
+        Affine.Point.map τL.toAlgHom (ptMap P.val) :=
       (coe_modPGaloisRep_apply L (W⁄L) p τ (e P)).trans (by rw [hτL]; rfl)
     have hcomm' := hcomm τ σK τL hσK hτL
-    rw [hlhs, hrhs]; generalize P.1 = Q; cases Q with
+    rw [hlhs, hrhs]; generalize P.val = Q; cases Q with
     | zero =>
       change ptMap (Affine.Point.map σK.toAlgHom 0) = Affine.Point.map τL.toAlgHom (ptMap 0)
       simp only [map_zero]

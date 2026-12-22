@@ -33,6 +33,11 @@ Galton–Watson trees under standard Lean axioms.
 - `ProbabilityTheory.summable_mul_pow_markedBinaryGWLeafMeasure_gen_leafCount`,
   `ProbabilityTheory.tsum_mul_pow_markedBinaryGWLeafMeasure_gen_leafCount`,
   `ProbabilityTheory.tsum_pow_markedBinaryGWLeafMeasure_gen_leafCount`.
+
+## References
+
+* Céline Bonnet, Hélène Leman, *Site frequency spectrum of a rescued population under rare
+  resistant mutations*, arXiv:2303.04069 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -263,11 +268,11 @@ private def catalanLeafCoeff : ℕ → ℝ
   | 0 => 0
   | 1 => 1
   | n + 2 => ∑ i ∈ (Finset.Ico 1 (n + 2)).attach,
-      catalanLeafCoeff i.1 * catalanLeafCoeff (n + 2 - i.1)
+      catalanLeafCoeff i.val * catalanLeafCoeff (n + 2 - i.val)
 termination_by n => n
 decreasing_by
-  · exact (Finset.mem_Ico.mp i.2).2
-  · have := (Finset.mem_Ico.mp i.2).1; omega
+  · exact (Finset.mem_Ico.mp i.property).2
+  · have := (Finset.mem_Ico.mp i.property).1; omega
 
 private lemma catalanLeafCoeff_add_two (n : ℕ) :
     catalanLeafCoeff (n + 2) =

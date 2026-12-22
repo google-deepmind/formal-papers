@@ -3,6 +3,8 @@ module
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.Enumerative.IncidenceAlgebra
 public import Mathlib.LinearAlgebra.Dual.Basis
+public import Mathlib.Order.Interval.Basic
+public import Mathlib.RingTheory.Coalgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.Equiv
 public import TauCeti.Algebra.Coalgebra.Convolution
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.Basic
@@ -22,22 +24,27 @@ dual algebra.
 
 ## Main declarations
 
-- `IncidenceInterval`: nonempty closed intervals $[x, y]$ (`x ≤ y`) in a preordered or partially
-  ordered type $X$.
-- `IncidenceCoalgebra`: the free $R$-module on `IncidenceInterval X`, with canonical basis
+- `NonemptyInterval.orderIsoCongr`: bijection on `NonemptyInterval` induced by an order
+  isomorphism $X \simeq_o Y$.
+- `IncidenceCoalgebra`: the free $R$-module on `NonemptyInterval X`, with canonical basis
   `IncidenceCoalgebra.basis` and interval generators `IncidenceCoalgebra.interval`.
 - `IncidenceCoalgebra.instCoalgebra`: the incidence coalgebra structure with
   $\Delta([x, y]) = \sum_{x \le z \le y} [x, z] \otimes [z, y]$ and $\varepsilon([x, y]) =
   \delta_{x, y}$.
 - `IncidenceCoalgebra.convDualAlgEquiv`: the canonical $R$-algebra isomorphism
   `TauCeti.ConvolutionDual R (IncidenceCoalgebra R X) ≃ₐ[R] IncidenceAlgebra R X`.
-- `CoalgEquiv.instGroup`: the group structure on coalgebra automorphisms `C ≃ₗc[R] C` (scoped
+- `CoalgAut.instGroup`: the group structure on coalgebra automorphisms `C ≃ₗc[R] C` (scoped
   under `CoalgAut`).
-- `Coalgebra.dualConvMap`, `Coalgebra.dualEndAlgHom`, `CoalgHom.dualAlgHom`,
-  `CoalgEquiv.dualAlgEquiv`, `CoalgEquiv.dualAutAntiHom`, `Coalgebra.dualDerLinearMap`:
-  duality maps from coalgebra endomorphisms, homomorphisms, automorphisms, and coderivations
+- `Coalgebra.dualConvMap`, `Coalgebra.dualEndAlgHom`, `Coalgebra.dualAlgEquiv`,
+  `Coalgebra.dualAutAntiHom`, `Coalgebra.dualDerLinearMap`:
+  duality maps from coalgebra endomorphisms, equivalences, automorphisms, and coderivations
   to the convolution dual algebra, together with injectivity for free modules (in particular over
   any field) and concrete non-vacuity witnesses.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -47,57 +54,37 @@ open Finset WithConv
 
 /-! ### 1. Intervals and the Incidence Coalgebra -/
 
-/-- A nonempty closed interval `[fst, snd]` (`fst ≤ snd`) in a type equipped with `LE`. -/
-@[ext]
-structure IncidenceInterval (X : Type*) [LE X] where
-  /-- The lower endpoint of the interval. -/
-  fst : X
-  /-- The upper endpoint of the interval. -/
-  snd : X
-  /-- Order comparability `fst ≤ snd`. -/
-  le : fst ≤ snd
+namespace NonemptyInterval
 
-namespace IncidenceInterval
-
-section DecidableEq
-
-variable {X : Type*} [LE X] [DecidableEq X]
-
-instance instDecidableEq : DecidableEq (IncidenceInterval X) := fun a b ↦
-  if h1 : a.fst = b.fst then
-    if h2 : a.snd = b.snd then
-      isTrue (IncidenceInterval.ext h1 h2)
-    else isFalse (fun h ↦ h2 (congrArg snd h))
-  else isFalse (fun h ↦ h1 (congrArg fst h))
-
-end DecidableEq
-
-/-- An order isomorphism `e : X ≃o Y` induces a bijection on intervals `[x, y] ↦ [e x, e y]`. -/
+/-- An order isomorphism `e : X ≃o Y` induces a bijection on nonempty closed intervals
+`[x, y] ↦ [e x, e y]`. -/
 def orderIsoCongr {X Y : Type*} [Preorder X] [Preorder Y] (e : X ≃o Y) :
-    IncidenceInterval X ≃ IncidenceInterval Y where
-  toFun p := ⟨e p.fst, e p.snd, e.monotone p.le⟩
-  invFun q := ⟨e.symm q.fst, e.symm q.snd, e.symm.monotone q.le⟩
-  left_inv p := IncidenceInterval.ext (e.symm_apply_apply p.fst) (e.symm_apply_apply p.snd)
-  right_inv q := IncidenceInterval.ext (e.apply_symm_apply q.fst) (e.apply_symm_apply q.snd)
+    NonemptyInterval X ≃ NonemptyInterval Y where
+  toFun := NonemptyInterval.map e.toOrderHom
+  invFun := NonemptyInterval.map e.symm.toOrderHom
+  left_inv p := NonemptyInterval.ext <|
+    Prod.ext (e.symm_apply_apply p.fst) (e.symm_apply_apply p.snd)
+  right_inv q := NonemptyInterval.ext <|
+    Prod.ext (e.apply_symm_apply q.fst) (e.apply_symm_apply q.snd)
 
 @[simp, grind =]
 theorem orderIsoCongr_apply {X Y : Type*} [Preorder X] [Preorder Y] (e : X ≃o Y)
-    (p : IncidenceInterval X) :
-    orderIsoCongr e p = ⟨e p.fst, e p.snd, e.monotone p.le⟩ := rfl
+    (p : NonemptyInterval X) :
+    orderIsoCongr e p = ⟨(e p.fst, e p.snd), e.monotone p.fst_le_snd⟩ := rfl
 
 @[simp, grind =]
 theorem orderIsoCongr_symm {X Y : Type*} [Preorder X] [Preorder Y] (e : X ≃o Y) :
     (orderIsoCongr e).symm = orderIsoCongr e.symm := rfl
 
-end IncidenceInterval
+end NonemptyInterval
 
 /-- The incidence coalgebra `Co(X, R)` of a locally finite poset `X` over a commutative semiring
-`R`, realized as the free `R`-module on `IncidenceInterval X` wrapped to avoid a diamond with
+`R`, realized as the free `R`-module on `NonemptyInterval X` wrapped to avoid a diamond with
 the diagonal coalgebra structure on `Finsupp`. -/
 @[ext]
 structure IncidenceCoalgebra (R X : Type*) [Zero R] [LE X] where
-  /-- The underlying finitely supported function on `IncidenceInterval X`. -/
-  toFinsupp : IncidenceInterval X →₀ R
+  /-- The underlying finitely supported function on `NonemptyInterval X`. -/
+  toFinsupp : NonemptyInterval X →₀ R
 
 namespace IncidenceCoalgebra
 
@@ -106,10 +93,10 @@ section Module
 variable {R X : Type*} [Zero R] [LE X]
 
 /-- Wrap a finitely supported function on intervals as an element of `IncidenceCoalgebra R X`. -/
-def ofFinsupp : (IncidenceInterval X →₀ R) → IncidenceCoalgebra R X := mk
+def ofFinsupp : (NonemptyInterval X →₀ R) → IncidenceCoalgebra R X := mk
 
 @[simp]
-theorem toFinsupp_ofFinsupp (f : IncidenceInterval X →₀ R) :
+theorem toFinsupp_ofFinsupp (f : NonemptyInterval X →₀ R) :
     (ofFinsupp f).toFinsupp = f := rfl
 
 @[simp]
@@ -117,7 +104,7 @@ theorem ofFinsupp_toFinsupp (c : IncidenceCoalgebra R X) :
     ofFinsupp c.toFinsupp = c := rfl
 
 theorem toFinsupp_injective :
-    Function.Injective (toFinsupp : IncidenceCoalgebra R X → IncidenceInterval X →₀ R) :=
+    Function.Injective (toFinsupp : IncidenceCoalgebra R X → NonemptyInterval X →₀ R) :=
   fun _ _ h ↦ IncidenceCoalgebra.ext h
 
 instance instZero : Zero (IncidenceCoalgebra R X) := ⟨⟨0⟩⟩
@@ -190,9 +177,9 @@ noncomputable instance instModule : Module R (IncidenceCoalgebra R X) :=
 
 variable (R X) in
 /-- Canonical `R`-linear equivalence between `IncidenceCoalgebra R X` and
-`IncidenceInterval X →₀ R`. -/
+`NonemptyInterval X →₀ R`. -/
 noncomputable def equivFinsupp :
-    IncidenceCoalgebra R X ≃ₗ[R] (IncidenceInterval X →₀ R) where
+    IncidenceCoalgebra R X ≃ₗ[R] (NonemptyInterval X →₀ R) where
   toFun := toFinsupp
   invFun := ofFinsupp
   left_inv := ofFinsupp_toFinsupp
@@ -205,12 +192,12 @@ theorem equivFinsupp_apply (c : IncidenceCoalgebra R X) :
     equivFinsupp R X c = c.toFinsupp := rfl
 
 @[simp]
-theorem equivFinsupp_symm_apply (f : IncidenceInterval X →₀ R) :
+theorem equivFinsupp_symm_apply (f : NonemptyInterval X →₀ R) :
     (equivFinsupp R X).symm f = ofFinsupp f := rfl
 
 variable (R) in
-/-- Canonical basis of `IncidenceCoalgebra R X` indexed by `IncidenceInterval X`. -/
-noncomputable def basis : Module.Basis (IncidenceInterval X) R (IncidenceCoalgebra R X) :=
+/-- Canonical basis of `IncidenceCoalgebra R X` indexed by `NonemptyInterval X`. -/
+noncomputable def basis : Module.Basis (NonemptyInterval X) R (IncidenceCoalgebra R X) :=
   Finsupp.basisSingleOne.map (equivFinsupp R X).symm
 
 instance instFree : Module.Free R (IncidenceCoalgebra R X) :=
@@ -219,40 +206,41 @@ instance instFree : Module.Free R (IncidenceCoalgebra R X) :=
 variable (R) in
 /-- The basis generator `[x, y]` of `IncidenceCoalgebra R X` attached to `x ≤ y`. -/
 noncomputable def interval {x y : X} (h : x ≤ y) : IncidenceCoalgebra R X :=
-  ofFinsupp (Finsupp.single ⟨x, y, h⟩ 1)
+  ofFinsupp (Finsupp.single ⟨(x, y), h⟩ 1)
 
 theorem interval_def {x y : X} (h : x ≤ y) :
-    interval R h = ofFinsupp (Finsupp.single ⟨x, y, h⟩ 1) := rfl
+    interval R h = ofFinsupp (Finsupp.single ⟨(x, y), h⟩ 1) := rfl
 
 @[simp, grind =]
-theorem basis_apply (p : IncidenceInterval X) :
-    basis R p = interval R p.le := by
+theorem basis_apply (p : NonemptyInterval X) :
+    basis R p = interval R p.fst_le_snd := by
   simp [basis, interval_def]
 
 @[simp, grind =]
 theorem toFinsupp_interval {x y : X} (h : x ≤ y) :
-    (interval R h).toFinsupp = Finsupp.single ⟨x, y, h⟩ 1 := rfl
+    (interval R h).toFinsupp = Finsupp.single ⟨(x, y), h⟩ 1 := rfl
 
 @[simp]
 theorem equivFinsupp_interval {x y : X} (h : x ≤ y) :
-    equivFinsupp R X (interval R h) = Finsupp.single ⟨x, y, h⟩ 1 := rfl
+    equivFinsupp R X (interval R h) = Finsupp.single ⟨(x, y), h⟩ 1 := rfl
 
 /-- Coordinate extraction functional on `IncidenceCoalgebra R X`. -/
-noncomputable def coeff (p : IncidenceInterval X) : IncidenceCoalgebra R X →ₗ[R] R :=
-  (Finsupp.lapply p).comp (equivFinsupp R X).toLinearMap
+noncomputable def coeff (p : NonemptyInterval X) : IncidenceCoalgebra R X →ₗ[R] R :=
+  (FunLike.evalLinearMap R (NonemptyInterval X →₀ R) p).comp (equivFinsupp R X).toLinearMap
 
 @[simp, grind =]
-theorem coeff_apply (p : IncidenceInterval X) (c : IncidenceCoalgebra R X) :
+theorem coeff_apply (p : NonemptyInterval X) (c : IncidenceCoalgebra R X) :
     coeff p c = c.toFinsupp p := rfl
 
-theorem coeff_interval [DecidableEq X] {x y : X} (h : x ≤ y) (p : IncidenceInterval X) :
-    coeff p (interval R h) = if ⟨x, y, h⟩ = p then (1 : R) else 0 := by
-  simp [coeff_apply, Finsupp.single_apply]
+theorem coeff_interval [DecidableEq X] {x y : X} (h : x ≤ y) (p : NonemptyInterval X) :
+    coeff p (interval R h) = if ⟨(x, y), h⟩ = p then (1 : R) else 0 := by
+  simp [coeff_apply, Finsupp.single_apply, eq_comm]
 
 @[ext]
 theorem lhom_ext {M : Type*} [AddCommMonoid M] [Module R M]
     {f g : IncidenceCoalgebra R X →ₗ[R] M}
-    (h : ∀ p : IncidenceInterval X, f (interval R p.le) = g (interval R p.le)) : f = g := by
+    (h : ∀ p : NonemptyInterval X, f (interval R p.fst_le_snd) = g (interval R p.fst_le_snd)) :
+    f = g := by
   apply (basis R).ext
   intro p
   simpa using h p
@@ -266,13 +254,13 @@ variable {R X : Type*} [CommSemiring R] [LE X]
 /-- Construct a linear map out of `IncidenceCoalgebra R X` from its values on intervals `[x, y]`.
 -/
 noncomputable def lift {M : Type*} [AddCommMonoid M] [Module R M]
-    (f : IncidenceInterval X → M) : IncidenceCoalgebra R X →ₗ[R] M :=
+    (f : NonemptyInterval X → M) : IncidenceCoalgebra R X →ₗ[R] M :=
   (basis R).constr R f
 
 @[simp, grind =]
 theorem lift_apply_interval {M : Type*} [AddCommMonoid M] [Module R M]
-    (f : IncidenceInterval X → M) (p : IncidenceInterval X) :
-    lift f (interval R p.le) = f p := by
+    (f : NonemptyInterval X → M) (p : NonemptyInterval X) :
+    lift f (interval R p.fst_le_snd) = f p := by
   rw [← basis_apply, lift, Module.Basis.constr_basis]
 
 end Lift
@@ -286,28 +274,29 @@ variable {R X : Type*} [CommSemiring R] [PartialOrder X] [LocallyFiniteOrder X]
 
 /-- The coalgebra structure data on `IncidenceCoalgebra R X`. -/
 noncomputable instance instCoalgebraStruct : CoalgebraStruct R (IncidenceCoalgebra R X) where
-  comul := lift fun p : IncidenceInterval X ↦
+  comul := lift fun p : NonemptyInterval X ↦
     ∑ z ∈ (Finset.Icc p.fst p.snd).attach,
-      interval R (Finset.mem_Icc.mp z.2).1 ⊗ₜ[R] interval R (Finset.mem_Icc.mp z.2).2
-  counit := lift fun p : IncidenceInterval X ↦ if p.fst = p.snd then (1 : R) else 0
+      interval R (Finset.mem_Icc.mp z.property).1 ⊗ₜ[R] interval R (Finset.mem_Icc.mp z.property).2
+  counit := lift fun p : NonemptyInterval X ↦ if p.fst = p.snd then (1 : R) else 0
 
 /-- Explicit formula for comultiplication on an interval generator `[x, y]`. -/
 @[simp]
 theorem comul_interval {x y : X} (h : x ≤ y) :
     CoalgebraStruct.comul (R := R) (interval R h) =
       ∑ z ∈ (Finset.Icc x y).attach,
-        interval R (Finset.mem_Icc.mp z.2).1 ⊗ₜ[R] interval R (Finset.mem_Icc.mp z.2).2 := by
-  change lift (fun p : IncidenceInterval X ↦ ∑ z ∈ (Finset.Icc p.fst p.snd).attach,
-      interval R (Finset.mem_Icc.mp z.2).1 ⊗ₜ[R] interval R (Finset.mem_Icc.mp z.2).2)
-    (interval R (⟨x, y, h⟩ : IncidenceInterval X).le) = _
+        interval R (Finset.mem_Icc.mp z.property).1 ⊗ₜ[R] interval R
+            (Finset.mem_Icc.mp z.property).2 := by
+  change lift (fun p : NonemptyInterval X ↦ ∑ z ∈ (Finset.Icc p.fst p.snd).attach,
+      interval R (Finset.mem_Icc.mp z.property).1 ⊗ₜ[R] interval R (Finset.mem_Icc.mp z.property).2)
+    (interval R (⟨(x, y), h⟩ : NonemptyInterval X).fst_le_snd) = _
   rw [lift_apply_interval]
 
 /-- Explicit formula for the counit on an interval generator `[x, y]`. -/
 @[simp]
 theorem counit_interval {x y : X} (h : x ≤ y) :
     CoalgebraStruct.counit (R := R) (interval R h) = if x = y then (1 : R) else 0 := by
-  change lift (fun p : IncidenceInterval X ↦ if p.fst = p.snd then (1 : R) else 0)
-    (interval R (⟨x, y, h⟩ : IncidenceInterval X).le) = _
+  change lift (fun p : NonemptyInterval X ↦ if p.fst = p.snd then (1 : R) else 0)
+    (interval R (⟨(x, y), h⟩ : NonemptyInterval X).fst_le_snd) = _
   rw [lift_apply_interval]
 
 /-- The incidence coalgebra `(Co(X, R), Δ, ε)` satisfies coassociativity and left/right
@@ -319,19 +308,19 @@ noncomputable instance instCoalgebra : Coalgebra R (IncidenceCoalgebra R X) wher
     simp only [LinearMap.comp_apply]
     have hL : (TensorProduct.assoc R _ _ _).toLinearMap
         ((CoalgebraStruct.comul (R := R)).rTensor (IncidenceCoalgebra R X)
-          (CoalgebraStruct.comul (R := R) (interval R p.le))) =
+          (CoalgebraStruct.comul (R := R) (interval R p.fst_le_snd))) =
         ∑ u ∈ (Icc p.fst p.snd).attach, ∑ v ∈ (Icc p.fst (u : X)).attach,
-          interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-            (interval R (mem_Icc.mp v.2).2 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2) := by
+          interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+            (interval R (mem_Icc.mp v.property).2 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2) := by
       rw [comul_interval, map_sum, map_sum]
       refine Finset.sum_congr rfl fun u hu ↦ ?_
       rw [LinearMap.rTensor_tmul, comul_interval, TensorProduct.sum_tmul, map_sum]
       exact Finset.sum_congr rfl fun v hv ↦ by simp
     have hR : (CoalgebraStruct.comul (R := R)).lTensor (IncidenceCoalgebra R X)
-        (CoalgebraStruct.comul (R := R) (interval R p.le)) =
+        (CoalgebraStruct.comul (R := R) (interval R p.fst_le_snd)) =
         ∑ v ∈ (Icc p.fst p.snd).attach, ∑ u ∈ (Icc (v : X) p.snd).attach,
-          interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-            (interval R (mem_Icc.mp u.2).1 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2) := by
+          interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+            (interval R (mem_Icc.mp u.property).1 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2) := by
       rw [comul_interval, map_sum]
       refine Finset.sum_congr rfl fun v hv ↦ ?_
       rw [LinearMap.lTensor_tmul, comul_interval, TensorProduct.tmul_sum]
@@ -343,27 +332,27 @@ noncomputable instance instCoalgebra : Coalgebra R (IncidenceCoalgebra R X) wher
         interval R h.1 ⊗ₜ[R] (interval R h.2.1 ⊗ₜ[R] interval R h.2.2) else 0
     have h1 :
         ∑ u ∈ (Icc p.fst p.snd).attach, ∑ v ∈ (Icc p.fst (u : X)).attach,
-          interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-            (interval R (mem_Icc.mp v.2).2 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2) =
+          interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+            (interval R (mem_Icc.mp v.property).2 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2) =
         ∑ u ∈ Icc p.fst p.snd, ∑ v ∈ Icc p.fst p.snd, term v u := by
       have hu_eq :
           (∑ u ∈ (Icc p.fst p.snd).attach, ∑ v ∈ (Icc p.fst (u : X)).attach,
-            interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-              (interval R (mem_Icc.mp v.2).2 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2)) =
+            interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+              (interval R (mem_Icc.mp v.property).2 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2)) =
           ∑ u ∈ (Icc p.fst p.snd).attach,
             (if hu : (u : X) ∈ Icc p.fst p.snd then
               ∑ v ∈ Icc p.fst p.snd, term v (u : X) else 0) := by
         refine Finset.sum_congr rfl fun u _ ↦ ?_
-        have huI : (u : X) ∈ Icc p.fst p.snd := u.2
+        have huI : (u : X) ∈ Icc p.fst p.snd := u.property
         have hsub : Icc p.fst (u : X) ⊆ Icc p.fst p.snd :=
           Icc_subset_Icc_right (mem_Icc.mp huI).2
         have hv_eq :
             (∑ v ∈ (Icc p.fst (u : X)).attach,
-              interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-                (interval R (mem_Icc.mp v.2).2 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2)) =
+              interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+                (interval R (mem_Icc.mp v.property).2 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2)) =
             ∑ v ∈ (Icc p.fst (u : X)).attach, term (v : X) (u : X) := by
           refine Finset.sum_congr rfl fun v _ ↦ ?_
-          have hvu := mem_Icc.mp v.2
+          have hvu := mem_Icc.mp v.property
           simp [term, hvu.1, hvu.2, (mem_Icc.mp huI).2]
         rw [hv_eq, Finset.sum_attach (Icc p.fst (u : X)) (fun v ↦ term v (u : X)),
           ← Finset.sum_subset hsub]
@@ -378,27 +367,27 @@ noncomputable instance instCoalgebra : Coalgebra R (IncidenceCoalgebra R X) wher
       refine Finset.sum_congr rfl fun u hu ↦ by simp [hu]
     have h2 :
         ∑ v ∈ (Icc p.fst p.snd).attach, ∑ u ∈ (Icc (v : X) p.snd).attach,
-          interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-            (interval R (mem_Icc.mp u.2).1 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2) =
+          interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+            (interval R (mem_Icc.mp u.property).1 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2) =
         ∑ v ∈ Icc p.fst p.snd, ∑ u ∈ Icc p.fst p.snd, term v u := by
       have hv_eq :
           (∑ v ∈ (Icc p.fst p.snd).attach, ∑ u ∈ (Icc (v : X) p.snd).attach,
-            interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-              (interval R (mem_Icc.mp u.2).1 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2)) =
+            interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+              (interval R (mem_Icc.mp u.property).1 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2)) =
           ∑ v ∈ (Icc p.fst p.snd).attach,
             (if hv : (v : X) ∈ Icc p.fst p.snd then
               ∑ u ∈ Icc p.fst p.snd, term (v : X) u else 0) := by
         refine Finset.sum_congr rfl fun v _ ↦ ?_
-        have hvI : (v : X) ∈ Icc p.fst p.snd := v.2
+        have hvI : (v : X) ∈ Icc p.fst p.snd := v.property
         have hsub : Icc (v : X) p.snd ⊆ Icc p.fst p.snd :=
           Icc_subset_Icc_left (mem_Icc.mp hvI).1
         have hu_eq :
             (∑ u ∈ (Icc (v : X) p.snd).attach,
-              interval R (mem_Icc.mp v.2).1 ⊗ₜ[R]
-                (interval R (mem_Icc.mp u.2).1 ⊗ₜ[R] interval R (mem_Icc.mp u.2).2)) =
+              interval R (mem_Icc.mp v.property).1 ⊗ₜ[R]
+                (interval R (mem_Icc.mp u.property).1 ⊗ₜ[R] interval R (mem_Icc.mp u.property).2)) =
             ∑ u ∈ (Icc (v : X) p.snd).attach, term (v : X) (u : X) := by
           refine Finset.sum_congr rfl fun u _ ↦ ?_
-          have huv := mem_Icc.mp u.2
+          have huv := mem_Icc.mp u.property
           simp [term, (mem_Icc.mp hvI).1, huv.1, huv.2]
         rw [hu_eq, Finset.sum_attach (Icc (v : X) p.snd) (fun u ↦ term (v : X) u),
           ← Finset.sum_subset hsub]
@@ -417,19 +406,19 @@ noncomputable instance instCoalgebra : Coalgebra R (IncidenceCoalgebra R X) wher
     refine lhom_ext fun p ↦ ?_
     simp only [LinearMap.comp_apply, comul_interval, map_sum, LinearMap.rTensor_tmul,
       counit_interval, TensorProduct.mk_apply]
-    have hmem : p.fst ∈ Icc p.fst p.snd := mem_Icc.mpr ⟨le_rfl, p.le⟩
+    have hmem : p.fst ∈ Icc p.fst p.snd := mem_Icc.mpr ⟨le_rfl, p.fst_le_snd⟩
     have h_eq :
         (∑ x ∈ (Icc p.fst p.snd).attach,
-          (if p.fst = (x : X) then (1 : R) else 0) ⊗ₜ[R] interval R (mem_Icc.mp x.2).2) =
+          (if p.fst = (x : X) then (1 : R) else 0) ⊗ₜ[R] interval R (mem_Icc.mp x.property).2) =
         ∑ x ∈ (Icc p.fst p.snd).attach,
           (if p.fst = (x : X) then (1 : R) else 0) ⊗ₜ[R]
             (if hz : (x : X) ≤ p.snd then interval R hz else 0) := by
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      simp [(mem_Icc.mp x.2).2]
+      simp [(mem_Icc.mp x.property).2]
     rw [h_eq, Finset.sum_attach (Icc p.fst p.snd) fun z ↦
       (if p.fst = z then (1 : R) else 0) ⊗ₜ[R]
         (if hz : z ≤ p.snd then interval R hz else 0), Finset.sum_eq_single p.fst]
-    · simp [p.le]
+    · simp [p.fst_le_snd]
     · intro z _ hne
       simp [hne.symm]
     · intro hnot
@@ -439,19 +428,19 @@ noncomputable instance instCoalgebra : Coalgebra R (IncidenceCoalgebra R X) wher
     refine lhom_ext fun p ↦ ?_
     simp only [LinearMap.comp_apply, comul_interval, map_sum, LinearMap.lTensor_tmul,
       counit_interval, LinearMap.flip_apply, TensorProduct.mk_apply]
-    have hmem : p.snd ∈ Icc p.fst p.snd := mem_Icc.mpr ⟨p.le, le_rfl⟩
+    have hmem : p.snd ∈ Icc p.fst p.snd := mem_Icc.mpr ⟨p.fst_le_snd, le_rfl⟩
     have h_eq :
         (∑ x ∈ (Icc p.fst p.snd).attach,
-          interval R (mem_Icc.mp x.2).1 ⊗ₜ[R] (if (x : X) = p.snd then (1 : R) else 0)) =
+          interval R (mem_Icc.mp x.property).1 ⊗ₜ[R] (if (x : X) = p.snd then (1 : R) else 0)) =
         ∑ x ∈ (Icc p.fst p.snd).attach,
           (if hz : p.fst ≤ (x : X) then interval R hz else 0) ⊗ₜ[R]
             (if (x : X) = p.snd then (1 : R) else 0) := by
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      simp [(mem_Icc.mp x.2).1]
+      simp [(mem_Icc.mp x.property).1]
     rw [h_eq, Finset.sum_attach (Icc p.fst p.snd) fun z ↦
       (if hz : p.fst ≤ z then interval R hz else 0) ⊗ₜ[R]
         (if z = p.snd then (1 : R) else 0), Finset.sum_eq_single p.snd]
-    · simp [p.le]
+    · simp [p.fst_le_snd]
     · intro z _ hne
       simp [hne]
     · intro hnot
@@ -472,17 +461,17 @@ noncomputable def convDualAlgEquiv {R X : Type*} [CommSemiring R] [PartialOrder 
     ⟨fun a b ↦ @dite _ (a ≤ b) (Classical.decRel (· ≤ ·) a b) (fun hab ↦ χ.ofConv (interval R hab))
         (fun _ ↦ 0),
       fun a b h ↦ dite_eq_right_of_eq_false (eq_false h)⟩
-  invFun f := toConv (lift fun p : IncidenceInterval X ↦ f p.fst p.snd)
+  invFun f := toConv (lift fun p : NonemptyInterval X ↦ f p.fst p.snd)
   left_inv χ := by
     apply WithConv.ofConv_injective
     refine lhom_ext fun p ↦ ?_
     simp only [lift_apply_interval]
-    exact dite_eq_left_of_eq_true (eq_true p.le)
+    exact dite_eq_left_of_eq_true (eq_true p.fst_le_snd)
   right_inv f := by
     ext a b hab
     change @dite _ (a ≤ b) (Classical.decRel (· ≤ ·) a b) _ _ = f a b
     rw [dite_eq_left_of_eq_true (eq_true hab)]
-    exact lift_apply_interval (R := R) (fun p : IncidenceInterval X ↦ f p.fst p.snd) ⟨a, b, hab⟩
+    exact lift_apply_interval (R := R) (fun p : NonemptyInterval X ↦ f p.fst p.snd) ⟨(a, b), hab⟩
   map_mul' χ ξ := by
     ext a b hab
     change @dite _ (a ≤ b) (Classical.decRel (· ≤ ·) a b) _ _ = _
@@ -498,14 +487,14 @@ noncomputable def convDualAlgEquiv {R X : Type*} [CommSemiring R] [PartialOrder 
     have h_eq :
         (∑ x ∈ (Icc a b).attach,
           (LinearMap.mul' R R) ((TensorProduct.map χ.ofConv ξ.ofConv)
-            (interval R (mem_Icc.mp x.2).1 ⊗ₜ[R] interval R (mem_Icc.mp x.2).2))) =
+            (interval R (mem_Icc.mp x.property).1 ⊗ₜ[R] interval R (mem_Icc.mp x.property).2))) =
         ∑ x ∈ (Icc a b).attach,
           (@dite _ (a ≤ (x : X)) (Classical.decRel (· ≤ ·) a (x : X))
               (fun hax ↦ χ.ofConv (interval R hax)) fun _ ↦ 0) *
             (@dite _ ((x : X) ≤ b) (Classical.decRel (· ≤ ·) (x : X) b)
               (fun hxb ↦ ξ.ofConv (interval R hxb)) fun _ ↦ 0) := by
       refine Finset.sum_congr rfl fun x _ ↦ ?_
-      have hmx := mem_Icc.mp x.2
+      have hmx := mem_Icc.mp x.property
       rw [dite_eq_left_of_eq_true (eq_true hmx.1), dite_eq_left_of_eq_true (eq_true hmx.2)]
       rfl
     rw [h_eq, Finset.sum_attach (Icc a b) fun x ↦
@@ -525,16 +514,15 @@ noncomputable def convDualAlgEquiv {R X : Type*} [CommSemiring R] [PartialOrder 
     rw [dite_eq_left_of_eq_true (eq_true hab), dite_eq_left_of_eq_true (eq_true hab),
       dite_eq_left_of_eq_true (eq_true hab)]
     rfl
-  commutes' r := by
+  map_smul' r χ := by
     ext a b hab
-    change @dite _ (a ≤ b) (Classical.decRel (· ≤ ·) a b) _ _ = _
-    rw [dite_eq_left_of_eq_true (eq_true hab)]
-    simp only [Algebra.algebraMap_eq_smul_one, IncidenceAlgebra.constSMul_apply,
-      IncidenceAlgebra.one_apply, smul_eq_mul]
-    change r • (1 : TauCeti.ConvolutionDual R (IncidenceCoalgebra R X)).ofConv (interval R hab) =
-      r * if a = b then (1 : R) else 0
-    rw [LinearMap.convOne_apply, counit_interval, smul_eq_mul, Algebra.algebraMap_self,
-      RingHom.id_apply]
+    rw [IncidenceAlgebra.constSMul_apply]
+    change @dite _ (a ≤ b) (Classical.decRel (· ≤ ·) a b)
+        (fun h ↦ (r • χ).ofConv (interval R h)) (fun _ ↦ 0) =
+      r • @dite _ (a ≤ b) (Classical.decRel (· ≤ ·) a b)
+        (fun h ↦ χ.ofConv (interval R h)) (fun _ ↦ 0)
+    rw [dite_eq_left_of_eq_true (eq_true hab), dite_eq_left_of_eq_true (eq_true hab)]
+    rfl
 
 section DualAlgebraLemmas
 
@@ -556,8 +544,8 @@ theorem convDualAlgEquiv_apply_of_not_le (χ : TauCeti.ConvolutionDual R (Incide
 @[simp, grind =]
 theorem convDualAlgEquiv_symm_apply_interval (f : IncidenceAlgebra R X) {a b : X} (hab : a ≤ b) :
     (convDualAlgEquiv.symm f).ofConv (interval R hab) = f a b := by
-  change (lift fun p : IncidenceInterval X ↦ f p.fst p.snd) (interval R hab) = f a b
-  exact lift_apply_interval (R := R) (fun p : IncidenceInterval X ↦ f p.fst p.snd) ⟨a, b, hab⟩
+  change (lift fun p : NonemptyInterval X ↦ f p.fst p.snd) (interval R hab) = f a b
+  exact lift_apply_interval (R := R) (fun p : NonemptyInterval X ↦ f p.fst p.snd) ⟨(a, b), hab⟩
 
 end DualAlgebraLemmas
 
@@ -705,59 +693,23 @@ variable {R C D : Type*} [CommSemiring R]
   [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [AddCommMonoid D] [Module R D] [Coalgebra R D]
 
-/-- A coalgebra homomorphism `f : C →ₗc[R] D` induces a convolution-dual algebra homomorphism
-`f* : D* →ₐ[R] C*`. -/
-def dualAlgHom (f : C →ₗc[R] D) :
-    TauCeti.ConvolutionDual R D →ₐ[R] TauCeti.ConvolutionDual R C where
-  toFun := dualConvMap f.toLinearMap
-  map_zero' := (dualConvMap f.toLinearMap).map_zero
-  map_add' := (dualConvMap f.toLinearMap).map_add
-  map_one' := by
-    apply WithConv.ofConv_injective
-    ext c
-    simp
-  map_mul' χ ξ := by
-    apply WithConv.ofConv_injective
-    ext c
-    let rep := Coalgebra.Repr.arbitrary R c
-    have hf := CoalgHomClass.map_comp_comul_apply f c
-    have hrep : ∑ i ∈ rep.index, f (rep.left i) ⊗ₜ[R] f (rep.right i) = comul (R := R) (f c) := by
-      simpa [← rep.eq, map_sum] using hf
-    let repD : Coalgebra.Repr R (f c) _ := ⟨rep.index, fun i ↦ f (rep.left i),
-      fun i ↦ f (rep.right i), hrep⟩
-    calc
-      (dualConvMap f.toLinearMap (χ * ξ)).ofConv c
-          = (χ * ξ).ofConv (f c) := rfl
-      _ = ∑ i ∈ repD.index, χ.ofConv (repD.left i) * ξ.ofConv (repD.right i) :=
-          repD.convMul_apply χ ξ
-      _ = ∑ i ∈ rep.index,
-            (dualConvMap f.toLinearMap χ).ofConv (rep.left i) *
-              (dualConvMap f.toLinearMap ξ).ofConv (rep.right i) := rfl
-      _ = (dualConvMap f.toLinearMap χ * dualConvMap f.toLinearMap ξ).ofConv c :=
-          (rep.convMul_apply _ _).symm
-  commutes' r := by
-    apply WithConv.ofConv_injective
-    ext c
-    simp [Algebra.algebraMap_eq_smul_one]
-
-@[simp, grind =]
-theorem dualAlgHom_apply_apply (f : C →ₗc[R] D) (χ : TauCeti.ConvolutionDual R D) (c : C) :
-    (dualAlgHom f χ).ofConv c = χ.ofConv (f c) := rfl
-
 /-- A coalgebra equivalence `e : C ≃ₗc[R] D` induces a convolution-dual algebra isomorphism
 `e* : D* ≃ₐ[R] C*`. -/
 def dualAlgEquiv (e : C ≃ₗc[R] D) :
     TauCeti.ConvolutionDual R D ≃ₐ[R] TauCeti.ConvolutionDual R C where
-  __ := dualAlgHom (e : C →ₗc[R] D)
-  invFun := dualAlgHom (e.symm : D →ₗc[R] C)
+  toFun := dualConvMap e.toLinearMap
+  invFun := dualConvMap e.symm.toLinearMap
   left_inv χ := by
     apply WithConv.ofConv_injective
     ext d
-    simp
+    exact congrArg χ.ofConv (e.apply_symm_apply d)
   right_inv χ := by
     apply WithConv.ofConv_injective
     ext c
-    simp
+    exact congrArg χ.ofConv (e.symm_apply_apply c)
+  map_mul' χ ξ := WithConv.ext (LinearMap.convMul_comp_coalgHom_distrib χ ξ e.toCoalgHom)
+  map_add' := (dualConvMap e.toLinearMap).map_add
+  map_smul' := (dualConvMap e.toLinearMap).map_smul
 
 @[simp, grind =]
 theorem dualAlgEquiv_apply_apply (e : C ≃ₗc[R] D) (χ : TauCeti.ConvolutionDual R D) (c : C) :
@@ -842,8 +794,9 @@ def dualDerLinearMap :
     endCoderivationSubmodule R C →ₗ[R]
       TauCeti.derivationLieAlgebra R (TauCeti.ConvolutionDual R C) where
   toFun d :=
-    ⟨dualConvMap d.1,
-      IsCoderivation.dualConvMap_mem_derivationLieAlgebra (mem_endCoderivationSubmodule.mp d.2)⟩
+    ⟨dualConvMap d.val,
+      IsCoderivation.dualConvMap_mem_derivationLieAlgebra
+          (mem_endCoderivationSubmodule.mp d.property)⟩
   map_add' d₁ d₂ := by
     ext χ c
     simp
@@ -855,7 +808,7 @@ def dualDerLinearMap :
 theorem dualDerLinearMap_apply (d : endCoderivationSubmodule R C)
     (χ : TauCeti.ConvolutionDual R C) (c : C) :
     ((dualDerLinearMap R C d : Module.End R (TauCeti.ConvolutionDual R C)) χ).ofConv c =
-      χ.ofConv (d.1 c) := rfl
+      χ.ofConv (d.val c) := rfl
 
 theorem dualDerLinearMap_injective_of_free [Module.Free R C] :
     Function.Injective (dualDerLinearMap R C) := by
@@ -886,8 +839,8 @@ theorem fin2_incidenceCoalgebra_witness :
   refine ⟨?_, ?_⟩
   · intro hc
     have hcomm := Coalgebra.comm_comul (R := ℚ) (interval ℚ (by decide : (0 : Fin 2) ≤ 1))
-    let f : IncidenceCoalgebra ℚ (Fin 2) →ₗ[ℚ] ℚ := coeff ⟨0, 0, le_rfl⟩
-    let g : IncidenceCoalgebra ℚ (Fin 2) →ₗ[ℚ] ℚ := coeff ⟨0, 1, by decide⟩
+    let f : IncidenceCoalgebra ℚ (Fin 2) →ₗ[ℚ] ℚ := coeff ⟨(0, 0), le_rfl⟩
+    let g : IncidenceCoalgebra ℚ (Fin 2) →ₗ[ℚ] ℚ := coeff ⟨(0, 1), by decide⟩
     let φ : IncidenceCoalgebra ℚ (Fin 2) ⊗[ℚ] IncidenceCoalgebra ℚ (Fin 2) →ₗ[ℚ] ℚ :=
       (TensorProduct.lid ℚ ℚ).toLinearMap ∘ₗ TensorProduct.map f g
     have hval := congrArg φ hcomm
@@ -896,20 +849,21 @@ theorem fin2_incidenceCoalgebra_witness :
       TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul, smul_eq_mul,
       φ, f, g, h_attach] at hval
     simp at hval
-  · let w : IncidenceInterval (Fin 2) → ℚ := fun p ↦ if p.fst = p.snd then 1 else 2
-    let winv : IncidenceInterval (Fin 2) → ℚ := fun p ↦ if p.fst = p.snd then 1 else (1 / 2 : ℚ)
-    let mkEnd (c : IncidenceInterval (Fin 2) → ℚ)
-        (hc1 : ∀ x : Fin 2, c ⟨x, x, le_rfl⟩ = 1)
-        (hcm : ∀ p : IncidenceInterval (Fin 2), ∀ z ∈ Icc p.fst p.snd,
+  · let w : NonemptyInterval (Fin 2) → ℚ := fun p ↦ if p.fst = p.snd then 1 else 2
+    let winv : NonemptyInterval (Fin 2) → ℚ := fun p ↦ if p.fst = p.snd then 1 else (1 / 2 : ℚ)
+    let mkEnd (c : NonemptyInterval (Fin 2) → ℚ)
+        (hc1 : ∀ x : Fin 2, c ⟨(x, x), le_rfl⟩ = 1)
+        (hcm : ∀ p : NonemptyInterval (Fin 2), ∀ z ∈ Icc p.fst p.snd,
           ∀ (hz1 : p.fst ≤ z) (hz2 : z ≤ p.snd),
-            c ⟨p.fst, z, hz1⟩ * c ⟨z, p.snd, hz2⟩ = c p) :
+            c ⟨(p.fst, z), hz1⟩ * c ⟨(z, p.snd), hz2⟩ = c p) :
         IncidenceCoalgebra ℚ (Fin 2) →ₗc[ℚ] IncidenceCoalgebra ℚ (Fin 2) :=
-      { toLinearMap := lift fun p ↦ c p • interval ℚ p.le
+      { toLinearMap := lift fun p ↦ c p • interval ℚ p.fst_le_snd
         counit_comp := by
           refine lhom_ext fun p ↦ ?_
           rw [LinearMap.comp_apply, lift_apply_interval, LinearMap.map_smul, counit_interval]
           split_ifs with h
-          · have hp : p = ⟨p.fst, p.fst, le_rfl⟩ := IncidenceInterval.ext rfl h.symm
+          · have hp : p = ⟨(p.fst, p.fst), le_rfl⟩ :=
+              NonemptyInterval.ext (Prod.ext rfl h.symm)
             rw [hp, hc1 p.fst, smul_eq_mul, mul_one]
           · simp
         map_comp_comul := by
@@ -917,19 +871,19 @@ theorem fin2_incidenceCoalgebra_witness :
           rw [LinearMap.comp_apply, LinearMap.comp_apply, lift_apply_interval, LinearMap.map_smul,
             comul_interval, map_sum, Finset.smul_sum]
           refine Finset.sum_congr rfl fun z _ ↦ ?_
-          have hz := Finset.mem_Icc.mp z.2
-          change lift (fun q ↦ c q • interval ℚ q.le) (interval ℚ hz.1) ⊗ₜ[ℚ]
-              lift (fun q ↦ c q • interval ℚ q.le) (interval ℚ hz.2) =
+          have hz := Finset.mem_Icc.mp z.property
+          change lift (fun q ↦ c q • interval ℚ q.fst_le_snd) (interval ℚ hz.1) ⊗ₜ[ℚ]
+              lift (fun q ↦ c q • interval ℚ q.fst_le_snd) (interval ℚ hz.2) =
             c p • (interval ℚ hz.1 ⊗ₜ[ℚ] interval ℚ hz.2)
-          rw [lift_apply_interval (p := ⟨p.fst, z.1, hz.1⟩),
-            lift_apply_interval (p := ⟨z.1, p.snd, hz.2⟩),
+          rw [lift_apply_interval (p := ⟨(p.fst, z.val), hz.1⟩),
+            lift_apply_interval (p := ⟨(z.val, p.snd), hz.2⟩),
             TensorProduct.smul_tmul, smul_smul, TensorProduct.tmul_smul,
-            hcm p z.1 z.2 hz.1 hz.2] }
-    have hw1 : ∀ x : Fin 2, w ⟨x, x, le_rfl⟩ = 1 := fun x ↦ by simp [w]
-    have hwinv1 : ∀ x : Fin 2, winv ⟨x, x, le_rfl⟩ = 1 := fun x ↦ by simp [winv]
-    have hwm : ∀ p : IncidenceInterval (Fin 2), ∀ z ∈ Icc p.fst p.snd,
+            hcm p z.val z.property hz.1 hz.2] }
+    have hw1 : ∀ x : Fin 2, w ⟨(x, x), le_rfl⟩ = 1 := fun x ↦ by simp [w]
+    have hwinv1 : ∀ x : Fin 2, winv ⟨(x, x), le_rfl⟩ = 1 := fun x ↦ by simp [winv]
+    have hwm : ∀ p : NonemptyInterval (Fin 2), ∀ z ∈ Icc p.fst p.snd,
         ∀ (hz1 : p.fst ≤ z) (hz2 : z ≤ p.snd),
-          w ⟨p.fst, z, hz1⟩ * w ⟨z, p.snd, hz2⟩ = w p := by
+          w ⟨(p.fst, z), hz1⟩ * w ⟨(z, p.snd), hz2⟩ = w p := by
       intro p z _ hz1 hz2
       rcases eq_or_lt_of_le hz1 with h1 | h1 <;>
         rcases eq_or_lt_of_le hz2 with h2 | h2
@@ -939,9 +893,9 @@ theorem fin2_incidenceCoalgebra_witness :
       · exfalso
         have hfin : p.fst < z ∧ z < p.snd := ⟨h1, h2⟩
         omega
-    have hwinvm : ∀ p : IncidenceInterval (Fin 2), ∀ z ∈ Icc p.fst p.snd,
+    have hwinvm : ∀ p : NonemptyInterval (Fin 2), ∀ z ∈ Icc p.fst p.snd,
         ∀ (hz1 : p.fst ≤ z) (hz2 : z ≤ p.snd),
-          winv ⟨p.fst, z, hz1⟩ * winv ⟨z, p.snd, hz2⟩ = winv p := by
+          winv ⟨(p.fst, z), hz1⟩ * winv ⟨(z, p.snd), hz2⟩ = winv p := by
       intro p z _ hz1 hz2
       rcases eq_or_lt_of_le hz1 with h1 | h1 <;>
         rcases eq_or_lt_of_le hz2 with h2 | h2
@@ -958,31 +912,33 @@ theorem fin2_incidenceCoalgebra_witness :
         (by
           apply CoalgHom.linearMapOfClass_injective
           refine lhom_ext fun p ↦ ?_
-          change f (g (interval ℚ p.le)) = interval ℚ p.le
-          change (lift fun q ↦ w q • interval ℚ q.le)
-            ((lift fun q ↦ winv q • interval ℚ q.le) (interval ℚ p.le)) = interval ℚ p.le
+          change f (g (interval ℚ p.fst_le_snd)) = interval ℚ p.fst_le_snd
+          change (lift fun q ↦ w q • interval ℚ q.fst_le_snd)
+            ((lift fun q ↦ winv q • interval ℚ q.fst_le_snd) (interval ℚ p.fst_le_snd)) =
+              interval ℚ p.fst_le_snd
           rw [lift_apply_interval, LinearMap.map_smul, lift_apply_interval, smul_smul]
           simp only [w, winv]
           split_ifs <;> norm_num)
         (by
           apply CoalgHom.linearMapOfClass_injective
           refine lhom_ext fun p ↦ ?_
-          change g (f (interval ℚ p.le)) = interval ℚ p.le
-          change (lift fun q ↦ winv q • interval ℚ q.le)
-            ((lift fun q ↦ w q • interval ℚ q.le) (interval ℚ p.le)) = interval ℚ p.le
+          change g (f (interval ℚ p.fst_le_snd)) = interval ℚ p.fst_le_snd
+          change (lift fun q ↦ winv q • interval ℚ q.fst_le_snd)
+            ((lift fun q ↦ w q • interval ℚ q.fst_le_snd) (interval ℚ p.fst_le_snd)) =
+              interval ℚ p.fst_le_snd
           rw [lift_apply_interval, LinearMap.map_smul, lift_apply_interval, smul_smul]
           simp only [w, winv]
           split_ifs <;> norm_num)
     have he01 : e (interval ℚ (by decide : (0 : Fin 2) ≤ 1)) =
         (2 : ℚ) • interval ℚ (by decide : (0 : Fin 2) ≤ 1) := by
-      change (lift fun q ↦ w q • interval ℚ q.le)
-        (interval ℚ (⟨0, 1, by decide⟩ : IncidenceInterval (Fin 2)).le) = _
+      change (lift fun q ↦ w q • interval ℚ q.fst_le_snd)
+        (interval ℚ (⟨(0, 1), by decide⟩ : NonemptyInterval (Fin 2)).fst_le_snd) = _
       rw [lift_apply_interval]
       simp [w]
     refine ⟨e, ?_, he01⟩
     intro h1
     have h01 := congrArg (fun φ : IncidenceCoalgebra ℚ (Fin 2) ≃ₗc[ℚ]
-        IncidenceCoalgebra ℚ (Fin 2) ↦ coeff ⟨0, 1, by decide⟩ (φ (interval ℚ (by decide :
+        IncidenceCoalgebra ℚ (Fin 2) ↦ coeff ⟨(0, 1), by decide⟩ (φ (interval ℚ (by decide :
           (0 : Fin 2) ≤ 1)))) h1
     rw [he01, CoalgEquiv.one_apply, LinearMap.map_smul, coeff_interval] at h01
     simp only [↓reduceIte, smul_eq_mul, mul_one] at h01

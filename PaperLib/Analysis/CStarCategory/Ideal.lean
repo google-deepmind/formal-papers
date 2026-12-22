@@ -33,6 +33,11 @@ natural polar modification, and non-vacuity witnesses for essential ideals.
 * `CStarIdeal.isEssential_top_ofCStarAlgebra_complex`,
   `CStarIdeal.not_isEssential_bot_ofCStarAlgebra_complex`,
   `CStarIdeal.zeroAtInftyUnitizationIdeal`, `CStarIdeal.isEssential_zeroAtInfty_unitization`
+
+## References
+
+* Arthur Pander Maat, *An Eilenberg-Watts Theorem and Morita localization for Hilbert modules
+  over $C^*$-categories*, arXiv:2305.10859 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -83,7 +88,7 @@ private theorem exists_star_comp_self_in_submodule {x y : A.Obj}
     (star_end : ∀ {f : A.Hom x x}, f ∈ hom x x → A.starHom f ∈ hom x x)
     (star_comp_self_mem : ∀ a ∈ hom x y, A.comp (A.starHom a) a ∈ hom x x)
     (a : hom x y) :
-    ∃ b : hom x x, A.comp (A.starHom a.1) a.1 = A.comp (A.starHom b.1) b.1 := by
+    ∃ b : hom x x, A.comp (A.starHom a.val) a.val = A.comp (A.starHom b.val) b.val := by
   let E : NonUnitalStarSubalgebra ℂ (A.Hom x x) :=
     { carrier := hom x x
       add_mem' := (hom x x).add_mem'
@@ -92,13 +97,13 @@ private theorem exists_star_comp_self_in_submodule {x y : A.Obj}
       mul_mem' := fun hf hg ↦ comp_end hf hg
       star_mem' := fun hf ↦ star_end hf }
   have _ : IsClosed (E : Set (A.Hom x x)) := isClosed_end
-  let s : A.Hom x x := A.comp (A.starHom a.1) a.1
-  have hs_nonneg : 0 ≤ s := A.star_comp_self_nonneg a.1
-  have hs_mem : s ∈ E := star_comp_self_mem a.1 a.2
+  let s : A.Hom x x := A.comp (A.starHom a.val) a.val
+  have hs_nonneg : 0 ≤ s := A.star_comp_self_nonneg a.val
+  have hs_mem : s ∈ E := star_comp_self_mem a.val a.property
   have hb_mem : cfcₙ Real.sqrt s ∈ E := cfcₙ_mem Real.sqrt hs_mem
   let b : hom x x := ⟨cfcₙ Real.sqrt s, hb_mem⟩
   refine ⟨b, ?_⟩
-  have hb_sa : A.starHom b.1 = b.1 := by
+  have hb_sa : A.starHom b.val = b.val := by
     change star (cfcₙ Real.sqrt s) = cfcₙ Real.sqrt s
     rw [← cfcₙ_star]
     rfl
@@ -111,25 +116,25 @@ private theorem exists_star_comp_self_in_submodule {x y : A.Obj}
 /-- View a `SubCStarCategory A` as a standalone `CStarCategory`. -/
 noncomputable def toCStarCategory (S : SubCStarCategory A) : CStarCategory.{u, v} where
   Obj := {x : A.Obj // x ∈ S.obj}
-  Hom x y := S.hom x.1 y.1
+  Hom x y := S.hom x.val y.val
   instNormedAddCommGroup x y := inferInstance
   instNormedSpace x y := inferInstance
-  instCompleteSpace x y := (S.isClosed_hom x.1 y.1).completeSpace_coe
-  comp f g := ⟨A.comp f.1 g.1, S.comp_mem f.2 g.2⟩
-  comp_assoc f g h := Subtype.ext (A.comp_assoc f.1 g.1 h.1)
-  add_comp f₁ f₂ g := Subtype.ext (A.add_comp f₁.1 f₂.1 g.1)
-  comp_add f g₁ g₂ := Subtype.ext (A.comp_add f.1 g₁.1 g₂.1)
-  smul_comp c f g := Subtype.ext (A.smul_comp c f.1 g.1)
-  comp_smul c f g := Subtype.ext (A.comp_smul c f.1 g.1)
-  norm_comp_le f g := A.norm_comp_le f.1 g.1
-  starHom f := ⟨A.starHom f.1, S.starHom_mem f.2⟩
-  starHom_involutive f := Subtype.ext (A.starHom_involutive f.1)
-  starHom_add f g := Subtype.ext (A.starHom_add f.1 g.1)
-  starHom_smul c f := Subtype.ext (A.starHom_smul c f.1)
-  starHom_comp f g := Subtype.ext (A.starHom_comp f.1 g.1)
-  norm_star_comp_self a := A.norm_star_comp_self a.1
+  instCompleteSpace x y := (S.isClosed_hom x.val y.val).completeSpace_coe
+  comp f g := ⟨A.comp f.val g.val, S.comp_mem f.property g.property⟩
+  comp_assoc f g h := Subtype.ext (A.comp_assoc f.val g.val h.val)
+  add_comp f₁ f₂ g := Subtype.ext (A.add_comp f₁.val f₂.val g.val)
+  comp_add f g₁ g₂ := Subtype.ext (A.comp_add f.val g₁.val g₂.val)
+  smul_comp c f g := Subtype.ext (A.smul_comp c f.val g.val)
+  comp_smul c f g := Subtype.ext (A.comp_smul c f.val g.val)
+  norm_comp_le f g := A.norm_comp_le f.val g.val
+  starHom f := ⟨A.starHom f.val, S.starHom_mem f.property⟩
+  starHom_involutive f := Subtype.ext (A.starHom_involutive f.val)
+  starHom_add f g := Subtype.ext (A.starHom_add f.val g.val)
+  starHom_smul c f := Subtype.ext (A.starHom_smul c f.val)
+  starHom_comp f g := Subtype.ext (A.starHom_comp f.val g.val)
+  norm_star_comp_self a := A.norm_star_comp_self a.val
   exists_star_comp_self {x y} a := by
-    obtain ⟨b, hb⟩ := exists_star_comp_self_in_submodule S.hom (S.isClosed_hom x.1 x.1)
+    obtain ⟨b, hb⟩ := exists_star_comp_self_in_submodule S.hom (S.isClosed_hom x.val x.val)
       (fun hf hg ↦ S.comp_mem hf hg) (fun hf ↦ S.starHom_mem hf)
       (fun u hu ↦ S.comp_mem (S.starHom_mem hu) hu) a
     exact ⟨b, Subtype.ext hb⟩
@@ -138,33 +143,33 @@ lemma toCStarCategory_obj_def (S : SubCStarCategory A) :
     S.toCStarCategory.Obj = {x : A.Obj // x ∈ S.obj} := rfl
 
 lemma toCStarCategory_hom_def (S : SubCStarCategory A) (x y : S.toCStarCategory.Obj) :
-    S.toCStarCategory.Hom x y = ↥(S.hom x.1 y.1) := rfl
+    S.toCStarCategory.Hom x y = ↥(S.hom x.val y.val) := rfl
 
 /-- Canonical inclusion $C^*$-functor from `S.toCStarCategory` into `A`. -/
 def incl (S : SubCStarCategory A) : CStarFunctor S.toCStarCategory A where
-  obj x := x.1
-  map f := f.1
+  obj x := x.val
+  map f := f.val
   map_add _ _ := rfl
   map_smul _ _ := rfl
   map_comp _ _ := rfl
   map_starHom _ := rfl
 
 @[simp, grind =]
-lemma incl_obj (S : SubCStarCategory A) (x : S.toCStarCategory.Obj) : S.incl.obj x = x.1 := rfl
+lemma incl_obj (S : SubCStarCategory A) (x : S.toCStarCategory.Obj) : S.incl.obj x = x.val := rfl
 
 @[simp, grind =]
 lemma incl_map (S : SubCStarCategory A) {x y : S.toCStarCategory.Obj}
-    (f : S.toCStarCategory.Hom x y) : S.incl.map f = f.1 := rfl
+    (f : S.toCStarCategory.Hom x y) : S.incl.map f = f.val := rfl
 
 @[simp, grind =]
 lemma toCStarCategory_comp (S : SubCStarCategory A) {x y z : S.toCStarCategory.Obj}
     (f : S.toCStarCategory.Hom y z) (g : S.toCStarCategory.Hom x y) :
-    (S.toCStarCategory.comp f g).1 = A.comp f.1 g.1 := rfl
+    (S.toCStarCategory.comp f g).val = A.comp f.val g.val := rfl
 
 @[simp, grind =]
 lemma toCStarCategory_starHom (S : SubCStarCategory A) {x y : S.toCStarCategory.Obj}
     (f : S.toCStarCategory.Hom x y) :
-    (S.toCStarCategory.starHom f).1 = A.starHom f.1 := rfl
+    (S.toCStarCategory.starHom f).val = A.starHom f.val := rfl
 
 /-- The inclusion $C^*$-functor of a sub-$C^*$-category is faithful. -/
 theorem incl_isFaithful (S : SubCStarCategory A) : S.incl.IsFaithful :=
@@ -244,19 +249,19 @@ noncomputable def toCStarCategory (I : CStarIdeal A) : CStarCategory.{u, v} wher
   instNormedAddCommGroup x y := inferInstance
   instNormedSpace x y := inferInstance
   instCompleteSpace x y := (I.isClosed_hom x y).completeSpace_coe
-  comp f g := ⟨A.comp f.1 g.1, I.comp_mem_left f.1 g.2⟩
-  comp_assoc f g h := Subtype.ext (A.comp_assoc f.1 g.1 h.1)
-  add_comp f₁ f₂ g := Subtype.ext (A.add_comp f₁.1 f₂.1 g.1)
-  comp_add f g₁ g₂ := Subtype.ext (A.comp_add f.1 g₁.1 g₂.1)
-  smul_comp c f g := Subtype.ext (A.smul_comp c f.1 g.1)
-  comp_smul c f g := Subtype.ext (A.comp_smul c f.1 g.1)
-  norm_comp_le f g := A.norm_comp_le f.1 g.1
-  starHom f := ⟨A.starHom f.1, I.starHom_mem f.2⟩
-  starHom_involutive f := Subtype.ext (A.starHom_involutive f.1)
-  starHom_add f g := Subtype.ext (A.starHom_add f.1 g.1)
-  starHom_smul c f := Subtype.ext (A.starHom_smul c f.1)
-  starHom_comp f g := Subtype.ext (A.starHom_comp f.1 g.1)
-  norm_star_comp_self a := A.norm_star_comp_self a.1
+  comp f g := ⟨A.comp f.val g.val, I.comp_mem_left f.val g.property⟩
+  comp_assoc f g h := Subtype.ext (A.comp_assoc f.val g.val h.val)
+  add_comp f₁ f₂ g := Subtype.ext (A.add_comp f₁.val f₂.val g.val)
+  comp_add f g₁ g₂ := Subtype.ext (A.comp_add f.val g₁.val g₂.val)
+  smul_comp c f g := Subtype.ext (A.smul_comp c f.val g.val)
+  comp_smul c f g := Subtype.ext (A.comp_smul c f.val g.val)
+  norm_comp_le f g := A.norm_comp_le f.val g.val
+  starHom f := ⟨A.starHom f.val, I.starHom_mem f.property⟩
+  starHom_involutive f := Subtype.ext (A.starHom_involutive f.val)
+  starHom_add f g := Subtype.ext (A.starHom_add f.val g.val)
+  starHom_smul c f := Subtype.ext (A.starHom_smul c f.val)
+  starHom_comp f g := Subtype.ext (A.starHom_comp f.val g.val)
+  norm_star_comp_self a := A.norm_star_comp_self a.val
   exists_star_comp_self {x y} a := by
     obtain ⟨b, hb⟩ := SubCStarCategory.exists_star_comp_self_in_submodule I.hom (I.isClosed_hom x x)
       (fun _ hg ↦ I.comp_mem_left _ hg) I.starHom_mem (fun u hu ↦ I.comp_mem_left _ hu) a
@@ -271,7 +276,7 @@ lemma toCStarCategory_hom_def (I : CStarIdeal A) (x y : A.Obj) :
 /-- Canonical inclusion $C^*$-functor from `I.toCStarCategory` into `A`. -/
 def incl (I : CStarIdeal A) : CStarFunctor I.toCStarCategory A where
   obj x := x
-  map f := f.1
+  map f := f.val
   map_add _ _ := rfl
   map_smul _ _ := rfl
   map_comp _ _ := rfl
@@ -282,17 +287,17 @@ lemma incl_obj (I : CStarIdeal A) (x : I.toCStarCategory.Obj) : I.incl.obj x = x
 
 @[simp, grind =]
 lemma incl_map (I : CStarIdeal A) {x y : I.toCStarCategory.Obj}
-    (f : I.toCStarCategory.Hom x y) : I.incl.map f = f.1 := rfl
+    (f : I.toCStarCategory.Hom x y) : I.incl.map f = f.val := rfl
 
 @[simp, grind =]
 lemma toCStarCategory_comp (I : CStarIdeal A) {x y z : I.toCStarCategory.Obj}
     (f : I.toCStarCategory.Hom y z) (g : I.toCStarCategory.Hom x y) :
-    (I.toCStarCategory.comp f g).1 = A.comp f.1 g.1 := rfl
+    (I.toCStarCategory.comp f g).val = A.comp f.val g.val := rfl
 
 @[simp, grind =]
 lemma toCStarCategory_starHom (I : CStarIdeal A) {x y : I.toCStarCategory.Obj}
     (f : I.toCStarCategory.Hom x y) :
-    (I.toCStarCategory.starHom f).1 = A.starHom f.1 := rfl
+    (I.toCStarCategory.starHom f).val = A.starHom f.val := rfl
 
 /-- The inclusion $C^*$-functor of a $C^*$-ideal is faithful. -/
 theorem incl_isFaithful (I : CStarIdeal A) : I.incl.IsFaithful :=
@@ -491,30 +496,30 @@ variable (A : CStarCategory.{u, v})
 @[instance_reducible]
 def relativeTopology (B : ∀ u v : A.Obj, Set (A.Hom u v)) (x y : A.Obj) :
     TopologicalSpace (A.Hom x y) :=
-  (⨅ (w : A.Obj) (b : B w x), TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a b.1)
+  (⨅ (w : A.Obj) (b : B w x), TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a b.val)
     inferInstance) ⊓
-  (⨅ (z : A.Obj) (c : B y z), TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp c.1 a)
+  (⨅ (z : A.Obj) (c : B y z), TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp c.val a)
     inferInstance)
 
 lemma relativeTopology_def (B : ∀ u v : A.Obj, Set (A.Hom u v)) (x y : A.Obj) :
     A.relativeTopology B x y =
       (⨅ (w : A.Obj) (b : B w x),
-        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a b.1) inferInstance) ⊓
+        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a b.val) inferInstance) ⊓
       (⨅ (z : A.Obj) (c : B y z),
-        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp c.1 a) inferInstance) :=
+        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp c.val a) inferInstance) :=
   rfl
 
 /-- Filter convergence characterization for `CStarCategory.relativeTopology`. -/
 theorem tendsto_relativeTopology_iff {B : ∀ u v : A.Obj, Set (A.Hom u v)} {x y : A.Obj}
     {ι : Type*} {f : ι → A.Hom x y} {l : Filter ι} {a : A.Hom x y} :
     Filter.Tendsto f l (@nhds _ (A.relativeTopology B x y) a) ↔
-      (∀ w (b : B w x), Filter.Tendsto (fun i ↦ A.comp (f i) b.1) l (nhds (A.comp a b.1))) ∧
-      (∀ z (c : B y z), Filter.Tendsto (fun i ↦ A.comp c.1 (f i)) l (nhds (A.comp c.1 a))) := by
+      (∀ w (b : B w x), Filter.Tendsto (fun i ↦ A.comp (f i) b.val) l (nhds (A.comp a b.val))) ∧
+      (∀ z (c : B y z), Filter.Tendsto (fun i ↦ A.comp c.val (f i)) l (nhds (A.comp c.val a))) := by
   have h_nhds := @nhds_inf (A.Hom x y)
     (⨅ (w : A.Obj) (b : B w x),
-      TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp a' b.1) inferInstance)
+      TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp a' b.val) inferInstance)
     (⨅ (z : A.Obj) (c : B y z),
-      TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp c.1 a') inferInstance)
+      TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp c.val a') inferInstance)
     a
   rw [relativeTopology_def, h_nhds, Filter.tendsto_inf]
   simp only [nhds_iInf, nhds_induced, Filter.tendsto_iInf, Filter.tendsto_comap_iff,
@@ -525,8 +530,8 @@ the `TopologicalSpace` lattice). -/
 theorem norm_le_relativeTopology (B : ∀ u v : A.Obj, Set (A.Hom u v)) (x y : A.Obj) :
     (inferInstance : TopologicalSpace (A.Hom x y)) ≤ A.relativeTopology B x y := by
   refine le_inf (le_iInf₂ fun w b ↦ ?_) (le_iInf₂ fun z c ↦ ?_)
-  · exact ((A.compCLM (x := w) (y := x) (z := y)).flip b.1).continuous.le_induced
-  · exact (A.compCLM (x := x) c.1).continuous.le_induced
+  · exact ((A.compCLM (x := w) (y := x) (z := y)).flip b.val).continuous.le_induced
+  · exact (A.compCLM (x := x) c.val).continuous.le_induced
 
 end CStarCategory
 
@@ -549,9 +554,9 @@ theorem tendsto_relativeTopology_iff (I : CStarIdeal A) {x y : A.Obj}
     {ι : Type*} {f : ι → A.Hom x y} {l : Filter ι} {a : A.Hom x y} :
     Filter.Tendsto f l (@nhds _ (I.relativeTopology x y) a) ↔
       (∀ w (b : I.hom w x),
-        Filter.Tendsto (fun i ↦ A.comp (f i) b.1) l (nhds (A.comp a b.1))) ∧
+        Filter.Tendsto (fun i ↦ A.comp (f i) b.val) l (nhds (A.comp a b.val))) ∧
       (∀ z (c : I.hom y z),
-        Filter.Tendsto (fun i ↦ A.comp c.1 (f i)) l (nhds (A.comp c.1 a))) :=
+        Filter.Tendsto (fun i ↦ A.comp c.val (f i)) l (nhds (A.comp c.val a))) :=
   A.tendsto_relativeTopology_iff
 
 /-- The norm topology on `A.Hom x y` is finer than the `I`-relative topology (`norm ≤ rel`). -/
@@ -565,33 +570,34 @@ theorem tendsto_relativeTopology_of_norm (I : CStarIdeal A) {x y : A.Obj}
     (hf : Filter.Tendsto f l (nhds a)) :
     Filter.Tendsto f l (@nhds _ (I.relativeTopology x y) a) := by
   rw [I.tendsto_relativeTopology_iff]
-  exact ⟨fun w b ↦ (((A.compCLM (x := w) (y := x) (z := y)).flip b.1).continuous.tendsto a).comp hf,
-    fun z c ↦ ((A.compCLM (x := x) c.1).continuous.tendsto a).comp hf⟩
+  exact ⟨fun w b ↦ (((A.compCLM (x := w) (y := x) (z :=
+      y)).flip b.val).continuous.tendsto a).comp hf,
+    fun z c ↦ ((A.compCLM (x := x) c.val).continuous.tendsto a).comp hf⟩
 
 /-- Antitonicity in the lattice order: a larger $C^*$-ideal induces a finer relative topology. -/
 theorem relativeTopology_antitone {I J : CStarIdeal A} (hIJ : I ≤ J) (x y : A.Obj) :
     J.relativeTopology x y ≤ I.relativeTopology x y := by
   refine le_inf (le_iInf₂ fun w b ↦ ?_) (le_iInf₂ fun z c ↦ ?_)
   · exact inf_le_left.trans
-      (iInf_le_of_le w (iInf_le _ (⟨b.1, hIJ w x b.2⟩ : (J.hom w x : Set (A.Hom w x)))))
+      (iInf_le_of_le w (iInf_le _ (⟨b.val, hIJ w x b.property⟩ : (J.hom w x : Set (A.Hom w x)))))
   · exact inf_le_right.trans
-      (iInf_le_of_le z (iInf_le _ (⟨c.1, hIJ y z c.2⟩ : (J.hom y z : Set (A.Hom y z)))))
+      (iInf_le_of_le z (iInf_le _ (⟨c.val, hIJ y z c.property⟩ : (J.hom y z : Set (A.Hom y z)))))
 
 private lemma relativeTopology_le_induced_right (I : CStarIdeal A) {x y w : A.Obj}
     (b : I.hom w x) :
     I.relativeTopology x y ≤
-      TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a b.1) inferInstance := by
+      TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a b.val) inferInstance := by
   rw [relativeTopology_def, CStarCategory.relativeTopology_def]
   exact inf_le_left.trans
-    (iInf_le_of_le w (iInf_le _ (⟨b.1, b.2⟩ : (I.hom w x : Set (A.Hom w x)))))
+    (iInf_le_of_le w (iInf_le _ (⟨b.val, b.property⟩ : (I.hom w x : Set (A.Hom w x)))))
 
 private lemma relativeTopology_le_induced_left (I : CStarIdeal A) {x y z : A.Obj}
     (c : I.hom y z) :
     I.relativeTopology x y ≤
-      TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp c.1 a) inferInstance := by
+      TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp c.val a) inferInstance := by
   rw [relativeTopology_def, CStarCategory.relativeTopology_def]
   exact inf_le_right.trans
-    (iInf_le_of_le z (iInf_le _ (⟨c.1, c.2⟩ : (I.hom y z : Set (A.Hom y z)))))
+    (iInf_le_of_le z (iInf_le _ (⟨c.val, c.property⟩ : (I.hom y z : Set (A.Hom y z)))))
 
 /-- Continuity of left multiplication `a ↦ A.comp f a` with respect to the `I`-relative
 topology. -/
@@ -604,14 +610,14 @@ theorem continuous_comp_left_relativeTopology (I : CStarIdeal A) {x y z : A.Obj}
   simp only [I.relativeTopology_def x z, CStarCategory.relativeTopology_def, induced_inf,
     induced_iInf, induced_compose]
   refine le_inf (le_iInf₂ fun w b ↦ ?_) (le_iInf₂ fun z' c ↦ ?_)
-  · have hcomp : TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp a' b.1) inferInstance ≤
-        TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp f (A.comp a' b.1)) inferInstance :=
+  · have hcomp : TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp a' b.val) inferInstance ≤
+        TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp f (A.comp a' b.val)) inferInstance :=
       (induced_mono (A.compCLM (x := w) f).continuous.le_induced).trans_eq induced_compose
-    refine (I.relativeTopology_le_induced_right ⟨b.1, b.2⟩).trans ?_
+    refine (I.relativeTopology_le_induced_right ⟨b.val, b.property⟩).trans ?_
     simpa only [Function.comp_def, A.comp_assoc] using hcomp
-  · have hcf : A.comp c.1 f ∈ I.hom y z' := I.comp_mem_right f c.2
+  · have hcf : A.comp c.val f ∈ I.hom y z' := I.comp_mem_right f c.property
     simpa only [Function.comp_def, A.comp_assoc] using
-      I.relativeTopology_le_induced_left ⟨A.comp c.1 f, hcf⟩
+      I.relativeTopology_le_induced_left ⟨A.comp c.val f, hcf⟩
 
 /-- Continuity of right multiplication `a ↦ A.comp a g` with respect to the `I`-relative
 topology. -/
@@ -624,14 +630,14 @@ theorem continuous_comp_right_relativeTopology (I : CStarIdeal A) {w x y : A.Obj
   simp only [I.relativeTopology_def w y, CStarCategory.relativeTopology_def, induced_inf,
     induced_iInf, induced_compose]
   refine le_inf (le_iInf₂ fun w' b ↦ ?_) (le_iInf₂ fun z c ↦ ?_)
-  · have hgb : A.comp g b.1 ∈ I.hom w' x := I.comp_mem_left g b.2
+  · have hgb : A.comp g b.val ∈ I.hom w' x := I.comp_mem_left g b.property
     simpa only [Function.comp_def, A.comp_assoc] using
-      I.relativeTopology_le_induced_right ⟨A.comp g b.1, hgb⟩
-  · have hcomp : TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp c.1 a') inferInstance ≤
-        TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp (A.comp c.1 a') g) inferInstance :=
+      I.relativeTopology_le_induced_right ⟨A.comp g b.val, hgb⟩
+  · have hcomp : TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp c.val a') inferInstance ≤
+        TopologicalSpace.induced (fun a' : A.Hom x y ↦ A.comp (A.comp c.val a') g) inferInstance :=
       (induced_mono ((A.compCLM (x := w) (y := x) (z := z)).flip g).continuous.le_induced).trans_eq
         induced_compose
-    refine (I.relativeTopology_le_induced_left ⟨c.1, c.2⟩).trans ?_
+    refine (I.relativeTopology_le_induced_left ⟨c.val, c.property⟩).trans ?_
     simpa only [Function.comp_def, A.comp_assoc] using hcomp
 
 /-- Continuity of the involution `starHom` with respect to the `I`-relative topology. -/
@@ -647,18 +653,19 @@ theorem continuous_starHom_relativeTopology (I : CStarIdeal A) (x y : A.Obj) :
     induced_iInf, induced_compose]
   refine le_inf (le_iInf₂ fun w b ↦ ?_) (le_iInf₂ fun z c ↦ ?_)
   · have hcomp :
-        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp (A.starHom b.1) a) inferInstance ≤
-          TopologicalSpace.induced (fun a : A.Hom x y ↦ A.starHom (A.comp (A.starHom b.1) a))
+        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp (A.starHom b.val) a) inferInstance ≤
+          TopologicalSpace.induced (fun a : A.Hom x y ↦ A.starHom (A.comp (A.starHom b.val) a))
             inferInstance :=
       (induced_mono (hstar_cont x w).le_induced).trans_eq induced_compose
-    refine (I.relativeTopology_le_induced_left ⟨A.starHom b.1, I.starHom_mem b.2⟩).trans ?_
+    refine (I.relativeTopology_le_induced_left ⟨A.starHom b.val, I.starHom_mem b.property⟩).trans ?_
     simpa only [Function.comp_def, A.starHom_comp, A.starHom_involutive] using hcomp
   · have hcomp :
-        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a (A.starHom c.1)) inferInstance ≤
-          TopologicalSpace.induced (fun a : A.Hom x y ↦ A.starHom (A.comp a (A.starHom c.1)))
+        TopologicalSpace.induced (fun a : A.Hom x y ↦ A.comp a (A.starHom c.val)) inferInstance ≤
+          TopologicalSpace.induced (fun a : A.Hom x y ↦ A.starHom (A.comp a (A.starHom c.val)))
             inferInstance :=
       (induced_mono (hstar_cont z y).le_induced).trans_eq induced_compose
-    refine (I.relativeTopology_le_induced_right ⟨A.starHom c.1, I.starHom_mem c.2⟩).trans ?_
+    refine (I.relativeTopology_le_induced_right ⟨A.starHom c.val, I.starHom_mem c.property⟩).trans
+        ?_
     simpa only [Function.comp_def, A.starHom_comp, A.starHom_involutive] using hcomp
 
 /-- When `I` is an essential $C^*$-ideal of `A`, the `I`-relative topology on every morphism space
@@ -668,7 +675,7 @@ theorem t2Space_relativeTopology_of_isEssential {I : CStarIdeal A} (hI : I.IsEss
   rw [@t2Space_iff_disjoint_nhds _ (I.relativeTopology x y)]
   intro a₁ a₂ hne
   have hdiff : a₁ - a₂ ≠ 0 := sub_ne_zero.mpr hne
-  have h_exists : ∃ (w : A.Obj) (b : I.hom w x), A.comp a₁ b.1 ≠ A.comp a₂ b.1 := by
+  have h_exists : ∃ (w : A.Obj) (b : I.hom w x), A.comp a₁ b.val ≠ A.comp a₂ b.val := by
     by_contra h_all
     push Not at h_all
     refine hdiff (hI (a₁ - a₂) fun w b hb ↦ ?_)
@@ -676,10 +683,10 @@ theorem t2Space_relativeTopology_of_isEssential {I : CStarIdeal A} (hI : I.IsEss
     exact h_all w ⟨b, hb⟩
   obtain ⟨w, b, hne_b⟩ := h_exists
   have hcont : @Continuous (A.Hom x y) (A.Hom w y) (I.relativeTopology x y) inferInstance
-      (fun a ↦ A.comp a b.1) :=
+      (fun a ↦ A.comp a b.val) :=
     (continuous_iff_le_induced (t₁ := I.relativeTopology x y) (t₂ := inferInstance)).mpr
       (I.relativeTopology_le_induced_right b)
-  have hdisj : Disjoint (nhds (A.comp a₁ b.1)) (nhds (A.comp a₂ b.1)) :=
+  have hdisj : Disjoint (nhds (A.comp a₁ b.val)) (nhds (A.comp a₂ b.val)) :=
     disjoint_nhds_nhds.mpr hne_b
   exact (Filter.disjoint_comap hdisj).mono
     (@Continuous.tendsto _ _ (I.relativeTopology x y) inferInstance _ hcont a₁).le_comap
@@ -730,8 +737,8 @@ theorem comp_cfc_eq_cfc_comp {A : CStarCategory.{u, v}} [A.HasIdentities] {x y :
     A.comp (cfc g b) f = A.comp f (cfc g a) := by
   let K : Set ℝ := spectrum ℝ a ∪ spectrum ℝ b
   have _ : CompactSpace K := isCompact_iff_compactSpace.mp
-    ((spectrum.isCompact a).union (spectrum.isCompact b))
-  let G : C(K, ℝ) := ⟨fun t ↦ g t.1, continuousOn_iff_continuous_domRestrict.mp hg⟩
+    ((spectrum.isCompact ℝ a).union (spectrum.isCompact ℝ b))
+  let G : C(K, ℝ) := ⟨fun t ↦ g t.val, continuousOn_iff_continuous_domRestrict.mp hg⟩
   let inclA : C(spectrum ℝ a, K) := ContinuousMap.inclusion Set.subset_union_left
   let inclB : C(spectrum ℝ b, K) := ContinuousMap.inclusion Set.subset_union_right
   have h_precomp : ∀ {S : Set ℝ} [CompactSpace S] (ι : C(S, K)),

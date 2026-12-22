@@ -69,6 +69,12 @@ complements, Kolmogorov projective limits, and `EuclideanSpace.gaussianCondKerne
   `ProbabilityTheory.isCovarianceKernel_brownianBridge_Icc`.
 * `ProbabilityTheory.exists_condProcess_bridge_witness`,
   `ProbabilityTheory.exists_not_isCovarianceKernel_augmentedBlockKernel`.
+
+## References
+
+* Anne Poot, Pierre Kerfriden, Iuri Rocha, Frans van der Meer, *A Bayesian Approach to Modeling
+  Finite Element Discretization Error*, arXiv:2306.05993 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -187,7 +193,7 @@ theorem posSemidef_augmentedBlockKernel {k : T → T → ℝ} {c : κ → T → 
   have : Fintype κ := Fintype.ofFinite κ
   let J : Finset (T ⊕ κ) := I.disjSum Finset.univ
   let f : I ⊕ κ → J := Sum.elim
-    (fun x ↦ ⟨Sum.inl x.1, Finset.inl_mem_disjSum.mpr x.2⟩)
+    (fun x ↦ ⟨Sum.inl x.val, Finset.inl_mem_disjSum.mpr x.property⟩)
     (fun i ↦ ⟨Sum.inr i, Finset.inr_mem_disjSum.mpr (Finset.mem_univ i)⟩)
   have hsub := (haug J).submatrix f
   convert hsub using 1
@@ -398,10 +404,10 @@ section LinearFunctionalConditioning
 
 private theorem memLp_linearFunctional {T Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     {X : T → Ω → ℝ} (hX : IsGaussianProcess X P) {J : Finset T} (v : J → ℝ) :
-    MemLp (fun ω ↦ ∑ t : J, v t * X t.1 ω) 2 P := by
-  have hmem : ∀ t ∈ (Finset.univ : Finset J), MemLp (fun ω ↦ v t * X t.1 ω) 2 P := fun t _ ↦
-    (hX.hasGaussianLaw_eval t.1).memLp_two.const_mul (v t)
-  have hsum : (fun ω ↦ ∑ t : J, v t * X t.1 ω) = ∑ t : J, fun ω ↦ v t * X t.1 ω := by
+    MemLp (fun ω ↦ ∑ t : J, v t * X t.val ω) 2 P := by
+  have hmem : ∀ t ∈ (Finset.univ : Finset J), MemLp (fun ω ↦ v t * X t.val ω) 2 P := fun t _ ↦
+    (hX.hasGaussianLaw_eval t.val).memLp_two.const_mul (v t)
+  have hsum : (fun ω ↦ ∑ t : J, v t * X t.val ω) = ∑ t : J, fun ω ↦ v t * X t.val ω := by
     ext ω; simp
   rw [hsum]
   exact memLp_finsetSum' Finset.univ hmem
@@ -409,10 +415,10 @@ private theorem memLp_linearFunctional {T Ω : Type*} {mΩ : MeasurableSpace Ω}
 private theorem covariance_linearFunctional_eval {T Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {X : T → Ω → ℝ} (hX : IsGaussianProcess X P) {J : Finset T}
     (v : J → ℝ) (x : T) :
-    cov[fun ω ↦ ∑ t : J, v t * X t.1 ω, X x; P] = ∑ t : J, v t * cov[X t.1, X x; P] := by
+    cov[fun ω ↦ ∑ t : J, v t * X t.val ω, X x; P] = ∑ t : J, v t * cov[X t.val, X x; P] := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  have hmem : ∀ t : J, MemLp (fun ω ↦ v t * X t.1 ω) 2 P := fun t ↦
-    (hX.hasGaussianLaw_eval t.1).memLp_two.const_mul (v t)
+  have hmem : ∀ t : J, MemLp (fun ω ↦ v t * X t.val ω) 2 P := fun t ↦
+    (hX.hasGaussianLaw_eval t.val).memLp_two.const_mul (v t)
   rw [covariance_fun_sum_left hmem (hX.hasGaussianLaw_eval x).memLp_two]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   exact covariance_const_mul_left (v t)
@@ -420,14 +426,14 @@ private theorem covariance_linearFunctional_eval {T Ω : Type*} {mΩ : Measurabl
 private theorem covariance_linearFunctional_linearFunctional {T Ω : Type*}
     {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : T → Ω → ℝ} (hX : IsGaussianProcess X P)
     {J : Finset T} (v₁ v₂ : J → ℝ) :
-    cov[fun ω ↦ ∑ t : J, v₁ t * X t.1 ω, fun ω ↦ ∑ s : J, v₂ s * X s.1 ω; P] =
-      ∑ t : J, ∑ s : J, v₁ t * v₂ s * cov[X t.1, X s.1; P] := by
+    cov[fun ω ↦ ∑ t : J, v₁ t * X t.val ω, fun ω ↦ ∑ s : J, v₂ s * X s.val ω; P] =
+      ∑ t : J, ∑ s : J, v₁ t * v₂ s * cov[X t.val, X s.val; P] := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  have hmem₁ : ∀ t : J, MemLp (fun ω ↦ v₁ t * X t.1 ω) 2 P := fun t ↦
-    (hX.hasGaussianLaw_eval t.1).memLp_two.const_mul (v₁ t)
-  have hmem₂ : ∀ s : J, MemLp (fun ω ↦ v₂ s * X s.1 ω) 2 P := fun s ↦
-    (hX.hasGaussianLaw_eval s.1).memLp_two.const_mul (v₂ s)
-  have hmem₂_sum : MemLp (fun ω ↦ ∑ s : J, v₂ s * X s.1 ω) 2 P := memLp_linearFunctional hX v₂
+  have hmem₁ : ∀ t : J, MemLp (fun ω ↦ v₁ t * X t.val ω) 2 P := fun t ↦
+    (hX.hasGaussianLaw_eval t.val).memLp_two.const_mul (v₁ t)
+  have hmem₂ : ∀ s : J, MemLp (fun ω ↦ v₂ s * X s.val ω) 2 P := fun s ↦
+    (hX.hasGaussianLaw_eval s.val).memLp_two.const_mul (v₂ s)
+  have hmem₂_sum : MemLp (fun ω ↦ ∑ s : J, v₂ s * X s.val ω) 2 P := memLp_linearFunctional hX v₂
   rw [covariance_fun_sum_left hmem₁ hmem₂_sum]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   rw [covariance_fun_sum_right hmem₂ (hmem₁ t)]
@@ -441,11 +447,11 @@ theorem isCovarianceKernel_augmentedBlockKernel_of_isGaussianProcess
     (hX : IsGaussianProcess X P) (J : Finset T) (w : κ → J → ℝ) :
     IsCovarianceKernel (augmentedBlockKernel
       (fun s t ↦ cov[X s, X t; P])
-      (fun i x ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω, X x; P])
-      (Matrix.of fun i j ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω,
-        fun ω ↦ ∑ s : J, w j s * X s.1 ω; P])) := by
+      (fun i x ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.val ω, X x; P])
+      (Matrix.of fun i j ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.val ω,
+        fun ω ↦ ∑ s : J, w j s * X s.val ω; P])) := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  let Z : (T ⊕ κ) → Ω → ℝ := Sum.elim X (fun i ω ↦ ∑ t : J, w i t * X t.1 ω)
+  let Z : (T ⊕ κ) → Ω → ℝ := Sum.elim X (fun i ω ↦ ∑ t : J, w i t * X t.val ω)
   have hZ : ∀ u : T ⊕ κ, MemLp (Z u) 2 P := by
     rintro (t | i)
     · exact (hX.hasGaussianLaw_eval t).memLp_two
@@ -454,12 +460,12 @@ theorem isCovarianceKernel_augmentedBlockKernel_of_isGaussianProcess
   have heq : (fun u v : T ⊕ κ ↦ cov[Z u, Z v; P]) =
       augmentedBlockKernel
         (fun s t ↦ cov[X s, X t; P])
-        (fun i x ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω, X x; P])
-        (Matrix.of fun i j ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω,
-          fun ω ↦ ∑ s : J, w j s * X s.1 ω; P]) := by
+        (fun i x ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.val ω, X x; P])
+        (Matrix.of fun i j ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.val ω,
+          fun ω ↦ ∑ s : J, w j s * X s.val ω; P]) := by
     ext (x | i) (x' | j)
     · rfl
-    · simpa [Z] using covariance_comm (X x) (fun ω ↦ ∑ t : J, w j t * X t.1 ω) (μ := P)
+    · simpa [Z] using covariance_comm (X x) (fun ω ↦ ∑ t : J, w j t * X t.val ω) (μ := P)
     · rfl
     · rfl
   exact heq ▸ hcov
@@ -471,17 +477,17 @@ theorem isCovarianceKernel_augmentedBlockKernel_of_weights
     (hX : IsGaussianProcess X P) {k : T → T → ℝ} (hcov : ∀ s t, cov[X s, X t; P] = k s t)
     (J : Finset T) (w : κ → J → ℝ) :
     IsCovarianceKernel (augmentedBlockKernel k
-      (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-      (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)) := by
+      (fun i x ↦ ∑ t : J, w i t * k t.val x)
+      (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)) := by
   have hbase := isCovarianceKernel_augmentedBlockKernel_of_isGaussianProcess hX J w
   have heq : augmentedBlockKernel
       (fun s t ↦ cov[X s, X t; P])
-      (fun i x ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω, X x; P])
-      (Matrix.of fun i j ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω,
-        fun ω ↦ ∑ s : J, w j s * X s.1 ω; P]) =
+      (fun i x ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.val ω, X x; P])
+      (Matrix.of fun i j ↦ cov[fun ω ↦ ∑ t : J, w i t * X t.val ω,
+        fun ω ↦ ∑ s : J, w j s * X s.val ω; P]) =
       augmentedBlockKernel k
-        (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-        (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1) := by
+        (fun i x ↦ ∑ t : J, w i t * k t.val x)
+        (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val) := by
     ext (x | i) (x' | j)
     · exact hcov x x'
     · simp only [augmentedBlockKernel_inl_inr]
@@ -502,19 +508,19 @@ private theorem hasLaw_joint_linearFunctional {T κ Ω : Type*} [Fintype κ] [De
     (J : Finset T) (w : κ → J → ℝ) (I : Finset T) :
     HasLaw
       (fun ω ↦ toLp 2 (Sum.elim (I.restrict (X · ω))
-        (fun i ↦ ∑ t : J, w i t * X t.1 ω)))
+        (fun i ↦ ∑ t : J, w i t * X t.val ω)))
       (multivariateGaussian
-        (toLp 2 (Sum.elim (I.restrict m) (fun i ↦ ∑ t : J, w i t * m t.1)))
+        (toLp 2 (Sum.elim (I.restrict m) (fun i ↦ ∑ t : J, w i t * m t.val)))
         (Matrix.of fun u v : I ⊕ κ ↦
           augmentedBlockKernel k
-            (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-            (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)
+            (fun i x ↦ ∑ t : J, w i t * k t.val x)
+            (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)
             (Sum.map Subtype.val id u) (Sum.map Subtype.val id v)))
       P := by
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
   let Llin : ((I ∪ J : Finset T) → ℝ) →ₗ[ℝ] (I ⊕ κ) → ℝ :=
-    { toFun y := Sum.elim (fun x ↦ y ⟨x.1, Finset.mem_union_left J x.2⟩)
-        (fun i ↦ ∑ t : J, w i t * y ⟨t.1, Finset.mem_union_right I t.2⟩)
+    { toFun y := Sum.elim (fun x ↦ y ⟨x.val, Finset.mem_union_left J x.property⟩)
+        (fun i ↦ ∑ t : J, w i t * y ⟨t.val, Finset.mem_union_right I t.property⟩)
       map_add' y₁ y₂ := by
         ext (x | i)
         · simp
@@ -528,7 +534,7 @@ private theorem hasLaw_joint_linearFunctional {T κ Ω : Type*} [Fintype κ] [De
     { toLinearMap := Llin
       cont := LinearMap.continuous_of_finiteDimensional Llin }
   let Z : Ω → EuclideanSpace ℝ (I ⊕ κ) := fun ω ↦
-    toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.1 ω))
+    toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.val ω))
   have hZ_eq : Z = fun ω ↦ toLp 2 (L ((I ∪ J).restrict (X · ω))) := by
     ext ω (x | i) <;> simp [Z, L, Llin, Finset.restrict_def]
   have hL_gauss : HasGaussianLaw (fun ω ↦ L ((I ∪ J).restrict (X · ω))) P :=
@@ -537,9 +543,9 @@ private theorem hasLaw_joint_linearFunctional {T κ Ω : Type*} [Fintype κ] [De
     rw [hZ_eq]
     exact hL_gauss.toLp_pi 2
   have : IsGaussian (P.map Z) := hZ_gauss.isGaussian_map
-  let g₀ : κ → ℝ := fun i ↦ ∑ t : J, w i t * m t.1
-  let c : κ → T → ℝ := fun i x ↦ ∑ t : J, w i t * k t.1 x
-  let S : Matrix κ κ ℝ := Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1
+  let g₀ : κ → ℝ := fun i ↦ ∑ t : J, w i t * m t.val
+  let c : κ → T → ℝ := fun i x ↦ ∑ t : J, w i t * k t.val x
+  let S : Matrix κ κ ℝ := Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val
   let mJoint : EuclideanSpace ℝ (I ⊕ κ) := toLp 2 (Sum.elim (I.restrict m) g₀)
   let M : Matrix (I ⊕ κ) (I ⊕ κ) ℝ := Matrix.of fun u v : I ⊕ κ ↦
     augmentedBlockKernel k c S (Sum.map Subtype.val id u) (Sum.map Subtype.val id v)
@@ -557,13 +563,13 @@ private theorem hasLaw_joint_linearFunctional {T κ Ω : Type*} [Fintype κ] [De
       simpa [hp] using hc.symm
     rw [hev]
     rcases u with x | i
-    · simpa [Z, mJoint] using hm x.1
-    · have hint_t : ∀ t ∈ (Finset.univ : Finset J), Integrable (fun ω ↦ w i t * X t.1 ω) P :=
-        fun t _ ↦ (hX.hasGaussianLaw_eval t.1).integrable.const_mul (w i t)
+    · simpa [Z, mJoint] using hm x.val
+    · have hint_t : ∀ t ∈ (Finset.univ : Finset J), Integrable (fun ω ↦ w i t * X t.val ω) P :=
+        fun t _ ↦ (hX.hasGaussianLaw_eval t.val).integrable.const_mul (w i t)
       simp only [Z, Sum.elim_inr, mJoint, g₀]
       rw [integral_finsetSum _ hint_t]
       refine Finset.sum_congr rfl fun t _ ↦ ?_
-      rw [integral_const_mul, hm t.1]
+      rw [integral_const_mul, hm t.val]
   · rw [← ContinuousLinearMap.toBilinForm_inj]
     refine LinearMap.BilinForm.ext_basis (EuclideanSpace.basisFun (I ⊕ κ) ℝ).toBasis fun u v ↦ ?_
     rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply,
@@ -581,14 +587,14 @@ private theorem hasLaw_joint_linearFunctional {T κ Ω : Type*} [Fintype κ] [De
       simp
     rw [hproj u, hproj v, hdot u v]
     rcases u with x | i <;> rcases v with y | j
-    · simpa [Z, M] using hcov x.1 y.1
-    · change cov[fun ω ↦ X x.1 ω, fun ω ↦ ∑ t : J, w j t * X t.1 ω; P] = c j x.1
+    · simpa [Z, M] using hcov x.val y.val
+    · change cov[fun ω ↦ X x.val ω, fun ω ↦ ∑ t : J, w j t * X t.val ω; P] = c j x.val
       rw [covariance_comm, covariance_linearFunctional_eval hX]
       simp [c, hcov]
-    · change cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω, fun ω ↦ X y.1 ω; P] = c i y.1
+    · change cov[fun ω ↦ ∑ t : J, w i t * X t.val ω, fun ω ↦ X y.val ω; P] = c i y.val
       rw [covariance_linearFunctional_eval hX]
       simp [c, hcov]
-    · change cov[fun ω ↦ ∑ t : J, w i t * X t.1 ω, fun ω ↦ ∑ s : J, w j s * X s.1 ω; P] = S i j
+    · change cov[fun ω ↦ ∑ t : J, w i t * X t.val ω, fun ω ↦ ∑ s : J, w j s * X s.val ω; P] = S i j
       rw [covariance_linearFunctional_linearFunctional hX]
       simp [S, hcov]
 
@@ -597,15 +603,15 @@ private theorem aemeasurable_linearFunctional {T κ Ω : Type*} [Finite κ]
     (hX : IsGaussianProcess X P) {m : T → ℝ} {k : T → T → ℝ}
     (hm : ∀ t, ∫ ω, X t ω ∂P = m t) (hcov : ∀ s t, cov[X s, X t; P] = k s t)
     (J : Finset T) (w : κ → J → ℝ) :
-    AEMeasurable (fun ω i ↦ ∑ t : J, w i t * X t.1 ω) P := by
+    AEMeasurable (fun ω i ↦ ∑ t : J, w i t * X t.val ω) P := by
   classical
   have : Fintype κ := Fintype.ofFinite κ
   have hZ := hasLaw_joint_linearFunctional hX hm hcov J w ∅
-  have hfun : (fun ω i ↦ ∑ t : J, w i t * X t.1 ω) =
+  have hfun : (fun ω i ↦ ∑ t : J, w i t * X t.val ω) =
       (fun x : EuclideanSpace ℝ ((∅ : Finset T) ⊕ κ) ↦
         (EuclideanSpace.sumEquivProd x).2.ofLp) ∘
         (fun ω ↦ toLp 2 (Sum.elim ((∅ : Finset T).restrict (X · ω))
-          (fun i ↦ ∑ t : J, w i t * X t.1 ω))) := by
+          (fun i ↦ ∑ t : J, w i t * X t.val ω))) := by
     ext ω i; simp [EuclideanSpace.sumEquivProd]
   rw [hfun]
   exact (by fun_prop : Measurable _).comp_aemeasurable hZ.aemeasurable
@@ -615,18 +621,18 @@ private theorem map_prod_restrict_linearFunctional_eq_compProd {T κ Ω : Type*}
     (hX : IsGaussianProcess X P) {m : T → ℝ} {k : T → T → ℝ}
     (hm : ∀ t, ∫ ω, X t ω ∂P = m t) (hcov : ∀ s t, cov[X s, X t; P] = k s t)
     (J : Finset T) (w : κ → J → ℝ) (I : Finset T) :
-    P.map (fun ω ↦ (fun i ↦ ∑ t : J, w i t * X t.1 ω, I.restrict (X · ω))) =
-      (P.map fun ω i ↦ ∑ t : J, w i t * X t.1 ω) ⊗ₘ
+    P.map (fun ω ↦ (fun i ↦ ∑ t : J, w i t * X t.val ω, I.restrict (X · ω))) =
+      (P.map fun ω i ↦ ∑ t : J, w i t * X t.val ω) ⊗ₘ
         (condProcessKernel m k
-          (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-          (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)
+          (fun i x ↦ ∑ t : J, w i t * k t.val x)
+          (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)
           (isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w)
-          (fun i ↦ ∑ t : J, w i t * m t.1)).map I.restrict := by
+          (fun i ↦ ∑ t : J, w i t * m t.val)).map I.restrict := by
   classical
-  let g : Ω → κ → ℝ := fun ω i ↦ ∑ t : J, w i t * X t.1 ω
-  let g₀ : κ → ℝ := fun i ↦ ∑ t : J, w i t * m t.1
-  let c : κ → T → ℝ := fun i x ↦ ∑ t : J, w i t * k t.1 x
-  let S : Matrix κ κ ℝ := Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1
+  let g : Ω → κ → ℝ := fun ω i ↦ ∑ t : J, w i t * X t.val ω
+  let g₀ : κ → ℝ := fun i ↦ ∑ t : J, w i t * m t.val
+  let c : κ → T → ℝ := fun i x ↦ ∑ t : J, w i t * k t.val x
+  let S : Matrix κ κ ℝ := Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val
   have haug := isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w
   have hZ := hasLaw_joint_linearFunctional hX hm hcov J w I
   let mJoint : EuclideanSpace ℝ (I ⊕ κ) := toLp 2 (Sum.elim (I.restrict m) g₀)
@@ -709,20 +715,20 @@ theorem condDistrib_restrict_linearFunctional {T κ Ω : Type*} [Fintype κ] [De
     (hX : IsGaussianProcess X P) {m : T → ℝ} {k : T → T → ℝ}
     (hm : ∀ t, ∫ ω, X t ω ∂P = m t) (hcov : ∀ s t, cov[X s, X t; P] = k s t)
     (J : Finset T) (w : κ → J → ℝ) (I : Finset T) :
-    condDistrib (fun ω ↦ I.restrict (X · ω)) (fun ω i ↦ ∑ t : J, w i t * X t.1 ω) P =ᵐ[
-      P.map fun ω i ↦ ∑ t : J, w i t * X t.1 ω]
+    condDistrib (fun ω ↦ I.restrict (X · ω)) (fun ω i ↦ ∑ t : J, w i t * X t.val ω) P =ᵐ[
+      P.map fun ω i ↦ ∑ t : J, w i t * X t.val ω]
       fun y ↦ (condProcessLaw m k
-        (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-        (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)
+        (fun i x ↦ ∑ t : J, w i t * k t.val x)
+        (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)
         (isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w)
-        (fun i ↦ ∑ t : J, w i t * m t.1) y).map I.restrict := by
+        (fun i ↦ ∑ t : J, w i t * m t.val) y).map I.restrict := by
   classical
   let κLaw : Kernel (κ → ℝ) (I → ℝ) :=
     (condProcessKernel m k
-      (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-      (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)
+      (fun i x ↦ ∑ t : J, w i t * k t.val x)
+      (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)
       (isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w)
-      (fun i ↦ ∑ t : J, w i t * m t.1)).map I.restrict
+      (fun i ↦ ∑ t : J, w i t * m t.val)).map I.restrict
   have : IsMarkovKernel κLaw := Kernel.IsMarkovKernel.map _ (Finset.measurable_restrict I)
   have hcd := condDistrib_ae_eq_of_measure_eq_compProd
     (aemeasurable_linearFunctional hX hm hcov J w) (hX.hasGaussianLaw I).aemeasurable (κ := κLaw)
@@ -738,27 +744,27 @@ theorem condDistrib_toLp_restrict_linearFunctional {T κ Ω : Type*} [Fintype κ
     (hm : ∀ t, ∫ ω, X t ω ∂P = m t) (hcov : ∀ s t, cov[X s, X t; P] = k s t)
     (J : Finset T) (w : κ → J → ℝ) (I : Finset T) :
     condDistrib (fun ω ↦ toLp 2 (I.restrict (X · ω)))
-        (fun ω ↦ toLp 2 fun i ↦ ∑ t : J, w i t * X t.1 ω) P =ᵐ[
-      P.map fun ω ↦ toLp 2 fun i ↦ ∑ t : J, w i t * X t.1 ω]
+        (fun ω ↦ toLp 2 fun i ↦ ∑ t : J, w i t * X t.val ω) P =ᵐ[
+      P.map fun ω ↦ toLp 2 fun i ↦ ∑ t : J, w i t * X t.val ω]
       fun y ↦ (condProcessLaw m k
-        (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-        (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)
+        (fun i x ↦ ∑ t : J, w i t * k t.val x)
+        (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)
         (isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w)
-        (fun i ↦ ∑ t : J, w i t * m t.1) y.ofLp).map (fun ω ↦ toLp 2 (I.restrict ω)) := by
+        (fun i ↦ ∑ t : J, w i t * m t.val) y.ofLp).map (fun ω ↦ toLp 2 (I.restrict ω)) := by
   classical
   have hcd := TauCeti.Probability.condDistrib_multivariateGaussian
-    (fun ω ↦ toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.1 ω)))
-    (toLp 2 (Sum.elim (I.restrict m) (fun i ↦ ∑ t : J, w i t * m t.1)))
+    (fun ω ↦ toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.val ω)))
+    (toLp 2 (Sum.elim (I.restrict m) (fun i ↦ ∑ t : J, w i t * m t.val)))
     (hasLaw_joint_linearFunctional hX hm hcov J w I)
     (posSemidef_augmentedBlockKernel
       (isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w) I)
   have hfst : (fun ω ↦ (EuclideanSpace.sumEquivProd
-      (toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.1 ω)))).1) =
+      (toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.val ω)))).1) =
       fun ω ↦ toLp 2 (I.restrict (X · ω)) := by
     ext ω x; simp [EuclideanSpace.sumEquivProd]
   have hsnd : (fun ω ↦ (EuclideanSpace.sumEquivProd
-      (toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.1 ω)))).2) =
-      fun ω ↦ toLp 2 fun i ↦ ∑ t : J, w i t * X t.1 ω := by
+      (toLp 2 (Sum.elim (I.restrict (X · ω)) (fun i ↦ ∑ t : J, w i t * X t.val ω)))).2) =
+      fun ω ↦ toLp 2 fun i ↦ ∑ t : J, w i t * X t.val ω := by
     ext ω i; simp [EuclideanSpace.sumEquivProd]
   rw [hfst, hsnd] at hcd
   filter_upwards [hcd] with y hy
@@ -773,24 +779,24 @@ theorem map_linearFunctional_prod_eq_compProd_condProcessKernel {T κ Ω : Type*
     (hX_meas : ∀ t, Measurable (X t)) (hX : IsGaussianProcess X P) {m : T → ℝ} {k : T → T → ℝ}
     (hm : ∀ t, ∫ ω, X t ω ∂P = m t) (hcov : ∀ s t, cov[X s, X t; P] = k s t)
     (J : Finset T) (w : κ → J → ℝ) :
-    P.map (fun ω ↦ (fun i ↦ ∑ t : J, w i t * X t.1 ω, fun t ↦ X t ω)) =
-      (P.map fun ω i ↦ ∑ t : J, w i t * X t.1 ω) ⊗ₘ
+    P.map (fun ω ↦ (fun i ↦ ∑ t : J, w i t * X t.val ω, fun t ↦ X t ω)) =
+      (P.map fun ω i ↦ ∑ t : J, w i t * X t.val ω) ⊗ₘ
         condProcessKernel m k
-          (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-          (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)
+          (fun i x ↦ ∑ t : J, w i t * k t.val x)
+          (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)
           (isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w)
-          (fun i ↦ ∑ t : J, w i t * m t.1) := by
+          (fun i ↦ ∑ t : J, w i t * m t.val) := by
   classical
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  let g : Ω → κ → ℝ := fun ω i ↦ ∑ t : J, w i t * X t.1 ω
+  let g : Ω → κ → ℝ := fun ω i ↦ ∑ t : J, w i t * X t.val ω
   let Kcond := condProcessKernel m k
-    (fun i x ↦ ∑ t : J, w i t * k t.1 x)
-    (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.1 s.1)
+    (fun i x ↦ ∑ t : J, w i t * k t.val x)
+    (Matrix.of fun i j ↦ ∑ t : J, ∑ s : J, w i t * w j s * k t.val s.val)
     (isCovarianceKernel_augmentedBlockKernel_of_weights hX hcov J w)
-    (fun i ↦ ∑ t : J, w i t * m t.1)
+    (fun i ↦ ∑ t : J, w i t * m t.val)
   have hg_meas : Measurable g :=
     measurable_pi_iff.mpr fun i ↦ Finset.measurable_sum Finset.univ fun t _ ↦
-      (hX_meas t.1).const_mul (w i t)
+      (hX_meas t.val).const_mul (w i t)
   have hX_pi_meas : Measurable (fun ω t ↦ X t ω) := measurable_pi_iff.mpr hX_meas
   have : IsProbabilityMeasure (P.map fun ω ↦ (g ω, fun t ↦ X t ω)) :=
     (Measure.isProbabilityMeasure_map_iff (hg_meas.prodMk hX_pi_meas).aemeasurable).mpr
@@ -893,13 +899,13 @@ theorem isCovarianceKernel_brownianBridge_Icc :
     IsCovarianceKernel (fun x x' : Set.Icc (0 : ℝ) 1 ↦
       min (x : ℝ) (x' : ℝ) - (x : ℝ) * (x' : ℝ)) := by
   have hcomp := isCovarianceKernel_brownianBridge.comp
-    (fun x : Set.Icc (0 : ℝ) 1 ↦ (⟨x.1, x.2.1⟩ : ℝ≥0))
+    (fun x : Set.Icc (0 : ℝ) 1 ↦ (⟨x.val, x.property.1⟩ : ℝ≥0))
   have heq : (fun x x' : Set.Icc (0 : ℝ) 1 ↦
-      min ((⟨x.1, x.2.1⟩ : ℝ≥0) : ℝ) ((⟨x'.1, x'.2.1⟩ : ℝ≥0) : ℝ) -
-        min ((⟨x.1, x.2.1⟩ : ℝ≥0) : ℝ) 1 * min ((⟨x'.1, x'.2.1⟩ : ℝ≥0) : ℝ) 1) =
+      min ((⟨x.val, x.property.1⟩ : ℝ≥0) : ℝ) ((⟨x'.val, x'.property.1⟩ : ℝ≥0) : ℝ) -
+        min ((⟨x.val, x.property.1⟩ : ℝ≥0) : ℝ) 1 * min ((⟨x'.val, x'.property.1⟩ : ℝ≥0) : ℝ) 1) =
       fun x x' : Set.Icc (0 : ℝ) 1 ↦ min (x : ℝ) (x' : ℝ) - (x : ℝ) * (x' : ℝ) := by
     ext x x'
-    simp [min_eq_left x.2.2, min_eq_left x'.2.2]
+    simp [min_eq_left x.property.2, min_eq_left x'.property.2]
   exact heq ▸ hcomp
 
 end BrownianBridge

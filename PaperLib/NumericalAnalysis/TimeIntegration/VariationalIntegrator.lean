@@ -2,7 +2,7 @@ module
 
 public import PaperLib.NumericalAnalysis.TimeIntegration.SeparableSplitting
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -44,7 +44,7 @@ transition criteria:
   `isStageDiscreteEulerLagrange_iff_exists_momentum`,
   `stageStationarity_iff_exists_momentum`, `scalarStageStationarity_iff_exists_momentum`.
 - Planar implicit symplectic pairs: `stdSymplecticForm_eq_pairingSymplecticForm`,
-  `prodToFinTwo`, `finTwoToProd`, `matrixToProdCLM`, `stdSymplecticForm_matrixToProdCLM`,
+  `matrixToProdCLM`, `finTwoArrow_symm_matrixToProdCLM`, `stdSymplecticForm_matrixToProdCLM`,
   `stdSymplecticForm_matrixToProdCLM_iff`, `isSymplecticLinear_matrixToProdCLM_iff`,
   `det_inv_mul_eq_one`, `implicitSymplecticPair_linear`, `comp_matrixToProdCLM_iff_mulVec`,
   `implicitSymplecticTransition`, `implicitSymplecticTransition_of_mulVec`.
@@ -52,6 +52,12 @@ transition criteria:
   `not_isStationary_freeParticle_spike`, `isStageStationary_midpointQuadratic_affine`,
   `not_isStageInternalStationary_midpointQuadratic_offset`,
   `implicitSymplecticPair_crankNicolson`, `not_isSymplecticLinear_diagTwoOne`.
+
+## References
+
+* Harsh Sharma, Jeff Borggaard, Mayuresh Patil, Craig Woolsey, *Performance Assessment of
+  Energy-preserving, Adaptive Time-step Variational Integrators*, arXiv:2108.05420 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -67,28 +73,28 @@ private lemma sum_by_parts_fin {N : ℕ} (a b : Fin (N + 1) → ℝ) :
   ring
 
 private lemma exists_seq_of_match {α : Type*} [Zero α] {N : ℕ} (mMinus mPlus : Fin N → α) :
-    (∀ (j : Fin N) (hj : j.1 + 1 < N), mPlus j = mMinus ⟨j.1 + 1, hj⟩) ↔
+    (∀ (j : Fin N) (hj : j.val + 1 < N), mPlus j = mMinus ⟨j.val + 1, hj⟩) ↔
       ∃ p : Fin (N + 1) → α,
         ∀ j : Fin N, p j.castSucc = mMinus j ∧ p j.succ = mPlus j := by
   constructor
   · intro hmatch
-    refine ⟨fun i ↦ if hi : i.1 < N then mMinus ⟨i.1, hi⟩
+    refine ⟨fun i ↦ if hi : i.val < N then mMinus ⟨i.val, hi⟩
       else if hN : 0 < N then mPlus ⟨N - 1, by omega⟩ else 0,
-      fun j ↦ ⟨by simp only [Fin.val_castSucc, j.2, ↓reduceDIte], ?_⟩⟩
-    by_cases hj : j.1 + 1 < N
+      fun j ↦ ⟨by simp only [Fin.val_castSucc, j.isLt, ↓reduceDIte], ?_⟩⟩
+    by_cases hj : j.val + 1 < N
     · simp only [Fin.val_succ, hj, ↓reduceDIte]; exact (hmatch j hj).symm
     · have hN : 0 < N := by omega
-      have hjN : j.1 = N - 1 := by omega
+      have hjN : j.val = N - 1 := by omega
       simp only [Fin.val_succ, hj, ↓reduceDIte, hN]; congr 1; exact Fin.ext hjN.symm
   · rintro ⟨p, hp⟩ j hj
-    let j' : Fin N := ⟨j.1 + 1, hj⟩
+    let j' : Fin N := ⟨j.val + 1, hj⟩
     exact (hp j).2.symm.trans ((Fin.ext rfl : j'.castSucc = j.succ) ▸ (hp j').1)
 
 private lemma sum_fin_single_succ {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : ℕ}
-    (F : Fin M → StrongDual ℝ E) {j : Fin (M + 1)} (hj : j.1 + 1 < M + 1) (v : E) :
+    (F : Fin M → StrongDual ℝ E) {j : Fin (M + 1)} (hj : j.val + 1 < M + 1) (v : E) :
     (∑ k : Fin M, F k ((Pi.single j.succ v : Fin (M + 2) → E) k.castSucc.succ)) =
-      F ⟨j.1, by omega⟩ v := by
-  let k₀ : Fin M := ⟨j.1, by omega⟩
+      F ⟨j.val, by omega⟩ v := by
+  let k₀ : Fin M := ⟨j.val, by omega⟩
   rw [Finset.sum_eq_single k₀]
   · rw [(Fin.ext rfl : k₀.castSucc.succ = j.succ), Pi.single_eq_same]
   · intro k _ hk
@@ -210,7 +216,7 @@ theorem IsFixedEndpointVariation.smul {R : Type*} [Zero E] [SMulZeroClass R E] {
 
 /-- A single-node bump `Pi.single i v` at an interior node `0 < i.1 < N` fixes both endpoints. -/
 theorem isFixedEndpointVariation_single [Zero E] {N : ℕ} {i : Fin (N + 1)}
-    (hi0 : 0 < i.1) (hiN : i.1 < N) (v : E) :
+    (hi0 : 0 < i.val) (hiN : i.val < N) (v : E) :
     IsFixedEndpointVariation (Pi.single i v : Fin (N + 1) → E) :=
   ⟨Pi.single_eq_of_ne (M := fun _ : Fin (N + 1) ↦ E)
       (fun h ↦ hi0.ne' (congrArg Fin.val h).symm) v,
@@ -226,9 +232,9 @@ private lemma isStationary_stage_core {E : Type*} [NormedAddCommGroup E] [Normed
       HasDerivAt (fun ε : ℝ ↦ ∑ j : Fin N, Ls (q j.castSucc + ε • δq j.castSucc)
         (qmid j + ε • δqmid j) (q j.succ + ε • δq j.succ)) 0 0) ↔
       (∀ j : Fin N, fderiv ℝ (fun m ↦ Ls (q j.castSucc) m (q j.succ)) (qmid j) = 0) ∧
-      (∀ (j : Fin N) (hj : j.1 + 1 < N),
+      (∀ (j : Fin N) (hj : j.val + 1 < N),
         fderiv ℝ (fun z ↦ Ls (q j.castSucc) (qmid j) z) (q j.succ) +
-          fderiv ℝ (fun x ↦ Ls x (qmid ⟨j.1 + 1, hj⟩) (q ⟨j.1 + 2, by omega⟩))
+          fderiv ℝ (fun x ↦ Ls x (qmid ⟨j.val + 1, hj⟩) (q ⟨j.val + 2, by omega⟩))
             (q j.succ) = 0) := by
   cases N with
   | zero =>
@@ -265,10 +271,10 @@ private lemma isStationary_stage_core {E : Type*} [NormedAddCommGroup E] [Normed
               (q k.castSucc.succ) +
             fderiv ℝ (fun x ↦ Ls x (qmid k.succ) (q k.succ.succ)) (q k.castSucc.succ))
           hj v] at heq
-        simpa [(Fin.ext rfl : (⟨j.1, by omega⟩ : Fin M).castSucc = j),
-          (Fin.ext rfl : (⟨j.1, by omega⟩ : Fin M).succ = (⟨j.1 + 1, hj⟩ : Fin (M + 1))),
+        simpa [(Fin.ext rfl : (⟨j.val, by omega⟩ : Fin M).castSucc = j),
+          (Fin.ext rfl : (⟨j.val, by omega⟩ : Fin M).succ = (⟨j.val + 1, hj⟩ : Fin (M + 1))),
           (Fin.ext rfl :
-            (⟨j.1, by omega⟩ : Fin M).succ.succ = (⟨j.1 + 2, by omega⟩ : Fin (M + 2)))]
+            (⟨j.val, by omega⟩ : Fin M).succ.succ = (⟨j.val + 2, by omega⟩ : Fin (M + 2)))]
           using heq
     · rintro ⟨hint, hel⟩ δq δqmid hfix
       convert hfixVar δq δqmid hfix using 1; symm; rw [add_eq_zero_iff_eq_neg]
@@ -276,10 +282,10 @@ private lemma isStationary_stage_core {E : Type*} [NormedAddCommGroup E] [Normed
           fderiv ℝ (fun m ↦ Ls (q j.castSucc) m (q j.succ)) (qmid j) (δqmid j)) = 0 :=
         Finset.sum_eq_zero fun j _ ↦ by rw [hint j, zero_apply]
       rw [hm0, neg_zero]; refine Finset.sum_eq_zero fun k _ ↦ ?_
-      have hk : k.castSucc.1 < M := k.isLt
+      have hk : k.castSucc.val < M := k.isLt
       have hkel := hel k.castSucc (by omega)
-      rw [(Fin.ext rfl : (⟨k.castSucc.1 + 1, by omega⟩ : Fin (M + 1)) = k.succ),
-        (Fin.ext rfl : (⟨k.castSucc.1 + 2, by omega⟩ : Fin (M + 2)) = k.succ.succ)] at hkel
+      rw [(Fin.ext rfl : (⟨k.castSucc.val + 1, by omega⟩ : Fin (M + 1)) = k.succ),
+        (Fin.ext rfl : (⟨k.castSucc.val + 2, by omega⟩ : Fin (M + 2)) = k.succ.succ)] at hkel
       rw [hkel, zero_apply]
 
 section TwoPointEulerLagrange
@@ -287,14 +293,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Discrete Euler–Lagrange equations for a two-point discrete Lagrangian `Ld : E → E → ℝ`:
 at every interior node `q_{j+1}`, `D₂ Ld(q_j, q_{j+1}) + D₁ Ld(q_{j+1}, q_{j+2}) = 0`. -/
 def IsDiscreteEulerLagrange (Ld : E → E → ℝ) {N : ℕ} (q : Fin (N + 1) → E) : Prop :=
-  ∀ (j : Fin N) (hj : j.1 + 1 < N),
+  ∀ (j : Fin N) (hj : j.val + 1 < N),
     fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-      fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) = 0
+      fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) = 0
 
 @[simp, grind =] lemma isDiscreteEulerLagrange_iff {Ld : E → E → ℝ} {N : ℕ}
-    {q : Fin (N + 1) → E} : IsDiscreteEulerLagrange Ld q ↔ ∀ (j : Fin N) (hj : j.1 + 1 < N),
+    {q : Fin (N + 1) → E} : IsDiscreteEulerLagrange Ld q ↔ ∀ (j : Fin N) (hj : j.val + 1 < N),
       fderiv ℝ (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-        fderiv ℝ (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) = 0 := Iff.rfl
+        fderiv ℝ (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) = 0 := Iff.rfl
 
 /-- Left discrete Legendre transform $p^-(q_0, q_1) = -D_1 L_d(q_0, q_1) \in E^*$. -/
 noncomputable def discreteMomentumMinus (Ld : E → E → ℝ) (q₀ q₁ : E) : StrongDual ℝ E :=
@@ -370,9 +376,9 @@ theorem isStationary_discreteActionSum_iff_isDiscreteEulerLagrange {Ld : E → E
 /-- Discrete Euler–Lagrange equations hold iff right and left discrete momenta match at every
 interior node. -/
 theorem isDiscreteEulerLagrange_iff_momentum_match (Ld : E → E → ℝ) {N : ℕ}
-    (q : Fin (N + 1) → E) : IsDiscreteEulerLagrange Ld q ↔ ∀ (j : Fin N) (hj : j.1 + 1 < N),
+    (q : Fin (N + 1) → E) : IsDiscreteEulerLagrange Ld q ↔ ∀ (j : Fin N) (hj : j.val + 1 < N),
       discreteMomentumPlus Ld (q j.castSucc) (q j.succ) =
-        discreteMomentumMinus Ld (q j.succ) (q ⟨j.1 + 2, by omega⟩) := by
+        discreteMomentumMinus Ld (q j.succ) (q ⟨j.val + 2, by omega⟩) := by
   simp only [isDiscreteEulerLagrange_iff, discreteMomentumPlus_def, discreteMomentumMinus_def,
     eq_neg_iff_add_eq_zero]
 
@@ -391,15 +397,15 @@ end TwoPointEulerLagrange
 section ScalarTwoPoint
 /-- Scalar discrete Euler–Lagrange equations using `deriv` on `ℝ`. -/
 def IsScalarDiscreteEulerLagrange (Ld : ℝ → ℝ → ℝ) {N : ℕ} (q : Fin (N + 1) → ℝ) : Prop :=
-  ∀ (j : Fin N) (hj : j.1 + 1 < N),
+  ∀ (j : Fin N) (hj : j.val + 1 < N),
     deriv (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-      deriv (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) = 0
+      deriv (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) = 0
 
 @[simp, grind =] lemma isScalarDiscreteEulerLagrange_iff {Ld : ℝ → ℝ → ℝ} {N : ℕ}
     {q : Fin (N + 1) → ℝ} :
-    IsScalarDiscreteEulerLagrange Ld q ↔ ∀ (j : Fin N) (hj : j.1 + 1 < N),
+    IsScalarDiscreteEulerLagrange Ld q ↔ ∀ (j : Fin N) (hj : j.val + 1 < N),
       deriv (fun y ↦ Ld (q j.castSucc) y) (q j.succ) +
-        deriv (fun x ↦ Ld x (q ⟨j.1 + 2, by omega⟩)) (q j.succ) = 0 := Iff.rfl
+        deriv (fun x ↦ Ld x (q ⟨j.val + 2, by omega⟩)) (q j.succ) = 0 := Iff.rfl
 
 /-- Scalar left discrete Legendre transform $p^-(q_0, q_1) = -\partial_1 L_d(q_0, q_1)$. -/
 noncomputable def scalarDiscreteMomentumMinus (Ld : ℝ → ℝ → ℝ) (q₀ q₁ : ℝ) : ℝ :=
@@ -489,16 +495,16 @@ def IsStageInternalStationary (Ls : E → E → E → ℝ) {N : ℕ} (q : Fin (N
 /-- Interior-vertex discrete Euler–Lagrange equations for a three-point stage Lagrangian `Ls`:
 `D₃ Ls(q_j, qmid_j, q_{j+1}) + D₁ Ls(q_{j+1}, qmid_{j+1}, q_{j+2}) = 0`. -/
 def IsStageDiscreteEulerLagrange (Ls : E → E → E → ℝ) {N : ℕ} (q : Fin (N + 1) → E)
-    (qmid : Fin N → E) : Prop := ∀ (j : Fin N) (hj : j.1 + 1 < N),
+    (qmid : Fin N → E) : Prop := ∀ (j : Fin N) (hj : j.val + 1 < N),
       fderiv ℝ (fun z ↦ Ls (q j.castSucc) (qmid j) z) (q j.succ) +
-        fderiv ℝ (fun x ↦ Ls x (qmid ⟨j.1 + 1, hj⟩) (q ⟨j.1 + 2, by omega⟩))
+        fderiv ℝ (fun x ↦ Ls x (qmid ⟨j.val + 1, hj⟩) (q ⟨j.val + 2, by omega⟩))
           (q j.succ) = 0
 
 @[simp, grind =] lemma isStageDiscreteEulerLagrange_iff {Ls : E → E → E → ℝ} {N : ℕ}
     {q : Fin (N + 1) → E} {qmid : Fin N → E} :
-    IsStageDiscreteEulerLagrange Ls q qmid ↔ ∀ (j : Fin N) (hj : j.1 + 1 < N),
+    IsStageDiscreteEulerLagrange Ls q qmid ↔ ∀ (j : Fin N) (hj : j.val + 1 < N),
       fderiv ℝ (fun z ↦ Ls (q j.castSucc) (qmid j) z) (q j.succ) +
-        fderiv ℝ (fun x ↦ Ls x (qmid ⟨j.1 + 1, hj⟩) (q ⟨j.1 + 2, by omega⟩))
+        fderiv ℝ (fun x ↦ Ls x (qmid ⟨j.val + 1, hj⟩) (q ⟨j.val + 2, by omega⟩))
           (q j.succ) = 0 :=
   Iff.rfl
 
@@ -612,15 +618,15 @@ def IsScalarStageInternalStationary (Ls : ℝ → ℝ → ℝ → ℝ) {N : ℕ}
 Lagrangian. -/
 def IsScalarStageDiscreteEulerLagrange (Ls : ℝ → ℝ → ℝ → ℝ) {N : ℕ}
     (q : Fin (N + 1) → ℝ) (qmid : Fin N → ℝ) : Prop :=
-  ∀ (j : Fin N) (hj : j.1 + 1 < N),
+  ∀ (j : Fin N) (hj : j.val + 1 < N),
     deriv (fun z ↦ Ls (q j.castSucc) (qmid j) z) (q j.succ) +
-      deriv (fun x ↦ Ls x (qmid ⟨j.1 + 1, hj⟩) (q ⟨j.1 + 2, by omega⟩)) (q j.succ) = 0
+      deriv (fun x ↦ Ls x (qmid ⟨j.val + 1, hj⟩) (q ⟨j.val + 2, by omega⟩)) (q j.succ) = 0
 
 @[simp, grind =] lemma isScalarStageDiscreteEulerLagrange_iff {Ls : ℝ → ℝ → ℝ → ℝ} {N : ℕ}
     {q : Fin (N + 1) → ℝ} {qmid : Fin N → ℝ} :
-    IsScalarStageDiscreteEulerLagrange Ls q qmid ↔ ∀ (j : Fin N) (hj : j.1 + 1 < N),
+    IsScalarStageDiscreteEulerLagrange Ls q qmid ↔ ∀ (j : Fin N) (hj : j.val + 1 < N),
       deriv (fun z ↦ Ls (q j.castSucc) (qmid j) z) (q j.succ) +
-        deriv (fun x ↦ Ls x (qmid ⟨j.1 + 1, hj⟩) (q ⟨j.1 + 2, by omega⟩))
+        deriv (fun x ↦ Ls x (qmid ⟨j.val + 1, hj⟩) (q ⟨j.val + 2, by omega⟩))
           (q j.succ) = 0 :=
   Iff.rfl
 
@@ -700,35 +706,6 @@ theorem stdSymplecticForm_eq_pairingSymplecticForm {E : Type*}
   simp [TauCeti.stdSymplecticForm_apply, SeparableSplitting.pairingSymplecticForm_apply,
     real_inner_comm]
 
-/-- Canonical linear identification `ℝ × ℝ →ₗ[ℝ] (Fin 2 → ℝ)`. -/
-def prodToFinTwo : (ℝ × ℝ) →ₗ[ℝ] (Fin 2 → ℝ) where
-  toFun z i := Fin.cases z.1 (fun _ ↦ z.2) i
-  map_add' _ _ := by ext i; fin_cases i <;> rfl
-  map_smul' _ _ := by ext i; fin_cases i <;> rfl
-
-lemma prodToFinTwo_def (z : ℝ × ℝ) (i : Fin 2) :
-    prodToFinTwo z i = Fin.cases z.1 (fun _ ↦ z.2) i := rfl
-
-@[simp, grind =] lemma prodToFinTwo_apply_zero (z : ℝ × ℝ) : prodToFinTwo z 0 = z.1 := rfl
-
-@[simp, grind =] lemma prodToFinTwo_apply_one (z : ℝ × ℝ) : prodToFinTwo z 1 = z.2 := rfl
-
-/-- Canonical linear identification `(Fin 2 → ℝ) →ₗ[ℝ] ℝ × ℝ`. -/
-def finTwoToProd : (Fin 2 → ℝ) →ₗ[ℝ] (ℝ × ℝ) where
-  toFun v := (v 0, v 1)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-lemma finTwoToProd_def (v : Fin 2 → ℝ) : finTwoToProd v = (v 0, v 1) := rfl
-
-@[simp, grind =] lemma finTwoToProd_apply (v : Fin 2 → ℝ) : finTwoToProd v = (v 0, v 1) := rfl
-
-lemma finTwoToProd_prodToFinTwo (z : ℝ × ℝ) :
-    finTwoToProd (prodToFinTwo z) = z := rfl
-
-lemma prodToFinTwo_finTwoToProd (v : Fin 2 → ℝ) :
-    prodToFinTwo (finTwoToProd v) = v := by ext i; fin_cases i <;> rfl
-
 /-- Continuous linear action of a `2 × 2` real matrix `M` on `ℝ × ℝ`. -/
 def matrixToProdCLM (M : Matrix (Fin 2) (Fin 2) ℝ) : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
   (M 0 0 • ContinuousLinearMap.fst ℝ ℝ ℝ +
@@ -761,16 +738,18 @@ lemma matrixToProdCLM_def (M : Matrix (Fin 2) (Fin 2) ℝ) :
     simp only [matrixToProdCLM_apply_fst, matrixToProdCLM_apply_snd,
       ContinuousLinearMap.comp_apply, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
-/-- Compatibility of `matrixToProdCLM` with `Matrix.mulVec` via `prodToFinTwo`. -/
-theorem prodToFinTwo_matrixToProdCLM (M : Matrix (Fin 2) (Fin 2) ℝ) (z : ℝ × ℝ) :
-    prodToFinTwo (matrixToProdCLM M z) = M.mulVec (prodToFinTwo z) := by
+/-- Compatibility of `matrixToProdCLM` with `Matrix.mulVec` via
+`(LinearEquiv.finTwoArrow ℝ ℝ).symm`. -/
+theorem finTwoArrow_symm_matrixToProdCLM (M : Matrix (Fin 2) (Fin 2) ℝ) (z : ℝ × ℝ) :
+    (LinearEquiv.finTwoArrow ℝ ℝ).symm (matrixToProdCLM M z) =
+      M.mulVec ((LinearEquiv.finTwoArrow ℝ ℝ).symm z) := by
   ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
 /-- Pullback of `TauCeti.stdSymplecticForm` along `matrixToProdCLM M` scales by `M.det`. -/
 theorem stdSymplecticForm_matrixToProdCLM (M : Matrix (Fin 2) (Fin 2) ℝ) (u v : ℝ × ℝ) :
     TauCeti.stdSymplecticForm (matrixToProdCLM M u) (matrixToProdCLM M v) =
       M.det * TauCeti.stdSymplecticForm u v := by
-  simp only [TauCeti.stdSymplecticForm_apply, RCLike.inner_apply, conj_trivial,
+  simp only [TauCeti.stdSymplecticForm_real_apply,
     matrixToProdCLM_apply_fst, matrixToProdCLM_apply_snd, Matrix.det_fin_two]; ring
 
 /-- A `2 × 2` real matrix preserves `TauCeti.stdSymplecticForm` on `ℝ × ℝ` iff `M.det = 1`. -/
@@ -780,7 +759,7 @@ theorem stdSymplecticForm_matrixToProdCLM_iff (M : Matrix (Fin 2) (Fin 2) ℝ) :
         TauCeti.stdSymplecticForm u v) ↔ M.det = 1 := by
   constructor
   · intro h; have h01 := h (1, 0) (0, 1); rw [stdSymplecticForm_matrixToProdCLM] at h01
-    simpa [TauCeti.stdSymplecticForm_apply] using h01
+    simpa [TauCeti.stdSymplecticForm_real_apply] using h01
   · intro hdet u v; rw [stdSymplecticForm_matrixToProdCLM, hdet, one_mul]
 
 /-- A `2 × 2` real matrix satisfies `SeparableSplitting.IsSymplecticLinear` iff `M.det = 1`. -/
@@ -813,19 +792,22 @@ theorem implicitSymplecticPair_linear {A B : Matrix (Fin 2) (Fin 2) ℝ}
     (isSymplecticLinear_matrixToProdCLM_iff _).mpr h1⟩
 
 /-- Equivalence between `(matrixToProdCLM A).comp DΦ = matrixToProdCLM B` and the `Matrix.mulVec`
-relation `∀ δ, A.mulVec (prodToFinTwo (DΦ δ)) = B.mulVec (prodToFinTwo δ)`. -/
+relation `∀ δ, A.mulVec ((LinearEquiv.finTwoArrow ℝ ℝ).symm (DΦ δ)) =
+B.mulVec ((LinearEquiv.finTwoArrow ℝ ℝ).symm δ)`. -/
 theorem comp_matrixToProdCLM_iff_mulVec (A B : Matrix (Fin 2) (Fin 2) ℝ)
     (DΦ : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ)) :
     (matrixToProdCLM A).comp DΦ = matrixToProdCLM B ↔
-      ∀ δ : ℝ × ℝ, A.mulVec (prodToFinTwo (DΦ δ)) = B.mulVec (prodToFinTwo δ) := by
+      ∀ δ : ℝ × ℝ, A.mulVec ((LinearEquiv.finTwoArrow ℝ ℝ).symm (DΦ δ)) =
+        B.mulVec ((LinearEquiv.finTwoArrow ℝ ℝ).symm δ) := by
   constructor
-  · intro h δ; rw [← prodToFinTwo_matrixToProdCLM, ← prodToFinTwo_matrixToProdCLM]
-    exact congrArg prodToFinTwo (DFunLike.congr_fun h δ)
-  · intro h; refine ContinuousLinearMap.ext fun δ ↦ Prod.ext ?_ ?_
-    · have h0 := congrFun (h δ) 0
-      rw [← prodToFinTwo_matrixToProdCLM, ← prodToFinTwo_matrixToProdCLM] at h0; simpa using h0
-    · have h1 := congrFun (h δ) 1
-      rw [← prodToFinTwo_matrixToProdCLM, ← prodToFinTwo_matrixToProdCLM] at h1; simpa using h1
+  · intro h δ
+    rw [← finTwoArrow_symm_matrixToProdCLM, ← finTwoArrow_symm_matrixToProdCLM]
+    exact congrArg (LinearEquiv.finTwoArrow ℝ ℝ).symm (DFunLike.congr_fun h δ)
+  · intro h; refine ContinuousLinearMap.ext fun δ ↦ ?_
+    apply (LinearEquiv.finTwoArrow ℝ ℝ).symm.injective
+    rw [ContinuousLinearMap.comp_apply, finTwoArrow_symm_matrixToProdCLM,
+      finTwoArrow_symm_matrixToProdCLM]
+    exact h δ
 
 /-- Implicit nonlinear planar symplectic transition theorem: if `HasFDerivAt Φ DΦ z` and
 `(matrixToProdCLM A).comp DΦ = matrixToProdCLM B` with `A.det = B.det ≠ 0`, then `DΦ` equals
@@ -848,7 +830,7 @@ theorem implicitSymplecticTransition {Φ : ℝ × ℝ → ℝ × ℝ} {DΦ : (�
     rwa [hDΦ]
   have hjac : (DΦ (1, 0)).1 * (DΦ (0, 1)).2 - (DΦ (1, 0)).2 * (DΦ (0, 1)).1 = 1 := by
     have h01 := hstd' (1, 0) (0, 1)
-    simp only [TauCeti.stdSymplecticForm_apply, RCLike.inner_apply, conj_trivial] at h01
+    simp only [TauCeti.stdSymplecticForm_real_apply] at h01
     linarith
   exact ⟨hDΦ, hstd', ⟨DΦ, hΦ, hDΦ ▸ hsym⟩, hjac⟩
 
@@ -856,7 +838,8 @@ theorem implicitSymplecticTransition {Φ : ℝ × ℝ → ℝ × ℝ} {DΦ : (�
 theorem implicitSymplecticTransition_of_mulVec {Φ : ℝ × ℝ → ℝ × ℝ}
     {DΦ : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ)} {z : ℝ × ℝ} {A B : Matrix (Fin 2) (Fin 2) ℝ}
     (hΦ : HasFDerivAt Φ DΦ z)
-    (hmul : ∀ δ : ℝ × ℝ, A.mulVec (prodToFinTwo (DΦ δ)) = B.mulVec (prodToFinTwo δ))
+    (hmul : ∀ δ : ℝ × ℝ, A.mulVec ((LinearEquiv.finTwoArrow ℝ ℝ).symm (DΦ δ)) =
+      B.mulVec ((LinearEquiv.finTwoArrow ℝ ℝ).symm δ))
     (hdet : A.det = B.det) (hA : A.det ≠ 0) : DΦ = matrixToProdCLM (A⁻¹ * B) ∧
       (∀ u v, TauCeti.stdSymplecticForm (DΦ u) (DΦ v) = TauCeti.stdSymplecticForm u v) ∧
       SeparableSplitting.IsSymplecticFDerivAt Φ z ∧
@@ -879,7 +862,7 @@ private lemma deriv_freeParticle_right (x y : ℝ) :
 Euler–Lagrange equations for the free-particle discrete Lagrangian `(y - x)^2 / 2`. -/
 theorem isScalarDiscreteEulerLagrange_freeParticle_affine {N : ℕ} (q₀ v : ℝ) :
     IsScalarDiscreteEulerLagrange (fun x y : ℝ ↦ (y - x) ^ 2 / 2)
-      (fun i : Fin (N + 1) ↦ q₀ + (i.1 : ℝ) * v) := by
+      (fun i : Fin (N + 1) ↦ q₀ + (i.val : ℝ) * v) := by
   intro j hj; rw [deriv_freeParticle_right, deriv_freeParticle_left]
   simp only [Fin.val_castSucc, Fin.val_succ, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]; ring
 
@@ -887,7 +870,7 @@ theorem isScalarDiscreteEulerLagrange_freeParticle_affine {N : ℕ} (q₀ v : �
 `IsScalarDiscreteEulerLagrange` and fails fixed-endpoint stationarity of `discreteActionSum`. -/
 theorem not_isStationary_freeParticle_spike :
     let Ld : ℝ → ℝ → ℝ := fun x y ↦ (y - x) ^ 2 / 2
-    let q : Fin 3 → ℝ := fun i ↦ if i.1 = 1 then 1 else 0
+    let q : Fin 3 → ℝ := fun i ↦ if i.val = 1 then 1 else 0
     ¬ IsScalarDiscreteEulerLagrange Ld q ∧
       ¬ (∀ δq : Fin 3 → ℝ, IsFixedEndpointVariation δq →
           HasDerivAt (fun ε : ℝ ↦ discreteActionSum Ld (fun i ↦ q i + ε • δq i)) 0 0) := by
@@ -924,8 +907,8 @@ private lemma deriv_quadStage_right (x m z : ℝ) :
 exact midpoints satisfies both internal-stage stationarity and vertex discrete Euler–Lagrange. -/
 theorem isStageStationary_midpointQuadratic_affine {N : ℕ} (q₀ v : ℝ) :
     let Ls : ℝ → ℝ → ℝ → ℝ := fun x m z ↦ (m - x) ^ 2 + (z - m) ^ 2
-    let q : Fin (N + 1) → ℝ := fun i ↦ q₀ + (i.1 : ℝ) * v
-    let qmid : Fin N → ℝ := fun j ↦ q₀ + ((j.1 : ℝ) + 1 / 2) * v
+    let q : Fin (N + 1) → ℝ := fun i ↦ q₀ + (i.val : ℝ) * v
+    let qmid : Fin N → ℝ := fun j ↦ q₀ + ((j.val : ℝ) + 1 / 2) * v
     IsScalarStageInternalStationary Ls q qmid ∧ IsScalarStageDiscreteEulerLagrange Ls q qmid := by
   intro Ls q qmid; refine ⟨fun j ↦ ?_, fun j hj ↦ ?_⟩
   · rw [deriv_quadStage_mid]

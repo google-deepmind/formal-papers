@@ -16,24 +16,24 @@ This module develops the characteristic-free conjugation fixed locus, automorphi
 classification, Galois and separability criteria, and characteristic-two Artin–Schreier theory for
 `QuadraticAlgebra R a b` (`ω ^ 2 = a + b • ω`):
 
-1. **Conjugation fixed locus (`\label{thm:qa-star-fixed}`)**: over any commutative ring `R`,
+1. **Conjugation fixed locus**: over any commutative ring `R`,
    `star z = z ↔ b * z.im = 0 ∧ 2 * z.im = 0`; when either `discr a b` or `2` is regular, the
    conjugation fixed subalgebra `starFixedSubalgebra a b` (and `AlgHom.equalizer`) equals `⊥`, and
-   `starAlgEquiv = AlgEquiv.refl ↔ b = 0 ∧ (2 : R) = 0`.
-2. **Automorphism group classification (`\label{thm:qa-aut-group}`)**: over any commutative ring
+   `starAlgEquiv = AlgEquiv.refl ↔ b = 0 ∧ (2: R) = 0`.
+2. **Automorphism group classification**: over any commutative ring
    `R`, every automorphism is a `changeGeneratorEquiv` (`exists_changeGeneratorEquiv_of_algEquiv`).
    Over an integral domain `R` with `discr a b ≠ 0`, every injective endomorphism — hence every
-   automorphism — is the identity or `starAlgEquiv`, giving `autMulEquivIntUnits :
+   automorphism — is the identity or `starAlgEquiv`, giving `autMulEquivIntUnits:
    (QuadraticAlgebra R a b ≃ₐ[R] _) ≃* ℤˣ` and `Nat.card (QuadraticAlgebra R a b ≃ₐ[R] _) = 2`.
    For dual numbers `QuadraticAlgebra R 0 0`, rescaling `ω` gives an injection
-   `unitsToAutZero : Rˣ →* Aut_R(QuadraticAlgebra R 0 0)`, upgrading to
-   `autZeroMulEquivUnits : Aut_R(QuadraticAlgebra R 0 0) ≃* Rˣ` over any reduced ring `R`.
-3. **Galois and separability criteria (`\label{thm:qa-galois-field}`)**: over a field `K` where
+   `unitsToAutZero: Rˣ →* Aut_R(QuadraticAlgebra R 0 0)`, upgrading to
+   `autZeroMulEquivUnits: Aut_R(QuadraticAlgebra R 0 0) ≃* Rˣ` over any reduced ring `R`.
+3. **Galois and separability criteria**: over a field `K` where
    `X ^ 2 - b X - a` has no root, `QuadraticAlgebra K a b` is always normal (`normal_of_fact`),
    and is separable and Galois iff `discr a b ≠ 0`; when `discr a b = 0`, its automorphism group
    is trivial of cardinality `1`.
-4. **Artin–Schreier theory in characteristic `2` (`\label{def:qa-artin-schreier}`,
-   `\label{thm:qa-artin-schreier}`)**: rescaling `ω ↦ b • ω` gives `algEquivArtinSchreier :
+4. **Artin–Schreier theory in characteristic `2` (
+ )**: rescaling `ω ↦ b • ω` gives `algEquivArtinSchreier:
    QuadraticAlgebra K a b ≃ₐ[K] QuadraticAlgebra K (a / b ^ 2) 1` for `b ≠ 0`. In characteristic
    `2`, `QuadraticAlgebra K c 1` is a field iff `∀ t, t ^ 2 + t ≠ c`, splits as `K × K` iff
    `∃ t, t ^ 2 + t = c`, and satisfies `QuadraticAlgebra K c 1 ≃ₐ[K] QuadraticAlgebra K c' 1` iff
@@ -141,7 +141,7 @@ theorem starAlgEquiv_eq_refl_iff :
     (starAlgEquiv : QuadraticAlgebra R a b ≃ₐ[R] _) = AlgEquiv.refl ↔ b = 0 ∧ (2 : R) = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨hb, h2⟩ ↦ AlgEquiv.ext fun z ↦ ?_⟩
   · have hω : star (ω : QuadraticAlgebra R a b) = ω := congrArg (fun e ↦ e ω) h
-    simpa [star_eq_self_iff] using hω
+    simpa using (star_eq_self_iff (ω : QuadraticAlgebra R a b)).mp hω
   · simp [star_eq_self_iff, hb, h2]
 
 /-- Whenever `discr a b ≠ 0`, the quadratic involution `starAlgEquiv` is not the identity

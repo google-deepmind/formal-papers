@@ -4,24 +4,20 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Cazenave–Scialom $L^q$–$L^p$ Volterra Integral Inequality
 
 This module establishes the Cazenave–Scialom nonlinear $L^q$–$L^p$ Volterra integral inequality
-in both its pointwise/almost-everywhere form and its genuine $L^q$–$L^p$ norm form, together
-with its sharp $p = 1$ linear $L^1$ Grönwall specialization:
+in both its pointwise/almost-everywhere form and its genuine $L^q$–$L^p$ norm form, built on
+`TauCeti.le_mul_exp_of_le_add_mul_integral`:
 
-* **Constant-weight $L^1$ integral Grönwall inequality**: for $g \in L^1(t_0, T)$ (not assumed
-  nonnegative or bounded), $a \in \mathbb{R}$, and $w \ge 0$, simplex iteration on the continuous
-  primitive $H(t) = \int_{t_0}^t g(s)\,ds$ yields $w H(t) \le a (e^{w (t - t_0)} - 1)$ on
-  $[t_0, T]$, and hence $g(t) \le a e^{w (t - t_0)}$ a.e. on $(t_0, T)$ (and everywhere on
-  $[t_0, T]$ when the hypothesis holds pointwise on $[t_0, T]$).
 * **Nonlinear $L^p$-root Volterra–Grönwall inequality**: for $p \ge 1$, $a, b \ge 0$, and
   nonnegative $f$ with $f^p \in L^1(t_0, T)$, convexity of $x \mapsto x^p$ reduces
-  $f(t) \le a + b (\int_{t_0}^t f(s)^p\,ds)^{1/p}$ to the linear $L^1$ inequality for $g = f^p$,
-  giving $f(t) \le 2^{1 - 1/p} a \exp(2^{p - 1} b^p (t - t_0) / p)$ (recovering the sharp bound
-  $a e^{b (t - t_0)}$ at $p = 1$).
+  $f(t) \le a + b (\int_{t_0}^t f(s)^p\,ds)^{1/p}$ to `TauCeti.le_mul_exp_of_le_add_mul_integral`
+  for $g = f^p$, giving $f(t) \le 2^{1 - 1/p} a \exp(2^{p - 1} b^p (t - t_0) / p)$ (recovering the
+  sharp bound $a e^{b (t - t_0)}$ at $p = 1$).
 * **Pointwise Cazenave–Scialom $L^q$–$L^p$ a priori bound & uniqueness**: for
   $1 \le p \le q \le \infty$, nonnegative $f \in L^q(t_0, T)$ satisfies the explicit $L^q$ bound
   and uniform linear-in-$a$ estimate $\|f\|_{L^q(t_0, T)} \le C(p, q, b, t_0, T) \, a$ with
@@ -42,8 +38,6 @@ with its sharp $p = 1$ linear $L^1$ Grönwall specialization:
 
 ## Main declarations
 
-* `MeasureTheory.ae_le_mul_exp_of_ae_le_add_setIntegral_const`,
-  `MeasureTheory.le_mul_exp_of_le_add_intervalIntegral_const`: constant-weight $L^1$ Grönwall.
 * `MeasureTheory.ae_le_mul_exp_of_ae_le_add_rpow_setIntegral`,
   `MeasureTheory.le_mul_exp_of_le_add_rpow_intervalIntegral`: pointwise and a.e. $L^p$-root bounds.
 * `MeasureTheory.eLpNorm_le_of_ae_le_add_rpow_setIntegral`,
@@ -68,167 +62,7 @@ open scoped BigOperators ENNReal Nat Topology
 
 namespace MeasureTheory
 
-/-! ### 1. Constant-Weight $L^1$ Integral Grönwall Inequality via Simplex Iteration -/
-
-section LinearL1Gronwall
-
-private lemma intervalIntegral_sub_pow (t₀ t : ℝ) (m : ℕ) :
-    ∫ s in t₀..t, (s - t₀) ^ m = (t - t₀) ^ (m + 1) / ((m + 1 : ℕ) : ℝ) := by
-  rw [intervalIntegral.integral_comp_sub_right (fun x : ℝ ↦ x ^ m) t₀, sub_self, integral_pow,
-    zero_pow (Nat.succ_ne_zero m), sub_zero]
-  push_cast
-  rfl
-
-private lemma simplex_iter_bound_of_primitive_rec {H : ℝ → ℝ} {t₀ T a w M₀ : ℝ}
-    (hw : 0 ≤ w) (hH_cont : ContinuousOn H (Icc t₀ T))
-    (hH_bdd : ∀ r ∈ Icc t₀ T, H r ≤ M₀)
-    (hH_rec : ∀ r ∈ Icc t₀ T, H r ≤ a * (r - t₀) + w * ∫ s in t₀..r, H s) :
-    ∀ n : ℕ, ∀ r ∈ Icc t₀ T,
-      H r ≤ a * (∑ k ∈ Finset.range n,
-          w ^ k * (r - t₀) ^ (k + 1) / ((k + 1).factorial : ℝ)) +
-        M₀ * (w * (r - t₀)) ^ n / (n.factorial : ℝ) := by
-  intro n
-  induction n with
-  | zero => intro r hr; simpa using hH_bdd r hr
-  | succ n ih =>
-    intro r hr
-    have hH_int : IntervalIntegrable H volume t₀ r :=
-      (hH_cont.mono (Icc_subset_Icc_right hr.2)).intervalIntegrable_of_Icc hr.1
-    have hsum_int : IntervalIntegrable
-        (fun s ↦ ∑ k ∈ Finset.range n,
-          w ^ k * (s - t₀) ^ (k + 1) / ((k + 1).factorial : ℝ)) volume t₀ r :=
-      (show Continuous (fun s ↦ ∑ k ∈ Finset.range n,
-        w ^ k * (s - t₀) ^ (k + 1) / ((k + 1).factorial : ℝ)) by fun_prop).intervalIntegrable t₀ r
-    have htail_int : IntervalIntegrable
-        (fun s ↦ M₀ * (w * (s - t₀)) ^ n / (n.factorial : ℝ)) volume t₀ r :=
-      (show Continuous (fun s ↦ M₀ * (w * (s - t₀)) ^ n / (n.factorial : ℝ)) by
-        fun_prop).intervalIntegrable t₀ r
-    have hint_le := intervalIntegral.integral_mono_on hr.1 hH_int
-      ((hsum_int.const_mul a).add htail_int) fun s hs ↦ ih s ⟨hs.1, hs.2.trans hr.2⟩
-    have heval_sum : (∫ s in t₀..r, ∑ k ∈ Finset.range n,
-          w ^ k * (s - t₀) ^ (k + 1) / ((k + 1).factorial : ℝ)) =
-        ∑ k ∈ Finset.range n, w ^ k * (r - t₀) ^ (k + 2) / ((k + 2).factorial : ℝ) := by
-      rw [intervalIntegral.integral_finsetSum fun k _ ↦
-        (show Continuous (fun s ↦ w ^ k * (s - t₀) ^ (k + 1) / ((k + 1).factorial : ℝ)) by
-          fun_prop).intervalIntegrable t₀ r]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [intervalIntegral.integral_div, intervalIntegral.integral_const_mul,
-        intervalIntegral_sub_pow t₀ r (k + 1), ← mul_div_assoc, div_div,
-        Nat.factorial_succ (k + 1), Nat.cast_mul, mul_comm ((k + 2 : ℕ) : ℝ)]
-    have heval_tail : (∫ s in t₀..r, M₀ * (w * (s - t₀)) ^ n / (n.factorial : ℝ)) =
-        M₀ * w ^ n * (r - t₀) ^ (n + 1) / ((n + 1).factorial : ℝ) := by
-      rw [show (fun s : ℝ ↦ M₀ * (w * (s - t₀)) ^ n / (n.factorial : ℝ)) =
-            fun s ↦ (M₀ * w ^ n / (n.factorial : ℝ)) * (s - t₀) ^ n from by
-          ext s; rw [mul_pow]; ring,
-        intervalIntegral.integral_const_mul, intervalIntegral_sub_pow t₀ r n,
-        div_mul_div_comm, Nat.factorial_succ n, Nat.cast_mul, mul_comm ((n + 1 : ℕ) : ℝ)]
-    rw [intervalIntegral.integral_add (hsum_int.const_mul a) htail_int,
-      intervalIntegral.integral_const_mul, heval_sum, heval_tail] at hint_le
-    have hw_mul := mul_le_mul_of_nonneg_left hint_le hw
-    have hshift : a * (r - t₀) +
-        w * (a * ∑ k ∈ Finset.range n,
-          w ^ k * (r - t₀) ^ (k + 2) / ((k + 2).factorial : ℝ)) =
-        a * ∑ k ∈ Finset.range (n + 1),
-          w ^ k * (r - t₀) ^ (k + 1) / ((k + 1).factorial : ℝ) := by
-      rw [Finset.sum_range_succ', mul_add, pow_zero, one_mul, pow_one, Nat.factorial_one,
-        Nat.cast_one, div_one, add_comm, ← mul_assoc, mul_comm w a, mul_assoc, Finset.mul_sum]
-      congr 2; refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [pow_succ']; ring
-    have htail_eq : w * (M₀ * w ^ n * (r - t₀) ^ (n + 1) / ((n + 1).factorial : ℝ)) =
-        M₀ * (w * (r - t₀)) ^ (n + 1) / ((n + 1).factorial : ℝ) := by
-      rw [mul_pow, pow_succ']; ring
-    linarith [hH_rec r hr, hw_mul, hshift, htail_eq]
-
-private lemma mul_setIntegral_Ioo_le_mul_exp_sub_one {g : ℝ → ℝ} {t₀ T a w : ℝ}
-    (hw : 0 ≤ w) (hg : IntegrableOn g (Ioo t₀ T) volume)
-    (hineq : ∀ᵐ t ∂volume.restrict (Ioo t₀ T), g t ≤ a + w * ∫ s in Ioo t₀ t, g s) :
-    ∀ t ∈ Icc t₀ T, w * ∫ s in Ioo t₀ t, g s ≤ a * (Real.exp (w * (t - t₀)) - 1) := by
-  intro t ht
-  have ht₀T : t₀ ≤ T := ht.1.trans ht.2
-  let H : ℝ → ℝ := fun r ↦ ∫ s in Ioo t₀ r, g s
-  let M₀ : ℝ := ∫ s in Ioo t₀ T, |g s|
-  have hH_cont : ContinuousOn H (Icc t₀ T) := by
-    have hpr := intervalIntegral.continuousOn_primitive_interval (μ := volume)
-      (by rw [uIcc_of_le ht₀T]; exact hg.congr_set_ae Ioo_ae_eq_Icc.symm :
-        IntegrableOn g (uIcc t₀ T))
-    rw [uIcc_of_le ht₀T] at hpr
-    exact hpr.congr fun r hr ↦ by
-      dsimp only [H]; rw [intervalIntegral.integral_of_le hr.1, integral_Ioc_eq_integral_Ioo]
-  have hH_bdd : ∀ r ∈ Icc t₀ T, H r ≤ M₀ := fun r hr ↦
-    (le_abs_self _).trans <|
-      (by simpa only [Real.norm_eq_abs] using
-        norm_integral_le_integral_norm (μ := volume.restrict (Ioo t₀ r)) g :
-        |H r| ≤ ∫ s in Ioo t₀ r, |g s|).trans <|
-      setIntegral_mono_set hg.abs (ae_of_all _ fun _ ↦ abs_nonneg _)
-        (Ioo_subset_Ioo_right hr.2).eventuallySubset
-  have hH_rec : ∀ r ∈ Icc t₀ T, H r ≤ a * (r - t₀) + w * ∫ s in t₀..r, H s := fun r hr ↦ by
-    have hsub : Ioo t₀ r ⊆ Ioo t₀ T := Ioo_subset_Ioo_right hr.2
-    have hH_int_r : IntervalIntegrable H volume t₀ r :=
-      (hH_cont.mono (Icc_subset_Icc_right hr.2)).intervalIntegrable_of_Icc hr.1
-    have hrhs_int : IntegrableOn (fun s ↦ a + w * H s) (Ioo t₀ r) volume :=
-      ((continuousOn_const.add (continuousOn_const.mul
-        (hH_cont.mono (Icc_subset_Icc_right hr.2)))).integrableOn_Icc).mono_set Ioo_subset_Icc_self
-    refine (integral_mono_ae (hg.mono_set hsub) hrhs_int
-      (ae_mono (Measure.restrict_mono hsub le_rfl) hineq)).trans_eq ?_
-    rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hr.1,
-      intervalIntegral.integral_add intervalIntegrable_const (hH_int_r.const_mul w),
-      intervalIntegral.integral_const, smul_eq_mul, mul_comm (r - t₀) a,
-      intervalIntegral.integral_const_mul]
-  have hiter := simplex_iter_bound_of_primitive_rec hw hH_cont hH_bdd hH_rec
-  have hexp : HasSum (fun k : ℕ ↦ (w * (t - t₀)) ^ k / (k.factorial : ℝ))
-      (Real.exp (w * (t - t₀))) := by
-    rw [Real.exp_eq_exp_ℝ]; exact NormedSpace.expSeries_div_hasSum_exp (w * (t - t₀))
-  have h1 : Tendsto (fun n : ℕ ↦
-      ∑ k ∈ Finset.range n, (w * (t - t₀)) ^ (k + 1) / ((k + 1).factorial : ℝ))
-      atTop (𝓝 (Real.exp (w * (t - t₀)) - 1)) := by
-    simpa only [Function.comp_apply, Finset.sum_range_succ', pow_zero, Nat.factorial_zero,
-      Nat.cast_one, div_one, add_sub_cancel_right] using
-      (hexp.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)).sub_const (1 : ℝ)
-  have h2 : Tendsto (fun n : ℕ ↦ (w * M₀) * ((w * (t - t₀)) ^ n / (n.factorial : ℝ)))
-      atTop (𝓝 0) := by
-    simpa only [mul_zero] using hexp.summable.tendsto_atTop_zero.const_mul (w * M₀)
-  refine ge_of_tendsto (by simpa only [add_zero] using (h1.const_mul a).add h2)
-    (Eventually.of_forall fun n ↦ ?_)
-  have hmul := mul_le_mul_of_nonneg_left (hiter n t ht) hw
-  have hsum_eq : w * (a * ∑ k ∈ Finset.range n,
-        w ^ k * (t - t₀) ^ (k + 1) / ((k + 1).factorial : ℝ)) =
-      a * ∑ k ∈ Finset.range n, (w * (t - t₀)) ^ (k + 1) / ((k + 1).factorial : ℝ) := by
-    rw [← mul_assoc, mul_comm w a, mul_assoc, Finset.mul_sum]
-    congr 1; refine Finset.sum_congr rfl fun k _ ↦ ?_; rw [mul_pow, pow_succ']; ring
-  linarith [hmul, hsum_eq, show w * (M₀ * (w * (t - t₀)) ^ n / (n.factorial : ℝ)) =
-    (w * M₀) * ((w * (t - t₀)) ^ n / (n.factorial : ℝ)) by ring]
-
-/-- **Constant-weight almost-everywhere $L^1$ integral Grönwall inequality.** If `0 ≤ w`,
-`g ∈ L¹(t₀, T)` (without requiring nonnegativity or essential boundedness of `g`), and
-`g t ≤ a + w * ∫ s in Ioo t₀ t, g s` for a.e. `t ∈ (t₀, T)`, then
-`g t ≤ a * Real.exp (w * (t - t₀))` for a.e. `t ∈ (t₀, T)`. -/
-theorem ae_le_mul_exp_of_ae_le_add_setIntegral_const {g : ℝ → ℝ} {t₀ T a w : ℝ}
-    (hw : 0 ≤ w) (hg : IntegrableOn g (Ioo t₀ T) volume)
-    (hineq : ∀ᵐ t ∂volume.restrict (Ioo t₀ T), g t ≤ a + w * ∫ s in Ioo t₀ t, g s) :
-    ∀ᵐ t ∂volume.restrict (Ioo t₀ T), g t ≤ a * Real.exp (w * (t - t₀)) := by
-  have hH := mul_setIntegral_Ioo_le_mul_exp_sub_one hw hg hineq
-  filter_upwards [ae_restrict_mem measurableSet_Ioo, hineq] with t ht htle
-  linarith [hH t (Ioo_subset_Icc_self ht)]
-
-/-- **Constant-weight pointwise $L^1$ interval-integral Grönwall inequality.** If `0 ≤ w`,
-`g ∈ L¹([t₀, T])`, and `g t ≤ a + w * ∫ s in t₀..t, g s` for every `t ∈ [t₀, T]`, then
-`g t ≤ a * Real.exp (w * (t - t₀))` for every `t ∈ [t₀, T]`. -/
-theorem le_mul_exp_of_le_add_intervalIntegral_const {g : ℝ → ℝ} {t₀ T a w : ℝ}
-    (hw : 0 ≤ w) (hg : IntegrableOn g (Icc t₀ T) volume)
-    (hineq : ∀ t ∈ Icc t₀ T, g t ≤ a + w * ∫ s in t₀..t, g s) :
-    ∀ t ∈ Icc t₀ T, g t ≤ a * Real.exp (w * (t - t₀)) := by
-  have hineq_ae : ∀ᵐ t ∂volume.restrict (Ioo t₀ T), g t ≤ a + w * ∫ s in Ioo t₀ t, g s := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with t ht
-    have h := hineq t (Ioo_subset_Icc_self ht)
-    rwa [intervalIntegral.integral_of_le ht.1.le, integral_Ioc_eq_integral_Ioo] at h
-  have hH := mul_setIntegral_Ioo_le_mul_exp_sub_one hw (hg.mono_set Ioo_subset_Icc_self) hineq_ae
-  intro t ht
-  have h := hineq t ht
-  rw [intervalIntegral.integral_of_le ht.1, integral_Ioc_eq_integral_Ioo] at h
-  linarith [hH t ht]
-
-end LinearL1Gronwall
-
-/-! ### 2. Nonlinear $L^p$-Root Volterra–Grönwall Inequality -/
+/-! ### 1. Nonlinear $L^p$-Root Volterra–Grönwall Inequality -/
 
 section NonlinearRpowVolterra
 
@@ -283,17 +117,23 @@ theorem ae_le_mul_exp_of_ae_le_add_rpow_setIntegral {f : ℝ → ℝ} {t₀ T p 
       f t ≤ 2 ^ (1 - 1 / p) * a * Real.exp (2 ^ (p - 1) * b ^ p * (t - t₀) / p) := by
   have hp_pos : 0 < p := by linarith
   have hg_ineq : ∀ᵐ t ∂volume.restrict (Ioo t₀ T),
-      f t ^ p ≤ 2 ^ (p - 1) * a ^ p + (2 ^ (p - 1) * b ^ p) * ∫ s in Ioo t₀ t, f s ^ p := by
+      f t ^ p ≤ 2 ^ (p - 1) * a ^ p + (2 ^ (p - 1) * b ^ p) * ∫ s in t₀..t, f s ^ p := by
     filter_upwards [ae_restrict_mem measurableSet_Ioo, hf_nn, hineq] with t ht hft hle
     have hI : 0 ≤ ∫ s in Ioo t₀ t, f s ^ p := by
       refine integral_nonneg_of_ae ?_
       filter_upwards [ae_mono (Measure.restrict_mono (Ioo_subset_Ioo_right ht.2.le) le_rfl) hf_nn]
         with s hs
       exact Real.rpow_nonneg hs p
-    exact rpow_le_add_mul_of_le_add_mul_rpow_inv hp ha hb hft hI hle
-  have hg_bound := ae_le_mul_exp_of_ae_le_add_setIntegral_const
-    (by positivity : 0 ≤ 2 ^ (p - 1) * b ^ p) hf_int hg_ineq
-  filter_upwards [hf_nn, hg_bound] with t hft hgt
+    have hstep := rpow_le_add_mul_of_le_add_mul_rpow_inv hp ha hb hft hI hle
+    rwa [intervalIntegral.integral_of_le ht.1.le, integral_Ioc_eq_integral_Ioo]
+  have hf_int_Icc : IntegrableOn (fun s ↦ f s ^ p) (Icc t₀ T) volume :=
+    hf_int.congr_set_ae Ioo_ae_eq_Icc.symm
+  have hg_ineq_Icc : ∀ᵐ t ∂volume.restrict (Icc t₀ T),
+      f t ^ p ≤ 2 ^ (p - 1) * a ^ p + (2 ^ (p - 1) * b ^ p) * ∫ s in t₀..t, f s ^ p := by
+    rwa [← Measure.restrict_congr_set Ioo_ae_eq_Icc]
+  filter_upwards [ae_restrict_mem measurableSet_Ioo, hf_nn, hg_ineq] with t ht hft hgt_in
+  have hgt := TauCeti.le_mul_exp_of_le_add_mul_integral hf_int_Icc
+    (by positivity : 0 ≤ 2 ^ (p - 1) * b ^ p) hg_ineq_Icc (Ioo_subset_Icc_self ht) hgt_in
   exact le_mul_exp_of_rpow_le_mul_exp hp_pos ha hft hgt
 
 /-- **Pointwise $L^p$-root Volterra–Grönwall inequality on `[t₀, T]`.** If `1 ≤ p`, `0 ≤ a`,
@@ -316,10 +156,11 @@ theorem le_mul_exp_of_le_add_rpow_intervalIntegral {f : ℝ → ℝ} {t₀ T p a
       intervalIntegral.integral_nonneg ht.1 fun s hs ↦
         Real.rpow_nonneg (hf_nn s ⟨hs.1, hs.2.trans ht.2⟩) p
     exact rpow_le_add_mul_of_le_add_mul_rpow_inv hp ha hb (hf_nn t ht) hI (hineq t ht)
-  have hg_bound := le_mul_exp_of_le_add_intervalIntegral_const
-    (by positivity : 0 ≤ 2 ^ (p - 1) * b ^ p) hf_int hg_ineq
   intro t ht
-  exact le_mul_exp_of_rpow_le_mul_exp hp_pos ha (hf_nn t ht) (hg_bound t ht)
+  have hgt := TauCeti.le_mul_exp_of_le_add_mul_integral hf_int
+    (by positivity : 0 ≤ 2 ^ (p - 1) * b ^ p)
+    (ae_restrict_of_forall_mem measurableSet_Icc hg_ineq) ht (hg_ineq t ht)
+  exact le_mul_exp_of_rpow_le_mul_exp hp_pos ha (hf_nn t ht) hgt
 
 end NonlinearRpowVolterra
 
@@ -852,7 +693,9 @@ theorem cazenaveScialom_norm_unbounded_witness :
       setLIntegral_congr_fun measurableSet_Ioo fun s hs ↦
         Real.eNorm_eq_ofReal (Real.rpow_nonneg hs.1.le _), hlint (by norm_num) ht]
     congr 1; norm_num; ring
-  refine ⟨memLp_iff.mpr (by rw [hl2 1 zero_lt_one]; exact ENNReal.ofReal_lt_top), ?_, ?_, ?_⟩
+  refine ⟨memLp_iff.mpr (by
+    rw [inhmgELpNorm_eq_eLpNorm one_le_two, hl2 1 zero_lt_one]; exact ENNReal.ofReal_lt_top),
+    ?_, ?_, ?_⟩
   · intro htop
     let C : ℝ := (eLpNorm f ⊤ (volume.restrict (Ioo (0 : ℝ) 1))).toReal
     have hae : ∀ᵐ x ∂volume.restrict (Ioo (0 : ℝ) 1), ‖f x‖ₑ ≤ ENNReal.ofReal C := by

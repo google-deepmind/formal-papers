@@ -6,7 +6,7 @@ module
 
 public import PaperLib.Analysis.EllipticBoundarySystems.StokesChart
 import TauCeti.Analysis.Sobolev.LipschitzDomain.GlobalExtension
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure
+import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.Analysis.Sobolev.Trace.Continuous
 import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -675,7 +675,7 @@ def w1pBoundedSMulL {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
             fun x => ψ x * W1p.value w x := fun w => by
           rw [w1pBoundedSMulRaw, W1p.value_mk]; exact (memLp_boundedSMul_value hψ w).coeFn_toLp
         have hadd : ∀ w z : W1p volume Ω 2, W1p.value (w + z) = W1p.value w + W1p.value z :=
-          fun w z => by rw [← W1p.valueL_apply, map_add, W1p.valueL_apply, W1p.valueL_apply]
+          fun w z => map_add W1p.value w z
         rw [hadd]
         filter_upwards [hv (u + v), hv u, hv v,
           Lp.coeFn_add (W1p.value (w1pBoundedSMulRaw hψ u)) (W1p.value (w1pBoundedSMulRaw hψ v)),
@@ -687,7 +687,7 @@ def w1pBoundedSMulL {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
             fun x => ψ x * W1p.value w x := fun w => by
           rw [w1pBoundedSMulRaw, W1p.value_mk]; exact (memLp_boundedSMul_value hψ w).coeFn_toLp
         have hsm : ∀ (a : ℝ) (w : W1p volume Ω 2), W1p.value (a • w) = a • W1p.value w :=
-          fun a w => by rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+          fun a w => map_smul W1p.value a w
         rw [hsm]
         filter_upwards [hv (c • u), hv u,
           Lp.coeFn_smul c (W1p.value (w1pBoundedSMulRaw hψ u)),
@@ -761,8 +761,7 @@ theorem w1pBoundedSMulL_const {F : Type*} [NormedAddCommGroup F] [InnerProductSp
     {Ω : Opens F} (c : ℝ) (u : W1p (volume : Measure F) Ω 2) :
     w1pBoundedSMulL (Ω := Ω) (IsBoundedContDiff.const 1 c) u = c • u := by
   refine W1p.ext_value (Lp.ext ?_)
-  have hval : W1p.value (c • u) = c • W1p.value u := by
-    rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+  have hval : W1p.value (c • u) = c • W1p.value u := map_smul W1p.value c u
   filter_upwards [value_w1pBoundedSMulL_ae (Ω := Ω) (IsBoundedContDiff.const 1 c) u,
     Lp.coeFn_smul c (W1p.value u)] with x h1 h2
   rw [h1, hval, h2, Pi.smul_apply, smul_eq_mul]
@@ -1105,7 +1104,7 @@ private theorem exists_neumann_chart_lift_data {k : ℕ}
   let R_inL := Wkp.restrictL (mu := volume) (p := 2) (inf_le_left : Ω ⊓ U_chart ≤ Ω) (k + 1)
   let A_L := wkpCompAffineIsometryEquivL g_chart.symm
     (coe_normalEpigraph_eq_preimage g_chart hψ_cd.continuous) (k + 1)
-  let F_L := Wkp.compL (mu := volume) hcov (p := 2) ENNReal.ofNat_ne_top
+  let F_L := Wkp.compL (mu := volume) (p := 2) hcov
   let J_L := wkpBoundedSMulL (Ω := H) (k + 1) hJ_bcd
   let C_tot : ℝ := ‖J_L‖ * ‖F_L‖ * ‖A_L‖ * ‖R_inL‖ * ‖M_ηL‖ + 1
   refine ⟨C_tot, by positivity, fun G_s => ?_⟩
@@ -1149,7 +1148,7 @@ private theorem exists_neumann_chart_lift_data {k : ℕ}
       (coe_normalEpigraph_eq_preimage g_chart hψ_cd.continuous) ▸
         g_chart.symm.measurePreserving.restrict_preimage U_chart.isOpen.measurableSet
     have hJ_ae := value_wkpBoundedSMulL_ae (Ω := H) (k + 1) hJ_bcd (F_L (A_L g2))
-    have hF_ae := Wkp.value_compL_ae hcov ENNReal.ofNat_ne_top (A_L g2)
+    have hF_ae := Wkp.value_compL_ae hcov (A_L g2)
     have hA_ae := hmp_fl.quasiMeasurePreserving.ae
       (value_wkpCompAffineIsometryEquivL_ae g_chart.symm
         (coe_normalEpigraph_eq_preimage g_chart hψ_cd.continuous) (k + 1) g2)

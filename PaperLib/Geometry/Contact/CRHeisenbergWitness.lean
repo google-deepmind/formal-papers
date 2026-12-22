@@ -22,6 +22,11 @@ spanned by
   `1`-form `dz - x dy`.
 - `CRGeometry.isStrictlyPseudoconvexForm_heisenberg`: proof that `heisenbergContactForm` is strictly
   pseudoconvex for `heisenbergCRStructure`.
+
+## References
+
+* Janet Talvacchia, *CR structures, k-contact structures, and generalized Sasakian structures*,
+  arXiv:2408.13835 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,7 +342,7 @@ def heisenbergContactForm : SmoothForm 𝓘(ℝ, ℝ × ℝ × ℝ) (ℝ × ℝ 
 /-- Pointwise evaluation formula for `heisenbergContactForm`. -/
 @[simp, grind =]
 theorem heisenbergContactForm_apply (p : ℝ × ℝ × ℝ) (v : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) :
-    heisenbergContactForm.1 p ![v] = v.2.2 - p.1 * v.2.1 :=
+    heisenbergContactForm.val p ![v] = v.2.2 - p.1 * v.2.1 :=
   TauCeti.standardContactForm_apply p v
 
 /-- The standard Heisenberg contact form `dz - x dy` is strictly pseudoconvex for
@@ -365,38 +370,38 @@ theorem isStrictlyPseudoconvexForm_heisenberg :
       rw [← heisenbergContactForm, h0] at h1; norm_num at h1, hker⟩
   rw [isStrictlyPseudoconvexForm_iff]
   refine ⟨hpseudo, fun p u hu ↦ ?_⟩
-  have hu_ker : u.1.2.2 = p.1 * u.1.2.1 := by
+  have hu_ker : u.val.2.2 = p.1 * u.val.2.1 := by
     have h0 := hpseudo.apply_coe_eq_zero u; rw [heisenbergContactForm_apply, sub_eq_zero] at h0
     exact h0
-  have hJu_eq : NormedSpace.fromTangentSpace p (heisenbergCRStructure.J p u).1 =
-      (-u.1.2.1, u.1.1, p.1 * u.1.1) := by
-    have hz : (u.1.1 + Complex.I * u.1.2.1 : ℂ) • hZ0 p ∈ heisenbergCRStructure.subbundle p :=
+  have hJu_eq : NormedSpace.fromTangentSpace p (heisenbergCRStructure.J p u).val =
+      (-u.val.2.1, u.val.1, p.1 * u.val.1) := by
+    have hz : (u.val.1 + Complex.I * u.val.2.1 : ℂ) • hZ0 p ∈ heisenbergCRStructure.subbundle p :=
       Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_singleton _))
     have hre : TauCeti.realPart (TangentSpace J3 p)
-        ((u.1.1 + Complex.I * u.1.2.1 : ℂ) • hZ0 p) = u.1 := by
+        ((u.val.1 + Complex.I * u.val.2.1 : ℂ) • hZ0 p) = u.val := by
       apply (NormedSpace.fromTangentSpace p).injective
       rw [hZ0_re, NormedSpace.fromTangentSpace_apply]; ext <;> simp [hu_ker, mul_comm]
     have hJ := heisenbergCRStructure.J_realPart_of_mem_subbundle hz
     have heq : (⟨TauCeti.realPart (TangentSpace J3 p)
-        ((u.1.1 + Complex.I * u.1.2.1 : ℂ) • hZ0 p),
+        ((u.val.1 + Complex.I * u.val.2.1 : ℂ) • hZ0 p),
         heisenbergCRStructure.realPart_mem_realSubbundle hz⟩ :
         heisenbergCRStructure.realSubbundle p) = u := Subtype.ext hre
     rw [heq] at hJ; rw [hJ, map_neg, hZ0_im]; ext <;> simp; ring
   have hlevi : leviForm heisenbergContactForm heisenbergCRStructure.toAlmostCRStructure p u u =
-      (1 / 2 : ℝ) * (u.1.1 * u.1.1 + u.1.2.1 * u.1.2.1) := by
+      (1 / 2 : ℝ) * (u.val.1 * u.val.1 + u.val.2.1 * u.val.2.1) := by
     rw [leviForm_def, heisenbergContactForm, TauCeti.mextDeriv_standardContactForm_apply,
-      show (heisenbergCRStructure.J p u).1.1 = -u.1.2.1 from congrArg Prod.fst hJu_eq,
-      show (heisenbergCRStructure.J p u).1.2.1 = u.1.1 from
+      show (heisenbergCRStructure.J p u).val.1 = -u.val.2.1 from congrArg Prod.fst hJu_eq,
+      show (heisenbergCRStructure.J p u).val.2.1 = u.val.1 from
         congrArg (fun q : H3 ↦ q.2.1) hJu_eq]; ring
   rw [hlevi]
-  have hne : u.1.1 ≠ 0 ∨ u.1.2.1 ≠ 0 := by
+  have hne : u.val.1 ≠ 0 ∨ u.val.2.1 ≠ 0 := by
     by_contra h0; push Not at h0; apply hu; ext1
     apply (NormedSpace.fromTangentSpace p).injective
     rw [Submodule.coe_zero, map_zero, NormedSpace.fromTangentSpace_apply]
     exact Prod.ext h0.1 (Prod.ext h0.2 (by rw [hu_ker, h0.2, mul_zero]; rfl))
   rcases hne with ha | hb
-  · nlinarith [mul_self_pos.mpr ha, mul_self_nonneg u.1.2.1]
-  · nlinarith [mul_self_nonneg u.1.1, mul_self_pos.mpr hb]
+  · nlinarith [mul_self_pos.mpr ha, mul_self_nonneg u.val.2.1]
+  · nlinarith [mul_self_nonneg u.val.1, mul_self_pos.mpr hb]
 
 end HeisenbergWitness
 

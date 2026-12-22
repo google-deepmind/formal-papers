@@ -64,6 +64,12 @@ For finite-dimensional Hermitian and positive-definite matrices over an `RCLike`
 
 - R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   Theorem 4.2.2 and Section 7.6.
+
+## References
+
+* Placido Mursia, Italo Atzeni, Laura Cottatellucci, David Gesbert, *Enforcing Statistical
+  Orthogonality in Massive MIMO Systems via Covariance Shaping*, arXiv:2106.07952 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,7 +110,7 @@ theorem PosSemidef.re_trace_mul_le_trace_mul_trace {A B : Matrix ι ι 𝕜}
   let U : Matrix ι ι 𝕜 := (hA.isHermitian.eigenvectorUnitary : Matrix ι ι 𝕜)
   let P : Matrix ι ι 𝕜 := Uᴴ * B * U
   have hP : P.PosSemidef := hB.conjTranspose_mul_mul_same U
-  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.isHermitian.eigenvectorUnitary.2
+  have hUU : U * Uᴴ = 1 := Unitary.mul_star_self_of_mem hA.isHermitian.eigenvectorUnitary.property
   have hP_trace : RCLike.re P.trace = RCLike.re B.trace := by
     have htr : P.trace = B.trace := by
       rw [show P = Uᴴ * B * U from rfl, trace_mul_cycle, hUU, one_mul]

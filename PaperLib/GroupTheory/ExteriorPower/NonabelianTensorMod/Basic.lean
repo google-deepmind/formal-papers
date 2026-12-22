@@ -29,6 +29,12 @@ $q \in \mathbb{N}$.
   `tensorMod_commutator_mem_eq_one`, `diagMod_mul_of_odd_of_commute`, `smul_diagMod_eq`,
   `instIsCrossedModuleEtaPre`: structural identities and crossed-module structure on
   `etaPre q G`.
+
+## References
+
+* Ammu E. Antony, Sathasivam K, Viji Z. Thomas, *Invariance of Schur multiplier, Bogomolov
+  multiplier and the minimal number of generators under a variant of isoclinism*,
+  arXiv:2207.06005 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -859,7 +865,7 @@ theorem nablaMod_le_center : nablaMod q G ≤ Subgroup.center (NonabelianTensorS
 instance instCommGroupNablaMod : CommGroup ↥(nablaMod q G) :=
   { (inferInstance : Group ↥(nablaMod q G)) with
     mul_comm := fun a b ↦ Subtype.ext
-      ((Subgroup.mem_center_iff.mp (nablaMod_le_center a.2) (b : _)).symm) }
+      ((Subgroup.mem_center_iff.mp (nablaMod_le_center a.property) (b : _)).symm) }
 
 /-- `↥(nablaMod q G)` is multiplicatively commutative. -/
 instance instIsMulCommutative_nablaMod : IsMulCommutative ↥(nablaMod q G) := ⟨⟨mul_comm⟩⟩
@@ -914,7 +920,7 @@ theorem deltaMod_le_center : deltaMod q G ≤ Subgroup.center (NonabelianTensorS
 instance instCommGroupDeltaMod : CommGroup ↥(deltaMod q G) :=
   { (inferInstance : Group ↥(deltaMod q G)) with
     mul_comm := fun a b ↦ Subtype.ext
-      ((Subgroup.mem_center_iff.mp (deltaMod_le_center a.2) (b : _)).symm) }
+      ((Subgroup.mem_center_iff.mp (deltaMod_le_center a.property) (b : _)).symm) }
 
 /-- `↥(deltaMod q G)` is multiplicatively commutative. -/
 instance instIsMulCommutative_deltaMod : IsMulCommutative ↥(deltaMod q G) := ⟨⟨mul_comm⟩⟩
@@ -974,7 +980,8 @@ end StructuralIdentities
 /-- The exponent of $\nabla^q(G)$ divides $q$. -/
 theorem exponent_nablaMod_dvd (q : ℕ) (G : Type*) [Group G] :
     Monoid.exponent ↥(nablaMod q G) ∣ q :=
-  Monoid.exponent_dvd_iff_forall_pow_eq_one.mpr fun x ↦ Subtype.ext (pow_eq_one_of_mem_nablaMod x.2)
+  Monoid.exponent_dvd_iff_forall_pow_eq_one.mpr fun x ↦ Subtype.ext
+      (pow_eq_one_of_mem_nablaMod x.property)
 
 section StructuralIdentities
 

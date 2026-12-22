@@ -44,6 +44,12 @@ and Szepesvári, 2011; Ville, 1939), proved under standard Lean axioms.
 * `ProbabilityTheory.measureReal_forall_abs_sub_gpPostMean_le_zero_noise`,
   `ProbabilityTheory.exists_small_sigma_unscaled_gpPostMean_counterexample`: noiseless base case
   and small-`σ` sharpness witness for the `σ⁻¹` noise scaling.
+
+## References
+
+* Xinzhe Yuan, Zhuo Chen, Jianshu Zhang, Huan Xiong, Nanyang Ye, et al., *Unleashing LLMs in
+  Bayesian Optimization: Preference-Guided Framework for Scientific Discovery*, arXiv:2605.17976
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

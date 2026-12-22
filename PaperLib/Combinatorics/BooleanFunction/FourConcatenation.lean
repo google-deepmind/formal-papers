@@ -53,6 +53,11 @@ Hodžić–Pasalic–Wei dual-bent criterion for four-concatenations:
   `BooleanFunction.bentDualZMod2_evenFourConcat_evenFourConcatVec`,
   `BooleanFunction.isBentZMod2_evenFourConcat_mul_fin_two`,
   `BooleanFunction.not_isBentZMod2_evenFourConcat_self_mul_fin_two`.
+
+## References
+
+* Sadmir Kudin, Enes Pasalic, Alexandr Polujan, Fengrong Zhang, Haixia Zhao, *Almost
+  Maiorana-McFarland bent functions*, arXiv:2508.14265 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

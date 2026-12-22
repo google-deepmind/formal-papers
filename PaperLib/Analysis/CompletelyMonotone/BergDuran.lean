@@ -71,6 +71,11 @@ the closed complex right half-plane:
   `HarmonicMoment.not_harmonicMomentTransform_mul_zero_eq_one`,
   `HarmonicMoment.not_continuousAt_harmonicBernsteinKernel_zero`,
   `HarmonicMoment.harmonicReciprocalMeasure_dirac_one_ne_dirac_one`
+
+## References
+
+* Yuerang Li, Zipeng Wang, *On the converse of the Shimorin--Peláez--Rättyä--Wick theorem*,
+  arXiv:2604.10464 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -337,7 +342,7 @@ theorem harmonicReciprocalMeasure_univ (ν : Measure unitInterval) [IsFiniteMeas
     have hint := integrable_rpow_unitIntervalPotentialMeasure hbf hpos one_pos
     have hval := integral_rpow_unitIntervalPotentialMeasure hbf hpos one_pos
     simp only [Real.rpow_one] at hint hval
-    rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun t ↦ t.2.1), hval,
+    rw [← ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun t ↦ t.property.1), hval,
       harmonicBernsteinTransform_one]
 
 /-- The total real mass of `harmonicReciprocalMeasure ν` equals `(ν.real Set.univ)⁻¹`. -/
@@ -365,15 +370,15 @@ theorem integral_rpow_harmonicReciprocalMeasure (ν : Measure unitInterval) [IsF
         (fun t : unitInterval ↦ ENNReal.ofReal (t : ℝ)) := by
     rw [harmonicReciprocalMeasure_def, ite_eq_right hν]
   have hw_meas : Measurable (fun t : unitInterval ↦ ENNReal.ofReal (t : ℝ)) :=
-    ENNReal.measurable_ofReal.comp measurable_subtype_coe
+    ENNReal.measurable_ofReal.comp measurable_subtypeVal
   rw [hdef, integral_withDensity_eq_integral_toReal_smul hw_meas
     (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
   have hcongr : (fun t : unitInterval ↦
         (ENNReal.ofReal (t : ℝ)).toReal • (t : ℝ) ^ s) =
       fun t : unitInterval ↦ (t : ℝ) ^ (s + 1) := by
     ext t
-    rw [ENNReal.toReal_ofReal t.2.1, smul_eq_mul]
-    rcases eq_or_lt_of_le t.2.1 with h0 | hpos
+    rw [ENNReal.toReal_ofReal t.property.1, smul_eq_mul]
+    rcases eq_or_lt_of_le t.property.1 with h0 | hpos
     · rw [← h0, zero_mul, Real.zero_rpow (by linarith)]
     · rw [← Real.rpow_one_add' hpos.le (by linarith : 1 + s ≠ 0), add_comm 1 s]
   rw [hcongr]
@@ -429,13 +434,13 @@ theorem isCompletelyMonotoneSeq_inv_sum_range_of_isCompletelyMonotoneSeq {a : �
 
 private lemma norm_ofReal_cpow_le_one {t : unitInterval} {z : ℂ} (hz : 0 ≤ z.re) :
     ‖((t : ℝ) : ℂ) ^ z‖ ≤ 1 := by
-  rcases eq_or_lt_of_le t.2.1 with h0 | ht_pos
+  rcases eq_or_lt_of_le t.property.1 with h0 | ht_pos
   · rw [← h0, Complex.ofReal_zero]
     by_cases hz0 : z = 0
     · simp [hz0]
     · simp [Complex.zero_cpow hz0]
   · rw [Complex.norm_cpow_eq_rpow_re_of_pos ht_pos z]
-    exact Real.rpow_le_one ht_pos.le t.2.2 hz
+    exact Real.rpow_le_one ht_pos.le t.property.2 hz
 
 /-- For any finite Borel measure `ν` on `unitInterval` and `z : ℂ` with `0 ≤ z.re`,
 `t ↦ (t : ℂ) ^ z` is integrable against `harmonicReciprocalMeasure ν`. -/
@@ -443,7 +448,7 @@ theorem integrable_cpow_harmonicReciprocalMeasure (ν : Measure unitInterval) [I
     {z : ℂ} (hz : 0 ≤ z.re) :
     Integrable (fun t : unitInterval ↦ ((t : ℝ) : ℂ) ^ z) (harmonicReciprocalMeasure ν) := by
   have hmeas : Measurable (fun t : unitInterval ↦ ((t : ℝ) : ℂ) ^ z) :=
-    (Complex.continuous_ofReal.measurable.comp measurable_subtype_coe).pow_const z
+    (Complex.continuous_ofReal.measurable.comp measurable_subtypeVal).pow_const z
   exact (integrable_const (1 : ℝ)).mono' hmeas.aestronglyMeasurable
     (.of_forall fun _ ↦ norm_ofReal_cpow_le_one hz)
 
@@ -452,7 +457,7 @@ private lemma ae_pos_harmonicReciprocalMeasure (ν : Measure unitInterval) :
   have hnull : ∀ᵐ t : unitInterval ∂(harmonicReciprocalMeasure ν), t ≠ 0 :=
     ae_iff.mpr (by simp)
   refine hnull.mono fun t ht ↦ ?_
-  exact lt_of_le_of_ne t.2.1 (Subtype.coe_injective.ne ht).symm
+  exact lt_of_le_of_ne t.property.1 (Subtype.coe_injective.ne ht).symm
 
 /-- Holomorphicity of `z ↦ ∫ t : unitInterval, (t : ℂ) ^ z ∂(harmonicReciprocalMeasure ν)` on
 the open right half-plane `{z : ℂ | 0 < z.re}`. -/
@@ -473,16 +478,16 @@ theorem differentiableOn_integral_cpow_harmonicReciprocalMeasure (ν : Measure u
     linarith [(abs_le.mp (hre.trans hlt.le)).1]
   let F' : ℂ → unitInterval → ℂ := fun w t ↦ ((t : ℝ) : ℂ) ^ w * Complex.log ((t : ℝ) : ℂ)
   have hF'_meas : Measurable (F' z₀) :=
-    ((Complex.continuous_ofReal.measurable.comp measurable_subtype_coe).pow_const z₀).mul
+    ((Complex.continuous_ofReal.measurable.comp measurable_subtypeVal).pow_const z₀).mul
       (Complex.measurable_log.comp
-        (Complex.continuous_ofReal.measurable.comp measurable_subtype_coe))
+        (Complex.continuous_ofReal.measurable.comp measurable_subtypeVal))
   have hbound : ∀ᵐ t : unitInterval ∂(harmonicReciprocalMeasure ν), ∀ w ∈ Metric.ball z₀ δ,
       ‖F' w t‖ ≤ δ⁻¹ := by
     refine (ae_pos_harmonicReciprocalMeasure ν).mono fun t ht_pos w hw ↦ ?_
     have hw_ge : δ ≤ w.re := hball_re w hw
-    have hlog_neg : Real.log (t : ℝ) ≤ 0 := Real.log_nonpos ht_pos.le t.2.2
+    have hlog_neg : Real.log (t : ℝ) ≤ 0 := Real.log_nonpos ht_pos.le t.property.2
     have hrpow_le : (t : ℝ) ^ w.re ≤ (t : ℝ) ^ δ :=
-      Real.rpow_le_rpow_of_exponent_ge ht_pos t.2.2 hw_ge
+      Real.rpow_le_rpow_of_exponent_ge ht_pos t.property.2 hw_ge
     have htδ_nonneg : 0 ≤ (t : ℝ) ^ δ := Real.rpow_nonneg ht_pos.le δ
     have hneg_mul : -((t : ℝ) ^ δ) * Real.log ((t : ℝ) ^ δ) ≤ 1 := by
       have h1 := Real.negMulLog_le_one_sub_self htδ_nonneg
@@ -514,7 +519,7 @@ theorem differentiableOn_integral_cpow_harmonicReciprocalMeasure (ν : Measure u
     (F := fun w (t : unitInterval) ↦ ((t : ℝ) : ℂ) ^ w)
     (F' := F') (bound := fun _ : unitInterval ↦ δ⁻¹) (Metric.ball_mem_nhds z₀ hδ_pos)
     (.of_forall fun w ↦
-      ((Complex.continuous_ofReal.measurable.comp measurable_subtype_coe).pow_const w
+      ((Complex.continuous_ofReal.measurable.comp measurable_subtypeVal).pow_const w
         ).aestronglyMeasurable)
     (integrable_cpow_harmonicReciprocalMeasure ν hz₀_pos.le)
     hF'_meas.aestronglyMeasurable hbound (integrable_const _) hdiff
@@ -539,10 +544,10 @@ theorem harmonicMomentTransform_mul_integral_cpow_harmonicReciprocalMeasure
       have heq : (fun t : unitInterval ↦ ((t : ℝ) : ℂ) ^ (s : ℂ)) =
           fun t : unitInterval ↦ Complex.ofRealCLM ((t : ℝ) ^ s) := by
         ext t
-        exact (Complex.ofReal_cpow t.2.1 s).symm
+        exact (Complex.ofReal_cpow t.property.1 s).symm
       have hint_real : Integrable (fun t : unitInterval ↦ (t : ℝ) ^ s)
           (harmonicReciprocalMeasure ν) :=
-        ((Real.continuous_rpow_const hs.le).comp continuous_subtype_val
+        ((Real.continuous_rpow_const hs.le).comp continuous_subtypeVal
           ).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
       rw [heq, Complex.ofRealCLM.integral_comp_comm hint_real]
       rfl
@@ -588,7 +593,7 @@ theorem harmonicMomentTransform_mul_integral_cpow_harmonicReciprocalMeasure
       atTop (𝓝 (∫ t : unitInterval, ((t : ℝ) : ℂ) ^ z ∂(harmonicReciprocalMeasure ν))) := by
     refine tendsto_integral_of_dominated_convergence (fun _ : unitInterval ↦ (1 : ℝ))
       (fun n ↦
-        ((Complex.continuous_ofReal.measurable.comp measurable_subtype_coe).pow_const
+        ((Complex.continuous_ofReal.measurable.comp measurable_subtypeVal).pow_const
           (zn n)).aestronglyMeasurable)
       (integrable_const (1 : ℝ))
       (fun n ↦ .of_forall fun _ ↦ norm_ofReal_cpow_le_one (hzn_mem n)) ?_

@@ -34,6 +34,12 @@ by `(H_n(f)^{1/2})^{k/n} ‖f‖_{L^∞}^{1 - k/n}` in arbitrary spatial dimensi
 * `PeriodicBox.setIntegral_abs_coordPartial_rpow_le`.
 * `PeriodicBox.exists_unitLpNorm_iteratedGrad_scalar_le_gn`,
   `PeriodicBox.exists_unitLpNorm_iteratedGrad_le_gn`.
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

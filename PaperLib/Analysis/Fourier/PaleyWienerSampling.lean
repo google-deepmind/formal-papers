@@ -5,7 +5,7 @@ public import PaperLib.Analysis.Gabor.Basic
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Convolution
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 import TauCeti.Analysis.Fourier.Uniqueness
 
 /-!
@@ -57,6 +57,12 @@ This module develops:
   `MeasureTheory.paleyWiener_norm_eq_of_samples_eq`
 * `MeasureTheory.exists_nonzero_lp_isPaleyWiener`, `MeasureTheory.exists_nonzero_isPaleyWiener`,
   `MeasureTheory.not_isPaleyWiener_gaussian`, `MeasureTheory.exists_not_lp_isPaleyWiener`
+
+## References
+
+* Václav Pavlíček, Ayush Bhandari, *Sparse Sampling in Fractional Fourier Domain: Recovery
+  Guarantees and Cram\'er-Rao Bounds*, arXiv:2404.18850 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -166,7 +172,7 @@ private lemma gaussian_pi_integrable_and_memLp :
     refine (memLp_two_iff_integrable_sq_norm hg_int.aestronglyMeasurable).mpr ?_
     refine (integrable_exp_neg_mul_sq (by positivity : (0 : ℝ) < 2 * Real.pi)).congr
       (.of_forall fun x ↦ ?_)
-    simp only [Complex.norm_exp, ← Real.exp_nat_mul]
+    simp only [Complex.norm_exp, ← Real.exp_natCast_mul]
     congr 1
     rw [← Complex.ofReal_neg, Complex.ofReal_re]
     push_cast
@@ -572,13 +578,13 @@ theorem fourierTransform_dilateLinearIsometryEquiv {c : ℝ} (hc : c ≠ 0)
     (isClosed_eq (by fun_prop) (by fun_prop)) fun φ ↦ ?_
   dsimp only [SchwartzMap.toLpCLM_apply]
   have hφ1 : Integrable (φ : ℝ → ℂ) volume := φ.integrable
-  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 volume
+  have hφ2 : MemLp (φ : ℝ → ℂ) 2 volume := φ.memLp 2 two_ne_zero volume
+  have hto : φ.toLp 2 volume = hφ2.toLp φ := φ.toLp_of_ne_zero two_ne_zero
   let g : ℝ → ℂ := fun x ↦ (|c| ^ ((1 : ℝ) / 2) : ℝ) • φ (c * x)
   have hg1 : Integrable g volume := (hφ1.comp_mul_left' hc).smul (|c| ^ ((1 : ℝ) / 2) : ℝ)
   have hdil_ae : (⇑(Lp.dilateLinearIsometryEquiv ℝ ℂ c hc (φ.toLp 2 volume)) : ℝ → ℂ) =ᵐ[volume]
       g := by
     have hqmp := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) hc
-    have hto : φ.toLp 2 volume = hφ2.toLp φ := rfl
     rw [hto]
     filter_upwards [Lp.coeFn_dilateLinearIsometryEquiv c hc (hφ2.toLp φ),
       hqmp.ae_eq_comp hφ2.coeFn_toLp] with x h1 h2
@@ -589,8 +595,9 @@ theorem fourierTransform_dilateLinearIsometryEquiv {c : ℝ} (hc : c ≠ 0)
   have hdil_eq : Lp.dilateLinearIsometryEquiv ℝ ℂ c hc (φ.toLp 2 volume) = hg2.toLp g :=
     Lp.ext (hdil_ae.trans hg2.coeFn_toLp.symm)
   have hFφ : Lp.fourierTransformₗᵢ ℝ ℂ (φ.toLp 2 volume) =
-      (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : ℝ → ℂ)) :=
-    Lp.ext ((hφ1.coeFn_fourier_toLp hφ2).trans (hφ1.memLp_fourier_two hφ2).coeFn_toLp.symm)
+      (hφ1.memLp_fourier_two hφ2).toLp (𝓕 (φ : ℝ → ℂ)) := by
+    rw [hto]
+    exact Lp.ext ((hφ1.coeFn_fourier_toLp hφ2).trans (hφ1.memLp_fourier_two hφ2).coeFn_toLp.symm)
   apply Lp.ext
   rw [hdil_eq, hFφ]
   have hqmp_inv := Measure.quasiMeasurePreserving_smul (volume : Measure ℝ) (inv_ne_zero hc)
@@ -824,15 +831,15 @@ theorem paleyWiener_eq_zero_of_samples_eq_zero {B : ℝ} (hB : 0 < B) {f : ℝ �
   set fHat : ℝ → ℂ := (Lp.fourierTransformₗᵢ ℝ ℂ fLp : ℝ → ℂ)
   have hnegB : -B < B := by linarith
   have hlen : B - (-B) = 2 * B := by ring
-  have hcoeff : ∀ n : ℤ, fourierCoeffOn hnegB fHat n = 0 := fun n ↦ by
-    rw [fourierCoeffOn_eq_integral, intervalIntegral.integral_of_le hnegB.le,
+  have hcoeff : ∀ n : ℤ, AddCircle.fourierCoeffOn hnegB fHat n = 0 := fun n ↦ by
+    rw [AddCircle.fourierCoeffOn_eq_integral, intervalIntegral.integral_of_le hnegB.le,
       Measure.restrict_congr_set Ioc_ae_eq_Icc]
-    have hint_eq : ∫ ξ in Icc (-B) B, fourier (-n) (ξ : AddCircle (B - -B)) • fHat ξ =
+    have hint_eq : ∫ ξ in Icc (-B) B, AddCircle.fourier (-n) (ξ : AddCircle (B - -B)) • fHat ξ =
         f (((-n : ℤ) : ℝ) / (2 * B)) := by
       rw [hf_pw.eq_paleyWienerExt_of_continuous hf_cont (((-n : ℤ) : ℝ) / (2 * B)),
         Lp.paleyWienerExt_apply]
       refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
-      simp only [smul_eq_mul, hlen, fourier_coe_apply]
+      simp only [smul_eq_mul, hlen, AddCircle.fourier_coe_apply]
       rw [mul_comm]
       congr 2
       push_cast

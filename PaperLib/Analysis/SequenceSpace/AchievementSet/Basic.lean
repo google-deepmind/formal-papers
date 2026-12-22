@@ -61,6 +61,11 @@ properties of series tails, subsum maps, and achievement sets:
 - `PaperLib.Real.exists_antitone_comp_equiv`
 - `PaperLib.Real.perfect_achievementSet`
 - `PaperLib.Real.not_isOpen_singleton_achievementSet`
+
+## References
+
+* Dmytro Karvatskyi, *Topological, metric and fractal properties of one family of self-similar
+  sets*, arXiv:2603.07575 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -561,8 +566,8 @@ end Rearrangement
 real numbers, `achievementSet u` is a perfect subset of `ℝ`. -/
 theorem perfect_achievementSet {u : ℕ → ℝ} (hu_pos : ∀ n, 0 < u n) (hu_sum : Summable u) :
     Perfect (achievementSet u) where
-  closed := isClosed_achievementSet hu_sum
-  acc := by
+  isClosed := isClosed_achievementSet hu_sum
+  preperfect := by
     rw [preperfect_iff_nhds]
     rintro x ⟨ε, rfl⟩ U hU
     obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hU
@@ -587,8 +592,8 @@ theorem not_isOpen_singleton_achievementSet {u : ℕ → ℝ} (hu_pos : ∀ n, 0
   have hxU : (x : ℝ) ∈ U := by
     have hmem : x ∈ Subtype.val ⁻¹' U := hpre.symm ▸ mem_singleton x
     exact hmem
-  have hacc := (preperfect_iff_nhds.mp (perfect_achievementSet hu_pos hu_sum).acc)
-    x.1 x.2 U (hUo.mem_nhds hxU)
+  have hacc := (preperfect_iff_nhds.mp (perfect_achievementSet hu_pos hu_sum).preperfect)
+    x.val x.property U (hUo.mem_nhds hxU)
   obtain ⟨y, ⟨hyU, hyS⟩, hy_ne⟩ := hacc
   have hy_sub : (⟨y, hyS⟩ : ↥(achievementSet u)) ∈ ({x} : Set ↥(achievementSet u)) :=
     hpre ▸ hyU

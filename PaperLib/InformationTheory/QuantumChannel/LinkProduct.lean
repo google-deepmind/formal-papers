@@ -6,7 +6,7 @@ public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Trace.Partial
 
-import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 /-!
 # Partial Transpose, Flat Choi Operators, and the Quantum Link Product
@@ -55,6 +55,11 @@ composition:
 - `Matrix.exists_posSemidef_not_posSemidef_partialTransposeSnd_fin_two`,
   `Matrix.exists_noncomm_posSemidef_linkProduct_fin_two`,
   `QuantumInformation.exists_nonid_quantumChannel_linkProduct_self_eq_choi_id_fin_two`.
+
+## References
+
+* Yu-Ao Chen, Chenghong Zhu, Keming He, Yingjian Liu, Xin Wang, *Hypothesis testing of symmetry
+  in quantum dynamics*, arXiv:2411.14292 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -692,10 +697,10 @@ theorem PosSemidef.linkProduct {𝕜 : Type*} [RCLike 𝕜]
   let sA : Finset α := x.support.image Prod.fst
   let sC : Finset γ := x.support.image Prod.snd
   let A' : Matrix (sA × β) (sA × β) 𝕜 :=
-    A.submatrix (fun p ↦ (p.1.1, p.2)) (fun p ↦ (p.1.1, p.2))
+    A.submatrix (fun p ↦ (p.1.val, p.2)) (fun p ↦ (p.1.val, p.2))
   let B' : Matrix (β × sC) (β × sC) 𝕜 :=
-    B.submatrix (fun p ↦ (p.1, p.2.1)) (fun p ↦ (p.1, p.2.1))
-  let y : (sA × sC) → 𝕜 := fun p ↦ x (p.1.1, p.2.1)
+    B.submatrix (fun p ↦ (p.1, p.2.val)) (fun p ↦ (p.1, p.2.val))
+  let y : (sA × sC) → 𝕜 := fun p ↦ x (p.1.val, p.2.val)
   have hAB' : (Matrix.linkProduct A' B').PosSemidef :=
     posSemidef_linkProduct_of_finite (hA.submatrix _) (hB.submatrix _)
   have heq :
@@ -709,7 +714,7 @@ theorem PosSemidef.linkProduct {𝕜 : Type*} [RCLike 𝕜]
       Finset.sum_subset hsub (fun q _ hq ↦ by simp [Finsupp.notMem_support_iff.mp hq])
     have hAB'_entry (a₁ : sA) (c₁ : sC) (a₂ : sA) (c₂ : sC) :
         Matrix.linkProduct A' B' (a₁, c₁) (a₂, c₂) =
-          Matrix.linkProduct A B (a₁.1, c₁.1) (a₂.1, c₂.1) := rfl
+          Matrix.linkProduct A B (a₁.val, c₁.val) (a₂.val, c₂.val) := rfl
     conv_lhs =>
       simp only [Finsupp.sum]
       rw [Finset.sum_subset hsub (fun p _ hp ↦ by simp [Finsupp.notMem_support_iff.mp hp])]
@@ -722,9 +727,9 @@ theorem PosSemidef.linkProduct {𝕜 : Type*} [RCLike 𝕜]
     symm
     refine (Finset.sum_congr rfl fun a₁ _ ↦
       (Finset.sum_congr rfl fun c₁ _ ↦
-        (Finset.sum_congr rfl fun a₂ _ ↦ Finset.sum_attach sC (term a₁.1 c₁.1 a₂.1)).trans
-          (Finset.sum_attach sA (fun a₂ ↦ ∑ c₂ ∈ sC, term a₁.1 c₁.1 a₂ c₂))).trans
-        (Finset.sum_attach sC (fun c₁ ↦ ∑ a₂ ∈ sA, ∑ c₂ ∈ sC, term a₁.1 c₁ a₂ c₂))).trans
+        (Finset.sum_congr rfl fun a₂ _ ↦ Finset.sum_attach sC (term a₁.val c₁.val a₂.val)).trans
+          (Finset.sum_attach sA (fun a₂ ↦ ∑ c₂ ∈ sC, term a₁.val c₁.val a₂ c₂))).trans
+        (Finset.sum_attach sC (fun c₁ ↦ ∑ a₂ ∈ sA, ∑ c₂ ∈ sC, term a₁.val c₁ a₂ c₂))).trans
       (Finset.sum_attach sA (fun a₁ ↦ ∑ c₁ ∈ sC, ∑ a₂ ∈ sA, ∑ c₂ ∈ sC, term a₁ c₁ a₂ c₂))
   exact heq ▸ hAB'.dotProduct_mulVec_nonneg y
 

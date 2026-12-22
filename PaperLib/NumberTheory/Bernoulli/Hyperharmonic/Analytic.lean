@@ -87,6 +87,8 @@ orders.
   `doi:10.1016/j.disc.2007.03.052`.
 * A. Dil and K. N. Boyadzhiev, *Euler sums of hyperharmonic numbers*, Journal of Number Theory
   (2014), `doi:10.1016/j.jnt.2014.07.018`.
+* Kunle Adegoke, Robert Frontczak, *Combinatorial identities with multiple harmonic-like
+  numbers*, arXiv:2406.06797 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

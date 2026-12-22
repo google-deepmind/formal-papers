@@ -41,6 +41,8 @@ Jacobi Cesàro kernels $K_n^{(\alpha,\beta;\gamma)}(1, x)$, under standard Lean 
 * G. Szegő, *Orthogonal Polynomials*, 4th ed., AMS Colloquium Publications, Vol. 23, 1975.
 * F. Dai and Y. Xu, *Approximation Theory and Harmonic Analysis on Spheres and Balls*, Springer
   Monographs in Mathematics, 2013.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -841,15 +843,16 @@ private lemma exists_pos_abs_iterate_fwdDiff_cesaroWeight_le {α β γ : ℝ} (h
                 (range_mono (by omega : r + i ≤ r + 1 + j)) (fun _ _ _ ↦ by positivity))
                 (by positivity)
     choose Cfun hCfun using hstep_i
-    refine ⟨∑ i ∈ (range (j + 2)).attach, Cfun i.1 i.2,
-      sum_pos (fun i _ ↦ (hCfun i.1 i.2).1) ⟨⟨0, Finset.mem_range.mpr (by omega)⟩, mem_attach _ _⟩,
+    refine ⟨∑ i ∈ (range (j + 2)).attach, Cfun i.val i.property,
+      sum_pos (fun i _ ↦ (hCfun i.val i.property).1) ⟨⟨0, Finset.mem_range.mpr
+          (by omega)⟩, mem_attach _ _⟩,
       fun n m ↦ ⟨fun hgt ↦ ?_, fun hmn ↦ ?_⟩⟩
     · rw [hleib]; exact sum_eq_zero fun i _ ↦ by
         obtain ⟨_, _, hw⟩ := ih i; rw [(hw n (m + (j + 1 - i))).1 (by omega), mul_zero, zero_mul]
     · rw [hleib, ← sum_attach (range (j + 2))]
       refine (abs_sum_le_sum_abs _ _).trans ?_
       rw [sum_mul]; refine sum_le_sum fun i _ ↦ ?_
-      rw [show 2 * (r + 1 - 1) = 2 * r by omega]; exact (hCfun i.1 i.2).2 n m hmn
+      rw [show 2 * (r + 1 - 1) = 2 * r by omega]; exact (hCfun i.val i.property).2 n m hmn
 
 /-- Uniform upper bound on the `r`-fold Abel-summation weight `|cesaroWeight α β γ n r m|`
 for `m ≤ n` and `r ≥ 1`. -/

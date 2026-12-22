@@ -3,9 +3,9 @@ module
 public import PaperLib.Analysis.Normed.BestApproximation
 public import PaperLib.Topology.FixedPoint.FanGlicksberg
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
-public import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Lassonde's Kakutani-Factorizable Fixed-Point Theorem and Seminorm Metric Projections
@@ -58,9 +58,14 @@ theory:
   `Seminorm.snd_mem_projSet_l1PlanarSeminorm_zero`,
   `Seminorm.nontrivial_projSet_l1PlanarSeminorm_zero`: multivalued planar $\ell^1$ projection
   witness onto the simplex segment in `Fin 2 → ℝ`.
+
+## References
+
+* Carlos Calderón, John Cotrina, *Remarks on projected solutions for generalized Nash games*,
+  arXiv:2307.13171 (2023) (source licensed under CC0 1.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 
@@ -70,7 +75,7 @@ section CorrespondenceComposition
 
 /-- Composition $(G \circ F)(x) := \bigcup_{y \in F(x)} G(y)$ of two set-valued correspondences
 $F : X \to \mathcal{P}(Y)$ and $G : Y \to \mathcal{P}(Z)$. -/
-def correspondenceComp {X Y Z : Type*} (G : Y → Set Z) (F : X → Set Y) (x : X) : Set Z :=
+@[expose] def correspondenceComp {X Y Z : Type*} (G : Y → Set Z) (F : X → Set Y) (x : X) : Set Z :=
   ⋃ y ∈ F x, G y
 
 /-- Definitional unfolding of `correspondenceComp`. -/
@@ -178,8 +183,8 @@ theorem UpperHemicontinuousOn.correspondenceComp {X Y Z : Type*} [TopologicalSpa
   rw [upperHemicontinuousOn_iff_exists_open]
   intro x hx U hUo hGFU
   let idx := {y : Y // y ∈ t ∧ G y ⊆ U}
-  have hexV : ∀ y : idx, ∃ V : Set Y, IsOpen V ∧ y.1 ∈ V ∧ ∀ y' ∈ t, y' ∈ V → G y' ⊆ U :=
-    fun y ↦ (upperHemicontinuousOn_iff_exists_open.mp hG) y.1 y.2.1 U hUo y.2.2
+  have hexV : ∀ y : idx, ∃ V : Set Y, IsOpen V ∧ y.val ∈ V ∧ ∀ y' ∈ t, y' ∈ V → G y' ⊆ U :=
+    fun y ↦ (upperHemicontinuousOn_iff_exists_open.mp hG) y.val y.property.1 U hUo y.property.2
   choose V hVo hyV hVsub using hexV
   have hFW : F x ⊆ ⋃ y : idx, V y := fun y hyF ↦ by
     have hyt : y ∈ t := hFt x hx hyF
@@ -270,16 +275,16 @@ private lemma hasClosedGraphOn_chainShift {m : ℕ} {E : Fin (m + 1) → Type*}
       (fun x : ∀ i, E i ↦ {y : ∀ i, E i | ∀ i, y (i + 1) ∈ T i (x i)}) =
       ⋂ i : Fin (m + 1),
         (fun p : K × K ↦
-          ((⟨p.1.1 i, p.1.2 i trivial⟩ : C i),
-            (⟨p.2.1 (i + 1), p.2.2 (i + 1) trivial⟩ : C (i + 1)))) ⁻¹'
+          ((⟨p.1.val i, p.1.property i trivial⟩ : C i),
+            (⟨p.2.val (i + 1), p.2.property (i + 1) trivial⟩ : C (i + 1)))) ⁻¹'
           {q : C i × C (i + 1) | (q.2 : E (i + 1)) ∈ T i (q.1 : E i)} := by
     ext p
     simp [K]
   rw [hasClosedGraphOn_iff, heq]
   refine isClosed_iInter fun i ↦ (hΓ_closed i).preimage ?_
-  exact (((continuous_apply i).comp (continuous_subtype_val.comp continuous_fst)).subtype_mk
+  exact (((continuous_apply i).comp (continuous_subtypeVal.comp continuous_fst)).subtype_mk
     _).prodMk (((continuous_apply (i + 1)).comp
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _)
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _)
 
 private lemma chainShift_nonempty {m : ℕ} {E : Fin (m + 1) → Type*} {C : ∀ i, Set (E i)}
     {T : ∀ i, E i → Set (E (i + 1))} (hT_ne : ∀ i, ∀ u ∈ C i, (T i u).Nonempty)
@@ -554,7 +559,7 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 /-- The **seminorm metric projection set** $P_{p, A}(z) := \{w \in A \mid \forall x \in A,\,
 p(z - w) \le p(z - x)\}$ of a point $z \in E$ onto a subset $A \subseteq E$ with respect to a real
 seminorm $p : \mathrm{Seminorm}\;\mathbb{R}\;E$. -/
-def projSet (p : Seminorm ℝ E) (A : Set E) (z : E) : Set E :=
+@[expose] def projSet (p : Seminorm ℝ E) (A : Set E) (z : E) : Set E :=
   {w ∈ A | ∀ x ∈ A, p (z - w) ≤ p (z - x)}
 
 /-- Definitional unfolding of `Seminorm.projSet`. -/
@@ -725,7 +730,7 @@ theorem upperHemicontinuous_projSet_of_isCompact (p : Seminorm ℝ E) {K : Set E
     rw [hΓ_eq]
     refine isClosed_biInter fun x _ ↦ isClosed_le ?_ ?_
     · exact p.continuous_of_finiteDimensional.comp
-        (continuous_fst.sub (continuous_subtype_val.comp continuous_snd))
+        (continuous_fst.sub (continuous_subtypeVal.comp continuous_snd))
     · exact p.continuous_of_finiteDimensional.comp (continuous_fst.sub continuous_const)
   rw [upperHemicontinuous_iff_isOpen_preimage_Iic]
   intro U hUo
@@ -740,7 +745,7 @@ theorem upperHemicontinuous_projSet_of_isCompact (p : Seminorm ℝ E) {K : Set E
     exact ⟨w, hwP, hwU⟩
   rw [hbad_eq]
   exact isClosedMap_fst_of_compactSpace _
-    (hΓ_closed.inter (hUo.isClosed_compl.preimage (continuous_subtype_val.comp continuous_snd)))
+    (hΓ_closed.inter (hUo.isClosed_compl.preimage (continuous_subtypeVal.comp continuous_snd)))
 
 /-- Restriction of `upperHemicontinuous_projSet_of_isCompact` to any subset $s \subseteq E$. -/
 theorem upperHemicontinuousOn_projSet_of_isCompact (p : Seminorm ℝ E) {K s : Set E}
@@ -753,7 +758,7 @@ end FiniteDimensionalRegularity
 section PlanarL1MultivaluedWitness
 
 /-- The planar $\ell^1$ seminorm $p_1(x) = |x_0| + |x_1|$ on `Fin 2 → ℝ`. -/
-def l1PlanarSeminorm : Seminorm ℝ (Fin 2 → ℝ) :=
+@[expose] def l1PlanarSeminorm : Seminorm ℝ (Fin 2 → ℝ) :=
   Seminorm.of (fun x : Fin 2 → ℝ ↦ |x 0| + |x 1|)
     (fun x y ↦ by
       simp only [Pi.add_apply]

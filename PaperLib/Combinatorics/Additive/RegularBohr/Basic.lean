@@ -46,13 +46,18 @@ argument, all proved in Lean with standard axioms:
   `AddChar.Bohr.IsRegular.card_dilate_le_two_mul`, `AddChar.Bohr.IsRegular.card_add_dilate_le`,
   `AddChar.Bohr.IsRegular.card_add_dilate_le_two_mul`, `AddChar.Bohr.IsRegular.card_sdiff_vadd_le`,
   `AddChar.Bohr.IsRegular.card_vadd_sdiff_le`, `AddChar.Bohr.IsRegular.rank_zero`
-- `AddChar.card_bohrFinset_le_thirtySix_pow_mul_half`
-- `AddChar.le_sum_length_of_Ico_subset_biUnion`, `AddChar.exists_regular_bohr_between_Ico`,
-  `AddChar.exists_regular_bohr_between`
+- `AddChar.card_le_card_mul_of_sig`, `AddChar.card_bohrFinset_le_thirtySix_pow_mul_half`
+- `AddChar.le_sum_length_of_Ico_subset_biUnion`, `AddChar.exists_good_scale_of_jump_set`,
+  `AddChar.exists_regular_bohr_between_Ico`, `AddChar.exists_regular_bohr_between`
 - `AddChar.exists_regular_bohr_rank_one_zmod_four`
+
+## References
+
+* Thomas F. Bloom, Olof Sisask, *An improvement to the Kelley-Meka bounds on three-term
+  arithmetic progressions*, arXiv:2309.02353 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 open scoped BigOperators Pointwise
@@ -75,6 +80,7 @@ structure Bohr (G : Type*) [AddCommGroup G] where
 variable {G : Type*} [AddCommGroup G]
 
 /-- The rank (number of frequencies) of a formal Bohr set `B`. -/
+@[expose]
 def Bohr.rank (B : Bohr G) : ℕ :=
   B.freq.card
 
@@ -82,6 +88,7 @@ def Bohr.rank (B : Bohr G) : ℕ :=
 theorem Bohr.rank_def (B : Bohr G) : B.rank = B.freq.card := rfl
 
 /-- Dilating the radius of a formal Bohr set `B` by a real scalar `c`. -/
+@[expose]
 def Bohr.dilate (c : ℝ) (B : Bohr G) : Bohr G :=
   ⟨B.freq, c * B.radius⟩
 
@@ -111,6 +118,7 @@ theorem Bohr.dilate_dilate (c₁ c₂ : ℝ) (B : Bohr G) :
   · simp [mul_assoc]
 
 /-- The subset of `G` cut out by a formal Bohr set `B`. -/
+@[expose]
 def Bohr.toSet (B : Bohr G) : Set G :=
   bohrSet B.freq B.radius
 
@@ -127,6 +135,7 @@ section FinsetAPI
 variable [Fintype G]
 
 /-- The finite subset of `G` cut out by a formal Bohr set `B`. -/
+@[expose]
 noncomputable def Bohr.toFinset (B : Bohr G) : Finset G :=
   bohrFinset B.freq B.radius
 
@@ -199,6 +208,7 @@ variable {G : Type*} [AddCommGroup G] [Fintype G]
 /-- A formal Bohr set `B` is regular if `0 < B.radius` and for every `|κ| ≤ 1 / (100 * max d 1)`
 (where `d = B.rank`), the cardinality of `(B.dilate (1 + κ)).toFinset` lies within a factor
 `1 ± 100 * max d 1 * |κ|` of `#B.toFinset`. -/
+@[expose]
 def Bohr.IsRegular (B : Bohr G) : Prop :=
   0 < B.radius ∧
     ∀ κ : ℝ, |κ| ≤ 1 / (100 * (max B.rank 1 : ℝ)) →
@@ -388,8 +398,8 @@ private lemma abs_sub_le_one_third_of_bin6_eq {t₁ t₂ : ℝ}
     (ht₁ : t₁ ∈ Set.Icc (-1 : ℝ) 1) (ht₂ : t₂ ∈ Set.Icc (-1 : ℝ) 1)
     (heq : bin6 t₁ = bin6 t₂) :
     |t₁ - t₂| ≤ 1 / 3 := by
-  set i := (bin6 t₁).1
-  have hbin : ∀ t ∈ Set.Icc (-1 : ℝ) 1, (bin6 t).1 = i →
+  set i := (bin6 t₁).val
+  have hbin : ∀ t ∈ Set.Icc (-1 : ℝ) 1, (bin6 t).val = i →
       (i : ℝ) ≤ (t + 1) * 3 ∧ (t + 1) * 3 ≤ (i : ℝ) + 1 := by
     intro t ht hti
     have hnn : 0 ≤ (t + 1) * 3 := by linarith [ht.1]
@@ -417,7 +427,9 @@ private lemma abs_sub_le_one_third_of_bin6_eq {t₁ t₂ : ℝ}
   constructor <;> linarith
 
 omit [Fintype G] in
-private lemma card_le_card_mul_of_sig {α : Type*} [Fintype α]
+/-- Fiberwise pigeonhole bound: if every pair `x, y ∈ S` with `f x = f y` satisfies `x - y ∈ T`,
+then `#S ≤ Fintype.card α * #T`. -/
+theorem card_le_card_mul_of_sig {α : Type*} [Fintype α]
     (S T : Finset G) (f : G → α)
     (hf : ∀ x ∈ S, ∀ y ∈ S, f x = f y → x - y ∈ T) :
     #S ≤ Fintype.card α * #T := by
@@ -448,7 +460,7 @@ theorem card_bohrFinset_le_thirtySix_pow_mul_half (Γ : Finset (AddChar G ℂ)) 
   · norm_num
     exact Nat.le_mul_of_pos_left _ (by positivity)
   let c : ℂ → Fin 6 × Fin 6 := fun z ↦ (bin6 (z.re / ρ), bin6 (z.im / ρ))
-  let C : G → (Γ → Fin 6 × Fin 6) := fun x ψ ↦ c (ψ.1 x - 1)
+  let C : G → (Γ → Fin 6 × Fin 6) := fun x ψ ↦ c (ψ.val x - 1)
   have hcard : Fintype.card (Γ → Fin 6 × Fin 6) = 36 ^ #Γ := by
     simp [show (6 : ℕ) * 6 = 36 by decide]
   rw [← hcard]
@@ -749,7 +761,10 @@ private lemma rising_sun_right (g : ℝ → ℝ) {K : ℝ} (hK : 0 < K) {a b : �
               ≤ (g pstar - g a) / K + (g b - g pstar) / K := add_le_add hpl_le hL'sum
             _ = (g b - g a) / K := by ring
 
-private lemma exists_good_scale_of_jump_set (g : ℝ → ℝ) (P : Finset ℝ) {D : ℝ} (hD_pos : 0 < D)
+/-- Finite-step Rising Sun scale-selection lemma: a monotone step function `g` on `[1/2, 1]` with
+jump set `P ⊆ (1/2, 1]` and total growth `g 1 - g (1/2) ≤ 4 * D` admits a scale
+`t₀ ∈ [5/8, 7/8)` that is two-sided `(50 * D)`-Lipschitz-stable within `[1/2, 1]`. -/
+theorem exists_good_scale_of_jump_set (g : ℝ → ℝ) (P : Finset ℝ) {D : ℝ} (hD_pos : 0 < D)
     (hg_mono : ∀ ⦃s t : ℝ⦄, 1 / 2 ≤ s → s ≤ t → t ≤ 1 → g s ≤ g t)
     (hg_total : g 1 - g (1 / 2) ≤ 4 * D)
     (hP_bounds : ∀ p ∈ P, 1 / 2 < p ∧ p ≤ 1)

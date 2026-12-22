@@ -5,15 +5,15 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import PaperLib.RingTheory.PowerSeries.NaturalBoundary
 public import Mathlib.RingTheory.PowerSeries.Expand
+public import PaperLib.RingTheory.PowerSeries.NaturalBoundary
+public import TauCeti.FieldTheory.RatFunc.PowerTower
 public import TauCeti.RingTheory.LaurentSeries.Ramified
+public import TauCeti.RingTheory.LaurentSeries.RatFunc
 
-import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Data.ZMod.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.RingTheory.HahnSeries.Map
 
 /-!
 # Subfield Descent, Modular Obstruction, and Expansion Invariants for Power Series
@@ -35,8 +35,10 @@ reduction criteria for formal power series, and invariants of the substitution e
      obstruction for rational solutions to quadratic equations `A f ^ 2 + B f + D = 0`.
 
 2. **Expansion on `RatFunc`, constant-fixed series, and algebraic closedness of constants**:
-   * `RatFunc.expand`: the injective substitution endomorphism `X ↦ X ^ d` on `RatFunc K`,
-     intertwining `LaurentSeries.expand` via `LaurentSeries.algebraMap_ratFunc_expand`.
+   * `RatFunc.expand_def` and `RatFunc.expand_injective`: explicit fraction unfolding and
+     injectivity for the upstream substitution endomorphism `RatFunc.expand` (from
+     `TauCeti.FieldTheory.RatFunc.PowerTower`), which intertwines `LaurentSeries.expand` via
+     `TauCeti.LaurentSeries.expand_algebraMap_ratFunc`.
    * `LaurentSeries.exists_eq_algebraMap_of_expand_eq` and `RatFunc.exists_eq_C_of_expand_eq`:
      when `2 ≤ d`, the only Laurent series or rational functions fixed by `X ↦ X ^ d` are
      constants.
@@ -57,13 +59,17 @@ reduction criteria for formal power series, and invariants of the substitution e
   `LaurentSeries.mem_range_ratFunc_map_iff`
 * `PowerSeries.IsRational.of_map_rat`, `PowerSeries.IsRational.map_zmod_of_map_rat`,
   `PowerSeries.IsRational.exists_coprime_of_quadratic`
-* `RatFunc.expand`, `RatFunc.expand_algebraMap`, `RatFunc.expand_def`, `RatFunc.expand_C`,
-  `RatFunc.expand_X`, `RatFunc.expand_injective`, `LaurentSeries.algebraMap_ratFunc_expand`
+* `RatFunc.expand_def`, `RatFunc.expand_injective`
 * `LaurentSeries.exists_eq_algebraMap_of_expand_eq`, `RatFunc.exists_eq_C_of_expand_eq`,
   `LaurentSeries.exists_eq_algebraMap_of_isAlgebraic`
 * `PowerSeries.isRational_geomSeries_rat`, `PowerSeries.lacunaryTwoSeries`,
   `PowerSeries.lacunaryTwoSeries_def`, `PowerSeries.coeff_lacunaryTwoSeries`,
   `PowerSeries.expand_lacunaryTwoSeries`, `PowerSeries.not_isRational_map_lacunaryTwoSeries_rat`
+
+## References
+
+* Bartosz Sobolewski, Maciej Ulas, *Solutions of certain meta-Fibonacci recurrences*,
+  arXiv:2204.04011 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -78,7 +84,7 @@ private theorem coeff_sum_monomial {R : Type*} [CommRing R] (s : Finset ℕ) (g 
   · rw [Finset.sum_eq_single n]
     · simp
     · intro i _ hin
-      simp [hin]
+      simp [hin.symm]
     · intro h
       exact absurd hn h
   · refine Finset.sum_eq_zero fun i hi ↦ ?_
@@ -442,47 +448,18 @@ namespace RatFunc
 
 section Expand
 
-variable {K : Type*} [Field K]
-
-/-- The expansion endomorphism `X ↦ X ^ d` on the rational function field `RatFunc K`,
-induced by `p ↦ p.comp (X ^ (d : ℕ))` on `K[X]`. -/
-noncomputable def expand (d : ℕ+) : RatFunc K →+* RatFunc K :=
-  RatFunc.mapRingHom (Polynomial.expand K (d : ℕ))
-    (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _ (Polynomial.expand_injective d.pos))
-
-/-- `RatFunc.expand` agrees with `p ↦ p.comp (X ^ d)` on embedded polynomials. -/
-theorem expand_algebraMap (d : ℕ+) (p : K[X]) :
-    expand d (algebraMap K[X] (RatFunc K) p) =
-      algebraMap K[X] (RatFunc K) (p.comp (Polynomial.X ^ (d : ℕ))) := by
-  have h1 : algebraMap K[X] (RatFunc K) p =
-      algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) 1 := by simp
-  rw [h1]
-  change RatFunc.mapRingHom (Polynomial.expand K (d : ℕ)) _
-    (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) 1) = _
-  rw [RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div_ne_zero _ _ p 1 one_ne_zero,
-    map_one, map_one, div_one, Polynomial.expand_eq_comp_X_pow]
-
 /-- Explicit fraction unfolding of `RatFunc.expand`. -/
-theorem expand_def (d : ℕ+) (r : RatFunc K) :
-    expand d r =
+theorem expand_def {K : Type*} [Field K] (d : ℕ+) (r : RatFunc K) :
+    expand K d r =
       algebraMap K[X] (RatFunc K) (r.num.comp (Polynomial.X ^ (d : ℕ))) /
         algebraMap K[X] (RatFunc K) (r.denom.comp (Polynomial.X ^ (d : ℕ))) := by
   conv_lhs => rw [← RatFunc.num_div_denom r]
   rw [map_div₀, expand_algebraMap, expand_algebraMap]
 
-/-- `RatFunc.expand` fixes constant rational functions. -/
-@[simp]
-theorem expand_C (d : ℕ+) (c : K) : expand d (RatFunc.C c) = RatFunc.C c := by
-  rw [← RatFunc.algebraMap_C, expand_algebraMap, Polynomial.C_comp]
-
-/-- `RatFunc.expand` sends `RatFunc.X` to `RatFunc.X ^ (d : ℕ)`. -/
-@[simp]
-theorem expand_X (d : ℕ+) : expand d (RatFunc.X : RatFunc K) = RatFunc.X ^ (d : ℕ) := by
-  rw [← RatFunc.algebraMap_X, expand_algebraMap, Polynomial.X_comp, map_pow]
-
 /-- `RatFunc.expand` is injective. -/
-theorem expand_injective (d : ℕ+) : Function.Injective (expand (K := K) d) :=
-  RingHom.injective _
+theorem expand_injective {K : Type*} [CommRing K] [IsDomain K] (d : ℕ+) :
+    Function.Injective (expand K d) :=
+  RingHom.injective (expand K d).toRingHom
 
 end Expand
 
@@ -491,28 +468,6 @@ end RatFunc
 namespace LaurentSeries
 
 open HahnSeries
-
-private theorem powerSeries_expand_coe_poly {K : Type*} [Field K] (d : ℕ+) (p : K[X]) :
-    PowerSeries.expand (d : ℕ) d.ne_zero (p : K⟦X⟧) = (Polynomial.expand K (d : ℕ) p : K⟦X⟧) := by
-  ext n
-  rw [PowerSeries.coeff_expand, Polynomial.coeff_coe, Polynomial.coeff_coe,
-    Polynomial.coeff_expand d.pos]
-
-/-- The expansion endomorphism `RatFunc.expand` commutes with the canonical embedding
-`RatFunc K →+* K⸨X⸩` and `LaurentSeries.expand K d`. -/
-theorem algebraMap_ratFunc_expand {K : Type*} [Field K] (d : ℕ+) (r : RatFunc K) :
-    algebraMap (RatFunc K) K⸨X⸩ (RatFunc.expand d r) =
-      LaurentSeries.expand K d (algebraMap (RatFunc K) K⸨X⸩ r) := by
-  induction r using RatFunc.induction_on with
-  | f p q _ =>
-    have hexp_poly (s : K[X]) :
-        algebraMap K[X] K⸨X⸩ (s.comp (Polynomial.X ^ (d : ℕ))) =
-          LaurentSeries.expand K d (algebraMap K[X] K⸨X⸩ s) := by
-      change ((s.comp (Polynomial.X ^ (d : ℕ)) : K[X]) : K⟦X⟧) =
-        LaurentSeries.expand K d ((s : K⟦X⟧) : K⸨X⸩)
-      rw [← Polynomial.expand_eq_comp_X_pow, LaurentSeries.expand_coe, powerSeries_expand_coe_poly]
-    simp only [map_div₀, RatFunc.expand_algebraMap,
-      ← IsScalarTower.algebraMap_apply K[X] (RatFunc K) K⸨X⸩, hexp_poly p, hexp_poly q]
 
 /-- **Constant-fixed lemma for Laurent series.** If `2 ≤ (d : ℕ)` and `f : K⸨X⸩` satisfies
 `LaurentSeries.expand K d f = f`, then `f = algebraMap K K⸨X⸩ c` for some `c : K`. -/
@@ -547,13 +502,13 @@ end LaurentSeries
 namespace RatFunc
 
 /-- **Constant-fixed lemma for rational functions.** If `2 ≤ (d : ℕ)` and `r : RatFunc K`
-satisfies `RatFunc.expand d r = r`, then `r = RatFunc.C c` for some `c : K`. -/
+satisfies `RatFunc.expand K d r = r`, then `r = RatFunc.C c` for some `c : K`. -/
 theorem exists_eq_C_of_expand_eq {K : Type*} [Field K] {d : ℕ+} (hd : 2 ≤ (d : ℕ))
-    {r : RatFunc K} (hr : RatFunc.expand d r = r) :
+    {r : RatFunc K} (hr : RatFunc.expand K d r = r) :
     ∃ c : K, r = RatFunc.C c := by
   have hexp : LaurentSeries.expand K d (algebraMap (RatFunc K) K⸨X⸩ r) =
       algebraMap (RatFunc K) K⸨X⸩ r := by
-    rw [← LaurentSeries.algebraMap_ratFunc_expand, hr]
+    rw [TauCeti.LaurentSeries.expand_algebraMap_ratFunc, hr]
   obtain ⟨c, hc⟩ := LaurentSeries.exists_eq_algebraMap_of_expand_eq hd hexp
   refine ⟨c, (RingHom.injective (algebraMap (RatFunc K) K⸨X⸩)) ?_⟩
   rw [hc, ← RatFunc.algebraMap_C, ← IsScalarTower.algebraMap_apply K[X] (RatFunc K) K⸨X⸩,

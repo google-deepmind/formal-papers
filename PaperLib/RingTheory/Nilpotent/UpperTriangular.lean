@@ -1,54 +1,38 @@
 module
 
+public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+
+import Mathlib.Algebra.Ring.GeomSum
 
 /-!
 # Strictly Block-Triangular Matrices, Nilpotency Bounds, and Triangular Invertibility
 
-This module develops the ring-theoretic nilpotency and invertibility theory of strictly
-block-triangular and upper-triangular square matrices over arbitrary (not necessarily commutative)
-semirings and rings.
-
-Given a square matrix `M : Matrix n n R` and a block-ranking map `b : n → α` into a preordered
-type `α`, `Matrix.IsStrictlyBlockTriangular M b` states that `M i j = 0` whenever `¬ (b i < b j)`,
-so every nonzero entry strictly increases the block index. Specializing to `b = id` gives
-`Matrix.IsStrictlyUpperTriangular M`, connected over linear orders to
-`Matrix.IsUpperUnitriangular` (`TauCeti.LinearAlgebra.Matrix.Triangular`) via `M - 1`. On `Fin N`,
-the standard superdiagonal Jordan shift matrix `Matrix.jordanShift R N` provides the canonical
-extremal example.
+This module develops ring-theoretic nilpotency and invertibility theory for strictly
+block-triangular, strictly upper-triangular, and block-triangular square matrices over arbitrary
+(not necessarily commutative) semirings and rings, building on Mathlib's
+`Matrix.StrictBlockTriangular` / `Matrix.IsStrictlyUpperTriangular`
+(`Mathlib.LinearAlgebra.Matrix.Block`), `TauCeti.LinearAlgebra.Matrix.Triangular`, and
+`TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift`.
 
 ## Main declarations
 
-* `Matrix.IsStrictlyBlockTriangular`, `Matrix.isStrictlyBlockTriangular_def`,
-  `Matrix.isStrictlyBlockTriangular_iff`, `Matrix.IsStrictlyBlockTriangular.blockTriangular`,
-  `Matrix.IsStrictlyBlockTriangular.mul_left`, `Matrix.IsStrictlyBlockTriangular.mul_right`,
-  `Matrix.IsStrictlyBlockTriangular.transpose`,
-  `Matrix.isStrictlyBlockTriangular_transpose_iff`: strictly block-triangular matrices and their
-  two-sided ideal closure inside block-triangular matrices, scalar closure, submatrix/reindex
-  compatibility, and transpose/order-dual symmetry.
-* `Matrix.IsStrictlyUpperTriangular`, `Matrix.isStrictlyUpperTriangular_def`,
-  `Matrix.isStrictlyUpperTriangular_iff`, `Matrix.isStrictlyUpperTriangular_iff_le`,
+* `Matrix.strictBlockTriangular_single`, `Matrix.StrictBlockTriangular.lt_of_ne_zero`,
   `Matrix.isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag`,
   `Matrix.isStrictlyUpperTriangular_sub_one_iff_isUpperUnitriangular`,
+  `Matrix.IsStrictlyUpperTriangular.submatrix_of_strictMono`,
   `Matrix.exists_isStrictlyUpperTriangular_fin_two_int`,
-  `Matrix.exists_not_isStrictlyUpperTriangular_fin_two_int`: strictly upper-triangular matrices,
-  their bridge `(M - 1).IsStrictlyUpperTriangular ↔ M.IsUpperUnitriangular`, and concrete
-  nontrivial positive and negative witnesses on `Matrix (Fin 2) (Fin 2) ℤ`.
-* `Matrix.jordanShift`, `Matrix.jordanShift_def`, `Matrix.jordanShift_apply`,
-  `Matrix.isStrictlyUpperTriangular_jordanShift`, `Matrix.jordanShift_pow_apply`,
-  `Matrix.nilpotencyClass_jordanShift`: the `N × N` superdiagonal Jordan shift matrix, its exact
-  `k`-th power formula, and sharpness `nilpotencyClass (Matrix.jordanShift R N) = N` over any
-  nontrivial semiring for `0 < N`.
-* `Matrix.IsStrictlyBlockTriangular.exists_lt_of_mul_apply_ne_zero`,
-  `Matrix.IsStrictlyBlockTriangular.exists_strictChain_of_pow_apply_ne_zero`,
-  `Matrix.IsStrictlyBlockTriangular.pow_card_eq_zero`,
-  `Matrix.IsStrictlyBlockTriangular.isNilpotent`,
-  `Matrix.IsStrictlyBlockTriangular.nilpotencyClass_le_card`,
-  `Matrix.IsStrictlyUpperTriangular.pow_card_eq_zero`,
-  `Matrix.IsStrictlyUpperTriangular.isNilpotent`,
-  `Matrix.IsStrictlyUpperTriangular.nilpotencyClass_le_card`: strict chain propagation for nonzero
-  entries of powers and the sharp cardinality bound `M ^ Fintype.card n = 0` over any semiring and
-  any preorder.
+  `Matrix.exists_not_isStrictlyUpperTriangular_fin_two_int`: helper characterizations, the bridge
+  `(M - 1).IsStrictlyUpperTriangular ↔ M.IsUpperUnitriangular`, and concrete nontrivial positive
+  and negative witnesses on `Matrix (Fin 2) (Fin 2) ℤ`.
+* `Matrix.isStrictlyUpperTriangular_superdiagonalShift`,
+  `Matrix.nilpotencyClass_superdiagonalShift`: strict upper triangularity and sharpness
+  `nilpotencyClass (TauCeti.superdiagonalShift (A := R) N) = N` over any nontrivial semiring for
+  `0 < N`.
+* `Matrix.StrictBlockTriangular.exists_lt_of_mul_apply_ne_zero`,
+  `Matrix.StrictBlockTriangular.exists_strictChain_of_pow_apply_ne_zero`,
+  `Matrix.StrictBlockTriangular.nilpotencyClass_le_card`: strict chain propagation for nonzero
+  entries of powers and the sharp cardinality bound `nilpotencyClass M ≤ Fintype.card n`.
 * `Matrix.BlockTriangular.isNilpotent_iff_forall_diag` (building on
   `Matrix.pow_apply_diag_of_isUpperTriangular` from `TauCeti.LinearAlgebra.Matrix.Triangular`):
   over any (possibly noncommutative) semiring, an upper-triangular matrix `M` is nilpotent if and
@@ -63,288 +47,47 @@ extremal example.
   criterion over commutative rings.
 -/
 
-@[expose] public section
+public section
 
-open Finset Function OrderDual
+open Finset
 
 namespace Matrix
 
-/-! ### Strictly block-triangular and strictly upper-triangular matrices -/
+/-! ### Helper characterizations for strictly block- and upper-triangular matrices -/
 
 section StrictlyBlockTriangular
 
-variable {m n α R S : Type*}
-
-section Preorder
-
-variable [Preorder α]
-
-section Zero
-
-variable [Zero R] {M N : Matrix n n R} {b : n → α}
-
-/-- A square matrix `M` is strictly block-triangular with respect to a block-ranking map
-`b : n → α` if `M i j = 0` whenever `¬ (b i < b j)`, equivalently every nonzero entry `M i j ≠ 0`
-satisfies `b i < b j`. -/
-def IsStrictlyBlockTriangular (M : Matrix n n R) (b : n → α) : Prop :=
-  ∀ ⦃i j : n⦄, ¬ (b i < b j) → M i j = 0
-
-/-- Definitional unfolding of `Matrix.IsStrictlyBlockTriangular`. -/
-theorem isStrictlyBlockTriangular_def (M : Matrix n n R) (b : n → α) :
-    M.IsStrictlyBlockTriangular b = ∀ ⦃i j : n⦄, ¬ (b i < b j) → M i j = 0 :=
-  rfl
-
-/-- Characterization of `Matrix.IsStrictlyBlockTriangular M b`: `M i j = 0` whenever
-`¬ (b i < b j)`. -/
-@[grind =]
-theorem isStrictlyBlockTriangular_iff :
-    M.IsStrictlyBlockTriangular b ↔ ∀ ⦃i j : n⦄, ¬ (b i < b j) → M i j = 0 :=
-  Iff.rfl
-
-/-- Every nonzero entry of a strictly block-triangular matrix strictly increases the block rank. -/
-theorem IsStrictlyBlockTriangular.lt_of_ne_zero (hM : M.IsStrictlyBlockTriangular b) {i j : n}
-    (hne : M i j ≠ 0) : b i < b j := by
-  by_contra hlt
-  exact hne (hM hlt)
-
-/-- Every diagonal entry of a strictly block-triangular matrix vanishes. -/
-theorem IsStrictlyBlockTriangular.diag_eq_zero (hM : M.IsStrictlyBlockTriangular b) (i : n) :
-    M i i = 0 :=
-  hM (lt_irrefl (b i))
-
-/-- A strictly block-triangular matrix is block-triangular (`M i j = 0` when `b j < b i`). -/
-theorem IsStrictlyBlockTriangular.blockTriangular (hM : M.IsStrictlyBlockTriangular b) :
-    M.BlockTriangular b :=
-  fun _ _ hji ↦ hM (asymm hji)
-
-/-- The zero matrix is strictly block-triangular for any ranking map `b`. -/
-theorem isStrictlyBlockTriangular_zero (b : n → α) :
-    (0 : Matrix n n R).IsStrictlyBlockTriangular b :=
-  fun _ _ _ ↦ rfl
-
-/-- Pulling back rows and columns along `f : m → n` preserves strict block triangularity. -/
-protected theorem IsStrictlyBlockTriangular.submatrix {f : m → n}
-    (hM : M.IsStrictlyBlockTriangular b) :
-    (M.submatrix f f).IsStrictlyBlockTriangular (b ∘ f) :=
-  fun _ _ hij ↦ hM hij
-
-/-- Reindexing a matrix by `e : n ≃ m` preserves strict block triangularity along `b ∘ e`. -/
-theorem isStrictlyBlockTriangular_reindex_iff {b : m → α} {e : n ≃ m} :
-    (reindex e e M).IsStrictlyBlockTriangular b ↔ M.IsStrictlyBlockTriangular (b ∘ e) := by
-  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ ?_⟩
-  · simpa [reindex_apply] using
-      h (i := e i) (j := e j) (by simpa [Function.comp_apply] using hij)
-  · simpa [reindex_apply] using
-      h (i := e.symm i) (j := e.symm j) (by simpa [Function.comp_apply] using hij)
-
-/-- Transposing a strictly block-triangular matrix gives a strictly block-triangular matrix for
-the dual order `toDual ∘ b`. -/
-protected theorem IsStrictlyBlockTriangular.transpose (hM : M.IsStrictlyBlockTriangular b) :
-    Mᵀ.IsStrictlyBlockTriangular (toDual ∘ b) :=
-  fun i j hij ↦ hM (i := j) (j := i) (by simpa [toDual_lt_toDual] using hij)
-
-/-- A transpose matrix is strictly block-triangular for `b` iff the original matrix is strictly
-block-triangular for `ofDual ∘ b`. -/
-theorem isStrictlyBlockTriangular_transpose_iff {b : n → αᵒᵈ} :
-    Mᵀ.IsStrictlyBlockTriangular b ↔ M.IsStrictlyBlockTriangular (ofDual ∘ b) := by
-  refine ⟨fun h i j hij ↦ ?_, fun h i j hij ↦ ?_⟩
-  · exact h (i := j) (j := i) (by simpa [ofDual_lt_ofDual] using hij)
-  · exact h (i := j) (j := i) (by simpa [ofDual_lt_ofDual] using hij)
-
-/-- Entrywise application of a zero-preserving map preserves strict block triangularity. -/
-theorem IsStrictlyBlockTriangular.map {F : Type*} [Zero S] [FunLike F R S] [ZeroHomClass F R S]
-    (f : F) (hM : M.IsStrictlyBlockTriangular b) : (M.map f).IsStrictlyBlockTriangular b :=
-  fun i j hij ↦ by simp [hM hij]
+variable {m n α R : Type*}
 
 /-- A single-entry matrix `Matrix.single i j c` with `b i < b j` is strictly block-triangular. -/
-theorem isStrictlyBlockTriangular_single [DecidableEq n] {i j : n} (hij : b i < b j) (c : R) :
-    (single i j c).IsStrictlyBlockTriangular b := by
+theorem strictBlockTriangular_single [Preorder α] [Zero R] [DecidableEq n] {b : n → α} {i j : n}
+    (hij : b i < b j) (c : R) :
+    (single i j c).StrictBlockTriangular b := by
   intro r s hrs
   apply single_apply_of_ne
   rintro ⟨rfl, rfl⟩
-  exact hrs hij
+  exact not_le_of_gt hij hrs
 
-end Zero
+/-- Over a linear order, every nonzero entry of a strictly block-triangular matrix strictly
+increases the block rank. -/
+theorem StrictBlockTriangular.lt_of_ne_zero [LinearOrder α] [Zero R] {M : Matrix n n R}
+    {b : n → α} (hM : M.StrictBlockTriangular b) {i j : n} (hne : M i j ≠ 0) :
+    b i < b j :=
+  not_le.mp fun hle ↦ hne (hM hle)
 
-/-- Negating a strictly block-triangular matrix preserves strict block triangularity. -/
-protected theorem IsStrictlyBlockTriangular.neg [NegZeroClass R] {M : Matrix n n R} {b : n → α}
-    (hM : M.IsStrictlyBlockTriangular b) : (-M).IsStrictlyBlockTriangular b :=
-  fun i j hij ↦ by rw [Matrix.neg_apply, hM hij, neg_zero]
-
-/-- Adding strictly block-triangular matrices preserves strict block triangularity. -/
-protected theorem IsStrictlyBlockTriangular.add [AddZeroClass R] {M N : Matrix n n R} {b : n → α}
-    (hM : M.IsStrictlyBlockTriangular b) (hN : N.IsStrictlyBlockTriangular b) :
-    (M + N).IsStrictlyBlockTriangular b :=
-  fun i j hij ↦ by rw [Matrix.add_apply, hM hij, hN hij, add_zero]
-
-/-- Subtracting strictly block-triangular matrices preserves strict block triangularity. -/
-protected theorem IsStrictlyBlockTriangular.sub [SubNegZeroMonoid R] {M N : Matrix n n R}
-    {b : n → α} (hM : M.IsStrictlyBlockTriangular b) (hN : N.IsStrictlyBlockTriangular b) :
-    (M - N).IsStrictlyBlockTriangular b :=
-  fun i j hij ↦ by rw [Matrix.sub_apply, hM hij, hN hij, sub_zero]
-
-/-- Scalar multiplication preserves strict block triangularity. -/
-protected theorem IsStrictlyBlockTriangular.smul [Zero R] [SMulZeroClass S R] {M : Matrix n n R}
-    {b : n → α} (c : S) (hM : M.IsStrictlyBlockTriangular b) :
-    (c • M).IsStrictlyBlockTriangular b :=
-  fun i j hij ↦ by rw [Matrix.smul_apply, hM hij, smul_zero]
-
-/-- Strictly block-triangular matrices are closed under multiplication over any preorder. -/
-protected theorem IsStrictlyBlockTriangular.mul [Fintype n] [NonUnitalNonAssocSemiring R]
-    {M N : Matrix n n R} {b : n → α} (hM : M.IsStrictlyBlockTriangular b)
-    (hN : N.IsStrictlyBlockTriangular b) : (M * N).IsStrictlyBlockTriangular b := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro l _
-  by_cases hbil : b i < b l
-  · have hblj : ¬ (b l < b j) := fun hlj ↦ hij (hbil.trans hlj)
-    rw [hN hblj, mul_zero]
-  · rw [hM hbil, zero_mul]
-
-end Preorder
-
-section LinearOrder
-
-variable [LinearOrder α]
-
-/-- Over a linear order, a matrix is strictly block-triangular iff it is block-triangular and all
-entries in equal-rank blocks vanish (`b i = b j → M i j = 0`). -/
-theorem isStrictlyBlockTriangular_iff_blockTriangular_and_eq [Zero R] {M : Matrix n n R}
-    {b : n → α} :
-    M.IsStrictlyBlockTriangular b ↔
-      M.BlockTriangular b ∧ ∀ ⦃i j : n⦄, b i = b j → M i j = 0 := by
-  refine ⟨fun hM ↦ ⟨hM.blockTriangular, fun i j hbij ↦ hM (by simp [hbij])⟩,
-    fun ⟨hbt, hdiag⟩ i j hij ↦ ?_⟩
-  rcases lt_or_eq_of_le (not_lt.mp hij) with hlt | heq
-  · exact hbt hlt
-  · exact hdiag heq.symm
-
-/-- Left multiplication by a `BlockTriangular` matrix preserves `IsStrictlyBlockTriangular` over a
-linearly ordered block-index set. -/
-theorem IsStrictlyBlockTriangular.mul_left [Fintype n] [NonUnitalNonAssocSemiring R]
-    {A M : Matrix n n R} {b : n → α} (hA : A.BlockTriangular b)
-    (hM : M.IsStrictlyBlockTriangular b) : (A * M).IsStrictlyBlockTriangular b := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro l _
-  by_cases hli : b l < b i
-  · rw [hA hli, zero_mul]
-  · have hbil : b i ≤ b l := not_lt.mp hli
-    have hblj : ¬ (b l < b j) := fun hlj ↦ hij (lt_of_le_of_lt hbil hlj)
-    rw [hM hblj, mul_zero]
-
-/-- Right multiplication by a `BlockTriangular` matrix preserves `IsStrictlyBlockTriangular` over a
-linearly ordered block-index set. -/
-theorem IsStrictlyBlockTriangular.mul_right [Fintype n] [NonUnitalNonAssocSemiring R]
-    {M B : Matrix n n R} {b : n → α} (hM : M.IsStrictlyBlockTriangular b)
-    (hB : B.BlockTriangular b) : (M * B).IsStrictlyBlockTriangular b := by
-  intro i j hij
-  rw [Matrix.mul_apply]
-  apply Finset.sum_eq_zero
-  intro l _
-  by_cases hbil : b i < b l
-  · have hjl : b j < b l := lt_of_le_of_lt (not_lt.mp hij) hbil
-    rw [hB hjl, mul_zero]
-  · rw [hM hbil, zero_mul]
-
-end LinearOrder
-
-end StrictlyBlockTriangular
-
-/-! ### Strictly upper-triangular matrices and Jordan shift matrices -/
-
-section StrictlyUpperTriangular
-
-variable {m n R S : Type*}
-
-section Preorder
-
-variable [Preorder n]
-
-/-- A square matrix `M` is strictly upper-triangular if `M i j = 0` whenever `¬ (i < j)`
-(i.e. it is strictly block-triangular with respect to `id`). -/
-def IsStrictlyUpperTriangular [Zero R] (M : Matrix n n R) : Prop :=
-  M.IsStrictlyBlockTriangular id
-
-/-- Definitional unfolding of `Matrix.IsStrictlyUpperTriangular`. -/
-theorem isStrictlyUpperTriangular_def [Zero R] (M : Matrix n n R) :
-    M.IsStrictlyUpperTriangular = M.IsStrictlyBlockTriangular id :=
-  rfl
-
-/-- Characterization of `Matrix.IsStrictlyUpperTriangular M`: `M i j = 0` whenever `¬ (i < j)`. -/
-@[grind =]
-theorem isStrictlyUpperTriangular_iff [Zero R] {M : Matrix n n R} :
-    M.IsStrictlyUpperTriangular ↔ ∀ ⦃i j : n⦄, ¬ (i < j) → M i j = 0 :=
-  Iff.rfl
-
-/-- Every diagonal entry of a strictly upper-triangular matrix vanishes. -/
-theorem IsStrictlyUpperTriangular.diag_eq_zero [Zero R] {M : Matrix n n R}
-    (hM : M.IsStrictlyUpperTriangular) (i : n) : M i i = 0 :=
-  IsStrictlyBlockTriangular.diag_eq_zero hM i
-
-/-- A strictly upper-triangular matrix is upper-triangular (`M.BlockTriangular id`). -/
-theorem IsStrictlyUpperTriangular.isUpperTriangular [Zero R] {M : Matrix n n R}
-    (hM : M.IsStrictlyUpperTriangular) : M.IsUpperTriangular :=
-  IsStrictlyBlockTriangular.blockTriangular hM
-
-/-- The zero matrix is strictly upper-triangular. -/
-theorem isStrictlyUpperTriangular_zero [Zero R] :
-    (0 : Matrix n n R).IsStrictlyUpperTriangular :=
-  isStrictlyBlockTriangular_zero id
-
-/-- Negating a strictly upper-triangular matrix preserves strict upper triangularity. -/
-protected theorem IsStrictlyUpperTriangular.neg [NegZeroClass R] {M : Matrix n n R}
-    (hM : M.IsStrictlyUpperTriangular) : (-M).IsStrictlyUpperTriangular :=
-  IsStrictlyBlockTriangular.neg hM
-
-/-- Adding strictly upper-triangular matrices preserves strict upper triangularity. -/
-protected theorem IsStrictlyUpperTriangular.add [AddZeroClass R] {M N : Matrix n n R}
-    (hM : M.IsStrictlyUpperTriangular) (hN : N.IsStrictlyUpperTriangular) :
-    (M + N).IsStrictlyUpperTriangular :=
-  IsStrictlyBlockTriangular.add hM hN
-
-/-- Subtracting strictly upper-triangular matrices preserves strict upper triangularity. -/
-protected theorem IsStrictlyUpperTriangular.sub [SubNegZeroMonoid R] {M N : Matrix n n R}
-    (hM : M.IsStrictlyUpperTriangular) (hN : N.IsStrictlyUpperTriangular) :
-    (M - N).IsStrictlyUpperTriangular :=
-  IsStrictlyBlockTriangular.sub hM hN
-
-/-- Scalar multiplication preserves strict upper triangularity. -/
-protected theorem IsStrictlyUpperTriangular.smul [Zero R] [SMulZeroClass S R] {M : Matrix n n R}
-    (c : S) (hM : M.IsStrictlyUpperTriangular) : (c • M).IsStrictlyUpperTriangular :=
-  IsStrictlyBlockTriangular.smul c hM
-
-/-- Multiplying strictly upper-triangular matrices preserves strict upper triangularity. -/
-protected theorem IsStrictlyUpperTriangular.mul [Fintype n] [NonUnitalNonAssocSemiring R]
-    {M N : Matrix n n R} (hM : M.IsStrictlyUpperTriangular) (hN : N.IsStrictlyUpperTriangular) :
-    (M * N).IsStrictlyUpperTriangular :=
-  IsStrictlyBlockTriangular.mul hM hN
-
-end Preorder
-
-section LinearOrder
-
-variable [LinearOrder n]
-
-/-- Over a linear order, `M` is strictly upper-triangular iff `M i j = 0` whenever `j ≤ i`. -/
-theorem isStrictlyUpperTriangular_iff_le [Zero R] {M : Matrix n n R} :
-    M.IsStrictlyUpperTriangular ↔ ∀ ⦃i j : n⦄, j ≤ i → M i j = 0 := by
-  simp only [isStrictlyUpperTriangular_iff, not_lt]
-
-/-- Over a linear order, `M` is strictly upper-triangular iff `M` is upper-triangular and every
+/-- Over a partial order, `M` is strictly upper-triangular iff `M` is upper-triangular and every
 diagonal entry vanishes. -/
-theorem isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag [Zero R] {M : Matrix n n R} :
+theorem isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag [PartialOrder n] [Zero R]
+    {M : Matrix n n R} :
     M.IsStrictlyUpperTriangular ↔ M.IsUpperTriangular ∧ ∀ i : n, M i i = 0 := by
-  rw [IsStrictlyUpperTriangular, isStrictlyBlockTriangular_iff_blockTriangular_and_eq]
+  rw [IsStrictlyUpperTriangular, strictBlockTriangular_iff_blockTriangular_and_eq_zero]
   refine and_congr_right fun _ ↦ ⟨fun h i ↦ h rfl, fun h i j hij ↦ ?_⟩
   cases hij
   exact h i
 
-/-- Over a linear order, `M - 1` is strictly upper-triangular if and only if `M` is
+/-- Over a partial order, `M - 1` is strictly upper-triangular if and only if `M` is
 upper-unitriangular. -/
-theorem isStrictlyUpperTriangular_sub_one_iff_isUpperUnitriangular
+theorem isStrictlyUpperTriangular_sub_one_iff_isUpperUnitriangular [PartialOrder n]
     [DecidableEq n] [AddGroupWithOne R] {M : Matrix n n R} :
     (M - 1).IsStrictlyUpperTriangular ↔ M.IsUpperUnitriangular := by
   rw [isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag]
@@ -356,32 +99,18 @@ theorem isStrictlyUpperTriangular_sub_one_iff_isUpperUnitriangular
   · have hi := hdiag i
     rwa [Matrix.sub_apply, Matrix.one_apply_eq, sub_eq_zero] at hi
 
-/-- Left multiplication by an upper-triangular matrix preserves strict upper triangularity. -/
-theorem IsStrictlyUpperTriangular.mul_left [Fintype n] [NonUnitalNonAssocSemiring R]
-    {A M : Matrix n n R} (hA : A.BlockTriangular id) (hM : M.IsStrictlyUpperTriangular) :
-    (A * M).IsStrictlyUpperTriangular :=
-  IsStrictlyBlockTriangular.mul_left hA hM
-
-/-- Right multiplication by an upper-triangular matrix preserves strict upper triangularity. -/
-theorem IsStrictlyUpperTriangular.mul_right [Fintype n] [NonUnitalNonAssocSemiring R]
-    {M B : Matrix n n R} (hM : M.IsStrictlyUpperTriangular) (hB : B.BlockTriangular id) :
-    (M * B).IsStrictlyUpperTriangular :=
-  IsStrictlyBlockTriangular.mul_right hM hB
-
-/-- Selecting rows and columns along a strictly monotone map out of a linear order preserves strict
-upper triangularity. -/
-theorem IsStrictlyUpperTriangular.submatrix_of_strictMono [LinearOrder m] [Zero R]
+/-- Selecting rows and columns along a strictly monotone map preserves strict upper
+triangularity. -/
+theorem IsStrictlyUpperTriangular.submatrix_of_strictMono [PartialOrder m] [Preorder n] [Zero R]
     {M : Matrix n n R} (hM : M.IsStrictlyUpperTriangular) {f : m → n} (hf : StrictMono f) :
     (M.submatrix f f).IsStrictlyUpperTriangular :=
-  fun _ _ hij ↦ hM (mt hf.lt_iff_lt.mp hij)
-
-end LinearOrder
+  fun _ _ hij ↦ hM (hf.monotone hij)
 
 /-- Nonzero strictly upper-triangular witness on the nontrivial carrier
 `Matrix (Fin 2) (Fin 2) ℤ`. -/
 theorem exists_isStrictlyUpperTriangular_fin_two_int :
     ∃ M : Matrix (Fin 2) (Fin 2) ℤ, M ≠ 0 ∧ M.IsStrictlyUpperTriangular := by
-  refine ⟨single 0 1 1, ?_, isStrictlyBlockTriangular_single (by decide : (0 : Fin 2) < 1) 1⟩
+  refine ⟨single 0 1 1, ?_, strictBlockTriangular_single (by decide : (0 : Fin 2) < 1) 1⟩
   intro hzero
   have h01 := congrFun (congrFun hzero 0) 1
   simp at h01
@@ -391,50 +120,40 @@ theorem exists_isStrictlyUpperTriangular_fin_two_int :
 theorem exists_not_isStrictlyUpperTriangular_fin_two_int :
     ∃ M : Matrix (Fin 2) (Fin 2) ℤ, M.IsUpperTriangular ∧ ¬ M.IsStrictlyUpperTriangular := by
   refine ⟨1, blockTriangular_one, fun h ↦ ?_⟩
-  have h00 : (1 : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = 0 := h.diag_eq_zero 0
+  have h00 : (1 : Matrix (Fin 2) (Fin 2) ℤ) 0 0 = 0 := h le_rfl
   simp at h00
 
-end StrictlyUpperTriangular
+end StrictlyBlockTriangular
 
-section JordanShift
-
-/-- The `N × N` superdiagonal Jordan shift matrix over `R`, with `1` on the first superdiagonal
-`i + 1 = j` and `0` elsewhere. -/
-def jordanShift (R : Type*) [Zero R] [One R] (N : ℕ) : Matrix (Fin N) (Fin N) R :=
-  Matrix.of fun i j : Fin N ↦ if i.val + 1 = j.val then 1 else 0
-
-/-- Definitional unfolding of `Matrix.jordanShift`. -/
-theorem jordanShift_def (R : Type*) [Zero R] [One R] (N : ℕ) :
-    jordanShift R N = Matrix.of fun i j : Fin N ↦ if i.val + 1 = j.val then 1 else 0 :=
-  rfl
-
-/-- Entrywise evaluation of `Matrix.jordanShift R N`: `1` when `i.val + 1 = j.val`, else `0`. -/
-@[simp, grind =]
-theorem jordanShift_apply (R : Type*) [Zero R] [One R] (N : ℕ) (i j : Fin N) :
-    jordanShift R N i j = if i.val + 1 = j.val then 1 else 0 :=
-  rfl
-
-/-- The Jordan shift matrix `Matrix.jordanShift R N` is strictly upper-triangular. -/
-theorem isStrictlyUpperTriangular_jordanShift (R : Type*) [Zero R] [One R] (N : ℕ) :
-    (jordanShift R N).IsStrictlyUpperTriangular := by
-  rw [isStrictlyUpperTriangular_iff_le]
-  intro i j hji
-  rw [jordanShift_apply, ite_eq_right_iff]
-  have hle : j.val ≤ i.val := hji
-  omega
-
-end JordanShift
-
-/-! ### Strict chain propagation, nilpotency bounds, and diagonal criterion -/
+/-! ### Strict chain propagation, nilpotency bounds, sharpness, and diagonal criterion -/
 
 section NilpotencyBounds
 
-/-- One-step strict rank increase for products: if `M` is strictly block-triangular and
-`(M * N) i j ≠ 0`, there is an intermediate index `l` with `b i < b l`, `M i l ≠ 0`, and
+/-- The superdiagonal shift matrix `TauCeti.superdiagonalShift N` is strictly upper-triangular. -/
+theorem isStrictlyUpperTriangular_superdiagonalShift (R : Type*) [Zero R] [One R] (N : ℕ) :
+    (TauCeti.superdiagonalShift (A := R) N).IsStrictlyUpperTriangular := by
+  intro i j hji
+  rw [TauCeti.superdiagonalShift_apply, ite_eq_right_iff]
+  have hle : j.val ≤ i.val := hji
+  omega
+
+/-- **Sharpness of the cardinality bound on `nilpotencyClass`.** Over any nontrivial semiring `R`
+and any `0 < N`, the `N × N` superdiagonal shift matrix has
+`nilpotencyClass (TauCeti.superdiagonalShift (A := R) N) = N`. -/
+theorem nilpotencyClass_superdiagonalShift (R : Type*) [Semiring R] [Nontrivial R] {N : ℕ}
+    (hN : 0 < N) :
+    nilpotencyClass (TauCeti.superdiagonalShift (A := R) N) = N := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
+  rw [nilpotencyClass_eq_succ_iff]
+  exact ⟨TauCeti.superdiagonalShift_pow_self (m + 1),
+    TauCeti.superdiagonalShift_pow_ne_zero (Nat.lt_succ_self m)⟩
+
+/-- One-step strict rank increase for products: if `M` is strictly block-triangular over a linear
+order and `(M * N) i j ≠ 0`, there is an intermediate index `l` with `b i < b l`, `M i l ≠ 0`, and
 `N l j ≠ 0`. -/
-theorem IsStrictlyBlockTriangular.exists_lt_of_mul_apply_ne_zero
-    {n α R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] [Preorder α]
-    {M N : Matrix n n R} {b : n → α} (hM : M.IsStrictlyBlockTriangular b) {i j : n}
+theorem StrictBlockTriangular.exists_lt_of_mul_apply_ne_zero
+    {n α R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] [LinearOrder α]
+    {M N : Matrix n n R} {b : n → α} (hM : M.StrictBlockTriangular b) {i j : n}
     (hne : (M * N) i j ≠ 0) :
     ∃ l : n, b i < b l ∧ M i l ≠ 0 ∧ N l j ≠ 0 := by
   rw [Matrix.mul_apply] at hne
@@ -442,13 +161,13 @@ theorem IsStrictlyBlockTriangular.exists_lt_of_mul_apply_ne_zero
   exact ⟨l, hM.lt_of_ne_zero (left_ne_zero_of_mul hl),
     left_ne_zero_of_mul hl, right_ne_zero_of_mul hl⟩
 
-/-- **Strict chain propagation for matrix powers.** Over any semiring `R` and any preorder `α`, if
-`M` is strictly block-triangular with respect to `b` and `(M ^ k) i j ≠ 0` for `1 ≤ k`, there
+/-- **Strict chain propagation for matrix powers.** Over any semiring `R` and any linear order `α`,
+if `M` is strictly block-triangular with respect to `b` and `(M ^ k) i j ≠ 0` for `1 ≤ k`, there
 exists a chain `c : Fin (k + 1) → n` from `i` to `j` along which `b ∘ c` strictly increases at
 every step. -/
-theorem IsStrictlyBlockTriangular.exists_strictChain_of_pow_apply_ne_zero
-    {n α R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder α]
-    {M : Matrix n n R} {b : n → α} (hM : M.IsStrictlyBlockTriangular b)
+theorem StrictBlockTriangular.exists_strictChain_of_pow_apply_ne_zero
+    {n α R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [LinearOrder α]
+    {M : Matrix n n R} {b : n → α} (hM : M.StrictBlockTriangular b)
     {k : ℕ} (hk : 1 ≤ k) {i j : n} (hne : (M ^ k) i j ≠ 0) :
     ∃ c : Fin (k + 1) → n, c 0 = i ∧ c (Fin.last k) = j ∧
       ∀ t : Fin k, b (c t.castSucc) < b (c t.succ) := by
@@ -473,76 +192,13 @@ theorem IsStrictlyBlockTriangular.exists_strictChain_of_pow_apply_ne_zero
       · intro s
         simpa [Fin.cons_succ, Fin.castSucc_succ] using hstep s
 
-/-- Specialization of strict chain propagation to strictly upper-triangular matrices. -/
-theorem IsStrictlyUpperTriangular.exists_strictChain_of_pow_apply_ne_zero
-    {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder n]
-    {M : Matrix n n R} (hM : M.IsStrictlyUpperTriangular)
-    {k : ℕ} (hk : 1 ≤ k) {i j : n} (hne : (M ^ k) i j ≠ 0) :
-    ∃ c : Fin (k + 1) → n, c 0 = i ∧ c (Fin.last k) = j ∧
-      ∀ t : Fin k, c t.castSucc < c t.succ :=
-  IsStrictlyBlockTriangular.exists_strictChain_of_pow_apply_ne_zero hM hk hne
-
-/-- **Nilpotency bound for strictly block-triangular matrices.** Over any semiring `R` and any
-preorder `α` (without requiring `[LinearOrder α]` or `[DecidableEq α]`), every strictly
-block-triangular matrix on a finite index type `n` satisfies `M ^ Fintype.card n = 0`. -/
-theorem IsStrictlyBlockTriangular.pow_card_eq_zero
-    {n α R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder α]
-    {M : Matrix n n R} {b : n → α} (hM : M.IsStrictlyBlockTriangular b) :
-    M ^ Fintype.card n = 0 := by
-  by_cases hcard : Fintype.card n = 0
-  · have hemp : IsEmpty n := Fintype.card_eq_zero_iff.mp hcard
-    ext i
-    exact hemp.elim i
-  · ext i j
-    rw [Matrix.zero_apply]
-    by_contra hne
-    have hk : 1 ≤ Fintype.card n := Nat.one_le_iff_ne_zero.mpr hcard
-    obtain ⟨c, -, -, hstep⟩ := hM.exists_strictChain_of_pow_apply_ne_zero hk hne
-    have hmono : StrictMono (b ∘ c) := Fin.strictMono_iff_lt_succ.mpr hstep
-    have hinj : Function.Injective c := fun x y hxy ↦
-      hmono.injective (congrArg b hxy)
-    have hle := Fintype.card_le_of_injective c hinj
-    simp only [Fintype.card_fin] at hle
-    omega
-
-/-- Every strictly block-triangular matrix over a semiring on a finite index set is nilpotent. -/
-theorem IsStrictlyBlockTriangular.isNilpotent
-    {n α R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder α]
-    {M : Matrix n n R} {b : n → α} (hM : M.IsStrictlyBlockTriangular b) :
-    IsNilpotent M :=
-  ⟨Fintype.card n, hM.pow_card_eq_zero⟩
-
 /-- The nilpotency class of a strictly block-triangular matrix on a finite index type `n`
 is at most `Fintype.card n`. -/
-theorem IsStrictlyBlockTriangular.nilpotencyClass_le_card
-    {n α R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder α]
-    {M : Matrix n n R} {b : n → α} (hM : M.IsStrictlyBlockTriangular b) :
+theorem StrictBlockTriangular.nilpotencyClass_le_card
+    {n α R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [LinearOrder α]
+    {M : Matrix n n R} {b : n → α} (hM : M.StrictBlockTriangular b) :
     nilpotencyClass M ≤ Fintype.card n :=
-  Nat.sInf_le hM.pow_card_eq_zero
-
-/-- Every strictly upper-triangular matrix over a semiring on a finite preordered index set
-satisfies `M ^ Fintype.card n = 0`. -/
-theorem IsStrictlyUpperTriangular.pow_card_eq_zero
-    {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder n]
-    {M : Matrix n n R} (hM : M.IsStrictlyUpperTriangular) :
-    M ^ Fintype.card n = 0 :=
-  IsStrictlyBlockTriangular.pow_card_eq_zero hM
-
-/-- Every strictly upper-triangular matrix over a semiring on a finite preordered index set is
-nilpotent. -/
-theorem IsStrictlyUpperTriangular.isNilpotent
-    {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder n]
-    {M : Matrix n n R} (hM : M.IsStrictlyUpperTriangular) :
-    IsNilpotent M :=
-  IsStrictlyBlockTriangular.isNilpotent hM
-
-/-- The nilpotency class of a strictly upper-triangular matrix on a finite preordered
-index set is at most `Fintype.card n`. -/
-theorem IsStrictlyUpperTriangular.nilpotencyClass_le_card
-    {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [Preorder n]
-    {M : Matrix n n R} (hM : M.IsStrictlyUpperTriangular) :
-    nilpotencyClass M ≤ Fintype.card n :=
-  IsStrictlyBlockTriangular.nilpotencyClass_le_card hM
+  Nat.sInf_le (pow_card_eq_zero_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h)
 
 /-- **Noncommutative diagonal nilpotency criterion.** Over any (possibly noncommutative) semiring
 `R`, an upper-triangular matrix `M` is nilpotent if and only if every diagonal entry `M i i` is
@@ -558,80 +214,18 @@ theorem BlockTriangular.isNilpotent_iff_forall_diag
   · classical
     choose f hf using hdiag
     let m : ℕ := Finset.univ.sup f + 1
-    have hstrict : (M ^ m).IsStrictlyUpperTriangular := by
-      rw [isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag]
-      refine ⟨hM.pow m, fun i ↦ ?_⟩
+    have hdiag_pow : ∀ i : n, (M ^ m) i i = 0 := fun i ↦ by
       rw [hpow m i]
       have hfi : f i ≤ m := Nat.le_succ_of_le (Finset.le_sup (f := f) (Finset.mem_univ i))
       exact pow_eq_zero_of_le hfi (hf i)
-    obtain ⟨q, hq⟩ := hstrict.isNilpotent
+    have hstrict : (M ^ m).IsStrictlyUpperTriangular :=
+      isStrictlyUpperTriangular_iff_isUpperTriangular_and_diag.mpr ⟨hM.pow m, hdiag_pow⟩
+    obtain ⟨q, hq⟩ := isNilpotent_of_apply_eq_zero_of_le (M := M ^ m) fun _ _ h ↦ hstrict h
     exact ⟨m * q, by rw [pow_mul, hq]⟩
 
 end NilpotencyBounds
 
-/-! ### Sharpness of the Jordan shift bound and unipotent/triangular invertibility -/
-
-section JordanShiftPowers
-
-/-- **Exact power formula for the Jordan shift matrix.** Over any semiring `R`, the `(i, j)` entry
-of `Matrix.jordanShift R N ^ k` is `1` if `i + k = j` and `0` otherwise. -/
-theorem jordanShift_pow_apply {R : Type*} [Semiring R] (N k : ℕ) (i j : Fin N) :
-    (jordanShift R N ^ k) i j = if i.val + k = j.val then 1 else 0 := by
-  induction k generalizing i j with
-  | zero =>
-    simp only [pow_zero, Nat.add_zero, Fin.val_eq_val]
-    exact Matrix.one_apply
-  | succ k ih =>
-    rw [pow_succ, Matrix.mul_apply]
-    by_cases hj : j.val = 0
-    · rw [Finset.sum_eq_zero]
-      · have hne : i.val + (k + 1) ≠ j.val := by omega
-        simp [hne]
-      · intro l _
-        have hne : l.val + 1 ≠ j.val := by omega
-        simp [jordanShift_apply, hne]
-    · have hpred_lt : j.val - 1 < N := by omega
-      let j' : Fin N := ⟨j.val - 1, hpred_lt⟩
-      rw [Finset.sum_eq_single j']
-      · have hj' : j'.val + 1 = j.val := by
-          dsimp [j']
-          omega
-        rw [ih i j', jordanShift_apply, ite_eq_left hj', mul_one]
-        by_cases hik : i.val + k = j'.val
-        · have hik' : i.val + (k + 1) = j.val := by
-            dsimp [j'] at hik
-            omega
-          simp [hik, hik']
-        · have hik' : i.val + (k + 1) ≠ j.val := by
-            dsimp [j'] at hik
-            omega
-          simp [hik, hik']
-      · intro l _ hlj'
-        have hne : l.val + 1 ≠ j.val := by
-          intro heq
-          apply hlj'
-          ext
-          dsimp [j']
-          omega
-        simp [jordanShift_apply, hne]
-      · exact fun hj' ↦ absurd (Finset.mem_univ j') hj'
-
-/-- **Sharpness of the cardinality bound on `nilpotencyClass`.** Over any nontrivial semiring `R`
-and any `0 < N`, the `N × N` Jordan shift matrix has `nilpotencyClass (jordanShift R N) = N`. -/
-theorem nilpotencyClass_jordanShift (R : Type*) [Semiring R] [Nontrivial R] {N : ℕ}
-    (hN : 0 < N) :
-    nilpotencyClass (jordanShift R N) = N := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN.ne'
-  rw [nilpotencyClass_eq_succ_iff]
-  refine ⟨?_, ?_⟩
-  · ext i j
-    rw [jordanShift_pow_apply, Matrix.zero_apply, ite_eq_right_iff]
-    omega
-  · intro hzero
-    have h0last := congrFun (congrFun hzero ⟨0, Nat.succ_pos m⟩) ⟨m, Nat.lt_succ_self m⟩
-    simp [jordanShift_pow_apply] at h0last
-
-end JordanShiftPowers
+/-! ### Unipotent and triangular invertibility -/
 
 section TriangularInvertibility
 

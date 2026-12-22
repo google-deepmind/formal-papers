@@ -4,8 +4,8 @@ public import PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial
 public import PaperLib.Combinatorics.SimpleGraph.FeedbackVertexSet
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 
-import PaperLib.Combinatorics.SimpleGraph.CycleSpace
 import PaperLib.Combinatorics.SimpleGraph.Kneser
+import Mathlib.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Perm
 import TauCeti.Combinatorics.SimpleGraph.Counting
@@ -33,6 +33,12 @@ graphs without isolated vertices of fixed rank `|V(H)| - ω(H) = r` (`RankIsoCla
   `SimpleGraph.RankIsoClass`, `SimpleGraph.RankIsoClass.mk`,
   `SimpleGraph.RankIsoClass.copyCount_mul_autCount`,
   `SimpleGraph.coeff_chromaticPolynomial_card_sub`.
+
+## References
+
+* Tristram Bogart, Santiago Jiménez-Salazar, *Strongly regular graph, strongly polynomial
+  sequences, and two-level polynomials*, arXiv:2609.32077 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -60,11 +66,11 @@ private def coloringEquivNonDiagMaps {V : Type*} (G : SimpleGraph V)
     G.Coloring (Fin k) ≃
       {f : V → Fin k // ∀ e ∈ G.edgeFinset, ¬ (Sym2.map f e).IsDiag} :=
   { toFun := fun C ↦ ⟨⇑C, fun e he ↦ by
-      induction e with | h u v =>
+      induction e using Sym2.ind with | _ u v =>
       rw [Sym2.map_mk, Sym2.mk_isDiag_iff]
       exact C.valid (G.mem_edgeSet.mp (mem_edgeFinset.mp he))⟩
-    invFun := fun f ↦ Coloring.mk f.1 fun {u v} huv ↦ by
-      have h := f.2 s(u, v) (mem_edgeFinset.mpr (G.mem_edgeSet.mpr huv))
+    invFun := fun f ↦ Coloring.mk f.val fun {u v} huv ↦ by
+      have h := f.property s(u, v) (mem_edgeFinset.mpr (G.mem_edgeSet.mpr huv))
       rwa [Sym2.map_mk, Sym2.mk_isDiag_iff] at h
     left_inv := fun _ ↦ DFunLike.ext _ _ fun _ ↦ rfl
     right_inv := fun _ ↦ Subtype.ext rfl }
@@ -72,18 +78,18 @@ private def coloringEquivNonDiagMaps {V : Type*} (G : SimpleGraph V)
 private def nonDiagSetEquivComponentFun {V : Type*} (S : Finset (Sym2 V)) (k : ℕ) :
     {f : V → Fin k // ∀ e ∈ S, (Sym2.map f e).IsDiag} ≃
       ((fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent → Fin k) :=
-  { toFun := fun f c ↦ c.liftOn f.1 fun u v huv ↦ by
+  { toFun := fun f c ↦ c.liftOn f.val fun u v huv ↦ by
       obtain ⟨w⟩ := huv
       induction w with
       | nil => rfl
       | @cons a b c hab _ ih =>
         rw [fromEdgeSet_adj] at hab
-        have hdiag := f.2 s(a, b) hab.1
+        have hdiag := f.property s(a, b) hab.1
         rw [Sym2.map_mk, Sym2.mk_isDiag_iff] at hdiag
         exact hdiag.trans ih
     invFun := fun g ↦ ⟨fun v ↦ g ((fromEdgeSet (S : Set (Sym2 V))).connectedComponentMk v),
       fun e he ↦ by
-        induction e with | h u v =>
+        induction e using Sym2.ind with | _ u v =>
         rw [Sym2.map_mk, Sym2.mk_isDiag_iff]
         by_cases huv : u = v
         · subst huv; rfl
@@ -97,7 +103,7 @@ private def nonDiagSetEquivComponentFun {V : Type*} (S : Finset (Sym2 V)) (k : �
 `P_G(X) = ∑_{S ⊆ E(G)} (-1)^|S| X^{ω(V, S)}`. -/
 theorem chromaticPolynomial_eq_sum_powerset_edgeFinset {V : Type*} [Finite V]
     (G : SimpleGraph V) [Fintype G.edgeSet] :
-    G.chromaticPolynomial =
+    (PaperLib.Combinatorics.chromaticPolynomial G) =
       ∑ S ∈ G.edgeFinset.powerset, (-1 : Polynomial ℤ) ^ #S *
         Polynomial.X ^ Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent := by
   classical
@@ -158,8 +164,21 @@ theorem card_verts_sub_card_connectedComponent_le_card {V : Type*} [Fintype V]
     {G : SimpleGraph V} [Fintype G.edgeSet] {S : Finset (Sym2 V)} (hS : S ⊆ G.edgeFinset) :
     Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent ≤ #S := by
   classical
-  have hle := card_verts_le_card_edgeFinset_add_card_connectedComponent
-    (fromEdgeSet (S : Set (Sym2 V)))
+  let H := fromEdgeSet (S : Set (Sym2 V))
+  have : Fintype H.ConnectedComponent := Fintype.ofFinite H.ConnectedComponent
+  have hcomp : ∀ c : H.ConnectedComponent,
+      c.supp.ncard ≤ c.toSimpleGraph.edgeSet.ncard + 1 := fun c ↦ by
+    have hle := c.connected_toSimpleGraph.card_vert_le_card_edgeSet_add_one
+    rwa [← c.ncard_supp, Nat.card_coe_set_eq] at hle
+  have hle : Fintype.card V ≤ H.edgeFinset.card + Nat.card H.ConnectedComponent := by
+    have hsum : ∑ c : H.ConnectedComponent, c.supp.ncard ≤
+        ∑ c : H.ConnectedComponent, (c.toSimpleGraph.edgeSet.ncard + 1) :=
+      Finset.sum_le_sum fun c _ ↦ hcomp c
+    rw [H.sum_connectedComponent_ncard_supp, Finset.sum_add_distrib,
+      H.sum_connectedComponent_ncard_edgeSet, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+      mul_one, ← H.coe_edgeFinset, Set.ncard_coe_finset] at hsum
+    simpa [Nat.card_eq_fintype_card] using hsum
+  dsimp only [H] at hle
   rw [edgeFinset_fromEdgeSet_of_subset hS] at hle
   omega
 
@@ -277,7 +296,7 @@ theorem card_verts_le_two_mul_rank_of_hasNoIsolatedVertices {W : Type*} [Fintype
 def rankGraphSetoid (r : ℕ) :
     Setoid {p : Σ k : Fin (2 * r + 1), SimpleGraph (Fin k) //
       HasNoIsolatedVertices p.2 ∧ (p.1 : ℕ) - Nat.card p.2.ConnectedComponent = r} where
-  r p q := Nonempty (p.1.2 ≃g q.1.2)
+  r p q := Nonempty (p.val.2 ≃g q.val.2)
   iseqv := ⟨fun _ ↦ ⟨Iso.refl⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e₁⟩ ⟨e₂⟩ ↦ ⟨e₁.trans e₂⟩⟩
 
 /-- Isomorphism classes of finite simple graphs without isolated vertices and rank
@@ -345,27 +364,27 @@ private lemma edgeCount_congr_iso {W₁ W₂ : Type*} {H₁ : SimpleGraph W₁} 
 /-- Number of edges of any representative of `c : RankIsoClass r`. -/
 @[expose]
 noncomputable def RankIsoClass.edgeCount {r : ℕ} (c : RankIsoClass r) : ℕ :=
-  Quotient.lift (fun p ↦ Nat.card p.1.2.edgeSet)
+  Quotient.lift (fun p ↦ Nat.card p.val.2.edgeSet)
     (fun _ _ h ↦ by rcases h with ⟨e⟩; exact edgeCount_congr_iso e) c
 
 /-- Unlabeled subgraph copy count of `c : RankIsoClass r` in `G`. -/
 @[expose]
 noncomputable def RankIsoClass.copyCount {V : Type*} [Fintype V] {r : ℕ}
     (c : RankIsoClass r) (G : SimpleGraph V) : ℕ :=
-  Quotient.lift (fun p ↦ G.copyCount p.1.2)
+  Quotient.lift (fun p ↦ G.copyCount p.val.2)
     (fun _ _ h ↦ by rcases h with ⟨e⟩; exact copyCount_congr_iso G e) c
 
 /-- Labelled subgraph copy count of `c : RankIsoClass r` in `G`. -/
 @[expose]
 noncomputable def RankIsoClass.labelledCopyCount {V : Type*} [Fintype V] {r : ℕ}
     (c : RankIsoClass r) (G : SimpleGraph V) : ℕ :=
-  Quotient.lift (fun p ↦ G.labelledCopyCount p.1.2)
+  Quotient.lift (fun p ↦ G.labelledCopyCount p.val.2)
     (fun _ _ h ↦ by rcases h with ⟨e⟩; exact labelledCopyCount_congr_iso G e) c
 
 /-- Automorphism group cardinality `|Aut(H)|` of any representative of `c : RankIsoClass r`. -/
 @[expose]
 noncomputable def RankIsoClass.autCount {r : ℕ} (c : RankIsoClass r) : ℕ :=
-  Quotient.lift (fun p ↦ Nat.card (p.1.2 ≃g p.1.2))
+  Quotient.lift (fun p ↦ Nat.card (p.val.2 ≃g p.val.2))
     (fun _ _ h ↦ by rcases h with ⟨e⟩; exact autCount_congr_iso e) c
 
 theorem RankIsoClass.mk_eq_mk_iff {r k₁ k₂ : ℕ} {hk₁ : k₁ ≤ 2 * r} {hk₂ : k₂ ≤ 2 * r}
@@ -403,7 +422,7 @@ theorem RankIsoClass.copyCount_mul_autCount {V : Type*} [Fintype V] {r : ℕ}
     (c : RankIsoClass r) (G : SimpleGraph V) :
     c.copyCount G * c.autCount = c.labelledCopyCount G := by
   induction c using Quotient.ind with
-  | _ p => exact G.copyCount_mul_card_aut p.1.2
+  | _ p => exact G.copyCount_mul_card_aut p.val.2
 
 theorem RankIsoClass.exists_graph {r : ℕ} (c : RankIsoClass r) :
     ∃ (k : ℕ) (hk : k ≤ 2 * r) (H : SimpleGraph (Fin k)) (hiso : HasNoIsolatedVertices H)
@@ -411,7 +430,7 @@ theorem RankIsoClass.exists_graph {r : ℕ} (c : RankIsoClass r) :
       c = RankIsoClass.mk hk H hiso hrank := by
   induction c using Quotient.ind with
   | _ p =>
-    exact ⟨p.1.1.1, Nat.le_of_lt_succ p.1.1.2, p.1.2, p.2.1, p.2.2, rfl⟩
+    exact ⟨p.val.1.val, Nat.le_of_lt_succ p.val.1.isLt, p.val.2, p.property.1, p.property.2, rfl⟩
 
 /-- Non-isolated vertices of the edge subset `S : Finset (Sym2 V)`. -/
 @[expose]
@@ -462,7 +481,7 @@ theorem nonIsolatedSubgraph_card_edgeSet {V : Type*} {G : SimpleGraph V}
   have heqv : (nonIsolatedSubgraph hS).coe.edgeSet ≃ {e : Sym2 V // e ∈ S} :=
     { toFun := fun ⟨e, he⟩ ↦ ⟨Sym2.map Subtype.val e, by
         induction e using Sym2.ind with | _ u v =>
-        change (fromEdgeSet (S : Set (Sym2 V))).Adj u.1 v.1 at he
+        change (fromEdgeSet (S : Set (Sym2 V))).Adj u.val v.val at he
         rw [fromEdgeSet_adj] at he
         rw [Sym2.map_mk]
         exact he.1⟩
@@ -502,12 +521,12 @@ private lemma reachable_nonIsolatedSubgraph_iff {V : Type*} {G : SimpleGraph V}
     [Fintype G.edgeSet] {S : Finset (Sym2 V)} (hS : S ⊆ G.edgeFinset)
     (u v : (nonIsolatedSubgraph hS).verts) :
     (nonIsolatedSubgraph hS).coe.Reachable u v ↔
-      (fromEdgeSet (S : Set (Sym2 V))).Reachable u.1 v.1 := by
+      (fromEdgeSet (S : Set (Sym2 V))).Reachable u.val v.val := by
   refine ⟨fun ⟨w⟩ ↦ ⟨w.map ⟨Subtype.val, fun h ↦ h⟩⟩, fun ⟨w⟩ ↦ ?_⟩
   suffices h : ∀ {a b : V} (ha : a ∈ nonIsolatedVerts S) (hb : b ∈ nonIsolatedVerts S),
       (fromEdgeSet (S : Set (Sym2 V))).Walk a b →
         (nonIsolatedSubgraph hS).coe.Reachable ⟨a, ha⟩ ⟨b, hb⟩ from
-    h u.2 v.2 w
+    h u.property v.property w
   intro a b ha hb p
   induction p with
   | nil => exact Reachable.refl _
@@ -555,10 +574,10 @@ private noncomputable def fromEdgeSetConnectedComponentEquiv {V : Type*} {G : Si
           simp [hu]
       invFun := Sum.elim
         (ConnectedComponent.lift
-          (fun u ↦ (fromEdgeSet (S : Set (Sym2 V))).connectedComponentMk u.1)
+          (fun u ↦ (fromEdgeSet (S : Set (Sym2 V))).connectedComponentMk u.val)
           fun u v huv _ ↦
             ConnectedComponent.sound ((reachable_nonIsolatedSubgraph_iff hS u v).mp ⟨huv⟩))
-        (fun v ↦ (fromEdgeSet (S : Set (Sym2 V))).connectedComponentMk v.1)
+        (fun v ↦ (fromEdgeSet (S : Set (Sym2 V))).connectedComponentMk v.val)
       left_inv := fun c ↦ by
         induction c using ConnectedComponent.ind with
         | _ v =>
@@ -571,7 +590,7 @@ private noncomputable def fromEdgeSetConnectedComponentEquiv {V : Type*} {G : Si
       simp only [Sum.elim_inl, ConnectedComponent.lift_mk]
       split_ifs with h
       · rfl
-      · exact absurd u.2 h
+      · exact absurd u.property h
   · simp only [Sum.elim_inr, ConnectedComponent.lift_mk]
     split_ifs; rfl
 
@@ -630,7 +649,7 @@ private lemma subgraph_eq_nonIsolated_of_no_iso {V : Type*} {G : SimpleGraph V}
 /-- Whitney rank sum representation for the codegree-`r` coefficient of `G.chromaticPolynomial`. -/
 theorem rank_fromEdgeSet_eq_iff_coeff {V : Type*} [Fintype V] (G : SimpleGraph V)
     [Fintype G.edgeSet] {r : ℕ} (hr : r ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - r) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - r) =
       ∑ S ∈ G.edgeFinset.powerset.filter (fun S : Finset (Sym2 V) ↦
         Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent = r),
         (-1 : ℤ) ^ #S := by
@@ -671,7 +690,7 @@ the coefficient of `X^{|V| - r}` in `P_G(X)` equals
 `∑_{c ∈ RankIsoClass r} (-1)^{|E(c)|} copyCount_c(G)`. -/
 theorem coeff_chromaticPolynomial_card_sub {V : Type*} [Fintype V] (G : SimpleGraph V)
     {r : ℕ} (hr : r ≤ Fintype.card V) :
-    G.chromaticPolynomial.coeff (Fintype.card V - r) =
+    (PaperLib.Combinatorics.chromaticPolynomial G).coeff (Fintype.card V - r) =
       ∑ c : RankIsoClass r, (-1 : ℤ) ^ c.edgeCount * (c.copyCount G : ℤ) := by
   classical
   let _ : Fintype G.edgeSet := Fintype.ofFinite _
@@ -680,7 +699,7 @@ theorem coeff_chromaticPolynomial_card_sub {V : Type*} [Fintype V] (G : SimpleGr
     Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent = r}
   have hsum_sub : (∑ S ∈ G.edgeFinset.powerset.filter (fun S : Finset (Sym2 V) ↦
       Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent = r),
-      (-1 : ℤ) ^ #S) = ∑ S : GoodS, (-1 : ℤ) ^ #S.1 := by
+      (-1 : ℤ) ^ #S) = ∑ S : GoodS, (-1 : ℤ) ^ #S.val := by
     let Filt := G.edgeFinset.powerset.filter (fun S : Finset (Sym2 V) ↦
       Fintype.card V - Nat.card (fromEdgeSet (S : Set (Sym2 V))).ConnectedComponent = r)
     rw [← Finset.sum_coe_sort Filt]
@@ -696,24 +715,24 @@ theorem coeff_chromaticPolynomial_card_sub {V : Type*} [Fintype V] (G : SimpleGr
       _ _ fun ⟨S, hS⟩ ↦ rfl
   rw [hsum_sub]
   let classOf (S : GoodS) : RankIsoClass r :=
-    let G' := nonIsolatedSubgraph S.2.1
+    let G' := nonIsolatedSubgraph S.property.1
     let _ : Fintype G'.verts := Fintype.ofFinite _
     let e := Fintype.equivFin G'.verts
     let H : SimpleGraph (Fin (Fintype.card G'.verts)) := G'.coe.comap e.symm
-    have hiso_coe := nonIsolatedSubgraph_hasNoIsolatedVertices S.2.1
+    have hiso_coe := nonIsolatedSubgraph_hasNoIsolatedVertices S.property.1
     have hcoe_iso : G'.coe ≃g H :=
       { toEquiv := e, map_rel_iff' := fun {a b} ↦ by simp [H] }
     have hiso : H.HasNoIsolatedVertices := iso_hasNoIsolatedVertices hcoe_iso hiso_coe
     have hrank : Fintype.card G'.verts - Nat.card H.ConnectedComponent = r := by
       rw [← Nat.card_congr hcoe_iso.connectedComponentEquiv,
-        ← Nat.card_eq_fintype_card (α := G'.verts), ← card_rank_nonIsolatedSubgraph S.2.1]
-      exact S.2.2
+        ← Nat.card_eq_fintype_card (α := G'.verts), ← card_rank_nonIsolatedSubgraph S.property.1]
+      exact S.property.2
     have hle : Fintype.card G'.verts ≤ 2 * r := by
       have hcard := card_verts_le_two_mul_rank_of_hasNoIsolatedVertices hiso
       rw [Fintype.card_fin] at hcard
       omega
     RankIsoClass.mk hle H hiso hrank
-  rw [← Fintype.sum_fiberwise classOf (fun S : GoodS ↦ (-1 : ℤ) ^ #S.1)]
+  rw [← Fintype.sum_fiberwise classOf (fun S : GoodS ↦ (-1 : ℤ) ^ #S.val)]
   refine Finset.sum_congr rfl fun c _ ↦ ?_
   obtain ⟨k, hk, H, hiso, hrank, rfl⟩ := c.exists_graph
   rw [RankIsoClass.edgeCount_mk, RankIsoClass.copyCount_mk, copyCount_eq_natCard_subgraph,
@@ -721,15 +740,15 @@ theorem coeff_chromaticPolynomial_card_sub {V : Type*} [Fintype V] (G : SimpleGr
   have hfib_equiv : {S : GoodS // classOf S = RankIsoClass.mk hk H hiso hrank} ≃
       {G' : G.Subgraph // Nonempty (H ≃g G'.coe)} := by
     refine
-      { toFun := fun S ↦ ⟨nonIsolatedSubgraph S.1.2.1, by
-          have hc := S.2
+      { toFun := fun S ↦ ⟨nonIsolatedSubgraph S.val.property.1, by
+          have hc := S.property
           dsimp only [classOf] at hc
           rw [RankIsoClass.mk_eq_mk_iff] at hc
           obtain ⟨f⟩ := hc
-          let _ : Fintype (nonIsolatedSubgraph S.1.2.1).verts := Fintype.ofFinite _
-          let e := Fintype.equivFin (nonIsolatedSubgraph S.1.2.1).verts
-          let hcoe : (nonIsolatedSubgraph S.1.2.1).coe ≃g
-              ((nonIsolatedSubgraph S.1.2.1).coe.comap e.symm) :=
+          let _ : Fintype (nonIsolatedSubgraph S.val.property.1).verts := Fintype.ofFinite _
+          let e := Fintype.equivFin (nonIsolatedSubgraph S.val.property.1).verts
+          let hcoe : (nonIsolatedSubgraph S.val.property.1).coe ≃g
+              ((nonIsolatedSubgraph S.val.property.1).coe.comap e.symm) :=
             { toEquiv := e, map_rel_iff' := fun {a b} ↦ by simp }
           exact ⟨(hcoe.trans f).symm⟩⟩
         invFun := fun ⟨G', hG'⟩ ↦ by
@@ -760,26 +779,26 @@ theorem coeff_chromaticPolynomial_card_sub {V : Type*} [Fintype V] (G : SimpleGr
             exact ⟨hcoe.symm.trans (hcoeG'.trans e.symm)⟩
         left_inv := fun S ↦ by
           apply Subtype.ext; apply Subtype.ext
-          let _ : Fintype (nonIsolatedSubgraph S.1.2.1).edgeSet := Fintype.ofFinite _
-          exact nonIsolatedSubgraph_edgeSet_toFinset S.1.2.1
+          let _ : Fintype (nonIsolatedSubgraph S.val.property.1).edgeSet := Fintype.ofFinite _
+          exact nonIsolatedSubgraph_edgeSet_toFinset S.val.property.1
         right_inv := fun ⟨G', hG'⟩ ↦ by
           apply Subtype.ext
           obtain ⟨e⟩ := hG'
           exact (subgraph_eq_nonIsolated_of_no_iso G'
             (iso_hasNoIsolatedVertices e hiso)).2 }
   have hval : ∀ S : {S : GoodS // classOf S = RankIsoClass.mk hk H hiso hrank},
-      (-1 : ℤ) ^ #S.1.1 = (-1 : ℤ) ^ Fintype.card H.edgeSet := by
+      (-1 : ℤ) ^ #S.val.val = (-1 : ℤ) ^ Fintype.card H.edgeSet := by
     intro S
-    have hc := S.2
+    have hc := S.property
     dsimp only [classOf] at hc
     rw [RankIsoClass.mk_eq_mk_iff] at hc
     obtain ⟨f⟩ := hc
-    let _ : Fintype (nonIsolatedSubgraph S.1.2.1).verts := Fintype.ofFinite _
-    let e := Fintype.equivFin (nonIsolatedSubgraph S.1.2.1).verts
-    let hcoe : (nonIsolatedSubgraph S.1.2.1).coe ≃g
-        ((nonIsolatedSubgraph S.1.2.1).coe.comap e.symm) :=
+    let _ : Fintype (nonIsolatedSubgraph S.val.property.1).verts := Fintype.ofFinite _
+    let e := Fintype.equivFin (nonIsolatedSubgraph S.val.property.1).verts
+    let hcoe : (nonIsolatedSubgraph S.val.property.1).coe ≃g
+        ((nonIsolatedSubgraph S.val.property.1).coe.comap e.symm) :=
       { toEquiv := e, map_rel_iff' := fun {a b} ↦ by simp }
-    rw [← nonIsolatedSubgraph_card_edgeSet S.1.2.1, edgeCount_congr_iso (hcoe.trans f),
+    rw [← nonIsolatedSubgraph_card_edgeSet S.val.property.1, edgeCount_congr_iso (hcoe.trans f),
       Nat.card_eq_fintype_card]
   rw [Finset.sum_congr rfl fun S _ ↦ hval S, Finset.sum_const, Finset.card_univ,
     Fintype.card_congr hfib_equiv, nsmul_eq_mul, mul_comm]

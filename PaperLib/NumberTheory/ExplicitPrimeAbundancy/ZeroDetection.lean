@@ -8,11 +8,17 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.NumberTheory.LSeries.Convolution
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Curve.Rectangle
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Contour.Winding.Number.Rectangle
-import TauCeti.NumberTheory.LSeries.SmoothedSum
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Basic
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Contour
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ContourEstimate
+import TauCeti.NumberTheory.LSeries.SmoothedSum.MoebiusMollifier
+import TauCeti.NumberTheory.LSeries.SmoothedSum.Prefix
+import TauCeti.NumberTheory.LSeries.SmoothedSum.ZeroFreeRegion
 
 /-!
 # Truncated Möbius Mollifier and Mellin-Inversion Zero-Detection Dichotomy
@@ -677,7 +683,7 @@ private lemma mellin_mollifier_contour_shift {X₀ : ℕ} {Y : ℝ} (hY : 0 < Y)
           (‖riemannZeta ((1 / 2 : ℝ) + ((ρ.im + v : ℝ) : ℂ) * I)‖ * Real.exp (-|v|)) := by ring
   -- Step 3: Rectangle residue theorem on `[u₀, 2] × [-R, R]` for large `R`, then `R → ∞`.
   set res : ℂ := (Y : ℂ) ^ (1 - ρ) * Complex.Gamma (1 - ρ) * mollifierDirichlet X₀ 1
-  obtain ⟨hmero0, hres0, hmero1, hres1⟩ := residues_mellin_mollifier (X₀ := X₀) hY hζρ hρ1 hρ_lt1
+  obtain ⟨_, hres0, _, hres1⟩ := residues_mellin_mollifier (X₀ := X₀) hY hζρ hρ1 hρ_lt1
   have hrect_eq : ∀ R : ℝ, |ρ.im| + 2 ≤ R →
       ((2 * π : ℝ) : ℂ)⁻¹ * (∫ v in (-R)..R, G ((2 : ℂ) + (v : ℂ) * I)) -
       ((2 * π : ℝ) : ℂ)⁻¹ * (∫ v in (-R)..R, G ((u₀ : ℂ) + (v : ℂ) * I)) -
@@ -738,12 +744,7 @@ private lemma mellin_mollifier_contour_shift {X₀ : ℕ} {Y : ℝ} (hY : 0 < Y)
         have hρim := abs_lt.mp (by linarith : |ρ.im| < R)
         rcases hs with ⟨_, him | him⟩ | ⟨hre | hre, _⟩ <;> linarith
     have hres_thm := TauCeti.Contour.classicalResidueTheorem_nullHomologous hU_open hG_diff
-      (fun s hs _ ↦ by
-        rw [Finset.mem_insert, Finset.mem_singleton] at hs
-        rcases hs with rfl | rfl
-        · exact hmero0
-        · exact hmero1)
-      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr)
+      (Complex.isPiecewiseC1On_rectBoundary z_bl w_tr).absolutelyContinuousOnInterval
       (fun t _ ↦ hRect_sub (Complex.rectBoundary_mem_rectangle t))
       (by simp)
       (fun t _ ↦ hfront_off _ (Complex.rectBoundary_mem_frontier t))
@@ -775,7 +776,9 @@ private lemma mellin_mollifier_contour_shift {X₀ : ℕ} {Y : ℝ} (hY : 0 < Y)
     have hI_right : (∫ y in (-R)..R, G (((2 : ℝ) : ℂ) + (y : ℂ) * I)) =
         ∫ v in (-R)..R, G ((2 : ℂ) + (v : ℂ) * I) := by simp only [ofReal_ofNat]
     rw [hI_right] at hrect_int
-    rw [hrect_int, hsum_res] at hres_thm
+    rw [hrect_int] at hres_thm
+    simp only [smul_eq_mul] at hres_thm
+    rw [hsum_res] at hres_thm
     set I_r : ℂ := ∫ v in (-R)..R, G ((2 : ℂ) + (v : ℂ) * I)
     set I_l : ℂ := ∫ v in (-R)..R, G ((u₀ : ℂ) + (v : ℂ) * I)
     set I_t : ℂ := ∫ u in u₀..2, G ((u : ℂ) + (R : ℂ) * I)
@@ -785,7 +788,7 @@ private lemma mellin_mollifier_contour_shift {X₀ : ℕ} {Y : ℝ} (hY : 0 < Y)
     have hmul := congrArg (fun u ↦ (2 * (π : ℂ) * I)⁻¹ * u) hres_thm
     rw [← mul_assoc, inv_mul_cancel₀ h2piI_ne, one_mul] at hmul
     rw [← hmul]
-    simp only [smul_eq_mul, ofReal_mul, ofReal_ofNat]
+    simp only [ofReal_mul, ofReal_ofNat]
     have hpiC : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
     field_simp [hpiC, Complex.I_ne_zero]
     ring
@@ -1142,7 +1145,7 @@ theorem exists_zero_detection_dichotomy :
         rw [← Real.exp_add]; congr 1; ring
       have hrk : Real.exp (-(n : ℝ) / (2 * Y)) ≤ Real.exp (-(U : ℝ) / (2 * Y)) * r ^ k := by
         have hpow : r ^ k = Real.exp (-(k : ℝ) / (2 * Y)) := by
-          dsimp only [r]; rw [← Real.exp_nat_mul]; congr 1; ring
+          dsimp only [r]; rw [← Real.exp_natCast_mul]; congr 1; ring
         rw [hpow, ← Real.exp_add]
         refine Real.exp_le_exp.mpr ?_
         have hn_cast : (n : ℝ) = (U : ℝ) + 1 + (k : ℝ) := by dsimp only [n]; push_cast; ring

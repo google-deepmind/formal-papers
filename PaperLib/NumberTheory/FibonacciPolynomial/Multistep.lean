@@ -37,6 +37,11 @@ ordinary generating functions of the $m$-step Fibonacci, Jacobsthal, and Pell se
   `PowerSeries.one_sub_sum_X_pow_mul_fibStepGenSeries`,
   `PowerSeries.one_sub_X_sub_two_X_sq_mul_jacobsthalGenSeries`, and
   `PowerSeries.one_sub_two_X_sub_X_sq_mul_pellGenSeries` over any commutative ring `R`.
+
+## References
+
+* Robert Frontczak, Karol Gryszka, *General convolution sums involving Fibonacci m-step
+  numbers*, arXiv:2403.19701 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

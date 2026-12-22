@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Complex.WolffDenjoy
 public import PaperLib.Dynamics.Complex.ClassK
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.Separation.CompletelyRegular
@@ -59,6 +60,11 @@ Structural and dynamical properties of class $\mathbb{K}$ maps on the Riemann sp
      `Dynamics.IsAttractingBasin.diskPostsingularSet_subset_closedBall`,
      `Dynamics.diskPostsingularSet_subset_closure_horocycleRegion_of_denjoyWolff`,
      `Dynamics.exists_disjoint_ball_diskPostsingularSet_of_denjoyWolff`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +86,7 @@ private lemma exists_isolated_of_countable_baire {X : Type*} [TopologicalSpace X
     rw [dense_iff_closure_eq, closure_compl, ← compl_empty]
     congr 1
     by_contra hne
-    obtain ⟨y, hy⟩ := nonempty_iff_ne_empty.mpr hne
+    obtain ⟨y, hy⟩ := ne_empty_iff_nonempty.mp hne
     have hyx : y = x := interior_subset hy
     have hsub : ({x} : Set X) ⊆ interior ({x} : Set X) := singleton_subset_iff.mpr (hyx ▸ hy)
     exact hno x (interior_eq_iff_isOpen.mp (Subset.antisymm interior_subset hsub))
@@ -89,7 +95,7 @@ private lemma exists_isolated_of_countable_baire {X : Type*} [TopologicalSpace X
   have hbaire : Dense (⋂ x : X, ({x}ᶜ : Set X)) :=
     dense_iInter_of_isOpen (fun x ↦ isClosed_singleton.isOpen_compl) hdense
   rw [hempty] at hbaire
-  exact (nonempty_iff_ne_empty.mp hbaire.nonempty) rfl
+  exact (ne_empty_iff_nonempty.mpr hbaire.nonempty) rfl
 
 namespace IsClassK
 
@@ -100,8 +106,8 @@ an isolated point of $E$. -/
 theorem exists_isolated_mem_inter (hf : IsClassK E f) {V : Set (OnePoint ℂ)} (hV : IsOpen V)
     (hne : (V ∩ E).Nonempty) :
     ∃ c ∈ V ∩ E, ∃ V₀ : Set (OnePoint ℂ), IsOpen V₀ ∧ V₀ ∩ E = {c} := by
-  let S : Set ↥E := {x : ↥E | x.1 ∈ V}
-  have hS_open : IsOpen S := hV.preimage continuous_subtype_val
+  let S : Set ↥E := {x : ↥E | x.val ∈ V}
+  have hS_open : IsOpen S := hV.preimage continuous_subtypeVal
   have : CompactSpace ↥E := isCompact_iff_compactSpace.mp hf.isClosed.isCompact
   have : LocallyCompactSpace ↥S := hS_open.locallyCompactSpace
   have : BaireSpace ↥S := BaireSpace.of_t2Space_locallyCompactSpace
@@ -114,19 +120,19 @@ theorem exists_isolated_mem_inter (hf : IsClassK E f) {V : Set (OnePoint ℂ)} (
   obtain ⟨U, hU_open, hU_eq⟩ := hc_open
   rw [isOpen_induced_iff] at hU_open
   obtain ⟨W, hW_open, hW_eq⟩ := hU_open
-  refine ⟨c.1.1, ⟨c.2, c.1.2⟩, V ∩ W, hV.inter hW_open, ?_⟩
+  refine ⟨c.val.val, ⟨c.property, c.val.property⟩, V ∩ W, hV.inter hW_open, ?_⟩
   ext x; simp only [mem_inter_iff, mem_singleton_iff]
   constructor
   · rintro ⟨⟨hxV, hxW⟩, hxE⟩
     have hxU : (⟨x, hxE⟩ : ↥E) ∈ U := by rw [← hW_eq]; exact hxW
     have hxc : (⟨⟨x, hxE⟩, hxV⟩ : ↥S) ∈ ({c} : Set ↥S) := by rw [← hU_eq]; exact hxU
-    exact congrArg (fun y : ↥S ↦ y.1.1) (mem_singleton_iff.mp hxc)
+    exact congrArg (fun y : ↥S ↦ y.val.val) (mem_singleton_iff.mp hxc)
   · rintro rfl
-    have hcU : c.1 ∈ U := by
+    have hcU : c.val ∈ U := by
       have : c ∈ (Subtype.val : ↥S → ↥E) ⁻¹' U := hU_eq ▸ mem_singleton c
       exact this
-    have hcW : c.1.1 ∈ W := by rwa [← hW_eq] at hcU
-    exact ⟨⟨c.2, hcW⟩, c.1.2⟩
+    have hcW : c.val.val ∈ W := by rwa [← hW_eq] at hcU
+    exact ⟨⟨c.property, hcW⟩, c.val.property⟩
 
 /-- **Full Casorati–Weierstrass density for class $\mathbb{K}$**: for every singularity $z \in E$
 and every open neighborhood $V \ni z$, the image $f(V \cap E^c)$ is dense in `OnePoint ℂ`. -/
@@ -469,18 +475,18 @@ private lemma exists_riemannMap_onePoint_of_subset_range {U : Set (OnePoint ℂ)
   let Ω : Set ℂ := OnePoint.some ⁻¹' U
   have hΩ_open : IsOpen Ω := hU.preimage OnePoint.continuous_coe
   have hU_src : U ⊆ OnePoint.affineChart.source := fun x hx ↦ by obtain ⟨c, rfl⟩ := hsub hx; simp
-  have hmem_Ω : ∀ y : ↥U, OnePoint.affineChart y.1 ∈ Ω := fun y ↦ by
-    obtain ⟨c, hc⟩ := hsub y.2
-    change OnePoint.some (OnePoint.affineChart y.1) ∈ U
-    simpa [← hc] using y.2
+  have hmem_Ω : ∀ y : ↥U, OnePoint.affineChart y.val ∈ Ω := fun y ↦ by
+    obtain ⟨c, hc⟩ := hsub y.property
+    change OnePoint.some (OnePoint.affineChart y.val) ∈ U
+    simpa [← hc] using y.property
   let e : ↥Ω ≃ₜ ↥U :=
-    { toFun := fun x ↦ ⟨OnePoint.some x.1, x.2⟩
-      invFun := fun y ↦ ⟨OnePoint.affineChart y.1, hmem_Ω y⟩
+    { toFun := fun x ↦ ⟨OnePoint.some x.val, x.property⟩
+      invFun := fun y ↦ ⟨OnePoint.affineChart y.val, hmem_Ω y⟩
       left_inv := fun x ↦ Subtype.ext (by simp)
-      right_inv := fun y ↦ Subtype.ext (by obtain ⟨c, hc⟩ := hsub y.2; simp [← hc])
-      continuous_toFun := (OnePoint.continuous_coe.comp continuous_subtype_val).subtype_mk _
+      right_inv := fun y ↦ Subtype.ext (by obtain ⟨c, hc⟩ := hsub y.property; simp [← hc])
+      continuous_toFun := (OnePoint.continuous_coe.comp continuous_subtypeVal).subtype_mk _
       continuous_invFun := (OnePoint.affineChart.continuousOn.comp_continuous
-        continuous_subtype_val fun y ↦ hU_src y.2).subtype_mk _ }
+        continuous_subtypeVal fun y ↦ hU_src y.property).subtype_mk _ }
   have : SimplyConnectedSpace ↥U := hUsc
   have hΩ_sc : IsSimplyConnected Ω := e.toHomotopyEquiv.simplyConnectedSpace
   have hΩ_ne : Ω ≠ Set.univ := fun huniv ↦ hUne (Subset.antisymm hsub fun _ ⟨c, hc⟩ ↦
@@ -523,13 +529,15 @@ theorem exists_riemannMap_onePoint {U : Set (OnePoint ℂ)} (hU : IsOpen U)
   let h : Homeomorph (OnePoint ℂ) (OnePoint ℂ) := Homeomorph.smul g
   let U' : Set (OnePoint ℂ) := h '' U
   let e : ↥U ≃ₜ ↥U' :=
-    { toFun := fun x ↦ ⟨h x.1, mem_image_of_mem h x.2⟩
-      invFun := fun y ↦ ⟨h.symm y.1, by obtain ⟨x, hxU, hxy⟩ := y.2; simpa [← hxy] using hxU⟩
-      left_inv := fun x ↦ Subtype.ext (h.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (h.apply_symm_apply y.1)
-      continuous_toFun := (h.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (h.symm.continuous.comp continuous_subtype_val).subtype_mk
-        fun y ↦ by obtain ⟨x, hxU, hxy⟩ := y.2; simpa [← hxy] using hxU }
+    { toFun := fun x ↦ ⟨h x.val, mem_image_of_mem h x.property⟩
+      invFun := fun y ↦ ⟨h.symm y.val, by
+        obtain ⟨x, hxU, hxy⟩ := y.property
+        simpa [← hxy] using hxU⟩
+      left_inv := fun x ↦ Subtype.ext (h.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (h.apply_symm_apply y.val)
+      continuous_toFun := (h.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (h.symm.continuous.comp continuous_subtypeVal).subtype_mk
+        fun y ↦ by obtain ⟨x, hxU, hxy⟩ := y.property; simpa [← hxy] using hxU }
   have : SimplyConnectedSpace ↥U := hUsc
   have hU'_sc : IsSimplyConnected U' := e.symm.toHomotopyEquiv.simplyConnectedSpace
   have hinf_notU' : (∞ : OnePoint ℂ) ∉ U' := fun ⟨x, hxU, hx⟩ ↦
@@ -641,15 +649,15 @@ noncomputable def homeomorphOfBijOnBall {U : Set (OnePoint ℂ)} {φ : ℂ → O
     ↥(Metric.ball (0 : ℂ) 1) ≃ₜ ↥U := by
   classical
   exact
-    { toFun := fun w ↦ ⟨φ w.1, hφ_bij.mapsTo w.2⟩
-      invFun := fun z ↦ ⟨Function.invFunOn φ (Metric.ball 0 1) z.1,
-        hφ_bij.surjOn.mapsTo_invFunOn z.2⟩
-      left_inv := fun w ↦ Subtype.ext (hφ_bij.injOn.leftInvOn_invFunOn w.2)
-      right_inv := fun z ↦ Subtype.ext (hφ_bij.surjOn.rightInvOn_invFunOn z.2)
+    { toFun := fun w ↦ ⟨φ w.val, hφ_bij.mapsTo w.property⟩
+      invFun := fun z ↦ ⟨Function.invFunOn φ (Metric.ball 0 1) z.val,
+        hφ_bij.surjOn.mapsTo_invFunOn z.property⟩
+      left_inv := fun w ↦ Subtype.ext (hφ_bij.injOn.leftInvOn_invFunOn w.property)
+      right_inv := fun z ↦ Subtype.ext (hφ_bij.surjOn.rightInvOn_invFunOn z.property)
       continuous_toFun :=
-        (hφ_md.continuousOn.comp_continuous continuous_subtype_val fun w ↦ w.2).subtype_mk _
+        (hφ_md.continuousOn.comp_continuous continuous_subtypeVal fun w ↦ w.property).subtype_mk _
       continuous_invFun := ((mdifferentiableOn_invFunOn_ball hφ_bij hφ_md).continuousOn
-        |>.comp_continuous continuous_subtype_val fun z ↦ z.2).subtype_mk _ }
+        |>.comp_continuous continuous_subtypeVal fun z ↦ z.property).subtype_mk _ }
 
 /-- The **associated disk self-map** $g := \varphi^{-1} \circ f \circ \varphi$ conjugating $f|_U$
 to a self-map of `Metric.ball (0 : ℂ) 1` via a bijection $\varphi \colon \mathbb{D} \to U$. -/

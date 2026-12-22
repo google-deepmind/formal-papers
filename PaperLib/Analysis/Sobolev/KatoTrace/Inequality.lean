@@ -47,6 +47,11 @@ The proof combines:
   `MeasureTheory.exists_kato_normalEpigraph_witness_fin_three`: active non-degenerate
   four-dimensional (`K₄ = 2 / π`) witnesses on `EuclideanSpace ℝ (Fin 3)` with strictly positive
   weighted trace integrals.
+
+## References
+
+* Gian Paolo Leonardi, Giacomo Vianello, *Stability of axial free-boundary hyperplanes in
+  circular cones*, arXiv:2502.21205 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -569,11 +574,11 @@ private lemma exists_seq_testFunction_halfSpace
         (le_top : normalHalfSpace (E := E) 0 ≤ ⊤)).continuous.tendsto
         (W1p.extendByReflectionL (E := E) (p := 2) 0 u)).comp hψ_lim
       simpa only [W1p.restrictL_extendByReflectionL, Function.comp_def] using h1
-    let Gmap := (W1p.gradientL (mu := volume) (Omega := normalHalfSpace (E := E) 0) (p := 2))
+    let Gmap := (W1p.gradient (mu := volume) (Omega := normalHalfSpace (E := E) 0) (p := 2))
     have hGu : ‖Gmap u‖ ^ 2 =
         ∫ x in normalHalfSpace (E := E) 0, ‖W1p.gradient u x‖ ^ 2 := by
       dsimp only [Gmap]
-      rw [W1p.gradientL_apply, ← Lp.integral_norm_sq_eq_norm_sq]
+      rw [← Lp.integral_norm_sq_eq_norm_sq]
     have hg : Tendsto (fun k ↦ ‖Gmap (W1p.restrictL (mu := volume) (p := 2)
           (le_top : normalHalfSpace (E := E) 0 ≤ ⊤)
           (W1p.ofTestFunctionₗ volume ⊤ 2 (ψ k)))‖ ^ 2)
@@ -593,7 +598,7 @@ private lemma exists_seq_testFunction_halfSpace
       simp only [Opens.coe_top, Measure.restrict_univ] at hφg
       exact hφg.filter_mono (ae_mono Measure.restrict_le_self)
     dsimp only [Gmap, Function.comp_def]
-    rw [W1p.gradientL_apply, ← Lp.integral_norm_sq_eq_norm_sq]
+    rw [← Lp.integral_norm_sq_eq_norm_sq]
     exact integral_congr_ae (heq_grad.mono fun x hx ↦ by dsimp only; rw [hx])
 
 private lemma integrable_and_kato_halfSpace_of_w1p (hm : 2 ≤ Module.finrank ℝ E)

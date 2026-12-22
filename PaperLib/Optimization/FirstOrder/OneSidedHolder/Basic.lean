@@ -29,6 +29,12 @@ space `E`:
   sums (`Optimization.not_summable_iff_tendsto_sum_range_atTop`), `Set.Ioo`-indicator
   summability, monotone convergence on `Set.Ici`, quasi-monotone summable variation, sublinear
   partial-sum bounds, and Young-coupled `rpow` summability.
+
+## References
+
+* Arzu Ahmadova, *Convergence results for gradient flow and gradient descent systems in the
+  artificial neural network training*, arXiv:2306.13086 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section

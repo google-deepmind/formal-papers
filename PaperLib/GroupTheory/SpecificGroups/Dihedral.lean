@@ -62,6 +62,11 @@ group APIs, and `PaperLib.GroupTheory.PGroup.MaximalClass`, we establish:
   `DihedralGroup.affineToMulAut_bijective`, `DihedralGroup.affineMulEquivMulAut`,
   `DihedralGroup.natCard_mulAut`, `DihedralGroup.not_characteristic_dihedralRotations_two`:
   characteristicity of rotations and isomorphism with the one-dimensional affine group.
+
+## References
+
+* Sunday Adesina Adebisi, Mike. Ogiugo, Michael Enioluwafe, *The fuzzy subgroups results
+  involving multiple sums*, arXiv:2212.09484 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -398,7 +403,7 @@ theorem abelianizationEvenMulEquiv_def {n : ℕ} (hn : Even n)
 theorem isKleinFour_abelianization_of_even {n : ℕ} (hn : Even n) :
     IsKleinFour (Group.Abelianization (DihedralGroup n)) :=
   ((MulEquiv.prodMultiplicative (ZMod 2) (ZMod 2)).trans
-    (abelianizationEvenMulEquiv hn).symm).isKleinFour
+    (abelianizationEvenMulEquiv hn).symm).isKleinFour_congr.mp inferInstance
 
 /-- Whenever $n \in \mathbb{N}$ is even (including $n = 0$), the commutator subgroup of
 `DihedralGroup n` has index $4$. -/

@@ -54,6 +54,11 @@ with the non-unit-speed quadratic sharpness witness on `ℝ`.
   `TauCeti.Manifold.not_isProperPolyharmonicCurveWithin_Ioo_model_space`,
   `TauCeti.Manifold.not_isProperPolyharmonicCurve_model_space`,
   `TauCeti.Manifold.isProperPolyharmonicCurve_sq_real`
+
+## References
+
+* Stefano Montaldo, Andrea Ratto, *Triharmonic curves in the 3-dimensional Sol space*,
+  arXiv:2404.01963 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1357,7 +1362,7 @@ theorem IsPolyharmonicCurveWithin.isHarmonicCurveWithin_Ioo_model_space
   intro t ht
   apply (NormedSpace.fromTangentSpace (γ t)).injective
   rw [map_zero, curveTensionWithin_leviCivita_model_space,
-    derivWithin_congr hconst_vel (hconst_vel ht), derivWithin_fun_const, Pi.zero_apply]
+    derivWithin_congr hconst_vel (hconst_vel ht), derivWithin_fun_const]
 
 /-- **Maeta's theorem on an open interval:** in a finite-dimensional real inner-product space `E`,
 there is no unit-speed proper `r`-harmonic curve (`r ≥ 1`) of class `C^(2r)` (in particular `C^∞`)

@@ -51,6 +51,8 @@ $(1 - a D)^{-1}$ ($a \ne 0$).
   DOI `10.2307/1968173`.
 * P. Schneider and O. Venjakob, *Localizations and completions of skew power series rings*,
   American Journal of Mathematics **132** (2010), 1–36. DOI `10.1353/ajm.0.0089`.
+* Vladimir Sidorenko, Wenhui Li, Onur Günlü, Gerhard Kramer, *On Skew Convolutional and Trellis
+  Codes*, arXiv:2102.01510 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -155,7 +157,7 @@ variable {D : Type*} [DivisionRing D] {θ : D ≃+* D}
 private noncomputable def polyUnitHom :
     (SkewPolynomialRing D θ)⁰ →* (SkewLaurentSeries D θ)ˣ where
   toFun s :=
-    Units.mk0 s.1.toLaurentSeries (fun h0 ↦
+    Units.mk0 s.val.toLaurentSeries (fun h0 ↦
       nonZeroDivisors.coe_ne_zero s
         (SkewPolynomialRing.toLaurentSeries_injective (h0.trans (map_zero _).symm)))
   map_one' := Units.ext (map_one _)
@@ -446,10 +448,10 @@ theorem hammingWeight_add_le (f g : SkewLaurentSeries D θ) :
   classical
   have hsub := SkewPowerSeries.support_add_subset f g
   let φ : ↥(f + g).support → ↥f.support ⊕ ↥g.support := fun x ↦
-    if hx : x.1 ∈ f.support then Sum.inl ⟨x.1, hx⟩
-    else Sum.inr ⟨x.1, (hsub x.2).resolve_left hx⟩
+    if hx : x.val ∈ f.support then Sum.inl ⟨x.val, hx⟩
+    else Sum.inr ⟨x.val, (hsub x.property).resolve_left hx⟩
   let proj : ↥f.support ⊕ ↥g.support → Multiplicative ℤ := Sum.elim Subtype.val Subtype.val
-  have hproj : ∀ z, proj (φ z) = z.1 := fun z ↦ by dsimp [φ, proj]; split_ifs <;> rfl
+  have hproj : ∀ z, proj (φ z) = z.val := fun z ↦ by dsimp [φ, proj]; split_ifs <;> rfl
   have hφ : Function.Injective φ := fun x y hxy ↦
     Subtype.ext ((hproj x).symm.trans ((congrArg proj hxy).trans (hproj y)))
   rw [hammingWeight_def, hammingWeight_def, hammingWeight_def, ← ENat.card_sum]

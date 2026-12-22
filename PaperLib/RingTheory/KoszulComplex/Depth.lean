@@ -7,7 +7,8 @@ public import PaperLib.RingTheory.CohenMacaulay.Koszul.CoefficientComplex.Basic
 import PaperLib.RingTheory.CohenMacaulay.Koszul.CoefficientComplex.Homotopy
 import PaperLib.RingTheory.CohenMacaulay.Koszul.CoefficientComplex.LongExact
 import PaperLib.RingTheory.KoszulComplex.SelfDuality
-import TauCeti.Algebra.Homology.Ext.LeftDerived
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 
 /-!
 # Koszul Homology and Depth Sensitivity for Weakly Regular Sequences
@@ -62,6 +63,11 @@ graded depth `MvPolynomial.mvPolyGradedDepth` over `MvPolynomial (Fin n) K`.
   `MvPolynomial.mvPolyGradedDepth_rat_fin_two_self`, and
   `MvPolynomial.mvPolyGradedDepth_rat_fin_two_quotient_coordVarIdeal_univ`: graded depth evaluations
   via the Koszul homology criterion over nontrivial coefficient rings and over `ℚ[X₀, X₁]`.
+
+## References
+
+* Dorin Popescu, *Upper bounds of depth of monomial ideals*, arXiv:1206.3977 (2012) (source
+  licensed under CC-PDDC).
 -/
 
 public section

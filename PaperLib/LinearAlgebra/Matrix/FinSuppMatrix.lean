@@ -671,30 +671,30 @@ variable {Λ : Type u} {S : Type v} [Ring S]
 placement `∑ j : F, single i₀ j.1 (v j)` belongs to `L`. -/
 noncomputable def rowSubmodule (i₀ : Λ) (F : Finset Λ)
     (L : NonUnitalSubring (FinSuppMatrix Λ S)) (hL : L.IsLeftIdeal) : Submodule S (F → S) where
-  carrier := {v : F → S | (∑ j : F, single i₀ j.1 (v j)) ∈ L}
-  zero_mem' := by change (∑ j : F, single i₀ j.1 (0 : S)) ∈ L; simp [L.zero_mem]
+  carrier := {v : F → S | (∑ j : F, single i₀ j.val (v j)) ∈ L}
+  zero_mem' := by change (∑ j : F, single i₀ j.val (0 : S)) ∈ L; simp [L.zero_mem]
   add_mem' {u v} hu hv := by
-    change (∑ j : F, single i₀ j.1 (u j + v j)) ∈ L
+    change (∑ j : F, single i₀ j.val (u j + v j)) ∈ L
     simp_rw [single_add, Finset.sum_add_distrib]; exact L.add_mem hu hv
   smul_mem' s {v} hv := by
-    change (∑ j : F, single i₀ j.1 (s * v j)) ∈ L
-    have hmul : single i₀ i₀ s * (∑ j : F, single i₀ j.1 (v j)) =
-        ∑ j : F, single i₀ j.1 (s * v j) := by
+    change (∑ j : F, single i₀ j.val (s * v j)) ∈ L
+    have hmul : single i₀ i₀ s * (∑ j : F, single i₀ j.val (v j)) =
+        ∑ j : F, single i₀ j.val (s * v j) := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun j _ ↦ single_mul_single_same _ _ _ _ _
     rw [← hmul]; exact hL.mul_mem_left (single i₀ i₀ s) hv
 
 theorem rowSubmodule_def (i₀ : Λ) (F : Finset Λ)
     (L : NonUnitalSubring (FinSuppMatrix Λ S)) (hL : L.IsLeftIdeal) :
     (rowSubmodule i₀ F L hL : Set (F → S)) =
-      {v : F → S | (∑ j : F, single i₀ j.1 (v j)) ∈ L} := rfl
+      {v : F → S | (∑ j : F, single i₀ j.val (v j)) ∈ L} := rfl
 
 @[simp, grind =] theorem mem_rowSubmodule_iff {i₀ : Λ} {F : Finset Λ}
     {L : NonUnitalSubring (FinSuppMatrix Λ S)} {hL : L.IsLeftIdeal} {v : F → S} :
-    v ∈ rowSubmodule i₀ F L hL ↔ (∑ j : F, single i₀ j.1 (v j)) ∈ L := Iff.rfl
+    v ∈ rowSubmodule i₀ F L hL ↔ (∑ j : F, single i₀ j.val (v j)) ∈ L := Iff.rfl
 
 private lemma single_one_mul_eq_row_sum {A : FinSuppMatrix Λ S} {F : Finset Λ}
     (hcol : A.colSupport ⊆ F) (i₀ i : Λ) :
-    single i₀ i (1 : S) * A = ∑ j : F, single i₀ j.1 (A.entry i j.1) := by
+    single i₀ i (1 : S) * A = ∑ j : F, single i₀ j.val (A.entry i j.val) := by
   classical
   ext a b
   rw [entry_mul_eq_sum_of_colSupport_subset (colSupport_single_subset i₀ i (1 : S)),
@@ -703,10 +703,11 @@ private lemma single_one_mul_eq_row_sum {A : FinSuppMatrix Λ S} {F : Finset Λ}
   by_cases ha : i₀ = a
   · subst ha; simp only [and_true, ↓reduceIte, one_mul, true_and]
     by_cases hb : b ∈ F
-    · rw [Finset.sum_eq_single ⟨b, hb⟩ (fun j _ hjb ↦ by simp [show j.1 ≠ b from fun h ↦
+    · rw [Finset.sum_eq_single ⟨b, hb⟩ (fun j _ hjb ↦ by simp [show j.val ≠ b from fun h ↦
         hjb (Subtype.ext h)]) (fun h' ↦ (h' (Finset.mem_univ _)).elim)]; simp
     · rw [entry_eq_zero_of_notMem_colSupport (fun h ↦ hb (hcol h)) i]
-      exact (Finset.sum_eq_zero fun j _ ↦ by simp [show j.1 ≠ b from fun h ↦ hb (h ▸ j.2)]).symm
+      exact (Finset.sum_eq_zero fun j _ ↦ by simp [show j.val ≠ b from fun h ↦ hb
+          (h ▸ j.property)]).symm
   · simp [ha]
 
 /-- Inclusion of left ideals whose elements have column support inside `F` is completely
@@ -718,20 +719,20 @@ theorem le_iff_rowSubmodule_le {i₀ : Λ} {F : Finset Λ}
     L₁ ≤ L₂ ↔ rowSubmodule i₀ F L₁ hL₁ ≤ rowSubmodule i₀ F L₂ hL₂ := by
   refine ⟨fun hle _ hv ↦ hle hv, fun hsub A hA ↦ ?_⟩
   have hcolA : A.colSupport ⊆ F := hcol₁ A hA
-  have hrow : ∀ i : Λ, (∑ j : F, single i j.1 (A.entry i j.1)) ∈ L₂ := by
+  have hrow : ∀ i : Λ, (∑ j : F, single i j.val (A.entry i j.val)) ∈ L₂ := by
     intro i
-    have hv₁ : (fun j : F ↦ A.entry i j.1) ∈ rowSubmodule i₀ F L₁ hL₁ := by
+    have hv₁ : (fun j : F ↦ A.entry i j.val) ∈ rowSubmodule i₀ F L₁ hL₁ := by
       rw [mem_rowSubmodule_iff, ← single_one_mul_eq_row_sum hcolA i₀ i]
       exact hL₁.mul_mem_left (single i₀ i (1 : S)) hA
-    have hshift : single i i₀ (1 : S) * (∑ j : F, single i₀ j.1 (A.entry i j.1)) =
-        ∑ j : F, single i j.1 (A.entry i j.1) := by
+    have hshift : single i i₀ (1 : S) * (∑ j : F, single i₀ j.val (A.entry i j.val)) =
+        ∑ j : F, single i j.val (A.entry i j.val) := by
       rw [Finset.mul_sum]
       exact Finset.sum_congr rfl fun j _ ↦ by rw [single_mul_single_same, one_mul]
     rw [← hshift]; exact hL₂.mul_mem_left (single i i₀ (1 : S)) (hsub hv₁)
-  have hdecomp : A = ∑ i ∈ A.rowSupport, ∑ j : F, single i j.1 (A.entry i j.1) := by
+  have hdecomp : A = ∑ i ∈ A.rowSupport, ∑ j : F, single i j.val (A.entry i j.val) := by
     calc A = ∑ i ∈ A.rowSupport, ∑ j ∈ F, single i j (A.entry i j) :=
           (sum_single_eq_of_subset Finset.Subset.rfl hcolA).symm
-      _ = ∑ i ∈ A.rowSupport, ∑ j : F, single i j.1 (A.entry i j.1) :=
+      _ = ∑ i ∈ A.rowSupport, ∑ j : F, single i j.val (A.entry i j.val) :=
           Finset.sum_congr rfl fun i _ ↦
             (Finset.sum_attach F (fun j ↦ single i j (A.entry i j))).symm
   rw [hdecomp]; exact sum_mem fun i _ ↦ hrow i

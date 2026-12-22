@@ -50,6 +50,11 @@ Euclidean operator norm (`Matrix.Norms.L2Operator`):
   `Matrix.isUnit_fromBlocks_of_l2_opNorm_mul_inv_lt_one`.
 - `Matrix.exists_isUnit_fromBlocks_l2_opNorm_lt_one`,
   `Matrix.exists_not_isUnit_fromBlocks_l2_opNorm_inv_mul_swap_lt_one`.
+
+## References
+
+* Samuel Talkington, Santiago Grijalva, *Phase Retrieval via Model-Free Power Flow Jacobian
+  Recovery*, arXiv:2305.09661 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -178,15 +183,15 @@ theorem exists_mem_spectralBlockGershgorinSet_of_mulVec_eq_smul
   · exact ⟨i, mem_spectralBlockGershgorinSet_iff.mpr (Or.inl hunit)⟩
 
 /-- **Echeverría–Liesen–Nabben spectral block Gershgorin localization (eigenvalue form)**:
-every eigenvalue `μ : 𝕜` of `Matrix.toLin' (Matrix.ofSigmaBlocks B)` lies in
+every eigenvalue `μ : 𝕜` of `(Matrix.ofSigmaBlocks B).mulVecLin` lies in
 `Matrix.spectralBlockGershgorinSet B i` for some `i : α`. -/
 theorem exists_mem_spectralBlockGershgorinSet_of_hasEigenvalue
     {B : ∀ i j : α, Matrix (ρ i) (ρ j) 𝕜} {μ : 𝕜}
-    (hμ : Module.End.HasEigenvalue (Matrix.toLin' (ofSigmaBlocks B)) μ) :
+    (hμ : Module.End.HasEigenvalue (ofSigmaBlocks B).mulVecLin μ) :
     ∃ i : α, μ ∈ spectralBlockGershgorinSet B i := by
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
   have hv_eq : (ofSigmaBlocks B) *ᵥ v = μ • v := by
-    simpa [Module.End.mem_eigenspace_iff, Matrix.toLin'_apply] using hv.left
+    simpa [Module.End.mem_eigenspace_iff, Matrix.mulVecLin_apply] using hv.left
   exact exists_mem_spectralBlockGershgorinSet_of_mulVec_eq_smul hv_eq hv.right
 
 /-- **Echeverría–Liesen–Nabben spectral block Gershgorin localization (characteristic polynomial
@@ -196,8 +201,8 @@ theorem isRoot_charpoly_mem_iUnion_spectralBlockGershgorinSet
     {B : ∀ i j : α, Matrix (ρ i) (ρ j) 𝕜} {μ : 𝕜}
     (hμ : (ofSigmaBlocks B).charpoly.IsRoot μ) :
     μ ∈ ⋃ i : α, spectralBlockGershgorinSet B i := by
-  have hmem_spec : μ ∈ spectrum 𝕜 (Matrix.toLin' (ofSigmaBlocks B)) := by
-    rw [(ofSigmaBlocks B).spectrum_toLin']
+  have hmem_spec : μ ∈ spectrum 𝕜 (ofSigmaBlocks B).mulVecLin := by
+    rw [(ofSigmaBlocks B).spectrum_mulVecLin]
     exact (ofSigmaBlocks B).mem_spectrum_iff_isRoot_charpoly.mpr hμ
   exact Set.mem_iUnion.mpr
     (exists_mem_spectralBlockGershgorinSet_of_hasEigenvalue
@@ -209,7 +214,7 @@ theorem spectrum_subset_iUnion_spectralBlockGershgorinSet
     (B : ∀ i j : α, Matrix (ρ i) (ρ j) 𝕜) :
     spectrum 𝕜 (ofSigmaBlocks B) ⊆ ⋃ i : α, spectralBlockGershgorinSet B i := by
   intro μ hμ
-  rw [← (ofSigmaBlocks B).spectrum_toLin'] at hμ
+  rw [← (ofSigmaBlocks B).spectrum_mulVecLin] at hμ
   exact Set.mem_iUnion.mpr
     (exists_mem_spectralBlockGershgorinSet_of_hasEigenvalue
       (Module.End.hasEigenvalue_iff_mem_spectrum.mpr hμ))

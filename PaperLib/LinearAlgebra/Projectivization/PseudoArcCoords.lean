@@ -65,6 +65,8 @@ Desarguesian spread, proved unconditionally under standard Lean axioms (`propext
   Applications 20, Cambridge University Press, 1997, Ch. 2.
 * O. Polverino, *Linear sets in finite projective spaces*, Discrete Math. **310** (2010),
   3096–3107.
+* Sam Adriaensen, Simeon Ball, *On additive MDS codes with linear projections*, arXiv:2209.09767
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,7 +379,7 @@ private lemma eq_zero_of_add_mem_three {F V ι : Type*} [Field F] [AddCommGroup 
   classical
   obtain ⟨hV, hdim, _, hspan⟩ := isPseudoArc_iff.mp hπ
   let S : (π a × π b × π c) →ₗ[F] V :=
-    { toFun := fun x ↦ x.1.1 + x.2.1.1 + x.2.2.1
+    { toFun := fun x ↦ x.1.val + x.2.1.val + x.2.2.val
       map_add' := fun x y ↦ by simp only [Prod.fst_add, Prod.snd_add, Submodule.coe_add]; abel
       map_smul' := fun r x ↦ by
         simp only [RingHom.id_apply, Prod.smul_fst, Prod.smul_snd, SetLike.val_smul, smul_add] }
@@ -642,7 +644,7 @@ theorem exists_normalized_pseudoArc_coords
         ((Submodule.span E {T v}).restrictScalars F).map e'.toLinearMap := fun v ↦ by
     ext q
     simp only [Submodule.mem_map, Submodule.restrictScalars_mem, Submodule.mem_span_singleton,
-      ψ, LinearEquiv.coe_trans, LinearEquiv.coe_coe, comp_apply,
+      ψ, LinearEquiv.coe_trans, LinearEquiv.coe_toLinearMap, comp_apply,
       LinearEquiv.restrictScalars_apply]
     constructor
     · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
@@ -732,16 +734,16 @@ theorem exists_normalized_pseudoArc_coords
   let qEquiv : ∀ (j : ι) (hj₀ : j ≠ i₀), π j ≃ₗ[F] projSystemProj π i₀ ⟨j, hj₀⟩ :=
     fun j hj₀ ↦
       let qlin : π j →ₗ[F] projSystemProj π i₀ ⟨j, hj₀⟩ :=
-        { toFun := fun x ↦ ⟨(π i₀).mkQ x.1, Submodule.mem_map_of_mem x.2⟩
+        { toFun := fun x ↦ ⟨(π i₀).mkQ x.val, Submodule.mem_map_of_mem x.property⟩
           map_add' := fun x y ↦ Subtype.ext (map_add _ _ _)
           map_smul' := fun r x ↦ Subtype.ext (map_smul _ _ _) }
       have hqlin_inj : Function.Injective qlin := by
         rw [injective_iff_map_eq_zero]
         intro x hx
-        have hx0 : (π i₀).mkQ x.1 = 0 := congrArg Subtype.val hx
-        have hx_i₀ : x.1 ∈ π i₀ := (Submodule.Quotient.mk_eq_zero (π i₀)).mp hx0
+        have hx0 : (π i₀).mkQ x.val = 0 := congrArg Subtype.val hx
+        have hx_i₀ : x.val ∈ π i₀ := (Submodule.Quotient.mk_eq_zero (π i₀)).mp hx0
         have hdisj := disjoint_of_isPseudoArc_three (by omega) hπ hj₀.symm
-        exact Subtype.ext (Submodule.disjoint_def.mp hdisj x.1 hx_i₀ x.2)
+        exact Subtype.ext (Submodule.disjoint_def.mp hdisj x.val hx_i₀ x.property)
       have hdim_eq : Module.finrank F (π j) = Module.finrank F (projSystemProj π i₀ ⟨j, hj₀⟩) :=
         (hdim j).trans ((isPseudoArc_iff.mp hproj_arc).2.1 ⟨j, hj₀⟩).symm
       LinearEquiv.ofBijective qlin
@@ -756,7 +758,7 @@ theorem exists_normalized_pseudoArc_coords
     rw [hproj_i₃, Submodule.mem_map]
     exact ⟨![x, x], Submodule.mem_span_singleton.mpr ⟨x, by ext k; fin_cases k <;> simp⟩, rfl⟩
   let ι₁ : E →ₗ[F] V :=
-    { toFun := fun x ↦ ((qEquiv i₁ hi₀₁.symm).symm ⟨ψ ![x, 0], hmem_i₁ x⟩).1
+    { toFun := fun x ↦ ((qEquiv i₁ hi₀₁.symm).symm ⟨ψ ![x, 0], hmem_i₁ x⟩).val
       map_add' := fun x y ↦ by
         have hadd : (⟨ψ ![x + y, 0], hmem_i₁ (x + y)⟩ : projSystemProj π i₀ ⟨i₁, hi₀₁.symm⟩) =
             ⟨ψ ![x, 0], hmem_i₁ x⟩ + ⟨ψ ![y, 0], hmem_i₁ y⟩ := by
@@ -770,7 +772,7 @@ theorem exists_normalized_pseudoArc_coords
           rw [← map_smul]; congr 1; ext k; fin_cases k <;> simp
         rw [hsm, map_smul]; rfl }
   let ι₂ : E →ₗ[F] V :=
-    { toFun := fun y ↦ ((qEquiv i₂ hi₀₂.symm).symm ⟨ψ ![0, y], hmem_i₂ y⟩).1
+    { toFun := fun y ↦ ((qEquiv i₂ hi₀₂.symm).symm ⟨ψ ![0, y], hmem_i₂ y⟩).val
       map_add' := fun x y ↦ by
         have hadd : (⟨ψ ![0, x + y], hmem_i₂ (x + y)⟩ : projSystemProj π i₀ ⟨i₂, hi₀₂.symm⟩) =
             ⟨ψ ![0, x], hmem_i₂ x⟩ + ⟨ψ ![0, y], hmem_i₂ y⟩ := by
@@ -784,7 +786,7 @@ theorem exists_normalized_pseudoArc_coords
           rw [← map_smul]; congr 1; ext k; fin_cases k <;> simp
         rw [hsm, map_smul]; rfl }
   let ι₃ : E →ₗ[F] V :=
-    { toFun := fun x ↦ ((qEquiv i₃ hi₀₃.symm).symm ⟨ψ ![x, x], hmem_i₃ x⟩).1
+    { toFun := fun x ↦ ((qEquiv i₃ hi₀₃.symm).symm ⟨ψ ![x, x], hmem_i₃ x⟩).val
       map_add' := fun x y ↦ by
         have hadd : (⟨ψ ![x + y, x + y], hmem_i₃ (x + y)⟩ : projSystemProj π i₀ ⟨i₃, hi₀₃.symm⟩) =
             ⟨ψ ![x, x], hmem_i₃ x⟩ + ⟨ψ ![y, y], hmem_i₃ y⟩ := by
@@ -816,9 +818,9 @@ theorem exists_normalized_pseudoArc_coords
       have hz' : ι₃ z - ι₁ z - ι₂ z = 0 := hz
       rw [show ι₁ z + ι₂ z + -ι₃ z = -(ι₃ z - ι₁ z - ι₂ z) by abel, hz', neg_zero]
     have hzero := (eq_zero_of_add_mem_three hπ hi₁₂ hi₁₃ hi₂₃
-      (((qEquiv i₁ hi₀₁.symm).symm _).2)
-      (((qEquiv i₂ hi₀₂.symm).symm _).2)
-      ((π i₃).neg_mem (((qEquiv i₃ hi₀₃.symm).symm _).2)) hsum).2.2
+      (((qEquiv i₁ hi₀₁.symm).symm _).property)
+      (((qEquiv i₂ hi₀₂.symm).symm _).property)
+      ((π i₃).neg_mem (((qEquiv i₃ hi₀₃.symm).symm _).property)) hsum).2.2
     have hι₃0 : ι₃ z = 0 := neg_eq_zero.mp hzero
     have hψ0 : ψ ![z, z] = 0 := by rw [← hq₃ z, hι₃0, map_zero]
     have hzz : (![z, z] : Fin 2 → E) = 0 := (map_eq_zero_iff ψ ψ.injective).mp hψ0
@@ -881,7 +883,7 @@ theorem exists_normalized_pseudoArc_coords
     · rintro ⟨_, ⟨z, rfl⟩, rfl⟩
       exact ⟨z, by simp [hΦ_app]⟩
   have hπ₁_eq : π i₁ = ((Submodule.span E {![1, 0, 0]}).restrictScalars F).map Φ.toLinearMap := by
-    rw [← hrange_eq ι₁ i₁ hι₁_inj fun x ↦ ((qEquiv i₁ hi₀₁.symm).symm _).2]
+    rw [← hrange_eq ι₁ i₁ hι₁_inj fun x ↦ ((qEquiv i₁ hi₀₁.symm).symm _).property]
     ext w; simp only [mem_range, Submodule.mem_map, Submodule.restrictScalars_mem,
       Submodule.mem_span_singleton]
     constructor
@@ -891,7 +893,7 @@ theorem exists_normalized_pseudoArc_coords
     · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
       exact ⟨x, by simp [hΦ_app]⟩
   have hπ₂_eq : π i₂ = ((Submodule.span E {![0, 1, 0]}).restrictScalars F).map Φ.toLinearMap := by
-    rw [← hrange_eq ι₂ i₂ hι₂_inj fun y ↦ ((qEquiv i₂ hi₀₂.symm).symm _).2]
+    rw [← hrange_eq ι₂ i₂ hι₂_inj fun y ↦ ((qEquiv i₂ hi₀₂.symm).symm _).property]
     ext w; simp only [mem_range, Submodule.mem_map, Submodule.restrictScalars_mem,
       Submodule.mem_span_singleton]
     constructor
@@ -908,7 +910,7 @@ theorem exists_normalized_pseudoArc_coords
   let u : ∀ j : ι, E →ₗ[F] (Fin 3 → E) := fun j ↦
     if h : j ≠ i₀ ∧ j ≠ i₁ ∧ j ≠ i₂ then
       { toFun := fun x ↦ Φ.symm ((qEquiv j h.1).symm ⟨ψ ![x, c j * x],
-        hmem_c j h.1 h.2.1 h.2.2 x⟩).1
+        hmem_c j h.1 h.2.1 h.2.2 x⟩).val
         map_add' := fun x y ↦ by
           have hadd : (⟨ψ ![x + y, c j * (x + y)], hmem_c j h.1 h.2.1 h.2.2 (x + y)⟩ :
               projSystemProj π i₀ ⟨j, h.1⟩) =
@@ -939,7 +941,7 @@ theorem exists_normalized_pseudoArc_coords
       dsimp only [u]
       split_ifs with h
       · simp only [coe_mk, AddHom.coe_mk, Φ.apply_symm_apply]
-        exact ((qEquiv j h.1).symm _).2
+        exact ((qEquiv j h.1).symm _).property
       · exact absurd ⟨hj₀, hj₁, hj₂⟩ h
     have hmk : (π i₀).mkQ (Φ (u j x)) = ψ ![(u j x) 0, (u j x) 1] := hΦ_mkQ' (u j x)
     have hψ_eq := ψ.injective (hmk.symm.trans hq_eq)
@@ -980,7 +982,7 @@ theorem exists_normalized_pseudoArc_coords
       simp [hΦ_app, ι₀]
     have hmem3 : Φ ![x, x, x] ∈ π i₃ := by
       rw [hΦx]
-      exact ((qEquiv i₃ hi₀₃.symm).symm _).2
+      exact ((qEquiv i₃ hi₀₃.symm).symm _).property
     have hiff := (hmem_iff i₃ hi₀₃.symm hi₁₃.symm hi₂₃.symm ![x, x, x]).mp hmem3
     simpa using hiff.2.symm
   exact ⟨i₀, i₁, i₂, i₃, Φ, c, f, hi₀₁, hi₀₂, hi₀₃, hi₁₂, hi₁₃, hi₂₃,

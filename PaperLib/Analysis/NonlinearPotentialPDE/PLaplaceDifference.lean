@@ -12,8 +12,15 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.BumpFunction.LipschitzCutoff
 import TauCeti.Analysis.Sobolev.DifferenceQuotient
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Assembly
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Classical
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Contraction
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Examples
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Iterated
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Seminorm
 import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
@@ -119,25 +126,25 @@ lemma weak_eq_test_contDiffOn {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ
       rw [hx, image_eq_zero_of_notMem_tsupport hxK])
   let G_lp := hg.toLp g
   let F_lp := hf.toLp f
-  let L₁ : W1p volume Ω 2 → ℝ := fun U ↦ inner ℝ G_lp (W1p.gradientL U)
-  let L₂ : W1p volume Ω 2 → ℝ := fun U ↦ inner ℝ F_lp (W1p.valueL U)
+  let L₁ : W1p volume Ω 2 → ℝ := fun U ↦ inner ℝ G_lp (W1p.gradient U)
+  let L₂ : W1p volume Ω 2 → ℝ := fun U ↦ inner ℝ F_lp (W1p.value U)
   have hL₁_eq : ∀ U : W1p volume Ω 2,
       L₁ U = ∫ x in ball x₀ R, ⟪g x, W1p.gradient U x⟫_ℝ := fun U ↦ by
     dsimp only [L₁]
-    rw [W1p.gradientL_apply, L2.inner_def]
+    rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hg.coeFn_toLp] with x hx
     rw [hx, real_inner_comm]
   have hL₂_eq : ∀ U : W1p volume Ω 2,
       L₂ U = ∫ x in ball x₀ R, f x * W1p.value U x := fun U ↦ by
     dsimp only [L₂]
-    rw [W1p.valueL_apply, L2.inner_def]
+    rw [L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [hf.coeFn_toLp] with x hx
     rw [hx, RCLike.inner_apply, conj_trivial, mul_comm]
   have hclosed : IsClosed {U : W1p volume Ω 2 | L₁ U = L₂ U} :=
-    isClosed_eq (continuous_const.inner W1p.gradientL.continuous)
-      (continuous_const.inner W1p.valueL.continuous)
+    isClosed_eq (continuous_const.inner W1p.gradient.continuous)
+      (continuous_const.inner W1p.value.continuous)
   have hsub := w1p0Submodule_subset_of_isClosed hclosed fun φ ↦ by
     change L₁ (W1p.ofTestFunctionₗ volume Ω 2 φ) = L₂ (W1p.ofTestFunctionₗ volume Ω 2 φ)
     rw [hL₁_eq, hL₂_eq]

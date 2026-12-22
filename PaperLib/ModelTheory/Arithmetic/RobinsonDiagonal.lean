@@ -59,6 +59,12 @@ This module bridges `PaperLib.ModelTheory.Arithmetic` and
   `FirstOrder.Arithmetic.ArithTheoryPresentation.realize_provAddCodeFormula_eq_addSentence`,
   `FirstOrder.Arithmetic.ArithTheoryPresentation.realize_provAddCodeFormula_iff`:
   parameterized provability for single-sentence extensions `P + θ`.
+
+## References
+
+* Kaave Lajevardi, Saeed Salehi, *On a fallacy concerning I-am-unprovable sentences: what to
+  take home from Goedel's introduction*, arXiv:2311.06568 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

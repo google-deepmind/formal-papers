@@ -335,13 +335,325 @@ private lemma exists_fixedPoint_similarity {c : ℝ} (hc : 0 < c) (hc_ne : c ≠
     rw [map_smul, A.apply_symm_apply, smul_smul, mul_inv_cancel₀ hc.ne', one_smul] at h2
     rw [← h2]; abel
 
+private lemma exists_fixed_sphere_of_min_attained
+    {g : OrthochronousLorentz (WithLp 2 (E × ℝ))}
+    (hfix : ∀ q : hyperboloid (WithLp 2 (E × ℝ)), g • q ≠ q)
+    {q₀ : hyperboloid (WithLp 2 (E × ℝ))}
+    (hmin_q₀ : Hyperboloid.hyperboloidDist q₀ (g • q₀) = translationLength g) :
+    ∃ ξ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1, g • ξ = ξ := by
+  let o := cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))
+  let s₀ : OrthochronousLorentz (WithLp 2 (E × ℝ)) :=
+    (upperHalfSpaceIwasawaSection (hyperboloidToUpperHalfSpace q₀)).val
+  have hs₀ : s₀ • o = q₀ := by
+    rw [upperHalfSpaceIwasawaSection_smul_base, cayley_hyperboloidToUpperHalfSpace]
+  let g₁ := s₀⁻¹ * g * s₀
+  obtain ⟨k₁, k₂, ℓ, hℓ_nonneg, hℓ_eq, hcart⟩ := exists_cartan_decomp g₁
+  let h_conj : OrthochronousLorentz (WithLp 2 (E × ℝ)) := k₁.val⁻¹ * s₀⁻¹
+  let g' := h_conj * g * h_conj⁻¹
+  have hℓ_pos : 0 < ℓ := by
+    refine lt_of_le_of_ne hℓ_nonneg fun h0 ↦ hfix q₀ ?_
+    have hd0 : Hyperboloid.hyperboloidDist o (g₁ • o) = 0 := by rw [← hℓ_eq, ← h0]
+    have hg1o : g₁ • o = o := by
+      have hcosh : Real.cosh (Hyperboloid.hyperboloidDist o (g₁ • o)) = 1 := by
+        rw [hd0, Real.cosh_zero]
+      rw [Hyperboloid.cosh_hyperboloidDist,
+        show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint,
+        lorentzForm_apply] at hcosh
+      simp only [inner_zero_left, one_mul, zero_sub, neg_neg] at hcosh
+      have hsq := Hyperboloid.time_sq (g₁ • o)
+      rw [hcosh] at hsq
+      have h2 :
+          ((g₁ • o : hyperboloid (WithLp 2 (E × ℝ))) : ℝ × WithLp 2 (E × ℝ)).2 = 0 :=
+        norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith))
+      exact Subtype.ext (by
+        rw [show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint]
+        exact Prod.ext hcosh h2)
+    have h1 := congrArg (s₀ • ·) hg1o
+    simpa only [g₁, mul_smul, smul_inv_smul, hs₀] using h1
+  have hg'_min : ∀ r : hyperboloid (WithLp 2 (E × ℝ)),
+      Hyperboloid.hyperboloidDist o (g' • o) ≤ Hyperboloid.hyperboloidDist r (g' • r) := by
+    intro r
+    have hko : k₁.val • o = o := Subtype.ext (by
+      rw [OrthochronousLorentz.coe_smul_hyperboloid,
+        show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint]
+      exact k₁.property)
+    have ho_val : Hyperboloid.hyperboloidDist o (g' • o) = translationLength g' := by
+      rw [translationLength_conj, ← hmin_q₀, ← hs₀, ← hko]
+      calc Hyperboloid.hyperboloidDist (k₁.val • o) (g' • (k₁.val • o))
+          = Hyperboloid.hyperboloidDist o (g' • o) := by rw [hko]
+        _ = Hyperboloid.hyperboloidDist (h_conj⁻¹ • o) (g • (h_conj⁻¹ • o)) := by
+            rw [← OrthochronousLorentz.hyperboloidDist_smul h_conj⁻¹ o (g' • o)]
+            congr 1
+            rw [← mul_smul, show h_conj⁻¹ * g' = g * h_conj⁻¹ by dsimp only [g']; group,
+              mul_smul]
+        _ = Hyperboloid.hyperboloidDist (s₀ • (k₁.val • o))
+              (g • (s₀ • (k₁.val • o))) := by
+            have hinv : h_conj⁻¹ = s₀ * k₁.val := by simp only [h_conj, mul_inv_rev, inv_inv]
+            rw [hinv, mul_smul]
+    rw [ho_val]; exact translationLength_le g' r
+  have hg'_o : g' (1, 0) = (Real.cosh ℓ, WithLp.toLp 2 (0, Real.sinh ℓ)) := by
+    have hk1o : k₁.val (1, 0) = (1, 0) := k₁.property
+    have hk2o : k₂.val (1, 0) = (1, 0) := k₂.property
+    have hg'eq : g' = lorentzBoost ℓ * (k₂.val * k₁.val) := by
+      calc g' = k₁.val⁻¹ * g₁ * k₁.val := by simp [g', g₁, h_conj, mul_assoc]
+        _ = k₁.val⁻¹ * (k₁.val * lorentzBoost ℓ * k₂.val) * k₁.val := by rw [hcart]
+        _ = lorentzBoost ℓ * (k₂.val * k₁.val) := by group
+    rw [hg'eq, OrthochronousLorentz.mul_apply, OrthochronousLorentz.mul_apply, hk1o, hk2o,
+      lorentzBoost_apply_base]
+  -- First variation along `lorentzBoost s • o` forces `g' • sphereInfinity = sphereInfinity`
+  let eL : WithLp 2 (E × ℝ) := WithLp.toLp 2 (0, 1)
+  let a : ℝ := (g' (0, eL)).1
+  let w : WithLp 2 (E × ℝ) := (g' (0, eL)).2
+  have hgeL : g' (0, eL) = (a, w) := Prod.ext rfl rfl
+  have heL_norm : ‖eL‖ ^ 2 = 1 := by
+    rw [← real_inner_self_eq_norm_sq, WithLp.prod_inner_apply]; simp [eL]
+  have hvar : ∀ s : ℝ,
+      0 ≤ Real.sinh s *
+        (Real.sinh s * (Real.cosh ℓ - lorentzForm ((0 : ℝ), eL) (a, w)) +
+          Real.cosh s * (a - Real.sinh ℓ)) := fun s ↦ by
+    let qs := lorentzBoost (E := E) s • o
+    have hqs_val : (qs : ℝ × WithLp 2 (E × ℝ)) =
+        Real.cosh s • ((1 : ℝ), (0 : WithLp 2 (E × ℝ))) +
+          Real.sinh s • ((0 : ℝ), eL) := by
+      rw [OrthochronousLorentz.coe_smul_hyperboloid,
+        show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint,
+        lorentzBoost_apply_base]
+      refine Prod.ext (by simp)
+        ((WithLp.ext_iff 2).mpr (Prod.ext (by simp [eL]) (by simp [eL])))
+    have hle_cosh : Real.cosh (Hyperboloid.hyperboloidDist o (g' • o)) ≤
+        Real.cosh (Hyperboloid.hyperboloidDist qs (g' • qs)) := by
+      rw [Real.cosh_le_cosh, abs_of_nonneg (Hyperboloid.hyperboloidDist_nonneg _ _),
+        abs_of_nonneg (Hyperboloid.hyperboloidDist_nonneg _ _)]
+      exact hg'_min qs
+    rw [Hyperboloid.cosh_hyperboloidDist, Hyperboloid.cosh_hyperboloidDist,
+      OrthochronousLorentz.coe_smul_hyperboloid g' o,
+      OrthochronousLorentz.coe_smul_hyperboloid g' qs,
+      show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint,
+      hqs_val, map_add g'.toEquiv, map_smul g'.toEquiv, map_smul g'.toEquiv,
+      hg'_o, hgeL] at hle_cosh
+    have hL1 : lorentzForm ((1 : ℝ), (0 : WithLp 2 (E × ℝ)))
+        (Real.cosh ℓ, WithLp.toLp 2 (0, Real.sinh ℓ)) = -Real.cosh ℓ := by
+      simp [lorentzForm_apply]
+    have hL2 : lorentzForm ((1 : ℝ), (0 : WithLp 2 (E × ℝ))) (a, w) = -a := by
+      simp [lorentzForm_apply]
+    have hL3 : lorentzForm ((0 : ℝ), eL) (Real.cosh ℓ, WithLp.toLp 2 (0, Real.sinh ℓ)) =
+        Real.sinh ℓ := by
+      rw [lorentzForm_apply, WithLp.prod_inner_apply]; simp [eL]
+    simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hL1, hL2, hL3] at hle_cosh
+    have hsq : Real.cosh s ^ 2 * Real.cosh ℓ - Real.cosh ℓ =
+        Real.sinh s ^ 2 * Real.cosh ℓ := by
+      linear_combination Real.cosh ℓ * Real.cosh_sq_sub_sinh_sq s
+    linarith [hle_cosh, hsq]
+  have ha_eq : a = Real.sinh ℓ := by
+    let c0 : ℝ := Real.cosh ℓ - lorentzForm ((0 : ℝ), eL) (a, w)
+    let c1 : ℝ := a - Real.sinh ℓ
+    have hpos_seq : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+    have hneg_seq : Tendsto (fun n : ℕ ↦ -((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
+      simpa using hpos_seq.neg
+    have hge0 : 0 ≤ c1 := by
+      have ht : Tendsto (fun n : ℕ ↦
+          Real.sinh ((n : ℝ) + 1)⁻¹ * c0 + Real.cosh ((n : ℝ) + 1)⁻¹ * c1)
+          atTop (𝓝 c1) := by
+        simpa [Real.sinh_zero, Real.cosh_zero] using
+          ((Real.continuous_sinh.continuousAt.tendsto.comp hpos_seq).mul tendsto_const_nhds).add
+            ((Real.continuous_cosh.continuousAt.tendsto.comp hpos_seq).mul tendsto_const_nhds)
+      refine ge_of_tendsto ht (Eventually.of_forall fun n ↦ ?_)
+      have hs : 0 < Real.sinh ((n : ℝ) + 1)⁻¹ := Real.sinh_pos_iff.mpr (by positivity)
+      exact nonneg_of_mul_nonneg_right (hvar ((n : ℝ) + 1)⁻¹) hs
+    have hle0 : c1 ≤ 0 := by
+      have ht : Tendsto (fun n : ℕ ↦
+          Real.sinh (-((n : ℝ) + 1)⁻¹) * c0 + Real.cosh (-((n : ℝ) + 1)⁻¹) * c1)
+          atTop (𝓝 c1) := by
+        simpa [Real.sinh_zero, Real.cosh_zero] using
+          ((Real.continuous_sinh.continuousAt.tendsto.comp hneg_seq).mul tendsto_const_nhds).add
+            ((Real.continuous_cosh.continuousAt.tendsto.comp hneg_seq).mul tendsto_const_nhds)
+      refine le_of_tendsto ht (Eventually.of_forall fun n ↦ ?_)
+      have hpos_s : 0 < ((n : ℝ) + 1)⁻¹ := by positivity
+      have hs : Real.sinh (-((n : ℝ) + 1)⁻¹) < 0 := by
+        rw [Real.sinh_neg]; linarith [Real.sinh_pos_iff.mpr hpos_s]
+      nlinarith [hvar (-((n : ℝ) + 1)⁻¹)]
+    linarith
+  have hw_inner : ⟪w, eL⟫_ℝ = Real.cosh ℓ := by
+    have h0 := g'.lorentzForm_map (0, eL) (1, 0)
+    rw [hgeL, hg'_o, lorentzForm_apply, lorentzForm_apply] at h0
+    have hprod : ⟪w, WithLp.toLp 2 ((0 : E), Real.sinh ℓ)⟫_ℝ =
+        Real.sinh ℓ * ⟪w, eL⟫_ℝ := by
+      rw [WithLp.prod_inner_apply, WithLp.prod_inner_apply]; simp [eL]
+    rw [hprod, ha_eq] at h0
+    have hsinh_ne : Real.sinh ℓ ≠ 0 := (Real.sinh_pos_iff.mpr hℓ_pos).ne'
+    have hmul : Real.sinh ℓ * (⟪w, eL⟫_ℝ - Real.cosh ℓ) = 0 := by
+      simp only [inner_zero_right, zero_mul, sub_zero] at h0; linarith
+    exact sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left hsinh_ne)
+  have hw_norm : ‖w‖ ^ 2 = Real.cosh ℓ ^ 2 := by
+    have h1 := g'.lorentzForm_map (0, eL) (0, eL)
+    rw [hgeL, lorentzForm_apply, lorentzForm_apply, real_inner_self_eq_norm_sq,
+      real_inner_self_eq_norm_sq, heL_norm, ha_eq] at h1
+    linarith [Real.cosh_sq_sub_sinh_sq ℓ]
+  have hw_eq : w = Real.cosh ℓ • eL := by
+    have hsq : ‖w - Real.cosh ℓ • eL‖ ^ 2 = 0 := by
+      rw [norm_sub_sq_real, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.cosh_pos ℓ), mul_pow,
+        heL_norm, mul_one, inner_smul_right, hw_inner, hw_norm]
+      ring
+    exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))
+  have hg'_inf : g' • (sphereInfinity (E := E)) = sphereInfinity := Subtype.ext <| by
+    rw [OrthochronousLorentz.coe_smul_sphere]
+    have hsplit : ((1 : ℝ), (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) =
+        ((1 : ℝ), (0 : WithLp 2 (E × ℝ))) + ((0 : ℝ), eL) := by ext <;> simp [eL]
+    have hval : g' (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) =
+        Real.exp ℓ • (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) := by
+      rw [hsplit, map_add, hg'_o, hgeL, ha_eq, hw_eq]
+      have hexp : Real.cosh ℓ + Real.sinh ℓ = Real.exp ℓ := Real.cosh_add_sinh ℓ
+      refine Prod.ext (by simp [hexp]) ((WithLp.ext_iff 2).mpr (Prod.ext (by simp [eL])
+        (by simp [eL, hexp])))
+    rw [hval]
+    simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one]
+    exact inv_smul_smul₀ (Real.exp_pos ℓ).ne' _
+  refine ⟨h_conj⁻¹ • sphereInfinity, ?_⟩
+  calc g • (h_conj⁻¹ • sphereInfinity)
+      = h_conj⁻¹ • (g' • sphereInfinity) := by
+        rw [← mul_smul, ← mul_smul,
+          show g * h_conj⁻¹ = h_conj⁻¹ * g' by dsimp only [g']; group]
+    _ = h_conj⁻¹ • sphereInfinity := by rw [hg'_inf]
+
+private lemma exists_fixed_sphere_of_unbounded_seq
+    {g : OrthochronousLorentz (WithLp 2 (E × ℝ))}
+    {q : ℕ → hyperboloid (WithLp 2 (E × ℝ))}
+    (hq_tend : Tendsto (fun n ↦ Hyperboloid.hyperboloidDist (q n) (g • q n)) atTop
+      (𝓝 (translationLength g)))
+    (hbdd : ∀ R : ℝ, ∃ n : ℕ, R < (q n : ℝ × WithLp 2 (E × ℝ)).1) :
+    ∃ ξ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1, g • ξ = ξ := by
+  let qv : ℕ → ℝ × WithLp 2 (E × ℝ) := fun n ↦ (q n : ℝ × WithLp 2 (E × ℝ))
+  let _ := Classical.decEq (WithLp 2 (E × ℝ))
+  have hex_sub : ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      Tendsto (fun k ↦ (qv (φ k)).1) atTop atTop := by
+    have hstep : ∀ k m : ℕ, ∃ n : ℕ, m < n ∧ (k : ℝ) < (qv n).1 := by
+      intro k m
+      let M : ℝ := max (k : ℝ)
+        ((Finset.range (m + 1)).sup' ⟨0, by simp⟩ fun i ↦ (qv i).1)
+      obtain ⟨n, hn⟩ := hbdd M
+      refine ⟨n, ?_, lt_of_le_of_lt (le_max_left _ _) hn⟩
+      by_contra hle; push Not at hle
+      have hmem : n ∈ Finset.range (m + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hle)
+      have hle_M : (qv n).1 ≤ M :=
+        le_trans (Finset.le_sup' (f := fun i ↦ (qv i).1) hmem) (le_max_right _ _)
+      linarith
+    choose next hnext_gt hnext_val using hstep
+    let φ : ℕ → ℕ := Nat.rec (next 0 0) (fun k prev ↦ next (k + 1) prev)
+    have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦ hnext_gt (k + 1) (φ k)
+    have hφ_ge : ∀ k : ℕ, (k : ℝ) < (qv (φ k)).1 := fun k ↦ by
+      cases k with
+      | zero => exact hnext_val 0 0
+      | succ m => exact hnext_val (m + 1) (φ m)
+    exact ⟨φ, hφ_mono,
+      tendsto_atTop_mono (fun k ↦ (hφ_ge k).le) tendsto_natCast_atTop_atTop⟩
+  obtain ⟨φ, hφ_mono, htime_top⟩ := hex_sub
+  let dir : ℕ → Metric.sphere (0 : WithLp 2 (E × ℝ)) 1 := fun k ↦
+    if h : (qv (φ k)).2 = 0 then sphereInfinity
+    else ⟨‖(qv (φ k)).2‖⁻¹ • (qv (φ k)).2,
+      mem_sphere_zero_iff_norm.mpr (unit_smul_norm h)⟩
+  obtain ⟨ξ, hξ_mem, ψ, hψ_mono, hdir_tend⟩ :=
+    (isCompact_sphere (0 : WithLp 2 (E × ℝ)) 1).tendsto_subseq (fun k ↦ (dir k).property)
+  let ξs : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1 := ⟨ξ, hξ_mem⟩
+  let idx : ℕ → ℕ := fun k ↦ φ (ψ k)
+  have hidx_time : Tendsto (fun k ↦ (qv (idx k)).1) atTop atTop :=
+    htime_top.comp hψ_mono.tendsto_atTop
+  have hratio : Tendsto (fun k ↦ ‖(qv (idx k)).2‖ / (qv (idx k)).1) atTop (𝓝 1) := by
+    have hinv2 : Tendsto (fun k ↦ ((qv (idx k)).1 ^ 2)⁻¹) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hidx_time)
+    have hsq_tend : Tendsto (fun k ↦ Real.sqrt (1 - ((qv (idx k)).1 ^ 2)⁻¹))
+        atTop (𝓝 1) := by
+      simpa only [Function.comp_def, sub_zero, Real.sqrt_one] using
+        Real.continuous_sqrt.continuousAt.tendsto.comp
+          ((tendsto_const_nhds (x := (1 : ℝ))).sub hinv2)
+    refine hsq_tend.congr' ?_
+    filter_upwards [hidx_time.eventually (eventually_gt_atTop 1)] with k hk
+    have ht_pos : 0 < (qv (idx k)).1 := by linarith
+    have hsq : (qv (idx k)).1 ^ 2 = 1 + ‖(qv (idx k)).2‖ ^ 2 :=
+      Hyperboloid.time_sq (q (idx k))
+    have heq : 1 - ((qv (idx k)).1 ^ 2)⁻¹ = (‖(qv (idx k)).2‖ / (qv (idx k)).1) ^ 2 := by
+      field_simp [ht_pos.ne']; linarith
+    rw [heq, Real.sqrt_sq (div_nonneg (norm_nonneg _) ht_pos.le)]
+  let sv : ℕ → ℝ × WithLp 2 (E × ℝ) := fun k ↦ ((qv (idx k)).1)⁻¹ • qv (idx k)
+  have hscaled : Tendsto sv atTop (𝓝 ((1 : ℝ), (ξs : WithLp 2 (E × ℝ)))) := by
+    have hfst : Tendsto (fun k ↦ (sv k).1) atTop (𝓝 1) := by
+      refine tendsto_const_nhds.congr' ?_
+      filter_upwards [hidx_time.eventually (eventually_gt_atTop 0)] with k hk
+      simp [sv, inv_mul_cancel₀ hk.ne']
+    have hsnd : Tendsto (fun k ↦ (sv k).2) atTop (𝓝 (ξs : WithLp 2 (E × ℝ))) := by
+      have hsm : Tendsto (fun k ↦
+          (‖(qv (idx k)).2‖ / (qv (idx k)).1) • (dir (ψ k) : WithLp 2 (E × ℝ)))
+          atTop (𝓝 (ξs : WithLp 2 (E × ℝ))) := by
+        simpa only [Function.comp_def, one_smul] using hratio.smul hdir_tend
+      refine hsm.congr' ?_
+      filter_upwards [hidx_time.eventually (eventually_gt_atTop 1)] with k hk
+      have hsq : (qv (idx k)).1 ^ 2 = 1 + ‖(qv (idx k)).2‖ ^ 2 :=
+        Hyperboloid.time_sq (q (idx k))
+      have hne : (qv (idx k)).2 ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hsq; nlinarith
+      have hdir_val : (dir (ψ k) : WithLp 2 (E × ℝ)) =
+          ‖(qv (idx k)).2‖⁻¹ • (qv (idx k)).2 := by
+        dsimp only [dir]
+        split_ifs with h0
+        · exact (hne h0).elim
+        · rfl
+      rw [hdir_val, smul_smul, div_eq_mul_inv]
+      have hcoeff : ‖(qv (idx k)).2‖ * (qv (idx k)).1⁻¹ * ‖(qv (idx k)).2‖⁻¹ =
+          (qv (idx k)).1⁻¹ := by field_simp [norm_ne_zero_iff.mpr hne]
+      exact congrArg (· • (qv (idx k)).2) hcoeff
+    exact hfst.prodMk_nhds hsnd
+  have hform_lim : Tendsto (fun k ↦ lorentzForm (sv k) (g (sv k))) atTop
+      (𝓝 (lorentzForm (1, (ξs : WithLp 2 (E × ℝ)))
+        (g (1, (ξs : WithLp 2 (E × ℝ)))))) := by
+    have hcont : Continuous (fun u : ℝ × WithLp 2 (E × ℝ) ↦ lorentzForm u (g u)) := by
+      have heq : (fun u : ℝ × WithLp 2 (E × ℝ) ↦ lorentzForm u (g u)) =
+          fun u ↦ ⟪u.2, (g u).2⟫_ℝ - u.1 * (g u).1 :=
+        funext fun u ↦ lorentzForm_apply u (g u)
+      rw [heq]
+      exact (continuous_snd.inner (continuous_snd.comp g.toEquiv.continuous)).sub
+        (continuous_fst.mul (continuous_fst.comp g.toEquiv.continuous))
+    exact (hcont.continuousAt (x := (1, (ξs : WithLp 2 (E × ℝ))))).tendsto.comp hscaled
+  have hform_zero : Tendsto (fun k ↦ lorentzForm (sv k) (g (sv k))) atTop (𝓝 0) := by
+    have hcosh_tend : Tendsto (fun k ↦
+        -Real.cosh (Hyperboloid.hyperboloidDist (q (idx k)) (g • q (idx k))))
+        atTop (𝓝 (-Real.cosh (translationLength g))) :=
+      (Real.continuous_cosh.continuousAt.tendsto.comp
+        (hq_tend.comp (hφ_mono.comp hψ_mono).tendsto_atTop)).neg
+    have hinv2 : Tendsto (fun k ↦ ((qv (idx k)).1 ^ 2)⁻¹) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hidx_time)
+    have hprod : Tendsto (fun k ↦
+        ((qv (idx k)).1 ^ 2)⁻¹ *
+          (-Real.cosh (Hyperboloid.hyperboloidDist (q (idx k)) (g • q (idx k)))))
+        atTop (𝓝 0) := by simpa only [zero_mul] using hinv2.mul hcosh_tend
+    refine hprod.congr fun k ↦ ?_
+    simp only [sv]
+    rw [map_smul, map_smul, map_smul, smul_apply, smul_eq_mul, smul_eq_mul,
+      Hyperboloid.cosh_hyperboloidDist, OrthochronousLorentz.coe_smul_hyperboloid, neg_neg]
+    ring
+  have hzero : lorentzForm (1, (ξs : WithLp 2 (E × ℝ)))
+      (g (1, (ξs : WithLp 2 (E × ℝ)))) = 0 :=
+    tendsto_nhds_unique hform_lim hform_zero
+  let gξ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1 := g • ξs
+  have hgξ_eq : g (1, (ξs : WithLp 2 (E × ℝ))) =
+      (g (1, (ξs : WithLp 2 (E × ℝ)))).1 • (1, (gξ : WithLp 2 (E × ℝ))) := by
+    have h1 := congrArg ((g (1, (ξs : WithLp 2 (E × ℝ)))).1 • ·)
+      (g.lightlike_smul_sphere ξs).symm
+    rwa [smul_smul, mul_inv_cancel₀ (g.lightlike_time_pos ξs).ne', one_smul] at h1
+  rw [hgξ_eq, map_smul, smul_eq_mul, lorentzForm_apply, one_mul] at hzero
+  have hinner : ⟪(ξs : WithLp 2 (E × ℝ)), (gξ : WithLp 2 (E × ℝ))⟫_ℝ = 1 := by
+    have h1 := (mul_eq_zero.mp hzero).resolve_left (g.lightlike_time_pos ξs).ne'
+    linarith
+  have hsq0 : ‖(ξs : WithLp 2 (E × ℝ)) - (gξ : WithLp 2 (E × ℝ))‖ ^ 2 = 0 := by
+    rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp ξs.property,
+      mem_sphere_zero_iff_norm.mp gξ.property, hinner]
+    ring
+  exact ⟨ξs, (Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq0)))).symm⟩
+
 /-- Every fixed-point-free isometry `g ∈ O⁺(WithLp 2 (E × ℝ))` fixes at least one point on
 `Metric.sphere 0 1`. -/
 theorem exists_fixed_sphere_of_forall_smul_ne
     {g : OrthochronousLorentz (WithLp 2 (E × ℝ))}
     (hfix : ∀ q : hyperboloid (WithLp 2 (E × ℝ)), g • q ≠ q) :
     ∃ ξ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1, g • ξ = ξ := by
-  let o := cayleyToHyperboloid (upperHalfSpaceBasePoint (E := E))
   have hex_seq : ∃ q : ℕ → hyperboloid (WithLp 2 (E × ℝ)),
       Tendsto (fun n ↦ Hyperboloid.hyperboloidDist (q n) (g • q n)) atTop
         (𝓝 (translationLength g)) := by
@@ -423,298 +735,10 @@ theorem exists_fixed_sphere_of_forall_smul_ne
       rw [abs_of_nonneg (Hyperboloid.hyperboloidDist_nonneg _ _),
         abs_of_nonneg (translationLength_nonneg _)] at hle1 hle2
       exact le_antisymm hle1 hle2
-    let s₀ : OrthochronousLorentz (WithLp 2 (E × ℝ)) :=
-      (upperHalfSpaceIwasawaSection (hyperboloidToUpperHalfSpace q₀)).1
-    have hs₀ : s₀ • o = q₀ := by
-      rw [upperHalfSpaceIwasawaSection_smul_base, cayley_hyperboloidToUpperHalfSpace]
-    let g₁ := s₀⁻¹ * g * s₀
-    obtain ⟨k₁, k₂, ℓ, hℓ_nonneg, hℓ_eq, hcart⟩ := exists_cartan_decomp g₁
-    let h_conj : OrthochronousLorentz (WithLp 2 (E × ℝ)) := k₁.1⁻¹ * s₀⁻¹
-    let g' := h_conj * g * h_conj⁻¹
-    have hℓ_pos : 0 < ℓ := by
-      refine lt_of_le_of_ne hℓ_nonneg fun h0 ↦ hfix q₀ ?_
-      have hd0 : Hyperboloid.hyperboloidDist o (g₁ • o) = 0 := by rw [← hℓ_eq, ← h0]
-      have hg1o : g₁ • o = o := by
-        have hcosh : Real.cosh (Hyperboloid.hyperboloidDist o (g₁ • o)) = 1 := by
-          rw [hd0, Real.cosh_zero]
-        rw [Hyperboloid.cosh_hyperboloidDist,
-          show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint,
-          lorentzForm_apply] at hcosh
-        simp only [inner_zero_left, one_mul, zero_sub, neg_neg] at hcosh
-        have hsq := Hyperboloid.time_sq (g₁ • o)
-        rw [hcosh] at hsq
-        have h2 :
-            ((g₁ • o : hyperboloid (WithLp 2 (E × ℝ))) : ℝ × WithLp 2 (E × ℝ)).2 = 0 :=
-          norm_eq_zero.mp (sq_eq_zero_iff.mp (by linarith))
-        exact Subtype.ext (by
-          rw [show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint]
-          exact Prod.ext hcosh h2)
-      have h1 := congrArg (s₀ • ·) hg1o
-      simpa only [g₁, mul_smul, smul_inv_smul, hs₀] using h1
-    have hg'_min : ∀ r : hyperboloid (WithLp 2 (E × ℝ)),
-        Hyperboloid.hyperboloidDist o (g' • o) ≤ Hyperboloid.hyperboloidDist r (g' • r) := by
-      intro r
-      have hko : k₁.1 • o = o := Subtype.ext (by
-        rw [OrthochronousLorentz.coe_smul_hyperboloid,
-          show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint]
-        exact k₁.2)
-      have ho_val : Hyperboloid.hyperboloidDist o (g' • o) = translationLength g' := by
-        rw [translationLength_conj, ← hmin_q₀, ← hs₀, ← hko]
-        calc Hyperboloid.hyperboloidDist (k₁.1 • o) (g' • (k₁.1 • o))
-            = Hyperboloid.hyperboloidDist o (g' • o) := by rw [hko]
-          _ = Hyperboloid.hyperboloidDist (h_conj⁻¹ • o) (g • (h_conj⁻¹ • o)) := by
-              rw [← OrthochronousLorentz.hyperboloidDist_smul h_conj⁻¹ o (g' • o)]
-              simp [g', mul_smul]
-          _ = Hyperboloid.hyperboloidDist (s₀ • (k₁.1 • o))
-                (g • (s₀ • (k₁.1 • o))) := by simp [h_conj, mul_smul]
-      rw [ho_val]; exact translationLength_le g' r
-    have hg'_o : g' (1, 0) = (Real.cosh ℓ, WithLp.toLp 2 (0, Real.sinh ℓ)) := by
-      have hk1o : k₁.1 (1, 0) = (1, 0) := k₁.2
-      have hk2o : k₂.1 (1, 0) = (1, 0) := k₂.2
-      have hg'eq : g' = lorentzBoost ℓ * (k₂.1 * k₁.1) := by
-        calc g' = k₁.1⁻¹ * g₁ * k₁.1 := by simp [g', g₁, h_conj, mul_assoc]
-          _ = k₁.1⁻¹ * (k₁.1 * lorentzBoost ℓ * k₂.1) * k₁.1 := by rw [hcart]
-          _ = lorentzBoost ℓ * (k₂.1 * k₁.1) := by group
-      rw [hg'eq, OrthochronousLorentz.mul_apply, OrthochronousLorentz.mul_apply, hk1o, hk2o,
-        lorentzBoost_apply_base]
-    -- First variation along `lorentzBoost s • o` forces `g' • sphereInfinity = sphereInfinity`
-    let eL : WithLp 2 (E × ℝ) := WithLp.toLp 2 (0, 1)
-    let a : ℝ := (g' (0, eL)).1
-    let w : WithLp 2 (E × ℝ) := (g' (0, eL)).2
-    have hgeL : g' (0, eL) = (a, w) := Prod.ext rfl rfl
-    have heL_norm : ‖eL‖ ^ 2 = 1 := by
-      rw [← real_inner_self_eq_norm_sq, WithLp.prod_inner_apply]; simp [eL]
-    have hvar : ∀ s : ℝ,
-        0 ≤ Real.sinh s *
-          (Real.sinh s * (Real.cosh ℓ - lorentzForm ((0 : ℝ), eL) (a, w)) +
-            Real.cosh s * (a - Real.sinh ℓ)) := fun s ↦ by
-      let qs := lorentzBoost (E := E) s • o
-      have hqs_val : (qs : ℝ × WithLp 2 (E × ℝ)) =
-          Real.cosh s • ((1 : ℝ), (0 : WithLp 2 (E × ℝ))) +
-            Real.sinh s • ((0 : ℝ), eL) := by
-        rw [OrthochronousLorentz.coe_smul_hyperboloid,
-          show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint,
-          lorentzBoost_apply_base]
-        refine Prod.ext (by simp)
-          ((WithLp.ext_iff 2).mpr (Prod.ext (by simp [eL]) (by simp [eL])))
-      have hle_cosh : Real.cosh (Hyperboloid.hyperboloidDist o (g' • o)) ≤
-          Real.cosh (Hyperboloid.hyperboloidDist qs (g' • qs)) := by
-        rw [Real.cosh_le_cosh, abs_of_nonneg (Hyperboloid.hyperboloidDist_nonneg _ _),
-          abs_of_nonneg (Hyperboloid.hyperboloidDist_nonneg _ _)]
-        exact hg'_min qs
-      rw [Hyperboloid.cosh_hyperboloidDist, Hyperboloid.cosh_hyperboloidDist,
-        OrthochronousLorentz.coe_smul_hyperboloid g' o,
-        OrthochronousLorentz.coe_smul_hyperboloid g' qs,
-        show (o : ℝ × WithLp 2 (E × ℝ)) = (1, 0) from cayleyToHyperboloid_basePoint,
-        hqs_val, map_add g'.toEquiv, map_smul g'.toEquiv, map_smul g'.toEquiv,
-        hg'_o, hgeL] at hle_cosh
-      have hL1 : lorentzForm ((1 : ℝ), (0 : WithLp 2 (E × ℝ)))
-          (Real.cosh ℓ, WithLp.toLp 2 (0, Real.sinh ℓ)) = -Real.cosh ℓ := by
-        simp [lorentzForm_apply]
-      have hL2 : lorentzForm ((1 : ℝ), (0 : WithLp 2 (E × ℝ))) (a, w) = -a := by
-        simp [lorentzForm_apply]
-      have hL3 : lorentzForm ((0 : ℝ), eL) (Real.cosh ℓ, WithLp.toLp 2 (0, Real.sinh ℓ)) =
-          Real.sinh ℓ := by
-        rw [lorentzForm_apply, WithLp.prod_inner_apply]; simp [eL]
-      simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hL1, hL2, hL3] at hle_cosh
-      have hsq : Real.cosh s ^ 2 * Real.cosh ℓ - Real.cosh ℓ =
-          Real.sinh s ^ 2 * Real.cosh ℓ := by
-        linear_combination Real.cosh ℓ * Real.cosh_sq_sub_sinh_sq s
-      linarith [hle_cosh, hsq]
-    have ha_eq : a = Real.sinh ℓ := by
-      let c0 : ℝ := Real.cosh ℓ - lorentzForm ((0 : ℝ), eL) (a, w)
-      let c1 : ℝ := a - Real.sinh ℓ
-      have hpos_seq : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
-        tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-      have hneg_seq : Tendsto (fun n : ℕ ↦ -((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
-        simpa using hpos_seq.neg
-      have hge0 : 0 ≤ c1 := by
-        have ht : Tendsto (fun n : ℕ ↦
-            Real.sinh ((n : ℝ) + 1)⁻¹ * c0 + Real.cosh ((n : ℝ) + 1)⁻¹ * c1)
-            atTop (𝓝 c1) := by
-          simpa [Real.sinh_zero, Real.cosh_zero] using
-            ((Real.continuous_sinh.continuousAt.tendsto.comp hpos_seq).mul tendsto_const_nhds).add
-              ((Real.continuous_cosh.continuousAt.tendsto.comp hpos_seq).mul tendsto_const_nhds)
-        refine ge_of_tendsto ht (Eventually.of_forall fun n ↦ ?_)
-        have hs : 0 < Real.sinh ((n : ℝ) + 1)⁻¹ := Real.sinh_pos_iff.mpr (by positivity)
-        exact nonneg_of_mul_nonneg_right (hvar ((n : ℝ) + 1)⁻¹) hs
-      have hle0 : c1 ≤ 0 := by
-        have ht : Tendsto (fun n : ℕ ↦
-            Real.sinh (-((n : ℝ) + 1)⁻¹) * c0 + Real.cosh (-((n : ℝ) + 1)⁻¹) * c1)
-            atTop (𝓝 c1) := by
-          simpa [Real.sinh_zero, Real.cosh_zero] using
-            ((Real.continuous_sinh.continuousAt.tendsto.comp hneg_seq).mul tendsto_const_nhds).add
-              ((Real.continuous_cosh.continuousAt.tendsto.comp hneg_seq).mul tendsto_const_nhds)
-        refine le_of_tendsto ht (Eventually.of_forall fun n ↦ ?_)
-        have hpos_s : 0 < ((n : ℝ) + 1)⁻¹ := by positivity
-        have hs : Real.sinh (-((n : ℝ) + 1)⁻¹) < 0 := by
-          rw [Real.sinh_neg]; linarith [Real.sinh_pos_iff.mpr hpos_s]
-        nlinarith [hvar (-((n : ℝ) + 1)⁻¹)]
-      linarith
-    have hw_inner : ⟪w, eL⟫_ℝ = Real.cosh ℓ := by
-      have h0 := g'.lorentzForm_map (0, eL) (1, 0)
-      rw [hgeL, hg'_o, lorentzForm_apply, lorentzForm_apply] at h0
-      have hprod : ⟪w, WithLp.toLp 2 ((0 : E), Real.sinh ℓ)⟫_ℝ =
-          Real.sinh ℓ * ⟪w, eL⟫_ℝ := by
-        rw [WithLp.prod_inner_apply, WithLp.prod_inner_apply]; simp [eL]
-      rw [hprod, ha_eq] at h0
-      have hsinh_ne : Real.sinh ℓ ≠ 0 := (Real.sinh_pos_iff.mpr hℓ_pos).ne'
-      have hmul : Real.sinh ℓ * (⟪w, eL⟫_ℝ - Real.cosh ℓ) = 0 := by
-        simp only [inner_zero_right, zero_mul, sub_zero] at h0; linarith
-      exact sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left hsinh_ne)
-    have hw_norm : ‖w‖ ^ 2 = Real.cosh ℓ ^ 2 := by
-      have h1 := g'.lorentzForm_map (0, eL) (0, eL)
-      rw [hgeL, lorentzForm_apply, lorentzForm_apply, real_inner_self_eq_norm_sq,
-        real_inner_self_eq_norm_sq, heL_norm, ha_eq] at h1
-      linarith [Real.cosh_sq_sub_sinh_sq ℓ]
-    have hw_eq : w = Real.cosh ℓ • eL := by
-      have hsq : ‖w - Real.cosh ℓ • eL‖ ^ 2 = 0 := by
-        rw [norm_sub_sq_real, norm_smul, Real.norm_eq_abs, abs_of_pos (Real.cosh_pos ℓ), mul_pow,
-          heL_norm, mul_one, inner_smul_right, hw_inner, hw_norm]
-        ring
-      exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq))
-    have hg'_inf : g' • (sphereInfinity (E := E)) = sphereInfinity := Subtype.ext <| by
-      rw [OrthochronousLorentz.coe_smul_sphere]
-      have hsplit : ((1 : ℝ), (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) =
-          ((1 : ℝ), (0 : WithLp 2 (E × ℝ))) + ((0 : ℝ), eL) := by ext <;> simp [eL]
-      have hval : g' (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) =
-          Real.exp ℓ • (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) := by
-        rw [hsplit, map_add, hg'_o, hgeL, ha_eq, hw_eq]
-        have hexp : Real.cosh ℓ + Real.sinh ℓ = Real.exp ℓ := Real.cosh_add_sinh ℓ
-        refine Prod.ext (by simp [hexp]) ((WithLp.ext_iff 2).mpr (Prod.ext (by simp [eL])
-          (by simp [eL, hexp])))
-      rw [hval]
-      simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, mul_one]
-      exact inv_smul_smul₀ (Real.exp_pos ℓ).ne' _
-    refine ⟨h_conj⁻¹ • sphereInfinity, ?_⟩
-    calc g • (h_conj⁻¹ • sphereInfinity)
-        = h_conj⁻¹ • (g' • sphereInfinity) := by simp [g', mul_smul]
-      _ = h_conj⁻¹ • sphereInfinity := by rw [hg'_inf]
+    exact exists_fixed_sphere_of_min_attained hfix hmin_q₀
   · -- Case 2: time coordinate is unbounded → extract boundary cluster point fixed by `g`
     push Not at hbdd
-    let _ := Classical.decEq (WithLp 2 (E × ℝ))
-    have hex_sub : ∃ φ : ℕ → ℕ, StrictMono φ ∧
-        Tendsto (fun k ↦ (qv (φ k)).1) atTop atTop := by
-      have hstep : ∀ k m : ℕ, ∃ n : ℕ, m < n ∧ (k : ℝ) < (qv n).1 := by
-        intro k m
-        let M : ℝ := max (k : ℝ)
-          ((Finset.range (m + 1)).sup' ⟨0, by simp⟩ fun i ↦ (qv i).1)
-        obtain ⟨n, hn⟩ := hbdd M
-        refine ⟨n, ?_, lt_of_le_of_lt (le_max_left _ _) hn⟩
-        by_contra hle; push Not at hle
-        have hmem : n ∈ Finset.range (m + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hle)
-        have hle_M : (qv n).1 ≤ M :=
-          le_trans (Finset.le_sup' (f := fun i ↦ (qv i).1) hmem) (le_max_right _ _)
-        linarith
-      choose next hnext_gt hnext_val using hstep
-      let φ : ℕ → ℕ := Nat.rec (next 0 0) (fun k prev ↦ next (k + 1) prev)
-      have hφ_mono : StrictMono φ := strictMono_nat_of_lt_succ fun k ↦ hnext_gt (k + 1) (φ k)
-      have hφ_ge : ∀ k : ℕ, (k : ℝ) < (qv (φ k)).1 := fun k ↦ by
-        cases k with
-        | zero => exact hnext_val 0 0
-        | succ m => exact hnext_val (m + 1) (φ m)
-      exact ⟨φ, hφ_mono,
-        tendsto_atTop_mono (fun k ↦ (hφ_ge k).le) tendsto_natCast_atTop_atTop⟩
-    obtain ⟨φ, hφ_mono, htime_top⟩ := hex_sub
-    let dir : ℕ → Metric.sphere (0 : WithLp 2 (E × ℝ)) 1 := fun k ↦
-      if h : (qv (φ k)).2 = 0 then sphereInfinity
-      else ⟨‖(qv (φ k)).2‖⁻¹ • (qv (φ k)).2,
-        mem_sphere_zero_iff_norm.mpr (unit_smul_norm h)⟩
-    obtain ⟨ξ, hξ_mem, ψ, hψ_mono, hdir_tend⟩ :=
-      (isCompact_sphere (0 : WithLp 2 (E × ℝ)) 1).tendsto_subseq (fun k ↦ (dir k).2)
-    let ξs : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1 := ⟨ξ, hξ_mem⟩
-    let idx : ℕ → ℕ := fun k ↦ φ (ψ k)
-    have hidx_time : Tendsto (fun k ↦ (qv (idx k)).1) atTop atTop :=
-      htime_top.comp hψ_mono.tendsto_atTop
-    have hratio : Tendsto (fun k ↦ ‖(qv (idx k)).2‖ / (qv (idx k)).1) atTop (𝓝 1) := by
-      have hinv2 : Tendsto (fun k ↦ ((qv (idx k)).1 ^ 2)⁻¹) atTop (𝓝 0) :=
-        tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hidx_time)
-      have hsq_tend : Tendsto (fun k ↦ Real.sqrt (1 - ((qv (idx k)).1 ^ 2)⁻¹))
-          atTop (𝓝 1) := by
-        simpa only [Function.comp_def, sub_zero, Real.sqrt_one] using
-          Real.continuous_sqrt.continuousAt.tendsto.comp
-            ((tendsto_const_nhds (x := (1 : ℝ))).sub hinv2)
-      refine hsq_tend.congr' ?_
-      filter_upwards [hidx_time.eventually (eventually_gt_atTop 1)] with k hk
-      have ht_pos : 0 < (qv (idx k)).1 := by linarith
-      have hsq : (qv (idx k)).1 ^ 2 = 1 + ‖(qv (idx k)).2‖ ^ 2 :=
-        Hyperboloid.time_sq (q (idx k))
-      have heq : 1 - ((qv (idx k)).1 ^ 2)⁻¹ = (‖(qv (idx k)).2‖ / (qv (idx k)).1) ^ 2 := by
-        field_simp [ht_pos.ne']; linarith
-      rw [heq, Real.sqrt_sq (div_nonneg (norm_nonneg _) ht_pos.le)]
-    let sv : ℕ → ℝ × WithLp 2 (E × ℝ) := fun k ↦ ((qv (idx k)).1)⁻¹ • qv (idx k)
-    have hscaled : Tendsto sv atTop (𝓝 ((1 : ℝ), (ξs : WithLp 2 (E × ℝ)))) := by
-      have hfst : Tendsto (fun k ↦ (sv k).1) atTop (𝓝 1) := by
-        refine tendsto_const_nhds.congr' ?_
-        filter_upwards [hidx_time.eventually (eventually_gt_atTop 0)] with k hk
-        simp [sv, inv_mul_cancel₀ hk.ne']
-      have hsnd : Tendsto (fun k ↦ (sv k).2) atTop (𝓝 (ξs : WithLp 2 (E × ℝ))) := by
-        have hsm : Tendsto (fun k ↦
-            (‖(qv (idx k)).2‖ / (qv (idx k)).1) • (dir (ψ k) : WithLp 2 (E × ℝ)))
-            atTop (𝓝 (ξs : WithLp 2 (E × ℝ))) := by
-          simpa only [Function.comp_def, one_smul] using hratio.smul hdir_tend
-        refine hsm.congr' ?_
-        filter_upwards [hidx_time.eventually (eventually_gt_atTop 1)] with k hk
-        have hsq : (qv (idx k)).1 ^ 2 = 1 + ‖(qv (idx k)).2‖ ^ 2 :=
-          Hyperboloid.time_sq (q (idx k))
-        have hne : (qv (idx k)).2 ≠ 0 := fun h0 ↦ by rw [h0, norm_zero] at hsq; nlinarith
-        have hdir_val : (dir (ψ k) : WithLp 2 (E × ℝ)) =
-            ‖(qv (idx k)).2‖⁻¹ • (qv (idx k)).2 := by
-          dsimp only [dir]
-          split_ifs with h0
-          · exact (hne h0).elim
-          · rfl
-        rw [hdir_val, smul_smul, div_eq_mul_inv]
-        have hcoeff : ‖(qv (idx k)).2‖ * (qv (idx k)).1⁻¹ * ‖(qv (idx k)).2‖⁻¹ =
-            (qv (idx k)).1⁻¹ := by field_simp [norm_ne_zero_iff.mpr hne]
-        exact congrArg (· • (qv (idx k)).2) hcoeff
-      exact hfst.prodMk_nhds hsnd
-    have hform_lim : Tendsto (fun k ↦ lorentzForm (sv k) (g (sv k))) atTop
-        (𝓝 (lorentzForm (1, (ξs : WithLp 2 (E × ℝ)))
-          (g (1, (ξs : WithLp 2 (E × ℝ)))))) := by
-      have hcont : Continuous (fun u : ℝ × WithLp 2 (E × ℝ) ↦ lorentzForm u (g u)) := by
-        have heq : (fun u : ℝ × WithLp 2 (E × ℝ) ↦ lorentzForm u (g u)) =
-            fun u ↦ ⟪u.2, (g u).2⟫_ℝ - u.1 * (g u).1 :=
-          funext fun u ↦ lorentzForm_apply u (g u)
-        rw [heq]
-        exact (continuous_snd.inner (continuous_snd.comp g.toEquiv.continuous)).sub
-          (continuous_fst.mul (continuous_fst.comp g.toEquiv.continuous))
-      exact (hcont.continuousAt (x := (1, (ξs : WithLp 2 (E × ℝ))))).tendsto.comp hscaled
-    have hform_zero : Tendsto (fun k ↦ lorentzForm (sv k) (g (sv k))) atTop (𝓝 0) := by
-      have hcosh_tend : Tendsto (fun k ↦
-          -Real.cosh (Hyperboloid.hyperboloidDist (q (idx k)) (g • q (idx k))))
-          atTop (𝓝 (-Real.cosh (translationLength g))) :=
-        (Real.continuous_cosh.continuousAt.tendsto.comp
-          (hq_tend.comp (hφ_mono.comp hψ_mono).tendsto_atTop)).neg
-      have hinv2 : Tendsto (fun k ↦ ((qv (idx k)).1 ^ 2)⁻¹) atTop (𝓝 0) :=
-        tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp hidx_time)
-      have hprod : Tendsto (fun k ↦
-          ((qv (idx k)).1 ^ 2)⁻¹ *
-            (-Real.cosh (Hyperboloid.hyperboloidDist (q (idx k)) (g • q (idx k)))))
-          atTop (𝓝 0) := by simpa only [zero_mul] using hinv2.mul hcosh_tend
-      refine hprod.congr fun k ↦ ?_
-      simp only [sv]
-      rw [map_smul, map_smul, map_smul, smul_apply, smul_eq_mul, smul_eq_mul,
-        Hyperboloid.cosh_hyperboloidDist, OrthochronousLorentz.coe_smul_hyperboloid, neg_neg]
-      ring
-    have hzero : lorentzForm (1, (ξs : WithLp 2 (E × ℝ)))
-        (g (1, (ξs : WithLp 2 (E × ℝ)))) = 0 :=
-      tendsto_nhds_unique hform_lim hform_zero
-    let gξ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1 := g • ξs
-    have hgξ_eq : g (1, (ξs : WithLp 2 (E × ℝ))) =
-        (g (1, (ξs : WithLp 2 (E × ℝ)))).1 • (1, (gξ : WithLp 2 (E × ℝ))) := by
-      have h1 := congrArg ((g (1, (ξs : WithLp 2 (E × ℝ)))).1 • ·)
-        (g.lightlike_smul_sphere ξs).symm
-      rwa [smul_smul, mul_inv_cancel₀ (g.lightlike_time_pos ξs).ne', one_smul] at h1
-    rw [hgξ_eq, map_smul, smul_eq_mul, lorentzForm_apply, one_mul] at hzero
-    have hinner : ⟪(ξs : WithLp 2 (E × ℝ)), (gξ : WithLp 2 (E × ℝ))⟫_ℝ = 1 := by
-      have h1 := (mul_eq_zero.mp hzero).resolve_left (g.lightlike_time_pos ξs).ne'
-      linarith
-    have hsq0 : ‖(ξs : WithLp 2 (E × ℝ)) - (gξ : WithLp 2 (E × ℝ))‖ ^ 2 = 0 := by
-      rw [norm_sub_sq_real, mem_sphere_zero_iff_norm.mp ξs.2,
-        mem_sphere_zero_iff_norm.mp gξ.2, hinner]
-      ring
-    exact ⟨ξs, (Subtype.ext (sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp hsq0)))).symm⟩
+    exact exists_fixed_sphere_of_unbounded_seq hq_tend hbdd
 
 /-- Every parabolic isometry is conjugate to a Euclidean isometry `lorentzSimilarity 1 _ A b`
 with `b ≠ 0` and `A b = b`. -/
@@ -1121,7 +1145,7 @@ theorem not_exists_injective_mulIntProdInt_commute_loxodromic
     (Γ : Subgroup (OrthochronousLorentz (WithLp 2 (E × ℝ)))) [DiscreteTopology Γ]
     {γ : OrthochronousLorentz (WithLp 2 (E × ℝ))} (hγ : IsLoxodromic γ)
     (ψ : Multiplicative (ℤ × ℤ) →* Γ)
-    (hcomm : ∀ x : Multiplicative (ℤ × ℤ), (ψ x).1 * γ = γ * (ψ x).1) :
+    (hcomm : ∀ x : Multiplicative (ℤ × ℤ), (ψ x).val * γ = γ * (ψ x).val) :
     ¬ Function.Injective ψ := by
   intro hinj
   obtain ⟨h, Aγ, hγ_conj⟩ := hγ.exists_conj_similarity
@@ -1145,13 +1169,13 @@ theorem not_exists_injective_mulIntProdInt_commute_loxodromic
   -- Any `g` commuting with `h * γ * h⁻¹` preserves `{sphereZero, sphereInfinity}`, so `g^2`
   -- fixes both.
   have hfix_pair : ∀ x : Multiplicative (ℤ × ℤ),
-      (h * (ψ' x).1 * h⁻¹) • (sphereZero (E := E)) = sphereZero ∧
-      (h * (ψ' x).1 * h⁻¹) • (sphereInfinity (E := E)) = sphereInfinity := by
+      (h * (ψ' x).val * h⁻¹) • (sphereZero (E := E)) = sphereZero ∧
+      (h * (ψ' x).val * h⁻¹) • (sphereInfinity (E := E)) = sphereInfinity := by
     intro x
-    let g := h * (ψ x).1 * h⁻¹
+    let g := h * (ψ x).val * h⁻¹
     have hcomm_g : g * (h * γ * h⁻¹) = (h * γ * h⁻¹) * g := by
-      calc g * (h * γ * h⁻¹) = h * ((ψ x).1 * γ) * h⁻¹ := by simp only [g]; group
-        _ = h * (γ * (ψ x).1) * h⁻¹ := by rw [hcomm x]
+      calc g * (h * γ * h⁻¹) = h * ((ψ x).val * γ) * h⁻¹ := by simp only [g]; group
+        _ = h * (γ * (ψ x).val) * h⁻¹ := by rw [hcomm x]
         _ = (h * γ * h⁻¹) * g := by simp only [g]; group
     have hγ'_fix : ∀ ξ : Metric.sphere (0 : WithLp 2 (E × ℝ)) 1,
         (h * γ * h⁻¹) • ξ = ξ → ξ = sphereZero ∨ ξ = sphereInfinity := by
@@ -1180,8 +1204,8 @@ theorem not_exists_injective_mulIntProdInt_commute_loxodromic
             stereoToSphere_zero])
       · exact hγ'_fix _ (by
           rw [← mul_smul, ← hcomm_g, mul_smul, hγ_conj, lorentzSimilarity_smul_sphereInfinity])
-    have hg2 : h * (ψ' x).1 * h⁻¹ = g * g := by
-      change h * (ψ (x * x)).1 * h⁻¹ = g * g
+    have hg2 : h * (ψ' x).val * h⁻¹ = g * g := by
+      change h * (ψ (x * x)).val * h⁻¹ = g * g
       rw [map_mul]; simp only [Subgroup.coe_mul, g]; group
     rw [hg2]
     rcases hpres sphereZero (Or.inl rfl) with h0 | h0 <;>
@@ -1192,8 +1216,8 @@ theorem not_exists_injective_mulIntProdInt_commute_loxodromic
     · exfalso; exact sphereZero_ne_sphereInfinity (MulAction.injective g (h0.trans h1.symm))
   have hdecomp : ∀ x : Multiplicative (ℤ × ℤ),
       ∃ (t : ℝ) (k : lorentzBaseStabilizer (WithLp 2 (E × ℝ))),
-        h * (ψ' x).1 * h⁻¹ = lorentzBoost t * k.1 ∧
-        t = Real.log (((h * (ψ' x).1 * h⁻¹)
+        h * (ψ' x).val * h⁻¹ = lorentzBoost t * k.val ∧
+        t = Real.log (((h * (ψ' x).val * h⁻¹)
           (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1) := fun x ↦ by
     obtain ⟨hfix0, hfix_inf⟩ := hfix_pair x
     obtain ⟨c, hc, A, b, hsim⟩ := exists_lorentzSimilarity_of_smul_sphereInfinity hfix_inf
@@ -1203,44 +1227,44 @@ theorem not_exists_injective_mulIntProdInt_commute_loxodromic
     subst hb0
     refine ⟨Real.log c, ⟨lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId A),
       lorentzOfLinearIsometryEquiv_mem_baseStabilizer _⟩, ?_, ?_⟩
-    · change h * (ψ' x).1 * h⁻¹ =
+    · change h * (ψ' x).val * h⁻¹ =
         lorentzBoost (Real.log c) * lorentzOfLinearIsometryEquiv (linearIsometryEquivProdId A)
       rw [hsim, lorentzBoost_eq_similarity, ← lorentzSimilarity_one_zero, lorentzSimilarity_mul]
       simp only [Real.exp_log hc, mul_one, LinearIsometryEquiv.trans_refl,
         LinearIsometryEquiv.coe_refl, id_eq, smul_zero, add_zero]
     · rw [hsim, lorentzSimilarity_apply_sphereInfinity]; simp
   let Lfun : ℤ × ℤ → ℝ := fun z ↦
-    Real.log (((h * (ψ' (Multiplicative.ofAdd z)).1 * h⁻¹)
+    Real.log (((h * (ψ' (Multiplicative.ofAdd z)).val * h⁻¹)
       (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1)
   have hL_add : ∀ z₁ z₂ : ℤ × ℤ,
       Lfun (z₁ + z₂) = Lfun z₁ + Lfun z₂ := fun z₁ z₂ ↦ by
-    have hmul : h * (ψ' (Multiplicative.ofAdd (z₁ + z₂))).1 * h⁻¹ =
-        (h * (ψ' (Multiplicative.ofAdd z₁)).1 * h⁻¹) *
-          (h * (ψ' (Multiplicative.ofAdd z₂)).1 * h⁻¹) := by
+    have hmul : h * (ψ' (Multiplicative.ofAdd (z₁ + z₂))).val * h⁻¹ =
+        (h * (ψ' (Multiplicative.ofAdd z₁)).val * h⁻¹) *
+          (h * (ψ' (Multiplicative.ofAdd z₂)).val * h⁻¹) := by
       rw [ofAdd_add, map_mul, Subgroup.coe_mul]; group
     have hscale : ∀ z : ℤ × ℤ,
-        (h * (ψ' (Multiplicative.ofAdd z)).1 * h⁻¹)
+        (h * (ψ' (Multiplicative.ofAdd z)).val * h⁻¹)
           (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) =
-        ((h * (ψ' (Multiplicative.ofAdd z)).1 * h⁻¹)
+        ((h * (ψ' (Multiplicative.ofAdd z)).val * h⁻¹)
           (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1 •
           (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ))) := fun z ↦ by
       obtain ⟨c, hc, A, b, hsim⟩ :=
         exists_lorentzSimilarity_of_smul_sphereInfinity (hfix_pair (Multiplicative.ofAdd z)).2
       rw [hsim, lorentzSimilarity_apply_sphereInfinity]; simp
-    have hpos1 : 0 < ((h * (ψ' (Multiplicative.ofAdd z₁)).1 * h⁻¹)
+    have hpos1 : 0 < ((h * (ψ' (Multiplicative.ofAdd z₁)).val * h⁻¹)
         (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1 :=
-      (h * (ψ' (Multiplicative.ofAdd z₁)).1 * h⁻¹).lightlike_time_pos sphereInfinity
-    have hpos2 : 0 < ((h * (ψ' (Multiplicative.ofAdd z₂)).1 * h⁻¹)
+      (h * (ψ' (Multiplicative.ofAdd z₁)).val * h⁻¹).lightlike_time_pos sphereInfinity
+    have hpos2 : 0 < ((h * (ψ' (Multiplicative.ofAdd z₂)).val * h⁻¹)
         (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1 :=
-      (h * (ψ' (Multiplicative.ofAdd z₂)).1 * h⁻¹).lightlike_time_pos sphereInfinity
-    have h1 : ((h * (ψ' (Multiplicative.ofAdd (z₁ + z₂))).1 * h⁻¹)
+      (h * (ψ' (Multiplicative.ofAdd z₂)).val * h⁻¹).lightlike_time_pos sphereInfinity
+    have h1 : ((h * (ψ' (Multiplicative.ofAdd (z₁ + z₂))).val * h⁻¹)
         (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1 =
-        ((h * (ψ' (Multiplicative.ofAdd z₁)).1 * h⁻¹)
+        ((h * (ψ' (Multiplicative.ofAdd z₁)).val * h⁻¹)
           (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1 *
-        ((h * (ψ' (Multiplicative.ofAdd z₂)).1 * h⁻¹)
+        ((h * (ψ' (Multiplicative.ofAdd z₂)).val * h⁻¹)
           (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))).1 := by
-      let g₁ := h * (ψ' (Multiplicative.ofAdd z₁)).1 * h⁻¹
-      let g₂ := h * (ψ' (Multiplicative.ofAdd z₂)).1 * h⁻¹
+      let g₁ := h * (ψ' (Multiplicative.ofAdd z₁)).val * h⁻¹
+      let g₂ := h * (ψ' (Multiplicative.ofAdd z₂)).val * h⁻¹
       let vInf : ℝ × WithLp 2 (E × ℝ) := (1, (sphereInfinity (E := E) : WithLp 2 (E × ℝ)))
       have hvec : (g₁ * g₂) vInf = ((g₁ vInf).1 * (g₂ vInf).1) • vInf := by
         calc (g₁ * g₂) vInf = g₁ (g₂ vInf) := OrthochronousLorentz.mul_apply g₁ g₂ vInf
@@ -1286,15 +1310,15 @@ theorem not_exists_injective_mulIntProdInt_commute_loxodromic
   have hK_comp : IsCompact K :=
     hK0_comp.image ((continuous_const.mul continuous_id).mul continuous_const)
   let elemSeq : ℕ → OrthochronousLorentz (WithLp 2 (E × ℝ)) :=
-    fun n ↦ (ψ' (Multiplicative.ofAdd (zSeq n))).1
+    fun n ↦ (ψ' (Multiplicative.ofAdd (zSeq n))).val
   have helem_inj : Function.Injective elemSeq :=
     Subtype.val_injective.comp (hψ'_inj.comp (Multiplicative.ofAdd.injective.comp hzSeq_inj))
   have helem_sub : Set.range elemSeq ⊆ K ∩ (Γ : Set _) := by
     rintro _ ⟨n, rfl⟩
-    refine ⟨⟨h * elemSeq n * h⁻¹, ?_, by group⟩, (ψ' (Multiplicative.ofAdd (zSeq n))).2⟩
+    refine ⟨⟨h * elemSeq n * h⁻¹, ?_, by group⟩, (ψ' (Multiplicative.ofAdd (zSeq n))).property⟩
     obtain ⟨t, k, htk, ht_eq⟩ := hdecomp (Multiplicative.ofAdd (zSeq n))
-    rw [show h * elemSeq n * h⁻¹ = lorentzBoost t * k.1 from htk]
-    refine Set.mul_mem_mul ⟨t, ?_, rfl⟩ k.2
+    rw [show h * elemSeq n * h⁻¹ = lorentzBoost t * k.val from htk]
+    refine Set.mul_mem_mul ⟨t, ?_, rfl⟩ k.property
     rw [ht_eq]; exact hzSeq_bdd n
   exact Set.infinite_range_of_injective helem_inj
     ((finite_inter_of_isCompact_discrete Γ hK_comp).subset helem_sub)

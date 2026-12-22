@@ -61,6 +61,12 @@ estimates (`TauCeti.Analysis.ODE.Gronwall.TwoSided`).
   `ODE.IsUnitIntervalTravelingWave.speed_pos_iff_integral_neg`,
   `ODE.exists_bistable_witness_and_counterexample`,
   `ODE.exists_travelingWave_witness_and_counterexamples`.
+
+## References
+
+* Daria Bolbot, Dimitrios Mitsotakis, Athanasios E. Tzavaras, *Dispersive shocks in
+  diffusive-dispersive approximations of elasticity and quantum-hydrodynamics*, arXiv:2301.00197
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -470,8 +476,8 @@ theorem contDiff_compactBistableExt {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f (
   rw [show deriv (compactBistableExt f) =
       fun u ↦ derivWithin f (Icc 0 1) (projIcc 0 1 zero_le_one u) from
     funext (deriv_compactBistableExt hf)]
-  exact hcont_d.comp_continuous (continuous_subtype_val.comp continuous_projIcc)
-    (fun u ↦ (projIcc 0 1 zero_le_one u).2)
+  exact hcont_d.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
+    (fun u ↦ (projIcc 0 1 zero_le_one u).property)
 
 /-- `compactBistableExt f` is globally Lipschitz on `ℝ` whenever `f ∈ C¹([0, 1])`. -/
 theorem exists_lipschitzWith_compactBistableExt {f : ℝ → ℝ}
@@ -484,7 +490,7 @@ theorem exists_lipschitzWith_compactBistableExt {f : ℝ → ℝ}
     (fun u ↦ (hasDerivAt_compactBistableExt hf u).differentiableAt) fun u ↦ ?_⟩
   change ‖deriv (compactBistableExt f) u‖ ≤ max C 0
   rw [deriv_compactBistableExt hf u]
-  exact (hC _ (projIcc 0 1 zero_le_one u).2).trans (le_max_left C 0)
+  exact (hC _ (projIcc 0 1 zero_le_one u).property).trans (le_max_left C 0)
 
 theorem compactBistableExt_pos_of_neg {f : ℝ → ℝ} {η : ℝ}
     (hf : IsCompactIntervalBistable f η) {u : ℝ} (hu : u < 0) :

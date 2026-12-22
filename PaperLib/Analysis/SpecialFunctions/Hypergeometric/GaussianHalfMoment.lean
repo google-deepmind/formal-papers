@@ -37,6 +37,12 @@ negative half-line Gaussian tail integrals:
   `Real.integral_Iic_gaussianPDFReal_exp_mul`.
 * `Real.integral_Ioi_gaussianPDFReal_rpow_zero_mean_one`,
   `Real.integral_Iic_gaussianPDFReal_exp_zero_mean_zero`.
+
+## References
+
+* Dionissios T. Hristopulos, Anastassia Baxevani, Giorgio Kaniadakis, *Stochastic Processes with
+  Modified Lognormal Distribution Featuring Flexible Upper Tail*, arXiv:2505.14713 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

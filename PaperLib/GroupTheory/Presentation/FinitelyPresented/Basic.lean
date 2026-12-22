@@ -41,6 +41,11 @@ building on `Mathlib.GroupTheory.FinitelyPresentedGroup`, `Mathlib.GroupTheory.P
   `PresentedGroup.exists_finite_subset_normalClosure_eq`: B. H. Neumann's theorem.
 * `MonoidHom.isFinitelyNormallyGenerated_ker_of_retract`,
   `Group.IsFinitelyPresented.of_retract`: Wall's retract theorem.
+
+## References
+
+* Achyuth Jayadevan, *Finite presentations of metabelian groups: effective enumeration via
+  Laurent relations*, arXiv:2609.10281 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,7 +94,7 @@ theorem Subgroup.isFinitelyNormallyGenerated_normalClosure_iff (S : Set G) :
   rintro ⟨T, hTfin, hT⟩
   have hmem : ∀ t : T, ∃ F, F ⊆ S ∧ F.Finite ∧ (t : G) ∈ Subgroup.normalClosure F := fun t ↦ by
     obtain ⟨F, hFS, hFfin, htF⟩ := Subgroup.mem_normalClosure_iff_exists_finite.mp
-      (hT ▸ Subgroup.subset_normalClosure t.2)
+      (hT ▸ Subgroup.subset_normalClosure t.property)
     exact ⟨F, hFS, hFfin, htF⟩
   choose F hFS hFfin htF using hmem
   have : Finite T := hTfin.to_subtype

@@ -65,6 +65,8 @@ $\mathbb{Q}\llparenthesis X \rrparenthesis$, proved unconditionally under standa
 * B. L. S. Lin, L. Peng, and P. C. Toh, *Weighted generalized crank moments for k-colored
   partitions and Andrews–Beck type congruences*, Discrete Math. **344** (2021), no. 8, 112450,
   `doi:10.1016/j.disc.2021.112450`.
+* Renrong Mao, Ernest X. W. Xia, *A proof of a conjecture of Mao on Beck's partition statistics
+  modulo 8*, arXiv:2307.09853 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

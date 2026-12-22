@@ -6,6 +6,7 @@ public import Mathlib.CategoryTheory.SmallObject.Basic
 
 import Mathlib.CategoryTheory.LiftingProperties.Over
 import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
+import Mathlib.CategoryTheory.MorphismProperty.RetractArgument
 
 /-!
 # Weak Factorization Systems, Categorical Transfers, and Crans–Kan Right-Induced Transfer
@@ -24,7 +25,11 @@ system on sets.
   `MorphismProperty.isWeakFactorizationSystem_iff_llp_rlp`,
   `MorphismProperty.isWeakFactorizationSystem_def`,
   `MorphismProperty.isWeakFactorizationSystem_iff`,
-  `MorphismProperty.isWeakFactorizationSystem_iff_le_llp`:
+  `MorphismProperty.isWeakFactorizationSystem_iff_le_llp`,
+  `MorphismProperty.llp_eq_retracts_of_le_llp_of_hasFactorization`,
+  `MorphismProperty.rlp_eq_retracts_of_le_rlp_of_hasFactorization`,
+  `MorphismProperty.retractArgument_weakFactorization`,
+  `MorphismProperty.retractArgument_weakFactorization_dual`:
   Galois fixed-point and retract-argument characterizations of weak factorization systems.
 - `MorphismProperty.IsWeakFactorizationSystem.isLeftSaturated_left`,
   `MorphismProperty.IsWeakFactorizationSystem.isRightSaturated_right`,
@@ -68,14 +73,18 @@ system on sets.
   factorization system on `Type u`, proof of non-orthogonality, and `[Nontrivial]` witnesses.
 
 ## Source correspondence (inside `namespace PaperLib.CategoryTheory`)
-- `\label{subsec:weak-factorization-systems}`: module overview and scope.
-- `\label{def:weak-factorization-system}`:
+- module overview and scope.
+-
   `MorphismProperty.IsWeakFactorizationSystem.mk_of_llp_rlp`,
   `MorphismProperty.isWeakFactorizationSystem_iff_llp_rlp`,
   `MorphismProperty.isWeakFactorizationSystem_def`.
-- `\label{thm:weak-factorization-characterization-and-transfers}`:
+-
   `MorphismProperty.isWeakFactorizationSystem_iff`,
   `MorphismProperty.isWeakFactorizationSystem_iff_le_llp`,
+  `MorphismProperty.llp_eq_retracts_of_le_llp_of_hasFactorization`,
+  `MorphismProperty.rlp_eq_retracts_of_le_rlp_of_hasFactorization`,
+  `MorphismProperty.retractArgument_weakFactorization`,
+  `MorphismProperty.retractArgument_weakFactorization_dual`,
   `MorphismProperty.IsWeakFactorizationSystem.isLeftSaturated_left`,
   `MorphismProperty.IsWeakFactorizationSystem.isRightSaturated_right`,
   `MorphismProperty.inf_eq_isomorphisms_of_isWeakFactorizationSystem`,
@@ -133,7 +142,7 @@ system on sets.
   `Adjunction.map_left_le_rightInduced_of_rlp_eq`,
   `Adjunction.isWeakFactorizationSystem_rightInduced_of_wfs`,
   `Adjunction.isWeakFactorizationSystem_rightInduced_of_hasSmallObjectArgument`.
-- `\label{thm:set-mono-epi-nonorthogonal-wfs}`:
+-
   `MorphismProperty.monoEpiFunctorialFactorizationType`,
   `MorphismProperty.monoEpiFunctorialFactorizationType_def`,
   `MorphismProperty.monoEpiFunctorialFactorizationType_Z_obj`,
@@ -354,6 +363,63 @@ theorem isWeakFactorizationSystem_iff_le_llp (W₁ W₂ : MorphismProperty C) :
       fun h _ _ _ _ i p hi hp ↦ mem_llp_iff.mp (h i hi) p hp⟩
   rw [hle]
 
+/-- Class-level left Retract Argument: if `J ≤ R.llp` and every morphism admits a `(J, R)`
+factorization, then `R.llp` coincides with the arrow-retract closure `J.retracts`. -/
+theorem llp_eq_retracts_of_le_llp_of_hasFactorization (J R : MorphismProperty C)
+    (hJ : J ≤ R.llp) [HasFactorization J R] :
+    R.llp = J.retracts := by
+  refine le_antisymm ?_ (retracts_le_iff.mpr hJ)
+  intro X Z f hf
+  let d := factorizationData J R f
+  have hlift : HasLiftingProperty f d.p := hf d.p d.hp
+  exact ⟨X, d.Z, d.i, RetractArrow.ofLeftLiftingProperty d.fac, d.hi⟩
+
+/-- Class-level right Retract Argument: if `K ≤ L.rlp` and every morphism admits an `(L, K)`
+factorization, then `L.rlp` coincides with the arrow-retract closure `K.retracts`. -/
+theorem rlp_eq_retracts_of_le_rlp_of_hasFactorization (L K : MorphismProperty C)
+    (hK : K ≤ L.rlp) [HasFactorization L K] :
+    L.rlp = K.retracts := by
+  refine le_antisymm ?_ (retracts_le_iff.mpr hK)
+  intro X Z f hf
+  let d := factorizationData L K f
+  have hlift : HasLiftingProperty d.i f := hf d.i d.hi
+  exact ⟨d.Z, Z, d.p, RetractArrow.ofRightLiftingProperty d.fac, d.hp⟩
+
+/-- The Retract Argument for weak factorization systems: given a generating class `I` and an
+intermediate class `J` satisfying `I ≤ J ≤ I.rlp.llp` such that every morphism factors as a
+morphism in `J` followed by a morphism in `I.rlp`, we obtain `I.rlp.llp = J.retracts` and
+`IsWeakFactorizationSystem J.retracts I.rlp`. -/
+theorem retractArgument_weakFactorization (I J : MorphismProperty C)
+    (hIJ : I ≤ J) (hJ : J ≤ I.rlp.llp) [HasFactorization J I.rlp] :
+    I.rlp.llp = J.retracts ∧ IsWeakFactorizationSystem J.retracts I.rlp := by
+  have hllp : I.rlp.llp = J.retracts :=
+    llp_eq_retracts_of_le_llp_of_hasFactorization J I.rlp hJ
+  have hrlp : J.retracts.rlp = I.rlp :=
+    le_antisymm (antitone_rlp (hIJ.trans J.le_retracts))
+      ((le_llp_iff_le_rlp J.retracts I.rlp).mp (retracts_le_iff.mpr hJ))
+  have hfac : HasFactorization J.retracts I.rlp :=
+    ⟨fun f ↦
+      let d := factorizationData J I.rlp f
+      ⟨{ Z := d.Z, i := d.i, p := d.p, fac := d.fac, hi := J.le_retracts d.i d.hi, hp := d.hp }⟩⟩
+  exact ⟨hllp, @IsWeakFactorizationSystem.mk_of_llp_rlp _ _ J.retracts I.rlp hfac hllp hrlp⟩
+
+/-- Dual Retract Argument for weak factorization systems: given `I` and `K` with
+`I ≤ K ≤ I.llp.rlp` such that every morphism admits an `(I.llp, K)` factorization, we obtain
+`I.llp.rlp = K.retracts` and `IsWeakFactorizationSystem I.llp K.retracts`. -/
+theorem retractArgument_weakFactorization_dual (I K : MorphismProperty C)
+    (hIK : I ≤ K) (hK : K ≤ I.llp.rlp) [HasFactorization I.llp K] :
+    I.llp.rlp = K.retracts ∧ IsWeakFactorizationSystem I.llp K.retracts := by
+  have hrlp : I.llp.rlp = K.retracts :=
+    rlp_eq_retracts_of_le_rlp_of_hasFactorization I.llp K hK
+  have hllp : K.retracts.llp = I.llp :=
+    le_antisymm (antitone_llp (hIK.trans K.le_retracts))
+      ((le_llp_iff_le_rlp I.llp K.retracts).mpr (retracts_le_iff.mpr hK))
+  have hfac : HasFactorization I.llp K.retracts :=
+    ⟨fun f ↦
+      let d := factorizationData I.llp K f
+      ⟨{ Z := d.Z, i := d.i, p := d.p, fac := d.fac, hi := d.hi, hp := K.le_retracts d.p d.hp }⟩⟩
+  exact ⟨hrlp, @IsWeakFactorizationSystem.mk_of_llp_rlp _ _ I.llp K.retracts hfac hllp hrlp⟩
+
 end CharacterizationAndClosure
 
 /-! ### Part 2: Mutual Determination, Poset Anti-Isomorphism, Duality, and Extremal WFS -/
@@ -394,37 +460,39 @@ def wfsOrderIso (C : Type u) [Category.{v} C] :
     {W₁ : MorphismProperty C // ∃ W₂, IsWeakFactorizationSystem W₁ W₂} ≃o
       ({W₂ : MorphismProperty C // ∃ W₁, IsWeakFactorizationSystem W₁ W₂})ᵒᵈ where
   toFun S := OrderDual.toDual
-    ⟨S.1.rlp, let ⟨_, hwfs⟩ := S.2; ⟨S.1, hwfs.rlp.symm ▸ hwfs⟩⟩
+    ⟨S.val.rlp, let ⟨_, hwfs⟩ := S.property; ⟨S.val, hwfs.rlp.symm ▸ hwfs⟩⟩
   invFun T :=
-    ⟨(OrderDual.ofDual T).1.llp,
-      let ⟨_, hwfs⟩ := (OrderDual.ofDual T).2; ⟨(OrderDual.ofDual T).1, hwfs.llp.symm ▸ hwfs⟩⟩
+    ⟨(OrderDual.ofDual T).val.llp,
+      let ⟨_, hwfs⟩ :=
+          (OrderDual.ofDual T).property; ⟨(OrderDual.ofDual T).val, hwfs.llp.symm ▸ hwfs⟩⟩
   left_inv S := Subtype.ext (by
-    change S.1.rlp.llp = S.1; obtain ⟨_, hwfs⟩ := S.2; rw [hwfs.rlp, hwfs.llp])
+    change S.val.rlp.llp = S.val; obtain ⟨_, hwfs⟩ := S.property; rw [hwfs.rlp, hwfs.llp])
   right_inv T := OrderDual.ofDual.injective <| Subtype.ext (by
-    change (OrderDual.ofDual T).1.llp.rlp = _; obtain ⟨_, h⟩ := (OrderDual.ofDual T).2
+    change (OrderDual.ofDual T).val.llp.rlp = _; obtain ⟨_, h⟩ := (OrderDual.ofDual T).property
     rw [h.llp, h.rlp])
-  map_rel_iff' {S₁ S₂} := ⟨fun (h : S₂.1.rlp ≤ S₁.1.rlp) ↦ by
-    change S₁.1 ≤ S₂.1; obtain ⟨_, h₁⟩ := S₁.2; obtain ⟨_, h₂⟩ := S₂.2
+  map_rel_iff' {S₁ S₂} := ⟨fun (h : S₂.val.rlp ≤ S₁.val.rlp) ↦ by
+    change S₁.val ≤ S₂.val; obtain ⟨_, h₁⟩ := S₁.property; obtain ⟨_, h₂⟩ := S₂.property
     rw [← h₁.llp, ← h₁.rlp, ← h₂.llp, ← h₂.rlp]; exact antitone_llp h,
-    fun (h : S₁.1 ≤ S₂.1) ↦ antitone_rlp h⟩
+    fun (h : S₁.val ≤ S₂.val) ↦ antitone_rlp h⟩
 
 /-- Definitional unfolding of `wfsOrderIso`. -/
 lemma wfsOrderIso_def (C : Type u) [Category.{v} C] : wfsOrderIso C =
       { toFun := fun S ↦ OrderDual.toDual
-          ⟨S.1.rlp, let ⟨_, hwfs⟩ := S.2; ⟨S.1, hwfs.rlp.symm ▸ hwfs⟩⟩
+          ⟨S.val.rlp, let ⟨_, hwfs⟩ := S.property; ⟨S.val, hwfs.rlp.symm ▸ hwfs⟩⟩
         invFun := fun T ↦
-          ⟨(OrderDual.ofDual T).1.llp,
-            let ⟨_, hwfs⟩ := (OrderDual.ofDual T).2
-            ⟨(OrderDual.ofDual T).1, hwfs.llp.symm ▸ hwfs⟩⟩
+          ⟨(OrderDual.ofDual T).val.llp,
+            let ⟨_, hwfs⟩ := (OrderDual.ofDual T).property
+            ⟨(OrderDual.ofDual T).val, hwfs.llp.symm ▸ hwfs⟩⟩
         left_inv := fun S ↦ Subtype.ext (by
-          change S.1.rlp.llp = S.1; obtain ⟨_, hwfs⟩ := S.2; rw [hwfs.rlp, hwfs.llp])
+          change S.val.rlp.llp = S.val; obtain ⟨_, hwfs⟩ := S.property; rw [hwfs.rlp, hwfs.llp])
         right_inv := fun T ↦ OrderDual.ofDual.injective <| Subtype.ext (by
-          change (OrderDual.ofDual T).1.llp.rlp = _; obtain ⟨_, h⟩ := (OrderDual.ofDual T).2
+          change (OrderDual.ofDual T).val.llp.rlp = _; obtain ⟨_, h⟩ :=
+              (OrderDual.ofDual T).property
           rw [h.llp, h.rlp])
-        map_rel_iff' := fun {S₁ S₂} ↦ ⟨fun (h : S₂.1.rlp ≤ S₁.1.rlp) ↦ by
-          change S₁.1 ≤ S₂.1; obtain ⟨_, h₁⟩ := S₁.2; obtain ⟨_, h₂⟩ := S₂.2
+        map_rel_iff' := fun {S₁ S₂} ↦ ⟨fun (h : S₂.val.rlp ≤ S₁.val.rlp) ↦ by
+          change S₁.val ≤ S₂.val; obtain ⟨_, h₁⟩ := S₁.property; obtain ⟨_, h₂⟩ := S₂.property
           rw [← h₁.llp, ← h₁.rlp, ← h₂.llp, ← h₂.rlp]; exact antitone_llp h,
-          fun (h : S₁.1 ≤ S₂.1) ↦ antitone_rlp h⟩ } := rfl
+          fun (h : S₁.val ≤ S₂.val) ↦ antitone_rlp h⟩ } := rfl
 
 section Duality
 
@@ -434,16 +502,17 @@ variable {C : Type u} [Category.{v} C]
 @[simp, grind =]
 lemma wfsOrderIso_apply (S : {W₁ : MorphismProperty C // ∃ W₂, IsWeakFactorizationSystem W₁ W₂}) :
     wfsOrderIso C S =
-      OrderDual.toDual ⟨S.1.rlp, let ⟨_, hwfs⟩ := S.2; ⟨S.1, hwfs.rlp.symm ▸ hwfs⟩⟩ := rfl
+      OrderDual.toDual ⟨S.val.rlp, let ⟨_, hwfs⟩ :=
+          S.property; ⟨S.val, hwfs.rlp.symm ▸ hwfs⟩⟩ := rfl
 
 /-- Inverse evaluation of `wfsOrderIso`. -/
 @[simp, grind =]
 lemma wfsOrderIso_symm_apply
     (T : ({W₂ : MorphismProperty C // ∃ W₁, IsWeakFactorizationSystem W₁ W₂})ᵒᵈ) :
     (wfsOrderIso C).symm T =
-      ⟨(OrderDual.ofDual T).1.llp,
-        let ⟨_, hwfs⟩ := (OrderDual.ofDual T).2
-        ⟨(OrderDual.ofDual T).1, hwfs.llp.symm ▸ hwfs⟩⟩ := rfl
+      ⟨(OrderDual.ofDual T).val.llp,
+        let ⟨_, hwfs⟩ := (OrderDual.ofDual T).property
+        ⟨(OrderDual.ofDual T).val, hwfs.llp.symm ▸ hwfs⟩⟩ := rfl
 
 namespace IsWeakFactorizationSystem
 

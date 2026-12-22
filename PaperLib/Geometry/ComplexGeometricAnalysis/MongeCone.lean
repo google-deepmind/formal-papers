@@ -897,13 +897,13 @@ theorem exists_finite_hermitian_cone_decomp {n : ℕ} (hn : 1 ≤ n) {lam Lam : 
   have hK_pos : (0 : ℝ) < K := Nat.cast_pos.mpr (by omega)
   let γ_raw : ι_all → (Fin n → ℂ) := fun idx ↦
     match idx with
-    | Sum.inl (j, k) => u_loc j.1.1 j.1.2 k
+    | Sum.inl (j, k) => u_loc j.val.val j.val.property k
     | Sum.inr r => w r
   let γ : Fin K → (Fin n → ℂ) := fun m ↦ γ_raw (eAll.symm m)
   have hγ_unit (m : Fin K) : (star (γ m) ⬝ᵥ γ m).re = 1 := by
     dsimp only [γ, γ_raw]
     rcases eAll.symm m with ⟨j, k⟩ | r
-    · exact hu_unit j.1.1 j.1.2 k
+    · exact hu_unit j.val.val j.val.property k
     · exact hw_unit r
   set τ : ℝ := lam / (2 * (K : ℝ))
   have hτ_pos : 0 < τ := by positivity
@@ -947,7 +947,7 @@ theorem exists_finite_hermitian_cone_decomp {n : ℕ} (hn : 1 ≤ n) {lam Lam : 
   have hB_cov := hF_cov hB_mem
   rw [mem_iUnion₂] at hB_cov
   obtain ⟨j₀, hj₀F, hB_ball⟩ := hB_cov
-  obtain ⟨μ, β, hμ, hβ, hB_rep⟩ := hu_rep j₀.1 j₀.2 B hB_mem hB_ball
+  obtain ⟨μ, β, hμ, hβ, hB_rep⟩ := hu_rep j₀.val j₀.property B hB_mem hB_ball
   let b_raw : ι_all → ℝ := fun idx ↦
     match idx with
     | Sum.inl (j, k) => if j = ⟨j₀, hj₀F⟩ then μ k else 0

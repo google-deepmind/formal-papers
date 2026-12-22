@@ -45,6 +45,11 @@ Neumann and hyperbolic-cosine Robin witnesses. All results hold under standard L
   `ODE.robinPrincipalEigenvalue_const_neumann`, `ODE.robinPrincipalEigenvalue_cosh_robin`,
   `ODE.not_isRobinSturmLiouvilleEigenpair_const_one`:
   closed-form Neumann and hyperbolic-cosine Robin witnesses and a negative non-eigenpair witness.
+
+## References
+
+* Justin Gwee, Mihail Zervos, *A Risk-Sensitive Ergodic Singular Stochastic Control Problem*,
+  arXiv:2509.09835 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

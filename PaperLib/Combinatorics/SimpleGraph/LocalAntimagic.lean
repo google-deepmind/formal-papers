@@ -49,6 +49,11 @@ on canonical Mathlib `SimpleGraph` and `SimpleGraph.EdgeLabeling` carriers.
   `SimpleGraph.IsTree.localAntimagicChromaticNumber_le_natCard`.
 - **Concrete `[Nontrivial]` witnesses**: positive, negative, separation, and exact-value witnesses
   on `pathGraph 2`, `pathGraph 3`, `pathGraph 4`, and `starGraph`.
+
+## References
+
+* Ralph Keusch, *A solution to the 1-2-3 conjecture*, arXiv:2303.02611 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,12 +138,12 @@ theorem Iso.isBijectiveEdgeLabeling_pullback [Finite G.edgeSet] [Finite H.edgeSe
 into an additive commutative monoid `M`: the sum of `f e` over all edges `e` incident to `v`. -/
 noncomputable def inducedWeight {M : Type*} [AddCommMonoid M] (G : SimpleGraph V)
     [Finite G.edgeSet] (f : G.EdgeLabeling M) (v : V) : M :=
-  ∑ e ∈ (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset, f e
+  ∑ e ∈ (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset, f e
 
 lemma inducedWeight_def {M : Type*} [AddCommMonoid M] (G : SimpleGraph V) [Finite G.edgeSet]
     (f : G.EdgeLabeling M) (v : V) :
     G.inducedWeight f v =
-      ∑ e ∈ (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset, f e := rfl
+      ∑ e ∈ (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset, f e := rfl
 
 @[simp]
 lemma inducedWeight_zero {M : Type*} [AddCommMonoid M] (G : SimpleGraph V) [Finite G.edgeSet]
@@ -158,20 +163,20 @@ lemma inducedWeight_eq_zero_of_forall_not_adj {M : Type*} [AddCommMonoid M] [Fin
   intro e he
   rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
   obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-  exact absurd (G.mem_edgeSet.mp (hw ▸ e.2)) (hv w)
+  exact absurd (G.mem_edgeSet.mp (hw ▸ e.property)) (hv w)
 
 /-- On a vertex with `[Fintype (G.incidenceSet v)]`, `G.inducedWeight f v` equals the sum over
 `G.incidenceFinset v`. -/
 theorem inducedWeight_eq_sum_incidenceFinset {M : Type*} [AddCommMonoid M] [Finite G.edgeSet]
     (f : G.EdgeLabeling M) (v : V) [Fintype (G.incidenceSet v)] :
     G.inducedWeight f v = ∑ e ∈ (G.incidenceFinset v).attach,
-      f ⟨e.1, G.incidenceSet_subset v (G.mem_incidenceFinset.mp e.2)⟩ := by
+      f ⟨e.val, G.incidenceSet_subset v (G.mem_incidenceFinset.mp e.property)⟩ := by
   rw [inducedWeight_def]
-  refine Finset.sum_bij (fun e he ↦ ⟨e.1, G.mem_incidenceFinset.mpr (by simpa using he)⟩)
+  refine Finset.sum_bij (fun e he ↦ ⟨e.val, G.mem_incidenceFinset.mpr (by simpa using he)⟩)
     (fun _ _ ↦ Finset.mem_attach _ _)
     (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-    (fun e _ ↦ ⟨⟨e.1, G.incidenceSet_subset v (G.mem_incidenceFinset.mp e.2)⟩,
-      by simp [G.mem_incidenceFinset.mp e.2], Subtype.ext rfl⟩)
+    (fun e _ ↦ ⟨⟨e.val, G.incidenceSet_subset v (G.mem_incidenceFinset.mp e.property)⟩,
+      by simp [G.mem_incidenceFinset.mp e.property], Subtype.ext rfl⟩)
     (fun _ _ ↦ rfl)
 
 /-- On a vertex with `[Fintype (G.neighborSet v)]`, `G.inducedWeight f v` equals the sum of
@@ -179,22 +184,23 @@ theorem inducedWeight_eq_sum_incidenceFinset {M : Type*} [AddCommMonoid M] [Fini
 theorem inducedWeight_eq_sum_neighborFinset {M : Type*} [AddCommMonoid M] [Finite G.edgeSet]
     (f : G.EdgeLabeling M) (v : V) [Fintype (G.neighborSet v)] :
     G.inducedWeight f v = ∑ w ∈ (G.neighborFinset v).attach,
-      f ⟨s(v, w.1), G.mem_edgeSet.mpr ((mem_neighborFinset G v w.1).mp w.2)⟩ := by
+      f ⟨s(v, w.val), G.mem_edgeSet.mpr ((mem_neighborFinset G v w.val).mp w.property)⟩ := by
   rw [inducedWeight_def]
   refine (Finset.sum_bij
-    (fun w _ ↦ (⟨s(v, w.1), G.mem_edgeSet.mpr ((mem_neighborFinset G v w.1).mp w.2)⟩ : G.edgeSet))
+    (fun w _ ↦ (⟨s(v, w.val), G.mem_edgeSet.mpr
+        ((mem_neighborFinset G v w.val).mp w.property)⟩ : G.edgeSet))
     (fun w _ ↦ by
       simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, G.mem_incidenceSet]
-      exact (mem_neighborFinset G v w.1).mp w.2)
+      exact (mem_neighborFinset G v w.val).mp w.property)
     (fun w₁ _ w₂ _ h ↦ by
-      have hs : s(v, w₁.1) = s(v, w₂.1) := congrArg Subtype.val h
-      have hne : v ≠ w₂.1 := G.ne_of_adj ((mem_neighborFinset G v w₂.1).mp w₂.2)
+      have hs : s(v, w₁.val) = s(v, w₂.val) := congrArg Subtype.val h
+      have hne : v ≠ w₂.val := G.ne_of_adj ((mem_neighborFinset G v w₂.val).mp w₂.property)
       rw [Sym2.eq_iff] at hs
       exact Subtype.ext (hs.resolve_right fun h' ↦ hne h'.1).2)
     (fun e he ↦ by
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
       obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-      have hvw : G.Adj v w := G.mem_edgeSet.mp (hw ▸ e.2)
+      have hvw : G.Adj v w := G.mem_edgeSet.mp (hw ▸ e.property)
       exact ⟨⟨w, (mem_neighborFinset G v w).mpr hvw⟩, Finset.mem_attach _ _, Subtype.ext hw.symm⟩)
     (fun _ _ ↦ rfl)).symm
 
@@ -203,13 +209,13 @@ theorem inducedWeight_of_isLeaf {M : Type*} [AddCommMonoid M] [Finite G.edgeSet]
     (f : G.EdgeLabeling M) {v w : V} (hv : G.IsLeaf v) (hvw : G.Adj v w) :
     G.inducedWeight f v = f ⟨s(v, w), G.mem_edgeSet.mpr hvw⟩ := by
   rw [inducedWeight_def]
-  have hsing : (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset =
+  have hsing : (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset =
       {(⟨s(v, w), G.mem_edgeSet.mpr hvw⟩ : G.edgeSet)} := by
     ext e
     simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_singleton]
     refine ⟨fun he ↦ ?_, fun h ↦ by rw [h]; exact ⟨G.mem_edgeSet.mpr hvw, Sym2.mem_mk_left v w⟩⟩
     obtain ⟨u, hu⟩ := Sym2.mem_iff_exists.mp he.2
-    have huw : u = w := hv.eq_of_adj (G.mem_edgeSet.mp (hu ▸ e.2)) hvw
+    have huw : u = w := hv.eq_of_adj (G.mem_edgeSet.mp (hu ▸ e.property)) hvw
     exact Subtype.ext (hu.trans (by rw [huw]))
   rw [hsing, Finset.sum_singleton (f := (f : G.edgeSet → M))]
 
@@ -221,13 +227,13 @@ theorem Iso.inducedWeight_pullback {M : Type*} [AddCommMonoid M] [Finite G.edgeS
   refine Finset.sum_bij (fun e _ ↦ φ.mapEdgeSet e)
     (fun e he ↦ by
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he ⊢
-      exact ⟨(φ.mapEdgeSet e).2, Sym2.mem_map.mpr ⟨v, he.2, rfl⟩⟩)
+      exact ⟨(φ.mapEdgeSet e).property, Sym2.mem_map.mpr ⟨v, he.2, rfl⟩⟩)
     (fun _ _ _ _ h ↦ φ.mapEdgeSet.injective h)
     (fun e he ↦ by
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
       refine ⟨φ.mapEdgeSet.symm e, ?_, φ.mapEdgeSet.apply_symm_apply e⟩
       rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      exact ⟨(φ.mapEdgeSet.symm e).2, Sym2.mem_map.mpr ⟨φ v, he.2, φ.symm_apply_apply v⟩⟩)
+      exact ⟨(φ.mapEdgeSet.symm e).property, Sym2.mem_map.mpr ⟨φ v, he.2, φ.symm_apply_apply v⟩⟩)
     (fun _ _ ↦ rfl)
 
 /-- Weighted handshaking lemma (general `AddCommMonoid`): the sum of induced vertex weights
@@ -239,7 +245,7 @@ theorem sum_inducedWeight_nsmul {M : Type*} [AddCommMonoid M] [Fintype V] [Finty
   let f₀ : G.edgeSet → M := f
   change ∑ v : V, G.inducedWeight f v = 2 • ∑ e : G.edgeSet, f₀ e
   have hrew : ∀ v : V, G.inducedWeight f v =
-      ∑ e : G.edgeSet, if v ∈ e.1 then f₀ e else 0 := fun v ↦ by
+      ∑ e : G.edgeSet, if v ∈ e.val then f₀ e else 0 := fun v ↦ by
     rw [inducedWeight_def]
     change ∑ e ∈ _, f₀ e = _
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero]
@@ -414,19 +420,19 @@ theorem Iso.isLocalAntimagic_iff [Finite G.edgeSet] [Finite H.edgeSet] (φ : G �
 is the infimum of `(G.weightSet f).ncard` over all local antimagic labelings `f` of `G`
 (equal to `⊤` iff `G` admits no local antimagic labeling). -/
 noncomputable def localAntimagicChromaticNumber (G : SimpleGraph V) [Finite G.edgeSet] : ℕ∞ :=
-  ⨅ f : {f : G.EdgeLabeling ℕ // G.IsLocalAntimagicLabeling f}, ((G.weightSet f.1).ncard : ℕ∞)
+  ⨅ f : {f : G.EdgeLabeling ℕ // G.IsLocalAntimagicLabeling f}, ((G.weightSet f.val).ncard : ℕ∞)
 
 lemma localAntimagicChromaticNumber_def (G : SimpleGraph V) [Finite G.edgeSet] :
     G.localAntimagicChromaticNumber =
       ⨅ f : {f : G.EdgeLabeling ℕ // G.IsLocalAntimagicLabeling f},
-        ((G.weightSet f.1).ncard : ℕ∞) := rfl
+        ((G.weightSet f.val).ncard : ℕ∞) := rfl
 
 /-- Any local antimagic labeling `f` gives an upper bound on `G.localAntimagicChromaticNumber`. -/
 theorem localAntimagicChromaticNumber_le_of_isLocalAntimagicLabeling [Finite G.edgeSet]
     {f : G.EdgeLabeling ℕ} (hf : G.IsLocalAntimagicLabeling f) :
     G.localAntimagicChromaticNumber ≤ ((G.weightSet f).ncard : ℕ∞) :=
   iInf_le (fun g : {g : G.EdgeLabeling ℕ // G.IsLocalAntimagicLabeling g} ↦
-    ((G.weightSet g.1).ncard : ℕ∞)) ⟨f, hf⟩
+    ((G.weightSet g.val).ncard : ℕ∞)) ⟨f, hf⟩
 
 /-- Lower-bound characterization of `G.localAntimagicChromaticNumber`. -/
 theorem le_localAntimagicChromaticNumber_iff [Finite G.edgeSet] {k : ℕ∞} :
@@ -672,10 +678,10 @@ private lemma incidenceLabelFinset_spec [Finite G.edgeSet] {f : G.EdgeLabeling �
     ∃ s : Finset ℕ, s.card = G.degree v ∧ ∑ x ∈ s, x = G.inducedWeight f v ∧
       (∀ x ∈ s, 1 ≤ x ∧ x ≤ G.edgeSet.ncard) := by
   classical
-  let I : Finset G.edgeSet := (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset
+  let I : Finset G.edgeSet := (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset
   refine ⟨I.image f, ?_, ?_, fun x hx ↦ ?_⟩
   · rw [Finset.card_image_of_injective I hf.injective, ← card_incidenceFinset_eq_degree]
-    refine Finset.card_bij (fun e _ ↦ e.1)
+    refine Finset.card_bij (fun e _ ↦ e.val)
       (fun e he ↦ G.mem_incidenceFinset.mpr (by simpa [I] using he))
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun e he ↦ ⟨⟨e, G.incidenceSet_subset v (G.mem_incidenceFinset.mp he)⟩,
@@ -760,7 +766,7 @@ theorem IsTree.leafSet_ncard_add_one_le_weightSet_ncard [Finite V] (hT : T.IsTre
     have hs : s(x, y) = s(x, z) := congrArg Subtype.val h
     exact hzy (Sym2.eq_iff.mp hs |>.resolve_right fun h' ↦ T.ne_of_adj hxz h'.1).2.symm
   have hpair_sub : ({e1, e2} : Finset T.edgeSet) ⊆
-      (Set.toFinite {e : T.edgeSet | e.1 ∈ T.incidenceSet x}).toFinset := by
+      (Set.toFinite {e : T.edgeSet | e.val ∈ T.incidenceSet x}).toFinset := by
     intro e he
     rcases Finset.mem_insert.mp he with rfl | h2
     · simp [e1, T.mem_incidenceSet, hxy]
@@ -929,9 +935,9 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
         rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
           Nat.card_coe_set_eq, Nat.card_coe_set_eq, Set.ncard_coe_finset, hSG]
       let e_bij : G.edgeSet ≃ (S : Set ℕ) := Fintype.equivOfCardEq hcard_eq
-      let f : G.EdgeLabeling ℕ := fun e ↦ (e_bij e).1
+      let f : G.EdgeLabeling ℕ := fun e ↦ (e_bij e).val
       have hbij : Set.BijOn f Set.univ (S : Set ℕ) :=
-        ⟨fun e _ ↦ (e_bij e).2, fun _ _ _ _ h ↦ e_bij.injective (Subtype.ext h),
+        ⟨fun e _ ↦ (e_bij e).property, fun _ _ _ _ h ↦ e_bij.injective (Subtype.ext h),
           fun x hx ↦ ⟨e_bij.symm ⟨x, hx⟩, Set.mem_univ _,
             congrArg Subtype.val (e_bij.apply_symm_apply ⟨x, hx⟩)⟩⟩
       refine ⟨f, hbij, fun x y hxy ↦ ?_⟩
@@ -953,7 +959,7 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
           rcases Finset.mem_insert.mp he with rfl | h2
           · simp [e1, G.mem_incidenceSet, hcw]
           · rw [Finset.mem_singleton.mp h2]; simp [e2, G.mem_incidenceSet, hcz]
-        have hpos2 : 1 ≤ f e2 := hposS (f e2) (e_bij e2).2
+        have hpos2 : 1 ≤ f e2 := hposS (f e2) (e_bij e2).property
         have hww : G.inducedWeight f w = f e1 :=
           (inducedWeight_of_isLeaf f hwl hcw.symm).trans (congrArg f (Subtype.ext Sym2.eq_swap))
         omega
@@ -988,12 +994,12 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
           Set.ncard_pair hne3] at hsub
       have hu_leaf' : G'.IsLeaf ⟨u, huR⟩ := ⟨⟨v, hvR⟩, huv, fun w hw ↦ Subtype.ext <| by
         by_contra hne
-        have hw_not_nl : ¬ G.IsNonLeaf w.1 := fun hwn ↦ hne (huniq_nl w.1 hw hwn)
-        exact w.2 ⟨hw, (isNonLeaf_iff_not_isLeaf hG.connected).not_left.mp hw_not_nl⟩⟩
+        have hw_not_nl : ¬ G.IsNonLeaf w.val := fun hwn ↦ hne (huniq_nl w.val hw hwn)
+        exact w.property ⟨hw, (isNonLeaf_iff_not_isLeaf hG.connected).not_left.mp hw_not_nl⟩⟩
       have hnl'_lt : {x : R | G'.IsNonLeaf x}.ncard < n := by
         have hsub : Subtype.val '' {x : R | G'.IsNonLeaf x} ⊆ {w : W | G.IsNonLeaf w} \ {u} := by
           rintro _ ⟨x, ⟨a, ha, b, hb, hab⟩, rfl⟩
-          refine ⟨⟨a.1, ha, b.1, hb, fun h ↦ hab (Subtype.ext h)⟩, fun hxu ↦ ?_⟩
+          refine ⟨⟨a.val, ha, b.val, hb, fun h ↦ hab (Subtype.ext h)⟩, fun hxu ↦ ?_⟩
           have hx_eq : x = ⟨u, huR⟩ := Subtype.ext (Set.mem_singleton_iff.mp hxu)
           exact IsNonLeaf.not_isLeaf (hx_eq ▸ ⟨a, ha, b, hb, hab⟩) hu_leaf'
         have hle := Set.ncard_le_ncard hsub (Set.toFinite _)
@@ -1011,22 +1017,22 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
           exact hℓv (huniq_nl ℓ huℓ ((isNonLeaf_iff_not_isLeaf hG.connected).mpr hnl))
         exact (Set.ncard_pos (Set.toFinite L)).mpr ⟨ℓ, huℓ, hℓ_leaf⟩
       let emb : G'.edgeSet → G.edgeSet := fun e ↦
-        ⟨Sym2.map Subtype.val e.1, by
+        ⟨Sym2.map Subtype.val e.val, by
           rcases e with ⟨e, he⟩; induction e using Sym2.ind with | _ a b => exact he⟩
       have hemb_inj : Function.Injective emb := fun _ _ h ↦
         Subtype.ext (Sym2.map.injective Subtype.val_injective (congrArg Subtype.val h))
-      let leafEdge : L → G.edgeSet := fun ℓ ↦ ⟨s(u, ℓ.1), G.mem_edgeSet.mpr ℓ.2.1⟩
+      let leafEdge : L → G.edgeSet := fun ℓ ↦ ⟨s(u, ℓ.val), G.mem_edgeSet.mpr ℓ.property.1⟩
       have hleafEdge_inj : Function.Injective leafEdge := fun ℓ₁ ℓ₂ h ↦
-        Subtype.ext (Sym2.eq_iff.mp (congrArg Subtype.val h : s(u, ℓ₁.1) = s(u, ℓ₂.1))
-          |>.resolve_right fun h' ↦ G.ne_of_adj ℓ₂.2.1 h'.1).2
+        Subtype.ext (Sym2.eq_iff.mp (congrArg Subtype.val h : s(u, ℓ₁.val) = s(u, ℓ₂.val))
+          |>.resolve_right fun h' ↦ G.ne_of_adj ℓ₂.property.1 h'.1).2
       have hdisj_edge : Disjoint (Set.range emb) (Set.range leafEdge) := by
         rw [Set.disjoint_left]; rintro _ ⟨⟨e, _⟩, rfl⟩ ⟨ℓ, hℓ⟩
         induction e using Sym2.ind with
         | _ a b =>
-          rcases Sym2.eq_iff.mp (congrArg Subtype.val hℓ.symm : s(a.1, b.1) = s(u, ℓ.1)) with
+          rcases Sym2.eq_iff.mp (congrArg Subtype.val hℓ.symm : s(a.val, b.val) = s(u, ℓ.val)) with
             ⟨_, h2⟩ | ⟨h1, _⟩
-          · exact b.2 (h2 ▸ ℓ.2)
-          · exact a.2 (h1 ▸ ℓ.2)
+          · exact b.property (h2 ▸ ℓ.property)
+          · exact a.property (h1 ▸ ℓ.property)
       have hunion_edge : Set.range emb ∪ Set.range leafEdge = Set.univ := by
         ext ⟨e, he⟩; simp only [Set.mem_union, Set.mem_range, Set.mem_univ, iff_true]
         induction e using Sym2.ind with
@@ -1066,33 +1072,34 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
       let φL : L ≃ (A : Set ℕ) := Fintype.equivOfCardEq hLA_card
       let f : G.EdgeLabeling ℕ := fun e ↦
         if h : e ∈ Set.range emb then g h.choose
-        else (φL ((hunion_edge ▸ Set.mem_univ e).resolve_left h).choose).1
+        else (φL ((hunion_edge ▸ Set.mem_univ e).resolve_left h).choose).val
       have hf_emb : ∀ e' : G'.edgeSet, f (emb e') = g e' := fun e' ↦ by
         have hmem : emb e' ∈ Set.range emb := ⟨e', rfl⟩
         change (if h : emb e' ∈ Set.range emb then g h.choose
-          else (φL ((hunion_edge ▸ Set.mem_univ (emb e')).resolve_left h).choose).1) = g e'
+          else (φL ((hunion_edge ▸ Set.mem_univ (emb e')).resolve_left h).choose).val) = g e'
         rw [dite_eq_left hmem]; exact congrArg g (hemb_inj hmem.choose_spec)
-      have hf_leaf : ∀ ℓ : L, f (leafEdge ℓ) = (φL ℓ).1 := fun ℓ ↦ by
+      have hf_leaf : ∀ ℓ : L, f (leafEdge ℓ) = (φL ℓ).val := fun ℓ ↦ by
         have hnot : leafEdge ℓ ∉ Set.range emb := Set.disjoint_right.mp hdisj_edge ⟨ℓ, rfl⟩
         change (if h : leafEdge ℓ ∈ Set.range emb then g h.choose
-          else (φL ((hunion_edge ▸ Set.mem_univ (leafEdge ℓ)).resolve_left h).choose).1) = (φL ℓ).1
+          else (φL ((hunion_edge ▸ Set.mem_univ (leafEdge ℓ)).resolve_left h).choose).val) =
+              (φL ℓ).val
         rw [dite_eq_right hnot]
-        exact congrArg (fun z : L ↦ (φL z).1)
+        exact congrArg (fun z : L ↦ (φL z).val)
           (hleafEdge_inj ((hunion_edge ▸ Set.mem_univ (leafEdge ℓ)).resolve_left hnot).choose_spec)
       have hf_bij : Set.BijOn f Set.univ (S : Set ℕ) := by
         refine ⟨fun e _ ↦ ?_, fun e₁ _ e₂ _ heq ↦ ?_, fun x hx ↦ ?_⟩
         · rcases (hunion_edge ▸ Set.mem_univ e) with ⟨e', rfl⟩ | ⟨ℓ, rfl⟩
           · rw [hf_emb]; exact (Finset.mem_sdiff.mp (hg_bij.mapsTo (Set.mem_univ e'))).1
-          · rw [hf_leaf]; exact hAS (φL ℓ).2
+          · rw [hf_leaf]; exact hAS (φL ℓ).property
         · rcases (hunion_edge ▸ Set.mem_univ e₁) with ⟨e₁', rfl⟩ | ⟨ℓ₁, rfl⟩ <;>
             rcases (hunion_edge ▸ Set.mem_univ e₂) with ⟨e₂', rfl⟩ | ⟨ℓ₂, rfl⟩
           · rw [hf_emb, hf_emb] at heq
             exact congrArg emb (hg_bij.injOn (Set.mem_univ _) (Set.mem_univ _) heq)
           · rw [hf_emb, hf_leaf] at heq
-            exact absurd (heq ▸ (φL ℓ₂).2)
+            exact absurd (heq ▸ (φL ℓ₂).property)
               (Finset.mem_sdiff.mp (hg_bij.mapsTo (Set.mem_univ e₁'))).2
           · rw [hf_leaf, hf_emb] at heq
-            exact absurd (heq.symm ▸ (φL ℓ₁).2)
+            exact absurd (heq.symm ▸ (φL ℓ₁).property)
               (Finset.mem_sdiff.mp (hg_bij.mapsTo (Set.mem_univ e₂'))).2
           · rw [hf_leaf, hf_leaf] at heq
             exact congrArg leafEdge (φL.injective (Subtype.ext heq))
@@ -1101,22 +1108,23 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
               (hf_leaf _).trans (congrArg Subtype.val (φL.apply_symm_apply ⟨x, hxA⟩))⟩
           · obtain ⟨e', _, he'⟩ := hg_bij.surjOn (Finset.mem_sdiff.mpr ⟨hx, hxA⟩)
             exact ⟨emb e', Set.mem_univ _, (hf_emb e').trans he'⟩
-      have hw_other : ∀ (x : R), x.1 ≠ u → G.inducedWeight f x.1 = G'.inducedWeight g x := by
+      have hw_other : ∀ (x : R), x.val ≠ u → G.inducedWeight f x.val = G'.inducedWeight g x := by
         intro x hxu; rw [inducedWeight_def, inducedWeight_def]
         refine (Finset.sum_bij (fun e' _ ↦ emb e')
           (fun e' he' ↦ by
             rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he' ⊢
-            exact ⟨(emb e').2, Sym2.mem_map.mpr ⟨x, he'.2, rfl⟩⟩)
+            exact ⟨(emb e').property, Sym2.mem_map.mpr ⟨x, he'.2, rfl⟩⟩)
           (fun _ _ _ _ h ↦ hemb_inj h)
           (fun e he ↦ by
             rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at he
             rcases e with ⟨e, heG⟩; induction e using Sym2.ind with
             | _ a b =>
               have hab : G.Adj a b := G.mem_edgeSet.mp heG
-              have hmem : x.1 = a ∨ x.1 = b := Sym2.mem_iff.mp he.2
-              have haR : a ∈ R := hmem.elim (fun h ↦ h ▸ x.2) fun h ↦
-                hnbr_R x.2 hxu (h ▸ hab.symm)
-              have hbR : b ∈ R := hmem.elim (fun h ↦ hnbr_R x.2 hxu (h ▸ hab)) fun h ↦ h ▸ x.2
+              have hmem : x.val = a ∨ x.val = b := Sym2.mem_iff.mp he.2
+              have haR : a ∈ R := hmem.elim (fun h ↦ h ▸ x.property) fun h ↦
+                hnbr_R x.property hxu (h ▸ hab.symm)
+              have hbR : b ∈ R :=
+                  hmem.elim (fun h ↦ hnbr_R x.property hxu (h ▸ hab)) fun h ↦ h ▸ x.property
               refine ⟨⟨s(⟨a, haR⟩, ⟨b, hbR⟩), G'.mem_edgeSet.mpr hab⟩, ?_, Subtype.ext rfl⟩
               rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
               exact ⟨G'.mem_edgeSet.mpr hab,
@@ -1127,7 +1135,7 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
       have hw_u : G.inducedWeight f u = g euv' + ∑ a ∈ A, a := by
         rw [inducedWeight_def]
         let Iu : Finset G.edgeSet :=
-          (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet u}).toFinset
+          (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet u}).toFinset
         have hmem_euv : emb euv' ∈ Iu := by
           rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
           exact G.mk'_mem_incidenceSet_left_iff.mpr huv
@@ -1138,26 +1146,26 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
             have hne := Finset.ne_of_mem_erase he
             rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at heI
             obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp heI.2
-            have huw : G.Adj u w := G.mem_edgeSet.mp (hw ▸ e.2)
+            have huw : G.Adj u w := G.mem_edgeSet.mp (hw ▸ e.property)
             have hwv : w ≠ v := fun h ↦ hne (Subtype.ext (hw.trans (by simp [emb, euv', h])))
             have hwl : G.IsLeaf w := by
               by_contra hnl
               exact hwv (huniq_nl w huw ((isNonLeaf_iff_not_isLeaf hG.connected).mpr hnl))
             rw [show e = leafEdge ⟨w, huw, hwl⟩ from Subtype.ext hw, hf_leaf]
-            exact (φL ⟨w, huw, hwl⟩).2)
+            exact (φL ⟨w, huw, hwl⟩).property)
           (fun _ _ _ _ h ↦ hf_bij.injOn (Set.mem_univ _) (Set.mem_univ _) h)
           (fun a ha ↦ by
             let ℓ : L := φL.symm ⟨a, ha⟩
             refine ⟨leafEdge ℓ, Finset.mem_erase.mpr ⟨?_, ?_⟩, ?_⟩
             · exact fun h ↦ Set.disjoint_right.mp hdisj_edge ⟨ℓ, rfl⟩ ⟨euv', h.symm⟩
             · rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-              exact G.mk'_mem_incidenceSet_left_iff.mpr ℓ.2.1
+              exact G.mk'_mem_incidenceSet_left_iff.mpr ℓ.property.1
             · exact (hf_leaf ℓ).trans (congrArg Subtype.val (φL.apply_symm_apply ⟨a, ha⟩)))
           (fun _ _ ↦ rfl)
       have hw_v_decomp : ∃ B : Finset ℕ, B ⊆ S \ A ∧ B.card = d' ∧
           G.inducedWeight f v = g euv' + ∑ b ∈ B, b := by
         let Iv : Finset G.edgeSet :=
-          (Set.toFinite {e : G.edgeSet | e.1 ∈ G.incidenceSet v}).toFinset
+          (Set.toFinite {e : G.edgeSet | e.val ∈ G.incidenceSet v}).toFinset
         have hmem_euv : emb euv' ∈ Iv := by
           rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
           exact G.mk'_mem_incidenceSet_right_iff.mpr huv
@@ -1170,7 +1178,7 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
           · rw [hf_emb]; exact hg_bij.mapsTo (Set.mem_univ e')
           · rcases Sym2.mem_iff.mp heI.2 with hvu | hvℓ
             · exact absurd hvu.symm huv_ne
-            · exact absurd (hvℓ ▸ ℓ.2.2) hv_nl.not_isLeaf
+            · exact absurd (hvℓ ▸ ℓ.property.2) hv_nl.not_isLeaf
         · rw [Finset.card_image_of_injective _ (Set.injOn_univ.mp hf_bij.injOn)]
           have hfinN : Nv'.Finite := Set.toFinite Nv'
           have hcard_eq : (Iv.erase (emb euv')).card = hfinN.toFinset.card :=
@@ -1194,7 +1202,7 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
                 have hne := Finset.ne_of_mem_erase he
                 rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at heI
                 obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp heI.2
-                have hvw : G.Adj v w := G.mem_edgeSet.mp (hw ▸ e.2)
+                have hvw : G.Adj v w := G.mem_edgeSet.mp (hw ▸ e.property)
                 have hwu : w ≠ u := fun h ↦
                   hne (Subtype.ext (hw.trans (by rw [h, Sym2.eq_swap]; rfl)))
                 exact ⟨w, hfinN.mem_toFinset.mpr ⟨hvw, hwu⟩, Subtype.ext hw.symm⟩)).symm
@@ -1215,14 +1223,14 @@ theorem IsTree.exists_localAntimagic_on_finset {V : Type*} [Finite V] {T : Simpl
             fun b hb a ha ↦ hgt b (hBS' hb) a ha).ne
       have hne_leaf : ∀ z : W, z ∈ L → G.Adj u z →
           G.inducedWeight f u ≠ G.inducedWeight f z := fun z hzL huz ↦ by
-        have hwz : G.inducedWeight f z = (φL ⟨z, hzL⟩).1 := by
+        have hwz : G.inducedWeight f z = (φL ⟨z, hzL⟩).val := by
           rw [inducedWeight_of_isLeaf f hzL.2 huz.symm,
             show (⟨s(z, u), G.mem_edgeSet.mpr huz.symm⟩ : G.edgeSet) = leafEdge ⟨z, hzL⟩ from
               Subtype.ext Sym2.eq_swap, hf_leaf]
         have hg_pos : 1 ≤ g euv' :=
           hposS (g euv') (Finset.mem_sdiff.mp (hg_bij.mapsTo (Set.mem_univ euv'))).1
-        have hleA : (φL ⟨z, hzL⟩).1 ≤ ∑ a ∈ A, a :=
-          Finset.single_le_sum (f := id) (fun _ _ ↦ Nat.zero_le _) (φL ⟨z, hzL⟩).2
+        have hleA : (φL ⟨z, hzL⟩).val ≤ ∑ a ∈ A, a :=
+          Finset.single_le_sum (f := id) (fun _ _ ↦ Nat.zero_le _) (φL ⟨z, hzL⟩).property
         rw [hw_u, hwz]; omega
       refine ⟨f, hf_bij, fun x y hxy ↦ ?_⟩
       by_cases hxR : x ∈ R
@@ -1349,13 +1357,14 @@ private lemma inducedWeight_consecutivePathLabeling {n : ℕ} (hn : 1 ≤ n) (v 
       · have := congrArg Fin.val h'; simp only [u₁, u₂] at this; omega
       · have := congrArg Fin.val h'; simp only [u₂] at this; omega
     have hset : (Set.toFinite {e : (pathGraph (n + 1)).edgeSet |
-        e.1 ∈ (pathGraph (n + 1)).incidenceSet v}).toFinset = {e1, e2} := by
+        e.val ∈ (pathGraph (n + 1)).incidenceSet v}).toFinset = {e1, e2} := by
       ext e
       simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_insert,
         Finset.mem_singleton]
       refine ⟨fun he ↦ ?_, fun he ↦ ?_⟩
       · obtain ⟨w, hw⟩ := Sym2.mem_iff_exists.mp he.2
-        have hvw : (pathGraph (n + 1)).Adj v w := (pathGraph (n + 1)).mem_edgeSet.mp (hw ▸ e.2)
+        have hvw : (pathGraph (n + 1)).Adj v w :=
+            (pathGraph (n + 1)).mem_edgeSet.mp (hw ▸ e.property)
         rcases pathGraph_adj.mp hvw with hvw' | hvw'
         · exact Or.inr (Subtype.ext (hw.trans (by congr 1; exact Fin.ext (by simp [u₂]; omega))))
         · exact Or.inl (Subtype.ext (hw.trans (by congr 1; exact Fin.ext (by simp [u₁]; omega))))

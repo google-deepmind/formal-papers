@@ -33,6 +33,11 @@ $L$-function $L(s, \chi_4)$ associated with
   `DirichletCharacter.LFunction_chi4_neg_nat_eq_eulerNumber`,
   `DirichletCharacter.LFunction_chi4_neg_nat`: negative-integer evaluations
   $L(-n, \chi_4) = \frac{4^n}{n + 1}(B_{n+1}(3/4) - B_{n+1}(1/4)) = E_n / 2$.
+
+## References
+
+* Joshua W. E. Farrell, *Wallis-type products with polynomial exponents and the Dirichlet beta
+  function at negative integers*, arXiv:2608.29741 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +201,7 @@ private lemma hasSum_LFunction_chi4_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
   rw [LFunction_eq_LSeries χ hs]
   have hL : HasSum (LSeries.term (fun n : ℕ ↦ χ n) s) (LSeries (fun n : ℕ ↦ χ n) s) :=
     (ZMod.LSeriesSummable_of_one_lt_re χ hs).LSeriesHasSum
-  have hsub : HasSum (fun n : {n : ℕ // n % 2 = 1} ↦ LSeries.term (fun k : ℕ ↦ χ k) s n.1)
+  have hsub : HasSum (fun n : {n : ℕ // n % 2 = 1} ↦ LSeries.term (fun k : ℕ ↦ χ k) s n.val)
       (LSeries (fun k : ℕ ↦ χ k) s) := by
     refine (hasSum_subtype_iff_of_support_subset (s := {n : ℕ | n % 2 = 1}) ?_).mpr hL
     intro n hn
@@ -209,9 +214,9 @@ private lemma hasSum_LFunction_chi4_of_one_lt_re {s : ℂ} (hs : 1 < s.re) :
     simp only [zero_div, ite_self, not_true_eq_false] at hn
   let e : ℕ ≃ {n : ℕ // n % 2 = 1} :=
     { toFun := fun m ↦ ⟨2 * m + 1, by omega⟩
-      invFun := fun n ↦ n.1 / 2
+      invFun := fun n ↦ n.val / 2
       left_inv := fun m ↦ by dsimp only; omega
-      right_inv := fun n ↦ Subtype.ext (by have := n.2; dsimp only; omega) }
+      right_inv := fun n ↦ Subtype.ext (by have := n.property; dsimp only; omega) }
   refine (e.hasSum_iff.mpr hsub).congr_fun fun m ↦ ?_
   change (-1 : ℂ) ^ m / ((2 * m + 1 : ℝ) : ℂ) ^ s = LSeries.term (fun k : ℕ ↦ χ k) s (2 * m + 1)
   rw [LSeries.term_of_ne_zero (Nat.succ_ne_zero (2 * m)),

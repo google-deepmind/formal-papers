@@ -297,7 +297,7 @@ theorem unitarySpectralMap_def (Λ : Fin n → ℝ) (U : Matrix.unitaryGroup (Fi
         (U : Matrix (Fin n) (Fin n) ℂ) := rfl
 
 theorem continuous_unitarySpectralMap (Λ : Fin n → ℝ) : Continuous (unitarySpectralMap Λ) :=
-  (continuous_subtype_val.star.mul continuous_const).mul continuous_subtype_val
+  (continuous_subtypeVal.star.mul continuous_const).mul continuous_subtypeVal
 
 theorem unitarySpectralMap_mem_isospectralHermitian (Λ : Fin n → ℝ)
     (U : Matrix.unitaryGroup (Fin n) ℂ) :
@@ -354,9 +354,9 @@ theorem unitarySpectralMap_eq_iff {Λ : Fin n → ℝ} (hΛ : Function.Injective
       ((V * U⁻¹ : Matrix.unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) := by
     rw [Commute, SemiconjBy, Submonoid.coe_mul, ← Unitary.star_eq_inv, Unitary.coe_star]
     have hUU : (U : Matrix (Fin n) (Fin n) ℂ) * star (U : Matrix (Fin n) (Fin n) ℂ) = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp U.2
+      Matrix.mem_unitaryGroup_iff.mp U.property
     have hVV : (V : Matrix (Fin n) (Fin n) ℂ) * star (V : Matrix (Fin n) (Fin n) ℂ) = 1 :=
-      Matrix.mem_unitaryGroup_iff.mp V.2
+      Matrix.mem_unitaryGroup_iff.mp V.property
     calc _ = (V : Matrix (Fin n) (Fin n) ℂ) * unitarySpectralMap Λ V *
               star (U : Matrix (Fin n) (Fin n) ℂ) := by
             simp only [unitarySpectralMap_def, Matrix.mul_assoc]
@@ -482,20 +482,21 @@ noncomputable def unitaryHessenbergSetEquiv {h : Fin n → Fin n} (hh : Monotone
     (Λ : Fin n → ℝ) :
     unitaryHessenbergSet h Λ ≃
       hessenbergVariety h (Matrix.diagonal fun i ↦ (Λ i : ℂ)).mulVecLin where
-  toFun q := ⟨unitaryFlagEquivCompleteFlag n q.1, by
-    rw [← image_unitaryFlagEquivCompleteFlag_unitaryHessenbergSet hh Λ]; exact ⟨q.1, q.2, rfl⟩⟩
-  invFun F := ⟨(unitaryFlagEquivCompleteFlag n).symm F.1, by
-    have hmem : F.1 ∈ unitaryFlagEquivCompleteFlag n '' unitaryHessenbergSet h Λ :=
-      (image_unitaryFlagEquivCompleteFlag_unitaryHessenbergSet hh Λ).symm ▸ F.2
+  toFun q := ⟨unitaryFlagEquivCompleteFlag n q.val, by
+    rw [← image_unitaryFlagEquivCompleteFlag_unitaryHessenbergSet hh Λ]; exact ⟨q.val, q.property,
+        rfl⟩⟩
+  invFun F := ⟨(unitaryFlagEquivCompleteFlag n).symm F.val, by
+    have hmem : F.val ∈ unitaryFlagEquivCompleteFlag n '' unitaryHessenbergSet h Λ :=
+      (image_unitaryFlagEquivCompleteFlag_unitaryHessenbergSet hh Λ).symm ▸ F.property
     obtain ⟨q, hq, hqF⟩ := hmem
     rwa [← hqF, Equiv.symm_apply_apply]⟩
-  left_inv q := Subtype.ext ((unitaryFlagEquivCompleteFlag n).symm_apply_apply q.1)
-  right_inv F := Subtype.ext ((unitaryFlagEquivCompleteFlag n).apply_symm_apply F.1)
+  left_inv q := Subtype.ext ((unitaryFlagEquivCompleteFlag n).symm_apply_apply q.val)
+  right_inv F := Subtype.ext ((unitaryFlagEquivCompleteFlag n).apply_symm_apply F.val)
 
 /-- Right `T^n`-orbit equivalence relation on `unitaryHessenbergLift h Λ`. -/
 @[expose] def unitaryHessenbergRightSetoid (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Setoid (unitaryHessenbergLift h Λ) where
-  r U V := ∃ s : Fin n → Circle, U.1 * TauCeti.unitaryTorusHom (Fin n) s = V.1
+  r U V := ∃ s : Fin n → Circle, U.val * TauCeti.unitaryTorusHom (Fin n) s = V.val
   iseqv := ⟨fun _ ↦ ⟨1, by simp⟩,
     fun ⟨s, hs⟩ ↦ ⟨s⁻¹, by rw [← hs, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]⟩,
     fun ⟨s, hs⟩ ⟨t, ht⟩ ↦ ⟨s * t, by rw [map_mul, ← mul_assoc, hs, ht]⟩⟩
@@ -503,7 +504,7 @@ noncomputable def unitaryHessenbergSetEquiv {h : Fin n → Fin n} (hh : Monotone
 /-- Left `T^n`-orbit equivalence relation on `unitaryHessenbergLift h Λ`. -/
 @[expose] def unitaryHessenbergLeftSetoid (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Setoid (unitaryHessenbergLift h Λ) where
-  r U V := ∃ t : Fin n → Circle, TauCeti.unitaryTorusHom (Fin n) t * U.1 = V.1
+  r U V := ∃ t : Fin n → Circle, TauCeti.unitaryTorusHom (Fin n) t * U.val = V.val
   iseqv := ⟨fun _ ↦ ⟨1, by simp⟩,
     fun ⟨t, ht⟩ ↦ ⟨t⁻¹, by rw [← ht, ← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]⟩,
     fun ⟨t, ht⟩ ⟨s, hs⟩ ↦ ⟨s * t, by rw [map_mul, mul_assoc, ht, hs]⟩⟩
@@ -511,11 +512,11 @@ noncomputable def unitaryHessenbergSetEquiv {h : Fin n → Fin n} (hh : Monotone
 /-- Left upper projection $\pi_H \colon \widetilde{X}_h(\Lambda) \to H_h(\Lambda)$. -/
 noncomputable def hessenbergFlagProj (h : Fin n → Fin n) (Λ : Fin n → ℝ)
     (U : unitaryHessenbergLift h Λ) : unitaryHessenbergSet h Λ :=
-  ⟨QuotientGroup.mk U.1, ⟨U.1, U.2, rfl⟩⟩
+  ⟨QuotientGroup.mk U.val, ⟨U.val, U.property, rfl⟩⟩
 
 theorem continuous_hessenbergFlagProj (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Continuous (hessenbergFlagProj h Λ) :=
-  (continuous_quotient_mk'.comp continuous_subtype_val).subtype_mk _
+  (continuous_quotient_mk'.comp continuous_subtypeVal).subtype_mk _
 
 theorem surjective_hessenbergFlagProj (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Function.Surjective (hessenbergFlagProj h Λ) := fun ⟨_, U, hU, rfl⟩ ↦ ⟨⟨U, hU⟩, rfl⟩
@@ -530,18 +531,18 @@ theorem hessenbergFlagProj_eq_iff (h : Fin n → Fin n) (Λ : Fin n → ℝ)
       (QuotientGroup.eq.mp (congrArg Subtype.val heq))
     exact ⟨s, by rw [hs, mul_inv_cancel_left]⟩
   · rintro ⟨s, hs⟩; apply Subtype.ext
-    change (U.1 : Matrix.unitaryGroup (Fin n) ℂ ⧸ TauCeti.unitaryTorus (Fin n)) = V.1
+    change (U.val : Matrix.unitaryGroup (Fin n) ℂ ⧸ TauCeti.unitaryTorus (Fin n)) = V.val
     rw [QuotientGroup.eq, TauCeti.mem_unitaryTorus_iff_exists_unitaryTorusHom]
     exact ⟨s, by rw [← hs, inv_mul_cancel_left]⟩
 
 /-- Right upper projection $\pi_M \colon \widetilde{X}_h(\Lambda) \to M_h(\Lambda)$. -/
 def staircaseProj (h : Fin n → Fin n) (Λ : Fin n → ℝ) (U : unitaryHessenbergLift h Λ) :
     Matrix.IsospectralStaircase h Λ :=
-  ⟨unitarySpectralMap Λ U.1, unitarySpectralMap_mem_isospectralHermitian Λ U.1, U.2⟩
+  ⟨unitarySpectralMap Λ U.val, unitarySpectralMap_mem_isospectralHermitian Λ U.val, U.property⟩
 
 theorem continuous_staircaseProj (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Continuous (staircaseProj h Λ) :=
-  ((continuous_unitarySpectralMap Λ).comp continuous_subtype_val).subtype_mk _
+  ((continuous_unitarySpectralMap Λ).comp continuous_subtypeVal).subtype_mk _
 
 theorem surjective_staircaseProj (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Function.Surjective (staircaseProj h Λ) := fun ⟨A, hA⟩ ↦ by
@@ -551,7 +552,7 @@ theorem surjective_staircaseProj (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
 theorem staircaseProj_eq_iff {h : Fin n → Fin n} {Λ : Fin n → ℝ} (hΛ : Function.Injective Λ)
     (U V : unitaryHessenbergLift h Λ) :
     staircaseProj h Λ U = staircaseProj h Λ V ↔ (unitaryHessenbergLeftSetoid h Λ).r U V := by
-  rw [Subtype.ext_iff]; exact unitarySpectralMap_eq_iff hΛ U.1 V.1
+  rw [Subtype.ext_iff]; exact unitarySpectralMap_eq_iff hΛ U.val V.val
 
 /-- Upper left homeomorphism $\widetilde{X}_h(\Lambda) /_R T^n \simeq_t H_h(\Lambda)$. -/
 noncomputable def hessenbergFlagQuotientHomeomorph (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
@@ -570,7 +571,7 @@ noncomputable def staircaseQuotientHomeomorph {h : Fin n → Fin n} {Λ : Fin n 
 /-- Left `T^n`-orbit relation on `unitaryHessenbergSet h Λ`. -/
 @[expose] def hessenbergOrbitSetoid (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Setoid (unitaryHessenbergSet h Λ) where
-  r x y := ∃ t : Fin n → Circle, TauCeti.unitaryTorusHom (Fin n) t • x.1 = y.1
+  r x y := ∃ t : Fin n → Circle, TauCeti.unitaryTorusHom (Fin n) t • x.val = y.val
   iseqv := ⟨fun _ ↦ ⟨1, by simp⟩,
     fun ⟨t, ht⟩ ↦ ⟨t⁻¹, by rw [← ht, smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]⟩,
     fun ⟨t, ht⟩ ⟨s, hs⟩ ↦ ⟨s * t, by rw [map_mul, mul_smul, ht, hs]⟩⟩
@@ -582,7 +583,7 @@ abbrev HessenbergFlagOrbit (h : Fin n → Fin n) (Λ : Fin n → ℝ) : Type :=
 /-- Diagonal torus conjugation orbit relation on `Matrix.IsospectralStaircase h Λ`. -/
 @[expose] def staircaseOrbitSetoid (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Setoid (Matrix.IsospectralStaircase h Λ) where
-  r A B := ∃ s : Fin n → Circle, Matrix.diagTorusConj s A.1 = B.1
+  r A B := ∃ s : Fin n → Circle, Matrix.diagTorusConj s A.val = B.val
   iseqv := ⟨fun _ ↦ ⟨1, by simp⟩,
     fun ⟨s, hs⟩ ↦ ⟨s⁻¹, by rw [← hs, ← Matrix.diagTorusConj_mul, inv_mul_cancel,
       Matrix.diagTorusConj_one]⟩,
@@ -596,7 +597,7 @@ abbrev StaircaseOrbit (h : Fin n → Fin n) (Λ : Fin n → ℝ) : Type :=
 @[expose] def doubleTorusSetoid (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Setoid (unitaryHessenbergLift h Λ) where
   r U V := ∃ t s : Fin n → Circle,
-    TauCeti.unitaryTorusHom (Fin n) t * U.1 * TauCeti.unitaryTorusHom (Fin n) s = V.1
+    TauCeti.unitaryTorusHom (Fin n) t * U.val * TauCeti.unitaryTorusHom (Fin n) s = V.val
   iseqv := ⟨fun _ ↦ ⟨1, 1, by simp⟩,
     fun ⟨t, s, hts⟩ ↦ ⟨t⁻¹, s⁻¹, by
       rw [← hts, mul_assoc, mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one,
@@ -648,10 +649,10 @@ private theorem t2Space_quotient_of_compact_action {G X : Type*} [Group G] [Topo
 instance instT2SpaceHessenbergFlagOrbit (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     T2Space (HessenbergFlagOrbit h Λ) :=
   t2Space_quotient_of_compact_action (hessenbergOrbitSetoid h Λ)
-    (fun t x ↦ ⟨TauCeti.unitaryTorusHom (Fin n) t • x.1,
-      (torus_smul_mem_unitaryHessenbergSet_iff t x.1).mpr x.2⟩)
+    (fun t x ↦ ⟨TauCeti.unitaryTorusHom (Fin n) t • x.val,
+      (torus_smul_mem_unitaryHessenbergSet_iff t x.val).mpr x.property⟩)
     (((TauCeti.continuous_unitaryTorusHom.comp continuous_fst).smul
-      (continuous_subtype_val.comp continuous_snd)).subtype_mk _)
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _)
     (fun t₁ t₂ x ↦ Subtype.ext (by simp only [map_mul, mul_smul]))
     (fun x ↦ Subtype.ext (by simp))
     (fun _ _ ↦ ⟨fun ⟨t, ht⟩ ↦ ⟨t, Subtype.ext ht⟩, fun ⟨t, ht⟩ ↦ ⟨t, congrArg Subtype.val ht⟩⟩)
@@ -661,12 +662,12 @@ instance instT2SpaceStaircaseOrbit (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     T2Space (StaircaseOrbit h Λ) :=
   @t2Space_quotient_of_compact_action (Fin n → Circle) (Matrix.IsospectralStaircase h Λ)
     _ _ _ _ (Matrix.instCompactSpaceIsospectralStaircase h Λ) _ (staircaseOrbitSetoid h Λ)
-    (fun s A ↦ ⟨Matrix.diagTorusConj s A.1,
-      (Matrix.diagTorusConj_mem_isospectralStaircase_iff s).mpr A.2⟩)
+    (fun s A ↦ ⟨Matrix.diagTorusConj s A.val,
+      (Matrix.diagTorusConj_mem_isospectralStaircase_iff s).mpr A.property⟩)
     ((Matrix.continuous_diagTorusConj.comp
-      (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))).subtype_mk _)
-    (fun s₁ s₂ A ↦ Subtype.ext (Matrix.diagTorusConj_mul s₁ s₂ A.1))
-    (fun A ↦ Subtype.ext (Matrix.diagTorusConj_one A.1))
+      (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))).subtype_mk _)
+    (fun s₁ s₂ A ↦ Subtype.ext (Matrix.diagTorusConj_mul s₁ s₂ A.val))
+    (fun A ↦ Subtype.ext (Matrix.diagTorusConj_one A.val))
     (fun _ _ ↦ ⟨fun ⟨s, hs⟩ ↦ ⟨s, Subtype.ext hs⟩, fun ⟨s, hs⟩ ↦ ⟨s, congrArg Subtype.val hs⟩⟩)
 
 /-- Lower left homeomorphism
@@ -682,13 +683,13 @@ noncomputable def doubleHomeomorphHessenbergFlagOrbit (h : Fin n → Fin n) (Λ 
     (fun U V ↦ by
       rw [Quotient.eq]
       refine ⟨fun ⟨t, ht⟩ ↦ ?_, fun ⟨t, s, hts⟩ ↦ ⟨t, ?_⟩⟩
-      · have hq : ((TauCeti.unitaryTorusHom (Fin n) t * U.1 : Matrix.unitaryGroup (Fin n) ℂ) :
-            Matrix.unitaryGroup (Fin n) ℂ ⧸ TauCeti.unitaryTorus (Fin n)) = V.1 := ht
+      · have hq : ((TauCeti.unitaryTorusHom (Fin n) t * U.val : Matrix.unitaryGroup (Fin n) ℂ) :
+            Matrix.unitaryGroup (Fin n) ℂ ⧸ TauCeti.unitaryTorus (Fin n)) = V.val := ht
         obtain ⟨s, hs⟩ :=
           TauCeti.mem_unitaryTorus_iff_exists_unitaryTorusHom.mp (QuotientGroup.eq.mp hq)
         exact ⟨t, s, by rw [hs, mul_inv_cancel_left]⟩
-      · change ((TauCeti.unitaryTorusHom (Fin n) t * U.1 : Matrix.unitaryGroup (Fin n) ℂ) :
-          Matrix.unitaryGroup (Fin n) ℂ ⧸ TauCeti.unitaryTorus (Fin n)) = V.1
+      · change ((TauCeti.unitaryTorusHom (Fin n) t * U.val : Matrix.unitaryGroup (Fin n) ℂ) :
+          Matrix.unitaryGroup (Fin n) ℂ ⧸ TauCeti.unitaryTorus (Fin n)) = V.val
         rw [QuotientGroup.eq, TauCeti.mem_unitaryTorus_iff_exists_unitaryTorusHom]
         exact ⟨s, by rw [← hts, inv_mul_cancel_left]⟩)
 
@@ -716,11 +717,11 @@ noncomputable def doubleHomeomorphStaircaseOrbit {h : Fin n → Fin n} {Λ : Fin
     (fun U V ↦ by
       rw [Quotient.eq]
       refine ⟨fun ⟨s, hs⟩ ↦ ?_, fun ⟨t, s, hts⟩ ↦ ⟨s⁻¹, ?_⟩⟩
-      · have hspec : unitarySpectralMap Λ (U.1 * TauCeti.unitaryTorusHom (Fin n) s⁻¹) =
-            unitarySpectralMap Λ V.1 := by rw [unitarySpectralMap_mul_torus, inv_inv]; exact hs
+      · have hspec : unitarySpectralMap Λ (U.val * TauCeti.unitaryTorusHom (Fin n) s⁻¹) =
+            unitarySpectralMap Λ V.val := by rw [unitarySpectralMap_mul_torus, inv_inv]; exact hs
         obtain ⟨t, ht⟩ := (unitarySpectralMap_eq_iff hΛ _ _).mp hspec
         exact ⟨t, s⁻¹, by rwa [mul_assoc]⟩
-      · change Matrix.diagTorusConj s⁻¹ (unitarySpectralMap Λ U.1) = unitarySpectralMap Λ V.1
+      · change Matrix.diagTorusConj s⁻¹ (unitarySpectralMap Λ U.val) = unitarySpectralMap Λ V.val
         rw [← unitarySpectralMap_mul_torus, ← unitarySpectralMap_torus_mul Λ t, ← mul_assoc, hts])
 
 @[simp] theorem doubleHomeomorphStaircaseOrbit_mk {h : Fin n → Fin n} {Λ : Fin n → ℝ}
@@ -752,7 +753,7 @@ noncomputable def twinOrbitSpaceHomeomorph {h : Fin n → Fin n} {Λ : Fin n →
 noncomputable def hessenbergFlagOrbitDiagReal (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     HessenbergFlagOrbit h Λ → (Fin n → ℝ) :=
   (Quotient.lift (s := doubleTorusSetoid h Λ)
-    (fun U ↦ Matrix.diagReal (unitarySpectralMap Λ U.1))
+    (fun U ↦ Matrix.diagReal (unitarySpectralMap Λ U.val))
     (fun U V ⟨t, s, hts⟩ ↦ by
       rw [← hts, unitarySpectralMap_mul_torus, unitarySpectralMap_torus_mul,
         Matrix.diagReal_diagTorusConj])) ∘
@@ -762,7 +763,7 @@ noncomputable def hessenbergFlagOrbitDiagReal (h : Fin n → Fin n) (Λ : Fin n 
     (U : unitaryHessenbergLift h Λ) :
     hessenbergFlagOrbitDiagReal h Λ
         (Quotient.mk (hessenbergOrbitSetoid h Λ) (hessenbergFlagProj h Λ U)) =
-      Matrix.diagReal (unitarySpectralMap Λ U.1) := by
+      Matrix.diagReal (unitarySpectralMap Λ U.val) := by
   have hsym : (doubleHomeomorphHessenbergFlagOrbit h Λ).symm
       (Quotient.mk (hessenbergOrbitSetoid h Λ) (hessenbergFlagProj h Λ U)) =
       Quotient.mk (doubleTorusSetoid h Λ) U :=
@@ -773,13 +774,13 @@ noncomputable def hessenbergFlagOrbitDiagReal (h : Fin n → Fin n) (Λ : Fin n 
 /-- The orbital diagonal projection `M_h(Λ) / T^n → (Fin n → ℝ)`. -/
 @[expose] def staircaseOrbitDiagReal (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     StaircaseOrbit h Λ → (Fin n → ℝ) :=
-  Quotient.lift (fun A ↦ Matrix.diagReal A.1) fun _ _ ⟨_, hs⟩ ↦ by
+  Quotient.lift (fun A ↦ Matrix.diagReal A.val) fun _ _ ⟨_, hs⟩ ↦ by
     rw [← hs, Matrix.diagReal_diagTorusConj]
 
 @[simp] theorem staircaseOrbitDiagReal_mk (h : Fin n → Fin n) (Λ : Fin n → ℝ)
     (A : Matrix.IsospectralStaircase h Λ) :
     staircaseOrbitDiagReal h Λ (Quotient.mk (staircaseOrbitSetoid h Λ) A) =
-      Matrix.diagReal A.1 := rfl
+      Matrix.diagReal A.val := rfl
 
 private lemma continuous_diagReal_matrix :
     Continuous (Matrix.diagReal : Matrix (Fin n) (Fin n) ℂ → (Fin n → ℝ)) :=
@@ -788,12 +789,12 @@ private lemma continuous_diagReal_matrix :
 theorem continuous_hessenbergFlagOrbitDiagReal (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Continuous (hessenbergFlagOrbitDiagReal h Λ) :=
   (continuous_quot_lift _ (continuous_diagReal_matrix.comp
-    ((continuous_unitarySpectralMap Λ).comp continuous_subtype_val))).comp
+    ((continuous_unitarySpectralMap Λ).comp continuous_subtypeVal))).comp
     (doubleHomeomorphHessenbergFlagOrbit h Λ).symm.continuous
 
 theorem continuous_staircaseOrbitDiagReal (h : Fin n → Fin n) (Λ : Fin n → ℝ) :
     Continuous (staircaseOrbitDiagReal h Λ) :=
-  continuous_quot_lift _ (continuous_diagReal_matrix.comp continuous_subtype_val)
+  continuous_quot_lift _ (continuous_diagReal_matrix.comp continuous_subtypeVal)
 
 theorem hessenbergFlagOrbitDiagReal_mem_permutohedron (h : Fin n → Fin n) (Λ : Fin n → ℝ)
     (q : HessenbergFlagOrbit h Λ) :
@@ -802,7 +803,7 @@ theorem hessenbergFlagOrbitDiagReal_mem_permutohedron (h : Fin n → Fin n) (Λ 
   | h x =>
     obtain ⟨U, rfl⟩ := surjective_hessenbergFlagProj h Λ x
     rw [hessenbergFlagOrbitDiagReal_mk, ← Matrix.image_diagReal_isospectralHermitian]
-    exact ⟨unitarySpectralMap Λ U.1, unitarySpectralMap_mem_isospectralHermitian Λ U.1, rfl⟩
+    exact ⟨unitarySpectralMap Λ U.val, unitarySpectralMap_mem_isospectralHermitian Λ U.val, rfl⟩
 
 theorem staircaseOrbitDiagReal_mem_permutohedron (h : Fin n → Fin n) (Λ : Fin n → ℝ)
     (q : StaircaseOrbit h Λ) :
@@ -810,7 +811,7 @@ theorem staircaseOrbitDiagReal_mem_permutohedron (h : Fin n → Fin n) (Λ : Fin
   induction q using Quotient.inductionOn with
   | h A =>
     rw [staircaseOrbitDiagReal_mk, ← Matrix.image_diagReal_isospectralHermitian]
-    exact ⟨A.1, A.2.1, rfl⟩
+    exact ⟨A.val, A.property.1, rfl⟩
 
 /-- **Commutativity of the twin diamond diagram**: `twinOrbitSpaceHomeomorph` commutes on the
 nose with the orbital diagonal projections into `Matrix.permutohedron Λ`. -/
@@ -832,9 +833,9 @@ theorem subsingleton_staircaseOrbit_zero_and_nontrivial_flagOrbit :
       StaircaseOrbit (Matrix.fullHessenberg 2) (0 : Fin 2 → ℝ)) := by
   have hsub : Subsingleton (StaircaseOrbit (Matrix.fullHessenberg 2) (0 : Fin 2 → ℝ)) :=
     ⟨fun a b ↦ Quotient.inductionOn₂ a b fun A B ↦ by
-      obtain ⟨_, hU⟩ := A.2.1; obtain ⟨_, hV⟩ := B.2.1
-      exact Quotient.sound ⟨1, by simp [show A.1 = 0 by rw [hU]; simp,
-        show B.1 = 0 by rw [hV]; simp]⟩⟩
+      obtain ⟨_, hU⟩ := A.property.1; obtain ⟨_, hV⟩ := B.property.1
+      exact Quotient.sound ⟨1, by simp [show A.val = 0 by rw [hU]; simp,
+        show B.val = 0 by rw [hV]; simp]⟩⟩
   have hnt : Nontrivial (HessenbergFlagOrbit (Matrix.fullHessenberg 2) (0 : Fin 2 → ℝ)) := by
     let U₁ : unitaryHessenbergLift (Matrix.fullHessenberg 2) 0 :=
       ⟨1, Matrix.isHessenbergMatrix_fullHessenberg _⟩
@@ -845,12 +846,12 @@ theorem subsingleton_staircaseOrbit_zero_and_nontrivial_flagOrbit :
     refine ⟨Quotient.mk _ (hessenbergFlagProj _ _ U₁),
       Quotient.mk _ (hessenbergFlagProj _ _ U₂), fun heq ↦ ?_⟩
     obtain ⟨t, ht⟩ := Quotient.exact heq
-    have hq : ((TauCeti.unitaryTorusHom (Fin 2) t * U₁.1 : Matrix.unitaryGroup (Fin 2) ℂ) :
-        Matrix.unitaryGroup (Fin 2) ℂ ⧸ TauCeti.unitaryTorus (Fin 2)) = U₂.1 := ht
+    have hq : ((TauCeti.unitaryTorusHom (Fin 2) t * U₁.val : Matrix.unitaryGroup (Fin 2) ℂ) :
+        Matrix.unitaryGroup (Fin 2) ℂ ⧸ TauCeti.unitaryTorus (Fin 2)) = U₂.val := ht
     obtain ⟨s, hs⟩ :=
       TauCeti.mem_unitaryTorus_iff_exists_unitaryTorusHom.mp (QuotientGroup.eq.mp hq)
     have h00 := congr_fun₂ (congrArg Subtype.val (by rw [hs, mul_inv_cancel_left] :
-      TauCeti.unitaryTorusHom (Fin 2) t * U₁.1 * TauCeti.unitaryTorusHom (Fin 2) s = U₂.1)) 0 0
+      TauCeti.unitaryTorusHom (Fin 2) t * U₁.val * TauCeti.unitaryTorusHom (Fin 2) s = U₂.val)) 0 0
     have hrhs : (σ.permMatrix ℂ : Matrix (Fin 2) (Fin 2) ℂ) 0 0 = 0 := by
       have hm := congrFun (Matrix.permMatrix_mulVec (v := (Pi.single (0 : Fin 2) (1 : ℂ) :
         Fin 2 → ℂ)) (σ := σ)) 0

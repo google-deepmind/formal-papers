@@ -37,6 +37,12 @@ solenoidal enstrophy–vorticity identities (`periodicSobolevEnergy_one_two_eq`,
 * `PeriodicBox.setIntegral_inner_convective_add_periodicBox_eq_zero`,
   `PeriodicBox.setIntegral_inner_convective_periodicBox_eq_zero`
 * `PeriodicBox.setIntegral_inner_gradient_periodicBox_eq_zero`
+
+## References
+
+* John D. Gibbon, Kolluru Venkata Kiran, Nadia Bihari Padhan, Rahul Pandit, *An analytical and
+  computational study of the incompressible Toner-Tu Equations*, arXiv:2206.00414 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

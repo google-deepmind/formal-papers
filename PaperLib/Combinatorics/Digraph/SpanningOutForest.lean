@@ -83,6 +83,11 @@ and finite vertex types `V`, building on `PaperLib.Combinatorics.Digraph.OutFore
   `Digraph.IsAcyclic.isQuasiStronglyConnected_iff_card_sources_eq_one`,
   `Digraph.IsAcyclic.isQuasiStronglyConnected_iff_forall_isMaximalSpanningOutForest_isRootedTree`,
   `Digraph.card_maximalSpanningOutForestFinset_cycleFinThree_ne`
+
+## References
+
+* Ramón Flores, Elisenda Molina, Juan Tejada, *Measuring leadership and productivity in an
+  organisational structure*, arXiv:2508.00181 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -354,23 +359,23 @@ noncomputable def IsOutForest.wccEquivSourceFinset [Fintype V] {F : Digraph V}
     (h : F.IsOutForest) : F.WCC ≃ F.sourceFinset where
   toFun W := ⟨(h.existsUnique_root_in_wcc W).choose,
     mem_sourceFinset.mpr (h.existsUnique_root_in_wcc W).choose_spec.1.2⟩
-  invFun r := F.toWCC r.1
+  invFun r := F.toWCC r.val
   left_inv W := WCC.mem_carrier.mp (h.existsUnique_root_in_wcc W).choose_spec.1.1
   right_inv r := by
     ext
-    have hr := (h.existsUnique_root_in_wcc (F.toWCC r.1)).choose_spec.1
-    exact (h.toWCC_eq_iff_of_mem_rootSet hr.2 (mem_sourceFinset.mp r.2)).mp
+    have hr := (h.existsUnique_root_in_wcc (F.toWCC r.val)).choose_spec.1
+    exact (h.toWCC_eq_iff_of_mem_rootSet hr.2 (mem_sourceFinset.mp r.property)).mp
       (WCC.mem_carrier.mp hr.1)
 
 @[simp] theorem IsOutForest.wccEquivSourceFinset_symm_apply [Fintype V] {F : Digraph V}
     (h : F.IsOutForest) (r : F.sourceFinset) :
-    h.wccEquivSourceFinset.symm r = F.toWCC r.1 := rfl
+    h.wccEquivSourceFinset.symm r = F.toWCC r.val := rfl
 
 theorem IsOutForest.wcc_finset_symm_wccEquivSourceFinset [Fintype V] {F : Digraph V}
     (h : F.IsOutForest) (r : F.sourceFinset) :
-    (h.wccEquivSourceFinset.symm r).finset = F.closedSuccessorsFinset r.1 :=
+    (h.wccEquivSourceFinset.symm r).finset = F.closedSuccessorsFinset r.val :=
   h.wcc_finset_eq_closedSuccessorsFinset
-    (WCC.mem_finset.mpr rfl) (mem_sourceFinset.mp r.2)
+    (WCC.mem_finset.mpr rfl) (mem_sourceFinset.mp r.property)
 
 /-- Distinct sources in a finite out-forest have disjoint closed successor finsets. -/
 theorem IsOutForest.pairwiseDisjoint_closedSuccessorsFinset_sourceFinset [Fintype V]
@@ -422,7 +427,7 @@ theorem IsOutForest.sum_wcc_finset_eq_sum_sourceFinset [Fintype V] {β : Type*} 
     congr 1
     exact hF.wcc_finset_eq_closedSuccessorsFinset
       (WCC.mem_finset.mpr (hF.wccEquivSourceFinset.left_inv W))
-      (mem_sourceFinset.mp (hF.wccEquivSourceFinset W).2)
+      (mem_sourceFinset.mp (hF.wccEquivSourceFinset W).property)
 
 /-- Every weak component of a finite out-forest induces a rooted tree (arborescence). -/
 theorem IsOutForest.isRootedTree_induce_wcc [Finite V] {F : Digraph V} (h : F.IsOutForest)
@@ -524,7 +529,7 @@ theorem IsOutForest.toWCC_induce_strictSuccessors_iff {F : Digraph V} (h : F.IsO
     {x y : {w : V // TransGen F.Adj i w}} :
     (F.induce {w : V | TransGen F.Adj i w}).toWCC x =
         (F.induce {w : V | TransGen F.Adj i w}).toWCC y ↔
-      ∃ c : V, F.Adj i c ∧ ReflTransGen F.Adj c x.1 ∧ ReflTransGen F.Adj c y.1 := by
+      ∃ c : V, F.Adj i c ∧ ReflTransGen F.Adj c x.val ∧ ReflTransGen F.Adj c y.val := by
   let S : Set V := {w : V | TransGen F.Adj i w}
   constructor
   · intro hwcc
@@ -532,11 +537,11 @@ theorem IsOutForest.toWCC_induce_strictSuccessors_iff {F : Digraph V} (h : F.IsO
     clear hwcc
     induction p with
     | @nil u =>
-      obtain ⟨c, hc, -⟩ := h.existsUnique_adj_reflTransGen u.2
+      obtain ⟨c, hc, -⟩ := h.existsUnique_adj_reflTransGen u.property
       exact ⟨c, hc.1, hc.2, hc.2⟩
     | @cons u v _ huv _ ih =>
       obtain ⟨c_v, hcv, hcv_reach, hcy⟩ := ih
-      obtain ⟨c_u, hcu, -⟩ := h.existsUnique_adj_reflTransGen u.2
+      obtain ⟨c_u, hcu, -⟩ := h.existsUnique_adj_reflTransGen u.property
       rcases huv.2 with hdir | hrev
       · have hce : c_u = c_v :=
           eq_child_of_adj_strictSuccessors h hcu.2 hcv_reach hcu.1 hcv (induce_adj.mp hdir)
@@ -553,8 +558,8 @@ theorem IsOutForest.toWCC_induce_strictSuccessors_iff {F : Digraph V} (h : F.IsO
       | @tail a b hca hab ih =>
         exact (ih (TransGen.head' hic hca)).tail (induce_adj.mpr hab)
     have hcS : c ∈ S := .single hic
-    exact (toWCC_eq_of_reflTransGen (hlift hcx hcS x.2)).symm.trans
-      (toWCC_eq_of_reflTransGen (hlift hcy hcS y.2))
+    exact (toWCC_eq_of_reflTransGen (hlift hcx hcS x.property)).symm.trans
+      (toWCC_eq_of_reflTransGen (hlift hcy hcS y.property))
 
 /-- In a finite out-forest `F`, the immediate children `F.outNeighborsFinset i` correspond
 bijectively to the weak components of the strict-descendant subdigraph
@@ -564,45 +569,48 @@ noncomputable def IsOutForest.outNeighborEquivStrictSuccessorsWCC [Fintype V] {F
     F.outNeighborsFinset i ≃ (F.induce (F.strictSuccessorsFinset i : Set V)).WCC where
   toFun c :=
     (F.induce (F.strictSuccessorsFinset i : Set V)).toWCC
-      ⟨c.1, Finset.mem_coe.mpr
-        (mem_strictSuccessorsFinset.mpr (.single (mem_outNeighborsFinset.mp c.2)))⟩
+      ⟨c.val, Finset.mem_coe.mpr
+        (mem_strictSuccessorsFinset.mpr (.single (mem_outNeighborsFinset.mp c.property)))⟩
   invFun W :=
     ⟨(h.existsUnique_adj_reflTransGen
-      (mem_strictSuccessorsFinset.mp (Finset.mem_coe.mp W.carrier_nonempty.choose.2))).choose,
+      (mem_strictSuccessorsFinset.mp
+          (Finset.mem_coe.mp W.carrier_nonempty.choose.property))).choose,
       mem_outNeighborsFinset.mpr
         (h.existsUnique_adj_reflTransGen
           (mem_strictSuccessorsFinset.mp
-            (Finset.mem_coe.mp W.carrier_nonempty.choose.2))).choose_spec.1.1⟩
+            (Finset.mem_coe.mp W.carrier_nonempty.choose.property))).choose_spec.1.1⟩
   left_inv c := by
     ext
     let S : Set V := (F.strictSuccessorsFinset i : Set V)
     have hS_eq : S = {w : V | TransGen F.Adj i w} := by ext w; simp [S]
-    let hc_tr : TransGen F.Adj i c.1 := .single (mem_outNeighborsFinset.mp c.2)
-    let hcS : c.1 ∈ S := Finset.mem_coe.mpr (mem_strictSuccessorsFinset.mpr hc_tr)
-    let W := (F.induce S).toWCC ⟨c.1, hcS⟩
+    let hc_tr : TransGen F.Adj i c.val := .single (mem_outNeighborsFinset.mp c.property)
+    let hcS : c.val ∈ S := Finset.mem_coe.mpr (mem_strictSuccessorsFinset.mpr hc_tr)
+    let W := (F.induce S).toWCC ⟨c.val, hcS⟩
     let w := W.carrier_nonempty.choose
-    have hw_tr : TransGen F.Adj i w.1 := mem_strictSuccessorsFinset.mp (Finset.mem_coe.mp w.2)
+    have hw_tr : TransGen F.Adj i w.val :=
+        mem_strictSuccessorsFinset.mp (Finset.mem_coe.mp w.property)
     have hw_spec := (h.existsUnique_adj_reflTransGen hw_tr).choose_spec.1
-    have hEq : (F.induce S).toWCC ⟨c.1, hcS⟩ = (F.induce S).toWCC w :=
+    have hEq : (F.induce S).toWCC ⟨c.val, hcS⟩ = (F.induce S).toWCC w :=
       (WCC.mem_carrier.mp W.carrier_nonempty.choose_spec).symm
-    have hEq' := (toWCC_induce_congr hS_eq hcS w.2 hc_tr hw_tr).mp hEq
+    have hEq' := (toWCC_induce_congr hS_eq hcS w.property hc_tr hw_tr).mp hEq
     obtain ⟨c', hc', hc'1, hc'w⟩ := h.toWCC_induce_strictSuccessors_iff.mp hEq'
-    have hc'c : c' = c.1 := (h.existsUnique_adj_reflTransGen hc_tr).unique
-      ⟨hc', hc'1⟩ ⟨mem_outNeighborsFinset.mp c.2, .refl⟩
+    have hc'c : c' = c.val := (h.existsUnique_adj_reflTransGen hc_tr).unique
+      ⟨hc', hc'1⟩ ⟨mem_outNeighborsFinset.mp c.property, .refl⟩
     exact ((h.existsUnique_adj_reflTransGen hw_tr).unique hw_spec ⟨hc', hc'w⟩).trans hc'c
   right_inv W := by
     let S : Set V := (F.strictSuccessorsFinset i : Set V)
     have hS_eq : S = {w : V | TransGen F.Adj i w} := by ext w; simp [S]
     let w := W.carrier_nonempty.choose
     have hW : (F.induce S).toWCC w = W := WCC.mem_carrier.mp W.carrier_nonempty.choose_spec
-    have hw_tr : TransGen F.Adj i w.1 := mem_strictSuccessorsFinset.mp (Finset.mem_coe.mp w.2)
+    have hw_tr : TransGen F.Adj i w.val :=
+        mem_strictSuccessorsFinset.mp (Finset.mem_coe.mp w.property)
     let c := (h.existsUnique_adj_reflTransGen hw_tr).choose
     have hc_spec := (h.existsUnique_adj_reflTransGen hw_tr).choose_spec.1
     have hcS : c ∈ S := Finset.mem_coe.mpr (mem_strictSuccessorsFinset.mpr (.single hc_spec.1))
     have hstep' : (F.induce {w : V | TransGen F.Adj i w}).toWCC ⟨c, .single hc_spec.1⟩ =
-        (F.induce {w : V | TransGen F.Adj i w}).toWCC ⟨w.1, hw_tr⟩ :=
+        (F.induce {w : V | TransGen F.Adj i w}).toWCC ⟨w.val, hw_tr⟩ :=
       h.toWCC_induce_strictSuccessors_iff.mpr ⟨c, hc_spec.1, .refl, hc_spec.2⟩
-    have hstep := (toWCC_induce_congr hS_eq hcS w.2 (.single hc_spec.1) hw_tr).mpr hstep'
+    have hstep := (toWCC_induce_congr hS_eq hcS w.property (.single hc_spec.1) hw_tr).mpr hstep'
     exact hstep.trans hW
 
 /-- The vertex finset of the weak component corresponding to child `c` in
@@ -612,11 +620,11 @@ theorem IsOutForest.map_wcc_finset_outNeighborEquivStrictSuccessorsWCC [Fintype 
     {F : Digraph V} (h : F.IsOutForest) (i : V) (c : F.outNeighborsFinset i) :
     (h.outNeighborEquivStrictSuccessorsWCC i c).finset.map
         ⟨Subtype.val, Subtype.val_injective⟩ =
-      F.closedSuccessorsFinset c.1 := by
+      F.closedSuccessorsFinset c.val := by
   let S : Set V := (F.strictSuccessorsFinset i : Set V)
   have hS_eq : S = {w : V | TransGen F.Adj i w} := by ext w; simp [S]
-  have hc_tr : TransGen F.Adj i c.1 := .single (mem_outNeighborsFinset.mp c.2)
-  have hcS : c.1 ∈ S := Finset.mem_coe.mpr (mem_strictSuccessorsFinset.mpr hc_tr)
+  have hc_tr : TransGen F.Adj i c.val := .single (mem_outNeighborsFinset.mp c.property)
+  have hcS : c.val ∈ S := Finset.mem_coe.mpr (mem_strictSuccessorsFinset.mpr hc_tr)
   ext x
   simp only [Finset.mem_map, Function.Embedding.coeFn_mk, WCC.mem_finset, Subtype.exists,
     mem_closedSuccessorsFinset]
@@ -625,16 +633,16 @@ theorem IsOutForest.map_wcc_finset_outNeighborEquivStrictSuccessorsWCC [Fintype 
     have hw_tr : TransGen F.Adj i w := mem_strictSuccessorsFinset.mp (Finset.mem_coe.mp hwS)
     have hEq' := (toWCC_induce_congr hS_eq hcS hwS hc_tr hw_tr).mp hwW.symm
     obtain ⟨c', hc', hc'c, hc'w⟩ := h.toWCC_induce_strictSuccessors_iff.mp hEq'
-    have heq : c' = c.1 := (h.existsUnique_adj_reflTransGen hc_tr).unique
-      ⟨hc', hc'c⟩ ⟨mem_outNeighborsFinset.mp c.2, .refl⟩
+    have heq : c' = c.val := (h.existsUnique_adj_reflTransGen hc_tr).unique
+      ⟨hc', hc'c⟩ ⟨mem_outNeighborsFinset.mp c.property, .refl⟩
     exact heq ▸ hc'w
   · intro hcx
-    have hx_tr : TransGen F.Adj i x := TransGen.head' (mem_outNeighborsFinset.mp c.2) hcx
+    have hx_tr : TransGen F.Adj i x := TransGen.head' (mem_outNeighborsFinset.mp c.property) hcx
     have hxS : x ∈ S := Finset.mem_coe.mpr (mem_strictSuccessorsFinset.mpr hx_tr)
     refine ⟨x, hxS, ?_, rfl⟩
     have hEq' := (h.toWCC_induce_strictSuccessors_iff
-      (x := ⟨c.1, hc_tr⟩) (y := ⟨x, hx_tr⟩)).mpr
-      ⟨c.1, mem_outNeighborsFinset.mp c.2, .refl, hcx⟩
+      (x := ⟨c.val, hc_tr⟩) (y := ⟨x, hx_tr⟩)).mpr
+      ⟨c.val, mem_outNeighborsFinset.mp c.property, .refl, hcx⟩
     exact ((toWCC_induce_congr hS_eq hcS hxS hc_tr hx_tr).mpr hEq').symm
 
 /-- **Out-forest subtree telescoping identity**: for any vertex `r` in a finite out-forest `F` and
@@ -746,17 +754,17 @@ abbrev ParentChoice (D : Digraph V) := ∀ v : V, ¬ D.IsSource v → D.inNeighb
 /-- The spanning out-forest of `D` induced by selecting a parent `f v hv` for every non-source
 vertex `v`. -/
 def ofParentChoice {D : Digraph V} (f : D.ParentChoice) : Digraph V where
-  Adj u v := ∃ h : ¬ D.IsSource v, (f v h).1 = u
+  Adj u v := ∃ h : ¬ D.IsSource v, (f v h).val = u
 
 lemma ofParentChoice_def {D : Digraph V} (f : D.ParentChoice) :
-    D.ofParentChoice f = ⟨fun u v ↦ ∃ h : ¬ D.IsSource v, (f v h).1 = u⟩ := rfl
+    D.ofParentChoice f = ⟨fun u v ↦ ∃ h : ¬ D.IsSource v, (f v h).val = u⟩ := rfl
 
 @[simp, grind =] theorem ofParentChoice_adj {D : Digraph V} (f : D.ParentChoice) (u v : V) :
-    (D.ofParentChoice f).Adj u v ↔ ∃ h : ¬ D.IsSource v, (f v h).1 = u := .rfl
+    (D.ofParentChoice f).Adj u v ↔ ∃ h : ¬ D.IsSource v, (f v h).val = u := .rfl
 
 theorem ofParentChoice_le {D : Digraph V} (f : D.ParentChoice) : D.ofParentChoice f ≤ D := by
   intro u v ⟨h, heq⟩
-  exact heq ▸ (f v h).2
+  exact heq ▸ (f v h).property
 
 /-- Characterization of maximal spanning out-forests of an acyclic digraph `D` as spanning
 out-forests retaining at least one incoming arc at every non-source vertex of `D`. -/
@@ -800,7 +808,7 @@ theorem IsAcyclic.isMaximalSpanningOutForest_ofParentChoice {D : Digraph V} (hD 
   have hle : D.ofParentChoice f ≤ D := D.ofParentChoice_le f
   refine ⟨hle, ⟨hD.anti hle, fun u₁ u₂ v ⟨h₁, he₁⟩ ⟨h₂, he₂⟩ ↦ he₁.symm.trans he₂⟩,
     fun v hv hs ↦ ?_⟩
-  exact hs (f v hv).1 ⟨hv, rfl⟩
+  exact hs (f v hv).val ⟨hv, rfl⟩
 
 /-- Every acyclic digraph on an arbitrary vertex type admits at least one maximal spanning
 out-forest. -/
@@ -818,10 +826,10 @@ spanning out-forests are in canonical bijection with parent choices `D.ParentCho
 noncomputable def IsAcyclic.maximalOutForestEquivParentChoice {D : Digraph V} (hD : D.IsAcyclic) :
     {F : Digraph V // D.IsMaximalSpanningOutForest F} ≃ D.ParentChoice where
   toFun F v hv :=
-    let hns : ¬ F.1.IsSource v := (hD.isMaximalSpanningOutForest_iff.mp F.2).2.2 v hv
-    let hex : ∃ u : V, F.1.Adj u v := by
+    let hns : ¬ F.val.IsSource v := (hD.isMaximalSpanningOutForest_iff.mp F.property).2.2 v hv
+    let hex : ∃ u : V, F.val.Adj u v := by
       by_contra hnone; push Not at hnone; exact hns hnone
-    ⟨hex.choose, F.2.le hex.choose_spec⟩
+    ⟨hex.choose, F.property.le hex.choose_spec⟩
   invFun f := ⟨D.ofParentChoice f, hD.isMaximalSpanningOutForest_ofParentChoice f⟩
   left_inv F := by
     apply Subtype.ext
@@ -829,16 +837,16 @@ noncomputable def IsAcyclic.maximalOutForestEquivParentChoice {D : Digraph V} (h
     rw [ofParentChoice_adj]
     constructor
     · rintro ⟨hv, heq⟩
-      have hns : ¬ F.1.IsSource v := (hD.isMaximalSpanningOutForest_iff.mp F.2).2.2 v hv
-      have hex : ∃ w : V, F.1.Adj w v := by
+      have hns : ¬ F.val.IsSource v := (hD.isMaximalSpanningOutForest_iff.mp F.property).2.2 v hv
+      have hex : ∃ w : V, F.val.Adj w v := by
         by_contra hnone; push Not at hnone; exact hns hnone
       exact heq ▸ hex.choose_spec
     · intro huv
-      have hv : ¬ D.IsSource v := fun hs ↦ hs u (F.2.le huv)
-      have hns : ¬ F.1.IsSource v := (hD.isMaximalSpanningOutForest_iff.mp F.2).2.2 v hv
-      have hex : ∃ w : V, F.1.Adj w v := by
+      have hv : ¬ D.IsSource v := fun hs ↦ hs u (F.property.le huv)
+      have hns : ¬ F.val.IsSource v := (hD.isMaximalSpanningOutForest_iff.mp F.property).2.2 v hv
+      have hex : ∃ w : V, F.val.Adj w v := by
         by_contra hnone; push Not at hnone; exact hns hnone
-      exact ⟨hv, F.2.isOutForest.eq_of_adj_right hex.choose_spec huv⟩
+      exact ⟨hv, F.property.isOutForest.eq_of_adj_right hex.choose_spec huv⟩
   right_inv f := by
     funext v hv
     apply Subtype.ext
@@ -855,13 +863,13 @@ descendants of `k` in `D`, then the sub-arborescences rooted at `k` in `D.ofPare
 `D.ofParentChoice f₂` have the same vertices and arcs. -/
 theorem ofParentChoice_reflTransGen_eq_of_eq_on_transGen {D : Digraph V} {f₁ f₂ : D.ParentChoice}
     {k : V} (heq : ∀ w : V, TransGen D.Adj k w → (hw : ¬ D.IsSource w) →
-      (f₁ w hw).1 = (f₂ w hw).1) :
+      (f₁ w hw).val = (f₂ w hw).val) :
     (∀ x : V, ReflTransGen (D.ofParentChoice f₁).Adj k x ↔
         ReflTransGen (D.ofParentChoice f₂).Adj k x) ∧
       ∀ x y : V, ReflTransGen (D.ofParentChoice f₁).Adj k x →
         ((D.ofParentChoice f₁).Adj x y ↔ (D.ofParentChoice f₂).Adj x y) := by
   have hdir : ∀ {g₁ g₂ : D.ParentChoice},
-      (∀ w : V, TransGen D.Adj k w → (hw : ¬ D.IsSource w) → (g₁ w hw).1 = (g₂ w hw).1) →
+      (∀ w : V, TransGen D.Adj k w → (hw : ¬ D.IsSource w) → (g₁ w hw).val = (g₂ w hw).val) →
       ∀ x : V, ReflTransGen (D.ofParentChoice g₁).Adj k x →
         ReflTransGen (D.ofParentChoice g₂).Adj k x := by
     intro g₁ g₂ hg x hx
@@ -874,7 +882,7 @@ theorem ofParentChoice_reflTransGen_eq_of_eq_on_transGen {D : Digraph V} {f₁ f
       obtain ⟨hb, hga⟩ := (ofParentChoice_adj g₁ a b).mp hab
       exact ih.tail ((ofParentChoice_adj g₂ a b).mpr ⟨hb, (hg b hkbD hb).symm.trans hga⟩)
   have heq' : ∀ w : V, TransGen D.Adj k w → (hw : ¬ D.IsSource w) →
-      (f₂ w hw).1 = (f₁ w hw).1 :=
+      (f₂ w hw).val = (f₁ w hw).val :=
     fun w hwD hw ↦ (heq w hwD hw).symm
   refine ⟨fun x ↦ ⟨hdir heq x, hdir heq' x⟩, fun x y hkx ↦ ?_⟩
   have hkxD : ReflTransGen D.Adj k x := ReflTransGen.mono (D.ofParentChoice_le f₁) _ _ hkx
@@ -1027,28 +1035,30 @@ theorem IsAcyclic.nonempty_maximalSpanningOutForestFinset [Finite V] {D : Digrap
 /-- Canonical equivalence between abstract parent choices `D.ParentChoice` and dependent choices
 over `D.nonSourceFinset` into `D.inNeighborsFinset`. -/
 def parentChoiceEquivPi [Fintype V] (D : Digraph V) :
-    D.ParentChoice ≃ ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.1 where
-  toFun f v := ⟨(f v.1 (mem_nonSourceFinset.mp v.2)).1, mem_inNeighborsFinset.mpr (f v.1 _).2⟩
-  invFun g v hv := ⟨(g ⟨v, mem_nonSourceFinset.mpr hv⟩).1, mem_inNeighborsFinset.mp (g _).2⟩
+    D.ParentChoice ≃ ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.val where
+  toFun f v := ⟨(f v.val (mem_nonSourceFinset.mp v.property)).val, mem_inNeighborsFinset.mpr
+      (f v.val _).property⟩
+  invFun g v hv :=
+      ⟨(g ⟨v, mem_nonSourceFinset.mpr hv⟩).val, mem_inNeighborsFinset.mp (g _).property⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp] theorem parentChoiceEquivPi_symm_apply [Fintype V] (D : Digraph V)
-    (g : ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.1) {v : V} (hv : ¬ D.IsSource v) :
-    (D.parentChoiceEquivPi.symm g v hv).1 = (g ⟨v, mem_nonSourceFinset.mpr hv⟩).1 :=
+    (g : ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.val) {v : V} (hv : ¬ D.IsSource v) :
+    (D.parentChoiceEquivPi.symm g v hv).val = (g ⟨v, mem_nonSourceFinset.mpr hv⟩).val :=
   rfl
 
 /-- Canonical bijection from `D.maximalSpanningOutForestFinset` to dependent parent choices over
 `D.nonSourceFinset`. -/
 noncomputable def IsAcyclic.maximalOutForestFinsetEquivPi [Fintype V] {D : Digraph V}
     (hD : D.IsAcyclic) :
-    D.maximalSpanningOutForestFinset ≃ ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.1 :=
+    D.maximalSpanningOutForestFinset ≃ ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.val :=
   (Equiv.subtypeEquivRight fun _ ↦ mem_maximalSpanningOutForestFinset).trans
     (hD.maximalOutForestEquivParentChoice.trans D.parentChoiceEquivPi)
 
 @[simp] theorem IsAcyclic.maximalOutForestFinsetEquivPi_symm_val [Fintype V] {D : Digraph V}
-    (hD : D.IsAcyclic) (g : ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.1) :
-    (hD.maximalOutForestFinsetEquivPi.symm g).1 =
+    (hD : D.IsAcyclic) (g : ∀ v : D.nonSourceFinset, D.inNeighborsFinset v.val) :
+    (hD.maximalOutForestFinsetEquivPi.symm g).val =
       D.ofParentChoice (D.parentChoiceEquivPi.symm g) :=
   rfl
 
@@ -1057,10 +1067,10 @@ on `D.nonSourceFinset`. -/
 theorem IsAcyclic.sum_maximalSpanningOutForestFinset [Fintype V] [DecidableEq V] {β : Type*}
     [AddCommMonoid β] {D : Digraph V} (hD : D.IsAcyclic) (f : Digraph V → β) :
     ∑ F ∈ D.maximalSpanningOutForestFinset, f F =
-      ∑ g : (∀ v : D.nonSourceFinset, D.inNeighborsFinset v.1),
+      ∑ g : (∀ v : D.nonSourceFinset, D.inNeighborsFinset v.val),
         f (D.ofParentChoice (D.parentChoiceEquivPi.symm g)) := by
   rw [← Finset.sum_coe_sort D.maximalSpanningOutForestFinset f]
-  exact Fintype.sum_equiv hD.maximalOutForestFinsetEquivPi (fun F ↦ f F.1)
+  exact Fintype.sum_equiv hD.maximalOutForestFinsetEquivPi (fun F ↦ f F.val)
     (fun g ↦ f (D.ofParentChoice (D.parentChoiceEquivPi.symm g))) fun F ↦ by
       congr 1
       exact congrArg Subtype.val (hD.maximalOutForestFinsetEquivPi.left_inv F).symm
@@ -1073,7 +1083,7 @@ theorem IsAcyclic.card_maximalSpanningOutForestFinset [Fintype V] {D : Digraph V
     D.maximalSpanningOutForestFinset.card = ∏ v ∈ D.nonSourceFinset, D.inDegree v := by
   classical
   have hcard : D.maximalSpanningOutForestFinset.card =
-      Fintype.card (∀ v : D.nonSourceFinset, D.inNeighborsFinset v.1) := by
+      Fintype.card (∀ v : D.nonSourceFinset, D.inNeighborsFinset v.val) := by
     rw [← Fintype.card_coe]
     exact Fintype.card_congr hD.maximalOutForestFinsetEquivPi
   rw [hcard, Fintype.card_pi]

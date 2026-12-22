@@ -43,6 +43,11 @@ submartingales and martingales in separable reflexive real Banach spaces:
 * `MeasureTheory.martingaleSelectionsL2`
 * `MeasureTheory.IsSetValuedMartingale.`
   `lpSelections_two_eq_decomposableClosure_martingaleSelectionsL2`
+
+## References
+
+* Luc Tri Tuyen, Vu Thai Luan, *A representation theorem for set-valued submartingales*,
+  arXiv:2312.04006 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -133,51 +138,52 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
   have hξ₁_mem : ξ₁ ∈ lpSelections (ℱ r) P 1 (F r) := by
     refine ⟨hξ.1.congr hξ_lp1.coeFn_toLp.symm, ?_⟩
     filter_upwards [hξ_lp1.coeFn_toLp, hξ.2] with ω h1 h2; rwa [h1]
-  let S₁ : T → Set (Lp E 1 P) := fun t ↦ lpSelections (ℱ t.1) P 1 (F t.1)
-  have hS₁_ne : ∀ t : T, (S₁ t).Nonempty := fun t ↦ hF.2.2.1 t.1
+  let S₁ : T → Set (Lp E 1 P) := fun t ↦ lpSelections (ℱ t.val) P 1 (F t.val)
+  have hS₁_ne : ∀ t : T, (S₁ t).Nonempty := fun t ↦ hF.2.2.1 t.val
   choose z_base hz_base using hS₁_ne
   let eW : Lp E 1 P ≃ₗ[ℝ] WeakSpace ℝ (Lp E 1 P) := toWeakSpace ℝ (Lp E 1 P)
   let K₁ : T → Set (WeakSpace ℝ (Lp E 1 P)) := fun t ↦ eW '' S₁ t
   have hK₁_comp : ∀ t : T, IsCompact (K₁ t) := fun t ↦ by
-    obtain ⟨_, ρ, _, hρ_lp1, hρ_bd⟩ := hF_ib1 t.1
+    obtain ⟨_, ρ, _, hρ_lp1, hρ_bd⟩ := hF_ib1 t.val
     have hρ_int : Integrable ρ P := memLp_one_iff_integrable.mp hρ_lp1
-    have hF_ae : ∀ᵐ ω ∂P, IsClosed (F t.1 ω) ∧ Convex ℝ (F t.1 ω) ∧ ∀ x ∈ F t.1 ω, ‖x‖ ≤ ρ ω :=
-      Eventually.of_forall fun ω ↦ ⟨(hF.2.1 t.1 ω).2.1, (hF.2.1 t.1 ω).2.2, hρ_bd ω⟩
-    exact Lp.isCompact_toWeakSpace_aestronglyMeasurable_ae_mem hE (ℱ.le t.1) hρ_int hF_ae
+    have hF_ae : ∀ᵐ ω ∂P,
+        IsClosed (F t.val ω) ∧ Convex ℝ (F t.val ω) ∧ ∀ x ∈ F t.val ω, ‖x‖ ≤ ρ ω :=
+      Eventually.of_forall fun ω ↦ ⟨(hF.2.1 t.val ω).2.1, (hF.2.1 t.val ω).2.2, hρ_bd ω⟩
+    exact Lp.isCompact_toWeakSpace_aestronglyMeasurable_ae_mem hE (ℱ.le t.val) hρ_int hF_ae
   let 𝒦 : Set (∀ t : T, WeakSpace ℝ (Lp E 1 P)) := Set.pi Set.univ K₁
   have h𝒦_comp : IsCompact 𝒦 := isCompact_univ_pi hK₁_comp
   let Λ := {I : Finset T // t₀ ∈ I}
   let 𝒞 : Λ → Set (∀ t : T, WeakSpace ℝ (Lp E 1 P)) := fun I ↦
     {w | w t₀ = eW ξ₁} ∩
-      ⋂ s ∈ I.1, ⋂ t ∈ I.1, ⋂ (_ : s.1 ≤ t.1),
-        {w | eW (condExpL1CLM E (ℱ.le s.1) P (eW.symm (w t))) = w s}
+      ⋂ s ∈ I.val, ⋂ t ∈ I.val, ⋂ (_ : s.val ≤ t.val),
+        {w | eW (condExpL1CLM E (ℱ.le s.val) P (eW.symm (w t))) = w s}
   have h𝒞_closed : ∀ I : Λ, IsClosed (𝒞 I) := fun I ↦ by
     refine (isClosed_eq (continuous_apply t₀) continuous_const).inter ?_
     refine isClosed_biInter fun s _ ↦ isClosed_biInter fun t _ ↦ isClosed_iInter fun _ ↦ ?_
     have hcont_lhs : Continuous fun w : ∀ u : T, WeakSpace ℝ (Lp E 1 P) ↦
-        eW (condExpL1CLM E (ℱ.le s.1) P (eW.symm (w t))) :=
-      (condExpL1CLM E (ℱ.le s.1) P).continuous_weakSpace.comp (continuous_apply t)
+        eW (condExpL1CLM E (ℱ.le s.val) P (eW.symm (w t))) :=
+      (WeakSpace.map (condExpL1CLM E (ℱ.le s.val) P)).continuous.comp (continuous_apply t)
     exact isClosed_eq hcont_lhs (continuous_apply s)
-  have hstep : ∀ {s t : T}, s.1 ≤ t.1 → ∀ y ∈ S₁ s, ∃ z ∈ S₁ t,
-      condExpL1CLM E (ℱ.le s.1) P z = y := by
+  have hstep : ∀ {s t : T}, s.val ≤ t.val → ∀ y ∈ S₁ s, ∃ z ∈ S₁ t,
+      condExpL1CLM E (ℱ.le s.val) P z = y := by
     intro s t hst y hy
-    have hsub_ae : ∀ᵐ ω ∂P, F s.1 ω ⊆ setCondExp (ℱ s.1) P (F t.1) ω :=
-      hF.2.2.2 s.1 t.1 hst
-    have hy_in_CE : y ∈ lpSelections (ℱ s.1) P 1 (setCondExp (ℱ s.1) P (F t.1)) := by
+    have hsub_ae : ∀ᵐ ω ∂P, F s.val ω ⊆ setCondExp (ℱ s.val) P (F t.val) ω :=
+      hF.2.2.2 s.val t.val hst
+    have hy_in_CE : y ∈ lpSelections (ℱ s.val) P 1 (setCondExp (ℱ s.val) P (F t.val)) := by
       refine ⟨hy.1, ?_⟩
       filter_upwards [hy.2, hsub_ae] with ω hyω hsubω
       exact hsubω hyω
-    have hF_conv_t : ∀ᵐ ω ∂P, Convex ℝ (F t.1 ω) :=
-      Eventually.of_forall fun ω ↦ (hF.2.1 t.1 ω).2.2
-    rw [lpSelections_setCondExp_eq_condExp_image hE (ℱ.mono hst) (ℱ.le t.1) (hF_ib1 t.1) hF_conv_t]
-      at hy_in_CE
+    have hF_conv_t : ∀ᵐ ω ∂P, Convex ℝ (F t.val ω) :=
+      Eventually.of_forall fun ω ↦ (hF.2.1 t.val ω).2.2
+    rw [lpSelections_setCondExp_eq_condExp_image hE (ℱ.mono hst) (ℱ.le t.val) (hF_ib1 t.val)
+      hF_conv_t] at hy_in_CE
     obtain ⟨z, hz_mem, hz_ce⟩ := hy_in_CE
-    have hce1 : P[(z : Ω → E) | ℱ s.1] =ᵐ[P] (condExpL1CLM E (ℱ.le s.1) P z : Ω → E) :=
-      condExp_ae_eq_condExpL1CLM_ms (ℱ.le s.1) z
+    have hce1 : P[(z : Ω → E) | ℱ s.val] =ᵐ[P] (condExpL1CLM E (ℱ.le s.val) P z : Ω → E) :=
+      condExp_ae_eq_condExpL1CLM_ms (ℱ.le s.val) z
     exact ⟨z, hz_mem, Lp.ext (hce1.symm.trans hz_ce)⟩
   have h𝒞_nonempty_finset : ∀ u : Finset Λ, (𝒦 ∩ ⋂ I ∈ u, 𝒞 I).Nonempty := by
     intro u
-    let J : Finset T := insert t₀ (u.biUnion fun I ↦ I.1)
+    let J : Finset T := insert t₀ (u.biUnion fun I ↦ I.val)
     have ht₀_J : t₀ ∈ J := mem_insert_self t₀ _
     let k : ℕ := J.card
     have hk_pos : 0 < k := Finset.card_pos.mpr ⟨t₀, ht₀_J⟩
@@ -185,8 +191,8 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
     have hemb_zero : emb ⟨0, hk_pos⟩ = t₀ := by
       rw [Finset.orderEmbOfFin_zero (s := J) rfl hk_pos]
       refine le_antisymm (J.min'_le t₀ ht₀_J) ?_
-      change r ≤ (J.min' ⟨t₀, ht₀_J⟩).1
-      exact (J.min' ⟨t₀, ht₀_J⟩).2
+      change r ≤ (J.min' ⟨t₀, ht₀_J⟩).val
+      exact (J.min' ⟨t₀, ht₀_J⟩).property
     let chain : ∀ m : ℕ, {y : Lp E 1 P // ∀ hm : m < k, y ∈ S₁ (emb ⟨m, hm⟩)} :=
       Nat.rec ⟨ξ₁, fun hm ↦ by
         have h0 : emb ⟨0, hm⟩ = t₀ := hemb_zero
@@ -195,57 +201,59 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
         if hm1 : m + 1 < k then
           let hm : m < k := Nat.lt_of_succ_lt hm1
           let hex : ∃ z ∈ S₁ (emb ⟨m + 1, hm1⟩),
-              condExpL1CLM E (ℱ.le (emb ⟨m, hm⟩).1) P z = prev.1 :=
-            hstep (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ m))) prev.1 (prev.2 hm)
+              condExpL1CLM E (ℱ.le (emb ⟨m, hm⟩).val) P z = prev.val :=
+            hstep (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ m))) prev.val (prev.property hm)
           ⟨Classical.choose hex, fun _ ↦ (Classical.choose_spec hex).1⟩
         else ⟨ξ₁, fun hm1' ↦ absurd hm1' hm1⟩
     have hbuild_step : ∀ (m : ℕ) (hm1 : m + 1 < k),
-        condExpL1CLM E (ℱ.le (emb ⟨m, Nat.lt_of_succ_lt hm1⟩).1) P (chain (m + 1)).1 =
-          (chain m).1 := fun m hm1 ↦ by
+        condExpL1CLM E (ℱ.le (emb ⟨m, Nat.lt_of_succ_lt hm1⟩).val) P (chain (m + 1)).val =
+          (chain m).val := fun m hm1 ↦ by
       have hm : m < k := Nat.lt_of_succ_lt hm1
       let hex : ∃ z ∈ S₁ (emb ⟨m + 1, hm1⟩),
-          condExpL1CLM E (ℱ.le (emb ⟨m, hm⟩).1) P z = (chain m).1 :=
-        hstep (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ m))) (chain m).1 ((chain m).2 hm)
-      have hchain_eq : (chain (m + 1)).1 = Classical.choose hex := by
+          condExpL1CLM E (ℱ.le (emb ⟨m, hm⟩).val) P z = (chain m).val :=
+        hstep (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ m))) (chain m).val
+          ((chain m).property hm)
+      have hchain_eq : (chain (m + 1)).val = Classical.choose hex := by
         change (if hm1' : m + 1 < k then
           let hm' : m < k := Nat.lt_of_succ_lt hm1'
           let hex' : ∃ z ∈ S₁ (emb ⟨m + 1, hm1'⟩),
-              condExpL1CLM E (ℱ.le (emb ⟨m, hm'⟩).1) P z = (chain m).1 :=
-            hstep (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ m))) (chain m).1 ((chain m).2 hm')
+              condExpL1CLM E (ℱ.le (emb ⟨m, hm'⟩).val) P z = (chain m).val :=
+            hstep (emb.monotone (Fin.mk_le_mk.mpr (Nat.le_succ m))) (chain m).val
+              ((chain m).property hm')
           (⟨Classical.choose hex', fun _ ↦ (Classical.choose_spec hex').1⟩ :
             {y : Lp E 1 P // ∀ hm : m + 1 < k, y ∈ S₁ (emb ⟨m + 1, hm⟩)})
-        else ⟨ξ₁, fun hm1'' ↦ absurd hm1'' hm1'⟩).1 = Classical.choose hex
+        else ⟨ξ₁, fun hm1'' ↦ absurd hm1'' hm1'⟩).val = Classical.choose hex
         split_ifs
         rfl
       rw [hchain_eq]
       exact (Classical.choose_spec hex).2
     have hbuild_le : ∀ (i j : Fin k) (hij : i ≤ j),
-        condExpL1CLM E (ℱ.le (emb i).1) P (chain j.1).1 = (chain i.1).1 := by
+        condExpL1CLM E (ℱ.le (emb i).val) P (chain j.val).val = (chain i.val).val := by
       intro ⟨i, hi⟩ ⟨j, hj⟩ hij
       change i ≤ j at hij
       obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
       induction d with
       | zero =>
         simp only [Nat.add_zero]
-        have hce_id : P[((chain i).1 : Ω → E) | ℱ (emb ⟨i, hi⟩).1] =ᵐ[P]
-            ((chain i).1 : Ω → E) :=
-          condExp_of_aestronglyMeasurable' (ℱ.le (emb ⟨i, hi⟩).1) ((chain i).2 hi).1
+        have hce_id : P[((chain i).val : Ω → E) | ℱ (emb ⟨i, hi⟩).val] =ᵐ[P]
+            ((chain i).val : Ω → E) :=
+          condExp_of_aestronglyMeasurable' (ℱ.le (emb ⟨i, hi⟩).val) ((chain i).property hi).1
             (L1.integrable_coeFn _)
-        have hce_ms := condExp_ae_eq_condExpL1CLM_ms (ℱ.le (emb ⟨i, hi⟩).1) (chain i).1
+        have hce_ms := condExp_ae_eq_condExpL1CLM_ms (ℱ.le (emb ⟨i, hi⟩).val) (chain i).val
         exact Lp.ext (hce_ms.symm.trans hce_id)
       | succ d ih =>
         have hid : i + d < k := Nat.lt_of_succ_lt hj
-        have hle1 : (emb ⟨i, hi⟩).1 ≤ (emb ⟨i + d, hid⟩).1 :=
+        have hle1 : (emb ⟨i, hi⟩).val ≤ (emb ⟨i + d, hid⟩).val :=
           emb.monotone (Fin.mk_le_mk.mpr (Nat.le_add_right i d))
         have hstep_d := hbuild_step (i + d) hj
         calc
-          condExpL1CLM E (ℱ.le (emb ⟨i, hi⟩).1) P (chain (i + d + 1)).1
-              = condExpL1CLM E (ℱ.le (emb ⟨i, hi⟩).1) P
-                  (condExpL1CLM E (ℱ.le (emb ⟨i + d, hid⟩).1) P (chain (i + d + 1)).1) :=
-                (condExpL1CLM_tower (ℱ.mono hle1) (ℱ.le (emb ⟨i + d, hid⟩).1) _).symm
-          _ = condExpL1CLM E (ℱ.le (emb ⟨i, hi⟩).1) P (chain (i + d)).1 := by
+          condExpL1CLM E (ℱ.le (emb ⟨i, hi⟩).val) P (chain (i + d + 1)).val
+              = condExpL1CLM E (ℱ.le (emb ⟨i, hi⟩).val) P
+                  (condExpL1CLM E (ℱ.le (emb ⟨i + d, hid⟩).val) P (chain (i + d + 1)).val) :=
+                (condExpL1CLM_tower (ℱ.mono hle1) (ℱ.le (emb ⟨i + d, hid⟩).val) _).symm
+          _ = condExpL1CLM E (ℱ.le (emb ⟨i, hi⟩).val) P (chain (i + d)).val := by
                 rw [hstep_d]
-          _ = (chain i).1 := ih hid (Nat.le_add_right i d)
+          _ = (chain i).val := ih hid (Nat.le_add_right i d)
     have hmem_iff_emb : ∀ t : T, t ∈ J ↔ ∃ idx : Fin k, emb idx = t := by
       intro t
       constructor
@@ -264,9 +272,9 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
         exact J.orderEmbOfFin_mem rfl idx
     classical
     let z_fin : T → Lp E 1 P := fun t ↦
-      if h : ∃ idx : Fin k, emb idx = t then (chain (Classical.choose h).1).1
+      if h : ∃ idx : Fin k, emb idx = t then (chain (Classical.choose h).val).val
       else z_base t
-    have hz_fin_emb : ∀ idx : Fin k, z_fin (emb idx) = (chain idx.1).1 := by
+    have hz_fin_emb : ∀ idx : Fin k, z_fin (emb idx) = (chain idx.val).val := by
       intro idx
       dsimp only [z_fin]
       split_ifs with h
@@ -277,7 +285,7 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
       by_cases h : ∃ idx : Fin k, emb idx = t
       · obtain ⟨idx, rfl⟩ := h
         rw [hz_fin_emb idx]
-        exact (chain idx.1).2 idx.2
+        exact (chain idx.val).property idx.isLt
       · dsimp only [z_fin]
         rw [dite_eq_right h]
         exact hz_base t
@@ -295,7 +303,7 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
         obtain ⟨is, rfl⟩ := (hmem_iff_emb s).mp hsJ
         obtain ⟨it, rfl⟩ := (hmem_iff_emb t).mp htJ
         have hist : is ≤ it := emb.le_iff_le.mp hst
-        change eW (condExpL1CLM E (ℱ.le (emb is).1) P (eW.symm (eW (z_fin (emb it))))) =
+        change eW (condExpL1CLM E (ℱ.le (emb is).val) P (eW.symm (eW (z_fin (emb it))))) =
           eW (z_fin (emb is))
         rw [eW.symm_apply_apply]
         congr 1
@@ -310,17 +318,17 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
     have h0 := (mem_iInter.mp hw_all ⟨{t₀}, Finset.mem_singleton_self t₀⟩).1
     change w_lim t₀ = eW ξ₁ at h0
     rw [h0, eW.symm_apply_apply]
-  have hw_mart_ge : ∀ s t : T, s.1 ≤ t.1 →
-      condExpL1CLM E (ℱ.le s.1) P (eW.symm (w_lim t)) = eW.symm (w_lim s) := by
+  have hw_mart_ge : ∀ s t : T, s.val ≤ t.val →
+      condExpL1CLM E (ℱ.le s.val) P (eW.symm (w_lim t)) = eW.symm (w_lim s) := by
     intro s t hst
     let I : Λ := ⟨{t₀, s, t}, Finset.mem_insert_self t₀ _⟩
-    have hsI : s ∈ I.1 := Finset.mem_insert_of_mem (Finset.mem_insert_self s _)
-    have htI : t ∈ I.1 :=
+    have hsI : s ∈ I.val := Finset.mem_insert_of_mem (Finset.mem_insert_self s _)
+    have htI : t ∈ I.val :=
       Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (Finset.mem_singleton_self t))
     have hrel := mem_iInter.mp (mem_iInter.mp (mem_iInter.mp (mem_iInter.mp
       (mem_iInter.mp hw_all I).2 s) hsI) t) htI
     have hrel' := mem_iInter.mp hrel hst
-    change eW (condExpL1CLM E (ℱ.le s.1) P (eW.symm (w_lim t))) = w_lim s at hrel'
+    change eW (condExpL1CLM E (ℱ.le s.val) P (eW.symm (w_lim t))) = w_lim s at hrel'
     rw [← hrel', eW.symm_apply_apply]
   let W_lp : ι → Lp E 1 P := fun t ↦
     if hrt : r ≤ t then eW.symm (w_lim ⟨t, hrt⟩) else condExpL1CLM E (ℱ.le t) P ξ₁
@@ -360,7 +368,7 @@ theorem IsSetValuedSubmartingale.exists_martingale_selection_from
         exact condExpL1CLM_tower (ℱ.mono hst) (ℱ.le t) ξ₁
   let M : ι → Ω → E := fun t ↦ (hW_aem t).mk (W_lp t)
   have hM_ae : ∀ t : ι, M t =ᵐ[P] (W_lp t : Ω → E) := fun t ↦ (hW_aem t).ae_eq_mk.symm
-  refine ⟨M, ⟨fun t ↦ (hW_aem t).stronglyMeasurable_mk, fun s t hst ↦ ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨M, ⟨fun t ↦ (hW_aem t).stronglyMeasurable_mk, fun {s t} hst ↦ ?_⟩, ?_, ?_, ?_⟩
   · have hce1 : P[M t | ℱ s] =ᵐ[P] P[(W_lp t : Ω → E) | ℱ s] := condExp_congr_ae (hM_ae t)
     have hce2 : P[(W_lp t : Ω → E) | ℱ s] =ᵐ[P] (condExpL1CLM E (ℱ.le s) P (W_lp t) : Ω → E) :=
       condExp_ae_eq_condExpL1CLM_ms (ℱ.le s) (W_lp t)
@@ -500,7 +508,7 @@ theorem IsSetValuedSubmartingale.exists_castaing_martingale_family
     let _ : MeasurableSpace E := mE
     have hgraph : MeasurableSet (SetValuedMap.graph (F t)) :=
       (hF.1 t).2.measurableSet_graph fun ω ↦ ((hF.1 t).1 ω).2
-    exact measurable_id.prodMk ((hM_mart (r, k)).1 t).measurable hgraph
+    exact measurable_id.prodMk ((hM_mart (r, k)).stronglyAdapted t).measurable hgraph
   classical
   let f : ℝ≥0 → ℝ≥0 → ℕ → Ω → E := fun r t k ↦
     if t = r then g r k
@@ -522,8 +530,8 @@ theorem IsSetValuedSubmartingale.exists_castaing_martingale_family
     dsimp only [f]
     split_ifs with htr hrt
     · exact (hg_sm r k).mono (ℱ.mono (le_of_eq htr.symm))
-    · exact ((hM_mart (r, k)).1 t).piecewise (hG_meas r t k) (hg_sm t 0)
-    · exact (hM_mart (r, k)).1 t
+    · exact ((hM_mart (r, k)).stronglyAdapted t).piecewise (hG_meas r t k) (hg_sm t 0)
+    · exact (hM_mart (r, k)).stronglyAdapted t
   have hf_mem_all : ∀ r t k ω, r ≤ t → f r t k ω ∈ F t ω := fun r t k ω hrt ↦ by
     dsimp only [f]
     split_ifs with htr
@@ -545,9 +553,9 @@ theorem IsSetValuedSubmartingale.exists_castaing_martingale_family
   choose g1 hg1_lp hg1_sm hg1_mem hg1_dense hg1_dec using hex_g1
   refine ⟨f, hf_lp, ?_, ?_, hf_mem_all, ?_, ?_, ?_, ?_⟩
   · intro r k
-    refine ⟨fun t ↦ hf_sm r t k, fun s t hst ↦ ?_⟩
+    refine ⟨fun t ↦ hf_sm r t k, fun {s t} hst ↦ ?_⟩
     have h1 : P[f r t k | ℱ s] =ᵐ[P] P[M (r, k) t | ℱ s] := condExp_congr_ae (hf_ae_M r t k)
-    have h2 : P[M (r, k) t | ℱ s] =ᵐ[P] M (r, k) s := (hM_mart (r, k)).2 s t hst
+    have h2 : P[M (r, k) t | ℱ s] =ᵐ[P] M (r, k) s := (hM_mart (r, k)).condExp_ae_eq hst
     exact h1.trans (h2.trans (hf_ae_M r s k).symm)
   · intro r t k hrt
     refine ⟨(hf_sm r t k).aestronglyMeasurable.congr (hf_lp r t k).coeFn_toLp.symm, ?_⟩
@@ -657,7 +665,7 @@ theorem IsSetValuedSubmartingale.exists_castaing_martingale_family
             eLpNorm_le_eLpNorm_mul_rpow_measure_univ (Fact.out : 1 ≤ p)
               (Lp.aestronglyMeasurable (v - hg1_lp_p.toLp (g1 t k)))
         have hfin_p : eLpNorm (↑↑(v - hg1_lp_p.toLp (g1 t k))) p P ≠ ⊤ :=
-          (Lp.memLp (v - hg1_lp_p.toLp (g1 t k))).ne
+          (Lp.memLp (v - hg1_lp_p.toLp (g1 t k))).eLpNorm_lt_top.ne
         have hfin_u : (P Set.univ) ^ ((1 : ℝ) / 1 - (1 : ℝ) / p.toReal) ≠ ⊤ :=
           ENNReal.rpow_ne_top_of_nonneg (by
             have hp1 : (1 : ℝ) ≤ p.toReal := ENNReal.toReal_mono hp_top (Fact.out : 1 ≤ p)
@@ -727,7 +735,7 @@ theorem IsSetValuedMartingale.lpSelections_two_eq_decomposableClosure_martingale
     ext g
     constructor
     · rintro ⟨f, hf_ms, hgf⟩
-      refine ⟨((hf_ms.1.1 t).aestronglyMeasurable).congr hgf.symm, ?_⟩
+      refine ⟨((hf_ms.1.stronglyAdapted t).aestronglyMeasurable).congr hgf.symm, ?_⟩
       filter_upwards [hgf, hf_ms.2.2 t] with ω h1 h2
       rwa [h1]
     · intro hg

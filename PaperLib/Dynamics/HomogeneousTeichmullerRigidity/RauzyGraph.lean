@@ -746,15 +746,15 @@ theorem exists_rvPath_rightEnd {π : PermPair 𝒜} (hπ : IsIrreduciblePermPair
   have hMN : M = N := by
     have hcard_t : Fintype.card {z : 𝒜 // (π.top z : ℕ) < M + 1} = M + 1 := by
       have e : {z : 𝒜 // (π.top z : ℕ) < M + 1} ≃ Fin (M + 1) :=
-        { toFun := fun z ↦ ⟨(π.top z.1 : ℕ), z.2⟩
-          invFun := fun i ↦ ⟨π.top.symm ⟨i.1, by omega⟩, by simp; omega⟩
+        { toFun := fun z ↦ ⟨(π.top z.val : ℕ), z.property⟩
+          invFun := fun i ↦ ⟨π.top.symm ⟨i.val, by omega⟩, by simp; omega⟩
           left_inv := fun z ↦ by ext; simp
           right_inv := fun i ↦ by ext; simp }
       rw [Fintype.card_congr e, Fintype.card_fin]
     have hcard_b : Fintype.card {z : 𝒜 // (π.bot z : ℕ) < N + 1} = N + 1 := by
       have e : {z : 𝒜 // (π.bot z : ℕ) < N + 1} ≃ Fin (N + 1) :=
-        { toFun := fun z ↦ ⟨(π.bot z.1 : ℕ), z.2⟩
-          invFun := fun i ↦ ⟨π.bot.symm ⟨i.1, by omega⟩, by simp; omega⟩
+        { toFun := fun z ↦ ⟨(π.bot z.val : ℕ), z.property⟩
+          invFun := fun i ↦ ⟨π.bot.symm ⟨i.val, by omega⟩, by simp; omega⟩
           left_inv := fun z ↦ by ext; simp
           right_inv := fun i ↦ by ext; simp }
       rw [Fintype.card_congr e, Fintype.card_fin]

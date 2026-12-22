@@ -28,6 +28,11 @@ $\cos_{p,q}$ on conjugate parameter pairs $(p, q)$ and $(q^*, p^*)$.
   `GeneralizedTrig.sinPQ_conjExponent_rpow_lt_half`, `GeneralizedTrig.piPQFinite_div_two_rpow_lt`,
   `GeneralizedTrig.two_rpow_mul_mem_Ico`:
   quarter-period identities and half-period bounds for $(q^*, q)$.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

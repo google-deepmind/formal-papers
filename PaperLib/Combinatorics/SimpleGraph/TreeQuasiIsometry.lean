@@ -35,6 +35,11 @@ approximation construction, and proves unconditionally under standard Lean axiom
   `SimpleGraph.exists_one_graphQuasiIsometry_tree_of_isTree`.
 * `SimpleGraph.not_isTree_completeGraph_fin_three`,
   `SimpleGraph.isNatGraphQuasiIsometry_sphereClusterMap_pathGraph_three`.
+
+## References
+
+* Tung Nguyen, Alex Scott, Paul Seymour, *Asymptotic structure. II. Path-width and additive
+  quasi-isometry*, arXiv:2509.09031 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

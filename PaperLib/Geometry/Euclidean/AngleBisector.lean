@@ -53,6 +53,11 @@ direct and converse angle-bisector theorems, and uniqueness in real Euclidean af
   `EuclideanGeometry.angleBisectorPoint_rightTriangle345`,
   `EuclideanGeometry.rightTriangle345_angleBisector_witness`: explicit planar witness in
   $\mathbb{R}^2$.
+
+## References
+
+* Shoya Kise, Takesa Uehara, Takashi Shinzato, *Trigonometric Ratios Can Prove the Pythagorean
+  Theorem*, arXiv:2506.06304 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

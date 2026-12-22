@@ -189,11 +189,11 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
 private noncomputable def leftSubgroupCurry (K : Subgroup G) (f : C(G, ℂ)) : C(G, C(K, ℂ)) :=
   ContinuousMap.curry ⟨fun p : G × K ↦ f ((p.2 : G) * p.1),
-    f.continuous.comp ((continuous_subtype_val.comp continuous_snd).mul continuous_fst)⟩
+    f.continuous.comp ((continuous_subtypeVal.comp continuous_snd).mul continuous_fst)⟩
 
 private noncomputable def rightSubgroupCurry (K : Subgroup G) (f : C(G, ℂ)) : C(G, C(K, ℂ)) :=
   ContinuousMap.curry ⟨fun p : G × K ↦ f (p.1 * (p.2 : G)),
-    f.continuous.comp (continuous_fst.mul (continuous_subtype_val.comp continuous_snd))⟩
+    f.continuous.comp (continuous_fst.mul (continuous_subtypeVal.comp continuous_snd))⟩
 
 private noncomputable def leftSubgroupCurryCLM (K : Subgroup G) [CompactSpace K] :
     C(G, ℂ) →L[ℂ] C(G, C(K, ℂ)) :=
@@ -345,14 +345,14 @@ sending `v` to `∫ k : K, π (k : G) v ∂haarProb K`. -/
 noncomputable def subgroupProjector (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) : V →L[ℂ] V :=
-  haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtype_val)
+  haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtypeVal)
 
 /-- Definitional unfolding of `ContRepresentation.subgroupProjector`. -/
 theorem subgroupProjector_def (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) :
     subgroupProjector K π hπ =
-      haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtype_val) := by
+      haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtypeVal) := by
   rw [subgroupProjector]
 
 /-- Pointwise Bochner integral formula for `ContRepresentation.subgroupProjector`. -/
@@ -360,35 +360,35 @@ theorem subgroupProjector_apply (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) (v : V) :
     subgroupProjector K π hπ v = ∫ k : K, π (k : G) v ∂haarProb K :=
-  haarAverageMap_apply (π.restrict K.subtype) (hπ.comp continuous_subtype_val) v
+  haarAverageMap_apply (π.restrict K.subtype) (hπ.comp continuous_subtypeVal) v
 
 /-- Right absorption of `π k` by `subgroupProjector K π hπ` for `k : K`. -/
 @[simp] theorem subgroupProjector_comp (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) (k : K) :
     (subgroupProjector K π hπ).comp (π (k : G)) = subgroupProjector K π hπ :=
-  haarAverageMap_comp (π.restrict K.subtype) (hπ.comp continuous_subtype_val) k
+  haarAverageMap_comp (π.restrict K.subtype) (hπ.comp continuous_subtypeVal) k
 
 /-- Left absorption of `π k` by `subgroupProjector K π hπ` for `k : K`. -/
 @[simp] theorem comp_subgroupProjector (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) (k : K) :
     (π (k : G)).comp (subgroupProjector K π hπ) = subgroupProjector K π hπ :=
-  comp_haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtype_val) k
+  comp_haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtypeVal) k
 
 /-- Operator idempotence of `ContRepresentation.subgroupProjector`. -/
 @[simp] theorem subgroupProjector_comp_self (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) :
     (subgroupProjector K π hπ).comp (subgroupProjector K π hπ) = subgroupProjector K π hπ :=
-  haarAverageMap_comp_self (π.restrict K.subtype) (hπ.comp continuous_subtype_val)
+  haarAverageMap_comp_self (π.restrict K.subtype) (hπ.comp continuous_subtypeVal)
 
 /-- Every vector in the image of `subgroupProjector K π hπ` is `K`-invariant. -/
 theorem subgroupProjector_mem_invariants (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) (v : V) :
     subgroupProjector K π hπ v ∈ (π.restrict K.subtype).invariants :=
-  haarAverageMap_invariant (π.restrict K.subtype) (hπ.comp continuous_subtype_val) v
+  haarAverageMap_invariant (π.restrict K.subtype) (hπ.comp continuous_subtypeVal) v
 
 /-- Every `K`-invariant vector is fixed by `subgroupProjector K π hπ`. -/
 @[simp] theorem subgroupProjector_eq_self_of_mem (K : Subgroup G) [CompactSpace K]
@@ -396,14 +396,14 @@ theorem subgroupProjector_mem_invariants (K : Subgroup G) [CompactSpace K]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) {v : V}
     (hv : v ∈ (π.restrict K.subtype).invariants) :
     subgroupProjector K π hπ v = v :=
-  haarAverageMap_id (π.restrict K.subtype) (hπ.comp continuous_subtype_val) hv
+  haarAverageMap_id (π.restrict K.subtype) (hπ.comp continuous_subtypeVal) hv
 
 /-- `subgroupProjector K π hπ` is a linear projection onto `(π.restrict K.subtype).invariants`. -/
 theorem isProj_subgroupProjector (K : Subgroup G) [CompactSpace K]
     [NormedSpace ℂ V] [NormedSpace ℝ V] [SMulCommClass ℝ ℂ V] [CompleteSpace V]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) :
     LinearMap.IsProj (π.restrict K.subtype).invariants (subgroupProjector K π hπ).toLinearMap :=
-  isProj_haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtype_val)
+  isProj_haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtypeVal)
 
 /-- The range of `subgroupProjector K π hπ` equals `(π.restrict K.subtype).invariants`. -/
 @[simp] theorem range_subgroupProjector (K : Subgroup G) [CompactSpace K]
@@ -411,7 +411,7 @@ theorem isProj_subgroupProjector (K : Subgroup G) [CompactSpace K]
     (π : ContRepresentation ℂ G V) (hπ : Continuous π) :
     LinearMap.range (subgroupProjector K π hπ).toLinearMap =
       (π.restrict K.subtype).invariants :=
-  range_haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtype_val)
+  range_haarAverageMap (π.restrict K.subtype) (hπ.comp continuous_subtypeVal)
 
 /-- For a unitary continuous representation `π`, `subgroupProjector K π hπ` is self-adjoint. -/
 theorem isSelfAdjoint_subgroupProjector (K : Subgroup G) [CompactSpace K]
@@ -422,9 +422,9 @@ theorem isSelfAdjoint_subgroupProjector (K : Subgroup G) [CompactSpace K]
   refine ContinuousLinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_
   rw [ContinuousLinearMap.adjoint_inner_right, subgroupProjector_apply, subgroupProjector_apply]
   let φx : C(K, V) := ⟨fun k ↦ π (k : G) x,
-    (ContinuousLinearMap.apply ℂ V x).continuous.comp (hπ.comp continuous_subtype_val)⟩
+    (ContinuousLinearMap.apply ℂ V x).continuous.comp (hπ.comp continuous_subtypeVal)⟩
   let φy : C(K, V) := ⟨fun k ↦ π (k : G) y,
-    (ContinuousLinearMap.apply ℂ V y).continuous.comp (hπ.comp continuous_subtype_val)⟩
+    (ContinuousLinearMap.apply ℂ V y).continuous.comp (hπ.comp continuous_subtypeVal)⟩
   change ⟪∫ k : K, φx k ∂haarProb K, y⟫_ℂ = ⟪x, ∫ k : K, φy k ∂haarProb K⟫_ℂ
   have h_in1 : ⟪∫ k : K, φx k ∂haarProb K, y⟫_ℂ = ∫ k : K, ⟪φx k, y⟫_ℂ ∂haarProb K := by
     rw [← inner_conj_symm, ← integral_inner (integrable_continuousMap K φx) y, ← integral_conj]
@@ -510,7 +510,7 @@ theorem IrrepModel.fourierOp_comp_subgroupProjector_of_isBiInvariant
   rw [ContinuousLinearMap.comp_apply, ContRepresentation.subgroupProjector_apply]
   let φ : C(K, EuclideanSpace ℂ (Fin m.dim)) := ⟨fun k ↦ m.rep (k : G) v,
     (ContinuousLinearMap.apply ℂ _ v).continuous.comp
-      (m.continuous_rep.comp continuous_subtype_val)⟩
+      (m.continuous_rep.comp continuous_subtypeVal)⟩
   change m.fourierOp f (∫ k : K, φ k ∂haarProb K) = m.fourierOp f v
   rw [← (m.fourierOp f).integral_comp_comm (integrable_continuousMap K φ)]
   have hconst (k : K) : m.fourierOp f (φ k) = m.fourierOp f v :=
@@ -581,7 +581,7 @@ theorem eq_smul_of_compressed_finrank_le_one {𝕜 V : Type*} [NormedField 𝕜]
     calc T v = P (T (P v)) := by conv_lhs => rw [hT]; simp
       _ = P (T (a • (u : V))) := by rw [ha']
       _ = P (a • (c • (u : V))) := by rw [map_smul, hc']
-      _ = (c * a) • (u : V) := by rw [smul_smul, mul_comm, map_smul, hP_id _ u.2]
+      _ = (c * a) • (u : V) := by rw [smul_smul, mul_comm, map_smul, hP_id _ u.property]
       _ = c • P v := by rw [ha', smul_smul]
 
 private lemma compressed_clm_comm_iff_finrank_le_one {V : Type*} [NormedAddCommGroup V]
@@ -596,7 +596,7 @@ private lemma compressed_clm_comm_iff_finrank_le_one {V : Type*} [NormedAddCommG
     have h0 : 0 < Module.finrank ℂ S := by omega
     have h1 : 1 < Module.finrank ℂ S := by omega
     let u₀ : V := (b ⟨0, h0⟩ : S); let u₁ : V := (b ⟨1, h1⟩ : S)
-    have hu₀_mem : u₀ ∈ S := (b ⟨0, h0⟩).2; have hu₁_mem : u₁ ∈ S := (b ⟨1, h1⟩).2
+    have hu₀_mem : u₀ ∈ S := (b ⟨0, h0⟩).property; have hu₁_mem : u₁ ∈ S := (b ⟨1, h1⟩).property
     have hu₀_norm : ⟪u₀, u₀⟫_ℂ = 1 := by
       change ⟪(b ⟨0, h0⟩ : S), (b ⟨0, h0⟩ : S)⟫_ℂ = 1; simp [b.orthonormal.1]
     have horth : ⟪u₀, u₁⟫_ℂ = 0 := by
@@ -728,9 +728,9 @@ private noncomputable def invariantsLinearEquivOfCongr {V W : Type*}
       (((ContinuousLinearEquiv.congr e π).restrict K.subtype).invariants) where
   toFun v := ⟨e v, fun k ↦ by
     change (ContinuousLinearEquiv.congr e π) (k : G) (e v) = e v
-    rw [ContinuousLinearEquiv.congr_apply, e.symm_apply_apply]; exact congrArg e (v.2 k)⟩
+    rw [ContinuousLinearEquiv.congr_apply, e.symm_apply_apply]; exact congrArg e (v.property k)⟩
   invFun w := ⟨e.symm w, fun k ↦ by
-    have hk : (ContinuousLinearEquiv.congr e π) (k : G) w = w := w.2 k
+    have hk : (ContinuousLinearEquiv.congr e π) (k : G) w = w := w.property k
     rw [ContinuousLinearEquiv.congr_apply] at hk; exact e.injective (by simpa using hk)⟩
   left_inv v := Subtype.ext (e.symm_apply_apply v)
   right_inv w := Subtype.ext (e.apply_symm_apply w)

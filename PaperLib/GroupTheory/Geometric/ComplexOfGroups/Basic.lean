@@ -32,6 +32,11 @@ of local full subcategories `S_σ` with `CΘ(Aut(σ))`, `CΘ(G_σ)`, and `Single
   `GeometricGroupTheory.ComplexOfGroups.localSubcategoryEquivSingleObj`: the full
   subcategory `S_σ` over `σ` and its identifications with `CΘ(Aut(σ))`, `CΘ(G_σ)`, and
   `SingleObj G_σ`.
+
+## References
+
+* Joshua L. Faber, *Sheaves over complexes of groups and developability*, arXiv:2202.05899
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 universe u v w u' v' w'

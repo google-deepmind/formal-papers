@@ -50,6 +50,12 @@ set `P` in an arbitrary topological space `α`:
   `Optimization.hasLineDerivAt_supEnvelope_of_activeSupSet_eq_singleton`.
 * `Optimization.supEnvelope_Icc_mul_dirDeriv_witness` and
   `Optimization.supEnvelope_Ioo_dirDeriv_sharpness_witness`.
+
+## References
+
+* Zhou Wei, Michel Théra, Jen-Chih Yao, *Primal Characterizations of Stability of Error Bounds
+  for Semi-infinite Convex Constraint Systems in Banach Spaces*, arXiv:2302.02279 (2023) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section

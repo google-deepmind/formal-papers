@@ -24,6 +24,11 @@ $n$, via the lower-bound square-root Brun combinatorial sieve.
 - `Nat.jacobsthal_primorialProd_le_mul_pow`: $j(P_r) \le K r^C$ for all $r \ge 1$.
 - `Nat.jacobsthal_primorial_le_mul_primeCounting_pow`: $j(M\#) \le K \pi(M)^C$ for all
   $M \ge 2$.
+
+## References
+
+* Vlad-Titus Spătaru, *Runs of Consecutive Integers Having the Same Number of Divisors*,
+  arXiv:2301.04464 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -184,7 +189,7 @@ private lemma sum_brunTheta_brunLadderStep_inv_le (B : Finset ℕ) (z : ℝ) :
       (Real.exp_le_exp.mpr (by
         simp only [N, Nat.cast_mul, Nat.cast_ofNat]
         linarith [Nat.le_ceil (4 * M)] : 4 * M ≤ (N : ℝ) * (1 / 2))).trans
-        ((Real.exp_nat_mul (1 / 2) N).trans_le
+        ((Real.exp_natCast_mul N (1 / 2)).trans_le
           (pow_le_pow_left₀ (Real.exp_nonneg _) exp_half_le_two N))
     have hterm : ∀ k ∈ Finset.range (brunLadderLength z),
         Finset.brunTheta (fun (d : ℕ) ↦ 1 / (d : ℝ)) 2 (brunLadderStep B z k) (b₀ + k) ≤
@@ -437,7 +442,7 @@ private lemma inv_succ_le_prod_one_sub_primes {S : Finset ℕ} (hS : ∀ p ∈ S
     (1 : ℝ) / ((S.card : ℝ) + 1) ≤ ∏ p ∈ S, (1 - 1 / (p : ℝ)) := by
   set t : ℕ := S.card
   let f := S.orderEmbOfFin rfl
-  have hf_ge : ∀ j : Fin t, j.1 + 2 ≤ f j := by
+  have hf_ge : ∀ j : Fin t, j.val + 2 ≤ f j := by
     rintro ⟨j, hj⟩
     induction j with
     | zero => exact (hS (f ⟨0, hj⟩) (S.orderEmbOfFin_mem rfl ⟨0, hj⟩)).two_le
@@ -460,11 +465,11 @@ private lemma inv_succ_le_prod_one_sub_primes {S : Finset ℕ} (hS : ∀ p ∈ S
     rfl
   rw [← htele t, ← Fin.prod_univ_eq_prod_range, hprod_eq]
   refine Finset.prod_le_prod₀ (fun _ _ ↦ by positivity) fun j _ ↦ ?_
-  have hj2 : (j.1 : ℝ) + 2 ≤ (f j : ℝ) := by exact_mod_cast hf_ge j
-  have hj2_pos : (0 : ℝ) < (j.1 : ℝ) + 2 := by positivity
-  have hinv : 1 / (f j : ℝ) ≤ 1 / ((j.1 : ℝ) + 2) := one_div_le_one_div_of_le hj2_pos hj2
-  rw [show ((j.1 : ℝ) + 1) / ((j.1 : ℝ) + 2) = 1 - 1 / ((j.1 : ℝ) + 2) by
-    rw [show (j.1 : ℝ) + 1 = ((j.1 : ℝ) + 2) - 1 by ring, sub_div, div_self hj2_pos.ne']]
+  have hj2 : (j.val : ℝ) + 2 ≤ (f j : ℝ) := by exact_mod_cast hf_ge j
+  have hj2_pos : (0 : ℝ) < (j.val : ℝ) + 2 := by positivity
+  have hinv : 1 / (f j : ℝ) ≤ 1 / ((j.val : ℝ) + 2) := one_div_le_one_div_of_le hj2_pos hj2
+  rw [show ((j.val : ℝ) + 1) / ((j.val : ℝ) + 2) = 1 - 1 / ((j.val : ℝ) + 2) by
+    rw [show (j.val : ℝ) + 1 = ((j.val : ℝ) + 2) - 1 by ring, sub_div, div_self hj2_pos.ne']]
   linarith
 
 /-! ### Squarefree Polynomial Bound and General Lift -/

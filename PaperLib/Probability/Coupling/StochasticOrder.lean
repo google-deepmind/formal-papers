@@ -2,7 +2,18 @@ module
 
 public import PaperLib.Probability.Coupling.MonotoneCoupling
 
-import TauCeti.Probability.StochasticOrder
+import TauCeti.Probability.StochasticOrder.Basic
+import TauCeti.Probability.StochasticOrder.Conditional
+import TauCeti.Probability.StochasticOrder.Coupling
+import TauCeti.Probability.StochasticOrder.Density
+import TauCeti.Probability.StochasticOrder.Dispersive
+import TauCeti.Probability.StochasticOrder.HazardRate
+import TauCeti.Probability.StochasticOrder.Integral
+import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+import TauCeti.Probability.StochasticOrder.Mixture
+import TauCeti.Probability.StochasticOrder.Sequential
+import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.Probability.StochasticOrder.WeakLimit
 
 /-!
 # Real-Line Stochastic Dominance, Convolution Order, and Likelihood-Ratio Dominance

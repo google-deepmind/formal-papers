@@ -33,9 +33,15 @@ induced by additive non-Archimedean norms, bilinear submultiplicativity, and con
 * `Seminorm.exists_isDefinite_and_not_isDefinite_finTwo`,
   `Seminorm.supDist_std_anisotropicDiagFinTwo`,
   `Seminorm.nonarchRay_l1SeminormFinTwo_apply`: concrete `[Nontrivial]` witnesses on `Fin 2 → ℂ`.
+
+## References
+
+* Siarhei Finski, *Geometry at the infinity of the space of positive metrics: test
+  configurations, geodesic rays and chordal distances*, arXiv:2305.15300 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -146,7 +152,7 @@ section Definite
 variable {𝕜 V : Type*} [SeminormedRing 𝕜] [AddGroup V] [SMul 𝕜 V]
 
 /-- A seminorm `N` is **definite** if `N v = 0` implies `v = 0`. -/
-def IsDefinite (N : Seminorm 𝕜 V) : Prop := ∀ v, N v = 0 → v = 0
+@[expose] def IsDefinite (N : Seminorm 𝕜 V) : Prop := ∀ v, N v = 0 → v = 0
 
 /-- Definitional unfolding of `Seminorm.IsDefinite`. -/
 theorem isDefinite_def (N : Seminorm 𝕜 V) : N.IsDefinite ↔ ∀ v, N v = 0 → v = 0 := Iff.rfl
@@ -188,7 +194,7 @@ section SupDistBasic
 variable {𝕜 V : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- The **multiplicative gap** `supDist N₀ N₁` between two seminorms `N₀, N₁ : Seminorm 𝕜 V`. -/
-noncomputable def supDist (N₀ N₁ : Seminorm 𝕜 V) : ℝ :=
+@[expose] noncomputable def supDist (N₀ N₁ : Seminorm 𝕜 V) : ℝ :=
   sSup {r : ℝ | ∃ v : V, v ≠ 0 ∧ r = |Real.log (N₁ v / N₀ v)|}
 
 /-- Definitional unfolding of `Seminorm.supDist`. -/
@@ -350,16 +356,16 @@ variable {ι V : Type*} [Fintype ι] [AddCommGroup V] [Module ℂ V]
 
 /-- The diagonal Hermitian sesquilinear form on `V` making a finite basis `b` orthogonal with
 basis norms `|w i|`. -/
-def hermitianBasisForm (b : Module.Basis ι ℂ V) (w : ι → ℝ) : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ :=
+@[expose] def hermitianBasisForm (b : Module.Basis ι ℂ V) (w : ι → ℝ) : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ :=
   LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ)
     (fun x y ↦ ∑ i : ι, ((w i ^ 2 : ℝ) : ℂ) * star (b.repr x i) * b.repr y i)
-    (fun _ _ _ ↦ by simp only [map_add, Finsupp.coe_add, Pi.add_apply, star_add,
+    (fun _ _ _ ↦ by simp only [map_add, FunLike.coe_add, Pi.add_apply, star_add,
       ← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring)
-    (fun _ _ _ ↦ by simp only [LinearEquiv.map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    (fun _ _ _ ↦ by simp only [LinearEquiv.map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       star_mul, starRingEnd_apply, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring)
-    (fun _ _ _ ↦ by simp only [map_add, Finsupp.coe_add, Pi.add_apply,
+    (fun _ _ _ ↦ by simp only [map_add, FunLike.coe_add, Pi.add_apply,
       ← Finset.sum_add_distrib]; exact Finset.sum_congr rfl fun _ _ ↦ by ring)
-    (fun _ _ _ ↦ by simp only [LinearEquiv.map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    (fun _ _ _ ↦ by simp only [LinearEquiv.map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       RingHom.id_apply, Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ ↦ by ring)
 
 /-- Evaluation formula for `Seminorm.hermitianBasisForm`. -/
@@ -396,7 +402,7 @@ theorem isPosDef_hermitianBasisForm (b : Module.Basis ι ℂ V) {w : ι → ℝ}
       ((mul_eq_zero.mp (sq_eq_zero_iff.mp (hzero i (Finset.mem_univ i)))).resolve_left (hw i)))
 
 /-- The orthogonal-basis Hermitian seminorm on `V` associated with `b` and weights `w`. -/
-def hermitianBasisSeminorm (b : Module.Basis ι ℂ V) (w : ι → ℝ) : Seminorm ℂ V :=
+@[expose] def hermitianBasisSeminorm (b : Module.Basis ι ℂ V) (w : ι → ℝ) : Seminorm ℂ V :=
   (isPosSemidef_hermitianBasisForm b w).sesqSeminorm
 
 /-- Definitional unfolding of `Seminorm.hermitianBasisSeminorm`. -/
@@ -638,7 +644,7 @@ private lemma raySet_nonempty (N : Seminorm ℂ V)
 
 /-- The basis-independent **submultiplicative ray of norms** `nonarchRay N χ t` associated with
 a complex seminorm `N`, an additive non-Archimedean norm `χ`, and time `t : ℝ`. -/
-noncomputable def nonarchRay (N : Seminorm ℂ V)
+@[expose] noncomputable def nonarchRay (N : Seminorm ℂ V)
     (χ : NonarchimedeanNorm (NonarchimedeanNorm.trivAddVal ℂ) V) (t : ℝ) : Seminorm ℂ V :=
   let S (w : V) : Set ℝ := {r : ℝ | ∃ (n : ℕ) (f : Fin n → V), w = ∑ i, f i ∧
     r = ∑ i, Real.exp (-t * (χ (f i)).untopD 0) * N (f i)}
@@ -832,7 +838,7 @@ theorem supDist_nonarchRay_hermitianBasis_le [FiniteDimensional ℂ V] {n : ℕ}
     have hrepr_tri : ∑ i : Fin n, α i * w i * ‖b.repr (∑ j, f j) i‖ ≤
         ∑ j : Fin m, ∑ i : Fin n, α i * w i * ‖b.repr (f j) i‖ := by
       rw [Finset.sum_comm]; refine Finset.sum_le_sum fun i _ ↦ ?_
-      rw [map_sum, Finset.sum_apply', ← Finset.mul_sum]
+      rw [map_sum, sum_apply, ← Finset.mul_sum]
       exact mul_le_mul_of_nonneg_left (norm_sum_le _ _) (mul_nonneg (Real.exp_pos _).le (hw i).le)
     refine (hHt_sum.trans hrepr_tri).trans ?_; rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun j _ ↦ ?_
@@ -978,7 +984,7 @@ theorem exists_isDefinite_and_not_isDefinite_finTwo :
 
 /-- Anisotropic diagonal Hermitian seminorm `x ↦ √(‖x 0‖ ^ 2 + (2 * ‖x 1‖) ^ 2)` on
 `Fin 2 → ℂ`. -/
-def anisotropicDiagFinTwo : Seminorm ℂ (Fin 2 → ℂ) :=
+@[expose] def anisotropicDiagFinTwo : Seminorm ℂ (Fin 2 → ℂ) :=
   hermitianBasisSeminorm (Pi.basisFun ℂ (Fin 2)) ![1, 2]
 
 /-- Explicit multiplicative distance witness: `supDist` between the standard Euclidean norm and
@@ -1017,7 +1023,7 @@ theorem supDist_std_anisotropicDiagFinTwo :
     rwa [hval0, hval1, div_one, abs_of_nonneg (Real.log_nonneg one_le_two)] at hmem
 
 /-- The `ℓ¹` seminorm `x ↦ ‖x 0‖ + ‖x 1‖` on `Fin 2 → ℂ`. -/
-def l1SeminormFinTwo : Seminorm ℂ (Fin 2 → ℂ) :=
+@[expose] def l1SeminormFinTwo : Seminorm ℂ (Fin 2 → ℂ) :=
   Seminorm.of (fun x : Fin 2 → ℂ ↦ ‖x 0‖ + ‖x 1‖)
     (fun x y ↦ (add_le_add (norm_add_le (x 0) (y 0)) (norm_add_le (x 1) (y 1))).trans_eq (by ring))
     (fun c x ↦ by simp only [Pi.smul_apply, smul_eq_mul, norm_mul]; ring)

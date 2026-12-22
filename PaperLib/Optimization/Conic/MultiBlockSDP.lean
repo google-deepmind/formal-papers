@@ -46,6 +46,12 @@ multi-block real symmetric positive semidefinite cones with spectral Rayleigh–
   `Matrix.SymmFrobenius.min_zero_minEigenvalue_mul_le_inner`,
   `ProperCone.sum_minEigenvalue_mul_trace_le_inner`,
   `ProperCone.sum_min_zero_minEigenvalue_mul_le_inner`, `ProperCone.twoBlockSlaterWitness`.
+
+## References
+
+* Heng Yang, Luca Carlone, *Certifiably Optimal Outlier-Robust Geometric Perception:
+  Semidefinite Relaxations and Scalable Global Optimization*, arXiv:2109.03349 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

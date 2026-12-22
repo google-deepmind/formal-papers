@@ -52,6 +52,11 @@ Foundational theory of subnormal bounded linear operators on complex Hilbert spa
   `ContinuousLinearMap.IsSubnormal.pow`.
 - `ContinuousLinearMap.IsNormalExtension.inner_adjoint_pow_mul_pow`,
   `ContinuousLinearMap.IsMinimalNormalExtension.exists_linearIsometryEquiv`.
+
+## References
+
+* Zenon Jan Jablonski, Il Bong Jung, Jan Stochel, *Criteria for algebraic operators to be
+  unitary*, arXiv:2404.08386 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -313,7 +318,7 @@ theorem IsNormalExtension.exists_minimal_restriction {H : Type u} {K : Type v}
     Submodule.topologicalClosure_minimal (s := Submodule.span ℂ _) (t := L.map M.subtype)
       hspan_le hL_map_cl
   refine eq_top_iff.mpr fun x _ ↦ ?_
-  obtain ⟨y, hyL, hyx⟩ := hM_le x.2
+  obtain ⟨y, hyL, hyx⟩ := hM_le x.property
   rwa [show x = y from Subtype.ext hyx.symm]
 
 /-- **Bram–Halmos universe-lowering theorem**: any normal extension `(ι', N')` of `S : H →L[ℂ] H`

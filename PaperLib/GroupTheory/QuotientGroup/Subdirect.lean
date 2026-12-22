@@ -34,6 +34,11 @@ and quotient isomorphism `QuotientGroup.quotientGoursatSubgroupMulEquiv`; (3)
   `QuotientGroup.isMonolithic_iff`, `Group.exists_maximal_normal_notMem`,
   `Group.MonolithicQuotientIndex`, `Group.birkhoffSubdirectHom`,
   `Group.isSubdirectEmbedding_birkhoffSubdirectHom`.
+
+## References
+
+* M. Shahryari, M. Rostami, *On profinite polyadic groups*, arXiv:2102.00694 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -634,10 +639,10 @@ theorem isMonolithic_iff_nontrivial_and_forall_iInf_eq_bot :
     fun h ↦ ⟨fun hmon ↦ ?_⟩⟩
   let ι : Type u := {N : Subgroup G // N.Normal ∧ N ≠ ⊥}
   let f : ι → Subgroup G := Subtype.val
-  have hf_norm : ∀ i : ι, (f i).Normal := fun i ↦ i.2.1
+  have hf_norm : ∀ i : ι, (f i).Normal := fun i ↦ i.property.1
   have hiInf : (⨅ i : ι, f i) = ⊥ := by
     rw [← hmon]; ext g; simp [f, ι, mem_monolith_iff, Subgroup.mem_iInf]
-  obtain ⟨i, hi⟩ := @h.2 ι f hf_norm hiInf; exact i.2.2 hi
+  obtain ⟨i, hi⟩ := @h.2 ι f hf_norm hiInf; exact i.property.2 hi
 
 /-- Birkhoff characterization of monolithic groups via subdirect embeddings in `Type u`. -/
 theorem isMonolithic_iff_nontrivial_and_forall_isSubdirectEmbedding :
@@ -648,14 +653,14 @@ theorem isMonolithic_iff_nontrivial_and_forall_isSubdirectEmbedding :
     fun h ↦ ⟨fun hmon ↦ ?_⟩⟩
   let ι : Type u := {N : Subgroup G // N.Normal ∧ N ≠ ⊥}
   let f : ι → Subgroup G := Subtype.val
-  have hf_norm : ∀ i : ι, (f i).Normal := fun i ↦ i.2.1
+  have hf_norm : ∀ i : ι, (f i).Normal := fun i ↦ i.property.1
   have hiInf : (⨅ i : ι, f i) = ⊥ := by
     rw [← hmon]; ext g; simp [f, ι, mem_monolith_iff, Subgroup.mem_iInf]
   have hsub : (@QuotientGroup.piMk' G _ ι f hf_norm).IsSubdirectEmbedding :=
     (@QuotientGroup.isSubdirectEmbedding_piMk'_iff G _ ι f hf_norm).mpr hiInf
   obtain ⟨i, hinj⟩ := h.2 (@QuotientGroup.piMk' G _ ι f hf_norm) hsub
   have hker : (QuotientGroup.mk' (f i)).ker = ⊥ := (MonoidHom.ker_eq_bot_iff _).mpr hinj
-  rw [QuotientGroup.ker_mk'] at hker; exact i.2.2 hker
+  rw [QuotientGroup.ker_mk'] at hker; exact i.property.2 hker
 end MonolithUniverseEquivalences
 end Group
 
@@ -748,17 +753,17 @@ def MonolithicQuotientIndex : Type _ :=
   {M : Subgroup G // ∃ (_ : M.Normal), IsMonolithic (G ⧸ M)}
 
 /-- Every `M : Group.MonolithicQuotientIndex G` is normal in `G`. -/
-instance instNormalValMonolithicQuotientIndex (M : MonolithicQuotientIndex G) : M.1.Normal :=
-  M.2.choose
+instance instNormalValMonolithicQuotientIndex (M : MonolithicQuotientIndex G) : M.val.Normal :=
+  M.property.choose
 
 /-- Every quotient `G ⧸ M.1` (`M : Group.MonolithicQuotientIndex G`) is monolithic. -/
 instance instIsMonolithicQuotientMonolithicQuotientIndex (M : MonolithicQuotientIndex G) :
-    IsMonolithic (G ⧸ M.1) := M.2.choose_spec
+    IsMonolithic (G ⧸ M.val) := M.property.choose_spec
 
 variable (G) in
 /-- Intersection of all normal subgroups `M` of `G` with monolithic quotient `G ⧸ M` equals `⊥`. -/
 @[simp] theorem iInf_monolithicQuotientIndex :
-    (⨅ M : MonolithicQuotientIndex G, M.1) = ⊥ := by
+    (⨅ M : MonolithicQuotientIndex G, M.val) = ⊥ := by
   refine eq_bot_iff.mpr fun g hg ↦ ?_; by_contra hg1
   have hg_not_bot : g ∉ (⊥ : Subgroup G) := by rwa [Subgroup.mem_bot]
   obtain ⟨M, hM_norm, -, -, hgM, hM_mono, -, -⟩ := exists_maximal_normal_notMem hg_not_bot
@@ -766,18 +771,18 @@ variable (G) in
 
 variable (G) in
 /-- Canonical Birkhoff homomorphism `G →* ∀ M : MonolithicQuotientIndex G, G ⧸ M.1`. -/
-def birkhoffSubdirectHom : G →* ∀ M : MonolithicQuotientIndex G, G ⧸ M.1 :=
-  QuotientGroup.piMk' fun M : MonolithicQuotientIndex G ↦ M.1
+def birkhoffSubdirectHom : G →* ∀ M : MonolithicQuotientIndex G, G ⧸ M.val :=
+  QuotientGroup.piMk' fun M : MonolithicQuotientIndex G ↦ M.val
 
 variable (G) in
 /-- Definitional unfolding of `Group.birkhoffSubdirectHom`. -/
 theorem birkhoffSubdirectHom_def :
-    birkhoffSubdirectHom G = QuotientGroup.piMk' (fun M : MonolithicQuotientIndex G ↦ M.1) := rfl
+    birkhoffSubdirectHom G = QuotientGroup.piMk' (fun M : MonolithicQuotientIndex G ↦ M.val) := rfl
 
 variable (G) in
 /-- Evaluating `Group.birkhoffSubdirectHom G` at `g` and index `M` gives `(g : G ⧸ M.1)`. -/
 @[simp, grind =] theorem birkhoffSubdirectHom_apply (g : G) (M : MonolithicQuotientIndex G) :
-    birkhoffSubdirectHom G g M = (g : G ⧸ M.1) := rfl
+    birkhoffSubdirectHom G g M = (g : G ⧸ M.val) := rfl
 
 variable (G) in
 /-- Birkhoff's subdirect representation theorem: `Group.birkhoffSubdirectHom G` is a subdirect

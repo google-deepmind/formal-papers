@@ -289,22 +289,13 @@ private theorem slFinTwoWeylRatio_restrict (c : Cˣ) (v : N) :
 
 end SlFinTwoRestrict
 
-private def linearEquivConjAlgEquiv {K : Type*} [Field K] {M M₂ : Type*}
-    [AddCommGroup M] [Module K M] [AddCommGroup M₂] [Module K M₂]
-    (e : M ≃ₗ[K] M₂) : Module.End K M ≃ₐ[K] Module.End K M₂ where
-  toFun := e.conj; invFun := e.symm.conj; left_inv := e.conj_symm_conj
-  right_inv := e.conj_conj_symm; map_add' := map_add e.conj
-  map_mul' _ _ := LinearMap.ext fun _ => by simp [LinearEquiv.conj_apply_apply, mul_apply_eq_comp]
-  commutes' _ := LinearMap.ext fun _ => by
-    simp [LinearEquiv.conj_apply_apply, Algebra.algebraMap_eq_smul_one]
-
 private theorem slFinTwoWeylRatio_mul_of_isIrreducible {C : Type*} [Field C] [CharZero C]
     [IsAlgClosed C] (M : Type*) [AddCommGroup M] [Module C M] [LieRingModule (sl (Fin 2) C) M]
     [LieModule C (sl (Fin 2) C) M] [FiniteDimensional C M] [Algebra ℚ (Module.End C M)]
     [LieModule.IsIrreducible C (sl (Fin 2) C) M] (c₁ c₂ : Cˣ) :
     slFinTwoWeylRatio M (c₁ * c₂) = slFinTwoWeylRatio M c₁ * slFinTwoWeylRatio M c₂ := by
   obtain ⟨m, ⟨e⟩, -⟩ := Sl2Std.existsUnique_nonempty_lieModuleEquiv (K := C) M
-  let φ := linearEquivConjAlgEquiv e.toLinearEquiv
+  let φ := e.toLinearEquiv.conjAlgEquiv C
   have hbas (x : sl (Fin 2) C) (T : Module.End C (Sl2Std C m))
       (hx : ∀ w : Sl2Std C m, ⁅x, w⁆ = T w) : φ (LieModule.toEnd C _ M x) = T :=
     LinearMap.ext fun v => by
@@ -692,7 +683,7 @@ private theorem isCocomm_of_forall_mul_comm_points {C : Type u} [Field C] [IsAlg
   let y := toConv (f.comp Algebra.TensorProduct.includeRight)
   let fc := f.comp (Algebra.TensorProduct.comm C P P).toAlgHom
   let ev (g : P ⊗[C] P →ₐ[C] C) := congrArg (fun h : WithConv (P →ₐ[C] C) => h.ofConv p)
-    (TauCeti.Bialgebra.toConv_comp_comulAlgHom g)
+    (AlgHom.toConv_comp_comulAlgHom g)
   have hrhs := ev f; have hc := ev fc
   rw [show fc.comp Algebra.TensorProduct.includeLeft = y.ofConv from
         AlgHom.ext fun _ => by simp [fc, y],
@@ -783,7 +774,9 @@ theorem isSolvable_lieAlgebra_of_central_maximalTorus
     (LieSubalgebra.mem_map _ _ _).mpr ⟨derivationComp q d,
       (HopfIdeal.mem_lieSubalgebra_iff _ _).mpr fun x hx => by
         rw [HopfIdeal.kerOfSurjective_toIdeal] at hx
-        rw [derivationComp_apply, RingHom.mem_ker.mp hx, map_zero]; rfl,
+        exact (derivationComp_apply q d x).trans <| by
+          have hqx : q.toAlgHom x = 0 := RingHom.mem_ker.mp hx
+          rw [hqx, map_zero]; rfl,
       by rw [LieEquiv.coe_toLieHom, tangentLieEquivMatrix_apply, ← tangentMatrixLieHom_apply]⟩
   obtain ⟨lam, hlam⟩ := bialgHomOfWeylRatio q hq ht₀ hE₀ hF₀ (hmem_I_H eL) (hmem_I_H fL)
   let J := HopfIdeal.ker lam.hom; let f := productMapOfNormal H.obj T J hTc.isNormal
@@ -1001,7 +994,7 @@ private theorem leviDefiningHopfIdeal_identityComponent_eq_centralizer
   let ψu := uliftZ.toMonoidHom.comp ψ
   have hIL_eq : I_L = centralizerHopfIdeal ((MonoidAlgebra.mapDomainBialgHom C ψu).comp q_T) := by
     dsimp [I_L, l]; rw [BialgHom.leviDefiningHopfIdeal_eq_centralizerHopfIdeal,
-      BialgEquiv.toBialgHom_eq_coe, BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter]
+      BialgHom.toMultiplicativeBialgEquiv_comp_cocharacter]
     have hcomp : (MonoidAlgebra.mapDomainBialgHom C ψ).comp q_T =
         (MonoidAlgebra.mapDomainBialgHom C uliftZ.symm.toMonoidHom).comp
           ((MonoidAlgebra.mapDomainBialgHom C ψu).comp q_T) := by
@@ -1027,7 +1020,7 @@ private theorem leviDefiningHopfIdeal_identityComponent_eq_centralizer
       cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_mapDomainBialgHom_comp_iff]
       at hd
     rw [← hx, BialgHom.cotangentLinearEquiv_mem_lieSubalgebra_centralizerHopfIdeal_iff]
-    refine IsConcreteLE.le_iff.mp (iSup₂_le fun χ hχ => ?_) hd
+    refine le_iff_mem_imp_mem.mp (iSup₂_le fun χ hχ => ?_) hd
     by_cases h1 : χ = 1; · subst h1; exact le_rfl
     · rw [Derivation.adjointWeightSpace_eq_bot_of_notMem_nontrivialAdjointWeights h1 fun hmem =>
         hψ χ hmem (uliftZ.injective (MonoidHom.mem_ker.mp hχ))]; exact bot_le
@@ -1105,8 +1098,9 @@ private theorem isCentral_map_mkQuotient_of_centralizer_le
     rw [hcomp_id, mkQuotient_apply, ← quotientPointsHom_apply_apply H.obj T A tLift x,
       quotientPointsHom_liftQuotientPoint]
   let g : WithConv (H.obj →ₐ[C] B) := mapDomain q0 g'
-  have hg_ker : (centralizerHopfIdeal q_T).toIdeal ≤ RingHom.ker g.ofConv := fun x hx => by
-    rw [RingHom.mem_ker, mapDomain_apply_apply,
+  have hg_ker : (centralizerHopfIdeal q_T).toIdeal ≤ RingHom.ker (g.ofConv : H.obj →+* B) :=
+    fun x hx => by
+    rw [RingHom.mem_ker, AlgHom.coe_toRingHom, mapDomain_apply_apply,
       (mkQuotient_eq_zero_iff H.obj I x).mpr (hIZ_le hx), map_zero]
   have hcomm_g := BialgHom.commute_mapValue_mapDomain_of_centralizerHopfIdeal_le_ker q_T hg_ker
     (AlgHom.id C B) (AlgHom.mapValue φ s)

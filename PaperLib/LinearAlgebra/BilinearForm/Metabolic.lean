@@ -228,7 +228,7 @@ noncomputable def IsometryEquiv.prodRestrictOrthogonal {B : BilinForm R M} (hB :
     (P : Submodule R M) (hP : IsCompl P (B.orthogonal P)) :
     ((B.restrict P).prod (B.restrict (B.orthogonal P))).IsometryEquiv B :=
   ⟨P.prodEquivOfIsCompl (B.orthogonal P) hP,
-    fun x y ↦ by simp [y.2.2 x.1 x.1.2, hB y.1 x.2 (x.2.2 y.1 y.1.2)]⟩
+    fun x y ↦ by simp [y.2.property x.1 x.1.property, hB y.1 x.2 (x.2.property y.1 y.1.property)]⟩
 
 /-- Explicit underlying linear equivalence of `IsometryEquiv.prodRestrictOrthogonal`. -/
 lemma IsometryEquiv.prodRestrictOrthogonal_def {B : BilinForm R M} (hB : B.IsRefl)
@@ -282,7 +282,7 @@ theorem Equivalent.tmul (hB : B₁.Equivalent B₂) (hC : C₁.Equivalent C₂) 
 def IsometryEquiv.prodTmul (B₁ : BilinForm A M₁) (B₂ : BilinForm A M₂) (C : BilinForm R N₁) :
     IsometryEquiv ((B₁.prod B₂).tmul C) (BilinForm.prod (B₁.tmul C) (B₂.tmul C)) :=
   ⟨TensorProduct.prodLeft R A M₁ M₂ N₁, fun x y ↦ by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
     induction x using TensorProduct.inductionOn with
     | add _ _ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
     | tmul m n =>
@@ -309,7 +309,7 @@ lemma IsometryEquiv.prodTmul_def (B₁ : BilinForm A M₁) (B₂ : BilinForm A M
 def IsometryEquiv.tmulProd (B : BilinForm A M₁) (C₁ : BilinForm R N₁) (C₂ : BilinForm R N₂) :
     IsometryEquiv (B.tmul (C₁.prod C₂)) (BilinForm.prod (B.tmul C₁) (B.tmul C₂)) :=
   ⟨TensorProduct.prodRight R A M₁ N₁ N₂, fun x y ↦ by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
     induction x using TensorProduct.inductionOn with
     | add _ _ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
     | tmul m n =>
@@ -832,7 +832,7 @@ theorem IsIsotropic.tmul_right {B₁ : BilinForm K V₁} (B₂ : BilinForm K V�
       (Submodule.span_le.mpr fun _ ⟨x, hx, v, h⟩ ↦ h ▸ ⟨(⟨x, hx⟩ : L₁) ⊗ₜ[K] v, rfl⟩)
     rintro _ ⟨t, rfl⟩
     induction t using TensorProduct.inductionOn with
-    | tmul x v => exact Submodule.subset_span ⟨x, x.2, v, rfl⟩
+    | tmul x v => exact Submodule.subset_span ⟨x, x.property, v, rfl⟩
     | add _ _ h₁ h₂ => rw [map_add]; exact add_mem h₁ h₂
   rw [hspan, isIsotropic_span_iff]; rintro _ ⟨x, hx, v, rfl⟩ _ ⟨y, hy, w, rfl⟩
   change (B₁.tmul B₂) (x ⊗ₜ[K] v) (y ⊗ₜ[K] w) = 0; simp [isIsotropic_iff_forall.mp hL₁ x hx y hy]
@@ -853,7 +853,7 @@ theorem IsIsotropic.tmul_left (B₁ : BilinForm K V₁) {B₂ : BilinForm K V₂
     | tmul _ _ => rfl | add _ _ h₁ h₂ => simp only [map_add, h₁, h₂]
   have hmap : LinearMap.range (L₂.subtype.lTensor V₁) =
       (LinearMap.range (L₂.subtype.rTensor V₁)).map (TensorProduct.comm K V₂ V₁).toLinearMap := by
-    ext z; simp only [LinearMap.mem_range, Submodule.mem_map, LinearEquiv.coe_coe]
+    ext z; simp only [LinearMap.mem_range, Submodule.mem_map, LinearEquiv.coe_toLinearMap]
     exact ⟨fun ⟨t, ht⟩ ↦
         ⟨L₂.subtype.rTensor V₁ (TensorProduct.comm K V₁ L₂ t), ⟨_, rfl⟩, (hcomm_L t).trans ht⟩,
       fun ⟨_, ⟨t, rfl⟩, ht⟩ ↦ ⟨TensorProduct.comm K L₂ V₁ t, (hcomm_R t).trans ht⟩⟩
@@ -957,14 +957,16 @@ private noncomputable def isometryEquivSplitMetabolicOfIsCompl {B : BilinForm K 
     Submodule.coe_prodEquivOfIsCompl' N L hNL (n₂, l₂)]
   simp only [splitMetabolic_apply, lamEquiv, LinearMap.linearEquivOfInjective_apply, lam,
     LinearMap.comp_apply, LinearMap.domRestrict_apply, Submodule.dualRestrict_apply,
-    restrict_apply, map_add, LinearMap.add_apply, hL.apply_eq_zero l₁.2 l₂.2, hSymm.eq l₂ n₁]
+    restrict_apply, map_add, LinearMap.add_apply, hL.apply_eq_zero l₁.property l₂.property,
+        hSymm.eq l₂ n₁]
   ring
 
 private noncomputable def isometryEquivSymmHyperbolicOfIsCompl {B : BilinForm K V}
     (hSymm : B.IsSymm) (hnd : B.Nondegenerate) {L₁ L₂ : Submodule K V}
     (hL₁ : IsLagrangian B L₁) (hL₂ : IsLagrangian B L₂) (hCompl : IsCompl L₁ L₂) :
     B.IsometryEquiv (symmHyperbolic K L₁) :=
-  have hzero : B.restrict L₁ = 0 := LinearMap.BilinForm.ext fun x y ↦ hL₁.apply_eq_zero x.2 y.2
+  have hzero : B.restrict L₁ = 0 :=
+      LinearMap.BilinForm.ext fun x y ↦ hL₁.apply_eq_zero x.property y.property
   { (isometryEquivSplitMetabolicOfIsCompl hSymm hnd hL₂ hCompl).toLinearEquiv with
     map_app' := fun x y ↦ by
       rw [symmHyperbolic_def, ← hzero]

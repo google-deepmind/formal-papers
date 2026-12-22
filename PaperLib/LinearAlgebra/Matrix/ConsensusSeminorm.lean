@@ -28,6 +28,11 @@ characterizations.
   consensus seminorms, best constant approximation, coincidence with `Matrix.dobrushinCoeff` and
   scrambling on row-stochastic matrices, operator-seminorm characterization on unit balls and
   unit spheres, and submultiplicativity.
+
+## References
+
+* Ron Ofir, A. Stephen Morse, *On Determining the Convergence Rate of an Infinite Product of
+  Stochastic Matrices*, arXiv:2607.03623 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,7 +270,7 @@ theorem seminormApply_coe {ι : Type*} [Fintype ι] [DecidableEq ι]
   dsimp only [seminormApply]
   split_ifs with h
   · rfl
-  · exact absurd M.2 h
+  · exact absurd M.property h
 
 /-- Evaluation of `Matrix.seminormApply` on a matrix in `Matrix.equalRowSumSubalgebra ι`. -/
 theorem seminormApply_of_mem {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -492,7 +497,7 @@ noncomputable def consensusInfSeminorm (ι : Type*) [Fintype ι] [DecidableEq ι
     (fun M ↦ if h : Nonempty ι then
       (2 : ℝ)⁻¹ * (@Finset.univ (ι × ι) _).sup'
         (@Finset.univ_nonempty (ι × ι) _ ⟨(h.some, h.some)⟩)
-        (fun pq : ι × ι ↦ ∑ k : ι, |M.1 pq.1 k - M.1 pq.2 k|)
+        (fun pq : ι × ι ↦ ∑ k : ι, |M.val pq.1 k - M.val pq.2 k|)
       else 0)
     (fun M₁ M₂ ↦ by
       split_ifs with h
@@ -500,18 +505,18 @@ noncomputable def consensusInfSeminorm (ι : Type*) [Fintype ι] [DecidableEq ι
         have : Nonempty (ι × ι) := ⟨(h.some, h.some)⟩
         rw [← mul_add]
         refine mul_le_mul_of_nonneg_left (Finset.sup'_le _ _ fun pq _ ↦ ?_) (by norm_num)
-        have hsum : (∑ k : ι, |(M₁ + M₂).1 pq.1 k - (M₁ + M₂).1 pq.2 k|) ≤
-            (∑ k : ι, |M₁.1 pq.1 k - M₁.1 pq.2 k|) +
-              (∑ k : ι, |M₂.1 pq.1 k - M₂.1 pq.2 k|) := by
+        have hsum : (∑ k : ι, |(M₁ + M₂).val pq.1 k - (M₁ + M₂).val pq.2 k|) ≤
+            (∑ k : ι, |M₁.val pq.1 k - M₁.val pq.2 k|) +
+              (∑ k : ι, |M₂.val pq.1 k - M₂.val pq.2 k|) := by
           rw [← Finset.sum_add_distrib]
           refine Finset.sum_le_sum fun k _ ↦ ?_
-          rw [show (M₁ + M₂).1 pq.1 k - (M₁ + M₂).1 pq.2 k =
-            (M₁.1 pq.1 k - M₁.1 pq.2 k) + (M₂.1 pq.1 k - M₂.1 pq.2 k) by simp; ring]
+          rw [show (M₁ + M₂).val pq.1 k - (M₁ + M₂).val pq.2 k =
+            (M₁.val pq.1 k - M₁.val pq.2 k) + (M₂.val pq.1 k - M₂.val pq.2 k) by simp; ring]
           exact abs_add_le _ _
         have h1 := Finset.le_sup'
-          (f := fun pq : ι × ι ↦ ∑ k : ι, |M₁.1 pq.1 k - M₁.1 pq.2 k|) (Finset.mem_univ pq)
+          (f := fun pq : ι × ι ↦ ∑ k : ι, |M₁.val pq.1 k - M₁.val pq.2 k|) (Finset.mem_univ pq)
         have h2 := Finset.le_sup'
-          (f := fun pq : ι × ι ↦ ∑ k : ι, |M₂.1 pq.1 k - M₂.1 pq.2 k|) (Finset.mem_univ pq)
+          (f := fun pq : ι × ι ↦ ∑ k : ι, |M₂.val pq.1 k - M₂.val pq.2 k|) (Finset.mem_univ pq)
         exact hsum.trans (add_le_add h1 h2)
       · simp)
     (fun a M ↦ by
@@ -519,12 +524,12 @@ noncomputable def consensusInfSeminorm (ι : Type*) [Fintype ι] [DecidableEq ι
       · have : Nonempty ι := h
         have : Nonempty (ι × ι) := ⟨(h.some, h.some)⟩
         rw [Real.norm_eq_abs]
-        have hfn : (fun pq : ι × ι ↦ ∑ k : ι, |(a • M).1 pq.1 k - (a • M).1 pq.2 k|) =
-            fun pq : ι × ι ↦ |a| * ∑ k : ι, |M.1 pq.1 k - M.1 pq.2 k| := by
+        have hfn : (fun pq : ι × ι ↦ ∑ k : ι, |(a • M).val pq.1 k - (a • M).val pq.2 k|) =
+            fun pq : ι × ι ↦ |a| * ∑ k : ι, |M.val pq.1 k - M.val pq.2 k| := by
           ext pq
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ ↦ ?_
-          rw [show (a • M).1 pq.1 k - (a • M).1 pq.2 k = a * (M.1 pq.1 k - M.1 pq.2 k) by
+          rw [show (a • M).val pq.1 k - (a • M).val pq.2 k = a * (M.val pq.1 k - M.val pq.2 k) by
             simp [mul_sub], abs_mul]
         rw [hfn, sup'_const_mul_of_nonneg _ Finset.univ_nonempty (abs_nonneg a)]
         ring
@@ -534,7 +539,7 @@ noncomputable def consensusInfSeminorm (ι : Type*) [Fintype ι] [DecidableEq ι
 theorem consensusInfSeminorm_def {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     (M : equalRowSumSubalgebra ι) :
     consensusInfSeminorm ι M = (2 : ℝ)⁻¹ * Finset.univ.sup' Finset.univ_nonempty
-      (fun pq : ι × ι ↦ ∑ k : ι, |M.1 pq.1 k - M.1 pq.2 k|) := by
+      (fun pq : ι × ι ↦ ∑ k : ι, |M.val pq.1 k - M.val pq.2 k|) := by
   classical
   dsimp only [consensusInfSeminorm]
   split_ifs
@@ -545,7 +550,7 @@ theorem consensusInfSeminorm_def {ι : Type*} [Fintype ι] [DecidableEq ι] [Non
 theorem consensusInfSeminorm_apply {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
     (M : equalRowSumSubalgebra ι) :
     consensusInfSeminorm ι M = (2 : ℝ)⁻¹ * Finset.univ.sup' Finset.univ_nonempty
-      (fun pq : ι × ι ↦ ∑ k : ι, |M.1 pq.1 k - M.1 pq.2 k|) :=
+      (fun pq : ι × ι ↦ ∑ k : ι, |M.val pq.1 k - M.val pq.2 k|) :=
   consensusInfSeminorm_def M
 
 /-- `Matrix.consensusInfSeminorm ι` is a consensus seminorm. -/
@@ -569,15 +574,15 @@ instance instIsConsensusSeminormConsensusInfSeminorm {ι : Type*} [Fintype ι] [
       refine ⟨fun hM ↦ ?_, ?_⟩
       · rw [consensusInfSeminorm_apply, mul_eq_zero, inv_eq_zero,
           or_iff_right (by norm_num)] at hM
-        refine ⟨fun k ↦ M.1 i₀ k, Matrix.ext fun i k ↦ ?_⟩
-        have hle : |M.1 i k - M.1 i₀ k| ≤ 0 := by
-          calc |M.1 i k - M.1 i₀ k|
-              ≤ ∑ l : ι, |M.1 i l - M.1 i₀ l| :=
-                Finset.single_le_sum (f := fun l : ι ↦ |M.1 i l - M.1 i₀ l|)
+        refine ⟨fun k ↦ M.val i₀ k, Matrix.ext fun i k ↦ ?_⟩
+        have hle : |M.val i k - M.val i₀ k| ≤ 0 := by
+          calc |M.val i k - M.val i₀ k|
+              ≤ ∑ l : ι, |M.val i l - M.val i₀ l| :=
+                Finset.single_le_sum (f := fun l : ι ↦ |M.val i l - M.val i₀ l|)
                   (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ k)
             _ ≤ Finset.univ.sup' Finset.univ_nonempty
-                  (fun pq : ι × ι ↦ ∑ l : ι, |M.1 pq.1 l - M.1 pq.2 l|) :=
-                Finset.le_sup' (f := fun pq : ι × ι ↦ ∑ l : ι, |M.1 pq.1 l - M.1 pq.2 l|)
+                  (fun pq : ι × ι ↦ ∑ l : ι, |M.val pq.1 l - M.val pq.2 l|) :=
+                Finset.le_sup' (f := fun pq : ι × ι ↦ ∑ l : ι, |M.val pq.1 l - M.val pq.2 l|)
                   (Finset.mem_univ (i, i₀))
             _ = 0 := hM
         rw [constColMatrix_apply]
@@ -585,7 +590,7 @@ instance instIsConsensusSeminormConsensusInfSeminorm {ι : Type*} [Fintype ι] [
       · rintro ⟨c, hc⟩
         rw [consensusInfSeminorm_apply]
         have hzero : Finset.univ.sup' Finset.univ_nonempty
-            (fun pq : ι × ι ↦ ∑ k : ι, |M.1 pq.1 k - M.1 pq.2 k|) = 0 :=
+            (fun pq : ι × ι ↦ ∑ k : ι, |M.val pq.1 k - M.val pq.2 k|) = 0 :=
           le_antisymm (Finset.sup'_le _ _ fun pq _ ↦
             Finset.sum_nonpos fun k _ ↦ by simp [hc])
             (Finset.le_sup'_of_le _ (Finset.mem_univ (i₀, i₀))
@@ -655,45 +660,46 @@ theorem consensusInfSeminorm_lt_one_iff_isScrambling {ι : Type*} [Fintype ι] [
 `Matrix.vecConsensusInfSeminorm` under matrix-vector multiplication. -/
 theorem vecConsensusInfSeminorm_mulVec_le {ι : Type*} [Fintype ι] [DecidableEq ι]
     (M : equalRowSumSubalgebra ι) (x : ι → ℝ) :
-    vecConsensusInfSeminorm ι (M.1 *ᵥ x) ≤
+    vecConsensusInfSeminorm ι (M.val *ᵥ x) ≤
       consensusInfSeminorm ι M * vecConsensusInfSeminorm ι x := by
   cases isEmpty_or_nonempty ι with
   | inl _ =>
-    have h0 : vecConsensusInfSeminorm ι (M.1 *ᵥ x) = 0 := by
+    have h0 : vecConsensusInfSeminorm ι (M.val *ᵥ x) = 0 := by
       rw [vecConsensusInfSeminorm_eq_zero_iff]
       exact ⟨0, funext fun i ↦ isEmptyElim i⟩
     rw [h0]
     exact mul_nonneg (apply_nonneg _ M) (apply_nonneg _ x)
   | inr _ =>
     obtain ⟨c, hc⟩ := (isLeast_vecConsensusInfSeminorm x).1
-    obtain ⟨r, hr⟩ := mem_equalRowSumSubalgebra_iff_exists_rowSum.mp M.2
+    obtain ⟨r, hr⟩ := mem_equalRowSumSubalgebra_iff_exists_rowSum.mp M.property
     rw [vecConsensusInfSeminorm_apply]
-    have hspan : spanSeminorm (M.1 *ᵥ x) ≤
+    have hspan : spanSeminorm (M.val *ᵥ x) ≤
         (2 * consensusInfSeminorm ι M) * vecConsensusInfSeminorm ι x := by
       rw [spanSeminorm_le_iff]
       intro p q
-      have hdiff : (M.1 *ᵥ x) p - (M.1 *ᵥ x) q = ∑ k : ι, (M.1 p k - M.1 q k) * (x k - c) := by
+      have hdiff : (M.val *ᵥ x) p - (M.val *ᵥ x) q =
+          ∑ k : ι, (M.val p k - M.val q k) * (x k - c) := by
         simp only [mulVec, dotProduct, ← Finset.sum_sub_distrib]
-        have hzero : ∑ k : ι, (M.1 p k - M.1 q k) * c = 0 := by
+        have hzero : ∑ k : ι, (M.val p k - M.val q k) * c = 0 := by
           rw [← Finset.sum_mul, Finset.sum_sub_distrib, hr p, hr q, sub_self, zero_mul]
-        rw [← sub_zero (∑ k : ι, (M.1 p k * x k - M.1 q k * x k)), ← hzero,
+        rw [← sub_zero (∑ k : ι, (M.val p k * x k - M.val q k * x k)), ← hzero,
           ← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun k _ ↦ by ring
-      calc (M.1 *ᵥ x) p - (M.1 *ᵥ x) q
-          = ∑ k : ι, (M.1 p k - M.1 q k) * (x k - c) := hdiff
-        _ ≤ ∑ k : ι, |(M.1 p k - M.1 q k) * (x k - c)| :=
+      calc (M.val *ᵥ x) p - (M.val *ᵥ x) q
+          = ∑ k : ι, (M.val p k - M.val q k) * (x k - c) := hdiff
+        _ ≤ ∑ k : ι, |(M.val p k - M.val q k) * (x k - c)| :=
             Finset.sum_le_sum fun k _ ↦ le_abs_self _
-        _ ≤ ∑ k : ι, |M.1 p k - M.1 q k| * vecConsensusInfSeminorm ι x := by
+        _ ≤ ∑ k : ι, |M.val p k - M.val q k| * vecConsensusInfSeminorm ι x := by
             refine Finset.sum_le_sum fun k _ ↦ ?_
             rw [abs_mul]
             exact mul_le_mul_of_nonneg_left (hc k) (abs_nonneg _)
-        _ = (∑ k : ι, |M.1 p k - M.1 q k|) * vecConsensusInfSeminorm ι x := by
+        _ = (∑ k : ι, |M.val p k - M.val q k|) * vecConsensusInfSeminorm ι x := by
             rw [← Finset.sum_mul]
         _ ≤ (2 * consensusInfSeminorm ι M) * vecConsensusInfSeminorm ι x := by
             refine mul_le_mul_of_nonneg_right ?_ (apply_nonneg _ x)
             rw [consensusInfSeminorm_apply]
             have hle := Finset.le_sup'
-              (f := fun pq : ι × ι ↦ ∑ k : ι, |M.1 pq.1 k - M.1 pq.2 k|)
+              (f := fun pq : ι × ι ↦ ∑ k : ι, |M.val pq.1 k - M.val pq.2 k|)
               (Finset.mem_univ (p, q))
             linarith
     linarith
@@ -701,7 +707,7 @@ theorem vecConsensusInfSeminorm_mulVec_le {ι : Type*} [Fintype ι] [DecidableEq
 private lemma exists_vecConsensusInfSeminorm_eq_one_mulVec {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hcard : 2 ≤ Fintype.card ι) (M : equalRowSumSubalgebra ι) :
     ∃ x : ι → ℝ, vecConsensusInfSeminorm ι x = 1 ∧
-      consensusInfSeminorm ι M ≤ vecConsensusInfSeminorm ι (M.1 *ᵥ x) := by
+      consensusInfSeminorm ι M ≤ vecConsensusInfSeminorm ι (M.val *ᵥ x) := by
   have : Nonempty ι := Fintype.card_pos_iff.mp (by omega)
   obtain ⟨a, b, hab⟩ := Fintype.one_lt_card_iff.mp (by omega : 1 < Fintype.card ι)
   let x₀ : ι → ℝ := fun k ↦ if k = a then 1 else -1
@@ -715,27 +721,27 @@ private lemma exists_vecConsensusInfSeminorm_eq_one_mulVec {ι : Type*} [Fintype
     rw [vecConsensusInfSeminorm_apply, spanSeminorm_def, hsup, hinf]
     norm_num
   obtain ⟨⟨p, q⟩, _, hpq⟩ := Finset.exists_mem_eq_sup' (Finset.univ_nonempty (α := ι × ι))
-    (fun pq : ι × ι ↦ ∑ k : ι, |M.1 pq.1 k - M.1 pq.2 k|)
-  by_cases hzero : ∑ k : ι, |M.1 p k - M.1 q k| = 0
+    (fun pq : ι × ι ↦ ∑ k : ι, |M.val pq.1 k - M.val pq.2 k|)
+  by_cases hzero : ∑ k : ι, |M.val p k - M.val q k| = 0
   · refine ⟨x₀, hx₀, ?_⟩
     rw [consensusInfSeminorm_apply, hpq, hzero, mul_zero]
-    exact apply_nonneg _ (M.1 *ᵥ x₀)
-  · have hpos : 0 < ∑ k : ι, |M.1 p k - M.1 q k| :=
+    exact apply_nonneg _ (M.val *ᵥ x₀)
+  · have hpos : 0 < ∑ k : ι, |M.val p k - M.val q k| :=
       lt_of_le_of_ne (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _) (Ne.symm hzero)
-    let x : ι → ℝ := fun k ↦ if 0 ≤ M.1 p k - M.1 q k then 1 else -1
-    have hsum0 : ∑ k : ι, (M.1 p k - M.1 q k) = 0 := by
-      rw [Finset.sum_sub_distrib, M.2 p q, sub_self]
+    let x : ι → ℝ := fun k ↦ if 0 ≤ M.val p k - M.val q k then 1 else -1
+    have hsum0 : ∑ k : ι, (M.val p k - M.val q k) = 0 := by
+      rw [Finset.sum_sub_distrib, M.property p q, sub_self]
     have hx_eq : vecConsensusInfSeminorm ι x = 1 := by
-      have hex_pos : ∃ k₁ : ι, 0 ≤ M.1 p k₁ - M.1 q k₁ := by
+      have hex_pos : ∃ k₁ : ι, 0 ≤ M.val p k₁ - M.val q k₁ := by
         by_contra hno
         push Not at hno
-        have hlt : ∑ k : ι, (M.1 p k - M.1 q k) < 0 :=
+        have hlt : ∑ k : ι, (M.val p k - M.val q k) < 0 :=
           Finset.sum_neg (fun k _ ↦ hno k) Finset.univ_nonempty
         linarith
-      have hex_neg : ∃ k₂ : ι, ¬ (0 ≤ M.1 p k₂ - M.1 q k₂) := by
+      have hex_neg : ∃ k₂ : ι, ¬ (0 ≤ M.val p k₂ - M.val q k₂) := by
         by_contra hno
         push Not at hno
-        have heq : ∑ k : ι, |M.1 p k - M.1 q k| = ∑ k : ι, (M.1 p k - M.1 q k) :=
+        have heq : ∑ k : ι, |M.val p k - M.val q k| = ∑ k : ι, (M.val p k - M.val q k) :=
           Finset.sum_congr rfl fun k _ ↦ abs_of_nonneg (hno k)
         linarith
       obtain ⟨k₁, hk₁⟩ := hex_pos
@@ -751,7 +757,7 @@ private lemma exists_vecConsensusInfSeminorm_eq_one_mulVec {ι : Type*} [Fintype
       rw [vecConsensusInfSeminorm_apply, spanSeminorm_def, hsup, hinf]
       norm_num
     refine ⟨x, hx_eq, ?_⟩
-    have hdiff : (M.1 *ᵥ x) p - (M.1 *ᵥ x) q = ∑ k : ι, |M.1 p k - M.1 q k| := by
+    have hdiff : (M.val *ᵥ x) p - (M.val *ᵥ x) q = ∑ k : ι, |M.val p k - M.val q k| := by
       simp only [mulVec, dotProduct, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       dsimp [x]
@@ -759,7 +765,7 @@ private lemma exists_vecConsensusInfSeminorm_eq_one_mulVec {ι : Type*} [Fintype
       · rw [abs_of_nonneg h]; ring
       · rw [abs_of_neg (lt_of_not_ge h)]; ring
     rw [consensusInfSeminorm_apply, hpq, vecConsensusInfSeminorm_apply]
-    exact mul_le_mul_of_nonneg_left (hdiff ▸ sub_le_spanSeminorm (M.1 *ᵥ x) p q) (by norm_num)
+    exact mul_le_mul_of_nonneg_left (hdiff ▸ sub_le_spanSeminorm (M.val *ᵥ x) p q) (by norm_num)
 
 private lemma consensusInfSeminorm_eq_zero_of_card_le_one {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hcard : ¬ 2 ≤ Fintype.card ι) (M : equalRowSumSubalgebra ι) :
@@ -770,7 +776,7 @@ private lemma consensusInfSeminorm_eq_zero_of_card_le_one {ι : Type*} [Fintype 
   | inl _ => exact ⟨0, Matrix.ext fun i _ ↦ isEmptyElim i⟩
   | inr hne =>
     obtain ⟨i₀⟩ := hne
-    refine ⟨fun j ↦ M.1 i₀ j, Matrix.ext fun i j ↦ ?_⟩
+    refine ⟨fun j ↦ M.val i₀ j, Matrix.ext fun i j ↦ ?_⟩
     have hi : i = i₀ := Subsingleton.elim i i₀
     rw [hi, constColMatrix_apply]
 
@@ -779,9 +785,9 @@ private lemma consensusInfSeminorm_eq_zero_of_card_le_one {ι : Type*} [Fintype 
 theorem consensusInfSeminorm_eq_sSup_unitBall {ι : Type*} [Fintype ι] [DecidableEq ι]
     (M : equalRowSumSubalgebra ι) :
     consensusInfSeminorm ι M =
-      sSup ((fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.1 *ᵥ x)) ''
+      sSup ((fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.val *ᵥ x)) ''
         {x | vecConsensusInfSeminorm ι x ≤ 1}) := by
-  let S := (fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.1 *ᵥ x)) ''
+  let S := (fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.val *ᵥ x)) ''
     {x | vecConsensusInfSeminorm ι x ≤ 1}
   have hbdd : BddAbove S := ⟨consensusInfSeminorm ι M, by
     rintro r ⟨x, hx, rfl⟩
@@ -806,11 +812,11 @@ theorem consensusInfSeminorm_eq_sSup_unitBall {ι : Type*} [Fintype ι] [Decidab
 `Matrix.vecConsensusInfSeminorm` when `2 ≤ Fintype.card ι`. -/
 theorem isGreatest_consensusInfSeminorm_unitSphere {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hcard : 2 ≤ Fintype.card ι) (M : equalRowSumSubalgebra ι) :
-    IsGreatest ((fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.1 *ᵥ x)) ''
+    IsGreatest ((fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.val *ᵥ x)) ''
       {x | vecConsensusInfSeminorm ι x = 1}) (consensusInfSeminorm ι M) := by
   obtain ⟨x, hx1, hle⟩ := exists_vecConsensusInfSeminorm_eq_one_mulVec hcard M
   have hupper : ∀ y : ι → ℝ, vecConsensusInfSeminorm ι y = 1 →
-      vecConsensusInfSeminorm ι (M.1 *ᵥ y) ≤ consensusInfSeminorm ι M := fun y hy ↦
+      vecConsensusInfSeminorm ι (M.val *ᵥ y) ≤ consensusInfSeminorm ι M := fun y hy ↦
     (vecConsensusInfSeminorm_mulVec_le M y).trans_eq (by rw [hy, mul_one])
   refine ⟨⟨x, hx1, le_antisymm (hupper x hx1) hle⟩, ?_⟩
   rintro r ⟨y, hy, rfl⟩
@@ -821,7 +827,7 @@ theorem isGreatest_consensusInfSeminorm_unitSphere {ι : Type*} [Fintype ι] [De
 theorem consensusInfSeminorm_eq_sSup_unitSphere {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hcard : 2 ≤ Fintype.card ι) (M : equalRowSumSubalgebra ι) :
     consensusInfSeminorm ι M =
-      sSup ((fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.1 *ᵥ x)) ''
+      sSup ((fun x : ι → ℝ ↦ vecConsensusInfSeminorm ι (M.val *ᵥ x)) ''
         {x | vecConsensusInfSeminorm ι x = 1}) :=
   (isGreatest_consensusInfSeminorm_unitSphere hcard M).csSup_eq.symm
 
@@ -832,11 +838,11 @@ theorem isSubmultiplicativeSeminorm_consensusInfSeminorm {ι : Type*} [Fintype �
   by_cases hcard : 2 ≤ Fintype.card ι
   · obtain ⟨x, hx1, hle⟩ := exists_vecConsensusInfSeminorm_eq_one_mulVec hcard (M₁ * M₂)
     calc consensusInfSeminorm ι (M₁ * M₂)
-        ≤ vecConsensusInfSeminorm ι ((M₁ * M₂).1 *ᵥ x) := hle
-      _ = vecConsensusInfSeminorm ι (M₁.1 *ᵥ (M₂.1 *ᵥ x)) := by
+        ≤ vecConsensusInfSeminorm ι ((M₁ * M₂).val *ᵥ x) := hle
+      _ = vecConsensusInfSeminorm ι (M₁.val *ᵥ (M₂.val *ᵥ x)) := by
           rw [Subalgebra.coe_mul, ← mulVec_mulVec]
-      _ ≤ consensusInfSeminorm ι M₁ * vecConsensusInfSeminorm ι (M₂.1 *ᵥ x) :=
-          vecConsensusInfSeminorm_mulVec_le M₁ (M₂.1 *ᵥ x)
+      _ ≤ consensusInfSeminorm ι M₁ * vecConsensusInfSeminorm ι (M₂.val *ᵥ x) :=
+          vecConsensusInfSeminorm_mulVec_le M₁ (M₂.val *ᵥ x)
       _ ≤ consensusInfSeminorm ι M₁ *
             (consensusInfSeminorm ι M₂ * vecConsensusInfSeminorm ι x) :=
           mul_le_mul_of_nonneg_left (vecConsensusInfSeminorm_mulVec_le M₂ x) (apply_nonneg _ M₁)

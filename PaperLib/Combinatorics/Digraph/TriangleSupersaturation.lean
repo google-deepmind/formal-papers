@@ -20,7 +20,7 @@ supersaturation bound:
    `mapEquiv` invariance, tournament transitivity/acyclicity equivalence, and the `3`-to-`1`
    oriented identity `(D.orderedCyclicTriangleFinset).card = 3 * D.cyclicTriangleCount`.
 2. **Moon's cyclic triangle formula**: for any finite tournament `T` on `V`,
-   `T.cyclicTriangleCount + ∑ v : V, (T.outDegree v).choose 2 = (Fintype.card V).choose 3`
+   `T.cyclicTriangleCount + ∑ v: V, (T.outDegree v).choose 2 = (Fintype.card V).choose 3`
    (`Digraph.IsTournament.cyclicTriangleCount_eq`), and its quadratic score-deviation identity
    `2 * T.cyclicTriangleCount = ∑ i, (a_i^2 - s_i^2)` for `a_i = |V| - 1 - i`.
 3. **Abel/Karamata majorization, span bound, and Fox–Sudakov Lemma 1.3**: ordering vertices by
@@ -30,9 +30,9 @@ supersaturation bound:
    `B.card ^ 2 ≤ 4 * N * ∑_{(i,j) ∈ B} (j - i)`, and deducing Fox–Sudakov's tournament triangle
    supersaturation and removal bounds.
 4. **Non-vacuity witnesses on `Fin 3`**: exact values on `Digraph.cycTournamentFinThree` (`1, 1`)
-   and `Digraph.ofLinearOrder (inferInstance : LinearOrder (Fin 3))` (`0, 0`).
+   and `Digraph.ofLinearOrder (inferInstance: LinearOrder (Fin 3))` (`0, 0`).
 
-### Boundary regimes (`\label{rem:digraph_triangle_boundaries}`)
+### Boundary regimes
 All counting definitions and theorems hold for arbitrary `[Fintype V]`, including empty vertex
 sets (`|V| = 0`, where both sides of every inequality vanish). The `3`-to-`1` identity
 `D.orderedCyclicTriangleFinset.card = 3 * D.cyclicTriangleCount` requires `D.IsOriented` (false
@@ -58,6 +58,11 @@ since `δ * |V|^2 < T.feedbackArcNumber` forces `0 < T.feedbackArcNumber` and `0
 - `Digraph.cyclicTriangleCount_cycTournamentFinThree`,
   `Digraph.feedbackArcNumber_cycTournamentFinThree`,
   `Digraph.exists_fin_three_triangle_supersaturation_witnesses`
+
+## References
+
+* Jacob Fox, Benny Sudakov, Yuval Wigderson, *Color-avoiding directed paths in tournaments*,
+  arXiv:2512.10438 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -390,7 +395,7 @@ theorem IsTournament.two_mul_cyclicTriangleCount_eq_sum_sq_sub [Fintype V] {T : 
     (hT : T.IsTournament) (v : Fin (Fintype.card V) ≃ V) :
     (2 : ℤ) * (T.cyclicTriangleCount : ℤ) =
       ∑ i : Fin (Fintype.card V),
-        (((Fintype.card V - 1 - i.1 : ℕ) : ℤ) ^ 2 - (T.outDegree (v i) : ℤ) ^ 2) := by
+        (((Fintype.card V - 1 - i.val : ℕ) : ℤ) ^ 2 - (T.outDegree (v i) : ℤ) ^ 2) := by
   let N := Fintype.card V
   have hmoon : (2 : ℤ) * (T.cyclicTriangleCount : ℤ) +
       ∑ i : Fin N, (2 : ℤ) * (((T.outDegree (v i)).choose 2 : ℕ) : ℤ) =
@@ -403,16 +408,16 @@ theorem IsTournament.two_mul_cyclicTriangleCount_eq_sum_sq_sub [Fintype V] {T : 
   have hsum_deg : ∑ i : Fin N, (T.outDegree (v i) : ℤ) = (N.choose 2 : ℤ) := by
     rw [v.sum_comp (fun x ↦ (T.outDegree x : ℤ))]
     exact_mod_cast T.sum_outDegree_eq_arcCount.trans hT.arcCount_eq_choose_two
-  have hsum_a : ∑ i : Fin N, ((N - 1 - i.1 : ℕ) : ℤ) = (N.choose 2 : ℤ) := by
+  have hsum_a : ∑ i : Fin N, ((N - 1 - i.val : ℕ) : ℤ) = (N.choose 2 : ℤ) := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ ((N - 1 - k : ℕ) : ℤ)) N,
       Finset.sum_range_reflect (fun k : ℕ ↦ (k : ℤ)) N]
     simpa using congrArg ((↑) : ℕ → ℤ) (sum_range_id_eq_choose_two N)
-  have hsum_a_c2 : ∑ i : Fin N, (((N - 1 - i.1).choose 2 : ℕ) : ℤ) = (N.choose 3 : ℤ) := by
+  have hsum_a_c2 : ∑ i : Fin N, (((N - 1 - i.val).choose 2 : ℕ) : ℤ) = (N.choose 3 : ℤ) := by
     rw [Fin.sum_univ_eq_sum_range (fun k ↦ (((N - 1 - k).choose 2 : ℕ) : ℤ)) N,
       Finset.sum_range_reflect (fun k : ℕ ↦ ((k.choose 2 : ℕ) : ℤ)) N]
     simpa using congrArg ((↑) : ℕ → ℤ) (sum_range_choose_two_eq N)
   have h2a : (2 : ℤ) * ((N.choose 3 : ℕ) : ℤ) =
-      ∑ i : Fin N, ((N - 1 - i.1 : ℕ) : ℤ) ^ 2 - (N.choose 2 : ℤ) := by
+      ∑ i : Fin N, ((N - 1 - i.val : ℕ) : ℤ) ^ 2 - (N.choose 2 : ℤ) := by
     rw [← hsum_a_c2, Finset.mul_sum]
     simp_rw [two_mul_choose_two_int, Finset.sum_sub_distrib, hsum_a]
   have h2s : ∑ i : Fin N, (2 : ℤ) * (((T.outDegree (v i)).choose 2 : ℕ) : ℤ) =
@@ -425,13 +430,13 @@ theorem IsTournament.two_mul_cyclicTriangleCount_eq_sum_sq_sub [Fintype V] {T : 
 theorem IsTournament.two_mul_cyclicTriangleCount_add_sum_outDegree_sq [Fintype V]
     {T : Digraph V} (hT : T.IsTournament) :
     2 * T.cyclicTriangleCount + ∑ x : V, T.outDegree x ^ 2 =
-      ∑ i : Fin (Fintype.card V), (Fintype.card V - 1 - i.1) ^ 2 := by
+      ∑ i : Fin (Fintype.card V), (Fintype.card V - 1 - i.val) ^ 2 := by
   let v : Fin (Fintype.card V) ≃ V := (Fintype.equivFin V).symm
   have h := hT.two_mul_cyclicTriangleCount_eq_sum_sq_sub v
   rw [Finset.sum_sub_distrib, v.sum_comp (fun x ↦ (T.outDegree x : ℤ) ^ 2)] at h
   exact_mod_cast (by linarith :
     (2 : ℤ) * (T.cyclicTriangleCount : ℤ) + ∑ x : V, (T.outDegree x : ℤ) ^ 2 =
-      ∑ i : Fin (Fintype.card V), ((Fintype.card V - 1 - i.1 : ℕ) : ℤ) ^ 2)
+      ∑ i : Fin (Fintype.card V), ((Fintype.card V - 1 - i.val : ℕ) : ℤ) ^ 2)
 
 end MoonFormula
 
@@ -464,7 +469,7 @@ theorem exists_equiv_fin_antitone_outDegree [Fintype V] (D : Digraph V) :
 theorem abel_summation_prefix_diff {N : ℕ} (d b : Fin N → ℤ) (hd : ∑ i : Fin N, d i = 0) :
     ∑ i : Fin N, d i * b i =
       ∑ k ∈ Finset.Ico 1 N,
-        (∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.1 < k), d i) *
+        (∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.val < k), d i) *
           (if hk1 : k < N then b ⟨k - 1, Nat.lt_of_le_of_lt (Nat.sub_le k 1) hk1⟩ - b ⟨k, hk1⟩
             else 0) := by
   by_cases hN : N = 0
@@ -473,38 +478,38 @@ theorem abel_summation_prefix_diff {N : ℕ} (d b : Fin N → ℤ) (hd : ∑ i :
   let Δ : ℕ → ℤ := fun k ↦
     if hk1 : k < N then b ⟨k - 1, Nat.lt_of_le_of_lt (Nat.sub_le k 1) hk1⟩ - b ⟨k, hk1⟩ else 0
   have hrewrite :
-      ∑ k ∈ Finset.Ico 1 N, (∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.1 < k), d i) * Δ k =
-        ∑ k ∈ Finset.Ico 1 N, ∑ i : Fin N, if i.1 < k then d i * Δ k else 0 := by
+      ∑ k ∈ Finset.Ico 1 N, (∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.val < k), d i) * Δ k =
+        ∑ k ∈ Finset.Ico 1 N, ∑ i : Fin N, if i.val < k then d i * Δ k else 0 := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [Finset.sum_filter, Finset.sum_mul]
     exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> ring
   change _ = ∑ k ∈ Finset.Ico 1 N,
-    (∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.1 < k), d i) * Δ k
+    (∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.val < k), d i) * Δ k
   rw [hrewrite, Finset.sum_comm]
-  have htele : ∀ i : Fin N, (∑ k ∈ Finset.Ico 1 N, if i.1 < k then d i * Δ k else 0) =
+  have htele : ∀ i : Fin N, (∑ k ∈ Finset.Ico 1 N, if i.val < k then d i * Δ k else 0) =
       d i * (b i - b ⟨N - 1, Nat.sub_lt hN_pos Nat.one_pos⟩) := by
     intro i
-    have hfil : (Finset.Ico 1 N).filter (fun k ↦ i.1 < k) = Finset.Ico (i.1 + 1) N := by
+    have hfil : (Finset.Ico 1 N).filter (fun k ↦ i.val < k) = Finset.Ico (i.val + 1) N := by
       ext k; simp only [Finset.mem_filter, Finset.mem_Ico]; omega
-    rw [show (∑ k ∈ Finset.Ico 1 N, if i.1 < k then d i * Δ k else 0) =
-        d i * ∑ k ∈ Finset.Ico (i.1 + 1) N, Δ k by rw [Finset.mul_sum, ← Finset.sum_filter, hfil]]
+    rw [show (∑ k ∈ Finset.Ico 1 N, if i.val < k then d i * Δ k else 0) =
+        d i * ∑ k ∈ Finset.Ico (i.val + 1) N, Δ k by rw [Finset.mul_sum, ← Finset.sum_filter, hfil]]
     congr 1
     let g : ℕ → ℤ := fun m ↦ if hm : m < N then b ⟨m, hm⟩ else 0
-    have hg : ∀ k ∈ Finset.Ico (i.1 + 1) N, Δ k = g (k - 1) - g k := fun k hk ↦ by
+    have hg : ∀ k ∈ Finset.Ico (i.val + 1) N, Δ k = g (k - 1) - g k := fun k hk ↦ by
       have hkN : k < N := (Finset.mem_Ico.mp hk).2
       simp [Δ, g, hkN, Nat.lt_of_le_of_lt (Nat.sub_le k 1) hkN]
-    have hsucc : ∀ m, i.1 + 1 ≤ m → m ≤ N →
-        ∑ k ∈ Finset.Ico (i.1 + 1) m, (g (k - 1) - g k) = g i.1 - g (m - 1) := by
+    have hsucc : ∀ m, i.val + 1 ≤ m → m ≤ N →
+        ∑ k ∈ Finset.Ico (i.val + 1) m, (g (k - 1) - g k) = g i.val - g (m - 1) := by
       intro m hm1 hmN; obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hm1; clear hm1
       induction t with
       | zero => simp
       | succ t ih =>
-        rw [show i.1 + 1 + (t + 1) = (i.1 + 1 + t) + 1 by omega,
+        rw [show i.val + 1 + (t + 1) = (i.val + 1 + t) + 1 by omega,
           Finset.sum_Ico_succ_top (by omega), ih (by omega),
-          show (i.1 + 1 + t) + 1 - 1 = i.1 + 1 + t by omega,
-          show i.1 + 1 + t - 1 = i.1 + t by omega]; ring
-    rw [Finset.sum_congr rfl hg, hsucc N i.2 le_rfl]
-    simp [g, i.2, Nat.sub_lt hN_pos Nat.one_pos]
+          show (i.val + 1 + t) + 1 - 1 = i.val + 1 + t by omega,
+          show i.val + 1 + t - 1 = i.val + t by omega]; ring
+    rw [Finset.sum_congr rfl hg, hsucc N i.isLt le_rfl]
+    simp [g, i.isLt, Nat.sub_lt hN_pos Nat.one_pos]
   rw [Finset.sum_congr rfl fun i _ ↦ htele i]
   simp_rw [mul_sub]
   rw [Finset.sum_sub_distrib, ← Finset.sum_mul, hd, zero_mul, sub_zero]
@@ -516,19 +521,19 @@ theorem abel_summation_prefix_diff {N : ℕ} (d b : Fin N → ℤ) (hd : ∑ i :
 theorem IsTournament.prefix_sum_sub_outDegree_eq_card_backward [Fintype V] {T : Digraph V}
     [DecidableRel T.Adj] (hT : T.IsTournament) (σ : V ≃ Fin (Fintype.card V)) {k : ℕ}
     (hk : k ≤ Fintype.card V) :
-    ∑ i ∈ Finset.univ.filter (fun j : Fin (Fintype.card V) ↦ j.1 < k),
-        (((Fintype.card V - 1 - i.1 : ℕ) : ℤ) - (T.outDegree (σ.symm i) : ℤ)) =
+    ∑ i ∈ Finset.univ.filter (fun j : Fin (Fintype.card V) ↦ j.val < k),
+        (((Fintype.card V - 1 - i.val : ℕ) : ℤ) - (T.outDegree (σ.symm i) : ℤ)) =
       (((Finset.univ : Finset (Fin (Fintype.card V) × Fin (Fintype.card V))).filter
-        fun p ↦ p.1.1 < k ∧ k ≤ p.2.1 ∧ T.Adj (σ.symm p.2) (σ.symm p.1)).card : ℤ) := by
+        fun p ↦ p.1.val < k ∧ k ≤ p.2.val ∧ T.Adj (σ.symm p.2) (σ.symm p.1)).card : ℤ) := by
   let N := Fintype.card V
   let v := σ.symm
-  let K : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.1 < k
-  have hK_map : K = Finset.univ.map ⟨fun i : Fin k ↦ ⟨i.1, i.2.trans_le hk⟩,
+  let K : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ j.val < k
+  have hK_map : K = Finset.univ.map ⟨fun i : Fin k ↦ ⟨i.val, i.isLt.trans_le hk⟩,
       fun _ _ h ↦ Fin.ext (Fin.mk.inj h)⟩ := by
     ext j; simp only [K, mem_filter, mem_univ, true_and, mem_map]
-    exact ⟨fun hj ↦ ⟨⟨j.1, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.2⟩
+    exact ⟨fun hj ↦ ⟨⟨j.val, hj⟩, rfl⟩, fun ⟨i, hi⟩ ↦ hi ▸ i.isLt⟩
   have hK_card : K.card = k := by rw [hK_map, card_map, card_fin]
-  let Kc : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ k ≤ j.1
+  let Kc : Finset (Fin N) := Finset.univ.filter fun j : Fin N ↦ k ≤ j.val
   have hKc_card : Kc.card = N - k := by
     have hdisj : Disjoint K Kc := Finset.disjoint_filter.mpr fun j _ hj1 hj2 ↦ by omega
     have huniv : K ∪ Kc = Finset.univ := by
@@ -571,9 +576,9 @@ theorem IsTournament.prefix_sum_sub_outDegree_eq_card_backward [Fintype V] {T : 
       rw [two_mul_choose_two_int k]; linarith
     exact_mod_cast (by linarith : (A.card : ℤ) = (k.choose 2 : ℤ))
   let Fwd : Finset (Fin N × Fin N) :=
-    Finset.univ.filter fun p ↦ p.1.1 < k ∧ k ≤ p.2.1 ∧ T.Adj (v p.1) (v p.2)
+    Finset.univ.filter fun p ↦ p.1.val < k ∧ k ≤ p.2.val ∧ T.Adj (v p.1) (v p.2)
   let Back : Finset (Fin N × Fin N) :=
-    Finset.univ.filter fun p ↦ p.1.1 < k ∧ k ≤ p.2.1 ∧ T.Adj (v p.2) (v p.1)
+    Finset.univ.filter fun p ↦ p.1.val < k ∧ k ≤ p.2.val ∧ T.Adj (v p.2) (v p.1)
   have hFB_union : Fwd ∪ Back = K ×ˢ Kc := by
     ext ⟨i, j⟩
     simp only [Fwd, Back, K, Kc, mem_union, mem_filter, mem_univ, true_and, mem_product]
@@ -603,7 +608,7 @@ theorem IsTournament.prefix_sum_sub_outDegree_eq_card_backward [Fintype V] {T : 
       (fun _ _ _ _ h ↦ Sigma.ext (congrArg Prod.fst h) (heq_of_eq (congrArg Prod.snd h)))
       fun p hp ↦ ?_
     · obtain ⟨hq1, hq2⟩ := mem_sigma.mp hq; have hadj := (mem_filter.mp hq2).2
-      by_cases hk2 : q.2.1 < k
+      by_cases hk2 : q.2.val < k
       · exact mem_union_left _ (mem_filter.mpr ⟨mem_product.mpr ⟨hq1,
           mem_filter.mpr ⟨mem_univ _, hk2⟩⟩, hadj⟩)
       · exact mem_union_right _ (mem_filter.mpr ⟨mem_univ _,
@@ -615,21 +620,21 @@ theorem IsTournament.prefix_sum_sub_outDegree_eq_card_backward [Fintype V] {T : 
       · obtain ⟨-, hp1, _, hadj⟩ := mem_filter.mp hpF
         exact ⟨⟨p.1, p.2⟩, mem_sigma.mpr ⟨mem_filter.mpr ⟨mem_univ _, hp1⟩,
           mem_filter.mpr ⟨mem_univ _, hadj⟩⟩, rfl⟩
-  have hsum_a : ∑ i ∈ K, (N - 1 - i.1) = k * (N - k) + k.choose 2 := by
+  have hsum_a : ∑ i ∈ K, (N - 1 - i.val) = k * (N - k) + k.choose 2 := by
     rw [hK_map, Finset.sum_map]
-    have hterm : ∀ i : Fin k, N - 1 - (⟨i.1, i.2.trans_le hk⟩ : Fin N).1 =
-        (N - k) + (k - 1 - i.1) := fun i ↦ by have hi := i.2; dsimp; omega
-    change ∑ i : Fin k, (N - 1 - (⟨i.1, i.2.trans_le hk⟩ : Fin N).1) = _
+    have hterm : ∀ i : Fin k, N - 1 - (⟨i.val, i.isLt.trans_le hk⟩ : Fin N).val =
+        (N - k) + (k - 1 - i.val) := fun i ↦ by have hi := i.isLt; dsimp; omega
+    change ∑ i : Fin k, (N - 1 - (⟨i.val, i.isLt.trans_le hk⟩ : Fin N).val) = _
     simp_rw [hterm, sum_add_distrib, sum_const, card_fin, smul_eq_mul]
     congr 1
     rw [Fin.sum_univ_eq_sum_range (fun t ↦ k - 1 - t) k, sum_range_reflect (fun t : ℕ ↦ t) k]
     exact sum_range_id_eq_choose_two k
-  have hnat : ∑ i ∈ K, T.outDegree (v i) + Back.card = ∑ i ∈ K, (N - 1 - i.1) := by
+  have hnat : ∑ i ∈ K, T.outDegree (v i) + Back.card = ∑ i ∈ K, (N - 1 - i.val) := by
     rw [hsum_deg, hA_choose, hsum_a]; omega
   rw [Finset.sum_sub_distrib]
   have hz : (∑ i ∈ K, (T.outDegree (v i) : ℤ)) + (Back.card : ℤ) =
-      ∑ i ∈ K, ((N - 1 - i.1 : ℕ) : ℤ) := by exact_mod_cast hnat
-  change ∑ i ∈ K, ((N - 1 - i.1 : ℕ) : ℤ) - ∑ i ∈ K, (T.outDegree (v i) : ℤ) = (Back.card : ℤ)
+      ∑ i ∈ K, ((N - 1 - i.val : ℕ) : ℤ) := by exact_mod_cast hnat
+  change ∑ i ∈ K, ((N - 1 - i.val : ℕ) : ℤ) - ∑ i ∈ K, (T.outDegree (v i) : ℤ) = (Back.card : ℤ)
   linarith
 
 /-- **Karamata/Abel backward-arc span bound**: in any finite tournament `T` ordered by
@@ -639,10 +644,10 @@ theorem IsTournament.sum_span_backwardArc_le_two_mul_cyclicTriangleCount [Fintyp
     {T : Digraph V} [DecidableRel T.Adj] (hT : T.IsTournament) {σ : V ≃ Fin (Fintype.card V)}
     (hanti : Antitone (fun i : Fin (Fintype.card V) ↦ T.outDegree (σ.symm i))) :
     ∑ p ∈ (Finset.univ : Finset (Fin (Fintype.card V) × Fin (Fintype.card V))).filter
-        (fun p ↦ p.1 < p.2 ∧ T.Adj (σ.symm p.2) (σ.symm p.1)), (p.2.1 - p.1.1) ≤
+        (fun p ↦ p.1 < p.2 ∧ T.Adj (σ.symm p.2) (σ.symm p.1)), (p.2.val - p.1.val) ≤
       2 * T.cyclicTriangleCount := by
   let N := Fintype.card V; let v := σ.symm
-  let a : Fin N → ℤ := fun i ↦ ((N - 1 - i.1 : ℕ) : ℤ)
+  let a : Fin N → ℤ := fun i ↦ ((N - 1 - i.val : ℕ) : ℤ)
   let s : Fin N → ℤ := fun i ↦ (T.outDegree (v i) : ℤ)
   let d : Fin N → ℤ := fun i ↦ a i - s i
   let b : Fin N → ℤ := fun i ↦ a i + s i
@@ -660,14 +665,14 @@ theorem IsTournament.sum_span_backwardArc_le_two_mul_cyclicTriangleCount [Fintyp
     exact Finset.sum_congr rfl fun i _ ↦ by simp only [d, b, a, s]; ring
   rw [abel_summation_prefix_diff d b hd] at hmoon
   let Back : ℕ → Finset (Fin N × Fin N) := fun k ↦
-    Finset.univ.filter fun p ↦ p.1.1 < k ∧ k ≤ p.2.1 ∧ T.Adj (v p.2) (v p.1)
+    Finset.univ.filter fun p ↦ p.1.val < k ∧ k ≤ p.2.val ∧ T.Adj (v p.2) (v p.1)
   have hge_back : ∑ k ∈ Finset.Ico 1 N, ((Back k).card : ℤ) ≤
       (2 : ℤ) * (T.cyclicTriangleCount : ℤ) := by
     rw [hmoon]; refine Finset.sum_le_sum fun k hk ↦ ?_
     have hk1 : 1 ≤ k := (Finset.mem_Ico.mp hk).1
     have hkN : k < N := (Finset.mem_Ico.mp hk).2
     have hpref := hT.prefix_sum_sub_outDegree_eq_card_backward σ hkN.le
-    change ∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.1 < k), d i = ((Back k).card : ℤ) at hpref
+    change ∑ i ∈ Finset.univ.filter (fun j : Fin N ↦ j.val < k), d i = ((Back k).card : ℤ) at hpref
     rw [hpref, dite_eq_left hkN]
     let k1 : Fin N := ⟨k - 1, Nat.lt_of_le_of_lt (Nat.sub_le k 1) hkN⟩
     let k0 : Fin N := ⟨k, hkN⟩
@@ -681,18 +686,18 @@ theorem IsTournament.sum_span_backwardArc_le_two_mul_cyclicTriangleCount [Fintyp
     exact le_mul_of_one_le_right (Int.natCast_nonneg _) (by simp only [b]; linarith)
   let B : Finset (Fin N × Fin N) :=
     Finset.univ.filter fun p ↦ p.1 < p.2 ∧ T.Adj (v p.2) (v p.1)
-  have hspan : ∑ k ∈ Finset.Ico 1 N, (Back k).card = ∑ p ∈ B, (p.2.1 - p.1.1) := by
+  have hspan : ∑ k ∈ Finset.Ico 1 N, (Back k).card = ∑ p ∈ B, (p.2.val - p.1.val) := by
     have hback_eq : ∀ k ∈ Finset.Ico 1 N,
-        (Back k).card = ∑ p ∈ B, if p.1.1 < k ∧ k ≤ p.2.1 then 1 else 0 := fun k _ ↦ by
+        (Back k).card = ∑ p ∈ B, if p.1.val < k ∧ k ≤ p.2.val then 1 else 0 := fun k _ ↦ by
       rw [Finset.sum_boole, Nat.cast_id]
-      rw [show B.filter (fun p ↦ p.1.1 < k ∧ k ≤ p.2.1) = Back k by
+      rw [show B.filter (fun p ↦ p.1.val < k ∧ k ≤ p.2.val) = Back k by
         ext ⟨i, j⟩; simp only [B, Back, mem_filter, mem_univ, true_and, Fin.lt_def]
         exact ⟨fun ⟨⟨_, ha⟩, h1, h2⟩ ↦ ⟨h1, h2, ha⟩, fun ⟨h1, h2, ha⟩ ↦ ⟨⟨by omega, ha⟩, h1, h2⟩⟩]
     rw [Finset.sum_congr rfl hback_eq, Finset.sum_comm]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    have hp2N : p.2.1 < N := p.2.2
-    have hfil : (Finset.Ico 1 N).filter (fun k ↦ p.1.1 < k ∧ k ≤ p.2.1) =
-        Finset.Ioc p.1.1 p.2.1 := by ext k; simp only [mem_filter, mem_Ico, mem_Ioc]; omega
+    have hp2N : p.2.val < N := p.2.isLt
+    have hfil : (Finset.Ico 1 N).filter (fun k ↦ p.1.val < k ∧ k ≤ p.2.val) =
+        Finset.Ioc p.1.val p.2.val := by ext k; simp only [mem_filter, mem_Ico, mem_Ioc]; omega
     rw [Finset.sum_boole, Nat.cast_id, hfil, Nat.card_Ioc]
   rw [← hspan]; exact_mod_cast hge_back
 
@@ -700,7 +705,7 @@ theorem IsTournament.sum_span_backwardArc_le_two_mul_cyclicTriangleCount [Fintyp
 `p.1 < p.2` in `Fin N × Fin N`, `B.card ^ 2 ≤ 4 * N * ∑ p ∈ B, (p.2.1 - p.1.1)`. -/
 theorem card_sq_le_four_mul_sum_sub {N : ℕ} {B : Finset (Fin N × Fin N)}
     (hB : ∀ p ∈ B, p.1 < p.2) :
-    B.card ^ 2 ≤ 4 * N * ∑ p ∈ B, (p.2.1 - p.1.1) := by
+    B.card ^ 2 ≤ 4 * N * ∑ p ∈ B, (p.2.val - p.1.val) := by
   classical
   by_cases hN : N = 0
   · subst hN
@@ -708,8 +713,8 @@ theorem card_sq_le_four_mul_sum_sub {N : ℕ} {B : Finset (Fin N × Fin N)}
     simp [hemp]
   have h2N_pos : 0 < 2 * N := by omega
   let m := B.card; let w := m / (2 * N)
-  let Bshort := B.filter fun p ↦ p.2.1 - p.1.1 ≤ w
-  let Blong := B.filter fun p ↦ w < p.2.1 - p.1.1
+  let Bshort := B.filter fun p ↦ p.2.val - p.1.val ≤ w
+  let Blong := B.filter fun p ↦ w < p.2.val - p.1.val
   have hsplit : Bshort.card + Blong.card = m := by
     have hunion : Bshort ∪ Blong = B := by
       ext p; simp only [Bshort, Blong, mem_union, mem_filter]
@@ -717,15 +722,16 @@ theorem card_sq_le_four_mul_sum_sub {N : ℕ} {B : Finset (Fin N × Fin N)}
     rw [← card_union_of_disjoint (disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega), hunion]
   have hshort_le : Bshort.card ≤ N * w := by
     have hinj : Function.Injective (fun p : Bshort ↦
-        (p.1.1, (⟨p.1.2.1 - p.1.1.1 - 1, by
-          have hp := mem_filter.mp p.2
-          have hlt : p.1.1.1 < p.1.2.1 := Fin.lt_def.mp (hB p.1 hp.1)
+        (p.val.1, (⟨p.val.2.val - p.val.1.val - 1, by
+          have hp := mem_filter.mp p.property
+          have hlt : p.val.1.val < p.val.2.val := Fin.lt_def.mp (hB p.val hp.1)
           omega⟩ : Fin w))) := by
       rintro ⟨p, hp⟩ ⟨q, hq⟩ heq
       have hp1 : p.1 = q.1 := (Prod.ext_iff.mp heq).1
-      have hp_lt : p.1.1 < p.2.1 := Fin.lt_def.mp (hB p (mem_filter.mp hp).1)
-      have hq_lt : q.1.1 < q.2.1 := Fin.lt_def.mp (hB q (mem_filter.mp hq).1)
-      have hsub : p.2.1 - p.1.1 - 1 = q.2.1 - q.1.1 - 1 := Fin.mk.inj (Prod.ext_iff.mp heq).2
+      have hp_lt : p.1.val < p.2.val := Fin.lt_def.mp (hB p (mem_filter.mp hp).1)
+      have hq_lt : q.1.val < q.2.val := Fin.lt_def.mp (hB q (mem_filter.mp hq).1)
+      have hsub : p.2.val - p.1.val - 1 = q.2.val - q.1.val - 1 :=
+          Fin.mk.inj (Prod.ext_iff.mp heq).2
       have hp2 : p.2 = q.2 := Fin.ext (by rw [hp1] at hp_lt hsub; omega)
       exact Subtype.ext (Prod.ext hp1 hp2)
     simpa [Fintype.card_coe] using Fintype.card_le_of_injective _ hinj
@@ -734,14 +740,14 @@ theorem card_sq_le_four_mul_sum_sub {N : ℕ} {B : Finset (Fin N × Fin N)}
       (Nat.mul_div_le m (2 * N)))
   have hm_long : m ≤ 2 * Blong.card := by omega
   have hm_w : m ≤ 2 * N * (w + 1) := (Nat.lt_mul_div_succ m h2N_pos).le
-  have hlong_sum : Blong.card * (w + 1) ≤ ∑ p ∈ B, (p.2.1 - p.1.1) := by
+  have hlong_sum : Blong.card * (w + 1) ≤ ∑ p ∈ B, (p.2.val - p.1.val) := by
     calc Blong.card * (w + 1) = ∑ _p ∈ Blong, (w + 1) := by rw [sum_const, smul_eq_mul]
-      _ ≤ ∑ p ∈ Blong, (p.2.1 - p.1.1) := sum_le_sum fun p hp ↦ (mem_filter.mp hp).2
-      _ ≤ ∑ p ∈ B, (p.2.1 - p.1.1) := sum_le_sum_of_subset (filter_subset _ _)
+      _ ≤ ∑ p ∈ Blong, (p.2.val - p.1.val) := sum_le_sum fun p hp ↦ (mem_filter.mp hp).2
+      _ ≤ ∑ p ∈ B, (p.2.val - p.1.val) := sum_le_sum_of_subset (filter_subset _ _)
   calc m ^ 2 = m * m := sq m
     _ ≤ (2 * Blong.card) * (2 * N * (w + 1)) := Nat.mul_le_mul hm_long hm_w
     _ = 4 * N * (Blong.card * (w + 1)) := by ring
-    _ ≤ 4 * N * ∑ p ∈ B, (p.2.1 - p.1.1) := Nat.mul_le_mul_left (4 * N) hlong_sum
+    _ ≤ 4 * N * ∑ p ∈ B, (p.2.val - p.1.val) := Nat.mul_le_mul_left (4 * N) hlong_sum
 
 /-- **Fox–Sudakov (2008, JCTA 115, Lemma 1.3), `ℕ` form**: for every finite tournament `T` on
 `V`, `T.feedbackArcNumber ^ 2 ≤ 8 * Fintype.card V * T.cyclicTriangleCount`. -/
@@ -766,7 +772,7 @@ theorem IsTournament.feedbackArcNumber_sq_le_eight_mul_card_mul_cyclicTriangleCo
   have hcomb := card_sq_le_four_mul_sum_sub (B := B) fun p hp ↦ (mem_filter.mp hp).2.1
   have hspan := hT.sum_span_backwardArc_le_two_mul_cyclicTriangleCount hanti
   calc T.feedbackArcNumber ^ 2 ≤ B.card ^ 2 := Nat.pow_le_pow_left hfas_le 2
-    _ ≤ 4 * Fintype.card V * ∑ p ∈ B, (p.2.1 - p.1.1) := hcomb
+    _ ≤ 4 * Fintype.card V * ∑ p ∈ B, (p.2.val - p.1.val) := hcomb
     _ ≤ 4 * Fintype.card V * (2 * T.cyclicTriangleCount) := Nat.mul_le_mul_left _ hspan
     _ = 8 * Fintype.card V * T.cyclicTriangleCount := by ring
 

@@ -816,7 +816,7 @@ theorem Module.not_free_int_of_two_divisible {M : Type*} [AddCommMonoid M] [Modu
   obtain ⟨m', hm'⟩ := hdiv (b i)
   rw [show (2 : ℤ) = 1 + 1 from rfl, add_smul, one_smul] at hm'
   have hc := congrArg (fun v : _ →₀ ℤ ↦ v i) (congrArg b.repr hm')
-  simp only [map_add, Finsupp.coe_add, Pi.add_apply, Module.Basis.repr_self,
+  simp only [map_add, FunLike.coe_add, Pi.add_apply, Module.Basis.repr_self,
     Finsupp.single_eq_same] at hc
   omega
 
@@ -905,9 +905,9 @@ theorem Module.not_flat_int_quot_two :
       rfl
     rw [h11, map_add] at haf
     ext i
-    have hi := congrArg (Finsupp.lapply (R := ℤ) (M := ℤ) i) haf
-    rw [map_add, map_zero, Finsupp.lapply_apply] at hi
-    rw [Finsupp.zero_apply]
+    have hi := congrArg (FunLike.evalLinearMap ℤ (Fin k →₀ ℤ) i) haf
+    rw [map_add, map_zero, FunLike.evalLinearMap_apply] at hi
+    rw [zero_apply]
     omega
   have hq1_zero : q₁ = 0 := by
     have h1 := DFunLike.congr_fun hxy (Finsupp.single 0 1)

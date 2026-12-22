@@ -38,6 +38,11 @@ over `ℚ` are provided in `PaperLib.Algebra.Coalgebra.FiniteDual.Witnesses`.
 - `Algebra.FiniteDual.algHomMem`, `Algebra.FiniteDual.isGroupLikeElem_iff`,
   `Algebra.FiniteDual.groupLikeEquivAlgHom`, `Algebra.FiniteDual.groupLikeUnitsEquivAlgHomUnits`,
   `Algebra.FiniteDual.groupLikeUnitsEquivSubtypeUnits`: group-like character and unit bridges.
+
+## References
+
+* G. Militaru, *The automorphisms group and the classification of gradings of finite dimensional
+  associative algebras*, arXiv:2105.12669 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -227,7 +232,7 @@ theorem injective_toDualLinearMap : Function.Injective (toDualLinearMap K A) := 
 
 /-- Canonical `K`-linear equivalence `FiniteDual K A ≃ₗ[K] Algebra.sweedlerFiniteDual K A`. -/
 def toDualLinearEquiv : FiniteDual K A ≃ₗ[K] sweedlerFiniteDual K A where
-  toFun f := ⟨f.toDual, f.mem_sweedlerFiniteDual⟩; invFun f := ⟨f.1, f.2⟩
+  toFun f := ⟨f.toDual, f.mem_sweedlerFiniteDual⟩; invFun f := ⟨f.val, f.property⟩
   left_inv _ := rfl; right_inv _ := rfl; map_add' _ _ := rfl; map_smul' _ _ := rfl
 
 /-- Definitional unfolding of `Algebra.FiniteDual.toDualLinearEquiv`. -/
@@ -238,7 +243,7 @@ theorem toDualLinearEquiv_def (f : FiniteDual K A) :
     (toDualLinearEquiv K A f : Module.Dual K A) = f.toDual := rfl
 
 @[simp, grind =] theorem toDualLinearEquiv_symm_apply (f : sweedlerFiniteDual K A) :
-    ((toDualLinearEquiv K A).symm f).toDual = f.1 := rfl
+    ((toDualLinearEquiv K A).symm f).toDual = f.val := rfl
 end ModuleStructure
 
 /-! ### 3. Coalgebra structure on `Algebra.FiniteDual` -/
@@ -449,7 +454,7 @@ noncomputable instance instIsCocomm {C : Type v} [CommRing C] [Algebra K C] :
     Coalgebra.IsCocomm K (FiniteDual K C) where
   comm_comp_comul := by
     ext f; apply toDualTensor_injective K C; refine _root_.TensorProduct.ext' fun x y ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [toDualTensor_comm_apply, toDualTensor_comul_apply, toDualTensor_comul_apply, mul_comm]
 
 section FiniteComparison
@@ -581,7 +586,7 @@ noncomputable def mapCoalgEquiv (e : A ≃ₐ[K] B) : FiniteDual K B ≃ₗc[K] 
 
 /-- Definitional underlying coalgebra homomorphism of `Algebra.FiniteDual.mapCoalgEquiv`. -/
 theorem mapCoalgEquiv_def (e : A ≃ₐ[K] B) :
-    (mapCoalgEquiv K e : FiniteDual K B →ₗc[K] FiniteDual K A) = mapCoalgHom K e.toAlgHom := by
+    (mapCoalgEquiv K e).toCoalgHom = mapCoalgHom K e.toAlgHom := by
   ext; rfl
 
 @[simp, grind =] theorem mapCoalgEquiv_apply (e : A ≃ₐ[K] B) (f : FiniteDual K B) :
@@ -809,7 +814,7 @@ noncomputable def mapBialgHom (φ : H₁ →ₐc[K] H₂) : FiniteDual K H₂ �
   { toCoalgHom := mapCoalgHom K (φ : H₁ →ₐ[K] H₂)
     map_one' := ext fun x ↦ by simp [CoalgHomClass.counit_comp_apply]
     map_mul' := fun f g ↦ toDual_injective <| LinearMap.convMul_comp_coalgHom_distrib
-      (WithConv.toConv f.toDual) (WithConv.toConv g.toDual) (φ : H₁ →ₗc[K] H₂) }
+      (WithConv.toConv f.toDual) (WithConv.toConv g.toDual) φ.toCoalgHom }
 
 /-- Definitional underlying functional of `Algebra.FiniteDual.mapBialgHom`. -/
 theorem mapBialgHom_def (φ : H₁ →ₐc[K] H₂) (f : FiniteDual K H₂) :
@@ -826,16 +831,15 @@ theorem mapBialgHom_def (φ : H₁ →ₐc[K] H₂) (f : FiniteDual K H₂) :
 
 /-- Contravariant bialgebra equivalence induced by `e : H₁ ≃ₐc[K] H₂`. -/
 noncomputable def mapBialgEquiv (e : H₁ ≃ₐc[K] H₂) : FiniteDual K H₂ ≃ₐc[K] FiniteDual K H₁ :=
-  BialgEquiv.ofBialgHom (mapBialgHom K (e : H₁ →ₐc[K] H₂))
-    (mapBialgHom K (e.symm : H₂ →ₐc[K] H₁)) (by ext f x; simp) (by ext f y; simp)
+  BialgEquiv.ofBialgHom (mapBialgHom K e.toBialgHom)
+    (mapBialgHom K e.symm.toBialgHom) (by ext f x; simp) (by ext f y; simp)
 
 /-- Definitional underlying bialgebra homomorphism of `Algebra.FiniteDual.mapBialgEquiv`. -/
 theorem mapBialgEquiv_def (e : H₁ ≃ₐc[K] H₂) :
-    (mapBialgEquiv K e : FiniteDual K H₂ →ₐc[K] FiniteDual K H₁) =
-      mapBialgHom K (e : H₁ →ₐc[K] H₂) := by ext; rfl
+    (mapBialgEquiv K e).toBialgHom = mapBialgHom K e.toBialgHom := by ext; rfl
 
 @[simp, grind =] theorem mapBialgEquiv_apply (e : H₁ ≃ₐc[K] H₂) (f : FiniteDual K H₂) (x : H₁) :
-    mapBialgEquiv K e f x = mapBialgHom K (e : H₁ →ₐc[K] H₂) f x := rfl
+    mapBialgEquiv K e f x = mapBialgHom K e.toBialgHom f x := rfl
 
 @[simp] theorem mapBialgEquiv_symm (e : H₁ ≃ₐc[K] H₂) :
     (mapBialgEquiv K e).symm = mapBialgEquiv K e.symm := by ext; rfl
@@ -947,16 +951,17 @@ variable (K H)
 the convolution monoid `WithConv (H →ₐ[K] K)`. -/
 noncomputable def groupLikeEquivAlgHom :
     _root_.GroupLike K (FiniteDual K H) ≃* WithConv (H →ₐ[K] K) where
-  toFun g := WithConv.toConv <| AlgHom.ofLinearMap g.1.toDual
-    (by exact g.2.counit_eq_one) fun x y ↦ by
-      change g.1 (x * y) = g.1 x * g.1 y
-      rw [← toDualTensor_comul_apply, g.2.comul_eq_tmul_self, toDualTensor_tmul_apply]
+  toFun g := WithConv.toConv <| AlgHom.ofLinearMap g.val.toDual
+    (by exact g.isGroupLikeElem_val.counit_eq_one) fun x y ↦ by
+      change g.val (x * y) = g.val x * g.val y
+      rw [← toDualTensor_comul_apply, g.isGroupLikeElem_val.comul_eq_tmul_self,
+          toDualTensor_tmul_apply]
   invFun φ := ⟨⟨φ.ofConv.toLinearMap, algHomMem φ.ofConv⟩,
     (isGroupLikeElem_iff _).mpr ⟨φ.ofConv, rfl⟩⟩
   left_inv g := by ext x; rfl
   right_inv φ := WithConv.ext <| AlgHom.ext fun _ ↦ rfl
   map_mul' g₁ g₂ := WithConv.ext <| AlgHom.ext fun x ↦ by
-    change (g₁.1 * g₂.1) x = _; rw [mul_apply, AlgHom.convMul_apply]
+    change (g₁.val * g₂.val) x = _; rw [mul_apply, AlgHom.convMul_apply]
     generalize Coalgebra.comul (R := K) x = z
     induction z using _root_.TensorProduct.inductionOn with
     | tmul _ _ => simp
@@ -1000,23 +1005,24 @@ noncomputable instance instGroupSubtypeGroupLikeUnits :
   let : One { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) } :=
     ⟨⟨1, _root_.IsGroupLikeElem.one⟩⟩
   let : Mul { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) } :=
-    ⟨fun a b ↦ ⟨a.1 * b.1, _root_.IsGroupLikeElem.mul a.2 b.2⟩⟩
+    ⟨fun a b ↦ ⟨a.val * b.val, _root_.IsGroupLikeElem.mul a.property b.property⟩⟩
   let : Inv { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) } :=
-    ⟨fun a ↦ ⟨a.1⁻¹, _root_.isGroupLikeElem_unitsInv.mpr a.2⟩⟩
+    ⟨fun a ↦ ⟨a.val⁻¹, _root_.isGroupLikeElem_unitsInv.mpr a.property⟩⟩
   let : Div { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) } :=
-    ⟨fun a b ↦ ⟨a.1 / b.1, by
+    ⟨fun a b ↦ ⟨a.val / b.val, by
       rw [div_eq_mul_inv]
-      exact _root_.IsGroupLikeElem.mul a.2 (_root_.isGroupLikeElem_unitsInv.mpr b.2)⟩⟩
+      exact _root_.IsGroupLikeElem.mul a.property (_root_.isGroupLikeElem_unitsInv.mpr b.property)⟩⟩
   let : Pow { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) } ℕ :=
-    ⟨fun a n ↦ ⟨a.1 ^ n, Units.val_pow_eq_pow_val a.1 n ▸ _root_.IsGroupLikeElem.pow a.2⟩⟩
+    ⟨fun a n ↦ ⟨a.val ^ n, Units.val_pow_eq_pow_val a.val n ▸ _root_.IsGroupLikeElem.pow
+        a.property⟩⟩
   let : Pow { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) } ℤ :=
-    ⟨fun a n ↦ ⟨a.1 ^ n, by
+    ⟨fun a n ↦ ⟨a.val ^ n, by
       cases n with
-      | ofNat m => exact Units.val_pow_eq_pow_val a.1 m ▸ _root_.IsGroupLikeElem.pow a.2
+      | ofNat m => exact Units.val_pow_eq_pow_val a.val m ▸ _root_.IsGroupLikeElem.pow a.property
       | negSucc m =>
           rw [zpow_negSucc]
           exact _root_.isGroupLikeElem_unitsInv.mpr
-            (Units.val_pow_eq_pow_val a.1 (m + 1) ▸ _root_.IsGroupLikeElem.pow a.2)⟩⟩
+            (Units.val_pow_eq_pow_val a.val (m + 1) ▸ _root_.IsGroupLikeElem.pow a.property)⟩⟩
   Subtype.val_injective.group Subtype.val rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
@@ -1026,9 +1032,10 @@ noncomputable def groupLikeUnitsEquivSubtypeUnits :
     (_root_.GroupLike K (FiniteDual K H))ˣ ≃*
       { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) } where
   toFun u := ⟨⟨u.val.val, u.inv.val,
-    congrArg _root_.GroupLike.val u.val_inv, congrArg _root_.GroupLike.val u.inv_val⟩, u.val.2⟩
-  invFun v := ⟨⟨v.1.val, v.2⟩, ⟨v.1.inv, _root_.isGroupLikeElem_unitsInv.mpr v.2⟩,
-    _root_.GroupLike.val_injective v.1.val_inv, _root_.GroupLike.val_injective v.1.inv_val⟩
+    congrArg _root_.GroupLike.val u.val_inv, congrArg _root_.GroupLike.val u.inv_val⟩,
+        u.val.isGroupLikeElem_val⟩
+  invFun v := ⟨⟨v.val.val, v.property⟩, ⟨v.val.inv, _root_.isGroupLikeElem_unitsInv.mpr v.property⟩,
+    _root_.GroupLike.val_injective v.val.val_inv, _root_.GroupLike.val_injective v.val.inv_val⟩
   left_inv _ := Units.ext (_root_.GroupLike.val_injective rfl)
   right_inv _ := Subtype.ext (Units.ext rfl); map_mul' _ _ := Subtype.ext (Units.ext rfl)
 
@@ -1044,7 +1051,7 @@ theorem groupLikeUnitsEquivSubtypeUnits_def (u : (_root_.GroupLike K (FiniteDual
 
 @[simp, grind =] theorem groupLikeUnitsEquivSubtypeUnits_symm_apply
     (v : { u : (FiniteDual K H)ˣ // _root_.IsGroupLikeElem K (u : FiniteDual K H) }) (x : H) :
-    ((groupLikeUnitsEquivSubtypeUnits K H).symm v).val.val x = (v.1 : FiniteDual K H) x := rfl
+    ((groupLikeUnitsEquivSubtypeUnits K H).symm v).val.val x = (v.val : FiniteDual K H) x := rfl
 end GroupLikeCharacters
 
 end Algebra.FiniteDual

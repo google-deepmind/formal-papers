@@ -48,6 +48,11 @@ and two-sided full symbolic shifts over arbitrary alphabets.
   `Dynamics.not_isUniformPositivelyExpansive_twoSidedShift`,
   `Dynamics.not_isPositivelyExpansive_twoSidedShift`: two-sided full shift realization separating
   two-sided expansivity from positive expansivity on every nontrivial alphabet.
+
+## References
+
+* Zhengyu Yin, *Finite type as fundamental objects even non-single-valued and non-continuous*,
+  arXiv:2412.11675 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -551,17 +556,18 @@ private lemma finite_of_forall_dist_lt_imp_eq {S : Set X} {δ : ℝ} (hδ : 0 < 
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover
     (fun z : X ↦ Metric.ball z (δ / 2)) (fun _ ↦ Metric.isOpen_ball)
     (fun z _ ↦ Set.mem_iUnion.mpr ⟨z, Metric.mem_ball_self (half_pos hδ)⟩)
-  have hmem : ∀ x : S, ∃ z : t, x.1 ∈ Metric.ball z.1 (δ / 2) := fun x ↦ by
-    have hx := ht (Set.mem_univ x.1)
+  have hmem : ∀ x : S, ∃ z : t, x.val ∈ Metric.ball z.val (δ / 2) := fun x ↦ by
+    have hx := ht (Set.mem_univ x.val)
     simp only [Set.mem_iUnion] at hx
     obtain ⟨z, hz, hball⟩ := hx
     exact ⟨⟨z, hz⟩, hball⟩
   choose g hg using hmem
   have hginj : Function.Injective g := fun x y hxy ↦ Subtype.ext <|
-    hsep x.1 x.2 y.1 y.2 <| by
+    hsep x.val x.property y.val y.property <| by
       have hx := Metric.mem_ball.mp (hg x)
       have hy := Metric.mem_ball.mp (hxy ▸ hg y)
-      calc dist x.1 y.1 ≤ dist x.1 (g x).1 + dist y.1 (g x).1 := dist_triangle_right _ _ _
+      calc dist x.val y.val ≤ dist x.val (g x).val + dist y.val (g x).val :=
+        dist_triangle_right _ _ _
         _ < δ / 2 + δ / 2 := add_lt_add hx hy
         _ = δ := add_halves δ
   have : Finite S := Finite.of_injective g hginj
@@ -638,26 +644,26 @@ noncomputable def oneSidedShiftMetricSpace (A : Type*) [TopologicalSpace A] [Dis
 `p > 0` and finite words `Fin p → A`. -/
 def oneSidedShiftPeriodicEquiv (A : Type*) {p : ℕ} (hp : 0 < p) :
     {x : ℕ → A | Function.IsPeriodicPt oneSidedShift p x} ≃ (Fin p → A) where
-  toFun x i := x.1 i.1
+  toFun x i := x.val i.val
   invFun w :=
     ⟨fun n ↦ w ⟨n % p, Nat.mod_lt n hp⟩, by
       funext k; rw [oneSidedShift_iterate_apply]
       exact congrArg w (Fin.ext (Nat.add_mod_right k p))⟩
   left_inv x := by
     apply Subtype.ext; funext n; dsimp only
-    have hmul : x.1 (n % p + p * (n / p)) = x.1 (n % p) := by
-      calc x.1 (n % p + p * (n / p))
-          = (oneSidedShift (A := A))^[p * (n / p)] x.1 (n % p) :=
-            (oneSidedShift_iterate_apply (p * (n / p)) x.1 (n % p)).symm
-        _ = x.1 (n % p) := congrFun (x.2.mul_const (n / p)).eq (n % p)
+    have hmul : x.val (n % p + p * (n / p)) = x.val (n % p) := by
+      calc x.val (n % p + p * (n / p))
+          = (oneSidedShift (A := A))^[p * (n / p)] x.val (n % p) :=
+            (oneSidedShift_iterate_apply (p * (n / p)) x.val (n % p)).symm
+        _ = x.val (n % p) := congrFun (x.property.mul_const (n / p)).eq (n % p)
     rw [← hmul, Nat.mod_add_div]
-  right_inv w := funext fun i ↦ congrArg w (Fin.ext (Nat.mod_eq_of_lt i.2))
+  right_inv w := funext fun i ↦ congrArg w (Fin.ext (Nat.mod_eq_of_lt i.isLt))
 
 /-- Evaluation of `oneSidedShiftPeriodicEquiv` extracts the prefix word on `Fin p`. -/
 @[simp, grind =]
 lemma oneSidedShiftPeriodicEquiv_apply {A : Type*} {p : ℕ} (hp : 0 < p)
     (x : {x : ℕ → A | Function.IsPeriodicPt oneSidedShift p x}) (i : Fin p) :
-    oneSidedShiftPeriodicEquiv A hp x i = x.1 i.1 := rfl
+    oneSidedShiftPeriodicEquiv A hp x i = x.val i.val := rfl
 
 /-- Evaluation of `(oneSidedShiftPeriodicEquiv A hp).symm` repeats `w` periodically mod `p`. -/
 @[simp, grind =]

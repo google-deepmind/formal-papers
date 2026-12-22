@@ -98,6 +98,9 @@ nonlinear model predictive control (MPC) and constrained discrete-time dynamical
   doi:10.1016/s0005-1098(99)00214-9.
 - R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer-Verlag, Berlin, 1998,
   doi:10.1007/978-3-642-02431-3.
+* Candy Sonveaux, Morgane Dumont, Mirko Fiacchini, Mohamad Ajami, *An Age-Structured Vaccination
+  Strategy for Epidemic Containment: A Model Predictive Control Approach*, arXiv:2602.14758
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -3,6 +3,7 @@ module
 public import PaperLib.Dynamics.IteratedFunctionSystem.ExponentialSeparation
 public import PaperLib.Dynamics.IteratedFunctionSystem.PostCriticallyFinite
 public import Mathlib.MeasureTheory.Measure.Support
+public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 
@@ -33,6 +34,10 @@ $X$ over a finite nonempty alphabet $\iota$:
    with `Dynamics.bernoulliSelfSimilarMeasure` on 1D affine similarity systems, and concrete
    positive and degenerate-weight sharpness witnesses for `Dynamics.halfContractionIFS` on
    $\mathbb{R}$.
+4. **Markov transfer operator and $W_1$-Wasserstein convergence**: the Markov transfer operator
+   `Dynamics.ifsMarkovOp`, probability-measure preservation, weighted and uniform $W_1$-Wasserstein
+   contraction inequalities, finite first moment of `Dynamics.ifsInvariantMeasure`, and geometric
+   $W_1$ convergence of iterates `M_{w, p}^n \nu \to \mu_{w, p}`.
 
 ## Main declarations
 
@@ -56,9 +61,23 @@ $X$ over a finite nonempty alphabet $\iota$:
   `Dynamics.support_ifsInvariantMeasure_halfContractionIFS_degenerate`,
   `Dynamics.support_ifsInvariantMeasure_halfContractionIFS_degenerate_ssubset`,
   `Dynamics.exists_support_ifsInvariantMeasure_ne_attractor`.
+- `Dynamics.ifsMarkovOp`, `Dynamics.ifsMarkovOp_def`,
+  `Dynamics.isProbabilityMeasure_ifsMarkovOp`,
+  `Dynamics.isProbabilityMeasure_iterate_ifsMarkovOp`,
+  `Dynamics.wassersteinEDist_one_ifsMarkovOp_le`,
+  `Dynamics.wassersteinEDist_one_ifsMarkovOp_le_of_lipschitzWith`,
+  `Dynamics.ifsMarkovOp_ifsInvariantMeasure`, `Dynamics.eq_ifsInvariantMeasure_of_ifsMarkovOp_eq`,
+  `Dynamics.hasFiniteMoment_ifsInvariantMeasure`,
+  `Dynamics.wassersteinEDist_one_iterate_ifsMarkovOp_le`,
+  `Dynamics.tendsto_wassersteinEDist_one_iterate_ifsMarkovOp`.
+
+## References
+
+* Kiran Rani, Rattan Lal, *Some Analytical Properties of Multivariate Fractal Functions in
+  Lebesgue Spaces*, arXiv:2504.06117 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Dynamics
 
@@ -142,7 +161,7 @@ variable {ι X : Type*} [MetricSpace X] [CompleteSpace X] [Nonempty X] [Finite �
 /-- The unique symbolic coding map $\pi_w : (\mathbb{N} \to \iota) \to X$ onto the
 Hutchinson--Barnsley attractor `hr.attractor` of a hyperbolic iterated function system
 $w : \iota \to X \to X$ on a nonempty complete metric space $X$. -/
-noncomputable def ifsCodingMap {r : ℝ≥0} {w : ι → X → X} (hr : IsHyperbolicIFSWith r w) :
+@[expose] noncomputable def ifsCodingMap {r : ℝ≥0} {w : ι → X → X} (hr : IsHyperbolicIFSWith r w) :
     (ℕ → ι) → X :=
   (existsUnique_codingMap hr).choose
 
@@ -252,7 +271,7 @@ theorem measurable_ifsCodingMap_of_discrete [MeasurableSpace ι] [DiscreteMeasur
   refine measurable_of_tendsto_metrizable (fun n ↦ ?_) htend
   simp_rw [seqRestrict_eq_ofFn]
   have hm₁ : Measurable fun (ω : ℕ → ι) (k : Fin n) ↦ ω k :=
-    measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.1
+    measurable_pi_iff.mpr fun k ↦ measurable_pi_apply k.val
   have _ : MeasurableSingletonClass (Fin n → ι) := ⟨fun f ↦ by
     rw [show ({f} : Set (Fin n → ι)) = ⋂ k : Fin n, (fun g ↦ g k) ⁻¹' {f k} by
       ext g; simp [funext_iff]]
@@ -317,7 +336,7 @@ variable {ι X : Type*} [MetricSpace X] [CompleteSpace X] [Nonempty X] [Fintype 
 $\mu_{w, p} = (\pi_w)_* \mathbb{P}_p$ on $X$, defined as the pushforward of the i.i.d.
 Bernoulli product measure `Dynamics.bernoulliSymMeasure p` (with discrete measurable space `⊤`
 on $\iota$) along `Dynamics.ifsCodingMap hr`. -/
-noncomputable def ifsInvariantMeasure [MeasurableSpace X] {r : ℝ≥0} {w : ι → X → X}
+@[expose] noncomputable def ifsInvariantMeasure [MeasurableSpace X] {r : ℝ≥0} {w : ι → X → X}
     (hr : IsHyperbolicIFSWith r w) (p : ι → ℝ) : Measure X :=
   let _ : MeasurableSpace ι := ⊤
   (bernoulliSymMeasure p).map (ifsCodingMap hr)
@@ -370,7 +389,7 @@ private lemma bernoulliSymMeasure_eq_sum_map_seqPrepend' [MeasurableSpace ι]
   rw [finset_sum_measure_apply']
   simp only [smul_apply, smul_eq_mul]
   simp_rw [Measure.map_apply (measurable_seqPrepend'' _)
-    (MeasurableSet.pi s.countable_toSet fun n _ ↦ hu n), hpre]
+    (MeasurableSet.pi s.countable_toSet fun n hn ↦ hu n hn), hpre]
   by_cases h0 : 0 ∈ s
   · simp only [h0, ↓reduceIte]
     have hterm : ∀ i : ι, ENNReal.ofReal (p i) * bernoulliSymMeasure p
@@ -378,18 +397,20 @@ private lemma bernoulliSymMeasure_eq_sum_map_seqPrepend' [MeasurableSpace ι]
         (ENNReal.ofReal (p i) * (if i ∈ u 0 then 1 else 0)) * ∏ k ∈ s', μ₀ (u (k + 1)) :=
       fun i ↦ by
         split_ifs
-        · rw [mul_one, bernoulliSymMeasure_def, Measure.infinitePi_pi _ fun k _ ↦ hu (k + 1)]
+        · rw [mul_one, bernoulliSymMeasure_def,
+            Measure.infinitePi_pi _ fun k hk ↦ hu (k + 1) ((hs'_mem k).mp hk)]
         · simp
     simp_rw [hterm, ← Finset.sum_mul, hprod_s']
     rw [show (∑ i : ι, ENNReal.ofReal (p i) * if i ∈ u 0 then (1 : ℝ≥0∞) else 0) = μ₀ (u 0) by
         change _ = (∑ i : ι, ENNReal.ofReal (p i) • Measure.dirac i) (u 0)
         rw [finset_sum_measure_apply']
-        simp [Measure.dirac_apply' _ (hu 0), Set.indicator_apply],
+        simp [Measure.dirac_apply' _ (hu 0 h0), Set.indicator_apply],
       Finset.mul_prod_erase s (fun n ↦ μ₀ (u n)) h0]
   · simp only [h0, ↓reduceIte]
     rw [← Finset.sum_mul, show (∑ i : ι, ENNReal.ofReal (p i)) = 1 by
         rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hp0 i), hp1, ENNReal.ofReal_one],
-      one_mul, bernoulliSymMeasure_def, Measure.infinitePi_pi _ (fun k _ ↦ hu (k + 1)), hprod_s',
+      one_mul, bernoulliSymMeasure_def,
+      Measure.infinitePi_pi _ (fun k hk ↦ hu (k + 1) ((hs'_mem k).mp hk)), hprod_s',
       Finset.erase_eq_of_notMem h0]
 
 /-- `Dynamics.ifsInvariantMeasure hr p` is a Borel probability measure on $X$ whenever
@@ -798,5 +819,189 @@ theorem exists_support_ifsInvariantMeasure_ne_attractor :
     support_ifsInvariantMeasure_halfContractionIFS_degenerate_ssubset.ne⟩
 
 end SupportAndWitnesses
+
+/-! ### Section 4: Markov Transfer Operator and $W_1$-Wasserstein Convergence -/
+
+section MarkovOperator
+
+open TauCeti
+
+/-- The Hutchinson--Barnsley Markov transfer operator on measures:
+$M_{w, p}(\nu) = \sum_{i \in \iota} \max(p_i, 0)\, (w_i)_* \nu$. -/
+@[expose] noncomputable def ifsMarkovOp {ι X : Type*} [Fintype ι] [MeasurableSpace X]
+    (w : ι → X → X) (p : ι → ℝ) (ν : Measure X) : Measure X :=
+  ∑ i : ι, ENNReal.ofReal (p i) • ν.map (w i)
+
+/-- Definitional equality for `Dynamics.ifsMarkovOp`. -/
+lemma ifsMarkovOp_def {ι X : Type*} [Fintype ι] [MeasurableSpace X]
+    (w : ι → X → X) (p : ι → ℝ) (ν : Measure X) :
+    ifsMarkovOp w p ν = ∑ i : ι, ENNReal.ofReal (p i) • ν.map (w i) :=
+  rfl
+
+/-- Nonnegative probability weights preserve probability measures under `Dynamics.ifsMarkovOp`. -/
+theorem isProbabilityMeasure_ifsMarkovOp {ι X : Type*} [Fintype ι] [MeasurableSpace X]
+    {w : ι → X → X} (hw : ∀ i, Measurable (w i)) {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i)
+    (hp1 : ∑ i, p i = 1) (ν : Measure X) [IsProbabilityMeasure ν] :
+    IsProbabilityMeasure (ifsMarkovOp w p ν) := by
+  refine ⟨?_⟩
+  rw [ifsMarkovOp_def, finset_sum_measure_apply']
+  have hterm (i : ι) :
+      (ENNReal.ofReal (p i) • ν.map (w i)) Set.univ = ENNReal.ofReal (p i) := by
+    rw [smul_apply, smul_eq_mul, Measure.map_apply (hw i) MeasurableSet.univ,
+      Set.preimage_univ, measure_univ, mul_one]
+  simp_rw [hterm]
+  rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hp0 i), hp1, ENNReal.ofReal_one]
+
+/-- Iterates of `Dynamics.ifsMarkovOp` preserve probability measures for weights `p ≥ 0`,
+`∑ p = 1`. -/
+theorem isProbabilityMeasure_iterate_ifsMarkovOp {ι X : Type*} [Fintype ι] [MeasurableSpace X]
+    {w : ι → X → X} (hw : ∀ i, Measurable (w i)) {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i)
+    (hp1 : ∑ i, p i = 1) (ν : Measure X) [IsProbabilityMeasure ν] (n : ℕ) :
+    IsProbabilityMeasure ((ifsMarkovOp w p)^[n] ν) := by
+  induction n with
+  | zero => simpa
+  | succ n _ =>
+    rw [Function.iterate_succ_apply']
+    exact isProbabilityMeasure_ifsMarkovOp hw hp0 hp1 _
+
+/-- **Weighted $W_1$-Wasserstein contraction**: for $r_i$-Lipschitz branch maps $w_i$ on a
+second-countable Borel metric space $X$,
+$W_1(M_{w, p} \mu, M_{w, p} \nu) \le \bigl(\sum_i \max(p_i, 0)\, r_i\bigr)\, W_1(\mu, \nu)$. -/
+theorem wassersteinEDist_one_ifsMarkovOp_le {ι X : Type*} [Fintype ι] [MetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
+    {r : ι → ℝ≥0} {w : ι → X → X} (hw : ∀ i, LipschitzWith (r i) (w i))
+    (p : ι → ℝ) (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist 1 (ifsMarkovOp w p μ) (ifsMarkovOp w p ν) ≤
+      (∑ i : ι, ENNReal.ofReal (p i) * (r i : ℝ≥0∞)) * wassersteinEDist 1 μ ν := by
+  have hd : Measurable fun z : X × X ↦ edist z.1 z.2 := measurable_edist
+  have hmeas (i : ι) : Measurable (w i) := (hw i).continuous.measurable
+  set c : ℝ≥0∞ := ∑ i : ι, ENNReal.ofReal (p i) * (r i : ℝ≥0∞)
+  have hstep (π : Measure (X × X)) (hπ : IsCoupling π μ ν) :
+      wassersteinEDist 1 (ifsMarkovOp w p μ) (ifsMarkovOp w p ν) ≤
+        c * ∫⁻ z, edist z.1 z.2 ∂π := by
+    let π' := ∑ i : ι, ENNReal.ofReal (p i) • π.map (Prod.map (w i) (w i))
+    have hπ' : IsCoupling π' (ifsMarkovOp w p μ) (ifsMarkovOp w p ν) := by
+      have hsum := IsCoupling.sum fun i : ι ↦
+        (hπ.map (hmeas i) (hmeas i)).smul (ENNReal.ofReal (p i))
+      simpa only [Measure.sum_fintype, ifsMarkovOp_def, π'] using hsum
+    rw [wassersteinEDist_one_eq_transportCost hd]
+    calc transportCost (fun z : X × X ↦ edist z.1 z.2)
+            (ifsMarkovOp w p μ) (ifsMarkovOp w p ν)
+          ≤ ∫⁻ z, edist z.1 z.2 ∂π' := transportCost_le_lintegral hπ' _
+      _ = ∑ i : ι, ENNReal.ofReal (p i) *
+            ∫⁻ z, edist z.1 z.2 ∂(π.map (Prod.map (w i) (w i))) := by
+          rw [lintegral_finsetSum_measure]
+          exact Finset.sum_congr rfl fun i _ ↦ by rw [lintegral_smul_measure, smul_eq_mul]
+      _ = ∑ i : ι, ENNReal.ofReal (p i) * ∫⁻ z, edist (w i z.1) (w i z.2) ∂π :=
+          Finset.sum_congr rfl fun i _ ↦
+            congrArg _ (lintegral_map hd ((hmeas i).prodMap (hmeas i)))
+      _ ≤ ∑ i : ι, ENNReal.ofReal (p i) * ((r i : ℝ≥0∞) * ∫⁻ z, edist z.1 z.2 ∂π) :=
+          Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left
+            ((lintegral_mono fun z : X × X ↦ hw i z.1 z.2).trans_eq
+              (lintegral_const_mul _ hd)) zero_le
+      _ = c * ∫⁻ z, edist z.1 z.2 ∂π := by simp only [c, Finset.sum_mul, mul_assoc]
+  by_cases hc0 : c = 0
+  · simpa [hc0] using hstep (μ.prod ν) (isCoupling_prod μ ν)
+  · have hctop : c ≠ ⊤ :=
+      ENNReal.sum_ne_top.mpr fun i _ ↦ ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.coe_ne_top
+    rw [wassersteinEDist_one_eq_transportCost hd μ ν, mul_comm c,
+      ← ENNReal.div_le_iff_le_mul (Or.inl hc0) (Or.inl hctop)]
+    refine le_transportCost fun π hπ ↦ ?_
+    rw [ENNReal.div_le_iff_le_mul (Or.inl hc0) (Or.inl hctop), mul_comm _ c]
+    exact hstep π hπ
+
+/-- **Uniform $W_1$-Wasserstein contraction** for `Dynamics.ifsMarkovOp` when every branch $w_i$
+is $r_0$-Lipschitz and $p_i \ge 0$, $\sum_{i \in \iota} p_i = 1$. -/
+theorem wassersteinEDist_one_ifsMarkovOp_le_of_lipschitzWith {ι X : Type*} [Fintype ι]
+    [MetricSpace X] [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
+    {r₀ : ℝ≥0} {w : ι → X → X} (hw : ∀ i, LipschitzWith r₀ (w i))
+    {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1)
+    (μ ν : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] :
+    wassersteinEDist 1 (ifsMarkovOp w p μ) (ifsMarkovOp w p ν) ≤
+      (r₀ : ℝ≥0∞) * wassersteinEDist 1 μ ν := by
+  refine (wassersteinEDist_one_ifsMarkovOp_le hw p μ ν).trans ?_
+  rw [← Finset.sum_mul, ← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ hp0 i), hp1,
+    ENNReal.ofReal_one, one_mul]
+
+/-- `Dynamics.ifsInvariantMeasure hr p` is a fixed point of `Dynamics.ifsMarkovOp w p`. -/
+theorem ifsMarkovOp_ifsInvariantMeasure {ι X : Type*} [MetricSpace X] [CompleteSpace X]
+    [Nonempty X] [Fintype ι] [Nonempty ι] [MeasurableSpace X] [BorelSpace X]
+    {r : ℝ≥0} {w : ι → X → X} (hr : IsHyperbolicIFSWith r w)
+    {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
+    ifsMarkovOp w p (ifsInvariantMeasure hr p) = ifsInvariantMeasure hr p :=
+  (ifsInvariantMeasure_eq_sum_map hr hp0 hp1).symm
+
+/-- Any Borel probability measure fixed by `Dynamics.ifsMarkovOp w p` coincides with
+`Dynamics.ifsInvariantMeasure hr p`. -/
+theorem eq_ifsInvariantMeasure_of_ifsMarkovOp_eq {ι X : Type*} [MetricSpace X] [CompleteSpace X]
+    [Nonempty X] [Fintype ι] [Nonempty ι] [MeasurableSpace X] [BorelSpace X]
+    {r : ℝ≥0} {w : ι → X → X} (hr : IsHyperbolicIFSWith r w)
+    {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1)
+    {ν : Measure X} [IsProbabilityMeasure ν] (hν : ifsMarkovOp w p ν = ν) :
+    ν = ifsInvariantMeasure hr p :=
+  eq_ifsInvariantMeasure_of_eq_sum_map hr hp0 hp1 hν.symm
+
+/-- Supported on the compact attractor `hr.attractor`, `Dynamics.ifsInvariantMeasure hr p` has
+finite first moment. -/
+theorem hasFiniteMoment_ifsInvariantMeasure {ι X : Type*} [MetricSpace X] [CompleteSpace X]
+    [Nonempty X] [Fintype ι] [Nonempty ι] [MeasurableSpace X] [BorelSpace X]
+    {r : ℝ≥0} {w : ι → X → X} (hr : IsHyperbolicIFSWith r w)
+    {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
+    HasFiniteMoment 1 (ifsInvariantMeasure hr p) := by
+  have _ : IsProbabilityMeasure (ifsInvariantMeasure hr p) :=
+    isProbabilityMeasure_ifsInvariantMeasure hr hp0 hp1
+  obtain ⟨x₀, _⟩ := hr.attractor.nonempty
+  refine hasFiniteMoment_of_ae_mem_of_isBounded x₀ hr.attractor.isCompact.isBounded ?_
+  rw [ae_iff]
+  exact ifsInvariantMeasure_attractor_compl hr p
+
+/-- **Geometric $W_1$-Wasserstein convergence** of iterates of `Dynamics.ifsMarkovOp`:
+$W_1(M_{w, p}^n \nu, \mu) \le r_0^n \, W_1(\nu, \mu)$. -/
+theorem wassersteinEDist_one_iterate_ifsMarkovOp_le {ι X : Type*} [Fintype ι] [MetricSpace X]
+    [MeasurableSpace X] [BorelSpace X] [SecondCountableTopology X]
+    {r₀ : ℝ≥0} {w : ι → X → X} (hw : ∀ i, LipschitzWith r₀ (w i))
+    {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1)
+    (ν μ : Measure X) [IsProbabilityMeasure ν] [IsProbabilityMeasure μ]
+    (hμ : ifsMarkovOp w p μ = μ) (n : ℕ) :
+    wassersteinEDist 1 ((ifsMarkovOp w p)^[n] ν) μ ≤
+      (r₀ : ℝ≥0∞) ^ n * wassersteinEDist 1 ν μ := by
+  have hmeas (i : ι) : Measurable (w i) := (hw i).continuous.measurable
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have _ : IsProbabilityMeasure ((ifsMarkovOp w p)^[n] ν) :=
+      isProbabilityMeasure_iterate_ifsMarkovOp hmeas hp0 hp1 ν n
+    rw [Function.iterate_succ_apply', pow_succ', mul_assoc]
+    calc wassersteinEDist 1 (ifsMarkovOp w p ((ifsMarkovOp w p)^[n] ν)) μ
+        = wassersteinEDist 1 (ifsMarkovOp w p ((ifsMarkovOp w p)^[n] ν))
+            (ifsMarkovOp w p μ) := by rw [hμ]
+      _ ≤ (r₀ : ℝ≥0∞) * wassersteinEDist 1 ((ifsMarkovOp w p)^[n] ν) μ :=
+          wassersteinEDist_one_ifsMarkovOp_le_of_lipschitzWith hw hp0 hp1 _ μ
+      _ ≤ (r₀ : ℝ≥0∞) * ((r₀ : ℝ≥0∞) ^ n * wassersteinEDist 1 ν μ) :=
+          mul_le_mul_of_nonneg_left ih zero_le
+
+/-- For any Borel probability measure $\nu$ with finite first moment on a second-countable complete
+metric space, $W_1(M_{w, p}^n \nu, \mu_{w, p}) \to 0$ as $n \to \infty$. -/
+theorem tendsto_wassersteinEDist_one_iterate_ifsMarkovOp {ι X : Type*} [Fintype ι] [Nonempty ι]
+    [MetricSpace X] [CompleteSpace X] [Nonempty X] [MeasurableSpace X] [BorelSpace X]
+    [SecondCountableTopology X] {r₀ : ℝ≥0} {w : ι → X → X} (hr : IsHyperbolicIFSWith r₀ w)
+    {p : ι → ℝ} (hp0 : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1)
+    (ν : Measure X) [IsProbabilityMeasure ν] (hν : HasFiniteMoment 1 ν) :
+    Tendsto (fun n ↦ wassersteinEDist 1 ((ifsMarkovOp w p)^[n] ν)
+      (ifsInvariantMeasure hr p)) atTop (𝓝 0) := by
+  have _ : IsProbabilityMeasure (ifsInvariantMeasure hr p) :=
+    isProbabilityMeasure_ifsInvariantMeasure hr hp0 hp1
+  have hfin : wassersteinEDist 1 ν (ifsInvariantMeasure hr p) ≠ ⊤ :=
+    (hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment
+      measurable_edist hν).mp (hasFiniteMoment_ifsInvariantMeasure hr hp0 hp1)
+  have hzero : Tendsto (fun n ↦ (r₀ : ℝ≥0∞) ^ n *
+      wassersteinEDist 1 ν (ifsInvariantMeasure hr p)) atTop (𝓝 0) := by
+    simpa [zero_mul] using ENNReal.Tendsto.mul_const (ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
+      (ENNReal.coe_lt_one_iff.mpr hr.lt_one)) (Or.inr hfin)
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hzero (fun _ ↦ bot_le)
+    fun n ↦ wassersteinEDist_one_iterate_ifsMarkovOp_le hr.lipschitzWith hp0 hp1 ν
+      (ifsInvariantMeasure hr p) (ifsMarkovOp_ifsInvariantMeasure hr hp0 hp1) n
+
+end MarkovOperator
 
 end Dynamics

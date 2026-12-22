@@ -80,11 +80,11 @@ private theorem relIndex_integralIdealsAwayConductorToInvertible
     ext z
     simp only [Submodule.mem_toAddSubgroup, Subalgebra.mem_toSubmodule, AddSubgroup.mem_map,
       AddSubgroup.mem_top, true_and]
-    exact ⟨fun hz ↦ ⟨⟨z, hz⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.2⟩
+    exact ⟨fun hz ↦ ⟨⟨z, hz⟩, rfl⟩, fun ⟨x, hx⟩ ↦ hx ▸ x.property⟩
   rw [hI_map, hO_map, AddSubgroup.relIndex_map_map_of_injective _ _ hφ_inj,
     AddSubgroup.relIndex_top_right]
   have hcop : (J : Ideal (𝓞 K)) ⊔ O.conductor = ⊤ :=
-    (O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp J.2).2
+    (O.mem_integralIdealsPrimeTo_conductorModulus_iff.mp J.property).2
   have hI₀_eq : I₀.val = (J : Ideal (𝓞 K)).comap O.toRingOfIntegers.toSubring.subtype := by
     rw [O.coe_integralIdealsAwayConductorEquiv_symm_apply J]
     ext x
@@ -143,7 +143,7 @@ private theorem exists_form_eq_prime_ideal (n : ℕ) [NeZero n]
     have hmemO : (r : QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0) * f.idealGenerator (-n) ∈
         O.toSubalgebra := by
       rw [← hu, ← hx]
-      exact x.2
+      exact x.property
     exact (congrArg (fun S ↦ (r : QuadraticAlgebra ℚ ((-n : ℤ) : ℚ) 0) * f.idealGenerator (-n) ∈ S)
       (TauCeti.QuadraticOrder.numberFieldOrder_toSubalgebra (-n) hn)).mp hmemO
   obtain ⟨m, k, hmk⟩ := (TauCeti.QuadraticOrder.mem_toSubalgebra_iff (-n) hn _).mp hgen_O
@@ -300,7 +300,7 @@ theorem evalBivar_modularPoly_prime_picClass_mul (n : ℕ) [NeZero n]
     change O.mkPic (f.invertibleFractionalIdeal (-n) hf hprim) = O.picClass J
     rw [← hIf, O.picClass_apply]
   induction q using Quotient.inductionOn with | h g₀ =>
-  have hg₀_mem := (mem_posDef_inf_primitiveForms n).mp g₀.2
+  have hg₀_mem := (mem_posDef_inf_primitiveForms n).mp g₀.property
   have hp_ne : (p : ℤ) ≠ 0 := by exact_mod_cast hp.ne_zero
   obtain ⟨x, y, hxy, hcop_ev⟩ := hg₀_mem.2.2.exists_isCoprime_eval hp_ne
   obtain ⟨δ, hδ⟩ := (g₀ : BinaryQuadraticForm ℤ).exists_smul_a_eq_eval hxy
@@ -319,8 +319,8 @@ theorem evalBivar_modularPoly_prime_picClass_mul (n : ℕ) [NeZero n]
   have hg'_eq : (g' : BinaryQuadraticForm ℤ) = ⟨a', B, (p : ℤ) * C⟩ := by
     change (ModularGroup.T ^ l * δ) • (g₀ : BinaryQuadraticForm ℤ) = _
     rw [mul_smul, hg', hfa]
-  have hf'_mem := (mem_posDef_inf_primitiveForms n).mp f'.2
-  have hg'_mem := (mem_posDef_inf_primitiveForms n).mp g'.2
+  have hf'_mem := (mem_posDef_inf_primitiveForms n).mp f'.property
+  have hg'_mem := (mem_posDef_inf_primitiveForms n).mp g'.property
   have ha'_pos : 0 < a' := by
     have := hg'_mem.2.1
     rw [hg'_eq] at this
@@ -366,15 +366,15 @@ theorem evalBivar_modularPoly_prime_picClass_mul (n : ℕ) [NeZero n]
   apply UpperHalfPlane.ext
   have hM_pos : 0 < M.det := by rw [hdet]; exact_mod_cast hp.pos
   have hsmul : ((ModularForm.matToGL M hM_pos •
-      root ⟨g'.val, g'.2.1⟩ : ℍ) : ℂ) = (root ⟨g'.val, g'.2.1⟩ : ℂ) / (p : ℂ) := by
+      root ⟨g'.val, g'.property.1⟩ : ℍ) : ℂ) = (root ⟨g'.val, g'.property.1⟩ : ℂ) / (p : ℂ) := by
     rw [UpperHalfPlane.coe_smul_of_det_pos (ModularForm.det_matToGL_pos M hM_pos),
       UpperHalfPlane.num, UpperHalfPlane.denom, ModularForm.coe_matToGL]
     simp [M]
   rw [hsmul, coe_root, coe_root]
-  have hga : (⟨g'.val, g'.2.1⟩ : posDef n).val.a = a' := by simp [hg'_eq]
-  have hgb : (⟨g'.val, g'.2.1⟩ : posDef n).val.b = B := by simp [hg'_eq]
-  have hha : (⟨h_pos.val, h_pos.2.1⟩ : posDef n).val.a = (p : ℤ) * a' := rfl
-  have hhb : (⟨h_pos.val, h_pos.2.1⟩ : posDef n).val.b = B := rfl
+  have hga : (⟨g'.val, g'.property.1⟩ : posDef n).val.a = a' := by simp [hg'_eq]
+  have hgb : (⟨g'.val, g'.property.1⟩ : posDef n).val.b = B := by simp [hg'_eq]
+  have hha : (⟨h_pos.val, h_pos.property.1⟩ : posDef n).val.a = (p : ℤ) * a' := rfl
+  have hhb : (⟨h_pos.val, h_pos.property.1⟩ : posDef n).val.b = B := rfl
   rw [hga, hgb, hha, hhb]
   push_cast
   have hpC : (p : ℂ) ≠ 0 := by exact_mod_cast hp.ne_zero

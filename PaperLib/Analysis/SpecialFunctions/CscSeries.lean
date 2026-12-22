@@ -50,6 +50,11 @@ expansion in `cot ω` and `csc ω` divided by `ω ^ r`, verified explicitly thro
   `Complex.cscSeries_two_pi_div_four`, `Complex.sin_intCast_mul_pi`,
   `Complex.not_intCast_mul_pi_div_pi_mem_integerComplement`: explicit polynomial table for
   `0 ≤ r ≤ k ≤ 6`, explicit trigonometric formulas, and concrete non-tautology/pole witnesses.
+
+## References
+
+* R B Paris, *An asymptotic approximation for the Riemann zeta function revisited*,
+  arXiv:2203.07863 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -899,8 +904,8 @@ theorem hasDerivAt_evalBivariateIntPoly_cot_csc (P : Polynomial (Polynomial ℤ)
         (Complex.cot ω) (Complex.sin ω)⁻¹)) ω := by
   refine (hasDerivAt_evalBivariateIntPoly P (hasDerivAt_cot hω) (hasDerivAt_sin_inv hω)).congr_deriv
     ?_
-  simp only [Complex.csc_def, evalBivariateIntPoly_add, evalBivariateIntPoly_mul,
-    evalBivariateIntPoly_C, evalBivariateIntPoly_X, Polynomial.eval₂_pow, Polynomial.eval₂_X]
+  simp only [evalBivariateIntPoly_add, evalBivariateIntPoly_mul, evalBivariateIntPoly_C,
+    evalBivariateIntPoly_X, Polynomial.eval₂_pow, Polynomial.eval₂_X]
   ring
 
 /-- Product-rule step differentiating `(Complex.sin ω)⁻¹ * evalBivariateIntPoly P (cot ω) (csc ω)`

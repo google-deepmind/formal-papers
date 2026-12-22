@@ -56,6 +56,12 @@ $\dot{x}(t) = A x(t)$, $y(t) = C x(t)$ under standard Lean axioms:
   `Matrix.pbhObsMatrix_mulVec_eq_zero_iff`, `Matrix.exists_eigenvector_unobservable_iff_rank_lt`,
   `Matrix.pow_mulVec_eq_zero_of_mulVec_eq_smul`,
   `Matrix.mem_unobservableSubmodule_of_mulVec_eq_smul`.
+
+## References
+
+* Rajasekhar Anguluri, Abdullah Al Maruf, *Mode Participation and Inter-Area-Observability
+  Blocking Controllers for Power Networks*, arXiv:2504.04023 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -80,7 +86,7 @@ structure ModalDecomposition {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [Field
   /-- Right eigenvector matrix relation $A V = V \mathrm{diag}(\lambda)$. -/
   mul_rightModal : A * rightModal = rightModal * diagonal modes
   /-- Left eigenvector matrix relation $W^{\mathsf{T}} A = \mathrm{diag}(\lambda) W^{\mathsf{T}}$.
-  -/
+-/
   leftModal_mul : leftModalᵀ * A = diagonal modes * leftModalᵀ
   /-- Biorthogonality relation $W^{\mathsf{T}} V = I_n$. -/
   leftModal_mul_rightModal : leftModalᵀ * rightModal = 1

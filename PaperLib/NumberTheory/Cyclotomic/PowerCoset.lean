@@ -74,6 +74,8 @@ $\alpha^{1 + |F|^i}$ over finite fields, proved under standard Lean axioms
   ISBN 978-0-521-39231-0.
 - F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland
   Mathematical Library 16, North-Holland, Amsterdam, 1977, Ch. 4, ISBN 978-0-444-85193-2.
+* Xiaogang Liu, Yuan Luo, *The weight distributions of some cyclic codes with three or four
+  nonzeros over F3*, arXiv:1302.0394 (2013) (source licensed under CC BY 3.0).
 
 ## Tags
 

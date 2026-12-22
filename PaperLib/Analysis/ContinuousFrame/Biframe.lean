@@ -3,7 +3,6 @@ module
 public import PaperLib.Analysis.ContinuousFrame.Defs
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
-import Mathlib.Analysis.InnerProductSpace.Completion
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -13,17 +12,16 @@ import TauCeti.Analysis.Fredholm.Adjoint
 /-!
 # Continuous K-Frames, Continuous Biframes, and Controlled Continuous Frames
 
-Weak measurability, continuous `K`-frames, continuous biframes, continuous `K`-biframes, and
-`P`- and `(P, Q)`-controlled continuous (`K`-)frames over `𝕜` (`[RCLike 𝕜]`) and an arbitrary
-measure space `(Ω, μ)`, building on the classical continuous Bessel and continuous frame
-predicates in `PaperLib.Analysis.ContinuousFrame.Defs`.
+Continuous `K`-frames, continuous biframes, continuous `K`-biframes, and `P`- and
+`(P, Q)`-controlled continuous (`K`-)frames over `𝕜` (`[RCLike 𝕜]`) and an arbitrary measure space
+`(Ω, μ)`, building on weak measurability (`IsWeaklyMeasurableInner`), classical continuous Bessel
+and continuous frame predicates, and continuous `L`-frames in
+`PaperLib.Analysis.ContinuousFrame.Defs`.
 
 With Mathlib's conjugate-linear-first inner product `⟪u, v⟫_𝕜`, the biframe integrand is
 `⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜`, specializing to `((‖⟪X ω, f⟫_𝕜‖ ^ 2 : ℝ) : 𝕜)` on `(X, X)`.
 
 ## Main declarations
-- Weak measurability: `IsWeaklyMeasurableInner`, `isWeaklyMeasurableInner_iff_inner_left`,
-  `.aestronglyMeasurable_inner_right`, `.aestronglyMeasurable_inner_left`, `.comp_clm`.
 - Continuous `K`-frames: `IsContinuousKFrameWithBounds`, `IsContinuousKFrame`,
   `.isContinuousBesselWithBound`, `.isContinuousLFrameWithBounds`.
 - Continuous biframes & `K`-biframes: `IsContinuousKBiframeBesselWithBound`,
@@ -41,9 +39,14 @@ With Mathlib's conjugate-linear-first inner product `⟪u, v⟫_𝕜`, the bifra
   `isParsevalContinuousBiframe_stdFinTwo`,
   `exists_parsevalContinuousKBiframe_self_not_isContinuousFrame_finTwo`,
   `not_isContinuousBessel_const_volume_finTwo`.
+
+## References
+
+* Abdelilah Karara, Mohamed Rossafi, *Continuous K-biframes in Hilbert spaces*, arXiv:2402.16573
+  (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -51,69 +54,6 @@ open MeasureTheory Filter Topology
 open scoped InnerProductSpace
 
 namespace InnerProductSpace
-
-/-! ### Weak measurability -/
-
-section WeakMeasurability
-
-variable {𝕜 H Ω : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
-  [MeasurableSpace Ω]
-
-variable (𝕜) in
-/-- `X : Ω → H` is weakly measurable over `𝕜` if `ω ↦ ⟪f, X ω⟫_𝕜` is measurable for all `f`. -/
-def IsWeaklyMeasurableInner (X : Ω → H) : Prop := ∀ f : H, Measurable (fun ω ↦ ⟪f, X ω⟫_𝕜)
-
-variable (𝕜) in
-/-- Definitional equation for `InnerProductSpace.IsWeaklyMeasurableInner`. -/
-theorem isWeaklyMeasurableInner_def (X : Ω → H) :
-    IsWeaklyMeasurableInner 𝕜 X = (∀ f : H, Measurable (fun ω ↦ ⟪f, X ω⟫_𝕜)) := rfl
-
-/-- Characterization of `isWeaklyMeasurableInner_iff`. -/
-@[simp, grind =] theorem isWeaklyMeasurableInner_iff {X : Ω → H} :
-    IsWeaklyMeasurableInner 𝕜 X ↔ ∀ f : H, Measurable (fun ω ↦ ⟪f, X ω⟫_𝕜) := Iff.rfl
-
-/-- Weak measurability in the right slot is equivalent to measurability of `ω ↦ ⟪X ω, f⟫_𝕜`. -/
-theorem isWeaklyMeasurableInner_iff_inner_left {X : Ω → H} :
-    IsWeaklyMeasurableInner 𝕜 X ↔ ∀ f : H, Measurable (fun ω ↦ ⟪X ω, f⟫_𝕜) := by
-  refine ⟨fun h f ↦ ?_, fun h f ↦ ?_⟩
-  · have he : (fun ω ↦ ⟪X ω, f⟫_𝕜) = fun ω ↦ starRingEnd 𝕜 ⟪f, X ω⟫_𝕜 := by
-      ext; rw [inner_conj_symm]
-    exact he ▸ RCLike.continuous_conj.measurable.comp (h f)
-  · have he : (fun ω ↦ ⟪f, X ω⟫_𝕜) = fun ω ↦ starRingEnd 𝕜 ⟪X ω, f⟫_𝕜 := by
-      ext; rw [inner_conj_symm]
-    exact he ▸ RCLike.continuous_conj.measurable.comp (h f)
-
-/-- Almost-everywhere strong measurability of `ω ↦ ⟪f, X ω⟫_𝕜` from weak measurability. -/
-theorem IsWeaklyMeasurableInner.aestronglyMeasurable_inner_right {X : Ω → H}
-    (hX : IsWeaklyMeasurableInner 𝕜 X) (μ : Measure Ω) (f : H) :
-    AEStronglyMeasurable (fun ω ↦ ⟪f, X ω⟫_𝕜) μ := (hX f).aestronglyMeasurable
-
-/-- Almost-everywhere strong measurability of `ω ↦ ⟪X ω, f⟫_𝕜` from weak measurability. -/
-theorem IsWeaklyMeasurableInner.aestronglyMeasurable_inner_left {X : Ω → H}
-    (hX : IsWeaklyMeasurableInner 𝕜 X) (μ : Measure Ω) (f : H) :
-    AEStronglyMeasurable (fun ω ↦ ⟪X ω, f⟫_𝕜) μ :=
-  (isWeaklyMeasurableInner_iff_inner_left.mp hX f).aestronglyMeasurable
-
-/-- Postcomposing a weakly measurable family with a CLM preserves weak measurability. -/
-theorem IsWeaklyMeasurableInner.comp_clm {H₂ : Type*} [NormedAddCommGroup H₂]
-    [InnerProductSpace 𝕜 H₂] {X : Ω → H} (hX : IsWeaklyMeasurableInner 𝕜 X) (T : H →L[𝕜] H₂) :
-    IsWeaklyMeasurableInner 𝕜 (fun ω ↦ T (X ω)) := by
-  intro g; let phi : H →L[𝕜] 𝕜 := (_root_.innerSL 𝕜 g).comp T
-  let yhat : UniformSpace.Completion H :=
-    (InnerProductSpace.toDual 𝕜 (UniformSpace.Completion H)).symm phi.fromCompletion
-  have hcl : yhat ∈ closure (Set.range ((↑) : H → UniformSpace.Completion H)) :=
-    (UniformSpace.Completion.denseRange_coe (α := H)).closure_range ▸ Set.mem_univ _
-  obtain ⟨u, hu_mem, hu_lim⟩ := mem_closure_iff_seq_limit.mp hcl; choose y hy using hu_mem
-  have hy_lim : Tendsto (fun n ↦ (y n : UniformSpace.Completion H)) atTop (𝓝 yhat) := by
-    simpa [hy] using hu_lim
-  refine measurable_of_tendsto_metrizable (fun n ↦ hX (y n)) (tendsto_pi_nhds.mpr fun ω ↦ ?_)
-  have hlim : Tendsto (fun n ↦ ⟪(y n : UniformSpace.Completion H),
-      (X ω : UniformSpace.Completion H)⟫_𝕜) atTop (𝓝 ⟪yhat, (X ω : UniformSpace.Completion H)⟫_𝕜) :=
-    (continuous_inner.comp (continuous_id.prodMk continuous_const)).continuousAt.tendsto.comp hy_lim
-  have hval : ⟪yhat, (X ω : UniformSpace.Completion H)⟫_𝕜 = ⟪g, T (X ω)⟫_𝕜 := by simp [yhat, phi]
-  simpa [UniformSpace.Completion.inner_coe, hval] using hlim
-
-end WeakMeasurability
 
 /-! ### Continuous K-frames -/
 
@@ -128,18 +68,23 @@ variable (𝕜) (μ : Measure Ω)
 
 /-- `X : Ω → H` is a continuous `(A, B)`-`K`-frame if `0 < A ≤ B`, `X` is weakly measurable, and
 `A * ‖K.adjoint f‖ ^ 2 ≤ ∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ ≤ B * ‖f‖ ^ 2` with integrable integrand. -/
+@[expose]
 def IsContinuousKFrameWithBounds (X : Ω → H) (K : H →L[𝕜] H) (A B : ℝ) : Prop :=
-  0 < A ∧ A ≤ B ∧ IsWeaklyMeasurableInner 𝕜 X ∧ ∀ f : H, Integrable (fun ω ↦ ‖⟪X ω, f⟫_𝕜‖ ^ 2) μ ∧
-    A * ‖K.adjoint f‖ ^ 2 ≤ (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ∧ (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖f‖ ^ 2
+  IsWeaklyMeasurableInner 𝕜 X ∧ IsContinuousLFrameWithBounds 𝕜 μ K X A B
 
 /-- Definitional equation for `InnerProductSpace.IsContinuousKFrameWithBounds`. -/
 theorem isContinuousKFrameWithBounds_def (X : Ω → H) (K : H →L[𝕜] H) (A B : ℝ) :
     IsContinuousKFrameWithBounds 𝕜 μ X K A B = (0 < A ∧ A ≤ B ∧ IsWeaklyMeasurableInner 𝕜 X ∧
       ∀ f : H, Integrable (fun ω ↦ ‖⟪X ω, f⟫_𝕜‖ ^ 2) μ ∧
         A * ‖K.adjoint f‖ ^ 2 ≤ (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ∧
-        (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖f‖ ^ 2) := rfl
+        (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖f‖ ^ 2) := by
+  apply propext
+  change IsWeaklyMeasurableInner 𝕜 X ∧ IsContinuousLFrameWithBounds 𝕜 μ K X A B ↔ _
+  rw [isContinuousLFrameWithBounds_iff]
+  tauto
 
 /-- `X : Ω → H` is a continuous `K`-frame if it admits `K`-frame bounds `(A, B)`. -/
+@[expose]
 def IsContinuousKFrame (X : Ω → H) (K : H →L[𝕜] H) : Prop :=
   ∃ A B, IsContinuousKFrameWithBounds 𝕜 μ X K A B
 
@@ -156,53 +101,52 @@ variable {μ : Measure Ω} {X : Ω → H} {K : H →L[𝕜] H} {A B : ℝ}
     IsContinuousKFrameWithBounds 𝕜 μ X K A B ↔ 0 < A ∧ A ≤ B ∧ IsWeaklyMeasurableInner 𝕜 X ∧
       ∀ f : H, Integrable (fun ω ↦ ‖⟪X ω, f⟫_𝕜‖ ^ 2) μ ∧
         A * ‖K.adjoint f‖ ^ 2 ≤ (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ∧
-        (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖f‖ ^ 2 := Iff.rfl
+        (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖f‖ ^ 2 := by
+  rw [isContinuousKFrameWithBounds_def]
 
 /-- Strict positivity of the lower continuous `K`-frame bound `A`. -/
 theorem IsContinuousKFrameWithBounds.lower_pos
-    (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : 0 < A := h.1
+    (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : 0 < A := h.2.lower_pos
 
 /-- Ordering `A ≤ B` for a continuous `K`-frame. -/
 theorem IsContinuousKFrameWithBounds.le
-    (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : A ≤ B := h.2.1
+    (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : A ≤ B := h.2.le
 
 /-- Strict positivity of the upper continuous `K`-frame bound `B`. -/
 theorem IsContinuousKFrameWithBounds.upper_pos (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) :
-    0 < B := h.lower_pos.trans_le h.le
+    0 < B := h.2.upper_pos
 
 /-- Weak measurability of a continuous `K`-frame. -/
 theorem IsContinuousKFrameWithBounds.weaklyMeasurable
-    (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : IsWeaklyMeasurableInner 𝕜 X := h.2.2.1
+    (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : IsWeaklyMeasurableInner 𝕜 X := h.1
 
 /-- Integrability of `ω ↦ ‖⟪X ω, f⟫_𝕜‖ ^ 2` for a continuous `K`-frame. -/
 theorem IsContinuousKFrameWithBounds.integrable (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B)
-    (f : H) : Integrable (fun ω ↦ ‖⟪X ω, f⟫_𝕜‖ ^ 2) μ := (h.2.2.2 f).1
+    (f : H) : Integrable (fun ω ↦ ‖⟪X ω, f⟫_𝕜‖ ^ 2) μ := h.2.integrable f
 
 /-- Lower continuous `K`-frame bound `A * ‖K.adjoint f‖ ^ 2 ≤ ∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ`. -/
 theorem IsContinuousKFrameWithBounds.lower_bound (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B)
-    (f : H) : A * ‖K.adjoint f‖ ^ 2 ≤ ∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ := (h.2.2.2 f).2.1
+    (f : H) : A * ‖K.adjoint f‖ ^ 2 ≤ ∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ := h.2.lower_le f
 
 /-- Upper continuous `K`-frame bound `∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ ≤ B * ‖f‖ ^ 2`. -/
 theorem IsContinuousKFrameWithBounds.upper_bound (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B)
-    (f : H) : (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖f‖ ^ 2 := (h.2.2.2 f).2.2
+    (f : H) : (∫ ω, ‖⟪X ω, f⟫_𝕜‖ ^ 2 ∂μ) ≤ B * ‖f‖ ^ 2 := h.2.le_upper f
 
 /-- Monotonicity of continuous `K`-frame bounds under widening `[A, B] ⊆ [A', B']`. -/
 theorem IsContinuousKFrameWithBounds.mono {A' B' : ℝ}
     (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) (hA' : 0 < A') (hAA' : A' ≤ A)
     (hBB' : B ≤ B') : IsContinuousKFrameWithBounds 𝕜 μ X K A' B' :=
-  ⟨hA', hAA'.trans (h.le.trans hBB'), h.weaklyMeasurable, fun f ↦ ⟨h.integrable f,
-    (mul_le_mul_of_nonneg_right hAA' (sq_nonneg ‖K.adjoint f‖)).trans (h.lower_bound f),
-    (h.upper_bound f).trans (mul_le_mul_of_nonneg_right hBB' (sq_nonneg ‖f‖))⟩⟩
+  ⟨h.1, h.2.mono hA' hAA' hBB'⟩
 
 /-- Every continuous `(A, B)`-`K`-frame is continuous `B`-Bessel. -/
 theorem IsContinuousKFrameWithBounds.isContinuousBesselWithBound
     (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : IsContinuousBesselWithBound 𝕜 μ X B :=
-  ⟨h.upper_pos.le, fun f ↦ ⟨h.integrable f, h.upper_bound f⟩⟩
+  h.2.isContinuousBesselWithBound
 
 /-- Every continuous `(A, B)`-`K`-frame satisfies `IsContinuousLFrameWithBounds`. -/
 theorem IsContinuousKFrameWithBounds.isContinuousLFrameWithBounds
     (h : IsContinuousKFrameWithBounds 𝕜 μ X K A B) : IsContinuousLFrameWithBounds 𝕜 μ K X A B :=
-  ⟨h.lower_pos, h.le, h.2.2.2⟩
+  h.2
 
 /-- Every continuous `(A, B)`-`K`-frame is a continuous `K`-frame. -/
 theorem IsContinuousKFrameWithBounds.isContinuousKFrame
@@ -215,12 +159,12 @@ theorem IsContinuousKFrameWithBounds.isContinuousKFrame
 /-- Every continuous `K`-frame is continuous Bessel. -/
 theorem IsContinuousKFrame.isContinuousBessel (h : IsContinuousKFrame 𝕜 μ X K) :
     IsContinuousBessel 𝕜 μ X :=
-  let ⟨_, B, hB⟩ := h; ⟨B, hB.isContinuousBesselWithBound⟩
+  let ⟨_, _, hB⟩ := h; hB.isContinuousBesselWithBound.isContinuousBessel
 
 /-- Every continuous `K`-frame is a continuous `L`-frame. -/
 theorem IsContinuousKFrame.isContinuousLFrame (h : IsContinuousKFrame 𝕜 μ X K) :
     IsContinuousLFrame 𝕜 μ K X :=
-  let ⟨A, B, hB⟩ := h; ⟨A, B, hB.isContinuousLFrameWithBounds⟩
+  let ⟨_, _, hB⟩ := h; hB.isContinuousLFrameWithBounds.isContinuousLFrame
 
 end ContinuousKFrames
 
@@ -237,6 +181,7 @@ variable (𝕜) (μ : Measure Ω)
 
 /-- `(X, Y)` is a continuous biframe Bessel pair with bound `B` (`0 ≤ B`), weakly measurable
 components, and integrable `⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜` with real integral `≤ B * ‖f‖ ^ 2`. -/
+@[expose]
 def IsContinuousKBiframeBesselWithBound (X Y : Ω → H) (B : ℝ) : Prop :=
   0 ≤ B ∧ IsWeaklyMeasurableInner 𝕜 X ∧ IsWeaklyMeasurableInner 𝕜 Y ∧ ∀ f : H,
     Integrable (fun ω ↦ ⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜) μ ∧
@@ -252,6 +197,7 @@ theorem isContinuousKBiframeBesselWithBound_def (X Y : Ω → H) (B : ℝ) :
 
 /-- `(X, Y)` is a continuous `(A, B)`-biframe (`0 < A ≤ B`), weakly measurable components, and
 integrable `⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜` with real integral in `[A * ‖f‖ ^ 2, B * ‖f‖ ^ 2]`. -/
+@[expose]
 def IsContinuousBiframeWithBounds (X Y : Ω → H) (A B : ℝ) : Prop :=
   0 < A ∧ A ≤ B ∧ IsWeaklyMeasurableInner 𝕜 X ∧ IsWeaklyMeasurableInner 𝕜 Y ∧ ∀ f : H,
     Integrable (fun ω ↦ ⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜) μ ∧
@@ -268,6 +214,7 @@ theorem isContinuousBiframeWithBounds_def (X Y : Ω → H) (A B : ℝ) :
         RCLike.re (∫ ω, ⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜 ∂μ) ≤ B * ‖f‖ ^ 2) := rfl
 
 /-- `(X, Y)` is a continuous biframe wrt `μ` if it admits biframe bounds `(A, B)`. -/
+@[expose]
 def IsContinuousBiframe (X Y : Ω → H) : Prop := ∃ A B, IsContinuousBiframeWithBounds 𝕜 μ X Y A B
 
 /-- Definitional equation for `InnerProductSpace.IsContinuousBiframe`. -/
@@ -275,6 +222,7 @@ theorem isContinuousBiframe_def (X Y : Ω → H) :
     IsContinuousBiframe 𝕜 μ X Y = (∃ A B, IsContinuousBiframeWithBounds 𝕜 μ X Y A B) := rfl
 
 /-- An `A`-tight continuous biframe is a continuous `(A, A)`-biframe. -/
+@[expose]
 def IsTightContinuousBiframeWithBound (X Y : Ω → H) (A : ℝ) : Prop :=
   IsContinuousBiframeWithBounds 𝕜 μ X Y A A
 
@@ -283,6 +231,7 @@ theorem isTightContinuousBiframeWithBound_def (X Y : Ω → H) (A : ℝ) :
     IsTightContinuousBiframeWithBound 𝕜 μ X Y A = IsContinuousBiframeWithBounds 𝕜 μ X Y A A := rfl
 
 /-- `(X, Y)` is a tight continuous biframe if it is `A`-tight for some `A`. -/
+@[expose]
 def IsTightContinuousBiframe (X Y : Ω → H) : Prop :=
   ∃ A, IsTightContinuousBiframeWithBound 𝕜 μ X Y A
 
@@ -291,6 +240,7 @@ theorem isTightContinuousBiframe_def (X Y : Ω → H) :
     IsTightContinuousBiframe 𝕜 μ X Y = (∃ A, IsTightContinuousBiframeWithBound 𝕜 μ X Y A) := rfl
 
 /-- A Parseval continuous biframe is a continuous `(1, 1)`-biframe. -/
+@[expose]
 def IsParsevalContinuousBiframe (X Y : Ω → H) : Prop := IsContinuousBiframeWithBounds 𝕜 μ X Y 1 1
 
 /-- Definitional equation for `InnerProductSpace.IsParsevalContinuousBiframe`. -/
@@ -457,6 +407,7 @@ variable (𝕜) (μ : Measure Ω)
 
 /-- `(X, Y)` is a continuous `(A, B)`-`K`-biframe (`0 < A ≤ B`), weakly measurable components,
 and integrable `⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜` with real integral in `[A * ‖K† f‖ ^ 2, B * ‖f‖ ^ 2]`. -/
+@[expose]
 def IsContinuousKBiframeWithBounds (X Y : Ω → H) (K : H →L[𝕜] H) (A B : ℝ) : Prop :=
   0 < A ∧ A ≤ B ∧ IsWeaklyMeasurableInner 𝕜 X ∧ IsWeaklyMeasurableInner 𝕜 Y ∧ ∀ f : H,
     Integrable (fun ω ↦ ⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜) μ ∧
@@ -473,6 +424,7 @@ theorem isContinuousKBiframeWithBounds_def (X Y : Ω → H) (K : H →L[𝕜] H)
         RCLike.re (∫ ω, ⟪X ω, f⟫_𝕜 * ⟪f, Y ω⟫_𝕜 ∂μ) ≤ B * ‖f‖ ^ 2) := rfl
 
 /-- `(X, Y)` is a continuous `K`-biframe if it admits `K`-biframe bounds `(A, B)`. -/
+@[expose]
 def IsContinuousKBiframe (X Y : Ω → H) (K : H →L[𝕜] H) : Prop :=
   ∃ A B, IsContinuousKBiframeWithBounds 𝕜 μ X Y K A B
 
@@ -481,6 +433,7 @@ theorem isContinuousKBiframe_def (X Y : Ω → H) (K : H →L[𝕜] H) :
     IsContinuousKBiframe 𝕜 μ X Y K = (∃ A B, IsContinuousKBiframeWithBounds 𝕜 μ X Y K A B) := rfl
 
 /-- An `A`-tight continuous `K`-biframe is a continuous `(A, A)`-`K`-biframe. -/
+@[expose]
 def IsTightContinuousKBiframeWithBound (X Y : Ω → H) (K : H →L[𝕜] H) (A : ℝ) : Prop :=
   IsContinuousKBiframeWithBounds 𝕜 μ X Y K A A
 
@@ -490,6 +443,7 @@ theorem isTightContinuousKBiframeWithBound_def (X Y : Ω → H) (K : H →L[𝕜
       IsContinuousKBiframeWithBounds 𝕜 μ X Y K A A := rfl
 
 /-- `(X, Y)` is a tight continuous `K`-biframe if it is `A`-tight for some `A`. -/
+@[expose]
 def IsTightContinuousKBiframe (X Y : Ω → H) (K : H →L[𝕜] H) : Prop :=
   ∃ A, IsTightContinuousKBiframeWithBound 𝕜 μ X Y K A
 
@@ -499,6 +453,7 @@ theorem isTightContinuousKBiframe_def (X Y : Ω → H) (K : H →L[𝕜] H) :
       (∃ A, IsTightContinuousKBiframeWithBound 𝕜 μ X Y K A) := rfl
 
 /-- A Parseval continuous `K`-biframe is a continuous `(1, 1)`-`K`-biframe. -/
+@[expose]
 def IsParsevalContinuousKBiframe (X Y : Ω → H) (K : H →L[𝕜] H) : Prop :=
   IsContinuousKBiframeWithBounds 𝕜 μ X Y K 1 1
 
@@ -610,6 +565,7 @@ section Defs
 variable (𝕜) (μ : Measure Ω)
 
 /-- `X : Ω → H` is a `P`-controlled `(A, B)`-frame if `(X, P ∘ X)` is a `(A, B)`-biframe. -/
+@[expose]
 def IsControlledContinuousFrameWithBounds (X : Ω → H) (P : H →L[𝕜] H) (A B : ℝ) : Prop :=
   IsContinuousBiframeWithBounds 𝕜 μ X (fun ω ↦ P (X ω)) A B
 
@@ -619,6 +575,7 @@ theorem isControlledContinuousFrameWithBounds_def (X : Ω → H) (P : H →L[�
       IsContinuousBiframeWithBounds 𝕜 μ X (fun ω ↦ P (X ω)) A B := rfl
 
 /-- `X : Ω → H` is a `P`-controlled continuous frame if it admits bounds `(A, B)`. -/
+@[expose]
 def IsControlledContinuousFrame (X : Ω → H) (P : H →L[𝕜] H) : Prop :=
   ∃ A B, IsControlledContinuousFrameWithBounds 𝕜 μ X P A B
 
@@ -628,6 +585,7 @@ theorem isControlledContinuousFrame_def (X : Ω → H) (P : H →L[𝕜] H) :
       (∃ A B, IsControlledContinuousFrameWithBounds 𝕜 μ X P A B) := rfl
 
 /-- `X : Ω → H` is `(P, Q)`-controlled `(A, B)`-frame if `(P ∘ X, Q ∘ X)` is `(A, B)`-biframe. -/
+@[expose]
 def IsTwoControlledContinuousFrameWithBounds (X : Ω → H) (P Q : H →L[𝕜] H) (A B : ℝ) : Prop :=
   IsContinuousBiframeWithBounds 𝕜 μ (fun ω ↦ P (X ω)) (fun ω ↦ Q (X ω)) A B
 
@@ -637,6 +595,7 @@ theorem isTwoControlledContinuousFrameWithBounds_def (X : Ω → H) (P Q : H →
       IsContinuousBiframeWithBounds 𝕜 μ (fun ω ↦ P (X ω)) (fun ω ↦ Q (X ω)) A B := rfl
 
 /-- `X : Ω → H` is a `(P, Q)`-controlled continuous frame if it admits bounds `(A, B)`. -/
+@[expose]
 def IsTwoControlledContinuousFrame (X : Ω → H) (P Q : H →L[𝕜] H) : Prop :=
   ∃ A B, IsTwoControlledContinuousFrameWithBounds 𝕜 μ X P Q A B
 
@@ -680,6 +639,7 @@ section Defs
 variable (𝕜) (μ : Measure Ω)
 
 /-- `X : Ω → H` is a `P`-controlled `(A, B)`-`K`-frame if `(X, P ∘ X)` is a `(A, B)`-`K`-biframe. -/
+@[expose]
 def IsControlledContinuousKFrameWithBounds (X : Ω → H) (P K : H →L[𝕜] H) (A B : ℝ) : Prop :=
   IsContinuousKBiframeWithBounds 𝕜 μ X (fun ω ↦ P (X ω)) K A B
 
@@ -689,6 +649,7 @@ theorem isControlledContinuousKFrameWithBounds_def (X : Ω → H) (P K : H →L[
       IsContinuousKBiframeWithBounds 𝕜 μ X (fun ω ↦ P (X ω)) K A B := rfl
 
 /-- `X` is a `(P, Q)`-controlled `(A, B)`-`K`-frame if `(P ∘ X, Q ∘ X)` is a `K`-biframe. -/
+@[expose]
 def IsTwoControlledContinuousKFrameWithBounds (X : Ω → H) (P Q K : H →L[𝕜] H) (A B : ℝ) : Prop :=
   IsContinuousKBiframeWithBounds 𝕜 μ (fun ω ↦ P (X ω)) (fun ω ↦ Q (X ω)) K A B
 
@@ -924,6 +885,7 @@ end Bridges
 section Witnesses
 
 /-- Standard orthonormal basis `(e₀, e₁)` of `EuclideanSpace ℂ (Fin 2)` indexed by `Fin 2`. -/
+@[expose]
 def stdFinTwo : Fin 2 → EuclideanSpace ℂ (Fin 2)
   | 0 => WithLp.toLp 2 ![1, 0]
   | 1 => WithLp.toLp 2 ![0, 1]
@@ -972,7 +934,8 @@ theorem exists_parsevalContinuousKBiframe_self_not_isContinuousFrame_finTwo :
   have hKadj : K.adjoint = K := ((ContinuousLinearMap.eq_adjoint_iff K K).mpr fun x y ↦ by
     simp [K, inner_smul_left, inner_smul_right, inner_conj_symm, mul_comm]).symm
   refine ⟨X, K, isContinuousKBiframeWithBounds_self_iff.mpr ?_, fun ⟨A, B, hAB⟩ ↦ ?_⟩
-  · refine ⟨zero_lt_one, le_rfl, fun _ ↦ measurable_of_countable _, fun f ↦
+  · refine isContinuousKFrameWithBounds_iff.mpr
+      ⟨zero_lt_one, le_rfl, fun _ ↦ measurable_of_countable _, fun f ↦
       ⟨Integrable.of_finite, ?_, ?_⟩⟩
     · rw [integral_fintype Integrable.of_finite]
       simp only [Finset.univ_unique, Fin.default_eq_zero, Finset.sum_singleton,

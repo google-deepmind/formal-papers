@@ -39,6 +39,11 @@ $\mathbb{R}^3$.
   `MeasureTheory.pos_hausdorffMeasure_frontier_of_hasLipschitzBoundary`,
   `MeasureTheory.sigmaFinite_frontierSurfaceMeasure_of_hasLipschitzBoundary`: frontier Hausdorff
   surface measure and finiteness/positivity/$\sigma$-finiteness estimates.
+
+## References
+
+* Hanz Martin Cheng, *A fully local hybridised second-order accurate scheme for
+  advection-diffusion equations*, arXiv:2103.08551 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,17 +61,18 @@ variable {n : ℕ}
 
 /-- Orthogonal projection onto the first $n - 1$ tangential coordinates of $x \in \mathbb{R}^n$. -/
 def tangentialCoord (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin (n - 1)) :=
-  WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩
+  WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩
 
 /-- Unfolding of `tangentialCoord`. -/
 theorem tangentialCoord_def (x : EuclideanSpace ℝ (Fin n)) :
     tangentialCoord x =
-      WithLp.toLp 2 fun i : Fin (n - 1) ↦ x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ := by
+      WithLp.toLp 2 fun i : Fin (n -
+        1) ↦ x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ := by
   rfl
 
 /-- Coordinate evaluation of `tangentialCoord`. -/
 @[simp, grind =] theorem tangentialCoord_apply (x : EuclideanSpace ℝ (Fin n)) (i : Fin (n - 1)) :
-    tangentialCoord x i = x ⟨i.1, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ := by rfl
+    tangentialCoord x i = x ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.sub_le n 1)⟩ := by rfl
 
 /-- Additivity of `tangentialCoord`. -/
 @[simp, grind =] theorem tangentialCoord_add (x y : EuclideanSpace ℝ (Fin n)) :
@@ -104,17 +110,17 @@ theorem continuous_verticalCoord (n : ℕ) : Continuous (@verticalCoord n) := by
 /-- Orthogonal recombination $(y', y_n) \mapsto (y'_0, \dots, y'_{n-2}, y_n) \in \mathbb{R}^n$. -/
 def euclideanSplitJoin (y' : EuclideanSpace ℝ (Fin (n - 1))) (y_n : ℝ) :
     EuclideanSpace ℝ (Fin n) :=
-  WithLp.toLp 2 fun i : Fin n ↦ if hi : i.1 < n - 1 then y' ⟨i.1, hi⟩ else y_n
+  WithLp.toLp 2 fun i : Fin n ↦ if hi : i.val < n - 1 then y' ⟨i.val, hi⟩ else y_n
 
 /-- Unfolding of `euclideanSplitJoin`. -/
 theorem euclideanSplitJoin_def (y' : EuclideanSpace ℝ (Fin (n - 1))) (y_n : ℝ) :
     @euclideanSplitJoin n y' y_n =
-      WithLp.toLp 2 fun i : Fin n ↦ if hi : i.1 < n - 1 then y' ⟨i.1, hi⟩ else y_n := by rfl
+      WithLp.toLp 2 fun i : Fin n ↦ if hi : i.val < n - 1 then y' ⟨i.val, hi⟩ else y_n := by rfl
 
 /-- Coordinate evaluation of `euclideanSplitJoin`. -/
 @[simp, grind =] theorem euclideanSplitJoin_apply (y' : EuclideanSpace ℝ (Fin (n - 1))) (y_n : ℝ)
     (i : Fin n) :
-    @euclideanSplitJoin n y' y_n i = if hi : i.1 < n - 1 then y' ⟨i.1, hi⟩ else y_n := by rfl
+    @euclideanSplitJoin n y' y_n i = if hi : i.val < n - 1 then y' ⟨i.val, hi⟩ else y_n := by rfl
 
 /-- Recombining `tangentialCoord x` and `verticalCoord x` recovers $x \in \mathbb{R}^n$. -/
 @[simp, grind =] theorem euclideanSplitJoin_tangentialCoord_verticalCoord
@@ -727,8 +733,8 @@ theorem hausdorffMeasure_frontier_lt_top_of_isBoundedLipschitzDomain
   have hK : IsCompact (frontier Ω) :=
     (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 3)) R).of_isClosed_subset isClosed_frontier
       (frontier_subset_closure.trans (closure_minimal hR isClosed_closedBall))
-  choose C hC_cent _ hC_lip hC_match using fun x : frontier Ω ↦ hcharts x.1 x.2
-  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : frontier Ω ↦ ball x.1 r₀)
+  choose C hC_cent _ hC_lip hC_match using fun x : frontier Ω ↦ hcharts x.val x.property
+  obtain ⟨t, ht⟩ := hK.elim_finite_subcover (fun x : frontier Ω ↦ ball x.val r₀)
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self hr₀⟩)
   have hcov : frontier Ω ⊆ ⋃ x ∈ t, ball (C x).center r₀ ∩ frontier Ω := fun z hz ↦ by
     rcases mem_iUnion₂.mp (ht hz) with ⟨x, hxt, hzb⟩
@@ -787,8 +793,8 @@ theorem sigmaFinite_frontierSurfaceMeasure_of_hasLipschitzBoundary
   have hK_cpt : IsCompact K_N :=
     (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin 3)) (N + 1 : ℝ)).of_isClosed_subset
       (isClosed_frontier.inter isClosed_closedBall) inter_subset_right
-  choose C hC_cent _ hC_lip hC_match using fun x : K_N ↦ hcharts x.1 x.2.1
-  obtain ⟨t, ht⟩ := hK_cpt.elim_finite_subcover (fun x : K_N ↦ ball x.1 r₀)
+  choose C hC_cent _ hC_lip hC_match using fun x : K_N ↦ hcharts x.val x.property.1
+  obtain ⟨t, ht⟩ := hK_cpt.elim_finite_subcover (fun x : K_N ↦ ball x.val r₀)
     (fun _ ↦ isOpen_ball) (fun z hz ↦ mem_iUnion.mpr ⟨⟨z, hz⟩, mem_ball_self hr₀⟩)
   have hcov : K_N ⊆ ⋃ x ∈ t, ball (C x).center r₀ ∩ frontier Ω := fun z hz ↦ by
     rcases mem_iUnion₂.mp (ht hz) with ⟨x, hxt, hzb⟩

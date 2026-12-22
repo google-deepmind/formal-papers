@@ -56,6 +56,12 @@ Hill equation `-u'' + Q u = 0` on `ℝ` with continuous potential `Q : ℝ → �
   `HillOperator.normalizedFloquetSol_period_eq`
 * `HillOperator.sturm_separation_two_zeros`
 * `HillOperator.picone_nonneg_and_rigidity`
+
+## References
+
+* Giovana Alves, Fábio Natali, *Monotonicity of the period map for the equation
+  $-\varphi''+\varphi-\varphi^{k}=0$*, arXiv:2212.07561 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -341,8 +347,10 @@ their Wronskian `W(p, y)(x)` is independent of `x ∈ ℝ`. -/
 theorem hillWronskian_eq_const {Q p y : ℝ → ℝ}
     (hp : IsHillSol Q p) (hy : IsHillSol Q y) (x x₀ : ℝ) :
     hillWronskian p y x = hillWronskian p y x₀ := by
-  have h := TauCeti.wronskian_eq_of_hasDerivAt
-    hy.hasDerivAt_self hy.hasDerivAt_deriv hp.hasDerivAt_self hp.hasDerivAt_deriv x x₀
+  have h := TauCeti.wronskian_eq_of_hasDerivAt isOpen_univ isPreconnected_univ
+    (fun t _ ↦ hy.hasDerivAt_self t) (fun t _ ↦ hy.hasDerivAt_deriv t)
+    (fun t _ ↦ hp.hasDerivAt_self t) (fun t _ ↦ hp.hasDerivAt_deriv t)
+    (mem_univ x) (mem_univ x₀)
   simpa only [hillWronskian_apply, mul_comm] using h
 
 /-- **Wronskian criterion for linear independence.** If `p` is a nontrivial solution of

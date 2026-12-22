@@ -60,6 +60,11 @@ for the real polylogarithm `MultipleZeta.polylog` and its analytic continuation
   `MultipleZeta.boseEinsteinIntegral_three_neg_sub_inv`,
   `MultipleZeta.boseEinsteinIntegral_three_neg_three`: negative-axis inversion formulas at weights
   $2$ and $3$ and the exact evaluation at $-3$.
+
+## References
+
+* David Broadhurst, Stephan Ohlmeyer, *Dickman multiple polylogarithms and the Lindemann-Furry
+  letters*, arXiv:2305.00563 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

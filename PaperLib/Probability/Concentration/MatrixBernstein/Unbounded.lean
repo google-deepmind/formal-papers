@@ -58,6 +58,11 @@ $\|\max_{i < n} \|A_i\|\|_{\psi_1} \le M$, we establish:
   `Matrix.exists_unbounded_intrinsic_matrix_bernstein_prob`,
   `Matrix.exists_unbounded_intrinsic_matrix_bernstein_of_var`
 * `Matrix.exists_unbounded_matrix_bernstein_rademacher_witness`
+
+## References
+
+* Karim Lounici, Grégoire Pacreau, *Robust covariance estimation with missing values and
+  cell-wise contamination*, arXiv:2306.00752 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -457,9 +462,9 @@ private lemma isSymm_l2_opNorm_eq_iSup_dense [Nonempty d] :
   have _ : Countable s := hs_count.to_subtype
   have _ : Nonempty s := hs_ne.to_subtype
   obtain ⟨e, he⟩ := exists_surjective_nat s
-  let u : ℕ → EuclideanSpace ℝ d := fun q ↦ (e q).1.1
+  let u : ℕ → EuclideanSpace ℝ d := fun q ↦ (e q).val.val
   have hu_norm : ∀ q : ℕ, ‖u q‖ = 1 := fun q ↦ by
-    have hmem : (e q).1.1 ∈ S := (e q).1.2
+    have hmem : (e q).val.val ∈ S := (e q).val.property
     simp only [S, Metric.mem_sphere, dist_zero_right] at hmem; exact hmem
   refine ⟨u, hu_norm, fun B hB ↦ ?_⟩
   have hle_q (q : ℕ) : |⟪u q, B.toEuclideanLin (u q)⟫_ℝ| ≤ ‖B‖ :=
@@ -481,12 +486,12 @@ private lemma isSymm_l2_opNorm_eq_iSup_dense [Nonempty d] :
     rw [heig, inner_smul_right, real_inner_self_eq_norm_sq, hv_norm, one_pow, mul_one,
       Real.norm_eq_abs]
   rw [← hv_val]
-  let g : S → ℝ := fun x ↦ |⟪x.1, B.toEuclideanLin x.1⟫_ℝ|
+  let g : S → ℝ := fun x ↦ |⟪x.val, B.toEuclideanLin x.val⟫_ℝ|
   have hg_cont : Continuous g := by
-    have hlin : Continuous (fun x : S ↦ B.toEuclideanLin x.1) :=
-      ((Matrix.toEuclideanCLM (𝕜 := ℝ) B).continuous.comp continuous_subtype_val).congr fun _ ↦ by
+    have hlin : Continuous (fun x : S ↦ B.toEuclideanLin x.val) :=
+      ((Matrix.toEuclideanCLM (𝕜 := ℝ) B).continuous.comp continuous_subtypeVal).congr fun _ ↦ by
         simp
-    exact continuous_abs.comp (continuous_subtype_val.inner hlin)
+    exact continuous_abs.comp (continuous_subtypeVal.inner hlin)
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   have hopen : IsOpen {x : S | g ⟨v, hv_mem⟩ - ε < g x} := isOpen_lt continuous_const hg_cont
   obtain ⟨x, hx_open, hx_s⟩ := hs_dense.inter_open_nonempty _ hopen
@@ -494,7 +499,7 @@ private lemma isSymm_l2_opNorm_eq_iSup_dense [Nonempty d] :
   obtain ⟨q, hq⟩ := he ⟨x, hx_s⟩
   have hq_le := le_ciSup hbdd q
   have hlt : g ⟨v, hv_mem⟩ - ε < g x := hx_open
-  have hux : u q = x.1 := by dsimp [u]; rw [hq]
+  have hux : u q = x.val := by dsimp [u]; rw [hq]
   dsimp only [g] at hlt; rw [← hux] at hlt; linarith
 
 /-! ### 3. Expected Operator Norm Bound for Unbounded Symmetric Matrix Sums -/
@@ -503,7 +508,7 @@ private lemma half_le_log_of_two_le {R : ℝ} (hR : 2 ≤ R) : (1 / 2 : ℝ) ≤
   rw [Real.le_log_iff_exp_le (by linarith)]
   have he1 : Real.exp 1 < 3 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hsq : (Real.exp (1 / 2 : ℝ)) ^ 2 < 2 ^ 2 := by
-    rw [← Real.exp_nat_mul, show ((2 : ℕ) : ℝ) * (1 / 2 : ℝ) = 1 by norm_num]; linarith
+    rw [← Real.exp_natCast_mul, show ((2 : ℕ) : ℝ) * (1 / 2 : ℝ) = 1 by norm_num]; linarith
   by_contra h; push Not at h
   have : (2 : ℝ) ^ 2 ≤ (Real.exp (1 / 2 : ℝ)) ^ 2 := pow_le_pow_left₀ zero_le_two (by linarith) 2
   linarith

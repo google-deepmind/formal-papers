@@ -56,10 +56,10 @@ instance instIsProbabilityMeasureUnitCircleMeasure : IsProbabilityMeasure unitCi
 
 /-- The unit-circle character `θ ↦ e^{2πi θ}` on `AddCircle (1 : ℝ)`. -/
 noncomputable def circleChar (θ : AddCircle (1 : ℝ)) : ℂ :=
-  fourier (T := 1) (1 : ℤ) θ
+  AddCircle.fourier (T := 1) (1 : ℤ) θ
 
 theorem circleChar_def (θ : AddCircle (1 : ℝ)) :
-    circleChar θ = fourier (T := 1) (1 : ℤ) θ := by rfl
+    circleChar θ = AddCircle.fourier (T := 1) (1 : ℤ) θ := by rfl
 
 @[simp]
 theorem circleChar_zero : circleChar (0 : AddCircle (1 : ℝ)) = 1 := by
@@ -67,14 +67,14 @@ theorem circleChar_zero : circleChar (0 : AddCircle (1 : ℝ)) = 1 := by
 
 @[simp]
 theorem norm_circleChar (θ : AddCircle (1 : ℝ)) : ‖circleChar θ‖ = 1 := by
-  simp [circleChar, fourier_apply, Circle.norm_coe]
+  simp [circleChar, AddCircle.fourier_apply, Circle.norm_coe]
 
 theorem circleChar_ne_zero (θ : AddCircle (1 : ℝ)) : circleChar θ ≠ 0 :=
   norm_ne_zero_iff.mp (by simp)
 
 theorem circleChar_coe_real (x : ℝ) :
     circleChar (x : AddCircle (1 : ℝ)) = Complex.exp (2 * Real.pi * Complex.I * (x : ℂ)) := by
-  rw [circleChar, fourier_coe_apply]
+  rw [circleChar, AddCircle.fourier_coe_apply]
   congr 1; simp
 
 theorem circleChar_add (θ φ : AddCircle (1 : ℝ)) :
@@ -105,21 +105,21 @@ theorem circleChar_inv (θ : AddCircle (1 : ℝ)) :
   exact inv_eq_of_mul_eq_one_right (by simpa [RCLike.star_def] using hmul)
 
 theorem circleChar_pow (n : ℕ) (θ : AddCircle (1 : ℝ)) :
-    circleChar θ ^ n = fourier (T := 1) (n : ℤ) θ := by
+    circleChar θ ^ n = AddCircle.fourier (T := 1) (n : ℤ) θ := by
   induction θ using QuotientAddGroup.induction_on with
   | H x =>
-    rw [circleChar_coe_real, fourier_coe_apply, ← Complex.exp_nat_mul]
+    rw [circleChar_coe_real, AddCircle.fourier_coe_apply, ← Complex.exp_natCast_mul]
     congr 1; simp; ring
 
 theorem circleChar_zpow (n : ℤ) (θ : AddCircle (1 : ℝ)) :
-    circleChar θ ^ n = fourier (T := 1) n θ := by
+    circleChar θ ^ n = AddCircle.fourier (T := 1) n θ := by
   induction θ using QuotientAddGroup.induction_on with
   | H x =>
-    rw [circleChar_coe_real, fourier_coe_apply, ← Complex.exp_int_mul]
+    rw [circleChar_coe_real, AddCircle.fourier_coe_apply, ← Complex.exp_intCast_mul]
     congr 1; simp; ring
 
 theorem continuous_circleChar : Continuous circleChar :=
-  (fourier (T := 1) (1 : ℤ)).continuous
+  (AddCircle.fourier (T := 1) (1 : ℤ)).continuous
 
 private lemma continuous_of_continuous_comp_coe {α : Type*} [TopologicalSpace α]
     {f : AddCircle (1 : ℝ) → α} (hf : Continuous fun x : ℝ ↦ f (x : AddCircle (1 : ℝ))) :
@@ -311,7 +311,7 @@ theorem ofReal_poissonKernel_eq {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (θ : Ad
 /-- The Fourier series of the Poisson kernel:
 `P_r(θ) = ∑_{n : ℤ} r^{|n|} e^{2πinθ}` for `0 ≤ r < 1`. -/
 theorem hasSum_poissonKernel {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (θ : AddCircle (1 : ℝ)) :
-    HasSum (fun n : ℤ ↦ ((r ^ n.natAbs : ℝ) : ℂ) * fourier (T := 1) n θ)
+    HasSum (fun n : ℤ ↦ ((r ^ n.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) n θ)
       (poissonKernel r θ : ℂ) := by
   set w : ℂ := (r : ℂ) * circleChar θ
   have hwnorm : ‖w‖ < 1 := by
@@ -325,30 +325,31 @@ theorem hasSum_poissonKernel {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (θ : AddCi
     exact hr1
   have hneg : HasSum (fun k : ℕ ↦ ws * ws ^ k) (ws / (1 - ws)) := by
     simpa only [div_eq_mul_inv] using (hasSum_geometric_of_norm_lt_one hwsnorm).mul_left ws
-  have hterm_pos : ∀ k : ℕ, ((r ^ (k + 1) : ℝ) : ℂ) * fourier (T := 1) ((k + 1 : ℕ) : ℤ) θ =
+  have hterm_pos : ∀ k : ℕ, ((r ^ (k + 1) : ℝ) : ℂ) * AddCircle.fourier (T :=
+      1) ((k + 1 : ℕ) : ℤ) θ =
       w * w ^ k := fun k ↦ by
     rw [← pow_succ', ← circleChar_pow (k + 1), mul_pow]
     push_cast; rfl
-  have hterm_neg : ∀ k : ℕ, ((r ^ (k + 1) : ℝ) : ℂ) * fourier (T := 1) (Int.negSucc k) θ =
+  have hterm_neg : ∀ k : ℕ, ((r ^ (k + 1) : ℝ) : ℂ) * AddCircle.fourier (T := 1) (Int.negSucc k) θ =
       ws * ws ^ k := fun k ↦ by
-    have hneg_pow : fourier (T := 1) (Int.negSucc k) θ = circleChar (-θ) ^ (k + 1) := by
+    have hneg_pow : AddCircle.fourier (T := 1) (Int.negSucc k) θ = circleChar (-θ) ^ (k + 1) := by
       rw [← circleChar_zpow, Int.negSucc_eq, zpow_neg, ← Nat.cast_succ, zpow_natCast,
         ← inv_pow, circleChar_inv, ← circleChar_neg]
     rw [hneg_pow, ← pow_succ', mul_pow]
     push_cast; rfl
   have hsum_pos : HasSum
-      (fun k : ℕ ↦ ((r ^ (k + 1) : ℝ) : ℂ) * fourier (T := 1) ((k + 1 : ℕ) : ℤ) θ)
+      (fun k : ℕ ↦ ((r ^ (k + 1) : ℝ) : ℂ) * AddCircle.fourier (T := 1) ((k + 1 : ℕ) : ℤ) θ)
       (w / (1 - w)) := by
     simpa only [hterm_pos] using hpos
   have hsum_neg : HasSum
-      (fun k : ℕ ↦ ((r ^ (k + 1) : ℝ) : ℂ) * fourier (T := 1) (Int.negSucc k) θ)
+      (fun k : ℕ ↦ ((r ^ (k + 1) : ℝ) : ℂ) * AddCircle.fourier (T := 1) (Int.negSucc k) θ)
       (ws / (1 - ws)) := by
     simpa only [hterm_neg] using hneg
   rw [ofReal_poissonKernel_eq hr0 hr1 θ]
   refine hasSum_int_of_nat_neg ?_ ?_
   · rw [← hasSum_nat_add_iff' 1]
     simp only [Finset.sum_range_one, Nat.cast_zero, Int.natAbs_zero, pow_zero, Complex.ofReal_one,
-      fourier_zero, mul_one, add_sub_cancel_left]
+      AddCircle.fourier_zero, mul_one, add_sub_cancel_left]
     simpa only [Int.natAbs_natCast] using hsum_pos
   · simpa only [Int.natAbs_negSucc] using hsum_neg
 
@@ -359,44 +360,46 @@ theorem summable_rpow_natAbs {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     (by simpa [Int.natAbs_negSucc] using (summable_nat_add_iff 1).mpr hnat)
 
 private lemma integral_fourier_eq_zero {n : ℤ} (hn : n ≠ 0) :
-    ∫ ψ : AddCircle (1 : ℝ), fourier (T := 1) n ψ ∂unitCircleMeasure = 0 := by
+    ∫ ψ : AddCircle (1 : ℝ), AddCircle.fourier (T := 1) n ψ ∂unitCircleMeasure = 0 := by
   have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-  have hfc := congrFun (fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-n)
-  simp only [Pi.single_apply, neg_eq_zero, hn, ↓reduceIte, fourierCoeff, neg_neg, smul_eq_mul,
-    mul_one] at hfc
+  have hfc := congrFun (AddCircle.fourierCoeff_const (T := (1 : ℝ)) (1 : ℂ)) (-n)
+  simp only [AddCircle.fourierCoeff, Pi.single_apply, neg_eq_zero, hn, ↓reduceIte, neg_neg,
+    smul_eq_mul, mul_one] at hfc
   exact hfc
 
 /-- Integration of the Poisson kernel against a Fourier character multiplies by `r ^ |n|`. -/
 theorem integral_poissonKernel_mul_fourier {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
     (n : ℤ) (φ : AddCircle (1 : ℝ)) :
-    ∫ ψ, (poissonKernel r (φ - ψ) : ℂ) * fourier (T := 1) n ψ ∂unitCircleMeasure =
-      ((r ^ n.natAbs : ℝ) : ℂ) * fourier (T := 1) n φ := by
+    ∫ ψ, (poissonKernel r (φ - ψ) : ℂ) * AddCircle.fourier (T := 1) n ψ ∂unitCircleMeasure =
+      ((r ^ n.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) n φ := by
   have hsum : ∀ ψ : AddCircle (1 : ℝ),
-      HasSum (fun m : ℤ ↦ ((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ) *
-        fourier (T := 1) n ψ)
-        ((poissonKernel r (φ - ψ) : ℂ) * fourier (T := 1) n ψ) := fun ψ ↦
-    (hasSum_poissonKernel hr0 hr1 (φ - ψ)).mul_right (fourier (T := 1) n ψ)
+      HasSum (fun m : ℤ ↦ ((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (φ - ψ) *
+        AddCircle.fourier (T := 1) n ψ)
+        ((poissonKernel r (φ - ψ) : ℂ) * AddCircle.fourier (T := 1) n ψ) := fun ψ ↦
+    (hasSum_poissonKernel hr0 hr1 (φ - ψ)).mul_right (AddCircle.fourier (T := 1) n ψ)
   have hint_sum : HasSum
-      (fun m : ℤ ↦ ∫ ψ, ((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ) *
-        fourier (T := 1) n ψ ∂unitCircleMeasure)
-      (∫ ψ, (poissonKernel r (φ - ψ) : ℂ) * fourier (T := 1) n ψ ∂unitCircleMeasure) := by
+      (fun m : ℤ ↦ ∫ ψ, ((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (φ - ψ) *
+        AddCircle.fourier (T := 1) n ψ ∂unitCircleMeasure)
+      (∫ ψ, (poissonKernel r (φ - ψ) : ℂ) * AddCircle.fourier (T := 1) n ψ ∂unitCircleMeasure) := by
     refine hasSum_integral_of_dominated_convergence (fun (m : ℤ) _ ↦ r ^ m.natAbs)
       (fun m ↦ Continuous.aestronglyMeasurable
-        ((continuous_const.mul ((fourier (T := 1) m).continuous.comp
-          (continuous_const.sub continuous_id))).mul (fourier (T := 1) n).continuous))
+        ((continuous_const.mul ((AddCircle.fourier (T := 1) m).continuous.comp
+          (continuous_const.sub continuous_id))).mul (AddCircle.fourier (T := 1) n).continuous))
       (fun m ↦ Eventually.of_forall fun ψ ↦ ?_)
       (Eventually.of_forall fun _ ↦ summable_rpow_natAbs hr0 hr1)
       (integrable_const _)
       (Eventually.of_forall hsum)
     simp only [norm_mul, Complex.norm_real, Real.norm_of_nonneg (pow_nonneg hr0 _),
-      fourier_apply, Circle.norm_coe, mul_one, le_rfl]
+      AddCircle.fourier_apply, Circle.norm_coe, mul_one, le_rfl]
   have hterm : ∀ m : ℤ,
-      ∫ ψ, ((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ) *
-        fourier (T := 1) n ψ ∂unitCircleMeasure =
-      if m = n then ((r ^ n.natAbs : ℝ) : ℂ) * fourier (T := 1) n φ else 0 := fun m ↦ by
+      ∫ ψ, ((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m (φ - ψ) *
+        AddCircle.fourier (T := 1) n ψ ∂unitCircleMeasure =
+      if m = n then ((r ^ n.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) n φ else 0 := fun m ↦ by
     have hsplit : ∀ ψ : AddCircle (1 : ℝ),
-        ((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m (φ - ψ) * fourier (T := 1) n ψ =
-        (((r ^ m.natAbs : ℝ) : ℂ) * fourier (T := 1) m φ) * fourier (T := 1) (n - m) ψ := by
+        ((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T :=
+            1) m (φ - ψ) * AddCircle.fourier (T := 1) n ψ =
+        (((r ^ m.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) m φ) * AddCircle.fourier (T :=
+            1) (n - m) ψ := by
       intro ψ
       rw [← circleChar_zpow m (φ - ψ), ← circleChar_zpow n ψ, ← circleChar_zpow m φ,
         ← circleChar_zpow (n - m) ψ, sub_eq_add_neg, circleChar_add, mul_zpow,
@@ -406,12 +409,12 @@ theorem integral_poissonKernel_mul_fourier {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 
     simp_rw [hsplit, integral_const_mul]
     by_cases hmn : m = n
     · subst hmn
-      simp [MeasureTheory.probReal_univ]
+      simp
     · have hne : n - m ≠ 0 := sub_ne_zero.mpr (Ne.symm hmn)
       simp only [hmn, ↓reduceIte, integral_fourier_eq_zero hne, mul_zero]
   have hsingle : HasSum
-      (fun m : ℤ ↦ if m = n then ((r ^ n.natAbs : ℝ) : ℂ) * fourier (T := 1) n φ else 0)
-      (((r ^ n.natAbs : ℝ) : ℂ) * fourier (T := 1) n φ) := hasSum_ite_eq n _
+      (fun m : ℤ ↦ if m = n then ((r ^ n.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) n φ else 0)
+      (((r ^ n.natAbs : ℝ) : ℂ) * AddCircle.fourier (T := 1) n φ) := hasSum_ite_eq n _
   simp_rw [hterm] at hint_sum
   exact hint_sum.unique hsingle
 
@@ -419,7 +422,8 @@ theorem integral_poissonKernel_mul_fourier {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 
 theorem integral_poissonKernel {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
     ∫ θ, poissonKernel r θ ∂unitCircleMeasure = 1 := by
   have hc := integral_poissonKernel_mul_fourier hr0 hr1 0 0
-  simp only [fourier_zero, mul_one, zero_sub, poissonKernel_neg, Int.natAbs_zero, pow_zero,
+  simp only [AddCircle.fourier_zero, mul_one, zero_sub, poissonKernel_neg, Int.natAbs_zero,
+      pow_zero,
     Complex.ofReal_one] at hc
   exact Complex.ofReal_injective (integral_ofReal.symm.trans hc)
 
@@ -427,7 +431,7 @@ theorem integral_poissonKernel {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
 theorem integral_poissonKernel_sub {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (φ : AddCircle (1 : ℝ)) :
     ∫ ψ, poissonKernel r (φ - ψ) ∂unitCircleMeasure = 1 := by
   have hc := integral_poissonKernel_mul_fourier hr0 hr1 0 φ
-  simp only [fourier_zero, mul_one, Int.natAbs_zero, pow_zero, Complex.ofReal_one] at hc
+  simp only [AddCircle.fourier_zero, mul_one, Int.natAbs_zero, pow_zero, Complex.ofReal_one] at hc
   exact Complex.ofReal_injective (integral_ofReal.symm.trans hc)
 
 /-- Poisson integral representation for an absolutely convergent analytic power series valued in
@@ -462,7 +466,7 @@ theorem poissonIntegral_of_hasSum_pow {E : Type*} [NormedAddCommGroup E] [Normed
       ((r : ℂ) * circleChar φ) ^ n • a n := fun n ↦ by
     have hrew : ∀ ψ : AddCircle (1 : ℝ),
         poissonKernel r (φ - ψ) • (circleChar ψ ^ n • a n) =
-        ((poissonKernel r (φ - ψ) : ℂ) * fourier (T := 1) (n : ℤ) ψ) • a n := fun ψ ↦ by
+        ((poissonKernel r (φ - ψ) : ℂ) * AddCircle.fourier (T := 1) (n : ℤ) ψ) • a n := fun ψ ↦ by
       rw [circleChar_pow, ← smul_assoc, Complex.real_smul]
     simp_rw [hrew]
     rw [integral_smul_const, integral_poissonKernel_mul_fourier hr0 hr1 (n : ℤ) φ,
@@ -533,22 +537,12 @@ end PoissonKernel
 
 section OuterFunctions
 
-/-- Fourier coefficient on `AddCircle (1 : ℝ)` with respect to `unitCircleMeasure`. -/
-noncomputable def circleFourierCoeff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (f : AddCircle (1 : ℝ) → E) (n : ℤ) : E :=
-  ∫ θ, fourier (T := 1) (-n) θ • f θ ∂unitCircleMeasure
-
-private lemma circleFourierCoeff_eq_fourierCoeff {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] (f : AddCircle (1 : ℝ) → E) (n : ℤ) :
-    have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
-    circleFourierCoeff f n = fourierCoeff f n := rfl
-
 /-- The analytic exponent `g(z) = c_0 + 2 ∑_{n ≥ 1} c_n z^n` built from the Fourier coefficients
 of `log u` on `AddCircle (1 : ℝ)`. -/
 noncomputable def outerExponent (u : AddCircle (1 : ℝ) → ℝ) (z : ℂ) : ℂ :=
-  circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (Real.log (u θ) : ℂ)) 0 +
+  AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (Real.log (u θ) : ℂ)) 0 +
     2 * ∑' n : ℕ,
-      circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (Real.log (u θ) : ℂ)) ((n + 1 : ℕ) : ℤ) *
+      AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (Real.log (u θ) : ℂ)) ((n + 1 : ℕ) : ℤ) *
         z ^ (n + 1)
 
 /-- The smooth outer function `h_α(z) = exp(α * outerExponent u z)`. -/
@@ -568,29 +562,30 @@ theorem outerFun_zero_param (u : AddCircle (1 : ℝ) → ℝ) (z : ℂ) :
     outerFun u 0 z = 1 := by
   simp [outerFun_def]
 
-private lemma summable_norm_circleFourierCoeff_of_contDiff_two {f : AddCircle (1 : ℝ) → ℂ}
+private lemma summable_norm_fourierCoeff_of_contDiff_two {f : AddCircle (1 : ℝ) → ℂ}
     (hf : ContDiff ℝ 2 (fun x : ℝ ↦ f x)) :
-    Summable (fun n : ℤ ↦ ‖circleFourierCoeff f n‖) := by
-  have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
+    Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff f n‖) := by
   obtain ⟨C, hC⟩ := TauCeti.exists_abs_pow_mul_norm_fourierCoeff_le (T := 1) hf
-  have hnat : Summable (fun k : ℕ ↦ ‖circleFourierCoeff f (k : ℤ)‖) := by
+  have hnat : Summable (fun k : ℕ ↦ ‖AddCircle.fourierCoeff f (k : ℤ)‖) := by
     rw [← summable_nat_add_iff 1]
-    have hbound : ∀ k : ℕ, ‖circleFourierCoeff f ((k + 1 : ℕ) : ℤ)‖ ≤ C / ((k + 1 : ℝ) ^ 2) := by
+    have hbound : ∀ k : ℕ,
+        ‖AddCircle.fourierCoeff f ((k + 1 : ℕ) : ℤ)‖ ≤ C / ((k + 1 : ℝ) ^ 2) := by
       intro k
       have hk := hC ((k + 1 : ℕ) : ℤ)
       have hpos : (0 : ℝ) < (k + 1 : ℝ) ^ 2 := by positivity
       rw [le_div_iff₀ hpos, mul_comm]
       have habs : |(((k + 1 : ℕ) : ℤ) : ℝ)| = (k + 1 : ℝ) := by
         rw [abs_of_pos (by positivity)]; push_cast; rfl
-      simpa only [habs, circleFourierCoeff_eq_fourierCoeff] using hk
+      simpa only [habs] using hk
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hbound ?_
     have hp : Summable (fun k : ℕ ↦ (1 : ℝ) / ((k + 1 : ℝ) ^ 2)) := by
       have h2 : Summable (fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) ^ (2 : ℕ))) :=
         Real.summable_one_div_nat_pow.mpr one_lt_two
       simpa only [Nat.cast_add, Nat.cast_one] using (summable_nat_add_iff 1).mpr h2
     simpa only [mul_one_div] using hp.mul_left C
-  have hneg : Summable (fun k : ℕ ↦ ‖circleFourierCoeff f (Int.negSucc k)‖) := by
-    have hbound : ∀ k : ℕ, ‖circleFourierCoeff f (Int.negSucc k)‖ ≤ C / ((k + 1 : ℝ) ^ 2) := by
+  have hneg : Summable (fun k : ℕ ↦ ‖AddCircle.fourierCoeff f (Int.negSucc k)‖) := by
+    have hbound : ∀ k : ℕ,
+        ‖AddCircle.fourierCoeff f (Int.negSucc k)‖ ≤ C / ((k + 1 : ℝ) ^ 2) := by
       intro k
       have hk := hC (Int.negSucc k)
       have hpos : (0 : ℝ) < (k + 1 : ℝ) ^ 2 := by positivity
@@ -598,7 +593,7 @@ private lemma summable_norm_circleFourierCoeff_of_contDiff_two {f : AddCircle (1
       have habs : |((Int.negSucc k : ℤ) : ℝ)| = (k + 1 : ℝ) := by
         rw [Int.negSucc_eq, Int.cast_neg, abs_neg, abs_of_pos (by positivity)]
         push_cast; rfl
-      simpa only [habs, circleFourierCoeff_eq_fourierCoeff] using hk
+      simpa only [habs] using hk
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hbound ?_
     have hp : Summable (fun k : ℕ ↦ (1 : ℝ) / ((k + 1 : ℝ) ^ 2)) := by
       have h2 : Summable (fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) ^ (2 : ℕ))) :=
@@ -607,21 +602,21 @@ private lemma summable_norm_circleFourierCoeff_of_contDiff_two {f : AddCircle (1
     simpa only [mul_one_div] using hp.mul_left C
   exact summable_int_of_nat_neg hnat hneg
 
-private lemma circleFourierCoeff_ofReal_neg (g : AddCircle (1 : ℝ) → ℝ) (n : ℤ) :
-    circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (g θ : ℂ)) (-n) =
-      star (circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (g θ : ℂ)) n) := by
-  dsimp only [circleFourierCoeff]
+private lemma fourierCoeff_ofReal_neg (g : AddCircle (1 : ℝ) → ℝ) (n : ℤ) :
+    AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (g θ : ℂ)) (-n) =
+      star (AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (g θ : ℂ)) n) := by
+  dsimp only [AddCircle.fourierCoeff]
   rw [Complex.star_def, ← integral_conj]
   congr 1; funext θ
   simp only [smul_eq_mul, map_mul, Complex.conj_ofReal, neg_neg]
   rw [← circleChar_zpow n θ, ← circleChar_zpow (-n) θ, zpow_neg, ← inv_zpow, circleChar_inv,
     Complex.star_def, ← map_zpow₀, Complex.conj_conj]
 
-private lemma circleFourierCoeff_ofReal_zero_eq_ofReal (g : AddCircle (1 : ℝ) → ℝ) :
-    circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (g θ : ℂ)) 0 =
+private lemma fourierCoeff_ofReal_zero_eq_ofReal (g : AddCircle (1 : ℝ) → ℝ) :
+    AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (g θ : ℂ)) 0 =
       ((∫ θ, g θ ∂unitCircleMeasure : ℝ) : ℂ) := by
-  dsimp only [circleFourierCoeff]
-  simp only [neg_zero, fourier_zero, one_smul]
+  dsimp only [AddCircle.fourierCoeff]
+  simp only [neg_zero, AddCircle.fourier_zero, one_smul]
   exact integral_ofReal
 
 private lemma contDiff_ofReal_log {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : ∀ θ, 0 < u θ)
@@ -634,33 +629,34 @@ private lemma contDiff_ofReal_log {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : �
 theorem re_outerExponent_circleChar {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : ∀ θ, 0 < u θ)
     (hu : ContDiff ℝ 2 (fun x : ℝ ↦ u x)) (θ : AddCircle (1 : ℝ)) :
     (outerExponent u (circleChar θ)).re = Real.log (u θ) := by
-  have : Fact (0 < (1 : ℝ)) := ⟨zero_lt_one⟩
   set f : AddCircle (1 : ℝ) → ℂ := fun ψ ↦ (Real.log (u ψ) : ℂ)
   have hf_cont : Continuous f :=
     continuous_of_continuous_comp_coe (contDiff_ofReal_log hu_pos hu).continuous
-  have hsum_norm : Summable (fun n : ℤ ↦ ‖circleFourierCoeff f n‖) :=
-    summable_norm_circleFourierCoeff_of_contDiff_two (contDiff_ofReal_log hu_pos hu)
-  have hsum_fc : Summable (fourierCoeff f) := hsum_norm.of_norm
-  have hpt := has_pointwise_sum_fourier_series_of_summable (T := 1) (f := ⟨f, hf_cont⟩) hsum_fc θ
-  change HasSum (fun n : ℤ ↦ circleFourierCoeff f n • fourier (T := 1) n θ) (f θ) at hpt
+  have hsum_norm : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff f n‖) :=
+    summable_norm_fourierCoeff_of_contDiff_two (contDiff_ofReal_log hu_pos hu)
+  have hsum_fc : Summable (AddCircle.fourierCoeff f) := hsum_norm.of_norm
+  have hpt := AddCircle.hasSum_fourier_series_apply_of_summable (T := 1) (f :=
+      ⟨f, hf_cont⟩) hsum_fc θ
   have hsum_nat :
-      Summable (fun n : ℕ ↦ circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1)) := by
+      Summable (fun n : ℕ ↦ AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1)) :=
+    by
     refine Summable.of_norm ?_
     have h1 := (summable_int_nat_and_neg hsum_norm).1
     have h2 := (summable_nat_add_iff 1).mpr h1
     refine h2.congr fun n ↦ ?_
     rw [norm_mul, norm_pow, norm_circleChar, one_pow, mul_one]
   have hpair : ∀ n : ℕ,
-      (2 * (circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1))).re =
-        (circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ +
-          circleFourierCoeff f (Int.negSucc n) * fourier (T := 1) (Int.negSucc n) θ).re := by
+      (2 * (AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1))).re =
+        (AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ
+          + AddCircle.fourierCoeff f (Int.negSucc n) * AddCircle.fourier (T :=
+              1) (Int.negSucc n) θ).re := by
     intro n
-    have h1 : circleFourierCoeff f (Int.negSucc n) =
-        star (circleFourierCoeff f ((n + 1 : ℕ) : ℤ)) := by
+    have h1 : AddCircle.fourierCoeff f (Int.negSucc n) =
+        star (AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ)) := by
       rw [Int.negSucc_eq]
-      exact circleFourierCoeff_ofReal_neg (fun ψ ↦ Real.log (u ψ)) ((n + 1 : ℕ) : ℤ)
-    have h2 : fourier (T := 1) (Int.negSucc n) θ =
-        star (fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ) := by
+      exact fourierCoeff_ofReal_neg (fun ψ ↦ Real.log (u ψ)) ((n + 1 : ℕ) : ℤ)
+    have h2 : AddCircle.fourier (T := 1) (Int.negSucc n) θ =
+        star (AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ) := by
       rw [← circleChar_zpow (Int.negSucc n) θ, ← circleChar_zpow ((n + 1 : ℕ) : ℤ) θ,
         Int.negSucc_eq, zpow_neg, ← Nat.cast_succ, zpow_natCast,
         ← inv_pow, circleChar_inv, star_pow]
@@ -668,33 +664,35 @@ theorem re_outerExponent_circleChar {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : 
       Complex.conj_re]
     simp only [Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul, sub_zero]
     ring
-  have hre_pt : HasSum (fun n : ℤ ↦ (circleFourierCoeff f n * fourier (T := 1) n θ).re)
-      (Real.log (u θ)) := by
+  have hre_pt :
+      HasSum (fun n : ℤ ↦ (AddCircle.fourierCoeff f n * AddCircle.fourier (T := 1) n θ).re)
+        (Real.log (u θ)) := by
     have := Complex.reCLM.hasSum hpt
     simpa [f, smul_eq_mul] using this
   have hre_pos : HasSum
-      (fun n : ℕ ↦ (circleFourierCoeff f ((n + 1 : ℕ) : ℤ) *
-        fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re)
-      (∑' n : ℕ, (circleFourierCoeff f ((n + 1 : ℕ) : ℤ) *
-        fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re) :=
+      (fun n : ℕ ↦ (AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) *
+        AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re)
+      (∑' n : ℕ, (AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) *
+        AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re) :=
     ((summable_nat_add_iff 1).mpr (summable_int_nat_and_neg hre_pt.summable).1).hasSum
   have hre_neg : HasSum
-      (fun n : ℕ ↦ (circleFourierCoeff f (Int.negSucc n) *
-        fourier (T := 1) (Int.negSucc n) θ).re)
-      (∑' n : ℕ, (circleFourierCoeff f (Int.negSucc n) *
-        fourier (T := 1) (Int.negSucc n) θ).re) :=
+      (fun n : ℕ ↦ (AddCircle.fourierCoeff f (Int.negSucc n) *
+        AddCircle.fourier (T := 1) (Int.negSucc n) θ).re)
+      (∑' n : ℕ, (AddCircle.fourierCoeff f (Int.negSucc n) *
+        AddCircle.fourier (T := 1) (Int.negSucc n) θ).re) :=
     (summable_int_nat_and_neg hre_pt.summable).2.hasSum
-  have htot : (circleFourierCoeff f 0 * fourier (T := 1) 0 θ).re +
-      ∑' n : ℕ, ((circleFourierCoeff f ((n + 1 : ℕ) : ℤ) *
-          fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re +
-        (circleFourierCoeff f (Int.negSucc n) * fourier (T := 1) (Int.negSucc n) θ).re) =
+  have htot : (AddCircle.fourierCoeff f 0 * AddCircle.fourier (T := 1) 0 θ).re +
+      ∑' n : ℕ, ((AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) *
+          AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re +
+        (AddCircle.fourierCoeff f (Int.negSucc n) *
+          AddCircle.fourier (T := 1) (Int.negSucc n) θ).re) =
       Real.log (u θ) := by
-    have h2 : HasSum (fun n : ℤ ↦ (circleFourierCoeff f n * fourier (T := 1) n θ).re)
-        (((circleFourierCoeff f 0 * fourier (T := 1) 0 θ).re +
-          ∑' n : ℕ, (circleFourierCoeff f ((n + 1 : ℕ) : ℤ) *
-            fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re) +
-          ∑' n : ℕ, (circleFourierCoeff f (Int.negSucc n) *
-            fourier (T := 1) (Int.negSucc n) θ).re) := by
+    have h2 : HasSum (fun n : ℤ ↦ (AddCircle.fourierCoeff f n * AddCircle.fourier (T := 1) n θ).re)
+        (((AddCircle.fourierCoeff f 0 * AddCircle.fourier (T := 1) 0 θ).re +
+          ∑' n : ℕ, (AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) *
+            AddCircle.fourier (T := 1) ((n + 1 : ℕ) : ℤ) θ).re) +
+          ∑' n : ℕ, (AddCircle.fourierCoeff f (Int.negSucc n) *
+            AddCircle.fourier (T := 1) (Int.negSucc n) θ).re) := by
       refine hasSum_int_of_nat_neg ?_ hre_neg
       rw [← hasSum_nat_add_iff' 1]
       simpa only [Finset.sum_range_one, Nat.cast_zero, add_sub_cancel_left] using hre_pos
@@ -703,13 +701,13 @@ theorem re_outerExponent_circleChar {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : 
     exact hre_pos.summable.tsum_add hre_neg.summable
   rw [outerExponent, Complex.add_re]
   have htsum_re :
-      (2 * ∑' n : ℕ, circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1)).re =
-      ∑' n : ℕ, (2 * (circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1))).re := by
+      (2 * ∑' n : ℕ, AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1)).re =
+      ∑' n : ℕ, (2 * (AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * circleChar θ ^ (n + 1))).re := by
     rw [← tsum_mul_left]
     exact Complex.reCLM.map_tsum (hsum_nat.mul_left 2)
   rw [htsum_re]
   simp_rw [hpair, Complex.add_re]
-  simpa [fourier_zero, mul_one] using htot
+  simpa [AddCircle.fourier_zero, mul_one] using htot
 
 /-- Boundary modulus identity: `‖outerFun u α (circleChar θ)‖ = (u θ) ^ α`. -/
 theorem norm_outerFun_circleChar {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : ∀ θ, 0 < u θ)
@@ -723,10 +721,10 @@ theorem outerFun_zero (u : AddCircle (1 : ℝ) → ℝ) (α : ℝ) :
     outerFun u α 0 = ((Real.exp (α * ∫ θ, Real.log (u θ) ∂unitCircleMeasure) : ℝ) : ℂ) := by
   rw [outerFun, outerExponent]
   have h0 : (∑' n : ℕ,
-      circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (Real.log (u θ) : ℂ)) ((n + 1 : ℕ) : ℤ) *
+      AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ (Real.log (u θ) : ℂ)) ((n + 1 : ℕ) : ℤ) *
         (0 : ℂ) ^ (n + 1)) = 0 := by
     simp [zero_pow (Nat.succ_ne_zero _)]
-  rw [h0, mul_zero, add_zero, circleFourierCoeff_ofReal_zero_eq_ofReal, ← Complex.ofReal_mul,
+  rw [h0, mul_zero, add_zero, fourierCoeff_ofReal_zero_eq_ofReal, ← Complex.ofReal_mul,
     Complex.ofReal_exp]
 
 /-- Interior real-part Poisson formula for `outerExponent`:
@@ -737,22 +735,23 @@ theorem re_outerExponent_eq_poisson {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : 
     (outerExponent u ((r : ℂ) * circleChar φ)).re =
       ∫ ψ, poissonKernel r (φ - ψ) * Real.log (u ψ) ∂unitCircleMeasure := by
   set f : AddCircle (1 : ℝ) → ℂ := fun ψ ↦ (Real.log (u ψ) : ℂ)
-  have hsum_norm : Summable (fun n : ℤ ↦ ‖circleFourierCoeff f n‖) :=
-    summable_norm_circleFourierCoeff_of_contDiff_two (contDiff_ofReal_log hu_pos hu)
+  have hsum_norm : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff f n‖) :=
+    summable_norm_fourierCoeff_of_contDiff_two (contDiff_ofReal_log hu_pos hu)
   let a : ℕ → ℂ := fun n ↦
-    if n = 0 then circleFourierCoeff f 0 else 2 * circleFourierCoeff f (n : ℤ)
+    if n = 0 then AddCircle.fourierCoeff f 0 else 2 * AddCircle.fourierCoeff f (n : ℤ)
   have ha_sum : Summable (fun n : ℕ ↦ ‖a n‖) := by
     have hnat := (summable_int_nat_and_neg hsum_norm).1
     refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) (hnat.mul_left 2)
     by_cases hn : n = 0
     · simp only [a, hn, ↓reduceIte, Nat.cast_zero]
-      linarith [norm_nonneg (circleFourierCoeff f 0)]
+      linarith [norm_nonneg (AddCircle.fourierCoeff f 0)]
     · simp only [a, hn, ↓reduceIte, norm_mul, Complex.norm_ofNat, le_rfl]
   have hhasSum : ∀ z ∈ Metric.closedBall (0 : ℂ) 1,
       HasSum (fun n : ℕ ↦ z ^ n • a n) (outerExponent u z) := by
     intro z hz
     have hz1 : ‖z‖ ≤ 1 := mem_closedBall_zero_iff.mp hz
-    have hsn : Summable (fun n : ℕ ↦ circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1)) := by
+    have hsn :
+        Summable (fun n : ℕ ↦ AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1)) := by
       refine Summable.of_norm ?_
       have h1 := (summable_nat_add_iff 1).mpr (summable_int_nat_and_neg hsum_norm).1
       refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) h1
@@ -760,7 +759,7 @@ theorem re_outerExponent_eq_poisson {u : AddCircle (1 : ℝ) → ℝ} (hu_pos : 
       exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg z) hz1)
     rw [← hasSum_nat_add_iff' 1]
     have hsub_val : outerExponent u z - ∑ i ∈ Finset.range 1, z ^ i • a i =
-        2 * ∑' n : ℕ, circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1) := by
+        2 * ∑' n : ℕ, AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1) := by
       simp only [Finset.sum_range_one, pow_zero, one_smul, a, ↓reduceIte, outerExponent, f]
       ring
     rw [hsub_val]
@@ -795,47 +794,49 @@ theorem outerExponent_differentiableOn {u : AddCircle (1 : ℝ) → ℝ} (hu_pos
     DifferentiableOn ℂ (outerExponent u) (Metric.ball (0 : ℂ) 1) ∧
       ContinuousOn (outerExponent u) (Metric.closedBall (0 : ℂ) 1) := by
   set f : AddCircle (1 : ℝ) → ℂ := fun ψ ↦ (Real.log (u ψ) : ℂ)
-  have hsum_norm : Summable (fun n : ℤ ↦ ‖circleFourierCoeff f n‖) :=
-    summable_norm_circleFourierCoeff_of_contDiff_two (contDiff_ofReal_log hu_pos hu)
-  have hsum_nat : Summable (fun n : ℕ ↦ ‖circleFourierCoeff f ((n + 1 : ℕ) : ℤ)‖) :=
+  have hsum_norm : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff f n‖) :=
+    summable_norm_fourierCoeff_of_contDiff_two (contDiff_ofReal_log hu_pos hu)
+  have hsum_nat : Summable (fun n : ℕ ↦ ‖AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ)‖) :=
     (summable_nat_add_iff 1).mpr (summable_int_nat_and_neg hsum_norm).1
   let P : ℕ → ℂ → ℂ := fun N z ↦
-    circleFourierCoeff f 0 +
-      2 * ∑ n ∈ Finset.range N, circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1)
+    AddCircle.fourierCoeff f 0 +
+      2 * ∑ n ∈ Finset.range N, AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1)
   have hP_unif : TendstoUniformlyOn P (outerExponent u) atTop (Metric.closedBall (0 : ℂ) 1) := by
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
-    have htail : Tendsto (fun N ↦ ∑' n : ℕ, ‖circleFourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖)
-        atTop (𝓝 0) := by
+    have htail :
+        Tendsto (fun N ↦ ∑' n : ℕ, ‖AddCircle.fourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖)
+          atTop (𝓝 0) := by
       have h1 := hsum_nat.hasSum.tendsto_sum_nat
-      have hsub : ∀ N, ∑' n : ℕ, ‖circleFourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖ =
-          (∑' n : ℕ, ‖circleFourierCoeff f ((n + 1 : ℕ) : ℤ)‖) -
-            ∑ n ∈ Finset.range N, ‖circleFourierCoeff f ((n + 1 : ℕ) : ℤ)‖ := fun N ↦ by
+      have hsub : ∀ N, ∑' n : ℕ, ‖AddCircle.fourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖ =
+          (∑' n : ℕ, ‖AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ)‖) -
+            ∑ n ∈ Finset.range N, ‖AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ)‖ := fun N ↦ by
         have h := hsum_nat.sum_add_tsum_nat_add N
         linarith
       simp_rw [hsub]
       simpa only [sub_self] using
-        (tendsto_const_nhds (x := ∑' n : ℕ, ‖circleFourierCoeff f ((n + 1 : ℕ) : ℤ)‖)).sub h1
+        (tendsto_const_nhds (x := ∑' n : ℕ, ‖AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ)‖)).sub h1
     filter_upwards [(tendsto_order.mp htail).2 (ε / 2) (half_pos hε)] with N hN z hz
     have hz1 : ‖z‖ ≤ 1 := mem_closedBall_zero_iff.mp hz
-    have hsz : Summable (fun n : ℕ ↦ circleFourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1)) :=
+    have hsz : Summable (fun n : ℕ ↦ AddCircle.fourierCoeff f ((n + 1 : ℕ) : ℤ) * z ^ (n + 1)) :=
       Summable.of_norm <| Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ by
         rw [norm_mul, norm_pow]
         exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg z) hz1)) hsum_nat
     rw [dist_eq_norm]
     have hdiff : outerExponent u z - P N z =
-        2 * ∑' n : ℕ, circleFourierCoeff f (((n + N) + 1 : ℕ) : ℤ) * z ^ ((n + N) + 1) := by
+        2 * ∑' n : ℕ, AddCircle.fourierCoeff f (((n + N) + 1 : ℕ) : ℤ) * z ^ ((n + N) + 1) := by
       dsimp only [outerExponent, P]
       rw [← hsz.sum_add_tsum_nat_add N]
       ring
     rw [hdiff, norm_mul, Complex.norm_ofNat]
     have hszN : Summable (fun n : ℕ ↦
-        ‖circleFourierCoeff f (((n + N) + 1 : ℕ) : ℤ) * z ^ ((n + N) + 1)‖) :=
+        ‖AddCircle.fourierCoeff f (((n + N) + 1 : ℕ) : ℤ) * z ^ ((n + N) + 1)‖) :=
       (summable_nat_add_iff N).mpr hsz.norm
-    have hsumN : Summable (fun n : ℕ ↦ ‖circleFourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖) :=
+    have hsumN : Summable (fun n : ℕ ↦ ‖AddCircle.fourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖) :=
       (summable_nat_add_iff N).mpr hsum_nat
-    have hle : ‖∑' n : ℕ, circleFourierCoeff f (((n + N) + 1 : ℕ) : ℤ) * z ^ ((n + N) + 1)‖ ≤
-        ∑' n : ℕ, ‖circleFourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖ := by
+    have hle :
+        ‖∑' n : ℕ, AddCircle.fourierCoeff f (((n + N) + 1 : ℕ) : ℤ) * z ^ ((n + N) + 1)‖ ≤
+          ∑' n : ℕ, ‖AddCircle.fourierCoeff f (((n + N) + 1 : ℕ) : ℤ)‖ := by
       refine (norm_tsum_le_tsum_norm hszN).trans ?_
       refine Summable.tsum_le_tsum (fun n ↦ ?_) hszN hsumN
       rw [norm_mul, norm_pow]
@@ -883,14 +884,14 @@ theorem outerFun_circleFourierCoeff_nonpos {u : AddCircle (1 : ℝ) → ℝ} (hu
     (hu : ContDiff ℝ 2 (fun x : ℝ ↦ u x)) (α : ℝ) :
     (∫ θ, outerFun u α (circleChar θ) ∂unitCircleMeasure = outerFun u α 0) ∧
       ∀ n : ℤ, n < 0 →
-        circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ outerFun u α (circleChar θ)) n = 0 := by
+        AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ outerFun u α (circleChar θ)) n = 0 := by
   obtain ⟨hdiff, hcont⟩ := outerFun_differentiableOn hu_pos hu α
   obtain ⟨M₀, hM₀⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn hcont
   have hdil : ∀ k : ℕ,
       (∫ θ, outerFun u α (((1 - (k + 2 : ℝ)⁻¹ : ℝ) : ℂ) * circleChar θ) ∂unitCircleMeasure =
         outerFun u α 0) ∧
       ∀ n : ℤ, n < 0 →
-        circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦
+        AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦
           outerFun u α (((1 - (k + 2 : ℝ)⁻¹ : ℝ) : ℂ) * circleChar θ)) n = 0 := by
     intro k
     set r : ℝ := 1 - (k + 2 : ℝ)⁻¹
@@ -938,7 +939,8 @@ theorem outerFun_circleFourierCoeff_nonpos {u : AddCircle (1 : ℝ) → ℝ} (hu
       simpa [a, inv_pow] using
         Complex.norm_holomorphicTaylorCoeff_le hopen1 hG1 (fun _ ↦ hρ0) hsub1 hM (fun _ ↦ m)
     have hG_sum : ∀ θ : AddCircle (1 : ℝ),
-        HasSum (fun m : ℕ ↦ a m * fourier (T := 1) (m : ℤ) θ) (G (circleChar θ)) := fun θ ↦ by
+        HasSum (fun m : ℕ ↦ a m * AddCircle.fourier (T := 1) (m : ℤ) θ) (G (circleChar θ)) :=
+            fun θ ↦ by
       have hz1 : (fun _ : Fin 1 ↦ circleChar θ) ∈
           Set.univ.pi (fun _ : Fin 1 ↦ Metric.ball (0 : ℂ) ρ) := by
         intro _ _; simp [h1ρ]
@@ -948,28 +950,32 @@ theorem outerFun_circleFourierCoeff_nonpos {u : AddCircle (1 : ℝ) → ℝ} (hu
           right_inv := fun α ↦ funext fun i ↦ by fin_cases i; rfl }
       refine (e.hasSum_iff.mpr hs).congr_fun fun m ↦ ?_
       simp [e, a, circleChar_pow, mul_comm]
-    dsimp only [circleFourierCoeff]
+    dsimp only [AddCircle.fourierCoeff]
     have hsum_int : HasSum
-        (fun m : ℕ ↦ ∫ θ, fourier (T := 1) (-n) θ • (a m * fourier (T := 1) (m : ℤ) θ)
+        (fun m : ℕ ↦ ∫ θ, AddCircle.fourier (T := 1) (-n) θ • (a m * AddCircle.fourier (T :=
+            1) (m : ℤ) θ)
           ∂unitCircleMeasure)
-        (∫ θ, fourier (T := 1) (-n) θ • G (circleChar θ) ∂unitCircleMeasure) := by
+        (∫ θ, AddCircle.fourier (T := 1) (-n) θ • G (circleChar θ) ∂unitCircleMeasure) := by
       have hcm : ∀ m : ℕ, Continuous (fun θ : AddCircle (1 : ℝ) ↦
-          fourier (T := 1) (-n) θ • (a m * fourier (T := 1) (m : ℤ) θ)) := fun m ↦
-        (fourier (T := 1) (-n)).continuous.smul
-          (continuous_const.mul (fourier (T := 1) (m : ℤ)).continuous)
+          AddCircle.fourier (T := 1) (-n) θ • (a m * AddCircle.fourier (T := 1) (m : ℤ) θ)) :=
+              fun m ↦
+        (AddCircle.fourier (T := 1) (-n)).continuous.smul
+          (continuous_const.mul (AddCircle.fourier (T := 1) (m : ℤ)).continuous)
       refine hasSum_integral_of_dominated_convergence (fun (m : ℕ) _ ↦ ‖a m‖)
         (fun m ↦ (hcm m).aestronglyMeasurable)
         (fun m ↦ Eventually.of_forall fun θ ↦ by
-          simp only [smul_eq_mul, norm_mul, fourier_apply, Circle.norm_coe, one_mul, mul_one,
+          simp only [smul_eq_mul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul,
+              mul_one,
             le_rfl])
         (Eventually.of_forall fun _ ↦ ha_sum)
         (integrable_const _)
         (Eventually.of_forall fun θ ↦ (hG_sum θ).const_smul _)
     have hzero : ∀ m : ℕ,
-        ∫ θ, fourier (T := 1) (-n) θ • (a m * fourier (T := 1) (m : ℤ) θ)
+        ∫ θ, AddCircle.fourier (T := 1) (-n) θ • (a m * AddCircle.fourier (T := 1) (m : ℤ) θ)
           ∂unitCircleMeasure = 0 := fun m ↦ by
-      have hrew : ∀ θ, fourier (T := 1) (-n) θ • (a m * fourier (T := 1) (m : ℤ) θ) =
-          a m * fourier (T := 1) (m - n : ℤ) θ := fun θ ↦ by
+      have hrew : ∀ θ, AddCircle.fourier (T := 1) (-n) θ • (a m * AddCircle.fourier (T :=
+          1) (m : ℤ) θ) =
+          a m * AddCircle.fourier (T := 1) (m - n : ℤ) θ := fun θ ↦ by
         rw [smul_eq_mul, ← circleChar_zpow (-n) θ, ← circleChar_zpow (m : ℤ) θ,
           ← circleChar_zpow (m - n : ℤ) θ, sub_eq_add_neg, zpow_add₀ (circleChar_ne_zero θ)]
         ring
@@ -1016,16 +1022,16 @@ theorem outerFun_circleFourierCoeff_nonpos {u : AddCircle (1 : ℝ) → ℝ} (hu
   refine ⟨tendsto_nhds_unique htend_int
     (by simpa only [fun k ↦ (hdil k).1] using tendsto_const_nhds), fun n hn ↦ ?_⟩
   have htend_n : Tendsto
-      (fun k : ℕ ↦ circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦
+      (fun k : ℕ ↦ AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦
         outerFun u α (((1 - (k + 2 : ℝ)⁻¹ : ℝ) : ℂ) * circleChar θ)) n)
-      atTop (𝓝 (circleFourierCoeff (fun θ : AddCircle (1 : ℝ) ↦
+      atTop (𝓝 (AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦
         outerFun u α (circleChar θ)) n)) := by
-    dsimp only [circleFourierCoeff]
+    dsimp only [AddCircle.fourierCoeff]
     refine tendsto_integral_of_dominated_convergence (fun _ ↦ max M₀ 0)
-      (fun k ↦ ((fourier (T := 1) (-n)).continuous.smul (hcont_k k)).aestronglyMeasurable)
+      (fun k ↦ ((AddCircle.fourier (T := 1) (-n)).continuous.smul (hcont_k k)).aestronglyMeasurable)
       (integrable_const _)
       (fun k ↦ Eventually.of_forall fun θ ↦ by
-        rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+        rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
         exact (hM₀ _ (hmem_k k θ)).trans (le_max_left _ _))
       (Eventually.of_forall fun θ ↦ tendsto_const_nhds.smul (hpt_tend θ))
   exact tendsto_nhds_unique htend_n

@@ -94,6 +94,8 @@ coefficients:
 * D. E. Knuth and H. S. Wilf, *The power of a prime that divides a generalized binomial
   coefficient*, J. Reine Angew. Math. **396** (1989), 212--219.
 * M. Ward, *A note on divisibility sequences*, Bull. Amer. Math. Soc. **42** (1936), 843--845.
+* Arav Chand, *Universal Matrices for Counting Fibonomial and $C$-nomial Coefficients by their
+  $p$-adic Valuations*, arXiv:2508.18461 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

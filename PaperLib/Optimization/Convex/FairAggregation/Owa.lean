@@ -60,6 +60,8 @@ Gini, and harmonic).
   decisionmaking*, IEEE Trans. Systems, Man, and Cybernetics 18 (1988), 183–190.
 - Włodzimierz Ogryczak, Hanan Luss, Michał Pióro, Dritan Nace, Artur Tomaszewski,
   *Fair Optimization and Networks: A Survey*, Journal of Applied Mathematics (2014), 612018.
+* Víctor Blanco, Ricardo Gázquez, *Fairness in Maximal Covering Location Problems*,
+  arXiv:2204.06446 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -38,6 +38,11 @@ equivalence `cs.parabolic I × cs.parabolic J ≃* cs.parabolic (I ∪ J)` for d
   `CoxeterSystem.length_mul_of_mem_parabolic_disjoint`: elementwise commutativity, trivial
   intersection, direct-product group isomorphism, and length additivity for disjoint standard
   parabolic subgroups without crossing Coxeter-graph edges.
+
+## References
+
+* Paolo Sentinelli, *Reflections and quotients in Coxeter groups*, arXiv:2405.10985 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -152,7 +157,7 @@ theorem support_eq_empty_iff {w : W} : cs.support w = ∅ ↔ w = 1 := by
 
 /-- The parabolic support of `w` is nonempty if and only if `w ≠ 1`. -/
 theorem support_nonempty_iff {w : W} : (cs.support w).Nonempty ↔ w ≠ 1 := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, cs.support_eq_empty_iff]
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, cs.support_eq_empty_iff]
 
 /-- The parabolic support of a simple reflection `cs.simple i` is the singleton `{i}`. -/
 @[simp, grind =]
@@ -422,22 +427,22 @@ multiplication `(u, v) ↦ u * v` is a multiplicative isomorphism
 noncomputable def parabolicDisjointMulEquiv {I J : Set B} (hdisj : Disjoint I J)
     (hadj : ∀ i ∈ I, ∀ j ∈ J, ¬ M.graph.Adj i j) :
     cs.parabolic I × cs.parabolic J ≃* cs.parabolic (I ∪ J) where
-  toFun p := ⟨p.1.1 * p.2.1,
-    mul_mem (cs.parabolic_mono Set.subset_union_left p.1.2)
-      (cs.parabolic_mono Set.subset_union_right p.2.2)⟩
+  toFun p := ⟨p.1.val * p.2.val,
+    mul_mem (cs.parabolic_mono Set.subset_union_left p.1.property)
+      (cs.parabolic_mono Set.subset_union_right p.2.property)⟩
   invFun w :=
-    (⟨cs.minimalCosetRep J w.1,
-      cs.minimalCosetRep_mem_parabolic_of_mem_union hdisj hadj w.2⟩,
-     ⟨cs.minimalCosetRep I w.1,
+    (⟨cs.minimalCosetRep J w.val,
+      cs.minimalCosetRep_mem_parabolic_of_mem_union hdisj hadj w.property⟩,
+     ⟨cs.minimalCosetRep I w.val,
       cs.minimalCosetRep_mem_parabolic_of_mem_union hdisj.symm
         (fun _ hj _ hi h ↦ hadj _ hi _ hj h.symm)
-        (Set.union_comm I J ▸ w.2)⟩)
+        (Set.union_comm I J ▸ w.property)⟩)
   left_inv := fun ⟨u, v⟩ ↦ by
-    have h1 := minimalCosetRep_eq_left_of_mul_disjoint cs hdisj u.2 v.2
-    have hcomm := (cs.commute_of_mem_parabolic hadj u.2 v.2).eq
-    have h2 : cs.minimalCosetRep I (u.1 * v.1) = v.1 := by
+    have h1 := minimalCosetRep_eq_left_of_mul_disjoint cs hdisj u.property v.property
+    have hcomm := (cs.commute_of_mem_parabolic hadj u.property v.property).eq
+    have h2 : cs.minimalCosetRep I (u.val * v.val) = v.val := by
       rw [hcomm]
-      exact minimalCosetRep_eq_left_of_mul_disjoint cs hdisj.symm v.2 u.2
+      exact minimalCosetRep_eq_left_of_mul_disjoint cs hdisj.symm v.property u.property
     exact Prod.ext (Subtype.ext h1) (Subtype.ext h2)
   right_inv := fun ⟨w, hw⟩ ↦ by
     obtain ⟨u, hu, v, hv, rfl⟩ := exists_mul_of_mem_parabolic_union cs hadj hw
@@ -449,17 +454,17 @@ noncomputable def parabolicDisjointMulEquiv {I J : Set B} (hdisj : Disjoint I J)
     exact Subtype.ext (by dsimp only; rw [h1, h2])
   map_mul' := fun ⟨u₁, v₁⟩ ⟨u₂, v₂⟩ ↦ Subtype.ext <| by
     dsimp only [Prod.fst_mul, Prod.snd_mul, Subgroup.coe_mul]
-    have hcomm := (cs.commute_of_mem_parabolic hadj u₂.2 v₁.2).eq
-    calc (u₁.1 * u₂.1) * (v₁.1 * v₂.1)
-        = u₁.1 * (u₂.1 * v₁.1) * v₂.1 := by simp only [mul_assoc]
-      _ = u₁.1 * (v₁.1 * u₂.1) * v₂.1 := by rw [hcomm]
-      _ = (u₁.1 * v₁.1) * (u₂.1 * v₂.1) := by simp only [mul_assoc]
+    have hcomm := (cs.commute_of_mem_parabolic hadj u₂.property v₁.property).eq
+    calc (u₁.val * u₂.val) * (v₁.val * v₂.val)
+        = u₁.val * (u₂.val * v₁.val) * v₂.val := by simp only [mul_assoc]
+      _ = u₁.val * (v₁.val * u₂.val) * v₂.val := by rw [hcomm]
+      _ = (u₁.val * v₁.val) * (u₂.val * v₂.val) := by simp only [mul_assoc]
 
 @[simp, grind =]
 theorem parabolicDisjointMulEquiv_apply {I J : Set B} (hdisj : Disjoint I J)
     (hadj : ∀ i ∈ I, ∀ j ∈ J, ¬ M.graph.Adj i j)
     (p : cs.parabolic I × cs.parabolic J) :
-    (cs.parabolicDisjointMulEquiv hdisj hadj p : W) = p.1.1 * p.2.1 := (rfl)
+    (cs.parabolicDisjointMulEquiv hdisj hadj p : W) = p.1.val * p.2.val := (rfl)
 
 /-- Explicit formula for the inverse of `CoxeterSystem.parabolicDisjointMulEquiv` in terms of
 minimal coset representatives. -/
@@ -467,26 +472,26 @@ theorem parabolicDisjointMulEquiv_symm_apply {I J : Set B} (hdisj : Disjoint I J
     (hadj : ∀ i ∈ I, ∀ j ∈ J, ¬ M.graph.Adj i j)
     (w : cs.parabolic (I ∪ J)) :
     (cs.parabolicDisjointMulEquiv hdisj hadj).symm w =
-      (⟨cs.minimalCosetRep J w.1,
-        cs.minimalCosetRep_mem_parabolic_of_mem_union hdisj hadj w.2⟩,
-       ⟨cs.minimalCosetRep I w.1,
+      (⟨cs.minimalCosetRep J w.val,
+        cs.minimalCosetRep_mem_parabolic_of_mem_union hdisj hadj w.property⟩,
+       ⟨cs.minimalCosetRep I w.val,
         cs.minimalCosetRep_mem_parabolic_of_mem_union hdisj.symm
           (fun _ hj _ hi h ↦ hadj _ hi _ hj h.symm)
-          (Set.union_comm I J ▸ w.2)⟩) := (rfl)
+          (Set.union_comm I J ▸ w.property)⟩) := (rfl)
 
 @[simp, grind =]
 theorem fst_parabolicDisjointMulEquiv_symm_apply {I J : Set B} (hdisj : Disjoint I J)
     (hadj : ∀ i ∈ I, ∀ j ∈ J, ¬ M.graph.Adj i j)
     (w : cs.parabolic (I ∪ J)) :
     (((cs.parabolicDisjointMulEquiv hdisj hadj).symm w).1 : W) =
-      cs.minimalCosetRep J w.1 := (rfl)
+      cs.minimalCosetRep J w.val := (rfl)
 
 @[simp, grind =]
 theorem snd_parabolicDisjointMulEquiv_symm_apply {I J : Set B} (hdisj : Disjoint I J)
     (hadj : ∀ i ∈ I, ∀ j ∈ J, ¬ M.graph.Adj i j)
     (w : cs.parabolic (I ∪ J)) :
     (((cs.parabolicDisjointMulEquiv hdisj hadj).symm w).2 : W) =
-      cs.minimalCosetRep I w.1 := (rfl)
+      cs.minimalCosetRep I w.val := (rfl)
 
 end DisjointParabolic
 

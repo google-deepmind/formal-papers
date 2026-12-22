@@ -78,6 +78,9 @@ potential `φ(r) = ∫ s in 0..r, w(s)` solving `φ'' = (1 + (φ')^2)(1 - φ'/r)
   101–111.
 * J. Clutterbuck, O. C. Schnürer, and F. Schulze, *Stability of translating solutions to mean
   curvature flow*, Calc. Var. Partial Differential Equations **29** (2007), 281–293.
+* John Man Shun Ma, Yuan Shyong Ooi, Juncheol Pyo, *Rigidity results for mean curvature flow
+  graphical translators moving in non-graphical direction*, arXiv:2210.03707 (2022) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

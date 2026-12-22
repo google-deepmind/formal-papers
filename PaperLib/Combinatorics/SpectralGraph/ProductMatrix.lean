@@ -8,6 +8,7 @@ public import PaperLib.Combinatorics.ExtremalGraphTheory.CliqueJoin
 public import PaperLib.Combinatorics.GrundyDomination.Basic
 public import PaperLib.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 
 /-!
 # Adjacency and Degree Matrix Identities for Graph Operations, Splitting Graphs, and Coalescence
@@ -21,7 +22,8 @@ matrix formulas for the adjacency matrix `SimpleGraph.adjMatrix` and degree matr
 
 - **Splitting graph** $S(G)$ (`SimpleGraph.splittingGraph`);
 - **Vertex coalescence** $G \cdot H$ (`SimpleGraph.vertexGlue`);
-- **Disjoint union** $G \oplus_g H$ (`SimpleGraph.sum`);
+- **Disjoint union** $G \oplus_g H$ (`SimpleGraph.sum`, re-exporting `SimpleGraph.adjMatrix_sum`
+  and `SimpleGraph.degMatrix_sum` from `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`);
 - **Complete join** $G \vee H$ (`SimpleGraph.join`);
 - **Cartesian (box) product** $G \mathbin{\square} H$ (`SimpleGraph.boxProd`, reusing
   `SimpleGraph.adjMatrix_boxProd` and `SimpleGraph.degree_boxProd`);
@@ -55,16 +57,23 @@ matrix formulas for the adjacency matrix `SimpleGraph.adjMatrix` and degree matr
   `SimpleGraph.reindex_vertexIsolateEquiv_degMatrix`,
   `SimpleGraph.reindex_vertexGlueDecompEquiv_adjMatrix`,
   `SimpleGraph.reindex_vertexGlueDecompEquiv_degMatrix`.
-- **Disjoint union and join matrices**: `SimpleGraph.adjMatrix_sum_eq_fromBlocks`,
-  `SimpleGraph.degMatrix_sum`, `SimpleGraph.adjMatrix_join`, `SimpleGraph.degMatrix_join`.
+- **Complete join matrices**: `SimpleGraph.adjMatrix_join`, `SimpleGraph.degMatrix_join`
+  (disjoint-union matrices `SimpleGraph.adjMatrix_sum` and `SimpleGraph.degMatrix_sum` are
+  re-exported from `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`).
 - **Product degrees and matrices**: `SimpleGraph.degMatrix_boxProd`,
-  `SimpleGraph.degree_tensorProd`, `SimpleGraph.adjMatrix_tensorProd`,
-  `SimpleGraph.degMatrix_tensorProd`, `SimpleGraph.degree_strongProd`,
+  `SimpleGraph.degree_tensorProd`,
+  `PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd`,
+  `SimpleGraph.degMatrix_tensorProd`, `PaperLib.Combinatorics.SpectralGraph.degree_strongProd`,
   `SimpleGraph.adjMatrix_strongProd`, `SimpleGraph.degMatrix_strongProd`,
   `SimpleGraph.adjMatrix_strongProd_eq_add`, `SimpleGraph.degMatrix_strongProd_eq_add`.
 - **Concrete nontriviality witnesses**: `SimpleGraph.splittingGraph_fin_two_witness`,
   `SimpleGraph.vertexGlue_fin_two_witness`, `SimpleGraph.tensorProd_fin_two_witness`,
   `SimpleGraph.strongProd_fin_two_witness`.
+
+## References
+
+* Harshitha A, Madhumitha K V, Sabitha D'Souza, *Vertex energies of splitting and shadow
+  graphs*, arXiv:2603.19590 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -190,7 +199,7 @@ def vertexIsolateEquiv [DecidableEq V] (u : V) : V ≃ Unit ⊕ {x : V // x ≠ 
   toFun x := if hx : x = u then .inl () else .inr ⟨x, hx⟩
   invFun
     | .inl () => u
-    | .inr x => x.1
+    | .inr x => x.val
   left_inv x := by
     by_cases hx : x = u
     · simp [hx]
@@ -219,7 +228,7 @@ theorem vertexIsolateEquiv_symm_apply_inl [DecidableEq V] (u : V) (a : Unit) :
 
 @[simp, grind =]
 theorem vertexIsolateEquiv_symm_apply_inr [DecidableEq V] (u : V) (x : {x : V // x ≠ u}) :
-    (vertexIsolateEquiv u).symm (.inr x) = x.1 := rfl
+    (vertexIsolateEquiv u).symm (.inr x) = x.val := rfl
 
 /-- The *vertex coalescence* (or *vertex gluing*) `G.vertexGlue u H v` of `G : SimpleGraph V₁` at
 `u : V₁` and `H : SimpleGraph V₂` at `v : V₂`, realized on `V₁ ⊕ {y : V₂ // y ≠ v}` with `Sum.inl u`
@@ -228,9 +237,9 @@ def vertexGlue (G : SimpleGraph V₁) (u : V₁) (H : SimpleGraph V₂) (v : V�
     SimpleGraph (V₁ ⊕ {y : V₂ // y ≠ v}) where
   Adj
     | .inl x₁, .inl x₂ => G.Adj x₁ x₂
-    | .inr y₁, .inr y₂ => H.Adj y₁.1 y₂.1
-    | .inl x, .inr y => x = u ∧ H.Adj v y.1
-    | .inr y, .inl x => x = u ∧ H.Adj v y.1
+    | .inr y₁, .inr y₂ => H.Adj y₁.val y₂.val
+    | .inl x, .inr y => x = u ∧ H.Adj v y.val
+    | .inr y, .inl x => x = u ∧ H.Adj v y.val
   symm.symm
     | .inl _, .inl _ => G.adj_symm
     | .inr _, .inr _ => H.adj_symm
@@ -238,15 +247,15 @@ def vertexGlue (G : SimpleGraph V₁) (u : V₁) (H : SimpleGraph V₂) (v : V�
     | .inr _, .inl _ => id
   loopless.irrefl
     | .inl x => G.loopless.irrefl x
-    | .inr y => H.loopless.irrefl y.1
+    | .inr y => H.loopless.irrefl y.val
 
 /-- Definitional unfolding of adjacency in `SimpleGraph.vertexGlue`. -/
 theorem vertexGlue_def (G : SimpleGraph V₁) (u : V₁) (H : SimpleGraph V₂) (v : V₂) :
     (G.vertexGlue u H v).Adj = fun a b ↦ match a, b with
       | .inl x₁, .inl x₂ => G.Adj x₁ x₂
-      | .inr y₁, .inr y₂ => H.Adj y₁.1 y₂.1
-      | .inl x, .inr y => x = u ∧ H.Adj v y.1
-      | .inr y, .inl x => x = u ∧ H.Adj v y.1 := rfl
+      | .inr y₁, .inr y₂ => H.Adj y₁.val y₂.val
+      | .inl x, .inr y => x = u ∧ H.Adj v y.val
+      | .inr y, .inl x => x = u ∧ H.Adj v y.val := rfl
 
 /-- Adjacency in `G.vertexGlue u H v` is decidable when equality on `V₁` and adjacencies in `G`
 and `H` are decidable. -/
@@ -255,9 +264,9 @@ instance instDecidableRelVertexGlueAdj [DecidableEq V₁]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
     DecidableRel (G.vertexGlue u H v).Adj
   | .inl x₁, .inl x₂ => ‹DecidableRel G.Adj› x₁ x₂
-  | .inr y₁, .inr y₂ => ‹DecidableRel H.Adj› y₁.1 y₂.1
-  | .inl x, .inr y => inferInstanceAs (Decidable (x = u ∧ H.Adj v y.1))
-  | .inr y, .inl x => inferInstanceAs (Decidable (x = u ∧ H.Adj v y.1))
+  | .inr y₁, .inr y₂ => ‹DecidableRel H.Adj› y₁.val y₂.val
+  | .inl x, .inr y => inferInstanceAs (Decidable (x = u ∧ H.Adj v y.val))
+  | .inr y, .inl x => inferInstanceAs (Decidable (x = u ∧ H.Adj v y.val))
 
 @[simp, grind =]
 theorem vertexGlue_adj_inl_inl {G : SimpleGraph V₁} {u : V₁} {H : SimpleGraph V₂} {v : V₂}
@@ -267,17 +276,17 @@ theorem vertexGlue_adj_inl_inl {G : SimpleGraph V₁} {u : V₁} {H : SimpleGrap
 @[simp, grind =]
 theorem vertexGlue_adj_inr_inr {G : SimpleGraph V₁} {u : V₁} {H : SimpleGraph V₂} {v : V₂}
     {y₁ y₂ : {y : V₂ // y ≠ v}} :
-    (G.vertexGlue u H v).Adj (.inr y₁) (.inr y₂) ↔ H.Adj y₁.1 y₂.1 := Iff.rfl
+    (G.vertexGlue u H v).Adj (.inr y₁) (.inr y₂) ↔ H.Adj y₁.val y₂.val := Iff.rfl
 
 @[simp, grind =]
 theorem vertexGlue_adj_inl_inr {G : SimpleGraph V₁} {u : V₁} {H : SimpleGraph V₂} {v : V₂}
     {x : V₁} {y : {y : V₂ // y ≠ v}} :
-    (G.vertexGlue u H v).Adj (.inl x) (.inr y) ↔ x = u ∧ H.Adj v y.1 := Iff.rfl
+    (G.vertexGlue u H v).Adj (.inl x) (.inr y) ↔ x = u ∧ H.Adj v y.val := Iff.rfl
 
 @[simp, grind =]
 theorem vertexGlue_adj_inr_inl {G : SimpleGraph V₁} {u : V₁} {H : SimpleGraph V₂} {v : V₂}
     {y : {y : V₂ // y ≠ v}} {x : V₁} :
-    (G.vertexGlue u H v).Adj (.inr y) (.inl x) ↔ x = u ∧ H.Adj v y.1 := Iff.rfl
+    (G.vertexGlue u H v).Adj (.inr y) (.inl x) ↔ x = u ∧ H.Adj v y.val := Iff.rfl
 
 /-- Canonical equivalence decomposing the vertex type `V₁ ⊕ {y : V₂ // y ≠ v}` of
 `G.vertexGlue u H v` into the identified vertex `Unit` and the disjoint union
@@ -289,7 +298,7 @@ def vertexGlueDecompEquiv [DecidableEq V₁] (u : V₁) (v : V₂) :
     | .inr y => .inr (.inr y)
   invFun
     | .inl () => .inl u
-    | .inr (.inl x) => .inl x.1
+    | .inr (.inl x) => .inl x.val
     | .inr (.inr y) => .inr y
   left_inv
     | .inl x => by
@@ -331,7 +340,7 @@ theorem vertexGlueDecompEquiv_symm_apply_inl [DecidableEq V₁] (u : V₁) (v : 
 @[simp, grind =]
 theorem vertexGlueDecompEquiv_symm_apply_inr_inl [DecidableEq V₁] (u : V₁) (v : V₂)
     (x : {x : V₁ // x ≠ u}) :
-    (vertexGlueDecompEquiv u v).symm (.inr (.inl x)) = .inl x.1 := rfl
+    (vertexGlueDecompEquiv u v).symm (.inr (.inl x)) = .inl x.val := rfl
 
 @[simp, grind =]
 theorem vertexGlueDecompEquiv_symm_apply_inr_inr [DecidableEq V₁] (u : V₁) {v : V₂}
@@ -343,16 +352,16 @@ theorem degree_vertexGlue_inl_self [Fintype V₁] [DecidableEq V₁] [Fintype V�
     (G : SimpleGraph V₁) (u : V₁) (H : SimpleGraph V₂) (v : V₂)
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
     (G.vertexGlue u H v).degree (.inl u) = G.degree u + H.degree v := by
-  let S : Finset {y : V₂ // y ≠ v} := Finset.univ.filter fun y ↦ H.Adj v y.1
+  let S : Finset {y : V₂ // y ≠ v} := Finset.univ.filter fun y ↦ H.Adj v y.val
   have hnb : (G.vertexGlue u H v).neighborFinset (.inl u) =
       (G.neighborFinset u).disjSum S := by
     ext (x | y) <;> simp [S]
   have hcardS : S.card = H.degree v := by
     rw [← card_neighborFinset_eq_degree]
-    refine Finset.card_bij (fun y _ ↦ y.1) ?_ ?_ ?_
+    refine Finset.card_bij (fun y _ ↦ y.val) ?_ ?_ ?_
     · intro y hy
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hy
-      exact (mem_neighborFinset H v y.1).mpr hy
+      exact (mem_neighborFinset H v y.val).mpr hy
     · intro y₁ _ y₂ _ h
       exact Subtype.ext h
     · intro w hw
@@ -378,25 +387,25 @@ theorem degree_vertexGlue_inl_of_ne [Fintype V₁] [DecidableEq V₁] [Fintype V
 theorem degree_vertexGlue_inr [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [DecidableEq V₂]
     (G : SimpleGraph V₁) (u : V₁) (H : SimpleGraph V₂) (v : V₂) (y : {y : V₂ // y ≠ v})
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G.vertexGlue u H v).degree (.inr y) = H.degree y.1 := by
+    (G.vertexGlue u H v).degree (.inr y) = H.degree y.val := by
   rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
   refine Finset.card_bij
     (fun (a : V₁ ⊕ {z : V₂ // z ≠ v}) _ ↦ match a with
       | .inl _ => v
-      | .inr z => z.1) ?_ ?_ ?_
+      | .inr z => z.val) ?_ ?_ ?_
   · rintro (x | z) ha
     · simp only [mem_neighborFinset, vertexGlue_adj_inr_inl] at ha
-      exact (mem_neighborFinset H y.1 v).mpr ha.2.symm
+      exact (mem_neighborFinset H y.val v).mpr ha.2.symm
     · simp only [mem_neighborFinset, vertexGlue_adj_inr_inr] at ha
-      exact (mem_neighborFinset H y.1 z.1).mpr ha
+      exact (mem_neighborFinset H y.val z.val).mpr ha
   · rintro (x₁ | z₁) ha₁ (x₂ | z₂) ha₂ heq
     · simp only [mem_neighborFinset, vertexGlue_adj_inr_inl] at ha₁ ha₂
       rw [ha₁.1, ha₂.1]
-    · exact absurd heq.symm z₂.2
-    · exact absurd heq z₁.2
+    · exact absurd heq.symm z₂.property
+    · exact absurd heq z₁.property
     · exact congrArg Sum.inr (Subtype.ext heq)
   · intro w hw
-    have hyw : H.Adj y.1 w := (mem_neighborFinset H y.1 w).mp hw
+    have hyw : H.Adj y.val w := (mem_neighborFinset H y.val w).mp hw
     by_cases hwv : w = v
     · subst hwv
       exact ⟨.inl u, by simp [hyw.symm], rfl⟩
@@ -410,8 +419,8 @@ theorem reindex_vertexIsolateEquiv_adjMatrix [DecidableEq V₁]
     (G.adjMatrix R).reindex (vertexIsolateEquiv u) (vertexIsolateEquiv u) =
       Matrix.fromBlocks
         (0 : Matrix Unit Unit R)
-        (Matrix.replicateRow Unit (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.1))
-        (Matrix.replicateCol Unit (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.1))
+        (Matrix.replicateRow Unit (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.val))
+        (Matrix.replicateCol Unit (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.val))
         ((G.adjMatrix R).submatrix Subtype.val Subtype.val) := by
   ext (⟨⟩ | x₁) (⟨⟩ | x₂)
   · simp [adjMatrix_apply]
@@ -432,11 +441,11 @@ theorem reindex_vertexIsolateEquiv_degMatrix [Fintype V₁] [DecidableEq V₁]
         ((G.degMatrix R).submatrix Subtype.val Subtype.val) := by
   ext (⟨⟩ | x₁) (⟨⟩ | x₂)
   · simp [degMatrix]
-  · simp [degMatrix, x₂.2.symm]
-  · simp [degMatrix, x₁.2]
+  · simp [degMatrix, x₂.property.symm]
+  · simp [degMatrix, x₁.property]
   · by_cases h : x₁ = x₂
     · subst h; simp [degMatrix]
-    · have hval : x₁.1 ≠ x₂.1 := fun hv ↦ h (Subtype.ext hv)
+    · have hval : x₁.val ≠ x₂.val := fun hv ↦ h (Subtype.ext hv)
       simp [degMatrix, hval]
 
 /-- Over any semiring `R`, reindexing the adjacency matrix of `G.vertexGlue u H v` along
@@ -451,11 +460,11 @@ theorem reindex_vertexGlueDecompEquiv_adjMatrix [DecidableEq V₁]
       Matrix.fromBlocks
         (0 : Matrix Unit Unit R)
         (Matrix.replicateRow Unit
-          (Sum.elim (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.1)
-            (fun y : {y : V₂ // y ≠ v} ↦ H.adjMatrix R v y.1)))
+          (Sum.elim (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.val)
+            (fun y : {y : V₂ // y ≠ v} ↦ H.adjMatrix R v y.val)))
         (Matrix.replicateCol Unit
-          (Sum.elim (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.1)
-            (fun y : {y : V₂ // y ≠ v} ↦ H.adjMatrix R v y.1)))
+          (Sum.elim (fun x : {x : V₁ // x ≠ u} ↦ G.adjMatrix R u x.val)
+            (fun y : {y : V₂ // y ≠ v} ↦ H.adjMatrix R v y.val)))
         (Matrix.fromBlocks
           ((G.adjMatrix R).submatrix Subtype.val Subtype.val)
           (0 : Matrix {x : V₁ // x ≠ u} {y : V₂ // y ≠ v} R)
@@ -467,9 +476,9 @@ theorem reindex_vertexGlueDecompEquiv_adjMatrix [DecidableEq V₁]
   · simp [adjMatrix_apply]
   · simp [adjMatrix_apply, G.adj_comm]
   · simp [adjMatrix_apply]
-  · simp [adjMatrix_apply, x₁.2]
+  · simp [adjMatrix_apply, x₁.property]
   · simp [adjMatrix_apply]
-  · simp [adjMatrix_apply, x₂.2]
+  · simp [adjMatrix_apply, x₂.property]
   · simp [adjMatrix_apply]
 
 /-- Over any semiring `R`, reindexing the degree matrix of `G.vertexGlue u H v` along
@@ -493,13 +502,13 @@ theorem reindex_vertexGlueDecompEquiv_degMatrix [Fintype V₁] [DecidableEq V₁
           ((H.degMatrix R).submatrix Subtype.val Subtype.val)) := by
   ext (⟨⟩ | x₁ | y₁) (⟨⟩ | x₂ | y₂)
   · simp [degMatrix, degree_vertexGlue_inl_self]
-  · simp [degMatrix, x₂.2.symm]
+  · simp [degMatrix, x₂.property.symm]
   · simp [degMatrix]
-  · simp [degMatrix, x₁.2]
+  · simp [degMatrix, x₁.property]
   · by_cases h : x₁ = x₂
     · subst h
-      simp [degMatrix, degree_vertexGlue_inl_of_ne G x₁.2 H v]
-    · have hval : x₁.1 ≠ x₂.1 := fun hv ↦ h (Subtype.ext hv)
+      simp [degMatrix, degree_vertexGlue_inl_of_ne G x₁.property H v]
+    · have hval : x₁.val ≠ x₂.val := fun hv ↦ h (Subtype.ext hv)
       simp [degMatrix, hval]
   · simp [degMatrix]
   · simp [degMatrix]
@@ -507,39 +516,16 @@ theorem reindex_vertexGlueDecompEquiv_degMatrix [Fintype V₁] [DecidableEq V₁
   · by_cases h : y₁ = y₂
     · subst h
       simp [degMatrix, degree_vertexGlue_inr]
-    · have hval : y₁.1 ≠ y₂.1 := fun hv ↦ h (Subtype.ext hv)
+    · have hval : y₁.val ≠ y₂.val := fun hv ↦ h (Subtype.ext hv)
       simp [degMatrix, h, hval]
 
 end VertexGlue
 
-/-! ### 3. Adjacency and Degree Matrices of Disjoint Unions and Complete Joins -/
+/-! ### 3. Adjacency and Degree Matrices of Complete Joins -/
 
-section SumAndJoinMatrices
+section JoinMatrices
 
 variable {V₁ V₂ : Type*}
-
-/-- Over any semiring `R`, the adjacency matrix of the disjoint union `G ⊕g H` is block-diagonal
-$\mathrm{diag}(A(G), A(H))$. -/
-theorem adjMatrix_sum_eq_fromBlocks (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*)
-    [Semiring R] [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G ⊕g H).adjMatrix R = Matrix.fromBlocks (G.adjMatrix R) 0 0 (H.adjMatrix R) := by
-  ext (u₁ | v₁) (u₂ | v₂) <;> simp [adjMatrix_apply]
-
-/-- Over any semiring `R`, the degree matrix of the disjoint union `G ⊕g H` is block-diagonal
-$\mathrm{diag}(D(G), D(H))$. -/
-theorem degMatrix_sum [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [DecidableEq V₂]
-    (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
-    [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G ⊕g H).degMatrix R = Matrix.fromBlocks (G.degMatrix R) 0 0 (H.degMatrix R) := by
-  ext (u₁ | v₁) (u₂ | v₂)
-  · by_cases h : u₁ = u₂
-    · subst h; simp [degMatrix, degree_sum_inl]
-    · simp [degMatrix, h]
-  · simp [degMatrix]
-  · simp [degMatrix]
-  · by_cases h : v₁ = v₂
-    · subst h; simp [degMatrix, degree_sum_inr]
-    · simp [degMatrix, h]
 
 /-- Over any semiring `R`, the adjacency matrix of the complete join `G.join H` has the $2 \times 2$
 block form $\begin{bmatrix} A(G) & J \\ J & A(H) \end{bmatrix}$ where $J$ is the all-ones matrix.
@@ -570,7 +556,7 @@ theorem degMatrix_join [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [Decidab
     · subst h; simp [degMatrix, degree_join_inr]
     · simp [degMatrix, h]
 
-end SumAndJoinMatrices
+end JoinMatrices
 
 /-! ### 4. Degrees, Adjacency Matrices, and Degree Matrices of Graph Products -/
 
@@ -595,11 +581,13 @@ theorem degMatrix_boxProd [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [Deci
 
 /-- Every vertex `(u, v)` in the direct (tensor) product `G.tensorProd H` has degree
 `G.degree u * H.degree v`. -/
-theorem degree_tensorProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (u : V₁) (v : V₂)
-    [Fintype ((G.tensorProd H).neighborSet (u, v))]
+theorem _root_.SimpleGraph.degree_tensorProd (G : SimpleGraph V₁)
+  (H : SimpleGraph V₂) (u : V₁) (v : V₂)
+    [Fintype (((SimpleGraph.tensorProd G) H).neighborSet (u, v))]
     [Fintype (G.neighborSet u)] [Fintype (H.neighborSet v)] :
-    (G.tensorProd H).degree (u, v) = G.degree u * H.degree v := by
-  have hnb : (G.tensorProd H).neighborFinset (u, v) =
+    ((SimpleGraph.tensorProd G) H).degree (u,
+      v) = G.degree u * H.degree v := by
+  have hnb : ((SimpleGraph.tensorProd G) H).neighborFinset (u, v) =
       G.neighborFinset u ×ˢ H.neighborFinset v := by
     ext ⟨u', v'⟩
     simp
@@ -608,9 +596,11 @@ theorem degree_tensorProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (u : V�
 
 /-- Over any semiring `R`, the adjacency matrix of the direct (tensor) product `G.tensorProd H`
 equals the Kronecker product `A(G) ⊗ A(H)`. -/
-theorem adjMatrix_tensorProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd (G : SimpleGraph V₁)
+  (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G.tensorProd H).adjMatrix R = (G.adjMatrix R) ⊗ₖ (H.adjMatrix R) := by
+    ((SimpleGraph.tensorProd G) H).adjMatrix R = (G.adjMatrix R) ⊗ₖ
+      (H.adjMatrix R) := by
   ext ⟨u₁, v₁⟩ ⟨u₂, v₂⟩
   by_cases hG : G.Adj u₁ u₂ <;> by_cases hH : H.Adj v₁ v₂ <;> simp [adjMatrix_apply, hG, hH]
 
@@ -619,18 +609,20 @@ the Kronecker product `D(G) ⊗ D(H)`. -/
 theorem degMatrix_tensorProd [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [DecidableEq V₂]
     (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G.tensorProd H).degMatrix R = (G.degMatrix R) ⊗ₖ (H.degMatrix R) := by
+    ((SimpleGraph.tensorProd G) H).degMatrix R = (G.degMatrix R) ⊗ₖ
+      (H.degMatrix R) := by
   ext ⟨u₁, v₁⟩ ⟨u₂, v₂⟩
   by_cases hu : u₁ = u₂ <;> by_cases hv : v₁ = v₂
   · subst hu hv
-    simp [degMatrix, degree_tensorProd]
+    simp [degMatrix, SimpleGraph.degree_tensorProd]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
 
 /-- Every vertex `(u, v)` in the strong product `G ⊠ H` has degree
 `G.degree u * H.degree v + G.degree u + H.degree v`. -/
-theorem degree_strongProd (G : SimpleGraph V₁) (H : SimpleGraph V₂) (u : V₁) (v : V₂)
+theorem _root_.PaperLib.Combinatorics.SpectralGraph.degree_strongProd (G : SimpleGraph V₁)
+  (H : SimpleGraph V₂) (u : V₁) (v : V₂)
     [Fintype ((G ⊠ H).neighborSet (u, v))]
     [Fintype (G.neighborSet u)] [Fintype (H.neighborSet v)] :
     (G ⊠ H).degree (u, v) = G.degree u * H.degree v + G.degree u + H.degree v := by
@@ -685,8 +677,11 @@ adjacency matrices of `G □ H` and `G.tensorProd H`. -/
 theorem adjMatrix_strongProd_eq_add [DecidableEq V₁] [DecidableEq V₂]
     (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G ⊠ H).adjMatrix R = (G □ H).adjMatrix R + (G.tensorProd H).adjMatrix R := by
-  rw [adjMatrix_strongProd, adjMatrix_boxProd, Matrix.kroneckerSum_def, adjMatrix_tensorProd]
+    (G ⊠
+      H).adjMatrix R = (G □ H).adjMatrix R + ((SimpleGraph.tensorProd
+      G) H).adjMatrix R := by
+  rw [adjMatrix_strongProd, adjMatrix_boxProd,
+    PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd]
   abel
 
 /-- Over any semiring `R`, the degree matrix of the strong product `G ⊠ H` equals
@@ -701,7 +696,7 @@ theorem degMatrix_strongProd [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [D
   ext ⟨u₁, v₁⟩ ⟨u₂, v₂⟩
   by_cases hu : u₁ = u₂ <;> by_cases hv : v₁ = v₂
   · subst hu hv
-    simp [degMatrix, degree_strongProd]
+    simp [degMatrix, PaperLib.Combinatorics.SpectralGraph.degree_strongProd]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
   · simp [degMatrix, hu, hv]
@@ -711,7 +706,9 @@ matrices of `G □ H` and `G.tensorProd H`. -/
 theorem degMatrix_strongProd_eq_add [Fintype V₁] [DecidableEq V₁] [Fintype V₂] [DecidableEq V₂]
     (G : SimpleGraph V₁) (H : SimpleGraph V₂) (R : Type*) [Semiring R]
     [DecidableRel G.Adj] [DecidableRel H.Adj] :
-    (G ⊠ H).degMatrix R = (G □ H).degMatrix R + (G.tensorProd H).degMatrix R := by
+    (G ⊠
+      H).degMatrix R = (G □ H).degMatrix R + ((SimpleGraph.tensorProd
+      G) H).degMatrix R := by
   rw [degMatrix_strongProd, degMatrix_boxProd, degMatrix_tensorProd]
   abel
 
@@ -757,21 +754,22 @@ theorem vertexGlue_fin_two_witness :
   · rw [degree_vertexGlue_inl_of_ne _ (by decide : (1 : Fin 2) ≠ 0)]; decide
   · rw [degree_vertexGlue_inr]; decide
 
-/-- Concrete nontriviality witness for `SimpleGraph.tensorProd` of `K_2` and `K_3`: `(0, 0)` is
+/-- Concrete nontriviality witness for `SimpleGraph.tensorProd` of
+`K_2` and `K_3`: `(0, 0)` is
 adjacent to `(1, 1)` but not `(0, 1)`, has degree `1 * 2 = 2`, and its adjacency/degree matrix
 entries agree with the Kronecker product formulas. -/
 theorem tensorProd_fin_two_witness :
     let G : SimpleGraph (Fin 2) := ⊤
     let H : SimpleGraph (Fin 3) := ⊤
-    (G.tensorProd H).Adj (0, 0) (1, 1) ∧
-    ¬ (G.tensorProd H).Adj (0, 0) (0, 1) ∧
-    (G.tensorProd H).degree (0, 0) = 2 ∧
-    (G.tensorProd H).adjMatrix ℤ (0, 0) (1, 1) = 1 ∧
-    (G.tensorProd H).degMatrix ℤ (0, 0) (0, 0) = 2 := by
+    ((SimpleGraph.tensorProd G) H).Adj (0, 0) (1, 1) ∧
+    ¬ ((SimpleGraph.tensorProd G) H).Adj (0, 0) (0, 1) ∧
+    ((SimpleGraph.tensorProd G) H).degree (0, 0) = 2 ∧
+    ((SimpleGraph.tensorProd G) H).adjMatrix ℤ (0, 0) (1, 1) = 1 ∧
+    ((SimpleGraph.tensorProd G) H).degMatrix ℤ (0, 0) (0, 0) = 2 := by
   dsimp only
   refine ⟨by decide, by decide, ?_, ?_, ?_⟩
-  · rw [degree_tensorProd]; decide
-  · rw [adjMatrix_tensorProd]; decide
+  · rw [SimpleGraph.degree_tensorProd]; decide
+  · rw [PaperLib.Combinatorics.SpectralGraph.adjMatrix_tensorProd]; decide
   · rw [degMatrix_tensorProd]; decide
 
 /-- Concrete nontriviality witness for `PaperLib.GrundyDomination.strongProd` of `K_2` and `K_3`:
@@ -789,7 +787,7 @@ theorem strongProd_fin_two_witness :
     (G ⊠ H).degMatrix ℤ (0, 0) (0, 0) = 5 := by
   dsimp only
   refine ⟨by decide, by decide, by decide, ?_, ?_, ?_⟩
-  · rw [degree_strongProd]; decide
+  · rw [PaperLib.Combinatorics.SpectralGraph.degree_strongProd]; decide
   · rw [adjMatrix_strongProd]; decide
   · rw [degMatrix_strongProd]; decide
 

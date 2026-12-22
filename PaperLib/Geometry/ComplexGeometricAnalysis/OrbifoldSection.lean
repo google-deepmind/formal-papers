@@ -148,20 +148,20 @@ noncomputable def globalToH0 (M : GradedP2Module) : M.piece 0 →ₗ[ℂ] (cechC
 /-- Value of `actPow` on `(orbifoldSubmodule A n).toModule`. -/
 theorem sub_actPow_val {d : ℕ} (A : LineArrangementForms d) (n : ℕ)
     (j : Fin 3) (r : ℕ) (k : ℤ) (x : (orbifoldSubmodule A n).toModule.piece k) :
-    ((orbifoldSubmodule A n).toModule.actPow j r k x).1 = (E0 n).actPow j r k x.1 :=
+    ((orbifoldSubmodule A n).toModule.actPow j r k x).val = (E0 n).actPow j r k x.val :=
   (orbifoldSubmodule A n).inclusion.map_actPow j r k x
 
 /-- Value of `castPiece` on `(orbifoldSubmodule A n).toModule`. -/
 theorem sub_castPiece_val {d : ℕ} (A : LineArrangementForms d) (n : ℕ)
     {a b : ℤ} (h : a = b) (x : (orbifoldSubmodule A n).toModule.piece a) :
-    ((orbifoldSubmodule A n).toModule.castPiece h x).1 = (E0 n).castPiece h x.1 := by
+    ((orbifoldSubmodule A n).toModule.castPiece h x).val = (E0 n).castPiece h x.val := by
   subst h; rfl
 
 /-- Value of `actHomog` on `(orbifoldSubmodule A n).toModule`. -/
 theorem sub_actHomog_val {d : ℕ} (A : LineArrangementForms d) (n : ℕ)
     {deg : ℕ} {P : Poly3} (hP : P.IsHomogeneous deg) (k : ℤ)
     (x : (orbifoldSubmodule A n).toModule.piece k) :
-    ((orbifoldSubmodule A n).toModule.actHomog deg P k x).1 = (E0 n).actHomog deg P k x.1 :=
+    ((orbifoldSubmodule A n).toModule.actHomog deg P k x).val = (E0 n).actHomog deg P k x.val :=
   map_actHomog (orbifoldSubmodule A n).inclusion hP k x
 
 private lemma res12_eq_poly_rel {d : ℕ} (A : LineArrangementForms d) (n : ℕ)
@@ -173,11 +173,12 @@ private lemma res12_eq_poly_rel {d : ℕ} (A : LineArrangementForms d) (n : ℕ)
         res12 (orbifoldSubmodule A n).toModule i j
           (GradedLoc.mk (T := step1 _ i) ri fi))
     (idx : TriIndex (2 * n)) :
-    MvPolynomial.X i ^ ri * (fj.1.1 idx).1 = MvPolynomial.X j ^ rj * (fi.1.1 idx).1 := by
+    MvPolynomial.X i ^ ri * (fj.val.val idx).val =
+        MvPolynomial.X j ^ rj * (fi.val.val idx).val := by
   simp only [res12_mk, res12'_mk, GradedLoc.mk_eq_iff] at h
   rcases h with ⟨N, hNj, hNi, heq⟩
   have hval := congrArg (fun z : (orbifoldSubmodule A n).toModule.piece (N * 2 : ℕ) ↦
-    (z.1.1 idx).1) heq
+    (z.val.val idx).val) heq
   rw [shiftTo_apply, shiftTo_apply, iterStep_step2, iterStep_step2] at hval
   simp only [sub_castPiece_val, sub_actPow_val, E0_castPiece_val, E0_actPow_val] at hval
   have hcancel : (MvPolynomial.X i : Poly3) ^ (N - ri) * MvPolynomial.X j ^ (N - rj) ≠ 0 :=
@@ -187,31 +188,31 @@ private lemma res12_eq_poly_rel {d : ℕ} (A : LineArrangementForms d) (n : ℕ)
   have hiN : (N - ri) + ri = N := Nat.sub_add_cancel hNi
   have hjN : (N - rj) + rj = N := Nat.sub_add_cancel hNj
   have hL : (MvPolynomial.X i : Poly3) ^ (N - ri) * MvPolynomial.X j ^ (N - rj) *
-      (MvPolynomial.X i ^ ri * (fj.1.1 idx).1) =
+      (MvPolynomial.X i ^ ri * (fj.val.val idx).val) =
       MvPolynomial.X j ^ (N - rj) * (MvPolynomial.X i ^ (N - rj) *
-        (MvPolynomial.X i ^ rj * (fj.1.1 idx).1)) := by
+        (MvPolynomial.X i ^ rj * (fj.val.val idx).val)) := by
     calc (MvPolynomial.X i : Poly3) ^ (N - ri) * MvPolynomial.X j ^ (N - rj) *
-          (MvPolynomial.X i ^ ri * (fj.1.1 idx).1)
+          (MvPolynomial.X i ^ ri * (fj.val.val idx).val)
         = (MvPolynomial.X i ^ (N - ri) * MvPolynomial.X i ^ ri) *
-          MvPolynomial.X j ^ (N - rj) * (fj.1.1 idx).1 := by ring
-      _ = MvPolynomial.X i ^ N * MvPolynomial.X j ^ (N - rj) * (fj.1.1 idx).1 := by
+          MvPolynomial.X j ^ (N - rj) * (fj.val.val idx).val := by ring
+      _ = MvPolynomial.X i ^ N * MvPolynomial.X j ^ (N - rj) * (fj.val.val idx).val := by
           rw [← pow_add, hiN]
       _ = MvPolynomial.X j ^ (N - rj) *
-          ((MvPolynomial.X i ^ (N - rj) * MvPolynomial.X i ^ rj) * (fj.1.1 idx).1) := by
+          ((MvPolynomial.X i ^ (N - rj) * MvPolynomial.X i ^ rj) * (fj.val.val idx).val) := by
           rw [← pow_add, hjN]; ring
       _ = _ := by ring
   have hR : (MvPolynomial.X i : Poly3) ^ (N - ri) * MvPolynomial.X j ^ (N - rj) *
-      (MvPolynomial.X j ^ rj * (fi.1.1 idx).1) =
+      (MvPolynomial.X j ^ rj * (fi.val.val idx).val) =
       MvPolynomial.X j ^ (N - ri) * (MvPolynomial.X i ^ (N - ri) *
-        (MvPolynomial.X j ^ ri * (fi.1.1 idx).1)) := by
+        (MvPolynomial.X j ^ ri * (fi.val.val idx).val)) := by
     calc (MvPolynomial.X i : Poly3) ^ (N - ri) * MvPolynomial.X j ^ (N - rj) *
-          (MvPolynomial.X j ^ rj * (fi.1.1 idx).1)
+          (MvPolynomial.X j ^ rj * (fi.val.val idx).val)
         = MvPolynomial.X i ^ (N - ri) *
-          (MvPolynomial.X j ^ (N - rj) * MvPolynomial.X j ^ rj) * (fi.1.1 idx).1 := by ring
-      _ = MvPolynomial.X i ^ (N - ri) * MvPolynomial.X j ^ N * (fi.1.1 idx).1 := by
+          (MvPolynomial.X j ^ (N - rj) * MvPolynomial.X j ^ rj) * (fi.val.val idx).val := by ring
+      _ = MvPolynomial.X i ^ (N - ri) * MvPolynomial.X j ^ N * (fi.val.val idx).val := by
           rw [← pow_add, hjN]
       _ = MvPolynomial.X i ^ (N - ri) *
-          (MvPolynomial.X j ^ (N - ri) * MvPolynomial.X j ^ ri) * (fi.1.1 idx).1 := by
+          (MvPolynomial.X j ^ (N - ri) * MvPolynomial.X j ^ ri) * (fi.val.val idx).val := by
           rw [← pow_add, hiN]
       _ = _ := by ring
   rw [hL, hR]
@@ -237,20 +238,20 @@ private lemma globalToH0_orbifoldSubmodule_surjective {d : ℕ} (A : LineArrange
   have h12_eq : res12' H.toModule 1 2 (GradedLoc.mk (T := step1 H.toModule 2) r2 f2) =
       res12 H.toModule 1 2 (GradedLoc.mk (T := step1 H.toModule 1) r1 f1) :=
     sub_eq_zero.mp (congrArg (fun t ↦ t.2.2) hker)
-  have hrel02 : ∀ idx, MvPolynomial.X 0 ^ r0 * (f2.1.1 idx).1 =
-      MvPolynomial.X 2 ^ r2 * (f0.1.1 idx).1 :=
+  have hrel02 : ∀ idx, MvPolynomial.X 0 ^ r0 * (f2.val.val idx).val =
+      MvPolynomial.X 2 ^ r2 * (f0.val.val idx).val :=
     res12_eq_poly_rel A n 0 2 r0 r2 f0 f2 h02_eq
-  have hrel12 : ∀ idx, MvPolynomial.X 1 ^ r1 * (f2.1.1 idx).1 =
-      MvPolynomial.X 2 ^ r2 * (f1.1.1 idx).1 :=
+  have hrel12 : ∀ idx, MvPolynomial.X 1 ^ r1 * (f2.val.val idx).val =
+      MvPolynomial.X 2 ^ r2 * (f1.val.val idx).val :=
     res12_eq_poly_rel A n 1 2 r1 r2 f1 f2 h12_eq
-  have hdvd : ∀ idx, MvPolynomial.X 2 ^ r2 ∣ (f2.1.1 idx).1 := fun idx ↦
-    X_pow_dvd_of_X_pow_mul (by decide : (2 : Fin 3) ≠ 0) r2 r0 ⟨(f0.1.1 idx).1, hrel02 idx⟩
+  have hdvd : ∀ idx, MvPolynomial.X 2 ^ r2 ∣ (f2.val.val idx).val := fun idx ↦
+    X_pow_dvd_of_X_pow_mul (by decide : (2 : Fin 3) ≠ 0) r2 r0 ⟨(f0.val.val idx).val, hrel02 idx⟩
   let g_sym : (symAmbient n).piece 0 := fun idx ↦
-    ⟨divXPow 2 r2 (f2.1.1 idx).1, by
-      have hhom : ((f2.1.1 idx).1).IsHomogeneous (r2 + 4 * n) := by
-        let p : Poly3 := (f2.1.1 idx).1
+    ⟨divXPow 2 r2 (f2.val.val idx).val, by
+      have hhom : ((f2.val.val idx).val).IsHomogeneous (r2 + 4 * n) := by
+        let p : Poly3 := (f2.val.val idx).val
         have hm : p ∈ homogSubmodule (((r2 * 1 : ℕ) : ℤ) + 2 * ((2 * n : ℕ) : ℤ)) :=
-          (f2.1.1 idx).2
+          (f2.val.val idx).property
         have hcast : ((r2 * 1 : ℕ) : ℤ) + 2 * ((2 * n : ℕ) : ℤ) = ((r2 + 4 * n : ℕ) : ℤ) := by
           push_cast; ring
         rw [hcast] at hm
@@ -259,46 +260,46 @@ private lemma globalToH0_orbifoldSubmodule_surjective {d : ℕ} (A : LineArrange
       have hdeg : r2 + 4 * n - r2 = 4 * n := by omega
       rw [hdeg] at hdiv
       have hcast0 : (0 : ℤ) + 2 * ((2 * n : ℕ) : ℤ) = ((4 * n : ℕ) : ℤ) := by push_cast; ring
-      change divXPow 2 r2 (f2.1.1 idx).1 ∈ homogSubmodule ((0 : ℤ) + 2 * ((2 * n : ℕ) : ℤ))
+      change divXPow 2 r2 (f2.val.val idx).val ∈ homogSubmodule ((0 : ℤ) + 2 * ((2 * n : ℕ) : ℤ))
       rw [hcast0]
       exact mem_homogSubmodule_iff_isHomogeneous.mpr hdiv⟩
-  have hg_mul : ∀ idx, MvPolynomial.X 2 ^ r2 * (g_sym idx).1 = (f2.1.1 idx).1 :=
+  have hg_mul : ∀ idx, MvPolynomial.X 2 ^ r2 * (g_sym idx).val = (f2.val.val idx).val :=
     fun idx ↦ X_pow_mul_divXPow (hdvd idx)
   have hg_eul : ∀ (a b c : ℕ) (h : a + b + c + 1 = 2 * n),
-      MvPolynomial.X 0 * (g_sym (mkTri (2 * n) (a + 1) b (by omega))).1 +
-      MvPolynomial.X 1 * (g_sym (mkTri (2 * n) a (b + 1) (by omega))).1 +
-      MvPolynomial.X 2 * (g_sym (mkTri (2 * n) a b (by omega))).1 = 0 := by
+      MvPolynomial.X 0 * (g_sym (mkTri (2 * n) (a + 1) b (by omega))).val +
+      MvPolynomial.X 1 * (g_sym (mkTri (2 * n) a (b + 1) (by omega))).val +
+      MvPolynomial.X 2 * (g_sym (mkTri (2 * n) a b (by omega))).val = 0 := by
     intro a b c h
     apply mul_left_cancel₀ (pow_ne_zero r2 (MvPolynomial.X_ne_zero 2))
     rw [mul_zero]
     calc MvPolynomial.X 2 ^ r2 *
-          (MvPolynomial.X 0 * (g_sym (mkTri (2 * n) (a + 1) b (by omega))).1 +
-           MvPolynomial.X 1 * (g_sym (mkTri (2 * n) a (b + 1) (by omega))).1 +
-           MvPolynomial.X 2 * (g_sym (mkTri (2 * n) a b (by omega))).1)
+          (MvPolynomial.X 0 * (g_sym (mkTri (2 * n) (a + 1) b (by omega))).val +
+           MvPolynomial.X 1 * (g_sym (mkTri (2 * n) a (b + 1) (by omega))).val +
+           MvPolynomial.X 2 * (g_sym (mkTri (2 * n) a b (by omega))).val)
         = MvPolynomial.X 0 * (MvPolynomial.X 2 ^ r2 *
-            (g_sym (mkTri (2 * n) (a + 1) b (by omega))).1) +
+            (g_sym (mkTri (2 * n) (a + 1) b (by omega))).val) +
           MvPolynomial.X 1 * (MvPolynomial.X 2 ^ r2 *
-            (g_sym (mkTri (2 * n) a (b + 1) (by omega))).1) +
+            (g_sym (mkTri (2 * n) a (b + 1) (by omega))).val) +
           MvPolynomial.X 2 * (MvPolynomial.X 2 ^ r2 *
-            (g_sym (mkTri (2 * n) a b (by omega))).1) := by ring
-      _ = MvPolynomial.X 0 * (f2.1.1 (mkTri (2 * n) (a + 1) b (by omega))).1 +
-          MvPolynomial.X 1 * (f2.1.1 (mkTri (2 * n) a (b + 1) (by omega))).1 +
-          MvPolynomial.X 2 * (f2.1.1 (mkTri (2 * n) a b (by omega))).1 := by
+            (g_sym (mkTri (2 * n) a b (by omega))).val) := by ring
+      _ = MvPolynomial.X 0 * (f2.val.val (mkTri (2 * n) (a + 1) b (by omega))).val +
+          MvPolynomial.X 1 * (f2.val.val (mkTri (2 * n) a (b + 1) (by omega))).val +
+          MvPolynomial.X 2 * (f2.val.val (mkTri (2 * n) a b (by omega))).val := by
           rw [hg_mul, hg_mul, hg_mul]
-      _ = 0 := E0_euler n _ f2.1 a b c h
+      _ = 0 := E0_euler n _ f2.val a b c h
   let gE0 : (E0 n).piece 0 := ⟨g_sym, hg_eul⟩
-  have hact2 : (E0 n).actPow 2 r2 0 gE0 = (E0 n).castPiece (by push_cast; omega) f2.1 := by
+  have hact2 : (E0 n).actPow 2 r2 0 gE0 = (E0 n).castPiece (by push_cast; omega) f2.val := by
     apply Subtype.ext; funext idx; apply Subtype.ext
     rw [E0_actPow_val, E0_castPiece_val]
     exact hg_mul idx
   have hg_mem : gE0 ∈ H.sub 0 := by
     apply orbifoldSubmodule_X2_saturated A n r2 0 gE0
     rw [hact2]
-    exact sub_castPiece_mem H (by push_cast; omega) f2.2
+    exact sub_castPiece_mem H (by push_cast; omega) f2.property
   let gH : H.toModule.piece 0 := ⟨gE0, hg_mem⟩
   refine ⟨gH, Subtype.ext ?_⟩
   have hmk : ∀ (j : Fin 3) (rj : ℕ) (fj : H.toModule.piece (rj * 1 : ℕ))
-      (hpoly : ∀ idx, MvPolynomial.X j ^ rj * (g_sym idx).1 = (fj.1.1 idx).1),
+      (hpoly : ∀ idx, MvPolynomial.X j ^ rj * (g_sym idx).val = (fj.val.val idx).val),
       GradedLoc.mk (T := step1 H.toModule j) 0 (H.toModule.castPiece (by simp) gH) =
         GradedLoc.mk (T := step1 H.toModule j) rj fj := by
     intro j rj fj hpoly
@@ -312,15 +313,15 @@ private lemma globalToH0_orbifoldSubmodule_surjective {d : ℕ} (A : LineArrange
   refine Prod.ext (hmk 0 r0 f0 fun idx ↦ ?_)
     (Prod.ext (hmk 1 r1 f1 fun idx ↦ ?_) (hmk 2 r2 f2 hg_mul))
   · apply mul_left_cancel₀ (pow_ne_zero r2 (MvPolynomial.X_ne_zero 2))
-    calc MvPolynomial.X 2 ^ r2 * (MvPolynomial.X 0 ^ r0 * (g_sym idx).1)
-        = MvPolynomial.X 0 ^ r0 * (MvPolynomial.X 2 ^ r2 * (g_sym idx).1) := by ring
-      _ = MvPolynomial.X 0 ^ r0 * (f2.1.1 idx).1 := by rw [hg_mul]
-      _ = MvPolynomial.X 2 ^ r2 * (f0.1.1 idx).1 := hrel02 idx
+    calc MvPolynomial.X 2 ^ r2 * (MvPolynomial.X 0 ^ r0 * (g_sym idx).val)
+        = MvPolynomial.X 0 ^ r0 * (MvPolynomial.X 2 ^ r2 * (g_sym idx).val) := by ring
+      _ = MvPolynomial.X 0 ^ r0 * (f2.val.val idx).val := by rw [hg_mul]
+      _ = MvPolynomial.X 2 ^ r2 * (f0.val.val idx).val := hrel02 idx
   · apply mul_left_cancel₀ (pow_ne_zero r2 (MvPolynomial.X_ne_zero 2))
-    calc MvPolynomial.X 2 ^ r2 * (MvPolynomial.X 1 ^ r1 * (g_sym idx).1)
-        = MvPolynomial.X 1 ^ r1 * (MvPolynomial.X 2 ^ r2 * (g_sym idx).1) := by ring
-      _ = MvPolynomial.X 1 ^ r1 * (f2.1.1 idx).1 := by rw [hg_mul]
-      _ = MvPolynomial.X 2 ^ r2 * (f1.1.1 idx).1 := hrel12 idx
+    calc MvPolynomial.X 2 ^ r2 * (MvPolynomial.X 1 ^ r1 * (g_sym idx).val)
+        = MvPolynomial.X 1 ^ r1 * (MvPolynomial.X 2 ^ r2 * (g_sym idx).val) := by ring
+      _ = MvPolynomial.X 1 ^ r1 * (f2.val.val idx).val := by rw [hg_mul]
+      _ = MvPolynomial.X 2 ^ r2 * (f1.val.val idx).val := hrel12 idx
 
 /-- `h⁰(H_n) ≤ dim_ℂ (H_n)_{d - 3}` via global section surjectivity and multiplication by
 `X₂^{d - 3}`. -/
@@ -341,7 +342,7 @@ theorem finrank_H0_orbifoldSubmodule_le {d : ℕ} (A : LineArrangementForms d) (
     rw [injective_iff_map_eq_zero]
     intro x hx
     apply Subtype.ext; apply Subtype.ext; funext idx; apply Subtype.ext
-    have hval := congrArg (fun y : H.toModule.piece ((d : ℤ) - 3) ↦ (y.1.1 idx).1) hx
+    have hval := congrArg (fun y : H.toModule.piece ((d : ℤ) - 3) ↦ (y.val.val idx).val) hx
     dsimp only [emb, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hval
     rw [sub_castPiece_val, sub_actPow_val, E0_castPiece_val, E0_actPow_val] at hval
     exact (mul_eq_zero.mp hval).resolve_left (pow_ne_zero (d - 3) (MvPolynomial.X_ne_zero 2))
@@ -368,13 +369,13 @@ theorem finrank_orbifoldSubmodule_d_sub_3_le_of_neg_one_eq_bot {d : ℕ}
     have hdeg1 : ((d : ℤ) - 3) - ((d - 2 : ℕ) : ℤ) = -1 := by omega
     let g1 : (E0 n).piece (-1) := (E0 n).castPiece hdeg1 g
     have hdeg2 : (-1 : ℤ) + ((d - 2 : ℕ) : ℤ) = (d : ℤ) - 3 := by omega
-    have hact_eq : (E0 n).castPiece hdeg2 ((E0 n).actPow 2 (d - 2) (-1) g1) = f.1 := by
+    have hact_eq : (E0 n).castPiece hdeg2 ((E0 n).actPow 2 (d - 2) (-1) g1) = f.val := by
       dsimp only [g1]
       rw [GradedP2Module.castPiece_actPow, GradedP2Module.castPiece_trans]
       exact hg
     have hact_mem : (E0 n).actPow 2 (d - 2) (-1) g1 ∈ H.sub (-1 + ((d - 2 : ℕ) : ℤ)) := by
-      have hback : (E0 n).castPiece hdeg2.symm f.1 ∈ H.sub (-1 + ((d - 2 : ℕ) : ℤ)) :=
-        sub_castPiece_mem H hdeg2.symm f.2
+      have hback : (E0 n).castPiece hdeg2.symm f.val ∈ H.sub (-1 + ((d - 2 : ℕ) : ℤ)) :=
+        sub_castPiece_mem H hdeg2.symm f.property
       rwa [← hact_eq, GradedP2Module.castPiece_trans, GradedP2Module.castPiece_refl] at hback
     have hg1_mem : g1 ∈ H.sub (-1) := orbifoldSubmodule_X2_saturated A n (d - 2) (-1) g1 hact_mem
     rw [hbot, Submodule.mem_bot] at hg1_mem
@@ -501,13 +502,13 @@ private lemma alphaPoly_coeff_mem_homogSubmodule {v : Fin 3 → Poly3}
     · rw [mul_zero]; exact Submodule.zero_mem _
   fin_cases r
   · change (alphaPoly v 0).coeff e ∈ homogSubmodule 1
-    rw [alphaPoly_zero, MvPolynomial.coeff_sub]
+    rw [alphaPoly_zero, AddMonoidAlgebra.coeff_sub, sub_apply]
     exact Submodule.sub_mem _ (hCX 1 2) (hCX 2 1)
   · change (alphaPoly v 1).coeff e ∈ homogSubmodule 1
-    rw [alphaPoly_one, MvPolynomial.coeff_sub]
+    rw [alphaPoly_one, AddMonoidAlgebra.coeff_sub, sub_apply]
     exact Submodule.sub_mem _ (hCX 2 0) (hCX 0 2)
   · change (alphaPoly v 2).coeff e ∈ homogSubmodule 1
-    rw [alphaPoly_two, MvPolynomial.coeff_sub]
+    rw [alphaPoly_two, AddMonoidAlgebra.coeff_sub, sub_apply]
     exact Submodule.sub_mem _ (hCX 0 1) (hCX 1 0)
 
 /-- Each Koszul 1-form `alphaPoly v r` is annihilated by `eulerDeriv v`. -/
@@ -667,8 +668,8 @@ private lemma coeff_linear_pow {R : Type*} [CommRing R] (a : Fin 3 → R) (N : �
     subst he0
     simp [triMultinom_eq_choose, triA_mkTri, triB_mkTri]
   | succ N ih =>
-    rw [pow_succ', add_mul, add_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [pow_succ', add_mul, add_mul, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_add, add_apply]
     have hstep : ∀ j : Fin 3,
         (MvPolynomial.C (a j) * MvPolynomial.X j *
           (MvPolynomial.C (a 0) * MvPolynomial.X (0 : Fin 3) +
@@ -875,8 +876,7 @@ theorem symSwap_coeff (P : SymPoly) (e1 e2 : Fin 3 →₀ ℕ) :
   conv_rhs => rw [(P.coeff d1).as_sum, map_sum, MvPolynomial.coeff_sum, MvPolynomial.coeff_sum]
   refine Finset.sum_congr rfl fun d2 _ ↦ ?_
   rw [hmon, MvPolynomial.coeff_monomial, MvPolynomial.coeff_monomial]
-  by_cases h1 : d1 = e1 <;> by_cases h2 : d2 = e2 <;>
-    simp [h1, h2, AddMonoidAlgebra.coeff_zero]
+  by_cases h1 : e1 = d1 <;> by_cases h2 : e2 = d2 <;> simp [h1, h2]
 
 /-- `symSwap` is an involution on `SymPoly`. -/
 theorem symSwap_symSwap (P : SymPoly) : symSwap (symSwap P) = P := by
@@ -958,18 +958,19 @@ theorem triMultinom_mul_coeff_linearSubst (B : Matrix (Fin 3) (Fin 3) ℂ) (N : 
       · congr 1; rw [linearSubst_X, linearFormPoly_def]
         simp only [R, Matrix.transpose_apply, Algebra.smul_def, MvPolynomial.algebraMap_eq]
     rw [hlin, Algebra.smul_def, MvPolynomial.algebraMap_eq]; simp
-  rw [hL, hR, MvPolynomial.coeff_smul, MvPolynomial.coeff_smul, smul_eq_mul, smul_eq_mul] at hpow
+  rw [hL, hR, AddMonoidAlgebra.coeff_smul, smul_apply, AddMonoidAlgebra.coeff_smul,
+    smul_apply, smul_eq_mul, smul_eq_mul] at hpow
   exact hpow.symm
 
 /-- Action of a homogeneous polynomial on `twistedPoly m` is multiplication in `Poly3`. -/
 theorem twistedPoly_actHomog_val (m : ℤ) {d : ℕ} {P : Poly3} (hP : P.IsHomogeneous d)
     (k : ℤ) (p : (twistedPoly m).piece k) :
-    ((twistedPoly m).actHomog d P k p).1 = P * p.1 := by
+    ((twistedPoly m).actHomog d P k p).val = P * p.val := by
   classical
   have hsum : ∀ s : Finset (Fin 3 →₀ ℕ),
       (∀ e ∈ s, e 0 + e 1 + e 2 = d) →
-      ((twistedPoly m).actHomog d (∑ e ∈ s, MvPolynomial.monomial e (P.coeff e)) k p).1 =
-        (∑ e ∈ s, MvPolynomial.monomial e (P.coeff e)) * p.1 := by
+      ((twistedPoly m).actHomog d (∑ e ∈ s, MvPolynomial.monomial e (P.coeff e)) k p).val =
+        (∑ e ∈ s, MvPolynomial.monomial e (P.coeff e)) * p.val := by
     intro s hs
     induction s using Finset.induction_on with
     | empty =>
@@ -979,8 +980,8 @@ theorem twistedPoly_actHomog_val (m : ℤ) {d : ℕ} {P : Poly3} (hP : P.IsHomog
       rw [h0]; rfl
     | insert e s hes ih =>
       rw [Finset.sum_insert hes, GradedP2Module.actHomog_add, add_mul]
-      change ((twistedPoly m).actHomog d (MvPolynomial.monomial e (P.coeff e)) k p).1 +
-          ((twistedPoly m).actHomog d (∑ x ∈ s, MvPolynomial.monomial x (P.coeff x)) k p).1 = _
+      change ((twistedPoly m).actHomog d (MvPolynomial.monomial e (P.coeff e)) k p).val +
+          ((twistedPoly m).actHomog d (∑ x ∈ s, MvPolynomial.monomial x (P.coeff x)) k p).val = _
       rw [ih (fun e' he' ↦ hs e' (Finset.mem_insert_of_mem he'))]
       congr 1
       have he : e 0 + e 1 + e 2 = d := hs e (Finset.mem_insert_self e s)
@@ -988,9 +989,9 @@ theorem twistedPoly_actHomog_val (m : ℤ) {d : ℕ} {P : Poly3} (hP : P.IsHomog
         (GradedP2Module.actHomog_monomial (twistedPoly m) d e (P.coeff e) he k p)
       have hcast : k + ((e 0 + e 1 + e 2 : ℕ) : ℤ) = k + (d : ℤ) := by rw [he]
       have h1 : (P.coeff e • (twistedPoly m).castPiece hcast
-          ((twistedPoly m).actMonom (e 0) (e 1) (e 2) k p)).1 =
+          ((twistedPoly m).actMonom (e 0) (e 1) (e 2) k p)).val =
           P.coeff e • ((twistedPoly m).castPiece hcast
-            ((twistedPoly m).actMonom (e 0) (e 1) (e 2) k p)).1 := rfl
+            ((twistedPoly m).actMonom (e 0) (e 1) (e 2) k p)).val := rfl
       rw [hm, h1, twistedPoly_castPiece_val, twistedPoly_actMonom_val]
       rw [MvPolynomial.monomial_eq, Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
         Fin.prod_univ_three, Algebra.smul_def, MvPolynomial.algebraMap_eq]
@@ -1041,13 +1042,13 @@ theorem toSymPoly_ofFrameSymPoly {a : Fin 3 → ℂ} (F : LinearFrame a) {n : �
     (Q : SymPoly) (hQ_deg : Q.IsHomogeneous (2 * n))
     (hQ_coeff : ∀ e, Q.coeff e ∈ homogSubmodule (k + 4 * n))
     (hQ_eul : eulerDeriv F.form Q = 0) :
-    toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).1 = symSubst F.M Q := by
-  have hB : symSubst F.B (toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).1) = Q := by
+    toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).val = symSubst F.M Q := by
+  have hB : symSubst F.B (toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).val) = Q := by
     apply symPoly_eq_of_symCoeff_eq (symSubst_isHomogeneous F.B (toSymPoly_isHomogeneous _)) hQ_deg
     intro idx
     rw [← frameCoeff_def, frameCoeff_ofFrameSymPoly]
-  calc toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).1
-      = symSubst F.M (symSubst F.B (toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).1)) :=
+  calc toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).val
+      = symSubst F.M (symSubst F.B (toSymPoly (ofFrameSymPoly F Q hQ_deg hQ_coeff hQ_eul).val)) :=
         (symSubst_M_B F _).symm
     _ = symSubst F.M Q := by rw [hB]
 
@@ -1057,7 +1058,7 @@ theorem toSymPoly_add {n : ℕ} {k : ℤ} (f g : (symAmbient n).piece k) :
   apply symPoly_eq_of_symCoeff_eq (toSymPoly_isHomogeneous _)
     ((toSymPoly_isHomogeneous f).add (toSymPoly_isHomogeneous g))
   intro idx
-  rw [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, smul_add,
+  rw [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_add, add_apply, smul_add,
     ← symCoeff_def, ← symCoeff_def, symCoeff_toSymPoly, symCoeff_toSymPoly]
   rfl
 
@@ -1084,7 +1085,7 @@ theorem toSymPoly_sum {ι : Type*} (s : Finset ι) {n : ℕ} {k : ℤ}
     apply symPoly_eq_of_symCoeff_eq (toSymPoly_isHomogeneous _)
       (MvPolynomial.isHomogeneous_zero _ _ _)
     intro idx
-    rw [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+    rw [symCoeff_toSymPoly, symCoeff_def, AddMonoidAlgebra.coeff_zero, zero_apply,
       smul_zero]
     rfl
   | insert i s his ih =>
@@ -1093,9 +1094,9 @@ theorem toSymPoly_sum {ι : Type*} (s : Finset ι) {n : ℕ} {k : ℤ}
 /-- `toSymPoly` sends the `E0 n` homogeneous polynomial action to multiplication by `C P`. -/
 theorem toSymPoly_actHomog {n : ℕ} {deg : ℕ} {P : Poly3} (hP : P.IsHomogeneous deg)
     (k : ℤ) (f : (E0 n).piece k) :
-    toSymPoly ((E0 n).actHomog deg P k f).1 = MvPolynomial.C P * toSymPoly f.1 := by
-  have hhom : (MvPolynomial.C P * toSymPoly f.1).IsHomogeneous (2 * n) := by
-    simpa using (MvPolynomial.isHomogeneous_C (Fin 3) P).mul (toSymPoly_isHomogeneous f.1)
+    toSymPoly ((E0 n).actHomog deg P k f).val = MvPolynomial.C P * toSymPoly f.val := by
+  have hhom : (MvPolynomial.C P * toSymPoly f.val).IsHomogeneous (2 * n) := by
+    simpa using (MvPolynomial.isHomogeneous_C (Fin 3) P).mul (toSymPoly_isHomogeneous f.val)
   apply symPoly_eq_of_symCoeff_eq (toSymPoly_isHomogeneous _) hhom
   intro idx
   rw [symCoeff_toSymPoly, E0_actHomog_val n hP k f idx, symCoeff_def, MvPolynomial.coeff_C_mul,
@@ -1180,7 +1181,7 @@ noncomputable def stdAlphaMonom (n : ℕ) (idx : TriIndex (2 * n)) :
 
 /-- `toSymPoly` of `stdAlphaMonom n idx` is `alphaMonomPoly MvPolynomial.X n idx`. -/
 theorem toSymPoly_stdAlphaMonom (n : ℕ) (idx : TriIndex (2 * n)) :
-    toSymPoly (stdAlphaMonom n idx).1 = alphaMonomPoly MvPolynomial.X n idx := by
+    toSymPoly (stdAlphaMonom n idx).val = alphaMonomPoly MvPolynomial.X n idx := by
   have hform : unitFrame.form = MvPolynomial.X := funext unitFrame_form
   dsimp only [stdAlphaMonom, frameAlphaMonom]
   rw [toSymPoly_ofFrameSymPoly, show unitFrame.M = 1 from rfl, symSubst_one, hform]
@@ -1277,8 +1278,8 @@ theorem frameAlphaMonom_eq_sum_stdAlphaMonom {a : Fin 3 → ℂ} (F : LinearFram
       rw [Finset.sum_eq_single idx₀]
       · simp [MvPolynomial.coeff_monomial, heq]
       · intro idx _ hne
-        have hne' : triExp (2 * n) idx ≠ e := fun h ↦
-          hne (triExp_injective (2 * n) (h.trans heq.symm))
+        have hne' : e ≠ triExp (2 * n) idx := fun h ↦
+          hne (triExp_injective (2 * n) (h.symm.trans heq.symm))
         simp only [MvPolynomial.coeff_monomial, hne', ↓reduceIte]
       · intro h; exact (h (Finset.mem_univ _)).elim
     · have h0 : (linearSubst F.B.transpose
@@ -1290,7 +1291,7 @@ theorem frameAlphaMonom_eq_sum_stdAlphaMonom {a : Fin 3 → ℂ} (F : LinearFram
         simp at hd; omega
       rw [h0, Finset.sum_eq_zero]
       intro idx _
-      have hne' : triExp (2 * n) idx ≠ e := fun h ↦ by
+      have hne' : e ≠ triExp (2 * n) idx := fun h ↦ by
         subst h; exact hsum (triExp_sum (2 * n) idx)
       simp only [MvPolynomial.coeff_monomial, hne', ↓reduceIte]
   have heval_mon : ∀ (idx : TriIndex (2 * n)) (c : ℂ),
@@ -1302,28 +1303,28 @@ theorem frameAlphaMonom_eq_sum_stdAlphaMonom {a : Fin 3 → ℂ} (F : LinearFram
     simp only [embT, evalA, map_mul, map_pow, MvPolynomial.map_C, MvPolynomial.map_X,
       MvPolynomial.aeval_C, MvPolynomial.aeval_X, MvPolynomial.algebraMap_eq, alphaMonomPoly]
     rfl
-  have hsym : toSymPoly (frameAlphaMonom F n jdx).1 =
+  have hsym : toSymPoly (frameAlphaMonom F n jdx).val =
       toSymPoly ((F.M.det ^ (2 * n)) • ∑ idx : TriIndex (2 * n),
         ((linearSubst F.B.transpose (MvPolynomial.monomial (triExp (2 * n) jdx) 1)).coeff
-          (triExp (2 * n) idx)) • stdAlphaMonom n idx).1 := by
+          (triExp (2 * n) idx)) • stdAlphaMonom n idx).val := by
     conv_lhs =>
       dsimp only [frameAlphaMonom]
       rw [toSymPoly_ofFrameSymPoly, hprod, hexpand, map_sum, map_sum]
     have hsm : ((F.M.det ^ (2 * n)) • ∑ idx : TriIndex (2 * n),
         ((linearSubst F.B.transpose (MvPolynomial.monomial (triExp (2 * n) jdx) 1)).coeff
-          (triExp (2 * n) idx)) • stdAlphaMonom n idx).1 =
+          (triExp (2 * n) idx)) • stdAlphaMonom n idx).val =
         (F.M.det ^ (2 * n)) • ∑ idx : TriIndex (2 * n),
           ((linearSubst F.B.transpose (MvPolynomial.monomial (triExp (2 * n) jdx) 1)).coeff
-            (triExp (2 * n) idx)) • (stdAlphaMonom n idx).1 := by
+            (triExp (2 * n) idx)) • (stdAlphaMonom n idx).val := by
       have hsum_val : ∀ (s : Finset (TriIndex (2 * n)))
           (f : TriIndex (2 * n) → (E0 n).piece (-2 * (n : ℤ))),
-          (∑ idx ∈ s, f idx).1 = ∑ idx ∈ s, (f idx).1 := by
+          (∑ idx ∈ s, f idx).val = ∑ idx ∈ s, (f idx).val := by
         intro s f
         induction s using Finset.induction_on with
         | empty => rfl
         | insert a s ha ih =>
           rw [Finset.sum_insert ha, Finset.sum_insert ha]
-          exact congrArg (fun z ↦ (f a).1 + z) ih
+          exact congrArg (fun z ↦ (f a).val + z) ih
       exact congrArg (F.M.det ^ (2 * n) • ·) (hsum_val Finset.univ _)
     rw [hsm, toSymPoly_smul, toSymPoly_sum]
     congr 1

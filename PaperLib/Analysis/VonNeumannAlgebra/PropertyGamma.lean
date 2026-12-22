@@ -37,6 +37,11 @@ This module builds on `PaperLib.Analysis.VonNeumannAlgebra.ContinuousLogic` to e
   `VonNeumannAlgebra.isTypeII1Factor_groupVonNeumannAlgebra_of_icc`.
 * `VonNeumannAlgebra.hasPropertyGamma_of_isInjective_isTypeII1Factor`,
   `VonNeumannAlgebra.hasPropertyGamma_groupVonNeumannAlgebra_of_amenable_icc`.
+
+## References
+
+* Isaac Goldbring, *A non-uniformly inner amenable group*, arXiv:2311.15409 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -69,7 +74,7 @@ private lemma lp_two_sum_emb_sq_le {G α : Type*} (ξ : lp (fun _ : G ↦ ℂ) 2
     _ = ‖ξ‖ ^ 2 := (lp_two_norm_sq_eq_tsum ξ).symm
 
 private lemma lp_two_tsum_ne_one {G : Type*} [One G] (ξ : lp (fun _ : G ↦ ℂ) 2) :
-    (∑' x : {x : G // x ≠ 1}, ‖ξ x.1‖ ^ 2) + ‖ξ 1‖ ^ 2 = ‖ξ‖ ^ 2 := by
+    (∑' x : {x : G // x ≠ 1}, ‖ξ x.val‖ ^ 2) + ‖ξ 1‖ ^ 2 = ‖ξ‖ ^ 2 := by
   classical
   let f : G → ℝ := fun g ↦ ‖ξ g‖ ^ 2
   let S : Set G := {x : G | x ≠ 1}
@@ -80,79 +85,80 @@ private lemma lp_two_tsum_ne_one {G : Type*} [One G] (ξ : lp (fun _ : G ↦ ℂ
     conv_lhs => rw [hadd]
     exact (((lp_two_summable_norm_sq ξ).indicator S).tsum_add hsing.summable).trans
       (by rw [hsing.tsum_eq])
-  have hsub : (∑' x : {x : G // x ≠ 1}, ‖ξ x.1‖ ^ 2) = ∑' x : G, S.indicator f x :=
+  have hsub : (∑' x : {x : G // x ≠ 1}, ‖ξ x.val‖ ^ 2) = ∑' x : G, S.indicator f x :=
     tsum_subtype S f
   rw [hsub]
   exact htsum.symm.trans (lp_two_norm_sq_eq_tsum ξ).symm
 
 private def conjNeOne {G : Type*} [Group G] (g : G) :
     {x : G // x ≠ 1} ≃ {x : G // x ≠ 1} where
-  toFun x := ⟨g⁻¹ * x.1 * g, fun h ↦ x.2 (by
+  toFun x := ⟨g⁻¹ * x.val * g, fun h ↦ x.property (by
     simpa [mul_assoc] using congrArg (fun z ↦ g * z * g⁻¹) h)⟩
-  invFun x := ⟨g * x.1 * g⁻¹, fun h ↦ x.2 (by
+  invFun x := ⟨g * x.val * g⁻¹, fun h ↦ x.property (by
     simpa [mul_assoc] using congrArg (fun z ↦ g⁻¹ * z * g) h)⟩
   left_inv x := Subtype.ext (by group)
   right_inv x := Subtype.ext (by group)
 
 private lemma comm_leftRegularElem_apply_groupDelta {G : Type*} [Group G]
     (u : groupVonNeumannAlgebra G) (g x : G) :
-    ((u * leftRegularElem G g - leftRegularElem G g * u).1 (groupDelta (1 : G))) (x * g) =
-      u.1 (groupDelta (1 : G)) x - u.1 (groupDelta (1 : G)) (g⁻¹ * x * g) := by
-  have hcomm_r : u.1 * rightRegularCLM G g⁻¹ = rightRegularCLM G g⁻¹ * u.1 :=
-    mem_commutant_iff.mp (rightRegularCLM_mem_commutant_groupVonNeumannAlgebra g⁻¹) u.1 u.2
-  have hux : (u * leftRegularElem G g).1 (groupDelta (1 : G)) =
-      rightRegularCLM G g⁻¹ (u.1 (groupDelta (1 : G))) := by
-    change (u.1 * leftRegularCLM G g) (groupDelta (1 : G)) = _
+    ((u * leftRegularElem G g - leftRegularElem G g * u).val (groupDelta (1 : G))) (x * g) =
+      u.val (groupDelta (1 : G)) x - u.val (groupDelta (1 : G)) (g⁻¹ * x * g) := by
+  have hcomm_r : u.val * rightRegularCLM G g⁻¹ = rightRegularCLM G g⁻¹ * u.val :=
+    mem_commutant_iff.mp (rightRegularCLM_mem_commutant_groupVonNeumannAlgebra g⁻¹) u.val u.property
+  have hux : (u * leftRegularElem G g).val (groupDelta (1 : G)) =
+      rightRegularCLM G g⁻¹ (u.val (groupDelta (1 : G))) := by
+    change (u.val * leftRegularCLM G g) (groupDelta (1 : G)) = _
     rw [mul_apply_eq_comp, leftRegularCLM_groupDelta, mul_one,
       show groupDelta g = rightRegularCLM G g⁻¹ (groupDelta (1 : G)) by
         rw [rightRegularCLM_groupDelta, one_mul, inv_inv],
       ← mul_apply_eq_comp, hcomm_r, mul_apply_eq_comp]
-  change ((u * leftRegularElem G g).1 (groupDelta (1 : G)) -
-    leftRegularCLM G g (u.1 (groupDelta (1 : G)))) (x * g) = _
-  rw [lp.coeFn_sub, Pi.sub_apply, hux, rightRegularCLM_apply, leftRegularCLM_apply,
+  change ((u * leftRegularElem G g).val (groupDelta (1 : G)) -
+    leftRegularCLM G g (u.val (groupDelta (1 : G)))) (x * g) = _
+  rw [FunLike.coe_sub, Pi.sub_apply, hux, rightRegularCLM_apply, leftRegularCLM_apply,
     mul_assoc, mul_inv_cancel, mul_one, mul_assoc]
 
 private lemma effros_conj_l1_variation_bound {G : Type*} [Group G]
     (u : groupVonNeumannAlgebra G) (g : G) {δ : ℝ}
-    (hξ_norm : ‖u.1 (groupDelta (1 : G))‖ ≤ 1)
-    (hw_norm : ‖(u * leftRegularElem G g - leftRegularElem G g * u).1 (groupDelta (1 : G))‖ < δ) :
-    let q₀ : {x : G // x ≠ 1} → ℝ := fun x ↦ ‖u.1 (groupDelta (1 : G)) x.1‖ ^ 2
+    (hξ_norm : ‖u.val (groupDelta (1 : G))‖ ≤ 1)
+    (hw_norm : ‖(u * leftRegularElem G g - leftRegularElem G g * u).val (groupDelta (1 : G))‖ < δ) :
+    let q₀ : {x : G // x ≠ 1} → ℝ := fun x ↦ ‖u.val (groupDelta (1 : G)) x.val‖ ^ 2
     Summable (fun x ↦ |q₀ (conjNeOne g x) - q₀ x|) ∧
       ∑' x, |q₀ (conjNeOne g x) - q₀ x| < 2 * δ := by
   intro q₀
-  let ξ := u.1 (groupDelta (1 : G))
-  let w := (u * leftRegularElem G g - leftRegularElem G g * u).1 (groupDelta (1 : G))
+  let ξ := u.val (groupDelta (1 : G))
+  let w := (u * leftRegularElem G g - leftRegularElem G g * u).val (groupDelta (1 : G))
   have hF : ∀ S : Finset {x : G // x ≠ 1},
       ∑ x ∈ S, |q₀ (conjNeOne g x) - q₀ x| ≤ 2 * ‖w‖ * ‖ξ‖ := fun S ↦ by
     have hterm : ∀ x : {x : G // x ≠ 1},
-        |q₀ (conjNeOne g x) - q₀ x| ≤ ‖w (x.1 * g)‖ * (‖ξ (g⁻¹ * x.1 * g)‖ + ‖ξ x.1‖) := by
+        |q₀ (conjNeOne g x) - q₀ x| ≤ ‖w (x.val * g)‖ * (‖ξ (g⁻¹ * x.val * g)‖ + ‖ξ x.val‖) := by
       intro x
-      have hnn : 0 ≤ ‖ξ (g⁻¹ * x.1 * g)‖ + ‖ξ x.1‖ := add_nonneg (norm_nonneg _) (norm_nonneg _)
-      change |‖ξ (g⁻¹ * x.1 * g)‖ ^ 2 - ‖ξ x.1‖ ^ 2| ≤
-        ‖w (x.1 * g)‖ * (‖ξ (g⁻¹ * x.1 * g)‖ + ‖ξ x.1‖)
+      have hnn : 0 ≤ ‖ξ (g⁻¹ * x.val * g)‖ + ‖ξ x.val‖ := add_nonneg (norm_nonneg _) (norm_nonneg _)
+      change |‖ξ (g⁻¹ * x.val * g)‖ ^ 2 - ‖ξ x.val‖ ^ 2| ≤
+        ‖w (x.val * g)‖ * (‖ξ (g⁻¹ * x.val * g)‖ + ‖ξ x.val‖)
       rw [sq_sub_sq, abs_mul, mul_comm, abs_of_nonneg hnn]
       refine mul_le_mul_of_nonneg_right ?_ hnn
-      calc |‖ξ (g⁻¹ * x.1 * g)‖ - ‖ξ x.1‖|
-          = |‖ξ x.1‖ - ‖ξ (g⁻¹ * x.1 * g)‖| := abs_sub_comm _ _
-        _ ≤ ‖ξ x.1 - ξ (g⁻¹ * x.1 * g)‖ := abs_norm_sub_norm_le _ _
-        _ = ‖w (x.1 * g)‖ := by rw [← comm_leftRegularElem_apply_groupDelta u g x.1]
-    have hwS : ∑ x ∈ S, ‖w (x.1 * g)‖ ^ 2 ≤ ‖w‖ ^ 2 :=
-      lp_two_sum_emb_sq_le w S ⟨fun x ↦ x.1 * g, fun _ _ h ↦ Subtype.ext (mul_right_cancel h)⟩
-    have hs1 : ∑ x ∈ S, ‖ξ (g⁻¹ * x.1 * g)‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
-      lp_two_sum_emb_sq_le ξ S ⟨fun x ↦ g⁻¹ * x.1 * g, fun _ _ h ↦ Subtype.ext (by
+      calc |‖ξ (g⁻¹ * x.val * g)‖ - ‖ξ x.val‖|
+          = |‖ξ x.val‖ - ‖ξ (g⁻¹ * x.val * g)‖| := abs_sub_comm _ _
+        _ ≤ ‖ξ x.val - ξ (g⁻¹ * x.val * g)‖ := abs_norm_sub_norm_le _ _
+        _ = ‖w (x.val * g)‖ := by rw [← comm_leftRegularElem_apply_groupDelta u g x.val]
+    have hwS : ∑ x ∈ S, ‖w (x.val * g)‖ ^ 2 ≤ ‖w‖ ^ 2 :=
+      lp_two_sum_emb_sq_le w S ⟨fun x ↦ x.val * g, fun _ _ h ↦ Subtype.ext (mul_right_cancel h)⟩
+    have hs1 : ∑ x ∈ S, ‖ξ (g⁻¹ * x.val * g)‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
+      lp_two_sum_emb_sq_le ξ S ⟨fun x ↦ g⁻¹ * x.val * g, fun _ _ h ↦ Subtype.ext (by
         simpa [mul_assoc] using congrArg (fun z ↦ g * z * g⁻¹) h)⟩
-    have hs2 : ∑ x ∈ S, ‖ξ x.1‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
+    have hs2 : ∑ x ∈ S, ‖ξ x.val‖ ^ 2 ≤ ‖ξ‖ ^ 2 :=
       lp_two_sum_emb_sq_le ξ S ⟨Subtype.val, Subtype.val_injective⟩
-    have hξS : ∑ x ∈ S, (‖ξ (g⁻¹ * x.1 * g)‖ + ‖ξ x.1‖) ^ 2 ≤ 4 * ‖ξ‖ ^ 2 := by
-      calc ∑ x ∈ S, (‖ξ (g⁻¹ * x.1 * g)‖ + ‖ξ x.1‖) ^ 2
-          ≤ ∑ x ∈ S, (2 * ‖ξ (g⁻¹ * x.1 * g)‖ ^ 2 + 2 * ‖ξ x.1‖ ^ 2) :=
-            Finset.sum_le_sum fun x _ ↦ by nlinarith [sq_nonneg (‖ξ (g⁻¹ * x.1 * g)‖ - ‖ξ x.1‖)]
-        _ = 2 * (∑ x ∈ S, ‖ξ (g⁻¹ * x.1 * g)‖ ^ 2) + 2 * (∑ x ∈ S, ‖ξ x.1‖ ^ 2) := by
+    have hξS : ∑ x ∈ S, (‖ξ (g⁻¹ * x.val * g)‖ + ‖ξ x.val‖) ^ 2 ≤ 4 * ‖ξ‖ ^ 2 := by
+      calc ∑ x ∈ S, (‖ξ (g⁻¹ * x.val * g)‖ + ‖ξ x.val‖) ^ 2
+          ≤ ∑ x ∈ S, (2 * ‖ξ (g⁻¹ * x.val * g)‖ ^ 2 + 2 * ‖ξ x.val‖ ^ 2) :=
+            Finset.sum_le_sum fun x _ ↦ by nlinarith [sq_nonneg (‖ξ (g⁻¹ * x.val * g)‖ - ‖ξ x.val‖)]
+        _ = 2 * (∑ x ∈ S, ‖ξ (g⁻¹ * x.val * g)‖ ^ 2) + 2 * (∑ x ∈ S, ‖ξ x.val‖ ^ 2) := by
             rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
         _ ≤ 4 * ‖ξ‖ ^ 2 := by linarith
-    have hsq_bd : (∑ x ∈ S, ‖w (x.1 * g)‖ * (‖ξ (g⁻¹ * x.1 * g)‖ + ‖ξ x.1‖)) ^ 2 ≤
+    have hsq_bd : (∑ x ∈ S, ‖w (x.val * g)‖ * (‖ξ (g⁻¹ * x.val * g)‖ + ‖ξ x.val‖)) ^ 2 ≤
         (2 * ‖w‖ * ‖ξ‖) ^ 2 := by
-      calc _ ≤ (∑ x ∈ S, ‖w (x.1 * g)‖ ^ 2) * (∑ x ∈ S, (‖ξ (g⁻¹ * x.1 * g)‖ + ‖ξ x.1‖) ^ 2) :=
+      calc _ ≤ (∑ x ∈ S, ‖w (x.val * g)‖ ^ 2) * (∑ x ∈ S, (‖ξ (g⁻¹ * x.val * g)‖ +
+          ‖ξ x.val‖) ^ 2) :=
             Finset.sum_mul_sq_le_sq_mul_sq S _ _
         _ ≤ ‖w‖ ^ 2 * (4 * ‖ξ‖ ^ 2) :=
             mul_le_mul hwS hξS (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (sq_nonneg _)
@@ -238,13 +244,13 @@ theorem effros_conjugation_reiter_of_propertyGammaSentence_eq_zero {G : Type*} [
     ∃ p : {x : G // x ≠ 1} → ℝ,
       (∀ x, 0 ≤ p x) ∧ p.HasFiniteSupport ∧ (∑' x, p x) = 1 ∧
       ∑ g ∈ K, ∑' x : {x : G // x ≠ 1},
-        |p ⟨g⁻¹ * x.1 * g, fun h ↦ x.2 (by
+        |p ⟨g⁻¹ * x.val * g, fun h ↦ x.property (by
           simpa [mul_assoc] using congrArg (fun z ↦ g * z * g⁻¹) h)⟩ - p x| < ε := by
   classical
   let k : ℕ := Fintype.card K
   have hk_card : k = K.card := Fintype.card_coe K
   let eK : Fin k ≃ K := (Fintype.equivFin K).symm
-  let gVec : Fin k → G := fun i ↦ (eK i).1
+  let gVec : Fin k → G := fun i ↦ (eK i).val
   let xVec : Fin k → groupVonNeumannAlgebra G := fun i ↦ leftRegularElem G (gVec i)
   let δ : ℝ := min (1 / 4) (ε / (16 * (k + 1)))
   have hδ : 0 < δ := lt_min (by norm_num) (div_pos hε (by positivity))
@@ -262,15 +268,15 @@ theorem effros_conjugation_reiter_of_propertyGammaSentence_eq_zero {G : Type*} [
     (TracialFormula.bddBelow_eval_ball _ _ (isTracialState_groupTrace G) 1 xVec)
     (TracialFormula.nonempty_eval_ball _ _ _ 1 xVec)).mp hinf_lt
   obtain ⟨hu_unit, _, hu_re, hu_im, hu_comm⟩ := lt_of_propertyGammaBody_eval_lt hy_lt
-  let ξ : lp (fun _ : G ↦ ℂ) 2 := u.1 (groupDelta (1 : G))
+  let ξ : lp (fun _ : G ↦ ℂ) 2 := u.val (groupDelta (1 : G))
   have hξ_norm_le : ‖ξ‖ ≤ 1 := by
-    have h1 := u.1.le_opNorm (groupDelta (1 : G))
+    have h1 := u.val.le_opNorm (groupDelta (1 : G))
     have hd1 : ‖groupDelta (1 : G)‖ = 1 := by
       have hsq : ‖groupDelta (1 : G)‖ ^ 2 = 1 := by
         rw [← inner_self_eq_norm_sq (𝕜 := ℂ), inner_groupDelta_left, groupDelta_eq_single,
           lp.single_apply_self, RCLike.one_re]
       nlinarith [norm_nonneg (groupDelta (1 : G))]
-    have hu1 : ‖u.1‖ ≤ 1 := hu_norm
+    have hu1 : ‖u.val‖ ≤ 1 := hu_norm
     nlinarith [norm_nonneg ξ]
   have hξ_sq_gt : 1 - δ < ‖ξ‖ ^ 2 := by
     have hre_le : |(groupTrace G (star u * u - 1)).re| < δ :=
@@ -282,10 +288,10 @@ theorem effros_conjugation_reiter_of_propertyGammaSentence_eq_zero {G : Type*} [
     rw [htau_eq] at hre_le; linarith [(abs_lt.mp hre_le).1]
   have hξ1_lt : ‖ξ 1‖ < 2 * δ := by
     have hval : ξ 1 = groupTrace G u := by
-      change (u.1 (groupDelta (1 : G))) 1 = ⟪groupDelta (1 : G), u.1 (groupDelta (1 : G))⟫_ℂ
+      change (u.val (groupDelta (1 : G))) 1 = ⟪groupDelta (1 : G), u.val (groupDelta (1 : G))⟫_ℂ
       rw [inner_groupDelta_left]
     rw [hval]; linarith [Complex.norm_le_abs_re_add_abs_im (groupTrace G u)]
-  let q₀ : {x : G // x ≠ 1} → ℝ := fun x ↦ ‖ξ x.1‖ ^ 2
+  let q₀ : {x : G // x ≠ 1} → ℝ := fun x ↦ ‖ξ x.val‖ ^ 2
   have hq₀_tsum_gt : 1 / 2 < ∑' x, q₀ x := by
     have hsplit := lp_two_tsum_ne_one ξ
     have hδ4 : δ ≤ 1 / 4 := min_le_left _ _
@@ -294,7 +300,7 @@ theorem effros_conjugation_reiter_of_propertyGammaSentence_eq_zero {G : Type*} [
   have hvar : ∀ g ∈ K, Summable (fun x ↦ |q₀ (conjNeOne g x) - q₀ x|) ∧
       ∑' x, |q₀ (conjNeOne g x) - q₀ x| < 2 * δ := fun g hg ↦ by
     let i := eK.symm ⟨g, hg⟩
-    have hw_norm : ‖(u * leftRegularElem G g - leftRegularElem G g * u).1 (groupDelta (1 : G))‖ <
+    have hw_norm : ‖(u * leftRegularElem G g - leftRegularElem G g * u).val (groupDelta (1 : G))‖ <
         δ := by
       rw [← tracialL2Norm_groupTrace_eq_norm_apply_delta]
       simpa [i, xVec, gVec] using hu_comm i
@@ -304,7 +310,7 @@ theorem effros_conjugation_reiter_of_propertyGammaSentence_eq_zero {G : Type*} [
       ((lp_two_summable_norm_sq ξ).subtype _) hq₀_tsum_gt hδ (min_le_left _ _) K hvar
   refine ⟨p, hp_nn, hp_supp, hp_sum, ?_⟩
   calc ∑ g ∈ K, ∑' x : {x : G // x ≠ 1},
-        |p ⟨g⁻¹ * x.1 * g, fun h ↦ x.2 (by
+        |p ⟨g⁻¹ * x.val * g, fun h ↦ x.property (by
           simpa [mul_assoc] using congrArg (fun z ↦ g * z * g⁻¹) h)⟩ - p x|
       ≤ ∑ _g ∈ K, (16 * δ) := Finset.sum_le_sum fun g hg ↦ (hterm_le g hg).le
     _ = (k : ℝ) * (16 * δ) := by rw [Finset.sum_const, nsmul_eq_mul, hk_card]
@@ -322,7 +328,7 @@ theorem effros_conjugation_reiter_of_hasPropertyGamma {G : Type*} [Group G]
     ∃ p : {x : G // x ≠ 1} → ℝ,
       (∀ x, 0 ≤ p x) ∧ p.HasFiniteSupport ∧ (∑' x, p x) = 1 ∧
       ∑ g ∈ K, ∑' x : {x : G // x ≠ 1},
-        |p ⟨g⁻¹ * x.1 * g, fun h ↦ x.2 (by
+        |p ⟨g⁻¹ * x.val * g, fun h ↦ x.property (by
           simpa [mul_assoc] using congrArg (fun z ↦ g * z * g⁻¹) h)⟩ - p x| < ε :=
   effros_conjugation_reiter_of_propertyGammaSentence_eq_zero
     (hγ.propertyGammaSentence_eval_eq_zero (isTracialState_groupTrace G)) K hε
@@ -539,31 +545,32 @@ theorem isInjective_groupVonNeumannAlgebra_of_amenable {G : Type*} [Group G]
           star_leftRegularCLM, inv_inv, hcomp]
       rw [hcoeff1, map_smul, m.map_one, smul_eq_mul, mul_one]
     · refine Subtype.ext <| ContinuousLinearMap.ext fun ξ ↦ ext_inner_right ℂ fun η ↦ ?_
-      change ⟪groupMeanCLM m (b.1 * T) ξ, η⟫_ℂ = ⟪(b.1 * groupMeanCLM m T) ξ, η⟫_ℂ
-      have hradj : ⟪(b.1 * groupMeanCLM m T) ξ, η⟫_ℂ = ⟪groupMeanCLM m T ξ, star b.1 η⟫_ℂ := by
+      change ⟪groupMeanCLM m (b.val * T) ξ, η⟫_ℂ = ⟪(b.val * groupMeanCLM m T) ξ, η⟫_ℂ
+      have hradj : ⟪(b.val * groupMeanCLM m T) ξ, η⟫_ℂ = ⟪groupMeanCLM m T ξ, star b.val η⟫_ℂ := by
         rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
           ← ContinuousLinearMap.star_eq_adjoint]
       rw [hradj, groupMeanCLM_inner, groupMeanCLM_inner]
       exact congrArg m <| ComplexUCB.ext fun g ↦ by
-        have hb_comm : leftRegularCLM G g * b.1 = b.1 * leftRegularCLM G g :=
-          mem_commutant_iff.mp b.2 (leftRegularCLM G g)
+        have hb_comm : leftRegularCLM G g * b.val = b.val * leftRegularCLM G g :=
+          mem_commutant_iff.mp b.property (leftRegularCLM G g)
             (leftRegularCLM_mem_groupVonNeumannAlgebra g)
-        change ⟪(leftRegularCLM G g * (b.1 * T) * star (leftRegularCLM G g)) ξ, η⟫_ℂ =
-          ⟪(leftRegularCLM G g * T * star (leftRegularCLM G g)) ξ, star b.1 η⟫_ℂ
-        rw [← mul_assoc (leftRegularCLM G g) b.1 T, hb_comm, mul_assoc b.1, mul_assoc b.1,
+        change ⟪(leftRegularCLM G g * (b.val * T) * star (leftRegularCLM G g)) ξ, η⟫_ℂ =
+          ⟪(leftRegularCLM G g * T * star (leftRegularCLM G g)) ξ, star b.val η⟫_ℂ
+        rw [← mul_assoc (leftRegularCLM G g) b.val T, hb_comm, mul_assoc b.val, mul_assoc b.val,
           mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
           ← ContinuousLinearMap.star_eq_adjoint]
     · refine Subtype.ext <| ContinuousLinearMap.ext fun ξ ↦ ext_inner_right ℂ fun η ↦ ?_
-      change ⟪groupMeanCLM m (T * b.1) ξ, η⟫_ℂ = ⟪groupMeanCLM m T (b.1 ξ), η⟫_ℂ
+      change ⟪groupMeanCLM m (T * b.val) ξ, η⟫_ℂ = ⟪groupMeanCLM m T (b.val ξ), η⟫_ℂ
       rw [groupMeanCLM_inner, groupMeanCLM_inner]
       exact congrArg m <| ComplexUCB.ext fun g ↦ by
-        have hb_comm : b.1 * star (leftRegularCLM G g) = star (leftRegularCLM G g) * b.1 := by
+        have hb_comm : b.val * star (leftRegularCLM G g) = star (leftRegularCLM G g) * b.val := by
           rw [star_leftRegularCLM]
-          exact (mem_commutant_iff.mp b.2 (leftRegularCLM G g⁻¹)
+          exact (mem_commutant_iff.mp b.property (leftRegularCLM G g⁻¹)
             (leftRegularCLM_mem_groupVonNeumannAlgebra g⁻¹)).symm
-        change ⟪(leftRegularCLM G g * (T * b.1) * star (leftRegularCLM G g)) ξ, η⟫_ℂ =
-          ⟪(leftRegularCLM G g * T * star (leftRegularCLM G g)) (b.1 ξ), η⟫_ℂ
-        rw [← mul_assoc (leftRegularCLM G g) T b.1, mul_assoc (leftRegularCLM G g * T) b.1, hb_comm,
+        change ⟪(leftRegularCLM G g * (T * b.val) * star (leftRegularCLM G g)) ξ, η⟫_ℂ =
+          ⟪(leftRegularCLM G g * T * star (leftRegularCLM G g)) (b.val ξ), η⟫_ℂ
+        rw [← mul_assoc (leftRegularCLM G g) T b.val, mul_assoc
+            (leftRegularCLM G g * T) b.val, hb_comm,
           ← mul_assoc (leftRegularCLM G g * T), mul_apply_eq_comp]
   exact (connes_injective_commutant_iff (groupVonNeumannAlgebra G)).mpr hE_inj
 
@@ -580,7 +587,7 @@ private lemma isNormalFaithfulSemifiniteTrace_groupTrace (G : Type*) [Group G] :
   · rw [map_smul, smul_eq_mul, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
       zero_mul, sub_zero, ENNReal.ofReal_mul r.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   · rw [(isTracialState_groupTrace G).map_mul_comm (star x) x]
-  · have hx_nonneg : (0 : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) ≤ x.1 :=
+  · have hx_nonneg : (0 : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) ≤ x.val :=
       Subtype.coe_le_coe.mpr hx
     have hm_x := Complex.nonneg_iff.mp (map_nonneg (groupTrace G) hx)
     have hx_tr0 : groupTrace G x = 0 :=
@@ -588,27 +595,27 @@ private lemma isNormalFaithfulSemifiniteTrace_groupTrace (G : Type*) [Group G] :
     obtain ⟨y, hy⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hx_nonneg
     have hy0 : y (groupDelta (1 : G)) = 0 := by
       rw [← inner_self_eq_zero (𝕜 := ℂ)]
-      have h1 : ⟪groupDelta (1 : G), x.1 (groupDelta (1 : G))⟫_ℂ = 0 := by
+      have h1 : ⟪groupDelta (1 : G), x.val (groupDelta (1 : G))⟫_ℂ = 0 := by
         simpa [groupTrace_apply] using hx_tr0
       rwa [hy, mul_apply_eq_comp, ContinuousLinearMap.star_eq_adjoint,
         ContinuousLinearMap.adjoint_inner_right] at h1
-    have hxδ : x.1 (groupDelta (1 : G)) = 0 := by
+    have hxδ : x.val (groupDelta (1 : G)) = 0 := by
       rw [hy, mul_apply_eq_comp, hy0, map_zero]
     have htr0 : groupTrace G (star x * x) = 0 := by
       rw [groupTrace_apply]
-      change ⟪groupDelta (1 : G), (star x.1 * x.1) (groupDelta (1 : G))⟫_ℂ = 0
+      change ⟪groupDelta (1 : G), (star x.val * x.val) (groupDelta (1 : G))⟫_ℂ = 0
       rw [mul_apply_eq_comp, hxδ, map_zero, inner_zero_right]
     exact isFaithful_groupTrace G x htr0
-  · have hle_sup : ⨆ s : S, D s.1 ≤ D x := iSup_le fun s ↦ ENNReal.ofReal_le_ofReal (by
-      have hsub := hre_nn (sub_nonneg.mpr (hlub.1 s.2))
+  · have hle_sup : ⨆ s : S, D s.val ≤ D x := iSup_le fun s ↦ ENNReal.ofReal_le_ofReal (by
+      have hsub := hre_nn (sub_nonneg.mpr (hlub.1 s.property))
       rw [map_sub, Complex.sub_re] at hsub; linarith)
     refine le_antisymm ?_ hle_sup
-    by_contra hlt; have hstrict : ⨆ s : S, D s.1 < D x := lt_of_not_ge hlt
+    by_contra hlt; have hstrict : ⨆ s : S, D s.val < D x := lt_of_not_ge hlt
     let H := lp (fun _ : G ↦ ℂ) 2
     let ofCLM : (H →L[ℂ] H) → (H →WOT[ℂ] H) := ContinuousLinearMapWOT.ofCLM
     let K_WOT : Set (H →WOT[ℂ] H) :=
       (ofCLM '' (groupVonNeumannAlgebra G : Set (H →L[ℂ] H))) ∩
-        (ofCLM '' Set.Icc (0 : H →L[ℂ] H) x.1)
+        (ofCLM '' Set.Icc (0 : H →L[ℂ] H) x.val)
     have hK_compact : IsCompact K_WOT :=
       (ContinuousLinearMapWOT.isCompact_image_ofCLM_closedBall
           (0 : H →L[ℂ] H) ‖x‖).of_isClosed_subset
@@ -617,27 +624,27 @@ private lemma isNormalFaithfulSemifiniteTrace_groupTrace (G : Type*) [Group G] :
         (by
           rintro _ ⟨_, ⟨T, hT_mem, rfl⟩⟩; refine ⟨T, ?_, rfl⟩
           rw [Metric.mem_closedBall, dist_zero_right]
-          have hx_nn : (0 : H →L[ℂ] H) ≤ x.1 :=
+          have hx_nn : (0 : H →L[ℂ] H) ≤ x.val :=
             Subtype.coe_le_coe.mpr ((hpos _ hne.some_mem).trans (hlub.1 hne.some_mem))
           exact (CStarAlgebra.norm_le_iff_le_algebraMap T (norm_nonneg x) hT_mem.1).mpr
             (hT_mem.2.trans (by
               simpa [Algebra.algebraMap_eq_smul_one, Complex.real_smul] using
                 hx_nn.isSelfAdjoint.le_algebraMap_norm_self)))
     let tails : S → Set (H →WOT[ℂ] H) := fun s ↦
-      closure (ofCLM '' {T : H →L[ℂ] H | ∃ a ∈ S, a.1 = T ∧ s.1 ≤ a})
+      closure (ofCLM '' {T : H →L[ℂ] H | ∃ a ∈ S, a.val = T ∧ s.val ≤ a})
     have ht_fin : ∀ F : Finset S, (K_WOT ∩ ⋂ s ∈ F, tails s).Nonempty := fun F ↦ by
-      have hbound : ∃ t ∈ S, ∀ s ∈ F, s.1 ≤ t := by
+      have hbound : ∃ t ∈ S, ∀ s ∈ F, s.val ≤ t := by
         classical
         induction F using Finset.induction_on with
         | empty => exact ⟨hne.some, hne.some_mem, fun _ h ↦ (Finset.notMem_empty _ h).elim⟩
         | @insert a F' _ ih =>
-            obtain ⟨t, htS, hFt⟩ := ih; obtain ⟨u, huS, hau, htu⟩ := hdir a.1 a.2 t htS
+            obtain ⟨t, htS, hFt⟩ := ih; obtain ⟨u, huS, hau, htu⟩ := hdir a.val a.property t htS
             exact ⟨u, huS, fun s hs ↦ (Finset.mem_insert.mp hs).elim (fun h ↦ h ▸ hau)
               fun hsF ↦ (hFt s hsF).trans htu⟩
       obtain ⟨t, htS, hFt⟩ := hbound
-      exact ⟨ofCLM t.1, ⟨⟨t.1, t.2, rfl⟩, ⟨t.1, ⟨Subtype.coe_le_coe.mpr (hpos t htS),
+      exact ⟨ofCLM t.val, ⟨⟨t.val, t.property, rfl⟩, ⟨t.val, ⟨Subtype.coe_le_coe.mpr (hpos t htS),
           Subtype.coe_le_coe.mpr (hlub.1 htS)⟩, rfl⟩⟩,
-        Set.mem_iInter₂.mpr fun s hs ↦ subset_closure ⟨t.1, ⟨t, htS, rfl, hFt s hs⟩, rfl⟩⟩
+        Set.mem_iInter₂.mpr fun s hs ↦ subset_closure ⟨t.val, ⟨t, htS, rfl, hFt s hs⟩, rfl⟩⟩
     have hnonempty : (K_WOT ∩ ⋂ s : S, tails s).Nonempty := by
       by_contra hempty
       rw [Set.not_nonempty_iff_eq_empty, ← Set.disjoint_iff_inter_eq_empty] at hempty
@@ -648,19 +655,20 @@ private lemma isNormalFaithfulSemifiniteTrace_groupTrace (G : Type*) [Group G] :
     let y : groupVonNeumannAlgebra G := ⟨y₀, hy₀_M⟩
     have hy₀_eq : y₀ = y₁ := ContinuousLinearMapWOT.ofCLM_injective (hy₀_w.trans hy₁_w.symm)
     have hsy : ∀ s ∈ S, s ≤ y := fun s hs ↦ by
-      have hsub : ofCLM '' {T : H →L[ℂ] H | ∃ a ∈ S, a.1 = T ∧ s ≤ a} ⊆ ofCLM '' Set.Ici s.1 := by
-        rintro _ ⟨T, ⟨a, _, rfl, hsa⟩, rfl⟩; exact ⟨a.1, Subtype.coe_le_coe.mpr hsa, rfl⟩
+      have hsub : ofCLM '' {T : H →L[ℂ] H | ∃ a ∈ S, a.val = T ∧
+          s ≤ a} ⊆ ofCLM '' Set.Ici s.val := by
+        rintro _ ⟨T, ⟨a, _, rfl, hsa⟩, rfl⟩; exact ⟨a.val, Subtype.coe_le_coe.mpr hsa, rfl⟩
       obtain ⟨T, hT_ici, hT_eq⟩ :=
         (ContinuousLinearMapWOT.isClosed_image_ofCLM_Ici.closure_subset_iff.mpr hsub)
           (hy₀_w ▸ Set.mem_iInter.mp hw_all ⟨s, hs⟩)
       have hTy : T = y₀ := ContinuousLinearMapWOT.ofCLM_injective hT_eq
-      exact Subtype.coe_le_coe.mp (show s.1 ≤ y₀ from hTy ▸ hT_ici)
-    have hy_le_x : y ≤ x := Subtype.coe_le_coe.mp (show y₀ ≤ x.1 from hy₀_eq ▸ hy₁_icc.2)
+      exact Subtype.coe_le_coe.mp (show s.val ≤ y₀ from hTy ▸ hT_ici)
+    have hy_le_x : y ≤ x := Subtype.coe_le_coe.mp (show y₀ ≤ x.val from hy₀_eq ▸ hy₁_icc.2)
     have hyx : y = x := le_antisymm hy_le_x (hlub.2 hsy)
-    have hx_cl : ofCLM x.1 ∈ closure (ofCLM '' (Subtype.val '' S)) := by
-      rw [← show y.1 = x.1 from congrArg Subtype.val hyx, hy₀_w]
+    have hx_cl : ofCLM x.val ∈ closure (ofCLM '' (Subtype.val '' S)) := by
+      rw [← show y.val = x.val from congrArg Subtype.val hyx, hy₀_w]
       refine closure_mono ?_ (Set.mem_iInter.mp hw_all ⟨hne.some, hne.some_mem⟩)
-      rintro _ ⟨T, ⟨a, haS, rfl, _⟩, rfl⟩; exact ⟨a.1, ⟨a, haS, rfl⟩, rfl⟩
+      rintro _ ⟨T, ⟨a, haS, rfl, _⟩, rfl⟩; exact ⟨a.val, ⟨a, haS, rfl⟩, rfl⟩
     let φ : (H →WOT[ℂ] H) → ℝ≥0∞ := fun T ↦
       ENNReal.ofReal
         (⟪groupDelta (1 : G), ContinuousLinearMapWOT.toCLM T (groupDelta (1 : G))⟫_ℂ).re
@@ -668,7 +676,7 @@ private lemma isNormalFaithfulSemifiniteTrace_groupTrace (G : Type*) [Group G] :
       ENNReal.continuous_ofReal.comp <| Complex.continuous_re.comp <|
         ContinuousLinearMapWOT.continuous_inner_apply continuous_id (groupDelta 1) (groupDelta 1)
     have hφ_le := (isClosed_Iic.preimage hφ_cont).closure_subset_iff.mpr
-      (by rintro _ ⟨_, ⟨s, hsS, rfl⟩, rfl⟩; exact le_iSup (fun t : S ↦ D t.1) ⟨s, hsS⟩) hx_cl
+      (by rintro _ ⟨_, ⟨s, hsS, rfl⟩, rfl⟩; exact le_iSup (fun t : S ↦ D t.val) ⟨s, hsS⟩) hx_cl
     exact not_le_of_gt hstrict hφ_le
 
 private lemma corner_lower_bound_of_isMinimalProjection
@@ -745,7 +753,7 @@ private lemma eq_real_smul_of_isMinimalProjection_nonneg
     {M : VonNeumannAlgebra H} {p : M} (hp : StarProjection.IsMinimalProjection p)
     {x : M} (hx : 0 ≤ x) (hxp : x = p * x * p) : ∃ c : ℝ, x = (c : ℂ) • p := by
   have hp_proj := hp.isStarProjection
-  have hp_star_coe : star p.1 = p.1 := congrArg Subtype.val hp_proj.isSelfAdjoint.star_eq
+  have hp_star_coe : star p.val = p.val := congrArg Subtype.val hp_proj.isSelfAdjoint.star_eq
   have hpx : p * x = x := by rw [hxp, ← mul_assoc, ← mul_assoc, hp_proj.isIdempotentElem.eq]
   have hxp' : x * p = x := by rw [hxp, mul_assoc, hp_proj.isIdempotentElem.eq]
   have hcomm_px : Commute p x := hpx.trans hxp'.symm
@@ -763,8 +771,8 @@ private lemma eq_real_smul_of_isMinimalProjection_nonneg
     (Subtype.coe_le_coe.mpr hx).isSelfAdjoint.sub (by
       rw [IsSelfAdjoint, SetLike.val_smul, star_smul, Complex.star_def, Complex.conj_ofReal,
         hp_star_coe])
-  have hinner0 : ∀ v : H, ⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ = 0 := fun v ↦ by
-    have hre_abs : ∀ ε > 0, |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| ≤ ε * ‖p.1 v‖ ^ 2 := by
+  have hinner0 : ∀ v : H, ⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ = 0 := fun v ↦ by
+    have hre_abs : ∀ ε > 0, |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| ≤ ε * ‖p.val v‖ ^ 2 := by
       intro ε hε
       obtain ⟨t, htS, htc⟩ := Real.lt_sInf_add_pos hS_ne hε
       have hup : x ≤ ((c + ε : ℝ) : ℂ) • p := by
@@ -777,40 +785,40 @@ private lemma eq_real_smul_of_isMinimalProjection_nonneg
       have hlo : ((c - ε : ℝ) : ℂ) • p ≤ x :=
         corner_lower_bound_of_isMinimalProjection hp hx hxp hcomm_px
           (fun ht hxt ↦ csInf_le hS_bdd ⟨ht, hxt⟩) hε
-      have hp_inner : (⟪p.1 v, v⟫_ℂ).re = ‖p.1 v‖ ^ 2 := by
-        have h1 : ⟪p.1 v, v⟫_ℂ = ⟪p.1 v, p.1 v⟫_ℂ := by
-          conv_lhs => rw [← congrArg (fun a : M ↦ a.1 v) hp_proj.isIdempotentElem.eq]
-          change ⟪(p.1 * p.1) v, v⟫_ℂ = _
+      have hp_inner : (⟪p.val v, v⟫_ℂ).re = ‖p.val v‖ ^ 2 := by
+        have h1 : ⟪p.val v, v⟫_ℂ = ⟪p.val v, p.val v⟫_ℂ := by
+          conv_lhs => rw [← congrArg (fun a : M ↦ a.val v) hp_proj.isIdempotentElem.eq]
+          change ⟪(p.val * p.val) v, v⟫_ℂ = _
           rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_right,
             ← ContinuousLinearMap.star_eq_adjoint, hp_star_coe]
-        rw [h1]; simpa [RCLike.re_to_complex] using inner_self_eq_norm_sq (𝕜 := ℂ) (p.1 v)
+        rw [h1]; simpa [RCLike.re_to_complex] using inner_self_eq_norm_sq (𝕜 := ℂ) (p.val v)
       have hpos1 := (ContinuousLinearMap.nonneg_iff_isPositive.mp
         (Subtype.coe_le_coe.mpr (sub_nonneg.mpr hup))).2 v
       have hpos2 := (ContinuousLinearMap.nonneg_iff_isPositive.mp
         (Subtype.coe_le_coe.mpr (sub_nonneg.mpr hlo))).2 v
-      have hsmul_re : ∀ r : ℝ, (⟪((r : ℂ) • p : M).1 v, v⟫_ℂ).re = r * ‖p.1 v‖ ^ 2 := fun r ↦ by
+      have hsmul_re : ∀ r : ℝ, (⟪((r : ℂ) • p : M).val v, v⟫_ℂ).re = r * ‖p.val v‖ ^ 2 := fun r ↦ by
         simp only [SetLike.val_smul, smul_apply, inner_smul_left, Complex.conj_ofReal,
           Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, hp_inner]
       simp only [ContinuousLinearMap.reApplyInnerSelf, AddSubgroupClass.coe_sub, sub_apply,
         inner_sub_left, RCLike.re_to_complex, Complex.sub_re, hsmul_re] at hpos1 hpos2
-      have hdiff_re : (⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re =
-          (⟪x.1 v, v⟫_ℂ).re - c * ‖p.1 v‖ ^ 2 := by
+      have hdiff_re : (⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re =
+          (⟪x.val v, v⟫_ℂ).re - c * ‖p.val v‖ ^ 2 := by
         simp only [AddSubgroupClass.coe_sub, sub_apply, inner_sub_left, Complex.sub_re, hsmul_re]
       rw [hdiff_re, abs_le]; constructor <;> nlinarith
-    have hre0 : (⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re = 0 := by
+    have hre0 : (⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re = 0 := by
       by_contra hne
-      have hpos : 0 < |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| := abs_pos.mpr hne
-      by_cases hpv : ‖p.1 v‖ = 0
+      have hpos : 0 < |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| := abs_pos.mpr hne
+      by_cases hpv : ‖p.val v‖ = 0
       · have h := hre_abs 1 zero_lt_one; rw [hpv, zero_pow two_ne_zero, mul_zero] at h; linarith
-      · have hvn : 0 < ‖p.1 v‖ ^ 2 := sq_pos_of_ne_zero hpv
-        have h := hre_abs (|(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| / (2 * ‖p.1 v‖ ^ 2))
+      · have hvn : 0 < ‖p.val v‖ ^ 2 := sq_pos_of_ne_zero hpv
+        have h := hre_abs (|(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| / (2 * ‖p.val v‖ ^ 2))
           (div_pos hpos (by positivity))
-        rw [show |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| / (2 * ‖p.1 v‖ ^ 2) * ‖p.1 v‖ ^ 2 =
-          |(⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).re| / 2 by field_simp [hvn.ne']] at h
+        rw [show |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| / (2 * ‖p.val v‖ ^ 2) * ‖p.val v‖ ^ 2 =
+          |(⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).re| / 2 by field_simp [hvn.ne']] at h
         linarith
-    have him0 : (⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ).im = 0 := by
-      have hsym : ⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ =
-          starRingEnd ℂ ⟪(x - (c : ℂ) • p : M).1 v, v⟫_ℂ := by
+    have him0 : (⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ).im = 0 := by
+      have hsym : ⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ =
+          starRingEnd ℂ ⟪(x - (c : ℂ) • p : M).val v, v⟫_ℂ := by
         rw [inner_conj_symm]
         exact ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp hdiff_sa v v
       have him := congrArg Complex.im hsym; rw [Complex.conj_im] at him; linarith
@@ -895,7 +903,7 @@ theorem isTypeII1Factor_groupVonNeumannAlgebra_of_icc {G : Type*} [Group G] [Inf
   have : Nontrivial (lp (fun _ : G ↦ ℂ) 2) :=
     ⟨⟨groupDelta (1 : G), 0, fun h ↦ one_ne_zero (by
       have h1 := congrArg (fun f : lp (fun _ : G ↦ ℂ) 2 ↦ f 1) h
-      rw [groupDelta_eq_single, lp.single_apply_self, lp.coeFn_zero, Pi.zero_apply] at h1
+      rw [groupDelta_eq_single, lp.single_apply_self, FunLike.coe_zero, Pi.zero_apply] at h1
       exact h1)⟩⟩
   let D : groupVonNeumannAlgebra G → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (groupTrace G x).re
   have hfac : (groupVonNeumannAlgebra G).IsFactor := isFactor_groupVonNeumannAlgebra_of_icc hicc
@@ -946,17 +954,17 @@ theorem isTypeII1Factor_groupVonNeumannAlgebra_of_icc {G : Type*} [Group G] [Inf
   · rintro ⟨p, hp, rfl⟩
     have hp_nn : (0 : groupVonNeumannAlgebra G) ≤ p := by
       rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero,
-        show (p : _ →L[ℂ] _) = star p.1 * p.1 by
+        show (p : _ →L[ℂ] _) = star p.val * p.val by
           exact (congrArg Subtype.val (by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq] :
             star p * p = p)).symm]
-      exact star_mul_self_nonneg p.1
+      exact star_mul_self_nonneg p.val
     have h1p_nn : (0 : groupVonNeumannAlgebra G) ≤ 1 - p := by
       rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero,
-        show ((1 - p : groupVonNeumannAlgebra G) : _ →L[ℂ] _) = star (1 - p).1 * (1 - p).1 by
+        show ((1 - p : groupVonNeumannAlgebra G) : _ →L[ℂ] _) = star (1 - p).val * (1 - p).val by
           exact (congrArg Subtype.val
             (by rw [hp.one_sub.isSelfAdjoint.star_eq, hp.one_sub.isIdempotentElem.eq] :
               star (1 - p) * (1 - p) = 1 - p)).symm]
-      exact star_mul_self_nonneg (1 - p).1
+      exact star_mul_self_nonneg (1 - p).val
     calc D p ≤ D 1 := hnfs.mono hp_nn (sub_nonneg.mp h1p_nn)
       _ = 1 := by simp [D, (isTracialState_groupTrace G).map_one]
   · intro hr
@@ -1002,14 +1010,14 @@ theorem hasPropertyGamma_of_isInjective_isTypeII1Factor
     rw [tracialL2Norm_def, ← norm_toGNS_sq_eq_re, Real.sqrt_sq (norm_nonneg _), map_sub,
       norm_sub_rev, ← dist_eq_norm]
     rw [Metric.mem_ball] at hball; rw [← hX] at hball; exact hball
-  choose k_of X_of hkX using fun x : {x // x ∈ F} ↦ hex_x x.1 x.2
+  choose k_of X_of hkX using fun x : {x // x ∈ F} ↦ hex_x x.val x.property
   let k : ℕ := F.attach.sup k_of
   have hlev : ∀ x ∈ F, ∃ Y : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) ℂ,
       tracialL2Norm τ (x - matrixUnitsMap (E k) Y) < ε / 2 := fun x hx ↦ by
     obtain ⟨Y, hY⟩ := matrixDoublingIter_exists_le E hE_compat
       (Finset.le_sup (Finset.mem_attach F ⟨x, hx⟩)) (X_of ⟨x, hx⟩)
     exact ⟨Y, hY ▸ hkX ⟨x, hx⟩⟩
-  choose Y_of hY_lt using fun x : {x // x ∈ F} ↦ hlev x.1 x.2
+  choose Y_of hY_lt using fun x : {x // x ∈ F} ↦ hlev x.val x.property
   let d : Fin (2 ^ (k + 1)) → ℂ := fun i ↦ if ((dyadicEquiv k 1).symm i).2 = 0 then 1 else -1
   let U : Matrix (Fin (2 ^ (k + 1))) (Fin (2 ^ (k + 1))) ℂ := Matrix.diagonal d
   let u : M := matrixUnitsMap (E (k + 1)) U
@@ -1072,11 +1080,11 @@ theorem hasPropertyGamma_groupVonNeumannAlgebra_of_amenable_icc {G : Type*} [Gro
       (fun p hp ↦ by
         have hp_nn : (0 : groupVonNeumannAlgebra G) ≤ p := by
           rw [← Subtype.coe_le_coe, ZeroMemClass.coe_zero,
-            show (p : _ →L[ℂ] _) = star p.1 * p.1 from
+            show (p : _ →L[ℂ] _) = star p.val * p.val from
               (congrArg Subtype.val
                 (by rw [hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq] :
                   star p * p = p)).symm]
-          exact star_mul_self_nonneg p.1
+          exact star_mul_self_nonneg p.val
         have hnn := Complex.nonneg_iff.mp (map_nonneg (groupTrace G) hp_nn)
         rw [ENNReal.toReal_ofReal hnn.1]; exact Complex.ext rfl hnn.2.symm)
       (fun ε hε ↦ ⟨1, fun _ ↦ groupDelta (1 : G), fun x ↦ by

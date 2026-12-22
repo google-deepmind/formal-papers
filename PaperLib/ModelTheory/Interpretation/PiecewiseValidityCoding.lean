@@ -21,6 +21,11 @@ and establishes exact code-set equivalence with `validityTheory` (`rawValidityCo
 - `FirstOrder.Language.RawPiecewiseInterp.rawValidityCodes_toInterp`,
   `FirstOrder.Language.PiecewiseInterpretation.rawValidityCodes_toRaw`: exact membership
   characterization in terms of `PiecewiseInterpretation.validityTheory`.
+
+## References
+
+* Fedor Pakhomov, Juvenal Murwanashyaka, Albert Visser, *There are no minimal essentially
+  undecidable Theories*, arXiv:2207.08174 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

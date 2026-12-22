@@ -345,7 +345,8 @@ private lemma infinitePi_map_prefix {α : Type*} [MeasurableSpace α] (ν : Meas
   let emb : Fin m ↪ ℕ := ⟨Fin.val, Fin.val_injective⟩
   let s : Finset ℕ := Finset.univ.map emb
   let e : {x // x ∈ s} ≃ Fin m :=
-    { toFun := fun x ↦ ⟨x.1, by obtain ⟨j, _, hj⟩ := Finset.mem_map.mp x.2; exact hj ▸ j.isLt⟩
+    { toFun := fun x ↦ ⟨x.val, by
+        obtain ⟨j, _, hj⟩ := Finset.mem_map.mp x.property; exact hj ▸ j.isLt⟩
       invFun := fun j ↦ ⟨j.val, Finset.mem_map.mpr ⟨j, Finset.mem_univ j, rfl⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }

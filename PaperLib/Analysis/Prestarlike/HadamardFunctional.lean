@@ -7,6 +7,7 @@ import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Complex.SlitPlane
 
 /-!
 # Hadamard Difference-Quotient Functional on the Unit Disc
@@ -69,15 +70,11 @@ private lemma continuous_circlePt (r : ℝ) : Continuous (circlePt r) := by
 private lemma norm_mul_lt_one {a b : ℂ} (ha : ‖a‖ < 1) (hb : ‖b‖ ≤ 1) : ‖a * b‖ < 1 := by
   rw [norm_mul]; exact (mul_le_of_le_one_right (norm_nonneg a) hb).trans_lt ha
 
-private lemma one_sub_mul_mem_slitPlane {x w : ℂ} (hxw : ‖x * w‖ < 1) :
-    1 - x * w ∈ slitPlane :=
-  one_sub_mem_slitPlane_iff.mpr (ball_zero_one_subset_slitPlaneOne (mem_ball_zero_iff.mpr hxw))
-
 /-- Holomorphicity of `w ↦ (1 - x * w) ^ (-a)` on `Metric.ball (0 : ℂ) 1` for `‖x‖ ≤ 1`. -/
 theorem differentiableOn_one_sub_mul_cpow (a : ℝ) {x : ℂ} (hx : ‖x‖ ≤ 1) :
     DifferentiableOn ℂ (fun w ↦ (1 - x * w) ^ (-(a : ℂ))) (Metric.ball 0 1) := fun w hw ↦
   (((hasDerivAt_id' w).const_mul x).const_sub 1 |>.cpow_const
-    (one_sub_mul_mem_slitPlane (by
+    (one_sub_mem_slitPlane_of_norm_lt_one (by
       rw [mul_comm]; exact norm_mul_lt_one (mem_ball_zero_iff.mp hw) hx))).differentiableAt
     |>.differentiableWithinAt
 
@@ -181,7 +178,7 @@ private lemma setIntegral_exp_int_mul_I (k : ℤ) :
         _ _)]
     have hexp : Complex.exp ((k : ℂ) * ((2 * Real.pi : ℝ) : ℂ) * I) = 1 := by
       rw [show (k : ℂ) * ((2 * Real.pi : ℝ) : ℂ) * I = (k : ℂ) * (2 * Real.pi * I) by
-        push_cast; ring, exp_int_mul, exp_two_pi_mul_I, one_zpow]
+        push_cast; ring, exp_intCast_mul, exp_two_pi_mul_I, one_zpow]
     have h0 : Complex.exp ((k : ℂ) * ((0 : ℝ) : ℂ) * I) = 1 := by simp
     rw [hexp, h0, sub_self]
 
@@ -251,7 +248,7 @@ private lemma hadamardEval_eq_integral {φ h : ℂ → ℂ}
         simp only [circlePt, mul_inv, mul_pow, inv_pow]
         have hexp : (Complex.exp ((θ : ℂ) * I) ^ n)⁻¹ * Complex.exp ((θ : ℂ) * I) ^ m =
             Complex.exp ((k : ℂ) * (θ : ℂ) * I) := by
-          rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_neg, ← Complex.exp_add]
+          rw [← exp_natCast_mul, ← exp_natCast_mul, ← Complex.exp_neg, ← Complex.exp_add]
           congr 1; dsimp only [k]; push_cast; ring
         have hrpow : ((r : ℂ) ^ n)⁻¹ * (r : ℂ) ^ m = (r : ℂ) ^ k := by
           rw [zpow_sub₀ hr_ne, zpow_natCast, zpow_natCast, div_eq_inv_mul]
@@ -663,7 +660,7 @@ theorem IsPrestarlikeOfOrder.hadamardEval_single_pole_ne_zero {c : ℝ} (hc : 0 
           (w₀ / x) * (1 - x * w) ^ (-(c : ℂ))) (Metric.ball 0 1) := fun w hw ↦ by
       dsimp only
       have hne : 1 - x * w ≠ 0 := slitPlane_ne_zero
-        (one_sub_mul_mem_slitPlane (norm_mul_lt_one hx1 (mem_ball_zero_iff.mp hw).le))
+        (one_sub_mem_slitPlane_of_norm_lt_one (norm_mul_lt_one hx1 (mem_ball_zero_iff.mp hw).le))
       have hpow : (1 - x * w) ^ (-(c : ℂ)) = (1 - x * w) * (1 - x * w) ^ (-((c + 1 : ℝ) : ℂ)) := by
         rw [show -(c : ℂ) = 1 + (-((c + 1 : ℝ) : ℂ)) by push_cast; ring, cpow_add _ _ hne, cpow_one]
       rw [hpow]; field_simp [hx0]; ring

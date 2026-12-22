@@ -47,6 +47,12 @@ Poincaré inequality on `UnitAddTorus (Fin d)`.
   contractive Gelfand embedding $\dot{H}^1_{\mathrm{per}} \hookrightarrow \dot{L}^2_{\mathrm{per}}$.
 * `UnitAddTorus.exists_nontrivial_periodicGradL2_sine_mode_witness`: concrete 2D pure sine mode
   witness.
+
+## References
+
+* Shengbo Ma, Luhao Xue, Zhiwen Zhang, *Parametric Sensitivity of POD Reduced-Order Models for
+  Semilinear Evolution Equations with Applications to G-Equations*, arXiv:2607.23212 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -436,12 +442,13 @@ def periodicZeroMeanToL2 (d : ℕ) (L : ℝ) [Fact (0 < L)] :
   ((PeriodicSobolev.toL2 (d := d) (L := L) (m := 1)).comp
     (periodicZeroMeanSubspace d L 1).subtypeL).codRestrict (periodicZeroMeanL2Subspace d L)
       (fun u ↦ (mem_periodicZeroMeanL2Subspace_iff _).2
-        ((mem_periodicZeroMeanSubspace_iff u.1).1 u.2))
+        ((mem_periodicZeroMeanSubspace_iff u.val).1 u.property))
 
 @[simp]
 theorem coe_periodicZeroMeanToL2 {d : ℕ} {L : ℝ} [Fact (0 < L)]
     (u : periodicZeroMeanSubspace d L 1) :
-    (periodicZeroMeanToL2 d L u : Lp ℝ 2 (periodicBoxMeasure d L)) = PeriodicSobolev.toL2 u.1 := by
+    (periodicZeroMeanToL2 d L u : Lp ℝ 2 (periodicBoxMeasure d L)) =
+        PeriodicSobolev.toL2 u.val := by
   rfl
 
 /-- `periodicZeroMeanToL2` is injective. -/
@@ -453,7 +460,7 @@ theorem periodicZeroMeanToL2_injective {d : ℕ} {L : ℝ} [Fact (0 < L)] :
 /-- `periodicZeroMeanToL2` is contractive: `‖periodicZeroMeanToL2 d L u‖ ≤ ‖u‖`. -/
 theorem norm_periodicZeroMeanToL2_le {d : ℕ} {L : ℝ} [Fact (0 < L)]
     (u : periodicZeroMeanSubspace d L 1) : ‖periodicZeroMeanToL2 d L u‖ ≤ ‖u‖ :=
-  PeriodicSobolev.norm_toL2_le u.1
+  PeriodicSobolev.norm_toL2_le u.val
 
 private theorem mem_symmClosure_iff_grad {d : ℕ} (S : Finset (Fin d → ℤ)) (k : Fin d → ℤ) :
     -k ∈ S ∪ S.image Neg.neg ↔ k ∈ S ∪ S.image Neg.neg := by
@@ -467,12 +474,12 @@ private theorem mem_symmClosure_iff_grad {d : ℕ} (S : Finset (Fin d → ℤ)) 
 theorem denseRange_periodicZeroMeanToL2 (d : ℕ) (L : ℝ) [hL : Fact (0 < L)] :
     DenseRange (periodicZeroMeanToL2 d L) := by
   rw [Metric.denseRange_iff]; intro g r hr
-  let g0 : PeriodicSobolev d L 0 := ⟨g.1, memPeriodicSobolev_zero_order hL.out g.1⟩
+  let g0 : PeriodicSobolev d L 0 := ⟨g.val, memPeriodicSobolev_zero_order hL.out g.val⟩
   obtain ⟨S, hS⟩ := Metric.tendsto_atTop.1 (PeriodicSobolev.tendsto_freqTrunc g0) r hr
   let T : Finset (Fin d → ℤ) := S ∪ S.image Neg.neg
   let u1 : PeriodicSobolev d L 1 := PeriodicSobolev.ofRealFourierCoeffs
-    (fun k ↦ if k ∈ T then torusCosCoeff g.1 k else 0)
-    (fun k ↦ if k ∈ T then torusSinCoeff g.1 k else 0)
+    (fun k ↦ if k ∈ T then torusCosCoeff g.val k else 0)
+    (fun k ↦ if k ∈ T then torusSinCoeff g.val k else 0)
     (fun k ↦ by
       dsimp only [T]; by_cases hk : k ∈ S ∪ S.image Neg.neg
       · simp [hk, (mem_symmClosure_iff_grad S k).2 hk, torusCosCoeff_neg]
@@ -486,7 +493,7 @@ theorem denseRange_periodicZeroMeanToL2 (d : ℕ) (L : ℝ) [hL : Fact (0 < L)] 
     rw [mem_periodicZeroMeanSubspace_iff, isPeriodicZeroMean_iff, PeriodicSobolev.toL2_apply]
     change torusCosCoeff (PeriodicSobolev.ofRealFourierCoeffs _ _ _ _ _).val 0 = 0
     rw [PeriodicSobolev.torusCosCoeff_ofRealFourierCoeffs]
-    have hg0 : torusCosCoeff g.1 0 = 0 := (isPeriodicZeroMean_iff g.1).1 g.2
+    have hg0 : torusCosCoeff g.val 0 = 0 := (isPeriodicZeroMean_iff g.val).1 g.property
     split_ifs <;> simp [hg0]
   have hu1_val : u1.val = (PeriodicSobolev.freqTrunc S g0).val := by
     refine eq_of_torusCoeff_eq_periodic hL.out (fun k ↦ ?_) (fun k ↦ ?_)
@@ -508,10 +515,10 @@ theorem denseRange_periodicZeroMeanToL2 (d : ℕ) (L : ℝ) [hL : Fact (0 < L)] 
 `(2π / L)² ‖periodicZeroMeanToL2 d L u‖² ≤ ‖periodicGradL2 d L u.1‖²`. -/
 theorem periodicPoincare_zeroMeanSubspace {d : ℕ} {L : ℝ} [Fact (0 < L)]
     (u : periodicZeroMeanSubspace d L 1) :
-    (2 * Real.pi / L) ^ 2 * ‖periodicZeroMeanToL2 d L u‖ ^ 2 ≤ ‖periodicGradL2 d L u.1‖ ^ 2 := by
-  change (2 * Real.pi / L) ^ 2 * ‖PeriodicSobolev.toL2 u.1‖ ^ 2 ≤ ‖periodicGradL2 d L u.1‖ ^ 2
+    (2 * Real.pi / L) ^ 2 * ‖periodicZeroMeanToL2 d L u‖ ^ 2 ≤ ‖periodicGradL2 d L u.val‖ ^ 2 := by
+  change (2 * Real.pi / L) ^ 2 * ‖PeriodicSobolev.toL2 u.val‖ ^ 2 ≤ ‖periodicGradL2 d L u.val‖ ^ 2
   rw [norm_sq_periodicGradL2_eq_periodicGradEnergy]
-  exact periodicPoincare_le ((mem_periodicZeroMeanSubspace_iff u.1).1 u.2)
+  exact periodicPoincare_le ((mem_periodicZeroMeanSubspace_iff u.val).1 u.property)
 
 /-- The fluctuation projection `periodicFluctProjL2` maps into `periodicZeroMeanL2Subspace`. -/
 theorem periodicFluctProjL2_mem_zeroMeanL2 {d : ℕ} {L : ℝ} [hL : Fact (0 < L)]

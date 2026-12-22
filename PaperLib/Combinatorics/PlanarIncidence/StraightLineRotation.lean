@@ -454,15 +454,15 @@ theorem geomCCWRotationScheme_deleteEdgeDart {V : Type u} [Finite V]
   let e := deleteEdgeDartEquiv G d₁.edge
   apply RotationScheme.ext
   ext1 d
-  suffices h : (e ((R.deleteEdgeDart d₁).rot d)).1 = (e (RH.rot d)).1 by
+  suffices h : (e ((R.deleteEdgeDart d₁).rot d)).val = (e (RH.rot d)).val by
     exact e.injective (Subtype.ext h)
-  have hLHS : (e ((R.deleteEdgeDart d₁).rot d)).1 = deleteEdgeAmbientRot R d₁ (e d).1 := by
-    change (e (e.symm ⟨deleteEdgeAmbientRot R d₁ (e d).1, _⟩)).1 = _
+  have hLHS : (e ((R.deleteEdgeDart d₁).rot d)).val = deleteEdgeAmbientRot R d₁ (e d).val := by
+    change (e (e.symm ⟨deleteEdgeAmbientRot R d₁ (e d).val, _⟩)).val = _
     rw [Equiv.apply_symm_apply]
   rw [hLHS]
-  set x : G.Dart := (e d).1
-  set y : G.Dart := (e (RH.rot d)).1
-  have hxne : x.edge ≠ d₁.edge := (e d).2
+  set x : G.Dart := (e d).val
+  set y : G.Dart := (e (RH.rot d)).val
+  have hxne : x.edge ≠ d₁.edge := (e d).property
   have hx_ne₁ : x ≠ d₁ := fun heq ↦ hxne (by simp [heq])
   have hx_ne₂ : x ≠ d₁.symm := fun heq ↦ hxne (by simp [heq])
   have hRH : IsCycNext {z : H.Dart | z.fst = d.fst} (dartArg pos) d (RH.rot d) :=
@@ -470,19 +470,19 @@ theorem geomCCWRotationScheme_deleteEdgeDart {V : Type u} [Finite V]
   have hxfst : x.fst = d.fst := deleteEdgeDartEquiv_fst G d₁.edge d
   have hyfst : y.fst = x.fst :=
     (deleteEdgeDartEquiv_fst G d₁.edge (RH.rot d)).trans (hRH.1.trans hxfst.symm)
-  have harg_e : ∀ z : H.Dart, dartArg pos (e z).1 = dartArg pos z := fun z ↦ by
+  have harg_e : ∀ z : H.Dart, dartArg pos (e z).val = dartArg pos z := fun z ↦ by
     simp [dartArg, e, deleteEdgeDartEquiv_fst, deleteEdgeDartEquiv_snd]
   have hmem_iff : ∀ z : G.Dart,
-      (z.fst = x.fst ∧ z.edge ≠ d₁.edge) ↔ ∃ w : H.Dart, w.fst = d.fst ∧ (e w).1 = z := by
+      (z.fst = x.fst ∧ z.edge ≠ d₁.edge) ↔ ∃ w : H.Dart, w.fst = d.fst ∧ (e w).val = z := by
     intro z
     constructor
     · rintro ⟨hzf, hze⟩
       refine ⟨e.symm ⟨z, hze⟩, ?_, by simp⟩
       simpa [hxfst] using (deleteEdgeDartEquiv_fst G d₁.edge (e.symm ⟨z, hze⟩)).symm.trans hzf
     · rintro ⟨w, hwf, rfl⟩
-      exact ⟨(deleteEdgeDartEquiv_fst G d₁.edge w).trans (hwf.trans hxfst.symm), (e w).2⟩
+      exact ⟨(deleteEdgeDartEquiv_fst G d₁.edge w).trans (hwf.trans hxfst.symm), (e w).property⟩
   have hy_cyc : IsCycNext {z : G.Dart | z.fst = x.fst ∧ z.edge ≠ d₁.edge} (dartArg pos) x y := by
-    refine ⟨⟨hyfst, (e (RH.rot d)).2⟩, fun hab ↦ ?_, fun hall ↦ ?_⟩
+    refine ⟨⟨hyfst, (e (RH.rot d)).property⟩, fun hab ↦ ?_, fun hall ↦ ?_⟩
     · obtain ⟨z, hz, hxz⟩ := hab
       obtain ⟨w, hwf, rfl⟩ := (hmem_iff z).mp hz
       obtain ⟨hltH, hminH⟩ := hRH.2.1 ⟨w, hwf, by simpa [x, harg_e] using hxz⟩
@@ -491,7 +491,7 @@ theorem geomCCWRotationScheme_deleteEdgeDart {V : Type u} [Finite V]
       simpa [y, harg_e] using hminH w' hw'f (by simpa [x, harg_e] using hxu)
     · have hallH : ∀ w ∈ {w : H.Dart | w.fst = d.fst}, dartArg pos w ≤ dartArg pos d := by
         intro w hwf
-        simpa [x, harg_e] using hall (e w).1 ((hmem_iff (e w).1).mpr ⟨w, hwf, rfl⟩)
+        simpa [x, harg_e] using hall (e w).val ((hmem_iff (e w).val).mpr ⟨w, hwf, rfl⟩)
       intro u hu
       obtain ⟨w', hw'f, rfl⟩ := (hmem_iff u).mp hu
       simpa [y, harg_e] using hRH.2.2 hallH w' hw'f
@@ -603,7 +603,7 @@ private lemma arg_neg_real_mul {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : z ≠ 0) :
     Complex.arg (-(c : ℂ) * z) =
       if 0 < Complex.arg z then Complex.arg z - Real.pi else Complex.arg z + Real.pi := by
   have h1 : -(c : ℂ) * z = (c : ℂ) * (-z) := by ring
-  rw [h1, Complex.arg_real_mul (-z) hc]
+  rw [h1, Complex.arg_ofReal_mul hc (-z)]
   have hsin : z.im = ‖z‖ * Real.sin z.arg := by
     have h := congrArg Complex.im (Complex.norm_mul_exp_arg_mul_I z)
     rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, add_zero,

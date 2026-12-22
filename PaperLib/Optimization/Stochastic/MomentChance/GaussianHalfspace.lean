@@ -74,6 +74,9 @@ duality for the directional standard deviation penalty $\kappa \lVert S^{1/2} v 
 - Alexander Shapiro, Darinka Dentcheva, and Andrzej Ruszczyński,
   *Lectures on Stochastic Programming*, Society for Industrial and Applied Mathematics, 2009,
   DOI `10.1137/1.9780898718751`.
+* Yoshihiro Kanno, *Structural reliability under uncertainty in moments: distributionally-robust
+  reliability-based design optimization*, arXiv:2106.08490 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 public section

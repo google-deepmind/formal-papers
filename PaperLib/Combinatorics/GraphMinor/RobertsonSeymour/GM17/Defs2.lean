@@ -111,18 +111,18 @@ structure Painting.CuffEnumeration {S : Type} [TopologicalSpace S]
   range_cell : Set.range cell = {c ∈ Γ.C | (c ∩ Θ).Nonempty}
   /-- For each $i$, the ends of `cell i` are `node i` and `node ((i + 1) mod k)`. -/
   cell_tilde : ∀ i : Fin k,
-    tilde (cell i) = {node i, node ⟨(i.1 + 1) % k, Nat.mod_lt _ (by omega)⟩}
+    tilde (cell i) = {node i, node ⟨(i.val + 1) % k, Nat.mod_lt _ (by omega)⟩}
   /-- Any four indices $i_1 < i_2 < i_3 < i_4$ have their nodes in circular order on $\Theta$. -/
   nodes_in_order : ∀ i₁ i₂ i₃ i₄ : Fin k, i₁ < i₂ → i₂ < i₃ → i₃ < i₄ →
     GM19.InOrderOn Θ (node i₁) (node i₂) (node i₃) (node i₄)
 
 /-- The next index in `Fin k` in cyclic order: $(i + 1) \bmod k$. -/
 def cyclicSucc {k : ℕ} (hk : 0 < k) (i : Fin k) : Fin k :=
-  ⟨(i.1 + 1) % k, Nat.mod_lt _ hk⟩
+  ⟨(i.val + 1) % k, Nat.mod_lt _ hk⟩
 
 /-- The previous index in `Fin k` in cyclic order: $(i + k - 1) \bmod k$. -/
 def cyclicPred {k : ℕ} (hk : 0 < k) (i : Fin k) : Fin k :=
-  ⟨(i.1 + k - 1) % k, Nat.mod_lt _ hk⟩
+  ⟨(i.val + k - 1) % k, Nat.mod_lt _ hk⟩
 
 /-- For any $X \subseteq N(\Gamma)$ (or $X \subseteq \Sigma$), $\gamma(X)$ denotes
 $\{\gamma(n) : n \in X \cap \operatorname{dom}(\gamma)\}$.
@@ -381,7 +381,7 @@ noncomputable def CuffStandardLinkages.traceVertex {α : Type u} {β : Type v} {
     (SL : CuffStandardLinkages π Θ k q E) (i₀ : Fin k) (v : α) : ℕ → α
   | 0 => v
   | m + 1 =>
-    let idx : Fin k := ⟨(i₀.1 + m) % k, Nat.mod_lt _ (by have := E.two_le; omega)⟩
+    let idx : Fin k := ⟨(i₀.val + m) % k, Nat.mod_lt _ (by have := E.two_le; omega)⟩
     let cur := SL.traceVertex i₀ v m
     if h : ∃ j : Fin q, (SL.L idx j).first = cur then
       (SL.L idx (Classical.choose h)).last
@@ -397,7 +397,7 @@ noncomputable def CuffStandardLinkages.circumnavigationVertices {α : Type u} {�
     {E : π.Γ.CuffEnumeration Θ k}
     (SL : CuffStandardLinkages π Θ k q E) (i₀ : Fin k) (v : α) : Set α :=
   ⋃ m ∈ Finset.range k,
-    let idx : Fin k := ⟨(i₀.1 + m) % k, Nat.mod_lt _ (by have := E.two_le; omega)⟩
+    let idx : Fin k := ⟨(i₀.val + m) % k, Nat.mod_lt _ (by have := E.two_le; omega)⟩
     let cur := SL.traceVertex i₀ v m
     if h : ∃ j : Fin q, (SL.L idx j).first = cur then
       {z | z ∈ (SL.L idx (Classical.choose h)).walk.support}

@@ -39,6 +39,12 @@ axioms:
   `Matrix.expected_sq_error_averagedBlockKaczmarzIterPMF_le`,
   `Matrix.expected_sq_error_averagedBlockKaczmarz_uniformRowFinsetPMF_le`,
   `Matrix.not_expected_sq_error_averagedBlockKaczmarz_nonuniform_fin_two`.
+
+## References
+
+* Lu Cheng, Benjamin Jarman, Deanna Needell, Elizaveta Rebrova, *On Block Accelerations of
+  Quantile Randomized Kaczmarz for Corrupted Systems of Linear Equations*, arXiv:2206.12554
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -20,10 +20,9 @@ theorems for topological dynamical systems and uniformly equicontinuous actions 
 Hausdorff spaces:
 
 1. **Closed equivalence relations and factor quotients**: saturation of closed sets under closed
-   equivalence relations in compact spaces, closedness and saturated open separation of
-   `Quotient.mk s`, Hausdorffness of quotients by closed equivalence relations, induced quotient
-   actions (`MulAction.quotientAction`), and factor homeomorphisms
-   `MulAction.quotientKerHomeomorph`.
+   equivalence relations in compact spaces, saturated open separation and Hausdorffness of
+   quotients by closed equivalence relations, induced quotient actions (`MulAction.quotientAction`),
+   and equivariance of `Topology.IsQuotientMap.homeomorph`.
 2. **Ellis factor homomorphism and Auslander's open factor map theorem**: existence and continuity
    of the canonical epimorphism `MulAction.EllisSemigroup.factorHom` between enveloping semigroups,
    transfer of uniform equicontinuity along continuous equivariant surjections, and Auslander's
@@ -43,12 +42,14 @@ Hausdorff spaces:
 
 ## Main declarations
 
-- `Setoid.isClosed_saturation`, `Setoid.isClosedMap_quotientMk`,
-  `Setoid.hasSaturatedOpenSeparation_of_isClosed`, `Setoid.t2Space_quotient_of_isClosed`:
-  closedness and Hausdorffness of compact quotients by closed equivalence relations.
+- `Setoid.isClosed_saturation`, `Setoid.hasSaturatedOpenSeparation_of_isClosed`,
+  `Setoid.t2Space_quotient_of_isClosed`: closedness of saturations and Hausdorffness of compact
+  quotients by closed equivalence relations (closedness of `Quotient.mk s` is provided upstream by
+  `Setoid.isClosedMap_quotient_mk_of_isClosed` in `TauCeti.Topology.Constructions.Basic`).
 - `MulAction.quotientAction`, `MulAction.quotientAction_smul_mk`,
   `MulAction.continuousConstSMul_quotient`, `MulAction.isMinimal_quotient`,
-  `MulAction.quotientKerHomeomorph`: quotient group actions and factor identifications.
+  `MulAction.isQuotientMap_homeomorph_smul`: quotient group actions and equivariance of quotient
+  homeomorphisms.
 - `MulAction.EllisSemigroup.factorHom`,
   `MulAction.IsUniformEquicontinuous.of_surjective_equivariant`,
   `MulAction.isOpenMap_of_equivariant_of_isMinimal_isUniformEquicontinuous`: Ellis enveloping
@@ -65,6 +66,12 @@ Hausdorff spaces:
   `MulAction.maximalEquicontinuousFactorMk`,
   `MulAction.maximalEquicontinuousFactorLift`: construction and universal property of the
   maximal equicontinuous factor.
+
+## References
+
+* María Isabel Cortez, Till Hauser, *Induced dynamics and quasifactors for minimal
+  equicontinuous actions on Stone spaces*, arXiv:2602.11034 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 open Filter Function MeasureTheory Set TopologicalSpace UniformSpace
@@ -90,22 +97,6 @@ public theorem isClosed_saturation (s : Setoid X) (hs : IsClosed {p : X × X | s
       fun ⟨p, ⟨hxy, hx⟩, hp⟩ ↦ ⟨p.1, hx, hp ▸ hxy⟩⟩
   rw [heq]
   exact isClosedMap_snd_of_compactSpace _ (hs.inter (hF.prod isClosed_univ))
-
-/-- On a compact space, the quotient map `Quotient.mk s` onto the quotient by a closed
-equivalence relation `s` is a closed map. -/
-public theorem isClosedMap_quotientMk (s : Setoid X) (hs : IsClosed {p : X × X | s p.1 p.2}) :
-    IsClosedMap (Quotient.mk s) := by
-  intro F hF
-  have hpre : Quotient.mk s ⁻¹' (Quotient.mk s '' F) = {y : X | ∃ x ∈ F, s x y} := by
-    ext y
-    simp only [mem_preimage, mem_image, mem_ofPred_eq, Quotient.eq]
-  have hsat : PaperLib.Setoid.IsSaturated s (Quotient.mk s ⁻¹' (Quotient.mk s '' F)) :=
-    PaperLib.Setoid.isSaturated_preimage_quotientMk s _
-  have hcl : IsClosed (Quotient.mk s ⁻¹' (Quotient.mk s '' F)) :=
-    hpre ▸ isClosed_saturation s hs hF
-  have himg : Quotient.mk s '' (Quotient.mk s ⁻¹' (Quotient.mk s '' F)) = Quotient.mk s '' F :=
-    Set.image_preimage_eq _ Quotient.mk_surjective
-  exact himg ▸ hsat.isClosed_image_quotientMk_iff.mpr hcl
 
 /-- A closed equivalence relation on a compact Hausdorff space satisfies saturated open
 separation. -/
@@ -196,38 +187,16 @@ end QuotientAction
 
 section KerHomeomorph
 
-variable {X Y : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y] [T2Space Y]
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- Canonical homeomorphism `Quotient (Setoid.ker π) ≃ₜ Y` for a continuous surjection `π` from
-a compact space onto a Hausdorff space. -/
-public noncomputable def quotientKerHomeomorph (π : X → Y) (hπc : Continuous π)
-    (hπs : Function.Surjective π) : Quotient (Setoid.ker π) ≃ₜ Y :=
-  let e : Quotient (Setoid.ker π) ≃ Y :=
-    { toFun := Quotient.lift π fun _ _ h ↦ h
-      invFun := fun y ↦ Quotient.mk (Setoid.ker π) (Classical.choose (hπs y))
-      left_inv := fun q ↦ by
-        induction q using Quotient.inductionOn with
-        | h x =>
-            refine Quotient.sound ?_
-            exact Classical.choose_spec (hπs (π x))
-      right_inv := fun y ↦ Classical.choose_spec (hπs y) }
-  Continuous.homeoOfEquivCompactToT2 (f := e) (hπc.quotient_lift _)
-
-/-- Evaluation of `MulAction.quotientKerHomeomorph` on quotient representatives. -/
-@[simp]
-public theorem quotientKerHomeomorph_apply (π : X → Y) (hπc : Continuous π)
-    (hπs : Function.Surjective π) (x : X) :
-    quotientKerHomeomorph π hπc hπs (Quotient.mk (Setoid.ker π) x) = π x := by
-  rfl
-
-/-- Equivariance of `MulAction.quotientKerHomeomorph` when `π` is `M`-equivariant. -/
-public theorem quotientKerHomeomorph_smul {M : Type*} [Monoid M] [MulAction M X] [MulAction M Y]
-    (π : X → Y) (hπc : Continuous π) (hπs : Function.Surjective π)
+/-- Equivariance of Mathlib's `Topology.IsQuotientMap.homeomorph` when `π` is `M`-equivariant. -/
+public theorem isQuotientMap_homeomorph_smul {M : Type*} [Monoid M] [MulAction M X] [MulAction M Y]
+    {π : C(X, Y)} (hπq : Topology.IsQuotientMap π)
     (hπeq : ∀ m : M, ∀ x : X, π (m • x) = m • π x) (m : M) (q : Quotient (Setoid.ker π)) :
-    quotientKerHomeomorph π hπc hπs
+    hπq.homeomorph
       ((quotientAction (s := Setoid.ker π) (fun n _ _ h ↦ by
         change π (n • _) = π (n • _); rw [hπeq, hπeq, h])).toSMul.smul m q) =
-      m • quotientKerHomeomorph π hπc hπs q := by
+      m • hπq.homeomorph q := by
   induction q using Quotient.inductionOn with
   | h x =>
       change π (m • x) = m • π x
@@ -685,7 +654,7 @@ public theorem existsUnique_invariant_regularProbabilityMeasure {G X : Type*} [G
       Set.mem_iUnion.mpr ⟨p, Metric.mem_ball_self hε⟩
     obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover U hUo hcov
     let e := s.equivFin
-    let p : Fin s.card → K := fun i ↦ (e.symm i).1
+    let p : Fin s.card → K := fun i ↦ (e.symm i).val
     let U' : Fin s.card → Set K := fun i ↦ U (p i)
     let B : Fin s.card → Set K := fun i ↦ U' i \ ⋃ j < i, U' j
     have hBm : ∀ i, MeasurableSet (B i) := fun i ↦
@@ -700,7 +669,7 @@ public theorem existsUnique_invariant_regularProbabilityMeasure {G X : Type*} [G
       refine Set.eq_univ_of_forall fun q ↦ ?_
       have hq : ∃ k : ℕ, ∃ hk : k < s.card, q ∈ U' ⟨k, hk⟩ := by
         obtain ⟨r, hrs, hqr⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ q))
-        refine ⟨(e ⟨r, hrs⟩).1, (e ⟨r, hrs⟩).2, ?_⟩
+        refine ⟨(e ⟨r, hrs⟩).val, (e ⟨r, hrs⟩).isLt, ?_⟩
         simpa [U', p, Fin.eta] using hqr
       let k₀ := Nat.find hq
       have hk₀ : ∃ hk : k₀ < s.card, q ∈ U' ⟨k₀, hk⟩ := Nat.find_spec hq
@@ -708,7 +677,7 @@ public theorem existsUnique_invariant_regularProbabilityMeasure {G X : Type*} [G
       refine Set.mem_iUnion.mpr ⟨⟨k₀, hk₀_lt⟩, hqk₀, ?_⟩
       rintro hmem
       obtain ⟨j, hj_lt, hqj⟩ := Set.mem_iUnion₂.mp hmem
-      exact Nat.find_min hq hj_lt ⟨j.2, by simpa using hqj⟩
+      exact Nat.find_min hq hj_lt ⟨j.isLt, by simpa using hqj⟩
     have hB_bound : ∀ (i : Fin s.card) (q : K), q ∈ B i → ∀ x : X, |f (q x) - f (p i x)| ≤ ε := by
       intro i q hqB x
       have hball : dist (F q) (F (p i)) < ε := hqB.1
@@ -814,14 +783,14 @@ public class IsAutoRegular (M X : Type*) [TopologicalSpace X] [SMul M X] : Prop 
 public theorem isAutoRegular_def (M X : Type*) [TopologicalSpace X] [SMul M X] :
     IsAutoRegular M X =
       ∀ x y : X, ∃ ι : X ≃ₜ X, (∀ m : M, ∀ z : X, ι (m • z) = m • ι z) ∧ ι x = y := by
-  exact propext ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  exact propext ⟨fun h ↦ h.exists_equivariant_homeomorph, fun h ↦ ⟨h⟩⟩
 
 /-- Unfolding characterization of `MulAction.IsAutoRegular`. -/
 @[simp]
 public theorem isAutoRegular_iff {M X : Type*} [TopologicalSpace X] [SMul M X] :
     IsAutoRegular M X ↔
       ∀ x y : X, ∃ ι : X ≃ₜ X, (∀ m : M, ∀ z : X, ι (m • z) = m • ι z) ∧ ι x = y :=
-  ⟨fun h ↦ h.1, fun h ↦ ⟨h⟩⟩
+  ⟨fun h ↦ h.exists_equivariant_homeomorph, fun h ↦ ⟨h⟩⟩
 
 /-- Every minimal uniformly equicontinuous action of a commutative group on a compact Hausdorff
 uniform space is auto-regular. -/
@@ -1049,7 +1018,7 @@ private lemma inf_mem_equicontinuousSetoids {s₁ s₂ : Setoid X}
     let _ : CompactSpace (Set.range φ) := isCompact_iff_compactSpace.mp (isCompact_range hφ_cont)
     CompactSpace.uniformContinuous_of_continuous (hφ_emb.isEmbedding.toHomeomorph).symm.continuous
   have hφ_ue : IsUniformEmbedding φ :=
-    isUniformEmbedding_subtype_val.comp
+    isUniformEmbedding_subtypeVal.comp
       ((hφ_emb.isEmbedding.toHomeomorph).toEquiv.isUniformEmbedding
         (CompactSpace.uniformContinuous_of_continuous (hφ_emb.isEmbedding.toHomeomorph).continuous)
         hφ_symm_uc)
@@ -1247,25 +1216,25 @@ public instance MaximalEquicontinuousFactor.instIsUniformEquicontinuous :
       (Quotient.sound fun s hs ↦ Set.mem_iInter₂.mp hxy s hs)
     rw [Set.mem_preimage, Prod.map_apply, heq]
     exact refl_mem_uniformity hW
-  have hcover : preWᶜ ⊆ ⋃ s : ↥(EquicontinuousSetoids G X), ({p : X × X | s.1 p.1 p.2})ᶜ := by
+  have hcover : preWᶜ ⊆ ⋃ s : ↥(EquicontinuousSetoids G X), ({p : X × X | s.val p.1 p.2})ᶜ := by
     intro p hp; by_contra hnot; apply hp
     refine hsub (Set.mem_iInter₂.mpr fun s hs ↦ ?_)
     by_contra hpnot; exact hnot (Set.mem_iUnion.mpr ⟨⟨s, hs⟩, hpnot⟩)
   obtain ⟨t, ht⟩ := hpreW_o.isClosed_compl.isCompact.elim_finite_subcover
-    (fun s : ↥(EquicontinuousSetoids G X) ↦ ({p : X × X | s.1 p.1 p.2})ᶜ)
-    (fun s ↦ s.2.1.isOpen_compl) hcover
+    (fun s : ↥(EquicontinuousSetoids G X) ↦ ({p : X × X | s.val p.1 p.2})ᶜ)
+    (fun s ↦ s.property.1.isOpen_compl) hcover
   have hfin_inf : ∀ F : Finset ↥(EquicontinuousSetoids G X),
       F.inf Subtype.val ∈ EquicontinuousSetoids G X := fun F ↦ by
-    classical
-    induction F using Finset.induction with
+    induction F using Finset.cons_induction with
     | empty => rw [Finset.inf_empty]; exact top_mem_equicontinuousSetoids G X
-    | insert a s _ ih => rw [Finset.inf_insert]; exact inf_mem_equicontinuousSetoids G X a.2 ih
+    | cons a s _ ih =>
+      rw [Finset.inf_cons]; exact inf_mem_equicontinuousSetoids G X a.property ih
   let s₀ : Setoid X := t.inf Subtype.val
   have hs₀ : s₀ ∈ EquicontinuousSetoids G X := hfin_inf t
   have hs₀_sub : {p : X × X | s₀ p.1 p.2} ⊆ preW := by
     intro p hp; by_contra hp_not
     obtain ⟨s, hst, hps⟩ := Set.mem_iUnion₂.mp (ht hp_not)
-    exact hps ((Finset.inf_le (f := Subtype.val) hst : s₀ ≤ s.1) hp)
+    exact hps ((Finset.inf_le (f := Subtype.val) hst : s₀ ≤ s.val) hp)
   let _ : T2Space (Quotient s₀) := Setoid.t2Space_quotient_of_isClosed s₀ hs₀.1
   let _ : UniformSpace (Quotient s₀) := uniformSpaceOfCompactR1
   let _ : MulAction G (Quotient s₀) := quotientAction hs₀.2.1
@@ -1334,8 +1303,8 @@ private lemma ker_mem_equicontinuousSetoids {Y : Type*} [UniformSpace Y] [T2Spac
   have he_uc : UniformContinuous e := CompactSpace.uniformContinuous_of_continuous e.continuous
   have he_symm_uc : UniformContinuous e.symm :=
     CompactSpace.uniformContinuous_of_continuous e.symm.continuous
-  let f : Quotient (Setoid.ker π) → Y := fun q ↦ (e q).1
-  have hf_uc : UniformContinuous f := uniformContinuous_subtype_val.comp he_uc
+  let f : Quotient (Setoid.ker π) → Y := fun q ↦ (e q).val
+  have hf_uc : UniformContinuous f := uniformContinuous_subtypeVal.comp he_uc
   have hf_smul : ∀ (g : G) (q : Quotient (Setoid.ker π)), f (g • q) = g • f q := fun g q ↦ by
     induction q using Quotient.inductionOn with | h x => exact hπeq g x
   rw [isUniformEquicontinuous_iff_entourage]

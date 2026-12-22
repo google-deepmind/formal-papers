@@ -23,6 +23,11 @@ counit:
   `CategoryTheory.HopfObj.adjointModObj`, `CategoryTheory.HopfObj.adjointModObj_smul`,
   `CategoryTheory.HopfObj.isLeftModAlgebra_adjointModObj`,
   `CategoryTheory.HopfObj.adjointAction_counit`.
+
+## References
+
+* Ramón González Rodríguez, Brais Ramos Pérez, Ana Belén Rodríguez Raposo, *On modules over a
+  Hopf brace*, arXiv:2603.22932 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -48,6 +48,12 @@ Córdoba–Fefferman 1975):
   `MeasureTheory.strongMaximal_le_iteratedCoordMaximal`,
   `MeasureTheory.strongMaximal_weak_logPow`,
   `MeasureTheory.strongMaximal_ae_lt_top_of_lintegral_jmzPhi_lt_top`.
+
+## References
+
+* Moyan Qin, Huoxiong Wu, Qingying Xue, *The limiting weak type behaviors and The lower bound
+  for a new weak $L\log L$ type norm of strong maximal operators*, arXiv:2104.03497 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -415,7 +421,7 @@ theorem mul_measure_lt_uncenteredMaximalFunction_real_le {F : Type*} [ENorm F] (
   classical
   let J : Set (ℝ × ℝ) :=
     {p : ℝ × ℝ | t * volume (Ioo p.1 p.2) ≤ ∫⁻ z in Ioo p.1 p.2, ‖g z‖ₑ ∂volume}
-  obtain ⟨F₀, hKF₀⟩ := hKc.elim_finite_subcover (fun p : J ↦ Ioo p.1.1 p.1.2)
+  obtain ⟨F₀, hKF₀⟩ := hKc.elim_finite_subcover (fun p : J ↦ Ioo p.val.1 p.val.2)
     (fun _ ↦ isOpen_Ioo) fun x hxK ↦ by
       obtain ⟨c, r, hx_ball, hlt⟩ := TauCeti.lt_uncenteredMaximalFunction_iff.mp (hKE hxK)
       rw [Real.ball_eq_Ioo] at hx_ball hlt
@@ -423,10 +429,10 @@ theorem mul_measure_lt_uncenteredMaximalFunction_real_le {F : Type*} [ENorm F] (
       exact mem_iUnion.mpr ⟨⟨(c - r, c + r), ENNReal.mul_le_of_le_div hlt.le⟩, hx_ball⟩
   let F : Finset (ℝ × ℝ) := F₀.image Subtype.val
   have hF_mem : ∀ p ∈ F, p ∈ J := fun p hpF ↦ by
-    rcases Finset.mem_image.mp hpF with ⟨q, _, rfl⟩; exact q.2
+    rcases Finset.mem_image.mp hpF with ⟨q, _, rfl⟩; exact q.property
   have hKF : K ⊆ ⋃ p ∈ F, Ioo p.1 p.2 := fun x hxK ↦ by
     rcases mem_iUnion₂.mp (hKF₀ hxK) with ⟨q, hqF₀, hxq⟩
-    exact mem_iUnion₂.mpr ⟨q.1, Finset.mem_image_of_mem Subtype.val hqF₀, hxq⟩
+    exact mem_iUnion₂.mpr ⟨q.val, Finset.mem_image_of_mem Subtype.val hqF₀, hxq⟩
   obtain ⟨G, hGF, hG_union, hG_mult⟩ :=
     exists_subset_biUnion_eq_and_card_le_two_Ioo F Prod.fst Prod.snd
   calc t * volume K

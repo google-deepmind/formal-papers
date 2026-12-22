@@ -59,6 +59,11 @@ theory:
 - `Hypergraph.quotient_fin_three_witness`, `Hypergraph.quotient_minCard_two_loop_drop_fin_four`,
   `Hypergraph.quotient_infinite_edge_nat_witness`,
   `Finset.SymmDiffSpace.singletonBasis_fin_three_witness`: `[Nontrivial]` non-vacuity witnesses.
+
+## References
+
+* Sean Trinity Vittadello, *Transformations on hypergraph families*, arXiv:2309.13641 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -127,7 +132,7 @@ theorem mem_quotient_edgeSet_iff_inter_subset {H : Hypergraph V} {R : Setoid V(H
     have heV : e ⊆ V(H) := H.subset_vertexSet_of_mem_edgeSet he
     refine ⟨e, he, ?_, ?_⟩
     · rintro q ⟨x, hx, rfl⟩
-      exact ⟨x.1, hx, fun _ ↦ rfl⟩
+      exact ⟨x.val, hx, fun _ ↦ rfl⟩
     · intro v hv
       exact ⟨heV hv, ⟨⟨v, heV hv⟩, hv, rfl⟩⟩
   · rintro ⟨e, he, h1, h2⟩
@@ -139,7 +144,7 @@ theorem mem_quotient_edgeSet_iff_inter_subset {H : Hypergraph V} {R : Setoid V(H
       obtain ⟨v, hve, hvq⟩ := h1 q hq
       exact ⟨⟨v, heV hve⟩, hve, hvq (heV hve)⟩
     · rintro ⟨x, hxe, rfl⟩
-      obtain ⟨hxV, hmem⟩ := h2 x.1 hxe
+      obtain ⟨hxV, hmem⟩ := h2 x.val hxe
       exact hmem
 
 /-- The *vertex-augmented quotient hypergraph* of `H` with respect to an ambient superset
@@ -148,24 +153,24 @@ vertex set is the image of `V(H)` in `Quotient R`, and its hyperedges are the pr
 hyperedges of `H` satisfying `(minCard : ENat) ≤ f.encard`. -/
 def vaugQuotient (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F) (R : Setoid F)
     (minCard : ℕ := 1) : Hypergraph (Quotient R) where
-  vertexSet := (fun x : V(H) ↦ Quotient.mk R ⟨x.1, hVF x.2⟩) '' Set.univ
+  vertexSet := (fun x : V(H) ↦ Quotient.mk R ⟨x.val, hVF x.property⟩) '' Set.univ
   edgeSet := { f : Set (Quotient R) |
     (minCard : ENat) ≤ f.encard ∧
       ∃ e ∈ E(H), f = (fun x : F ↦ Quotient.mk R x) '' (Subtype.val ⁻¹' e) }
   subset_vertexSet_of_mem_edgeSet' := by
     rintro f ⟨-, e, he, rfl⟩ q ⟨x, hx, rfl⟩
-    exact ⟨⟨x.1, H.mem_vertexSet_of_mem_edgeSet he hx⟩, Set.mem_univ _, rfl⟩
+    exact ⟨⟨x.val, H.mem_vertexSet_of_mem_edgeSet he hx⟩, Set.mem_univ _, rfl⟩
 
 /-- Definitional unfolding of `Hypergraph.vaugQuotient`. -/
 lemma vaugQuotient_def (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F) (R : Setoid F)
     (minCard : ℕ := 1) :
     H.vaugQuotient F hVF R minCard =
-      { vertexSet := (fun x : V(H) ↦ Quotient.mk R ⟨x.1, hVF x.2⟩) '' Set.univ
+      { vertexSet := (fun x : V(H) ↦ Quotient.mk R ⟨x.val, hVF x.property⟩) '' Set.univ
         edgeSet := { f : Set (Quotient R) | (minCard : ENat) ≤ f.encard ∧
           ∃ e ∈ E(H), f = (fun x : F ↦ Quotient.mk R x) '' (Subtype.val ⁻¹' e) }
         subset_vertexSet_of_mem_edgeSet' := by
           rintro f ⟨-, e, he, rfl⟩ q ⟨x, hx, rfl⟩
-          exact ⟨⟨x.1, H.mem_vertexSet_of_mem_edgeSet he hx⟩, Set.mem_univ _, rfl⟩ } := rfl
+          exact ⟨⟨x.val, H.mem_vertexSet_of_mem_edgeSet he hx⟩, Set.mem_univ _, rfl⟩ } := rfl
 
 /-- The vertex set of `H.vaugQuotient F hVF R minCard` is the projection image of `V(H)` in
 `Quotient R`. -/
@@ -173,7 +178,7 @@ lemma vaugQuotient_def (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F) (R : Se
 theorem vaugQuotient_vertexSet (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F) (R : Setoid F)
     (minCard : ℕ := 1) :
     V(H.vaugQuotient F hVF R minCard) =
-      (fun x : V(H) ↦ Quotient.mk R ⟨x.1, hVF x.2⟩) '' Set.univ := rfl
+      (fun x : V(H) ↦ Quotient.mk R ⟨x.val, hVF x.property⟩) '' Set.univ := rfl
 
 /-- Membership characterization for the hyperedge set of `H.vaugQuotient F hVF R minCard`. -/
 @[simp, grind =]
@@ -206,50 +211,51 @@ theorem encard_mapSet {W : Type*} {G : Hypergraph V} {H : Hypergraph W}
 `H.vaugQuotient F hVF R`. -/
 noncomputable def quotientToVaugEquiv (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F)
     (R : Setoid F) (minCard : ℕ := 1) :
-    V(H.quotient (R.comap fun x : V(H) ↦ ⟨x.1, hVF x.2⟩) minCard) ≃
+    V(H.quotient (R.comap fun x : V(H) ↦ ⟨x.val, hVF x.property⟩) minCard) ≃
       V(H.vaugQuotient F hVF R minCard) where
   toFun q :=
-    ⟨Quotient.liftOn q.1 (fun x ↦ Quotient.mk R ⟨x.1, hVF x.2⟩)
+    ⟨Quotient.liftOn q.val (fun x ↦ Quotient.mk R ⟨x.val, hVF x.property⟩)
       (fun _ _ h ↦ Quotient.sound h), by
       obtain ⟨qval, -⟩ := q
       induction qval using Quotient.inductionOn with
       | _ x => exact ⟨x, Set.mem_univ _, rfl⟩⟩
   invFun q :=
-    ⟨Quotient.mk _ q.2.choose, Set.mem_univ _⟩
+    ⟨Quotient.mk _ q.property.choose, Set.mem_univ _⟩
   left_inv p := by
     obtain ⟨pval, hp⟩ := p
     induction pval using Quotient.inductionOn with
     | _ x =>
       apply Subtype.ext
       let q : V(H.vaugQuotient F hVF R minCard) :=
-        ⟨Quotient.mk R ⟨x.1, hVF x.2⟩, ⟨x, Set.mem_univ _, rfl⟩⟩
-      have hspec : Quotient.mk R ⟨q.2.choose.1, hVF q.2.choose.2⟩ =
-          Quotient.mk R ⟨x.1, hVF x.2⟩ := by
-        simpa using q.2.choose_spec.2
-      have hrel : (R.comap fun y : V(H) ↦ ⟨y.1, hVF y.2⟩) q.2.choose x := by
+        ⟨Quotient.mk R ⟨x.val, hVF x.property⟩, ⟨x, Set.mem_univ _, rfl⟩⟩
+      have hspec : Quotient.mk R ⟨q.property.choose.val, hVF q.property.choose.property⟩ =
+          Quotient.mk R ⟨x.val, hVF x.property⟩ := by
+        simpa using q.property.choose_spec.2
+      have hrel : (R.comap fun y : V(H) ↦ ⟨y.val, hVF y.property⟩) q.property.choose x := by
         rw [Setoid.comap_rel]
         exact Quotient.exact hspec
       exact Quotient.sound hrel
   right_inv q := by
     apply Subtype.ext
-    exact q.2.choose_spec.2
+    exact q.property.choose_spec.2
 
 theorem quotientToVaugEquiv_apply (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F)
     (R : Setoid F) (minCard : ℕ := 1) (x : V(H)) :
     ((quotientToVaugEquiv H F hVF R minCard)
-      ⟨Quotient.mk (R.comap fun y : V(H) ↦ ⟨y.1, hVF y.2⟩) x, Set.mem_univ _⟩ : Quotient R) =
-      Quotient.mk R ⟨x.1, hVF x.2⟩ := rfl
+      ⟨Quotient.mk (R.comap fun y : V(H) ↦ ⟨y.val, hVF y.property⟩) x, Set.mem_univ _⟩ : Quotient
+          R) =
+      Quotient.mk R ⟨x.val, hVF x.property⟩ := rfl
 
 /-- Canonical hypergraph isomorphism identifying the intrinsic quotient
 `H.quotient (R.comap fun x : V(H) ↦ ⟨x.1, hVF x.2⟩) minCard` with the vertex-augmented quotient
 `H.vaugQuotient F hVF R minCard`. -/
 noncomputable def quotientIsoVaugQuotient (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F)
     (R : Setoid F) (minCard : ℕ := 1) :
-    (H.quotient (R.comap fun x : V(H) ↦ ⟨x.1, hVF x.2⟩) minCard).Iso
+    (H.quotient (R.comap fun x : V(H) ↦ ⟨x.val, hVF x.property⟩) minCard).Iso
       (H.vaugQuotient F hVF R minCard) where
   toEquiv := quotientToVaugEquiv H F hVF R minCard
   map_edgeSet' := by
-    let R' := R.comap (fun x : V(H) ↦ ⟨x.1, hVF x.2⟩)
+    let R' := R.comap (fun x : V(H) ↦ ⟨x.val, hVF x.property⟩)
     let φ := quotientToVaugEquiv H F hVF R minCard
     have hmap : ∀ {e : Set V}, e ⊆ V(H) →
         mapSet φ ((fun x : V(H) ↦ Quotient.mk R' x) '' (Subtype.val ⁻¹' e)) =
@@ -259,10 +265,10 @@ noncomputable def quotientIsoVaugQuotient (H : Hypergraph V) (F : Set V) (hVF : 
       rw [mem_mapSet_iff]
       constructor
       · rintro ⟨⟨q', _⟩, ⟨x, hx, rfl⟩, rfl⟩
-        exact ⟨⟨x.1, hVF x.2⟩, hx, rfl⟩
+        exact ⟨⟨x.val, hVF x.property⟩, hx, rfl⟩
       · rintro ⟨y, hy, rfl⟩
-        refine ⟨⟨Quotient.mk R' ⟨y.1, he hy⟩, Set.mem_univ _⟩,
-          ⟨⟨y.1, he hy⟩, hy, rfl⟩, rfl⟩
+        refine ⟨⟨Quotient.mk R' ⟨y.val, he hy⟩, Set.mem_univ _⟩,
+          ⟨⟨y.val, he hy⟩, hy, rfl⟩, rfl⟩
     ext f
     simp only [Set.mem_image, mem_quotient_edgeSet_iff, mem_vaugQuotient_edgeSet_iff]
     constructor
@@ -287,8 +293,9 @@ noncomputable def quotientIsoVaugQuotient (H : Hypergraph V) (F : Set V) (hVF : 
 theorem quotientIsoVaugQuotient_apply (H : Hypergraph V) (F : Set V) (hVF : V(H) ⊆ F)
     (R : Setoid F) (minCard : ℕ := 1) (x : V(H)) :
     ((H.quotientIsoVaugQuotient F hVF R minCard).toEquiv
-      ⟨Quotient.mk (R.comap fun y : V(H) ↦ ⟨y.1, hVF y.2⟩) x, Set.mem_univ _⟩ : Quotient R) =
-      Quotient.mk R ⟨x.1, hVF x.2⟩ := rfl
+      ⟨Quotient.mk (R.comap fun y : V(H) ↦ ⟨y.val, hVF y.property⟩) x, Set.mem_univ _⟩ : Quotient
+          R) =
+      Quotient.mk R ⟨x.val, hVF x.property⟩ := rfl
 
 end Quotients
 
@@ -463,7 +470,7 @@ noncomputable def toFinsuppLinearEquiv (α : Type*) :
   map_add' x y := by
     classical
     ext a
-    simp only [Finsupp.coe_add, Pi.add_apply, toFinsupp_apply, mem_toFinset_add]
+    simp only [FunLike.coe_add, Pi.add_apply, toFinsupp_apply, mem_toFinset_add]
     by_cases hx : a ∈ x.toFinset <;> by_cases hy : a ∈ y.toFinset
     · simp only [hx, hy, not_true_eq_false, or_self, ↓reduceIte]
       exact (CharTwo.add_self_eq_zero (1 : ZMod 2)).symm
@@ -472,7 +479,7 @@ noncomputable def toFinsuppLinearEquiv (α : Type*) :
     · simp [hx, hy]
   map_smul' c x := by
     ext a
-    simp only [RingHom.id_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, toFinsupp_apply]
+    simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, toFinsupp_apply]
     rcases zmodTwo_cases c with rfl | rfl
     · simp
     · rw [one_smul, one_mul]
@@ -702,7 +709,7 @@ vertex-augmented quotient (`quotientIsoVaugQuotient`), containing both the loop 
 `2`-edge `{⟦1⟧, ⟦2⟧}`. -/
 theorem quotient_fin_three_witness :
     ∃ (H : Hypergraph (Fin 3)) (F : Set (Fin 3)) (hVF : V(H) ⊆ F) (R : Setoid F),
-      Nonempty ((H.quotient (R.comap fun x : V(H) ↦ ⟨x.1, hVF x.2⟩) 1).Iso
+      Nonempty ((H.quotient (R.comap fun x : V(H) ↦ ⟨x.val, hVF x.property⟩) 1).Iso
         (H.vaugQuotient F hVF R 1)) ∧
         (H.vaugQuotient F hVF R 1).size = 2 := by
   let H : Hypergraph (Fin 3) :=
@@ -711,7 +718,7 @@ theorem quotient_fin_three_witness :
       subset_vertexSet_of_mem_edgeSet' := fun _ _ ↦ Set.subset_univ _ }
   let F : Set (Fin 3) := Set.univ
   have hVF : V(H) ⊆ F := Set.Subset.rfl
-  let cl : F → Fin 2 := fun x ↦ if x.1 = 2 then 1 else 0
+  let cl : F → Fin 2 := fun x ↦ if x.val = 2 then 1 else 0
   let R : Setoid F := Setoid.ker cl
   refine ⟨H, F, hVF, R, ⟨H.quotientIsoVaugQuotient F hVF R 1⟩, ?_⟩
   let q0 : Quotient R := Quotient.mk R ⟨(0 : Fin 3), Set.mem_univ _⟩
@@ -770,7 +777,7 @@ but is dropped in `H.quotient R 2` (`size = 1`), where `quotientIsoVaugQuotient`
 identifies the intrinsic and vertex-augmented quotients. -/
 theorem quotient_minCard_two_loop_drop_fin_four :
     ∃ (H : Hypergraph (Fin 4)) (F : Set (Fin 4)) (hVF : V(H) ⊆ F) (R : Setoid F),
-      Nonempty ((H.quotient (R.comap fun x : V(H) ↦ ⟨x.1, hVF x.2⟩) 2).Iso
+      Nonempty ((H.quotient (R.comap fun x : V(H) ↦ ⟨x.val, hVF x.property⟩) 2).Iso
         (H.vaugQuotient F hVF R 2)) ∧
         (H.vaugQuotient F hVF R 1).size = 2 ∧
         (H.vaugQuotient F hVF R 2).size = 1 := by
@@ -780,7 +787,7 @@ theorem quotient_minCard_two_loop_drop_fin_four :
       subset_vertexSet_of_mem_edgeSet' := fun _ _ ↦ Set.subset_univ _ }
   let F : Set (Fin 4) := Set.univ
   have hVF : V(H) ⊆ F := Set.Subset.rfl
-  let cl : F → Fin 3 := fun x ↦ if x.1 = 0 ∨ x.1 = 1 then 0 else if x.1 = 2 then 1 else 2
+  let cl : F → Fin 3 := fun x ↦ if x.val = 0 ∨ x.val = 1 then 0 else if x.val = 2 then 1 else 2
   let R : Setoid F := Setoid.ker cl
   refine ⟨H, F, hVF, R, ⟨H.quotientIsoVaugQuotient F hVF R 2⟩, ?_⟩
   let q0 : Quotient R := Quotient.mk R ⟨(0 : Fin 4), Set.mem_univ _⟩
@@ -870,7 +877,7 @@ retains `Set.univ` in both `H.quotient ⊥ m` and `H.vaugQuotient Set.univ _ ⊥
 threshold `m : ℕ` (since `Set.univ.encard = ⊤`). -/
 theorem quotient_infinite_edge_nat_witness (m : ℕ) :
     ∃ (H : Hypergraph ℕ) (F : Set ℕ) (hVF : V(H) ⊆ F) (R : Setoid F),
-      Nonempty ((H.quotient (R.comap fun x : V(H) ↦ ⟨x.1, hVF x.2⟩) m).Iso
+      Nonempty ((H.quotient (R.comap fun x : V(H) ↦ ⟨x.val, hVF x.property⟩) m).Iso
         (H.vaugQuotient F hVF R m)) ∧
         E(H.vaugQuotient F hVF R m) = {Set.univ} := by
   let H : Hypergraph ℕ :=

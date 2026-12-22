@@ -34,6 +34,11 @@ together with their rank and character product formulas:
   `Representation.tensorPowerTwoEquiv`, `Representation.tensorPowerMulEquiv`
 - `Representation.finrank_piTensorProduct_asModule`, `FDRep.finrank_tensorPower`,
   `Representation.char_piTensorProduct`
+
+## References
+
+* Hongfei Shu, Peng Zhao, Rui-Dong Zhu, Hao Zou, *A Difference Formula for Tensor-power
+  Multiplicities*, arXiv:2512.07586 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,7 +240,8 @@ noncomputable def piTensorProductFinTwoEquiv {M₂ : Fin 2 → Type x}
     (piTensorProduct ρ).Equiv ((ρ 0).tprod (ρ 1)) :=
   .mk (PiTensorProduct.finTwoEquiv R M₂) fun g ↦
     LinearMap.ext fun z ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, piTensorProduct_apply, tprod_apply]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, piTensorProduct_apply,
+          tprod_apply]
       exact PiTensorProduct.finTwoEquiv_map_apply (fun i ↦ ρ i g) z
 
 /-- Underlying `R`-linear equivalence of `Representation.piTensorProductFinTwoEquiv`. -/
@@ -274,7 +280,7 @@ noncomputable def piTensorProductFinConsEquiv {n : ℕ} {M' : Fin (n + 1) → Ty
     refine TensorProduct.ext (LinearMap.ext fun x₀ ↦ PiTensorProduct.ext <|
       MultilinearMap.ext fun m ↦ ?_)
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply,
-      TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, tprod_apply,
+      TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tprod_apply,
       TensorProduct.map_tmul, piTensorProduct_apply_tprod, PiTensorProduct.finConsEquiv_tmul]
     congr 1
     ext i
@@ -474,7 +480,7 @@ noncomputable def tensorPowerTwoEquiv (ρ : Representation R G M) :
     (ρ.tensorPower 2).Equiv (ρ.tprod ρ) :=
   .mk (PiTensorProduct.finTwoEquiv R fun _ : Fin 2 ↦ M) fun g ↦
     LinearMap.ext fun z ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, tensorPower_apply, tprod_apply]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, tensorPower_apply, tprod_apply]
       exact PiTensorProduct.finTwoEquiv_map_apply (fun _ ↦ ρ g) z
 
 /-- Underlying `R`-linear equivalence of `Representation.tensorPowerTwoEquiv`. -/

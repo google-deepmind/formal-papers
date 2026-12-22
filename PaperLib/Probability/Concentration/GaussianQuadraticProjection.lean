@@ -56,6 +56,9 @@ functionals, proved under standard Lean axioms:
   Cambridge University Press, 2018, `doi:10.1017/9781108231596`.
 * S. Boucheron, G. Lugosi, and P. Massart, *Concentration Inequalities: A Nonasymptotic Theory
   of Independence*, Oxford University Press, 2013, `doi:10.1093/acprof:oso/9780199535255.001.0001`.
+* Stanislav Budzinskiy, *When big data actually are low-rank, or entrywise approximation of
+  certain function-generated matrices*, arXiv:2407.03250 (2024) (source licensed under CC BY
+  4.0).
 
 ## Tags
 

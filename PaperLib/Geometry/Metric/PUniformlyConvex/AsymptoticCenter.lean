@@ -40,6 +40,11 @@ and relative metric regularity and subregularity with gauges.
   `Metric.not_deltaConvergesTo_neg_one_pow_real`, `Metric.gaugeConvergesTo_half_pow_real`,
   `Metric.not_isGaugeRate_zero`, `Metric.isMetricallyRegularOn_id_linear`,
   `Metric.not_isMetricallySubregularAt_sq_neg_one`).
+
+## References
+
+* Arian Bërdëllima, Florian Lauster, D. Russell Luke, *$\alpha$-Firmly Nonexpansive Operators on
+  Metric Spaces*, arXiv:2104.11302 (2021) (source licensed under CC BY 4.0).
 -/
 
 open Filter Set

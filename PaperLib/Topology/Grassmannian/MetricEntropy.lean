@@ -43,6 +43,11 @@ unboundedly growing cardinality as the radius shrinks.
   counterexample on $r = 1, p = 2$ showing that no bounded-diameter family of rank-$1$
   projections can have cardinality growing as $\lfloor \bar{c} / \varepsilon \rfloor$ for all
   $\varepsilon > 0$.
+
+## References
+
+* Karim Lounici, Grégoire Pacreau, *Robust covariance estimation with missing values and
+  cell-wise contamination*, arXiv:2306.00752 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -296,7 +301,7 @@ theorem isRankROrthProj_graphProj {r p : ℕ} (hrp : r ≤ p)
 
 /-- At $B = 0$, `graphProj hrp 0` is the standard top-left rank-$r$ diagonal projection. -/
 theorem graphProj_zero {r p : ℕ} (hrp : r ≤ p) :
-    graphProj hrp 0 = Matrix.diagonal (fun i : Fin p ↦ if i.1 < r then (1 : ℝ) else 0) := by
+    graphProj hrp 0 = Matrix.diagonal (fun i : Fin p ↦ if i.val < r then (1 : ℝ) else 0) := by
   have hblk : graphProjBlock (0 : Matrix (Fin (p - r)) (Fin r) ℝ) =
       Matrix.diagonal (fun x : Fin r ⊕ Fin (p - r) ↦ match x with
         | Sum.inl _ => (1 : ℝ)
@@ -318,9 +323,9 @@ theorem graphProj_zero {r p : ℕ} (hrp : r ≤ p) :
   have hj : e (e.symm j) = j := e.apply_symm_apply j
   cases hsi : e.symm i with
   | inl a =>
-    have hival : i.1 = a.1 := by
+    have hival : i.val = a.val := by
       have := congrArg Fin.val hi; rw [hsi] at this; simpa [e, finSumSubEquiv] using this.symm
-    have hilt : i.1 < r := hival ▸ a.2
+    have hilt : i.val < r := hival ▸ a.isLt
     cases hsj : e.symm j with
     | inl b =>
       have hij : i = j ↔ a = b := ⟨fun h ↦ by subst h; rw [hsi] at hsj; exact Sum.inl.inj hsj,
@@ -330,9 +335,9 @@ theorem graphProj_zero {r p : ℕ} (hrp : r ≤ p) :
       have hne : i ≠ j := fun h ↦ by subst h; rw [hsi] at hsj; cases hsj
       simp [Matrix.diagonal, hne]
   | inr a =>
-    have hival : i.1 = r + a.1 := by
+    have hival : i.val = r + a.val := by
       have := congrArg Fin.val hi; rw [hsi] at this; simpa [e, finSumSubEquiv] using this.symm
-    have hige : ¬ i.1 < r := by omega
+    have hige : ¬ i.val < r := by omega
     cases hsj : e.symm j with
     | inl b =>
       have hne : i ≠ j := fun h ↦ by subst h; rw [hsi] at hsj; cases hsj
@@ -873,7 +878,7 @@ private lemma prob_stdGaussProd_l2OpNorm_le {m r : ℕ} (hr : 1 ≤ r) (hrm : r 
       linarith [Real.add_one_le_exp (6 * (m : ℝ))]
     have hpow : (9 : ℝ) ^ (2 * m) ≤ Real.exp (6 * (m : ℝ)) :=
       (pow_le_pow_left₀ (by norm_num) h9_le_exp (2 * m)).trans_eq <| by
-        rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+        rw [← exp_natCast_mul]; congr 1; push_cast; ring
     calc
       2 * (P.card : ℝ) * Real.exp (-(18 * (m : ℝ)))
         ≤ 2 * (9 : ℝ) ^ (2 * m) * Real.exp (-(18 * (m : ℝ))) :=
@@ -1089,7 +1094,7 @@ private lemma volume_opBall_div_frobBall_ge {m r : ℕ} (hr : 1 ≤ r) (hrm : r 
   have hexp_eq : Real.exp (-(d : ℝ) / 2) = (√(Real.exp 1))⁻¹ ^ d := by
     have hsq : √(Real.exp 1) = Real.exp (1 / 2) := by
       rw [Real.sqrt_eq_rpow, ← Real.exp_mul]; ring_nf
-    rw [hsq, inv_pow, ← Real.exp_nat_mul, ← Real.exp_neg]; congr 1; ring
+    rw [hsq, inv_pow, ← exp_natCast_mul, ← Real.exp_neg]; congr 1; ring
   have hratio : (R * √(r : ℝ) / (12 * √(Real.exp 1) * s)) ^ d * (s / √(d : ℝ)) ^ d =
       (R / (12 * √(m : ℝ))) ^ d * Real.exp (-(d : ℝ) / 2) := by
     rw [hexp_eq, ← mul_pow, ← mul_pow]; congr 1

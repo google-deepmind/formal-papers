@@ -109,7 +109,7 @@ end SqrtPosDefFinite
 
 section SqrtContinuity
 
-local instance instNonUnitalCFCMatrix {ι : Type*} [Fintype ι] :
+local instance matrixSlutskyInstNonUnitalCFCMatrix {ι : Type*} [Fintype ι] :
     NonUnitalContinuousFunctionalCalculus ℝ (Matrix ι ι ℝ) IsSelfAdjoint := by
   classical
   open scoped Matrix.Norms.L2Operator in
@@ -493,8 +493,8 @@ private lemma tendstoInDistribution_congr_target {J E Ω₁ Ω₂ : Type*} {Ω :
     (hX : TendstoInDistribution X l Z₁ P P₁) (hZ₂ : AEMeasurable Z₂ P₂)
     (hmap : P₁.map Z₁ = P₂.map Z₂) :
     TendstoInDistribution X l Z₂ P P₂ := by
-  have hpm : (⟨P₁.map Z₁, inferInstance⟩ : ProbabilityMeasure E) = ⟨P₂.map Z₂, inferInstance⟩ :=
-    ProbabilityMeasure.toMeasure_injective hmap
+  have hpm : (P₁.map Z₁).toProbabilityMeasure = (P₂.map Z₂).toProbabilityMeasure :=
+    (Measure.toProbabilityMeasure_inj _ _).mpr hmap
   exact ⟨hX.forall_aemeasurable, hZ₂, hpm ▸ hX.tendsto⟩
 
 private lemma hasLaw_matrix_toEuclideanLin_multivariateGaussian {Ω' κ ι : Type*}
@@ -897,9 +897,9 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_Icc_multivariateGaussian
       rw [ae_all_iff]
       intro n
       have hfin : ∀ᵐ ω ∂P, ∀ j : Fin n,
-          P[fun ω' ↦ ξ n j.1 ω' ^ 2 | ℱ j.1] ω =
-            H n j.1 ω ^ 2 * P[fun ω'' ↦ (e (j.1 + 1) ω'') ^ 2 | ℱ j.1] ω :=
-        ae_all_iff.mpr fun j ↦ hvar_step n j.1 j.2
+          P[fun ω' ↦ ξ n j.val ω' ^ 2 | ℱ j.val] ω =
+            H n j.val ω ^ 2 * P[fun ω'' ↦ (e (j.val + 1) ω'') ^ 2 | ℱ j.val] ω :=
+        ae_all_iff.mpr fun j ↦ hvar_step n j.val j.isLt
       exact hfin.mono fun ω hω j hj ↦ hω ⟨j, hj⟩
     filter_upwards [hall_var, hAH, hGram] with ω hω_var hω_AH hω_Gram
     have hquad_cont : Continuous (fun M : Matrix ι ι ℝ ↦ u.ofLp ⬝ᵥ M.mulVec u.ofLp) := by
@@ -1095,12 +1095,12 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_Icc_multivariateGaussian
           intro n
           by_cases hn : 1 ≤ n
           · have hfin : ∀ᵐ ω ∂P, ∀ j : Fin n,
-                P[fun ω' ↦ (ξ n j.1 ω') ^ 2 * Set.indicator {ω'' | ε < |ξ n j.1 ω''|} 1 ω' |
-                    ℱ j.1] ω ≤
+                P[fun ω' ↦ (ξ n j.val ω') ^ 2 * Set.indicator {ω'' | ε < |ξ n j.val ω''|} 1 ω' |
+                    ℱ j.val] ω ≤
                   (n : ℝ)⁻¹ * Cu ^ 2 *
-                    P[fun ω'' ↦ (e (j.1 + 1) ω'') ^ 2 *
-                      Set.indicator {ω''' | (ε / Cu) * Real.sqrt (n : ℝ) < |e (j.1 + 1) ω'''|}
-                        1 ω'' | ℱ j.1] ω := ae_all_iff.mpr fun j ↦ hdom_step n hn j.1 j.2
+                    P[fun ω'' ↦ (e (j.val + 1) ω'') ^ 2 *
+                      Set.indicator {ω''' | (ε / Cu) * Real.sqrt (n : ℝ) < |e (j.val + 1) ω'''|}
+                        1 ω'' | ℱ j.val] ω := ae_all_iff.mpr fun j ↦ hdom_step n hn j.val j.isLt
             exact hfin.mono fun ω hω _ j hj ↦ hω ⟨j, hj⟩
           · exact ae_of_all _ fun _ h ↦ absurd h hn
         have hall_nn : ∀ᵐ ω ∂P, ∀ n : ℕ, ∀ j < n,
@@ -1109,8 +1109,8 @@ theorem tendstoInDistribution_inv_sqrt_smul_sum_Icc_multivariateGaussian
           rw [ae_all_iff]
           intro n
           have hfin : ∀ᵐ ω ∂P, ∀ j : Fin n,
-              0 ≤ P[fun ω' ↦ (ξ n j.1 ω') ^ 2 * Set.indicator {ω'' | ε < |ξ n j.1 ω''|} 1 ω' |
-                ℱ j.1] ω := ae_all_iff.mpr fun j ↦
+              0 ≤ P[fun ω' ↦ (ξ n j.val ω') ^ 2 * Set.indicator {ω'' | ε < |ξ n j.val ω''|} 1 ω' |
+                ℱ j.val] ω := ae_all_iff.mpr fun j ↦
             condExp_nonneg (ae_of_all _ fun ω' ↦
               mul_nonneg (sq_nonneg _) (Set.indicator_apply_nonneg fun _ ↦ zero_le_one))
           exact hfin.mono fun ω hω j hj ↦ hω ⟨j, hj⟩

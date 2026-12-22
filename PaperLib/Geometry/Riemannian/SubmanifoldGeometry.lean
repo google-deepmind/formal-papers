@@ -196,7 +196,8 @@ theorem hessian_comp_isIsometricImmersion
         hessian I_N f (φ x) (mfderiv I_M I_N φ x u) (mfderiv I_M I_N φ x v) +
           inner ℝ (mgradient I_N f (φ x)) (ambientCovDerivAlong I_M I_N φ V x u) := by
     rintro y rfl u' hu' h; rcases heq_iff_eq.mp hu' with rfl
-    simpa only [V, FiberBundle.extend_apply_self, hessian_def] using h
+    simpa only [V, FiberBundle.extend_apply_self,
+      I_N.hessian_eq_inner_leviCivitaConnection_mgradient] using h
   have hgauss := ambientCovDerivAlong_eq_mfderiv_add_secondFundamentalForm hφ hV u
   simp only [V, FiberBundle.extend_apply_self] at hgauss
   rw [hM, hcast (γ 0) hγ0 (curveVelocity I_M γ 0)
@@ -263,14 +264,15 @@ theorem hessian_comp_fst [IsManifold I₁ 2 M₁] [IsManifold I₂ 2 M₂]
     funext fun q ↦ (tangentSpaceProdEquiv q).injective <| by
       rw [mgradient_comp_fst (I₁ := I₁) (I₂ := I₂) (M₁ := M₁) (M₂ := M₂),
         tangentSpaceProdEquiv_prodVectorField]
-  rw [hessian_def, hgrad_eq, inner_tangentSpace_prod,
+  rw [(I₁.prod I₂).hessian_eq_inner_leviCivitaConnection_mgradient, hgrad_eq,
+    inner_tangentSpace_prod,
     tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField hG1
       (mdifferentiableAt_zeroSection ..) u]
   have hz : (leviCivitaConnection I₂ M₂) (fun _ ↦ 0) p.2 ((tangentSpaceProdEquiv p) u).2 = 0 := by
     change (leviCivitaConnection I₂ M₂) 0 p.2 _ = 0
     simp [(leviCivitaConnection I₂ M₂).isCovariantDerivativeOnUniv.zero]
   rw [hz]
-  simp [hessian_def]
+  simp [I₁.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- Hessian of `g ∘ Prod.snd` on a Riemannian product `M₁ × M₂`. -/
 theorem hessian_comp_snd [IsManifold I₁ 2 M₁] [IsManifold I₂ 2 M₂]
@@ -291,14 +293,15 @@ theorem hessian_comp_snd [IsManifold I₁ 2 M₁] [IsManifold I₂ 2 M₂]
     funext fun q ↦ (tangentSpaceProdEquiv q).injective <| by
       rw [mgradient_comp_snd (I₁ := I₁) (I₂ := I₂) (M₁ := M₁) (M₂ := M₂),
         tangentSpaceProdEquiv_prodVectorField]
-  rw [hessian_def, hgrad_eq, inner_tangentSpace_prod,
+  rw [(I₁.prod I₂).hessian_eq_inner_leviCivitaConnection_mgradient, hgrad_eq,
+    inner_tangentSpace_prod,
     tangentSpaceProdEquiv_leviCivitaConnection_prodVectorField
       (mdifferentiableAt_zeroSection ..) hG2 u]
   have hz : (leviCivitaConnection I₁ M₁) (fun _ ↦ 0) p.1 ((tangentSpaceProdEquiv p) u).1 = 0 := by
     change (leviCivitaConnection I₁ M₁) 0 p.1 _ = 0
     simp [(leviCivitaConnection I₁ M₁).isCovariantDerivativeOnUniv.zero]
   rw [hz]
-  simp [hessian_def]
+  simp [I₂.hessian_eq_inner_leviCivitaConnection_mgradient]
 
 /-- Sectional curvature of `(u, 0), (v, 0)` on `M₁ × M₂` equals that of `(u, v)` on `M₁`. -/
 theorem sectionalCurvature_prod_fst [T2Space M₁] [T2Space M₂]
@@ -520,7 +523,7 @@ theorem norm_manifoldSecondFundamentalForm_sphere_two
     show ‖a‖ = ‖-(r ^ 2) • (p : EuclideanSpace ℝ (Fin 3))‖ by
       rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner, inner_tangentSpace_vectorSpace]; rfl,
     norm_smul, Real.norm_eq_abs, abs_neg, abs_of_nonneg (sq_nonneg r),
-    mem_sphere_zero_iff_norm.mp p.2, mul_one]
+    mem_sphere_zero_iff_norm.mp p.property, mul_one]
 
 /-- On the round unit `2`-sphere `S²`, every tangent `2`-plane has sectional curvature `1`. -/
 theorem sectionalCurvature_sphere_two_eq_one

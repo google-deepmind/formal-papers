@@ -24,6 +24,11 @@ cardinalities `RepresentationTheory.SubcharacterOrbit.stabilizerCard` and
   `RepresentationTheory.SubcharacterOrbit.stabilizerCard`,
   `RepresentationTheory.SubcharacterOrbit.subgroupCard`: orbit quotient
   $G \backslash \mathcal{M}_G^A$ and invariants.
+
+## References
+
+* Benjamín García, Alberto G. Raggi-Cárdenas, *On fibered Burnside rings, fiber change maps and
+  cyclic fiber groups*, arXiv:2406.14513 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,8 +57,8 @@ variable {G : Type*} {A : Type*} [Group G] [Group A]
 
 /-- Conjugation ${}^g\varphi : g H g^{-1} \to^* A$ mapping $x \mapsto \varphi(g^{-1} x g)$. -/
 def conjHom {H : Subgroup G} (g : G) (φ : H →* A) : (MulAut.conj g • H : Subgroup G) →* A where
-  toFun x := φ ⟨g⁻¹ * x.1 * g, by
-    simpa [mul_assoc] using Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp x.2⟩
+  toFun x := φ ⟨g⁻¹ * x.val * g, by
+    simpa [mul_assoc] using Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp x.property⟩
   map_one' := (congrArg φ (Subtype.ext (by simp : g⁻¹ * (1 : G) * g = 1))).trans (map_one φ)
   map_mul' x y :=
     (congrArg φ (Subtype.ext (by simp only [Subgroup.coe_mul]; group))).trans (map_mul φ _ _)
@@ -61,16 +66,16 @@ def conjHom {H : Subgroup G} (g : G) (φ : H →* A) : (MulAut.conj g • H : Su
 /-- Unfolding lemma for `Subcharacter.conjHom`. -/
 lemma conjHom_def {H : Subgroup G} (g : G) (φ : H →* A) :
     conjHom g φ =
-      { toFun := fun x ↦ φ ⟨g⁻¹ * x.1 * g, by
-          simpa [mul_assoc] using Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp x.2⟩
+      { toFun := fun x ↦ φ ⟨g⁻¹ * x.val * g, by
+          simpa [mul_assoc] using Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp x.property⟩
         map_one' := (conjHom g φ).map_one'
         map_mul' := (conjHom g φ).map_mul' } := rfl
 
 /-- Evaluating `Subcharacter.conjHom g φ` on $x \in g H g^{-1}$ gives $\varphi(g^{-1} x g)$. -/
 @[simp, grind =]
 lemma conjHom_apply {H : Subgroup G} (g : G) (φ : H →* A) (x : (MulAut.conj g • H : Subgroup G)) :
-    conjHom g φ x = φ ⟨g⁻¹ * x.1 * g, by
-      simpa [mul_assoc] using Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp x.2⟩ := rfl
+    conjHom g φ x = φ ⟨g⁻¹ * x.val * g, by
+      simpa [mul_assoc] using Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp x.property⟩ := rfl
 
 /-- Conjugating a subgroup homomorphism by $1 \in G$ recovers the original homomorphism. -/
 lemma conjHom_one {H : Subgroup G} (φ : H →* A) :
@@ -168,8 +173,8 @@ lemma smul_subgroup (g : G) (p : Subcharacter G A) :
 $p.\mathrm{hom}(g^{-1} x g)$. -/
 lemma smul_hom_apply (g : G) (p : Subcharacter G A)
     (x : (MulAut.conj g • p.subgroup : Subgroup G)) :
-    (g • p).hom x = p.hom ⟨g⁻¹ * x.1 * g, by
-      have hx : x.1 ∈ MulAut.conj g • p.subgroup := x.2
+    (g • p).hom x = p.hom ⟨g⁻¹ * x.val * g, by
+      have hx : x.val ∈ MulAut.conj g • p.subgroup := x.property
       simpa [mul_assoc] using Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mp hx⟩ := rfl
 
 /-- The stabilizer $N_G(H, \varphi) = \{g \in G \mid g \cdot (H, \varphi) = (H, \varphi)\}$. -/
@@ -207,8 +212,9 @@ lemma stabilizer_le_normalizer (p : Subcharacter G A) :
 instance instNormalSubgroupOfStabilizer (p : Subcharacter G A) :
     (p.subgroup.subgroupOf p.stabilizer).Normal where
   conj_mem n hn g := by
-    have hconj : MulAut.conj g.1 • p.subgroup = p.subgroup := (mem_stabilizer_iff'.mp g.2).1
-    have hmem : g.1 * n.1 * g.1⁻¹ ∈ MulAut.conj g.1 • p.subgroup :=
+    have hconj : MulAut.conj g.val • p.subgroup = p.subgroup :=
+        (mem_stabilizer_iff'.mp g.property).1
+    have hmem : g.val * n.val * g.val⁻¹ ∈ MulAut.conj g.val • p.subgroup :=
       Subgroup.mem_pointwise_smul_iff_inv_smul_mem.mpr
         (by simpa [mul_assoc] using Subgroup.mem_subgroupOf.mp hn)
     simpa [Subgroup.mem_subgroupOf, hconj] using hmem

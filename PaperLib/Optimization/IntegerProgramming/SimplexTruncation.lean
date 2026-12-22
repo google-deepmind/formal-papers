@@ -63,6 +63,8 @@ vertex truncation of convex polytopes by a single closed half-space:
   and 17, ISBN 0-471-90854-1.
 - M. Conforti, G. Cornuéjols, and G. Zambelli, *Integer Programming* (2014), Graduate Texts in
   Mathematics 271, Springer, Chapters 1 and 5, ISBN 978-3-319-11007-3.
+* Mark Turner, Thorsten Koch, Felipe Serrano, Michael Winkler, *Adaptive Cut Selection in
+  Mixed-Integer Linear Programming*, arXiv:2202.10962 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -293,22 +295,23 @@ theorem convexHull_insert_inter_halfspace_eq {B : Finset E} {v : E} {g : E →�
         field_simp [hne_vr, hS_ne]
       -- Step 3: construct nonnegative weights on `B ⊕ B` summing to `1` and reproducing `x`.
       let wt : (B ⊕ B) → ℝ := Sum.elim
-        (fun b ↦ (1 - θ) * w b.1)
-        (fun b ↦ θ * w b.1 * (g v - g b.1) / (g v - r))
-      let pt : (B ⊕ B) → E := Sum.elim (fun b ↦ b.1) (fun b ↦ edgeCutPoint g r v b.1)
+        (fun b ↦ (1 - θ) * w b.val)
+        (fun b ↦ θ * w b.val * (g v - g b.val) / (g v - r))
+      let pt : (B ⊕ B) → E := Sum.elim (fun b ↦ b.val) (fun b ↦ edgeCutPoint g r v b.val)
       have hwt_nonneg : ∀ i, 0 ≤ wt i := by
         rintro (b | b)
-        · exact mul_nonneg (sub_nonneg.mpr hθ_le) (hwb0 b.1 b.2)
-        · have h1 : 0 ≤ θ * w b.1 * (g v - g b.1) :=
-            mul_nonneg (mul_nonneg (le_of_lt hθ_pos) (hwb0 b.1 b.2)) (by linarith [hB b.1 b.2])
+        · exact mul_nonneg (sub_nonneg.mpr hθ_le) (hwb0 b.val b.property)
+        · have h1 : 0 ≤ θ * w b.val * (g v - g b.val) :=
+            mul_nonneg (mul_nonneg (le_of_lt hθ_pos) (hwb0 b.val b.property))
+              (by linarith [hB b.val b.property])
           exact div_nonneg h1 (by linarith)
-      have hsum_left : ∑ b : B, (1 - θ) * w b.1 = (1 - θ) * ∑ b ∈ B, w b := by
+      have hsum_left : ∑ b : B, (1 - θ) * w b.val = (1 - θ) * ∑ b ∈ B, w b := by
         rw [← Finset.mul_sum, Finset.sum_coe_sort B w]
       have hsum_right :
-          ∑ b : B, θ * w b.1 * (g v - g b.1) / (g v - r) = θ * ∑ b ∈ B, w b + w v := by
+          ∑ b : B, θ * w b.val * (g v - g b.val) / (g v - r) = θ * ∑ b ∈ B, w b + w v := by
         have hterm : ∀ b : B,
-            θ * w b.1 * (g v - g b.1) / (g v - r) =
-              θ * w b.1 + (θ / (g v - r)) * (w b.1 * (r - g b.1)) := fun b ↦ by
+            θ * w b.val * (g v - g b.val) / (g v - r) =
+              θ * w b.val + (θ / (g v - r)) * (w b.val * (r - g b.val)) := fun b ↦ by
           field_simp [hne_vr]; ring
         simp_rw [hterm, Finset.sum_add_distrib, ← Finset.mul_sum]
         rw [Finset.sum_coe_sort B w, Finset.sum_coe_sort B (fun b ↦ w b * (r - g b)), hS_term]
@@ -317,27 +320,28 @@ theorem convexHull_insert_inter_halfspace_eq {B : Finset E} {v : E} {g : E →�
         rw [hsum_left, hsum_right]; linarith
       have hpt_mem : ∀ i : B ⊕ B, pt i ∈ G := by
         rintro (b | b)
-        · exact Or.inl b.2
-        · exact Or.inr ⟨b.1, b.2, rfl⟩
+        · exact Or.inl b.property
+        · exact Or.inr ⟨b.val, b.property, rfl⟩
       have hcomb_eq : ∑ i : B ⊕ B, wt i • pt i = x := by
         rw [Fintype.sum_sum_type]; simp only [wt, pt, Sum.elim_inl, Sum.elim_inr]
         have hcut_smul : ∀ b : B,
-            (θ * w b.1 * (g v - g b.1) / (g v - r)) • edgeCutPoint g r v b.1 =
-              (θ * w b.1) • b.1 +
-                ((θ / (g v - r)) * (w b.1 * (r - g b.1))) • v := fun b ↦ by
+            (θ * w b.val * (g v - g b.val) / (g v - r)) • edgeCutPoint g r v b.val =
+              (θ * w b.val) • b.val +
+                ((θ / (g v - r)) * (w b.val * (r - g b.val))) • v := fun b ↦ by
           rw [edgeCutPoint_def, smul_add, smul_smul, smul_smul]
-          have hne_vb : g v - g b.1 ≠ 0 := by linarith [hB b.1 b.2]
+          have hne_vb : g v - g b.val ≠ 0 := by linarith [hB b.val b.property]
           congr 1 <;> (congr 1; field_simp [hne_vr, hne_vb])
         simp_rw [hcut_smul, Finset.sum_add_distrib, ← Finset.sum_smul]
         have hcombine_b :
-            (∑ b : B, ((1 - θ) * w b.1) • b.1) + ∑ b : B, (θ * w b.1) • b.1 =
+            (∑ b : B, ((1 - θ) * w b.val) • b.val) + ∑ b : B, (θ * w b.val) • b.val =
               ∑ b ∈ B, w b • b := by
           rw [← Finset.sum_add_distrib]
-          have hterm_b : ∀ b : B, ((1 - θ) * w b.1) • b.1 + (θ * w b.1) • b.1 = w b.1 • b.1 :=
+          have hterm_b : ∀ b : B, ((1 - θ) * w b.val) • b.val + (θ * w b.val) • b.val =
+            w b.val • b.val :=
             fun b ↦ by rw [← add_smul]; congr 1; ring
           simp_rw [hterm_b]
           exact Finset.sum_coe_sort B (fun b ↦ w b • b)
-        have hcoeff_v : (∑ b : B, θ / (g v - r) * (w b.1 * (r - g b.1))) = w v := by
+        have hcoeff_v : (∑ b : B, θ / (g v - r) * (w b.val * (r - g b.val))) = w v := by
           rw [← Finset.mul_sum, Finset.sum_coe_sort B (fun b ↦ w b * (r - g b))]
           exact hS_term
         rw [← add_assoc, hcombine_b, hcoeff_v, add_comm, hx_eq']

@@ -102,17 +102,17 @@ private lemma norm_le_of_nonneg_of_le_smul_one {M : VonNeumannAlgebra H} {x : M}
 private lemma nonneg_of_add_pos_smul_one_nonneg {M : VonNeumannAlgebra H} {x : M}
     (hx : ∀ δ : ℝ, 0 < δ → 0 ≤ x + (δ : ℂ) • (1 : M)) : 0 ≤ x := by
   rw [← Subtype.coe_le_coe]
-  change (0 : H →L[ℂ] H) ≤ x.1
+  change (0 : H →L[ℂ] H) ≤ x.val
   rw [ContinuousLinearMap.nonneg_iff_isPositive, ContinuousLinearMap.isPositive_iff_complex]
   intro v
   have hv1 := (ContinuousLinearMap.isPositive_iff_complex
     ((x + (1 : ℂ) • (1 : M) : M) : H →L[ℂ] H)).mp
     (ContinuousLinearMap.nonneg_iff_isPositive.mp (Subtype.coe_le_coe.mpr (hx 1 one_pos))) v
   have h1 : ⟪((x + (1 : ℂ) • (1 : M) : M) : H →L[ℂ] H) v, v⟫_ℂ =
-      ⟪x.1 v, v⟫_ℂ + ((‖v‖ ^ 2 : ℝ) : ℂ) := by
-    change ⟪x.1 v + (1 : ℂ) • v, v⟫_ℂ = _
+      ⟪x.val v, v⟫_ℂ + ((‖v‖ ^ 2 : ℝ) : ℂ) := by
+    change ⟪x.val v + (1 : ℂ) • v, v⟫_ℂ = _
     simp [one_smul, inner_self_eq_norm_sq_to_K]
-  have him : (⟪x.1 v, v⟫_ℂ).im = 0 := by
+  have him : (⟪x.val v, v⟫_ℂ).im = 0 := by
     have him1 : (⟪((x + (1 : ℂ) • (1 : M) : M) : H →L[ℂ] H) v, v⟫_ℂ).im = 0 := by
       rw [← hv1.1]; simp
     have h := congrArg Complex.im h1
@@ -125,16 +125,16 @@ private lemma nonneg_of_add_pos_smul_one_nonneg {M : VonNeumannAlgebra H} {x : M
     ((x + (δ : ℂ) • (1 : M) : M) : H →L[ℂ] H)).mp
     (ContinuousLinearMap.nonneg_iff_isPositive.mp (Subtype.coe_le_coe.mpr (hx δ hδ))) v
   have hδ_eq : (⟪((x + (δ : ℂ) • (1 : M) : M) : H →L[ℂ] H) v, v⟫_ℂ).re =
-      (⟪x.1 v, v⟫_ℂ).re + δ * ‖v‖ ^ 2 := by
-    change (⟪x.1 v + (δ : ℂ) • v, v⟫_ℂ).re = _
+      (⟪x.val v, v⟫_ℂ).re + δ * ‖v‖ ^ 2 := by
+    change (⟪x.val v + (δ : ℂ) • v, v⟫_ℂ).re = _
     rw [inner_add_left, inner_smul_left, Complex.conj_ofReal, inner_self_eq_norm_sq_to_K]
     simp [Complex.add_re, sq]
-  have hle : 0 ≤ (⟪x.1 v, v⟫_ℂ).re + δ * ‖v‖ ^ 2 := hδ_eq ▸ hvδ.2
+  have hle : 0 ≤ (⟪x.val v, v⟫_ℂ).re + δ * ‖v‖ ^ 2 := hδ_eq ▸ hvδ.2
   have hδ_le : δ * ‖v‖ ^ 2 ≤ ε := by
     dsimp [δ]
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith [hε]
-  change 0 ≤ (⟪x.1 v, v⟫_ℂ).re + ε
+  change 0 ≤ (⟪x.val v, v⟫_ℂ).re + ε
   linarith
 
 /-- Positive linear-combination decomposition `x = (a₁ - a₂) + i (b₁ - b₂)` in `M`. -/
@@ -533,17 +533,21 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
               add_le_add (mul_le_mul_of_nonneg_left (hsum_tr.trans hτw_le) hδ.le) le_rfl
         _ = 2 / ((n : ℝ) + 1) := by ring
     exact ⟨z, hz_cent, hz0, hz1, hz_err⟩
-  let zseq : ℕ → M := fun n ↦ (step n).1
+  let zseq : ℕ → M := fun n ↦ (step n).val
   have hzseq_norm : ∀ n, ‖zseq n‖ ≤ 1 := fun n ↦
-    norm_le_of_neg_smul_le_of_le_smul (step n).2.2.1.isSelfAdjoint zero_le_one
-      ((neg_nonpos.mpr (by simp)).trans (step n).2.2.1) (by simpa using (step n).2.2.2.1)
+    norm_le_of_neg_smul_le_of_le_smul (step n).property.2.1.isSelfAdjoint zero_le_one
+      ((neg_nonpos.mpr (by simp)).trans (step n).property.2.1) (by simpa using
+          (step n).property.2.2.1)
   let BallWOT : Set (H →WOT[ℂ] H) :=
     ContinuousLinearMapWOT.ofCLM '' ((M : Set (H →L[ℂ] H)) ∩ Metric.closedBall 0 1)
   have hBall_cpt : IsCompact BallWOT := M.isCompact_image_ofCLM_inter_closedBall 0 1
-  have hmem_ball : ∀ n, ContinuousLinearMapWOT.ofCLM (zseq n).1 ∈ BallWOT := fun n ↦
-    ⟨(zseq n).1, ⟨(zseq n).2, by rw [Metric.mem_closedBall, dist_zero_right]; exact hzseq_norm n⟩,
+  have hmem_ball : ∀ n, ContinuousLinearMapWOT.ofCLM (zseq n).val ∈ BallWOT := fun n ↦
+    ⟨(zseq n).val,
+      ⟨(zseq n).property, by
+        rw [Metric.mem_closedBall, dist_zero_right]
+        exact hzseq_norm n⟩,
       rfl⟩
-  have hle_princ : Filter.map (fun n ↦ ContinuousLinearMapWOT.ofCLM (zseq n).1) atTop ≤
+  have hle_princ : Filter.map (fun n ↦ ContinuousLinearMapWOT.ofCLM (zseq n).val) atTop ≤
       𝓟 BallWOT :=
     Filter.le_principal_iff.mpr (Filter.mem_map.mpr (Eventually.of_forall hmem_ball))
   obtain ⟨Z_wot, ⟨Z_op, ⟨hZ_mem, hZ_ball⟩, rfl⟩, hcl⟩ := hBall_cpt hle_princ
@@ -551,12 +555,13 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
   have hZ_norm : ‖Z‖ ≤ 1 := by
     simpa [Z, Metric.mem_closedBall, dist_zero_right] using hZ_ball
   have hcl_eval : ∀ (T : (H →WOT[ℂ] H) → ℂ), Continuous T →
-      ∀ f : ℂ → Prop, IsClosed {c | f c} → (∀ n, f (T (ContinuousLinearMapWOT.ofCLM (zseq n).1))) →
+      ∀ f : ℂ → Prop, IsClosed {c | f c} →
+          (∀ n, f (T (ContinuousLinearMapWOT.ofCLM (zseq n).val))) →
       f (T (ContinuousLinearMapWOT.ofCLM Z_op)) := by
     intro T hT f hf hfn
     by_contra hnot
     have hcl_T : ClusterPt (T (ContinuousLinearMapWOT.ofCLM Z_op))
-        (Filter.map (fun n ↦ T (ContinuousLinearMapWOT.ofCLM (zseq n).1)) atTop) := by
+        (Filter.map (fun n ↦ T (ContinuousLinearMapWOT.ofCLM (zseq n).val)) atTop) := by
       simpa only [Filter.map_map, Function.comp_def] using hcl.map hT.continuousAt tendsto_map
     have hfreq := mapClusterPt_iff_frequently.mp hcl_T _ (hf.isOpen_compl.mem_nhds hnot)
     obtain ⟨n, hn⟩ := hfreq.exists
@@ -564,31 +569,31 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
   have hZ_cent : IsCentral Z := fun a ↦ by
     apply Subtype.ext; ext η; apply ext_inner_left ℂ; intro ξ
     let φ : (H →WOT[ℂ] H) → ℂ := fun T ↦
-      ⟪ξ, ContinuousLinearMapWOT.toCLM T (a.1 η)⟫_ℂ -
-        ⟪(star a.1) ξ, ContinuousLinearMapWOT.toCLM T η⟫_ℂ
+      ⟪ξ, ContinuousLinearMapWOT.toCLM T (a.val η)⟫_ℂ -
+        ⟪(star a.val) ξ, ContinuousLinearMapWOT.toCLM T η⟫_ℂ
     have hφ_cont : Continuous φ :=
-      (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (a.1 η) ξ).sub
-        (ContinuousLinearMapWOT.continuous_inner_apply continuous_id η ((star a.1) ξ))
-    have hφ_zero : ∀ n, φ (ContinuousLinearMapWOT.ofCLM (zseq n).1) = 0 := fun n ↦ by
+      (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (a.val η) ξ).sub
+        (ContinuousLinearMapWOT.continuous_inner_apply continuous_id η ((star a.val) ξ))
+    have hφ_zero : ∀ n, φ (ContinuousLinearMapWOT.ofCLM (zseq n).val) = 0 := fun n ↦ by
       dsimp [φ]
-      have h1 : ⟪(star a.1) ξ, (zseq n).1 η⟫_ℂ = ⟪ξ, a.1 ((zseq n).1 η)⟫_ℂ := by
+      have h1 : ⟪(star a.val) ξ, (zseq n).val η⟫_ℂ = ⟪ξ, a.val ((zseq n).val η)⟫_ℂ := by
         rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
-      have hc := congrArg (fun m : M ↦ m.1 η) ((step n).2.1 a)
-      change ((zseq n).1 * a.1) η = (a.1 * (zseq n).1) η at hc
+      have hc := congrArg (fun m : M ↦ m.val η) ((step n).property.1 a)
+      change ((zseq n).val * a.val) η = (a.val * (zseq n).val) η at hc
       rw [mul_apply_eq_comp, mul_apply_eq_comp] at hc
-      change ⟪ξ, (zseq n).1 (a.1 η)⟫_ℂ - ⟪(star a.1) ξ, (zseq n).1 η⟫_ℂ = 0
+      change ⟪ξ, (zseq n).val (a.val η)⟫_ℂ - ⟪(star a.val) ξ, (zseq n).val η⟫_ℂ = 0
       rw [h1, ← hc, sub_self]
     have hφ_Z : φ (ContinuousLinearMapWOT.ofCLM Z_op) = 0 :=
       hcl_eval φ hφ_cont (fun c ↦ c = 0) isClosed_singleton hφ_zero
     have hZ_eq := sub_eq_zero.mp hφ_Z
     dsimp [φ] at hZ_eq
-    change ⟪ξ, (Z.1 * a.1) η⟫_ℂ = ⟪ξ, (a.1 * Z.1) η⟫_ℂ
+    change ⟪ξ, (Z.val * a.val) η⟫_ℂ = ⟪ξ, (a.val * Z.val) η⟫_ℂ
     rw [mul_apply_eq_comp, mul_apply_eq_comp]
-    have h1 : ⟪ξ, a.1 (Z_op η)⟫_ℂ = ⟪(star a.1) ξ, Z_op η⟫_ℂ := by
+    have h1 : ⟪ξ, a.val (Z_op η)⟫_ℂ = ⟪(star a.val) ξ, Z_op η⟫_ℂ := by
       rw [ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_left]
     rw [h1]
     exact hZ_eq
-  have hZ_sa : Z.1.IsSymmetric := fun u v ↦ by
+  have hZ_sa : Z.val.IsSymmetric := fun u v ↦ by
     let φ : (H →WOT[ℂ] H) → ℂ := fun T ↦
       ⟪ContinuousLinearMapWOT.toCLM T u, v⟫_ℂ - ⟪u, ContinuousLinearMapWOT.toCLM T v⟫_ℂ
     have hφ_cont : Continuous φ :=
@@ -598,7 +603,7 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
         (ContinuousLinearMapWOT.continuous_inner_apply continuous_id v u)
     have hsym := hcl_eval φ hφ_cont (fun c ↦ c = 0) isClosed_singleton fun n ↦ by
       have hsym_n := ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.mp
-        (Subtype.coe_le_coe.mpr (step n).2.2.1).isSelfAdjoint
+        (Subtype.coe_le_coe.mpr (step n).property.2.1).isSelfAdjoint
       exact sub_eq_zero.mpr (hsym_n u v)
     exact sub_eq_zero.mp hsym
   have hcl_nonneg : IsClosed {c : ℂ | 0 ≤ c} := by
@@ -621,7 +626,7 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
       ContinuousLinearMapWOT.continuous_inner_apply continuous_id ξ ξ
     exact hcl_eval φ hφ_cont (fun c ↦ 0 ≤ c) hcl_nonneg fun n ↦
       (ContinuousLinearMap.nonneg_iff_isPositive.mp
-        (Subtype.coe_le_coe.mpr (step n).2.2.1)).inner_nonneg_right ξ
+        (Subtype.coe_le_coe.mpr (step n).property.2.1)).inner_nonneg_right ξ
   have hZ1 : Z ≤ 1 := by
     rw [← sub_nonneg, ← Subtype.coe_le_coe]
     change (0 : H →L[ℂ] H) ≤ 1 - Z_op
@@ -641,7 +646,7 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
       exact continuous_const.sub (ContinuousLinearMapWOT.continuous_inner_apply continuous_id ξ ξ)
     exact hcl_eval φ hφ_cont (fun c ↦ 0 ≤ c) hcl_nonneg fun n ↦
       (ContinuousLinearMap.nonneg_iff_isPositive.mp
-        (Subtype.coe_le_coe.mpr (sub_nonneg.mpr (step n).2.2.2.1))).inner_nonneg_right ξ
+        (Subtype.coe_le_coe.mpr (sub_nonneg.mpr (step n).property.2.2.1))).inner_nonneg_right ξ
   refine ⟨Z, hZ_cent, hZ0, hZ1, fun w hw ↦ ?_⟩
   apply eq_of_forall_dist_le
   intro ε hε
@@ -653,10 +658,10 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     have h2 : 8 < ((n : ℝ) + 1) * ε := (div_lt_iff₀ hε).mp h1
     linarith
   let ψ : (H →WOT[ℂ] H) → ℂ := fun T ↦
-    ∑ i : Fin m, ⟪(star w.1) (η i), ContinuousLinearMapWOT.toCLM T (ξ i)⟫_ℂ
+    ∑ i : Fin m, ⟪(star w.val) (η i), ContinuousLinearMapWOT.toCLM T (ξ i)⟫_ℂ
   have hψ_cont : Continuous ψ := by
     suffices ∀ s : Finset (Fin m), Continuous (fun T : H →WOT[ℂ] H ↦
-        ∑ i ∈ s, ⟪(star w.1) (η i), ContinuousLinearMapWOT.toCLM T (ξ i)⟫_ℂ) from
+        ∑ i ∈ s, ⟪(star w.val) (η i), ContinuousLinearMapWOT.toCLM T (ξ i)⟫_ℂ) from
       this Finset.univ
     intro s
     induction s using Finset.induction with
@@ -664,14 +669,14 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     | @insert i s his hs =>
       simp only [Finset.sum_insert his]
       exact (ContinuousLinearMapWOT.continuous_inner_apply continuous_id (ξ i)
-        ((star w.1) (η i))).add hs
+        ((star w.val) (η i))).add hs
   have hcl_ψ : ClusterPt (ψ (ContinuousLinearMapWOT.ofCLM Z_op))
-      (Filter.map (fun n ↦ ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1)) atTop) := by
+      (Filter.map (fun n ↦ ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val)) atTop) := by
     simpa only [Filter.map_map, Function.comp_def] using hcl.map hψ_cont.continuousAt tendsto_map
   have hfreq := mapClusterPt_iff_frequently.mp hcl_ψ _ (Metric.ball_mem_nhds _ (by positivity :
     0 < ε / 4))
   obtain ⟨n, hn_ball, hn_ge⟩ := (hfreq.and_eventually (eventually_ge_atTop N₀)).exists
-  have hψ_diff : ‖ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1) -
+  have hψ_diff : ‖ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val) -
       ψ (ContinuousLinearMapWOT.ofCLM Z_op)‖ < ε / 4 := by
     simpa [Metric.mem_ball, dist_eq_norm] using hn_ball
   have hwnorm : ‖w‖ ≤ 1 := norm_isStarProjection_le_one hw.isStarProjection
@@ -680,12 +685,12 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
       _ ≤ 1 * (‖zseq n‖ + ‖Z‖) := mul_le_mul hwnorm (norm_sub_le _ _) (norm_nonneg _) zero_le_one
       _ ≤ 1 * (1 + 1) := by gcongr; exact hzseq_norm n
       _ = 2 := by norm_num
-  have hψ_eq : ∑ i : Fin m, ⟪η i, (w * (zseq n - Z)).1 (ξ i)⟫_ℂ =
-      ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1) - ψ (ContinuousLinearMapWOT.ofCLM Z_op) := by
+  have hψ_eq : ∑ i : Fin m, ⟪η i, (w * (zseq n - Z)).val (ξ i)⟫_ℂ =
+      ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val) - ψ (ContinuousLinearMapWOT.ofCLM Z_op) := by
     rw [← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    change ⟪η i, (w.1 * ((zseq n).1 - Z_op)) (ξ i)⟫_ℂ =
-      ⟪(star w.1) (η i), (zseq n).1 (ξ i)⟫_ℂ - ⟪(star w.1) (η i), Z_op (ξ i)⟫_ℂ
+    change ⟪η i, (w.val * ((zseq n).val - Z_op)) (ξ i)⟫_ℂ =
+      ⟪(star w.val) (η i), (zseq n).val (ξ i)⟫_ℂ - ⟪(star w.val) (η i), Z_op (ξ i)⟫_ℂ
     rw [mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
       ← ContinuousLinearMap.star_eq_adjoint, sub_apply, inner_sub_right]
   have hτ_diff : ‖τ (w * zseq n) - τ (w * Z)‖ < ε / 2 := by
@@ -696,19 +701,19 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     rw [h2]
     calc ‖τ (w * (zseq n - Z))‖
         ≤ ‖τ (w * (zseq n - Z)) -
-            (ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1) -
+            (ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val) -
               ψ (ContinuousLinearMapWOT.ofCLM Z_op))‖ +
-            ‖ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1) -
+            ‖ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val) -
               ψ (ContinuousLinearMapWOT.ofCLM Z_op)‖ := by
           have htri := norm_add_le
             (τ (w * (zseq n - Z)) -
-              (ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1) -
+              (ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val) -
                 ψ (ContinuousLinearMapWOT.ofCLM Z_op)))
-            (ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1) -
+            (ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val) -
               ψ (ContinuousLinearMapWOT.ofCLM Z_op))
           simpa using htri
       _ ≤ (ε / 8) * ‖w * (zseq n - Z)‖ +
-            ‖ψ (ContinuousLinearMapWOT.ofCLM (zseq n).1) -
+            ‖ψ (ContinuousLinearMapWOT.ofCLM (zseq n).val) -
               ψ (ContinuousLinearMapWOT.ofCLM Z_op)‖ := add_le_add h1 le_rfl
       _ < (ε / 8) * 2 + ε / 4 := add_lt_add_of_le_of_lt
             (mul_le_mul_of_nonneg_left hdiff_norm (by positivity)) hψ_diff
@@ -723,7 +728,7 @@ lemma exists_centerTraceUnit {M : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
             (by
               rw [abs_sub_comm, ← Complex.sub_re]
               exact (Complex.abs_re_le_norm _).trans_lt hτ_diff)
-            ((step n).2.2.2.2 w hw |>.trans_lt (hN₀_err n hn_ge))
+            ((step n).property.2.2.2 w hw |>.trans_lt (hN₀_err n hn_ge))
       _ ≤ ε := by linarith
   exact hlt.le
 

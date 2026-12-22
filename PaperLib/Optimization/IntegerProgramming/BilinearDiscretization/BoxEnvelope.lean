@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.Convex.McCormickEnvelope
 public import PaperLib.Optimization.IntegerProgramming.BilinearDiscretization.BinaryExpansion
 public import Mathlib.Analysis.Convex.Basic
 
@@ -7,7 +8,10 @@ public import Mathlib.Analysis.Convex.Basic
 # Continuous Box McCormick Envelopes for Bilinear Products
 
 Four-inequality McCormick convex and concave polyhedral envelopes of a bilinear product
-`z = x * y` over an arbitrary closed axis-aligned rectangle `[αx, βx] × [αy, βy] ⊆ ℝ²`:
+`z = x * y` over an arbitrary closed axis-aligned rectangle `[αx, βx] × [αy, βy] ⊆ ℝ²`,
+factored onto `Optimization.mccormickUnder`, `Optimization.mccormickOver`,
+`Optimization.IsMcCormickProduct`, and `Optimization.mccormickPolyhedron` from
+`PaperLib.Optimization.Convex.McCormickEnvelope`:
 
 `αy * x + αx * y - αx * αy ≤ z ≤ βy * x + αx * y - βy * αx`,
 `βy * x + βx * y - βx * βy ≤ z ≤ αy * x + βx * y - αy * βx`.
@@ -21,12 +25,13 @@ and concrete non-vacuity and sharpness witnesses are verified internally as `pri
   envelope predicate for `z = x * y` over `[αx, βx] × [αy, βy]`.
 - `PaperLib.Optimization.boxMcCormickSet`: unconstrained McCormick polyhedron in `ℝ × ℝ × ℝ`.
 - `PaperLib.Optimization.boxMcCormickSetOn`: box-restricted McCormick polyhedron over
-  `[αx, βx] × [αy, βy]`.
+  `[αx, βx] × [αy, βy]` (equal to `Optimization.mccormickPolyhedron`).
 
 ## Main results
 
 - **Core predicate, symmetry, and binary-product specialization**:
   `PaperLib.Optimization.isBoxMcCormick_def`, `PaperLib.Optimization.isBoxMcCormick_iff`,
+  `PaperLib.Optimization.isMcCormickProduct_iff_isBoxMcCormick`,
   `PaperLib.Optimization.IsBoxMcCormick.lower_left`,
   `PaperLib.Optimization.IsBoxMcCormick.lower_right`,
   `PaperLib.Optimization.IsBoxMcCormick.upper_left`,
@@ -62,6 +67,7 @@ and concrete non-vacuity and sharpness witnesses are verified internally as `pri
   `PaperLib.Optimization.mem_boxMcCormickSet_iff`,
   `PaperLib.Optimization.convex_boxMcCormickSet`,
   `PaperLib.Optimization.boxMcCormickSetOn_def`,
+  `PaperLib.Optimization.boxMcCormickSetOn_eq_mccormickPolyhedron`,
   `PaperLib.Optimization.mem_boxMcCormickSetOn_iff`,
   `PaperLib.Optimization.boxMcCormickSetOn_subset_boxMcCormickSet`,
   `PaperLib.Optimization.convex_boxMcCormickSetOn`,
@@ -78,6 +84,9 @@ and concrete non-vacuity and sharpness witnesses are verified internally as `pri
   Mixed-Integer Nonlinear Programming*, Springer, 2002, doi:10.1007/978-1-4757-3532-1.
 - S. Boyd and L. Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004,
   doi:10.1017/cbo9780511804441.
+* Dongwei Zhao, Vladimir Dvorkin, Stefanos Delikaraoglou, Alberto J. Lamadrid L., Audun
+  Botterud, *Uncertainty-Informed Renewable Energy Scheduling: A Scalable Bilevel Framework*,
+  arXiv:2312.03868 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -89,23 +98,13 @@ namespace PaperLib.Optimization
 section CorePredicate
 
 /-- Four-inequality McCormick convex and concave polyhedral envelope linearizing a bilinear
-product `z = x * y` over the closed box `[αx, βx] × [αy, βy]`:
+product `z = x * y` over the closed box `[αx, βx] × [αy, βy]`, factored onto
+`Optimization.mccormickUnder` and `Optimization.mccormickOver`:
 `αy * x + αx * y - αx * αy ≤ z`, `βy * x + βx * y - βx * βy ≤ z`,
 `z ≤ βy * x + αx * y - βy * αx`, and `z ≤ αy * x + βx * y - αy * βx`. -/
 def IsBoxMcCormick (αx βx αy βy x y z : ℝ) : Prop :=
-  αy * x + αx * y - αx * αy ≤ z ∧
-    βy * x + βx * y - βx * βy ≤ z ∧
-    z ≤ βy * x + αx * y - βy * αx ∧
-    z ≤ αy * x + βx * y - αy * βx
-
-/-- Defining conjunction of `IsBoxMcCormick`. -/
-lemma isBoxMcCormick_def (αx βx αy βy x y z : ℝ) :
-    IsBoxMcCormick αx βx αy βy x y z =
-      (αy * x + αx * y - αx * αy ≤ z ∧
-        βy * x + βx * y - βx * βy ≤ z ∧
-        z ≤ βy * x + αx * y - βy * αx ∧
-        z ≤ αy * x + βx * y - αy * βx) := by
-  rfl
+  Optimization.mccormickUnder αx βx αy βy x y ≤ z ∧
+    z ≤ Optimization.mccormickOver αx βx αy βy x y
 
 /-- Characterization of `IsBoxMcCormick` as its four defining affine inequalities. -/
 @[grind =]
@@ -115,31 +114,51 @@ lemma isBoxMcCormick_iff {αx βx αy βy x y z : ℝ} :
         βy * x + βx * y - βx * βy ≤ z ∧
         z ≤ βy * x + αx * y - βy * αx ∧
         z ≤ αy * x + βx * y - αy * βx := by
-  rfl
+  rw [IsBoxMcCormick, Optimization.mccormickUnder_le_iff, Optimization.le_mccormickOver_iff]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩
+    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  · rintro ⟨h1, h2, h3, h4⟩
+    exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+
+/-- Defining conjunction of `IsBoxMcCormick`. -/
+lemma isBoxMcCormick_def (αx βx αy βy x y z : ℝ) :
+    IsBoxMcCormick αx βx αy βy x y z =
+      (αy * x + αx * y - αx * αy ≤ z ∧
+        βy * x + βx * y - βx * βy ≤ z ∧
+        z ≤ βy * x + αx * y - βy * αx ∧
+        z ≤ αy * x + βx * y - αy * βx) :=
+  propext isBoxMcCormick_iff
+
+/-- Bridge equivalence between `Optimization.IsMcCormickProduct` and `IsBoxMcCormick`. -/
+theorem isMcCormickProduct_iff_isBoxMcCormick {αx βx αy βy x y z : ℝ} :
+    Optimization.IsMcCormickProduct αx βx αy βy x y z ↔
+      αx ≤ x ∧ x ≤ βx ∧ αy ≤ y ∧ y ≤ βy ∧ IsBoxMcCormick αx βx αy βy x y z :=
+  Optimization.isMcCormickProduct_iff
 
 /-- Lower-left corner McCormick underestimator `αy * x + αx * y - αx * αy ≤ z`. -/
 theorem IsBoxMcCormick.lower_left {αx βx αy βy x y z : ℝ}
     (h : IsBoxMcCormick αx βx αy βy x y z) :
     αy * x + αx * y - αx * αy ≤ z :=
-  h.1
+  (isBoxMcCormick_iff.mp h).1
 
 /-- Lower-right corner McCormick underestimator `βy * x + βx * y - βx * βy ≤ z`. -/
 theorem IsBoxMcCormick.lower_right {αx βx αy βy x y z : ℝ}
     (h : IsBoxMcCormick αx βx αy βy x y z) :
     βy * x + βx * y - βx * βy ≤ z :=
-  h.2.1
+  (isBoxMcCormick_iff.mp h).2.1
 
 /-- Upper-left corner McCormick overestimator `z ≤ βy * x + αx * y - βy * αx`. -/
 theorem IsBoxMcCormick.upper_left {αx βx αy βy x y z : ℝ}
     (h : IsBoxMcCormick αx βx αy βy x y z) :
     z ≤ βy * x + αx * y - βy * αx :=
-  h.2.2.1
+  (isBoxMcCormick_iff.mp h).2.2.1
 
 /-- Upper-right corner McCormick overestimator `z ≤ αy * x + βx * y - αy * βx`. -/
 theorem IsBoxMcCormick.upper_right {αx βx αy βy x y z : ℝ}
     (h : IsBoxMcCormick αx βx αy βy x y z) :
     z ≤ αy * x + βx * y - αy * βx :=
-  h.2.2.2
+  (isBoxMcCormick_iff.mp h).2.2.2
 
 /-- Vertical-fiber interval characterization of `IsBoxMcCormick`: `z` lies between the maximum of
 the two affine lower estimators and the minimum of the two affine upper estimators. -/
@@ -154,11 +173,8 @@ preserves the McCormick envelope. -/
 theorem IsBoxMcCormick.symm {αx βx αy βy x y z : ℝ}
     (h : IsBoxMcCormick αx βx αy βy x y z) :
     IsBoxMcCormick αy βy αx βx y x z := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · linarith [h.lower_left]
-  · linarith [h.lower_right]
-  · linarith [h.upper_right]
-  · linarith [h.upper_left]
+  rw [IsBoxMcCormick, Optimization.mccormickUnder_swap, Optimization.mccormickOver_swap]
+  exact h
 
 /-- Equivalence under exchanging the two factors `(αx, βx, x)` and `(αy, βy, y)`. -/
 theorem isBoxMcCormick_symm_iff {αx βx αy βy x y z : ℝ} :
@@ -169,12 +185,9 @@ theorem isBoxMcCormick_symm_iff {αx βx αy βy x y z : ℝ} :
 four-inequality continuous-binary McCormick system `IsMcCormickBinaryProduct xU x z v`. -/
 theorem isBoxMcCormick_zero_one_iff (xU x z v : ℝ) :
     IsBoxMcCormick 0 xU 0 1 x z v ↔ IsMcCormickBinaryProduct xU x z v := by
-  rw [isBoxMcCormick_iff, isMcCormickBinaryProduct_iff]
-  constructor
-  · rintro ⟨h1, h2, h3, h4⟩
-    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-  · rintro ⟨h1, h2, h3, h4⟩
-    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  rw [IsBoxMcCormick, Optimization.mccormickUnder_zero_one, Optimization.mccormickOver_zero_one,
+    max_le_iff, le_min_iff, isMcCormickBinaryProduct_iff]
+  tauto
 
 /-- Symmetric specialization of `IsBoxMcCormick` to `[0, 1] × [0, yU]` coinciding with
 `IsMcCormickBinaryProduct yU y z v`. -/
@@ -192,16 +205,9 @@ section ValidityAndBounds
 satisfies `IsBoxMcCormick αx βx αy βy x y (x * y)`. -/
 theorem isBoxMcCormick_mul_self {αx βx αy βy x y : ℝ}
     (hx1 : αx ≤ x) (hx2 : x ≤ βx) (hy1 : αy ≤ y) (hy2 : y ≤ βy) :
-    IsBoxMcCormick αx βx αy βy x y (x * y) := by
-  have hx1' : 0 ≤ x - αx := sub_nonneg.mpr hx1
-  have hx2' : 0 ≤ βx - x := sub_nonneg.mpr hx2
-  have hy1' : 0 ≤ y - αy := sub_nonneg.mpr hy1
-  have hy2' : 0 ≤ βy - y := sub_nonneg.mpr hy2
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · linarith [mul_nonneg hx1' hy1']
-  · linarith [mul_nonneg hx2' hy2']
-  · linarith [mul_nonneg hx1' hy2']
-  · linarith [mul_nonneg hx2' hy1']
+    IsBoxMcCormick αx βx αy βy x y (x * y) :=
+  ⟨Optimization.mccormickUnder_le_mul hx1 hx2 hy1 hy2,
+    Optimization.mul_le_mccormickOver hx1 hx2 hy1 hy2⟩
 
 /-- Bound monotonicity (box-widening relaxation): enlarging `[αx, βx] × [αy, βy]` to
 `[αx', βx'] × [αy', βy']` preserves `IsBoxMcCormick` for every `(x, y)` in the inner box. -/
@@ -209,28 +215,9 @@ theorem IsBoxMcCormick.mono_bounds {αx αx' βx βx' αy αy' βy βy' x y z : 
     (hαx : αx' ≤ αx) (hβx : βx ≤ βx') (hαy : αy' ≤ αy) (hβy : βy ≤ βy')
     (hx1 : αx ≤ x) (hx2 : x ≤ βx) (hy1 : αy ≤ y) (hy2 : y ≤ βy)
     (h : IsBoxMcCormick αx βx αy βy x y z) :
-    IsBoxMcCormick αx' βx' αy' βy' x y z := by
-  have hx_lo : 0 ≤ x - αx := sub_nonneg.mpr hx1
-  have hx_hi : 0 ≤ βx - x := sub_nonneg.mpr hx2
-  have hy_lo : 0 ≤ y - αy := sub_nonneg.mpr hy1
-  have hy_hi : 0 ≤ βy - y := sub_nonneg.mpr hy2
-  have hx_lo' : x - αx ≤ x - αx' := sub_le_sub_left hαx x
-  have hx_hi' : βx - x ≤ βx' - x := sub_le_sub_right hβx x
-  have hy_lo' : y - αy ≤ y - αy' := sub_le_sub_left hαy y
-  have hy_hi' : βy - y ≤ βy' - y := sub_le_sub_right hβy y
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · have hmul : (x - αx) * (y - αy) ≤ (x - αx') * (y - αy') :=
-      mul_le_mul hx_lo' hy_lo' hy_lo (hx_lo.trans hx_lo')
-    linarith [h.lower_left]
-  · have hmul : (βx - x) * (βy - y) ≤ (βx' - x) * (βy' - y) :=
-      mul_le_mul hx_hi' hy_hi' hy_hi (hx_hi.trans hx_hi')
-    linarith [h.lower_right]
-  · have hmul : (x - αx) * (βy - y) ≤ (x - αx') * (βy' - y) :=
-      mul_le_mul hx_lo' hy_hi' hy_hi (hx_lo.trans hx_lo')
-    linarith [h.upper_left]
-  · have hmul : (βx - x) * (y - αy) ≤ (βx' - x) * (y - αy') :=
-      mul_le_mul hx_hi' hy_lo' hy_lo (hx_hi.trans hx_hi')
-    linarith [h.upper_right]
+    IsBoxMcCormick αx' βx' αy' βy' x y z :=
+  ⟨(Optimization.mccormickUnder_mono_subbox hαx hx1 hx2 hβx hαy hy1 hy2 hβy).trans h.1,
+    h.2.trans (Optimization.mccormickOver_anti_subbox hαx hx1 hx2 hβx hαy hy1 hy2 hβy)⟩
 
 /-- Box product containment on nonnegative rectangles: when `0 ≤ αx`, `0 ≤ αy`, and
 `(x, y) ∈ [αx, βx] × [αy, βy]`, any McCormick-feasible `z` lies in `[αx * αy, βx * βy]`. -/
@@ -352,40 +339,13 @@ theorem IsBoxMcCormick.mul_sub_le_min {αx βx αy βy x y z : ℝ}
     x * y - z ≤ min ((x - αx) * (y - αy)) ((βx - x) * (βy - y)) :=
   le_min (by linarith [h.lower_left]) (by linarith [h.lower_right])
 
-private lemma min_mul_le_quarter {u v p q : ℝ}
-    (hu : 0 ≤ u) (hv : 0 ≤ v) (hp : 0 ≤ p) (hq : 0 ≤ q) :
-    min (v * p) (u * q) ≤ (u + v) * (p + q) / 4 := by
-  set m := min (v * p) (u * q)
-  have hm0 : 0 ≤ m := le_min (mul_nonneg hv hp) (mul_nonneg hu hq)
-  have hmsq : m ^ 2 ≤ (u * v) * (p * q) := by
-    calc m ^ 2 = m * m := sq m
-      _ ≤ (v * p) * (u * q) :=
-        mul_le_mul (min_le_left _ _) (min_le_right _ _) hm0 (mul_nonneg hv hp)
-      _ = (u * v) * (p * q) := by ring
-  have huv : 4 * (u * v) ≤ (u + v) ^ 2 := by nlinarith [sq_nonneg (u - v)]
-  have hpq : 4 * (p * q) ≤ (p + q) ^ 2 := by nlinarith [sq_nonneg (p - q)]
-  have h4m : (4 * m) ^ 2 ≤ ((u + v) * (p + q)) ^ 2 := by
-    calc (4 * m) ^ 2 = 16 * m ^ 2 := by ring
-      _ ≤ 16 * ((u * v) * (p * q)) := by linarith
-      _ = (4 * (u * v)) * (4 * (p * q)) := by ring
-      _ ≤ (u + v) ^ 2 * (p + q) ^ 2 :=
-        mul_le_mul huv hpq (by positivity) (sq_nonneg (u + v))
-      _ = ((u + v) * (p + q)) ^ 2 := by ring
-  have hle : 4 * m ≤ (u + v) * (p + q) :=
-    le_of_sq_le_sq h4m (mul_nonneg (add_nonneg hu hv) (add_nonneg hp hq))
-  linarith
-
 /-- Uniform one-sided upper error bound `z - x * y ≤ (βx - αx) * (βy - αy) / 4` on
 `[αx, βx] × [αy, βy]`. -/
 theorem IsBoxMcCormick.sub_mul_le_quarter {αx βx αy βy x y z : ℝ}
     (hx1 : αx ≤ x) (hx2 : x ≤ βx) (hy1 : αy ≤ y) (hy2 : y ≤ βy)
     (h : IsBoxMcCormick αx βx αy βy x y z) :
     z - x * y ≤ (βx - αx) * (βy - αy) / 4 := by
-  have h1 := min_mul_le_quarter (sub_nonneg.mpr hx1) (sub_nonneg.mpr hx2)
-    (sub_nonneg.mpr hy1) (sub_nonneg.mpr hy2)
-  have hsum : (x - αx + (βx - x)) * (y - αy + (βy - y)) = (βx - αx) * (βy - αy) := by ring
-  rw [hsum] at h1
-  exact h.sub_mul_le_min.trans h1
+  linarith [h.2, Optimization.mccormickOver_sub_mul_le hx1 hx2 hy1 hy2]
 
 /-- Uniform one-sided lower error bound `x * y - z ≤ (βx - αx) * (βy - αy) / 4` on
 `[αx, βx] × [αy, βy]`. -/
@@ -393,11 +353,7 @@ theorem IsBoxMcCormick.mul_sub_le_quarter {αx βx αy βy x y z : ℝ}
     (hx1 : αx ≤ x) (hx2 : x ≤ βx) (hy1 : αy ≤ y) (hy2 : y ≤ βy)
     (h : IsBoxMcCormick αx βx αy βy x y z) :
     x * y - z ≤ (βx - αx) * (βy - αy) / 4 := by
-  have h1 := min_mul_le_quarter (sub_nonneg.mpr hx2) (sub_nonneg.mpr hx1)
-    (sub_nonneg.mpr hy1) (sub_nonneg.mpr hy2)
-  have hsum : (βx - x + (x - αx)) * (y - αy + (βy - y)) = (βx - αx) * (βy - αy) := by ring
-  rw [hsum] at h1
-  exact h.mul_sub_le_min.trans h1
+  linarith [h.1, Optimization.mul_sub_mccormickUnder_le hx1 hx2 hy1 hy2]
 
 /-- Uniform McCormick approximation error bound on `[αx, βx] × [αy, βy]`:
 `|z - x * y| ≤ (βx - αx) * (βy - αy) / 4`. -/
@@ -418,9 +374,14 @@ theorem isBoxMcCormick_midpoint_gap {αx βx αy βy : ℝ}
     IsBoxMcCormick αx βx αy βy x y z ∧
       z - x * y = (βx - αx) * (βy - αy) / 4 := by
   dsimp only
-  have hprod : 0 ≤ (βx - αx) * (βy - αy) :=
-    mul_nonneg (sub_nonneg.mpr hαβx) (sub_nonneg.mpr hαβy)
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, by ring⟩ <;> linarith
+  have hz_eq : ((αx + βx) / 2) * ((αy + βy) / 2) + (βx - αx) * (βy - αy) / 4 =
+      Optimization.mccormickOver αx βx αy βy ((αx + βx) / 2) ((αy + βy) / 2) := by
+    rw [Optimization.mccormickOver_midpoint]
+    ring
+  have hle := Optimization.mccormickUnder_le_mccormickOver
+    (by linarith : αx ≤ (αx + βx) / 2) (by linarith : (αx + βx) / 2 ≤ βx)
+    (by linarith : αy ≤ (αy + βy) / 2) (by linarith : (αy + βy) / 2 ≤ βy)
+  exact ⟨⟨hz_eq ▸ hle, hz_eq.le⟩, by ring⟩
 
 /-- Exact attainment of the `(βx - αx) * (βy - αy) / 4` lower relaxation gap at the box midpoint
 `x = (αx + βx) / 2`, `y = (αy + βy) / 2`. -/
@@ -432,9 +393,14 @@ theorem isBoxMcCormick_midpoint_lower_gap {αx βx αy βy : ℝ}
     IsBoxMcCormick αx βx αy βy x y z ∧
       x * y - z = (βx - αx) * (βy - αy) / 4 := by
   dsimp only
-  have hprod : 0 ≤ (βx - αx) * (βy - αy) :=
-    mul_nonneg (sub_nonneg.mpr hαβx) (sub_nonneg.mpr hαβy)
-  refine ⟨⟨?_, ?_, ?_, ?_⟩, by ring⟩ <;> linarith
+  have hz_eq : ((αx + βx) / 2) * ((αy + βy) / 2) - (βx - αx) * (βy - αy) / 4 =
+      Optimization.mccormickUnder αx βx αy βy ((αx + βx) / 2) ((αy + βy) / 2) := by
+    rw [Optimization.mccormickUnder_midpoint]
+    ring
+  have hle := Optimization.mccormickUnder_le_mccormickOver
+    (by linarith : αx ≤ (αx + βx) / 2) (by linarith : (αx + βx) / 2 ≤ βx)
+    (by linarith : αy ≤ (αy + βy) / 2) (by linarith : (αy + βy) / 2 ≤ βy)
+  exact ⟨⟨hz_eq.ge, hz_eq ▸ hle⟩, by ring⟩
 
 end ApproximationError
 
@@ -458,55 +424,30 @@ lemma mem_boxMcCormickSet_iff {αx βx αy βy : ℝ} {p : ℝ × ℝ × ℝ} :
     p ∈ boxMcCormickSet αx βx αy βy ↔ IsBoxMcCormick αx βx αy βy p.1 p.2.1 p.2.2 := by
   rfl
 
-private lemma affine_le_convex {x₁ y₁ z₁ x₂ y₂ z₂ a b c₁ c₂ c₀ : ℝ}
-    (h₁ : c₁ * x₁ + c₂ * y₁ + c₀ ≤ z₁) (h₂ : c₁ * x₂ + c₂ * y₂ + c₀ ≤ z₂)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-    c₁ * (a * x₁ + b * x₂) + c₂ * (a * y₁ + b * y₂) + c₀ ≤ a * z₁ + b * z₂ := by
-  have hcomb :
-      c₁ * (a * x₁ + b * x₂) + c₂ * (a * y₁ + b * y₂) + c₀ =
-        a * (c₁ * x₁ + c₂ * y₁ + c₀) + b * (c₁ * x₂ + c₂ * y₂ + c₀) := by
-    calc c₁ * (a * x₁ + b * x₂) + c₂ * (a * y₁ + b * y₂) + c₀
-        = a * (c₁ * x₁ + c₂ * y₁ + c₀) + b * (c₁ * x₂ + c₂ * y₂ + c₀) +
-            (1 - (a + b)) * c₀ := by ring
-      _ = a * (c₁ * x₁ + c₂ * y₁ + c₀) + b * (c₁ * x₂ + c₂ * y₂ + c₀) := by rw [hab]; ring
-  rw [hcomb]
-  exact add_le_add (mul_le_mul_of_nonneg_left h₁ ha) (mul_le_mul_of_nonneg_left h₂ hb)
-
-private lemma le_affine_convex {x₁ y₁ z₁ x₂ y₂ z₂ a b c₁ c₂ c₀ : ℝ}
-    (h₁ : z₁ ≤ c₁ * x₁ + c₂ * y₁ + c₀) (h₂ : z₂ ≤ c₁ * x₂ + c₂ * y₂ + c₀)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-    a * z₁ + b * z₂ ≤ c₁ * (a * x₁ + b * x₂) + c₂ * (a * y₁ + b * y₂) + c₀ := by
-  have h := affine_le_convex (c₁ := -c₁) (c₂ := -c₂) (c₀ := -c₀)
-    (by linarith : -c₁ * x₁ + -c₂ * y₁ + -c₀ ≤ -z₁)
-    (by linarith : -c₁ * x₂ + -c₂ * y₂ + -c₀ ≤ -z₂) ha hb hab
-  linarith
-
 /-- Convexity of the polyhedron `boxMcCormickSet αx βx αy βy` over `ℝ`. -/
 theorem convex_boxMcCormickSet (αx βx αy βy : ℝ) :
     Convex ℝ (boxMcCormickSet αx βx αy βy) := by
-  rintro p hp q hq a b ha hb hab
-  simp only [mem_boxMcCormickSet_iff, isBoxMcCormick_iff] at hp hq ⊢
-  dsimp
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · simpa [sub_eq_add_neg] using affine_le_convex (c₀ := -(αx * αy))
-      (by linarith [hp.1]) (by linarith [hq.1]) ha hb hab
-  · simpa [sub_eq_add_neg] using affine_le_convex (c₀ := -(βx * βy))
-      (by linarith [hp.2.1]) (by linarith [hq.2.1]) ha hb hab
-  · simpa [sub_eq_add_neg] using le_affine_convex (c₀ := -(βy * αx))
-      (by linarith [hp.2.2.1]) (by linarith [hq.2.2.1]) ha hb hab
-  · simpa [sub_eq_add_neg] using le_affine_convex (c₀ := -(αy * βx))
-      (by linarith [hp.2.2.2]) (by linarith [hq.2.2.2]) ha hb hab
+  rintro ⟨x₁, y₁, z₁⟩ h₁ ⟨x₂, y₂, z₂⟩ h₂ a b ha hb hab
+  simp only [mem_boxMcCormickSet_iff, IsBoxMcCormick, Prod.smul_mk, Prod.mk_add_mk,
+    smul_eq_mul] at h₁ h₂ ⊢
+  have hconv := (Optimization.convexOn_mccormickUnder αx βx αy βy).2
+    (Set.mem_univ (x₁, y₁)) (Set.mem_univ (x₂, y₂)) ha hb hab
+  have hconc := (Optimization.concaveOn_mccormickOver αx βx αy βy).2
+    (Set.mem_univ (x₁, y₁)) (Set.mem_univ (x₂, y₂)) ha hb hab
+  simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul, Prod.fst_add, Prod.snd_add] at hconv hconc
+  exact ⟨hconv.trans (add_le_add (mul_le_mul_of_nonneg_left h₁.1 ha)
+      (mul_le_mul_of_nonneg_left h₂.1 hb)),
+    (add_le_add (mul_le_mul_of_nonneg_left h₁.2 ha)
+      (mul_le_mul_of_nonneg_left h₂.2 hb)).trans hconc⟩
 
-/-- The box-restricted McCormick relaxation set in `ℝ × ℝ × ℝ` over `[αx, βx] × [αy, βy]`. -/
+/-- The box-restricted McCormick relaxation set in `ℝ × ℝ × ℝ` over `[αx, βx] × [αy, βy]`,
+factored onto `Optimization.mccormickPolyhedron`. -/
 def boxMcCormickSetOn (αx βx αy βy : ℝ) : Set (ℝ × ℝ × ℝ) :=
-  {p | αx ≤ p.1 ∧ p.1 ≤ βx ∧ αy ≤ p.2.1 ∧ p.2.1 ≤ βy ∧
-    IsBoxMcCormick αx βx αy βy p.1 p.2.1 p.2.2}
+  Optimization.mccormickPolyhedron αx βx αy βy
 
-/-- Defining set-builder expression for `boxMcCormickSetOn`. -/
-lemma boxMcCormickSetOn_def (αx βx αy βy : ℝ) :
-    boxMcCormickSetOn αx βx αy βy =
-      {p | αx ≤ p.1 ∧ p.1 ≤ βx ∧ αy ≤ p.2.1 ∧ p.2.1 ≤ βy ∧
-        IsBoxMcCormick αx βx αy βy p.1 p.2.1 p.2.2} := by
+/-- Exact equality between `boxMcCormickSetOn` and `Optimization.mccormickPolyhedron`. -/
+theorem boxMcCormickSetOn_eq_mccormickPolyhedron (αx βx αy βy : ℝ) :
+    boxMcCormickSetOn αx βx αy βy = Optimization.mccormickPolyhedron αx βx αy βy := by
   rfl
 
 /-- Membership characterization for `boxMcCormickSetOn`. -/
@@ -515,39 +456,27 @@ lemma mem_boxMcCormickSetOn_iff {αx βx αy βy : ℝ} {p : ℝ × ℝ × ℝ} 
     p ∈ boxMcCormickSetOn αx βx αy βy ↔
       αx ≤ p.1 ∧ p.1 ≤ βx ∧ αy ≤ p.2.1 ∧ p.2.1 ≤ βy ∧
         IsBoxMcCormick αx βx αy βy p.1 p.2.1 p.2.2 := by
-  rfl
+  rw [boxMcCormickSetOn_eq_mccormickPolyhedron, Optimization.mem_mccormickPolyhedron_iff,
+    isMcCormickProduct_iff_isBoxMcCormick]
+
+/-- Defining set-builder expression for `boxMcCormickSetOn`. -/
+lemma boxMcCormickSetOn_def (αx βx αy βy : ℝ) :
+    boxMcCormickSetOn αx βx αy βy =
+      {p | αx ≤ p.1 ∧ p.1 ≤ βx ∧ αy ≤ p.2.1 ∧ p.2.1 ≤ βy ∧
+        IsBoxMcCormick αx βx αy βy p.1 p.2.1 p.2.2} := by
+  ext p
+  exact mem_boxMcCormickSetOn_iff
 
 /-- Inclusion of `boxMcCormickSetOn` into `boxMcCormickSet`. -/
 theorem boxMcCormickSetOn_subset_boxMcCormickSet (αx βx αy βy : ℝ) :
     boxMcCormickSetOn αx βx αy βy ⊆ boxMcCormickSet αx βx αy βy :=
-  fun _ hp ↦ hp.2.2.2.2
-
-private lemma convex_mem_Icc {α β x y a b : ℝ}
-    (hx1 : α ≤ x) (hx2 : x ≤ β) (hy1 : α ≤ y) (hy2 : y ≤ β)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-    α ≤ a * x + b * y ∧ a * x + b * y ≤ β := by
-  have hlo : a * α + b * α ≤ a * x + b * y :=
-    add_le_add (mul_le_mul_of_nonneg_left hx1 ha) (mul_le_mul_of_nonneg_left hy1 hb)
-  have hhi : a * x + b * y ≤ a * β + b * β :=
-    add_le_add (mul_le_mul_of_nonneg_left hx2 ha) (mul_le_mul_of_nonneg_left hy2 hb)
-  have hα : a * α + b * α = α := by
-    calc a * α + b * α = (a + b) * α := by ring
-      _ = α := by rw [hab, one_mul]
-  have hβ : a * β + b * β = β := by
-    calc a * β + b * β = (a + b) * β := by ring
-      _ = β := by rw [hab, one_mul]
-  exact ⟨hα ▸ hlo, hβ ▸ hhi⟩
+  fun _ hp ↦ (mem_boxMcCormickSetOn_iff.mp hp).2.2.2.2
 
 /-- Convexity of the box-restricted McCormick polyhedron `boxMcCormickSetOn αx βx αy βy`. -/
 theorem convex_boxMcCormickSetOn (αx βx αy βy : ℝ) :
     Convex ℝ (boxMcCormickSetOn αx βx αy βy) := by
-  rintro p ⟨hp1, hp2, hp3, hp4, hp5⟩ q ⟨hq1, hq2, hq3, hq4, hq5⟩ a b ha hb hab
-  have hconv := convex_boxMcCormickSet αx βx αy βy hp5 hq5 ha hb hab
-  have hx := convex_mem_Icc hp1 hp2 hq1 hq2 ha hb hab
-  have hy := convex_mem_Icc hp3 hp4 hq3 hq4 ha hb hab
-  simp only [mem_boxMcCormickSetOn_iff]
-  dsimp at hconv ⊢
-  exact ⟨hx.1, hx.2, hy.1, hy.2, hconv⟩
+  rw [boxMcCormickSetOn_eq_mccormickPolyhedron]
+  exact Optimization.convex_mccormickPolyhedron αx βx αy βy
 
 private theorem boxMcCormick_rect_zero_two_zero_four_witness :
     IsBoxMcCormick 0 2 0 4 1 2 4 ∧ |(4 : ℝ) - 1 * 2| = 2 ∧

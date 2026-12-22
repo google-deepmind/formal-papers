@@ -11,6 +11,7 @@ import Mathlib.GroupTheory.MonoidLocalization.UniqueFactorization
 import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
 /-!
 # Affine Chart Structure and Ray-Chart Cover of Toric Hypersurface Curves
@@ -241,12 +242,12 @@ theorem quasiCompact_affineToricChartι
     obtain ⟨_, ⟨_, ⟨r, rfl⟩, rfl⟩, hz, hsub⟩ :=
       (isBasis_basicOpen (Φ.affineToricChart τ)).exists_subset_of_mem_open hyV hopen
     exact ⟨τ, r, ⟨z, hz, rfl⟩, Set.image_subset_iff.mpr hsub⟩
-  choose τf rf hmem hsub using fun y : V ↦ hcov y.1 y.2
+  choose τf rf hmem hsub using fun y : V ↦ hcov y.val y.property
   have hU_open (y : V) :
       IsOpen (Φ.affineToricChartι (τf y) ''
         ((Φ.affineToricChart (τf y)).basicOpen (rf y) : Set _)) :=
     (Φ.affineToricChartι (τf y)).isOpenEmbedding.isOpenMap _
-      ((Φ.affineToricChart (τf y)).basicOpen (rf y)).2
+      ((Φ.affineToricChart (τf y)).basicOpen (rf y)).is_open'
   have hV_sub : V ⊆ ⋃ y : V,
       Φ.affineToricChartι (τf y) '' ((Φ.affineToricChart (τf y)).basicOpen (rf y) : Set _) :=
     fun y hy ↦ Set.mem_iUnion.mpr ⟨⟨y, hy⟩, hmem ⟨y, hy⟩⟩
@@ -273,7 +274,7 @@ theorem quasiCompact_affineToricChartι
   rw [hpre]
   have hB_comp : IsCompact B :=
     ((isAffineOpen_top (Φ.affineToricChart τ)).basicOpen (rf y)).isCompact
-  have hB_open : IsOpen B := ((Φ.affineToricChart τ).basicOpen (rf y)).2
+  have hB_open : IsOpen B := ((Φ.affineToricChart τ).basicOpen (rf y)).is_open'
   have hqc_R : QuasiCompact (Φ.affineToricOverlapRight σ τ) := inferInstance
   exact (hqc_R.isCompact_preimage B hB_open hB_comp).image (Φ.affineToricOverlapLeft σ τ).continuous
 
@@ -309,17 +310,18 @@ theorem comap_toricCurveIdealSheaf_affineToricChartι
     (toricCurveIdealSheaf Φ hne f).comap (Φ.affineToricChartι σ) =
       Scheme.IdealSheafData.ofIdealTop
         (((Ideal.span {f}).comap
-          (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom).map
-            (Scheme.ΓSpecIso (.of (affineCoordinateRing Φ.lattice σ.1))).inv.hom) := by
+          (faceToLaurentAlgHom Φ.lattice
+              (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom).map
+            (Scheme.ΓSpecIso (.of (affineCoordinateRing Φ.lattice σ.val))).inv.hom) := by
   let _ : QuasiCompact (Φ.affineToricChartι σ) := quasiCompact_affineToricChartι Φ σ
-  have hbot : (⊥ : PointedCone ℝ (Fin 2 → ℝ)).IsFaceOf σ.1 :=
-    (Φ.isToricCone σ.2).salient.bot_isFaceOf
+  have hbot : (⊥ : PointedCone ℝ (Fin 2 → ℝ)).IsFaceOf σ.val :=
+    (Φ.isToricCone σ.property).salient.bot_isFaceOf
   have hfactor : Φ.denseTorusι hne =
       faceAffineToricSchemeMap Φ.lattice hbot ≫ Φ.affineToricChartι σ := by
     rw [Φ.denseTorusι_eq hne ⟨σ⟩, Φ.denseTorusι_face σ]
   rw [toricCurveIdealSheaf, hfactor, Scheme.IdealSheafData.map_comp,
-    Scheme.IdealSheafData.comap_map_of_isOpenImmersion]
-  let Rσ := affineCoordinateRing Φ.lattice σ.1
+    Scheme.IdealSheafData.comap_map_of_flat_of_mono]
+  let Rσ := affineCoordinateRing Φ.lattice σ.val
   let Rbot := affineCoordinateRing Φ.lattice ⊥
   let eBot : AddMonoidAlgebra ℂ (Fin 2 → ℤ) ≃+* Rbot :=
     (laurentToBotCoordRing Φ.lattice).toRingEquiv
@@ -355,17 +357,17 @@ theorem comap_toricCurveIdealSheaf_affineToricChartι
 /-- The quotient ring `affineCoordinateRing Φ.lattice σ ⧸ J_σ` on cone `σ : Φ.cones`. -/
 abbrev chartQuotRing (Φ : Toric.Fan ((Int.castAddHom ℝ).compLeft (Fin 2)))
     (f : AddMonoidAlgebra ℂ (Fin 2 → ℤ)) (σ : Φ.cones) : Type :=
-  affineCoordinateRing Φ.lattice σ.1 ⧸
+  affineCoordinateRing Φ.lattice σ.val ⧸
     (Ideal.span {f}).comap
-      (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom
+      (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom
 
 /-- The open immersion `Spec (R_σ ⧸ J_σ) ⟶ (toricCurveIdealSheaf Φ hne f).subscheme` on cone `σ`. -/
 def chartOpenImm (Φ : Toric.Fan ((Int.castAddHom ℝ).compLeft (Fin 2)))
     (hne : Nonempty Φ.cones) (f : AddMonoidAlgebra ℂ (Fin 2 → ℤ)) (σ : Φ.cones) :
     Spec (.of (chartQuotRing Φ f σ)) ⟶ (toricCurveIdealSheaf Φ hne f).subscheme :=
   let Jσ := (Ideal.span {f}).comap
-    (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom
-  let qσ : affineCoordinateRing Φ.lattice σ.1 →+* chartQuotRing Φ f σ := Ideal.Quotient.mk Jσ
+    (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom
+  let qσ : affineCoordinateRing Φ.lattice σ.val →+* chartQuotRing Φ f σ := Ideal.Quotient.mk Jσ
   let iσ : Spec (.of (chartQuotRing Φ f σ)) ⟶ Φ.affineToricChart σ :=
     Spec.map (CommRingCat.ofHom qσ)
   have hker : iσ.ker = (toricCurveIdealSheaf Φ hne f).comap (Φ.affineToricChartι σ) := by
@@ -379,7 +381,7 @@ private lemma isIso_chartOpenImm_toSubscheme
     (Φ : Toric.Fan ((Int.castAddHom ℝ).compLeft (Fin 2)))
     (hne : Nonempty Φ.cones) (f : AddMonoidAlgebra ℂ (Fin 2 → ℤ)) (σ : Φ.cones) :
     let Jσ := (Ideal.span {f}).comap
-      (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom
+      (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom
     let iσ : Spec (.of (chartQuotRing Φ f σ)) ⟶ Φ.affineToricChart σ :=
       Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk Jσ))
     have hker : iσ.ker = (toricCurveIdealSheaf Φ hne f).comap (Φ.affineToricChartι σ) := by
@@ -409,7 +411,8 @@ theorem chartOpenImm_comp_subschemeι
     (hne : Nonempty Φ.cones) (f : AddMonoidAlgebra ℂ (Fin 2 → ℤ)) (σ : Φ.cones) :
     chartOpenImm Φ hne f σ ≫ (toricCurveIdealSheaf Φ hne f).subschemeι =
       Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk ((Ideal.span {f}).comap
-        (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom))) ≫
+        (faceToLaurentAlgHom Φ.lattice
+            (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom))) ≫
         Φ.affineToricChartι σ := by
   dsimp only [chartOpenImm]
   simp only [Category.assoc, ← Limits.pullback.condition,
@@ -426,7 +429,7 @@ theorem chartOpenImm_comp_over
   rw [Scheme.IdealSheafData.over_eq_subschemeι_comp, ← Category.assoc,
     chartOpenImm_comp_subschemeι, Category.assoc]
   have hstruct : Φ.affineToricChartι σ ≫ (Φ.algebraicRealization ↘ Spec (.of ℂ)) =
-      Spec.map (CommRingCat.ofHom (algebraMap ℂ (affineCoordinateRing Φ.lattice σ.1))) :=
+      Spec.map (CommRingCat.ofHom (algebraMap ℂ (affineCoordinateRing Φ.lattice σ.val))) :=
     Φ.affineToricChartι_comp_algebraicRealizationStructureMap σ
   rw [hstruct, ← Spec.map_comp]
   rfl
@@ -438,7 +441,7 @@ theorem range_chartOpenImm
       (toricCurveIdealSheaf Φ hne f).subschemeι ⁻¹' Set.range (Φ.affineToricChartι σ) := by
   dsimp only [chartOpenImm]
   let Jσ := (Ideal.span {f}).comap
-    (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom
+    (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom
   let iσ : Spec (.of (chartQuotRing Φ f σ)) ⟶ Φ.affineToricChart σ :=
     Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk Jσ))
   have hker : iσ.ker = (toricCurveIdealSheaf Φ hne f).comap (Φ.affineToricChartι σ) := by
@@ -471,11 +474,11 @@ def rayChartElem {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S L)
     (c : L → ℂ) (i : Fin D.r) :
     affineCoordinateRing (isIntegralLattice_intCast 2) (D.rayCone i) :=
   ∑ m : L,
-    have hm : planarCharEquiv (m.1 - D.z i) ∈
+    have hm : planarCharEquiv (m.val - D.z i) ∈
         dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) := by
       rw [D.mem_dualSemigroup_rayCone i, planarDot_sub_left, ← D.hmin_def i]
-      linarith [D.h_le_dot i m.1 m.2]
-    MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.1 - D.z i), hm⟩ :
+      linarith [D.h_le_dot i m.val m.property]
+    MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.val - D.z i), hm⟩ :
       dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i))) (c m)
 
 /-- The `X 1`-exponent shift `B_i` needed to clear negative `X 1`-powers on edge `i`. -/
@@ -487,15 +490,15 @@ def rayChartShift {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S L) 
 def rayChartPoly {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S L)
     (c : L → ℂ) (i : Fin D.r) : MvPolynomial (Fin 2) ℂ :=
   ∑ m : L,
-    C (c m) * X 0 ^ (planarDot (m.1 - D.z i) (D.n i)).toNat *
-      X 1 ^ (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat
+    C (c m) * X 0 ^ (planarDot (m.val - D.z i) (D.n i)).toNat *
+      X 1 ^ (finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat
 
 /-- Unfolding lemma for `rayChartPoly`. -/
 theorem rayChartPoly_def {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S L)
     (c : L → ℂ) (i : Fin D.r) :
     rayChartPoly D c i = ∑ m : L,
-      C (c m) * X 0 ^ (planarDot (m.1 - D.z i) (D.n i)).toNat *
-        X 1 ^ (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat := by
+      C (c m) * X 0 ^ (planarDot (m.val - D.z i) (D.n i)).toNat *
+        X 1 ^ (finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ)).toNat := by
   rfl
 
 /-- Every `m ∈ L` has nonnegative shifted `X₁`-exponent on edge `i`. -/
@@ -511,7 +514,7 @@ private lemma rayChart_faceToLaurent {S L : Finset (Fin 2 → ℤ)} (D : PlanarL
     (hbot : (⊥ : PointedCone ℝ (Fin 2 → ℝ)).IsFaceOf (D.rayCone i)) :
     faceToLaurentAlgHom (isIntegralLattice_intCast 2) hbot (rayChartElem D c i) =
       AddMonoidAlgebra.single (-D.z i) 1 *
-        (∑ m : L, AddMonoidAlgebra.single m.1 (c m)) := by
+        (∑ m : L, AddMonoidAlgebra.single m.val (c m)) := by
   rw [rayChartElem, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [faceToLaurentAlgHom_single, AddMonoidAlgebra.single_mul_single, one_mul]
@@ -524,7 +527,7 @@ theorem faceToLaurentAlgHom_rayChartElem {S L : Finset (Fin 2 → ℤ)} (D : Pla
     (hbot : (⊥ : PointedCone ℝ (Fin 2 → ℝ)).IsFaceOf (D.rayCone i)) :
     faceToLaurentAlgHom (isIntegralLattice_intCast 2) hbot (rayChartElem D c i) =
       AddMonoidAlgebra.single (-D.z i) 1 *
-        (∑ m : L, AddMonoidAlgebra.single m.1 (c m)) :=
+        (∑ m : L, AddMonoidAlgebra.single m.val (c m)) :=
   rayChart_faceToLaurent D c i hbot
 
 private lemma rayChartAlgEquiv_rayChartElem {S L : Finset (Fin 2 → ℤ)}
@@ -539,21 +542,21 @@ private lemma rayChartAlgEquiv_rayChartElem {S L : Finset (Fin 2 → ℤ)}
   rw [rayChartElem, map_sum, Finset.mul_sum, rayChartPoly, map_sum]
   refine Finset.sum_congr rfl fun m _ ↦ ?_
   rw [D.rayChartAlgEquiv_single]
-  have ha_nn : 0 ≤ planarDot (m.1 - D.z i) (D.n i) := by
-    rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.1 m.2]
-  have hm : planarCharEquiv (m.1 - D.z i) ∈
+  have ha_nn : 0 ≤ planarDot (m.val - D.z i) (D.n i) := by
+    rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.val m.property]
+  have hm : planarCharEquiv (m.val - D.z i) ∈
       dualSemigroup (isIntegralLattice_intCast 2) (D.rayCone i) := by
     rw [D.mem_dualSemigroup_rayCone i]; exact ha_nn
-  have h1 : (D.rayDualEquiv i ⟨planarCharEquiv (m.1 - D.z i), hm⟩).1 =
-      (planarDot (m.1 - D.z i) (D.n i)).toNat := by
+  have h1 : (D.rayDualEquiv i ⟨planarCharEquiv (m.val - D.z i), hm⟩).1 =
+      (planarDot (m.val - D.z i) (D.n i)).toNat := by
     rw [D.rayDualEquiv_apply_fst]; simp
-  have h2 : (D.rayDualEquiv i ⟨planarCharEquiv (m.1 - D.z i), hm⟩).2 =
-      finTwoDet (m.1 - D.z i) (D.rayBasisVec i) := by
+  have h2 : (D.rayDualEquiv i ⟨planarCharEquiv (m.val - D.z i), hm⟩).2 =
+      finTwoDet (m.val - D.z i) (D.rayBasisVec i) := by
     rw [D.rayDualEquiv_apply_snd]; simp
   rw [h1, h2]
-  have hb_nn : 0 ≤ finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ) := by
-    have hle : (-(finTwoDet (m.1 - D.z i) (D.rayBasisVec i))).toNat ≤ rayChartShift D i :=
-      Finset.le_sup (f := fun m' ↦ (-(finTwoDet (m' - D.z i) (D.rayBasisVec i))).toNat) m.2
+  have hb_nn : 0 ≤ finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ) := by
+    have hle : (-(finTwoDet (m.val - D.z i) (D.rayBasisVec i))).toNat ≤ rayChartShift D i :=
+      Finset.le_sup (f := fun m' ↦ (-(finTwoDet (m' - D.z i) (D.rayBasisVec i))).toNat) m.property
     omega
   rw [mul_smul_comm, map_mul, map_mul, map_pow, map_pow]
   have hC : algebraMap A T (C (c m)) = c m • (1 : T) := by
@@ -607,7 +610,7 @@ private lemma evalX0Zero_eq_zero_iff
     have hcoeff0 (n : ℕ) : p.coeff (Finsupp.single 1 n) = 0 := by
       have hc := congrArg (fun f : AddMonoidAlgebra ℂ ℤ ↦ f.coeff (n : ℤ)) h0
       simp only [AddMonoidAlgebra.coeff_zero] at hc
-      rw [p.as_sum, map_sum, AddMonoidAlgebra.coeff_sum, Finset.sum_apply'] at hc
+      rw [p.as_sum, map_sum, AddMonoidAlgebra.coeff_sum, sum_apply] at hc
       have hterm (s : Fin 2 →₀ ℕ) :
           (MvPolynomial.aeval ![0, AddMonoidAlgebra.single (1 : ℤ) (1 : ℂ)]
             (monomial s (p.coeff s))).coeff (n : ℤ) =
@@ -617,9 +620,9 @@ private lemma evalX0Zero_eq_zero_iff
         by_cases hs0 : s 0 = 0
         · rw [hs0, pow_zero, one_mul, smul_mul_assoc, one_mul, AddMonoidAlgebra.smul_single,
             smul_eq_mul, mul_one, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-          by_cases hsn : (s 1 : ℤ) = (n : ℤ)
+          by_cases hsn : n = s 1
           · have hseq : s = Finsupp.single 1 n := by
-              ext j; fin_cases j <;> simp [hs0]; omega
+              ext j; fin_cases j <;> simp [hs0, hsn]
             simp [hseq]
           · have hsne : s ≠ Finsupp.single 1 n := fun h ↦ hsn (by simp [h])
             simp [hsn, hsne]
@@ -673,41 +676,38 @@ private lemma evalX0Zero_rayChartPoly_ne_zero {S L : Finset (Fin 2 → ℤ)}
   intro h0
   rw [evalX0Zero_algebraMap, rayChartPoly, map_sum] at h0
   have hcoeff := congrArg (fun g : AddMonoidAlgebra ℂ ℤ ↦ g.coeff (rayChartShift D i : ℤ)) h0
-  rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_sum, Finset.sum_apply'] at hcoeff
+  rw [AddMonoidAlgebra.coeff_zero, AddMonoidAlgebra.coeff_sum, sum_apply] at hcoeff
   have hterm (m : L) :
       (MvPolynomial.aeval ![0, AddMonoidAlgebra.single (1 : ℤ) (1 : ℂ)]
-        (C (c m) * X 0 ^ (planarDot (m.1 - D.z i) (D.n i)).toNat *
-          X 1 ^ (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) +
+        (C (c m) * X 0 ^ (planarDot (m.val - D.z i) (D.n i)).toNat *
+          X 1 ^ (finTwoDet (m.val - D.z i) (D.rayBasisVec i) +
             (rayChartShift D i : ℤ)).toNat)).coeff (rayChartShift D i : ℤ) =
       if m = ⟨D.z i, D.hz_mem i⟩ then c m else 0 := by
     rw [map_mul, map_mul, map_pow, map_pow, aeval_C, aeval_X, aeval_X,
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
       AddMonoidAlgebra.single_pow, one_pow, nsmul_eq_mul, mul_one]
-    have ha_nn : 0 ≤ planarDot (m.1 - D.z i) (D.n i) := by
-      rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.1 m.2]
-    have hb_nn : 0 ≤ finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ) := by
-      have hle : (-(finTwoDet (m.1 - D.z i) (D.rayBasisVec i))).toNat ≤ rayChartShift D i :=
-        Finset.le_sup (f := fun m' ↦ (-(finTwoDet (m' - D.z i) (D.rayBasisVec i))).toNat) m.2
+    have ha_nn : 0 ≤ planarDot (m.val - D.z i) (D.n i) := by
+      rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.val m.property]
+    have hb_nn : 0 ≤ finTwoDet (m.val - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ) := by
+      have hle : (-(finTwoDet (m.val - D.z i) (D.rayBasisVec i))).toNat ≤ rayChartShift D i :=
+        Finset.le_sup (f := fun m' ↦ (-(finTwoDet (m' - D.z i) (D.rayBasisVec i))).toNat) m.property
       omega
-    by_cases ha0 : (planarDot (m.1 - D.z i) (D.n i)).toNat = 0
+    by_cases ha0 : (planarDot (m.val - D.z i) (D.n i)).toNat = 0
     · rw [ha0, pow_zero, mul_one, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul,
         AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one, AddMonoidAlgebra.coeff_single,
         Finsupp.single_apply, Int.toNat_of_nonneg hb_nn]
-      have hdot0 : planarDot (m.1 - D.z i) (D.n i) = 0 := by omega
-      have hdet_eq : (finTwoDet (m.1 - D.z i) (D.rayBasisVec i) + (rayChartShift D i : ℤ) =
-          (rayChartShift D i : ℤ)) ↔ m = ⟨D.z i, D.hz_mem i⟩ := by
+      have hdot0 : planarDot (m.val - D.z i) (D.n i) = 0 := by omega
+      have hdet_eq : finTwoDet (m.val - D.z i) (D.rayBasisVec i) = 0 ↔
+          m = ⟨D.z i, D.hz_mem i⟩ := by
         constructor
-        · intro h
-          have hdet0 : finTwoDet (m.1 - D.z i) (D.rayBasisVec i) = 0 := by omega
+        · intro hdet0
           apply Subtype.ext
-          have h0c : D.rayCoordEquiv i (m.1 - D.z i) = (0, 0) := by
+          have h0c : D.rayCoordEquiv i (m.val - D.z i) = (0, 0) := by
             rw [D.rayCoordEquiv_apply, hdot0, hdet0]
-          have hsub0 : m.1 - D.z i = 0 := (D.rayCoordEquiv i).injective (by simp [h0c])
+          have hsub0 : m.val - D.z i = 0 := (D.rayCoordEquiv i).injective (by simp [h0c])
           exact sub_eq_zero.mp hsub0
         · rintro rfl; simp [finTwoDet_apply]
-      by_cases hm : m = ⟨D.z i, D.hz_mem i⟩
-      · simp [hm, finTwoDet_apply]
-      · simp [hm, mt hdet_eq.mp hm]
+      simp [hdet_eq]
     · rw [zero_pow ha0, mul_zero, zero_mul, AddMonoidAlgebra.coeff_zero]
       have hmne : m ≠ ⟨D.z i, D.hz_mem i⟩ := fun h ↦ ha0 (by subst h; simp [planarDot_def])
       simp [hmne]
@@ -722,11 +722,11 @@ principal, generated by `rayChartElem D c i`. -/
 theorem rayChart_comap_eq_span {S L : Finset (Fin 2 → ℤ)}
     (D : PlanarLatticePolygon S L) {c : L → ℂ} (i : Fin D.r) (hc : c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
     (hbot : (⊥ : PointedCone ℝ (Fin 2 → ℝ)).IsFaceOf (D.rayCone i)) :
-    (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)}).comap
+    (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)}).comap
         (faceToLaurentAlgHom (isIntegralLattice_intCast 2) hbot).toRingHom =
       Ideal.span {rayChartElem D c i} := by
   let hi := isIntegralLattice_intCast 2
-  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+  let f : AddMonoidAlgebra ℂ (Fin 2 → ℤ) := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
   let A := MvPolynomial (Fin 2) ℂ
   let T := Localization.Away (X (1 : Fin 2) : A)
   let u₀ : T := algebraMap A T (X 0)
@@ -760,19 +760,20 @@ theorem rayChart_comap_eq_span {S L : Finset (Fin 2 → ℤ)}
       omega
     let qR : affineCoordinateRing hi (D.rayCone i) :=
       ∑ m ∈ q'.coeff.support.attach,
-        MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.1 + (k : ℤ) • D.rayBasisVec i),
-          hk_mem m.1 m.2⟩ : dualSemigroup hi (D.rayCone i))) (q'.coeff m.1)
+        MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.val + (k : ℤ) • D.rayBasisVec i),
+          hk_mem m.val m.property⟩ : dualSemigroup hi (D.rayCone i))) (q'.coeff m.val)
     have hq'_sum : q' = ∑ m ∈ q'.coeff.support, AddMonoidAlgebra.single m (q'.coeff m) := by
       ext m
-      rw [AddMonoidAlgebra.coeff_sum, Finset.sum_apply']
+      rw [AddMonoidAlgebra.coeff_sum, sum_apply]
       simp_rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
       by_cases hm : m ∈ q'.coeff.support
       · rw [Finset.sum_eq_single m]
         · simp
-        · intro x _ hne; simp [hne]
+        · intro x _ hne; simp [hne.symm]
         · intro hnot; exact absurd hm hnot
       · rw [Finsupp.notMem_support_iff.mp hm]
-        symm; exact Finset.sum_eq_zero fun x hx ↦ by simp [show x ≠ m from fun h ↦ hm (h ▸ hx)]
+        symm
+        exact Finset.sum_eq_zero fun x hx ↦ by simp [show m ≠ x from fun h ↦ hm (h.symm ▸ hx)]
     have hqR_map : faceToLaurentAlgHom hi hbot qR =
         AddMonoidAlgebra.single ((k : ℤ) • D.rayBasisVec i) 1 * q' := by
       rw [map_sum]
@@ -811,14 +812,15 @@ theorem rayChart_comap_eq_span {S L : Finset (Fin 2 → ℤ)}
           rw [MonoidAlgebra.of_apply, ← ofAdd_toAdd g, faceAffineCoordinateRingMap_single,
             MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
             Finsupp.single_apply, Finsupp.single_apply]
-          have hiff : ofAdd (⟨((toAdd g : dualSemigroup hi (D.rayCone i)) : (Fin 2 → ℤ) →+ ℤ),
-                by simp⟩ : dualSemigroup hi ⊥) =
+          have hiff :
               ofAdd ((denseTorusDualEquiv hi).symm ((toAdd χ : dualSemigroup hi (D.rayCone i)) :
-                (Fin 2 → ℤ) →+ ℤ)) ↔ ofAdd (toAdd g) = χ := by
+                (Fin 2 → ℤ) →+ ℤ)) =
+              ofAdd (⟨((toAdd g : dualSemigroup hi (D.rayCone i)) : (Fin 2 → ℤ) →+ ℤ),
+                by simp⟩ : dualSemigroup hi ⊥) ↔ χ = ofAdd (toAdd g) := by
             constructor
             · intro heq
-              have hval : ((toAdd g : dualSemigroup hi (D.rayCone i)) : (Fin 2 → ℤ) →+ ℤ) =
-                  ((toAdd χ : dualSemigroup hi (D.rayCone i)) : (Fin 2 → ℤ) →+ ℤ) := by
+              have hval : ((toAdd χ : dualSemigroup hi (D.rayCone i)) : (Fin 2 → ℤ) →+ ℤ) =
+                  ((toAdd g : dualSemigroup hi (D.rayCone i)) : (Fin 2 → ℤ) →+ ℤ) := by
                 have := congrArg (fun t ↦ (denseTorusDualEquiv hi) (toAdd t)) heq
                 simpa [denseTorusDualEquiv_apply] using this
               rw [ofAdd_toAdd]
@@ -831,10 +833,10 @@ theorem rayChart_comap_eq_span {S L : Finset (Fin 2 → ℤ)}
           rw [if_congr hiff rfl rfl]
         | add x y hx hy =>
           rw [map_add, MonoidAlgebra.coeff_add, MonoidAlgebra.coeff_add,
-            Finsupp.add_apply, Finsupp.add_apply, hx, hy]
+            add_apply, add_apply, hx, hy]
         | smul r x hx =>
           rw [map_smul, MonoidAlgebra.coeff_smul, MonoidAlgebra.coeff_smul,
-            Finsupp.smul_apply, Finsupp.smul_apply, hx]
+            smul_apply, smul_apply, hx]
       rw [hcoeff a, hcoeff b] at h2; exact h2
     have hmulR : x₀R ^ k * h = g_i * qR := hinj (by
       rw [map_mul, map_mul, hx₀_pow k, hqR_map, hq']
@@ -894,7 +896,7 @@ def rayChartQuotEquiv {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S
     {c : L → ℂ} (i : Fin D.r) (hc : c ⟨D.z i, D.hz_mem i⟩ ≠ 0)
     (Φ : Toric.Fan ((Int.castAddHom ℝ).compLeft (Fin 2)))
     (hcone : D.rayCone i ∈ Φ.cones) :
-    chartQuotRing Φ (∑ m : L, AddMonoidAlgebra.single m.1 (c m)) ⟨D.rayCone i, hcone⟩ ≃ₐ[ℂ]
+    chartQuotRing Φ (∑ m : L, AddMonoidAlgebra.single m.val (c m)) ⟨D.rayCone i, hcone⟩ ≃ₐ[ℂ]
       Localization.Away (X (1 : Fin 2) : MvPolynomial (Fin 2) ℂ) ⧸
         Ideal.span {(algebraMap (MvPolynomial (Fin 2) ℂ)
           (Localization.Away (X (1 : Fin 2) : MvPolynomial (Fin 2) ℂ))
@@ -902,8 +904,8 @@ def rayChartQuotEquiv {S L : Finset (Fin 2 → ℤ)} (D : PlanarLatticePolygon S
   let A := MvPolynomial (Fin 2) ℂ
   let T := Localization.Away (X (1 : Fin 2) : A)
   let σ : Φ.cones := ⟨D.rayCone i, hcone⟩
-  have hJ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.1 (c m)}).comap
-        (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom =
+  have hJ : (Ideal.span {∑ m : L, AddMonoidAlgebra.single m.val (c m)}).comap
+        (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom =
       Ideal.span {rayChartElem D c i} :=
     rayChart_comap_eq_span D i hc _
   have hmap : (Ideal.span {rayChartElem D c i}).map (D.rayChartAlgEquiv i).toRingHom =
@@ -943,7 +945,7 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
     (hne : Nonempty (normalFan (isIntegralLattice_intCast 2) hbdd h_int).cones)
     {c : L → ℂ} (hc_vert : ∀ i : Fin D.r, c ⟨D.z i, D.hz_mem i⟩ ≠ 0) :
     let Φ := normalFan (isIntegralLattice_intCast 2) hbdd h_int
-    let f := ∑ m : L, AddMonoidAlgebra.single m.1 (c m)
+    let f := ∑ m : L, AddMonoidAlgebra.single m.val (c m)
     ∀ x : (toricCurveIdealSheaf Φ hne f).subscheme,
       ∃ (i : Fin D.r) (hcone : D.rayCone i ∈ Φ.cones),
         x ∈ Set.range (chartOpenImm Φ hne f ⟨D.rayCone i, hcone⟩) := by
@@ -952,10 +954,10 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
   -- Locate `I.subschemeι x` in some affine toric chart `σ : Φ.cones`.
   obtain ⟨σ, y, hy⟩ :=
     Φ.exists_affineToricChartι_apply_eq ((toricCurveIdealSheaf Φ hne f).subschemeι x)
-  rcases hcover σ.1 σ.2 with hbot | ⟨i, hray⟩ | ⟨i, hvtx⟩
+  rcases hcover σ.val σ.property with hbot | ⟨i, hray⟩ | ⟨i, hvtx⟩
   · -- `σ = ⊥ ≤ D.rayCone 0`: lies in ray chart `0`.
     have hi0 : Fin D.r := ⟨0, by have := D.hr; omega⟩
-    have hface : σ.1.IsFaceOf (D.rayCone hi0) := by
+    have hface : σ.val.IsFaceOf (D.rayCone hi0) := by
       rw [hbot]; exact (Φ.isToricCone (hray_mem hi0)).salient.bot_isFaceOf
     refine ⟨hi0, hray_mem hi0, ?_⟩
     rw [range_chartOpenImm, Set.mem_preimage, ← hy]
@@ -978,8 +980,8 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
       apply (Φ.affineToricChartι σ).isOpenEmbedding.injective
       rw [hy, ← hz, ← Scheme.Hom.comp_apply, chartOpenImm_comp_subschemeι, Scheme.Hom.comp_apply]
     -- Construct `f_v = χ^{-D.z i} * f` in `affineCoordinateRing Φ.lattice σ.1`.
-    have hm_mem (m : L) : planarCharEquiv (m.1 - D.z i) ∈
-        dualSemigroup Φ.lattice σ.1 := by
+    have hm_mem (m : L) : planarCharEquiv (m.val - D.z i) ∈
+        dualSemigroup Φ.lattice σ.val := by
       rw [hvtx, D.mem_dualSemigroup_vertexCone i]
       constructor
       · have hprev_z : D.z (finRotate D.r prev) = D.z i :=
@@ -992,13 +994,14 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
             planarDot_smul_left, D.hmin_def prev]
           have hwn : planarDot (D.w prev) (D.n prev) = 0 := (D.w_mem_vertexCone prev).2
           rw [hwn, mul_zero, add_zero]
-        rw [planarDot_sub_left, hdot_prev]; linarith [D.h_le_dot prev m.1 m.2]
-      · rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.1 m.2]
-    let fv : affineCoordinateRing Φ.lattice σ.1 :=
-      ∑ m : L, MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.1 - D.z i), hm_mem m⟩ :
-        dualSemigroup Φ.lattice σ.1)) (c m)
+        rw [planarDot_sub_left, hdot_prev]; linarith [D.h_le_dot prev m.val m.property]
+      · rw [planarDot_sub_left, ← D.hmin_def i]; linarith [D.h_le_dot i m.val m.property]
+    let fv : affineCoordinateRing Φ.lattice σ.val :=
+      ∑ m : L, MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.val - D.z i), hm_mem m⟩ :
+        dualSemigroup Φ.lattice σ.val)) (c m)
     have hfv_mem : fv ∈ (Ideal.span {f}).comap
-        (faceToLaurentAlgHom Φ.lattice (Φ.isToricCone σ.2).salient.bot_isFaceOf).toRingHom := by
+        (faceToLaurentAlgHom Φ.lattice
+            (Φ.isToricCone σ.property).salient.bot_isFaceOf).toRingHom := by
       rw [Ideal.mem_comap, Ideal.mem_span_singleton]
       refine ⟨AddMonoidAlgebra.single (-D.z i) 1, ?_⟩
       rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, map_sum, Finset.sum_mul]
@@ -1011,40 +1014,41 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
       rw [Ideal.Quotient.eq_zero_iff_mem.mpr hfv_mem]
       exact z.asIdeal.zero_mem
     -- Elements `χ_{w_i}` and `χ_{-w_prev}` in `affineCoordinateRing Φ.lattice σ.1`.
-    have hw_mem : planarCharEquiv (D.w i) ∈ dualSemigroup Φ.lattice σ.1 := by
+    have hw_mem : planarCharEquiv (D.w i) ∈ dualSemigroup Φ.lattice σ.val := by
       rw [hvtx, D.mem_dualSemigroup_vertexCone i]
       have hw := D.w_mem_vertexCone i
       exact ⟨by rw [hw.1]; exact (D.h_det_pos i).le, by rw [hw.2]⟩
-    have hwp_mem : planarCharEquiv (-D.w prev) ∈ dualSemigroup Φ.lattice σ.1 := by
+    have hwp_mem : planarCharEquiv (-D.w prev) ∈ dualSemigroup Φ.lattice σ.val := by
       rw [hvtx, D.mem_dualSemigroup_vertexCone i]
       have hwp := D.neg_prev_w_mem_vertexCone i
       exact ⟨by rw [hwp.1], by rw [hwp.2]; exact (D.h_det_pos i).le⟩
-    let χw : dualSemigroup Φ.lattice σ.1 := ⟨planarCharEquiv (D.w i), hw_mem⟩
-    let χwp : dualSemigroup Φ.lattice σ.1 := ⟨planarCharEquiv (-D.w prev), hwp_mem⟩
-    let sw : affineCoordinateRing Φ.lattice σ.1 := MonoidAlgebra.single (ofAdd χw) 1
-    let swp : affineCoordinateRing Φ.lattice σ.1 := MonoidAlgebra.single (ofAdd χwp) 1
+    let χw : dualSemigroup Φ.lattice σ.val := ⟨planarCharEquiv (D.w i), hw_mem⟩
+    let χwp : dualSemigroup Φ.lattice σ.val := ⟨planarCharEquiv (-D.w prev), hwp_mem⟩
+    let sw : affineCoordinateRing Φ.lattice σ.val := MonoidAlgebra.single (ofAdd χw) 1
+    let swp : affineCoordinateRing Φ.lattice σ.val := MonoidAlgebra.single (ofAdd χwp) 1
     have hnot_both : sw ∉ y.asIdeal ∨ swp ∉ y.asIdeal := by
       by_contra hboth
       push Not at hboth
       obtain ⟨hsw, hswp⟩ := hboth
       -- Every `m ≠ D.z i` in `L` satisfies `χ^{m - D.z i} ∈ y.asIdeal`.
       have hterm_mem (m : L) (hm : m ≠ ⟨D.z i, D.hz_mem i⟩) :
-          MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.1 - D.z i), hm_mem m⟩ :
-            dualSemigroup Φ.lattice σ.1)) (c m) ∈ y.asIdeal := by
-        have hm_ne : m.1 - D.z i ≠ 0 := sub_ne_zero.mpr fun h ↦ hm (Subtype.ext h)
-        have hdot_nn : 0 ≤ planarDot (m.1 - D.z i) (D.n prev) ∧
-            0 ≤ planarDot (m.1 - D.z i) (D.n i) := by
+          MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.val - D.z i), hm_mem m⟩ :
+            dualSemigroup Φ.lattice σ.val)) (c m) ∈ y.asIdeal := by
+        have hm_ne : m.val - D.z i ≠ 0 := sub_ne_zero.mpr fun h ↦ hm (Subtype.ext h)
+        have hdot_nn : 0 ≤ planarDot (m.val - D.z i) (D.n prev) ∧
+            0 ≤ planarDot (m.val - D.z i) (D.n i) := by
           have := hm_mem m
           rw [hvtx, D.mem_dualSemigroup_vertexCone i] at this
           exact this
-        have hcomb := D.vertexCone_det_smul_eq i (m.1 - D.z i)
+        have hcomb := D.vertexCone_det_smul_eq i (m.val - D.z i)
         have hd_pos : 0 < finTwoDet (D.n prev) (D.n i) := D.h_det_pos i
         let d : ℕ := (finTwoDet (D.n prev) (D.n i)).toNat
-        let a : ℕ := (planarDot (m.1 - D.z i) (D.n i)).toNat
-        let b : ℕ := (planarDot (m.1 - D.z i) (D.n prev)).toNat
+        let a : ℕ := (planarDot (m.val - D.z i) (D.n i)).toNat
+        let b : ℕ := (planarDot (m.val - D.z i) (D.n prev)).toNat
         have hd_cast : (d : ℤ) = finTwoDet (D.n prev) (D.n i) := Int.toNat_of_nonneg hd_pos.le
-        have ha_cast : (a : ℤ) = planarDot (m.1 - D.z i) (D.n i) := Int.toNat_of_nonneg hdot_nn.2
-        have hb_cast : (b : ℤ) = planarDot (m.1 - D.z i) (D.n prev) := Int.toNat_of_nonneg hdot_nn.1
+        have ha_cast : (a : ℤ) = planarDot (m.val - D.z i) (D.n i) := Int.toNat_of_nonneg hdot_nn.2
+        have hb_cast : (b : ℤ) = planarDot (m.val - D.z i) (D.n prev) :=
+            Int.toNat_of_nonneg hdot_nn.1
         have hab_pos : 0 < a ∨ 0 < b := by
           by_contra hab0; push Not at hab0
           have ha0 : a = 0 := Nat.eq_zero_of_le_zero hab0.1
@@ -1055,13 +1059,13 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
             ext j; have := congrFun hcomb j
             simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at this
             exact (mul_eq_zero.mp this).resolve_left hd_pos.ne')
-        let χm : dualSemigroup Φ.lattice σ.1 := ⟨planarCharEquiv (m.1 - D.z i), hm_mem m⟩
+        let χm : dualSemigroup Φ.lattice σ.val := ⟨planarCharEquiv (m.val - D.z i), hm_mem m⟩
         have hpow_eq : (MonoidAlgebra.single (ofAdd χm) (1 : ℂ)) ^ d = swp ^ a * sw ^ b := by
           rw [MonoidAlgebra.single_pow, MonoidAlgebra.single_pow, MonoidAlgebra.single_pow,
             one_pow, one_pow, one_pow, MonoidAlgebra.single_mul_single, mul_one,
             ← ofAdd_nsmul, ← ofAdd_nsmul, ← ofAdd_nsmul, ← ofAdd_add]
           congr 2; apply Subtype.ext; apply AddMonoidHom.ext; intro v
-          change (d • planarCharEquiv (m.1 - D.z i)) v =
+          change (d • planarCharEquiv (m.val - D.z i)) v =
             (a • planarCharEquiv (-D.w prev) + b • planarCharEquiv (D.w i)) v
           simp only [AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, nsmul_eq_mul,
             planarCharEquiv_apply]
@@ -1081,58 +1085,58 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
         exact y.asIdeal.mul_mem_left _ hbase_in
       -- Subtracting all `m ≠ D.z i` terms leaves `c(D.z i) • 1 ∈ y.asIdeal`, contradiction!
       have hrest_in : ∑ m ∈ Finset.univ.erase (⟨D.z i, D.hz_mem i⟩ : L),
-          MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.1 - D.z i), hm_mem m⟩ :
-            dualSemigroup Φ.lattice σ.1)) (c m) ∈ y.asIdeal :=
+          MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.val - D.z i), hm_mem m⟩ :
+            dualSemigroup Φ.lattice σ.val)) (c m) ∈ y.asIdeal :=
         y.asIdeal.sum_mem fun m hm ↦ hterm_mem m (Finset.ne_of_mem_erase hm)
       have hconst_in : MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (D.z i - D.z i),
-          hm_mem ⟨D.z i, D.hz_mem i⟩⟩ : dualSemigroup Φ.lattice σ.1))
+          hm_mem ⟨D.z i, D.hz_mem i⟩⟩ : dualSemigroup Φ.lattice σ.val))
           (c ⟨D.z i, D.hz_mem i⟩) ∈ y.asIdeal := by
         have hsplit := Finset.add_sum_erase Finset.univ (fun m : L ↦
-          MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.1 - D.z i), hm_mem m⟩ :
-            dualSemigroup Φ.lattice σ.1)) (c m)) (Finset.mem_univ ⟨D.z i, D.hz_mem i⟩)
+          MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.val - D.z i), hm_mem m⟩ :
+            dualSemigroup Φ.lattice σ.val)) (c m)) (Finset.mem_univ ⟨D.z i, D.hz_mem i⟩)
         have hsub : MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (D.z i - D.z i),
-            hm_mem ⟨D.z i, D.hz_mem i⟩⟩ : dualSemigroup Φ.lattice σ.1))
+            hm_mem ⟨D.z i, D.hz_mem i⟩⟩ : dualSemigroup Φ.lattice σ.val))
             (c ⟨D.z i, D.hz_mem i⟩) = fv - ∑ m ∈ Finset.univ.erase (⟨D.z i, D.hz_mem i⟩ : L),
-            MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.1 - D.z i), hm_mem m⟩ :
-              dualSemigroup Φ.lattice σ.1)) (c m) := by
+            MonoidAlgebra.single (ofAdd (⟨planarCharEquiv (m.val - D.z i), hm_mem m⟩ :
+              dualSemigroup Φ.lattice σ.val)) (c m) := by
           change _ = (∑ m : L, _) - _
           rw [← hsplit]; ring
         rw [hsub]
         exact y.asIdeal.sub_mem hfv_in_y hrest_in
-      have hone_in : (1 : affineCoordinateRing Φ.lattice σ.1) ∈ y.asIdeal := by
+      have hone_in : (1 : affineCoordinateRing Φ.lattice σ.val) ∈ y.asIdeal := by
         have hzero : (⟨planarCharEquiv (D.z i - D.z i), hm_mem ⟨D.z i, D.hz_mem i⟩⟩ :
-            dualSemigroup Φ.lattice σ.1) = 0 := by
+            dualSemigroup Φ.lattice σ.val) = 0 := by
           apply Subtype.ext; simp [sub_self]
         rw [hzero, ofAdd_zero] at hconst_in
         have hsmul : (c ⟨D.z i, D.hz_mem i⟩)⁻¹ •
-            MonoidAlgebra.single (1 : Multiplicative (dualSemigroup Φ.lattice σ.1))
-              (c ⟨D.z i, D.hz_mem i⟩) = (1 : affineCoordinateRing Φ.lattice σ.1) := by
+            MonoidAlgebra.single (1 : Multiplicative (dualSemigroup Φ.lattice σ.val))
+              (c ⟨D.z i, D.hz_mem i⟩) = (1 : affineCoordinateRing Φ.lattice σ.val) := by
           rw [MonoidAlgebra.smul_single, smul_eq_mul, inv_mul_cancel₀ (hc_vert i)]
           exact MonoidAlgebra.one_def.symm
         rw [← hsmul, Algebra.smul_def]
         exact y.asIdeal.mul_mem_left _ hconst_in
       exact y.isPrime.ne_top (Ideal.eq_top_of_isUnit_mem _ hone_in isUnit_one)
     -- If `sw ∉ y.asIdeal`, `y` lies in the face `D.rayCone i`; else in `D.rayCone prev`.
-    have hface_lift (j : Fin D.r) (χf : dualSemigroup Φ.lattice σ.1)
+    have hface_lift (j : Fin D.r) (χf : dualSemigroup Φ.lattice σ.val)
         (hχ_not : MonoidAlgebra.single (ofAdd χf) (1 : ℂ) ∉ y.asIdeal)
         (hface_eq :
-          σ.1 ⊓ PointedCone.ofSubmodule (LinearMap.ker (Φ.lattice.realCharacter χf)) =
+          σ.val ⊓ PointedCone.ofSubmodule (LinearMap.ker (Φ.lattice.realCharacter χf)) =
           D.rayCone j) :
         x ∈ Set.range (chartOpenImm Φ hne f ⟨D.rayCone j, hray_mem j⟩) := by
       have hface_ker :
-          (σ.1 ⊓ PointedCone.ofSubmodule (LinearMap.ker (Φ.lattice.realCharacter χf))).IsFaceOf
-            σ.1 :=
-        PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup Φ.lattice χf).1 χf.2)
-      have hrange := range_faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone σ.2).fg χf
+          (σ.val ⊓ PointedCone.ofSubmodule (LinearMap.ker (Φ.lattice.realCharacter χf))).IsFaceOf
+            σ.val :=
+        PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup Φ.lattice χf).1 χf.property)
+      have hrange := range_faceAffineToricSchemeMap Φ.lattice (Φ.isToricCone σ.property).fg χf
       have hy_basic :
           y ∈ (PrimeSpectrum.basicOpen (MonoidAlgebra.single (ofAdd χf) (1 : ℂ)) :
-            Set (PrimeSpectrum (affineCoordinateRing Φ.lattice σ.1))) :=
+            Set (PrimeSpectrum (affineCoordinateRing Φ.lattice σ.val))) :=
         hχ_not
       rw [← hrange] at hy_basic
       obtain ⟨y', hy'⟩ := hy_basic
       rw [range_chartOpenImm, Set.mem_preimage, ← hy, ← hy']
       let τker : Φ.cones :=
-        ⟨σ.1 ⊓ PointedCone.ofSubmodule (LinearMap.ker (Φ.lattice.realCharacter χf)),
+        ⟨σ.val ⊓ PointedCone.ofSubmodule (LinearMap.ker (Φ.lattice.realCharacter χf)),
           hface_eq.symm ▸ hray_mem j⟩
       have hτ_eq : τker = ⟨D.rayCone j, hray_mem j⟩ := Subtype.ext hface_eq
       rw [← hτ_eq]
@@ -1142,12 +1146,12 @@ theorem range_chartOpenImm_rayCone_eq_univ {S L : Finset (Fin 2 → ℤ)}
           hface_ker]
     rcases hnot_both with hsw | hswp
     · refine ⟨i, hray_mem i, hface_lift i χw hsw ?_⟩
-      change σ.1 ⊓ PointedCone.ofSubmodule
+      change σ.val ⊓ PointedCone.ofSubmodule
         (LinearMap.ker (Φ.lattice.realCharacter (planarCharEquiv (D.w i)))) = D.rayCone i
       rw [hvtx]
       exact D.vertexCone_inf_ker_w i
     · refine ⟨prev, hray_mem prev, hface_lift prev χwp hswp ?_⟩
-      change σ.1 ⊓ PointedCone.ofSubmodule
+      change σ.val ⊓ PointedCone.ofSubmodule
         (LinearMap.ker (Φ.lattice.realCharacter (planarCharEquiv (-D.w prev)))) = D.rayCone prev
       rw [hvtx]
       exact D.vertexCone_inf_ker_neg_prev_w i

@@ -68,7 +68,7 @@ private lemma integral_inv_log_sq_exp6 :
     rw [uIcc_of_le hab]
     exact continuousOn_inv_log_sq ha
   have hexp_pow : ∀ k : ℕ, Real.exp (k : ℝ) = e ^ k := fun k ↦ by
-    simp only [e, ← Real.exp_nat_mul, mul_one]
+    simp only [e, ← Real.exp_natCast_mul, mul_one]
   have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith
   have he12 : Real.exp 1 ≤ Real.exp 2 := Real.exp_le_exp.mpr (by norm_num)
   have he23 : Real.exp 2 ≤ Real.exp 3 := Real.exp_le_exp.mpr (by norm_num)
@@ -195,7 +195,7 @@ private lemma integral_inv_log_sq_le {x : ℝ} (hx : Real.exp 10 ≤ x) :
     linarith
   have he_lo : (27182 / 10000 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have hFe6 : (1867 / 100 : ℝ) ≤ F (Real.exp 6) := by
-    have hpow6 : Real.exp 6 = (Real.exp 1) ^ 6 := by rw [← Real.exp_nat_mul]; norm_num
+    have hpow6 : Real.exp 6 = (Real.exp 1) ^ 6 := by rw [← Real.exp_natCast_mul]; norm_num
     have he6_lo : (27182 / 10000 : ℝ) ^ 6 ≤ Real.exp 6 := by
       rw [hpow6]; exact pow_le_pow_left₀ (by norm_num) he_lo 6
     simp only [F, Real.log_exp]
@@ -235,7 +235,7 @@ private lemma integral_inv_log_sq_le {x : ℝ} (hx : Real.exp 10 ≤ x) :
       exact div_nonneg (by linarith) (by positivity)
     exact hm (le_rfl : Real.exp 10 ∈ Ici (Real.exp 10)) hx hx
   have hhalf_ge : (1057 / 100 : ℝ) ≤ (1 / 2) * (x / (Real.log x) ^ 3) := by
-    have hpow10 : Real.exp 10 = (Real.exp 1) ^ 10 := by rw [← Real.exp_nat_mul]; norm_num
+    have hpow10 : Real.exp 10 = (Real.exp 1) ^ 10 := by rw [← Real.exp_natCast_mul]; norm_num
     have he10_lo : (27182 / 10000 : ℝ) ^ 10 ≤ Real.exp 10 := by
       rw [hpow10]; exact pow_le_pow_left₀ (by norm_num) he_lo 10
     have h1 : (1057 / 100 : ℝ) ≤ (1 / 2) * (Real.exp 10 / (Real.log (Real.exp 10)) ^ 3) := by
@@ -276,7 +276,7 @@ private lemma mul_log_le_nth_prime_large {n : ℕ} (hn : 2900 ≤ n) :
       push_cast at h1
       linarith [Real.log_two_gt_d9]
     have he10 : Real.exp 10 ≤ (27183 / 10000 : ℝ) ^ 10 := by
-      rw [show (10 : ℝ) = (10 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+      rw [show (10 : ℝ) = (10 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
       exact pow_le_pow_left₀ (Real.exp_pos 1).le (by linarith [Real.exp_one_lt_d9]) 10
     have hprod : (27183 / 10000 : ℝ) ^ 10 ≤ (2900 : ℝ) * (7624 / 1000) := by norm_num
     have hx_ge : (2900 : ℝ) * (7624 / 1000) ≤ x :=
@@ -481,7 +481,7 @@ private def expFloor1000 : ℕ → ℕ
 private lemma expFloor1000_le (q : ℕ) : (expFloor1000 q : ℝ) / 1000 ≤ Real.exp (q : ℝ) := by
   have he : (271828 / 100000 : ℝ) ≤ Real.exp 1 := by linarith [Real.exp_one_gt_d9]
   have hpow : (271828 / 100000 : ℝ) ^ q ≤ Real.exp (q : ℝ) := by
-    rw [show (q : ℝ) = (q : ℕ) * (1 : ℝ) by ring, Real.exp_nat_mul]
+    rw [show (q : ℝ) = (q : ℕ) * (1 : ℝ) by ring, Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (by norm_num) he q
   match q with
   | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 =>

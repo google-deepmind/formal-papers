@@ -30,6 +30,11 @@ typeclass diamonds on `Set.Icc`, `Prod`, `Pi`, `ULift`, and `ℝ`.
   `muQuotientMVStarAlgebra`, `muQuotientEquivRegular`, `muQuotientMVStarEquivRegular`,
   `isFlat_tauQuotient`, `subdirectEmbedHom`, `subdirectEmbedHom_injective`.
 - Witnesses: `StandardMVStar`, `FlatStrongInt`, `FlatNonStrongInt`, diamond checks.
+
+## References
+
+* Lei Cai, Wenjuan Chen, *Strong quasi-MV* algebras and their logics*, arXiv:2503.13887 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -411,48 +416,53 @@ private lemma regular_sup_eq {a b : A} (ha : IsRegular a) (hb : IsRegular b) :
 
 /-- Canonical `MVStarAlgebra` structure on the regular subalgebra `R(A)`. -/
 instance instMVStarAlgebraRegularSubalgebra : MVStarAlgebra (RegularSubalgebra A) where
-  msAdd x y := ⟨qmvAdd x.1 y.1, isRegular_qmvAdd x.1 y.1⟩
-  msNeg x := ⟨qmvNeg x.1, isRegular_neg x.2⟩
+  msAdd x y := ⟨qmvAdd x.val y.val, isRegular_qmvAdd x.val y.val⟩
+  msNeg x := ⟨qmvNeg x.val, isRegular_neg x.property⟩
   msZero := ⟨qmvZero, isRegular_qmvZero⟩; msOne := ⟨qmvOne, isRegular_qmvOne⟩
-  msAdd_comm x y := Subtype.ext (qmvAdd_comm x.1 y.1)
-  msAdd_assoc_one x y z := Subtype.ext (qmvAdd_assoc_one x.1 y.1 z.1)
-  msAdd_neg_self x := Subtype.ext (qmvAdd_neg_self x.1)
-  msAdd_one_one x := Subtype.ext (qmvAdd_one_one x.1)
-  msAdd_zero x := Subtype.ext x.2
-  msNeg_msAdd x y := Subtype.ext (qmvNeg_qmvAdd x.1 y.1)
-  msNeg_msNeg x := Subtype.ext (qmvNeg_qmvNeg x.1)
+  msAdd_comm x y := Subtype.ext (qmvAdd_comm x.val y.val)
+  msAdd_assoc_one x y z := Subtype.ext (qmvAdd_assoc_one x.val y.val z.val)
+  msAdd_neg_self x := Subtype.ext (qmvAdd_neg_self x.val)
+  msAdd_one_one x := Subtype.ext (qmvAdd_one_one x.val)
+  msAdd_zero x := Subtype.ext x.property
+  msNeg_msAdd x y := Subtype.ext (qmvNeg_qmvAdd x.val y.val)
+  msNeg_msNeg x := Subtype.ext (qmvNeg_qmvNeg x.val)
   msAdd_eq_pos_neg x y := Subtype.ext <| by
-    dsimp only; rw [← qmvPos_of_isRegular x.2, ← qmvPos_of_isRegular y.2,
-      ← qmvNegPart_of_isRegular x.2, ← qmvNegPart_of_isRegular y.2]; exact qmvAdd_eq_pos_neg x.1 y.1
+    dsimp only; rw [← qmvPos_of_isRegular x.property, ← qmvPos_of_isRegular y.property,
+      ← qmvNegPart_of_isRegular x.property, ← qmvNegPart_of_isRegular y.property]
+    exact qmvAdd_eq_pos_neg x.val y.val
   pos_neg_add_add x y := Subtype.ext <| by
-    dsimp only; rw [← qmvPos_of_isRegular (isRegular_qmvAdd (qmvNeg x.1) (qmvAdd x.1 y.1)),
-      qmvPos_neg_add_add x.1 y.1, qmvPos_of_isRegular x.2, qmvPos_of_isRegular y.2]
+    dsimp only; rw [← qmvPos_of_isRegular (isRegular_qmvAdd (qmvNeg x.val) (qmvAdd x.val y.val)),
+      qmvPos_neg_add_add x.val y.val, qmvPos_of_isRegular x.property,
+      qmvPos_of_isRegular y.property]
   msSup_comm' x y := Subtype.ext <| by
-    dsimp only; rw [regular_sup_eq x.2 y.2, regular_sup_eq y.2 x.2, qmvSup_comm]
+    dsimp only
+    rw [regular_sup_eq x.property y.property, regular_sup_eq y.property x.property, qmvSup_comm]
   msSup_assoc' x y z := Subtype.ext <| by
-    dsimp only; rw [regular_sup_eq y.2 z.2, regular_sup_eq x.2 y.2,
-      regular_sup_eq x.2 (isRegular_qmvSup _ _), regular_sup_eq (isRegular_qmvSup _ _) z.2,
-      qmvSup_assoc]
+    dsimp only; rw [regular_sup_eq y.property z.property, regular_sup_eq x.property y.property,
+      regular_sup_eq x.property (isRegular_qmvSup _ _),
+      regular_sup_eq (isRegular_qmvSup _ _) z.property, qmvSup_assoc]
   msAdd_msSup' x y z := Subtype.ext <| by
-    dsimp only; rw [regular_sup_eq y.2 z.2,
-      regular_sup_eq (isRegular_qmvAdd x.1 y.1) (isRegular_qmvAdd x.1 z.1), qmvAdd_qmvSup]
+    dsimp only; rw [regular_sup_eq y.property z.property,
+      regular_sup_eq (isRegular_qmvAdd x.val y.val) (isRegular_qmvAdd x.val z.val),
+      qmvAdd_qmvSup]
 
 namespace RegularSubalgebra
 open MVStarAlgebra
-@[simp] theorem coe_msZero : (msZero : RegularSubalgebra A).1 = qmvZero := rfl
-@[simp] theorem coe_msOne : (msOne : RegularSubalgebra A).1 = qmvOne := rfl
-@[simp, grind =] theorem coe_msNeg (x : RegularSubalgebra A) : (msNeg x).1 = qmvNeg x.1 := rfl
+@[simp] theorem coe_msZero : (msZero : RegularSubalgebra A).val = qmvZero := rfl
+@[simp] theorem coe_msOne : (msOne : RegularSubalgebra A).val = qmvOne := rfl
+@[simp, grind =] theorem coe_msNeg (x : RegularSubalgebra A) :
+    (msNeg x).val = qmvNeg x.val := rfl
 @[simp, grind =] theorem coe_msAdd (x y : RegularSubalgebra A) :
-    (msAdd x y).1 = qmvAdd x.1 y.1 := rfl
+    (msAdd x y).val = qmvAdd x.val y.val := rfl
 @[simp, grind =] theorem coe_posPart (x : RegularSubalgebra A) :
-    (posPart x).1 = qmvPos x.1 := (qmvPos_of_isRegular x.2).symm
+    (posPart x).val = qmvPos x.val := (qmvPos_of_isRegular x.property).symm
 @[simp, grind =] theorem coe_negPart (x : RegularSubalgebra A) :
-    (negPart x).1 = qmvNegPart x.1 := (qmvNegPart_of_isRegular x.2).symm
+    (negPart x).val = qmvNegPart x.val := (qmvNegPart_of_isRegular x.property).symm
 @[simp, grind =] theorem coe_msSup (x y : RegularSubalgebra A) :
-    (msSup x y).1 = qmvSup x.1 y.1 := by
+    (msSup x y).val = qmvSup x.val y.val := by
   simp only [msSup_def, coe_msAdd, coe_posPart, coe_negPart, coe_msNeg, qmvSup_def]
-@[simp, grind =] theorem msLe_iff {x y : RegularSubalgebra A} : msLe x y ↔ qmvLe x.1 y.1 := by
-  rw [msLe_def, Subtype.ext_iff, coe_msSup, qmvLe_def, y.2]
+@[simp, grind =] theorem msLe_iff {x y : RegularSubalgebra A} : msLe x y ↔ qmvLe x.val y.val := by
+  rw [msLe_def, Subtype.ext_iff, coe_msSup, qmvLe_def, y.property]
 end RegularSubalgebra
 
 /-- Equip a regular `QuasiMVStarAlgebra A` with its underlying `MVStarAlgebra` structure.
@@ -582,16 +592,17 @@ def regProjHom : QuasiMVStarHom A (RegularSubalgebra A) where
 /-- Canonical inclusion homomorphism `R(A) → A` of the regular subalgebra. -/
 def regInclHom : QuasiMVStarHom (RegularSubalgebra A) A where
   toFun := Subtype.val; map_qmvZero' := rfl; map_qmvOne' := rfl; map_qmvNeg' _ := rfl
-  map_qmvPos' x := (qmvPos_of_isRegular x.2).symm
-  map_qmvNegPart' x := (qmvNegPart_of_isRegular x.2).symm; map_qmvAdd' _ _ := rfl
+  map_qmvPos' x := (qmvPos_of_isRegular x.property).symm
+  map_qmvNegPart' x := (qmvNegPart_of_isRegular x.property).symm; map_qmvAdd' _ _ := rfl
 @[simp, grind =] theorem coe_regProjHom (x : A) :
     ((regProjHom A x : RegularSubalgebra A) : A) = qmvAdd x qmvZero := rfl
 @[simp, grind =] theorem coe_regInclHom : ⇑(regInclHom A) = Subtype.val := rfl
 @[simp, grind =] theorem regProjHom_comp_regInclHom :
     (regProjHom A).comp (regInclHom A) = QuasiMVStarHom.id (RegularSubalgebra A) := by
-  ext x; exact x.2
+  ext x; exact x.property
 /-- `regProjHom` is surjective onto `RegularSubalgebra A`. -/
-theorem regProjHom_surjective : Function.Surjective (regProjHom A) := fun r ↦ ⟨r.1, Subtype.ext r.2⟩
+theorem regProjHom_surjective : Function.Surjective (regProjHom A) := fun r ↦
+  ⟨r.val, Subtype.ext r.property⟩
 end RegularHom
 end QuasiMVStarAlgebra
 
@@ -744,8 +755,10 @@ theorem qmvAdd_mem (hx : x ∈ S) (hy : y ∈ S) : qmvAdd x y ∈ S := S.qmvAdd_
 /-- Induced `QuasiMVStarAlgebra` instance on the subtype `S` of a `QuasiMVStarSubalgebra A`. -/
 instance instQuasiMVStarAlgebraSubtype : QuasiMVStarAlgebra S :=
   ofInjective Subtype.val Subtype.val_injective
-    (fun x y ↦ ⟨qmvAdd x.1 y.1, S.qmvAdd_mem x.2 y.2⟩) (fun x ↦ ⟨qmvNeg x.1, S.qmvNeg_mem x.2⟩)
-    (fun x ↦ ⟨qmvPos x.1, S.qmvPos_mem x.2⟩) (fun x ↦ ⟨qmvNegPart x.1, S.qmvNegPart_mem x.2⟩)
+    (fun x y ↦ ⟨qmvAdd x.val y.val, S.qmvAdd_mem x.property y.property⟩)
+    (fun x ↦ ⟨qmvNeg x.val, S.qmvNeg_mem x.property⟩)
+    (fun x ↦ ⟨qmvPos x.val, S.qmvPos_mem x.property⟩)
+    (fun x ↦ ⟨qmvNegPart x.val, S.qmvNegPart_mem x.property⟩)
     ⟨qmvZero, S.qmvZero_mem⟩ ⟨qmvOne, S.qmvOne_mem⟩
     rfl rfl (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 /-- Canonical inclusion homomorphism `S → A` of a quasi-MV*-subalgebra. -/
@@ -1175,10 +1188,10 @@ def muQuotientMVStarAlgebra : MVStarAlgebra (muCon A).Quotient :=
 /-- Canonical isomorphism `A / μ ≃ R(A)` of quasi-MV* algebras. -/
 def muQuotientEquivRegular : QuasiMVStarEquiv (muCon A).Quotient (RegularSubalgebra A) :=
   let h := (muCon A).liftHom (regProjHom A) (fun _ _ h ↦ Subtype.ext (qmvAdd_zero_eq_iff.mp h))
-  ⟨⟨h, fun r ↦ (muCon A).toQuot r.1,
+  ⟨⟨h, fun r ↦ (muCon A).toQuot r.val,
     fun q ↦ _root_.Quotient.inductionOn q fun x ↦
       (muCon A).sound (qmvAdd_zero_eq_iff.mpr (qmvAdd_add_zero x qmvZero)),
-    fun r ↦ Subtype.ext r.2⟩,
+    fun r ↦ Subtype.ext r.property⟩,
     h.map_qmvZero, h.map_qmvOne, h.map_qmvNeg, h.map_qmvPos, h.map_qmvNegPart, h.map_qmvAdd⟩
 
 /-- Canonical `MVStarEquiv` between `A / μ` (with `muQuotientMVStarAlgebra`) and `R(A)`. -/
@@ -1221,7 +1234,7 @@ theorem muCon_inf_tauCon_iff (x y : A) : ((muCon A).r x y ∧ (tauCon A).r x y) 
 @[simp, grind =] theorem muQuotientEquivRegular_toQuot (x : A) :
     muQuotientEquivRegular A ((muCon A).toQuot x) = regProjHom A x := rfl
 @[simp, grind =] theorem muQuotientEquivRegular_symm_apply (r : RegularSubalgebra A) :
-    (muQuotientEquivRegular A).symm r = (muCon A).toQuot r.1 := rfl
+    (muQuotientEquivRegular A).symm r = (muCon A).toQuot r.val := rfl
 @[simp, grind =] theorem subdirectEmbedHom_apply (x : A) :
     subdirectEmbedHom A x = ((muCon A).toQuot x, (tauCon A).toQuot x) := rfl
 variable (A) in

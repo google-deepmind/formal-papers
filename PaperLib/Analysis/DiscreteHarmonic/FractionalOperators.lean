@@ -36,6 +36,11 @@ $\overline{M}_\alpha$ and the discrete Riesz potential $I_\alpha$ on $\mathbb{Z}
   `MeasureTheory.discreteIntRieszPotential_abs_le_geom_mean`,
   `MeasureTheory.discreteIntRieszPotential_abs_le_interp`: Hedberg–Welland dyadic splitting and
   pointwise geometric-mean / interpolation domination of $I_\alpha$ by $M_{\alpha_1}, M_{\alpha_2}$.
+
+## References
+
+* Xiong Hu, Xuebing Hao, Baode Li, *Endpoint estimates of discrete fractional operators on
+  discrete weighted Lebesgue spaces*, arXiv:2412.19402 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

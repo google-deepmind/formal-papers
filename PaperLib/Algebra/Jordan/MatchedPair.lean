@@ -54,6 +54,11 @@ Over an arbitrary commutative ring `R`, this module develops:
   `NonUnitalAlgHom.splitEquivRightSemidirect`
 - `CommJordan.exists_nonzero_isMatchedPair_rat`,
   `CommJordan.exists_actions_not_isMatchedPair_rat`
+
+## References
+
+* A. L. Agore, G. Militaru, *The factorization problem for Jordan algebras. Applications*,
+  arXiv:2202.05121 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1080,7 +1085,7 @@ def _root_.NonUnitalAlgHom.splitRightAction (i : A →ₙₐ[R] E) (p : E →ₙ
   toFun x :=
     { toFun := fun a ↦ ⟨(x : E) * i a, by
         rw [NonUnitalAlgHom.mem_kerSubalgebra_iff, map_mul,
-          (NonUnitalAlgHom.mem_kerSubalgebra_iff p).mp x.2, zero_mul]⟩
+          (NonUnitalAlgHom.mem_kerSubalgebra_iff p).mp x.property, zero_mul]⟩
       map_add' := fun _ _ ↦ Subtype.ext (by simp [mul_add])
       map_smul' := fun _ _ ↦ Subtype.ext (by simp [mul_smul_comm]) }
   map_add' _ _ := LinearMap.ext fun _ ↦ Subtype.ext (by simp [add_mul])
@@ -1105,7 +1110,7 @@ def _root_.NonUnitalAlgHom.splitEquivRightSemidirect (i : A →ₙₐ[R] E) (p :
       rw [NonUnitalAlgHom.mem_kerSubalgebra_iff, map_sub,
         show p (i (p e)) = p e from DFunLike.congr_fun hsec (p e), sub_self]⟩⟩
   left_inv u := by
-    have hpu : p u.snd = 0 := (NonUnitalAlgHom.mem_kerSubalgebra_iff p).mp u.snd.2
+    have hpu : p u.snd = 0 := (NonUnitalAlgHom.mem_kerSubalgebra_iff p).mp u.snd.property
     have hpi : p (i u.fst) = u.fst := DFunLike.congr_fun hsec u.fst
     ext <;> simp [hpu, hpi]
   right_inv e := by simp

@@ -58,6 +58,11 @@ Gaussian densities of mean $v$ and variance $\vartheta > 0$, proved under standa
 - `KineticTransport.gaussianHalfMomentPos_one`, `KineticTransport.gaussianHalfMomentNeg_one`,
   `KineticTransport.gaussianHalfMomentPos_add_two`,
   `KineticTransport.gaussianHalfMomentNeg_add_two`
+
+## References
+
+* Huang Qian, Chen Yihong, Yong Wen-An, *Discrete-velocity-direction models of BGK-type with
+  minimum entropy: I. Basic idea*, arXiv:2206.00572 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

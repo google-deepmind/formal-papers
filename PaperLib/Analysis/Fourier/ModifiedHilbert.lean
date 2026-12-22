@@ -13,7 +13,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Fourier.SineSeries
+import TauCeti.Analysis.Fourier.SineCosineSeries
 
 /-!
 # Half-integer Fourier bases on `(0, T)` and the Steinbach–Zank modified Hilbert transformation
@@ -63,6 +63,11 @@ computing the exact operator norm `‖I₀‖ = ‖Ī_T‖ = 2 T / π`.
 * `MeasureTheory.modifiedHilbert_ne_id`,
   `MeasureTheory.inner_self_modifiedHilbert_volterraIntCLM_halfIntCosLp`,
   `MeasureTheory.opNorm_volterraIntCLM_one`: concrete witnesses.
+
+## References
+
+* Olaf Steinbach, Carolina Urzúa-Torres, Marco Zank, *Towards coercive boundary element methods
+  for the wave equation*, arXiv:2106.01646 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

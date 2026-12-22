@@ -6,7 +6,7 @@ import Mathlib.Analysis.Complex.Schwarz
 import TauCeti.Analysis.Complex.Conformal.Inverse.Function
 import TauCeti.Analysis.Complex.Conformal.Jordan.Approach
 import TauCeti.Analysis.Complex.Conformal.Moebius
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Crouzeix–Bickel Extremal Pairs on Convex Domains
@@ -33,6 +33,11 @@ together with the sharp `Fin 2` nilpotent witness on the closed unit disk:
 
 - `Matrix.exists_extremal_pair_of_one_lt_optimalSpectralConst`.
 - `Matrix.optimalSpectralConst_closure_ball_single_fin_two`.
+
+## References
+
+* Mohamed Amine Aouichaoui, Ryan O'Loughlin, *Sharp spectral constants for scaled $q$-numerical
+  ranges*, arXiv:2608.09866 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -480,9 +485,9 @@ private lemma exists_jordan_closure_inverse {D : Set ℂ} (hD_open : IsOpen D)
   have hφ_cont : ContinuousOn φ (closure D) := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hreq : (closure D).domRestrict φ = fun w : closure D ↦ (e.symm w : ℂ) := by ext w; simp [φ]
-    rw [hreq]; exact continuous_subtype_val.comp e.symm.continuous
+    rw [hreq]; exact continuous_subtypeVal.comp e.symm.continuous
   have hφ_maps_cl : MapsTo φ (closure D) (closedBall 0 1) := fun w hw ↦ by
-    simp only [φ, hw, ↓reduceDIte]; exact (e.symm ⟨w, hw⟩).2
+    simp only [φ, hw, ↓reduceDIte]; exact (e.symm ⟨w, hw⟩).property
   have hφ_eq_inv : EqOn φ (Function.invFunOn g (ball 0 1)) D := fun w hw ↦ by
     have hw_img : w ∈ g '' ball 0 1 := hgbij.image_eq.symm ▸ hw
     let z₀ : ℂ := Function.invFunOn g (ball 0 1) w

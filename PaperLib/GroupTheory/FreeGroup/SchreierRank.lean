@@ -45,6 +45,11 @@ and a concrete index-$2$, rank-$3$ subgroup witness in `FreeGroup (Fin 2)`.
   `FreeGroup.evenLengthSubgroup`, `FreeGroup.rank_evenLengthSubgroup_finTwo`: Schreier's rank
   formulas for finite-index subgroups of finitely generated free groups and a concrete index-$2$,
   rank-$3$ witness on `FreeGroup (Fin 2)`.
+
+## References
+
+* Valeriy G. Bardakov, Mikhail V. Neshchadim, Manoj K. Yadav, *Symmetric skew braces and brace
+  systems*, arXiv:2204.12247 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -228,7 +233,7 @@ variable (V) in
 vertices `{ v : V // v ≠ Quiver.root V }`. -/
 noncomputable def totalEquivNeRoot : Total V ≃ { v : V // v ≠ Quiver.root V } where
   toFun e := ⟨e.right, fun h ↦ not_hom_root (h ▸ e.hom)⟩
-  invFun v := lastTotalOfPath (default : Path (Quiver.root V) v.1) v.2
+  invFun v := lastTotalOfPath (default : Path (Quiver.root V) v.val) v.property
   left_inv := fun ⟨a, b, f⟩ ↦ by
     have hpath : (default : Path (Quiver.root V) b) = (default : Path (Quiver.root V) a).cons f :=
       Subsingleton.elim _ _
@@ -236,7 +241,7 @@ noncomputable def totalEquivNeRoot : Total V ≃ { v : V // v ≠ Quiver.root V 
     generalize_proofs hb
     rw [hpath]
     rfl
-  right_inv v := Subtype.ext (lastTotalOfPath_right _ v.2)
+  right_inv v := Subtype.ext (lastTotalOfPath_right _ v.property)
 
 /-- Underlying vertex value of `Quiver.Arborescence.totalEquivNeRoot V e`. -/
 @[simp, grind =]
@@ -247,7 +252,8 @@ theorem totalEquivNeRoot_apply_coe (e : Total V) :
 /-- Evaluation of `(Quiver.Arborescence.totalEquivNeRoot V).symm` on a non-root vertex `v`. -/
 @[simp, grind =]
 theorem totalEquivNeRoot_symm_apply (v : { v : V // v ≠ Quiver.root V }) :
-    (totalEquivNeRoot V).symm v = lastTotalOfPath (default : Path (Quiver.root V) v.1) v.2 := by
+    (totalEquivNeRoot V).symm v =
+      lastTotalOfPath (default : Path (Quiver.root V) v.val) v.property := by
   rw [totalEquivNeRoot]; rfl
 
 end Quiver.Arborescence
@@ -267,10 +273,10 @@ def wideSubquiverSymmetrifyOfTotal :
 noncomputable def totalOfWideSubquiverSymmetrify
     (y : wideSubquiverEquivSetTotal (wideSubquiverSymmetrify T)) : Total T := by
   classical
-  exact if h₁ : Sum.inl y.1.hom ∈ T y.1.left y.1.right then
-    ⟨y.1.left, y.1.right, ⟨Sum.inl y.1.hom, h₁⟩⟩
+  exact if h₁ : Sum.inl y.val.hom ∈ T y.val.left y.val.right then
+    ⟨y.val.left, y.val.right, ⟨Sum.inl y.val.hom, h₁⟩⟩
   else
-    ⟨y.1.right, y.1.left, ⟨Sum.inr y.1.hom, y.2.resolve_left h₁⟩⟩
+    ⟨y.val.right, y.val.left, ⟨Sum.inr y.val.hom, y.property.resolve_left h₁⟩⟩
 
 /-- Canonical bijection between undirected edges of $T$ and directed arrows `Quiver.Total T`. -/
 noncomputable def wideSubquiverSymmetrifyTotalEquiv :
@@ -345,8 +351,8 @@ theorem wideSubquiverSymmetrifyEquivNeRoot_symm_apply
       wideSubquiverSymmetrifyOfTotal T
         (lastTotalOfPath
           (instUniquePathRoot (V := T)
-            (v.1 : WideSubquiver.toType (Symmetrify W) T)).toInhabited.default
-          v.2) := by
+            (v.val : WideSubquiver.toType (Symmetrify W) T)).toInhabited.default
+          v.property) := by
   rw [wideSubquiverSymmetrifyEquivNeRoot]; rfl
 
 /-- In a finite quiver $W$, the number of undirected edges of a spanning arborescence $T$ plus $1$
@@ -656,7 +662,7 @@ variable (G A : Type u) [Group G] [IsFreeGroup G] [MulAction G A]
 `A × IsFreeGroup.Generators G`. -/
 noncomputable def totalGeneratorsEquivProd :
     Total (IsFreeGroupoid.Generators (ActionCategory G A)) ≃ A × IsFreeGroup.Generators G where
-  toFun e := (e.left.back, e.hom.1)
+  toFun e := (e.left.back, e.hom.val)
   invFun p :=
     { left := objEquiv G A p.1
       right := objEquiv G A (IsFreeGroup.of p.2 • p.1)
@@ -671,7 +677,7 @@ noncomputable def totalGeneratorsEquivProd :
 /-- Definitional unfolding of `ActionCategory.totalGeneratorsEquivProd`. -/
 theorem totalGeneratorsEquivProd_def :
     totalGeneratorsEquivProd G A =
-      { toFun := fun e ↦ (e.left.back, e.hom.1)
+      { toFun := fun e ↦ (e.left.back, e.hom.val)
         invFun := fun p ↦
           { left := objEquiv G A p.1
             right := objEquiv G A (IsFreeGroup.of p.2 • p.1)
@@ -688,7 +694,7 @@ theorem totalGeneratorsEquivProd_def :
 @[simp, grind =]
 theorem totalGeneratorsEquivProd_apply
     (e : Total (IsFreeGroupoid.Generators (ActionCategory G A))) :
-    totalGeneratorsEquivProd G A e = (e.left.back, e.hom.1) := by
+    totalGeneratorsEquivProd G A e = (e.left.back, e.hom.val) := by
   rw [totalGeneratorsEquivProd]; rfl
 
 /-- Inverse application of `ActionCategory.totalGeneratorsEquivProd`. -/

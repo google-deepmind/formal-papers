@@ -33,6 +33,12 @@ under standard Lean axioms:
      `c_1 = 1 = β_1`) and non-optimality of `empty`;
    - cyclic three-pair discrete vector field on `standardSuccSimplexBoundary 1` with
      `c_1 = 0 < 1 = β_1`, demonstrating sharpness of the acyclicity hypothesis.
+
+## References
+
+* Anupam Mondal, Sajal Mukherjee, Kuldeep Saha, *Corrigendum to "Topology of matching complexes
+  of complete graphs via discrete Morse theory'' [arXiv:2305.02973, Discrete Math. Theor.
+  Comput. Sci. 26:3#13 (2024)]*, arXiv:2505.01477 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -203,13 +209,13 @@ section WeakMorse
 variable {ι : Type u} {K : AbstractSimplicialComplex ι}
 
 private abbrev upCellSet (V : DiscreteVectorField K) (p : ℕ) : Set (RealizationCell K p) :=
-  { c | ∃ β, V.up c.1.1 = some β }
+  { c | ∃ β, V.up c.val.val = some β }
 
 private abbrev downCellSet (V : DiscreteVectorField K) (p : ℕ) : Set (RealizationCell K p) :=
-  { c | ∃ α, V.down c.1.1 = some α }
+  { c | ∃ α, V.down c.val.val = some α }
 
 private abbrev critCellSet (V : DiscreteVectorField K) (p : ℕ) : Set (RealizationCell K p) :=
-  { c | V.IsCritical c.1.1 }
+  { c | V.IsCritical c.val.val }
 
 /-- General triangular surjectivity criterion on `Finsupp`: if an endomorphism `T` of `α →₀ 𝔽`
 has nonzero diagonal entries and strictly lowers a height function `h : α → ℕ` on off-diagonal
@@ -237,13 +243,13 @@ private lemma triangular_surjective {α : Type u} {𝔽 : Type v} [DivisionRing 
         by_cases hba : b = a
         · subst hba
           have hzero : err b = 0 := by
-            simp only [err, Finsupp.sub_apply, hscale, Finsupp.smul_apply, smul_eq_mul,
+            simp only [err, sub_apply, hscale, smul_apply, smul_eq_mul,
               Finsupp.single_eq_same, d, inv_mul_cancel₀ hd, sub_self]
           exact (hne0 hzero).elim
         · have hTb : T (Finsupp.single a 1) b ≠ 0 := by
             intro hz
             have hzero : err b = 0 := by
-              simp only [err, Finsupp.sub_apply, hscale, Finsupp.smul_apply, smul_eq_mul,
+              simp only [err, sub_apply, hscale, smul_apply, smul_eq_mul,
                 hz, mul_zero, Finsupp.single_eq_of_ne hba, sub_self]
             exact hne0 hzero
           have hlt := hoff a b hba hTb; omega
@@ -264,31 +270,34 @@ private lemma triangular_surjective {α : Type u} {𝔽 : Type v} [DivisionRing 
 private noncomputable def upToDownEquiv (V : DiscreteVectorField K) (p : ℕ) :
     upCellSet V p ≃ downCellSet V (p + 1) where
   toFun a :=
-    let β := Classical.choose a.2
-    have hup : V.up a.1.1.1 = some β := Classical.choose_spec a.2
+    let β := Classical.choose a.property
+    have hup : V.up a.val.val.val = some β := Classical.choose_spec a.property
     have hmem := V.up_mem hup
-    ⟨⟨⟨β, hmem.2.1⟩, by change β.card = (p + 1) + 1; have := hmem.2.2.2; have := a.1.2; omega⟩,
-      a.1.1.1, V.down_of_up hup⟩
+    ⟨⟨⟨β, hmem.2.1⟩, by change β.card = (p + 1) + 1; have := hmem.2.2.2; have :=
+        a.val.property; omega⟩,
+      a.val.val.val, V.down_of_up hup⟩
   invFun b :=
-    let α := Classical.choose b.2
-    have hdown : V.down b.1.1.1 = some α := Classical.choose_spec b.2
+    let α := Classical.choose b.property
+    have hdown : V.down b.val.val.val = some α := Classical.choose_spec b.property
     have hmem := V.down_mem hdown
-    ⟨⟨⟨α, hmem.1⟩, by change α.card = p + 1; have := hmem.2.2.2; have := b.1.2; omega⟩,
-      b.1.1.1, V.up_of_down hdown⟩
+    ⟨⟨⟨α, hmem.1⟩, by change α.card = p + 1; have := hmem.2.2.2; have := b.val.property; omega⟩,
+      b.val.val.val, V.up_of_down hdown⟩
   left_inv a := by
     apply Subtype.ext; apply RealizationCell.ext; dsimp only
-    have hup : V.up a.1.1.1 = some (Classical.choose a.2) := Classical.choose_spec a.2
-    have hdown := Classical.choose_spec (⟨a.1.1.1, V.down_of_up hup⟩ : ∃ α, V.down _ = some α)
+    have hup : V.up a.val.val.val = some (Classical.choose a.property) :=
+        Classical.choose_spec a.property
+    have hdown := Classical.choose_spec (⟨a.val.val.val, V.down_of_up hup⟩ : ∃ α, V.down _ = some α)
     exact Option.some.inj (hdown.symm.trans (V.down_of_up hup))
   right_inv b := by
     apply Subtype.ext; apply RealizationCell.ext; dsimp only
-    have hdown : V.down b.1.1.1 = some (Classical.choose b.2) := Classical.choose_spec b.2
-    have hup := Classical.choose_spec (⟨b.1.1.1, V.up_of_down hdown⟩ : ∃ β, V.up _ = some β)
+    have hdown : V.down b.val.val.val = some (Classical.choose b.property) :=
+        Classical.choose_spec b.property
+    have hup := Classical.choose_spec (⟨b.val.val.val, V.up_of_down hdown⟩ : ∃ β, V.up _ = some β)
     exact Option.some.inj (hup.symm.trans (V.up_of_down hdown))
 
 private lemma upToDownEquiv_up (V : DiscreteVectorField K) (p : ℕ) (a : upCellSet V p) :
-    V.up a.1.1.1 = some (upToDownEquiv V p a).1.1.1 :=
-  Classical.choose_spec a.2
+    V.up a.val.val.val = some (upToDownEquiv V p a).val.val.val :=
+  Classical.choose_spec a.property
 
 private noncomputable def matchBoundary [LinearOrder ι] (V : DiscreteVectorField K) (𝔽 : Type v)
     [DivisionRing 𝔽] (p : ℕ) : (downCellSet V (p + 1) →₀ 𝔽) →ₗ[𝔽] (upCellSet V p →₀ 𝔽) :=
@@ -311,26 +320,27 @@ private lemma matchBoundary_bijective [Finite ι] [LinearOrder ι] {V : Discrete
     (matchBoundary V 𝔽 p).comp eLin.toLinearMap
   have hT_apply : ∀ a b : upCellSet V p,
       T (Finsupp.single a 1) b =
-        TauCeti.OrderedSimplicialChain.boundaryCell 𝔽 (e a).1 b.1 := by
+        TauCeti.OrderedSimplicialChain.boundaryCell 𝔽 (e a).val b.val := by
     intro a b
     dsimp only [T, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, eLin, matchBoundary]
     rw [Finsupp.domLCongr_single, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
       TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.lsubtypeDomain_apply,
       Finsupp.subtypeDomain_apply]
   have hsurjT : Function.Surjective T := by
-    refine triangular_surjective T (fun a : upCellSet V p ↦ h a.1.1.1) ?_ ?_
+    refine triangular_surjective T (fun a : upCellSet V p ↦ h a.val.val.val) ?_ ?_
     · intro a
       rw [hT_apply a a, TauCeti.OrderedSimplicialChain.boundaryCell_apply_ne_zero_iff]
       exact (V.up_mem (upToDownEquiv_up V p a)).2.2.1.1
     · intro a b hba hne
       rw [hT_apply a b, TauCeti.OrderedSimplicialChain.boundaryCell_apply_ne_zero_iff] at hne
       have hup := upToDownEquiv_up V p a
-      have hcard_b : b.1.1.1.card = p + 1 := b.1.2
-      have hcard_ea : (e a).1.1.1.card = p + 2 := (e a).1.2
-      have hne_set : b.1.1.1 ≠ a.1.1.1 := fun heq ↦ hba (Subtype.ext (RealizationCell.ext heq))
-      have hssub : b.1.1.1 ⊂ (e a).1.1.1 :=
+      have hcard_b : b.val.val.val.card = p + 1 := b.val.property
+      have hcard_ea : (e a).val.val.val.card = p + 2 := (e a).val.property
+      have hne_set : b.val.val.val ≠ a.val.val.val :=
+          fun heq ↦ hba (Subtype.ext (RealizationCell.ext heq))
+      have hssub : b.val.val.val ⊂ (e a).val.val.val :=
         Finset.ssubset_iff_subset_ne.mpr ⟨hne, fun heq ↦ by rw [heq] at hcard_b; omega⟩
-      exact hh ⟨(e a).1.1.1, hup, ⟨hssub, by omega⟩, hne_set⟩
+      exact hh ⟨(e a).val.val.val, hup, ⟨hssub, by omega⟩, hne_set⟩
   have hbijT : Function.Bijective T :=
     ⟨LinearMap.injective_iff_surjective.mpr hsurjT, hsurjT⟩
   have hcomp : matchBoundary V 𝔽 p = T.comp eLin.symm.toLinearMap := by ext x; simp [T]
@@ -346,7 +356,8 @@ private lemma card_critCell_eq_criticalCount [Finite ι] (V : DiscreteVectorFiel
   have : Fintype (critCellSet V p) := Fintype.ofFinite _
   rw [Nat.card_eq_fintype_card, criticalCount_def, ← Fintype.card_coe]
   refine Fintype.card_of_bijective (f := fun c : critCellSet V p ↦
-    (⟨c.1.1.1, mem_criticalSimplices_iff.mpr ⟨c.1.2, c.2⟩⟩ : ↥(V.criticalSimplices p))) ?_
+    (⟨c.val.val.val, mem_criticalSimplices_iff.mpr ⟨c.val.property, c.property⟩⟩ :
+        ↥(V.criticalSimplices p))) ?_
   refine ⟨fun c₁ c₂ h ↦ Subtype.ext (RealizationCell.ext
       (congrArg (Subtype.val : ↥(V.criticalSimplices p) → Finset ι) h)),
     fun ⟨σ, hσ⟩ ↦ ?_⟩
@@ -368,7 +379,7 @@ theorem IsGradientVectorField.bettiNumber_le_criticalCount [Finite ι] [LinearOr
   let Z := LinearMap.ker (K.orderedOutBoundary 𝔽 p)
   let B := (LinearMap.range (TauCeti.OrderedSimplicialChain.boundary (K := K) 𝔽 p)).comap Z.subtype
   let Z0 : Submodule 𝔽 Z :=
-    { carrier := { z : Z | ∀ a : upCellSet V p, z.1 a.1 = 0 }
+    { carrier := { z : Z | ∀ a : upCellSet V p, z.val a.val = 0 }
       zero_mem' := fun _ ↦ rfl
       add_mem' := fun hx hy a ↦ by simp [hx a, hy a]
       smul_mem' := fun r _ hx a ↦ by simp [hx a] }
@@ -378,20 +389,20 @@ theorem IsGradientVectorField.bettiNumber_le_criticalCount [Finite ι] [LinearOr
     obtain ⟨z, rfl⟩ := Submodule.mkQ_surjective B y
     let projUp : TauCeti.OrderedSimplicialChain K 𝔽 p →ₗ[𝔽] (upCellSet V p →₀ 𝔽) :=
       Finsupp.lsubtypeDomain (upCellSet V p)
-    obtain ⟨w, hw⟩ := (matchBoundary_bijective hV 𝔽 p).2 (projUp z.1)
+    obtain ⟨w, hw⟩ := (matchBoundary_bijective hV 𝔽 p).2 (projUp z.val)
     let wChain : TauCeti.OrderedSimplicialChain K 𝔽 (p + 1) :=
       Finsupp.lmapDomain 𝔽 𝔽 (Subtype.val : downCellSet V (p + 1) → RealizationCell K (p + 1)) w
     let bChain : TauCeti.OrderedSimplicialChain K 𝔽 p :=
       TauCeti.OrderedSimplicialChain.boundary (K := K) 𝔽 p wChain
     have hb_memZ : bChain ∈ Z :=
       K.boundary_le_ker_orderedOutBoundary 𝔽 p ⟨wChain, rfl⟩
-    let z' : Z := ⟨z.1 - bChain, Z.sub_mem z.2 hb_memZ⟩
+    let z' : Z := ⟨z.val - bChain, Z.sub_mem z.property hb_memZ⟩
     have hz'_mem : z' ∈ Z0 := by
       intro a
-      have hw' : projUp bChain = projUp z.1 := hw
+      have hw' : projUp bChain = projUp z.val := hw
       have hval := congrArg (fun f : upCellSet V p →₀ 𝔽 ↦ f a) hw'
       simp only [projUp, Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_apply] at hval
-      change z.1 a.1 - bChain a.1 = 0
+      change z.val a.val - bChain a.val = 0
       rw [← hval, sub_self]
     refine ⟨⟨z', hz'_mem⟩, ?_⟩
     change Submodule.Quotient.mk z' = Submodule.Quotient.mk z
@@ -406,26 +417,26 @@ theorem IsGradientVectorField.bettiNumber_le_criticalCount [Finite ι] [LinearOr
     intro ⟨⟨x, hxZ⟩, hx0⟩ hcrit0
     apply Subtype.ext; apply Subtype.ext
     change x = 0
-    have hx_up : ∀ c : RealizationCell K p, (∃ β, V.up c.1.1 = some β) → x c = 0 :=
+    have hx_up : ∀ c : RealizationCell K p, (∃ β, V.up c.val.val = some β) → x c = 0 :=
       fun c hc ↦ hx0 ⟨c, hc⟩
-    have hx_crit : ∀ c : RealizationCell K p, V.IsCritical c.1.1 → x c = 0 := fun c hc ↦ by
+    have hx_crit : ∀ c : RealizationCell K p, V.IsCritical c.val.val → x c = 0 := fun c hc ↦ by
       have hval := congrArg (fun f : critCellSet V p →₀ 𝔽 ↦ f ⟨c, hc⟩) hcrit0
       simpa [resCrit, Finsupp.lsubtypeDomain_apply, Finsupp.subtypeDomain_apply] using hval
-    have hx_supp_down : ∀ c : RealizationCell K p, x c ≠ 0 → ∃ α, V.down c.1.1 = some α := by
+    have hx_supp_down : ∀ c : RealizationCell K p, x c ≠ 0 → ∃ α, V.down c.val.val = some α := by
       intro c hxc
-      cases hd : V.down c.1.1 with
+      cases hd : V.down c.val.val with
       | some α => exact ⟨α, rfl⟩
       | none =>
-        cases hu : V.up c.1.1 with
+        cases hu : V.up c.val.val with
         | some β => exact (hxc (hx_up c ⟨β, hu⟩)).elim
-        | none => exact (hxc (hx_crit c ⟨c.1.2, hu, hd⟩)).elim
+        | none => exact (hxc (hx_crit c ⟨c.val.property, hu, hd⟩)).elim
     cases p with
     | zero =>
       ext c; by_contra hxc
       obtain ⟨α, hdown⟩ := hx_supp_down c hxc
       obtain ⟨hαK, _, hface⟩ := V.down_mem hdown
       have hαpos : 1 ≤ α.card := Finset.card_pos.mpr (K.isRelLowerSet_faces hαK).1
-      have hccard := c.2; have := hface.2; omega
+      have hccard := c.property; have := hface.2; omega
     | succ m =>
       let xDown : downCellSet V (m + 1) →₀ 𝔽 :=
         Finsupp.lsubtypeDomain (R := 𝔽) (downCellSet V (m + 1)) x

@@ -85,11 +85,15 @@ infrastructure for off-diagonal semiseparable matrices in `namespace Matrix`:
 - `Matrix.paritySkewSemiseparable_ones_fin_four`,
   `Matrix.exists_isOffDiagSemiseparable_two_and_not_one_fin_four`,
   `Matrix.exists_symm_isOffDiagSemiseparable_one_and_not_zero_fin_three`,
-  `Matrix.exists_strictlyLower_not_strictlyUpper_zero_fin_three`,
-  `Matrix.exists_paritySkewSemiseparable_fastMulVec_witness`.
+  `Matrix.exists_strictlyLower_not_strictlyUpper_zero_fin_three`.
+
+## References
+
+* Jing Gao, Arieh Iserles, *A framework for stable spectral methods in $d$-dimensional unit
+  balls*, arXiv:2312.13183 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 namespace Matrix
 
@@ -103,7 +107,7 @@ variable {n R : Type*} [LT n] [Semiring R]
 
 /-- A matrix `A : Matrix n n R` is *strictly upper semiseparable of rank `s`* if its strictly
 upper entries (`i < j`) equal `∑ r : Fin s, u i r * v j r` for some generators `u, v`. -/
-def IsStrictlyUpperSemiseparable (s : ℕ) (A : Matrix n n R) : Prop :=
+@[expose] def IsStrictlyUpperSemiseparable (s : ℕ) (A : Matrix n n R) : Prop :=
   ∃ u v : n → Fin s → R, ∀ ⦃i j : n⦄, i < j → A i j = ∑ r : Fin s, u i r * v j r
 
 /-- Definitional expansion of `Matrix.IsStrictlyUpperSemiseparable`. -/
@@ -112,14 +116,14 @@ theorem isStrictlyUpperSemiseparable_def (s : ℕ) (A : Matrix n n R) :
       (∃ u v : n → Fin s → R, ∀ ⦃i j : n⦄, i < j → A i j = ∑ r : Fin s, u i r * v j r) := rfl
 
 /-- Characterization of `Matrix.IsStrictlyUpperSemiseparable`. -/
-@[simp, grind =]
+@[grind =]
 theorem isStrictlyUpperSemiseparable_iff {s : ℕ} {A : Matrix n n R} :
     IsStrictlyUpperSemiseparable s A ↔
       ∃ u v : n → Fin s → R, ∀ ⦃i j : n⦄, i < j → A i j = ∑ r : Fin s, u i r * v j r := Iff.rfl
 
 /-- A matrix `A : Matrix n n R` is *strictly lower semiseparable of rank `s`* if its strictly
 lower entries (`j < i`) equal `∑ r : Fin s, u i r * v j r` for some generators `u, v`. -/
-def IsStrictlyLowerSemiseparable (s : ℕ) (A : Matrix n n R) : Prop :=
+@[expose] def IsStrictlyLowerSemiseparable (s : ℕ) (A : Matrix n n R) : Prop :=
   ∃ u v : n → Fin s → R, ∀ ⦃i j : n⦄, j < i → A i j = ∑ r : Fin s, u i r * v j r
 
 /-- Definitional expansion of `Matrix.IsStrictlyLowerSemiseparable`. -/
@@ -128,14 +132,14 @@ theorem isStrictlyLowerSemiseparable_def (s : ℕ) (A : Matrix n n R) :
       (∃ u v : n → Fin s → R, ∀ ⦃i j : n⦄, j < i → A i j = ∑ r : Fin s, u i r * v j r) := rfl
 
 /-- Characterization of `Matrix.IsStrictlyLowerSemiseparable`. -/
-@[simp, grind =]
+@[grind =]
 theorem isStrictlyLowerSemiseparable_iff {s : ℕ} {A : Matrix n n R} :
     IsStrictlyLowerSemiseparable s A ↔
       ∃ u v : n → Fin s → R, ∀ ⦃i j : n⦄, j < i → A i j = ∑ r : Fin s, u i r * v j r := Iff.rfl
 
 /-- A matrix `A : Matrix n n R` is *two-sided off-diagonal semiseparable of rank `s`* if it is both
 strictly upper and strictly lower semiseparable of rank `s`. -/
-def IsOffDiagSemiseparable (s : ℕ) (A : Matrix n n R) : Prop :=
+@[expose] def IsOffDiagSemiseparable (s : ℕ) (A : Matrix n n R) : Prop :=
   IsStrictlyUpperSemiseparable s A ∧ IsStrictlyLowerSemiseparable s A
 
 /-- Definitional expansion of `Matrix.IsOffDiagSemiseparable`. -/
@@ -163,16 +167,17 @@ theorem isStrictlyLowerSemiseparable_zero_iff (A : Matrix n n R) :
 theorem isOffDiagSemiseparable_zero_iff (A : Matrix n n R) :
     IsOffDiagSemiseparable 0 A ↔
       (∀ ⦃i j : n⦄, i < j → A i j = 0) ∧ (∀ ⦃i j : n⦄, j < i → A i j = 0) := by
-  simp [isOffDiagSemiseparable_iff]
+  simp [isOffDiagSemiseparable_iff, isStrictlyUpperSemiseparable_zero_iff,
+    isStrictlyLowerSemiseparable_zero_iff]
 
 private lemma sum_fin_extend_zero {s t : ℕ} (hst : s ≤ t) (a b : Fin s → R) :
-    ∑ r : Fin t, (if h : r.1 < s then a ⟨r.1, h⟩ else 0) *
-        (if h : r.1 < s then b ⟨r.1, h⟩ else 0) =
+    ∑ r : Fin t, (if h : r.val < s then a ⟨r.val, h⟩ else 0) *
+        (if h : r.val < s then b ⟨r.val, h⟩ else 0) =
       ∑ r : Fin s, a r * b r := by
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin t ↦ r.1 < s)]
-  have hzero : ∑ r ∈ Finset.univ.filter (fun r : Fin t ↦ ¬ r.1 < s),
-      (if h : r.1 < s then a ⟨r.1, h⟩ else 0) *
-        (if h : r.1 < s then b ⟨r.1, h⟩ else 0) = 0 :=
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun r : Fin t ↦ r.val < s)]
+  have hzero : ∑ r ∈ Finset.univ.filter (fun r : Fin t ↦ ¬ r.val < s),
+      (if h : r.val < s then a ⟨r.val, h⟩ else 0) *
+        (if h : r.val < s then b ⟨r.val, h⟩ else 0) = 0 :=
     Finset.sum_eq_zero fun r hr ↦ by
       rw [dite_eq_right (Finset.mem_filter.mp hr).2, zero_mul]
   rw [hzero, add_zero]
@@ -180,7 +185,7 @@ private lemma sum_fin_extend_zero {s t : ℕ} (hst : s ≤ t) (a b : Fin s → R
   refine Finset.sum_bij (fun r _ ↦ Fin.castLE hst r)
     (fun r _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, r.isLt⟩)
     (fun _ _ _ _ h ↦ Fin.castLE_inj.mp h)
-    (fun r hr ↦ ⟨⟨r.1, (Finset.mem_filter.mp hr).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+    (fun r hr ↦ ⟨⟨r.val, (Finset.mem_filter.mp hr).2⟩, Finset.mem_univ _, Fin.ext rfl⟩)
     fun r _ ↦ by simp [r.isLt]
 
 private lemma sum_elim_finSum {s₁ s₂ : ℕ} (u₁ v₁ : Fin s₁ → R) (u₂ v₂ : Fin s₂ → R) :
@@ -196,16 +201,16 @@ private lemma sum_elim_finSum {s₁ s₂ : ℕ} (u₁ v₁ : Fin s₁ → R) (u�
 theorem IsStrictlyUpperSemiseparable.mono {s t : ℕ} (hst : s ≤ t) {A : Matrix n n R}
     (hA : IsStrictlyUpperSemiseparable s A) : IsStrictlyUpperSemiseparable t A := by
   rcases hA with ⟨u, v, huv⟩
-  refine ⟨fun i r ↦ if h : r.1 < s then u i ⟨r.1, h⟩ else 0,
-    fun j r ↦ if h : r.1 < s then v j ⟨r.1, h⟩ else 0, fun i j hij ↦ ?_⟩
+  refine ⟨fun i r ↦ if h : r.val < s then u i ⟨r.val, h⟩ else 0,
+    fun j r ↦ if h : r.val < s then v j ⟨r.val, h⟩ else 0, fun i j hij ↦ ?_⟩
   rw [huv hij, sum_fin_extend_zero hst]
 
 /-- Strict lower semiseparability is monotone in the rank bound `s`. -/
 theorem IsStrictlyLowerSemiseparable.mono {s t : ℕ} (hst : s ≤ t) {A : Matrix n n R}
     (hA : IsStrictlyLowerSemiseparable s A) : IsStrictlyLowerSemiseparable t A := by
   rcases hA with ⟨u, v, huv⟩
-  refine ⟨fun i r ↦ if h : r.1 < s then u i ⟨r.1, h⟩ else 0,
-    fun j r ↦ if h : r.1 < s then v j ⟨r.1, h⟩ else 0, fun i j hij ↦ ?_⟩
+  refine ⟨fun i r ↦ if h : r.val < s then u i ⟨r.val, h⟩ else 0,
+    fun j r ↦ if h : r.val < s then v j ⟨r.val, h⟩ else 0, fun i j hij ↦ ?_⟩
   rw [huv hij, sum_fin_extend_zero hst]
 
 /-- Off-diagonal semiseparability is monotone in the rank bound `s`. -/
@@ -505,14 +510,15 @@ def symmSemiseparableMatrix {n R : Type*} [LE n] [DecidableLE n] [Mul R]
 /-- Definitional expansion of `Matrix.symmSemiseparableMatrix`. -/
 theorem symmSemiseparableMatrix_def {n R : Type*} [LE n] [DecidableLE n] [Mul R]
     (u v : n → R) :
-    symmSemiseparableMatrix u v = Matrix.of fun i j ↦ if j ≤ i then u i * v j else u j * v i :=
+    symmSemiseparableMatrix u v = Matrix.of fun i j ↦ if j ≤ i then u i * v j else u j * v i := by
   rfl
 
 /-- Entrywise evaluation of `Matrix.symmSemiseparableMatrix`. -/
 @[simp, grind =]
 theorem symmSemiseparableMatrix_apply {n R : Type*} [LE n] [DecidableLE n] [Mul R]
     (u v : n → R) (i j : n) :
-    symmSemiseparableMatrix u v i j = if j ≤ i then u i * v j else u j * v i := rfl
+    symmSemiseparableMatrix u v i j = if j ≤ i then u i * v j else u j * v i := by
+  rfl
 
 /-- Lower-triangle and diagonal entry evaluation (`j ≤ i`) of `Matrix.symmSemiseparableMatrix`. -/
 theorem symmSemiseparableMatrix_apply_of_le {n R : Type*} [LE n] [DecidableLE n] [Mul R]
@@ -561,14 +567,16 @@ def skewSemiseparableMatrix {n R : Type*} [LT n] [DecidableLT n] [Ring R]
 theorem skewSemiseparableMatrix_def {n R : Type*} [LT n] [DecidableLT n] [Ring R]
     (u v : n → R) :
     skewSemiseparableMatrix u v =
-      Matrix.of fun i j ↦ if j < i then u i * v j else if i < j then -(u j * v i) else 0 := rfl
+      Matrix.of fun i j ↦ if j < i then u i * v j else if i < j then -(u j * v i) else 0 := by
+  rfl
 
 /-- Entrywise evaluation of `Matrix.skewSemiseparableMatrix`. -/
 @[simp, grind =]
 theorem skewSemiseparableMatrix_apply {n R : Type*} [LT n] [DecidableLT n] [Ring R]
     (u v : n → R) (i j : n) :
     skewSemiseparableMatrix u v i j =
-      if j < i then u i * v j else if i < j then -(u j * v i) else 0 := rfl
+      if j < i then u i * v j else if i < j then -(u j * v i) else 0 := by
+  rfl
 
 /-- Diagonal entries of `Matrix.skewSemiseparableMatrix u v` vanish. -/
 theorem skewSemiseparableMatrix_apply_self {n R : Type*} [Preorder n] [DecidableLT n] [Ring R]
@@ -637,7 +645,7 @@ theorem IsStrictlyLowerSemiseparable.exists_submatrix_eq_mul {n I J R : Type*} [
 
 /-- **Hackbusch strictly upper off-diagonal rank bound**: if `A` is strictly upper semiseparable
 of rank `s` and `∀ i j, r i < c j`, then `(A.submatrix r c).rank ≤ s`. -/
-theorem IsStrictlyUpperSemiseparable.rank_submatrix_le {n I J K : Type*} [LT n] [Fintype J]
+theorem IsStrictlyUpperSemiseparable.rank_submatrix_le {n I J K : Type*} [LT n] [Finite J]
     [CommSemiring K] [StrongRankCondition K] {s : ℕ} {A : Matrix n n K}
     (hA : IsStrictlyUpperSemiseparable s A) (r : I → n) (c : J → n) (hrc : ∀ i j, r i < c j) :
     (A.submatrix r c).rank ≤ s := by
@@ -647,7 +655,7 @@ theorem IsStrictlyUpperSemiseparable.rank_submatrix_le {n I J K : Type*} [LT n] 
 
 /-- **Hackbusch strictly lower off-diagonal rank bound**: if `A` is strictly lower semiseparable
 of rank `s` and `∀ i j, c j < r i`, then `(A.submatrix r c).rank ≤ s`. -/
-theorem IsStrictlyLowerSemiseparable.rank_submatrix_le {n I J K : Type*} [LT n] [Fintype J]
+theorem IsStrictlyLowerSemiseparable.rank_submatrix_le {n I J K : Type*} [LT n] [Finite J]
     [CommSemiring K] [StrongRankCondition K] {s : ℕ} {A : Matrix n n K}
     (hA : IsStrictlyLowerSemiseparable s A) (r : I → n) (c : J → n) (hcr : ∀ i j, c j < r i) :
     (A.submatrix r c).rank ≤ s := by
@@ -694,45 +702,48 @@ variable {R : Type*} [Ring R]
 `i < j`, and `0` whenever `i + j` is even. -/
 def paritySkewSemiseparable (a b : ℕ → R) (N : ℕ) : Matrix (Fin N) (Fin N) R :=
   Matrix.of fun i j ↦
-    if Odd (i.1 + j.1) then (if j.1 < i.1 then a i.1 * b j.1 else -(a j.1 * b i.1)) else 0
+    if Odd (i.val +
+      j.val) then (if j.val < i.val then a i.val * b j.val else -(a j.val * b i.val)) else 0
 
 /-- Definitional expansion of `Matrix.paritySkewSemiseparable`. -/
 theorem paritySkewSemiseparable_def (a b : ℕ → R) (N : ℕ) :
     paritySkewSemiseparable a b N = Matrix.of fun i j ↦
-      if Odd (i.1 + j.1) then (if j.1 < i.1 then a i.1 * b j.1 else -(a j.1 * b i.1)) else 0 :=
+      if Odd (i.val +
+        j.val) then (if j.val < i.val then a i.val * b j.val else -(a j.val * b i.val)) else 0 := by
   rfl
 
 /-- Entrywise evaluation of `Matrix.paritySkewSemiseparable`. -/
 @[simp, grind =]
 theorem paritySkewSemiseparable_apply (a b : ℕ → R) (N : ℕ) (i j : Fin N) :
     paritySkewSemiseparable a b N i j =
-      if Odd (i.1 + j.1) then (if j.1 < i.1 then a i.1 * b j.1 else -(a j.1 * b i.1)) else 0 :=
+      if Odd (i.val +
+        j.val) then (if j.val < i.val then a i.val * b j.val else -(a j.val * b i.val)) else 0 := by
   rfl
 
 /-- Diagonal entries of `Matrix.paritySkewSemiseparable` vanish. -/
 theorem paritySkewSemiseparable_apply_diag (a b : ℕ → R) (N : ℕ) (i : Fin N) :
     paritySkewSemiseparable a b N i i = 0 := by
-  have hev : Even (i.1 + i.1) := ⟨i.1, rfl⟩
+  have hev : Even (i.val + i.val) := ⟨i.val, rfl⟩
   simp only [paritySkewSemiseparable_apply, Nat.not_odd_iff_even.mpr hev, ↓reduceIte]
 
 /-- Entries of `Matrix.paritySkewSemiseparable` with even index sum `i + j` vanish. -/
 theorem paritySkewSemiseparable_apply_even (a b : ℕ → R) (N : ℕ) {i j : Fin N}
-    (hev : Even (i.1 + j.1)) : paritySkewSemiseparable a b N i j = 0 := by
+    (hev : Even (i.val + j.val)) : paritySkewSemiseparable a b N i j = 0 := by
   simp only [paritySkewSemiseparable_apply, Nat.not_odd_iff_even.mpr hev, ↓reduceIte]
 
 /-- Strictly lower entries (`j < i`) of `Matrix.paritySkewSemiseparable` with odd `i + j` equal
 `a i * b j`. -/
 theorem paritySkewSemiseparable_apply_lower (a b : ℕ → R) (N : ℕ) {i j : Fin N}
-    (hodd : Odd (i.1 + j.1)) (hji : j < i) :
-    paritySkewSemiseparable a b N i j = a i.1 * b j.1 := by
-  simp only [paritySkewSemiseparable_apply, hodd, show j.1 < i.1 from hji, ↓reduceIte]
+    (hodd : Odd (i.val + j.val)) (hji : j < i) :
+    paritySkewSemiseparable a b N i j = a i.val * b j.val := by
+  simp only [paritySkewSemiseparable_apply, hodd, show j.val < i.val from hji, ↓reduceIte]
 
 /-- Strictly upper entries (`i < j`) of `Matrix.paritySkewSemiseparable` with odd `i + j` equal
 `-(a j * b i)`. -/
 theorem paritySkewSemiseparable_apply_upper (a b : ℕ → R) (N : ℕ) {i j : Fin N}
-    (hodd : Odd (i.1 + j.1)) (hij : i < j) :
-    paritySkewSemiseparable a b N i j = -(a j.1 * b i.1) := by
-  simp only [paritySkewSemiseparable_apply, hodd, not_lt_of_gt (show i.1 < j.1 from hij),
+    (hodd : Odd (i.val + j.val)) (hij : i < j) :
+    paritySkewSemiseparable a b N i j = -(a j.val * b i.val) := by
+  simp only [paritySkewSemiseparable_apply, hodd, not_lt_of_gt (show i.val < j.val from hij),
     ↓reduceIte]
 
 /-- `Matrix.paritySkewSemiseparable a b N` is skew-symmetric: `Aᵀ = -A`. -/
@@ -740,11 +751,11 @@ theorem transpose_paritySkewSemiseparable (a b : ℕ → R) (N : ℕ) :
     (paritySkewSemiseparable a b N)ᵀ = -paritySkewSemiseparable a b N := by
   ext i j
   rw [transpose_apply, Matrix.neg_apply, paritySkewSemiseparable_apply,
-    paritySkewSemiseparable_apply, add_comm j.1 i.1]
-  by_cases hodd : Odd (i.1 + j.1)
-  · rcases lt_trichotomy i.1 j.1 with hij | _ | hji
+    paritySkewSemiseparable_apply, add_comm j.val i.val]
+  by_cases hodd : Odd (i.val + j.val)
+  · rcases lt_trichotomy i.val j.val with hij | _ | hji
     · simp only [hodd, hij, not_lt_of_gt hij, ↓reduceIte, neg_neg]
-    · have hev : Even (i.1 + j.1) := ⟨i.1, by omega⟩
+    · have hev : Even (i.val + j.val) := ⟨i.val, by omega⟩
       exact absurd hodd (Nat.not_odd_iff_even.mpr hev)
     · simp only [hodd, hji, not_lt_of_gt hji, ↓reduceIte]
   · simp only [hodd, ↓reduceIte, neg_zero]
@@ -763,8 +774,8 @@ theorem conjTranspose_paritySkewSemiseparable {R : Type*} [CommRing R] [StarRing
     simpa only [transpose_apply, Matrix.neg_apply] using h
   have hstar : star (paritySkewSemiseparable a b N j i) = paritySkewSemiseparable a b N j i := by
     rw [paritySkewSemiseparable_apply]
-    by_cases hodd : Odd (j.1 + i.1)
-    · by_cases hij : i.1 < j.1
+    by_cases hodd : Odd (j.val + i.val)
+    · by_cases hij : i.val < j.val
       · simp only [hodd, hij, ↓reduceIte, star_mul, ha, hb, mul_comm]
       · simp only [hodd, hij, ↓reduceIte, star_neg, star_mul, ha, hb, mul_comm]
     · simp only [hodd, ↓reduceIte, star_zero]
@@ -783,54 +794,62 @@ section ParityFactors
 /-- Left parity-splitting mask selecting `f i` on slot `0` when `i` is even and on slot `1` when
 `i` is odd. -/
 def parityEvenFactor {R : Type*} [Zero R] (f : ℕ → R) (N : ℕ) (i : Fin N) (r : Fin 2) : R :=
-  if r = 0 then (if Even i.1 then f i.1 else 0) else (if Odd i.1 then f i.1 else 0)
+  if r = 0 then (if Even i.val then f i.val else 0) else (if Odd i.val then f i.val else 0)
 
 /-- Definitional expansion of `Matrix.parityEvenFactor`. -/
 theorem parityEvenFactor_def {R : Type*} [Zero R] (f : ℕ → R) (N : ℕ) (i : Fin N)
     (r : Fin 2) :
     parityEvenFactor f N i r =
-      if r = 0 then (if Even i.1 then f i.1 else 0) else (if Odd i.1 then f i.1 else 0) := rfl
+      if r = 0 then (if Even i.val then f i.val else 0) else (if Odd i.val then f i.val else 0)
+        := by
+  rfl
 
 /-- Evaluation of `Matrix.parityEvenFactor`. -/
 @[simp, grind =]
 theorem parityEvenFactor_apply {R : Type*} [Zero R] (f : ℕ → R) (N : ℕ) (i : Fin N)
     (r : Fin 2) :
     parityEvenFactor f N i r =
-      if r = 0 then (if Even i.1 then f i.1 else 0) else (if Odd i.1 then f i.1 else 0) := rfl
+      if r = 0 then (if Even i.val then f i.val else 0) else (if Odd i.val then f i.val else 0)
+        := by
+  rfl
 
 /-- Right parity-splitting mask selecting `f j` on slot `0` when `j` is odd and on slot `1` when
 `j` is even. -/
 def parityOddFactor {R : Type*} [Zero R] (f : ℕ → R) (N : ℕ) (j : Fin N) (r : Fin 2) : R :=
-  if r = 0 then (if Odd j.1 then f j.1 else 0) else (if Even j.1 then f j.1 else 0)
+  if r = 0 then (if Odd j.val then f j.val else 0) else (if Even j.val then f j.val else 0)
 
 /-- Definitional expansion of `Matrix.parityOddFactor`. -/
 theorem parityOddFactor_def {R : Type*} [Zero R] (f : ℕ → R) (N : ℕ) (j : Fin N)
     (r : Fin 2) :
     parityOddFactor f N j r =
-      if r = 0 then (if Odd j.1 then f j.1 else 0) else (if Even j.1 then f j.1 else 0) := rfl
+      if r = 0 then (if Odd j.val then f j.val else 0) else (if Even j.val then f j.val else 0)
+        := by
+  rfl
 
 /-- Evaluation of `Matrix.parityOddFactor`. -/
 @[simp, grind =]
 theorem parityOddFactor_apply {R : Type*} [Zero R] (f : ℕ → R) (N : ℕ) (j : Fin N)
     (r : Fin 2) :
     parityOddFactor f N j r =
-      if r = 0 then (if Odd j.1 then f j.1 else 0) else (if Even j.1 then f j.1 else 0) := rfl
+      if r = 0 then (if Odd j.val then f j.val else 0) else (if Even j.val then f j.val else 0)
+        := by
+  rfl
 
 private lemma sum_parityEvenFactor_mul_parityOddFactor {R : Type*} [Semiring R]
     (f g : ℕ → R) (N : ℕ) (i j : Fin N) :
     ∑ r : Fin 2, parityEvenFactor f N i r * parityOddFactor g N j r =
-      if Odd (i.1 + j.1) then f i.1 * g j.1 else 0 := by
+      if Odd (i.val + j.val) then f i.val * g j.val else 0 := by
   rw [Fin.sum_univ_two]
   simp only [parityEvenFactor_apply, parityOddFactor_apply, Fin.isValue, ↓reduceIte,
     Fin.one_eq_zero_iff]
-  rcases Nat.even_or_odd i.1 with hi | hi <;> rcases Nat.even_or_odd j.1 with hj | hj
-  · have hodd : ¬ Odd (i.1 + j.1) := Nat.not_odd_iff_even.mpr (hi.add hj)
+  rcases Nat.even_or_odd i.val with hi | hi <;> rcases Nat.even_or_odd j.val with hj | hj
+  · have hodd : ¬ Odd (i.val + j.val) := Nat.not_odd_iff_even.mpr (hi.add hj)
     simp [hi, hj, Nat.not_odd_iff_even.mpr hi, Nat.not_odd_iff_even.mpr hj, hodd]
-  · have hodd : Odd (i.1 + j.1) := hi.add_odd hj
+  · have hodd : Odd (i.val + j.val) := hi.add_odd hj
     simp [hi, hj, Nat.not_even_iff_odd.mpr hj, Nat.not_odd_iff_even.mpr hi, hodd]
-  · have hodd : Odd (i.1 + j.1) := hi.add_even hj
+  · have hodd : Odd (i.val + j.val) := hi.add_even hj
     simp [hi, hj, Nat.not_even_iff_odd.mpr hi, Nat.not_odd_iff_even.mpr hj, hodd]
-  · have hodd : ¬ Odd (i.1 + j.1) := Nat.not_odd_iff_even.mpr (hi.add_odd hj)
+  · have hodd : ¬ Odd (i.val + j.val) := Nat.not_odd_iff_even.mpr (hi.add_odd hj)
     simp [hi, hj, Nat.not_even_iff_odd.mpr hi, Nat.not_even_iff_odd.mpr hj, hodd]
 
 /-- Explicit rank-`2` lower-triangle outer-product formula (`j < i`) for
@@ -840,8 +859,8 @@ theorem paritySkewSemiseparable_lower_eq_sum {R : Type*} [Ring R] (a b : ℕ →
     paritySkewSemiseparable a b N i j =
       ∑ r : Fin 2, parityEvenFactor a N i r * parityOddFactor b N j r := by
   rw [sum_parityEvenFactor_mul_parityOddFactor, paritySkewSemiseparable_apply]
-  by_cases hodd : Odd (i.1 + j.1)
-  · simp [hodd, show j.1 < i.1 from hji]
+  by_cases hodd : Odd (i.val + j.val)
+  · simp [hodd, show j.val < i.val from hji]
   · simp [hodd]
 
 /-- Explicit rank-`2` upper-triangle outer-product formula (`i < j`) for
@@ -851,8 +870,8 @@ theorem paritySkewSemiseparable_upper_eq_sum {R : Type*} [CommRing R] (a b : ℕ
     paritySkewSemiseparable a b N i j =
       ∑ r : Fin 2, parityEvenFactor (fun k ↦ -b k) N i r * parityOddFactor a N j r := by
   rw [sum_parityEvenFactor_mul_parityOddFactor, paritySkewSemiseparable_apply]
-  by_cases hodd : Odd (i.1 + j.1)
-  · simp [hodd, not_lt_of_gt (show i.1 < j.1 from hij), mul_comm]
+  by_cases hodd : Odd (i.val + j.val)
+  · simp [hodd, not_lt_of_gt (show i.val < j.val from hij), mul_comm]
   · simp [hodd]
 
 /-- `Matrix.paritySkewSemiseparable a b N` is strictly lower semiseparable of rank `2`. -/
@@ -960,24 +979,26 @@ variable {N s : ℕ} {R : Type*} [Semiring R]
 def lowerSemiseparablePrefix (v : Fin N → Fin s → R) (x : Fin N → R) (i : Fin N) (r : Fin s) :
     R :=
   Nat.rec (motive := fun _ ↦ R) 0
-    (fun k acc ↦ if hk : k < N then acc + v ⟨k, hk⟩ r * x ⟨k, hk⟩ else 0) i.1
+    (fun k acc ↦ if hk : k < N then acc + v ⟨k, hk⟩ r * x ⟨k, hk⟩ else 0) i.val
 
 /-- Base case of `Matrix.lowerSemiseparablePrefix` at index `⟨0, h0⟩`. -/
 theorem lowerSemiseparablePrefix_zero (v : Fin N → Fin s → R) (x : Fin N → R) (h0 : 0 < N)
-    (r : Fin s) : lowerSemiseparablePrefix v x ⟨0, h0⟩ r = 0 := rfl
+    (r : Fin s) : lowerSemiseparablePrefix v x ⟨0, h0⟩ r = 0 := by
+  rfl
 
 /-- Base case of `Matrix.lowerSemiseparablePrefix` at `0 : Fin N`. -/
 @[simp]
 theorem lowerSemiseparablePrefix_apply_zero [NeZero N] (v : Fin N → Fin s → R) (x : Fin N → R)
-    (r : Fin s) : lowerSemiseparablePrefix v x 0 r = 0 := rfl
+    (r : Fin s) : lowerSemiseparablePrefix v x 0 r = 0 := by
+  rfl
 
 /-- Explicit single-step forward recurrence `p (k + 1) r = p k r + v k r * x k`. -/
 theorem lowerSemiseparablePrefix_succ (v : Fin N → Fin s → R) (x : Fin N → R) (k : Fin N)
-    (hk : k.1 + 1 < N) (r : Fin s) :
-    lowerSemiseparablePrefix v x ⟨k.1 + 1, hk⟩ r =
+    (hk : k.val + 1 < N) (r : Fin s) :
+    lowerSemiseparablePrefix v x ⟨k.val + 1, hk⟩ r =
       lowerSemiseparablePrefix v x k r + v k r * x k := by
-  change (if h : k.1 < N then lowerSemiseparablePrefix v x ⟨k.1, h⟩ r +
-      v ⟨k.1, h⟩ r * x ⟨k.1, h⟩ else 0) = _
+  change (if h : k.val < N then lowerSemiseparablePrefix v x ⟨k.val, h⟩ r +
+      v ⟨k.val, h⟩ r * x ⟨k.val, h⟩ else 0) = _
   exact dite_eq_left k.isLt
 
 /-- Partial-sum characterization of `Matrix.lowerSemiseparablePrefix`:
@@ -988,22 +1009,22 @@ theorem lowerSemiseparablePrefix_eq_sum (v : Fin N → Fin s → R) (x : Fin N �
   let f : ℕ → R := Nat.rec (motive := fun _ ↦ R) 0
     (fun k acc ↦ if hk : k < N then acc + v ⟨k, hk⟩ r * x ⟨k, hk⟩ else 0)
   have haux : ∀ k : ℕ, k < N →
-      f k = ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ j.1 < k), v j r * x j := by
+      f k = ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ j.val < k), v j r * x j := by
     intro k hk
     induction k with
     | zero =>
-      have h0 : Finset.univ.filter (fun j : Fin N ↦ j.1 < 0) = ∅ := by ext j; simp
+      have h0 : Finset.univ.filter (fun j : Fin N ↦ j.val < 0) = ∅ := by ext j; simp
       rw [h0, Finset.sum_empty]; rfl
     | succ k ih =>
       have hk' : k < N := Nat.lt_of_succ_lt hk
-      have hfilt : Finset.univ.filter (fun j : Fin N ↦ j.1 < k + 1) =
-          insert ⟨k, hk'⟩ (Finset.univ.filter (fun j : Fin N ↦ j.1 < k)) := by
+      have hfilt : Finset.univ.filter (fun j : Fin N ↦ j.val < k + 1) =
+          insert ⟨k, hk'⟩ (Finset.univ.filter (fun j : Fin N ↦ j.val < k)) := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff]; omega
-      have hnot : (⟨k, hk'⟩ : Fin N) ∉ Finset.univ.filter (fun j : Fin N ↦ j.1 < k) := by simp
+      have hnot : (⟨k, hk'⟩ : Fin N) ∉ Finset.univ.filter (fun j : Fin N ↦ j.val < k) := by simp
       have hfstep : f (k + 1) = f k + v ⟨k, hk'⟩ r * x ⟨k, hk'⟩ := dite_eq_left hk'
       rw [hfstep, ih hk', hfilt, Finset.sum_insert hnot, add_comm]
-  change f i.1 = _; rw [haux i.1 i.isLt]; simp only [Fin.lt_def]
+  change f i.val = _; rw [haux i.val i.isLt]; simp only [Fin.lt_def]
 
 /-- Backward upper suffix accumulator `q i r` computed recursively down from `N - 1`:
 `q (N - 1) r = 0` and `q k r = q (k + 1) r + v (k + 1) r * x (k + 1)`. -/
@@ -1011,7 +1032,7 @@ def upperSemiseparableSuffix (v : Fin N → Fin s → R) (x : Fin N → R) (i : 
     R :=
   Nat.rec (motive := fun _ ↦ ℕ → R) (fun _ ↦ 0)
     (fun _ rec k ↦ if hk : k + 1 < N then rec (k + 1) + v ⟨k + 1, hk⟩ r * x ⟨k + 1, hk⟩ else 0)
-    (N - 1 - i.1) i.1
+    (N - 1 - i.val) i.val
 
 /-- Base case of `Matrix.upperSemiseparableSuffix` at index `N - 1`. -/
 theorem upperSemiseparableSuffix_last (v : Fin N → Fin s → R) (x : Fin N → R) (hN : 0 < N)
@@ -1028,14 +1049,14 @@ theorem upperSemiseparableSuffix_fin_last (v : Fin (N + 1) → Fin s → R) (x :
 /-- Explicit single-step backward recurrence
 `q k r = q (k + 1) r + v (k + 1) r * x (k + 1)`. -/
 theorem upperSemiseparableSuffix_step (v : Fin N → Fin s → R) (x : Fin N → R) (k : Fin N)
-    (hk : k.1 + 1 < N) (r : Fin s) :
+    (hk : k.val + 1 < N) (r : Fin s) :
     upperSemiseparableSuffix v x k r =
-      upperSemiseparableSuffix v x ⟨k.1 + 1, hk⟩ r + v ⟨k.1 + 1, hk⟩ r * x ⟨k.1 + 1, hk⟩ := by
+      upperSemiseparableSuffix v x ⟨k.val + 1, hk⟩ r + v ⟨k.val + 1, hk⟩ r * x ⟨k.val + 1, hk⟩ := by
   let g : ℕ → ℕ → R := Nat.rec (motive := fun _ ↦ ℕ → R) (fun _ ↦ 0)
     (fun _ rec j ↦ if hj : j + 1 < N then rec (j + 1) + v ⟨j + 1, hj⟩ r * x ⟨j + 1, hj⟩ else 0)
-  have hd : N - 1 - k.1 = (N - 1 - (k.1 + 1)) + 1 := by omega
-  change g (N - 1 - k.1) k.1 =
-    g (N - 1 - (k.1 + 1)) (k.1 + 1) + v ⟨k.1 + 1, hk⟩ r * x ⟨k.1 + 1, hk⟩
+  have hd : N - 1 - k.val = (N - 1 - (k.val + 1)) + 1 := by omega
+  change g (N - 1 - k.val) k.val =
+    g (N - 1 - (k.val + 1)) (k.val + 1) + v ⟨k.val + 1, hk⟩ r * x ⟨k.val + 1, hk⟩
   rw [hd]; exact dite_eq_left hk
 
 /-- Partial-sum characterization of `Matrix.upperSemiseparableSuffix`:
@@ -1046,12 +1067,13 @@ theorem upperSemiseparableSuffix_eq_sum (v : Fin N → Fin s → R) (x : Fin N �
   let g : ℕ → ℕ → R := Nat.rec (motive := fun _ ↦ ℕ → R) (fun _ ↦ 0)
     (fun _ rec j ↦ if hj : j + 1 < N then rec (j + 1) + v ⟨j + 1, hj⟩ r * x ⟨j + 1, hj⟩ else 0)
   have haux : ∀ d k : ℕ, k + d < N →
-      g d k = ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ k < j.1 ∧ j.1 ≤ k + d), v j r * x j := by
+      g d k = ∑ j ∈ Finset.univ.filter (fun j : Fin N ↦ k < j.val ∧
+        j.val ≤ k + d), v j r * x j := by
     intro d
     induction d with
     | zero =>
       intro k _
-      have h0 : Finset.univ.filter (fun j : Fin N ↦ k < j.1 ∧ j.1 ≤ k + 0) = ∅ := by
+      have h0 : Finset.univ.filter (fun j : Fin N ↦ k < j.val ∧ j.val ≤ k + 0) = ∅ := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
           iff_false]; omega
       rw [h0, Finset.sum_empty]; rfl
@@ -1060,20 +1082,21 @@ theorem upperSemiseparableSuffix_eq_sum (v : Fin N → Fin s → R) (x : Fin N �
       have hk1 : k + 1 < N := by omega
       have hstep : g (d + 1) k = g d (k + 1) + v ⟨k + 1, hk1⟩ r * x ⟨k + 1, hk1⟩ :=
         dite_eq_left hk1
-      have hfilt : Finset.univ.filter (fun j : Fin N ↦ k < j.1 ∧ j.1 ≤ k + (d + 1)) =
+      have hfilt : Finset.univ.filter (fun j : Fin N ↦ k < j.val ∧ j.val ≤ k + (d + 1)) =
           insert ⟨k + 1, hk1⟩
-            (Finset.univ.filter (fun j : Fin N ↦ k + 1 < j.1 ∧ j.1 ≤ k + 1 + d)) := by
+            (Finset.univ.filter (fun j : Fin N ↦ k + 1 < j.val ∧ j.val ≤ k + 1 + d)) := by
         ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
           Fin.ext_iff]; omega
       have hnot : (⟨k + 1, hk1⟩ : Fin N) ∉
-          Finset.univ.filter (fun j : Fin N ↦ k + 1 < j.1 ∧ j.1 ≤ k + 1 + d) := by simp
+          Finset.univ.filter (fun j : Fin N ↦ k + 1 < j.val ∧ j.val ≤ k + 1 + d) := by simp
       rw [hstep, ih (k + 1) (by omega), hfilt, Finset.sum_insert hnot, add_comm]
-  have hfilt' : Finset.univ.filter (fun j : Fin N ↦ i.1 < j.1 ∧ j.1 ≤ i.1 + (N - 1 - i.1)) =
+  have hfilt' : Finset.univ.filter (fun j : Fin N ↦ i.val < j.val ∧
+    j.val ≤ i.val + (N - 1 - i.val)) =
       Finset.univ.filter (fun j : Fin N ↦ i < j) := by
     ext j; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.lt_def]
-    have hj : j.1 < N := j.isLt; have hi : i.1 < N := i.isLt; omega
-  have hiN : i.1 + (N - 1 - i.1) < N := by have hi : i.1 < N := i.isLt; omega
-  change g (N - 1 - i.1) i.1 = _; rw [haux (N - 1 - i.1) i.1 hiN, hfilt']
+    have hj : j.val < N := j.isLt; have hi : i.val < N := i.isLt; omega
+  have hiN : i.val + (N - 1 - i.val) < N := by have hi : i.val < N := i.isLt; omega
+  change g (N - 1 - i.val) i.val = _; rw [haux (N - 1 - i.val) i.val hiN, hfilt']
 
 /-- Fast $\mathcal{O}(N)$ matrix-vector product operator for off-diagonal rank-`s` semiseparable
 matrices with diagonal `d`, lower generators `(uL, vL)`, and upper generators `(uU, vU)`. -/
@@ -1087,7 +1110,8 @@ theorem semiseparableFastMulVec_def (d : Fin N → R) (uL vL uU vU : Fin N → F
     (x : Fin N → R) :
     semiseparableFastMulVec d uL vL uU vU x = fun i ↦
       d i * x i + (∑ r : Fin s, uL i r * lowerSemiseparablePrefix vL x i r) +
-        ∑ r : Fin s, uU i r * upperSemiseparableSuffix vU x i r := rfl
+        ∑ r : Fin s, uU i r * upperSemiseparableSuffix vU x i r := by
+  rfl
 
 /-- Entrywise evaluation of `Matrix.semiseparableFastMulVec`. -/
 @[simp, grind =]
@@ -1095,7 +1119,8 @@ theorem semiseparableFastMulVec_apply (d : Fin N → R) (uL vL uU vU : Fin N →
     (x : Fin N → R) (i : Fin N) :
     semiseparableFastMulVec d uL vL uU vU x i =
       d i * x i + (∑ r : Fin s, uL i r * lowerSemiseparablePrefix vL x i r) +
-        ∑ r : Fin s, uU i r * upperSemiseparableSuffix vU x i r := rfl
+        ∑ r : Fin s, uU i r * upperSemiseparableSuffix vU x i r := by
+  rfl
 
 private lemma sum_outer_mul_filter (p : Fin N → Prop) [DecidablePred p]
     (u v : Fin N → Fin s → R) (f x : Fin N → R) (i : Fin N)
@@ -1217,7 +1242,7 @@ theorem exists_strictlyLower_not_strictlyUpper_zero_fin_three :
 /-- **Fast `mulVec` specialization witness on `Fin 4` over `ℝ`**: the $\mathcal{O}(N)$ parity-skew
 sweep matches `paritySkewSemiseparable (fun k ↦ (k : ℝ) + 1) (fun _ ↦ 1) 4 *ᵥ x` on every
 `x : Fin 4 → ℝ`. -/
-theorem exists_paritySkewSemiseparable_fastMulVec_witness :
+private theorem exists_paritySkewSemiseparable_fastMulVec_witness :
     ∃ (a b : ℕ → ℝ),
       (∀ x : Fin 4 → ℝ, paritySkewSemiseparable a b 4 *ᵥ x =
         semiseparableFastMulVec 0 (parityEvenFactor a 4) (parityOddFactor b 4)

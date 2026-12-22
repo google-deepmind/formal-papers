@@ -67,6 +67,11 @@ hyperbolic and Euclidean background geometries:
   `DiscreteConformal.strictConvexOn_euclidCalabiPotential_on_hyperplane`,
   `DiscreteConformal.hyperSurfaceCurvature_injective`,
   `DiscreteConformal.euclidSurfaceCurvature_eq_iff_exists_add_const`
+
+## References
+
+* Shengyu Li, Zhigang Wang, *Combinatorial Calabi flow for ideal circle pattern*,
+  arXiv:2501.01678 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -100,21 +105,22 @@ assembled by summing single-triangle Jacobians over all triangular faces of `T`.
 noncomputable def hyperSurfaceJacobian (T : TriangulatedSurface V) (ε : V → ℝ) (η : Sym2 V → ℝ)
     (u : V → ℝ) : Matrix V V ℝ :=
   Matrix.of fun i j ↦ ∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-    if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧ faceVerts f.1 (T.face_card f.1 f.2) b = j then
-      hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-        (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-        (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b
+    if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+        faceVerts f.val (T.face_card f.val f.property) b = j then
+      hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+        (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+        (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b
     else 0
 
 lemma hyperSurfaceJacobian_apply (T : TriangulatedSurface V) (ε : V → ℝ) (η : Sym2 V → ℝ)
     (u : V → ℝ) (i j : V) :
     hyperSurfaceJacobian T ε η u i j =
       ∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-            faceVerts f.1 (T.face_card f.1 f.2) b = j then
-          hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b
+        if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+            faceVerts f.val (T.face_card f.val f.property) b = j then
+          hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b
         else 0 := rfl
 
 /-- Global Euclidean curvature-variation Jacobian matrix
@@ -123,38 +129,39 @@ assembled by summing single-triangle Jacobians over all triangular faces of `T`.
 noncomputable def euclidSurfaceJacobian (T : TriangulatedSurface V) (ε : V → ℝ) (η : Sym2 V → ℝ)
     (u : V → ℝ) : Matrix V V ℝ :=
   Matrix.of fun i j ↦ ∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-    if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧ faceVerts f.1 (T.face_card f.1 f.2) b = j then
-      euclidTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-        (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-        (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b
+    if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+        faceVerts f.val (T.face_card f.val f.property) b = j then
+      euclidTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+        (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+        (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b
     else 0
 
 lemma euclidSurfaceJacobian_apply (T : TriangulatedSurface V) (ε : V → ℝ) (η : Sym2 V → ℝ)
     (u : V → ℝ) (i j : V) :
     euclidSurfaceJacobian T ε η u i j =
       ∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-            faceVerts f.1 (T.face_card f.1 f.2) b = j then
-          euclidTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b
+        if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+            faceVerts f.val (T.face_card f.val f.property) b = j then
+          euclidTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b
         else 0 := rfl
 
 private lemma sum_faces_isSymm (T : TriangulatedSurface V)
     (F : {f // f ∈ T.faces} → Matrix (Fin 3) (Fin 3) ℝ) (hF : ∀ f, (F f).IsSymm) :
     (Matrix.of fun i j ↦ ∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-      if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-          faceVerts f.1 (T.face_card f.1 f.2) b = j then F f a b else 0).IsSymm := by
+      if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+          faceVerts f.val (T.face_card f.val f.property) b = j then F f a b else 0).IsSymm := by
   ext i j
   simp only [Matrix.transpose_apply, Matrix.of_apply]
   refine Finset.sum_congr rfl fun f _ ↦ ?_
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-  by_cases h₁ : faceVerts f.1 (T.face_card f.1 f.2) a = j ∧
-      faceVerts f.1 (T.face_card f.1 f.2) b = i
+  by_cases h₁ : faceVerts f.val (T.face_card f.val f.property) a = j ∧
+      faceVerts f.val (T.face_card f.val f.property) b = i
   · simp [h₁, (hF f).apply a b]
-  · have h₂ : ¬ (faceVerts f.1 (T.face_card f.1 f.2) b = i ∧
-        faceVerts f.1 (T.face_card f.1 f.2) a = j) := fun h ↦ h₁ ⟨h.2, h.1⟩
+  · have h₂ : ¬ (faceVerts f.val (T.face_card f.val f.property) b = i ∧
+        faceVerts f.val (T.face_card f.val f.property) a = j) := fun h ↦ h₁ ⟨h.2, h.1⟩
     simp [h₁, h₂]
 
 /-- Symmetry of the global hyperbolic surface Jacobian matrix. -/
@@ -192,37 +199,38 @@ private lemma face_quadForm_sum (g : Fin 3 ↪ V) (M : Matrix (Fin 3) (Fin 3) �
 private lemma sum_faces_quadForm (T : TriangulatedSurface V)
     (F : {f // f ∈ T.faces} → Matrix (Fin 3) (Fin 3) ℝ) (x : V → ℝ) :
     dotProduct x ((Matrix.of fun i j ↦ ∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-      if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-          faceVerts f.1 (T.face_card f.1 f.2) b = j then F f a b else 0).mulVec x) =
+      if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+          faceVerts f.val (T.face_card f.val f.property) b = j then F f a b else 0).mulVec x) =
       ∑ f ∈ T.faces.attach,
-        dotProduct (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)
-          ((F f).mulVec (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)) := by
+        dotProduct (triVert (faceVerts f.val (T.face_card f.val f.property)) x)
+          ((F f).mulVec (triVert (faceVerts f.val (T.face_card f.val f.property)) x)) := by
   simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
   have hrow : ∀ i : V,
       x i * ∑ j : V, (∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-            faceVerts f.1 (T.face_card f.1 f.2) b = j then F f a b else 0) * x j =
+        if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+            faceVerts f.val (T.face_card f.val f.property) b = j then F f a b else 0) * x j =
       ∑ f ∈ T.faces.attach, ∑ j : V, x i * ((∑ a : Fin 3, ∑ b : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-            faceVerts f.1 (T.face_card f.1 f.2) b = j then F f a b else 0) * x j) := fun i ↦ by
+        if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+            faceVerts f.val (T.face_card f.val f.property) b = j then
+          F f a b else 0) * x j) := fun i ↦ by
     simp_rw [Finset.sum_mul (s := T.faces.attach)]
     rw [Finset.sum_comm, Finset.mul_sum]
     exact Finset.sum_congr rfl fun _ _ ↦ Finset.mul_sum _ _ _
   simp_rw [hrow]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun f _ ↦
-    face_quadForm_sum (faceVerts f.1 (T.face_card f.1 f.2)) (F f) x
+    face_quadForm_sum (faceVerts f.val (T.face_card f.val f.property)) (F f) x
 
 /-- Face quadratic-form decomposition of `hyperSurfaceJacobian`. -/
 theorem hyperSurfaceJacobian_quadForm (T : TriangulatedSurface V) (ε : V → ℝ) (η : Sym2 V → ℝ)
     (u x : V → ℝ) :
     dotProduct x ((hyperSurfaceJacobian T ε η u).mulVec x) =
       ∑ f ∈ T.faces.attach,
-        dotProduct (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)
-          ((hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u)).mulVec
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)) :=
+        dotProduct (triVert (faceVerts f.val (T.face_card f.val f.property)) x)
+          ((hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u)).mulVec
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) x)) :=
   sum_faces_quadForm T _ x
 
 /-- Face quadratic-form decomposition of `euclidSurfaceJacobian`. -/
@@ -230,11 +238,11 @@ theorem euclidSurfaceJacobian_quadForm (T : TriangulatedSurface V) (ε : V → �
     (u x : V → ℝ) :
     dotProduct x ((euclidSurfaceJacobian T ε η u).mulVec x) =
       ∑ f ∈ T.faces.attach,
-        dotProduct (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)
-          ((euclidTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) ε)
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u)).mulVec
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)) :=
+        dotProduct (triVert (faceVerts f.val (T.face_card f.val f.property)) x)
+          ((euclidTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) ε)
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u)).mulVec
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) x)) :=
   sum_faces_quadForm T _ x
 
 /-- Strict positive definiteness of the global hyperbolic surface Jacobian
@@ -252,18 +260,18 @@ theorem hyperSurfaceJacobian_posDef {T : TriangulatedSurface V} {η : Sym2 V →
   obtain ⟨v₀, hv₀⟩ := hne_pt
   obtain ⟨f₀, hf₀, _⟩ := T.vertex_in_face v₀
   have hface_nn : ∀ f ∈ T.faces.attach,
-      0 ≤ dotProduct (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)
-        ((hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) (fun _ ↦ 1))
-          (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-          (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u)).mulVec
-          (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)) := fun f _ ↦ by
-    let g := faceVerts f.1 (T.face_card f.1 f.2)
+      0 ≤ dotProduct (triVert (faceVerts f.val (T.face_card f.val f.property)) x)
+        ((hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) (fun _ ↦ 1))
+          (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+          (triVert (faceVerts f.val (T.face_card f.val f.property)) u)).mulVec
+          (triVert (faceVerts f.val (T.face_card f.val f.property)) x)) := fun f _ ↦ by
+    let g := faceVerts f.val (T.face_card f.val f.property)
     have hadm := isHyperTriAdmissible_of_thurston
-      (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-      (hS.hyperTriStructCond f.2 g (image_faceVerts f.1 _))
+      (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+      (hS.hyperTriStructCond f.property g (image_faceVerts f.val _))
       (u := triVert g u) (fun a ↦ hu (g a))
     have hpd := hyperTriJacobian_posDef
-      (hS.hyperTriStructCond f.2 g (image_faceVerts f.1 _)) hadm
+      (hS.hyperTriStructCond f.property g (image_faceVerts f.val _)) hadm
     have hnn := (Matrix.posSemidef_iff_dotProduct_mulVec.mp hpd.posSemidef).2 (triVert g x)
     simpa [star_trivial] using hnn
   refine sum_pos_of_mem hface_nn ⟨f₀, hf₀⟩ (Finset.mem_attach T.faces ⟨f₀, hf₀⟩) ?_
@@ -292,13 +300,13 @@ theorem euclidSurfaceJacobian_posSemidef {T : TriangulatedSurface V} {η : Sym2 
   simp only [star_trivial]
   rw [euclidSurfaceJacobian_quadForm]
   refine Finset.sum_nonneg fun f _ ↦ ?_
-  let g := faceVerts f.1 (T.face_card f.1 f.2)
+  let g := faceVerts f.val (T.face_card f.val f.property)
   have hadm := isEuclidTriAdmissible_of_thurston
-    (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-    (hS.euclidTriStructCond f.2 g (image_faceVerts f.1 _))
+    (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+    (hS.euclidTriStructCond f.property g (image_faceVerts f.val _))
     (triVert g u)
   have hpsd := euclidTriJacobian_posSemidef
-    (hS.euclidTriStructCond f.2 g (image_faceVerts f.1 _)) hadm
+    (hS.euclidTriStructCond f.property g (image_faceVerts f.val _)) hadm
   simpa [star_trivial] using (Matrix.posSemidef_iff_dotProduct_mulVec.mp hpsd).2 (triVert g x)
 
 /-- The all-ones vector $\mathbf{1}$ lies in the kernel of `euclidSurfaceJacobian`. -/
@@ -309,7 +317,7 @@ theorem euclidSurfaceJacobian_mulVec_one (T : TriangulatedSurface V) (ε : V →
   simp only [Matrix.mulVec, dotProduct, euclidSurfaceJacobian_apply, mul_one, Pi.zero_apply]
   rw [Finset.sum_comm]
   refine Finset.sum_eq_zero fun f _ ↦ ?_
-  let g := faceVerts f.1 (T.face_card f.1 f.2)
+  let g := faceVerts f.val (T.face_card f.val f.property)
   rw [Finset.sum_comm]
   have hswap : (∑ a : Fin 3, ∑ j : V, ∑ b : Fin 3,
       if g a = i ∧ g b = j then
@@ -356,18 +364,18 @@ theorem euclidSurfaceJacobian_quadForm_pos_of_mem_zeroSumSubspace {T : Triangula
   obtain ⟨f₀, hf₀, hsub₀⟩ := T.exists_face_of_mem_edges hijE
   rw [euclidSurfaceJacobian_quadForm]
   have hface_nn : ∀ f ∈ T.faces.attach,
-      0 ≤ dotProduct (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)
-        ((euclidTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) (fun _ ↦ 1))
-          (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-          (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u)).mulVec
-          (triVert (faceVerts f.1 (T.face_card f.1 f.2)) x)) := fun f _ ↦ by
-    let g := faceVerts f.1 (T.face_card f.1 f.2)
+      0 ≤ dotProduct (triVert (faceVerts f.val (T.face_card f.val f.property)) x)
+        ((euclidTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) (fun _ ↦ 1))
+          (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+          (triVert (faceVerts f.val (T.face_card f.val f.property)) u)).mulVec
+          (triVert (faceVerts f.val (T.face_card f.val f.property)) x)) := fun f _ ↦ by
+    let g := faceVerts f.val (T.face_card f.val f.property)
     have hadm := isEuclidTriAdmissible_of_thurston
-      (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-      (hS.euclidTriStructCond f.2 g (image_faceVerts f.1 _))
+      (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+      (hS.euclidTriStructCond f.property g (image_faceVerts f.val _))
       (triVert g u)
     have hpsd := euclidTriJacobian_posSemidef
-      (hS.euclidTriStructCond f.2 g (image_faceVerts f.1 _)) hadm
+      (hS.euclidTriStructCond f.property g (image_faceVerts f.val _)) hadm
     simpa [star_trivial] using (Matrix.posSemidef_iff_dotProduct_mulVec.mp hpsd).2 (triVert g x)
   refine sum_pos_of_mem hface_nn ⟨f₀, hf₀⟩ (Finset.mem_attach T.faces ⟨f₀, hf₀⟩) ?_
   let g₀ := faceVerts f₀ (T.face_card f₀ hf₀)
@@ -398,8 +406,8 @@ lemma hyperSurfaceJacobian_offDiag_eq_zero_of_not_mem_edges (T : TriangulatedSur
   · exfalso
     apply he
     rw [← h.1, ← h.2]
-    exact T.edge_mem_of_face f.1 f.2 _ (faceVerts_mem f.1 _ a) _ (faceVerts_mem f.1 _ b)
-      (fun hab ↦ hij (by rw [← h.1, ← h.2, hab]))
+    exact T.edge_mem_of_face f.val f.property _ (faceVerts_mem f.val _ a) _
+      (faceVerts_mem f.val _ b) (fun hab ↦ hij (by rw [← h.1, ← h.2, hab]))
   · rfl
 
 /-- Under generalized Thurston circle-packing weights and $u \in \mathbb{R}_-^V$, all off-diagonal
@@ -412,10 +420,10 @@ theorem hyperSurfaceJacobian_offDiag_nonpos {T : TriangulatedSurface V} {η : Sy
   refine Finset.sum_nonpos fun f _ ↦ Finset.sum_nonpos fun a _ ↦ Finset.sum_nonpos fun b _ ↦ ?_
   split_ifs with h
   · have hab : a ≠ b := fun heq ↦ hij (h.1 ▸ h.2 ▸ congrArg _ heq)
-    let g := faceVerts f.1 (T.face_card f.1 f.2)
+    let g := faceVerts f.val (T.face_card f.val f.property)
     exact hyperTriJacobian_offDiag_nonpos_of_thurston
-      (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-      (hS.hyperTriStructCond f.2 g (image_faceVerts f.1 _))
+      (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+      (hS.hyperTriStructCond f.property g (image_faceVerts f.val _))
       (fun c ↦ hu (g c)) hab
   · exact le_rfl
 
@@ -429,17 +437,17 @@ theorem hyperSurfaceJacobian_offDiag_neg_of_adj {T : TriangulatedSurface V} {η 
   have hij : i ≠ j := T.ne_of_mem_edges he
   have hη' : ∀ e ∈ T.edges, -1 < η e ∧ η e ≤ 1 := fun e heE ↦ ⟨(hη e heE).1, (hη e heE).2.le⟩
   have hnp : ∀ (f : {f // f ∈ T.faces}) (a b : Fin 3),
-      (if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-          faceVerts f.1 (T.face_card f.1 f.2) b = j then
-        hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) (fun _ ↦ 1))
-          (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-          (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b else 0) ≤ 0 := by
+      (if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+          faceVerts f.val (T.face_card f.val f.property) b = j then
+        hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) (fun _ ↦ 1))
+          (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+          (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b else 0) ≤ 0 := by
     intro f a b; split_ifs with h
     · have hab : a ≠ b := fun heq ↦ hij (h.1 ▸ h.2 ▸ congrArg _ heq)
-      let g := faceVerts f.1 (T.face_card f.1 f.2)
+      let g := faceVerts f.val (T.face_card f.val f.property)
       exact hyperTriJacobian_offDiag_nonpos_of_thurston
-        (fun k ↦ hη' _ (face_triEdge_mem_edges T f.2 k))
-        (hS.hyperTriStructCond f.2 g (image_faceVerts f.1 _)) (fun c ↦ hu (g c)) hab
+        (fun k ↦ hη' _ (face_triEdge_mem_edges T f.property k))
+        (hS.hyperTriStructCond f.property g (image_faceVerts f.val _)) (fun c ↦ hu (g c)) hab
     · exact le_rfl
   obtain ⟨f₀, hf₀, hsub₀⟩ := T.exists_face_of_mem_edges he
   let g₀ := faceVerts f₀ (T.face_card f₀ hf₀)
@@ -604,9 +612,9 @@ theorem exists_radius_hyperSurfaceJacobian_bound {T : TriangulatedSurface V} {η
         ∑ j ∈ Finset.univ.erase i, hyperSurfaceJacobian T (fun _ ↦ 1) η u i j by
     rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i)]; ring]
   let faceTerm : {f // f ∈ T.faces} → ℝ := fun f ↦
-    if hi : i ∈ f.1 then
-      let g := faceVerts f.1 (T.face_card f.1 f.2)
-      let a₀ := faceVertIdx f.1 (T.face_card f.1 f.2) i hi
+    if hi : i ∈ f.val then
+      let g := faceVerts f.val (T.face_card f.val f.property)
+      let a₀ := faceVertIdx f.val (T.face_card f.val f.property) i hi
       ∑ b ∈ Finset.univ.erase a₀,
         (-hyperTriJacobian (triVert g (fun _ ↦ 1)) (triEdge g η) (triVert g u) a₀ b) *
           ((ρ - 1) * (hyperCoshEdgeLen (fun _ ↦ 1) (triEdge g η) (triVert g u)
@@ -614,24 +622,25 @@ theorem exists_radius_hyperSurfaceJacobian_bound {T : TriangulatedSurface V} {η
     else 0
   have hface_term : ∀ f : {f // f ∈ T.faces},
       (ρ - 1) * (∑ j : V, ∑ a : Fin 3, ∑ b : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-            faceVerts f.1 (T.face_card f.1 f.2) b = j then
-          hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) (fun _ ↦ 1))
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b else 0) +
+        if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+            faceVerts f.val (T.face_card f.val f.property) b = j then
+          hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) (fun _ ↦ 1))
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b else 0) +
       (∑ j ∈ Finset.univ.erase i, ∑ a : Fin 3, ∑ b : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-            faceVerts f.1 (T.face_card f.1 f.2) b = j then
-          hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) (fun _ ↦ 1))
-            (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b else 0) = faceTerm f := by
+        if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+            faceVerts f.val (T.face_card f.val f.property) b = j then
+          hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) (fun _ ↦ 1))
+            (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b else 0) =
+        faceTerm f := by
     intro f
-    let g := faceVerts f.1 (T.face_card f.1 f.2)
+    let g := faceVerts f.val (T.face_card f.val f.property)
     dsimp only [faceTerm]
-    by_cases hi : i ∈ f.1
+    by_cases hi : i ∈ f.val
     · rw [dite_eq_left hi]
-      set a₀ := faceVertIdx f.1 (T.face_card f.1 f.2) i hi
-      have ha₀ : g a₀ = i := faceVerts_faceVertIdx f.1 _ i hi
+      set a₀ := faceVertIdx f.val (T.face_card f.val f.property) i hi
+      have ha₀ : g a₀ = i := faceVerts_faceVertIdx f.val _ i hi
       rw [sum_univ_face_matrix g _ ha₀, sum_univ_erase_face_matrix g _ ha₀,
         hyperTriJacobian_rowSum_eq_sum_offDiag, Finset.mul_sum, ← Finset.sum_add_distrib]
       have htri1 : triVert g (fun _ : V ↦ (1 : ℝ)) = fun _ ↦ 1 := rfl
@@ -642,15 +651,15 @@ theorem exists_radius_hyperSurfaceJacobian_bound {T : TriangulatedSurface V} {η
       ring
     · rw [dite_eq_right hi]
       have h0 : ∀ j : V, (∑ a : Fin 3, ∑ b : Fin 3,
-          if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-              faceVerts f.1 (T.face_card f.1 f.2) b = j then
-            hyperTriJacobian (triVert (faceVerts f.1 (T.face_card f.1 f.2)) (fun _ ↦ 1))
-              (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-              (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b else 0) = 0 := by
+          if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+              faceVerts f.val (T.face_card f.val f.property) b = j then
+            hyperTriJacobian (triVert (faceVerts f.val (T.face_card f.val f.property)) (fun _ ↦ 1))
+              (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+              (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b else 0) = 0 := by
         intro j
         refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ite_eq_right ?_
         intro h
-        exact hi (h.1 ▸ faceVerts_mem f.1 _ a)
+        exact hi (h.1 ▸ faceVerts_mem f.val _ a)
       simp only [h0, Finset.sum_const_zero, mul_zero, add_zero]
   have htotal : (ρ - 1) * (∑ j : V, hyperSurfaceJacobian T (fun _ ↦ 1) η u i j) +
       ∑ j ∈ Finset.univ.erase i, hyperSurfaceJacobian T (fun _ ↦ 1) η u i j =
@@ -662,13 +671,13 @@ theorem exists_radius_hyperSurfaceJacobian_bound {T : TriangulatedSurface V} {η
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun f _ ↦ hface_term f
   rw [htotal]
-  have hface_pos : ∀ f : {f // f ∈ T.faces}, ∀ hi : i ∈ f.1, 0 < faceTerm f := by
+  have hface_pos : ∀ f : {f // f ∈ T.faces}, ∀ hi : i ∈ f.val, 0 < faceTerm f := by
     intro f hi
     dsimp only [faceTerm]
     rw [dite_eq_left hi]
-    let g := faceVerts f.1 (T.face_card f.1 f.2)
-    set a₀ := faceVertIdx f.1 (T.face_card f.1 f.2) i hi
-    have ha₀ : g a₀ = i := faceVerts_faceVertIdx f.1 _ i hi
+    let g := faceVerts f.val (T.face_card f.val f.property)
+    set a₀ := faceVertIdx f.val (T.face_card f.val f.property) i hi
+    have ha₀ : g a₀ = i := faceVerts_faceVertIdx f.val _ i hi
     have hne_erase : (Finset.univ.erase a₀).Nonempty := ⟨triNext a₀, Finset.mem_erase.mpr
       ⟨triNext_ne_self a₀, Finset.mem_univ _⟩⟩
     refine Finset.sum_pos (fun b hb ↦ ?_) hne_erase
@@ -676,14 +685,14 @@ theorem exists_radius_hyperSurfaceJacobian_bound {T : TriangulatedSurface V} {η
     have hneg_off :
         0 < -hyperTriJacobian (triVert g (fun _ ↦ 1)) (triEdge g η) (triVert g u) a₀ b :=
       neg_pos.mpr (hyperTriJacobian_offDiag_neg_of_thurston_lt_one
-        (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-        (hS.hyperTriStructCond f.2 g (image_faceVerts f.1 _))
+        (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+        (hS.hyperTriStructCond f.property g (image_faceVerts f.val _))
         (fun c ↦ hu (g c)) hba₀.symm)
     set k := triOther a₀ b
     have hnext_eq : triNext k = a₀ ∨ triPrev k = a₀ := triNext_or_triPrev_of_ne hba₀
     have hc_ge : c_min * Real.cosh (hyperSurfaceRadiusOfU u i) - 1 ≤
         hyperCoshEdgeLen (fun _ ↦ 1) (triEdge g η) (triVert g u) k - 1 := by
-      have he_mem : triEdge g id k ∈ T.edges := face_triEdge_mem_edges T f.2 k
+      have he_mem : triEdge g id k ∈ T.edges := face_triEdge_mem_edges T f.property k
       have hmin_le : c_min ≤ min 1 (1 + triEdge g η k) :=
         Finset.inf'_le (fun e ↦ min 1 (1 + η e)) he_mem
       have hcosh_pos : 0 ≤ Real.cosh (hyperSurfaceRadiusOfU u i) := (Real.cosh_pos _).le
@@ -716,7 +725,7 @@ theorem exists_radius_hyperSurfaceJacobian_bound {T : TriangulatedSurface V} {η
     exact mul_pos hneg_off (by linarith)
   refine sum_pos_of_mem ?_ ⟨f₀, hf₀⟩ (Finset.mem_attach T.faces ⟨f₀, hf₀⟩) ?_
   · intro f _
-    by_cases hi : i ∈ f.1
+    by_cases hi : i ∈ f.val
     · exact (hface_pos f hi).le
     · dsimp only [faceTerm]; rw [dite_eq_right hi]
   · exact hface_pos ⟨f₀, hf₀⟩ hif₀
@@ -857,27 +866,29 @@ private lemma hasFDerivAt_surfaceCurvature_of_faces {T : TriangulatedSurface V}
     (D : {f // f ∈ T.faces} → Fin 3 → (Fin 3 → ℝ) →L[ℝ] ℝ)
     (M : Matrix V V ℝ) {u : V → ℝ}
     (hK : ∀ v i, K v i = 2 * Real.pi - ∑ f ∈ T.faces.attach, ∑ a : Fin 3,
-      if faceVerts f.1 (T.face_card f.1 f.2) a = i then
-        ang f (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2)) v) a else 0)
+      if faceVerts f.val (T.face_card f.val f.property) a = i then
+        ang f (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property)) v) a else 0)
     (hM : ∀ i j, M i j = ∑ f ∈ T.faces.attach, ∑ a : Fin 3, ∑ b : Fin 3,
-      if faceVerts f.1 (T.face_card f.1 f.2) a = i ∧
-          faceVerts f.1 (T.face_card f.1 f.2) b = j then
-        jac f (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b else 0)
+      if faceVerts f.val (T.face_card f.val f.property) a = i ∧
+          faceVerts f.val (T.face_card f.val f.property) b = j then
+        jac f (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b else 0)
     (hang : ∀ (f : {f // f ∈ T.faces}) (a : Fin 3),
       HasFDerivAt (fun w : Fin 3 → ℝ ↦ ang f w a) (D f a)
-        (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u))
+        (triVert (faceVerts f.val (T.face_card f.val f.property)) u))
     (hD : ∀ (f : {f // f ∈ T.faces}) (a : Fin 3) (h : Fin 3 → ℝ),
-      D f a h = -dotProduct (jac f (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a) h) :
+      D f a h =
+        -dotProduct (jac f (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a) h) :
     HasFDerivAt K (M.toLin'.toContinuousLinearMap) u := by
   let term : V → {f // f ∈ T.faces} → Fin 3 → (V → ℝ) → ℝ := fun i f a v ↦
-    if faceVerts f.1 (T.face_card f.1 f.2) a = i then
-      ang f (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2)) v) a else 0
+    if faceVerts f.val (T.face_card f.val f.property) a = i then
+      ang f (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property)) v) a else 0
   let Dterm : V → {f // f ∈ T.faces} → Fin 3 → (V → ℝ) →L[ℝ] ℝ := fun i f a ↦
-    if faceVerts f.1 (T.face_card f.1 f.2) a = i then
-      (D f a).comp (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2))) else 0
+    if faceVerts f.val (T.face_card f.val f.property) a = i then
+      (D f a).comp (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property))) else 0
   have hd_term : ∀ i f a, HasFDerivAt (term i f a) (Dterm i f a) u := by
     intro i f a; dsimp only [term, Dterm]; split_ifs with ha
-    · exact (hang f a).comp u (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2))).hasFDerivAt
+    · exact (hang f a).comp u
+        (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property))).hasFDerivAt
     · exact hasFDerivAt_const (0 : ℝ) u
   have hpi : ∀ i : V, HasFDerivAt (fun v : V → ℝ ↦ K v i)
       (-(∑ f ∈ T.faces.attach, ∑ a : Fin 3, Dterm i f a)) u := by
@@ -892,7 +903,8 @@ private lemma hasFDerivAt_surfaceCurvature_of_faces {T : TriangulatedSurface V}
   refine (hasFDerivAt_pi.mpr hpi).congr_fderiv ?_
   ext h i
   rw [ContinuousLinearMap.pi_apply, neg_apply, LinearMap.coe_toContinuousLinearMap',
-    Matrix.toLin'_apply, Matrix.mulVec, dotProduct, sum_apply, ← Finset.sum_neg_distrib]
+    show (Matrix.toLin' M) h = M.mulVec h from rfl,
+    Matrix.mulVec, dotProduct, sum_apply, ← Finset.sum_neg_distrib]
   conv_rhs => arg 2; ext j; rw [hM i j]
   simp only [Finset.sum_mul]
   rw [Finset.sum_comm]
@@ -903,7 +915,7 @@ private lemma hasFDerivAt_surfaceCurvature_of_faces {T : TriangulatedSurface V}
   · rw [ContinuousLinearMap.comp_apply, faceRestrictCLM_apply, hD, neg_neg, dotProduct]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun b _ ↦ ?_
-    rw [Finset.sum_eq_single (faceVerts f.1 (T.face_card f.1 f.2) b)]
+    rw [Finset.sum_eq_single (faceVerts f.val (T.face_card f.val f.property) b)]
     · split_ifs with h <;> [rw [triVert_apply, mul_comm]; exact absurd ⟨ha, rfl⟩ h]
     · intro j _ hj; split_ifs with h <;> [exact absurd h.2.symm hj; rw [zero_mul]]
     · intro hnot; exact absurd (Finset.mem_univ _) hnot
@@ -917,39 +929,44 @@ theorem hasFDerivAt_hyperSurfaceCurvature {T : TriangulatedSurface V} {η : Sym2
     HasFDerivAt (hyperSurfaceCurvature T (fun _ ↦ 1) η)
       ((hyperSurfaceJacobian T (fun _ ↦ 1) η u).toLin'.toContinuousLinearMap) u := by
   refine hasFDerivAt_surfaceCurvature_of_faces (hyperSurfaceCurvature T (fun _ ↦ 1) η)
-    (fun f w a ↦ hyperAngle (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η) w a)
+    (fun f w a ↦ hyperAngle (fun _ ↦ 1)
+      (triEdge (faceVerts f.val (T.face_card f.val f.property)) η) w a)
     (fun f w ↦
-      hyperTriJacobian (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η) w)
-    (fun f a ↦ hyperAngleFDeriv (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-      (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a)
+      hyperTriJacobian (fun _ ↦ 1) (triEdge (faceVerts f.val (T.face_card f.val f.property)) η) w)
+    (fun f a ↦ hyperAngleFDeriv (fun _ ↦ 1)
+      (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+      (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a)
     (hyperSurfaceJacobian T (fun _ ↦ 1) η u)
     (fun v i ↦ hyperSurfaceCurvature_eq_sum_faces T (fun _ ↦ 1) η v i)
     (fun i j ↦ hyperSurfaceJacobian_apply T (fun _ ↦ 1) η u i j)
     (fun f a ↦ by
-      let g := faceVerts f.1 (T.face_card f.1 f.2)
-      have hadm := isHyperTriAdmissible_of_thurston (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-        (hS.hyperTriStructCond f.2 g (image_faceVerts f.1 _)) (u := triVert g u) (fun c ↦ hu (g c))
+      let g := faceVerts f.val (T.face_card f.val f.property)
+      have hadm := isHyperTriAdmissible_of_thurston
+        (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+        (hS.hyperTriStructCond f.property g (image_faceVerts f.val _))
+        (u := triVert g u) (fun c ↦ hu (g c))
       exact hasFDerivAt_hyperAngle (fun _ ↦ Or.inr rfl) hadm a)
     (fun f a h ↦ hyperAngleFDeriv_apply _ _ _ h a)
 
 private lemma mapsTo_faceRestrictCLM_hyper {T : TriangulatedSurface V} {η : Sym2 V → ℝ}
     (hη : ∀ e ∈ T.edges, -1 < η e ∧ η e ≤ 1) (hS : IsStructCond T (fun _ ↦ 1) η)
     (f : {f // f ∈ T.faces}) :
-    MapsTo (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2))) (hyperSurfaceUDom V)
+    MapsTo (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property))) (hyperSurfaceUDom V)
       {w | IsHyperTriAdmissible (fun _ ↦ 1)
-        (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η) w} := fun u hu ↦
-  let g := faceVerts f.1 (T.face_card f.1 f.2)
-  isHyperTriAdmissible_of_thurston (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-    (hS.hyperTriStructCond f.2 g (image_faceVerts f.1 _)) (u := triVert g u) (fun c ↦ hu (g c))
+        (triEdge (faceVerts f.val (T.face_card f.val f.property)) η) w} := fun u hu ↦
+  let g := faceVerts f.val (T.face_card f.val f.property)
+  isHyperTriAdmissible_of_thurston (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+    (hS.hyperTriStructCond f.property g (image_faceVerts f.val _))
+    (u := triVert g u) (fun c ↦ hu (g c))
 
 private lemma isEuclidTriAdmissible_faceRestrictCLM {T : TriangulatedSurface V} {η : Sym2 V → ℝ}
     (hη : ∀ e ∈ T.edges, -1 < η e ∧ η e ≤ 1) (hS : IsStructCond T (fun _ ↦ 1) η)
     (f : {f // f ∈ T.faces}) (v : V → ℝ) :
-    IsEuclidTriAdmissible (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-      (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2)) v) :=
-  let g := faceVerts f.1 (T.face_card f.1 f.2)
-  isEuclidTriAdmissible_of_thurston (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-    (hS.euclidTriStructCond f.2 g (image_faceVerts f.1 _)) (triVert g v)
+    IsEuclidTriAdmissible (fun _ ↦ 1) (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+      (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property)) v) :=
+  let g := faceVerts f.val (T.face_card f.val f.property)
+  isEuclidTriAdmissible_of_thurston (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+    (hS.euclidTriStructCond f.property g (image_faceVerts f.val _)) (triVert g v)
 
 /-- $C^\infty$ smoothness (`ContDiffOn ℝ ⊤`) of `hyperSurfaceCurvature` on `hyperSurfaceUDom V`. -/
 theorem contDiffOn_hyperSurfaceCurvature {T : TriangulatedSurface V} {η : Sym2 V → ℝ}
@@ -958,14 +975,14 @@ theorem contDiffOn_hyperSurfaceCurvature {T : TriangulatedSurface V} {η : Sym2 
   refine contDiffOn_pi.mpr fun i ↦ ?_
   have hfun : (fun v : V → ℝ ↦ hyperSurfaceCurvature T (fun _ ↦ 1) η v i) =
       fun v ↦ 2 * Real.pi - ∑ f ∈ T.faces.attach, ∑ a : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i then
-          hyperAngle (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2)) v) a
+        if faceVerts f.val (T.face_card f.val f.property) a = i then
+          hyperAngle (fun _ ↦ 1) (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property)) v) a
         else 0 := funext fun v ↦ hyperSurfaceCurvature_eq_sum_faces T (fun _ ↦ 1) η v i
   rw [hfun]
   refine contDiffOn_const.sub (ContDiffOn.sum fun f _ ↦ ContDiffOn.sum fun a _ ↦ ?_)
   split_ifs with ha
-  · let g := faceVerts f.1 (T.face_card f.1 f.2)
+  · let g := faceVerts f.val (T.face_card f.val f.property)
     exact (contDiffOn_hyperAngle_one (triEdge g η) a (n := n)).comp
       (contDiff_faceRestrictCLM g).contDiffOn (mapsTo_faceRestrictCLM_hyper hη hS f)
   · exact contDiffOn_const
@@ -979,7 +996,7 @@ theorem contDiffOn_hyperSurfaceJacobian {T : TriangulatedSurface V} {η : Sym2 V
   simp only [hyperSurfaceJacobian_apply]
   refine ContDiffOn.sum fun f _ ↦ ContDiffOn.sum fun a _ ↦ ContDiffOn.sum fun b _ ↦ ?_
   split_ifs with h
-  · let g := faceVerts f.1 (T.face_card f.1 f.2)
+  · let g := faceVerts f.val (T.face_card f.val f.property)
     have hcd := (contDiffOn_hyperTriJacobian_one (triEdge g η) (n := n)).comp
       (contDiff_faceRestrictCLM g).contDiffOn (mapsTo_faceRestrictCLM_hyper hη hS f)
     exact contDiffOn_pi.mp (contDiffOn_pi.mp hcd a) b
@@ -993,21 +1010,22 @@ theorem hasFDerivAt_euclidSurfaceCurvature {T : TriangulatedSurface V} {η : Sym
     HasFDerivAt (euclidSurfaceCurvature T (fun _ ↦ 1) η)
       ((euclidSurfaceJacobian T (fun _ ↦ 1) η u).toLin'.toContinuousLinearMap) u := by
   refine hasFDerivAt_surfaceCurvature_of_faces (euclidSurfaceCurvature T (fun _ ↦ 1) η)
-    (fun f w a ↦ euclidAngle (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η) w a)
+    (fun f w a ↦ euclidAngle (fun _ ↦ 1)
+      (triEdge (faceVerts f.val (T.face_card f.val f.property)) η) w a)
     (fun f w ↦
-      euclidTriJacobian (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η) w)
+      euclidTriJacobian (fun _ ↦ 1) (triEdge (faceVerts f.val (T.face_card f.val f.property)) η) w)
     (fun f a ↦ -(∑ b : Fin 3,
-      euclidTriJacobian (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-        (triVert (faceVerts f.1 (T.face_card f.1 f.2)) u) a b •
+      euclidTriJacobian (fun _ ↦ 1) (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+        (triVert (faceVerts f.val (T.face_card f.val f.property)) u) a b •
       ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin 3 ↦ ℝ) b))
     (euclidSurfaceJacobian T (fun _ ↦ 1) η u)
     (fun v i ↦ euclidSurfaceCurvature_eq_sum_faces T (fun _ ↦ 1) η v i)
     (fun i j ↦ euclidSurfaceJacobian_apply T (fun _ ↦ 1) η u i j)
     (fun f a ↦ by
-      let g := faceVerts f.1 (T.face_card f.1 f.2)
+      let g := faceVerts f.val (T.face_card f.val f.property)
       exact hasFDerivAt_euclidAngle (isEuclidTriAdmissible_of_thurston
-        (fun k ↦ hη _ (face_triEdge_mem_edges T f.2 k))
-        (hS.euclidTriStructCond f.2 g (image_faceVerts f.1 _)) (triVert g u)) a)
+        (fun k ↦ hη _ (face_triEdge_mem_edges T f.property k))
+        (hS.euclidTriStructCond f.property g (image_faceVerts f.val _)) (triVert g u)) a)
     (fun f a h ↦ by simp [dotProduct, smul_eq_mul])
 
 /-- $C^\infty$ smoothness (`ContDiff ℝ ⊤`) of `euclidSurfaceCurvature` on $\mathbb{R}^V$. -/
@@ -1017,14 +1035,14 @@ theorem contDiff_euclidSurfaceCurvature {T : TriangulatedSurface V} {η : Sym2 V
   refine contDiff_pi.mpr fun i ↦ ?_
   have hfun : (fun v : V → ℝ ↦ euclidSurfaceCurvature T (fun _ ↦ 1) η v i) =
       fun v ↦ 2 * Real.pi - ∑ f ∈ T.faces.attach, ∑ a : Fin 3,
-        if faceVerts f.1 (T.face_card f.1 f.2) a = i then
-          euclidAngle (fun _ ↦ 1) (triEdge (faceVerts f.1 (T.face_card f.1 f.2)) η)
-            (faceRestrictCLM (faceVerts f.1 (T.face_card f.1 f.2)) v) a
+        if faceVerts f.val (T.face_card f.val f.property) a = i then
+          euclidAngle (fun _ ↦ 1) (triEdge (faceVerts f.val (T.face_card f.val f.property)) η)
+            (faceRestrictCLM (faceVerts f.val (T.face_card f.val f.property)) v) a
         else 0 := funext fun v ↦ euclidSurfaceCurvature_eq_sum_faces T (fun _ ↦ 1) η v i
   rw [hfun]
   refine contDiff_const.sub (ContDiff.sum fun f _ ↦ ContDiff.sum fun a _ ↦ ?_)
   split_ifs with ha
-  · let g := faceVerts f.1 (T.face_card f.1 f.2)
+  · let g := faceVerts f.val (T.face_card f.val f.property)
     rw [← contDiffOn_univ]
     exact (contDiffOn_pi.mp (contDiffOn_euclidAngle (fun _ ↦ 1) (triEdge g η) (n := n)) a).comp
       ((contDiff_faceRestrictCLM g).contDiffOn (s := univ))
@@ -1040,7 +1058,7 @@ theorem contDiff_euclidSurfaceJacobian {T : TriangulatedSurface V} {η : Sym2 V 
   simp only [euclidSurfaceJacobian_apply]
   refine ContDiff.sum fun f _ ↦ ContDiff.sum fun a _ ↦ ContDiff.sum fun b _ ↦ ?_
   split_ifs with h
-  · let g := faceVerts f.1 (T.face_card f.1 f.2)
+  · let g := faceVerts f.val (T.face_card f.val f.property)
     rw [← contDiffOn_univ]
     have hcd := (contDiffOn_euclidTriJacobian (fun _ ↦ 1) (triEdge g η) (n := n)).comp
       ((contDiff_faceRestrictCLM g).contDiffOn (s := univ))
@@ -1210,7 +1228,7 @@ private lemma fderiv_curvatureForm_apply_of (F : (V → ℝ) → (V → ℝ) →
     refine HasFDerivAt.fun_sum fun i _ ↦ ?_
     have hi : HasFDerivAt (fun w : V → ℝ ↦ K w i - k i) (∑ j : V, M i j • proj j) z := by
       refine (((proj i).hasFDerivAt.comp z hK).sub_const (k i)).congr_fderiv ?_
-      ext h; simp [proj, Matrix.toLin'_apply, Matrix.mulVec, dotProduct]
+      ext h; simp [proj, Matrix.mulVec, dotProduct]
     exact hi.smul_const (proj i)
   rw [hderiv.fderiv]
   simp only [sum_apply, ContinuousLinearMap.smulRight_apply, smul_apply,
@@ -1390,7 +1408,7 @@ theorem strictConvexOn_euclidCalabiPotential_on_hyperplane {T : TriangulatedSurf
         (((euclidSurfaceJacobian T (fun _ ↦ 1) η (y + t • v)).mulVec v i) * v i) t := fun i ↦
       ((((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : V ↦ ℝ)
         i).hasFDerivAt.comp_hasDerivAt t hcurv_d).sub_const (k i)).mul_const (v i)).congr_deriv
-        (by simp [Matrix.toLin'_apply])
+        (by simp)
     have hd2 : HasDerivAt (fun s : ℝ ↦ euclidCurvatureForm T η k (y + s • v) v)
         (dotProduct v ((euclidSurfaceJacobian T (fun _ ↦ 1) η (y + t • v)).mulVec v)) t := by
       simp_rw [euclidCurvatureForm_apply]

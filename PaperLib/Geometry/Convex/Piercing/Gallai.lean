@@ -53,6 +53,11 @@ obtained by linear projection in dimension $2$, proved under standard Lean axiom
   `SetFamily.linePiercingNumber_le_of_hasPQProperty_plane`.
 - `SetFamily.disjointCompactIntervals`, `SetFamily.piercingNumber_disjointCompactIntervals`,
   `SetFamily.nonconvexCompactPairs`, `SetFamily.piercingNumber_nonconvexCompactPairs`.
+
+## References
+
+* Shira Zerbib, *Bounds on piercing and line-piercing numbers in families of convex sets in the
+  plane*, arXiv:2303.16240 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -318,7 +323,7 @@ theorem matchingNumber_mapFamily_le {α β : Type*} (f : α → β) (ℱ : Finse
   classical
   rw [matchingNumber_le_iff]
   intro ℳ hℳ hdisj
-  have hex : ∀ J : ℳ, ∃ S ∈ ℱ, f '' S = J.1 := fun J ↦ mem_mapFamily_iff.mp (hℳ J.2)
+  have hex : ∀ J : ℳ, ∃ S ∈ ℱ, f '' S = J.val := fun J ↦ mem_mapFamily_iff.mp (hℳ J.property)
   choose g hg_mem hg_eq using hex
   have hinj : Function.Injective g := fun J₁ J₂ hEq ↦
     Subtype.ext (by rw [← hg_eq J₁, ← hg_eq J₂, hEq])
@@ -331,8 +336,8 @@ theorem matchingNumber_mapFamily_le {α β : Type*} (f : α → β) (ℱ : Finse
     intro S₁ hS₁ S₂ hS₂ hneS
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hS₁) with ⟨J₁, -, rfl⟩
     rcases Finset.mem_image.mp (Finset.mem_coe.mp hS₂) with ⟨J₂, -, rfl⟩
-    have hneJ : J₁.1 ≠ J₂.1 := fun hv ↦ hneS (congrArg g (Subtype.ext hv))
-    have hd : Disjoint J₁.1 J₂.1 := hdisj J₁.2 J₂.2 hneJ
+    have hneJ : J₁.val ≠ J₂.val := fun hv ↦ hneS (congrArg g (Subtype.ext hv))
+    have hd : Disjoint J₁.val J₂.val := hdisj J₁.property J₂.property hneJ
     rw [← hg_eq J₁, ← hg_eq J₂, Set.disjoint_left] at hd
     rw [Set.disjoint_left]
     exact fun x hx₁ hx₂ ↦ hd (Set.mem_image_of_mem f hx₁) (Set.mem_image_of_mem f hx₂)

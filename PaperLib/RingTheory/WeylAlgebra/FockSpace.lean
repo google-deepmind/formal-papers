@@ -64,6 +64,7 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
   vol. 33, Cambridge University Press, 1995, doi:10.1017/cbo9780511623653.
 * C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics, vol. 155, Springer, 1995,
   doi:10.1007/978-1-4612-0783-2.
+* Jon Links, *The Yang-Baxter paradox*, arXiv:2105.02437 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -219,12 +220,13 @@ noncomputable instance instInnerProductSpaceCore :
       fockInner_eq_sum_of_subset P₂ Q (Finset.subset_union_right (s₁ := (toMvPoly P₁).support)),
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun α _ ↦ by
-      simp only [toMvPoly_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, star_add]
+      simp only [toMvPoly_add, AddMonoidAlgebra.coeff_add, add_apply, star_add]
       ring
   smul_left P Q c := by
     rw [fockInner_eq_sum_of_subset (c • P) Q MvPolynomial.support_smul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun α _ ↦ by
-      simp only [toMvPoly_smul, MvPolynomial.coeff_smul, smul_eq_mul, star_mul', starRingEnd_apply]
+      simp only [toMvPoly_smul, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
+        star_mul', starRingEnd_apply]
       ring
   re_inner_nonneg P := by
     change 0 ≤ (∑ α ∈ (toMvPoly P).support,
@@ -238,7 +240,7 @@ noncomputable instance instInnerProductSpaceCore :
     rw [Complex.re_sum, Finset.sum_eq_zero_iff_of_nonneg] at hre
     · apply toMvPoly_injective
       ext α
-      rw [toMvPoly_zero, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+      rw [toMvPoly_zero, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
       by_cases hα : α ∈ (toMvPoly P).support
       · rcases mul_eq_zero.mp ((fockInner_diag_term P α).symm.trans (hre α hα)) with hfac | hnsq
         · exact absurd (Nat.cast_eq_zero.mp hfac)
@@ -358,8 +360,8 @@ private lemma inner_fockRep_X_monomial (i : σ) (α β : σ →₀ ℕ) :
           (((α + Finsupp.single i (1 : ℕ)) j).factorial : ℂ) =
           ∏ j ∈ Finset.univ.erase i, ((α j).factorial : ℂ) :=
         Finset.prod_congr rfl fun j hj ↦ by
-          rw [Finsupp.add_apply, Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hj), add_zero]
-      rw [← herase, hsub, Finsupp.add_apply, Finsupp.single_eq_same, Nat.factorial_succ,
+          rw [add_apply, Finsupp.single_eq_of_ne (Finset.ne_of_mem_erase hj), add_zero]
+      rw [← herase, hsub, add_apply, Finsupp.single_eq_same, Nat.factorial_succ,
         Nat.cast_mul, mul_assoc, herase_α]
     · exact absurd (hiff.mp h₁) h₂
     · exact absurd (hiff.mpr h₂) h₁
@@ -895,14 +897,14 @@ private lemma coeff_toPolynomialEndAlgHom_totalNumberOp {R σ : Type*} [CommSemi
   classical
   induction q using MvPolynomial.induction_on' with
   | monomial β c =>
-    rw [toPolynomialEndAlgHom_totalNumberOp_monomial, MvPolynomial.coeff_smul,
-      MvPolynomial.coeff_monomial, smul_eq_mul]
+    rw [toPolynomialEndAlgHom_totalNumberOp_monomial, AddMonoidAlgebra.coeff_smul,
+      smul_apply, MvPolynomial.coeff_monomial, smul_eq_mul]
     split_ifs with h
     · subst h; rfl
     · simp
   | add q₁ q₂ ih₁ ih₂ =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
-      AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ih₁, ih₂, mul_add]
+    rw [map_add, AddMonoidAlgebra.coeff_add, add_apply,
+      AddMonoidAlgebra.coeff_add, add_apply, ih₁, ih₂, mul_add]
 
 /-- Action of `totalNumberOp` on a homogeneous polynomial of degree `n`:
 `fockRep σ (totalNumberOp ℂ σ) P = (n : ℂ) • P`. -/
@@ -912,7 +914,7 @@ theorem fockRep_totalNumberOp_of_isHomogeneous {σ : Type*} [Fintype σ] {n : �
   apply BargmannFockSpace.toMvPoly_injective
   ext α
   rw [toMvPoly_fockRep, coeff_toPolynomialEndAlgHom_totalNumberOp, BargmannFockSpace.toMvPoly_smul,
-    MvPolynomial.coeff_smul, smul_eq_mul]
+    AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
   by_cases hcoeff : (toMvPoly P).coeff α = 0
   · simp [hcoeff]
   · have hdeg : (α.sum fun _ k ↦ k) = n := by
@@ -942,8 +944,8 @@ theorem fockRep_totalNumberOp_of_mem_particleSector {σ : Type*} [Fintype σ] {n
 `MvPolynomial.homogeneousSubmodule σ ℂ n`. -/
 @[expose] noncomputable def particleSectorEquivHomogeneous (σ : Type*) (n : ℕ) :
     particleSector σ n ≃ₗ[ℂ] MvPolynomial.homogeneousSubmodule σ ℂ n where
-  toFun P := ⟨toMvPoly P.1, mem_particleSector_iff.mp P.2⟩
-  invFun p := ⟨ofMvPoly p.1, mem_particleSector_iff.mpr p.2⟩
+  toFun P := ⟨toMvPoly P.val, mem_particleSector_iff.mp P.property⟩
+  invFun p := ⟨ofMvPoly p.val, mem_particleSector_iff.mpr p.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv _ := Subtype.ext rfl
   map_add' _ _ := Subtype.ext rfl
@@ -1054,7 +1056,7 @@ theorem mem_particleSector_fockRep_of_commute_totalNumberOp {σ : Type*} [Fintyp
   have hα := congrArg (fun R : BargmannFockSpace σ ↦ (toMvPoly R).coeff α) heig
   dsimp only [Q] at hα
   rw [toMvPoly_fockRep, coeff_toPolynomialEndAlgHom_totalNumberOp, BargmannFockSpace.toMvPoly_smul,
-    MvPolynomial.coeff_smul, smul_eq_mul] at hα
+    AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] at hα
   have hcast : ((α.sum fun _ k ↦ k : ℕ) : ℂ) = (n : ℂ) := mul_right_cancel₀ hcoeff hα
   simpa only [Finsupp.weight_apply, Pi.one_apply, smul_eq_mul, mul_one] using
     Nat.cast_injective hcast
@@ -1094,7 +1096,7 @@ theorem fockRepSector_totalNumberOp (σ : Type*) [Fintype σ] (n : ℕ) :
         (Commute.refl (totalNumberOp ℂ σ)) n hP) =
       (n : ℂ) • LinearMap.id := by
   ext P
-  exact fockRep_totalNumberOp_of_mem_particleSector P.2
+  exact fockRep_totalNumberOp_of_mem_particleSector P.property
 
 end ParticleSectors
 

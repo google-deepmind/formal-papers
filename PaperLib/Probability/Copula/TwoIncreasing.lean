@@ -30,6 +30,12 @@ slope-comparison lemma for crossing boxes along unit-slope edges.
   `ProbabilityTheory.rectVolOn_nonneg_of_mixedDeriv_nonneg`,
   `ProbabilityTheory.rectVolOn_nonneg_of_deriv_le_one`: smooth partial-derivative monotonicity,
   nonnegative mixed-derivative, and top-edge slope-`1` criteria for two-increasingness.
+
+## References
+
+* Enrique Miralles-Dolz, Ander Gray, Edoardo Patelli, Scott Ferson, Vladik Kreinovich, et al.,
+  *Correlation-Based And-Operations Can Be Copulas: A Proof*, arXiv:2301.05507 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

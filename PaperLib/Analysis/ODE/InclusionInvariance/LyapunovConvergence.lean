@@ -51,6 +51,8 @@ Kushner–Yin Cesàro schemes and separating witnesses on `ℝ`, all proved unde
 * G. V. Smirnov, *Introduction to the Theory of Differential Inclusions*, Graduate Studies in
   Mathematics 41, American Mathematical Society, Providence, RI, 2001, doi:10.1090/gsm/041,
   ISBN 978-0-8218-2977-6.
+* Vyacheslav Kungurtsev, *Distributed Stochastic Nonsmooth Nonconvex Optimization*,
+  arXiv:1911.00844 (2019) (source licensed under CC0 1.0).
 
 ## Tags
 

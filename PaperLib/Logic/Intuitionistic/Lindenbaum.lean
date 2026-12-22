@@ -33,6 +33,11 @@ over an arbitrary universe-polymorphic propositional variable carrier `P : Type 
   `IntLindenbaum.freeHomEquiv`, `IntProvable.iff_forall_eval_eq_top`,
   `IntProvable.iff_forall_eval_eq_top_ulift`.
 - `classicLindenbaumSetoid`, `ClassicLindenbaum`, `ClassicIntProvable.iff_forall_eval_eq_top`.
+
+## References
+
+* Floris van Doorn, *Propositional Calculus in Coq*, arXiv:1503.08744 (2015) (source licensed
+  under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -489,7 +494,7 @@ theorem _root_.HeytingHomClass.map_intFormula_eval {H₁ H₂ F : Type*} [Heytin
     [HeytingAlgebra H₂] [FunLike F H₁ H₂] [HeytingHomClass F H₁ H₂] (h : F) (v : P → H₁)
     (φ : IntFormula P) : h (φ.eval v) = φ.eval (h ∘ v) := by
   induction φ with
-  | var _ => rfl | bot => exact HeytingHomClass.map_bot h
+  | var _ => rfl | bot => exact BotHomClass.map_bot h
   | and _ _ ih₁ ih₂ => rw [eval_and, map_inf, ih₁, ih₂, eval_and]
   | or _ _ ih₁ ih₂ => rw [eval_or, map_sup, ih₁, ih₂, eval_or]
   | imp _ _ ih₁ ih₂ => rw [eval_imp, map_himp, ih₁, ih₂, eval_imp]
@@ -1056,7 +1061,7 @@ def homEquiv (Γ : Set (IntFormula P)) (H : Type*) [HeytingAlgebra H] :
   toFun f := ⟨f ∘ fun p ↦ mk Γ (IntFormula.var p), fun ψ hψ ↦ by
     rw [← HeytingHomClass.map_intFormula_eval f (fun p ↦ mk Γ (IntFormula.var p)) ψ,
       eval_mk_var, mk_eq_top_iff.mpr (.hyp hψ), map_top]⟩
-  invFun v := lift v.1 v.2
+  invFun v := lift v.val v.property
   left_inv f := HeytingHom.ext fun a ↦ Quotient.inductionOn a fun φ ↦ by
     change φ.eval (f ∘ fun p ↦ mk Γ (IntFormula.var p)) = f (mk Γ φ)
     rw [← HeytingHomClass.map_intFormula_eval f (fun p ↦ mk Γ (IntFormula.var p)) φ, eval_mk_var]
@@ -1065,12 +1070,12 @@ def homEquiv (Γ : Set (IntFormula P)) (H : Type*) [HeytingAlgebra H] :
 /-- Forward action of `IntLindenbaum.homEquiv Γ H` on a Heyting homomorphism `f`. -/
 @[simp, grind =] theorem homEquiv_apply {H : Type*} [HeytingAlgebra H]
     (f : HeytingHom (IntLindenbaum Γ) H) (p : P) :
-    (homEquiv Γ H f).1 p = f (mk Γ (IntFormula.var p)) := rfl
+    (homEquiv Γ H f).val p = f (mk Γ (IntFormula.var p)) := rfl
 
 /-- Inverse action of `IntLindenbaum.homEquiv Γ H` on a `Γ`-modeling valuation `v`. -/
 @[simp, grind =] theorem homEquiv_symm_apply {H : Type*} [HeytingAlgebra H]
     (v : {v : P → H // IntFormula.ModelsTheory v Γ}) :
-    (homEquiv Γ H).symm v = lift v.1 v.2 := rfl
+    (homEquiv Γ H).symm v = lift v.val v.property := rfl
 
 /-- Free Heyting algebra universal property of `IntLindenbaum ∅`. -/
 def freeHomEquiv (H : Type*) [HeytingAlgebra H] :

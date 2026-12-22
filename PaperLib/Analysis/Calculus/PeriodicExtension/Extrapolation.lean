@@ -325,10 +325,10 @@ def leftExtrapTable (d : ℕ) (g : ℤ → R) (k : ℤ) : R :=
     g k
   else
     ∑ j ∈ (Finset.Icc 1 d).attach,
-      extrapWeight R d j.1 * leftExtrapTable d g (k + j.1)
+      extrapWeight R d j.val * leftExtrapTable d g (k + j.val)
 termination_by (1 - k).toNat
 decreasing_by
-  have hj : 1 ≤ j.1 := (Finset.mem_Icc.mp j.2).1
+  have hj : 1 ≤ j.val := (Finset.mem_Icc.mp j.property).1
   omega
 
 lemma leftExtrapTable_def (d : ℕ) (g : ℤ → R) (k : ℤ) :
@@ -369,10 +369,10 @@ def rightExtrapTable (d : ℕ) (N : ℤ) (g : ℤ → R) (k : ℤ) : R :=
     g k
   else
     ∑ j ∈ (Finset.Icc 1 d).attach,
-      extrapWeight R d j.1 * rightExtrapTable d N g (k - j.1)
+      extrapWeight R d j.val * rightExtrapTable d N g (k - j.val)
 termination_by (k - N).toNat
 decreasing_by
-  have hj : 1 ≤ j.1 := (Finset.mem_Icc.mp j.2).1
+  have hj : 1 ≤ j.val := (Finset.mem_Icc.mp j.property).1
   omega
 
 lemma rightExtrapTable_def (d : ℕ) (N : ℤ) (g : ℤ → R) (k : ℤ) :
@@ -564,10 +564,10 @@ expressed directly as an `extrapWeight`-weighted sum of the nodal values `vals`.
 theorem eval_equidistantLagrange_left (a : K) {h : K} (hh : h ≠ 0) (k₀ : ℤ) {d : ℕ}
     (vals : Fin d → K) :
     (equidistantLagrange a h k₀ d vals).eval (equidistantNode a h (k₀ - 1)) =
-      ∑ i : Fin d, extrapWeight K d (i.1 + 1) * vals i := by
+      ∑ i : Fin d, extrapWeight K d (i.val + 1) * vals i := by
   rw [eval_equidistantNode_forward (degree_equidistantLagrange_lt a h k₀ d vals) a h (k₀ - 1)]
   symm
-  refine Finset.sum_bij (fun (i : Fin d) _ ↦ i.1 + 1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (i : Fin d) _ ↦ i.val + 1) ?_ ?_ ?_ ?_
   · intro i _
     exact Finset.mem_Icc.mpr ⟨Nat.succ_pos _, i.isLt⟩
   · intro i₁ _ i₂ _ hij
@@ -577,7 +577,7 @@ theorem eval_equidistantLagrange_left (a : K) {h : K} (hh : h ≠ 0) (k₀ : ℤ
     have hjd : j ≤ d := (Finset.mem_Icc.mp hj).2
     exact ⟨⟨j - 1, by omega⟩, Finset.mem_univ _, Nat.sub_add_cancel hj1⟩
   · intro i _
-    have hidx : k₀ - 1 + ((i.1 + 1 : ℕ) : ℤ) = k₀ + (i : ℤ) := by omega
+    have hidx : k₀ - 1 + ((i.val + 1 : ℕ) : ℤ) = k₀ + (i : ℤ) := by omega
     rw [hidx, eval_equidistantLagrange a hh k₀ vals]
 
 /-- One-step right extrapolation of the equidistant Lagrange interpolant at index `k₀ + d`,
@@ -585,12 +585,12 @@ expressed directly as an `extrapWeight`-weighted sum of the nodal values `vals`.
 theorem eval_equidistantLagrange_right (a : K) {h : K} (hh : h ≠ 0) (k₀ : ℤ) {d : ℕ}
     (vals : Fin d → K) :
     (equidistantLagrange a h k₀ d vals).eval (equidistantNode a h (k₀ + d)) =
-      ∑ i : Fin d, extrapWeight K d (d - i.1) * vals i := by
+      ∑ i : Fin d, extrapWeight K d (d - i.val) * vals i := by
   rw [eval_equidistantNode_backward (degree_equidistantLagrange_lt a h k₀ d vals) a h (k₀ + d)]
   symm
-  refine Finset.sum_bij (fun (i : Fin d) _ ↦ d - i.1) ?_ ?_ ?_ ?_
+  refine Finset.sum_bij (fun (i : Fin d) _ ↦ d - i.val) ?_ ?_ ?_ ?_
   · intro i _
-    exact Finset.mem_Icc.mpr ⟨Nat.sub_pos_of_lt i.isLt, Nat.sub_le d i.1⟩
+    exact Finset.mem_Icc.mpr ⟨Nat.sub_pos_of_lt i.isLt, Nat.sub_le d i.val⟩
   · intro i₁ _ i₂ _ hij
     exact Fin.ext (by omega)
   · intro j hj
@@ -598,7 +598,7 @@ theorem eval_equidistantLagrange_right (a : K) {h : K} (hh : h ≠ 0) (k₀ : �
     have hjd : j ≤ d := (Finset.mem_Icc.mp hj).2
     exact ⟨⟨d - j, by omega⟩, Finset.mem_univ _, Nat.sub_sub_self hjd⟩
   · intro i _
-    have hidx : k₀ + (d : ℤ) - ((d - i.1 : ℕ) : ℤ) = k₀ + (i : ℤ) := by omega
+    have hidx : k₀ + (d : ℤ) - ((d - i.val : ℕ) : ℤ) = k₀ + (i : ℤ) := by omega
     rw [hidx, eval_equidistantLagrange a hh k₀ vals]
 
 /-- The recursive left-extrapolation table generated from `g` agrees at every index `k ≤ d` with

@@ -44,6 +44,11 @@ over `RCLike 𝕜`.
   `ContinuousLinearMap.forall_re_inner_weighted_lower_iff_of_isStrictlyPositive`,
   `ContinuousLinearMap.forall_re_inner_weighted_upper_iff_of_isStrictlyPositive`,
   `ContinuousLinearMap.forall_re_inner_weighted_le_iff_of_isStrictlyPositive`.
+
+## References
+
+* Xavier Claeys, *A new perspective on the fictitious space lemma*, arXiv:2207.03865 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -25,6 +25,11 @@ preserving arc maxima monotonicity and strictness under strict concavity of the 
   `liftedCyclicSimplex n`.
 * `SumOfTranslates.exists_perturbation_torus`: general perturbation theorem on
   `closedTorusSimplex n`.
+
+## References
+
+* Béla Nagy, Szilárd Gy. Révész, *On the weighted trigonometric Bojanov-Chebyshev extremal
+  problem*, arXiv:2309.06083 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section

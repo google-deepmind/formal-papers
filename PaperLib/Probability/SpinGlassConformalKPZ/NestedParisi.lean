@@ -8,7 +8,9 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Basic
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -427,7 +429,7 @@ private lemma nestedParisi_properties (N r : ℕ) {m : Fin r → ℝ} (hm : ∀ 
     · simp only [nestedParisi, Finset.logSumExp_def]
       refine Continuous.log (continuous_finsetSum _ fun σ _ ↦
         Real.continuous_exp.comp ((continuous_apply σ).comp continuous_snd)) fun p ↦
-          (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+          (Finset.univ.sum_exp_pos Finset.univ_nonempty _).ne'
   | succ r ih =>
     rcases ih (fun i ↦ hm i.succ) with ⟨hLip, hRad, hCont⟩
     set m' : Fin r → ℝ := fun i ↦ m i.succ
@@ -761,7 +763,7 @@ lemma nestedExpect_bounds_and_cont (N r : ℕ) {m : Fin r → ℝ} (hm : ∀ i, 
       refine Continuous.div (Real.continuous_exp.comp ((continuous_apply σ).comp continuous_snd))
         (continuous_finsetSum _ fun τ _ ↦
           Real.continuous_exp.comp ((continuous_apply τ).comp continuous_snd))
-        fun p ↦ (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+        fun p ↦ (Finset.univ.sum_exp_pos Finset.univ_nonempty _).ne'
   | succ r ih =>
     rcases ih (fun i ↦ hm i.succ) with ⟨hBnd, hCont⟩
     set m' : Fin r → ℝ := fun i ↦ m i.succ
@@ -898,14 +900,14 @@ lemma nestedExpectPair_bounds_and_cont (N r : ℕ) {m : Fin r → ℝ} (hm : ∀
           (continuous_finsetSum _ fun ρ _ ↦
             Real.continuous_exp.comp
               ((continuous_apply ρ).comp (continuous_fst.comp continuous_snd)))
-          fun p ↦ (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+          fun p ↦ (Finset.univ.sum_exp_pos Finset.univ_nonempty _).ne'
       · exact Continuous.div
           (Real.continuous_exp.comp
             ((continuous_apply τ).comp (continuous_snd.comp continuous_snd)))
           (continuous_finsetSum _ fun ρ _ ↦
             Real.continuous_exp.comp
               ((continuous_apply ρ).comp (continuous_snd.comp continuous_snd)))
-          fun p ↦ (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+          fun p ↦ (Finset.univ.sum_exp_pos Finset.univ_nonempty _).ne'
   | succ r ih =>
     rcases ih (fun i ↦ hm i.succ) with ⟨hBnd, hCont⟩
     set m' : Fin r → ℝ := fun i ↦ m i.succ
@@ -1197,7 +1199,7 @@ lemma nestedExpect2_bounds_and_cont (N r c : ℕ) {m : Fin r → ℝ} (hm : ∀ 
         refine Continuous.div (Real.continuous_exp.comp ((continuous_apply σ).comp continuous_snd))
           (continuous_finsetSum _ fun τ _ ↦
             Real.continuous_exp.comp ((continuous_apply τ).comp continuous_snd))
-          fun p ↦ (Finset.sum_exp_pos Finset.univ_nonempty _).ne'
+          fun p ↦ (Finset.univ.sum_exp_pos Finset.univ_nonempty _).ne'
   | succ r ih =>
     cases c with
     | zero =>

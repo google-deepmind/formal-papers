@@ -58,6 +58,12 @@ hypothesis-sharpness counterexamples under standard Lean axioms:
   `ProperCone.nonnegOrthant_ceil_strong_conicMIPSubadditiveDual`,
   `ProperCone.not_exists_conicMIPSubadditiveDualFeasible_of_unbounded`,
   `ProperCone.not_exists_optimal_conicMIPSubadditiveDual_of_infeasible`.
+
+## References
+
+* Gustavo Ivan Angulo Olivares, Burak Kocuk, Diego Moran Ramirez, *Generator Subadditive
+  Functions for Mixed-Integer Programs*, arXiv:2410.21467 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

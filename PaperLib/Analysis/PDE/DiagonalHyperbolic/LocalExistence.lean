@@ -26,6 +26,12 @@ under standard Lean axioms.
   `DiagonalHyperbolic.courantLaxStep_le_horizon`,
   `DiagonalHyperbolic.exists_isCompactlyEnclosedDiagSolOn`: quantitative Courant–Lax local `C^1_b`
   existence with explicit state-enclosure and spatial-derivative bounds.
+
+## References
+
+* Yuusuke Sugiyama, *Global existence and Blow-up for the 1D damped compressible Euler equations
+  with time and space dependent perturbation*, arXiv:2212.11072 (2022) (source licensed under
+  CC0 1.0).
 -/
 
 public section
@@ -219,7 +225,7 @@ private lemma continuousOn_nonautFlow_joint {F : ℝ → ℝ → ℝ} {a b K M :
   rw [continuousOn_iff_continuous_domRestrict]
   refine (LipschitzWith.of_dist_le_mul (K := Real.toNNReal (M + Real.exp (K * (b - a)) * (M + 1)))
     fun q₁ q₂ ↦ ?_).continuous
-  rw [Real.coe_toNNReal _ (by positivity)]; exact hlip q₁.1 q₂.1 q₁.2 q₂.2
+  rw [Real.coe_toNNReal _ (by positivity)]; exact hlip q₁.val q₂.val q₁.property q₂.property
 
 private lemma continuousOn_slab_integral_var {X : Type*} [PseudoMetricSpace X]
     {S : Set X} {a b : X → ℝ} {H : X → ℝ → ℝ} {t₀ t₁ B : ℝ}
@@ -1117,8 +1123,8 @@ private lemma clTimeDeriv_of_fixedPoints
     let gz_ext : ℝ → ℝ := fun r ↦ g (projIcc t₀ t₁ ht₀₁ r) (γ z (projIcc t₀ t₁ ht₀₁ r))
       (u (projIcc t₀ t₁ ht₀₁ r) (γ z (projIcc t₀ t₁ ht₀₁ r))) i
     have hgz_ext_c : Continuous gz_ext :=
-      hgz_c.comp_continuous (continuous_subtype_val.comp (continuous_projIcc (h := ht₀₁)))
-        fun r ↦ (projIcc t₀ t₁ ht₀₁ r).2
+      hgz_c.comp_continuous (continuous_subtypeVal.comp (continuous_projIcc (h := ht₀₁)))
+        fun r ↦ (projIcc t₀ t₁ ht₀₁ r).property
     have hEq (r : ℝ) (hr : r ∈ Icc t₀ t₁) : Ψ r z = u₀ z i + ∫ τ in t₀..r, gz_ext τ :=
       congrArg (u₀ z i + ·) (integral_congr fun τ hτ ↦ by
         dsimp only [gz_ext]; rw [projIcc_of_mem ht₀₁ (uIcc_subset_Icc ht₀_mem hr hτ)])

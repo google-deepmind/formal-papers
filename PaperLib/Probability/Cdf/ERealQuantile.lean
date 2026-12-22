@@ -216,12 +216,12 @@ theorem erealLowerQuantile_one_eq_essSup (μ : Measure ℝ) [IsProbabilityMeasur
 /-- For a probability measure `μ`, `erealLowerQuantile μ 1` equals the supremum of the topological
 support in `EReal`. -/
 theorem erealLowerQuantile_one_eq_iSup_support (μ : Measure ℝ) [IsProbabilityMeasure μ] :
-    erealLowerQuantile μ 1 = ⨆ x : μ.support, (x.1 : EReal) := by
+    erealLowerQuantile μ 1 = ⨆ x : μ.support, (x.val : EReal) := by
   rw [erealLowerQuantile_one_eq_essSup]
   refine le_antisymm ?_ ?_
   · refine essSup_le_of_ae_le _ ?_
     filter_upwards [μ.support_mem_ae] with x hx
-    exact le_iSup (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩
+    exact le_iSup (fun y : μ.support ↦ (y.val : EReal)) ⟨x, hx⟩
   · refine iSup_le fun y ↦ ?_
     by_contra! hlt
     obtain ⟨r, hsup_r, hry⟩ := EReal.exists_between_coe_real hlt
@@ -231,14 +231,14 @@ theorem erealLowerQuantile_one_eq_iSup_support (μ : Measure ℝ) [IsProbability
     have hnull : μ (Set.Ioi r) = 0 := by
       simpa only [ae_iff, not_le, Set.Ioi_def] using hae
     have hpos : 0 < μ (Set.Ioi r) :=
-      (Measure.mem_support_iff_forall y.1).mp y.2 (Set.Ioi r)
+      (Measure.mem_support_iff_forall y.val).mp y.property (Set.Ioi r)
         (isOpen_Ioi.mem_nhds (EReal.coe_lt_coe_iff.mp hry))
     exact hpos.ne' hnull
 
 /-- For a probability measure `μ`, `erealVaR μ 0` equals the infimum of the topological support in
 `EReal`. -/
 theorem erealVaR_zero_eq_iInf_support (μ : Measure ℝ) [IsProbabilityMeasure μ] :
-    erealVaR μ 0 = ⨅ x : μ.support, (x.1 : EReal) := by
+    erealVaR μ 0 = ⨅ x : μ.support, (x.val : EReal) := by
   rw [erealVaR_zero]
   refine le_antisymm ?_ ?_
   · refine le_iInf fun y ↦ ?_
@@ -250,12 +250,12 @@ theorem erealVaR_zero_eq_iInf_support (μ : Measure ℝ) [IsProbabilityMeasure �
     have hnull : μ (Set.Iio r) = 0 := by
       simpa only [ae_iff, not_le, Set.Iio_def] using hae
     have hpos : 0 < μ (Set.Iio r) :=
-      (Measure.mem_support_iff_forall y.1).mp y.2 (Set.Iio r)
+      (Measure.mem_support_iff_forall y.val).mp y.property (Set.Iio r)
         (isOpen_Iio.mem_nhds (EReal.coe_lt_coe_iff.mp hyr))
     exact hpos.ne' hnull
   · refine le_essInf_of_ae_le _ ?_
     filter_upwards [μ.support_mem_ae] with x hx
-    exact iInf_le (fun y : μ.support ↦ (y.1 : EReal)) ⟨x, hx⟩
+    exact iInf_le (fun y : μ.support ↦ (y.val : EReal)) ⟨x, hx⟩
 
 /-- `ProbabilityTheory.erealLowerQuantile` is monotone in the level `α`. -/
 theorem monotone_erealLowerQuantile (μ : Measure ℝ) : Monotone (erealLowerQuantile μ) := by
@@ -399,7 +399,7 @@ theorem measurable_erealLowerQuantile (α : ℝ) :
       rw [hset]
       have hreal : Measurable fun P : ProbabilityMeasure ℝ ↦
           (P : Measure ℝ).real (Set.Iic x) :=
-        ((Measure.measurable_coe measurableSet_Iic).comp measurable_subtype_coe).ennreal_toReal
+        ((Measure.measurable_coe measurableSet_Iic).comp measurable_subtypeVal).ennreal_toReal
       exact measurableSet_le measurable_const hreal
 
 /-- For every level `α : ℝ`, the extended-real upper quantile `P ↦ erealVaR (P : Measure ℝ) α`
@@ -431,7 +431,7 @@ theorem measurable_erealVaR (α : ℝ) :
       rw [hset]
       have hreal : Measurable fun P : ProbabilityMeasure ℝ ↦
           (P : Measure ℝ).real (Set.Iio z) :=
-        ((Measure.measurable_coe measurableSet_Iio).comp measurable_subtype_coe).ennreal_toReal
+        ((Measure.measurable_coe measurableSet_Iio).comp measurable_subtypeVal).ennreal_toReal
       exact measurableSet_le hreal measurable_const
 
 /-- The closed `α`-quantile interval `Set.Icc (μ.quantile α) (μ.upperQuantile α)` of a real
@@ -483,8 +483,8 @@ private lemma icc_inter_Ioo_nonempty_iff {q₁ q₂ a b : ℝ} (hq : q₁ ≤ q�
 
 private lemma isOpen_eq_iUnion_rat_Ioo (U : Set ℝ) (hU : IsOpen U) :
     U = ⋃ p : {p : ℚ × ℚ // p.1 < p.2 ∧ Set.Ioo (p.1 : ℝ) (p.2 : ℝ) ⊆ U},
-      Set.Ioo (p.1.1 : ℝ) (p.1.2 : ℝ) := by
-  refine Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion_subset fun p ↦ p.2.2)
+      Set.Ioo (p.val.1 : ℝ) (p.val.2 : ℝ) := by
+  refine Subset.antisymm (fun x hx ↦ ?_) (Set.iUnion_subset fun p ↦ p.property.2)
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x hx
   obtain ⟨a, hxa, ha⟩ := exists_rat_btwn (sub_lt_self x hr)
   obtain ⟨b, hb, hxb⟩ := exists_rat_btwn (lt_add_of_pos_right x hr)
@@ -504,21 +504,21 @@ theorem isEffrosMeasurable_quantileInterval {α : ℝ} (h0 : 0 < α) (h1 : α < 
   rw [isOpen_eq_iUnion_rat_Ioo U hU, SetValuedMap.preimage_iUnion]
   refine MeasurableSet.iUnion fun p ↦ ?_
   have hmeas_q : Measurable fun P : ProbabilityMeasure ℝ ↦ (P : Measure ℝ).quantile α :=
-    Measure.measurable_quantile_probabilityMeasure.comp
-      (measurable_id.prodMk (measurable_const (a := (⟨α, h0, h1⟩ : Ioo (0 : ℝ) 1))))
+    Measure.measurable_uncurry_quantile_probabilityMeasure.comp
+      (measurable_id.prodMk measurable_const)
   have hmeas_u : Measurable fun P : ProbabilityMeasure ℝ ↦ (P : Measure ℝ).upperQuantile α :=
     Measure.measurable_upperQuantile_probabilityMeasure.comp
       (measurable_id.prodMk (measurable_const (a := (⟨α, h0, h1⟩ : Ioo (0 : ℝ) 1))))
   have heq : SetValuedMap.preimage
       (fun P : ProbabilityMeasure ℝ ↦ quantileInterval (P : Measure ℝ) α)
-      (Set.Ioo (p.1.1 : ℝ) (p.1.2 : ℝ)) =
-        {P : ProbabilityMeasure ℝ | (P : Measure ℝ).quantile α < (p.1.2 : ℝ)} ∩
-          {P : ProbabilityMeasure ℝ | (p.1.1 : ℝ) < (P : Measure ℝ).upperQuantile α} := by
+      (Set.Ioo (p.val.1 : ℝ) (p.val.2 : ℝ)) =
+        {P : ProbabilityMeasure ℝ | (P : Measure ℝ).quantile α < (p.val.2 : ℝ)} ∩
+          {P : ProbabilityMeasure ℝ | (p.val.1 : ℝ) < (P : Measure ℝ).upperQuantile α} := by
     ext P
     simp only [SetValuedMap.mem_preimage_iff, quantileInterval_def, Set.mem_inter_iff,
       Set.mem_ofPred_eq]
     exact icc_inter_Ioo_nonempty_iff
-      (Measure.quantile_le_upperQuantile (P : Measure ℝ) h0 h1) (Rat.cast_lt.mpr p.2.1)
+      (Measure.quantile_le_upperQuantile (P : Measure ℝ) h0 h1) (Rat.cast_lt.mpr p.property.1)
   rw [heq]
   exact (hmeas_q measurableSet_Iio).inter (hmeas_u measurableSet_Ioi)
 
@@ -681,36 +681,36 @@ theorem measurable_measureReal_Iic_of_measurable {Ω : Type*} [MeasurableSpace �
 `T : S → ℝ` is measurable, then `P ↦ (P.1 : Measure ℝ).real (Set.Ioi (T P))` is measurable. -/
 @[fun_prop]
 theorem measurable_measureReal_Ioi_subtype {S : Set (ProbabilityMeasure ℝ)} {T : S → ℝ}
-    (hT : Measurable T) : Measurable fun P : S ↦ (P.1 : Measure ℝ).real (Set.Ioi (T P)) :=
-  measurable_measureReal_Ioi_of_measurable measurable_subtype_coe hT
+    (hT : Measurable T) : Measurable fun P : S ↦ (P.val : Measure ℝ).real (Set.Ioi (T P)) :=
+  measurable_measureReal_Ioi_of_measurable measurable_subtypeVal hT
 
 /-- On any subset `S : Set (ProbabilityMeasure ℝ)` equipped with the trace Giry σ-algebra, if
 `T : S → ℝ` is measurable, then `P ↦ (P.1 : Measure ℝ).real (Set.Iio (T P))` is measurable. -/
 @[fun_prop]
 theorem measurable_measureReal_Iio_subtype {S : Set (ProbabilityMeasure ℝ)} {T : S → ℝ}
-    (hT : Measurable T) : Measurable fun P : S ↦ (P.1 : Measure ℝ).real (Set.Iio (T P)) :=
-  measurable_measureReal_Iio_of_measurable measurable_subtype_coe hT
+    (hT : Measurable T) : Measurable fun P : S ↦ (P.val : Measure ℝ).real (Set.Iio (T P)) :=
+  measurable_measureReal_Iio_of_measurable measurable_subtypeVal hT
 
 /-- On any subset `S : Set (ProbabilityMeasure ℝ)` equipped with the trace Giry σ-algebra, if
 `T : S → ℝ` is measurable, then `P ↦ (P.1 : Measure ℝ).real {T P}` is measurable. -/
 @[fun_prop]
 theorem measurable_measureReal_singleton_subtype {S : Set (ProbabilityMeasure ℝ)} {T : S → ℝ}
-    (hT : Measurable T) : Measurable fun P : S ↦ (P.1 : Measure ℝ).real {T P} :=
-  measurable_measureReal_singleton_of_measurable measurable_subtype_coe hT
+    (hT : Measurable T) : Measurable fun P : S ↦ (P.val : Measure ℝ).real {T P} :=
+  measurable_measureReal_singleton_of_measurable measurable_subtypeVal hT
 
 /-- On any subset `S : Set (ProbabilityMeasure ℝ)` equipped with the trace Giry σ-algebra, if
 `T : S → ℝ` is measurable, then `P ↦ (P.1 : Measure ℝ).real (Set.Ici (T P))` is measurable. -/
 @[fun_prop]
 theorem measurable_measureReal_Ici_subtype {S : Set (ProbabilityMeasure ℝ)} {T : S → ℝ}
-    (hT : Measurable T) : Measurable fun P : S ↦ (P.1 : Measure ℝ).real (Set.Ici (T P)) :=
-  measurable_measureReal_Ici_of_measurable measurable_subtype_coe hT
+    (hT : Measurable T) : Measurable fun P : S ↦ (P.val : Measure ℝ).real (Set.Ici (T P)) :=
+  measurable_measureReal_Ici_of_measurable measurable_subtypeVal hT
 
 /-- On any subset `S : Set (ProbabilityMeasure ℝ)` equipped with the trace Giry σ-algebra, if
 `T : S → ℝ` is measurable, then `P ↦ (P.1 : Measure ℝ).real (Set.Iic (T P))` is measurable. -/
 @[fun_prop]
 theorem measurable_measureReal_Iic_subtype {S : Set (ProbabilityMeasure ℝ)} {T : S → ℝ}
-    (hT : Measurable T) : Measurable fun P : S ↦ (P.1 : Measure ℝ).real (Set.Iic (T P)) :=
-  measurable_measureReal_Iic_of_measurable measurable_subtype_coe hT
+    (hT : Measurable T) : Measurable fun P : S ↦ (P.val : Measure ℝ).real (Set.Iic (T P)) :=
+  measurable_measureReal_Iic_of_measurable measurable_subtypeVal hT
 
 end ComposedThresholdMeasurability
 

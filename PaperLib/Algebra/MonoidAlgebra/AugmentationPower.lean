@@ -4,7 +4,9 @@ public import PaperLib.Algebra.Category.StarAlgCat.Adjunction
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.Finiteness
-public import TauCeti.Algebra.MonoidAlgebra.Augmentation
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Nilpotent
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Quotient
 
 import PaperLib.Algebra.MonoidAlgebra.FinitelyGeneratedAbelian
 import Mathlib.GroupTheory.Abelianization.Finite
@@ -71,6 +73,11 @@ This module develops canonical infrastructure for the augmentation ideal `I[G]` 
   `MonoidAlgebra.augIdeal_sq_eq_self_iff_finite_abelianization`.
 - **Witnesses**: `MonoidAlgebra.augIdeal_sq_ne_self_int`,
   `MonoidAlgebra.augIdeal_sq_eq_self_perm_fin_three`.
+
+## References
+
+* Piotr Mizerka, Piotr W. Nowak, *On order units in the augmentation ideal*, arXiv:2301.07590
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -458,7 +465,7 @@ theorem augIdeal_pow_restrictScalars_eq_span_mul_right {S : Set G} (hS : Subgrou
       rintro _ ⟨w, g, rfl⟩
       have hs : ((1 : MonoidAlgebra R G) - single (w 0 : G) 1) * single 1 1 ∈
           {x : MonoidAlgebra R G | ∃ s ∈ S, ∃ g : G, x = (1 - single s 1) * single g 1} :=
-        ⟨w 0, (w 0).2, 1, rfl⟩
+        ⟨w 0, (w 0).property, 1, rfl⟩
       have hw : augWordProd R (fun i : Fin n ↦ (w i.succ : G)) * single g 1 ∈
           {x : MonoidAlgebra R G |
             ∃ (w : Fin n → S) (g : G), x = augWordProd R (fun i ↦ (w i : G)) * single g 1} :=
@@ -538,7 +545,7 @@ theorem augIdeal_pow_restrictScalars_eq_span_mul_left {S : Set G} (hS : Subgroup
         ⟨fun i ↦ w (Fin.castSucc i), g, rfl⟩
       have hs : single 1 1 * ((1 : MonoidAlgebra R G) - single (w (Fin.last n) : G) 1) ∈
           {x : MonoidAlgebra R G | ∃ s ∈ S, ∃ g : G, x = single g 1 * (1 - single s 1)} :=
-        ⟨w (Fin.last n), (w (Fin.last n)).2, 1, rfl⟩
+        ⟨w (Fin.last n), (w (Fin.last n)).property, 1, rfl⟩
       have hprod :
           (single g 1 * augWordProd R (fun i : Fin n ↦ (w (Fin.castSucc i) : G))) *
               (single 1 1 * ((1 : MonoidAlgebra R G) - single (w (Fin.last n) : G) 1)) ∈

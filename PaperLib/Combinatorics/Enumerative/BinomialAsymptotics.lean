@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 
+import Mathlib.Data.Nat.Choose.Bounds
 import TauCeti.Analysis.SpecialFunctions.Choose
 
 /-!
@@ -36,6 +37,11 @@ weighted binomial tail bound covering Hamming ball volumes.
   tail / Hamming ball volume bounds $\sum_{j=0}^{r} \binom{n}{j} c^j \le (e c n / r)^r \le
   (r + 1) (e c n / r)^r$ for $1 \le r \le n$ and $1 \le c$.
 - `Real.binomialAsymptotics_witness_four_two`: concrete non-vacuity witness at $(n, k) = (4, 2)$.
+
+## References
+
+* Nati Linial, Adi Shraibman, *Larger Corner-Free Sets from Better NOF Exactly-$N$ Protocols*,
+  arXiv:2102.00421 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -94,7 +100,7 @@ theorem choose_le_exp_mul_div_pow (n : ℕ) {k : ℕ} (hk : 1 ≤ k) :
   have h2 : (k : ℝ) ^ k / (k ! : ℝ) ≤ Real.exp k :=
     Real.pow_div_factorial_le_exp (x := (k : ℝ)) hk_pos.le k
   have h3 : (1 : ℝ) / (k ! : ℝ) ≤ (Real.exp 1 / k) ^ k := by
-    rw [div_pow, ← Real.exp_nat_mul, mul_one,
+    rw [div_pow, ← exp_natCast_mul, mul_one,
       div_le_div_iff₀ (by positivity) (by positivity)]
     rw [div_le_iff₀ (by positivity)] at h2
     linarith
@@ -132,7 +138,7 @@ private lemma pow_mul_one_sub_pow_eq_exp_neg_binEntropy {n k : ℕ} (hk : 0 < k)
             ((n : ℝ) * (1 - (k : ℝ) / n)) * Real.log (1 - (k : ℝ) / n) := by ring
       _ = (k : ℝ) * Real.log ((k : ℝ) / n) +
             ((n - k : ℕ) : ℝ) * Real.log (1 - (k : ℝ) / n) := by rw [hnp, hn1p]
-  rw [hexp, Real.exp_add, Real.exp_nat_mul, Real.exp_nat_mul,
+  rw [hexp, Real.exp_add, exp_natCast_mul, exp_natCast_mul,
     Real.exp_log hp_pos, Real.exp_log h1p_pos]
 
 private lemma succ_mul_choose_succ_eq_sub_mul_choose {n j : ℕ} (hjn : j < n) :
@@ -633,7 +639,7 @@ theorem sum_choose_mul_pow_le_exp_mul_div_pow {n r : ℕ} {c : ℝ}
       _ = ((r : ℝ) / n + 1) ^ n := (add_pow ((r : ℝ) / n) 1 n).symm
       _ ≤ (Real.exp ((r : ℝ) / n)) ^ n :=
           pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) n
-      _ = Real.exp r := by rw [← Real.exp_nat_mul, mul_div_cancel₀ _ hn_pos.ne']
+      _ = Real.exp r := by rw [← exp_natCast_mul, mul_div_cancel₀ _ hn_pos.ne']
   have hmul := mul_le_mul_of_nonneg_right hweighted (by positivity : 0 ≤ (c * n / r) ^ r)
   have hcancel : ((r : ℝ) / (c * n)) ^ r * (c * n / r) ^ r = 1 := by
     rw [← mul_pow]
@@ -650,7 +656,7 @@ theorem sum_choose_mul_pow_le_exp_mul_div_pow {n r : ℕ} {c : ℝ}
           _ = _ := by ring
     _ ≤ Real.exp r * (c * n / r) ^ r := hmul
     _ = (Real.exp 1 * c * n / r) ^ r := by
-        rw [show (r : ℝ) = (r : ℕ) * (1 : ℝ) by ring, Real.exp_nat_mul, ← mul_pow]
+        rw [show (r : ℝ) = (r : ℕ) * (1 : ℝ) by ring, exp_natCast_mul, ← mul_pow]
         congr 1
         ring
 

@@ -71,6 +71,12 @@ $[-1, 1]^d$.
   Cartesian product grids $S^d \subset [-1, 1]^d$ and the product Chebyshev polynomial mesh
   norming inequality $\|p\|_{[-1, 1]^d} \le \sec(\pi / (2 m)) \|p\|_{S^d}$ for multivariate
   polynomials of total degree $\le n$ when $S$ is a Chebyshev angle net of order $m n$.
+
+## References
+
+* L. Bialas-Ciez, D. J. Kenne, A. Sommariva, M. Vianello, *Evaluating Lebesgue constants by
+  Chebyshev polynomial meshes on cube, simplex and ball*, arXiv:2311.18656 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -267,7 +273,7 @@ theorem chebyshevZeroFinset_succ (n : ℕ) :
     push_cast
     rfl
   · rintro ⟨j, rfl⟩
-    refine ⟨j.1, j.2, ?_⟩
+    refine ⟨j.val, j.isLt, ?_⟩
     push_cast
     rfl
 
@@ -334,13 +340,13 @@ theorem chebyshevLobattoFinset_eq_image_clenshawCurtisNode (k : ℕ) :
   ext x
   simp only [mem_chebyshevLobattoFinset, Finset.mem_range, Finset.mem_image, Finset.mem_univ,
     true_and, Polynomial.Chebyshev.clenshawCurtisNode_eq_cos]
-  exact ⟨fun ⟨j, hj, h⟩ ↦ ⟨⟨j, hj⟩, h⟩, fun ⟨j, h⟩ ↦ ⟨j.1, j.2, h⟩⟩
+  exact ⟨fun ⟨j, hj, h⟩ ↦ ⟨⟨j, hj⟩, h⟩, fun ⟨j, h⟩ ↦ ⟨j.val, j.isLt, h⟩⟩
 
 /-- Every Chebyshev–Lobatto node belongs to `chebyshevLobattoFinset k`. -/
 theorem clenshawCurtisNode_mem_chebyshevLobattoFinset (k : ℕ) (j : Fin (k + 1)) :
     Polynomial.Chebyshev.clenshawCurtisNode k j ∈ chebyshevLobattoFinset k := by
   rw [Polynomial.Chebyshev.clenshawCurtisNode_eq_cos, mem_chebyshevLobattoFinset]
-  exact ⟨j.1, Finset.mem_range.mpr j.2, rfl⟩
+  exact ⟨j.val, Finset.mem_range.mpr j.isLt, rfl⟩
 
 /-- Exact cardinality `(chebyshevLobattoFinset k).card = k + 1` for every `k : ℕ`. -/
 theorem card_chebyshevLobattoFinset (k : ℕ) :
@@ -745,7 +751,7 @@ private lemma exists_unitCircle_poly_of_isTrigPolyDegLE {n : ℕ} {h : ℝ → �
       Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     have hkd := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul, Complex.cos, Complex.sin,
+    rw [← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul, Complex.cos, Complex.sin,
       show ↑(n + k) * (Complex.I * ↑u) = Complex.I * ↑n * ↑u + ↑k * ↑u * Complex.I by
         push_cast; ring,
       show ↑(n - k) * (Complex.I * ↑u) = Complex.I * ↑n * ↑u + -↑k * ↑u * Complex.I by

@@ -31,7 +31,7 @@ The proof combines:
 - `FirstOrder.Language.isModelComplete_realExpansionTheory_anDivRootFamily`
 -/
 
-@[expose] public section
+public section
 
 namespace FirstOrder.Language
 
@@ -825,8 +825,8 @@ theorem projRep_of_isTermFun_anDivRootFamily {n m : ℕ}
       · exact hdiv.elim
       · rcases d with _ | d
         · rcases Set.mem_singleton_iff.mp hdiv with rfl
-          have heq : (fun x ↦ Real.wResDivFun fun j ↦ g j x) =
-              fun x ↦ Real.wResDivFun ![g 0 x, g 1 x] := by
+          have heq : (fun x ↦ Real.restrictedDivFun fun j ↦ g j x) =
+              fun x ↦ Real.restrictedDivFun ![g 0 x, g 1 x] := by
             ext x; congr 1; ext j; fin_cases j <;> rfl
           rw [heq]; exact projRep_restrictedDiv (ih 0) (ih 1)
         · exact hdiv.elim
@@ -834,8 +834,8 @@ theorem projRep_of_isTermFun_anDivRootFamily {n m : ℕ}
       · exact hinvroot.elim
       · rcases d with _ | d
         · rcases hinvroot with rfl | ⟨k, hk, rfl⟩
-          · have heq : (fun x ↦ Real.wInvFun fun j ↦ g j x) =
-                fun x ↦ Real.wInvFun ![g 0 x] := by
+          · have heq : (fun x ↦ Real.invUnaryFun fun j ↦ g j x) =
+                fun x ↦ Real.invUnaryFun ![g 0 x] := by
               ext x; congr 1; ext j; fin_cases j; rfl
             rw [heq]; exact projRep_inv (ih 0)
           · have heq : (fun x ↦ Real.nthRootUnaryFun k fun j ↦ g j x) =

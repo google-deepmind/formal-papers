@@ -44,6 +44,11 @@ stochastic processes taking values in finite-dimensional Euclidean spaces (`Eucl
   `ProbabilityTheory.isStronglyPredictable_delayPredictableSample`
 * `ProbabilityTheory.locallyBrownianIntegrable_delay_comp`,
   `ProbabilityTheory.integrableOn_delay_comp`
+
+## References
+
+* Guangqiang Lan, Qi Liu, *Mean square exponential stability of numerical methods for stochastic
+  differential delay equations*, arXiv:2306.12116 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -425,7 +430,7 @@ theorem locallyBrownianIntegrable_delay_comp {d Ω : Type*} [Finite d]
         Metric.closedBall (0 : EuclideanSpace ℝ d) R := by
       simp [hR_nonneg]
     exact (norm_nonneg _).trans (hC (0, 0) h0)
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hfin : Fact (nnvolume (Set.Ioc 0 T) < ∞) := ⟨by simp⟩
   refine MemLp.of_bound
     (((hpredF.mono ℱ.predictable_le_prod).measurable.comp

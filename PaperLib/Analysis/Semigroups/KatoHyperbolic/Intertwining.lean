@@ -34,6 +34,12 @@ All results are proved under standard Lean axioms.
 * `PaperLib.LinearEvolution.exists_graphOp_of_strongLimit`: existence of the jointly strongly
   continuous graph-space evolution family `WZ(t, s)` intertwining `W(t, s)` and giving forward
   differentiability of `r ↦ W r s (graphInclL (A 0) z)` on `[s, T]`.
+
+## References
+
+* Roberto de A. Capistrano-Filho, Boumediène Chentouf, Victor H. Gonzalez Martinez, Juan Ricardo
+  Muñoz, *On the boundary stabilization of the KdV-KdV system with time-dependent delay*,
+  arXiv:2305.15532 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

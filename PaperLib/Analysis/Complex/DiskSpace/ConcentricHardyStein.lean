@@ -36,6 +36,12 @@ smooth regularizations $(\|f(r w)\|^2 + \varepsilon^2)^{p/2}$.
   radial Hardy--Stein identity on concentric discs (`0 < r < 1`):
   $$\mathrm{circleAverage}\ (\|f \cdot\|^p)\ 0\ r - \|f(0)\|^p =
     \frac{p^2}{2} \int_{B(0, r)} \|f(z)\|^{p - 2} \|f'(z)\|^2 \log\frac{r}{\|z\|}\,\mathrm{d}A(z).$$
+
+## References
+
+* Maria Kourou, Eleftherios K. Theodosiadis, Konstantinos Zarvalis, *Eigenvalues for
+  Infinitesimal Generators of Semigroups of Composition Operators*, arXiv:2508.00666 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -419,7 +425,7 @@ theorem integrableOn_hardyStein_rpow_ball {f : ℂ → ℂ}
   · have hloc : ∀ z₀ : closedBall (0 : ℂ) r,
         ∃ δ > 0, IntegrableOn
           (fun z ↦ ‖f z‖ ^ (p - 2) * ‖deriv f z‖ ^ 2 * Real.log (1 / ‖z‖) ^ β)
-          (ball z₀.1 δ) volume := fun ⟨z₀, hz₀⟩ ↦
+          (ball z₀.val δ) volume := fun ⟨z₀, hz₀⟩ ↦
       integrableOn_hardyStein_rpow_nhds hf han hzero hp hβ hr1 z₀ hz₀
     choose δ hδ_pos hδ_int using hloc
     let radius : ℂ → ℝ := fun z₀ ↦
@@ -478,7 +484,7 @@ private lemma ae_ne_zero_of_not_eqOn_ball {q : ℂ → ℂ} {R : ℝ} (hR : 1 < 
   have hq_an : AnalyticOnNhd ℂ q (ball (0 : ℂ) R) := hq.analyticOnNhd isOpen_ball
   have hcnt : {w ∈ ball (0 : ℂ) 1 | q w = 0}.Countable := by
     have hloc_fin : ∀ z₀ : closedBall (0 : ℂ) 1,
-        ∃ δ > 0, (ball z₀.1 δ ∩ {w | q w = 0}).Subsingleton := by
+        ∃ δ > 0, (ball z₀.val δ ∩ {w | q w = 0}).Subsingleton := by
       rintro ⟨z₀, hz₀⟩
       have hz₀R : z₀ ∈ ball (0 : ℂ) R := closedBall_subset_ball hR hz₀
       rcases (hq_an z₀ hz₀R).eventually_eq_zero_or_eventually_ne_zero with hev0 | hev_ne

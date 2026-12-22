@@ -32,6 +32,11 @@ Every declaration in this module is proved under standard Lean axioms.
 - Ambro–Barcău–Muirhead reciprocal-product inequality and sharpness:
   `Real.sum_inv_lt_sum_inv_of_prod_le`, `Real.sum_inv_lt_sum_inv_of_prod_le_nat`,
   `Real.not_sum_inv_lt_of_not_monotone_fin_two`.
+
+## References
+
+* Hung Viet Chu, *A Threshold for the Best Two-term Underapproximation by Egyptian Fractions*,
+  arXiv:2306.12564 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

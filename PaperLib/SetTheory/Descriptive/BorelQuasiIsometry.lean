@@ -30,6 +30,11 @@ quasi-isometries between locally finite and bounded-degree Borel graphs on stand
   `SimpleGraph.IsBorelQuasiIsometry.isBorelQuasiIsometry_borelQuasiIsoInv`
 - `Descriptive.intCollapseZeroOne`, `Descriptive.intPathTwoGraph`,
   `Descriptive.intTriangleThreeGraph`: `[Nontrivial]` witnesses on `ℤ`.
+
+## References
+
+* Kazuki Okamura, *Asymptotic estimates for multiple point ranges of transient random walks on
+  graphs*, arXiv:2606.00648 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -120,12 +125,12 @@ theorem isBoundedPartialBij_iff_relGraph_subset_distRelSet {φ : PEquiv X X} :
 /-- Characterization of bounded displacement by finiteness of the supremum displacement over
 `φ.relGraph`. -/
 theorem isBoundedPartialBij_iff_iSup_lt_top {φ : PEquiv X X} :
-    G.IsBoundedPartialBij φ ↔ (⨆ p : φ.relGraph, G.edist p.1.1 p.1.2) < ⊤ := by
+    G.IsBoundedPartialBij φ ↔ (⨆ p : φ.relGraph, G.edist p.val.1 p.val.2) < ⊤ := by
   refine ⟨fun ⟨k, hk⟩ ↦
-      (iSup_le fun p : φ.relGraph ↦ hk p.1.2 p.1.1 p.2).trans_lt (WithTop.coe_lt_top k),
+      (iSup_le fun p : φ.relGraph ↦ hk p.val.2 p.val.1 p.property).trans_lt (WithTop.coe_lt_top k),
     fun hlt ↦ ?_⟩
-  lift (⨆ p : φ.relGraph, G.edist p.1.1 p.1.2) to ℕ using hlt.ne with k hk
-  exact ⟨k, fun x y hy ↦ hk ▸ le_iSup (fun p : φ.relGraph ↦ G.edist p.1.1 p.1.2) ⟨(y, x), hy⟩⟩
+  lift (⨆ p : φ.relGraph, G.edist p.val.1 p.val.2) to ℕ using hlt.ne with k hk
+  exact ⟨k, fun x y hy ↦ hk ▸ le_iSup (fun p : φ.relGraph ↦ G.edist p.val.1 p.val.2) ⟨(y, x), hy⟩⟩
 
 /-- The empty partial equivalence `⊥ : PEquiv X X` has bounded displacement in `G`. -/
 theorem isBoundedPartialBij_bot : G.IsBoundedPartialBij ⊥ :=
@@ -1020,8 +1025,8 @@ theorem IsBorelQuasiIsometry.measurableSet_closestPreimageSet_uncurry_of_isLocal
   rcases (G.isQuasiIsometry_iff_exists_isNatQuasiIsometryWith G').mp hγ.isQuasiIsometry with
     ⟨l, c, r, hγ_qi⟩
   have heq : {p : Y × X | p.2 ∈ G'.closestPreimageSet γ p.1} = ⋃ k : Fin (r + 1),
-      ({p : Y × X | (⨅ z : X, G'.edist p.1 (γ z)) = (k.1 : ℕ∞)} ∩
-        {p : Y × X | G'.edist p.1 (γ p.2) = (k.1 : ℕ∞)}) := by
+      ({p : Y × X | (⨅ z : X, G'.edist p.1 (γ z)) = (k.val : ℕ∞)} ∩
+        {p : Y × X | G'.edist p.1 (γ p.2) = (k.val : ℕ∞)}) := by
     ext ⟨y, x⟩
     simp only [Set.mem_ofPred_eq, mem_closestPreimageSet_iff, Set.mem_iUnion, Set.mem_inter_iff]
     refine ⟨fun heq_min ↦ ?_, fun ⟨_, hk₁, hk₂⟩ ↦ hk₂.trans hk₁.symm⟩
@@ -1033,8 +1038,8 @@ theorem IsBorelQuasiIsometry.measurableSet_closestPreimageSet_uncurry_of_isLocal
       rw [ENat.natCast_le_natCast] at hle; exact ⟨⟨k, Nat.lt_succ_of_le hle⟩, rfl, heq_min⟩
   rw [heq]; refine MeasurableSet.iUnion fun k ↦ MeasurableSet.inter ?_ ?_
   · exact measurable_fst
-      (hγ_qi.measurableSet_iInf_edist_eq_coe_of_isLocallyFinite hfinX hG' hγ_meas k.1)
-  · exact (measurable_fst.prodMk (hγ_meas.comp measurable_snd)) (hG'.measurableSet_edist_eq k.1)
+      (hγ_qi.measurableSet_iInf_edist_eq_coe_of_isLocallyFinite hfinX hG' hγ_meas k.val)
+  · exact (measurable_fst.prodMk (hγ_meas.comp measurable_snd)) (hG'.measurableSet_edist_eq k.val)
 
 /-- **Measurability of `borelQuasiIsoInv` for locally finite Borel graphs**: `G'.borelQuasiIsoInv γ`
 is measurable when `G` is locally finite, `G'` is locally finite Borel, and `X` is nonempty. -/

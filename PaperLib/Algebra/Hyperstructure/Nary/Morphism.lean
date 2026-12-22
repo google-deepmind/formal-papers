@@ -29,6 +29,11 @@ isomorphisms (`Hyperstructure.Nary.KrasnerMNEquiv`) between Krasner $(m,n)$-hype
 - `Hyperstructure.Nary.KrasnerMNEquiv.isOne_map_one`,
   `Hyperstructure.Nary.KrasnerMNEquiv.map_one_of_two`: scalar-identity transfer and automatic
   preservation of `1` for `n = 2`.
+
+## References
+
+* M. Anbarloei, *Extensions of $n$-ary prime hyperideals via an $n$-ary multiplicative subset in
+  a Krasner $(m,n)$-hyperring*, arXiv:2205.15318 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

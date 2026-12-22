@@ -71,6 +71,11 @@ return map for forced resonant Liénard oscillators `x'' + f(x) x' + g(x) + n^2 
   continuous Poincaré return map.
 - `PaperLib.ODE.resonant_divergence_witness_arctan`: concrete nonlinear damped witness satisfying
   all hypotheses and exhibiting genuine global divergence at both `+∞` and `-∞`.
+
+## References
+
+* Philip Korman, Yi Li, *Nonlinear oscillators at resonance with periodic forcing*,
+  arXiv:2512.14940 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -298,14 +303,14 @@ theorem exists_subseq_sol_Icc_of_bdd {f g e : ℝ → ℝ} {n : ℕ} {M_F M_g R 
     have hρ : Tendsto (fun r : ℝ ↦ L * r) (𝓝 0) (𝓝 0) := by
       simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul L
     refine Metric.equicontinuous_of_continuity_modulus (fun r ↦ L * r) hρ _ fun t₁ t₂ j ↦ ?_
-    exact hz_lip j t₁ t₁.2 t₂ t₂.2
+    exact hz_lip j t₁ t₁.property t₂ t₂.property
   have hG_cpt : IsCompact (closure (range G)) :=
     ArzelaAscoli.isCompact_closure_range_of_equicontinuous hG_equi fun t ↦ by
       refine ⟨Metric.closedBall (0 : ℝ × ℝ) (B + M_F), isCompact_closedBall _ _, fun j ↦ ?_⟩
       rw [Metric.mem_closedBall, dist_zero_right]
       change ‖(x j t, u j t)‖ ≤ B + M_F
       rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
-      exact max_le (le_trans (hx_bdd j t t.2) (by linarith)) (hu_bdd j t t.2)
+      exact max_le (le_trans (hx_bdd j t t.property) (by linarith)) (hu_bdd j t t.property)
   obtain ⟨g_lim, _, ψ, hψ_mono, hψ_lim⟩ :=
     hG_cpt.tendsto_subseq (fun j ↦ subset_closure (mem_range_self j))
   have hpt_lim : ∀ t : Icc (0 : ℝ) (2 * Real.pi),

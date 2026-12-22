@@ -58,6 +58,11 @@ over an arbitrary associative ring (or semiring where subtraction is not needed)
 ## Formalization notes
 
 None.
+
+## References
+
+* Gangyong Lee, *The rational hull of modules*, arXiv:2309.12621 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -249,21 +254,21 @@ theorem Module.HasC2.hasC3 (h : Module.HasC2 R M) : Module.HasC3 R M := by
   have hp_inj : Function.Injective (p ∘ₗ D₂.subtype) := by
     rw [injective_iff_map_eq_zero]
     intro x hx
-    have hπx : π x.1 = 0 := K₁.injective_subtype hx
-    have hxD₁ : x.1 ∈ D₁ := by
-      have hmem : x.1 ∈ LinearMap.ker π := hπx
+    have hπx : π x.val = 0 := K₁.injective_subtype hx
+    have hxD₁ : x.val ∈ D₁ := by
+      have hmem : x.val ∈ LinearMap.ker π := hπx
       rwa [Submodule.ker_projectionOnto] at hmem
-    exact Subtype.ext (Submodule.disjoint_def.mp hdisj x.1 hxD₁ x.2)
+    exact Subtype.ext (Submodule.disjoint_def.mp hdisj x.val hxD₁ x.property)
   set N' : Submodule R M := LinearMap.range (p ∘ₗ D₂.subtype)
   have hN'K₁ : N' ≤ K₁ := by
-    rintro _ ⟨x, rfl⟩; exact (π x.1).2
+    rintro _ ⟨x, rfl⟩; exact (π x.val).property
   obtain ⟨W, hNW⟩ := h D₂ N' ⟨K₂, hDK₂⟩ ⟨LinearEquiv.ofInjective (p ∘ₗ D₂.subtype) hp_inj⟩
   have hsup_eq : D₁ ⊔ N' = D₁ ⊔ D₂ := by
     refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
     · rintro _ ⟨x, rfl⟩
-      have heq : p x.1 = -(x.1 - p x.1) + x.1 := by abel
-      exact heq ▸ add_mem (Submodule.mem_sup_left (neg_mem (hsub_mem x.1)))
-        (Submodule.mem_sup_right x.2)
+      have heq : p x.val = -(x.val - p x.val) + x.val := by abel
+      exact heq ▸ add_mem (Submodule.mem_sup_left (neg_mem (hsub_mem x.val)))
+        (Submodule.mem_sup_right x.property)
     · intro x hx
       have heq : x = (x - p x) + p x := by abel
       exact heq ▸ add_mem (Submodule.mem_sup_left (hsub_mem x))
@@ -330,7 +335,7 @@ private lemma isCompl_map_subtype_of_isCompl {D K : Submodule R M} (hDK : IsComp
     obtain ⟨b', hb', k, hkK, hbk⟩ := Submodule.mem_sup.mp hxBK
     obtain ⟨b, hbB, rfl⟩ := Submodule.mem_map.mp hb'
     have hk0 : k = 0 := Submodule.disjoint_def.mp hDK.disjoint k
-      ((eq_sub_of_add_eq' hbk) ▸ sub_mem a.2 b.2) hkK
+      ((eq_sub_of_add_eq' hbk) ▸ sub_mem a.property b.property) hkK
     rw [hk0, add_zero] at hbk
     have hab : a = b := D.injective_subtype hbk.symm
     have ha0 : a = 0 := Submodule.disjoint_def.mp hAB.disjoint a haA (hab ▸ hbB)
@@ -354,7 +359,7 @@ private lemma exists_isCompl_of_isCompl_map_subtype {D : Submodule R M} {N : Sub
   let p : D →ₗ[R] N := eN.symm.toLinearMap ∘ₗ (N.map D.subtype).projectionOnto L hNL ∘ₗ D.subtype
   refine ⟨LinearMap.ker p, LinearMap.isCompl_of_proj fun x ↦ ?_⟩
   change eN.symm (((N.map D.subtype).projectionOnto L hNL) (D.subtype (N.subtype x))) = x
-  rw [Submodule.projectionOnto_apply_of_mem_left hNL ⟨N.subtype x, x.2, rfl⟩]
+  rw [Submodule.projectionOnto_apply_of_mem_left hNL ⟨N.subtype x, x.property, rfl⟩]
   exact eN.symm_apply_apply x
 
 /-- Over a ring `R`, every direct summand of a module satisfying $(C_2)$ also satisfies $(C_2)$. -/
@@ -445,18 +450,18 @@ private lemma isCompl_comap_range_ker_of_isIdempotentElem {N : Submodule R E} {e
     (he : IsIdempotentElem e) (hN : ∀ x ∈ N, e x ∈ N) :
     IsCompl ((LinearMap.range e).comap N.subtype) ((LinearMap.ker e).comap N.subtype) := by
   refine ⟨Submodule.disjoint_def.mpr fun z hz₁ hz₂ ↦ Subtype.ext ?_, ?_⟩
-  · have h₁ : e z.1 = z.1 := apply_eq_self_of_mem_range_of_isIdempotentElem he hz₁
-    have h₂ : e z.1 = 0 := hz₂
+  · have h₁ : e z.val = z.val := apply_eq_self_of_mem_range_of_isIdempotentElem he hz₁
+    have h₂ : e z.val = 0 := hz₂
     exact h₁.symm.trans h₂
   · rw [codisjoint_iff_le_sup]
     intro z _
-    let z₁ : N := ⟨e z.1, hN z.1 z.2⟩
-    let z₂ : N := ⟨z.1 - e z.1, sub_mem z.2 (hN z.1 z.2)⟩
-    have hz₁ : z₁ ∈ (LinearMap.range e).comap N.subtype := ⟨z.1, rfl⟩
+    let z₁ : N := ⟨e z.val, hN z.val z.property⟩
+    let z₂ : N := ⟨z.val - e z.val, sub_mem z.property (hN z.val z.property)⟩
+    have hz₁ : z₁ ∈ (LinearMap.range e).comap N.subtype := ⟨z.val, rfl⟩
     have hz₂ : z₂ ∈ (LinearMap.ker e).comap N.subtype := by
-      change e (z.1 - e z.1) = 0
-      rw [map_sub, isIdempotentElem_apply he z.1, sub_self]
-    exact Submodule.mem_sup.mpr ⟨z₁, hz₁, z₂, hz₂, Subtype.ext (add_sub_cancel (e z.1) z.1)⟩
+      change e (z.val - e z.val) = 0
+      rw [map_sub, isIdempotentElem_apply he z.val, sub_self]
+    exact Submodule.mem_sup.mpr ⟨z₁, hz₁, z₂, hz₂, Subtype.ext (add_sub_cancel (e z.val) z.val)⟩
 
 private lemma isEssential_comap_preimage_of_isEssential_map {N E₁ : Submodule R E}
     {L : Submodule R N} (hess : TauCeti.IsEssential ((L.map N.subtype).comap E₁.subtype)) :
@@ -485,7 +490,8 @@ private noncomputable def prodEquivSupOfDisjoint {E₁ E₂ : Submodule R E}
     (hdisj : Disjoint E₁ E₂) : (E₁ × E₂) ≃ₗ[R] ↥(E₁ ⊔ E₂) :=
   LinearEquiv.ofBijective
     (((E₁.subtype ∘ₗ LinearMap.fst R E₁ E₂) + (E₂.subtype ∘ₗ LinearMap.snd R E₁ E₂)).codRestrict
-      (E₁ ⊔ E₂) fun x ↦ add_mem (Submodule.mem_sup_left x.1.2) (Submodule.mem_sup_right x.2.2))
+      (E₁ ⊔ E₂) fun x ↦
+        add_mem (Submodule.mem_sup_left x.1.property) (Submodule.mem_sup_right x.2.property))
     ⟨fun ⟨x₁, x₂⟩ ⟨y₁, y₂⟩ h ↦ by
       have heq : (x₁ : E) + x₂ = y₁ + y₂ := congrArg Subtype.val h
       have hsub : (x₁ : E) - y₁ = y₂ - x₂ := by
@@ -493,7 +499,7 @@ private noncomputable def prodEquivSupOfDisjoint {E₁ E₂ : Submodule R E}
           _ = (y₁ + y₂) - y₁ - x₂ := by rw [heq]
           _ = y₂ - x₂ := by abel
       have h0 : (x₁ : E) - y₁ = 0 := Submodule.disjoint_def.mp hdisj _
-        (sub_mem x₁.2 y₁.2) (hsub ▸ sub_mem y₂.2 x₂.2)
+        (sub_mem x₁.property y₁.property) (hsub ▸ sub_mem y₂.property x₂.property)
       have hx : x₁ = y₁ := Subtype.ext (sub_eq_zero.mp h0)
       subst hx
       exact Prod.ext rfl (Subtype.ext (add_left_cancel heq)),
@@ -513,7 +519,7 @@ private lemma exists_submodule_injective_and_isEssential [Module.Injective R E]
     simp only [LinearMap.mem_range, Submodule.mem_comap, Submodule.coe_subtype]
     refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hyA ↦ ⟨⟨y, hyA⟩, rfl⟩⟩
     have hxy : (x : E) = y := congrArg Subtype.val hx
-    exact hxy ▸ x.2
+    exact hxy ▸ x.property
   exact ⟨E₁, hAE₁', hE₁.moduleInjective, hrange ▸ hE₁.isEssential_range⟩
 
 private lemma exists_isCompl_and_map_eq_inf_range_of_isExtending {N : Submodule R E}
@@ -527,7 +533,8 @@ private lemma exists_isCompl_and_map_eq_inf_range_of_isExtending {N : Submodule 
   have hA_map : A.map N.subtype = N ⊓ P₁ := by
     ext x
     simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.coe_subtype, Submodule.mem_inf, A]
-    exact ⟨fun ⟨y, hyP₁, hyx⟩ ↦ ⟨hyx ▸ y.2, hyx ▸ hyP₁⟩, fun ⟨hxN, hxP₁⟩ ↦ ⟨⟨x, hxN⟩, hxP₁, rfl⟩⟩
+    exact ⟨fun ⟨y, hyP₁, hyx⟩ ↦ ⟨hyx ▸ y.property, hyx ▸ hyP₁⟩,
+      fun ⟨hxN, hxP₁⟩ ↦ ⟨⟨x, hxN⟩, hxP₁, rfl⟩⟩
   obtain ⟨B, K, hBK, hAB, hessAB⟩ := Module.IsExtending.exists_isCompl_and_isEssential A
   set B' : Submodule R E := B.map N.subtype
   have hNP₁_le : N ⊓ P₁ ≤ B' := hA_map ▸ Submodule.map_mono hAB
@@ -601,7 +608,7 @@ theorem Module.isQuasiContinuous_iff_forall_isIdempotentElem_mapsTo
     have hdisj_B₁₂ : Disjoint B₁ B₂ := Submodule.disjoint_def.mpr fun z hz₁ hz₂ ↦ by
       have hz_mem₁ : (z : E) ∈ N ⊓ E₁ := hB₁_map ▸ Submodule.mem_map_of_mem hz₁
       have hz_mem₂ : (z : E) ∈ N ⊓ E₂ := hB₂_map ▸ Submodule.mem_map_of_mem hz₂
-      exact Subtype.ext (Submodule.disjoint_def.mp hdisj_E₁₂ z.1 hz_mem₁.2 hz_mem₂.2)
+      exact Subtype.ext (Submodule.disjoint_def.mp hdisj_E₁₂ z.val hz_mem₁.2 hz_mem₂.2)
     obtain ⟨C, hBC⟩ := (Module.IsQuasiContinuous.hasC3 (R := R) (M := N)) B₁ B₂
       hB₁_compl hB₂_compl hdisj_B₁₂
     have hess_sum : TauCeti.IsEssential ((N ⊓ E₁) ⊔ (N ⊓ E₂)) := by
@@ -670,7 +677,7 @@ theorem Module.isQuasiContinuous_iff_forall_isIdempotentElem_mapsTo
         change E₁.subtype (ρ (E₁.subtype (ρ x))) = E₁.subtype (ρ x)
         rw [hρ (ρ x)]
       have hrange_e : LinearMap.range e = E₁ := le_antisymm
-        (by rintro _ ⟨x, rfl⟩; exact (ρ x).2)
+        (by rintro _ ⟨x, rfl⟩; exact (ρ x).property)
         (fun y hy ↦ ⟨y, congrArg Subtype.val (hρ ⟨y, hy⟩)⟩)
       have hcompl := isCompl_comap_range_ker_of_isIdempotentElem he (hidem e he)
       rw [hrange_e] at hcompl
@@ -714,7 +721,7 @@ theorem Module.isQuasiContinuous_iff_forall_isIdempotentElem_mapsTo
         change (E₁ ⊔ E₂).subtype (ρ ((E₁ ⊔ E₂).subtype (ρ x))) = (E₁ ⊔ E₂).subtype (ρ x)
         rw [hρ (ρ x)]
       have hrange_e : LinearMap.range e = E₁ ⊔ E₂ := le_antisymm
-        (by rintro _ ⟨x, rfl⟩; exact (ρ x).2)
+        (by rintro _ ⟨x, rfl⟩; exact (ρ x).property)
         (fun y hy ↦ ⟨y, congrArg Subtype.val (hρ ⟨y, hy⟩)⟩)
       let e₁ : Module.End R E :=
         E₁.subtype ∘ₗ LinearMap.fst R E₁ E₂ ∘ₗ φ.symm.toLinearMap ∘ₗ ρ
@@ -733,7 +740,7 @@ theorem Module.isQuasiContinuous_iff_forall_isIdempotentElem_mapsTo
         change E₁.subtype (LinearMap.fst R E₁ E₂ (φ.symm (ρ y₂))) = 0
         rw [hρ_eq, φ.symm_apply_apply]; rfl
       have he₁ : IsIdempotentElem e₁ := LinearMap.ext fun x ↦ he₁_E₁ (e₁ x)
-        (LinearMap.fst R E₁ E₂ (φ.symm (ρ x))).2
+        (LinearMap.fst R E₁ E₂ (φ.symm (ρ x))).property
       have hcompl := isCompl_comap_range_ker_of_isIdempotentElem he (hidem e he)
       rw [hrange_e] at hcompl
       have hsup_comap : (E₁ ⊔ E₂).comap N.subtype = D₁ ⊔ D₂ := by
@@ -742,8 +749,8 @@ theorem Module.isQuasiContinuous_iff_forall_isIdempotentElem_mapsTo
           change y₁ + y₂ = (z : E) at hy
           have he₁z : e₁ (z : E) = y₁ := by
             rw [← hy, map_add, he₁_E₁ y₁ hy₁, he₁_E₂ y₂ hy₂, add_zero]
-          have hy₁N : y₁ ∈ N := he₁z ▸ hidem e₁ he₁ z.1 z.2
-          have hy₂N : y₂ ∈ N := (eq_sub_of_add_eq' hy) ▸ sub_mem z.2 hy₁N
+          have hy₁N : y₁ ∈ N := he₁z ▸ hidem e₁ he₁ z.val z.property
+          have hy₂N : y₂ ∈ N := (eq_sub_of_add_eq' hy) ▸ sub_mem z.property hy₁N
           have hz_eq : z = ⟨y₁, hy₁N⟩ + ⟨y₂, hy₂N⟩ := Subtype.ext hy.symm
           rw [hz_eq, hD₁_eq, hD₂_eq]
           exact add_mem (Submodule.mem_sup_left hy₁) (Submodule.mem_sup_right hy₂)
@@ -799,7 +806,7 @@ theorem Module.not_hasC2_int_int : ¬ Module.HasC2 ℤ ℤ := by
       map_smul' := fun r x ↦ Subtype.ext (by change 2 * (r * (x : ℤ)) = r * (2 * (x : ℤ)); ring)
       left_inv := fun x ↦ Subtype.ext (Int.mul_ediv_cancel_left (x : ℤ) (by decide))
       right_inv := fun y ↦ Subtype.ext (by
-        obtain ⟨k, hk⟩ := Ideal.mem_span_singleton.mp y.2
+        obtain ⟨k, hk⟩ := Ideal.mem_span_singleton.mp y.property
         change 2 * ((y : ℤ) / 2) = (y : ℤ)
         rw [hk]; omega) }
   refine ⟨⊤, N, ⟨⊥, isCompl_top_bot⟩, ⟨e⟩, fun L hNL ↦ ?_⟩

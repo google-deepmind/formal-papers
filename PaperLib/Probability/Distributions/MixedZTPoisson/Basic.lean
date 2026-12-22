@@ -6,6 +6,7 @@ public import Mathlib.Probability.Distributions.Geometric
 public import TauCeti.Probability.Distributions.Poisson.Mixed.Basic
 public import TauCeti.Probability.Distributions.Poisson.Zero.Truncated
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Convex.Deriv
@@ -61,9 +62,14 @@ criterion proving ZTMP ⊂ MZTP is strict.
   `ProbabilityTheory.isZTMixedPoisson_cond_compl_zero_geometricMeasure`,
   `ProbabilityTheory.not_isMixedZTPoisson_dirac_two`,
   `ProbabilityTheory.variance_ztPoissonMeasure_lt_variance_mixedZTPoissonMeasure_twoPoint`.
+
+## References
+
+* Marta Pérez-Casany, Ariel Duarte-López, Jordi Valero, *Exploring the Zipf Distribution Through
+  the Lens of Mixtures*, arXiv:2511.11530 (2025) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -154,7 +160,7 @@ private lemma exp_sub_one_sq_sub_sq_mul_exp_pos {r : ℝ} (hr : 0 < r) :
   have hsq : r ^ 2 < (Real.exp (r / 2) - Real.exp (-(r / 2))) ^ 2 := by
     have hlt := exp_half_sub_exp_neg_half_gt hr; nlinarith
   have hid : (Real.exp (r / 2) - Real.exp (-(r / 2))) ^ 2 * Real.exp r = (Real.exp r - 1) ^ 2 := by
-    have h1 : Real.exp r = Real.exp (r / 2) ^ 2 := by rw [← Real.exp_nat_mul]; ring_nf
+    have h1 : Real.exp r = Real.exp (r / 2) ^ 2 := by rw [← exp_natCast_mul]; ring_nf
     have h2 : Real.exp (-(r / 2)) * Real.exp (r / 2) = 1 := by
       rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
     rw [h1, ← mul_pow, sub_mul, ← sq, ← h1, h2]
@@ -178,7 +184,7 @@ noncomputable def ztPoissonMeasure (r : ℝ≥0) : Measure ℕ :=
 
 /-- Definitional unfolding of `ProbabilityTheory.ztPoissonMeasure`. -/
 lemma ztPoissonMeasure_def (r : ℝ≥0) :
-    ztPoissonMeasure r = if r = 0 then Measure.dirac 1 else (poissonMeasure r)[|{0}ᶜ] := rfl
+    ztPoissonMeasure r = if r = 0 then Measure.dirac 1 else (poissonMeasure r)[|{0}ᶜ] := by rfl
 
 /-- At rate `0`, `ztPoissonMeasure 0` is `Measure.dirac 1`. -/
 @[simp, grind =] theorem ztPoissonMeasure_zero : ztPoissonMeasure 0 = Measure.dirac 1 := by
@@ -253,7 +259,7 @@ noncomputable def ztpPgfFun (r z : ℝ) : ℝ :=
 
 /-- Definitional unfolding of `ProbabilityTheory.ztpPgfFun`. -/
 lemma ztpPgfFun_def (r z : ℝ) :
-    ztpPgfFun r z = if r = 0 then z else (Real.exp (r * z) - 1) / (Real.exp r - 1) := rfl
+    ztpPgfFun r z = if r = 0 then z else (Real.exp (r * z) - 1) / (Real.exp r - 1) := by rfl
 
 @[simp, grind =] lemma ztpPgfFun_zero (z : ℝ) : ztpPgfFun 0 z = z := by simp [ztpPgfFun_def]
 
@@ -344,10 +350,12 @@ noncomputable def ztpMean (r : ℝ) : ℝ :=
 noncomputable def ztpVar (r : ℝ) : ℝ :=
   if r ≤ 0 then 0 else r * (1 + r) / (1 - Real.exp (-r)) - (r / (1 - Real.exp (-r))) ^ 2
 
-lemma ztpMean_def (r : ℝ) : ztpMean r = if r ≤ 0 then 1 else r / (1 - Real.exp (-r)) := rfl
+lemma ztpMean_def (r : ℝ) :
+    ztpMean r = if r ≤ 0 then 1 else r / (1 - Real.exp (-r)) := by rfl
 
 lemma ztpVar_def (r : ℝ) : ztpVar r =
-    if r ≤ 0 then 0 else r * (1 + r) / (1 - Real.exp (-r)) - (r / (1 - Real.exp (-r))) ^ 2 := rfl
+    if r ≤ 0 then 0 else r * (1 + r) / (1 - Real.exp (-r)) - (r / (1 - Real.exp (-r))) ^ 2 := by
+  rfl
 
 @[simp, grind =] lemma ztpMean_zero : ztpMean 0 = 1 := by simp [ztpMean_def]
 
@@ -620,7 +628,7 @@ noncomputable def ztpSecondMomentOfMean (m : ℝ) : ℝ := m * ((ztpMeanInv m : 
 
 /-- Definitional unfolding of `ProbabilityTheory.ztpSecondMomentOfMean`. -/
 lemma ztpSecondMomentOfMean_def (m : ℝ) :
-    ztpSecondMomentOfMean m = m * ((ztpMeanInv m : ℝ) + 1) := rfl
+    ztpSecondMomentOfMean m = m * ((ztpMeanInv m : ℝ) + 1) := by rfl
 
 /-- Evaluation of `ztpSecondMomentOfMean` at `ztpMean r` (`r : ℝ≥0`). -/
 @[simp]
@@ -684,7 +692,7 @@ noncomputable def mixedZTPoissonMeasure (ρ : Measure ℝ≥0) : Measure ℕ :=
   ρ.bind ztPoissonMeasure
 
 lemma mixedZTPoissonMeasure_def (ρ : Measure ℝ≥0) :
-    mixedZTPoissonMeasure ρ = ρ.bind ztPoissonMeasure := rfl
+    mixedZTPoissonMeasure ρ = ρ.bind ztPoissonMeasure := by rfl
 
 @[fun_prop] theorem measurable_mixedZTPoissonMeasure : Measurable mixedZTPoissonMeasure :=
   Measure.measurable_bind' measurable_ztPoissonMeasure
@@ -818,8 +826,7 @@ theorem variance_mixedZTPoissonMeasure (ρ : Measure ℝ≥0) [IsProbabilityMeas
       (∫ r : ℝ≥0, ztpVar (r : ℝ) ∂ρ) + variance (fun r : ℝ≥0 ↦ ztpMean (r : ℝ)) ρ := by
   have hk2 := (memLp_two_natCast_mixedZTPoissonMeasure_iff ρ).mpr hρ
   have hm2_int : Integrable (fun r : ℝ≥0 ↦ ztpMean (r : ℝ) ^ 2) ρ :=
-    (memLp_two_iff_integrable_sq (measurable_ztpMean.comp
-      measurable_subtype_coe).aestronglyMeasurable).mp hρ
+    (memLp_two_iff_integrable_sq hρ.aestronglyMeasurable).mp hρ
   have hvar_eq : (fun r : ℝ≥0 ↦ ztpVar (r : ℝ)) =
       fun r : ℝ≥0 ↦ ztpMean (r : ℝ) * ((r : ℝ) + 1) - ztpMean (r : ℝ) ^ 2 :=
     funext fun r ↦ by linarith [ztpVar_add_ztpMean_sq r.coe_nonneg]
@@ -975,7 +982,7 @@ noncomputable def ztMixedPoissonMeasure (ρ : Measure ℝ≥0) : Measure ℕ :=
 
 /-- Definitional unfolding of `ProbabilityTheory.ztMixedPoissonMeasure`. -/
 lemma ztMixedPoissonMeasure_def (ρ : Measure ℝ≥0) :
-    ztMixedPoissonMeasure ρ = (TauCeti.Probability.mixedPoissonMeasure ρ)[|{0}ᶜ] := rfl
+    ztMixedPoissonMeasure ρ = (TauCeti.Probability.mixedPoissonMeasure ρ)[|{0}ᶜ] := by rfl
 
 /-- Every ZTMP law gives zero mass to `{0}`. -/
 @[simp]
@@ -1024,15 +1031,15 @@ theorem isProbabilityMeasure_ztMixedPoissonMeasure (ρ : Measure ℝ≥0) [IsPro
     (mixedPoissonMeasure_singleton_zero_eq_one_iff.not.mpr hρ)
 
 /-- Membership predicate on `Measure ℕ` for Mixed Poisson laws. -/
-def IsMixedPoisson (ν : Measure ℕ) : Prop :=
+@[expose] def IsMixedPoisson (ν : Measure ℕ) : Prop :=
   ∃ ρ : Measure ℝ≥0, IsProbabilityMeasure ρ ∧ ν = TauCeti.Probability.mixedPoissonMeasure ρ
 
 /-- Membership predicate on `Measure ℕ` for Mixed Zero-Truncated Poisson (MZTP) laws. -/
-def IsMixedZTPoisson (ν : Measure ℕ) : Prop :=
+@[expose] def IsMixedZTPoisson (ν : Measure ℕ) : Prop :=
   ∃ ρ : Measure ℝ≥0, IsProbabilityMeasure ρ ∧ ν = mixedZTPoissonMeasure ρ
 
 /-- Membership predicate on `Measure ℕ` for Zero-Truncated Mixed Poisson (ZTMP) laws. -/
-def IsZTMixedPoisson (ν : Measure ℕ) : Prop :=
+@[expose] def IsZTMixedPoisson (ν : Measure ℕ) : Prop :=
   ∃ ρ : Measure ℝ≥0, IsProbabilityMeasure ρ ∧ ρ ≠ Measure.dirac 0 ∧ ν = ztMixedPoissonMeasure ρ
 
 @[simp, grind =] lemma isMixedPoisson_iff {ν : Measure ℕ} : IsMixedPoisson ν ↔
@@ -1147,7 +1154,7 @@ noncomputable def ztmpPgfComplex (ρ : Measure ℝ≥0) (z : ℂ) : ℂ :=
 lemma ztmpPgfComplex_def (ρ : Measure ℝ≥0) (z : ℂ) : ztmpPgfComplex ρ z =
     ((∫ r : ℝ≥0, Complex.exp ((r : ℂ) * (z - 1)) ∂ρ) -
       ((TauCeti.Probability.mixedPoissonMeasure ρ).real {0} : ℂ)) /
-      ((1 - (TauCeti.Probability.mixedPoissonMeasure ρ).real {0} : ℝ) : ℂ) := rfl
+      ((1 - (TauCeti.Probability.mixedPoissonMeasure ρ).real {0} : ℝ) : ℂ) := by rfl
 
 private lemma ztmpPgfComplex_eq_complexMGF (ρ : Measure ℝ≥0) (z : ℂ) :
     ztmpPgfComplex ρ z =
@@ -1407,7 +1414,7 @@ theorem not_isZTMixedPoisson_dirac_one : ¬ IsZTMixedPoisson (Measure.dirac 1) :
 theorem isZTMixedPoisson_cond_compl_zero_geometricMeasure {p : unitInterval} (hp0 : p ≠ 0)
     (hp1 : p ≠ 1) : IsZTMixedPoisson ((geometricMeasure p)[|{0}ᶜ]) := by
   have hp_pos : 0 < (p : ℝ) := unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp0)
-  have hp_lt1 : (p : ℝ) < 1 := lt_of_le_of_ne p.2.2 (fun h ↦ hp1 (Subtype.ext h))
+  have hp_lt1 : (p : ℝ) < 1 := lt_of_le_of_ne p.property.2 (fun h ↦ hp1 (Subtype.ext h))
   let _ : IsProbabilityMeasure (gammaMeasure 1 ((p : ℝ) / (1 - (p : ℝ)))) :=
     isProbabilityMeasure_gammaMeasure one_pos (div_pos hp_pos (sub_pos.mpr hp_lt1))
   let ρ : Measure ℝ≥0 := (gammaMeasure 1 ((p : ℝ) / (1 - (p : ℝ)))).map Real.toNNReal
@@ -1454,7 +1461,7 @@ theorem variance_ztPoissonMeasure_lt_variance_mixedZTPoissonMeasure_twoPoint :
   have hprob : IsProbabilityMeasure ρ := ⟨by simp [ρ, ENNReal.inv_two_add_inv_two]⟩
   have hmem : MemLp (fun r : ℝ≥0 ↦ ztpMean (r : ℝ)) 2 ρ := by
     have hmeas : AEStronglyMeasurable (fun r : ℝ≥0 ↦ ztpMean (r : ℝ)) ρ :=
-      (measurable_ztpMean.comp measurable_subtype_coe).aestronglyMeasurable
+      Measurable.aestronglyMeasurable (by fun_prop)
     rw [memLp_two_iff_integrable_sq hmeas]
     exact ((integrable_dirac (by simp)).smul_measure (by simp)).add_measure
       ((integrable_dirac (by simp)).smul_measure (by simp))

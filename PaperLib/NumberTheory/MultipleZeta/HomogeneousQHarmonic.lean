@@ -29,6 +29,12 @@ with reusable rational-function tools over `RatFunc K`:
 - `MultipleZeta.cyclotomicQHarmonic_replicate_two`: exact closed form for $z_n(\{2\}^r; \zeta)$
 - `MultipleZeta.cyclotomicQHarmonic_three_replicate_two_witness`: concrete witness for
   $z_3(\{2\}; e^{2\pi i/3})$ over $\mathbb{C}$
+
+## References
+
+* Khodabakhsh Hessami Pilehrood, Tatiana Hessami Pilehrood, Roberto Tauraso, *On $3-2-1$ values
+  of finite multiple harmonic $q$-series at roots of unity*, arXiv:2101.03576 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

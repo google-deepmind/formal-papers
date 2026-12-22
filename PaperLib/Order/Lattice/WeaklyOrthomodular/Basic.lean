@@ -49,6 +49,8 @@ $(x \sqcup y) \sqcap (x \sqcup (x \sqcup y)') = x$.
   Order **35** (2018), 527–540, `doi:10.1007/s11083-017-9448-x`.
 - L. Beran, *Orthomodular Lattices*, Mathematics and Its Applications **18**, D. Reidel
   Publishing Company, Dordrecht, 1985, `doi:10.1007/978-94-009-5215-7`.
+* Ivan Chajda, Helmut Länger, *Implication in weakly and dually weakly orthomodular lattices*,
+  arXiv:2208.03759 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

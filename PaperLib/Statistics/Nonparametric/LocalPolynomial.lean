@@ -9,7 +9,6 @@ import TauCeti.Analysis.Matrix.MeasurableSpace
 
 /-!
 # Normalized 1D Local Polynomial Estimation with Rectangular Kernel
-
 Univariate local polynomial estimation (LPE) of order $k \in \mathbb{N}$ on $[0, 1]$ with the
 rectangular/boxcar kernel $K_{\mathrm{rect}}(u) = \frac{1}{2}\mathbf{1}_{[-1, 1]}(u)$
 (`ProbabilityTheory.rectKernel`) and interval $\beta$-Hölder spaces `Real.IsBetaHolderOn` /
@@ -64,7 +63,11 @@ rectangular/boxcar kernel $K_{\mathrm{rect}}(u) = \frac{1}{2}\mathbf{1}_{[-1, 1]
   `ProbabilityTheory.abs_sum_mul_equispacedRectWeight_le_norm_sum_equispacedRectScore`,
   `ProbabilityTheory.exists_finset_piecewise_const_rectKernel`,
   `ProbabilityTheory.exists_finset_equispacedRectScore_approx`: piecewise discretization helper.
--/
+
+## References
+
+* Reihaneh Malekian, Hao Xing, Arian Maleki, *Is speckle noise more challenging to mitigate than
+  additive noise?*, arXiv:2409.16585 (2025) (CC BY 4.0). -/
 
 @[expose] public section
 

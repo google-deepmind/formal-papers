@@ -401,15 +401,15 @@ theorem rottey_van_de_voorde_thas_pseudoOval_spread
       · rintro ⟨U, hU, rfl⟩
         exact ⟨U.map e.toLinearMap, ⟨U, hU, rfl⟩, (hcomp U).symm⟩
     · rintro _ ⟨j, rfl⟩
-      have hj_ne : j.1 ≠ i := by
-        simpa [Finset.coe_singleton, Set.mem_singleton_iff] using j.2
-      have hmem : projSystemProj π i ⟨j.1, hj_ne⟩ ∈ S' := hrange ⟨⟨j.1, hj_ne⟩, rfl⟩
+      have hj_ne : j.val ≠ i := by
+        simpa [Finset.coe_singleton, Set.mem_singleton_iff] using j.property
+      have hmem : projSystemProj π i ⟨j.val, hj_ne⟩ ∈ S' := hrange ⟨⟨j.val, hj_ne⟩, rfl⟩
       have hmk_comp : eQ.symm.toLinearMap.comp (π i).mkQ =
           (⨆ l ∈ (({i} : Finset ι) : Set ι), π l).mkQ := by
         ext v
         exact (Submodule.quotEquivOfEq _ _ hsup).symm_apply_eq.mpr
           (Submodule.quotEquivOfEq_mk _ _ hsup v).symm
-      refine ⟨projSystemProj π i ⟨j.1, hj_ne⟩, hmem, ?_⟩
+      refine ⟨projSystemProj π i ⟨j.val, hj_ne⟩, hmem, ?_⟩
       rw [projSystemProj_apply, projSystemProjSet_apply, ← Submodule.map_comp, hmk_comp]
   · rw [subsetDesarguesianSpread_iff]
     exact PaperLib.Projectivization.exists_isDesarguesianSpread_of_even_pseudoOval_proj

@@ -43,6 +43,11 @@ formula $pp(n) \sim W(n)$ unconditionally under standard Lean axioms together wi
 - `PlanePartition.wright_planePartition_asymptotic`,
   `PlanePartition.isEquivalent_natCard_volume_wrightAsymptotic`: Wright's asymptotic theorem
   $pp(n) / W(n) \to 1$ and its `Asymptotics.IsEquivalent` formulation.
+
+## References
+
+* Peter Lindqvist, *Two formulas for plane paritions*, arXiv:2105.08385 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +345,7 @@ private lemma exp_neg_div_one_sub_sq_le {u : ℝ} (hu : 0 < u) :
   have hsq : (u * Real.exp (-u / 2)) ^ 2 ≤ (1 - Real.exp (-u)) ^ 2 :=
     pow_le_pow_left₀ (mul_nonneg hu.le (Real.exp_pos _).le) (hrhs ▸ hprod) 2
   have hlhs : (u * Real.exp (-u / 2)) ^ 2 = Real.exp (-u) * u ^ 2 := by
-    rw [mul_pow, ← Real.exp_nat_mul]
+    rw [mul_pow, ← Real.exp_natCast_mul]
     have e3 : ((2 : ℕ) : ℝ) * (-u / 2) = -u := by ring
     rw [e3, mul_comm]
   exact hlhs ▸ hsq
@@ -397,7 +402,7 @@ private lemma natCard_volume_le_exp_of_pos {n : ℕ} (hn : 1 ≤ n) :
   have hP_pos : 0 < P := Finset.prod_pos fun m _ ↦
     pow_pos (inv_pos.mpr (sub_pos.mpr (pow_lt_one₀ hx0 hx1 (Nat.succ_ne_zero m)))) _
   have hxn_eq : x ^ n = Real.exp (-(n : ℝ) * t) := by
-    rw [← Real.exp_nat_mul]
+    rw [← Real.exp_natCast_mul]
     congr 1
     ring
   have hcard_le : (Nat.card {π : PlanePartition // π.volume = n} : ℝ) ≤
@@ -440,7 +445,7 @@ private lemma natCard_volume_le_exp_of_pos {n : ℕ} (hn : 1 ≤ n) :
     have hr0 : 0 ≤ r := (Real.exp_pos _).le
     have hr1 : r < 1 := Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hu)
     have hpow_eq : ∀ m : ℕ, (x ^ (m + 1)) ^ (j + 1) = r ^ (m + 1) := fun m ↦ by
-      simp only [x, r, u, ← Real.exp_nat_mul]
+      simp only [x, r, u, ← Real.exp_natCast_mul]
       congr 1
       push_cast
       ring
@@ -609,7 +614,7 @@ private lemma continuous_cexp_macMahonLogC_shift (n : ℕ) {t : ℝ} (ht : 0 < t
       ← Combinatorics.tsum_complex_natCard_planePartition_eq_tprod hq, ← tsum_mul_left]
     refine tsum_congr fun d ↦ ?_
     simp only [F, z, Complex.ofReal_natCast]
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     calc
       Complex.exp ((n : ℂ) * ((t : ℂ) + (θ : ℂ) * Complex.I)) *
           ((Nat.card {π : PlanePartition // π.volume = d} : ℂ) *
@@ -634,7 +639,7 @@ private lemma continuous_cexp_macMahonLogC_shift (n : ℕ) {t : ℝ} (ht : 0 < t
   have hcont_tsum : Continuous (fun θ : ℝ ↦ ∑' d : ℕ, F d θ) := by
     refine continuous_tsum (fun d ↦ by simp only [F]; fun_prop) hbound fun d θ ↦ ?_
     simp only [F, norm_mul, Complex.norm_of_nonneg (Nat.cast_nonneg _), Complex.norm_exp]
-    rw [← Real.exp_nat_mul, mul_assoc, ← Real.exp_add]
+    rw [← Real.exp_natCast_mul, mul_assoc, ← Real.exp_add]
     have hre : ((((n : ℤ) - (d : ℤ) : ℂ) * ((t : ℂ) + (θ : ℂ) * Complex.I))).re =
         (n : ℝ) * t + (d : ℝ) * (-t) := by
       simp [Complex.mul_re]; ring

@@ -40,9 +40,14 @@ irreducible closed sets in compact $\mathrm{KC}$-spaces, the diagonal join homeo
 - `TopologicalSpace.coSoberSpace_cofinite_nat`, `TopologicalSpace.not_usSpace_cofinite_nat`,
   `TopologicalSpace.not_kcSpace_cofinite_nat`, `TopologicalSpace.not_isKIrreducible_Icc_real`:
   `[Nontrivial]` separating witnesses on `CofiniteTopology ℕ` and `ℝ`.
+
+## References
+
+* Xiaoquan Xu, Wei Ji, *Products of co-sober spaces need not be co-sober*, arXiv:2610.14434
+  (2026) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Filter Function Set Topology
 
@@ -56,6 +61,7 @@ section KIrreducible
 
 /-- The family $\mathcal{Q}^*(X)$ (often denoted $Q(X)$) of all nonempty compact saturated subsets
 of a topological space $X$. -/
+@[expose]
 def nonemptyCompactSaturateds (X : Type*) [TopologicalSpace X] : Set (Set X) :=
   {K : Set X | K.Nonempty ∧ IsCompactSaturated K}
 
@@ -70,11 +76,28 @@ variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 theorem mem_nonemptyCompactSaturateds_iff {K : Set X} :
     K ∈ nonemptyCompactSaturateds X ↔ K.Nonempty ∧ IsCompactSaturated K := Iff.rfl
 
+/-- The empty set never belongs to `TopologicalSpace.nonemptyCompactSaturateds X`. -/
+theorem empty_notMem_nonemptyCompactSaturateds (X : Type*) [TopologicalSpace X] :
+    (∅ : Set X) ∉ nonemptyCompactSaturateds X :=
+  fun h ↦ not_nonempty_empty h.1
+
+/-- For any nonempty compact subset $K \subseteq X$, its saturation `nhdsKer K` belongs to
+`TopologicalSpace.nonemptyCompactSaturateds X`. -/
+theorem nhdsKer_mem_nonemptyCompactSaturateds {K : Set X} (hKne : K.Nonempty) (hK : IsCompact K) :
+    nhdsKer K ∈ nonemptyCompactSaturateds X :=
+  ⟨hKne.mono subset_nhdsKer, hK.isCompactSaturated_nhdsKer⟩
+
 /-- For every point $x \in X$, the point saturation `nhdsKer {x}` ($\uparrow x$) belongs to
 `TopologicalSpace.nonemptyCompactSaturateds X`. -/
 theorem nhdsKer_singleton_mem_nonemptyCompactSaturateds (x : X) :
     nhdsKer ({x} : Set X) ∈ nonemptyCompactSaturateds X :=
-  ⟨⟨x, subset_nhdsKer (mem_singleton x)⟩, isCompactSaturated_nhdsKer_singleton x⟩
+  nhdsKer_mem_nonemptyCompactSaturateds (singleton_nonempty x) isCompact_singleton
+
+/-- Binary unions preserve `TopologicalSpace.nonemptyCompactSaturateds`. -/
+theorem union_mem_nonemptyCompactSaturateds {K₁ K₂ : Set X}
+    (h₁ : K₁ ∈ nonemptyCompactSaturateds X) (h₂ : K₂ ∈ nonemptyCompactSaturateds X) :
+    K₁ ∪ K₂ ∈ nonemptyCompactSaturateds X :=
+  ⟨h₁.1.mono subset_union_left, h₁.2.union h₂.2⟩
 
 /-- In a $T_1$ space, every singleton `{x}` belongs to
 `TopologicalSpace.nonemptyCompactSaturateds X`. -/
@@ -91,6 +114,7 @@ theorem mem_nonemptyCompactSaturateds_iff_isCompact [T1Space X] {K : Set X} :
 /-- A subset $K \subseteq X$ is *$k$-irreducible* if $K$ is nonempty, compact, and saturated, and
 whenever $K = K_1 \cup K_2$ for nonempty compact saturated subsets $K_1, K_2 \subseteq X$, either
 $K = K_1$ or $K = K_2$. -/
+@[expose]
 def IsKIrreducible (K : Set X) : Prop :=
   K ∈ nonemptyCompactSaturateds X ∧
     ∀ ⦃K₁ K₂ : Set X⦄,
@@ -122,6 +146,7 @@ theorem isKIrreducible_iff {K : Set X} :
 end KIrreducible
 
 /-- The family $\mathrm{K\text{-}Irr}(X)$ of all $k$-irreducible subsets of $X$. -/
+@[expose]
 def kIrreducibles (X : Type*) [TopologicalSpace X] : Set (Set X) := {K : Set X | IsKIrreducible K}
 
 /-- Explicit set-builder formula for `TopologicalSpace.kIrreducibles`. -/
@@ -340,6 +365,7 @@ theorem _root_.Topology.IsClosedEmbedding.isKIrreducible_nhdsKer_image {f : Y �
 end KIrreducibleProps
 
 /-- The family $\mathrm{Irr}_c(X)$ of all nonempty irreducible closed subsets of $X$. -/
+@[expose]
 def irreducibleCloseds (X : Type*) [TopologicalSpace X] : Set (Set X) :=
   {C : Set X | IsClosed C ∧ IsIrreducible C}
 
@@ -521,6 +547,7 @@ instance (priority := 100) instCoSoberSpaceOfFinite [Finite X] [T0Space X] : CoS
   CoSoberSpace.of_finite
 
 /-- The object property on `T0TopCat.{u}` cutting out the co-sober spaces. -/
+@[expose]
 def coSoberProperty : ObjectProperty T0TopCat.{u} := fun X ↦ CoSoberSpace X.obj
 
 /-- Explicit formula for `TopologicalSpace.coSoberProperty`. -/
@@ -792,6 +819,7 @@ private lemma induced_diagonalJoin {X : Type*} (τ₁ τ₂ : TopologicalSpace X
 diagonal map `x ↦ ⟨(x, x), rfl⟩` is a homeomorphism from `(X, τ₁ ⊓ τ₂)` (the join $\tau_1 \vee
 \tau_2$ in the lattice of open-set families) onto the subspace `Set.diagonal X` of
 `(X, τ₁) × (X, τ₂)`. -/
+@[expose]
 def diagonalJoinHomeomorph {X : Type*} (τ₁ τ₂ : TopologicalSpace X) :
     @Homeomorph X (Set.diagonal X) (τ₁ ⊓ τ₂)
       (@instTopologicalSpaceSubtype (X × X) (· ∈ Set.diagonal X)
@@ -800,7 +828,7 @@ def diagonalJoinHomeomorph {X : Type*} (τ₁ τ₂ : TopologicalSpace X) :
     (@instTopologicalSpaceSubtype (X × X) (· ∈ Set.diagonal X)
       (@instTopologicalSpaceProd X X τ₁ τ₂))
     { toFun := fun x ↦ ⟨(x, x), mem_diagonal x⟩
-      invFun := fun p ↦ p.1.1
+      invFun := fun p ↦ p.val.1
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨x, y⟩, h⟩ ↦ Subtype.ext (Prod.ext rfl (mem_diagonal_iff.mp h)) }
     (by
@@ -813,7 +841,7 @@ def diagonalJoinHomeomorph {X : Type*} (τ₁ τ₂ : TopologicalSpace X) :
       (t₂ := τ₁ ⊓ τ₂).mpr <| by
       rw [induced_diagonalJoin τ₁ τ₂, induced_compose]
       have hcomp : ((fun x : X ↦ (⟨(x, x), mem_diagonal x⟩ : Set.diagonal X)) ∘
-          fun p : Set.diagonal X ↦ p.1.1) = id :=
+          fun p : Set.diagonal X ↦ p.val.1) = id :=
         funext fun ⟨⟨x, y⟩, h⟩ ↦ Subtype.ext (Prod.ext rfl (mem_diagonal_iff.mp h))
       rw [hcomp, @induced_id (Set.diagonal X)
         (@instTopologicalSpaceSubtype (X × X) (· ∈ Set.diagonal X)
@@ -832,7 +860,7 @@ theorem diagonalJoinHomeomorph_symm_apply {X : Type*} (τ₁ τ₂ : Topological
     (p : Set.diagonal X) :
     (@Homeomorph.symm X (Set.diagonal X) (τ₁ ⊓ τ₂)
       (@instTopologicalSpaceSubtype (X × X) (· ∈ Set.diagonal X)
-        (@instTopologicalSpaceProd X X τ₁ τ₂)) (diagonalJoinHomeomorph τ₁ τ₂)) p = p.1.1 :=
+        (@instTopologicalSpaceProd X X τ₁ τ₂)) (diagonalJoinHomeomorph τ₁ τ₂)) p = p.val.1 :=
   rfl
 
 end DiagonalJoin
@@ -897,9 +925,9 @@ theorem frechetUrysohnSpace_cofinite_nat : FrechetUrysohnSpace (CofiniteTopology
       have hs_cl : IsClosed s := CofiniteTopology.isClosed_iff.mpr (Or.inr hfin)
       exact hxs (hs_cl.closure_eq ▸ hxcl)
     let f : ℕ ↪ s := hs_inf.natEmbedding
-    refine ⟨fun n ↦ (f n).1, fun n ↦ (f n).2, ?_⟩
+    refine ⟨fun n ↦ (f n).val, fun n ↦ (f n).property, ?_⟩
     rw [CofiniteTopology.nhds_eq, ← Nat.cofinite_eq_atTop]
-    have hinj : Injective (fun n : ℕ ↦ (f n).1) := Subtype.val_injective.comp f.injective
+    have hinj : Injective (fun n : ℕ ↦ (f n).val) := Subtype.val_injective.comp f.injective
     exact hinj.tendsto_cofinite.mono_right le_sup_right
 
 /-- Positive `[Nontrivial]` witness: `CofiniteTopology ℕ` is anti-Hausdorff. -/

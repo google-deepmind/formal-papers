@@ -5,10 +5,11 @@ Authors: The PaperLib contributors
 -/
 module
 
-public import
-  PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicContinuationProof.SpaceTimeHierarchy
-public import PaperLib.Analysis.NonlinearParabolicRegularity.ParabolicLocalization
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import PaperLib.Analysis.NonlinearParabolicRegularity.SmoothDomain
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Two
 
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -16,16 +17,17 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 # Time-Space Jet Commutation and Time-Hölder Bounds for Parabolic `C^{2, α}` Spaces
 
 Provides, under standard Lean axioms, arbitrary-exponent `α ∈ (0, 1]` parabolic `C^{2, α}`
-helpers for clamped time extensions `timeExtension` and spatial 2-jets `jet4Of`:
+helpers for clamped time extensions `timeExtension` and spatial 2-jets
+`(w (slabMk x t), ∇w (x, t), D²w (x, t))` (definitionally equal to `TauCeti.PDE.jet4Of w x t`):
 
 * `PaperLib.Analysis.PDE.hasDerivWithinAt_timeExtension_shift_of_holder`: time derivative of a
   shifted clamped time extension `s ↦ timeExtension hτ₁.le w x (s + h)`.
 * `PaperLib.Analysis.PDE.timeExtension_sub_eq_integral_of_holder`: fundamental theorem of calculus
   for `timeExtension hτ.le w x`.
 * `PaperLib.Analysis.PDE.norm_jet4Of_le_of_holder`: pointwise norm bound
-  `‖jet4Of w x t‖ ≤ (n + 2) * ‖w‖`.
+  `‖(w(x, t), ∇w(x, t), D²w(x, t))‖ ≤ (n + 2) * ‖w‖`.
 * `PaperLib.Analysis.PDE.holder_jet4Of_time_le_of_holder`: time-increment bound
-  `‖jet4Of w y t₁ - jet4Of w y t₂‖ ≤ (n + 6) * ‖w‖ * |t₁ - t₂| ^ (α / 2)` for `α ≤ 1`.
+  `‖(w, ∇w, D²w)(y, t₁) - (w, ∇w, D²w)(y, t₂)‖ ≤ (n + 6) * ‖w‖ * |t₁ - t₂| ^ (α / 2)` for `α ≤ 1`.
 * `PaperLib.Analysis.PDE.hasDerivWithinAt_jet4Of_of_timeDerivL_eq`: spatial-derivative /
   time-derivative commutation on `closure Q × [0, τ]` for `0 < α`.
 
@@ -46,6 +48,53 @@ open ParabolicC2HolderSpace
 open scoped ContDiff Matrix.Norms.Elementwise NNReal ENNReal BoundedContinuousFunction
 
 variable {n : ℕ}
+
+private def gradOfCLM : (EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
+  (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n))).symm.toContinuousLinearMap
+
+private lemma norm_gradOfCLM_le (L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
+    ‖gradOfCLM L‖ ≤ ‖L‖ := by
+  simp [gradOfCLM]
+
+private lemma gradOfCLM_fderiv (f : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    gradOfCLM (fderiv ℝ f x) = gradient f x := rfl
+
+private def hessOfCLM :
+    (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) →L[ℝ]
+      Matrix (Fin n) (Fin n) ℝ :=
+  { toFun := fun B ↦ Matrix.of fun i j ↦
+      B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)
+    map_add' := fun B₁ B₂ ↦ by ext i j; simp
+    map_smul' := fun c B ↦ by ext i j; simp
+    cont := by
+      refine continuous_iff_continuousAt.mpr fun B₀ ↦ ?_
+      change Filter.Tendsto (fun B ↦ Matrix.of fun i j ↦
+        B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) (𝓝 B₀) _
+      exact continuous_pi (fun i ↦ continuous_pi (fun j ↦
+        (ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single j (1 : ℝ))).continuous.comp
+          (ContinuousLinearMap.apply ℝ _
+            (EuclideanSpace.single i (1 : ℝ))).continuous)) |>.continuousAt }
+
+private lemma hessOfCLM_apply
+    (B : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (i j : Fin n) :
+    hessOfCLM B i j = B (EuclideanSpace.single i 1) (EuclideanSpace.single j 1) := rfl
+
+private lemma dist_slab_eq_parabolicDist {a b : ℝ}
+    (p q : slab (E := EuclideanSpace ℝ (Fin n)) a b) :
+    dist p q = parabolicDist (p.val.space, p.val.time) (q.val.space, q.val.time) := by
+  rw [Subtype.dist_eq, ParabolicSpaceTime.dist_eq, parabolicDist_def, dist_eq_norm]
+
+private lemma holderSpace_norm_sub_le {α : ℝ≥0} {X Y : Type*} [MetricSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    (f : HolderSpace α X Y) (p q : X) :
+    ‖f p - f q‖ ≤ ‖f‖ * dist p q ^ (α : ℝ) := by
+  have h := f.holderWith_nnnorm p q
+  rw [edist_dist, edist_dist, dist_eq_norm] at h
+  rw [← ENNReal.ofReal_coe_nnreal, coe_nnNorm,
+    ENNReal.ofReal_rpow_of_nonneg dist_nonneg (NNReal.coe_nonneg α),
+    ← ENNReal.ofReal_mul (norm_nonneg f)] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).mp h
 
 /-- Time derivative of the shifted clamped extension `s ↦ timeExtension hτ₁.le w x (s + h)`
 on `[0, τ']` when `τ' + h ≤ τ₁`. -/
@@ -87,12 +136,13 @@ public lemma timeExtension_sub_eq_integral_of_holder {α : ℝ≥0}
       (continuous_id.prodMk continuous_const)).intervalIntegrable 0 s
   exact (intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le hs.1 hcont hderiv hint_r).symm
 
-/-- Pointwise bound `‖jet4Of w x t‖ ≤ (n + 2) * ‖w‖` for
+/-- Pointwise bound `‖(w(x, t), ∇w(x, t), D²w(x, t))‖ ≤ (n + 2) * ‖w‖` for
 `w ∈ ParabolicC2HolderSpace α`. -/
 public lemma norm_jet4Of_le_of_holder {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (x : EuclideanSpace ℝ (Fin n)) (t : Icc (0 : ℝ) τ) :
-    ‖jet4Of w x t‖ ≤ ((n : ℝ) + 2) * ‖w‖ := by
+    ‖(w (slabMk x t), gradient (fun y ↦ w (slabMk y t)) x,
+      hessianMatrix (fun y ↦ w (slabMk y t)) x)‖ ≤ ((n : ℝ) + 2) * ‖w‖ := by
   have hval : |w (slabMk x t)| ≤ ‖w‖ :=
     ((valueL w).norm_coe_le_norm (slabMk x t)).trans (norm_valueL_le w)
   have hnorm_dx : ‖spatialFDerivL w‖ ≤ ‖w‖ := by
@@ -123,18 +173,21 @@ public lemma norm_jet4Of_le_of_holder {α : ℝ≥0} {τ : ℝ} {hτ : 0 < τ}
           by_cases hn0 : n = 0
           · subst hn0; exact Fin.elim0 i
           · exact le_mul_of_one_le_left (norm_nonneg _) (by exact_mod_cast Nat.pos_of_ne_zero hn0)
-  rw [jet4Of_apply, Prod.norm_def, Prod.norm_def]
+  rw [Prod.norm_def, Prod.norm_def]
   exact max_le (by simpa [Real.norm_eq_abs] using hval.trans (by nlinarith [norm_nonneg w]))
     (max_le (hgrad.trans (by nlinarith [norm_nonneg w]))
       (hhess.trans (by nlinarith [norm_nonneg w])))
 
-/-- Time-increment bound `‖jet4Of w y t₁ - jet4Of w y t₂‖ ≤ (n + 6) * ‖w‖ * |t₁ - t₂| ^ (α / 2)`
-for `w ∈ ParabolicC2HolderSpace α` with `α ≤ 1`. -/
+/-- Time-increment bound for the spatial 2-jet `(w, ∇w, D²w)` of `w ∈ ParabolicC2HolderSpace α`
+with `α ≤ 1`. -/
 public lemma holder_jet4Of_time_le_of_holder {α : ℝ≥0} (hα1 : α ≤ 1) {τ : ℝ} {hτ : 0 < τ}
     (w : ParabolicC2HolderSpace α (EuclideanSpace ℝ (Fin n)) ℝ hτ)
     (y : EuclideanSpace ℝ (Fin n)) (t₁ t₂ : Icc (0 : ℝ) τ) :
-    ‖jet4Of w y t₁ - jet4Of w y t₂‖ ≤
-      ((n : ℝ) + 6) * ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) := by
+    ‖(w (slabMk y t₁), gradient (fun z ↦ w (slabMk z t₁)) y,
+        hessianMatrix (fun z ↦ w (slabMk z t₁)) y) -
+      (w (slabMk y t₂), gradient (fun z ↦ w (slabMk z t₂)) y,
+        hessianMatrix (fun z ↦ w (slabMk z t₂)) y)‖ ≤
+      ((n : ℝ) + 6) * ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) := by
   have hnorm_v : ‖valueL w‖ ≤ ‖w‖ := norm_valueL_le w
   have hnorm_dx : ‖spatialFDerivL w‖ ≤ ‖w‖ := by
     rw [ParabolicC2HolderSpace.norm_eq]
@@ -150,9 +203,10 @@ public lemma holder_jet4Of_time_le_of_holder {α : ℝ≥0} (hα1 : α ≤ 1) {�
         (nnHolderNorm α ((timeDerivL w).toBoundedContinuousFunction : _ → _))]
   have hhess : ‖hessianMatrix (fun z ↦ w (slabMk z t₁)) y -
       hessianMatrix (fun z ↦ w (slabMk z t₂)) y‖ ≤
-      ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) := by
+      ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) := by
     have h1 := holderSpace_norm_sub_le (spatialSecondFDerivL w) (slabMk y t₁) (slabMk y t₂)
-    have hdist : dist (slabMk y t₁) (slabMk y t₂) ^ (α : ℝ) = |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) := by
+    have hdist : dist (slabMk y t₁) (slabMk y t₂) ^ (α : ℝ) =
+        |t₁.val - t₂.val| ^ ((α : ℝ) / 2) := by
       simp only [dist_slab_eq_parabolicDist, parabolicDist_def, space_slabMk, time_slabMk,
         sub_self, norm_zero, zero_add, Real.sqrt_eq_rpow, ← Real.rpow_mul (abs_nonneg _)]
       congr 1; ring
@@ -177,8 +231,8 @@ public lemma holder_jet4Of_time_le_of_holder {α : ℝ≥0} (hα1 : α ≤ 1) {�
     exact hsub.trans (h1.trans (mul_le_mul_of_nonneg_right (norm_spatialSecondFDerivL_le w)
       (Real.rpow_nonneg (abs_nonneg _) _)))
   have hval : |w (slabMk y t₁) - w (slabMk y t₂)| ≤
-      2 * ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) := by
-    by_cases h1 : 1 ≤ |t₁.1 - t₂.1|
+      2 * ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) := by
+    by_cases h1 : 1 ≤ |t₁.val - t₂.val|
     · have htr : |w (slabMk y t₁) - w (slabMk y t₂)| ≤ 2 * ‖w‖ := by
         have h1' : |w (slabMk y t₁)| ≤ ‖w‖ :=
           ((valueL w).norm_coe_le_norm (slabMk y t₁)).trans hnorm_v
@@ -196,23 +250,25 @@ public lemma holder_jet4Of_time_le_of_holder {α : ℝ≥0} (hα1 : α ≤ 1) {�
         (fun s _ ↦ by
           simpa [timeExtension_def, HolderSpace.toBoundedContinuousFunction_apply] using
             (timeDerivL w).toBoundedContinuousFunction.norm_coe_le_norm _)
-        (convex_Icc 0 τ) t₂.2 t₁.2
-      simp only [timeExtension_def, projIcc_of_mem hτ.le t₁.2, projIcc_of_mem hτ.le t₂.2,
-        Real.norm_eq_abs] at hm
+        (convex_Icc 0 τ) t₂.property t₁.property
+      simp only [timeExtension_def, projIcc_of_mem hτ.le t₁.property,
+        projIcc_of_mem hτ.le t₂.property, Real.norm_eq_abs] at hm
       have hα_half : (α : ℝ) / 2 ≤ 1 := by linarith [show (α : ℝ) ≤ 1 from hα1]
-      have hdr : |t₁.1 - t₂.1| ≤ |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) := by
-        calc |t₁.1 - t₂.1| = |t₁.1 - t₂.1| ^ (1 : ℝ) := (Real.rpow_one _).symm
-          _ ≤ |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) :=
+      have hdr : |t₁.val - t₂.val| ≤ |t₁.val - t₂.val| ^ ((α : ℝ) / 2) := by
+        calc |t₁.val - t₂.val| = |t₁.val - t₂.val| ^ (1 : ℝ) := (Real.rpow_one _).symm
+          _ ≤ |t₁.val - t₂.val| ^ ((α : ℝ) / 2) :=
               Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg _) h1.le (by positivity) hα_half
       exact (hm.trans (mul_le_mul hnorm_dt hdr (abs_nonneg _) (norm_nonneg _))).trans
-        (by nlinarith [norm_nonneg w, Real.rpow_nonneg (abs_nonneg (t₁.1 - t₂.1)) ((α : ℝ) / 2)])
+        (by
+          nlinarith [norm_nonneg w,
+            Real.rpow_nonneg (abs_nonneg (t₁.val - t₂.val)) ((α : ℝ) / 2)])
   have hgrad : ‖gradient (fun z ↦ w (slabMk z t₁)) y -
       gradient (fun z ↦ w (slabMk z t₂)) y‖ ≤
-      2 * ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) := by
+      2 * ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) := by
     rw [← gradOfCLM_fderiv, ← gradOfCLM_fderiv, ← map_sub,
       (w.hasSpatialFDerivAt t₁ y).fderiv, (w.hasSpatialFDerivAt t₂ y).fderiv]
     refine (norm_gradOfCLM_le _).trans ?_
-    by_cases h1 : 1 ≤ |t₁.1 - t₂.1|
+    by_cases h1 : 1 ≤ |t₁.val - t₂.val|
     · have htr : ‖spatialFDerivL w (slabMk y t₁) - spatialFDerivL w (slabMk y t₂)‖ ≤ 2 * ‖w‖ :=
         (norm_sub_le _ _).trans (by
           linarith [((spatialFDerivL w).norm_coe_le_norm (slabMk y t₁)).trans hnorm_dx,
@@ -224,7 +280,7 @@ public lemma holder_jet4Of_time_le_of_holder {α : ℝ≥0} (hα1 : α ≤ 1) {�
       let Hₜ := nnHolderNorm α ((timeDerivL w).toBoundedContinuousFunction : _ → _)
       have hK_time : timeEHolderNorm (((1 : ℝ≥0) + α) / 2)
           (fun p : slab (E := EuclideanSpace ℝ (Fin n)) 0 τ ↦
-            timeExtension hτ.le (spatialFDerivL w) p.1.space (slabTime p)) ≤
+            timeExtension hτ.le (spatialFDerivL w) p.val.space (slabTime p)) ≤
           ((H₂ + Hₜ : ℝ≥0) : ℝ≥0∞) := by
         rw [ENNReal.coe_add]
         refine (timeEHolderNorm_le_eHolderNorm_add_eHolderNorm α (a := 0) (b := τ)
@@ -258,18 +314,20 @@ public lemma holder_jet4Of_time_le_of_holder {α : ℝ≥0} (hα1 : α ≤ 1) {�
         linarith [norm_nonneg (valueL w), norm_nonneg (spatialFDerivL w),
           norm_nonneg (spatialSecondFDerivL w).toBoundedContinuousFunction,
           norm_nonneg (timeDerivL w).toBoundedContinuousFunction]
-      have hdr : |t₁.1 - t₂.1| ^ ((1 + (α : ℝ)) / 2) ≤ |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) :=
+      have hdr : |t₁.val - t₂.val| ^ ((1 + (α : ℝ)) / 2) ≤
+          |t₁.val - t₂.val| ^ ((α : ℝ) / 2) :=
         Real.rpow_le_rpow_of_exponent_ge' (abs_nonneg _) h1.le (by positivity) (by linarith)
       exact (htm.trans (mul_le_mul hH_le hdr (Real.rpow_nonneg (abs_nonneg _) _)
         (norm_nonneg _))).trans (by
-          nlinarith [norm_nonneg w, Real.rpow_nonneg (abs_nonneg (t₁.1 - t₂.1)) ((α : ℝ) / 2)])
-  rw [jet4Of_apply, jet4Of_apply, Prod.norm_def, Prod.norm_def]
-  have hrp_nn : 0 ≤ |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) := Real.rpow_nonneg (abs_nonneg _) _
-  have h2_le : 2 * ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) ≤
-      ((n : ℝ) + 6) * ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) :=
+          nlinarith [norm_nonneg w,
+            Real.rpow_nonneg (abs_nonneg (t₁.val - t₂.val)) ((α : ℝ) / 2)])
+  rw [Prod.norm_def, Prod.norm_def]
+  have hrp_nn : 0 ≤ |t₁.val - t₂.val| ^ ((α : ℝ) / 2) := Real.rpow_nonneg (abs_nonneg _) _
+  have h2_le : 2 * ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) ≤
+      ((n : ℝ) + 6) * ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) :=
     mul_le_mul_of_nonneg_right (by nlinarith [norm_nonneg w]) hrp_nn
-  have h1_le : ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) ≤
-      ((n : ℝ) + 6) * ‖w‖ * |t₁.1 - t₂.1| ^ ((α : ℝ) / 2) :=
+  have h1_le : ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) ≤
+      ((n : ℝ) + 6) * ‖w‖ * |t₁.val - t₂.val| ^ ((α : ℝ) / 2) :=
     mul_le_mul_of_nonneg_right (by nlinarith [norm_nonneg w]) hrp_nn
   exact max_le (by simpa [Real.norm_eq_abs] using hval.trans h2_le)
     (max_le (hgrad.trans h2_le) (hhess.trans h1_le))
@@ -397,11 +455,11 @@ private lemma timeExtension_slice_sub_eq_integral
         (continuous_const.prodMk continuous_id)).continuousOn
   have hcR : ContinuousOn (fun x ↦ ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁' x r) (closure Q) := by
     refine continuousOn_iff_continuous_domRestrict.mpr ?_
-    change Continuous (fun x : closure Q ↦ ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁' x.1 r)
+    change Continuous (fun x : closure Q ↦ ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁' x.val r)
     refine intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-      (f := fun (x : closure Q) r ↦ timeExtension hτ.le F₁' x.1 r) ?_ 0 s
+      (f := fun (x : closure Q) r ↦ timeExtension hτ.le F₁' x.val r) ?_ 0 s
     exact (continuous_timeExtension hτ.le hF₁'_c).comp
-      (continuous_snd.prodMk (continuous_subtype_val.comp continuous_fst))
+      (continuous_snd.prodMk (continuous_subtypeVal.comp continuous_fst))
   exact EqOn.of_subset_closure hQ_int hcL hcR subset_closure subset_rfl
 
 private lemma hasDerivWithinAt_of_timeExtension_integral
@@ -411,19 +469,20 @@ private lemma hasDerivWithinAt_of_timeExtension_integral
     (hsub : ∀ s ∈ Icc (0 : ℝ) τ,
       timeExtension hτ.le F x s - timeExtension hτ.le F x 0 =
         ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁ x r) :
-    HasDerivWithinAt (timeExtension hτ.le F x) (F₁ (slabMk x t)) (Icc 0 τ) t.1 := by
+    HasDerivWithinAt (timeExtension hτ.le F x) (F₁ (slabMk x t)) (Icc 0 τ) t.val := by
   have hcont := (continuous_timeExtension hτ.le hF₁_c).comp
     (continuous_id.prodMk (continuous_const : Continuous fun _ : ℝ ↦ x))
-  have ht_fact : Fact (t.1 ∈ Icc 0 τ) := ⟨t.2⟩
-  have hd_int := intervalIntegral.integral_hasDerivWithinAt_right (a := 0) (b := t.1)
-    (s := Icc 0 τ) (t := Icc 0 τ) (hcont.intervalIntegrable 0 t.1)
+  have ht_fact : Fact (t.val ∈ Icc 0 τ) := ⟨t.property⟩
+  have hd_int := intervalIntegral.integral_hasDerivWithinAt_right (a := 0) (b := t.val)
+    (s := Icc 0 τ) (t := Icc 0 τ) (hcont.intervalIntegrable 0 t.val)
     hcont.aestronglyMeasurable.stronglyMeasurableAtFilter hcont.continuousWithinAt
   have hd_add := hd_int.const_add (timeExtension hτ.le F x 0)
   have hcongr : EqOn (fun s ↦ timeExtension hτ.le F x 0 +
         ∫ r in (0 : ℝ)..s, timeExtension hτ.le F₁ x r)
       (timeExtension hτ.le F x) (Icc 0 τ) := by
     intro s hs; dsimp only; rw [← hsub s hs]; abel
-  have hd' := hd_add.congr_of_eventuallyEq hcongr.symm.eventuallyEq_nhdsWithin (hcongr t.2).symm
+  have hd' :=
+    hd_add.congr_of_eventuallyEq hcongr.symm.eventuallyEq_nhdsWithin (hcongr t.property).symm
   simpa only [Function.comp_apply, id_eq, timeExtension_of_mem hτ.le F₁ x t] using hd'
 
 private lemma timeExtension_spatialFDerivL_sub_eq_integral {α : ℝ≥0}
@@ -587,8 +646,14 @@ public lemma hasDerivWithinAt_jet4Of_of_timeDerivL_eq {α : ℝ≥0} (hα : 0 < 
     (hw₁ : ∀ x ∈ closure Q, ∀ t : Icc (0 : ℝ) τ, w₁ (slabMk x t) = timeDerivL w (slabMk x t))
     {x : EuclideanSpace ℝ (Fin n)} (hx : x ∈ closure Q) (s : ℝ) (hs : s ∈ Icc 0 τ) :
     HasDerivWithinAt
-      (fun r : ℝ ↦ jet4Of w x (projIcc 0 τ hτ.le r))
-      (jet4Of w₁ x ⟨s, hs⟩) (Icc 0 τ) s := by
+      (fun r : ℝ ↦
+        (w (slabMk x (projIcc 0 τ hτ.le r)),
+         gradient (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le r))) x,
+         hessianMatrix (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le r))) x))
+      (w₁ (slabMk x ⟨s, hs⟩),
+       gradient (fun y ↦ w₁ (slabMk y ⟨s, hs⟩)) x,
+       hessianMatrix (fun y ↦ w₁ (slabMk y ⟨s, hs⟩)) x)
+      (Icc 0 τ) s := by
   have hd_v : HasDerivWithinAt (timeExtension hτ.le w x) (w₁ (slabMk x ⟨s, hs⟩)) (Icc 0 τ) s := by
     have hd := w.hasTimeDerivWithinAt x ⟨s, hs⟩
     rwa [← hw₁ x hx ⟨s, hs⟩] at hd
@@ -629,12 +694,6 @@ public lemma hasDerivWithinAt_jet4Of_of_timeDerivL_eq {α : ℝ≥0} (hα : 0 < 
     change HasDerivWithinAt (fun r ↦ hessOfCLM (timeExtension hτ.le (spatialSecondFDerivL w) x r))
       (hessOfCLM (spatialSecondFDerivL w₁ (slabMk x ⟨s, hs⟩))) (Icc 0 τ) s at hcomp
     rwa [← heq, ← hrhs] at hcomp
-  have heq_fn : (fun r : ℝ ↦ jet4Of w x (projIcc 0 τ hτ.le r)) = fun r : ℝ ↦
-      (w (slabMk x (projIcc 0 τ hτ.le r)),
-       (gradient (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le r))) x,
-        hessianMatrix (fun y ↦ w (slabMk y (projIcc 0 τ hτ.le r))) x)) :=
-    funext fun r ↦ jet4Of_apply _ _ _
-  rw [heq_fn, jet4Of_apply]
   exact h1.prodMk (h2.prodMk h3)
 
 end PaperLib.Analysis.PDE

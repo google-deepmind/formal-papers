@@ -194,7 +194,7 @@ theorem isClockwiseDiscHomeo_of_homotopy {D D₀ : Set EuclideanPlane}
     (hint_eq : interior (Ψ '' D₀) = Ψ '' interior D₀)
     {C₀ C₀' : Set EuclideanPlane} (hC₀ : C₀ = subBd D₀)
     (φ₀ : Circle ≃ₜ C₀) (φ₀' : Circle ≃ₜ C₀')
-    (hφ₀' : ∀ w : Circle, (φ₀' w).1 = Ψ (φ₀ w).1)
+    (hφ₀' : ∀ w : Circle, (φ₀' w).val = Ψ (φ₀ w).val)
     {Ψ_hom : ℝ → EuclideanPlane → EuclideanPlane}
     (hΨ_hom_cont : ContinuousOn (fun p : ℝ × EuclideanPlane => Ψ_hom p.1 p.2) (univ ×ˢ D))
     (hΨ_hom_zero : ∀ x ∈ D, Ψ_hom 0 x = x)
@@ -206,24 +206,24 @@ theorem isClockwiseDiscHomeo_of_homotopy {D D₀ : Set EuclideanPlane}
   rw [hint_eq] at hy
   obtain ⟨x₀, hx₀, rfl⟩ := hy
   have hx₀_D : x₀ ∈ D := hD₀_sub (interior_subset hx₀)
-  have hφ₀_D : ∀ w : Circle, (φ₀ w).1 ∈ D := fun w => by
-    have hw : (φ₀ w).1 ∈ discBd D₀ := by
+  have hφ₀_D : ∀ w : Circle, (φ₀ w).val ∈ D := fun w => by
+    have hw : (φ₀ w).val ∈ discBd D₀ := by
       rw [← subBd_eq_discBd_plane hD₀, ← hC₀]
-      exact (φ₀ w).2
+      exact (φ₀ w).property
     exact hD₀_sub (Surface.discBd_subset D₀ hw)
-  have hφ₀_ne : ∀ w : Circle, (φ₀ w).1 ≠ x₀ := fun w heq => by
-    have hw : (φ₀ w).1 ∈ frontier D₀ := by
+  have hφ₀_ne : ∀ w : Circle, (φ₀ w).val ≠ x₀ := fun w heq => by
+    have hw : (φ₀ w).val ∈ frontier D₀ := by
       rw [← GM11.subBd_eq_frontier, ← hC₀]
-      exact (φ₀ w).2
+      exact (φ₀ w).property
     rw [heq] at hw
     exact hw.2 hx₀
   let H : ℝ → ℝ → ℂ := fun u t =>
-    complexPlane.symm (Ψ_hom u (φ₀ (Circle.exp t)).1) - complexPlane.symm (Ψ_hom u x₀)
+    complexPlane.symm (Ψ_hom u (φ₀ (Circle.exp t)).val) - complexPlane.symm (Ψ_hom u x₀)
   have hH : Continuous fun q : ℝ × ℝ => H q.1 q.2 := by
-    have hc1 : Continuous fun q : ℝ × ℝ => Ψ_hom q.1 (φ₀ (Circle.exp q.2)).1 :=
+    have hc1 : Continuous fun q : ℝ × ℝ => Ψ_hom q.1 (φ₀ (Circle.exp q.2)).val :=
       hΨ_hom_cont.comp_continuous
         (continuous_fst.prodMk
-          (continuous_subtype_val.comp (φ₀.continuous.comp
+          (continuous_subtypeVal.comp (φ₀.continuous.comp
               (Circle.exp.continuous.comp continuous_snd))))
         (fun q => ⟨trivial, hφ₀_D _⟩)
     have hc2 : Continuous fun q : ℝ × ℝ => Ψ_hom q.1 x₀ :=
@@ -244,16 +244,16 @@ theorem isClockwiseDiscHomeo_of_homotopy {D D₀ : Set EuclideanPlane}
       have := hper u 0
       rw [zero_add] at this
       exact this.symm) 0 1
-  have hH0 : H 0 = fun t => complexPlane.symm (φ₀ (Circle.exp t)).1 - complexPlane.symm x₀ := by
+  have hH0 : H 0 = fun t => complexPlane.symm (φ₀ (Circle.exp t)).val - complexPlane.symm x₀ := by
     funext t
     simp only [H, hΨ_hom_zero _ (hφ₀_D _), hΨ_hom_zero x₀ hx₀_D]
-  have hH1 : H 1 = fun t => complexPlane.symm (φ₀' (Circle.exp t)).1 - complexPlane.symm (Ψ x₀) :=
+  have hH1 : H 1 = fun t => complexPlane.symm (φ₀' (Circle.exp t)).val - complexPlane.symm (Ψ x₀) :=
       by
     funext t
     simp only [H, hΨ_hom_one _ (hφ₀_D _), hΨ_hom_one x₀ hx₀_D, hφ₀']
-  have hpos : 0 < Surface.wind (fun w => complexPlane.symm (φ₀ w).1) (complexPlane.symm x₀) :=
+  have hpos : 0 < Surface.wind (fun w => complexPlane.symm (φ₀ w).val) (complexPlane.symm x₀) :=
     hφ₀_cw x₀ hx₀
-  change 0 < GM19.turn (fun t => complexPlane.symm (φ₀' (Circle.exp t)).1 - complexPlane.symm
+  change 0 < GM19.turn (fun t => complexPlane.symm (φ₀' (Circle.exp t)).val - complexPlane.symm
       (Ψ x₀))
     0 (2 * Real.pi)
   rw [← hH1, ← hhom, hH0]
@@ -270,7 +270,7 @@ theorem agreesWithOArcHomeo_of_image {S : Type w} [TopologicalSpace S]
     ∃ φ' : Circle ≃ₜ C', AgreesWithOArcHomeo α_pt Ω C' φ' := by
   obtain ⟨e, he⟩ := exists_homeomorph_image hΨ_cont hΨ'_cont hΨ_left
   let φ' : Circle ≃ₜ C' := (φ.trans e).trans (Homeomorph.setCongr hC'.symm)
-  have hφ'_val : ∀ z : Circle, (φ' z).1 = Ψ (φ z).1 := fun z => he (φ z)
+  have hφ'_val : ∀ z : Circle, (φ' z).val = Ψ (φ z).val := fun z => he (φ z)
   refine ⟨φ', ?_, ?_⟩
   · intro v hv
     rw [hC', ← hfix v hv]
@@ -294,10 +294,10 @@ theorem drawingAgreesWithOArcHomeo_of_image {S : Type w} [TopologicalSpace S]
     (hvert : ∀ v ∈ Ω.bar, graphDrawingVertexSet Γ' v = Ψ '' graphDrawingVertexSet Γ v)
     (hagrees : DrawingAgreesWithOArcHomeo Γ Ω C φ) :
     ∃ φ' : Circle ≃ₜ C',
-      (∀ z : Circle, (φ' z).1 = Ψ (φ z).1) ∧ DrawingAgreesWithOArcHomeo Γ' Ω C' φ' := by
+      (∀ z : Circle, (φ' z).val = Ψ (φ z).val) ∧ DrawingAgreesWithOArcHomeo Γ' Ω C' φ' := by
   obtain ⟨e, he⟩ := exists_homeomorph_image hΨ_cont hΨ'_cont hΨ_left
   let φ' : Circle ≃ₜ C' := (φ.trans e).trans (Homeomorph.setCongr hC'.symm)
-  have hφ'_val : ∀ z : Circle, (φ' z).1 = Ψ (φ z).1 := fun z => he (φ z)
+  have hφ'_val : ∀ z : Circle, (φ' z).val = Ψ (φ z).val := fun z => he (φ z)
   refine ⟨φ', hφ'_val, ?_, ?_⟩
   · intro v hv
     rw [hvert v hv, hC']
@@ -468,9 +468,9 @@ theorem exists_clean_presentation_of_restrict_outer
     intro v hv
     constructor
     · intro hsub
-      let x := (Γ.iso.vertexEquiv ⟨v, hv⟩).1
+      let x := (Γ.iso.vertexEquiv ⟨v, hv⟩).val
       have hxv : x ∈ graphDrawingVertexSet Γ v := ⟨hv, rfl⟩
-      have hxΔ : x ∈ Δ := hU_Δ (Γ.drawing.V_subset_U (Γ.iso.vertexEquiv ⟨v, hv⟩).2)
+      have hxΔ : x ∈ Δ := hU_Δ (Γ.drawing.V_subset_U (Γ.iso.vertexEquiv ⟨v, hv⟩).property)
       have hΨx : Ψ x ∈ subBd Δ := hsub (hvert' v ▸ mem_image_of_mem Ψ hxv)
       have hxF : x ∈ F := (hΨ_mem_subBd_iff x hxΔ).mp hΨx
       obtain ⟨u, hu, hxu⟩ := mem_iUnion₂.mp hxF
@@ -487,7 +487,7 @@ theorem exists_clean_presentation_of_restrict_outer
     constructor
     · intro hsub x hxv
       have hxΔ : x ∈ Δ := hU_Δ (Γ.drawing.V_subset_U (by
-        rcases hxv with ⟨_, rfl⟩; exact (Γ.iso.vertexEquiv ⟨v, hv⟩).2))
+        rcases hxv with ⟨_, rfl⟩; exact (Γ.iso.vertexEquiv ⟨v, hv⟩).property))
       obtain ⟨y, hy_bd₀, hyx⟩ := hsub (mem_image_of_mem Ψ hxv)
       have hyΔ : y ∈ Δ := by
         rcases hinner with ⟨rfl, _⟩ | ⟨hΔ₀_disc, _⟩
@@ -532,7 +532,7 @@ theorem agreesWithOArcHomeo_of_drawingAgreesWithOArcHomeo
     {S : Type w} [TopologicalSpace S] {G : Graph α β}
     (Γ : GraphDrawing G S) {Ω : CyclicPerm α} (hbar : Ω.bar ⊆ V(G))
     {C : Set S} {φ : Circle ≃ₜ C} {α_pt : α → S}
-    (hα : ∀ v (hv : v ∈ V(G)), α_pt v = (Γ.iso.vertexEquiv ⟨v, hv⟩).1)
+    (hα : ∀ v (hv : v ∈ V(G)), α_pt v = (Γ.iso.vertexEquiv ⟨v, hv⟩).val)
     (h : DrawingAgreesWithOArcHomeo Γ Ω C φ) :
     AgreesWithOArcHomeo α_pt Ω C φ := by
   refine ⟨fun v hv => ?_, fun v₁ v₂ v₃ hcw => ?_⟩
@@ -703,7 +703,7 @@ theorem exists_cyclicPerm_agreesWithOArcHomeo_of_ncard_le_three
         Complex.arg ((φ.symm ⟨α_pt v, hK_C v hv⟩ : Circle) : ℂ)
       else 0
     have hθ_exp : ∀ v (hv : v ∈ ({a, b, c} : Set α)),
-        (φ (Circle.exp (θ v))).1 = α_pt v := by
+        (φ (Circle.exp (θ v))).val = α_pt v := by
       intro v hv
       simp only [θ, hv, dite_true, Circle.exp_arg, Homeomorph.apply_symm_apply]
     have hθ_gt : ∀ v (hv : v ∈ ({a, b, c} : Set α)), -Real.pi < θ v := by
@@ -717,7 +717,7 @@ theorem exists_cyclicPerm_agreesWithOArcHomeo_of_ncard_le_three
     have hθ_inj : ∀ u ∈ ({a, b, c} : Set α), ∀ v ∈ ({a, b, c} : Set α),
         θ u = θ v → u = v := by
       intro u hu v hv huv
-      have hexp : (φ (Circle.exp (θ u))).1 = (φ (Circle.exp (θ v))).1 := by rw [huv]
+      have hexp : (φ (Circle.exp (θ u))).val = (φ (Circle.exp (θ v))).val := by rw [huv]
       rw [hθ_exp u hu, hθ_exp v hv] at hexp
       exact hinj hu hv hexp
     have hwlog : ∀ u₁ u₂ u₃ : α,

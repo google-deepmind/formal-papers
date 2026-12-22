@@ -31,6 +31,12 @@ inequality, proved under standard Lean axioms.
   (`Seminorm.mem_dualSubgrad_iff_subgrad_ineq`).
 * `Seminorm.coordNorm_finTwo_witness`, `Seminorm.dualSubgrad_finTwo_witness`: concrete witnesses
   on `Fin 2 → ℝ` illustrating strict norm comparison and subdifferential structure.
+
+## References
+
+* Antônio H. Ribeiro, Dave Zachariah, Francis Bach, Thomas B. Schön, *Regularization properties
+  of adversarially-trained linear regression*, arXiv:2310.10807 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

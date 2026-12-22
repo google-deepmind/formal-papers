@@ -60,6 +60,11 @@ tests on binary Cantor space `ℕ → Bool` under standard Lean axioms:
   `Computability.exists_isTotalSolovayTest`, `Computability.exists_not_isTotalSolovayTest`,
   `Computability.exists_capturesTotalSolovay`, `Computability.exists_not_capturesTotalSolovay`,
   `Computability.exists_isSchnorrRandom`, `Computability.exists_not_isSchnorrRandom`.
+
+## References
+
+* Ivan Titov, *Variants of Solovay reducibility*, arXiv:2410.15563 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,11 @@ We also specialize the theorem to `pathGraph (m + 1)` and prove a sharpness witn
 * `SimpleGraph.exists_hasHostInducedCopy_pathGraph`: specialization to `pathGraph (m + 1)`.
 * `SimpleGraph.not_isIndContained_pathGraph_three_cliqueClusterGraph`: sharpness witness showing
   that `cliqueClusterGraph r s` avoids induced copies of `pathGraph 3`.
+
+## References
+
+* Laihao Ding, Jun Gao, Hong Liu, Bingyu Luan, Shumin Sun, *Induced even cycles in locally
+  sparse graphs*, arXiv:2411.12659 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,7 +56,7 @@ every vertex at index `1 ≤ r < m` has a unique `T`-neighbor among indices `< r
 private lemma exists_tree_peeling_equiv {W : Type v} [Fintype W] {T : SimpleGraph W}
     (hT : T.IsTree) {m : ℕ} (hcard : Fintype.card W = m) :
     ∃ e : Fin m ≃ W, ∀ (r : ℕ) (hr : r < m), 1 ≤ r →
-      ∃! p : Fin m, p.1 < r ∧ T.Adj (e p) (e ⟨r, hr⟩) := by
+      ∃! p : Fin m, p.val < r ∧ T.Adj (e p) (e ⟨r, hr⟩) := by
   induction m generalizing W with
   | zero =>
     exfalso
@@ -75,21 +80,21 @@ private lemma exists_tree_peeling_equiv {W : Type v} [Fintype W] {T : SimpleGrap
         omega
       obtain ⟨e', he'⟩ := ih hT' hcard'
       let e : Fin (m + 1) ≃ W :=
-        { toFun := fun i ↦ if hi : i.1 < m then (e' ⟨i.1, hi⟩).1 else w_last
+        { toFun := fun i ↦ if hi : i.val < m then (e' ⟨i.val, hi⟩).val else w_last
           invFun := fun w ↦
             if hw : w = w_last then ⟨m, Nat.lt_succ_self m⟩
             else Fin.castSucc (e'.symm ⟨w, hw⟩)
           left_inv := fun i ↦ by
-            by_cases hi : i.1 < m
-            · have hne : (e' ⟨i.1, hi⟩).1 ≠ w_last := (e' ⟨i.1, hi⟩).2
+            by_cases hi : i.val < m
+            · have hne : (e' ⟨i.val, hi⟩).val ≠ w_last := (e' ⟨i.val, hi⟩).property
               simp only [hi, ↓reduceDIte, hne]; ext; simp
-            · have him : i.1 = m := by omega
+            · have him : i.val = m := by omega
               simp only [hi, ↓reduceDIte]; ext; simpa using him.symm
           right_inv := fun w ↦ by
             by_cases hw : w = w_last
             · subst hw; simp
             · simp [hw] }
-      have he_lt : ∀ (i : Fin (m + 1)) (hi : i.1 < m), e i = (e' ⟨i.1, hi⟩).1 :=
+      have he_lt : ∀ (i : Fin (m + 1)) (hi : i.val < m), e i = (e' ⟨i.val, hi⟩).val :=
         fun i hi ↦ by simp [e, hi]
       have he_last : ∀ hr : m < m + 1, e ⟨m, hr⟩ = w_last :=
         fun _ ↦ by simp [e]
@@ -97,21 +102,21 @@ private lemma exists_tree_peeling_equiv {W : Type v} [Fintype W] {T : SimpleGrap
       by_cases hrm : r < m
       · obtain ⟨p', ⟨hp'_lt, hp'_adj⟩, hp'_uniq⟩ := he' r hrm hr1
         refine ⟨Fin.castSucc p', ⟨hp'_lt, ?_⟩, ?_⟩
-        · rw [he_lt (Fin.castSucc p') p'.2, he_lt ⟨r, hr⟩ hrm]
+        · rw [he_lt (Fin.castSucc p') p'.isLt, he_lt ⟨r, hr⟩ hrm]
           exact hp'_adj
         · rintro q ⟨hq_lt, hq_adj⟩
-          have hqm : q.1 < m := hq_lt.trans hrm
+          have hqm : q.val < m := hq_lt.trans hrm
           rw [he_lt q hqm, he_lt ⟨r, hr⟩ hrm] at hq_adj
-          have hq_eq : (⟨q.1, hqm⟩ : Fin m) = p' := hp'_uniq ⟨q.1, hqm⟩ ⟨hq_lt, hq_adj⟩
-          have hq_val : q.1 = p'.1 := congrArg Fin.val hq_eq
+          have hq_eq : (⟨q.val, hqm⟩ : Fin m) = p' := hp'_uniq ⟨q.val, hqm⟩ ⟨hq_lt, hq_adj⟩
+          have hq_val : q.val = p'.val := congrArg Fin.val hq_eq
           exact Fin.ext hq_val
       · have hreq : r = m := by omega
         subst r
         let p₀ : Fin m := e'.symm ⟨u₀, hu₀_ne⟩
-        refine ⟨Fin.castSucc p₀, ⟨p₀.2, ?_⟩, ?_⟩
-        · rw [he_lt (Fin.castSucc p₀) p₀.2, he_last hr]
-          have hp₀_eta : (⟨(Fin.castSucc p₀).1, p₀.2⟩ : Fin m) = p₀ := Fin.ext rfl
-          have hp₀_val : (e' p₀).1 = u₀ :=
+        refine ⟨Fin.castSucc p₀, ⟨p₀.isLt, ?_⟩, ?_⟩
+        · rw [he_lt (Fin.castSucc p₀) p₀.isLt, he_last hr]
+          have hp₀_eta : (⟨(Fin.castSucc p₀).val, p₀.isLt⟩ : Fin m) = p₀ := Fin.ext rfl
+          have hp₀_val : (e' p₀).val = u₀ :=
             congrArg Subtype.val (e'.apply_symm_apply ⟨u₀, hu₀_ne⟩)
           rw [hp₀_eta, hp₀_val]
           exact hadj_u₀.symm
@@ -119,7 +124,7 @@ private lemma exists_tree_peeling_equiv {W : Type v} [Fintype W] {T : SimpleGrap
           rw [he_last hr] at hq_adj
           have heq_u₀ : e q = u₀ := huniq_u₀ (e q) hq_adj.symm
           have hp₀_u₀ : e (Fin.castSucc p₀) = u₀ := by
-            rw [he_lt (Fin.castSucc p₀) p₀.2]
+            rw [he_lt (Fin.castSucc p₀) p₀.isLt]
             exact congrArg Subtype.val (e'.apply_symm_apply ⟨u₀, hu₀_ne⟩)
           exact e.injective (heq_u₀.trans hp₀_u₀.symm)
 
@@ -138,14 +143,14 @@ private lemma extend_partial_tree_embedding_step
     (hr_succ : r + 1 ≤ k) (hHΓ : H ≤ Γ) {e : Fin k ≃ W} {φ : Fin r → V}
     (hφ_inj : Function.Injective φ)
     (hφ_H : ∀ i j : Fin r,
-      T.Adj (e ⟨i.1, i.2.trans_le (Nat.le_of_succ_le hr_succ)⟩)
-        (e ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hr_succ)⟩) → H.Adj (φ i) (φ j))
+      T.Adj (e ⟨i.val, i.isLt.trans_le (Nat.le_of_succ_le hr_succ)⟩)
+        (e ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hr_succ)⟩) → H.Adj (φ i) (φ j))
     (hφ_Γ : ∀ i j : Fin r,
-      T.Adj (e ⟨i.1, i.2.trans_le (Nat.le_of_succ_le hr_succ)⟩)
-        (e ⟨j.1, j.2.trans_le (Nat.le_of_succ_le hr_succ)⟩) ↔ Γ.Adj (φ i) (φ j))
+      T.Adj (e ⟨i.val, i.isLt.trans_le (Nat.le_of_succ_le hr_succ)⟩)
+        (e ⟨j.val, j.isLt.trans_le (Nat.le_of_succ_le hr_succ)⟩) ↔ Γ.Adj (φ i) (φ j))
     {p : Fin r}
     (hadj_iff_eq_p : ∀ q : Fin r,
-      T.Adj (e ⟨q.1, q.2.trans hr_succ⟩) (e ⟨r, hr_succ⟩) ↔ q = p)
+      T.Adj (e ⟨q.val, q.isLt.trans hr_succ⟩) (e ⟨r, hr_succ⟩) ↔ q = p)
     {x : V}
     (hx_Cand : x ∈ treeCand Γ H k c₀ t' (k - (r + 1))
       ((Finset.univ.image φ).erase (φ p)) (φ p))
@@ -153,10 +158,10 @@ private lemma extend_partial_tree_embedding_step
       treeViable Γ H k c₀ t' (k - (r + 1))
         (insert x ((Finset.univ.image φ).erase (φ q))) (φ q)) :
     ∃ φ' : Fin (r + 1) → V, Function.Injective φ' ∧
-      (∀ i j : Fin (r + 1), T.Adj (e ⟨i.1, i.2.trans_le hr_succ⟩)
-        (e ⟨j.1, j.2.trans_le hr_succ⟩) → H.Adj (φ' i) (φ' j)) ∧
-      (∀ i j : Fin (r + 1), T.Adj (e ⟨i.1, i.2.trans_le hr_succ⟩)
-        (e ⟨j.1, j.2.trans_le hr_succ⟩) ↔ Γ.Adj (φ' i) (φ' j)) ∧
+      (∀ i j : Fin (r + 1), T.Adj (e ⟨i.val, i.isLt.trans_le hr_succ⟩)
+        (e ⟨j.val, j.isLt.trans_le hr_succ⟩) → H.Adj (φ' i) (φ' j)) ∧
+      (∀ i j : Fin (r + 1), T.Adj (e ⟨i.val, i.isLt.trans_le hr_succ⟩)
+        (e ⟨j.val, j.isLt.trans_le hr_succ⟩) ↔ Γ.Adj (φ' i) (φ' j)) ∧
       (∀ q : Fin (r + 1),
         treeViable Γ H k c₀ t' (k - (r + 1))
           ((Finset.univ.image φ').erase (φ' q)) (φ' q)) := by
@@ -166,33 +171,35 @@ private lemma extend_partial_tree_embedding_step
   obtain ⟨hadj_px, hx_not_Fp, hnad_Fp_x, hx_viab⟩ := mem_treeCand.mp hx_Cand
   have hx_not_Xr : x ∉ Xr := fun hxXr ↦
     hx_not_Fp (mem_erase.mpr ⟨(H.ne_of_adj hadj_px).symm, hxXr⟩)
-  let φ' : Fin (r + 1) → V := fun i ↦ if hi : i.1 < r then φ ⟨i.1, hi⟩ else x
+  let φ' : Fin (r + 1) → V := fun i ↦ if hi : i.val < r then φ ⟨i.val, hi⟩ else x
   have hφ'_inj : Function.Injective φ' := by
     intro i j hij
-    by_cases hi : i.1 < r <;> by_cases hj : j.1 < r
+    by_cases hi : i.val < r <;> by_cases hj : j.val < r
     · simp only [φ', hi, hj, ↓reduceDIte] at hij
       exact Fin.ext (Fin.mk.inj (hφ_inj hij))
     · simp only [φ', hi, hj, ↓reduceDIte] at hij
-      exact False.elim (hx_not_Xr (hij ▸ hφ_mem_Xr ⟨i.1, hi⟩))
+      exact False.elim (hx_not_Xr (hij ▸ hφ_mem_Xr ⟨i.val, hi⟩))
     · simp only [φ', hi, hj, ↓reduceDIte] at hij
-      exact False.elim (hx_not_Xr (hij.symm ▸ hφ_mem_Xr ⟨j.1, hj⟩))
+      exact False.elim (hx_not_Xr (hij.symm ▸ hφ_mem_Xr ⟨j.val, hj⟩))
     · exact Fin.ext (by omega)
   have himg_φ' : Finset.univ.image φ' = insert x Xr := by
     ext z
     simp only [mem_image, mem_univ, true_and, mem_insert, Xr]
     constructor
     · rintro ⟨i, rfl⟩
-      by_cases hi : i.1 < r
-      · exact Or.inr ⟨⟨i.1, hi⟩, by simp [φ', hi]⟩
+      by_cases hi : i.val < r
+      · exact Or.inr ⟨⟨i.val, hi⟩, by simp [φ', hi]⟩
       · exact Or.inl (by simp [φ', hi])
     · rintro (rfl | ⟨q, rfl⟩)
       · exact ⟨Fin.last r, by simp [φ']⟩
-      · exact ⟨Fin.castSucc q, by simp [φ', q.2]⟩
-  have hrel_step : ∀ (q : Fin r) (j : Fin (r + 1)), ¬ j.1 < r →
-      (T.Adj (e ⟨q.1, q.2.trans hr_succ⟩) (e ⟨j.1, j.2.trans_le hr_succ⟩) → H.Adj (φ q) x) ∧
-      (T.Adj (e ⟨q.1, q.2.trans hr_succ⟩) (e ⟨j.1, j.2.trans_le hr_succ⟩) ↔ Γ.Adj (φ q) x) := by
+      · exact ⟨Fin.castSucc q, by simp [φ', q.isLt]⟩
+  have hrel_step : ∀ (q : Fin r) (j : Fin (r + 1)), ¬ j.val < r →
+      (T.Adj (e ⟨q.val, q.isLt.trans hr_succ⟩) (e ⟨j.val, j.isLt.trans_le hr_succ⟩) →
+        H.Adj (φ q) x) ∧
+      (T.Adj (e ⟨q.val, q.isLt.trans hr_succ⟩) (e ⟨j.val, j.isLt.trans_le hr_succ⟩) ↔
+        Γ.Adj (φ q) x) := by
     intro q j hj
-    have hj_eq : (⟨j.1, j.2.trans_le hr_succ⟩ : Fin k) = ⟨r, hr_succ⟩ :=
+    have hj_eq : (⟨j.val, j.isLt.trans_le hr_succ⟩ : Fin k) = ⟨r, hr_succ⟩ :=
       Fin.ext (by dsimp; omega)
     rw [hj_eq, hadj_iff_eq_p q]
     refine ⟨fun hqp ↦ hqp ▸ hadj_px, ⟨fun hqp ↦ hqp ▸ hHΓ hadj_px, fun hΓ_adj ↦ ?_⟩⟩
@@ -200,29 +207,29 @@ private lemma extend_partial_tree_embedding_step
     exact hnad_Fp_x _ (mem_erase.mpr ⟨hφ_inj.ne hne_p, hφ_mem_Xr q⟩) hΓ_adj
   refine ⟨φ', hφ'_inj, ?_, ?_, ?_⟩
   · intro i j hadj
-    by_cases hi : i.1 < r <;> by_cases hj : j.1 < r
-    · simp only [φ', hi, hj, ↓reduceDIte]; exact hφ_H ⟨i.1, hi⟩ ⟨j.1, hj⟩ hadj
-    · simp only [φ', hi, hj, ↓reduceDIte]; exact (hrel_step ⟨i.1, hi⟩ j hj).1 hadj
+    by_cases hi : i.val < r <;> by_cases hj : j.val < r
+    · simp only [φ', hi, hj, ↓reduceDIte]; exact hφ_H ⟨i.val, hi⟩ ⟨j.val, hj⟩ hadj
+    · simp only [φ', hi, hj, ↓reduceDIte]; exact (hrel_step ⟨i.val, hi⟩ j hj).1 hadj
     · simp only [φ', hi, hj, ↓reduceDIte]
-      exact ((hrel_step ⟨j.1, hj⟩ i hi).1 hadj.symm).symm
+      exact ((hrel_step ⟨j.val, hj⟩ i hi).1 hadj.symm).symm
     · have hij_eq :
-          (⟨i.1, i.2.trans_le hr_succ⟩ : Fin k) = ⟨j.1, j.2.trans_le hr_succ⟩ :=
+          (⟨i.val, i.isLt.trans_le hr_succ⟩ : Fin k) = ⟨j.val, j.isLt.trans_le hr_succ⟩ :=
         Fin.ext (by dsimp; omega)
       exact False.elim (T.loopless.irrefl _ (hij_eq ▸ hadj))
   · intro i j
-    by_cases hi : i.1 < r <;> by_cases hj : j.1 < r
-    · simp only [φ', hi, hj, ↓reduceDIte]; exact hφ_Γ ⟨i.1, hi⟩ ⟨j.1, hj⟩
-    · simp only [φ', hi, hj, ↓reduceDIte]; exact (hrel_step ⟨i.1, hi⟩ j hj).2
+    by_cases hi : i.val < r <;> by_cases hj : j.val < r
+    · simp only [φ', hi, hj, ↓reduceDIte]; exact hφ_Γ ⟨i.val, hi⟩ ⟨j.val, hj⟩
+    · simp only [φ', hi, hj, ↓reduceDIte]; exact (hrel_step ⟨i.val, hi⟩ j hj).2
     · simp only [φ', hi, hj, ↓reduceDIte]
-      rw [T.adj_comm, Γ.adj_comm]; exact (hrel_step ⟨j.1, hj⟩ i hi).2
+      rw [T.adj_comm, Γ.adj_comm]; exact (hrel_step ⟨j.val, hj⟩ i hi).2
     · have hij_eq :
-          (⟨i.1, i.2.trans_le hr_succ⟩ : Fin k) = ⟨j.1, j.2.trans_le hr_succ⟩ :=
+          (⟨i.val, i.isLt.trans_le hr_succ⟩ : Fin k) = ⟨j.val, j.isLt.trans_le hr_succ⟩ :=
         Fin.ext (by dsimp; omega)
       simp [φ', hi, hj, hij_eq]
   · intro q'
     rw [himg_φ']
-    by_cases hq' : q'.1 < r
-    · let q : Fin r := ⟨q'.1, hq'⟩
+    by_cases hq' : q'.val < r
+    · let q : Fin r := ⟨q'.val, hq'⟩
       have hφ'q : φ' q' = φ q := by simp [φ', hq', q]
       rw [hφ'q]
       have herase_ins : (insert x Xr).erase (φ q) = insert x (Xr.erase (φ q)) := by
@@ -242,15 +249,15 @@ private lemma exists_partial_tree_embedding
     (hΓ : Γ.IsLocallySparse c₀ t') (hHΓ : H ≤ Γ)
     {e : Fin k ≃ W}
     (he_peel : ∀ (r : ℕ) (hr : r < k), 1 ≤ r →
-      ∃! p : Fin k, p.1 < r ∧ T.Adj (e p) (e ⟨r, hr⟩))
+      ∃! p : Fin k, p.val < r ∧ T.Adj (e p) (e ⟨r, hr⟩))
     {v_star : V} (hv_star : treeViable Γ H k c₀ t' (k - 1) ∅ v_star) :
     ∀ (r : ℕ) (hr_le : r ≤ k), 1 ≤ r →
       ∃ φ : Fin r → V, Function.Injective φ ∧
         (∀ i j : Fin r,
-          T.Adj (e ⟨i.1, i.2.trans_le hr_le⟩) (e ⟨j.1, j.2.trans_le hr_le⟩) →
+          T.Adj (e ⟨i.val, i.isLt.trans_le hr_le⟩) (e ⟨j.val, j.isLt.trans_le hr_le⟩) →
             H.Adj (φ i) (φ j)) ∧
         (∀ i j : Fin r,
-          T.Adj (e ⟨i.1, i.2.trans_le hr_le⟩) (e ⟨j.1, j.2.trans_le hr_le⟩) ↔
+          T.Adj (e ⟨i.val, i.isLt.trans_le hr_le⟩) (e ⟨j.val, j.isLt.trans_le hr_le⟩) ↔
             Γ.Adj (φ i) (φ j)) ∧
         (∀ q : Fin r,
           treeViable Γ H k c₀ t' (k - r)
@@ -265,12 +272,12 @@ private lemma exists_partial_tree_embedding
     · refine ⟨fun _ ↦ v_star, fun _ _ _ ↦ Fin.ext (by omega), ?_, ?_, ?_⟩
       · intro i j hadj
         have hij :
-            (⟨i.1, i.2.trans_le hr_succ⟩ : Fin k) = ⟨j.1, j.2.trans_le hr_succ⟩ :=
+            (⟨i.val, i.isLt.trans_le hr_succ⟩ : Fin k) = ⟨j.val, j.isLt.trans_le hr_succ⟩ :=
           Fin.ext (by dsimp; omega)
         exact False.elim (T.loopless.irrefl _ (hij ▸ hadj))
       · intro i j
         have hij :
-            (⟨i.1, i.2.trans_le hr_succ⟩ : Fin k) = ⟨j.1, j.2.trans_le hr_succ⟩ :=
+            (⟨i.val, i.isLt.trans_le hr_succ⟩ : Fin k) = ⟨j.val, j.isLt.trans_le hr_succ⟩ :=
           Fin.ext (by dsimp; omega)
         rw [hij]; simp
       · intro _
@@ -281,12 +288,12 @@ private lemma exists_partial_tree_embedding
       have ht'0 : 0 < t' := by linarith
       obtain ⟨φ, hφ_inj, hφ_H, hφ_Γ, hφ_viab⟩ := ih (Nat.le_of_succ_le hr_succ) hr_pos
       obtain ⟨p₀, ⟨hp₀_lt, hp₀_adj⟩, hp₀_uniq⟩ := he_peel r hr_succ hr_pos
-      let p : Fin r := ⟨p₀.1, hp₀_lt⟩
+      let p : Fin r := ⟨p₀.val, hp₀_lt⟩
       have hadj_iff_eq_p : ∀ q : Fin r,
-          T.Adj (e ⟨q.1, q.2.trans hr_succ⟩) (e ⟨r, hr_succ⟩) ↔ q = p := fun q ↦
+          T.Adj (e ⟨q.val, q.isLt.trans hr_succ⟩) (e ⟨r, hr_succ⟩) ↔ q = p := fun q ↦
         ⟨fun hadj ↦ by
-            have h_eq : (⟨q.1, q.2.trans hr_succ⟩ : Fin k) = p₀ :=
-              hp₀_uniq ⟨q.1, q.2.trans hr_succ⟩ ⟨q.2, hadj⟩
+            have h_eq : (⟨q.val, q.isLt.trans hr_succ⟩ : Fin k) = p₀ :=
+              hp₀_uniq ⟨q.val, q.isLt.trans hr_succ⟩ ⟨q.isLt, hadj⟩
             exact Fin.ext (congrArg (Fin.val (n := k)) h_eq),
           fun hqp ↦ hqp ▸ hp₀_adj⟩
       let d' : ℕ := k - (r + 1)

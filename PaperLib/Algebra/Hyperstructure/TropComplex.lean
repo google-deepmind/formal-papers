@@ -29,6 +29,11 @@ absorption on `𝕋ℂ`, and failure of Bowler–Su double distributivity on bot
   `Hyperstructure.TropComplex.haddFinset_eq_of_lt_norm`,
   `Hyperstructure.TropComplex.haddFinset_eq_closedBall_of_neg_mem`,
   `Hyperstructure.TropComplex.not_isDoublyDistributive`.
+
+## References
+
+* James Maxwell, *Generalising Kapranov's Theorem For Tropical Geometry Over Hyperfields*,
+  arXiv:2108.01524 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

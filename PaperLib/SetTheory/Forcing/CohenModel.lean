@@ -37,6 +37,11 @@ axioms:
 - `ZFClass.exists_countable_cohenExtension`,
   `ZFClass.isCohenExtensionAt_zero_of_continuumHypothesis`,
   `ZFClass.not_isCohenExtensionAt_empty_filter`.
+
+## References
+
+* Damian Głodkowski, Piotr Koszmider, *Products of C*-algebras that do not embed into the Calkin
+  algebra*, arXiv:2412.11191 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -105,8 +110,9 @@ theorem IsZFModel.cohenForcingLe_mem {M : ZFClass.{u}} (hZF : M.IsZFModel) {I : 
   refine (StDef.congr (fun xs ↦ by
       simp only [Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
       refine ⟨fun ⟨q, p, hEq, hsub⟩ ↦ ?_,
-        fun ⟨q, p, hEq, hall⟩ ↦ ⟨q.1, p.1, hEq, fun w hw ↦ hall ⟨w, htr.mem_of_mem p.2 hw⟩ hw⟩⟩
-      have hpz : ZFSet.pair q p ∈ M := hEq ▸ (xs 0).2
+        fun ⟨q, p, hEq, hall⟩ ↦ ⟨q.val, p.val, hEq, fun w hw ↦ hall ⟨w, htr.mem_of_mem p.property
+            hw⟩ hw⟩⟩
+      have hpz : ZFSet.pair q p ∈ M := hEq ▸ (xs 0).property
       have hqM : q ∈ M := htr.mem_of_mem (htr.mem_of_mem hpz (ZFSet.mem_pair.mpr (.inl rfl)))
         (ZFSet.mem_singleton.mpr rfl)
       have hpM' : p ∈ M := htr.mem_of_mem (htr.mem_of_mem hpz (ZFSet.mem_pair.mpr (.inr rfl)))
@@ -266,23 +272,24 @@ theorem isCohenExtensionAt_zero_of_continuumHypothesis (hCH : Cardinal.Continuum
   let fBij : ZFSet.{u} :=
     (Ordinal.omega0.toZFSet.powerset.prod
       ((Cardinal.aleph 1 : Cardinal.{u}).ord).toZFSet).sep fun z ↦
-      ∃ a : ↥Ordinal.omega0.toZFSet.powerset, z = ZFSet.pair a.1 (e a).1
+      ∃ a : ↥Ordinal.omega0.toZFSet.powerset, z = ZFSet.pair a.val (e a).val
   have hfBij : ZFSet.IsZFBijection Ordinal.omega0.toZFSet.powerset
       ((Cardinal.aleph 1 : Cardinal.{u}).ord).toZFSet fBij := by
     refine ⟨⟨ZFSet.sep_subset, fun a ha ↦ ?_⟩, fun a₁ _ a₂ _ b h1 h2 ↦ ?_, fun b hb ↦ ?_⟩
-    · refine ⟨(e ⟨a, ha⟩).1, ZFSet.mem_sep.mpr
-        ⟨ZFSet.pair_mem_prod.mpr ⟨ha, (e ⟨a, ha⟩).2⟩, ⟨a, ha⟩, rfl⟩, fun y hy ↦ ?_⟩
+    · refine ⟨(e ⟨a, ha⟩).val, ZFSet.mem_sep.mpr
+        ⟨ZFSet.pair_mem_prod.mpr ⟨ha, (e ⟨a, ha⟩).property⟩, ⟨a, ha⟩, rfl⟩, fun y hy ↦ ?_⟩
       obtain ⟨_, a', hp⟩ := ZFSet.mem_sep.mp hy
       obtain ⟨hEq, hyEq⟩ := ZFSet.pair_injective hp
       have haEq : (⟨a, ha⟩ : ↥Ordinal.omega0.toZFSet.powerset) = a' := Subtype.ext hEq
-      exact hyEq.trans (congrArg (fun x ↦ (e x).1) haEq.symm)
+      exact hyEq.trans (congrArg (fun x ↦ (e x).val) haEq.symm)
     · obtain ⟨_, a₁', hp1⟩ := ZFSet.mem_sep.mp h1
       obtain ⟨_, a₂', hp2⟩ := ZFSet.mem_sep.mp h2
       obtain ⟨rfl, hb1⟩ := ZFSet.pair_injective hp1
       obtain ⟨rfl, hb2⟩ := ZFSet.pair_injective hp2
       exact congrArg Subtype.val (e.injective (Subtype.ext (hb1.symm.trans hb2)))
     · let a := e.symm ⟨b, hb⟩
-      refine ⟨a.1, a.2, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨a.2, hb⟩, a, ?_⟩⟩
+      refine ⟨a.val, a.property, ZFSet.mem_sep.mpr ⟨ZFSet.pair_mem_prod.mpr ⟨a.property, hb⟩, a,
+          ?_⟩⟩
       simp [a]
   have hModCH : U.HasModelContinuumEq U.modelOmegaOne := by
     rw [show U.modelOmegaOne = ((Cardinal.aleph 1 : Cardinal.{u}).ord) from modelOmegaOne_univ,

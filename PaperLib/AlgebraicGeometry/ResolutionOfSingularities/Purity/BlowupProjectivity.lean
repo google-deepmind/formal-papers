@@ -53,7 +53,7 @@ private noncomputable def freeBundleChartEquiv (X : Scheme.{u}) (n : ℕ)
     MvPolynomial (Fin (n + 1)) Γ(X, U.toOpens) ≃ₐ[Γ(X, U.toOpens)]
       (⨁ m, Γ(((gradedSymmetricAlgebra X).obj (freeQcoh X n)).obj.X m, U.toOpens)) :=
   (SymmetricAlgebra.equivMvPolynomial (freeQcohBasis X n U.toOpens)).symm.trans
-    (gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) U.2)
+    (gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) U.property)
 
 attribute [local instance] MvPolynomial.gradedAlgebra in
 private noncomputable def freeBundleChartGradedHom {R : Type u} [CommRing R] {X : Scheme.{u}}
@@ -63,7 +63,7 @@ private noncomputable def freeBundleChartGradedHom {R : Type u} [CommRing R] {X 
   let rU := (g.appLE ⊤ U.toOpens le_top).hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom
   { toRingHom := (freeBundleChartEquiv X n U).toRingHom.comp (MvPolynomial.map rU)
     map_mem := fun {m} p hp ↦ by
-      change gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) U.2
+      change gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) U.property
           ((SymmetricAlgebra.equivMvPolynomial (freeQcohBasis X n U.toOpens)).symm
             (MvPolynomial.map rU p)) ∈
         ((gradedSymmetricAlgebra X).obj (freeQcoh X n)).obj.gradedSectionsGrading U.toOpens m
@@ -117,16 +117,17 @@ private lemma freeBundleChartGradedHom_naturality {R : Type u} [CommRing R] {X :
     rw [MvPolynomial.map_X, MvPolynomial.map_X]
     have hX (W : X.AffineZariskiSite) :
         freeBundleChartEquiv X n W (MvPolynomial.X k) =
-          gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) W.2
+          gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) W.property
             (SymmetricAlgebra.ι Γ(X, W.toOpens) _ (freeQcohBasis X n W.toOpens k)) := by
-      change gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) W.2
+      change gradedSymmetricAlgebraSectionsEquiv (freeQcoh X n) W.property
         ((SymmetricAlgebra.equivMvPolynomial (freeQcohBasis X n W.toOpens)).symm
           (MvPolynomial.X k)) = _
       congr 1
       apply (SymmetricAlgebra.equivMvPolynomial (freeQcohBasis X n W.toOpens)).injective
       rw [AlgEquiv.apply_symm_apply, SymmetricAlgebra.equivMvPolynomial_ι,
         Module.Basis.constr_basis]
-    rw [hX U, hX V, gradedSymmetricAlgebraSectionsEquiv_restrict (freeQcoh X n) U.2 V.2 j]
+    rw [hX U, hX V,
+      gradedSymmetricAlgebraSectionsEquiv_restrict (freeQcoh X n) U.property V.property j]
     congr 1
     refine (SymmetricAlgebra.mapₛₗ_ι _ _).trans (congrArg (SymmetricAlgebra.ι Γ(X, V.toOpens) _) ?_)
     have hbasis (W : X.Opens) : freeQcohBasis X n W k =
@@ -160,10 +161,11 @@ private lemma isBaseChange_freeBundleChartGradedHom {R : Type u} [CommRing R] {X
   have : IsScalarTower R Γ(X, U.toOpens) (⨁ m, Γ(A.X m, U.toOpens)) :=
     IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   let f : MvPolynomial (Fin (n + 1)) R →ₐ[R] (⨁ m, Γ(A.X m, U.toOpens)) :=
-    AlgHom.mk φ.toRingHom fun r ↦ by
-      change freeBundleChartEquiv X n U (MvPolynomial.map rU (MvPolynomial.C r)) = _
-      rw [MvPolynomial.map_C]
-      exact (freeBundleChartEquiv X n U).commutes (rU r)
+    { toRingHom := φ.toRingHom
+      commutes' := fun r ↦ by
+        change freeBundleChartEquiv X n U (MvPolynomial.map rU (MvPolynomial.C r)) = _
+        rw [MvPolynomial.map_C]
+        exact (freeBundleChartEquiv X n U).commutes (rU r) }
   let e := (MvPolynomial.algebraTensorAlgEquiv R Γ(X, U.toOpens)).toLinearEquiv.trans
     (freeBundleChartEquiv X n U).toLinearEquiv
   have hbc : IsBaseChange Γ(X, U.toOpens) f.toLinearMap :=
@@ -200,17 +202,18 @@ private lemma isPullback_projectiveBundle_freeQcoh {R : Type u} [CommRing R] {X 
     (Scheme.AffineZariskiSite.directedCover X) fun U ↦ ?_⟩
   let rU := (g.appLE ⊤ U.toOpens le_top).hom.comp (Scheme.ΓSpecIso (.of R)).inv.hom
   have hpbU := (isBaseChange_freeBundleChartGradedHom g n U).2 (hirr U)
-  have hSpecU : Spec.map (CommRingCat.ofHom rU) = U.2.fromSpec ≫ g := by
+  have hSpecU : Spec.map (CommRingCat.ofHom rU) = U.property.fromSpec ≫ g := by
     change Spec.map ((Scheme.ΓSpecIso (.of R)).inv ≫ g.appLE ⊤ U.toOpens le_top) = _
     rw [Spec.map_comp, ← Scheme.isoSpec_Spec_inv, ← IsAffineOpen.fromSpec_top]
-    exact IsAffineOpen.SpecMap_appLE_fromSpec g (isAffineOpen_top _) U.2 le_top
+    exact IsAffineOpen.SpecMap_appLE_fromSpec g (isAffineOpen_top _) U.property le_top
   have hcov := A.isPullback_relativeProjCover U
   have hfac : A.relativeProjCover.f U ≫ α = Proj.map (freeBundleChartGradedHom g n U) (hirr U) :=
     colimit.ι_desc _ U
-  have hpbU' : IsPullback (Proj.toSpecCoeff (A.gradedSectionsGrading U.toOpens) ≫ U.2.isoSpec.inv)
+  have hpbU' :
+      IsPullback (Proj.toSpecCoeff (A.gradedSectionsGrading U.toOpens) ≫ U.property.isoSpec.inv)
       (A.relativeProjCover.f U ≫ α) (U.toOpens.ι ≫ g)
       (Proj.toSpecCoeff (MvPolynomial.homogeneousSubmodule (Fin (n + 1)) R)) :=
-    hpbU.flip.of_iso (Iso.refl _) U.2.isoSpec.symm (Iso.refl _) (Iso.refl _)
+    hpbU.flip.of_iso (Iso.refl _) U.property.isoSpec.symm (Iso.refl _) (Iso.refl _)
       (by simp only [Iso.refl_hom, Category.id_comp, Iso.symm_hom]; rfl)
       (by simp only [Iso.refl_hom, Category.id_comp, Category.comp_id]; exact hfac.symm)
       (by rw [Iso.refl_hom, Category.comp_id, hSpecU, ← Category.assoc]; rfl) (by simp)
@@ -262,8 +265,8 @@ private lemma exists_isAmple_of_isProjective_spec {R : Type u} [CommRing R] {X :
   let π : (Fin (n + 1) → R) →ₗ[R] M := g.comp (LinearMap.funLeft R R (Fin.castLE (Nat.le_succ n)))
   have hπ : Function.Surjective π := fun m ↦ by
     obtain ⟨v, rfl⟩ := hg m
-    refine ⟨fun j ↦ if h : j.1 < n then v ⟨j.1, h⟩ else 0, congrArg g (funext fun k ↦ ?_)⟩
-    simp [k.2]
+    refine ⟨fun j ↦ if h : j.val < n then v ⟨j.val, h⟩ else 0, congrArg g (funext fun k ↦ ?_)⟩
+    simp [k.isLt]
   have hsurj : Function.Surjective (SymmetricAlgebra.gradedMap R π) := fun b ↦ by
     have htop : Algebra.adjoin R (Set.range (SymmetricAlgebra.ι R M ∘ π)) ≤
         (SymmetricAlgebra.map R π).range := Algebra.adjoin_le <| by

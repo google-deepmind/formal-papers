@@ -289,7 +289,8 @@ private lemma tomita_resolvent_block (M : VonNeumannAlgebra K) (Ω : K)
     have hp_f11 : p * f11 = 0 := by
       have hf11_p : f11 * p = 0 := by
         ext1 v
-        exact LinearMap.mem_ker.mp ((LinearMap.ker f11.toLinearMap).orthogonalProjectionOnto v).2
+        exact LinearMap.mem_ker.mp
+            ((LinearMap.ker f11.toLinearMap).orthogonalProjectionOnto v).property
       have hp_sa : IsSelfAdjoint p := by
         rw [IsSelfAdjoint, ContinuousLinearMap.star_eq_adjoint]
         ext1 u; apply ext_inner_left ℂ; intro v
@@ -321,15 +322,15 @@ private lemma tomita_resolvent_block (M : VonNeumannAlgebra K) (Ω : K)
 
 private lemma tomita_resolvent_lower_bound (Ω : K) {f11 : K →L[ℂ] K} [IsStarNormal f11]
     (hf11_nn : 0 ≤ f11) {δ ε : ℝ} (hδ : 0 < δ) (hδε : δ ≤ ε)
-    (hS : MeasurableSet ({z : spectrum ℂ f11 | δ ≤ z.1.re ∧ z.1.re ≤ ε}))
+    (hS : MeasurableSet ({z : spectrum ℂ f11 | δ ≤ z.val.re ∧ z.val.re ≤ ε}))
     (g_sym : BoundedBorelFunction (spectrum ℂ f11))
     (hg_sym : ∀ z : spectrum ℂ f11,
-      g_sym z = if z ∈ ({z : spectrum ℂ f11 | δ ≤ z.1.re ∧ z.1.re ≤ ε}) then (z.1)⁻¹ else 0) :
-    let S : Set (spectrum ℂ f11) := {z | δ ≤ z.1.re ∧ z.1.re ≤ ε}
+      g_sym z = if z ∈ ({z : spectrum ℂ f11 | δ ≤ z.val.re ∧ z.val.re ≤ ε}) then (z.val)⁻¹ else 0) :
+    let S : Set (spectrum ℂ f11) := {z | δ ≤ z.val.re ∧ z.val.re ≤ ε}
     let e : K →L[ℂ] K := f11.spectralPVM.proj S hS
     let g : K →L[ℂ] K := f11.borelCalculus g_sym
     ((1 - ε) / ε) * ‖e Ω‖ ^ 2 ≤ (⟪Ω, (g * (1 - f11)) Ω⟫_ℂ).re := by
-  let S : Set (spectrum ℂ f11) := {z | δ ≤ z.1.re ∧ z.1.re ≤ ε}
+  let S : Set (spectrum ℂ f11) := {z | δ ≤ z.val.re ∧ z.val.re ≤ ε}
   let e : K →L[ℂ] K := f11.spectralPVM.proj S hS
   let g : K →L[ℂ] K := f11.borelCalculus g_sym
   have he_eq : e = f11.borelCalculus (BoundedBorelFunction.indicator S hS 1) :=
@@ -340,21 +341,21 @@ private lemma tomita_resolvent_lower_bound (Ω : K) {f11 : K →L[ℂ] K} [IsSta
   have he_idem : e * e = e := by
     rw [he_eq, ← map_mul]; congr 1; ext z; by_cases hz : z ∈ S <;> simp [hz]
   let h_re : spectrum ℂ f11 → ℝ :=
-    fun z ↦ if z ∈ S then (z.1.re)⁻¹ * (1 - z.1.re) - (1 - ε) / ε else 0
+    fun z ↦ if z ∈ S then (z.val.re)⁻¹ * (1 - z.val.re) - (1 - ε) / ε else 0
   have hh_nn (z : spectrum ℂ f11) : 0 ≤ h_re z := by
     dsimp only [h_re]; split_ifs with hz
-    · have hz_pos : 0 < z.1.re := lt_of_lt_of_le hδ hz.1
+    · have hz_pos : 0 < z.val.re := lt_of_lt_of_le hδ hz.1
       have hε_pos : 0 < ε := lt_of_lt_of_le hδ hδε
-      have h1' : (1 - ε) * z.1.re ≤ (1 - z.1.re) * ε := by nlinarith [hz.2]
+      have h1' : (1 - ε) * z.val.re ≤ (1 - z.val.re) * ε := by nlinarith [hz.2]
       rw [sub_nonneg, div_le_iff₀ hε_pos, ← div_eq_inv_mul, div_mul_eq_mul_div,
         le_div_iff₀ hz_pos]
       exact h1'
     · exact le_rfl
   have hmeas_re : Measurable h_re :=
     Measurable.ite hS (((measurable_inv.comp
-      (Complex.continuous_re.measurable.comp continuous_subtype_val.measurable)).mul
+      (Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable)).mul
       (measurable_const.sub
-        (Complex.continuous_re.measurable.comp continuous_subtype_val.measurable))).sub
+        (Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable))).sub
       measurable_const) measurable_const
   let sq_sym : BoundedBorelFunction (spectrum ℂ f11) :=
     BoundedBorelFunction.ofFunction (fun z ↦ (Real.sqrt (h_re z) : ℂ))
@@ -363,47 +364,41 @@ private lemma tomita_resolvent_lower_bound (Ω : K) {f11 : K →L[ℂ] K} [IsSta
         rw [Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
         refine Real.sqrt_le_sqrt ?_
         dsimp only [h_re]; split_ifs with hz
-        · have hz_pos : 0 < z.1.re := lt_of_lt_of_le hδ hz.1
-          have h1z : 1 - z.1.re ≤ 1 := by linarith
-          have hinv : (z.1.re)⁻¹ ≤ δ⁻¹ := inv_anti₀ hδ hz.1
-          have hprod : (z.1.re)⁻¹ * (1 - z.1.re) ≤ δ⁻¹ :=
+        · have hz_pos : 0 < z.val.re := lt_of_lt_of_le hδ hz.1
+          have h1z : 1 - z.val.re ≤ 1 := by linarith
+          have hinv : (z.val.re)⁻¹ ≤ δ⁻¹ := inv_anti₀ hδ hz.1
+          have hprod : (z.val.re)⁻¹ * (1 - z.val.re) ≤ δ⁻¹ :=
             (mul_le_mul_of_nonneg_left h1z (inv_nonneg.mpr hz_pos.le)).trans (by linarith)
           linarith [neg_abs_le ((1 - ε) / ε)]
         · positivity⟩
   have hdiff_eq : g * (1 - f11) - ((1 - ε) / ε : ℝ) • e =
       f11.borelCalculus (star sq_sym * sq_sym) := by
-    let id_sym : BoundedBorelFunction (spectrum ℂ f11) :=
-      BoundedBorelFunction.ofContinuousMap
-        (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ))
-    have h1f : (1 : K →L[ℂ] K) - f11 = f11.borelCalculus (1 - id_sym) := by
-      rw [map_sub f11.borelCalculus, map_one f11.borelCalculus, f11.borelCalculus_restrict_id]
-    have hg1f : g * (1 - f11) = f11.borelCalculus (g_sym * (1 - id_sym)) := by
+    have h1f : (1 : K →L[ℂ] K) - f11 = f11.borelCalculus (1 - f11.spectrumId) := by
+      rw [map_sub f11.borelCalculus, map_one f11.borelCalculus, f11.borelCalculus_spectrumId]
+    have hg1f : g * (1 - f11) = f11.borelCalculus (g_sym * (1 - f11.spectrumId)) := by
       rw [h1f, ← map_mul f11.borelCalculus]
     have hce : ((1 - ε) / ε : ℝ) • e =
         f11.borelCalculus ((((1 - ε) / ε : ℝ) : ℂ) • BoundedBorelFunction.indicator S hS 1) := by
       rw [map_smul f11.borelCalculus, ← he_eq]; rfl
-    have hsym_eq : g_sym * (1 - id_sym) -
+    have hsym_eq : g_sym * (1 - f11.spectrumId) -
         (((1 - ε) / ε : ℝ) : ℂ) • BoundedBorelFunction.indicator S hS 1 =
         star sq_sym * sq_sym := by
       ext z
-      simp only [BoundedBorelFunction.sub_apply, BoundedBorelFunction.mul_apply,
-        BoundedBorelFunction.smul_apply, BoundedBorelFunction.star_apply,
-        BoundedBorelFunction.ofFunction_apply, BoundedBorelFunction.ofContinuousMap_apply,
-        ContinuousMap.restrict_apply, ContinuousMap.id_apply, BoundedBorelFunction.indicator_apply,
-        BoundedBorelFunction.one_apply, id_sym, sq_sym, RCLike.star_def,
-        Complex.conj_ofReal, ← Complex.ofReal_mul, Real.mul_self_sqrt (hh_nn z), h_re, hg_sym z]
+      simp only [sub_apply, mul_apply, smul_apply, BoundedBorelFunction.ofFunction_apply,
+        ContinuousLinearMap.spectrumId_apply, BoundedBorelFunction.indicator_apply,
+        one_apply, sq_sym, BoundedBorelFunction.star_apply, RCLike.star_def, Complex.conj_ofReal,
+        ← Complex.ofReal_mul, Real.mul_self_sqrt (hh_nn z), h_re, hg_sym z]
       by_cases hz : z ∈ S
-      · have him := (nonneg_spectrum_complex_re_nonneg hf11_nn z.2).1
-        have hz_eq : (z.1.re : ℂ) = z.1 := Complex.ext rfl (by simp [him])
-        simp only [S, hz, ↓reduceIte, Set.indicator_of_mem, BoundedBorelFunction.one_apply,
-          mul_one, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_inv,
-          Complex.ofReal_one, hz_eq]
+      · have him := (nonneg_spectrum_complex_re_nonneg hf11_nn z.property).1
+        have hz_eq : (z.val.re : ℂ) = z.val := Complex.ext rfl (by simp [him])
+        simp only [S, hz, ↓reduceIte, Set.indicator_of_mem, one_apply, smul_eq_mul, mul_one,
+          Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_one, hz_eq]
       · simp [S, hz]
     calc g * (1 - f11) - ((1 - ε) / ε : ℝ) • e
-      _ = f11.borelCalculus (g_sym * (1 - id_sym)) -
+      _ = f11.borelCalculus (g_sym * (1 - f11.spectrumId)) -
           f11.borelCalculus ((((1 - ε) / ε : ℝ) : ℂ) • BoundedBorelFunction.indicator S hS 1) :=
           congrArg₂ Sub.sub hg1f hce
-      _ = f11.borelCalculus (g_sym * (1 - id_sym) -
+      _ = f11.borelCalculus (g_sym * (1 - f11.spectrumId) -
           (((1 - ε) / ε : ℝ) : ℂ) • BoundedBorelFunction.indicator S hS 1) :=
           (map_sub f11.borelCalculus _ _).symm
       _ = f11.borelCalculus (star sq_sym * sq_sym) := congrArg f11.borelCalculus hsym_eq
@@ -435,20 +430,20 @@ private lemma tomita_resolvent_no_mid (M : VonNeumannAlgebra K) (Ω : K)
     (hf1 : f11 Ω + f12 v_p = Ω) (hf2 : f11 v_m = f12 Ω)
     (hid2 : ∀ b ∈ M, lam * ⟪v_m, (star b) Ω⟫_ℂ + lam⁻¹ * ⟪b Ω, v_p⟫_ℂ = ⟪b Ω, y' Ω⟫_ℂ)
     {δ ε : ℝ} (hδ : 0 < δ) (hδε : δ ≤ ε) (hεc : ε < 4 / (4 + ‖y'‖ ^ 2))
-    (hS : MeasurableSet ({z : spectrum ℂ f11 | δ ≤ z.1.re ∧ z.1.re ≤ ε})) :
-    f11.spectralPVM.proj {z : spectrum ℂ f11 | δ ≤ z.1.re ∧ z.1.re ≤ ε} hS = 0 := by
-  let S : Set (spectrum ℂ f11) := {z | δ ≤ z.1.re ∧ z.1.re ≤ ε}
+    (hS : MeasurableSet ({z : spectrum ℂ f11 | δ ≤ z.val.re ∧ z.val.re ≤ ε})) :
+    f11.spectralPVM.proj {z : spectrum ℂ f11 | δ ≤ z.val.re ∧ z.val.re ≤ ε} hS = 0 := by
+  let S : Set (spectrum ℂ f11) := {z | δ ≤ z.val.re ∧ z.val.re ≤ ε}
   let e : K →L[ℂ] K := f11.spectralPVM.proj S hS
   have he_eq : e = f11.borelCalculus (BoundedBorelFunction.indicator S hS 1) :=
     (f11.borelCalculus_indicator hS).symm
   have he_mem : e ∈ M := by rw [he_eq]; exact borelCalculus_mem_vonNeumann hf11 _
-  have hg_meas : Measurable (fun z : spectrum ℂ f11 ↦ if z ∈ S then (z.1)⁻¹ else (0 : ℂ)) :=
-    Measurable.ite hS (measurable_inv.comp continuous_subtype_val.measurable) measurable_const
+  have hg_meas : Measurable (fun z : spectrum ℂ f11 ↦ if z ∈ S then (z.val)⁻¹ else (0 : ℂ)) :=
+    Measurable.ite hS (measurable_inv.comp continuous_subtypeVal.measurable) measurable_const
   let g_sym : BoundedBorelFunction (spectrum ℂ f11) :=
-    BoundedBorelFunction.ofFunction (fun z ↦ if z ∈ S then (z.1)⁻¹ else 0) hg_meas
+    BoundedBorelFunction.ofFunction (fun z ↦ if z ∈ S then (z.val)⁻¹ else 0) hg_meas
       ⟨δ⁻¹, inv_nonneg.mpr hδ.le, fun z ↦ by
         split_ifs with hz
-        · rw [norm_inv]; exact inv_anti₀ hδ (hz.1.trans (Complex.re_le_norm z.1))
+        · rw [norm_inv]; exact inv_anti₀ hδ (hz.1.trans (Complex.re_le_norm z.val))
         · simp [inv_nonneg.mpr hδ.le]⟩
   let g : K →L[ℂ] K := f11.borelCalculus g_sym
   have hg_mem : g ∈ M := borelCalculus_mem_vonNeumann hf11 g_sym
@@ -456,23 +451,20 @@ private lemma tomita_resolvent_no_mid (M : VonNeumannAlgebra K) (Ω : K)
     rw [IsSelfAdjoint, ← map_star]; congr 1; ext z
     simp only [BoundedBorelFunction.star_apply, g_sym, BoundedBorelFunction.ofFunction_apply]
     split_ifs with hz
-    · have him := (nonneg_spectrum_complex_re_nonneg hf11_nn z.2).1
+    · have him := (nonneg_spectrum_complex_re_nonneg hf11_nn z.property).1
       rw [star_inv₀, RCLike.star_def, Complex.conj_eq_iff_im.mpr him]
     · simp
   have hgf11 : g * f11 = e := by
     calc g * f11
-      _ = f11.borelCalculus g_sym * f11.borelCalculus (BoundedBorelFunction.ofContinuousMap
-            (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ))) :=
-          congrArg (g * ·) f11.borelCalculus_restrict_id.symm
-      _ = f11.borelCalculus (g_sym * BoundedBorelFunction.ofContinuousMap
-            (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ))) := (map_mul _ _ _).symm
+      _ = f11.borelCalculus g_sym * f11.borelCalculus f11.spectrumId :=
+          congrArg (g * ·) f11.borelCalculus_spectrumId.symm
+      _ = f11.borelCalculus (g_sym * f11.spectrumId) := (map_mul _ _ _).symm
       _ = f11.borelCalculus (BoundedBorelFunction.indicator S hS 1) := by
           congr 1; ext z
-          simp only [BoundedBorelFunction.mul_apply, g_sym, BoundedBorelFunction.ofFunction_apply,
-            BoundedBorelFunction.ofContinuousMap_apply, ContinuousMap.restrict_apply,
-            ContinuousMap.id_apply, BoundedBorelFunction.indicator_apply]
+          simp only [mul_apply, g_sym, ContinuousLinearMap.spectrumId_apply,
+            BoundedBorelFunction.indicator_apply]
           by_cases hz : z ∈ S
-          · have hne : z.1 ≠ 0 := fun h0 ↦ by
+          · have hne : z.val ≠ 0 := fun h0 ↦ by
               have := hz.1; rw [h0, Complex.zero_re] at this; linarith
             simp [hz, inv_mul_cancel₀ hne]
           · simp [hz]
@@ -593,19 +585,19 @@ theorem exists_tomita_resolvent_element (M : VonNeumannAlgebra K) (Ω : K)
   have _ : IsStarNormal f11 := hf11_sa.isStarNormal
   let c₀ : ℝ := 4 / (4 + ‖y'‖ ^ 2)
   have hc₀_pos : 0 < c₀ := by positivity
-  have hno_open (w : spectrum ℂ f11) (hwpos : 0 < w.1.re) (hwlt : w.1.re < c₀) : False := by
-    let δ := w.1.re / 2
-    let ε := (w.1.re + c₀) / 2
-    let V : Set (spectrum ℂ f11) := {u | δ < u.1.re ∧ u.1.re < ε}
+  have hno_open (w : spectrum ℂ f11) (hwpos : 0 < w.val.re) (hwlt : w.val.re < c₀) : False := by
+    let δ := w.val.re / 2
+    let ε := (w.val.re + c₀) / 2
+    let V : Set (spectrum ℂ f11) := {u | δ < u.val.re ∧ u.val.re < ε}
     have hV_open : IsOpen V :=
-      (isOpen_lt continuous_const (Complex.continuous_re.comp continuous_subtype_val)).inter
-        (isOpen_lt (Complex.continuous_re.comp continuous_subtype_val) continuous_const)
-    let S : Set (spectrum ℂ f11) := {u | δ ≤ u.1.re ∧ u.1.re ≤ ε}
+      (isOpen_lt continuous_const (Complex.continuous_re.comp continuous_subtypeVal)).inter
+        (isOpen_lt (Complex.continuous_re.comp continuous_subtypeVal) continuous_const)
+    let S : Set (spectrum ℂ f11) := {u | δ ≤ u.val.re ∧ u.val.re ≤ ε}
     have hS_meas : MeasurableSet S :=
       (measurableSet_le measurable_const
-        (Complex.continuous_re.measurable.comp continuous_subtype_val.measurable)).inter
+        (Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable)).inter
       (measurableSet_le
-        (Complex.continuous_re.measurable.comp continuous_subtype_val.measurable) measurable_const)
+        (Complex.continuous_re.measurable.comp continuous_subtypeVal.measurable) measurable_const)
     have hS0 : f11.spectralPVM.proj S hS_meas = 0 :=
       tomita_resolvent_no_mid M Ω hΩ_sep hy' hy'_sa hf11 hf12 hf11_nn hlam hf1 hf2 hid2
         (by dsimp only [δ]; linarith) (by dsimp only [δ, ε]; linarith) (by dsimp only [ε]; linarith)
@@ -621,16 +613,16 @@ theorem exists_tomita_resolvent_element (M : VonNeumannAlgebra K) (Ω : K)
       rw [← hmul, hS0, mul_zero]
     exact f11.spectralPVM_proj_ne_zero hV_open
       ⟨w, by dsimp only [V, δ]; linarith, by dsimp only [V, ε]; linarith⟩ hV0
-  have hspec_ge : ∀ z : spectrum ℂ f11, c₀ ≤ z.1.re := by
+  have hspec_ge : ∀ z : spectrum ℂ f11, c₀ ≤ z.val.re := by
     intro z; by_contra hlt; push Not at hlt
-    have ⟨_, hre_nn⟩ := nonneg_spectrum_complex_re_nonneg hf11_nn z.2
-    by_cases hz0 : z.1.re = 0
-    · let U : Set (spectrum ℂ f11) := {w | w.1.re < c₀}
+    have ⟨_, hre_nn⟩ := nonneg_spectrum_complex_re_nonneg hf11_nn z.property
+    by_cases hz0 : z.val.re = 0
+    · let U : Set (spectrum ℂ f11) := {w | w.val.re < c₀}
       have hU_open : IsOpen U :=
-        isOpen_lt (Complex.continuous_re.comp continuous_subtype_val) continuous_const
-      have hU_sub : ∀ w ∈ U, w.1 = 0 := fun w hw ↦ by
-        have ⟨hwim, hwnn⟩ := nonneg_spectrum_complex_re_nonneg hf11_nn w.2
-        have hwre0 : w.1.re = 0 := by
+        isOpen_lt (Complex.continuous_re.comp continuous_subtypeVal) continuous_const
+      have hU_sub : ∀ w ∈ U, w.val = 0 := fun w hw ↦ by
+        have ⟨hwim, hwnn⟩ := nonneg_spectrum_complex_re_nonneg hf11_nn w.property
+        have hwre0 : w.val.re = 0 := by
           by_contra hne
           exact hno_open w (lt_of_le_of_ne hwnn (Ne.symm hne)) hw
         exact Complex.ext hwre0 hwim
@@ -638,12 +630,10 @@ theorem exists_tomita_resolvent_element (M : VonNeumannAlgebra K) (Ω : K)
         f11.spectralPVM_proj_ne_zero hU_open ⟨z, hlt⟩
       have hfPU : f11 * f11.spectralPVM.proj U hU_open.measurableSet = 0 := by
         calc f11 * f11.spectralPVM.proj U hU_open.measurableSet
-          _ = f11.borelCalculus (BoundedBorelFunction.ofContinuousMap
-                (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ))) *
+          _ = f11.borelCalculus f11.spectrumId *
               f11.borelCalculus (BoundedBorelFunction.indicator U hU_open.measurableSet 1) := by
-              rw [f11.borelCalculus_restrict_id, f11.borelCalculus_indicator hU_open.measurableSet]
-          _ = f11.borelCalculus (BoundedBorelFunction.ofContinuousMap
-                (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ)) *
+              rw [f11.borelCalculus_spectrumId, f11.borelCalculus_indicator hU_open.measurableSet]
+          _ = f11.borelCalculus (f11.spectrumId *
                 BoundedBorelFunction.indicator U hU_open.measurableSet 1) := (map_mul _ _ _).symm
           _ = f11.borelCalculus 0 := by
               congr 1; ext w; by_cases hw : w ∈ U
@@ -657,41 +647,35 @@ theorem exists_tomita_resolvent_element (M : VonNeumannAlgebra K) (Ω : K)
       rw [hf11_ker_bot, Submodule.mem_bot] at hv_ker; exact hv_ker
     · exact hno_open z (lt_of_le_of_ne hre_nn (Ne.symm hz0)) hlt
   let f11_inv_sym : BoundedBorelFunction (spectrum ℂ f11) :=
-    BoundedBorelFunction.ofFunction (fun z ↦ (z.1)⁻¹)
-      (measurable_inv.comp continuous_subtype_val.measurable)
+    BoundedBorelFunction.ofFunction (fun z ↦ (z.val)⁻¹)
+      (measurable_inv.comp continuous_subtypeVal.measurable)
       ⟨c₀⁻¹, inv_nonneg.mpr hc₀_pos.le, fun z ↦ by
-        rw [norm_inv]; exact inv_anti₀ hc₀_pos ((hspec_ge z).trans (Complex.re_le_norm z.1))⟩
+        rw [norm_inv]; exact inv_anti₀ hc₀_pos ((hspec_ge z).trans (Complex.re_le_norm z.val))⟩
   let f11_inv : K →L[ℂ] K := f11.borelCalculus f11_inv_sym
   have hf11_inv_mem : f11_inv ∈ M := borelCalculus_mem_vonNeumann hf11 f11_inv_sym
   have hf11_inv_sa : IsSelfAdjoint f11_inv := by
     rw [IsSelfAdjoint, ← map_star]; congr 1; ext z
-    have him := (nonneg_spectrum_complex_re_nonneg hf11_nn z.2).1
+    have him := (nonneg_spectrum_complex_re_nonneg hf11_nn z.property).1
     simp [f11_inv_sym, star_inv₀, RCLike.star_def, Complex.conj_eq_iff_im.mpr him]
   have hf11_inv_mul : f11_inv * f11 = 1 := by
     calc f11_inv * f11
-      _ = f11.borelCalculus f11_inv_sym * f11.borelCalculus (BoundedBorelFunction.ofContinuousMap
-            (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ))) :=
-          congrArg (f11_inv * ·) f11.borelCalculus_restrict_id.symm
-      _ = f11.borelCalculus (f11_inv_sym * BoundedBorelFunction.ofContinuousMap
-            (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ))) := (map_mul _ _ _).symm
+      _ = f11.borelCalculus f11_inv_sym * f11.borelCalculus f11.spectrumId :=
+          congrArg (f11_inv * ·) f11.borelCalculus_spectrumId.symm
+      _ = f11.borelCalculus (f11_inv_sym * f11.spectrumId) := (map_mul _ _ _).symm
       _ = f11.borelCalculus 1 := by
           congr 1; ext z
-          have hne : z.1 ≠ 0 := fun h0 ↦ by
+          have hne : z.val ≠ 0 := fun h0 ↦ by
             have := hspec_ge z; rw [h0, Complex.zero_re] at this; linarith
           simp [f11_inv_sym, inv_mul_cancel₀ hne]
       _ = 1 := map_one _
   have hf11_mul_inv : f11 * f11_inv = 1 := by
     calc f11 * f11_inv
-      _ = f11.borelCalculus (BoundedBorelFunction.ofContinuousMap
-            (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ))) *
-          f11.borelCalculus f11_inv_sym :=
-          congrArg (· * f11_inv) f11.borelCalculus_restrict_id.symm
-      _ = f11.borelCalculus (BoundedBorelFunction.ofContinuousMap
-            (ContinuousMap.restrict (spectrum ℂ f11) (ContinuousMap.id ℂ)) * f11_inv_sym) :=
-          (map_mul _ _ _).symm
+      _ = f11.borelCalculus f11.spectrumId * f11.borelCalculus f11_inv_sym :=
+          congrArg (· * f11_inv) f11.borelCalculus_spectrumId.symm
+      _ = f11.borelCalculus (f11.spectrumId * f11_inv_sym) := (map_mul _ _ _).symm
       _ = f11.borelCalculus 1 := by
           congr 1; ext z
-          have hne : z.1 ≠ 0 := fun h0 ↦ by
+          have hne : z.val ≠ 0 := fun h0 ↦ by
             have := hspec_ge z; rw [h0, Complex.zero_re] at this; linarith
           simp [f11_inv_sym, mul_inv_cancel₀ hne]
       _ = 1 := map_one _
@@ -709,18 +693,17 @@ theorem exists_tomita_resolvent_element (M : VonNeumannAlgebra K) (Ω : K)
     have hnorm_diff : ‖f11_inv - 1‖ ≤ (1 / 4 : ℝ) * ‖y'‖ ^ 2 := by
       rw [← map_one f11.borelCalculus, ← map_sub]
       refine f11.norm_borelCalculus_le (by positivity) fun z ↦ ?_
-      have ⟨him, _⟩ := nonneg_spectrum_complex_re_nonneg hf11_nn z.2
+      have ⟨him, _⟩ := nonneg_spectrum_complex_re_nonneg hf11_nn z.property
       have hge := hspec_ge z
-      have hle1 := le_one_spectrum_complex_re_le hf11_nn hf11_le z.2
-      have hz_eq : (z.1.re : ℂ) = z.1 := Complex.ext rfl (by simp [him])
-      have hval : (f11_inv_sym - 1) z = (((z.1.re)⁻¹ - 1 : ℝ) : ℂ) := by
-        simp only [BoundedBorelFunction.sub_apply, BoundedBorelFunction.one_apply, f11_inv_sym,
-          BoundedBorelFunction.ofFunction_apply, Complex.ofReal_sub, Complex.ofReal_inv,
-          Complex.ofReal_one, hz_eq]
+      have hle1 := le_one_spectrum_complex_re_le hf11_nn hf11_le z.property
+      have hz_eq : (z.val.re : ℂ) = z.val := Complex.ext rfl (by simp [him])
+      have hval : (f11_inv_sym - 1) z = (((z.val.re)⁻¹ - 1 : ℝ) : ℂ) := by
+        simp only [sub_apply, one_apply, f11_inv_sym, BoundedBorelFunction.ofFunction_apply,
+          Complex.ofReal_sub, Complex.ofReal_inv, Complex.ofReal_one, hz_eq]
       rw [hval, Complex.norm_real, Real.norm_of_nonneg (by
-        have hpos : 0 < z.1.re := lt_of_lt_of_le hc₀_pos hge
+        have hpos : 0 < z.val.re := lt_of_lt_of_le hc₀_pos hge
         rw [sub_nonneg]; exact one_le_inv₀ hpos |>.mpr hle1)]
-      have hinv_le : (z.1.re)⁻¹ ≤ c₀⁻¹ := inv_anti₀ hc₀_pos hge
+      have hinv_le : (z.val.re)⁻¹ ≤ c₀⁻¹ := inv_anti₀ hc₀_pos hge
       have hc0_inv : c₀⁻¹ = 1 + (1 / 4 : ℝ) * ‖y'‖ ^ 2 := by dsimp only [c₀]; field_simp
       linarith
     have hsq : ‖x‖ ^ 2 ≤ ((1 / 2 : ℝ) * ‖y'‖) ^ 2 := by

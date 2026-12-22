@@ -66,6 +66,11 @@ spheres for 2-homogeneous weak-Laplacian solutions, cone null-set slicing, and q
   `InnerProductSpace.contDiff_harmonicQuadForm`,
   `InnerProductSpace.laplacian_harmonicQuadForm`, `exists_not_euler_fderiv_apply_self`,
   `MeasureTheory.exists_weakLaplacian_toSphere_orthogonality_witness`.
+
+## References
+
+* Ovidiu Savin, Hui Yu, *Concentration of cones in the Alt-Phillips problem*, arXiv:2503.03626
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -466,7 +471,7 @@ theorem integral_toSphere_mul_eq_zero_of_weakLaplacian {w g h : E → ℝ}
   have hψ_supp : HasCompactSupport (fun x ↦ χ x * w x) := hχ_supp.mul_right
   have hw_eq := hweak (fun x ↦ χ x * h x) hφ_cd hφ_supp
   have hh_eq := TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian (μ := μ)
-    hh2 hψ_cd hψ_supp
+    (fun _ _ ↦ hh2.contDiffAt) hψ_cd hψ_supp
   simp_rw [hh_harm, mul_zero, integral_zero, neg_zero] at hh_eq
   have hgrad_φ : ∀ x : E, ∇ (fun y ↦ χ y * h y) x = χ x • ∇ h x + h x • ∇ χ x := fun x ↦
     gradient_fun_mul (hχ_cd1.differentiable one_ne_zero x) (hh1.differentiable one_ne_zero x)
@@ -583,7 +588,7 @@ theorem Measure.toSphere_eq_zero_of_cone_measure_zero (μ : Measure E) [μ.IsAdd
     have hF : Measurable F := by
       refine (continuous_snd.pow _).measurable.ennreal_ofReal.mul ?_
       exact (measurable_one.indicator hS).comp
-        (continuous_snd.smul (continuous_subtype_val.comp continuous_fst)).measurable
+        (continuous_snd.smul (continuous_subtypeVal.comp continuous_fst)).measurable
     exact (Measurable.lintegral_prod_right' (ν := volume.restrict (Ioi (0 : ℝ))) hF).aemeasurable
   rw [measure_eq_zero_iff_ae_notMem]
   filter_upwards [hae] with u hu hmem
@@ -916,7 +921,8 @@ theorem MeasureTheory.exists_weakLaplacian_toSphere_orthogonality_witness :
   have hweak : ∀ φ : EuclideanSpace ℝ (Fin 2) → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ →
       -∫ x, ⟪∇ w x, ∇ φ x⟫_ℝ ∂volume = ∫ x, φ x * g x ∂volume := by
     intro φ hφ hφc
-    rw [TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian hw2 hφ hφc, neg_neg]
+    rw [TauCeti.integral_inner_gradient_eq_neg_integral_mul_laplacian
+      (fun _ _ ↦ hw2.contDiffAt) hφ hφc, neg_neg]
     congr 1; ext x
     simp [w, g, TauCeti.laplacian_norm_sq]
     norm_num

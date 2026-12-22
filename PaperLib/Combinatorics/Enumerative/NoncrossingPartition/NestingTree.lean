@@ -48,6 +48,11 @@ $bm$-Poisson limit moment $m_s(\lambda)$.
   `PaperLib.Finpartition.treeVolume_eq_mul_prod_directSuccessors`,
   `PaperLib.Finpartition.bmCentralLimitMoment`, `PaperLib.Finpartition.bmPoissonLimitMoment`,
   `PaperLib.Finpartition.sum_noncrossingPairPartitions_treeVolume_eq_bmCentralLimitMoment`.
+
+## References
+
+* Lahcen Oussi, Janusz Wysoczański, *Analogues of Poisson type limit theorems in discrete
+  bm-Fock spaces*, arXiv:2210.12559 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -151,24 +156,26 @@ theorem blockMin_le_blockMax (P : Finpartition s) {B : Finset α} (hB : B ∈ P.
 
 /-- Distinct blocks of `P` have distinct minima. -/
 theorem blockMin_injective (P : Finpartition s) :
-    Function.Injective (fun B : P.parts ↦ blockMin P B.2) := fun B₁ B₂ h ↦ by
+    Function.Injective (fun B : P.parts ↦ blockMin P B.property) := fun B₁ B₂ h ↦ by
   dsimp only at h
-  exact Subtype.ext (P.eq_of_mem_parts B₁.2 B₂.2 (blockMin_mem P B₁.2) (h ▸ blockMin_mem P B₂.2))
+  exact Subtype.ext (P.eq_of_mem_parts B₁.property B₂.property (blockMin_mem P B₁.property)
+      (h ▸ blockMin_mem P B₂.property))
 
 /-- Distinct blocks of `P` have distinct maxima. -/
 theorem blockMax_injective (P : Finpartition s) :
-    Function.Injective (fun B : P.parts ↦ blockMax P B.2) := fun B₁ B₂ h ↦ by
+    Function.Injective (fun B : P.parts ↦ blockMax P B.property) := fun B₁ B₂ h ↦ by
   dsimp only at h
-  exact Subtype.ext (P.eq_of_mem_parts B₁.2 B₂.2 (blockMax_mem P B₁.2) (h ▸ blockMax_mem P B₂.2))
+  exact Subtype.ext (P.eq_of_mem_parts B₁.property B₂.property (blockMax_mem P B₁.property)
+      (h ▸ blockMax_mem P B₂.property))
 
 private def blockMinSet (P : Finpartition s) : Finset α :=
-  P.parts.attach.image fun B ↦ blockMin P B.2
+  P.parts.attach.image fun B ↦ blockMin P B.property
 
 private lemma card_blockMinSet (P : Finpartition s) : (blockMinSet P).card = P.parts.card := by
   rw [blockMinSet, Finset.card_image_of_injective _ (blockMin_injective P), Finset.card_attach]
 
 private lemma mem_blockMinSet_subset (P : Finpartition s) : blockMinSet P ⊆ s := fun _ hx ↦ by
-  rcases Finset.mem_image.mp hx with ⟨B, -, rfl⟩; exact P.le B.2 (blockMin_mem P B.2)
+  rcases Finset.mem_image.mp hx with ⟨B, -, rfl⟩; exact P.le B.property (blockMin_mem P B.property)
 
 private lemma blockMin_part_of_mem_blockMinSet (P : Finpartition s) {x : α}
     (hx : x ∈ blockMinSet P) :
@@ -176,33 +183,36 @@ private lemma blockMin_part_of_mem_blockMinSet (P : Finpartition s) {x : α}
   rcases Finset.mem_image.mp hx with ⟨B, -, rfl⟩
   have h : ∀ {A C} (hA : A ∈ P.parts) (hC : C ∈ P.parts), A = C → blockMin P hA = blockMin P hC :=
     fun _ _ h ↦ by subst h; rfl
-  exact h _ B.2 (P.part_eq_of_mem B.2 (blockMin_mem P B.2))
+  exact h _ B.property (P.part_eq_of_mem B.property (blockMin_mem P B.property))
 
 /-- Canonical equivalence ordering `P.parts` by strictly increasing `blockMin`. -/
 def orderedBlocks (P : Finpartition s) : Fin P.parts.card ≃ P.parts where
   toFun i := let x := ((blockMinSet P).orderIsoOfFin (card_blockMinSet P)) i
-    ⟨P.part x.1, P.part_mem.mpr (mem_blockMinSet_subset P x.2)⟩
+    ⟨P.part x.val, P.part_mem.mpr (mem_blockMinSet_subset P x.property)⟩
   invFun B := ((blockMinSet P).orderIsoOfFin (card_blockMinSet P)).symm
-    ⟨blockMin P B.2, Finset.mem_image.mpr ⟨B, Finset.mem_attach _ _, rfl⟩⟩
+    ⟨blockMin P B.property, Finset.mem_image.mpr ⟨B, Finset.mem_attach _ _, rfl⟩⟩
   left_inv i := by
     dsimp only; set e := (blockMinSet P).orderIsoOfFin (card_blockMinSet P)
     convert e.symm_apply_apply i using 2
-    exact Subtype.ext (blockMin_part_of_mem_blockMinSet P (e i).2)
+    exact Subtype.ext (blockMin_part_of_mem_blockMinSet P (e i).property)
   right_inv B := by
     dsimp only; set e := (blockMinSet P).orderIsoOfFin (card_blockMinSet P)
-    simp only [e.apply_symm_apply]; exact Subtype.ext (P.part_eq_of_mem B.2 (blockMin_mem P B.2))
+    simp only [e.apply_symm_apply]; exact Subtype.ext (P.part_eq_of_mem B.property
+        (blockMin_mem P B.property))
 
 @[simp] theorem part_blockMin_orderedBlocks (P : Finpartition s) (i : Fin P.parts.card) :
-    P.part (blockMin P (orderedBlocks P i).2) = (orderedBlocks P i).1 :=
-  P.part_eq_of_mem (orderedBlocks P i).2 (blockMin_mem P (orderedBlocks P i).2)
+    P.part (blockMin P (orderedBlocks P i).property) = (orderedBlocks P i).val :=
+  P.part_eq_of_mem (orderedBlocks P i).property (blockMin_mem P (orderedBlocks P i).property)
 
 /-- Blocks enumerated by `PaperLib.Finpartition.orderedBlocks` have strictly increasing minima. -/
 theorem strictMono_blockMin_orderedBlocks (P : Finpartition s) :
-    StrictMono fun i : Fin P.parts.card ↦ blockMin P (orderedBlocks P i).2 := fun i j hij ↦ by
+    StrictMono fun i : Fin P.parts.card ↦ blockMin P (orderedBlocks P i).property :=
+        fun i j hij ↦ by
   set e := (blockMinSet P).orderIsoOfFin (card_blockMinSet P)
-  change blockMin P (P.part_mem.mpr (mem_blockMinSet_subset P (e i).2)) <
-    blockMin P (P.part_mem.mpr (mem_blockMinSet_subset P (e j).2))
-  rw [blockMin_part_of_mem_blockMinSet P (e i).2, blockMin_part_of_mem_blockMinSet P (e j).2]
+  change blockMin P (P.part_mem.mpr (mem_blockMinSet_subset P (e i).property)) <
+    blockMin P (P.part_mem.mpr (mem_blockMinSet_subset P (e j).property))
+  rw [blockMin_part_of_mem_blockMinSet P (e i).property, blockMin_part_of_mem_blockMinSet P
+      (e j).property]
   exact e.strictMono hij
 end BlockExtrema
 
@@ -355,20 +365,20 @@ theorem IsNoncrossing.existsUnique_isDirectPredecessor_of_isInnerBlock {P : Finp
     ∃! A, IsDirectPredecessor P A B := by
   obtain ⟨A₀, hA₀B⟩ := (IsNoncrossing.isInnerBlock_iff_exists_blockNestingLT hP B).mp hB
   obtain ⟨A, -, hmax⟩ := (P.parts.filter fun A ↦ BlockNestingLT P A B).attach.exists_max_image
-    (fun X ↦ blockMin P (Finset.mem_filter.mp X.2).1)
+    (fun X ↦ blockMin P (Finset.mem_filter.mp X.property).1)
     (Finset.attach_nonempty_iff.mpr ⟨A₀, Finset.mem_filter.mpr ⟨hA₀B.1, hA₀B⟩⟩)
-  have hAB : BlockNestingLT P A.1 B := (Finset.mem_filter.mp A.2).2
-  have hle : ∀ C, BlockNestingLT P C B → BlockNestingLE P C A.1 := fun C hCB ↦ by
+  have hAB : BlockNestingLT P A.val B := (Finset.mem_filter.mp A.property).2
+  have hle : ∀ C, BlockNestingLT P C B → BlockNestingLE P C A.val := fun C hCB ↦ by
     rcases IsNoncrossing.blockNestingLE_or_blockNestingLE_of_blockNestingLT hP hCB hAB with
       hCA | (⟨-, h⟩ | hlt)
     · exact hCA
     · exact h ▸ blockNestingLE_refl P hAB.1
     · exact absurd hlt.2.2.1 (not_lt_of_ge
         (hmax ⟨C, Finset.mem_filter.mpr ⟨hCB.1, hCB⟩⟩ (Finset.mem_attach _ _)))
-  refine ⟨A.1, ⟨hAB, fun C hAC hCB ↦ ?_⟩, fun A' hA' ↦ by_contra fun hne ↦ ?_⟩
+  refine ⟨A.val, ⟨hAB, fun C hAC hCB ↦ ?_⟩, fun A' hA' ↦ by_contra fun hne ↦ ?_⟩
   · rcases hle C hCB with ⟨-, h⟩ | hlt <;> [exact blockNestingLT_irrefl P C (h ▸ hAC);
       exact blockNestingLT_irrefl P C (hlt.trans hAC)]
-  · rcases hle A' hA'.1 with ⟨-, h⟩ | hlt <;> [exact hne h; exact hA'.2 A.1 hlt hAB]
+  · rcases hle A' hA'.1 with ⟨-, h⟩ | hlt <;> [exact hne h; exact hA'.2 A.val hlt hAB]
 
 /-- Unique direct predecessor of an inner block `B` in `P`. -/
 noncomputable def directPredecessor (P : Finpartition s) (hP : P.IsNoncrossing) {B : Finset α}
@@ -393,24 +403,24 @@ theorem IsNoncrossing.existsUnique_isOuterBlock_blockNestingLE {P : Finpartition
     (hP : P.IsNoncrossing) {B : Finset α} (hB : B ∈ P.parts) :
     ∃! A, P.IsOuterBlock A ∧ BlockNestingLE P A B := by
   obtain ⟨A, -, hmin⟩ := (P.parts.filter fun A ↦ BlockNestingLE P A B).attach.exists_min_image
-    (fun X ↦ blockMin P (Finset.mem_filter.mp X.2).1)
+    (fun X ↦ blockMin P (Finset.mem_filter.mp X.property).1)
     (Finset.attach_nonempty_iff.mpr ⟨B, Finset.mem_filter.mpr ⟨hB, blockNestingLE_refl P hB⟩⟩)
-  have hAB : BlockNestingLE P A.1 B := (Finset.mem_filter.mp A.2).2
-  have hAo : P.IsOuterBlock A.1 :=
+  have hAB : BlockNestingLE P A.val B := (Finset.mem_filter.mp A.property).2
+  have hAo : P.IsOuterBlock A.val :=
     (IsNoncrossing.isOuterBlock_iff_forall_not_blockNestingLT hP _).mpr
-      ⟨(Finset.mem_filter.mp A.2).1, fun C hCA ↦ not_lt_of_ge (hmin ⟨C, Finset.mem_filter.mpr
+      ⟨(Finset.mem_filter.mp A.property).1, fun C hCA ↦ not_lt_of_ge (hmin ⟨C, Finset.mem_filter.mpr
         ⟨hCA.1, BlockNestingLE.trans (Or.inr hCA) hAB⟩⟩ (Finset.mem_attach _ _)) hCA.2.2.1⟩
-  refine ⟨A.1, ⟨hAo, hAB⟩, fun A' ⟨hA'o, hA'B⟩ ↦ ?_⟩
+  refine ⟨A.val, ⟨hAo, hAB⟩, fun A' ⟨hA'o, hA'B⟩ ↦ ?_⟩
   have hnoA := ((IsNoncrossing.isOuterBlock_iff_forall_not_blockNestingLT hP _).mp hAo).2
   have hnoA' := ((IsNoncrossing.isOuterBlock_iff_forall_not_blockNestingLT hP _).mp hA'o).2
   rcases hAB with ⟨-, h1⟩ | h1
   · rcases hA'B with ⟨-, h2⟩ | h2
     · exact h2.trans h1.symm
     · rw [← h1] at h2; exact absurd h2 (hnoA A')
-  · rcases hA'B with ⟨-, rfl⟩ | h2; · exact absurd h1 (hnoA' A.1)
+  · rcases hA'B with ⟨-, rfl⟩ | h2; · exact absurd h1 (hnoA' A.val)
     rcases IsNoncrossing.blockNestingLE_or_blockNestingLE_of_blockNestingLT hP h2 h1 with
       (⟨-, h⟩ | hlt) | (⟨-, h⟩ | hlt) <;> [exact h; exact absurd hlt (hnoA A'); exact h.symm;
-        exact absurd hlt (hnoA' A.1)]
+        exact absurd hlt (hnoA' A.val)]
 end BlockNesting
 
 section PairOrSingleton
@@ -487,11 +497,12 @@ theorem numSingletons_eraseSingleton {P : Finpartition s} {x : α} (hx : {x} ∈
 
 /-- Inserting a singleton block `{x}` (`x ∈ s`) into a partition of `s.erase x`. -/
 def insertSingleton {x : α} (P : Finpartition (s.erase x)) (hx : x ∈ s) : Finpartition s :=
-  P.extend (Finset.singleton_ne_empty x) (Finset.disjoint_singleton_right.mpr (s.notMem_erase x))
+  P.extend (Finset.singleton_nonempty x).ne_empty
+    (Finset.disjoint_singleton_right.mpr (s.notMem_erase x))
     (by rw [Finset.union_singleton, Finset.insert_erase hx])
 
 theorem insertSingleton_def {x : α} (P : Finpartition (s.erase x)) (hx : x ∈ s) :
-    insertSingleton P hx = P.extend (Finset.singleton_ne_empty x)
+    insertSingleton P hx = P.extend (Finset.singleton_nonempty x).ne_empty
       (Finset.disjoint_singleton_right.mpr (s.notMem_erase x))
       (by rw [Finset.union_singleton, Finset.insert_erase hx]) := by rfl
 
@@ -499,7 +510,7 @@ theorem insertSingleton_def {x : α} (P : Finpartition (s.erase x)) (hx : x ∈ 
     (hx : x ∈ s) : (insertSingleton P hx).parts = insert {x} P.parts := P.extend_parts _ _ _
 
 @[simp] theorem eraseSingleton_insertSingleton {x : α} (P : Finpartition (s.erase x))
-    (hx : x ∈ s) : eraseSingleton (insertSingleton P hx) x = P := P.restrict_extend _ _ _ _
+    (hx : x ∈ s) : eraseSingleton (insertSingleton P hx) x = P := P.restrict_extend _ _ _
 
 /-- `insertSingleton` is a left inverse to `eraseSingleton` when `{x} ∈ P.parts`. -/
 theorem insertSingleton_eraseSingleton {P : Finpartition s} {x : α} (hx : {x} ∈ P.parts) :
@@ -929,7 +940,8 @@ $g_{n+1} = \sum_{k=0}^n \mathrm{treeVolumeFactor}\ \gamma\ (k + 1) \cdot g_k \cd
 def bmCentralLimitMoment (γ : ℕ → ℝ) : ℕ → ℝ
   | 0 => 1
   | n + 1 => ∑ k : Fin (n + 1),
-      treeVolumeFactor γ (k.1 + 1) * bmCentralLimitMoment γ k.1 * bmCentralLimitMoment γ (n - k.1)
+      treeVolumeFactor γ (k.val +
+          1) * bmCentralLimitMoment γ k.val * bmCentralLimitMoment γ (n - k.val)
 
 @[simp, grind =] theorem bmCentralLimitMoment_zero (γ : ℕ → ℝ) : bmCentralLimitMoment γ 0 = 1 := by
   rw [bmCentralLimitMoment]
@@ -967,7 +979,7 @@ private def gluePair {a b : α} (ha : a ∈ s) (hb : b ∈ s) (hab : a < b) (hmi
       exact Or.inl (Or.inr rfl); exact Or.inr (Or.inr ⟨hy, hby⟩)]
   bot_notMem := by
     simp only [Finset.mem_insert, Finset.mem_union, Finset.bot_eq_empty, not_or]
-    exact ⟨(Finset.insert_ne_empty a {b}).symm, P₁.bot_notMem, P₂.bot_notMem⟩
+    exact ⟨(Finset.insert_nonempty a {b}).ne_empty.symm, P₁.bot_notMem, P₂.bot_notMem⟩
 
 private lemma treeVolume_gluePair (γ : ℕ → ℝ) {a b : α} (ha : a ∈ s) (hb : b ∈ s)
     (hab : a < b) (hmin : ∀ y ∈ s, a ≤ y)
@@ -1208,7 +1220,8 @@ theorem sum_noncrossingPairPartitions_treeVolume_eq_bmCentralLimitMoment
         Finset.sum_empty]; simp only [f, he, ↓reduceIte]
   set w := s.filter (s.min' hsne < ·) with hw_def
   have hw : w.card = 2 * m + 1 := by
-    rw [hw_def, Finset.filter_min'_lt_eq_erase hsne, Finset.card_erase_of_mem (s.min'_mem hsne), hs]
+    rw [hw_def, Finset.filter_lt_eq_erase_of_forall_le s.min'_le,
+      Finset.card_erase_of_mem (s.min'_mem hsne), hs]
     omega
   have hlt {x : α} (hx : x ∈ w) {p : α → Prop} [DecidablePred p] (hp : ¬ p x) :
       (w.filter p).card < 2 * m + 1 :=

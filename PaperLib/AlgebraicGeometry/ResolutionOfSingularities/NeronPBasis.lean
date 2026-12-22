@@ -194,7 +194,7 @@ theorem adjoinPow_insert_eq_adjoin (S : Set K) (x : K) :
         mul_mem' := (adjoinPow p K (insert x S)).mul_mem'
         add_mem' := (adjoinPow p K (insert x S)).add_mem'
         inv_mem' := (adjoinPow p K (insert x S)).inv_mem'
-        algebraMap_mem' := fun c ↦ adjoinPow_mono (Set.subset_insert x S) c.2 }
+        algebraMap_mem' := fun c ↦ adjoinPow_mono (Set.subset_insert x S) c.property }
     have hle : IntermediateField.adjoin (adjoinPow p K S) ({x} : Set K) ≤ F := by
       rw [IntermediateField.adjoin_le_iff]
       intro z hz
@@ -215,7 +215,7 @@ theorem minpoly_and_finrank_of_pow_mem {M : Subfield K} (hFM : (frobenius K p).f
     _root_.irreducible_X_pow_sub_C_of_prime hp fun c hc ↦ hx <| by
       have hc' : (c : K) ^ p = x ^ p := congrArg Subtype.val hc
       rw [← frobenius_def p, ← frobenius_def p] at hc'
-      exact frobenius_inj K p hc' ▸ c.2
+      exact frobenius_inj K p hc' ▸ c.property
   have hmon : (Polynomial.X ^ p - Polynomial.C (⟨x ^ p, hap⟩ : M)).Monic :=
     Polynomial.monic_X_pow_sub_C _ hp.ne_zero
   have hroot : Polynomial.aeval x (Polynomial.X ^ p - Polynomial.C (⟨x ^ p, hap⟩ : M)) = 0 := by
@@ -332,15 +332,15 @@ theorem exists_maximal_pIndep {S₀ T : Set K} (hsub : S₀ ⊆ T) (hS₀ : PInd
 
 private theorem exists_simple_p_repr {M : Subfield K} (hFM : (frobenius K p).fieldRange ≤ M)
     (a : K) {y : K} (hy : y ∈ IntermediateField.adjoin M ({a} : Set K)) :
-    ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ y = ∑ k : Fin p, m k * a ^ k.1 := by
+    ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ y = ∑ k : Fin p, m k * a ^ k.val := by
   have hp : p.Prime := Fact.out
   have hap : a ^ p ∈ M := hFM ⟨a, rfl⟩
   have hterm : ∀ (m₁ m₂ : Fin p → K), (∀ k, m₁ k ∈ M) → (∀ k, m₂ k ∈ M) → ∀ (j l : Fin p),
       ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧
-        (m₁ j * a ^ j.1) * (m₂ l * a ^ l.1) = ∑ k : Fin p, m k * a ^ k.1 := by
+        (m₁ j * a ^ j.val) * (m₂ l * a ^ l.val) = ∑ k : Fin p, m k * a ^ k.val := by
     intro m₁ m₂ hm₁ hm₂ j l
-    let q := (j.1 + l.1) / p
-    let r : Fin p := ⟨(j.1 + l.1) % p, Nat.mod_lt _ hp.pos⟩
+    let q := (j.val + l.val) / p
+    let r : Fin p := ⟨(j.val + l.val) % p, Nat.mod_lt _ hp.pos⟩
     refine ⟨fun k ↦ if k = r then m₁ j * m₂ l * (a ^ p) ^ q else 0, fun k ↦ ?_, ?_⟩
     · dsimp only
       split_ifs
@@ -348,14 +348,15 @@ private theorem exists_simple_p_repr {M : Subfield K} (hFM : (frobenius K p).fie
       · exact zero_mem M
     · rw [Finset.sum_eq_single r]
       · simp only [↓reduceIte, r, q]
-        have hdiv : p * ((j.1 + l.1) / p) + (j.1 + l.1) % p = j.1 + l.1 := Nat.div_add_mod _ _
+        have hdiv : p * ((j.val + l.val) / p) + (j.val + l.val) % p = j.val + l.val :=
+          Nat.div_add_mod _ _
         rw [mul_assoc (m₁ j * m₂ l), ← pow_mul, ← pow_add, hdiv, pow_add]
         ring
       · intro k _ hk; simp [hk]
       · intro h; exact absurd (Finset.mem_univ _) h
   have hadd_sum : ∀ (s : Finset (Fin p)) (f : Fin p → K),
-      (∀ i ∈ s, ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ f i = ∑ k : Fin p, m k * a ^ k.1) →
-      ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ ∑ i ∈ s, f i = ∑ k : Fin p, m k * a ^ k.1 := by
+      (∀ i ∈ s, ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ f i = ∑ k : Fin p, m k * a ^ k.val) →
+      ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ ∑ i ∈ s, f i = ∑ k : Fin p, m k * a ^ k.val := by
     intro s f hf
     induction s using Finset.induction_on with
     | empty => exact ⟨fun _ ↦ 0, fun _ ↦ zero_mem M, by simp⟩
@@ -366,9 +367,9 @@ private theorem exists_simple_p_repr {M : Subfield K} (hFM : (frobenius K p).fie
       rw [Finset.sum_insert hi, h₁, h₂, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun k _ ↦ by ring
   let S_a : Subring K :=
-    { carrier := {y | ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ y = ∑ k : Fin p, m k * a ^ k.1}
+    { carrier := {y | ∃ m : Fin p → K, (∀ k, m k ∈ M) ∧ y = ∑ k : Fin p, m k * a ^ k.val}
       zero_mem' := ⟨fun _ ↦ 0, fun _ ↦ zero_mem M, by simp⟩
-      one_mem' := ⟨fun k ↦ if k.1 = 0 then 1 else 0, fun k ↦ by
+      one_mem' := ⟨fun k ↦ if k.val = 0 then 1 else 0, fun k ↦ by
           dsimp only
           split_ifs
           · exact one_mem M
@@ -376,7 +377,7 @@ private theorem exists_simple_p_repr {M : Subfield K} (hFM : (frobenius K p).fie
           rw [Finset.sum_eq_single ⟨0, hp.pos⟩]
           · simp
           · intro k _ hk
-            have : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+            have : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
             simp [this]
           · intro h; exact absurd (Finset.mem_univ _) h⟩
       add_mem' := by
@@ -404,7 +405,7 @@ private theorem exists_simple_p_repr {M : Subfield K} (hFM : (frobenius K p).fie
                 rw [← pow_succ', Nat.sub_add_cancel hp.one_le],
               ← mul_assoc, inv_mul_cancel₀ hz0, one_mul]
           have hinv_p : (z⁻¹) ^ p ∈ S_a := by
-            refine ⟨fun k ↦ if k.1 = 0 then (z⁻¹) ^ p else 0, fun k ↦ ?_, ?_⟩
+            refine ⟨fun k ↦ if k.val = 0 then (z⁻¹) ^ p else 0, fun k ↦ ?_, ?_⟩
             · dsimp only
               split_ifs
               · exact hFM ⟨z⁻¹, rfl⟩
@@ -412,7 +413,7 @@ private theorem exists_simple_p_repr {M : Subfield K} (hFM : (frobenius K p).fie
             · rw [Finset.sum_eq_single ⟨0, hp.pos⟩]
               · simp
               · intro k _ hk
-                have : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+                have : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
                 simp [this]
               · intro h; exact absurd (Finset.mem_univ _) h
           exact heq ▸ mul_mem (pow_mem hz (p - 1)) hinv_p }
@@ -422,15 +423,15 @@ private theorem exists_simple_p_repr {M : Subfield K} (hFM : (frobenius K p).fie
       add_mem' := F_a_sub.add_mem'
       inv_mem' := F_a_sub.inv_mem'
       algebraMap_mem' := fun c ↦ by
-        refine ⟨fun k ↦ if k.1 = 0 then c.1 else 0, fun k ↦ ?_, ?_⟩
+        refine ⟨fun k ↦ if k.val = 0 then c.val else 0, fun k ↦ ?_, ?_⟩
         · dsimp only
           split_ifs
-          · exact c.2
+          · exact c.property
           · exact zero_mem M
         · rw [Finset.sum_eq_single ⟨0, hp.pos⟩]
           · simp; rfl
           · intro k _ hk
-            have : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+            have : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
             simp [this]
           · intro h; exact absurd (Finset.mem_univ _) h }
   have hle : IntermediateField.adjoin M ({a} : Set K) ≤ F_a := by
@@ -455,7 +456,7 @@ the `p`-monomials `∏ u : U, u ^ (η u)`. -/
 theorem exists_pMonomial_repr_of_mem_adjoinPow [DecidableEq K] (U : Finset K) {x : K}
     (hx : x ∈ adjoinPow p K (U : Set K)) :
     ∃ c : (U → Fin p) → K,
-      x = ∑ η : U → Fin p, (c η) ^ p * ∏ u : U, (u : K) ^ (η u).1 := by
+      x = ∑ η : U → Fin p, (c η) ^ p * ∏ u : U, (u : K) ^ (η u).val := by
   induction U using Finset.induction_on generalizing x with
   | empty =>
     rw [Finset.coe_empty] at hx
@@ -474,19 +475,19 @@ theorem exists_pMonomial_repr_of_mem_adjoinPow [DecidableEq K] (U : Finset K) {x
     choose cm hcm using fun k : Fin p ↦ ih (hm k)
     let eFun : (↥(insert a U') → Fin p) ≃ Fin p × (↥U' → Fin p) :=
       { toFun := fun η ↦ (η ⟨a, Finset.mem_insert_self a U'⟩,
-          fun u ↦ η ⟨u.1, Finset.mem_insert_of_mem u.2⟩)
+          fun u ↦ η ⟨u.val, Finset.mem_insert_of_mem u.property⟩)
         invFun := fun ⟨k, η'⟩ u ↦
-          if h : u.1 = a then k else η' ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h⟩
+          if h : u.val = a then k else η' ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h⟩
         left_inv := fun η ↦ by
           funext u
-          by_cases h : u.1 = a
+          by_cases h : u.val = a
           · simp only [h, ↓reduceDIte]
             exact congrArg η (Subtype.ext h.symm)
           · simp only [h, ↓reduceDIte]
         right_inv := fun ⟨k, η'⟩ ↦ by
           refine Prod.ext (by simp) ?_
           funext u
-          have hne : u.1 ≠ a := fun h ↦ ha (h ▸ u.2)
+          have hne : u.val ≠ a := fun h ↦ ha (h ▸ u.property)
           simp only [hne, ↓reduceDIte] }
     refine ⟨fun η ↦ cm (eFun η).1 (eFun η).2, ?_⟩
     rw [← Equiv.sum_comp eFun.symm, Fintype.sum_prod_type]
@@ -496,28 +497,28 @@ theorem exists_pMonomial_repr_of_mem_adjoinPow [DecidableEq K] (U : Finset K) {x
     simp only [Equiv.apply_symm_apply]
     rw [mul_assoc]
     congr 1
-    have hprod : ∏ u : ↥(insert a U'), (u : K) ^ (eFun.symm (k, η') u).1 =
-        (∏ u : ↥U', (u : K) ^ (η' u).1) * a ^ k.1 := by
+    have hprod : ∏ u : ↥(insert a U'), (u : K) ^ (eFun.symm (k, η') u).val =
+        (∏ u : ↥U', (u : K) ^ (η' u).val) * a ^ k.val := by
       let eSub : ↥(insert a U') ≃ Option ↥U' :=
-        { toFun := fun u ↦ if h : u.1 = a then none
-            else some ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h⟩
+        { toFun := fun u ↦ if h : u.val = a then none
+            else some ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h⟩
           invFun := fun o ↦ match o with
             | none => ⟨a, Finset.mem_insert_self a U'⟩
-            | some u => ⟨u.1, Finset.mem_insert_of_mem u.2⟩
+            | some u => ⟨u.val, Finset.mem_insert_of_mem u.property⟩
           left_inv := fun u ↦ by
-            by_cases h : u.1 = a
+            by_cases h : u.val = a
             · simp only [h, ↓reduceDIte]; exact Subtype.ext h.symm
             · simp only [h, ↓reduceDIte]
           right_inv := fun o ↦ by
             cases o with
             | none => simp
             | some u =>
-              have hne : u.1 ≠ a := fun h ↦ ha (h ▸ u.2)
+              have hne : u.val ≠ a := fun h ↦ ha (h ▸ u.property)
               simp only [hne, ↓reduceDIte] }
       rw [← Equiv.prod_comp eSub.symm, Fintype.prod_option, mul_comm]
       congr 1
       · refine Finset.prod_congr rfl fun u _ ↦ ?_
-        have hne : u.1 ≠ a := fun h ↦ ha (h ▸ u.2)
+        have hne : u.val ≠ a := fun h ↦ ha (h ▸ u.property)
         simp [eSub, eFun, hne]
       · simp [eSub, eFun]
     exact hprod.symm
@@ -526,7 +527,7 @@ theorem exists_pMonomial_repr_of_mem_adjoinPow [DecidableEq K] (U : Finset K) {x
 are linearly independent over `K^p`. -/
 theorem pMonomial_linearIndependent_over_frobenius [DecidableEq K] {U : Finset K}
     (hU : PIndep p K (U : Set K)) {c : (U → Fin p) → K}
-    (hc : ∑ η : U → Fin p, (c η) ^ p * ∏ u : U, (u : K) ^ (η u).1 = 0) :
+    (hc : ∑ η : U → Fin p, (c η) ^ p * ∏ u : U, (u : K) ^ (η u).val = 0) :
     ∀ η, c η = 0 := by
   induction U using Finset.induction_on with
   | empty =>
@@ -550,56 +551,56 @@ theorem pMonomial_linearIndependent_over_frobenius [DecidableEq K] {U : Finset K
       rw [IntermediateField.adjoin.powerBasis_dim, hmin, Polynomial.natDegree_X_pow_sub_C]
     let eFun : (↥(insert a U') → Fin p) ≃ Fin p × (↥U' → Fin p) :=
       { toFun := fun η ↦ (η ⟨a, Finset.mem_insert_self a U'⟩,
-          fun u ↦ η ⟨u.1, Finset.mem_insert_of_mem u.2⟩)
+          fun u ↦ η ⟨u.val, Finset.mem_insert_of_mem u.property⟩)
         invFun := fun ⟨k, η'⟩ u ↦
-          if h : u.1 = a then k else η' ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h⟩
+          if h : u.val = a then k else η' ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h⟩
         left_inv := fun η ↦ by
           funext u
-          by_cases h : u.1 = a
+          by_cases h : u.val = a
           · simp only [h, ↓reduceDIte]; exact congrArg η (Subtype.ext h.symm)
           · simp only [h, ↓reduceDIte]
         right_inv := fun ⟨k, η'⟩ ↦ by
           refine Prod.ext (by simp) ?_
           funext u
-          have hne : u.1 ≠ a := fun h ↦ ha (h ▸ u.2)
+          have hne : u.val ≠ a := fun h ↦ ha (h ▸ u.property)
           simp only [hne, ↓reduceDIte] }
     have hprod_split (k : Fin p) (η' : ↥U' → Fin p) :
-        ∏ u : ↥(insert a U'), (u : K) ^ (eFun.symm (k, η') u).1 =
-          (∏ u : ↥U', (u : K) ^ (η' u).1) * a ^ k.1 := by
+        ∏ u : ↥(insert a U'), (u : K) ^ (eFun.symm (k, η') u).val =
+          (∏ u : ↥U', (u : K) ^ (η' u).val) * a ^ k.val := by
       let eSub : ↥(insert a U') ≃ Option ↥U' :=
-        { toFun := fun u ↦ if h : u.1 = a then none
-            else some ⟨u.1, (Finset.mem_insert.mp u.2).resolve_left h⟩
+        { toFun := fun u ↦ if h : u.val = a then none
+            else some ⟨u.val, (Finset.mem_insert.mp u.property).resolve_left h⟩
           invFun := fun o ↦ match o with
             | none => ⟨a, Finset.mem_insert_self a U'⟩
-            | some u => ⟨u.1, Finset.mem_insert_of_mem u.2⟩
+            | some u => ⟨u.val, Finset.mem_insert_of_mem u.property⟩
           left_inv := fun u ↦ by
-            by_cases h : u.1 = a
+            by_cases h : u.val = a
             · simp only [h, ↓reduceDIte]; exact Subtype.ext h.symm
             · simp only [h, ↓reduceDIte]
           right_inv := fun o ↦ by
             cases o with
             | none => simp
             | some u =>
-              have hne : u.1 ≠ a := fun h ↦ ha (h ▸ u.2)
+              have hne : u.val ≠ a := fun h ↦ ha (h ▸ u.property)
               simp only [hne, ↓reduceDIte] }
       rw [← Equiv.prod_comp eSub.symm, Fintype.prod_option, mul_comm]
       congr 1
       · refine Finset.prod_congr rfl fun u _ ↦ ?_
-        have hne : u.1 ≠ a := fun h ↦ ha (h ▸ u.2)
+        have hne : u.val ≠ a := fun h ↦ ha (h ▸ u.property)
         simp [eSub, eFun, hne]
       · simp [eSub, eFun]
     let coeffM (k : Fin p) : M :=
-      ⟨∑ η' : ↥U' → Fin p, (c (eFun.symm (k, η'))) ^ p * ∏ u : ↥U', (u : K) ^ (η' u).1,
+      ⟨∑ η' : ↥U' → Fin p, (c (eFun.symm (k, η'))) ^ p * ∏ u : ↥U', (u : K) ^ (η' u).val,
         Subfield.sum_mem _ fun η' _ ↦ mul_mem (pow_mem_adjoinPow _ _)
-          (Subfield.prod_mem _ fun u _ ↦ pow_mem (subset_adjoinPow _ u.2) _)⟩
+          (Subfield.prod_mem _ fun u _ ↦ pow_mem (subset_adjoinPow _ u.property) _)⟩
     have hsum_pb : ∑ j : Fin pb.dim, coeffM (Fin.cast hdim j) • pb.basis j = 0 := by
       apply Subtype.ext
       change (IntermediateField.val _) (∑ j : Fin pb.dim, coeffM (Fin.cast hdim j) • pb.basis j) = 0
       rw [map_sum, ← Equiv.sum_comp (finCongr hdim.symm)]
-      trans ∑ k : Fin p, (coeffM k : K) * a ^ k.1
+      trans ∑ k : Fin p, (coeffM k : K) * a ^ k.val
       · refine Finset.sum_congr rfl fun k _ ↦ ?_
         change (coeffM (Fin.cast hdim (Fin.cast hdim.symm k)) : K) *
-            (pb.basis (Fin.cast hdim.symm k) : K) = (coeffM k : K) * a ^ k.1
+            (pb.basis (Fin.cast hdim.symm k) : K) = (coeffM k : K) * a ^ k.val
         rw [pb.basis_eq_pow, IntermediateField.adjoin.powerBasis_gen]
         have h1 : Fin.cast hdim (Fin.cast hdim.symm k) = k := Fin.ext rfl
         rw [h1]
@@ -607,7 +608,7 @@ theorem pMonomial_linearIndependent_over_frobenius [DecidableEq K] {U : Finset K
       · rw [← hc, ← Equiv.sum_comp eFun.symm, Fintype.sum_prod_type]
         refine Finset.sum_congr rfl fun k _ ↦ ?_
         change (∑ η' : ↥U' → Fin p,
-            (c (eFun.symm (k, η'))) ^ p * ∏ u : ↥U', (u : K) ^ (η' u).1) * a ^ k.1 = _
+            (c (eFun.symm (k, η'))) ^ p * ∏ u : ↥U', (u : K) ^ (η' u).val) * a ^ k.val = _
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun η' _ ↦ ?_
         rw [mul_assoc, hprod_split]
@@ -646,8 +647,8 @@ theorem mvPowerSeries_pMonomial_eq_zero_of_sum_eq_zero
     {S : Finset (Fin D)} (a : S → κ)
     (h : (U → Fin p) → (S → Fin p) → MvPowerSeries (Fin D) κ)
     (hsum : ∑ α : U → Fin p, ∑ β : S → Fin p,
-      (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).1)) *
-      (∏ i : S, (MvPowerSeries.C (a i) + MvPowerSeries.X i.1) ^ (β i).1) *
+      (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).val)) *
+      (∏ i : S, (MvPowerSeries.C (a i) + MvPowerSeries.X i.val) ^ (β i).val) *
       (h α β) ^ p = 0) :
     ∀ α β, h α β = 0 := by
   classical
@@ -658,7 +659,7 @@ theorem mvPowerSeries_pMonomial_eq_zero_of_sum_eq_zero
   have hact_ne : active.Nonempty := by
     obtain ⟨α, β, hαβ⟩ := hne
     exact ⟨β, Finset.mem_filter.mpr ⟨Finset.mem_univ _, α, hαβ⟩⟩
-  let wt (β : S → Fin p) : ℕ := ∑ i : S, (β i).1
+  let wt (β : S → Fin p) : ℕ := ∑ i : S, (β i).val
   obtain ⟨β₀, hβ₀_mem, hβ₀_max⟩ := active.exists_max_image wt hact_ne
   obtain ⟨α₀, hα₀⟩ := (Finset.mem_filter.mp hβ₀_mem).2
   have hex_ν : ∃ ν : Fin D →₀ ℕ, MvPowerSeries.coeff ν (h α₀ β₀) ≠ 0 := by
@@ -666,7 +667,7 @@ theorem mvPowerSeries_pMonomial_eq_zero_of_sum_eq_zero
     push Not at h0
     exact hα₀ (MvPowerSeries.ext fun ν ↦ by simpa using h0 ν)
   obtain ⟨ν, hν⟩ := hex_ν
-  let eOf (δ : S → ℕ) : Fin D →₀ ℕ := ∑ i : S, Finsupp.single i.1 (δ i)
+  let eOf (δ : S → ℕ) : Fin D →₀ ℕ := ∑ i : S, Finsupp.single i.val (δ i)
   have heOf_apply (δ : S → ℕ) (j : Fin D) :
       eOf δ j = if hj : j ∈ S then δ ⟨j, hj⟩ else 0 := by
     dsimp only [eOf]
@@ -676,30 +677,31 @@ theorem mvPowerSeries_pMonomial_eq_zero_of_sum_eq_zero
       induction t using Finset.induction_on with
       | empty => simp
       | @insert x t' hx iht =>
-        rw [Finset.sum_insert hx, Finset.sum_insert hx, Finsupp.add_apply, iht]
+        rw [Finset.sum_insert hx, Finset.sum_insert hx, add_apply, iht]
     rw [hsum_fn]
     by_cases hj : j ∈ S
     · rw [Finset.sum_eq_single ⟨j, hj⟩]
       · simp [hj]
       · intro i _ hi
-        have hne_i : j ≠ i.1 := fun heq ↦ hi (Subtype.ext heq.symm)
+        have hne_i : j ≠ i.val := fun heq ↦ hi (Subtype.ext heq.symm)
         simp [Finsupp.single_eq_of_ne hne_i]
       · intro h; exact absurd (Finset.mem_univ _) h
     · simp only [hj, ↓reduceDIte]
       refine Finset.sum_eq_zero fun i _ ↦ ?_
-      have hne_i : j ≠ i.1 := fun heq ↦ hj (heq ▸ i.2)
+      have hne_i : j ≠ i.val := fun heq ↦ hj (heq ▸ i.property)
       simp [Finsupp.single_eq_of_ne hne_i]
-  let μ : Fin D →₀ ℕ := p • ν + eOf (fun i ↦ (β₀ i).1)
+  let μ : Fin D →₀ ℕ := p • ν + eOf (fun i ↦ (β₀ i).val)
   have hprod_expand (β : S → Fin p) :
-      ∏ i : S, (MvPowerSeries.C (a i) + MvPowerSeries.X i.1) ^ (β i).1 =
-        ∑ δ : ∀ i : S, Fin ((β i).1 + 1),
-          MvPowerSeries.C (∏ i : S, (((β i).1.choose (δ i).1 : κ) * a i ^ ((β i).1 - (δ i).1))) *
-          MvPowerSeries.monomial (eOf (fun i ↦ (δ i).1)) 1 := by
+      ∏ i : S, (MvPowerSeries.C (a i) + MvPowerSeries.X i.val) ^ (β i).val =
+        ∑ δ : ∀ i : S, Fin ((β i).val + 1),
+          MvPowerSeries.C (∏ i : S, (((β i).val.choose (δ i).val : κ) * a i ^ ((β i).val -
+            (δ i).val))) *
+          MvPowerSeries.monomial (eOf (fun i ↦ (δ i).val)) 1 := by
     have hfac (i : S) :
-        (MvPowerSeries.C (a i) + MvPowerSeries.X i.1) ^ (β i).1 =
-          ∑ k : Fin ((β i).1 + 1),
-            MvPowerSeries.C (((β i).1.choose k.1 : κ) * a i ^ ((β i).1 - k.1)) *
-            MvPowerSeries.monomial (Finsupp.single i.1 k.1) 1 := by
+        (MvPowerSeries.C (a i) + MvPowerSeries.X i.val) ^ (β i).val =
+          ∑ k : Fin ((β i).val + 1),
+            MvPowerSeries.C (((β i).val.choose k.val : κ) * a i ^ ((β i).val - k.val)) *
+            MvPowerSeries.monomial (Finsupp.single i.val k.val) 1 := by
       rw [add_comm, add_pow, ← Fin.sum_univ_eq_sum_range]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
       rw [MvPowerSeries.X_pow_eq, map_mul, map_natCast, map_pow]
@@ -718,14 +720,14 @@ theorem mvPowerSeries_pMonomial_eq_zero_of_sum_eq_zero
       | @insert x t' hx iht =>
         rw [Finset.prod_insert hx, Finset.sum_insert hx, iht,
           MvPowerSeries.monomial_mul_monomial, one_mul]
-    exact hmono Finset.univ (fun i ↦ Finsupp.single i.1 (δ i).1)
+    exact hmono Finset.univ (fun i ↦ Finsupp.single i.val (δ i).val)
   have hterm_coeff (α : U → Fin p) (β : S → Fin p) :
       MvPowerSeries.coeff μ
-        (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).1) *
-          (∏ i : S, (MvPowerSeries.C (a i) + MvPowerSeries.X i.1) ^ (β i).1) *
+        (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).val) *
+          (∏ i : S, (MvPowerSeries.C (a i) + MvPowerSeries.X i.val) ^ (β i).val) *
           (h α β) ^ p) =
       if β = β₀ then
-        (MvPowerSeries.coeff ν (h α β₀)) ^ p * ∏ u : U, (u : κ) ^ (α u).1
+        (MvPowerSeries.coeff ν (h α β₀)) ^ p * ∏ u : U, (u : κ) ^ (α u).val
       else 0 := by
     by_cases hzero : h α β = 0
     · rw [hzero, zero_pow hp.ne_zero, mul_zero, map_zero]
@@ -735,103 +737,103 @@ theorem mvPowerSeries_pMonomial_eq_zero_of_sum_eq_zero
     · have hβ_le : wt β ≤ wt β₀ :=
         hβ₀_max β (Finset.mem_filter.mpr ⟨Finset.mem_univ _, α, hzero⟩)
       rw [hprod_expand β, Finset.mul_sum, Finset.sum_mul, map_sum]
-      have hdelta (δ : ∀ i : S, Fin ((β i).1 + 1)) :
+      have hdelta (δ : ∀ i : S, Fin ((β i).val + 1)) :
           MvPowerSeries.coeff μ
-            (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).1) *
-              (MvPowerSeries.C (∏ i : S, (((β i).1.choose (δ i).1 : κ) *
-                a i ^ ((β i).1 - (δ i).1))) *
-                MvPowerSeries.monomial (eOf (fun i ↦ (δ i).1)) 1) *
+            (MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).val) *
+              (MvPowerSeries.C (∏ i : S, (((β i).val.choose (δ i).val : κ) *
+                a i ^ ((β i).val - (δ i).val))) *
+                MvPowerSeries.monomial (eOf (fun i ↦ (δ i).val)) 1) *
               (h α β) ^ p) =
-          if ∀ i : S, (δ i).1 = (β₀ i).1 then
-            (∏ u : U, (u : κ) ^ (α u).1) *
-              (∏ i : S, (((β i).1.choose (δ i).1 : κ) * a i ^ ((β i).1 - (δ i).1))) *
+          if ∀ i : S, (δ i).val = (β₀ i).val then
+            (∏ u : U, (u : κ) ^ (α u).val) *
+              (∏ i : S, (((β i).val.choose (δ i).val : κ) * a i ^ ((β i).val - (δ i).val))) *
               (MvPowerSeries.coeff ν (h α β)) ^ p
           else 0 := by
-        rw [show MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).1) *
-              (MvPowerSeries.C (∏ i : S, (((β i).1.choose (δ i).1 : κ) *
-                a i ^ ((β i).1 - (δ i).1))) *
-                MvPowerSeries.monomial (eOf (fun i ↦ (δ i).1)) 1) * (h α β) ^ p =
-            MvPowerSeries.C ((∏ u : U, (u : κ) ^ (α u).1) *
-              (∏ i : S, (((β i).1.choose (δ i).1 : κ) * a i ^ ((β i).1 - (δ i).1)))) *
-              (MvPowerSeries.monomial (eOf (fun i ↦ (δ i).1)) 1 * (h α β) ^ p) by
+        rw [show MvPowerSeries.C (∏ u : U, (u : κ) ^ (α u).val) *
+              (MvPowerSeries.C (∏ i : S, (((β i).val.choose (δ i).val : κ) *
+                a i ^ ((β i).val - (δ i).val))) *
+                MvPowerSeries.monomial (eOf (fun i ↦ (δ i).val)) 1) * (h α β) ^ p =
+            MvPowerSeries.C ((∏ u : U, (u : κ) ^ (α u).val) *
+              (∏ i : S, (((β i).val.choose (δ i).val : κ) * a i ^ ((β i).val - (δ i).val)))) *
+              (MvPowerSeries.monomial (eOf (fun i ↦ (δ i).val)) 1 * (h α β) ^ p) by
           rw [map_mul]; ring]
         rw [MvPowerSeries.coeff_C_mul]
-        by_cases hδ : ∀ i : S, (δ i).1 = (β₀ i).1
+        by_cases hδ : ∀ i : S, (δ i).val = (β₀ i).val
         · rw [ite_eq_left hδ]
-          have heq_e : eOf (fun i ↦ (δ i).1) = eOf (fun i ↦ (β₀ i).1) := by
+          have heq_e : eOf (fun i ↦ (δ i).val) = eOf (fun i ↦ (β₀ i).val) := by
             ext j; rw [heOf_apply, heOf_apply]; split_ifs with hj
             · exact hδ ⟨j, hj⟩
             · rfl
-          have hle_e : eOf (fun i ↦ (δ i).1) ≤ μ := by
+          have hle_e : eOf (fun i ↦ (δ i).val) ≤ μ := by
             rw [heq_e]; exact le_add_self
           rw [MvPowerSeries.coeff_monomial_mul, ite_eq_left hle_e, one_mul]
-          have hsub_e : μ - eOf (fun i ↦ (δ i).1) = p • ν := by
+          have hsub_e : μ - eOf (fun i ↦ (δ i).val) = p • ν := by
             rw [heq_e]; exact add_tsub_cancel_right _ _
           rw [hsub_e, (coeff_pow_prime_mvPowerSeries p (h α β)).1]
         · rw [ite_eq_right hδ, MvPowerSeries.coeff_monomial_mul]
           split_ifs with hle_e
           · push Not at hδ
             obtain ⟨i, hi⟩ := hδ
-            have hnot_dvd : ¬ p ∣ (μ - eOf (fun j ↦ (δ j).1)) i.1 := by
-              have hle_i : (δ i).1 ≤ μ i.1 := by
-                have := hle_e i.1
-                rwa [heOf_apply, dite_eq_left_of_eq_true (eq_true i.2)] at this
-              have hdiff : (μ - eOf (fun j ↦ (δ j).1)) i.1 =
-                  p * ν i.1 + (β₀ i).1 - (δ i).1 := by
-                simp only [Finsupp.tsub_apply, μ, Finsupp.add_apply, Finsupp.smul_apply,
-                  smul_eq_mul, heOf_apply, i.2, ↓reduceDIte]
+            have hnot_dvd : ¬ p ∣ (μ - eOf (fun j ↦ (δ j).val)) i.val := by
+              have hle_i : (δ i).val ≤ μ i.val := by
+                have := hle_e i.val
+                rwa [heOf_apply, dite_eq_left_of_eq_true (eq_true i.property)] at this
+              have hdiff : (μ - eOf (fun j ↦ (δ j).val)) i.val =
+                  p * ν i.val + (β₀ i).val - (δ i).val := by
+                simp only [Finsupp.tsub_apply, μ, add_apply, smul_apply,
+                  smul_eq_mul, heOf_apply, i.property, ↓reduceDIte]
               rw [hdiff]
-              have hδlt : (δ i).1 < p := lt_of_le_of_lt (Nat.lt_succ_iff.mp (δ i).2) (β i).2
-              have hβ₀lt : (β₀ i).1 < p := (β₀ i).2
+              have hδlt : (δ i).val < p := lt_of_le_of_lt (Nat.lt_succ_iff.mp (δ i).isLt) (β i).isLt
+              have hβ₀lt : (β₀ i).val < p := (β₀ i).isLt
               intro hdvd
-              have hmod : (p * ν i.1 + (β₀ i).1 - (δ i).1) % p = 0 :=
+              have hmod : (p * ν i.val + (β₀ i).val - (δ i).val) % p = 0 :=
                 Nat.mod_eq_zero_of_dvd hdvd
-              have hle_add : (δ i).1 ≤ p * ν i.1 + (β₀ i).1 := by
-                simpa only [μ, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-                  heOf_apply, i.2, ↓reduceDIte] using hle_i
-              have h1 : (p * ν i.1 + (β₀ i).1) % p = (δ i).1 % p := by
-                have h2 : (p * ν i.1 + (β₀ i).1 - (δ i).1 + (δ i).1) % p =
-                    ((p * ν i.1 + (β₀ i).1 - (δ i).1) % p + (δ i).1 % p) % p :=
+              have hle_add : (δ i).val ≤ p * ν i.val + (β₀ i).val := by
+                simpa only [μ, add_apply, smul_apply, smul_eq_mul,
+                  heOf_apply, i.property, ↓reduceDIte] using hle_i
+              have h1 : (p * ν i.val + (β₀ i).val) % p = (δ i).val % p := by
+                have h2 : (p * ν i.val + (β₀ i).val - (δ i).val + (δ i).val) % p =
+                    ((p * ν i.val + (β₀ i).val - (δ i).val) % p + (δ i).val % p) % p :=
                   Nat.add_mod _ _ _
                 rw [Nat.sub_add_cancel hle_add, hmod, zero_add, Nat.mod_mod] at h2
                 exact h2
               rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hβ₀lt, Nat.mod_eq_of_lt hδlt] at h1
               exact hi h1.symm
-            rw [(coeff_pow_prime_mvPowerSeries p (h α β)).2 _ i.1 hnot_dvd, mul_zero, mul_zero]
+            rw [(coeff_pow_prime_mvPowerSeries p (h α β)).2 _ i.val hnot_dvd, mul_zero, mul_zero]
           · rw [mul_zero]
       simp_rw [hdelta]
       by_cases hβ : β = β₀
       · subst hβ
         simp only [↓reduceIte]
-        let δ_top : ∀ i : S, Fin ((β i).1 + 1) := fun i ↦ ⟨(β i).1, Nat.lt_succ_self _⟩
+        let δ_top : ∀ i : S, Fin ((β i).val + 1) := fun i ↦ ⟨(β i).val, Nat.lt_succ_self _⟩
         rw [Finset.sum_eq_single δ_top]
-        · have htop : ∀ i : S, (δ_top i).1 = (β i).1 := fun _ ↦ rfl
+        · have htop : ∀ i : S, (δ_top i).val = (β i).val := fun _ ↦ rfl
           rw [ite_eq_left htop]
           simp only [htop, Nat.choose_self, Nat.cast_one, Nat.sub_self, pow_zero,
             mul_one, Finset.prod_const_one]
           ring
         · intro δ _ hne_δ
-          have hnot : ¬ ∀ i : S, (δ i).1 = (β i).1 := fun hall ↦
+          have hnot : ¬ ∀ i : S, (δ i).val = (β i).val := fun hall ↦
             hne_δ (funext fun i ↦ Fin.ext (hall i))
           rw [ite_eq_right hnot]
         · intro h; exact absurd (Finset.mem_univ _) h
       · simp only [hβ, ↓reduceIte]
         refine Finset.sum_eq_zero fun δ _ ↦ ?_
         split_ifs with hδ
-        · have hle_all : ∀ i : S, (β₀ i).1 ≤ (β i).1 := fun i ↦ by
-            rw [← hδ i]; exact Nat.lt_succ_iff.mp (δ i).2
-          have heq_all : ∀ i : S, (β₀ i).1 = (β i).1 := by
+        · have hle_all : ∀ i : S, (β₀ i).val ≤ (β i).val := fun i ↦ by
+            rw [← hδ i]; exact Nat.lt_succ_iff.mp (δ i).isLt
+          have heq_all : ∀ i : S, (β₀ i).val = (β i).val := by
             by_contra hne_all
             push Not at hne_all
             obtain ⟨i₀, hi₀⟩ := hne_all
-            have hlt_i₀ : (β₀ i₀).1 < (β i₀).1 := lt_of_le_of_ne (hle_all i₀) hi₀
+            have hlt_i₀ : (β₀ i₀).val < (β i₀).val := lt_of_le_of_ne (hle_all i₀) hi₀
             have hlt_wt : wt β₀ < wt β :=
               Finset.sum_lt_sum (fun i _ ↦ hle_all i) ⟨i₀, Finset.mem_univ _, hlt_i₀⟩
             exact not_lt_of_ge hβ_le hlt_wt
           exact absurd (funext fun i ↦ Fin.ext (heq_all i).symm) hβ
         · rfl
   have hcoeff_zero :
-      ∑ α : U → Fin p, (MvPowerSeries.coeff ν (h α β₀)) ^ p * ∏ u : U, (u : κ) ^ (α u).1 = 0 := by
+      ∑ α : U → Fin p, (MvPowerSeries.coeff ν (h α β₀)) ^ p * ∏ u : U, (u : κ) ^ (α u).val = 0 := by
     have h0 := congrArg (MvPowerSeries.coeff μ) hsum
     rw [map_zero, map_sum] at h0
     simp_rw [map_sum, hterm_coeff] at h0
@@ -871,16 +873,16 @@ private noncomputable def ringPartialLiftUnion {κ B : Type*} [Field κ] [CommRi
   have hmem : ∀ x : U, ∃ i : c, (x : κ) ∈ i.val.carrier := fun x ↦ by
     have hx : (x : κ) ∈ ⋃ i : c, (i.val.carrier : Set κ) := by
       rw [← Subfield.coe_iSup_of_directed dir]
-      exact x.2
+      exact x.property
     exact Set.mem_iUnion.mp hx
   have hcompat : ∀ (i j : c) (x : κ) (hi : x ∈ i.val.carrier) (hj : x ∈ j.val.carrier),
       i.val.emb ⟨x, hi⟩ = j.val.emb ⟨x, hj⟩ := fun i j x hi hj ↦ by
-    rcases hc.total i.2 j.2 with hij | hji
+    rcases hc.total i.property j.property with hij | hji
     · exact (hij.2 ⟨x, hi⟩).symm
     · exact hji.2 ⟨x, hj⟩
   { carrier := U
     emb :=
-      { toFun := fun x ↦ (hmem x).choose.val.emb ⟨x.1, (hmem x).choose_spec⟩
+      { toFun := fun x ↦ (hmem x).choose.val.emb ⟨x.val, (hmem x).choose_spec⟩
         map_one' := by
           obtain ⟨i⟩ := ‹Nonempty c›
           exact (hcompat (hmem 1).choose i 1 (hmem 1).choose_spec (one_mem _)).trans
@@ -891,22 +893,23 @@ private noncomputable def ringPartialLiftUnion {κ B : Type*} [Field κ] [CommRi
             (map_zero i.val.emb)
         map_add' := fun x y ↦ by
           obtain ⟨k, hik, hjk⟩ := dir (hmem x).choose (hmem y).choose
-          have hxk : x.1 ∈ k.val.carrier := hik (hmem x).choose_spec
-          have hyk : y.1 ∈ k.val.carrier := hjk (hmem y).choose_spec
-          have h1 := hcompat (hmem (x + y)).choose k (x + y).1 (hmem (x + y)).choose_spec
+          have hxk : x.val ∈ k.val.carrier := hik (hmem x).choose_spec
+          have hyk : y.val ∈ k.val.carrier := hjk (hmem y).choose_spec
+          have h1 := hcompat (hmem (x + y)).choose k (x + y).val (hmem (x + y)).choose_spec
             (add_mem hxk hyk)
-          have h2 := hcompat (hmem x).choose k x.1 (hmem x).choose_spec hxk
-          have h3 := hcompat (hmem y).choose k y.1 (hmem y).choose_spec hyk
-          exact h1.trans ((map_add k.val.emb ⟨x.1, hxk⟩ ⟨y.1, hyk⟩).trans (by rw [← h2, ← h3]))
+          have h2 := hcompat (hmem x).choose k x.val (hmem x).choose_spec hxk
+          have h3 := hcompat (hmem y).choose k y.val (hmem y).choose_spec hyk
+          exact h1.trans ((map_add k.val.emb ⟨x.val, hxk⟩ ⟨y.val, hyk⟩).trans (by rw [← h2, ← h3]))
         map_mul' := fun x y ↦ by
           obtain ⟨k, hik, hjk⟩ := dir (hmem x).choose (hmem y).choose
-          have hxk : x.1 ∈ k.val.carrier := hik (hmem x).choose_spec
-          have hyk : y.1 ∈ k.val.carrier := hjk (hmem y).choose_spec
-          have h1 := hcompat (hmem (x * y)).choose k (x * y).1 (hmem (x * y)).choose_spec
+          have hxk : x.val ∈ k.val.carrier := hik (hmem x).choose_spec
+          have hyk : y.val ∈ k.val.carrier := hjk (hmem y).choose_spec
+          have h1 := hcompat (hmem (x * y)).choose k (x * y).val (hmem (x * y)).choose_spec
             (mul_mem hxk hyk)
-          have h2 := hcompat (hmem x).choose k x.1 (hmem x).choose_spec hxk
-          have h3 := hcompat (hmem y).choose k y.1 (hmem y).choose_spec hyk
-          exact h1.trans ((map_mul k.val.emb ⟨x.1, hxk⟩ ⟨y.1, hyk⟩).trans (by rw [← h2, ← h3])) } }
+          have h2 := hcompat (hmem x).choose k x.val (hmem x).choose_spec hxk
+          have h3 := hcompat (hmem y).choose k y.val (hmem y).choose_spec hyk
+          exact h1.trans ((map_mul k.val.emb ⟨x.val, hxk⟩ ⟨y.val, hyk⟩).trans (by rw [← h2,
+            ← h3])) } }
 
 private theorem ringPartialLiftUnion_le {κ B : Type*} [Field κ] [CommRing B]
     {c : Set (RingPartialLift κ B)} (hc : IsChain (· ≤ ·) c) [Nonempty c]
@@ -917,8 +920,8 @@ private theorem ringPartialLiftUnion_le {κ B : Type*} [Field κ] [CommRing B]
       (show ∃ j : c, (x : κ) ∈ j.val.carrier from by
         have hx : (x : κ) ∈ ⋃ j : c, (j.val.carrier : Set κ) := by
           rw [← Subfield.coe_iSup_of_directed (ringPartialLift_directed hc)]
-          exact le_iSup (fun j : c ↦ j.val.carrier) ⟨φ, hφ⟩ x.2
-        exact Set.mem_iUnion.mp hx).choose.2 hφ with h1 | h2
+          exact le_iSup (fun j : c ↦ j.val.carrier) ⟨φ, hφ⟩ x.property
+        exact Set.mem_iUnion.mp hx).choose.property hφ with h1 | h2
   · exact (h1.2 _).symm
   · exact h2.2 x
 
@@ -950,15 +953,15 @@ extending `base` and taking the prescribed values `g` on `U`. -/
 private theorem exists_ringPartialLift_adjoinPow {κ B : Type*} [Field κ] [CommRing B]
     (p : ℕ) [Fact p.Prime] [CharP κ p] (hpB : (p : B) = 0) {I : Ideal B} (hI : I ^ p = ⊥)
     (f : κ →+* B ⧸ I) {U : Set κ} (hU : PIndep p κ U) (g : U → B)
-    (hg : ∀ u : U, Ideal.Quotient.mk I (g u) = f u.1)
+    (hg : ∀ u : U, Ideal.Quotient.mk I (g u) = f u.val)
     (base : RingPartialLift κ B) (hbase_car : base.carrier = adjoinPow p κ ∅)
     (hbase_pow : ∀ x : κ, base.emb ⟨x ^ p, hbase_car ▸ pow_mem_adjoinPow ∅ x⟩ =
       Ideal.Quotient.powLift p hpB hI (f x))
-    (hmk_base : ∀ x : base.carrier, Ideal.Quotient.mk I (base.emb x) = f x.1) :
+    (hmk_base : ∀ x : base.carrier, Ideal.Quotient.mk I (base.emb x) = f x.val) :
     ∃ φ₁ : RingPartialLift κ B,
       φ₁.carrier = adjoinPow p κ U ∧ base ≤ φ₁ ∧
-        (∀ x : φ₁.carrier, Ideal.Quotient.mk I (φ₁.emb x) = f x.1) ∧
-        ∀ (u : U) (hu : u.1 ∈ φ₁.carrier), φ₁.emb ⟨u.1, hu⟩ = g u := by
+        (∀ x : φ₁.carrier, Ideal.Quotient.mk I (φ₁.emb x) = f x.val) ∧
+        ∀ (u : U) (hu : u.val ∈ φ₁.carrier), φ₁.emb ⟨u.val, hu⟩ = g u := by
   let P₁ (V : Set κ) (φ : RingPartialLift κ B) : Prop :=
     ∃ hVU : V ⊆ U, φ.carrier = adjoinPow p κ V ∧ base ≤ φ ∧
       ∀ (v : κ) (hv : v ∈ V) (hvm : v ∈ φ.carrier), φ.emb ⟨v, hvm⟩ = g ⟨v, hVU hv⟩
@@ -977,7 +980,7 @@ private theorem exists_ringPartialLift_adjoinPow {κ B : Type*} [Field κ] [Comm
     have hcar_ub : φ_ub.carrier = adjoinPow p κ V_ub := by
       apply le_antisymm
       · refine iSup_le fun i ↦ ?_
-        obtain ⟨x, hx, hxi⟩ := i.2
+        obtain ⟨x, hx, hxi⟩ := i.property
         rw [← hxi, (hcD hx).choose_spec.1]
         exact adjoinPow_mono fun a ha ↦ Set.mem_iUnion₂.mpr ⟨x, hx, ha⟩
       · rw [adjoinPow, Subfield.closure_le]
@@ -1024,7 +1027,7 @@ private theorem exists_ringPartialLift_adjoinPow {κ B : Type*} [Field κ] [Comm
       · have hvv : v ∈ φ₁.carrier := hφ₁_car ▸ subset_adjoinPow V₁ hvV
         exact (hφ₁_le.2 ⟨v, hvv⟩).trans (hφ₁_g v hvV hvv)
     exact huV ((hmax₁.2 hmem' ⟨Set.subset_insert u V₁, hφ₁_le⟩).1 (Set.mem_insert u V₁))
-  have hmk_φ₁ : ∀ x : φ₁.carrier, Ideal.Quotient.mk I (φ₁.emb x) = f x.1 := by
+  have hmk_φ₁ : ∀ x : φ₁.carrier, Ideal.Quotient.mk I (φ₁.emb x) = f x.val := by
     let E : Subfield κ :=
       { carrier := {x | ∃ hx : x ∈ φ₁.carrier, Ideal.Quotient.mk I (φ₁.emb ⟨x, hx⟩) = f x}
         one_mem' := ⟨one_mem _, by
@@ -1075,8 +1078,8 @@ private theorem exists_ringPartialLift_adjoinPow {κ B : Type*} [Field κ] [Comm
         refine ⟨hx1, ?_⟩
         rw [hφ₁_g x (hV₁_eq ▸ hx) hx1, hg ⟨x, hx⟩]
     intro x
-    exact (hle x.2).choose_spec
-  exact ⟨φ₁, hV₁_eq ▸ hφ₁_car, hbase_le₁, hmk_φ₁, fun u hu ↦ hφ₁_g u.1 (hV₁_eq ▸ u.2) hu⟩
+    exact (hle x.property).choose_spec
+  exact ⟨φ₁, hV₁_eq ▸ hφ₁_car, hbase_le₁, hmk_φ₁, fun u hu ↦ hφ₁_g u.val (hV₁_eq ▸ u.property) hu⟩
 
 /-- Step 2 of `exists_ringHom_lift_of_pIndep`: extend a partial lift containing `κ^p` to all of
 `κ`. -/
@@ -1085,11 +1088,11 @@ private theorem exists_ringHom_extend_of_powLift {κ B : Type*} [Field κ] [Comm
     (f : κ →+* B ⧸ I) (φ₁ : RingPartialLift κ B)
     (hFM₁ : (frobenius κ p).fieldRange ≤ φ₁.carrier)
     (hpow₁ : ∀ x : κ, φ₁.emb ⟨x ^ p, hFM₁ ⟨x, rfl⟩⟩ = Ideal.Quotient.powLift p hpB hI (f x))
-    (hmk₁ : ∀ x : φ₁.carrier, Ideal.Quotient.mk I (φ₁.emb x) = f x.1) :
+    (hmk₁ : ∀ x : φ₁.carrier, Ideal.Quotient.mk I (φ₁.emb x) = f x.val) :
     ∃ φ : κ →+* B, (Ideal.Quotient.mk I).comp φ = f ∧
-      ∀ x : φ₁.carrier, φ x.1 = φ₁.emb x := by
+      ∀ x : φ₁.carrier, φ x.val = φ₁.emb x := by
   let D₂ : Set (RingPartialLift κ B) :=
-    {φ | φ₁ ≤ φ ∧ ∀ x : φ.carrier, Ideal.Quotient.mk I (φ.emb x) = f x.1}
+    {φ | φ₁ ≤ φ ∧ ∀ x : φ.carrier, Ideal.Quotient.mk I (φ.emb x) = f x.val}
   have hchain₂ : ∀ c ⊆ D₂, IsChain (· ≤ ·) c → ∀ y ∈ c, ∃ ub ∈ D₂, ∀ z ∈ c, z ≤ ub := by
     intro c hcD hc y hy
     have : Nonempty c := ⟨⟨y, hy⟩⟩
@@ -1098,12 +1101,12 @@ private theorem exists_ringHom_extend_of_powLift {κ B : Type*} [Field κ] [Comm
       fun z hz ↦ ringPartialLiftUnion_le hc hz⟩
     have hx : (x : κ) ∈ ⋃ i : c, (i.val.carrier : Set κ) := by
       rw [← Subfield.coe_iSup_of_directed (ringPartialLift_directed hc)]
-      exact x.2
+      exact x.property
     obtain ⟨⟨ψ, hψ⟩, hxψ⟩ := Set.mem_iUnion.mp hx
     have hle := ringPartialLiftUnion_le hc hψ
-    have h1 : (ringPartialLiftUnion c hc).emb x = ψ.emb ⟨x.1, hxψ⟩ := hle.2 ⟨x.1, hxψ⟩
+    have h1 : (ringPartialLiftUnion c hc).emb x = ψ.emb ⟨x.val, hxψ⟩ := hle.2 ⟨x.val, hxψ⟩
     rw [h1]
-    exact (hcD hψ).2 ⟨x.1, hxψ⟩
+    exact (hcD hψ).2 ⟨x.val, hxψ⟩
   obtain ⟨φ₂, -, hmax₂⟩ := zorn_le_nonempty₀ D₂ hchain₂ φ₁ ⟨le_rfl, hmk₁⟩
   obtain ⟨hφ₁_le₂, hφ₂_mk⟩ := hmax₂.prop
   have htop : φ₂.carrier = ⊤ := by
@@ -1116,7 +1119,7 @@ private theorem exists_ringHom_extend_of_powLift {κ B : Type*} [Field κ] [Comm
       rw [h1, hφ₁_le₂.2, hpow₁, ← hb, Ideal.Quotient.powLift_mk]
     obtain ⟨φ₂', hφ₂_le, hcar', ha', hφ₂'a⟩ :=
       exists_ringPartialLift_extend_of_pow_mem p φ₂ hFM₂ ha hbp
-    have hmk' : ∀ x : φ₂'.carrier, Ideal.Quotient.mk I (φ₂'.emb x) = f x.1 := by
+    have hmk' : ∀ x : φ₂'.carrier, Ideal.Quotient.mk I (φ₂'.emb x) = f x.val := by
       let E' : IntermediateField φ₂.carrier κ :=
         { carrier := {x | ∃ hx : x ∈ φ₂'.carrier, Ideal.Quotient.mk I (φ₂'.emb ⟨x, hx⟩) = f x}
           one_mem' := ⟨one_mem _, by
@@ -1151,8 +1154,8 @@ private theorem exists_ringHom_extend_of_powLift {κ B : Type*} [Field κ] [Comm
                 rw [h1, map_one, map_one]
               have hmul' : f x⁻¹ * f x = 1 := by rw [← map_mul, inv_mul_cancel₀ hx0, map_one]
               exact hu.mul_right_cancel (hmul.trans hmul'.symm)
-          algebraMap_mem' := fun c ↦ ⟨hφ₂_le.1 c.2, by
-            change Ideal.Quotient.mk I (φ₂'.emb (Subfield.inclusion hφ₂_le.1 c)) = f c.1
+          algebraMap_mem' := fun c ↦ ⟨hφ₂_le.1 c.property, by
+            change Ideal.Quotient.mk I (φ₂'.emb (Subfield.inclusion hφ₂_le.1 c)) = f c.val
             rw [hφ₂_le.2, hφ₂_mk c]⟩ }
       have hle : IntermediateField.adjoin φ₂.carrier ({a} : Set κ) ≤ E' := by
         rw [IntermediateField.adjoin_le_iff]
@@ -1160,10 +1163,10 @@ private theorem exists_ringHom_extend_of_powLift {κ B : Type*} [Field κ] [Comm
         rw [Set.mem_singleton_iff.mp hz]
         exact ⟨ha', by rw [hφ₂'a, hb]⟩
       intro x
-      have hx' : x.1 ∈ IntermediateField.adjoin φ₂.carrier ({a} : Set κ) := by
-        change x.1 ∈ (IntermediateField.adjoin φ₂.carrier ({a} : Set κ)).toSubfield
+      have hx' : x.val ∈ IntermediateField.adjoin φ₂.carrier ({a} : Set κ) := by
+        change x.val ∈ (IntermediateField.adjoin φ₂.carrier ({a} : Set κ)).toSubfield
         rw [← hcar']
-        exact x.2
+        exact x.property
       exact (hle hx').choose_spec
     have hmem' : φ₂' ∈ D₂ := ⟨hφ₁_le₂.trans hφ₂_le, hmk'⟩
     exact ha ((hmax₂.2 hmem' hφ₂_le).1 ha')
@@ -1175,8 +1178,8 @@ private theorem exists_ringHom_extend_of_powLift {κ B : Type*} [Field κ] [Comm
       map_mul' := fun _ _ ↦ rfl
       map_add' := fun _ _ ↦ rfl }
   refine ⟨φ₂.emb.comp eTop.toRingHom, RingHom.ext fun x ↦ hφ₂_mk (eTop x), fun x ↦ ?_⟩
-  have h1 : eTop x.1 = Subfield.inclusion hφ₁_le₂.1 x := rfl
-  change φ₂.emb (eTop x.1) = φ₁.emb x
+  have h1 : eTop x.val = Subfield.inclusion hφ₁_le₂.1 x := rfl
+  change φ₂.emb (eTop x.val) = φ₁.emb x
   rw [h1, hφ₁_le₂.2]
 
 /-- Given a `p`-independent subset `U ⊆ κ`, a ring homomorphism `f : κ →+* B ⧸ I` along an ideal
@@ -1185,8 +1188,8 @@ there exists a global lift `φ : κ →+* B` of `f` extending `g` on `U`. -/
 theorem exists_ringHom_lift_of_pIndep {κ B : Type*} [Field κ] [CommRing B]
     (p : ℕ) [Fact p.Prime] [CharP κ p] (hpB : (p : B) = 0) {I : Ideal B} (hI : I ^ p = ⊥)
     (f : κ →+* B ⧸ I) {U : Set κ} (hU : PIndep p κ U) (g : U → B)
-    (hg : ∀ u : U, Ideal.Quotient.mk I (g u) = f u.1) :
-    ∃ φ : κ →+* B, (Ideal.Quotient.mk I).comp φ = f ∧ ∀ u : U, φ u.1 = g u := by
+    (hg : ∀ u : U, Ideal.Quotient.mk I (g u) = f u.val) :
+    ∃ φ : κ →+* B, (Ideal.Quotient.mk I).comp φ = f ∧ ∀ u : U, φ u.val = g u := by
   let baseCarrier : Subfield κ := adjoinPow p κ ∅
   have hbase_eq : baseCarrier = (frobenius κ p).fieldRange := by
     apply le_antisymm
@@ -1204,13 +1207,13 @@ theorem exists_ringHom_lift_of_pIndep {κ B : Type*} [Field κ] [CommRing B]
     have h1 : (⟨x ^ p, pow_mem_adjoinPow ∅ x⟩ : baseCarrier) = frobEquiv x := Subtype.ext rfl
     rw [h1]
     simp [baseEmb]
-  have hmk_base (x : baseCarrier) : Ideal.Quotient.mk I (baseEmb x) = f x.1 := by
+  have hmk_base (x : baseCarrier) : Ideal.Quotient.mk I (baseEmb x) = f x.val := by
     obtain ⟨y, rfl⟩ := frobEquiv.surjective x
     have hval : (frobEquiv y : κ) = y ^ p := rfl
     rw [hval]
     dsimp only [baseEmb]
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-      RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply, Ideal.Quotient.mk_powLift, map_pow]
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingEquiv.coe_toRingHom,
+      RingEquiv.symm_apply_apply, Ideal.Quotient.mk_powLift, map_pow]
   let base : RingPartialLift κ B := ⟨baseCarrier, baseEmb⟩
   obtain ⟨φ₁, hφ₁_car, hbase_le₁, hmk₁, hφ₁_g⟩ :=
     exists_ringPartialLift_adjoinPow p hpB hI f hU g hg base rfl hbaseEmb_pow hmk_base
@@ -1223,8 +1226,8 @@ theorem exists_ringHom_lift_of_pIndep {κ B : Type*} [Field κ] [CommRing B]
   obtain ⟨φ, hφ_lift, hφ_ext⟩ :=
     exists_ringHom_extend_of_powLift p hpB hI f φ₁ hFM₁ hpow₁ hmk₁
   refine ⟨φ, hφ_lift, fun u ↦ ?_⟩
-  have hu1 : u.1 ∈ φ₁.carrier := hφ₁_car ▸ subset_adjoinPow U u.2
-  exact (hφ_ext ⟨u.1, hu1⟩).trans (hφ₁_g u hu1)
+  have hu1 : u.val ∈ φ₁.carrier := hφ₁_car ▸ subset_adjoinPow U u.property
+  exact (hφ_ext ⟨u.val, hu1⟩).trans (hφ₁_g u hu1)
 
 /-- If `Λ₀ ⊆ k` maps to a `p`-independent subset of `κ`, then `κ` is formally smooth over
 `F₀ := Subfield.closure Λ₀`. -/
@@ -1243,11 +1246,11 @@ theorem formallySmooth_of_pIndep {k κ : Type*} [Field k] [Field κ] [Algebra k 
   have hIp : I ^ p = ⊥ :=
     le_bot_iff.mp ((Ideal.pow_le_pow_right hp.two_le).trans_eq hI)
   let U : Set κ := algebraMap k κ '' Λ₀
-  have hpre : ∀ u : U, ∃ a ∈ Λ₀, algebraMap k κ a = u.1 := fun u ↦ u.2
+  have hpre : ∀ u : U, ∃ a ∈ Λ₀, algebraMap k κ a = u.val := fun u ↦ u.property
   let g : U → B := fun u ↦
     algebraMap F₀ B ⟨(hpre u).choose, Subfield.subset_closure (hpre u).choose_spec.1⟩
-  have hg : ∀ u : U, Ideal.Quotient.mk I (g u) = f u.1 := fun u ↦ by
-    change Ideal.Quotient.mk I (algebraMap F₀ B _) = f u.1
+  have hg : ∀ u : U, Ideal.Quotient.mk I (g u) = f u.val := fun u ↦ by
+    change Ideal.Quotient.mk I (algebraMap F₀ B _) = f u.val
     rw [Ideal.Quotient.mk_algebraMap, ← f.commutes]
     exact congrArg f (hpre u).choose_spec.2
   obtain ⟨φ, hφ_lift, hφ_g⟩ := exists_ringHom_lift_of_pIndep p hpB hIp f.toRingHom hΛ₀ g hg
@@ -1305,7 +1308,7 @@ theorem formallySmooth_of_pIndep {k κ : Type*} [Field k] [Field κ] [Algebra k 
       rw [h1]
       exact congrArg (algebraMap F₀ B) (Subtype.ext hchoose_eq)
     intro c
-    exact (hle c.2).choose_spec
+    exact (hle c.property).choose_spec
   refine ⟨{ toRingHom := φ, commutes' := hcomm },
     AlgHom.ext fun x ↦ RingHom.congr_fun hφ_lift x⟩
 

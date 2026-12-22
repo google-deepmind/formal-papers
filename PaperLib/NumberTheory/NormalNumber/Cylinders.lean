@@ -41,6 +41,11 @@ formulas for prefix cylinders in base-`r` positional expansions on `[0, 1)`:
   `Real.pairwiseDisjoint_radixCylinder`, `Real.iUnion_radixCylinder_eq_Ico`,
   `Real.volume_radixCylinder`, `Real.measurableSet_Ico_digit_count_eq`,
   `Real.volume_Ico_digit_count_eq`.
+
+## References
+
+* Edmund Weitz, *Hausdorff's forgotten proof that almost all numbers are normal*,
+  arXiv:2102.00493 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

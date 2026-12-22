@@ -45,6 +45,11 @@ planes (including the 14-vertex Heawood graph).
   `Configuration.egirth_leviGraph_zmodFourTriple`:
   girth-six Moore bound `2 * (k ^ 2 - k + 1) ≤ |V|`, projective-plane cage equality, Heawood
   `(3, 6)`-cage witness, strict Moore inequality witness, and girth-`4` witness.
+
+## References
+
+* Grahame Erskine, Terry Griggs, Jozef Širáň, *Fragments in symmetric configurations with block
+  size 3*, arXiv:2108.06795 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -414,7 +419,7 @@ and the subtype `{l : L // p ∈ l}` of lines through `p`. -/
 def leviGraphNeighborInlEquiv (p : P) :
     (leviGraph P L).neighborSet (Sum.inl p) ≃ {l : L // p ∈ l} where
   toFun | ⟨Sum.inr l, h⟩ => ⟨l, h⟩ | ⟨Sum.inl _, h⟩ => False.elim h
-  invFun l := ⟨Sum.inr l.1, l.2⟩
+  invFun l := ⟨Sum.inr l.val, l.property⟩
   left_inv | ⟨Sum.inr _, _⟩ => rfl | ⟨Sum.inl _, h⟩ => False.elim h
   right_inv _ := rfl
 
@@ -422,7 +427,7 @@ def leviGraphNeighborInlEquiv (p : P) :
 lemma leviGraphNeighborInlEquiv_def (p : P) :
     ((leviGraphNeighborInlEquiv (P := P) (L := L) p).symm :
       {l : L // p ∈ l} → (leviGraph P L).neighborSet (Sum.inl p)) =
-      fun l ↦ ⟨Sum.inr l.1, l.2⟩ := rfl
+      fun l ↦ ⟨Sum.inr l.val, l.property⟩ := rfl
 
 /-- Underlying line of `leviGraphNeighborInlEquiv p ⟨Sum.inr l, h⟩`. -/
 @[simp, grind =] lemma coe_leviGraphNeighborInlEquiv_inr (p : P) (l : L)
@@ -431,14 +436,14 @@ lemma leviGraphNeighborInlEquiv_def (p : P) :
 
 /-- Underlying vertex of `(leviGraphNeighborInlEquiv p).symm l`. -/
 @[simp, grind =] lemma coe_leviGraphNeighborInlEquiv_symm (p : P) (l : {l : L // p ∈ l}) :
-    ((leviGraphNeighborInlEquiv p).symm l : P ⊕ L) = Sum.inr l.1 := rfl
+    ((leviGraphNeighborInlEquiv p).symm l : P ⊕ L) = Sum.inr l.val := rfl
 
 /-- Explicit equivalence between the neighbor set of a line vertex `Sum.inr l` in `leviGraph P L`
 and the subtype `{p : P // p ∈ l}` of points on `l`. -/
 def leviGraphNeighborInrEquiv (l : L) :
     (leviGraph P L).neighborSet (Sum.inr l) ≃ {p : P // p ∈ l} where
   toFun | ⟨Sum.inl p, h⟩ => ⟨p, h⟩ | ⟨Sum.inr _, h⟩ => False.elim h
-  invFun p := ⟨Sum.inl p.1, p.2⟩
+  invFun p := ⟨Sum.inl p.val, p.property⟩
   left_inv | ⟨Sum.inl _, _⟩ => rfl | ⟨Sum.inr _, h⟩ => False.elim h
   right_inv _ := rfl
 
@@ -446,7 +451,7 @@ def leviGraphNeighborInrEquiv (l : L) :
 lemma leviGraphNeighborInrEquiv_def (l : L) :
     ((leviGraphNeighborInrEquiv (P := P) (L := L) l).symm :
       {p : P // p ∈ l} → (leviGraph P L).neighborSet (Sum.inr l)) =
-      fun p ↦ ⟨Sum.inl p.1, p.2⟩ := rfl
+      fun p ↦ ⟨Sum.inl p.val, p.property⟩ := rfl
 
 /-- Underlying point of `leviGraphNeighborInrEquiv l ⟨Sum.inl p, h⟩`. -/
 @[simp, grind =] lemma coe_leviGraphNeighborInrEquiv_inl (l : L) (p : P)
@@ -455,7 +460,7 @@ lemma leviGraphNeighborInrEquiv_def (l : L) :
 
 /-- Underlying vertex of `(leviGraphNeighborInrEquiv l).symm p`. -/
 @[simp, grind =] lemma coe_leviGraphNeighborInrEquiv_symm (l : L) (p : {p : P // p ∈ l}) :
-    ((leviGraphNeighborInrEquiv l).symm p : P ⊕ L) = Sum.inl p.1 := rfl
+    ((leviGraphNeighborInrEquiv l).symm p : P ⊕ L) = Sum.inl p.val := rfl
 
 /-- The `Nat.card` of the neighbor set of `Sum.inl p` in `leviGraph P L` equals `lineCount L p`. -/
 @[grind =] theorem natCard_neighborSet_leviGraph_inl (p : P) :
@@ -661,41 +666,43 @@ through `o`, sending `x ∈ l` to the unique line joining `o` and `x`, with inve
 to the unique intersection point of `m` and `l`. -/
 noncomputable def perspectivityEquiv {o : P} {l : L} (hol : o ∉ l) :
     {x : P // x ∈ l} ≃ {m : L // o ∈ m} where
-  toFun x := ⟨HasLines.mkLine (ne_of_mem_of_not_mem x.2 hol).symm,
-    (HasLines.mkLine_ax (ne_of_mem_of_not_mem x.2 hol).symm).1⟩
-  invFun m := ⟨HasPoints.mkPoint (fun h : m.1 = l ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.2)),
-    (HasPoints.mkPoint_ax (P := P) (fun h : m.1 = l ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.2))).2⟩
+  toFun x := ⟨HasLines.mkLine (ne_of_mem_of_not_mem x.property hol).symm,
+    (HasLines.mkLine_ax (ne_of_mem_of_not_mem x.property hol).symm).1⟩
+  invFun m := ⟨HasPoints.mkPoint (fun h : m.val = l ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.property)),
+    (HasPoints.mkPoint_ax (P :=
+        P) (fun h : m.val = l ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.property))).2⟩
   left_inv x := by
     ext
-    have hox : o ≠ x.1 := (ne_of_mem_of_not_mem x.2 hol).symm
+    have hox : o ≠ x.val := (ne_of_mem_of_not_mem x.property hol).symm
     have hax := HasLines.mkLine_ax (L := L) hox
     have hml : HasLines.mkLine hox ≠ l := fun h ↦ hol (Eq.mp (congrArg (o ∈ ·) h) hax.1)
     have hpax := HasPoints.mkPoint_ax (P := P) hml
-    exact PartialLinear.eq_of_ne_line hml hpax.1 hax.2 hpax.2 x.2
+    exact PartialLinear.eq_of_ne_line hml hpax.1 hax.2 hpax.2 x.property
   right_inv m := by
     ext
-    have hml : m.1 ≠ l := fun h ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.2)
+    have hml : m.val ≠ l := fun h ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.property)
     have hpax := HasPoints.mkPoint_ax (P := P) hml
     have hoq : o ≠ HasPoints.mkPoint hml := (ne_of_mem_of_not_mem hpax.2 hol).symm
     have hlax := HasLines.mkLine_ax (L := L) hoq
-    exact PartialLinear.eq_of_ne_point hoq hlax.1 hlax.2 m.2 hpax.1
+    exact PartialLinear.eq_of_ne_point hoq hlax.1 hlax.2 m.property hpax.1
 
 /-- Definitional unfolding of `Configuration.ProjectivePlane.perspectivityEquiv`. -/
 lemma perspectivityEquiv_def {o : P} {l : L} (hol : o ∉ l) :
     (perspectivityEquiv hol : {x : P // x ∈ l} → {m : L // o ∈ m}) =
-      fun x ↦ ⟨HasLines.mkLine (ne_of_mem_of_not_mem x.2 hol).symm,
-        (HasLines.mkLine_ax (ne_of_mem_of_not_mem x.2 hol).symm).1⟩ := rfl
+      fun x ↦ ⟨HasLines.mkLine (ne_of_mem_of_not_mem x.property hol).symm,
+        (HasLines.mkLine_ax (ne_of_mem_of_not_mem x.property hol).symm).1⟩ := rfl
 
 /-- Underlying line of `perspectivityEquiv hol x` is the joining line of `o` and `x`. -/
 @[simp, grind =] lemma coe_perspectivityEquiv {o : P} {l : L} (hol : o ∉ l)
     (x : {x : P // x ∈ l}) :
-    (perspectivityEquiv hol x : L) = HasLines.mkLine (ne_of_mem_of_not_mem x.2 hol).symm := rfl
+    (perspectivityEquiv hol x : L) =
+        HasLines.mkLine (ne_of_mem_of_not_mem x.property hol).symm := rfl
 
 /-- Underlying point of `(perspectivityEquiv hol).symm m` is the intersection of `m` and `l`. -/
 @[simp, grind =] lemma coe_perspectivityEquiv_symm {o : P} {l : L} (hol : o ∉ l)
     (m : {m : L // o ∈ m}) :
     ((perspectivityEquiv hol).symm m : P) =
-      HasPoints.mkPoint (fun h : m.1 = l ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.2)) := rfl
+      HasPoints.mkPoint (fun h : m.val = l ↦ hol (Eq.mp (congrArg (o ∈ ·) h) m.property)) := rfl
 
 /-- In any (possibly infinite) projective plane, every point lies on at least `3` distinct lines. -/
 theorem three_le_enatCard_linesThrough (p : P) : 3 ≤ ENat.card {l : L // p ∈ l} := by

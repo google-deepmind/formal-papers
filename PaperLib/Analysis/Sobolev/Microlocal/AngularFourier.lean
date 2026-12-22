@@ -74,6 +74,11 @@ and multiplicative Haar measure invariance on `(ℝ \ {0})ⁿ`.
   Euclidean bridge lemmas on `MeasureTheory.angularFourierEuclidean`.
 * `MeasureTheory.lintegral_coordDiv_eq`, `MeasureTheory.integral_coordDiv_eq`:
   multiplicative Haar invariance under coordinate inversion on `(ℝ \ {0})ⁿ`.
+
+## References
+
+* Akira Lee, Shinya Moritoh, *Pandey-Upadhyay's wavelet transform and microlocal Sobolev
+  singularities of functions*, arXiv:2502.14832 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -378,12 +383,12 @@ theorem coeFn_unnormalizedFourierLp_toLp {f : E → H} (hf : Integrable f) (hf�
 `SchwartzMap.unnormalizedFourierCLE`. -/
 theorem unnormalizedFourierLp_schwartz_eq (f : 𝓢(E, H)) :
     unnormalizedFourierLp E H (f.toLp 2) = (SchwartzMap.unnormalizedFourierCLE E H f).toLp 2 := by
-  have hf₂ : MemLp (f : E → H) 2 := f.memLp 2 volume
+  have hf₂ : MemLp (f : E → H) 2 := f.memLp 2 two_ne_zero volume
   have htoLp : f.toLp 2 = hf₂.toLp (f : E → H) :=
-    Lp.ext ((f.coeFn_toLp 2 volume).trans hf₂.coeFn_toLp.symm)
+    Lp.ext ((f.coeFn_toLp two_ne_zero volume).trans hf₂.coeFn_toLp.symm)
   apply Lp.ext
   filter_upwards [htoLp ▸ coeFn_unnormalizedFourierLp_toLp f.integrable hf₂,
-    (SchwartzMap.unnormalizedFourierCLE E H f).coeFn_toLp 2 volume] with τ h1 h2
+    (SchwartzMap.unnormalizedFourierCLE E H f).coeFn_toLp two_ne_zero volume] with τ h1 h2
   rw [h1, h2, SchwartzMap.coeFn_unnormalizedFourierCLE]
 
 /-- **Plancherel `L²` norm identity** for `MeasureTheory.unnormalizedFourierLp`:
@@ -549,7 +554,7 @@ theorem unnormalizedFourier_testFunction_mul_eq_integral
     have hΦ_int2 : Integrable (fun η : E ↦ ‖Φ (τ - η)‖ ^ 2) :=
       ((Measure.measurePreserving_sub_left volume τ).integrable_comp_emb
         (Homeomorph.subLeft τ).measurableEmbedding (g := fun η : E ↦ ‖Φ η‖ ^ 2)).2
-        ((Φ.memLp 2).integrable_norm_pow two_ne_zero)
+        ((Φ.memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero)
     have hF_int2 : Integrable (fun η : E ↦ ‖unnormalizedFourierLp E H f η‖ ^ 2) :=
       (Lp.memLp (unnormalizedFourierLp E H f)).integrable_norm_pow two_ne_zero
     refine ((hΦ_int2.add hF_int2).div_const 2).mono' haesm (.of_forall fun η ↦ ?_)

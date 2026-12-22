@@ -39,6 +39,11 @@ real inner product spaces `E` and `EuclideanSpace ℝ (Fin n)`, built on `ZLatti
   `PaperLib.InformationTheory.integral_voronoiCell_eq_zero`,
   `PaperLib.InformationTheory.IsMinDistQuantizer.quantizerRegion_ae_eq_voronoiCell`,
   `PaperLib.InformationTheory.posDef_voronoiCorrelationMatrix`
+
+## References
+
+* Erik Agrell, Bruce Allen, *On the best lattice quantizers*, arXiv:2202.09605 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ theorem existsUnique_vadd_mem_quantizerRegion (hQ : IsLatticeQuantizer L Q) (x :
   refine ⟨⟨-Q x, L.neg_mem (hQ.map_mem x)⟩, ?_, fun g hg ↦ ?_⟩
   · change Q (-Q x + x) = 0
     rw [add_comm, ← sub_eq_add_neg, hQ.map_sub_mem x (hQ.map_mem x), sub_self]
-  · change Q ((g : E) + x) = 0 at hg; rw [add_comm, hQ.map_add_mem x g.2] at hg
+  · change Q ((g : E) + x) = 0 at hg; rw [add_comm, hQ.map_add_mem x g.property] at hg
     exact Subtype.ext (eq_neg_of_add_eq_zero_right hg)
 
 /-- The lattice translates `g +ᵥ Ω(Q)` (`g : L`) are everywhere pairwise disjoint. -/
@@ -132,9 +137,9 @@ theorem pairwise_disjoint_vadd_quantizerRegion (hQ : IsLatticeQuantizer L Q) :
   intro g₁ g₂ hne; rw [Function.onFun, Set.disjoint_left]
   rintro x ⟨y₁, hy₁, h1eq⟩ ⟨y₂, hy₂, h2eq⟩
   have h1 : Q ((g₁ : E) + y₁) = g₁ := by
-    rw [add_comm, hQ.map_add_mem y₁ g₁.2, mem_quantizerRegion_iff.mp hy₁, zero_add]
+    rw [add_comm, hQ.map_add_mem y₁ g₁.property, mem_quantizerRegion_iff.mp hy₁, zero_add]
   have h2 : Q ((g₂ : E) + y₂) = g₂ := by
-    rw [add_comm, hQ.map_add_mem y₂ g₂.2, mem_quantizerRegion_iff.mp hy₂, zero_add]
+    rw [add_comm, hQ.map_add_mem y₂ g₂.property, mem_quantizerRegion_iff.mp hy₂, zero_add]
   exact hne (Subtype.ext (h1.symm.trans (by rw [show (g₁ : E) + y₁ = x from h1eq,
     ← show (g₂ : E) + y₂ = x from h2eq, h2])))
 
@@ -641,7 +646,7 @@ theorem measurable_lexVoronoiQuantizer {n : ℕ} (L : Submodule ℤ (EuclideanSp
               {x : EuclideanSpace ℝ (Fin n) | ‖x - (y : _)‖ < ‖x - (z : _)‖}) by
         ext x; simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff,
           Set.mem_iInter, Set.mem_ofPred_eq, Subtype.forall,
-          lexVoronoiQuantizer_eq_iff_fiber L y.2]]
+          lexVoronoiQuantizer_eq_iff_fiber L y.property]]
       exact (MeasurableSet.iInter fun _ ↦ (isClosed_le (continuous_id.sub continuous_const).norm
         (continuous_id.sub continuous_const).norm).measurableSet).inter
         (MeasurableSet.iInter fun _ ↦ MeasurableSet.iInter fun _ ↦
@@ -650,11 +655,11 @@ theorem measurable_lexVoronoiQuantizer {n : ℕ} (L : Submodule ℤ (EuclideanSp
   intro S _
   rw [show lexVoronoiQuantizer L ⁻¹' S =
       ⋃ y : {y : L // (y : EuclideanSpace ℝ (Fin n)) ∈ S},
-        lexVoronoiQuantizer L ⁻¹' {(y.1 : EuclideanSpace ℝ (Fin n))} by
+        lexVoronoiQuantizer L ⁻¹' {(y.val : EuclideanSpace ℝ (Fin n))} by
     ext x; simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_singleton_iff]
     exact ⟨fun hx ↦ ⟨⟨⟨lexVoronoiQuantizer L x, lexVoronoiQuantizer_mem L x⟩, hx⟩, rfl⟩,
       fun ⟨⟨_, hyS⟩, hy⟩ ↦ hy ▸ hyS⟩]
-  exact MeasurableSet.iUnion fun y ↦ hfib y.1
+  exact MeasurableSet.iUnion fun y ↦ hfib y.val
 
 /-- `lexVoronoiQuantizer L` is a Borel-measurable minimum-distance quantizer for `L`. -/
 theorem isMinDistQuantizer_lexVoronoiQuantizer {n : ℕ}

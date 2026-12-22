@@ -57,6 +57,11 @@ $L_a^2(\omega)$ on the open unit disc `Metric.ball (0 : ℂ) 1` induced by finit
   `Complex.measureBergmanKernel_radialDiskMeasure_eq_tsum`,
   `Complex.isBergmanRKHS_of_radial_withDensity`,
   `Complex.hasSum_measureBergmanKernel_radial_withDensity`.
+
+## References
+
+* Yuerang Li, Zipeng Wang, *On the converse of the Shimorin--Peláez--Rättyä--Wick theorem*,
+  arXiv:2604.10464 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -473,7 +478,7 @@ theorem integral_star_pow_mul_pow_radialDiskMeasure (ω : Measure ℝ)
             rw [Complex.star_def, ← Complex.exp_conj]; simp
           have hsr : star (r : ℂ) = (r : ℂ) := by simp
           simp only [circleMap, zero_add, mul_pow, star_mul', star_pow, hsr, hexp]
-          rw [← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+          rw [← exp_natCast_mul, ← exp_natCast_mul]
           rw [show ((r : ℂ) ^ m * Complex.exp (m * -(θ * Complex.I))) *
                 ((r : ℂ) ^ n * Complex.exp (n * (θ * Complex.I))) =
               ((r : ℂ) ^ m * (r : ℂ) ^ n) *

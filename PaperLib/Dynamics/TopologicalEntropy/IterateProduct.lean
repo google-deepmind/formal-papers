@@ -109,11 +109,12 @@ private lemma ereal_biSup_add_biSup_le {α β : Type*} {p : α → Prop} {q : β
   have : Nonempty {a // p a} := ⟨⟨hp.choose, hp.choose_spec⟩⟩
   have hB_ne : Nonempty {b // q b} := ⟨⟨hq.choose, hq.choose_spec⟩⟩
   rw [iSup_subtype', iSup_subtype']
-  have hB := (hg hB_ne.some.1 hB_ne.some.2).trans (le_iSup (fun j : {b // q b} ↦ g j.1) hB_ne.some)
-  refine (ereal_iSup_add_le (fun u : {a // p a} ↦ hf u.1 u.2) hB).trans
+  have hB := (hg hB_ne.some.val hB_ne.some.property).trans (le_iSup
+      (fun j : {b // q b} ↦ g j.val) hB_ne.some)
+  refine (ereal_iSup_add_le (fun u : {a // p a} ↦ hf u.val u.property) hB).trans
     (iSup_le fun ⟨a, ha⟩ ↦ le_iSup₂_of_le a ha ?_)
-  change f a + (⨆ j : {b // q b}, g j.1) ≤ _; rw [add_comm]
-  exact (ereal_iSup_add_le (fun v : {b // q b} ↦ hg v.1 v.2) (hf a ha)).trans
+  change f a + (⨆ j : {b // q b}, g j.val) ≤ _; rw [add_comm]
+  exact (ereal_iSup_add_le (fun v : {b // q b} ↦ hg v.val v.property) (hf a ha)).trans
     (iSup_le fun ⟨b, hb⟩ ↦ le_iSup₂_of_le b hb (by rw [add_comm]))
 
 private lemma ereal_le_of_forall_gt {a b : EReal} (hb0 : 0 ≤ b)
@@ -259,7 +260,7 @@ theorem coverEntropy_iterate_of_uniformContinuousOn {T : X → X} {F G : Set X}
     (hT : UniformContinuousOn T G) (hFG : F ⊆ G) (hG : MapsTo T G G) {k : ℕ} (hk : 1 ≤ k) :
     coverEntropy (T^[k]) F = (k : EReal) * coverEntropy T F := by
   have hT_res : UniformContinuous (hG.restrict T G G) :=
-    (uniformContinuousOn_iff_restrict.mp hT).subtype_mk fun x ↦ hG x.2
+    (uniformContinuousOn_iff_restrict.mp hT).subtype_mk fun x ↦ hG x.property
   rw [← coverEntropy_restrict_subset hFG (hG.iterate k), ← restrict_iterate_eq hG k,
     coverEntropy_iterate hT_res (Subtype.val ⁻¹' F) hk, coverEntropy_restrict_subset hFG hG]
 
@@ -268,7 +269,7 @@ theorem coverEntropyInf_iterate_of_uniformContinuousOn {T : X → X} {F G : Set 
     (hT : UniformContinuousOn T G) (hFG : F ⊆ G) (hG : MapsTo T G G) {k : ℕ} (hk : 1 ≤ k) :
     coverEntropyInf (T^[k]) F = (k : EReal) * coverEntropyInf T F := by
   have hT_res : UniformContinuous (hG.restrict T G G) :=
-    (uniformContinuousOn_iff_restrict.mp hT).subtype_mk fun x ↦ hG x.2
+    (uniformContinuousOn_iff_restrict.mp hT).subtype_mk fun x ↦ hG x.property
   rw [← coverEntropyInf_restrict_subset hFG (hG.iterate k), ← restrict_iterate_eq hG k,
     coverEntropyInf_iterate hT_res (Subtype.val ⁻¹' F) hk, coverEntropyInf_restrict_subset hFG hG]
 
@@ -555,10 +556,10 @@ private lemma expGrowthSup_poly_mul_pow_le {L s N : ℕ} {β : ℝ} (hN : 1 ≤ 
             rw [mul_pow]; exact mul_le_mul_of_nonneg_left
               (le_self_pow₀ (by exact_mod_cast hs) (Nat.succ_ne_zero L)) (by positivity)
         _ ≤ (Real.exp (δ * n)) ^ (L + 1) := pow_le_pow_left₀ (by positivity) hbase _
-        _ = Real.exp ((γ - β) * n) := by rw [← Real.exp_nat_mul]; congr 1; dsimp [δ]; field_simp
+        _ = Real.exp ((γ - β) * n) := by rw [← Real.exp_natCast_mul]; congr 1; dsimp [δ]; field_simp
     have hpow : (s : ℝ) ^ (n / N) ≤ Real.exp (β * n) :=
       (pow_le_pow_left₀ (by positivity) hcard _).trans <| by
-        rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.mpr <|
+        rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.mpr <|
           (by push_cast; ring : ((n / N : ℕ) : ℝ) * (β * N) = β * ((N * (n / N) : ℕ) : ℝ)).trans_le
             (mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.mul_div_le n N) hβ0)
     rw [← EReal.coe_natCast, ← EReal.coe_mul, EReal.exp_coe, ← ENNReal.ofReal_natCast]
@@ -712,18 +713,18 @@ private lemma coverMincard_univ_le_block_itinerary {X : Type*} {T : X → X}
   let coreVal (w : X) (i : ℕ) : s₀ :=
     match step w i with | some (Sum.inl z) => z | _ => Classical.arbitrary s₀
   let coreSeq (w : X) (m : Fin q) : s₀ :=
-    if h : ∃ i : Fin (q + L), isCoreSym (step w i) ∧ cc w i = m.1 then
-      coreVal w (Classical.choose h).1 else Classical.arbitrary s₀
+    if h : ∃ i : Fin (q + L), isCoreSym (step w i) ∧ cc w i = m.val then
+      coreVal w (Classical.choose h).val else Classical.arbitrary s₀
   let Code := Fin (q + L + 1) × (Fin L → Option (Fin (q + L))) × (Fin q → s₀)
   let code (w : X) : Code := (stopIdx w, wanderIdx w, coreSeq w)
-  have hstop_iff (w : X) (i : Fin (q + L)) : step w i = none ↔ (stopIdx w).1 ≤ i.1 := by
+  have hstop_iff (w : X) (i : Fin (q + L)) : step w i = none ↔ (stopIdx w).val ≤ i.val := by
     dsimp only [stopIdx]; by_cases hex : ∃ j < q + L, step w j = none
     · rw [dite_eq_left_of_eq_true (eq_true hex)]
-      exact ⟨fun hi ↦ Nat.find_min' hex ⟨i.2, hi⟩, fun hle ↦
+      exact ⟨fun hi ↦ Nat.find_min' hex ⟨i.isLt, hi⟩, fun hle ↦
         (hnone w i).mpr (((hnone w _).mp (Nat.find_spec hex).2).trans (hmono w hle))⟩
     · rw [dite_eq_right_of_eq_false (eq_false hex)]
-      exact ⟨fun hi ↦ False.elim (hex ⟨i.1, i.2, hi⟩),
-        fun hle ↦ absurd (i.2.trans_le hle) (lt_irrefl _)⟩
+      exact ⟨fun hi ↦ False.elim (hex ⟨i.val, i.isLt, hi⟩),
+        fun hle ↦ absurd (i.isLt.trans_le hle) (lt_irrefl _)⟩
   have hwander_iff (w : X) (ℓ : Fin L) (i : Fin (q + L)) :
       wanderIdx w ℓ = some i ↔ step w i = some (Sum.inr ℓ) := by
     dsimp only [wanderIdx]; by_cases hex : ∃ j : Fin (q + L), step w j = some (Sum.inr ℓ)
@@ -741,8 +742,8 @@ private lemma coverMincard_univ_le_block_itinerary {X : Type*} {T : X → X}
       (Finset.card_lt_card <| (Finset.ssubset_iff_of_subset
         (Finset.filter_subset_filter _ (Finset.range_mono hab.le))).mpr
         ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hab, ha⟩, by simp⟩).ne
-    have hj_eq : (Classical.choose hex).1 = i.1 :=
-      (lt_trichotomy (Classical.choose hex).1 i.1).elim (fun h ↦ absurd hcc (hlt_ne h hjc))
+    have hj_eq : (Classical.choose hex).val = i.val :=
+      (lt_trichotomy (Classical.choose hex).val i.val).elim (fun h ↦ absurd hcc (hlt_ne h hjc))
         (fun h ↦ h.elim id fun h ↦ absurd hcc.symm (hlt_ne h (by simp [hi])))
     simp [coreVal, hj_eq, hi]
   have hclose {w₁ w₂ : X} (hcode : code w₁ = code w₂) : (w₁, w₂) ∈ dynEntourage T U₀ n := by
@@ -887,9 +888,9 @@ theorem coverEntropy_univ_eq_nonwanderingSet {T : X → X} (hT : Continuous T) :
     hG_open.isClosed_compl.isCompact.elim_finite_subcover_image
       (fun y hy ↦ (hE_open y hy).preimage (Continuous.prodMk_left y)) hK_sub
   let eFin : htK_fin.toFinset ≃ Fin htK_fin.toFinset.card := htK_fin.toFinset.equivFin
-  let yc (ℓ : Fin htK_fin.toFinset.card) : X := (eFin.symm ℓ).1
+  let yc (ℓ : Fin htK_fin.toFinset.card) : X := (eFin.symm ℓ).val
   have hy_mem (ℓ : Fin htK_fin.toFinset.card) : yc ℓ ∈ K :=
-    htK_sub (htK_fin.mem_toFinset.mp (eFin.symm ℓ).2)
+    htK_sub (htK_fin.mem_toFinset.mp (eFin.symm ℓ).property)
   let B (ℓ : Fin htK_fin.toFinset.card) : Set X := (E (yc ℓ)).ball (yc ℓ)
   have hK_cov_fin : ∀ y, y ∉ G → ∃ ℓ, y ∈ B ℓ := fun y hy ↦ by
     obtain ⟨z, hz_t, hyz⟩ := mem_iUnion₂.mp (htK_cov hy)

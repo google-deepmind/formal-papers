@@ -528,12 +528,12 @@ to the restricted $\mathcal{F}$-metric. -/
 theorem IsFMetric.isComplete_subtype_of_isClosed {D : X → X → ℝ} (hD : IsFMetric D)
     (hc : BMetric.IsComplete D) {Y : Set X}
     (hY : @IsClosed X (BMetric.inducedTopology D) Y) :
-    BMetric.IsComplete (fun x y : Y ↦ D x.1 y.1) := by
+    BMetric.IsComplete (fun x y : Y ↦ D x.val y.val) := by
   intro x hx
   have hx_amb : BMetric.IsCauchySeq D (fun n ↦ (x n : X)) := hx
   obtain ⟨l, hl⟩ := hc (fun n ↦ (x n : X)) hx_amb
   have hlY : l ∈ Y := (hD.isClosed_inducedTopology_iff_seq.mp hY)
-    (fun n ↦ (x n : X)) l (fun n ↦ (x n).2) hl
+    (fun n ↦ (x n : X)) l (fun n ↦ (x n).property) hl
   exact ⟨⟨l, hlY⟩, hl⟩
 
 private lemma IsSeqCompact.isTotallyBounded {D : X → X → ℝ} (hD : IsFMetric D)
@@ -658,7 +658,7 @@ theorem IsFMetric.isCompact_iff_isSeqCompact {D : X → X → ℝ} (hD : IsFMetr
       exact hxU (φ k) j (hsub_ball.trans hball)
     obtain ⟨r₀, hr₀, hleb⟩ := hlebesgue
     obtain ⟨s, hsA, hscov⟩ := hseq.isTotallyBounded hD hA r₀ hr₀
-    choose idx hidx using fun x : s ↦ hleb x.1 (hsA x.2)
+    choose idx hidx using fun x : s ↦ hleb x.val (hsA x.property)
     classical
     refine ⟨s.attach.image idx, fun y hy ↦ ?_⟩
     obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.mp (hscov hy)

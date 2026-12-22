@@ -49,6 +49,9 @@ Wiener index, proved under standard Lean axioms.
 * [P. J. Humphries and T. Wu, *On the neighborhoods of trees*][HumphriesWu2013] (2013),
   IEEE/ACM Transactions on Computational Biology and Bioinformatics 10(3), 721–728,
   doi:10.1109/TCBB.2013.35.
+* Henry Fleischmann, Guillermo A. Gamboa Q., Karthik C. S., Josef Matějka, Jakub Petr, *On
+  Steiner Trees of the Regular Simplex*, arXiv:2312.01252 (2023) (source licensed under CC BY
+  4.0).
 
 ## Tags
 
@@ -563,8 +566,8 @@ private lemma exists_rootedIso_of_bridgeReachSet {V : Type*} [Fintype V]
               · exact h2⟩))
           invFun := fun w ↦ match w with
             | .inl _ => ⟨x, G.self_mem_bridgeReachSet x p⟩
-            | .inr (.inl u₁) => ⟨(e₁.symm u₁).1, hsub₁ (e₁.symm u₁).2⟩
-            | .inr (.inr u₂) => ⟨(e₂.symm u₂).1, hsub₂ (e₂.symm u₂).2⟩
+            | .inr (.inl u₁) => ⟨(e₁.symm u₁).val, hsub₁ (e₁.symm u₁).property⟩
+            | .inr (.inr u₂) => ⟨(e₂.symm u₂).val, hsub₂ (e₂.symm u₂).property⟩
           left_inv := fun ⟨z, hz⟩ ↦ by
             dsimp
             split_ifs with hzx hz1
@@ -574,12 +577,12 @@ private lemma exists_rootedIso_of_bridgeReachSet {V : Type*} [Fintype V]
           right_inv := fun w ↦ by
             rcases w with u | (u₁ | u₂)
             · cases u; simp
-            · have h1 : (e₁.symm u₁).1 ∈ B₁ := (e₁.symm u₁).2
-              have hnx : (e₁.symm u₁).1 ≠ x := fun h ↦ hx_not₁ (h ▸ h1)
+            · have h1 : (e₁.symm u₁).val ∈ B₁ := (e₁.symm u₁).property
+              have hnx : (e₁.symm u₁).val ≠ x := fun h ↦ hx_not₁ (h ▸ h1)
               simp [hnx, h1]
-            · have h2 : (e₂.symm u₂).1 ∈ B₂ := (e₂.symm u₂).2
-              have hnx : (e₂.symm u₂).1 ≠ x := fun h ↦ hx_not₂ (h ▸ h2)
-              have hn1 : (e₂.symm u₂).1 ∉ B₁ := Set.disjoint_right.mp hdisj₁₂ h2
+            · have h2 : (e₂.symm u₂).val ∈ B₂ := (e₂.symm u₂).property
+              have hnx : (e₂.symm u₂).val ≠ x := fun h ↦ hx_not₂ (h ▸ h2)
+              have hn1 : (e₂.symm u₂).val ∉ B₁ := Set.disjoint_right.mp hdisj₁₂ h2
               simp [hnx, hn1] }
       -- Check no edges directly between B₁ and B₂ in G, and only c₁ / c₂ connect to x
       have hno_cross : ∀ u ∈ B₁, ∀ v ∈ B₂, ¬ G.Adj u v := by
@@ -593,7 +596,7 @@ private lemma exists_rootedIso_of_bridgeReachSet {V : Type*} [Fintype V]
           rw [_root_.SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff]
           exact ⟨huv, hne_xc₁⟩
         exact Set.disjoint_left.mp hdisj₁₂ (hu.trans hdel.reachable) hv
-      have hx_B₁_iff : ∀ u : ↥B₁, G.Adj x u.1 ↔ u.1 = c₁ := by
+      have hx_B₁_iff : ∀ u : ↥B₁, G.Adj x u.val ↔ u.val = c₁ := by
         intro ⟨u, hu⟩
         refine ⟨fun hxu ↦ ?_, fun h ↦ h ▸ hxc₁⟩
         have hmem_N : u ∈ G.neighborSet x \ {p} :=
@@ -604,7 +607,7 @@ private lemma exists_rootedIso_of_bridgeReachSet {V : Type*} [Fintype V]
         rcases hmem_N with rfl | rfl
         · rfl
         · exact (Set.disjoint_left.mp hdisj₁₂ hu (G.self_mem_bridgeReachSet u x)).elim
-      have hx_B₂_iff : ∀ v : ↥B₂, G.Adj x v.1 ↔ v.1 = c₂ := by
+      have hx_B₂_iff : ∀ v : ↥B₂, G.Adj x v.val ↔ v.val = c₂ := by
         intro ⟨v, hv⟩
         refine ⟨fun hxv ↦ ?_, fun h ↦ h ▸ hxc₂⟩
         have hmem_N : v ∈ G.neighborSet x \ {p} :=
@@ -623,41 +626,41 @@ private lemma exists_rootedIso_of_bridgeReachSet {V : Type*} [Fintype V]
             · simp [φ]
             · cases u_a
               simp only [BinaryTree.toRootedGraph_node_adj_inl_inr_inl]
-              change G.Adj x (e₁.symm v₁).1 ↔ v₁ = T₁.rootVertex
+              change G.Adj x (e₁.symm v₁).val ↔ v₁ = T₁.rootVertex
               rw [hx_B₁_iff (e₁.symm v₁), ← he₁_root]
               refine ⟨fun h ↦ ?_,
-                fun h ↦ congrArg (fun u ↦ (e₁.symm u).1) h |>.trans (by simp)⟩
+                fun h ↦ congrArg (fun u ↦ (e₁.symm u).val) h |>.trans (by simp)⟩
               have hsub_eq : e₁.symm v₁ = ⟨c₁, G.self_mem_bridgeReachSet c₁ x⟩ := Subtype.ext h
               simpa using congrArg e₁ hsub_eq
             · cases u_a
               simp only [BinaryTree.toRootedGraph_node_adj_inl_inr_inr]
-              change G.Adj x (e₂.symm v₂).1 ↔ v₂ = T₂.rootVertex
+              change G.Adj x (e₂.symm v₂).val ↔ v₂ = T₂.rootVertex
               rw [hx_B₂_iff (e₂.symm v₂), ← he₂_root]
               refine ⟨fun h ↦ ?_,
-                fun h ↦ congrArg (fun u ↦ (e₂.symm u).1) h |>.trans (by simp)⟩
+                fun h ↦ congrArg (fun u ↦ (e₂.symm u).val) h |>.trans (by simp)⟩
               have hsub_eq : e₂.symm v₂ = ⟨c₂, G.self_mem_bridgeReachSet c₂ x⟩ := Subtype.ext h
               simpa using congrArg e₂ hsub_eq
             · cases u_b
               simp only [BinaryTree.toRootedGraph_node_adj_inr_inl_inl]
-              change G.Adj (e₁.symm u₁).1 x ↔ u₁ = T₁.rootVertex
+              change G.Adj (e₁.symm u₁).val x ↔ u₁ = T₁.rootVertex
               rw [G.adj_comm, hx_B₁_iff (e₁.symm u₁), ← he₁_root]
               refine ⟨fun h ↦ ?_,
-                fun h ↦ congrArg (fun u ↦ (e₁.symm u).1) h |>.trans (by simp)⟩
+                fun h ↦ congrArg (fun u ↦ (e₁.symm u).val) h |>.trans (by simp)⟩
               have hsub_eq : e₁.symm u₁ = ⟨c₁, G.self_mem_bridgeReachSet c₁ x⟩ := Subtype.ext h
               simpa using congrArg e₁ hsub_eq
             · simpa [φ] using e₁.symm.map_rel_iff
-            · simp [φ, hno_cross _ (e₁.symm u₁).2 _ (e₂.symm v₂).2]
+            · simp [φ, hno_cross _ (e₁.symm u₁).property _ (e₂.symm v₂).property]
             · cases u_b
               simp only [BinaryTree.toRootedGraph_node_adj_inr_inr_inl]
-              change G.Adj (e₂.symm u₂).1 x ↔ u₂ = T₂.rootVertex
+              change G.Adj (e₂.symm u₂).val x ↔ u₂ = T₂.rootVertex
               rw [G.adj_comm, hx_B₂_iff (e₂.symm u₂), ← he₂_root]
               refine ⟨fun h ↦ ?_,
-                fun h ↦ congrArg (fun u ↦ (e₂.symm u).1) h |>.trans (by simp)⟩
+                fun h ↦ congrArg (fun u ↦ (e₂.symm u).val) h |>.trans (by simp)⟩
               have hsub_eq : e₂.symm u₂ = ⟨c₂, G.self_mem_bridgeReachSet c₂ x⟩ := Subtype.ext h
               simpa using congrArg e₂ hsub_eq
             · simp only [φ, Equiv.coe_fn_symm_mk, _root_.SimpleGraph.induce_adj,
                 BinaryTree.toRootedGraph_node_adj_inr_inr_inr_inl, iff_false]
-              exact fun h ↦ hno_cross _ (e₁.symm v₁).2 _ (e₂.symm u₂).2 h.symm
+              exact fun h ↦ hno_cross _ (e₁.symm v₁).property _ (e₂.symm u₂).property h.symm
             · simpa [φ] using e₂.symm.map_rel_iff }
       refine ⟨.node T₁ T₂, e_inv.symm, ?_⟩
       change φ ⟨x, G.self_mem_bridgeReachSet x p⟩ = .inl ()
@@ -690,21 +693,21 @@ theorem exists_iso_unrootJoin_of_adj {V : Type*} [Fintype V]
         if hz : z ∈ B_L then .inl (e_L ⟨z, hz⟩)
         else .inr (e_R ⟨z, (hunion z).resolve_left hz⟩)
       invFun := fun w ↦ match w with
-        | .inl u => (e_L.symm u).1
-        | .inr v => (e_R.symm v).1
+        | .inl u => (e_L.symm u).val
+        | .inr v => (e_R.symm v).val
       left_inv := fun z ↦ by
         dsimp
         split_ifs with hz <;> simp
       right_inv := fun w ↦ by
         cases w with
         | inl u =>
-          have h1 : (e_L.symm u).1 ∈ B_L := (e_L.symm u).2
+          have h1 : (e_L.symm u).val ∈ B_L := (e_L.symm u).property
           simp [h1]
         | inr v =>
-          have h2 : (e_R.symm v).1 ∈ B_R := (e_R.symm v).2
-          have hn1 : (e_R.symm v).1 ∉ B_L := Set.disjoint_right.mp hdisj h2
+          have h2 : (e_R.symm v).val ∈ B_R := (e_R.symm v).property
+          have hn1 : (e_R.symm v).val ∉ B_L := Set.disjoint_right.mp hdisj h2
           simp [hn1] }
-  have hcross_iff : ∀ (u : ↥B_L) (v : ↥B_R), G.Adj u.1 v.1 ↔ u.1 = x ∧ v.1 = y := by
+  have hcross_iff : ∀ (u : ↥B_L) (v : ↥B_R), G.Adj u.val v.val ↔ u.val = x ∧ v.val = y := by
     rintro ⟨u, hu⟩ ⟨v, hv⟩
     constructor
     · intro huv
@@ -733,12 +736,12 @@ theorem exists_iso_unrootJoin_of_adj {V : Type*} [Fintype V]
           | inl u₂ => simpa [φ] using e_L.symm.map_rel_iff
           | inr v₂ =>
             simp only [BinaryTree.unrootJoin_adj_inl_inr]
-            change G.Adj (e_L.symm u₁).1 (e_R.symm v₂).1 ↔
+            change G.Adj (e_L.symm u₁).val (e_R.symm v₂).val ↔
               u₁ = T_L.rootVertex ∧ v₂ = T_R.rootVertex
             rw [hcross_iff (e_L.symm u₁) (e_R.symm v₂), ← he_L_root, ← he_R_root]
             refine ⟨fun ⟨h1, h2⟩ ↦ ⟨?_, ?_⟩,
-              fun ⟨h1, h2⟩ ↦ ⟨congrArg (fun u ↦ (e_L.symm u).1) h1 |>.trans (by simp),
-                congrArg (fun v ↦ (e_R.symm v).1) h2 |>.trans (by simp)⟩⟩
+              fun ⟨h1, h2⟩ ↦ ⟨congrArg (fun u ↦ (e_L.symm u).val) h1 |>.trans (by simp),
+                congrArg (fun v ↦ (e_R.symm v).val) h2 |>.trans (by simp)⟩⟩
             · have hsub1 : e_L.symm u₁ = ⟨x, G.self_mem_bridgeReachSet x y⟩ := Subtype.ext h1
               simpa using congrArg e_L hsub1
             · have hsub2 : e_R.symm v₂ = ⟨y, G.self_mem_bridgeReachSet y x⟩ := Subtype.ext h2
@@ -747,12 +750,12 @@ theorem exists_iso_unrootJoin_of_adj {V : Type*} [Fintype V]
           cases b with
           | inl u₂ =>
             simp only [BinaryTree.unrootJoin_adj_inr_inl]
-            change G.Adj (e_R.symm v₁).1 (e_L.symm u₂).1 ↔
+            change G.Adj (e_R.symm v₁).val (e_L.symm u₂).val ↔
               u₂ = T_L.rootVertex ∧ v₁ = T_R.rootVertex
             rw [G.adj_comm, hcross_iff (e_L.symm u₂) (e_R.symm v₁), ← he_L_root, ← he_R_root]
             refine ⟨fun ⟨h1, h2⟩ ↦ ⟨?_, ?_⟩,
-              fun ⟨h1, h2⟩ ↦ ⟨congrArg (fun u ↦ (e_L.symm u).1) h1 |>.trans (by simp),
-                congrArg (fun v ↦ (e_R.symm v).1) h2 |>.trans (by simp)⟩⟩
+              fun ⟨h1, h2⟩ ↦ ⟨congrArg (fun u ↦ (e_L.symm u).val) h1 |>.trans (by simp),
+                congrArg (fun v ↦ (e_R.symm v).val) h2 |>.trans (by simp)⟩⟩
             · have hsub1 : e_L.symm u₂ = ⟨x, G.self_mem_bridgeReachSet x y⟩ := Subtype.ext h1
               simpa using congrArg e_L hsub1
             · have hsub2 : e_R.symm v₁ = ⟨y, G.self_mem_bridgeReachSet y x⟩ := Subtype.ext h2

@@ -5,6 +5,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Nat.Totient
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import PaperLib.NumberTheory.ArithmeticFunction.RamanujanSum
 
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import Mathlib.RingTheory.RootsOfUnity.Complex
@@ -13,16 +14,18 @@ import Mathlib.RingTheory.RootsOfUnity.Minpoly
 /-!
 # Arithmetic and Exponential Ramanujan Sums and Cyclotomic Galois Integrality
 
-This module defines the Möbius-divisor Ramanujan sum `PaperLib.Nat.ramanujanSum` and the complex
-exponential sums `PaperLib.Complex.fullExpSum` and `PaperLib.Complex.ramanujanExpSum`, proves
-divisor-sum partitions, gcd-fiber bijections, prime evaluations, and **Kluyver's identity**
+This module factors the Möbius-divisor Ramanujan sum `PaperLib.Nat.ramanujanSum` onto the
+canonical carrier `ArithmeticFunction.ramanujanSum`, defines the complex exponential sums
+`PaperLib.Complex.fullExpSum` and `PaperLib.Complex.ramanujanExpSum`, proves divisor-sum
+partitions, gcd-fiber bijections, prime evaluations, and **Kluyver's identity**
 `PaperLib.Complex.ramanujanExpSum_eq_ramanujanSum`, and deduces Galois rationality and integrality
 criteria for $P \in \mathbb{Z}[X]$ at $(e^{2\pi i / m})^a$.
 
 ## Main declarations
 
-- `PaperLib.Nat.ramanujanSum`, `PaperLib.Nat.sum_divisors_ramanujanSum`: Möbius-divisor Ramanujan
-  sum and Möbius inversion divisor-sum identity.
+- `PaperLib.Nat.ramanujanSum`, `PaperLib.Nat.ramanujanSum_eq_arithmeticFunction`,
+  `PaperLib.Nat.sum_divisors_ramanujanSum`: Möbius-divisor Ramanujan sum factored onto
+  `ArithmeticFunction.ramanujanSum` and its divisor-sum identity.
 - `PaperLib.Nat.bijOn_mul_div_coprime_filter`, `PaperLib.Nat.image_mul_div_coprime_filter`,
   `PaperLib.Complex.exp_two_pi_I_div_pow_mul_div`,
   `PaperLib.Complex.sum_fiber_div_gcd_eq_ramanujanExpSum`: gcd-fiber bijection and exponential
@@ -41,6 +44,11 @@ criteria for $P \in \mathbb{Z}[X]$ at $(e^{2\pi i / m})^a$.
   `PaperLib.Complex.mem_range_ratCast_of_forall_coprime_aeval_exp_pow_eq`,
   `PaperLib.Complex.mem_range_intCast_of_forall_coprime_aeval_exp_pow_eq`: cyclotomic Galois
   rationality and integrality criteria.
+
+## References
+
+* Ellen Eischen, Stephan Ramon Garcia, *A Gallery of Gaussian Periods*, arXiv:2012.10015 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -49,83 +57,53 @@ namespace PaperLib
 
 section ArithmeticRamanujanSum
 
-open scoped Finset ArithmeticFunction.Moebius ArithmeticFunction.zeta
+open scoped ArithmeticFunction.Moebius
 
 namespace Nat
 
 /-- The **arithmetic Möbius-divisor Ramanujan sum**
-$c_m^{\mathrm{div}}(r) = \sum_{d \mid \gcd(m, r)} d\,\mu(m / d) \in \mathbb{Z}$. -/
-def ramanujanSum (m r : ℕ) : ℤ := ∑ d ∈ (m.gcd r).divisors, (d : ℤ) * μ (m / d)
+$c_m^{\mathrm{div}}(r) = \sum_{d \mid \gcd(m, r)} d\,\mu(m / d) \in \mathbb{Z}$,
+defined via the canonical carrier `ArithmeticFunction.ramanujanSum r m`. -/
+@[expose] def ramanujanSum (m r : ℕ) : ℤ := ArithmeticFunction.ramanujanSum r m
 
 /-- Definitional unfolding of `Nat.ramanujanSum`. -/
 lemma ramanujanSum_def (m r : ℕ) :
-    ramanujanSum m r = ∑ d ∈ (m.gcd r).divisors, (d : ℤ) * μ (m / d) := by rfl
+    ramanujanSum m r = ∑ d ∈ (m.gcd r).divisors, (d : ℤ) * μ (m / d) :=
+  ArithmeticFunction.ramanujanSum_apply r m
+
+/-- Canonical identification of `PaperLib.Nat.ramanujanSum m r` with
+`ArithmeticFunction.ramanujanSum r m`. -/
+lemma ramanujanSum_eq_arithmeticFunction (m r : ℕ) :
+    ramanujanSum m r = ArithmeticFunction.ramanujanSum r m := rfl
 
 /-- At modulus $m = 0$, `Nat.ramanujanSum 0 r = 0`. -/
 @[simp, grind =]
-theorem ramanujanSum_zero_left (r : ℕ) : ramanujanSum 0 r = 0 := by simp [ramanujanSum]
+theorem ramanujanSum_zero_left (r : ℕ) : ramanujanSum 0 r = 0 :=
+  ArithmeticFunction.map_zero
 
 /-- At modulus $m = 1$, `Nat.ramanujanSum 1 r = 1`. -/
 @[simp, grind =]
-theorem ramanujanSum_one_left (r : ℕ) : ramanujanSum 1 r = 1 := by simp [ramanujanSum]
+theorem ramanujanSum_one_left (r : ℕ) : ramanujanSum 1 r = 1 :=
+  ArithmeticFunction.ramanujanSum_one_left r
 
 /-- At frequency $r = 1$, `Nat.ramanujanSum m 1 = μ m`. -/
 @[simp, grind =]
-theorem ramanujanSum_one_right (m : ℕ) : ramanujanSum m 1 = μ m := by simp [ramanujanSum]
-
-private def ramanujanDvdId (r : ℕ) : ArithmeticFunction ℤ :=
-  ⟨fun n ↦ if n = 0 then 0 else if n ∣ r then (n : ℤ) else 0, by simp⟩
-
-private lemma ramanujanSum_eq_mul_moebius (m r : ℕ) :
-    ramanujanSum m r =
-      ((ramanujanDvdId r * (μ : ArithmeticFunction ℤ) : ArithmeticFunction ℤ)) m := by
-  rcases eq_or_ne m 0 with rfl | hm0
-  · rw [ramanujanSum_zero_left, ArithmeticFunction.map_zero]
-  rw [ArithmeticFunction.mul_apply,
-    Nat.sum_divisorsAntidiagonal (fun x y ↦ ramanujanDvdId r x * μ y), ramanujanSum_def]
-  simp only [ramanujanDvdId, ArithmeticFunction.coe_mk]
-  have hsub : (m.gcd r).divisors ⊆ m.divisors :=
-    Nat.divisors_subset_of_dvd hm0 (Nat.gcd_dvd_left m r)
-  have h1 : ∑ d ∈ (m.gcd r).divisors, (d : ℤ) * μ (m / d) =
-      ∑ d ∈ (m.gcd r).divisors,
-        (if d = 0 then (0 : ℤ) else if d ∣ r then (d : ℤ) else 0) * μ (m / d) := by
-    refine Finset.sum_congr rfl fun d hd ↦ ?_
-    have hd0 : d ≠ 0 := (Nat.pos_of_mem_divisors hd).ne'
-    have hdr : d ∣ r := dvd_trans (Nat.dvd_of_mem_divisors hd) (Nat.gcd_dvd_right m r)
-    simp [hd0, hdr]
-  rw [h1]
-  refine Finset.sum_subset hsub fun d hd hnot ↦ ?_
-  have hd0 : d ≠ 0 := (Nat.pos_of_mem_divisors hd).ne'
-  have hndvd : ¬ d ∣ r := fun hdr ↦
-    hnot (Nat.mem_divisors.mpr
-      ⟨Nat.dvd_gcd (Nat.dvd_of_mem_divisors hd) hdr, Nat.gcd_ne_zero_left hm0⟩)
-  simp [hd0, hndvd]
+theorem ramanujanSum_one_right (m : ℕ) : ramanujanSum m 1 = μ m :=
+  ArithmeticFunction.ramanujanSum_one_right m
 
 /-- **Divisor-sum identity for `Nat.ramanujanSum`**: for $m \ne 0$ and any $r \in \mathbb{N}$,
 $\sum_{d \mid m} c_d^{\mathrm{div}}(r)$ equals $m$ if $m \mid r$ and $0$ otherwise. -/
 theorem sum_divisors_ramanujanSum {m : ℕ} (hm : m ≠ 0) (r : ℕ) :
     ∑ d ∈ m.divisors, ramanujanSum d r = if m ∣ r then (m : ℤ) else 0 := by
-  simp_rw [ramanujanSum_eq_mul_moebius]
-  rw [← ArithmeticFunction.coe_mul_zeta_apply, mul_assoc,
-    ArithmeticFunction.moebius_mul_coe_zeta, mul_one]
-  simp [ramanujanDvdId, hm]
+  rcases eq_or_ne m 0 with rfl | _
+  · exact absurd rfl hm
+  · exact ArithmeticFunction.sum_divisors_ramanujanSum r m
 
 /-- At frequency $0$, `Nat.ramanujanSum` evaluates to Euler's totient $\varphi(m)$ for all
 $m \in \mathbb{N}$. -/
 @[simp, grind =]
-theorem ramanujanSum_zero_right (m : ℕ) : ramanujanSum m 0 = (m.totient : ℤ) := by
-  induction m using Nat.strongRecOn with
-  | ind m ih =>
-    rcases eq_or_ne m 0 with rfl | hm0
-    · simp
-    have hdiv := sum_divisors_ramanujanSum hm0 0
-    simp only [dvd_zero, ↓reduceIte] at hdiv
-    have htot : ∑ d ∈ m.divisors, (d.totient : ℤ) = (m : ℤ) := by exact_mod_cast Nat.sum_totient m
-    rw [← Nat.cons_self_properDivisors hm0, Finset.sum_cons] at hdiv htot
-    have hprop :
-        ∑ d ∈ m.properDivisors, ramanujanSum d 0 = ∑ d ∈ m.properDivisors, (d.totient : ℤ) :=
-      Finset.sum_congr rfl fun d hd ↦ ih d (Nat.mem_properDivisors.mp hd).2
-    omega
+theorem ramanujanSum_zero_right (m : ℕ) : ramanujanSum m 0 = (m.totient : ℤ) :=
+  ArithmeticFunction.ramanujanSum_zero_right m
 
 end Nat
 
@@ -281,7 +259,7 @@ private lemma exp_two_pi_I_div_pow_self {m : ℕ} (hm : 0 < m) : exp (2 * π * I
 theorem exp_two_pi_I_div_pow_eq_one_iff {m : ℕ} (hm : 0 < m) (r : ℕ) :
     exp (2 * π * I / m) ^ r = 1 ↔ m ∣ r := by
   refine ⟨fun h ↦ ?_, fun ⟨k, hk⟩ ↦ by rw [hk, pow_mul, exp_two_pi_I_div_pow_self hm, one_pow]⟩
-  rw [← exp_nat_mul, exp_eq_one_iff] at h
+  rw [← exp_natCast_mul, exp_eq_one_iff] at h
   obtain ⟨k, hk⟩ := h
   have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hm.ne'
   have h2piI : (2 : ℂ) * π * I ≠ 0 :=
@@ -428,7 +406,7 @@ theorem exp_two_pi_I_div_pow_mul_div {m d : ℕ} (hm : 0 < m) (hd : d ∣ m) (b 
   have hd0 : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
   have hq0 : ((m / d : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hq_pos.ne'
   have hqmC : ((m / d : ℕ) : ℂ) * (d : ℂ) = (m : ℂ) := by exact_mod_cast Nat.div_mul_cancel hd
-  rw [← exp_nat_mul, ← exp_nat_mul]; congr 1
+  rw [← exp_natCast_mul, ← exp_natCast_mul]; congr 1
   rw [← hqmC]; push_cast; field_simp
 
 /-- For $m > 0$, $d \mid m$, and $r \in \mathbb{N}$, summing $(e^{2\pi i / m})^{a r}$ over the
@@ -483,19 +461,15 @@ theorem ramanujanExpSum_prime {p : ℕ} (hp : p.Prime) (r : ℕ) :
 all $m, r \in \mathbb{N}$. -/
 theorem ramanujanExpSum_eq_ramanujanSum (m r : ℕ) :
     ramanujanExpSum m r = (Nat.ramanujanSum m r : ℂ) := by
-  induction m using Nat.strongRecOn with
-  | ind m ih =>
-    rcases eq_or_ne m 0 with rfl | hm0
-    · simp
-    have hm : 0 < m := Nat.pos_of_ne_zero hm0
-    have hdiv_C : ∑ d ∈ m.divisors, (Nat.ramanujanSum d r : ℂ) = fullExpSum m r := by
-      have hcast := congrArg (Int.cast (R := ℂ)) (Nat.sum_divisors_ramanujanSum hm0 r)
-      rw [Int.cast_sum, apply_ite (Int.cast (R := ℂ)), Int.cast_natCast, Int.cast_zero] at hcast
-      rw [hcast, fullExpSum_eq_ite hm r]
-    rw [← Nat.cons_self_properDivisors hm0, sum_cons] at hdiv_C
-    rw [ramanujanExpSum_eq_sub_sum_properDivisors hm r, eq_sub_of_add_eq hdiv_C]
-    congr 1
-    exact sum_congr rfl fun d hd ↦ ih d (Nat.mem_properDivisors.mp hd).2
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  rw [Nat.ramanujanSum_eq_arithmeticFunction, ArithmeticFunction.ramanujanSum_eq_sum_exp hm r,
+    ramanujanExpSum_def]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [← exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
 
 /-- At frequency $r = 1$, `Complex.ramanujanExpSum m 1 = μ m`. -/
 @[simp, grind =]

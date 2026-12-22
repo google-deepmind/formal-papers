@@ -725,14 +725,14 @@ theorem elkik_D3_localizationAway_c_equiv {A D₁ : Type u} [CommRing A] [CommRi
     apply MvPolynomial.ringHom_ext
     · intro xL
       obtain ⟨⟨d, t⟩, ht⟩ := IsLocalization.surj (Submonoid.powers c) xL
-      obtain ⟨r, hr⟩ := t.2
-      have hr' : c ^ r = t.1 := hr
+      obtain ⟨r, hr⟩ := t.property
+      have hr' : c ^ r = t.val := hr
       have hstep : fwd (fromL₁ xL) = qT (MvPolynomial.C xL) := by
         have hmul : (qT (MvPolynomial.C cL)) ^ r * fwd (fromL₁ xL) =
             (qT (MvPolynomial.C cL)) ^ r * qT (MvPolynomial.C xL) := by
           have h1 : fwd (fromL₁ (algebraMap D₁ L₁ (c ^ r) * xL)) =
               fwd (fromL₁ (algebraMap D₁ L₁ d)) := by
-            rw [show algebraMap D₁ L₁ (c ^ r) * xL = xL * algebraMap D₁ L₁ t.1 by
+            rw [show algebraMap D₁ L₁ (c ^ r) * xL = xL * algebraMap D₁ L₁ t.val by
               rw [mul_comm, hr']]
             rw [ht]
           have h2 : fwd (fromL₁ (algebraMap D₁ L₁ (c ^ r))) = qT (MvPolynomial.C cL) ^ r := by
@@ -756,7 +756,7 @@ theorem elkik_D3_localizationAway_c_equiv {A D₁ : Type u} [CommRing A] [CommRi
           rw [map_mul, map_mul, h2, h3] at h1
           rw [h1, ← map_pow, ← map_pow, ← map_mul, ← map_mul, ← map_pow]
           congr 2
-          rw [show algebraMap D₁ L₁ (c ^ r) * xL = xL * algebraMap D₁ L₁ t.1 by
+          rw [show algebraMap D₁ L₁ (c ^ r) * xL = xL * algebraMap D₁ L₁ t.val by
             rw [mul_comm, hr']]
           exact ht.symm
         have hu : IsUnit ((qT (MvPolynomial.C cL)) ^ r) :=
@@ -890,7 +890,7 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
   let φB : Bpres →ₐ[A] R := φ.comp eB.toAlgHom
   -- Write each `ψCp (X i) = y i / t i` (`t i ∉ q`).
   have hy_ex (i : Fin nC) : ∃ (y : R) (t : q.primeCompl),
-      algebraMap R (Localization.AtPrime q) t.1 * ψCp (Ideal.Quotient.mk _ (X i)) =
+      algebraMap R (Localization.AtPrime q) t.val * ψCp (Ideal.Quotient.mk _ (X i)) =
         algebraMap R (Localization.AtPrime q) y := by
     obtain ⟨⟨y, t⟩, hy⟩ :=
       IsLocalization.surj q.primeCompl (ψCp (Ideal.Quotient.mk _ (X i)))
@@ -899,7 +899,7 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
   let tProd : q.primeCompl := ∏ i : Fin nC, t₀ i
   let y : Fin nC → R := fun i ↦ (∏ j ∈ Finset.univ.erase i, (t₀ j : R)) * y₀ i
   have hy_spec (i : Fin nC) :
-      algebraMap R (Localization.AtPrime q) tProd.1 * ψCp (Ideal.Quotient.mk _ (X i)) =
+      algebraMap R (Localization.AtPrime q) tProd.val * ψCp (Ideal.Quotient.mk _ (X i)) =
         algebraMap R (Localization.AtPrime q) (y i) := by
     have hprod : (tProd : R) = (∏ j ∈ Finset.univ.erase i, (t₀ j : R)) * (t₀ i : R) := by
       have hcoe : (tProd : R) = ∏ j : Fin nC, (t₀ j : R) :=
@@ -927,7 +927,7 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
   have hιLt_y (i : Fin nC) : ιLt (yLt i) = ψCp (Ideal.Quotient.mk _ (X i)) := by
     apply ht_unit_q.mul_left_cancel
     have ht_map : ιLt (algebraMap R Lt (tProd : R)) =
-        algebraMap R (Localization.AtPrime q) tProd.1 :=
+        algebraMap R (Localization.AtPrime q) tProd.val :=
       IsLocalization.lift_eq _ _
     have hy_map : ιLt (algebraMap R Lt (y i)) = algebraMap R (Localization.AtPrime q) (y i) :=
       IsLocalization.lift_eq _ _
@@ -948,11 +948,11 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
   -- Each `evT (rC j)` and `evT (P α) - algebraMap R Lt (φB (X α))` maps to `0` in `R_q`!
   -- Clear denominators in `Lt` to find `u_j, v_α ∈ q.primeCompl` killing them in `R`.
   have hkill_rC (j : Fin mC) : ∃ (u : q.primeCompl),
-      algebraMap R Lt u.1 * evT (rC j) = 0 := by
+      algebraMap R Lt u.val * evT (rC j) = 0 := by
     obtain ⟨⟨num, denom⟩, hnd⟩ :=
       IsLocalization.surj (Submonoid.powers (tProd : R)) (evT (rC j))
     have hzero_q : algebraMap R (Localization.AtPrime q) num = 0 := by
-      have h1 : ιLt (evT (rC j) * algebraMap R Lt denom.1) =
+      have h1 : ιLt (evT (rC j) * algebraMap R Lt denom.val) =
           algebraMap R (Localization.AtPrime q) num := by
         rw [hnd]
         exact IsLocalization.lift_eq _ _
@@ -964,17 +964,17 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
     obtain ⟨u, hu⟩ :=
       (IsLocalization.map_eq_zero_iff q.primeCompl (Localization.AtPrime q) _).mp hzero_q
     refine ⟨u, ?_⟩
-    have hdenom_unit : IsUnit (algebraMap R Lt denom.1) :=
+    have hdenom_unit : IsUnit (algebraMap R Lt denom.val) :=
       IsLocalization.map_units Lt denom
     apply hdenom_unit.mul_right_cancel
     rw [zero_mul, mul_assoc, hnd, ← map_mul, hu, map_zero]
   have hkill_P (α : Fin nB) : ∃ (v : q.primeCompl),
-      algebraMap R Lt v.1 *
+      algebraMap R Lt v.val *
         (evT (P α) - algebraMap R Lt (φB (Ideal.Quotient.mk _ (X α)))) = 0 := by
     let diff := evT (P α) - algebraMap R Lt (φB (Ideal.Quotient.mk _ (X α)))
     obtain ⟨⟨num, denom⟩, hnd⟩ := IsLocalization.surj (Submonoid.powers (tProd : R)) diff
     have hzero_q : algebraMap R (Localization.AtPrime q) num = 0 := by
-      have h1 : ιLt (diff * algebraMap R Lt denom.1) =
+      have h1 : ιLt (diff * algebraMap R Lt denom.val) =
           algebraMap R (Localization.AtPrime q) num := by
         rw [hnd]
         exact IsLocalization.lift_eq _ _
@@ -996,30 +996,30 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
     obtain ⟨v, hv⟩ :=
       (IsLocalization.map_eq_zero_iff q.primeCompl (Localization.AtPrime q) _).mp hzero_q
     refine ⟨v, ?_⟩
-    have hdenom_unit : IsUnit (algebraMap R Lt denom.1) :=
+    have hdenom_unit : IsUnit (algebraMap R Lt denom.val) :=
       IsLocalization.map_units Lt denom
     apply hdenom_unit.mul_right_cancel
     rw [zero_mul, mul_assoc, hnd, ← map_mul, hv, map_zero]
   choose uC huC using hkill_rC
   choose vB hvB using hkill_P
   let sSub : q.primeCompl := tProd * (∏ j : Fin mC, uC j) * (∏ α : Fin nB, vB α)
-  let s : R := sSub.1
+  let s : R := sSub.val
   have hs_eq : s = (tProd : R) * (∏ j : Fin mC, (uC j : R)) * (∏ α : Fin nB, (vB α : R)) := by
-    have h1 : (∏ j : Fin mC, uC j : q.primeCompl).1 = ∏ j : Fin mC, (uC j : R) :=
+    have h1 : (∏ j : Fin mC, uC j : q.primeCompl).val = ∏ j : Fin mC, (uC j : R) :=
       map_prod q.primeCompl.subtype _ _
-    have h2 : (∏ α : Fin nB, vB α : q.primeCompl).1 = ∏ α : Fin nB, (vB α : R) :=
+    have h2 : (∏ α : Fin nB, vB α : q.primeCompl).val = ∏ α : Fin nB, (vB α : R) :=
       map_prod q.primeCompl.subtype _ _
     change ((tProd * (∏ j : Fin mC, uC j) * (∏ α : Fin nB, vB α) : q.primeCompl) : R) = _
     rw [Submonoid.coe_mul, Submonoid.coe_mul, h1, h2]
   let Ls := Localization.Away s
   have hs_unit : IsUnit (algebraMap R Ls s) := IsLocalization.Away.algebraMap_isUnit s
-  have ht_unit_s : IsUnit ((IsScalarTower.toAlgHom A R Ls) tProd.1) := by
+  have ht_unit_s : IsUnit ((IsScalarTower.toAlgHom A R Ls) tProd.val) := by
     have hdvd : (tProd : R) ∣ s :=
       ⟨(∏ j : Fin mC, (uC j : R)) * (∏ α : Fin nB, (vB α : R)), by rw [hs_eq]; ring⟩
     exact isUnit_of_dvd_unit (map_dvd (algebraMap R Ls) hdvd) hs_unit
   let toLs : Lt →ₐ[A] Ls := IsLocalization.Away.liftAlgHom (tProd : R) ht_unit_s
   have htoLs_R (r : R) : toLs (algebraMap R Lt r) = algebraMap R Ls r := IsLocalization.lift_eq _ _
-  have huC_unit (j : Fin mC) : IsUnit (algebraMap R Ls (uC j).1) := by
+  have huC_unit (j : Fin mC) : IsUnit (algebraMap R Ls (uC j).val) := by
     have hdvd : (uC j : R) ∣ s := by
       have h1 : (uC j : R) ∣ ∏ k : Fin mC, (uC k : R) :=
         Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
@@ -1027,7 +1027,7 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
         ⟨(tProd : R) * ∏ α : Fin nB, (vB α : R), by rw [hs_eq]; ring⟩
       exact dvd_trans h1 h2
     exact isUnit_of_dvd_unit (map_dvd (algebraMap R Ls) hdvd) hs_unit
-  have hvB_unit (α : Fin nB) : IsUnit (algebraMap R Ls (vB α).1) := by
+  have hvB_unit (α : Fin nB) : IsUnit (algebraMap R Ls (vB α).val) := by
     have hdvd : (vB α : R) ∣ s := by
       have h1 : (vB α : R) ∣ ∏ β : Fin nB, (vB β : R) :=
         Finset.dvd_prod_of_mem _ (Finset.mem_univ α)
@@ -1065,7 +1065,7 @@ theorem exists_away_factorization_of_atPrime {A B R : Type u} [CommRing A] [Comm
     ext b
     have := AlgHom.congr_fun hpres (eB.symm b)
     simpa [ψC, gBC, φB] using this
-  exact ⟨s, sSub.2, C, inferInstance, inferInstance, gC, ψC, hC_sm, hcomp_s⟩
+  exact ⟨s, sSub.property, C, inferInstance, inferInstance, gC, ψC, hC_sm, hcomp_s⟩
 
 end Spreading
 

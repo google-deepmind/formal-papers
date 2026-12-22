@@ -1,7 +1,8 @@
 module
 
 public import PaperLib.Topology.FixedPoint.Nadler
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Function
+public import Mathlib.Analysis.Convex.Uniform.Space
 
 import Mathlib.Data.Nat.Nth
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
@@ -41,6 +42,11 @@ uniformly convex Banach spaces.
   `Metric.exists_fixedPt_of_nonexpansive_of_tendsto_infDist_zero`, `Metric.exists_fixedPt_lim`:
   bead-space asymptotic-center fixed-point principle and Lim's (1974) multivalued fixed-point
   theorem.
+
+## References
+
+* Lech Pasicki, *Contractions, inwardness, tool theorems*, arXiv:2104.12393 (2021) (source
+  licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -128,7 +134,7 @@ theorem _root_.Convex.isBeadSpace {E : Type*} [NormedAddCommGroup E] [NormedSpac
   have hrδ_le : r + δ ≤ 2 * r := by linarith
   refine ⟨δ, hδ_pos, fun x y hxy ↦ ?_⟩
   let z : C := ⟨(1 / 2 : ℝ) • (x : E) + (1 / 2 : ℝ) • (y : E),
-    hC x.2 y.2 (by positivity) (by positivity) (by norm_num)⟩
+    hC x.property y.property (by positivity) (by positivity) (by norm_num)⟩
   refine ⟨z, fun w ⟨hwx, hwy⟩ ↦ ?_⟩
   rw [mem_ball, Subtype.dist_eq, dist_eq_norm] at hwx hwy ⊢
   let u : E := (r + δ)⁻¹ • ((w : E) - (x : E))
@@ -175,7 +181,7 @@ instance instIsBeadSpaceOfUniformConvexSpace {E : Type*} [NormedAddCommGroup E] 
   obtain ⟨δ, hδ, hsub⟩ := huniv.exists_delta_ball_inter_subset r hr β hβ
   refine ⟨δ, hδ, fun x y hxy ↦ ?_⟩
   obtain ⟨z, hz⟩ := hsub ⟨x, trivial⟩ ⟨y, trivial⟩ hxy
-  refine ⟨z.1, fun w ⟨hwx, hwy⟩ ↦ ?_⟩
+  refine ⟨z.val, fun w ⟨hwx, hwy⟩ ↦ ?_⟩
   have hw' : (⟨w, trivial⟩ : (Set.univ : Set E)) ∈
       ball (⟨x, trivial⟩ : (Set.univ : Set E)) (r + δ) ∩
         ball (⟨y, trivial⟩ : (Set.univ : Set E)) (r + δ) := ⟨hwx, hwy⟩
@@ -872,51 +878,51 @@ theorem exists_isRegularSeq_subseq {u : ℕ → X} (hu : Bornology.IsBounded (Se
   let SubIdx := {f : ℕ → ℕ // StrictMono f}
   have hstep : ∀ (n : ℕ) (idx : SubIdx),
       ∃ ψ : ℕ → ℕ, StrictMono ψ ∧
-        seqRadius ((u ∘ idx.1) ∘ ψ) < subseqInfRadius (u ∘ idx.1) + 1 / ((n : ℝ) + 1) := by
+        seqRadius ((u ∘ idx.val) ∘ ψ) < subseqInfRadius (u ∘ idx.val) + 1 / ((n : ℝ) + 1) := by
     intro n idx
-    have hlt : subseqInfRadius (u ∘ idx.1) <
-        subseqInfRadius (u ∘ idx.1) + 1 / ((n : ℝ) + 1) :=
+    have hlt : subseqInfRadius (u ∘ idx.val) <
+        subseqInfRadius (u ∘ idx.val) + 1 / ((n : ℝ) + 1) :=
       lt_add_of_pos_right _ (by positivity)
     obtain ⟨t, ⟨ψ, hψ, rfl⟩, ht⟩ :=
-      (csInf_lt_iff (bddBelow_subseqInfRadius_set (u ∘ idx.1))
-        (nonempty_subseqInfRadius_set (u ∘ idx.1))).mp hlt
+      (csInf_lt_iff (bddBelow_subseqInfRadius_set (u ∘ idx.val))
+        (nonempty_subseqInfRadius_set (u ∘ idx.val))).mp hlt
     exact ⟨ψ, hψ, ht⟩
   let nextPsi (n : ℕ) (idx : SubIdx) : SubIdx :=
     ⟨(hstep n idx).choose, (hstep n idx).choose_spec.1⟩
   let seqIdx : ℕ → SubIdx :=
     Nat.rec ⟨id, strictMono_id⟩ fun n idx ↦
-      ⟨idx.1 ∘ (nextPsi n idx).1, idx.2.comp (nextPsi n idx).2⟩
-  let φ : ℕ → ℕ := fun n ↦ (seqIdx n).1 n
+      ⟨idx.val ∘ (nextPsi n idx).val, idx.property.comp (nextPsi n idx).property⟩
+  let φ : ℕ → ℕ := fun n ↦ (seqIdx n).val n
   have hφ : StrictMono φ := by
     refine strictMono_nat_of_lt_succ fun n ↦ ?_
-    change (seqIdx n).1 n < (seqIdx n).1 ((nextPsi n (seqIdx n)).1 (n + 1))
-    have hn_lt : n < (nextPsi n (seqIdx n)).1 (n + 1) :=
-      Nat.lt_of_lt_of_le (Nat.lt_succ_self n) ((nextPsi n (seqIdx n)).2.id_le (n + 1))
-    exact (seqIdx n).2 hn_lt
+    change (seqIdx n).val n < (seqIdx n).val ((nextPsi n (seqIdx n)).val (n + 1))
+    have hn_lt : n < (nextPsi n (seqIdx n)).val (n + 1) :=
+      Nat.lt_of_lt_of_le (Nat.lt_succ_self n) ((nextPsi n (seqIdx n)).property.id_le (n + 1))
+    exact (seqIdx n).property hn_lt
   let tailAlpha (n : ℕ) : ℕ → SubIdx :=
     Nat.rec ⟨id, strictMono_id⟩ fun d acc ↦
-      ⟨acc.1 ∘ (nextPsi (n + d) (seqIdx (n + d))).1,
-        acc.2.comp (nextPsi (n + d) (seqIdx (n + d))).2⟩
-  have hfactor : ∀ n d : ℕ, (seqIdx (n + d)).1 = (seqIdx n).1 ∘ (tailAlpha n d).1 := by
+      ⟨acc.val ∘ (nextPsi (n + d) (seqIdx (n + d))).val,
+        acc.property.comp (nextPsi (n + d) (seqIdx (n + d))).property⟩
+  have hfactor : ∀ n d : ℕ, (seqIdx (n + d)).val = (seqIdx n).val ∘ (tailAlpha n d).val := by
     intro n d
     induction d with
     | zero => rfl
     | succ d ih =>
       ext k
-      change (seqIdx (n + d)).1 ((nextPsi (n + d) (seqIdx (n + d))).1 k) = _
+      change (seqIdx (n + d)).val ((nextPsi (n + d) (seqIdx (n + d))).val k) = _
       rw [ih]
       rfl
-  let tailMap (n d : ℕ) : ℕ := (tailAlpha n d).1 (n + d)
+  let tailMap (n d : ℕ) : ℕ := (tailAlpha n d).val (n + d)
   have htailMap_mono : ∀ n : ℕ, StrictMono (tailMap n) := by
     intro n
     refine strictMono_nat_of_lt_succ fun d ↦ ?_
-    change (tailAlpha n d).1 (n + d) <
-      (tailAlpha n d).1 ((nextPsi (n + d) (seqIdx (n + d))).1 (n + d + 1))
-    have hlt : n + d < (nextPsi (n + d) (seqIdx (n + d))).1 (n + d + 1) :=
+    change (tailAlpha n d).val (n + d) <
+      (tailAlpha n d).val ((nextPsi (n + d) (seqIdx (n + d))).val (n + d + 1))
+    have hlt : n + d < (nextPsi (n + d) (seqIdx (n + d))).val (n + d + 1) :=
       Nat.lt_of_lt_of_le (Nat.lt_succ_self (n + d))
-        ((nextPsi (n + d) (seqIdx (n + d))).2.id_le (n + d + 1))
-    exact (tailAlpha n d).2 hlt
-  have htailMap_eq : ∀ n d : ℕ, φ (n + d) = (seqIdx n).1 (tailMap n d) := by
+        ((nextPsi (n + d) (seqIdx (n + d))).property.id_le (n + d + 1))
+    exact (tailAlpha n d).property hlt
+  have htailMap_eq : ∀ n d : ℕ, φ (n + d) = (seqIdx n).val (tailMap n d) := by
     intro n d
     dsimp [φ, tailMap]
     rw [hfactor n d]
@@ -930,17 +936,17 @@ theorem exists_isRegularSeq_subseq {u : ℕ → X} (hu : Bornology.IsBounded (Se
     have hshift1 : seqRadius (u ∘ φ) = seqRadius (fun d ↦ (u ∘ φ) (d + (n + 1))) :=
       (seqRadius_shift (u ∘ φ) (n + 1)).symm
     have hcomp1 :
-        (fun d ↦ (u ∘ φ) (d + (n + 1))) = (u ∘ (seqIdx (n + 1)).1) ∘ tailMap (n + 1) := by
+        (fun d ↦ (u ∘ φ) (d + (n + 1))) = (u ∘ (seqIdx (n + 1)).val) ∘ tailMap (n + 1) := by
       ext d
       dsimp [Function.comp]
       rw [add_comm d (n + 1), htailMap_eq (n + 1) d]
-    have hbdd_n1 : Bornology.IsBounded (Set.range (u ∘ (seqIdx (n + 1)).1)) :=
+    have hbdd_n1 : Bornology.IsBounded (Set.range (u ∘ (seqIdx (n + 1)).val)) :=
       hu.subset (range_comp_subset_range _ u)
-    have hle1 : seqRadius (u ∘ φ) ≤ seqRadius (u ∘ (seqIdx (n + 1)).1) := by
+    have hle1 : seqRadius (u ∘ φ) ≤ seqRadius (u ∘ (seqIdx (n + 1)).val) := by
       rw [hshift1, hcomp1]
       exact seqRadius_comp_le hbdd_n1 (htailMap_mono (n + 1))
-    have hlt_step : seqRadius (u ∘ (seqIdx (n + 1)).1) <
-        subseqInfRadius (u ∘ (seqIdx n).1) + 1 / ((n : ℝ) + 1) :=
+    have hlt_step : seqRadius (u ∘ (seqIdx (n + 1)).val) <
+        subseqInfRadius (u ∘ (seqIdx n).val) + 1 / ((n : ℝ) + 1) :=
       (hstep n (seqIdx n)).choose_spec.2
     let ξ : ℕ → ℕ := fun k ↦ tailMap n (χ (k + n) - n)
     have hξ : StrictMono ξ := by
@@ -951,12 +957,12 @@ theorem exists_isRegularSeq_subseq {u : ℕ → X} (hu : Bornology.IsBounded (Se
       omega
     have hshift2 : seqRadius ((u ∘ φ) ∘ χ) = seqRadius (fun k ↦ (u ∘ φ) (χ (k + n))) :=
       (seqRadius_shift ((u ∘ φ) ∘ χ) n).symm
-    have hcomp2 : (fun k ↦ (u ∘ φ) (χ (k + n))) = (u ∘ (seqIdx n).1) ∘ ξ := by
+    have hcomp2 : (fun k ↦ (u ∘ φ) (χ (k + n))) = (u ∘ (seqIdx n).val) ∘ ξ := by
       ext k
       have hk : n ≤ χ (k + n) := le_trans (Nat.le_add_left n k) (hχ.id_le (k + n))
       dsimp [Function.comp, ξ]
       rw [← htailMap_eq n (χ (k + n) - n), Nat.add_sub_cancel' hk]
-    have hle2 : subseqInfRadius (u ∘ (seqIdx n).1) ≤ seqRadius ((u ∘ φ) ∘ χ) := by
+    have hle2 : subseqInfRadius (u ∘ (seqIdx n).val) ≤ seqRadius ((u ∘ φ) ∘ χ) := by
       rw [hshift2, hcomp2]
       exact subseqInfRadius_le_seqRadius hξ
     linarith
@@ -1254,7 +1260,7 @@ theorem exists_fixedPt_lim {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
     dsimp [lam]; linarith
   let g : ℕ → C → C := fun n y ↦
     ⟨(1 - lam n) • (x₀ : E) + lam n • (y : E),
-      hconv x₀.2 y.2 (sub_nonneg.mpr (hlam_lt n).le) (hlam_pos n).le (by ring)⟩
+      hconv x₀.property y.property (sub_nonneg.mpr (hlam_lt n).le) (hlam_pos n).le (by ring)⟩
   have hg_dist : ∀ n (a b : C), dist (g n a) (g n b) = lam n * dist a b := by
     intro n a b
     rw [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
@@ -1263,7 +1269,7 @@ theorem exists_fixedPt_lim {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
     rw [hsub, norm_smul_of_nonneg (hlam_pos n).le]
   have hg_cont : ∀ n, Continuous (g n) := fun n ↦
     Continuous.subtype_mk
-      (continuous_const.add (continuous_const.smul continuous_subtype_val)) _
+      (continuous_const.add (continuous_const.smul continuous_subtypeVal)) _
   let Fn : ℕ → C → Set C := fun n x ↦ g n '' F x
   have hFn_comp : ∀ n, IsCompactValued (Fn n) := fun n ↦
     isCompactValued_iff.mpr fun x ↦
@@ -1302,7 +1308,7 @@ theorem exists_fixedPt_lim {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E
   obtain ⟨R, hR⟩ := hbdd.subset_ball (x₀ : E)
   have hC_ball : ∀ y : C, dist x₀ y < R := fun y ↦ by
     rw [dist_comm, Subtype.dist_eq]
-    exact mem_ball.mp (hR y.2)
+    exact mem_ball.mp (hR y.property)
   have hF_bdd : Bornology.IsBounded (⋃ z : C, F z) := by
     refine (isBounded_ball (x := x₀) (r := R)).subset fun y _ ↦ ?_
     rw [mem_ball, dist_comm]

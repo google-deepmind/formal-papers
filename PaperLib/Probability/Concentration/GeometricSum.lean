@@ -55,6 +55,9 @@ proves Svante Janson's multiplicative lower-tail inequality for sums of independ
 
 * S. Janson, *Tail bounds for sums of geometric and exponential variables*,
   Statistics & Probability Letters **135** (2018), 1–6.
+* Ishaq Aden-Ali, Mikael Møller Høgsgaard, Kasper Green Larsen, Nikita Zhivotovskiy,
+  *Majority-of-Three: The Simplest Optimal Learner?*, arXiv:2403.08831 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -190,7 +193,7 @@ theorem integral_id_map_cast_shiftedGeometricMeasure {p : unitInterval} (hp : p 
 
 private lemma exp_pole_lt_one (p : unitInterval) {t : ℝ} (ht : t < 0) :
     (1 - (p : ℝ)) * Real.exp t < 1 := by
-  have h1 : (1 - (p : ℝ)) * Real.exp t ≤ 1 * Real.exp t := by gcongr; linarith [p.2.1]
+  have h1 : (1 - (p : ℝ)) * Real.exp t ≤ 1 * Real.exp t := by gcongr; linarith [p.property.1]
   have h2 : Real.exp t < 1 := Real.exp_lt_one_iff.mpr ht
   linarith
 
@@ -324,7 +327,7 @@ theorem janson_geometric_sum_lower_tail {Ω ι : Type*} [MeasurableSpace Ω] {μ
   have hint_i : ∀ i ∈ s, Integrable (fun ω ↦ Real.exp (t * (X i ω : ℝ))) μ := fun i hi ↦
     integrable_exp_mul_cast_of_hasLaw_shiftedGeometric (hp_ne i hi) (hlaw i hi) ht_neg
   have hint_sum : Integrable (fun ω ↦ Real.exp (t * ∑ i ∈ s, (X i ω : ℝ))) μ :=
-    hcast_indep.integrable_exp_mul_sum_of_aemeasurable haemeas hint_i
+    hcast_indep.integrable_exp_mul_fun_sum hint_i
   have hchernoff := measure_le_le_exp_mul_mgf (μ := μ) (X := fun ω ↦ ∑ i ∈ s, (X i ω : ℝ))
     (l * M) ht_neg.le hint_sum
   have hfactor : ∀ i ∈ s,
@@ -475,7 +478,7 @@ theorem exists_nontrivial_janson_geometric_sum_witness :
       linarith
     have hexp3_lt : Real.exp (3 / 2 : ℝ) < 6 := by
       have h3 : (Real.exp (3 / 2 : ℝ)) ^ 2 = (Real.exp 1) ^ 3 := by
-        rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; norm_num
+        rw [← exp_natCast_mul, ← exp_natCast_mul]; norm_num
       have hexp_lt3 : Real.exp 1 < 3 := Real.exp_one_lt_d9.trans (by norm_num)
       have hsq : (Real.exp (3 / 2 : ℝ)) ^ 2 < 6 ^ 2 := by
         rw [h3]
@@ -555,7 +558,7 @@ theorem janson_geometric_sum_sharpness_witnesses :
       have h2_lt_e : (2 : ℝ) < Real.exp 1 := by
         linarith [Real.add_one_lt_exp (one_ne_zero : (1 : ℝ) ≠ 0)]
       have h8_lt_e3 : (8 : ℝ) < Real.exp 3 := by
-        rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * (1 : ℝ) by norm_num, Real.exp_nat_mul]
+        rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) * (1 : ℝ) by norm_num, exp_natCast_mul]
         calc
           (8 : ℝ) = 2 ^ 3 := by norm_num
           _ < (Real.exp 1) ^ 3 := by gcongr
@@ -573,12 +576,12 @@ theorem janson_geometric_sum_sharpness_witnesses :
       rw [show -(4 : ℝ) * 4 * (1 / 2 - 1 - Real.log (1 / 2)) = 16 * (1 / 2 - Real.log 2) by
         rw [show (1 / 2 : ℝ) = (2 : ℝ)⁻¹ by norm_num, Real.log_inv]; ring]
       have hexp_half : Real.exp (1 / 2 : ℝ) ^ 2 < 3 := by
-        rw [← Real.exp_nat_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
+        rw [← exp_natCast_mul]; norm_num; exact Real.exp_one_lt_d9.trans (by norm_num)
       have hratio : Real.exp (1 / 2 - Real.log 2) ^ 2 < 3 / 4 := by
         rw [Real.exp_sub, Real.exp_log (by norm_num), div_pow]; linarith
       rw [show (16 : ℝ) * (1 / 2 - Real.log 2) =
         ((8 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) * (1 / 2 - Real.log 2)) by ring,
-        Real.exp_nat_mul, Real.exp_nat_mul]
+        exp_natCast_mul, exp_natCast_mul]
       exact (pow_lt_pow_left₀ hratio (by positivity) (by norm_num)).trans (by norm_num)
     have hprob : (Measure.pi fun _ : Fin 1 ↦ shiftedGeometricMeasure p0).real
         {ω : Fin 1 → ℕ | ∑ i : Fin 1, (ω i : ℝ) ≤ (1 / 2 : ℝ) * 4} = 7 / 16 := by

@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.SetFamily.KleitmanDiameter
 public import PaperLib.Combinatorics.SetFamily.LinearAlgebra
 public import PaperLib.Combinatorics.SetFamily.Trace
 
@@ -22,11 +23,11 @@ theory:
    and two-set affine intersection forms in `Finset.multilinearSubmodule K α 1`, this yields direct
    and coproduct dimension bounds in `Finset.multilinearSubmodule K α s`.
 2. **Kleitman's odd-diameter balls and symmetric-difference translations**: for `y : α` and `k : ℕ`,
-   `Finset.kleitmanOddBallFamily y k = {F ∈ univ.powerset | #(F.erase y) ≤ k}` has exact
-   cardinality `2 * ∑ i ∈ range (k + 1), (Fintype.card α - 1).choose i` and symmetric-difference
-   diameter at most `2 * k + 1` (attained whenever `2 * k + 1 ≤ Fintype.card α`), while
-   `Finset.symmDiffFamily` preserves pairwise symmetric-difference bounds and composes via
-   symmetric difference of centers.
+   `Finset.kleitmanOddBallFamily y k = {F ∈ univ.powerset | #(F.erase y) ≤ k}` is bridged directly
+   to the Boolean-cube cylinder `Finset.kleitmanOddBall`, giving exact cardinality
+   `2 * ∑ i ∈ range (k + 1), (Fintype.card α - 1).choose i` and symmetric-difference diameter at
+   most `2 * k + 1` (attained whenever `2 * k + 1 ≤ Fintype.card α`), while `Finset.symmDiffFamily`
+   preserves pairwise symmetric-difference bounds and composes via symmetric difference of centers.
 3. **Snevily's 1995 Conjecture and its Sperner `L`-intersecting strengthening**: canonical
    formulations `Finset.SnevilyConjectureAt` / `Finset.SnevilyConjecture` and
    `Finset.SpernerLIntersectingConjectureAt` / `Finset.SpernerLIntersectingConjecture` under
@@ -47,10 +48,11 @@ theory:
   `Finset.card_le_sum_choose_of_linearIndependent_mem`,
   `Finset.card_add_card_le_sum_choose_of_linearIndependent_mem`: degree-`1` affine intersection
   forms and dimension bounds in `Finset.multilinearSubmodule`.
-* `Finset.kleitmanOddBallFamily`, `Finset.card_kleitmanOddBallFamily`,
+* `Finset.kleitmanOddBallFamily`, `Finset.kleitmanOddBallFamily_eq_image_kleitmanOddBall`,
+  `Finset.image_kleitmanOddBall_eq_symmDiffFamily`, `Finset.card_kleitmanOddBallFamily`,
   `Finset.card_symmDiff_le_of_mem_kleitmanOddBallFamily`,
-  `Finset.exists_mem_kleitmanOddBallFamily_card_symmDiff_eq`: Kleitman's odd-diameter ball, exact
-  enumeration, diameter `2 * k + 1` bound, and diameter attainment.
+  `Finset.exists_mem_kleitmanOddBallFamily_card_symmDiff_eq`: Kleitman's odd-diameter ball, bridge
+  to `Finset.kleitmanOddBall`, exact enumeration, diameter `2 * k + 1` bound, and attainment.
 * `Finset.symmDiffFamily_comp`, `Finset.subset_symmDiffFamily_iff`,
   `Finset.forall_card_symmDiff_le_symmDiffFamily_iff`: composition, inclusion transport, and
   diameter invariance for symmetric-difference translations.
@@ -68,6 +70,11 @@ theory:
   `Finset.card_eq_choose_iff_of_isAntichain_isIntersectingOf_range`,
   `Finset.spernerLIntersectingConjectureAt_range`, `Finset.snevilyConjectureAt_range`: structural
   reductions, conditional implication, and unconditionally proved cases of Snevily's conjecture.
+
+## References
+
+* Jun Gao, Hong Liu, Zixiang Xu, *Stability Through Non-Shadows*, arXiv:2212.07821 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -268,39 +275,53 @@ theorem kleitmanOddBallFamily_subset_powersetCardLe_succ (y : α) (k : ℕ) :
     · exact mem_insert_of_mem (mem_erase.mpr ⟨hxy, hx⟩)
   exact (card_le_card hsub).trans ((card_insert_le y _).trans (Nat.add_le_add_right hF 1))
 
-/-- Exact cardinality of Kleitman's odd-diameter ball:
+/-- Boolean-cube indicator bridge for `Finset.kleitmanOddBallFamily`: an indicator vector
+`fun i ↦ decide (i ∈ F)` belongs to `kleitmanOddBall (fun _ ↦ false) y k` if and only if
+`F ∈ kleitmanOddBallFamily y k`. -/
+theorem boolIndicator_mem_kleitmanOddBall_false_iff {y : α} {k : ℕ} {F : Finset α} :
+    (fun i ↦ decide (i ∈ F)) ∈ kleitmanOddBall (fun _ : α ↦ false) y k ↔
+      F ∈ kleitmanOddBallFamily y k := by
+  rw [mem_kleitmanOddBall, mem_kleitmanOddBallFamily]
+  have hfil : ((univ : Finset α).erase y).filter (fun i ↦ false ≠ decide (i ∈ F)) =
+      F.erase y := by
+    ext i
+    simp [and_comm]
+  rw [hfil]
+
+/-- Image realization of `Finset.kleitmanOddBallFamily` from `Finset.kleitmanOddBall`:
+`kleitmanOddBallFamily y k` is the support image of `kleitmanOddBall (fun _ ↦ false) y k`. -/
+theorem kleitmanOddBallFamily_eq_image_kleitmanOddBall (y : α) (k : ℕ) :
+    kleitmanOddBallFamily y k =
+      (kleitmanOddBall (fun _ : α ↦ false) y k).image
+        (fun v ↦ univ.filter fun i ↦ v i = true) := by
+  ext F
+  simp only [mem_image, mem_kleitmanOddBall, mem_kleitmanOddBallFamily]
+  constructor
+  · intro hF
+    refine ⟨fun i ↦ decide (i ∈ F), ?_, ?_⟩
+    · have hfil : ((univ : Finset α).erase y).filter (fun i ↦ false ≠ decide (i ∈ F)) =
+          F.erase y := by
+        ext i; simp [and_comm]
+      rwa [hfil]
+    · ext i; simp
+  · rintro ⟨v, hv, rfl⟩
+    have hfil : (univ.filter fun i : α ↦ v i = true).erase y =
+        (univ.erase y).filter (fun i ↦ false ≠ v i) := by
+      ext i
+      cases hv_i : v i <;> simp [hv_i, and_comm]
+    rwa [hfil]
+
+/-- Exact cardinality of Kleitman's odd-diameter ball, factored onto `Finset.card_kleitmanOddBall`:
 `#(kleitmanOddBallFamily y k) = 2 * ∑ i ∈ range (k + 1), (Fintype.card α - 1).choose i`. -/
 @[simp]
 theorem card_kleitmanOddBallFamily (y : α) (k : ℕ) :
     #(kleitmanOddBallFamily y k) = 2 * ∑ i ∈ range (k + 1), (Fintype.card α - 1).choose i := by
-  let B : Finset (Finset α) := powersetCardLe k (univ.erase y)
-  have hpart : kleitmanOddBallFamily y k = B ∪ B.image (insert y) := by
-    ext F
-    simp only [mem_kleitmanOddBallFamily, mem_union, B, mem_powersetCardLe, subset_erase,
-      mem_image]
-    constructor
-    · intro hF
-      by_cases hy : y ∈ F
-      · refine Or.inr ⟨F.erase y, ⟨⟨subset_univ _, notMem_erase y F⟩, hF⟩, insert_erase hy⟩
-      · rw [erase_eq_of_notMem hy] at hF
-        exact Or.inl ⟨⟨subset_univ F, hy⟩, hF⟩
-    · rintro (⟨⟨_, hy⟩, hF⟩ | ⟨T, ⟨⟨_, hyT⟩, hTk⟩, rfl⟩)
-      · rwa [erase_eq_of_notMem hy]
-      · rwa [erase_insert hyT]
-  have hdisj : Disjoint B (B.image (insert y)) := by
-    rw [disjoint_left]
-    intro F hFB hFimg
-    obtain ⟨T, _, rfl⟩ := mem_image.mp hFimg
-    have hynot : y ∉ insert y T := (subset_erase.mp (mem_powersetCardLe.mp hFB).1).2
-    exact hynot (mem_insert_self y T)
-  have hinj : Set.InjOn (insert y) (B : Set (Finset α)) := by
-    intro T₁ hT₁ T₂ hT₂ hEq
-    have hy₁ : y ∉ T₁ := (subset_erase.mp (mem_powersetCardLe.mp hT₁).1).2
-    have hy₂ : y ∉ T₂ := (subset_erase.mp (mem_powersetCardLe.mp hT₂).1).2
-    have herase := congrArg (fun S : Finset α ↦ S.erase y) hEq
-    rwa [erase_insert hy₁, erase_insert hy₂] at herase
-  rw [hpart, card_union_of_disjoint hdisj, card_image_of_injOn hinj, ← two_mul,
-    card_powersetCardLe, card_erase_of_mem (mem_univ y), card_univ]
+  rw [kleitmanOddBallFamily_eq_image_kleitmanOddBall,
+    card_image_of_injective _ (fun u v huv ↦ funext fun i ↦ by
+      have hu := Finset.ext_iff.mp huv i
+      simp only [mem_filter, mem_univ, true_and] at hu
+      cases hui : u i <;> cases hvi : v i <;> simp_all),
+    card_kleitmanOddBall]
 
 /-- Exact cardinality of `kleitmanOddBallFamily y k` indexed over `Iic k`. -/
 theorem card_kleitmanOddBallFamily_eq_two_mul_sum_Iic (y : α) (k : ℕ) :
@@ -308,28 +329,22 @@ theorem card_kleitmanOddBallFamily_eq_two_mul_sum_Iic (y : α) (k : ℕ) :
   rw [card_kleitmanOddBallFamily, Nat.range_succ_eq_Iic]
 
 /-- Every pair of members `A, B ∈ kleitmanOddBallFamily y k` has symmetric-difference cardinality at
-most `2 * k + 1`. -/
+most `2 * k + 1`, deduced from `Finset.hammingDist_le_of_mem_kleitmanOddBall`. -/
 theorem card_symmDiff_le_of_mem_kleitmanOddBallFamily {y : α} {k : ℕ} {A B : Finset α}
     (hA : A ∈ kleitmanOddBallFamily y k) (hB : B ∈ kleitmanOddBallFamily y k) :
     #(A ∆ B) ≤ 2 * k + 1 := by
-  rw [mem_kleitmanOddBallFamily] at hA hB
-  have herase_eq : (A ∆ B).erase y = A.erase y ∆ B.erase y := by
-    ext x
-    simp only [mem_erase, mem_symmDiff]
+  have hu : (fun i ↦ decide (i ∈ A)) ∈ kleitmanOddBall (fun _ : α ↦ false) y k :=
+    boolIndicator_mem_kleitmanOddBall_false_iff.mpr hA
+  have hv : (fun i ↦ decide (i ∈ B)) ∈ kleitmanOddBall (fun _ : α ↦ false) y k :=
+    boolIndicator_mem_kleitmanOddBall_false_iff.mpr hB
+  have hhd := hammingDist_le_of_mem_kleitmanOddBall hu hv
+  have hcard : #(A ∆ B) = hammingDist (fun i ↦ decide (i ∈ A)) (fun i ↦ decide (i ∈ B)) := by
+    rw [hammingDist]
+    refine congrArg card ?_
+    ext i
+    simp only [mem_symmDiff, mem_filter, mem_univ, true_and, ne_eq, decide_eq_decide]
     tauto
-  have herase_le : #((A ∆ B).erase y) ≤ 2 * k := by
-    rw [herase_eq]
-    calc
-      #(A.erase y ∆ B.erase y) ≤ #(A.erase y ∪ B.erase y) := card_le_card symmDiff_subset_union
-      _ ≤ #(A.erase y) + #(B.erase y) := card_union_le _ _
-      _ ≤ k + k := Nat.add_le_add hA hB
-      _ = 2 * k := (two_mul k).symm
-  have hsub : A ∆ B ⊆ insert y ((A ∆ B).erase y) := fun x hx ↦ by
-    by_cases hxy : x = y
-    · subst hxy
-      exact mem_insert_self x _
-    · exact mem_insert_of_mem (mem_erase.mpr ⟨hxy, hx⟩)
-  exact (card_le_card hsub).trans ((card_insert_le y _).trans (Nat.add_le_add_right herase_le 1))
+  exact hcard ▸ hhd
 
 /-- Attainment of the odd diameter `2 * k + 1` on `kleitmanOddBallFamily y k`: whenever
 `2 * k + 1 ≤ Fintype.card α`, there exist `A, B ∈ kleitmanOddBallFamily y k` with
@@ -434,6 +449,50 @@ theorem card_le_of_mem_symmDiffFamily_self {U F : Finset α} {ℱ : Finset (Fins
   obtain ⟨A, hA, rfl⟩ := mem_symmDiffFamily.mp hF
   exact hd U hU A hA
 
+/-- Symmetric-difference translation bridge between `Finset.kleitmanOddBall` and
+`Finset.kleitmanOddBallFamily`:
+`(fun i ↦ decide (i ∈ F)) ∈ kleitmanOddBall (fun i ↦ decide (i ∈ S)) y k` if and only if
+`F ∈ symmDiffFamily S (kleitmanOddBallFamily y k)`. -/
+theorem boolIndicator_mem_kleitmanOddBall_iff {α : Type*} [Fintype α] [DecidableEq α]
+    {S F : Finset α} {y : α} {k : ℕ} :
+    (fun i ↦ decide (i ∈ F)) ∈ kleitmanOddBall (fun i ↦ decide (i ∈ S)) y k ↔
+      F ∈ symmDiffFamily S (kleitmanOddBallFamily y k) := by
+  rw [mem_kleitmanOddBall, mem_symmDiffFamily_iff_symmDiff_mem, mem_kleitmanOddBallFamily]
+  have hfil : ((univ : Finset α).erase y).filter
+        (fun i ↦ decide (i ∈ S) ≠ decide (i ∈ F)) = (F ∆ S).erase y := by
+    ext i
+    simp only [mem_filter, mem_erase, mem_univ, and_true, mem_symmDiff, ne_eq, decide_eq_decide]
+    tauto
+  rw [hfil]
+
+/-- General support-image bridge from `Finset.kleitmanOddBall c i₀ r` to a symmetric-difference
+translate of `Finset.kleitmanOddBallFamily i₀ r`. -/
+theorem image_kleitmanOddBall_eq_symmDiffFamily {α : Type*} [Fintype α] [DecidableEq α]
+    (c : α → Bool) (i₀ : α) (r : ℕ) :
+    (kleitmanOddBall c i₀ r).image (fun v ↦ univ.filter fun i ↦ v i = true) =
+      symmDiffFamily (univ.filter fun i ↦ c i = true) (kleitmanOddBallFamily i₀ r) := by
+  ext F
+  simp only [mem_image, mem_kleitmanOddBall, mem_symmDiffFamily, mem_kleitmanOddBallFamily]
+  constructor
+  · rintro ⟨v, hv, rfl⟩
+    let S := univ.filter fun i : α ↦ c i = true
+    let A := univ.filter fun i : α ↦ v i = true
+    refine ⟨S ∆ A, ?_, symmDiff_symmDiff_cancel_left S A⟩
+    have hfil : (S ∆ A).erase i₀ = (univ.erase i₀).filter (fun i ↦ c i ≠ v i) := by
+      ext i
+      simp only [S, A, mem_erase, mem_symmDiff, mem_filter, mem_univ, true_and, ne_eq]
+      cases c i <;> cases v i <;> simp
+    rwa [hfil]
+  · rintro ⟨B, hB, rfl⟩
+    let S := univ.filter fun i : α ↦ c i = true
+    refine ⟨fun i ↦ decide (i ∈ S ∆ B), ?_, ?_⟩
+    · have hfil : (univ.erase i₀).filter (fun i ↦ c i ≠ decide (i ∈ S ∆ B)) = B.erase i₀ := by
+        ext i
+        simp only [S, mem_filter, mem_erase, mem_univ, and_true, mem_symmDiff, ne_eq]
+        cases c i <;> simp
+      rwa [hfil]
+    · ext i; simp [S]
+
 end SymmDiffFamilyCalculus
 
 /-! ### Snevily's conjecture and its Sperner `L`-intersecting strengthening -/
@@ -461,7 +520,7 @@ theorem snevilyConjectureAt_def (n : ℕ) (L K : Finset ℕ) :
   rfl
 
 /-- Explicit quantifier characterization of `Finset.SnevilyConjectureAt`. -/
-@[simp, grind =]
+@[grind =]
 theorem snevilyConjectureAt_iff {n : ℕ} {L K : Finset ℕ} :
     SnevilyConjectureAt n L K ↔
       (∀ k ∈ K, 0 < k) → (∀ l ∈ L, ∀ k ∈ K, l < k) →
@@ -482,7 +541,7 @@ theorem snevilyConjecture_def :
   rfl
 
 /-- Explicit quantifier characterization of `Finset.SnevilyConjecture`. -/
-@[simp, grind =]
+@[grind =]
 theorem snevilyConjecture_iff :
     SnevilyConjecture ↔ ∀ n : ℕ, ∀ L K : Finset ℕ, SnevilyConjectureAt n L K := by
   rfl
@@ -507,7 +566,7 @@ theorem spernerLIntersectingConjectureAt_def (n : ℕ) (L : Finset ℕ) :
   rfl
 
 /-- Explicit quantifier characterization of `Finset.SpernerLIntersectingConjectureAt`. -/
-@[simp, grind =]
+@[grind =]
 theorem spernerLIntersectingConjectureAt_iff {n : ℕ} {L : Finset ℕ} :
     SpernerLIntersectingConjectureAt n L ↔
       2 * #L ≤ n + 1 →
@@ -529,7 +588,7 @@ theorem spernerLIntersectingConjecture_def :
   rfl
 
 /-- Explicit quantifier characterization of `Finset.SpernerLIntersectingConjecture`. -/
-@[simp, grind =]
+@[grind =]
 theorem spernerLIntersectingConjecture_iff :
     SpernerLIntersectingConjecture ↔
       ∀ n : ℕ, ∀ L : Finset ℕ, SpernerLIntersectingConjectureAt n L := by
@@ -824,7 +883,7 @@ theorem snevilyConjectureAt_of_card_le_one {n : ℕ} {L K : Finset ℕ} (hKcard 
   rcases card_le_one_iff_subset_singleton.mp hKcard with ⟨r, hrK⟩
   by_cases hℱ : ℱ = ∅
   · simp [hℱ]
-  obtain ⟨F₀, hF₀⟩ := nonempty_iff_ne_empty.mpr hℱ
+  obtain ⟨F₀, hF₀⟩ := ne_empty_iff_nonempty.mp hℱ
   have hr_mem : r ∈ K := by
     have hF₀r : #F₀ = r := mem_singleton.mp (hrK (hK F₀ hF₀))
     exact hF₀r ▸ hK F₀ hF₀
@@ -874,29 +933,30 @@ private lemma exists_truncation_of_isAntichain_isIntersectingOf_range {α : Type
     {s : ℕ} {ℱ : Finset (Finset α)} (hanti : IsAntichain (· ⊆ ·) (ℱ : Set (Finset α)))
     (hL : Set.IsIntersectingOf (range s : Set ℕ) (ℱ : Set (Finset α))) :
     ∃ φ : ↥ℱ → Finset α,
-      (∀ F : ↥ℱ, φ F ⊆ F.1) ∧
-      (∀ F : ↥ℱ, #(φ F) = min #F.1 s) ∧
+      (∀ F : ↥ℱ, φ F ⊆ F.val) ∧
+      (∀ F : ↥ℱ, #(φ F) = min #F.val s) ∧
       Function.Injective φ ∧
       IsAntichain (· ⊆ ·) ((univ.image φ) : Set (Finset α)) := by
-  have hex : ∀ F : ↥ℱ, ∃ G : Finset α, G ⊆ F.1 ∧ #G = min #F.1 s := fun F ↦ by
-    by_cases hFs : #F.1 ≤ s
-    · exact ⟨F.1, Subset.rfl, by omega⟩
-    · obtain ⟨G, hGF, hGcard⟩ := exists_subset_card_eq (show s ≤ #F.1 by omega)
+  have hex : ∀ F : ↥ℱ, ∃ G : Finset α, G ⊆ F.val ∧ #G = min #F.val s := fun F ↦ by
+    by_cases hFs : #F.val ≤ s
+    · exact ⟨F.val, Subset.rfl, by omega⟩
+    · obtain ⟨G, hGF, hGcard⟩ := exists_subset_card_eq (show s ≤ #F.val by omega)
       exact ⟨G, hGF, by omega⟩
   let φ : ↥ℱ → Finset α := fun F ↦ (hex F).choose
-  have hφ_sub : ∀ F : ↥ℱ, φ F ⊆ F.1 := fun F ↦ (hex F).choose_spec.1
-  have hφ_card : ∀ F : ↥ℱ, #(φ F) = min #F.1 s := fun F ↦ (hex F).choose_spec.2
+  have hφ_sub : ∀ F : ↥ℱ, φ F ⊆ F.val := fun F ↦ (hex F).choose_spec.1
+  have hφ_card : ∀ F : ↥ℱ, #(φ F) = min #F.val s := fun F ↦ (hex F).choose_spec.2
   have hφ_notsub : ∀ A B : ↥ℱ, A ≠ B → ¬ (φ A ⊆ φ B) := by
     intro A B hAB hsub
-    have hAB_val : A.1 ≠ B.1 := fun hEq ↦ hAB (Subtype.ext hEq)
-    by_cases hAs : #A.1 ≤ s
-    · have hφA_eq : φ A = A.1 :=
+    have hAB_val : A.val ≠ B.val := fun hEq ↦ hAB (Subtype.ext hEq)
+    by_cases hAs : #A.val ≤ s
+    · have hφA_eq : φ A = A.val :=
         eq_of_subset_of_card_le (hφ_sub A) (by rw [hφ_card A, Nat.min_eq_left hAs])
-      exact hanti A.2 B.2 hAB_val ((hφA_eq ▸ hsub).trans (hφ_sub B))
+      exact hanti A.property B.property hAB_val ((hφA_eq ▸ hsub).trans (hφ_sub B))
     · have hφA_card : #(φ A) = s := by rw [hφ_card A, Nat.min_eq_right (by omega)]
-      have hinter_ge : s ≤ #(A.1 ∩ B.1) :=
+      have hinter_ge : s ≤ #(A.val ∩ B.val) :=
         hφA_card ▸ card_le_card (subset_inter (hφ_sub A) (hsub.trans (hφ_sub B)))
-      have hinter_lt : #(A.1 ∩ B.1) < s := mem_range.mp (mem_coe.mp (hL A.2 B.2 hAB_val))
+      have hinter_lt : #(A.val ∩ B.val) < s :=
+        mem_range.mp (mem_coe.mp (hL A.property B.property hAB_val))
       omega
   refine ⟨φ, hφ_sub, hφ_card, fun A B hEq ↦ ?_, fun G₁ hG₁ G₂ hG₂ hne hsub ↦ ?_⟩
   · by_contra hAB
@@ -953,14 +1013,14 @@ theorem card_eq_choose_iff_of_isAntichain_isIntersectingOf_range {α : Type*} [F
       exact min_le_right _ _
     have hℱ'_eq : ℱ' = powersetCard s univ :=
       (card_eq_choose_iff_of_isAntichain_forall_card_le hs_half hanti' hG_le_s).mp hcard_ℱ'
-    have hφ_id : ∀ F : ↥ℱ, φ F = F.1 := by
+    have hφ_id : ∀ F : ↥ℱ, φ F = F.val := by
       intro F₀
       by_contra hne
-      have hssub : φ F₀ ⊂ F₀.1 := ssubset_iff_subset_ne.mpr ⟨hφ_sub F₀, hne⟩
-      have hgt : s < #F₀.1 := by
+      have hssub : φ F₀ ⊂ F₀.val := ssubset_iff_subset_ne.mpr ⟨hφ_sub F₀, hne⟩
+      have hgt : s < #F₀.val := by
         by_contra hle
         push Not at hle
-        have heq_card : #(φ F₀) = #F₀.1 := by rw [hφ_card F₀, Nat.min_eq_left hle]
+        have heq_card : #(φ F₀) = #F₀.val := by rw [hφ_card F₀, Nat.min_eq_left hle]
         exact hssub.ne (eq_of_subset_of_card_le (hφ_sub F₀) heq_card.ge)
       have hφ_s : #(φ F₀) = s := by rw [hφ_card F₀, Nat.min_eq_right hgt.le]
       obtain ⟨x, hx⟩ := sdiff_nonempty.mpr fun hF₀φ ↦ hne (Subset.antisymm (hφ_sub F₀) hF₀φ)
@@ -969,7 +1029,7 @@ theorem card_eq_choose_iff_of_isAntichain_isIntersectingOf_range {α : Type*} [F
       have hx_not : x ∉ (φ F₀).erase y := fun hx' ↦ (mem_sdiff.mp hx).2 (mem_of_mem_erase hx')
       have hS₁_card : #S₁ = s := by
         rw [card_insert_of_notMem hx_not, card_erase_of_mem hy, hφ_s, Nat.sub_add_cancel hs]
-      have hS₁_sub_F₀ : S₁ ⊆ F₀.1 :=
+      have hS₁_sub_F₀ : S₁ ⊆ F₀.val :=
         insert_subset (mem_sdiff.mp hx).1 ((erase_subset y (φ F₀)).trans (hφ_sub F₀))
       have hS₁_mem : S₁ ∈ ℱ' := by
         rw [hℱ'_eq, mem_powersetCard_univ]
@@ -978,15 +1038,15 @@ theorem card_eq_choose_iff_of_isAntichain_isIntersectingOf_range {α : Type*} [F
       have hF₁_ne : F₁ ≠ F₀ := fun hEq ↦ by
         subst hEq
         exact (mem_sdiff.mp hx).2 (hφF₁ ▸ mem_insert_self x _)
-      have hinter_ge : s ≤ #(F₀.1 ∩ F₁.1) :=
+      have hinter_ge : s ≤ #(F₀.val ∩ F₁.val) :=
         hS₁_card ▸ card_le_card (subset_inter hS₁_sub_F₀ (hφF₁ ▸ hφ_sub F₁))
-      have hinter_lt : #(F₀.1 ∩ F₁.1) < s :=
-        mem_range.mp (mem_coe.mp (hL F₀.2 F₁.2 fun h ↦ hF₁_ne.symm (Subtype.ext h)))
+      have hinter_lt : #(F₀.val ∩ F₁.val) < s :=
+        mem_range.mp (mem_coe.mp (hL F₀.property F₁.property fun h ↦ hF₁_ne.symm (Subtype.ext h)))
       omega
     have hℱ'_eq_ℱ : ℱ' = ℱ := by
       ext G
       simp only [ℱ', mem_image, mem_univ, true_and]
-      exact ⟨fun ⟨F, hFG⟩ ↦ hFG ▸ hφ_id F ▸ F.2, fun hG ↦ ⟨⟨G, hG⟩, hφ_id ⟨G, hG⟩⟩⟩
+      exact ⟨fun ⟨F, hFG⟩ ↦ hFG ▸ hφ_id F ▸ F.property, fun hG ↦ ⟨⟨G, hG⟩, hφ_id ⟨G, hG⟩⟩⟩
     exact hℱ'_eq_ℱ ▸ hℱ'_eq
   · rintro rfl
     rw [card_powersetCard, card_univ]
@@ -1021,7 +1081,7 @@ section Witnesses
 2. On `Fin 5`, the genuinely non-uniform family `{{0, 1, 2, 3}, {0, 1, 4}, {0, 2, 4}, {1, 2, 4}}`
    inhabits both layers of `K = {3, 4}`, is `{1, 2}`-intersecting with `max L = 2 < 3 = min K`, is
    an antichain, and satisfies `#𝒢 = 4 ≤ 10 = 5.choose 2`. -/
-theorem exists_nontrivial_snevily_witnesses_fin_four_five :
+private theorem exists_nontrivial_snevily_witnesses_fin_four_five :
     let ℱ : Finset (Finset (Fin 4)) := powersetCard 2 univ
     let 𝒢 : Finset (Finset (Fin 5)) := {{0, 1, 2, 3}, {0, 1, 4}, {0, 2, 4}, {1, 2, 4}}
     Nontrivial (Fin 4) ∧
@@ -1100,7 +1160,7 @@ theorem exists_nontrivial_spernerLIntersecting_threshold_counterexample_fin_four
 `kleitmanOddBallFamily` on `Fin 4`: `kleitmanOddBallFamily 0 1` has cardinality `8`, achieves
 symmetric difference `3 = 2 * 1 + 1` on `{1}, {0, 2} ∈ kleitmanOddBallFamily 0 1`, and excludes
 `{1, 2, 3}`. -/
-theorem exists_nontrivial_kleitmanOddBallFamily_witness_fin_four :
+private theorem exists_nontrivial_kleitmanOddBallFamily_witness_fin_four :
     let 𝒦 : Finset (Finset (Fin 4)) := kleitmanOddBallFamily 0 1
     Nontrivial (Fin 4) ∧
       #𝒦 = 8 ∧

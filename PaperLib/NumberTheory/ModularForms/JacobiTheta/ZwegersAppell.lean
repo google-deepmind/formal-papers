@@ -66,6 +66,8 @@ $M_0 > 0$ and $s \in \mathbb{R}$.
 * S. P. Zwegers, *Mock Theta Functions* (2002), PhD thesis, Universiteit Utrecht.
 * V. G. Kac and M. Wakimoto, *Representations of affine superalgebras and mock theta functions*
   (2014), Transformation Groups 19, 387-455.
+* Minoru Wakimoto, *On the characters of a certain series of N=4 superconformal modules*,
+  arXiv:2301.04028 (2023) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -294,67 +296,6 @@ theorem appellPsiTilde_one_half_int {M : ℕ} (hM : 0 < M) {s : ℝ} (hs : ∃ n
 
 /-! ### 3. Spectral Shift Invariance $\widetilde{\Phi}^{[m, s+1]} = \widetilde{\Phi}^{[m, s]}$ -/
 
-private lemma div_one_sub_sub_mul_div' {w a : ℂ} (hw : 1 - w ≠ 0) :
-    a / (1 - w) - w * a / (1 - w) = a := by
-  rw [← sub_div, show a - w * a = (1 - w) * a by ring, mul_div_cancel_left₀ _ hw]
-
-private lemma appellPhi_sub_add_one {m : ℝ} (hm : 0 < m) (s : ℝ) (τ : ℍ) (z₁ z₂ t : ℂ)
-    (hz₁ : z₁ ∉ τ.periodPair.lattice) (hz₂ : z₂ ∉ τ.periodPair.lattice) :
-    appellPhi m s (τ : ℂ) z₁ z₂ t - appellPhi m (s + 1) (τ : ℂ) z₁ z₂ t =
-      cexp (-2 * π * I * (m : ℂ) * t) *
-        cexp (π * I * (s : ℂ) * (z₁ - z₂) -
-          π * I * (s : ℂ) ^ 2 / (2 * (m : ℂ)) * (τ : ℂ)) *
-        (kacWakimotoTheta s m τ (z₁ + z₂) - kacWakimotoTheta (-s) m τ (z₁ + z₂)) := by
-  have hm0 : (m : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hm.ne'
-  have hz₁' := (forall_exp_two_pi_I_add_mul_ne_one_iff_notMem_lattice τ.im_pos z₁).mpr hz₁
-  have hz₂' := (forall_exp_two_pi_I_neg_add_mul_ne_one_iff_notMem_lattice τ.im_pos z₂).mpr hz₂
-  rw [appellPhi_eq_exp_mul_zero, appellPhi_eq_exp_mul_zero m (s + 1)]
-  have hd₁ (j : ℤ) :
-      appellPhiTerm1 m s (τ : ℂ) z₁ z₂ j - appellPhiTerm1 m (s + 1) (τ : ℂ) z₁ z₂ j =
-        cexp (2 * π * I * (m * j * (z₁ + z₂) + s * z₁) +
-          2 * π * I * (m * (j : ℂ) ^ 2 + s * j) * (τ : ℂ)) := by
-    simp only [appellPhiTerm1_def, Complex.ofReal_add, Complex.ofReal_one]
-    rw [show cexp (2 * π * I * (m * j * (z₁ + z₂) + (s + 1) * z₁) +
-          2 * π * I * (m * (j : ℂ) ^ 2 + (s + 1) * j) * (τ : ℂ)) =
-        cexp (2 * π * I * (z₁ + j * (τ : ℂ))) *
-          cexp (2 * π * I * (m * j * (z₁ + z₂) + s * z₁) +
-            2 * π * I * (m * (j : ℂ) ^ 2 + s * j) * (τ : ℂ)) by
-        rw [← Complex.exp_add]; congr 1; ring]
-    exact div_one_sub_sub_mul_div' (sub_ne_zero.mpr (hz₁' j).symm)
-  have hd₂ (j : ℤ) :
-      appellPhiTerm2 m s (τ : ℂ) z₁ z₂ j - appellPhiTerm2 m (s + 1) (τ : ℂ) z₁ z₂ j =
-        cexp (2 * π * I * (-m * j * (z₁ + z₂) - s * z₂) +
-          2 * π * I * (m * (j : ℂ) ^ 2 + s * j) * (τ : ℂ)) := by
-    simp only [appellPhiTerm2_def, Complex.ofReal_add, Complex.ofReal_one]
-    rw [show cexp (2 * π * I * (-m * j * (z₁ + z₂) - (s + 1) * z₂) +
-          2 * π * I * (m * (j : ℂ) ^ 2 + (s + 1) * j) * (τ : ℂ)) =
-        cexp (2 * π * I * (-z₂ + j * (τ : ℂ))) *
-          cexp (2 * π * I * (-m * j * (z₁ + z₂) - s * z₂) +
-            2 * π * I * (m * (j : ℂ) ^ 2 + s * j) * (τ : ℂ)) by
-        rw [← Complex.exp_add]; congr 1; ring]
-    exact div_one_sub_sub_mul_div' (sub_ne_zero.mpr (hz₂' j).symm)
-  have hs₁ : appellPhi1 m s (τ : ℂ) z₁ z₂ 0 - appellPhi1 m (s + 1) (τ : ℂ) z₁ z₂ 0 =
-      cexp (π * I * (s : ℂ) * (z₁ - z₂) - π * I * (s : ℂ) ^ 2 / (2 * (m : ℂ)) * (τ : ℂ)) *
-        kacWakimotoTheta s m τ (z₁ + z₂) := by
-    simp only [ModularForm.appellPhi1_def, mul_zero, Complex.exp_zero, one_mul,
-      ← (summable_appellPhiTerm1 hm τ.im_pos s z₁ z₂).tsum_sub
-        (summable_appellPhiTerm1 hm τ.im_pos (s + 1) z₁ z₂), hd₁,
-      kacWakimotoTheta_def, ← tsum_mul_left]
-    exact tsum_congr fun j ↦ by rw [← Complex.exp_add]; congr 1; field_simp [hm0]; ring
-  have hs₂ : appellPhi2 m s (τ : ℂ) z₁ z₂ 0 - appellPhi2 m (s + 1) (τ : ℂ) z₁ z₂ 0 =
-      cexp (π * I * (s : ℂ) * (z₁ - z₂) - π * I * (s : ℂ) ^ 2 / (2 * (m : ℂ)) * (τ : ℂ)) *
-        kacWakimotoTheta (-s) m τ (z₁ + z₂) := by
-    simp only [ModularForm.appellPhi2_def, mul_zero, Complex.exp_zero, one_mul,
-      ← (summable_appellPhiTerm2 hm τ.im_pos s z₁ z₂).tsum_sub
-        (summable_appellPhiTerm2 hm τ.im_pos (s + 1) z₁ z₂), hd₂,
-      kacWakimotoTheta_def, ← tsum_mul_left]
-    rw [← (Equiv.neg ℤ).tsum_eq]
-    exact tsum_congr fun j ↦ by
-      simp only [Equiv.neg_apply, Int.cast_neg, Complex.ofReal_neg]
-      rw [← Complex.exp_add]; congr 1; field_simp [hm0]; ring
-  rw [ModularForm.appellPhi_def, ModularForm.appellPhi_def]
-  linear_combination cexp (-2 * π * I * (m : ℂ) * t) * (hs₁ - hs₂)
-
 private lemma zwegersPhiCorr_sub_add_one {M₀ : ℕ} (hM₀ : 0 < M₀) (s : ℝ) (τ : ℍ)
     (z₁ z₂ t : ℂ) :
     zwegersPhiCorr M₀ s τ z₁ z₂ t - zwegersPhiCorr M₀ (s + 1) τ z₁ z₂ t =
@@ -445,9 +386,13 @@ theorem appellPhiTilde_add_one {M₀ : ℕ} (hM₀ : 0 < M₀) (s : ℝ) (τ : �
     (hz₁ : z₁ ∉ τ.periodPair.lattice) (hz₂ : z₂ ∉ τ.periodPair.lattice) :
     appellPhiTilde M₀ (s + 1) τ z₁ z₂ t = appellPhiTilde M₀ s τ z₁ z₂ t := by
   have hm : (0 : ℝ) < (M₀ : ℝ) / 2 := by positivity
-  have h1 := appellPhi_sub_add_one hm s τ z₁ z₂ t hz₁ hz₂
+  have hz₁' := (forall_exp_two_pi_I_add_mul_ne_one_iff_notMem_lattice τ.im_pos z₁).mpr hz₁
+  have hz₂' := (forall_exp_two_pi_I_neg_add_mul_ne_one_iff_notMem_lattice τ.im_pos z₂).mpr hz₂
+  have h1 := PaperLib.UpperHalfPlane.appellPhiSeries_sub_add_one hm s τ.im_pos z₁ z₂ t hz₁' hz₂'
   have h2 := zwegersPhiCorr_sub_add_one hM₀ s τ z₁ z₂ t
   rw [appellPhiTilde_def, appellPhiTilde_def]
+  change PaperLib.UpperHalfPlane.appellPhiSeries 1 ((M₀ : ℝ) / 2) (s + 1) (τ : ℂ) z₁ z₂ t + _ =
+    PaperLib.UpperHalfPlane.appellPhiSeries 1 ((M₀ : ℝ) / 2) s (τ : ℂ) z₁ z₂ t + _
   linear_combination -h1 - h2
 
 /-- Integer spectral shift invariance

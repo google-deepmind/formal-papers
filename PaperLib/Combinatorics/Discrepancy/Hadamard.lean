@@ -61,6 +61,11 @@ Specifically, this module establishes:
   `Matrix.exists_sylvesterZeroOne_one_sharp_witness`,
   `Matrix.sylvesterZeroOne_one_pos_witness`: concrete sharpness, $z_0$-exclusion necessity, and
   strict positivity witnesses at $j = 1$.
+
+## References
+
+* Pasin Manurangsi, Raghu Meka, *Tight Lower Bound for Multicolor Discrepancy*, arXiv:2504.18489
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

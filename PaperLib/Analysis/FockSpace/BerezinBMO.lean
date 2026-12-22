@@ -4,8 +4,10 @@ public import PaperLib.Analysis.SeipSamplingInterpolation.BargmannFock
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Analysis.Complex.Conformal.Vitali
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 
 /-!
 # Gaussian Heat and Berezin Transforms on Planar $\mathrm{BMO}$
@@ -23,8 +25,6 @@ $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$.
   `Complex.berezinFun`, `Complex.berezinFun_two_eq`,
   `Complex.satisfiesConditionI1_iff_hasGaussianHeat_norm`,
   `Complex.satisfiesConditionI1_iff_hasGaussianHeat`
-- `Complex.bmoSeminorm_norm_le`, `Complex.bmoSeminorm_ofReal_norm_le`,
-  `Complex.memBMO_norm_of_memBMO`, `Complex.memBMO_ofReal_norm_of_memBMO`
 - `Complex.exists_gaussianHeat_ball_one_oscillation_bound`,
   `Complex.hasGaussianHeat_of_memBMO`, `Complex.satisfiesConditionI1_of_memBMO`,
   `Complex.continuous_gaussianHeatTransform_of_memBMO`,
@@ -45,6 +45,11 @@ $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$.
   `Complex.memBMO_and_memLp_top_and_not_c0_gaussianHeatTransform_const_one`,
   `Complex.gaussianHeatTransform_exp_neg_norm_sq`,
   `Complex.memBMO_and_exists_c0_gaussianHeatTransform_exp_neg_norm_sq`
+
+## References
+
+* Sui Huang, Xin Hu, *Toeplitz Operators on Fock Space $F_{\alpha}^{\infty}$*, arXiv:2502.09983
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -136,7 +141,7 @@ private lemma norm_mul_ofReal_exp (a : ℂ) (x : ℝ) :
 private lemma exp_re_conj_mul_eq_exp_sub_sq (α : ℝ) (z w : ℂ) :
     Real.exp (-α * ‖w‖ ^ 2) * ‖Complex.exp ((α : ℂ) * conj z * w)‖ ^ 2 =
       Real.exp (α * ‖z‖ ^ 2) * Real.exp (-α * ‖z - w‖ ^ 2) := by
-  rw [Complex.norm_exp, ← Real.exp_nat_mul, Nat.cast_ofNat, ← Real.exp_add, ← Real.exp_add]
+  rw [Complex.norm_exp, ← Real.exp_natCast_mul, Nat.cast_ofNat, ← Real.exp_add, ← Real.exp_add]
   congr 1
   simp only [Complex.sq_norm, Complex.normSq_apply, Complex.mul_re, Complex.mul_im,
     Complex.ofReal_re, Complex.ofReal_im, Complex.conj_re, Complex.conj_im, Complex.sub_re,
@@ -219,67 +224,7 @@ theorem berezinFun_const {α t : ℝ} (hα : 0 < α) (ht : 0 < t) (c z : ℂ) :
     berezinFun α t (fun _ ↦ c) z = c :=
   gaussianHeatTransform_const (by positivity) c z
 
-/-! ### 2. Modulus Stability and Gaussian Oscillation on $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$ -/
-
-private lemma locallyIntegrable_norm_of_locallyIntegrable {φ : ℂ → ℂ}
-    (hφ : LocallyIntegrable φ volume) : LocallyIntegrable (fun w ↦ ‖φ w‖) volume :=
-  hφ.mono hφ.aestronglyMeasurable.norm (ae_of_all _ fun _ ↦ by simp)
-
-private lemma locallyIntegrable_ofReal_norm_of_locallyIntegrable {φ : ℂ → ℂ}
-    (hφ : LocallyIntegrable φ volume) : LocallyIntegrable (fun w : ℂ ↦ (‖φ w‖ : ℂ)) volume :=
-  hφ.mono (Complex.continuous_ofReal.comp_aestronglyMeasurable hφ.aestronglyMeasurable.norm)
-    (ae_of_all _ fun _ ↦ by simp)
-
-/-- For any locally integrable `φ : ℂ → ℂ`, the real-valued modulus `w ↦ ‖φ w‖` has BMO seminorm
-at most `2 * TauCeti.bmoSeminorm φ volume`. -/
-theorem bmoSeminorm_norm_le {φ : ℂ → ℂ} (hφ : LocallyIntegrable φ volume) :
-    TauCeti.bmoSeminorm (fun w ↦ ‖φ w‖) volume ≤ 2 * TauCeti.bmoSeminorm φ volume := by
-  refine TauCeti.bmoSeminorm_le fun c r ↦ ?_
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.mpr hr]
-  have hint : IntegrableOn (fun w ↦ ‖φ w‖) (ball c r) volume :=
-    ((locallyIntegrable_norm_of_locallyIntegrable hφ).integrableOn_isCompact
-      (isCompact_closedBall c r)).mono_set ball_subset_closedBall
-  refine (TauCeti.setLAverage_enorm_sub_setAverage_le hint ‖⨍ z in ball c r, φ z‖).trans ?_
-  gcongr
-  refine (setLAverage_mono_ae (ball c r) (.of_forall fun y ↦ ?_)).trans
-    (TauCeti.setLAverage_enorm_sub_setAverage_le_bmoSeminorm φ volume c r)
-  simp only [eNorm_le_iff_norm_le, Real.norm_eq_abs]
-  exact abs_norm_sub_norm_le (φ y) (⨍ z in ball c r, φ z)
-
-/-- For any locally integrable `φ : ℂ → ℂ`, the `ℂ`-valued modulus `w ↦ (‖φ w‖ : ℂ)` has BMO
-seminorm at most `2 * TauCeti.bmoSeminorm φ volume`. -/
-theorem bmoSeminorm_ofReal_norm_le {φ : ℂ → ℂ} (hφ : LocallyIntegrable φ volume) :
-    TauCeti.bmoSeminorm (fun w ↦ (‖φ w‖ : ℂ)) volume ≤ 2 * TauCeti.bmoSeminorm φ volume := by
-  refine TauCeti.bmoSeminorm_le fun c r ↦ ?_
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.mpr hr]
-  have hint : IntegrableOn (fun w : ℂ ↦ (‖φ w‖ : ℂ)) (ball c r) volume :=
-    ((locallyIntegrable_ofReal_norm_of_locallyIntegrable hφ).integrableOn_isCompact
-      (isCompact_closedBall c r)).mono_set ball_subset_closedBall
-  refine (TauCeti.setLAverage_enorm_sub_setAverage_le hint
-    ((‖⨍ z in ball c r, φ z‖ : ℝ) : ℂ)).trans ?_
-  gcongr
-  refine (setLAverage_mono_ae (ball c r) (.of_forall fun y ↦ ?_)).trans
-    (TauCeti.setLAverage_enorm_sub_setAverage_le_bmoSeminorm φ volume c r)
-  rw [eNorm_le_iff_norm_le, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
-  exact abs_norm_sub_norm_le (φ y) (⨍ z in ball c r, φ z)
-
-/-- If `φ : ℂ → ℂ` belongs to $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$, then its real-valued modulus
-`w ↦ ‖φ w‖` also belongs to $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$. -/
-theorem memBMO_norm_of_memBMO {φ : ℂ → ℂ} (hφ : TauCeti.MemBMO φ volume) :
-    TauCeti.MemBMO (fun w ↦ ‖φ w‖) volume :=
-  TauCeti.memBMO_iff.mpr ⟨locallyIntegrable_norm_of_locallyIntegrable hφ.locallyIntegrable,
-    (bmoSeminorm_norm_le hφ.locallyIntegrable).trans_lt
-      (ENNReal.mul_lt_top (by simp) hφ.bmoSeminorm_lt_top)⟩
-
-/-- If `φ : ℂ → ℂ` belongs to $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$, then its `ℂ`-valued modulus
-`w ↦ (‖φ w‖ : ℂ)` also belongs to $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$. -/
-theorem memBMO_ofReal_norm_of_memBMO {φ : ℂ → ℂ} (hφ : TauCeti.MemBMO φ volume) :
-    TauCeti.MemBMO (fun w ↦ (‖φ w‖ : ℂ)) volume :=
-  TauCeti.memBMO_iff.mpr ⟨locallyIntegrable_ofReal_norm_of_locallyIntegrable hφ.locallyIntegrable,
-    (bmoSeminorm_ofReal_norm_le hφ.locallyIntegrable).trans_lt
-      (ENNReal.mul_lt_top (by simp) hφ.bmoSeminorm_lt_top)⟩
+/-! ### 2. Gaussian Oscillation on $\mathrm{BMO}(\mathbb{C}, \mathrm{d}A)$ -/
 
 private lemma setLIntegral_enorm_sub_ball_one_le {φ : ℂ → ℂ} (hφ : AEStronglyMeasurable φ volume)
     (z : ℂ) (k : ℕ) :
@@ -733,7 +678,8 @@ theorem memLp_top_gaussianHeatTransform_iff_norm_of_memBMO {β : ℝ} (hβ : 0 <
     MemLp (gaussianHeatTransform β φ) ∞ volume ↔
       MemLp (gaussianHeatTransform β (fun w ↦ (‖φ w‖ : ℂ))) ∞ volume := by
   obtain ⟨C, _, hC⟩ := exists_gaussianHeat_oscillation_bound hβ
-  have hφ_norm_bmo := memBMO_ofReal_norm_of_memBMO hφ
+  have hφ_norm_bmo : TauCeti.MemBMO (fun w ↦ (‖φ w‖ : ℂ)) volume :=
+    hφ.comp_lipschitz (Complex.isometry_ofReal.lipschitzWith.comp lipschitzWith_one_norm)
   constructor
   · intro hLp
     obtain ⟨A, _, hA⟩ := exists_forall_norm_le_of_memLp_top_of_continuous

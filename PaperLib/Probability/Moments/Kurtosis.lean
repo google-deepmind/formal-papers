@@ -35,6 +35,11 @@ Student-$t_r$ distributions. (For Pearson linear correlation `ProbabilityTheory.
   `ProbabilityTheory.pearsonKurtosis_id_studentTMeasure`: exact evaluations for Gaussian ($3$),
   Rademacher ($1$), and Student-$t_r$ ($(3r-6)/(r-4)$ for $r > 4$) laws, together with sharp
   regime separation witnesses.
+
+## References
+
+* John Fry, Mark Austin, Silvio Fanzon, *Elementary econometric and strategic analysis of
+  curling matches*, arXiv:2406.18601 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

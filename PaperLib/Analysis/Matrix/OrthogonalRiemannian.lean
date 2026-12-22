@@ -55,6 +55,11 @@ product inside `namespace Matrix`.
   `Matrix.exists_step_bound_orthogonalExpRGDSteps_of_contDiffOn`,
   `Matrix.exists_armijo_convergence_orthogonalArmijoRGDSteps_of_contDiffOn`,
   `Matrix.orthogonalRiemannian_witness_fin2`, `Matrix.orthogonalRGD_witness_fin2`.
+
+## References
+
+* Elizabeth Newman, Katherine Keegan, *Optimal Matrix-Mimetic Tensor Algebras via Variable
+  Projection*, arXiv:2406.06942 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -68,15 +73,12 @@ private lemma real_frobenius_inner_eq_trace {m n : Type*} [Fintype m] [Fintype n
   simpa [conjTranspose_eq_transpose_of_trivial] using
     frobenius_inner_eq_trace_conjTranspose_mul A B
 
-private lemma frobenius_norm_sq_eq_trace {m n : Type*} [Fintype m] [Fintype n]
-    (A : Matrix m n ℝ) : ‖A‖ ^ 2 = (Aᵀ * A).trace := by
-  rw [← real_inner_self_eq_norm_sq, real_frobenius_inner_eq_trace]
-
 private lemma frobenius_norm_mul_left_of_mem_orthogonalGroup {n p : Type*} [Fintype n] [Fintype p]
     [DecidableEq n] {M : Matrix n n ℝ} (hM : M ∈ Matrix.orthogonalGroup n ℝ)
     (A : Matrix n p ℝ) : ‖M * A‖ = ‖A‖ := by
   refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-  rw [frobenius_norm_sq_eq_trace, frobenius_norm_sq_eq_trace, transpose_mul,
+  rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq,
+    real_frobenius_inner_eq_trace, real_frobenius_inner_eq_trace, transpose_mul,
     Matrix.mul_assoc Aᵀ Mᵀ (M * A), ← Matrix.mul_assoc Mᵀ M A,
     (mem_orthogonalGroup_iff' n ℝ).mp hM, Matrix.one_mul]
 
@@ -431,7 +433,7 @@ theorem isStiefelRetraction_orthogonalExpRetr :
   have hlim : Filter.Tendsto (fun Δ : stiefelTangentSubspace X ↦ K * ‖(Δ : Matrix n n ℝ)‖)
       (nhdsWithin 0 {(0 : stiefelTangentSubspace X)}ᶜ) (nhds 0) := by
     have hcont : Continuous (fun Δ : stiefelTangentSubspace X ↦ K * ‖(Δ : Matrix n n ℝ)‖) :=
-      continuous_const.mul (continuous_norm.comp continuous_subtype_val)
+      continuous_const.mul (continuous_norm.comp continuous_subtypeVal)
     have h0 : K * ‖((0 : stiefelTangentSubspace X) : Matrix n n ℝ)‖ = 0 := by
       change K * ‖(0 : Matrix n n ℝ)‖ = 0; rw [norm_zero, mul_zero]
     rw [← h0]
@@ -667,7 +669,7 @@ private lemma exists_smooth_cutoff_compact_subset_open {E : Type*} [NormedAddCom
   · intro x hx
     rcases Set.mem_iUnion₂.mp hx with ⟨c, _, hcb⟩
     exact hthick (Metric.mem_thickening_iff.mpr
-      ⟨(c : E), c.2, (Metric.mem_closedBall.mp hcb).trans_lt (by linarith)⟩)
+      ⟨(c : E), c.property, (Metric.mem_closedBall.mp hcb).trans_lt (by linarith)⟩)
   · intro x hx
     have hp1 : ∏ c ∈ F, (1 - b c x) = 1 := Finset.prod_eq_one fun c hcF ↦ by
       have hnot : x ∉ Metric.closedBall (c : E) (2 * δ / 3) := fun hmem ↦

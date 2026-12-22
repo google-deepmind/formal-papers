@@ -35,10 +35,15 @@ Assuming the Riemann hypothesis, this module proves Kirila's sharp upper bound
   `zetaDerivMoment k T ≤ C * (Real.log T) ^ (k * (k + 2))` for all `k > 0`.
 
 *:
-  `\label{sec:zdm-dmb}`,
-  `\label{thm:zdm-dmb-main}` (`kirila_zetaDerivMoment_upper_bound_proof`).
+
+ (`kirila_zetaDerivMoment_upper_bound_proof`).
 * S. Kirila (2020), *An upper bound for discrete moments of the derivative of the Riemann
   zeta-function*, *Mathematika* 66(2), 475–497, Theorem 1.1 and Section 5.
+
+## References
+
+* Peng Gao, *Sharp lower bounds for moments of $\zeta'(\rho)$*, arXiv:2106.03057 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +128,7 @@ private lemma exists_kirila_param_M {k C₁ : ℝ} (hk : 0 < k) :
     have hle : 20 * (10 : ℝ) ^ (-(M : ℤ)) ≤ (4 * Real.exp (-(1600 * (k * C₁ + 1)))) ^ (2 : ℕ) := by
       have hsq : (4 * Real.exp (-(1600 * (k * C₁ + 1)))) ^ (2 : ℕ) =
           16 * Real.exp (-(3200 * (k * C₁ + 1))) := by
-        rw [mul_pow, ← Real.exp_nat_mul]; norm_num; ring_nf
+        rw [mul_pow, ← Real.exp_natCast_mul]; norm_num; ring_nf
       rw [hsq, h10z_eq, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
       have h1 : 20 ≤ 16 * (Real.exp (-(3200 * (k * C₁ + 1))) *
           (2 * Real.exp (3200 * (k * C₁ + 1)))) := by
@@ -202,7 +207,7 @@ private lemma sum_Ico_sub_mul_exp_neg_inv_kirilaAlpha_le {M : ℕ} {T : ℝ}
           mul_le_mul hd_exp (Real.exp_le_exp.mpr (by linarith)) (Real.exp_nonneg _)
             (Real.exp_nonneg _)
       _ = Real.exp (-(d : ℝ)) := by rw [← Real.exp_add]; congr 1; ring
-      _ = (Real.exp (-1 : ℝ)) ^ d := by rw [← Real.exp_nat_mul]; congr 1; ring
+      _ = (Real.exp (-1 : ℝ)) ^ d := by rw [← Real.exp_natCast_mul]; congr 1; ring
       _ ≤ (1 / 2 : ℝ) ^ d := pow_le_pow_left₀ (Real.exp_nonneg _) hinv_e d
   have hbij : ∑ j ∈ Finset.Ico 1 J, (1 / 2 : ℝ) ^ (J - j) =
       ∑ m ∈ Finset.range (J - 1), (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ m := by
@@ -447,7 +452,7 @@ private lemma dyadic_tail_step_bound {k C₁ C₂ C_mv C_bl1 T : ℝ} {M j : ℕ
             mul_le_mul_of_nonneg_left
               (pow_le_pow_left₀ (by positivity) hbase s) (by positivity)
         _ = 2 * Real.exp 1 * Real.exp (-(1600 * (k * C₁ + 1) * (s : ℝ))) := by
-            rw [← Real.exp_nat_mul]; congr 2; ring
+            rw [← Real.exp_natCast_mul]; congr 2; ring
     calc _ ≤ (kirilaAlpha (j + 1) T ^ (3 / 2 : ℝ)) ^ s *
               ((12 + 2 * C_mv) * T * Real.log T *
                 ((C_mom * (Real.log T) ^ (k ^ 2)) *

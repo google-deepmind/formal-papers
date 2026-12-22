@@ -50,6 +50,12 @@ witnesses. All results hold under standard Lean axioms.
 - `hasLaplacePrinciple_dirac_real`, `not_hasLaplaceUpperBound_dirac_real_shift`,
   `not_hasLipschitzLaplaceLowerBound_dirac_real_shift`, `not_hasLaplaceUpperBound_dirac_real_top`,
   `not_hasLipschitzLaplaceLowerBound_dirac_real_zero`
+
+## References
+
+* Amarjit Budhiraja, Adam Waterbury, Pavlos Zoubouloglou, *Large deviations for empirical
+  measures of self-interacting Markov chains*, arXiv:2304.01384 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -365,7 +371,7 @@ private lemma exists_lipschitz_bcf_cutoff [PseudoMetricSpace X] (S : Set X) {M �
   let θ : X →ᵇ ℝ≥0 := thickenedIndicator hδ S
   have hbnd : ∀ x, 0 ≤ 1 - (θ x : ℝ) ∧ 1 - (θ x : ℝ) ≤ 1 := fun x ↦
     ⟨sub_nonneg.2 (by exact_mod_cast thickenedIndicator_le_one hδ S x),
-      sub_le_self _ (θ x).2⟩
+      sub_le_self _ (θ x).val_nonneg⟩
   let g : X →ᵇ ℝ := BoundedContinuousFunction.mkOfBound
     ⟨fun x ↦ M * (1 - (θ x : ℝ)),
       continuous_const.mul (continuous_const.sub (NNReal.continuous_coe.comp θ.continuous))⟩
@@ -389,7 +395,7 @@ private lemma exists_lipschitz_bcf_cutoff [PseudoMetricSpace X] (S : Set X) {M �
   exact mul_le_mul_of_nonneg_left hθ hM
 
 /-- **One-sided Laplace Upper Bound → Closed-Set LDP Upper Bound**
-(`\label{thm:ldp-laplace-upper-to-closed}`). On a Borel-open pseudometric space, if `I` is a good
+. On a Borel-open pseudometric space, if `I` is a good
 rate function, `0 < ε i` and `μ i univ ≤ 1` eventually along `l`, and `HasLaplaceUpperBound l ε μ I`
 holds, then every closed set `F ⊆ X` satisfies `limsup (ε i * log (μ i F)) ≤ -(⨅ x ∈ F, I x)`. -/
 theorem HasLaplaceUpperBound.limsup_mul_log_closed_le [PseudoMetricSpace X] [MeasurableSpace X]
@@ -467,7 +473,7 @@ theorem HasLaplaceUpperBound.limsup_mul_log_closed_le_prob [PseudoMetricSpace X]
   hup.limsup_mul_log_closed_le hε_pos (Eventually.of_forall fun _ ↦ prob_le_one) hI hF
 
 /-- **One-sided Lipschitz Laplace Lower Bound → Open-Set LDP Lower Bound**
-(`\label{thm:ldp-lipschitz-laplace-lower-to-open}`). On a Borel-open pseudometric space with
+. On a Borel-open pseudometric space with
 `ε → 0`, `0 < ε i` eventually, and `μ i univ ≤ 1` eventually along `l`, if
 `HasLipschitzLaplaceLowerBound l ε μ I` holds (requiring neither lower semicontinuity nor goodness
 of `I`), then every open set `G ⊆ X` satisfies `-(⨅ x ∈ G, I x) ≤ liminf (ε i * log (μ i G))`. -/
@@ -543,7 +549,7 @@ theorem HasLipschitzLaplaceLowerBound.liminf_mul_log_open_ge [PseudoMetricSpace 
   have hstep : (z' : EReal) < (c_i : EReal) +
       max (((ε i : ℝ) : EReal) * ENNReal.log (μ i G)) ((-M : ℝ) : EReal) := by
     refine lt_of_lt_of_le hi1 ((mul_le_mul_of_nonneg_left (ENNReal.log_monotone hsum)
-      (by exact_mod_cast (ε i).2)).trans ?_)
+      (by exact_mod_cast (ε i).val_nonneg)).trans ?_)
     have h2 := mul_log_add_le_coe_add_max (ε i) (μ i G)
       (ENNReal.ofReal (Real.exp (-M / (ε i : ℝ))))
     rwa [hexp_log] at h2
@@ -645,8 +651,8 @@ theorem hasLaplacePrinciple_of_hasLaplaceUpperBound_of_hasLipschitzLaplaceLowerB
     exact hasLaplacePrinciple_of_hasLDP hε hε_pos hldp hsup_univ
 
 /-- **Equivalence of the Large Deviation Principle and the Laplace Principle**
-(`\label{thm:ldp-laplace-equivalence}`). On a Borel-open pseudometric space, for any good rate
-function `I : X → ℝ≥0∞`, speed `ε → 0` with `0 < ε i` eventually, and family of probability
+. On a Borel-open pseudometric space, for any good rate
+function `I: X → ℝ≥0∞`, speed `ε → 0` with `0 < ε i` eventually, and family of probability
 measures `μ i`, `HasLDP l ε μ I` holds if and only if `HasLaplacePrinciple l ε μ I` holds. -/
 theorem hasLDP_iff_hasLaplacePrinciple [PseudoMetricSpace X] [MeasurableSpace X]
     [OpensMeasurableSpace X] {l : Filter ι} {ε : ι → ℝ≥0} (hε : Tendsto ε l (𝓝 0))
@@ -728,9 +734,9 @@ private lemma tendsto_div_symm_of_tendsto_div_one {l : Filter ι} {ε ε' : ι �
     Tendsto (fun i ↦ (ε i : ℝ) / (ε' i : ℝ)) l (𝓝 1) := by
   simpa only [inv_one, inv_div] using hratio.inv₀ one_ne_zero
 
-/-- **Asymptotic Speed-Ratio Invariance for `limsup` (`\label{lem:ldp-speed-ratio-invariance}`).**
-If `ε` and `ε'` are eventually positive along `l` and `(ε' i : ℝ) / (ε i : ℝ) → 1`, then
-`limsup (ε' i * log (a i)) = limsup (ε i * log (a i))` in `EReal` for every `a : ι → ℝ≥0∞`. -/
+/-- **Asymptotic Speed-Ratio Invariance for `limsup`.**
+If `ε` and `ε'` are eventually positive along `l` and `(ε' i: ℝ) / (ε i: ℝ) → 1`, then
+`limsup (ε' i * log (a i)) = limsup (ε i * log (a i))` in `EReal` for every `a: ι → ℝ≥0∞`. -/
 theorem limsup_mul_log_eq_of_tendsto_div_one {l : Filter ι} {ε ε' : ι → ℝ≥0}
     (hε_pos : ∀ᶠ i in l, 0 < ε i) (hε'_pos : ∀ᶠ i in l, 0 < ε' i)
     (hratio : Tendsto (fun i ↦ (ε' i : ℝ) / (ε i : ℝ)) l (𝓝 1)) (a : ι → ℝ≥0∞) :
@@ -740,9 +746,9 @@ theorem limsup_mul_log_eq_of_tendsto_div_one {l : Filter ι} {ε ε' : ι → �
     (limsup_mul_le_of_tendsto_div_one hε'_pos hε_pos
       (tendsto_div_symm_of_tendsto_div_one hratio) _)
 
-/-- **Asymptotic Speed-Ratio Invariance for `liminf` (`\label{lem:ldp-speed-ratio-invariance}`).**
-If `ε` and `ε'` are eventually positive along `l` and `(ε' i : ℝ) / (ε i : ℝ) → 1`, then
-`liminf (ε' i * log (a i)) = liminf (ε i * log (a i))` in `EReal` for every `a : ι → ℝ≥0∞`. -/
+/-- **Asymptotic Speed-Ratio Invariance for `liminf`.**
+If `ε` and `ε'` are eventually positive along `l` and `(ε' i: ℝ) / (ε i: ℝ) → 1`, then
+`liminf (ε' i * log (a i)) = liminf (ε i * log (a i))` in `EReal` for every `a: ι → ℝ≥0∞`. -/
 theorem liminf_mul_log_eq_of_tendsto_div_one {l : Filter ι} {ε ε' : ι → ℝ≥0}
     (hε_pos : ∀ᶠ i in l, 0 < ε i) (hε'_pos : ∀ᶠ i in l, 0 < ε' i)
     (hratio : Tendsto (fun i ↦ (ε' i : ℝ) / (ε i : ℝ)) l (𝓝 1)) (a : ι → ℝ≥0∞) :

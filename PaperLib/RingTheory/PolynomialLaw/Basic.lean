@@ -13,8 +13,8 @@ polynomial laws `M →ₚₗ[R] N` over a commutative semiring `R`, bridging
 
 ## Main declarations
 
-* `PolynomialLaw.ground_comp`, `PolynomialLaw.compRightLinearMap`, `LinearEquiv.congrPolynomialLaw`:
-  functoriality of `PolynomialLaw.ground`, right-composition linear maps, and linear equivalences of
+* `PolynomialLaw.compRightLinearMap`, `LinearEquiv.congrPolynomialLaw`:
+  right-composition linear maps and linear equivalences of
   polynomial-law modules induced by module isomorphisms.
 * `PolynomialLaw.const`, `PolynomialLaw.constLinearMap`: constant polynomial laws `M →ₚₗ[R] N` and
   their `R`-linear embedding.
@@ -26,6 +26,11 @@ polynomial laws `M →ₚₗ[R] N` over a commutative semiring `R`, bridging
 * `PolynomialLaw.prod`, `PolynomialLaw.prodRightEquiv`, `PolynomialLaw.prodMap`,
   `PolynomialLaw.homogeneousSubmoduleProdEquiv`: binary products of polynomial laws and
   compatibility with homogeneity.
+
+## References
+
+* Francesca Balestrieri, *Degrees of closed points on hypersurfaces*, arXiv:2304.04562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -90,18 +95,6 @@ theorem ground_smul (r : R) (f : M →ₚₗ[R] N) : (r • f).ground = r • f.
 theorem ground_sum {ι : Type*} (s : Finset ι) (f : ι → M →ₚₗ[R] N) :
     (∑ i ∈ s, f i).ground = ∑ i ∈ s, (f i).ground :=
   map_sum (lground : (M →ₚₗ[R] N) →ₗ[R] (M → N)) f s
-
-@[grind =]
-theorem ground_comp_apply (g : N →ₚₗ[R] P) (f : M →ₚₗ[R] N) (m : M) :
-    (g.comp f).ground m = g.ground (f.ground m) := by
-  rw [ground_apply, comp_toFun', Function.comp_apply, ← one_tmul_ground_apply' (f := f),
-    ← one_tmul_ground_apply' (f := g), TensorProduct.lid_tmul, _root_.one_smul]
-
-/-- The ground map of a composite of polynomial laws is the composite of their ground maps. -/
-@[simp, grind =]
-theorem ground_comp (g : N →ₚₗ[R] P) (f : M →ₚₗ[R] N) :
-    (g.comp f).ground = g.ground ∘ f.ground :=
-  funext (ground_comp_apply g f)
 
 @[simp, grind =]
 theorem zero_comp (f : M →ₚₗ[R] N) : (0 : N →ₚₗ[R] P).comp f = 0 := by
@@ -524,11 +517,11 @@ variable (R M N) in
 polynomial laws `M →ₚₗ[R] N` via `PolynomialLaw.const` and evaluation at `0`. -/
 def homogeneousSubmoduleZeroEquiv : N ≃ₗ[R] homogeneousSubmodule R M N 0 where
   toFun n := ⟨const R M n, mem_homogeneousSubmodule.mpr (isHomogeneousOfDegree_const n)⟩
-  invFun f := f.1.ground 0
+  invFun f := f.val.ground 0
   map_add' n₁ n₂ := Subtype.ext (const_add n₁ n₂)
   map_smul' r n := Subtype.ext (const_smul r n)
   left_inv n := ground_const n 0
-  right_inv f := Subtype.ext (mem_homogeneousSubmodule.mp f.2).eq_const_ground_zero
+  right_inv f := Subtype.ext (mem_homogeneousSubmodule.mp f.property).eq_const_ground_zero
 
 @[simp, grind =]
 theorem coe_homogeneousSubmoduleZeroEquiv_apply (n : N) :
@@ -537,7 +530,7 @@ theorem coe_homogeneousSubmoduleZeroEquiv_apply (n : N) :
 
 @[simp, grind =]
 theorem homogeneousSubmoduleZeroEquiv_symm_apply (f : homogeneousSubmodule R M N 0) :
-    (homogeneousSubmoduleZeroEquiv R M N).symm f = f.1.ground 0 :=
+    (homogeneousSubmoduleZeroEquiv R M N).symm f = f.val.ground 0 :=
   (rfl)
 
 end DegreeZero
@@ -647,10 +640,10 @@ theorem prod_fst_snd (f : M →ₚₗ[R] N₁ × N₂) :
 theorem ground_prod (f₁ : M →ₚₗ[R] N₁) (f₂ : M →ₚₗ[R] N₂) (m : M) :
     (f₁.prod f₂).ground m = (f₁.ground m, f₂.ground m) := by
   ext
-  · have h := ground_comp_apply (LinearMap.fst R N₁ N₂).toPolynomialLaw (f₁.prod f₂) m
+  · have h := ground_comp (LinearMap.fst R N₁ N₂).toPolynomialLaw (f₁.prod f₂) m
     rw [fst_comp_prod, LinearMap.ground_toPolynomialLaw] at h
     exact h.symm
-  · have h := ground_comp_apply (LinearMap.snd R N₁ N₂).toPolynomialLaw (f₁.prod f₂) m
+  · have h := ground_comp (LinearMap.snd R N₁ N₂).toPolynomialLaw (f₁.prod f₂) m
     rw [snd_comp_prod, LinearMap.ground_toPolynomialLaw] at h
     exact h.symm
 
@@ -741,49 +734,49 @@ def homogeneousSubmoduleProdEquiv (d : ℕ) :
     homogeneousSubmodule R M (N₁ × N₂) d ≃ₗ[R]
       homogeneousSubmodule R M N₁ d × homogeneousSubmodule R M N₂ d where
   toFun f :=
-    (⟨(LinearMap.fst R N₁ N₂).toPolynomialLaw.comp f.1, mem_homogeneousSubmodule.mpr <| by
+    (⟨(LinearMap.fst R N₁ N₂).toPolynomialLaw.comp f.val, mem_homogeneousSubmodule.mpr <| by
         have h := (LinearMap.fst R N₁ N₂).isHomogeneousOfDegree_toPolynomialLaw.comp
-          (mem_homogeneousSubmodule.mp f.2)
+          (mem_homogeneousSubmodule.mp f.property)
         rwa [mul_one] at h⟩,
-      ⟨(LinearMap.snd R N₁ N₂).toPolynomialLaw.comp f.1, mem_homogeneousSubmodule.mpr <| by
+      ⟨(LinearMap.snd R N₁ N₂).toPolynomialLaw.comp f.val, mem_homogeneousSubmodule.mpr <| by
         have h := (LinearMap.snd R N₁ N₂).isHomogeneousOfDegree_toPolynomialLaw.comp
-          (mem_homogeneousSubmodule.mp f.2)
+          (mem_homogeneousSubmodule.mp f.property)
         rwa [mul_one] at h⟩)
   invFun fg :=
-    ⟨fg.1.1.prod fg.2.1,
+    ⟨fg.1.val.prod fg.2.val,
       mem_homogeneousSubmodule.mpr <|
         isHomogeneousOfDegree_prod_iff.mpr
-          ⟨mem_homogeneousSubmodule.mp fg.1.2, mem_homogeneousSubmodule.mp fg.2.2⟩⟩
+          ⟨mem_homogeneousSubmodule.mp fg.1.property, mem_homogeneousSubmodule.mp fg.2.property⟩⟩
   map_add' f g :=
-    Prod.ext (Subtype.ext ((LinearMap.fst R N₁ N₂).toPolynomialLaw_comp_add f.1 g.1))
-      (Subtype.ext ((LinearMap.snd R N₁ N₂).toPolynomialLaw_comp_add f.1 g.1))
+    Prod.ext (Subtype.ext ((LinearMap.fst R N₁ N₂).toPolynomialLaw_comp_add f.val g.val))
+      (Subtype.ext ((LinearMap.snd R N₁ N₂).toPolynomialLaw_comp_add f.val g.val))
   map_smul' r f :=
-    Prod.ext (Subtype.ext ((LinearMap.fst R N₁ N₂).toPolynomialLaw_comp_smul r f.1))
-      (Subtype.ext ((LinearMap.snd R N₁ N₂).toPolynomialLaw_comp_smul r f.1))
-  left_inv f := Subtype.ext (prod_fst_snd f.1)
+    Prod.ext (Subtype.ext ((LinearMap.fst R N₁ N₂).toPolynomialLaw_comp_smul r f.val))
+      (Subtype.ext ((LinearMap.snd R N₁ N₂).toPolynomialLaw_comp_smul r f.val))
+  left_inv f := Subtype.ext (prod_fst_snd f.val)
   right_inv fg :=
-    Prod.ext (Subtype.ext (fst_comp_prod fg.1.1 fg.2.1))
-      (Subtype.ext (snd_comp_prod fg.1.1 fg.2.1))
+    Prod.ext (Subtype.ext (fst_comp_prod fg.1.val fg.2.val))
+      (Subtype.ext (snd_comp_prod fg.1.val fg.2.val))
 
 @[simp, grind =]
 theorem homogeneousSubmoduleProdEquiv_symm_apply (d : ℕ)
     (fg : homogeneousSubmodule R M N₁ d × homogeneousSubmodule R M N₂ d) :
     ((homogeneousSubmoduleProdEquiv R M N₁ N₂ d).symm fg : M →ₚₗ[R] N₁ × N₂) =
-      fg.1.1.prod fg.2.1 :=
+      fg.1.val.prod fg.2.val :=
   (rfl)
 
 @[simp, grind =]
 theorem fst_homogeneousSubmoduleProdEquiv_apply (d : ℕ)
     (f : homogeneousSubmodule R M (N₁ × N₂) d) :
     ((homogeneousSubmoduleProdEquiv R M N₁ N₂ d f).1 : M →ₚₗ[R] N₁) =
-      (LinearMap.fst R N₁ N₂).toPolynomialLaw.comp f.1 :=
+      (LinearMap.fst R N₁ N₂).toPolynomialLaw.comp f.val :=
   (rfl)
 
 @[simp, grind =]
 theorem snd_homogeneousSubmoduleProdEquiv_apply (d : ℕ)
     (f : homogeneousSubmodule R M (N₁ × N₂) d) :
     ((homogeneousSubmoduleProdEquiv R M N₁ N₂ d f).2 : M →ₚₗ[R] N₂) =
-      (LinearMap.snd R N₁ N₂).toPolynomialLaw.comp f.1 :=
+      (LinearMap.snd R N₁ N₂).toPolynomialLaw.comp f.val :=
   (rfl)
 
 end Prod

@@ -18,7 +18,7 @@ topological properties of the diagonal map `Sym.replicate` (showing that closedn
 degree `n + 2` characterizes Hausdorff spaces), establish full preservation and positive-degree
 reflection of topological morphism classes under `Sym.map`, and construct the structural
 homeomorphisms `PaperLib.Sym.homeomorphCongr`, `PaperLib.Sym.homeomorphAutHom`,
-`PaperLib.Sym.castHomeomorph`, `PaperLib.Sym.zeroHomeomorph`, and `PaperLib.Sym.oneHomeomorph`.
+`PaperLib.Sym.castHomeomorph`, `PaperLib.Sym.zeroHomeomorph`, and `Sym.oneHomeomorph`.
 
 ## Main declarations
 
@@ -46,7 +46,7 @@ homeomorphisms `PaperLib.Sym.homeomorphCongr`, `PaperLib.Sym.homeomorphAutHom`,
   positive-degree equivalences without separation hypotheses.
 - `PaperLib.Sym.homeomorphCongr`, `PaperLib.Sym.homeomorphAutHom`,
   `PaperLib.Sym.homeomorphAutHom_injective`, `PaperLib.Sym.castHomeomorph`,
-  `PaperLib.Sym.zeroHomeomorph`, `PaperLib.Sym.oneHomeomorph`: functorial homeomorphisms, the
+  `PaperLib.Sym.zeroHomeomorph`, `Sym.oneHomeomorph`: functorial homeomorphisms, the
   homeomorphism-group action homomorphism `(α ≃ₜ α) →* (Sym α n ≃ₜ Sym α n)` and its
   positive-degree injectivity, degree-cast homeomorphisms, and low-degree identifications
   `Sym α 0 ≃ₜ PUnit` and `α ≃ₜ Sym α 1`.
@@ -612,51 +612,30 @@ theorem zeroHomeomorph_symm_apply {α : Type*} [TopologicalSpace α] (u : PUnit)
     (zeroHomeomorph α).symm u = Sym.nil := by
   rfl
 
-/-- The canonical homeomorphism `α ≃ₜ Sym α 1` identifying a space with its first symmetric power
-via singleton multisets. -/
-@[expose]
-def oneHomeomorph (α : Type*) [TopologicalSpace α] : α ≃ₜ Sym α 1 where
-  toEquiv := Sym.oneEquiv
-  continuous_toFun := continuous_replicate (n := 1)
-  continuous_invFun := by
-    change Continuous (⇑Sym.oneEquiv.symm : Sym α 1 → α)
-    rw [continuous_iff_comp_ofFn]
-    have h : (⇑Sym.oneEquiv.symm : Sym α 1 → α) ∘ ofFn = fun f : Fin 1 → α ↦ f 0 := by
-      funext f
-      have hf : ofFn f = Sym.oneEquiv (f 0) := Sym.coe_injective <| by simp
-      rw [Function.comp_apply, hf, Equiv.symm_apply_apply]
-    rw [h]
-    exact continuous_apply 0
-
-/-- Definitional unfolding of `PaperLib.Sym.oneHomeomorph`. -/
-theorem oneHomeomorph_def (α : Type*) [TopologicalSpace α] :
-    oneHomeomorph α =
-      ⟨Sym.oneEquiv, continuous_replicate (n := 1), (oneHomeomorph α).continuous_invFun⟩ :=
-  rfl
-
-/-- The underlying equivalence of `PaperLib.Sym.oneHomeomorph α` is `Sym.oneEquiv`. -/
+/-- The underlying equivalence of `Sym.oneHomeomorph (α := α)` is `Sym.oneEquiv`. -/
 @[simp, grind =]
 theorem oneHomeomorph_toEquiv (α : Type*) [TopologicalSpace α] :
-    (oneHomeomorph α).toEquiv = Sym.oneEquiv :=
-  rfl
+    (_root_.Sym.oneHomeomorph (α := α)).toEquiv = Sym.oneEquiv :=
+  Equiv.ext fun a ↦ _root_.Sym.oneHomeomorph_apply a
 
-/-- `PaperLib.Sym.oneHomeomorph α` sends `a : α` to the singleton unordered tuple
-`Sym.replicate 1 a`. -/
+/-- `Sym.oneHomeomorph` sends `a : α` to the singleton unordered tuple `Sym.replicate 1 a`. -/
 @[simp, grind =]
 theorem oneHomeomorph_apply {α : Type*} [TopologicalSpace α] (a : α) :
-    oneHomeomorph α a = Sym.replicate 1 a :=
+    _root_.Sym.oneHomeomorph a = Sym.replicate 1 a := by
+  apply Sym.coe_injective
+  rw [Sym.coe_replicate, _root_.Sym.oneHomeomorph_apply, Sym.oneEquiv_apply, Sym.coe_mk]
   rfl
 
-/-- The inverse of `PaperLib.Sym.oneHomeomorph α` recovers `a` from `Sym.replicate 1 a`. -/
+/-- The inverse of `Sym.oneHomeomorph` recovers `a` from `Sym.replicate 1 a`. -/
 @[simp, grind =]
 theorem oneHomeomorph_symm_apply {α : Type*} [TopologicalSpace α] (a : α) :
-    (oneHomeomorph α).symm (Sym.replicate 1 a) = a :=
-  (oneHomeomorph α).symm_apply_apply a
+    (Sym.oneHomeomorph (α := α)).symm (Sym.replicate 1 a) = a := by
+  rw [← oneHomeomorph_apply, Homeomorph.symm_apply_apply]
 
-/-- As a map `α → Sym α 1`, `PaperLib.Sym.oneHomeomorph α` coincides with `Sym.replicate 1`. -/
+/-- As a map `α → Sym α 1`, `Sym.oneHomeomorph` coincides with `Sym.replicate 1`. -/
 theorem oneHomeomorph_eq_replicate (α : Type*) [TopologicalSpace α] :
-    (oneHomeomorph α : α → Sym α 1) = Sym.replicate 1 :=
-  rfl
+    (Sym.oneHomeomorph (α := α) : α → Sym α 1) = Sym.replicate 1 :=
+  funext oneHomeomorph_apply
 
 end LowDegree
 
@@ -693,10 +672,10 @@ theorem not_isClosed_range_replicate_two_bool_top :
     (@t2Space_iff Bool ⊤).mp hT2 (by decide : (true : Bool) ≠ false)
   have hU_univ : U = Set.univ :=
     ((_root_.TopologicalSpace.isOpen_top_iff U).mp hU_open).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨true, htrue⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨true, htrue⟩)
   have hV_univ : V = Set.univ :=
     ((_root_.TopologicalSpace.isOpen_top_iff V).mp hV_open).resolve_left
-      (Set.nonempty_iff_ne_empty.mp ⟨false, hfalse⟩)
+      (Set.ne_empty_iff_nonempty.mpr ⟨false, hfalse⟩)
   rw [hU_univ, hV_univ, disjoint_self, Set.bot_eq_empty] at hdisj
   exact Set.notMem_empty true (hdisj ▸ Set.mem_univ true)
 

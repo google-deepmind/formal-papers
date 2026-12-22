@@ -54,6 +54,11 @@ over the open unit disk.
   `TauCeti.HardySpace.berezinNumber_eq_berezinRadius`,
   `TauCeti.HardySpace.berezinTransform_eq_zero_iff`,
   `TauCeti.HardySpace.berezinRadius_eq_zero_iff`.
+
+## References
+
+* Mubariz Garayev, Hocine Guediri, Najla Altwaijry, *Reverse inequalities for the Berezin number
+  of operators*, arXiv:2109.09012 (2021) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -515,44 +520,45 @@ theorem continuous_scalarKer_of_isAnalyticOn (H : Type*) {U : Set ℂ} [NormedAd
     (hU : IsOpen U) : Continuous (scalarKer H) := by
   rw [continuous_iff_continuousAt]
   intro z₀
-  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hU z₀.1 z₀.2
+  obtain ⟨r, hr_pos, hr_sub⟩ := Metric.isOpen_iff.mp hU z₀.val z₀.property
   set R : ℝ := r / 3
   have hR_pos : 0 < R := by positivity
-  have h2R_sub : closedBall z₀.1 (2 * R) ⊆ U :=
+  have h2R_sub : closedBall z₀.val (2 * R) ⊆ U :=
     (closedBall_subset_ball (by dsimp [R]; linarith)).trans hr_sub
-  have hBS : ∀ f : H, ∃ M : ℝ, ∀ ζ : closedBall z₀.1 (2 * R),
-      ‖eval H ⟨ζ.1, h2R_sub ζ.2⟩ f‖ ≤ M := fun f ↦ by
-    obtain ⟨M, hM⟩ := (isCompact_closedBall z₀.1 (2 * R)).exists_bound_of_continuousOn
+  have hBS : ∀ f : H, ∃ M : ℝ, ∀ ζ : closedBall z₀.val (2 * R),
+      ‖eval H ⟨ζ.val, h2R_sub ζ.property⟩ f‖ ≤ M := fun f ↦ by
+    obtain ⟨M, hM⟩ := (isCompact_closedBall z₀.val (2 * R)).exists_bound_of_continuousOn
       ((differentiableOn_extendZero f).continuousOn.mono h2R_sub)
     exact ⟨M, fun ζ ↦ by
-      simpa [eval_apply, extendZero_apply_of_mem f (h2R_sub ζ.2)] using hM ζ.1 ζ.2⟩
+      simpa [eval_apply, extendZero_apply_of_mem f (h2R_sub ζ.property)] using hM ζ.val ζ.property⟩
   obtain ⟨C, hC⟩ := banach_steinhaus hBS
   set C₀ : ℝ := max C 0
-  have heval_le : ∀ ζ ∈ closedBall z₀.1 (2 * R), ∀ hζ : ζ ∈ U, ‖eval H ⟨ζ, hζ⟩‖ ≤ C₀ :=
+  have heval_le : ∀ ζ ∈ closedBall z₀.val (2 * R), ∀ hζ : ζ ∈ U, ‖eval H ⟨ζ, hζ⟩‖ ≤ C₀ :=
     fun ζ hζ _ ↦ (hC ⟨ζ, hζ⟩).trans (le_max_left C 0)
-  have hderiv_le : ∀ (f : H), ∀ w ∈ closedBall z₀.1 R,
+  have hderiv_le : ∀ (f : H), ∀ w ∈ closedBall z₀.val R,
       ‖deriv (extendZero f) w‖ ≤ C₀ * ‖f‖ / R := fun f w hw ↦ by
-    have hw_sub : closedBall w R ⊆ closedBall z₀.1 (2 * R) := fun ζ hζ ↦ by
-      rw [mem_closedBall] at hw hζ ⊢; linarith [dist_triangle ζ w z₀.1]
+    have hw_sub : closedBall w R ⊆ closedBall z₀.val (2 * R) := fun ζ hζ ↦ by
+      rw [mem_closedBall] at hw hζ ⊢; linarith [dist_triangle ζ w z₀.val]
     have hd : DiffContOnCl ℂ (extendZero f) (ball w R) :=
       ((differentiableOn_extendZero f).mono
         (closure_ball_subset_closedBall.trans (hw_sub.trans h2R_sub))).diffContOnCl
     refine Complex.norm_deriv_le_of_forall_mem_sphere_norm_le hR_pos hd fun ζ hζ ↦ ?_
-    have hζ2R : ζ ∈ closedBall z₀.1 (2 * R) := hw_sub (sphere_subset_closedBall hζ)
+    have hζ2R : ζ ∈ closedBall z₀.val (2 * R) := hw_sub (sphere_subset_closedBall hζ)
     rw [extendZero_apply_of_mem f (h2R_sub hζ2R), ← eval_apply]
     exact ((eval H ⟨ζ, h2R_sub hζ2R⟩).le_opNorm f).trans
       (mul_le_mul_of_nonneg_right (heval_le ζ hζ2R (h2R_sub hζ2R)) (norm_nonneg f))
-  have hlip : ∀ z : U, z.1 ∈ ball z₀.1 R →
-      ‖scalarKer H z - scalarKer H z₀‖ ≤ C₀ / R * ‖z.1 - z₀.1‖ := fun z hz ↦ by
+  have hlip : ∀ z : U, z.val ∈ ball z₀.val R →
+      ‖scalarKer H z - scalarKer H z₀‖ ≤ C₀ / R * ‖z.val - z₀.val‖ := fun z hz ↦ by
     set f : H := scalarKer H z - scalarKer H z₀
-    have hR2R : ball z₀.1 R ⊆ closedBall z₀.1 (2 * R) :=
+    have hR2R : ball z₀.val R ⊆ closedBall z₀.val (2 * R) :=
       ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith))
-    have hmvt := (convex_ball z₀.1 R).norm_image_sub_le_of_norm_deriv_le
+    have hmvt := (convex_ball z₀.val R).norm_image_sub_le_of_norm_deriv_le
       (𝕜 := ℂ) (f := extendZero f) (C := C₀ * ‖f‖ / R)
       (fun w hw ↦ (differentiableOn_extendZero f).differentiableAt
         (hU.mem_nhds (h2R_sub (hR2R hw))))
       (fun w hw ↦ hderiv_le f w (ball_subset_closedBall hw)) (mem_ball_self hR_pos) hz
-    rw [extendZero_apply_of_mem f z.2, extendZero_apply_of_mem f z₀.2, ← inner_scalarKer_left,
+    rw [extendZero_apply_of_mem f z.property, extendZero_apply_of_mem f z₀.property, ←
+        inner_scalarKer_left,
       ← inner_scalarKer_left, ← inner_sub_left,
       show scalarKer H z - scalarKer H z₀ = f from rfl,
       inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.norm_ofReal,
@@ -560,17 +566,17 @@ theorem continuous_scalarKer_of_isAnalyticOn (H : Type*) {U : Set ℂ} [NormedAd
     by_cases hf0 : ‖f‖ = 0
     · rw [hf0]; exact mul_nonneg (div_nonneg (le_max_right C 0) hR_pos.le) (norm_nonneg _)
     · have hf_pos : 0 < ‖f‖ := lt_of_le_of_ne (norm_nonneg f) (Ne.symm hf0)
-      have hrew : C₀ * ‖f‖ / R * ‖z.1 - z₀.1‖ = (C₀ / R * ‖z.1 - z₀.1‖) * ‖f‖ := by ring
+      have hrew : C₀ * ‖f‖ / R * ‖z.val - z₀.val‖ = (C₀ / R * ‖z.val - z₀.val‖) * ‖f‖ := by ring
       rw [sq, hrew] at hmvt
       exact le_of_mul_le_mul_right hmvt hf_pos
   rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
-  have hlim : Tendsto (fun z : U ↦ C₀ / R * ‖z.1 - z₀.1‖) (𝓝 z₀) (𝓝 0) := by
-    have hcont : Continuous (fun z : U ↦ C₀ / R * ‖z.1 - z₀.1‖) := by fun_prop
-    have h0 : C₀ / R * ‖z₀.1 - z₀.1‖ = 0 := by simp
+  have hlim : Tendsto (fun z : U ↦ C₀ / R * ‖z.val - z₀.val‖) (𝓝 z₀) (𝓝 0) := by
+    have hcont : Continuous (fun z : U ↦ C₀ / R * ‖z.val - z₀.val‖) := by fun_prop
+    have h0 : C₀ / R * ‖z₀.val - z₀.val‖ = 0 := by simp
     simpa [h0] using hcont.tendsto z₀
   refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
-  filter_upwards [continuous_subtype_val.continuousAt.preimage_mem_nhds
-    (ball_mem_nhds z₀.1 hR_pos)] with z hz
+  filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
+    (ball_mem_nhds z₀.val hR_pos)] with z hz
   exact hlip z hz
 
 /-- The sesquiholomorphic Berezin pairing `Φ_A(z, w) = ⟪k_z, A k_{star w}⟫_ℂ` on
@@ -609,9 +615,9 @@ theorem sesquiSymbol_apply_of_notMem {U : Set ℂ} {H : Type*} [NormedAddCommGro
 `‖scalarKer H z‖ ^ 2 * berezinSymbol A z`. -/
 theorem sesquiSymbol_conj_diag {U : Set ℂ} {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] [RKHS ℂ H U ℂ] (A : H →L[ℂ] H) (z : U) :
-    sesquiSymbol A (z.1, star z.1) = ((‖scalarKer H z‖ ^ 2 : ℝ) : ℂ) * berezinSymbol A z := by
-  have hp : (z.1, star z.1) ∈ U ×ˢ (star ⁻¹' U) := ⟨z.2, by simp⟩
-  have hsub : (⟨star (star z.1), hp.2⟩ : U) = z := Subtype.ext (star_star z.1)
+    sesquiSymbol A (z.val, star z.val) = ((‖scalarKer H z‖ ^ 2 : ℝ) : ℂ) * berezinSymbol A z := by
+  have hp : (z.val, star z.val) ∈ U ×ˢ (star ⁻¹' U) := ⟨z.property, by simp⟩
+  have hsub : (⟨star (star z.val), hp.2⟩ : U) = z := Subtype.ext (star_star z.val)
   rw [sesquiSymbol_apply_of_mem A hp, hsub]
   conv_lhs => rw [scalarKer_eq_norm_smul_normKerFun H z]
   rw [map_smul, inner_smul_left, inner_smul_right, RCLike.conj_ofReal, ← berezinSymbol_def,
@@ -619,12 +625,13 @@ theorem sesquiSymbol_conj_diag {U : Set ℂ} {H : Type*} [NormedAddCommGroup H]
   simp [mul_assoc, sq]
 
 private def prodEquivFinTwo : (ℂ × ℂ) ≃L[ℂ] (Fin 2 → ℂ) :=
-  ContinuousLinearEquiv.equivOfInverse
+  ContinuousLinearEquiv.ofContinuousLinearMap
     (ContinuousLinearMap.pi (Fin.cases (ContinuousLinearMap.fst ℂ ℂ ℂ)
       (fun _ ↦ ContinuousLinearMap.snd ℂ ℂ ℂ)))
     ((ContinuousLinearMap.proj (0 : Fin 2)).prod (ContinuousLinearMap.proj (1 : Fin 2)))
-    (fun p ↦ by ext <;> rfl)
-    (fun q ↦ by ext i; refine Fin.cases rfl (fun j ↦ ?_) i; rw [Fin.eq_zero j]; rfl)
+    (ContinuousLinearMap.ext fun q ↦ by
+      ext i; refine Fin.cases rfl (fun j ↦ ?_) i; rw [Fin.eq_zero j]; rfl)
+    (ContinuousLinearMap.ext fun p ↦ by ext <;> rfl)
 
 /-- **Joint analyticity of the sesquiholomorphic Berezin pairing**: on an open set `U ⊆ ℂ`,
 `sesquiSymbol A` is jointly complex-analytic on `U ×ˢ (star ⁻¹' U)`. -/
@@ -638,14 +645,14 @@ theorem analyticOnNhd_sesquiSymbol_of_isAnalyticOn {U : Set ℂ} {H : Type*}
   have hcont : ContinuousOn (sesquiSymbol A) V := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hfun : V.domRestrict (sesquiSymbol A) = fun p : V ↦
-        ⟪scalarKer H ⟨p.1.1, p.2.1⟩, A (scalarKer H ⟨star p.1.2, p.2.2⟩)⟫_ℂ :=
-      funext fun p ↦ sesquiSymbol_apply_of_mem A p.2
+        ⟪scalarKer H ⟨p.val.1, p.property.1⟩, A (scalarKer H ⟨star p.val.2, p.property.2⟩)⟫_ℂ :=
+      funext fun p ↦ sesquiSymbol_apply_of_mem A p.property
     rw [hfun]
-    have hc1 : Continuous (fun p : V ↦ scalarKer H ⟨p.1.1, p.2.1⟩) :=
-      hker_cont.comp ((continuous_fst.comp continuous_subtype_val).subtype_mk _)
-    have hc2 : Continuous (fun p : V ↦ scalarKer H ⟨star p.1.2, p.2.2⟩) :=
+    have hc1 : Continuous (fun p : V ↦ scalarKer H ⟨p.val.1, p.property.1⟩) :=
+      hker_cont.comp ((continuous_fst.comp continuous_subtypeVal).subtype_mk _)
+    have hc2 : Continuous (fun p : V ↦ scalarKer H ⟨star p.val.2, p.property.2⟩) :=
       hker_cont.comp ((continuous_star.comp
-        (continuous_snd.comp continuous_subtype_val)).subtype_mk _)
+        (continuous_snd.comp continuous_subtypeVal)).subtype_mk _)
     exact hc1.inner (A.continuous.comp hc2)
   have hd_fst : ∀ p ∈ V, DifferentiableAt ℂ (fun x ↦ sesquiSymbol A (x, p.2)) p.1 := by
     rintro ⟨z, w⟩ ⟨hz, hw⟩
@@ -724,7 +731,7 @@ theorem berezinSymbol_eq_zero_iff_of_isAnalyticOn {U : Set ℂ} {H : Type*}
       hU_conn.prod (hstarU ▸ hU_conn.image _ Complex.conjCLE.continuous.continuousOn)
     have hana : AnalyticOnNhd ℂ (sesquiSymbol A) V :=
       analyticOnNhd_sesquiSymbol_of_isAnalyticOn hU_open A
-    have hdiag : ∀ z : U, sesquiSymbol A (z.1, star z.1) = 0 := fun z ↦ by
+    have hdiag : ∀ z : U, sesquiSymbol A (z.val, star z.val) = 0 := fun z ↦ by
       rw [sesquiSymbol_conj_diag, congrFun hA z, Pi.zero_apply, mul_zero]
     let Ψ : ℂ × ℂ → ℂ × ℂ := fun q ↦
       (z₀ + q.1 + Complex.I * q.2, star z₀ + q.1 - Complex.I * q.2)
@@ -782,15 +789,15 @@ theorem berezinSymbol_eq_zero_iff_of_isAnalyticOn {U : Set ℂ} {H : Type*}
       hana.eqOn_zero_of_preconnected_of_eventuallyEq_zero hV_conn ⟨hz₀, by simp [hz₀]⟩ hev0
     have hA_ker : ∀ w : U, A (scalarKer H w) = 0 := fun w ↦ by
       refine RKHS.ext fun z ↦ ?_
-      have hp : (z.1, star w.1) ∈ V := ⟨z.2, by simp⟩
-      have hsub : (⟨star (star w.1), hp.2⟩ : U) = w := Subtype.ext (star_star w.1)
+      have hp : (z.val, star w.val) ∈ V := ⟨z.property, by simp⟩
+      have hsub : (⟨star (star w.val), hp.2⟩ : U) = w := Subtype.ext (star_star w.val)
       have hz0 := hall_zero hp
       rw [sesquiSymbol_apply_of_mem A hp, hsub, inner_scalarKer_left] at hz0; simpa using hz0
     exact ext_of_apply_normKerFun fun w ↦ by
       rw [normKerFun_eq_smul, map_smul, hA_ker w, smul_zero, zero_apply]
   · rw [Set.not_nonempty_iff_eq_empty] at hU_ne
     refine ContinuousLinearMap.ext fun f ↦ RKHS.ext fun z ↦ False.elim ?_
-    exact (Set.eq_empty_iff_forall_notMem.mp hU_ne) z.1 z.2
+    exact (Set.eq_empty_iff_forall_notMem.mp hU_ne) z.val z.property
 
 /-- **Berezin number faithfulness on analytic RKHS**: if `U ⊆ ℂ` is open and preconnected and `H`
 is a complete analytic complex RKHS over `U`, then `berezinNumber A = 0 ↔ A = 0`. -/
@@ -928,7 +935,8 @@ instance instRKHS : RKHS ℂ HardySpace (Metric.ball (0 : ℂ) 1) ℂ where
 @[scoped simp, scoped grind =]
 theorem coe_rkhs_apply (f : HardySpace) (w : Metric.ball (0 : ℂ) 1) :
     f w = f.diskFunction w := by
-  change ContinuousLinearMap.pi diskEvaluation f w = f.diskFunction w; simp
+  change ContinuousLinearMap.pi diskEvaluation f w = f.diskFunction w
+  simp [diskEvaluation_apply]
 
 /-- `TauCeti.HardySpace` is a nonvanishing RKHS over the open unit disk. -/
 instance instIsNonvanishing : RKHS.IsNonvanishing HardySpace where
@@ -956,7 +964,7 @@ theorem berezinSymbol_eq_berezinTransform (T : HardySpace →L[ℂ] HardySpace)
     (w : Metric.ball (0 : ℂ) 1) :
     RKHS.berezinSymbol T w = berezinTransform T w := by
   rw [RKHS.berezinSymbol_def, normKerFun_eq_normalize_reproducingKernel,
-    berezinTransform_apply_of_mem_ball T w.2]
+    berezinTransform_apply_of_mem_ball T w.property]
 
 @[scoped simp, scoped grind =]
 theorem berezinSet_eq_berezinRange (T : HardySpace →L[ℂ] HardySpace) :

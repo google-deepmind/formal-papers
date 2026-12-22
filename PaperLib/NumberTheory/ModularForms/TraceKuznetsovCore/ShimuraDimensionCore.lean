@@ -123,7 +123,7 @@ private lemma cuspForm_SL_slash_periodic {N k : ℕ} [NeZero N]
     Function.Periodic ((f.toFun ∣[(2 * (k : ℤ))] γ) ∘ UpperHalfPlane.ofComplex)
       ((localMultiplicity (jGamma0 N) (.ofCusp D.cuspOrbit) : ℕ) : ℝ) := by
   set e : ℕ := localMultiplicity (jGamma0 N) (.ofCusp D.cuspOrbit)
-  obtain ⟨σ, hσ, hgen⟩ := D.generator.2
+  obtain ⟨σ, hσ, hgen⟩ := D.generator.property
   have hconj_eq : sl2zToPSL2R (γ⁻¹ * σ * γ) =
       sl2zToPSL2R (_root_.ModularGroup.T ^ (e : ℤ)) := by
     have h1 := D.scaling_mul_generator_zpow_mul_inv 1
@@ -176,7 +176,7 @@ private lemma cuspForm_SL_slash_periodic {N k : ℕ} [NeZero N]
 
 private lemma qParam_natCast_pow {e : ℕ} (he : 1 ≤ e) (z : ℂ) :
     Function.Periodic.qParam (e : ℝ) z ^ e = Function.Periodic.qParam 1 z := by
-  simp only [Function.Periodic.qParam, ← Complex.exp_nat_mul]; congr 1
+  simp only [Function.Periodic.qParam, ← Complex.exp_natCast_mul]; congr 1
   have heR : (e : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   push_cast; field_simp [heR]
 
@@ -328,7 +328,7 @@ private lemma cuspFormRatioH_invariant (N k : ℕ)
     (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) (2 * (k : ℤ)))
     (δ : gamma0PSL N) (τ : ℍ) :
     cuspFormRatioH N k f (δ • τ) = cuspFormRatioH N k f τ := by
-  obtain ⟨γ, hγ, hδ⟩ := δ.2
+  obtain ⟨γ, hγ, hδ⟩ := δ.property
   have hsmul : δ • τ = γ • τ := by
     change (δ : PSL(2, ℝ)) • τ = γ • τ
     rw [← hδ, UpperHalfPlane.sl2zToPSL2R_smul]
@@ -477,7 +477,7 @@ private lemma cuspFormToMeromorphic_mem (N k : ℕ) [NeZero N]
   rw [hord_eq]
   cases x with
   | ofQuotient q =>
-    induction q using Quotient.inductionOn' with
+    induction q using Quotient.inductionOn with
     | h z =>
       have hnt : RiemannSurface.meromorphicOrderAt (cuspFormDescendX0 N k f)
           (.ofQuotient (Quotient.mk'' z)) ≠ ⊤ := by
@@ -564,11 +564,11 @@ private lemma cuspFormToMeromorphic_add (N k : ℕ) [NeZero N]
       (cuspFormToMeromorphic N k f₁) (cuspFormToMeromorphic N k f₂) x,
     eventually_mem_range_ofQuotient_nhdsNE N x] with y hy0 hy1 hy2 hyadd hq
   obtain ⟨q, rfl⟩ := hq
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h z =>
-    rw [hy0, hyadd, Pi.add_apply, hy1, hy2, Quotient.mk''_eq_mk, cuspFormDescendX0_comp,
-      cuspFormDescendX0_comp, cuspFormDescendX0_comp, cuspFormRatioH, cuspFormRatioH,
-      cuspFormRatioH, FunLike.coe_add, Pi.add_apply, add_div]
+    rw [hy0, hyadd, Pi.add_apply, hy1, hy2, cuspFormDescendX0_comp, cuspFormDescendX0_comp,
+      cuspFormDescendX0_comp, cuspFormRatioH, cuspFormRatioH, cuspFormRatioH, FunLike.coe_add,
+      Pi.add_apply, add_div]
 
 private lemma cuspFormToMeromorphic_smul (N k : ℕ) [NeZero N] (c : ℂ)
     (f : CuspForm ((Gamma0 N).map (mapGL ℝ)) (2 * (k : ℤ))) :
@@ -581,11 +581,11 @@ private lemma cuspFormToMeromorphic_smul (N k : ℕ) [NeZero N] (c : ℂ)
       (algebraMap ℂ (MeromorphicFunction (X0 N)) c) (cuspFormToMeromorphic N k f) x,
     eventually_mem_range_ofQuotient_nhdsNE N x] with y hy0 hy1 hymul hq
   obtain ⟨q, rfl⟩ := hq
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h z =>
     rw [hy0, hymul, Pi.mul_apply, MeromorphicFunction.finitePart_algebraMap, hy1,
-      Quotient.mk''_eq_mk, cuspFormDescendX0_comp, cuspFormDescendX0_comp,
-      cuspFormRatioH, cuspFormRatioH, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]
+      cuspFormDescendX0_comp, cuspFormDescendX0_comp, cuspFormRatioH, cuspFormRatioH,
+      FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_div_assoc]
 
 /-- The canonical $\mathbb{C}$-linear map from $S_{2k}(\Gamma_0(N))$ to the Riemann--Roch space
 $L(D_{2k})$ sending $f$ to $f(\tau) / j'(\tau)^k$. -/
@@ -826,22 +826,22 @@ private lemma cuspFormToRiemannRochSpace_surjective (N k : ℕ) [NeZero N] :
     eventually_notMem_of_finite_nhdsNE
       ((jGamma0 N).finite_fiber (ModularForm.j UpperHalfPlane.I : OnePoint ℂ)) x] with
     y hy_fp hy_q hy_inf hy_ρ hy_I
-  obtain ⟨q, rfl⟩ := hy_q; induction q using Quotient.inductionOn' with
+  obtain ⟨q, rfl⟩ := hy_q; induction q using Quotient.inductionOn with
   | h z =>
-    rw [hy_fp, Quotient.mk''_eq_mk, cuspFormDescendX0_comp, cuspFormRatioH]
+    rw [hy_fp, cuspFormDescendX0_comp, cuspFormRatioH]
     have hne_ρ : (Quotient.mk'' z : orbitRel.Quotient SL(2, ℤ) ℍ) ≠
         Quotient.mk'' UpperHalfPlane.ρ := fun hq ↦ by
       obtain ⟨σ, hσ⟩ := mem_orbit_iff.mp (Quotient.exact' hq)
       have hj : ModularForm.j (σ • UpperHalfPlane.ρ) = ModularForm.j UpperHalfPlane.ρ :=
         TauCeti.ModularForm.j_smul σ UpperHalfPlane.ρ
-      exact hy_ρ (by rw [Set.mem_preimage, Set.mem_singleton_iff, Quotient.mk''_eq_mk,
+      exact hy_ρ (by rw [Set.mem_preimage, Set.mem_singleton_iff,
         jGamma0_ofQuotient_mk, ← hσ, hj])
     have hne_I : (Quotient.mk'' z : orbitRel.Quotient SL(2, ℤ) ℍ) ≠
         Quotient.mk'' UpperHalfPlane.I := fun hq ↦ by
       obtain ⟨σ, hσ⟩ := mem_orbit_iff.mp (Quotient.exact' hq)
       have hj : ModularForm.j (σ • UpperHalfPlane.I) = ModularForm.j UpperHalfPlane.I :=
         TauCeti.ModularForm.j_smul σ UpperHalfPlane.I
-      exact hy_I (by rw [Set.mem_preimage, Set.mem_singleton_iff, Quotient.mk''_eq_mk,
+      exact hy_I (by rw [Set.mem_preimage, Set.mem_singleton_iff,
         jGamma0_ofQuotient_mk, ← hσ, hj])
     have hcont_gH : ContinuousAt gH z := (g.continuousAt_finitePart hy_inf).comp
       (f := fun w : ℍ ↦ ofQuotient (Quotient.mk'' w))

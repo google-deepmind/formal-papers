@@ -56,6 +56,12 @@ classifies its one-dimensional Lie subalgebras up to inner adjoint conjugacy:
   `LieAlgebra.DiagonalWeight.isOptimalOneDimSystem_diagonalWeight4_distinct`,
   `LieAlgebra.DiagonalWeight.isOptimalOneDimSystem_diagonalWeight4_equal`,
   `LieAlgebra.DiagonalWeight.not_isOptimalOneDimSystem_insert_abGen0_two`.
+
+## References
+
+* Rohollah Bakhshandeh-Chamazkoti, Mohsen Alipour, *Lie symmetries reduction and spectral
+  methods on the fractional two-dimensional heat equation*, arXiv:2204.08028 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

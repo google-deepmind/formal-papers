@@ -31,10 +31,10 @@ namespace ProbabilityTheory
 section SpitzerLaplace
 
 private lemma walkMax_eq_walkSum_of_firstArgmax {Ω : Type*} (X : ℕ → Ω → ℝ) {m k : ℕ}
-    (hkm : k ≤ m) {ω : Ω} (hp : (fun i : Fin k ↦ X i.1 ω) ∈ firstArgmaxPrefix k)
-    (hn : (fun i : Fin (m - k) ↦ X (k + i.1) ω) ∈ weakSurvivalBlock (m - k)) :
+    (hkm : k ≤ m) {ω : Ω} (hp : (fun i : Fin k ↦ X i.val ω) ∈ firstArgmaxPrefix k)
+    (hn : (fun i : Fin (m - k) ↦ X (k + i.val) ω) ∈ weakSurvivalBlock (m - k)) :
     walkMax X m ω = walkSum X k ω := by
-  have h0 : ∀ q r, r ≤ q → finPrefSum (fun i : Fin q ↦ X i.1 ω) r = walkSum X r ω :=
+  have h0 : ∀ q r, r ≤ q → finPrefSum (fun i : Fin q ↦ X i.val ω) r = walkSum X r ω :=
     fun q r hr ↦ by simpa using finPrefSum_eq_walkSum X 0 q r hr ω
   refine le_antisymm ?_ (walkSum_le_walkMax X hkm ω)
   rw [walkMax_def]; refine Finset.sup'_le _ _ fun r hr ↦ ?_
@@ -74,9 +74,9 @@ theorem tsum_pow_mul_integral_exp_neg_walkMax_eq_exp {Ω : Type*} [MeasurableSpa
   have haeS : ∀ k, AEMeasurable (walkSum X k) P := fun k ↦
     Finset.aemeasurable_fun_sum _ fun i _ ↦ hae i
   have hexp_m : Measurable (fun u : ℝ ↦ Real.exp (-s * u)) := by fun_prop
-  let Epos (k : ℕ) : Set Ω := {ω | (fun i : Fin k ↦ X i.1 ω) ∈ firstArgmaxPrefix k}
+  let Epos (k : ℕ) : Set Ω := {ω | (fun i : Fin k ↦ X i.val ω) ∈ firstArgmaxPrefix k}
   have hEpos_null : ∀ k, NullMeasurableSet (Epos k) P := fun k ↦
-    (AEMeasurable.of_eval fun i : Fin k ↦ hae i.1).nullMeasurableSet_preimage
+    (AEMeasurable.of_eval fun i : Fin k ↦ hae i.val).nullMeasurableSet_preimage
       (measurableSet_firstArgmaxPrefix k)
   let Bpos (k : ℕ) : Measure ℝ := (P.restrict (Epos k)).map (walkSum X k)
   have hBpos_eq : ∀ k, Bpos k = spitzerMeasure μ (Set.Ioi 0) k := fun k ↦
@@ -146,10 +146,10 @@ theorem tsum_pow_mul_integral_exp_neg_walkMax_eq_exp {Ω : Type*} [MeasurableSpa
       ∑ k ∈ Finset.range (m + 1), q k * weakSurvivalProb P X (m - k) := by
     intro m
     let D (k : ℕ) : Set Ω :=
-      Epos k ∩ {ω | (fun i : Fin (m - k) ↦ X (k + i.1) ω) ∈ weakSurvivalBlock (m - k)}
+      Epos k ∩ {ω | (fun i : Fin (m - k) ↦ X (k + i.val) ω) ∈ weakSurvivalBlock (m - k)}
     have hD_null : ∀ k, NullMeasurableSet (D k) P := fun k ↦
       (hEpos_null k).inter
-        ((AEMeasurable.of_eval fun i : Fin (m - k) ↦ hae (k + i.1)).nullMeasurableSet_preimage
+        ((AEMeasurable.of_eval fun i : Fin (m - k) ↦ hae (k + i.val)).nullMeasurableSet_preimage
           (measurableSet_weakSurvivalBlock (m - k)))
     have hpt : ∀ ω, Real.exp (-s * walkMax X m ω) =
         ∑ k ∈ Finset.range (m + 1), (D k).indicator (fun ω ↦ Real.exp (-s * walkSum X k ω)) ω := by
@@ -175,11 +175,11 @@ theorem tsum_pow_mul_integral_exp_neg_walkMax_eq_exp {Ω : Type*} [MeasurableSpa
       · rw [Set.indicator_of_notMem h, norm_zero]; exact zero_le_one
     rw [integral_congr_ae (ae_of_all _ hpt), integral_finsetSum _ hterm_int]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    let U : Ω → Fin k → ℝ := fun ω i ↦ X i.1 ω
-    let V : Ω → Fin (m - k) → ℝ := fun ω i ↦ X (k + i.1) ω
-    let V₀ : Ω → Fin (m - k) → ℝ := fun ω i ↦ X i.1 ω
-    have hU_ae : AEMeasurable U P := AEMeasurable.of_eval fun i ↦ hae i.1
-    have hV_ae : AEMeasurable V P := AEMeasurable.of_eval fun i ↦ hae (k + i.1)
+    let U : Ω → Fin k → ℝ := fun ω i ↦ X i.val ω
+    let V : Ω → Fin (m - k) → ℝ := fun ω i ↦ X (k + i.val) ω
+    let V₀ : Ω → Fin (m - k) → ℝ := fun ω i ↦ X i.val ω
+    have hU_ae : AEMeasurable U P := AEMeasurable.of_eval fun i ↦ hae i.val
+    have hV_ae : AEMeasurable V P := AEMeasurable.of_eval fun i ↦ hae (k + i.val)
     have hindUV : IndepFun U V P := indepFun_fin_blocks hind hae k (m - k)
     have hV_id : IdentDistrib V V₀ P P := identDistrib_fin_shift hind hident k (m - k)
     let f₁ : (Fin k → ℝ) → ℝ := (firstArgmaxPrefix k).indicator fun x ↦ Real.exp (-s * ∑ i, x i)
@@ -192,8 +192,8 @@ theorem tsum_pow_mul_integral_exp_neg_walkMax_eq_exp {Ω : Type*} [MeasurableSpa
     have hprod_eq : (D k).indicator (fun ω ↦ Real.exp (-s * walkSum X k ω)) =
         fun ω ↦ (f₁ ∘ U) ω * (f₂ ∘ V) ω := by
       ext ω; dsimp only [Function.comp_apply, f₁, f₂, U, V]
-      by_cases h1 : (fun i : Fin k ↦ X i.1 ω) ∈ firstArgmaxPrefix k <;>
-        by_cases h2 : (fun i : Fin (m - k) ↦ X (k + i.1) ω) ∈ weakSurvivalBlock (m - k)
+      by_cases h1 : (fun i : Fin k ↦ X i.val ω) ∈ firstArgmaxPrefix k <;>
+        by_cases h2 : (fun i : Fin (m - k) ↦ X (k + i.val) ω) ∈ weakSurvivalBlock (m - k)
       · rw [Set.indicator_of_mem (show ω ∈ D k from ⟨h1, h2⟩), Set.indicator_of_mem h1,
           Set.indicator_of_mem h2, mul_one, walkSum_def, Fin.sum_univ_eq_sum_range (X · ω) k]
       · rw [Set.indicator_of_notMem (fun h : ω ∈ D k ↦ h2 h.2), Set.indicator_of_notMem h2,
@@ -208,7 +208,7 @@ theorem tsum_pow_mul_integral_exp_neg_walkMax_eq_exp {Ω : Type*} [MeasurableSpa
     have h1_eq : ∫ ω, (f₁ ∘ U) ω ∂P = q k := by
       have hrew : (f₁ ∘ U) = (Epos k).indicator fun ω ↦ Real.exp (-s * walkSum X k ω) := by
         ext ω; dsimp only [Function.comp_apply, f₁, U]
-        by_cases h1 : (fun i : Fin k ↦ X i.1 ω) ∈ firstArgmaxPrefix k
+        by_cases h1 : (fun i : Fin k ↦ X i.val ω) ∈ firstArgmaxPrefix k
         · rw [Set.indicator_of_mem h1, Set.indicator_of_mem (show ω ∈ Epos k from h1),
             walkSum_def, Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) k]
         · rw [Set.indicator_of_notMem h1, Set.indicator_of_notMem (show ω ∉ Epos k from h1)]
@@ -232,7 +232,7 @@ theorem tsum_pow_mul_integral_exp_neg_walkMax_eq_exp {Ω : Type*} [MeasurableSpa
         · rw [Set.indicator_of_notMem (mt (hiff ω).mp h), Set.indicator_of_notMem
             (show ω ∉ {ω | ∀ r ∈ Finset.Icc 1 (m - k), walkSum X r ω ≤ 0} from h)]
       have hnull_neg : NullMeasurableSet {ω | ∀ r ∈ Finset.Icc 1 (m - k), walkSum X r ω ≤ 0} P :=
-        ((AEMeasurable.of_eval fun i : Fin (m - k) ↦ hae i.1).nullMeasurableSet_preimage
+        ((AEMeasurable.of_eval fun i : Fin (m - k) ↦ hae i.val).nullMeasurableSet_preimage
           (measurableSet_weakSurvivalBlock (m - k))).congr (ae_of_all _ hiff)
       rw [hrew, integral_indicator₀ hnull_neg, integral_const, smul_eq_mul, mul_one,
         Measure.real, Measure.restrict_apply_univ, ← measureReal_def, weakSurvivalProb_def]

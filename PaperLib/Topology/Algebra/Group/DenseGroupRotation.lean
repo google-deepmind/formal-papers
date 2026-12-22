@@ -497,18 +497,18 @@ private lemma surjective_quotient_map_of_denseRange {K : Type*} [AddCommGroup K]
 `χ ↦ χ.1 (Multiplicative.ofAdd g)`. -/
 def evalToDual (Λ : Subgroup (PontryaginDual (Multiplicative G))) : G →ₜ+ DiscreteDual Λ where
   toFun g := DiscreteDual.mk
-    { toFun := fun χ ↦ χ.1 (Multiplicative.ofAdd g)
+    { toFun := fun χ ↦ χ.val (Multiplicative.ofAdd g)
       map_one' := rfl, map_mul' := fun _ _ ↦ rfl }
   map_zero' := DiscreteDual.ext fun χ ↦ by simp [DiscreteDual.mk_apply]
   map_add' g₁ g₂ := DiscreteDual.ext fun χ ↦ by
-    change χ.1 (Multiplicative.ofAdd (g₁ + g₂)) =
-      χ.1 (Multiplicative.ofAdd g₁) * χ.1 (Multiplicative.ofAdd g₂)
+    change χ.val (Multiplicative.ofAdd (g₁ + g₂)) =
+      χ.val (Multiplicative.ofAdd g₁) * χ.val (Multiplicative.ofAdd g₂)
     rw [ofAdd_add, map_mul]
   continuous_toFun := DiscreteDual.continuous_iff.mpr fun χ ↦
-    (map_continuous χ.1).comp continuous_ofAdd
+    (map_continuous χ.val).comp continuous_ofAdd
 
 @[simp, grind =] theorem evalToDual_apply (Λ : Subgroup (PontryaginDual (Multiplicative G)))
-    (g : G) (χ : Λ) : evalToDual Λ g χ = χ.1 (Multiplicative.ofAdd g) := rfl
+    (g : G) (χ : Λ) : evalToDual Λ g χ = χ.val (Multiplicative.ofAdd g) := rfl
 
 /-- **Dense range of canonical evaluation**: for any subgroup `Λ` of continuous characters on `G`,
 the evaluation homomorphism `evalToDual Λ : G →ₜ+ DiscreteDual Λ` has dense range. -/
@@ -540,7 +540,7 @@ theorem denseRange_evalToDual (Λ : Subgroup (PontryaginDual (Multiplicative G))
     have hmk0 : qHom (evalToDual Λ (Multiplicative.toAdd x)) = 0 :=
       (QuotientAddGroup.eq_zero_iff _).mpr
         (AddSubgroup.le_topologicalClosure _ ⟨Multiplicative.toAdd x, rfl⟩)
-    have hev : χ.1 x = α (Multiplicative.ofAdd (evalToDual Λ (Multiplicative.toAdd x))) :=
+    have hev : χ.val x = α (Multiplicative.ofAdd (evalToDual Λ (Multiplicative.toAdd x))) :=
       DFunLike.congr_fun hχ (Multiplicative.ofAdd (evalToDual Λ (Multiplicative.toAdd x)))
     rw [hev]
     change β (Multiplicative.ofAdd (qHom (evalToDual Λ (Multiplicative.toAdd x)))) = 1
@@ -574,23 +574,24 @@ def inducedDualEndo (Λ : Subgroup (PontryaginDual (Multiplicative G)))
     (φ : G →ₜ+ G) (hΛ : ∀ χ ∈ Λ, dualMap φ χ ∈ Λ) :
     DiscreteDual Λ →ₜ+ DiscreteDual Λ where
   toFun ψ := DiscreteDual.mk
-    { toFun := fun χ ↦ ψ ⟨dualMap φ χ.1, hΛ χ.1 χ.2⟩
+    { toFun := fun χ ↦ ψ ⟨dualMap φ χ.val, hΛ χ.val χ.property⟩
       map_one' := by
-        rw [show (⟨dualMap φ (1 : Λ).1, hΛ (1 : Λ).1 (1 : Λ).2⟩ : Λ) = 1 from
+        rw [show (⟨dualMap φ (1 : Λ).val, hΛ (1 : Λ).val (1 : Λ).property⟩ : Λ) = 1 from
           Subtype.ext (map_one (dualMap φ)), DiscreteDual.apply_one]
       map_mul' := fun χ₁ χ₂ ↦
-        (congrArg ψ (Subtype.ext (map_mul (dualMap φ) χ₁.1 χ₂.1) :
-          (⟨dualMap φ (χ₁ * χ₂).1, hΛ (χ₁ * χ₂).1 (χ₁ * χ₂).2⟩ : Λ) =
-            ⟨dualMap φ χ₁.1, hΛ χ₁.1 χ₁.2⟩ * ⟨dualMap φ χ₂.1, hΛ χ₂.1 χ₂.2⟩)).trans
+        (congrArg ψ (Subtype.ext (map_mul (dualMap φ) χ₁.val χ₂.val) :
+          (⟨dualMap φ (χ₁ * χ₂).val, hΛ (χ₁ * χ₂).val (χ₁ * χ₂).property⟩ : Λ) =
+            ⟨dualMap φ χ₁.val, hΛ χ₁.val χ₁.property⟩ * ⟨dualMap φ χ₂.val,
+              hΛ χ₂.val χ₂.property⟩)).trans
           (DiscreteDual.apply_mul ψ _ _) }
   map_zero' := DiscreteDual.ext fun _ ↦ rfl
   map_add' _ _ := DiscreteDual.ext fun _ ↦ rfl
   continuous_toFun := DiscreteDual.continuous_iff.mpr fun χ ↦
-    DiscreteDual.continuous_eval (⟨dualMap φ χ.1, hΛ χ.1 χ.2⟩ : Λ)
+    DiscreteDual.continuous_eval (⟨dualMap φ χ.val, hΛ χ.val χ.property⟩ : Λ)
 
 @[simp, grind =] theorem inducedDualEndo_apply (Λ : Subgroup (PontryaginDual (Multiplicative G)))
     (φ : G →ₜ+ G) (hΛ : ∀ χ ∈ Λ, dualMap φ χ ∈ Λ) (ψ : DiscreteDual Λ) (χ : Λ) :
-    inducedDualEndo Λ φ hΛ ψ χ = ψ ⟨dualMap φ χ.1, hΛ χ.1 χ.2⟩ := rfl
+    inducedDualEndo Λ φ hΛ ψ χ = ψ ⟨dualMap φ χ.val, hΛ χ.val χ.property⟩ := rfl
 
 @[simp] theorem inducedDualEndo_evalToDual (Λ : Subgroup (PontryaginDual (Multiplicative G)))
     (φ : G →ₜ+ G) (hΛ : ∀ χ ∈ Λ, dualMap φ χ ∈ Λ) (g : G) :
@@ -624,7 +625,7 @@ theorem inducedDualEndo_comm (Λ : Subgroup (PontryaginDual (Multiplicative G)))
       inducedDualEndo Λ φ₂ h₂ (inducedDualEndo Λ φ₁ h₁ ψ) χ
     rw [inducedDualEndo_apply, inducedDualEndo_apply, inducedDualEndo_apply, inducedDualEndo_apply]
     congr 1; apply Subtype.ext
-    have h12 : dualMap (φ₁.comp φ₂) χ.1 = dualMap (φ₂.comp φ₁) χ.1 := by rw [hcomm]
+    have h12 : dualMap (φ₁.comp φ₂) χ.val = dualMap (φ₂.comp φ₁) χ.val := by rw [hcomm]
     simpa [dualMap_comp] using h12
 
 /-- `inducedDualEndo` preserves finite `ℤ`-linear relations among endomorphisms. -/
@@ -683,7 +684,7 @@ theorem inducedDualEndoDiscrete_def [DiscreteTopology G]
     (hΛ : ∀ χ ∈ Λ, compChar φ continuous_of_discreteTopology χ ∈ Λ)
     (ψ : DiscreteDual Λ) (χ : Λ) :
     inducedDualEndoDiscrete Λ φ hΛ ψ χ =
-      ψ ⟨compChar φ continuous_of_discreteTopology χ.1, hΛ χ.1 χ.2⟩ := rfl
+      ψ ⟨compChar φ continuous_of_discreteTopology χ.val, hΛ χ.val χ.property⟩ := rfl
 
 @[simp] theorem inducedDualEndoDiscrete_evalToDual [DiscreteTopology G]
     (Λ : Subgroup (PontryaginDual (Multiplicative G))) (φ : G →+ G)
@@ -749,7 +750,7 @@ private lemma haarFourierCoeff_eq_zero_of_rotation_eigenfunction
     (heig : ∀ g : G, (fun z ↦ f (z + evalToDual Λ g)) =ᵐ[addHaarProb (DiscreteDual Λ)]
       fun z ↦ (ξ (Multiplicative.ofAdd g) : ℂ) * f z)
     {γ : PontryaginDual (Multiplicative (DiscreteDual Λ))}
-    (hne : ((evalCharEquiv Λ).symm γ).1 ≠ ξ) : haarFourierCoeff f γ = 0 := by
+    (hne : ((evalCharEquiv Λ).symm γ).val ≠ ξ) : haarFourierCoeff f γ = 0 := by
   by_contra hcoeff; apply hne; refine PontryaginDual.ext fun x ↦ ?_
   set g : G := Multiplicative.toAdd x
   have h1 : haarFourierCoeff (fun z ↦ f (z + evalToDual Λ g)) γ =
@@ -762,12 +763,12 @@ private lemma haarFourierCoeff_eq_zero_of_rotation_eigenfunction
       fun z ↦ f (evalToDual Λ g + z) from funext fun z ↦ by rw [add_comm],
       haarFourierCoeff_translate_add]
   have hγ : γ (Multiplicative.ofAdd (evalToDual Λ g)) =
-      ((evalCharEquiv Λ).symm γ).1 (Multiplicative.ofAdd g) :=
+      ((evalCharEquiv Λ).symm γ).val (Multiplicative.ofAdd g) :=
     calc γ (Multiplicative.ofAdd (evalToDual Λ g))
         = evalChar Λ ((evalCharEquiv Λ).symm γ) (Multiplicative.ofAdd (evalToDual Λ g)) := by
           rw [evalChar_evalCharEquiv_symm]
-      _ = ((evalCharEquiv Λ).symm γ).1 (Multiplicative.ofAdd g) := rfl
-  have hmul : (((evalCharEquiv Λ).symm γ).1 (Multiplicative.ofAdd g) : ℂ) * haarFourierCoeff f γ =
+      _ = ((evalCharEquiv Λ).symm γ).val (Multiplicative.ofAdd g) := rfl
+  have hmul : (((evalCharEquiv Λ).symm γ).val (Multiplicative.ofAdd g) : ℂ) * haarFourierCoeff f γ =
       (ξ (Multiplicative.ofAdd g) : ℂ) * haarFourierCoeff f γ := by rw [← hγ, mul_comm, ← h2, h1]
   exact Circle.coe_injective (by simpa [g] using mul_right_cancel₀ hcoeff hmul)
 
@@ -792,7 +793,7 @@ theorem rotation_eigenfunction_ae_eq_smul
       · subst hγ
         rw [inner_self_eq_norm_sq_to_K, (haarCharacterBasis (DiscreteDual Λ)).orthonormal.1]
         simp [c]
-      · have hne : ((evalCharEquiv Λ).symm γ).1 ≠ ξ := fun hval ↦ hγ <| by
+      · have hne : ((evalCharEquiv Λ).symm γ).val ≠ ξ := fun hval ↦ hγ <| by
           rw [← evalChar_evalCharEquiv_symm Λ γ,
             show (evalCharEquiv Λ).symm γ = ⟨ξ, hξ⟩ from Subtype.ext hval]
         rw [haarFourierCoeff_eq_zero_of_rotation_eigenfunction heig hne,
@@ -848,9 +849,9 @@ of `z ↦ z + evalToDual Λ g` on `(DiscreteDual Λ, addHaarProb)` if and only i
   · rintro ⟨f, hf0, heig⟩; by_contra hnot; apply hf0
     apply (haarCharacterBasis (DiscreteDual Λ)).repr.injective
     refine lp.ext (funext fun γ ↦ ?_)
-    have hne : ((evalCharEquiv Λ).symm γ).1 ≠ ξ :=
-      fun hval ↦ hnot (hval ▸ ((evalCharEquiv Λ).symm γ).2)
-    rw [map_zero, lp.coeFn_zero, Pi.zero_apply,
+    have hne : ((evalCharEquiv Λ).symm γ).val ≠ ξ :=
+      fun hval ↦ hnot (hval ▸ ((evalCharEquiv Λ).symm γ).property)
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply,
       (haarCharacterBasis (DiscreteDual Λ)).repr_apply_apply,
       ← Lp.toLp_coeFn f (Lp.memLp f), inner_haarCharacterBasis_toLp (Lp.memLp f) γ]
     exact haarFourierCoeff_eq_zero_of_rotation_eigenfunction heig hne
@@ -871,17 +872,17 @@ variable {M : Type*} [CommGroup M]
 subgroup inclusion `h : Λ₁ ≤ Λ₂`. -/
 def restrictDual {Λ₁ Λ₂ : Subgroup M} (h : Λ₁ ≤ Λ₂) : DiscreteDual Λ₂ →ₜ+ DiscreteDual Λ₁ where
   toFun ψ := DiscreteDual.mk
-    { toFun := fun χ ↦ ψ ⟨χ.1, h χ.2⟩
+    { toFun := fun χ ↦ ψ ⟨χ.val, h χ.property⟩
       map_one' := DiscreteDual.apply_one ψ
       map_mul' := fun χ₁ χ₂ ↦
-        DiscreteDual.apply_mul ψ (⟨χ₁.1, h χ₁.2⟩ : Λ₂) (⟨χ₂.1, h χ₂.2⟩ : Λ₂) }
+        DiscreteDual.apply_mul ψ (⟨χ₁.val, h χ₁.property⟩ : Λ₂) (⟨χ₂.val, h χ₂.property⟩ : Λ₂) }
   map_zero' := DiscreteDual.ext fun _ ↦ rfl
   map_add' _ _ := DiscreteDual.ext fun _ ↦ rfl
   continuous_toFun := DiscreteDual.continuous_iff.mpr fun χ ↦
-    DiscreteDual.continuous_eval (⟨χ.1, h χ.2⟩ : Λ₂)
+    DiscreteDual.continuous_eval (⟨χ.val, h χ.property⟩ : Λ₂)
 
 @[simp, grind =] theorem restrictDual_apply {Λ₁ Λ₂ : Subgroup M} (h : Λ₁ ≤ Λ₂)
-    (ψ : DiscreteDual Λ₂) (χ : Λ₁) : restrictDual h ψ χ = ψ ⟨χ.1, h χ.2⟩ := rfl
+    (ψ : DiscreteDual Λ₂) (χ : Λ₁) : restrictDual h ψ χ = ψ ⟨χ.val, h χ.property⟩ := rfl
 
 @[simp] theorem restrictDual_refl (Λ : Subgroup M) :
     restrictDual (le_refl Λ) = ContinuousAddMonoidHom.id (DiscreteDual Λ) :=
@@ -897,10 +898,10 @@ extension into `UnitAddCircle`). -/
 theorem surjective_restrictDual {Λ₁ Λ₂ : Subgroup M} (h : Λ₁ ≤ Λ₂) :
     Surjective (restrictDual h) := fun ψ₁ ↦ by
   let ι : Additive Λ₁ →+ Additive Λ₂ :=
-    { toFun := fun x ↦ Additive.ofMul ⟨(Additive.toMul x).1, h (Additive.toMul x).2⟩
+    { toFun := fun x ↦ Additive.ofMul ⟨(Additive.toMul x).val, h (Additive.toMul x).property⟩
       map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
   have hι_inj : Injective ι := fun _ _ hxy ↦ Additive.toMul.injective
-    (Subtype.ext (congrArg (fun z : Additive Λ₂ ↦ (Additive.toMul z).1) hxy))
+    (Subtype.ext (congrArg (fun z : Additive Λ₂ ↦ (Additive.toMul z).val) hxy))
   let f₁ : Additive Λ₁ →+ UnitAddCircle :=
     { toFun := fun x ↦
         unitAddCircleEquivAdditiveCircle.symm (Additive.ofMul (ψ₁ (Additive.toMul x)))
@@ -963,7 +964,7 @@ private lemma countable_subgroup_closure {M : Type*} [CommGroup M] {T : Set M}
     (hT : T.Countable) : Countable (Subgroup.closure T) := by
   have _ : Countable T := hT.to_subtype
   let evalList : List (T ⊕ T) → M :=
-    fun l ↦ (l.map fun s ↦ Sum.elim Subtype.val (fun x : T ↦ x.1⁻¹) s).prod
+    fun l ↦ (l.map fun s ↦ Sum.elim Subtype.val (fun x : T ↦ x.val⁻¹) s).prod
   let S : Subgroup M :=
     { carrier := Set.range evalList, one_mem' := ⟨[], rfl⟩
       mul_mem' := by rintro _ _ ⟨l₁, rfl⟩ ⟨l₂, rfl⟩; exact ⟨l₁ ++ l₂, by simp [evalList]⟩
@@ -974,7 +975,7 @@ private lemma countable_subgroup_closure {M : Type*} [CommGroup M] {T : Set M}
         | cons a l ih =>
           have hcons : evalList (List.map Sum.swap (a :: l).reverse) =
               evalList (List.map Sum.swap l.reverse) *
-                Sum.elim Subtype.val (fun x : T ↦ x.1⁻¹) a.swap := by
+                Sum.elim Subtype.val (fun x : T ↦ x.val⁻¹) a.swap := by
             simp [evalList, List.map_append, List.prod_append]
           rw [hcons, ih]; cases a <;> simp [evalList, mul_comm] }
   exact ((Set.countable_range evalList).mono
@@ -1000,7 +1001,7 @@ private lemma exists_measurable_factor_of_fourier_support
   let U := Lp.compMeasurePreservingₗᵢ ℂ (E := ℂ) (p := 2) π hmp
   have hU_basis : ∀ γ₀ : PontryaginDual (Multiplicative (DiscreteDual Λ₀)),
       U (haarCharacterBasis (DiscreteDual Λ₀) γ₀) =
-        haarCharacterBasis K ((evalCharEquiv Λ₀).symm γ₀).1 := fun γ₀ ↦ by
+        haarCharacterBasis K ((evalCharEquiv Λ₀).symm γ₀).val := fun γ₀ ↦ by
     rw [haarCharacterBasis_apply, haarCharacterBasis_apply]; refine Lp.ext ?_
     filter_upwards [Lp.coeFn_compMeasurePreserving
         (ContinuousMap.toLp 2 (addHaarProb (DiscreteDual Λ₀)) ℂ (haarCharacterCMap γ₀)) hmp,
@@ -1008,7 +1009,7 @@ private lemma exists_measurable_factor_of_fourier_support
         (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) (addHaarProb (DiscreteDual Λ₀))
           (haarCharacterCMap γ₀)),
       ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) (addHaarProb K)
-        (haarCharacterCMap ((evalCharEquiv Λ₀).symm γ₀).1)] with x hx1 hx2 hx3
+        (haarCharacterCMap ((evalCharEquiv Λ₀).symm γ₀).val)] with x hx1 hx2 hx3
     have h1 : (U (ContinuousMap.toLp 2 (addHaarProb (DiscreteDual Λ₀)) ℂ (haarCharacterCMap γ₀)) :
         K → ℂ) x =
         (ContinuousMap.toLp 2 (addHaarProb (DiscreteDual Λ₀)) ℂ (haarCharacterCMap γ₀)) (π x) := hx1
@@ -1018,9 +1019,9 @@ private lemma exists_measurable_factor_of_fourier_support
     calc (γ₀ (Multiplicative.ofAdd (π x)) : ℂ)
         = (evalChar Λ₀ ((evalCharEquiv Λ₀).symm γ₀) (Multiplicative.ofAdd (π x)) : ℂ) := by
           rw [evalChar_evalCharEquiv_symm]
-      _ = (((evalCharEquiv Λ₀).symm γ₀).1 (Multiplicative.ofAdd x) : ℂ) := rfl
+      _ = (((evalCharEquiv Λ₀).symm γ₀).val (Multiplicative.ofAdd x) : ℂ) := rfl
   let coeffFun : PontryaginDual (Multiplicative (DiscreteDual Λ₀)) → ℂ :=
-    fun γ₀ ↦ haarFourierCoeff fC ((evalCharEquiv Λ₀).symm γ₀).1
+    fun γ₀ ↦ haarFourierCoeff fC ((evalCharEquiv Λ₀).symm γ₀).val
   have hmem_lp : Memℓp coeffFun 2 := by
     rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)]
     simp only [ENNReal.toReal_ofNat]
@@ -1048,7 +1049,7 @@ private lemma exists_measurable_factor_of_fourier_support
         rwa [hfun] at hm
       by_cases hγ : γ ∈ Λ₀
       · let γ₀ := evalChar Λ₀ ⟨γ, hγ⟩
-        have hval : ((evalCharEquiv Λ₀).symm γ₀).1 = γ :=
+        have hval : ((evalCharEquiv Λ₀).symm γ₀).val = γ :=
           congrArg Subtype.val ((evalCharEquiv Λ₀).symm_apply_apply ⟨γ, hγ⟩)
         have hdiag : ⟪haarCharacterBasis K γ,
             coeffFun γ₀ • U (haarCharacterBasis (DiscreteDual Λ₀) γ₀)⟫_ℂ =
@@ -1064,8 +1065,9 @@ private lemma exists_measurable_factor_of_fourier_support
           have hall : ∀ ξ, ⟪haarCharacterBasis K γ,
               coeffFun ξ • U (haarCharacterBasis (DiscreteDual Λ₀) ξ)⟫_ℂ = 0 := fun ξ ↦ by
             rw [inner_smul_right, hU_basis ξ,
-              (haarCharacterBasis K).orthonormal.2 (fun (heq : γ = ((evalCharEquiv Λ₀).symm ξ).1) ↦
-                hγ (heq ▸ ((evalCharEquiv Λ₀).symm ξ).2)), mul_zero]
+              (haarCharacterBasis K).orthonormal.2 (fun (heq : γ =
+                ((evalCharEquiv Λ₀).symm ξ).val) ↦
+                hγ (heq ▸ ((evalCharEquiv Λ₀).symm ξ).property)), mul_zero]
           simp [hall]
         exact (hUG_sum.unique hzero).trans (hsupp γ hγ).symm
   let gRaw : DiscreteDual Λ₀ → ℂ := (Lp.aestronglyMeasurable G).mk G
@@ -1330,8 +1332,8 @@ theorem exists_strict_index_inducedDualEndo_int :
   have hinduced_id : inducedDualEndoDiscrete Λ φ hΛ = ContinuousAddMonoidHom.id (DiscreteDual Λ) :=
     ContinuousAddMonoidHom.ext fun ψ ↦ DiscreteDual.ext fun χ ↦ by
       rw [inducedDualEndoDiscrete_apply]
-      change ψ ⟨compChar φ continuous_of_discreteTopology χ.1, hΛ χ.1 χ.2⟩ = ψ χ
-      congr 1; exact Subtype.ext (hcomp_id χ.1 χ.2)
+      change ψ ⟨compChar φ continuous_of_discreteTopology χ.val, hΛ χ.val χ.property⟩ = ψ χ
+      congr 1; exact Subtype.ext (hcomp_id χ.val χ.property)
   have hidx_tilde : (inducedDualEndoDiscrete Λ φ hΛ).toAddMonoidHom.range.index = 1 := by
     rw [show (inducedDualEndoDiscrete Λ φ hΛ).toAddMonoidHom.range = ⊤ from by
       ext ψ; exact ⟨fun _ ↦ trivial, fun _ ↦ ⟨ψ, DFunLike.congr_fun hinduced_id ψ⟩⟩]

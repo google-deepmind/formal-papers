@@ -300,17 +300,17 @@ def kerTruncStepEquiv (m : ℕ) : R ≃ₗ[R] RingHom.ker (truncStep (R := R) m)
   toFun r := ⟨r • root ((X : R[X]) ^ (m + 1)) ^ m, by
     rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
       map_smul, truncStep_root_pow_self, smul_zero]⟩
-  invFun x := truncCoeff (m + 1) m x.1
+  invFun x := truncCoeff (m + 1) m x.val
   map_add' r s := Subtype.ext (add_smul r s _)
   map_smul' c r := Subtype.ext (mul_smul c r _)
   left_inv r := by simp
   right_inv x := by
-    ext1; dsimp only; have hx : truncStep m x.1 = 0 := x.2
-    conv_rhs => rw [eq_sum_truncCoeff m x.1]
+    ext1; dsimp only; have hx : truncStep m x.val = 0 := x.property
+    conv_rhs => rw [eq_sum_truncCoeff m x.val]
     rw [Algebra.smul_def, Finset.sum_eq_single (Fin.last m)]
     · simp
     · intro i _ hi
-      have hzero : truncCoeff (m + 1) i x.1 = 0 := by
+      have hzero : truncCoeff (m + 1) i x.val = 0 := by
         rw [← truncCoeff_truncQuot_of_lt (Nat.le_succ m) (Fin.val_lt_last hi), ← truncStep_def, hx,
           map_zero]
       simp [hzero]
@@ -325,7 +325,7 @@ def kerTruncStepEquiv (m : ℕ) : R ≃ₗ[R] RingHom.ker (truncStep (R := R) m)
 /-- Inverse of `kerTruncStepEquiv m` extracts the degree-`m` coefficient. -/
 @[grind =] theorem kerTruncStepEquiv_symm_apply (m : ℕ)
     (x : RingHom.ker (truncStep (R := R) m).toRingHom) :
-    (kerTruncStepEquiv m).symm x = truncCoeff (m + 1) m x.1 := rfl
+    (kerTruncStepEquiv m).symm x = truncCoeff (m + 1) m x.val := rfl
 section MapAlg
 variable {k S T : Type*} [CommRing k] [Algebra k R] [CommRing S] [Algebra k S]
   [CommRing T] [Algebra k T]
@@ -984,8 +984,8 @@ theorem isLocalization_away (m : ℕ) (s : A) [Algebra A B] [IsScalarTower k A B
     (map m (IsScalarTower.toAlgHom k A B)).toRingHom.toAlgebra
   set s₀ := algebraMap A (HasseSchmidtAlgebra k m A) s
   let e : Localization.Away s₀ ≃ₐ[HasseSchmidtAlgebra k m A] HasseSchmidtAlgebra k m B :=
-    { (localizationAwayEquiv (k := k) (B := B) m s).toRingEquiv with
-      commutes' x := localizationAwayEquiv_algebraMap (B := B) m s x }
+    AlgEquiv.ofCommutes (localizationAwayEquiv (k := k) (B := B) m s).toRingEquiv
+      fun x ↦ localizationAwayEquiv_algebraMap (B := B) m s x
   exact IsLocalization.isLocalization_of_algEquiv (Submonoid.powers s₀) e
 
 /-- Over `ℚ`, the space of first-order Hasse–Schmidt derivations on `ℚ[x]` is nontrivial. -/

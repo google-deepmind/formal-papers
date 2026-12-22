@@ -1253,7 +1253,7 @@ theorem exteriorHerglotzBdry_laurentPoly_eq_conv (M : ℕ) (a : ℤ → ℂ) {η
     refine ContDiff.sum fun k _ ↦ contDiff_const.mul ?_
     rw [show (fun θ : ℝ ↦ (Complex.exp (Complex.I * θ)) ^ k) =
       fun θ : ℝ ↦ Complex.exp ((k : ℂ) * Complex.I * θ) by
-      ext θ; rw [← Complex.exp_int_mul]; congr 1; ring]
+      ext θ; rw [← exp_intCast_mul]; congr 1; ring]
     exact Complex.contDiff_exp.comp (contDiff_const.mul Complex.ofRealCLM.contDiff)
   obtain ⟨H_P, hHP⟩ := exists_holder_of_contDiff_one (α := (1 : ℝ) / 2)
     (by norm_num) (by norm_num) hP_cd

@@ -42,6 +42,11 @@ Riemann–Siegel phase function `ExplicitPrimeAbundancy.riemannSiegelTheta`.
   `PaperLib.RiemannSiegel.riemannSiegelThetaDerivAsymp_def`,
   `PaperLib.RiemannSiegel.exists_abs_deriv_riemannSiegelTheta_sub_asymp_le`: arbitrary-order
   asymptotic expansion and $O(t^{-(2r+1)})$ bound for $\theta'(t)$ ($t \ge 1$).
+
+## References
+
+* Artur Kawalec, *On the series expansion of the secondary zeta function about $s=1$ and its
+  coefficients*, arXiv:2603.21555 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

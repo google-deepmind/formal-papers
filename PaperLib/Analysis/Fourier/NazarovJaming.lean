@@ -39,6 +39,11 @@ showing that finite Lebesgue measure cannot be dropped.
 * `MeasureTheory.exists_nonzero_Lp_violating_nazarov_jaming_without_finite_measure`: unconditional
   sharpness counterexample under standard Lean axioms showing that both support uniqueness and any
   linear complement-energy bound fail when `volume A ≠ ⊤` and `volume B ≠ ⊤` are omitted.
+
+## References
+
+* K. Mahesh Krishna, *Functional Ghobber-Jaming Uncertainty Principle*, arXiv:2306.01014 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -56,16 +61,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E]
 
 /-- The extended-real spherical mean width of a subset `S : Set E`:
-`w(S) = ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' S) ∂σ`,
+`w(S) = ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' S) ∂σ`,
 where `σ = TauCeti.Probability.uniformSphereMeasure E`. -/
 def setMeanWidth (S : Set E) : ℝ≥0∞ :=
-  ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' S)
+  ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' S)
     ∂TauCeti.Probability.uniformSphereMeasure E
 
 /-- Definitional unfolding of `MeasureTheory.setMeanWidth`. -/
 lemma setMeanWidth_def (S : Set E) :
     setMeanWidth S =
-      ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.1, x⟫_ℝ) '' S)
+      ∫⁻ u : sphere (0 : E) 1, Metric.ediam ((fun x : E ↦ ⟪u.val, x⟫_ℝ) '' S)
         ∂TauCeti.Probability.uniformSphereMeasure E := by
   rw [setMeanWidth]
 
@@ -138,7 +143,8 @@ theorem nazarov_jaming_support_uniqueness [Nontrivial E] {A B : Set E}
   have hintB : ∫ ξ in Bᶜ, ‖(Lp.fourierTransformₗᵢ E ℂ f) ξ‖ ^ 2 = 0 := by
     refine setIntegral_eq_zero_of_ae_eq_zero ?_
     filter_upwards [hB] with ξ hξ hξBc
-    simp [hξ hξBc]
+    rw [hξ hξBc]
+    simp
   have hineq := hbound hA_meas hB_meas hA_fin hB_fin f
   rw [hintA, hintB, add_zero, mul_zero, ← norm_sq_eq_integral_norm_sq f] at hineq
   exact norm_le_zero_iff.mp (le_of_eq (sq_eq_zero_iff.mp (le_antisymm hineq (sq_nonneg ‖f‖))))

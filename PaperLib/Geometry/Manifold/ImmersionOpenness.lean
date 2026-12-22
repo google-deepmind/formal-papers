@@ -66,6 +66,11 @@ Chapter 2, Theorems 1.1 and 1.4.
 - `ContMDiffMap.not_isOpen_setOf_isImmersion_real`
 - `ContMDiffMap.not_isOpen_setOf_isSmoothEmbedding_real`
 - `ContMDiffMap.not_isOpen_setOf_isImmersion_zero_addCircle`
+
+## References
+
+* Lyudmila Grigoryeva, Allen Hart, Juan-Pablo Ortega, *Learning strange attractors with
+  reservoir systems*, arXiv:2108.05024 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

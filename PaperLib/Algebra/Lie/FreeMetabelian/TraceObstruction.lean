@@ -8,6 +8,7 @@ module
 public import PaperLib.Algebra.Lie.FreeMetabelian.CyclicTrace
 public import PaperLib.Algebra.Lie.FreeMetabelian.FreeLieJacobian
 
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.FieldTheory.PerfectClosure
 import Mathlib.RingTheory.WittVector.DiscreteValuationRing
 
@@ -34,6 +35,8 @@ characteristic `p > 0`).
   Siberian Mathematical Journal (1993), `doi:10.1007/bf00973481`.
 * Y. A. Bahturin, *Identical Relations in Lie Algebras*, De Gruyter, Berlin, 2021,
   `doi:10.1515/9783110566659`.
+* Ualbai Umirbaev, *Erroneous proofs of the wildness of some automorphisms of free metabelian
+  Lie algebras*, arXiv:2401.07182 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -894,7 +897,7 @@ private lemma wittFactorsSplit {Kp : Type*} [Field Kp] (p : ℕ) [Fact p.Prime]
     change ((FreeAlgebra.equivMonoidAlgebraFreeMonoid (B_lt a b)).coeff w) =
       ((FreeAlgebra.equivMonoidAlgebraFreeMonoid ((p : WittVector p Kp) • divFA (B_lt a b))).coeff
         w)
-    simp only [map_smul, MonoidAlgebra.coeff_smul, Finsupp.coe_smul, Pi.smul_apply,
+    simp only [map_smul, MonoidAlgebra.coeff_smul, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, divFA, AlgEquiv.apply_symm_apply, Finsupp.mapRange_apply]
     have hπw : π ((FreeAlgebra.equivMonoidAlgebraFreeMonoid (B_lt a b)).coeff w) = 0 := by
       rw [← FreeAlgebra.coeff_baseChangeRingHom π (B_lt a b) w, hB_lt_red a b]; simp
@@ -906,7 +909,7 @@ private lemma wittFactorsSplit {Kp : Type*} [Field Kp] (p : ℕ) [Fact p.Prime]
     fun a b w hw ↦ by
       have h0 : (FreeAlgebra.equivMonoidAlgebraFreeMonoid (B_lt a b)).coeff w = 0 := by
         simp only [B_lt, Matrix.map_apply, map_sum, MonoidAlgebra.coeff_sum]
-        change Finsupp.applyAddHom w _ = 0
+        change FunLike.evalAddMonoidHom (FreeMonoid (Fin n) →₀ WittVector p Kp) w _ = 0
         rw [map_sum]
         refine Finset.sum_eq_zero fun d _ ↦ ?_
         change (FreeAlgebra.equivMonoidAlgebraFreeMonoid

@@ -6,7 +6,7 @@ public import Mathlib.NumberTheory.LSeries.RiemannZeta
 
 import PaperLib.NumberTheory.ExplicitPrimeAbundancy.AbundancyEulerProduct
 import Mathlib.Analysis.SumIntegralComparisons
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Real-Exponent Divisor Power Sums and Riemann Zeta Comparison Bounds
@@ -61,6 +61,11 @@ $s \mapsto \mathrm{Re}\,\zeta(s)$ on $(1, \infty)$.
   `ArithmeticFunction.rpow_mul_sigmaReal_strict_witness`,
   `ArithmeticFunction.sigma_one_div_twelve_lt_prod_two_three`:
   concrete evaluation and strictness witnesses.
+
+## References
+
+* Prapanpong Pongsriiam, *Sums of divisors on arithmetic progressions*, arXiv:2110.00237 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -302,7 +307,7 @@ theorem sigmaReal_mul_le_mul (s : ℝ) (m n : ℕ) :
   refine Finset.prod_le_prod₀ (fun _ _ ↦ sigmaReal_nonneg s _) fun p hp ↦ ?_
   have hp_pr : p.Prime := by
     rcases Finset.mem_union.mp hp with h | h <;> exact Nat.prime_of_mem_primeFactors h
-  rw [Nat.factorization_mul hm hn, Finsupp.add_apply]
+  rw [Nat.factorization_mul hm hn, add_apply]
   exact sigmaReal_prime_pow_add_le s hp_pr _ _
 
 /-- Global scaling lower bound for `sigmaReal s` for all `s : ℝ` and nonzero `m, n : ℕ`:

@@ -46,6 +46,12 @@ best linear unbiased prediction (BLUP) mean and Schur-complement variance formul
 * `ProbabilityTheory.krigingDiscrepancy`, `ProbabilityTheory.krigingMean`,
   `ProbabilityTheory.krigingVariance`: universal kriging trend-discrepancy vector, predictive mean,
   and predictive variance.
+
+## References
+
+* S. Ashwin Renganathan, Jeffrey Larson, Stefan Wild, *Recursive Two-Step Lookahead Expected
+  Payoff for Time-Dependent Bayesian Optimization*, arXiv:2006.08037 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

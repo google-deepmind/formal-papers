@@ -55,6 +55,11 @@ This module proves:
 * `Algebra.WeakCellularBasis.isSemisimpleRing_matrix`
 * `Algebra.WeakCellularBasis.finrank_jacobson_trivSqZeroCharTwo`
 * `Algebra.WeakCellularBasis.not_isSemisimpleRing_trivSqZeroCharTwo`
+
+## References
+
+* Yanbo Li, *Radicals of symmetric cellular algebras*, arXiv:0911.3524 (2009) (source licensed
+  under CC BY 3.0).
 -/
 
 public section
@@ -144,32 +149,35 @@ theorem finrank_quotient_jacobson_eq_sum_sq_finrank_simpleQuotient
       isSimpleModule_restrictScalars_quotient J I
     obtain ⟨μ, hμ, ⟨e⟩⟩ := c.exists_linearEquiv_simpleQuotient I
     let hend : Module.End (A ⧸ J) I ≃ₐ[K] Module.End A I :=
-      { toFun := fun f ↦
-          { toFun := f
-            map_add' := f.map_add
-            map_smul' := fun a x ↦ f.map_smul (Ideal.Quotient.mk J a) x }
-        invFun := fun g ↦
-          { toFun := g
-            map_add' := g.map_add
-            map_smul' := fun q x ↦ by
-              induction q using Submodule.Quotient.induction_on with | H a =>
-              exact g.map_smul a x }
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl
-        map_mul' := fun _ _ ↦ rfl
-        map_add' := fun _ _ ↦ rfl
-        commutes' := fun k ↦ LinearMap.ext fun x ↦
-          (@Module.algebraMap_end_apply K A I _ _ _ _ instModAI instComm _ instTower k x).symm }
+      AlgEquiv.ofCommutes
+        { toFun := fun f ↦
+            { toFun := f
+              map_add' := f.map_add
+              map_smul' := fun a x ↦ f.map_smul (Ideal.Quotient.mk J a) x }
+          invFun := fun g ↦
+            { toFun := g
+              map_add' := g.map_add
+              map_smul' := fun q x ↦ by
+                induction q using Submodule.Quotient.induction_on with | H a =>
+                exact g.map_smul a x }
+          left_inv := fun _ ↦ rfl
+          right_inv := fun _ ↦ rfl
+          map_mul' := fun _ _ ↦ rfl
+          map_add' := fun _ _ ↦ rfl }
+        (fun k ↦ LinearMap.ext fun x ↦
+          (@Module.algebraMap_end_apply K A I _ _ _ _ instModAI instComm _ instTower k x).symm)
     let hconj : Module.End A I ≃ₐ[K] Module.End A (c.SimpleQuotient μ) :=
-      { toFun := fun f ↦ e.toLinearMap.comp (f.comp e.symm.toLinearMap)
-        invFun := fun g ↦ e.symm.toLinearMap.comp (g.comp e.toLinearMap)
-        left_inv := fun f ↦ LinearMap.ext fun x ↦ by simp
-        right_inv := fun g ↦ LinearMap.ext fun x ↦ by simp
-        map_mul' := fun f g ↦ LinearMap.ext fun x ↦ by simp
-        map_add' := fun f g ↦ LinearMap.ext fun x ↦ by simp
-        commutes' := fun k ↦ LinearMap.ext fun x ↦ by
-          simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
-            @Module.algebraMap_end_apply K A I _ _ _ _ instModAI instComm _ instTower,
+      AlgEquiv.ofCommutes
+        { toFun := fun f ↦ e.toLinearMap.comp (f.comp e.symm.toLinearMap)
+          invFun := fun g ↦ e.symm.toLinearMap.comp (g.comp e.toLinearMap)
+          left_inv := fun f ↦ LinearMap.ext fun x ↦ by simp
+          right_inv := fun g ↦ LinearMap.ext fun x ↦ by simp
+          map_mul' := fun f g ↦ LinearMap.ext fun x ↦ by simp
+          map_add' := fun f g ↦ LinearMap.ext fun x ↦ by simp }
+        (fun k ↦ LinearMap.ext fun x ↦ by
+          change e (((algebraMap K (Module.End A I)) k) (e.symm x)) =
+            (algebraMap K (Module.End A (c.SimpleQuotient μ)) k) x
+          simp only [@Module.algebraMap_end_apply K A I _ _ _ _ instModAI instComm _ instTower,
             Module.algebraMap_end_apply]
           have hkm : k • e.symm x =
               @HSMul.hSMul A I I (@instHSMul A I instModAI.toSMul)
@@ -180,7 +188,7 @@ theorem finrank_quotient_jacobson_eq_sum_sq_finrank_simpleQuotient
             rw [Algebra.smul_def]
             rfl
           rw [hkm, e.map_smul, e.apply_symm_apply]
-          exact algebraMap_smul A k x }
+          exact algebraMap_smul A k x)
     have hK := hend.trans (hconj.trans (c.endAlgEquivSelf hμ))
     rw [hK.toLinearEquiv.finrank_eq, Module.finrank_self]
   obtain ⟨P⟩ := IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_of_finrank_end_eq_one
@@ -280,13 +288,13 @@ theorem finrank_quotient_jacobson_eq_sum_sq_finrank_simpleQuotient
       rw [Module.finrank_matrix, Module.finrank_self, Fintype.card_fin, mul_one, sq]
     rw [hpi]
     have hsum1 : ∑ i : Fin P.blockCount, P.degree i ^ 2 =
-        ∑ i : Fin P.blockCount, Module.finrank K (c.SimpleQuotient (eBlocks i).1) ^ 2 := by
+        ∑ i : Fin P.blockCount, Module.finrank K (c.SimpleQuotient (eBlocks i).val) ^ 2 := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [hdeg i]
       rfl
     rw [hsum1, Fintype.sum_equiv eBlocks (fun x : Fin P.blockCount ↦
-        Module.finrank K (c.SimpleQuotient (eBlocks x).1) ^ 2)
-      (fun x : Λ₀ ↦ Module.finrank K (c.SimpleQuotient x.1) ^ 2) (fun _ ↦ rfl)]
+        Module.finrank K (c.SimpleQuotient (eBlocks x).val) ^ 2)
+      (fun x : Λ₀ ↦ Module.finrank K (c.SimpleQuotient x.val) ^ 2) (fun _ ↦ rfl)]
     exact Finset.sum_coe_sort Λ₀ (fun x ↦ Module.finrank K (c.SimpleQuotient x) ^ 2)
   · rintro ⟨μ, hμmem⟩
     have hμ : c.cellForm μ ≠ 0 := (Finset.mem_filter.mp hμmem).2

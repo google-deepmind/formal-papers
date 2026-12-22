@@ -33,6 +33,11 @@ moment identities, the canonical `Measure.infinitePi` realization, and `Fin 2` w
   `ProbabilityTheory.isStochasticSubstitutionProcess_canonicalSubstProcess`.
 - `ProbabilityTheory.exists_fin2_isStochasticSubstitutionProcess`,
   `ProbabilityTheory.exists_fin2_not_isStochasticSubstitutionProcess`.
+
+## References
+
+* Nero Ziyu Li, Thomas Britz, *On the scale-freeness of random colored substitution networks*,
+  arXiv:2109.14463 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -894,11 +899,11 @@ private lemma map_canonicalSubstStep_eq {ι : Type*} [Fintype ι]
       have hind_sum : (fun ω ↦ ∑ r ∈ Finset.range (n a), Z a r ω) ⟂ᵢ[μ]
           (fun ω ↦ ∑ i ∈ s, ∑ r ∈ Finset.range (n i), Z i r ω) := by
         rw [show (fun ω ↦ ∑ r ∈ Finset.range (n a), Z a r ω) =
-            (fun f : S → (ι → ℕ) ↦ ∑ q : S, f q) ∘ (fun ω (q : S) ↦ Z q.1.1 q.1.2 ω) by
+            (fun f : S → (ι → ℕ) ↦ ∑ q : S, f q) ∘ (fun ω (q : S) ↦ Z q.val.1 q.val.2 ω) by
               ext ω j; simp only [Function.comp_apply, Finset.sum_apply]
               rw [Finset.sum_coe_sort S (fun q ↦ Z q.1 q.2 ω j), Finset.sum_map]; rfl,
           show (fun ω ↦ ∑ i ∈ s, ∑ r ∈ Finset.range (n i), Z i r ω) =
-            (fun f : T → (ι → ℕ) ↦ ∑ q : T, f q) ∘ (fun ω (q : T) ↦ Z q.1.1 q.1.2 ω) by
+            (fun f : T → (ι → ℕ) ↦ ∑ q : T, f q) ∘ (fun ω (q : T) ↦ Z q.val.1 q.val.2 ω) by
               ext ω j; simp only [Function.comp_apply, Finset.sum_apply]
               rw [Finset.sum_coe_sort T (fun q ↦ Z q.1 q.2 ω j)]; dsimp only [T]
               rw [Finset.sum_biUnion fun i _ j' _ hij ↦ Finset.disjoint_left.mpr fun q hqi hqj ↦ by

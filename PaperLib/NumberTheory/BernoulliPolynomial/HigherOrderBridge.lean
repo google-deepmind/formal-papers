@@ -35,6 +35,11 @@ $\mathbb{Q}$-algebras $R$:
   Stirling–Bernoulli closed form and falling-factorial expansion.
 - `Polynomial.exists_bernoulliBridge_witness`: non-vacuity witness on $\mathbb{Q}$ and $k \ge 1$
   guard sharpness witness at $k = 0$.
+
+## References
+
+* Lahcen Oussi, *New type degenerate Simsek numbers and related aspects*, arXiv:2508.11720
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

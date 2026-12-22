@@ -44,6 +44,9 @@ proved unconditionally under standard Lean axioms (`propext`, `Classical.choice`
 * Gene H. Golub and Charles F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins
   University Press, Baltimore, MD, 2013, `doi:10.56021/9781421407944`,
   ISBN `978-1-4214-0794-4`.
+* Brij Nandan Tripathi, Hanumant Singh Shekhawat, Seip Weiland, *Tensor-based empirical
+  interpolation method and its application in model reduction*, arXiv:2410.21770 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -450,7 +453,7 @@ theorem tensorDeim_tie_breaking_sharpness_witness :
   · rw [deimFirstArgmaxMat_vecMulVec hu hv₁, deimFirstArgmax_const_one_fin_two]
     congr 1
     apply Fin.ext
-    change (deimFirstArgmax (v₁ - v₀)).1 = 1
+    change (deimFirstArgmax (v₁ - v₀)).val = 1
     have hne : deimFirstArgmax (v₁ - v₀) ≠ 0 := by
       intro h0
       have hne0 := deimFirstArgmax_apply_ne_zero hv₁

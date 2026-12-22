@@ -85,6 +85,8 @@ tie-breaking and iterative Pareto enumeration. The main components are:
 * D. T. Luc, *Theory of Vector Optimization*, Springer, 1989,
   `doi:10.1007/978-3-642-50280-4`.
 * J. Jahn, *Vector Optimization*, Springer, 2004, `doi:10.1007/978-3-540-24828-6`.
+* Ellen H. Fukuda, Satoru Iwata, Itsuki Nakagawa, *Biobjective optimization with M-convex
+  functions*, arXiv:2507.23423 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

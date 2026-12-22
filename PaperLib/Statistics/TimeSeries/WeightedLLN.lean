@@ -8,6 +8,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.Probability.Martingale.Convergence
 
 /-!
@@ -16,9 +17,7 @@ import TauCeti.Probability.Martingale.Convergence
 This module develops probability and time-series infrastructure for:
 
 1. Decreasing-filtration $L^2$ conditional expectation convergence
-   (`ProbabilityTheory.tendsto_eLpNorm_two_condExp_iInf`,
-   `ProbabilityTheory.tendsto_integral_sq_condExp_iInf`,
-   `ProbabilityTheory.integral_abs_le_sqrt_integral_sq_of_memLp`).
+   (`ProbabilityTheory.tendsto_integral_sq_condExp_iInf`).
 2. Two-sided strictly stationary real processes (`ProbabilityTheory.IsTwoSidedStationary`),
    past and remote-past $\sigma$-algebras (`ProbabilityTheory.pastSigmaInt`,
    `ProbabilityTheory.pastTailSigma`), finite martingale-difference orthogonality
@@ -29,9 +28,9 @@ This module develops probability and time-series infrastructure for:
 
 ## Main declarations
 
-- `ProbabilityTheory.tendsto_eLpNorm_two_condExp_iInf`: $L^2$ convergence of conditional
-  expectations along an antitone sequence of sub-$\sigma$-algebras to the intersection
-  $\sigma$-algebra.
+- `ProbabilityTheory.tendsto_integral_sq_condExp_iInf`: second-moment integral form of $L^2$
+  convergence of conditional expectations along an antitone sequence of sub-$\sigma$-algebras to
+  the intersection $\sigma$-algebra.
 - `ProbabilityTheory.IsTwoSidedStationary`, `ProbabilityTheory.pastSigmaInt`,
   `ProbabilityTheory.pastTailSigma`: two-sided strict stationarity and past/tail filtrations.
 - `ProbabilityTheory.condExp_pastTailSigma_const_shift`: shift invariance of remote-past
@@ -39,6 +38,12 @@ This module develops probability and time-series infrastructure for:
 - `ProbabilityTheory.tendsto_integral_abs_weighted_sum_of_condExp_tail_eq`: 1D weighted $L^1$
   law of large numbers for adapted strictly stationary sequences with constant remote-past
   conditional expectation.
+
+## References
+
+* Yifu Tang, Claudia Kirch, Jeong Eun Lee, Renate Meyer, *Posterior consistency for the spectral
+  density of non-Gaussian stationary time series*, arXiv:2103.01357 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -59,32 +64,6 @@ private lemma integral_sq_eq_eLpNorm_sq {Ω : Type*} {mΩ : MeasurableSpace Ω}
   refine integral_congr_ae (ae_of_all _ fun ω ↦ ?_)
   simp only [Real.norm_eq_abs, sq_abs]
 
-/-- $L^1$ norm bound by the $L^2$ norm on a probability space:
-`∫ ω, |f ω| ∂P ≤ Real.sqrt (∫ ω, (f ω) ^ 2 ∂P)`. -/
-theorem integral_abs_le_sqrt_integral_sq_of_memLp {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsProbabilityMeasure P] {f : Ω → ℝ} (hf : MemLp f 2 P) :
-    ∫ ω, |f ω| ∂P ≤ Real.sqrt (∫ ω, (f ω) ^ 2 ∂P) := by
-  have h1 := hf.integral_norm_le_mul_eLpNorm one_le_two
-  have huniv : (P Set.univ ^ (1 - 1 / (2 : ℝ≥0∞).toReal)).toReal = 1 := by
-    simp [measure_univ]
-  rw [huniv, one_mul] at h1
-  have hsq : (eLpNorm f 2 P).toReal = Real.sqrt (∫ ω, (f ω) ^ 2 ∂P) := by
-    rw [integral_sq_eq_eLpNorm_sq hf, Real.sqrt_sq ENNReal.toReal_nonneg]
-  simpa only [Real.norm_eq_abs, hsq] using h1
-
-/-- **Decreasing-filtration $L^2$ conditional expectation convergence.** Given a probability space
-`(Ω, mΩ, P)`, an antitone sequence of sub-$\sigma$-algebras `G : ℕ → MeasurableSpace Ω`, and
-`f : Ω → ℝ` in $L^2(P)$, the conditional expectations `condExp (G m) P f` converge in $L^2(P)$
-to `condExp (⨅ k, G k) P f` as `m → ∞`. -/
-theorem tendsto_eLpNorm_two_condExp_iInf {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [IsProbabilityMeasure P]
-    (G : ℕ → MeasurableSpace Ω) (hG_le : ∀ m, G m ≤ mΩ) (hG_anti : Antitone G)
-    (f : Ω → ℝ) (hf : MemLp f 2 P) :
-    Tendsto (fun m : ℕ ↦
-      eLpNorm (fun ω ↦ condExp (G m) P f ω - condExp (⨅ k, G k) P f ω) 2 P)
-      atTop (𝓝 0) :=
-  hf.tendsto_eLpNorm_condExp_iInf hG_anti (hG_le 0) (by norm_num)
-
 /-- Second-moment integral form of decreasing-filtration $L^2$ conditional expectation
 convergence: `∫ ω, (condExp (G m) P f ω - condExp (⨅ k, G k) P f ω) ^ 2 ∂P → 0` as `m → ∞`. -/
 theorem tendsto_integral_sq_condExp_iInf {Ω : Type*} {mΩ : MeasurableSpace Ω}
@@ -98,8 +77,8 @@ theorem tendsto_integral_sq_condExp_iInf {Ω : Type*} {mΩ : MeasurableSpace Ω}
       ((eLpNorm (fun ω ↦ condExp (G m) P f ω - condExp (⨅ k, G k) P f ω) 2 P).toReal) ^ 2)
       atTop (𝓝 0) := by
     have h1 := (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp
-      (tendsto_eLpNorm_two_condExp_iInf G hG_le hG_anti f hf)
-    simpa only [Function.comp_def, ENNReal.toReal_zero, ne_eq, OfNat.ofNat_ne_zero,
+      (hf.tendsto_eLpNorm_condExp_iInf hG_anti (hG_le 0) one_le_two (by norm_num))
+    simpa only [Function.comp_def, Pi.sub_def, ENNReal.toReal_zero, ne_eq, OfNat.ofNat_ne_zero,
       not_false_eq_true, zero_pow] using h1.pow 2
   refine hLp.congr fun m ↦ (integral_sq_eq_eLpNorm_sq ?_).symm
   exact (hf.condExp one_le_two).sub (hf.condExp one_le_two)
@@ -178,30 +157,31 @@ section PastTailSigma
 /-- Past $\sigma$-algebra generated by coordinates `{i : ℤ // i ≤ k}` of `X : ℤ → Ω → ℝ`. -/
 @[implicit_reducible]
 def pastSigmaInt {Ω : Type*} (X : ℤ → Ω → ℝ) (k : ℤ) : MeasurableSpace Ω :=
-  MeasurableSpace.comap (fun ω (s : {i : ℤ // i ≤ k}) ↦ X s.1 ω) inferInstance
+  MeasurableSpace.comap (fun ω (s : {i : ℤ // i ≤ k}) ↦ X s.val ω) inferInstance
 
 /-- Definitional expansion of `pastSigmaInt`. -/
 lemma pastSigmaInt_def {Ω : Type*} (X : ℤ → Ω → ℝ) (k : ℤ) :
     pastSigmaInt X k =
-      MeasurableSpace.comap (fun ω (s : {i : ℤ // i ≤ k}) ↦ X s.1 ω) inferInstance := rfl
+      MeasurableSpace.comap (fun ω (s : {i : ℤ // i ≤ k}) ↦ X s.val ω) inferInstance := rfl
 
 /-- Monotonicity of `pastSigmaInt` in the time index `k : ℤ`. -/
 theorem pastSigmaInt_mono {Ω : Type*} (X : ℤ → Ω → ℝ) : Monotone (pastSigmaInt X) := by
   intro a b hab
   have hres : Measurable
-      (fun (f : {i : ℤ // i ≤ b} → ℝ) (s : {i : ℤ // i ≤ a}) ↦ f ⟨s.1, s.2.trans hab⟩) :=
-    Measurable.of_eval fun s ↦ measurable_pi_apply (⟨s.1, s.2.trans hab⟩ : {i : ℤ // i ≤ b})
+      (fun (f : {i : ℤ // i ≤ b} → ℝ) (s : {i : ℤ // i ≤ a}) ↦ f ⟨s.val, s.property.trans hab⟩) :=
+    Measurable.of_eval fun s ↦ measurable_pi_apply (⟨s.val, s.property.trans hab⟩ : {i : ℤ // i ≤
+      b})
   rw [pastSigmaInt_def, pastSigmaInt_def,
-    show (fun ω (s : {i : ℤ // i ≤ a}) ↦ X s.1 ω) =
-      (fun (f : {i : ℤ // i ≤ b} → ℝ) (s : {i : ℤ // i ≤ a}) ↦ f ⟨s.1, s.2.trans hab⟩) ∘
-        (fun ω (s : {i : ℤ // i ≤ b}) ↦ X s.1 ω) from rfl, ← MeasurableSpace.comap_comp]
+    show (fun ω (s : {i : ℤ // i ≤ a}) ↦ X s.val ω) =
+      (fun (f : {i : ℤ // i ≤ b} → ℝ) (s : {i : ℤ // i ≤ a}) ↦ f ⟨s.val, s.property.trans hab⟩) ∘
+        (fun ω (s : {i : ℤ // i ≤ b}) ↦ X s.val ω) from rfl, ← MeasurableSpace.comap_comp]
   exact MeasurableSpace.comap_mono hres.comap_le
 
 /-- Every `pastSigmaInt X k` is a sub-$\sigma$-algebra of the ambient measurable space when
 coordinates are measurable. -/
 theorem pastSigmaInt_le {Ω : Type*} (mΩ : MeasurableSpace Ω) (X : ℤ → Ω → ℝ)
     (hX : ∀ k : ℤ, @Measurable Ω ℝ mΩ _ (X k)) (k : ℤ) : pastSigmaInt X k ≤ mΩ :=
-  Measurable.comap_le (Measurable.of_eval fun s ↦ hX s.1)
+  Measurable.comap_le (Measurable.of_eval fun s ↦ hX s.val)
 
 /-- Coordinate `X j` is measurable with respect to `pastSigmaInt X k` whenever `j ≤ k`. -/
 theorem measurable_pastSigmaInt_of_le {Ω : Type*} (X : ℤ → Ω → ℝ) {j k : ℤ} (hjk : j ≤ k) :
@@ -272,7 +252,7 @@ private lemma pastSigmaInt_le_of_adapted {Ω : Type*} {X V : ℤ → Ω → ℝ}
     pastSigmaInt V k ≤ pastSigmaInt X k := by
   let _ : MeasurableSpace Ω := pastSigmaInt X k
   exact Measurable.comap_le
-    (Measurable.of_eval fun s ↦ (hV s.1).mono (pastSigmaInt_mono X s.2) le_rfl)
+    (Measurable.of_eval fun s ↦ (hV s.val).mono (pastSigmaInt_mono X s.property) le_rfl)
 
 private lemma pastTailSigma_le_of_adapted {Ω : Type*} {X V : ℤ → Ω → ℝ}
     (hV : ∀ k : ℤ, Measurable[pastSigmaInt X k] (V k)) :
@@ -323,25 +303,25 @@ theorem comap_shiftInt_pastSigmaInt (k m : ℤ) :
       (pastSigmaInt (fun j (x : ℤ → ℝ) ↦ x j) m) =
       pastSigmaInt (fun j (x : ℤ → ℝ) ↦ x j) (m + k) := by
   let e : {i : ℤ // i ≤ m} ≃ {i : ℤ // i ≤ m + k} :=
-    { toFun := fun s ↦ ⟨s.1 + k, Int.add_le_add_right s.2 k⟩
-      invFun := fun t ↦ ⟨t.1 - k, sub_le_iff_le_add.mpr t.2⟩
-      left_inv := fun s ↦ Subtype.ext (add_sub_cancel_right s.1 k)
-      right_inv := fun t ↦ Subtype.ext (sub_add_cancel t.1 k) }
+    { toFun := fun s ↦ ⟨s.val + k, Int.add_le_add_right s.property k⟩
+      invFun := fun t ↦ ⟨t.val - k, sub_le_iff_le_add.mpr t.property⟩
+      left_inv := fun s ↦ Subtype.ext (add_sub_cancel_right s.val k)
+      right_inv := fun t ↦ Subtype.ext (sub_add_cancel t.val k) }
   have hφ : Measurable (fun (f : {i : ℤ // i ≤ m + k} → ℝ) s ↦ f (e s)) :=
     Measurable.of_eval fun s ↦ measurable_pi_apply (e s)
   have hψ : Measurable (fun (g : {i : ℤ // i ≤ m} → ℝ) t ↦ g (e.symm t)) :=
     Measurable.of_eval fun t ↦ measurable_pi_apply (e.symm t)
   rw [pastSigmaInt_def, pastSigmaInt_def, MeasurableSpace.comap_comp]
   refine le_antisymm ?_ ?_
-  · rw [show ((fun (ω : ℤ → ℝ) (s : {i : ℤ // i ≤ m}) ↦ ω s.1) ∘
+  · rw [show ((fun (ω : ℤ → ℝ) (s : {i : ℤ // i ≤ m}) ↦ ω s.val) ∘
         fun (x : ℤ → ℝ) s ↦ x (s + k)) =
         (fun (f : {i : ℤ // i ≤ m + k} → ℝ) s ↦ f (e s)) ∘
-          (fun (x : ℤ → ℝ) (t : {i : ℤ // i ≤ m + k}) ↦ x t.1) from rfl,
+          (fun (x : ℤ → ℝ) (t : {i : ℤ // i ≤ m + k}) ↦ x t.val) from rfl,
       ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono hφ.comap_le
-  · rw [show (fun (x : ℤ → ℝ) (t : {i : ℤ // i ≤ m + k}) ↦ x t.1) =
+  · rw [show (fun (x : ℤ → ℝ) (t : {i : ℤ // i ≤ m + k}) ↦ x t.val) =
         (fun (g : {i : ℤ // i ≤ m} → ℝ) t ↦ g (e.symm t)) ∘
-          ((fun (ω : ℤ → ℝ) (s : {i : ℤ // i ≤ m}) ↦ ω s.1) ∘
+          ((fun (ω : ℤ → ℝ) (s : {i : ℤ // i ≤ m}) ↦ ω s.val) ∘
             fun (x : ℤ → ℝ) s ↦ x (s + k)) by ext x t; simp [e],
       ← MeasurableSpace.comap_comp]
     exact MeasurableSpace.comap_mono hψ.comap_le
@@ -384,8 +364,8 @@ theorem integral_sq_sum_fin_martingaleDiff {Ω : Type*} {mΩ : MeasurableSpace �
     {P : Measure Ω} [IsFiniteMeasure P]
     {ℱ : ℤ → MeasurableSpace Ω} (hℱ_mono : Monotone ℱ) (hℱ_le : ∀ k, ℱ k ≤ mΩ)
     {n : ℕ} {D : Fin n → Ω → ℝ} (hD_mem : ∀ k : Fin n, MemLp (D k) 2 P)
-    (hD_meas : ∀ k : Fin n, StronglyMeasurable[ℱ (k.1 : ℤ)] (D k))
-    (hD_cond : ∀ k : Fin n, P[D k | ℱ ((k.1 : ℤ) - 1)] =ᵐ[P] 0) :
+    (hD_meas : ∀ k : Fin n, StronglyMeasurable[ℱ (k.val : ℤ)] (D k))
+    (hD_cond : ∀ k : Fin n, P[D k | ℱ ((k.val : ℤ) - 1)] =ᵐ[P] 0) :
     ∫ ω, (∑ k : Fin n, D k ω) ^ 2 ∂P = ∑ k : Fin n, ∫ ω, (D k ω) ^ 2 ∂P := by
   have hexp : ∀ ω, (∑ k : Fin n, D k ω) ^ 2 = ∑ j : Fin n, ∑ k : Fin n, D j ω * D k ω :=
     fun ω ↦ by rw [sq, Finset.sum_mul]; exact Finset.sum_congr rfl fun j _ ↦ Finset.mul_sum _ _ _
@@ -445,41 +425,42 @@ private lemma weighted_martingaleDiff_l1_bound {Ω : Type*} {mΩ : MeasurableSpa
     {w : ℕ → ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C) (hw : ∀ n k, |w n k| ≤ C)
     (n m : ℕ) (hn : 0 < n) :
     ∫ ω, |(1 / (n : ℝ)) *
-      ∑ k : Fin n, w n k.1 * (W (k.1 + 1) ω - P[W (k.1 + 1) | ℱ (k.1 + 1 - m)] ω)|
+      ∑ k : Fin n, w n k.val * (W (k.val + 1) ω - P[W (k.val + 1) | ℱ (k.val + 1 - m)] ω)|
       ∂P ≤ 2 * (m : ℝ) * C * R / Real.sqrt n := by
   have hW_meas : ∀ k : ℤ, Measurable (W k) := fun k ↦ (hW_adapt k).mono (hℱ_le k) le_rfl
   have hW_mem : ∀ k : ℤ, MemLp (W k) 2 P := fun k ↦
     MemLp.of_bound (hW_meas k).aestronglyMeasurable R
       (ae_of_all _ fun ω ↦ by simpa [Real.norm_eq_abs] using hW_bdd k ω)
-  have htel : ∀ (k : Fin n) (ω : Ω), W (k.1 + 1) ω - P[W (k.1 + 1) | ℱ (k.1 + 1 - m)] ω =
+  have htel : ∀ (k : Fin n) (ω : Ω), W (k.val + 1) ω - P[W (k.val + 1) | ℱ (k.val + 1 - m)] ω =
       ∑ j ∈ Finset.range m,
-        (P[W (k.1 + 1) | ℱ (k.1 + 1 - j)] ω - P[W (k.1 + 1) | ℱ (k.1 + 1 - j - 1)] ω) :=
+        (P[W (k.val + 1) | ℱ (k.val + 1 - j)] ω - P[W (k.val + 1) | ℱ (k.val + 1 - j - 1)] ω) :=
     fun k ω ↦ by
-      have h0 : P[W (k.1 + 1) | ℱ (k.1 + 1 - (0 : ℕ))] ω = W (k.1 + 1) ω := by
+      have h0 : P[W (k.val + 1) | ℱ (k.val + 1 - (0 : ℕ))] ω = W (k.val + 1) ω := by
         simp only [Nat.cast_zero, sub_zero]
         rw [condExp_of_stronglyMeasurable (hℱ_le _)
-          (hW_adapt (k.1 + 1)).stronglyMeasurable ((hW_mem (k.1 + 1)).integrable one_le_two)]
+          (hW_adapt (k.val + 1)).stronglyMeasurable ((hW_mem (k.val + 1)).integrable one_le_two)]
       rw [← h0]
       induction m with
       | zero => simp
       | succ m ih => rw [Finset.sum_range_succ, ← ih]; push_cast; ring_nf
   let term : ℕ → Fin n → Ω → ℝ := fun j k ω ↦
-    w n k.1 * (P[W (k.1 + 1) | ℱ (k.1 + 1 - j)] ω - P[W (k.1 + 1) | ℱ (k.1 + 1 - j - 1)] ω)
+    w n k.val * (P[W (k.val + 1) | ℱ (k.val + 1 - j)] ω - P[W (k.val + 1) | ℱ (k.val +
+      1 - j - 1)] ω)
   have hterm_mem : ∀ j (k : Fin n), MemLp (term j k) 2 P := fun j k ↦
     (((hW_mem _).condExp one_le_two).sub ((hW_mem _).condExp one_le_two)).const_mul _
   have hterm_bdd : ∀ j (k : Fin n), ∀ᵐ ω ∂P, |term j k ω| ≤ 2 * C * R := fun j k ↦ by
-    have hb1 := ae_abs_condExp_le_of_forall_le (P := P) (mΩ := mΩ) (hℱ_le (k.1 + 1 - j))
-      (hW_meas (k.1 + 1)).aestronglyMeasurable (hW_bdd (k.1 + 1))
-    have hb2 := ae_abs_condExp_le_of_forall_le (P := P) (mΩ := mΩ) (hℱ_le (k.1 + 1 - j - 1))
-      (hW_meas (k.1 + 1)).aestronglyMeasurable (hW_bdd (k.1 + 1))
+    have hb1 := ae_abs_condExp_le_of_forall_le (P := P) (mΩ := mΩ) (hℱ_le (k.val + 1 - j))
+      (hW_meas (k.val + 1)).aestronglyMeasurable (hW_bdd (k.val + 1))
+    have hb2 := ae_abs_condExp_le_of_forall_le (P := P) (mΩ := mΩ) (hℱ_le (k.val + 1 - j - 1))
+      (hW_meas (k.val + 1)).aestronglyMeasurable (hW_bdd (k.val + 1))
     filter_upwards [hb1, hb2] with ω h1 h2
     simp only [term, abs_mul]
-    calc |w n k.1| * |P[W (k.1 + 1) | ℱ (k.1 + 1 - j)] ω -
-          P[W (k.1 + 1) | ℱ (k.1 + 1 - j - 1)] ω|
+    calc |w n k.val| * |P[W (k.val + 1) | ℱ (k.val + 1 - j)] ω -
+          P[W (k.val + 1) | ℱ (k.val + 1 - j - 1)] ω|
         ≤ C * (2 * R) := by
-          refine mul_le_mul (hw n k.1) ?_ (abs_nonneg _) hC
-          linarith [abs_sub (P[W (k.1 + 1) | ℱ (k.1 + 1 - j)] ω)
-            (P[W (k.1 + 1) | ℱ (k.1 + 1 - j - 1)] ω)]
+          refine mul_le_mul (hw n k.val) ?_ (abs_nonneg _) hC
+          linarith [abs_sub (P[W (k.val + 1) | ℱ (k.val + 1 - j)] ω)
+            (P[W (k.val + 1) | ℱ (k.val + 1 - j - 1)] ω)]
       _ = 2 * C * R := by ring
   have hS_mem : ∀ j : ℕ, MemLp (fun ω ↦ ∑ k : Fin n, term j k ω) 2 P := fun j ↦ by
     simpa only [← Finset.sum_apply] using memLp_finsetSum' Finset.univ fun k _ ↦ hterm_mem j k
@@ -488,25 +469,25 @@ private lemma weighted_martingaleDiff_l1_bound {Ω : Type*} {mΩ : MeasurableSpa
     let ℱj : ℤ → MeasurableSpace Ω := fun k ↦ ℱ (k + 1 - j)
     have hℱj_mono : Monotone ℱj := fun a b hab ↦ hℱ_mono (by omega)
     have hℱj_le : ∀ k, ℱj k ≤ mΩ := fun k ↦ hℱ_le (k + 1 - j)
-    have hmeas : ∀ k : Fin n, StronglyMeasurable[ℱj (k.1 : ℤ)] (term j k) := fun k ↦
+    have hmeas : ∀ k : Fin n, StronglyMeasurable[ℱj (k.val : ℤ)] (term j k) := fun k ↦
       StronglyMeasurable.const_mul
         (stronglyMeasurable_condExp.sub (stronglyMeasurable_condExp.mono (hℱ_mono (by omega)))) _
-    have hcond : ∀ k : Fin n, P[term j k | ℱj ((k.1 : ℤ) - 1)] =ᵐ[P] 0 := fun k ↦ by
-      have heq_idx : ((k.1 : ℤ) - 1) + 1 - (j : ℤ) = (k.1 : ℤ) + 1 - (j : ℤ) - 1 := by omega
+    have hcond : ∀ k : Fin n, P[term j k | ℱj ((k.val : ℤ) - 1)] =ᵐ[P] 0 := fun k ↦ by
+      have heq_idx : ((k.val : ℤ) - 1) + 1 - (j : ℤ) = (k.val : ℤ) + 1 - (j : ℤ) - 1 := by omega
       simp only [ℱj, heq_idx, term]
-      have h1 : P[fun ω ↦ w n k.1 * (P[W (k.1 + 1) | ℱ (k.1 + 1 - j)] ω -
-          P[W (k.1 + 1) | ℱ (k.1 + 1 - j - 1)] ω) | ℱ (k.1 + 1 - j - 1)] =ᵐ[P]
-          w n k.1 • P[P[W (k.1 + 1) | ℱ (k.1 + 1 - j)] -
-            P[W (k.1 + 1) | ℱ (k.1 + 1 - j - 1)] | ℱ (k.1 + 1 - j - 1)] :=
-        condExp_smul (w n k.1) _ _
+      have h1 : P[fun ω ↦ w n k.val * (P[W (k.val + 1) | ℱ (k.val + 1 - j)] ω -
+          P[W (k.val + 1) | ℱ (k.val + 1 - j - 1)] ω) | ℱ (k.val + 1 - j - 1)] =ᵐ[P]
+          w n k.val • P[P[W (k.val + 1) | ℱ (k.val + 1 - j)] -
+            P[W (k.val + 1) | ℱ (k.val + 1 - j - 1)] | ℱ (k.val + 1 - j - 1)] :=
+        condExp_smul (w n k.val) _ _
       have h2 := condExp_sub
-        (integrable_condExp (m := ℱ (k.1 + 1 - j)) (μ := P) (f := W (k.1 + 1)))
-        (integrable_condExp (m := ℱ (k.1 + 1 - j - 1)) (μ := P) (f := W (k.1 + 1)))
-        (ℱ (k.1 + 1 - j - 1))
-      have h3 := condExp_condExp_of_le (μ := P) (f := W (k.1 + 1))
-        (hℱ_mono (show (k.1 : ℤ) + 1 - j - 1 ≤ k.1 + 1 - j by omega)) (hℱ_le _)
-      have h4 := condExp_condExp_of_le (μ := P) (f := W (k.1 + 1))
-        (le_refl (ℱ (k.1 + 1 - j - 1))) (hℱ_le _)
+        (integrable_condExp (m := ℱ (k.val + 1 - j)) (μ := P) (f := W (k.val + 1)))
+        (integrable_condExp (m := ℱ (k.val + 1 - j - 1)) (μ := P) (f := W (k.val + 1)))
+        (ℱ (k.val + 1 - j - 1))
+      have h3 := condExp_condExp_of_le (μ := P) (f := W (k.val + 1))
+        (hℱ_mono (show (k.val : ℤ) + 1 - j - 1 ≤ k.val + 1 - j by omega)) (hℱ_le _)
+      have h4 := condExp_condExp_of_le (μ := P) (f := W (k.val + 1))
+        (le_refl (ℱ (k.val + 1 - j - 1))) (hℱ_le _)
       filter_upwards [h1, h2, h3, h4] with ω ha hb hc hd
       simp only [Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at ha hb hc hd ⊢
       rw [ha, hb, Pi.sub_apply, hc, hd, sub_self, mul_zero]
@@ -530,8 +511,12 @@ private lemma weighted_martingaleDiff_l1_bound {Ω : Type*} {mΩ : MeasurableSpa
         _ = (2 * C * R / Real.sqrt n) ^ 2 := by
             have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr hn
             simp [Finset.sum_const, one_div, inv_pow, div_pow, Real.sq_sqrt hn_pos.le]; field_simp
-    refine (integral_abs_le_sqrt_integral_sq_of_memLp
-      ((hS_mem j).const_mul (1 / (n : ℝ)))).trans ?_
+    have hl1 : ∫ ω, |(1 / (n : ℝ)) * ∑ k : Fin n, term j k ω| ∂P ≤
+        Real.sqrt (∫ ω, ((1 / (n : ℝ)) * ∑ k : Fin n, term j k ω) ^ 2 ∂P) := by
+      simpa only [pow_one, mul_one, Real.norm_eq_abs, sq_abs] using
+        (((hS_mem j).const_mul (1 / (n : ℝ))).integrable_norm_pow
+          two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) (by simp)
+    refine hl1.trans ?_
     rw [hsq_eq]; exact (Real.sqrt_le_sqrt hsq_le).trans_eq (Real.sqrt_sq (by positivity))
   have hterm_int : ∀ j, Integrable (fun ω ↦ |(1 / (n : ℝ)) * ∑ k : Fin n, term j k ω|) P :=
     fun j ↦ (((hS_mem j).const_mul _).integrable one_le_two).abs
@@ -541,7 +526,7 @@ private lemma weighted_martingaleDiff_l1_bound {Ω : Type*} {mΩ : MeasurableSpa
       ((memLp_finsetSum' (Finset.range m) fun j _ ↦ (hS_mem j).const_mul _).integrable
         one_le_two).abs
   calc ∫ ω, |(1 / (n : ℝ)) *
-        ∑ k : Fin n, w n k.1 * (W (k.1 + 1) ω - P[W (k.1 + 1) | ℱ (k.1 + 1 - m)] ω)| ∂P
+        ∑ k : Fin n, w n k.val * (W (k.val + 1) ω - P[W (k.val + 1) | ℱ (k.val + 1 - m)] ω)| ∂P
       = ∫ ω, |∑ j ∈ Finset.range m, ((1 / (n : ℝ)) * ∑ k : Fin n, term j k ω)| ∂P :=
         integral_congr_ae (ae_of_all _ fun ω ↦ by
           dsimp only; simp_rw [htel, Finset.mul_sum]; rw [Finset.sum_comm])
@@ -795,9 +780,12 @@ private lemma condExp_pastSigmaInt_sub_pastTailSigma_l1_eq
         tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
           (by simpa only [Function.comp_def, Real.sqrt_zero] using
             (Real.continuous_sqrt.tendsto 0).comp hL2)
-          (fun _ ↦ integral_nonneg fun _ ↦ abs_nonneg _) fun N ↦
-          integral_abs_le_sqrt_integral_sq_of_memLp
-            (((hW_mem j).condExp one_le_two).sub ((hW_mem j).condExp one_le_two))
+          (fun _ ↦ integral_nonneg fun _ ↦ abs_nonneg _) fun N ↦ by
+            have hsub : MemLp (P[W j | Gj N] - P[W j | pastTailSigma V]) 2 P :=
+              ((hW_mem j).condExp one_le_two).sub ((hW_mem j).condExp one_le_two)
+            simpa only [Pi.sub_apply, pow_one, mul_one, Real.norm_eq_abs, sq_abs] using
+              (hsub.integrable_norm_pow
+                two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) (by simp)
       rw [Metric.tendsto_atTop] at hL1 ⊢
       intro ε hε
       obtain ⟨N₀, hN₀⟩ := hL1 ε hε
@@ -864,7 +852,7 @@ theorem tendsto_integral_abs_weighted_sum_of_condExp_tail_eq
     (hV_tail : condExp (pastTailSigma X) P (V 0) =ᵐ[P] fun _ ↦ μV)
     {w : ℕ → ℕ → ℝ} {C : ℝ} (hw : ∀ n k, |w n k| ≤ C) :
     Tendsto (fun n : ℕ ↦
-      ∫ ω, |(1 / (n : ℝ)) * ∑ k : Fin n, w n k.1 * (V (k.1 + 1) ω - μV)| ∂P)
+      ∫ ω, |(1 / (n : ℝ)) * ∑ k : Fin n, w n k.val * (V (k.val + 1) ω - μV)| ∂P)
       atTop (𝓝 0) := by
   classical
   have hC : 0 ≤ C := (abs_nonneg (w 0 0)).trans (hw 0 0)
@@ -909,9 +897,12 @@ theorem tendsto_integral_abs_weighted_sum_of_condExp_tail_eq
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa only [Function.comp_def, Real.sqrt_zero] using
         (Real.continuous_sqrt.tendsto 0).comp hL2)
-      (fun _ ↦ integral_nonneg fun _ ↦ abs_nonneg _) fun m ↦
-      integral_abs_le_sqrt_integral_sq_of_memLp
-        ((hW0_mem.condExp one_le_two).sub (hW0_mem.condExp one_le_two))
+      (fun _ ↦ integral_nonneg fun _ ↦ abs_nonneg _) fun m ↦ by
+        have hsub : MemLp (P[W 0 | G m] - P[W 0 | pastTailSigma V]) 2 P :=
+          (hW0_mem.condExp one_le_two).sub (hW0_mem.condExp one_le_two)
+        simpa only [Pi.sub_apply, pow_one, mul_one, Real.norm_eq_abs, sq_abs] using
+          (hsub.integrable_norm_pow
+            two_ne_zero).integral_norm_pow_le_sqrt_integral_norm_pow_two_mul (k := 1) (by simp)
   obtain ⟨m, hm⟩ := Metric.tendsto_atTop.mp hW_remote (ε / (4 * (C + 1))) (by positivity)
   have hm_bound : ∫ ω, |P[W 0 | G m] ω - P[W 0 | pastTailSigma V] ω| ∂P < ε / (4 * (C + 1)) := by
     have h1 := hm m le_rfl
@@ -936,27 +927,28 @@ theorem tendsto_integral_abs_weighted_sum_of_condExp_tail_eq
           (fun x : ℤ → ℝ ↦ x 0 - truncLevel R (x 0)) ∘ (fun ω s ↦ V s ω) by ext ω; simp [W]]
       exact (hV_stat.identDistrib_shift k).comp hsub_meas
     simpa only [Real.norm_eq_abs] using hid.norm.integral_eq
-  let f1 : Fin n → Ω → ℝ := fun k ω ↦ V (k.1 + 1) ω - W (k.1 + 1) ω
+  let f1 : Fin n → Ω → ℝ := fun k ω ↦ V (k.val + 1) ω - W (k.val + 1) ω
   let f2 : Fin n → Ω → ℝ := fun k ω ↦
-    W (k.1 + 1) ω - P[W (k.1 + 1) | pastSigmaInt V (k.1 + 1 - m)] ω
+    W (k.val + 1) ω - P[W (k.val + 1) | pastSigmaInt V (k.val + 1 - m)] ω
   let f3 : Fin n → Ω → ℝ := fun k ω ↦
-    P[W (k.1 + 1) | pastSigmaInt V (k.1 + 1 - m)] ω - P[W (k.1 + 1) | pastTailSigma V] ω
+    P[W (k.val + 1) | pastSigmaInt V (k.val + 1 - m)] ω - P[W (k.val + 1) | pastTailSigma V] ω
   let f4 : Fin n → Ω → ℝ := fun k ↦
-    P[W (k.1 + 1) | pastTailSigma V] - P[V (k.1 + 1) | pastTailSigma V]
-  let T1 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.1 * f1 k ω
-  let T2 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.1 * f2 k ω
-  let T3 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.1 * f3 k ω
-  let T4 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.1 * f4 k ω
+    P[W (k.val + 1) | pastTailSigma V] - P[V (k.val + 1) | pastTailSigma V]
+  let T1 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.val * f1 k ω
+  let T2 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.val * f2 k ω
+  let T3 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.val * f3 k ω
+  let T4 : Ω → ℝ := fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.val * f4 k ω
   have hT_int : ∀ g : Fin n → Ω → ℝ, (∀ k, Integrable (g k) P) →
-      Integrable (fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.1 * g k ω) P :=
-    fun g hg ↦ (integrable_finsetSum Finset.univ fun k _ ↦ (hg k).const_mul (w n k.1)).const_mul _
+      Integrable (fun ω ↦ (1 / (n : ℝ)) * ∑ k : Fin n, w n k.val * g k ω) P :=
+    fun g hg ↦ (integrable_finsetSum Finset.univ fun k _ ↦ (hg k).const_mul (w n k.val)).const_mul _
   have hT1_int := hT_int f1 fun k ↦ (hV_int _).sub (hW_int _)
   have hT2_int := hT_int f2 fun k ↦ (hW_int _).sub integrable_condExp
   have hT3_int := hT_int f3 fun _ ↦ integrable_condExp.sub integrable_condExp
   have hT4_int := hT_int f4 fun _ ↦ integrable_condExp.sub integrable_condExp
-  have hae_decomp : (fun ω ↦ |(1 / (n : ℝ)) * ∑ k : Fin n, w n k.1 * (V (k.1 + 1) ω - μV)|) =ᵐ[P]
+  have hae_decomp : (fun ω ↦ |(1 / (n : ℝ)) * ∑ k : Fin n, w n k.val * (V (k.val +
+    1) ω - μV)|) =ᵐ[P]
       fun ω ↦ |T1 ω + T2 ω + T3 ω + T4 ω| := by
-    filter_upwards [ae_all_iff.mpr fun k : Fin n ↦ hVk_tail (k.1 + 1)] with ω hω
+    filter_upwards [ae_all_iff.mpr fun k : Fin n ↦ hVk_tail (k.val + 1)] with ω hω
     congr 1
     simp only [T1, T2, T3, T4, f1, f2, f3, f4, Pi.sub_apply, ← mul_add, ← Finset.sum_add_distrib]
     congr 1; exact Finset.sum_congr rfl fun k _ ↦ by rw [hω k]; ring
@@ -972,26 +964,26 @@ theorem tendsto_integral_abs_weighted_sum_of_condExp_tail_eq
     have h12' := htri2 T1 T2 hT1_int hT2_int
     linarith
   have hT1_le : ∫ ω, |T1 ω| ∂P ≤ C * ∫ ω, |V 0 ω - W 0 ω| ∂P :=
-    integral_abs_weighted_sum_le hn_pos hC (fun k ↦ hw n k.1)
-      (fun k ↦ (hV_int _).sub (hW_int _)) (fun k ↦ (hshift_tail (k.1 + 1)).le)
+    integral_abs_weighted_sum_le hn_pos hC (fun k ↦ hw n k.val)
+      (fun k ↦ (hV_int _).sub (hW_int _)) (fun k ↦ (hshift_tail (k.val + 1)).le)
   have hT2_le : ∫ ω, |T2 ω| ∂P ≤ 2 * (m : ℝ) * C * R / Real.sqrt n :=
     weighted_martingaleDiff_l1_bound (pastSigmaInt_mono V) (pastSigmaInt_le mΩ V hV_stat.1)
       (fun k ↦ (measurable_truncLevel R).comp (measurable_pastSigmaInt_of_le V le_rfl))
       hR_pos.le (fun k ω ↦ abs_truncLevel_le hR_pos.le (V k ω)) hC hw n m hn_pos
   have hT3_le : ∫ ω, |T3 ω| ∂P ≤
       C * ∫ ω, |P[W 0 | G m] ω - P[W 0 | pastTailSigma V] ω| ∂P :=
-    integral_abs_weighted_sum_le hn_pos hC (fun k ↦ hw n k.1)
+    integral_abs_weighted_sum_le hn_pos hC (fun k ↦ hw n k.val)
       (fun _ ↦ integrable_condExp.sub integrable_condExp)
-      (fun k ↦ (condExp_pastSigmaInt_sub_pastTailSigma_l1_eq hV_stat hR_pos.le (k.1 + 1) m).le)
+      (fun k ↦ (condExp_pastSigmaInt_sub_pastTailSigma_l1_eq hV_stat hR_pos.le (k.val + 1) m).le)
   have hT4_le : ∫ ω, |T4 ω| ∂P ≤ C * ∫ ω, |V 0 ω - W 0 ω| ∂P := by
-    refine integral_abs_weighted_sum_le hn_pos hC (fun k ↦ hw n k.1)
+    refine integral_abs_weighted_sum_le hn_pos hC (fun k ↦ hw n k.val)
       (fun _ ↦ integrable_condExp.sub integrable_condExp)
       (M := ∫ ω, |V 0 ω - W 0 ω| ∂P) fun k ↦ ?_
-    rw [integral_congr_ae ((condExp_sub (hW_int (k.1 + 1)) (hV_int (k.1 + 1))
+    rw [integral_congr_ae ((condExp_sub (hW_int (k.val + 1)) (hV_int (k.val + 1))
       (pastTailSigma V)).symm.mono fun ω hω ↦ congrArg abs hω)]
-    refine (integral_abs_condExp_le (W (k.1 + 1) - V (k.1 + 1))).trans_eq ?_
-    rw [show (fun ω ↦ |(W (k.1 + 1) - V (k.1 + 1)) ω|) =
-        fun ω ↦ |V (k.1 + 1) ω - W (k.1 + 1) ω| by ext ω; simp [abs_sub_comm], hshift_tail]
+    refine (integral_abs_condExp_le (W (k.val + 1) - V (k.val + 1))).trans_eq ?_
+    rw [show (fun ω ↦ |(W (k.val + 1) - V (k.val + 1)) ω|) =
+        fun ω ↦ |V (k.val + 1) ω - W (k.val + 1) ω| by ext ω; simp [abs_sub_comm], hshift_tail]
   have hterm1_lt : C * ∫ ω, |V 0 ω - W 0 ω| ∂P < ε / 4 := by
     have h1 := mul_le_mul_of_nonneg_left hR_bound.le hC
     have h2 : C * (ε / (8 * (C + 1))) ≤ 1 * (ε / 8) := by

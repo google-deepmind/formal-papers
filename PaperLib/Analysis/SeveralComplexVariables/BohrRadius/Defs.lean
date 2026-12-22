@@ -3,6 +3,11 @@ module
 public import PaperLib.Analysis.SeveralComplexVariables.MonomialSeries.CauchyTaylor
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
+import Mathlib.Analysis.Calculus.ContDiff.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Calculus.FDeriv.Pow
+
 /-!
 # Multidimensional Bohr Radii, Carathéodory Classes, and Minkowski $\ell^n_q$ Balls
 
@@ -38,6 +43,11 @@ evaluations, and bidisc separation witnesses in $\mathbb{C}^2$.
   `Complex.exists_nonconst_mem_homogCaratheodoryClass_bidisc`,
   `Complex.exists_differentiableOn_apply_zero_one_notMem_caratheodoryClass_bidisc`,
   `Complex.strictSubset_lpUnitBall_one_two_top`.
+
+## References
+
+* Vasudevarao Allu, Himadri Halder, Subhadip Pal, *Arithmetic Bohr radius for the Minkowski
+  space*, arXiv:2309.15550 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

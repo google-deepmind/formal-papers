@@ -67,6 +67,8 @@ cocomplete `V`-categories, and the canonical models (`V`, `Downset V A`, and `K 
   categories*, Theory Appl. Categ. **16** (2006), 283–306, `doi:10.70930/tac/yrov3qso`.
 * Simon Willerton, *Tight spans, Isbell completions and semi-tropical modules*, Theory Appl. Categ.
   **28** (2013), 696–732, `doi:10.70930/tac/rkp3zgxc`.
+* Adriana Balan, Alexander Kurz, *An equational approach to enriched distributivity*,
+  arXiv:2112.13290 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -674,7 +676,7 @@ def quantaleModuleFun (V : Type v) [CommMonoid V] [CompleteLattice V] [IsQuantal
     simp only [sSup_mul_distrib, iSup_apply]
   tensor_sSup v T := funext fun k ↦ by
     simp only [sSup_apply, iSup_apply, Quantale.mul_iSup_distrib]
-    exact le_antisymm (iSup_le fun i ↦ le_iSup₂_of_le i.1 i.2 le_rfl)
+    exact le_antisymm (iSup_le fun i ↦ le_iSup₂_of_le i.val i.property le_rfl)
       (iSup₂_le fun g hg ↦ le_iSup (fun i : T ↦ v * (i : K → V) k) ⟨g, hg⟩)
 
 @[simp]

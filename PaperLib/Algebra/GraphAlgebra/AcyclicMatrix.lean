@@ -62,7 +62,7 @@ variable {V : Type u} [Quiver.{v} V]
 `s : {s : V // TauCeti.Quiver.IsSink s}`. Defined as an `abbrev` so sigma projections `p.1`, `p.2`
 and pair constructors `⟨u, α⟩` work transparently on matrix indices. -/
 abbrev SinkEndingPath (s : {s : V // TauCeti.Quiver.IsSink s}) : Type (max u v) :=
-  Σ u : V, Path u s.1
+  Σ u : V, Path u s.val
 
 /-- On a finite acyclic quiver `V`, the type `SinkEndingPath s` of all directed paths ending at a
 sink `s` is finite. -/
@@ -71,7 +71,7 @@ theorem finite_sinkEndingPath [Finite V] [∀ u v : V, Finite (u ⟶ v)]
     Finite (SinkEndingPath s) := by
   have _ : Finite (Σ a b : V, Path a b) := TauCeti.finite_paths_of_isAcyclic hacyc
   exact Finite.of_injective
-    (fun x : SinkEndingPath s ↦ (⟨x.1, s.1, x.2⟩ : Σ a b : V, Path a b))
+    (fun x : SinkEndingPath s ↦ (⟨x.1, s.val, x.2⟩ : Σ a b : V, Path a b))
     fun ⟨u₁, p₁⟩ ⟨u₂, p₂⟩ h ↦ by
       obtain ⟨rfl, hp⟩ := Sigma.mk.inj h
       obtain ⟨-, hp'⟩ := Sigma.mk.inj (eq_of_heq hp)
@@ -102,11 +102,11 @@ theorem natCard_sigma_sinkEndingPath_prod [Finite V] [∀ u v : V, Finite (u ⟶
   rw [Nat.card_prod, sq]
 
 private theorem sinkEndingPath_prep_inj {s : {s : V // TauCeti.Quiver.IsSink s}} {u : V} :
-    Function.Injective (fun x : Σ y : Star u, Path y.1 s.1 ↦
+    Function.Injective (fun x : Σ y : Star u, Path y.1 s.val ↦
       (⟨u, x.1.2.toPath.comp x.2⟩ : SinkEndingPath s)) := by
   rintro ⟨⟨v₁, e₁⟩, γ₁⟩ ⟨⟨v₂, e₂⟩, γ₂⟩ h
-  have htot : (⟨u, s.1, e₁.toPath.comp γ₁⟩ : TauCeti.Quiver.TotalPath V) =
-      ⟨u, s.1, e₂.toPath.comp γ₂⟩ := by
+  have htot : (⟨u, s.val, e₁.toPath.comp γ₁⟩ : TauCeti.Quiver.TotalPath V) =
+      ⟨u, s.val, e₂.toPath.comp γ₂⟩ := by
     obtain ⟨-, hp⟩ := Sigma.mk.inj h
     exact Sigma.ext rfl (heq_of_eq (Sigma.ext rfl hp))
   obtain ⟨hγ, he⟩ := TauCeti.Quiver.TotalPath.mk_toPath_comp_eq_mk_toPath_comp_iff.mp htot
@@ -293,14 +293,14 @@ private theorem isUnitalCuntzKriegerFamily_acyclicMat (hacyc : TauCeti.Quiver.Is
       rcases p with ⟨p₁, α⟩
       dsimp only at hpu
       subst p₁
-      cases hs_eq : TauCeti.pathFirstArrowEquiv u s.1 α with
+      cases hs_eq : TauCeti.pathFirstArrowEquiv u s.val α with
       | inl h =>
         obtain ⟨h₁⟩ := h
-        exact absurd (h₁ ▸ s.2) hu.not_isSink
+        exact absurd (h₁ ▸ s.property) hu.not_isSink
       | inr y =>
         obtain ⟨v₀, e₀, γ₀⟩ := y
         have hα : α = e₀.toPath.comp γ₀ := by
-          simpa [hs_eq] using ((TauCeti.pathFirstArrowEquiv u s.1).symm_apply_apply α).symm
+          simpa [hs_eq] using ((TauCeti.pathFirstArrowEquiv u s.val).symm_apply_apply α).symm
         symm
         rw [Finset.sum_eq_single (⟨v₀, e₀⟩ : Star u)]
         · rw [Finset.sum_eq_single (⟨v₀, γ₀⟩ : SinkEndingPath s)]
@@ -495,7 +495,7 @@ private theorem acyclicGhostPath_apply (hacyc : TauCeti.Quiver.IsAcyclic V)
       rw [ite_eq_right hnot, mul_zero]
 
 private theorem toAcyclicMatrixAlgHom_normalFormMonomial_sink (hacyc : TauCeti.Quiver.IsAcyclic V)
-    (s s' : {s : V // TauCeti.Quiver.IsSink s}) {u v : V} (α : Path u s.1) (β : Path v s.1)
+    (s s' : {s : V // TauCeti.Quiver.IsSink s}) {u v : V} (α : Path u s.val) (β : Path v s.val)
     (p' q' : SinkEndingPath s') :
     toAcyclicMatrixAlgHom k hacyc (normalFormMonomial k α β) s' p' q' =
       by
@@ -513,7 +513,7 @@ private theorem toAcyclicMatrixAlgHom_normalFormMonomial_sink (hacyc : TauCeti.Q
     liftAlgHom_realPath, Pi.mul_apply, Matrix.mul_apply]
   by_cases hss : s = s'
   · subst hss
-    let r₀ : SinkEndingPath s := ⟨s.1, .nil⟩
+    let r₀ : SinkEndingPath s := ⟨s.val, .nil⟩
     rw [Finset.sum_eq_single r₀]
     · rw [acyclicGhostPath_apply k hacyc s β p' r₀, acyclicRealPath_apply k hacyc s α r₀ q']
       simp only [r₀, Path.comp_nil, exists_prop, true_and, mul_ite, ite_mul, one_mul, zero_mul,
@@ -521,7 +521,7 @@ private theorem toAcyclicMatrixAlgHom_normalFormMonomial_sink (hacyc : TauCeti.Q
       by_cases hp : p' = ⟨v, β⟩ <;> by_cases hq : q' = ⟨u, α⟩ <;> simp [hp, hq]
     · intro r _ hrr₀
       rw [acyclicGhostPath_apply k hacyc s β p' r, acyclicRealPath_apply k hacyc s α r q']
-      by_cases hrs : r.1 = s.1
+      by_cases hrs : r.1 = s.val
       · rcases r with ⟨r₁, ρ⟩
         dsimp only at hrs
         subst r₁
@@ -533,11 +533,11 @@ private theorem toAcyclicMatrixAlgHom_normalFormMonomial_sink (hacyc : TauCeti.Q
   · rw [dite_eq_right hss]
     refine Finset.sum_eq_zero fun r _ ↦ ?_
     rw [acyclicGhostPath_apply k hacyc s' β p' r, acyclicRealPath_apply k hacyc s' α r q']
-    by_cases hrs : r.1 = s.1
+    by_cases hrs : r.1 = s.val
     · rcases r with ⟨r₁, ρ⟩
       dsimp only at hrs
       subst r₁
-      exact absurd (Subtype.ext (s.2.eq_of_path ρ)) hss
+      exact absurd (Subtype.ext (s.property.eq_of_path ρ)) hss
     · simp [hrs]
 
 private theorem to_comp_from_id (hacyc : TauCeti.Quiver.IsAcyclic V)
@@ -576,7 +576,7 @@ private theorem to_comp_from_id (hacyc : TauCeti.Quiver.IsAcyclic V)
 private theorem from_single_sink (hacyc : TauCeti.Quiver.IsAcyclic V)
     [DecidableEq {s : V // TauCeti.Quiver.IsSink s}]
     (s : {s : V // TauCeti.Quiver.IsSink s}) [DecidableEq (SinkEndingPath s)]
-    {u v : V} (α : Path u s.1) (β : Path v s.1) :
+    {u v : V} (α : Path u s.val) (β : Path v s.val) :
     fromAcyclicMatrixLinearMap k hacyc
       (Pi.single s (Matrix.single ⟨v, β⟩ ⟨u, α⟩ 1)) = normalFormMonomial k α β := by
   let _ : Fintype {s : V // TauCeti.Quiver.IsSink s} := Fintype.ofFinite _
@@ -700,7 +700,6 @@ noncomputable def acyclicMatrixAlgEquiv (hacyc : TauCeti.Quiver.IsAcyclic V) :
       (fromAcyclicMatrixLinearMap k hacyc)
       (LinearMap.ext (to_comp_from_id k hacyc))
       (LinearMap.ext (from_comp_to_id k hacyc)))
-    (map_one (toAcyclicMatrixAlgHom k hacyc))
     (map_mul (toAcyclicMatrixAlgHom k hacyc))
 
 private theorem acyclicMatrixAlgEquiv_vertex_eq_raw (hacyc : TauCeti.Quiver.IsAcyclic V)
@@ -747,14 +746,14 @@ theorem acyclicMatrixAlgEquiv_vertex_eq_finsum (hacyc : TauCeti.Quiver.IsAcyclic
     (s : {s : V // TauCeti.Quiver.IsSink s}) (u : V) :
     let _ : DecidableEq (SinkEndingPath s) := Classical.decEq (SinkEndingPath s)
     acyclicMatrixAlgEquiv k hacyc (vertex k u) s =
-      ∑ᶠ α : Path u s.1, Matrix.single (⟨u, α⟩ : SinkEndingPath s) ⟨u, α⟩ 1 := by
+      ∑ᶠ α : Path u s.val, Matrix.single (⟨u, α⟩ : SinkEndingPath s) ⟨u, α⟩ 1 := by
   intro _
   rw [acyclicMatrixAlgEquiv_vertex_eq_raw]
   have _ : Finite (SinkEndingPath s) := finite_sinkEndingPath hacyc s
-  have _ : Finite (Path u s.1) :=
-    Finite.of_injective (fun α : Path u s.1 ↦ (⟨u, α⟩ : SinkEndingPath s))
+  have _ : Finite (Path u s.val) :=
+    Finite.of_injective (fun α : Path u s.val ↦ (⟨u, α⟩ : SinkEndingPath s))
       fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
-  let _ : Fintype (Path u s.1) := Fintype.ofFinite (Path u s.1)
+  let _ : Fintype (Path u s.val) := Fintype.ofFinite (Path u s.val)
   rw [finsum_eq_sum_of_fintype]
   ext p q
   simp only [acyclicVertexMat_apply, Matrix.sum_apply, Matrix.single_apply]
@@ -794,14 +793,14 @@ theorem acyclicMatrixAlgEquiv_arrow_eq_finsum (hacyc : TauCeti.Quiver.IsAcyclic 
     (s : {s : V // TauCeti.Quiver.IsSink s}) {u v : V} (e : u ⟶ v) :
     let _ : DecidableEq (SinkEndingPath s) := Classical.decEq (SinkEndingPath s)
     acyclicMatrixAlgEquiv k hacyc (arrow k e) s =
-      ∑ᶠ γ : Path v s.1, Matrix.single (⟨v, γ⟩ : SinkEndingPath s) ⟨u, e.toPath.comp γ⟩ 1 := by
+      ∑ᶠ γ : Path v s.val, Matrix.single (⟨v, γ⟩ : SinkEndingPath s) ⟨u, e.toPath.comp γ⟩ 1 := by
   intro _
   rw [acyclicMatrixAlgEquiv_arrow_eq_raw]
   have _ : Finite (SinkEndingPath s) := finite_sinkEndingPath hacyc s
-  have _ : Finite (Path v s.1) :=
-    Finite.of_injective (fun γ : Path v s.1 ↦ (⟨v, γ⟩ : SinkEndingPath s))
+  have _ : Finite (Path v s.val) :=
+    Finite.of_injective (fun γ : Path v s.val ↦ (⟨v, γ⟩ : SinkEndingPath s))
       fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
-  let _ : Fintype (Path v s.1) := Fintype.ofFinite (Path v s.1)
+  let _ : Fintype (Path v s.val) := Fintype.ofFinite (Path v s.val)
   rw [finsum_eq_sum_of_fintype]
   ext p q
   simp only [acyclicArrowMat_apply, Matrix.sum_apply, Matrix.single_apply]
@@ -843,17 +842,17 @@ theorem acyclicMatrixAlgEquiv_ghostArrow_eq_finsum (hacyc : TauCeti.Quiver.IsAcy
     (s : {s : V // TauCeti.Quiver.IsSink s}) {u v : V} (e : u ⟶ v) :
     let _ : DecidableEq (SinkEndingPath s) := Classical.decEq (SinkEndingPath s)
     acyclicMatrixAlgEquiv k hacyc (ghostArrow k e) s =
-      ∑ᶠ γ : Path v s.1, Matrix.single (⟨u, e.toPath.comp γ⟩ : SinkEndingPath s) ⟨v, γ⟩ 1 := by
+      ∑ᶠ γ : Path v s.val, Matrix.single (⟨u, e.toPath.comp γ⟩ : SinkEndingPath s) ⟨v, γ⟩ 1 := by
   let _ : DecidableEq (SinkEndingPath s) := Classical.decEq (SinkEndingPath s)
   rw [acyclicMatrixAlgEquiv_ghostArrow_eq_raw]
   have _ : Finite (SinkEndingPath s) := finite_sinkEndingPath hacyc s
-  have _ : Finite (Path v s.1) :=
-    Finite.of_injective (fun γ : Path v s.1 ↦ (⟨v, γ⟩ : SinkEndingPath s))
+  have _ : Finite (Path v s.val) :=
+    Finite.of_injective (fun γ : Path v s.val ↦ (⟨v, γ⟩ : SinkEndingPath s))
       fun _ _ h ↦ eq_of_heq (Sigma.mk.inj h).2
-  let _ : Fintype (Path v s.1) := Fintype.ofFinite (Path v s.1)
+  let _ : Fintype (Path v s.val) := Fintype.ofFinite (Path v s.val)
   change (acyclicArrowMat k s e).transpose = _
   have harr : acyclicArrowMat k s e =
-      ∑ᶠ γ : Path v s.1, Matrix.single (⟨v, γ⟩ : SinkEndingPath s) ⟨u, e.toPath.comp γ⟩ 1 := by
+      ∑ᶠ γ : Path v s.val, Matrix.single (⟨v, γ⟩ : SinkEndingPath s) ⟨u, e.toPath.comp γ⟩ 1 := by
     simpa only [acyclicMatrixAlgEquiv_arrow_eq_raw] using
       acyclicMatrixAlgEquiv_arrow_eq_finsum k hacyc s e
   rw [harr, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Matrix.transpose_sum]
@@ -864,7 +863,7 @@ the `s`-sink factor maps under `(acyclicMatrixAlgEquiv k hacyc).symm` to the nor
 `normalFormMonomial k α β = τ(β) * σ(α)`. -/
 @[simp]
 theorem acyclicMatrixAlgEquiv_symm_single (hacyc : TauCeti.Quiver.IsAcyclic V)
-    (s : {s : V // TauCeti.Quiver.IsSink s}) {u v : V} (α : Path u s.1) (β : Path v s.1) :
+    (s : {s : V // TauCeti.Quiver.IsSink s}) {u v : V} (α : Path u s.val) (β : Path v s.val) :
     let _ : DecidableEq {s' : V // TauCeti.Quiver.IsSink s'} := Classical.decEq _
     let _ : ∀ s' : {s : V // TauCeti.Quiver.IsSink s}, Fintype (SinkEndingPath s') :=
       fun s' ↦ @Fintype.ofFinite _ (finite_sinkEndingPath hacyc s')

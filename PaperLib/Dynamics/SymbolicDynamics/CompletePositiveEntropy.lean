@@ -72,6 +72,8 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   Mathematics, Springer, 2016, `doi:10.1007/978-3-319-49847-8`.
 * T. Downarowicz, *Entropy in Dynamical Systems*, Cambridge University Press, 2011,
   `doi:10.1017/cbo9780511976155`.
+* Nicanor Carrasco-Vargas, *On a Rice theorem for dynamical properties of SFTs on groups*,
+  arXiv:2401.10347 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -449,7 +451,7 @@ private lemma exists_greedy_inv_pack {G : Type*} [Group G] [DecidableEq G]
               _ = U.card * U.card := by simp
       _ = T.card * (U.card * U.card) := by simp
   have hTne : T.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     rintro rfl
     simp only [Finset.card_empty, zero_mul] at hcard_le
     exact Nat.not_lt.mpr hcard_le hFne.card_pos
@@ -463,38 +465,38 @@ private lemma isIndependenceSet_of_disjoint_cylinders {A G Y : Type*}
     {A₀ A₁ : Set Y} {x₀ x₁ : (⊤ : MulSubshift A G)} (a₀ : A) {T U : Finset G}
     (hTdisj : (T : Set G).Pairwise fun t₁ t₂ ↦
       Disjoint (U.image (t₁⁻¹ * ·)) (U.image (t₂⁻¹ * ·)))
-    (hx₀_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.1 u = x₀.1 u) → Φ x ∈ A₀)
-    (hx₁_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.1 u = x₁.1 u) → Φ x ∈ A₁) :
+    (hx₀_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.val u = x₀.val u) → Φ x ∈ A₀)
+    (hx₁_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.val u = x₁.val u) → Φ x ∈ A₁) :
     Dynamics.IsIndependenceSet A₀ A₁ (T : Set G) := by
   classical
   intro I _ hIT s
   let pat (t : T) : G → A :=
-    if ht : t.1 ∈ I then (if s ⟨t.1, ht⟩ then x₁.1 else x₀.1) else x₀.1
+    if ht : t.val ∈ I then (if s ⟨t.val, ht⟩ then x₁.val else x₀.val) else x₀.val
   let x : G → A := fun g ↦
-    if h : ∃ t : T, ∃ u : U, t.1⁻¹ * u.1 = g then pat h.choose h.choose_spec.choose.1
+    if h : ∃ t : T, ∃ u : U, t.val⁻¹ * u.val = g then pat h.choose h.choose_spec.choose.val
     else a₀
-  have hx_at : ∀ (t : T) (u : U), x (t.1⁻¹ * u.1) = pat t u.1 := fun t u ↦ by
-    have hex : ∃ t' : T, ∃ u' : U, t'.1⁻¹ * u'.1 = t.1⁻¹ * u.1 := ⟨t, u, rfl⟩
+  have hx_at : ∀ (t : T) (u : U), x (t.val⁻¹ * u.val) = pat t u.val := fun t u ↦ by
+    have hex : ∃ t' : T, ∃ u' : U, t'.val⁻¹ * u'.val = t.val⁻¹ * u.val := ⟨t, u, rfl⟩
     dsimp only [x]
     rw [dite_eq_left_of_eq_true (eq_true hex)]
     set t' := hex.choose
     set u' := hex.choose_spec.choose
-    have heq_mul : t'.1⁻¹ * u'.1 = t.1⁻¹ * u.1 := hex.choose_spec.choose_spec
+    have heq_mul : t'.val⁻¹ * u'.val = t.val⁻¹ * u.val := hex.choose_spec.choose_spec
     have htt' : t' = t := by
       by_contra hne
-      exact Finset.disjoint_left.mp (hTdisj t'.2 t.2 (Subtype.coe_ne_coe.mpr hne))
-        (Finset.mem_image_of_mem _ u'.2) (heq_mul ▸ Finset.mem_image_of_mem _ u.2)
+      exact Finset.disjoint_left.mp (hTdisj t'.property t.property (Subtype.coe_ne_coe.mpr hne))
+        (Finset.mem_image_of_mem _ u'.property) (heq_mul ▸ Finset.mem_image_of_mem _ u.property)
     have huu' : u' = u := Subtype.ext (mul_left_cancel (htt' ▸ heq_mul))
     have ht_rw : hex.choose = t := htt'
     rw [ht_rw, huu']
   refine ⟨Φ ⟨x, trivial⟩, fun g ↦ ?_⟩
-  let t : T := ⟨g.1, hIT g.2⟩
-  rw [← hequiv g.1 ⟨x, trivial⟩]
-  have hcoord : ∀ u ∈ U, ((⊤ : MulSubshift A G).restrictShift g.1⁻¹ ⟨x, trivial⟩).1 u =
-      if s g then x₁.1 u else x₀.1 u := fun u hu ↦ by
-    change x (g.1⁻¹ * u) = _
+  let t : T := ⟨g.val, hIT g.property⟩
+  rw [← hequiv g.val ⟨x, trivial⟩]
+  have hcoord : ∀ u ∈ U, ((⊤ : MulSubshift A G).restrictShift g.val⁻¹ ⟨x, trivial⟩).val u =
+      if s g then x₁.val u else x₀.val u := fun u hu ↦ by
+    change x (g.val⁻¹ * u) = _
     rw [hx_at t ⟨u, hu⟩]
-    simp only [pat, t, g.2, ↓reduceDIte]
+    simp only [pat, t, g.property, ↓reduceDIte]
     cases s g <;> rfl
   cases hsg : s g
   · exact hx₀_cyl _ fun u hu ↦ by simpa [hsg] using hcoord u hu
@@ -537,24 +539,24 @@ theorem MulSubshift.hasTCPE_top {A : Type u} {G : Type v} [Group G] [Countable G
     obtain ⟨x₁, hx₁⟩ := hsurj y₁
     obtain ⟨O₀, hO₀_open, hO₀_eq⟩ := isOpen_induced_iff.mp (hW₀_open.preimage hcont)
     obtain ⟨O₁, hO₁_open, hO₁_eq⟩ := isOpen_induced_iff.mp (hW₁_open.preimage hcont)
-    have hx₀O : x₀.1 ∈ O₀ := by
+    have hx₀O : x₀.val ∈ O₀ := by
       have : x₀ ∈ Φ ⁻¹' W₀ := by simp [hx₀, hy₀W]
       simpa [← hO₀_eq] using this
-    have hx₁O : x₁.1 ∈ O₁ := by
+    have hx₁O : x₁.val ∈ O₁ := by
       have : x₁ ∈ Φ ⁻¹' W₁ := by simp [hx₁, hy₁W]
       simpa [← hO₁_eq] using this
-    obtain ⟨U₀, V₀', hV₀', hpi₀⟩ := isOpen_pi_iff.mp hO₀_open x₀.1 hx₀O
-    obtain ⟨U₁, V₁', hV₁', hpi₁⟩ := isOpen_pi_iff.mp hO₁_open x₁.1 hx₁O
+    obtain ⟨U₀, V₀', hV₀', hpi₀⟩ := isOpen_pi_iff.mp hO₀_open x₀.val hx₀O
+    obtain ⟨U₁, V₁', hV₁', hpi₁⟩ := isOpen_pi_iff.mp hO₁_open x₁.val hx₁O
     let U : Finset G := insert 1 (U₀ ∪ U₁)
     have hUne : U.Nonempty := Finset.insert_nonempty 1 (U₀ ∪ U₁)
-    have hx₀_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.1 u = x₀.1 u) → Φ x ∈ A₀ :=
+    have hx₀_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.val u = x₀.val u) → Φ x ∈ A₀ :=
       fun x hx ↦ subset_closure <| by
         change x ∈ Φ ⁻¹' W₀
         rw [← hO₀_eq]
         exact hpi₀ fun u hu ↦ by
           rw [hx u (Finset.mem_insert_of_mem (Finset.mem_union_left _ hu))]
           exact (hV₀' u hu).2
-    have hx₁_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.1 u = x₁.1 u) → Φ x ∈ A₁ :=
+    have hx₁_cyl : ∀ x : (⊤ : MulSubshift A G), (∀ u ∈ U, x.val u = x₁.val u) → Φ x ∈ A₁ :=
       fun x hx ↦ subset_closure <| by
         change x ∈ Φ ⁻¹' W₁
         rw [← hO₁_eq]
@@ -765,11 +767,11 @@ theorem MulSubshift.not_hasTCPE_bot {A G : Type*} [TopologicalSpace A] [Group G]
       one_smul := fun y ↦ Empty.elim y
       mul_smul := fun _ _ y ↦ Empty.elim y }
   have _ : ContinuousConstSMul G Empty := ⟨fun _ ↦ continuous_of_discreteTopology⟩
-  let Φ : (⊥ : MulSubshift A G) → Empty := fun x ↦ False.elim x.2
-  have hcont : Continuous Φ := continuous_iff_continuousAt.mpr fun x ↦ False.elim x.2
+  let Φ : (⊥ : MulSubshift A G) → Empty := fun x ↦ False.elim x.property
+  have hcont : Continuous Φ := continuous_iff_continuousAt.mpr fun x ↦ False.elim x.property
   have hsurj : Surjective Φ := fun y ↦ Empty.elim y
   have hequiv : ∀ (g : G) (x : (⊥ : MulSubshift A G)),
-      Φ ((⊥ : MulSubshift A G).restrictShift g⁻¹ x) = g • Φ x := fun _ x ↦ False.elim x.2
+      Φ ((⊥ : MulSubshift A G).restrictShift g⁻¹ x) = g • Φ x := fun _ x ↦ False.elim x.property
   rcases MulSubshift.hasTCPE_imp_univ hbot Empty Φ hcont hsurj hequiv with
       ⟨hne, _⟩ | hpos
   · exact hne.elim Empty.elim
@@ -796,25 +798,25 @@ private lemma subcoverMincard_le_card_admissibleBlocks_mul {B G : Type*}
         (Nat.card (admissibleBlocks (Y : Set (G → B)) (F⁻¹ * E)) : ℕ∞) := by
   classical
   have hcyl_of : ∀ y : Y, ∃ A ∈ 𝒰, ∃ E : Finset G,
-      {z : Y | ∀ g ∈ E, z.1 g = y.1 g} ⊆ A := fun y ↦ by
+      {z : Y | ∀ g ∈ E, z.val g = y.val g} ⊆ A := fun y ↦ by
     obtain ⟨A, hA𝒰, hyA⟩ := Set.mem_sUnion.mp (h𝒰.2 (Set.mem_univ y))
     obtain ⟨O, hO_open, hO_eq⟩ := isOpen_induced_iff.mp (h𝒰.1 A hA𝒰)
-    have hyO : y.1 ∈ O := by simpa [← hO_eq] using hyA
-    obtain ⟨E, V, hV, hpi⟩ := isOpen_pi_iff.mp hO_open y.1 hyO
+    have hyO : y.val ∈ O := by simpa [← hO_eq] using hyA
+    obtain ⟨E, V, hV, hpi⟩ := isOpen_pi_iff.mp hO_open y.val hyO
     refine ⟨A, hA𝒰, E, fun z hz ↦ ?_⟩
     rw [← hO_eq]
     exact hpi fun g hg ↦ by
       rw [hz g hg]
       exact (hV g hg).2
   choose A_of hA_of E_of hE_sub using hcyl_of
-  let C (y : Y) : Set Y := {z : Y | ∀ g ∈ E_of y, z.1 g = y.1 g}
+  let C (y : Y) : Set Y := {z : Y | ∀ g ∈ E_of y, z.val g = y.val g}
   have hC_open : ∀ y : Y, IsOpen (C y) := fun y ↦ by
-    have heq : C y = ⋂ g ∈ E_of y, (fun z : Y ↦ z.1 g) ⁻¹' {y.1 g} := by
+    have heq : C y = ⋂ g ∈ E_of y, (fun z : Y ↦ z.val g) ⁻¹' {y.val g} := by
       ext z
       simp [C]
     rw [heq]
     exact (E_of y).finite_toSet.isOpen_biInter fun g _ ↦
-      (isOpen_discrete _).preimage ((continuous_apply g).comp continuous_subtype_val)
+      (isOpen_discrete _).preimage ((continuous_apply g).comp continuous_subtypeVal)
   have hC_cov : Set.univ ⊆ ⋃ y : Y, C y := fun y _ ↦ Set.mem_iUnion.mpr ⟨y, fun _ _ ↦ rfl⟩
   obtain ⟨s, hs_cov⟩ := isCompact_univ.elim_finite_subcover C hC_open hC_cov
   let E : Finset G := s.biUnion E_of
@@ -822,7 +824,7 @@ private lemma subcoverMincard_le_card_admissibleBlocks_mul {B G : Type*}
   let K : Finset G := F⁻¹ * E
   let Adm := admissibleBlocks (Y : Set (G → B)) K
   let _ : Fintype Adm := Fintype.ofFinite Adm
-  choose y_of hy_of using fun w : Adm ↦ mem_admissibleBlocks_iff.mp w.2
+  choose y_of hy_of using fun w : Adm ↦ mem_admissibleBlocks_iff.mp w.property
   let ySub (w : Adm) : Y := ⟨y_of w, (hy_of w).1⟩
   have hc_ex : ∀ z : Y, ∃ c ∈ s, z ∈ C c := fun z ↦ by
     obtain ⟨c, hc, hzc⟩ := Set.mem_iUnion₂.mp (hs_cov (Set.mem_univ z))
@@ -839,21 +841,21 @@ private lemma subcoverMincard_le_card_admissibleBlocks_mul {B G : Type*}
     exact (Dynamics.mem_actionDynSetCover_of_nonempty
       (show (F : Set G).Nonempty from hFne)).mpr ⟨_, fun g ↦ hA_of _, rfl⟩
   · intro z _
-    let w : Adm := ⟨fun k ↦ z.1 k.1, mem_admissibleBlocks_iff.mpr ⟨z.1, z.2, rfl⟩⟩
+    let w : Adm := ⟨fun k ↦ z.val k.val, mem_admissibleBlocks_iff.mpr ⟨z.val, z.property, rfl⟩⟩
     refine Set.mem_iUnion₂.mpr ⟨D w, Finset.mem_image_of_mem D (Finset.mem_univ w),
       Set.mem_iInter.mpr fun g ↦ ?_⟩
     apply hE_sub (c_of ((g : G) • ySub w))
     intro e he
     have heE : e ∈ E := Finset.mem_biUnion.mpr ⟨_, hc_mem _, he⟩
-    have hmemK : g.1⁻¹ * e ∈ K :=
-      Finset.mul_mem_mul (Finset.mem_inv.mpr ⟨g.1, g.2, rfl⟩) heE
-    have hz_eq : z.1 (g.1⁻¹ * e) = (ySub w).1 (g.1⁻¹ * e) :=
-      (congrFun (hy_of w).2 ⟨g.1⁻¹ * e, hmemK⟩).symm
-    have hgz : (g.1 • z).1 e = (g.1 • ySub w).1 e := by
-      rw [hact g.1 z, hact g.1 (ySub w)]
+    have hmemK : g.val⁻¹ * e ∈ K :=
+      Finset.mul_mem_mul (Finset.mem_inv.mpr ⟨g.val, g.property, rfl⟩) heE
+    have hz_eq : z.val (g.val⁻¹ * e) = (ySub w).val (g.val⁻¹ * e) :=
+      (congrFun (hy_of w).2 ⟨g.val⁻¹ * e, hmemK⟩).symm
+    have hgz : (g.val • z).val e = (g.val • ySub w).val e := by
+      rw [hact g.val z, hact g.val (ySub w)]
       exact hz_eq
     rw [hgz]
-    exact hc_in (g.1 • ySub w) e he
+    exact hc_in (g.val • ySub w) e he
 
 private lemma card_admissibleBlocks_mul_le {B G : Type*} [TopologicalSpace B] [Finite B]
     [Group G] [DecidableEq G] (Y : MulSubshift B G) (K E : Finset G) :
@@ -864,19 +866,19 @@ private lemma card_admissibleBlocks_mul_le {B G : Type*} [TopologicalSpace B] [F
   let _ : Fintype (admissibleBlocks (Y : Set (G → B)) (K * E)) := Fintype.ofFinite _
   let _ : Fintype (admissibleBlocks (Y : Set (G → B)) K) := Fintype.ofFinite _
   let _ : Fintype B := Fintype.ofFinite B
-  choose x_of hx_of using fun w : admissibleBlocks (Y : Set (G → B)) (K * E) ↦ w.2
+  choose x_of hx_of using fun w : admissibleBlocks (Y : Set (G → B)) (K * E) ↦ w.property
   let split : admissibleBlocks (Y : Set (G → B)) (K * E) →
       admissibleBlocks (Y : Set (G → B)) K × (↥((K * E) \ K) → B) :=
-    fun w ↦ (⟨fun g ↦ x_of w g.1, ⟨x_of w, (hx_of w).1, rfl⟩⟩, fun d ↦ x_of w d.1)
+    fun w ↦ (⟨fun g ↦ x_of w g.val, ⟨x_of w, (hx_of w).1, rfl⟩⟩, fun d ↦ x_of w d.val)
   have hsplit_inj : Injective split := fun w₁ w₂ heq ↦ by
     apply Subtype.ext
     funext z
     have hF := congrFun (congrArg (fun p ↦ Subtype.val p.1) heq)
     have hD := congrFun (congrArg Prod.snd heq)
     rw [← congrFun (hx_of w₁).2 z, ← congrFun (hx_of w₂).2 z]
-    by_cases hzK : z.1 ∈ K
-    · exact hF ⟨z.1, hzK⟩
-    · exact hD ⟨z.1, Finset.mem_sdiff.mpr ⟨z.2, hzK⟩⟩
+    by_cases hzK : z.val ∈ K
+    · exact hF ⟨z.val, hzK⟩
+    · exact hD ⟨z.val, Finset.mem_sdiff.mpr ⟨z.property, hzK⟩⟩
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   refine (Fintype.card_le_of_injective split hsplit_inj).trans_eq ?_
   rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_coe]
@@ -928,8 +930,8 @@ theorem MulSubshift.actionCoverEntropy_le_topEntropy {B G : Type*}
   · exact (actionCoverEntropy_le_zero_of_isEmpty hFne hY).trans
       (EReal.coe_nonneg.mpr Y.topEntropy_nonneg)
   · obtain ⟨y₀⟩ := hYne
-    have _ : Nonempty B := ⟨y₀.1 1⟩
-    have hYne_set : (Y : Set (G → B)).Nonempty := ⟨y₀.1, y₀.2⟩
+    have _ : Nonempty B := ⟨y₀.val 1⟩
+    have hYne_set : (Y : Set (G → B)).Nonempty := ⟨y₀.val, y₀.property⟩
     have hR := isRightFoelnerSeq_inv_of_isFoelner hFne hFoel
     rw [Dynamics.actionCoverEntropy_def]
     refine iSup₂_le fun 𝒰 h𝒰 ↦ ?_
@@ -1042,12 +1044,8 @@ section Witnesses
 /-- Concrete positive witness: the full binary shift on `Multiplicative (ℤ × ℤ)` has TCPE. -/
 theorem witness_hasTCPE_top_bool_mulIntProdInt :
     (⊤ : MulSubshift Bool (Multiplicative (ℤ × ℤ))).HasTCPE := by
-  let _ : TopologicalSpace (Multiplicative (ℤ × ℤ)) := ⊥
-  have _ : DiscreteTopology (Multiplicative (ℤ × ℤ)) := ⟨rfl⟩
-  have _ : ContinuousMul (Multiplicative (ℤ × ℤ)) := ⟨continuous_of_discreteTopology⟩
-  have _ : ContinuousInv (Multiplicative (ℤ × ℤ)) := ⟨continuous_of_discreteTopology⟩
   have _ : Countable (Multiplicative (ℤ × ℤ)) := Multiplicative.toAdd.injective.countable
-  exact MulSubshift.hasTCPE_top (TauCeti.Amenable.hasFoelnerSets)
+  exact MulSubshift.hasTCPE_top (TauCeti.HasFoelnerSets.of_commGroup _)
 
 /-- Concrete negative witness: the two-point constant subshift on `Multiplicative (ℤ × ℤ)`
 fails TCPE. -/

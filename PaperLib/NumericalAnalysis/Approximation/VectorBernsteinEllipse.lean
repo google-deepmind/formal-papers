@@ -49,6 +49,11 @@ matrices via Legendre $L^\infty$ and $L^2$ Markov inequalities.
   `singularValues_equispacedChebyshevMatrixComplex_ge`.
 * **Witnesses**: `exists_vectorChebyshev_decay_witness`, `exists_equispaced_conditioning_witness`,
   `exists_chebLobattoAlias_disagreement`, `exists_exteriorRate_gt_one`.
+
+## References
+
+* Francesco Hrobat, Yuji Nakatsukasa, *Solving a sequence of eigenvalue problems using snapshot
+  and row subsampling*, arXiv:2610.19326 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

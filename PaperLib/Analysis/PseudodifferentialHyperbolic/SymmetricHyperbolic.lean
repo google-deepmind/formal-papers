@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Analysis.PseudodifferentialHyperbolic.KatoMajdaSystem
 public import PaperLib.Analysis.PseudodifferentialHyperbolic.SobolevOperators
 public import PaperLib.Meta.Megatheorem
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
@@ -257,16 +258,6 @@ def IsLinearSymmetricHyperbolicSolution {d M : ℕ} (T s : ℝ)
           (besselLineDerivCLM s (single j (1 : ℝ)) (U t β))).toLp : _ → ℂ) x) +
         (∑ β, B t x α β * ((inclusion (zero_le_one.trans hs) (U t β)).toLp : _ → ℂ) x) =
         ((inclusion (zero_le_one.trans hs) (F t α)).toLp : _ → ℂ) x
-
-/-- Smooth quasilinear Friedrichs symmetric hyperbolic system `(𝒜₀, 𝒜, ℱ)` on an open state domain
-`𝒪 ⊆ ℂ^M` containing `0` with `ℱ 0 = 0`, Hermitian `𝒜₀, 𝒜 j`, and positive definite `𝒜₀`. -/
-def IsSmoothQuasilinearSymmetricHyperbolic {d M : ℕ} (𝒪 : Set (Fin M → ℂ))
-    (𝒜₀ : (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ)
-    (𝒜 : Fin d → (Fin M → ℂ) → Matrix (Fin M) (Fin M) ℂ) (ℱ : (Fin M → ℂ) → (Fin M → ℂ)) : Prop :=
-  IsOpen 𝒪 ∧ (0 : Fin M → ℂ) ∈ 𝒪 ∧ (∀ α β, ContDiffOn ℝ ∞ (fun w ↦ 𝒜₀ w α β) 𝒪) ∧
-  (∀ j α β, ContDiffOn ℝ ∞ (fun w ↦ 𝒜 j w α β) 𝒪) ∧ ContDiffOn ℝ ∞ ℱ 𝒪 ∧ ℱ 0 = 0 ∧
-  ∀ w ∈ 𝒪, (𝒜₀ w).IsHermitian ∧ (∀ j, (𝒜 j w).IsHermitian) ∧
-    ∀ v : Fin M → ℂ, v ≠ 0 → 0 < (dotProduct (star v) ((𝒜₀ w).mulVec v)).re
 
 /-- Half-open lifespan `[0, T^*) := {t : ℝ | 0 ≤ t ∧ (t : WithTop ℝ) < T^*}`. -/
 def quasilinearTimeDom (Tstar : WithTop ℝ) : Set ℝ := {t : ℝ | 0 ≤ t ∧ (t : WithTop ℝ) < Tstar}
@@ -595,7 +586,7 @@ theorem linear_symmetricHyperbolic_damped_solution {d M : ℕ} {T s : ℝ} (hT :
       inclusion_inclusion_eq]
     rw [Complex.ofReal_neg, neg_smul, neg_add_cancel]
   · rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun α _ ↦ ?_
-    rw [norm_smul, Complex.norm_real, norm_of_nonneg (exp_pos _).le, mul_pow, ← exp_nat_mul]
+    rw [norm_smul, Complex.norm_real, norm_of_nonneg (exp_pos _).le, mul_pow, ← exp_natCast_mul]
     congr 2; ring
 
 private lemma contDiff_one_sobolevVectorRep {d M : ℕ} {s : ℝ} (hs : (d : ℝ) / 2 + 1 < s)

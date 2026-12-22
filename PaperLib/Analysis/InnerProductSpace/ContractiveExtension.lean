@@ -42,6 +42,11 @@ operator-norm identities.
   `ContinuousLinearMap.opNorm_eq_sSup_norm_inner_unit_ball`
 * `InnerProductSpace.exists_gram_sub_posSemidef_fin_two`,
   `InnerProductSpace.exists_not_gram_sub_posSemidef_fin_two`
+
+## References
+
+* Francisco Escudero-Gutiérrez, *Understanding Christensen-Sinclair factorization via
+  semidefinite programming*, arXiv:2407.13716 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

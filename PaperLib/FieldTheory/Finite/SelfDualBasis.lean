@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import Mathlib.RingTheory.Trace.Basic
 
+import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 import Mathlib.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -59,6 +60,9 @@ characterization of their existence over finite fields, under standard Lean axio
   Finite Fields*, SIAM J. Comput. **9** (1980), no. 4, 758–767, doi:10.1137/0209059.
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and its
   Applications 20, Cambridge University Press, 1997, doi:10.1017/cbo9780511525926.
+* Maryam Bajalan, Peter Boyvalenkov, Ferruh Özbudak, *Some structural properties of mixed
+  orthogonal arrays and their irredundancy*, arXiv:2603.18568 (2026) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -260,26 +264,26 @@ private lemma exists_sq_det_traceMatrix (F : Type*) {E : Type*} [Field F] [Finty
       hφ_apply, map_pow]
   -- Step 3: Conjugate `π` to `finRotate m` to compute `sign π = (-1)^(m - 1)` and `Δ^q`.
   let τ₀ : E →ₐ[F] K := e ⟨0, hm_pos⟩
-  let orbitFn : Fin m → Fin m := fun k ↦ e.symm (τ₀.comp (φ ^ k.1).toAlgHom)
+  let orbitFn : Fin m → Fin m := fun k ↦ e.symm (τ₀.comp (φ ^ k.val).toAlgHom)
   have horbit_inj : Function.Injective orbitFn := by
     intro a b hab
-    have hab' : τ₀.comp (φ ^ a.1).toAlgHom = τ₀.comp (φ ^ b.1).toAlgHom := e.symm.injective hab
-    have hpow_eq : φ ^ a.1 = φ ^ b.1 := by
+    have hab' : τ₀.comp (φ ^ a.val).toAlgHom = τ₀.comp (φ ^ b.val).toAlgHom := e.symm.injective hab
+    have hpow_eq : φ ^ a.val = φ ^ b.val := by
       ext x
       have hx := AlgHom.congr_fun hab' x
       simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply] at hx
       exact τ₀.injective hx
-    have hpow_imp : ∀ x y : Fin m, x.1 ≤ y.1 → φ ^ x.1 = φ ^ y.1 → x = y := by
+    have hpow_imp : ∀ x y : Fin m, x.val ≤ y.val → φ ^ x.val = φ ^ y.val → x = y := by
       intro x y hle hxy
-      have hdiff : φ ^ (y.1 - x.1) = 1 := by
-        have hyx : x.1 + (y.1 - x.1) = y.1 := Nat.add_sub_of_le hle
+      have hdiff : φ ^ (y.val - x.val) = 1 := by
+        have hyx : x.val + (y.val - x.val) = y.val := Nat.add_sub_of_le hle
         rw [← hyx, pow_add] at hxy
         exact mul_left_cancel (hxy.symm.trans (mul_one _).symm)
-      have hdvd : m ∣ (y.1 - x.1) := (hφ_order (y.1 - x.1)).mp hdiff
-      have hlt : y.1 - x.1 < m := Nat.sub_lt_of_lt y.2
-      have hzero : y.1 - x.1 = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
+      have hdvd : m ∣ (y.val - x.val) := (hφ_order (y.val - x.val)).mp hdiff
+      have hlt : y.val - x.val < m := Nat.sub_lt_of_lt y.isLt
+      have hzero : y.val - x.val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd hlt
       exact Fin.ext (by omega)
-    rcases le_total a.1 b.1 with hle | hle
+    rcases le_total a.val b.val with hle | hle
     · exact hpow_imp a b hle hpow_eq
     · exact (hpow_imp b a hle hpow_eq.symm).symm
   let c : Equiv.Perm (Fin m) := Equiv.ofBijective orbitFn
@@ -296,14 +300,14 @@ private lemma exists_sq_det_traceMatrix (F : Type*) {E : Type*} [Field F] [Finty
     simp only [AlgHom.coe_comp, AlgEquiv.coe_toAlgHom, Function.comp_apply]
     rw [← AlgEquiv.mul_apply, ← pow_succ]
     have _ : NeZero m := ⟨hm_pos.ne'⟩
-    by_cases hlast : k.1 + 1 = m
-    · have hrot : (finRotate m k).1 = 0 := by
+    by_cases hlast : k.val + 1 = m
+    · have hrot : (finRotate m k).val = 0 := by
         rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod, hlast, Nat.mod_self]
       rw [hrot, pow_zero, AlgEquiv.one_apply, hlast, (hφ_order m).mpr (dvd_refl m),
         AlgEquiv.one_apply]
-    · have hrot : (finRotate m k).1 = k.1 + 1 := by
+    · have hrot : (finRotate m k).val = k.val + 1 := by
         rw [finRotate_apply, Fin.val_add, Fin.val_one', Nat.add_mod_mod,
-          Nat.mod_eq_of_lt (by have := k.2; omega)]
+          Nat.mod_eq_of_lt (by have := k.isLt; omega)]
       rw [hrot]
   have hπ_eq : π = c * finRotate m * c⁻¹ := eq_mul_inv_of_mul_eq hconj
   have hsign : Equiv.Perm.sign π = (-1 : ℤˣ) ^ (m - 1) := by
@@ -362,15 +366,15 @@ private lemma isCompl_orthogonalBilin_of_ortho {F V : Type*} [Field F] [AddCommG
     [Module F V] {k : ℕ} (B : LinearMap.BilinForm F V) (S : Submodule F V)
     (bS : Module.Basis (Fin k) F S)
     (hbS : ∀ i j, B (bS i) (bS j) = if i = j then 1 else 0) :
-    IsCompl S (S.orthogonalBilin B) := by
-  let W : Submodule F V := S.orthogonalBilin B
+    IsCompl S (B.orthogonal S) := by
+  let W : Submodule F V := B.orthogonal S
   rw [isCompl_iff]
   refine ⟨disjoint_iff.mpr ((Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_),
     codisjoint_iff.mpr (Submodule.eq_top_iff'.mpr fun x ↦ ?_)⟩
   · obtain ⟨hxS, hxW⟩ := Submodule.mem_inf.mp hx
     have hcoeff : ∀ i : Fin k, bS.repr ⟨x, hxS⟩ i = 0 := by
       intro i
-      have horth : B (bS i) x = 0 := hxW (bS i) (bS i).2
+      have horth : B (bS i) x = 0 := hxW (bS i) (bS i).property
       have hrepr : (⟨x, hxS⟩ : S) = ∑ j, bS.repr ⟨x, hxS⟩ j • bS j := (bS.sum_repr _).symm
       have hx_eq : x = ∑ j, bS.repr ⟨x, hxS⟩ j • (bS j : V) := by
         simpa only [Submodule.coe_sum, Submodule.coe_smul] using congrArg Subtype.val hrepr
@@ -401,20 +405,20 @@ private lemma isCompl_orthogonalBilin_of_ortho {F V : Type*} [Field F] [AddCommG
       rw [hs_eval, sub_self, mul_zero]
     have hx_split : x = (s : V) + (x - (s : V)) := (add_sub_cancel _ _).symm
     rw [hx_split]
-    exact Submodule.add_mem_sup s.2 hw
+    exact Submodule.add_mem_sup s.property hw
 
 private lemma exists_orthonormal_succ_of_nonalt_compl {F V : Type*} [Field F] [AddCommGroup V]
     [Module F V] (hsq : ∀ a : F, IsSquare a) (B : LinearMap.BilinForm F V) (hsymm : B.IsSymm)
     {k : ℕ} {S : Submodule F V} (bS : Module.Basis (Fin k) F S)
     (hbS : ∀ i j, B (bS i) (bS j) = if i = j then 1 else 0)
-    (hW_nonalt : ∃ w ∈ S.orthogonalBilin B, B w w ≠ 0) :
+    (hW_nonalt : ∃ w ∈ B.orthogonal S, B w w ≠ 0) :
     ∃ (S' : Submodule F V) (b' : Module.Basis (Fin (k + 1)) F S'),
       ∀ i j, B (b' i) (b' j) = if i = j then 1 else 0 := by
   obtain ⟨w₀, hw₀W, hw₀_ne⟩ := hW_nonalt
   obtain ⟨r, hr⟩ := hsq (B w₀ w₀)
   have hr0 : r ≠ 0 := fun h ↦ hw₀_ne (by simp [hr, h])
   let u : V := r⁻¹ • w₀
-  have huW : u ∈ S.orthogonalBilin B := (S.orthogonalBilin B).smul_mem r⁻¹ hw₀W
+  have huW : u ∈ B.orthogonal S := (B.orthogonal S).smul_mem r⁻¹ hw₀W
   have hu1 : B u u = 1 := by
     simp only [u, LinearMap.BilinForm.smul_left, LinearMap.BilinForm.smul_right, hr]
     field_simp [hr0]
@@ -426,9 +430,9 @@ private lemma exists_orthonormal_succ_of_nonalt_compl {F V : Type*} [Field F] [A
     · simp only [vec, Fin.cases_zero, Fin.cases_succ,
         ite_eq_right_iff.mpr fun h ↦ absurd h (Fin.succ_ne_zero j').symm]
       rw [hsymm.eq]
-      exact huW (bS j') (bS j').2
+      exact huW (bS j') (bS j').property
     · simp only [vec, Fin.cases_succ, Fin.cases_zero, Fin.succ_ne_zero, ↓reduceIte]
-      exact huW (bS i') (bS i').2
+      exact huW (bS i') (bS i').property
     · simp only [vec, Fin.cases_succ, hbS, Fin.succ_inj]
   have hvec_li : LinearIndependent F vec :=
     linearIndependent_of_bilin_ortho B hvec_ortho (fun _ ↦ one_ne_zero)
@@ -444,12 +448,12 @@ private lemma exists_orthonormal_add_two_of_alt_compl {F V : Type*} [Field F] [A
     (hnondeg : B.Nondegenerate) {k : ℕ} (hk : 1 ≤ k) {S : Submodule F V}
     (bS : Module.Basis (Fin k) F S)
     (hbS : ∀ i j, B (bS i) (bS j) = if i = j then 1 else 0)
-    (hcompl : IsCompl S (S.orthogonalBilin B))
-    (hW_ne : S.orthogonalBilin B ≠ ⊥)
-    (hW_alt : ∀ w ∈ S.orthogonalBilin B, B w w = 0) :
+    (hcompl : IsCompl S (B.orthogonal S))
+    (hW_ne : B.orthogonal S ≠ ⊥)
+    (hW_alt : ∀ w ∈ B.orthogonal S, B w w = 0) :
     ∃ (S' : Submodule F V) (b' : Module.Basis (Fin (k + 2)) F S'),
       ∀ i j, B (b' i) (b' j) = if i = j then 1 else 0 := by
-  let W : Submodule F V := S.orthogonalBilin B
+  let W : Submodule F V := B.orthogonal S
   have hW_nondeg : ∀ w ∈ W, (∀ w' ∈ W, B w w' = 0) → w = 0 := by
     intro w hw hall
     have hw_ker : w ∈ LinearMap.ker B := by
@@ -478,8 +482,8 @@ private lemma exists_orthonormal_add_two_of_alt_compl {F V : Type*} [Field F] [A
   let i₀ : Fin k := ⟨0, hk⟩
   let v : V := (bS i₀ : V)
   have hvv : B v v = 1 := by simp [v, hbS]
-  have hvu : B v u = 0 := huW (bS i₀) (bS i₀).2
-  have hvw : B v w = 0 := hwW (bS i₀) (bS i₀).2
+  have hvu : B v u = 0 := huW (bS i₀) (bS i₀).property
+  have hvw : B v w = 0 := hwW (bS i₀) (bS i₀).property
   have huv : B u v = 0 := (hsymm.eq u v).trans hvu
   have hwv : B w v = 0 := (hsymm.eq w v).trans hvw
   let e₁ : V := v + u + w
@@ -516,11 +520,11 @@ private lemma exists_orthonormal_add_two_of_alt_compl {F V : Type*} [Field F] [A
   have h01 : (0 : Fin (k + 2)) ≠ 1 := by simp
   let vec : Fin (k + 2) → V := fun i ↦
     if i = 0 then e₂ else if i = 1 then e₃ else
-      let j : Fin k := ⟨i.1 - 2, by have := i.2; omega⟩
+      let j : Fin k := ⟨i.val - 2, by have := i.isLt; omega⟩
       if j = i₀ then e₁ else (bS j : V)
   have h_other : ∀ j : Fin k, j ≠ i₀ → B (bS j : V) v = 0 ∧ B (bS j : V) u = 0 ∧
       B (bS j : V) w = 0 := fun j hj ↦
-    ⟨by simp [v, hbS, hj], huW (bS j) (bS j).2, hwW (bS j) (bS j).2⟩
+    ⟨by simp [v, hbS, hj], huW (bS j) (bS j).property, hwW (bS j) (bS j).property⟩
   have hvec_ortho : ∀ i j, B (vec i) (vec j) = if i = j then 1 else 0 := by
     intro i j
     by_cases hi0 : i = 0 <;> by_cases hj0 : j = 0
@@ -530,57 +534,57 @@ private lemma exists_orthonormal_add_two_of_alt_compl {F V : Type*} [Field F] [A
       · subst hj1; simp [vec, h01, he₂₃]
       · simp only [vec, ↓reduceIte, hj0, hj1]
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h (Ne.symm hj0)]
-        let jj : Fin k := ⟨j.1 - 2, by have := j.2; omega⟩
+        let jj : Fin k := ⟨j.val - 2, by have := j.isLt; omega⟩
         by_cases hjj : jj = i₀
         · simp [jj, hjj, he₂₁]
         · simp only [jj, hjj, ↓reduceIte]
-          obtain ⟨h1, h2, _⟩ := h_other ⟨j.1 - 2, by have := j.2; omega⟩ hjj
+          obtain ⟨h1, h2, _⟩ := h_other ⟨j.val - 2, by have := j.isLt; omega⟩ hjj
           rw [hsymm.eq]
           simp only [e₂, map_add, h1, h2, add_zero]
     · subst hj0
       by_cases hi1 : i = 1
       · subst hi1; simp [vec, h01.symm, he₃₂]
       · simp only [vec, ↓reduceIte, hi0, hi1]
-        let ii : Fin k := ⟨i.1 - 2, by have := i.2; omega⟩
+        let ii : Fin k := ⟨i.val - 2, by have := i.isLt; omega⟩
         by_cases hii : ii = i₀
         · simp [ii, hii, he₁₂]
         · simp only [ii, hii, ↓reduceIte]
-          obtain ⟨h1, h2, _⟩ := h_other ⟨i.1 - 2, by have := i.2; omega⟩ hii
+          obtain ⟨h1, h2, _⟩ := h_other ⟨i.val - 2, by have := i.isLt; omega⟩ hii
           simp only [e₂, map_add, h1, h2, add_zero]
     · by_cases hi1 : i = 1 <;> by_cases hj1 : j = 1
       · subst hi1; subst hj1; simp [vec, h01.symm, he₃₃]
       · subst hi1
         simp only [vec, h01.symm, ↓reduceIte, hj0, hj1]
         rw [ite_eq_right_iff.mpr fun h ↦ absurd h (Ne.symm hj1)]
-        let jj : Fin k := ⟨j.1 - 2, by have := j.2; omega⟩
+        let jj : Fin k := ⟨j.val - 2, by have := j.isLt; omega⟩
         by_cases hjj : jj = i₀
         · simp [jj, hjj, he₃₁]
         · simp only [jj, hjj, ↓reduceIte]
-          obtain ⟨h1, _, h3⟩ := h_other ⟨j.1 - 2, by have := j.2; omega⟩ hjj
+          obtain ⟨h1, _, h3⟩ := h_other ⟨j.val - 2, by have := j.isLt; omega⟩ hjj
           rw [hsymm.eq]
           simp only [e₃, map_add, h1, h3, add_zero]
       · subst hj1
         simp only [vec, h01.symm, ↓reduceIte, hi0, hi1]
-        let ii : Fin k := ⟨i.1 - 2, by have := i.2; omega⟩
+        let ii : Fin k := ⟨i.val - 2, by have := i.isLt; omega⟩
         by_cases hii : ii = i₀
         · simp [ii, hii, he₁₃]
         · simp only [ii, hii, ↓reduceIte]
-          obtain ⟨h1, _, h3⟩ := h_other ⟨i.1 - 2, by have := i.2; omega⟩ hii
+          obtain ⟨h1, _, h3⟩ := h_other ⟨i.val - 2, by have := i.isLt; omega⟩ hii
           simp only [e₃, map_add, h1, h3, add_zero]
       · simp only [vec, hi0, hi1, hj0, hj1, ↓reduceIte]
-        let ii : Fin k := ⟨i.1 - 2, by have := i.2; omega⟩
-        let jj : Fin k := ⟨j.1 - 2, by have := j.2; omega⟩
+        let ii : Fin k := ⟨i.val - 2, by have := i.isLt; omega⟩
+        let jj : Fin k := ⟨j.val - 2, by have := j.isLt; omega⟩
         have hiijj : ii = jj ↔ i = j := by
           refine ⟨fun h ↦ Fin.ext ?_, fun h ↦ congrArg (fun x : Fin (k + 2) ↦
-            (⟨x.1 - 2, by have := x.2; omega⟩ : Fin k)) h⟩
-          have hv : ii.1 = jj.1 := congrArg Fin.val h
-          have hi2 : 2 ≤ i.1 := by
-            have h0 : i.1 ≠ 0 := Fin.val_ne_of_ne hi0
-            have h1 : i.1 ≠ 1 := Fin.val_ne_of_ne hi1
+            (⟨x.val - 2, by have := x.isLt; omega⟩ : Fin k)) h⟩
+          have hv : ii.val = jj.val := congrArg Fin.val h
+          have hi2 : 2 ≤ i.val := by
+            have h0 : i.val ≠ 0 := Fin.val_ne_of_ne hi0
+            have h1 : i.val ≠ 1 := Fin.val_ne_of_ne hi1
             omega
-          have hj2 : 2 ≤ j.1 := by
-            have h0 : j.1 ≠ 0 := Fin.val_ne_of_ne hj0
-            have h1 : j.1 ≠ 1 := Fin.val_ne_of_ne hj1
+          have hj2 : 2 ≤ j.val := by
+            have h0 : j.val ≠ 0 := Fin.val_ne_of_ne hj0
+            have h1 : j.val ≠ 1 := Fin.val_ne_of_ne hj1
             omega
           dsimp [ii, jj] at hv
           omega
@@ -589,12 +593,12 @@ private lemma exists_orthonormal_add_two_of_alt_compl {F V : Type*} [Field F] [A
           simp [jj, hjj, hij, he₁₁]
         · have hij : ¬ i = j := fun h ↦ hjj ((hiijj.mpr h).symm.trans hii)
           simp only [ii, jj, hii, hjj, hij, ↓reduceIte]
-          obtain ⟨h1, h2, h3⟩ := h_other ⟨j.1 - 2, by have := j.2; omega⟩ hjj
+          obtain ⟨h1, h2, h3⟩ := h_other ⟨j.val - 2, by have := j.isLt; omega⟩ hjj
           rw [hsymm.eq]
           simp only [e₁, map_add, h1, h2, h3, add_zero]
         · have hij : ¬ i = j := fun h ↦ hii ((hiijj.mpr h).trans hjj)
           simp only [ii, jj, hii, hjj, hij, ↓reduceIte]
-          obtain ⟨h1, h2, h3⟩ := h_other ⟨i.1 - 2, by have := i.2; omega⟩ hii
+          obtain ⟨h1, h2, h3⟩ := h_other ⟨i.val - 2, by have := i.isLt; omega⟩ hii
           simp only [e₁, map_add, h1, h2, h3, add_zero]
         · simp only [ii, jj, hii, hjj, ↓reduceIte, hbS, hiijj]
   have hvec_li : LinearIndependent F vec :=
@@ -630,7 +634,7 @@ private lemma exists_orthonormal_basis_char_two {F V : Type*} [Field F] [AddComm
   have hkMax_mem : kMax ∈ finSet := Finset.max'_mem finSet hne
   have hkMax_ge1 : 1 ≤ kMax := (Finset.mem_Icc.mp (Finset.mem_filter.mp hkMax_mem).1).1
   obtain ⟨S, bS, hbS⟩ := (Finset.mem_filter.mp hkMax_mem).2
-  let W : Submodule F V := S.orthogonalBilin B
+  let W : Submodule F V := B.orthogonal S
   have hcompl : IsCompl S W := isCompl_orthogonalBilin_of_ortho B S bS hbS
   have hW_bot : W = ⊥ := by
     by_contra hW_ne
@@ -851,7 +855,7 @@ private lemma exists_orthonormal_of_isSquare_prod {F : Type*} [Field F] [Fintype
             ite_eq_right_iff.mpr fun h ↦ absurd h (Fin.succ_ne_zero j').symm]
           refine Submodule.span_induction (fun y hy ↦ ?_) (by simp)
             (fun y z _ _ hy hz ↦ by simp [map_add, hy, hz])
-            (fun c y _ hy ↦ by simp [hy]) (bU j').2
+            (fun c y _ hy ↦ by simp [hy]) (bU j').property
           obtain ⟨m, rfl⟩ := hy
           have h0m := hv'_ortho 0 m.succ
           simp only [v', ↓reduceIte,
@@ -860,7 +864,7 @@ private lemma exists_orthonormal_of_isSquare_prod {F : Type*} [Field F] [Fintype
         · simp only [bVec, Fin.cases_succ, Fin.cases_zero, Fin.succ_ne_zero, ↓reduceIte]
           refine Submodule.span_induction (fun y hy ↦ ?_) (by simp)
             (fun y z _ _ hy hz ↦ by simp [map_add, hy, hz])
-            (fun c y _ hy ↦ by simp [hy]) (bU i').2
+            (fun c y _ hy ↦ by simp [hy]) (bU i').property
           obtain ⟨m, rfl⟩ := hy
           have hm0 := hv'_ortho m.succ 0
           simp only [v', ↓reduceIte, Fin.succ_ne_zero] at hm0

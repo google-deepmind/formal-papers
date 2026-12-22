@@ -20,7 +20,7 @@ Type $\mathrm{II}_1$ factors (`connes_injective_typeII1_factor_unique_aux`):
    $*$-isomorphism $M_1 \simeq_{\star\mathrm{a}} M_2$.
 -/
 
-@[expose] public section
+public section
 
 open scoped InnerProductSpace ComplexOrder ENNReal NNReal Matrix
 open TopologicalSpace
@@ -219,7 +219,7 @@ private lemma linearIsometryEquiv_of_dyadic_towers.{u, v}
         obtain ⟨k, X, rfl⟩ := Set.mem_iUnion.mp hx
         exact Set.mem_iUnion.mpr ⟨k, c • X, hφ₂_smul k c X⟩ }
   let toFun : D₁ → D₂ := fun v ↦
-    let hk := Set.mem_iUnion.mp v.2
+    let hk := Set.mem_iUnion.mp v.property
     let k : ℕ := Classical.choose hk
     let X : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) ℂ := Classical.choose (Classical.choose_spec hk)
     ⟨φ₂ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩
@@ -230,7 +230,7 @@ private lemma linearIsometryEquiv_of_dyadic_towers.{u, v}
     set hk := Set.mem_iUnion.mp (Set.mem_iUnion.mpr ⟨k, X, rfl⟩ : φ₁ k X ∈ D₁)
     exact hwelldef₁₂ _ _ k X (Classical.choose_spec (Classical.choose_spec hk))
   let invFun : D₂ → D₁ := fun w ↦
-    let hk := Set.mem_iUnion.mp w.2
+    let hk := Set.mem_iUnion.mp w.property
     let k : ℕ := Classical.choose hk
     let X : Matrix (Fin (2 ^ k)) (Fin (2 ^ k)) ℂ := Classical.choose (Classical.choose_spec hk)
     ⟨φ₁ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩
@@ -244,7 +244,7 @@ private lemma linearIsometryEquiv_of_dyadic_towers.{u, v}
     { toFun := toFun
       invFun := invFun
       left_inv := fun v ↦ by
-        obtain ⟨k, X, hv⟩ := Set.mem_iUnion.mp v.2
+        obtain ⟨k, X, hv⟩ := Set.mem_iUnion.mp v.property
         apply Subtype.ext
         have hv' : v = ⟨φ₁ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩ := Subtype.ext hv.symm
         rw [hv']
@@ -252,7 +252,7 @@ private lemma linearIsometryEquiv_of_dyadic_towers.{u, v}
             ⟨φ₂ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩ := Subtype.ext (htoFun k X)
         rw [h1, hinvFun k X]
       right_inv := fun w ↦ by
-        obtain ⟨k, X, hw⟩ := Set.mem_iUnion.mp w.2
+        obtain ⟨k, X, hw⟩ := Set.mem_iUnion.mp w.property
         apply Subtype.ext
         have hw' : w = ⟨φ₂ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩ := Subtype.ext hw.symm
         rw [hw']
@@ -260,8 +260,8 @@ private lemma linearIsometryEquiv_of_dyadic_towers.{u, v}
             ⟨φ₁ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩ := Subtype.ext (hinvFun k X)
         rw [h1, htoFun k X]
       map_add' := fun u v ↦ by
-        obtain ⟨k₁, X₁, hu⟩ := Set.mem_iUnion.mp u.2
-        obtain ⟨k₂, X₂, hv⟩ := Set.mem_iUnion.mp v.2
+        obtain ⟨k₁, X₁, hu⟩ := Set.mem_iUnion.mp u.property
+        obtain ⟨k₂, X₂, hv⟩ := Set.mem_iUnion.mp v.property
         obtain ⟨k, Y₁, Y₂, h11, h21, h12, h22⟩ :=
           dyadic_common_level φ₁ hφ₁_compat φ₂ hφ₂_compat k₁ k₂ X₁ X₂
         have hu' : u = ⟨φ₁ k Y₁, Set.mem_iUnion.mpr ⟨k, Y₁, rfl⟩⟩ :=
@@ -276,7 +276,7 @@ private lemma linearIsometryEquiv_of_dyadic_towers.{u, v}
         change (toFun (u + v) : K₂) = (toFun u : K₂) + (toFun v : K₂)
         rw [huv', hu', hv', htoFun, htoFun, htoFun, hφ₂_add]
       map_smul' := fun c v ↦ by
-        obtain ⟨k, X, hv⟩ := Set.mem_iUnion.mp v.2
+        obtain ⟨k, X, hv⟩ := Set.mem_iUnion.mp v.property
         have hv' : v = ⟨φ₁ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩ := Subtype.ext hv.symm
         have hcv' : c • v = ⟨φ₁ k (c • X), Set.mem_iUnion.mpr ⟨k, c • X, rfl⟩⟩ := by
           apply Subtype.ext
@@ -292,7 +292,7 @@ private lemma linearIsometryEquiv_of_dyadic_towers.{u, v}
     rw [DenseRange, Submodule.coe_subtype, Subtype.range_coe]
     exact hdense₂
   have hnorm_f : ∀ v : D₁, ‖D₂.subtype (f v)‖ = ‖D₁.subtype v‖ := fun v ↦ by
-    obtain ⟨k, X, hv⟩ := Set.mem_iUnion.mp v.2
+    obtain ⟨k, X, hv⟩ := Set.mem_iUnion.mp v.property
     have hv' : v = ⟨φ₁ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩ := Subtype.ext hv.symm
     rw [hv']
     change ‖(toFun ⟨φ₁ k X, Set.mem_iUnion.mpr ⟨k, X, rfl⟩⟩ : K₂)‖ = ‖φ₁ k X‖
@@ -477,14 +477,14 @@ private lemma starAlgEquiv_of_dyadic_towers.{u₁, v₁, u₂, v₂}
   have hmem_symm : ∀ S : K₂ →L[ℂ] K₂, S ∈ N₂ → conjU.symm S ∈ N₁ := fun S hS ↦
     (hmem_iff (conjU.symm S)).mpr (by rwa [conjU.apply_symm_apply])
   exact ⟨{
-    toFun := fun x ↦ ⟨conjU x.1, (hmem_iff x.1).mp x.2⟩
-    invFun := fun y ↦ ⟨conjU.symm y.1, hmem_symm y.1 y.2⟩
-    left_inv := fun x ↦ Subtype.ext (conjU.symm_apply_apply x.1)
-    right_inv := fun y ↦ Subtype.ext (conjU.apply_symm_apply y.1)
-    map_mul' := fun x y ↦ Subtype.ext (map_mul conjU x.1 y.1)
-    map_add' := fun x y ↦ Subtype.ext (map_add conjU x.1 y.1)
-    map_smul' := fun c x ↦ Subtype.ext (map_smul conjU c x.1)
-    map_star' := fun x ↦ Subtype.ext (map_star conjU x.1) }⟩
+    toFun := fun x ↦ ⟨conjU x.val, (hmem_iff x.val).mp x.property⟩
+    invFun := fun y ↦ ⟨conjU.symm y.val, hmem_symm y.val y.property⟩
+    left_inv := fun x ↦ Subtype.ext (conjU.symm_apply_apply x.val)
+    right_inv := fun y ↦ Subtype.ext (conjU.apply_symm_apply y.val)
+    map_mul' := fun x y ↦ Subtype.ext (map_mul conjU x.val y.val)
+    map_add' := fun x y ↦ Subtype.ext (map_add conjU x.val y.val)
+    map_smul' := fun c x ↦ Subtype.ext (map_smul conjU c x.val)
+    map_star' := fun x ↦ Subtype.ext (map_star conjU x.val) }⟩
 
 end DyadicFactorAbstract
 
@@ -533,7 +533,7 @@ private lemma coe_gnsVonNeumannAlgebra_eq
     exact (gnsStarAlgEquiv_apply hfaith happrox (e.symm ⟨T, hT⟩)).symm.trans
       (congrArg Subtype.val (e.apply_symm_apply ⟨T, hT⟩))
   · rintro ⟨a, rfl⟩
-    exact (gnsStarAlgEquiv_apply hfaith happrox a) ▸ (e a).2
+    exact (gnsStarAlgEquiv_apply hfaith happrox a) ▸ (e a).property
 
 /-- **Connes's uniqueness theorem for injective Type $\mathrm{II}_1$ factors**: any two injective
 Type $\mathrm{II}_1$ factors acting on separable complex Hilbert spaces are $*$-isomorphic. -/

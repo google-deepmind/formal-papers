@@ -91,6 +91,8 @@ with `xDist` and `zDist` via `enatXDist_eq_coe_xDist` and `enatZDist_eq_coe_zDis
   `arXiv:quant-ph/9601029`.
 * W. C. Huffman and V. Pless, *Fundamentals of Error-Correcting Codes*, Cambridge University Press,
   Cambridge, 2003, ISBN `978-0-521-78280-7`, Zbl `1099.94030`.
+* Bohan Lu, Kenneth R. Brown, *Building codes with transversal CCZ using projective geometry and
+  SAT solvers*, arXiv:2610.09341 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -364,7 +366,7 @@ private lemma c₂_lt_c₁_dual [Fintype ι] {Q : NestedCSSCode F ι} (h : Q.c�
 /-- `Q.xLogicals` is nonempty if and only if `Q.c₂ < Q.c₁`. -/
 theorem xLogicals_nonempty_iff (Q : NestedCSSCode F ι) :
     Q.xLogicals.Nonempty ↔ Q.c₂ < Q.c₁ := by
-  rw [xLogicals_def, Set.nonempty_iff_ne_empty, ne_eq, Set.sdiff_eq_empty,
+  rw [xLogicals_def, ← Set.ne_empty_iff_nonempty, ne_eq, Set.sdiff_eq_empty,
     SetLike.coe_subset_coe, lt_iff_le_and_ne, and_iff_right Q.c₂_le_c₁]
   exact not_congr ⟨fun h ↦ le_antisymm Q.c₂_le_c₁ h, fun h ↦ h ▸ le_rfl⟩
 
@@ -648,7 +650,7 @@ private lemma extend_zero_hammingNorm [Fintype ι] [DecidableEq F] {s : Set ι} 
     by_cases his : i ∈ s
     · refine ⟨⟨i, his⟩, ?_, rfl⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      have hext : Subtype.val.extend y 0 (⟨i, his⟩ : s).1 = y ⟨i, his⟩ :=
+      have hext : Subtype.val.extend y 0 (⟨i, his⟩ : s).val = y ⟨i, his⟩ :=
         Subtype.coe_injective.extend_apply y 0 ⟨i, his⟩
       rwa [← hext]
     · exfalso

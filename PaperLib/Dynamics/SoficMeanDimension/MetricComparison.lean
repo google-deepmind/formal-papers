@@ -33,6 +33,11 @@ $\mathrm{mdim}_\Sigma(X, G) \le \mathrm{mdim}_{\Sigma,\mathrm{M}}(X, G)$
   $\mathrm{mdim}_\Sigma(X, \rho) \le \overline{\mathrm{mdim}}_{\Sigma,\mathrm{M}}(X, \rho)$.
 - `Dynamics.soficMeanDim_le_soficMetricMeanDim`: intrinsic comparison
   $\mathrm{mdim}_\Sigma(X) \le \mathrm{mdim}_{\Sigma,\mathrm{M}}(X)$.
+
+## References
+
+* Xianqiang Li, Zhuowei Liu, *A Hard-Core Subshift Whose Sofic Mean Dimension Depends on the
+  Sofic Approximation*, arXiv:2607.21398 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -377,13 +382,13 @@ private lemma exists_maximal_isSeparatedWith {Y : Type*} [TopologicalSpace Y]
     have hex : ∀ x ∈ E, ∃ c ∈ t, x ∈ B c := fun x hx ↦ by
       obtain ⟨c, hct, hxc⟩ := Set.mem_iUnion₂.mp (ht_cov (hES hx))
       exact ⟨c, ht_fin.mem_toFinset.mpr hct, hxc⟩
-    choose c hct hxc using fun x : E ↦ hex x.1 x.2
+    choose c hct hxc using fun x : E ↦ hex x.val x.property
     have hinj : ∀ x₁ x₂ : E, c x₁ = c x₂ → x₁ = x₂ := fun x₁ x₂ heq ↦ by
       by_contra hne
-      have h1 : ρ' x₁.1 (c x₁) < ε / 2 := hxc x₁
-      have h2 : ρ' (c x₁) x₂.1 < ε / 2 := by rw [hρ'.dist_comm]; exact heq ▸ hxc x₂
-      linarith [hρ'.dist_triangle x₁.1 (c x₁) x₂.1,
-        (isSeparatedWith_iff.mp hsep) x₁.2 x₂.2 (Subtype.coe_ne_coe.mpr hne)]
+      have h1 : ρ' x₁.val (c x₁) < ε / 2 := hxc x₁
+      have h2 : ρ' (c x₁) x₂.val < ε / 2 := by rw [hρ'.dist_comm]; exact heq ▸ hxc x₂
+      linarith [hρ'.dist_triangle x₁.val (c x₁) x₂.val,
+        (isSeparatedWith_iff.mp hsep) x₁.property x₂.property (Subtype.coe_ne_coe.mpr hne)]
     have hcard : E.attach.card ≤ t.card :=
       Finset.card_le_card_of_injOn c (fun x _ ↦ hct x) fun x₁ _ x₂ _ h ↦ hinj x₁ x₂ h
     simpa using hcard
@@ -420,15 +425,15 @@ private lemma exists_maximal_isSeparatedWith {Y : Type*} [TopologicalSpace Y]
 private lemma unique_shift_close_to_grid {z W η : ℝ} {L : ℕ}
     (hW : 0 < W) (hη : 0 < η) (hL : 2 ≤ L) (hs₀ : 2 * η < W / (L : ℝ))
     {u₁ u₂ : Fin L}
-    (h1 : W * distToInt ((z - (u₁.1 : ℝ) * (W / (L : ℝ))) / W) ≤ η)
-    (h2 : W * distToInt ((z - (u₂.1 : ℝ) * (W / (L : ℝ))) / W) ≤ η) :
+    (h1 : W * distToInt ((z - (u₁.val : ℝ) * (W / (L : ℝ))) / W) ≤ η)
+    (h2 : W * distToInt ((z - (u₂.val : ℝ) * (W / (L : ℝ))) / W) ≤ η) :
     u₁ = u₂ := by
   by_contra hne
-  wlog hlt : u₁.1 < u₂.1 generalizing u₁ u₂
+  wlog hlt : u₁.val < u₂.val generalizing u₁ u₂
   · exact this h2 h1 (Ne.symm hne) (lt_of_le_of_ne (not_lt.mp hlt) (Fin.val_ne_of_ne hne).symm)
   let s₀ : ℝ := W / (L : ℝ)
-  let w₁ : ℝ := (z - (u₁.1 : ℝ) * s₀) / W
-  let w₂ : ℝ := (z - (u₂.1 : ℝ) * s₀) / W
+  let w₁ : ℝ := (z - (u₁.val : ℝ) * s₀) / W
+  let w₂ : ℝ := (z - (u₂.val : ℝ) * s₀) / W
   let m₁ : ℤ := round w₁
   let m₂ : ℤ := round w₂
   have h1' : |w₁ - (m₁ : ℝ)| ≤ η / W := (le_div_iff₀ hW).mpr (by
@@ -441,26 +446,26 @@ private lemma unique_shift_close_to_grid {z W η : ℝ} {L : ℕ}
     rw [heq]
     have htri := abs_sub (w₁ - (m₁ : ℝ)) (w₂ - (m₂ : ℝ))
     linarith [htri, h1', h2', show η / W + η / W = 2 * η / W by ring]
-  have hw_eq : w₁ - w₂ = ((u₂.1 : ℝ) - (u₁.1 : ℝ)) / (L : ℝ) := by
+  have hw_eq : w₁ - w₂ = ((u₂.val : ℝ) - (u₁.val : ℝ)) / (L : ℝ) := by
     have hL0 : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     dsimp [w₁, w₂, s₀]
     field_simp [hW.ne', hL0]
     ring
   rw [hw_eq] at hdiff
   have hL_pos : (0 : ℝ) < (L : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hlo : 1 / (L : ℝ) ≤ ((u₂.1 : ℝ) - (u₁.1 : ℝ)) / (L : ℝ) := by
+  have hlo : 1 / (L : ℝ) ≤ ((u₂.val : ℝ) - (u₁.val : ℝ)) / (L : ℝ) := by
     refine div_le_div_of_nonneg_right ?_ hL_pos.le
-    have : (u₁.1 : ℝ) + 1 ≤ (u₂.1 : ℝ) := by exact_mod_cast hlt
+    have : (u₁.val : ℝ) + 1 ≤ (u₂.val : ℝ) := by exact_mod_cast hlt
     linarith
-  have hhi : ((u₂.1 : ℝ) - (u₁.1 : ℝ)) / (L : ℝ) ≤ 1 - 1 / (L : ℝ) := by
+  have hhi : ((u₂.val : ℝ) - (u₁.val : ℝ)) / (L : ℝ) ≤ 1 - 1 / (L : ℝ) := by
     rw [show 1 - 1 / (L : ℝ) = ((L : ℝ) - 1) / (L : ℝ) by field_simp [hL_pos.ne']]
     refine div_le_div_of_nonneg_right ?_ hL_pos.le
-    have hu₂ : (u₂.1 : ℝ) ≤ (L : ℝ) - 1 := by
-      have : (u₂.1 : ℝ) + 1 ≤ (L : ℝ) := by exact_mod_cast u₂.2
+    have hu₂ : (u₂.val : ℝ) ≤ (L : ℝ) - 1 := by
+      have : (u₂.val : ℝ) + 1 ≤ (L : ℝ) := by exact_mod_cast u₂.isLt
       linarith
-    have hu₁ : (0 : ℝ) ≤ (u₁.1 : ℝ) := Nat.cast_nonneg _
+    have hu₁ : (0 : ℝ) ≤ (u₁.val : ℝ) := Nat.cast_nonneg _
     linarith
-  have hge : 1 / (L : ℝ) ≤ |((u₂.1 : ℝ) - (u₁.1 : ℝ)) / (L : ℝ) - ((m₁ - m₂ : ℤ) : ℝ)| := by
+  have hge : 1 / (L : ℝ) ≤ |((u₂.val : ℝ) - (u₁.val : ℝ)) / (L : ℝ) - ((m₁ - m₂ : ℤ) : ℝ)| := by
     rcases le_or_gt (m₁ - m₂) 0 with hk0 | hk1
     · have hk0' : ((m₁ - m₂ : ℤ) : ℝ) ≤ 0 := by exact_mod_cast hk0
       rw [abs_of_nonneg (by linarith [div_pos one_pos hL_pos])]
@@ -485,9 +490,9 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
     let L : ℕ := Nat.floor ((ε / 8) / (3 * η))
     2 ≤ L ∧
     (Y.Nonempty → ∃ E : Finset ↥Y,
-      (E.card : ℕ∞) = sepCardWith (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) η Set.univ ∧
+      (E.card : ℕ∞) = sepCardWith (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) η Set.univ ∧
       E.Nonempty ∧
-      widimWithBot (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) ε ≤
+      widimWithBot (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) ε ≤
         ((Nat.log L (E.card * 2 ^ (d * M)) : ℕ∞) : WithBot ℕ∞)) := by
   classical
   let W : ℝ := ε / 8
@@ -497,10 +502,10 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
   refine ⟨hL_ge2, fun hY_ne ↦ ?_⟩
   have : Nonempty ↥Y := hY_ne.to_subtype
   have : CompactSpace ↥Y := isCompact_iff_compactSpace.mp hY_comp
-  have hρY : TopologicalSpace.IsCompatibleMetric (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) :=
+  have hρY : TopologicalSpace.IsCompatibleMetric (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) :=
     (hρ.prodDistInfty hd).comap Topology.IsEmbedding.subtypeVal
   have hρY_cont : TopologicalSpace.IsContinuousPseudometricFn
-      (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) :=
+      (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) :=
     TopologicalSpace.IsContinuousPseudometricFn.of_isCompatibleMetric hρY
   obtain ⟨E, _, hE_sep, hE_card, hE_cov⟩ :=
     exists_maximal_isSeparatedWith hρY_cont isCompact_univ hη0
@@ -514,33 +519,33 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
   refine ⟨E, hE_card, hE_ne, ?_⟩
   rw [widimWithBot_eq_coe, WithBot.coe_le_coe]
   let eN : Fin d × Fin M ≃ Fin N := finProdFinEquiv
-  let Φ : ↥Y → (Fin N → ℝ) := fun y j ↦ ρ (y.1 (eN.symm j).1) (c (eN.symm j).2)
+  let Φ : ↥Y → (Fin N → ℝ) := fun y j ↦ ρ (y.val (eN.symm j).1) (c (eN.symm j).2)
   have hΦ_cont : Continuous Φ := continuous_pi fun j ↦ by
-    have h1 : Continuous fun y : ↥Y ↦ (y.1 (eN.symm j).1, c (eN.symm j).2) :=
-      ((continuous_apply (eN.symm j).1).comp continuous_subtype_val).prodMk continuous_const
+    have h1 : Continuous fun y : ↥Y ↦ (y.val (eN.symm j).1, c (eN.symm j).2) :=
+      ((continuous_apply (eN.symm j).1).comp continuous_subtypeVal).prodMk continuous_const
     exact hρ.continuous.comp h1
   have hΦ_mem : ∀ y : ↥Y, ∀ j : Fin N, Φ y j ∈ Set.Icc (0 : ℝ) B := fun y j ↦
     ⟨hρ.nonneg _ _, hB _ _⟩
   have hΦ_lip : ∀ y y' : ↥Y, ∀ j : Fin N,
-      |Φ y j - Φ y' j| ≤ prodDistInfty ρ y.1 y'.1 := fun y y' j ↦ by
+      |Φ y j - Φ y' j| ≤ prodDistInfty ρ y.val y'.val := fun y y' j ↦ by
     let v := (eN.symm j).1
     let m := (eN.symm j).2
-    have h1 : ρ (y.1 v) (c m) - ρ (y'.1 v) (c m) ≤ ρ (y.1 v) (y'.1 v) := by
-      linarith [hρ.dist_triangle (y.1 v) (y'.1 v) (c m)]
-    have h2 : ρ (y'.1 v) (c m) - ρ (y.1 v) (c m) ≤ ρ (y.1 v) (y'.1 v) := by
-      rw [hρ.dist_comm (y.1 v) (y'.1 v)]
-      linarith [hρ.dist_triangle (y'.1 v) (y.1 v) (c m)]
-    exact (abs_sub_le_iff.mpr ⟨h1, h2⟩).trans (le_prodDistInfty ρ y.1 y'.1 v)
+    have h1 : ρ (y.val v) (c m) - ρ (y'.val v) (c m) ≤ ρ (y.val v) (y'.val v) := by
+      linarith [hρ.dist_triangle (y.val v) (y'.val v) (c m)]
+    have h2 : ρ (y'.val v) (c m) - ρ (y.val v) (c m) ≤ ρ (y.val v) (y'.val v) := by
+      rw [hρ.dist_comm (y.val v) (y'.val v)]
+      linarith [hρ.dist_triangle (y'.val v) (y.val v) (c m)]
+    exact (abs_sub_le_iff.mpr ⟨h1, h2⟩).trans (le_prodDistInfty ρ y.val y'.val v)
   have hΦ_sep : ∀ y y' : ↥Y, (∀ j : Fin N, |Φ y j - Φ y' j| < ε / 4) →
-      prodDistInfty ρ y.1 y'.1 < ε := fun y y' hj ↦ by
+      prodDistInfty ρ y.val y'.val < ε := fun y y' hj ↦ by
     refine (prodDistInfty_lt_iff hd).mpr fun v ↦ ?_
-    obtain ⟨m, hm⟩ := hnet (y.1 v)
+    obtain ⟨m, hm⟩ := hnet (y.val v)
     have hj' := hj (eN (v, m))
-    have hΦ1 : Φ y (eN (v, m)) = ρ (y.1 v) (c m) := by simp [Φ]
-    have hΦ2 : Φ y' (eN (v, m)) = ρ (y'.1 v) (c m) := by simp [Φ]
+    have hΦ1 : Φ y (eN (v, m)) = ρ (y.val v) (c m) := by simp [Φ]
+    have hΦ2 : Φ y' (eN (v, m)) = ρ (y'.val v) (c m) := by simp [Φ]
     rw [hΦ1, hΦ2, abs_lt] at hj'
-    have htri := hρ.dist_triangle (y.1 v) (c m) (y'.1 v)
-    rw [hρ.dist_comm (c m) (y'.1 v)] at htri
+    have htri := hρ.dist_triangle (y.val v) (c m) (y'.val v)
+    rw [hρ.dist_comm (c m) (y'.val v)] at htri
     linarith
   by_cases hkN : N ≤ k
   · let Q := Set.Icc (fun _ : Fin N ↦ (0 : ℝ)) (fun _ : Fin N ↦ B)
@@ -549,7 +554,7 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
     have hQ_dim : coveringDim Q ≤ (k : WithBot ℕ∞) :=
       (coveringDim_Icc_const_le N 0 B).trans (WithBot.coe_le_coe.mpr (Nat.cast_le.mpr hkN))
     let fQ : ↥Y → Q := fun y ↦ ⟨Φ y, fun j ↦ (hΦ_mem y j).1, fun j ↦ (hΦ_mem y j).2⟩
-    have hfQ_eps : IsEpsEmbeddingWith (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) ε fQ :=
+    have hfQ_eps : IsEpsEmbeddingWith (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) ε fQ :=
       ⟨hΦ_cont.subtype_mk _, fun y y' heq ↦ hΦ_sep y y' fun j ↦ by
         have hfeq : Φ y j = Φ y' j := congr_fun (congr_arg Subtype.val heq) j
         rw [hfeq, sub_self, abs_zero]
@@ -569,7 +574,7 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
       linarith
     have hs₀_pos : 0 < s₀ := by positivity
     let d_grid (j_val z : ℝ) (u_j : Fin L) : ℝ :=
-      W * distToInt ((z - (u_j.1 : ℝ) * s₀) / W)
+      W * distToInt ((z - (u_j.val : ℝ) * s₀) / W)
     let badPred : (Fin N → Fin L) → Prop := fun u ↦
       ∃ e ∈ E, ∃ S ∈ (Finset.univ : Finset (Fin N)).powersetCard (k + 1),
         ∀ j ∈ S, d_grid 0 (Φ e j) (u j) ≤ η
@@ -592,8 +597,8 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
           (fib e S).card ≤ L ^ (N - (k + 1)) := fun e _ S hS ↦ by
         have hScard : S.card = k + 1 := (Finset.mem_powersetCard.mp hS).2
         have hinj : ∀ u₁ ∈ fib e S, ∀ u₂ ∈ fib e S,
-            (fun j : {j : Fin N // j ∉ S} ↦ u₁ j.1) =
-              (fun j : {j : Fin N // j ∉ S} ↦ u₂ j.1) → u₁ = u₂ := by
+            (fun j : {j : Fin N // j ∉ S} ↦ u₁ j.val) =
+              (fun j : {j : Fin N // j ∉ S} ↦ u₂ j.val) → u₁ = u₂ := by
           intro u₁ hu₁ u₂ hu₂ heq
           ext j
           by_cases hj : j ∈ S
@@ -601,7 +606,7 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
               ((Finset.mem_filter.mp hu₁).2 j hj) ((Finset.mem_filter.mp hu₂).2 j hj))
           · exact congrArg Fin.val (congrFun heq ⟨j, hj⟩)
         have h1 := Finset.card_le_card_of_injOn
-          (fun (u : Fin N → Fin L) (j : {j : Fin N // j ∉ S}) ↦ u j.1)
+          (fun (u : Fin N → Fin L) (j : {j : Fin N // j ∉ S}) ↦ u j.val)
           (fun _ _ ↦ Finset.mem_univ _) hinj
         have hcompl : Fintype.card {j : Fin N // j ∉ S} = N - (k + 1) := by
           rw [Fintype.card_subtype]
@@ -631,7 +636,7 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
               Finset.sum_le_sum fun e he ↦ Finset.sum_le_sum fun S hS ↦ hfib_le e he S hS
           _ = E.card * ((Finset.univ : Finset (Fin N)).powersetCard (k + 1)).card *
                 L ^ (N - (k + 1)) := by
-              simp [Finset.sum_const, smul_eq_mul, mul_assoc]
+              simp [Finset.sum_const, mul_assoc]
       have hcard_le2 : badU.card ≤ E.card * 2 ^ N * L ^ (N - (k + 1)) :=
         hcard_le1.trans (Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hpow_le))
       have hlog_lt : E.card * 2 ^ N < L ^ (k + 1) :=
@@ -668,8 +673,8 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
         Finset.mem_powersetCard.mpr ⟨Finset.subset_univ S, hS_card⟩
       obtain ⟨j, hjS, hgt_η⟩ := hu_prop e heE S hS_mem
       have hj0 : d_grid 0 (Φ y j) (u j) = 0 := (Finset.mem_filter.mp (hS_sub hjS)).2
-      let w_y : ℝ := (Φ y j - (u j).1 * s₀) / W
-      let w_e : ℝ := (Φ e j - (u j).1 * s₀) / W
+      let w_y : ℝ := (Φ y j - (u j).val * s₀) / W
+      let w_e : ℝ := (Φ e j - (u j).val * s₀) / W
       have hwy_int : distToInt w_y = 0 := by
         dsimp [d_grid, w_y] at hj0
         exact (mul_eq_zero.mp hj0).resolve_left hW_pos.ne'
@@ -704,7 +709,7 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
         funext fun x ↦ dite_eq_left hT_ne]
       have hcomp : ∀ j ∈ T, Continuous fun x : Fin N → ℝ ↦ d_grid 0 (x j) (u j) := fun j _ ↦ by
         have hcoord : Continuous fun x : Fin N → ℝ ↦ x j := continuous_apply j
-        have hsub : Continuous fun x : Fin N → ℝ ↦ (x j - ((u j).1 : ℝ) * s₀) / W :=
+        have hsub : Continuous fun x : Fin N → ℝ ↦ (x j - ((u j).val : ℝ) * s₀) / W :=
           (hcoord.sub continuous_const).div_const W
         exact continuous_const.mul (continuous_distToInt.comp hsub)
       exact Continuous.finset_sup'_apply hT_ne hcomp
@@ -742,9 +747,9 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
     have hμ_le : ∀ y : ↥Y, μ y ≤ 1 / 2 := fun y ↦ by
       rw [show μ y = lam (Φ y) / W from rfl, div_le_iff₀ hW_pos]
       linarith [hlam_le (Φ y)]
-    let w_fn (y : ↥Y) (j : Fin N) : ℝ := (Φ y j - (u j).1 * s₀) / W
+    let w_fn (y : ↥Y) (j : Fin N) : ℝ := (Φ y j - (u j).val * s₀) / W
     let g : ↥Y → (Fin N → ℝ) := fun y j ↦
-      (u j).1 * s₀ + W * retractUnit (w_fn y j) (μ y)
+      (u j).val * s₀ + W * retractUnit (w_fn y j) (μ y)
     have hg_cont : Continuous g := by
       refine continuous_pi fun j ↦ continuous_const.add (continuous_const.mul ?_)
       have hpair : Continuous fun y : ↥Y ↦ (w_fn y j, μ y) :=
@@ -759,7 +764,7 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
           ≤ W * (1 / 2) := mul_le_mul_of_nonneg_left
             (abs_retractUnit_sub_le _ (hμ_pos y) (hμ_le y)) hW_pos.le
         _ = W / 2 := by ring
-    have hg_eps : ∀ y y' : ↥Y, g y = g y' → prodDistInfty ρ y.1 y'.1 < ε := fun y y' heq ↦ by
+    have hg_eps : ∀ y y' : ↥Y, g y = g y' → prodDistInfty ρ y.val y'.val < ε := fun y y' heq ↦ by
       refine hΦ_sep y y' fun j ↦ ?_
       have hgj : g y j = g y' j := congrFun heq j
       have h1 : |Φ y j - g y j| ≤ ε / 16 := by
@@ -776,21 +781,21 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
       omega⟩
     let Box (S : Finset (Fin N)) (m : Fin N → ℤ) : Set (Fin N → ℝ) :=
       {z : Fin N → ℝ |
-        (∀ j ∈ S, z j ∈ Set.Icc ((u j).1 * s₀ + W * ((m j : ℝ) - 1 / 2))
-            ((u j).1 * s₀ + W * ((m j : ℝ) + 1 / 2))) ∧
-          (∀ j ∉ S, z j = (u j).1 * s₀ + W * ((m j : ℝ) + 1 / 2))}
+        (∀ j ∈ S, z j ∈ Set.Icc ((u j).val * s₀ + W * ((m j : ℝ) - 1 / 2))
+            ((u j).val * s₀ + W * ((m j : ℝ) + 1 / 2))) ∧
+          (∀ j ∉ S, z j = (u j).val * s₀ + W * ((m j : ℝ) + 1 / 2))}
     let S_k : Finset (Finset (Fin N)) := (Finset.univ : Finset (Fin N)).powersetCard k
     have hS_k_ne : S_k.Nonempty :=
       Finset.powersetCard_nonempty.mpr (by rw [Finset.card_univ, Fintype.card_fin]; omega)
     let ι := ↥S_k × (Fin N → ↥I_int)
     have hι_ne : Nonempty ι := ⟨⟨⟨hS_k_ne.choose, hS_k_ne.choose_spec⟩,
       fun _ ↦ ⟨(-2 : ℤ), hK_neg2_mem⟩⟩⟩
-    let P : Set (Fin N → ℝ) := ⋃ p : ι, Box p.1.1 (fun j ↦ (p.2 j).1)
+    let P : Set (Fin N → ℝ) := ⋃ p : ι, Box p.1.val (fun j ↦ (p.2 j).val)
     have hBox_eq_pi : ∀ S m, Box S m =
         Set.univ.pi (fun j : Fin N ↦ if j ∈ S
-          then Set.Icc ((u j).1 * s₀ + W * ((m j : ℝ) - 1 / 2))
-            ((u j).1 * s₀ + W * ((m j : ℝ) + 1 / 2))
-          else {(u j).1 * s₀ + W * ((m j : ℝ) + 1 / 2)}) := fun S m ↦ by
+          then Set.Icc ((u j).val * s₀ + W * ((m j : ℝ) - 1 / 2))
+            ((u j).val * s₀ + W * ((m j : ℝ) + 1 / 2))
+          else {(u j).val * s₀ + W * ((m j : ℝ) + 1 / 2)}) := fun S m ↦ by
       ext z
       simp only [Box, Set.mem_ofPred_eq, Set.mem_univ_pi]
       constructor
@@ -804,33 +809,33 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
       rw [hBox_eq_pi]
       exact isCompact_univ_pi fun j ↦ by
         split_ifs <;> [exact isCompact_Icc; exact isCompact_singleton]
-    have hBox_dim : ∀ p : ι, HasCoveringDimLE (Box p.1.1 (fun j ↦ (p.2 j).1)) k := fun p ↦ by
-      let S := p.1.1
-      let m : Fin N → ℤ := fun j ↦ (p.2 j).1
-      have hScard : S.card = k := (Finset.mem_powersetCard.mp p.1.2).2
+    have hBox_dim : ∀ p : ι, HasCoveringDimLE (Box p.1.val (fun j ↦ (p.2 j).val)) k := fun p ↦ by
+      let S := p.1.val
+      let m : Fin N → ℤ := fun j ↦ (p.2 j).val
+      have hScard : S.card = k := (Finset.mem_powersetCard.mp p.1.property).2
       let eS : Fin k ≃ ↥S := (Fintype.equivFinOfCardEq (by simp [hScard])).symm
-      let a : Fin k → ℝ := fun t ↦ (u (eS t).1).1 * s₀ + W * ((m (eS t).1 : ℝ) - 1 / 2)
-      let b : Fin k → ℝ := fun t ↦ (u (eS t).1).1 * s₀ + W * ((m (eS t).1 : ℝ) + 1 / 2)
-      have hcont_to : Continuous fun z : ↥(Box S m) ↦ fun t : Fin k ↦ z.1 (eS t).1 :=
-        continuous_pi fun t ↦ (continuous_apply (eS t).1).comp continuous_subtype_val
+      let a : Fin k → ℝ := fun t ↦ (u (eS t).val).val * s₀ + W * ((m (eS t).val : ℝ) - 1 / 2)
+      let b : Fin k → ℝ := fun t ↦ (u (eS t).val).val * s₀ + W * ((m (eS t).val : ℝ) + 1 / 2)
+      have hcont_to : Continuous fun z : ↥(Box S m) ↦ fun t : Fin k ↦ z.val (eS t).val :=
+        continuous_pi fun t ↦ (continuous_apply (eS t).val).comp continuous_subtypeVal
       have hcont_inv : Continuous fun (w : ↥(Set.Icc a b)) (j : Fin N) ↦
-          if hj : j ∈ S then w.1 (eS.symm ⟨j, hj⟩)
-          else (u j).1 * s₀ + W * ((m j : ℝ) + 1 / 2) :=
+          if hj : j ∈ S then w.val (eS.symm ⟨j, hj⟩)
+          else (u j).val * s₀ + W * ((m j : ℝ) + 1 / 2) :=
         continuous_pi fun j ↦ by
           by_cases hj : j ∈ S
           · simp only [dite_eq_left hj]
-            exact (continuous_apply (eS.symm ⟨j, hj⟩)).comp continuous_subtype_val
+            exact (continuous_apply (eS.symm ⟨j, hj⟩)).comp continuous_subtypeVal
           · simp only [dite_eq_right hj]
             exact continuous_const
       let eBox : ↥(Box S m) ≃ₜ Set.Icc a b :=
-        { toFun := fun z ↦ ⟨fun t ↦ z.1 (eS t).1,
-            fun t ↦ (z.2.1 (eS t).1 (eS t).2).1,
-            fun t ↦ (z.2.1 (eS t).1 (eS t).2).2⟩
-          invFun := fun w ↦ ⟨fun j ↦ if hj : j ∈ S then w.1 (eS.symm ⟨j, hj⟩)
-              else (u j).1 * s₀ + W * ((m j : ℝ) + 1 / 2),
+        { toFun := fun z ↦ ⟨fun t ↦ z.val (eS t).val,
+            fun t ↦ (z.property.1 (eS t).val (eS t).property).1,
+            fun t ↦ (z.property.1 (eS t).val (eS t).property).2⟩
+          invFun := fun w ↦ ⟨fun j ↦ if hj : j ∈ S then w.val (eS.symm ⟨j, hj⟩)
+              else (u j).val * s₀ + W * ((m j : ℝ) + 1 / 2),
             ⟨fun j hj ↦ by
-              have h1 := w.2.1 (eS.symm ⟨j, hj⟩)
-              have h2 := w.2.2 (eS.symm ⟨j, hj⟩)
+              have h1 := w.property.1 (eS.symm ⟨j, hj⟩)
+              have h2 := w.property.2 (eS.symm ⟨j, hj⟩)
               dsimp [a, b] at h1 h2
               rw [Equiv.apply_symm_apply] at h1 h2
               simp only [dite_eq_left hj]
@@ -839,20 +844,21 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
           left_inv := fun z ↦ Subtype.ext (funext fun j ↦ by
             by_cases hj : j ∈ S
             · simp [hj]
-            · simp [hj, z.2.2 j hj])
+            · simp [hj, z.property.2 j hj])
           right_inv := fun w ↦ Subtype.ext (funext fun t ↦ by
-            simp [(eS t).2])
+            simp [(eS t).property])
           continuous_toFun := hcont_to.subtype_mk _
           continuous_invFun := hcont_inv.subtype_mk _ }
       exact (eBox.hasCoveringDimLE k).mpr (hasCoveringDimLE_Icc_pi k a b)
     have hP_comp : IsCompact P := isCompact_iUnion fun p ↦ hBox_comp _ _
     have : CompactSpace P := isCompact_iff_compactSpace.mp hP_comp
     have hP_dim : HasCoveringDimLE P k := by
-      let F_P : ι → Set P := fun p ↦ (Subtype.val : P → Fin N → ℝ) ⁻¹' Box p.1.1 (fun j ↦ (p.2 j).1)
+      let F_P : ι → Set P :=
+          fun p ↦ (Subtype.val : P → Fin N → ℝ) ⁻¹' Box p.1.val (fun j ↦ (p.2 j).val)
       have hF_cov : (⋃ p, F_P p) = Set.univ := Set.eq_univ_of_forall fun ⟨_, hz⟩ ↦
         let ⟨p, hp⟩ := Set.mem_iUnion.mp hz; Set.mem_iUnion.mpr ⟨p, hp⟩
       exact hasCoveringDimLE_of_finite_closed_cover
-        (fun p ↦ (hBox_comp _ _).isClosed.preimage continuous_subtype_val) hF_cov fun p ↦
+        (fun p ↦ (hBox_comp _ _).isClosed.preimage continuous_subtypeVal) hF_cov fun p ↦
         ((Set.subtypePreimageHomeomorph (Set.subset_iUnion _ p)).hasCoveringDimLE k).mpr
           (hBox_dim p)
     have hg_mem_P : ∀ y : ↥Y, g y ∈ P := fun y ↦ by
@@ -886,10 +892,10 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
           (-1 : ℝ) ≤ w_fn y j ∧ w_fn y j ≤ B / W := fun j ↦ by
         have hΦ0 : 0 ≤ Φ y j := (hΦ_mem y j).1
         have hΦB : Φ y j ≤ B := (hΦ_mem y j).2
-        have hu0 : 0 ≤ ((u j).1 : ℝ) * s₀ := by positivity
-        have huW : ((u j).1 : ℝ) * s₀ ≤ W := by
-          have : ((u j).1 : ℝ) ≤ (L : ℝ) := (Nat.cast_lt.mpr (u j).2).le
-          calc ((u j).1 : ℝ) * s₀ ≤ (L : ℝ) * (W / (L : ℝ)) :=
+        have hu0 : 0 ≤ ((u j).val : ℝ) * s₀ := by positivity
+        have huW : ((u j).val : ℝ) * s₀ ≤ W := by
+          have : ((u j).val : ℝ) ≤ (L : ℝ) := (Nat.cast_lt.mpr (u j).isLt).le
+          calc ((u j).val : ℝ) * s₀ ≤ (L : ℝ) * (W / (L : ℝ)) :=
                 mul_le_mul_of_nonneg_right this (by positivity)
             _ = W := mul_div_cancel₀ W hL_pos.ne'
         constructor
@@ -913,9 +919,9 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
         exact ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩,
           Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
       have hj_choice : ∀ j : Fin N, ∃ m_j ∈ I_int,
-          (j ∈ S → g y j ∈ Set.Icc ((u j).1 * s₀ + W * ((m_j : ℝ) - 1 / 2))
-            ((u j).1 * s₀ + W * ((m_j : ℝ) + 1 / 2))) ∧
-          (j ∉ S → g y j = (u j).1 * s₀ + W * ((m_j : ℝ) + 1 / 2)) := fun j ↦ by
+          (j ∈ S → g y j ∈ Set.Icc ((u j).val * s₀ + W * ((m_j : ℝ) - 1 / 2))
+            ((u j).val * s₀ + W * ((m_j : ℝ) + 1 / 2))) ∧
+          (j ∉ S → g y j = (u j).val * s₀ + W * ((m_j : ℝ) + 1 / 2)) := fun j ↦ by
         by_cases hjS : j ∈ S
         · refine ⟨round (w_fn y j), (hround_mem j).1, fun _ ↦ ?_, fun h ↦ (h hjS).elim⟩
           have hmem := retractUnit_mem_Icc (μ := μ y) (w_fn y j)
@@ -938,7 +944,7 @@ private lemma widimWithBot_le_natLog_of_compact {X : Type*} [TopologicalSpace X]
       exact ⟨fun j hj ↦ hm_S j hj, fun j hj ↦ hm_nS j hj⟩
     let fP : ↥Y → P := Set.codRestrict g P hg_mem_P
     have hfP_cont : Continuous fP := hg_cont.subtype_mk _
-    have hfP_eps : IsEpsEmbeddingWith (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) ε fP :=
+    have hfP_eps : IsEpsEmbeddingWith (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) ε fP :=
       ⟨hfP_cont, fun y y' heq ↦ hg_eps y y' (congrArg Subtype.val heq)⟩
     have hP_ne : Nonempty P := Nonempty.map fP ‹Nonempty ↥Y›
     exact sInf_le ⟨P, inferInstance, inferInstance, inferInstance, hP_ne, fP, hfP_eps,
@@ -1201,10 +1207,10 @@ theorem soficMeanDimWith_le_soficLowerMetricMeanDimWith
   · rw [soficMeanDimWith_def]
     refine iSup_le fun ε ↦ (iInf₂_le ∅ ⟨1, zero_lt_one⟩).trans ?_
     have hemp : ∀ i, IsEmpty ↥(soficMapSet G ρ ∅ 1 (σ i)) := fun i ↦
-      ⟨fun a ↦ isEmptyElim (a.1 ⟨0, hd i⟩)⟩
+      ⟨fun a ↦ isEmptyElim (a.val ⟨0, hd i⟩)⟩
     have hbot : (fun i ↦ divNatWithBot
         (widimWithBot (fun a b : ↥(soficMapSet G ρ ∅ 1 (σ i)) ↦
-          prodDistInfty ρ a.1 b.1) ε.1) (d i)) = fun _ ↦ ⊥ := by ext i; simp
+          prodDistInfty ρ a.val b.val) ε.val) (d i)) = fun _ ↦ ⊥ := by ext i; simp
     rw [hbot, Filter.limsup_const]
     exact bot_le
   · obtain ⟨B₀, hB₀⟩ := (isCompact_univ : IsCompact (Set.univ : Set (X × X))).bddAbove_image
@@ -1215,19 +1221,19 @@ theorem soficMeanDimWith_le_soficLowerMetricMeanDimWith
       (hB₀ ⟨(x, y), Set.mem_univ _, rfl⟩).trans (le_max_right _ _)
     rw [soficMeanDimWith_def]
     refine iSup_le fun ε ↦ ?_
-    let W : ℝ := ε.1 / 8
-    have hW : 0 < W := div_pos ε.2 (by norm_num)
+    let W : ℝ := ε.val / 8
+    have hW : 0 < W := div_pos ε.property (by norm_num)
     obtain ⟨C, hC_ne, hC_cov⟩ := exists_finset_open_ball_cover hρ hW
     let M : ℕ := C.card
     have hM : 1 ≤ M := hC_ne.card_pos
-    let c : Fin M → X := fun m ↦ (C.equivFin.symm m).1
+    let c : Fin M → X := fun m ↦ (C.equivFin.symm m).val
     have hnet : ∀ x : X, ∃ m : Fin M, ρ x (c m) < W := fun x ↦ by
       obtain ⟨y, hyC, hxy⟩ := hC_cov x
       exact ⟨C.equivFin ⟨y, hyC⟩, by simpa [c] using hxy⟩
     let D_ε := ⨅ (F : Finset G) (δ : {r : ℝ // 0 < r}),
       Filter.limsup (fun i ↦ divNatWithBot
-        (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.1 (σ i)) ↦
-          prodDistInfty ρ a.1 b.1) ε.1) (d i)) atTop
+        (widimWithBot (fun a b : ↥(soficMapSet G ρ F δ.val (σ i)) ↦
+          prodDistInfty ρ a.val b.val) ε.val) (d i)) atTop
     let L (η : ℝ) : ℕ := Nat.floor (W / (3 * η))
     have h_eta_bound : ∀ η : ℝ, 0 < η → η < min 1 (W / 6) →
         D_ε ≤ divENNWithBotENN (soficScaleEntropy G d σ ρ η)
@@ -1253,20 +1259,22 @@ theorem soficMeanDimWith_le_soficLowerMetricMeanDimWith
         (withBot_limsup_divENN_le _ hc₁0 hc₁_top) le_rfl)
       refine le_trans ?_ (withBot_limsup_add_le_const _ hc₂_top)
       refine Filter.limsup_le_limsup (Eventually.of_forall fun i ↦ ?_)
-      let Y := soficMapSet G ρ F δ.1 (σ i)
+      let Y := soficMapSet G ρ F δ.val (σ i)
       rcases Y.eq_empty_or_nonempty with hY_emp | hY_ne
-      · have hbot : widimWithBot (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) ε.1 = ⊥ := by
-          have : IsEmpty ↥Y := ⟨fun y ↦ by rw [hY_emp] at y; exact y.2⟩
+      · have hbot : widimWithBot (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) ε.val = ⊥ := by
+          have : IsEmpty ↥Y := ⟨fun y ↦ by rw [hY_emp] at y; exact y.property⟩
           simp
         rw [hbot, divNatWithBot_bot]
         exact bot_le
-      · have hcompY : IsCompact Y := isCompact_soficMapSet G hρ F δ.1 (σ i)
-        obtain ⟨_, hret⟩ := widimWithBot_le_natLog_of_compact hρ (hd i) hcompY hM c hB1 hB ε.2 hnet
+      · have hcompY : IsCompact Y := isCompact_soficMapSet G hρ F δ.val (σ i)
+        obtain ⟨_, hret⟩ :=
+            widimWithBot_le_natLog_of_compact hρ (hd i) hcompY hM c hB1 hB ε.property hnet
           hη0 hη_W
         obtain ⟨E, hE_card, hE_ne, hwid_le⟩ := hret hY_ne
         have hE_pos : 0 < E.card := hE_ne.card_pos
         let k : ℕ := Nat.log (L η) (E.card * 2 ^ (d i * M))
-        have hdiv_le1 : divNatWithBot (widimWithBot (fun a b : ↥Y ↦ prodDistInfty ρ a.1 b.1) ε.1)
+        have hdiv_le1 : divNatWithBot (widimWithBot
+            (fun a b : ↥Y ↦ prodDistInfty ρ a.val b.val) ε.val)
             (d i) ≤ divNatWithBot ((k : ℕ∞) : WithBot ℕ∞) (d i) :=
           divNatWithBot_mono_left hwid_le (d i)
         have hpow_le : (L η) ^ k ≤ E.card * 2 ^ (d i * M) :=
@@ -1301,7 +1309,7 @@ theorem soficMeanDimWith_le_soficLowerMetricMeanDimWith
           rw [sepCardWith_def, sepCardWith_def]
           refine le_antisymm ?_ ?_
           · refine iSup₂_le fun E' hE'Y ↦ iSup_le fun hsep' ↦ ?_
-            let fsub : {x : Fin (d i) → X // x ∈ E'} → ↥Y := fun a ↦ ⟨a.1, hE'Y a.2⟩
+            let fsub : {x : Fin (d i) → X // x ∈ E'} → ↥Y := fun a ↦ ⟨a.val, hE'Y a.property⟩
             have hfsub_inj : Function.Injective fsub := fun a b h ↦
               Subtype.ext (congrArg (Subtype.val : ↥Y → Fin (d i) → X) h)
             let E'sub : Finset ↥Y := E'.attach.image fsub
@@ -1312,7 +1320,7 @@ theorem soficMeanDimWith_le_soficLowerMetricMeanDimWith
               (le_iSup_of_le (isSeparatedWith_iff.mpr fun a ha b hb hab ↦ ?_) le_rfl)
             rcases Finset.mem_image.mp (Finset.mem_coe.mp ha) with ⟨a₀, _, rfl⟩
             rcases Finset.mem_image.mp (Finset.mem_coe.mp hb) with ⟨b₀, _, rfl⟩
-            exact (isSeparatedWith_iff.mp hsep') a₀.2 b₀.2
+            exact (isSeparatedWith_iff.mp hsep') a₀.property b₀.property
               (fun h ↦ hab (Subtype.ext h))
           · refine iSup₂_le fun E' _ ↦ iSup_le fun hsep' ↦ ?_
             let E'amb : Finset (Fin (d i) → X) := E'.image Subtype.val
@@ -1321,7 +1329,7 @@ theorem soficMeanDimWith_le_soficLowerMetricMeanDimWith
             rw [← hE'amb_card]
             refine le_iSup₂_of_le E'amb (fun x hx ↦ ?_)
               (le_iSup_of_le (isSeparatedWith_iff.mpr fun a ha b hb hab ↦ ?_) le_rfl)
-            · rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨a, _, rfl⟩; exact a.2
+            · rcases Finset.mem_image.mp (Finset.mem_coe.mp hx) with ⟨a, _, rfl⟩; exact a.property
             · rcases Finset.mem_image.mp (Finset.mem_coe.mp ha) with ⟨a₀, ha₀, rfl⟩
               rcases Finset.mem_image.mp (Finset.mem_coe.mp hb) with ⟨b₀, hb₀, rfl⟩
               exact (isSeparatedWith_iff.mp hsep') ha₀ hb₀ (fun h ↦ hab (congrArg Subtype.val h))
@@ -1461,8 +1469,8 @@ theorem soficMeanDim_le_soficMetricMeanDim
   classical
   rw [soficMetricMeanDim_def]
   refine le_iInf fun ρ ↦ ?_
-  rw [soficMeanDim_eq_soficMeanDimWith G d σ ρ.2]
-  exact soficMeanDimWith_le_soficLowerMetricMeanDimWith G hd σ ρ.2
+  rw [soficMeanDim_eq_soficMeanDimWith G d σ ρ.property]
+  exact soficMeanDimWith_le_soficLowerMetricMeanDimWith G hd σ ρ.property
 
 end AsymptoticComparison
 

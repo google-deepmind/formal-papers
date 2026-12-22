@@ -49,6 +49,10 @@ All results hold under standard Lean axioms (`propext`, `Classical.choice`, `Quo
   `SimpleGraph.cubeNumber_hypercubeGraph`.
 * `SimpleGraph.cubePolynomial_sumGraph`, `SimpleGraph.eval_one_cubePolynomial`,
   `SimpleGraph.eval_one_cubePolynomial_nat`.
+
+## References
+
+* Luka Podrug, *Horadam cubes*, arXiv:2410.03193 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,12 +73,12 @@ theorem IsInducedHypercube.connected {V : Type*} {G : SimpleGraph V} {m : ℕ} {
 
 private def isoInduceSumInl {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (s₁ : Set V) :
     G.induce s₁ ≃g (G ⊕g H).induce (Sum.inl '' s₁) where
-  toFun v := ⟨.inl v.1, v.1, v.2, rfl⟩
+  toFun v := ⟨.inl v.val, v.val, v.property, rfl⟩
   invFun x :=
-    ⟨match h : x.1 with
+    ⟨match h : x.val with
       | .inl v => v
       | .inr _ => False.elim (by
-          have hx := x.2
+          have hx := x.property
           rw [h] at hx
           rcases hx with ⟨_, _, hc⟩
           cases hc),
@@ -91,12 +95,12 @@ private def isoInduceSumInl {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W
 
 private def isoInduceSumInr {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) (s₂ : Set W) :
     H.induce s₂ ≃g (G ⊕g H).induce (Sum.inr '' s₂) where
-  toFun w := ⟨.inr w.1, w.1, w.2, rfl⟩
+  toFun w := ⟨.inr w.val, w.val, w.property, rfl⟩
   invFun x :=
-    ⟨match h : x.1 with
+    ⟨match h : x.val with
       | .inr w => w
       | .inl _ => False.elim (by
-          have hx := x.2
+          have hx := x.property
           rw [h] at hx
           rcases hx with ⟨_, _, hc⟩
           cases hc),

@@ -55,6 +55,12 @@ line bundles:
 - `Kirillov.SmoothLineBundleEquiv`, `Kirillov.SmoothLineBundleEquiv.IsKirillovEquiv`,
   `Kirillov.SmoothLineBundleEquiv.mfderiv_symbolVectorField`: isomorphism of Kirillov structures
   and relatedness of symbol vector fields.
+
+## References
+
+* A. Bravetti, S. Grillo, J. C. Marrero, E. Padrón, *Kirillov structures and reduction of
+  Hamiltonian systems by scaling and standard symmetries*, arXiv:2307.04177 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -199,9 +205,9 @@ def scalingKirillovBracket :
   toFun h₁ :=
     { toFun := fun h₂ ↦
         q.homogeneousFunctionsEquivSections χ
-          ⟨-B_P (q.sectionToHomogeneousFun χ h₁).1 (q.sectionToHomogeneousFun χ h₂).1,
+          ⟨-B_P (q.sectionToHomogeneousFun χ h₁).val (q.sectionToHomogeneousFun χ h₂).val,
             Submodule.neg_mem _ (hBP.bracket_mem_homogeneousFunctions
-              (q.sectionToHomogeneousFun χ h₁).2 (q.sectionToHomogeneousFun χ h₂).2)⟩
+              (q.sectionToHomogeneousFun χ h₁).property (q.sectionToHomogeneousFun χ h₂).property)⟩
       map_add' := fun h₂ h₃ ↦ by
         apply (q.homogeneousFunctionsEquivSections χ).symm.injective
         ext x
@@ -236,8 +242,8 @@ def scalingKirillovBracket :
 `H_{[h₁, h₂]_{L*}} = -B_P H_{h₁} H_{h₂}`. -/
 @[simp] theorem sectionToHomogeneousFun_scalingKirillovBracket
     (h₁ h₂ : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯) :
-    (q.sectionToHomogeneousFun χ (q.scalingKirillovBracket χ hBP h₁ h₂)).1 =
-      -B_P (q.sectionToHomogeneousFun χ h₁).1 (q.sectionToHomogeneousFun χ h₂).1 := by
+    (q.sectionToHomogeneousFun χ (q.scalingKirillovBracket χ hBP h₁ h₂)).val =
+      -B_P (q.sectionToHomogeneousFun χ h₁).val (q.sectionToHomogeneousFun χ h₂).val := by
   rw [← q.homogeneousFunctionsEquivSections_symm_apply χ]
   dsimp only [scalingKirillovBracket, LinearMap.coe_mk, AddHom.coe_mk]
   rw [LinearEquiv.symm_apply_apply]
@@ -249,7 +255,7 @@ theorem scalingKirillovBracket_homogeneousToSectionFun
     q.scalingKirillovBracket χ hBP
         (q.homogeneousToSectionFun χ H₁) (q.homogeneousToSectionFun χ H₂) =
       -q.homogeneousToSectionFun χ
-        ⟨B_P H₁.1 H₂.1, hBP.bracket_mem_homogeneousFunctions H₁.2 H₂.2⟩ := by
+        ⟨B_P H₁.val H₂.val, hBP.bracket_mem_homogeneousFunctions H₁.property H₂.property⟩ := by
   apply (q.homogeneousFunctionsEquivSections χ).symm.injective
   apply Subtype.ext
   rw [map_neg, homogeneousFunctionsEquivSections_symm_apply,
@@ -286,25 +292,25 @@ for any `χ`-homogeneous function `H`. -/
 theorem existsUnique_projectedPoissonHamiltonian
     (H : homogeneousFunctions (IP := IP) (P := P) χ) :
     ∃! Y : Cₛ^∞⟮IK; EK, (TangentSpace IK : K → Type _)⟯,
-      ∀ x : P, mfderiv IP IK q.proj x (hBP.isPoissonBracket.hamiltonianVectorField H.1 x) =
+      ∀ x : P, mfderiv IP IK q.proj x (hBP.isPoissonBracket.hamiltonianVectorField H.val x) =
         Y (q.proj x) := by
-  apply q.existsUnique_projectable_vectorField (hBP.isPoissonBracket.hamiltonianVectorField H.1)
+  apply q.existsUnique_projectable_vectorField (hBP.isPoissonBracket.hamiltonianVectorField H.val)
   intro f s x
   have h1 : ∀ y : P,
-      vectorFieldDerivation (hBP.isPoissonBracket.hamiltonianVectorField H.1)
-        (f.comp q.projMap) y = -B_P (f.comp q.projMap) H.1 y := fun y ↦ by
+      vectorFieldDerivation (hBP.isPoissonBracket.hamiltonianVectorField H.val)
+        (f.comp q.projMap) y = -B_P (f.comp q.projMap) H.val y := fun y ↦ by
     rw [ContMDiffSection.vectorFieldDerivation_apply_apply,
       hBP.isPoissonBracket.mvfderiv_hamiltonianVectorField,
-      hBP.isPoissonBracket.skew H.1 (f.comp q.projMap), ContMDiffMap.coe_neg, Pi.neg_apply]
+      hBP.isPoissonBracket.skew H.val (f.comp q.projMap), ContMDiffMap.coe_neg, Pi.neg_apply]
   rw [h1, h1, hBP.bracket_invariant_of_invariant_left
-    (fun g y ↦ by simp [q.proj_smul]) H.2 s x]
+    (fun g y ↦ by simp [q.proj_smul]) H.property s x]
 
 omit [FiniteDimensional ℝ EK] [T2Space K] [BoundarylessManifold IK K] in
 private theorem scalingKirillovBracket_smul_left_spec [LieGroup IS ∞ S_grp]
     (h₂ : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯)
     {Y : Cₛ^∞⟮IK; EK, (TangentSpace IK : K → Type _)⟯}
     (hY : ∀ x : P, mfderiv IP IK q.proj x
-      (hBP.isPoissonBracket.hamiltonianVectorField (q.sectionToHomogeneousFun χ h₂).1 x) =
+      (hBP.isPoissonBracket.hamiltonianVectorField (q.sectionToHomogeneousFun χ h₂).val x) =
         Y (q.proj x))
     (f : C^∞⟮IK, K; ℝ⟯) (h₁ : Cₛ^∞⟮IK; ℝ, q.AssociatedDualLine χ⟯) :
     q.scalingKirillovBracket χ hBP (f • h₁) h₂ =
@@ -320,7 +326,7 @@ private theorem scalingKirillovBracket_smul_left_spec [LieGroup IS ∞ S_grp]
     q.sectionToHomogeneousFun_smul χ, sectionToHomogeneousFun_scalingKirillovBracket,
     hBP.isPoissonBracket.leibniz_left]
   ext x
-  have hYX : (vectorFieldDerivation Y f).comp q.projMap x = -B_P (f.comp q.projMap) H₂.1 x := by
+  have hYX : (vectorFieldDerivation Y f).comp q.projMap x = -B_P (f.comp q.projMap) H₂.val x := by
     simp only [ContMDiffMap.comp_apply, projMap_apply,
       ContMDiffSection.vectorFieldDerivation_apply_apply, ← hY x]
     have hchain := mvfderiv_comp x (f.contMDiff.mdifferentiableAt (by simp))
@@ -329,7 +335,7 @@ private theorem scalingKirillovBracket_smul_left_spec [LieGroup IS ∞ S_grp]
       funext y; simp [q.projMap_apply]
     rw [← ContinuousLinearMap.comp_apply, ← hchain, hcomp_eq,
       hBP.isPoissonBracket.mvfderiv_hamiltonianVectorField,
-      hBP.isPoissonBracket.skew H₂.1 (f.comp q.projMap), ContMDiffMap.coe_neg, Pi.neg_apply]
+      hBP.isPoissonBracket.skew H₂.val (f.comp q.projMap), ContMDiffMap.coe_neg, Pi.neg_apply]
   simp only [ContMDiffMap.coe_neg, ContMDiffMap.coe_add, ContMDiffMap.coe_mul,
     Pi.neg_apply, Pi.add_apply, Pi.mul_apply, hYX]
   ring
@@ -361,7 +367,7 @@ theorem isKirillovBracket_scalingKirillovBracket [LieGroup IS ∞ S_grp] :
 along `q.proj` onto the Kirillov symbol vector field of `h_H`. -/
 theorem mfderiv_proj_poissonHamiltonian_eq_symbol [LieGroup IS ∞ S_grp]
     (H : homogeneousFunctions (IP := IP) (P := P) χ) (x : P) :
-    mfderiv IP IK q.proj x (hBP.isPoissonBracket.hamiltonianVectorField H.1 x) =
+    mfderiv IP IK q.proj x (hBP.isPoissonBracket.hamiltonianVectorField H.val x) =
       (q.isKirillovBracket_scalingKirillovBracket χ hBP).symbolVectorField
         (q.homogeneousToSectionFun χ H) (q.proj x) := by
   let h₂ := q.homogeneousToSectionFun χ H
@@ -455,12 +461,12 @@ structure EquivariantLineBundleQuotient
   /-- Compatibility of `equivariantSectionsEquiv.symm` with module multiplication by
   `f ∈ C^∞(Q, ℝ)`: `(f • s)^↑ = (f ∘ q_K) • s^↑`. -/
   symm_smul_basic : ∀ (f : C^∞⟮IQ, Q; ℝ⟯) (s : Cₛ^∞⟮IQ; ℝ, V_Q⟯),
-    (equivariantSectionsEquiv.symm (f • s)).1 =
-      f.comp q_K.projMap • (equivariantSectionsEquiv.symm s).1
+    (equivariantSectionsEquiv.symm (f • s)).val =
+      f.comp q_K.projMap • (equivariantSectionsEquiv.symm s).val
   /-- Fiberwise injectivity of the quotient map `V_x → (V_Q)_{q_K x}`: an equivariant lift `s^↑`
   vanishes at `x ∈ K` iff `s` vanishes at `q_K x ∈ Q`. -/
   symm_apply_eq_zero_iff : ∀ (s : Cₛ^∞⟮IQ; ℝ, V_Q⟯) (x : K),
-    (equivariantSectionsEquiv.symm s).1 x = 0 ↔ s (q_K.proj x) = 0
+    (equivariantSectionsEquiv.symm s).val x = 0 ↔ s (q_K.proj x) = 0
 
 namespace EquivariantLineBundleQuotient
 
@@ -507,14 +513,14 @@ theorem isEquivariantSection_basic_smul (f : C^∞⟮IQ, Q; ℝ⟯) {h : Cₛ^�
 
 /-- Lift a section `s ∈ Γ(V_Q)` to its corresponding `G`-equivariant section `s^↑ ∈ Γ(V)`. -/
 def liftSection (s : Cₛ^∞⟮IQ; ℝ, V_Q⟯) : Cₛ^∞⟮IK; ℝ, V⟯ :=
-  (eqv.equivariantSectionsEquiv.symm s).1
+  (eqv.equivariantSectionsEquiv.symm s).val
 
 theorem liftSection_def (s : Cₛ^∞⟮IQ; ℝ, V_Q⟯) :
-    eqv.liftSection s = (eqv.equivariantSectionsEquiv.symm s).1 := by rfl
+    eqv.liftSection s = (eqv.equivariantSectionsEquiv.symm s).val := by rfl
 
 theorem isEquivariantSection_liftSection (s : Cₛ^∞⟮IQ; ℝ, V_Q⟯) :
     eqv.IsEquivariantSection (eqv.liftSection s) :=
-  (eqv.equivariantSectionsEquiv.symm s).2
+  (eqv.equivariantSectionsEquiv.symm s).property
 
 @[simp] theorem liftSection_smul_basic (f : C^∞⟮IQ, Q; ℝ⟯) (s : Cₛ^∞⟮IQ; ℝ, V_Q⟯) :
     eqv.liftSection (f • s) = f.comp q_K.projMap • eqv.liftSection s :=

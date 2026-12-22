@@ -10,9 +10,9 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Order.Lattice.Nat
-public import Mathlib.Tactic.FinCases
-public import Mathlib.Tactic.Linarith
-public import Mathlib.Tactic.Ring
+
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Deficiency of Finite Simple Graphs for Interval Edge-Colorings
@@ -43,6 +43,11 @@ This module develops the deficiency invariant `SimpleGraph.deficiency` of finite
 - Concrete non-vacuity and sharpness witnesses on `K₂`, `K₃`, and `K₂,₂`:
   `deficiency_completeGraph_fin_two`, `deficiency_completeGraph_fin_three`, and
   `deficiency_completeEquipartiteGraph_two_two`.
+
+## References
+
+* Armen R. Davtyan, Gevorg M. Minasyan, Petros A. Petrosyan, *On the deficiency of complete
+  multipartite graphs*, arXiv:1912.01546 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -278,7 +283,7 @@ theorem exists_isProperEdgeColoring_nat (G : SimpleGraph V) [Finite V] :
     ∃ C : G.EdgeLabeling ℕ, G.IsProperEdgeColoring C := by
   have : Finite G.edgeSet := Subtype.finite
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin G.edgeSet
-  exact ⟨fun x ↦ (e x).1, fun e₁ e₂ hadj heq ↦ hadj.ne (e.injective (Fin.ext heq))⟩
+  exact ⟨fun x ↦ (e x).val, fun e₁ e₂ hadj heq ↦ hadj.ne (e.injective (Fin.ext heq))⟩
 
 /-- The *deficiency* `def(G)` of a finite simple graph `G`, defined as the minimum of
 `def(G, C)` over all proper `ℕ`-valued edge colorings `C` of `G`. -/
@@ -339,7 +344,7 @@ theorem deficiency_congr {G : SimpleGraph V} {G' : SimpleGraph W}
 /-- Every edgeless graph `⊥` has deficiency `0`. -/
 @[simp]
 theorem deficiency_bot [Fintype V] : (⊥ : SimpleGraph V).deficiency = 0 := by
-  let C : (⊥ : SimpleGraph V).EdgeLabeling ℕ := fun e ↦ False.elim (by simpa using e.2)
+  let C : (⊥ : SimpleGraph V).EdgeLabeling ℕ := fun e ↦ False.elim (by simpa using e.property)
   have hC : (⊥ : SimpleGraph V).IsProperEdgeColoring C := isProperEdgeColoring_bot C
   have h0 : C.coloringDeficiency = 0 := by
     rw [EdgeLabeling.coloringDeficiency_def]
@@ -596,7 +601,7 @@ theorem not_isIntervalColorable_of_dvd_degree_not_dvd_edgeCard
     have hE0 : G.edgeFinset.card = 0 := by omega
     exact hE (by simp [hE0])
   · let H (r : Fin d) : SimpleGraph V :=
-      { Adj := fun u w ↦ ∃ h : G.Adj u w, C.get u w h % d = r.1
+      { Adj := fun u w ↦ ∃ h : G.Adj u w, C.get u w h % d = r.val
         symm := ⟨fun u w ⟨h, hcol⟩ ↦ ⟨h.symm, by
           have hsym : C.get w u h.symm = C.get u w h := by
             rw [EdgeLabeling.get_eq, EdgeLabeling.get_eq]
@@ -624,7 +629,7 @@ theorem not_isIntervalColorable_of_dvd_degree_not_dvd_edgeCard
           exact h
         have hcard_eq : ((H r).neighborFinset v).card =
             ((Finset.Ico (C.minIncidentColor v) (C.minIncidentColor v + q * d)).filter
-              fun x ↦ x % d = r.1).card := by
+              fun x ↦ x % d = r.val).card := by
           refine Finset.card_bij (fun w hw ↦
             C.get v w (((H r).mem_neighborFinset v w).mp hw).1) ?_ ?_ ?_
           · intro w hw
@@ -645,7 +650,7 @@ theorem not_isIntervalColorable_of_dvd_degree_not_dvd_edgeCard
             obtain ⟨w, hadj, hcol⟩ := EdgeLabeling.mem_incidentColorSet_iff.mp hmem
             exact ⟨w, ((H r).mem_neighborFinset v w).mpr ⟨hadj, hcol.symm ▸ hx.2⟩, hcol⟩
         rw [← (H r).card_neighborFinset_eq_degree, hcard_eq,
-          card_filter_mod_Ico_mul _ q hdpos r.2, hq, Nat.mul_div_right q hdpos]
+          card_filter_mod_Ico_mul _ q hdpos r.isLt, hq, Nat.mul_div_right q hdpos]
     have hH_edges_eq : ∀ r : Fin d, (H r).edgeFinset.card = (H ⟨0, hdpos⟩).edgeFinset.card := by
       intro r
       have h1 := (H r).sum_degrees_eq_twice_card_edges
@@ -815,7 +820,7 @@ theorem odd_card_deficiency_lower_bound (G : SimpleGraph V) [Fintype V] [Decidab
     omega
   · obtain ⟨C, hC, hdef⟩ := exists_isProperEdgeColoring_coloringDeficiency_eq G
     let H (r : Fin Δ) : SimpleGraph V :=
-      { Adj := fun u w ↦ ∃ h : G.Adj u w, C.get u w h % Δ = r.1
+      { Adj := fun u w ↦ ∃ h : G.Adj u w, C.get u w h % Δ = r.val
         symm := ⟨fun u w ⟨h, hcol⟩ ↦ ⟨h.symm, by
           have hsym : C.get w u h.symm = C.get u w h := by
             rw [EdgeLabeling.get_eq, EdgeLabeling.get_eq]
@@ -841,7 +846,8 @@ theorem odd_card_deficiency_lower_bound (G : SimpleGraph V) [Fintype V] [Decidab
               rw [Finset.sum_comm]
     -- Finite spectrum at each vertex `v` as a `Finset ℕ`.
     let specFin (v : V) : Finset ℕ :=
-      (G.neighborFinset v).attach.image fun w ↦ C.get v w.1 ((G.mem_neighborFinset v w.1).mp w.2)
+      (G.neighborFinset v).attach.image fun w ↦
+        C.get v w.val ((G.mem_neighborFinset v w.val).mp w.property)
     have hspec_coe : ∀ v : V, (specFin v : Set ℕ) = C.incidentColorSet v := by
       intro v; ext a
       simp only [specFin, Finset.mem_coe, Finset.mem_image, EdgeLabeling.mem_incidentColorSet_iff]
@@ -854,7 +860,7 @@ theorem odd_card_deficiency_lower_bound (G : SimpleGraph V) [Fintype V] [Decidab
       rw [← Set.ncard_coe_finset, hspec_coe v]
       exact hC.ncard_incidentColorSet_eq_degree v
     have hdeg_fiber : ∀ (r : Fin Δ) (v : V),
-        (H r).degree v = ((specFin v).filter fun x ↦ x % Δ = r.1).card := by
+        (H r).degree v = ((specFin v).filter fun x ↦ x % Δ = r.val).card := by
       intro r v
       rw [← (H r).card_neighborFinset_eq_degree]
       refine Finset.card_bij (fun w hw ↦
@@ -889,7 +895,7 @@ theorem odd_card_deficiency_lower_bound (G : SimpleGraph V) [Fintype V] [Decidab
       have hnonempty_count :
           (Finset.univ.filter fun r : Fin Δ ↦ 0 < (H r).degree v).card =
             (S.image (· % Δ)).card := by
-        refine Finset.card_bij (fun r _ ↦ r.1) ?_ ?_ ?_
+        refine Finset.card_bij (fun r _ ↦ r.val) ?_ ?_ ?_
         · intro r hr
           rw [Finset.mem_filter, hdeg_fiber r v] at hr
           obtain ⟨x, hx⟩ := Finset.card_pos.mp hr.2
@@ -958,18 +964,18 @@ theorem deficiency_completeGraph_fin_three :
     (⊤ : SimpleGraph (Fin 3)).deficiency = 1 := by
   apply le_antisymm
   · let C : (⊤ : SimpleGraph (Fin 3)).EdgeLabeling ℕ :=
-      EdgeLabeling.mk (fun i j _ ↦ i.1 + j.1) (fun i j _ ↦ Nat.add_comm j.1 i.1)
+      EdgeLabeling.mk (fun i j _ ↦ i.val + j.val) (fun i j _ ↦ Nat.add_comm j.val i.val)
     have hC : (⊤ : SimpleGraph (Fin 3)).IsProperEdgeColoring C := by
       rw [isProperEdgeColoring_iff_forall_adj]
       intro v w₁ w₂ h₁ h₂ heq
-      change v.1 + w₁.1 = v.1 + w₂.1 at heq
+      change v.val + w₁.val = v.val + w₂.val at heq
       exact Fin.ext (by omega)
     have hdef : C.coloringDeficiency = 1 := by
       rw [EdgeLabeling.coloringDeficiency_def, Fin.sum_univ_three]
       have h0 : C.incidentColorSet 0 = Set.Icc 1 2 := by
         ext a; rw [EdgeLabeling.mem_incidentColorSet_iff, Set.mem_Icc]
         constructor
-        · rintro ⟨w, h, rfl⟩; rw [top_adj] at h; change 1 ≤ 0 + w.1 ∧ 0 + w.1 ≤ 2; omega
+        · rintro ⟨w, h, rfl⟩; rw [top_adj] at h; change 1 ≤ 0 + w.val ∧ 0 + w.val ≤ 2; omega
         · rintro ⟨h1, h2⟩
           refine ⟨⟨a, by omega⟩, ?_, by change 0 + a = a; omega⟩
           rw [top_adj]; intro h; simp [Fin.ext_iff] at h; omega
@@ -978,7 +984,7 @@ theorem deficiency_completeGraph_fin_three :
         constructor
         · rintro ⟨w, h, rfl⟩
           rw [top_adj] at h
-          change (1 ≤ 1 + w.1 ∧ 1 + w.1 ≤ 1) ∨ (3 ≤ 1 + w.1 ∧ 1 + w.1 ≤ 3)
+          change (1 ≤ 1 + w.val ∧ 1 + w.val ≤ 1) ∨ (3 ≤ 1 + w.val ∧ 1 + w.val ≤ 3)
           omega
         · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
           · exact ⟨0, by decide, by change 1 + 0 = a; omega⟩
@@ -986,7 +992,7 @@ theorem deficiency_completeGraph_fin_three :
       have h2 : C.incidentColorSet 2 = Set.Icc 2 3 := by
         ext a; rw [EdgeLabeling.mem_incidentColorSet_iff, Set.mem_Icc]
         constructor
-        · rintro ⟨w, h, rfl⟩; rw [top_adj] at h; change 2 ≤ 2 + w.1 ∧ 2 + w.1 ≤ 3; omega
+        · rintro ⟨w, h, rfl⟩; rw [top_adj] at h; change 2 ≤ 2 + w.val ∧ 2 + w.val ≤ 3; omega
         · rintro ⟨h1, h2⟩
           refine ⟨⟨a - 2, by omega⟩, ?_, by change 2 + (a - 2) = a; omega⟩
           rw [top_adj]; intro h; simp [Fin.ext_iff] at h; omega
@@ -1009,8 +1015,8 @@ theorem deficiency_completeGraph_fin_three :
 theorem deficiency_completeEquipartiteGraph_two_two :
     (completeEquipartiteGraph 2 2).deficiency = 0 := by
   let C : (completeEquipartiteGraph 2 2).EdgeLabeling ℕ :=
-    EdgeLabeling.mk (fun u v _ ↦ (u.2.1 + v.2.1) % 2 + 1)
-      (fun u v _ ↦ by rw [Nat.add_comm v.2.1 u.2.1])
+    EdgeLabeling.mk (fun u v _ ↦ (u.2.val + v.2.val) % 2 + 1)
+      (fun u v _ ↦ by rw [Nat.add_comm v.2.val u.2.val])
   have hC : (completeEquipartiteGraph 2 2).IsProperEdgeColoring C := by
     rw [isProperEdgeColoring_iff_forall_adj]
     intro v w₁ w₂ h₁ h₂ heq
@@ -1018,9 +1024,9 @@ theorem deficiency_completeEquipartiteGraph_two_two :
     have hv1 := v.1.isLt; have hv2 := v.2.isLt
     have hw11 := w₁.1.isLt; have hw12 := w₁.2.isLt
     have hw21 := w₂.1.isLt; have hw22 := w₂.2.isLt
-    have hne1 : v.1.1 ≠ w₁.1.1 := fun h ↦ h₁ (Fin.ext h)
-    have hne2 : v.1.1 ≠ w₂.1.1 := fun h ↦ h₂ (Fin.ext h)
-    change (v.2.1 + w₁.2.1) % 2 + 1 = (v.2.1 + w₂.2.1) % 2 + 1 at heq
+    have hne1 : v.1.val ≠ w₁.1.val := fun h ↦ h₁ (Fin.ext h)
+    have hne2 : v.1.val ≠ w₂.1.val := fun h ↦ h₂ (Fin.ext h)
+    change (v.2.val + w₁.2.val) % 2 + 1 = (v.2.val + w₂.2.val) % 2 + 1 at heq
     exact Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega))
   have hdef : C.coloringDeficiency = 0 := by
     rw [EdgeLabeling.coloringDeficiency_def]
@@ -1032,12 +1038,12 @@ theorem deficiency_completeEquipartiteGraph_two_two :
       rw [EdgeLabeling.mem_incidentColorSet_iff, Set.mem_Icc]
       constructor
       · rintro ⟨w, _, rfl⟩
-        change 1 ≤ (v.2.1 + w.2.1) % 2 + 1 ∧ (v.2.1 + w.2.1) % 2 + 1 ≤ 2; omega
+        change 1 ≤ (v.2.val + w.2.val) % 2 + 1 ∧ (v.2.val + w.2.val) % 2 + 1 ≤ 2; omega
       · rintro ⟨h1, h2⟩
-        refine ⟨(⟨1 - v.1.1, by omega⟩, ⟨(a - 1 + v.2.1) % 2, Nat.mod_lt _ (by decide)⟩),
+        refine ⟨(⟨1 - v.1.val, by omega⟩, ⟨(a - 1 + v.2.val) % 2, Nat.mod_lt _ (by decide)⟩),
           ?_, ?_⟩
         · rw [completeEquipartiteGraph_adj]; intro h; simp [Fin.ext_iff] at h; omega
-        · change (v.2.1 + (a - 1 + v.2.1) % 2) % 2 + 1 = a; omega
+        · change (v.2.val + (a - 1 + v.2.val) % 2) % 2 + 1 = a; omega
     rw [hspec, setDeficiency_Icc]
   exact Nat.eq_zero_of_le_zero (hdef ▸ deficiency_le_coloringDeficiency hC)
 

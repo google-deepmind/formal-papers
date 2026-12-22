@@ -37,6 +37,15 @@ if $\mathrm{tabFormula}(k) \in L$ for some $k \in \mathbb{N}$.
   `IsTabular L ↔ ∃ k : ℕ, tabFormula k ∈ L`.
 - `TenseLogic.tabFormula_zero_mem_frameLogic_reflOne`, `TenseLogic.tabFormula_not_mem_ktLogic`,
   `TenseLogic.not_isTabular_ktLogic`: concrete base-case and non-tabularity witnesses.
+
+## References
+
+* Chagrov, A. & Zakharyaschev, M. (1997), 'Modal Logic', Oxford University Press (or Blackburn,
+  P., de Rijke, M., & Venema, Y., 2001, 'Modal Logic') — standard reference for minimal tense
+  logic K_t, Kripke semantics, tabularity, and pretabularity missing from TenseLogic.lean and
+  JSONL metadata.
+* Juan P. Aguilera, Nick Bezhanishvili, Tenyo Takahashi, *The Cardinalities of Intervals of
+  Equational Theories and Logics*, arXiv:2603.27203 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,16 +349,16 @@ theorem tabFormula_mem_frameLogic {W : Type w} [Finite W] (R : W → W → Prop)
   rw [tabFormula_def, satisfies_neg]
   intro hsat
   rw [satisfies_conjList] at hsat
-  have hex : ∀ i : Fin (k + 2), ∃ u : W, Satisfies R V u (uniqueAt k i.1) := fun i ↦
+  have hex : ∀ i : Fin (k + 2), ∃ u : W, Satisfies R V u (uniqueAt k i.val) := fun i ↦
     exists_of_satisfies_iterStepDia
-      (hsat _ (List.mem_map.mpr ⟨i.1, List.mem_range.mpr i.2, rfl⟩))
+      (hsat _ (List.mem_map.mpr ⟨i.val, List.mem_range.mpr i.isLt, rfl⟩))
   choose u hu using hex
   have hinj : Function.Injective u := by
     intro i j hij
     by_contra hne
-    have hneNat : i.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
-    have hi := ((satisfies_uniqueAt_iff R V (u i) k i.1).mp (hu i) i.1 i.2).1 rfl
-    have hj := ((satisfies_uniqueAt_iff R V (u j) k j.1).mp (hu j) i.1 i.2).2 hneNat
+    have hneNat : i.val ≠ j.val := fun h ↦ hne (Fin.ext h)
+    have hi := ((satisfies_uniqueAt_iff R V (u i) k i.val).mp (hu i) i.val i.isLt).1 rfl
+    have hj := ((satisfies_uniqueAt_iff R V (u j) k j.val).mp (hu j) i.val i.isLt).2 hneNat
     exact hj (hij ▸ hi)
   have hle : Fintype.card (Fin (k + 2)) ≤ Fintype.card W :=
     Fintype.card_le_of_injective u hinj
@@ -741,49 +750,53 @@ theorem MaxConsistent.disjList_mem_iff {L w : Set (TenseFormula ℕ)}
 
 private theorem maxConsistent_sep {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     {u v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}} (hne : u ≠ v) :
-    ∃ δ : TenseFormula ℕ, δ ∈ u.1 ∧ δ ∉ v.1 := by
+    ∃ δ : TenseFormula ℕ, δ ∈ u.val ∧ δ ∉ v.val := by
   by_contra hnone; push Not at hnone; apply hne; apply Subtype.ext; ext φ
   refine ⟨hnone φ, fun hφv ↦ by_contra fun hφu ↦ ?_⟩
-  exact (v.2.neg_mem_iff hL φ).mp (hnone φ.neg ((u.2.neg_mem_iff hL φ).mpr hφu)) hφv
+  exact (v.property.neg_mem_iff hL φ).mp (hnone φ.neg ((u.property.neg_mem_iff hL φ).mpr hφu)) hφv
 
 /-- Canonical accessibility relation on maximal `L`-consistent sets. -/
 def canRel (L : Set (TenseFormula ℕ))
     (u v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) : Prop :=
-  ∀ φ : TenseFormula ℕ, φ.box0 ∈ u.1 → φ ∈ v.1
+  ∀ φ : TenseFormula ℕ, φ.box0 ∈ u.val → φ ∈ v.val
 
 theorem canRel_def (L : Set (TenseFormula ℕ)) :
     canRel L = fun u v : {w : Set (TenseFormula ℕ) // MaxConsistent L w} ↦
-      ∀ φ : TenseFormula ℕ, φ.box0 ∈ u.1 → φ ∈ v.1 := by rfl
+      ∀ φ : TenseFormula ℕ, φ.box0 ∈ u.val → φ ∈ v.val := by rfl
 
 theorem canRel_iff (L : Set (TenseFormula ℕ))
     (u v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) :
-    canRel L u v ↔ ∀ φ : TenseFormula ℕ, φ.box0 ∈ u.1 → φ ∈ v.1 := by rfl
+    canRel L u v ↔ ∀ φ : TenseFormula ℕ, φ.box0 ∈ u.val → φ ∈ v.val := by rfl
 
 /-- Symmetry characterization of the canonical relation via `□₁`. -/
 theorem canRel_symm_box1 {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     (u v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) :
-    canRel L v u ↔ ∀ ψ : TenseFormula ℕ, ψ.box1 ∈ u.1 → ψ ∈ v.1 := by
+    canRel L v u ↔ ∀ ψ : TenseFormula ℕ, ψ.box1 ∈ u.val → ψ ∈ v.val := by
   have hdne : ∀ α : TenseFormula ℕ, (α.imp α.neg.neg).IsPropTautology := fun α ↦ by
     rw [isPropTautology_iff]; intro val hbot _ himp; simp [neg_eq, himp, hbot]
   constructor
   · intro hvu ψ hψ
     by_contra hnot
-    have hneg : ψ.neg ∈ v.1 := (v.2.neg_mem_iff hL ψ).mpr hnot
-    have hdia0 : ψ.neg.dia1.box0 ∈ v.1 :=
-      (v.2.imp_mem_iff hL _ _).mp (v.2.subset_of_isNormal hL (mem_axiomT0_inst hL ψ.neg)) hneg
-    have hdia : ψ.neg.dia1 ∈ u.1 := hvu _ hdia0
-    rw [dia1_eq, u.2.neg_mem_iff hL] at hdia
-    have hbox := u.2.subset_of_isNormal hL (mem_box1_imp_box1_of_imp hL (norm_taut hL (hdne ψ)))
-    exact hdia ((u.2.imp_mem_iff hL _ _).mp hbox hψ)
+    have hneg : ψ.neg ∈ v.val := (v.property.neg_mem_iff hL ψ).mpr hnot
+    have hdia0 : ψ.neg.dia1.box0 ∈ v.val :=
+      (v.property.imp_mem_iff hL _ _).mp (v.property.subset_of_isNormal hL
+        (mem_axiomT0_inst hL ψ.neg)) hneg
+    have hdia : ψ.neg.dia1 ∈ u.val := hvu _ hdia0
+    rw [dia1_eq, u.property.neg_mem_iff hL] at hdia
+    have hbox :=
+      u.property.subset_of_isNormal hL (mem_box1_imp_box1_of_imp hL (norm_taut hL (hdne ψ)))
+    exact hdia ((u.property.imp_mem_iff hL _ _).mp hbox hψ)
   · intro huv φ hφ
     by_contra hnot
-    have hneg : φ.neg ∈ u.1 := (u.2.neg_mem_iff hL φ).mpr hnot
-    have hdia1 : φ.neg.dia0.box1 ∈ u.1 :=
-      (u.2.imp_mem_iff hL _ _).mp (u.2.subset_of_isNormal hL (mem_axiomT1_inst hL φ.neg)) hneg
-    have hdia : φ.neg.dia0 ∈ v.1 := huv _ hdia1
-    rw [dia0_eq, v.2.neg_mem_iff hL] at hdia
-    have hbox := v.2.subset_of_isNormal hL (mem_box0_imp_box0_of_imp hL (norm_taut hL (hdne φ)))
-    exact hdia ((v.2.imp_mem_iff hL _ _).mp hbox hφ)
+    have hneg : φ.neg ∈ u.val := (u.property.neg_mem_iff hL φ).mpr hnot
+    have hdia1 : φ.neg.dia0.box1 ∈ u.val :=
+      (u.property.imp_mem_iff hL _ _).mp (u.property.subset_of_isNormal hL
+        (mem_axiomT1_inst hL φ.neg)) hneg
+    have hdia : φ.neg.dia0 ∈ v.val := huv _ hdia1
+    rw [dia0_eq, v.property.neg_mem_iff hL] at hdia
+    have hbox :=
+      v.property.subset_of_isNormal hL (mem_box0_imp_box0_of_imp hL (norm_taut hL (hdne φ)))
+    exact hdia ((v.property.imp_mem_iff hL _ _).mp hbox hφ)
 
 private theorem box0_conjList_mem {L w : Set (TenseFormula ℕ)} (hL : IsNormal L)
     (hw : MaxConsistent L w) {Δ : List (TenseFormula ℕ)} (hΔ : ∀ δ ∈ Δ, δ.box0 ∈ w) :
@@ -834,21 +847,21 @@ private theorem box1_conjList_mem {L w : Set (TenseFormula ℕ)} (hL : IsNormal 
 /-- Forward modal existence lemma for the canonical Kripke frame. -/
 theorem exists_canRel_box0 {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     (u : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) {φ : TenseFormula ℕ}
-    (hnot : φ.box0 ∉ u.1) :
-    ∃ v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}, canRel L u v ∧ φ ∉ v.1 := by
-  let S : Set (TenseFormula ℕ) := insert φ.neg {ψ | ψ.box0 ∈ u.1}
+    (hnot : φ.box0 ∉ u.val) :
+    ∃ v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}, canRel L u v ∧ φ ∉ v.val := by
+  let S : Set (TenseFormula ℕ) := insert φ.neg {ψ | ψ.box0 ∈ u.val}
   have hc : LConsistent L S := by
     intro Γ hΓ hneg
     let Δ := Γ.filter (fun γ ↦ decide (γ ≠ φ.neg))
-    have hΔ : ∀ δ ∈ Δ, δ.box0 ∈ u.1 := fun δ hδ ↦ by
+    have hΔ : ∀ δ ∈ Δ, δ.box0 ∈ u.val := fun δ hδ ↦ by
       have hf := List.mem_filter.mp hδ
       rcases hΓ δ hf.1 with rfl | hmem
       · simp at hf
       · exact hmem
     have himpL := mem_imp_of_mem_tautology hL
       (tautology_conjList_neg_imp_filter (Γ := Γ) (φ := φ)) hneg
-    have hboxL := u.2.subset_of_isNormal hL (mem_box0_imp_box0_of_imp hL himpL)
-    exact hnot ((u.2.imp_mem_iff hL _ _).mp hboxL (box0_conjList_mem hL u.2 hΔ))
+    have hboxL := u.property.subset_of_isNormal hL (mem_box0_imp_box0_of_imp hL himpL)
+    exact hnot ((u.property.imp_mem_iff hL _ _).mp hboxL (box0_conjList_mem hL u.property hΔ))
   obtain ⟨v, hSv, hv⟩ := lindenbaum hL hc
   exact ⟨⟨v, hv⟩, fun ψ hψ ↦ hSv (Set.mem_insert_of_mem _ hψ),
     (hv.neg_mem_iff hL φ).mp (hSv (Set.mem_insert _ _))⟩
@@ -856,21 +869,21 @@ theorem exists_canRel_box0 {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
 /-- Backward modal existence lemma for the canonical Kripke frame. -/
 theorem exists_canRel_box1 {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     (u : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) {φ : TenseFormula ℕ}
-    (hnot : φ.box1 ∉ u.1) :
-    ∃ v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}, canRel L v u ∧ φ ∉ v.1 := by
-  let S : Set (TenseFormula ℕ) := insert φ.neg {ψ | ψ.box1 ∈ u.1}
+    (hnot : φ.box1 ∉ u.val) :
+    ∃ v : {w : Set (TenseFormula ℕ) // MaxConsistent L w}, canRel L v u ∧ φ ∉ v.val := by
+  let S : Set (TenseFormula ℕ) := insert φ.neg {ψ | ψ.box1 ∈ u.val}
   have hc : LConsistent L S := by
     intro Γ hΓ hneg
     let Δ := Γ.filter (fun γ ↦ decide (γ ≠ φ.neg))
-    have hΔ : ∀ δ ∈ Δ, δ.box1 ∈ u.1 := fun δ hδ ↦ by
+    have hΔ : ∀ δ ∈ Δ, δ.box1 ∈ u.val := fun δ hδ ↦ by
       have hf := List.mem_filter.mp hδ
       rcases hΓ δ hf.1 with rfl | hmem
       · simp at hf
       · exact hmem
     have himpL := mem_imp_of_mem_tautology hL
       (tautology_conjList_neg_imp_filter (Γ := Γ) (φ := φ)) hneg
-    have hboxL := u.2.subset_of_isNormal hL (mem_box1_imp_box1_of_imp hL himpL)
-    exact hnot ((u.2.imp_mem_iff hL _ _).mp hboxL (box1_conjList_mem hL u.2 hΔ))
+    have hboxL := u.property.subset_of_isNormal hL (mem_box1_imp_box1_of_imp hL himpL)
+    exact hnot ((u.property.imp_mem_iff hL _ _).mp hboxL (box1_conjList_mem hL u.property hΔ))
   obtain ⟨v, hSv, hv⟩ := lindenbaum hL hc
   exact ⟨⟨v, hv⟩,
     (canRel_symm_box1 hL u ⟨v, hv⟩).mpr fun ψ hψ ↦ hSv (Set.mem_insert_of_mem _ hψ),
@@ -879,12 +892,12 @@ theorem exists_canRel_box1 {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
 /-- Truth Lemma for the canonical Kripke model of a normal tense logic `L`. -/
 theorem truth_lemma {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     (w : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) (φ : TenseFormula ℕ) :
-    Satisfies (canRel L) (fun p ↦ {u | .var p ∈ u.1}) w φ ↔ φ ∈ w.1 := by
+    Satisfies (canRel L) (fun p ↦ {u | .var p ∈ u.val}) w φ ↔ φ ∈ w.val := by
   induction φ generalizing w with
   | var p => rw [satisfies_var]; rfl
-  | bot => rw [satisfies_bot]; exact ⟨False.elim, fun h ↦ absurd h (w.2.bot_not_mem hL)⟩
-  | and ψ χ ih₁ ih₂ => rw [satisfies_and, ih₁, ih₂, w.2.and_mem_iff hL]
-  | imp ψ χ ih₁ ih₂ => rw [satisfies_imp, ih₁, ih₂, w.2.imp_mem_iff hL]
+  | bot => rw [satisfies_bot]; exact ⟨False.elim, fun h ↦ absurd h (w.property.bot_not_mem hL)⟩
+  | and ψ χ ih₁ ih₂ => rw [satisfies_and, ih₁, ih₂, w.property.and_mem_iff hL]
+  | imp ψ χ ih₁ ih₂ => rw [satisfies_imp, ih₁, ih₂, w.property.imp_mem_iff hL]
   | box0 ψ ih =>
     rw [satisfies_box0]
     constructor
@@ -927,7 +940,7 @@ inductive ReachN {α : Type*} (R : α → α → Prop) (w₀ : α) : ℕ → α 
   · intro h; cases h; rfl
   · rintro rfl; exact .zero
 
-@[simp, grind =] theorem reachN_succ_iff {α : Type*} (R : α → α → Prop) (w₀ : α)
+@[grind =] theorem reachN_succ_iff {α : Type*} (R : α → α → Prop) (w₀ : α)
     (m : ℕ) (a : α) :
     ReachN R w₀ (m + 1) a ↔ ReachN R w₀ m a ∨ ∃ u, ReachN R w₀ m u ∧ SymmRel R u a := by
   constructor
@@ -949,8 +962,8 @@ theorem reachN_mono {α : Type*} {R : α → α → Prop} {w₀ a : α} {m n : �
 /-- Bounded symmetric reachability pulls formula membership back along `iterStepDia`. -/
 theorem iterStepDia_mem_of_reachN {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     {w₀ u : {w : Set (TenseFormula ℕ) // MaxConsistent L w}} {m : ℕ} {γ : TenseFormula ℕ}
-    (hreach : ReachN (canRel L) w₀ m u) (hγ : γ ∈ u.1) :
-    iterStepDia m γ ∈ w₀.1 := by
+    (hreach : ReachN (canRel L) w₀ m u) (hγ : γ ∈ u.val) :
+    iterStepDia m γ ∈ w₀.val := by
   induction m generalizing u γ with
   | zero => rw [reachN_zero_iff] at hreach; subst hreach; exact hγ
   | succ m ih =>
@@ -960,46 +973,47 @@ theorem iterStepDia_mem_of_reachN {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
       rw [isPropTautology_iff]; intro v hbot _ himp
       rw [stepDia_eq]; simp [or_eq, neg_eq, himp, hbot]; cases v ψ <;> simp
     rcases hreach with hstay | ⟨v, hv, hsymm⟩
-    · exact ih hstay (maxConsistent_mem_of_tautImp hL u.2 (ht_self γ) hγ)
+    · exact ih hstay (maxConsistent_mem_of_tautImp hL u.property (ht_self γ) hγ)
     · refine ih hv ?_
       rcases hsymm with hvu | huv
-      · have hdia0 : γ.dia0 ∈ v.1 := by
+      · have hdia0 : γ.dia0 ∈ v.val := by
           by_contra hnot
-          rw [dia0_eq, v.2.neg_mem_iff hL] at hnot
-          exact (u.2.neg_mem_iff hL γ).mp (hvu _ (not_not.mp hnot)) hγ
+          rw [dia0_eq, v.property.neg_mem_iff hL] at hnot
+          exact (u.property.neg_mem_iff hL γ).mp (hvu _ (not_not.mp hnot)) hγ
         have ht0 : (γ.dia0.imp (stepDia γ)).IsPropTautology := by
           rw [isPropTautology_iff]; intro val hbot _ himp
           rw [stepDia_eq]; simp [or_eq, neg_eq, himp, hbot]; cases val γ.dia0 <;> simp
-        exact maxConsistent_mem_of_tautImp hL v.2 ht0 hdia0
-      · have hdia1 : γ.dia1 ∈ v.1 := by
+        exact maxConsistent_mem_of_tautImp hL v.property ht0 hdia0
+      · have hdia1 : γ.dia1 ∈ v.val := by
           by_contra hnot
-          rw [dia1_eq, v.2.neg_mem_iff hL] at hnot
-          exact (u.2.neg_mem_iff hL γ).mp ((canRel_symm_box1 hL v u).mp huv _ (not_not.mp hnot))
+          rw [dia1_eq, v.property.neg_mem_iff hL] at hnot
+          exact (u.property.neg_mem_iff hL γ).mp ((canRel_symm_box1 hL v u).mp huv _
+            (not_not.mp hnot))
             hγ
         have ht1 : (γ.dia1.imp (stepDia γ)).IsPropTautology := by
           rw [isPropTautology_iff]; intro val hbot _ himp
           rw [stepDia_eq]; simp [or_eq, neg_eq, himp, hbot]; cases val γ.dia1 <;> simp
-        exact maxConsistent_mem_of_tautImp hL v.2 ht1 hdia1
+        exact maxConsistent_mem_of_tautImp hL v.property ht1 hdia1
 
 private theorem exists_point_sep_of_list {α : Type*} {L : Set (TenseFormula ℕ)}
     (hL : IsNormal L) (l : List α)
     (f : α → {w : Set (TenseFormula ℕ) // MaxConsistent L w}) (hf : Function.Injective f) :
     ∃ pt : α → TenseFormula ℕ,
-      (∀ x : α, pt x ∈ (f x).1) ∧ (∀ {x y : α}, y ∈ l → x ≠ y → pt x ∉ (f y).1) := by
+      (∀ x : α, pt x ∈ (f x).val) ∧ (∀ {x y : α}, y ∈ l → x ≠ y → pt x ∉ (f y).val) := by
   classical
-  have hsep : ∀ x y : α, ∃ δ : TenseFormula ℕ, δ ∈ (f x).1 ∧ (x ≠ y → δ ∉ (f y).1) :=
+  have hsep : ∀ x y : α, ∃ δ : TenseFormula ℕ, δ ∈ (f x).val ∧ (x ≠ y → δ ∉ (f y).val) :=
     fun x y ↦ by
       by_cases hxy : x = y
       · refine ⟨top, ?_, fun hne ↦ (hne hxy).elim⟩
-        exact (f x).2.subset_of_isNormal hL (norm_taut hL <| by
+        exact (f x).property.subset_of_isNormal hL (norm_taut hL <| by
           rw [isPropTautology_iff]; intro v hbot _ himp; simp [top_def, neg_eq, himp, hbot])
       · obtain ⟨δ, hδx, hδy⟩ := maxConsistent_sep hL (fun heq ↦ hxy (hf heq))
         exact ⟨δ, hδx, fun _ ↦ hδy⟩
   choose δ hδx hδy using hsep
   refine ⟨fun x ↦ conjList (l.map (δ x)), fun x ↦ ?_, fun {x y} hy hxy hmem ↦ ?_⟩
-  · rw [(f x).2.conjList_mem_iff hL]
+  · rw [(f x).property.conjList_mem_iff hL]
     intro γ hγ; rcases List.mem_map.mp hγ with ⟨y, _, rfl⟩; exact hδx x y
-  · rw [(f y).2.conjList_mem_iff hL] at hmem
+  · rw [(f y).property.conjList_mem_iff hL] at hmem
     exact hδy x y hxy (hmem _ (List.mem_map.mpr ⟨y, hy, rfl⟩))
 
 private theorem no_inj_reachN_of_tabFormula_mem {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
@@ -1010,32 +1024,32 @@ private theorem no_inj_reachN_of_tabFormula_mem {L : Set (TenseFormula ℕ)} (hL
   rintro ⟨f, hinj, hreach⟩
   obtain ⟨sep, hsep_self, hsep_ne⟩ := exists_point_sep_of_list hL (List.finRange (k + 2)) f hinj
   let σ : ℕ → TenseFormula ℕ := fun p ↦ if h : p < k + 2 then sep ⟨p, h⟩ else .bot
-  have huniq : ∀ i : Fin (k + 2), (uniqueAt k i.1).subst σ ∈ (f i).1 := fun i ↦ by
-    rw [uniqueAt_def, subst_conjList, (f i).2.conjList_mem_iff hL]
+  have huniq : ∀ i : Fin (k + 2), (uniqueAt k i.val).subst σ ∈ (f i).val := fun i ↦ by
+    rw [uniqueAt_def, subst_conjList, (f i).property.conjList_mem_iff hL]
     intro γ hγ
     rcases List.mem_map.mp hγ with ⟨φ, hφ, rfl⟩
     rcases List.mem_map.mp hφ with ⟨j, hj, rfl⟩
     have hjlt : j < k + 2 := List.mem_range.mp hj
-    by_cases heq : j = i.1
+    by_cases heq : j = i.val
     · subst heq
-      simp only [↓reduceIte, subst_var, σ, i.2, ↓reduceDIte, Fin.eta]
+      simp only [↓reduceIte, subst_var, σ, i.isLt, ↓reduceDIte, Fin.eta]
       exact hsep_self i
     · have hne : i ≠ ⟨j, hjlt⟩ := fun h ↦ heq (congrArg Fin.val h).symm
       simp only [heq, ↓reduceIte, subst_neg, subst_var, σ, hjlt, ↓reduceDIte]
-      exact ((f i).2.neg_mem_iff hL _).mpr (hsep_ne (List.mem_finRange i) hne.symm)
+      exact ((f i).property.neg_mem_iff hL _).mpr (hsep_ne (List.mem_finRange i) hne.symm)
   have hconj :
       (conjList ((List.range (k + 2)).map
-        (fun i ↦ iterStepDia (k + 1) (uniqueAt k i)))).subst σ ∈ w₀.1 := by
-    rw [subst_conjList, w₀.2.conjList_mem_iff hL]
+        (fun i ↦ iterStepDia (k + 1) (uniqueAt k i)))).subst σ ∈ w₀.val := by
+    rw [subst_conjList, w₀.property.conjList_mem_iff hL]
     intro γ hγ
     rcases List.mem_map.mp hγ with ⟨φ, hφ, rfl⟩
     rcases List.mem_map.mp hφ with ⟨i, hi, rfl⟩
     rw [subst_iterStepDia]
     exact iterStepDia_mem_of_reachN hL (hreach ⟨i, List.mem_range.mp hi⟩)
       (huniq ⟨i, List.mem_range.mp hi⟩)
-  have htab_subst : (tabFormula k).subst σ ∈ w₀.1 :=
-    w₀.2.subset_of_isNormal hL (norm_subst hL σ htab)
-  rw [tabFormula_def, subst_neg, w₀.2.neg_mem_iff hL] at htab_subst
+  have htab_subst : (tabFormula k).subst σ ∈ w₀.val :=
+    w₀.property.subset_of_isNormal hL (norm_subst hL σ htab)
+  rw [tabFormula_def, subst_neg, w₀.property.neg_mem_iff hL] at htab_subst
   exact htab_subst hconj
 
 private theorem reachN_stabilizes_of_no_inj {α : Type*} {R : α → α → Prop} {w₀ : α} {k : ℕ}
@@ -1046,20 +1060,21 @@ private theorem reachN_stabilizes_of_no_inj {α : Type*} {R : α → α → Prop
     by_contra hnot; push Not at hnot
     have hex : ∀ m : ℕ, m ≤ k → ∃ u : α, ReachN R w₀ (m + 1) u ∧ ¬ ReachN R w₀ m u := hnot
     let g : Fin (k + 2) → α := fun i ↦
-      if hi : i.1 = 0 then w₀ else Classical.choose (hex (i.1 - 1) (by omega))
-    have hgi : ∀ i : Fin (k + 2), ReachN R w₀ i.1 (g i) := fun i ↦ by
+      if hi : i.val = 0 then w₀ else Classical.choose (hex (i.val - 1) (by omega))
+    have hgi : ∀ i : Fin (k + 2), ReachN R w₀ i.val (g i) := fun i ↦ by
       dsimp only [g]; split_ifs with hi
       · rw [hi]; exact .zero
-      · have hs := (Classical.choose_spec (hex (i.1 - 1) (by omega))).1
+      · have hs := (Classical.choose_spec (hex (i.val - 1) (by omega))).1
         convert hs using 2; omega
-    have hgn : ∀ (i : Fin (k + 2)) (hi : i.1 ≠ 0), ¬ ReachN R w₀ (i.1 - 1) (g i) := fun i hi ↦ by
+    have hgn : ∀ (i : Fin (k + 2)) (hi : i.val ≠ 0), ¬ ReachN R w₀ (i.val - 1) (g i) :=
+      fun i hi ↦ by
       dsimp only [g]; simp only [hi, ↓reduceDIte]
-      exact (Classical.choose_spec (hex (i.1 - 1) (by omega))).2
-    refine hno ⟨g, fun i j hij ↦ ?_, fun i ↦ reachN_mono (Nat.le_of_lt_succ i.2) (hgi i)⟩
+      exact (Classical.choose_spec (hex (i.val - 1) (by omega))).2
+    refine hno ⟨g, fun i j hij ↦ ?_, fun i ↦ reachN_mono (Nat.le_of_lt_succ i.isLt) (hgi i)⟩
     by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hlt
-    · exact hgn j (by omega) (hij ▸ reachN_mono (by omega : i.1 ≤ j.1 - 1) (hgi i))
-    · exact hgn i (by omega) (hij.symm ▸ reachN_mono (by omega : j.1 ≤ i.1 - 1) (hgi j))
+    · exact hgn j (by omega) (hij ▸ reachN_mono (by omega : i.val ≤ j.val - 1) (hgi i))
+    · exact hgn i (by omega) (hij.symm ▸ reachN_mono (by omega : j.val ≤ i.val - 1) (hgi j))
   rcases hstab with ⟨m, hm, hstep⟩
   intro u hu
   have hrm : ReachN R w₀ m u := by
@@ -1077,7 +1092,7 @@ private theorem exists_nodup_list_of_no_fin_inj {α : Type*} {n : ℕ}
   · let P : ℕ → Prop := fun m ↦ ∃ l : List α, l.Nodup ∧ l.length = m
     have hnotn : ¬ P n := by
       rintro ⟨l, hnd, hlen⟩
-      exact hno ⟨fun i : Fin n ↦ l[i.1]'(hlen ▸ i.2),
+      exact hno ⟨fun i : Fin n ↦ l[i.val]'(hlen ▸ i.isLt),
         fun i j hij ↦ Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp hij)⟩
     let hex : ∃ m : ℕ, ¬ P m := ⟨n, hnotn⟩
     let m₀ := Nat.find hex
@@ -1116,15 +1131,15 @@ instance instNonemptyConnComp (L : Set (TenseFormula ℕ))
 def connRel (L : Set (TenseFormula ℕ))
     (w₀ : {w : Set (TenseFormula ℕ) // MaxConsistent L w})
     (u v : ConnComp L w₀) : Prop :=
-  canRel L u.1 v.1
+  canRel L u.val v.val
 
 theorem connRel_def (L : Set (TenseFormula ℕ))
     (w₀ : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) :
-    connRel L w₀ = fun u v : ConnComp L w₀ ↦ canRel L u.1 v.1 := by rfl
+    connRel L w₀ = fun u v : ConnComp L w₀ ↦ canRel L u.val v.val := by rfl
 
 @[simp, grind =] theorem connRel_iff (L : Set (TenseFormula ℕ))
     (w₀ : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) (u v : ConnComp L w₀) :
-    connRel L w₀ u v ↔ canRel L u.1 v.1 := by rfl
+    connRel L w₀ u v ↔ canRel L u.val v.val := by rfl
 
 /-- When `tabFormula k ∈ L`, every connected component of the canonical frame admits a
 duplicate-free exhaustive list of length at most `k + 1`. -/
@@ -1136,7 +1151,8 @@ theorem nodup_list_connComp_of_tabFormula_mem {L : Set (TenseFormula ℕ)} (hL :
   have hcomp := reachN_stabilizes_of_no_inj hnoR
   have hno : ¬ ∃ f : Fin (k + 2) → ConnComp L w₀, Function.Injective f := by
     rintro ⟨f, hinj⟩
-    exact hnoR ⟨fun i ↦ (f i).1, fun i j hij ↦ hinj (Subtype.ext hij), fun i ↦ hcomp _ (f i).2⟩
+    exact hnoR ⟨fun i ↦ (f i).val, fun i j hij ↦ hinj (Subtype.ext hij),
+      fun i ↦ hcomp _ (f i).property⟩
   obtain ⟨l, hnd, hmem, hlen⟩ := exists_nodup_list_of_no_fin_inj hno
   exact ⟨l, hnd, hmem, Nat.le_of_lt_succ hlen⟩
 
@@ -1157,27 +1173,27 @@ theorem finite_connComp_of_tabFormula_mem {L : Set (TenseFormula ℕ)} (hL : IsN
 private theorem satisfies_connRel_eq_canonical {L : Set (TenseFormula ℕ)}
     (w₀ : {w : Set (TenseFormula ℕ) // MaxConsistent L w})
     (u : ConnComp L w₀) (φ : TenseFormula ℕ) :
-    Satisfies (connRel L w₀) (fun p ↦ {x : ConnComp L w₀ | .var p ∈ x.1.1}) u φ ↔
-      Satisfies (canRel L) (fun p ↦ {x | .var p ∈ x.1}) u.1 φ := by
+    Satisfies (connRel L w₀) (fun p ↦ {x : ConnComp L w₀ | .var p ∈ x.val.val}) u φ ↔
+      Satisfies (canRel L) (fun p ↦ {x | .var p ∈ x.val}) u.val φ := by
   induction φ generalizing u with
   | var p => rw [satisfies_var, satisfies_var]; rfl
   | bot => rw [satisfies_bot, satisfies_bot]
   | and _ _ ih₁ ih₂ | imp _ _ ih₁ ih₂ => simp [ih₁, ih₂]
   | box0 _ ih =>
     simp only [satisfies_box0, connRel_iff]
-    refine ⟨fun h v huv ↦ ?_, fun h v huv ↦ (ih v).mpr (h v.1 huv)⟩
-    exact (ih ⟨v, Relation.ReflTransGen.tail u.2 (Or.inl huv)⟩).mp (h _ huv)
+    refine ⟨fun h v huv ↦ ?_, fun h v huv ↦ (ih v).mpr (h v.val huv)⟩
+    exact (ih ⟨v, Relation.ReflTransGen.tail u.property (Or.inl huv)⟩).mp (h _ huv)
   | box1 _ ih =>
     simp only [satisfies_box1, connRel_iff]
-    refine ⟨fun h v hvu ↦ ?_, fun h v hvu ↦ (ih v).mpr (h v.1 hvu)⟩
-    exact (ih ⟨v, Relation.ReflTransGen.tail u.2 (Or.inr hvu)⟩).mp (h _ hvu)
+    refine ⟨fun h v hvu ↦ ?_, fun h v hvu ↦ (ih v).mpr (h v.val hvu)⟩
+    exact (ih ⟨v, Relation.ReflTransGen.tail u.property (Or.inr hvu)⟩).mp (h _ hvu)
 
 /-- Component Truth Lemma: truth on `ConnComp L w₀` coincides with formula membership. -/
 theorem satisfies_connRel_iff {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     (w₀ : {w : Set (TenseFormula ℕ) // MaxConsistent L w})
     (u : ConnComp L w₀) (φ : TenseFormula ℕ) :
-    Satisfies (connRel L w₀) (fun p ↦ {x : ConnComp L w₀ | TenseFormula.var p ∈ x.1.1}) u φ ↔
-      φ ∈ u.1.1 := by
+    Satisfies (connRel L w₀) (fun p ↦ {x : ConnComp L w₀ | TenseFormula.var p ∈ x.val.val}) u φ ↔
+      φ ∈ u.val.val := by
   rw [satisfies_connRel_eq_canonical, truth_lemma hL]
 
 /-- Every formula of `L` is valid on every finite connected component of the canonical frame. -/
@@ -1195,15 +1211,16 @@ theorem subset_frameLogic_connRel {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
   let σ : ℕ → TenseFormula ℕ := fun p ↦
     disjList ((l.filter (fun x ↦ decide (x ∈ V p))).map pointFml)
   have hsat : Satisfies (connRel L w₀)
-      (fun p ↦ {x : ConnComp L w₀ | .var p ∈ x.1.1}) u (φ.subst σ) :=
+      (fun p ↦ {x : ConnComp L w₀ | .var p ∈ x.val.val}) u (φ.subst σ) :=
     (satisfies_connRel_iff hL w₀ u (φ.subst σ)).mpr
-      (u.1.2.subset_of_isNormal hL (norm_subst hL σ hφ))
+      (u.val.property.subset_of_isNormal hL (norm_subst hL σ hφ))
   rw [satisfies_subst] at hsat
   have hV : (fun p ↦ {x : ConnComp L w₀ |
-      Satisfies (connRel L w₀) (fun q ↦ {z : ConnComp L w₀ | .var q ∈ z.1.1}) x (σ p)}) = V := by
+      Satisfies (connRel L w₀) (fun q ↦ {z : ConnComp L w₀ | .var q ∈ z.val.val}) x (σ p)}) =
+        V := by
     funext p; ext x
     simp only [Set.mem_ofPred_eq, satisfies_connRel_iff hL w₀]
-    rw [x.1.2.disjList_mem_iff hL]
+    rw [x.val.property.disjList_mem_iff hL]
     constructor
     · rintro ⟨γ, hγ, hγx⟩
       rcases List.mem_map.mp hγ with ⟨y, hy, rfl⟩
@@ -1219,12 +1236,12 @@ theorem subset_frameLogic_connRel {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
 
 /-- The finite collection of Kripke frames on `Fin (m + 1)` (`m ≤ k`) validating `L`. -/
 @[expose] def GoodFinFrames (L : Set (TenseFormula ℕ)) (k : ℕ) : Type :=
-  {p : (m : Fin (k + 1)) × (Fin (m.1 + 1) → Fin (m.1 + 1) → Bool) //
+  {p : (m : Fin (k + 1)) × (Fin (m.val + 1) → Fin (m.val + 1) → Bool) //
     L ⊆ frameLogic (fun x y ↦ p.2 x y = true)}
 
 theorem goodFinFrames_def (L : Set (TenseFormula ℕ)) (k : ℕ) :
     GoodFinFrames L k =
-      {p : (m : Fin (k + 1)) × (Fin (m.1 + 1) → Fin (m.1 + 1) → Bool) //
+      {p : (m : Fin (k + 1)) × (Fin (m.val + 1) → Fin (m.val + 1) → Bool) //
         L ⊆ frameLogic (fun x y ↦ p.2 x y = true)} := by rfl
 
 /-- The collection `GoodFinFrames L k` is finite. -/
@@ -1234,21 +1251,22 @@ instance instFiniteGoodFinFrames (L : Set (TenseFormula ℕ)) (k : ℕ) :
 
 /-- Accessibility relation on the disjoint union of all frames in `GoodFinFrames L k`. -/
 def disjointUnionRel (L : Set (TenseFormula ℕ)) (k : ℕ)
-    (a b : (p : GoodFinFrames L k) × Fin (p.1.1.1 + 1)) : Prop :=
-  ∃ (p : GoodFinFrames L k) (x y : Fin (p.1.1.1 + 1)),
-    a = ⟨p, x⟩ ∧ b = ⟨p, y⟩ ∧ p.1.2 x y = true
+    (a b : (p : GoodFinFrames L k) × Fin (p.val.1.val + 1)) : Prop :=
+  ∃ (p : GoodFinFrames L k) (x y : Fin (p.val.1.val + 1)),
+    a = ⟨p, x⟩ ∧ b = ⟨p, y⟩ ∧ p.val.2 x y = true
 
 theorem disjointUnionRel_def (L : Set (TenseFormula ℕ)) (k : ℕ) :
-    disjointUnionRel L k = fun a b : (p : GoodFinFrames L k) × Fin (p.1.1.1 + 1) ↦
-      ∃ (p : GoodFinFrames L k) (x y : Fin (p.1.1.1 + 1)),
-        a = ⟨p, x⟩ ∧ b = ⟨p, y⟩ ∧ p.1.2 x y = true := by rfl
+    disjointUnionRel L k = fun a b : (p : GoodFinFrames L k) × Fin (p.val.1.val + 1) ↦
+      ∃ (p : GoodFinFrames L k) (x y : Fin (p.val.1.val + 1)),
+        a = ⟨p, x⟩ ∧ b = ⟨p, y⟩ ∧ p.val.2 x y = true := by rfl
 
-private theorem satisfies_disjointUnion_iff {L : Set (TenseFormula ℕ)} {k : ℕ}
-    (p : GoodFinFrames L k) (V : ℕ → Set ((q : GoodFinFrames L k) × Fin (q.1.1.1 + 1)))
-    (x : Fin (p.1.1.1 + 1)) (φ : TenseFormula ℕ) :
+/-- Satisfaction on the disjoint union of `GoodFinFrames L k` reduces to the component frame. -/
+theorem satisfies_disjointUnionRel_iff {L : Set (TenseFormula ℕ)} {k : ℕ}
+    (p : GoodFinFrames L k) (V : ℕ → Set ((q : GoodFinFrames L k) × Fin (q.val.1.val + 1)))
+    (x : Fin (p.val.1.val + 1)) (φ : TenseFormula ℕ) :
     Satisfies (disjointUnionRel L k) V ⟨p, x⟩ φ ↔
-      Satisfies (fun u v ↦ p.1.2 u v = true)
-        (fun n ↦ {z : Fin (p.1.1.1 + 1) | ⟨p, z⟩ ∈ V n}) x φ := by
+      Satisfies (fun u v ↦ p.val.2 u v = true)
+        (fun n ↦ {z : Fin (p.val.1.val + 1) | ⟨p, z⟩ ∈ V n}) x φ := by
   induction φ generalizing x with
   | var _ => rw [satisfies_var, satisfies_var]; rfl
   | bot => rw [satisfies_bot, satisfies_bot]
@@ -1271,8 +1289,8 @@ private theorem satisfies_disjointUnion_iff {L : Set (TenseFormula ℕ)} {k : �
 private theorem goodFinFrame_of_maxConsistent {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
     {k : ℕ} (htab : tabFormula k ∈ L)
     (w₀ : {w : Set (TenseFormula ℕ) // MaxConsistent L w}) :
-    ∃ (p : GoodFinFrames L k) (e : ConnComp L w₀ ≃ Fin (p.1.1.1 + 1)),
-      ∀ x y : ConnComp L w₀, connRel L w₀ x y ↔ p.1.2 (e x) (e y) = true := by
+    ∃ (p : GoodFinFrames L k) (e : ConnComp L w₀ ≃ Fin (p.val.1.val + 1)),
+      ∀ x y : ConnComp L w₀, connRel L w₀ x y ↔ p.val.2 (e x) (e y) = true := by
   classical
   have ⟨_, hcard⟩ := finite_connComp_of_tabFormula_mem hL htab w₀
   let _ := Fintype.ofFinite (ConnComp L w₀)
@@ -1280,8 +1298,8 @@ private theorem goodFinFrame_of_maxConsistent {L : Set (TenseFormula ℕ)} (hL :
   obtain ⟨m, hm⟩ :=
     Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt (Fintype.card_pos (α := ConnComp L w₀)))
   let mfin : Fin (k + 1) := ⟨m, by omega⟩
-  let e : ConnComp L w₀ ≃ Fin (mfin.1 + 1) := Fintype.equivFinOfCardEq hm
-  let r : Fin (mfin.1 + 1) → Fin (mfin.1 + 1) → Bool := fun x y ↦
+  let e : ConnComp L w₀ ≃ Fin (mfin.val + 1) := Fintype.equivFinOfCardEq hm
+  let r : Fin (mfin.val + 1) → Fin (mfin.val + 1) → Bool := fun x y ↦
     decide (connRel L w₀ (e.symm x) (e.symm y))
   have he : ∀ x y : ConnComp L w₀, connRel L w₀ x y ↔ r (e x) (e y) = true :=
     fun x y ↦ by simp [r]
@@ -1289,47 +1307,70 @@ private theorem goodFinFrame_of_maxConsistent {L : Set (TenseFormula ℕ)} (hL :
     rw [← frameLogic_eq_of_relIso e he]; exact subset_frameLogic_connRel hL htab w₀
   exact ⟨⟨⟨mfin, r⟩, hsub⟩, e, he⟩
 
+/-- If `tabFormula k ∈ L` and `χ ∉ L`, some small validating frame in `GoodFinFrames L k`
+refutes `χ`. -/
+theorem goodFinFrame_of_not_mem {L : Set (TenseFormula ℕ)} (hL : IsNormal L)
+    {k : ℕ} (htab : tabFormula k ∈ L) {χ : TenseFormula ℕ} (hχ : χ ∉ L) :
+    ∃ p : GoodFinFrames L k, χ ∉ frameLogic (fun x y ↦ p.val.2 x y = true) := by
+  obtain ⟨w, hSw, hw⟩ := lindenbaum hL (lConsistent_singleton_neg hL hχ)
+  obtain ⟨p, e, he⟩ := goodFinFrame_of_maxConsistent hL htab ⟨w, hw⟩
+  refine ⟨p, fun hmem ↦ ?_⟩
+  let V₂ : ℕ → Set (Fin (p.val.1.val + 1)) := fun n ↦ {z | .var n ∈ (e.symm z).val.val}
+  let wComp : ConnComp L ⟨w, hw⟩ := ⟨⟨w, hw⟩, .refl⟩
+  have hsat : Satisfies (fun u v ↦ p.val.2 u v = true) V₂ (e wComp) χ :=
+    (frameValid_iff _ _).mp ((mem_frameLogic_iff _ _).mp hmem) V₂ (e wComp)
+  have hVp : (fun n ↦ e ⁻¹' V₂ n) =
+      (fun n ↦ {u : ConnComp L ⟨w, hw⟩ | .var n ∈ u.val.val}) := by
+    funext n; ext u; simp [V₂]
+  have hsatC := (satisfies_of_relIso e he V₂ wComp χ).mpr hsat
+  rw [hVp, satisfies_connRel_iff hL ⟨w, hw⟩ wComp χ] at hsatC
+  exact (hw.neg_mem_iff hL χ).mp (hSw rfl) hsatC
+
+/-- Exact disjoint-union characterization: any consistent normal tense logic containing
+`tabFormula k` equals `frameLogic (disjointUnionRel L k)`. -/
+theorem frameLogic_disjointUnionRel_eq {L : Set (TenseFormula ℕ)} (hnorm : IsNormal L)
+    {k : ℕ} (htab : tabFormula k ∈ L) : L = frameLogic (disjointUnionRel L k) := by
+  apply Set.Subset.antisymm
+  · intro φ hφ
+    rw [mem_frameLogic_iff, frameValid_iff]
+    intro V ⟨p, x⟩
+    rw [satisfies_disjointUnionRel_iff]
+    exact (frameValid_iff _ _).mp ((mem_frameLogic_iff _ _).mp (p.property hφ)) _ x
+  · intro φ hφ
+    by_contra hnot
+    obtain ⟨w, hSw, hw⟩ := lindenbaum hnorm (lConsistent_singleton_neg hnorm hnot)
+    obtain ⟨p, e, he⟩ := goodFinFrame_of_maxConsistent hnorm htab ⟨w, hw⟩
+    let V : ℕ → Set ((q : GoodFinFrames L k) × Fin (q.val.1.val + 1)) := fun n ↦
+      {a | ∃ x : Fin (p.val.1.val + 1), a = ⟨p, x⟩ ∧ .var n ∈ (e.symm x).val.val}
+    let wComp : ConnComp L ⟨w, hw⟩ := ⟨⟨w, hw⟩, .refl⟩
+    have hsat : Satisfies (disjointUnionRel L k) V ⟨p, e wComp⟩ φ :=
+      (frameValid_iff _ _).mp ((mem_frameLogic_iff _ _).mp hφ) V ⟨p, e wComp⟩
+    rw [satisfies_disjointUnionRel_iff] at hsat
+    let V₂ : ℕ → Set (Fin (p.val.1.val + 1)) := fun n ↦ {z | ⟨p, z⟩ ∈ V n}
+    have hVp : (fun n ↦ e ⁻¹' V₂ n) =
+        (fun n ↦ {u : ConnComp L ⟨w, hw⟩ | .var n ∈ u.val.val}) := by
+      funext n; ext u
+      simp only [Set.mem_preimage, Set.mem_ofPred_eq, V₂, V]
+      constructor
+      · rintro ⟨x, hx, hvar⟩
+        have hux : e u = x := eq_of_heq (Sigma.ext_iff.mp hx).2
+        subst hux; simpa using hvar
+      · intro hvar; exact ⟨e u, rfl, by simpa using hvar⟩
+    have hsatC := (satisfies_of_relIso e he V₂ wComp φ).mpr hsat
+    rw [hVp, satisfies_connRel_iff hnorm ⟨w, hw⟩ wComp φ] at hsatC
+    exact (hw.neg_mem_iff hnorm φ).mp (hSw rfl) hsatC
+
 /-- Backward direction of Chagrov–Shehtman's tabularity theorem: every consistent normal tense
 logic containing some `tabFormula k` is tabular. -/
 theorem isTabular_of_tabFormula_mem {L : Set (TenseFormula ℕ)} (hnorm : IsNormal L)
     (hcons : IsConsistent L) {k : ℕ} (htab : tabFormula k ∈ L) : IsTabular L := by
   classical
   let _ := Fintype.ofFinite (GoodFinFrames L k)
-  have _ : Finite ((p : GoodFinFrames L k) × Fin (p.1.1.1 + 1)) := inferInstance
+  have _ : Finite ((p : GoodFinFrames L k) × Fin (p.val.1.val + 1)) := inferInstance
   obtain ⟨w₀, _, hw₀⟩ := lindenbaum hnorm (lConsistent_empty hnorm hcons)
   obtain ⟨p₀, _, _⟩ := goodFinFrame_of_maxConsistent hnorm htab ⟨w₀, hw₀⟩
-  have _ : Nonempty ((p : GoodFinFrames L k) × Fin (p.1.1.1 + 1)) := ⟨⟨p₀, 0⟩⟩
-  have heq : L = frameLogic (disjointUnionRel L k) := by
-    apply Set.Subset.antisymm
-    · intro φ hφ
-      rw [mem_frameLogic_iff, frameValid_iff]
-      intro V ⟨p, x⟩
-      rw [satisfies_disjointUnion_iff]
-      exact (frameValid_iff _ _).mp ((mem_frameLogic_iff _ _).mp (p.2 hφ)) _ x
-    · intro φ hφ
-      by_contra hnot
-      obtain ⟨w, hSw, hw⟩ := lindenbaum hnorm (lConsistent_singleton_neg hnorm hnot)
-      obtain ⟨p, e, he⟩ := goodFinFrame_of_maxConsistent hnorm htab ⟨w, hw⟩
-      let V : ℕ → Set ((q : GoodFinFrames L k) × Fin (q.1.1.1 + 1)) := fun n ↦
-        {a | ∃ x : Fin (p.1.1.1 + 1), a = ⟨p, x⟩ ∧ .var n ∈ (e.symm x).1.1}
-      let wComp : ConnComp L ⟨w, hw⟩ := ⟨⟨w, hw⟩, .refl⟩
-      have hsat : Satisfies (disjointUnionRel L k) V ⟨p, e wComp⟩ φ :=
-        (frameValid_iff _ _).mp ((mem_frameLogic_iff _ _).mp hφ) V ⟨p, e wComp⟩
-      rw [satisfies_disjointUnion_iff] at hsat
-      let V₂ : ℕ → Set (Fin (p.1.1.1 + 1)) := fun n ↦ {z | ⟨p, z⟩ ∈ V n}
-      have hVp : (fun n ↦ e ⁻¹' V₂ n) =
-          (fun n ↦ {u : ConnComp L ⟨w, hw⟩ | .var n ∈ u.1.1}) := by
-        funext n; ext u
-        simp only [Set.mem_preimage, Set.mem_ofPred_eq, V₂, V]
-        constructor
-        · rintro ⟨x, hx, hvar⟩
-          have hux : e u = x := eq_of_heq (Sigma.ext_iff.mp hx).2
-          subst hux; simpa using hvar
-        · intro hvar; exact ⟨e u, rfl, by simpa using hvar⟩
-      have hsatC := (satisfies_of_relIso e he V₂ wComp φ).mpr hsat
-      rw [hVp, satisfies_connRel_iff hnorm ⟨w, hw⟩ wComp φ] at hsatC
-      exact (hw.neg_mem_iff hnorm φ).mp (hSw rfl) hsatC
-  rw [heq]
+  have _ : Nonempty ((p : GoodFinFrames L k) × Fin (p.val.1.val + 1)) := ⟨⟨p₀, 0⟩⟩
+  rw [frameLogic_disjointUnionRel_eq hnorm htab]
   exact isTabular_frameLogic (disjointUnionRel L k)
 
 /-- Chagrov–Shehtman tabularity theorem (Chagrov–Shehtman 1995, Lemma 11): a consistent normal
@@ -1344,6 +1385,12 @@ theorem isTabular_iff_exists_tabFormula_mem {L : Set (TenseFormula ℕ)} (hnorm 
   · rintro ⟨k, hmem⟩
     exact isTabular_of_tabFormula_mem hnorm hcons hmem
 
+/-- Every consistent normal extension of a tabular tense logic is tabular. -/
+theorem IsTabular.of_subset {L L' : Set (TenseFormula ℕ)} (htab : IsTabular L)
+    (hL' : IsNormal L') (hsub : L ⊆ L') (hcons' : IsConsistent L') : IsTabular L' := by
+  obtain ⟨k, hk⟩ := (isTabular_iff_exists_tabFormula_mem htab.isNormal htab.isConsistent).mp htab
+  exact isTabular_of_tabFormula_mem hL' hcons' (hsub hk)
+
 /-! ### Base-Case and Sharpness Theorems -/
 
 /-- The one-point reflexive frame validates `tabFormula 0`. -/
@@ -1356,11 +1403,11 @@ theorem tabFormula_zero_mem_frameLogic_irreflOne : tabFormula 0 ∈ frameLogic i
 
 /-- No tabularity formula belongs to the minimal tense logic $\mathbf{K}_t$. -/
 theorem tabFormula_not_mem_ktLogic (k : ℕ) : tabFormula k ∉ ktLogic := by
-  let R : Fin (k + 2) → Fin (k + 2) → Prop := fun x y ↦ x.1 + 1 = y.1
+  let R : Fin (k + 2) → Fin (k + 2) → Prop := fun x y ↦ x.val + 1 = y.val
   intro hmem
   have hval := (frameValid_iff _ _).mp
     ((mem_frameLogic_iff _ _).mp (ktLogic_subset_of_isNormal (isNormal_frameLogic R) hmem))
-  let V : ℕ → Set (Fin (k + 2)) := fun p ↦ {x | x.1 = p}
+  let V : ℕ → Set (Fin (k + 2)) := fun p ↦ {x | x.val = p}
   have h0 : Satisfies R V ⟨0, Nat.zero_lt_succ _⟩ (tabFormula k) := hval V ⟨0, Nat.zero_lt_succ _⟩
   rw [tabFormula_def, satisfies_neg, satisfies_conjList] at h0
   apply h0

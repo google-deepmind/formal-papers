@@ -4,9 +4,14 @@ public import PaperLib.Computability.Complexity.ThreeSAT
 public import PaperLib.Optimization.IntegerProgramming.UnitCommitment.MatrixSum
 
 import PaperLib.Computability.Complexity.CookLevin.Reduction
+import PaperLib.Computability.Complexity.NotAllEqualSAT.PolyTime
+import PaperLib.Computability.Complexity.PolynomialTime.ArrayMachine
+import PaperLib.Computability.Complexity.PolynomialTime.Basic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryArithmetic
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNat
+import PaperLib.Computability.Complexity.PolynomialTime.BinaryNatList
+import PaperLib.Computability.Complexity.PolynomialTime.Composition
 import PaperLib.Computability.Complexity.PolynomialTime.CslibBridge
-import CslibFrontier.Computability.Machines.Turing.MultiTape.Complexity.PolyTime.Nat.Binary
-import CslibFrontier.Tactic.PolyTime
 
 /-!
 # Zero-One Integer Programming Feasibility and Unconditional $\mathrm{NP}$-Completeness
@@ -141,7 +146,7 @@ def noWitnessZeroOneIP : ZeroOneIPInstance := ⟨1, 1, fun _ _ ↦ 1, fun _ ↦ 
 
 /-- `yesWitnessZeroOneIP` belongs to `zeroOneIPLanguage`. -/
 theorem yesWitnessZeroOneIP_mem : yesWitnessZeroOneIP ∈ zeroOneIPLanguage :=
-  ⟨fun j ↦ decide (j.1 = 0), fun i ↦ by fin_cases i; decide⟩
+  ⟨fun j ↦ decide (j.val = 0), fun i ↦ by fin_cases i; decide⟩
 
 /-- `noWitnessZeroOneIP` does not belong to `zeroOneIPLanguage`. -/
 theorem noWitnessZeroOneIP_not_mem : noWitnessZeroOneIP ∉ zeroOneIPLanguage := by
@@ -249,29 +254,29 @@ theorem encodeZeroOneIP_injective : Function.Injective encodeZeroOneIP := by
   dsimp only at hn hm; subst hn; subst hm
   refine ZeroOneIPInstance.ext rfl rfl (heq_of_eq (funext fun i ↦ funext fun j ↦ ?_))
     (heq_of_eq (funext fun i ↦ ?_))
-  · have h0 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * (i.1 * n₁ + j.1) + 0)) heq
-    have h1 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * (i.1 * n₁ + j.1) + 1)) heq
+  · have h0 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * (i.val * n₁ + j.val) + 0)) heq
+    have h1 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * (i.val * n₁ + j.val) + 1)) heq
     rw [encodeZeroOneIP_def, encodeZeroOneIP_def, nthUnaryToken_flatMap_encodeUnaryNat,
       nthUnaryToken_flatMap_encodeUnaryNat,
-      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₁, b₁⟩ i.2 j.2 0 (by omega),
-      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₂, b₂⟩ i.2 j.2 0 (by omega)] at h0
+      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₁, b₁⟩ i.isLt j.isLt 0 (by omega),
+      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₂, b₂⟩ i.isLt j.isLt 0 (by omega)] at h0
     rw [encodeZeroOneIP_def, encodeZeroOneIP_def, nthUnaryToken_flatMap_encodeUnaryNat,
       nthUnaryToken_flatMap_encodeUnaryNat,
-      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₁, b₁⟩ i.2 j.2 1 (by omega),
-      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₂, b₂⟩ i.2 j.2 1 (by omega)] at h1
+      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₁, b₁⟩ i.isLt j.isLt 1 (by omega),
+      getD_zeroOneIPTokens_mat ⟨n₁, m₁, A₂, b₂⟩ i.isLt j.isLt 1 (by omega)] at h1
     rw [ite_eq_left (rfl : (0 : ℕ) = 0)] at h0; rw [ite_eq_right (by decide : (1 : ℕ) ≠ 0)] at h1
     change (A₁ i j).toNat = (A₂ i j).toNat at h0
     change (-A₁ i j).toNat = (-A₂ i j).toNat at h1; change A₁ i j = A₂ i j; omega
-  · have h0 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * m₁ * n₁ + 2 * i.1 + 0)) heq
-    have h1 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * m₁ * n₁ + 2 * i.1 + 1)) heq
+  · have h0 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * m₁ * n₁ + 2 * i.val + 0)) heq
+    have h1 := congrArg (fun s ↦ nthUnaryToken s (2 + 2 * m₁ * n₁ + 2 * i.val + 1)) heq
     rw [encodeZeroOneIP_def, encodeZeroOneIP_def, nthUnaryToken_flatMap_encodeUnaryNat,
       nthUnaryToken_flatMap_encodeUnaryNat,
-      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₁, b₁⟩ i.2 0 (by omega),
-      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₂, b₂⟩ i.2 0 (by omega)] at h0
+      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₁, b₁⟩ i.isLt 0 (by omega),
+      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₂, b₂⟩ i.isLt 0 (by omega)] at h0
     rw [encodeZeroOneIP_def, encodeZeroOneIP_def, nthUnaryToken_flatMap_encodeUnaryNat,
       nthUnaryToken_flatMap_encodeUnaryNat,
-      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₁, b₁⟩ i.2 1 (by omega),
-      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₂, b₂⟩ i.2 1 (by omega)] at h1
+      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₁, b₁⟩ i.isLt 1 (by omega),
+      getD_zeroOneIPTokens_rhs ⟨n₁, m₁, A₂, b₂⟩ i.isLt 1 (by omega)] at h1
     rw [ite_eq_left (rfl : (0 : ℕ) = 0)] at h0; rw [ite_eq_right (by decide : (1 : ℕ) ≠ 0)] at h1
     change (b₁ i).toNat = (b₂ i).toNat at h0
     change (-b₁ i).toNat = (-b₂ i).toNat at h1; change b₁ i = b₂ i; omega
@@ -353,48 +358,15 @@ lemma rhsNeg_def (I : ZeroOneIPInstance) (i : ℕ) :
     I.rhsNeg i = (-(I.rhs ⟨i, hi⟩)).toNat := dite_eq_left hi
 end ZeroOneIPInstance
 
-open PaperLib.Computability
-open Turing.MultiTapeTM (encBits encBool encUnary encNat encList encPair)
+open PaperLib.Computability PaperLib.Computability.PolyCombinators
 
-private theorem hasCslibEncoding_unaryTokens :
-    HasCslibEncoding (fun ts : List ℕ ↦ ts.flatMap encodeUnaryNat) (encList encUnary) :=
-  HasCslibEncoding.of_unaryTokenList fun _ ↦ rfl
+private theorem zeroOneIP_encode_raw :
+    ComputableInPolyTime encodeZeroOneIP (id : List Bool → List Bool) encodeZeroOneIP :=
+  computableInPolyTime_encode_raw encodeZeroOneIP
 
-private def encZeroOneIP : ZeroOneIPInstance ↪ List Bool :=
-  ⟨fun I ↦ encList encUnary (zeroOneIPTokens I), fun _ _ h ↦
-    encodeZeroOneIP_injective <| congrArg (List.flatMap encodeUnaryNat)
-      ((encList encUnary).injective h)⟩
-
-private local instance instHasCslibEncodingZeroOneIP :
-    HasCslibEncoding encodeZeroOneIP encZeroOneIP where
-  to_cslib := computableInPolyTime_reencode_along hasCslibEncoding_unaryTokens.to_cslib
-    zeroOneIPTokens (fun _ ↦ rfl) (fun _ ↦ rfl)
-  of_cslib := computableInPolyTime_reencode_along hasCslibEncoding_unaryTokens.of_cslib
-    zeroOneIPTokens (fun _ ↦ rfl) (fun _ ↦ rfl)
-
-@[local fun_prop]
-private theorem zeroOneIP_tokens_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ZeroOneIPInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encZeroOneIP) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ zeroOneIPTokens (f x))
-      enc (encList encUnary) :=
-  hf.of_enc_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem zeroOneIP_numVars_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ZeroOneIPInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encZeroOneIP) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).numVars) enc encUnary :=
-  (Turing.MultiTapeTM.ComputableInPolyTime.listGetDWithInput
-    (zeroOneIP_tokens_mt hf) (.const 0) 0).of_enc_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem zeroOneIP_numRows_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ZeroOneIPInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encZeroOneIP) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).numRows) enc encUnary :=
-  (Turing.MultiTapeTM.ComputableInPolyTime.listGetDWithInput
-    (zeroOneIP_tokens_mt hf) (.const 1) 0).of_enc_eq fun _ ↦ rfl
+private lemma nthUnaryToken_encodeZeroOneIP (I : ZeroOneIPInstance) (r : ℕ) :
+    nthUnaryToken (encodeZeroOneIP I) r = (zeroOneIPTokens I).getD r 0 := by
+  rw [encodeZeroOneIP_def, nthUnaryToken_flatMap_encodeUnaryNat]
 
 private lemma getD_zeroOneIPTokens_mat_ite (I : ZeroOneIPInstance) (i j off : ℕ) (hoff : off < 2) :
     (if i < I.numRows ∧ j < I.numVars then
@@ -417,65 +389,79 @@ private lemma getD_zeroOneIPTokens_rhs_ite (I : ZeroOneIPInstance) (i off : ℕ)
   · rw [ite_eq_right hi, ZeroOneIPInstance.rhsPos_def, ZeroOneIPInstance.rhsNeg_def,
       dite_eq_right hi, dite_eq_right hi, ite_self]
 
-private theorem zeroOneIP_matTok_mt (off : ℕ) (hoff : off < 2) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun q : (ZeroOneIPInstance × ℕ) × ℕ ↦
-        if off = 0 then q.fst.fst.matrixPos q.fst.snd q.snd
-        else q.fst.fst.matrixNeg q.fst.snd q.snd)
-      (encPair (encPair encZeroOneIP encUnary) encUnary) encUnary :=
-  (by polytime : Turing.MultiTapeTM.ComputableInPolyTime (fun q : (ZeroOneIPInstance × ℕ) × ℕ ↦
-      if decide (q.fst.snd < q.fst.fst.numRows) && decide (q.snd < q.fst.fst.numVars) then
-        (zeroOneIPTokens q.fst.fst).getD
-          (2 + 2 * (q.fst.snd * q.fst.fst.numVars + q.snd) + off) 0
-      else 0) (encPair (encPair encZeroOneIP encUnary) encUnary) encUnary).of_enc_eq
-    fun ⟨⟨I, i⟩, j⟩ ↦ congrArg encUnary <| by
-      simpa [Bool.and_eq_true, decide_eq_true_eq] using
-        (getD_zeroOneIPTokens_mat_ite I i j off hoff).symm
-
-private theorem zeroOneIP_rhsTok_mt (off : ℕ) (hoff : off < 2) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun p : ZeroOneIPInstance × ℕ ↦
-        if off = 0 then p.fst.rhsPos p.snd else p.fst.rhsNeg p.snd)
-      (encPair encZeroOneIP encUnary) encUnary :=
-  (by polytime : Turing.MultiTapeTM.ComputableInPolyTime (fun p : ZeroOneIPInstance × ℕ ↦
-      if decide (p.snd < p.fst.numRows) then
-        (zeroOneIPTokens p.fst).getD
-          (2 + 2 * p.fst.numRows * p.fst.numVars + 2 * p.snd + off) 0
-      else 0) (encPair encZeroOneIP encUnary) encUnary).of_enc_eq
-    fun ⟨I, i⟩ ↦ congrArg encUnary <| by
-      simpa [decide_eq_true_eq] using (getD_zeroOneIPTokens_rhs_ite I i off hoff).symm
-
 /-- Extracting `I.numVars` (in unary) from `encodeZeroOneIP I` is computable in poly time. -/
 theorem computableInPolyTime_numVars_zeroOneIP :
     ComputableInPolyTime encodeZeroOneIP unaryUnit (fun I ↦ I.numVars) :=
-  computableInPolyTime_of_cslib (by polytime)
+  ((zeroOneIP_encode_raw.prodMk (pconst 0)).comp computableInPolyTime_nthUnaryToken).of_eq fun I ↦
+    nthUnaryToken_encodeZeroOneIP I 0
 
 /-- Extracting `I.numRows` (in unary) from `encodeZeroOneIP I` is computable in poly time. -/
 theorem computableInPolyTime_numRows_zeroOneIP :
     ComputableInPolyTime encodeZeroOneIP unaryUnit (fun I ↦ I.numRows) :=
-  computableInPolyTime_of_cslib (by polytime)
+  ((zeroOneIP_encode_raw.prodMk (pconst 1)).comp computableInPolyTime_nthUnaryToken).of_eq fun I ↦
+    nthUnaryToken_encodeZeroOneIP I 1
+
+private theorem zeroOneIP_matTok_poly (off : ℕ) (hoff : off < 2) :
+    ComputableInPolyTime (encodeProdList (encodeProdList encodeZeroOneIP unaryUnit) unaryUnit)
+      unaryUnit (fun q : (ZeroOneIPInstance × ℕ) × ℕ ↦
+        if off = 0 then q.1.1.matrixPos q.1.2 q.2 else q.1.1.matrixNeg q.1.2 q.2) := by
+  let e := encodeProdList (encodeProdList encodeZeroOneIP unaryUnit) unaryUnit
+  have hI : ComputableInPolyTime e encodeZeroOneIP (fun q ↦ q.1.1) := pfst.comp pfst
+  have hi : ComputableInPolyTime e unaryUnit (fun q ↦ q.1.2) := pfst.comp psnd
+  have hj : ComputableInPolyTime e unaryUnit (fun q ↦ q.2) := psnd
+  have hn : ComputableInPolyTime e unaryUnit (fun q ↦ q.1.1.numVars) :=
+    hI.comp computableInPolyTime_numVars_zeroOneIP
+  have hm : ComputableInPolyTime e unaryUnit (fun q ↦ q.1.1.numRows) :=
+    hI.comp computableInPolyTime_numRows_zeroOneIP
+  have hidx := padd (padd (pconst 2) (pmul (pconst 2) (padd (pmul hi hn) hj))) (pconst off)
+  have htok := ((hI.comp zeroOneIP_encode_raw).prodMk hidx).comp computableInPolyTime_nthUnaryToken
+  exact (ComputableInPolyTime.ite ((plt hi hm).and (plt hj hn)) htok (pconst 0)).of_eq
+    fun ⟨⟨I, i⟩, j⟩ ↦ by
+      dsimp only [Function.comp_apply]
+      rw [nthUnaryToken_encodeZeroOneIP]
+      simpa [Bool.and_eq_true, decide_eq_true_eq] using getD_zeroOneIPTokens_mat_ite I i j off hoff
+
+private theorem zeroOneIP_rhsTok_poly (off : ℕ) (hoff : off < 2) :
+    ComputableInPolyTime (encodeProdList encodeZeroOneIP unaryUnit) unaryUnit
+      (fun p : ZeroOneIPInstance × ℕ ↦ if off = 0 then p.1.rhsPos p.2 else p.1.rhsNeg p.2) := by
+  let e := encodeProdList encodeZeroOneIP unaryUnit
+  have hI : ComputableInPolyTime e encodeZeroOneIP (fun p ↦ p.1) := pfst
+  have hi : ComputableInPolyTime e unaryUnit (fun p ↦ p.2) := psnd
+  have hn : ComputableInPolyTime e unaryUnit (fun p ↦ p.1.numVars) :=
+    hI.comp computableInPolyTime_numVars_zeroOneIP
+  have hm : ComputableInPolyTime e unaryUnit (fun p ↦ p.1.numRows) :=
+    hI.comp computableInPolyTime_numRows_zeroOneIP
+  have hidx := padd (padd (padd (pconst 2) (pmul (pmul (pconst 2) hm) hn)) (pmul (pconst 2) hi))
+    (pconst off)
+  have htok := ((hI.comp zeroOneIP_encode_raw).prodMk hidx).comp computableInPolyTime_nthUnaryToken
+  exact (ComputableInPolyTime.ite (plt hi hm) htok (pconst 0)).of_eq fun ⟨I, i⟩ ↦ by
+    dsimp only [Function.comp_apply]
+    rw [nthUnaryToken_encodeZeroOneIP]
+    simpa [decide_eq_true_eq] using getD_zeroOneIPTokens_rhs_ite I i off hoff
 
 /-- Extracting `I.matrixPos i j` (in unary) is computable in polynomial time. -/
 theorem computableInPolyTime_matrixPos_zeroOneIP :
     ComputableInPolyTime (encodeProdList (encodeProdList encodeZeroOneIP unaryUnit) unaryUnit)
       unaryUnit (fun q ↦ q.1.1.matrixPos q.1.2 q.2) :=
-  computableInPolyTime_of_cslib (zeroOneIP_matTok_mt 0 (by omega))
+  zeroOneIP_matTok_poly 0 (by omega)
 
 /-- Extracting `I.matrixNeg i j` (in unary) is computable in polynomial time. -/
 theorem computableInPolyTime_matrixNeg_zeroOneIP :
     ComputableInPolyTime (encodeProdList (encodeProdList encodeZeroOneIP unaryUnit) unaryUnit)
       unaryUnit (fun q ↦ q.1.1.matrixNeg q.1.2 q.2) :=
-  computableInPolyTime_of_cslib (zeroOneIP_matTok_mt 1 (by omega))
+  zeroOneIP_matTok_poly 1 (by omega)
 
 /-- Extracting `I.rhsPos i` (in unary) is computable in polynomial time. -/
 theorem computableInPolyTime_rhsPos_zeroOneIP :
     ComputableInPolyTime (encodeProdList encodeZeroOneIP unaryUnit) unaryUnit
       (fun p ↦ p.1.rhsPos p.2) :=
-  computableInPolyTime_of_cslib (zeroOneIP_rhsTok_mt 0 (by omega))
+  zeroOneIP_rhsTok_poly 0 (by omega)
 
 /-- Extracting `I.rhsNeg i` (in unary) is computable in polynomial time. -/
 theorem computableInPolyTime_rhsNeg_zeroOneIP :
     ComputableInPolyTime (encodeProdList encodeZeroOneIP unaryUnit) unaryUnit
       (fun p ↦ p.1.rhsNeg p.2) :=
-  computableInPolyTime_of_cslib (zeroOneIP_rhsTok_mt 1 (by omega))
+  zeroOneIP_rhsTok_poly 1 (by omega)
 
 private lemma sum_map_range_eq_finset_sum (n : ℕ) (f : ℕ → ℕ) :
     ((List.range n).map f).sum = ∑ j ∈ Finset.range n, f j := by
@@ -484,37 +470,47 @@ private lemma sum_map_range_eq_finset_sum (n : ℕ) (f : ℕ → ℕ) :
   | succ n ih =>
     rw [List.range_succ, List.map_append, List.sum_append, ih, Finset.sum_range_succ]; simp
 
-private theorem rowSum_mt (offM offR : ℕ) (hM : offM < 2) (hR : offR < 2) :
-    Turing.MultiTapeTM.ComputableInPolyTime
+private theorem rowSum_poly (offM offR : ℕ) (hM : offM < 2) (hR : offR < 2) :
+    ComputableInPolyTime
+      (encodeProdList (encodeProdList encodeZeroOneIP (id : List Bool → List Bool)) unaryUnit)
+      encodeBinaryNat
       (fun q : (ZeroOneIPInstance × List Bool) × ℕ ↦
         ((List.range q.fst.fst.numVars).map fun j ↦
           if q.fst.snd.getD j false then
             (if offM = 0 then q.fst.fst.matrixPos q.snd j else q.fst.fst.matrixNeg q.snd j)
           else 0).sum +
-        (if offR = 0 then q.fst.fst.rhsPos q.snd else q.fst.fst.rhsNeg q.snd))
-      (encPair (encPair encZeroOneIP encBits) encUnary) encNat := by
-  let encQ := encPair (encPair encZeroOneIP encBits) encUnary
-  have hrange : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun q : (ZeroOneIPInstance × List Bool) × ℕ ↦ List.range q.fst.fst.numVars)
-      encQ (encList encUnary) := by polytime
-  have hcond : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun q : ((ZeroOneIPInstance × List Bool) × ℕ) × ℕ ↦ q.fst.fst.snd.getD q.snd false)
-      (encPair encQ encUnary) encBool := by polytime
-  have hprojM : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun q : ((ZeroOneIPInstance × List Bool) × ℕ) × ℕ ↦ ((q.fst.fst.fst, q.fst.snd), q.snd))
-      (encPair encQ encUnary) (encPair (encPair encZeroOneIP encUnary) encUnary) := by polytime
-  have hprojR : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun q : (ZeroOneIPInstance × List Bool) × ℕ ↦ (q.fst.fst, q.snd))
-      encQ (encPair encZeroOneIP encUnary) := by polytime
-  exact Turing.MultiTapeTM.ComputableInPolyTime.binary_add'
-    (Turing.MultiTapeTM.ComputableInPolyTime.binary_sum.comp <|
-      Turing.MultiTapeTM.ComputableInPolyTime.mapWithInput hrange <|
-        Turing.MultiTapeTM.ComputableInPolyTime.ite hcond
-          (Turing.MultiTapeTM.ComputableInPolyTime.unary_to_binary.comp <|
-            (zeroOneIP_matTok_mt offM hM).comp hprojM)
-          (.const 0))
-    (Turing.MultiTapeTM.ComputableInPolyTime.unary_to_binary.comp <|
-      (zeroOneIP_rhsTok_mt offR hR).comp hprojR)
+        (if offR = 0 then q.fst.fst.rhsPos q.snd else q.fst.fst.rhsNeg q.snd)) := by
+  let eQ := encodeProdList (encodeProdList encodeZeroOneIP (id : List Bool → List Bool)) unaryUnit
+  let eJ := encodeProdList eQ unaryUnit
+  have hI : ComputableInPolyTime eQ encodeZeroOneIP (fun q ↦ q.1.1) := pfst.comp pfst
+  have hi : ComputableInPolyTime eQ unaryUnit (fun q ↦ q.2) := psnd
+  have hn : ComputableInPolyTime eQ unaryUnit (fun q ↦ q.1.1.numVars) :=
+    hI.comp computableInPolyTime_numVars_zeroOneIP
+  have hIJ : ComputableInPolyTime eJ encodeZeroOneIP (fun r ↦ r.1.1.1) := pfst.comp hI
+  have hwJ : ComputableInPolyTime eJ (id : List Bool → List Bool) (fun r ↦ r.1.1.2) :=
+    pfst.comp (pfst.comp psnd)
+  have hiJ : ComputableInPolyTime eJ unaryUnit (fun r ↦ r.1.2) := pfst.comp hi
+  have hjJ : ComputableInPolyTime eJ unaryUnit (fun r ↦ r.2) := psnd
+  have hterm : ComputableInPolyTime eJ encodeBinaryNat (fun r ↦
+      if r.1.1.2.getD r.2 false then
+        (if offM = 0 then r.1.1.1.matrixPos r.1.2 r.2 else r.1.1.1.matrixNeg r.1.2 r.2)
+      else 0) :=
+    ComputableInPolyTime.ite (pget_d hwJ hjJ)
+      ((((hIJ.prodMk hiJ).prodMk hjJ).comp (zeroOneIP_matTok_poly offM hM)).comp
+        computableInPolyTime_unary_to_bin)
+      (pconst 0)
+  have hsum : ComputableInPolyTime eQ encodeBinaryNat (fun q ↦
+      ∑ j ∈ Finset.range q.1.1.numVars,
+        if q.1.2.getD j false then
+          (if offM = 0 then q.1.1.matrixPos q.2 j else q.1.1.matrixNeg q.2 j)
+        else 0) :=
+    computableInPolyTime_sum_range_binNat hn hterm
+  have hrhs : ComputableInPolyTime eQ encodeBinaryNat (fun q ↦
+      if offR = 0 then q.1.1.rhsPos q.2 else q.1.1.rhsNeg q.2) :=
+    ((hI.prodMk hi).comp (zeroOneIP_rhsTok_poly offR hR)).comp computableInPolyTime_unary_to_bin
+  exact ((hsum.prodMk hrhs).comp computableInPolyTime_add_bin).of_eq fun q ↦ by
+    dsimp only [Function.comp_apply]
+    rw [sum_map_range_eq_finset_sum]
 
 /-- `zeroOneIPLanguage` belongs to `InNP encodeZeroOneIP`. -/
 theorem zeroOneIPLanguage_inNP : InNP encodeZeroOneIP zeroOneIPLanguage := by
@@ -524,15 +520,22 @@ theorem zeroOneIPLanguage_inNP : InNP encodeZeroOneIP zeroOneIPLanguage := by
           if p.snd.getD j false then p.fst.matrixPos i j else 0).sum + p.fst.rhsNeg i) ==
       (((List.range p.fst.numVars).map fun j ↦
           if p.snd.getD j false then p.fst.matrixNeg i j else 0).sum + p.fst.rhsPos i)
-  have hrows : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : ZeroOneIPInstance × List Bool ↦ List.range p.fst.numRows)
-      (encPair encZeroOneIP encBits) (encList encUnary) := by polytime
   have hV : ComputableInPolyTime
-      (encodeProdList encodeZeroOneIP (id : List Bool → List Bool)) encodeBool V :=
-    computableInPolyTime_of_cslib <|
-      Turing.MultiTapeTM.ComputableInPolyTime.allWithInput hrows
-        (Turing.MultiTapeTM.ComputableInPolyTime.beq
-          (rowSum_mt 0 1 (by omega) (by omega)) (rowSum_mt 1 0 (by omega) (by omega)))
+      (encodeProdList encodeZeroOneIP (id : List Bool → List Bool)) encodeBool V := by
+    have hm : ComputableInPolyTime (encodeProdList encodeZeroOneIP (id : List Bool → List Bool))
+        unaryUnit (fun p ↦ p.1.numRows) := pfst.comp computableInPolyTime_numRows_zeroOneIP
+    have hchk := ((rowSum_poly 0 1 (by omega) (by omega)).prodMk
+      (rowSum_poly 1 0 (by omega) (by omega))).comp computableInPolyTime_eq_bin
+    exact (hm.forall_lt hchk).of_eq fun p ↦ by
+      dsimp only [V]
+      refine congrArg (List.all (List.range p.1.numRows)) (funext fun i ↦ ?_)
+      dsimp only [Function.comp_apply]
+      by_cases h : ((List.range p.1.numVars).map fun j ↦
+            if p.2.getD j false then p.1.matrixPos i j else 0).sum + p.1.rhsNeg i =
+          ((List.range p.1.numVars).map fun j ↦
+            if p.2.getD j false then p.1.matrixNeg i j else 0).sum + p.1.rhsPos i
+      · exact (decide_eq_true h).trans (beq_iff_eq.mpr h).symm
+      · exact (decide_eq_false h).trans (beq_eq_false_iff_ne.mpr h).symm
   refine inNP_iff.mpr ⟨Polynomial.X, V, hV, fun I ↦ ?_⟩
   simp only [V, mem_zeroOneIPLanguage_iff, ZeroOneIPInstance.hasSol_iff,
     ZeroOneIPInstance.isFeasible_iff, Polynomial.eval_X, List.all_eq_true, List.mem_range,
@@ -582,34 +585,34 @@ def threeSATToZeroOneIP (Φ : ThreeSATInstance) : ZeroOneIPInstance where
   numVars := Φ.numVars + 2 * Φ.clauses.length
   numRows := Φ.clauses.length
   matrix i u :=
-    if hu : u.1 < Φ.numVars then
-      let c := Φ.clauses[i.1]'i.2
-      let v : Fin Φ.numVars := ⟨u.1, hu⟩
+    if hu : u.val < Φ.numVars then
+      let c := Φ.clauses[i.val]'i.isLt
+      let v : Fin Φ.numVars := ⟨u.val, hu⟩
       (if v = c.1.1 then if c.1.2 then 1 else -1 else 0) +
         (if v = c.2.1.1 then if c.2.1.2 then 1 else -1 else 0) +
         (if v = c.2.2.1 then if c.2.2.2 then 1 else -1 else 0)
     else
-      let d := u.1 - Φ.numVars
-      if d = 2 * i.1 ∨ d = 2 * i.1 + 1 then 1 else 0
+      let d := u.val - Φ.numVars
+      if d = 2 * i.val ∨ d = 2 * i.val + 1 then 1 else 0
   rhs i :=
-    let c := Φ.clauses[i.1]'i.2
+    let c := Φ.clauses[i.val]'i.isLt
     (3 : ℤ) - (if c.1.2 then 0 else 1) - (if c.2.1.2 then 0 else 1) -
       (if c.2.2.2 then 0 else 1)
 
 private lemma threeSATToZeroOneIP_matrix_of_lt (Φ : ThreeSATInstance)
     (i : Fin (threeSATToZeroOneIP Φ).numRows)
-    (u : Fin (threeSATToZeroOneIP Φ).numVars) (hu : u.1 < Φ.numVars) :
+    (u : Fin (threeSATToZeroOneIP Φ).numVars) (hu : u.val < Φ.numVars) :
     (threeSATToZeroOneIP Φ).matrix i u =
-      let c := Φ.clauses[i.1]'i.2; let v : Fin Φ.numVars := ⟨u.1, hu⟩
+      let c := Φ.clauses[i.val]'i.isLt; let v : Fin Φ.numVars := ⟨u.val, hu⟩
       (if v = c.1.1 then if c.1.2 then 1 else -1 else 0) +
         (if v = c.2.1.1 then if c.2.1.2 then 1 else -1 else 0) +
         (if v = c.2.2.1 then if c.2.2.2 then 1 else -1 else 0) := dite_eq_left hu
 
 private lemma threeSATToZeroOneIP_matrix_of_ge (Φ : ThreeSATInstance)
     (i : Fin (threeSATToZeroOneIP Φ).numRows)
-    (u : Fin (threeSATToZeroOneIP Φ).numVars) (hu : ¬ u.1 < Φ.numVars) :
+    (u : Fin (threeSATToZeroOneIP Φ).numVars) (hu : ¬ u.val < Φ.numVars) :
     (threeSATToZeroOneIP Φ).matrix i u =
-      if u.1 - Φ.numVars = 2 * i.1 ∨ u.1 - Φ.numVars = 2 * i.1 + 1 then 1 else 0 :=
+      if u.val - Φ.numVars = 2 * i.val ∨ u.val - Φ.numVars = 2 * i.val + 1 then 1 else 0 :=
   dite_eq_right hu
 
 private def satCount {n : ℕ} (c : ThreeSATClause n) (τ : Fin n → Bool) : ℤ :=
@@ -628,15 +631,15 @@ private lemma lit_sum_eq {n : ℕ} (v₀ : Fin n) (pol : Bool) (τ : Fin n → B
   simp_rw [hsingle, Finset.sum_ite_eq', Finset.mem_univ]; cases τ v₀ <;> cases pol <;> simp
 
 private lemma row_lt (Φ : ThreeSATInstance) (i : Fin (threeSATToZeroOneIP Φ).numRows) :
-    i.1 < Φ.clauses.length := i.2
+    i.val < Φ.clauses.length := i.isLt
 
 private lemma slk0_lt (Φ : ThreeSATInstance) (i : Fin (threeSATToZeroOneIP Φ).numRows) :
-    Φ.numVars + 2 * i.1 < (threeSATToZeroOneIP Φ).numVars := by
-  have := row_lt Φ i; change Φ.numVars + 2 * i.1 < Φ.numVars + 2 * Φ.clauses.length; omega
+    Φ.numVars + 2 * i.val < (threeSATToZeroOneIP Φ).numVars := by
+  have := row_lt Φ i; change Φ.numVars + 2 * i.val < Φ.numVars + 2 * Φ.clauses.length; omega
 
 private lemma slk1_lt (Φ : ThreeSATInstance) (i : Fin (threeSATToZeroOneIP Φ).numRows) :
-    Φ.numVars + 2 * i.1 + 1 < (threeSATToZeroOneIP Φ).numVars := by
-  have := row_lt Φ i; change Φ.numVars + 2 * i.1 + 1 < Φ.numVars + 2 * Φ.clauses.length; omega
+    Φ.numVars + 2 * i.val + 1 < (threeSATToZeroOneIP Φ).numVars := by
+  have := row_lt Φ i; change Φ.numVars + 2 * i.val + 1 < Φ.numVars + 2 * Φ.clauses.length; omega
 
 private lemma threeSATToZeroOneIP_row_eq_iff (Φ : ThreeSATInstance)
     (y : Fin (threeSATToZeroOneIP Φ).numVars → Bool)
@@ -644,14 +647,14 @@ private lemma threeSATToZeroOneIP_row_eq_iff (Φ : ThreeSATInstance)
     ((∑ u : Fin (threeSATToZeroOneIP Φ).numVars,
         (threeSATToZeroOneIP Φ).matrix i u * if y u then 1 else 0) =
       (threeSATToZeroOneIP Φ).rhs i) ↔
-      satCount (Φ.clauses[i.1]'(row_lt Φ i))
-          (fun v ↦ y ⟨v.1, by change v.1 < Φ.numVars + 2 * _; omega⟩) +
-        (if y ⟨Φ.numVars + 2 * i.1, slk0_lt Φ i⟩ then 1 else 0) +
-        (if y ⟨Φ.numVars + 2 * i.1 + 1, slk1_lt Φ i⟩ then 1 else 0) = 3 := by
-  let c := Φ.clauses[i.1]'(row_lt Φ i)
+      satCount (Φ.clauses[i.val]'(row_lt Φ i))
+          (fun v ↦ y ⟨v.val, by change v.val < Φ.numVars + 2 * _; omega⟩) +
+        (if y ⟨Φ.numVars + 2 * i.val, slk0_lt Φ i⟩ then 1 else 0) +
+        (if y ⟨Φ.numVars + 2 * i.val + 1, slk1_lt Φ i⟩ then 1 else 0) = 3 := by
+  let c := Φ.clauses[i.val]'(row_lt Φ i)
   let uOf (u : Fin (Φ.numVars + 2 * Φ.clauses.length)) : Fin (threeSATToZeroOneIP Φ).numVars :=
-    ⟨u.1, by change u.1 < Φ.numVars + 2 * Φ.clauses.length; exact u.2⟩
-  let τ : Fin Φ.numVars → Bool := fun v ↦ y ⟨v.1, by change v.1 < Φ.numVars + 2 * _; omega⟩
+    ⟨u.val, by change u.val < Φ.numVars + 2 * Φ.clauses.length; exact u.isLt⟩
+  let τ : Fin Φ.numVars → Bool := fun v ↦ y ⟨v.val, by change v.val < Φ.numVars + 2 * _; omega⟩
   have hsum_eq : (∑ u : Fin (threeSATToZeroOneIP Φ).numVars,
         (threeSATToZeroOneIP Φ).matrix i u * if y u then 1 else 0) =
       ∑ u : Fin (Φ.numVars + 2 * Φ.clauses.length),
@@ -669,8 +672,8 @@ private lemma threeSATToZeroOneIP_row_eq_iff (Φ : ThreeSATInstance)
             (if v = c.2.1.1 then if c.2.1.2 then 1 else -1 else 0) * (if τ v then 1 else 0) +
             (if v = c.2.2.1 then if c.2.2.2 then 1 else -1 else 0) * (if τ v then 1 else 0) := by
       rw [threeSATToZeroOneIP_matrix_of_lt Φ i (uOf _) (by simp [uOf])]
-      have hv : (⟨(uOf (Fin.castAdd (2 * Φ.clauses.length) v)).1,
-          (by simp [uOf] : (uOf (Fin.castAdd (2 * Φ.clauses.length) v)).1 < Φ.numVars)⟩ :
+      have hv : (⟨(uOf (Fin.castAdd (2 * Φ.clauses.length) v)).val,
+          (by simp [uOf] : (uOf (Fin.castAdd (2 * Φ.clauses.length) v)).val < Φ.numVars)⟩ :
           Fin Φ.numVars) = v := Fin.ext rfl
       have hy : y (uOf (Fin.castAdd (2 * Φ.clauses.length) v)) = τ v := rfl
       rw [hv, hy]; simp only [add_mul]; rfl
@@ -679,37 +682,38 @@ private lemma threeSATToZeroOneIP_row_eq_iff (Φ : ThreeSATInstance)
     have h3 := lit_sum_eq c.2.2.1 c.2.2.2 τ; dsimp only [satCount]; omega
   have hslk : (∑ s : Fin (2 * Φ.clauses.length), (threeSATToZeroOneIP Φ).matrix i
         (uOf (Fin.natAdd Φ.numVars s)) * if y (uOf (Fin.natAdd Φ.numVars s)) then 1 else 0) =
-      (if y ⟨Φ.numVars + 2 * i.1, slk0_lt Φ i⟩ then 1 else 0) +
-        (if y ⟨Φ.numVars + 2 * i.1 + 1, slk1_lt Φ i⟩ then 1 else 0) := by
+      (if y ⟨Φ.numVars + 2 * i.val, slk0_lt Φ i⟩ then 1 else 0) +
+        (if y ⟨Φ.numVars + 2 * i.val + 1, slk1_lt Φ i⟩ then 1 else 0) := by
     have hterm (s : Fin (2 * Φ.clauses.length)) : (threeSATToZeroOneIP Φ).matrix i
           (uOf (Fin.natAdd Φ.numVars s)) * (if y (uOf (Fin.natAdd Φ.numVars s)) then 1 else 0) =
-        if s.1 = 2 * i.1 ∨ s.1 = 2 * i.1 + 1 then
+        if s.val = 2 * i.val ∨ s.val = 2 * i.val + 1 then
           (if y (uOf (Fin.natAdd Φ.numVars s)) then 1 else 0) else 0 := by
       rw [threeSATToZeroOneIP_matrix_of_ge Φ i (uOf _) (by simp [uOf])]
       simp only [uOf, Fin.val_natAdd, add_tsub_cancel_left]; split_ifs <;> simp
     simp_rw [hterm]
     have hi2 := row_lt Φ i
-    let s₀ : Fin (2 * Φ.clauses.length) := ⟨2 * i.1, by omega⟩
-    let s₁ : Fin (2 * Φ.clauses.length) := ⟨2 * i.1 + 1, by omega⟩
+    let s₀ : Fin (2 * Φ.clauses.length) := ⟨2 * i.val, by omega⟩
+    let s₁ : Fin (2 * Φ.clauses.length) := ⟨2 * i.val + 1, by omega⟩
     have hne : s₁ ≠ s₀ := by simp [s₀, s₁, Fin.ext_iff]
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s₀),
       ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨hne, Finset.mem_univ s₁⟩)]
-    have hzero : ∑ s ∈ (Finset.univ.erase s₀).erase s₁, (if s.1 = 2 * i.1 ∨ s.1 = 2 * i.1 + 1 then
-        (if y (uOf (Fin.natAdd Φ.numVars s)) then (1 : ℤ) else 0) else 0) = 0 := by
+    have hzero : ∑ s ∈ (Finset.univ.erase s₀).erase s₁,
+        (if s.val = 2 * i.val ∨ s.val = 2 * i.val + 1 then
+          (if y (uOf (Fin.natAdd Φ.numVars s)) then (1 : ℤ) else 0) else 0) = 0 := by
       refine Finset.sum_eq_zero fun s hs ↦ ?_; rw [Finset.mem_erase, Finset.mem_erase] at hs
-      simp [show s.1 ≠ 2 * i.1 from fun h ↦ hs.2.1 (Fin.ext h),
-        show s.1 ≠ 2 * i.1 + 1 from fun h ↦ hs.1 (Fin.ext h)]
-    have h0 : (if s₀.1 = 2 * i.1 ∨ s₀.1 = 2 * i.1 + 1 then
+      simp [show s.val ≠ 2 * i.val from fun h ↦ hs.2.1 (Fin.ext h),
+        show s.val ≠ 2 * i.val + 1 from fun h ↦ hs.1 (Fin.ext h)]
+    have h0 : (if s₀.val = 2 * i.val ∨ s₀.val = 2 * i.val + 1 then
         if y (uOf (Fin.natAdd Φ.numVars s₀)) then (1 : ℤ) else 0 else 0) =
-        if y ⟨Φ.numVars + 2 * i.1, slk0_lt Φ i⟩ then 1 else 0 := by simp [s₀, uOf]
-    have h1 : (if s₁.1 = 2 * i.1 ∨ s₁.1 = 2 * i.1 + 1 then
+        if y ⟨Φ.numVars + 2 * i.val, slk0_lt Φ i⟩ then 1 else 0 := by simp [s₀, uOf]
+    have h1 : (if s₁.val = 2 * i.val ∨ s₁.val = 2 * i.val + 1 then
         if y (uOf (Fin.natAdd Φ.numVars s₁)) then (1 : ℤ) else 0 else 0) =
-        if y ⟨Φ.numVars + 2 * i.1 + 1, slk1_lt Φ i⟩ then 1 else 0 := by
+        if y ⟨Φ.numVars + 2 * i.val + 1, slk1_lt Φ i⟩ then 1 else 0 := by
       simp only [s₁, uOf, Fin.val_natAdd, or_true, ↓reduceIte]
-      have hy1 : y ⟨Φ.numVars + (2 * i.1 + 1), by
-          change Φ.numVars + (2 * i.1 + 1) < Φ.numVars + 2 * Φ.clauses.length; omega⟩ =
-          y ⟨Φ.numVars + 2 * i.1 + 1, slk1_lt Φ i⟩ :=
-        congrArg y (Fin.ext (Nat.add_assoc Φ.numVars (2 * i.1) 1).symm)
+      have hy1 : y ⟨Φ.numVars + (2 * i.val + 1), by
+          change Φ.numVars + (2 * i.val + 1) < Φ.numVars + 2 * Φ.clauses.length; omega⟩ =
+          y ⟨Φ.numVars + 2 * i.val + 1, slk1_lt Φ i⟩ :=
+        congrArg y (Fin.ext (Nat.add_assoc Φ.numVars (2 * i.val) 1).symm)
       exact if_congr (iff_of_eq (congrArg (· = true) hy1)) rfl rfl
     rw [hzero, add_zero, h0, h1]
   rw [hvar, hslk]; dsimp only [threeSATToZeroOneIP, c, τ]; constructor <;> intro h <;> omega
@@ -722,39 +726,40 @@ theorem threeSATToZeroOneIP_mem_iff (Φ : ThreeSATInstance) :
     ZeroOneIPInstance.isFeasible_iff, mem_threeSATLanguage_iff, ThreeSATInstance.isSatisfiable_iff]
   constructor
   · rintro ⟨y, hy⟩
-    refine ⟨fun v ↦ y ⟨v.1, by change v.1 < Φ.numVars + 2 * _; omega⟩, fun c hc ↦ ?_⟩
+    refine ⟨fun v ↦ y ⟨v.val, by change v.val < Φ.numVars + 2 * _; omega⟩, fun c hc ↦ ?_⟩
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hc
     have hrow := (threeSATToZeroOneIP_row_eq_iff Φ y ⟨i, hi⟩).mp (hy ⟨i, hi⟩)
     by_contra hnsat; simp only [ThreeSATClause.satisfies_iff, not_or] at hnsat
     have hcnt : satCount (Φ.clauses[i]'hi)
-        (fun v ↦ y ⟨v.1, by change v.1 < Φ.numVars + 2 * _; omega⟩) = 0 := by
+        (fun v ↦ y ⟨v.val, by change v.val < Φ.numVars + 2 * _; omega⟩) = 0 := by
       simp [satCount, hnsat.1, hnsat.2.1, hnsat.2.2]
     change satCount (Φ.clauses[i]'hi) _ + _ + _ = 3 at hrow
     rw [hcnt] at hrow; split_ifs at hrow <;> omega
   · rintro ⟨τ, hτ⟩
     let y : Fin (threeSATToZeroOneIP Φ).numVars → Bool := fun u ↦
-      if hu : u.1 < Φ.numVars then τ ⟨u.1, hu⟩
-      else let d := u.1 - Φ.numVars
+      if hu : u.val < Φ.numVars then τ ⟨u.val, hu⟩
+      else let d := u.val - Φ.numVars
         if hj : d / 2 < Φ.clauses.length then
           let k : ℤ := satCount (Φ.clauses[d / 2]'hj) τ
           if d % 2 = 0 then decide (k ≤ 2) else decide (k ≤ 1)
         else false
     refine ⟨y, fun i ↦ (threeSATToZeroOneIP_row_eq_iff Φ y i).mpr ?_⟩
-    have hi : i.1 < Φ.clauses.length := row_lt Φ i
+    have hi : i.val < Φ.clauses.length := row_lt Φ i
     have hτ_eq : (fun v : Fin Φ.numVars ↦
-        y ⟨v.1, by change v.1 < Φ.numVars + 2 * _; omega⟩) = τ := funext fun v ↦ dite_eq_left v.2
-    have hd0 : (Φ.numVars + 2 * i.1 - Φ.numVars) / 2 = i.1 := by omega
-    have hd1 : (Φ.numVars + 2 * i.1 + 1 - Φ.numVars) / 2 = i.1 := by omega
-    have hy0 : y ⟨Φ.numVars + 2 * i.1, slk0_lt Φ i⟩ =
-        decide (satCount (Φ.clauses[i.1]'(row_lt Φ i)) τ ≤ 2) := by
+        y ⟨v.val, by change v.val < Φ.numVars + 2 * _; omega⟩) = τ :=
+      funext fun v ↦ dite_eq_left v.isLt
+    have hd0 : (Φ.numVars + 2 * i.val - Φ.numVars) / 2 = i.val := by omega
+    have hd1 : (Φ.numVars + 2 * i.val + 1 - Φ.numVars) / 2 = i.val := by omega
+    have hy0 : y ⟨Φ.numVars + 2 * i.val, slk0_lt Φ i⟩ =
+        decide (satCount (Φ.clauses[i.val]'(row_lt Φ i)) τ ≤ 2) := by
       dsimp only [y]; rw [dite_eq_right (by omega), dite_eq_left (by omega), ite_eq_left (by omega)]
       simp_rw [hd0]
-    have hy1 : y ⟨Φ.numVars + 2 * i.1 + 1, slk1_lt Φ i⟩ =
-        decide (satCount (Φ.clauses[i.1]'(row_lt Φ i)) τ ≤ 1) := by
+    have hy1 : y ⟨Φ.numVars + 2 * i.val + 1, slk1_lt Φ i⟩ =
+        decide (satCount (Φ.clauses[i.val]'(row_lt Φ i)) τ ≤ 1) := by
       dsimp only [y]
       rw [dite_eq_right (by omega), dite_eq_left (by omega), ite_eq_right (by omega)]; simp_rw [hd1]
     rw [hτ_eq, hy0, hy1]
-    have hsat := ThreeSATClause.satisfies_iff.mp (hτ (Φ.clauses[i.1]'(row_lt Φ i))
+    have hsat := ThreeSATClause.satisfies_iff.mp (hτ (Φ.clauses[i.val]'(row_lt Φ i))
       (List.getElem_mem hi))
     dsimp only [satCount] at *; rcases hsat with h | h | h <;> simp [h] <;> split_ifs <;> omega
 
@@ -768,46 +773,9 @@ private lemma encodeThreeSAT_eq_tokList (Φ : ThreeSATInstance) :
   rw [encodeThreeSAT_def, threeSATTokList, List.flatMap_cons, List.flatMap_assoc]
   congr 1; exact List.flatMap_congr fun _ _ ↦ by simp [List.append_assoc]
 
-private def encThreeSAT : ThreeSATInstance ↪ List Bool :=
-  ⟨fun Φ ↦ encList encUnary (threeSATTokList Φ), fun _ _ h ↦
-    encodeThreeSAT_injective <| by
-      rw [encodeThreeSAT_eq_tokList, encodeThreeSAT_eq_tokList, (encList encUnary).injective h]⟩
-
-private local instance instHasCslibEncodingThreeSAT :
-    HasCslibEncoding encodeThreeSAT encThreeSAT where
-  to_cslib := computableInPolyTime_reencode_along hasCslibEncoding_unaryTokens.to_cslib
-    threeSATTokList encodeThreeSAT_eq_tokList (fun _ ↦ rfl)
-  of_cslib := computableInPolyTime_reencode_along hasCslibEncoding_unaryTokens.of_cslib
-    threeSATTokList (fun _ ↦ rfl) encodeThreeSAT_eq_tokList
-
-@[local fun_prop]
-private theorem threeSAT_tokens_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ThreeSATInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encThreeSAT) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ threeSATTokList (f x))
-      enc (encList encUnary) :=
-  hf.of_enc_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem threeSAT_numVars_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ThreeSATInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encThreeSAT) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).numVars) enc encUnary :=
-  (Turing.MultiTapeTM.ComputableInPolyTime.listGetDWithInput
-    (threeSAT_tokens_mt hf) (.const 0) 0).of_enc_eq fun _ ↦ rfl
-
-@[local fun_prop]
-private theorem threeSAT_numClauses_mt {α : Type} {enc : α ↪ List Bool}
-    {f : α → ThreeSATInstance}
-    (hf : Turing.MultiTapeTM.ComputableInPolyTime f enc encThreeSAT) :
-    Turing.MultiTapeTM.ComputableInPolyTime (fun x ↦ (f x).clauses.length) enc encUnary := by
-  have h : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun x ↦ ((threeSATTokList (f x)).length - 1) / 6) enc encUnary := by polytime
-  refine h.of_enc_eq fun x ↦ congrArg encUnary ?_
-  have hlen : (threeSATTokList (f x)).length = 1 + (f x).clauses.length * 6 := by
-    rw [threeSATTokList, List.length_cons,
-      PaperLib.Computability.length_flatMap_const (m := 6) (fun _ ↦ rfl)]; omega
-  rw [hlen]; omega
+private lemma nthUnaryToken_encodeThreeSAT_tok (Φ : ThreeSATInstance) (r : ℕ) :
+    nthUnaryToken (encodeThreeSAT Φ) r = (threeSATTokList Φ).getD r 0 := by
+  rw [encodeThreeSAT_eq_tokList, nthUnaryToken_flatMap_encodeUnaryNat]
 
 private lemma getD_threeSATTokList (Φ : ThreeSATInstance) {i r : ℕ}
     (hi : i < Φ.clauses.length) (hr : r < 6) :
@@ -841,113 +809,152 @@ private def satRhsNat (Φ : ThreeSATInstance) (i : ℕ) : ℕ :=
   let tok := threeSATTokList Φ
   3 - (1 - tok.getD (2 + 6 * i) 0) - (1 - tok.getD (4 + 6 * i) 0) - (1 - tok.getD (6 + 6 * i) 0)
 
+private lemma nat_decide_eq_beq (a b : ℕ) : decide (a = b) = (a == b) := by
+  by_cases h : a = b <;> simp [h]
+
+private lemma boolToNat_poly {α αΓ : Type} [Finite αΓ] {ea : α → List αΓ} {f : α → Bool}
+    (hf : ComputableInPolyTime ea encodeBool f) :
+    ComputableInPolyTime ea unaryUnit (fun x ↦ (f x).toNat) :=
+  (ComputableInPolyTime.ite hf (pconst 1) (pconst 0)).of_eq fun x ↦ by cases f x <;> rfl
+
 /-- `threeSATToZeroOneIP` is computable in polynomial time from `encodeThreeSAT` to
 `encodeZeroOneIP`. -/
 theorem computableInPolyTime_threeSATToZeroOneIP :
     ComputableInPolyTime encodeThreeSAT encodeZeroOneIP threeSATToZeroOneIP := by
-  refine computableInPolyTime_of_cslib ?_
-  have hpos : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ satPosHit q.fst.fst q.fst.snd q.snd)
-      (encPair (encPair encThreeSAT encUnary) encUnary) encUnary := by
-    polytime [satPosHit, satLitHit]
-  have hneg : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ satNegHit q.fst.fst q.fst.snd q.snd)
-      (encPair (encPair encThreeSAT encUnary) encUnary) encUnary := by
-    polytime [satNegHit, satLitHit]
-  have hrhs : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : ThreeSATInstance × ℕ ↦ satRhsNat p.fst p.snd)
-      (encPair encThreeSAT encUnary) encUnary := by polytime [satRhsNat]
-  have hcell : Turing.MultiTapeTM.ComputableInPolyTime
+  let e1 := encodeProdList encodeThreeSAT unaryUnit
+  let e2 := encodeProdList e1 unaryUnit
+  have hraw0 : ComputableInPolyTime encodeThreeSAT (id : List Bool → List Bool) encodeThreeSAT :=
+    computableInPolyTime_encode_raw encodeThreeSAT
+  have htok2 (off : ℕ) : ComputableInPolyTime e2 unaryUnit
+      (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ (threeSATTokList q.1.1).getD (off + 6 * q.1.2) 0) :=
+    (((pfst.comp (pfst.comp hraw0)).prodMk
+      (padd (pconst off) (pmul (pconst 6) (pfst.comp psnd)))).comp
+      computableInPolyTime_nthUnaryToken).of_eq fun ⟨⟨Φ, i⟩, _⟩ ↦
+      nthUnaryToken_encodeThreeSAT_tok Φ (off + 6 * i)
+  have hlit (p : ℕ) : ComputableInPolyTime e2 unaryUnit
+      (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ satLitHit (threeSATTokList q.1.1) q.1.2 q.2 p) :=
+    (padd (padd
+      (boolToNat_poly ((peq (htok2 1) psnd).and (peq (htok2 2) (pconst p))))
+      (boolToNat_poly ((peq (htok2 3) psnd).and (peq (htok2 4) (pconst p)))))
+      (boolToNat_poly ((peq (htok2 5) psnd).and (peq (htok2 6) (pconst p))))).of_eq fun _ ↦ by
+      simp [satLitHit, nat_decide_eq_beq]
+  have hn2 : ComputableInPolyTime e2 unaryUnit
+      (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ q.1.1.numVars) :=
+    (pfst.comp pfst).comp computableInPolyTime_numVars_threeSAT
+  have hi2 : ComputableInPolyTime e2 unaryUnit (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ q.1.2) :=
+    pfst.comp psnd
+  have hpos : ComputableInPolyTime e2 unaryUnit
+      (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ satPosHit q.1.1 q.1.2 q.2) :=
+    (ComputableInPolyTime.ite (plt psnd hn2) (hlit 1)
+      (boolToNat_poly ((peq (psub psnd hn2) (pmul (pconst 2) hi2)).or
+        (peq (psub psnd hn2) (padd (pmul (pconst 2) hi2) (pconst 1)))))).of_eq fun _ ↦ by
+      simp [satPosHit, nat_decide_eq_beq]
+  have hneg : ComputableInPolyTime e2 unaryUnit
+      (fun q : (ThreeSATInstance × ℕ) × ℕ ↦ satNegHit q.1.1 q.1.2 q.2) :=
+    (ComputableInPolyTime.ite (plt psnd hn2) (hlit 0) (pconst 0)).of_eq fun _ ↦ by
+      simp [satNegHit]
+  have htok1 (off : ℕ) : ComputableInPolyTime e1 unaryUnit
+      (fun p : ThreeSATInstance × ℕ ↦ (threeSATTokList p.1).getD (off + 6 * p.2) 0) :=
+    (((pfst.comp hraw0).prodMk (padd (pconst off) (pmul (pconst 6) psnd))).comp
+      computableInPolyTime_nthUnaryToken).of_eq fun ⟨Φ, i⟩ ↦
+      nthUnaryToken_encodeThreeSAT_tok Φ (off + 6 * i)
+  have hrhs : ComputableInPolyTime e1 unaryUnit
+      (fun p : ThreeSATInstance × ℕ ↦ satRhsNat p.1 p.2) :=
+    psub (psub (psub (pconst 3) (psub (pconst 1) (htok1 2))) (psub (pconst 1) (htok1 4)))
+      (psub (pconst 1) (htok1 6))
+  have hcell : ComputableInPolyTime e2 (id : List Bool → List Bool)
       (fun q : (ThreeSATInstance × ℕ) × ℕ ↦
-        [satPosHit q.fst.fst q.fst.snd q.snd - satNegHit q.fst.fst q.fst.snd q.snd,
-         satNegHit q.fst.fst q.fst.snd q.snd - satPosHit q.fst.fst q.fst.snd q.snd])
-      (encPair (encPair encThreeSAT encUnary) encUnary) (encList encUnary) :=
-    Turing.MultiTapeTM.ComputableInPolyTime.cons'
-      (Turing.MultiTapeTM.ComputableInPolyTime.unary_sub' hpos hneg)
-      (Turing.MultiTapeTM.ComputableInPolyTime.cons'
-        (Turing.MultiTapeTM.ComputableInPolyTime.unary_sub' hneg hpos) (.const []))
-  have hhdr : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun Φ : ThreeSATInstance ↦ [Φ.numVars + 2 * Φ.clauses.length, Φ.clauses.length])
-      encThreeSAT (encList encUnary) := by polytime
-  have hrows : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun Φ : ThreeSATInstance ↦ List.range Φ.clauses.length)
-      encThreeSAT (encList encUnary) := by polytime
-  have hcols : Turing.MultiTapeTM.ComputableInPolyTime
-      (fun p : ThreeSATInstance × ℕ ↦ List.range (p.fst.numVars + 2 * p.fst.clauses.length))
-      (encPair encThreeSAT encUnary) (encList encUnary) := by polytime
-  have h : Turing.MultiTapeTM.ComputableInPolyTime
+        encodeUnaryNat (satPosHit q.1.1 q.1.2 q.2 - satNegHit q.1.1 q.1.2 q.2) ++
+          encodeUnaryNat (satNegHit q.1.1 q.1.2 q.2 - satPosHit q.1.1 q.1.2 q.2)) :=
+    papp ((psub hpos hneg).comp computableInPolyTime_encodeUnaryNat)
+      ((psub hneg hpos).comp computableInPolyTime_encodeUnaryNat)
+  have hhdr : ComputableInPolyTime encodeThreeSAT (id : List Bool → List Bool)
       (fun Φ : ThreeSATInstance ↦
-        [Φ.numVars + 2 * Φ.clauses.length, Φ.clauses.length] ++
-          ((List.range Φ.clauses.length).flatMap fun i ↦
-            (List.range (Φ.numVars + 2 * Φ.clauses.length)).flatMap fun j ↦
-              [satPosHit Φ i j - satNegHit Φ i j, satNegHit Φ i j - satPosHit Φ i j]) ++
-          ((List.range Φ.clauses.length).flatMap fun i ↦ [satRhsNat Φ i, 0]))
-      encThreeSAT (encList encUnary) :=
-    Turing.MultiTapeTM.ComputableInPolyTime.listAppend'
-      (Turing.MultiTapeTM.ComputableInPolyTime.listAppend' hhdr
-        (Turing.MultiTapeTM.ComputableInPolyTime.flatMapWithInput hrows
-          (Turing.MultiTapeTM.ComputableInPolyTime.flatMapWithInput hcols hcell)))
-      (Turing.MultiTapeTM.ComputableInPolyTime.flatMapWithInput hrows
-        (Turing.MultiTapeTM.ComputableInPolyTime.cons' hrhs (.const [0])))
-  refine h.of_enc_eq fun Φ ↦ congrArg (encList encUnary) ?_
-  rw [zeroOneIPTokens_def]
+        encodeUnaryNat (Φ.numVars + 2 * Φ.clauses.length) ++ encodeUnaryNat Φ.clauses.length) :=
+    papp ((padd computableInPolyTime_numVars_threeSAT
+      (pmul (pconst 2) computableInPolyTime_numClauses_threeSAT)).comp
+      computableInPolyTime_encodeUnaryNat)
+      (computableInPolyTime_numClauses_threeSAT.comp computableInPolyTime_encodeUnaryNat)
+  have hcols : ComputableInPolyTime e1 unaryUnit
+      (fun p : ThreeSATInstance × ℕ ↦ p.1.numVars + 2 * p.1.clauses.length) :=
+    padd (pfst.comp computableInPolyTime_numVars_threeSAT)
+      (pmul (pconst 2) (pfst.comp computableInPolyTime_numClauses_threeSAT))
+  have hmat := computableInPolyTime_numClauses_threeSAT.build_flatMap_bool
+    (hcols.build_flatMap_bool hcell)
+  have hrhsBits := computableInPolyTime_numClauses_threeSAT.build_flatMap_bool
+    (papp (hrhs.comp computableInPolyTime_encodeUnaryNat) (pconst (encodeUnaryNat 0)))
+  refine computableInPolyTime_of_encode_eq (papp (papp hhdr hmat) hrhsBits) fun Φ ↦ ?_
+  rw [encodeZeroOneIP_def, zeroOneIPTokens_def]
   dsimp only [threeSATToZeroOneIP]
+  simp only [List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
   congr 1
   · congr 1
-    refine flatMap_finRange_eq_range' Φ.clauses.length _ _ fun i ↦ ?_
-    refine flatMap_finRange_eq_range' (Φ.numVars + 2 * Φ.clauses.length) _ _ fun u ↦ ?_
-    have hentry : (if hu : u.val < Φ.numVars then
-          let c := Φ.clauses[i.val]'i.isLt; let v : Fin Φ.numVars := ⟨u.val, hu⟩
-          (if v = c.fst.fst then if c.fst.snd then (1 : ℤ) else -1 else 0) +
-            (if v = c.snd.fst.fst then if c.snd.fst.snd then 1 else -1 else 0) +
-            (if v = c.snd.snd.fst then if c.snd.snd.snd then 1 else -1 else 0)
-        else let d := u.val - Φ.numVars; if d = 2 * i.val ∨ d = 2 * i.val + 1 then 1 else 0) =
-        (satPosHit Φ i.val u.val : ℤ) - (satNegHit Φ i.val u.val : ℤ) := by
-      by_cases hu : u.val < Φ.numVars
-      · rw [dite_eq_left hu]
-        simp only [satPosHit, satNegHit, satLitHit, hu, decide_true, ↓reduceIte, Fin.ext_iff,
-          getD_threeSATTokList Φ i.isLt (r := 0) (by omega),
+    rw [flatMap_finRange_eq_range' Φ.clauses.length _ (fun i ↦
+      (List.range (Φ.numVars + 2 * Φ.clauses.length)).flatMap fun j ↦
+        [satPosHit Φ i j - satNegHit Φ i j, satNegHit Φ i j - satPosHit Φ i j])]
+    · rw [List.flatMap_assoc]
+      refine List.flatMap_congr fun i _ ↦ ?_
+      rw [List.flatMap_assoc]
+      refine List.flatMap_congr fun j _ ↦ ?_
+      simp
+    · intro i
+      refine flatMap_finRange_eq_range' (Φ.numVars + 2 * Φ.clauses.length) _ _ fun u ↦ ?_
+      have hentry : (if hu : u.val < Φ.numVars then
+            let c := Φ.clauses[i.val]'i.isLt; let v : Fin Φ.numVars := ⟨u.val, hu⟩
+            (if v = c.fst.fst then if c.fst.snd then (1 : ℤ) else -1 else 0) +
+              (if v = c.snd.fst.fst then if c.snd.fst.snd then 1 else -1 else 0) +
+              (if v = c.snd.snd.fst then if c.snd.snd.snd then 1 else -1 else 0)
+          else let d := u.val - Φ.numVars; if d = 2 * i.val ∨ d = 2 * i.val + 1 then 1 else 0) =
+          (satPosHit Φ i.val u.val : ℤ) - (satNegHit Φ i.val u.val : ℤ) := by
+        by_cases hu : u.val < Φ.numVars
+        · rw [dite_eq_left hu]
+          simp only [satPosHit, satNegHit, satLitHit, hu, decide_true, ↓reduceIte, Fin.ext_iff,
+            getD_threeSATTokList Φ i.isLt (r := 0) (by omega),
+            getD_threeSATTokList Φ i.isLt (r := 1) (by omega),
+            getD_threeSATTokList Φ i.isLt (r := 2) (by omega),
+            getD_threeSATTokList Φ i.isLt (r := 3) (by omega),
+            getD_threeSATTokList Φ i.isLt (r := 4) (by omega),
+            getD_threeSATTokList Φ i.isLt (r := 5) (by omega),
+            List.getD_cons_zero, List.getD_cons_succ]
+          set c := Φ.clauses[i.val]'i.isLt
+          have hlit (v : ℕ) (p : Bool) : (if u.val = v then if p then (1 : ℤ) else -1 else 0) =
+              ((((v == u.val) && ((cond p 1 0 : ℕ) == 1)).toNat : ℕ) : ℤ) -
+              ((((v == u.val) && ((cond p 1 0 : ℕ) == 0)).toNat : ℕ) : ℤ) := by
+            by_cases he : u.val = v
+            · subst he; cases p <;> simp
+            · simp [he, beq_eq_false_iff_ne.mpr (Ne.symm he)]
+          rw [hlit c.fst.fst.val c.fst.snd, hlit c.snd.fst.fst.val c.snd.fst.snd,
+            hlit c.snd.snd.fst.val c.snd.snd.snd]
+          push_cast; ring
+        · rw [dite_eq_right hu]
+          simp only [satPosHit, satNegHit, hu, decide_false, Bool.false_eq_true, ↓reduceIte]
+          by_cases h1 : u.val - Φ.numVars = 2 * i.val <;>
+            by_cases h2 : u.val - Φ.numVars = 2 * i.val + 1
+          · simp [h1]
+          · simp [h1]
+          · simp [h2]
+          · simp [h1, h2, beq_eq_false_iff_ne.mpr h1, beq_eq_false_iff_ne.mpr h2]
+      rw [hentry]
+      exact List.cons_eq_cons.mpr ⟨by omega, List.cons_eq_cons.mpr ⟨by omega, rfl⟩⟩
+  · rw [flatMap_finRange_eq_range' Φ.clauses.length _ (fun i ↦ [satRhsNat Φ i, 0])]
+    · rw [List.flatMap_assoc]
+      refine List.flatMap_congr fun i _ ↦ ?_
+      simp
+    · intro i
+      have hrhs_eq : ((3 : ℤ) - (if (Φ.clauses[i.val]'i.isLt).fst.snd then 0 else 1) -
+            (if (Φ.clauses[i.val]'i.isLt).snd.fst.snd then 0 else 1) -
+            (if (Φ.clauses[i.val]'i.isLt).snd.snd.snd then 0 else 1)) =
+          (satRhsNat Φ i.val : ℤ) := by
+        simp only [satRhsNat,
           getD_threeSATTokList Φ i.isLt (r := 1) (by omega),
-          getD_threeSATTokList Φ i.isLt (r := 2) (by omega),
           getD_threeSATTokList Φ i.isLt (r := 3) (by omega),
-          getD_threeSATTokList Φ i.isLt (r := 4) (by omega),
           getD_threeSATTokList Φ i.isLt (r := 5) (by omega),
           List.getD_cons_zero, List.getD_cons_succ]
-        set c := Φ.clauses[i.val]'i.isLt
-        have hlit (v : ℕ) (p : Bool) : (if u.val = v then if p then (1 : ℤ) else -1 else 0) =
-            ((((v == u.val) && ((cond p 1 0 : ℕ) == 1)).toNat : ℕ) : ℤ) -
-            ((((v == u.val) && ((cond p 1 0 : ℕ) == 0)).toNat : ℕ) : ℤ) := by
-          by_cases he : u.val = v
-          · subst he; cases p <;> simp
-          · simp [he, beq_eq_false_iff_ne.mpr (Ne.symm he)]
-        rw [hlit c.fst.fst.val c.fst.snd, hlit c.snd.fst.fst.val c.snd.fst.snd,
-          hlit c.snd.snd.fst.val c.snd.snd.snd]
-        push_cast; ring
-      · rw [dite_eq_right hu]
-        simp only [satPosHit, satNegHit, hu, decide_false, Bool.false_eq_true, ↓reduceIte]
-        by_cases h1 : u.val - Φ.numVars = 2 * i.val <;>
-          by_cases h2 : u.val - Φ.numVars = 2 * i.val + 1
-        · simp [h1]
-        · simp [h1]
-        · simp [h2]
-        · simp [h1, h2, beq_eq_false_iff_ne.mpr h1, beq_eq_false_iff_ne.mpr h2]
-    rw [hentry]
-    exact List.cons_eq_cons.mpr ⟨by omega, List.cons_eq_cons.mpr ⟨by omega, rfl⟩⟩
-  · refine flatMap_finRange_eq_range' Φ.clauses.length _ _ fun i ↦ ?_
-    have hrhs_eq : ((3 : ℤ) - (if (Φ.clauses[i.val]'i.isLt).fst.snd then 0 else 1) -
-          (if (Φ.clauses[i.val]'i.isLt).snd.fst.snd then 0 else 1) -
-          (if (Φ.clauses[i.val]'i.isLt).snd.snd.snd then 0 else 1)) =
-        (satRhsNat Φ i.val : ℤ) := by
-      simp only [satRhsNat,
-        getD_threeSATTokList Φ i.isLt (r := 1) (by omega),
-        getD_threeSATTokList Φ i.isLt (r := 3) (by omega),
-        getD_threeSATTokList Φ i.isLt (r := 5) (by omega),
-        List.getD_cons_zero, List.getD_cons_succ]
-      cases (Φ.clauses[i.val]'i.isLt).fst.snd <;>
-        cases (Φ.clauses[i.val]'i.isLt).snd.fst.snd <;>
-        cases (Φ.clauses[i.val]'i.isLt).snd.snd.snd <;> rfl
-    rw [hrhs_eq, Int.toNat_natCast]
-    simp
+        cases (Φ.clauses[i.val]'i.isLt).fst.snd <;>
+          cases (Φ.clauses[i.val]'i.isLt).snd.fst.snd <;>
+          cases (Φ.clauses[i.val]'i.isLt).snd.snd.snd <;> rfl
+      rw [hrhs_eq, Int.toNat_natCast]
+      simp
 
 /-- Polynomial-time many-one reduction from `threeSATLanguage` to `zeroOneIPLanguage`. -/
 theorem polyTimeManyOneReducible_threeSAT_zeroOneIP :

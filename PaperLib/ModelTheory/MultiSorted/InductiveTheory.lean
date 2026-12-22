@@ -800,7 +800,7 @@ end MSDirectLimit
     (binaryRelLang.{u, v, w} S₀).MSStructure (fun _ ↦ ULift.{w₁} (Fin (n + 2))) where
   funMap fn _ := fn.elim
   relMap {m _} _ :=
-    { xs | if hm : m = 2 then (xs (hm ▸ 0)).down.1 < (xs (hm ▸ 1)).down.1 else False }
+    { xs | if hm : m = 2 then (xs (hm ▸ 0)).down.val < (xs (hm ▸ 1)).down.val else False }
 
 @[instance_reducible] private def instBinRelNatLt (S₀ : Type w) :
     (binaryRelLang.{u, v, w} S₀).MSStructure (fun _ ↦ ULift.{w₁} ℕ) where
@@ -842,8 +842,8 @@ theorem exists_isMSDirectedSystem :
     rw [natChainEmbedding_succ step (le_refl n), natChainEmbedding_refl,
       Embedding.comp_apply] at hx
     have hx' : ULift.up x.down.castSucc = ULift.up (Fin.last (n + 2)) := hx
-    have hlt : x.down.1 < n + 2 := x.down.2
-    have heq : x.down.1 = n + 2 := congrArg (fun z : ULift (Fin (n + 3)) ↦ z.down.1) hx'
+    have hlt : x.down.val < n + 2 := x.down.isLt
+    have heq : x.down.val = n + 2 := congrArg (fun z : ULift (Fin (n + 3)) ↦ z.down.val) hx'
     omega
   exact ⟨S₀, nontrivial_ulift_nat, L₀, G₀, hntG, instBinRelFinLt S₀, natChainEmbedding step,
     hnsurj, isMSDirectedSystem_natChainEmbedding step⟩

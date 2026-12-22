@@ -1,7 +1,10 @@
 module
 
 public import PaperLib.Geometry.Euclidean.MedialAxis
-public import TauCeti.Topology.Algebra.Module.WeakSpace
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+public import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+public import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+public import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.InnerProductSpace.LinearMap
@@ -36,6 +39,12 @@ upgrading to strong convergence toward `Metric.nearestPointProj S (p 0)`, and no
 - Witnesses: `withScaledInner_norm_ne_norm_witness`, `nearestPointProj_affineSublevel_two_smul`,
   `exists_nontrivial_haugazeau_tendsto_nearestPointProj`,
   `haugazeau_sharpness_without_anchor_bound`, `haugazeau_sharpness_without_weak_cluster`.
+
+## References
+
+* M. Marques Alves, J. E. Navarro Caballero, R. T. Marcavillaca, *An inexact inertial projective
+  splitting algorithm with strong convergence*, arXiv:2507.05382 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

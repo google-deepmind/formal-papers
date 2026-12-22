@@ -45,6 +45,11 @@ meet-continuous quasicontinuous dcpo is a continuous dcpo
   positive witness (`ℕ`) and negative witness (the double-chain dcpo `Order.DoubleChainDcpo` which
   is quasicontinuous and locally finitary compact in its Scott topology, yet fails both
   meet-continuity and continuity).
+
+## References
+
+* Z. Lyu, X. Xie, H. Kou, *A Note on the Category of c-spaces*, arXiv:2211.12734 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -212,9 +217,9 @@ theorem exists_directedOn_inter_of_filtered_finite {ℱ : Set (Set P)} (hℱne :
   have hφ_comp : ∀ F ∈ ℱ, IsCompact (φ F) := by
     intro F hF
     let Fsub : Set (Topology.WithUpperSet M) :=
-      {x : Topology.WithUpperSet M | (ofM x).1 ∈ F}
+      {x : Topology.WithUpperSet M | (ofM x).val ∈ F}
     have hFsub_fin : Fsub.Finite := by
-      have hinj : Function.Injective (fun x : Topology.WithUpperSet M ↦ (ofM x).1) :=
+      have hinj : Function.Injective (fun x : Topology.WithUpperSet M ↦ (ofM x).val) :=
         Subtype.val_injective.comp Topology.WithUpperSet.ofUpperSet.injective
       exact (hℱfin F hF).preimage hinj.injOn
     have hker : nhdsKer Fsub = φ F := by
@@ -224,8 +229,8 @@ theorem exists_directedOn_inter_of_filtered_finite {ℱ : Set (Set P)} (hℱne :
         mem_image, mem_preimage]
       constructor
       · rintro ⟨y, hyF, hxy⟩
-        have hle : (ofM y).1 ≤ (ofM x).1 := hxy
-        exact ⟨ofM x, mem_upperClosure.mpr ⟨(ofM y).1, hyF, hle⟩,
+        have hle : (ofM y).val ≤ (ofM x).val := hxy
+        exact ⟨ofM x, mem_upperClosure.mpr ⟨(ofM y).val, hyF, hle⟩,
           Topology.WithUpperSet.toUpperSet_ofUpperSet x⟩
       · rintro ⟨y, hyF, rfl⟩
         obtain ⟨a, haF, hay⟩ := mem_upperClosure.mp hyF
@@ -257,7 +262,7 @@ theorem exists_directedOn_inter_of_filtered_finite {ℱ : Set (Set P)} (hℱne :
       apply hx
       obtain ⟨z, hzC, hzx⟩ := hy
       have hz_eq : z = ofM y := congrArg ofM hzx
-      have hxy' : (ofM x).1 ≤ (ofM y).1 := hxy
+      have hxy' : (ofM x).val ≤ (ofM y).val := hxy
       exact ⟨ofM x, hClow hxy' (hz_eq ▸ hzC), Topology.WithUpperSet.toUpperSet_ofUpperSet x⟩
     · rintro _ ⟨F, hF, rfl⟩
       obtain ⟨c, hcC, hcF⟩ := hChit F hF
@@ -274,7 +279,7 @@ theorem exists_directedOn_inter_of_filtered_finite {ℱ : Set (Set P)} (hℱne :
     have hdirM := isDirectedOn_of_isIrreducible_withUpperSet hAirr
     rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
     obtain ⟨z, hz, hxz, hyz⟩ := hdirM x hx y hy
-    exact ⟨z.1, ⟨z, hz, rfl⟩, hxz, hyz⟩
+    exact ⟨z.val, ⟨z, hz, rfl⟩, hxz, hyz⟩
   refine ⟨Subtype.val '' (ofM '' A), (hAirr.nonempty.image ofM).image Subtype.val, hAdir,
     ?_, ?_⟩
   · rintro _ ⟨x, ⟨x', hx'A, rfl⟩, rfl⟩
@@ -282,11 +287,11 @@ theorem exists_directedOn_inter_of_filtered_finite {ℱ : Set (Set P)} (hℱne :
     have hy_eq : y = ofM x' := by
       have := congrArg ofM hyx'
       simpa [toM, ofM] using this
-    exact ⟨hy_eq ▸ hyC, x'.2⟩
+    exact ⟨hy_eq ▸ hyC, x'.property⟩
   · intro F hF
     obtain ⟨y, hyA, hyφ⟩ := hAmin.prop.2 (φ F) ⟨F, hF, rfl⟩
     obtain ⟨x, hxF, rfl⟩ := hyφ
-    exact ⟨x.1, ⟨x, ⟨toM x, hyA, rfl⟩, rfl⟩, hxF⟩
+    exact ⟨x.val, ⟨x, ⟨toM x, hyA, rfl⟩, rfl⟩, hxF⟩
 
 /-- **Order-Theoretic Rudin Lemma**: for any nonempty family `ℱ` of nonempty finite subsets of a
 preorder `P` that is filtered with respect to upward closures, there exists a nonempty directed
@@ -383,9 +388,9 @@ theorem IsQuasicontinuous.exists_between [IsDirectedComplete P] {F : Set P} {x :
   have hℋ_ne : ℋ.Nonempty := by
     obtain ⟨G₀, hG₀⟩ := hℱ₀ne
     obtain ⟨hG₀ne, hG₀fin, hG₀x⟩ := hℱ₀prop G₀ hG₀
-    have h_ex_g : ∀ g : G₀, ∃ H : Set P, H.Nonempty ∧ H.Finite ∧ SetWayBelow H {g.1} := by
+    have h_ex_g : ∀ g : G₀, ∃ H : Set P, H.Nonempty ∧ H.Finite ∧ SetWayBelow H {g.val} := by
       intro g
-      obtain ⟨ℱg, hℱgne, hℱgprop, _, _⟩ := IsQuasicontinuous.exists_filtered_finite g.1
+      obtain ⟨ℱg, hℱgne, hℱgprop, _, _⟩ := IsQuasicontinuous.exists_filtered_finite g.val
       obtain ⟨H, hH⟩ := hℱgne
       exact ⟨H, (hℱgprop H hH).1, (hℱgprop H hH).2.1, (hℱgprop H hH).2.2⟩
     choose H_g hH_g_ne hH_g_fin hH_g_wb using h_ex_g
@@ -440,10 +445,11 @@ theorem IsQuasicontinuous.exists_between [IsDirectedComplete P] {F : Set P} {x :
     obtain ⟨G₃, hG₃, hG₃sub⟩ := h_ex
     obtain ⟨hG₃ne, hG₃fin, hG₃x⟩ := hℱ₀prop G₃ hG₃
     have h_for_g : ∀ g : G₃, ∃ H : Set P, H.Nonempty ∧ H.Finite ∧
-        SetWayBelow H {g.1} ∧ H ⊆ (upperClosure H₁ : Set P) ∩ (upperClosure H₂ : Set P) := by
+        SetWayBelow H {g.val} ∧ H ⊆ (upperClosure H₁ : Set P) ∩ (upperClosure H₂ : Set P) := by
       intro g
-      obtain ⟨ℱg, hℱgne, hℱgprop, hℱgfilt, hℱginter⟩ := IsQuasicontinuous.exists_filtered_finite g.1
-      have hg𝒰 := hG₃sub g.2
+      obtain ⟨ℱg, hℱgne, hℱgprop, hℱgfilt, hℱginter⟩ :=
+          IsQuasicontinuous.exists_filtered_finite g.val
+      have hg𝒰 := hG₃sub g.property
       by_contra! hnot
       have hhit : ∀ K ∈ ℱg,
           (((upperClosure H₁ : Set P) ∩ (upperClosure H₂ : Set P))ᶜ ∩
@@ -465,7 +471,7 @@ theorem IsQuasicontinuous.exists_between [IsDirectedComplete P] {F : Set P} {x :
         exists_directedOn_inter_of_filtered_finite hℱgne
           (fun K hK ↦ (hℱgprop K hK).2.1) hℱgfilt hlow hhit
       obtain ⟨u, hu⟩ := IsDirectedComplete.exists_isLUB hDne hDdir
-      have hgu : g.1 ≤ u := by
+      have hgu : g.val ≤ u := by
         refine hℱginter ?_
         simp only [mem_iInter]
         intro K hK
@@ -520,8 +526,8 @@ theorem IsQuasicontinuous.exists_between [IsDirectedComplete P] {F : Set P} {x :
       have h_not_le : ∀ g ∈ G₀, ¬ g ≤ u := fun g hg hgu ↦
         hu_notG₀ (mem_upperClosure.mpr ⟨g, hg, hgu⟩)
       have h_ex_H : ∀ g : G₀, ∃ Hk : Set P, Hk.Nonempty ∧ Hk.Finite ∧
-          SetWayBelow Hk {g.1} ∧ u ∉ (upperClosure Hk : Set P) := fun g ↦
-        IsQuasicontinuous.exists_finite_setWayBelow_notMem (h_not_le g.1 g.2)
+          SetWayBelow Hk {g.val} ∧ u ∉ (upperClosure Hk : Set P) := fun g ↦
+        IsQuasicontinuous.exists_finite_setWayBelow_notMem (h_not_le g.val g.property)
       choose Hk hHk_ne hHk_fin hHk_wb hHk_miss using h_ex_H
       obtain ⟨hG₀ne, hG₀fin, hG₀x⟩ := hℱ₀prop G₀ hG₀
       let Hstar : Set P := ⋃ g : G₀, Hk g

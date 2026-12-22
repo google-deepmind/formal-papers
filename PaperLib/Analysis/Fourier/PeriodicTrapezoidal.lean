@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.ReImTopology
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
@@ -66,6 +67,11 @@ $N \ge 1$.
   estimates in complex and real settings.
 * `Fourier.trapezoidalIntegral_cos_witness`: exact quadrature of $\cos(2\pi x)$ on $[0, 1]$ for
   $N \ge 2$ versus $N = 1$ aliasing ($I_1 = 1 \ne 0$).
+
+## References
+
+* Hanwen Zhang, *Constructing optimal Wannier functions via potential theory: isolated single
+  band for matrix models*, arXiv:2502.08641 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -305,7 +311,7 @@ theorem trapezoidalIntegral_cexp {L : ℝ} (hL : 0 < L) {N : ℕ} (hN : 0 < N) (
   have hterm : ∀ j : ℕ,
       Complex.exp (2 * Real.pi * Complex.I * k * (((j : ℝ) * (L / N) : ℝ) : ℂ) / L) =
         ω ^ j := fun j ↦ by
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     push_cast
     field_simp
@@ -340,7 +346,7 @@ theorem trapezoidalIntegral_cexp {L : ℝ} (hL : 0 < L) {N : ℕ} (hN : 0 < N) (
         rw [h2, mul_comm]
       exact hdvd ⟨m, Int.cast_injective hk_eq⟩
     have hωN : ω ^ N = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← exp_natCast_mul]
       have hexp : (N : ℂ) * (2 * Real.pi * Complex.I * k / N) =
           k * (2 * Real.pi * Complex.I) := by
         field_simp
@@ -496,7 +502,7 @@ theorem exists_strip_holomorphic_of_analyticOnNhd_periodic
     (hg₀_an (z + L) (hU₀W (hV₀_shift z hz))).comp_of_eq
       (analyticAt_id.add analyticAt_const) rfl
   have hg₀_per_V₀ : Set.EqOn (fun z ↦ g₀ (z + L)) g₀ V₀ := by
-    refine hg₀_shift_an.eqOn_of_preconnected_of_eventuallyEq
+    refine AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hg₀_shift_an
       (hg₀_an.mono (hV₀_sub.trans hU₀W)) hV₀_preconn h0V₀ ?_
     refine analyticAt_zero_eventuallyEq_of_real
       (hg₀_shift_an 0 h0V₀) (hg₀_an 0 (hU₀W (hV₀_sub h0V₀))) fun x ↦ ?_
@@ -619,7 +625,8 @@ theorem exists_exp_decay_fourierCoeff_of_analyticOnNhd_periodic
     {L : ℝ} (hL : 0 < L) {f : ℝ → ℂ} (hper : Function.Periodic f L)
     (hf : AnalyticOnNhd ℝ f Set.univ) :
     ∃ M ≥ (0 : ℝ), ∃ δ > (0 : ℝ), ∀ k : ℤ,
-      ‖fourierCoeff (hT := ⟨hL⟩) hper.lift k‖ ≤ M * Real.exp (-2 * Real.pi * |k| * δ / L) := by
+      ‖AddCircle.fourierCoeff (hT :=
+        ⟨hL⟩) hper.lift k‖ ≤ M * Real.exp (-2 * Real.pi * |k| * δ / L) := by
   obtain ⟨δ, hδ, M, hM0, g, hg_diff, hg_per, hg_real, hg_bound⟩ :=
     exists_strip_holomorphic_of_analyticOnNhd_periodic hL hper hf
   have hFact : Fact (0 < L) := ⟨hL⟩
@@ -645,11 +652,11 @@ theorem hasSum_trapezoidalIntegral_sub_integral
     (hper : Function.Periodic f L) (hf : AnalyticOnNhd ℝ f Set.univ) :
     HasSum
       (fun m : ℤ ↦ if m = 0 then (0 : ℂ) else
-        (L : ℂ) * fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N))
+        (L : ℂ) * AddCircle.fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N))
       (trapezoidalIntegral L N f - ∫ x in (0 : ℝ)..L, f x) := by
   obtain ⟨M, _, δ, hδ, hc_bound⟩ :=
     exists_exp_decay_fourierCoeff_of_analyticOnNhd_periodic hL hper hf
-  set c : ℤ → ℂ := fun k ↦ fourierCoeff (hT := ⟨hL⟩) hper.lift k
+  set c : ℤ → ℂ := fun k ↦ AddCircle.fourierCoeff (hT := ⟨hL⟩) hper.lift k
   have hFact : Fact (0 < L) := ⟨hL⟩
   set r : ℝ := Real.exp (-2 * Real.pi * δ / L)
   have hr0 : 0 ≤ r := Real.exp_nonneg _
@@ -663,29 +670,29 @@ theorem hasSum_trapezoidalIntegral_sub_integral
     · refine hgeom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_
       refine (hc_bound n).trans_eq ?_
       dsimp only [r]
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 2
       rw [Int.cast_abs, Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg n)]
       ring
     · refine hgeom.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ ?_
       refine (hc_bound (-n)).trans_eq ?_
       dsimp only [r]
-      rw [← Real.exp_nat_mul]
+      rw [← Real.exp_natCast_mul]
       congr 2
       rw [Int.cast_abs, Int.cast_neg, Int.cast_natCast, abs_neg, abs_of_nonneg (Nat.cast_nonneg n)]
       ring
   have hc_summ : Summable c := hnorm_summ.of_norm
   let F : C(AddCircle L, ℂ) := ⟨hper.lift, continuous_coinduced_dom.mpr hf.continuous⟩
-  have hF_coeff : fourierCoeff F = c := rfl
+  have hF_coeff : AddCircle.fourierCoeff F = c := rfl
   have hpt : ∀ x : ℝ,
       HasSum (fun k : ℤ ↦ c k * Complex.exp (2 * Real.pi * Complex.I * k * x / L)) (f x) := by
     intro x
-    have hsum := has_pointwise_sum_fourier_series_of_summable
+    have hsum := AddCircle.hasSum_fourier_series_apply_of_summable
       (hF_coeff.symm ▸ hc_summ) (x : AddCircle L)
     have hFx : F (x : AddCircle L) = f x := hper.lift_coe x
     rw [hFx] at hsum
     refine hsum.congr_fun fun k ↦ ?_
-    rw [smul_eq_mul, fourier_coe_apply, hF_coeff]
+    rw [smul_eq_mul, AddCircle.fourier_coe_apply, hF_coeff]
   have hsum_range : HasSum
       (fun k : ℤ ↦ ∑ j ∈ Finset.range N,
         c k * Complex.exp (2 * Real.pi * Complex.I * k * (((j : ℝ) * (L / N) : ℝ) : ℂ) / L))
@@ -724,12 +731,13 @@ theorem hasSum_trapezoidalIntegral_sub_integral
       intro hd
       exact False.elim (hndvd hd)
   have hint : ∫ x in (0 : ℝ)..L, f x = (L : ℂ) * c 0 := by
-    have hfc0 := fourierCoeff_eq_intervalIntegral F 0 0
+    have hfc0 := AddCircle.fourierCoeff_eq_intervalIntegral F 0 0
     rw [hF_coeff, zero_add, neg_zero] at hfc0
-    have hint_eq : ∫ x in (0 : ℝ)..L, fourier (T := L) 0 (x : AddCircle L) • F (x : AddCircle L) =
+    have hint_eq : ∫ x in (0 : ℝ)..L, AddCircle.fourier (T :=
+        L) 0 (x : AddCircle L) • F (x : AddCircle L) =
         ∫ x in (0 : ℝ)..L, f x := by
       refine intervalIntegral.integral_congr fun x _ ↦ ?_
-      rw [fourier_zero, one_smul]
+      rw [AddCircle.fourier_zero, one_smul]
       exact hper.lift_coe x
     rw [hint_eq, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_one] at hfc0
     have hLC : (L : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hL.ne'
@@ -755,7 +763,7 @@ theorem trapezoidalIntegral_sub_integral_eq_tsum
     (hper : Function.Periodic f L) (hf : AnalyticOnNhd ℝ f Set.univ) :
     trapezoidalIntegral L N f - ∫ x in (0 : ℝ)..L, f x =
       ∑' m : ℤ, if m = 0 then (0 : ℂ) else
-        (L : ℂ) * fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N) :=
+        (L : ℂ) * AddCircle.fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N) :=
   (hasSum_trapezoidalIntegral_sub_integral hL hN hper hf).tsum_eq.symm
 
 /-- Centered counterpart of `Fourier.trapezoidalIntegral_sub_integral_eq_tsum`. -/
@@ -764,7 +772,7 @@ theorem trapezoidalIntegralCentered_sub_integral_eq_tsum
     (hper : Function.Periodic f L) (hf : AnalyticOnNhd ℝ f Set.univ) :
     trapezoidalIntegralCentered L N f - ∫ x in (0 : ℝ)..L, f x =
       ∑' m : ℤ, if m = 0 then (0 : ℂ) else
-        (L : ℂ) * fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N) := by
+        (L : ℂ) * AddCircle.fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N) := by
   rw [trapezoidalIntegralCentered_eq_trapezoidalIntegral hper,
     trapezoidalIntegral_sub_integral_eq_tsum hL hN hper hf]
 
@@ -810,7 +818,7 @@ theorem exists_exp_convergence_trapezoidalIntegral
           rw [Int.cast_natCast, abs_of_nonneg (Nat.cast_nonneg (k + 1)), Nat.cast_add,
             Nat.cast_one]
         simp only [w, hk0, ↓reduceIte, habs, add_sub_cancel_right, Nat.add_sub_cancel, r,
-          ← Real.exp_nat_mul]
+          ← Real.exp_natCast_mul]
         rw [mul_comm (k : ℝ) (-a), ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero k)]
     · refine hnat_summ.of_nonneg_of_le (fun n ↦ hw_nonneg (-n)) fun n ↦ ?_
       cases n with
@@ -821,13 +829,13 @@ theorem exists_exp_convergence_trapezoidalIntegral
           rw [Int.cast_neg, Int.cast_natCast, abs_neg, abs_of_nonneg (Nat.cast_nonneg (k + 1)),
             Nat.cast_add, Nat.cast_one]
         simp only [w, hk0, ↓reduceIte, habs, add_sub_cancel_right, Nat.add_sub_cancel, r,
-          ← Real.exp_nat_mul]
+          ← Real.exp_natCast_mul]
         rw [mul_comm (k : ℝ) (-a), ite_eq_right_iff.mpr fun h ↦ absurd h (Nat.succ_ne_zero k)]
   have htsum_nn : 0 ≤ ∑' m : ℤ, w m := tsum_nonneg hw_nonneg
   refine ⟨(∑' m : ℤ, w m) + 1, by linarith, a, ha, fun N hN ↦ ?_⟩
   rw [trapezoidalIntegral_sub_integral_eq_tsum hL hN hper hf]
   set g : ℤ → ℂ := fun m ↦ if m = 0 then (0 : ℂ) else
-    (L : ℂ) * fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N)
+    (L : ℂ) * AddCircle.fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N)
   have hg_le : ∀ m : ℤ, ‖g m‖ ≤ w m * Real.exp (-a * N) := fun m ↦ by
     by_cases hm : m = 0
     · subst hm; simp [g, w]
@@ -852,7 +860,7 @@ theorem exists_exp_convergence_trapezoidalIntegral
         have hprod : a * (|(m : ℝ)| - 1) ≤ a * (|(m : ℝ)| - 1) * N :=
           le_mul_of_one_le_right (mul_nonneg ha.le (sub_nonneg.mpr hm1)) hNR
         linarith
-      calc L * ‖fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N)‖
+      calc L * ‖AddCircle.fourierCoeff (hT := ⟨hL⟩) hper.lift (m * N)‖
           ≤ L * (M * Real.exp (-a * |(m : ℝ)| * N)) :=
             mul_le_mul_of_nonneg_left hterm hL.le
         _ ≤ L * (M * (Real.exp (-a * (|(m : ℝ)| - 1)) * Real.exp (-a * N))) :=

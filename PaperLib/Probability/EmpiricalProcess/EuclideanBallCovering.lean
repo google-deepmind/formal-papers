@@ -70,6 +70,11 @@ symmetrization, and the closed-ball VC-dimension bounds:
   `ProbabilityTheory.exists_l1RealDist_cover_closedBallFamily_euclideanSpace_zero`,
   `ProbabilityTheory.exists_l1RealDist_empiricalMeasure_cover_closedBallFamily_euclideanSpace`:
   empirical and population $L^1$ covering bounds for positive-radius closed balls.
+
+## References
+
+* Petr Zamolodtchikov, *A Minimax Theory of Nonparametric Regression Under Covariate Shift*,
+  arXiv:2603.05897 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,7 +280,7 @@ theorem exists_empirical_l1_cover_of_hasVCDimLe {α : Type*} {𝒞 : Set (Set α
       norm_num
     gcongr
   have hM_rep : ∀ M : ℳ, ∃ B ∈ 𝒞, ∀ i : Fin n, i ∈ (M : Finset (Fin n)) ↔ x i ∈ B :=
-    fun M ↦ mem_tupleTrace_iff.mp (hℳ𝒯 M.2)
+    fun M ↦ mem_tupleTrace_iff.mp (hℳ𝒯 M.property)
   let rep : ℳ → Set α := fun M ↦ Classical.choose (hM_rep M)
   have hrep_mem : ∀ M : ℳ, rep M ∈ 𝒞 := fun M ↦ (Classical.choose_spec (hM_rep M)).1
   have hrep_iff : ∀ (M : ℳ) (i : Fin n), i ∈ (M : Finset (Fin n)) ↔ x i ∈ rep M :=

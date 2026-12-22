@@ -129,8 +129,8 @@ theorem norm_toContinuousLinearMap_toEuclideanLin_transpose_mul_self {m n : Type
     refine ContinuousLinearMap.ext fun x ↦ ext_inner_right ℝ fun y ↦ ?_
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_left]
     simp only [LinearMap.coe_toContinuousLinearMap', PiLp.inner_apply, RCLike.inner_apply,
-      conj_trivial, toEuclideanLin, ofLp_toLpLin, toLin'_apply, Matrix.mulVec, dotProduct,
-      Matrix.mul_apply, Matrix.transpose_apply]
+      conj_trivial, toEuclideanLin, ofLp_toLpLin, Matrix.mulVec, dotProduct, Matrix.mul_apply,
+      Matrix.transpose_apply]
     calc ∑ j : n, y.ofLp j * ∑ k : n, (∑ i : m, A i j * A i k) * x.ofLp k
         = ∑ j : n, ∑ i : m, ∑ k : n, y.ofLp j * (A i j * A i k * x.ofLp k) := by
           refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -315,8 +315,8 @@ theorem isLeast_lipschitz_two_smul_gram_mul {m n p : Type*} [Fintype m] [Fintype
           rw [frobenius_norm_sq_eq_sum_col, Finset.sum_eq_single j₀]
           · congr 2; ext i
             simp only [Matrix.col_apply, Matrix.mul_apply, X₁, Matrix.of_apply, ↓reduceIte,
-              LinearMap.coe_toContinuousLinearMap', toEuclideanLin, ofLp_toLpLin, toLin'_apply,
-              Matrix.mulVec, dotProduct]
+              LinearMap.coe_toContinuousLinearMap', toEuclideanLin, ofLp_toLpLin, Matrix.mulVec,
+              dotProduct]
           · intro j _ hj
             have hcol0 : ((Aᵀ * A) * X₁).col j = 0 := by ext i; simp [X₁, hj, Matrix.mul_apply]
             simp [hcol0]
@@ -378,7 +378,7 @@ theorem isLeast_lipschitz_two_smul_mul_right {m n : Type*} [Fintype m] [Nonempty
           · congr 2; ext j
             simp only [Matrix.col_apply, Matrix.mul_apply, Matrix.transpose_apply, G₁,
               Matrix.of_apply, ↓reduceIte, LinearMap.coe_toContinuousLinearMap', toEuclideanLin,
-              ofLp_toLpLin, toLin'_apply, Matrix.mulVec, dotProduct]
+              ofLp_toLpLin, Matrix.mulVec, dotProduct]
           · intro i _ hi
             have hcol0 : (Mᵀ * G₁ᵀ).col i = 0 := by ext j; simp [G₁, hi, Matrix.mul_apply]
             simp [hcol0]
@@ -1117,7 +1117,7 @@ theorem exists_bb1Stepsize_gram_mul_gt_inv_two_minPosSingularValue_sq_fin2 :
           ext i; fin_cases i <;> simp [D, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
         · rw [Submodule.span_singleton_le_iff_mem]
           refine ⟨EuclideanSpace.single (0 : Fin 2) (1 : ℝ), ?_⟩
-          ext i; fin_cases i <;> simp [D, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+          ext i; fin_cases i <;> simp [D, Matrix.mulVec, dotProduct]
       rw [D.rank_eq_finrank_range_toEuclideanLin, hrange, finrank_span_singleton (by simp)]
     rw [minPosSingularValue_def, hrank, Nat.sub_self,
       ← norm_toContinuousLinearMap_toEuclideanLin_eq_singularValues_zero]
@@ -1127,7 +1127,7 @@ theorem exists_bb1Stepsize_gram_mul_gt_inv_two_minPosSingularValue_sq_fin2 :
     have himg : D.toEuclideanLin.toContinuousLinearMap
         (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) =
         EuclideanSpace.single (0 : Fin 2) (1 : ℝ) := by
-      ext i; fin_cases i <;> simp [D, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+      ext i; fin_cases i <;> simp [D, Matrix.mulVec, dotProduct]
     rw [himg, hunit, mul_one] at hle
     exact hle
   have hσ_eq : D.minPosSingularValue = 1 := le_antisymm hσ_le hσ_ge

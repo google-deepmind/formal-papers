@@ -6,6 +6,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Multivariate Cumulant Calculus, Moment–Cumulant Bridge, and Gaussian Vanishing
@@ -50,8 +51,7 @@ stochastic processes, and concrete `[Nontrivial]` Gaussian vs. Rademacher separa
   `PaperLib.ProbabilityTheory.diagCumulant_sub_const_of_two_le`.
 * `PaperLib.ProbabilityTheory.integral_pow_succ_eq_sum_diagCumulant`,
   `PaperLib.ProbabilityTheory.diagCumulant_eq_cumulant`.
-* `PaperLib.ProbabilityTheory.HasGaussianLaw.integrableExpSet_eq_univ`,
-  `PaperLib.ProbabilityTheory.HasGaussianLaw.zero_mem_interior_integrableExpSet`,
+* `PaperLib.ProbabilityTheory.HasGaussianLaw.zero_mem_interior_integrableExpSet`,
   `PaperLib.ProbabilityTheory.HasGaussianLaw.diagCumulant_eq_zero`,
   `PaperLib.ProbabilityTheory.factorial_mul_jointCumulant_eq_sum_diagCumulant`,
   `PaperLib.ProbabilityTheory.IsGaussianProcess.jointCumulant_eq_zero`,
@@ -71,6 +71,9 @@ stochastic processes, and concrete `[Nontrivial]` Gaussian vs. Rademacher separa
   Theory Probab. Appl. **4** (1959), DOI `10.1137/1104031`.
 * G.-C. Rota, *On the Foundations of Combinatorial Theory I. Theory of Möbius Functions*,
   Z. Wahrsch. Verw. Gebiete **2** (1964), DOI `10.1007/bf00531932`.
+* Tadashi Matsumoto, T. J. Sullivan, *Images of Gaussian and other stochastic processes under
+  closed, densely-defined, unbounded linear operators*, arXiv:2305.03594 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -183,7 +186,7 @@ private lemma integrable_finset_prod_of_memLp {μ : Measure Ω} [IsFiniteMeasure
   by_cases hI : I = ∅
   · subst hI
     simp
-  · have hpos : 0 < I.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hI)
+  · have hpos : 0 < I.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hI)
     have hmem : ∀ i ∈ I, MemLp (f i) (I.card : ℝ≥0∞) μ := fun i hi ↦
       (hf i hi).mono_exponent (Nat.cast_le.mpr (Finset.card_le_card hIS))
     have hprod := MemLp.fun_prod hmem
@@ -473,8 +476,8 @@ theorem diagCumulant_sum {κ : Type*} {μ : Measure Ω} [IsFiniteMeasure μ] (r 
     (fun _ j ω ↦ c j * X j ω) (fun _ j hj ↦ by simpa using (hX j hj).const_mul (c j))
   rw [hsum]
   refine Finset.sum_bij' (fun idx hidx k ↦ ⟨idx k, (Fintype.mem_piFinset.mp hidx) k⟩)
-    (fun (idx : Fin r → I) _ k ↦ (idx k).1) (fun _ _ ↦ Finset.mem_univ _)
-    (fun idx _ ↦ Fintype.mem_piFinset.mpr fun k ↦ (idx k).2)
+    (fun (idx : Fin r → I) _ k ↦ (idx k).val) (fun _ _ ↦ Finset.mem_univ _)
+    (fun idx _ ↦ Fintype.mem_piFinset.mpr fun k ↦ (idx k).property)
     (fun _ _ ↦ by ext k; rfl) (fun _ _ ↦ by ext k; rfl)
     fun idx _ ↦ jointCumulant_const_mul_left Finset.univ (fun k ↦ c (idx k))
       (fun k ↦ X (idx k)) μ
@@ -570,8 +573,8 @@ theorem diagCumulant_add_const_of_two_le {μ : Measure Ω} [IsProbabilityMeasure
   · simp [Y, diagCumulant_def]
   · intro idx _ hne
     obtain ⟨k₀, hk₀⟩ := Function.ne_iff.mp hne
-    have hk0_ne : (idx k₀).1 ≠ 0 := fun h0 ↦ hk₀ (Subtype.ext h0)
-    have hk1 : (idx k₀).1 = 1 := by omega
+    have hk0_ne : (idx k₀).val ≠ 0 := fun h0 ↦ hk₀ (Subtype.ext h0)
+    have hk1 : (idx k₀).val = 1 := by omega
     have hzero : jointCumulant Finset.univ (fun k ↦ Y (idx k)) μ = 0 :=
       jointCumulant_eq_zero_of_const (c := c) (by simpa using hr)
         ⟨k₀, Finset.mem_univ k₀, fun _ ↦ by simp [Y, hk1]⟩
@@ -601,7 +604,7 @@ private lemma finpartition_heq_parts {α : Type*} [DecidableEq α] {S T : Finset
 
 private def finpartitionEraseEquiv {α : Type*} [DecidableEq α] {S : Finset α} {a : α}
     (ha : a ∈ S) :
-    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.1) where
+    Finpartition S ≃ (K : (S.erase a).powerset) × Finpartition (S.erase a \ K.val) where
   toFun P :=
     ⟨⟨(P.part a).erase a, Finset.mem_powerset.mpr
         (Finset.erase_subset_erase a (P.le (P.part_mem.mpr ha)))⟩,
@@ -613,25 +616,26 @@ private def finpartitionEraseEquiv {α : Type*} [DecidableEq α] {S : Finset α}
            fun ⟨_, hxA⟩ ↦ hIA (P.eq_of_mem_parts hIP (P.part_mem.mpr ha) hxI hxA)⟩,
          fun ⟨⟨hxa, hxS⟩, hxnot⟩ ↦ ⟨P.part x, ⟨fun h ↦ hxnot ⟨hxa, h ▸ P.mem_part hxS⟩,
            P.part_mem.mpr hxS⟩, P.mem_part hxS⟩⟩)⟩
-  invFun x := x.2.extend (Finset.insert_ne_empty a x.1.1)
+  invFun x := x.2.extend (Finset.insert_nonempty a x.1.val).ne_empty
     (Finset.disjoint_left.mpr fun _ hz hzi ↦ (Finset.mem_insert.mp hzi).elim
       (Finset.mem_erase.mp (Finset.mem_sdiff.mp hz).1).1 (Finset.mem_sdiff.mp hz).2)
     (by ext z; simp only [Finset.mem_union, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_insert]
         exact ⟨fun h ↦ h.elim (·.1.2) (·.elim (· ▸ ha)
-            fun hzK ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.2 hzK)).2),
-          fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.1 <;> tauto⟩)
+            fun hzK ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.property hzK)).2),
+          fun hzS ↦ by by_cases hza : z = a <;> by_cases hzK : z ∈ x.1.val <;> tauto⟩)
   left_inv P := by
     ext I; simp [Finset.insert_erase (P.mem_part ha), Finset.insert_erase (P.part_mem.mpr ha)]
   right_inv x := by
-    set P : Finpartition S := x.2.extend (Finset.insert_ne_empty a x.1.1) _ _
-    have haK : a ∉ x.1.1 := fun h ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.2 h)).1 rfl
-    have hPa : P.part a = insert a x.1.1 := P.eq_of_mem_parts (P.part_mem.mpr ha)
-      (Finset.mem_insert_self _ _) (P.mem_part ha) (Finset.mem_insert_self a x.1.1)
-    have hKval : (P.part a).erase a = x.1.1 := by rw [hPa, Finset.erase_insert haK]
-    have hnot : insert a x.1.1 ∉ x.2.parts := fun h ↦ (Finset.mem_erase.mp
-      (Finset.mem_sdiff.mp (x.2.le h (Finset.mem_insert_self a x.1.1))).1).1 rfl
+    set P : Finpartition S := x.2.extend (Finset.insert_nonempty a x.1.val).ne_empty _ _
+    have haK : a ∉ x.1.val :=
+        fun h ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp x.1.property h)).1 rfl
+    have hPa : P.part a = insert a x.1.val := P.eq_of_mem_parts (P.part_mem.mpr ha)
+      (Finset.mem_insert_self _ _) (P.mem_part ha) (Finset.mem_insert_self a x.1.val)
+    have hKval : (P.part a).erase a = x.1.val := by rw [hPa, Finset.erase_insert haK]
+    have hnot : insert a x.1.val ∉ x.2.parts := fun h ↦ (Finset.mem_erase.mp
+      (Finset.mem_sdiff.mp (x.2.le h (Finset.mem_insert_self a x.1.val))).1).1 rfl
     exact Sigma.ext (Subtype.ext hKval) (finpartition_heq_parts
-      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.1; rw [hKval])
+      (by change S.erase a \ (P.part a).erase a = S.erase a \ x.1.val; rw [hKval])
       (by change P.parts.erase (P.part a) = x.2.parts; rw [hPa]; exact Finset.erase_insert hnot))
 
 private lemma sum_finpartition_prod_diagCumulant {α : Type*} [DecidableEq α]
@@ -644,7 +648,7 @@ private lemma sum_finpartition_prod_diagCumulant {α : Type*} [DecidableEq α]
         ext I; simp [Finpartition.parts_eq_empty_iff.mpr rfl]
       simp [hP]
     rw [huniv]; simp [moment_def]
-  · have hmob := eq_sum_finpartition_prod_setCumulant (Finset.nonempty_iff_ne_empty.mpr hU)
+  · have hmob := eq_sum_finpartition_prod_setCumulant (Finset.ne_empty_iff_nonempty.mp hU)
       (jointMomentSetFun (fun _ : α ↦ X) μ)
     rw [show jointMomentSetFun (fun _ : α ↦ X) μ U = moment X U.card μ by
       simp [jointMomentSetFun_def, moment_def]] at hmob
@@ -667,23 +671,23 @@ theorem integral_pow_succ_eq_sum_diagCumulant [IsProbabilityMeasure μ] (X : Ω 
   have hTcard : T.card = n := by
     rw [Finset.card_erase_of_mem ha, Finset.card_univ, Fintype.card_fin]; omega
   have hterm (K : T.powerset) :
-      (∑ Q : Finpartition (T \ K.1),
+      (∑ Q : Finpartition (T \ K.val),
           ∏ I ∈ ((finpartitionEraseEquiv ha).symm ⟨K, Q⟩).parts, diagCumulant I.card X μ) =
-        moment X (n - K.1.card) μ * diagCumulant (K.1.card + 1) X μ := by
-    have haK : (0 : Fin (n + 1)) ∉ K.1 :=
-      fun h ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp K.2 h)).1 rfl
-    have hpull : (∑ Q : Finpartition (T \ K.1),
+        moment X (n - K.val.card) μ * diagCumulant (K.val.card + 1) X μ := by
+    have haK : (0 : Fin (n + 1)) ∉ K.val :=
+      fun h ↦ (Finset.mem_erase.mp (Finset.mem_powerset.mp K.property h)).1 rfl
+    have hpull : (∑ Q : Finpartition (T \ K.val),
           ∏ I ∈ ((finpartitionEraseEquiv ha).symm ⟨K, Q⟩).parts, diagCumulant I.card X μ) =
-        diagCumulant (K.1.card + 1) X μ *
-          ∑ Q : Finpartition (T \ K.1), ∏ I ∈ Q.parts, diagCumulant I.card X μ := by
+        diagCumulant (K.val.card + 1) X μ *
+          ∑ Q : Finpartition (T \ K.val), ∏ I ∈ Q.parts, diagCumulant I.card X μ := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun Q _ ↦ ?_
-      have hnot : insert (0 : Fin (n + 1)) K.1 ∉ Q.parts := fun h ↦ (Finset.mem_erase.mp
-        (Finset.mem_sdiff.mp (Q.le h (Finset.mem_insert_self _ K.1))).1).1 rfl
-      change ∏ I ∈ insert (insert (0 : Fin (n + 1)) K.1) Q.parts, diagCumulant I.card X μ = _
+      have hnot : insert (0 : Fin (n + 1)) K.val ∉ Q.parts := fun h ↦ (Finset.mem_erase.mp
+        (Finset.mem_sdiff.mp (Q.le h (Finset.mem_insert_self _ K.val))).1).1 rfl
+      change ∏ I ∈ insert (insert (0 : Fin (n + 1)) K.val) Q.parts, diagCumulant I.card X μ = _
       rw [Finset.prod_insert hnot, Finset.card_insert_of_notMem haK]
     rw [hpull, sum_finpartition_prod_diagCumulant, Finset.card_sdiff,
-      Finset.inter_eq_left.mpr (Finset.mem_powerset.mp K.2), hTcard, mul_comm]
+      Finset.inter_eq_left.mpr (Finset.mem_powerset.mp K.property), hTcard, mul_comm]
   rw [Finset.sum_congr rfl fun K _ ↦ hterm K,
     Finset.sum_coe_sort T.powerset
       (fun K ↦ moment X (n - K.card) μ * diagCumulant (K.card + 1) X μ),
@@ -726,25 +730,12 @@ section GaussianVanishing
 
 variable {Ω : Type*} [MeasurableSpace Ω]
 
-/-- Every real random variable with `HasGaussianLaw X P` has `integrableExpSet X P = Set.univ`. -/
-@[simp]
-theorem HasGaussianLaw.integrableExpSet_eq_univ {X : Ω → ℝ} {P : Measure Ω}
-    (hX : HasGaussianLaw X P) :
-    integrableExpSet X P = Set.univ := by
-  have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  have hlaw : HasLaw X (gaussianReal P[X] Var[X; P].toNNReal) P :=
-    ⟨hX.aemeasurable, hX.map_eq_gaussianReal⟩
-  ext t
-  simp only [Set.mem_univ, iff_true]
-  rw [integrableExpSet, Set.mem_ofPred_eq, ← mgf_pos_iff, mgf_gaussianReal hlaw t]
-  exact Real.exp_pos _
-
 /-- For any real random variable with `HasGaussianLaw X P`, `0` lies in the interior of
 `integrableExpSet X P`. -/
 theorem HasGaussianLaw.zero_mem_interior_integrableExpSet {X : Ω → ℝ} {P : Measure Ω}
     (hX : HasGaussianLaw X P) :
     (0 : ℝ) ∈ interior (integrableExpSet X P) := by
-  simp [HasGaussianLaw.integrableExpSet_eq_univ hX]
+  simp [hX.integrableExpSet_gaussianReal]
 
 /-- **Vanishing of higher-order diagonal Gaussian cumulants**: if `HasGaussianLaw X P` and `3 ≤ r`,
 then `diagCumulant r X P = 0`. -/
@@ -775,7 +766,7 @@ theorem factorial_mul_jointCumulant_eq_sum_diagCumulant {μ : Measure Ω} [IsFin
     have h1 := diagCumulant_sum r A (fun _ ↦ 1) X (fun k _ ↦ hX k)
     simp only [Finset.prod_const_one, one_mul] at h1
     rw [h1, ← Finset.sum_filter]
-    refine Finset.sum_bij' (fun (idx : Fin r → A) _ k ↦ (idx k).1)
+    refine Finset.sum_bij' (fun (idx : Fin r → A) _ k ↦ (idx k).val)
       (fun f hf k ↦
         ⟨f k, (Finset.mem_filter.mp hf).2 (Finset.mem_image_of_mem f (Finset.mem_univ k))⟩)
       (fun _ _ ↦ by simp [Finset.subset_iff]) (fun _ _ ↦ Finset.mem_univ _)
@@ -854,7 +845,7 @@ theorem factorial_mul_jointCumulant_eq_sum_diagCumulant {μ : Measure Ω} [IsFin
     have hcard : Fintype.card {f : Fin r → Fin r // Function.Bijective f} =
         Fintype.card (Equiv.Perm (Fin r)) :=
       Fintype.card_congr
-        { toFun := fun f ↦ Equiv.ofBijective f.1 f.2
+        { toFun := fun f ↦ Equiv.ofBijective f.val f.property
           invFun := fun e ↦ ⟨e, e.bijective⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ Equiv.ext fun _ ↦ rfl }
@@ -894,7 +885,7 @@ theorem IsGaussianProcess.jointCumulant_finset_eq_zero {T : Type*} [DecidableEq 
     ext x
     simp only [Finset.mem_map, Finset.mem_univ, true_and, e, Function.Embedding.trans_apply,
       Equiv.toEmbedding_apply, Function.Embedding.coe_subtype]
-    exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ (S.equivFin.symm k).2, fun hx ↦ ⟨S.equivFin ⟨x, hx⟩, by simp⟩⟩
+    exact ⟨fun ⟨k, hk⟩ ↦ hk ▸ (S.equivFin.symm k).property, fun hx ↦ ⟨S.equivFin ⟨x, hx⟩, by simp⟩⟩
   rw [← hmap, jointCumulant_map_embedding]
   exact IsGaussianProcess.jointCumulant_eq_zero hX hS fun k ↦ e k
 
@@ -905,7 +896,7 @@ theorem HasGaussianLaw.isGaussianProcess {ι : Type*} [Finite ι] {P : Measure �
     IsGaussianProcess X P where
   hasGaussianLaw I := by
     have : Fintype ι := Fintype.ofFinite ι
-    let L : (ι → ℝ) →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun i : I ↦ .proj i.1
+    let L : (ι → ℝ) →L[ℝ] (I → ℝ) := ContinuousLinearMap.pi fun i : I ↦ .proj i.val
     change HasGaussianLaw (L ∘ fun ω i ↦ X i ω) P
     exact hX.map L
 

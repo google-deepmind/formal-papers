@@ -49,6 +49,11 @@ Exponential Sums* (Cambridge University Press, 1991), Chapter 3 (Lemma 3.6 and T
 - `CircleMethod.isGKExponentPair_thirteen_fortieths_eleven_twentieths`
 - `CircleMethod.isGKExponentPair_thirteen_onehundredsixths_seventyfive_onehundredsixths`
 - `CircleMethod.isGKExponentPair_eleven_fiftythirds_thirtythree_fiftythirds`
+
+## References
+
+* Joshua Stucky, *Certain floor function sums over powers*, arXiv:2208.05589 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

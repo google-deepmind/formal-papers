@@ -440,7 +440,7 @@ theorem coe_gaussianScaleReadout (P : ProbabilityMeasure ℝ) :
 /-- `gaussianScaleReadout` is Borel measurable on `ProbabilityMeasure ℝ`. -/
 @[fun_prop]
 theorem measurable_gaussianScaleReadout : Measurable gaussianScaleReadout := by
-  let κ : Kernel (ProbabilityMeasure ℝ) ℝ := ⟨Subtype.val, measurable_subtype_coe⟩
+  let κ : Kernel (ProbabilityMeasure ℝ) ℝ := ⟨Subtype.val, measurable_subtypeVal⟩
   have hchar : Measurable fun P : ProbabilityMeasure ℝ ↦ MeasureTheory.charFun (P : Measure ℝ) 1 :=
     by
     have hsm : StronglyMeasurable fun P : ProbabilityMeasure ℝ ↦
@@ -497,7 +497,7 @@ theorem gaussianScaleMixture_eq_bind (σ : Measure ℝ≥0) :
 private lemma measurable_pi_gaussianReal (n : ℕ) :
     Measurable fun v : ℝ≥0 ↦ Measure.pi fun _ : Fin n ↦ gaussianReal 0 v := by
   simpa [ProbabilityMeasure.toMeasure_pi] using
-    TauCeti.MeasureTheory.measurable_probabilityMeasure_pi_const_toMeasure (m := n)
+    TauCeti.MeasureTheory.measurable_probabilityMeasure_pi_const_toMeasure (ι := Fin n)
       centeredGaussianKernel measurable_centeredGaussianKernel
 
 /-- When `σ` is a probability measure on `ℝ≥0`, `gaussianScaleMixture σ` is a probability measure.

@@ -76,6 +76,12 @@ concrete `EuclideanSpace ℝ (Fin 2)` witnesses:
 - **Concrete `Fin 2` witnesses**: `Optimization.exists_l1Merit_descent_witness_fin2`,
   `Optimization.exists_l1Violation_crossing_counterexample_fin2`,
   `Optimization.exists_not_armijo_of_ascent_l1Merit_fin2`.
+
+## References
+
+* Wanyu Bian, Yunmei Chen, Xiaojing Ye, Qingchao Zhang, *An Optimization-Based Meta-Learning
+  Model for MRI Reconstruction with Diverse Dataset*, arXiv:2110.00715 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

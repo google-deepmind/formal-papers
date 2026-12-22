@@ -9,7 +9,8 @@ public import TauCeti.Data.Fin.Tuple.OrderStatistic
 
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Probability.Density
+import Mathlib.Probability.Density
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
 # Maximum of Independent Exponential Random Variables
@@ -73,6 +74,12 @@ All proofs rely strictly on standard Lean axioms.
   `ProbabilityTheory.mgf_id_exponentialMaxMeasure`,
   `ProbabilityTheory.HasLaw.mgf_exponentialMaxMeasure`,
   `ProbabilityTheory.not_integrable_exp_mul_exponentialMaxMeasure_of_le`.
+
+## References
+
+* Vu-Duc Ngo, Thien Van Luong, Nguyen Cong Luong, Minh-Tuan Le, Thi Thanh Huyen Le, et al.,
+  *Generalized BER of MCIK-OFDM with Imperfect CSI: Selection combining GD versus ML receivers*,
+  arXiv:2207.14459 (2022) (source licensed under CC BY 4.0).
 -/
 
 open MeasureTheory Set Filter
@@ -345,7 +352,7 @@ theorem integral_exponentialMaxMeasure_eq_Ioi {L : ℕ} {r : ℝ} (hr : 0 < r) (
       ∫ x, exponentialMaxPDFReal L r x * f x := by
     rw [exponentialMaxMeasure_def, hpdf]
     simpa only [smul_eq_mul] using
-      TauCeti.Probability.integral_withDensity_ofReal
+      TauCeti.MeasureTheory.integral_withDensity_ofReal
         (measurable_exponentialMaxPDFReal L r).aemeasurable
         (Filter.Eventually.of_forall (exponentialMaxPDFReal_nonneg hr)) f
   rw [h1]
@@ -365,7 +372,7 @@ theorem integrable_exponentialMaxMeasure_iff_Ioi {L : ℕ} {r : ℝ} (hr : 0 < r
       Integrable (fun x ↦ exponentialMaxPDFReal L r x * f x) := by
     rw [exponentialMaxMeasure_def, hpdf]
     simpa only [smul_eq_mul] using
-      TauCeti.Probability.integrable_withDensity_ofReal_iff (g := f)
+      TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (g := f)
         (measurable_exponentialMaxPDFReal L r).aemeasurable
         (Filter.Eventually.of_forall (exponentialMaxPDFReal_nonneg hr))
   rw [h1]

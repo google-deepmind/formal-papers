@@ -36,6 +36,11 @@ evaluation.
   `wrightCoeff_one_zero_one`, `wrightPolyCoeff`, `wrightPolyCoeff_def`,
   `wrightPolyCoeff_zero`, `wrightPolyCoeff_zero_A`.
 - **Saddle-point asymptotic expansion (`Asymptotics`)**: `isBigO_saddle_integral`.
+
+## References
+
+* Catherine H. Cossaboom, *Hook length biases for self-conjugate partitions and partitions with
+  distinct odd parts*, arXiv:2406.18480 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -405,7 +410,7 @@ private lemma homotopy_shift_identity {Δ : ℝ} (hΔ : 0 < Δ) (j : ℕ) (M : �
     have hpow : (Complex.exp ((θ : ℂ) * Complex.I)) ^ ((j : ℤ) - 1) *
         Complex.exp ((θ : ℂ) * Complex.I) = Complex.exp ((j : ℂ) * (θ : ℂ) * Complex.I) := by
       rw [← zpow_add_one₀ (Complex.exp_ne_zero _), sub_add_cancel, zpow_natCast,
-        ← Complex.exp_nat_mul]; congr 1; ring
+        ← Complex.exp_natCast_mul]; congr 1; ring
     have hcos_eq : Complex.exp ((θ : ℂ) * Complex.I) + (Complex.exp ((θ : ℂ) * Complex.I))⁻¹ =
         (2 * Real.cos θ : ℝ) := by
       rw [← Complex.exp_neg, ← neg_mul, Complex.exp_mul_I, Complex.exp_mul_I, Complex.cos_neg,

@@ -190,11 +190,10 @@ private lemma fiberOpOfCols_finset_bound {x : X} (col : ℕ → FiberSpace.{u, v
     induction F using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finsupp.add_apply, Finsupp.single_apply, ih]
+      rw [Finset.sum_insert ha, add_apply, Finsupp.single_apply, ih]
       by_cases hma : m = a
       · subst hma; simp [ha]
-      · have hne : a ≠ m := fun h ↦ hma h.symm
-        simp [hma, hne]
+      · simp [hma]
   have hqk_supp (k : ℕ) : (qk k).support ⊆ F := by
     intro m hm
     by_contra hnot
@@ -869,15 +868,15 @@ private lemma norm_sq_finsupp_fiberBasis {X : Type u} {E : ℕ → Set X} {x : X
     rw [fiberSpace_val_finset_sum]
     by_cases hj : j ∈ q.support
     · rw [Finset.sum_eq_single j]
-      · by_cases hx : x ∈ E j <;> simp [FiberSpace.val_smul, lp.coeFn_smul, hx]
+      · by_cases hx : x ∈ E j <;> simp [FiberSpace.val_smul, hx]
       · intro k _ hkj
-        simp [FiberSpace.val_smul, lp.coeFn_smul, Ne.symm hkj]
+        simp [FiberSpace.val_smul, Ne.symm hkj]
       · intro h; exact (h hj).elim
     · have hqj : q j = 0 := Finsupp.notMem_support_iff.mp hj
       have hsum0 : ∑ k ∈ q.support, (qToC (q k) • fiberBasis.{u, v} E k x).val j = 0 :=
         Finset.sum_eq_zero fun k hk ↦ by
           have hkj : k ≠ j := fun h ↦ hj (h ▸ hk)
-          simp [FiberSpace.val_smul, lp.coeFn_smul, Ne.symm hkj]
+          simp [FiberSpace.val_smul, Ne.symm hkj]
       rw [hsum0, hqj]
       by_cases hx : x ∈ E j <;> simp [hx, qToC_zero]
   have hsum := hasSum_norm_sq_fiberSpace u
@@ -1034,7 +1033,7 @@ theorem ae_irreducible_of_maximal_abelian
         rw [fiberSpace_val_finset_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         change qToC (q j) * (col j).val i = M (i, j) * qToC (q j)
-        rw [FiberSpace.val_ofLp, mul_comm]
+        rw [FiberSpace.val_ofLp, lp.coe_mk, mul_comm]
       have hsq : ‖v‖ ^ 2 ≤ ‖q.sum fun j c ↦ qToC c • fiberBasis.{u, v} E j x‖ ^ 2 := by
         rw [norm_sq_finsupp_fiberBasis]
         refine le_of_tendsto (hasSum_norm_sq_fiberSpace v).tendsto_sum_nat
@@ -1047,7 +1046,7 @@ theorem ae_irreducible_of_maximal_abelian
     let T := fiberOpOfCols col 1 zero_le_one hcol_bound
     have hT_mat (i j : ℕ) :
         ⟪fiberBasis.{u, v} E i x, T (fiberBasis.{u, v} E j x)⟫_ℂ = M (i, j) := by
-      rw [fiberOpOfCols_basis, inner_fiberBasis_left, FiberSpace.val_ofLp]
+      rw [fiberOpOfCols_basis, inner_fiberBasis_left, FiberSpace.val_ofLp, lp.coe_mk]
     have hT_comm_seq (k : ℕ) : T ∘L ρ x (gseq k) = ρ x (gseq k) ∘L T := by
       refine clm_eq_of_eq_fiberBasis fun j ↦ FiberSpace.ext (lp.ext (funext fun i ↦ ?_))
       change (T (ρ x (gseq k) (fiberBasis.{u, v} E j x))).val i =
@@ -1298,9 +1297,9 @@ theorem ae_irreducible_of_maximal_abelian
         by_cases hij : i = j
         · subst hij
           by_cases hxi : x ∈ E i
-          · rw [hdiag i n₀ hxi hn₀]; simp [FiberSpace.val_smul, lp.coeFn_smul, hxi]
+          · rw [hdiag i n₀ hxi hn₀]; simp [FiberSpace.val_smul, hxi]
           · simp [M1, fiberBasis_eq_zero_of_not_mem hxi]
-        · rw [hoff i j hij]; simp [FiberSpace.val_smul, lp.coeFn_smul, hij]
+        · rw [hoff i j hij]; simp [FiberSpace.val_smul, hij]
     have hxSgood : x ∈ Sgood := hxM ⟨(x, M1), hM1_in_R, rfl⟩
     exact (hTf_spec hxSgood).2.2.2 (φ x) hxDiag
 

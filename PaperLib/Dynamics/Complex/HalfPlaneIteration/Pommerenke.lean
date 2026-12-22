@@ -8,7 +8,7 @@ module
 public import PaperLib.Dynamics.Complex.HalfPlaneIteration.HyperbolicStep
 
 import Mathlib.Analysis.Complex.OpenMapping
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 import TauCeti.Analysis.Complex.Conformal.SchwarzPick.Rigidity
 
 /-!
@@ -40,6 +40,11 @@ at `∞` and Abate's basepoint independence of hyperbolic step on `ℍ` and `�
   `Complex.IsParabolicDiscAt.isZeroHyperbolicStepDiscAt_iff_tendsto_at`,
   `Complex.IsParabolicDiscAt.isPositiveHyperbolicStepDiscAt_iff_not_tendsto_at`
 - `Complex.uhpPommerenkeStep_add_real`, `Complex.uhpPommerenkeStep_add_I`
+
+## References
+
+* Francisco J. Cruz-Zamorano, *Characterization of finite shift via Herglotz's representation*,
+  arXiv:2407.10664 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -227,7 +232,7 @@ theorem IsParabolicAtInf.tendsto_uhpPoincareDist_div_zero {f : ℂ → ℂ}
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (div_nonneg (uhpPoincareDist_nonneg _ _) hn_pos.le),
     div_lt_iff₀ hn_pos]; linarith only [hsum2]
 
-/-- **Consecutive iterate ratio limit (`\label{thm:uhp-pommerenke}`)**:
+/-- **Consecutive iterate ratio limit**:
 `f^[n + 1] z₀ / f^[n] z₀ → 1` for `IsParabolicAtInf f` and `z₀ ∈ upperHalfPlaneSet`. -/
 theorem IsParabolicAtInf.tendsto_iterate_succ_div {f : ℂ → ℂ} (hf : IsParabolicAtInf f)
     {z₀ : ℂ} (hz₀ : z₀ ∈ upperHalfPlaneSet) :
@@ -246,7 +251,7 @@ theorem IsParabolicAtInf.tendsto_iterate_succ_div {f : ℂ → ℂ} (hf : IsPara
         (Real.exp_le_exp.mpr (by rw [uhpPoincareDist_comm]; linarith only [hd_le]))
     have hsqrt_le : Real.sqrt ((f^[n + 1] z₀).im / (f^[n] z₀).im) ≤ Real.exp D₀ :=
       (Real.sqrt_le_sqrt him_le).trans_eq (by
-        rw [show Real.exp (2 * D₀) = (Real.exp D₀) ^ 2 by rw [← Real.exp_nat_mul]; ring_nf,
+        rw [show Real.exp (2 * D₀) = (Real.exp D₀) ^ 2 by rw [← Real.exp_natCast_mul]; ring_nf,
           Real.sqrt_sq (Real.exp_pos D₀).le])
     have hfn_pos : 0 < (f^[n] z₀).im := hfn
     have hprod_sqrt : Real.sqrt ((f^[n + 1] z₀).im * (f^[n] z₀).im) =
@@ -967,14 +972,14 @@ theorem uhpPommerenkeStep_eq_of_tendsto {f : ℂ → ℂ} {z₀ : ℂ} {b : ℝ}
     (fun n : ℕ ↦ ((f^[n + 1] z₀).re - (f^[n] z₀).re) / (f^[n] z₀).im) atTop (𝓝 b)) :
     uhpPommerenkeStep f z₀ = b := hb.limUnder_eq
 
-/-- **Imaginary-part iterate ratio limit (`\label{thm:uhp-pommerenke}`)**:
+/-- **Imaginary-part iterate ratio limit**:
 `(f^[n + 1] z₀).im / (f^[n] z₀).im → 1` for `IsParabolicAtInf f` and `z₀ ∈ upperHalfPlaneSet`. -/
 theorem IsParabolicAtInf.tendsto_im_iterate_succ_div {f : ℂ → ℂ} (hf : IsParabolicAtInf f)
     {z₀ : ℂ} (hz₀ : z₀ ∈ upperHalfPlaneSet) :
     Tendsto (fun n : ℕ ↦ (f^[n + 1] z₀).im / (f^[n] z₀).im) atTop (𝓝 1) :=
   let ⟨_, _, _, _, him1, _⟩ := pommerenke_core hf hz₀; him1
 
-/-- **Existence of the Pommerenke step limit (`\label{thm:uhp-pommerenke}`)**:
+/-- **Existence of the Pommerenke step limit**:
 `((f^[n + 1] z₀).re - (f^[n] z₀).re) / (f^[n] z₀).im → uhpPommerenkeStep f z₀`. -/
 theorem IsParabolicAtInf.tendsto_step_quot_uhpPommerenkeStep {f : ℂ → ℂ} (hf : IsParabolicAtInf f)
     {z₀ : ℂ} (hz₀ : z₀ ∈ upperHalfPlaneSet) : Tendsto
@@ -991,7 +996,7 @@ theorem IsParabolicAtInf.tendsto_uhpPseudoHyperbolicDist_iterate_eq {f : ℂ →
   obtain ⟨b, ρ, hρ_lim, hρ_eq, _, hb, _⟩ := pommerenke_core hf hz₀
   rwa [uhpPommerenkeStep_eq_of_tendsto hb, ← hρ_eq]
 
-/-- **Zero-step equivalence via Pommerenke step (`\label{thm:uhp-pommerenke}`)**. -/
+/-- **Zero-step equivalence via Pommerenke step**. -/
 theorem IsParabolicAtInf.uhpPommerenkeStep_eq_zero_iff_tendsto {f : ℂ → ℂ}
     (hf : IsParabolicAtInf f) {z₀ : ℂ} (hz₀ : z₀ ∈ upperHalfPlaneSet) :
     uhpPommerenkeStep f z₀ = 0 ↔
@@ -1014,7 +1019,7 @@ theorem IsParabolicAtInf.exists_pommerenke_linearizer_subseq {f : ℂ → ℂ}
   rw [uhpPommerenkeStep_eq_of_tendsto hb]
   exact ⟨σ, φ, hφ, hσ_diff, hσ_maps, hσ_base, hσ_conv, hσ_abel⟩
 
-/-- **Existence of Pommerenke's Abel linearizer (`\label{thm:uhp-pommerenke}`)**. -/
+/-- **Existence of Pommerenke's Abel linearizer**. -/
 theorem IsParabolicAtInf.exists_pommerenke_linearizer {f : ℂ → ℂ}
     (hf : IsParabolicAtInf f) {z₀ : ℂ} (hz₀ : z₀ ∈ upperHalfPlaneSet) :
     ∃ σ : ℂ → ℂ, DifferentiableOn ℂ σ upperHalfPlaneSet ∧
@@ -1047,7 +1052,7 @@ theorem IsParabolicAtInf.uhpPommerenkeLinearizer_spec {f : ℂ → ℂ}
     rw [uhpPommerenkeLinearizer_def]; exact dite_eq_left_of_eq_true (eq_true ⟨hf, hz₀⟩)]
   exact Classical.choose_spec (hf.exists_pommerenke_linearizer hz₀)
 
-/-- **Abate's basepoint independence on `ℍ` (`\label{thm:uhp-pommerenke}`)**:
+/-- **Abate's basepoint independence on `ℍ`**:
 `uhpPseudoHyperbolicDist (f^[n + 1] w) (f^[n] w) → 0` for all `w ∈ upperHalfPlaneSet`. -/
 theorem IsZeroHyperbolicStepUHP.forall_tendsto_zero {f : ℂ → ℂ} (hf : IsZeroHyperbolicStepUHP f) :
     ∀ w ∈ upperHalfPlaneSet,
@@ -1138,7 +1143,7 @@ theorem IsParabolicDiscAt.isPositiveHyperbolicStepDiscAt_iff_not_tendsto_at {g :
   rw [← hg.isZeroHyperbolicStepDiscAt_iff_tendsto_at hw₀]
   exact ⟨fun hp hz ↦ hnand ⟨hz, hp⟩, fun hnz ↦ hor.resolve_left hnz⟩
 
-/-- **Pommerenke's Theorem (`\label{thm:uhp-pommerenke}`)**. -/
+/-- **Pommerenke's Theorem**. -/
 theorem IsParabolicAtInf.pommerenke {f : ℂ → ℂ} (hf : IsParabolicAtInf f)
     {z₀ : ℂ} (hz₀ : z₀ ∈ upperHalfPlaneSet) :
     (∀ w ∈ upperHalfPlaneSet,

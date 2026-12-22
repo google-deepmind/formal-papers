@@ -90,6 +90,9 @@ Lean axioms.
   doi:10.1017/cbo9781316588284.
 * J. H. van Lint and R. M. Wilson, *A Course in Combinatorics*, Cambridge University Press, 2001,
   doi:10.1017/cbo9780511987045.
+* Kira Adaricheva, Heather Smith Blake, Chassidy Bozeman, Nancy E. Clarke, Ruth Haas, et al.,
+  *Hamilton Paths in Dominating Graphs of Trees and Cycles*, arXiv:2112.04448 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,8 +151,8 @@ lemma isHammingStep_iff_fin {u v : List α} :
     IsHammingStep u v ↔
       if hlen : u.length = v.length then
         ∃ i : Fin u.length,
-          u[i.1] ≠ v[i.1]'(hlen ▸ i.2) ∧
-          ∀ j : Fin u.length, j ≠ i → u[j.1] = v[j.1]'(hlen ▸ j.2)
+          u[i.val] ≠ v[i.val]'(hlen ▸ i.isLt) ∧
+          ∀ j : Fin u.length, j ≠ i → u[j.val] = v[j.val]'(hlen ▸ j.isLt)
       else False := by
   constructor
   · rintro ⟨hlen, i, hi, hne, heq⟩
@@ -158,16 +161,16 @@ lemma isHammingStep_iff_fin {u v : List α} :
     · intro hval
       apply hne
       rw [getElem?_eq_getElem hi, getElem?_eq_getElem (hlen ▸ hi), hval]
-    · have hjne : j.1 ≠ i := fun h ↦ hj (Fin.ext h)
-      have hopt := heq j.1 hjne
-      rw [getElem?_eq_getElem j.2, getElem?_eq_getElem (hlen ▸ j.2)] at hopt
+    · have hjne : j.val ≠ i := fun h ↦ hj (Fin.ext h)
+      have hopt := heq j.val hjne
+      rw [getElem?_eq_getElem j.isLt, getElem?_eq_getElem (hlen ▸ j.isLt)] at hopt
       exact Option.some.inj hopt
   · intro h
     by_cases hlen : u.length = v.length
     · simp only [hlen, ↓reduceDIte] at h
       rcases h with ⟨i, hne, heq⟩
-      refine ⟨hlen, i.1, i.2, ?_, fun j hj ↦ ?_⟩
-      · rw [getElem?_eq_getElem i.2, getElem?_eq_getElem (hlen ▸ i.2)]
+      refine ⟨hlen, i.val, i.isLt, ?_, fun j hj ↦ ?_⟩
+      · rw [getElem?_eq_getElem i.isLt, getElem?_eq_getElem (hlen ▸ i.isLt)]
         intro hsome
         exact hne (Option.some.inj hsome)
       · by_cases hjl : j < u.length
@@ -738,7 +741,7 @@ cyclic pair of consecutive codewords `L i` and `L ((i + 1) % 2 ^ n)` has Hamming
   Function.Bijective L ∧
     ∀ i : Fin (2 ^ n),
       hammingDist (L i)
-        (L ⟨(i.1 + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1
+        (L ⟨(i.val + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1
 
 /-- Definitional expansion of `PaperLib.Coding.IsGrayCode`. -/
 theorem isGrayCode_def {n : ℕ} (L : Fin (2 ^ n) → (Fin n → ZMod 2)) :
@@ -746,7 +749,7 @@ theorem isGrayCode_def {n : ℕ} (L : Fin (2 ^ n) → (Fin n → ZMod 2)) :
       (Function.Bijective L ∧
         ∀ i : Fin (2 ^ n),
           hammingDist (L i)
-            (L ⟨(i.1 + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1) := by
+            (L ⟨(i.val + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1) := by
   rfl
 
 /-- Equivalence characterization of `PaperLib.Coding.IsGrayCode`. -/
@@ -755,7 +758,7 @@ theorem isGrayCode_iff {n : ℕ} {L : Fin (2 ^ n) → (Fin n → ZMod 2)} :
       Function.Bijective L ∧
         ∀ i : Fin (2 ^ n),
           hammingDist (L i)
-            (L ⟨(i.1 + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1 := by
+            (L ⟨(i.val + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1 := by
   rfl
 
 /-- Every Gray code is a bijection `Fin (2 ^ n) → (Fin n → ZMod 2)`. -/
@@ -767,7 +770,7 @@ theorem IsGrayCode.bijective {n : ℕ} {L : Fin (2 ^ n) → (Fin n → ZMod 2)}
 theorem IsGrayCode.hammingDist_succ_mod {n : ℕ} {L : Fin (2 ^ n) → (Fin n → ZMod 2)}
     (hL : IsGrayCode L) (i : Fin (2 ^ n)) :
     hammingDist (L i)
-      (L ⟨(i.1 + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1 :=
+      (L ⟨(i.val + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) = 1 :=
   hL.2 i
 
 /-- Non-wrapping adjacent codewords `L ⟨i, _⟩` and `L ⟨i + 1, _⟩` in a Gray code have Hamming
@@ -799,11 +802,11 @@ second half `2 ^ n ≤ i < 2 ^ (n + 1)`. -/
 @[expose] def binaryReflectedGrayCode : (n : ℕ) → Fin (2 ^ n) → (Fin n → ZMod 2)
   | 0 => fun _ ↦ Fin.elim0
   | n + 1 => fun i ↦
-      if h : i.1 < 2 ^ n then
-        Fin.cons 0 (binaryReflectedGrayCode n ⟨i.1, h⟩)
+      if h : i.val < 2 ^ n then
+        Fin.cons 0 (binaryReflectedGrayCode n ⟨i.val, h⟩)
       else
         Fin.cons 1 (binaryReflectedGrayCode n
-          ⟨2 ^ (n + 1) - 1 - i.1, Nat.lt_of_le_of_lt (Nat.sub_le_sub_left (Nat.not_lt.mp h) _) (by
+          ⟨2 ^ (n + 1) - 1 - i.val, Nat.lt_of_le_of_lt (Nat.sub_le_sub_left (Nat.not_lt.mp h) _) (by
             rw [Nat.pow_succ, Nat.mul_two, Nat.sub_right_comm, Nat.add_sub_cancel]
             exact Nat.sub_lt (pow_pos (a := 2) (by decide) n) Nat.one_pos)⟩)
 
@@ -819,18 +822,18 @@ theorem binaryReflectedGrayCode_zero_apply (i : Fin (2 ^ 0)) :
 
 /-- First half of `PaperLib.Coding.binaryReflectedGrayCode (n + 1)`: indices `i.1 < 2 ^ n` prepend
 `0` to `binaryReflectedGrayCode n`. -/
-theorem binaryReflectedGrayCode_succ_lt {n : ℕ} {i : Fin (2 ^ (n + 1))} (hi : i.1 < 2 ^ n) :
+theorem binaryReflectedGrayCode_succ_lt {n : ℕ} {i : Fin (2 ^ (n + 1))} (hi : i.val < 2 ^ n) :
     binaryReflectedGrayCode (n + 1) i =
-      Fin.cons 0 (binaryReflectedGrayCode n ⟨i.1, hi⟩) := by
+      Fin.cons 0 (binaryReflectedGrayCode n ⟨i.val, hi⟩) := by
   rw [binaryReflectedGrayCode]
   exact dite_eq_left hi
 
 /-- Second half of `PaperLib.Coding.binaryReflectedGrayCode (n + 1)`: indices `2 ^ n ≤ i.1` prepend
 `1` to the reflected codeword of `binaryReflectedGrayCode n`. -/
-theorem binaryReflectedGrayCode_succ_ge {n : ℕ} {i : Fin (2 ^ (n + 1))} (hi : 2 ^ n ≤ i.1) :
+theorem binaryReflectedGrayCode_succ_ge {n : ℕ} {i : Fin (2 ^ (n + 1))} (hi : 2 ^ n ≤ i.val) :
     binaryReflectedGrayCode (n + 1) i =
       Fin.cons 1 (binaryReflectedGrayCode n
-        ⟨2 ^ (n + 1) - 1 - i.1, Nat.lt_of_le_of_lt (Nat.sub_le_sub_left hi _) (by
+        ⟨2 ^ (n + 1) - 1 - i.val, Nat.lt_of_le_of_lt (Nat.sub_le_sub_left hi _) (by
           rw [Nat.pow_succ, Nat.mul_two, Nat.sub_right_comm, Nat.add_sub_cancel]
           exact Nat.sub_lt (pow_pos (a := 2) (by decide) n) Nat.one_pos)⟩) := by
   rw [binaryReflectedGrayCode]
@@ -898,7 +901,7 @@ theorem binaryReflectedGrayCode_bijective (n : ℕ) :
     constructor
     · -- Step 1: Injectivity splits on whether indices lie in the lower or upper half.
       intro i j hij
-      by_cases hi : i.1 < 2 ^ n <;> by_cases hj : j.1 < 2 ^ n
+      by_cases hi : i.val < 2 ^ n <;> by_cases hj : j.val < 2 ^ n
       · rw [binaryReflectedGrayCode_succ_lt hi, binaryReflectedGrayCode_succ_lt hj,
           Fin.cons_inj] at hij
         exact Fin.ext (Fin.mk.inj (ih.1 hij.2))
@@ -924,19 +927,19 @@ theorem binaryReflectedGrayCode_bijective (n : ℕ) :
       have hpow : 2 ^ n ≤ 2 ^ (n + 1) :=
         Nat.pow_le_pow_right (by decide) (Nat.le_succ n)
       rcases h01 with hy0 | hy0
-      · refine ⟨⟨k.1, k.2.trans_le hpow⟩, ?_⟩
-        rw [binaryReflectedGrayCode_succ_lt k.2]
+      · refine ⟨⟨k.val, k.isLt.trans_le hpow⟩, ?_⟩
+        rw [binaryReflectedGrayCode_succ_lt k.isLt]
         change Fin.cons 0 (binaryReflectedGrayCode n k) = y
         rw [hk, ← hy0, Fin.cons_self_tail]
-      · have hge : 2 ^ n ≤ 2 ^ (n + 1) - 1 - k.1 := by
+      · have hge : 2 ^ n ≤ 2 ^ (n + 1) - 1 - k.val := by
           rw [Nat.pow_succ]
           omega
-        have hlt : 2 ^ (n + 1) - 1 - k.1 < 2 ^ (n + 1) := by
+        have hlt : 2 ^ (n + 1) - 1 - k.val < 2 ^ (n + 1) := by
           rw [Nat.pow_succ]
           omega
-        refine ⟨⟨2 ^ (n + 1) - 1 - k.1, hlt⟩, ?_⟩
+        refine ⟨⟨2 ^ (n + 1) - 1 - k.val, hlt⟩, ?_⟩
         rw [binaryReflectedGrayCode_succ_ge hge]
-        have hidx : (⟨2 ^ (n + 1) - 1 - (2 ^ (n + 1) - 1 - k.1), reflect_lt hge⟩ :
+        have hidx : (⟨2 ^ (n + 1) - 1 - (2 ^ (n + 1) - 1 - k.val), reflect_lt hge⟩ :
             Fin (2 ^ n)) = k := by
           ext
           simp only
@@ -950,7 +953,7 @@ private lemma mod_succ_fin_eq {M i : ℕ} (hi : i < M) :
 private lemma hammingDist_binaryReflectedGrayCode_succ_mod (n : ℕ) (i : Fin (2 ^ (n + 1))) :
     hammingDist (binaryReflectedGrayCode (n + 1) i)
       (binaryReflectedGrayCode (n + 1)
-        ⟨(i.1 + 1) % 2 ^ (n + 1), Nat.mod_lt _ (pow_pos (by decide) (n + 1))⟩) = 1 := by
+        ⟨(i.val + 1) % 2 ^ (n + 1), Nat.mod_lt _ (pow_pos (by decide) (n + 1))⟩) = 1 := by
   induction n with
   | zero =>
     fin_cases i
@@ -966,53 +969,54 @@ private lemma hammingDist_binaryReflectedGrayCode_succ_mod (n : ℕ) (i : Fin (2
       simp
   | succ m ih =>
     have hpow2 : 2 ^ (m + 2) = 2 * 2 ^ (m + 1) := Nat.pow_succ'
-    by_cases h1 : i.1 + 1 < 2 ^ (m + 1)
+    by_cases h1 : i.val + 1 < 2 ^ (m + 1)
     · -- Step 1: Both `i` and `i + 1` lie in the lower half.
-      have hi1 : i.1 < 2 ^ (m + 1) := by omega
-      rw [mod_succ_fin_eq (by omega : i.1 + 1 < 2 ^ (m + 2)),
+      have hi1 : i.val < 2 ^ (m + 1) := by omega
+      rw [mod_succ_fin_eq (by omega : i.val + 1 < 2 ^ (m + 2)),
         binaryReflectedGrayCode_succ_lt hi1,
-        binaryReflectedGrayCode_succ_lt (i := ⟨i.1 + 1, by omega⟩) h1, hammingDist_cons]
-      have hih := ih ⟨i.1, hi1⟩
+        binaryReflectedGrayCode_succ_lt (i := ⟨i.val + 1, by omega⟩) h1, hammingDist_cons]
+      have hih := ih ⟨i.val, hi1⟩
       rw [mod_succ_fin_eq h1] at hih
       simp [hih]
-    · by_cases h2 : i.1 + 1 = 2 ^ (m + 1)
+    · by_cases h2 : i.val + 1 = 2 ^ (m + 1)
       · -- Step 2: Midpoint transition from `2 ^ (m + 1) - 1` to `2 ^ (m + 1)`.
-        have hi1 : i.1 < 2 ^ (m + 1) := by omega
+        have hi1 : i.val < 2 ^ (m + 1) := by omega
         have hlt2 : 2 ^ (m + 1) < 2 ^ (m + 2) := by omega
-        have hmod : (⟨(i.1 + 1) % 2 ^ (m + 2),
+        have hmod : (⟨(i.val + 1) % 2 ^ (m + 2),
             Nat.mod_lt _ (pow_pos (a := 2) (by decide) (m + 2))⟩ : Fin (2 ^ (m + 2))) =
             ⟨2 ^ (m + 1), hlt2⟩ := by
           ext; simp [h2, Nat.mod_eq_of_lt hlt2]
         rw [hmod, binaryReflectedGrayCode_succ_lt hi1,
           binaryReflectedGrayCode_succ_ge (i := ⟨2 ^ (m + 1), hlt2⟩) le_rfl, hammingDist_cons]
         have hidx : (⟨2 ^ (m + 2) - 1 - 2 ^ (m + 1), reflect_lt le_rfl⟩ :
-            Fin (2 ^ (m + 1))) = ⟨i.1, hi1⟩ := by
+            Fin (2 ^ (m + 1))) = ⟨i.val, hi1⟩ := by
           ext; simp only; omega
         rw [hidx, hammingDist_self]
         simp
-      · have hge : 2 ^ (m + 1) ≤ i.1 := by omega
-        by_cases h3 : i.1 + 1 < 2 ^ (m + 2)
+      · have hge : 2 ^ (m + 1) ≤ i.val := by omega
+        by_cases h3 : i.val + 1 < 2 ^ (m + 2)
         · -- Step 3: Both `i` and `i + 1` lie in the reflected upper half.
           rw [mod_succ_fin_eq h3, binaryReflectedGrayCode_succ_ge hge,
-            binaryReflectedGrayCode_succ_ge (i := ⟨i.1 + 1, h3⟩) (by omega : 2 ^ (m + 1) ≤ i.1 + 1),
+            binaryReflectedGrayCode_succ_ge (i :=
+                ⟨i.val + 1, h3⟩) (by omega : 2 ^ (m + 1) ≤ i.val + 1),
             hammingDist_cons]
           let k : Fin (2 ^ (m + 1)) :=
-            ⟨2 ^ (m + 2) - 1 - (i.1 + 1), reflect_lt (by omega : 2 ^ (m + 1) ≤ i.1 + 1)⟩
-          have hk_succ : k.1 + 1 < 2 ^ (m + 1) := by simp [k]; omega
-          have hidx1 : (⟨2 ^ (m + 2) - 1 - i.1, reflect_lt hge⟩ : Fin (2 ^ (m + 1))) =
-              ⟨k.1 + 1, hk_succ⟩ := by
+            ⟨2 ^ (m + 2) - 1 - (i.val + 1), reflect_lt (by omega : 2 ^ (m + 1) ≤ i.val + 1)⟩
+          have hk_succ : k.val + 1 < 2 ^ (m + 1) := by simp [k]; omega
+          have hidx1 : (⟨2 ^ (m + 2) - 1 - i.val, reflect_lt hge⟩ : Fin (2 ^ (m + 1))) =
+              ⟨k.val + 1, hk_succ⟩ := by
             ext; simp [k]; omega
           rw [hidx1]
           change (if (1 : ZMod 2) ≠ 1 then 1 else 0) +
-              hammingDist (binaryReflectedGrayCode (m + 1) ⟨k.1 + 1, hk_succ⟩)
+              hammingDist (binaryReflectedGrayCode (m + 1) ⟨k.val + 1, hk_succ⟩)
                 (binaryReflectedGrayCode (m + 1) k) = 1
           rw [hammingDist_comm]
           have hih := ih k
           rw [mod_succ_fin_eq hk_succ] at hih
           simp [hih]
         · -- Step 4: Wrap-around transition from `2 ^ (m + 2) - 1` to `0`.
-          have hlast : i.1 + 1 = 2 ^ (m + 2) := by omega
-          have hmod : (⟨(i.1 + 1) % 2 ^ (m + 2),
+          have hlast : i.val + 1 = 2 ^ (m + 2) := by omega
+          have hmod : (⟨(i.val + 1) % 2 ^ (m + 2),
               Nat.mod_lt _ (pow_pos (a := 2) (by decide) (m + 2))⟩ : Fin (2 ^ (m + 2))) =
               ⟨0, pow_pos (a := 2) (by decide) (m + 2)⟩ := by
             ext; simp [hlast]
@@ -1020,7 +1024,7 @@ private lemma hammingDist_binaryReflectedGrayCode_succ_mod (n : ℕ) (i : Fin (2
             binaryReflectedGrayCode_succ_lt (i := ⟨0, pow_pos (a := 2) (by decide) (m + 2)⟩)
               (pow_pos (a := 2) (by decide) (m + 1)),
             hammingDist_cons]
-          have hidx : (⟨2 ^ (m + 2) - 1 - i.1, reflect_lt hge⟩ : Fin (2 ^ (m + 1))) =
+          have hidx : (⟨2 ^ (m + 2) - 1 - i.val, reflect_lt hge⟩ : Fin (2 ^ (m + 1))) =
               ⟨0, pow_pos (a := 2) (by decide) (m + 1)⟩ := by
             ext; simp only; omega
           rw [hidx, hammingDist_self]
@@ -1063,10 +1067,11 @@ theorem boolEquivZModTwo_true : boolEquivZModTwo true = 1 := rfl
 through `boolEquivZModTwo`) with `PaperLib.Coding.binaryReflectedGrayCode n i`. -/
 theorem brgc_getElem_eq_binaryReflectedGrayCode (n : ℕ) (i : Fin (2 ^ n)) (j : Fin n) :
     boolEquivZModTwo
-        (((PaperLib.List.brgc n)[i.1]'(by rw [PaperLib.List.length_brgc]; exact i.2))[j.1]'(by
+        (((PaperLib.List.brgc n)[i.val]'(by rw [PaperLib.List.length_brgc]; exact
+            i.isLt))[j.val]'(by
           rw [PaperLib.List.length_mem_brgc
-            (_root_.List.getElem_mem (by rw [PaperLib.List.length_brgc]; exact i.2))]
-          exact j.2)) =
+            (_root_.List.getElem_mem (by rw [PaperLib.List.length_brgc]; exact i.isLt))]
+          exact j.isLt)) =
       binaryReflectedGrayCode n i j := by
   induction n with
   | zero => exact j.elim0
@@ -1077,68 +1082,71 @@ theorem brgc_getElem_eq_binaryReflectedGrayCode (n : ℕ) (i : Fin (2 ^ n)) (j :
           (PaperLib.List.brgc n).reverse.map (true :: ·) := PaperLib.List.brgc_succ n
     have hlen_left : ((PaperLib.List.brgc n).map (false :: ·)).length = 2 ^ n := by
       simp [hbrgc_len]
-    have h_getElem_word (w : List Bool) (hw : w = (PaperLib.List.brgc (n + 1))[i.1]'(by
-        rw [PaperLib.List.length_brgc]; exact i.2)) (hj_w : j.1 < w.length) :
-        ((PaperLib.List.brgc (n + 1))[i.1]'(by rw [PaperLib.List.length_brgc]; exact i.2))[j.1]'(by
+    have h_getElem_word (w : List Bool) (hw : w = (PaperLib.List.brgc (n + 1))[i.val]'(by
+        rw [PaperLib.List.length_brgc]; exact i.isLt)) (hj_w : j.val < w.length) :
+        ((PaperLib.List.brgc (n +
+            1))[i.val]'(by rw [PaperLib.List.length_brgc]; exact i.isLt))[j.val]'(by
           rw [PaperLib.List.length_mem_brgc
-            (_root_.List.getElem_mem (by rw [PaperLib.List.length_brgc]; exact i.2))]
-          exact j.2) = w[j.1]'hj_w := by
+            (_root_.List.getElem_mem (by rw [PaperLib.List.length_brgc]; exact i.isLt))]
+          exact j.isLt) = w[j.val]'hj_w := by
       subst hw
       rfl
-    by_cases hi : i.1 < 2 ^ n
+    by_cases hi : i.val < 2 ^ n
     · rw [binaryReflectedGrayCode_succ_lt hi]
-      have hword : (PaperLib.List.brgc (n + 1))[i.1]'(by
-            rw [PaperLib.List.length_brgc]; exact i.2) =
-          false :: (PaperLib.List.brgc n)[i.1]'(by rw [hbrgc_len]; exact hi) := by
-        have hopt : (PaperLib.List.brgc (n + 1))[i.1]? =
-            some (false :: (PaperLib.List.brgc n)[i.1]'(by rw [hbrgc_len]; exact hi)) := by
+      have hword : (PaperLib.List.brgc (n + 1))[i.val]'(by
+            rw [PaperLib.List.length_brgc]; exact i.isLt) =
+          false :: (PaperLib.List.brgc n)[i.val]'(by rw [hbrgc_len]; exact hi) := by
+        have hopt : (PaperLib.List.brgc (n + 1))[i.val]? =
+            some (false :: (PaperLib.List.brgc n)[i.val]'(by rw [hbrgc_len]; exact hi)) := by
           rw [hsucc, _root_.List.getElem?_append_left (by rw [hlen_left]; exact hi),
             _root_.List.getElem?_map, _root_.List.getElem?_eq_getElem (by rw [hbrgc_len]; exact hi)]
           rfl
-        rw [_root_.List.getElem?_eq_getElem (by rw [PaperLib.List.length_brgc]; exact i.2)] at hopt
+        rw [_root_.List.getElem?_eq_getElem
+            (by rw [PaperLib.List.length_brgc]; exact i.isLt)] at hopt
         exact Option.some.inj hopt
-      have hlen_tail : ((PaperLib.List.brgc n)[i.1]'(by rw [hbrgc_len]; exact hi)).length = n :=
+      have hlen_tail : ((PaperLib.List.brgc n)[i.val]'(by rw [hbrgc_len]; exact hi)).length = n :=
         PaperLib.List.length_mem_brgc (_root_.List.getElem_mem (by rw [hbrgc_len]; exact hi))
-      rw [h_getElem_word _ hword.symm (by simp [hlen_tail, j.2])]
+      rw [h_getElem_word _ hword.symm (by simp [hlen_tail, j.isLt])]
       cases j using Fin.cases with
       | zero => simp
       | succ j' =>
         simp only [Fin.cons_succ]
-        exact ih ⟨i.1, hi⟩ j'
-    · have hge : 2 ^ n ≤ i.1 := Nat.not_lt.mp hi
+        exact ih ⟨i.val, hi⟩ j'
+    · have hge : 2 ^ n ≤ i.val := Nat.not_lt.mp hi
       rw [binaryReflectedGrayCode_succ_ge hge]
       have _hpow_succ : 2 ^ (n + 1) = 2 * 2 ^ n := Nat.pow_succ'
-      have _hi_lt := i.2
-      have hrev_idx : 2 ^ (n + 1) - 1 - i.1 < 2 ^ n := by omega
-      have hidx_sub : i.1 - 2 ^ n < (PaperLib.List.brgc n).length := by omega
-      have hrev_len : (PaperLib.List.brgc n).length - 1 - (i.1 - 2 ^ n) =
-          2 ^ (n + 1) - 1 - i.1 := by omega
-      have hword : (PaperLib.List.brgc (n + 1))[i.1]'(by
-            rw [PaperLib.List.length_brgc]; exact i.2) =
-          true :: (PaperLib.List.brgc n)[2 ^ (n + 1) - 1 - i.1]'(by
+      have _hi_lt := i.isLt
+      have hrev_idx : 2 ^ (n + 1) - 1 - i.val < 2 ^ n := by omega
+      have hidx_sub : i.val - 2 ^ n < (PaperLib.List.brgc n).length := by omega
+      have hrev_len : (PaperLib.List.brgc n).length - 1 - (i.val - 2 ^ n) =
+          2 ^ (n + 1) - 1 - i.val := by omega
+      have hword : (PaperLib.List.brgc (n + 1))[i.val]'(by
+            rw [PaperLib.List.length_brgc]; exact i.isLt) =
+          true :: (PaperLib.List.brgc n)[2 ^ (n + 1) - 1 - i.val]'(by
             rw [hbrgc_len]; exact hrev_idx) := by
-        have hopt : (PaperLib.List.brgc (n + 1))[i.1]? =
-            some (true :: (PaperLib.List.brgc n)[2 ^ (n + 1) - 1 - i.1]'(by
+        have hopt : (PaperLib.List.brgc (n + 1))[i.val]? =
+            some (true :: (PaperLib.List.brgc n)[2 ^ (n + 1) - 1 - i.val]'(by
               rw [hbrgc_len]; exact hrev_idx)) := by
           rw [hsucc, _root_.List.getElem?_append_right (by rw [hlen_left]; exact hge),
             hlen_left, _root_.List.getElem?_map,
             _root_.List.getElem?_reverse (by simpa using hidx_sub)]
-          have hsub_lt : (PaperLib.List.brgc n).length - 1 - (i.1 - 2 ^ n) <
+          have hsub_lt : (PaperLib.List.brgc n).length - 1 - (i.val - 2 ^ n) <
               (PaperLib.List.brgc n).length := by omega
           rw [_root_.List.getElem?_eq_getElem hsub_lt, Option.map_some]
           simp only [hrev_len]
-        rw [_root_.List.getElem?_eq_getElem (by rw [PaperLib.List.length_brgc]; exact i.2)] at hopt
+        rw [_root_.List.getElem?_eq_getElem
+            (by rw [PaperLib.List.length_brgc]; exact i.isLt)] at hopt
         exact Option.some.inj hopt
-      have hlen_tail : ((PaperLib.List.brgc n)[2 ^ (n + 1) - 1 - i.1]'(by
+      have hlen_tail : ((PaperLib.List.brgc n)[2 ^ (n + 1) - 1 - i.val]'(by
             rw [hbrgc_len]; exact hrev_idx)).length = n :=
         PaperLib.List.length_mem_brgc
           (_root_.List.getElem_mem (by rw [hbrgc_len]; exact hrev_idx))
-      rw [h_getElem_word _ hword.symm (by simp [hlen_tail, j.2])]
+      rw [h_getElem_word _ hword.symm (by simp [hlen_tail, j.isLt])]
       cases j using Fin.cases with
       | zero => simp
       | succ j' =>
         simp only [Fin.cons_succ]
-        exact ih ⟨2 ^ (n + 1) - 1 - i.1, hrev_idx⟩ j'
+        exact ih ⟨2 ^ (n + 1) - 1 - i.val, hrev_idx⟩ j'
 
 /-- Vector form of `PaperLib.Coding.brgc_getElem_eq_binaryReflectedGrayCode`:
 `binaryReflectedGrayCode n i` equals `boolEquivZModTwo` applied coordinatewise to the `i`-th
@@ -1146,10 +1154,11 @@ entry of `PaperLib.List.brgc n`. -/
 theorem binaryReflectedGrayCode_eq_brgc_getElem (n : ℕ) (i : Fin (2 ^ n)) :
     binaryReflectedGrayCode n i =
       fun j ↦ boolEquivZModTwo
-        (((PaperLib.List.brgc n)[i.1]'(by rw [PaperLib.List.length_brgc]; exact i.2))[j.1]'(by
+        (((PaperLib.List.brgc n)[i.val]'(by rw [PaperLib.List.length_brgc]; exact
+            i.isLt))[j.val]'(by
           rw [PaperLib.List.length_mem_brgc
-            (_root_.List.getElem_mem (by rw [PaperLib.List.length_brgc]; exact i.2))]
-          exact j.2)) :=
+            (_root_.List.getElem_mem (by rw [PaperLib.List.length_brgc]; exact i.isLt))]
+          exact j.isLt)) :=
   funext fun j ↦ (brgc_getElem_eq_binaryReflectedGrayCode n i j).symm
 
 end Bridge
@@ -1161,23 +1170,23 @@ section CyclicDistance
 private lemma IsGrayCode.hammingDist_add_mod_le {n : ℕ} {L : Fin (2 ^ n) → (Fin n → ZMod 2)}
     (hL : IsGrayCode L) (i : Fin (2 ^ n)) (s : ℕ) :
     hammingDist (L i)
-        (L ⟨(i.1 + s) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) ≤ s := by
+        (L ⟨(i.val + s) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩) ≤ s := by
   induction s with
   | zero =>
-    have hidx : (⟨(i.1 + 0) % 2 ^ n, Nat.mod_lt _ (pow_pos (a := 2) (by decide) n)⟩ :
+    have hidx : (⟨(i.val + 0) % 2 ^ n, Nat.mod_lt _ (pow_pos (a := 2) (by decide) n)⟩ :
         Fin (2 ^ n)) = i := by
       ext
-      simp [Nat.mod_eq_of_lt i.2]
+      simp [Nat.mod_eq_of_lt i.isLt]
     rw [hidx, hammingDist_self]
   | succ s ih =>
-    let k : Fin (2 ^ n) := ⟨(i.1 + s) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩
-    have hstep : (⟨(k.1 + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩ : Fin (2 ^ n)) =
-        ⟨(i.1 + (s + 1)) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩ := by
+    let k : Fin (2 ^ n) := ⟨(i.val + s) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩
+    have hstep : (⟨(k.val + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩ : Fin (2 ^ n)) =
+        ⟨(i.val + (s + 1)) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩ := by
       ext
       simp [k, Nat.mod_add_mod, add_assoc]
     have hik : hammingDist (L i) (L k) ≤ s := ih
     have htri := hammingDist_triangle (L i) (L k)
-      (L ⟨(k.1 + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩)
+      (L ⟨(k.val + 1) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩)
     have hsucc := hL.hammingDist_succ_mod k
     rw [hstep] at htri hsucc
     omega
@@ -1186,14 +1195,15 @@ private lemma IsGrayCode.hammingDist_add_mod_le {n : ℕ} {L : Fin (2 ^ n) → (
 forward cyclic step count `(j - i) mod 2 ^ n`. -/
 theorem IsGrayCode.hammingDist_le_mod_sub {n : ℕ} {L : Fin (2 ^ n) → (Fin n → ZMod 2)}
     (hL : IsGrayCode L) (i j : Fin (2 ^ n)) :
-    hammingDist (L i) (L j) ≤ (j.1 + 2 ^ n - i.1) % 2 ^ n := by
-  let s := (j.1 + 2 ^ n - i.1) % 2 ^ n
-  have hs : (⟨(i.1 + s) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩ : Fin (2 ^ n)) = j := by
+    hammingDist (L i) (L j) ≤ (j.val + 2 ^ n - i.val) % 2 ^ n := by
+  let s := (j.val + 2 ^ n - i.val) % 2 ^ n
+  have hs : (⟨(i.val + s) % 2 ^ n, Nat.mod_lt _ (pow_pos (by decide) n)⟩ : Fin (2 ^ n)) = j := by
     ext
-    have hcancel : i.1 + (j.1 + 2 ^ n - i.1) = j.1 + 2 ^ n := by omega
-    change (i.1 + s) % 2 ^ n = j.1
-    rw [show (i.1 + s) % 2 ^ n = (i.1 + (j.1 + 2 ^ n - i.1)) % 2 ^ n from Nat.add_mod_mod _ _ _,
-      hcancel, Nat.add_mod_right, Nat.mod_eq_of_lt j.2]
+    have hcancel : i.val + (j.val + 2 ^ n - i.val) = j.val + 2 ^ n := by omega
+    change (i.val + s) % 2 ^ n = j.val
+    rw [show (i.val + s) % 2 ^ n =
+        (i.val + (j.val + 2 ^ n - i.val)) % 2 ^ n from Nat.add_mod_mod _ _ _,
+      hcancel, Nat.add_mod_right, Nat.mod_eq_of_lt j.isLt]
   simpa [hs] using hL.hammingDist_add_mod_le i s
 
 /-- Cyclic triangle inequality for arbitrary Gray codes: `hammingDist (L i) (L j)` is at most
@@ -1201,7 +1211,7 @@ theorem IsGrayCode.hammingDist_le_mod_sub {n : ℕ} {L : Fin (2 ^ n) → (Fin n 
 theorem IsGrayCode.hammingDist_le_cyclic {n : ℕ} {L : Fin (2 ^ n) → (Fin n → ZMod 2)}
     (hL : IsGrayCode L) (i j : Fin (2 ^ n)) :
     hammingDist (L i) (L j) ≤
-      min ((j.1 + 2 ^ n - i.1) % 2 ^ n) ((i.1 + 2 ^ n - j.1) % 2 ^ n) := by
+      min ((j.val + 2 ^ n - i.val) % 2 ^ n) ((i.val + 2 ^ n - j.val) % 2 ^ n) := by
   refine le_min (hL.hammingDist_le_mod_sub i j) ?_
   rw [hammingDist_comm]
   exact hL.hammingDist_le_mod_sub j i
@@ -1210,13 +1220,13 @@ theorem IsGrayCode.hammingDist_le_cyclic {n : ℕ} {L : Fin (2 ^ n) → (Fin n �
 `min (j - i) (i + 2 ^ n - j)`. -/
 theorem IsGrayCode.hammingDist_le_of_le {n : ℕ} {L : Fin (2 ^ n) → (Fin n → ZMod 2)}
     (hL : IsGrayCode L) {i j : Fin (2 ^ n)} (hij : i ≤ j) :
-    hammingDist (L i) (L j) ≤ min (j.1 - i.1) (i.1 + 2 ^ n - j.1) := by
+    hammingDist (L i) (L j) ≤ min (j.val - i.val) (i.val + 2 ^ n - j.val) := by
   refine (hL.hammingDist_le_cyclic i j).trans (min_le_min ?_ (Nat.mod_le _ _))
-  have hsub : j.1 + 2 ^ n - i.1 = (j.1 - i.1) + 2 ^ n := by
-    have : i.1 ≤ j.1 := hij
+  have hsub : j.val + 2 ^ n - i.val = (j.val - i.val) + 2 ^ n := by
+    have : i.val ≤ j.val := hij
     omega
-  have hlt : j.1 - i.1 < 2 ^ n := by
-    have : j.1 < 2 ^ n := j.2
+  have hlt : j.val - i.val < 2 ^ n := by
+    have : j.val < 2 ^ n := j.isLt
     omega
   rw [hsub, Nat.add_mod_right, Nat.mod_eq_of_lt hlt]
 
@@ -1250,7 +1260,7 @@ Hamming distance `2 ≠ 1`). -/
 theorem not_isGrayCode_stdTwo :
     ∃ L : Fin (2 ^ 2) → (Fin 2 → ZMod 2), Function.Bijective L ∧ ¬ IsGrayCode L := by
   let L : Fin (2 ^ 2) → (Fin 2 → ZMod 2) :=
-    fun i ↦ Fin.cons ((i.1 / 2 : ℕ) : ZMod 2) (Fin.cons ((i.1 % 2 : ℕ) : ZMod 2) Fin.elim0)
+    fun i ↦ Fin.cons ((i.val / 2 : ℕ) : ZMod 2) (Fin.cons ((i.val % 2 : ℕ) : ZMod 2) Fin.elim0)
   let invL : (Fin 2 → ZMod 2) → Fin (2 ^ 2) :=
     fun v ↦ ⟨2 * (v 0).val + (v 1).val, by
       have h0 : (v 0).val < 2 := ZMod.val_lt (v 0)

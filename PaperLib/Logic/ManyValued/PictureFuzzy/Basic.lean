@@ -37,6 +37,11 @@ an arbitrary universe `U`:
   `PictureFuzzy.PFS.cutSet_iInter`, `PictureFuzzy.PFS.cutSet_zero_zero_one`.
 - `PictureFuzzy.PFS.ofAIFS`, `PictureFuzzy.PFS.ofFuzzy`, `PictureFuzzy.PFS.instInhabited`,
   `PictureFuzzy.PFS.instNontrivial`, `PictureFuzzy.PFS.exists_strict_pos_neu_neg`.
+
+## References
+
+* Taiwo O. Sangodapo, *Picture Fuzzy Multigroups*, arXiv:2607.06580 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

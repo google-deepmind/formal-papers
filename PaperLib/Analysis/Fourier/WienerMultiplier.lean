@@ -1,17 +1,16 @@
 module
 
 public import PaperLib.Analysis.Fourier.WienerAlgebra
-public import TauCeti.Analysis.Sobolev.Circle.OfContinuousMap
 
 import Mathlib.Analysis.Normed.Group.Tannery
+import TauCeti.Analysis.Sobolev.Circle.OfContinuousMap
 
 /-!
-# Fourier Multipliers, Matrix Energies, and Katznelson's $C^1$ Embedding
+# Fourier Multipliers and Katznelson's $C^1$ Embedding
 
 This module develops bounded Fourier multipliers on `DiscreteConvolution.AddLpOneAlgebra ℤ`
-(shift, Cayley, resolvent, and strongly continuous Schrödinger propagators), cubic and
-Crank--Nicolson midpoint nonlinearity Lipschitz estimates, mode-wise $2 \times 2$ Euclidean matrix
-energy norms on pairs of $\ell^1(\mathbb{Z})$ sequences, and Katznelson's quantitative
+(shift, Cayley, resolvent, and strongly continuous Schrödinger propagators), cubic nonlinearity
+Lipschitz estimates, and Katznelson's quantitative
 $C^1(\mathbb{T}_T) \hookrightarrow A(\mathbb{T}_T)$ embedding with continuous parameter dependence.
 
 ## Main declarations
@@ -19,16 +18,26 @@ $C^1(\mathbb{T}_T) \hookrightarrow A(\mathbb{T}_T)$ embedding with continuous pa
 * `DiscreteConvolution.AddLpOneAlgebra.{fourierMultiplier, shiftMultiplier, cayleyMultiplier,
   resolventMultiplier, schrodingerMultiplier, continuous_schrodingerMultiplier_apply}`,
   `AddCircle.fourierSynthesis_shiftMultiplier`: bounded Fourier multipliers and propagators.
-* `DiscreteConvolution.AddLpOneAlgebra.{cubicAlg, norm_cubicAlg_sub_le, cnCubicAlg,
-  norm_cnCubicAlg_sub_le, norm_single_one_mul}`: cubic / CN midpoint bounds and modulation isometry.
-* `DiscreteConvolution.AddLpOneAlgebra.{modeVec, pairMatrixEnergy, pairMatrixEnergy_add_le,
-  pairMatrixEnergy_le, le_pairMatrixEnergy, pairMatrixEnergy_eq_of_modeVec_mulVec}`: mode-wise
-  $2 \times 2$ Euclidean matrix energy norm, two-sided $\ell^1$ equivalence, and invariance.
+* `DiscreteConvolution.AddLpOneAlgebra.{cubicAlg, norm_cubicAlg_sub_le, norm_single_one_mul}`:
+  cubic nonlinearity bounds and modulation isometry.
 * `AddCircle.{periodicToContinuousMap, katznelsonConst, katznelson_mem_wienerSubalgebra,
   katznelson_wienerNorm_le, norm_eval_le_wienerNorm, wienerNorm_mul_le,
   continuous_fourierAnalysis_of_contDiff, continuous_wienerNorm_of_contDiff}`: periodic-to-circle
   bridge, Katznelson's quantitative $C^1 \hookrightarrow A(\mathbb{T}_T)$ embedding, and parameter
   continuity.
+
+## References
+
+* H. Helson, J.-P. Kahane, Y. Katznelson, and W. Rudin, *The functions which operate on Fourier
+  transforms*, Acta Math. **102** (1959), 135–157, `doi:10.1007/bf02559571`.
+* E. Kaniuth, *A Course in Commutative Banach Algebras*, Grad. Texts in Math. **246**, Springer,
+  New York, 2009, `doi:10.1007/978-0-387-72476-8`.
+* Y. Katznelson, *An Introduction to Harmonic Analysis*, 3rd ed., Cambridge Univ. Press, 2004,
+  `doi:10.1017/cbo9781139165372`.
+* W. Rudin, *Fourier Analysis on Groups*, Wiley, 1990, `doi:10.1002/9781118165621`.
+* N. Wiener, *Tauberian theorems*, Ann. of Math. **33** (1932), 1–100, `doi:10.2307/1968102`.
+* David Blessing, J. D. Mireles James, *Weighted Birkhoff Averages and the Parameterization
+  Method*, arXiv:2306.16597 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,7 +251,7 @@ theorem continuous_schrodingerMultiplier_apply (ε : ℝ) (a : AddLpOneAlgebra �
 
 end FourierMultipliers
 
-/-! ### Cubic and Crank--Nicolson midpoint nonlinearities and modulation isometry -/
+/-! ### Cubic nonlinearity and modulation isometry -/
 
 section Nonlinearities
 variable {G : Type*} [AddGroup G]
@@ -275,74 +284,6 @@ theorem norm_cubicAlg_sub_le (a b : AddLpOneAlgebra G) :
   rw [hsplit]
   exact ((norm_add_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)).trans (by linarith)
 
-/-- Crank--Nicolson midpoint cubic nonlinearity `(1 / 4) • ((a * star a + b * star b) * (a + b))`.
--/
-def cnCubicAlg (a b : AddLpOneAlgebra G) : AddLpOneAlgebra G :=
-  (1 / 4 : ℂ) • ((a * star a + b * star b) * (a + b))
-
-/-- Definitional equation for `cnCubicAlg a b`. -/
-theorem cnCubicAlg_def (a b : AddLpOneAlgebra G) :
-    cnCubicAlg a b = (1 / 4 : ℂ) • ((a * star a + b * star b) * (a + b)) := (rfl)
-
-@[simp] theorem cnCubicAlg_self (a : AddLpOneAlgebra G) : cnCubicAlg a a = cubicAlg a := by
-  rw [cnCubicAlg_def, cubicAlg_def, show a * star a + a * star a = (2 : ℂ) • (a * star a) by
-    rw [two_smul], show a + a = (2 : ℂ) • a by rw [two_smul], smul_mul_assoc, mul_smul_comm,
-    smul_smul, smul_smul]; norm_num
-
-/-- Norm bound for `cnCubicAlg a b`. -/
-theorem norm_cnCubicAlg_le (a b : AddLpOneAlgebra G) :
-    ‖cnCubicAlg a b‖ ≤ (1 / 4 : ℝ) * (‖a‖ ^ 2 + ‖b‖ ^ 2) * (‖a‖ + ‖b‖) := by
-  have hquad : ‖a * star a + b * star b‖ ≤ ‖a‖ ^ 2 + ‖b‖ ^ 2 :=
-    (norm_add_le _ _).trans ((add_le_add (norm_mul_le _ _) (norm_mul_le _ _)).trans_eq
-      (by rw [norm_star, norm_star]; ring))
-  rw [cnCubicAlg_def, norm_smul, show ‖(1 / 4 : ℂ)‖ = (1 / 4 : ℝ) by norm_num, mul_assoc]
-  exact mul_le_mul_of_nonneg_left
-    ((norm_mul_le _ _).trans (mul_le_mul hquad (norm_add_le _ _) (norm_nonneg _) (by positivity)))
-    (by norm_num)
-
-private theorem norm_mul_star_sub_le (x y : AddLpOneAlgebra G) :
-    ‖x * star x - y * star y‖ ≤ (‖x‖ + ‖y‖) * ‖x - y‖ := by
-  rw [show x * star x - y * star y = (x - y) * star x + y * (star x - star y) by
-    simp only [sub_mul, mul_sub]; abel]
-  exact (norm_add_le _ _).trans ((add_le_add (norm_mul_le _ _) (norm_mul_le _ _)).trans_eq
-    (by rw [← star_sub, norm_star, norm_star]; ring))
-
-/-- Local Lipschitz bound for `cnCubicAlg` on the closed ball of radius `M`. -/
-theorem norm_cnCubicAlg_sub_le {a₁ a₂ b₁ b₂ : AddLpOneAlgebra G} {M : ℝ}
-    (ha₁ : ‖a₁‖ ≤ M) (ha₂ : ‖a₂‖ ≤ M) (hb₁ : ‖b₁‖ ≤ M) (hb₂ : ‖b₂‖ ≤ M) :
-    ‖cnCubicAlg a₁ a₂ - cnCubicAlg b₁ b₂‖ ≤ (3 / 2 : ℝ) * M ^ 2 * (‖a₁ - b₁‖ + ‖a₂ - b₂‖) := by
-  have hM : 0 ≤ M := (norm_nonneg a₁).trans ha₁
-  let P₁ := a₁ * star a₁ + a₂ * star a₂; let P₂ := b₁ * star b₁ + b₂ * star b₂
-  let S₁ := a₁ + a₂; let S₂ := b₁ + b₂
-  have hsplit : cnCubicAlg a₁ a₂ - cnCubicAlg b₁ b₂ =
-      (1 / 4 : ℂ) • ((P₁ - P₂) * S₁ + P₂ * (S₁ - S₂)) := by
-    rw [cnCubicAlg_def, cnCubicAlg_def, ← smul_sub]; congr 1; simp only [sub_mul, mul_sub]; abel
-  have hPdiff : ‖P₁ - P₂‖ ≤ 2 * M * (‖a₁ - b₁‖ + ‖a₂ - b₂‖) := by
-    rw [show P₁ - P₂ = (a₁ * star a₁ - b₁ * star b₁) + (a₂ * star a₂ - b₂ * star b₂) by
-      simp only [P₁, P₂]; abel]
-    calc ‖(a₁ * star a₁ - b₁ * star b₁) + (a₂ * star a₂ - b₂ * star b₂)‖
-        ≤ (‖a₁‖ + ‖b₁‖) * ‖a₁ - b₁‖ + (‖a₂‖ + ‖b₂‖) * ‖a₂ - b₂‖ :=
-          (norm_add_le _ _).trans
-            (add_le_add (norm_mul_star_sub_le a₁ b₁) (norm_mul_star_sub_le a₂ b₂))
-      _ ≤ (M + M) * ‖a₁ - b₁‖ + (M + M) * ‖a₂ - b₂‖ := by gcongr
-      _ = 2 * M * (‖a₁ - b₁‖ + ‖a₂ - b₂‖) := by ring
-  have hS₁ : ‖S₁‖ ≤ 2 * M := (norm_add_le _ _).trans (by linarith)
-  have hP₂ : ‖P₂‖ ≤ 2 * M ^ 2 := by
-    have hq : ‖P₂‖ ≤ ‖b₁‖ ^ 2 + ‖b₂‖ ^ 2 :=
-      (norm_add_le _ _).trans ((add_le_add (norm_mul_le _ _) (norm_mul_le _ _)).trans_eq
-        (by rw [norm_star, norm_star]; ring))
-    calc ‖P₂‖ ≤ M ^ 2 + M ^ 2 := hq.trans (by gcongr)
-      _ = 2 * M ^ 2 := by ring
-  have hSdiff : ‖S₁ - S₂‖ ≤ ‖a₁ - b₁‖ + ‖a₂ - b₂‖ := by
-    rw [show S₁ - S₂ = (a₁ - b₁) + (a₂ - b₂) by simp only [S₁, S₂]; abel]; exact norm_add_le _ _
-  rw [hsplit, norm_smul, show ‖(1 / 4 : ℂ)‖ = (1 / 4 : ℝ) by norm_num]
-  calc (1 / 4 : ℝ) * ‖(P₁ - P₂) * S₁ + P₂ * (S₁ - S₂)‖
-      ≤ (1 / 4 : ℝ) * (‖P₁ - P₂‖ * ‖S₁‖ + ‖P₂‖ * ‖S₁ - S₂‖) := by
-        gcongr; exact (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
-    _ ≤ (1 / 4 : ℝ) * (2 * M * (‖a₁ - b₁‖ + ‖a₂ - b₂‖) * (2 * M) +
-          2 * M ^ 2 * (‖a₁ - b₁‖ + ‖a₂ - b₂‖)) := by gcongr
-    _ = (3 / 2 : ℝ) * M ^ 2 * (‖a₁ - b₁‖ + ‖a₂ - b₂‖) := by ring
-
 /-- Left multiplication by a unit point mass `single m 1` shifts coordinates by `g ↦ g - m`. -/
 theorem ofConv_single_one_mul (m : G) (a : AddLpOneAlgebra G) (g : G) :
     (single m 1 * a).ofConv g = a.ofConv (g - m) := by
@@ -358,168 +299,6 @@ theorem ofConv_single_one_mul (m : G) (a : AddLpOneAlgebra G) (g : G) :
 
 end Nonlinearities
 
-/-! ### Mode-wise $2 \times 2$ Euclidean matrix energy norm -/
-
-section PairMatrixEnergy
-
-/-- The mode-`k` vector `![u.ofConv k, v.ofConv k]` in `EuclideanSpace ℂ (Fin 2)`. -/
-def modeVec (u v : AddLpOneAlgebra ℤ) (k : ℤ) : EuclideanSpace ℂ (Fin 2) :=
-  WithLp.toLp 2 ![u.ofConv k, v.ofConv k]
-
-/-- Definitional equation for `modeVec u v k`. -/
-theorem modeVec_def (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    modeVec u v k = WithLp.toLp 2 ![u.ofConv k, v.ofConv k] := (rfl)
-
-@[simp, grind =] theorem modeVec_apply_zero (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    modeVec u v k 0 = u.ofConv k := (rfl)
-
-@[simp, grind =] theorem modeVec_apply_one (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    modeVec u v k 1 = v.ofConv k := (rfl)
-
-@[simp] theorem modeVec_zero (k : ℤ) : modeVec 0 0 k = 0 := by
-  ext i; fin_cases i <;> simp [modeVec_def]
-
-@[simp] theorem modeVec_add (u₁ v₁ u₂ v₂ : AddLpOneAlgebra ℤ) (k : ℤ) :
-    modeVec (u₁ + u₂) (v₁ + v₂) k = modeVec u₁ v₁ k + modeVec u₂ v₂ k := by
-  ext i; fin_cases i <;> simp [modeVec_def]
-
-/-- Squared Euclidean norm of `modeVec u v k`. -/
-theorem norm_modeVec_sq (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    ‖modeVec u v k‖ ^ 2 = ‖u.ofConv k‖ ^ 2 + ‖v.ofConv k‖ ^ 2 := by
-  rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two, modeVec_apply_zero, modeVec_apply_one]
-
-/-- The first coordinate norm is bounded by `‖modeVec u v k‖`. -/
-theorem norm_ofConv_left_le_norm_modeVec (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    ‖u.ofConv k‖ ≤ ‖modeVec u v k‖ := by simpa using PiLp.norm_apply_le (modeVec u v k) 0
-
-/-- The second coordinate norm is bounded by `‖modeVec u v k‖`. -/
-theorem norm_ofConv_right_le_norm_modeVec (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    ‖v.ofConv k‖ ≤ ‖modeVec u v k‖ := by simpa using PiLp.norm_apply_le (modeVec u v k) 1
-
-/-- Upper triangle bound `‖modeVec u v k‖ ≤ ‖u.ofConv k‖ + ‖v.ofConv k‖`. -/
-theorem norm_modeVec_le (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    ‖modeVec u v k‖ ≤ ‖u.ofConv k‖ + ‖v.ofConv k‖ :=
-  (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 <| by
-    rw [norm_modeVec_sq]; nlinarith [norm_nonneg (u.ofConv k), norm_nonneg (v.ofConv k)]
-
-/-- Cauchy--Schwarz bound `‖u.ofConv k‖ + ‖v.ofConv k‖ ≤ Real.sqrt 2 * ‖modeVec u v k‖`. -/
-theorem add_le_sqrt_two_mul_norm_modeVec (u v : AddLpOneAlgebra ℤ) (k : ℤ) :
-    ‖u.ofConv k‖ + ‖v.ofConv k‖ ≤ Real.sqrt 2 * ‖modeVec u v k‖ :=
-  (sq_le_sq₀ (by positivity) (by positivity)).1 <| by
-    rw [mul_pow, Real.sq_sqrt zero_le_two, norm_modeVec_sq]
-    nlinarith [sq_nonneg (‖u.ofConv k‖ - ‖v.ofConv k‖)]
-
-/-- The sequence `k ↦ ‖modeVec u v k‖` is summable over `ℤ`. -/
-theorem summable_norm_modeVec (u v : AddLpOneAlgebra ℤ) :
-    Summable fun k : ℤ ↦ ‖modeVec u v k‖ :=
-  Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (norm_modeVec_le u v)
-    (u.summable_norm_ofConv.add v.summable_norm_ofConv)
-
-section Energy
-variable (A : ℤ → Matrix (Fin 2) (Fin 2) ℂ)
-
-/-- Mode-wise $2 \times 2$ Euclidean matrix energy norm
-`∑' k : ℤ, ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u v k))‖`. -/
-def pairMatrixEnergy (u v : AddLpOneAlgebra ℤ) : ℝ :=
-  ∑' k : ℤ, ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u v k))‖
-
-/-- Definitional equation for `pairMatrixEnergy A u v`. -/
-theorem pairMatrixEnergy_def (u v : AddLpOneAlgebra ℤ) :
-    pairMatrixEnergy A u v = ∑' k : ℤ, ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u v k))‖ :=
-  (rfl)
-
-/-- `pairMatrixEnergy A u v` is nonnegative. -/
-theorem pairMatrixEnergy_nonneg (u v : AddLpOneAlgebra ℤ) : 0 ≤ pairMatrixEnergy A u v :=
-  tsum_nonneg fun _ ↦ norm_nonneg _
-
-/-- `pairMatrixEnergy A 0 0 = 0`. -/
-@[simp] theorem pairMatrixEnergy_zero : pairMatrixEnergy A 0 0 = 0 := by
-  simp [pairMatrixEnergy_def]
-
-/-- Summability of the mode-wise energy terms under a uniform operator norm bound on `A`. -/
-theorem summable_pairMatrixEnergy_term
-    (hA : ∃ C : ℝ, 0 ≤ C ∧ ∀ (k : ℤ) (x : EuclideanSpace ℂ (Fin 2)),
-      ‖WithLp.toLp 2 (Matrix.mulVec (A k) x)‖ ≤ C * ‖x‖)
-    (u v : AddLpOneAlgebra ℤ) :
-    Summable fun k : ℤ ↦ ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u v k))‖ := by
-  obtain ⟨C, _, hbound⟩ := hA
-  exact Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ hbound k (modeVec u v k))
-    ((summable_norm_modeVec u v).mul_left C)
-
-/-- Triangle inequality for `pairMatrixEnergy` when both energy series are summable. -/
-theorem pairMatrixEnergy_add_le {u₁ v₁ u₂ v₂ : AddLpOneAlgebra ℤ}
-    (hsum₁ : Summable fun k : ℤ ↦ ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u₁ v₁ k))‖)
-    (hsum₂ : Summable fun k : ℤ ↦ ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u₂ v₂ k))‖) :
-    pairMatrixEnergy A (u₁ + u₂) (v₁ + v₂) ≤
-      pairMatrixEnergy A u₁ v₁ + pairMatrixEnergy A u₂ v₂ := by
-  have hle (k : ℤ) :
-      ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec (u₁ + u₂) (v₁ + v₂) k))‖ ≤
-        ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u₁ v₁ k))‖ +
-          ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u₂ v₂ k))‖ := by
-    rw [show WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec (u₁ + u₂) (v₁ + v₂) k)) =
-        WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u₁ v₁ k)) +
-          WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u₂ v₂ k)) by
-      ext i; rw [modeVec_add]; exact congrFun (Matrix.mulVec_add (A k) _ _) i]
-    exact norm_add_le _ _
-  have hsum12 :
-      Summable fun k : ℤ ↦ ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec (u₁ + u₂) (v₁ + v₂) k))‖ :=
-    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle (hsum₁.add hsum₂)
-  rw [pairMatrixEnergy_def, pairMatrixEnergy_def, pairMatrixEnergy_def, ← hsum₁.tsum_add hsum₂]
-  exact hsum12.tsum_le_tsum hle (hsum₁.add hsum₂)
-
-/-- Upper comparison `pairMatrixEnergy A u v ≤ c₂ * (‖u‖ + ‖v‖)` under a uniform operator upper
-bound `c₂` on `A`. -/
-theorem pairMatrixEnergy_le {c₂ : ℝ} (hc₂ : 0 ≤ c₂)
-    (hup : ∀ (k : ℤ) (x : EuclideanSpace ℂ (Fin 2)),
-      ‖WithLp.toLp 2 (Matrix.mulVec (A k) x)‖ ≤ c₂ * ‖x‖)
-    (u v : AddLpOneAlgebra ℤ) : pairMatrixEnergy A u v ≤ c₂ * (‖u‖ + ‖v‖) :=
-  hasSum_le
-    (fun k ↦ (hup k (modeVec u v k)).trans (mul_le_mul_of_nonneg_left (norm_modeVec_le u v k) hc₂))
-    (summable_pairMatrixEnergy_term A ⟨c₂, hc₂, hup⟩ u v).hasSum
-    (((hasSum_norm u).add (hasSum_norm v)).mul_left c₂)
-
-section Lower
-variable {c₁ : ℝ} (hc₁ : 0 ≤ c₁)
-  (hlow : ∀ (k : ℤ) (x : EuclideanSpace ℂ (Fin 2)),
-    c₁ * ‖x‖ ≤ ‖WithLp.toLp 2 (Matrix.mulVec (A k) x)‖)
-  {u v : AddLpOneAlgebra ℤ}
-  (hsum : Summable fun k : ℤ ↦ ‖WithLp.toLp 2 (Matrix.mulVec (A k) (modeVec u v k))‖)
-include hc₁ hlow hsum
-
-/-- Lower comparison `(c₁ / Real.sqrt 2) * (‖u‖ + ‖v‖) ≤ pairMatrixEnergy A u v`. -/
-theorem le_pairMatrixEnergy : (c₁ / Real.sqrt 2) * (‖u‖ + ‖v‖) ≤ pairMatrixEnergy A u v := by
-  have hsq2 : 0 < Real.sqrt 2 := Real.sqrt_pos.2 two_pos
-  refine hasSum_le (fun k ↦ ?_)
-    (((hasSum_norm u).add (hasSum_norm v)).mul_left (c₁ / Real.sqrt 2)) hsum.hasSum
-  have hstep : (c₁ / Real.sqrt 2) * (‖u.ofConv k‖ + ‖v.ofConv k‖) ≤ c₁ * ‖modeVec u v k‖ := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hsq2]
-    exact (mul_le_mul_of_nonneg_left (add_le_sqrt_two_mul_norm_modeVec u v k) hc₁).trans_eq
-      (by ring)
-  exact hstep.trans (hlow k (modeVec u v k))
-
-/-- Lower bound `c₁ * ‖u‖ ≤ pairMatrixEnergy A u v` for the first component. -/
-theorem mul_norm_left_le_pairMatrixEnergy : c₁ * ‖u‖ ≤ pairMatrixEnergy A u v :=
-  hasSum_le (fun k ↦ (mul_le_mul_of_nonneg_left (norm_ofConv_left_le_norm_modeVec u v k) hc₁).trans
-    (hlow k (modeVec u v k))) ((hasSum_norm u).mul_left c₁) hsum.hasSum
-
-/-- Lower bound `c₁ * ‖v‖ ≤ pairMatrixEnergy A u v` for the second component. -/
-theorem mul_norm_right_le_pairMatrixEnergy : c₁ * ‖v‖ ≤ pairMatrixEnergy A u v :=
-  hasSum_le (fun k ↦ (mul_le_mul_of_nonneg_left (norm_ofConv_right_le_norm_modeVec u v k) hc₁).trans
-    (hlow k (modeVec u v k))) ((hasSum_norm v).mul_left c₁) hsum.hasSum
-end Lower
-
-/-- Mode-wise invariance of `pairMatrixEnergy A` under a mode-by-mode linear transition `G`. -/
-theorem pairMatrixEnergy_eq_of_modeVec_mulVec (G : ℤ → Matrix (Fin 2) (Fin 2) ℂ)
-    (u v u' v' : AddLpOneAlgebra ℤ)
-    (hinv : ∀ (k : ℤ) (x : EuclideanSpace ℂ (Fin 2)),
-      ‖WithLp.toLp 2 (Matrix.mulVec (A k) (Matrix.mulVec (G k) x))‖ =
-        ‖WithLp.toLp 2 (Matrix.mulVec (A k) x)‖)
-    (hstep : ∀ k : ℤ, modeVec u' v' k = WithLp.toLp 2 (Matrix.mulVec (G k) (modeVec u v k))) :
-    pairMatrixEnergy A u' v' = pairMatrixEnergy A u v :=
-  tsum_congr fun k ↦ by rw [hstep k]; exact hinv k (modeVec u v k)
-
-end Energy
-end PairMatrixEnergy
 end AddLpOneAlgebra
 end DiscreteConvolution
 
@@ -609,7 +388,7 @@ theorem katznelsonConst_def (T : ℝ) :
 theorem katznelsonConst_pos (T : ℝ) : 0 < katznelsonConst T := by
   have hsum : Summable fun n : ℤ ↦ (1 + |(n : ℝ)|) ^ (-2 : ℝ) := by
     simp_rw [← TauCeti.CircleSobolev.weight_def]
-    exact TauCeti.CircleSobolev.summable_weight (r := -2) (by norm_num)
+    exact (TauCeti.CircleSobolev.summable_weight_iff (r := -2)).2 (by norm_num)
   have h0 : (1 : ℝ) ≤ ∑' n : ℤ, (1 + |(n : ℝ)|) ^ (-2 : ℝ) := by
     simpa using hsum.le_tsum (0 : ℤ) fun n _ ↦ by positivity
   rw [katznelsonConst_def]
@@ -814,28 +593,9 @@ theorem schrodingerMultiplier_two_pi_single_one :
   · rw [AddLpOneAlgebra.ofConv_schrodingerMultiplier_apply, AddLpOneAlgebra.ofConv_neg_apply,
       AddLpOneAlgebra.ofConv_single_of_ne 1 hk, mul_zero, neg_zero]
 
-/-- Nontrivial witness for `pairMatrixEnergy`: with `A k = 1`, `(single 0 1, single 0 1)` has
-energy `Real.sqrt 2`. -/
-theorem pairMatrixEnergy_one_single_zero :
-    AddLpOneAlgebra.pairMatrixEnergy (fun _ ↦ (1 : Matrix (Fin 2) (Fin 2) ℂ))
-      (AddLpOneAlgebra.single (0 : ℤ) 1) (AddLpOneAlgebra.single (0 : ℤ) 1) = Real.sqrt 2 := by
-  rw [AddLpOneAlgebra.pairMatrixEnergy_def, tsum_eq_single (0 : ℤ)]
-  · have hvec : WithLp.toLp 2 (Matrix.mulVec (1 : Matrix (Fin 2) (Fin 2) ℂ)
-        (AddLpOneAlgebra.modeVec (AddLpOneAlgebra.single 0 1) (AddLpOneAlgebra.single 0 1) 0)) =
-        AddLpOneAlgebra.modeVec (AddLpOneAlgebra.single 0 1) (AddLpOneAlgebra.single 0 1) 0 := by
-      ext i; simp [Matrix.one_mulVec]
-    rw [hvec, ← Real.sqrt_sq (norm_nonneg _), AddLpOneAlgebra.norm_modeVec_sq]; norm_num
-  · intro k hk
-    have hzero : AddLpOneAlgebra.modeVec (AddLpOneAlgebra.single (0 : ℤ) 1)
-        (AddLpOneAlgebra.single (0 : ℤ) 1) k = 0 := by
-      ext i; fin_cases i <;>
-        · change (AddLpOneAlgebra.single (0 : ℤ) 1).ofConv k = 0
-          exact AddLpOneAlgebra.ofConv_single_of_ne 1 hk
-    rw [hzero]; simp
-
 /-- Nontrivial $C^1$ witness for Katznelson's embedding on `UnitAddCircle`: `x ↦ exp(2πi x)` lifts
 to `fourier 1 ∈ wienerSubalgebra 1` with Wiener norm `1`. -/
-theorem katznelson_witness_exp_two_pi_I :
+example :
     ∃ (hper : Function.Periodic (fun x : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * x)) 1)
       (hf : ContDiff ℝ 1 (fun x : ℝ ↦ Complex.exp (2 * Real.pi * Complex.I * x))),
       periodicToContinuousMap hper hf.continuous = fourier (T := (1 : ℝ)) 1 ∧

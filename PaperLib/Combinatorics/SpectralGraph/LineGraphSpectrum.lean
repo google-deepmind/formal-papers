@@ -1,74 +1,77 @@
 module
 
-public import PaperLib.Combinatorics.SpectralGraph.LaplacianCospectrality
-public import PaperLib.InformationTheory.Coding.GraphIncidence
+public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
+public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 
 /-!
 # Line-Graph Spectra, Vertex-Edge Incidence Identities, and Regular Graph Eigenvalues
 
-This module develops the spectral theory of line graphs of regular finite simple graphs on top
-of `PaperLib.InformationTheory.Coding.GraphIncidence` (`SimpleGraph.edgeIncMatrix`),
-`PaperLib.Combinatorics.SpectralGraph.LaplacianCospectrality`, and Mathlib's
-`SimpleGraph.lineGraph` (see Cvetković–Rowlinson–Simić, *An Introduction to the Theory of
-Graph Spectra*, 2009; Godsil–Royle, *Algebraic Graph Theory*, 2001):
+This module develops the spectral theory of line graphs on top of
+`TauCeti.Combinatorics.SimpleGraph.Spectrum`, `TauCeti.Combinatorics.SimpleGraph.IncMatrix`,
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues`, and Mathlib's `SimpleGraph.lineGraph`
+(see Cvetković–Rowlinson–Simić, *An Introduction to the Theory of Graph Spectra*, 2009;
+Godsil–Royle, *Algebraic Graph Theory*, 2001):
 
 1. **Scaled Weinstein–Aronszajn / Sylvester determinant identity**:
    `Matrix.pow_mul_det_smul_one_sub_mul_comm` gives
    $a^{|m|} \det(a I_n - B A) = a^{|n|} \det(a I_m - A B)$ over any commutative ring.
-2. **Canonical edge equivalence and incidence Gram identities**:
-   `SimpleGraph.edgeFinsetEquivEdgeSet` bridges `G.edgeFinset` and `G.edgeSet`. Reusing
-   `SimpleGraph.edgeIncMatrix` ($R(G) \in R^{V \times E(G)}$), row and column sums equal
-   `G.degree v` and `2`, $R(G) R(G)^T = D(G) + A(G)$ ($= A(G) + r I = 2 r I - L(G)$ when `G`
-   is $r$-regular), and $R(G)^T R(G)$ identifies along `G.edgeFinsetEquivEdgeSet` with
-   $A(\mathcal{L}(G)) + 2 I_{E(G)}$.
-3. **Line-graph degrees**: for every edge $e \in E(G)$,
-   $\deg_{\mathcal{L}(G)}(e) + 2 = \sum_{v \in e} \deg_G(v)$, specializing to $2 r$ when $G$
-   is $r$-regular.
+2. **Computable line-graph adjacency decidability and unsigned incidence identities**:
+   `SimpleGraph.LineGraphSpectrum.instDecidableRelLineGraphAdj` provides a computable scoped
+   `DecidableRel G.lineGraph.Adj` instance from `[DecidableEq V]`. Over `TauCeti`'s
+   `SimpleGraph.unsignedIncMatrix`, row and column sums equal `G.degree v` and `2`, and for an
+   $r$-regular graph $G$, $U U^T = A(G) + r I = 2 r I - L(G)$.
+3. **General line-graph degrees**: for every edge $e \in E(G)$ of any finite simple graph $G$,
+   $\deg_{\mathcal{L}(G)}(e) + 2 = \sum_{v \in e} \deg_G(v)$.
 4. **Characteristic polynomial and spectrum of $\mathcal{L}(G)$**: for any $r$-regular graph $G$,
-   we establish the determinant factorization of $a I - b(A(\mathcal{L}(G)) + 2 I)$, the
+   we establish the real determinant factorization of $a I - b(A(\mathcal{L}(G)) + 2 I)$, the
    unconditional polynomial identity
-   $(X + 2)^{|V|} \chi_{A(\mathcal{L}(G))}(X) = (X + 2)^{|E(G)|} \chi_{A(G) + (r - 2) I}(X)$,
-   and for $|V| \le |E(G)|$ the full characteristic polynomial and real adjacency/Laplacian
-   spectrum multisets of $\mathcal{L}(G)$.
+   $(X + 2)^{|V|} \chi_{A(\mathcal{L}(G))}(X) = (X + 2)^{|E(G)|} \chi_{A(G) + (r - 2) I}(X)$
+   over any commutative ring $R$, and for $|V| \le |E(G)|$ the full characteristic polynomial and
+   real adjacency/Laplacian spectrum formulas over `SimpleGraph.adjSpectrum` and
+   `SimpleGraph.lapSpectrum`.
 5. **Concrete witnesses**: spectral computations for $\mathcal{L}(K_3)$, $\mathcal{L}(C_4)$,
    and $\mathcal{L}(K_4)$.
 
 ## Main declarations
 
 - **Matrix identity**: `Matrix.pow_mul_det_smul_one_sub_mul_comm`.
-- **Edge equivalence and incidence Gram calculus**: `SimpleGraph.edgeFinsetEquivEdgeSet`,
-  `SimpleGraph.edgeFinsetEquivEdgeSet_def`, `SimpleGraph.edgeFinsetEquivEdgeSet_apply`,
-  `SimpleGraph.edgeFinsetEquivEdgeSet_symm_apply`,
+- **Line-graph decidability and unsigned incidence calculus**:
   `SimpleGraph.LineGraphSpectrum.instDecidableRelLineGraphAdj`,
-  `SimpleGraph.sum_edgeIncMatrix_row`, `SimpleGraph.sum_edgeIncMatrix_col`,
-  `SimpleGraph.edgeIncMatrix_mul_transpose`,
-  `SimpleGraph.IsRegularOfDegree.edgeIncMatrix_mul_transpose_eq_adjMatrix_add`,
-  `SimpleGraph.IsRegularOfDegree.edgeIncMatrix_mul_transpose_eq_two_mul_sub_lapMatrix`,
-  `SimpleGraph.transpose_edgeIncMatrix_mul_self`,
-  `SimpleGraph.reindex_transpose_edgeIncMatrix_mul_self`.
-- **Line-graph degrees**: `SimpleGraph.card_lineGraph_neighborFinset_eq`,
-  `SimpleGraph.IsRegularOfDegree.lineGraph_degree_add_two`.
+  `SimpleGraph.sum_unsignedIncMatrix_row`, `SimpleGraph.sum_unsignedIncMatrix_col`,
+  `SimpleGraph.IsRegularOfDegree.unsignedIncMatrix_mul_transpose_eq_adjMatrix_add`,
+  `SimpleGraph.IsRegularOfDegree.unsignedIncMatrix_mul_transpose_eq_two_mul_sub_lapMatrix`.
+- **General line-graph degrees**: `SimpleGraph.card_lineGraph_neighborFinset_eq`.
 - **Line-graph spectra of regular graphs**:
   `SimpleGraph.IsRegularOfDegree.det_smul_one_sub_smul_add_two_adjMatrix_lineGraph`,
   `SimpleGraph.IsRegularOfDegree.pow_mul_charpoly_lineGraph`,
   `SimpleGraph.IsRegularOfDegree.charpoly_lineGraph`,
-  `SimpleGraph.IsRegularOfDegree.spectrumMultiset_lineGraph`,
-  `SimpleGraph.IsRegularOfDegree.spectrumMultiset_lineGraph_eq_map_adjEigenvalues`,
-  `SimpleGraph.IsRegularOfDegree.spectrumMultiset_lineGraph_lapMatrix`,
-  `SimpleGraph.IsRegularOfDegree.spectrumMultiset_lineGraph_eq_map_lapEigenvaluesAsc`.
+  `SimpleGraph.IsRegularOfDegree.adjSpectrum_lineGraph`,
+  `SimpleGraph.IsRegularOfDegree.adjSpectrum_lineGraph_lapMatrix`,
+  `SimpleGraph.IsRegularOfDegree.adjSpectrum_lineGraph_eq_map_lapSpectrum`.
 - **Concrete witnesses**: `SimpleGraph.lineGraph_degree_completeGraph_fin_three`,
   `SimpleGraph.charpoly_adjMatrix_lineGraph_completeGraph_fin_three`,
-  `SimpleGraph.spectrumMultiset_lineGraph_completeGraph_fin_three`,
+  `SimpleGraph.adjSpectrum_lineGraph_completeGraph_fin_three`,
   `SimpleGraph.lineGraph_degree_cycleGraph_four`,
   `SimpleGraph.charpoly_adjMatrix_lineGraph_cycleGraph_four`,
-  `SimpleGraph.spectrumMultiset_lineGraph_cycleGraph_four`,
+  `SimpleGraph.adjSpectrum_lineGraph_cycleGraph_four`,
   `SimpleGraph.lineGraph_degree_completeGraph_fin_four`,
   `SimpleGraph.charpoly_adjMatrix_lineGraph_completeGraph_fin_four`,
-  `SimpleGraph.spectrumMultiset_lineGraph_completeGraph_fin_four`.
+  `SimpleGraph.adjSpectrum_lineGraph_completeGraph_fin_four`.
+
+## References
+
+* Indranil Mukherjee, Suvra Kanti Chakraborty, Arpita Das, *Spectra of T-vertex and T-edge
+  neighbourhood corona of Two Graphs*, arXiv:2509.12342 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -111,39 +114,13 @@ private lemma eval_charpoly_eq_det_sub {n R : Type*} [Fintype n] [DecidableEq n]
     M.charpoly.eval x = (x • (1 : Matrix n n R) - M).det := by
   rw [← matrix_scalar_eq_smul_one, Matrix.eval_charpoly]
 
-section EdgeEquiv
-
-/-- Canonical equivalence between the finite edge subtype `G.edgeFinset` and the edge set subtype
-`G.edgeSet` of a simple graph `G` with finitely many edges. -/
-def edgeFinsetEquivEdgeSet {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet] :
-    G.edgeFinset ≃ G.edgeSet where
-  toFun e := ⟨e.1, mem_edgeFinset.mp e.2⟩
-  invFun e := ⟨e.1, mem_edgeFinset.mpr e.2⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-/-- Definitional expansion of `SimpleGraph.edgeFinsetEquivEdgeSet`. -/
-theorem edgeFinsetEquivEdgeSet_def {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet] :
-    G.edgeFinsetEquivEdgeSet =
-      { toFun := fun e ↦ ⟨e.1, mem_edgeFinset.mp e.2⟩
-        invFun := fun e ↦ ⟨e.1, mem_edgeFinset.mpr e.2⟩
-        left_inv := fun _ ↦ rfl
-        right_inv := fun _ ↦ rfl } := by
-  rfl
-
-/-- Evaluation of `SimpleGraph.edgeFinsetEquivEdgeSet` on an element of `G.edgeFinset`. -/
-@[simp, grind =]
-theorem edgeFinsetEquivEdgeSet_apply {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet]
-    (e : G.edgeFinset) :
-    G.edgeFinsetEquivEdgeSet e = ⟨(e : Sym2 V), mem_edgeFinset.mp e.2⟩ := by
-  rfl
-
-/-- Evaluation of `G.edgeFinsetEquivEdgeSet.symm` on an element of `G.edgeSet`. -/
-@[simp, grind =]
-theorem edgeFinsetEquivEdgeSet_symm_apply {V : Type*} (G : SimpleGraph V) [Fintype G.edgeSet]
-    (e : G.edgeSet) :
-    G.edgeFinsetEquivEdgeSet.symm e = ⟨(e : Sym2 V), mem_edgeFinset.mpr e.2⟩ := by
-  rfl
+private lemma det_sub_adjMatrix_eq_prod {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (x : ℝ) :
+    (x • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).det =
+      ∏ i : Fin (Fintype.card V), (x - G.adjEigenvalues i) := by
+  rw [← eval_charpoly_eq_det_sub, G.charpoly_adjMatrix_eq_prod, G.adjSpectrum_def,
+    Multiset.map_map, Polynomial.eval_multiset_prod, Multiset.map_map]
+  simp [Finset.prod_eq_multiset_prod]
 
 namespace LineGraphSpectrum
 
@@ -165,95 +142,50 @@ scoped instance instDecidableRelLineGraphAdj
 
 end LineGraphSpectrum
 
-end EdgeEquiv
-
 section IncidenceGram
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- Row sum of `G.edgeIncMatrix R`: at each vertex `v`, `∑ e, R(G)_{v,e} = deg_G(v)`. -/
-theorem sum_edgeIncMatrix_row (G : SimpleGraph V) [Fintype G.edgeSet] [DecidableRel G.Adj]
-    (R : Type*) [Semiring R] (v : V) :
-    ∑ e : G.edgeFinset, G.edgeIncMatrix R v e = (G.degree v : R) := by
-  simp only [edgeIncMatrix_apply, Finset.sum_boole]
+/-- Row sum of `G.unsignedIncMatrix R`: at each vertex `v`, `∑ e, U(G)_{v,e} = deg_G(v)`. -/
+theorem sum_unsignedIncMatrix_row (G : SimpleGraph V) [DecidableRel G.Adj]
+    (R : Type*) [NonAssocSemiring R] (v : V) :
+    ∑ e : G.edgeSet, G.unsignedIncMatrix R v e = (G.degree v : R) := by
+  simp only [unsignedIncMatrix_apply, Finset.sum_boole]
   congr 1
   rw [← G.card_incidenceFinset_eq_degree v]
-  refine Finset.card_bij (fun (e : G.edgeFinset) _ ↦ (e : Sym2 V))
-    (fun e he ↦ G.mem_incidenceFinset.mpr
-      ⟨mem_edgeFinset.mp e.2, (Finset.mem_filter.mp he).2⟩)
+  refine Finset.card_bij (fun (e : G.edgeSet) _ ↦ (e : Sym2 V))
+    (fun e he ↦ G.mem_incidenceFinset.mpr ⟨e.property, (Finset.mem_filter.mp he).2⟩)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun s hs ↦ ?_)
   obtain ⟨hs₁, hs₂⟩ := G.mem_incidenceFinset.mp hs
-  exact ⟨⟨s, mem_edgeFinset.mpr hs₁⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₂⟩, rfl⟩
+  exact ⟨⟨s, hs₁⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hs₂⟩, rfl⟩
 
-/-- Column sum of `G.edgeIncMatrix R`: at each edge `e`, `∑ v, R(G)_{v,e} = 2`. -/
-theorem sum_edgeIncMatrix_col (G : SimpleGraph V) [Fintype G.edgeSet] (R : Type*) [Semiring R]
-    (e : G.edgeFinset) :
-    ∑ v : V, G.edgeIncMatrix R v e = 2 := by
-  rcases e with ⟨s, hs⟩
-  induction s using Sym2.ind with
-  | _ a b =>
-    have hne : a ≠ b := G.ne_of_adj (G.mem_edgeSet.mp (mem_edgeFinset.mp hs))
-    simp only [edgeIncMatrix_apply, Finset.sum_boole, Sym2.mem_iff]
-    have hfilt : (Finset.univ.filter fun v : V ↦ v = a ∨ v = b) = ({a, b} : Finset V) := by
-      ext v; simp
-    rw [hfilt, Finset.card_pair hne, Nat.cast_two]
+/-- Column sum of `G.unsignedIncMatrix R`: at each edge `e`, `∑ v, U(G)_{v,e} = 2`. -/
+theorem sum_unsignedIncMatrix_col (G : SimpleGraph V) [DecidableRel G.Adj]
+    (R : Type*) [NonAssocSemiring R] (e : G.edgeSet) :
+    ∑ v : V, G.unsignedIncMatrix R v e = 2 := by
+  simpa only [unsignedIncMatrix_apply_eq_incMatrix] using
+    G.sum_incMatrix_apply_of_mem_edgeSet (R := R) e.property
 
-/-- Over any semiring `R`, $R(G) R(G)^T = D(G) + A(G)$ (the signless Laplacian of `G`). -/
-theorem edgeIncMatrix_mul_transpose (G : SimpleGraph V) [Fintype G.edgeSet] [DecidableRel G.Adj]
-    (R : Type*) [Semiring R] :
-    G.edgeIncMatrix R * (G.edgeIncMatrix R)ᵀ = G.degMatrix R + G.adjMatrix R := by
-  ext u v
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, edgeIncMatrix_apply, Matrix.add_apply,
-    degMatrix, Matrix.diagonal_apply, adjMatrix_apply]
-  by_cases huv : u = v
-  · subst huv
-    have hsq :
-        (∑ e : G.edgeFinset, (if u ∈ (e : Sym2 V) then (1 : R) else 0) *
-            if u ∈ (e : Sym2 V) then 1 else 0) =
-          ∑ e : G.edgeFinset, G.edgeIncMatrix R u e :=
-      Finset.sum_congr rfl fun e _ ↦ by by_cases h : u ∈ (e : Sym2 V) <;> simp [h]
-    rw [hsq, G.sum_edgeIncMatrix_row R u]
-    simp [SimpleGraph.irrefl]
-  · simp only [huv, ↓reduceIte, zero_add]
-    have hpair (e : G.edgeFinset) :
-        (u ∈ (e : Sym2 V) ∧ v ∈ (e : Sym2 V)) ↔ (e : Sym2 V) = s(u, v) :=
-      Sym2.mem_and_mem_iff huv
-    by_cases hadj : G.Adj u v
-    · simp only [hadj, ↓reduceIte]
-      let e₀ : G.edgeFinset := ⟨s(u, v), mem_edgeFinset.mpr (G.mem_edgeSet.mpr hadj)⟩
-      rw [Finset.sum_eq_single e₀]
-      · simp [e₀]
-      · intro e _ hne
-        have hnot : ¬ (u ∈ (e : Sym2 V) ∧ v ∈ (e : Sym2 V)) := by
-          rw [hpair]; exact fun h ↦ hne (Subtype.ext h)
-        by_cases hu : u ∈ (e : Sym2 V) <;> by_cases hv : v ∈ (e : Sym2 V) <;> simp_all
-      · intro h0; exact absurd (Finset.mem_univ e₀) h0
-    · simp only [hadj, ↓reduceIte]
-      refine Finset.sum_eq_zero fun e _ ↦ ?_
-      have hnot : ¬ (u ∈ (e : Sym2 V) ∧ v ∈ (e : Sym2 V)) := by
-        rw [hpair]; intro heq
-        exact hadj (G.mem_edgeSet.mp (heq ▸ mem_edgeFinset.mp e.2))
-      by_cases hu : u ∈ (e : Sym2 V) <;> by_cases hv : v ∈ (e : Sym2 V) <;> simp_all
-
-/-- For an `r`-regular finite simple graph `G`, $R(G) R(G)^T = A(G) + r I_n$. -/
-theorem IsRegularOfDegree.edgeIncMatrix_mul_transpose_eq_adjMatrix_add {G : SimpleGraph V}
-    [Fintype G.edgeSet] [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r)
-    (R : Type*) [Semiring R] :
-    G.edgeIncMatrix R * (G.edgeIncMatrix R)ᵀ = G.adjMatrix R + (r : R) • 1 := by
-  rw [G.edgeIncMatrix_mul_transpose R, add_comm]
+/-- For an `r`-regular finite simple graph `G`, $U(G) U(G)^T = A(G) + r I_n$. -/
+theorem IsRegularOfDegree.unsignedIncMatrix_mul_transpose_eq_adjMatrix_add {G : SimpleGraph V}
+    [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r)
+    (R : Type*) [NonAssocSemiring R] :
+    G.unsignedIncMatrix R * (G.unsignedIncMatrix R)ᵀ = G.adjMatrix R + (r : R) • 1 := by
+  rw [G.unsignedIncMatrix_mul_transpose R, G.signlessLapMatrix_def R, add_comm]
   congr 1
   ext u v
   by_cases huv : u = v
   · subst huv; simp [degMatrix, hG.degree_eq u]
   · simp [degMatrix, huv]
 
-/-- For an `r`-regular finite simple graph `G` over a ring `R`, $R(G) R(G)^T = 2 r I_n - L(G)$. -/
-theorem IsRegularOfDegree.edgeIncMatrix_mul_transpose_eq_two_mul_sub_lapMatrix
-    {G : SimpleGraph V} [Fintype G.edgeSet] [DecidableRel G.Adj] {r : ℕ}
+/-- For an `r`-regular finite simple graph `G` over a ring `R`,
+$U(G) U(G)^T = 2 r I_n - L(G)$. -/
+theorem IsRegularOfDegree.unsignedIncMatrix_mul_transpose_eq_two_mul_sub_lapMatrix
+    {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
     (hG : G.IsRegularOfDegree r) (R : Type*) [Ring R] :
-    G.edgeIncMatrix R * (G.edgeIncMatrix R)ᵀ = (2 * (r : R)) • 1 - G.lapMatrix R := by
-  rw [hG.edgeIncMatrix_mul_transpose_eq_adjMatrix_add R, SimpleGraph.lapMatrix]
+    G.unsignedIncMatrix R * (G.unsignedIncMatrix R)ᵀ = (2 * (r : R)) • 1 - G.lapMatrix R := by
+  rw [hG.unsignedIncMatrix_mul_transpose_eq_adjMatrix_add R, SimpleGraph.lapMatrix]
   ext u v
   by_cases huv : u = v
   · subst huv
@@ -262,64 +194,44 @@ theorem IsRegularOfDegree.edgeIncMatrix_mul_transpose_eq_two_mul_sub_lapMatrix
       hG.degree_eq u, smul_eq_mul, mul_one, two_mul, zero_add, sub_zero, add_sub_cancel_right]
   · simp [degMatrix, huv]
 
-/-- Over any semiring `R`, $R(G)^T R(G)$ equals $A(\mathcal{L}(G)) + 2 I_m$ reindexed along
-`G.edgeFinsetEquivEdgeSet.symm`. -/
-theorem transpose_edgeIncMatrix_mul_self (G : SimpleGraph V) [Fintype G.edgeSet]
-    [DecidableRel G.lineGraph.Adj] (R : Type*) [Semiring R] :
-    (G.edgeIncMatrix R)ᵀ * G.edgeIncMatrix R =
-      (G.lineGraph.adjMatrix R + (2 : R) • 1).reindex
-        G.edgeFinsetEquivEdgeSet.symm G.edgeFinsetEquivEdgeSet.symm := by
-  ext e₁ e₂
-  simp only [Matrix.mul_apply, Matrix.transpose_apply, edgeIncMatrix_apply, Matrix.reindex_apply,
-    Matrix.submatrix_apply, Matrix.add_apply, adjMatrix_apply, Matrix.smul_apply,
-    Matrix.one_apply, smul_eq_mul, Equiv.symm_symm]
-  have he_eq : G.edgeFinsetEquivEdgeSet e₁ = G.edgeFinsetEquivEdgeSet e₂ ↔ e₁ = e₂ :=
-    G.edgeFinsetEquivEdgeSet.apply_eq_iff_eq
-  by_cases he : e₁ = e₂
-  · subst he
+private lemma transpose_mul_unsignedIncMatrix_aux (G : SimpleGraph V) [DecidableRel G.Adj]
+    [DecidableRel G.lineGraph.Adj] (R : Type*) [NonAssocSemiring R] :
+    (G.unsignedIncMatrix R)ᵀ * G.unsignedIncMatrix R =
+      (2 : R) • (1 : Matrix G.edgeSet G.edgeSet R) + G.lineGraph.adjMatrix R := by
+  ext e f
+  by_cases hef : e = f
+  · subst hef
     have hsq :
-        (∑ v : V, (if v ∈ (e₁ : Sym2 V) then (1 : R) else 0) *
-            if v ∈ (e₁ : Sym2 V) then 1 else 0) =
-          ∑ v : V, G.edgeIncMatrix R v e₁ :=
-      Finset.sum_congr rfl fun v _ ↦ by by_cases h : v ∈ (e₁ : Sym2 V) <;> simp [h]
-    rw [hsq, G.sum_edgeIncMatrix_col R e₁]
+        ((G.unsignedIncMatrix R)ᵀ * G.unsignedIncMatrix R) e e =
+          ∑ v : V, G.unsignedIncMatrix R v e := by
+      simp only [Matrix.mul_apply, Matrix.transpose_apply, unsignedIncMatrix_apply]
+      exact Finset.sum_congr rfl fun v _ ↦ by by_cases h : v ∈ (e : Sym2 V) <;> simp [h]
+    rw [hsq, G.sum_unsignedIncMatrix_col R e]
     simp [SimpleGraph.irrefl]
-  · have he' : G.edgeFinsetEquivEdgeSet e₁ ≠ G.edgeFinsetEquivEdgeSet e₂ := he_eq.not.mpr he
-    simp only [he', ↓reduceIte, mul_zero, add_zero]
-    by_cases hadj :
-        G.lineGraph.Adj (G.edgeFinsetEquivEdgeSet e₁) (G.edgeFinsetEquivEdgeSet e₂)
+  · simp only [Matrix.mul_apply, Matrix.transpose_apply, unsignedIncMatrix_apply,
+      Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply, adjMatrix_apply, hef, ↓reduceIte,
+      smul_zero, zero_add]
+    by_cases hadj : G.lineGraph.Adj e f
     · simp only [hadj, ↓reduceIte]
-      obtain ⟨_, v₀, hv₀₁, hv₀₂⟩ := lineGraph_adj_iff_exists.mp hadj
-      simp only [edgeFinsetEquivEdgeSet_apply] at hv₀₁ hv₀₂
+      obtain ⟨_, v₀, hv₀e, hv₀f⟩ := lineGraph_adj_iff_exists.mp hadj
       rw [Finset.sum_eq_single v₀]
-      · simp [hv₀₁, hv₀₂]
+      · simp [hv₀e, hv₀f]
       · intro v _ hvv₀
-        by_cases hv₁ : v ∈ (e₁ : Sym2 V)
-        · by_cases hv₂ : v ∈ (e₂ : Sym2 V)
-          · have he₁ : (e₁ : Sym2 V) = s(v, v₀) := (Sym2.mem_and_mem_iff hvv₀).mp ⟨hv₁, hv₀₁⟩
-            have he₂ : (e₂ : Sym2 V) = s(v, v₀) := (Sym2.mem_and_mem_iff hvv₀).mp ⟨hv₂, hv₀₂⟩
-            exact absurd (Subtype.ext (he₁.trans he₂.symm)) he
-          · simp [hv₁, hv₂]
-        · simp [hv₁]
+        by_cases hve : v ∈ (e : Sym2 V)
+        · by_cases hvf : v ∈ (f : Sym2 V)
+          · have he' : (e : Sym2 V) = s(v, v₀) := (Sym2.mem_and_mem_iff hvv₀).mp ⟨hve, hv₀e⟩
+            have hf' : (f : Sym2 V) = s(v, v₀) := (Sym2.mem_and_mem_iff hvv₀).mp ⟨hvf, hv₀f⟩
+            exact absurd (Subtype.ext (he'.trans hf'.symm)) hef
+          · simp [hve, hvf]
+        · simp [hve]
       · intro h0; exact absurd (Finset.mem_univ v₀) h0
     · simp only [hadj, ↓reduceIte]
       refine Finset.sum_eq_zero fun v _ ↦ ?_
-      by_cases hv₁ : v ∈ (e₁ : Sym2 V)
-      · by_cases hv₂ : v ∈ (e₂ : Sym2 V)
-        · exact absurd (lineGraph_adj_iff_exists.mpr ⟨he', v, hv₁, hv₂⟩) hadj
-        · simp [hv₁, hv₂]
-      · simp [hv₁]
-
-/-- Reindexing $R(G)^T R(G)$ along `G.edgeFinsetEquivEdgeSet` yields
-$A(\mathcal{L}(G)) + 2 I_m$ over any semiring `R`. -/
-theorem reindex_transpose_edgeIncMatrix_mul_self (G : SimpleGraph V) [Fintype G.edgeSet]
-    [DecidableRel G.lineGraph.Adj] (R : Type*) [Semiring R] :
-    ((G.edgeIncMatrix R)ᵀ * G.edgeIncMatrix R).reindex
-        G.edgeFinsetEquivEdgeSet G.edgeFinsetEquivEdgeSet =
-      G.lineGraph.adjMatrix R + (2 : R) • 1 := by
-  rw [G.transpose_edgeIncMatrix_mul_self R]
-  ext e₁ e₂
-  simp
+      by_cases hve : v ∈ (e : Sym2 V)
+      · by_cases hvf : v ∈ (f : Sym2 V)
+        · exact absurd (lineGraph_adj_iff_exists.mpr ⟨hef, v, hve, hvf⟩) hadj
+        · simp [hve, hvf]
+      · simp [hve]
 
 end IncidenceGram
 
@@ -369,7 +281,7 @@ theorem card_lineGraph_neighborFinset_eq [DecidableEq V] (G : SimpleGraph V) [Fi
           have hw_adj : G.Adj a w := by
             have hspec : s(a, w) = (e' : Sym2 V) := Sym2.other_spec' ha
             rw [← mem_edgeSet, hspec]
-            exact e'.2
+            exact e'.property
           have hw_ne : w ≠ b := by
             intro hwb
             apply hadj.1
@@ -383,7 +295,7 @@ theorem card_lineGraph_neighborFinset_eq [DecidableEq V] (G : SimpleGraph V) [Fi
           have hw_adj : G.Adj b w := by
             have hspec : s(b, w) = (e' : Sym2 V) := Sym2.other_spec' hb
             rw [← mem_edgeSet, hspec]
-            exact e'.2
+            exact e'.property
           have hw_ne : w ≠ a := by
             intro hwa
             apply ha
@@ -446,20 +358,6 @@ theorem card_lineGraph_neighborFinset_eq [DecidableEq V] (G : SimpleGraph V) [Fi
   rw [← card_neighborSet_eq_degree, Fintype.card_congr f, Fintype.card_sum]
   omega
 
-/-- For an `r`-regular graph `G`, every edge `e` satisfies `G.lineGraph.degree e + 2 = 2 * r`. -/
-theorem IsRegularOfDegree.lineGraph_degree_add_two {G : SimpleGraph V} [Fintype G.edgeSet]
-    [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r)
-    [DecidableRel G.lineGraph.Adj] (e : G.edgeSet) :
-    G.lineGraph.degree e + 2 = 2 * r := by
-  classical
-  have hsum := G.card_lineGraph_neighborFinset_eq e
-  rcases e with ⟨s, hs⟩
-  induction s using Sym2.ind with | _ a b =>
-  have hne : a ≠ b := G.ne_of_adj hs
-  have hto : (s(a, b) : Sym2 V).toFinset = {a, b} := Sym2.toFinset_mk_eq
-  rw [hto, Finset.sum_pair hne, hG a, hG b] at hsum
-  omega
-
 end LineGraphDegrees
 
 section LineGraphSpectrum
@@ -470,31 +368,25 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 graph `G` when `a ≠ 0`, valid for arbitrary vertex and edge counts via integer-exponent scaling
 `a ^ (|E(G)| - |V|)`. -/
 theorem IsRegularOfDegree.det_smul_one_sub_smul_add_two_adjMatrix_lineGraph
-    {G : SimpleGraph V} [Fintype G.edgeSet] [DecidableRel G.Adj] {r : ℕ}
+    {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
     (hG : G.IsRegularOfDegree r) [DecidableRel G.lineGraph.Adj]
     {a : ℝ} (ha : a ≠ 0) (b : ℝ) :
     (a • (1 : Matrix G.edgeSet G.edgeSet ℝ) -
         b • (G.lineGraph.adjMatrix ℝ + (2 : ℝ) • 1)).det =
       a ^ ((Fintype.card G.edgeSet : ℤ) - (Fintype.card V : ℤ)) *
         ∏ i : Fin (Fintype.card V), (a - b * (G.adjEigenvalues i + (r : ℝ))) := by
-  have hreidx :
-      a • (1 : Matrix G.edgeSet G.edgeSet ℝ) - b • (G.lineGraph.adjMatrix ℝ + (2 : ℝ) • 1) =
-        (a • (1 : Matrix G.edgeFinset G.edgeFinset ℝ) -
-            b • ((G.edgeIncMatrix ℝ)ᵀ * G.edgeIncMatrix ℝ)).reindex
-          G.edgeFinsetEquivEdgeSet G.edgeFinsetEquivEdgeSet := by
-    rw [← G.reindex_transpose_edgeIncMatrix_mul_self ℝ]
-    ext e₁ e₂
-    simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, Matrix.reindex_apply,
-      Matrix.submatrix_apply, Equiv.symm_apply_eq, smul_eq_mul]
-    simp
-  rw [hreidx, Matrix.det_reindex_self]
+  have hgram :
+      G.lineGraph.adjMatrix ℝ + (2 : ℝ) • (1 : Matrix G.edgeSet G.edgeSet ℝ) =
+        (G.unsignedIncMatrix ℝ)ᵀ * G.unsignedIncMatrix ℝ := by
+    rw [G.transpose_mul_unsignedIncMatrix_aux ℝ, add_comm]
+  rw [hgram]
   have hsylv :=
-    Matrix.pow_mul_det_smul_one_sub_mul_comm (b • G.edgeIncMatrix ℝ) (G.edgeIncMatrix ℝ)ᵀ a
+    Matrix.pow_mul_det_smul_one_sub_mul_comm (b • G.unsignedIncMatrix ℝ) (G.unsignedIncMatrix ℝ)ᵀ a
   simp only [Matrix.mul_smul, Matrix.smul_mul] at hsylv
   have hrhs :
-      (a • (1 : Matrix V V ℝ) - b • (G.edgeIncMatrix ℝ * (G.edgeIncMatrix ℝ)ᵀ)).det =
+      (a • (1 : Matrix V V ℝ) - b • (G.unsignedIncMatrix ℝ * (G.unsignedIncMatrix ℝ)ᵀ)).det =
         ∏ i : Fin (Fintype.card V), (a - b * (G.adjEigenvalues i + (r : ℝ))) := by
-    rw [hG.edgeIncMatrix_mul_transpose_eq_adjMatrix_add ℝ]
+    rw [hG.unsignedIncMatrix_mul_transpose_eq_adjMatrix_add ℝ]
     by_cases hb : b = 0
     · subst hb; simp
     · have hmat :
@@ -504,13 +396,13 @@ theorem IsRegularOfDegree.det_smul_one_sub_smul_add_two_adjMatrix_lineGraph
         simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.add_apply, smul_eq_mul]
         field_simp [hb]
         ring
-      rw [hmat, Matrix.det_smul, G.det_sub_adjMatrix_eq_prod]
+      rw [hmat, Matrix.det_smul, det_sub_adjMatrix_eq_prod]
       have hpow : b ^ Fintype.card V = ∏ _i : Fin (Fintype.card V), b := by simp
       rw [hpow, ← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       field_simp [hb]
       ring
-  rw [hrhs, Fintype.card_congr G.edgeFinsetEquivEdgeSet] at hsylv
+  rw [hrhs] at hsylv
   have haV : a ^ Fintype.card V ≠ 0 := pow_ne_zero _ ha
   rw [zpow_sub₀ ha, zpow_natCast, zpow_natCast, div_mul_eq_mul_div, eq_div_iff haV, mul_comm]
   exact hsylv
@@ -519,25 +411,23 @@ theorem IsRegularOfDegree.det_smul_one_sub_smul_add_two_adjMatrix_lineGraph
 graph `G.lineGraph` and that of `A(G) + (r - 2) • 1` for an `r`-regular graph `G` over any
 commutative ring `R`:
 `(X + 2) ^ card V * χ(A(L(G))) = (X + 2) ^ card E(G) * χ(A(G) + (r - 2) • 1)`. -/
-theorem IsRegularOfDegree.pow_mul_charpoly_lineGraph {G : SimpleGraph V} [Fintype G.edgeSet]
+theorem IsRegularOfDegree.pow_mul_charpoly_lineGraph {G : SimpleGraph V}
     [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r) [DecidableRel G.lineGraph.Adj]
     (R : Type*) [CommRing R] :
     (Polynomial.X + Polynomial.C (2 : R)) ^ Fintype.card V *
         (G.lineGraph.adjMatrix R).charpoly =
       (Polynomial.X + Polynomial.C (2 : R)) ^ Fintype.card G.edgeSet *
         (G.adjMatrix R + ((r : R) - 2) • (1 : Matrix V V R)).charpoly := by
-  let A : Matrix V G.edgeFinset R[X] := (G.edgeIncMatrix R).map Polynomial.C
-  let B : Matrix G.edgeFinset V R[X] := ((G.edgeIncMatrix R)ᵀ).map Polynomial.C
+  let A : Matrix V G.edgeSet R[X] := (G.unsignedIncMatrix R).map Polynomial.C
+  let B : Matrix G.edgeSet V R[X] := ((G.unsignedIncMatrix R)ᵀ).map Polynomial.C
   have hsylv := Matrix.pow_mul_det_smul_one_sub_mul_comm A B (Polynomial.X + Polynomial.C (2 : R))
   have hBA :
-      (Polynomial.X + Polynomial.C (2 : R)) • (1 : Matrix G.edgeFinset G.edgeFinset R[X]) -
-          B * A =
-        (G.lineGraph.adjMatrix R).charmatrix.reindex
-          G.edgeFinsetEquivEdgeSet.symm G.edgeFinsetEquivEdgeSet.symm := by
-    have hmul : B * A = ((G.edgeIncMatrix R)ᵀ * G.edgeIncMatrix R).map Polynomial.C := by
+      (Polynomial.X + Polynomial.C (2 : R)) • (1 : Matrix G.edgeSet G.edgeSet R[X]) - B * A =
+        (G.lineGraph.adjMatrix R).charmatrix := by
+    have hmul : B * A = ((G.unsignedIncMatrix R)ᵀ * G.unsignedIncMatrix R).map Polynomial.C := by
       refine Matrix.ext fun e₁ e₂ ↦ ?_
-      simp [A, B, Matrix.mul_apply, apply_ite Polynomial.C]
-    rw [hmul, G.transpose_edgeIncMatrix_mul_self R]
+      simp only [A, B, Matrix.mul_apply, Matrix.map_apply, map_sum, map_mul]
+    rw [hmul, G.transpose_mul_unsignedIncMatrix_aux R]
     refine Matrix.ext fun e₁ e₂ ↦ ?_
     by_cases he : e₁ = e₂
     · subst he
@@ -546,10 +436,10 @@ theorem IsRegularOfDegree.pow_mul_charpoly_lineGraph {G : SimpleGraph V} [Fintyp
   have hAB :
       (Polynomial.X + Polynomial.C (2 : R)) • (1 : Matrix V V R[X]) - A * B =
         (G.adjMatrix R + ((r : R) - 2) • (1 : Matrix V V R)).charmatrix := by
-    have hmul : A * B = (G.edgeIncMatrix R * (G.edgeIncMatrix R)ᵀ).map Polynomial.C := by
+    have hmul : A * B = (G.unsignedIncMatrix R * (G.unsignedIncMatrix R)ᵀ).map Polynomial.C := by
       refine Matrix.ext fun u v ↦ ?_
-      simp [A, B, Matrix.mul_apply, apply_ite Polynomial.C]
-    rw [hmul, hG.edgeIncMatrix_mul_transpose_eq_adjMatrix_add R]
+      simp only [A, B, Matrix.mul_apply, Matrix.map_apply, map_sum, map_mul]
+    rw [hmul, hG.unsignedIncMatrix_mul_transpose_eq_adjMatrix_add R]
     refine Matrix.ext fun u v ↦ ?_
     by_cases huv : u = v
     · subst huv
@@ -558,12 +448,12 @@ theorem IsRegularOfDegree.pow_mul_charpoly_lineGraph {G : SimpleGraph V} [Fintyp
         map_natCast, map_ofNat]
       ring
     · simp [Matrix.charmatrix_apply_ne, huv]
-  rw [hBA, hAB, Matrix.det_reindex_self, Fintype.card_congr G.edgeFinsetEquivEdgeSet] at hsylv
+  rw [hBA, hAB] at hsylv
   simpa only [Matrix.charpoly] using hsylv
 
 /-- Characteristic polynomial of `G.lineGraph` for an `r`-regular graph `G` with
 `card V ≤ card E(G)` over any commutative ring `R`. -/
-theorem IsRegularOfDegree.charpoly_lineGraph {G : SimpleGraph V} [Fintype G.edgeSet]
+theorem IsRegularOfDegree.charpoly_lineGraph {G : SimpleGraph V}
     [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r) [DecidableRel G.lineGraph.Adj]
     (R : Type*) [CommRing R] (hle : Fintype.card V ≤ Fintype.card G.edgeSet) :
     (G.lineGraph.adjMatrix R).charpoly =
@@ -577,10 +467,10 @@ theorem IsRegularOfDegree.charpoly_lineGraph {G : SimpleGraph V} [Fintype G.edge
 /-- Adjacency spectrum multiset of the line graph of an `r`-regular graph `G` with
 `card V ≤ card E(G)` in terms of the characteristic roots of `A(G) + (r - 2) • 1` and `-2` with
 multiplicity `card E(G) - card V`. -/
-theorem IsRegularOfDegree.spectrumMultiset_lineGraph {G : SimpleGraph V} [Fintype G.edgeSet]
+theorem IsRegularOfDegree.adjSpectrum_lineGraph {G : SimpleGraph V}
     [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r) [DecidableRel G.lineGraph.Adj]
     (hle : Fintype.card V ≤ Fintype.card G.edgeSet) :
-    G.lineGraph.spectrumMultiset =
+    G.lineGraph.adjSpectrum =
       (G.adjMatrix ℝ + ((r : ℝ) - 2) • (1 : Matrix V V ℝ)).charpoly.roots +
         Multiset.replicate (Fintype.card G.edgeSet - Fintype.card V) (-2) := by
   have hne₁ : (G.adjMatrix ℝ + ((r : ℝ) - 2) • (1 : Matrix V V ℝ)).charpoly ≠ 0 :=
@@ -590,48 +480,17 @@ theorem IsRegularOfDegree.spectrumMultiset_lineGraph {G : SimpleGraph V} [Fintyp
     ((Polynomial.monic_X_add_C (2 : ℝ)).pow _).ne_zero
   have hX2 : Polynomial.X + Polynomial.C (2 : ℝ) = Polynomial.X - Polynomial.C (-2 : ℝ) := by
     simp [sub_neg_eq_add]
-  rw [spectrumMultiset_def, hG.charpoly_lineGraph ℝ hle,
+  rw [adjSpectrum_eq_roots_charpoly, hG.charpoly_lineGraph ℝ hle,
     Polynomial.roots_mul (mul_ne_zero hne₁ hne₂), hX2, Polynomial.roots_pow,
     Polynomial.roots_X_sub_C, Multiset.nsmul_singleton]
 
 /-- Adjacency spectrum multiset of the line graph of an `r`-regular graph `G` with
-`card V ≤ card E(G)` expressed directly in terms of `G.adjEigenvalues i + r - 2`. -/
-theorem IsRegularOfDegree.spectrumMultiset_lineGraph_eq_map_adjEigenvalues {G : SimpleGraph V}
-    [Fintype G.edgeSet] [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r)
-    [DecidableRel G.lineGraph.Adj] (hle : Fintype.card V ≤ Fintype.card G.edgeSet) :
-    G.lineGraph.spectrumMultiset =
-      Multiset.map (fun i : Fin (Fintype.card V) ↦ G.adjEigenvalues i + (r : ℝ) - 2)
-        Finset.univ.val +
-        Multiset.replicate (Fintype.card G.edgeSet - Fintype.card V) (-2) := by
-  have hchar :
-      (G.adjMatrix ℝ + ((r : ℝ) - 2) • (1 : Matrix V V ℝ)).charpoly =
-        ∏ i : Fin (Fintype.card V),
-          (Polynomial.X - Polynomial.C (G.adjEigenvalues i + (r : ℝ) - 2)) := by
-    refine Polynomial.funext fun x ↦ ?_
-    rw [eval_charpoly_eq_det_sub, Polynomial.eval_prod]
-    have hshift :
-        x • (1 : Matrix V V ℝ) - (G.adjMatrix ℝ + ((r : ℝ) - 2) • (1 : Matrix V V ℝ)) =
-          (x - ((r : ℝ) - 2)) • (1 : Matrix V V ℝ) - G.adjMatrix ℝ := by
-      ext u v
-      simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-      ring
-    rw [hshift, G.det_sub_adjMatrix_eq_prod]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-    ring
-  rw [hG.spectrumMultiset_lineGraph hle, hchar,
-    Polynomial.roots_prod _ _
-      (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Polynomial.X_sub_C_ne_zero _)]
-  simp only [Polynomial.roots_X_sub_C]
-  simp
-
-/-- Adjacency spectrum multiset of the line graph of an `r`-regular graph `G` with
 `card V ≤ card E(G)` in terms of the characteristic roots of `2 * (r - 1) • 1 - L(G)` and `-2`
 with multiplicity `card E(G) - card V`. -/
-theorem IsRegularOfDegree.spectrumMultiset_lineGraph_lapMatrix {G : SimpleGraph V}
-    [Fintype G.edgeSet] [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r)
-    [DecidableRel G.lineGraph.Adj] (hle : Fintype.card V ≤ Fintype.card G.edgeSet) :
-    G.lineGraph.spectrumMultiset =
+theorem IsRegularOfDegree.adjSpectrum_lineGraph_lapMatrix {G : SimpleGraph V}
+    [DecidableRel G.Adj] {r : ℕ} (hG : G.IsRegularOfDegree r) [DecidableRel G.lineGraph.Adj]
+    (hle : Fintype.card V ≤ Fintype.card G.edgeSet) :
+    G.lineGraph.adjSpectrum =
       ((2 * ((r : ℝ) - 1)) • (1 : Matrix V V ℝ) - G.lapMatrix ℝ).charpoly.roots +
         Multiset.replicate (Fintype.card G.edgeSet - Fintype.card V) (-2) := by
   have hmat :
@@ -645,22 +504,47 @@ theorem IsRegularOfDegree.spectrumMultiset_lineGraph_lapMatrix {G : SimpleGraph 
         SimpleGraph.irrefl, ↓reduceIte, hG.degree_eq u, smul_eq_mul, mul_one]
       ring
     · simp [SimpleGraph.lapMatrix, SimpleGraph.degMatrix, huv]
-  rw [hG.spectrumMultiset_lineGraph hle, hmat]
+  rw [hG.adjSpectrum_lineGraph hle, hmat]
 
 /-- Adjacency spectrum multiset of the line graph of an `r`-regular graph `G` with
-`card V ≤ card E(G)` expressed directly in terms of `2 * (r - 1) - G.lapEigenvaluesAsc i`. -/
-theorem IsRegularOfDegree.spectrumMultiset_lineGraph_eq_map_lapEigenvaluesAsc
-    {G : SimpleGraph V} [Fintype G.edgeSet] [DecidableRel G.Adj] {r : ℕ}
+`card V ≤ card E(G)` expressed directly in terms of `G.lapSpectrum` via `μ ↦ 2 * (r - 1) - μ`. -/
+theorem IsRegularOfDegree.adjSpectrum_lineGraph_eq_map_lapSpectrum
+    {G : SimpleGraph V} [DecidableRel G.Adj] {r : ℕ}
     (hG : G.IsRegularOfDegree r) [DecidableRel G.lineGraph.Adj]
     (hle : Fintype.card V ≤ Fintype.card G.edgeSet) :
-    G.lineGraph.spectrumMultiset =
-      Multiset.map (fun i : Fin (Fintype.card V) ↦ 2 * ((r : ℝ) - 1) - G.lapEigenvaluesAsc i)
-        Finset.univ.val +
+    G.lineGraph.adjSpectrum =
+      G.lapSpectrum.map (fun μ : ℝ ↦ 2 * ((r : ℝ) - 1) - μ) +
         Multiset.replicate (Fintype.card G.edgeSet - Fintype.card V) (-2) := by
-  rw [hG.spectrumMultiset_lineGraph_eq_map_adjEigenvalues hle]
+  have hchar :
+      (G.adjMatrix ℝ + ((r : ℝ) - 2) • (1 : Matrix V V ℝ)).charpoly =
+        ∏ i : Fin (Fintype.card V),
+          (Polynomial.X - Polynomial.C (G.adjEigenvalues i + (r : ℝ) - 2)) := by
+    refine Polynomial.funext fun x ↦ ?_
+    rw [eval_charpoly_eq_det_sub, Polynomial.eval_prod]
+    have hshift :
+        x • (1 : Matrix V V ℝ) - (G.adjMatrix ℝ + ((r : ℝ) - 2) • (1 : Matrix V V ℝ)) =
+          (x - ((r : ℝ) - 2)) • (1 : Matrix V V ℝ) - G.adjMatrix ℝ := by
+      ext u v
+      simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+      ring
+    rw [hshift, det_sub_adjMatrix_eq_prod]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+    ring
+  rw [hG.adjSpectrum_lineGraph hle, hchar,
+    Polynomial.roots_prod _ _
+      (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Polynomial.X_sub_C_ne_zero _)]
   congr 1
+  rw [G.lapSpectrum_eq_map_lapEigenvalues, Multiset.map_map]
+  have hrev :
+      (Finset.univ : Finset (Fin (Fintype.card V))).val =
+        Finset.univ.val.map Fin.revPerm := by
+    have h := congrArg Finset.val (Finset.map_univ_equiv (Fin.revPerm (n := Fintype.card V)))
+    simpa only [Finset.map_val, Equiv.coe_toEmbedding] using h.symm
+  conv_lhs => rw [hrev]
+  simp only [Polynomial.roots_X_sub_C, Multiset.bind_singleton, Multiset.map_map]
   refine Multiset.map_congr rfl fun i _ ↦ ?_
-  rw [hG.lapEigenvaluesAsc_eq_sub_adjEigenvalues i]
+  simp only [Function.comp_apply, Fin.revPerm_apply, (hG.lapEigenvalues_eq G i).1]
   ring
 
 end LineGraphSpectrum
@@ -675,14 +559,16 @@ private def cycleFourIsoK22 : cycleGraph 4 ≃g completeBipartiteGraph (Fin 2) (
       invFun := fun | .inl 0 => 0 | .inr 0 => 1 | .inl 1 => 2 | .inr 1 => 3
       left_inv := fun i ↦ by fin_cases i <;> rfl
       right_inv := by rintro (i | i) <;> fin_cases i <;> rfl }
-  map_rel_iff' := by intro a b; fin_cases a <;> fin_cases b <;> decide
+  map_rel_iff' := by
+    intro a b
+    fin_cases a <;> fin_cases b <;> simp only [completeBipartiteGraph_adj] <;> decide
 
 private lemma completeGraph_fin_three_reg : (completeGraph (Fin 3)).IsRegularOfDegree 2 :=
   fun v ↦ by fin_cases v <;> decide
 
 private lemma card_edgeSet_completeGraph_fin_three :
     Fintype.card (completeGraph (Fin 3)).edgeSet = 3 := by
-  rw [← Fintype.card_congr (completeGraph (Fin 3)).edgeFinsetEquivEdgeSet, Fintype.card_coe]
+  rw [← SimpleGraph.edgeFinset_card]
   decide
 
 private lemma cycleGraph_four_reg : (cycleGraph 4).IsRegularOfDegree 2 :=
@@ -690,7 +576,7 @@ private lemma cycleGraph_four_reg : (cycleGraph 4).IsRegularOfDegree 2 :=
 
 private lemma card_edgeSet_cycleGraph_four :
     Fintype.card (cycleGraph 4).edgeSet = 4 := by
-  rw [← Fintype.card_congr (cycleGraph 4).edgeFinsetEquivEdgeSet, Fintype.card_coe]
+  rw [← SimpleGraph.edgeFinset_card]
   decide
 
 private lemma completeGraph_fin_four_reg : (completeGraph (Fin 4)).IsRegularOfDegree 3 :=
@@ -698,15 +584,38 @@ private lemma completeGraph_fin_four_reg : (completeGraph (Fin 4)).IsRegularOfDe
 
 private lemma card_edgeSet_completeGraph_fin_four :
     Fintype.card (completeGraph (Fin 4)).edgeSet = 6 := by
-  rw [← Fintype.card_congr (completeGraph (Fin 4)).edgeFinsetEquivEdgeSet, Fintype.card_coe]
+  rw [← SimpleGraph.edgeFinset_card]
   decide
+
+private lemma lineGraph_degree_of_regular_aux {V : Type*} [Fintype V]
+    {G : SimpleGraph V} [DecidableRel G.Adj] [DecidableRel G.lineGraph.Adj] {r : ℕ}
+    (hG : G.IsRegularOfDegree r) (e : G.edgeSet) :
+    G.lineGraph.degree e + 2 = 2 * r := by
+  classical
+  have hsum := G.card_lineGraph_neighborFinset_eq e
+  rcases e with ⟨s, hs⟩
+  induction s using Sym2.ind with | _ a b =>
+  have hne : a ≠ b := G.ne_of_adj hs
+  have hto : (s(a, b) : Sym2 V).toFinset = {a, b} := Sym2.toFinset_mk_eq
+  rw [hto, Finset.sum_pair hne, hG a, hG b] at hsum
+  omega
+
+private lemma iso_charpoly_adjMatrix_eq_aux {V W : Type*} [Fintype V] [DecidableEq V]
+    [Fintype W] [DecidableEq W] {G : SimpleGraph V} {H : SimpleGraph W}
+    [DecidableRel G.Adj] [DecidableRel H.Adj] (R : Type*) [CommRing R] (e : G ≃g H) :
+    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
+  have hreidx : (G.adjMatrix R).reindex e.toEquiv e.toEquiv = H.adjMatrix R := by
+    ext u v
+    simp only [Matrix.reindex_apply, Matrix.submatrix_apply, adjMatrix_apply]
+    exact if_congr (e.symm.map_rel_iff) rfl rfl
+  rw [← hreidx, Matrix.charpoly_reindex]
 
 /-- Every edge in `K_3` (`completeGraph (Fin 3)`) has degree `2` in
 `(completeGraph (Fin 3)).lineGraph`. -/
 theorem lineGraph_degree_completeGraph_fin_three
     (e : (completeGraph (Fin 3)).edgeSet) :
     (completeGraph (Fin 3)).lineGraph.degree e = 2 := by
-  have h := completeGraph_fin_three_reg.lineGraph_degree_add_two e
+  have h := lineGraph_degree_of_regular_aux completeGraph_fin_three_reg e
   omega
 
 /-- Over any commutative ring `R`, the monic adjacency characteristic polynomial of `L(K_3)` is
@@ -720,14 +629,13 @@ theorem charpoly_adjMatrix_lineGraph_completeGraph_fin_three
   rw [completeGraph_fin_three_reg.charpoly_lineGraph R hle, card_edgeSet_completeGraph_fin_three,
     Fintype.card_fin, Nat.sub_self, pow_zero, mul_one]
   have h22 : (((2 : ℕ) : R) - 2) = 0 := by norm_num
-  have hadj : (completeGraph (Fin 3)).adjMatrix R = (⊤ : SimpleGraph (Fin 3)).adjMatrix R := by
-    ext i j; simp
-  rw [h22, zero_smul, add_zero, hadj]
-  exact charpoly_adjMatrix_top_fin_three R
+  rw [h22, zero_smul, add_zero, Matrix.charpoly, Matrix.det_fin_three]
+  simp [Matrix.charmatrix]
+  ring
 
 /-- The real adjacency spectrum multiset of `L(K_3)` is `{2, -1, -1}`. -/
-theorem spectrumMultiset_lineGraph_completeGraph_fin_three :
-    (completeGraph (Fin 3)).lineGraph.spectrumMultiset = {2, -1, -1} := by
+theorem adjSpectrum_lineGraph_completeGraph_fin_three :
+    (completeGraph (Fin 3)).lineGraph.adjSpectrum = {2, -1, -1} := by
   have hpoly :
       ((completeGraph (Fin 3)).lineGraph.adjMatrix ℝ).charpoly =
         (Polynomial.X - Polynomial.C (2 : ℝ)) *
@@ -735,7 +643,7 @@ theorem spectrumMultiset_lineGraph_completeGraph_fin_three :
     rw [charpoly_adjMatrix_lineGraph_completeGraph_fin_three ℝ]
     simp only [map_ofNat, map_neg, map_one]
     ring
-  rw [spectrumMultiset_def, hpoly,
+  rw [adjSpectrum_eq_roots_charpoly, hpoly,
     Polynomial.roots_mul (mul_ne_zero (Polynomial.X_sub_C_ne_zero _)
       (mul_ne_zero (Polynomial.X_sub_C_ne_zero _) (Polynomial.X_sub_C_ne_zero _))),
     Polynomial.roots_mul
@@ -747,7 +655,7 @@ theorem spectrumMultiset_lineGraph_completeGraph_fin_three :
 theorem lineGraph_degree_cycleGraph_four
     (e : (cycleGraph 4).edgeSet) :
     (cycleGraph 4).lineGraph.degree e = 2 := by
-  have h := cycleGraph_four_reg.lineGraph_degree_add_two e
+  have h := lineGraph_degree_of_regular_aux cycleGraph_four_reg e
   omega
 
 /-- Over any commutative ring `R`, the monic adjacency characteristic polynomial of `L(C_4)` is
@@ -756,34 +664,35 @@ theorem charpoly_adjMatrix_lineGraph_cycleGraph_four
     (R : Type*) [CommRing R] :
     ((cycleGraph 4).lineGraph.adjMatrix R).charpoly =
       (Polynomial.X - 2) * Polynomial.X ^ 2 * (Polynomial.X + 2) := by
+  classical
   have hle : Fintype.card (Fin 4) ≤ Fintype.card (cycleGraph 4).edgeSet := by
     rw [Fintype.card_fin, card_edgeSet_cycleGraph_four]
   rw [cycleGraph_four_reg.charpoly_lineGraph R hle, card_edgeSet_cycleGraph_four,
     Fintype.card_fin, Nat.sub_self, pow_zero, mul_one]
   norm_num
-  have hc4Z :
-      ((cycleGraph 4).adjMatrix ℤ).charpoly =
-        Polynomial.X ^ 2 * (Polynomial.X ^ 2 - Polynomial.C 4) := by
-    rw [cycleFourIsoK22.charpoly_adjMatrix_eq ℤ,
-      charpoly_adjMatrix_completeBipartiteGraph_int (by omega) (by omega),
-      show (2 + 2 - 2 : ℕ) = 2 by rfl, show ((2 * 2 : ℕ) : ℤ) = 4 by rfl]
-  have hmap : ((cycleGraph 4).adjMatrix ℤ).charpoly.map (Int.castRingHom R) =
-      ((cycleGraph 4).adjMatrix R).charpoly := by
-    rw [← Matrix.charpoly_map]
-    congr 1
-    ext i j
-    simp [adjMatrix_apply]
-  have hc4R := congrArg (Polynomial.map (Int.castRingHom R)) hc4Z
-  rw [hmap] at hc4R
-  rw [hc4R]
-  simp only [Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_X,
-    Polynomial.map_C]
-  rw [map_ofNat, map_ofNat]
+  rw [iso_charpoly_adjMatrix_eq_aux R cycleFourIsoK22]
+  let J : Matrix (Fin 2) (Fin 2) R[X] := Matrix.of fun _ _ ↦ 1
+  have hchar :
+      ((completeBipartiteGraph (Fin 2) (Fin 2)).adjMatrix R).charmatrix =
+        Matrix.fromBlocks ((Polynomial.X : R[X]) • (1 : Matrix (Fin 2) (Fin 2) R[X]))
+          (-J) (-J) ((Polynomial.X : R[X]) • (1 : Matrix (Fin 2) (Fin 2) R[X])) := by
+    ext (i | i) (j | j)
+    · by_cases hij : i = j
+      · subst hij; simp [Matrix.charmatrix_apply_eq]
+      · simp [Matrix.charmatrix_apply_ne, hij]
+    · simp [J, Matrix.charmatrix_apply_ne]
+    · simp [J, Matrix.charmatrix_apply_ne]
+    · by_cases hij : i = j
+      · subst hij; simp [Matrix.charmatrix_apply_eq]
+      · simp [Matrix.charmatrix_apply_ne, hij]
+  rw [Matrix.charpoly, hchar, Matrix.det_fromBlocks_eq_det_add_mul_det_sub,
+    Matrix.det_fin_two, Matrix.det_fin_two]
+  simp [J]
   ring
 
 /-- The real adjacency spectrum multiset of `L(C_4)` is `{2, 0, 0, -2}`. -/
-theorem spectrumMultiset_lineGraph_cycleGraph_four :
-    (cycleGraph 4).lineGraph.spectrumMultiset = {2, 0, 0, -2} := by
+theorem adjSpectrum_lineGraph_cycleGraph_four :
+    (cycleGraph 4).lineGraph.adjSpectrum = {2, 0, 0, -2} := by
   have hpoly :
       ((cycleGraph 4).lineGraph.adjMatrix ℝ).charpoly =
         (Polynomial.X - Polynomial.C (2 : ℝ)) *
@@ -791,7 +700,7 @@ theorem spectrumMultiset_lineGraph_cycleGraph_four :
     rw [charpoly_adjMatrix_lineGraph_cycleGraph_four ℝ]
     simp only [map_ofNat, map_neg]
     ring
-  rw [spectrumMultiset_def, hpoly,
+  rw [adjSpectrum_eq_roots_charpoly, hpoly,
     Polynomial.roots_mul (mul_ne_zero (Polynomial.X_sub_C_ne_zero _)
       (mul_ne_zero (mul_ne_zero Polynomial.X_ne_zero Polynomial.X_ne_zero)
         (Polynomial.X_sub_C_ne_zero _))),
@@ -806,7 +715,7 @@ theorem spectrumMultiset_lineGraph_cycleGraph_four :
 theorem lineGraph_degree_completeGraph_fin_four
     (e : (completeGraph (Fin 4)).edgeSet) :
     (completeGraph (Fin 4)).lineGraph.degree e = 4 := by
-  have h := completeGraph_fin_four_reg.lineGraph_degree_add_two e
+  have h := lineGraph_degree_of_regular_aux completeGraph_fin_four_reg e
   omega
 
 /-- Over any commutative ring `R`, the monic adjacency characteristic polynomial of `L(K_4)` is
@@ -859,8 +768,8 @@ theorem charpoly_adjMatrix_lineGraph_completeGraph_fin_four
   ring
 
 /-- The real adjacency spectrum multiset of `L(K_4)` is `{4, 0, 0, 0, -2, -2}`. -/
-theorem spectrumMultiset_lineGraph_completeGraph_fin_four :
-    (completeGraph (Fin 4)).lineGraph.spectrumMultiset = {4, 0, 0, 0, -2, -2} := by
+theorem adjSpectrum_lineGraph_completeGraph_fin_four :
+    (completeGraph (Fin 4)).lineGraph.adjSpectrum = {4, 0, 0, 0, -2, -2} := by
   have hpoly :
       ((completeGraph (Fin 4)).lineGraph.adjMatrix ℝ).charpoly =
         (Polynomial.X - Polynomial.C (4 : ℝ)) *
@@ -868,7 +777,7 @@ theorem spectrumMultiset_lineGraph_completeGraph_fin_four :
     rw [charpoly_adjMatrix_lineGraph_completeGraph_fin_four ℝ]
     simp only [map_ofNat, map_neg]
     ring
-  rw [spectrumMultiset_def, hpoly,
+  rw [adjSpectrum_eq_roots_charpoly, hpoly,
     Polynomial.roots_mul (mul_ne_zero (Polynomial.X_sub_C_ne_zero _)
       (mul_ne_zero (pow_ne_zero 3 Polynomial.X_ne_zero)
         (pow_ne_zero 2 (Polynomial.X_sub_C_ne_zero _)))),

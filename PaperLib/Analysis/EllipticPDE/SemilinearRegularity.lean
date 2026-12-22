@@ -25,6 +25,12 @@ assuming `G ∈ C²(S)` on an open set `S ⊆ ℝⁿ × ℝ × ℝⁿ` containin
   bootstrap and pointwise PDE identity for `C¹` distributional solutions of `-Δu = G(x, u, ∇u)`.
 * `EllipticPDE.exists_contDiff_three_of_energy_laplacian_semilinear`: the corresponding `C³`
   bootstrap for `C¹` energy/gradient-form weak solutions.
+
+## References
+
+* Wenguo Liang, Zhengce Zhang, *Gradient estimates and Liouville-type theorems for the
+  semilinear elliptic equation involving the nonlinear gradient source*, arXiv:2609.13738 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

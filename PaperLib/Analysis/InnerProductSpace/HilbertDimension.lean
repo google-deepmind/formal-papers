@@ -23,12 +23,11 @@ up to linear isometric equivalence by their Hilbert dimension.
 - Basis-cardinal invariance (`HilbertBasis`): `HilbertBasis.card_eq_hilbertDim`,
   `HilbertBasis.card_eq_hilbertDim'`.
 - Operator monotonicity and topological invariance (`ContinuousLinearMap`,
-  `ContinuousLinearEquiv`, `LinearIsometryEquiv`):
+  `LinearIsometryEquiv`):
   `ContinuousLinearMap.hilbertDim_le_of_denseRange`,
   `ContinuousLinearMap.hilbertDim_le_of_denseRange'`,
   `ContinuousLinearMap.hilbertDim_le_of_injective`,
   `ContinuousLinearMap.hilbertDim_le_of_injective'`,
-  `ContinuousLinearEquiv.hilbertDim_eq`, `ContinuousLinearEquiv.hilbertDim_eq'`,
   `LinearIsometryEquiv.hilbertDim_eq'`.
 - Subspaces and orthogonal decompositions (`Submodule`): `Submodule.hilbertDim_add_orthogonal`.
 - Finite-dimensional identification and isometric classification (`InnerProductSpace`):
@@ -41,6 +40,12 @@ up to linear isometric equivalence by their Hilbert dimension.
 - Concrete witnesses (`InnerProductSpace`):
   `InnerProductSpace.hilbertDim_euclideanSpace_fin_two`,
   `InnerProductSpace.hilbertDim_lp_nat_complex`.
+
+## References
+
+* Michael A. Dritschel, Alejandra Maestripieri, James Rovnyak, *Hermitian indices and
+  factorization of selfadjoint operators on a Kreĭn space*, arXiv:2601.22366 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -241,25 +246,12 @@ theorem HilbertBasis.card_eq_hilbertDim' {ι : Type u} (b : HilbertBasis ι 𝕜
     Cardinal.mk ι = InnerProductSpace.hilbertDim 𝕜 E :=
   Cardinal.lift_inj.mp b.card_eq_hilbertDim
 
-/-- Topologically isomorphic Hilbert spaces have the same Hilbert dimension. -/
-theorem ContinuousLinearEquiv.hilbertDim_eq (e : E ≃L[𝕜] F) :
-    Cardinal.lift.{v} (InnerProductSpace.hilbertDim 𝕜 E) =
-      Cardinal.lift.{u} (InnerProductSpace.hilbertDim 𝕜 F) :=
-  le_antisymm
-    ((e : E →L[𝕜] F).hilbertDim_le_of_injective e.injective)
-    ((e : E →L[𝕜] F).hilbertDim_le_of_denseRange e.surjective.denseRange)
-
-/-- Same-universe specialization of `ContinuousLinearEquiv.hilbertDim_eq`. -/
-theorem ContinuousLinearEquiv.hilbertDim_eq' {F' : Type u} [NormedAddCommGroup F']
-    [InnerProductSpace 𝕜 F'] [CompleteSpace F'] (e : E ≃L[𝕜] F') :
-    InnerProductSpace.hilbertDim 𝕜 E = InnerProductSpace.hilbertDim 𝕜 F' :=
-  Cardinal.lift_inj.mp e.hilbertDim_eq
-
-/-- Same-universe specialization of `LinearIsometryEquiv.lift_hilbertDim_eq`. -/
+/-- Same-universe specialization for `LinearIsometryEquiv` via
+`ContinuousLinearEquiv.hilbertDim_eq`. -/
 theorem LinearIsometryEquiv.hilbertDim_eq' {F' : Type u} [NormedAddCommGroup F']
     [InnerProductSpace 𝕜 F'] [CompleteSpace F'] (e : E ≃ₗᵢ[𝕜] F') :
     InnerProductSpace.hilbertDim 𝕜 E = InnerProductSpace.hilbertDim 𝕜 F' :=
-  e.hilbertDim_eq
+  e.toContinuousLinearEquiv.hilbertDim_eq
 
 end Comparison
 
@@ -298,8 +290,8 @@ theorem Submodule.hilbertDim_add_orthogonal (K : Submodule 𝕜 E) [K.HasOrthogo
     · rintro (i₁ | j₁) (i₂ | j₂) hne
       · have hi : i₁ ≠ i₂ := fun h ↦ hne (congrArg Sum.inl h)
         exact b₁.orthonormal.2 hi
-      · exact K.inner_right_of_mem_orthogonal (b₁ i₁).2 (b₂ j₂).2
-      · exact K.inner_left_of_mem_orthogonal (b₁ i₂).2 (b₂ j₁).2
+      · exact K.inner_right_of_mem_orthogonal (b₁ i₁).property (b₂ j₂).property
+      · exact K.inner_left_of_mem_orthogonal (b₁ i₂).property (b₂ j₁).property
       · have hj : j₁ ≠ j₂ := fun h ↦ hne (congrArg Sum.inr h)
         exact b₂.orthonormal.2 hj
   have hv_orth_bot : (Submodule.span 𝕜 (Set.range v))ᗮ = ⊥ := by

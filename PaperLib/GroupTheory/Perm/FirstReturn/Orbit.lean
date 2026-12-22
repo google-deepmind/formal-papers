@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.GroupTheory.Perm.FirstReturn.Basic
+import Mathlib.GroupTheory.Perm.Basic
 
 /-!
 # First-Return Excursion Segments, Discrete Kac Identity, and Dihedral Orbit Reflections
@@ -49,42 +50,43 @@ variable {α : Type*} [Finite α] [DecidableEq α]
 $x \in \{a : \alpha \mid p(a)\}$ and running until its first return to $p$. -/
 def firstReturnSegment (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) : Finset α :=
-  (Finset.range (σ.firstReturnTime p x)).image (fun k ↦ (σ ^ k) x.1)
+  (Finset.range (σ.firstReturnTime p x)).image (fun k ↦ (σ ^ k) x.val)
 
 /-- Definitional unfolding of `Equiv.Perm.firstReturnSegment`. -/
 lemma firstReturnSegment_def (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
     σ.firstReturnSegment p x =
-      (Finset.range (σ.firstReturnTime p x)).image (fun k ↦ (σ ^ k) x.1) :=
+      (Finset.range (σ.firstReturnTime p x)).image (fun k ↦ (σ ^ k) x.val) :=
   rfl
 
 /-- Membership characterization for `Equiv.Perm.firstReturnSegment`. -/
 @[simp, grind =]
 lemma mem_firstReturnSegment (σ : Perm α) (p : α → Prop) [DecidablePred p]
     {x : {a : α // p a}} {a : α} :
-    a ∈ σ.firstReturnSegment p x ↔ ∃ k < σ.firstReturnTime p x, (σ ^ k) x.1 = a := by
+    a ∈ σ.firstReturnSegment p x ↔ ∃ k < σ.firstReturnTime p x, (σ ^ k) x.val = a := by
   simp [firstReturnSegment]
 
 /-- Every $x \in \{a : \alpha \mid p(a)\}$ belongs to its own `Equiv.Perm.firstReturnSegment`. -/
 lemma self_mem_firstReturnSegment (σ : Perm α) (p : α → Prop) [DecidablePred p]
-    (x : {a : α // p a}) : x.1 ∈ σ.firstReturnSegment p x :=
+    (x : {a : α // p a}) : x.val ∈ σ.firstReturnSegment p x :=
   (σ.mem_firstReturnSegment p).mpr ⟨0, σ.firstReturnTime_pos p x, by simp⟩
 
 /-- Every excursion segment `Equiv.Perm.firstReturnSegment` is nonempty. -/
 lemma firstReturnSegment_nonempty (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) : (σ.firstReturnSegment p x).Nonempty :=
-  ⟨x.1, σ.self_mem_firstReturnSegment p x⟩
+  ⟨x.val, σ.self_mem_firstReturnSegment p x⟩
 
 /-- Within `Equiv.Perm.firstReturnSegment` starting at $x$, the starting element $x$ is the unique
 element satisfying $p$. -/
 lemma prop_iff_eq_of_mem_firstReturnSegment (σ : Perm α) (p : α → Prop) [DecidablePred p]
     {x : {a : α // p a}} {a : α} (ha : a ∈ σ.firstReturnSegment p x) :
-    p a ↔ a = x.1 := by
+    p a ↔ a = x.val := by
   obtain ⟨k, hk, rfl⟩ := (σ.mem_firstReturnSegment p).mp ha
   rcases eq_or_lt_of_le (Nat.zero_le k) with rfl | hk₀
-  · simp [x.2]
+  · simp [x.property]
   · exact ⟨fun hp ↦ (σ.not_prop_pow_apply_of_lt_firstReturnTime p x hk₀ hk hp).elim,
-      fun heq ↦ (σ.not_prop_pow_apply_of_lt_firstReturnTime p x hk₀ hk (heq.symm ▸ x.2)).elim⟩
+      fun heq ↦ (σ.not_prop_pow_apply_of_lt_firstReturnTime p x hk₀ hk
+          (heq.symm ▸ x.property)).elim⟩
 
 /-- The cardinality of the half-open excursion segment `Equiv.Perm.firstReturnSegment` equals
 `Equiv.Perm.firstReturnTime`. -/
@@ -125,10 +127,10 @@ variable {α : Type*} [Fintype α] [DecidableEq α]
 `Equiv.Perm.permOrbit` of $x$. -/
 lemma firstReturnSegment_subset_permOrbit (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (x : {a : α // p a}) :
-    σ.firstReturnSegment p x ⊆ σ.permOrbit x.1 := by
+    σ.firstReturnSegment p x ⊆ σ.permOrbit x.val := by
   intro a ha
   obtain ⟨k, _, rfl⟩ := (σ.mem_firstReturnSegment p).mp ha
-  exact σ.pow_apply_mem_permOrbit (σ.self_mem_permOrbit x.1) k
+  exact σ.pow_apply_mem_permOrbit (σ.self_mem_permOrbit x.val) k
 
 /-- Every cycle orbit $\mathcal{O}_\sigma(x_0)$ meeting $p$ is partitioned as the disjoint union
 of the half-open excursion segments `Equiv.Perm.firstReturnSegment` over elements of
@@ -147,16 +149,16 @@ theorem biUnion_subtype_firstReturnSegment_eq_permOrbit (σ : Perm α) (p : α �
   have hex : ∃ k : ℕ, p (((σ⁻¹ : Perm α) ^ k) y) := ⟨m, hm.symm ▸ hpa₀⟩
   set k := Nat.find hex
   let x : {a : α // p a} := ⟨((σ⁻¹ : Perm α) ^ k) y, Nat.find_spec hex⟩
-  have hpow : (σ ^ k) x.1 = y := by
+  have hpow : (σ ^ k) x.val = y := by
     dsimp only [x]
     rw [← mul_apply, inv_pow, mul_inv_cancel, one_apply]
-  have hx_mem : x.1 ∈ σ.permOrbit x₀ := by
+  have hx_mem : x.val ∈ σ.permOrbit x₀ := by
     rwa [mem_permOrbit, ← sameCycle_pow_right (n := k), hpow, ← mem_permOrbit]
   refine ⟨x, hx_mem, (σ.mem_firstReturnSegment p).mpr ⟨k, ?_, hpow⟩⟩
   by_contra hge
   push Not at hge
   have hsub : ((σ⁻¹ : Perm α) ^ (k - σ.firstReturnTime p x)) y =
-      (σ ^ σ.firstReturnTime p x) x.1 := by
+      (σ ^ σ.firstReturnTime p x) x.val := by
     set r := σ.firstReturnTime p x
     change ((σ⁻¹ : Perm α) ^ (k - r)) y = (σ ^ r) (((σ⁻¹ : Perm α) ^ k) y)
     rw [← mul_apply, ← pow_mul_pow_sub σ⁻¹ hge, inv_pow σ r, mul_inv_cancel_left]
@@ -180,34 +182,34 @@ $O \in \mathrm{Orb}(\sigma)$ meeting $p$:
 $\sum_{x \in O \cap p} r_{\sigma, p}(x) = |O|$. -/
 theorem sum_firstReturnTime_subtype_eq_card (σ : Perm α) (p : α → Prop) [DecidablePred p]
     {O : Finset α} (hO : O ∈ σ.orbitsFinset) (hmeet : ∃ a ∈ O, p a) :
-    ∑ x : {a : α // a ∈ O ∧ p a}, σ.firstReturnTime p ⟨x.1, x.2.2⟩ = O.card := by
+    ∑ x : {a : α // a ∈ O ∧ p a}, σ.firstReturnTime p ⟨x.val, x.property.2⟩ = O.card := by
   obtain ⟨x₀, rfl⟩ := mem_orbitsFinset.mp hO
   rw [← σ.sum_firstReturnTime_eq_card_permOrbit p hmeet]
-  have hsum : ∑ y : (σ.permOrbit x₀).subtype p, σ.firstReturnTime p y.1 =
+  have hsum : ∑ y : (σ.permOrbit x₀).subtype p, σ.firstReturnTime p y.val =
       ∑ x ∈ (σ.permOrbit x₀).subtype p, σ.firstReturnTime p x :=
     Finset.sum_coe_sort ((σ.permOrbit x₀).subtype p) (σ.firstReturnTime p)
   rw [← hsum]
   refine Fintype.sum_equiv
     (Equiv.ofBijective (fun (x : {a : α // a ∈ σ.permOrbit x₀ ∧ p a}) ↦
-      (⟨⟨x.1, x.2.2⟩, Finset.mem_subtype.mpr x.2.1⟩ : (σ.permOrbit x₀).subtype p))
-      ⟨fun x y h ↦ Subtype.ext (congrArg (fun z : (σ.permOrbit x₀).subtype p ↦ z.1.1) h),
-       fun y ↦ ⟨⟨y.1.1, Finset.mem_subtype.mp y.2, y.1.2⟩, rfl⟩⟩)
+      (⟨⟨x.val, x.property.2⟩, Finset.mem_subtype.mpr x.property.1⟩ : (σ.permOrbit x₀).subtype p))
+      ⟨fun x y h ↦ Subtype.ext (congrArg (fun z : (σ.permOrbit x₀).subtype p ↦ z.val.val) h),
+       fun y ↦ ⟨⟨y.val.val, Finset.mem_subtype.mp y.property, y.val.property⟩, rfl⟩⟩)
     _ _ (fun _ ↦ rfl)
 
 /-- Restricting the $\sigma$-orbit of $x$ to the subtype $\{a : \alpha \mid p(a)\}$ yields
 precisely the $(\sigma_p)$-orbit of $x$. -/
 lemma subtype_permOrbit_eq_permOrbit_firstReturn (σ : Perm α) (p : α → Prop)
     [DecidablePred p] (x : {a : α // p a}) :
-    (σ.permOrbit x.1).subtype p = (σ.firstReturn p).permOrbit x := by
+    (σ.permOrbit x.val).subtype p = (σ.firstReturn p).permOrbit x := by
   ext y
   simp only [Finset.mem_subtype, mem_permOrbit, sameCycle_firstReturn_iff]
 
 private lemma biUnion_permOrbit_firstReturn_firstReturnSegment (σ : Perm α) (p : α → Prop)
     [DecidablePred p] (x : {a : α // p a}) :
-    ((σ.firstReturn p).permOrbit x).biUnion (σ.firstReturnSegment p) = σ.permOrbit x.1 := by
+    ((σ.firstReturn p).permOrbit x).biUnion (σ.firstReturnSegment p) = σ.permOrbit x.val := by
   rw [← σ.subtype_permOrbit_eq_permOrbit_firstReturn p x]
   exact σ.biUnion_subtype_firstReturnSegment_eq_permOrbit p
-    ⟨x.1, σ.self_mem_permOrbit x.1, x.2⟩
+    ⟨x.val, σ.self_mem_permOrbit x.val, x.property⟩
 
 /-- Restricting any cycle orbit $O \in \mathrm{Orb}(\sigma)$ meeting $p$ to the subtype
 $\{a : \alpha \mid p(a)\}$ produces a cycle orbit of `Equiv.Perm.firstReturn`. -/
@@ -230,27 +232,27 @@ lemma biUnion_firstReturnSegment_mem_orbitsFinset (σ : Perm α) (p : α → Pro
       ∃ a ∈ O'.biUnion (σ.firstReturnSegment p), p a := by
   obtain ⟨x, hx⟩ := mem_orbitsFinset.mp hO'
   rw [← hx, σ.biUnion_permOrbit_firstReturn_firstReturnSegment p x]
-  exact ⟨σ.permOrbit_mem_orbitsFinset x.1, x.1, σ.self_mem_permOrbit x.1, x.2⟩
+  exact ⟨σ.permOrbit_mem_orbitsFinset x.val, x.val, σ.self_mem_permOrbit x.val, x.property⟩
 
 /-- Canonical bijection between the cycle orbits of $\sigma$ that meet $p$ and the cycle orbits
 of the induced first-return permutation $\sigma_p$, given forward by intersecting an orbit with
 $\{a : \alpha \mid p(a)\}$ and backward by taking the union of excursion segments. -/
 def orbitsFinsetFirstReturnEquiv (σ : Perm α) (p : α → Prop) [DecidablePred p] :
     {O : Finset α // O ∈ σ.orbitsFinset ∧ ∃ a ∈ O, p a} ≃ (σ.firstReturn p).orbitsFinset where
-  toFun O := ⟨O.1.subtype p, σ.subtype_mem_orbitsFinset_firstReturn p O.2⟩
-  invFun O' := ⟨O'.1.biUnion (σ.firstReturnSegment p),
-    σ.biUnion_firstReturnSegment_mem_orbitsFinset p O'.2⟩
+  toFun O := ⟨O.val.subtype p, σ.subtype_mem_orbitsFinset_firstReturn p O.property⟩
+  invFun O' := ⟨O'.val.biUnion (σ.firstReturnSegment p),
+    σ.biUnion_firstReturnSegment_mem_orbitsFinset p O'.property⟩
   left_inv O := by
     apply Subtype.ext
     dsimp only
-    obtain ⟨hO_mem, b, hbO, hpb⟩ := O.2
+    obtain ⟨hO_mem, b, hbO, hpb⟩ := O.property
     obtain ⟨x₀, hOx₀⟩ := mem_orbitsFinset.mp hO_mem
     rw [← hOx₀]
     exact σ.biUnion_subtype_firstReturnSegment_eq_permOrbit p ⟨b, hOx₀ ▸ hbO, hpb⟩
   right_inv O' := by
     apply Subtype.ext
     dsimp only
-    obtain ⟨x, hx⟩ := mem_orbitsFinset.mp O'.2
+    obtain ⟨x, hx⟩ := mem_orbitsFinset.mp O'.property
     rw [← hx, σ.biUnion_permOrbit_firstReturn_firstReturnSegment p x,
       σ.subtype_permOrbit_eq_permOrbit_firstReturn p x]
 
@@ -259,7 +261,7 @@ def orbitsFinsetFirstReturnEquiv (σ : Perm α) (p : α → Prop) [DecidablePred
 lemma coe_orbitsFinsetFirstReturnEquiv_apply (σ : Perm α) (p : α → Prop) [DecidablePred p]
     (O : {O : Finset α // O ∈ σ.orbitsFinset ∧ ∃ a ∈ O, p a}) :
     ((σ.orbitsFinsetFirstReturnEquiv p O : (σ.firstReturn p).orbitsFinset) :
-      Finset {a : α // p a}) = O.1.subtype p :=
+      Finset {a : α // p a}) = O.val.subtype p :=
   rfl
 
 /-- Inverse action of `Equiv.Perm.orbitsFinsetFirstReturnEquiv` via `Finset.biUnion` of
@@ -269,7 +271,7 @@ lemma coe_orbitsFinsetFirstReturnEquiv_symm_apply (σ : Perm α) (p : α → Pro
     [DecidablePred p] (O' : (σ.firstReturn p).orbitsFinset) :
     (((σ.orbitsFinsetFirstReturnEquiv p).symm O' :
       {O : Finset α // O ∈ σ.orbitsFinset ∧ ∃ a ∈ O, p a}) : Finset α) =
-      O'.1.biUnion (σ.firstReturnSegment p) :=
+      O'.val.biUnion (σ.firstReturnSegment p) :=
   rfl
 
 /-- The number of cycle orbits of the induced first-return permutation $\sigma_p$ equals the
@@ -314,7 +316,7 @@ lemma apply_pow_eq_inv_pow_apply_of_isCycleOn {σ φ : Perm α} {O : Finset α}
   induction n with
   | zero => simp
   | succ n ih =>
-    have hmem : (σ ^ n) x ∈ O := hcyc.1.mapsTo.perm_pow n hx
+    have hmem : (σ ^ n) x ∈ O := Set.MapsTo.perm_pow hcyc.1.mapsTo n hx
     rw [pow_succ', mul_apply, hrev ((σ ^ n) x) hmem, ih, pow_succ', mul_apply]
 
 /-- Automatic involutivity on a finite cyclic orbit: any dihedral orbit reflection $\varphi$ on a
@@ -334,7 +336,7 @@ private lemma image_pow_range_card_eq_of_isCycleOn [DecidableEq α] {σ : Perm �
     (Finset.range O.card).image (fun k ↦ (σ ^ k) x₀) = O := by
   refine Finset.eq_of_subset_of_card_le (fun y hy ↦ ?_) ?_
   · obtain ⟨k, _, rfl⟩ := Finset.mem_image.mp hy
-    exact hcyc.1.mapsTo.perm_pow k hx₀
+    exact Set.MapsTo.perm_pow hcyc.1.mapsTo k hx₀
   · rw [Finset.card_image_of_injOn (by rw [Finset.coe_range]; exact hcyc.injOn_pow_apply hx₀),
       Finset.card_range]
 
@@ -452,7 +454,7 @@ lemma col_pow_eq_iff_even_of_isCycleOn {σ : Perm α} {O : Finset α}
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ', mul_apply, hcol ((σ ^ n) x) (hcyc.1.mapsTo.perm_pow n hx),
+    rw [pow_succ', mul_apply, hcol ((σ ^ n) x) (Set.MapsTo.perm_pow hcyc.1.mapsTo n hx),
       Nat.even_add_one, ← ih]
     cases col ((σ ^ n) x) <;> cases col x <;> decide
 
@@ -478,7 +480,7 @@ theorem IsOrbitReflection.exists_fixed_of_alternating {σ φ : Perm α} {O : Fin
   have hev : Even s :=
     (col_pow_eq_iff_even_of_isCycleOn hcyc hcol hx₀ s).mp (by rw [hs, hφcol x₀ hx₀])
   obtain ⟨k, rfl⟩ := hev
-  refine ⟨(σ ^ k) x₀, hcyc.1.mapsTo.perm_pow k hx₀, ?_⟩
+  refine ⟨(σ ^ k) x₀, Set.MapsTo.perm_pow hcyc.1.mapsTo k hx₀, ?_⟩
   rw [apply_pow_eq_inv_pow_apply_of_isCycleOn hcyc hrefl.2 hx₀ k, ← hs, ← mul_apply, pow_add,
     inv_pow, inv_mul_cancel_left]
 

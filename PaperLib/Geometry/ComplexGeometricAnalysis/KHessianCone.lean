@@ -180,7 +180,7 @@ theorem mem_gardingCone_self_iff {n : ℕ} {lam : Fin n → ℝ} :
       exact pos_of_mul_pos_left hpos_det (esymmDel_pos_of_mem_gardingCone hn le_rfl hlam i).le
   · rw [esymm_def]
     exact Finset.sum_pos (fun s _ ↦ Finset.prod_pos fun i _ ↦ hpos i) <| by
-      rw [Finset.nonempty_iff_ne_empty, ne_eq, Finset.powersetCard_eq_empty]
+      rw [← Finset.ne_empty_iff_nonempty, ne_eq, Finset.powersetCard_eq_empty]
       simpa using Nat.not_lt_of_ge (Finset.mem_Icc.mp hj).2
 
 /-- Addition preserves `GardingCone n k` (`k ≤ n`). -/
@@ -530,13 +530,13 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 private lemma wedgePow_apply_basis_ne_zero (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (x : M)
     (b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
-    (σ.wedgePow n).1 x b ≠ 0 := by
+    (σ.wedgePow n).val x b ≠ 0 := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have hnR : Module.finrank ℝ E = 2 * n :=
     (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
   intro hz; apply hσ.isNondegenerate.volumeForm_apply_ne_zero hnR x; ext v
   rw [ContinuousAlternatingMap.apply_eq_det_mul _ b v, SmoothTwoForm.volumeForm_apply,
-    ← SmoothForm.wedgePow_apply, ContinuousAlternatingMap.smul_apply, hz, smul_zero, mul_zero]; rfl
+    ← SmoothForm.wedgePow_apply, smul_apply, hz, smul_zero, mul_zero]; rfl
 
 /-- Pointwise ratio `η / σ^n` of any smooth top-degree form `η` on a Kähler manifold `(M, σ)`
 (normalized as `(n!)⁻¹ * BandoMabuchi.topFormRatio hσ hn η`). -/
@@ -553,9 +553,9 @@ theorem kahlerFormRatio_def (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.fin
 /-- Pointwise identity `η_x = kahlerFormRatio hσ hn η x • (σ^n)_x`. -/
 theorem apply_eq_kahlerFormRatio_smul (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) :
-    η.1 x = kahlerFormRatio hσ hn η x • (σ.wedgePow n).1 x := by
+    η.val x = kahlerFormRatio hσ hn η x • (σ.wedgePow n).val x := by
   have h1 := TauCeti.BandoMabuchi.topFormRatio_smul_volumeForm hσ hn η x
-  have h2 : (σ.volumeForm n).1 x = ((n.factorial : ℝ)⁻¹) • (σ.wedgePow n).1 x := by
+  have h2 : (σ.volumeForm n).val x = ((n.factorial : ℝ)⁻¹) • (σ.wedgePow n).val x := by
     rw [SmoothTwoForm.volumeForm_apply, SmoothForm.wedgePow_apply]
   rw [h1, h2, smul_smul, kahlerFormRatio_def]; congr 1; exact mul_comm _ _
 
@@ -563,10 +563,10 @@ theorem apply_eq_kahlerFormRatio_smul (hσ : σ.IsKahlerForm E) {n : ℕ}
 theorem kahlerFormRatio_eq_div_of_basis (hσ : σ.IsKahlerForm E) {n : ℕ}
     (hn : Module.finrank ℂ E = n) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M)
     (c : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x)) :
-    kahlerFormRatio hσ hn η x = η.1 x c / (σ.wedgePow n).1 x c := by
+    kahlerFormRatio hσ hn η x = η.val x c / (σ.wedgePow n).val x c := by
   have h := congrArg (fun A : TangentSpace 𝓘(ℝ, E) x [⋀^Fin (2 * n)]→L[ℝ] ℝ ↦ A c)
     (apply_eq_kahlerFormRatio_smul hσ hn η x)
-  rw [ContinuousAlternatingMap.smul_apply, smul_eq_mul] at h
+  rw [smul_apply, smul_eq_mul] at h
   rw [h, mul_div_cancel_right₀ _ (wedgePow_apply_basis_ne_zero hσ hn x c)]
 
 @[simp] theorem kahlerFormRatio_zero (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
@@ -585,14 +585,14 @@ theorem kahlerFormRatio_eq_div_of_basis (hσ : σ.IsKahlerForm E) {n : ℕ}
       kahlerFormRatio hσ hn η₁ x + kahlerFormRatio hσ hn η₂ x := by
   simp only [kahlerFormRatio_eq_div_of_basis hσ hn _ x
     (SmoothTwoForm.IsKahler.stdTangentBasisAt hn x), Submodule.coe_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply, add_div]
+    add_apply, add_div]
 
 @[simp] theorem kahlerFormRatio_smul (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
     (c : ℝ) (η : SmoothForm 𝓘(ℝ, E) M ℝ (2 * n)) (x : M) :
     kahlerFormRatio hσ hn (c • η) x = c * kahlerFormRatio hσ hn η x := by
   simp only [kahlerFormRatio_eq_div_of_basis hσ hn _ x
     (SmoothTwoForm.IsKahler.stdTangentBasisAt hn x), SmoothForm.smul_toRoughForm, Pi.smul_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_div_assoc]
+    smul_apply, smul_eq_mul, mul_div_assoc]
 
 /-- The ratio `kahlerFormRatio hσ hn η` of any smooth `2n`-form `η` is smooth (`C^∞`). -/
 theorem contMDiff_kahlerFormRatio (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : Module.finrank ℂ E = n)
@@ -662,7 +662,7 @@ eigenvalues `lam`, `wedgePowerRatio hσ hn α j x = esymm j lam / (Nat.choose n 
 theorem wedgePowerRatio_eq_esymm_div_choose (hσ : σ.IsKahlerForm E) {n j : ℕ}
     (hn : Module.finrank ℂ E = n) (hjn : j ≤ n) (α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M)
     (b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)) {lam : Fin n → ℝ}
-    (hσdiag : IsDiagTwoForm b (σ.1 x) (fun _ ↦ 1)) (hαdiag : IsDiagTwoForm b (α.1 x) lam) :
+    (hσdiag : IsDiagTwoForm b (σ.val x) (fun _ ↦ 1)) (hαdiag : IsDiagTwoForm b (α.val x) lam) :
     wedgePowerRatio hσ hn α j x = esymm j lam / (Nat.choose n j : ℝ) := by
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, E) x) :=
@@ -729,8 +729,8 @@ theorem wedgePowerRatio_n_eq_maRatio (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : M
     rw [wedgePowerTopForm_def, SmoothForm.cast_apply, SmoothForm.coe_wedge, RoughForm.wedge_def,
       RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
     have haux : ∀ (d : ℕ) (hd : 2 * n + 2 * d = 2 * n), d = 0 →
-        mulWedge ((α.1 y).wedgePow n) ((σ.1 y).wedgePow d) (v ∘ Fin.cast hd) =
-          (α.1 y).wedgePow n v := by
+        mulWedge ((α.val y).wedgePow n) ((σ.val y).wedgePow d) (v ∘ Fin.cast hd) =
+          (α.val y).wedgePow n v := by
       rintro d hd rfl
       rw [ContinuousAlternatingMap.pairedWedge_apply_zero_right]
       simp only [ContinuousLinearMap.mul_apply', ContinuousAlternatingMap.wedgePow_zero_apply,
@@ -739,7 +739,7 @@ theorem wedgePowerRatio_n_eq_maRatio (hσ : σ.IsKahlerForm E) {n : ℕ} (hn : M
   let c := SmoothTwoForm.IsKahler.stdTangentBasisAt hn x
   rw [htop, kahlerFormRatio_eq_div_of_basis hσ hn _ x c, hσ.maRatio_eq_div_of_basis α hn x c]
   simp only [SmoothTwoForm.volumeForm_apply, ← SmoothForm.wedgePow_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   exact (mul_div_mul_left _ _ (inv_ne_zero (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)))).symm
 
 /-- The mixed top-degree form `β ∧ α^{k - 1} ∧ σ^{n - k}` cast to degree `2 * n`. -/
@@ -798,7 +798,7 @@ theorem mixedWedgeRatio_eq_sum_esymmDel (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     (β α : SmoothTwoForm 𝓘(ℝ, E) M) (x : M)
     (b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)) {lam : Fin n → ℝ}
-    (hσdiag : IsDiagTwoForm b (σ.1 x) (fun _ ↦ 1)) (hαdiag : IsDiagTwoForm b (α.1 x) lam) :
+    (hσdiag : IsDiagTwoForm b (σ.val x) (fun _ ↦ 1)) (hαdiag : IsDiagTwoForm b (α.val x) lam) :
     mixedWedgeRatio hσ hn β α k x =
       (1 / ((k : ℝ) * (Nat.choose n k : ℝ))) *
         ∑ i : Fin n, esymmDel (k - 1) lam i * β.eval₂ x (b (i, 0)) (b (i, 1)) := by
@@ -815,15 +815,16 @@ theorem mixedWedgeRatio_eq_sum_esymmDel (hσ : σ.IsKahlerForm E) {n k : ℕ}
     RoughForm.wedge_def, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
     RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply,
     SmoothForm.wedgePow_apply, hbInt]
-  have hmix := pairedWedge_mixed_interleave (k - 1) m (by omega) b (β.1 x) hαdiag hσdiag
-  have hnum : mulWedge (β.1 x) (mulWedge ((α.1 x).wedgePow (k - 1)) ((σ.1 x).wedgePow (m + 1 - k)))
+  have hmix := pairedWedge_mixed_interleave (k - 1) m (by omega) b (β.val x) hαdiag hσdiag
+  have hnum : mulWedge (β.val x) (mulWedge ((α.val x).wedgePow (k - 1)) ((σ.val x).wedgePow (m +
+      1 - k)))
       (interleave b ∘ Fin.cast (by omega : 2 + (2 * (k - 1) + 2 * (m + 1 - k)) = 2 * (m + 1))) =
       ((k - 1).factorial : ℝ) * ((m + 1 - k).factorial : ℝ) *
-        ∑ i : Fin (m + 1), esymmDel (k - 1) lam i * (β.1 x) ![b (i, 0), b (i, 1)] := by
+        ∑ i : Fin (m + 1), esymmDel (k - 1) lam i * (β.val x) ![b (i, 0), b (i, 1)] := by
     have haux : ∀ (d : ℕ) (hd : 2 + (2 * (k - 1) + 2 * d) = 2 * (m + 1)), d = m - (k - 1) →
-        mulWedge (β.1 x) (mulWedge ((α.1 x).wedgePow (k - 1)) ((σ.1 x).wedgePow d))
+        mulWedge (β.val x) (mulWedge ((α.val x).wedgePow (k - 1)) ((σ.val x).wedgePow d))
           (interleave b ∘ Fin.cast hd) = ((k - 1).factorial : ℝ) * (d.factorial : ℝ) *
-            ∑ i : Fin (m + 1), esymmDel (k - 1) lam i * (β.1 x) ![b (i, 0), b (i, 1)] := by
+            ∑ i : Fin (m + 1), esymmDel (k - 1) lam i * (β.val x) ![b (i, 0), b (i, 1)] := by
       rintro d hd rfl; exact hmix
     exact haux (m + 1 - k) _ (by omega)
   rw [hnum, wedgePow_apply_interleave_of_isDiag b hσdiag]
@@ -862,15 +863,15 @@ omit [FiniteDimensional ℂ E] in
 private lemma wedge_cast_left_apply {a a' b : ℕ} (h : a = a')
     (η₁ : SmoothForm 𝓘(ℝ, E) M ℝ a) (η₂ : SmoothForm 𝓘(ℝ, E) M ℝ b) (x : M)
     (v : Fin (a' + b) → TangentSpace 𝓘(ℝ, E) x) :
-    (SmoothForm.wedge (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h η₁) η₂).1 x v =
-      (SmoothForm.wedge η₁ η₂).1 x (v ∘ Fin.cast (congrArg (· + b) h)) := by subst h; rfl
+    (SmoothForm.wedge (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h η₁) η₂).val x v =
+      (SmoothForm.wedge η₁ η₂).val x (v ∘ Fin.cast (congrArg (· + b) h)) := by subst h; rfl
 
 omit [FiniteDimensional ℂ E] in
 private lemma wedge_cast_right_apply {a b b' : ℕ} (h : b = b')
     (η₁ : SmoothForm 𝓘(ℝ, E) M ℝ a) (η₂ : SmoothForm 𝓘(ℝ, E) M ℝ b) (x : M)
     (v : Fin (a + b') → TangentSpace 𝓘(ℝ, E) x) :
-    (SmoothForm.wedge η₁ (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h η₂)).1 x v =
-      (SmoothForm.wedge η₁ η₂).1 x (v ∘ Fin.cast (congrArg (a + ·) h)) := by subst h; rfl
+    (SmoothForm.wedge η₁ (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h η₂)).val x v =
+      (SmoothForm.wedge η₁ η₂).val x (v ∘ Fin.cast (congrArg (a + ·) h)) := by subst h; rfl
 
 omit [FiniteDimensional ℂ E] in
 private theorem wedgePow_add_smul_eq_sum {k : ℕ} (α β : SmoothTwoForm 𝓘(ℝ, E) M) (t : ℝ) :
@@ -1044,7 +1045,7 @@ theorem isKPositive_iff_eigenvalues_mem_gardingCone (hσ : σ.IsKahlerForm E) {n
       α.Invariant (SmoothAlmostComplexStructure.ofComplexManifold E M) ∧
         ∀ (x : M) (b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x))
           (lam : Fin n → ℝ),
-          IsDiagTwoForm b (σ.1 x) (fun _ ↦ 1) → IsDiagTwoForm b (α.1 x) lam →
+          IsDiagTwoForm b (σ.val x) (fun _ ↦ 1) → IsDiagTwoForm b (α.val x) lam →
             lam ∈ GardingCone n k := by
   let _ := kahlerRiemannianBundle hσ
   refine ⟨fun ⟨hinv, hpos⟩ ↦ ⟨hinv, fun x b lam hσd hαd j hj ↦ ?_⟩,
@@ -1155,7 +1156,8 @@ theorem esymmDel_pos_of_isKPositive (hσ : σ.IsKahlerForm E) {n k : ℕ}
     (hn : Module.finrank ℂ E = n) (hk1 : 1 ≤ k) (hkn : k ≤ n)
     {α : SmoothTwoForm 𝓘(ℝ, E) M} (hα : IsKPositive hσ hn k α) (x : M)
     (b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)) {lam : Fin n → ℝ}
-    (hσd : IsDiagTwoForm b (σ.1 x) (fun _ ↦ 1)) (hαd : IsDiagTwoForm b (α.1 x) lam) (i : Fin n) :
+    (hσd : IsDiagTwoForm b (σ.val x) (fun _ ↦ 1)) (hαd : IsDiagTwoForm b (α.val x) lam)
+        (i : Fin n) :
     0 < esymmDel (k - 1) lam i :=
   esymmDel_pos_of_mem_gardingCone hk1 hkn
     (((isKPositive_iff_eigenvalues_mem_gardingCone hσ hn hkn α).mp hα).2 x b lam hσd hαd) i
@@ -1225,7 +1227,7 @@ theorem isKPositive_add_smul_eventually [CompactSpace M] (hσ : σ.IsKahlerForm 
     linarith [neg_abs_le (∑ r ∈ (Finset.range (j + 1)).erase 0,
       (Nat.choose j r : ℝ) * t ^ r * f r x)]
   choose δ hδ_pos hδ_ok using hsingle
-  let S : Finset ℝ := (Finset.Icc 1 k).attach.image fun p ↦ δ p.1 p.2
+  let S : Finset ℝ := (Finset.Icc 1 k).attach.image fun p ↦ δ p.val p.property
   by_cases hS : S.Nonempty
   · refine ⟨S.min' hS, (Finset.lt_min'_iff S hS).mpr fun d hd ↦ ?_, fun t ht ↦ ?_⟩
     · rcases Finset.mem_image.mp hd with ⟨⟨j, hj⟩, _, rfl⟩; exact hδ_pos j hj

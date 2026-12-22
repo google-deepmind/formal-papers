@@ -45,6 +45,11 @@ standard Lean axioms.
   `RankMetric.areSquareLinearEquiv_genGabidulinCode_sub`,
   `RankMetric.codeTensorRank_genGabidulinCode_sub`
 * `RankMetric.genGabidulinCode_galoisField_two_four_witness`
+
+## References
+
+* Daniele Bartoli, Giovanni Zini, Ferdinando Zullo, *Non-minimum tensor rank Gabidulin codes*,
+  arXiv:2201.08242 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -315,7 +320,7 @@ private lemma finrank_ker_comp_le {F M : Type*} [Field F] [AddCommGroup M] [Modu
     [FiniteDimensional F M] (g Δ : M →ₗ[F] M) : Module.finrank F (LinearMap.ker (g.comp Δ)) ≤
     Module.finrank F (LinearMap.ker Δ) + Module.finrank F (LinearMap.ker g) := by
   let φ : LinearMap.ker (g.comp Δ) →ₗ[F] LinearMap.ker g :=
-    { toFun := fun x ↦ ⟨Δ x.1, LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.2)⟩
+    { toFun := fun x ↦ ⟨Δ x.val, LinearMap.mem_ker.mpr (LinearMap.mem_ker.mp x.property)⟩
       map_add' := fun _ _ ↦ by ext; simp
       map_smul' := fun _ _ ↦ by ext; simp }
   have hnull := LinearMap.finrank_range_add_finrank_ker φ
@@ -323,7 +328,7 @@ private lemma finrank_ker_comp_le {F M : Type*} [Field F] [AddCommGroup M] [Modu
     Submodule.finrank_le _
   let ψ : LinearMap.ker φ →ₗ[F] LinearMap.ker Δ :=
     { toFun := fun x ↦
-        ⟨x.1.1, LinearMap.mem_ker.mpr (congrArg Subtype.val (LinearMap.mem_ker.mp x.2))⟩
+        ⟨x.val.val, LinearMap.mem_ker.mpr (congrArg Subtype.val (LinearMap.mem_ker.mp x.property))⟩
       map_add' := fun _ _ ↦ by ext; rfl
       map_smul' := fun _ _ ↦ by ext; rfl }
   have h2 := LinearMap.finrank_le_finrank_of_injective (f := ψ) fun x y hxy ↦
@@ -378,7 +383,7 @@ private lemma finrank_ker_genGabidulinEval_le {F E : Type*} [Field F] [Fintype F
           have hker_eq : LinearMap.ker (genGabidulinEval F E s (m + 1) a) =
               (LinearMap.ker (genGabidulinEval F E s m a')).map σEquiv.symm.toLinearMap := by
             rw [hfeq]; ext x
-            simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+            simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
               Submodule.mem_map]
             exact ⟨fun hx ↦ ⟨σEquiv x, hx, σEquiv.symm_apply_apply x⟩,
               fun ⟨y, hy, hxy⟩ ↦ hxy ▸ by simpa [σEquiv] using hy⟩
@@ -615,7 +620,7 @@ theorem areRectLinearEquiv_genGabidulinCode_algEquiv {F E₁ E₂ ι : Type*} [F
   have hconj : ∀ a : Fin k → E₁,
       e.toLinearEquiv.conj (genGabidulinEval F E₁ s k a) = genGabidulinEval F E₂ s k (e ∘ a) := by
     intro a; ext x
-    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       AlgEquiv.toLinearEquiv_apply, genGabidulinEval_apply, map_sum, hdim, Function.comp_apply]
     exact Finset.sum_congr rfl fun j _ ↦ by
       rw [map_mul, map_pow, show (e.toLinearEquiv.symm x) = e.symm x from rfl, e.apply_symm_apply]

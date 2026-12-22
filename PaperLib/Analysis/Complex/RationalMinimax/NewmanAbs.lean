@@ -47,6 +47,11 @@ approximation of $x \mapsto |x|$ on the real unit interval $[-1, 1] \subseteq \m
 * `Polynomial.bestUniformError_abs_Icc_ge_inv`, `Complex.polyBestError_abs_Icc_ge_inv`:
   de la Vallée Poussin–Bernstein $\Omega(1 / (n + 1))$ polynomial approximation lower bound for
   $|x|$ on $[-1, 1]$.
+
+## References
+
+* Lloyd N. Trefethen, *Rational approximation*, arXiv:2501.00902 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -269,9 +274,9 @@ error of `z ↦ (↑|z.re| : ℂ)` on `[-1, 1] ⊆ ℂ` equals the real degree-`
 theorem polyBestError_unitInterval_eq_bestUniformError (n : ℕ) :
     polyBestError (((↑) : ℝ → ℂ) '' Set.Icc (-1 : ℝ) 1) n (fun z ↦ (↑|z.re| : ℂ)) =
       Polynomial.bestUniformError (-1) 1 n
-        ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.1|, continuous_abs.comp continuous_subtype_val⟩ := by
+        ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.val|, continuous_abs.comp continuous_subtypeVal⟩ := by
   let fAbs : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.1|, continuous_abs.comp continuous_subtype_val⟩
+    ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.val|, continuous_abs.comp continuous_subtypeVal⟩
   change polyBestError (((↑) : ℝ → ℂ) '' Set.Icc (-1 : ℝ) 1) n (fun z ↦ (↑|z.re| : ℂ)) =
     Polynomial.bestUniformError (-1) 1 n fAbs
   rw [← unitIntervalComplex_def]
@@ -299,12 +304,13 @@ theorem polyBestError_unitInterval_eq_bestUniformError (n : ℕ) :
       ((continuous_ofReal.comp (continuous_abs.comp continuous_re)).sub p.continuous).continuousOn
     refine (Polynomial.bestUniformError_le_of_mem_degreeLE fAbs hpRe).trans ?_
     refine (ContinuousMap.norm_le _ (supNormOn_nonneg _ _)).mpr fun t ↦ ?_
-    have ht_mem : (t.1 : ℂ) ∈ unitIntervalComplex := mem_unitIntervalComplex.mpr ⟨t.2, ofReal_im _⟩
+    have ht_mem : (t.val : ℂ) ∈ unitIntervalComplex :=
+        mem_unitIntervalComplex.mpr ⟨t.property, ofReal_im _⟩
     have heval : fAbs t - (pRe.toContinuousMapOn (Set.Icc (-1) 1)) t =
-        ((↑|t.1| : ℂ) - p.eval (t.1 : ℂ)).re := by
+        ((↑|t.val| : ℂ) - p.eval (t.val : ℂ)).re := by
       simp only [fAbs, ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
         Polynomial.toContinuousMap_apply, pRe, eval_realPartPoly hp, sub_re, ofReal_re]
-    rw [Real.norm_eq_abs, ContinuousMap.sub_apply, heval]
+    rw [Real.norm_eq_abs, sub_apply, heval]
     refine (Complex.abs_re_le_norm _).trans ?_
     simpa only [ofReal_re] using norm_le_supNormOn isCompact_unitIntervalComplex hcont ht_mem
 
@@ -317,8 +323,8 @@ private lemma abs_cos_lipschitzWith_addCircle
   refine lipschitzWith_iff_dist_le_mul.mpr fun x y ↦ ?_
   obtain ⟨y₀, rfl⟩ := QuotientAddGroup.mk'_surjective _ y
   set ybar : AddCircle (2 * Real.pi) := (y₀ : AddCircle (2 * Real.pi))
-  obtain ⟨u, hu_coe, hu_abs, _⟩ :=
-    AddCircle.exists_coe_eq_and_abs_eq_norm (T := 2 * Real.pi) (x - ybar)
+  obtain ⟨u, hu_coe, hu_abs⟩ :=
+    AddCircle.exists_coe_eq_and_abs_eq_norm (p := 2 * Real.pi) (x - ybar)
   have hx_eq : x = ((y₀ + u : ℝ) : AddCircle (2 * Real.pi)) := by
     rw [AddCircle.coe_add, hu_coe]
     abel
@@ -345,31 +351,31 @@ private lemma exists_poly_norm_sub_le_trigPoly_abs {M : ℝ} (hM : 0 ≤ M) {n :
     (hQ : Q ∈ AddCircle.trigPolySubspace (2 * Real.pi) n)
     (herr : ∀ θ : ℝ, ‖(↑|Real.cos θ| : ℂ) - Q (θ : AddCircle (2 * Real.pi))‖ ≤ M) :
     ∃ p ∈ Polynomial.degreeLE ℝ n,
-      ‖(⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.1|,
-          continuous_abs.comp continuous_subtype_val⟩ : C(Set.Icc (-1 : ℝ) 1, ℝ)) -
+      ‖(⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.val|,
+          continuous_abs.comp continuous_subtypeVal⟩ : C(Set.Icc (-1 : ℝ) 1, ℝ)) -
         p.toContinuousMapOn (Set.Icc (-1) 1)‖ ≤ M := by
   let hT : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
   let c := (AddCircle.trigPolyBasis (T := 2 * Real.pi) n).repr ⟨Q, hQ⟩
-  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • Polynomial.Chebyshev.T ℝ k.1.natAbs
+  let p : ℝ[X] := ∑ k : Finset.Icc (-(n : ℤ)) n, (c k).re • Polynomial.Chebyshev.T ℝ k.val.natAbs
   have hp_mem : p ∈ Polynomial.degreeLE ℝ n := by
     refine Submodule.sum_mem _ fun k _ ↦ Submodule.smul_mem _ _ ?_
     rw [Polynomial.mem_degreeLE, Polynomial.Chebyshev.degree_T, Int.natAbs_natCast]
-    have hk := Finset.mem_Icc.mp k.2
-    exact_mod_cast (show k.1.natAbs ≤ n by omega)
+    have hk := Finset.mem_Icc.mp k.property
+    exact_mod_cast (show k.val.natAbs ≤ n by omega)
   refine ⟨p, hp_mem, (ContinuousMap.norm_le _ hM).mpr fun x ↦ ?_⟩
-  set θ : ℝ := Real.arccos x.1
-  have hcosθ : Real.cos θ = x.1 := Real.cos_arccos x.2.1 x.2.2
+  set θ : ℝ := Real.arccos x.val
+  have hcosθ : Real.cos θ = x.val := Real.cos_arccos x.property.1 x.property.2
   have hQ_eval (φ : ℝ) : Q (φ : AddCircle (2 * Real.pi)) =
-      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.1 : ℂ) * (φ : ℂ) * I) := by
+      ∑ k : Finset.Icc (-(n : ℤ)) n, c k * Complex.exp ((k.val : ℂ) * (φ : ℂ) * I) := by
     have hrepr := congr_arg (fun F : AddCircle.trigPolySubspace (2 * Real.pi) n ↦
         (F : C(AddCircle (2 * Real.pi), ℂ)) (φ : AddCircle (2 * Real.pi)))
       ((AddCircle.trigPolyBasis (T := 2 * Real.pi) n).sum_repr ⟨Q, hQ⟩).symm
-    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, ContinuousMap.coe_sum,
-      ContinuousMap.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    simp only [Submodule.coe_sum, Submodule.coe_smul_of_tower, FunLike.coe_sum,
+      FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
       AddCircle.coe_trigPolyBasis] at hrepr
     rw [hrepr]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [fourier_coe_apply]
+    rw [AddCircle.fourier_coe_apply]
     congr 2
     have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
     push_cast; field_simp [hpi]
@@ -378,24 +384,24 @@ private lemma exists_poly_norm_sub_le_trigPoly_abs {M : ℝ} (hM : 0 ≤ M) {n :
     rw [hQ_eval θ, hQ_eval (-θ), ← Finset.sum_add_distrib, Finset.sum_div, Complex.re_sum]
     simp only [p, Polynomial.eval_finsetSum, Polynomial.eval_smul, smul_eq_mul]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hT_cos : (Polynomial.Chebyshev.T ℝ k.1.natAbs).eval (Real.cos θ) =
-        Real.cos ((k.1 : ℝ) * θ) := by
+    have hT_cos : (Polynomial.Chebyshev.T ℝ k.val.natAbs).eval (Real.cos θ) =
+        Real.cos ((k.val : ℝ) * θ) := by
       rw [Polynomial.Chebyshev.T_real_cos]
-      rcases le_or_gt 0 k.1 with hk0 | hk0
-      · rw [show ((k.1.natAbs : ℤ) : ℝ) = (k.1 : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
-      · rw [show ((k.1.natAbs : ℤ) : ℝ) = -(k.1 : ℝ) by
+      rcases le_or_gt 0 k.val with hk0 | hk0
+      · rw [show ((k.val.natAbs : ℤ) : ℝ) = (k.val : ℝ) by rw [Int.natAbs_of_nonneg hk0]]
+      · rw [show ((k.val.natAbs : ℤ) : ℝ) = -(k.val : ℝ) by
           exact_mod_cast Int.ofNat_natAbs_of_nonpos hk0.le, neg_mul, Real.cos_neg]
-    have hexp_sum : (c k * Complex.exp ((k.1 : ℂ) * (θ : ℂ) * I) +
-          c k * Complex.exp ((k.1 : ℂ) * ((-θ : ℝ) : ℂ) * I)) / 2 =
-        c k * (Real.cos ((k.1 : ℝ) * θ) : ℂ) := by
+    have hexp_sum : (c k * Complex.exp ((k.val : ℂ) * (θ : ℂ) * I) +
+          c k * Complex.exp ((k.val : ℂ) * ((-θ : ℝ) : ℂ) * I)) / 2 =
+        c k * (Real.cos ((k.val : ℝ) * θ) : ℂ) := by
       rw [← mul_add, mul_div_assoc]; congr 1
-      set ψ : ℂ := (((k.1 : ℝ) * θ : ℝ) : ℂ)
+      set ψ : ℂ := (((k.val : ℝ) * θ : ℝ) : ℂ)
       rw [Complex.ofReal_neg,
-        show (k.1 : ℂ) * (θ : ℂ) * I = ψ * I by dsimp only [ψ]; push_cast; ring,
-        show (k.1 : ℂ) * -(θ : ℂ) * I = -ψ * I by dsimp only [ψ]; push_cast; ring,
-        Complex.ofReal_cos, show (((k.1 : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
+        show (k.val : ℂ) * (θ : ℂ) * I = ψ * I by dsimp only [ψ]; push_cast; ring,
+        show (k.val : ℂ) * -(θ : ℂ) * I = -ψ * I by dsimp only [ψ]; push_cast; ring,
+        Complex.ofReal_cos, show (((k.val : ℝ) * θ : ℝ) : ℂ) = ψ from rfl, Complex.cos]
     rw [hT_cos, hexp_sum, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, mul_zero, sub_zero]
-  have hf_sub : |x.1| - p.eval x.1 =
+  have hf_sub : |x.val| - p.eval x.val =
       ((((↑|Real.cos θ| : ℂ) - Q (θ : AddCircle (2 * Real.pi))) +
         ((↑|Real.cos (-θ)| : ℂ) - Q ((-θ : ℝ) : AddCircle (2 * Real.pi)))) / 2).re := by
     rw [← hcosθ, Real.cos_neg, hp_cos,
@@ -404,7 +410,7 @@ private lemma exists_poly_norm_sub_le_trigPoly_abs {M : ℝ} (hM : 0 ≤ M) {n :
         (↑|Real.cos θ| : ℂ) -
           (Q (θ : AddCircle (2 * Real.pi)) + Q ((-θ : ℝ) : AddCircle (2 * Real.pi))) / 2 by ring,
       Complex.sub_re, Complex.ofReal_re]
-  simp only [ContinuousMap.sub_apply, ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
+  simp only [sub_apply, ContinuousMap.coe_mk, Polynomial.toContinuousMapOn_apply,
     Polynomial.toContinuousMap_apply, Real.norm_eq_abs]
   rw [hf_sub]
   exact (((Complex.abs_re_le_norm _).trans_eq (by rw [norm_div, Complex.norm_ofNat])).trans
@@ -456,7 +462,7 @@ for all `n : ℕ`. -/
 theorem bestUniformError_abs_Icc_le_inv :
     ∃ C₂ > (0 : ℝ), ∀ n : ℕ,
       bestUniformError (-1) 1 n
-        ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.1|, continuous_abs.comp continuous_subtype_val⟩ ≤
+        ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.val|, continuous_abs.comp continuous_subtypeVal⟩ ≤
         C₂ / ((n : ℝ) + 1) := by
   obtain ⟨C₂, hC₂, hbd⟩ := Complex.polyBestError_abs_Icc_le_inv
   refine ⟨C₂, hC₂, fun n ↦ ?_⟩
@@ -479,7 +485,7 @@ private lemma fejerSum_eq_re_circleFejerKernel (n : ℕ) (u : ℝ) :
       (AddCircle.circleFejerKernel (T := 2 * Real.pi) n (u : AddCircle (2 * Real.pi))).re := by
   rw [AddCircle.circleFejerKernel_def, Complex.re_sum, fejerSum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [fourier_coe_apply]
+  rw [AddCircle.fourier_coe_apply]
   have hpi : (2 * (Real.pi : ℂ)) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
   have hexp : 2 * (Real.pi : ℂ) * Complex.I * (j : ℂ) * (u : ℂ) / ((2 * Real.pi : ℝ) : ℂ) =
       (((j : ℝ) * u : ℝ) : ℂ) * Complex.I := by
@@ -879,9 +885,9 @@ private lemma neg_integral_abs_cos_mul_absLowerKernel_ge {n : ℕ} (hn : 1 ≤ n
 private lemma bestUniformError_abs_Icc_ge_c_div (n : ℕ) :
     (1 / (128 * Real.pi)) / ((n : ℝ) + 1) ≤
       Polynomial.bestUniformError (-1) 1 n
-        ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.1|, continuous_abs.comp continuous_subtype_val⟩ := by
+        ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.val|, continuous_abs.comp continuous_subtypeVal⟩ := by
   let fAbs : C(Set.Icc (-1 : ℝ) 1, ℝ) :=
-    ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.1|, continuous_abs.comp continuous_subtype_val⟩
+    ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.val|, continuous_abs.comp continuous_subtypeVal⟩
   change _ ≤ Polynomial.bestUniformError (-1) 1 n fAbs
   obtain ⟨p, hp, hp_err⟩ := Polynomial.exists_bestUniformApproximant (-1) 1 n fAbs
   have hp_deg : p.natDegree ≤ n :=
@@ -977,7 +983,7 @@ theorem bestUniformError_abs_Icc_ge_inv :
     ∃ c₁ > (0 : ℝ), ∀ n : ℕ,
       c₁ / ((n : ℝ) + 1) ≤
         bestUniformError (-1) 1 n
-          ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.1|, continuous_abs.comp continuous_subtype_val⟩ := by
+          ⟨fun t : Set.Icc (-1 : ℝ) 1 ↦ |t.val|, continuous_abs.comp continuous_subtypeVal⟩ := by
   obtain ⟨c₁, hc₁, hbd⟩ := Complex.polyBestError_abs_Icc_ge_inv
   refine ⟨c₁, hc₁, fun n ↦ ?_⟩
   simpa only [← Complex.polyBestError_unitInterval_eq_bestUniformError] using hbd n

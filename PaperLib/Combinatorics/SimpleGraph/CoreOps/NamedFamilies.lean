@@ -9,6 +9,8 @@ import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
+import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
 # Named Simple Graph Families and Concrete Extremal Graphs
@@ -16,11 +18,13 @@ import Mathlib.Tactic.Ring
 This module develops five fundamental families and concrete examples of finite simple graphs
 under `SimpleGraph.CoreOps`, together with their graph-join decompositions and exact structural
 invariants (degrees, edge counts, connectivity, diameter, girth, bipartiteness, clique number,
-independence number, chromatic number, and Hamiltonicity where applicable).
+independence number, chromatic number, and Hamiltonicity where applicable), adopting Mathlib's
+`SimpleGraph.starGraph` for stars.
 
 ## Main definitions
 
-* `SimpleGraph.CoreOps.starGraphOn`: the star graph $S_n$ on `Option (Fin n)` with center `none`.
+* `SimpleGraph.CoreOps.starGraphIsoGraphJoin`: graph-join decomposition
+  $S_r \simeq_g K_1 + \overline{K_{V \setminus \{r\}}}$ of Mathlib's `SimpleGraph.starGraph r`.
 * `SimpleGraph.CoreOps.wheelGraphOn`: the wheel graph $W_n$ on `Option (Fin n)` with hub `none`
   and rim `cycleGraph n`.
 * `SimpleGraph.CoreOps.diamondGraphFin4`: the diamond graph $K_4 - e$ on `Fin 4`.
@@ -32,9 +36,9 @@ independence number, chromatic number, and Hamiltonicity where applicable).
 
 ## Main results
 
-* Star graphs: `starGraphOnIsoGraphJoin`, `starGraphOnIsoCompleteBipartite`, degree formulas,
-  edge count `n`, tree/bipartite/acyclic structure, diameter `2` ($n \ge 2$), clique number `2`,
-  independence number `n`, and chromatic number `2` ($n \ge 1$).
+* Star graphs (`SimpleGraph.starGraph`): `starGraphIsoGraphJoin`, edge count `|V| - 1`, extended
+  and finite girth, diameter `2` (`|V| ≥ 3`), clique number `2`, independence number `|V| - 1`,
+  and chromatic number `2` (for nontrivial `V`).
 * Wheel graphs: `wheelGraphOnIsoGraphJoin`, degree formulas, edge count `2 * n` ($n \ge 3$),
   connectivity, diameter `2` ($n \ge 4$), girth `3`, non-bipartiteness, clique numbers (`4` for
   $n = 3$, `3` for $n \ge 4$), independence number `n / 2` (via `indepNum_cycleGraph`), and
@@ -61,29 +65,6 @@ open Finset
 section Helpers
 
 variable {V W : Type*}
-
-private lemma iso_cliqueNum_le [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.cliqueNum ≤ H.cliqueNum := by
-  classical
-  obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  have hs' : H.IsClique (s.map e.toEquiv.toEmbedding : Set W) := by
-    intro x hx y hy hxy
-    rcases Finset.mem_map.mp (Finset.mem_coe.mp hx) with ⟨a, ha, rfl⟩
-    rcases Finset.mem_map.mp (Finset.mem_coe.mp hy) with ⟨b, hb, rfl⟩
-    exact e.map_rel_iff.mpr (hs.1 ha hb (fun hab ↦ hxy (congrArg e hab)))
-  simpa [hs.2] using hs'.card_le_cliqueNum
-
-private lemma iso_cliqueNum_eq [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.cliqueNum = H.cliqueNum :=
-  le_antisymm (iso_cliqueNum_le e) (iso_cliqueNum_le e.symm)
-
-private def iso_compl {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) : Gᶜ ≃g Hᶜ where
-  toEquiv := e.toEquiv
-  map_rel_iff' := fun {a b} ↦ by simp [SimpleGraph.compl_adj, e.map_rel_iff]
-
-private lemma iso_indepNum_eq [Finite V] [Finite W] {G : SimpleGraph V} {H : SimpleGraph W}
-    (e : G ≃g H) : G.indepNum = H.indepNum := by
-  rw [← cliqueNum_compl, ← cliqueNum_compl]; exact iso_cliqueNum_eq (iso_compl e)
 
 private lemma iso_chromaticNumber_eq {G : SimpleGraph V} {H : SimpleGraph W} (e : G ≃g H) :
     G.chromaticNumber = H.chromaticNumber :=
@@ -132,30 +113,17 @@ private lemma not_isBipartite_of_triangle {G : SimpleGraph V} {a b c : V}
   rintro ⟨col⟩
   have h1 := col.valid hab; have h2 := col.valid hbc; have h3 := col.valid hca; omega
 
-private lemma two_le_cliqueNum_of_adj [Finite V] {G : SimpleGraph V} {u v : V}
-    (h : G.Adj u v) : 2 ≤ G.cliqueNum := by
-  classical
-  have hcl : G.IsClique (({u, v} : Finset V) : Set V) := by
-    intro a ha b hb hab
-    simp only [Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
-      Set.mem_singleton_iff] at ha hb
-    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
-    · exact (hab rfl).elim
-    · exact h
-    · exact h.symm
-    · exact (hab rfl).elim
-  simpa [Finset.card_pair h.ne] using hcl.card_le_cliqueNum
-
 private lemma cliqueNum_le_two_of_triangleFree {G : SimpleGraph V}
     (htf : ∀ a b c : V, G.Adj a b → G.Adj b c → G.Adj c a → False) : G.cliqueNum ≤ 2 := by
   classical
   by_contra hgt; push Not at hgt
   obtain ⟨s, hs⟩ := G.exists_isNClique_cliqueNum
-  obtain ⟨t, hts, ht3⟩ := Finset.exists_subset_card_eq (by rw [hs.2]; omega : 3 ≤ #s)
+  obtain ⟨t, hts, ht3⟩ := Finset.exists_subset_card_eq (by rw [hs.card_eq]; omega : 3 ≤ #s)
   obtain ⟨a, b, c, hab, hac, hbc, ht_eq⟩ := Finset.card_eq_three.mp ht3
   rw [ht_eq] at hts
-  exact htf a b c (hs.1 (hts (by simp)) (hts (by simp)) hab)
-    (hs.1 (hts (by simp)) (hts (by simp)) hbc) (hs.1 (hts (by simp)) (hts (by simp)) hac.symm)
+  exact htf a b c (hs.isClique (hts (by simp)) (hts (by simp)) hab)
+    (hs.isClique (hts (by simp)) (hts (by simp)) hbc)
+    (hs.isClique (hts (by simp)) (hts (by simp)) hac.symm)
 
 private lemma cycleGraph_adj_zero_one {n : ℕ} (hn : 3 ≤ n) :
     (cycleGraph n).Adj ⟨0, by omega⟩ ⟨1, by omega⟩ := by
@@ -171,112 +139,100 @@ private def optionEquivSumUnit (α : Type*) : Option α ≃ Unit ⊕ α where
 
 end Helpers
 
-/-! ### 1. Star Graph Family (`starGraphOn`) -/
+/-! ### 1. Star Graph Invariants (`SimpleGraph.starGraph`) -/
 
 section StarGraph
 
-/-- The star graph $S_n$ on `Option (Fin n)` centered at `none`, with `n` leaves `some i`. -/
-def starGraphOn (n : ℕ) : SimpleGraph (Option (Fin n)) := SimpleGraph.starGraph none
+variable {V : Type*}
 
-/-- Decidable adjacency for `starGraphOn n`. -/
-instance instDecidableRelStarGraphOnAdj (n : ℕ) : DecidableRel (starGraphOn n).Adj :=
-  inferInstanceAs (DecidableRel (SimpleGraph.starGraph (none : Option (Fin n))).Adj)
+/-- `SimpleGraph.starGraph r` is isomorphic to the graph join
+$K_1 + \overline{K_{V \setminus \{r\}}}$. -/
+def starGraphIsoGraphJoin [DecidableEq V] (r : V) :
+    SimpleGraph.starGraph r ≃g
+      graphJoin (⊥ : SimpleGraph Unit) (⊥ : SimpleGraph {v : V // v ≠ r}) where
+  toFun v := if h : v = r then Sum.inl () else Sum.inr ⟨v, h⟩
+  invFun
+    | Sum.inl () => r
+    | Sum.inr v => v.val
+  left_inv v := by by_cases h : v = r <;> simp [h]
+  right_inv
+    | Sum.inl () => by simp
+    | Sum.inr ⟨v, hv⟩ => by simp [hv]
+  map_rel_iff' := by
+    intro x y
+    by_cases hx : x = r
+    · by_cases hy : y = r
+      · simp [hx, hy]
+      · simpa [hx, hy, starGraph_adj] using Ne.symm hy
+    · by_cases hy : y = r <;> simp [hx, hy, starGraph_adj]
 
-/-- Definitional unfolding of `starGraphOn n` as `SimpleGraph.starGraph none`. -/
-theorem starGraphOn_def (n : ℕ) :
-    starGraphOn n = SimpleGraph.starGraph (none : Option (Fin n)) := by
-  rfl
+/-- The star graph `SimpleGraph.starGraph r` on a finite vertex type `V` has
+`Fintype.card V - 1` edges. -/
+theorem card_edgeFinset_starGraph [Fintype V] [DecidableEq V] (r : V) :
+    #(SimpleGraph.starGraph r).edgeFinset = Fintype.card V - 1 := by
+  rw [iso_card_edgeFinset_eq (starGraphIsoGraphJoin r), card_edgeFinset_graphJoin]
+  simp [Fintype.card_subtype_compl]
 
-/-- In `starGraphOn n`, the center `none` is adjacent to every leaf `some i`. -/
-@[simp, grind .]
-theorem starGraphOn_adj_none_some (n : ℕ) (i : Fin n) : (starGraphOn n).Adj none (some i) := by
-  simp [starGraphOn]
+/-- The extended girth of `SimpleGraph.starGraph r` is `⊤` since it is acyclic. -/
+theorem egirth_starGraph (r : V) : (SimpleGraph.starGraph r).egirth = ⊤ :=
+  (isAcyclic_starGraph r).egirth_eq_top
 
-/-- In `starGraphOn n`, every leaf `some i` is adjacent to the center `none`. -/
-@[simp, grind .]
-theorem starGraphOn_adj_some_none (n : ℕ) (i : Fin n) : (starGraphOn n).Adj (some i) none := by
-  simp [starGraphOn]
+/-- The girth of `SimpleGraph.starGraph r` is `0` since it is acyclic. -/
+theorem girth_starGraph (r : V) : (SimpleGraph.starGraph r).girth = 0 :=
+  (isAcyclic_starGraph r).girth_eq_zero
 
-/-- In `starGraphOn n`, the center `none` is not adjacent to itself. -/
-theorem not_starGraphOn_adj_none_none (n : ℕ) : ¬ (starGraphOn n).Adj none none := by
-  simp [starGraphOn]
-
-/-- In `starGraphOn n`, no two leaves `some i` and `some j` are adjacent. -/
-@[simp, grind .]
-theorem not_starGraphOn_adj_some_some (n : ℕ) (i j : Fin n) :
-    ¬ (starGraphOn n).Adj (some i) (some j) := by
-  simp [starGraphOn]
-
-/-- `starGraphOn n` is isomorphic to the graph join $K_1 + \overline{K_n}$. -/
-def starGraphOnIsoGraphJoin (n : ℕ) :
-    starGraphOn n ≃g graphJoin (⊥ : SimpleGraph Unit) (⊥ : SimpleGraph (Fin n)) where
-  toEquiv := optionEquivSumUnit (Fin n)
-  map_rel_iff' := by rintro (_ | i) (_ | j) <;> simp [optionEquivSumUnit]
-
-/-- `starGraphOn n` is isomorphic to the complete bipartite graph $K_{1, n}$. -/
-def starGraphOnIsoCompleteBipartite (n : ℕ) :
-    starGraphOn n ≃g completeBipartiteGraph Unit (Fin n) :=
-  (starGraphOnIsoGraphJoin n).trans
-    { toEquiv := Equiv.refl _, map_rel_iff' := by intro x y; rw [graphJoin_bot_bot]; rfl }
-
-/-- The center `none` of `starGraphOn n` has degree `n`. -/
-theorem degree_starGraphOn_none (n : ℕ) : (starGraphOn n).degree none = n := by
-  rw [← (starGraphOnIsoGraphJoin n).degree_eq none]
-  change (graphJoin (⊥ : SimpleGraph Unit) (⊥ : SimpleGraph (Fin n))).degree (Sum.inl ()) = n
-  rw [degree_graphJoin_inl]; simp
-
-/-- Every leaf `some i` of `starGraphOn n` has degree `1`. -/
-theorem degree_starGraphOn_some (n : ℕ) (i : Fin n) : (starGraphOn n).degree (some i) = 1 := by
-  rw [← (starGraphOnIsoGraphJoin n).degree_eq (some i)]
-  change (graphJoin (⊥ : SimpleGraph Unit) (⊥ : SimpleGraph (Fin n))).degree (Sum.inr i) = 1
-  rw [degree_graphJoin_inr]; simp
-
-/-- The star graph `starGraphOn n` has `n` edges. -/
-theorem card_edgeFinset_starGraphOn (n : ℕ) : #(starGraphOn n).edgeFinset = n := by
-  rw [iso_card_edgeFinset_eq (starGraphOnIsoGraphJoin n), card_edgeFinset_graphJoin]; simp
-
-/-- The star graph `starGraphOn n` is connected for all `n`. -/
-theorem connected_starGraphOn (n : ℕ) : (starGraphOn n).Connected := connected_starGraph none
-
-/-- The star graph `starGraphOn n` is a tree for all `n`. -/
-theorem isTree_starGraphOn (n : ℕ) : (starGraphOn n).IsTree := isTree_starGraph none
-
-/-- The star graph `starGraphOn n` is bipartite for all `n`. -/
-theorem isBipartite_starGraphOn (n : ℕ) : (starGraphOn n).IsBipartite := IsBipartite.starGraph none
-
-/-- The extended girth of `starGraphOn n` is `⊤` since it is acyclic. -/
-theorem egirth_starGraphOn (n : ℕ) : (starGraphOn n).egirth = ⊤ :=
-  (isAcyclic_starGraph none).egirth_eq_top
-
-/-- The girth of `starGraphOn n` is `0` since it is acyclic. -/
-theorem girth_starGraphOn (n : ℕ) : (starGraphOn n).girth = 0 :=
-  (isAcyclic_starGraph none).girth_eq_zero
-
-/-- For `n ≥ 2`, the star graph `starGraphOn n` has diameter `2`. -/
-theorem diam_starGraphOn {n : ℕ} (hn : 2 ≤ n) : (starGraphOn n).diam = 2 := by
-  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  have hle : (starGraphOn n).ediam ≤ 2 :=
-    (iso_ediam_eq (starGraphOnIsoGraphJoin n)).symm ▸ ediam_graphJoin_le_two _ _
+/-- On a finite vertex type with at least `3` vertices, `SimpleGraph.starGraph r` has
+diameter `2`. -/
+theorem diam_starGraph [Finite V] {r : V} (h : 3 ≤ Nat.card V) :
+    (SimpleGraph.starGraph r).diam = 2 := by
+  classical
+  have := Fintype.ofFinite V
+  have hcard : 2 ≤ Fintype.card {v : V // v ≠ r} := by
+    rw [Fintype.card_subtype_compl]
+    simp only [Fintype.card_unique, ← Nat.card_eq_fintype_card]
+    omega
+  have : Nontrivial {v : V // v ≠ r} := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  have hle : (SimpleGraph.starGraph r).ediam ≤ 2 :=
+    (iso_ediam_eq (starGraphIsoGraphJoin r)).symm ▸ ediam_graphJoin_le_two _ _
+  obtain ⟨u, v, huv⟩ := exists_pair_ne {v : V // v ≠ r}
   exact diam_eq_two_of_ediam_le_two_of_not_adj hle
-    (u := some ⟨0, by omega⟩) (v := some ⟨1, by omega⟩) (by simp [Fin.ext_iff]) (by simp)
+    (u := u.val) (v := v.val) (Subtype.coe_ne_coe.mpr huv)
+    (by simp [starGraph_adj, u.prop, v.prop])
 
-/-- For `n ≥ 1`, the star graph `starGraphOn n` has clique number `2`. -/
-theorem cliqueNum_starGraphOn {n : ℕ} (hn : 1 ≤ n) : (starGraphOn n).cliqueNum = 2 := by
-  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  rw [iso_cliqueNum_eq (starGraphOnIsoGraphJoin n), cliqueNum_graphJoin,
+/-- On a finite nontrivial vertex type, `SimpleGraph.starGraph r` has clique number `2`. -/
+theorem cliqueNum_starGraph [Finite V] [Nontrivial V] (r : V) :
+    (SimpleGraph.starGraph r).cliqueNum = 2 := by
+  classical
+  have : Nonempty {v : V // v ≠ r} := by
+    obtain ⟨v, hvr⟩ := exists_ne r
+    exact ⟨⟨v, hvr⟩⟩
+  rw [cliqueNum_congr (starGraphIsoGraphJoin r), cliqueNum_graphJoin,
     cliqueNum_bot, cliqueNum_bot]
 
-/-- For `n ≥ 1`, the star graph `starGraphOn n` has independence number `n`. -/
-theorem indepNum_starGraphOn {n : ℕ} (hn : 1 ≤ n) : (starGraphOn n).indepNum = n := by
-  rw [iso_indepNum_eq (starGraphOnIsoGraphJoin n), indepNum_graphJoin,
-    indepNum_bot_eq, indepNum_bot_eq]
-  simp [Nat.card_eq_fintype_card]; omega
+/-- On a finite nontrivial vertex type, `SimpleGraph.starGraph r` has independence number
+`Nat.card V - 1`. -/
+theorem indepNum_starGraph [Finite V] [Nontrivial V] (r : V) :
+    (SimpleGraph.starGraph r).indepNum = Nat.card V - 1 := by
+  classical
+  have := Fintype.ofFinite V
+  have hcard : Nat.card {v : V // v ≠ r} = Nat.card V - 1 := by
+    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_subtype_compl]
+    simp
+  have h2 : 2 ≤ Nat.card V := by
+    rw [Nat.card_eq_fintype_card]
+    exact Fintype.one_lt_card
+  rw [indepNum_congr (starGraphIsoGraphJoin r), indepNum_graphJoin,
+    indepNum_bot_eq, indepNum_bot_eq, hcard, Nat.card_unique]
+  omega
 
-/-- For `n ≥ 1`, the star graph `starGraphOn n` has chromatic number `2`. -/
-theorem chromaticNumber_starGraphOn {n : ℕ} (hn : 1 ≤ n) :
-    (starGraphOn n).chromaticNumber = 2 := by
-  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  rw [iso_chromaticNumber_eq (starGraphOnIsoGraphJoin n), chromaticNumber_graphJoin,
+/-- On a nontrivial vertex type, `SimpleGraph.starGraph r` has chromatic number `2`. -/
+theorem chromaticNumber_starGraph [Nontrivial V] (r : V) :
+    (SimpleGraph.starGraph r).chromaticNumber = 2 := by
+  classical
+  have : Nonempty {v : V // v ≠ r} := by
+    obtain ⟨v, hvr⟩ := exists_ne r
+    exact ⟨⟨v, hvr⟩⟩
+  rw [iso_chromaticNumber_eq (starGraphIsoGraphJoin r), chromaticNumber_graphJoin,
     chromaticNumber_bot, chromaticNumber_bot]
   rfl
 
@@ -396,48 +352,14 @@ theorem not_isBipartite_wheelGraphOn {n : ℕ} (hn : 3 ≤ n) : ¬ (wheelGraphOn
 
 /-- The wheel graph `wheelGraphOn 3` is isomorphic to $K_4$ and has clique number `4`. -/
 theorem cliqueNum_wheelGraphOn_three : (wheelGraphOn 3).cliqueNum = 4 := by
-  rw [iso_cliqueNum_eq (wheelGraphOnIsoGraphJoin 3), cliqueNum_graphJoin,
+  rw [cliqueNum_congr (wheelGraphOnIsoGraphJoin 3), cliqueNum_graphJoin,
     cliqueNum_bot, cycleGraph_three_eq_top, cliqueNum_top]
   simp [Nat.card_eq_fintype_card]
 
-private lemma cliqueNum_cycleGraph_of_four_le {n : ℕ} (hn : 4 ≤ n) :
-    (cycleGraph n).cliqueNum = 2 := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  refine le_antisymm ?_ (two_le_cliqueNum_of_adj (cycleGraph_adj_zero_one (by omega)))
-  refine cliqueNum_le_two_of_triangleFree fun a b c hab hbc hca ↦ ?_
-  have hb : b ∈ ({a - 1, a + 1} : Set (Fin (m + 4))) := by rw [← cycleGraph_neighborSet]; exact hab
-  have hc : c ∈ ({a - 1, a + 1} : Set (Fin (m + 4))) := by
-    rw [← cycleGraph_neighborSet]; exact hca.symm
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hb hc
-  have hnot : ¬ (cycleGraph (m + 4)).Adj (a - 1) (a + 1) := by
-    rw [cycleGraph_adj]
-    rintro (h | h)
-    · have h1 : a - 1 = 1 + (a + 1) := sub_eq_iff_eq_add.mp h
-      have h2 : a = (1 + (a + 1)) + 1 := sub_eq_iff_eq_add.mp h1
-      have h3 : a + 0 = a + ((1 : Fin (m + 4)) + 1 + 1) := by
-        rw [add_zero]; nth_rw 1 [h2]; ac_rfl
-      have hv := congrArg Fin.val (add_left_cancel h3)
-      simp only [Fin.val_zero, Fin.val_add, Fin.val_one'] at hv
-      rw [Nat.mod_eq_of_lt (by omega : 1 < m + 4), Nat.mod_eq_of_lt (by omega : 2 < m + 4),
-        Nat.mod_eq_of_lt (by omega : 3 < m + 4)] at hv
-      omega
-    · have h1 : a + 1 = 1 + (a - 1) := sub_eq_iff_eq_add.mp h
-      have h2 : (a + 1) + 1 = 1 + a := by rw [h1, add_assoc, sub_add_cancel]
-      have h3 : a + ((1 : Fin (m + 4)) + 1) = a + 1 := by rw [← add_assoc, h2]; exact add_comm 1 a
-      have hv := congrArg Fin.val (add_left_cancel h3)
-      simp only [Fin.val_add, Fin.val_one'] at hv
-      rw [Nat.mod_eq_of_lt (by omega : 1 < m + 4), Nat.mod_eq_of_lt (by omega : 2 < m + 4)] at hv
-      omega
-  rcases hb with rfl | rfl <;> rcases hc with rfl | rfl
-  · exact (cycleGraph (m + 4)).loopless.irrefl _ hbc
-  · exact hnot hbc
-  · exact hnot hbc.symm
-  · exact (cycleGraph (m + 4)).loopless.irrefl _ hbc
-
 /-- For `n ≥ 4`, the wheel graph `wheelGraphOn n` has clique number `3`. -/
 theorem cliqueNum_wheelGraphOn {n : ℕ} (hn : 4 ≤ n) : (wheelGraphOn n).cliqueNum = 3 := by
-  rw [iso_cliqueNum_eq (wheelGraphOnIsoGraphJoin n), cliqueNum_graphJoin,
-    cliqueNum_bot, cliqueNum_cycleGraph_of_four_le hn]
+  rw [cliqueNum_congr (wheelGraphOnIsoGraphJoin n), cliqueNum_graphJoin,
+    cliqueNum_bot, TauCeti.cliqueNum_cycleGraph, ite_eq_right (by omega)]
 
 /-- For `n ≥ 3`, the cycle graph `cycleGraph n` has independence number `n / 2`. -/
 theorem indepNum_cycleGraph {n : ℕ} (hn : 3 ≤ n) : (cycleGraph n).indepNum = n / 2 := by
@@ -470,15 +392,16 @@ theorem indepNum_cycleGraph {n : ℕ} (hn : 3 ≤ n) : (cycleGraph n).indepNum =
       have hadj : (cycleGraph (m + 3)).Adj y x := by
         rw [cycleGraph_adj]; right
         have hyx' : y + 1 = x := hyx; rw [← hyx']; exact add_sub_cancel_left y 1
-      exact hs.1 hy hx hadj.ne hadj
+      exact hs.isIndepSet hy hx hadj.ne hadj
     have hle_univ : #(s ∪ s.map shift) ≤ Fintype.card (Fin (m + 3)) := Finset.card_le_univ _
-    rw [Finset.card_union_of_disjoint hdisj, Finset.card_map, Fintype.card_fin, hs.2] at hle_univ
+    rw [Finset.card_union_of_disjoint hdisj, Finset.card_map, Fintype.card_fin,
+      hs.card_eq] at hle_univ
     omega
   exact le_antisymm hle hge
 
 /-- For `n ≥ 3`, the wheel graph `wheelGraphOn n` has independence number `n / 2`. -/
 theorem indepNum_wheelGraphOn {n : ℕ} (hn : 3 ≤ n) : (wheelGraphOn n).indepNum = n / 2 := by
-  rw [iso_indepNum_eq (wheelGraphOnIsoGraphJoin n), indepNum_graphJoin,
+  rw [indepNum_congr (wheelGraphOnIsoGraphJoin n), indepNum_graphJoin,
     indepNum_bot_eq, indepNum_cycleGraph hn]
   simp [Nat.card_eq_fintype_card]; omega
 
@@ -563,12 +486,12 @@ theorem not_isBipartite_diamondGraphFin4 : ¬ diamondGraphFin4.IsBipartite :=
 
 /-- The diamond graph `diamondGraphFin4` has clique number `3`. -/
 theorem cliqueNum_diamondGraphFin4 : diamondGraphFin4.cliqueNum = 3 := by
-  rw [iso_cliqueNum_eq diamondGraphFin4IsoGraphJoin, cliqueNum_graphJoin,
+  rw [cliqueNum_congr diamondGraphFin4IsoGraphJoin, cliqueNum_graphJoin,
     cliqueNum_top, cliqueNum_bot]; simp [Nat.card_eq_fintype_card]
 
 /-- The diamond graph `diamondGraphFin4` has independence number `2`. -/
 theorem indepNum_diamondGraphFin4 : diamondGraphFin4.indepNum = 2 := by
-  rw [iso_indepNum_eq diamondGraphFin4IsoGraphJoin, indepNum_graphJoin,
+  rw [indepNum_congr diamondGraphFin4IsoGraphJoin, indepNum_graphJoin,
     indepNum_top_eq, indepNum_bot_eq]; simp [Nat.card_eq_fintype_card]
 
 /-- The diamond graph `diamondGraphFin4` has chromatic number `3`. -/
@@ -851,7 +774,7 @@ theorem cliqueNum_hypercubeGraph {d : ℕ} (hd : 1 ≤ d) : (hypercubeGraph d).c
   le_antisymm
     (cliqueNum_le_two_of_triangleFree fun _ _ _ h1 h2 h3 ↦
       not_isBipartite_of_triangle h1 h2 h3 (isBipartite_hypercubeGraph d))
-    (two_le_cliqueNum_of_adj (hypercubeGraph_adj_update d (fun _ ↦ false) ⟨0, by omega⟩))
+    (hypercubeGraph_adj_update d (fun _ ↦ false) ⟨0, by omega⟩).two_le_cliqueNum
 
 /-- For `d ≥ 1`, the hypercube graph `hypercubeGraph d` has independence number `2 ^ (d - 1)`. -/
 theorem indepNum_hypercubeGraph {d : ℕ} (hd : 1 ≤ d) :
@@ -895,9 +818,9 @@ theorem indepNum_hypercubeGraph {d : ℕ} (hd : 1 ≤ d) :
     have hdisj : Disjoint s (s.map flip₀) := Finset.disjoint_left.mpr fun x hx hxm ↦ by
       rcases Finset.mem_map.mp hxm with ⟨y, hy, hyx⟩
       have hadj : (hypercubeGraph d).Adj y x := hyx ▸ hypercubeGraph_adj_update d y i₀
-      exact hs.1 hy hx hadj.ne hadj
+      exact hs.isIndepSet hy hx hadj.ne hadj
     have hle_univ : #(s ∪ s.map flip₀) ≤ Fintype.card (Fin d → Bool) := Finset.card_le_univ _
-    rw [Finset.card_union_of_disjoint hdisj, Finset.card_map, hs.2,
+    rw [Finset.card_union_of_disjoint hdisj, Finset.card_map, hs.card_eq,
       Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at hle_univ; omega
   exact le_antisymm hle hge
 
@@ -980,7 +903,8 @@ theorem petersenGraphFin10_adj (i j : Fin 10) :
 on `{s : Finset (Fin 5) // s.card = 2}`. -/
 noncomputable def petersenGraphFin10IsoKneser52 :
     petersenGraphFin10 ≃g
-      SimpleGraph.fromRel (fun s t : {s : Finset (Fin 5) // s.card = 2} ↦ Disjoint s.1 t.1) where
+      SimpleGraph.fromRel (fun s t : {s : Finset (Fin 5) // s.card = 2} ↦
+        Disjoint s.val t.val) where
   toEquiv := fin10Pair5Equiv
   map_rel_iff' := by
     intro i j
@@ -1107,11 +1031,11 @@ theorem girth_petersenGraphFin10 : petersenGraphFin10.girth = 5 := by
   have hne4 : p.length ≠ 4 := fun h4eq ↦ by
     have hlast : p.getVert 4 = p.getVert 0 := by rw [← h4eq, Walk.getVert_length, Walk.getVert_zero]
     have h02 : p.getVert 0 ≠ p.getVert 2 := fun h ↦ by
-      have := hp.getVert_injOn' (show 0 ≤ p.length - 1 by omega)
-        (show 2 ≤ p.length - 1 by omega) h; omega
+      have := hp.getVert_injOn' (show 0 < p.length by omega)
+        (show 2 < p.length by omega) h; omega
     have h13 : p.getVert 1 ≠ p.getVert 3 := fun h ↦ by
-      have := hp.getVert_injOn' (show 1 ≤ p.length - 1 by omega)
-        (show 3 ≤ p.length - 1 by omega) h; omega
+      have := hp.getVert_injOn' (show 1 < p.length by omega)
+        (show 3 < p.length by omega) h; omega
     exact petersenGraphFin10_no_four_cycle h02 h13
       (p.adj_getVert_succ (i := 0) (by omega)) (p.adj_getVert_succ (i := 1) (by omega))
       (p.adj_getVert_succ (i := 2) (by omega)) (hlast ▸ p.adj_getVert_succ (i := 3) (by omega))
@@ -1126,7 +1050,7 @@ theorem not_isBipartite_petersenGraphFin10 : ¬ petersenGraphFin10.IsBipartite :
 theorem cliqueNum_petersenGraphFin10 : petersenGraphFin10.cliqueNum = 2 :=
   le_antisymm
     (cliqueNum_le_two_of_triangleFree fun _ _ _ ↦ petersenGraphFin10_no_triangle)
-    (two_le_cliqueNum_of_adj (by decide : petersenGraphFin10.Adj 0 7))
+    (by decide : petersenGraphFin10.Adj 0 7).two_le_cliqueNum
 
 private lemma card_le_four_of_mem_all {s : Finset (Fin 10)} (x : Fin 5)
     (hx : ∀ v ∈ s, x ∈ fin10Pair5 v) : #s ≤ 4 := by
@@ -1168,12 +1092,12 @@ theorem indepNum_petersenGraphFin10 : petersenGraphFin10.indepNum = 4 := by
     simpa [show #({0, 1, 2, 3} : Finset (Fin 10)) = 4 by decide] using hind.card_le_indepNum
   have hle : petersenGraphFin10.indepNum ≤ 4 := by
     obtain ⟨s, hs⟩ := petersenGraphFin10.exists_isNIndepSet_indepNum
-    rw [← hs.2]
+    rw [← hs.card_eq]
     rcases s.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
     · simp
     obtain ⟨a, b, hab, hpair_u⟩ := Finset.card_eq_two.mp (fin10Pair5_card u)
     have hinter : ∀ v ∈ s, ∀ w ∈ s, ¬ Disjoint (fin10Pair5 v) (fin10Pair5 w) := fun v hv w hw ↦
-      if hvw : v = w then hvw ▸ petersenGraphFin10.loopless.irrefl v else hs.1 hv hw hvw
+      if hvw : v = w then hvw ▸ petersenGraphFin10.loopless.irrefl v else hs.isIndepSet hv hw hvw
     by_cases hall_a : ∀ v ∈ s, a ∈ fin10Pair5 v
     · exact card_le_four_of_mem_all a hall_a
     push Not at hall_a; obtain ⟨w, hw, haw⟩ := hall_a

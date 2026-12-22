@@ -10,7 +10,7 @@ import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
@@ -51,6 +51,12 @@ unit disk:
 * `Complex.Gamma_one_sub_eq_exp_tsum_riemannZeta`,
   `Complex.inv_exp_mul_Gamma_one_add_eq_exp_tsum_riemannZeta`,
   `Complex.inv_exp_mul_Gamma_one_add_mul_one_sub`.
+
+## References
+
+* Takumi Maesaka, Masataka Ono, *A generating function identity for finite and symmetric
+  multiple zeta values via Dougall's bilateral ${}_2H_2$ summation*, arXiv:2610.17957 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -352,24 +358,23 @@ private lemma summable_norm_ringChoose_mul_pow (α : ℂ) {r : ℝ} (hr0 : 0 ≤
 private local instance fact_two_pi_pos : Fact (0 < 2 * Real.pi) := ⟨by positivity⟩
 
 private def circleKernel (α β : ℂ) (θ : AddCircle (2 * Real.pi)) : ℂ :=
-  (1 + fourier (T := 2 * Real.pi) 1 θ) ^ α * (1 + fourier (T := 2 * Real.pi) (-1) θ) ^ β
+  (1 + AddCircle.fourier (T := 2 * Real.pi) 1 θ) ^ α * (1 + AddCircle.fourier (T :=
+      2 * Real.pi) (-1) θ) ^ β
 
 private def circleKernelReg (α β : ℂ) (r : ℝ) (θ : AddCircle (2 * Real.pi)) : ℂ :=
-  (1 + (r : ℂ) * fourier (T := 2 * Real.pi) 1 θ) ^ α *
-    (1 + (r : ℂ) * fourier (T := 2 * Real.pi) (-1) θ) ^ β
+  (1 + (r : ℂ) * AddCircle.fourier (T := 2 * Real.pi) 1 θ) ^ α *
+    (1 + (r : ℂ) * AddCircle.fourier (T := 2 * Real.pi) (-1) θ) ^ β
 
 private lemma fourier_one_ne_neg_one_ae :
     ∀ᵐ θ ∂(AddCircle.haarAddCircle (T := 2 * Real.pi)),
-      fourier (T := 2 * Real.pi) 1 θ ≠ -1 := by
-  have hpi_val : fourier (T := 2 * Real.pi) 1 ((Real.pi : ℝ) : AddCircle (2 * Real.pi)) = -1 := by
-    rw [TauCeti.fourier_one_coe_apply,
-      show 2 * Real.pi * Real.pi / (2 * Real.pi) = Real.pi by
-        have h2pi : 2 * Real.pi ≠ 0 := by positivity
-        field_simp [h2pi], Real.cos_pi, Real.sin_pi]
-    simp
-  have hsub : {θ : AddCircle (2 * Real.pi) | fourier (T := 2 * Real.pi) 1 θ = -1} ⊆
+      AddCircle.fourier (T := 2 * Real.pi) 1 θ ≠ -1 := by
+  have hpi_val : AddCircle.fourier (T :=
+      2 * Real.pi) 1 ((Real.pi : ℝ) : AddCircle (2 * Real.pi)) = -1 := by
+    simpa [mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using
+      TauCeti.fourier_coe_half_period (T := 2 * Real.pi) (by positivity) 1
+  have hsub : {θ : AddCircle (2 * Real.pi) | AddCircle.fourier (T := 2 * Real.pi) 1 θ = -1} ⊆
       {((Real.pi : ℝ) : AddCircle (2 * Real.pi))} := fun θ hθ ↦ by
-    rw [Set.mem_ofPred_eq, ← hpi_val, fourier_one, fourier_one] at hθ
+    rw [Set.mem_ofPred_eq, ← hpi_val, AddCircle.fourier_one, AddCircle.fourier_one] at hθ
     exact Set.mem_singleton_iff.mpr
       (AddCircle.injective_toCircle (by positivity : (2 * Real.pi : ℝ) ≠ 0) (Subtype.ext hθ))
   have hpre : (((↑) : ℝ → AddCircle (2 * Real.pi)) ⁻¹'
@@ -390,16 +395,17 @@ private lemma fourier_one_ne_neg_one_ae :
 
 private lemma one_add_fourier_mem_slitPlane_ae :
     ∀ᵐ θ ∂(AddCircle.haarAddCircle (T := 2 * Real.pi)),
-      1 + fourier (T := 2 * Real.pi) 1 θ ∈ slitPlane ∧
-        1 + fourier (T := 2 * Real.pi) (-1) θ ∈ slitPlane := by
+      1 + AddCircle.fourier (T := 2 * Real.pi) 1 θ ∈ slitPlane ∧
+        1 + AddCircle.fourier (T := 2 * Real.pi) (-1) θ ∈ slitPlane := by
   filter_upwards [fourier_one_ne_neg_one_ae] with θ hθ
-  have hneg : fourier (T := 2 * Real.pi) (-1) θ ≠ -1 := fun h ↦ hθ <| by
+  have hneg : AddCircle.fourier (T := 2 * Real.pi) (-1) θ ≠ -1 := fun h ↦ hθ <| by
     have h1 := TauCeti.fourier_neg_mul_fourier (T := 2 * Real.pi) 1 θ
     rw [h] at h1; linear_combination -h1
-  have hmem : ∀ n : ℤ, fourier (T := 2 * Real.pi) n θ ≠ -1 →
-      1 + fourier (T := 2 * Real.pi) n θ ∈ slitPlane := fun n hn ↦ by
-    have hnorm : ‖fourier (T := 2 * Real.pi) n θ‖ = 1 := by rw [fourier_apply, Circle.norm_coe]
-    have hre_nonneg : 0 ≤ (1 + fourier (T := 2 * Real.pi) n θ).re := by
+  have hmem : ∀ n : ℤ, AddCircle.fourier (T := 2 * Real.pi) n θ ≠ -1 →
+      1 + AddCircle.fourier (T := 2 * Real.pi) n θ ∈ slitPlane := fun n hn ↦ by
+    have hnorm : ‖AddCircle.fourier (T := 2 * Real.pi) n θ‖ = 1 := by
+        rw [AddCircle.fourier_apply, Circle.norm_coe]
+    have hre_nonneg : 0 ≤ (1 + AddCircle.fourier (T := 2 * Real.pi) n θ).re := by
       rw [add_re, one_re]; linarith [neg_le_of_abs_le ((abs_re_le_norm _).trans hnorm.le)]
     rw [mem_slitPlane_iff]
     rcases lt_or_eq_of_le hre_nonneg with hpos | hzero
@@ -411,16 +417,18 @@ private lemma one_add_fourier_mem_slitPlane_ae :
 
 private lemma circleKernel_aestronglyMeasurable (α β : ℂ) :
     AEStronglyMeasurable (circleKernel α β) (AddCircle.haarAddCircle (T := 2 * Real.pi)) :=
-  (((continuous_const.add (fourier 1).continuous).measurable.pow_const α).mul
-    ((continuous_const.add (fourier (-1)).continuous).measurable.pow_const β)).aestronglyMeasurable
+  (((continuous_const.add (AddCircle.fourier 1).continuous).measurable.pow_const α).mul
+    ((continuous_const.add (AddCircle.fourier
+        (-1)).continuous).measurable.pow_const β)).aestronglyMeasurable
 
 private lemma norm_circleKernelReg_le {α β : ℂ} (hα : 0 < α.re) (hβ : 0 < β.re)
     {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (θ : AddCircle (2 * Real.pi)) :
     ‖circleKernelReg α β r θ‖ ≤
       ((2 : ℝ) ^ α.re * Real.exp (Real.pi / 2 * |α.im|)) *
         ((2 : ℝ) ^ β.re * Real.exp (Real.pi / 2 * |β.im|)) := by
-  have hle : ∀ n : ℤ, ‖(r : ℂ) * fourier (T := 2 * Real.pi) n θ‖ ≤ 1 := fun n ↦ by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0, fourier_apply, Circle.norm_coe,
+  have hle : ∀ n : ℤ, ‖(r : ℂ) * AddCircle.fourier (T := 2 * Real.pi) n θ‖ ≤ 1 := fun n ↦ by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0, AddCircle.fourier_apply,
+        Circle.norm_coe,
       mul_one]; exact hr1
   rw [circleKernelReg, norm_mul]
   exact mul_le_mul (norm_one_add_cpow_le (hle 1) hα) (norm_one_add_cpow_le (hle (-1)) hβ)
@@ -436,26 +444,28 @@ private lemma memLp_circleKernel {α β : ℂ} (hα : 0 < α.re) (hβ : 0 < β.r
         norm_circleKernelReg_le hα hβ zero_le_one le_rfl θ)
 
 private lemma fourier_pow (n : ℤ) (k : ℕ) (θ : AddCircle (2 * Real.pi)) :
-    (fourier (T := 2 * Real.pi) n θ) ^ k = fourier (T := 2 * Real.pi) (k * n) θ := by
+    (AddCircle.fourier (T := 2 * Real.pi) n θ) ^ k = AddCircle.fourier (T :=
+        2 * Real.pi) (k * n) θ := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [pow_succ, ih, ← fourier_add]
-    exact congrArg (fun m : ℤ ↦ fourier (T := 2 * Real.pi) m θ) (by push_cast; ring)
+    rw [pow_succ, ih, ← AddCircle.fourier_add]
+    exact congrArg (fun m : ℤ ↦ AddCircle.fourier (T := 2 * Real.pi) m θ) (by push_cast; ring)
 
 private lemma fourierCoeff_circleKernelReg_of_nonneg {α β : ℂ} {r : ℝ}
     (hr0 : 0 ≤ r) (hr1 : r < 1) (m : ℕ) :
-    fourierCoeff (circleKernelReg α β r) (m : ℤ) =
+    AddCircle.fourierCoeff (circleKernelReg α β r) (m : ℤ) =
       ∑' k : ℕ, Ring.choose α (k + m) * Ring.choose β k * (r : ℂ) ^ (2 * k + m) := by
   have hfa := summable_norm_ringChoose_mul_pow α hr0 hr1
   have hfb := summable_norm_ringChoose_mul_pow β hr0 hr1
   let Tterm : ℕ × ℕ → AddCircle (2 * Real.pi) → ℂ := fun p θ ↦
-    fourier (T := 2 * Real.pi) (-(m : ℤ)) θ *
-      ((Ring.choose α p.1 * ((r : ℂ) * fourier 1 θ) ^ p.1) *
-        (Ring.choose β p.2 * ((r : ℂ) * fourier (-1) θ) ^ p.2))
+    AddCircle.fourier (T := 2 * Real.pi) (-(m : ℤ)) θ *
+      ((Ring.choose α p.1 * ((r : ℂ) * AddCircle.fourier 1 θ) ^ p.1) *
+        (Ring.choose β p.2 * ((r : ℂ) * AddCircle.fourier (-1) θ) ^ p.2))
   have hnorm_rf : ∀ (n : ℤ) (θ : AddCircle (2 * Real.pi)),
-      ‖(r : ℂ) * fourier (T := 2 * Real.pi) n θ‖ = r := fun n θ ↦ by
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0, fourier_apply, Circle.norm_coe,
+      ‖(r : ℂ) * AddCircle.fourier (T := 2 * Real.pi) n θ‖ = r := fun n θ ↦ by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0, AddCircle.fourier_apply,
+        Circle.norm_coe,
       mul_one]
   have hT_int : ∀ p : ℕ × ℕ,
       Integrable (Tterm p) (AddCircle.haarAddCircle (T := 2 * Real.pi)) := fun _ ↦
@@ -466,17 +476,21 @@ private lemma fourierCoeff_circleKernelReg_of_nonneg {α β : ℂ} {r : ℝ}
     refine (hfa.mul_of_nonneg hfb (fun _ ↦ by positivity) (fun _ ↦ by positivity)).congr fun p ↦ ?_
     simp_rw [show ∀ θ, ‖Tterm p θ‖ =
         (‖Ring.choose α p.1‖ * r ^ p.1) * (‖Ring.choose β p.2‖ * r ^ p.2) from fun θ ↦ by
-      simp [Tterm, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0, fourier_apply,
+      simp [Tterm, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0, AddCircle.fourier_apply,
         Circle.norm_coe]]; simp
   have hswap := hasSum_integral_of_summable_integral_norm hT_int hT_sum
   have hpt : ∀ θ : AddCircle (2 * Real.pi), (∑' p : ℕ × ℕ, Tterm p θ) =
-      fourier (T := 2 * Real.pi) (-(m : ℤ)) θ • circleKernelReg α β r θ := fun θ ↦ by
-    have hs1 := hasSum_one_add_cpow α (w := (r : ℂ) * fourier 1 θ) (by rw [hnorm_rf]; exact hr1)
-    have hs2 := hasSum_one_add_cpow β (w := (r : ℂ) * fourier (-1) θ) (by rw [hnorm_rf]; exact hr1)
+      AddCircle.fourier (T := 2 * Real.pi) (-(m : ℤ)) θ • circleKernelReg α β r θ := fun θ ↦ by
+    have hs1 := hasSum_one_add_cpow α (w :=
+        (r : ℂ) * AddCircle.fourier 1 θ) (by rw [hnorm_rf]; exact hr1)
+    have hs2 := hasSum_one_add_cpow β (w :=
+        (r : ℂ) * AddCircle.fourier (-1) θ) (by rw [hnorm_rf]; exact hr1)
     have habs : ∀ (s : ℂ) (k : ℤ), Summable (fun j : ℕ ↦ ‖Ring.choose s j‖ * r ^ j) →
-        Summable (fun j : ℕ ↦ ‖Ring.choose s j * ((r : ℂ) * fourier (T := 2 * Real.pi) k θ) ^ j‖) :=
+        Summable (fun j : ℕ ↦ ‖Ring.choose s j * ((r : ℂ) * AddCircle.fourier (T :=
+            2 * Real.pi) k θ) ^ j‖) :=
       fun _ _ hs ↦ hs.congr fun j ↦ by
-        simp [norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0, fourier_apply, Circle.norm_coe]
+        simp [norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0, AddCircle.fourier_apply,
+            Circle.norm_coe]
     have hmul_eq := tsum_mul_tsum_of_summable_norm (habs α 1 hfa) (habs β (-1) hfb)
     rw [hs1.tsum_eq, hs2.tsum_eq] at hmul_eq
     simp only [Tterm, circleKernelReg, smul_eq_mul, tsum_mul_left, ← hmul_eq]
@@ -486,32 +500,35 @@ private lemma fourierCoeff_circleKernelReg_of_nonneg {α β : ℂ} {r : ℝ}
         else 0 := fun ⟨j, k⟩ ↦ by
     have hrew : (fun θ : AddCircle (2 * Real.pi) ↦ Tterm (j, k) θ) = fun θ ↦
         (Ring.choose α j * Ring.choose β k * (r : ℂ) ^ (j + k)) *
-          fourier (T := 2 * Real.pi) ((j : ℤ) - k - m) θ := by
+          AddCircle.fourier (T := 2 * Real.pi) ((j : ℤ) - k - m) θ := by
       funext θ
-      have hcombine : fourier (T := 2 * Real.pi) (-(m : ℤ)) θ *
-          (fourier (T := 2 * Real.pi) ((j : ℤ) * 1) θ *
-            fourier (T := 2 * Real.pi) ((k : ℤ) * (-1)) θ) =
-          fourier (T := 2 * Real.pi) ((j : ℤ) - k - m) θ := by
-        rw [← fourier_add, ← fourier_add]
-        exact congrArg (fun n : ℤ ↦ fourier (T := 2 * Real.pi) n θ) (by omega)
+      have hcombine : AddCircle.fourier (T := 2 * Real.pi) (-(m : ℤ)) θ *
+          (AddCircle.fourier (T := 2 * Real.pi) ((j : ℤ) * 1) θ *
+            AddCircle.fourier (T := 2 * Real.pi) ((k : ℤ) * (-1)) θ) =
+          AddCircle.fourier (T := 2 * Real.pi) ((j : ℤ) - k - m) θ := by
+        rw [← AddCircle.fourier_add, ← AddCircle.fourier_add]
+        exact congrArg (fun n : ℤ ↦ AddCircle.fourier (T := 2 * Real.pi) n θ) (by omega)
       simp only [Tterm, mul_pow, fourier_pow, pow_add]
       linear_combination (Ring.choose α j * Ring.choose β k * (r : ℂ) ^ j * (r : ℂ) ^ k) * hcombine
-    have hfc : (∫ θ, fourier (T := 2 * Real.pi) ((j : ℤ) - k - m) θ
+    have hfc : (∫ θ, AddCircle.fourier (T := 2 * Real.pi) ((j : ℤ) - k - m) θ
         ∂(AddCircle.haarAddCircle (T := 2 * Real.pi))) =
         if (m : ℤ) + k - j = 0 then 1 else 0 := by
-      have h0 := congrFun (fourierCoeff_fourier (T := 2 * Real.pi) (0 : ℤ)) ((m : ℤ) + k - j)
-      rw [← show fourierCoeff (⇑(fourier (T := 2 * Real.pi) 0)) ((m : ℤ) + k - j) =
+      have h0 := congrFun (AddCircle.fourierCoeff_fourier (T :=
+          2 * Real.pi) (0 : ℤ)) ((m : ℤ) + k - j)
+      rw [← show AddCircle.fourierCoeff (⇑(AddCircle.fourier (T :=
+          2 * Real.pi) 0)) ((m : ℤ) + k - j) =
           if (m : ℤ) + k - j = 0 then 1 else 0 by simpa [Pi.single_apply, eq_comm] using h0]
-      simp only [fourierCoeff, fourier_zero, smul_eq_mul, mul_one]; congr 1; funext θ
-      exact congrArg (fun n : ℤ ↦ fourier (T := 2 * Real.pi) n θ) (by omega)
+      simp only [AddCircle.fourierCoeff, AddCircle.fourier_zero, smul_eq_mul, mul_one]
+      congr 1; funext θ
+      exact congrArg (fun n : ℤ ↦ AddCircle.fourier (T := 2 * Real.pi) n θ) (by omega)
     rw [hrew, integral_const_mul, hfc]
     dsimp only; split_ifs with h1 h2; · rw [mul_one]
     · omega
     · omega
     · rw [mul_zero]
-  rw [show fourierCoeff (circleKernelReg α β r) (m : ℤ) =
+  rw [show AddCircle.fourierCoeff (circleKernelReg α β r) (m : ℤ) =
       ∑' p : ℕ × ℕ, ∫ θ, Tterm p θ ∂(AddCircle.haarAddCircle (T := 2 * Real.pi)) by
-    rw [hswap.tsum_eq, fourierCoeff]
+    rw [hswap.tsum_eq, AddCircle.fourierCoeff]
     exact integral_congr_ae (Eventually.of_forall fun θ ↦ (hpt θ).symm)]
   simp_rw [hint_eval]
   have hinj : Function.Injective (fun k : ℕ ↦ (k + m, k)) := fun _ _ h ↦ (Prod.ext_iff.mp h).2
@@ -528,34 +545,34 @@ private lemma fourierCoeff_circleKernelReg_of_nonneg {α β : ℂ} {r : ℝ}
 
 private lemma fourierCoeff_circleKernel_of_nonneg {α β : ℂ} (hα : 0 < α.re) (hβ : 0 < β.re)
     (m : ℕ) :
-    fourierCoeff (circleKernel α β) (m : ℤ) =
+    AddCircle.fourierCoeff (circleKernel α β) (m : ℤ) =
       Gamma (1 + α + β) * (1 / Gamma (1 + α - m)) * (1 / Gamma (1 + β + m)) := by
   have hr_tend : Tendsto (fun r : ℝ ↦ (r : ℂ)) (𝓝[<] 1) (𝓝 (1 : ℂ)) :=
     tendsto_nhdsWithin_of_tendsto_nhds
       (by simpa only [ofReal_one] using continuous_ofReal.continuousAt (x := (1 : ℝ)).tendsto)
-  have h_tendsto_int : Tendsto (fun r : ℝ ↦ fourierCoeff (circleKernelReg α β r) (m : ℤ))
-      (𝓝[<] 1) (𝓝 (fourierCoeff (circleKernel α β) (m : ℤ))) := by
+  have h_tendsto_int : Tendsto (fun r : ℝ ↦ AddCircle.fourierCoeff (circleKernelReg α β r) (m : ℤ))
+      (𝓝[<] 1) (𝓝 (AddCircle.fourierCoeff (circleKernel α β) (m : ℤ))) := by
     let C : ℝ := ((2 : ℝ) ^ α.re * Real.exp (Real.pi / 2 * |α.im|)) *
       ((2 : ℝ) ^ β.re * Real.exp (Real.pi / 2 * |β.im|))
     refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ C) ?_ ?_
       (integrable_const C) ?_
     · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
       have hcpow : ∀ (n : ℤ) (s : ℂ), Continuous (fun θ : AddCircle (2 * Real.pi) ↦
-          (1 + (r : ℂ) * fourier (T := 2 * Real.pi) n θ) ^ s) := fun n s ↦
+          (1 + (r : ℂ) * AddCircle.fourier (T := 2 * Real.pi) n θ) ^ s) := fun n s ↦
         continuous_iff_continuousAt.mpr fun θ ↦ ContinuousAt.cpow (by fun_prop) continuousAt_const
           (mem_slitPlane_of_norm_lt_one (by
-            rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1.le, fourier_apply,
+            rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1.le, AddCircle.fourier_apply,
               Circle.norm_coe, mul_one]; exact hr.2))
-      exact (((fourier (-(m : ℤ))).continuous).smul
+      exact (((AddCircle.fourier (-(m : ℤ))).continuous).smul
         ((hcpow 1 α).mul (hcpow (-1) β))).aestronglyMeasurable
     · filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with r hr
       refine Eventually.of_forall fun θ ↦ ?_
-      rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+      rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe, one_mul]
       exact norm_circleKernelReg_le hα hβ hr.1.le hr.2.le θ
     · filter_upwards [one_add_fourier_mem_slitPlane_ae] with θ hθ
-      have ht : ∀ (n : ℤ) (s : ℂ), 1 + fourier (T := 2 * Real.pi) n θ ∈ slitPlane →
-          Tendsto (fun r : ℝ ↦ (1 + (r : ℂ) * fourier (T := 2 * Real.pi) n θ) ^ s)
-            (𝓝[<] 1) (𝓝 ((1 + fourier (T := 2 * Real.pi) n θ) ^ s)) := fun n s hmem ↦
+      have ht : ∀ (n : ℤ) (s : ℂ), 1 + AddCircle.fourier (T := 2 * Real.pi) n θ ∈ slitPlane →
+          Tendsto (fun r : ℝ ↦ (1 + (r : ℂ) * AddCircle.fourier (T := 2 * Real.pi) n θ) ^ s)
+            (𝓝[<] 1) (𝓝 ((1 + AddCircle.fourier (T := 2 * Real.pi) n θ) ^ s)) := fun n s hmem ↦
         (ContinuousAt.cpow continuousAt_id continuousAt_const hmem).tendsto.comp
           (by simpa using tendsto_const_nhds.add (hr_tend.mul tendsto_const_nhds))
       exact tendsto_const_nhds.smul ((ht 1 α hθ.1).mul (ht (-1) β hθ.2))
@@ -594,7 +611,7 @@ private lemma fourierCoeff_circleKernel_of_nonneg {α β : ℂ} (hα : 0 < α.re
       (ascPochhammer ℂ k).eval ((m : ℂ) - α) * (ascPochhammer ℂ k).eval (-β) * hsign
   have hmaj : Summable (fun k : ℕ ↦ ‖Ring.choose α (k + m) * Ring.choose β k‖) :=
     (hgauss_norm.mul_left ‖Ring.choose α m‖).congr fun k ↦ by rw [hterm_eq k, ← norm_mul]
-  have h_tendsto_eq : Tendsto (fun r : ℝ ↦ fourierCoeff (circleKernelReg α β r) (m : ℤ))
+  have h_tendsto_eq : Tendsto (fun r : ℝ ↦ AddCircle.fourierCoeff (circleKernelReg α β r) (m : ℤ))
       (𝓝[<] 1) (𝓝 (∑' k : ℕ, Ring.choose α (k + m) * Ring.choose β k)) := by
     refine (tendsto_tsum_of_dominated_convergence hmaj (fun k ↦ by
       simpa using (hr_tend.pow (2 * k + m)).const_mul
@@ -619,7 +636,7 @@ private lemma fourierCoeff_circleKernel_of_nonneg {α β : ℂ} (hα : 0 < α.re
   · field_simp [hGm, hG1a, hG1bm, hG1am]
 
 private lemma fourierCoeff_circleKernel {α β : ℂ} (hα : 0 < α.re) (hβ : 0 < β.re) (m : ℤ) :
-    fourierCoeff (circleKernel α β) m =
+    AddCircle.fourierCoeff (circleKernel α β) m =
       Gamma (1 + α + β) * (1 / Gamma (1 + α - m)) * (1 / Gamma (1 + β + m)) := by
   cases m with
   | ofNat k =>
@@ -627,7 +644,7 @@ private lemma fourierCoeff_circleKernel {α β : ℂ} (hα : 0 < α.re) (hβ : 0
       fourierCoeff_circleKernel_of_nonneg hα hβ k
   | negSucc k =>
     have hsymm : (fun θ : AddCircle (2 * Real.pi) ↦ circleKernel α β (-θ)) = circleKernel β α := by
-      funext θ; simp [circleKernel, fourier_apply, mul_comm]
+      funext θ; simp [circleKernel, AddCircle.fourier_apply, mul_comm]
     have hfc :=
       TauCeti.fourierCoeff_comp_neg (T := 2 * Real.pi) (circleKernel α β) ((k + 1 : ℕ) : ℤ)
     rw [hsymm, show -((k + 1 : ℕ) : ℤ) = Int.negSucc k by omega] at hfc
@@ -656,7 +673,7 @@ private lemma hasSum_dougallTerm_of_re_pos {a b c d : ℂ}
     filter_upwards [one_add_fourier_mem_slitPlane_ae] with θ hθ
     simp only [Pi.mul_apply, circleKernel]
     rw [cpow_add _ _ (slitPlane_ne_zero hθ.1), cpow_add _ _ (slitPlane_ne_zero hθ.2)]; ring
-  rw [fourierCoeff_congr_ae hprod_ae, fourierCoeff_circleKernel hα hβ 0] at hconv
+  rw [AddCircle.fourierCoeff_congr_ae hprod_ae, fourierCoeff_circleKernel hα hβ 0] at hconv
   simp_rw [zero_sub, fourierCoeff_circleKernel hα₁ hβ₁, fourierCoeff_circleKernel hα₂ hβ₂] at hconv
   have hG1 : Gamma (c - a) ≠ 0 := Gamma_ne_zero_of_re_pos (by rw [sub_re]; linarith)
   have hG2 : Gamma (d - b) ≠ 0 := Gamma_ne_zero_of_re_pos (by rw [sub_re]; linarith)
@@ -701,12 +718,12 @@ private lemma abs_log_norm_Gamma_add_nat_sub_le (R : ℝ) (hR : 1 ≤ R) :
   have hst2 : |Real.log ‖Gamma (w + n)‖ -
       (((w + n).re - 1 / 2) * Real.log ‖w + n‖ - (w + n).im * (w + n).arg - (w + n).re +
         Real.log (2 * Real.pi) / 2)| ≤ 2 := by
-    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_le (δ := Real.pi / 2) (by positivity)
-      (by linarith [Real.pi_pos]) (by simpa [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring] using
-        hs_arg) hs_ne
-    refine hst.trans ?_
-    rw [Real.cos_pi_div_two, sub_zero, one_pow, one_mul]
-    exact div_le_self zero_le_two (by linarith)
+    have hst := TauCeti.abs_log_norm_Gamma_sub_stirling_lt (δ := Real.pi / 2) (by positivity)
+      (by simpa [show Real.pi - Real.pi / 2 = Real.pi / 2 by ring] using hs_arg) hs_ne
+    refine hst.le.trans ?_
+    rw [show Real.pi / 2 / 2 = Real.pi / 4 by ring, Real.sin_pi_div_four, div_pow,
+      Real.sq_sqrt zero_le_two, div_le_iff₀ (by positivity)]
+    linarith
   have hupper : Real.log ‖w + n‖ - Real.log (n : ℝ) ≤ R / (n : ℝ) := by
     rw [← Real.log_div hs_norm_pos.ne' hn_pos.ne']
     calc Real.log (‖w + n‖ / (n : ℝ))

@@ -65,11 +65,12 @@ theorem norm_etaInvCubeKloostermanSum_le_totient (k : ℤ) (c : ℕ) {ψ : ℤ �
   have hcard : #((range c).filter (·.Coprime c)) = c.totient := by
     rw [Nat.totient_eq_card_coprime]; congr 1; ext d; simp [Nat.coprime_comm]
   have hterm : ∀ d ∈ (range c).filter (·.Coprime c),
-      ‖exp (-3 * Real.pi * I * (dedekindSum (d : ℤ) (c : ℤ) : ℂ)) * ψ (d : ℤ) *
+      ‖exp (-3 * Real.pi * I * (TauCeti.dedekindSum (d : ℤ) (c : ℤ) : ℂ)) * ψ (d : ℤ) *
         modAddExp (c : ℤ) (k * (d : ℤ))‖ ≤ 1 := fun d hd ↦ by
-    have hexp : ‖exp (-3 * Real.pi * I * (dedekindSum (d : ℤ) (c : ℤ) : ℂ))‖ = 1 := by
-      rw [show -3 * Real.pi * I * (dedekindSum (d : ℤ) (c : ℤ) : ℂ) =
-        ((-3 * Real.pi * (dedekindSum (d : ℤ) (c : ℤ) : ℝ) : ℝ) : ℂ) * I by push_cast; ring,
+    have hexp : ‖exp (-3 * Real.pi * I * (TauCeti.dedekindSum (d : ℤ) (c : ℤ) : ℂ))‖ = 1 := by
+      rw [show -3 * Real.pi * I * (TauCeti.dedekindSum (d : ℤ) (c : ℤ) : ℂ) =
+        ((-3 * Real.pi * (TauCeti.dedekindSum (d : ℤ) (c : ℤ) : ℝ) : ℝ) : ℂ) * I by
+          push_cast; ring,
         norm_exp_ofReal_mul_I]
     rw [norm_mul, norm_mul, hexp, norm_modAddExp, one_mul, mul_one]; exact hψ d hd
   exact (norm_sum_le _ _).trans
@@ -600,7 +601,7 @@ theorem tendsto_kloostermanZetaPartialSum_kloostermanZetaAbelSeries (N : ℕ) {a
             ∑ j ∈ range M, kloostermanZetaAbelTerm a s j) := by
       ext M; rw [kloostermanZetaPartialSum_def, ← sum_cpow_mul_eq_abel, mul_sum]
       exact sum_congr rfl fun j _ ↦ by
-        rw [kloostermanZetaTerm_def, Nat.cast_mul, Complex.natCast_mul_natCast_cpow]; ring
+        rw [kloostermanZetaTerm_def, Nat.cast_mul, Complex.natCast_mul_cpow]; ring
     rw [heq, kloostermanZetaAbelSeries_def]
     simpa using (hbnd_zero.add htsum).const_mul ((N : ℂ) ^ (-2 * s))
   exact (tendsto_add_atTop_iff_nat 1).mp hshift

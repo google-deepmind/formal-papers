@@ -44,6 +44,11 @@ classes and Aliprantis–Burkinshaw's solid seminorm approximation theorem:
 - `BanachLattice.IsLWeaklyCompactSet.isAlmostOrderBoundedSet`
 - `BanachLattice.isLWeaklyCompactSet_iff_isAlmostOrderBoundedSet`
 - `BanachLattice.IsLWeaklyCompactSet.isCompact_closure_toWeakSpace`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

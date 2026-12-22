@@ -57,6 +57,11 @@ and a complex polynomial $\Phi \in \mathbb{C}[X]$, we establish:
   $|\Phi'(w)| \ge r / (2^k M^2)$ outside the $M$-balls around the critical points.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Reuben Wheeler, *Root structures of polynomials with sparse exponents*, arXiv:2204.05046
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,7 +341,14 @@ private lemma integral_annulus_rpow_neg_le (c : ℂ) {M R p : ℝ} (hM : 0 < M) 
     ContinuousOn.rpow_const
       ((continuous_norm.comp (continuous_id.sub continuous_const)).continuousOn)
       fun w hw ↦ Or.inl (ne_of_gt (hM.trans_le hw.1))
-  rw [TauCeti.integral_annulus_eq_integral_circleMap hM.le hMR hcont]
+  have hS_comp : IsCompact S := by
+    refine (isCompact_closedBall c R).of_isClosed_subset ?_ fun w hw ↦ by
+      simpa [Metric.mem_closedBall, dist_eq_norm] using hw.2
+    exact (isClosed_le continuous_const
+        (continuous_norm.comp (continuous_id.sub continuous_const))).inter
+      (isClosed_le (continuous_norm.comp (continuous_id.sub continuous_const)) continuous_const)
+  rw [TauCeti.integral_annulus_eq_integral_circleMap hM.le hMR
+    (hcont.integrableOn_compact hS_comp)]
   have hpt : ∀ r ∈ Set.uIcc M R,
       r • (∫ θ in -Real.pi..Real.pi, ‖circleMap c r θ - c‖ ^ (-p)) =
         (2 * Real.pi) * r ^ (1 - p) := fun r hr ↦ by

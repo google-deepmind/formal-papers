@@ -58,11 +58,11 @@ subsingleton. -/
 theorem subsingleton_intrinsicCechH1_of_neg {X : Type*} [PseudoMetricSpace X] {r : ℝ}
     (hr : r < 0) : Subsingleton (IntrinsicCechH1 X r) := by
   have : IsEmpty (IntrinsicCechSimplex X r 1) :=
-    ⟨fun e ↦ not_isIntrinsicCechSimplex_of_neg hr e.1 e.2.2⟩
+    ⟨fun e ↦ not_isIntrinsicCechSimplex_of_neg hr e.val e.property.2⟩
   refine ⟨fun u v ↦ ?_⟩
   obtain ⟨z₁, rfl⟩ := intrinsicCechH1Mk_surjective X r u
   obtain ⟨z₂, rfl⟩ := intrinsicCechH1Mk_surjective X r v
-  exact congrArg (intrinsicCechH1Mk X r) (Subtype.ext (Subsingleton.elim z₁.1 z₂.1))
+  exact congrArg (intrinsicCechH1Mk X r) (Subtype.ext (Subsingleton.elim z₁.val z₂.val))
 
 /-- Cone vanishing: if some closed ball $\overline{B}(x_0, r)$ covers $X$
 ($\exists x_0 \in X, \forall x \in X, \mathrm{dist}(x, x_0) \le r$), then
@@ -76,9 +76,9 @@ theorem subsingleton_intrinsicCechH1_of_exists_closedBall {X : Type*} [PseudoMet
     rw [intrinsicCechH1Mk_eq_zero_iff]
     have hr0 : 0 ≤ r := dist_nonneg.trans (hx₀ x₀)
     let cone2 : IntrinsicCechSimplex X r 1 → (IntrinsicCechSimplex X r 2 →₀ ZMod 2) := fun e ↦
-      if hmem : x₀ ∈ e.1 then 0
-      else Finsupp.single ⟨insert x₀ e.1, by rw [Finset.card_insert_of_notMem hmem, e.2.1],
-        isIntrinsicCechSimplex_iff_exists.mpr ⟨Finset.insert_nonempty x₀ e.1, x₀,
+      if hmem : x₀ ∈ e.val then 0
+      else Finsupp.single ⟨insert x₀ e.val, by rw [Finset.card_insert_of_notMem hmem, e.property.1],
+        isIntrinsicCechSimplex_iff_exists.mpr ⟨Finset.insert_nonempty x₀ e.val, x₀,
           fun x _ ↦ hx₀ x⟩⟩ 1
     let K : (IntrinsicCechSimplex X r 1 →₀ ZMod 2) →ₗ[ZMod 2]
         (IntrinsicCechSimplex X r 2 →₀ ZMod 2) :=
@@ -92,8 +92,8 @@ theorem subsingleton_intrinsicCechH1_of_exists_closedBall {X : Type*} [PseudoMet
     have hhom : ∀ e : IntrinsicCechSimplex X r 1,
         intrinsicCechBoundary2 X r (K (Finsupp.single e 1)) +
           S (intrinsicCechBoundary1 X r (Finsupp.single e 1)) = Finsupp.single e 1 := fun e ↦ by
-      obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.2.1
-      by_cases hx₀e : x₀ ∈ e.1
+      obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.property.1
+      by_cases hx₀e : x₀ ∈ e.val
       · have hK0 : K (Finsupp.single e 1) = 0 := by simp [K, cone2, hx₀e]
         rw [hK0, map_zero, zero_add, intrinsicCechBoundary1_single, one_smul, he_eq,
           Finset.sum_pair hab, map_add]
@@ -117,7 +117,7 @@ theorem subsingleton_intrinsicCechH1_of_exists_closedBall {X : Type*} [PseudoMet
             Finsupp.single (mkIntrinsicCech2Simplex hx₀a hx₀b hab hwa) 1 := by
           simp only [K, Finsupp.linearCombination_single, one_smul, cone2, hx₀e, ↓reduceDIte]
           congr 1; apply Subtype.ext
-          change insert x₀ e.1 = (mkIntrinsicCech2Simplex hx₀a hx₀b hab hwa).1
+          change insert x₀ e.val = (mkIntrinsicCech2Simplex hx₀a hx₀b hab hwa).val
           rw [coe_mkIntrinsicCech2Simplex, he_eq]
         rw [hK, intrinsicCechBoundary2_mkIntrinsicCech2Simplex,
           intrinsicCechBoundary1_single, one_smul, he_eq, Finset.sum_pair hab, map_add]
@@ -142,9 +142,9 @@ theorem subsingleton_intrinsicCechH1_of_exists_closedBall {X : Type*} [PseudoMet
           _ = c₁ + c₂ := by rw [h₁, h₂]
       · have hsmul : Finsupp.single e a = a • Finsupp.single e 1 := by simp
         rw [hsmul, map_smul, map_smul, map_smul, map_smul, ← smul_add, hhom e]
-    refine ⟨K z.1, ?_⟩
-    have hz_eq := hhom_lin z.1
-    rw [mem_intrinsicCechCycles1_iff.mp z.2, map_zero, add_zero] at hz_eq
+    refine ⟨K z.val, ?_⟩
+    have hz_eq := hhom_lin z.val
+    rw [mem_intrinsicCechCycles1_iff.mp z.property, map_zero, add_zero] at hz_eq
     exact hz_eq
   exact ⟨fun u v ↦ (hzero u).trans (hzero v).symm⟩
 
@@ -189,7 +189,7 @@ private lemma intrinsicCechBoundary1_cechStep1 {X : Type*} [PseudoMetricSpace X]
 private lemma eq_pair_of_mem_support_cechStep1 {X : Type*} [PseudoMetricSpace X] [DecidableEq X]
     {r : ℝ} {a b : X} (hw : ∃ w : X, dist a w ≤ r ∧ dist b w ≤ r)
     {s : IntrinsicCechSimplex X r 1} (hs : s ∈ (cechStep1 a b hw).support) :
-    s.1 = ({a, b} : Finset X) := by
+    s.val = ({a, b} : Finset X) := by
   by_cases hab : a ≠ b
   · rw [cechStep1_of_ne hab, Finsupp.mem_support_iff] at hs
     have hs_eq : s = mkIntrinsicCech1Simplex hab hw := by
@@ -201,7 +201,7 @@ private lemma eq_pair_of_mem_support_cechStep1 {X : Type*} [PseudoMetricSpace X]
 private lemma dist_le_of_mem_support_cechStep1 {X : Type*} [PseudoMetricSpace X] {r δ : ℝ}
     (hδ : 0 ≤ δ) {a b : X} (hw : ∃ w : X, dist a w ≤ r ∧ dist b w ≤ r) (hab : dist a b ≤ δ)
     {s : IntrinsicCechSimplex X r 1} (hs : s ∈ (cechStep1 a b hw).support)
-    {x y : X} (hx : x ∈ s.1) (hy : y ∈ s.1) : dist x y ≤ δ := by
+    {x y : X} (hx : x ∈ s.val) (hy : y ∈ s.val) : dist x y ≤ δ := by
   classical
   rw [eq_pair_of_mem_support_cechStep1 hw hs] at hx hy
   rcases Finset.mem_insert.mp hx with rfl | hx' <;>
@@ -243,17 +243,17 @@ private lemma exists_boundary2_cechStep1_split {X : Type*} [PseudoMetricSpace X]
 private lemma exists_half_mesh_cycle {T : Type*} [MetricSpace T] [IsRealTree T] {r : ℝ}
     (hr : 0 < r) (z : intrinsicCechCycles1 T r) :
     ∃ (z' : intrinsicCechCycles1 T r) (d : IntrinsicCechSimplex T r 2 →₀ ZMod 2),
-      (∀ e ∈ z'.1.support, ∀ x ∈ e.1, ∀ y ∈ e.1, dist x y ≤ r / 2) ∧
-      intrinsicCechBoundary2 T r d = z.1 + z'.1 := by
+      (∀ e ∈ z'.val.support, ∀ x ∈ e.val, ∀ y ∈ e.val, dist x y ≤ r / 2) ∧
+      intrinsicCechBoundary2 T r d = z.val + z'.val := by
   classical
   have hex_sub : ∀ e : IntrinsicCechSimplex T r 1,
       ∃ (c_e : IntrinsicCechSimplex T r 1 →₀ ZMod 2)
         (d_e : IntrinsicCechSimplex T r 2 →₀ ZMod 2),
         intrinsicCechBoundary1 T r c_e = intrinsicCechBoundary1 T r (Finsupp.single e 1) ∧
-        (∀ s ∈ c_e.support, ∀ x ∈ s.1, ∀ y ∈ s.1, dist x y ≤ r / 2) ∧
+        (∀ s ∈ c_e.support, ∀ x ∈ s.val, ∀ y ∈ s.val, dist x y ≤ r / 2) ∧
         intrinsicCechBoundary2 T r d_e = Finsupp.single e 1 + c_e := fun e ↦ by
-    obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.2.1
-    obtain ⟨w, hw⟩ := e.2.2.exists_witness
+    obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.property.1
+    obtain ⟨w, hw⟩ := e.property.2.exists_witness
     have haw : dist a w ≤ r := hw a (he_eq ▸ by simp)
     have hbw : dist b w ≤ r := hw b (he_eq ▸ by simp)
     obtain ⟨ma, _, hd_ma, hmaw⟩ := IsRealTree.exists_mem_metricSegment_dist_eq a w
@@ -289,7 +289,7 @@ private lemma exists_half_mesh_cycle {T : Type*} [MetricSpace T] [IsRealTree T] 
       calc ((va + vma) + (vma + vw)) + ((vw + vmb) + (vmb + vb))
           = (va + vb) + (vma + vma) + (vw + vw) + (vmb + vmb) := by abel
         _ = va + vb := by ext x; simp [CharTwo.add_self_eq_zero]
-    have hmesh : ∀ s ∈ c_e.support, ∀ x ∈ s.1, ∀ y ∈ s.1, dist x y ≤ r / 2 := by
+    have hmesh : ∀ s ∈ c_e.support, ∀ x ∈ s.val, ∀ y ∈ s.val, dist x y ≤ r / 2 := by
       intro s hs x hx y hy
       have hmem4 : s ∈ s₁.support ∨ s ∈ s₂.support ∨ s ∈ s₃.support ∨ s ∈ s₄.support := by
         by_contra! hall
@@ -320,7 +320,7 @@ private lemma exists_half_mesh_cycle {T : Type*} [MetricSpace T] [IsRealTree T] 
       (IntrinsicCechSimplex T r 1 →₀ ZMod 2) := Finsupp.linearCombination (ZMod 2) c_sub
   let DMap : (IntrinsicCechSimplex T r 1 →₀ ZMod 2) →ₗ[ZMod 2]
       (IntrinsicCechSimplex T r 2 →₀ ZMod 2) := Finsupp.linearCombination (ZMod 2) d_sub
-  have hC_cycle : CMap z.1 ∈ intrinsicCechCycles1 T r := by
+  have hC_cycle : CMap z.val ∈ intrinsicCechCycles1 T r := by
     rw [mem_intrinsicCechCycles1_iff]
     have hcomm : ∀ c : IntrinsicCechSimplex T r 1 →₀ ZMod 2,
         intrinsicCechBoundary1 T r (CMap c) = intrinsicCechBoundary1 T r c := fun c ↦ by
@@ -328,7 +328,7 @@ private lemma exists_half_mesh_cycle {T : Type*} [MetricSpace T] [IsRealTree T] 
         (fun c₁ c₂ h₁ h₂ ↦ by simp only [map_add, h₁, h₂]) fun e a ↦ ?_
       have hsmul : Finsupp.single e a = a • Finsupp.single e 1 := by simp
       rw [hsmul, map_smul, map_smul, map_smul]; simp [CMap, hc_bd e]
-    rw [hcomm, mem_intrinsicCechCycles1_iff.mp z.2]
+    rw [hcomm, mem_intrinsicCechCycles1_iff.mp z.property]
   have hd_lin : ∀ c : IntrinsicCechSimplex T r 1 →₀ ZMod 2,
       intrinsicCechBoundary2 T r (DMap c) = c + CMap c := fun c ↦ by
     refine Finsupp.induction_linear c (by simp)
@@ -336,19 +336,19 @@ private lemma exists_half_mesh_cycle {T : Type*} [MetricSpace T] [IsRealTree T] 
     have hsmul : Finsupp.single e a = a • Finsupp.single e 1 := by simp
     rw [hsmul, map_smul, map_smul, map_smul, ← smul_add]
     simp [DMap, CMap, hd_sub e]
-  refine ⟨⟨CMap z.1, hC_cycle⟩, DMap z.1, ?_, hd_lin z.1⟩
+  refine ⟨⟨CMap z.val, hC_cycle⟩, DMap z.val, ?_, hd_lin z.val⟩
   intro s hs
   dsimp only [CMap] at hs
   rw [Finsupp.linearCombination_apply, Finsupp.sum] at hs
-  have hsup : (∑ x ∈ z.1.support, z.1 x • c_sub x).support ⊆
-      z.1.support.biUnion fun x ↦ (c_sub x).support :=
+  have hsup : (∑ x ∈ z.val.support, z.val x • c_sub x).support ⊆
+      z.val.support.biUnion fun x ↦ (c_sub x).support :=
     Finsupp.support_finsetSum.trans (Finset.biUnion_mono fun _ _ ↦ Finsupp.support_smul)
   obtain ⟨e, _, hse⟩ := Finset.mem_biUnion.mp (hsup hs)
   exact hc_mesh e s hse
 
 private lemma exists_boundary2_prism_pair {T : Type*} [MetricSpace T] [DecidableEq T] {r : ℝ}
     (hr : 0 < r) (f : T → T) (hf_lip : ∀ x y : T, dist (f x) (f y) ≤ dist x y)
-    {e : IntrinsicCechSimplex T r 1} {a b : T} (hab : a ≠ b) (he_eq : e.1 = {a, b})
+    {e : IntrinsicCechSimplex T r 1} {a b : T} (hab : a ≠ b) (he_eq : e.val = {a, b})
     (hab_r : dist a b ≤ r) (ha_fa_r : dist a (f a) ≤ r) (hb_fb_r : dist b (f b) ≤ r) :
     ∃ q : IntrinsicCechSimplex T r 2 →₀ ZMod 2,
       intrinsicCechBoundary2 T r q =
@@ -380,39 +380,39 @@ private lemma exists_boundary2_prism_pair {T : Type*} [MetricSpace T] [Decidable
 private lemma exists_push_half_mesh_cycle {T : Type*} [MetricSpace T] {r : ℝ} (hr : 0 < r)
     (f : T → T) (hf_lip : ∀ x y : T, dist (f x) (f y) ≤ dist x y)
     (z : intrinsicCechCycles1 T r)
-    (hmesh : ∀ e ∈ z.1.support, ∀ x ∈ e.1, ∀ y ∈ e.1, dist x y ≤ r / 2)
-    (hf_move : ∀ e ∈ z.1.support, ∀ x ∈ e.1, dist x (f x) ≤ r / 2) :
+    (hmesh : ∀ e ∈ z.val.support, ∀ x ∈ e.val, ∀ y ∈ e.val, dist x y ≤ r / 2)
+    (hf_move : ∀ e ∈ z.val.support, ∀ x ∈ e.val, dist x (f x) ≤ r / 2) :
     ∃ (z' : intrinsicCechCycles1 T r) (d : IntrinsicCechSimplex T r 2 →₀ ZMod 2),
-      (∀ e' ∈ z'.1.support, ∀ x ∈ e'.1, ∀ y ∈ e'.1, dist x y ≤ r / 2) ∧
-      (∀ e' ∈ z'.1.support, ∀ y ∈ e'.1, ∃ e ∈ z.1.support, ∃ x ∈ e.1, y = f x) ∧
-      intrinsicCechBoundary2 T r d = z.1 + z'.1 := by
+      (∀ e' ∈ z'.val.support, ∀ x ∈ e'.val, ∀ y ∈ e'.val, dist x y ≤ r / 2) ∧
+      (∀ e' ∈ z'.val.support, ∀ y ∈ e'.val, ∃ e ∈ z.val.support, ∃ x ∈ e.val, y = f x) ∧
+      intrinsicCechBoundary2 T r d = z.val + z'.val := by
   classical
-  let V_supp : Finset T := z.1.support.biUnion fun e ↦ e.1
+  let V_supp : Finset T := z.val.support.biUnion fun e ↦ e.val
   have hV_move : ∀ x ∈ V_supp, dist x (f x) ≤ r / 2 := fun x hx ↦ by
     obtain ⟨e, he, hxe⟩ := Finset.mem_biUnion.mp hx
     exact hf_move e he x hxe
   have hex_pair : ∀ e : IntrinsicCechSimplex T r 1,
-      ∃ a b : T, a ≠ b ∧ e.1 = {a, b} := fun e ↦ Finset.card_eq_two.mp e.2.1
+      ∃ a b : T, a ≠ b ∧ e.val = {a, b} := fun e ↦ Finset.card_eq_two.mp e.property.1
   let pushSimplex : IntrinsicCechSimplex T r 1 → (IntrinsicCechSimplex T r 1 →₀ ZMod 2) := fun e ↦
-    if he : e ∈ z.1.support then
+    if he : e ∈ z.val.support then
       let a := (hex_pair e).choose
       let b := (hex_pair e).choose_spec.choose
-      have hspec : a ≠ b ∧ e.1 = {a, b} := (hex_pair e).choose_spec.choose_spec
+      have hspec : a ≠ b ∧ e.val = {a, b} := (hex_pair e).choose_spec.choose_spec
       have hab_le : dist a b ≤ r / 2 :=
         hmesh e he a (hspec.2 ▸ Finset.mem_insert_self a {b})
           b (hspec.2 ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self b))
       cechStep1 (f a) (f b) ⟨f b, (hf_lip a b).trans (by linarith),
         (dist_self (f b)).trans_le hr.le⟩
     else 0
-  have hpush_pair : ∀ {e : IntrinsicCechSimplex T r 1} (he : e ∈ z.1.support)
-      {a b : T} (he_eq : e.1 = {a, b}) (hfab : dist (f a) (f b) ≤ r),
+  have hpush_pair : ∀ {e : IntrinsicCechSimplex T r 1} (he : e ∈ z.val.support)
+      {a b : T} (he_eq : e.val = {a, b}) (hfab : dist (f a) (f b) ≤ r),
       pushSimplex e =
         cechStep1 (f a) (f b) ⟨f b, hfab, (dist_self (f b)).trans_le hr.le⟩ := by
     intro e he a b he_eq hfab
     simp only [pushSimplex, he, ↓reduceDIte]
     let x := (hex_pair e).choose
     let y := (hex_pair e).choose_spec.choose
-    have hxy : x ≠ y ∧ e.1 = {x, y} := (hex_pair e).choose_spec.choose_spec
+    have hxy : x ≠ y ∧ e.val = {x, y} := (hex_pair e).choose_spec.choose_spec
     have hx_mem : x ∈ ({a, b} : Finset T) := he_eq ▸ hxy.2 ▸ Finset.mem_insert_self x {y}
     have hy_mem : y ∈ ({a, b} : Finset T) :=
       he_eq ▸ hxy.2 ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self y)
@@ -425,38 +425,38 @@ private lemma exists_push_half_mesh_cycle {T : Type*} [MetricSpace T] {r : ℝ} 
       exact cechStep1_congr (congrArg f hya) (congrArg f hxb) _ _
     · exact False.elim (hxy.1 (hxb.trans hyb.symm))
   let z'_raw : IntrinsicCechSimplex T r 1 →₀ ZMod 2 :=
-    ∑ e ∈ z.1.support, z.1 e • pushSimplex e
+    ∑ e ∈ z.val.support, z.val e • pushSimplex e
   have hz'_cycle : z'_raw ∈ intrinsicCechCycles1 T r := by
     rw [mem_intrinsicCechCycles1_iff]
     let push0 : (T →₀ ZMod 2) →ₗ[ZMod 2] (T →₀ ZMod 2) :=
       Finsupp.lmapDomain (ZMod 2) (ZMod 2) f
     have hbd_eq : intrinsicCechBoundary1 T r z'_raw =
-        push0 (intrinsicCechBoundary1 T r z.1) := by
+        push0 (intrinsicCechBoundary1 T r z.val) := by
       dsimp [z'_raw]
       rw [map_sum]
-      conv_rhs => rw [← Finsupp.sum_single z.1]
+      conv_rhs => rw [← Finsupp.sum_single z.val]
       rw [Finsupp.sum, map_sum, map_sum]
       refine Finset.sum_congr rfl fun e he ↦ ?_
-      obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.2.1
+      obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.property.1
       have hab_le : dist a b ≤ r / 2 := hmesh e he a (he_eq ▸ by simp) b (he_eq ▸ by simp)
       have hfab : dist (f a) (f b) ≤ r := (hf_lip a b).trans (by linarith)
-      have hsmul : Finsupp.single e (z.1 e) = z.1 e • Finsupp.single e 1 := by simp
+      have hsmul : Finsupp.single e (z.val e) = z.val e • Finsupp.single e 1 := by simp
       rw [map_smul, hpush_pair he he_eq hfab, intrinsicCechBoundary1_cechStep1,
         hsmul, map_smul, map_smul, intrinsicCechBoundary1_single, one_smul, he_eq,
         Finset.sum_pair hab, map_add]
       simp [push0]
-    rw [hbd_eq, mem_intrinsicCechCycles1_iff.mp z.2, map_zero]
+    rw [hbd_eq, mem_intrinsicCechCycles1_iff.mp z.property, map_zero]
   let vertChord : T → (IntrinsicCechSimplex T r 1 →₀ ZMod 2) := fun x ↦
     if hx : x ∈ V_supp then
       cechStep1 x (f x) ⟨f x, by linarith [hV_move x hx], (dist_self (f x)).trans_le hr.le⟩
     else 0
   let S : (T →₀ ZMod 2) →ₗ[ZMod 2] (IntrinsicCechSimplex T r 1 →₀ ZMod 2) :=
     Finsupp.linearCombination (ZMod 2) vertChord
-  have hprism : ∀ e ∈ z.1.support, ∃ q : IntrinsicCechSimplex T r 2 →₀ ZMod 2,
+  have hprism : ∀ e ∈ z.val.support, ∃ q : IntrinsicCechSimplex T r 2 →₀ ZMod 2,
       intrinsicCechBoundary2 T r q =
         Finsupp.single e 1 + pushSimplex e +
           S (intrinsicCechBoundary1 T r (Finsupp.single e 1)) := fun e he ↦ by
-    obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.2.1
+    obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.property.1
     have haV : a ∈ V_supp := Finset.mem_biUnion.mpr ⟨e, he, he_eq ▸ by simp⟩
     have hbV : b ∈ V_supp := Finset.mem_biUnion.mpr ⟨e, he, he_eq ▸ by simp⟩
     have hab_r : dist a b ≤ r := by linarith [hmesh e he a (he_eq ▸ by simp) b (he_eq ▸ by simp)]
@@ -469,15 +469,15 @@ private lemma exists_push_half_mesh_cycle {T : Type*} [MetricSpace T] {r : ℝ} 
     simp [S, vertChord, haV, hbV]
   choose q_map hq_map using hprism
   let d_att : IntrinsicCechSimplex T r 2 →₀ ZMod 2 :=
-    z.1.support.attach.sum fun e ↦ z.1 e.1 • q_map e.1 e.2
+    z.val.support.attach.sum fun e ↦ z.val e.val • q_map e.val e.property
   have hmem_push : ∀ e' ∈ z'_raw.support,
-      ∃ e ∈ z.1.support, e' ∈ (pushSimplex e).support := fun e' he' ↦
+      ∃ e ∈ z.val.support, e' ∈ (pushSimplex e).support := fun e' he' ↦
     Finset.mem_biUnion.mp (Finsupp.support_finsetSum.trans
       (Finset.biUnion_mono fun _ _ ↦ Finsupp.support_smul) he')
   refine ⟨⟨z'_raw, hz'_cycle⟩, d_att, ?_, ?_, ?_⟩
   · intro e' he' x hx y hy
     obtain ⟨e, he_z, he'_p⟩ := hmem_push e' he'
-    obtain ⟨a, b, _, he_eq⟩ := Finset.card_eq_two.mp e.2.1
+    obtain ⟨a, b, _, he_eq⟩ := Finset.card_eq_two.mp e.property.1
     have hfab_half : dist (f a) (f b) ≤ r / 2 :=
       (hf_lip a b).trans (hmesh e he_z a (he_eq ▸ by simp) b (he_eq ▸ by simp))
     have hfab_r : dist (f a) (f b) ≤ r := by linarith
@@ -485,7 +485,7 @@ private lemma exists_push_half_mesh_cycle {T : Type*} [MetricSpace T] {r : ℝ} 
     exact dist_le_of_mem_support_cechStep1 (by positivity) _ hfab_half he'_p hx hy
   · intro e' he' y hy
     obtain ⟨e, he_z, he'_p⟩ := hmem_push e' he'
-    obtain ⟨a, b, _, he_eq⟩ := Finset.card_eq_two.mp e.2.1
+    obtain ⟨a, b, _, he_eq⟩ := Finset.card_eq_two.mp e.property.1
     have hfab_r : dist (f a) (f b) ≤ r :=
       (hf_lip a b).trans (by linarith [hmesh e he_z a (he_eq ▸ by simp) b (he_eq ▸ by simp)])
     rw [hpush_pair he_z he_eq hfab_r] at he'_p
@@ -495,38 +495,38 @@ private lemma exists_push_half_mesh_cycle {T : Type*} [MetricSpace T] {r : ℝ} 
     · exact ⟨e, he_z, b, he_eq ▸ by simp, Finset.mem_singleton.mp hy'⟩
   · dsimp [d_att, z'_raw]
     rw [map_sum]
-    have hsum_eq : (z.1.support.attach.sum fun e ↦
-        intrinsicCechBoundary2 T r (z.1 e.1 • q_map e.1 e.2)) =
-        ∑ e ∈ z.1.support,
-          z.1 e • (Finsupp.single e 1 + pushSimplex e +
+    have hsum_eq : (z.val.support.attach.sum fun e ↦
+        intrinsicCechBoundary2 T r (z.val e.val • q_map e.val e.property)) =
+        ∑ e ∈ z.val.support,
+          z.val e • (Finsupp.single e 1 + pushSimplex e +
             S (intrinsicCechBoundary1 T r (Finsupp.single e 1))) := by
-      rw [← Finset.sum_attach z.1.support]
-      exact Finset.sum_congr rfl fun e _ ↦ by rw [map_smul, hq_map e.1 e.2]
+      rw [← Finset.sum_attach z.val.support]
+      exact Finset.sum_congr rfl fun e _ ↦ by rw [map_smul, hq_map e.val e.property]
     rw [hsum_eq]
     simp only [smul_add, Finset.sum_add_distrib]
-    have h1 : (∑ e ∈ z.1.support, z.1 e • Finsupp.single e (1 : ZMod 2)) = z.1 := by
-      conv_rhs => rw [← Finsupp.sum_single z.1]
+    have h1 : (∑ e ∈ z.val.support, z.val e • Finsupp.single e (1 : ZMod 2)) = z.val := by
+      conv_rhs => rw [← Finsupp.sum_single z.val]
       rw [Finsupp.sum]
       exact Finset.sum_congr rfl fun _ _ ↦ by simp
-    have h3 : (∑ e ∈ z.1.support,
-        z.1 e • S (intrinsicCechBoundary1 T r (Finsupp.single e 1))) = 0 := by
-      have hlin : (∑ e ∈ z.1.support,
-          z.1 e • S (intrinsicCechBoundary1 T r (Finsupp.single e 1))) =
-          S (intrinsicCechBoundary1 T r (∑ e ∈ z.1.support, z.1 e • Finsupp.single e 1)) := by
+    have h3 : (∑ e ∈ z.val.support,
+        z.val e • S (intrinsicCechBoundary1 T r (Finsupp.single e 1))) = 0 := by
+      have hlin : (∑ e ∈ z.val.support,
+          z.val e • S (intrinsicCechBoundary1 T r (Finsupp.single e 1))) =
+          S (intrinsicCechBoundary1 T r (∑ e ∈ z.val.support, z.val e • Finsupp.single e 1)) := by
         rw [map_sum, map_sum]
         exact Finset.sum_congr rfl fun _ _ ↦ by rw [map_smul, map_smul]
-      rw [hlin, h1, mem_intrinsicCechCycles1_iff.mp z.2, map_zero]
+      rw [hlin, h1, mem_intrinsicCechCycles1_iff.mp z.property, map_zero]
     rw [h1, h3, add_zero]
 
 private lemma intrinsicCechH1Mk_eq_of_boundary2_eq_add {T : Type*} [MetricSpace T] {r : ℝ}
     {z₁ z₂ : intrinsicCechCycles1 T r} {d : IntrinsicCechSimplex T r 2 →₀ ZMod 2}
-    (hd : intrinsicCechBoundary2 T r d = z₁.1 + z₂.1) :
+    (hd : intrinsicCechBoundary2 T r d = z₁.val + z₂.val) :
     intrinsicCechH1Mk T r z₁ = intrinsicCechH1Mk T r z₂ := by
   rw [← sub_eq_zero, ← map_sub, intrinsicCechH1Mk_eq_zero_iff]
   refine ⟨d, hd.trans ?_⟩
   ext σ
-  change z₁.1 σ + z₂.1 σ = z₁.1 σ - z₂.1 σ
-  generalize z₁.1 σ = a, z₂.1 σ = b
+  change z₁.val σ + z₂.val σ = z₁.val σ - z₂.val σ
+  generalize z₁.val σ = a, z₂.val σ = b
   revert a b; decide
 
 /-- Global $\mathbb{R}$-tree vanishing: on every nonempty metric tree `T` (`Metric.IsRealTree T`)
@@ -537,32 +537,32 @@ theorem IsRealTree.subsingleton_intrinsicCechH1 (T : Type*) [MetricSpace T] [IsR
   rcases lt_trichotomy r 0 with hr_neg | rfl | hr_pos
   · exact subsingleton_intrinsicCechH1_of_neg hr_neg
   · have : IsEmpty (IntrinsicCechSimplex T 0 1) := ⟨fun e ↦ by
-      obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.2.1
-      have hd := dist_le_two_mul_of_isIntrinsicCechSimplex e.2.2 (x := a) (y := b)
+      obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.property.1
+      have hd := dist_le_two_mul_of_isIntrinsicCechSimplex e.property.2 (x := a) (y := b)
         (he_eq ▸ by simp) (he_eq ▸ by simp)
       rw [mul_zero] at hd
       exact hab (dist_le_zero.mp hd)⟩
     refine ⟨fun u v ↦ ?_⟩
     obtain ⟨z₁, rfl⟩ := intrinsicCechH1Mk_surjective T 0 u
     obtain ⟨z₂, rfl⟩ := intrinsicCechH1Mk_surjective T 0 v
-    exact congrArg (intrinsicCechH1Mk T 0) (Subtype.ext (Subsingleton.elim z₁.1 z₂.1))
+    exact congrArg (intrinsicCechH1Mk T 0) (Subtype.ext (Subsingleton.elim z₁.val z₂.val))
   · obtain ⟨x₀⟩ := (inferInstance : Nonempty T)
     have hzero : ∀ u : IntrinsicCechH1 T r, u = 0 := fun u ↦ by
       obtain ⟨z₀, rfl⟩ := intrinsicCechH1Mk_surjective T r u
       obtain ⟨z₁, d₀, hmesh₁, hd₀⟩ := exists_half_mesh_cycle hr_pos z₀
       have hcontract : ∀ (k : ℕ) (z : intrinsicCechCycles1 T r),
-          (∀ e ∈ z.1.support, ∀ x ∈ e.1, ∀ y ∈ e.1, dist x y ≤ r / 2) →
-          (∀ e ∈ z.1.support, ∀ x ∈ e.1, dist x₀ x ≤ (k : ℝ) * (r / 2)) →
+          (∀ e ∈ z.val.support, ∀ x ∈ e.val, ∀ y ∈ e.val, dist x y ≤ r / 2) →
+          (∀ e ∈ z.val.support, ∀ x ∈ e.val, dist x₀ x ≤ (k : ℝ) * (r / 2)) →
           intrinsicCechH1Mk T r z = 0 := by
         intro k
         induction k with
         | zero =>
           intro z _ hk0
           rw [intrinsicCechH1Mk_eq_zero_iff]
-          have hz_empty : z.1 = 0 := by
+          have hz_empty : z.val = 0 := by
             by_contra hne
             obtain ⟨e, he⟩ := Finsupp.support_nonempty_iff.mpr hne
-            obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.2.1
+            obtain ⟨a, b, hab, he_eq⟩ := Finset.card_eq_two.mp e.property.1
             have ha : a = x₀ :=
               (dist_le_zero.mp (by simpa using hk0 e he a (he_eq ▸ by simp))).symm
             have hb : b = x₀ :=
@@ -576,7 +576,7 @@ theorem IsRealTree.subsingleton_intrinsicCechH1 (T : Type*) [MetricSpace T] [IsR
             ⟨by positivity, div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) k])
               (by positivity)⟩
           let f : T → T := realTreeContract x₀ t
-          have hf_move : ∀ e ∈ z.1.support, ∀ x ∈ e.1, dist x (f x) ≤ r / 2 := by
+          have hf_move : ∀ e ∈ z.val.support, ∀ x ∈ e.val, dist x (f x) ≤ r / 2 := by
             intro e he x hx
             rw [dist_comm, dist_realTreeContract_right_of_mem_Icc x₀ ht x]
             have h1t : 1 - t = 1 / ((k : ℝ) + 1) := by dsimp [t]; field_simp; ring
@@ -588,7 +588,7 @@ theorem IsRealTree.subsingleton_intrinsicCechH1 (T : Type*) [MetricSpace T] [IsR
               _ = r / 2 := by push_cast; field_simp
           obtain ⟨z', d, hmesh', himg', hd⟩ :=
             exists_push_half_mesh_cycle hr_pos f (dist_realTreeContract_le x₀ t) z hmesh hf_move
-          have hbound' : ∀ e' ∈ z'.1.support, ∀ y ∈ e'.1, dist x₀ y ≤ (k : ℝ) * (r / 2) := by
+          have hbound' : ∀ e' ∈ z'.val.support, ∀ y ∈ e'.val, dist x₀ y ≤ (k : ℝ) * (r / 2) := by
             intro e' he' y hy
             obtain ⟨e, he, x, hx, rfl⟩ := himg' e' he' y hy
             rw [dist_left_realTreeContract_of_mem_Icc x₀ ht x]
@@ -599,10 +599,10 @@ theorem IsRealTree.subsingleton_intrinsicCechH1 (T : Type*) [MetricSpace T] [IsR
               _ = (k : ℝ) * (r / 2) := by push_cast; field_simp
           rw [intrinsicCechH1Mk_eq_of_boundary2_eq_add hd]
           exact ih z' hmesh' hbound'
-      let V₁ : Finset T := z₁.1.support.biUnion fun e ↦ e.1
+      let V₁ : Finset T := z₁.val.support.biUnion fun e ↦ e.val
       let boundR : ℝ := (insert x₀ V₁).sup' (Finset.insert_nonempty x₀ V₁) fun x ↦ dist x₀ x
       obtain ⟨K, hK⟩ := exists_nat_gt (boundR / (r / 2))
-      have hz₁_bound : ∀ e ∈ z₁.1.support, ∀ x ∈ e.1, dist x₀ x ≤ (K : ℝ) * (r / 2) := by
+      have hz₁_bound : ∀ e ∈ z₁.val.support, ∀ x ∈ e.val, dist x₀ x ≤ (K : ℝ) * (r / 2) := by
         intro e he x hx
         have hxV : x ∈ insert x₀ V₁ := Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨e, he, hx⟩)
         have hle_b : dist x₀ x ≤ boundR := Finset.le_sup' (fun u ↦ dist x₀ u) hxV
@@ -635,12 +635,12 @@ instance instNontrivialDiscreteCycleEight : Nontrivial DiscreteCycleEight :=
 
 /-- Combinatorial shortest-path cycle distance on `Metric.DiscreteCycleEight` of perimeter $8$. -/
 def discreteCycleEightNatDist (i j : DiscreteCycleEight) : ℕ :=
-  min ((i.val.1 + 8 - j.val.1) % 8) ((j.val.1 + 8 - i.val.1) % 8)
+  min ((i.val.val + 8 - j.val.val) % 8) ((j.val.val + 8 - i.val.val) % 8)
 
 /-- Definitional unfolding of `Metric.discreteCycleEightNatDist`. -/
 theorem discreteCycleEightNatDist_def (i j : DiscreteCycleEight) :
     discreteCycleEightNatDist i j =
-      min ((i.val.1 + 8 - j.val.1) % 8) ((j.val.1 + 8 - i.val.1) % 8) := rfl
+      min ((i.val.val + 8 - j.val.val) % 8) ((j.val.val + 8 - i.val.val) % 8) := rfl
 
 /-- Perimeter-$8$ cycle `MetricSpace` structure on `Metric.DiscreteCycleEight`. -/
 noncomputable instance instMetricSpaceDiscreteCycleEight : MetricSpace DiscreteCycleEight where
@@ -678,8 +678,8 @@ private def cycleCutEdgeVal (σ : Finset DiscreteCycleEight) : ZMod 2 :=
 private lemma cycleCutEdgeVal_triple :
     ∀ w : DiscreteCycleEight,
       let a : DiscreteCycleEight := w
-      let b : DiscreteCycleEight := ⟨⟨(w.val.1 + 1) % 8, by omega⟩⟩
-      let p7 : DiscreteCycleEight := ⟨⟨(w.val.1 + 7) % 8, by omega⟩⟩
+      let b : DiscreteCycleEight := ⟨⟨(w.val.val + 1) % 8, by omega⟩⟩
+      let p7 : DiscreteCycleEight := ⟨⟨(w.val.val + 7) % 8, by omega⟩⟩
       cycleCutEdgeVal {b, p7} + (cycleCutEdgeVal {a, p7} + cycleCutEdgeVal {a, b}) = 0 := by
   decide
 
@@ -718,35 +718,36 @@ theorem nontrivial_intrinsicCechH1_discreteCycleEight :
     rw [Finset.sum_pair (by decide : v0 ≠ v2), Finset.sum_pair (by decide : v2 ≠ v4),
       Finset.sum_pair (by decide : v4 ≠ v6), Finset.sum_pair (by decide : v6 ≠ v0)]
     ext u
-    simp only [Finsupp.add_apply, Finsupp.zero_apply, Finsupp.single_apply]
+    simp only [add_apply, zero_apply, Finsupp.single_apply]
     rcases u with ⟨u⟩
     fin_cases u <;> decide
   let φ : (IntrinsicCechSimplex DiscreteCycleEight 1 1 →₀ ZMod 2) →ₗ[ZMod 2] ZMod 2 :=
-    Finsupp.linearCombination (ZMod 2) fun e ↦ cycleCutEdgeVal e.1
+    Finsupp.linearCombination (ZMod 2) fun e ↦ cycleCutEdgeVal e.val
   have hφ_bd2 : ∀ d : IntrinsicCechSimplex DiscreteCycleEight 1 2 →₀ ZMod 2,
       φ (intrinsicCechBoundary2 DiscreteCycleEight 1 d) = 0 := by
     intro d
     refine Finsupp.induction_linear d (by simp)
       (fun x₁ x₂ h₁ h₂ ↦ by simp only [map_add, h₁, h₂, add_zero]) fun τ r ↦ ?_
     rw [intrinsicCechBoundary2_single, map_smul, map_sum]
-    suffices h0 : (∑ x ∈ τ.1.attach, φ (Finsupp.single (eraseIntrinsicCechFace2 τ x) 1)) = 0 by
+    suffices h0 : (∑ x ∈ τ.val.attach, φ (Finsupp.single (eraseIntrinsicCechFace2 τ x) 1)) = 0 by
       rw [h0, smul_zero]
-    have hterm : ∀ x : {u : DiscreteCycleEight // u ∈ τ.1},
-        φ (Finsupp.single (eraseIntrinsicCechFace2 τ x) 1) = cycleCutEdgeVal (τ.1.erase x.1) := by
+    have hterm : ∀ x : {u : DiscreteCycleEight // u ∈ τ.val},
+        φ (Finsupp.single (eraseIntrinsicCechFace2 τ x) 1) =
+            cycleCutEdgeVal (τ.val.erase x.val) := by
       intro x; simp [φ]
     simp_rw [hterm]
-    rw [Finset.sum_attach τ.1 (fun x ↦ cycleCutEdgeVal (τ.1.erase x))]
-    obtain ⟨_, w, hw⟩ := isIntrinsicCechSimplex_iff_exists.mp τ.2.2
+    rw [Finset.sum_attach τ.val (fun x ↦ cycleCutEdgeVal (τ.val.erase x))]
+    obtain ⟨_, w, hw⟩ := isIntrinsicCechSimplex_iff_exists.mp τ.property.2
     let a : DiscreteCycleEight := w
-    let b : DiscreteCycleEight := ⟨⟨(w.val.1 + 1) % 8, by omega⟩⟩
-    let p7 : DiscreteCycleEight := ⟨⟨(w.val.1 + 7) % 8, by omega⟩⟩
+    let b : DiscreteCycleEight := ⟨⟨(w.val.val + 1) % 8, by omega⟩⟩
+    let p7 : DiscreteCycleEight := ⟨⟨(w.val.val + 7) % 8, by omega⟩⟩
     have hab : a ≠ b := by
-      intro h; have := congrArg (fun z ↦ z.val.1) h; dsimp [a, b] at this; omega
+      intro h; have := congrArg (fun z ↦ z.val.val) h; dsimp [a, b] at this; omega
     have hap7 : a ≠ p7 := by
-      intro h; have := congrArg (fun z ↦ z.val.1) h; dsimp [a, p7] at this; omega
+      intro h; have := congrArg (fun z ↦ z.val.val) h; dsimp [a, p7] at this; omega
     have hbp7 : b ≠ p7 := by
-      intro h; have := congrArg (fun z ↦ z.val.1) h; dsimp [b, p7] at this; omega
-    have hτ_eq : τ.1 = ({a, b, p7} : Finset DiscreteCycleEight) := by
+      intro h; have := congrArg (fun z ↦ z.val.val) h; dsimp [b, p7] at this; omega
+    have hτ_eq : τ.val = ({a, b, p7} : Finset DiscreteCycleEight) := by
       apply Finset.eq_of_subset_of_card_le
       · intro x hx
         have hwx0 : dist x w ≤ (1 : ℝ) := hw x hx
@@ -754,13 +755,13 @@ theorem nontrivial_intrinsicCechH1_discreteCycleEight :
         have hwx : discreteCycleEightNatDist x w ≤ 1 := by exact_mod_cast hwx0
         rw [discreteCycleEightNatDist_def] at hwx
         simp only [Finset.mem_insert, Finset.mem_singleton]
-        have h3 : x.val.1 = w.val.1 ∨ x.val.1 = (w.val.1 + 1) % 8 ∨
-            x.val.1 = (w.val.1 + 7) % 8 := by omega
+        have h3 : x.val.val = w.val.val ∨ x.val.val = (w.val.val + 1) % 8 ∨
+            x.val.val = (w.val.val + 7) % 8 := by omega
         rcases h3 with h0 | h1 | h7
         · left; ext; exact h0
         · right; left; ext; exact h1
         · right; right; ext; exact h7
-      · rw [Finset.card_insert_of_notMem (by simp [hab, hap7]), Finset.card_pair hbp7, τ.2.1]
+      · rw [Finset.card_insert_of_notMem (by simp [hab, hap7]), Finset.card_pair hbp7, τ.property.1]
     rw [hτ_eq, Finset.sum_insert (by simp [hab, hap7]), Finset.sum_insert (by simp [hbp7]),
       Finset.sum_singleton]
     have hea : ({a, b, p7} : Finset DiscreteCycleEight).erase a = {b, p7} :=

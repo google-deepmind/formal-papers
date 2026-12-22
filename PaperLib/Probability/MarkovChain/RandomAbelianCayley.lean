@@ -80,6 +80,11 @@ graphs on finite abelian groups (Alon–Roichman / Hermon–Olesker-Taylor):
   `ProbabilityTheory.card_filter_not_isGoodRandomCayleyTuple_div_le`.
 - **Concrete `[Nontrivial]` witness on `ZMod 5`**:
   `ProbabilityTheory.cayleyWalkMatrix_zmod5_witness`.
+
+## References
+
+* Justin Salez, *Cutoff for non-negatively curved Markov chains*, arXiv:2102.05597 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -881,7 +886,7 @@ theorem card_filter_char_sum_gt_div_le {G : Type*} [AddCommGroup G] [Fintype G]
     exact hmarkov.trans (pow_le_pow_left₀ (Finset.sum_nonneg fun _ _ ↦ (Real.exp_pos _).le)
       hsum_one d)
   have hexp_pow : Real.exp (t * ((d : ℝ) * (1 - η))) = (Real.exp (t * (1 - η))) ^ d := by
-    rw [← Real.exp_nat_mul]; congr 1; ring
+    rw [← Real.exp_natCast_mul]; congr 1; ring
   have hratio_eq : Real.exp t * ((1 + Real.exp (-t / 32)) / 2) / Real.exp (t * (1 - η)) =
       randomCayleyRho a := by
     rw [mul_div_right_comm, show Real.exp t / Real.exp (t * (1 - η)) = Real.exp (t * η) by
@@ -1131,7 +1136,7 @@ theorem card_filter_bad_collision_or_zero_div_le {G : Type*} [AddCommGroup G] [F
                   congrArg Neg.neg
                     (Function.update_of_ne (ne_of_lt (Finset.mem_filter.mp hp).2).symm g z)
       _ = (d + (pairs.card + pairs.card)) * (Fintype.card G) ^ d := by
-          simp [Finset.sum_const, smul_eq_mul]; ring
+          simp [Finset.sum_const]; ring
       _ = d ^ 2 * (Fintype.card G) ^ d := by congr 1; rw [sq]; omega
   rw [div_le_div_iff₀ (pow_pos hGpos d) hGpos]
   exact_mod_cast hbad_mul

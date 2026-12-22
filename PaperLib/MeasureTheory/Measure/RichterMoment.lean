@@ -66,6 +66,9 @@ evaluations and provides concrete positive and `k = 0` sharpness witnesses.
   doi:10.1515/9781400873173.
 - V. I. Bogachev, *Measure Theory*, Vols. I–II, Springer-Verlag (2007),
   ISBN 978-3-540-34513-8, doi:10.1007/978-3-540-34514-5.
+* Philipp J. di Dio, *Absolutely Continuous Representing Measures of Moment Sequences with an
+  Emphasis on the Regularity of the Densities*, arXiv:2411.03145 (2024) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -145,7 +148,7 @@ private lemma linearMap_mem_pointedCone_hull_range {X E F : Type*}
   | smul r z _ hz =>
     change T ((r : ℝ) • z) ∈ PointedCone.hull ℝ (Set.range Ψ)
     rw [map_smul]
-    exact (PointedCone.hull ℝ (Set.range Ψ)).smul_mem r.2 hz
+    exact (PointedCone.hull ℝ (Set.range Ψ)).smul_mem r.val_nonneg hz
 
 /-- Base case: if `Submodule.span ℝ (Set.range Φ)` has dimension `0`, the moment vector is `0` and
 hence lies in `PointedCone.hull ℝ (Set.range Φ)`. -/
@@ -186,7 +189,7 @@ private lemma nonempty_interior_pointedCone_hull_of_span_eq_top {W : Type*}
     refine Submodule.sum_mem (PointedCone.hull ℝ S) fun j _ ↦ ?_
     have hbj : b j ∈ S := by
       rw [Module.Basis.mk_apply]
-      exact hBS j.2
+      exact hBS j.property
     exact (PointedCone.hull ℝ S).smul_mem (le_of_lt (hα j (Set.mem_univ j)))
       (PointedCone.subset_hull hbj)
   exact ⟨e (fun _ ↦ 1), mem_interior.mpr ⟨e '' U, himg_sub, himg_open, ⟨_, hone_U, rfl⟩⟩⟩
@@ -345,7 +348,7 @@ private lemma integral_mem_pointedCone_hull_range_aux {X ι : Type*} [Measurable
             exact K.zero_mem
         have hK_lt_W : K < W := by
           refine lt_of_le_of_ne (Submodule.map_subtype_le W _) fun hKW ↦ ?_
-          have hu₁_K : (u₁ : ι → ℝ) ∈ K := hKW.symm ▸ u₁.2
+          have hu₁_K : (u₁ : ι → ℝ) ∈ K := hKW.symm ▸ u₁.property
           rcases hu₁_K with ⟨z, hz_ker, hz_eq⟩
           have hzu₁ : z = u₁ := Subtype.ext hz_eq
           rw [hzu₁] at hz_ker
@@ -629,7 +632,7 @@ theorem setOf_exists_representsSubspaceMoments_eq_hull (V : Submodule ℝ (X →
       exact ⟨μ₁ + μ₂, hμ₁.add hμ₂⟩
     | smul r ℓ _ h =>
       rcases h with ⟨μ, hμ⟩
-      exact ⟨ENNReal.ofReal (r : ℝ) • μ, hμ.smul r.2⟩
+      exact ⟨ENNReal.ofReal (r : ℝ) • μ, hμ.smul r.val_nonneg⟩
 
 end RichterSubspace
 

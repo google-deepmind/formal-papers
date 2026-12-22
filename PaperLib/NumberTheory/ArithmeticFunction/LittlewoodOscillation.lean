@@ -539,7 +539,7 @@ private lemma exp_neg_nine_halves_lt : Real.exp (-(9 / 2 : ℝ)) < 1 / 87 := by
     have h1 : (87 : ℝ) ^ 2 < (27 / 10 : ℝ) ^ 9 := by norm_num
     have h2 : (27 / 10 : ℝ) ^ 9 < (Real.exp 1) ^ 9 := by gcongr
     have h3 : (Real.exp 1) ^ 9 = (Real.exp (9 / 2 : ℝ)) ^ 2 := by
-      rw [← Real.exp_nat_mul, ← Real.exp_nat_mul]; congr 1; norm_num
+      rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul]; congr 1; norm_num
     linarith
   have hgt : (87 : ℝ) < Real.exp (9 / 2 : ℝ) := by nlinarith [Real.exp_pos (9 / 2 : ℝ)]
   rw [Real.exp_neg, inv_eq_one_div]
@@ -550,7 +550,7 @@ private lemma exp_neg_eight_lt : Real.exp (-8 : ℝ) < 1 / 2500 := by
   have hgt : (2500 : ℝ) < Real.exp 8 := by
     have h1 : (2500 : ℝ) < (27 / 10 : ℝ) ^ 8 := by norm_num
     have h2 : (27 / 10 : ℝ) ^ 8 < (Real.exp 1) ^ 8 := by gcongr
-    have h3 : (Real.exp 1) ^ 8 = Real.exp 8 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : (Real.exp 1) ^ 8 = Real.exp 8 := by rw [← Real.exp_natCast_mul]; norm_num
     linarith
   rw [Real.exp_neg, inv_eq_one_div]
   exact one_div_lt_one_div_of_lt (by norm_num) hgt
@@ -560,7 +560,7 @@ private lemma exp_neg_four_le : Real.exp (-4 : ℝ) ≤ 1 / 16 := by
   have hgt : (16 : ℝ) ≤ Real.exp 4 := by
     have h1 : (16 : ℝ) = (2 : ℝ) ^ 4 := by norm_num
     have h2 : (2 : ℝ) ^ 4 < (Real.exp 1) ^ 4 := by gcongr
-    have h3 : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_nat_mul]; norm_num
+    have h3 : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_natCast_mul]; norm_num
     linarith
   rw [Real.exp_neg, inv_eq_one_div]
   exact one_div_le_one_div_of_le (by norm_num) hgt
@@ -756,7 +756,7 @@ private lemma damped_sine_tail_bound {T₁ H : ℝ} (hT₁ : 100 ≤ T₁)
       calc Real.exp (-((m : ℝ) ^ 2 / 2))
           ≤ Real.exp (-(8 + 4 * (j : ℝ))) := Real.exp_le_exp.mpr (by linarith)
         _ = Real.exp (-8 : ℝ) * (Real.exp (-4 : ℝ)) ^ j := by
-            rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1; ring
+            rw [← Real.exp_natCast_mul, ← Real.exp_add]; congr 1; ring
         _ ≤ (1 / 2500 : ℝ) * (1 / 16 : ℝ) ^ j :=
             mul_le_mul exp_neg_eight_lt.le
               (pow_le_pow_left₀ (Real.exp_pos _).le exp_neg_four_le j)
@@ -1318,7 +1318,7 @@ private lemma littlewood_theta_oscillation_of_rh (hRH : RiemannHypothesis) :
       have : (12 : ℝ) ≤ Real.exp 3 := by
         have he : (5 / 2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
         have h3 : (5 / 2 : ℝ) ^ 3 < (Real.exp 1) ^ 3 := by gcongr
-        have he3 : (Real.exp 1) ^ 3 = Real.exp 3 := by rw [← Real.exp_nat_mul]; norm_num
+        have he3 : (Real.exp 1) ^ 3 = Real.exp 3 := by rw [← Real.exp_natCast_mul]; norm_num
         linarith [show (12 : ℝ) < (5 / 2 : ℝ) ^ 3 by norm_num]
       calc Real.log 12 ≤ Real.log (Real.exp 3) := Real.log_le_log (by norm_num) this
         _ = 3 := Real.log_exp 3
@@ -1364,7 +1364,7 @@ private lemma littlewood_theta_oscillation_of_rh (hRH : RiemannHypothesis) :
     calc (d : ℝ) ≤ ((11 / 10 : ℝ) * (3 / (2 * Real.pi)) * (3 / 2)) * (H * Real.log H) := h1'
       _ ≤ 1 * (H * Real.log H) := mul_le_mul_of_nonneg_right hcoeff (by positivity)
       _ = H * Real.log H := one_mul _
-  set ξ : Fin d → ℝ := fun i ↦ Complex.zetaZeroPosOrd i.1 * A / (2 * Real.pi)
+  set ξ : Fin d → ℝ := fun i ↦ Complex.zetaZeroPosOrd i.val * A / (2 * Real.pi)
   obtain ⟨j, m, hm_pos, hm_le, hdir⟩ := Real.exists_pi_nat_abs_mul_sub_lt ξ hq_pos
   have hdir_rad : ∀ k : ℕ, (hk : k < d) →
       |(m : ℝ) * (Complex.zetaZeroPosOrd k * A) - 2 * Real.pi * (j ⟨k, hk⟩ : ℝ)| < δ / H := by

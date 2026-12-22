@@ -42,7 +42,7 @@ unconditional weak LDP, exponential tightness, full multivariate Cramér LDP
   `exists_isGoodRateFunction_and_not_isGoodRateFunction_mvCramerRate`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -53,16 +53,17 @@ namespace ProbabilityTheory
 
 /-! ### Multivariate MGF/CGF domain, exponential tilt, sample mean, and 1D isometry -/
 
-section Defs
+section InnerProductDefs
 
-variable {d : ℕ} {μ : Measure (EuclideanSpace ℝ (Fin d))} {θ η : EuclideanSpace ℝ (Fin d)}
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  {μ : Measure E} {θ : E}
 
 /-- Exponential-integrability domain `{θ | Integrable (fun x ↦ exp ⟪θ, x⟫_ℝ) μ}`. -/
-def mvIntegrableExpSet (μ : Measure (EuclideanSpace ℝ (Fin d))) : Set (EuclideanSpace ℝ (Fin d)) :=
+@[expose] def mvIntegrableExpSet (μ : Measure E) : Set E :=
   {θ | Integrable (fun x ↦ Real.exp ⟪θ, x⟫_ℝ) μ}
 
 /-- Definitional expansion of `mvIntegrableExpSet`. -/
-theorem mvIntegrableExpSet_def (μ : Measure (EuclideanSpace ℝ (Fin d))) :
+theorem mvIntegrableExpSet_def (μ : Measure E) :
     mvIntegrableExpSet μ = {θ | Integrable (fun x ↦ Real.exp ⟪θ, x⟫_ℝ) μ} := rfl
 
 /-- Membership characterization of `mvIntegrableExpSet`. -/
@@ -70,30 +71,61 @@ theorem mvIntegrableExpSet_def (μ : Measure (EuclideanSpace ℝ (Fin d))) :
     θ ∈ mvIntegrableExpSet μ ↔ Integrable (fun x ↦ Real.exp ⟪θ, x⟫_ℝ) μ := Iff.rfl
 
 /-- Zero belongs to `mvIntegrableExpSet μ` for every finite measure `μ`. -/
-theorem zero_mem_mvIntegrableExpSet (μ : Measure (EuclideanSpace ℝ (Fin d)))
-    [IsFiniteMeasure μ] : (0 : EuclideanSpace ℝ (Fin d)) ∈ mvIntegrableExpSet μ := by
+theorem zero_mem_mvIntegrableExpSet (μ : Measure E)
+    [IsFiniteMeasure μ] : (0 : E) ∈ mvIntegrableExpSet μ := by
   simp [mvIntegrableExpSet_def]
 
 /-- `mvIntegrableExpSet μ` is convex over `ℝ`. -/
-theorem convex_mvIntegrableExpSet (μ : Measure (EuclideanSpace ℝ (Fin d))) :
+theorem convex_mvIntegrableExpSet (μ : Measure E) :
     Convex ℝ (mvIntegrableExpSet μ) := by
   intro θ₁ hθ₁ θ₂ hθ₂ a b ha hb hab
   rw [mem_mvIntegrableExpSet_iff] at hθ₁ hθ₂ ⊢
-  refine ((hθ₁.const_mul a).add (hθ₂.const_mul b)).mono' (by fun_prop) (ae_of_all _ fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (exp_pos _).le, inner_add_left, inner_smul_left, inner_smul_left]
-  simpa only [Pi.add_apply, conj_trivial, smul_eq_mul] using
-    convexOn_exp.2 (mem_univ ⟪θ₁, x⟫_ℝ) (mem_univ ⟪θ₂, x⟫_ℝ) ha hb hab
+  have hbound : ∀ x : E,
+      ‖Real.exp ⟪a • θ₁ + b • θ₂, x⟫_ℝ‖ ≤
+        Real.exp ⟪θ₁, x⟫_ℝ + Real.exp ⟪θ₂, x⟫_ℝ := fun x ↦ by
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, inner_add_left, inner_smul_left, inner_smul_left,
+      RCLike.conj_to_real, RCLike.conj_to_real]
+    have hmax : a * ⟪θ₁, x⟫_ℝ + b * ⟪θ₂, x⟫_ℝ ≤ max ⟪θ₁, x⟫_ℝ ⟪θ₂, x⟫_ℝ := by
+      rcases le_total ⟪θ₁, x⟫_ℝ ⟪θ₂, x⟫_ℝ with h | h
+      · calc a * ⟪θ₁, x⟫_ℝ + b * ⟪θ₂, x⟫_ℝ
+            ≤ a * ⟪θ₂, x⟫_ℝ + b * ⟪θ₂, x⟫_ℝ := by gcongr
+          _ = (a + b) * ⟪θ₂, x⟫_ℝ := by ring
+          _ = ⟪θ₂, x⟫_ℝ := by rw [hab, one_mul]
+          _ = max ⟪θ₁, x⟫_ℝ ⟪θ₂, x⟫_ℝ := (max_eq_right h).symm
+      · calc a * ⟪θ₁, x⟫_ℝ + b * ⟪θ₂, x⟫_ℝ
+            ≤ a * ⟪θ₁, x⟫_ℝ + b * ⟪θ₁, x⟫_ℝ := by gcongr
+          _ = (a + b) * ⟪θ₁, x⟫_ℝ := by ring
+          _ = ⟪θ₁, x⟫_ℝ := by rw [hab, one_mul]
+          _ = max ⟪θ₁, x⟫_ℝ ⟪θ₂, x⟫_ℝ := (max_eq_left h).symm
+    rcases le_max_iff.mp hmax with h1 | h2
+    · exact (Real.exp_le_exp.mpr h1).trans (le_add_of_nonneg_right (Real.exp_pos _).le)
+    · exact (Real.exp_le_exp.mpr h2).trans (le_add_of_nonneg_left (Real.exp_pos _).le)
+  have haes : AEStronglyMeasurable (fun x : E ↦ Real.exp ⟪a • θ₁ + b • θ₂, x⟫_ℝ) μ := by
+    have hm1 : AEMeasurable (fun x : E ↦ ⟪θ₁, x⟫_ℝ) μ := by
+      refine (Real.measurable_log.comp_aemeasurable hθ₁.1.aemeasurable).congr
+        (.of_forall fun x ↦ ?_)
+      exact Real.log_exp _
+    have hm2 : AEMeasurable (fun x : E ↦ ⟪θ₂, x⟫_ℝ) μ := by
+      refine (Real.measurable_log.comp_aemeasurable hθ₂.1.aemeasurable).congr
+        (.of_forall fun x ↦ ?_)
+      exact Real.log_exp _
+    refine (Real.measurable_exp.comp_aemeasurable
+      ((hm1.const_mul a).add (hm2.const_mul b))).aestronglyMeasurable.congr
+      (.of_forall fun x ↦ ?_)
+    simp only [Function.comp_apply, Pi.add_apply, inner_add_left, inner_smul_left,
+      RCLike.conj_to_real]
+  exact (hθ₁.add hθ₂).mono' haes (.of_forall hbound)
 
 /-- Multivariate cumulant-generating function `Λ_μ(θ) = log ∫ exp ⟪θ, x⟫_ℝ dμ`. -/
-def mvCgf (μ : Measure (EuclideanSpace ℝ (Fin d))) (θ : EuclideanSpace ℝ (Fin d)) : ℝ :=
+@[expose] def mvCgf (μ : Measure E) (θ : E) : ℝ :=
   Real.log (∫ x, Real.exp ⟪θ, x⟫_ℝ ∂μ)
 
 /-- Definitional expansion of `mvCgf`. -/
-theorem mvCgf_def (μ : Measure (EuclideanSpace ℝ (Fin d))) (θ : EuclideanSpace ℝ (Fin d)) :
+theorem mvCgf_def (μ : Measure E) (θ : E) :
     mvCgf μ θ = Real.log (∫ x, Real.exp ⟪θ, x⟫_ℝ ∂μ) := rfl
 
 /-- For a probability measure `μ`, `mvCgf μ 0 = 0`. -/
-@[simp, grind =] theorem mvCgf_zero (μ : Measure (EuclideanSpace ℝ (Fin d)))
+@[simp, grind =] theorem mvCgf_zero (μ : Measure E)
     [IsProbabilityMeasure μ] : mvCgf μ 0 = 0 := by simp [mvCgf_def]
 
 /-- Exponentiating `mvCgf μ θ` recovers `∫ x, exp ⟪θ, x⟫_ℝ ∂μ` on `mvIntegrableExpSet μ`. -/
@@ -101,17 +133,23 @@ theorem exp_mvCgf [NeZero μ] (hθ : θ ∈ mvIntegrableExpSet μ) :
     Real.exp (mvCgf μ θ) = ∫ x, Real.exp ⟪θ, x⟫_ℝ ∂μ := exp_log (integral_exp_pos hθ)
 
 /-- Ray bridge for `mvIntegrableExpSet`. -/
-theorem smul_mem_mvIntegrableExpSet_iff (θ : EuclideanSpace ℝ (Fin d)) (t : ℝ) :
+theorem smul_mem_mvIntegrableExpSet_iff (θ : E) (t : ℝ) :
     t • θ ∈ mvIntegrableExpSet μ ↔ t ∈ integrableExpSet (fun x ↦ ⟪θ, x⟫_ℝ) μ := by
   simp [mvIntegrableExpSet_def, integrableExpSet, inner_smul_left]
 
 /-- Ray bridge for `mvCgf`: along `t • θ`, `mvCgf` equals univariate `cgf` of `x ↦ ⟪θ, x⟫_ℝ`. -/
-theorem mvCgf_smul (μ : Measure (EuclideanSpace ℝ (Fin d))) (θ : EuclideanSpace ℝ (Fin d))
-    (t : ℝ) : mvCgf μ (t • θ) = cgf (fun x ↦ ⟪θ, x⟫_ℝ) μ t := by
+theorem mvCgf_smul (μ : Measure E) (θ : E) (t : ℝ) :
+    mvCgf μ (t • θ) = cgf (fun x ↦ ⟪θ, x⟫_ℝ) μ t := by
   simp [mvCgf_def, cgf, mgf, inner_smul_left]
 
+end InnerProductDefs
+
+section Defs
+
+variable {d : ℕ} {μ : Measure (EuclideanSpace ℝ (Fin d))} {θ η : EuclideanSpace ℝ (Fin d)}
+
 /-- Exponentially tilted measure (`Esscher transform`) `μ.tilted (fun x ↦ ⟪θ, x⟫_ℝ)`. -/
-def mvTilt (μ : Measure (EuclideanSpace ℝ (Fin d))) (θ : EuclideanSpace ℝ (Fin d)) :
+@[expose] def mvTilt (μ : Measure (EuclideanSpace ℝ (Fin d))) (θ : EuclideanSpace ℝ (Fin d)) :
     Measure (EuclideanSpace ℝ (Fin d)) := μ.tilted (fun x ↦ ⟪θ, x⟫_ℝ)
 
 /-- Definitional expansion of `mvTilt`. -/
@@ -148,7 +186,7 @@ theorem mvCgf_mvTilt [NeZero μ] (hθ : θ ∈ mvIntegrableExpSet μ)
   rw [hsum, log_div (integral_exp_pos hθη).ne' (integral_exp_pos hθ).ne']; rfl
 
 /-- Empirical sample mean of `n + 1` points in `EuclideanSpace ℝ (Fin d)`. -/
-def mvSampleMean (n : ℕ) (x : Fin (n + 1) → EuclideanSpace ℝ (Fin d)) :
+@[expose] def mvSampleMean (n : ℕ) (x : Fin (n + 1) → EuclideanSpace ℝ (Fin d)) :
     EuclideanSpace ℝ (Fin d) := ((n + 1 : ℝ))⁻¹ • ∑ i, x i
 
 /-- Definitional expansion of `mvSampleMean`. -/
@@ -170,7 +208,7 @@ theorem measurable_mvSampleMean (n : ℕ) : Measurable (mvSampleMean (d := d) n)
   rw [mvSampleMean_def, inner_smul_right, inner_sum]
 
 /-- Canonical linear isometry equivalence `ℝ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 1)`. -/
-def euclideanFinOneEquiv : ℝ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 1) :=
+@[expose] def euclideanFinOneEquiv : ℝ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 1) :=
   (OrthonormalBasis.singleton (Fin 1) ℝ).repr
 
 /-- Definitional expansion of `euclideanFinOneEquiv`. -/
@@ -207,7 +245,7 @@ variable {d : ℕ} {μ : Measure (EuclideanSpace ℝ (Fin d))} {θ x y : Euclide
 
 /-- Multivariate Cramér rate function
 $I_\mu(x) = \sup_{\theta \in \mathcal{D}_\mu} (\langle \theta, x \rangle - \Lambda_\mu(\theta))$. -/
-def mvCramerRate (μ : Measure (EuclideanSpace ℝ (Fin d)))
+@[expose] def mvCramerRate (μ : Measure (EuclideanSpace ℝ (Fin d)))
     (x : EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
   sSup ((fun θ ↦ ENNReal.ofReal (⟪θ, x⟫_ℝ - mvCgf μ θ)) '' mvIntegrableExpSet μ)
 
@@ -587,7 +625,7 @@ theorem prob_mvEmpiricalMean_inner_ge_le [IsProbabilityMeasure μ]
           rw [TauCeti.lintegral_fintype_prod_eq_prod₀ (fun _ : Fin (n + 1) ↦ μ) hmeas_f,
             Finset.prod_const, Finset.card_univ, Fintype.card_fin,
             ← ofReal_integral_eq_lintegral_ofReal hθ (ae_of_all _ fun _ ↦ (exp_pos _).le),
-            ← exp_mvCgf hθ, ← ENNReal.ofReal_pow (exp_pos _).le, ← Real.exp_nat_mul]
+            ← exp_mvCgf hθ, ← ENNReal.ofReal_pow (exp_pos _).le, ← exp_natCast_mul]
           push_cast; rfl
   rw [← ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.mpr (exp_pos _)).ne' ENNReal.ofReal_ne_top]
   refine hmarkov.trans_eq ?_; rw [← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add]; congr 2; ring
@@ -918,7 +956,7 @@ private lemma tilted_ball_lower_bound [IsProbabilityMeasure μ] {M : ℝ}
   have hq_pow : q ^ (n + 1) = ENNReal.ofReal (exp (((n : ℝ) + 1) * log q.toReal)) := by
     conv_lhs => rw [← ENNReal.ofReal_toReal hq_top]
     rw [← ENNReal.ofReal_pow hq_r.le]; conv_lhs => rw [← Real.exp_log hq_r]
-    rw [← Real.exp_nat_mul]; push_cast; rfl
+    rw [← exp_natCast_mul]; push_cast; rfl
   refine le_trans ?_ ((mul_le_mul_right hν_B (q ^ (n + 1))).trans hpi_le)
   rw [hq_pow, ← ENNReal.ofReal_mul (exp_pos _).le]
   refine ENNReal.ofReal_le_ofReal ?_

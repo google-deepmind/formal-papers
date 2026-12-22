@@ -424,20 +424,20 @@ private lemma norm_le_on_closure {U : Set E} {f' : E → F} {C : ℝ}
     (hc : ContinuousOn f' (closure U)) (hU : ∀ y ∈ U, ‖f' y‖ ≤ C) :
     ∀ y ∈ closure U, ‖f' y‖ ≤ C := by
   intro y hy
-  have hcont_sub : Continuous (fun z : closure U ↦ ‖f' z.1‖) :=
+  have hcont_sub : Continuous (fun z : closure U ↦ ‖f' z.val‖) :=
     continuous_norm.comp (continuousOn_iff_continuous_domRestrict.mp hc)
-  have hdense : Dense {z : closure U | z.1 ∈ U} := by
+  have hdense : Dense {z : closure U | z.val ∈ U} := by
     intro z
     rw [_root_.mem_closure_iff]
     intro o ho hzo
     rw [isOpen_induced_iff] at ho
     obtain ⟨V, hV, rfl⟩ := ho
-    obtain ⟨w, hwV, hwU⟩ := _root_.mem_closure_iff.mp z.2 V hV hzo
+    obtain ⟨w, hwV, hwU⟩ := _root_.mem_closure_iff.mp z.property V hV hzo
     exact ⟨⟨w, subset_closure hwU⟩, hwV, hwU⟩
-  have hclosed_sub : IsClosed {z : closure U | ‖f' z.1‖ ≤ C} :=
+  have hclosed_sub : IsClosed {z : closure U | ‖f' z.val‖ ≤ C} :=
     isClosed_le hcont_sub continuous_const
-  have hsub : {z : closure U | z.1 ∈ U} ⊆ {z : closure U | ‖f' z.1‖ ≤ C} :=
-    fun z hz ↦ hU z.1 hz
+  have hsub : {z : closure U | z.val ∈ U} ⊆ {z : closure U | ‖f' z.val‖ ≤ C} :=
+    fun z hz ↦ hU z.val hz
   have hcl_sub := closure_minimal hsub hclosed_sub
   rw [hdense.closure_eq] at hcl_sub
   exact hcl_sub (mem_univ ⟨y, hy⟩)
@@ -456,10 +456,10 @@ private theorem exists_unique_affine_continuous_fixedPoint
   classical
   let _ : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let ψK : C(K, K) :=
-    ⟨fun y ↦ ⟨ψ y.1, hψK y.2⟩,
+    ⟨fun y ↦ ⟨ψ y.val, hψK y.property⟩,
       Continuous.subtype_mk (continuousOn_iff_continuous_domRestrict.mp hψc) _⟩
-  let aK : C(K, F) := ⟨fun y ↦ a y.1, continuousOn_iff_continuous_domRestrict.mp hac⟩
-  let ℒK : C(K, F →L[ℝ] F) := ⟨fun y ↦ ℒ y.1, continuousOn_iff_continuous_domRestrict.mp hℒc⟩
+  let aK : C(K, F) := ⟨fun y ↦ a y.val, continuousOn_iff_continuous_domRestrict.mp hac⟩
+  let ℒK : C(K, F →L[ℝ] F) := ⟨fun y ↦ ℒ y.val, continuousOn_iff_continuous_domRestrict.mp hℒc⟩
   let T : C(K, F) → C(K, F) := fun f ↦
     ⟨fun y ↦ aK y + ℒK y (f (ψK y)),
       aK.continuous.add
@@ -475,9 +475,9 @@ private theorem exists_unique_affine_continuous_fixedPoint
     calc
       ‖ℒK y (f (ψK y) - g (ψK y))‖ ≤ ‖ℒK y‖ * ‖f (ψK y) - g (ψK y)‖ := (ℒK y).le_opNorm _
       _ ≤ κ * ‖(f - g) (ψK y)‖ := by
-        rw [← ContinuousMap.sub_apply]
+        rw [← sub_apply]
         gcongr
-        exact hℒb y.1 y.2
+        exact hℒb y.val y.property
       _ ≤ κ * ‖f - g‖ := by
         gcongr
         exact ContinuousMap.norm_coe_le_norm (f - g) (ψK y)
@@ -487,7 +487,7 @@ private theorem exists_unique_affine_continuous_fixedPoint
   have hv_eq : ∀ y (hy : y ∈ K), v y = vK ⟨y, hy⟩ := fun y hy ↦ by simp [v, hy]
   have hvc : ContinuousOn v K := by
     rw [continuousOn_iff_continuous_domRestrict]
-    have hfun : K.domRestrict v = vK := funext fun y ↦ hv_eq y.1 y.2
+    have hfun : K.domRestrict v = vK := funext fun y ↦ hv_eq y.val y.property
     rw [hfun]
     exact vK.continuous
   have hv_fix : ∀ y ∈ K, v y = a y + ℒ y (v (ψ y)) := fun y hy ↦ by
@@ -495,10 +495,10 @@ private theorem exists_unique_affine_continuous_fixedPoint
     have h := congrArg (fun f : C(K, F) ↦ f ⟨y, hy⟩) hvK_fix.symm
     exact h
   refine ⟨v, hvc, hv_fix, fun w hwc hw_fix y hy ↦ ?_⟩
-  let wK : C(K, F) := ⟨fun z ↦ w z.1, continuousOn_iff_continuous_domRestrict.mp hwc⟩
+  let wK : C(K, F) := ⟨fun z ↦ w z.val, continuousOn_iff_continuous_domRestrict.mp hwc⟩
   have hwK_fix : Function.IsFixedPt T wK := by
     ext z
-    exact (hw_fix z.1 z.2).symm
+    exact (hw_fix z.val z.property).symm
   have hweq : wK = vK :=
     (hT_contr.fixedPoint_unique hwK_fix).trans (hT_contr.fixedPoint_unique hvK_fix).symm
   rw [hv_eq y hy]

@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
 import TauCeti.Analysis.Sobolev.Wkp.Classical
@@ -848,7 +849,7 @@ theorem mixedCollisionHarmonicW1p_gradient_ae :
 theorem mixedCollisionHarmonicW1p_ne_zero : mixedCollisionHarmonicW1p ≠ 0 := by
   intro hzero
   have hval_zero : W1p.value mixedCollisionHarmonicW1p = 0 := by
-    rw [hzero, ← W1p.valueL_apply, map_zero]
+    rw [hzero, map_zero]
   have hae : mixedCollisionHarmonicMode =ᵐ[
       volume.restrict (upperHalfUnitDisk : Set (EuclideanSpace ℝ (Fin 2)))]
       (0 : EuclideanSpace ℝ (Fin 2) → ℝ) :=

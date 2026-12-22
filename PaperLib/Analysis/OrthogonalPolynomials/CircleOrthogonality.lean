@@ -39,6 +39,11 @@ and connects it to the canonical OPUC API (`Polynomial.opucPhi`, `Polynomial.opu
   `Polynomial.succ_eq_of_isCircleMonicOrthogonalUpTo`,
   `Polynomial.norm_verblunskyCoeffOfPoly_lt_one`,
   `Polynomial.circlePolyNormSq_eq_mul_szegoRhoSq`, `Polynomial.opucPhi_eq_szegoPoly`.
+
+## References
+
+* Walter Van Assche, *Unique special solution for discrete Painlev\'e II*, arXiv:2308.07011
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -57,6 +57,8 @@ for every unbounded growth bound $h : \mathbb{N} \to \mathbb{N}$ with $h(n) \to 
   1995, Theorem 2.1.9.
 - Michael Hrušák, *Combinatorics of filters and ideals*, Contemp. Math. **533**, Amer. Math. Soc.,
   2011, p. 38.
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1059,7 +1061,7 @@ private lemma addStar_asymptoticDensityIdeal_le_boundingNumber :
 /-! ### 5. Independent Bit-Block Counting in Dyadic Intervals -/
 
 private noncomputable def bitVecEquiv (K : ℕ) : Fin (2 ^ K) ≃ (Fin K → Bool) := by
-  let toBits : Fin (2 ^ K) → (Fin K → Bool) := fun x i ↦ Nat.testBit x.1 i.1
+  let toBits : Fin (2 ^ K) → (Fin K → Bool) := fun x i ↦ Nat.testBit x.val i.val
   have hinj : Function.Injective toBits := by
     intro x y hxy
     apply Fin.ext
@@ -1067,33 +1069,33 @@ private noncomputable def bitVecEquiv (K : ℕ) : Fin (2 ^ K) ≃ (Fin K → Boo
     intro i
     by_cases hi : i < K
     · exact congr_fun hxy ⟨i, hi⟩
-    · have hx : x.1 < 2 ^ i := lt_of_lt_of_le x.2 (Nat.pow_le_pow_right (by omega) (by omega))
-      have hy : y.1 < 2 ^ i := lt_of_lt_of_le y.2 (Nat.pow_le_pow_right (by omega) (by omega))
+    · have hx : x.val < 2 ^ i := lt_of_lt_of_le x.isLt (Nat.pow_le_pow_right (by omega) (by omega))
+      have hy : y.val < 2 ^ i := lt_of_lt_of_le y.isLt (Nat.pow_le_pow_right (by omega) (by omega))
       rw [Nat.testBit_lt_two_pow hx, Nat.testBit_lt_two_pow hy]
   have hcard : Fintype.card (Fin (2 ^ K)) = Fintype.card (Fin K → Bool) := by simp
   exact Equiv.ofBijective toBits
     ((Fintype.bijective_iff_injective_and_card toBits).mpr ⟨hinj, hcard⟩)
 
 private lemma bitVecEquiv_apply (K : ℕ) (x : Fin (2 ^ K)) (i : Fin K) :
-    bitVecEquiv K x i = Nat.testBit x.1 i.1 := rfl
+    bitVecEquiv K x i = Nat.testBit x.val i.val := rfl
 
 private def finBlockEquiv {K d : ℕ} (hd : 0 < d) (T : Finset ℕ)
     (hT : ∀ m ∈ T, (m + 1) * d ≤ K) :
-    Fin K ≃ (T × Fin d) ⊕ {i : Fin K // i.1 / d ∉ T} where
+    Fin K ≃ (T × Fin d) ⊕ {i : Fin K // i.val / d ∉ T} where
   toFun i :=
-    if h : i.1 / d ∈ T then
-      Sum.inl (⟨i.1 / d, h⟩, ⟨i.1 % d, Nat.mod_lt _ hd⟩)
+    if h : i.val / d ∈ T then
+      Sum.inl (⟨i.val / d, h⟩, ⟨i.val % d, Nat.mod_lt _ hd⟩)
     else
       Sum.inr ⟨i, h⟩
   invFun
     | Sum.inl (⟨m, hm⟩, r) =>
-      ⟨m * d + r.1, by
+      ⟨m * d + r.val, by
         have := hT m hm
-        have := r.2
+        have := r.isLt
         nlinarith⟩
     | Sum.inr ⟨i, _⟩ => i
   left_inv i := by
-    by_cases h : i.1 / d ∈ T
+    by_cases h : i.val / d ∈ T
     · simp only [h, ↓reduceDIte]
       apply Fin.ext
       dsimp only
@@ -1101,16 +1103,16 @@ private def finBlockEquiv {K d : ℕ} (hd : 0 < d) (T : Finset ℕ)
     · simp [h]
   right_inv x := by
     rcases x with ⟨⟨m, hm⟩, r⟩ | ⟨i, hi⟩
-    · have hdiv : (m * d + r.1) / d = m := by
-        rw [mul_comm m d, Nat.mul_add_div hd, Nat.div_eq_of_lt r.2, add_zero]
-      have hmod : (m * d + r.1) % d = r.1 := by
-        rw [mul_comm m d, Nat.mul_add_mod, Nat.mod_eq_of_lt r.2]
+    · have hdiv : (m * d + r.val) / d = m := by
+        rw [mul_comm m d, Nat.mul_add_div hd, Nat.div_eq_of_lt r.isLt, add_zero]
+      have hmod : (m * d + r.val) % d = r.val := by
+        rw [mul_comm m d, Nat.mul_add_mod, Nat.mod_eq_of_lt r.isLt]
       simp only [hdiv, hm, ↓reduceDIte, hmod]
     · simp [hi]
 
 private def densityBlock (K d m : ℕ) : Finset ℕ :=
   (dyadicBlock K).filter fun x ↦
-    ∀ r : Fin d, Nat.testBit (x - 2 ^ K) (m * d + r.1) = false
+    ∀ r : Fin d, Nat.testBit (x - 2 ^ K) (m * d + r.val) = false
 
 private lemma densityBlock_subset (K d m : ℕ) : densityBlock K d m ⊆ dyadicBlock K :=
   Finset.filter_subset _ _
@@ -1121,7 +1123,7 @@ private lemma card_dyadicBlock_sdiff_biUnion_densityBlock {K d : ℕ} (hd : 0 < 
       (2 ^ d - 1) ^ T.card * 2 ^ (K - T.card * d) := by
   classical
   let eBlock := finBlockEquiv hd T hT
-  have hcardR : Fintype.card {i : Fin K // i.1 / d ∉ T} = K - T.card * d := by
+  have hcardR : Fintype.card {i : Fin K // i.val / d ∉ T} = K - T.card * d := by
     have htot := Fintype.card_congr eBlock
     simp only [Fintype.card_fin, Fintype.card_sum, Fintype.card_prod, Fintype.card_coe] at htot
     omega
@@ -1145,14 +1147,14 @@ private lemma card_dyadicBlock_sdiff_biUnion_densityBlock {K d : ℕ} (hd : 0 < 
           obtain ⟨r, hr⟩ := hnotall
           refine ⟨r, ?_⟩
           rw [bitVecEquiv_apply]
-          change Nat.testBit (x - 2 ^ K) (m * d + r.1) = true
-          cases hbit : Nat.testBit (x - 2 ^ K) (m * d + r.1)
+          change Nat.testBit (x - 2 ^ K) (m * d + r.val) = true
+          cases hbit : Nat.testBit (x - 2 ^ K) (m * d + r.val)
           · exact absurd hbit hr
           · rfl⟩
       invFun := fun ⟨v, hv⟩ ↦
         let y := (bitVecEquiv K).symm v
-        ⟨2 ^ K + y.1, by
-          have hyD : 2 ^ K + y.1 ∈ dyadicBlock K := by
+        ⟨2 ^ K + y.val, by
+          have hyD : 2 ^ K + y.val ∈ dyadicBlock K := by
             rw [dyadicBlock, Finset.mem_Ico]
             have hpow : 2 ^ (K + 1) = 2 ^ K + 2 ^ K := by rw [pow_succ]; omega
             exact ⟨Nat.le_add_right _ _, by omega⟩
@@ -1161,14 +1163,14 @@ private lemma card_dyadicBlock_sdiff_biUnion_densityBlock {K d : ℕ} (hd : 0 < 
           obtain ⟨m, hmT, hxm⟩ := Finset.mem_biUnion.mp hmem
           have hall := (Finset.mem_filter.mp hxm).2
           obtain ⟨r, hr⟩ := hv ⟨m, hmT⟩
-          have hbit : Nat.testBit y.1 (m * d + r.1) = true := by
+          have hbit : Nat.testBit y.val (m * d + r.val) = true := by
             have h1 : bitVecEquiv K y (eBlock.symm (Sum.inl (⟨m, hmT⟩, r))) = true := by
               dsimp only [y]
               rw [(bitVecEquiv K).apply_symm_apply v]
               exact hr
             rw [bitVecEquiv_apply] at h1
             exact h1
-          have hfalse : Nat.testBit y.1 (m * d + r.1) = false := by
+          have hfalse : Nat.testBit y.val (m * d + r.val) = false := by
             simpa [Nat.add_sub_cancel_left] using hall r
           rw [hfalse] at hbit
           exact Bool.false_ne_true hbit⟩
@@ -1188,21 +1190,21 @@ private lemma card_dyadicBlock_sdiff_biUnion_densityBlock {K d : ℕ} (hd : 0 < 
         apply Subtype.ext
         dsimp only
         let y := (bitVecEquiv K).symm v
-        have hfin : (⟨2 ^ K + y.1 - 2 ^ K, by omega⟩ : Fin (2 ^ K)) = y :=
-          Fin.ext (Nat.add_sub_cancel_left (2 ^ K) y.1)
+        have hfin : (⟨2 ^ K + y.val - 2 ^ K, by omega⟩ : Fin (2 ^ K)) = y :=
+          Fin.ext (Nat.add_sub_cancel_left (2 ^ K) y.val)
         exact (congrArg (bitVecEquiv K) hfin).trans ((bitVecEquiv K).apply_symm_apply v) }
   let e2 : S_bits ≃
       ((m : T) → {w : Fin d → Bool // ∃ r : Fin d, w r = true}) ×
-        ({i : Fin K // i.1 / d ∉ T} → Bool) :=
+        ({i : Fin K // i.val / d ∉ T} → Bool) :=
     { toFun := fun ⟨v, hv⟩ ↦
         (fun m ↦ ⟨fun r ↦ v (eBlock.symm (Sum.inl (m, r))), hv m⟩,
          fun j ↦ v (eBlock.symm (Sum.inr j)))
       invFun := fun ⟨f, g⟩ ↦
         ⟨fun i ↦ match eBlock i with
-          | Sum.inl (m, r) => (f m).1 r
+          | Sum.inl (m, r) => (f m).val r
           | Sum.inr j => g j,
          fun m ↦ by
-           obtain ⟨r, hr⟩ := (f m).2
+           obtain ⟨r, hr⟩ := (f m).property
            refine ⟨r, ?_⟩
            simp [hr]⟩
       left_inv := fun ⟨v, _⟩ ↦ by
@@ -1234,7 +1236,7 @@ private lemma card_dyadicBlock_sdiff_biUnion_densityBlock {K d : ℕ} (hd : 0 < 
       = Fintype.card {x // x ∈ dyadicBlock K \ T.biUnion (densityBlock K d)} :=
         (Fintype.card_coe _).symm
     _ = Fintype.card (((m : T) → {w : Fin d → Bool // ∃ r : Fin d, w r = true}) ×
-          ({i : Fin K // i.1 / d ∉ T} → Bool)) := Fintype.card_congr (e1.trans e2)
+          ({i : Fin K // i.val / d ∉ T} → Bool)) := Fintype.card_congr (e1.trans e2)
     _ = (2 ^ d - 1) ^ T.card * 2 ^ (K - T.card * d) := by
         rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_fun, Fintype.card_coe,
           Fintype.card_bool, hcard_block, hcardR]

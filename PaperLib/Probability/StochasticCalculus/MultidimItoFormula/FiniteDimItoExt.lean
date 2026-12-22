@@ -34,6 +34,11 @@ product rules, and `ℝ × ℝ` benchmarks/sharpness on a raw filtration `ℱ` u
   `comp_contDiff`, `ito_formula_contDiffOn`, `ito_formula_contDiffOn_predictable`,
   `ito_formula_contDiffOn_isBrownianItoProcess`, `ito_formula_contDiff_isBrownianItoProcess`,
   `bilin_leftSample`, `bilin`.
+
+## References
+
+* John E. Gough, Nina H. Amini, *An Exact Formula for Quantum Entropy Production along Quantum
+  Trajectories*, arXiv:2407.06378 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -45,9 +50,6 @@ open scoped NNReal ENNReal Topology
 /-! ### Section 1: Dual-functional carrier and linear/coordinate combinators -/
 
 section CarrierAndCombinators
-
-private lemma timeMeasure_eq_restrict_nnvolume (t : ℝ≥0) :
-    timeMeasure t = nnvolume.restrict (Ioc 0 t) := by rw [timeMeasure_def, nnvolume_def]
 
 private lemma nnvolume_restrict_Iic_eq_Ioc (t : ℝ≥0) :
     nnvolume.restrict (Iic t) = nnvolume.restrict (Ioc 0 t) := by
@@ -151,7 +153,8 @@ structure IsFiniteDimItoProcess {Ω E : Type*} {mΩ : MeasurableSpace Ω}
       (∀ (ℓ : E →L[ℝ] ℝ) (t : ℝ≥0), (fun ω ↦ ℓ (X t ω)) =ᵐ[P] fun ω ↦
         ℓ (X₀ ω) + (∫ s in Ioc 0 t, ℓ (b s ω) ∂nnvolume) +
           hW.localItoIntegral (fun s ω' ↦ ℓ (σ s ω')) t ω) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5, h.6⟩,
+  ⟨fun h ↦ ⟨h.ae_continuous, h.zero_ae_eq, h.adapted_linear, h.drift_integrableOn,
+      h.diff_locallyBrownianIntegrable, h.ae_eq_linear⟩,
     fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩⟩
 
 private lemma isFiniteDimItoProcess_real_of_decomp {Ω : Type*} {mΩ : MeasurableSpace Ω}
@@ -189,7 +192,7 @@ theorem IsBrownianItoProcess.isFiniteDimItoProcess {Ω : Type*} {mΩ : Measurabl
     h.brownianIntegrable_diffusion.locallyBrownianIntegrable fun t ↦ ?_
   filter_upwards [h.ae_eq_decomp t,
     (hW.localItoIntegral_eq_itoIntegral_indist hc h.brownianIntegrable_diffusion).ae_eq_eval t]
-    with _ hd hI; rw [hI, hd, timeMeasure_eq_restrict_nnvolume]
+    with _ hd hI; rw [hI, hd, timeMeasure_eq_nnvolume_restrict]
 
 namespace IsFiniteDimItoProcess
 section NormedSpace
@@ -799,7 +802,7 @@ private lemma ae_integrableOn_ito_drift_parts_on (h : IsFiniteDimItoProcess hW X
     (hdf1.fderivWithin hU.uniqueDiffOn (m := 0) le_rfl).continuousOn.congr fun _ hx ↦
       (fderivWithin_of_isOpen hU hx).symm
   filter_upwards [h.ae_continuous, hX_mem, ae_all_iff.mpr fun i ↦ h.drift_integrableOn (c i),
-    ae_all_iff.mpr fun i ↦ (h.diff_locallyBrownianIntegrable (c i)).ae_memLp]
+    ae_all_iff.mpr fun i ↦ (h.diff_locallyBrownianIntegrable (c i)).ae_memLp_timeMeasure]
     with ω hcω hmemω hbω hσlp t
   have hmap : MapsTo (fun s ↦ X s ω) (Icc 0 t) U := fun s _ ↦ hmemω s
   refine ⟨?_, ?_⟩
@@ -823,7 +826,7 @@ private lemma ae_integrableOn_ito_drift_parts_on (h : IsFiniteDimItoProcess hW X
         hddf0).comp hcω.continuousOn hmap)
     · have hlp (k : Fin (Module.finrank ℝ E)) :
           MemLp (fun s ↦ c k (σ s ω)) 2 (nnvolume.restrict (Ioc 0 t)) := by
-        simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp k t
+        simpa only [timeMeasure_eq_nnvolume_restrict] using hσlp k t
       exact (hlp i).integrable_mul (hlp j)
 
 private lemma ito_formula_contDiff_fixed_time (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
@@ -887,7 +890,7 @@ private lemma ito_formula_contDiff_fixed_time (hc : ∀ᵐ ω ∂P, Continuous (
     obtain ⟨ψ, hψ, hS_ae⟩ := (hS_sum.comp hφ.tendsto_atTop).exists_seq_tendsto_ae
     filter_upwards [h.ae_continuous, ae_all_iff.mpr fun i ↦ h.drift_integrableOn (c i),
       ae_all_iff.mpr fun i ↦ h.ae_forall_linear_Iic hc (c i),
-      ae_all_iff.mpr fun i ↦ (h.diff_locallyBrownianIntegrable (c i)).ae_memLp,
+      ae_all_iff.mpr fun i ↦ (h.diff_locallyBrownianIntegrable (c i)).ae_memLp_timeMeasure,
       ae_all_iff.mpr fun i ↦ hW.stoppedProcess_localItoIntegral_eq_itoIntegral_indist hc
         (h.diff_locallyBrownianIntegrable (c i)) (hν_st R) (hσ_bi i (Finset.mem_univ i) R),
       ae_all_iff.mpr fun p : Fin d × Fin d ↦ hW.itoIntegral_add_indist hc
@@ -972,7 +975,7 @@ private lemma ito_formula_contDiff_fixed_time (hc : ∀ᵐ ω ∂P, Continuous (
         change _ = fderiv ℝ F (X (grid k l.castSucc) ω) (e i) * c i _; rw [map_sub (c i)]
         dsimp only [Gi, grid]; simp only [uniformNNRealGrid_apply, Fin.val_castSucc]; rfl
     have hσ_lp_ω (i : Fin d) : MemLp (fun s ↦ c i (σ s ω)) 2 (nnvolume.restrict (Ioc 0 t)) := by
-      simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hσlp i t
+      simpa only [timeMeasure_eq_nnvolume_restrict] using hσlp i t
     have hpath := pathwise_frechet_ito_stopped_identity hF (fun k ↦ hπ (n_seq k))
       (hmesh.comp (hφ.comp hψ).tendsto_atTop) hcX e hσ_lp_ω hL₁_lim hcross
     dsimp only [itoDrift]; rw [integral_add (hd_parts t).1 (hd_parts t).2]; linarith
@@ -1096,7 +1099,7 @@ theorem ito_formula_contDiffOn_isBrownianItoProcess (hc : ∀ᵐ ω ∂P, Contin
     fun t ↦ ?_⟩
   filter_upwards [h.ito_formula_contDiffOn_predictable hc hU hF hX_mem hσF.isStronglyPredictable,
     (hW.localItoIntegral_eq_itoIntegral_indist hc hσF).ae_eq_eval t] with _ hito hIeq
-  rw [hito t, hIeq, timeMeasure_eq_restrict_nnvolume]
+  rw [hito t, hIeq, timeMeasure_eq_nnvolume_restrict]
 
 /-- Global `C²(E)` `L²` `IsBrownianItoProcess` upgrade of `ito_formula_contDiff`. -/
 theorem ito_formula_contDiff_isBrownianItoProcess (hc : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
@@ -1460,7 +1463,7 @@ theorem exists_nontrivial_not_ito_without_hessian :
           simpa [F] using hdf2 (X s ω) (1, 1)
         simp only [Pi.zero_apply, ContinuousLinearMap.map_zero, zero_add, hh]]
       change ∫ _, (1 : ℝ) ∂(nnvolume.restrict (Ioc 0 (1 : ℝ≥0))) = 1
-      rw [← timeMeasure_eq_restrict_nnvolume]; simp [Measure.real]
+      rw [← timeMeasure_eq_nnvolume_restrict]; simp [Measure.real]
     have hF00 : F (0, 0) = 0 := by simp [F]
     rw [hF00, zero_add, hhess_int] at ht1
     simp only [hF00, zero_add, ContinuousLinearMap.map_zero, integral_zero] at hf; linarith

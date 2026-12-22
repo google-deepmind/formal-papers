@@ -54,6 +54,8 @@ $C \le E^\iota$ is again a vector MRD code of minimum rank distance $\dim_E C + 
   Press, Cambridge, 2003, ISBN 978-0-521-78280-7.
 * S. Lin and D. J. Costello, *Error Control Coding*, 2nd ed., Pearson Prentice Hall, 2004,
   ISBN 978-0-13-042672-7.
+* Manasa Suresh B P, Vinayak Ramkumar, Myna Vajha, *Constructions of Secure Convertible Codes*,
+  arXiv:2610.34863 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -226,34 +228,34 @@ private lemma le_rankWeight_of_mem_euclideanDual_fin {n : ℕ}
   -- Step 3: Show the projection `π : C' →ₗ[E] (Fin k → E)` onto the first `k` coordinates is
   -- bijective using the MRD lower bound on `C`.
   let π : C' →ₗ[E] (Fin k → E) :=
-    { toFun := fun c i ↦ c.1 (Fin.castLE hkn i)
+    { toFun := fun c i ↦ c.val (Fin.castLE hkn i)
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
   have hπ_inj : Function.Injective π := by
     rw [injective_iff_map_eq_zero]
     intro c' hc'
     by_contra hc'_ne
-    have h1_ne : c'.1 ≠ 0 := fun h ↦ hc'_ne (Subtype.ext h)
-    rcases c'.2 with ⟨c, hc, hce⟩
+    have h1_ne : c'.val ≠ 0 := fun h ↦ hc'_ne (Subtype.ext h)
+    rcases c'.property with ⟨c, hc, hce⟩
     have hc_ne : c ≠ 0 := by
       intro h0
       apply h1_ne
       rw [← hce, h0, map_zero]
-    have hwt_eq : rankWeight F E c'.1 = rankWeight F E c := by
+    have hwt_eq : rankWeight F E c'.val = rankWeight F E c := by
       rw [← hce]
       exact rankWeight_vecMul_map_of_isUnit F c hQT_unit
-    have hwt_ge : n - k + 1 ≤ rankWeight F E c'.1 := by
+    have hwt_ge : n - k + 1 ≤ rankWeight F E c'.val := by
       rw [hwt_eq]
       simpa [k, Fintype.card_fin] using hC.le_rankWeight_of_ne_zero F hc hc_ne
-    have hsupp : Function.support c'.1 ⊆ {j : Fin n | k ≤ (j : ℕ)} := by
+    have hsupp : Function.support c'.val ⊆ {j : Fin n | k ≤ (j : ℕ)} := by
       intro j hj
       by_contra hltj
       have hjk : (j : ℕ) < k := Nat.lt_of_not_le hltj
       exact hj (congrFun hc' ⟨j, hjk⟩)
-    have hcard_le : (Function.support c'.1).ncard ≤ n - k :=
+    have hcard_le : (Function.support c'.val).ncard ≤ n - k :=
       (Set.ncard_le_ncard hsupp (Set.toFinite _)).trans_eq (ncard_fin_ge hkn)
-    have hwt_le : rankWeight F E c'.1 ≤ n - k :=
-      (rankWeight_le_card_support F c'.1).trans hcard_le
+    have hwt_le : rankWeight F E c'.val ≤ n - k :=
+      (rankWeight_le_card_support F c'.val).trans hcard_le
     omega
   have hπ_bij : Function.Bijective π :=
     ⟨hπ_inj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank

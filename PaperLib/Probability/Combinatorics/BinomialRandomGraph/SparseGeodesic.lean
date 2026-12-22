@@ -9,7 +9,8 @@ public import Mathlib.Probability.ConditionalProbability
 
 import Mathlib.Combinatorics.SimpleGraph.Paths
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Moore–Penrose Normalized Adjacency, Geodesic Walk Support, and Sparse Ensembles
@@ -53,6 +54,12 @@ adjacency/degree operators, and the sparse-ensemble regime `SimpleGraph.IsSparse
 ## Formalization notes
 
 None.
+
+## References
+
+* Jonathan Rubin, Sahil Loomba, Nick S. Jones, *Limits of message passing for node
+  classification: How class-bottlenecks restrict signal-to-noise ratio*, arXiv:2508.17822 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -593,7 +600,7 @@ theorem expectedAdjMatrix_nonneg (p : Sym2 V → unitInterval) (i j : V) :
   rw [expectedAdjMatrix_apply]
   split_ifs
   · exact le_rfl
-  · exact (p _).2.1
+  · exact (p _).property.1
 
 end ExpectedAdj
 

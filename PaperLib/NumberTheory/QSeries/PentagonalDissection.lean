@@ -51,6 +51,11 @@ power-series dissection:
   `Combinatorics.weightedPartitionCount_const_three_sharpness`:
   the $(7, 1)$-dissection of `weightedPartitionSeries (ZMod 7) (fun _ ↦ 3)`, congruences
   `p_{-3}(49 * N + 7 * M + 1) ≡ 0 [MOD 7]` for `M ∈ {2, 4, 5, 6}`, and residue-class sharpness.
+
+## References
+
+* James A. Sellers, Roberto Tauraso, *Arithmetic properties of MacMahon-type sums of divisors*,
+  arXiv:2411.11404 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

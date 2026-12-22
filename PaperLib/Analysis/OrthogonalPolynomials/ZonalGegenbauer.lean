@@ -36,6 +36,11 @@ kernel together with its low-degree positivity and threshold sharpness under sta
   `Polynomial.jacobiCesaroKernel_one_nonneg`,
   `Polynomial.exists_jacobiCesaroKernel_neg_of_lt_threshold`, and
   `Polynomial.exists_jacobiCesaroKernel_neg_of_beta_lt_neg_half`.
+
+## References
+
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -158,8 +163,7 @@ theorem intervalIntegral_comp_one_sub_two_mul_jacobiWeight {α β : ℝ} (hα : 
       ⟨by linarith [ht.2], by linarith [ht.1]⟩
   have hint_t : IntervalIntegrable (fun t ↦ g (1 - 2 * t) * t ^ α * (1 - t) ^ β) volume 0 1 :=
     ((TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (a := α + 1) (b := β + 1)
-      (by linarith) (by linarith) (Set.mem_Icc.mpr ⟨le_rfl, zero_le_one⟩)
-      (Set.mem_Icc.mpr ⟨zero_le_one, le_rfl⟩)).mul_continuousOn hg_sub).congr fun t _ ↦ by
+      (by linarith) (by linarith)).mul_continuousOn hg_sub).congr fun t _ ↦ by
         simp only [add_sub_cancel_right]; ring
   have hhalf (a b : ℝ) (hab : a ≤ b) (ha0 : 0 ≤ a) (hb1 : b ≤ 1) :
       ∫ t in a..b, g (1 - 2 * t) * t ^ α * (1 - t) ^ β =

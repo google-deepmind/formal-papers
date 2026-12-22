@@ -55,6 +55,11 @@ tail bounds on half-lines `(b, ∞)` and `(-∞, b)`.
   `RealLineHelmholtz.eLpNorm_restrict_Ioi_helmholtzDerivConv1D_le`,
   `RealLineHelmholtz.eLpNorm_restrict_Iio_helmholtzConv1D_le`,
   `RealLineHelmholtz.eLpNorm_restrict_Iio_helmholtzDerivConv1D_le`
+
+## References
+
+* Christian Hong, *On local energy decay for solutions to the b-family of peakon equations*,
+  arXiv:2408.07043 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -202,7 +207,8 @@ theorem eLpNorm_helmholtzKernel1D_le_one {p : ℝ≥0∞} (hp : 1 ≤ p) :
 
 theorem memLp_helmholtzKernel1D {p : ℝ≥0∞} (hp : 1 ≤ p) :
     MemLp helmholtzKernel1D p (volume : Measure ℝ) :=
-  memLp_iff.mpr ((eLpNorm_helmholtzKernel1D_le_one hp).trans_lt ENNReal.one_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
+    ((eLpNorm_helmholtzKernel1D_le_one hp).trans_lt ENNReal.one_lt_top)
 
 theorem eLpNorm_helmholtzDerivKernel1D_le_one {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm helmholtzDerivKernel1D p (volume : Measure ℝ) ≤ 1 :=
@@ -212,7 +218,8 @@ theorem eLpNorm_helmholtzDerivKernel1D_le_one {p : ℝ≥0∞} (hp : 1 ≤ p) :
 
 theorem memLp_helmholtzDerivKernel1D {p : ℝ≥0∞} (hp : 1 ≤ p) :
     MemLp helmholtzDerivKernel1D p (volume : Measure ℝ) :=
-  memLp_iff.mpr ((eLpNorm_helmholtzDerivKernel1D_le_one hp).trans_lt ENNReal.one_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
+    ((eLpNorm_helmholtzDerivKernel1D_le_one hp).trans_lt ENNReal.one_lt_top)
 
 /-! ### Convolution operators `helmholtzConv1D` and `helmholtzDerivConv1D` -/
 
@@ -403,12 +410,13 @@ theorem eLpNorm_helmholtzDerivConv1D_le_of_integrable {f : ℝ → ℝ}
 
 theorem memLp_helmholtzConv1D_of_integrable {f : ℝ → ℝ} (hf : Integrable f volume)
     {p : ℝ≥0∞} (hp : 1 ≤ p) : MemLp (helmholtzConv1D f) p volume :=
-  memLp_iff.mpr ((eLpNorm_helmholtzConv1D_le_of_integrable hf.aestronglyMeasurable hp).trans_lt
-    (memLp_one_iff_integrable.mpr hf).eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
+    ((eLpNorm_helmholtzConv1D_le_of_integrable hf.aestronglyMeasurable hp).trans_lt
+      (memLp_one_iff_integrable.mpr hf).eLpNorm_lt_top)
 
 theorem memLp_helmholtzDerivConv1D_of_integrable {f : ℝ → ℝ} (hf : Integrable f volume)
     {p : ℝ≥0∞} (hp : 1 ≤ p) : MemLp (helmholtzDerivConv1D f) p volume :=
-  memLp_iff.mpr
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
     ((eLpNorm_helmholtzDerivConv1D_le_of_integrable hf.aestronglyMeasurable hp).trans_lt
       (memLp_one_iff_integrable.mpr hf).eLpNorm_lt_top)
 
@@ -444,11 +452,12 @@ theorem eLpNorm_helmholtzDerivConv1D_le {f : ℝ → ℝ} (hf : AEStronglyMeasur
 
 theorem memLp_helmholtzConv1D {f : ℝ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : MemLp f p volume) :
     MemLp (helmholtzConv1D f) p volume :=
-  memLp_iff.mpr ((eLpNorm_helmholtzConv1D_le hf.aestronglyMeasurable hp).trans_lt hf.eLpNorm_lt_top)
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
+    ((eLpNorm_helmholtzConv1D_le hf.aestronglyMeasurable hp).trans_lt hf.eLpNorm_lt_top)
 
 theorem memLp_helmholtzDerivConv1D {f : ℝ → ℝ} {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hf : MemLp f p volume) : MemLp (helmholtzDerivConv1D f) p volume :=
-  memLp_iff.mpr
+  (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).mpr
     ((eLpNorm_helmholtzDerivConv1D_le hf.aestronglyMeasurable hp).trans_lt hf.eLpNorm_lt_top)
 
 /-! ### Classical everywhere differentiability and continuity -/

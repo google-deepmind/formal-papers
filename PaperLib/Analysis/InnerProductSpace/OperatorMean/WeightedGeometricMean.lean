@@ -10,8 +10,8 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.IntegralRepresentation
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
 import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RealAlgebra
 
 /-!
@@ -47,6 +47,11 @@ functional-calculus identities.
   `weightedGeometricMean_eq_of_isStrictlyPositive`, `one_weightedGeometricMean`,
   `weightedGeometricMean_one`, `weightedGeometricMean_eq_rpow_comp_rpow_of_commute`,
   `opGeometricMean_eq_geometricMean_of_isStrictlyPositive`.
+
+## References
+
+* Mohammad Sababheh, Hamid Reza Moradi, *New Orders Among Hilbert Space Operators*,
+  arXiv:2212.06382 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -186,7 +191,7 @@ private lemma cfc_rpow_eq_integral_real {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 
   have hZsa := (nonneg_iff_isPositive.mp hZ).isSelfAdjoint
   have hspec : spectrum ℝ Z ⊆ Set.Ici 0 := fun x hx ↦ spectrum_nonneg_of_nonneg hZ hx
   let maxr : ℝ := sSup (spectrum ℝ Z)
-  have hcomp : IsCompact (spectrum ℝ Z) := spectrum.isCompact Z
+  have hcomp : IsCompact (spectrum ℝ Z) := spectrum.isCompact ℝ Z
   have hmaxr0 : 0 ≤ maxr := by
     by_cases hne : (spectrum ℝ Z).Nonempty
     · obtain ⟨x, hx⟩ := hne; exact (hspec hx).trans (le_csSup hcomp.bddAbove hx)
@@ -462,20 +467,20 @@ private abbrev PosEps := OrderDual {ε : ℝ // 0 < ε}
 private instance instNonemptyPosEps : Nonempty PosEps := ⟨OrderDual.toDual ⟨1, one_pos⟩⟩
 
 private instance instIsDirectedPosEps : IsDirected PosEps (· ≤ ·) := ⟨fun a b ↦
-  ⟨OrderDual.toDual ⟨min (OrderDual.ofDual a).1 (OrderDual.ofDual b).1,
-    lt_min (OrderDual.ofDual a).2 (OrderDual.ofDual b).2⟩,
-    show min (OrderDual.ofDual a).1 (OrderDual.ofDual b).1 ≤ (OrderDual.ofDual a).1 from
+  ⟨OrderDual.toDual ⟨min (OrderDual.ofDual a).val (OrderDual.ofDual b).val,
+    lt_min (OrderDual.ofDual a).property (OrderDual.ofDual b).property⟩,
+    show min (OrderDual.ofDual a).val (OrderDual.ofDual b).val ≤ (OrderDual.ofDual a).val from
       min_le_left _ _,
-    show min (OrderDual.ofDual a).1 (OrderDual.ofDual b).1 ≤ (OrderDual.ofDual b).1 from
+    show min (OrderDual.ofDual a).val (OrderDual.ofDual b).val ≤ (OrderDual.ofDual b).val from
       min_le_right _ _⟩⟩
 
 private lemma tendsto_posEps_of_nhdsGT {α : Type*} {f : ℝ → α} {l : Filter α}
     (hf : Filter.Tendsto f (nhdsWithin 0 (Set.Ioi 0)) l) :
-    Filter.Tendsto (fun i : PosEps ↦ f (OrderDual.ofDual i).1) Filter.atTop l := by
+    Filter.Tendsto (fun i : PosEps ↦ f (OrderDual.ofDual i).val) Filter.atTop l := by
   rw [Filter.tendsto_def]; intro s hs
   obtain ⟨δ, hδ, hsub⟩ := mem_nhdsGT_iff_exists_Ioc_subset.mp (hf hs)
   exact Filter.eventually_atTop.mpr ⟨OrderDual.toDual ⟨δ, hδ⟩,
-    fun i hi ↦ hsub ⟨(OrderDual.ofDual i).2, hi⟩⟩
+    fun i hi ↦ hsub ⟨(OrderDual.ofDual i).property, hi⟩⟩
 
 private lemma tendsto_sotParallelSum_nhdsGT_of_antitone_param {A B : ℝ → E →L[𝕜] E}
     {A₀ B₀ : E →L[𝕜] E} (hA : MonotoneOn A (Set.Ioi 0)) (hB : MonotoneOn B (Set.Ioi 0))
@@ -486,15 +491,17 @@ private lemma tendsto_sotParallelSum_nhdsGT_of_antitone_param {A B : ℝ → E �
     Filter.Tendsto (fun ε : ℝ ↦ sotParallelSum (A ε) (B ε) x)
       (nhdsWithin 0 (Set.Ioi 0)) (nhds (sotParallelSum A₀ B₀ x)) := by
   have hlim := sotParallelSum_tendsto_pointwise_of_antitone (ι := PosEps)
-    (A := fun i ↦ A (OrderDual.ofDual i).1) (B := fun i ↦ B (OrderDual.ofDual i).1)
-    (A₀ := A₀) (B₀ := B₀) (fun i j hij ↦ hA (OrderDual.ofDual j).2 (OrderDual.ofDual i).2 hij)
-    (fun i j hij ↦ hB (OrderDual.ofDual j).2 (OrderDual.ofDual i).2 hij)
-    hA₀ hB₀ (fun i ↦ hAA₀ _ (OrderDual.ofDual i).2) (fun i ↦ hBB₀ _ (OrderDual.ofDual i).2)
+    (A := fun i ↦ A (OrderDual.ofDual i).val) (B := fun i ↦ B (OrderDual.ofDual i).val)
+    (A₀ := A₀) (B₀ := B₀)
+    (fun i j hij ↦ hA (OrderDual.ofDual j).property (OrderDual.ofDual i).property hij)
+    (fun i j hij ↦ hB (OrderDual.ofDual j).property (OrderDual.ofDual i).property hij)
+    hA₀ hB₀ (fun i ↦ hAA₀ _ (OrderDual.ofDual i).property)
+    (fun i ↦ hBB₀ _ (OrderDual.ofDual i).property)
     (fun y ↦ tendsto_posEps_of_nhdsGT (hAlim y))
     (fun y ↦ tendsto_posEps_of_nhdsGT (hBlim y)) x
   rw [Filter.tendsto_def]; intro s hs
   obtain ⟨ε₀, hε₀⟩ := Filter.eventually_atTop.mp (hlim hs)
-  exact Filter.mem_of_superset (Ioc_mem_nhdsGT (OrderDual.ofDual ε₀).2) fun ε hε ↦
+  exact Filter.mem_of_superset (Ioc_mem_nhdsGT (OrderDual.ofDual ε₀).property) fun ε hε ↦
     hε₀ (OrderDual.toDual ⟨ε, hε.1⟩) hε.2
 
 private lemma tendsto_sotParallelSum_eps_smul_nhdsGT {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)

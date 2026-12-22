@@ -43,6 +43,11 @@ Every theorem in this module is proved under standard Lean axioms.
   `ProbabilityTheory.sum_div_pow_le_substMartingale`
 * `ProbabilityTheory.ae_tendsto_div_pow_countable`,
   `ProbabilityTheory.ae_tendsto_sum_div_pow_countable`
+
+## References
+
+* Jung-Chao Ban, Jyy-I Hong, Cheng-Yu Tsai, Yu-Liang Wu, *Projected Spread Models*,
+  arXiv:2501.01091 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

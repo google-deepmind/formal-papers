@@ -9,6 +9,7 @@ public import PaperLib.Analysis.ODE.PlanarEquilibrium
 public import PaperLib.Analysis.ODE.RouthHurwitz
 
 import PaperLib.Analysis.ODE.LyapunovComparison
+import TauCeti.Analysis.ODE.Gronwall
 
 /-!
 # Block-Triangular Spectra, Indirect Lyapunov Stability, and Chetaev Spectral Instability
@@ -22,6 +23,12 @@ for autonomous ODEs `x'(t) = f(x(t))` without assuming spectral hyperbolicity:
 3. Shifted Chetaev spectral instability (`A - σ • 1`) without hyperbolicity whenever `0 < z.re`,
    and unconditional `C¹` equivalence `ODE.IsLocallyExponentiallyStable f x₀ ↔ A.IsHurwitzStable`.
 4. Non-hyperbolic `Fin 3 → ℝ` instability (`diag(1, -1, 0)`) and scalar `f(x) = -x ^ 3` witnesses.
+
+## References
+
+* Marat Rafikov, Alexandre Molter, João Inácio Moreira Bezerra, Elvira Rafikova, Maria Cristina
+  Varriale, *Chaotic dynamics of the sugarcane borer-two parasitoid agroecosystem with
+  seasonality*, arXiv:2211.00108 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -239,7 +246,7 @@ private lemma isLocallyExponentiallyStable_innerProductSpace
     rwa [Real.sq_sqrt (div_pos hc₂ hc₁).le] at this
   calc ‖y t - y₀‖ ^ 2 ≤ K ^ 2 * ‖y 0 - y₀‖ ^ 2 * Real.exp (-μ * t) := h2.trans (by gcongr)
     _ = (K * Real.exp (-α * t) * ‖y 0 - y₀‖) ^ 2 := by
-        rw [mul_pow, mul_pow, ← Real.exp_nat_mul,
+        rw [mul_pow, mul_pow, ← Real.exp_natCast_mul,
           show (2 : ℕ) * (-α * t) = -μ * t by dsimp [α]; ring]; ring
 
 section FiniteDimAndMatrix
@@ -554,8 +561,8 @@ private lemma not_chetaev_general_bound {f : E → E} {x₀ : E} {A : E →L[ℝ
     simpa only [hv₀] using hL₂.le_lyapunovQuadratic (s • e₀)
   let Bmax : ℝ := b₂ * (C₁ * M) ^ 2; let T : ℝ := (Bmax / (d₁ * s ^ 2)) / (2 * (σ + β))
   have hT : 0 ≤ T := by positivity
-  have hgron := le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
-  rw [sub_zero, show -(-2 * σ) * T = 2 * σ * T by ring] at hgron
+  have hgron := TauCeti.le_mul_exp_of_hasDerivWithinAt_le_neg_mul hW_cont hW_deriv hW_ineq hT
+  rw [sub_zero, show -(-2 * σ * T) = 2 * σ * T by ring] at hgron
   have hW_low : d₁ * s ^ 2 * Real.exp (2 * σ * T) ≤ W T :=
     (mul_le_mul_of_nonneg_right hW0 (Real.exp_pos _).le).trans (by linarith)
   have hzT_le : ‖z T‖ ≤ (C₁ * M) * Real.exp (-β * T) :=
@@ -569,7 +576,7 @@ private lemma not_chetaev_general_bound {f : E → E} {x₀ : E} {A : E →L[ℝ
         (pow_le_pow_left₀ (norm_nonneg _)
           (by rw [Prod.norm_def]; exact le_max_right _ _ : ‖(z T).2‖ ≤ ‖z T‖) 2) hb₂.le)
     have h1 := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hzT_le 2) hb₂.le
-    rw [mul_pow, ← Real.exp_nat_mul] at h1
+    rw [mul_pow, ← Real.exp_natCast_mul] at h1
     have hsq : b₂ * ‖z T‖ ^ 2 ≤ Bmax * Real.exp (-(2 * β * T)) := by
       simpa only [Bmax, show (2 : ℕ) * (-β * T) = -(2 * β * T) by ring, mul_assoc] using h1
     dsimp only [W]; linarith [L₁.lyapunovQuadratic_nonneg (z T).1]

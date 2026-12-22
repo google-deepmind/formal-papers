@@ -49,6 +49,12 @@ both Cauchy's $q$-binomial series and the one-row generating series on open disc
 * `RuijsenaarsMacdonald.sum_esymm_mul_macdonaldHWeight_wronski_one_fin_two_rat`: concrete rational
   witness at
   $l = 1$, $n = 2$.
+
+## References
+
+* Masatoshi Noumi, Ayako Sano, *An infinite family of higher-order difference operators that
+  commute with Ruijsenaars operators of type A*, arXiv:2012.03135 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -147,7 +153,7 @@ theorem macdonaldHWeight_one_right_of_pos {K : Type*} [Field K] (q : K) {l : ℕ
     rw [hsum] at hz; omega
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hi.ne'
   have hprod0 : ∏ j : Fin n, qPochhammer 1 q (ν j) / qPochhammer q q (ν j) = 0 :=
-    Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hk, qPochhammer_one_left_succ])
+    Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hk, qPochhammer_one_left])
   rw [hprod0, map_zero, zero_mul]
 
 /-- Along the Schur diagonal $t = q$, when $1 - q^k \ne 0$ for $1 \le k \le l$,
@@ -543,7 +549,7 @@ theorem hasSum_eval_macdonaldHWeight_mul_pow {n : ℕ} {q t u : ℂ} (hq : ‖q�
           PowerSeries.OnOpenDisc.subring ℂ R₀)) Finset.univ
   have hG_disc : G.OnOpenDisc R₀ := by
     rw [← hH_val]
-    exact PowerSeries.OnOpenDisc.mem_subring.mp H.2
+    exact PowerSeries.OnOpenDisc.mem_subring.mp H.property
   have hsum := hG_disc.hasSum_evalAt (b := u) huR₀
   have heval_eq : G.evalAt u =
       ∏ i : Fin n, qPochhammerInf (t * (u * ξ i)) q / qPochhammerInf (u * ξ i) q := by

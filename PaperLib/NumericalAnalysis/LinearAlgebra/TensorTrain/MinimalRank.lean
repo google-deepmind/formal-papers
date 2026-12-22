@@ -26,6 +26,12 @@ admissible TT bond-rank profiles and sharpness at `d = 0`.
   `TensorTrain.hasTTRank_iff_isLeast_admitsTTWithRanks`.
 * `TensorTrain.exists_canonicalTTRank_identity_fin_two`,
   `TensorTrain.exists_not_admitsTTWithRanks_zero_modes`.
+
+## References
+
+* Mathias Oster, Leon Sallandt, Reinhold Schneider, *Approximating Optimal feedback Controllers
+  of Finite Horizon Control Problems Using Hierarchical Tensor Formats*, arXiv:2104.06108 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -41,16 +47,16 @@ variable {d : ℕ} {n : Fin d → ℕ} {R : Type*}
 tensor `X : ((q : Fin d) → Fin (n q)) → R`. -/
 noncomputable def canonicalTTRank [CommSemiring R]
     (X : ((q : Fin d) → Fin (n q)) → R) (k : Fin (d + 1)) : ℕ :=
-  (prefixUnfolding X k.1).rank
+  (prefixUnfolding X k.val).rank
 
 /-- Definitional expansion of `TensorTrain.canonicalTTRank`. -/
 theorem canonicalTTRank_def [CommSemiring R] (X : ((q : Fin d) → Fin (n q)) → R) :
-    canonicalTTRank X = fun k ↦ (prefixUnfolding X k.1).rank := by rfl
+    canonicalTTRank X = fun k ↦ (prefixUnfolding X k.val).rank := by rfl
 
 /-- Evaluation of `TensorTrain.canonicalTTRank` at bond index `k`. -/
 @[simp, grind =] theorem canonicalTTRank_apply [CommSemiring R]
     (X : ((q : Fin d) → Fin (n q)) → R) (k : Fin (d + 1)) :
-    canonicalTTRank X k = (prefixUnfolding X k.1).rank := by rfl
+    canonicalTTRank X k = (prefixUnfolding X k.val).rank := by rfl
 
 /-- Left boundary value `canonicalTTRank X 0 = 1` for any nonzero tensor over a domain. -/
 theorem canonicalTTRank_zero_of_ne_zero [CommRing R] [IsDomain R]
@@ -101,28 +107,28 @@ theorem hasTTRank_canonicalTTRank_of_ne_zero {X : ((q : Fin d) → Fin (n q)) �
       fun k ↦ (canonicalTTRank_apply X k).symm⟩
 
 private def snocRow {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k < d)
-    (u : (q : {q : Fin d // q.1 < k}) → Fin (n q.1)) (s : Fin (n ⟨k, hk⟩)) :
-    (q : {q : Fin d // q.1 < k + 1}) → Fin (n q.1) :=
+    (u : (q : {q : Fin d // q.val < k}) → Fin (n q.val)) (s : Fin (n ⟨k, hk⟩)) :
+    (q : {q : Fin d // q.val < k + 1}) → Fin (n q.val) :=
   fun ⟨q, _⟩ ↦
-    if hlt : q.1 < k then u ⟨q, hlt⟩
-    else Fin.cast (congr_arg n (Fin.ext (show k = q.1 by omega))) s
+    if hlt : q.val < k then u ⟨q, hlt⟩
+    else Fin.cast (congr_arg n (Fin.ext (show k = q.val by omega))) s
 
 private def consCol {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k < d)
-    (s : Fin (n ⟨k, hk⟩)) (v : (q : {q : Fin d // k + 1 ≤ q.1}) → Fin (n q.1)) :
-    (q : {q : Fin d // k ≤ q.1}) → Fin (n q.1) :=
+    (s : Fin (n ⟨k, hk⟩)) (v : (q : {q : Fin d // k + 1 ≤ q.val}) → Fin (n q.val)) :
+    (q : {q : Fin d // k ≤ q.val}) → Fin (n q.val) :=
   fun ⟨q, _⟩ ↦
-    if heq : q.1 = k then Fin.cast (congr_arg n (Fin.ext heq.symm)) s
+    if heq : q.val = k then Fin.cast (congr_arg n (Fin.ext heq.symm)) s
     else v ⟨q, by omega⟩
 
 private lemma spliceIdx_snocRow_eq_consCol {d : ℕ} {n : Fin d → ℕ} {k : ℕ} (hk : k < d)
-    (u : (q : {q : Fin d // q.1 < k}) → Fin (n q.1)) (s : Fin (n ⟨k, hk⟩))
-    (v : (q : {q : Fin d // k + 1 ≤ q.1}) → Fin (n q.1)) :
+    (u : (q : {q : Fin d // q.val < k}) → Fin (n q.val)) (s : Fin (n ⟨k, hk⟩))
+    (v : (q : {q : Fin d // k + 1 ≤ q.val}) → Fin (n q.val)) :
     spliceIdx (k + 1) (snocRow hk u s) v = spliceIdx k u (consCol hk s v) := by
   funext q
-  by_cases hlt : q.1 < k
+  by_cases hlt : q.val < k
   · rw [spliceIdx_of_lt _ _ (Nat.lt_succ_of_lt hlt), spliceIdx_of_lt _ _ hlt]
     simp [snocRow, hlt]
-  · by_cases heq : q.1 = k
+  · by_cases heq : q.val = k
     · rw [spliceIdx_of_lt _ _ (by omega), spliceIdx_of_ge _ _ (by omega)]
       simp [snocRow, consCol, heq]
     · rw [spliceIdx_of_ge _ _ (by omega), spliceIdx_of_ge _ _ (by omega)]
@@ -130,16 +136,16 @@ private lemma spliceIdx_snocRow_eq_consCol {d : ℕ} {n : Fin d → ℕ} {k : �
 
 private lemma restrict_mem_range_mulVecLin {d : ℕ} {n : Fin d → ℕ}
     (X : ((q : Fin d) → Fin (n q)) → K) {k : ℕ} (hk : k < d) (s : Fin (n ⟨k, hk⟩))
-    {f : ((q : {q : Fin d // q.1 < k + 1}) → Fin (n q.1)) → K}
+    {f : ((q : {q : Fin d // q.val < k + 1}) → Fin (n q.val)) → K}
     (hf : f ∈ LinearMap.range (prefixUnfolding X (k + 1)).mulVecLin) :
     (fun u ↦ f (snocRow hk u s)) ∈ LinearMap.range (prefixUnfolding X k).mulVecLin := by
   classical
   obtain ⟨w, rfl⟩ := hf
-  have hcol : ∀ c : (q : {q : Fin d // k ≤ q.1}) → Fin (n q.1),
+  have hcol : ∀ c : (q : {q : Fin d // k ≤ q.val}) → Fin (n q.val),
       (fun u ↦ prefixUnfolding X k u c) ∈ LinearMap.range (prefixUnfolding X k).mulVecLin :=
     fun c ↦ ⟨Pi.single c 1, funext fun u ↦ by simp [Matrix.mulVec, dotProduct, Pi.single_apply]⟩
   have hsum : (fun u ↦ (prefixUnfolding X (k + 1)).mulVecLin w (snocRow hk u s)) =
-      ∑ v : (q : {q : Fin d // k + 1 ≤ q.1}) → Fin (n q.1),
+      ∑ v : (q : {q : Fin d // k + 1 ≤ q.val}) → Fin (n q.val),
         w v • (fun u ↦ prefixUnfolding X k u (consCol hk s v)) := by
     funext u
     simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, prefixUnfolding_apply,
@@ -163,49 +169,50 @@ theorem exists_ttDecomposition_canonicalTTRank_of_ne_zero (hd : 0 < d)
   have hd0 : d ≠ 0 := Nat.ne_of_gt hd
   let hfin : ∀ k : ℕ, (hk : k ≤ d) →
       Module.finrank K (LinearMap.range (prefixUnfolding X k).mulVecLin) =
-        r ⟨k, Nat.lt_succ_of_le hk⟩ := fun _ _ ↦ rfl
+        r ⟨k, Nat.lt_succ_of_le hk⟩ :=
+    fun k _ ↦ Matrix.finrank_range_mulVecLin (prefixUnfolding X k)
   let bas : ∀ (k : ℕ) (hk : k ≤ d),
       Module.Basis (Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)) K
         (LinearMap.range (prefixUnfolding X k).mulVecLin) :=
     fun k hk ↦ Module.finBasisOfFinrankEq K _ (hfin k hk)
   let B : ∀ (k : ℕ) (hk : k ≤ d),
-      Fin (r ⟨k, Nat.lt_succ_of_le hk⟩) → ((q : {q : Fin d // q.1 < k}) → Fin (n q.1)) → K :=
+      Fin (r ⟨k, Nat.lt_succ_of_le hk⟩) → ((q : {q : Fin d // q.val < k}) → Fin (n q.val)) → K :=
     fun k hk α ↦
       if hk0 : k = 0 then fun _ ↦ 1
-      else if hkd : k = d then fun u ↦ X (fun q ↦ u ⟨q, hkd ▸ q.2⟩)
-      else (bas k hk α).1
+      else if hkd : k = d then fun u ↦ X (fun q ↦ u ⟨q, hkd ▸ q.isLt⟩)
+      else (bas k hk α).val
   have hB_mem : ∀ (k : ℕ) (hk : k + 1 ≤ d) (β : Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩)),
       B (k + 1) hk β ∈ LinearMap.range (prefixUnfolding X (k + 1)).mulVecLin := by
     intro k hk β
     by_cases hkd : k + 1 = d
     · simp only [B, hkd, hd0, ↓reduceDIte]
-      have : IsEmpty {q : Fin d // k + 1 ≤ q.1} := ⟨fun ⟨q, hq⟩ ↦ by have := q.2; omega⟩
+      have : IsEmpty {q : Fin d // k + 1 ≤ q.val} := ⟨fun ⟨q, hq⟩ ↦ by have := q.isLt; omega⟩
       refine ⟨fun _ ↦ 1, funext fun u ↦ ?_⟩
       rw [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Fintype.sum_unique]
       simp only [mul_one, prefixUnfolding_apply]
-      congr 1; funext q; exact spliceIdx_of_lt u default (hkd ▸ q.2)
+      congr 1; funext q; exact spliceIdx_of_lt u default (hkd ▸ q.isLt)
     · have hk1_ne : k + 1 ≠ 0 := Nat.succ_ne_zero k
       simp only [B, hk1_ne, hkd, ↓reduceDIte]
-      exact (bas (k + 1) hk β).2
+      exact (bas (k + 1) hk β).property
   let coeff : ∀ (k : ℕ) (hk : k < d),
       Fin (r ⟨k, Nat.lt_succ_of_le hk.le⟩) → Fin (n ⟨k, hk⟩) →
         Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩) → K :=
     fun k hk α s β ↦
       if hk0 : k = 0 then
-        have : IsEmpty {q : Fin d // q.1 < k} := ⟨fun ⟨_, hq⟩ ↦ by omega⟩
+        have : IsEmpty {q : Fin d // q.val < k} := ⟨fun ⟨_, hq⟩ ↦ by omega⟩
         B (k + 1) hk β (snocRow hk default s)
       else
         (bas k hk.le).repr ⟨fun u ↦ B (k + 1) hk β (snocRow hk u s),
           restrict_mem_range_mulVecLin X hk s (hB_mem k hk β)⟩ α
   have hcoeff : ∀ (k : ℕ) (hk : k < d) (s : Fin (n ⟨k, hk⟩))
       (β : Fin (r ⟨k + 1, Nat.lt_succ_of_le hk⟩))
-      (u : (q : {q : Fin d // q.1 < k}) → Fin (n q.1)),
+      (u : (q : {q : Fin d // q.val < k}) → Fin (n q.val)),
       ∑ α : Fin (r ⟨k, Nat.lt_succ_of_le hk.le⟩), B k hk.le α u * coeff k hk α s β =
         B (k + 1) hk β (snocRow hk u s) := by
     intro k hk s β u
     by_cases hk0 : k = 0
     · subst hk0
-      have : IsEmpty {q : Fin d // q.1 < 0} := ⟨fun ⟨_, hq⟩ ↦ Nat.not_lt_zero _ hq⟩
+      have : IsEmpty {q : Fin d // q.val < 0} := ⟨fun ⟨_, hq⟩ ↦ Nat.not_lt_zero _ hq⟩
       have hu : u = default := Subsingleton.elim u default
       simp only [B, coeff, ↓reduceDIte, one_mul, Finset.sum_const, Finset.card_univ,
         Fintype.card_fin, hr0, one_smul, hu]
@@ -217,29 +224,29 @@ theorem exists_ttDecomposition_canonicalTTRank_of_ne_zero (hd : 0 < d)
       have hsum := congr_fun (congr_arg Subtype.val ((bas k hk.le).sum_repr vec)) u
       simpa only [Submodule.coe_sum, Submodule.coe_smul_of_tower, Finset.sum_apply,
         Pi.smul_apply, smul_eq_mul, mul_comm] using hsum
-  let T : TTDecomposition d n r K := ⟨fun p α s β ↦ coeff p.1 p.2 α s β⟩
+  let T : TTDecomposition d n r K := ⟨fun p α s β ↦ coeff p.val p.isLt α s β⟩
   refine ⟨T, funext fun i ↦ ?_⟩
   let z0 : Fin (r ⟨0, Nat.zero_lt_succ d⟩) := ⟨0, by omega⟩
   have hpref : ∀ (k : ℕ) (hk : k ≤ d) (β : Fin (r ⟨k, Nat.lt_succ_of_le hk⟩)),
-      T.prefixMat k hk i z0 β = B k hk β (fun q ↦ i q.1) := by
+      T.prefixMat k hk i z0 β = B k hk β (fun q ↦ i q.val) := by
     intro k hk
     induction k with
     | zero =>
       intro β
-      have hβ : β = z0 := Fin.ext (by have := β.2; omega)
+      have hβ : β = z0 := Fin.ext (by have := β.isLt; omega)
       subst hβ; simp [B]
     | succ k ih =>
       intro β
       have hkle : k ≤ d := Nat.le_of_succ_le hk
       rw [TTDecomposition.prefixMat_succ, Matrix.mul_apply]
       have hstep : (∑ α, T.prefixMat k hkle i z0 α * T.slice ⟨k, hk⟩ (i ⟨k, hk⟩) α β) =
-          ∑ α, B k hkle α (fun q ↦ i q.1) * coeff k hk α (i ⟨k, hk⟩) β :=
+          ∑ α, B k hkle α (fun q ↦ i q.val) * coeff k hk α (i ⟨k, hk⟩) β :=
         Finset.sum_congr rfl fun α _ ↦ by rw [ih hkle α, TTDecomposition.slice_apply]
-      rw [hstep, hcoeff k hk (i ⟨k, hk⟩) β (fun q ↦ i q.1)]
+      rw [hstep, hcoeff k hk (i ⟨k, hk⟩) β (fun q ↦ i q.val)]
       congr 1; funext ⟨q, hq⟩
-      by_cases hlt : q.1 < k
+      by_cases hlt : q.val < k
       · simp [snocRow, hlt]
-      · have hqk : q = ⟨k, hk⟩ := Fin.ext (show q.1 = k by omega)
+      · have hqk : q = ⟨k, hk⟩ := Fin.ext (show q.val = k by omega)
         subst hqk; simp [snocRow]
   rw [@TTDecomposition.eval_def d n r K _
     (neZero_canonicalTTRank_zero_of_ne_zero hX) (neZero_canonicalTTRank_last_of_ne_zero hX) T i]

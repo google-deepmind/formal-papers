@@ -27,6 +27,12 @@ $(\psi(N_0) - \widetilde{\psi}_{N_0 + k}(y))_+$ to $(\psi(N_0) - \widetilde{\psi
   `ConvexApprox.realDyadicEval`, `ConvexApprox.coe_realDyadicEval_eq`,
   `ConvexApprox.tendsto_ennreal_sub_erealDyadicApprox`,
   `ConvexApprox.erealDyadicApprox_succ_le`, `ConvexApprox.erealDyadicApprox_le_coe`.
+
+## References
+
+* Nisar. A. Rather, Suhail Gulzar, K. A. Thakur, *Zygmund-type inequalities for an operator
+  preserving inequalities between polynomials*, arXiv:1304.0444 (2013) (source licensed under
+  CC-PDDC).
 -/
 
 @[expose] public section

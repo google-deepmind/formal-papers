@@ -17,7 +17,10 @@ and `‖∇J‖²`, and provides the flat neutral `(2, 2)` Kähler–Norden mode
 
 ## Main declarations
 
-- `Manifold.leftInvariantAlmostComplex`, `Manifold.leftInvariantNordenStructure`,
+- `Manifold.leftInvariantSmoothAlmostComplexStructure`, `Manifold.leftInvariantAlmostComplex`,
+  `Manifold.leftInvariantNordenStructure`,
+  `Manifold.leftInvariantSmoothAlmostComplexStructure_apply_mulInvariant`,
+  `Manifold.leftInvariantNordenStructure_toAlmostComplex`,
   `Manifold.leftInvariantNordenStructure_J_mulInvariant`,
   `Manifold.leftInvariantNordenStructure_metric_mulInvariant`,
   `Manifold.leftInvariantNordenStructure_associatedMetric_mulInvariant`,
@@ -26,6 +29,7 @@ and `‖∇J‖²`, and provides the flat neutral `(2, 2)` Kähler–Norden mode
   `Manifold.leftInvariantNordenStructure_covDerivJ_mulInvariant`,
   `Manifold.leftInvariantNordenStructure_tensorF_mulInvariant`,
   `Manifold.leftInvariantNordenStructure_leeFormTheta_mulInvariant`,
+  `Manifold.leftInvariantNordenStructure_leeFormThetaStar_mulInvariant`,
   `Manifold.leftInvariantNordenStructure_normSqCovDerivJ_const`.
 - `Manifold.stdAlmostComplex4`, `Manifold.stdNordenBilin4`,
   `Manifold.isNordenMetric_stdNordenBilin4`, `Manifold.stdNordenMetric4`,
@@ -33,6 +37,11 @@ and `‖∇J‖²`, and provides the flat neutral `(2, 2)` Kähler–Norden mode
   `Manifold.isW0_stdNordenStructure4`, `Manifold.isW2_stdNordenStructure4`,
   `Manifold.isW3_stdNordenStructure4`,
   `Manifold.isIsotropicKahler_stdNordenStructure4`.
+
+## References
+
+* Marta Teofilova, *Lie groups as four-dimensional special complex manifolds with Norden
+  metric*, arXiv:1104.5349 (2011) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -89,55 +98,63 @@ private def leftTransEndo (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebr
     (J₀.toLinearMap.comp (leftTransEquiv (I := I) x).symm.toLinearMap)).toContinuousLinearMap
 
 private theorem contMDiff_leftTransEndo
-    (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G))
-    (b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ)
-    (hnm : J₀.IsNordenMetric b.toBilinForm) :
+    (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G)) :
     ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
       (fun x : G ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun y : G ↦ TangentSpace I y →L[ℝ] TangentSpace I y) x
         (leftTransEndo (I := I) J₀ x)) := by
-  let g := leftInvariantNondegenerateMetric b hnm.isSymm hnm.nondegenerate
   have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := ∞) (by simp)
+  let bas := Module.finBasis ℝ (GroupLieAlgebra I G)
+  let b₀ : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ :=
+    ∑ i, ((bas.coord i).toContinuousLinearMap).smulRight ((bas.coord i).toContinuousLinearMap)
+  have hb₀_apply (u v : GroupLieAlgebra I G) :
+      b₀ u v = ∑ i, bas.repr u i * bas.repr v i := by
+    simp [b₀]
+  have hb₀_symm : b₀.toBilinForm.IsSymm := ⟨fun u v ↦ by
+    simp only [ContinuousLinearMap.toBilinForm_apply, hb₀_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _⟩
+  have hb₀_nondeg : b₀.toBilinForm.Nondegenerate := by
+    refine bilin_nondegenerate_of_isSymm hb₀_symm fun u hu ↦ bas.ext_elem fun j ↦ ?_
+    have hj := hu (bas j)
+    simp only [ContinuousLinearMap.toBilinForm_apply, hb₀_apply, bas.repr_self,
+      Finsupp.single_apply, mul_ite, mul_one, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hj
+    simpa using hj
+  let g₀ := leftInvariantNondegenerateMetric b₀ hb₀_symm hb₀_nondeg
   refine (TauCeti.Manifold.contMDiff_hom_iff (I := I) (M := G)
     (leftTransEndo (I := I) J₀)).2 fun X hX ↦ ?_
-  let bas := Module.finBasis ℝ (GroupLieAlgebra I G)
-  let dual := b.toBilinForm.dualBasis hnm.nondegenerate bas
   have hrepr (x : G) (v : TangentSpace I x) :
       leftTransEndo (I := I) J₀ x v =
-        ∑ i, g x (mulInvariantVectorField (dual i) x) v •
+        ∑ i, g₀ x (mulInvariantVectorField (bas i) x) v •
           mulInvariantVectorField (J₀ (bas i)) x := by
     let a := (leftTransEquiv (I := I) x).symm v
     have hv : v = mulInvariantVectorField a x :=
       ((leftTransEquiv (I := I) x).apply_symm_apply v).symm
-    have ha : a = ∑ i, b (dual i) a • bas i := by
+    have ha : a = ∑ i, b₀ (bas i) a • bas i := by
       conv_lhs => rw [← bas.sum_repr a]
       refine Finset.sum_congr rfl fun i _ ↦ congrArg (· • bas i) ?_
-      change bas.repr a i = b.toBilinForm (dual i) a
-      conv_rhs => rw [← bas.sum_repr a]
-      simp only [map_sum, map_smul, smul_eq_mul, dual,
-        LinearMap.BilinForm.apply_dualBasis_left, mul_ite, mul_one, mul_zero,
-        Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      simp only [hb₀_apply, bas.repr_self, Finsupp.single_apply,
+        ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     change leftTransEquiv (I := I) x (J₀ a) = _
     conv_lhs => rw [ha, map_sum, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [map_smul, map_smul, hv, leftInvariantNondegenerateMetric_mulInvariantVectorField]; rfl
   refine (contMDiff_finset_sum_section Finset.univ
-    (fun i x ↦ g x (mulInvariantVectorField (dual i) x) (X x) •
+    (fun i x ↦ g₀ x (mulInvariantVectorField (bas i) x) (X x) •
       mulInvariantVectorField (J₀ (bas i)) x) fun i _ ↦ ?_).congr fun x ↦
     congrArg (TotalSpace.mk' E x) (hrepr x (X x))
-  have hsc : ContMDiff I 𝓘(ℝ) ∞ (fun x ↦ g x (mulInvariantVectorField (dual i) x) (X x)) :=
-    fun x ↦ by
-      simpa using (contMDiffAt_totalSpace_iff.mp (((g.contMDiff.clm_bundle_apply
-        (contMDiff_mulInvariantVectorField_infty (dual i))).clm_bundle_apply hX) x)).2
+  have hsc : ContMDiff I 𝓘(ℝ) ∞
+      (fun x ↦ g₀ x (mulInvariantVectorField (bas i) x) (X x)) := fun x ↦ by
+    simpa using (contMDiffAt_totalSpace_iff.mp (((g₀.contMDiff.clm_bundle_apply
+      (contMDiff_mulInvariantVectorField_infty (bas i))).clm_bundle_apply hX) x)).2
   exact hsc.smul_section (contMDiff_mulInvariantVectorField_infty (J₀ (bas i)))
 
-/-- The **left-invariant smooth almost complex structure** on `G` determined by `J₀` on `T₁G`
-(requiring an auxiliary nondegenerate form `b` to exhibit smoothness). -/
-def leftInvariantAlmostComplex
-    (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G))
-    (b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ)
-    (hnm : J₀.IsNordenMetric b.toBilinForm) : TauCeti.SmoothAlmostComplexStructure I G where
-  toEndomorphism := ⟨leftTransEndo (I := I) J₀, contMDiff_leftTransEndo J₀ b hnm⟩
+/-- Left-invariant smooth almost complex structure on a finite-dimensional Lie group `G`
+induced by a pointwise almost complex structure `J₀` on `GroupLieAlgebra I G`. -/
+def leftInvariantSmoothAlmostComplexStructure
+    (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G)) :
+    TauCeti.SmoothAlmostComplexStructure I G where
+  toEndomorphism := ⟨leftTransEndo (I := I) J₀, contMDiff_leftTransEndo J₀⟩
   square_neg x := by
     ext v
     simp only [ContinuousLinearMap.comp_apply, neg_apply, ContinuousLinearMap.id_apply]
@@ -145,9 +162,35 @@ def leftInvariantAlmostComplex
       (leftTransEquiv (I := I) x (J₀ ((leftTransEquiv (I := I) x).symm v))))) = -v
     rw [LinearEquiv.symm_apply_apply, J₀.apply_apply, map_neg, LinearEquiv.apply_symm_apply]
 
+@[simp] theorem leftInvariantSmoothAlmostComplexStructure_apply_mulInvariant
+    (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G))
+    (a : GroupLieAlgebra I G) (x : G) :
+    leftInvariantSmoothAlmostComplexStructure (I := I) J₀ x (mulInvariantVectorField a x) =
+      mulInvariantVectorField (J₀ a) x := by
+  change leftTransEquiv (I := I) x (J₀ ((leftTransEquiv (I := I) x).symm
+    (leftTransEquiv (I := I) x a))) = leftTransEquiv (I := I) x (J₀ a)
+  rw [LinearEquiv.symm_apply_apply]
+
+/-- Compatibility wrapper for the left-invariant smooth almost complex structure on `G` determined
+by `J₀` on `T₁G`. -/
+@[expose] def leftInvariantAlmostComplex
+    (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G))
+    (b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ)
+    (hnm : J₀.IsNordenMetric b.toBilinForm) : TauCeti.SmoothAlmostComplexStructure I G :=
+  let _ := b
+  let _ := hnm
+  leftInvariantSmoothAlmostComplexStructure (I := I) J₀
+
+theorem leftInvariantAlmostComplex_def
+    (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G))
+    (b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ)
+    (hnm : J₀.IsNordenMetric b.toBilinForm) :
+    leftInvariantAlmostComplex J₀ b hnm =
+      leftInvariantSmoothAlmostComplexStructure (I := I) J₀ := by rfl
+
 /-- The **left-invariant smooth Norden structure** on a finite-dimensional Lie group `G` determined
 by an almost complex structure `J₀` and a compatible Norden metric `b` on `GroupLieAlgebra I G`. -/
-def leftInvariantNordenStructure
+@[expose] def leftInvariantNordenStructure
     (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G))
     (b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ)
     (hnm : J₀.IsNordenMetric b.toBilinForm) : NordenStructure I G where
@@ -168,12 +211,14 @@ variable (J₀ : TauCeti.AlmostComplexStructure (GroupLieAlgebra I G))
   (b : TangentSpace I (1 : G) →L[ℝ] TangentSpace I (1 : G) →L[ℝ] ℝ)
   (hnm : J₀.IsNordenMetric b.toBilinForm)
 
+@[simp] theorem leftInvariantNordenStructure_toAlmostComplex :
+    (leftInvariantNordenStructure J₀ b hnm).toAlmostComplex =
+      leftInvariantSmoothAlmostComplexStructure (I := I) J₀ := by rfl
+
 @[simp] theorem leftInvariantNordenStructure_J_mulInvariant (a : GroupLieAlgebra I G) (x : G) :
     (leftInvariantNordenStructure J₀ b hnm).J x (mulInvariantVectorField a x) =
-      mulInvariantVectorField (J₀ a) x := by
-  change leftTransEquiv (I := I) x (J₀ ((leftTransEquiv (I := I) x).symm
-    (leftTransEquiv (I := I) x a))) = leftTransEquiv (I := I) x (J₀ a)
-  rw [LinearEquiv.symm_apply_apply]
+      mulInvariantVectorField (J₀ a) x :=
+  leftInvariantSmoothAlmostComplexStructure_apply_mulInvariant J₀ a x
 
 @[simp] theorem leftInvariantNordenStructure_metric_mulInvariant
     (a c : GroupLieAlgebra I G) (x : G) :
@@ -207,7 +252,7 @@ theorem leftInvariantNordenStructure_nijenhuis_mulInvariant
   have hbr (u v : GroupLieAlgebra I G) :
       mlieBracket I (mulInvariantVectorField u) (mulInvariantVectorField v) =
         mulInvariantVectorField ⁅u, v⁆ := by
-    rw [GroupLieAlgebra.bracket_def]; exact (mulInvariantVector_mlieBracket u v).symm
+    rw [GroupLieAlgebra.bracket_def]; exact (mulInvariantVectorField_mlieBracket u v).symm
   rw [(leftInvariantNordenStructure J₀ b hnm).toAlmostComplex.nijenhuis_apply
       (mdifferentiableAt_mulInvariantVectorField a)
       (mdifferentiableAt_mulInvariantVectorField c),
@@ -329,6 +374,19 @@ theorem leftInvariantNordenStructure_leeFormTheta_mulInvariant
       (leftInvariant_metric_isom J₀ b hnm x)]
   congr 1; ext u v
   exact leftInvariant_tensorF_eq_one J₀ b hnm nablaAlg hnabla u v a x
+
+/-- Constancy of `θ*` along left-invariant vector fields. -/
+theorem leftInvariantNordenStructure_leeFormThetaStar_mulInvariant
+    (a : GroupLieAlgebra I G) (x : G) :
+    (leftInvariantNordenStructure J₀ b hnm).leeFormThetaStar x (mulInvariantVectorField a x) =
+      (leftInvariantNordenStructure J₀ b hnm).leeFormThetaStar 1 a := by
+  rw [NordenStructure.leeFormThetaStar_apply, NordenStructure.leeFormThetaStar_apply,
+    leftInvariantNordenStructure_J_mulInvariant,
+    leftInvariantNordenStructure_leeFormTheta_mulInvariant J₀ b hnm nablaAlg hnabla (J₀ a) x]
+  have h1 : (leftInvariantNordenStructure J₀ b hnm).J 1 a = J₀ a := by
+    simpa only [mulInvariantVectorField_one] using
+      leftInvariantNordenStructure_J_mulInvariant J₀ b hnm a 1
+  rw [h1]
 
 /-- Constancy of `‖∇J‖²` on a left-invariant Norden Lie group. -/
 theorem leftInvariantNordenStructure_normSqCovDerivJ_const (x : G) :

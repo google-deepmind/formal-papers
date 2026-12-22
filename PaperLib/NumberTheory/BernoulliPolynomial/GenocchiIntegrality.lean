@@ -52,6 +52,11 @@ All results are proved unconditionally under standard Lean axioms.
 - `Bernoulli.den_genocchiNumber_div_dvd_two_pow`, `Bernoulli.exists_dyadic_genocchiNumber_div`:
   dyadic denominator bound $\mathrm{den}(G_{n+1}/(n+1)) \mid 2^{v_2(n+1)}$ and dyadic
   representation
+
+## References
+
+* Bakir Farhi, *On the sum of the values of a polynomial at natural numbers which form a
+  decreasing arithmetic progression*, arXiv:2110.07400 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -78,6 +78,8 @@ positive, negative, and hypothesis-sharpness witnesses under standard Lean axiom
   and its Applications (2003), `doi:10.1016/j.laa.2003.07.015`.
 - Michael Tait and Josh Tobin, *Three conjectures in extremal spectral graph theory*, Journal of
   Combinatorial Theory, Series B (2017), `doi:10.1016/j.jctb.2017.04.006`.
+* Dheer Noal Desai, *Spectral Turán problems for intersecting even cycles*, arXiv:2303.15635
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -244,20 +246,20 @@ theorem adjSpectralRadius_induce_eq_of_component_of_ne_zero (G : SimpleGraph V)
   classical
   let C : G.ConnectedComponent := G.connectedComponentMk z
   let H : SimpleGraph C.supp := G.induce C.supp
-  let xC : C.supp → ℝ := fun v ↦ x v.1
+  let xC : C.supp → ℝ := fun v ↦ x v.val
   have hxC_eig : H.adjMatrix ℝ *ᵥ xC = G.adjSpectralRadius • xC := by
     ext v; rw [adjMatrix_mulVec_apply, Pi.smul_apply, smul_eq_mul]
-    have himg : (H.neighborFinset v).image Subtype.val = G.neighborFinset v.1 := by
+    have himg : (H.neighborFinset v).image Subtype.val = G.neighborFinset v.val := by
       ext w; simp only [Finset.mem_image, mem_neighborFinset, H, comap_adj,
         Function.Embedding.coe_subtype, Subtype.exists]
       exact ⟨fun ⟨_, _, hvw, rfl⟩ ↦ hvw,
-        fun hvw ↦ ⟨w, C.mem_supp_of_adj_mem_supp v.2 hvw, hvw, rfl⟩⟩
-    rw [show ∑ w ∈ H.neighborFinset v, xC w = ∑ w ∈ G.neighborFinset v.1, x w from by
+        fun hvw ↦ ⟨w, C.mem_supp_of_adj_mem_supp v.property hvw, hvw, rfl⟩⟩
+    rw [show ∑ w ∈ H.neighborFinset v, xC w = ∑ w ∈ G.neighborFinset v.val, x w from by
         rw [← himg, Finset.sum_image fun _ _ _ _ h ↦ Subtype.ext h],
-      adjSpectralRadius_mul_apply_eq_sum_neighborFinset hx_eig v.1]
+      adjSpectralRadius_mul_apply_eq_sum_neighborFinset hx_eig v.val]
   have hconn : H.Connected := C.connected_toSimpleGraph
   exact (hconn.eq_adjSpectralRadius_of_nonneg_mulVec_eq_smul
-    (fun v ↦ hx_nn v.1) (Function.ne_iff.mpr ⟨⟨z, rfl⟩, hxz⟩) hxC_eig).symm
+    (fun v ↦ hx_nn v.val) (Function.ne_iff.mpr ⟨⟨z, rfl⟩, hxz⟩) hxC_eig).symm
 
 /-- Component spectral-radius equality when `x z = 1`. -/
 theorem adjSpectralRadius_induce_eq_of_component (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -307,9 +309,9 @@ theorem adjSpectralRadius_lt_add_edge_of_not_connected (G : SimpleGraph V) [Deci
   -- Step 1: Identify `ρ(G)` with `ρ(G[S])` and embed `G[S]` into `G₀[S']`.
   have hcomp_eq := (G.adjSpectralRadius_induce_eq_of_component hx_nn hxz hx_eig).symm
   let f₀ : G.induce S →g G₀.induce S' :=
-    ⟨fun a ↦ ⟨a.1, Set.mem_insert_of_mem u a.2⟩, fun {a b} hab ↦ by simpa [G₀] using hab⟩
+    ⟨fun a ↦ ⟨a.val, Set.mem_insert_of_mem u a.property⟩, fun {a b} hab ↦ by simpa [G₀] using hab⟩
   have hle_G₀ := f₀.adjSpectralRadius_le_of_injective
-    fun _ _ h ↦ Subtype.ext (congrArg (fun x : S' ↦ x.1) h)
+    fun _ _ h ↦ Subtype.ext (congrArg (fun x : S' ↦ x.val) h)
   -- Step 2: Adding `s(u, z)` makes `G₀[S'] < G'[S']` and connects `G'[S']`.
   have hlt : G₀.induce S' < G'.induce S' := by
     refine lt_of_le_of_ne (fun _ _ hab ↦ Or.inl hab) fun heq ↦ ?_
@@ -328,9 +330,9 @@ theorem adjSpectralRadius_lt_add_edge_of_not_connected (G : SimpleGraph V) [Deci
       · exact Adj.reachable ((G.spanningCoe_induce_sup_edge_adj S huz w z).mpr
           (Or.inr (Or.inl ⟨rfl, rfl⟩)))
       · obtain ⟨p⟩ := C.connected_toSimpleGraph.preconnected ⟨w, hwS⟩ ⟨z, hzS⟩
-        let f : G.induce S →g G'.induce S' := ⟨fun a ↦ ⟨a.1, Set.mem_insert_of_mem u a.2⟩,
-          fun {a b} hab ↦ (G.spanningCoe_induce_sup_edge_adj S huz a.1 b.1).mpr
-            (Or.inl ⟨a.2, b.2, hab⟩)⟩
+        let f : G.induce S →g G'.induce S' := ⟨fun a ↦ ⟨a.val, Set.mem_insert_of_mem u a.property⟩,
+          fun {a b} hab ↦ (G.spanningCoe_induce_sup_edge_adj S huz a.val b.val).mpr
+            (Or.inl ⟨a.property, b.property, hab⟩)⟩
         exact (p.map f).reachable
     exact (hreach_z a).trans (hreach_z b).symm
   -- Step 3: Chain connected strict subgraph monotonicity with induced-subgraph monotonicity.
@@ -782,7 +784,17 @@ theorem isSpexExtremal_completeBipartiteGraph_fin_two_two_and_not_isMinorSpexExt
         | 2, 0 => ⟨Sum.inr 0, Or.inr rfl, Sum.inl 1, rfl, by simp [C4]⟩
         | 2, 1 => ⟨Sum.inl 0, Or.inl rfl, Sum.inr 1, rfl, by simp [C4]⟩
         | 0, 0 | 1, 1 | 2, 2 => absurd rfl hij
-  exact ⟨hC4_spex, hC4_min, fun hminor ↦ hminor.not_isMinor hC4_min⟩
+  have hsp : @IsSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4 (Classical.decRel C4.Adj) ⊤ :=
+    @Eq.ndrec (DecidableRel C4.Adj) _
+      (fun d ↦ @IsSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4 d ⊤) hC4_spex _
+      (Subsingleton.elim _ _)
+  refine ⟨hsp, hC4_min, fun hminor ↦ ?_⟩
+  have hm : @IsMinorSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4
+      instDecidableRelCompleteBipartiteGraphAdj ⊤ :=
+    @Eq.ndrec (DecidableRel C4.Adj) _
+      (fun d ↦ @IsMinorSpexExtremal (Fin 2 ⊕ Fin 2) (Fin 3) _ C4 d ⊤) hminor _
+      (Subsingleton.elim _ _)
+  exact hm.not_isMinor hC4_min
 
 end SimpleGraph
 

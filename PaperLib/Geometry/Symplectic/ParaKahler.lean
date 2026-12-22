@@ -6,9 +6,13 @@ public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 
 import Mathlib.Geometry.Manifold.VectorBundle.Tensoriality
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Prod
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
 import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -52,6 +56,9 @@ negative witnesses on `ℝ × ℝ` and `(ℝ × ℝ) × (ℝ × ℝ)`.
   2517–2519.
 * P. Libermann, C.-M. Marle, *Symplectic Geometry and Analytical Mechanics*, Reidel, 1987, Ch.
   III.
+* Prosper Rosaire Mama Assandje, Frédéric Barbaresco, Romain Nimpa Pefoukeu, Michel Bertrand
+  Djiadeu Ngaha, Nozah Mba Frankel, *Geometric Dissipation Structures and the Koszul Form*,
+  arXiv:2609.30976 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -450,7 +457,7 @@ theorem mdifferentiableAt_apply (K : SmoothSplitComplexStructure I M) {b : N →
     (hV : MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (V y)) y₀) :
     MDifferentiableAt I' I.tangent (fun y ↦ TotalSpace.mk' E (b y) (K (b y) (V y))) y₀ :=
   ((K.toEndomorphism.contMDiff.mdifferentiableAt (by simp)).comp y₀
-    ((mdifferentiableAt_totalSpace _ _).1 hV).1).clm_bundle_apply hV
+    ((mdifferentiableAt_totalSpace_iff _ _).1 hV).1).clm_bundle_apply hV
 /-- Applying `K` preserves differentiability on a set `s`. -/
 theorem mdifferentiableOn_apply (K : SmoothSplitComplexStructure I M) {s : Set N} {b : N → M}
     {V : ∀ y : N, TangentSpace I (b y)}
@@ -904,7 +911,7 @@ private theorem isContMDiffDistribution_plusDistribution_of_isParaHermitian
     ∑ s, ContinuousLinearMap.smulRight (ContinuousLinearMap.proj s) (e ⟨y, Z s y⟩).2
   have hA_cont : ContMDiffOn I 𝓘(ℝ, ((Fin r ⊕ Fin r) → ℝ) →L[ℝ] E) ∞ A e.baseSet :=
     contMDiffOn_finsetSum fun s _ ↦
-      ((ContinuousLinearMap.smulRightL ℝ ((Fin r ⊕ Fin r) → ℝ) E
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ((Fin r ⊕ Fin r) → ℝ) E
         (ContinuousLinearMap.proj s)).contDiff (n := ∞)).contMDiff.comp_contMDiffOn
           (contMDiff_snd.comp_contMDiffOn (e.contMDiffOn.comp
             (Sum.rec hX_cont hY_cont s) fun y hy ↦ e.mem_source.mpr hy))
@@ -914,13 +921,13 @@ private theorem isContMDiffDistribution_plusDistribution_of_isParaHermitian
     simp only [A, FunLike.coe_sum, Finset.sum_apply,
       ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.proj_apply, ← h, map_sum, map_smul]
   have hX₀ : ∀ i, X i x₀ = (b₁ i : TangentSpace I x₀) := fun i ↦ by
-    have hmem := (K.mem_plusDistribution_iff).1 (b₁ i).2
+    have hmem := (K.mem_plusDistribution_iff).1 (b₁ i).property
     dsimp only [X]; rw [TangentBundle.trivializationAt_symm_apply_self]
     dsimp only [u₁]; rw [TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self]
     change (2⁻¹ : ℝ) • ((b₁ i : TangentSpace I x₀) + K x₀ (b₁ i : TangentSpace I x₀)) = _
     rw [hmem]; module
   have hY₀ : ∀ j, Y j x₀ = (b₂ j : TangentSpace I x₀) := fun j ↦ by
-    have hmem := (K.mem_minusDistribution_iff).1 (b₂ j).2
+    have hmem := (K.mem_minusDistribution_iff).1 (b₂ j).property
     dsimp only [Y]; rw [TangentBundle.trivializationAt_symm_apply_self]
     dsimp only [u₂]; rw [TauCeti.Manifold.continuousLinearMapAt_trivializationAt_self]
     change (2⁻¹ : ℝ) • ((b₂ j : TangentSpace I x₀) - K x₀ (b₂ j : TangentSpace I x₀)) = _
@@ -932,9 +939,9 @@ private theorem isContMDiffDistribution_plusDistribution_of_isParaHermitian
       simpa [Z, Fintype.sum_sum_type, hX₀, hY₀] using hc
     have hz1 : ∑ i : Fin r, c (Sum.inl i) • (b₁ i : TangentSpace I x₀) = 0 :=
       Submodule.disjoint_def.1 (K.isCompl_plusDistribution_minusDistribution x₀).disjoint _
-        (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₁ i).2)
+        (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (b₁ i).property)
         ((eq_neg_of_add_eq_zero_left hsum) ▸ (K.minusDistribution x₀).neg_mem
-          (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (b₂ j).2))
+          (Submodule.sum_mem _ fun j _ ↦ Submodule.smul_mem _ _ (b₂ j).property))
     have hz2 : ∑ j : Fin r, c (Sum.inr j) • (b₂ j : TangentSpace I x₀) = 0 := by
       rwa [hz1, zero_add] at hsum
     rcases s with i | j

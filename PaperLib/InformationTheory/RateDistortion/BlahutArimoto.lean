@@ -55,6 +55,11 @@ $\beta = 0$, and an explicit binary symmetric channel iteration benchmark on `Fi
   `InformationTheory.blahutArimotoIter_zero_beta_succ`,
   `InformationTheory.rdLagrangian_blahutArimotoIter_zero_beta_succ`,
   `InformationTheory.blahutArimotoIter_fin2_step_one`.
+
+## References
+
+* Dilip Arumugam, Benjamin Van Roy, *Deciding What to Learn: A Rate-Distortion Approach*,
+  arXiv:2101.06197 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

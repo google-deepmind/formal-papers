@@ -40,6 +40,11 @@ Müntz–Szász completeness characterizations in $L^2([0, 1], \mathbb{R})$ and 
   `ContinuousMap.one_notMem_topologicalClosure_span_muntzPower`,
   `ContinuousMap.mem_topologicalClosure_span_muntzPower_iff_eval_zero_eq_zero`: uniform
   $C([0, 1], \mathbb{R})$ Müntz–Szász equivalence, hyperplane theorem, and witnesses.
+
+## References
+
+* Lloyd N. Trefethen, *Spectacularly large expansion coefficients in M\"untz's theorem*,
+  arXiv:2208.04176 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -465,11 +470,11 @@ namespace ContinuousMap
 
 /-- The continuous real power function $q_\alpha(t) = t^\alpha$ on $[0, 1]$ for $\alpha \ge 0$. -/
 noncomputable def muntzPower (α : ℝ) (hα : 0 ≤ α) : C(Set.Icc (0 : ℝ) 1, ℝ) :=
-  ⟨fun t ↦ (t : ℝ) ^ α, (Real.continuous_rpow_const hα).comp continuous_subtype_val⟩
+  ⟨fun t ↦ (t : ℝ) ^ α, (Real.continuous_rpow_const hα).comp continuous_subtypeVal⟩
 
 /-- Definitional equation for `ContinuousMap.muntzPower`. -/
 theorem muntzPower_def (α : ℝ) (hα : 0 ≤ α) : muntzPower α hα =
-    ⟨fun t ↦ (t : ℝ) ^ α, (Real.continuous_rpow_const hα).comp continuous_subtype_val⟩ := rfl
+    ⟨fun t ↦ (t : ℝ) ^ α, (Real.continuous_rpow_const hα).comp continuous_subtypeVal⟩ := rfl
 
 @[simp, grind =] theorem muntzPower_apply (α : ℝ) (hα : 0 ≤ α) (t : Set.Icc (0 : ℝ) 1) :
     muntzPower α hα t = (t : ℝ) ^ α := rfl
@@ -480,7 +485,7 @@ private theorem memLp_extend_Icc (h : C(Set.Icc (0 : ℝ) 1, ℝ)) :
     MemLp (fun t : ℝ ↦ if ht : t ∈ Set.Icc (0 : ℝ) 1 then h ⟨t, ht⟩ else 0) 2
       MeasureTheory.unitIntervalMeasure :=
   MemLp.of_bound ((continuousOn_iff_continuous_domRestrict.mpr <|
-    h.continuous.congr fun z ↦ by simp [Set.domRestrict, z.2]).aestronglyMeasurable
+    h.continuous.congr fun z ↦ by simp [Set.domRestrict, z.property]).aestronglyMeasurable
       measurableSet_Icc) ‖h‖ (by
     filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
     simp only [ht, ↓reduceDIte]; exact h.norm_coe_le_norm ⟨t, ht⟩)
@@ -520,7 +525,7 @@ private theorem topologicalClosure_span_nat_muntzPower :
   have hsum : P.toContinuousMapOn (Set.Icc (0 : ℝ) 1) =
       ∑ i ∈ P.support, P.coeff i • muntzPower (i : ℝ) (Nat.cast_nonneg i) := by
     ext t; rw [Polynomial.toContinuousMapOn_apply, Polynomial.toContinuousMap_apply, P.eval_eq_sum,
-      Polynomial.sum_def, ContinuousMap.coe_sum, Finset.sum_apply]
+      Polynomial.sum_def, FunLike.coe_sum, Finset.sum_apply]
     exact Finset.sum_congr rfl fun i _ ↦ by simp [Real.rpow_natCast]
   rw [SetLike.mem_coe, hsum]
   exact Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
@@ -536,7 +541,7 @@ private theorem topologicalClosure_span_nat_muntzPowerLp :
   have hsub : Set.range (BoundedContinuousFunction.toLp 2 unitIntervalMeasure ℝ) ⊆
       Set.range ContinuousMap.extendToLpCLM := by
     rintro _ ⟨g, rfl⟩
-    refine ⟨⟨fun t ↦ g t, g.continuous.comp continuous_subtype_val⟩, ?_⟩
+    refine ⟨⟨fun t ↦ g t, g.continuous.comp continuous_subtypeVal⟩, ?_⟩
     ext1; filter_upwards [MemLp.coeFn_toLp (ContinuousMap.memLp_extend_Icc _),
       BoundedContinuousFunction.coeFn_toLp 2 unitIntervalMeasure ℝ g,
       ae_restrict_mem measurableSet_Icc] with t h1 h2 ht
@@ -642,23 +647,23 @@ private theorem mem_topologicalClosure_muntzPower_of_gt_one {lam : ℕ → ℝ}
         rw [ht1, ht2]; by_cases htx : t ∈ Set.Icc (0 : ℝ) (x : ℝ) <;> simp [htx]
       rw [integral_congr_ae hae, MeasureTheory.unitIntervalMeasure,
         integral_indicator measurableSet_Icc, Measure.restrict_restrict measurableSet_Icc,
-        Set.inter_eq_self_of_subset_left (Set.Icc_subset_Icc_right x.2.2),
-        integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le x.2.1,
+        Set.inter_eq_self_of_subset_left (Set.Icc_subset_Icc_right x.property.2),
+        integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le x.property.1,
         integral_rpow (Or.inl (by linarith)), Real.zero_rpow (by linarith), sub_zero]
     let diff_lp := MeasureTheory.muntzPowerLp (m0 : ℝ) (by linarith [Nat.cast_nonneg (α := ℝ) m0]) -
       c.sum fun j a ↦ a • MeasureTheory.muntzPowerLp (mu j) (by linarith [hmu_pos j])
     have hval : (muntzPower (n : ℝ) (Nat.cast_nonneg n) - q_approx) x =
         (n : ℝ) * ⟪ind_lp, diff_lp⟫_ℝ := by
-      simp only [ContinuousMap.sub_apply, muntzPower_apply, q_approx, diff_lp, inner_sub_right]
+      simp only [sub_apply, muntzPower_apply, q_approx, diff_lp, inner_sub_right]
       have h1 := hinner (m0 : ℝ) (Nat.cast_nonneg m0); rw [hm0_1] at h1
       have hsum_eval : (c.sum fun j a ↦ ((n : ℝ) * a / lam j) •
           muntzPower (lam j) (by linarith [hgt j])) x =
           (n : ℝ) * ⟪ind_lp, c.sum fun j a ↦
             a • MeasureTheory.muntzPowerLp (mu j) (by linarith [hmu_pos j])⟫_ℝ := by
-        rw [Finsupp.sum, Finsupp.sum, ContinuousMap.coe_sum, Finset.sum_apply, inner_sum,
+        rw [Finsupp.sum, Finsupp.sum, FunLike.coe_sum, Finset.sum_apply, inner_sum,
           Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [ContinuousMap.smul_apply, muntzPower_apply, smul_eq_mul, inner_smul_right,
+        rw [smul_apply, muntzPower_apply, smul_eq_mul, inner_smul_right,
           hinner (mu j) (hmu_pos j).le, show mu j + 1 = lam j from sub_add_cancel _ _]; ring
       rw [hsum_eval, h1, mul_sub]; congr 1; field_simp [hn_pos.ne']
     rw [Real.norm_eq_abs, hval, abs_mul, abs_of_pos hn_pos]
@@ -691,13 +696,13 @@ private theorem mem_topologicalClosure_muntzPower_of_bounded_below {lam : ℕ �
       exact one_div_le_one_div_of_le (by linarith [htilde_gt j])
         (by dsimp [lam_tilde]; nlinarith [Nat.nth_mem_of_infinite hB_inf j])
     let φ : C(Set.Icc (0 : ℝ) 1, Set.Icc (0 : ℝ) 1) :=
-      ⟨fun t ↦ ⟨(t : ℝ) ^ (1 / (M : ℝ)), Real.rpow_nonneg t.2.1 _,
-        Real.rpow_le_one t.2.1 t.2.2 (by positivity)⟩,
-        ((Real.continuous_rpow_const (by positivity)).comp continuous_subtype_val).subtype_mk _⟩
+      ⟨fun t ↦ ⟨(t : ℝ) ^ (1 / (M : ℝ)), Real.rpow_nonneg t.property.1 _,
+        Real.rpow_le_one t.property.1 t.property.2 (by positivity)⟩,
+        ((Real.continuous_rpow_const (by positivity)).comp continuous_subtypeVal).subtype_mk _⟩
     have hcomp_pow (α : ℝ) (hα : 0 ≤ α) :
         compCLM (R := ℝ) ℝ φ (muntzPower ((M : ℝ) * α) (by positivity)) = muntzPower α hα := by
       ext t; change ((t : ℝ) ^ (1 / (M : ℝ))) ^ ((M : ℝ) * α) = (t : ℝ) ^ α
-      rw [← Real.rpow_mul t.2.1]; congr 1; field_simp [hM_real.ne']
+      rw [← Real.rpow_mul t.property.1]; congr 1; field_simp [hM_real.ne']
     have himg := Submodule.topologicalClosure_map (compCLM (R := ℝ) ℝ φ) _
       (Submodule.mem_map_of_mem (mem_topologicalClosure_muntzPower_of_gt_one htilde_inj htilde_gt
         htilde_div (Nat.mul_pos hM_pos hn)))
@@ -705,7 +710,7 @@ private theorem mem_topologicalClosure_muntzPower_of_bounded_below {lam : ℕ �
         (muntzPower ((M * n : ℕ) : ℝ) (Nat.cast_nonneg _))) =
           muntzPower (n : ℝ) (Nat.cast_nonneg n) := by
       ext t; change ((t : ℝ) ^ (1 / (M : ℝ))) ^ ((M * n : ℕ) : ℝ) = (t : ℝ) ^ (n : ℝ)
-      rw [Nat.cast_mul, ← Real.rpow_mul t.2.1]; congr 1; field_simp [hM_real.ne']
+      rw [Nat.cast_mul, ← Real.rpow_mul t.property.1]; congr 1; field_simp [hM_real.ne']
     rw [hMn_eq] at himg; refine Submodule.topologicalClosure_mono ?_ himg
     rw [Submodule.map_span, Submodule.span_le]; rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
     change compCLM (R := ℝ) ℝ φ (muntzPower ((M : ℝ) * lam (idx j)) _) ∈ _

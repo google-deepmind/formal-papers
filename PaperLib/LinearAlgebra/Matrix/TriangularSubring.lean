@@ -30,7 +30,7 @@ explicit quotient ring equivalences over arbitrary rings `R`.
 * `Matrix.upperToeplitzSubring`, `Matrix.upperToeplitzSubring_def`,
   `Matrix.mem_upperToeplitzSubring`,
   `Matrix.upperToeplitzSubring_le_constDiagUpperTriangularSubring`,
-  `Matrix.jordanShift_mem_upperToeplitzSubring`,
+  `Matrix.superdiagonalShift_mem_upperToeplitzSubring`,
   `Matrix.single_zero_last_mem_upperToeplitzSubring`: the upper-Toeplitz subring `V_n(R)` on
   `Fin n`.
 * `Matrix.polyToUpperToeplitzRingHom`, `Matrix.polyToUpperToeplitzRingHom_def`,
@@ -137,7 +137,7 @@ diagonal. -/
 def constDiagUpperTriangularSubring (n : ℕ) (R : Type*) [Ring R] :
     Subring (Matrix (Fin n) (Fin n) R) where
   carrier := {M | M.IsUpperTriangular ∧ ∀ i j : Fin n, M i i = M j j}
-  zero_mem' := ⟨blockTriangular_zero, fun _ _ ↦ rfl⟩
+  zero_mem' := ⟨BlockTriangular.zero, fun _ _ ↦ rfl⟩
   one_mem' := ⟨blockTriangular_one, fun i j ↦ by simp⟩
   add_mem' hA hB := ⟨hA.1.add hB.1, fun i j ↦ by simp [hA.2 i j, hB.2 i j]⟩
   neg_mem' hA := ⟨hA.1.neg, fun i j ↦ by simp [hA.2 i j]⟩
@@ -182,11 +182,11 @@ section UpperToeplitzSubring
 
 private lemma upperToeplitz_mul_mem {n : ℕ} {R : Type*} [Ring R] {A B : Matrix (Fin n) (Fin n) R}
     (hA : A.IsUpperTriangular ∧ ∀ (i j i' j' : Fin n),
-      i ≤ j → i' ≤ j' → j.1 - i.1 = j'.1 - i'.1 → A i j = A i' j')
+      i ≤ j → i' ≤ j' → j.val - i.val = j'.val - i'.val → A i j = A i' j')
     (hB : B.IsUpperTriangular ∧ ∀ (i j i' j' : Fin n),
-      i ≤ j → i' ≤ j' → j.1 - i.1 = j'.1 - i'.1 → B i j = B i' j') :
+      i ≤ j → i' ≤ j' → j.val - i.val = j'.val - i'.val → B i j = B i' j') :
     (A * B).IsUpperTriangular ∧ ∀ (i j i' j' : Fin n),
-      i ≤ j → i' ≤ j' → j.1 - i.1 = j'.1 - i'.1 → (A * B) i j = (A * B) i' j' := by
+      i ≤ j → i' ≤ j' → j.val - i.val = j'.val - i'.val → (A * B) i j = (A * B) i' j' := by
   refine ⟨hA.1.mul hB.1, fun i j i' j' hij hi'j' hdiff ↦ ?_⟩
   have hsum_eq (a b : Fin n) : (A * B) a b = ∑ k ∈ Finset.Icc a b, A a k * B k b := by
     rw [Matrix.mul_apply, ← Finset.sum_subset (Finset.subset_univ (Finset.Icc a b))]
@@ -197,20 +197,20 @@ private lemma upperToeplitz_mul_mem {n : ℕ} {R : Type*} [Ring R] {A B : Matrix
     · rw [hB.1 hbk, mul_zero]
   rw [hsum_eq i j, hsum_eq i' j']
   refine Finset.sum_bij
-    (fun k hk ↦ ⟨k.1 - i.1 + i'.1, by
+    (fun k hk ↦ ⟨k.val - i.val + i'.val, by
       simp only [Finset.mem_Icc, Fin.le_iff_val_le_val] at hk; have := j'.isLt; omega⟩)
     (fun k hk ↦ by simp only [Finset.mem_Icc, Fin.le_iff_val_le_val] at hk ⊢; omega)
     (fun k₁ hk₁ k₂ hk₂ heq ↦ by
       simp only [Finset.mem_Icc, Fin.le_iff_val_le_val] at hk₁ hk₂
-      have hval : k₁.1 - i.1 + i'.1 = k₂.1 - i.1 + i'.1 := congrArg Fin.val heq
+      have hval : k₁.val - i.val + i'.val = k₂.val - i.val + i'.val := congrArg Fin.val heq
       ext; omega)
     (fun k' hk' ↦ by
       simp only [Finset.mem_Icc, Fin.le_iff_val_le_val] at hk'
-      exact ⟨⟨k'.1 - i'.1 + i.1, by have := j.isLt; omega⟩,
+      exact ⟨⟨k'.val - i'.val + i.val, by have := j.isLt; omega⟩,
         by simp only [Finset.mem_Icc, Fin.le_iff_val_le_val]; omega, by ext; dsimp; omega⟩)
     (fun k hk ↦ by
       simp only [Finset.mem_Icc, Fin.le_iff_val_le_val] at hk
-      let k' : Fin n := ⟨k.1 - i.1 + i'.1, by have := j'.isLt; omega⟩
+      let k' : Fin n := ⟨k.val - i.val + i'.val, by have := j'.isLt; omega⟩
       have hk1 : i' ≤ k' := Fin.le_iff_val_le_val.mpr (by dsimp [k']; omega)
       have hk2 : k' ≤ j' := Fin.le_iff_val_le_val.mpr (by dsimp [k']; omega)
       rw [hA.2 i k i' k' hk.1 hk1 (by dsimp [k']; omega),
@@ -221,12 +221,12 @@ triangular matrices whose entries depend only on the diagonal offset `j - i`. -/
 def upperToeplitzSubring (n : ℕ) (R : Type*) [Ring R] :
     Subring (Matrix (Fin n) (Fin n) R) where
   carrier := {M | M.IsUpperTriangular ∧ ∀ (i j i' j' : Fin n),
-    i ≤ j → i' ≤ j' → j.1 - i.1 = j'.1 - i'.1 → M i j = M i' j'}
-  zero_mem' := ⟨blockTriangular_zero, fun _ _ _ _ _ _ _ ↦ rfl⟩
+    i ≤ j → i' ≤ j' → j.val - i.val = j'.val - i'.val → M i j = M i' j'}
+  zero_mem' := ⟨BlockTriangular.zero, fun _ _ _ _ _ _ _ ↦ rfl⟩
   one_mem' := ⟨blockTriangular_one, fun i j i' j' hij hi'j' hdiff ↦ by
     have hij' : i = j ↔ i' = j' := by
       simp only [Fin.ext_iff]
-      have h1 : i.1 ≤ j.1 := hij; have h2 : i'.1 ≤ j'.1 := hi'j'; omega
+      have h1 : i.val ≤ j.val := hij; have h2 : i'.val ≤ j'.val := hi'j'; omega
     by_cases h : i = j
     · rw [h, hij'.mp h, Matrix.one_apply_eq, Matrix.one_apply_eq]
     · rw [Matrix.one_apply_ne h, Matrix.one_apply_ne (mt hij'.mpr h)]⟩
@@ -240,7 +240,7 @@ def upperToeplitzSubring (n : ℕ) (R : Type*) [Ring R] :
 theorem upperToeplitzSubring_def (n : ℕ) (R : Type*) [Ring R] :
     (upperToeplitzSubring n R : Set (Matrix (Fin n) (Fin n) R)) =
       {M | M.IsUpperTriangular ∧ ∀ (i j i' j' : Fin n),
-        i ≤ j → i' ≤ j' → j.1 - i.1 = j'.1 - i'.1 → M i j = M i' j'} := by rfl
+        i ≤ j → i' ≤ j' → j.val - i.val = j'.val - i'.val → M i j = M i' j'} := by rfl
 
 variable {n : ℕ} {R : Type*} [Ring R]
 
@@ -248,7 +248,7 @@ variable {n : ℕ} {R : Type*} [Ring R]
 theorem mem_upperToeplitzSubring {M : Matrix (Fin n) (Fin n) R} :
     M ∈ upperToeplitzSubring n R ↔
       M.IsUpperTriangular ∧ ∀ (i j i' j' : Fin n),
-        i ≤ j → i' ≤ j' → j.1 - i.1 = j'.1 - i'.1 → M i j = M i' j' := by rfl
+        i ≤ j → i' ≤ j' → j.val - i.val = j'.val - i'.val → M i j = M i' j' := by rfl
 
 /-- Every upper-Toeplitz matrix has constant main diagonal:
 `upperToeplitzSubring n R ≤ constDiagUpperTriangularSubring n R`. -/
@@ -256,16 +256,16 @@ theorem upperToeplitzSubring_le_constDiagUpperTriangularSubring :
     upperToeplitzSubring n R ≤ constDiagUpperTriangularSubring n R :=
   fun _ hM ↦ ⟨hM.1, fun i j ↦ hM.2 i i j j le_rfl le_rfl (by omega)⟩
 
-/-- The superdiagonal Jordan shift matrix `Matrix.jordanShift R n` belongs to
+/-- The superdiagonal shift matrix `TauCeti.superdiagonalShift (A := R) n` belongs to
 `upperToeplitzSubring n R`. -/
-theorem jordanShift_mem_upperToeplitzSubring :
-    jordanShift R n ∈ upperToeplitzSubring n R := by
-  refine ⟨(isStrictlyUpperTriangular_jordanShift R n).isUpperTriangular,
+theorem superdiagonalShift_mem_upperToeplitzSubring :
+    TauCeti.superdiagonalShift (A := R) n ∈ upperToeplitzSubring n R := by
+  refine ⟨StrictBlockTriangular.blockTriangular (isStrictlyUpperTriangular_superdiagonalShift R n),
     fun i j i' j' hij hi'j' hdiff ↦ ?_⟩
-  simp only [jordanShift_apply]
-  have hiff : i.1 + 1 = j.1 ↔ i'.1 + 1 = j'.1 := by
-    have h1 : i.1 ≤ j.1 := hij; have h2 : i'.1 ≤ j'.1 := hi'j'; omega
-  by_cases h : i.1 + 1 = j.1
+  simp only [TauCeti.superdiagonalShift_apply]
+  have hiff : j.val = i.val + 1 ↔ j'.val = i'.val + 1 := by
+    have h1 : i.val ≤ j.val := hij; have h2 : i'.val ≤ j'.val := hi'j'; omega
+  by_cases h : j.val = i.val + 1
   · simp [h, hiff.mp h]
   · simp [h, mt hiff.mpr h]
 
@@ -277,7 +277,7 @@ theorem single_zero_last_mem_upperToeplitzSubring {m : ℕ} [NeZero m] (r : R) :
     fun i j i' j' hij hi'j' hdiff ↦ ?_⟩
   have hiff : (i = 0 ∧ j = ⊤) ↔ (i' = 0 ∧ j' = ⊤) := by
     simp only [Fin.ext_iff, Fin.val_zero, Fin.val_top]
-    have h1 : i.1 ≤ j.1 := hij; have h2 : i'.1 ≤ j'.1 := hi'j'
+    have h1 : i.val ≤ j.val := hij; have h2 : i'.val ≤ j'.val := hi'j'
     have hj := j.isLt; have hj' := j'.isLt; omega
   by_cases h : i = 0 ∧ j = ⊤
   · rw [h.1, h.2, (hiff.mp h).1, (hiff.mp h).2]
@@ -294,7 +294,7 @@ section UpperToeplitzQuotient
 
 private def polyToUpperToeplitzMatrix {R : Type*} [Ring R] (n : ℕ) (p : R[X]) :
     Matrix (Fin n) (Fin n) R :=
-  Matrix.of fun i j ↦ if i ≤ j then p.coeff (j.1 - i.1) else 0
+  Matrix.of fun i j ↦ if i ≤ j then p.coeff (j.val - i.val) else 0
 
 private lemma polyToUpperToeplitzMatrix_mem {R : Type*} [Ring R] (n : ℕ) (p : R[X]) :
     polyToUpperToeplitzMatrix n p ∈ upperToeplitzSubring n R := by
@@ -310,32 +310,34 @@ noncomputable def polyToUpperToeplitzRingHom (n : ℕ) (R : Type*) [Ring R] :
   toFun p := ⟨polyToUpperToeplitzMatrix n p, polyToUpperToeplitzMatrix_mem n p⟩
   map_one' := by
     ext i j
-    change (if i ≤ j then (1 : R[X]).coeff (j.1 - i.1) else 0) = (1 : Matrix (Fin n) (Fin n) R) i j
+    change (if i ≤ j then (1 : R[X]).coeff (j.val - i.val) else 0) =
+        (1 : Matrix (Fin n) (Fin n) R) i j
     rw [Polynomial.coeff_one]
     by_cases hij : i = j
     · subst hij; simp
     · rw [Matrix.one_apply_ne hij]
       split_ifs with hle hsub
-      · exfalso; apply hij; ext; have hle' : i.1 ≤ j.1 := hle; omega
+      · exfalso; apply hij; ext; have hle' : i.val ≤ j.val := hle; omega
       · rfl
       · rfl
   map_zero' := by ext i j; simp [polyToUpperToeplitzMatrix]
   map_add' p q := by
     ext i j
-    change (if i ≤ j then (p + q).coeff (j.1 - i.1) else 0) =
-      (if i ≤ j then p.coeff (j.1 - i.1) else 0) + (if i ≤ j then q.coeff (j.1 - i.1) else 0)
+    change (if i ≤ j then (p + q).coeff (j.val - i.val) else 0) =
+      (if i ≤ j then p.coeff (j.val - i.val) else 0) + (if i ≤
+          j then q.coeff (j.val - i.val) else 0)
     split_ifs <;> simp
   map_mul' p q := by
     ext i j
-    change (if i ≤ j then (p * q).coeff (j.1 - i.1) else 0) =
-      ∑ k : Fin n, (if i ≤ k then p.coeff (k.1 - i.1) else 0) *
-        (if k ≤ j then q.coeff (j.1 - k.1) else 0)
+    change (if i ≤ j then (p * q).coeff (j.val - i.val) else 0) =
+      ∑ k : Fin n, (if i ≤ k then p.coeff (k.val - i.val) else 0) *
+        (if k ≤ j then q.coeff (j.val - k.val) else 0)
     by_cases hij : i ≤ j
     · rw [ite_eq_left hij, Polynomial.coeff_mul,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b ↦ p.coeff a * q.coeff b),
         ← Finset.sum_subset (Finset.subset_univ (Finset.Icc i j))]
       · symm
-        refine Finset.sum_bij (fun k _ ↦ k.1 - i.1)
+        refine Finset.sum_bij (fun k _ ↦ k.val - i.val)
           (fun k hk ↦ by
             simp only [Finset.mem_Icc, Fin.le_iff_val_le_val] at hk
             simp only [Finset.mem_range]; omega)
@@ -343,12 +345,12 @@ noncomputable def polyToUpperToeplitzRingHom (n : ℕ) (R : Type*) [Ring R] :
             simp only [Finset.mem_Icc, Fin.le_iff_val_le_val] at hk₁ hk₂; ext; omega)
           (fun m hm ↦ by
             simp only [Finset.mem_range] at hm
-            exact ⟨⟨i.1 + m, by have := j.isLt; omega⟩,
+            exact ⟨⟨i.val + m, by have := j.isLt; omega⟩,
               by simp only [Finset.mem_Icc, Fin.le_iff_val_le_val]; omega, by dsimp; omega⟩)
           (fun k hk ↦ by
             simp only [Finset.mem_Icc] at hk
             rw [ite_eq_left hk.1, ite_eq_left hk.2]; congr 2
-            have h1 : i.1 ≤ k.1 := hk.1; have h2 : k.1 ≤ j.1 := hk.2; omega)
+            have h1 : i.val ≤ k.val := hk.1; have h2 : k.val ≤ j.val := hk.2; omega)
       · intro k _ hk
         simp only [Finset.mem_Icc, not_and_or] at hk
         rcases hk with hik | hkj
@@ -362,27 +364,28 @@ noncomputable def polyToUpperToeplitzRingHom (n : ℕ) (R : Type*) [Ring R] :
 
 theorem polyToUpperToeplitzRingHom_def (n : ℕ) (R : Type*) [Ring R] (p : R[X]) :
     (polyToUpperToeplitzRingHom n R p : Matrix (Fin n) (Fin n) R) =
-      Matrix.of fun i j ↦ if i ≤ j then p.coeff (j.1 - i.1) else 0 := by rfl
+      Matrix.of fun i j ↦ if i ≤ j then p.coeff (j.val - i.val) else 0 := by rfl
 
 @[simp, grind =]
 theorem polyToUpperToeplitzRingHom_apply (n : ℕ) (R : Type*) [Ring R] (p : R[X])
     (i j : Fin n) :
     (polyToUpperToeplitzRingHom n R p : Matrix (Fin n) (Fin n) R) i j =
-      if i ≤ j then p.coeff (j.1 - i.1) else 0 := by rfl
+      if i ≤ j then p.coeff (j.val - i.val) else 0 := by rfl
 
-/-- The polynomial indeterminate `X` maps to the Jordan shift matrix `Matrix.jordanShift R n`. -/
+/-- The polynomial indeterminate `X` maps to the superdiagonal shift matrix
+`TauCeti.superdiagonalShift (A := R) n`. -/
 theorem coe_polyToUpperToeplitzRingHom_X (n : ℕ) (R : Type*) [Ring R] :
     (polyToUpperToeplitzRingHom n R Polynomial.X : Matrix (Fin n) (Fin n) R) =
-      jordanShift R n := by
+      TauCeti.superdiagonalShift (A := R) n := by
   ext i j
-  rw [polyToUpperToeplitzRingHom_apply, jordanShift_apply, Polynomial.coeff_X]
-  by_cases h : i.1 + 1 = j.1
+  rw [polyToUpperToeplitzRingHom_apply, TauCeti.superdiagonalShift_apply, Polynomial.coeff_X]
+  by_cases h : j.val = i.val + 1
   · have hle : i ≤ j := Fin.le_iff_val_le_val.mpr (by omega)
-    have hsub : 1 = j.1 - i.1 := by omega
-    simp [hle, hsub]
+    have hsub : j.val - i.val = 1 := by omega
+    rw [ite_eq_left hle, ite_eq_left hsub, ite_eq_left h]
   · rw [ite_eq_right h]
     split_ifs with hle hsub
-    · exfalso; have hle' : i.1 ≤ j.1 := hle; omega
+    · exfalso; have hle' : i.val ≤ j.val := hle; omega
     · rfl
     · rfl
 
@@ -434,11 +437,11 @@ theorem ker_polyToUpperToeplitzRingHom (n : ℕ) (R : Type*) [Ring R] :
 
 private noncomputable def upperToeplitzPoly {R : Type*} [Ring R] {n : ℕ} [NeZero n]
     (M : upperToeplitzSubring n R) : R[X] :=
-  ∑ k : Fin n, Polynomial.C (M.1 0 k) * Polynomial.X ^ (k : ℕ)
+  ∑ k : Fin n, Polynomial.C (M.val 0 k) * Polynomial.X ^ (k : ℕ)
 
 private lemma coeff_upperToeplitzPoly {R : Type*} [Ring R] {n : ℕ} [NeZero n]
     (M : upperToeplitzSubring n R) {m : ℕ} (hm : m < n) :
-    (upperToeplitzPoly M).coeff m = M.1 0 ⟨m, hm⟩ := by
+    (upperToeplitzPoly M).coeff m = M.val 0 ⟨m, hm⟩ := by
   rw [upperToeplitzPoly, Polynomial.finsetSum_coeff, Finset.sum_eq_single ⟨m, hm⟩]
   · simp
   · intro k _ hk; have hne : m ≠ (k : ℕ) := fun h ↦ hk (Fin.ext h.symm); simp [hne]
@@ -450,10 +453,10 @@ private lemma polyToUpperToeplitzRingHom_upperToeplitzPoly {R : Type*} [Ring R] 
   ext i j
   rw [polyToUpperToeplitzRingHom_apply]
   by_cases hij : i ≤ j
-  · have hlt : j.1 - i.1 < n := lt_of_le_of_lt (Nat.sub_le _ _) j.isLt
+  · have hlt : j.val - i.val < n := lt_of_le_of_lt (Nat.sub_le _ _) j.isLt
     rw [ite_eq_left hij, coeff_upperToeplitzPoly M hlt]
-    exact M.2.2 0 ⟨j.1 - i.1, hlt⟩ i j (Fin.zero_le _) hij (by simp)
-  · rw [ite_eq_right hij]; exact (M.2.1 (not_le.mp hij)).symm
+    exact M.property.2 0 ⟨j.val - i.val, hlt⟩ i j (Fin.zero_le _) hij (by simp)
+  · rw [ite_eq_right hij]; exact (M.property.1 (not_le.mp hij)).symm
 
 /-- The canonical homomorphism `Matrix.polyToUpperToeplitzRingHom n R : R[X] →+* V_n(R)` is
 surjective for every `n : ℕ`. -/
@@ -490,7 +493,7 @@ noncomputable def upperToeplitzQuotientEquiv (n : ℕ) [NeZero n] (R : Type*) [R
     upperToeplitzSubring n R ≃+*
       R[X] ⧸ TwoSidedIdeal.span ({Polynomial.X ^ n} : Set R[X]) where
   toFun M := TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span ({Polynomial.X ^ n} : Set R[X]))
-    (∑ k : Fin n, Polynomial.C (M.1 0 k) * Polynomial.X ^ (k : ℕ))
+    (∑ k : Fin n, Polynomial.C (M.val 0 k) * Polynomial.X ^ (k : ℕ))
   invFun := quotientToUpperToeplitz n R
   left_inv M := by
     change quotientToUpperToeplitz n R (TwoSidedIdeal.Quotient.mk _ (upperToeplitzPoly M)) = M
@@ -519,14 +522,14 @@ noncomputable def upperToeplitzQuotientEquiv (n : ℕ) [NeZero n] (R : Type*) [R
 theorem upperToeplitzQuotientEquiv_def (n : ℕ) [NeZero n] (R : Type*) [Ring R] :
     ⇑(upperToeplitzQuotientEquiv n R) = fun M ↦
       TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span ({Polynomial.X ^ n} : Set R[X]))
-        (∑ k : Fin n, Polynomial.C (M.1 0 k) * Polynomial.X ^ (k : ℕ)) := by rfl
+        (∑ k : Fin n, Polynomial.C (M.val 0 k) * Polynomial.X ^ (k : ℕ)) := by rfl
 
 @[simp, grind =]
 theorem upperToeplitzQuotientEquiv_apply (n : ℕ) [NeZero n] (R : Type*) [Ring R]
     (M : upperToeplitzSubring n R) :
     upperToeplitzQuotientEquiv n R M =
       TwoSidedIdeal.Quotient.mk (TwoSidedIdeal.span ({Polynomial.X ^ n} : Set R[X]))
-        (∑ k : Fin n, Polynomial.C (M.1 0 k) * Polynomial.X ^ (k : ℕ)) := by rfl
+        (∑ k : Fin n, Polynomial.C (M.val 0 k) * Polynomial.X ^ (k : ℕ)) := by rfl
 
 @[simp, grind =]
 theorem upperToeplitzQuotientEquiv_symm_apply_mk (n : ℕ) [NeZero n] (R : Type*) [Ring R]
@@ -563,25 +566,25 @@ section UpperTriangular2Ideals
 
 private def diagPairHom (R : Type*) [Ring R] :
     upperTriangularSubring (Fin 2) R →ₙ+* R × R where
-  toFun M := (M.1 0 0, M.1 1 1)
+  toFun M := (M.val 0 0, M.val 1 1)
   map_zero' := rfl
   map_add' _ _ := rfl
-  map_mul' A B := Prod.ext (mul_apply_diag_of_isUpperTriangular A.2 B.2 0)
-    (mul_apply_diag_of_isUpperTriangular A.2 B.2 1)
+  map_mul' A B := Prod.ext (mul_apply_diag_of_isUpperTriangular A.property B.property 0)
+    (mul_apply_diag_of_isUpperTriangular A.property B.property 1)
 
 private def diag11Hom (R : Type*) [Ring R] :
     upperTriangularSubring (Fin 2) R →ₙ+* R where
-  toFun M := M.1 1 1
+  toFun M := M.val 1 1
   map_zero' := rfl
   map_add' _ _ := rfl
-  map_mul' A B := mul_apply_diag_of_isUpperTriangular A.2 B.2 1
+  map_mul' A B := mul_apply_diag_of_isUpperTriangular A.property B.property 1
 
 private def diag00Hom (R : Type*) [Ring R] :
     upperTriangularSubring (Fin 2) R →ₙ+* R where
-  toFun M := M.1 0 0
+  toFun M := M.val 0 0
   map_zero' := rfl
   map_add' _ _ := rfl
-  map_mul' A B := mul_apply_diag_of_isUpperTriangular A.2 B.2 0
+  map_mul' A B := mul_apply_diag_of_isUpperTriangular A.property B.property 0
 
 /-- The strictly upper-triangular two-sided ideal `I_0 = {M ∈ T_2(R) | M 0 0 = 0 ∧ M 1 1 = 0}`
 of `upperTriangularSubring (Fin 2) R`. -/
@@ -591,12 +594,12 @@ def strictUpperIdeal2 (R : Type*) [Ring R] :
 
 theorem strictUpperIdeal2_def (R : Type*) [Ring R] :
     (strictUpperIdeal2 R : Set (upperTriangularSubring (Fin 2) R)) =
-      {M | M.1 0 0 = 0 ∧ M.1 1 1 = 0} := by
+      {M | M.val 0 0 = 0 ∧ M.val 1 1 = 0} := by
   ext M; exact (TwoSidedIdeal.mem_ker (diagPairHom R)).trans Prod.ext_iff
 
 @[simp, grind =]
 theorem mem_strictUpperIdeal2 {R : Type*} [Ring R] {M : upperTriangularSubring (Fin 2) R} :
-    M ∈ strictUpperIdeal2 R ↔ M.1 0 0 = 0 ∧ M.1 1 1 = 0 :=
+    M ∈ strictUpperIdeal2 R ↔ M.val 0 0 = 0 ∧ M.val 1 1 = 0 :=
   (TwoSidedIdeal.mem_ker (diagPairHom R)).trans Prod.ext_iff
 
 /-- The first-row two-sided ideal `I_1 = {M ∈ T_2(R) | M 1 1 = 0}` of
@@ -606,12 +609,12 @@ def firstRowIdeal2 (R : Type*) [Ring R] :
   TwoSidedIdeal.ker (diag11Hom R)
 
 theorem firstRowIdeal2_def (R : Type*) [Ring R] :
-    (firstRowIdeal2 R : Set (upperTriangularSubring (Fin 2) R)) = {M | M.1 1 1 = 0} := by
+    (firstRowIdeal2 R : Set (upperTriangularSubring (Fin 2) R)) = {M | M.val 1 1 = 0} := by
   ext M; exact TwoSidedIdeal.mem_ker (diag11Hom R)
 
 @[simp, grind =]
 theorem mem_firstRowIdeal2 {R : Type*} [Ring R] {M : upperTriangularSubring (Fin 2) R} :
-    M ∈ firstRowIdeal2 R ↔ M.1 1 1 = 0 :=
+    M ∈ firstRowIdeal2 R ↔ M.val 1 1 = 0 :=
   TwoSidedIdeal.mem_ker (diag11Hom R)
 
 /-- The second-column two-sided ideal `I_2 = {M ∈ T_2(R) | M 0 0 = 0}` of
@@ -621,12 +624,12 @@ def secondColIdeal2 (R : Type*) [Ring R] :
   TwoSidedIdeal.ker (diag00Hom R)
 
 theorem secondColIdeal2_def (R : Type*) [Ring R] :
-    (secondColIdeal2 R : Set (upperTriangularSubring (Fin 2) R)) = {M | M.1 0 0 = 0} := by
+    (secondColIdeal2 R : Set (upperTriangularSubring (Fin 2) R)) = {M | M.val 0 0 = 0} := by
   ext M; exact TwoSidedIdeal.mem_ker (diag00Hom R)
 
 @[simp, grind =]
 theorem mem_secondColIdeal2 {R : Type*} [Ring R] {M : upperTriangularSubring (Fin 2) R} :
-    M ∈ secondColIdeal2 R ↔ M.1 0 0 = 0 :=
+    M ∈ secondColIdeal2 R ↔ M.val 0 0 = 0 :=
   TwoSidedIdeal.mem_ker (diag00Hom R)
 
 private def unit200 (R : Type*) [Ring R] : upperTriangularSubring (Fin 2) R :=
@@ -648,10 +651,10 @@ theorem mul_eq_zero_of_mem_strictUpperIdeal2 {R : Type*} [Ring R]
     A * B = 0 := by
   rw [mem_strictUpperIdeal2] at hA hB
   ext i j
-  change (A.1 * B.1) i j = 0
+  change (A.val * B.val) i j = 0
   rw [Matrix.mul_apply, Fin.sum_univ_two]
-  have hA10 : A.1 1 0 = 0 := A.2 (by decide : (0 : Fin 2) < 1)
-  have hB10 : B.1 1 0 = 0 := B.2 (by decide : (0 : Fin 2) < 1)
+  have hA10 : A.val 1 0 = 0 := A.property (by decide : (0 : Fin 2) < 1)
+  have hB10 : B.val 1 0 = 0 := B.property (by decide : (0 : Fin 2) < 1)
   fin_cases i <;> fin_cases j <;> simp [hA.1, hA.2, hB.1, hB.2, hA10, hB10]
 
 /-- `strictUpperIdeal2 R` is the intersection `firstRowIdeal2 R ⊓ secondColIdeal2 R`. -/
@@ -671,7 +674,7 @@ section NontrivialIdeals
 variable {R : Type*} [Ring R] [Nontrivial R]
 
 private lemma unit201_ne_zero : unit201 R ≠ 0 := fun h0 ↦ by
-  have h01 : (unit201 R).1 0 1 = 0 := by rw [h0]; rfl
+  have h01 : (unit201 R).val 0 1 = 0 := by rw [h0]; rfl
   simp [unit201] at h01
 
 /-- Over a nontrivial ring `R`, `strictUpperIdeal2 R` is nonzero. -/
@@ -681,7 +684,7 @@ theorem strictUpperIdeal2_ne_bot : strictUpperIdeal2 R ≠ ⊥ := fun hbot ↦ b
 
 /-- Over a nontrivial ring `R`, `strictUpperIdeal2 R` is proper. -/
 theorem strictUpperIdeal2_ne_top : strictUpperIdeal2 R ≠ ⊤ := fun htop ↦ by
-  have h00 : ((1 : upperTriangularSubring (Fin 2) R).1 0 0) = 0 :=
+  have h00 : ((1 : upperTriangularSubring (Fin 2) R).val 0 0) = 0 :=
     (mem_strictUpperIdeal2.mp (htop ▸ TwoSidedIdeal.mem_top _)).1
   simp at h00
 
@@ -692,7 +695,7 @@ theorem firstRowIdeal2_ne_bot : firstRowIdeal2 R ≠ ⊥ := fun hbot ↦ by
 
 /-- Over a nontrivial ring `R`, `firstRowIdeal2 R` is proper. -/
 theorem firstRowIdeal2_ne_top : firstRowIdeal2 R ≠ ⊤ := fun htop ↦ by
-  have h11 : ((1 : upperTriangularSubring (Fin 2) R).1 1 1) = 0 :=
+  have h11 : ((1 : upperTriangularSubring (Fin 2) R).val 1 1) = 0 :=
     mem_firstRowIdeal2.mp (htop ▸ TwoSidedIdeal.mem_top _)
   simp at h11
 
@@ -703,16 +706,16 @@ theorem secondColIdeal2_ne_bot : secondColIdeal2 R ≠ ⊥ := fun hbot ↦ by
 
 /-- Over a nontrivial ring `R`, `secondColIdeal2 R` is proper. -/
 theorem secondColIdeal2_ne_top : secondColIdeal2 R ≠ ⊤ := fun htop ↦ by
-  have h00 : ((1 : upperTriangularSubring (Fin 2) R).1 0 0) = 0 :=
+  have h00 : ((1 : upperTriangularSubring (Fin 2) R).val 0 0) = 0 :=
     mem_secondColIdeal2.mp (htop ▸ TwoSidedIdeal.mem_top _)
   simp at h00
 
 end NontrivialIdeals
 
 private lemma decomp_upperTriangular2 {R : Type*} [Ring R] (M : upperTriangularSubring (Fin 2) R) :
-    M = scalar2 (M.1 0 0) * unit200 R + scalar2 (M.1 0 1) * unit201 R +
-      scalar2 (M.1 1 1) * unit211 R := by
-  have h10 : M.1 1 0 = 0 := M.2 (by decide : (0 : Fin 2) < 1)
+    M = scalar2 (M.val 0 0) * unit200 R + scalar2 (M.val 0 1) * unit201 R +
+      scalar2 (M.val 1 1) * unit211 R := by
+  have h10 : M.val 1 0 = 0 := M.property (by decide : (0 : Fin 2) < 1)
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [scalar2, unit200, unit201, unit211, Matrix.mul_apply, Fin.sum_univ_two, h10]
@@ -720,14 +723,14 @@ private lemma decomp_upperTriangular2 {R : Type*} [Ring R] (M : upperTriangularS
 private lemma extract_unit2 {F : Type*} [DivisionRing F]
     {I : TwoSidedIdeal (upperTriangularSubring (Fin 2) F)}
     {M : upperTriangularSubring (Fin 2) F} {a b : Fin 2} (hab : a ≤ b)
-    (hM : M ∈ I) (hne : M.1 a b ≠ 0) :
+    (hM : M ∈ I) (hne : M.val a b ≠ 0) :
     (⟨single a b 1, single_mem_upperTriangularSubring hab 1⟩ :
       upperTriangularSubring (Fin 2) F) ∈ I := by
   let ea : upperTriangularSubring (Fin 2) F :=
     ⟨single a a 1, single_mem_upperTriangularSubring le_rfl 1⟩
   let eb : upperTriangularSubring (Fin 2) F :=
     ⟨single b b 1, single_mem_upperTriangularSubring le_rfl 1⟩
-  have heq : scalar2 (M.1 a b)⁻¹ * (ea * M * eb) =
+  have heq : scalar2 (M.val a b)⁻¹ * (ea * M * eb) =
       ⟨single a b 1, single_mem_upperTriangularSubring hab 1⟩ := by
     ext i j
     fin_cases a <;> fin_cases b <;> first
@@ -753,12 +756,12 @@ theorem eq_strictUpperIdeal2_or_firstRowIdeal2_or_secondColIdeal2 {F : Type*} [D
       by_contra h; push Not at h
       exact hbot (le_antisymm (fun M hM ↦ (TwoSidedIdeal.mem_bot _).mpr (h M hM)) bot_le)
     obtain ⟨M, hM, hM0⟩ := hex
-    by_cases h00 : M.1 0 0 ≠ 0
+    by_cases h00 : M.val 0 0 ≠ 0
     · rw [← hmul01_left]; exact I.mul_mem_right _ _ (extract_unit2 le_rfl hM h00)
-    · by_cases h11 : M.1 1 1 ≠ 0
+    · by_cases h11 : M.val 1 1 ≠ 0
       · rw [← hmul01_right]; exact I.mul_mem_left _ _ (extract_unit2 le_rfl hM h11)
-      · have h01' : M.1 0 1 ≠ 0 := fun h01' ↦ hM0 <| by
-          have h10 : M.1 1 0 = 0 := M.2 (by decide : (0 : Fin 2) < 1)
+      · have h01' : M.val 0 1 ≠ 0 := fun h01' ↦ hM0 <| by
+          have h10 : M.val 1 0 = 0 := M.property (by decide : (0 : Fin 2) < 1)
           ext i j; fin_cases i <;> fin_cases j <;> simp_all
         exact extract_unit2 (by decide : (0 : Fin 2) ≤ 1) hM h01'
   by_cases h00 : unit200 F ∈ I
@@ -811,7 +814,7 @@ def upperTriangular2QuotStrictUpperEquiv (R : Type*) [Ring R] :
 theorem upperTriangular2QuotStrictUpperEquiv_apply_mk (R : Type*) [Ring R]
     (M : upperTriangularSubring (Fin 2) R) :
     upperTriangular2QuotStrictUpperEquiv R
-      (TwoSidedIdeal.Quotient.mk (strictUpperIdeal2 R) M) = (M.1 0 0, M.1 1 1) :=
+      (TwoSidedIdeal.Quotient.mk (strictUpperIdeal2 R) M) = (M.val 0 0, M.val 1 1) :=
   TwoSidedIdeal.Quotient.lift_mk (strictUpperIdeal2 R) (diagPairHom R) _ M
 
 @[simp, grind =]
@@ -834,7 +837,7 @@ def upperTriangular2QuotFirstRowEquiv (R : Type*) [Ring R] :
 theorem upperTriangular2QuotFirstRowEquiv_apply_mk (R : Type*) [Ring R]
     (M : upperTriangularSubring (Fin 2) R) :
     upperTriangular2QuotFirstRowEquiv R
-      (TwoSidedIdeal.Quotient.mk (firstRowIdeal2 R) M) = M.1 1 1 :=
+      (TwoSidedIdeal.Quotient.mk (firstRowIdeal2 R) M) = M.val 1 1 :=
   TwoSidedIdeal.Quotient.lift_mk (firstRowIdeal2 R) (diag11Hom R) _ M
 
 @[simp, grind =]
@@ -857,7 +860,7 @@ def upperTriangular2QuotSecondColEquiv (R : Type*) [Ring R] :
 theorem upperTriangular2QuotSecondColEquiv_apply_mk (R : Type*) [Ring R]
     (M : upperTriangularSubring (Fin 2) R) :
     upperTriangular2QuotSecondColEquiv R
-      (TwoSidedIdeal.Quotient.mk (secondColIdeal2 R) M) = M.1 0 0 :=
+      (TwoSidedIdeal.Quotient.mk (secondColIdeal2 R) M) = M.val 0 0 :=
   TwoSidedIdeal.Quotient.lift_mk (secondColIdeal2 R) (diag00Hom R) _ M
 
 @[simp, grind =]

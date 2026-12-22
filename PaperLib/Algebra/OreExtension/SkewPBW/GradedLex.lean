@@ -25,6 +25,11 @@ formalized under standard Lean axioms.
   `SkewPBWExtension.grLexExp`, `SkewPBWExtension.grLexLm`, `SkewPBWExtension.grLexLc`,
   `SkewPBWExtension.grLexLt`: leading exponent, leading monomial, leading coefficient, and leading
   term with respect to an arbitrary linear order and specifically `grLexLinearOrder n`.
+
+## References
+
+* Karol Herrera, Sebastián Higuera, Andrés Rubiano, *On the annihilator condition for skew PBW
+  extensions*, arXiv:2509.09220 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -314,7 +319,7 @@ theorem degree_finset_sum_lt {ι : Type*} (E : SkewPBWExtension R A n) (s : Fins
     (∑ i ∈ s, g i) = 0 ∨ E.degree (∑ i ∈ s, g i) < m := by
   rw [degree_lt_iff_forall_mem_support]
   intro α hα
-  rw [coeff_finset_sum, Finsupp.mem_support_iff, Finsupp.finsetSum_apply] at hα
+  rw [coeff_finset_sum, Finsupp.mem_support_iff, sum_apply] at hα
   obtain ⟨i, hi, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hα
   exact (E.degree_lt_iff_forall_mem_support (g i)).mp (hg i hi) α (Finsupp.mem_support_iff.mpr hne)
 
@@ -367,7 +372,7 @@ theorem exp_sub_lt_lt (E : SkewPBWExtension R A n) (ord : LinearOrder (Fin n →
   have hmem := E.exp_mem_support ord hsub
   have hne_exp : E.exp ord (f - E.lt ord f) ≠ E.exp ord f := fun heq ↦ by
     have h0 : E.coeff (f - E.lt ord f) (E.exp ord f) = 0 := by
-      rw [coeff_sub, lt, lm, Finsupp.sub_apply, coeff_toRingHom_mul_monomial,
+      rw [coeff_sub, lt, lm, sub_apply, coeff_toRingHom_mul_monomial,
         Finsupp.single_eq_same, ← lc, sub_self]
     rw [heq] at hmem
     exact (Finsupp.mem_support_iff.mp hmem) h0

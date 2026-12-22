@@ -35,6 +35,11 @@ bounds, built directly on `elemSymmCurv`, `TauCeti.PDE.newton_ineq_esymm`, `‚Ñù‚
 - **Power-monotonicity $L^1$ oscillation**: `powerMonotoneFarConst`,
   `powerMonotoneNearConst`, `abs_sub_le_power_monotone`,
   `integral_abs_sub_le_power_dissipation`.
+
+## References
+
+* Pavel Yaskov, *Marchenko-Pastur law for a random tensor model*, arXiv:2111.04296 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

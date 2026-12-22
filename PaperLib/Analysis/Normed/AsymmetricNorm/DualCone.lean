@@ -99,6 +99,8 @@ attainment, and weak convergence for asymmetric norms on real vector spaces:
   Normed Linear Space*, Quaestiones Mathematicae (2003), DOI: `10.2989/16073600309486046`.
 - V. Donjuán and N. Jonard-Pérez, *Separation axioms and covering dimension of asymmetric
   normed spaces*, Quaestiones Mathematicae (2020), DOI: `10.2989/16073606.2019.1581298`.
+* Jan Fischer, Jobst Ziebell, *Tikhonov Well-Posedness and Differentiability on Asymmetrically
+  Normed Spaces*, arXiv:2504.00675 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -532,7 +534,7 @@ noncomputable def dualConeNorm (p : AsymmetricNorm E) : NormedCone (DualCone p) 
       linarith
     smul_nonneg' := fun r φ ↦ by
       rcases eq_or_lt_of_le r.coe_nonneg with hr0 | hr
-      · have hr' : r = 0 := Subtype.ext hr0.symm
+      · have hr' : r = 0 := NNReal.coe_eq_zero.mp hr0.symm
         rw [hr', zero_smul, NNReal.coe_zero, zero_mul]
         refine le_antisymm ?_ (hnonneg 0)
         refine csSup_le (hne 0) ?_

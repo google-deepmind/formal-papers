@@ -1,5 +1,4 @@
 module
-
 public import PaperLib.Geometry.Finsler.Complex.ChernConnection
 
 import Mathlib.Analysis.Calculus.ContDiff.Operations
@@ -11,7 +10,6 @@ import TauCeti.Analysis.Complex.Wirtinger.Holomorphic
 
 /-!
 # Holomorphic Coordinate Transformation Laws in Complex Finsler Geometry
-
 Transformation formulas under holomorphic coordinate and basis changes for the coordinate squared
 norm `G = F^2`, its fiber Wirtinger derivatives, the fundamental metric tensor `G_{i\overline{j}}`
 and its inverse `G^{\overline{i}j}`, the Chern–Finsler nonlinear connection `N^i_k`, the
@@ -43,7 +41,9 @@ strongly Kähler, Kähler, and weakly Kähler metrics.
 
 - M. Abate and G. Patrizio, *Finsler Metrics — A Global Approach*, Lecture Notes in Math. 1591,
   Springer, 1994, Chapter 2 (Sections 2.3–2.5).
--/
+## References
+* Xiyun Xu, Ming Xu, *Left invariant complex Finsler metrics on a complex Lie
+  group*, arXiv:2512.19353 (2025) (CC BY 4.0). -/
 
 public section
 

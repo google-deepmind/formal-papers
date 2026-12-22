@@ -6,8 +6,8 @@ public import PaperLib.NumericalAnalysis.Approximation.Lagrange
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.Matrix.Order
+public import Mathlib.LinearAlgebra.Complex.Module
 
-import PaperLib.NumericalAnalysis.LinearAlgebra.Conditioning
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -32,10 +32,11 @@ module develops the uniform polynomial approximation and spectral-set framework 
    `Matrix.single 0 1 (1 : ℂ)` showing that $K < 2$ (in particular $K = 1$) fails on non-normal
    matrices.
 4. **Cartesian decomposition, enclosing disks, and concentric Gershgorin disks**:
-   `Matrix.hermitianPart` and `Matrix.skewHermitianPart` ($A = H + i S$ with $H, S$ Hermitian),
-   real/imaginary numerical-range projections, Cartesian bounding disks for `A.numericalRange`, and
-   exact concentric closed-ball characterization of `⋃ i, A.gershgorinRowDisk i` for
-   constant-diagonal (e.g. Toeplitz) matrices.
+   `Matrix.hermitianPart` and `Matrix.skewHermitianPart` (defined via Mathlib's
+   `ComplexStarModule` `realPart` `ℜ` and `imaginaryPart` `ℑ`, giving $A = H + i S$ with $H, S$
+   Hermitian), real/imaginary numerical-range projections, Cartesian bounding disks for
+   `A.numericalRange`, and exact concentric closed-ball characterization of
+   `⋃ i, A.gershgorinRowDisk i` for constant-diagonal (e.g. Toeplitz) matrices.
 5. **Non-vacuity and sharpness witnesses**: concrete `Fin 2` positive and negative witnesses for
    `Matrix.IsSpectralSetBound` at $K = 1$.
 
@@ -52,13 +53,30 @@ module develops the uniform polynomial approximation and spectral-set framework 
   `Matrix.IsHermitian.isSpectralSetBound_cfc_ofReal`,
   `Matrix.polyApproxError_numericalRange_single_zero_one_fin_two_zero`,
   `Matrix.not_isSpectralSetBound_single_zero_one_fin_two_of_lt_two`.
-- `Matrix.hermitianPart`, `Matrix.skewHermitianPart`,
+- `Matrix.hermitianPart`, `Matrix.hermitianPart_eq_realPart`, `Matrix.skewHermitianPart`,
+  `Matrix.skewHermitianPart_eq_imaginaryPart`,
   `Matrix.eq_hermitianPart_add_I_smul_skewHermitianPart`,
   `Matrix.numericalRange_subset_closedBall_of_cartesian_bounds`,
   `Matrix.numericalRange_subset_closedBall_of_eigenvalues_cartesian`,
   `Matrix.iUnion_gershgorinRowDisk_eq_closedBall_of_diag_eq`,
   `Matrix.mem_closedBall_of_mulVec_eq_smul_of_diag_eq`.
 - `Matrix.exists_isSpectralSetBound_one_and_not_fin_two`.
+
+## References
+
+- J. von Neumann, *Eine Spektraltheorie für allgemeine Operatoren eines unitären Raumes*,
+  Math. Nachr. 4 (1950), 258–281, DOI: `10.1002/mana.3210040124`.
+- F. F. Bonsall and J. Duncan, *Numerical Ranges of Operators on Normed Spaces and of Elements
+  of Normed Algebras*, Cambridge Univ. Press, 1971, DOI: `10.1017/cbo9781107359895`.
+- M. Crouzeix, *Bounds for analytical functions of matrices*, Integral Equations Operator Theory
+  48 (2004), 461–477, DOI: `10.1007/s00020-002-1188-6`.
+- L. N. Trefethen and M. Embree, *Spectra and Pseudospectra*, Princeton Univ. Press, 2005,
+  DOI: `10.1515/9780691213101`.
+- M. Crouzeix and C. Palencia, *The numerical range is a $(1 + \sqrt{2})$-spectral set*,
+  SIAM J. Matrix Anal. Appl. 38 (2017), 649–655, DOI: `10.1137/17m1116672`.
+* Dariusz Chruscinski, Ryohei Fujii, Gen Kimura, Hiromichi Ohno, *Constraints for the spectra of
+  generators of quantum dynamical semigroups*, arXiv:2106.08016 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -237,12 +255,12 @@ uniform norm difference against `p.toContinuousMapOn (Set.Icc a b)`. -/
 theorem supDistOn_Icc_eq_norm_sub {a b : ℝ} {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc a b))
     (p : ℝ[X]) :
     supDistOn (Set.Icc a b) f (fun x ↦ p.eval x) =
-      ‖(⟨fun t : Set.Icc a b ↦ f t.1, hf.domRestrict⟩ : C(Set.Icc a b, ℝ)) -
+      ‖(⟨fun t : Set.Icc a b ↦ f t.val, hf.domRestrict⟩ : C(Set.Icc a b, ℝ)) -
         p.toContinuousMapOn (Set.Icc a b)‖ := by
-  let F : C(Set.Icc a b, ℝ) := ⟨fun t ↦ f t.1, hf.domRestrict⟩
+  let F : C(Set.Icc a b, ℝ) := ⟨fun t ↦ f t.val, hf.domRestrict⟩
   let g : C(Set.Icc a b, ℝ) := F - p.toContinuousMapOn (Set.Icc a b)
   change supDistOn (Set.Icc a b) f (fun x ↦ p.eval x) = ‖g‖
-  have hg_apply (t : Set.Icc a b) : g t = f t.1 - p.eval t.1 := rfl
+  have hg_apply (t : Set.Icc a b) : g t = f t.val - p.eval t.val := rfl
   have hbdd : BddAbove ((fun x ↦ ‖f x - p.eval x‖) '' Set.Icc a b) :=
     bddAbove_norm_sub_image_of_isCompact isCompact_Icc hf p.continuous.continuousOn
   refine le_antisymm ?_ ?_
@@ -252,14 +270,14 @@ theorem supDistOn_Icc_eq_norm_sub {a b : ℝ} {f : ℝ → ℝ} (hf : Continuous
     exact ContinuousMap.norm_coe_le_norm g ⟨x, hx⟩
   · refine (ContinuousMap.norm_le g (supDistOn_nonneg _ _ _)).mpr fun t ↦ ?_
     rw [hg_apply t]
-    exact norm_sub_le_supDistOn hbdd t.2
+    exact norm_sub_le_supDistOn hbdd t.property
 
 /-- Exact bridge between `Polynomial.polyApproxError` on `Set.Icc a b` and
 `Polynomial.bestUniformError` from `PaperLib.NumericalAnalysis.Approximation.Lagrange`. -/
 theorem polyApproxError_Icc_eq_bestUniformError {a b : ℝ} {f : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc a b)) (k : ℕ) :
     polyApproxError (Set.Icc a b) f k =
-      bestUniformError a b k ⟨fun t : Set.Icc a b ↦ f t.1, hf.domRestrict⟩ := by
+      bestUniformError a b k ⟨fun t : Set.Icc a b ↦ f t.val, hf.domRestrict⟩ := by
   rw [polyApproxError_def, bestUniformError_def]
   congr 1
   ext r
@@ -279,7 +297,7 @@ end Polynomial
 
 namespace Matrix
 
-open scoped Matrix.Norms.L2Operator InnerProductSpace
+open scoped Matrix.Norms.L2Operator InnerProductSpace ComplexStarModule
 
 section CrouzeixPalencia
 
@@ -397,14 +415,13 @@ theorem IsSpectralSetBound.norm_trace_sub_le {A : Matrix n n 𝕜} {f : 𝕜 →
 `∑ i, ∑ j, ‖M i j‖ ^ 2 ≤ Fintype.card n * ‖M‖ ^ 2` with respect to `L2Operator`. -/
 theorem sum_sq_norm_le_card_mul_l2_opNorm_sq {m : Type*} [Fintype m] (M : Matrix m n 𝕜) :
     ∑ i : m, ∑ j : n, ‖M i j‖ ^ 2 ≤ (Fintype.card n : ℝ) * ‖M‖ ^ 2 := by
-  have hsum_nonneg : 0 ≤ ∑ i : m, ∑ j : n, ‖M i j‖ ^ 2 :=
-    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  have hle := (l2_opNorm_le_sqrt_sum_norm_sq_and_le_sqrt_rank_mul M).2
-  have hsq : ∑ i : m, ∑ j : n, ‖M i j‖ ^ 2 ≤ (M.rank : ℝ) * ‖M‖ ^ 2 := by
-    have hpow := pow_le_pow_left₀ (Real.sqrt_nonneg _) hle 2
-    rwa [Real.sq_sqrt hsum_nonneg, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at hpow
-  have hrank : (M.rank : ℝ) ≤ (Fintype.card n : ℝ) := by exact_mod_cast M.rank_le_card_width
-  exact hsq.trans (mul_le_mul_of_nonneg_right hrank (sq_nonneg _))
+  classical
+  calc
+    ∑ i : m, ∑ j : n, ‖M i j‖ ^ 2 = ∑ j : n, ∑ i : m, ‖Mᵀ j i‖ ^ 2 := by
+      rw [Finset.sum_comm]
+      rfl
+    _ ≤ (Fintype.card n : ℝ) * ‖Mᵀ‖ ^ 2 := sum_sum_norm_sq_le_card_mul_l2_opNorm_sq Mᵀ
+    _ = (Fintype.card n : ℝ) * ‖M‖ ^ 2 := by rw [l2_opNorm_transpose]
 
 /-- Frobenius-squared polynomial approximation estimate from `Matrix.IsSpectralSetBound`. -/
 theorem IsSpectralSetBound.sum_sq_norm_sub_aeval_le {A : Matrix n n 𝕜} {f : 𝕜 → 𝕜}
@@ -541,7 +558,7 @@ theorem not_isSpectralSetBound_single_zero_one_fin_two_of_lt_two {K : ℝ} (hK :
   let A : Matrix (Fin 2) (Fin 2) ℂ := Matrix.single 0 1 1
   have h0 := hspec 0
   have hnorm : ‖A - Polynomial.aeval A (0 : ℂ[X])‖ = 1 := by
-    simpa [A] using l2_opNorm_single_zero_one_fin_two
+    simp [A]
   have hsup :
       Polynomial.supDistOn A.numericalRange id (fun z ↦ (0 : ℂ[X]).eval z) ≤ 1 / 2 := by
     rw [show A = Matrix.single 0 1 1 from rfl, numericalRange_single_zero_one_fin_two]
@@ -586,12 +603,19 @@ section CartesianPartsAlgebra
 
 variable {n : Type*}
 
-/-- The Hermitian part $H(A) = \frac{1}{2}(A + A^*)$ of a complex square matrix `A`. -/
-def hermitianPart (A : Matrix n n ℂ) : Matrix n n ℂ := (1 / 2 : ℂ) • (A + Aᴴ)
+/-- The Hermitian part `(ℜ A : Matrix n n ℂ) = (1 / 2 : ℂ) • (A + Aᴴ)` of a complex square
+matrix `A`, defined via Mathlib's `realPart` (`ComplexStarModule`). -/
+@[expose] def hermitianPart (A : Matrix n n ℂ) : Matrix n n ℂ := (ℜ A : Matrix n n ℂ)
 
-/-- Definitional expansion of `Matrix.hermitianPart`. -/
+/-- `Matrix.hermitianPart` is definitionally Mathlib's `realPart` (`ℜ`). -/
+theorem hermitianPart_eq_realPart (A : Matrix n n ℂ) :
+    A.hermitianPart = (ℜ A : Matrix n n ℂ) := rfl
+
+/-- Explicit formula for `Matrix.hermitianPart` in terms of `A` and `Aᴴ`. -/
 theorem hermitianPart_def (A : Matrix n n ℂ) :
-    A.hermitianPart = (1 / 2 : ℂ) • (A + Aᴴ) := by rfl
+    A.hermitianPart = (1 / 2 : ℂ) • (A + Aᴴ) := by
+  rw [hermitianPart, realPart_apply_coe, star_eq_conjTranspose, ← Complex.coe_smul]
+  simp only [Complex.ofReal_inv, Complex.ofReal_ofNat, one_div]
 
 /-- Entrywise evaluation of `Matrix.hermitianPart`. -/
 @[simp, grind =]
@@ -599,13 +623,22 @@ theorem hermitianPart_apply (A : Matrix n n ℂ) (i j : n) :
     A.hermitianPart i j = (1 / 2 : ℂ) * (A i j + star (A j i)) := by
   simp [hermitianPart_def]
 
-/-- The Hermitian imaginary factor $S(A) = \frac{-i}{2}(A - A^*)$ in the Cartesian (Toeplitz)
-decomposition $A = H(A) + i S(A)$ of a complex square matrix `A`. -/
-def skewHermitianPart (A : Matrix n n ℂ) : Matrix n n ℂ := (-Complex.I / 2 : ℂ) • (A - Aᴴ)
+/-- The Hermitian imaginary factor `(ℑ A : Matrix n n ℂ) = (-Complex.I / 2 : ℂ) • (A - Aᴴ)` in
+the Cartesian (Toeplitz) decomposition $A = H(A) + i S(A)$ of a complex square matrix `A`,
+defined via Mathlib's `imaginaryPart` (`ComplexStarModule`). -/
+@[expose] def skewHermitianPart (A : Matrix n n ℂ) : Matrix n n ℂ := (ℑ A : Matrix n n ℂ)
 
-/-- Definitional expansion of `Matrix.skewHermitianPart`. -/
+/-- `Matrix.skewHermitianPart` is definitionally Mathlib's `imaginaryPart` (`ℑ`). -/
+theorem skewHermitianPart_eq_imaginaryPart (A : Matrix n n ℂ) :
+    A.skewHermitianPart = (ℑ A : Matrix n n ℂ) := rfl
+
+/-- Explicit formula for `Matrix.skewHermitianPart` in terms of `A` and `Aᴴ`. -/
 theorem skewHermitianPart_def (A : Matrix n n ℂ) :
-    A.skewHermitianPart = (-Complex.I / 2 : ℂ) • (A - Aᴴ) := by rfl
+    A.skewHermitianPart = (-Complex.I / 2 : ℂ) • (A - Aᴴ) := by
+  rw [skewHermitianPart, imaginaryPart_apply_coe, star_eq_conjTranspose, ← Complex.coe_smul,
+    smul_smul]
+  congr 1
+  simp [div_eq_mul_inv]
 
 /-- Entrywise evaluation of `Matrix.skewHermitianPart`. -/
 @[simp, grind =]
@@ -614,62 +647,62 @@ theorem skewHermitianPart_apply (A : Matrix n n ℂ) (i j : n) :
   simp [skewHermitianPart_def]
 
 /-- `A.hermitianPart` is always Hermitian. -/
-theorem isHermitian_hermitianPart (A : Matrix n n ℂ) : A.hermitianPart.IsHermitian := by
-  ext i j; apply Complex.ext <;> simp [hermitianPart_apply] <;> ring
+theorem isHermitian_hermitianPart (A : Matrix n n ℂ) : A.hermitianPart.IsHermitian :=
+  isHermitian_iff_isSelfAdjoint.mpr (ℜ A).prop
 
 /-- `A.skewHermitianPart` is always Hermitian. -/
-theorem isHermitian_skewHermitianPart (A : Matrix n n ℂ) : A.skewHermitianPart.IsHermitian := by
-  ext i j; apply Complex.ext <;> simp [skewHermitianPart_apply] <;> ring
+theorem isHermitian_skewHermitianPart (A : Matrix n n ℂ) : A.skewHermitianPart.IsHermitian :=
+  isHermitian_iff_isSelfAdjoint.mpr (ℑ A).prop
 
 /-- The Hermitian part of the zero matrix is `0`. -/
 @[simp, grind =]
 theorem hermitianPart_zero : (0 : Matrix n n ℂ).hermitianPart = 0 := by
-  simp [hermitianPart_def]
+  simp [hermitianPart]
 
 /-- The Hermitian imaginary factor of the zero matrix is `0`. -/
 @[simp, grind =]
 theorem skewHermitianPart_zero : (0 : Matrix n n ℂ).skewHermitianPart = 0 := by
-  simp [skewHermitianPart_def]
+  simp [skewHermitianPart]
 
 /-- Additivity of `Matrix.hermitianPart`. -/
 @[simp, grind =]
 theorem hermitianPart_add (A B : Matrix n n ℂ) :
     (A + B).hermitianPart = A.hermitianPart + B.hermitianPart := by
-  ext i j; simp [hermitianPart_apply]; ring
+  simp [hermitianPart]
 
 /-- Additivity of `Matrix.skewHermitianPart`. -/
 @[simp, grind =]
 theorem skewHermitianPart_add (A B : Matrix n n ℂ) :
     (A + B).skewHermitianPart = A.skewHermitianPart + B.skewHermitianPart := by
-  ext i j; simp [skewHermitianPart_apply]; ring
+  simp [skewHermitianPart]
 
 /-- Conjugate transposition fixes `Matrix.hermitianPart`. -/
 @[simp, grind =]
 theorem hermitianPart_conjTranspose (A : Matrix n n ℂ) :
     Aᴴ.hermitianPart = A.hermitianPart := by
-  ext i j; simp [hermitianPart_apply, add_comm]
+  simp [hermitianPart, realPart_apply_coe, star_eq_conjTranspose, add_comm]
 
 /-- Conjugate transposition negates `Matrix.skewHermitianPart`. -/
 @[simp, grind =]
 theorem skewHermitianPart_conjTranspose (A : Matrix n n ℂ) :
     Aᴴ.skewHermitianPart = -A.skewHermitianPart := by
-  ext i j; simp [skewHermitianPart_apply]; ring
+  simp [skewHermitianPart, imaginaryPart_apply_coe, star_eq_conjTranspose, ← smul_neg, neg_sub]
 
 /-- A Hermitian matrix equals its own `Matrix.hermitianPart`. -/
 theorem IsHermitian.hermitianPart_eq {A : Matrix n n ℂ} (hA : A.IsHermitian) :
-    A.hermitianPart = A := by
-  ext i j; rw [hermitianPart_apply, hA.apply i j]; ring
+    A.hermitianPart = A :=
+  (isHermitian_iff_isSelfAdjoint.mp hA).coe_realPart
 
 /-- A Hermitian matrix has zero `Matrix.skewHermitianPart`. -/
 theorem IsHermitian.skewHermitianPart_eq_zero {A : Matrix n n ℂ} (hA : A.IsHermitian) :
     A.skewHermitianPart = 0 := by
-  ext i j; rw [skewHermitianPart_apply, hA.apply i j]; simp
+  simp [skewHermitianPart, imaginaryPart_eq_zero_iff.mpr (isHermitian_iff_isSelfAdjoint.mp hA)]
 
 /-- **Cartesian (Toeplitz) decomposition**: every complex square matrix decomposes as
 `A = A.hermitianPart + Complex.I • A.skewHermitianPart` with both factors Hermitian. -/
 theorem eq_hermitianPart_add_I_smul_skewHermitianPart (A : Matrix n n ℂ) :
-    A = A.hermitianPart + Complex.I • A.skewHermitianPart := by
-  ext i j; apply Complex.ext <;> simp [hermitianPart_apply, skewHermitianPart_apply] <;> ring
+    A = A.hermitianPart + Complex.I • A.skewHermitianPart :=
+  (realPart_add_I_smul_imaginaryPart A).symm
 
 end CartesianPartsAlgebra
 
@@ -677,13 +710,16 @@ section CartesianDecomposition
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+private lemma inner_conjTranspose_toEuclideanLin (A : Matrix n n ℂ) (x : EuclideanSpace ℂ n) :
+    ⟪x, Aᴴ.toEuclideanLin x⟫_ℂ = star ⟪x, A.toEuclideanLin x⟫_ℂ := by
+  rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_right, RCLike.star_def,
+    inner_conj_symm]
+
 /-- Quadratic form of `A.hermitianPart` equals the real part of the quadratic form of `A`. -/
 theorem inner_hermitianPart_eq_re (A : Matrix n n ℂ) (x : EuclideanSpace ℂ n) :
     ⟪x, A.hermitianPart.toEuclideanLin x⟫_ℂ =
       ((⟪x, A.toEuclideanLin x⟫_ℂ).re : ℂ) := by
-  have hadj : ⟪x, Aᴴ.toEuclideanLin x⟫_ℂ = star ⟪x, A.toEuclideanLin x⟫_ℂ := by
-    rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_right, RCLike.star_def,
-      inner_conj_symm]
+  have hadj := inner_conjTranspose_toEuclideanLin A x
   set z : ℂ := ⟪x, A.toEuclideanLin x⟫_ℂ
   rw [hermitianPart_def, map_smul, map_add, LinearMap.smul_apply, LinearMap.add_apply,
     inner_smul_right, inner_add_right, hadj]
@@ -694,9 +730,7 @@ theorem inner_hermitianPart_eq_re (A : Matrix n n ℂ) (x : EuclideanSpace ℂ n
 theorem inner_skewHermitianPart_eq_im (A : Matrix n n ℂ) (x : EuclideanSpace ℂ n) :
     ⟪x, A.skewHermitianPart.toEuclideanLin x⟫_ℂ =
       ((⟪x, A.toEuclideanLin x⟫_ℂ).im : ℂ) := by
-  have hadj : ⟪x, Aᴴ.toEuclideanLin x⟫_ℂ = star ⟪x, A.toEuclideanLin x⟫_ℂ := by
-    rw [toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_right, RCLike.star_def,
-      inner_conj_symm]
+  have hadj := inner_conjTranspose_toEuclideanLin A x
   set z : ℂ := ⟪x, A.toEuclideanLin x⟫_ℂ
   rw [skewHermitianPart_def, map_smul, map_sub, LinearMap.smul_apply, LinearMap.sub_apply,
     inner_smul_right, inner_sub_right, hadj]

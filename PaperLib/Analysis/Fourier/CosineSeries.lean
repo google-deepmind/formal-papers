@@ -8,14 +8,13 @@ module
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import TauCeti.Analysis.Fourier.SineCosineSeries
 
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.Prod
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
-import TauCeti.Analysis.Fourier.SineSeries
-import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -24,9 +23,9 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 On an interval `[a, b]` with `a < b`, the cosine modes `x ↦ cos (k π (x - a) / (b - a))` for
 `k = 0, 1, 2, …` are the eigenfunctions of `-d²/dx²` with homogeneous Neumann boundary conditions.
 This file establishes their orthogonality and $L^2$ norm (`TauCeti.integral_cos_mul_cos_eq_zero`,
-`TauCeti.integral_cos_sq`), their $L^2(a, b)$ completeness via even reflection about `a`
-(`TauCeti.ae_eq_zero_of_forall_integral_mul_cos_eq_zero`), the mean-constancy characterization of
-functions orthogonal to all positive-frequency cosine modes
+`TauCeti.integral_cos_sq`), the even-reflection helper `TauCeti.evenExtension`, and—building on
+TauCeti's completeness theorem `TauCeti.ae_eq_zero_of_forall_integral_mul_cos_eq_zero`—the
+mean-constancy characterization of functions orthogonal to all positive-frequency cosine modes
 (`TauCeti.ae_eq_const_of_forall_pos_integral_mul_cos_eq_zero`), and the bivariate Fubini
 characterization of the orthogonal complement $W_0^\perp$ of zero-mean temporal functions in
 $L^2((a, b) \times S)$ (`TauCeti.ae_eq_const_integral_of_forall_pos_integral_mul_cos_eq_zero`,
@@ -40,8 +39,6 @@ $L^2((a, b) \times S)$ (`TauCeti.ae_eq_const_integral_of_forall_pos_integral_mul
   `[a, b]`, equal to `b - a` for `k = 0` and `(b - a) / 2` for `k > 0`.
 * `TauCeti.evenExtension`: even reflection of a function about `a` (as a complex-valued map),
   with `@[simp, grind =]` evaluation lemmas on `(a, ∞)` and `(-∞, a]`.
-* `TauCeti.ae_eq_zero_of_forall_integral_mul_cos_eq_zero`: $L^2$ completeness of the full cosine
-  system `{cos (k π (x - a) / (b - a)) : k ∈ ℕ}` on `(a, b]`.
 * `TauCeti.ae_eq_const_of_forall_pos_integral_mul_cos_eq_zero`: a function in $L^2(a, b)$
   orthogonal to `cos (k π (x - a) / (b - a))` for all `k ≥ 1` is a.e. equal to its mean
   `(∫ x in a..b, g x) / (b - a)`.
@@ -55,6 +52,11 @@ $L^2((a, b) \times S)$ (`TauCeti.ae_eq_const_integral_of_forall_pos_integral_mul
 * `TauCeti.not_ae_eq_const_cos_pi_mul` and
   `TauCeti.forall_pos_integral_const_mul_cos_eq_zero`: nontrivial witnesses separating the
   hypotheses and conclusion.
+
+## References
+
+* John R. Britnell, Mark Wildon, *Involutive random walks on total orders and the anti-diagonal
+  eigenvalue property*, arXiv:2102.08469 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -211,158 +213,6 @@ theorem evenExtension_of_le {g : ℝ → ℝ} {x : ℝ} (hx : x ≤ a) :
   classical
   rw [evenExtension, Set.piecewise_eq_of_notMem _ _ _ (by simpa using hx)]
 
-/-- The sum of a Fourier monomial on `[2a - b, b]` at `y` and at its reflection `2a - y` about `a`
-is a multiple of `cos (n π (y - a) / (b - a))`. -/
-private theorem fourier_add_fourier_reflect (hab : a < b) (n : ℤ) (y : ℝ) :
-    fourier (-n) (y : AddCircle (b - (2 * a - b))) +
-        fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b))) =
-      2 * exp (-(π * I * n * a / (b - a))) * (Real.cos (n * π * (y - a) / (b - a)) : ℂ) := by
-  have hba : (b : ℂ) - a ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hab.ne')
-  set C : ℂ := -(π * I * n * a / (b - a))
-  set Y : ℂ := ((n * π * (y - a) / (b - a) : ℝ) : ℂ)
-  have hrhs : 2 * exp C * ((exp (Y * I) + exp (-Y * I)) / 2) =
-      exp (C + -Y * I) + exp (C + Y * I) := by
-    rw [exp_add, exp_add]
-    ring
-  rw [fourier_coe_apply, fourier_coe_apply, ofReal_cos, cos, hrhs]
-  congr 2 <;>
-  · simp only [C, Y]
-    push_cast
-    rw [show (b : ℂ) - (2 * a - b) = 2 * (b - a) by ring]
-    field_simp
-    ring
-
-/-- Orthogonality to the cosines `cos (k π (x - a) / (b - a))` for `k : ℕ` extends to every integer
-frequency, since `cos` is even. -/
-private theorem integral_mul_cos_intCast_eq_zero {g : ℝ → ℝ}
-    (h : ∀ k : ℕ, ∫ x in a..b, g x * Real.cos (k * π * (x - a) / (b - a)) = 0)
-    (n : ℤ) : ∫ x in a..b, g x * Real.cos (n * π * (x - a) / (b - a)) = 0 := by
-  rcases n with k | k
-  · simpa using h k
-  · have hk := h (k + 1)
-    simp only [Int.cast_negSucc, Nat.cast_add, Nat.cast_one, neg_mul, neg_div, Real.cos_neg]
-    simpa using hk
-
-/-- The even extension of a function square integrable on `(a, b]` is square integrable on
-`(2a - b, b]`. -/
-private theorem memLp_evenExtension (hab : a < b) {g : ℝ → ℝ}
-    (hg : MemLp g 2 (volume.restrict (Ioc a b))) :
-    MemLp (evenExtension a g) 2 (volume.restrict (Ioc (2 * a - b) b)) := by
-  classical
-  have hset1 : Ioi a ∩ Ioc (2 * a - b) b = Ioc a b := by
-    ext x
-    simp only [mem_inter_iff, mem_Ioi, mem_Ioc]
-    exact ⟨fun hx ↦ ⟨hx.1, hx.2.2⟩, fun hx ↦ ⟨hx.1, by linarith [hx.1], hx.2⟩⟩
-  have hset2 : (Ioi a)ᶜ ∩ Ioc (2 * a - b) b = Ioc (2 * a - b) a := by
-    ext x
-    simp only [mem_inter_iff, mem_compl_iff, mem_Ioi, not_lt, mem_Ioc]
-    exact ⟨fun hx ↦ ⟨hx.2.1, hx.1⟩, fun hx ↦ ⟨hx.2, hx.1, by linarith [hx.2]⟩⟩
-  rw [evenExtension_def]
-  refine MemLp.piecewise measurableSet_Ioi.nullMeasurableSet ?_ ?_
-  · rw [Measure.restrict_restrict measurableSet_Ioi, hset1]
-    exact hg.ofReal
-  · rw [Measure.restrict_restrict measurableSet_Ioi.compl, hset2]
-    have hmp : MeasurePreserving (fun x ↦ 2 * a - x) (volume.restrict (Ioc (2 * a - b) a))
-        (volume.restrict (Ico a b)) := by
-      have := ((volume : Measure ℝ).measurePreserving_sub_left (2 * a)).restrict_preimage
-        (measurableSet_Ico (a := a) (b := b))
-      rwa [preimage_const_sub_Ico, show 2 * a - a = a by ring] at this
-    have hg' : MemLp g 2 (volume.restrict (Ico a b)) := by
-      rwa [Measure.restrict_congr_set Ico_ae_eq_Ioc]
-    exact hg'.ofReal.comp_measurePreserving hmp
-
-/-- Integrating a continuous `F` against the even extension of `g` over `[2a - b, b]` folds the
-left half onto `[a, b]` by the substitution `x = 2a - y`. -/
-private theorem integral_mul_evenExtension (hab : a < b) {g : ℝ → ℝ}
-    (hg : MemLp g 2 (volume.restrict (Ioc a b))) {F : ℝ → ℂ} (hFc : Continuous F) :
-    ∫ x in (2 * a - b)..b, F x * evenExtension a g x =
-      ∫ y in a..b, (F y + F (2 * a - y)) * (g y : ℂ) := by
-  have hgi : IntervalIntegrable (fun x ↦ (g x : ℂ)) volume a b := by
-    have : IsFiniteMeasure (volume.restrict (Ioc a b)) := isFiniteMeasure_restrict.2 (by simp)
-    exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hab.le).2
-      (hg.ofReal.integrable one_le_two)
-  have hgi' : IntervalIntegrable (fun x ↦ (g (2 * a - x) : ℂ)) volume (2 * a - b) a := by
-    simpa [show 2 * a - a = a by ring] using (hgi.comp_sub_left (2 * a)).symm
-  have hleft : ∫ x in (2 * a - b)..a, F x * evenExtension a g x =
-      ∫ y in a..b, F (2 * a - y) * (g y : ℂ) := by
-    have hsub := intervalIntegral.integral_comp_sub_left
-      (fun x ↦ F x * (g (2 * a - x) : ℂ)) (a := a) (b := b) (2 * a)
-    simp only [sub_sub_cancel, show 2 * a - a = a by ring] at hsub
-    rw [hsub]
-    refine intervalIntegral.integral_congr fun x hx ↦ ?_
-    rw [uIcc_of_le (by linarith)] at hx
-    rw [evenExtension_of_le hx.2]
-  have hright : ∫ x in a..b, F x * evenExtension a g x = ∫ y in a..b, F y * (g y : ℂ) := by
-    refine intervalIntegral.integral_congr_ae (Filter.Eventually.of_forall fun x hx ↦ ?_)
-    rw [uIoc_of_le hab.le] at hx
-    rw [evenExtension_of_lt hx.1]
-  have hint1 : IntervalIntegrable (fun y ↦ F y * (g y : ℂ)) volume a b :=
-    hgi.continuousOn_mul hFc.continuousOn
-  have hint2 : IntervalIntegrable (fun y ↦ F (2 * a - y) * (g y : ℂ)) volume a b :=
-    hgi.continuousOn_mul (hFc.comp (continuous_const.sub continuous_id)).continuousOn
-  have hintL : IntervalIntegrable (fun x ↦ F x * evenExtension a g x) volume (2 * a - b) a := by
-    refine (hgi'.continuousOn_mul hFc.continuousOn).congr_ae ?_
-    rw [uIoc_of_le (by linarith)]
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    rw [evenExtension_of_le hx.2]
-  have hintR : IntervalIntegrable (fun x ↦ F x * evenExtension a g x) volume a b := by
-    refine hint1.congr_ae ?_
-    rw [uIoc_of_le hab.le]
-    filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
-    rw [evenExtension_of_lt hx.1]
-  rw [← intervalIntegral.integral_add_adjacent_intervals hintL hintR, hleft, hright,
-    ← intervalIntegral.integral_add hint2 hint1]
-  congr 1 with y
-  ring
-
-/-- The Fourier coefficients on `[2a - b, b]` of the even extension of `g` about `a` are multiples
-of the integrals of `g` against `cos (n π (x - a) / (b - a))` over `[a, b]`; under orthogonality
-to all of these they vanish. -/
-private theorem fourierCoeffOn_evenExtension_eq_zero (hab : a < b) {g : ℝ → ℝ}
-    (hg : MemLp g 2 (volume.restrict (Ioc a b)))
-    (hZ : ∀ n : ℤ, ∫ x in a..b, g x * Real.cos (n * π * (x - a) / (b - a)) = 0) (n : ℤ) :
-    fourierCoeffOn (by linarith : 2 * a - b < b) (evenExtension a g) n = 0 := by
-  rw [fourierCoeffOn_eq_integral]
-  simp only [smul_eq_mul]
-  rw [integral_mul_evenExtension hab hg
-    (F := fun x : ℝ ↦ fourier (-n) (x : AddCircle (b - (2 * a - b))))
-    ((fourier (-n)).continuous.comp (AddCircle.continuous_mk' _))]
-  have hpt : ∀ y : ℝ, (fourier (-n) (y : AddCircle (b - (2 * a - b))) +
-      fourier (-n) ((2 * a - y : ℝ) : AddCircle (b - (2 * a - b)))) * (g y : ℂ) =
-        2 * exp (-(π * I * n * a / (b - a))) *
-          ((g y * Real.cos (n * π * (y - a) / (b - a)) : ℝ) : ℂ) := fun y ↦ by
-    rw [fourier_add_fourier_reflect hab n y, ofReal_mul]
-    ring
-  simp_rw [hpt]
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal, hZ n]
-  simp
-
-/-- **Completeness of the Fourier cosine system.** A function `g` square integrable on `(a, b]` with
-
-`∫ x in a..b, g x * cos (k π (x - a) / (b - a)) = 0` for every `k : ℕ`
-
-vanishes almost everywhere on `(a, b]`. For `a < b` these cosines are the Neumann eigenfunctions
-of `-d²/dx²` on `(a, b)`, so this is the completeness half of the Fourier cosine expansion. For
-`b ≤ a` the interval `(a, b]` is empty, the restricted measure is zero, and the conclusion holds
-trivially. -/
-theorem ae_eq_zero_of_forall_integral_mul_cos_eq_zero {g : ℝ → ℝ}
-    (hg : MemLp g 2 (volume.restrict (Ioc a b)))
-    (h : ∀ k : ℕ, ∫ x in a..b, g x * Real.cos (k * π * (x - a) / (b - a)) = 0) :
-    g =ᵐ[volume.restrict (Ioc a b)] 0 := by
-  by_cases hab : a < b
-  · have : IsFiniteMeasure (volume.restrict (Ioc (2 * a - b) b)) :=
-      isFiniteMeasure_restrict.2 (by simp)
-    have heint : IntegrableOn (evenExtension a g) (Ioc (2 * a - b) b) :=
-      (memLp_evenExtension hab hg).integrable one_le_two
-    have hzero := ae_restrict_of_ae_restrict_of_subset
-      (Ioc_subset_Ioc_left (by linarith : 2 * a - b ≤ a))
-      (heint.ae_eq_zero_of_forall_fourierCoeffOn_eq_zero _
-        (fourierCoeffOn_evenExtension_eq_zero hab hg (integral_mul_cos_intCast_eq_zero h)))
-    filter_upwards [hzero, ae_restrict_mem measurableSet_Ioc] with x hx hxm
-    rw [Pi.zero_apply, evenExtension_of_lt hxm.1] at hx
-    exact_mod_cast hx
-  · simp [Ioc_eq_empty_of_le (le_of_not_gt hab), Filter.EventuallyEq]
-
 /-- **Mean-constancy from orthogonality to positive cosine modes.** If `a < b`, `g` is square
 integrable on `(a, b]`, and `∫ x in a..b, g x * cos (k π (x - a) / (b - a)) = 0` for all `k ≥ 1`,
 then `g` is almost everywhere equal on `(a, b]` to its interval average
@@ -397,7 +247,8 @@ theorem ae_eq_const_of_forall_pos_integral_mul_cos_eq_zero (hab : a < b) {g : �
       have hortho : ∫ x in a..b, Real.cos (k * π * (x - a) / (b - a)) = 0 := by
         simpa using integral_cos_mul_cos_eq_zero (a := a) (b := b) hk.ne'
       rw [hortho, mul_zero]
-  have hzero := ae_eq_zero_of_forall_integral_mul_cos_eq_zero (hg.sub hconst) hdiff
+  have hzero :=
+    ae_eq_zero_of_forall_integral_mul_cos_eq_zero ((hg.sub hconst).integrable one_le_two) hdiff
   filter_upwards [hzero] with x hx
   exact sub_eq_zero.mp hx
 

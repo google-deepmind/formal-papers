@@ -1,7 +1,7 @@
 module
 
 public import PaperLib.LinearAlgebra.PiTensorProduct.Braid
-public import TauCeti.LinearAlgebra.TensorPower.Symmetric
+public import TauCeti.LinearAlgebra.TensorPower.Symmetric.Basic
 
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 
@@ -131,7 +131,7 @@ theorem map_reindex_symmetricSubspace_le {ι' : Type*} (σ : ι ≃ ι') :
     (symmetricSubspace R ι M).map (reindex R (fun _ : ι ↦ M) σ).toLinearMap ≤
       symmetricSubspace R ι' M := by
   rintro _ ⟨x, hx, rfl⟩; rw [SetLike.mem_coe, mem_symmetricSubspace_iff] at hx
-  rw [mem_symmetricSubspace_iff]; intro τ; dsimp only [LinearEquiv.coe_coe]
+  rw [mem_symmetricSubspace_iff]; intro τ; dsimp only [LinearEquiv.coe_toLinearMap]
   have h1 := congrArg (reindex R (fun _ : ι ↦ M) σ) (hx ((σ.trans τ).trans σ.symm))
   rw [reindex_reindex (s := fun _ : ι ↦ M) ((σ.trans τ).trans σ.symm) σ x] at h1
   rw [reindex_reindex (s := fun _ : ι ↦ M) σ τ x, ← h1]; congr 2; ext; simp
@@ -161,10 +161,11 @@ theorem reindex_contraction_eq_contraction_reindex [DecidableEq ι] {V : Type*}
     ext f
     have hq : σ.symm q = q :=
       Equiv.Perm.extendDomain_apply_not_subtype τ.symm (Equiv.refl _) (Set.notMem_compl_iff.mpr rfl)
-    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       contraction_tprod, map_smul, reindex_tprod]
     rw [hq]; congr 2; funext ⟨i, hi⟩
-    have hsub : σ.symm i = (τ.symm ⟨i, hi⟩).1 :=
+    have hsub : σ.symm i = (τ.symm ⟨i, hi⟩).val :=
       Equiv.Perm.extendDomain_apply_subtype τ.symm (Equiv.refl _) hi
     dsimp only; rw [hsub]
   exact LinearMap.congr_fun hcomp T
@@ -192,7 +193,8 @@ theorem contraction_reindex_apply [DecidableEq ι] {V : Type*} [AddCommMonoid V]
         (reindex R (fun _ ↦ Module.Dual R V) τ).toLinearMap ∘ₗ
           contraction R (fun _ : ι ↦ V) q v := by
     ext f
-    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
+        LinearEquiv.coe_toLinearMap,
       reindex_tprod, contraction_tprod, map_smul]
     rw [Equiv.symm_apply_apply]; rfl
   exact LinearMap.congr_fun hcomp T
@@ -216,7 +218,7 @@ theorem symmetricContraction_def [DecidableEq ι] {V : Type*} [AddCommMonoid V] 
 @[simp, grind =] theorem coe_symmetricContraction_apply [DecidableEq ι] {V : Type*}
     [AddCommMonoid V] [Module R V] (q : ι) (v : V) (T : symmetricSubspace R ι (Module.Dual R V)) :
     (symmetricContraction q v T : ⨂[R] _ : ({q}ᶜ : Set ι), Module.Dual R V) =
-      contraction R (fun _ : ι ↦ V) q v T.1 := rfl
+      contraction R (fun _ : ι ↦ V) q v T.val := rfl
 
 /-- Over an empty index type `ι`, every tensor `T` equals `isEmptyEquiv ι T • (⨂ₜ[R] _ : ι, x)`. -/
 theorem eq_smul_tprod_const_of_isEmpty [IsEmpty ι] (x : M) (T : ⨂[R] _ : ι, M) :
@@ -316,8 +318,8 @@ theorem symmetricSubspace_inf_annihilatorSubspace_eq_span_dualBasis [Finite ι] 
           contraction_mem_symmetricSubspace q (b 1) hTsym
         have hT'ann : T' ∈ annihilatorSubspace K (fun _ : ({q}ᶜ : Set ι) ↦ W) q' ℓ := by
           rw [← map_contraction_annihilatorSubspace_of_ne
-            (K := K) (V := fun _ : ι ↦ W) q'.2 (b.ne_zero 1) ℓ]
-          exact ⟨T, mem_annihilatorSubspace_of_mem_symmetricSubspace q'.1 hTsym hTann, rfl⟩
+            (K := K) (V := fun _ : ι ↦ W) q'.property (b.ne_zero 1) ℓ]
+          exact ⟨T, mem_annihilatorSubspace_of_mem_symmetricSubspace q'.val hTsym hTann, rfl⟩
         have hT'mem : T' ∈ Submodule.span K {⨂ₜ[K] _ : ({q}ᶜ : Set ι), b.dualBasis 1} :=
           @ih ({q}ᶜ : Set ι) _ _ q' inferInstance hcard' T' ⟨hT'sym, hT'ann⟩
         rw [Submodule.mem_span_singleton] at hT'mem ⊢; rcases hT'mem with ⟨c, hT'c⟩
@@ -373,10 +375,10 @@ theorem finrank_symmetricSubspace_inf_annihilatorSubspace [Finite ι] [Decidable
     { toFun c := ⟨c • t₁, Submodule.smul_mem _ c (Submodule.mem_span_singleton_self t₁)⟩
       map_add' c₁ c₂ := Subtype.ext (add_smul c₁ c₂ t₁)
       map_smul' r c := Subtype.ext (mul_smul r c t₁)
-      invFun x := dualDistrib x.1 (⨂ₜ[K] _ : ι, b 1)
+      invFun x := dualDistrib x.val (⨂ₜ[K] _ : ι, b 1)
       left_inv c := by dsimp only; rw [map_smul, LinearMap.smul_apply, ht₁, smul_eq_mul, mul_one]
       right_inv x := by
-        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+        obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
         exact Subtype.ext (by
           dsimp only; rw [← hc, map_smul, LinearMap.smul_apply, ht₁, smul_eq_mul, mul_one]) }
   rw [← e.finrank_eq, Module.finrank_self]
@@ -395,7 +397,7 @@ theorem contraction_symmetricWeightTensor [Fintype ι] [DecidableEq ι]
     ((Finset.univ : Finset ι).powersetCard w) (fun s : Finset ι ↦ q ∈ s)]
   have hzero : ∑ x ∈ ((Finset.univ : Finset ι).powersetCard w).filter (fun s ↦ q ∈ s),
       (if q ∈ x then b.dualBasis 1 else b.dualBasis 0) (b 0) •
-        (⨂ₜ[K] i : ({q}ᶜ : Set ι), if i.1 ∈ x then b.dualBasis 1 else b.dualBasis 0) = 0 :=
+        (⨂ₜ[K] i : ({q}ᶜ : Set ι), if i.val ∈ x then b.dualBasis 1 else b.dualBasis 0) = 0 :=
     Finset.sum_eq_zero fun s hs ↦ by
       simp only [(Finset.mem_filter.mp hs).2, ↓reduceIte, h1, zero_smul]
   rw [hzero, zero_add, ← Finset.sum_powersetCard_compl_singleton q w]
@@ -464,9 +466,9 @@ theorem symmetricContraction_surjective [Finite ι] [DecidableEq ι]
     (b : Module.Basis (Fin 2) K W) (q : ι) :
     Function.Surjective (symmetricContraction (R := K) q (b 0)) := by
   cases nonempty_fintype ι; intro y
-  have hy : y.1 ∈ Submodule.span K (Set.range (symmetricWeightTensor (ι := ({q}ᶜ : Set ι))
+  have hy : y.val ∈ Submodule.span K (Set.range (symmetricWeightTensor (ι := ({q}ᶜ : Set ι))
       (b.dualBasis 0) (b.dualBasis 1))) := by
-    rw [← symmetricSubspace_eq_span_symmetricWeightTensor b]; exact y.2
+    rw [← symmetricSubspace_eq_span_symmetricWeightTensor b]; exact y.property
   rw [range_symmetricWeightTensor_eq_image_contraction b q, ← Submodule.map_span,
     ← symmetricSubspace_eq_span_symmetricWeightTensor b] at hy
   rcases hy with ⟨x, hx, hxy⟩; exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
@@ -571,36 +573,37 @@ variable {κ : Type*}
 
 /-- Bijection swapping the order of removing two distinct blocks `i ≠ j` from `Σ r : κ, δ r`. -/
 def complSwapEquiv (δ : κ → Type*) {j i : κ} (hne : i ≠ j) :
-    (Σ r : ({⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1) ≃
-      (Σ r : ({⟨i, Set.mem_compl_singleton_iff.mpr hne⟩}ᶜ : Set ({j}ᶜ : Set κ)), δ r.1.1) where
-  toFun p := ⟨⟨⟨p.1.1.1, Set.mem_compl_singleton_iff.mpr fun h ↦
-    Set.mem_compl_singleton_iff.mp p.1.2 (Subtype.ext h)⟩,
+    (Σ r : ({⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩}ᶜ : Set ({i}ᶜ : Set κ)), δ r.val.val) ≃
+      (Σ r : ({⟨i, Set.mem_compl_singleton_iff.mpr hne⟩}ᶜ : Set ({j}ᶜ : Set κ)), δ r.val.val) where
+  toFun p := ⟨⟨⟨p.1.val.val, Set.mem_compl_singleton_iff.mpr fun h ↦
+    Set.mem_compl_singleton_iff.mp p.1.property (Subtype.ext h)⟩,
     Set.mem_compl_singleton_iff.mpr fun h ↦
-      Set.mem_compl_singleton_iff.mp p.1.1.2 (congrArg Subtype.val h)⟩, p.2⟩
-  invFun p := ⟨⟨⟨p.1.1.1, Set.mem_compl_singleton_iff.mpr fun h ↦
-    Set.mem_compl_singleton_iff.mp p.1.2 (Subtype.ext h)⟩,
+      Set.mem_compl_singleton_iff.mp p.1.val.property (congrArg Subtype.val h)⟩, p.2⟩
+  invFun p := ⟨⟨⟨p.1.val.val, Set.mem_compl_singleton_iff.mpr fun h ↦
+    Set.mem_compl_singleton_iff.mp p.1.property (Subtype.ext h)⟩,
     Set.mem_compl_singleton_iff.mpr fun h ↦
-      Set.mem_compl_singleton_iff.mp p.1.1.2 (congrArg Subtype.val h)⟩, p.2⟩
+      Set.mem_compl_singleton_iff.mp p.1.val.property (congrArg Subtype.val h)⟩, p.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 /-- Forward application formula for `PiTensorProduct.complSwapEquiv`. -/
 @[simp, grind =] theorem complSwapEquiv_apply {δ : κ → Type*} {j i : κ} (hne : i ≠ j)
-    (p : Σ r : ({⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1) :
+    (p : Σ r : ({⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩}ᶜ : Set
+        ({i}ᶜ : Set κ)), δ r.val.val) :
     complSwapEquiv δ hne p =
-      ⟨⟨⟨p.1.1.1, Set.mem_compl_singleton_iff.mpr fun h ↦
-        Set.mem_compl_singleton_iff.mp p.1.2 (Subtype.ext h)⟩,
+      ⟨⟨⟨p.1.val.val, Set.mem_compl_singleton_iff.mpr fun h ↦
+        Set.mem_compl_singleton_iff.mp p.1.property (Subtype.ext h)⟩,
         Set.mem_compl_singleton_iff.mpr fun h ↦
-          Set.mem_compl_singleton_iff.mp p.1.1.2 (congrArg Subtype.val h)⟩, p.2⟩ := rfl
+          Set.mem_compl_singleton_iff.mp p.1.val.property (congrArg Subtype.val h)⟩, p.2⟩ := rfl
 
 /-- Inverse application formula for `PiTensorProduct.complSwapEquiv`. -/
 @[simp, grind =] theorem complSwapEquiv_symm_apply {δ : κ → Type*} {j i : κ} (hne : i ≠ j)
-    (p : Σ r : ({⟨i, Set.mem_compl_singleton_iff.mpr hne⟩}ᶜ : Set ({j}ᶜ : Set κ)), δ r.1.1) :
+    (p : Σ r : ({⟨i, Set.mem_compl_singleton_iff.mpr hne⟩}ᶜ : Set ({j}ᶜ : Set κ)), δ r.val.val) :
     (complSwapEquiv δ hne).symm p =
-      ⟨⟨⟨p.1.1.1, Set.mem_compl_singleton_iff.mpr fun h ↦
-        Set.mem_compl_singleton_iff.mp p.1.2 (Subtype.ext h)⟩,
+      ⟨⟨⟨p.1.val.val, Set.mem_compl_singleton_iff.mpr fun h ↦
+        Set.mem_compl_singleton_iff.mp p.1.property (Subtype.ext h)⟩,
         Set.mem_compl_singleton_iff.mpr fun h ↦
-          Set.mem_compl_singleton_iff.mp p.1.1.2 (congrArg Subtype.val h)⟩, p.2⟩ := rfl
+          Set.mem_compl_singleton_iff.mp p.1.val.property (congrArg Subtype.val h)⟩, p.2⟩ := rfl
 
 variable (R : Type*) [CommSemiring R] [DecidableEq κ] (δ : κ → Type*)
 
@@ -625,7 +628,7 @@ variable {R δ}
 /-- Action of `PiTensorProduct.sigmaBlockAut` on a block-`r` inserted elementary tensor. -/
 @[simp, grind =] theorem sigmaBlockAut_blockInsertEquiv_self {M : κ → Type*}
     [∀ r, AddCommMonoid (M r)] [∀ r, Module R (M r)] (r : κ) (τ : Equiv.Perm (δ r))
-    (x : ⨂[R] _ : δ r, M r) (y : ⨂[R] p : (Σ b : ({r}ᶜ : Set κ), δ b.1), M p.1.1) :
+    (x : ⨂[R] _ : δ r, M r) (y : ⨂[R] p : (Σ b : ({r}ᶜ : Set κ), δ b.val), M p.1.val) :
     sigmaBlockAut R δ M r τ (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) r (x ⊗ₜ[R] y)) =
       blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) r
         (reindex R (fun _ : δ r ↦ M r) τ x ⊗ₜ[R] y) := by simp [sigmaBlockAut]
@@ -636,7 +639,7 @@ variable {R δ}
     sigmaBlockAut R δ M r τ (⨂ₜ[R] p, f p) =
       blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) r
         ((⨂ₜ[R] i : δ r, f ⟨r, τ.symm i⟩) ⊗ₜ[R]
-          (⨂ₜ[R] p : (Σ b : ({r}ᶜ : Set κ), δ b.1), f ⟨p.1.1, p.2⟩)) := by simp [sigmaBlockAut]
+          (⨂ₜ[R] p : (Σ b : ({r}ᶜ : Set κ), δ b.val), f ⟨p.1.val, p.2⟩)) := by simp [sigmaBlockAut]
 
 variable (R δ) in
 /-- Blockwise symmetric submodule `S^δ M ≤ ⨂[R] p : Σ r : κ, δ r, M p.1` fixed by all
@@ -675,29 +678,29 @@ theorem blockInsertEquiv_symm_blockInsertEquiv_tprod_of_ne {M : κ → Type*}
     (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) j).symm
         (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i
           ((⨂ₜ[R] q : δ i, w ⟨i, q⟩) ⊗ₜ[R]
-            blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.1) ↦ M p.1.1)
+            blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.val) ↦ M p.1.val)
               ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩
               ((⨂ₜ[R] q : δ j, w ⟨j, q⟩) ⊗ₜ[R]
                 (⨂ₜ[R] p : (Σ r : ({⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩}ᶜ :
-                  Set ({i}ᶜ : Set κ)), δ r.1.1), w ⟨p.1.1.1, p.2⟩)))) =
+                  Set ({i}ᶜ : Set κ)), δ r.val.val), w ⟨p.1.val.val, p.2⟩)))) =
       (⨂ₜ[R] q : δ j, w ⟨j, q⟩) ⊗ₜ[R]
-        blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.1) ↦ M p.1.1)
+        blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.val) ↦ M p.1.val)
           ⟨i, Set.mem_compl_singleton_iff.mpr hne⟩
           ((⨂ₜ[R] q : δ i, w ⟨i, q⟩) ⊗ₜ[R]
-            reindex R (fun p ↦ M p.1.1.1) (complSwapEquiv δ hne)
+            reindex R (fun p ↦ M p.1.val.val) (complSwapEquiv δ hne)
               (⨂ₜ[R] p : (Σ r : ({⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩}ᶜ :
-                Set ({i}ᶜ : Set κ)), δ r.1.1), w ⟨p.1.1.1, p.2⟩)) := by
+                Set ({i}ᶜ : Set κ)), δ r.val.val), w ⟨p.1.val.val, p.2⟩)) := by
   let j' : ({i}ᶜ : Set κ) := ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩
   let i' : ({j}ᶜ : Set κ) := ⟨i, Set.mem_compl_singleton_iff.mpr hne⟩
   have h1 := blockInsertEquiv_self_tmul_tprod (R := R)
-    (W := fun p : (Σ b : ({i}ᶜ : Set κ), δ b.1) ↦ M p.1.1) j' (fun p ↦ w ⟨p.1.1, p.2⟩)
+    (W := fun p : (Σ b : ({i}ᶜ : Set κ), δ b.val) ↦ M p.1.val) j' (fun p ↦ w ⟨p.1.val, p.2⟩)
   have h2 := blockInsertEquiv_self_tmul_tprod (R := R)
-    (W := fun p : (Σ b : ({j}ᶜ : Set κ), δ b.1) ↦ M p.1.1) i' (fun p ↦ w ⟨p.1.1, p.2⟩)
-  have hre : (reindex R (fun p ↦ M p.1.1.1) (complSwapEquiv δ hne)
-        (⨂ₜ[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1), w ⟨p.1.1.1, p.2⟩) :
-        ⨂[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.1.1), M p.1.1.1) =
-      ⨂ₜ[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.1.1), w ⟨p.1.1.1, p.2⟩ :=
-    reindex_tprod (complSwapEquiv δ hne) (fun p ↦ w ⟨p.1.1.1, p.2⟩)
+    (W := fun p : (Σ b : ({j}ᶜ : Set κ), δ b.val) ↦ M p.1.val) i' (fun p ↦ w ⟨p.1.val, p.2⟩)
+  have hre : (reindex R (fun p ↦ M p.1.val.val) (complSwapEquiv δ hne)
+        (⨂ₜ[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.val.val), w ⟨p.1.val.val, p.2⟩) :
+        ⨂[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.val.val), M p.1.val.val) =
+      ⨂ₜ[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.val.val), w ⟨p.1.val.val, p.2⟩ :=
+    reindex_tprod (complSwapEquiv δ hne) (fun p ↦ w ⟨p.1.val.val, p.2⟩)
   dsimp only [j', i'] at h1 h2 hre
   rw [h1, blockInsertEquiv_self_tmul_tprod, blockInsertEquiv_symm_tprod, hre, h2]
 
@@ -706,31 +709,31 @@ theorem blockInsertEquiv_symm_blockInsertEquiv_of_ne {M : κ → Type*}
     [∀ r, AddCommMonoid (M r)] [∀ r, Module R (M r)] {j i : κ} (hne : i ≠ j)
     (x : ⨂[R] _ : δ i, M i) (u : ⨂[R] _ : δ j, M j)
     (v : ⨂[R] p : (Σ r : ({⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩}ᶜ :
-      Set ({i}ᶜ : Set κ)), δ r.1.1), M p.1.1.1) :
+      Set ({i}ᶜ : Set κ)), δ r.val.val), M p.1.val.val) :
     (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) j).symm
         (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i
-          (x ⊗ₜ[R] blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.1) ↦ M p.1.1)
+          (x ⊗ₜ[R] blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.val) ↦ M p.1.val)
             ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩ (u ⊗ₜ[R] v))) =
       u ⊗ₜ[R]
-        blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.1) ↦ M p.1.1)
+        blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.val) ↦ M p.1.val)
           ⟨i, Set.mem_compl_singleton_iff.mpr hne⟩
-          (x ⊗ₜ[R] reindex R (fun p ↦ M p.1.1.1) (complSwapEquiv δ hne) v) := by
+          (x ⊗ₜ[R] reindex R (fun p ↦ M p.1.val.val) (complSwapEquiv δ hne) v) := by
   let j' : ({i}ᶜ : Set κ) := ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩
   let i' : ({j}ᶜ : Set κ) := ⟨i, Set.mem_compl_singleton_iff.mpr hne⟩
-  let Rswap : (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1), M p.1.1.1) →ₗ[R]
-      ⨂[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.1.1), M p.1.1.1 :=
-    (reindex R (fun p ↦ M p.1.1.1) (complSwapEquiv δ hne)).toLinearMap
+  let Rswap : (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.val.val), M p.1.val.val) →ₗ[R]
+      ⨂[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.val.val), M p.1.val.val :=
+    (reindex R (fun p ↦ M p.1.val.val) (complSwapEquiv δ hne)).toLinearMap
   let E : (⨂[R] p : (Σ b : κ, δ b), M p.1) ≃ₗ[R]
       (⨂[R] _ : δ i, M i) ⊗[R] ((⨂[R] _ : δ j, M j) ⊗[R]
-        (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1), M p.1.1.1)) :=
+        (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.val.val), M p.1.val.val)) :=
     (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i).symm.trans
       (TensorProduct.congr (LinearEquiv.refl R _)
-        (blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.1) ↦ M p.1.1) j').symm)
+        (blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.val) ↦ M p.1.val) j').symm)
   let F : ((⨂[R] _ : δ i, M i) ⊗[R] ((⨂[R] _ : δ j, M j) ⊗[R]
-        (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1), M p.1.1.1))) →ₗ[R]
-      (⨂[R] _ : δ j, M j) ⊗[R] (⨂[R] p : (Σ b : ({j}ᶜ : Set κ), δ b.1), M p.1.1) :=
+        (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.val.val), M p.1.val.val))) →ₗ[R]
+      (⨂[R] _ : δ j, M j) ⊗[R] (⨂[R] p : (Σ b : ({j}ᶜ : Set κ), δ b.val), M p.1.val) :=
     TensorProduct.map LinearMap.id
-      ((blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.1) ↦ M p.1.1) i').toLinearMap ∘ₗ
+      ((blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.val) ↦ M p.1.val) i').toLinearMap ∘ₗ
         TensorProduct.map LinearMap.id Rswap) ∘ₗ
       (TensorProduct.assoc R _ _ _).toLinearMap ∘ₗ
       TensorProduct.map (TensorProduct.comm R _ _).toLinearMap LinearMap.id ∘ₗ
@@ -757,15 +760,15 @@ theorem blockInsertEquiv_symm_blockInsertEquiv_of_ne {M : κ → Type*}
 /-- Action of `sigmaBlockAut` at block `j` on `blockInsertEquiv` at `i ≠ j`. -/
 theorem sigmaBlockAut_blockInsertEquiv_of_ne {M : κ → Type*}
     [∀ r, AddCommMonoid (M r)] [∀ r, Module R (M r)] {j i : κ} (hne : i ≠ j) (τ : Equiv.Perm (δ j))
-    (x : ⨂[R] _ : δ i, M i) (y : ⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.1), M p.1.1) :
+    (x : ⨂[R] _ : δ i, M i) (y : ⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.val), M p.1.val) :
     sigmaBlockAut R δ M j τ
         (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i (x ⊗ₜ[R] y)) =
       blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i
-        (x ⊗ₜ[R] sigmaBlockAut R (fun b : ({i}ᶜ : Set κ) ↦ δ b.1) (fun b ↦ M b.1)
+        (x ⊗ₜ[R] sigmaBlockAut R (fun b : ({i}ᶜ : Set κ) ↦ δ b.val) (fun b ↦ M b.val)
           ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩ τ y) := by
   let j' : ({i}ᶜ : Set κ) := ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩
   obtain ⟨z, rfl⟩ :=
-    (blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.1) ↦ M p.1.1) j').surjective y
+    (blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.val) ↦ M p.1.val) j').surjective y
   induction z with
   | tmul u v =>
     apply (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) j).symm.injective
@@ -780,8 +783,8 @@ block `i` and `y` is blockwise symmetric on `{i}ᶜ`. -/
 theorem blockInsertEquiv_mem_blockSymmetricSubspace {M : κ → Type*}
     [∀ r, AddCommMonoid (M r)] [∀ r, Module R (M r)] (i : κ) {x : ⨂[R] _ : δ i, M i}
     (hx : x ∈ symmetricSubspace R (δ i) (M i))
-    {y : ⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.1), M p.1.1}
-    (hy : y ∈ blockSymmetricSubspace R (fun b : ({i}ᶜ : Set κ) ↦ δ b.1) (fun b ↦ M b.1)) :
+    {y : ⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.val), M p.1.val}
+    (hy : y ∈ blockSymmetricSubspace R (fun b : ({i}ᶜ : Set κ) ↦ δ b.val) (fun b ↦ M b.val)) :
     blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i (x ⊗ₜ[R] y) ∈
       blockSymmetricSubspace R δ M := by
   rw [mem_blockSymmetricSubspace_iff]; intro r τ
@@ -795,7 +798,7 @@ variable (R δ) in
 noncomputable def blockContraction (M : κ → Type*)
     [∀ r, AddCommMonoid (M r)] [∀ r, Module R (M r)]
     (j : κ) (Φ : Module.Dual R (⨂[R] _ : δ j, M j)) :
-    (⨂[R] p : (Σ b : κ, δ b), M p.1) →ₗ[R] ⨂[R] p : (Σ b : ({j}ᶜ : Set κ), δ b.1), M p.1.1 :=
+    (⨂[R] p : (Σ b : κ, δ b), M p.1) →ₗ[R] ⨂[R] p : (Σ b : ({j}ᶜ : Set κ), δ b.val), M p.1.val :=
   (TensorProduct.lid R _).toLinearMap ∘ₗ TensorProduct.map Φ LinearMap.id ∘ₗ
     (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) j).symm.toLinearMap
 
@@ -811,7 +814,7 @@ theorem blockContraction_def (M : κ → Type*) [∀ r, AddCommMonoid (M r)] [�
 @[simp, grind =] theorem blockContraction_blockInsertEquiv_self {M : κ → Type*}
     [∀ r, AddCommMonoid (M r)] [∀ r, Module R (M r)]
     (j : κ) (Φ : Module.Dual R (⨂[R] _ : δ j, M j)) (x : ⨂[R] _ : δ j, M j)
-    (y : ⨂[R] p : (Σ b : ({j}ᶜ : Set κ), δ b.1), M p.1.1) :
+    (y : ⨂[R] p : (Σ b : ({j}ᶜ : Set κ), δ b.val), M p.1.val) :
     blockContraction R δ M j Φ
         (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) j (x ⊗ₜ[R] y)) = Φ x • y := by
   simp [blockContraction]
@@ -820,30 +823,30 @@ theorem blockContraction_def (M : κ → Type*) [∀ r, AddCommMonoid (M r)] [�
 theorem blockContraction_blockInsertEquiv_of_ne {M : κ → Type*}
     [∀ r, AddCommMonoid (M r)] [∀ r, Module R (M r)]
     {j i : κ} (hne : i ≠ j) (Φ : Module.Dual R (⨂[R] _ : δ j, M j))
-    (x : ⨂[R] _ : δ i, M i) (y : ⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.1), M p.1.1) :
+    (x : ⨂[R] _ : δ i, M i) (y : ⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.val), M p.1.val) :
     blockContraction R δ M j Φ
         (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i (x ⊗ₜ[R] y)) =
-      blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.1) ↦ M p.1.1)
+      blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.val) ↦ M p.1.val)
         ⟨i, Set.mem_compl_singleton_iff.mpr hne⟩
-        (x ⊗ₜ[R] reindex R (fun p ↦ M p.1.1.1) (complSwapEquiv δ hne)
-          (blockContraction R (fun b : ({i}ᶜ : Set κ) ↦ δ b.1) (fun b ↦ M b.1)
+        (x ⊗ₜ[R] reindex R (fun p ↦ M p.1.val.val) (complSwapEquiv δ hne)
+          (blockContraction R (fun b : ({i}ᶜ : Set κ) ↦ δ b.val) (fun b ↦ M b.val)
             ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩ Φ y)) := by
   let j' : ({i}ᶜ : Set κ) := ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩
   let i' : ({j}ᶜ : Set κ) := ⟨i, Set.mem_compl_singleton_iff.mpr hne⟩
-  let Rswap : (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1), M p.1.1.1) →ₗ[R]
-      ⨂[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.1.1), M p.1.1.1 :=
-    (reindex R (fun p ↦ M p.1.1.1) (complSwapEquiv δ hne)).toLinearMap
-  let E₂ : (⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.1), M p.1.1) ≃ₗ[R]
+  let Rswap : (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.val.val), M p.1.val.val) →ₗ[R]
+      ⨂[R] p : (Σ r : ({i'}ᶜ : Set ({j}ᶜ : Set κ)), δ r.val.val), M p.1.val.val :=
+    (reindex R (fun p ↦ M p.1.val.val) (complSwapEquiv δ hne)).toLinearMap
+  let E₂ : (⨂[R] p : (Σ b : ({i}ᶜ : Set κ), δ b.val), M p.1.val) ≃ₗ[R]
       (⨂[R] _ : δ j, M j) ⊗[R]
-        (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.1.1), M p.1.1.1) :=
-    (blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.1) ↦ M p.1.1) j').symm
+        (⨂[R] p : (Σ r : ({j'}ᶜ : Set ({i}ᶜ : Set κ)), δ r.val.val), M p.1.val.val) :=
+    (blockInsertEquiv R (fun p : (Σ b : ({i}ᶜ : Set κ), δ b.val) ↦ M p.1.val) j').symm
   obtain ⟨z, rfl⟩ := E₂.symm.surjective y
   have hgoal :
       blockContraction R δ M j Φ
           (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i (x ⊗ₜ[R] E₂.symm z)) =
-        blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.1) ↦ M p.1.1) i'
+        blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.val) ↦ M p.1.val) i'
           (x ⊗ₜ[R] Rswap
-            (blockContraction R (fun b : ({i}ᶜ : Set κ) ↦ δ b.1) (fun b ↦ M b.1) j' Φ
+            (blockContraction R (fun b : ({i}ᶜ : Set κ) ↦ δ b.val) (fun b ↦ M b.val) j' Φ
               (E₂.symm z))) := by
     induction z with
     | tmul u v =>
@@ -862,11 +865,11 @@ theorem blockContraction_comp_blockInsertEquiv_of_ne {M : κ → Type*}
     {j i : κ} (hne : i ≠ j) (Φ : Module.Dual R (⨂[R] _ : δ j, M j)) :
     blockContraction R δ M j Φ ∘ₗ
         (blockInsertEquiv R (fun p : (Σ b : κ, δ b) ↦ M p.1) i).toLinearMap =
-      (blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.1) ↦ M p.1.1)
+      (blockInsertEquiv R (fun p : (Σ b : ({j}ᶜ : Set κ), δ b.val) ↦ M p.1.val)
           ⟨i, Set.mem_compl_singleton_iff.mpr hne⟩).toLinearMap ∘ₗ
         TensorProduct.map LinearMap.id
-          ((reindex R (fun p ↦ M p.1.1.1) (complSwapEquiv δ hne)).toLinearMap ∘ₗ
-            blockContraction R (fun b : ({i}ᶜ : Set κ) ↦ δ b.1) (fun b ↦ M b.1)
+          ((reindex R (fun p ↦ M p.1.val.val) (complSwapEquiv δ hne)).toLinearMap ∘ₗ
+            blockContraction R (fun b : ({i}ᶜ : Set κ) ↦ δ b.val) (fun b ↦ M b.val)
               ⟨j, Set.mem_compl_singleton_iff.mpr hne.symm⟩ Φ) :=
   TensorProduct.ext (LinearMap.ext fun x ↦ LinearMap.ext fun y ↦
     blockContraction_blockInsertEquiv_of_ne hne Φ x y)

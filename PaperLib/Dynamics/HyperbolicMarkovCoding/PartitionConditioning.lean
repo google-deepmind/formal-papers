@@ -40,6 +40,11 @@ $L^1$/symmetric-difference continuity tools for finite measurable partitions:
   `MeasureTheory.MeasurePreserving.condPartitionEntropy_preimage`,
   `MeasureTheory.condPartitionEntropy_mono_left`,
   `MeasureTheory.condPartitionEntropy_le_add_of_le`: chain rules and left-monotonicity bounds.
+
+## References
+
+* Demi Allen, Simon Baker, Balázs Bárány, *Recurrence rates for shifts of finite type*,
+  arXiv:2209.01919 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -79,10 +84,12 @@ theorem dynamicalRefinement_le_preimage_iterate (P : Finpartition (Set.univ : Se
 
 /-- Pullback of a bipartition along `f` equals the bipartition of the preimage `f ⁻¹' A`. -/
 theorem preimage_bipartition (A : Set X) (f : X → X) :
-    (Finpartition.bipartition A).preimage f = Finpartition.bipartition (f ⁻¹' A) := by
+    (Finpartition.splitPartition Set.univ A).preimage f =
+      Finpartition.splitPartition Set.univ (f ⁻¹' A) := by
   ext C
-  simp only [Finpartition.parts_preimage, Finpartition.parts_bipartition, Set.bot_eq_empty,
-    Finset.mem_erase, Finset.mem_image, Finset.mem_insert, Finset.mem_singleton]
+  simp only [Finpartition.parts_preimage, Finpartition.parts_splitPartition, Set.univ_inter,
+    ← Set.compl_eq_univ_sdiff, Set.bot_eq_empty, Finset.mem_erase, Finset.mem_image,
+    Finset.mem_insert, Finset.mem_singleton]
   constructor
   · rintro ⟨hC, _, ⟨_, rfl | rfl⟩, rfl⟩ <;> [exact ⟨hC, Or.inl rfl⟩; exact ⟨hC, Or.inr rfl⟩]
   · rintro ⟨hC, rfl | rfl⟩
@@ -130,7 +137,7 @@ theorem generateFrom_parts_le_of_le {P Q : Finpartition (Set.univ : Set X)} (hQP
 theorem le_bipartition_of_measurableSet_generateFrom_parts
     {R : Finpartition (Set.univ : Set X)} {A : Set X}
     (hA : MeasurableSet[MeasurableSpace.generateFrom (R.parts : Set (Set X))] A) :
-    R ≤ Finpartition.bipartition A := by
+    R ≤ Finpartition.splitPartition Set.univ A := by
   have hmem : ∀ B ∈ R.parts, B ⊆ A ∨ B ⊆ Aᶜ := by
     let P : Set X → Prop := fun S ↦ ∀ B ∈ R.parts, B ⊆ S ∨ B ⊆ Sᶜ
     have hP : P A := by
@@ -151,21 +158,18 @@ theorem le_bipartition_of_measurableSet_generateFrom_parts
           · exact absurd ⟨n, hsub⟩ hex
           · exact Set.subset_compl_iff_disjoint_right.mp hsub
     exact hP
+  rw [Finpartition.le_splitPartition_iff]
   intro B hB
   rcases hmem B hB with hsub | hsub
-  · refine ⟨A, ?_, hsub⟩
-    rw [Finpartition.parts_bipartition A, Finset.mem_erase, Finset.mem_insert]
-    exact ⟨fun he ↦ R.ne_bot hB (Set.bot_eq_empty ▸ Set.eq_empty_of_subset hsub he), Or.inl rfl⟩
-  · refine ⟨Aᶜ, ?_, hsub⟩
-    rw [Finpartition.parts_bipartition A, Finset.mem_erase, Finset.mem_insert,
-      Finset.mem_singleton]
-    exact ⟨fun he ↦ R.ne_bot hB (Set.bot_eq_empty ▸ Set.eq_empty_of_subset hsub he), Or.inr rfl⟩
+  · exact Or.inl hsub
+  · exact Or.inr (Set.subset_compl_iff_disjoint_right.mp hsub)
 
-/-- Sum of a function vanishing on `∅` over the parts of `Finpartition.bipartition B`. -/
+/-- Sum of a function vanishing on `∅` over the parts of
+`Finpartition.splitPartition Set.univ B`. -/
 theorem sum_bipartition_parts (B : Set X) (f : Set X → ℝ) (hf0 : f ∅ = 0) :
-    ∑ C ∈ (Finpartition.bipartition B).parts, f C = f B + f Bᶜ := by
-  classical
-  rw [Finpartition.parts_bipartition B, Set.bot_eq_empty]
+    ∑ C ∈ (Finpartition.splitPartition Set.univ B).parts, f C = f B + f Bᶜ := by
+  rw [Finpartition.parts_splitPartition, Set.univ_inter, ← Set.compl_eq_univ_sdiff,
+    Set.bot_eq_empty]
   have h_erase : ∑ C ∈ ({B, Bᶜ} : Finset (Set X)).erase ∅, f C =
       ∑ C ∈ ({B, Bᶜ} : Finset (Set X)), f C := by
     by_cases hmem : ∅ ∈ ({B, Bᶜ} : Finset (Set X))
@@ -225,10 +229,12 @@ theorem partitionEntropy_inf_eq_sum
     · rw [not_not.mp hne, measureReal_empty, Real.negMulLog_zero]
   rw [Finset.sum_congr rfl hzero, Finset.sum_product_right]
 
-/-- Conditional entropy of `bipartition B` given `bipartition A` is controlled by `μ(B ∆ A)`. -/
+/-- Conditional entropy of `splitPartition Set.univ B` given `splitPartition Set.univ A` is
+controlled by `μ(B ∆ A)`. -/
 theorem condPartitionEntropy_bipartition_le_symmDiff [IsProbabilityMeasure μ]
     {B A : Set X} (hB : MeasurableSet B) (hA : MeasurableSet A) :
-    condPartitionEntropy μ (Finpartition.bipartition B) (Finpartition.bipartition A) ≤
+    condPartitionEntropy μ (Finpartition.splitPartition Set.univ B)
+        (Finpartition.splitPartition Set.univ A) ≤
       μ.real (B ∆ A) + Real.negMulLog (μ.real (B \ A)) + Real.negMulLog (μ.real (A \ B)) := by
   have h1pair (p₁ p₂ : ℝ) (hp₁ : 0 ≤ p₁) (hp₂ : 0 ≤ p₂) (hsum : p₁ + p₂ ≤ 1) :
       Real.negMulLog p₁ + Real.negMulLog p₂ - Real.negMulLog (p₁ + p₂) ≤
@@ -253,7 +259,7 @@ theorem condPartitionEntropy_bipartition_le_symmDiff [IsProbabilityMeasure μ]
           (-p₂ * Real.log p₂) := by ring
     linarith
   have hsum_part (S : Set X) :
-      ∑ C ∈ (Finpartition.bipartition B).parts, Real.negMulLog (μ.real (C ∩ S)) =
+      ∑ C ∈ (Finpartition.splitPartition Set.univ B).parts, Real.negMulLog (μ.real (C ∩ S)) =
         Real.negMulLog (μ.real (B ∩ S)) + Real.negMulLog (μ.real (Bᶜ ∩ S)) :=
     sum_bipartition_parts B (fun C ↦ Real.negMulLog (μ.real (C ∩ S))) (by simp)
   have hsumD_eq (D : Set X) (hDm : MeasurableSet D) :
@@ -264,7 +270,7 @@ theorem condPartitionEntropy_bipartition_le_symmDiff [IsProbabilityMeasure μ]
     conv_rhs => rw [← hunion]
     exact (measureReal_union hdisj (hB.compl.inter hDm)).symm
   have hterm_pos :
-      (∑ C ∈ (Finpartition.bipartition B).parts, Real.negMulLog (μ.real (C ∩ A))) -
+      (∑ C ∈ (Finpartition.splitPartition Set.univ B).parts, Real.negMulLog (μ.real (C ∩ A))) -
           Real.negMulLog (μ.real A) ≤
         μ.real (A \ B) + Real.negMulLog (μ.real (A \ B)) := by
     rw [hsum_part A]
@@ -277,7 +283,7 @@ theorem condPartitionEntropy_bipartition_le_symmDiff [IsProbabilityMeasure μ]
     rw [hBcA] at h1 ⊢
     exact h1
   have hterm_compl :
-      (∑ C ∈ (Finpartition.bipartition B).parts, Real.negMulLog (μ.real (C ∩ Aᶜ))) -
+      (∑ C ∈ (Finpartition.splitPartition Set.univ B).parts, Real.negMulLog (μ.real (C ∩ Aᶜ))) -
           Real.negMulLog (μ.real Aᶜ) ≤
         μ.real (B \ A) + Real.negMulLog (μ.real (B \ A)) := by
     rw [hsum_part Aᶜ]
@@ -296,8 +302,8 @@ theorem condPartitionEntropy_bipartition_le_symmDiff [IsProbabilityMeasure μ]
     exact (measureReal_union disjoint_sdiff_sdiff (hA.diff hB)).symm
   rw [condPartitionEntropy_def, partitionEntropy_inf_eq_sum, partitionEntropy_def,
     ← Finset.sum_sub_distrib, sum_bipartition_parts A
-      (fun D ↦ (∑ C ∈ (Finpartition.bipartition B).parts, Real.negMulLog (μ.real (C ∩ D))) -
-        Real.negMulLog (μ.real D))
+      (fun D ↦ (∑ C ∈ (Finpartition.splitPartition Set.univ B).parts,
+          Real.negMulLog (μ.real (C ∩ D))) - Real.negMulLog (μ.real D))
       (by simp)]
   linarith
 
@@ -473,19 +479,21 @@ section ConditionalEntropy
 
 variable {X : Type*} [mX : MeasurableSpace X] {μ : Measure X}
 
-/-- Equality `condPartitionEntropy μ (bipartition A) (bipartition B) = partitionEntropy μ
-(bipartition A)` forces independence `μ.real (A ∩ B) = μ.real A * μ.real B`. -/
+/-- Equality `condPartitionEntropy μ (splitPartition Set.univ A) (splitPartition Set.univ B) =
+partitionEntropy μ (splitPartition Set.univ A)` forces independence
+`μ.real (A ∩ B) = μ.real A * μ.real B`. -/
 theorem measureReal_inter_eq_mul_of_condPartitionEntropy_eq [IsProbabilityMeasure μ]
     {A B : Set X} (hA : MeasurableSet A) (hB : MeasurableSet B)
-    (heq : condPartitionEntropy μ (Finpartition.bipartition A) (Finpartition.bipartition B) =
-      partitionEntropy μ (Finpartition.bipartition A)) :
+    (heq : condPartitionEntropy μ (Finpartition.splitPartition Set.univ A)
+        (Finpartition.splitPartition Set.univ B) =
+      partitionEntropy μ (Finpartition.splitPartition Set.univ A)) :
     μ.real (A ∩ B) = μ.real A * μ.real B := by
-  let α := Finpartition.bipartition A
-  let β := Finpartition.bipartition B
+  let α := Finpartition.splitPartition (Set.univ : Set X) A
+  let β := Finpartition.splitPartition (Set.univ : Set X) B
   have hα : ∀ C ∈ α.parts, MeasurableSet C :=
-    fun _ ↦ Finpartition.measurableSet_of_mem_bipartition hA
+    fun _ ↦ Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hA
   have hβ : ∀ D ∈ β.parts, MeasurableSet D :=
-    fun _ ↦ Finpartition.measurableSet_of_mem_bipartition hB
+    fun _ ↦ Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hB
   let kl (C D : Set X) : ℝ :=
     if μ.real C = 0 ∨ μ.real D = 0 then 0
     else μ.real C * μ.real D *
@@ -573,12 +581,10 @@ theorem measureReal_inter_eq_mul_of_condPartitionEntropy_eq [IsProbabilityMeasur
       measureReal_nonneg).trans (by rw [hB0, mul_zero])
   have hAne : A ≠ ∅ := fun h ↦ hA0 (by rw [h, measureReal_empty])
   have hBne : B ≠ ∅ := fun h ↦ hB0 (by rw [h, measureReal_empty])
-  have hA_mem : A ∈ α.parts := by
-    rw [Finpartition.parts_bipartition A, Set.bot_eq_empty, Finset.mem_erase, Finset.mem_insert]
-    exact ⟨hAne, Or.inl rfl⟩
-  have hB_mem : B ∈ β.parts := by
-    rw [Finpartition.parts_bipartition B, Set.bot_eq_empty, Finset.mem_erase, Finset.mem_insert]
-    exact ⟨hBne, Or.inl rfl⟩
+  have hA_mem : A ∈ α.parts :=
+    Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ A) hAne
+  have hB_mem : B ∈ β.parts :=
+    Finpartition.mem_parts_splitPartition_of_ne_bot (Set.subset_univ B) hBne
   have hkl_AB := hkl_zero A hA_mem B hB_mem
   dsimp only [kl] at hkl_AB
   rw [ite_eq_right (by push Not; exact ⟨hA0, hB0⟩), mul_eq_zero] at hkl_AB
@@ -603,15 +609,15 @@ theorem condPartitionEntropy_inf_left
   ring
 
 /-- Every event measurable in a countable supremum `⨆ n, F n` generated by partitions `P n` has
-arbitrarily small conditional bipartition entropy `condPartitionEntropy μ (bipartition E) (P n)`. -/
+arbitrarily small conditional bipartition entropy
+`condPartitionEntropy μ (splitPartition Set.univ E) (P n)`. -/
 theorem condPartitionEntropy_bipartition_lt_of_measurableSet_iSup [IsProbabilityMeasure μ]
     {F : ℕ → MeasurableSpace X} (hF_mono : Monotone F) (hFm : ∀ n, F n ≤ mX)
     {P : ℕ → Finpartition (Set.univ : Set X)}
     (hPm : ∀ n, ∀ C ∈ (P n).parts, MeasurableSet C)
     (hP_gen : ∀ n, F n ≤ MeasurableSpace.generateFrom ((P n).parts : Set (Set X)))
     {E : Set X} (hE : MeasurableSet[⨆ n : ℕ, F n] E) {ε : ℝ} (hε : 0 < ε) :
-    ∃ n : ℕ, condPartitionEntropy μ (Finpartition.bipartition E) (P n) < ε := by
-  classical
+    ∃ n : ℕ, condPartitionEntropy μ (Finpartition.splitPartition Set.univ E) (P n) < ε := by
   have hmInf : (⨆ n : ℕ, F n) ≤ mX := iSup_le hFm
   let Cset : Set (Set X) := ⋃ n : ℕ, {A : Set X | MeasurableSet[F n] A}
   have hC_alg : IsSetRing Cset := by
@@ -647,7 +653,7 @@ theorem condPartitionEntropy_bipartition_lt_of_measurableSet_iSup [IsProbability
   rw [hC_alg.isSetSemiring.mem_supClosure_iff] at hAC
   obtain ⟨Q, hQC⟩ := hAC
   have hsub : ∀ s ∈ Q.parts, ∃ k, MeasurableSet[F k] s := fun s hs ↦ Set.mem_iUnion.mp (hQC hs)
-  let n : ℕ := Q.parts.attach.sup fun s ↦ (hsub s.1 s.2).choose
+  let n : ℕ := Q.parts.attach.sup fun s ↦ (hsub s.val s.property).choose
   have hA_Fn : MeasurableSet[F n] A := by
     have hQ_eq : A = ⋃ s ∈ Q.parts, s := by
       have := Q.sup_parts; rw [Finset.sup_id_set_eq_sUnion] at this
@@ -680,14 +686,15 @@ theorem condPartitionEntropy_bipartition_lt_of_measurableSet_iSup [IsProbability
   have hsymm_eq : μ.real (E \ A) + μ.real (A \ E) = μ.real (E ∆ A) := by
     rw [Set.symmDiff_def]
     exact (measureReal_union disjoint_sdiff_sdiff (hAm.diff hEm)).symm
-  have hle_bi : condPartitionEntropy μ (Finpartition.bipartition E) (Finpartition.bipartition A) <
-      ε := by
+  have hle_bi : condPartitionEntropy μ (Finpartition.splitPartition Set.univ E)
+      (Finpartition.splitPartition Set.univ A) < ε := by
     have hle := condPartitionEntropy_bipartition_le_symmDiff (μ := μ) hEm hAm
     linarith
-  have hle_part : P n ≤ Finpartition.bipartition A :=
+  have hle_part : P n ≤ Finpartition.splitPartition Set.univ A :=
     le_bipartition_of_measurableSet_generateFrom_parts (hP_gen n A hA_Fn)
-  refine ⟨n, (condPartitionEntropy_mono_right (fun _ ↦ Finpartition.measurableSet_of_mem_bipartition
-    hEm) (hPm n) hle_part).trans_lt hle_bi⟩
+  refine ⟨n, (condPartitionEntropy_mono_right
+    (fun _ ↦ Finpartition.measurableSet_of_mem_splitPartition MeasurableSet.univ hEm)
+    (hPm n) hle_part).trans_lt hle_bi⟩
 
 /-- Invariance of conditional partition entropy under simultaneous preimage pullback along a
 measure-preserving map. -/

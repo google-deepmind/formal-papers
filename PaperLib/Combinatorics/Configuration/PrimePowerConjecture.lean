@@ -54,6 +54,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Springer-Verlag, 1968, doi:10.1007/978-3-642-62012-6.
 - D. R. Hughes and F. C. Piper, *Projective Planes*, Graduate Texts in Mathematics 6,
   Springer-Verlag, 1973.
+* Guillermo Alesandroni, Christopher Chin, Noah Ripke, *Characterizing Steiner systems via Betti
+  numbers of monomial ideals*, arXiv:2609.31783 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -170,10 +172,10 @@ private lemma exists_isTDesign_of_existsFiniteProjectivePlane {q : ℕ} (hq : 2 
   let B : Finset (Finset (Fin (q ^ 2 + q + 1))) := Finset.univ.image lineBlock
   let lineEquiv : L ≃ B :=
     { toFun := fun l ↦ ⟨lineBlock l, Finset.mem_image_of_mem _ (Finset.mem_univ l)⟩
-      invFun := fun β ↦ (Finset.mem_image.mp β.2).choose
+      invFun := fun β ↦ (Finset.mem_image.mp β.property).choose
       left_inv := fun l ↦ hline_inj (Finset.mem_image.mp
         (Finset.mem_image_of_mem lineBlock (Finset.mem_univ l))).choose_spec.2
-      right_inv := fun β ↦ Subtype.ext (Finset.mem_image.mp β.2).choose_spec.2 }
+      right_inv := fun β ↦ Subtype.ext (Finset.mem_image.mp β.property).choose_spec.2 }
   let φ : Iso P L (Fin (q ^ 2 + q + 1)) B :=
     { pointEquiv := e
       lineEquiv := lineEquiv
@@ -219,9 +221,9 @@ private lemma existsFiniteProjectivePlane_of_exists_isTDesign {q : ℕ} (hq : 2 
   -- Step 2: Establish `HasLines` and `HasPoints` by point/line counting and symmetric duality.
   have hex_pt : ∀ β : B, ∃ p : Fin (q ^ 2 + q + 1), p ∉ β := by
     intro β
-    have hnot : ¬ (Finset.univ : Finset (Fin (q ^ 2 + q + 1))) ⊆ β.1 := fun hsub ↦ by
+    have hnot : ¬ (Finset.univ : Finset (Fin (q ^ 2 + q + 1))) ⊆ β.val := fun hsub ↦ by
       have hle := Finset.card_le_card hsub
-      rw [hB.card_block β.2, Finset.card_univ, Fintype.card_fin] at hle
+      rw [hB.card_block β.property, Finset.card_univ, Fintype.card_fin] at hle
       omega
     obtain ⟨p, -, hp⟩ := Finset.not_subset.mp hnot
     exact ⟨p, hp⟩
@@ -251,31 +253,32 @@ private lemma existsFiniteProjectivePlane_of_exists_isTDesign {q : ℕ} (hq : 2 
   -- Step 3: Exhibit three points `(p₁, p₂, p₃)` and three lines `(l₁, l₂, l₃)` in general position.
   obtain ⟨β₂, hβ₂⟩ := Finset.card_pos.mp (by rw [hcardB]; positivity)
   let l₂ : B := ⟨β₂, hβ₂⟩
-  have hcard_l₂ : #l₂.1 = q + 1 := hB.card_block l₂.2
-  obtain ⟨q₀, hq₀l₂⟩ := Finset.card_pos.mp (by rw [hcard_l₂]; omega : 0 < #l₂.1)
-  have hcard_e₁ : #(l₂.1.erase q₀) = q := by rw [Finset.card_erase_of_mem hq₀l₂, hcard_l₂]; omega
-  obtain ⟨p₂, hp₂e₁⟩ := Finset.card_pos.mp (by rw [hcard_e₁]; omega : 0 < #(l₂.1.erase q₀))
+  have hcard_l₂ : #l₂.val = q + 1 := hB.card_block l₂.property
+  obtain ⟨q₀, hq₀l₂⟩ := Finset.card_pos.mp (by rw [hcard_l₂]; omega : 0 < #l₂.val)
+  have hcard_e₁ : #(l₂.val.erase q₀) = q := by rw [Finset.card_erase_of_mem hq₀l₂, hcard_l₂]; omega
+  obtain ⟨p₂, hp₂e₁⟩ := Finset.card_pos.mp (by rw [hcard_e₁]; omega : 0 < #(l₂.val.erase q₀))
   have hq₀p₂ : q₀ ≠ p₂ := (Finset.mem_erase.mp hp₂e₁).1.symm
-  have hp₂l₂ : p₂ ∈ l₂.1 := Finset.mem_of_mem_erase hp₂e₁
-  have hcard_e₂ : #((l₂.1.erase q₀).erase p₂) = q - 1 := by
+  have hp₂l₂ : p₂ ∈ l₂.val := Finset.mem_of_mem_erase hp₂e₁
+  have hcard_e₂ : #((l₂.val.erase q₀).erase p₂) = q - 1 := by
     rw [Finset.card_erase_of_mem hp₂e₁, hcard_e₁]
   obtain ⟨p₃, hp₃e₂⟩ :=
-    Finset.card_pos.mp (by rw [hcard_e₂]; omega : 0 < #((l₂.1.erase q₀).erase p₂))
+    Finset.card_pos.mp (by rw [hcard_e₂]; omega : 0 < #((l₂.val.erase q₀).erase p₂))
   have hp₂p₃ : p₂ ≠ p₃ := (Finset.mem_erase.mp hp₃e₂).1.symm
   have hq₀p₃ : q₀ ≠ p₃ := (Finset.mem_erase.mp (Finset.mem_of_mem_erase hp₃e₂)).1.symm
-  have hp₃l₂ : p₃ ∈ l₂.1 := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp₃e₂)
+  have hp₃l₂ : p₃ ∈ l₂.val := Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hp₃e₂)
   obtain ⟨x, hxl₂⟩ := hex_pt l₂
   have hpx : p₂ ≠ x := fun heq ↦ hxl₂ (heq ▸ hp₂l₂)
   let l₃ : B := HasLines.mkLine hpx
   have hl₃_ax : p₂ ∈ l₃ ∧ x ∈ l₃ := HasLines.mkLine_ax hpx
   have hl₃_ne_l₂ : l₃ ≠ l₂ := fun heq ↦ hxl₂ (heq ▸ hl₃_ax.2)
-  have hcard_inter : 1 ≤ #(l₂.1 ∩ l₃.1) :=
+  have hcard_inter : 1 ≤ #(l₂.val ∩ l₃.val) :=
     Finset.card_pos.mpr ⟨p₂, Finset.mem_inter.mpr ⟨hp₂l₂, hl₃_ax.1⟩⟩
-  have hcard_union : #(l₂.1 ∪ l₃.1) ≤ 2 * q + 1 := by
-    have hadd := Finset.card_union_add_card_inter l₂.1 l₃.1
-    rw [hcard_l₂, hB.card_block l₃.2] at hadd
+  have hcard_union : #(l₂.val ∪ l₃.val) ≤ 2 * q + 1 := by
+    have hadd := Finset.card_union_add_card_inter l₂.val l₃.val
+    rw [hcard_l₂, hB.card_block l₃.property] at hadd
     omega
-  have hnot_union : ¬ (Finset.univ : Finset (Fin (q ^ 2 + q + 1))) ⊆ l₂.1 ∪ l₃.1 := fun hsub ↦ by
+  have hnot_union : ¬ (Finset.univ : Finset (Fin (q ^ 2 + q + 1))) ⊆ l₂.val ∪ l₃.val :=
+      fun hsub ↦ by
     have hle := Finset.card_le_card hsub
     rw [Finset.card_univ, Fintype.card_fin] at hle
     omega

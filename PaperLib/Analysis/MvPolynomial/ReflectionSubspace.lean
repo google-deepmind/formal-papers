@@ -236,9 +236,9 @@ theorem spherePullback_mem_sphericalHarmonicSubmodule
     simp [b, EuclideanSpace.basisFun_apply, EuclideanSpace.single]
   have hpull : spherePullback U (sphereEval p) = sphereEval (linearSubst M p) := by
     ext θ
-    simp only [spherePullback_apply, sphereEval_apply,
-      LinearIsometryEquiv.coe_unitSphereEquiv_apply]
-    rw [eval_linearSubst, hMx θ.1]
+    simp only [spherePullback_apply, sphereEval_apply, Algebra.algebraMap_self,
+      RingHom.id_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+    rw [eval_linearSubst, hMx θ.val]
   rw [hpull]
   exact sphereEval_mem_sphericalHarmonicSubmodule <|
     mem_harmonicSubmodule_iff.mpr
@@ -340,18 +340,18 @@ theorem spherePullbackLp_mem_sphericalHarmonicLpSubmodule
 def spherePullbackHarmonicEquiv
     (U : EuclideanSpace ℝ σ ≃ₗᵢ[ℝ] EuclideanSpace ℝ σ) (k : ℕ) :
     sphericalHarmonicLpSubmodule σ k ≃ₗᵢ[ℝ] sphericalHarmonicLpSubmodule σ k where
-  toFun f := ⟨spherePullbackLp U f.1,
-    spherePullbackLp_mem_sphericalHarmonicLpSubmodule U f.2⟩
-  invFun f := ⟨spherePullbackLp U.symm f.1,
-    spherePullbackLp_mem_sphericalHarmonicLpSubmodule U.symm f.2⟩
+  toFun f := ⟨spherePullbackLp U f.val,
+    spherePullbackLp_mem_sphericalHarmonicLpSubmodule U f.property⟩
+  invFun f := ⟨spherePullbackLp U.symm f.val,
+    spherePullbackLp_mem_sphericalHarmonicLpSubmodule U.symm f.property⟩
   map_add' f g := Subtype.ext (map_add _ _ _)
   map_smul' c f := Subtype.ext (map_smul _ _ _)
-  norm_map' f := (spherePullbackLp U).norm_map f.1
+  norm_map' f := (spherePullbackLp U).norm_map f.val
   left_inv f := Subtype.ext <| by
-    change spherePullbackLp U.symm (spherePullbackLp U f.1) = f.1
+    change spherePullbackLp U.symm (spherePullbackLp U f.val) = f.val
     rw [← spherePullbackLp_symm, LinearIsometryEquiv.symm_apply_apply]
   right_inv f := Subtype.ext <| by
-    change spherePullbackLp U (spherePullbackLp U.symm f.1) = f.1
+    change spherePullbackLp U (spherePullbackLp U.symm f.val) = f.val
     rw [← spherePullbackLp_symm, LinearIsometryEquiv.apply_symm_apply]
 
 /-- Coercion of `spherePullbackHarmonicEquiv U k f` to `L²` equals `spherePullbackLp U f.1`. -/
@@ -360,7 +360,7 @@ theorem coe_spherePullbackHarmonicEquiv_apply
     (U : EuclideanSpace ℝ σ ≃ₗᵢ[ℝ] EuclideanSpace ℝ σ) (k : ℕ)
     (f : sphericalHarmonicLpSubmodule σ k) :
     (spherePullbackHarmonicEquiv U k f :
-      Lp ℝ 2 (uniformSphereMeasure (EuclideanSpace ℝ σ))) = spherePullbackLp U f.1 := rfl
+      Lp ℝ 2 (uniformSphereMeasure (EuclideanSpace ℝ σ))) = spherePullbackLp U f.val := rfl
 
 /-- The inverse of `spherePullbackHarmonicEquiv U k` is
 `spherePullbackHarmonicEquiv U.symm k`. -/
@@ -379,7 +379,7 @@ theorem spherePullbackHarmonicEquiv_comp_apply
     spherePullbackHarmonicEquiv U k (spherePullbackHarmonicEquiv V k f) =
       spherePullbackHarmonicEquiv (U.trans V) k f := by
   apply Subtype.ext
-  exact spherePullbackLp_comp_apply U V f.1
+  exact spherePullbackLp_comp_apply U V f.val
 
 /-- Hyperplane reflection-averaging operator on `C(sphere 0 1, ℝ)`:
 `reflectionAvg v f θ = (f θ + f (sphereReflectionEquiv v θ)) / 2`. -/
@@ -398,7 +398,7 @@ theorem reflectionAvg_apply (v : EuclideanSpace ℝ σ)
     reflectionAvg v f θ = (f θ + f (sphereReflectionEquiv v θ)) / 2 := by
   have hθ : (ℝ ∙ v)ᗮ.reflection.unitSphereEquiv θ = sphereReflectionEquiv v θ := by
     ext; simp
-  simp only [reflectionAvg_def, ContinuousMap.smul_apply, ContinuousMap.add_apply,
+  simp only [reflectionAvg_def, smul_apply, add_apply,
     spherePullback_apply, hθ, smul_eq_mul]
   ring
 
@@ -408,10 +408,10 @@ def reflectionAvgCLM (v : EuclideanSpace ℝ σ) :
   LinearMap.mkContinuous
     { toFun := reflectionAvg v
       map_add' := fun f g ↦ by
-        ext θ; simp only [reflectionAvg_apply, ContinuousMap.add_apply]; ring
+        ext θ; simp only [reflectionAvg_apply, add_apply]; ring
       map_smul' := fun c f ↦ by
         ext θ
-        simp only [reflectionAvg_apply, ContinuousMap.smul_apply, smul_eq_mul, RingHom.id_apply]
+        simp only [reflectionAvg_apply, smul_apply, smul_eq_mul, RingHom.id_apply]
         ring }
     1
     (fun f ↦ by
@@ -529,26 +529,26 @@ variable {σ : Type*} [Fintype σ]
 def reflectionAvgHarmonicCLM (v : EuclideanSpace ℝ σ) (k : ℕ) :
     sphericalHarmonicLpSubmodule σ k →L[ℝ] sphericalHarmonicLpSubmodule σ k :=
   LinearMap.mkContinuous
-    { toFun := fun f ↦ ⟨reflectionAvgLpCLM v f.1,
-        reflectionAvgLp_mem_sphericalHarmonicLpSubmodule v f.2⟩
+    { toFun := fun f ↦ ⟨reflectionAvgLpCLM v f.val,
+        reflectionAvgLp_mem_sphericalHarmonicLpSubmodule v f.property⟩
       map_add' := fun f g ↦ Subtype.ext (map_add _ _ _)
       map_smul' := fun c f ↦ Subtype.ext (map_smul _ _ _) }
     1
     (fun f ↦ by
       rw [one_mul]
-      exact norm_reflectionAvgLpCLM_le v f.1)
+      exact norm_reflectionAvgLpCLM_le v f.val)
 
 /-- Coercion of `reflectionAvgHarmonicCLM v k f` to `L²` equals `reflectionAvgLpCLM v f.1`. -/
 @[simp, grind =]
 theorem coe_reflectionAvgHarmonicCLM_apply (v : EuclideanSpace ℝ σ) (k : ℕ)
     (f : sphericalHarmonicLpSubmodule σ k) :
     (reflectionAvgHarmonicCLM v k f :
-      Lp ℝ 2 (uniformSphereMeasure (EuclideanSpace ℝ σ))) = reflectionAvgLpCLM v f.1 := rfl
+      Lp ℝ 2 (uniformSphereMeasure (EuclideanSpace ℝ σ))) = reflectionAvgLpCLM v f.val := rfl
 
 /-- `reflectionAvgHarmonicCLM v k` is symmetric (self-adjoint). -/
 theorem reflectionAvg_isSymmetric (v : EuclideanSpace ℝ σ) (k : ℕ) :
     (reflectionAvgHarmonicCLM v k).toLinearMap.IsSymmetric := fun f g ↦
-  reflectionAvgLpCLM_isSymmetric v f.1 g.1
+  reflectionAvgLpCLM_isSymmetric v f.val g.val
 
 /-- `reflectionAvgHarmonicCLM v k` is idempotent. -/
 theorem reflectionAvg_comp_self (v : EuclideanSpace ℝ σ) (k : ℕ) :
@@ -556,7 +556,7 @@ theorem reflectionAvg_comp_self (v : EuclideanSpace ℝ σ) (k : ℕ) :
       reflectionAvgHarmonicCLM v k := by
   ext1 f
   apply Subtype.ext
-  exact congrArg (fun T ↦ T f.1) (reflectionAvgLpCLM_comp_self v)
+  exact congrArg (fun T ↦ T f.val) (reflectionAvgLpCLM_comp_self v)
 
 end HarmonicProjection
 
@@ -590,7 +590,7 @@ theorem mem_sphericalHarmonicReflectionSubmodule_iff {k : ℕ}
 theorem mem_sphericalHarmonicReflectionSubmodule_iff_pullback {k : ℕ}
     {v : EuclideanSpace ℝ σ} {f : sphericalHarmonicLpSubmodule σ k} :
     f ∈ sphericalHarmonicReflectionSubmodule σ k v ↔
-      spherePullbackLp (ℝ ∙ v)ᗮ.reflection f.1 = f.1 := by
+      spherePullbackLp (ℝ ∙ v)ᗮ.reflection f.val = f.val := by
   rw [mem_sphericalHarmonicReflectionSubmodule_iff, Subtype.ext_iff,
     coe_reflectionAvgHarmonicCLM_apply, reflectionAvgLpCLM_apply]
   constructor
@@ -651,7 +651,7 @@ theorem orthogonal_conj_reflectionAvg
     (f : sphericalHarmonicLpSubmodule σ k) :
     spherePullbackHarmonicEquiv U k (reflectionAvgHarmonicCLM (U v) k f) =
       reflectionAvgHarmonicCLM v k (spherePullbackHarmonicEquiv U k f) :=
-  Subtype.ext (orthogonal_conj_reflectionAvgLp U v f.1)
+  Subtype.ext (orthogonal_conj_reflectionAvgLp U v f.val)
 
 /-- Orthogonal conjugation of `starProjection`: conjugating the orthogonal projection onto
 `S_k^{Uv}` by `spherePullbackHarmonicEquiv U k` gives the orthogonal projection onto `S_k^v`. -/
@@ -678,7 +678,7 @@ private lemma sq_norm_starProjection_eq_sum_orthonormalBasis
   have hinner : ⟪b j, y⟫ = ⟪x, (b j : E)⟫ := by
     rw [Submodule.coe_inner, real_inner_comm]
     change ⟪K.starProjection x, (b j : E)⟫ = ⟪x, (b j : E)⟫
-    have h0 := Submodule.starProjection_inner_eq_zero x (b j : E) (b j).2
+    have h0 := Submodule.starProjection_inner_eq_zero x (b j : E) (b j).property
     rw [inner_sub_left, sub_eq_zero] at h0
     exact h0.symm
   rw [hinner]
@@ -800,7 +800,8 @@ theorem starProjection_sphericalHarmonic_zero_eq_zero
         (uniformSphereMeasure (EuclideanSpace ℝ σ))]
       with θ hθ
     rw [hθ, sphereEval_apply]
-    have hev : eval (fun i ↦ θ.1 i) p = p.coeff 0 := by
+    simp only [Algebra.algebraMap_self, RingHom.id_apply]
+    have hev : eval (fun i ↦ θ.val i) p = p.coeff 0 := by
       conv_lhs => rw [hp0]
       exact eval_C _
     rw [hev, RCLike.inner_apply, starRingEnd_apply, star_trivial, mul_comm]
@@ -993,7 +994,7 @@ private lemma finrank_harmonicEvenSubmodule (i : σ) (hd : 2 ≤ Fintype.card σ
     have hfibMap_apply (r : ℕ) (t : σ' →₀ ℕ) :
         fibMap r t = Finsupp.single i (2 * r) + t.embDomain emb := rfl
     have hfibMap_i (r : ℕ) (t : σ' →₀ ℕ) : (fibMap r t) i = 2 * r := by
-      rw [hfibMap_apply, Finsupp.add_apply, Finsupp.single_eq_same,
+      rw [hfibMap_apply, add_apply, Finsupp.single_eq_same,
         Finsupp.embDomain_of_notMem_range emb t i hi_notMem, add_zero]
     let fib (r : ℕ) : Finset (σ →₀ ℕ) :=
       (Finset.univ : Finset σ').finsuppAntidiag (m - 2 * r) |>.map (fibMap r)
@@ -1010,7 +1011,7 @@ private lemma finrank_harmonicEvenSubmodule (i : σ) (hd : 2 ≤ Fintype.card σ
           exact Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
         refine ⟨r, by omega, s.comapDomain Subtype.val Subtype.val_injective.injOn,
           ⟨?_, ?_⟩, ?_⟩
-        · have hsum : ∑ j : σ', s j.1 = s.degree - s i := by
+        · have hsum : ∑ j : σ', s j.val = s.degree - s i := by
             rw [Finsupp.degree_eq_sum]
             have hpart := Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset σ)
               (fun j ↦ j = i) (fun j ↦ s j)
@@ -1018,7 +1019,7 @@ private lemma finrank_harmonicEvenSubmodule (i : σ) (hd : 2 ≤ Fintype.card σ
               rw [Finset.sum_filter, Finset.sum_ite_eq']
               simp
             have h2 : ∑ j ∈ Finset.univ.filter (fun j : σ ↦ ¬ j = i), s j =
-                ∑ j : σ', s j.1 :=
+                ∑ j : σ', s j.val :=
               Finset.sum_subtype (Finset.univ.filter fun j : σ ↦ ¬ j = i)
                 (p := fun j : σ ↦ j ≠ i) (fun j ↦ by simp) (fun j ↦ s j)
             omega
@@ -1027,12 +1028,12 @@ private lemma finrank_harmonicEvenSubmodule (i : σ) (hd : 2 ≤ Fintype.card σ
           simpa [Finsupp.comapDomain_apply, hdeg, hsi] using hsum
         · intro j _; exact Finset.mem_univ j
         · ext j
-          rw [hfibMap_apply, Finsupp.add_apply]
+          rw [hfibMap_apply, add_apply]
           by_cases hji : j = i
           · subst hji
             rw [Finsupp.single_eq_same, hsi,
               Finsupp.embDomain_of_notMem_range emb _ j hi_notMem, add_zero]
-          · simp only [Finsupp.single_apply, Ne.symm hji, ↓reduceIte, zero_add]
+          · simp only [Finsupp.single_apply, hji, ↓reduceIte, zero_add]
             change (Finsupp.embDomain emb
               (s.comapDomain Subtype.val Subtype.val_injective.injOn)) (emb ⟨j, hji⟩) = s j
             rw [Finsupp.embDomain_apply_self, Finsupp.comapDomain_apply]
@@ -1041,7 +1042,7 @@ private lemma finrank_harmonicEvenSubmodule (i : σ) (hd : 2 ≤ Fintype.card σ
         rw [Finsupp.degree_eq_sum]
         have hsum_add : (∑ j : σ, (fibMap r t) j) =
             (∑ j : σ, Finsupp.single i (2 * r) j) + ∑ j : σ, (t.embDomain emb) j := by
-          simp only [hfibMap_apply, Finsupp.add_apply, Finset.sum_add_distrib]
+          simp only [hfibMap_apply, add_apply, Finset.sum_add_distrib]
         have hsum1 : ∑ j : σ, Finsupp.single i (2 * r) j = 2 * r := by
           simp [Finsupp.single_apply]
         have hsum2 : ∑ j : σ, (t.embDomain emb) j = m - 2 * r := by
@@ -1195,21 +1196,21 @@ theorem finrank_sphericalHarmonicReflectionSubmodule [DecidableEq σ] [Nonempty 
       sphericalHarmonicReflectionSubmodule σ k e_i :=
     { toFun := fun p ↦
         ⟨sphericalHarmonicEquivLp k
-            ⟨sphereEval p.1, sphereEval_mem_sphericalHarmonicSubmodule p.2.1⟩,
+            ⟨sphereEval p.val, sphereEval_mem_sphericalHarmonicSubmodule p.property.1⟩,
           by
             rw [mem_sphericalHarmonicReflectionSubmodule_iff_pullback,
               coe_sphericalHarmonicEquivLp_apply, spherePullbackLp_toLp]
             congr 1
             ext θ
-            simp only [spherePullback_apply, sphereEval_apply,
-              LinearIsometryEquiv.coe_unitSphereEquiv_apply]
-            have hp_eq := (linearSubst_single_neg_eq_self_iff i p.1).mpr
-              (mem_harmonicEvenSubmodule_iff.mp p.2).2
-            have hvec : (fun j ↦ ((ℝ ∙ e_i)ᗮ.reflection θ.1) j) =
+            simp only [spherePullback_apply, sphereEval_apply, Algebra.algebraMap_self,
+              RingHom.id_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+            have hp_eq := (linearSubst_single_neg_eq_self_iff i p.val).mpr
+              (mem_harmonicEvenSubmodule_iff.mp p.property).2
+            have hvec : (fun j ↦ ((ℝ ∙ e_i)ᗮ.reflection θ.val) j) =
                 (Matrix.diagonal fun j : σ ↦ if j = i then (-1 : ℝ) else 1) *ᵥ
-                  (fun j ↦ θ.1 j) := by
+                  (fun j ↦ θ.val j) := by
               ext j
-              rw [reflection_single_apply i θ.1 j, Matrix.mulVec_diagonal]
+              rw [reflection_single_apply i θ.val j, Matrix.mulVec_diagonal]
             rw [hvec, ← eval_linearSubst, hp_eq]⟩
       map_add' := fun p q ↦ Subtype.ext (Subtype.ext (by simp))
       map_smul' := fun c p ↦ Subtype.ext (Subtype.ext (by simp)) }
@@ -1217,17 +1218,17 @@ theorem finrank_sphericalHarmonicReflectionSubmodule [DecidableEq σ] [Nonempty 
     refine ⟨?_, ?_⟩
     · intro p q hpq
       have h1 : (sphericalHarmonicEquivLp k
-          ⟨sphereEval p.1, sphereEval_mem_sphericalHarmonicSubmodule p.2.1⟩ : _) =
+          ⟨sphereEval p.val, sphereEval_mem_sphericalHarmonicSubmodule p.property.1⟩ : _) =
           sphericalHarmonicEquivLp k
-          ⟨sphereEval q.1, sphereEval_mem_sphericalHarmonicSubmodule q.2.1⟩ :=
+          ⟨sphereEval q.val, sphereEval_mem_sphericalHarmonicSubmodule q.property.1⟩ :=
         congrArg Subtype.val hpq
-      have h2 : sphereEval p.1 = sphereEval q.1 :=
+      have h2 : sphereEval p.val = sphereEval q.val :=
         congrArg Subtype.val ((sphericalHarmonicEquivLp k).injective h1)
-      exact Subtype.ext (((mem_harmonicSubmodule_iff.mp p.2.1).1.sphereEval_inj
-        (mem_harmonicSubmodule_iff.mp q.2.1).1).mp h2)
+      exact Subtype.ext (((mem_harmonicSubmodule_iff.mp p.property.1).1.sphereEval_inj
+        (mem_harmonicSubmodule_iff.mp q.property.1).1).mp h2)
     · rintro ⟨f, hf⟩
       obtain ⟨Y, hYf⟩ := (sphericalHarmonicEquivLp k).surjective f
-      rcases mem_sphericalHarmonicSubmodule_iff.mp Y.2 with ⟨p, hp, hYp⟩
+      rcases mem_sphericalHarmonicSubmodule_iff.mp Y.property with ⟨p, hp, hYp⟩
       have hfix : spherePullback (ℝ ∙ e_i)ᗮ.reflection (sphereEval p) = sphereEval p := by
         have hlp := mem_sphericalHarmonicReflectionSubmodule_iff_pullback.mp hf
         rw [← hYf, coe_sphericalHarmonicEquivLp_apply, ← hYp, spherePullbackLp_toLp] at hlp
@@ -1237,10 +1238,10 @@ theorem finrank_sphericalHarmonicReflectionSubmodule [DecidableEq σ] [Nonempty 
       have hDp_eval : sphereEval (linearSubst D p) = sphereEval p := by
         rw [← hfix]
         ext θ
-        simp only [sphereEval_apply, spherePullback_apply,
-          LinearIsometryEquiv.coe_unitSphereEquiv_apply]
-        have hvec : (fun j ↦ ((ℝ ∙ e_i)ᗮ.reflection θ.1) j) = D *ᵥ (fun j ↦ θ.1 j) := by
-          ext j; rw [reflection_single_apply i θ.1 j, Matrix.mulVec_diagonal]
+        simp only [sphereEval_apply, spherePullback_apply, Algebra.algebraMap_self,
+          RingHom.id_apply, LinearIsometryEquiv.coe_unitSphereEquiv_apply]
+        have hvec : (fun j ↦ ((ℝ ∙ e_i)ᗮ.reflection θ.val) j) = D *ᵥ (fun j ↦ θ.val j) := by
+          ext j; rw [reflection_single_apply i θ.val j, Matrix.mulVec_diagonal]
         rw [hvec, ← eval_linearSubst]
       have hDp : linearSubst D p = p :=
         (((mem_harmonicSubmodule_iff.mp hp).1.linearSubst D).sphereEval_inj
@@ -1346,13 +1347,14 @@ theorem exists_mem_and_notMem_sphericalHarmonicReflectionSubmodule_fin_two :
       rw [spherePullback_apply]
       dsimp only [Y]
       rw [sphereEval_apply, sphereEval_apply]
-      simp only [LinearIsometryEquiv.coe_unitSphereEquiv_apply, map_sub, map_pow, eval_X]
-      have h0 : ((ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ))ᗮ.reflection θ.1) 0 =
-          -θ.1 0 := by
-        simpa using reflection_single_apply (σ := Fin 2) 0 θ.1 0
-      have h1 : ((ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ))ᗮ.reflection θ.1) 1 =
-          θ.1 1 := by
-        simpa using reflection_single_apply (σ := Fin 2) 0 θ.1 1
+      simp only [LinearIsometryEquiv.coe_unitSphereEquiv_apply, map_sub, map_pow, eval_X,
+        Algebra.algebraMap_self, RingHom.id_apply]
+      have h0 : ((ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ))ᗮ.reflection θ.val) 0 =
+          -θ.val 0 := by
+        simp
+      have h1 : ((ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ))ᗮ.reflection θ.val) 1 =
+          θ.val 1 := by
+        simp
       rw [h0, h1, neg_sq]
   · let hX0 : (X 0 : MvPolynomial (Fin 2) ℝ) ∈ harmonicSubmodule (Fin 2) ℝ 1 :=
       mem_harmonicSubmodule_iff.mpr ⟨isHomogeneous_X ℝ 0, laplacian_X 0⟩
@@ -1369,9 +1371,9 @@ theorem exists_mem_and_notMem_sphericalHarmonicReflectionSubmodule_fin_two :
     have hev := congrArg (fun f : C(_, ℝ) ↦ f e0) hcont
     simp only [Z, spherePullback_apply, sphereEval_apply,
       LinearIsometryEquiv.coe_unitSphereEquiv_apply, eval_X] at hev
-    have href : ((ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ))ᗮ.reflection e0.1) 0 =
-        -e0.1 0 := by
-      simpa using reflection_single_apply (σ := Fin 2) 0 e0.1 0
+    have href : ((ℝ ∙ EuclideanSpace.single (0 : Fin 2) (1 : ℝ))ᗮ.reflection e0.val) 0 =
+        -e0.val 0 := by
+      simp
     rw [href] at hev
     simp [e0] at hev
     norm_num at hev

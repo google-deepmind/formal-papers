@@ -55,6 +55,12 @@ and without completeness assumptions.
   `MulEquiv.hasPropertyTau_iff`: finiteness, quotient permanence, and isomorphism invariance.
 * `Group.hasPropertyTau_multiplicative_zmod_two`, `Group.hasPropertyTau_perm_fin_three`,
   `Group.not_hasPropertyTau_multiplicative_int`: nontrivial positive and negative witnesses.
+
+## References
+
+* Michael Chapman, Alexander Lubotzky, *Stability of Homomorphisms, Coverings and Cocycles II:
+  Examples, Applications and Open problems*, arXiv:2311.06706 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -123,7 +129,7 @@ theorem FactorsThroughFiniteQuotient.restrict {K : Type*} [Group K]
       rw [QuotientGroup.leftRel_apply] at hab ⊢
       simpa [map_mul, map_inv] using hab
     have hinj : Function.Injective ψ := fun x y hxy ↦
-      Quotient.inductionOn₂' x y (fun a b h ↦ by
+      Quotient.inductionOn₂ x y (fun a b h ↦ by
         rw [Quotient.eq'']
         have h' := Quotient.exact' h
         rw [QuotientGroup.leftRel_apply] at h' ⊢
@@ -146,7 +152,7 @@ theorem FactorsThroughFiniteQuotient.of_surjective_restrict {K : Type*} [Group K
       rw [QuotientGroup.leftRel_apply] at hab ⊢
       exact ⟨a⁻¹ * b, hab, by simp⟩
     have hsurj : Function.Surjective ψ := fun x ↦
-      Quotient.inductionOn' x fun g ↦ by obtain ⟨k, rfl⟩ := hf g; exact ⟨Quotient.mk'' k, rfl⟩
+      Quotient.inductionOn x fun g ↦ by obtain ⟨k, rfl⟩ := hf g; exact ⟨Quotient.mk'' k, rfl⟩
     have : Finite (G ⧸ (N.map f)) := Finite.of_surjective ψ hsurj
     exact Subgroup.finiteIndex_of_finite_quotient
   refine ⟨N.map f, hnorm, hfin, fun g hg v ↦ ?_⟩
@@ -168,7 +174,7 @@ theorem FactorsThroughFiniteQuotient.subrepresentation {ρ : ContRepresentation 
     (ρ.subrepresentation W hW).FactorsThroughFiniteQuotient := by
   obtain ⟨N, hN_norm, hN_fin, hN⟩ := hρ
   exact ⟨N, hN_norm, hN_fin, fun g hg v ↦
-    Subtype.ext (by rw [coe_subrepresentation_apply, hN g hg v.1])⟩
+    Subtype.ext (by rw [coe_subrepresentation_apply, hN g hg v.val])⟩
 
 /-- Every orbit of a representation factoring through a finite quotient is finite. -/
 theorem FactorsThroughFiniteQuotient.finite_orbit {ρ : ContRepresentation 𝕜 G V}
@@ -959,7 +965,7 @@ theorem not_hasPropertyTau_multiplicative_int :
   have hζ_norm : ‖ζ‖ = 1 := by
     simp only [ζ, mul_comm Complex.I, Complex.norm_exp_ofReal_mul_I]
   have hζ_pow_N : ζ ^ N = 1 := by
-    rw [← Complex.exp_nat_mul]
+    rw [← Complex.exp_natCast_mul]
     have hN_ne_c : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hmul : (N : ℂ) * (Complex.I * (θ : ℂ)) = 2 * Real.pi * Complex.I := by
       simp only [θ, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_ofNat,

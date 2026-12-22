@@ -7,7 +7,7 @@ public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Log
 public import Mathlib.RingTheory.PowerSeries.Substitution
 
-import PaperLib.Combinatorics.Enumerative.StirlingGenerating
+import TauCeti.RingTheory.PowerSeries.Binomial
 
 /-!
 # Formal Alien Calculus, Stokes Automorphisms, and Median Resummation
@@ -18,18 +18,10 @@ multi-cycle Voros algebra over fields of characteristic zero.
 
 ## Main declarations
 
-* `Asymptotics.logOneAddSeries`: formal Mercator logarithm series
-  $\log(1 + X) = \sum_{n=1}^\infty \frac{(-1)^{n - 1}}{n} X^n$ in `PowerSeries 𝕜`, proved equal
-  to `PowerSeries.log 𝕜`.
-* `Asymptotics.oneAddRpowSeries`: generalized binomial power series
-  $(1 + X)^\alpha = \sum_{k=0}^\infty \binom{\alpha}{k} X^k$, together with base cases
-  ($\alpha = 0, 1, d$), the multiplicative group law
-  `Asymptotics.oneAddRpowSeries_add`, inverse law, half-integer square laws
-  (`Asymptotics.oneAddRpowSeries_half_sq`, `Asymptotics.oneAddRpowSeries_neg_half_sq_mul`),
-  and differential equation `Asymptotics.one_add_X_mul_derivative_oneAddRpowSeries`.
-* `Asymptotics.alienExpSeries`: formal alien exponential
-  $\exp\bigl(\nu \sum_{n=1}^\infty \frac{(-1)^n}{n} X^n\bigr)$, with its differential equation
-  and Écalle--Voros identity `Asymptotics.alienExpSeries_eq_oneAddRpowSeries`.
+* `Asymptotics.coeff_neg_smul_log`, `Asymptotics.coeff_binomialSeries_eq_prod`,
+  `Asymptotics.binomialSeries_half_sq`, `Asymptotics.binomialSeries_neg_half_sq_mul`:
+  alien-calculus coefficient and half-integer square corollaries for `PowerSeries.log` and
+  `PowerSeries.binomialSeries`.
 * `Asymptotics.medianResumOp`, `Asymptotics.medianResumLinearMap`,
   `Asymptotics.medianResumOp_eq_comp_right`, `Asymptotics.stokes_comp_neg`,
   `Asymptotics.stokes_neg_one_eq_iff`, `Asymptotics.resurgent_invariance`,
@@ -48,6 +40,12 @@ multi-cycle Voros algebra over fields of characteristic zero.
 
 * Formal alien calculus, Écalle--Voros Stokes automorphism, median resummation, and multi-cycle
   Voros cycle algebras.
+
+## References
+
+* Syo Kamata, Tatsuhiro Misumi, Naohisa Sueishi, Mithat Ünsal, *Exact-WKB analysis for SUSY and
+  quantum deformed potentials: Quantum mechanics with Grassmann fields and Wess-Zumino terms*,
+  arXiv:2111.05922 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -59,98 +57,28 @@ open scoped PowerSeries
 
 namespace Asymptotics
 
-/-! ### Formal Mercator Logarithm and Generalized Binomial Power Series -/
+/-! ### Alien-Calculus Corollaries for `PowerSeries.log` and `PowerSeries.binomialSeries` -/
 
 section PowerSeriesCalculus
 
-/-- The formal Mercator logarithm series
-$\log(1 + X) = \sum_{n=1}^\infty \frac{(-1)^{n-1}}{n} X^n$ in `PowerSeries 𝕜`. -/
-def logOneAddSeries (𝕜 : Type*) [Field 𝕜] : PowerSeries 𝕜 :=
-  PowerSeries.mk fun n ↦ if n = 0 then 0 else (-1 : 𝕜) ^ (n - 1) / (n : 𝕜)
+/-- Coefficient formula for the weighted alien exponent `-ν • PowerSeries.log 𝕜`:
+$[X^n](-\nu \log(1 + X)) = \nu \frac{(-1)^n}{n}$ for $n \ge 1$. -/
+theorem coeff_neg_smul_log {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (ν : 𝕜) (n : ℕ) :
+    PowerSeries.coeff n (-ν • PowerSeries.log 𝕜) =
+      if n = 0 then 0 else ν * ((-1 : 𝕜) ^ n / (n : 𝕜)) := by
+  rw [PowerSeries.coeff_smul, PowerSeries.coeff_log, smul_eq_mul]
+  split_ifs with hn
+  · simp
+  · simp only [map_div₀, map_pow, map_neg, map_one, map_natCast]
+    rw [pow_succ]
+    ring
 
-/-- Definitional unfolding of `Asymptotics.logOneAddSeries`. -/
-theorem logOneAddSeries_def (𝕜 : Type*) [Field 𝕜] :
-    logOneAddSeries 𝕜 =
-      PowerSeries.mk fun n ↦ if n = 0 then 0 else (-1 : 𝕜) ^ (n - 1) / (n : 𝕜) := by
-  rfl
-
-/-- Coefficient formula for `Asymptotics.logOneAddSeries`. -/
-@[simp, grind =]
-theorem coeff_logOneAddSeries {𝕜 : Type*} [Field 𝕜] (n : ℕ) :
-    PowerSeries.coeff n (logOneAddSeries 𝕜) =
-      if n = 0 then 0 else (-1 : 𝕜) ^ (n - 1) / (n : 𝕜) := by
-  rw [logOneAddSeries_def, PowerSeries.coeff_mk]
-
-/-- Constant coefficient of `Asymptotics.logOneAddSeries`. -/
-@[simp]
-theorem constantCoeff_logOneAddSeries {𝕜 : Type*} [Field 𝕜] :
-    PowerSeries.constantCoeff (logOneAddSeries 𝕜) = 0 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff, coeff_logOneAddSeries]
-  simp
-
-/-- Equivalence between `Asymptotics.logOneAddSeries 𝕜` and Mathlib's `PowerSeries.log 𝕜`. -/
-theorem logOneAddSeries_eq_log (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    logOneAddSeries 𝕜 = PowerSeries.log 𝕜 := by
-  ext n
-  cases n with
-  | zero =>
-    rw [coeff_logOneAddSeries, PowerSeries.coeff_log]
-    simp
-  | succ m =>
-    rw [coeff_logOneAddSeries, PowerSeries.coeff_log]
-    simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
-      Nat.add_sub_cancel, map_div₀, map_pow, map_neg, map_one, map_natCast]
-    have hpow : (-1 : 𝕜) ^ (m + 1 + 1) = (-1 : 𝕜) ^ m := by
-      rw [add_assoc, pow_add]
-      norm_num
-    rw [hpow]
-
-/-- Derivative formula $\frac{\mathrm{d}}{\mathrm{d}X}\log(1 + X) = \sum_{n=0}^\infty (-1)^n X^n$
-for `Asymptotics.logOneAddSeries`. -/
-theorem derivative_logOneAddSeries (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    PowerSeries.derivative (logOneAddSeries 𝕜) = PowerSeries.mk fun n ↦ (-1 : 𝕜) ^ n := by
-  rw [logOneAddSeries_eq_log, PowerSeries.derivative_log]
-
-/-- Differential relation $(\frac{\mathrm{d}}{\mathrm{d}X} \log(1 + X))(1 + X) = 1$. -/
-theorem derivative_logOneAddSeries_mul_one_add_X (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    PowerSeries.derivative (logOneAddSeries 𝕜) * (1 + PowerSeries.X) = 1 := by
-  rw [logOneAddSeries_eq_log, PowerSeries.derivative_log_mul_one_add_X]
-
-/-- Any scalar multiple `c • logOneAddSeries 𝕜` is substitutable into formal power series. -/
-theorem hasSubst_smul_logOneAddSeries {𝕜 : Type*} [Field 𝕜] (c : 𝕜) :
-    PowerSeries.HasSubst (c • logOneAddSeries 𝕜) := by
-  refine PowerSeries.HasSubst.of_constantCoeff_zero' ?_
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_smul,
-    PowerSeries.coeff_zero_eq_constantCoeff, constantCoeff_logOneAddSeries, smul_zero]
-
-/-- The generalized binomial power series
-$(1 + X)^\alpha = \sum_{k=0}^\infty \binom{\alpha}{k} X^k$ in `PowerSeries 𝕜`,
-with $k$-th coefficient $\prod_{j=0}^{k-1} \frac{\alpha - j}{j + 1}$. -/
-def oneAddRpowSeries (𝕜 : Type*) [Field 𝕜] (α : 𝕜) : PowerSeries 𝕜 :=
-  PowerSeries.mk fun k ↦ ∏ j ∈ Finset.range k, (α - (j : 𝕜)) / ((j : 𝕜) + 1)
-
-/-- Definitional unfolding of `Asymptotics.oneAddRpowSeries`. -/
-theorem oneAddRpowSeries_def (𝕜 : Type*) [Field 𝕜] (α : 𝕜) :
-    oneAddRpowSeries 𝕜 α =
-      PowerSeries.mk fun k ↦ ∏ j ∈ Finset.range k, (α - (j : 𝕜)) / ((j : 𝕜) + 1) := by
-  rfl
-
-/-- Coefficient formula for `Asymptotics.oneAddRpowSeries`. -/
-@[simp, grind =]
-theorem coeff_oneAddRpowSeries {𝕜 : Type*} [Field 𝕜] (α : 𝕜) (k : ℕ) :
-    PowerSeries.coeff k (oneAddRpowSeries 𝕜 α) =
+/-- Product formula for the coefficients of `PowerSeries.binomialSeries` over a field of
+characteristic zero:
+$[X^k](1 + X)^\alpha = \prod_{j=0}^{k-1} \frac{\alpha - j}{j + 1}$. -/
+theorem coeff_binomialSeries_eq_prod {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (α : 𝕜) (k : ℕ) :
+    PowerSeries.coeff k (PowerSeries.binomialSeries 𝕜 α) =
       ∏ j ∈ Finset.range k, (α - (j : 𝕜)) / ((j : 𝕜) + 1) := by
-  rw [oneAddRpowSeries_def, PowerSeries.coeff_mk]
-
-/-- Constant coefficient of `Asymptotics.oneAddRpowSeries`. -/
-@[simp]
-theorem constantCoeff_oneAddRpowSeries {𝕜 : Type*} [Field 𝕜] (α : 𝕜) :
-    PowerSeries.constantCoeff (oneAddRpowSeries 𝕜 α) = 1 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff, coeff_oneAddRpowSeries]
-  simp
-
-private lemma prod_sub_div_succ_eq_choose {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (α : 𝕜) (k : ℕ) :
-    (∏ j ∈ Finset.range k, (α - (j : 𝕜)) / ((j : 𝕜) + 1)) = Ring.choose α k := by
   have hfac : (∏ j ∈ Finset.range k, ((j : 𝕜) + 1)) = (k.factorial : 𝕜) := by
     induction k with
     | zero => simp
@@ -166,162 +94,23 @@ private lemma prod_sub_div_succ_eq_choose {𝕜 : Type*} [Field 𝕜] [CharZero 
       rw [Finset.prod_range_succ, ih, descPochhammer_succ_right, Polynomial.smeval_mul,
         Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_natCast]
       simp
-  rw [Finset.prod_div_distrib, hpoch, hfac, Ring.choose_eq_smul, smul_eq_mul, div_eq_inv_mul]
+  rw [PowerSeries.binomialSeries_coeff, smul_eq_mul, mul_one, Ring.choose_eq_smul, smul_eq_mul,
+    Finset.prod_div_distrib, hpoch, hfac, div_eq_inv_mul]
 
-/-- Identification of `Asymptotics.oneAddRpowSeries 𝕜 α` with `PowerSeries.binomialSeries 𝕜 α`. -/
-theorem oneAddRpowSeries_eq_binomialSeries (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] (α : 𝕜) :
-    oneAddRpowSeries 𝕜 α = PowerSeries.binomialSeries 𝕜 α := by
-  ext k
-  rw [coeff_oneAddRpowSeries, PowerSeries.binomialSeries_coeff, smul_eq_mul, mul_one,
-    prod_sub_div_succ_eq_choose]
-
-/-- Base identity $(1 + X)^0 = 1$ for `Asymptotics.oneAddRpowSeries`. -/
-@[simp]
-theorem oneAddRpowSeries_zero (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    oneAddRpowSeries 𝕜 0 = 1 := by
-  rw [oneAddRpowSeries_eq_binomialSeries, PowerSeries.binomialSeries_zero]
-
-/-- Unit exponent identity $(1 + X)^1 = 1 + X$ for `Asymptotics.oneAddRpowSeries`. -/
-@[simp]
-theorem oneAddRpowSeries_one (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    oneAddRpowSeries 𝕜 1 = 1 + PowerSeries.X := by
-  rw [oneAddRpowSeries_eq_binomialSeries, ← Nat.cast_one (R := 𝕜),
-    PowerSeries.binomialSeries_nat, pow_one]
-
-/-- Natural-number exponent identity $(1 + X)^d$ for `Asymptotics.oneAddRpowSeries`. -/
-theorem oneAddRpowSeries_natCast (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] (d : ℕ) :
-    oneAddRpowSeries 𝕜 (d : 𝕜) = (1 + PowerSeries.X) ^ d := by
-  rw [oneAddRpowSeries_eq_binomialSeries, PowerSeries.binomialSeries_nat]
-
-/-- Multiplicative group law $(1 + X)^\alpha (1 + X)^\beta = (1 + X)^{\alpha + \beta}$ for
-`Asymptotics.oneAddRpowSeries`. -/
-theorem oneAddRpowSeries_add {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (α β : 𝕜) :
-    oneAddRpowSeries 𝕜 α * oneAddRpowSeries 𝕜 β = oneAddRpowSeries 𝕜 (α + β) := by
-  rw [oneAddRpowSeries_eq_binomialSeries, oneAddRpowSeries_eq_binomialSeries,
-    oneAddRpowSeries_eq_binomialSeries, PowerSeries.binomialSeries_add]
-
-/-- Chu--Vandermonde coefficient identity for `Asymptotics.oneAddRpowSeries`. -/
-theorem coeff_oneAddRpowSeries_add {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (α β : 𝕜) (n : ℕ) :
-    ∑ ij ∈ Finset.antidiagonal n,
-        PowerSeries.coeff ij.1 (oneAddRpowSeries 𝕜 α) *
-          PowerSeries.coeff ij.2 (oneAddRpowSeries 𝕜 β) =
-      PowerSeries.coeff n (oneAddRpowSeries 𝕜 (α + β)) := by
-  rw [← PowerSeries.coeff_mul, oneAddRpowSeries_add]
-
-/-- Inverse law $(1 + X)^\alpha (1 + X)^{-\alpha} = 1$ for `Asymptotics.oneAddRpowSeries`. -/
-theorem oneAddRpowSeries_mul_neg {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (α : 𝕜) :
-    oneAddRpowSeries 𝕜 α * oneAddRpowSeries 𝕜 (-α) = 1 := by
-  rw [oneAddRpowSeries_add, add_neg_cancel, oneAddRpowSeries_zero]
-
-/-- Half-integer square law $((1 + X)^{1/2})^2 = 1 + X$ for `Asymptotics.oneAddRpowSeries`. -/
-theorem oneAddRpowSeries_half_sq (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    oneAddRpowSeries 𝕜 (1 / 2) ^ 2 = 1 + PowerSeries.X := by
-  rw [sq, oneAddRpowSeries_add]
+/-- Half-integer square law $((1 + X)^{1/2})^2 = 1 + X$ for `PowerSeries.binomialSeries`. -/
+theorem binomialSeries_half_sq (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
+    PowerSeries.binomialSeries 𝕜 (1 / 2 : 𝕜) ^ 2 = 1 + PowerSeries.X := by
+  rw [sq, ← PowerSeries.binomialSeries_add]
   have hhalf : (1 / 2 : 𝕜) + (1 / 2 : 𝕜) = 1 := by ring
-  rw [hhalf, oneAddRpowSeries_one]
+  rw [hhalf, PowerSeries.binomialSeries_one]
 
 /-- Reciprocal half-integer square law $((1 + X)^{-1/2})^2 (1 + X) = 1$ for
-`Asymptotics.oneAddRpowSeries`. -/
-theorem oneAddRpowSeries_neg_half_sq_mul (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    oneAddRpowSeries 𝕜 (-(1 / 2)) ^ 2 * (1 + PowerSeries.X) = 1 := by
-  rw [sq, oneAddRpowSeries_add, ← oneAddRpowSeries_one 𝕜]
+`PowerSeries.binomialSeries`. -/
+theorem binomialSeries_neg_half_sq_mul (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
+    PowerSeries.binomialSeries 𝕜 (-(1 / 2 : 𝕜)) ^ 2 * (1 + PowerSeries.X) = 1 := by
+  rw [sq, ← PowerSeries.binomialSeries_add, ← PowerSeries.binomialSeries_one (R := 𝕜) (A := 𝕜)]
   have hsum : (-(1 / 2 : 𝕜) + -(1 / 2 : 𝕜)) = -1 := by ring
-  rw [hsum, oneAddRpowSeries_add, neg_add_cancel, oneAddRpowSeries_zero]
-
-/-- Differential equation
-$(1 + X)\,\frac{\mathrm{d}}{\mathrm{d}X}(1 + X)^\alpha = \alpha (1 + X)^\alpha$
-for `Asymptotics.oneAddRpowSeries`. -/
-theorem one_add_X_mul_derivative_oneAddRpowSeries {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (α : 𝕜) :
-    (1 + PowerSeries.X) * PowerSeries.derivative (oneAddRpowSeries 𝕜 α) =
-      PowerSeries.C α * oneAddRpowSeries 𝕜 α := by
-  rw [oneAddRpowSeries_eq_binomialSeries, PowerSeries.derivative_binomialSeries]
-
-/-- Formal alien exponential series
-$\exp\bigl(-\nu \log(1 + X)\bigr) = \exp\bigl(\nu \sum_{n=1}^\infty \frac{(-1)^n}{n} X^n\bigr)$
-in `PowerSeries 𝕜`. -/
-def alienExpSeries (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] (ν : 𝕜) : PowerSeries 𝕜 :=
-  (PowerSeries.exp 𝕜).subst (-ν • logOneAddSeries 𝕜)
-
-/-- Definitional unfolding of `Asymptotics.alienExpSeries`. -/
-theorem alienExpSeries_def (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] (ν : 𝕜) :
-    alienExpSeries 𝕜 ν = (PowerSeries.exp 𝕜).subst (-ν • logOneAddSeries 𝕜) := by
-  rfl
-
-/-- Constant coefficient of `Asymptotics.alienExpSeries`. -/
-@[simp, grind =]
-theorem constantCoeff_alienExpSeries {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (ν : 𝕜) :
-    PowerSeries.constantCoeff (alienExpSeries 𝕜 ν) = 1 := by
-  rw [alienExpSeries_def]
-  have h0 : MvPowerSeries.constantCoeff (-ν • logOneAddSeries 𝕜) = 0 := by
-    rw [← PowerSeries.constantCoeff_eq, PowerSeries.constantCoeff_smul,
-      constantCoeff_logOneAddSeries, smul_zero]
-  rw [PowerSeries.constantCoeff_eq, PowerSeries.constantCoeff_subst_of_constantCoeff_zero h0,
-    PowerSeries.constantCoeff_exp, map_one]
-
-/-- Coefficient formula for the weighted alien exponent `-ν • logOneAddSeries 𝕜`. -/
-theorem coeff_neg_smul_logOneAddSeries {𝕜 : Type*} [Field 𝕜] (ν : 𝕜) (n : ℕ) :
-    PowerSeries.coeff n (-ν • logOneAddSeries 𝕜) =
-      if n = 0 then 0 else ν * ((-1 : 𝕜) ^ n / (n : 𝕜)) := by
-  rw [PowerSeries.coeff_smul, coeff_logOneAddSeries, smul_eq_mul]
-  split_ifs with hn
-  · simp
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    rw [Nat.succ_eq_add_one, Nat.add_sub_cancel, pow_succ]
-    ring
-
-/-- Differential equation
-$(1 + X)\,\frac{\mathrm{d}}{\mathrm{d}X}\exp(-\nu \log(1 + X)) = -\nu \exp(-\nu \log(1 + X))$
-for `Asymptotics.alienExpSeries`. -/
-theorem one_add_X_mul_derivative_alienExpSeries {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (ν : 𝕜) :
-    (1 + PowerSeries.X) * PowerSeries.derivative (alienExpSeries 𝕜 ν) =
-      PowerSeries.C (-ν) * alienExpSeries 𝕜 ν := by
-  rw [alienExpSeries_def, PowerSeries.smul_eq_C_mul]
-  have hsub : PowerSeries.HasSubst (PowerSeries.C (-ν) * logOneAddSeries 𝕜) := by
-    rw [← PowerSeries.smul_eq_C_mul]
-    exact hasSubst_smul_logOneAddSeries (-ν)
-  rw [PowerSeries.derivative_subst hsub, PowerSeries.derivative_exp,
-    Derivation.leibniz, PowerSeries.derivative_C, smul_zero, add_zero, smul_eq_mul]
-  calc
-    (1 + PowerSeries.X) *
-        ((PowerSeries.exp 𝕜).subst (PowerSeries.C (-ν) * logOneAddSeries 𝕜) *
-          (PowerSeries.C (-ν) * PowerSeries.derivative (logOneAddSeries 𝕜)))
-      = PowerSeries.C (-ν) *
-            (PowerSeries.exp 𝕜).subst (PowerSeries.C (-ν) * logOneAddSeries 𝕜) *
-          (PowerSeries.derivative (logOneAddSeries 𝕜) * (1 + PowerSeries.X)) := by ring
-    _ = PowerSeries.C (-ν) *
-          (PowerSeries.exp 𝕜).subst (PowerSeries.C (-ν) * logOneAddSeries 𝕜) := by
-          rw [derivative_logOneAddSeries_mul_one_add_X, mul_one]
-
-/-- **Écalle--Voros Alien Exponential Identity**:
-$\exp\bigl(\nu \sum_{n=1}^\infty \frac{(-1)^n}{n} X^n\bigr) = (1 + X)^{-\nu}$
-as formal power series in `PowerSeries 𝕜`. -/
-theorem alienExpSeries_eq_oneAddRpowSeries {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (ν : 𝕜) :
-    alienExpSeries 𝕜 ν = oneAddRpowSeries 𝕜 (-ν) := by
-  rw [alienExpSeries_def, logOneAddSeries_eq_log, PowerSeries.smul_eq_C_mul,
-    PowerSeries.subst_exp_C_mul_log, oneAddRpowSeries_eq_binomialSeries]
-
-/-- Multiplicative law for `Asymptotics.alienExpSeries`. -/
-theorem alienExpSeries_add {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (ν₁ ν₂ : 𝕜) :
-    alienExpSeries 𝕜 ν₁ * alienExpSeries 𝕜 ν₂ = alienExpSeries 𝕜 (ν₁ + ν₂) := by
-  rw [alienExpSeries_eq_oneAddRpowSeries, alienExpSeries_eq_oneAddRpowSeries,
-    alienExpSeries_eq_oneAddRpowSeries, oneAddRpowSeries_add, neg_add]
-
-/-- Zero-parameter identity `alienExpSeries 𝕜 0 = 1`. -/
-@[simp]
-theorem alienExpSeries_zero (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    alienExpSeries 𝕜 0 = 1 := by
-  rw [alienExpSeries_eq_oneAddRpowSeries, neg_zero, oneAddRpowSeries_zero]
-
-/-- Unit-step identity `alienExpSeries 𝕜 (-1) = 1 + PowerSeries.X`. -/
-@[simp]
-theorem alienExpSeries_neg_one (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] :
-    alienExpSeries 𝕜 (-1) = 1 + PowerSeries.X := by
-  rw [alienExpSeries_eq_oneAddRpowSeries, neg_neg, oneAddRpowSeries_one]
-
-/-- Inverse law `alienExpSeries 𝕜 ν * alienExpSeries 𝕜 (-ν) = 1`. -/
-theorem alienExpSeries_mul_neg {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜] (ν : 𝕜) :
-    alienExpSeries 𝕜 ν * alienExpSeries 𝕜 (-ν) = 1 := by
-  rw [alienExpSeries_add, add_neg_cancel, alienExpSeries_zero]
+  rw [hsum, ← PowerSeries.binomialSeries_add, neg_add_cancel, PowerSeries.binomialSeries_zero]
 
 end PowerSeriesCalculus
 
@@ -573,26 +362,26 @@ theorem vorosAlienDeriv_nonpertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
 
 /-- The total pointed alien derivation $\dot{\Delta} = -\sum_{i=0}^{N-1} A_i \log(1 + B_i)
 \frac{\partial}{\partial A_i}$ on `Asymptotics.VorosCycleAlgebra 𝕜 N`. -/
-def vorosPointedAlienDeriv (𝕜 : Type*) [Field 𝕜] {N : ℕ} :
+def vorosPointedAlienDeriv (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} :
     Derivation 𝕜 (VorosCycleAlgebra 𝕜 N) (VorosCycleAlgebra 𝕜 N) :=
   ∑ i : Fin N,
-    (-(vorosPertCycle 𝕜 i * (logOneAddSeries 𝕜).subst (vorosNonpertCycle 𝕜 i))) •
+    (-(vorosPertCycle 𝕜 i * (PowerSeries.log 𝕜).subst (vorosNonpertCycle 𝕜 i))) •
       MvPowerSeries.pderiv (Sum.inl i)
 
 /-- Definitional unfolding of `Asymptotics.vorosPointedAlienDeriv`. -/
-theorem vorosPointedAlienDeriv_def (𝕜 : Type*) [Field 𝕜] {N : ℕ} :
+theorem vorosPointedAlienDeriv_def (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} :
     vorosPointedAlienDeriv 𝕜 (N := N) =
       ∑ i : Fin N,
-        (-(vorosPertCycle 𝕜 i * (logOneAddSeries 𝕜).subst (vorosNonpertCycle 𝕜 i))) •
+        (-(vorosPertCycle 𝕜 i * (PowerSeries.log 𝕜).subst (vorosNonpertCycle 𝕜 i))) •
           MvPowerSeries.pderiv (Sum.inl i) := by
   rfl
 
 /-- Action of `Asymptotics.vorosPointedAlienDeriv` on a perturbative cycle $A_j$. -/
 @[simp]
-theorem vorosPointedAlienDeriv_pertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
+theorem vorosPointedAlienDeriv_pertCycle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ}
     (j : Fin N) :
     vorosPointedAlienDeriv 𝕜 (vorosPertCycle 𝕜 j) =
-      -(vorosPertCycle 𝕜 j * (logOneAddSeries 𝕜).subst (vorosNonpertCycle 𝕜 j)) := by
+      -(vorosPertCycle 𝕜 j * (PowerSeries.log 𝕜).subst (vorosNonpertCycle 𝕜 j)) := by
   rw [vorosPointedAlienDeriv_def, derivation_sum_apply,
     Finset.sum_eq_single_of_mem j (Finset.mem_univ j)]
   · have hp : MvPowerSeries.pderiv (Sum.inl j) (vorosPertCycle 𝕜 j) = 1 := by
@@ -607,7 +396,7 @@ theorem vorosPointedAlienDeriv_pertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
 /-- Action of `Asymptotics.vorosPointedAlienDeriv` on a non-perturbative Voros multiplier
 $B_j$. -/
 @[simp]
-theorem vorosPointedAlienDeriv_nonpertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
+theorem vorosPointedAlienDeriv_nonpertCycle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ}
     (j : Fin N) :
     vorosPointedAlienDeriv 𝕜 (vorosNonpertCycle 𝕜 j) = 0 := by
   rw [vorosPointedAlienDeriv_def, derivation_sum_apply]
@@ -634,7 +423,7 @@ theorem pderiv_pert_subst_nonpertCycle (𝕜 : Type*) [CommRing 𝕜] {N : ℕ}
 
 /-- Any univariate power series substituted into $B_j$ lies in the kernel of
 `Asymptotics.vorosPointedAlienDeriv`. -/
-theorem vorosPointedAlienDeriv_subst_nonpertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
+theorem vorosPointedAlienDeriv_subst_nonpertCycle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ}
     (j : Fin N) (f : PowerSeries 𝕜) :
     vorosPointedAlienDeriv 𝕜 (f.subst (vorosNonpertCycle 𝕜 j)) = 0 := by
   rw [vorosPointedAlienDeriv_def, derivation_sum_apply]
@@ -643,10 +432,10 @@ theorem vorosPointedAlienDeriv_subst_nonpertCycle (𝕜 : Type*) [Field 𝕜] {N
 
 /-- Iterated action of the scaled pointed alien derivation $\nu \dot{\Delta}$ on $A_i$:
 $(\nu \dot{\Delta})^k(A_i) = A_i (-\nu \log(1 + B_i))^k$. -/
-theorem iterated_smul_vorosPointedAlienDeriv_pertCycle (𝕜 : Type*) [Field 𝕜]
+theorem iterated_smul_vorosPointedAlienDeriv_pertCycle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜]
     {N : ℕ} (ν : 𝕜) (i : Fin N) (k : ℕ) :
     ((ν • (vorosPointedAlienDeriv 𝕜 (N := N)).toLinearMap) ^ k) (vorosPertCycle 𝕜 i) =
-      vorosPertCycle 𝕜 i * ((-ν • logOneAddSeries 𝕜).subst (vorosNonpertCycle 𝕜 i)) ^ k := by
+      vorosPertCycle 𝕜 i * ((-ν • PowerSeries.log 𝕜).subst (vorosNonpertCycle 𝕜 i)) ^ k := by
   induction k with
   | zero =>
     simp
@@ -656,35 +445,36 @@ theorem iterated_smul_vorosPointedAlienDeriv_pertCycle (𝕜 : Type*) [Field �
     rw [pow_succ', mul_apply_eq_comp, ih, LinearMap.smul_apply, Derivation.coeFn_coe,
       Derivation.leibniz, vorosPointedAlienDeriv_pertCycle, smul_eq_mul, smul_eq_mul]
     have hker : vorosPointedAlienDeriv 𝕜
-        (((-ν • logOneAddSeries 𝕜).subst (vorosNonpertCycle 𝕜 i)) ^ m) = 0 := by
+        (((-ν • PowerSeries.log 𝕜).subst (vorosNonpertCycle 𝕜 i)) ^ m) = 0 := by
       rw [← PowerSeries.subst_pow hsub]
-      exact vorosPointedAlienDeriv_subst_nonpertCycle 𝕜 i ((-ν • logOneAddSeries 𝕜) ^ m)
+      exact vorosPointedAlienDeriv_subst_nonpertCycle 𝕜 i ((-ν • PowerSeries.log 𝕜) ^ m)
     rw [hker, mul_zero, zero_add, PowerSeries.smul_eq_C_mul, PowerSeries.subst_mul hsub,
       PowerSeries.subst_C, MvPowerSeries.smul_eq_C_mul, map_neg, pow_succ]
     ring
 
 /-- The Stokes substitution vector sending $A_i \mapsto A_i (1 + B_i)^{-\nu}$ and
 $B_i \mapsto B_i$. -/
-def vorosStokesVec (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜) :
+def vorosStokesVec (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} (ν : 𝕜) :
     (Fin N ⊕ Fin N) → VorosCycleAlgebra 𝕜 N
-  | Sum.inl i => vorosPertCycle 𝕜 i * (oneAddRpowSeries 𝕜 (-ν)).subst (vorosNonpertCycle 𝕜 i)
+  | Sum.inl i =>
+      vorosPertCycle 𝕜 i * (PowerSeries.binomialSeries 𝕜 (-ν)).subst (vorosNonpertCycle 𝕜 i)
   | Sum.inr i => vorosNonpertCycle 𝕜 i
 
 /-- Definitional unfolding of `Asymptotics.vorosStokesVec` on perturbative generators. -/
 @[simp]
-theorem vorosStokesVec_inl (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜) (i : Fin N) :
+theorem vorosStokesVec_inl (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} (ν : 𝕜) (i : Fin N) :
     vorosStokesVec 𝕜 ν (Sum.inl i) =
-      vorosPertCycle 𝕜 i * (oneAddRpowSeries 𝕜 (-ν)).subst (vorosNonpertCycle 𝕜 i) := by
+      vorosPertCycle 𝕜 i * (PowerSeries.binomialSeries 𝕜 (-ν)).subst (vorosNonpertCycle 𝕜 i) := by
   rfl
 
 /-- Definitional unfolding of `Asymptotics.vorosStokesVec` on non-perturbative generators. -/
 @[simp]
-theorem vorosStokesVec_inr (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜) (i : Fin N) :
+theorem vorosStokesVec_inr (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} (ν : 𝕜) (i : Fin N) :
     vorosStokesVec 𝕜 ν (Sum.inr i) = vorosNonpertCycle 𝕜 i := by
   rfl
 
 /-- Substitutability of `Asymptotics.vorosStokesVec`. -/
-theorem hasSubst_vorosStokesVec (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜) :
+theorem hasSubst_vorosStokesVec (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} (ν : 𝕜) :
     MvPowerSeries.HasSubst (vorosStokesVec 𝕜 ν : (Fin N ⊕ Fin N) → VorosCycleAlgebra 𝕜 N) := by
   refine MvPowerSeries.hasSubst_of_constantCoeff_zero fun v ↦ ?_
   cases v with
@@ -694,12 +484,12 @@ theorem hasSubst_vorosStokesVec (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜
 /-- The multi-cycle Voros Stokes automorphism $\mathfrak{S}^\nu$ on
 `Asymptotics.VorosCycleAlgebra 𝕜 N`, acting by $A_i \mapsto A_i (1 + B_i)^{-\nu}$ and
 $B_i \mapsto B_i$. -/
-def vorosCycleStokesHom (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜) :
+def vorosCycleStokesHom (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} (ν : 𝕜) :
     VorosCycleAlgebra 𝕜 N →ₐ[𝕜] VorosCycleAlgebra 𝕜 N :=
   MvPowerSeries.substAlgHom (hasSubst_vorosStokesVec 𝕜 ν)
 
 /-- Definitional unfolding of `Asymptotics.vorosCycleStokesHom`. -/
-theorem vorosCycleStokesHom_def (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜) :
+theorem vorosCycleStokesHom_def (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ} (ν : 𝕜) :
     vorosCycleStokesHom 𝕜 (N := N) ν =
       MvPowerSeries.substAlgHom (hasSubst_vorosStokesVec 𝕜 ν) := by
   rfl
@@ -707,25 +497,27 @@ theorem vorosCycleStokesHom_def (𝕜 : Type*) [Field 𝕜] {N : ℕ} (ν : 𝕜
 /-- Action of `Asymptotics.vorosCycleStokesHom` on perturbative cycles:
 $\mathfrak{S}^\nu(A_i) = A_i (1 + B_i)^{-\nu}$. -/
 @[simp]
-theorem vorosCycleStokesHom_pertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
+theorem vorosCycleStokesHom_pertCycle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ}
     (ν : 𝕜) (i : Fin N) :
     vorosCycleStokesHom 𝕜 ν (vorosPertCycle 𝕜 i) =
-      vorosPertCycle 𝕜 i * (oneAddRpowSeries 𝕜 (-ν)).subst (vorosNonpertCycle 𝕜 i) := by
+      vorosPertCycle 𝕜 i * (PowerSeries.binomialSeries 𝕜 (-ν)).subst (vorosNonpertCycle 𝕜 i) := by
   rw [vorosCycleStokesHom_def]
   nth_rw 1 [vorosPertCycle_def]
   rw [MvPowerSeries.substAlgHom_X, vorosStokesVec_inl]
 
 /-- Alien-exponential form of `Asymptotics.vorosCycleStokesHom` on perturbative cycles:
-$\mathfrak{S}^\nu(A_i) = A_i \exp\bigl(\nu \sum_{n=1}^\infty \frac{(-1)^n}{n} B_i^n\bigr)$. -/
+$\mathfrak{S}^\nu(A_i) = A_i \exp(-\nu \log(1 + B_i))$. -/
 theorem vorosCycleStokesHom_pertCycle_eq_alienExp (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ}
     (ν : 𝕜) (i : Fin N) :
     vorosCycleStokesHom 𝕜 ν (vorosPertCycle 𝕜 i) =
-      vorosPertCycle 𝕜 i * (alienExpSeries 𝕜 ν).subst (vorosNonpertCycle 𝕜 i) := by
-  rw [vorosCycleStokesHom_pertCycle, alienExpSeries_eq_oneAddRpowSeries]
+      vorosPertCycle 𝕜 i *
+        PowerSeries.subst (vorosNonpertCycle 𝕜 i)
+          ((PowerSeries.exp 𝕜).subst (-ν • PowerSeries.log 𝕜)) := by
+  rw [vorosCycleStokesHom_pertCycle, PowerSeries.subst_exp_smul_log]
 
 /-- Non-perturbative Voros multipliers $B_i$ are fixed by `Asymptotics.vorosCycleStokesHom`. -/
 @[simp]
-theorem vorosCycleStokesHom_nonpertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
+theorem vorosCycleStokesHom_nonpertCycle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ}
     (ν : 𝕜) (i : Fin N) :
     vorosCycleStokesHom 𝕜 ν (vorosNonpertCycle 𝕜 i) = vorosNonpertCycle 𝕜 i := by
   rw [vorosCycleStokesHom_def]
@@ -734,7 +526,7 @@ theorem vorosCycleStokesHom_nonpertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
 
 /-- Any univariate power series substituted into $B_i$ is fixed by
 `Asymptotics.vorosCycleStokesHom`. -/
-theorem vorosCycleStokesHom_subst_nonpertCycle (𝕜 : Type*) [Field 𝕜] {N : ℕ}
+theorem vorosCycleStokesHom_subst_nonpertCycle (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N : ℕ}
     (ν : 𝕜) (i : Fin N) (f : PowerSeries 𝕜) :
     vorosCycleStokesHom 𝕜 ν (f.subst (vorosNonpertCycle 𝕜 i)) =
       f.subst (vorosNonpertCycle 𝕜 i) := by
@@ -771,7 +563,7 @@ theorem vorosCycleStokesHom_comp (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N 
       congr 1
       have hsub : PowerSeries.HasSubst (vorosNonpertCycle 𝕜 i) :=
         PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_vorosNonpertCycle 𝕜 i)
-      rw [← PowerSeries.subst_mul hsub, oneAddRpowSeries_add]
+      rw [← PowerSeries.subst_mul hsub, ← PowerSeries.binomialSeries_add]
       congr 2
       ring
     | inr i =>
@@ -790,7 +582,7 @@ theorem vorosCycleStokesHom_zero (𝕜 : Type*) [Field 𝕜] [CharZero 𝕜] {N 
     ext v
     cases v with
     | inl i =>
-      rw [vorosStokesVec_inl, neg_zero, oneAddRpowSeries_zero,
+      rw [vorosStokesVec_inl, neg_zero, PowerSeries.binomialSeries_zero,
         ← (PowerSeries.C : 𝕜 →+* PowerSeries 𝕜).map_one, PowerSeries.subst_C, map_one, mul_one,
         vorosPertCycle_def]
     | inr i =>
@@ -856,8 +648,8 @@ theorem exists_vorosCycle_stokes_nontrivial :
       have h0 := congrArg (fun e : Fin 2 ⊕ Fin 2 →₀ ℕ ↦ e (Sum.inr 0)) heq
       simp at h0
     rw [ite_eq_right_iff.mpr (fun heq ↦ (hne heq).elim)] at hcoeff
-    simp only [Finsupp.single_eq_same, ↓reduceIte, coeff_oneAddRpowSeries,
-      Finset.prod_range_one, Nat.cast_zero, sub_zero, zero_add, div_one] at hcoeff
+    simp only [Finsupp.single_eq_same, ↓reduceIte, PowerSeries.binomialSeries_coeff,
+      Ring.choose_one_right, smul_eq_mul, mul_one] at hcoeff
     norm_num at hcoeff
   · rw [vorosAlienDeriv_pertCycle_self ℚ le_rfl 0]
     norm_num

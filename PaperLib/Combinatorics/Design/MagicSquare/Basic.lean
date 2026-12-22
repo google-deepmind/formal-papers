@@ -91,6 +91,9 @@ Foundational algebraic and combinatorial theory of semimagic squares, magic squa
   Electron. J. Combin. 11 (2004), no. 2, #R2, `doi:10.37236/1859`.
 - M. Beck and S. Robins, *Computing the Continuous Discretely*, 2nd ed., Springer, 2015,
   `doi:10.1007/978-1-4939-2969-6`.
+* João Vitor Pamplona, Maria Eduarda Pinheiro, Luiz-Rafael Santos, *Constructing Magic Squares:
+  an integer constraint satisfaction problem and a fast approach*, arXiv:2504.20017 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

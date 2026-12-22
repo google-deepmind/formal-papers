@@ -5,7 +5,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.LinearAlgebra.Matrix.SchurComplement
 
 import Mathlib.Data.Finset.Sort
-import TauCeti.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 
 /-!
 # Rectangular QR Factorization and Schur-Complement Determinant Bounds
@@ -39,6 +40,11 @@ strict Schur-complement separation witnesses.
   `Matrix.qrStrictSepTFinThreeTwo`, `Matrix.exists_rect_qr_witness_fin_three_two`,
   `Matrix.strict_qr_logDet_separation_fin_three_two`: explicit `Fin 3 × Fin 2` rectangular QR
   factorization and strict product/log-determinant separation witnesses.
+
+## References
+
+* Zhiguo Ding, H. Vincent Poor, *Advantages of NOMA for Multi-User BackCom Networks*,
+  arXiv:2105.14830 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -137,7 +143,7 @@ theorem exists_unitary_mul_isUpperTriangularRect {𝕜 : Type*} [RCLike 𝕜] {N
   let v : S → E := fun s ↦ u s
   have hv_on : Orthonormal 𝕜 v := by
     refine ⟨fun s ↦ InnerProductSpace.gramSchmidtNormed_unit_length'
-      (Finset.mem_filter.mp s.2).2, ?_⟩
+      (Finset.mem_filter.mp s.property).2, ?_⟩
     intro s₁ s₂ hs
     have hne : (s₁ : Fin (M + N)) ≠ s₂ := Subtype.coe_ne_coe.mpr hs
     simp only [v, u, InnerProductSpace.gramSchmidtNormed, inner_smul_left, inner_smul_right,

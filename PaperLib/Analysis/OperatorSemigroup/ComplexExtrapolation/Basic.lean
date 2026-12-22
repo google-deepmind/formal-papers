@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Analysis.OperatorSemigroup.Extrapolation
+public import PaperLib.Analysis.Semigroups.Spectral
 public import TauCeti.Analysis.Semigroups.Resolvent.Complex
 
 import TauCeti.Analysis.Semigroups.Generator.Similarity
@@ -26,7 +27,8 @@ On `ComplexExtrapolationSpace S hS`, this module builds:
    $\rho(A_{\mathbb{C}})$.
 3. The complex-linear extended semigroup `extSemigroup S hS`, proving that its complex generator has
    exact domain `range (embedCLM S hS)`, extends $A_{\mathbb{C}}$ on $\mathrm{dom}(A_{\mathbb{C}})$,
-   and has resolvent `embedCLM ∘L complexResolventEquiv` at every $\mu \in \rho(A_{\mathbb{C}})$.
+   preserves growth bounds and $\omega_0(S_{-1}) = \omega_0(S)$, and has resolvent
+   `embedCLM ∘L complexResolventEquiv` at every $\mu \in \rho(A_{\mathbb{C}})$.
 
 ## Main declarations
 
@@ -42,17 +44,29 @@ On `ComplexExtrapolationSpace S hS`, this module builds:
   `OperatorSemigroup.ComplexExtrapolationSpace.embed`,
   `OperatorSemigroup.ComplexExtrapolationSpace.canonicalResolventLiComplex`,
   `OperatorSemigroup.ComplexExtrapolationSpace.surjective_embedCLM_iff_domain_eq_top`,
-  `OperatorSemigroup.ComplexExtrapolationSpace.complexResolventEquiv`.
+  `OperatorSemigroup.ComplexExtrapolationSpace.complexResolventEquiv`,
+  `OperatorSemigroup.ComplexExtrapolationSpace.complexResolventEquiv_apply`,
+  `OperatorSemigroup.ComplexExtrapolationSpace.complexResolventEquiv_symm_apply`,
+  `OperatorSemigroup.ComplexExtrapolationSpace.complexResolventEquiv_resolvent_identity`.
 - **Extended complex semigroup & generator**:
   `OperatorSemigroup.ComplexExtrapolationSpace.extSemigroup`,
   `OperatorSemigroup.ComplexExtrapolationSpace.extSemigroup_isComplexLinear`,
   `OperatorSemigroup.ComplexExtrapolationSpace.extSemigroup_apply_embedCLM`,
+  `OperatorSemigroup.ComplexExtrapolationSpace.extSemigroup_realOperator_apply_embedCLM`,
+  `OperatorSemigroup.ComplexExtrapolationSpace.extSemigroup_growthBound`,
+  `OperatorSemigroup.ComplexExtrapolationSpace.complexResolventEquiv_extSemigroup_comm`,
   `OperatorSemigroup.ComplexExtrapolationSpace.complexGenerator_extSemigroup_domain`,
   `OperatorSemigroup.ComplexExtrapolationSpace`
   `.complexGenerator_extSemigroup_apply_embedCLM_of_mem_domain`,
   `OperatorSemigroup.ComplexExtrapolationSpace.embedCLM_comp_complexResolventEquiv`,
   `OperatorSemigroup.ComplexExtrapolationSpace`
-  `.complexGenerator_extSemigroup_apply_embedCLM_complexResolventEquiv`.
+  `.complexGenerator_extSemigroup_apply_embedCLM_complexResolventEquiv`,
+  `OperatorSemigroup.ComplexExtrapolationSpace.smul_sub_complexGenerator_extSemigroup_embedCLM`.
+
+## References
+
+* B. Shklyar, *On Zero Controllability of Evolution Equations*, arXiv:0906.3303 (2009) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -73,7 +87,7 @@ namespace TauCeti.Semigroups.StronglyContinuousSemigroup
 /-- Injectivity of the complex resolvent `R(μ, A_ℂ)` at any `μ ∈ ρ(A_ℂ)`. -/
 theorem resolvent_complexGenerator_injective (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     Function.Injective (LinearPMap.resolvent (S.complexGenerator hS) μ) := by
   intro x y hxy
   have h1 := LinearPMap.smul_sub_apply_resolvent hμ x
@@ -87,8 +101,8 @@ theorem resolvent_complexGenerator_injective (S : StronglyContinuousSemigroup X)
 /-- One-sided comparison between complex extrapolation norms at any two resolvent points
 `μ, ν ∈ ρ(A_ℂ)`. -/
 theorem complexExtrapNorm_le_mul (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
-    {μ ν : ℂ} (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS))
-    (hν : ν ∈ LinearPMap.resolventSet (S.complexGenerator hS)) (x : X) :
+    {μ ν : ℂ} (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
+    (hν : ν ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) (x : X) :
     ‖LinearPMap.resolvent (S.complexGenerator hS) μ x‖ ≤
       (1 + ‖ν - μ‖ * ‖LinearPMap.resolvent (S.complexGenerator hS) μ‖) *
         ‖LinearPMap.resolvent (S.complexGenerator hS) ν x‖ := by
@@ -114,8 +128,8 @@ theorem complexExtrapNorm_le_mul (S : StronglyContinuousSemigroup X) (hS : S.IsC
 /-- **Norm equivalence across the complex resolvent set.** For any two complex resolvent points
 `μ, ν ∈ ρ(A_ℂ)`, the norms `x ↦ ‖R(μ, A_ℂ) x‖` and `x ↦ ‖R(ν, A_ℂ) x‖` are equivalent on `X`. -/
 theorem complexExtrapNorm_equiv (S : StronglyContinuousSemigroup X) (hS : S.IsComplexLinear)
-    {μ ν : ℂ} (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS))
-    (hν : ν ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    {μ ν : ℂ} (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
+    (hν : ν ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ x : X,
       c * ‖LinearPMap.resolvent (S.complexGenerator hS) ν x‖ ≤
         ‖LinearPMap.resolvent (S.complexGenerator hS) μ x‖ ∧
@@ -133,7 +147,7 @@ theorem complexExtrapNorm_equiv (S : StronglyContinuousSemigroup X) (hS : S.IsCo
 `μ ∈ ρ(A_ℂ)`. -/
 theorem apply_resolvent_complexGenerator_comm (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) (t : ℝ≥0) (x : X) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) (t : ℝ≥0) (x : X) :
     S t (LinearPMap.resolvent (S.complexGenerator hS) μ x) =
       LinearPMap.resolvent (S.complexGenerator hS) μ (S t x) := by
   have hcomm_op : ∀ (s : ℝ≥0) (y : X), S s (S.complexLinearOperator hS t y) =
@@ -157,8 +171,8 @@ variable [CompleteSpace X]
 set `ρ(A_ℂ)`. -/
 theorem extrapolationShift_mem_resolventSet_complexGenerator (S : StronglyContinuousSemigroup X)
     (hS : S.IsComplexLinear) :
-    ((S.extrapolationShift : ℝ) : ℂ) ∈ LinearPMap.resolventSet (S.complexGenerator hS) :=
-  S.mem_resolventSet_complexGenerator hS S.canonicalGrowthBound
+    ((S.extrapolationShift : ℝ) : ℂ) ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS) :=
+  S.mem_continuousResolventSet_complexGenerator hS S.canonicalGrowthBound
     (by simpa using S.canonicalGrowthOmega_lt_extrapolationShift)
 
 /-- Restricting scalars of `R(λ₀, A_ℂ)` to `ℝ` recovers the real resolvent `R(λ₀, A)`. -/
@@ -168,7 +182,7 @@ theorem resolvent_complexGenerator_extrapolationShift_restrictScalars
       ((S.extrapolationShift : ℝ) : ℂ)).restrictScalars ℝ =
       S.generator.resolvent S.extrapolationShift := by
   have hreal : S.extrapolationShift ∈
-      LinearPMap.resolventSet ((S.complexGenerator hS).restrictScalars ℝ) := by
+      LinearPMap.continuousResolventSet ((S.complexGenerator hS).restrictScalars ℝ) := by
     rw [S.complexGenerator_restrictScalars hS]
     exact S.extrapolationShift_mem_resolventSet
   have h := LinearPMap.restrictScalars_resolvent (A := S.complexGenerator hS)
@@ -470,9 +484,9 @@ theorem surjective_embedCLM_iff_domain_eq_top :
 
 /-- Extended complex resolvent isomorphism
 `(μ - A_{-1})^{-1} : ComplexExtrapolationSpace S hS ≃L[ℂ] X` for every
-`μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)`. -/
+`μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)`. -/
 def complexResolventEquiv {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     ComplexExtrapolationSpace S hS ≃L[ℂ] X :=
   let lam0 : ℂ := ((S.extrapolationShift : ℝ) : ℂ)
   let hlam0 := S.extrapolationShift_mem_resolventSet_complexGenerator hS
@@ -510,10 +524,34 @@ def complexResolventEquiv {μ : ℂ}
       continuous_invFun := G.continuous }
   (canonicalResolventLiComplex S hS).toContinuousLinearEquiv.trans transEquiv
 
+/-- Explicit formula for `complexResolventEquiv`:
+`R_{-1}(μ) z = (id + (λ₀ - μ) R(μ, A_ℂ)) (R_{-1}(λ₀) z)`. -/
+theorem complexResolventEquiv_apply {μ : ℂ}
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
+    (z : ComplexExtrapolationSpace S hS) :
+    complexResolventEquiv S hS hμ z =
+      (ContinuousLinearMap.id ℂ X +
+        (((S.extrapolationShift : ℝ) : ℂ) - μ) •
+          LinearPMap.resolvent (S.complexGenerator hS) μ)
+        (canonicalResolventLiComplex S hS z) := by
+  rw [complexResolventEquiv]; rfl
+
+/-- Explicit inverse formula for `complexResolventEquiv`:
+`R_{-1}(μ)^{-1} x = R_{-1}(λ₀)^{-1} ((id + (μ - λ₀) R(λ₀, A_ℂ)) x)`. -/
+theorem complexResolventEquiv_symm_apply {μ : ℂ}
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) (x : X) :
+    (complexResolventEquiv S hS hμ).symm x =
+      (canonicalResolventLiComplex S hS).symm
+        ((ContinuousLinearMap.id ℂ X +
+          (μ - ((S.extrapolationShift : ℝ) : ℂ)) •
+            LinearPMap.resolvent (S.complexGenerator hS)
+              ((S.extrapolationShift : ℝ) : ℂ)) x) := by
+  rw [complexResolventEquiv]; rfl
+
 /-- On embedded vectors `embedCLM S hS x`, `complexResolventEquiv` evaluates to `R(μ, A_ℂ) x`. -/
 @[simp, grind =]
 theorem complexResolventEquiv_apply_embedCLM {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) (x : X) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) (x : X) :
     complexResolventEquiv S hS hμ (embedCLM S hS x) =
       LinearPMap.resolvent (S.complexGenerator hS) μ x := by
   have heval : complexResolventEquiv S hS hμ (embedCLM S hS x) =
@@ -530,7 +568,7 @@ theorem complexResolventEquiv_apply_embedCLM {μ : ℂ}
 /-- Intertwining identity
 `R(λ₀, A_ℂ) ∘ complexResolventEquiv = R(μ, A_ℂ) ∘ canonicalResolventLiComplex`. -/
 theorem resolvent_canonical_comp_complexResolventEquiv {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (z : ComplexExtrapolationSpace S hS) :
     LinearPMap.resolvent (S.complexGenerator hS) ((S.extrapolationShift : ℝ) : ℂ)
         (complexResolventEquiv S hS hμ z) =
@@ -547,6 +585,29 @@ theorem resolvent_canonical_comp_complexResolventEquiv {μ : ℂ}
       canonicalResolventLiComplex_apply_embedCLM]
     exact DFunLike.congr_fun
       (LinearPMap.resolvent_comm (S.extrapolationShift_mem_resolventSet_complexGenerator hS) hμ) x
+  exact DFunLike.congr_fun hfun z
+
+/-- Extrapolated first resolvent identity:
+`R_{-1}(lam) z - R_{-1}(mu) z = (mu - lam) • R(mu, A_ℂ) (R_{-1}(lam) z)`. -/
+theorem complexResolventEquiv_resolvent_identity {lam mu : ℂ}
+    (hlam : lam ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
+    (hmu : mu ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
+    (z : ComplexExtrapolationSpace S hS) :
+    complexResolventEquiv S hS hlam z - complexResolventEquiv S hS hmu z =
+      (mu - lam) • LinearPMap.resolvent (S.complexGenerator hS) mu
+        (complexResolventEquiv S hS hlam z) := by
+  have hfun : (complexResolventEquiv S hS hlam).toContinuousLinearMap -
+        (complexResolventEquiv S hS hmu).toContinuousLinearMap =
+      (mu - lam) •
+        ((LinearPMap.resolvent (S.complexGenerator hS) mu).comp
+          (complexResolventEquiv S hS hlam).toContinuousLinearMap) := by
+    refine ContinuousLinearMap.ext <| congrFun <|
+      (denseRange_embedCLM S hS).equalizer (by fun_prop) (by fun_prop) <| funext fun x ↦ ?_
+    simp only [Function.comp_apply, sub_apply, smul_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, complexResolventEquiv_apply_embedCLM]
+    rw [LinearPMap.resolvent_sub_resolvent_apply hlam hmu x]
+    congr 1
+    exact DFunLike.congr_fun (LinearPMap.resolvent_comm hlam hmu) x
   exact DFunLike.congr_fun hfun z
 
 /-! ### 3. Extended complex semigroup `extSemigroup` and its complex generator -/
@@ -574,6 +635,15 @@ theorem extSemigroup_apply (t : ℝ≥0) (z : ComplexExtrapolationSpace S hS) :
       (canonicalResolventLiComplex S hS).symm (S t (canonicalResolventLiComplex S hS z)) := by
   rw [extSemigroup, StronglyContinuousSemigroup.similar_apply_apply]; rfl
 
+/-- Pointwise action of `(extSemigroup S hS).realOperator t` via conjugation by
+`canonicalResolventLiComplex`. -/
+theorem extSemigroup_realOperator_apply (t : ℝ) (z : ComplexExtrapolationSpace S hS) :
+    (extSemigroup S hS).realOperator t z =
+      (canonicalResolventLiComplex S hS).symm
+        (S.realOperator t (canonicalResolventLiComplex S hS z)) := by
+  rw [StronglyContinuousSemigroup.realOperator_def, StronglyContinuousSemigroup.realOperator_def,
+    extSemigroup_apply]
+
 /-- `extSemigroup S hS` is complex linear. -/
 theorem extSemigroup_isComplexLinear : (extSemigroup S hS).IsComplexLinear :=
   (extSemigroup S hS).isComplexLinear_iff.mpr fun t c z ↦ by
@@ -589,10 +659,22 @@ theorem extSemigroup_apply_embedCLM (t : ℝ≥0) (x : X) :
   exact S.apply_resolvent_complexGenerator_comm hS
     (S.extrapolationShift_mem_resolventSet_complexGenerator hS) t x
 
+/-- `(extSemigroup S hS).realOperator t` intertwines `embedCLM S hS` with `S.realOperator t`. -/
+theorem extSemigroup_realOperator_apply_embedCLM (t : ℝ) (x : X) :
+    (extSemigroup S hS).realOperator t (embedCLM S hS x) =
+      embedCLM S hS (S.realOperator t x) := by
+  rw [StronglyContinuousSemigroup.realOperator_def, StronglyContinuousSemigroup.realOperator_def,
+    extSemigroup_apply_embedCLM]
+
 /-- `extSemigroup S hS` intertwines `embed S hS` with `S`. -/
 theorem extSemigroup_apply_embed (t : ℝ≥0) (x : X) :
     extSemigroup S hS t (embed S hS x) = embed S hS (S t x) := by
   rw [embed_apply, embed_apply, extSemigroup_apply_embedCLM]
+
+/-- `(extSemigroup S hS).realOperator t` intertwines `embed S hS` with `S.realOperator t`. -/
+theorem extSemigroup_realOperator_apply_embed (t : ℝ) (x : X) :
+    (extSemigroup S hS).realOperator t (embed S hS x) = embed S hS (S.realOperator t x) := by
+  rw [embed_apply, embed_apply, extSemigroup_realOperator_apply_embedCLM]
 
 /-- Operator norm preservation: `‖extSemigroup S hS t‖ = ‖S t‖`. -/
 @[simp]
@@ -610,6 +692,40 @@ theorem hasGrowthBound_extSemigroup {ω M : ℝ} (hb : S.HasGrowthBound ω M) :
   StronglyContinuousSemigroup.hasGrowthBound_of_bound hb.one_le fun t ht ↦ by
     rw [(extSemigroup S hS).realOperator_def, norm_extSemigroup, ← S.realOperator_def]
     exact hb.bound t ht
+
+/-- Equality of extended-real growth abscissas: `ω₀(S_{-1}) = ω₀(S)`. -/
+theorem extSemigroup_growthBound : (extSemigroup S hS).growthBound = S.growthBound := by
+  rw [extSemigroup]
+  exact StronglyContinuousSemigroup.growthBound_similar S _
+
+/-- Extended resolvent--semigroup intertwining:
+`R_{-1}(μ)(S_{-1}(t) z) = S(t)(R_{-1}(μ) z)` for all `μ ∈ ρ(A_ℂ)`, `t ≥ 0`, and `z ∈ X_{-1}`. -/
+theorem complexResolventEquiv_extSemigroup_comm {μ : ℂ}
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
+    (t : ℝ≥0) (z : ComplexExtrapolationSpace S hS) :
+    complexResolventEquiv S hS hμ (extSemigroup S hS t z) =
+      S t (complexResolventEquiv S hS hμ z) := by
+  have hfun : (((complexResolventEquiv S hS hμ).toContinuousLinearMap.restrictScalars ℝ).comp
+        (extSemigroup S hS t)) =
+      (S t).comp
+        ((complexResolventEquiv S hS hμ).toContinuousLinearMap.restrictScalars ℝ) := by
+    refine ContinuousLinearMap.ext <| congrFun <|
+      (denseRange_embedCLM S hS).equalizer (by fun_prop) (by fun_prop) <| funext fun x ↦ ?_
+    simp only [Function.comp_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
+      extSemigroup_apply_embedCLM, complexResolventEquiv_apply_embedCLM]
+    exact (S.apply_resolvent_complexGenerator_comm hS hμ t x).symm
+  exact DFunLike.congr_fun hfun z
+
+/-- Real-time extended resolvent--semigroup intertwining:
+`R_{-1}(μ)((S_{-1}).realOperator t z) = S.realOperator t (R_{-1}(μ) z)`. -/
+theorem complexResolventEquiv_extSemigroup_realOperator_comm {μ : ℂ}
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
+    (t : ℝ) (z : ComplexExtrapolationSpace S hS) :
+    complexResolventEquiv S hS hμ ((extSemigroup S hS).realOperator t z) =
+      S.realOperator t (complexResolventEquiv S hS hμ z) := by
+  rw [StronglyContinuousSemigroup.realOperator_def, StronglyContinuousSemigroup.realOperator_def,
+    complexResolventEquiv_extSemigroup_comm]
 
 /-- Membership characterization for `(extSemigroup S hS).domain`: `z` lies in the extended
 generator domain iff `canonicalResolventLiComplex S hS z ∈ S.domain`. -/
@@ -690,7 +806,7 @@ theorem complexGenerator_extSemigroup_apply_embedCLM_of_mem_domain
 evaluates on `embedCLM S hS (complexResolventEquiv S hS hμ z)` to
 `μ • embedCLM S hS (complexResolventEquiv S hS hμ z) - z`. -/
 theorem complexGenerator_extSemigroup_apply_embedCLM_complexResolventEquiv {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (z : ComplexExtrapolationSpace S hS) :
     (extSemigroup S hS).complexGenerator (extSemigroup_isComplexLinear S hS)
       ⟨embedCLM S hS (complexResolventEquiv S hS hμ z),
@@ -715,7 +831,7 @@ theorem complexGenerator_extSemigroup_apply_embedCLM_complexResolventEquiv {μ :
 /-- For every `μ ∈ ρ(A_ℂ)`, `embedCLM S hS ∘L complexResolventEquiv S hS hμ` is the complex
 resolvent of `(extSemigroup S hS).complexGenerator` at `μ`. -/
 theorem isResolventAt_embedCLM_comp_complexResolventEquiv {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     LinearPMap.IsResolventAt
       ((extSemigroup S hS).complexGenerator (extSemigroup_isComplexLinear S hS)) μ
       ((embedCLM S hS).comp (complexResolventEquiv S hS hμ).toContinuousLinearMap) where
@@ -727,7 +843,7 @@ theorem isResolventAt_embedCLM_comp_complexResolventEquiv {μ : ℂ}
   apply_smul_sub w := by
     have hw_range : (w : ComplexExtrapolationSpace S hS) ∈
         LinearMap.range (embedCLM S hS).toLinearMap := by
-      rw [complexGenerator_extSemigroup_domain]; exact w.2
+      rw [complexGenerator_extSemigroup_domain]; exact w.property
     obtain ⟨x, hx⟩ := LinearMap.mem_range.mp hw_range
     have hw_eq : w = ⟨embedCLM S hS x,
         embedCLM_mem_complexGenerator_extSemigroup_domain S hS x⟩ := Subtype.ext hx.symm
@@ -747,15 +863,15 @@ theorem isResolventAt_embedCLM_comp_complexResolventEquiv {μ : ℂ}
 /-- Every `μ ∈ ρ(A_ℂ)` lies in the complex resolvent set of
 `(extSemigroup S hS).complexGenerator`. -/
 theorem mem_resolventSet_complexGenerator_extSemigroup {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
-    μ ∈ LinearPMap.resolventSet
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
+    μ ∈ LinearPMap.continuousResolventSet
       ((extSemigroup S hS).complexGenerator (extSemigroup_isComplexLinear S hS)) :=
-  (isResolventAt_embedCLM_comp_complexResolventEquiv S hS hμ).mem_resolventSet
+  (isResolventAt_embedCLM_comp_complexResolventEquiv S hS hμ).mem_continuousResolventSet
 
 /-- **Extended resolvent identification:** for every `μ ∈ ρ(A_ℂ)`,
 `embedCLM S hS ∘L complexResolventEquiv S hS hμ` equals `R(μ, A_{-1})`. -/
 theorem embedCLM_comp_complexResolventEquiv {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS)) :
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) :
     (embedCLM S hS).comp (complexResolventEquiv S hS hμ).toContinuousLinearMap =
       LinearPMap.resolvent
         ((extSemigroup S hS).complexGenerator (extSemigroup_isComplexLinear S hS)) μ :=
@@ -764,12 +880,34 @@ theorem embedCLM_comp_complexResolventEquiv {μ : ℂ}
 
 /-- Pointwise form of `embedCLM_comp_complexResolventEquiv`. -/
 theorem embedCLM_complexResolventEquiv {μ : ℂ}
-    (hμ : μ ∈ LinearPMap.resolventSet (S.complexGenerator hS))
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS))
     (z : ComplexExtrapolationSpace S hS) :
     embedCLM S hS (complexResolventEquiv S hS hμ z) =
       LinearPMap.resolvent
         ((extSemigroup S hS).complexGenerator (extSemigroup_isComplexLinear S hS)) μ z :=
   DFunLike.congr_fun (embedCLM_comp_complexResolventEquiv S hS hμ) z
+
+/-- Fundamental generator-inverse identity
+`(μ I - A_{-1})(J x) = R_{-1}(μ)^{-1} x` for every `μ ∈ ρ(A_ℂ)` and `x ∈ X`. -/
+theorem smul_sub_complexGenerator_extSemigroup_embedCLM {μ : ℂ}
+    (hμ : μ ∈ LinearPMap.continuousResolventSet (S.complexGenerator hS)) (x : X) :
+    μ • embedCLM S hS x -
+        (extSemigroup S hS).complexGenerator (extSemigroup_isComplexLinear S hS)
+          ⟨embedCLM S hS x, embedCLM_mem_complexGenerator_extSemigroup_domain S hS x⟩ =
+      (complexResolventEquiv S hS hμ).symm x := by
+  have hgen := complexGenerator_extSemigroup_apply_embedCLM_complexResolventEquiv S hS hμ
+    ((complexResolventEquiv S hS hμ).symm x)
+  have heq : complexResolventEquiv S hS hμ ((complexResolventEquiv S hS hμ).symm x) = x :=
+    (complexResolventEquiv S hS hμ).apply_symm_apply x
+  have hdom : (⟨embedCLM S hS (complexResolventEquiv S hS hμ
+        ((complexResolventEquiv S hS hμ).symm x)),
+      embedCLM_mem_complexGenerator_extSemigroup_domain S hS _⟩ :
+      ((extSemigroup S hS).complexGenerator (extSemigroup_isComplexLinear S hS)).domain) =
+      ⟨embedCLM S hS x, embedCLM_mem_complexGenerator_extSemigroup_domain S hS x⟩ :=
+    Subtype.ext (congrArg (embedCLM S hS) heq)
+  rw [hdom, heq] at hgen
+  rw [hgen]
+  abel
 
 end ComplexExtrapolationSpace
 end ComplexExtrapolationDef

@@ -39,6 +39,11 @@ valued in alternating `s`-forms (`BiForm.equivAlternating`) and `curvatureStruct
   `DifferentialGeometry.DoubleForm.equivAlternatingDoubleForm`,
   `DifferentialGeometry.DoubleForm.equivSymDoubleTwoForm`: canonical identifications with
   alternating double forms and symmetric double `2`-forms.
+
+## References
+
+* Brian Klatt, *A Generalization of Thorpe's Inequality*, arXiv:2106.13848 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,7 +116,7 @@ theorem wedgePowTwo_succ {k : ℕ} (α : Fin (k + 1) → E [⋀^Fin 2]→L[ℝ] 
 theorem wedgePowTwo_apply {k : ℕ} (α : Fin k → E [⋀^Fin 2]→L[ℝ] ℝ) (v : Fin (2 * k) → E) :
     wedgePowTwo α v =
       ((2 : ℝ) ^ k)⁻¹ * ∑ σ : Equiv.Perm (Fin (2 * k)), Equiv.Perm.sign σ •
-        ∏ j : Fin k, α j ![v (σ ⟨2 * j.1, by omega⟩), v (σ ⟨2 * j.1 + 1, by omega⟩)] := by
+        ∏ j : Fin k, α j ![v (σ ⟨2 * j.val, by omega⟩), v (σ ⟨2 * j.val + 1, by omega⟩)] := by
   induction k with
   | zero =>
     rw [wedgePowTwo_zero]
@@ -124,10 +129,10 @@ theorem wedgePowTwo_apply {k : ℕ} (α : Fin k → E [⋀^Fin 2]→L[ℝ] ℝ) 
           ((2 : ℝ) ^ k)⁻¹ • ∑ τ : Equiv.Perm (Fin (2 * k)), Equiv.Perm.sign τ •
             ∏ j : Fin (k + 1), α j
               ![v ((σ * finSumFinEquiv.permCongr
-                  (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2)))) ⟨2 * j.1, by omega⟩),
+                  (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2)))) ⟨2 * j.val, by omega⟩),
                 v ((σ * finSumFinEquiv.permCongr
                   (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2))))
-                  ⟨2 * j.1 + 1, by omega⟩)] := by
+                  ⟨2 * j.val + 1, by omega⟩)] := by
       rw [ih (fun i ↦ α i.castSucc) (fun p ↦ v (σ (Fin.castAdd 2 p))), mul_assoc, Finset.sum_mul,
         ← smul_eq_mul ((2 : ℝ) ^ k)⁻¹]
       refine congrArg (((2 : ℝ) ^ k)⁻¹ • ·) (Finset.sum_congr rfl fun τ _ ↦ ?_)
@@ -136,28 +141,28 @@ theorem wedgePowTwo_apply {k : ℕ} (α : Fin k → E [⋀^Fin 2]→L[ℝ] ℝ) 
       rw [Fin.prod_univ_castSucc]
       congr 1
       · refine Finset.prod_congr rfl fun j _ ↦ ?_
-        have h0 : (Fin.castAdd 2 (τ ⟨2 * j.1, by omega⟩) : Fin (2 * k + 2)) =
+        have h0 : (Fin.castAdd 2 (τ ⟨2 * j.val, by omega⟩) : Fin (2 * k + 2)) =
             finSumFinEquiv.permCongr (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2)))
-              ⟨2 * j.castSucc.1, by omega⟩ := by
-          change _ = finSumFinEquiv.permCongr _ (Fin.castAdd 2 ⟨2 * j.1, by omega⟩)
+              ⟨2 * j.castSucc.val, by omega⟩ := by
+          change _ = finSumFinEquiv.permCongr _ (Fin.castAdd 2 ⟨2 * j.val, by omega⟩)
           rw [Equiv.permCongr_apply, finSumFinEquiv_symm_apply_castAdd]
           simp [finSumFinEquiv_apply_left]
-        have h1 : (Fin.castAdd 2 (τ ⟨2 * j.1 + 1, by omega⟩) : Fin (2 * k + 2)) =
+        have h1 : (Fin.castAdd 2 (τ ⟨2 * j.val + 1, by omega⟩) : Fin (2 * k + 2)) =
             finSumFinEquiv.permCongr (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2)))
-              ⟨2 * j.castSucc.1 + 1, by omega⟩ := by
-          change _ = finSumFinEquiv.permCongr _ (Fin.castAdd 2 ⟨2 * j.1 + 1, by omega⟩)
+              ⟨2 * j.castSucc.val + 1, by omega⟩ := by
+          change _ = finSumFinEquiv.permCongr _ (Fin.castAdd 2 ⟨2 * j.val + 1, by omega⟩)
           rw [Equiv.permCongr_apply, finSumFinEquiv_symm_apply_castAdd]
           simp [finSumFinEquiv_apply_left]
         simp only [Equiv.Perm.mul_apply, h0, h1]
       · have h0 : Fin.natAdd (2 * k) (0 : Fin 2) =
             finSumFinEquiv.permCongr (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2)))
-              ⟨2 * (Fin.last k).1, by omega⟩ := by
+              ⟨2 * (Fin.last k).val, by omega⟩ := by
           change _ = finSumFinEquiv.permCongr _ (Fin.natAdd (2 * k) 0)
           rw [Equiv.permCongr_apply, finSumFinEquiv_symm_apply_natAdd]
           simp [finSumFinEquiv_apply_right]
         have h1 : Fin.natAdd (2 * k) (1 : Fin 2) =
             finSumFinEquiv.permCongr (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2)))
-              ⟨2 * (Fin.last k).1 + 1, by omega⟩ := by
+              ⟨2 * (Fin.last k).val + 1, by omega⟩ := by
           change _ = finSumFinEquiv.permCongr _ (Fin.natAdd (2 * k) 1)
           rw [Equiv.permCongr_apply, finSumFinEquiv_symm_apply_natAdd]
           simp [finSumFinEquiv_apply_right]
@@ -173,7 +178,7 @@ theorem wedgePowTwo_apply {k : ℕ} (α : Fin k → E [⋀^Fin 2]→L[ℝ] ℝ) 
         finSumFinEquiv.permCongr (Equiv.Perm.sumCongr τ (1 : Equiv.Perm (Fin 2))))
       (fun τ ↦ by simp)
       (fun σ : Equiv.Perm (Fin (2 * k + 2)) ↦
-        ∏ j : Fin (k + 1), α j ![v (σ ⟨2 * j.1, by omega⟩), v (σ ⟨2 * j.1 + 1, by omega⟩)])
+        ∏ j : Fin (k + 1), α j ![v (σ ⟨2 * j.val, by omega⟩), v (σ ⟨2 * j.val + 1, by omega⟩)])
     simp only [Fintype.card_perm, Fintype.card_fin] at key
     rw [key, smul_smul, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, smul_eq_mul]
     have hfac : ((2 * k).factorial : ℝ) ≠ 0 := by positivity
@@ -586,7 +591,7 @@ theorem evalRight_wedgePow_two_two (T : BiForm ℝ V W 2 2) (k : ℕ) (w : Fin (
     ((BiForm.wedgePow T k).evalRight w : ExteriorAlgebra ℝ V) =
       ((2 : ℝ) ^ k)⁻¹ • ∑ σ : Equiv.Perm (Fin (2 * k)), Equiv.Perm.sign σ •
         (List.ofFn fun j : Fin k ↦
-          (T.evalRight ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)] :
+          (T.evalRight ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)] :
             ExteriorAlgebra ℝ V)).prod := by
   obtain ⟨m, x, y, rfl⟩ := TensorProduct.exists_sum_tmul_eq T
   rw [wedgePow_two_two_eq_sum, evalRight_sum, Submodule.coe_sum]
@@ -595,8 +600,8 @@ theorem evalRight_wedgePow_two_two (T : BiForm ℝ V W 2 2) (k : ℕ) (w : Fin (
           ExteriorAlgebra ℝ V) =
         ((2 : ℝ) ^ k)⁻¹ • ∑ σ : Equiv.Perm (Fin (2 * k)), Equiv.Perm.sign σ •
           (List.ofFn fun j : Fin k ↦
-            ⟪y (f j), ιMulti ℝ 2 ![w (σ ⟨2 * j.1, by omega⟩),
-                w (σ ⟨2 * j.1 + 1, by omega⟩)]⟫ • (x (f j) : ExteriorAlgebra ℝ V)).prod := by
+            ⟪y (f j), ιMulti ℝ 2 ![w (σ ⟨2 * j.val, by omega⟩),
+                w (σ ⟨2 * j.val + 1, by omega⟩)]⟫ • (x (f j) : ExteriorAlgebra ℝ V)).prod := by
     rw [evalRight_tmul, SetLike.val_smul, coe_wedgePowTwo,
       ← TauCeti.alternatingFormEquiv_apply, alternatingFormEquiv_wedgePowTwo,
       ContinuousAlternatingMap.wedgePowTwo_apply, mul_smul, Finset.sum_smul]
@@ -613,10 +618,10 @@ theorem evalRight_wedgePow_two_two (T : BiForm ℝ V W 2 2) (k : ℕ) (w : Fin (
   have hprod :
       (List.ofFn fun j : Fin k ↦
           ((BiForm.evalRight (∑ i : Fin m, x i ⊗ₜ[ℝ] y i)
-              ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)] : ⋀[ℝ]^2 V) :
+              ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)] : ⋀[ℝ]^2 V) :
             ExteriorAlgebra ℝ V)).prod =
         (List.ofFn fun j : Fin k ↦ ∑ i : Fin m,
-          ⟪y i, ιMulti ℝ 2 ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)]⟫ •
+          ⟪y i, ιMulti ℝ 2 ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)]⟫ •
             (x i : ExteriorAlgebra ℝ V)).prod := by
     congr 1
     refine List.ofFn_inj.mpr (funext fun j ↦ ?_)
@@ -631,7 +636,7 @@ theorem evalRight_wedgePow_two_two_eq_wedgePowTwo (T : BiForm ℝ V W 2 2) (k : 
     (BiForm.wedgePow T k).evalRight w =
       ((2 : ℝ) ^ k)⁻¹ • ∑ σ : Equiv.Perm (Fin (2 * k)), Equiv.Perm.sign σ •
         exteriorPower.wedgePowTwo fun j : Fin k ↦
-          T.evalRight ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)] := by
+          T.evalRight ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)] := by
   apply Subtype.ext
   rw [evalRight_wedgePow_two_two]
   simp [SetLike.val_smul, Units.smul_def, coe_wedgePowTwo]
@@ -643,7 +648,7 @@ theorem evalRightForm_wedgePow_two_two (T : BiForm ℝ V W 2 2) (k : ℕ)
     (BiForm.wedgePow T k).evalRightForm w =
       ((2 : ℝ) ^ k)⁻¹ • ∑ σ : Equiv.Perm (Fin (2 * k)), Equiv.Perm.sign σ •
         ContinuousAlternatingMap.wedgePowTwo fun j : Fin k ↦
-          T.evalRightForm ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)] := by
+          T.evalRightForm ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)] := by
   rw [evalRightForm_def, evalRight_wedgePow_two_two_eq_wedgePowTwo, map_smul, map_sum]
   congr 1
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
@@ -658,20 +663,18 @@ theorem eval_wedgePow_two_two (T : BiForm ℝ V W 2 2) (k : ℕ) (u : Fin (2 * k
       ((4 : ℝ) ^ k)⁻¹ * ∑ σ : Equiv.Perm (Fin (2 * k)), ∑ τ : Equiv.Perm (Fin (2 * k)),
         (Equiv.Perm.sign σ * Equiv.Perm.sign τ) •
           ∏ j : Fin k, T.eval
-            ![u (τ ⟨2 * j.1, by omega⟩), u (τ ⟨2 * j.1 + 1, by omega⟩)]
-            ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)] := by
-  rw [← evalRightForm_apply, evalRightForm_wedgePow_two_two, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.sum_apply, smul_eq_mul]
+            ![u (τ ⟨2 * j.val, by omega⟩), u (τ ⟨2 * j.val + 1, by omega⟩)]
+            ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)] := by
+  rw [← evalRightForm_apply, evalRightForm_wedgePow_two_two, smul_apply, sum_apply, smul_eq_mul]
   have hterm (σ : Equiv.Perm (Fin (2 * k))) :
       (Equiv.Perm.sign σ • ContinuousAlternatingMap.wedgePowTwo fun j : Fin k ↦
-          T.evalRightForm ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)]) u =
+          T.evalRightForm ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)]) u =
         ((2 : ℝ) ^ k)⁻¹ * ∑ τ : Equiv.Perm (Fin (2 * k)),
           (Equiv.Perm.sign σ * Equiv.Perm.sign τ) •
             ∏ j : Fin k, T.eval
-              ![u (τ ⟨2 * j.1, by omega⟩), u (τ ⟨2 * j.1 + 1, by omega⟩)]
-              ![w (σ ⟨2 * j.1, by omega⟩), w (σ ⟨2 * j.1 + 1, by omega⟩)] := by
-    rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.wedgePowTwo_apply,
-      ← mul_smul_comm, Finset.smul_sum]
+              ![u (τ ⟨2 * j.val, by omega⟩), u (τ ⟨2 * j.val + 1, by omega⟩)]
+              ![w (σ ⟨2 * j.val, by omega⟩), w (σ ⟨2 * j.val + 1, by omega⟩)] := by
+    rw [smul_apply, ContinuousAlternatingMap.wedgePowTwo_apply, ← mul_smul_comm, Finset.smul_sum]
     congr 1
     refine Finset.sum_congr rfl fun τ _ ↦ ?_
     rw [smul_smul]
@@ -738,21 +741,22 @@ variable (V) in
 /-- Canonical `ℝ`-linear equivalence between degree-`2` curvature structures
 `curvatureStructures ℝ V 2` and symmetric double `2`-forms `PaperLib.SymDoubleTwoForm ℝ V`. -/
 def equivSymDoubleTwoForm : curvatureStructures ℝ V 2 ≃ₗ[ℝ] PaperLib.SymDoubleTwoForm ℝ V where
-  toFun T := ⟨equivAlternatingDoubleForm V 2 2 T.1,
-    isCurvatureStructure_iff_mem_symDoubleTwoForm.mp ((mem_curvatureStructures_iff T.1).mp T.2)⟩
-  invFun ω := ⟨(equivAlternatingDoubleForm V 2 2).symm ω.1, by
+  toFun T := ⟨equivAlternatingDoubleForm V 2 2 T.val,
+    isCurvatureStructure_iff_mem_symDoubleTwoForm.mp
+        ((mem_curvatureStructures_iff T.val).mp T.property)⟩
+  invFun ω := ⟨(equivAlternatingDoubleForm V 2 2).symm ω.val, by
     rw [mem_curvatureStructures_iff, isCurvatureStructure_iff_mem_symDoubleTwoForm,
       LinearEquiv.apply_symm_apply]
-    exact ω.2⟩
+    exact ω.property⟩
   map_add' _ _ := by ext; simp
   map_smul' _ _ := by ext; simp
-  left_inv T := Subtype.ext ((equivAlternatingDoubleForm V 2 2).symm_apply_apply T.1)
-  right_inv ω := Subtype.ext ((equivAlternatingDoubleForm V 2 2).apply_symm_apply ω.1)
+  left_inv T := Subtype.ext ((equivAlternatingDoubleForm V 2 2).symm_apply_apply T.val)
+  right_inv ω := Subtype.ext ((equivAlternatingDoubleForm V 2 2).apply_symm_apply ω.val)
 
 /-- Underlying symmetric double `2`-form of `DoubleForm.equivSymDoubleTwoForm`. -/
 @[simp]
 theorem equivSymDoubleTwoForm_apply (T : curvatureStructures ℝ V 2) :
-    (equivSymDoubleTwoForm V T).1 = equivAlternatingDoubleForm V 2 2 T.1 := by rfl
+    (equivSymDoubleTwoForm V T).val = equivAlternatingDoubleForm V 2 2 T.val := by rfl
 
 end DoubleForm
 

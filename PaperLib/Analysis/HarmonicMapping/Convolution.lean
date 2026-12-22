@@ -32,6 +32,11 @@ Hadamard products, and Euclidean-isometry-invariant open elliptic domains in `â„
 * `Complex.openAxisEllipseAt`, `Complex.IsOpenEllipse`: centered axis-aligned open ellipses and
   Euclidean-invariant open elliptic domains in `â„‚`, with translated-disc linear image identities,
   openness, nonemptiness, boundedness, strict convexity, convexity, and benchmark witnesses.
+
+## References
+
+* Zhi-Gang Wang, Deguang Zhong, *A counterexample to an open problem of Dorff*, arXiv:2609.11556
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

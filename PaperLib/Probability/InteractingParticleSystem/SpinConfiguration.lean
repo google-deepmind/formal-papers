@@ -52,6 +52,11 @@ systems:
   `ProbabilityTheory.measurePreserving_swapCoord_bernoulliHomMeasure`,
   `ProbabilityTheory.bondSwapDiff`: coordinate transposition on `Λ → Bool`, measure preservation,
   and symmetric bond-swap difference operator.
+
+## References
+
+* G. M. Schütz, *Mesoscale mode coupling theory for the weakly asymmetric simple exclusion
+  process*, arXiv:2306.14825 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,7 +330,7 @@ theorem restrictBlock_def {I J : Finset Λ} (h : J ⊆ I) (η : I → Bool) :
 /-- Coordinate evaluation of `restrictBlock`. -/
 @[simp, grind =]
 theorem restrictBlock_apply {I J : Finset Λ} (h : J ⊆ I) (η : I → Bool) (x : J) :
-    restrictBlock h η x = η ⟨x.1, h x.2⟩ := rfl
+    restrictBlock h η x = η ⟨x.val, h x.property⟩ := rfl
 
 /-- Sub-block projection along the reflexive inclusion $I \subseteq I$ is the identity. -/
 @[simp, grind =]
@@ -376,7 +381,7 @@ theorem extendBlockConfig_of_notMem (I : Finset Λ) (ζ : I → Bool) {x : Λ} (
 @[grind =]
 theorem extendBlockConfig_coe (I : Finset Λ) (ζ : I → Bool) (x : I) :
     extendBlockConfig I ζ x = ζ x :=
-  extendBlockConfig_of_mem I ζ x.2
+  extendBlockConfig_of_mem I ζ x.property
 
 /-- Restricting the zero-padded extension `extendBlockConfig I ζ` back to `I` recovers `ζ`. -/
 @[simp, grind =]
@@ -424,7 +429,7 @@ theorem patchBlockConfig_of_notMem (I : Finset Λ) (η : Λ → Bool) (ζ : I �
 @[grind =]
 theorem patchBlockConfig_coe (I : Finset Λ) (η : Λ → Bool) (ζ : I → Bool) (x : I) :
     patchBlockConfig I η ζ x = ζ x :=
-  patchBlockConfig_of_mem I η ζ x.2
+  patchBlockConfig_of_mem I η ζ x.property
 
 /-- Restricting a patched configuration $\eta[I \leftarrow \zeta]$ to `I` recovers `ζ`. -/
 @[simp, grind =]

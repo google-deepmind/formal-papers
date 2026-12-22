@@ -17,6 +17,7 @@ import PaperLib.NumberTheory.GaussSum.TraceExponentialSum
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Galois
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Residue
 import TauCeti.FieldTheory.Kummer.Cyclic
@@ -55,6 +56,11 @@ $S_{\mathrm{bad}}$, and applies the curve Riemann Hypothesis via
 - `ExponentialSum.counterexample_char_dvd_deg_zmod_two`,
   `ExponentialSum.counterexample_trivial_addChar_zmod_five`: sharpness counterexamples showing
   necessity of $\mathrm{char}(F) \nmid \deg g$ and $\psi \ne 1$.
+
+## References
+
+* Francisco-Javier Soto, Ana I. Gómez, Domingo Gómez-Pérez, *Generating gaussian pseudorandom
+  noise with binary sequences*, arXiv:2404.02251 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -158,7 +164,7 @@ theorem kummer_poly_good_finite_place_trace_sum
     (fun Q ↦ Q.restrict F (RatFunc F) ∉ polyBadPlaces F)
   let toPoly : Place F K → F[X] := fun Q ↦
     match (Place.ratFuncEquivMonicIrreducible F).symm (Q.restrict F (RatFunc F)) with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ Q : Place F K, Q.restrict F (RatFunc F) ∉ polyBadPlaces F →
       ∃ (q : F[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly Q = q ∧ Q.restrict F (RatFunc F) = Place.adicOfIrreducible hqi := fun Q hQ ↦ by
@@ -321,18 +327,18 @@ theorem kummer_poly_good_finite_place_trace_sum
         obtain ⟨e, he⟩ := Place.exists_equiv_restrict_eq_of_prod_eq_map_residue (k := F) (k' := F)
           hF P hgen hφ_min (ι := Sfac) (γ := Subtype.val)
           (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-            (Multiset.mem_toFinset.mp i.2)).2.1)
+            (Multiset.mem_toFinset.mp i.property)).2.1)
           (fun i ↦ ((Polynomial.mem_normalizedFactors_iff hmonP.ne_zero).mp
-            (Multiset.mem_toFinset.mp i.2)).1)
+            (Multiset.mem_toFinset.mp i.property)).1)
           Subtype.val_injective hprod_fac
         have hsum_fib : (∑ Q ∈ fib, if Place.relativeDegree F (RatFunc F) Q ∣ k then
             (Place.relativeDegree F (RatFunc F) Q : ℂ) else 0) =
             ∑ γ ∈ Sfac, if γ.natDegree ∣ k then (γ.natDegree : ℂ) else 0 :=
-          (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).1)
-            (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).2)
+          (Finset.sum_bij (fun γ hγ ↦ (e ⟨γ, hγ⟩).val)
+            (fun γ hγ ↦ (Set.Finite.mem_toFinset _).mpr (e ⟨γ, hγ⟩).property)
             (fun _ _ _ _ h ↦ congrArg Subtype.val (e.injective (Subtype.ext h)))
-            (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).1,
-              (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).2, by simp⟩)
+            (fun Q hQ ↦ ⟨(e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).val,
+              (e.symm ⟨Q, (Set.Finite.mem_toFinset _).mp hQ⟩).property, by simp⟩)
             fun γ hγ ↦ by rw [he ⟨γ, hγ⟩]).symm
         rw [hsum_fib, sum_natDegree_factors_X_pow_sub_C η hc₀_ne hk_pos, mul_add, mul_one, mul_sum]
         congr 1
@@ -378,7 +384,7 @@ theorem good_finite_place_poly_trace_sum_ratFunc (χ : AddChar F ℂ)
   set T_F := (Place.finite_setOf_degree_le hF n).toFinset.filter (· ∉ polyBadPlaces F)
   let toPoly : Place F (RatFunc F) → F[X] := fun P ↦
     match (Place.ratFuncEquivMonicIrreducible F).symm P with
-    | none => 0 | some q => q.1
+    | none => 0 | some q => q.val
   have htoPoly : ∀ P : Place F (RatFunc F), P ∉ polyBadPlaces F →
       ∃ (q : F[X]) (_ : q.Monic) (hqi : Irreducible q),
         toPoly P = q ∧ P = Place.adicOfIrreducible hqi := fun P hP ↦ by
@@ -587,7 +593,7 @@ private lemma exists_poly_artinSchreierFieldLSeries (p : ℕ) [Fact p.Prime] [Ch
   have hPK_coe : ∀ a : ZMod p, a ≠ 0 →
       ((PK a : ℂ[X]) : PowerSeries ℂ) = artinSchreierFieldLSeries p S f a := fun a ha ↦ by
     ext n; rw [coeff_coe]
-    simp only [PK, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq', mem_range, Nat.lt_succ_iff]
+    simp only [PK, finsetSum_coeff, coeff_monomial_apply, sum_ite_eq, mem_range, Nat.lt_succ_iff]
     split_ifs with hle
     · rfl
     · exact (coeff_artinSchreierFieldLSeries_eq_zero_of_gt p hK hexK S m ⟨Q₀, hQ₀⟩

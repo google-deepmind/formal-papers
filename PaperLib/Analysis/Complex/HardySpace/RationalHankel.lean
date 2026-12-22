@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 
 import Mathlib.Algebra.Polynomial.Reverse
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.RingTheory.Polynomial.Basic
@@ -72,6 +73,8 @@ $\overline{H^\infty} + \mathcal{R}$, and concrete positive and negative witnesse
 - N. K. Nikolski, *Operators, Functions, and Systems: An Easy Reading*, Vol. 1, AMS (2002).
 - V. V. Peller, *Hankel Operators and Their Applications*, Springer (2003).
 - A. Böttcher and B. Silbermann, *Analysis of Toeplitz Operators*, 2nd ed., Springer (2006).
+* M. Cristina Câmara, Jonathan R. Partington, *Kernels of paired operators and their adjoints*,
+  arXiv:2408.14120 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -93,8 +96,8 @@ private abbrev L2T := Lp ℂ 2 μT
 private abbrev LinfT := Lp ℂ ∞ μT
 
 private lemma toC_pow_eq_fourier (k : ℕ) (t : UnitAddCircle) :
-    (AddCircle.toCircle t : ℂ) ^ k = fourier (T := 1) (k : ℤ) t := by
-  rw [fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+    (AddCircle.toCircle t : ℂ) ^ k = AddCircle.fourier (T := 1) (k : ℤ) t := by
+  rw [AddCircle.fourier_apply, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
 
 private lemma star_eq_inv_of_mem_sphere {z : ℂ} (hz : z ∈ Metric.sphere (0 : ℂ) 1) :
     star z = z⁻¹ := by
@@ -111,7 +114,7 @@ private lemma toLp_mul (f g : C(UnitAddCircle, ℂ)) :
       (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ g),
     ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μT f,
     ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μT g] with t hfg hmul hf hg
-  rw [hfg, hmul, Pi.mul_apply, hf, hg, ContinuousMap.mul_apply]
+  rw [hfg, hmul, Pi.mul_apply, hf, hg, mul_apply]
 
 private lemma toLp_star (f : C(UnitAddCircle, ℂ)) :
     ContinuousMap.toLp (E := ℂ) ∞ μT ℂ (star f) =
@@ -124,22 +127,22 @@ private lemma toLp_star (f : C(UnitAddCircle, ℂ)) :
 
 private def polyCircle (p : Polynomial ℂ) : C(UnitAddCircle, ℂ) :=
   ⟨fun t ↦ p.eval (AddCircle.toCircle t : ℂ),
-    p.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)⟩
+    p.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)⟩
 
 private def polyLinf (p : Polynomial ℂ) : LinfT :=
   ContinuousMap.toLp (E := ℂ) ∞ μT ℂ (polyCircle p)
 
 private lemma polyCircle_eq_sum (p : Polynomial ℂ) :
     polyCircle p = ∑ k ∈ Finset.range (p.natDegree + 1),
-      p.coeff k • fourier (T := 1) (k : ℤ) := by
+      p.coeff k • AddCircle.fourier (T := 1) (k : ℤ) := by
   ext t
-  simp only [polyCircle, ContinuousMap.coe_mk, ContinuousMap.coe_sum, Finset.sum_apply,
-    ContinuousMap.smul_apply, smul_eq_mul, ← toC_pow_eq_fourier]
+  simp only [polyCircle, ContinuousMap.coe_mk, FunLike.coe_sum, Finset.sum_apply,
+    smul_apply, smul_eq_mul, ← toC_pow_eq_fourier]
   exact p.eval_eq_sum_range (AddCircle.toCircle t : ℂ)
 
 private lemma polyLinf_eq_sum (p : Polynomial ℂ) :
     polyLinf p = ∑ k ∈ Finset.range (p.natDegree + 1),
-      p.coeff k • fourierLp (T := 1) ∞ (k : ℤ) := by
+      p.coeff k • AddCircle.fourierLp (T := 1) ∞ (k : ℤ) := by
   rw [polyLinf, polyCircle_eq_sum, map_sum]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [map_smul]
@@ -314,7 +317,7 @@ theorem adjoint_dualHankel_eq_hankel (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T
 /-- A dual Hankel operator vanishes if and only if its symbol has no strictly positive Fourier
 coefficients. -/
 theorem dualHankel_eq_zero_iff (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) :
-    dualHankel a = 0 ↔ ∀ n : ℤ, 0 < n → fourierCoeff a n = 0 := by
+    dualHankel a = 0 ↔ ∀ n : ℤ, 0 < n → AddCircle.fourierCoeff a n = 0 := by
   constructor
   · intro h n hn
     have h1 : hankel (star a) = 0 := by
@@ -358,7 +361,8 @@ theorem hasFiniteRange_adjoint {E F : Type*}
 
 /-- The dual Hankel operator of every Fourier monomial `fourierLp ∞ n` has finite rank. -/
 theorem hasFiniteRange_dualHankel_fourierLp (n : ℤ) :
-    (dualHankel (fourierLp (T := 1) ∞ n) : ↥hardySubmoduleᗮ →ₗ[ℂ] HardySpace).HasFiniteRange := by
+    (dualHankel (AddCircle.fourierLp (T :=
+        1) ∞ n) : ↥hardySubmoduleᗮ →ₗ[ℂ] HardySpace).HasFiniteRange := by
   have h := hasFiniteRange_adjoint (hasFiniteRange_hankel_fourierLp (-n))
   rwa [adjoint_hankel_eq_dualHankel, star_fourierLp, neg_neg] at h
 
@@ -481,8 +485,8 @@ def circleRationalSymbol (p q : Polynomial ℂ)
     Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)) :=
   ContinuousMap.toLp (E := ℂ) ∞ (AddCircle.haarAddCircle (T := 1)) ℂ
     ⟨fun t ↦ p.eval (AddCircle.toCircle t : ℂ) / q.eval (AddCircle.toCircle t : ℂ),
-      (p.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)).div
-        (q.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+      (p.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).div
+        (q.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
         fun _ ↦ hq _ (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _))⟩
 
 /-- Definitional formula for `CircleHardy.circleRationalSymbol`. -/
@@ -491,8 +495,8 @@ theorem circleRationalSymbol_def (p q : Polynomial ℂ)
     circleRationalSymbol p q hq =
       ContinuousMap.toLp (E := ℂ) ∞ (AddCircle.haarAddCircle (T := 1)) ℂ
         ⟨fun t ↦ p.eval (AddCircle.toCircle t : ℂ) / q.eval (AddCircle.toCircle t : ℂ),
-          (p.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)).div
-            (q.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+          (p.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).div
+            (q.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
             fun _ ↦ hq _ (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _))⟩ :=
   (rfl)
 
@@ -512,23 +516,24 @@ theorem circleRationalSymbol_mem_circleRationalSubalgebra (p q : Polynomial ℂ)
 
 /-- Every Fourier monomial `fourierLp ∞ n` belongs to `CircleHardy.circleRationalSubalgebra`. -/
 theorem fourierLp_mem_circleRationalSubalgebra (n : ℤ) :
-    fourierLp (T := 1) ∞ n ∈ circleRationalSubalgebra := by
+    AddCircle.fourierLp (T := 1) ∞ n ∈ circleRationalSubalgebra := by
   obtain ⟨k, rfl | rfl⟩ := Int.eq_nat_or_neg n
   · refine ⟨Polynomial.X ^ k, 1, fun _ _ ↦ by simp, ?_⟩
-    filter_upwards [coeFn_fourierLp (T := 1) ∞ (k : ℤ)] with t ht
+    filter_upwards [AddCircle.coeFn_fourierLp (T := 1) ∞ (k : ℤ)] with t ht
     rw [ht, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_one, div_one,
       toC_pow_eq_fourier]
   · refine ⟨1, Polynomial.X ^ k, fun z hz ↦ ?_, ?_⟩
     · rw [Polynomial.eval_pow, Polynomial.eval_X]
       exact pow_ne_zero k (norm_ne_zero_iff.mp (by rw [mem_sphere_zero_iff_norm.mp hz]; norm_num))
-    · filter_upwards [coeFn_fourierLp (T := 1) ∞ (-(k : ℤ))] with t ht
+    · filter_upwards [AddCircle.coeFn_fourierLp (T := 1) ∞ (-(k : ℤ))] with t ht
       have hmul : star ((AddCircle.toCircle t : ℂ) ^ k) * (AddCircle.toCircle t : ℂ) ^ k = 1 := by
         rw [Complex.star_def, map_pow, ← mul_pow,
           show (starRingEnd ℂ) (AddCircle.toCircle t : ℂ) * (AddCircle.toCircle t : ℂ) = 1 by
             rw [Complex.conj_mul', Circle.norm_coe]; norm_num,
           one_pow]
       set z : ℂ := (AddCircle.toCircle t : ℂ)
-      rw [ht, Polynomial.eval_one, Polynomial.eval_pow, Polynomial.eval_X, one_div, fourier_neg,
+      rw [ht, Polynomial.eval_one, Polynomial.eval_pow, Polynomial.eval_X, one_div,
+          AddCircle.fourier_neg,
         ← toC_pow_eq_fourier]
       exact eq_inv_of_mul_eq_one_left hmul
 
@@ -541,8 +546,8 @@ theorem exists_continuousMap_eq_of_mem_circleRationalSubalgebra
   obtain ⟨p, q, hq, hae⟩ := hr
   let f : C(UnitAddCircle, ℂ) :=
     ⟨fun t ↦ p.eval (AddCircle.toCircle t : ℂ) / q.eval (AddCircle.toCircle t : ℂ),
-      (p.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle)).div
-        (q.continuous.comp (continuous_subtype_val.comp AddCircle.continuous_toCircle))
+      (p.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).div
+        (q.continuous.comp (continuous_subtypeVal.comp AddCircle.continuous_toCircle))
         fun _ ↦ hq _ (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _))⟩
   refine ⟨f, Lp.ext ?_⟩
   filter_upwards [hae, ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μT f] with t ht hf
@@ -604,7 +609,7 @@ private lemma polyLinf_inv_mem_hardyMultiplierAlgebra (qMinus : Polynomial ℂ)
     ContinuousMap.toLp (E := ℂ) ∞ μT ℂ
       ⟨fun t ↦ (qMinus.eval (AddCircle.toCircle t : ℂ))⁻¹,
         (qMinus.continuous.comp
-          (continuous_subtype_val.comp AddCircle.continuous_toCircle)).inv₀
+          (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).inv₀
           fun _ ↦ hq _ (sphere_subset_closedBall
             (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _)))⟩ ∈
       hardyMultiplierAlgebra := by
@@ -628,7 +633,7 @@ private lemma polyLinf_inv_mem_hardyMultiplierAlgebra (qMinus : Polynomial ℂ)
   let fInv : C(UnitAddCircle, ℂ) :=
     ⟨fun t ↦ (qMinus.eval (AddCircle.toCircle t : ℂ))⁻¹,
       (qMinus.continuous.comp
-        (continuous_subtype_val.comp AddCircle.continuous_toCircle)).inv₀
+        (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).inv₀
         fun _ ↦ hq _ (sphere_subset_closedBall
           (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _)))⟩
   refine (mem_hardyMultiplierAlgebra_and_diskFunction_eq_of_tendsto_ae (M := M) hF_diff
@@ -644,12 +649,15 @@ private lemma polyLinf_inv_mem_hardyMultiplierAlgebra (qMinus : Polynomial ℂ)
       (AddCircle.toCircle t : ℂ))
 
 private lemma fourierCoeff_polyLinf_smul (p : Polynomial ℂ) (v : L2T) (m : ℕ) :
-    fourierCoeff (polyLinf p • v : L2T) (m : ℤ) =
-      ∑ j ∈ Finset.range (p.natDegree + 1), p.coeff j * fourierCoeff v ((m : ℤ) - (j : ℤ)) := by
+    AddCircle.fourierCoeff (polyLinf p • v : L2T) (m : ℤ) =
+      ∑ j ∈ Finset.range (p.natDegree +
+          1), p.coeff j * AddCircle.fourierCoeff v ((m : ℤ) - (j : ℤ)) := by
   have hsum_op (s : Finset ℕ) :
-      Lp.multiplicationOperator (E := ℂ) (∑ j ∈ s, p.coeff j • fourierLp (T := 1) ∞ (j : ℤ)) =
+      Lp.multiplicationOperator (E := ℂ) (p := 2) (∑ j ∈ s, p.coeff j • AddCircle.fourierLp (T :=
+          1) ∞ (j : ℤ)) =
         ∑ j ∈ s,
-          p.coeff j • Lp.multiplicationOperator (E := ℂ) (fourierLp (T := 1) ∞ (j : ℤ)) := by
+          p.coeff j • Lp.multiplicationOperator (E := ℂ) (p := 2) (AddCircle.fourierLp (T :=
+              1) ∞ (j : ℤ)) := by
     classical
     induction s using Finset.induction_on with
     | empty =>
@@ -665,13 +673,13 @@ private lemma fourierCoeff_polyLinf_smul (p : Polynomial ℂ) (v : L2T) (m : ℕ
       rw [Finset.sum_insert ha, Lp.multiplicationOperator_add, Lp.multiplicationOperator_smul, ih,
         Finset.sum_insert ha]
   have hmul : (polyLinf p • v : L2T) = ∑ j ∈ Finset.range (p.natDegree + 1),
-      p.coeff j • (fourierLp (T := 1) ∞ (j : ℤ) • v) := by
+      p.coeff j • (AddCircle.fourierLp (T := 1) ∞ (j : ℤ) • v) := by
     rw [← Lp.multiplicationOperator_apply, polyLinf_eq_sum, hsum_op, sum_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [smul_apply, Lp.multiplicationOperator_apply]
-  rw [hmul, ← fourierBasis_repr, map_sum, lp.coeFn_sum, Finset.sum_apply]
+  rw [hmul, ← AddCircle.fourierBasis_repr, map_sum, FunLike.coe_sum, Finset.sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_smul, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, fourierBasis_repr,
+  rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, AddCircle.fourierBasis_repr,
     fourierCoeff_fourierLp_smul]
 
 /-- **Finite-rank rational Hankel theorem.** The Hankel operator `TauCeti.hankel r` of every
@@ -684,7 +692,7 @@ theorem hasFiniteRange_hankel_of_mem_circleRationalSubalgebra
   let fInv : C(UnitAddCircle, ℂ) :=
     ⟨fun t ↦ (qMinus.eval (AddCircle.toCircle t : ℂ))⁻¹,
       (qMinus.continuous.comp
-        (continuous_subtype_val.comp AddCircle.continuous_toCircle)).inv₀
+        (continuous_subtypeVal.comp AddCircle.continuous_toCircle)).inv₀
         fun _ ↦ hqMinus _ (sphere_subset_closedBall
           (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _)))⟩
   let qInv : LinfT := ContinuousMap.toLp (E := ℂ) ∞ μT ℂ fInv
@@ -722,7 +730,8 @@ theorem hasFiniteRange_hankel_of_mem_circleRationalSubalgebra
       (hqPlus _ (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe _)))
   have hL_inj : Function.Injective L := hM_inj.comp Subtype.val_injective
   let S : Submodule ℂ L2T := Submodule.span ℂ
-    ((fun k : ℕ ↦ fourierBasis (T := 1) (k : ℤ)) '' (Finset.range qPlus.natDegree : Set ℕ))
+    ((fun k : ℕ ↦ AddCircle.fourierBasis (T :=
+        1) (k : ℤ)) '' (Finset.range qPlus.natDegree : Set ℕ))
   have hS_fin : FiniteDimensional ℂ S := by
     rw [← Submodule.fg_iff_finiteDimensional]
     exact Submodule.fg_span ((Finset.range qPlus.natDegree).finite_toSet.image _)
@@ -738,31 +747,33 @@ theorem hasFiniteRange_hankel_of_mem_circleRationalSubalgebra
     have hhardy : L (hankel r f) ∈ hardySubmodule := by
       rw [hL_eq]
       exact hardySubmodule.sub_mem
-        (smul_mem_hardySubmodule_of_mem_hardyMultiplierAlgebra hprod_alg f.2)
-        (smul_mem_hardySubmodule_of_mem_hardyMultiplierAlgebra hqPlus_alg (toeplitz r f).2)
-    have hneg_zero : ∀ m : ℤ, m < 0 → fourierCoeff (L (hankel r f)) m = 0 :=
+        (smul_mem_hardySubmodule_of_mem_hardyMultiplierAlgebra hprod_alg f.property)
+        (smul_mem_hardySubmodule_of_mem_hardyMultiplierAlgebra hqPlus_alg (toeplitz r f).property)
+    have hneg_zero : ∀ m : ℤ, m < 0 → AddCircle.fourierCoeff (L (hankel r f)) m = 0 :=
       (mem_hardySubmodule_iff _).mp hhardy
     have hhigh_zero : ∀ m : ℕ, qPlus.natDegree ≤ m →
-        fourierCoeff (L (hankel r f)) (m : ℤ) = 0 := fun m hm ↦ by
+        AddCircle.fourierCoeff (L (hankel r f)) (m : ℤ) = 0 := fun m hm ↦ by
       rw [hL_apply, fourierCoeff_polyLinf_smul]
       refine Finset.sum_eq_zero fun j hj ↦ ?_
       have hj_le : j ≤ qPlus.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
       have hdiff : (m : ℤ) - (j : ℤ) = ((m - j : ℕ) : ℤ) := by omega
-      rw [hdiff, (mem_hardySubmodule_orthogonal_iff _).mp (hankel r f).2 (m - j), mul_zero]
+      rw [hdiff, (mem_hardySubmodule_orthogonal_iff _).mp (hankel r f).property (m - j), mul_zero]
     have hsum_eq : (∑ k ∈ Finset.range qPlus.natDegree,
-        fourierCoeff (L (hankel r f)) (k : ℤ) • fourierBasis (T := 1) (k : ℤ)) =
+        AddCircle.fourierCoeff (L (hankel r f)) (k : ℤ) • AddCircle.fourierBasis (T := 1) (k : ℤ)) =
         ∑ n ∈ (Finset.range qPlus.natDegree).image Int.ofNat,
-          (fourierBasis (T := 1)).repr (L (hankel r f)) n • fourierBasis (T := 1) n := by
+          (AddCircle.fourierBasis (T :=
+              1)).repr (L (hankel r f)) n • AddCircle.fourierBasis (T := 1) n := by
       rw [Finset.sum_image (fun _ _ _ _ h ↦ Int.ofNat.inj h)]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [fourierBasis_repr]; rfl
+      rw [AddCircle.fourierBasis_repr]; rfl
     have hsum : L (hankel r f) = ∑ k ∈ Finset.range qPlus.natDegree,
-        fourierCoeff (L (hankel r f)) (k : ℤ) • fourierBasis (T := 1) (k : ℤ) := by
+        AddCircle.fourierCoeff (L (hankel r f)) (k : ℤ) • AddCircle.fourierBasis (T :=
+            1) (k : ℤ) := by
       rw [hsum_eq]
-      refine ((fourierBasis (T := 1)).hasSum_repr (L (hankel r f))).unique ?_
+      refine ((AddCircle.fourierBasis (T := 1)).hasSum_repr (L (hankel r f))).unique ?_
       apply hasSum_sum_of_ne_finset_zero
       intro n hn
-      rw [fourierBasis_repr]
+      rw [AddCircle.fourierBasis_repr]
       by_cases hn0 : n < 0
       · rw [hneg_zero n hn0, zero_smul]
       · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (not_lt.mp hn0)
@@ -908,17 +919,18 @@ section Witnesses
 
 /-- Positive witness: `fourierLp ∞ (-1)` lies in `CircleHardy.circleRationalSubalgebra`. -/
 theorem fourierLp_neg_one_mem_circleRationalSubalgebra :
-    fourierLp (T := 1) ∞ (-1) ∈ circleRationalSubalgebra :=
+    AddCircle.fourierLp (T := 1) ∞ (-1) ∈ circleRationalSubalgebra :=
   fourierLp_mem_circleRationalSubalgebra (-1)
 
 /-- Positive witness: `TauCeti.hankel (fourierLp ∞ (-1))` is nonzero and has finite rank. -/
 theorem hankel_fourierLp_neg_one_ne_zero_and_hasFiniteRange :
-    hankel (fourierLp (T := 1) ∞ (-1)) ≠ 0 ∧
-      (hankel (fourierLp (T := 1) ∞ (-1)) : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ).HasFiniteRange := by
+    hankel (AddCircle.fourierLp (T := 1) ∞ (-1)) ≠ 0 ∧
+      (hankel (AddCircle.fourierLp (T :=
+          1) ∞ (-1)) : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ).HasFiniteRange := by
   refine ⟨?_, hasFiniteRange_hankel_of_mem_circleRationalSubalgebra
     fourierLp_neg_one_mem_circleRationalSubalgebra⟩
   intro h0
-  have h1 := (hankel_eq_zero_iff (fourierLp (T := 1) ∞ (-1))).mp h0 (-1) (by omega)
+  have h1 := (hankel_eq_zero_iff (AddCircle.fourierLp (T := 1) ∞ (-1))).mp h0 (-1) (by omega)
   rw [fourierCoeff_fourierLp, ite_eq_left rfl] at h1
   exact one_ne_zero h1
 
@@ -1015,31 +1027,31 @@ theorem exists_continuous_isCompactOperator_hankel_not_hasFiniteRange :
         ContinuousMap.toLp ∞ (AddCircle.haarAddCircle (T := 1)) ℂ c ∉
           circleRationalSubalgebra := by
   let g : ℕ → C(UnitAddCircle, ℂ) :=
-    fun m ↦ ((2 : ℂ)⁻¹ ^ m) • fourier (T := 1) (-(((m + 1 : ℕ) ^ 2 : ℕ) : ℤ))
+    fun m ↦ ((2 : ℂ)⁻¹ ^ m) • AddCircle.fourier (T := 1) (-(((m + 1 : ℕ) ^ 2 : ℕ) : ℤ))
   have hg_sum : Summable g := by
     refine Summable.of_norm_bounded (summable_geometric_of_lt_one (by norm_num)
       (by norm_num : (2 : ℝ)⁻¹ < 1)) fun m ↦ ?_
-    rw [norm_smul, fourier_norm, mul_one, norm_pow, norm_inv, Complex.norm_ofNat]
+    rw [norm_smul, AddCircle.fourier_norm, mul_one, norm_pow, norm_inv, Complex.norm_ofNat]
   let c : C(UnitAddCircle, ℂ) := ∑' m : ℕ, g m
-  have hfc (n : ℤ) : fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) n =
+  have hfc (n : ℤ) : AddCircle.fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) n =
       ∑' m : ℕ, if n = -(((m + 1 : ℕ) ^ 2 : ℕ) : ℤ) then (2 : ℂ)⁻¹ ^ m else 0 := by
     let L : C(UnitAddCircle, ℂ) →L[ℂ] ℂ :=
-      (innerSL ℂ (fourierBasis (T := 1) n)) ∘L ContinuousMap.toLp (E := ℂ) 2 μT ℂ
+      (innerSL ℂ (AddCircle.fourierBasis (T := 1) n)) ∘L ContinuousMap.toLp (E := ℂ) 2 μT ℂ
     have hL (f : C(UnitAddCircle, ℂ)) :
-        L f = fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ f) n := by
-      change ⟪fourierBasis (T := 1) n, ContinuousMap.toLp (E := ℂ) 2 μT ℂ f⟫_ℂ = _
-      rw [← HilbertBasis.repr_apply_apply, fourierBasis_repr,
-        fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μT f),
-        ← fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μT f)]
+        L f = AddCircle.fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ f) n := by
+      change ⟪AddCircle.fourierBasis (T := 1) n, ContinuousMap.toLp (E := ℂ) 2 μT ℂ f⟫_ℂ = _
+      rw [← HilbertBasis.repr_apply_apply, AddCircle.fourierBasis_repr,
+        AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) μT f),
+        ← AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μT f)]
     rw [← hL c, L.map_tsum hg_sum]
     refine tsum_congr fun m ↦ ?_
     dsimp only [g]
     rw [map_smul, hL, smul_eq_mul,
-      fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μT _),
-      congrFun (fourierCoeff_fourier (T := 1) _) n, Pi.single_apply]
+      AddCircle.fourierCoeff_congr_ae (ContinuousMap.coeFn_toLp (p := ∞) (𝕜 := ℂ) μT _),
+      congrFun (AddCircle.fourierCoeff_fourier (T := 1) _) n, Pi.single_apply]
     split_ifs <;> simp
   have hfc_sq (m : ℕ) :
-      fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) (-(((m + 1 : ℕ) ^ 2 : ℕ) : ℤ)) =
+      AddCircle.fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) (-(((m + 1 : ℕ) ^ 2 : ℕ) : ℤ)) =
         (2 : ℂ)⁻¹ ^ m := by
     rw [hfc, tsum_eq_single m]
     · simp
@@ -1050,7 +1062,7 @@ theorem exists_continuous_isCompactOperator_hankel_not_hasFiniteRange :
       have hle : m + 1 = k + 1 := Nat.pow_left_injective (by norm_num) hsq
       exact hk (by omega)
   have hfc_zero {k : ℤ} (hk : ∀ m : ℕ, k ≠ -(((m + 1 : ℕ) ^ 2 : ℕ) : ℤ)) :
-      fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) k = 0 := by
+      AddCircle.fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) k = 0 := by
     have h0 : (fun m : ℕ ↦ if k = -(((m + 1 : ℕ) ^ 2 : ℕ) : ℤ) then (2 : ℂ)⁻¹ ^ m else 0) =
         fun _ ↦ 0 := funext fun m ↦ ite_eq_right (hk m)
     rw [hfc, h0, tsum_zero]
@@ -1062,59 +1074,60 @@ theorem exists_continuous_isCompactOperator_hankel_not_hasFiniteRange :
       .of_fg hfin
     let d := Module.finrank ℂ (LinearMap.range (H : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ))
     let v : Fin (d + 1) → LinearMap.range (H : HardySpace →ₗ[ℂ] ↥hardySubmoduleᗮ) :=
-      fun j ↦ ⟨H (hardyBasis j.1), LinearMap.mem_range_self _ _⟩
+      fun j ↦ ⟨H (hardyBasis j.val), LinearMap.mem_range_self _ _⟩
     have hnot_indep : ¬ LinearIndependent ℂ v := fun hli ↦ by
       have hle := hli.fintype_card_le_finrank
       rw [Fintype.card_fin] at hle
       omega
     obtain ⟨u, hu_sum, j₀, hj₀⟩ := Fintype.not_linearIndependent_iff.mp hnot_indep
-    have hH_sum : H (∑ j : Fin (d + 1), u j • hardyBasis j.1) = 0 := by
+    have hH_sum : H (∑ j : Fin (d + 1), u j • hardyBasis j.val) = 0 := by
       rw [map_sum]
       simp_rw [map_smul]
       simpa [v] using congrArg Subtype.val hu_sum
     let m : ℕ := d + 1
-    let k : ℕ := (m + 1) ^ 2 - j₀.1
+    let k : ℕ := (m + 1) ^ 2 - j₀.val
     have hk_pos : 0 < k := by
-      have hj_le : j₀.1 ≤ d := Nat.lt_succ_iff.mp j₀.2
+      have hj_le : j₀.val ≤ d := Nat.lt_succ_iff.mp j₀.isLt
       have hsq : d + 1 ≤ (m + 1) ^ 2 := by dsimp only [m]; nlinarith
       dsimp only [k]; omega
     have hinner0 : ⟪negativeHardyBasis (k - 1),
-        H (∑ j : Fin (d + 1), u j • hardyBasis j.1)⟫_ℂ = 0 := by
+        H (∑ j : Fin (d + 1), u j • hardyBasis j.val)⟫_ℂ = 0 := by
       rw [hH_sum, inner_zero_right]
     rw [map_sum, inner_sum] at hinner0
     have hterm (j : Fin (d + 1)) :
-        ⟪negativeHardyBasis (k - 1), H (u j • hardyBasis j.1)⟫_ℂ =
-          u j * fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) (-(((k + j.1 : ℕ) : ℤ))) := by
+        ⟪negativeHardyBasis (k - 1), H (u j • hardyBasis j.val)⟫_ℂ =
+          u j * AddCircle.fourierCoeff (ContinuousMap.toLp (E :=
+              ℂ) ∞ μT ℂ c) (-(((k + j.val : ℕ) : ℤ))) := by
       dsimp only [H]
       rw [map_smul, inner_smul_right, inner_negativeHardyBasis_hankel_hardyBasis]
       congr 2
       omega
     simp_rw [hterm] at hinner0
     have hsum_single : (∑ j : Fin (d + 1), u j *
-        fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) (-(((k + j.1 : ℕ) : ℤ)))) =
+        AddCircle.fourierCoeff (ContinuousMap.toLp (E := ℂ) ∞ μT ℂ c) (-(((k + j.val : ℕ) : ℤ)))) =
         u j₀ * (2 : ℂ)⁻¹ ^ m := by
       rw [Finset.sum_eq_single j₀]
-      · have hkj : k + j₀.1 = (m + 1) ^ 2 := by
-          have hj_le : j₀.1 ≤ d := Nat.lt_succ_iff.mp j₀.2
+      · have hkj : k + j₀.val = (m + 1) ^ 2 := by
+          have hj_le : j₀.val ≤ d := Nat.lt_succ_iff.mp j₀.isLt
           have hsq : d ≤ (m + 1) ^ 2 := by dsimp only [m]; nlinarith
           dsimp only [k]; omega
         rw [hkj, hfc_sq m]
       · intro j _ hjne
-        have hnot : ∀ m' : ℕ, -(((k + j.1 : ℕ) : ℤ)) ≠ -(((m' + 1 : ℕ) : ℤ) ^ 2) := by
+        have hnot : ∀ m' : ℕ, -(((k + j.val : ℕ) : ℤ)) ≠ -(((m' + 1 : ℕ) : ℤ) ^ 2) := by
           intro m' heq
-          have heq' : k + j.1 = (m' + 1) ^ 2 := Int.ofNat.inj (neg_inj.mp heq)
-          have hj_le : j.1 ≤ d := Nat.lt_succ_iff.mp j.2
-          have hj₀_le : j₀.1 ≤ d := Nat.lt_succ_iff.mp j₀.2
-          have hkj_ge : (m + 1) ^ 2 ≤ k + j₀.1 := by
+          have heq' : k + j.val = (m' + 1) ^ 2 := Int.ofNat.inj (neg_inj.mp heq)
+          have hj_le : j.val ≤ d := Nat.lt_succ_iff.mp j.isLt
+          have hj₀_le : j₀.val ≤ d := Nat.lt_succ_iff.mp j₀.isLt
+          have hkj_ge : (m + 1) ^ 2 ≤ k + j₀.val := by
             have hsq : d ≤ (m + 1) ^ 2 := by dsimp only [m]; nlinarith
             dsimp only [k]; omega
-          have h1 : (m + 1) ^ 2 ≤ k + j.1 + d := by dsimp only [k]; omega
-          have h2 : k + j.1 ≤ (m + 1) ^ 2 + d := by dsimp only [k]; omega
+          have h1 : (m + 1) ^ 2 ≤ k + j.val + d := by dsimp only [k]; omega
+          have h2 : k + j.val ≤ (m + 1) ^ 2 + d := by dsimp only [k]; omega
           rcases lt_trichotomy m' m with hlt | rfl | hgt
           · have hm'_le : m' + 1 ≤ m := hlt
             have hsq_le : (m' + 1) ^ 2 ≤ m ^ 2 := Nat.pow_le_pow_left hm'_le 2
             dsimp only [m] at hsq_le h1 ⊢; nlinarith
-          · have : j.1 = j₀.1 := by dsimp only [k] at heq'; omega
+          · have : j.val = j₀.val := by dsimp only [k] at heq'; omega
             exact hjne (Fin.ext this)
           · have hm'_ge : m + 2 ≤ m' + 1 := by omega
             have hsq_ge : (m + 2) ^ 2 ≤ (m' + 1) ^ 2 := Nat.pow_le_pow_left hm'_ge 2
@@ -1139,13 +1152,13 @@ theorem not_isCompactOperator_hankel_star_atomicSingularInner :
   let T : K →L[ℂ] ↥hardySubmoduleᗮ := (hankel (star θ)).comp K.subtypeL
   have hT_comp : IsCompactOperator T := hc.comp_clm K.subtypeL
   have hT_norm (x : K) : ‖T x‖ = ‖x‖ := by
-    have htoep : toeplitz (star θ) x.1 = 0 := by
+    have htoep : toeplitz (star θ) x.val = 0 := by
       apply ext_inner_left ℂ fun y ↦ ?_
       rw [← adjoint_toeplitz, ContinuousLinearMap.adjoint_inner_right, inner_zero_right]
-      exact (Submodule.mem_orthogonal _ _).mp x.2 _ ⟨y, rfl⟩
-    have hcoe : (T x : L2T) = star θ • (x.1 : L2T) := by
-      change (hankel (star θ) x.1 : L2T) = _
-      have hsp := coe_toeplitz_add_coe_hankel (star θ) x.1
+      exact (Submodule.mem_orthogonal _ _).mp x.property _ ⟨y, rfl⟩
+    have hcoe : (T x : L2T) = star θ • (x.val : L2T) := by
+      change (hankel (star θ) x.val : L2T) = _
+      have hsp := coe_toeplitz_add_coe_hankel (star θ) x.val
       rw [htoep, Submodule.coe_zero, zero_add] at hsp
       exact hsp
     have hnorm_ae : ∀ᵐ t ∂μT, ‖(star θ) t‖ = 1 := by
@@ -1168,13 +1181,13 @@ theorem not_isCompactOperator_hankel_star_atomicSingularInner :
   have : FiniteDimensional ℂ (HardySpace ⧸ R) :=
     R.quotientEquivOrthogonal.toLinearEquiv.symm.finiteDimensional
   let d := Module.finrank ℂ (HardySpace ⧸ R)
-  let v : Fin (d + 1) → HardySpace ⧸ R := fun j ↦ Submodule.Quotient.mk (hardyBasis j.1)
+  let v : Fin (d + 1) → HardySpace ⧸ R := fun j ↦ Submodule.Quotient.mk (hardyBasis j.val)
   have hnot_indep : ¬ LinearIndependent ℂ v := fun hli ↦ by
     have hle := hli.fintype_card_le_finrank
     rw [Fintype.card_fin] at hle
     omega
   obtain ⟨u, hu_sum, j₀, hj₀⟩ := Fintype.not_linearIndependent_iff.mp hnot_indep
-  let p₀ : HardySpace := ∑ j : Fin (d + 1), u j • hardyBasis j.1
+  let p₀ : HardySpace := ∑ j : Fin (d + 1), u j • hardyBasis j.val
   have hp₀_mem : p₀ ∈ R := by
     rw [← Submodule.Quotient.mk_eq_zero]
     change R.mkQ p₀ = 0
@@ -1184,10 +1197,10 @@ theorem not_isCompactOperator_hankel_star_atomicSingularInner :
     exact hu_sum
   obtain ⟨g, hg⟩ := hp₀_mem
   change toeplitz θ g = p₀ at hg
-  let P : Polynomial ℂ := ∑ j : Fin (d + 1), Polynomial.C (u j) * Polynomial.X ^ j.1
+  let P : Polynomial ℂ := ∑ j : Fin (d + 1), Polynomial.C (u j) * Polynomial.X ^ j.val
   have hP_ne : P ≠ 0 := by
     intro h0
-    have hcoeff := congrArg (Polynomial.lcoeff ℂ j₀.1) h0
+    have hcoeff := congrArg (Polynomial.lcoeff ℂ j₀.val) h0
     rw [map_sum, map_zero] at hcoeff
     simp only [Polynomial.lcoeff_apply, Polynomial.coeff_C_mul_X_pow] at hcoeff
     rw [Finset.sum_eq_single j₀] at hcoeff

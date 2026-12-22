@@ -35,6 +35,12 @@ necessity of the endpoint boundary condition.
   `sin(π (x - a) / (2 (b - a)))` attaining exact equality in the one-endpoint Wirtinger bound.
 * `Sobolev.not_wirtinger_without_endpoint_zero`: failure of the Wirtinger inequality on the
   constant function `u ≡ 1` without an endpoint boundary condition.
+
+## References
+
+* Julia Kalosha, Yevgeniia Yevgenieva, Alexander Zuyev, *Partial Stabilization of an Orbiting
+  Satellite Model with a Flexible Attachment*, arXiv:2311.09691 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -134,7 +140,10 @@ private lemma wirtinger_riccati_eps {a b : ℝ} (hab : a < b)
       have hgh : ContinuousOn (fun t ↦ 2 * g t * h t) (uIcc a b) := by
         rw [uIcc_of_le hab.le]
         exact (continuousOn_const.mul hg_cont.continuousOn).mul hh_cont
-      simpa [mul_assoc, mul_left_comm, mul_comm] using hgrad_int.continuousOn_mul hgh
+      have hfun : (fun t ↦ 2 * g t * W1p.gradient u t * h t) =
+          fun t ↦ (2 * g t * h t) * W1p.gradient u t := by ext t; ring
+      rw [hfun]
+      exact hgrad_int.continuousOn_mul hgh
     have hsq_nonneg : 0 ≤ ∫ t in a..b, (W1p.gradient u t - g t * h t) ^ 2 :=
       intervalIntegral.integral_nonneg hab.le fun _ _ ↦ sq_nonneg _
     have hsq_eq : (∫ t in a..b, (W1p.gradient u t - g t * h t) ^ 2) =
@@ -334,7 +343,7 @@ theorem exists_wirtinger_quarterWave_eq {a b : ℝ} (hab : a < b) :
     rw [Pi.smul_apply, smul_eq_mul]; rfl
   have hD_mem : MemLp Dφ 2 (volume.restrict (Ioo a b)) := by
     refine hφ'_mem.congr_norm
-      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
+      ((ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ ℝ (1 : ℝ →L[ℝ] ℝ)).continuous.comp
         hφ'_cont).aestronglyMeasurable (Eventually.of_forall fun x ↦ ?_)
     rw [Real.norm_eq_abs]
     refine le_antisymm (by simpa [hD_apply, Real.norm_eq_abs] using (Dφ x).le_opNorm (1 : ℝ))
@@ -343,7 +352,7 @@ theorem exists_wirtinger_quarterWave_eq {a b : ℝ} (hab : a < b) :
   obtain ⟨u, hu_val, hu_grad⟩ :=
     W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn hφ_mem hD_mem hF
   have hrep : W1p.intervalRepresentativeL hab u =
-      ⟨fun t : Icc a b ↦ φ t.1, hφ_cd.continuous.continuousOn.domRestrict⟩ := by
+      ⟨fun t : Icc a b ↦ φ t.val, hφ_cd.continuous.continuousOn.domRestrict⟩ := by
     refine (W1p.intervalRepresentativeL_eq_iff hab u _).2 ?_
     filter_upwards [hu_val, ae_restrict_mem measurableSet_Ioo] with t ht hmem
     rw [projIcc_of_mem hab.le (Ioo_subset_Icc_self hmem)]; exact ht

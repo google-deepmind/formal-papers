@@ -35,6 +35,11 @@ exact $A$/$L$-stability characterizations.
   `ButcherTableau.outerThetaTableau_isAStable_iff`,
   `ButcherTableau.outerThetaTableau_isLStable_iff`,
   `ButcherTableau.not_outerThetaTableau_half_isSymplecticTableau`.
+
+## References
+
+* Kevin You, Juntian Zheng, Minchen Li, *Energy-Controllable Time Integration for Elastodynamic
+  Contact*, arXiv:2602.08094 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -395,18 +400,18 @@ theorem innerThetaTableau_stabilityFunction {θ : ℝ} {z : ℂ} (hz : 1 - (θ :
 `z_{n+1} = z_n + h ((1 - θ) f(z_n) + θ f(z_{n+1}))`. -/
 def outerThetaTableau (θ : ℝ) : ButcherTableau 2 where
   matrix := Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 1, 0 => 1 - θ
     | 1, 1 => θ
     | _, _ => 0
-  weights i := match i.1 with | 0 => 1 - θ | _ => θ
-  nodes i := match i.1 with | 0 => 0 | _ => 1
+  weights i := match i.val with | 0 => 1 - θ | _ => θ
+  nodes i := match i.val with | 0 => 0 | _ => 1
 
 lemma outerThetaTableau_def (θ : ℝ) :
     outerThetaTableau θ =
-      ⟨Matrix.of fun i j ↦ match i.1, j.1 with | 1, 0 => 1 - θ | 1, 1 => θ | _, _ => 0,
-        fun i ↦ match i.1 with | 0 => 1 - θ | _ => θ,
-        fun i ↦ match i.1 with | 0 => 0 | _ => 1⟩ := rfl
+      ⟨Matrix.of fun i j ↦ match i.val, j.val with | 1, 0 => 1 - θ | 1, 1 => θ | _, _ => 0,
+        fun i ↦ match i.val with | 0 => 1 - θ | _ => θ,
+        fun i ↦ match i.val with | 0 => 0 | _ => 1⟩ := rfl
 
 @[simp, grind =] lemma outerThetaTableau_matrix_zero_zero (θ : ℝ) :
     (outerThetaTableau θ).matrix 0 0 = 0 := rfl

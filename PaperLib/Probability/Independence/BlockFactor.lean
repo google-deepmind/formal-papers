@@ -247,12 +247,13 @@ theorem map_decide_le_uniformUnitMeasure (p : unitInterval) :
     have hpre : (fun u : ℝ ↦ decide (u ≤ (p : ℝ))) ⁻¹' {true} = Set.Iic (p : ℝ) := by
       ext u; simp
     rw [hsing, Measure.map_apply hmeas (measurableSet_singleton true), hpre,
-      uniformUnitMeasure_Iic p.2.2, ENNReal.ofReal_eq_coe_nnreal p.2.1]; rfl
+      uniformUnitMeasure_Iic p.property.2, ENNReal.ofReal_eq_coe_nnreal p.property.1]; rfl
   · have hsing : s = {false} := by ext b; cases b <;> simp [ht, hf]
     have hpre : (fun u : ℝ ↦ decide (u ≤ (p : ℝ))) ⁻¹' {false} = Set.Ioi (p : ℝ) := by
       ext u; simp [not_le]
     rw [hsing, Measure.map_apply hmeas (measurableSet_singleton false), hpre,
-      uniformUnitMeasure_Ioi p.2.1, ENNReal.ofReal_eq_coe_nnreal (sub_nonneg.mpr p.2.2)]; rfl
+      uniformUnitMeasure_Ioi p.property.1, ENNReal.ofReal_eq_coe_nnreal
+          (sub_nonneg.mpr p.property.2)]; rfl
   · have hemp : s = ∅ := by ext b; cases b <;> simp [ht, hf]
     rw [hemp, Measure.map_apply hmeas MeasurableSet.empty, Set.preimage_empty, measure_empty]
 
@@ -300,22 +301,22 @@ theorem map_decide_le_uniformIntMeasure (p : unitInterval) :
 /-- Forward $m$-block factor map sending $\omega : \mathbb{Z} \to \beta$ to
 $n \mapsto f(\omega(n), \dots, \omega(n + m - 1))$. -/
 def blockFactorMap {α β : Type*} (m : ℕ) (f : (Fin m → β) → α) (ω : ℤ → β) (n : ℤ) : α :=
-  f (fun i ↦ ω (n + i.1))
+  f (fun i ↦ ω (n + i.val))
 
 /-- Definitional expansion of `ProbabilityTheory.blockFactorMap`. -/
 theorem blockFactorMap_def {α β : Type*} (m : ℕ) (f : (Fin m → β) → α) (ω : ℤ → β) :
-    blockFactorMap m f ω = fun n ↦ f (fun i ↦ ω (n + i.1)) := rfl
+    blockFactorMap m f ω = fun n ↦ f (fun i ↦ ω (n + i.val)) := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.blockFactorMap`. -/
 @[simp, grind =]
 theorem blockFactorMap_apply {α β : Type*} (m : ℕ) (f : (Fin m → β) → α) (ω : ℤ → β) (n : ℤ) :
-    blockFactorMap m f ω n = f (fun i ↦ ω (n + i.1)) := rfl
+    blockFactorMap m f ω n = f (fun i ↦ ω (n + i.val)) := rfl
 
 /-- Measurability of `ProbabilityTheory.blockFactorMap` for measurable window function $f$. -/
 theorem measurable_blockFactorMap {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {m : ℕ}
     {f : (Fin m → β) → α} (hf : Measurable f) :
     Measurable (blockFactorMap m f) :=
-  Measurable.of_eval fun n ↦ hf.comp (Measurable.of_eval fun i ↦ measurable_pi_apply (n + i.1))
+  Measurable.of_eval fun n ↦ hf.comp (Measurable.of_eval fun i ↦ measurable_pi_apply (n + i.val))
 
 /-- Pointwise shift equivariance of `ProbabilityTheory.blockFactorMap`. -/
 @[simp, grind =]
@@ -335,24 +336,24 @@ theorem intShift_comp_blockFactorMap {α β : Type*} (m : ℕ) (f : (Fin m → �
 $n \mapsto f(\omega(n), \omega(n - 1), \dots, \omega(n - k))$. -/
 def backwardBlockFactorMap {α β : Type*} (k : ℕ) (f : (Fin (k + 1) → β) → α) (ω : ℤ → β)
     (n : ℤ) : α :=
-  f (fun i ↦ ω (n - i.1))
+  f (fun i ↦ ω (n - i.val))
 
 /-- Definitional expansion of `ProbabilityTheory.backwardBlockFactorMap`. -/
 theorem backwardBlockFactorMap_def {α β : Type*} (k : ℕ) (f : (Fin (k + 1) → β) → α)
     (ω : ℤ → β) :
-    backwardBlockFactorMap k f ω = fun n ↦ f (fun i ↦ ω (n - i.1)) := rfl
+    backwardBlockFactorMap k f ω = fun n ↦ f (fun i ↦ ω (n - i.val)) := rfl
 
 /-- Pointwise evaluation of `ProbabilityTheory.backwardBlockFactorMap`. -/
 @[simp, grind =]
 theorem backwardBlockFactorMap_apply {α β : Type*} (k : ℕ) (f : (Fin (k + 1) → β) → α)
     (ω : ℤ → β) (n : ℤ) :
-    backwardBlockFactorMap k f ω n = f (fun i ↦ ω (n - i.1)) := rfl
+    backwardBlockFactorMap k f ω n = f (fun i ↦ ω (n - i.val)) := rfl
 
 /-- Measurability of `ProbabilityTheory.backwardBlockFactorMap` for measurable $f$. -/
 theorem measurable_backwardBlockFactorMap {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {k : ℕ} {f : (Fin (k + 1) → β) → α} (hf : Measurable f) :
     Measurable (backwardBlockFactorMap k f) :=
-  Measurable.of_eval fun n ↦ hf.comp (Measurable.of_eval fun i ↦ measurable_pi_apply (n - i.1))
+  Measurable.of_eval fun n ↦ hf.comp (Measurable.of_eval fun i ↦ measurable_pi_apply (n - i.val))
 
 /-- A measure $\mu$ on $\mathbb{Z} \to \alpha$ is an *$m$-block factor law* if it is the pushforward
 of `uniformIntMeasure` along `blockFactorMap m f` for some measurable
@@ -417,10 +418,10 @@ private lemma isStrongDependencyGraph_map_eval {V Ω α : Type*} [MeasurableSpac
   rw [isStrongDependencyGraph_iff]
   refine ⟨measurable_pi_apply, fun A B hAB hadj ↦ ?_⟩
   have hind := h.indepFun_finset hAB hadj
-  have hgA : Measurable (fun (y : V → α) (a : A) ↦ y a.1) :=
-    Measurable.of_eval fun a ↦ measurable_pi_apply a.1
-  have hgB : Measurable (fun (y : V → α) (b : B) ↦ y b.1) :=
-    Measurable.of_eval fun b ↦ measurable_pi_apply b.1
+  have hgA : Measurable (fun (y : V → α) (a : A) ↦ y a.val) :=
+    Measurable.of_eval fun a ↦ measurable_pi_apply a.val
+  have hgB : Measurable (fun (y : V → α) (b : B) ↦ y b.val) :=
+    Measurable.of_eval fun b ↦ measurable_pi_apply b.val
   rw [indepFun_iff_measure_inter_preimage_eq_mul]
   intro s t hs ht
   rw [Measure.map_apply hΦ ((hgA hs).inter (hgB ht)), Measure.map_apply hΦ (hgA hs),
@@ -435,9 +436,9 @@ theorem IsIntBlockFactorLaw.isKIndependent_succ {α : Type*} [MeasurableSpace α
   rcases h with ⟨f, hf, rfl⟩
   rw [isKIndependent_iff_isStrongDependencyGraph]
   refine isStrongDependencyGraph_map_eval (measurable_blockFactorMap hf) ?_
-  let S : ℤ → Finset ℤ := fun n ↦ Finset.univ.image fun i : Fin (k + 1) ↦ n + (i.1 : ℤ)
+  let S : ℤ → Finset ℤ := fun n ↦ Finset.univ.image fun i : Fin (k + 1) ↦ n + (i.val : ℤ)
   let φ : ∀ n : ℤ, (S n → ℝ) → α := fun n g ↦
-    f fun i : Fin (k + 1) ↦ g ⟨n + (i.1 : ℤ), Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩
+    f fun i : Fin (k + 1) ↦ g ⟨n + (i.val : ℤ), Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩
   have hφ : ∀ n : ℤ, Measurable (φ n) := fun n ↦
     hf.comp (Measurable.of_eval fun i ↦ measurable_pi_apply _)
   refine isStrongDependencyGraph_blockFactor measurable_pi_apply iIndepFun_eval_uniformIntMeasure
@@ -485,8 +486,8 @@ theorem isIntBlockFactorLaw_of_backwardBlockFactorMap_bernoulliHomMeasure {α : 
       intCoordShift_apply, f']
     congr 1 with i
     congr 1
-    have hrev : (i.rev : ℕ) = k - i.1 := by simp [Fin.val_rev]
-    have hi : i.1 ≤ k := Nat.lt_succ_iff.mp i.2
+    have hrev : (i.rev : ℕ) = k - i.val := by simp [Fin.val_rev]
+    have hi : i.val ≤ k := Nat.lt_succ_iff.mp i.isLt
     omega
   rw [hcomp,
     ← Measure.map_map (measurable_blockFactorMap hf') (measurable_intCoordShift (-(k : ℤ))),
@@ -533,7 +534,7 @@ private lemma bernoulliHomMeasure_int_pi_true (p : unitInterval) (S : Finset ℤ
     Measure.infinitePi_pi _ fun _ _ ↦ measurableSet_singleton true]
   have hsing : bernoulliMeasure true false p ({true} : Set Bool) = (toNNReal p : ℝ≥0∞) :=
     bernoulliMeasure_apply_of_mem_of_notMem p (measurableSet_singleton true) rfl (by decide)
-  simp [hsing]
+  simp
 
 /-- For $0 < p < 1$, `ProbabilityTheory.intMovingConjLaw p` is not a $1$-block factor law (its
 adjacent coordinates $0$ and $1$ are dependent, with joint `true` mass $p^3 \ne p^4$). -/

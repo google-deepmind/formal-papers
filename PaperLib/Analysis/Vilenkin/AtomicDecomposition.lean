@@ -36,6 +36,11 @@ sequences, and $\sigma$-sublinear $(H_p, L_p)$ boundedness criteria.
 * `VilenkinHarmonic.walshPaley_const_one_atomic_benchmark`:
   Walsh–Paley benchmark witnessing simple-$p$-atom representability and non-representability by
   mean-zero $p$-atoms for the constant martingale $1$.
+
+## References
+
+* George Tephnadze, *On the maximal operators of Riesz logarithmic means of Vilenkin-Fourier
+  series*, arXiv:1410.7975 (2014) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
@@ -478,7 +483,7 @@ private lemma uniformIntegrable_of_norm_le {m : ℕ → ℕ} [∀ i, NeZero (m i
 private lemma martingale_comp_clm {m : ℕ → ℕ} {g : ℕ → VilenkinGroup m → ℂ}
     (hg : Martingale g (vilenkinFiltration m) (vilenkinMeasure m)) (L : ℂ →L[ℝ] ℝ) :
     Martingale (fun n ↦ L ∘ g n) (vilenkinFiltration m) (vilenkinMeasure m) :=
-  ⟨fun n ↦ L.continuous.comp_stronglyMeasurable (hg.stronglyMeasurable n), fun _ j hij ↦
+  ⟨fun n ↦ L.continuous.comp_stronglyMeasurable (hg.stronglyMeasurable n), fun {_ j} hij ↦
     (L.comp_condExp_comm (hg.integrable j)).symm.trans
       ((hg.condExp_ae_eq hij).mono fun _ hx ↦ congrArg L hx)⟩
 

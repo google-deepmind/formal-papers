@@ -8,7 +8,7 @@ public import PaperLib.Optimization.VariationalAnalysis.GraphicalDerivative
 public import PaperLib.Optimization.VariationalAnalysis.PartlySmooth
 public import PaperLib.Optimization.VariationalAnalysis.ProxRegularity
 public import PaperLib.Optimization.VariationalAnalysis.SecondSubderivative
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -47,6 +47,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 - N. H. Chieu, L. V. Hien, T. T. A. Nghia, and H. A. Tuan, *Quadratic growth and strong metric
   subregularity of the subdifferential via subgradient graphical derivative*, SIAM J. Optim. 31(1)
   (2021), 545–568, Lemma 3.6.
+
+## References
+
+* Nguyen Huy Chieu, Nguyen Thi Quynh Trang, Ha Anh Tuan, *Quadratic Growth and Strong Metric
+  Subregularity of the Subdifferential for a Class of Non-prox-regular Functions*,
+  arXiv:2109.03399 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

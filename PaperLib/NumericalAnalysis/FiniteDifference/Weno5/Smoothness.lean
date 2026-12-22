@@ -247,7 +247,7 @@ and each of its three cells `m : Fin 3` (shift `j = k + m - 2`), integrating `we
 over `[j - 1/2, j + 1/2]` recovers `v ⟨k.1 + m.1, _⟩`. -/
 theorem intervalIntegral_weno5SubPoly (k m : Fin 3) (v : Fin 5 → ℝ) :
     ∫ η in (((k : ℝ) + (m : ℝ) - 2) - 1 / 2)..(((k : ℝ) + (m : ℝ) - 2) + 1 / 2),
-      (weno5SubPoly k v).eval η = v ⟨k.1 + m.1, by omega⟩ := by
+      (weno5SubPoly k v).eval η = v ⟨k.val + m.val, by omega⟩ := by
   have heq : ∀ c₀ c₁ c₂ : ℝ,
       (fun η : ℝ ↦ (1 / 24 : ℝ) * (c₀ + c₁ * η + c₂ * η ^ 2)) =
         fun η ↦ (1 / 24 * c₀) + (1 / 24 * c₁) * η + (1 / 24 * c₂) * η ^ 2 := fun c₀ c₁ c₂ ↦ by

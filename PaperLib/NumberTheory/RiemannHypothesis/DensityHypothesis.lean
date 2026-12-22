@@ -87,6 +87,11 @@ from `GeneralizedRiemannHypothesis` and unconditional boundary and sharpness wit
   the Dirichlet density hypothesis predicate, implication from GRH, unconditional endpoint
   witnesses at $\sigma = 1 / 2$ and $\sigma = 1$, and negative sharpness witnesses via Hardy's
   critical-line zero of $\zeta(s)$.
+
+## References
+
+* Wei Zhang, *On an exponential sum related to the Möbius function*, arXiv:2204.04613 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -111,48 +116,14 @@ private lemma analyticAt_prod_one_sub_mul_prime_cpow {M : ℕ} (N : ℕ)
         ((differentiable_const (χ p)).mul (differentiable_id.neg.const_cpow (Or.inl hp_ne)))
   exact hdiff.analyticAt s
 
-/-- Analyticity of `Complex.Gammaℝ` on the open right half-plane `0 < s.re`. -/
-private lemma analyticAt_gammaR_of_re_pos {s : ℂ} (hs : 0 < s.re) :
-    AnalyticAt ℂ Complex.Gammaℝ s := by
-  have h := (Complex.differentiable_Gammaℝ_inv.analyticAt s).inv
-    (inv_ne_zero (Complex.Gammaℝ_ne_zero_of_re_pos hs))
-  simpa only [Pi.inv_def, inv_inv] using h
-
 /-- For a principal character modulo `q` and a point `s` with `0 < s.re` and `s ≠ 1`,
 `(1 : DirichletCharacter ℂ q).LFunction s = 0 ↔ riemannZeta s = 0`. -/
 private lemma LFunction_one_eq_zero_iff_riemannZeta {q : ℕ} [NeZero q] {s : ℂ}
     (hs₀ : 0 < s.re) (hs₁ : s ≠ 1) :
     (1 : DirichletCharacter ℂ q).LFunction s = 0 ↔ riemannZeta s = 0 := by
   rw [← changeLevel_one (one_dvd q),
-    LFunction_changeLevel_eq_zero_iff (1 : DirichletCharacter ℂ 1) (one_dvd q) hs₀ (.inr hs₁),
+    LFunction_changeLevel_eq_zero_iff (1 : DirichletCharacter ℂ 1) (one_dvd q) hs₀.ne' (.inr hs₁),
     LFunction_modOne_eq]
-
-/-- In the open critical strip `0 < ρ.re < 1`, `zetaEntireCompletion` and `riemannZeta` have the
-same analytic order at `ρ`. -/
-private lemma analyticOrderAt_zetaEntireCompletion_eq_riemannZeta {ρ : ℂ}
-    (hlo : 0 < ρ.re) (hhi : ρ.re < 1) :
-    analyticOrderAt TauCeti.LFunctions.zetaEntireCompletion ρ = analyticOrderAt riemannZeta ρ := by
-  have hρ0 : ρ ≠ 0 := fun h ↦ by simp [h] at hlo
-  have hρ1 : ρ ≠ 1 := fun h ↦ by simp [h] at hhi
-  have hopen : IsOpen {z : ℂ | 0 < z.re ∧ z ≠ 1} :=
-    (isOpen_lt continuous_const Complex.continuous_re).inter isOpen_ne
-  have hev : TauCeti.LFunctions.zetaEntireCompletion =ᶠ[𝓝 ρ]
-      (fun z : ℂ ↦ z * (z - 1) * Complex.Gammaℝ z) * riemannZeta := by
-    filter_upwards [hopen.mem_nhds ⟨hlo, hρ1⟩] with z ⟨hz0', hz1⟩
-    have hz0 : z ≠ 0 := fun h ↦ by simp [h] at hz0'
-    have hG : Complex.Gammaℝ z ≠ 0 := Complex.Gammaℝ_ne_zero_of_re_pos hz0'
-    have hcomp : completedRiemannZeta z = Complex.Gammaℝ z * riemannZeta z := by
-      rw [riemannZeta_def_of_ne_zero hz0, mul_div_cancel₀ _ hG]
-    simp only [Pi.mul_apply, TauCeti.LFunctions.zetaEntireCompletion_eq_mul hz0 hz1, hcomp]
-    ring
-  have hpre_an : AnalyticAt ℂ (fun z : ℂ ↦ z * (z - 1) * Complex.Gammaℝ z) ρ :=
-    (analyticAt_id.mul (analyticAt_id.sub analyticAt_const)).mul (analyticAt_gammaR_of_re_pos hlo)
-  have hpre_ne : ρ * (ρ - 1) * Complex.Gammaℝ ρ ≠ 0 :=
-    mul_ne_zero (mul_ne_zero hρ0 (sub_ne_zero.mpr hρ1)) (Complex.Gammaℝ_ne_zero_of_re_pos hlo)
-  have hζ_an : AnalyticAt ℂ riemannZeta ρ :=
-    (differentiableOn_riemannZeta.analyticOnNhd isOpen_compl_singleton) ρ hρ1
-  rw [analyticOrderAt_congr hev, analyticOrderAt_mul hpre_an hζ_an,
-    hpre_an.analyticOrderAt_eq_zero.mpr hpre_ne, zero_add]
 
 /-- In the open critical strip `0 < ρ.re < 1`, `analyticOrderNatAt zetaEntireCompletion ρ` agrees
 with `RiemannZeta.zetaZeroOrder ρ`. -/
@@ -170,8 +141,8 @@ private lemma analyticOrderNatAt_zetaEntireCompletion_eq_zetaZeroOrder {ρ : ℂ
     (differentiableOn_riemannZeta.analyticOnNhd isOpen_compl_singleton) ρ hρ1
   have hord_eq : analyticOrderAt TauCeti.LFunctions.zetaEntireCompletion ρ =
       analyticOrderAt riemannZeta₁ ρ := by
-    rw [analyticOrderAt_zetaEntireCompletion_eq_riemannZeta hlo hhi, analyticOrderAt_congr hev,
-      analyticOrderAt_mul hlin_an hζ_an,
+    rw [TauCeti.LFunctions.analyticOrderAt_zetaEntireCompletion_eq_riemannZeta hlo,
+      analyticOrderAt_congr hev, analyticOrderAt_mul hlin_an hζ_an,
       hlin_an.analyticOrderAt_eq_zero.mpr (sub_ne_zero.mpr hρ1), zero_add]
   have hm := RiemannZeta.meromorphicOrderAt_riemannZeta₁_eq ρ
   rw [(RiemannZeta.analyticAt_riemannZeta₁ ρ).meromorphicOrderAt_eq] at hm
@@ -233,7 +204,8 @@ theorem zeroDensityOrder_eq_analyticOrderNatAt_LFunction {q : ℕ} [NeZero q]
       refine Finset.prod_congr rfl fun p _ ↦ ?_
       rw [MulChar.one_apply (isUnit_of_subsingleton _), one_mul]
     have hE_an := analyticAt_prod_one_sub_mul_prime_cpow q (1 : DirichletCharacter ℂ 1) ρ
-    have hE_ne := prod_one_sub_mul_prime_cpow_ne_zero (N := q) (1 : DirichletCharacter ℂ 1) hlo
+    have hE_ne :=
+      prod_one_sub_mul_prime_cpow_ne_zero (N := q) (1 : DirichletCharacter ℂ 1) hlo.ne'
     have hζ_an : AnalyticAt ℂ riemannZeta ρ :=
       (differentiableOn_riemannZeta.analyticOnNhd isOpen_compl_singleton) ρ hρ1
     have hord : analyticOrderAt (1 : DirichletCharacter ℂ q).LFunction ρ =
@@ -241,7 +213,7 @@ theorem zeroDensityOrder_eq_analyticOrderNatAt_LFunction {q : ℕ} [NeZero q]
       rw [analyticOrderAt_congr hev, analyticOrderAt_mul hE_an hζ_an,
         hE_an.analyticOrderAt_eq_zero.mpr hE_ne, zero_add]
     rw [analyticOrderNatAt, analyticOrderNatAt, hord,
-      analyticOrderAt_zetaEntireCompletion_eq_riemannZeta hlo hhi]
+      TauCeti.LFunctions.analyticOrderAt_zetaEntireCompletion_eq_riemannZeta hlo]
   · rw [zeroDensityOrder_of_ne_one hχ, dirichletZeroOrder_def]
 
 /-- Throughout the open critical strip `0 < ρ.re < 1`, `zeroDensityOrder χ ρ = 0` if and only if
@@ -280,7 +252,7 @@ theorem zeroDensityOrder_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN : M 
       ext z
       exact LFunction_changeLevel hMN χ (.inl hχ)
     have hE_an := analyticAt_prod_one_sub_mul_prime_cpow N χ ρ
-    have hE_ne := prod_one_sub_mul_prime_cpow_ne_zero (N := N) χ hρ
+    have hE_ne := prod_one_sub_mul_prime_cpow_ne_zero (N := N) χ hρ.ne'
     rw [analyticOrderNatAt, analyticOrderNatAt, hfun,
       analyticOrderAt_mul (analyticAt_LFunction_of_ne_one hχ ρ) hE_an,
       hE_an.analyticOrderAt_eq_zero.mpr hE_ne, add_zero]
@@ -493,10 +465,10 @@ theorem zeroDensityFinsetFrom_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN
   constructor
   · rintro ⟨hL, h0, h1, hσ, hT₀, hT⟩
     have hρ1 : ρ ≠ 1 := fun h ↦ by simp [h] at h1
-    exact ⟨(LFunction_changeLevel_eq_zero_iff χ hMN h0 (.inr hρ1)).mp hL, h0, h1, hσ, hT₀, hT⟩
+    exact ⟨(LFunction_changeLevel_eq_zero_iff χ hMN h0.ne' (.inr hρ1)).mp hL, h0, h1, hσ, hT₀, hT⟩
   · rintro ⟨hL, h0, h1, hσ, hT₀, hT⟩
     have hρ1 : ρ ≠ 1 := fun h ↦ by simp [h] at h1
-    exact ⟨(LFunction_changeLevel_eq_zero_iff χ hMN h0 (.inr hρ1)).mpr hL, h0, h1, hσ, hT₀, hT⟩
+    exact ⟨(LFunction_changeLevel_eq_zero_iff χ hMN h0.ne' (.inr hρ1)).mpr hL, h0, h1, hσ, hT₀, hT⟩
 
 /-- Raising the level of a Dirichlet character preserves `zeroDensityCountFrom`. -/
 theorem zeroDensityCountFrom_changeLevel {M N : ℕ} [NeZero M] [NeZero N] (hMN : M ∣ N)

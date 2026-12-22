@@ -43,6 +43,8 @@ satisfaction, preservation under relational homomorphisms, primitive-positive de
 * L. Barto and M. Kozik, *Absorption in universal algebra and CSP*, in *The Constraint Satisfaction
   Problem: Complexity and Approximability*, Dagstuhl Follow-Ups, vol. 7, pp. 45--77, 2017,
   doi:10.4230/DFU.Vol7.15301.2.
+* Alexey Barsukov, Mamadou Moustapha Kanté, *Generalisations of Matrix Partitions : Complexity
+  and Obstructions*, arXiv:2107.13809 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -313,17 +315,17 @@ private theorem symWalk_iff_exists_fn {N : ℕ} (pairs : List (Fin N × Fin N)) 
     | zero x => exact ⟨fun _ ↦ x, rfl, rfl, fun i ↦ i.elim0⟩
     | @succ k _ y z _ hyz ih =>
       obtain ⟨w, hw0, hwk, hwadj⟩ := ih
-      let w' : Fin (k + 2) → Fin N := fun i ↦ if hi : i.1 < k + 1 then w ⟨i.1, hi⟩ else z
+      let w' : Fin (k + 2) → Fin N := fun i ↦ if hi : i.val < k + 1 then w ⟨i.val, hi⟩ else z
       refine ⟨w', by simp [w', hw0], by simp [w'], fun i ↦ ?_⟩
-      by_cases hi : i.1 < k
-      · have hi1 : i.1 + 1 < k + 1 := by omega
-        have hi0 : i.1 < k + 1 := by omega
-        simpa [w', hi0, hi1] using hwadj ⟨i.1, hi⟩
-      · have hik : i.1 = k := by omega
-        have hi0 : i.1 < k + 1 := by omega
-        have hnot : ¬ i.1 + 1 < k + 1 := by omega
-        have hwi : w ⟨i.1, hi0⟩ = y := by
-          have : (⟨i.1, hi0⟩ : Fin (k + 1)) = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext hik
+      by_cases hi : i.val < k
+      · have hi1 : i.val + 1 < k + 1 := by omega
+        have hi0 : i.val < k + 1 := by omega
+        simpa [w', hi0, hi1] using hwadj ⟨i.val, hi⟩
+      · have hik : i.val = k := by omega
+        have hi0 : i.val < k + 1 := by omega
+        have hnot : ¬ i.val + 1 < k + 1 := by omega
+        have hwi : w ⟨i.val, hi0⟩ = y := by
+          have : (⟨i.val, hi0⟩ : Fin (k + 1)) = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext hik
           rw [this, hwk]
         simp [w', hi0, hnot, hwi, hyz]
   · rintro ⟨w, hw0, hwk, hwadj⟩
@@ -347,22 +349,23 @@ private theorem exists_symWalk_lt_of_exists {N : ℕ} (pairs : List (Fin N × Fi
     obtain ⟨i, j, hij_ne, hwij⟩ := Fintype.exists_ne_map_eq_of_card_lt w hcard
     wlog hij : i < j generalizing i j
     · exact this j i hij_ne.symm hwij.symm (lt_of_le_of_ne (not_lt.mp hij) hij_ne.symm)
-    let d := j.1 - i.1
+    let d := j.val - i.val
     let k' := k₀ - d
     have hk'_lt : k' < k₀ := by dsimp [k', d]; omega
     let w' : Fin (k' + 1) → Fin N := fun t ↦
-      if ht : t.1 ≤ i.1 then w ⟨t.1, by omega⟩ else w ⟨t.1 + d, by dsimp [k', d] at *; omega⟩
-    have hw'_le : ∀ (s : Fin (k' + 1)) (hs : s.1 ≤ i.1),
-        w' s = w ⟨s.1, by dsimp only [k', d] at *; omega⟩ :=
+      if ht : t.val ≤
+          i.val then w ⟨t.val, by omega⟩ else w ⟨t.val + d, by dsimp [k', d] at *; omega⟩
+    have hw'_le : ∀ (s : Fin (k' + 1)) (hs : s.val ≤ i.val),
+        w' s = w ⟨s.val, by dsimp only [k', d] at *; omega⟩ :=
       fun s hs ↦ by simp only [w', hs, ↓reduceDIte]
-    have hw'_gt : ∀ (s : Fin (k' + 1)) (hs : ¬ s.1 ≤ i.1),
-        w' s = w ⟨s.1 + d, by dsimp only [k', d] at *; omega⟩ :=
+    have hw'_gt : ∀ (s : Fin (k' + 1)) (hs : ¬ s.val ≤ i.val),
+        w' s = w ⟨s.val + d, by dsimp only [k', d] at *; omega⟩ :=
       fun s hs ↦ by simp only [w', hs, ↓reduceDIte]
     have hw'0 : w' 0 = u := (hw'_le 0 (Nat.zero_le _)).trans hw0
     have hw'k : w' ⟨k', Nat.lt_succ_self k'⟩ = v := by
-      by_cases hk'i : k' ≤ i.1
-      · have hij_eq : j.1 = k₀ := by dsimp only [k', d] at *; omega
-        have hi_eq : i.1 = k' := by dsimp only [k', d] at *; omega
+      by_cases hk'i : k' ≤ i.val
+      · have hij_eq : j.val = k₀ := by dsimp only [k', d] at *; omega
+        have hi_eq : i.val = k' := by dsimp only [k', d] at *; omega
         rw [hw'_le _ hk'i, show (⟨k', by omega⟩ : Fin (k₀ + 1)) = i from Fin.ext hi_eq.symm,
           hwij, show j = ⟨k₀, Nat.lt_succ_self k₀⟩ from Fin.ext hij_eq, hwk]
       · have hk'd : k' + d = k₀ := by dsimp only [k', d] at *; omega
@@ -371,29 +374,30 @@ private theorem exists_symWalk_lt_of_exists {N : ℕ} (pairs : List (Fin N × Fi
           hwk]
     have hw'adj : ∀ t : Fin k',
         (w' t.castSucc, w' t.succ) ∈ pairs ∨ (w' t.succ, w' t.castSucc) ∈ pairs := fun t ↦ by
-      by_cases ht1 : t.1 + 1 ≤ i.1
+      by_cases ht1 : t.val + 1 ≤ i.val
       · rw [hw'_le t.castSucc (by simp; omega), hw'_le t.succ (by simp; omega)]
-        exact hwadj ⟨t.1, by omega⟩
-      · by_cases ht0 : t.1 ≤ i.1
-        · have hti : t.1 = i.1 := by omega
+        exact hwadj ⟨t.val, by omega⟩
+      · by_cases ht0 : t.val ≤ i.val
+        · have hti : t.val = i.val := by omega
           rw [hw'_le t.castSucc ht0, hw'_gt t.succ ht1]
-          have hw_l : w ⟨t.castSucc.1, by dsimp only [k', d] at *; omega⟩ = w ⟨j.1, by omega⟩ := by
-            rw [show (⟨t.castSucc.1, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) = i
+          have hw_l : w ⟨t.castSucc.val, by dsimp only [k', d] at *; omega⟩ =
+              w ⟨j.val, by omega⟩ := by
+            rw [show (⟨t.castSucc.val, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) = i
               from Fin.ext hti]
             exact hwij
-          have hj_lt : j.1 < k₀ := by dsimp only [k', d] at *; omega
-          have hw_r : (⟨t.succ.1 + d, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) =
-              ⟨j.1 + 1, by omega⟩ := Fin.ext (by dsimp only [Fin.val_succ, d] at *; omega)
+          have hj_lt : j.val < k₀ := by dsimp only [k', d] at *; omega
+          have hw_r : (⟨t.succ.val + d, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) =
+              ⟨j.val + 1, by omega⟩ := Fin.ext (by dsimp only [Fin.val_succ, d] at *; omega)
           rw [hw_l, hw_r]
-          exact hwadj ⟨j.1, hj_lt⟩
-        · have htd_lt : t.1 + d < k₀ := by dsimp only [k', d] at *; omega
+          exact hwadj ⟨j.val, hj_lt⟩
+        · have htd_lt : t.val + d < k₀ := by dsimp only [k', d] at *; omega
           rw [hw'_gt t.castSucc (by simp; omega), hw'_gt t.succ (by simp; omega)]
-          have hw_l : (⟨t.castSucc.1 + d, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) =
-              (⟨t.1 + d, htd_lt⟩ : Fin k₀).castSucc := rfl
-          have hw_r : (⟨t.succ.1 + d, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) =
-              (⟨t.1 + d, htd_lt⟩ : Fin k₀).succ := Fin.ext (by simp only [Fin.val_succ]; omega)
+          have hw_l : (⟨t.castSucc.val + d, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) =
+              (⟨t.val + d, htd_lt⟩ : Fin k₀).castSucc := rfl
+          have hw_r : (⟨t.succ.val + d, by dsimp only [k', d] at *; omega⟩ : Fin (k₀ + 1)) =
+              (⟨t.val + d, htd_lt⟩ : Fin k₀).succ := Fin.ext (by simp only [Fin.val_succ]; omega)
           rw [hw_l, hw_r]
-          exact hwadj ⟨t.1 + d, htd_lt⟩
+          exact hwadj ⟨t.val + d, htd_lt⟩
     exact Nat.find_min hex hk'_lt ((symWalk_iff_exists_fn pairs k' u v).mpr ⟨w', hw'0, hw'k,
       hw'adj⟩)
 
@@ -468,7 +472,7 @@ theorem compRep_mem_compRoots {N : ℕ} (pairs : List (Fin N × Fin N)) (u : Fin
     (k : Fin (compRoots pairs).length) : compToNew pairs (compFromNew pairs k) = k := by
   ext; dsimp [compToNew, compFromNew]
   rw [(mem_compRoots_iff pairs _).mp (List.getElem_mem k.isLt)]
-  exact (nodup_compRoots pairs).idxOf_getElem k.1 k.isLt
+  exact (nodup_compRoots pairs).idxOf_getElem k.val k.isLt
 
 /-- `compToNew` identifies two vertices iff they share the same `compRep`. -/
 theorem compToNew_eq_iff {N : ℕ} (pairs : List (Fin N × Fin N)) (u v : Fin N) :
@@ -617,8 +621,8 @@ theorem numVerts_le_rawN {σ σ' : FinSignature} (F : PPFamily σ σ')
       Fin (rawN F B') :=
   Fin.addCases
     (fun i ↦ Fin.castLE (numVerts_le_rawN F B') ((activeGadgets B')[idx].2 i))
-    (fun k ↦ ⟨gadgetOffset F B' idx + k.1, by
-      have hsucc : gadgetOffset F B' (idx.1 + 1) ≤ rawN F B' := gadgetOffset_mono F B' idx.isLt
+    (fun k ↦ ⟨gadgetOffset F B' idx + k.val, by
+      have hsucc : gadgetOffset F B' (idx.val + 1) ≤ rawN F B' := gadgetOffset_mono F B' idx.isLt
       rw [gadgetOffset_succ_of_lt F B' idx.isLt] at hsucc
       exact Nat.lt_of_lt_of_le (Nat.add_lt_add_left k.isLt _) hsucc⟩)
 
@@ -626,7 +630,7 @@ theorem numVerts_le_rawN {σ σ' : FinSignature} (F : PPFamily σ σ')
 @[simp] theorem gadgetVar_castAdd {σ σ' : FinSignature} (F : PPFamily σ σ')
     (B' : FinRelStruct σ' Bool) (idx : Fin (activeGadgets B').length)
     (i : Fin (σ'.arity (activeGadgets B')[idx].1)) :
-    gadgetVar F B' idx (Fin.castAdd (F.formulas (activeGadgets B')[idx.1].1).numExist i) =
+    gadgetVar F B' idx (Fin.castAdd (F.formulas (activeGadgets B')[idx.val].1).numExist i) =
       Fin.castLE (numVerts_le_rawN F B') ((activeGadgets B')[idx].2 i) :=
   Fin.addCases_left _
 
@@ -634,24 +638,24 @@ theorem numVerts_le_rawN {σ σ' : FinSignature} (F : PPFamily σ σ')
 @[simp] theorem gadgetVar_natAdd {σ σ' : FinSignature} (F : PPFamily σ σ')
     (B' : FinRelStruct σ' Bool) (idx : Fin (activeGadgets B').length)
     (k : Fin (F.formulas (activeGadgets B')[idx].1).numExist) :
-    (gadgetVar F B' idx (Fin.natAdd (σ'.arity (activeGadgets B')[idx.1].1) k) : ℕ) =
-      gadgetOffset F B' idx + k.1 := by
+    (gadgetVar F B' idx (Fin.natAdd (σ'.arity (activeGadgets B')[idx.val].1) k) : ℕ) =
+      gadgetOffset F B' idx + k.val := by
   simp [gadgetVar]
 
 /-- Value of `gadgetVar` on indices at or above the relation arity. -/
 theorem gadgetVar_val_of_ge {σ σ' : FinSignature} (F : PPFamily σ σ')
     (B' : FinRelStruct σ' Bool) (idx : Fin (activeGadgets B').length)
     (v : Fin (σ'.arity (activeGadgets B')[idx].1 + (F.formulas (activeGadgets B')[idx].1).numExist))
-    (hv : ¬ v.1 < σ'.arity (activeGadgets B')[idx].1) :
-    (gadgetVar F B' idx v).1 =
-      gadgetOffset F B' idx + (v.1 - σ'.arity (activeGadgets B')[idx].1) := by
-  have hvle : σ'.arity (activeGadgets B')[idx].1 ≤ v.1 := not_lt.mp hv
-  have hvlt := v.2
+    (hv : ¬ v.val < σ'.arity (activeGadgets B')[idx].1) :
+    (gadgetVar F B' idx v).val =
+      gadgetOffset F B' idx + (v.val - σ'.arity (activeGadgets B')[idx].1) := by
+  have hvle : σ'.arity (activeGadgets B')[idx].1 ≤ v.val := not_lt.mp hv
+  have hvlt := v.isLt
   have heq : v = Fin.natAdd (σ'.arity (activeGadgets B')[idx].1)
-      ⟨v.1 - σ'.arity (activeGadgets B')[idx].1, by omega⟩ :=
+      ⟨v.val - σ'.arity (activeGadgets B')[idx].1, by omega⟩ :=
     Fin.ext (by simp only [Fin.val_natAdd]; omega)
   rw [heq]
-  simpa using gadgetVar_natAdd F B' idx ⟨v.1 - σ'.arity (activeGadgets B')[idx].1, by omega⟩
+  simpa using gadgetVar_natAdd F B' idx ⟨v.val - σ'.arity (activeGadgets B')[idx].1, by omega⟩
 
 private def assignUpTo {σ σ' : FinSignature} {V : Type*} (F : PPFamily σ σ')
     (B' : FinRelStruct σ' Bool) (h : Fin B'.numVerts → V)
@@ -696,7 +700,7 @@ private def rawAssign {σ σ' : FinSignature} {V : Type*} (F : PPFamily σ σ')
     (ext : ∀ idx : Fin (activeGadgets B').length,
       Fin (F.formulas (activeGadgets B')[idx].1).numExist → V)
     (u : Fin (rawN F B')) : V :=
-  assignUpTo F B' h ext (activeGadgets B').length u.1 u.2
+  assignUpTo F B' h ext (activeGadgets B').length u.val u.isLt
 
 private theorem rawAssign_comp_gadgetVar {σ σ' : FinSignature} {V : Type*} (F : PPFamily σ σ')
     (B' : FinRelStruct σ' Bool) (h : Fin B'.numVerts → V)
@@ -712,19 +716,19 @@ private theorem rawAssign_comp_gadgetVar {σ σ' : FinSignature} {V : Type*} (F 
     have hg := gadgetVar_castAdd F B' idx i
     simp only [Fin.getElem_fin] at hg ⊢
     rw [hg]
-    have hv : ((activeGadgets B')[idx.1].2 i).1 < gadgetOffset F B' 0 := by simp
+    have hv : ((activeGadgets B')[idx.val].2 i).val < gadgetOffset F B' 0 := by simp
     exact assignUpTo_eq_of_le F B' h ext (Nat.zero_le _) hv
   · dsimp only [Function.comp_apply]
     rw [Fin.append_right]
-    set u := gadgetVar F B' idx (Fin.natAdd (σ'.arity (activeGadgets B')[idx.1].1) k)
-    have hu : u.1 < gadgetOffset F B' (idx.1 + 1) := by
+    set u := gadgetVar F B' idx (Fin.natAdd (σ'.arity (activeGadgets B')[idx.val].1) k)
+    have hu : u.val < gadgetOffset F B' (idx.val + 1) := by
       rw [gadgetVar_natAdd, gadgetOffset_succ_of_lt F B' idx.isLt]
       exact Nat.add_lt_add_left k.isLt _
-    have hnot : ¬ u.1 < gadgetOffset F B' idx.1 := by rw [gadgetVar_natAdd]; omega
-    change assignUpTo F B' h ext (activeGadgets B').length u.1 _ = ext idx k
+    have hnot : ¬ u.val < gadgetOffset F B' idx.val := by rw [gadgetVar_natAdd]; omega
+    change assignUpTo F B' h ext (activeGadgets B').length u.val _ = ext idx k
     rw [assignUpTo_eq_of_le F B' h ext idx.isLt hu]
-    change (if hk' : idx.1 < (activeGadgets B').length then
-      if hlt' : u.1 < gadgetOffset F B' idx.1 then _ else ext ⟨idx.1, hk'⟩ _ else _) = _
+    change (if hk' : idx.val < (activeGadgets B').length then
+      if hlt' : u.val < gadgetOffset F B' idx.val then _ else ext ⟨idx.val, hk'⟩ _ else _) = _
     simp only [idx.isLt, hnot, ↓reduceDIte]
     congr 1; ext; dsimp only; rw [gadgetVar_natAdd, Nat.add_sub_cancel_left]
 

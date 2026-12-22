@@ -29,6 +29,11 @@ concrete `⊤`, `⊥`, and `pathGraph 4` witnesses.
   `SimpleGraph.ShrubTree.subDepthOfUniqueChild`
 * `SimpleGraph.shrubFanGraph`, `SimpleGraph.ShrubTree.fan`, `SimpleGraph.hasTreeModel_succ`,
   `SimpleGraph.HasShrubDepth.mono`, `SimpleGraph.hasTreeModel_two_pathGraph_four`
+
+## References
+
+* Michal Dvořák, Dušan Knop, Michal Opler, Jan Pokorný, Ondřej Suchý, et al., *Density of
+  Traceable Graphs*, arXiv:2506.22269 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -126,8 +131,8 @@ def ShrubTree.mono {m₁ m₂ : ℕ} (M : G.ShrubTree d m₁) (hle : m₁ ≤ m�
   { Node := M.Node, tree := M.tree, isTree := M.isTree, root := M.root, leaf := M.leaf,
     leaf_dist := M.leaf_dist, ancestor_of_leaf := M.ancestor_of_leaf,
     color := fun v ↦ Fin.castLE hle (M.color v),
-    sig := {p | ∃ (hi : p.1.1 < m₁) (hj : p.2.1.1 < m₁),
-      (⟨p.1.1, hi⟩, ⟨p.2.1.1, hj⟩, p.2.2) ∈ M.sig},
+    sig := {p | ∃ (hi : p.1.val < m₁) (hj : p.2.1.val < m₁),
+      (⟨p.1.val, hi⟩, ⟨p.2.1.val, hj⟩, p.2.2) ∈ M.sig},
     sig_mem_bounds := by rintro _ _ _ ⟨_, _, h⟩; exact M.sig_mem_bounds h,
     sig_symm := fun {_ _ _} ↦ ⟨fun ⟨hi, hj, h⟩ ↦ ⟨hj, hi, M.sig_symm.mp h⟩,
       fun ⟨hj, hi, h⟩ ↦ ⟨hi, hj, M.sig_symm.mpr h⟩⟩,
@@ -270,7 +275,7 @@ private lemma hasTreeModel_of_iso {V₁ : Type u} {V₂ : Type v} {G₁ : Simple
     G₂.HasTreeModel d m := by
   obtain ⟨M⟩ := h
   let f : V₂ × Fin (d + 1) → M.Node := fun ⟨w, k⟩ ↦
-    (M.isTree.uniquePath M.root (M.leaf (e.symm w))).getVert k.1
+    (M.isTree.uniquePath M.root (M.leaf (e.symm w))).getVert k.val
   have hf : Function.Surjective f := by
     intro x; obtain ⟨v, hv⟩ := M.ancestor_of_leaf x
     obtain ⟨k, hkx, hklen⟩ := Walk.mem_support_iff_exists_getVert.mp hv
@@ -286,14 +291,14 @@ theorem Iso.hasTreeModel_iff {V : Type u} {W : Type v} {G : SimpleGraph V} {H : 
 
 private lemma uniquePath_support_subset_of_ancestor_closed {N : Type*} {T : SimpleGraph N}
     (hT : T.IsTree) {o : N} {S : Set N} (hclosed : ∀ u v, v ∈ S → hT.IsAncestor o u v → u ∈ S)
-    {x y : S} : ∀ z ∈ (hT.uniquePath x.1 y.1).support, z ∈ S := by
+    {x y : S} : ∀ z ∈ (hT.uniquePath x.val y.val).support, z ∈ S := by
   classical
-  let w : T.Walk x.1 y.1 := (hT.uniquePath o x.1).reverse.append (hT.uniquePath o y.1)
+  let w : T.Walk x.val y.val := (hT.uniquePath o x.val).reverse.append (hT.uniquePath o y.val)
   have hw : ∀ z ∈ w.support, z ∈ S := fun z hz ↦ by
     rw [Walk.mem_support_append_iff, Walk.support_reverse, List.mem_reverse] at hz
     rcases hz with hz | hz
-    · exact hclosed z x.1 x.2 hz
-    · exact hclosed z y.1 y.2 hz
+    · exact hclosed z x.val x.property hz
+    · exact hclosed z y.val y.property hz
   exact fun z hz ↦ hw z (w.support_bypass_subset_support
     ((hT.uniquePath_eq_of_isPath w.bypass_isPath) ▸ hz))
 
@@ -301,22 +306,22 @@ private lemma isTree_induce_of_ancestor_closed {N : Type*} {T : SimpleGraph N} (
     {o : N} {S : Set N} (ho : o ∈ S) (hclosed : ∀ u v, v ∈ S → hT.IsAncestor o u v → u ∈ S) :
     (T.induce S).IsTree :=
   have : Nonempty S := ⟨⟨o, ho⟩⟩
-  ⟨Connected.mk (fun x y ↦ ⟨((hT.uniquePath x.1 y.1).induce S
+  ⟨Connected.mk (fun x y ↦ ⟨((hT.uniquePath x.val y.val).induce S
     (uniquePath_support_subset_of_ancestor_closed hT hclosed)).copy rfl rfl⟩),
    hT.isAcyclic.induce S⟩
 
 private lemma dist_induce_of_ancestor_closed {N : Type*} {T : SimpleGraph N} (hT : T.IsTree)
     {o : N} {S : Set N} (ho : o ∈ S) (hclosed : ∀ u v, v ∈ S → hT.IsAncestor o u v → u ∈ S)
-    (x y : S) : (T.induce S).dist x y = T.dist x.1 y.1 := by
+    (x y : S) : (T.induce S).dist x y = T.dist x.val y.val := by
   have hTind := isTree_induce_of_ancestor_closed hT ho hclosed
   have hsupp := uniquePath_support_subset_of_ancestor_closed hT hclosed (x := x) (y := y)
-  let hwalk := ((hT.uniquePath x.1 y.1).induce S hsupp).copy rfl rfl
-  have hlen : hwalk.length = T.dist x.1 y.1 := calc
-    hwalk.length = ((hT.uniquePath x.1 y.1).induce S hsupp).length := Walk.length_copy _ _ _
-    _ = (((hT.uniquePath x.1 y.1).induce S hsupp).map (Embedding.induce S).toHom).length :=
+  let hwalk := ((hT.uniquePath x.val y.val).induce S hsupp).copy rfl rfl
+  have hlen : hwalk.length = T.dist x.val y.val := calc
+    hwalk.length = ((hT.uniquePath x.val y.val).induce S hsupp).length := Walk.length_copy _ _ _
+    _ = (((hT.uniquePath x.val y.val).induce S hsupp).map (Embedding.induce S).toHom).length :=
       (Walk.length_map _ _).symm
-    _ = (hT.uniquePath x.1 y.1).length := congrArg Walk.length (Walk.map_induce _ _)
-    _ = T.dist x.1 y.1 := hT.uniquePath_length_eq_dist _ _
+    _ = (hT.uniquePath x.val y.val).length := congrArg Walk.length (Walk.map_induce _ _)
+    _ = T.dist x.val y.val := hT.uniquePath_length_eq_dist _ _
   exact le_antisymm (hlen ▸ dist_le hwalk)
     ((Embedding.induce S).toHom.dist_le (hTind.connected x y))
 
@@ -328,24 +333,25 @@ private def ShrubTree.restrictAncestor (M : G.ShrubTree d m) (o : M.Node) (d' : 
   have hcl : ∀ u w, w ∈ S → M.isTree.IsAncestor o u w → u ∈ S :=
     fun _ _ ⟨v, hv, hvw⟩ huv ↦ ⟨v, hv, M.isTree.isAncestor_trans huv hvw⟩
   have hT : (M.tree.induce S).IsTree := isTree_induce_of_ancestor_closed M.isTree ho hcl
-  have hdist : ∀ x y : S, (M.tree.induce S).dist x y = M.tree.dist x.1 y.1 :=
+  have hdist : ∀ x y : S, (M.tree.induce S).dist x y = M.tree.dist x.val y.val :=
     dist_induce_of_ancestor_closed M.isTree ho hcl
   { Node := S, tree := M.tree.induce S, isTree := hT, root := ⟨o, ho⟩,
-    leaf := ⟨fun v ↦ ⟨M.leaf v.1, v.1, v.2, M.isTree.isAncestor_refl o _⟩,
+    leaf := ⟨fun v ↦ ⟨M.leaf v.val, v.val, v.property, M.isTree.isAncestor_refl o _⟩,
       fun _ _ huv ↦ Subtype.ext (M.leaf.injective (congrArg Subtype.val huv))⟩,
     leaf_dist := fun v ↦ by
-      change (M.tree.induce S).dist ⟨o, ho⟩ ⟨M.leaf v.1, _⟩ = d'
-      rw [hdist]; exact hdist_o v.1 v.2,
+      change (M.tree.induce S).dist ⟨o, ho⟩ ⟨M.leaf v.val, _⟩ = d'
+      rw [hdist]; exact hdist_o v.val v.property,
     ancestor_of_leaf := fun w ↦ by
-      obtain ⟨v, hv, hanc⟩ := w.2; refine ⟨⟨v, hv⟩, hT.isAncestor_iff_dist_add_dist_eq.mpr ?_⟩
+      obtain ⟨v, hv, hanc⟩ :=
+          w.property; refine ⟨⟨v, hv⟩, hT.isAncestor_iff_dist_add_dist_eq.mpr ?_⟩
       change (M.tree.induce S).dist ⟨o, ho⟩ w + (M.tree.induce S).dist w ⟨M.leaf v, _⟩ =
         (M.tree.induce S).dist ⟨o, ho⟩ ⟨M.leaf v, _⟩
       rw [hdist, hdist, hdist]; exact M.isTree.isAncestor_iff_dist_add_dist_eq.mp hanc,
-    color := fun v ↦ M.color v.1, sig := {p ∈ M.sig | 1 ≤ p.2.2 ∧ p.2.2 ≤ d'},
+    color := fun v ↦ M.color v.val, sig := {p ∈ M.sig | 1 ≤ p.2.2 ∧ p.2.2 ≤ d'},
     sig_mem_bounds := by rintro _ _ _ ⟨_, h⟩; exact h,
     sig_symm := fun {_ _ _} ↦ and_congr M.sig_symm Iff.rfl,
     adj_iff := fun {u v ℓ} h1 h2 hdl ↦ by
-      change (M.tree.induce S).dist ⟨M.leaf u.1, _⟩ ⟨M.leaf v.1, _⟩ = 2 * ℓ at hdl
+      change (M.tree.induce S).dist ⟨M.leaf u.val, _⟩ ⟨M.leaf v.val, _⟩ = 2 * ℓ at hdl
       rw [hdist] at hdl; simpa [h1, h2] using M.adj_iff h1 (le_trans h2 hd') hdl }
 
 /-- Restricting a tree-model to the ancestor closure of a nonempty subset `A` yields a

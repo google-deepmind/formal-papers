@@ -21,6 +21,11 @@ agreement and tail shifts.
   `PisotExpansion.minimalTailPeriod`, `PisotExpansion.minimalTailStart`,
   `PisotExpansion.minimalBasePeriod`, `PisotExpansion.periodSeq`: eventual periodicity, canonical
   minimal positive tail period, and periodic tail sequence with shift and agreement invariance.
+
+## References
+
+* Elizabeth Athaide, Emma Cardwell, Christina Thompson, *Class Number Formulas for Certain
+  Biquadratic Fields*, arXiv:2309.04066 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

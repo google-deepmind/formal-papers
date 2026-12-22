@@ -62,6 +62,12 @@ extrema of `U ↦ ‖(Uᴴ * A * U).trace‖` under standard Lean axioms.
   `Matrix.weighted_stationarity_of_isLocalExtr`:
   first-order exponential-curve stationarity and Hermitian block diagonalization at local extrema
   of `U ↦ ‖(Uᴴ * A * U).trace‖` and `X ↦ ‖(Xᴴ * A * X).trace‖`.
+
+## References
+
+* Maksim V. Kukushkin, Mikhail S. Arbatskiy, Dmitriy E. Balandin, Alexey V. Churov, *Diagonal
+  Multi-omics Integration of Heterogeneous Datasets*, arXiv:2608.16968 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -222,7 +228,7 @@ theorem isPathConnected_stiefelSet {ι κ : Type*} [Fintype ι] [Fintype κ] [De
   have hf_cont : Continuous f := by fun_prop
   have hrange : range f = stiefelSet ι κ ℂ := by
     ext U
-    refine ⟨fun ⟨Q, hQ⟩ ↦ hQ ▸ submatrix_mem_stiefelSet_of_mem_unitaryGroup Q.2 e.injective,
+    refine ⟨fun ⟨Q, hQ⟩ ↦ hQ ▸ submatrix_mem_stiefelSet_of_mem_unitaryGroup Q.property e.injective,
       fun hU ↦ ?_⟩
     obtain ⟨Q, hQ, rfl⟩ := exists_unitaryGroup_submatrix_eq_of_mem_stiefelSet hU e.injective
     exact ⟨⟨Q, hQ⟩, rfl⟩
@@ -288,16 +294,16 @@ private lemma image_inv_sqrt_stiefelSet [DecidableEq ι] {B : Matrix ι ι 𝕜}
 `stiefelSet ι κ 𝕜` and `weightedComplexStiefelSet B κ` when `B` is positive definite. -/
 noncomputable def weightedComplexStiefelHomeomorph [DecidableEq ι] {B : Matrix ι ι 𝕜}
     (hB : B.PosDef) : stiefelSet ι κ 𝕜 ≃ₜ weightedComplexStiefelSet B κ where
-  toFun U := ⟨(CFC.sqrt B)⁻¹ * U.1, by
+  toFun U := ⟨(CFC.sqrt B)⁻¹ * U.val, by
     rw [(weightedComplexStiefelSet_eq_preimage_sqrt hB).2]
-    exact ⟨U.1, U.2, rfl⟩⟩
-  invFun X := ⟨CFC.sqrt B * X.1, by
+    exact ⟨U.val, U.property, rfl⟩⟩
+  invFun X := ⟨CFC.sqrt B * X.val, by
     have hH : (CFC.sqrt B).IsHermitian :=
       (Matrix.nonneg_iff_posSemidef.mp (CFC.sqrt_nonneg B)).isHermitian
     have hsq : CFC.sqrt B * CFC.sqrt B = B := CFC.sqrt_mul_sqrt_self B hB.posSemidef.nonneg
     rw [mem_stiefelSet_iff, conjTranspose_mul, hH.eq, Matrix.mul_assoc,
-      ← Matrix.mul_assoc (CFC.sqrt B) (CFC.sqrt B) X.1, hsq, ← Matrix.mul_assoc,
-      mem_weightedComplexStiefelSet_iff.mp X.2]⟩
+      ← Matrix.mul_assoc (CFC.sqrt B) (CFC.sqrt B) X.val, hsq, ← Matrix.mul_assoc,
+      mem_weightedComplexStiefelSet_iff.mp X.property]⟩
   left_inv U := by
     apply Subtype.ext
     have hunit := (isUnit_iff_isUnit_det _).mp (hB.isStrictlyPositive.isUnit_cfcSqrt B)
@@ -309,9 +315,9 @@ noncomputable def weightedComplexStiefelHomeomorph [DecidableEq ι] {B : Matrix 
     dsimp only
     rw [← Matrix.mul_assoc, nonsing_inv_mul _ hunit, Matrix.one_mul]
   continuous_toFun := by
-    exact (continuous_const.matrix_mul continuous_subtype_val).subtype_mk _
+    exact (continuous_const.matrix_mul continuous_subtypeVal).subtype_mk _
   continuous_invFun := by
-    exact (continuous_const.matrix_mul continuous_subtype_val).subtype_mk _
+    exact (continuous_const.matrix_mul continuous_subtypeVal).subtype_mk _
 
 /-- For positive-definite `B`, `weightedComplexStiefelSet B κ` is compact. -/
 theorem isCompact_weightedComplexStiefelSet {B : Matrix ι ι 𝕜} (hB : B.PosDef) :
@@ -477,7 +483,7 @@ theorem exists_stiefelSet_range_eq {ι : Type*} [Fintype ι]
   · rintro _ ⟨y, rfl⟩
     have hlin : V.toEuclideanLin y = ∑ r, y r • (b r : EuclideanSpace ℂ ι) := by
       ext i; simp [V, Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, mul_comm]
-    exact hlin ▸ S.sum_mem fun r _ ↦ S.smul_mem (y r) (b r).2
+    exact hlin ▸ S.sum_mem fun r _ ↦ S.smul_mem (y r) (b r).property
   · intro x hx
     refine ⟨WithLp.toLp 2 (b.repr ⟨x, hx⟩), ?_⟩
     have hsum := congr_arg Subtype.val (b.sum_repr ⟨x, hx⟩)
@@ -502,18 +508,18 @@ noncomputable def subspaceWeightedStiefelHomeomorph {ι κ : Type*} [Fintype ι]
     {V : Matrix ι (Fin d) ℂ} (hV : V ∈ stiefelSet ι (Fin d) ℂ)
     (hrange : LinearMap.range V.toEuclideanLin = S) :
     weightedComplexStiefelSet (Vᴴ * B * V) κ ≃ₜ subspaceWeightedStiefelSet S B κ where
-  toFun Y := ⟨V * Y.1, by
+  toFun Y := ⟨V * Y.val, by
     rw [mem_subspaceWeightedStiefelSet_iff]
     refine ⟨fun j ↦ (Submodule.ext_iff.mp hrange _).mp
-      ((col_toLp_mem_range_toEuclideanLin_iff hV (V * Y.1)).mpr ⟨Y.1, rfl⟩ j), ?_⟩
+      ((col_toLp_mem_range_toEuclideanLin_iff hV (V * Y.val)).mpr ⟨Y.val, rfl⟩ j), ?_⟩
     simpa only [conjTranspose_mul, Matrix.mul_assoc] using
-      mem_weightedComplexStiefelSet_iff.mp Y.2⟩
-  invFun X := ⟨Vᴴ * X.1, by
-    obtain ⟨hcols, hXBX⟩ := mem_subspaceWeightedStiefelSet_iff.mp X.2
-    have hcols' : ∀ j : κ, WithLp.toLp 2 (X.1.col j) ∈ LinearMap.range V.toEuclideanLin :=
+      mem_weightedComplexStiefelSet_iff.mp Y.property⟩
+  invFun X := ⟨Vᴴ * X.val, by
+    obtain ⟨hcols, hXBX⟩ := mem_subspaceWeightedStiefelSet_iff.mp X.property
+    have hcols' : ∀ j : κ, WithLp.toLp 2 (X.val.col j) ∈ LinearMap.range V.toEuclideanLin :=
       fun j ↦ (Submodule.ext_iff.mp hrange _).mpr (hcols j)
-    obtain ⟨Y, hVY⟩ := (col_toLp_mem_range_toEuclideanLin_iff hV X.1).mp hcols'
-    have hY : Vᴴ * X.1 = Y := by
+    obtain ⟨Y, hVY⟩ := (col_toLp_mem_range_toEuclideanLin_iff hV X.val).mp hcols'
+    have hY : Vᴴ * X.val = Y := by
       rw [← hVY, ← Matrix.mul_assoc, mem_stiefelSet_iff.mp hV, Matrix.one_mul]
     rw [mem_weightedComplexStiefelSet_iff, hY]
     simpa only [← hVY, conjTranspose_mul, Matrix.mul_assoc] using hXBX⟩
@@ -523,17 +529,17 @@ noncomputable def subspaceWeightedStiefelHomeomorph {ι κ : Type*} [Fintype ι]
     rw [← Matrix.mul_assoc, mem_stiefelSet_iff.mp hV, Matrix.one_mul]
   right_inv X := by
     apply Subtype.ext
-    obtain ⟨hcols, -⟩ := mem_subspaceWeightedStiefelSet_iff.mp X.2
-    have hcols' : ∀ j : κ, WithLp.toLp 2 (X.1.col j) ∈ LinearMap.range V.toEuclideanLin :=
+    obtain ⟨hcols, -⟩ := mem_subspaceWeightedStiefelSet_iff.mp X.property
+    have hcols' : ∀ j : κ, WithLp.toLp 2 (X.val.col j) ∈ LinearMap.range V.toEuclideanLin :=
       fun j ↦ (Submodule.ext_iff.mp hrange _).mpr (hcols j)
-    obtain ⟨Y, hVY⟩ := (col_toLp_mem_range_toEuclideanLin_iff hV X.1).mp hcols'
+    obtain ⟨Y, hVY⟩ := (col_toLp_mem_range_toEuclideanLin_iff hV X.val).mp hcols'
     dsimp only
-    calc V * (Vᴴ * X.1) = V * ((Vᴴ * V) * Y) := by rw [← hVY, Matrix.mul_assoc]
-      _ = X.1 := by rw [mem_stiefelSet_iff.mp hV, Matrix.one_mul, hVY]
+    calc V * (Vᴴ * X.val) = V * ((Vᴴ * V) * Y) := by rw [← hVY, Matrix.mul_assoc]
+      _ = X.val := by rw [mem_stiefelSet_iff.mp hV, Matrix.one_mul, hVY]
   continuous_toFun := by
-    exact (continuous_const.matrix_mul continuous_subtype_val).subtype_mk _
+    exact (continuous_const.matrix_mul continuous_subtypeVal).subtype_mk _
   continuous_invFun := by
-    exact (continuous_const.matrix_mul continuous_subtype_val).subtype_mk _
+    exact (continuous_const.matrix_mul continuous_subtypeVal).subtype_mk _
 
 private lemma posDef_frame_conjTranspose_mul_mul {ι : Type*} [Fintype ι] {d : ℕ}
     {B : Matrix ι ι ℂ} (hB : B.PosDef) {V : Matrix ι (Fin d) ℂ}
@@ -837,7 +843,7 @@ theorem exists_unitary_mul_diag_eigen_of_isLocalExtr_norm_trace {ι κ : Type*} 
   have hH_herm : H.IsHermitian := isHermitian_star_smul_add_smul_conjTranspose _ A
   have hM_herm : (U₀ᴴ * H * U₀).IsHermitian := isHermitian_conjTranspose_mul_mul U₀ hH_herm
   let Q : Matrix κ κ ℂ := hM_herm.eigenvectorUnitary
-  have hQ_mem : Q ∈ unitaryGroup κ ℂ := hM_herm.eigenvectorUnitary.2
+  have hQ_mem : Q ∈ unitaryGroup κ ℂ := hM_herm.eigenvectorUnitary.property
   let lam : κ → ℝ := hM_herm.eigenvalues
   refine ⟨hstat, Q, hQ_mem, lam,
     mul_mem_stiefelSet_of_mem_unitaryGroup hU₀ hQ_mem, ?_⟩

@@ -79,6 +79,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
   doi:10.1007/978-1-4613-0041-0, ISBN 978-0-387-95385-4.
 * W. Scharlau, *Quadratic and Hermitian Forms*, Grundlehren der mathematischen Wissenschaften 270,
   Springer-Verlag, Berlin, 1985, doi:10.1007/978-3-642-69971-9.
+* Hani Abdelwahab, Elisabete Barreiro, Antonio J. Calderón, José M. Sánchez, *Decompositions of
+  linear operators on pre-euclidean spaces by means of graphs*, arXiv:2401.12916 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 
@@ -647,8 +650,8 @@ private theorem boolSwapEquiv_apply (q : Bool) : boolSwapEquiv q = !q :=
   rfl
 
 private theorem basisFun_three_ne_bot (q : Bool) (i : Fin 3)
-    (hi : decide (i.1 < 2) = q) :
-    Submodule.span ℝ (Pi.basisFun ℝ (Fin 3) '' {j | decide (j.1 < 2) = q}) ≠ ⊥ := by
+    (hi : decide (i.val < 2) = q) :
+    Submodule.span ℝ (Pi.basisFun ℝ (Fin 3) '' {j | decide (j.val < 2) = q}) ≠ ⊥ := by
   intro hbot
   have hmem : Pi.basisFun ℝ (Fin 3) i ∈ (⊥ : Submodule ℝ (Fin 3 → ℝ)) :=
     hbot ▸ Submodule.subset_span ⟨i, hi, rfl⟩
@@ -666,7 +669,7 @@ private theorem basisFun_three_ne_bot (q : Bool) (i : Fin 3)
    summing to `φ.toLinearMap`, and witnessing `AreEquivalentDecompositions V (fun b ↦ V (!b))`. -/
 theorem asymFinThree_positive_witness :
     let b := Pi.basisFun ℝ (Fin 3)
-    let p : Fin 3 → Bool := fun i ↦ decide (i.1 < 2)
+    let p : Fin 3 → Bool := fun i ↦ decide (i.val < 2)
     let V : Bool → Submodule ℝ (Fin 3 → ℝ) :=
       fun q ↦ Submodule.span ℝ (b '' {i | p i = q})
     ¬ asymFinThreeBilin.IsSymm ∧
@@ -751,7 +754,7 @@ theorem asymFinThree_negative_witnesses :
     let U₂ : Submodule ℝ (Fin 3 → ℝ) := Submodule.span ℝ {u₂}
     let W : Submodule ℝ (Fin 3 → ℝ) := Submodule.span ℝ {u₂, u₃}
     let V : Bool → Submodule ℝ (Fin 3 → ℝ) :=
-      fun q ↦ Submodule.span ℝ (Pi.basisFun ℝ (Fin 3) '' {i | decide (i.1 < 2) = q})
+      fun q ↦ Submodule.span ℝ (Pi.basisFun ℝ (Fin 3) '' {i | decide (i.val < 2) = q})
     let W' : Bool → Submodule ℝ (Fin 3 → ℝ) := fun b ↦ cond b ⊤ ⊥
     asymFinThreeBilin.IsOrthoSubmodules U₁ U₂ ∧
       ¬ asymFinThreeBilin.IsOrthoSubmodules U₂ U₁ ∧

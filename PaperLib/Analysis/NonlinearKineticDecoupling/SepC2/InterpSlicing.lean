@@ -70,22 +70,22 @@ lemma hypersurfaceDecouplingBound_mono {ι : Type*} {d : ℕ} {S : Finset ι}
 /-- Reindexing `HypersurfaceDecouplingBound` from `Fin N` to a `Finset` via an equivalence. -/
 lemma hypersurfaceDecouplingBound_of_equiv_fin {ι : Type*} {d N : ℕ} {S : Finset ι}
     (e : Fin N ≃ S) (f : ι → 𝓢(EuclideanSpace ℝ (Fin d), ℂ)) {p q C : ℝ}
-    (hb : HypersurfaceDecouplingBound Finset.univ (fun i ↦ f (e i).1) p q C) :
+    (hb : HypersurfaceDecouplingBound Finset.univ (fun i ↦ f (e i).val) p q C) :
     HypersurfaceDecouplingBound S f p q C := by
   rw [hypersurfaceDecouplingBound_iff] at hb ⊢
   have hsum1 : (∑ c ∈ S, (f c : EuclideanSpace ℝ (Fin d) → ℂ)) =
-      ∑ i : Fin N, (f (e i).1 : EuclideanSpace ℝ (Fin d) → ℂ) := by
+      ∑ i : Fin N, (f (e i).val : EuclideanSpace ℝ (Fin d) → ℂ) := by
     rw [← Finset.sum_coe_sort S]
-    exact (Fintype.sum_equiv e (fun i ↦ (f (e i).1 : EuclideanSpace ℝ (Fin d) → ℂ))
-      (fun c ↦ (f c.1 : EuclideanSpace ℝ (Fin d) → ℂ)) fun _ ↦ rfl).symm
+    exact (Fintype.sum_equiv e (fun i ↦ (f (e i).val : EuclideanSpace ℝ (Fin d) → ℂ))
+      (fun c ↦ (f c.val : EuclideanSpace ℝ (Fin d) → ℂ)) fun _ ↦ rfl).symm
   have hsum2 : ∑ c ∈ S,
         eLpNorm (f c : EuclideanSpace ℝ (Fin d) → ℂ) (ENNReal.ofReal p) volume ^ q =
-      ∑ i : Fin N, eLpNorm (f (e i).1 : EuclideanSpace ℝ (Fin d) → ℂ)
+      ∑ i : Fin N, eLpNorm (f (e i).val : EuclideanSpace ℝ (Fin d) → ℂ)
         (ENNReal.ofReal p) volume ^ q := by
     rw [← Finset.sum_coe_sort S]
     exact (Fintype.sum_equiv e
-      (fun i ↦ eLpNorm (f (e i).1 : _ → ℂ) (ENNReal.ofReal p) volume ^ q)
-      (fun c ↦ eLpNorm (f c.1 : _ → ℂ) (ENNReal.ofReal p) volume ^ q)
+      (fun i ↦ eLpNorm (f (e i).val : _ → ℂ) (ENNReal.ofReal p) volume ^ q)
+      (fun c ↦ eLpNorm (f c.val : _ → ℂ) (ENNReal.ofReal p) volume ^ q)
       fun _ ↦ rfl).symm
   rwa [hsum1, hsum2]
 
@@ -570,16 +570,16 @@ theorem modelDecouplingProp_le_critExp_thick {m : ℕ} (hm : ModelDecouplingProp
   let b_of : EuclideanSpace ℝ (Fin (m + 1)) → EuclideanSpace ℝ (Fin (m + 2)) :=
     fun c ↦ -L_of c (graphPoint (modelPhase η σ) c)
   let m_fn : Fin 𝓣.card → 𝓢(EuclideanSpace ℝ (Fin (m + 2)), ℂ) :=
-    fun i ↦ affineCubeCutoff (L_of (e i).1) (b_of (e i).1)
+    fun i ↦ affineCubeCutoff (L_of (e i).val) (b_of (e i).val)
   have hm_supp : ∀ i : Fin 𝓣.card,
       tsupport (m_fn i : EuclideanSpace ℝ (Fin (m + 2)) → ℂ) ⊆
         hypersurfaceVerticalNbhd (modelPhase η σ) (C_ver * r ^ 2)
-          (hypersurfaceCube (e i).1 (((3 / 2 : ℝ) * A) * r)) := fun i ↦
-    tsupport_capCutoff_subset_verticalNbhd hη hσ (by linarith) hCt_pos hr (e i).1
+          (hypersurfaceCube (e i).val (((3 / 2 : ℝ) * A) * r)) := fun i ↦
+    tsupport_capCutoff_subset_verticalNbhd hη hσ (by linarith) hCt_pos hr (e i).val
   have hov : ∀ ξ : EuclideanSpace ℝ (Fin (m + 2)),
       (Finset.univ.filter fun i : Fin 𝓣.card ↦ m_fn i ξ ≠ 0).card ≤ B_ov := fun ξ ↦ by
     let T_i := Finset.univ.filter fun i : Fin 𝓣.card ↦ m_fn i ξ ≠ 0
-    let T_c : Finset (EuclideanSpace ℝ (Fin (m + 1))) := T_i.image (fun i ↦ (e i).1)
+    let T_c : Finset (EuclideanSpace ℝ (Fin (m + 1))) := T_i.image (fun i ↦ (e i).val)
     have hcard_eq : T_i.card = T_c.card := by
       refine (Finset.card_image_of_injective T_i ?_).symm
       intro i₁ i₂ h
@@ -588,7 +588,7 @@ theorem modelDecouplingProp_le_critExp_thick {m : ℕ} (hm : ModelDecouplingProp
     have hpack : (T_c.card : ℝ) ≤ ((3 / 2 : ℝ) * A + 1) ^ (m + 1) := by
       have h1 := h𝓣.card_filter_inter_cube_le (A := (3 / 2 : ℝ) * A) (R := 0)
         (by positivity) le_rfl (hypersurfaceHorizProj ξ) T_c
-        (fun c hc ↦ by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hc; exact (e i).2)
+        (fun c hc ↦ by obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hc; exact (e i).property)
         (fun c hc ↦ by
           obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hc
           have hne : m_fn i ξ ≠ 0 := (Finset.mem_filter.mp hi).2
@@ -601,7 +601,7 @@ theorem modelDecouplingProp_le_critExp_thick {m : ℕ} (hm : ModelDecouplingProp
   have hker : ∀ i : Fin 𝓣.card,
       ∫ z, ‖(𝓕⁻ (m_fn i) : 𝓢(EuclideanSpace ℝ (Fin (m + 2)), ℂ)) z‖ ≤
         cubeCutoffL1Norm (m + 2) := fun i ↦
-    (integral_norm_fourierInv_affineCubeCutoff (L_of (e i).1) (b_of (e i).1)).le
+    (integral_norm_fourierInv_affineCubeCutoff (L_of (e i).val) (b_of (e i).val)).le
   let M₁ : ℝ := C_end * r ^ (-ε) * r ^ (-((m + 1 : ℝ) * ((1 : ℝ) / 2 - 1 / critExp m)))
   have hM₁_pos : 0 < M₁ := by positivity
   have hend : ∀ g : Fin 𝓣.card → 𝓢(EuclideanSpace ℝ (Fin (m + 2)), ℂ),
@@ -620,8 +620,8 @@ theorem modelDecouplingProp_le_critExp_thick {m : ℕ} (hm : ModelDecouplingProp
         ∑ c ∈ 𝓣, (g_c c : EuclideanSpace ℝ (Fin (m + 2)) → ℂ) := by
       rw [← Finset.sum_coe_sort 𝓣]
       exact Fintype.sum_equiv e (fun i ↦ (g i : EuclideanSpace ℝ (Fin (m + 2)) → ℂ))
-        (fun c ↦ (g_c c.1 : EuclideanSpace ℝ (Fin (m + 2)) → ℂ)) fun i ↦ by
-          simp [g_c, (e i).2]
+        (fun c ↦ (g_c c.val : EuclideanSpace ℝ (Fin (m + 2)) → ℂ)) fun i ↦ by
+          simp [g_c, (e i).property]
     have hsum2 : ∑ i : Fin 𝓣.card,
           eLpNorm (g i : EuclideanSpace ℝ (Fin (m + 2)) → ℂ)
             (ENNReal.ofReal (critExp m)) volume ^ critExp m =
@@ -630,21 +630,21 @@ theorem modelDecouplingProp_le_critExp_thick {m : ℕ} (hm : ModelDecouplingProp
       rw [← Finset.sum_coe_sort 𝓣]
       exact Fintype.sum_equiv e
         (fun i ↦ eLpNorm (g i : _ → ℂ) (ENNReal.ofReal (critExp m)) volume ^ critExp m)
-        (fun c ↦ eLpNorm (g_c c.1 : _ → ℂ) (ENNReal.ofReal (critExp m)) volume ^ critExp m)
-        fun i ↦ by simp [g_c, (e i).2]
+        (fun c ↦ eLpNorm (g_c c.val : _ → ℂ) (ENNReal.ofReal (critExp m)) volume ^ critExp m)
+        fun i ↦ by simp [g_c, (e i).property]
     rwa [hsum1, hsum2]
   have hsupp_one : ∀ i : Fin 𝓣.card,
-      ∀ ξ ∈ tsupport (𝓕 (f (e i).1 : EuclideanSpace ℝ (Fin (m + 2)) → ℂ)),
+      ∀ ξ ∈ tsupport (𝓕 (f (e i).val : EuclideanSpace ℝ (Fin (m + 2)) → ℂ)),
         m_fn i ξ = 1 := by
     intro i ξ hξ
     have ht_ge : 2 * (C_v * r ^ 2 + ((M + 1) / 2) * (m + 1 : ℝ) * (A * r / 2) ^ 2) ≤
         C_t * r ^ 2 := by
       have hnn : 0 ≤ (M + 1) * (m + 1 : ℝ) * A ^ 2 * r ^ 2 := by positivity
       dsimp [C_t]; nlinarith
-    have hcap := capAffineCLE_maps_cap_into_unitCube hη hσ (e i).1 hrA_pos ht_pos ht_ge
-    exact affineCubeCutoff_eq_one _ _ _ (hcap (hsupp (e i).1 (e i).2 hξ))
+    have hcap := capAffineCLE_maps_cap_into_unitCube hη hσ (e i).val hrA_pos ht_pos ht_ge
+    exact affineCubeCutoff_eq_one _ _ _ (hcap (hsupp (e i).val (e i).property hξ))
   have hinterp := decoupling_interp_from_endpoint m_fn hB_ov_ge1 (cubeCutoffL1Norm_pos (m + 2))
-    (critExp_gt_two m) hM₁_pos hov hker hend hp2 hpc (fun i ↦ f (e i).1) hsupp_one
+    (critExp_gt_two m) hM₁_pos hov hker hend hp2 hpc (fun i ↦ f (e i).val) hsupp_one
   refine hypersurfaceDecouplingBound_mono ?_ hinterp
   let θ : ℝ := ((1 : ℝ) / 2 - 1 / p) / ((1 : ℝ) / 2 - 1 / critExp m)
   have hden_pos : 0 < (1 : ℝ) / 2 - 1 / critExp m := by

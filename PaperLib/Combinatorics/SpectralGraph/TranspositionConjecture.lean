@@ -43,7 +43,7 @@ conjectures for the transposition graph $T_n = \mathrm{Cay}(\mathfrak{S}_n, \{(i
      `SimpleGraph.transpositionQuadraticSpectrumConjecture_of_forall_ge`) gluing the linear segment
      $[-n, n]$, the gap conjecture $[n + 1, y_1(n)]$, and the upper quadratic segment
      $[y_1(n), y_2(n)]$ via bipartite spectral symmetry
-     (`SimpleGraph.neg_mem_spectrumMultiset_transpositionGraph_iff`).
+     (`SimpleGraph.neg_mem_adjSpectrum_transpositionGraph_iff`).
 
 ## Main declarations
 
@@ -72,6 +72,11 @@ conjectures for the transposition graph $T_n = \mathrm{Cay}(\mathfrak{S}_n, \{(i
   `SimpleGraph.transpositionGapConjectureAt_three`,
   `SimpleGraph.transpositionQuadraticSpectrumConjectureAt_of_segments`,
   `SimpleGraph.transpositionQuadraticSpectrumConjecture_of_forall_ge`.
+
+## References
+
+* Artem Kravchuk, *Constructing segments of quadratic length in $Spec(T_n)$ through segments of
+  linear length*, arXiv:2404.00410 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -325,13 +330,13 @@ section OpenConjectures
 `SimpleGraph.transpositionGraph n`. -/
 def TranspositionGapConjectureAt (n : ℕ) : Prop :=
   ∀ m : ℤ, (n : ℤ) + 1 ≤ m → m ≤ transpositionLowerQuadraticEndpoint n →
-    (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset
+    (m : ℝ) ∈ (transpositionGraph n).adjSpectrum
 
 /-- Definitional unfolding of `SimpleGraph.TranspositionGapConjectureAt`. -/
 theorem transpositionGapConjectureAt_def (n : ℕ) :
     TranspositionGapConjectureAt n =
       (∀ m : ℤ, (n : ℤ) + 1 ≤ m → m ≤ transpositionLowerQuadraticEndpoint n →
-        (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset) :=
+        (m : ℝ) ∈ (transpositionGraph n).adjSpectrum) :=
   rfl
 
 /-- Logical characterization of `SimpleGraph.TranspositionGapConjectureAt`. -/
@@ -339,7 +344,7 @@ theorem transpositionGapConjectureAt_def (n : ℕ) :
 theorem transpositionGapConjectureAt_iff (n : ℕ) :
     TranspositionGapConjectureAt n ↔
       (∀ m : ℤ, (n : ℤ) + 1 ≤ m → m ≤ transpositionLowerQuadraticEndpoint n →
-        (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset) :=
+        (m : ℝ) ∈ (transpositionGraph n).adjSpectrum) :=
   Iff.rfl
 
 /-- **Transposition Gap Conjecture** (open): for all sufficiently large `n : ℕ`, every integer in
@@ -366,14 +371,14 @@ adjacency spectrum of `SimpleGraph.transpositionGraph n`. -/
 def TranspositionQuadraticSpectrumConjectureAt (n : ℕ) : Prop :=
   ∀ m : ℤ, -transpositionUpperQuadraticEndpoint n ≤ m →
     m ≤ transpositionUpperQuadraticEndpoint n →
-    (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset
+    (m : ℝ) ∈ (transpositionGraph n).adjSpectrum
 
 /-- Definitional unfolding of `SimpleGraph.TranspositionQuadraticSpectrumConjectureAt`. -/
 theorem transpositionQuadraticSpectrumConjectureAt_def (n : ℕ) :
     TranspositionQuadraticSpectrumConjectureAt n =
       (∀ m : ℤ, -transpositionUpperQuadraticEndpoint n ≤ m →
         m ≤ transpositionUpperQuadraticEndpoint n →
-        (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset) :=
+        (m : ℝ) ∈ (transpositionGraph n).adjSpectrum) :=
   rfl
 
 /-- Logical characterization of `SimpleGraph.TranspositionQuadraticSpectrumConjectureAt`. -/
@@ -382,7 +387,7 @@ theorem transpositionQuadraticSpectrumConjectureAt_iff (n : ℕ) :
     TranspositionQuadraticSpectrumConjectureAt n ↔
       (∀ m : ℤ, -transpositionUpperQuadraticEndpoint n ≤ m →
         m ≤ transpositionUpperQuadraticEndpoint n →
-        (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset) :=
+        (m : ℝ) ∈ (transpositionGraph n).adjSpectrum) :=
   Iff.rfl
 
 /-- **Transposition Quadratic Spectrum Conjecture** (open): for all sufficiently large `n : ℕ`,
@@ -421,7 +426,7 @@ theorem transpositionQuadraticSpectrumConjectureAt_zero :
   intro m hm_lo hm_hi
   have hm0 : m = 0 := by omega
   subst hm0
-  have hmem := totalContent_mem_spectrumMultiset_transpositionGraph 0 (Nat.Partition.indiscrete 0)
+  have hmem := totalContent_mem_adjSpectrum_transpositionGraph 0 (Nat.Partition.indiscrete 0)
   simpa using hmem
 
 /-- At `n = 1`, `SimpleGraph.TranspositionQuadraticSpectrumConjectureAt 1` holds unconditionally:
@@ -433,7 +438,7 @@ theorem transpositionQuadraticSpectrumConjectureAt_one :
   intro m hm_lo hm_hi
   have hm0 : m = 0 := by omega
   subst hm0
-  have hmem := totalContent_mem_spectrumMultiset_transpositionGraph 1 (Nat.Partition.indiscrete 1)
+  have hmem := totalContent_mem_adjSpectrum_transpositionGraph 1 (Nat.Partition.indiscrete 1)
   simpa using hmem
 
 /-- At `n = 2`, `SimpleGraph.TranspositionQuadraticSpectrumConjectureAt 2` fails unconditionally:
@@ -443,8 +448,8 @@ theorem not_transpositionQuadraticSpectrumConjectureAt_two :
     ¬ TranspositionQuadraticSpectrumConjectureAt 2 := by
   rw [transpositionQuadraticSpectrumConjectureAt_iff, transpositionUpperQuadraticEndpoint_two]
   intro h
-  have hmem : ((0 : ℤ) : ℝ) ∈ (transpositionGraph 2).spectrumMultiset := h 0 (by omega) (by omega)
-  rw [Int.cast_zero, mem_spectrumMultiset_transpositionGraph_iff] at hmem
+  have hmem : ((0 : ℤ) : ℝ) ∈ (transpositionGraph 2).adjSpectrum := h 0 (by omega) (by omega)
+  rw [Int.cast_zero, mem_adjSpectrum_transpositionGraph_iff] at hmem
   obtain ⟨lam, hlam⟩ := hmem
   have hzero : lam.totalContent = 0 := Int.cast_eq_zero.mp hlam
   rcases partition_two_cases lam with rfl | rfl
@@ -460,8 +465,8 @@ theorem not_transpositionQuadraticSpectrumConjectureAt_three :
     ¬ TranspositionQuadraticSpectrumConjectureAt 3 := by
   rw [transpositionQuadraticSpectrumConjectureAt_iff, transpositionUpperQuadraticEndpoint_three]
   intro h
-  have hmem : ((1 : ℤ) : ℝ) ∈ (transpositionGraph 3).spectrumMultiset := h 1 (by omega) (by omega)
-  rw [Int.cast_one, mem_spectrumMultiset_transpositionGraph_iff] at hmem
+  have hmem : ((1 : ℤ) : ℝ) ∈ (transpositionGraph 3).adjSpectrum := h 1 (by omega) (by omega)
+  rw [Int.cast_one, mem_adjSpectrum_transpositionGraph_iff] at hmem
   obtain ⟨lam, hlam⟩ := hmem
   have hone : lam.totalContent = 1 := by exact_mod_cast hlam
   rcases partition_three_cases lam with rfl | rfl | rfl
@@ -484,30 +489,30 @@ theorem transpositionGapConjectureAt_three :
 contains all integers in the linear segment `[-n, n]`, the gap segment
 `[n + 1, transpositionLowerQuadraticEndpoint n]`, and the upper quadratic segment
 `[transpositionLowerQuadraticEndpoint n, transpositionUpperQuadraticEndpoint n]`, then bipartite
-spectral symmetry (`SimpleGraph.neg_mem_spectrumMultiset_transpositionGraph_iff`) extends spectral
+spectral symmetry (`SimpleGraph.neg_mem_adjSpectrum_transpositionGraph_iff`) extends spectral
 membership across the full symmetric quadratic interval
 `[-transpositionUpperQuadraticEndpoint n, transpositionUpperQuadraticEndpoint n]`. -/
 theorem transpositionQuadraticSpectrumConjectureAt_of_segments {n : ℕ}
     (hLin : ∀ m : ℤ, -(n : ℤ) ≤ m → m ≤ (n : ℤ) →
-      (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset)
+      (m : ℝ) ∈ (transpositionGraph n).adjSpectrum)
     (hGap : TranspositionGapConjectureAt n)
     (hQuad : ∀ m : ℤ, transpositionLowerQuadraticEndpoint n ≤ m →
       m ≤ transpositionUpperQuadraticEndpoint n →
-      (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset) :
+      (m : ℝ) ∈ (transpositionGraph n).adjSpectrum) :
     TranspositionQuadraticSpectrumConjectureAt n := by
   rw [transpositionQuadraticSpectrumConjectureAt_iff]
   rw [transpositionGapConjectureAt_iff] at hGap
   have hPosTail : ∀ k : ℤ, (n : ℤ) + 1 ≤ k → k ≤ transpositionUpperQuadraticEndpoint n →
-      (k : ℝ) ∈ (transpositionGraph n).spectrumMultiset := by
+      (k : ℝ) ∈ (transpositionGraph n).adjSpectrum := by
     intro k hk_lo hk_hi
     rcases le_or_gt k (transpositionLowerQuadraticEndpoint n) with hk_gap | hk_quad
     · exact hGap k hk_lo hk_gap
     · exact hQuad k (le_of_lt hk_quad) hk_hi
   intro m hm_lo hm_hi
   rcases lt_or_ge m (-(n : ℤ)) with hm_neg | hm_ge_neg
-  · have hk_mem : ((-m : ℤ) : ℝ) ∈ (transpositionGraph n).spectrumMultiset :=
+  · have hk_mem : ((-m : ℤ) : ℝ) ∈ (transpositionGraph n).adjSpectrum :=
       hPosTail (-m) (by omega) (by omega)
-    rw [Int.cast_neg, neg_mem_spectrumMultiset_transpositionGraph_iff] at hk_mem
+    rw [Int.cast_neg, neg_mem_adjSpectrum_transpositionGraph_iff] at hk_mem
     exact hk_mem
   · rcases le_or_gt m (n : ℤ) with hm_le_n | hm_pos
     · exact hLin m hm_ge_neg hm_le_n
@@ -521,11 +526,11 @@ contains the linear segment `[-n, n]` and the upper quadratic segment
 `n₀` is the threshold of `TranspositionGapConjecture`). -/
 theorem transpositionQuadraticSpectrumConjecture_of_forall_ge {N : ℕ}
     (hLin : ∀ n ≥ N, ∀ m : ℤ, -(n : ℤ) ≤ m → m ≤ (n : ℤ) →
-      (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset)
+      (m : ℝ) ∈ (transpositionGraph n).adjSpectrum)
     (hGap : TranspositionGapConjecture)
     (hQuad : ∀ n ≥ N, ∀ m : ℤ, transpositionLowerQuadraticEndpoint n ≤ m →
       m ≤ transpositionUpperQuadraticEndpoint n →
-      (m : ℝ) ∈ (transpositionGraph n).spectrumMultiset) :
+      (m : ℝ) ∈ (transpositionGraph n).adjSpectrum) :
     TranspositionQuadraticSpectrumConjecture := by
   obtain ⟨n₀, hn₀⟩ := hGap.at
   exact ⟨max N n₀, fun n hn ↦ transpositionQuadraticSpectrumConjectureAt_of_segments

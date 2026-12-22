@@ -90,6 +90,9 @@ capacities:
   DOI `10.1287/mnsc.45.3.414`.
 - E. L. Lawler, *Fast Approximation Algorithms for Knapsack Problems*, Mathematics of Operations
   Research 4(4) (1979), 339–356, DOI `10.1287/moor.4.4.339`.
+* Souvik Bhattacharyya, Nisha Singh, Salman Haider, Balaji Nagarajan, Ved Prakash Dwivedi, et
+  al., *OPTIMUS: Optimization Productivity Tool for Intelligent Management of Utilizable Space*,
+  arXiv:2605.14430 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -179,14 +182,14 @@ theorem boolToBinaryVec_binaryVecToBool {n : ℕ} {x : Fin n → ℝ} (hx : IsBi
 /-- Bundled equivalence `{x : Fin n → ℝ // IsBinaryVec x} ≃ (Fin n → Bool)`. -/
 noncomputable def binaryVecToBoolEquiv {n : ℕ} :
     {x : Fin n → ℝ // IsBinaryVec x} ≃ (Fin n → Bool) where
-  toFun x := binaryVecToBool x.1
+  toFun x := binaryVecToBool x.val
   invFun b := ⟨boolToBinaryVec b, isBinaryVec_boolToBinaryVec b⟩
-  left_inv x := Subtype.ext (boolToBinaryVec_binaryVecToBool x.2)
+  left_inv x := Subtype.ext (boolToBinaryVec_binaryVecToBool x.property)
   right_inv b := binaryVecToBool_boolToBinaryVec b
 
 /-- Forward evaluation of `PaperLib.Optimization.binaryVecToBoolEquiv`. -/
 @[simp, grind =] lemma binaryVecToBoolEquiv_apply {n : ℕ} (x : {x : Fin n → ℝ // IsBinaryVec x}) :
-    binaryVecToBoolEquiv x = binaryVecToBool x.1 := by rfl
+    binaryVecToBoolEquiv x = binaryVecToBool x.val := by rfl
 
 /-- Inverse evaluation of `PaperLib.Optimization.binaryVecToBoolEquiv`. -/
 @[simp, grind =] lemma binaryVecToBoolEquiv_symm_apply {n : ℕ} (b : Fin n → Bool) :
@@ -259,8 +262,8 @@ theorem sum_mul_eq_knapsackValue_of_isBinaryVec {n : ℕ} (v : Fin n → ℝ)
 /-- Objective equivalence over the bundled subtype `{y : Fin n → ℝ // IsBinaryVec y}`. -/
 theorem knapsackValue_binaryVecToBoolEquiv {n : ℕ} (v : Fin n → ℝ)
     (y : {y : Fin n → ℝ // IsBinaryVec y}) :
-    knapsackValue v (binaryVecToBoolEquiv y) = ∑ i : Fin n, v i * y.1 i := by
-  rw [binaryVecToBoolEquiv_apply, sum_mul_eq_knapsackValue_of_isBinaryVec v y.2]
+    knapsackValue v (binaryVecToBoolEquiv y) = ∑ i : Fin n, v i * y.val i := by
+  rw [binaryVecToBoolEquiv_apply, sum_mul_eq_knapsackValue_of_isBinaryVec v y.property]
 
 /-- Linear 0-1 binary knapsack feasibility predicate: `knapsackWeight w x ≤ c`. -/
 def IsBinaryKnapsackFeasible {n : ℕ} (w : Fin n → ℕ) (c : ℕ) (x : Fin n → Bool) : Prop :=
@@ -319,9 +322,9 @@ theorem isBinaryVec_knapsack_feasible_iff {n : ℕ} (w : Fin n → ℕ) (c : ℕ
 /-- Real-vector feasibility equivalence over `{y : Fin n → ℝ // IsBinaryVec y}`. -/
 theorem isBinaryVec_knapsack_feasible_equiv_iff {n : ℕ} (w : Fin n → ℕ) (c : ℕ)
     (y : {y : Fin n → ℝ // IsBinaryVec y}) :
-    ∑ i : Fin n, (w i : ℝ) * y.1 i ≤ (c : ℝ) ↔
+    ∑ i : Fin n, (w i : ℝ) * y.val i ≤ (c : ℝ) ↔
       IsBinaryKnapsackFeasible w c (binaryVecToBoolEquiv y) :=
-  (isBinaryKnapsackFeasible_binaryVecToBool_iff w c y.2).symm
+  (isBinaryKnapsackFeasible_binaryVecToBool_iff w c y.property).symm
 
 end BinaryKnapsackDefs
 

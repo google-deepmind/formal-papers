@@ -13,10 +13,15 @@ import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.Matrix.Sqrt
+import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolevSharpness
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 
 /-!
 # Gross's Gaussian Logarithmic Sobolev Inequality and Sharp Gaussian Concentration
@@ -52,13 +57,11 @@ decay along the Mehler semigroup:
   `ProbabilityTheory.entropy_le_half_integral_deriv_sq_div_gaussianReal`: rotation interpolation
   entropy dissipation and Gaussian Fisher-information bound.
 * `ProbabilityTheory.logSobolevInequality_gaussianReal_zero_one`,
-  `ProbabilityTheory.logSobolevInequality_gaussianReal_zero_one_iff`,
   `ProbabilityTheory.logSobolevConstant_gaussianReal_zero_one`,
   `ProbabilityTheory.logSobolevInequality_gaussianReal`,
   `ProbabilityTheory.logSobolevInequality_gaussianReal_iff`,
   `ProbabilityTheory.logSobolevConstant_gaussianReal`: 1D Gross Gaussian LSI and optimal constants.
 * `ProbabilityTheory.logSobolevInequality_stdGaussian`,
-  `ProbabilityTheory.logSobolevInequality_stdGaussian_iff`,
   `ProbabilityTheory.logSobolevConstant_stdGaussian`,
   `ProbabilityTheory.logSobolevInequality_multivariateGaussian`: multivariate Gross LSI.
 * `ProbabilityTheory.entropy_mehler_le_gaussianReal`: exponential Mehler entropy decay.
@@ -739,17 +742,72 @@ theorem logSobolevInequality_gaussianReal_zero_one :
       (.of_forall fun x ↦ (hgn_tend x).pow 2)
   simpa only [mul_one] using le_of_tendsto hlim_ent (.of_forall hstep)
 
-/-- Exact characterization of admissible log-Sobolev constants for `gaussianReal 0 1`. -/
-theorem logSobolevInequality_gaussianReal_zero_one_iff {C : ℝ} :
-    (gaussianReal 0 1).LogSobolevInequality C ↔ 1 ≤ C :=
-  ⟨one_le_of_logSobolevInequality_gaussianReal, logSobolevInequality_gaussianReal_zero_one.mono⟩
+private lemma gaussianLSI_entropy_exp_half_sq (a : ℝ) :
+    (gaussianReal 0 1).entropy (fun x ↦ Real.exp (a * x / 2) ^ 2) =
+      (a ^ 2 / 2) * Real.exp (a ^ 2 / 2) := by
+  simp_rw [pow_two, Real.exp_half_mul_exp_half]
+  rw [Measure.entropy_def, integral_exp_mul_gaussianReal, Real.log_exp]
+  have hint : (∫ x : ℝ, Real.exp (a * x) * Real.log (Real.exp (a * x)) ∂gaussianReal 0 1) =
+      a * ∫ x : ℝ, x * Real.exp (a * x) ∂gaussianReal 0 1 := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only; rw [Real.log_exp]; ring
+  rw [hint, integral_mul_exp_mul_gaussianReal, NNReal.coe_one]
+  ring_nf
+
+private lemma gaussianLSI_energy_exp_half (a : ℝ) :
+    (∫ x : ℝ, ‖fderiv ℝ (fun y : ℝ ↦ Real.exp (a * y / 2)) x‖ ^ 2 ∂gaussianReal 0 1) =
+      (a ^ 2 / 4) * Real.exp (a ^ 2 / 2) := by
+  have heq : (fun x : ℝ ↦ ‖fderiv ℝ (fun y : ℝ ↦ Real.exp (a * y / 2)) x‖ ^ 2) =
+      fun x ↦ (a ^ 2 / 4) * Real.exp (a * x) := by
+    funext x
+    have hfun : (fun y : ℝ ↦ Real.exp (a * y / 2)) = fun y ↦ Real.exp ((a / 2) * y) := by
+      funext y; congr 1; ring
+    rw [hfun, norm_fderiv_exp_mul]
+    have hx : (a / 2) * x = a * x / 2 := by ring
+    rw [hx, mul_pow, sq_abs, pow_two (Real.exp (a * x / 2)), Real.exp_half_mul_exp_half]
+    ring
+  rw [heq, integral_const_mul, integral_exp_mul_gaussianReal]
+  norm_num
+
+private lemma gaussianLSI_one_le {C : ℝ}
+    (hC : (gaussianReal 0 1).LogSobolevInequality C) : 1 ≤ C := by
+  let f : ℝ → ℝ := fun x ↦ Real.exp (1 * x / 2)
+  have hf : ContDiff ℝ ∞ f := by dsimp [f]; fun_prop
+  have hsg : HasSubgaussianMGF (fun x : ℝ ↦ x) 1 (gaussianReal 0 1) :=
+    ⟨integrable_exp_mul_gaussianReal, fun t ↦ by simp [mgf_fun_id_gaussianReal]⟩
+  have hdf : MemLp (fun x ↦ ‖fderiv ℝ f x‖) 2 (gaussianReal 0 1) := by
+    have h : MemLp (fun x : ℝ ↦ |(1 : ℝ) / 2| * Real.exp ((1 / 2) * x)) 2
+        (gaussianReal 0 1) := by
+      simpa using (hsg.memLp_exp_mul (1 / 2) 2).const_mul |(1 : ℝ) / 2|
+    convert h using 1
+    funext x
+    dsimp [f]
+    have hfun : (fun y : ℝ ↦ Real.exp (1 * y / 2)) = fun y ↦ Real.exp ((1 / 2) * y) := by
+      funext y; congr 1; ring
+    rw [hfun, norm_fderiv_exp_mul]
+  have hf2 : Integrable (fun x ↦ f x ^ 2) (gaussianReal 0 1) := by
+    simp_rw [f, pow_two, Real.exp_half_mul_exp_half]
+    exact integrable_exp_mul_gaussianReal 1
+  have hf2log : Integrable (fun x ↦ f x ^ 2 * Real.log (f x ^ 2)) (gaussianReal 0 1) := by
+    have h := integrable_mul_exp_mul_gaussianReal 0 1 1
+    convert h using 1
+    funext x
+    simp only [f, one_mul]
+    rw [pow_two (Real.exp (x / 2)), Real.exp_half_mul_exp_half, Real.log_exp]
+    ring
+  have h := hC.apply f hf hdf hf2 hf2log
+  dsimp [f] at h
+  rw [gaussianLSI_entropy_exp_half_sq, gaussianLSI_energy_exp_half] at h
+  have hexp : 0 < Real.exp ((1 : ℝ) ^ 2 / 2) := Real.exp_pos _
+  nlinarith
 
 /-- The optimal logarithmic Sobolev constant of `gaussianReal 0 1` is `1`. -/
 theorem logSobolevConstant_gaussianReal_zero_one :
     Measure.logSobolevConstant (gaussianReal 0 1) = 1 :=
   le_antisymm (logSobolevInequality_gaussianReal_zero_one.logSobolevConstant_le (C := 1))
     (Measure.le_logSobolevConstant fun _ h ↦ by
-      exact_mod_cast one_le_of_logSobolevInequality_gaussianReal h)
+      exact_mod_cast gaussianLSI_one_le h)
 
 /-- Every 1D Gaussian measure `gaussianReal m v` satisfies `LogSobolevInequality` with constant
 `(v : ℝ)` (including the degenerate case `v = 0`). -/
@@ -789,7 +847,7 @@ theorem logSobolevInequality_gaussianReal_iff (m : ℝ) (v : ℝ≥0) {C : ℝ} 
       congr 1
       · field_simp [Real.sqrt_ne_zero'.mpr hv_pos]; ring
       · apply NNReal.eq; simp [inv_pow, Real.sq_sqrt hv_pos.le, inv_mul_cancel₀ hv_pos.ne']
-    have h1 := one_le_of_logSobolevInequality_gaussianReal
+    have h1 := gaussianLSI_one_le
       (by rw [hmap]; exact (h.map_add_right (-m)).map_smul)
     rw [inv_pow, Real.sq_sqrt hv_pos.le] at h1
     have hmul := mul_le_mul_of_nonneg_left h1 hv_pos.le
@@ -821,27 +879,19 @@ theorem logSobolevInequality_stdGaussian : (stdGaussian E).LogSobolevInequality 
   simpa only [stdGaussian_map] using
     hpi.map_linearIsometryEquiv (stdOrthonormalBasis ℝ E).repr.symm
 
-/-- On a nontrivial finite-dimensional real inner product space `E`, `stdGaussian E` satisfies
-`LogSobolevInequality` with constant `C` if and only if `1 ≤ C`. -/
-@[simp]
-theorem logSobolevInequality_stdGaussian_iff [Nontrivial E] {C : ℝ} :
-    (stdGaussian E).LogSobolevInequality C ↔ 1 ≤ C := by
-  refine ⟨fun h ↦ ?_, (logSobolevInequality_stdGaussian E).mono⟩
-  have hpos : 0 < Module.finrank ℝ E := Module.finrank_pos
-  have hpi : ((Measure.pi fun _ : Fin (Module.finrank ℝ E) ↦ gaussianReal 0 1).map
-      (WithLp.toLp 2)).LogSobolevInequality C := by
-    rw [map_pi_eq_stdGaussian]
-    simpa only [stdGaussian_map] using h.map_linearIsometryEquiv (stdOrthonormalBasis ℝ E).repr
-  exact one_le_of_logSobolevInequality_gaussianReal (hpi.of_piLp ⟨0, hpos⟩)
-
 /-- On a nontrivial finite-dimensional real inner product space `E`, the optimal logarithmic
 Sobolev constant of `stdGaussian E` is `1`. -/
 @[simp]
 theorem logSobolevConstant_stdGaussian [Nontrivial E] :
     Measure.logSobolevConstant (stdGaussian E) = 1 :=
   le_antisymm ((logSobolevInequality_stdGaussian E).logSobolevConstant_le (C := 1))
-    (Measure.le_logSobolevConstant fun _ h ↦ by
-      exact_mod_cast (logSobolevInequality_stdGaussian_iff E).mp h)
+    (Measure.le_logSobolevConstant fun C h ↦ by
+      have hpos : 0 < Module.finrank ℝ E := Module.finrank_pos
+      have hpi : ((Measure.pi fun _ : Fin (Module.finrank ℝ E) ↦ gaussianReal 0 1).map
+          (WithLp.toLp 2)).LogSobolevInequality C := by
+        rw [map_pi_eq_stdGaussian]
+        simpa only [stdGaussian_map] using h.map_linearIsometryEquiv (stdOrthonormalBasis ℝ E).repr
+      exact_mod_cast gaussianLSI_one_le (hpi.of_piLp ⟨0, hpos⟩))
 
 /-- **General multivariate Gaussian logarithmic Sobolev inequality**: for any finite index type `ι`,
 mean `m : EuclideanSpace ℝ ι`, and symmetric positive-semidefinite covariance matrix
@@ -1010,8 +1060,8 @@ function `f : E → ℝ` has centered sub-Gaussian MGF with optimal variance pro
 theorem hasSubgaussianMGF_stdGaussian_sub_integral_of_lipschitzWith {K : ℝ≥0} {f : E → ℝ}
     (hf : LipschitzWith K f) :
     HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂stdGaussian E) (K ^ 2) (stdGaussian E) := by
-  simpa only [one_mul] using
-    (logSobolevInequality_stdGaussian E).hasSubgaussianMGF_sub_integral_of_lipschitzWith
+  simpa only [Real.toNNReal_one, one_mul] using
+    (logSobolevInequality_stdGaussian E).hasSubgaussianMGF_of_lipschitzWith
       (C := 1) hf
 
 /-- **Sharp one-sided Gaussian Lipschitz tail bound**: under `stdGaussian E`, every `K`-Lipschitz
@@ -1034,7 +1084,7 @@ theorem measureReal_stdGaussian_abs_sub_integral_ge_le_of_lipschitzWith {K : ℝ
     (hf : LipschitzWith K f) {ε : ℝ} (hε : 0 ≤ ε) :
     (stdGaussian E).real {x | ε ≤ |f x - ∫ y, f y ∂stdGaussian E|} ≤
       2 * Real.exp (-ε ^ 2 / (2 * (K : ℝ) ^ 2)) := by
-  simpa only [NNReal.coe_one, mul_one] using
+  simpa only [one_mul] using
     (logSobolevInequality_stdGaussian E).measureReal_abs_sub_integral_ge_le_of_lipschitzWith
       (C := 1) hf hε
 
@@ -1131,9 +1181,9 @@ theorem exists_gaussian_lsi_sharpness_witness :
       ∃ f : ℝ → ℝ, (gaussianReal 0 1).entropy (fun x ↦ f x ^ 2) =
         2 * ∫ x, ‖fderiv ℝ f x‖ ^ 2 ∂gaussianReal 0 1 ∧
         0 < (gaussianReal 0 1).entropy (fun x ↦ f x ^ 2) := by
-  refine ⟨logSobolevInequality_gaussianReal_zero_one,
-    fun x ↦ Real.exp (1 * x / 2), entropy_exp_half_sq_eq_two_energy_gaussianReal 1, ?_⟩
-  rw [entropy_exp_half_sq_gaussianReal]; positivity
+  refine ⟨logSobolevInequality_gaussianReal_zero_one, fun x ↦ Real.exp (1 * x / 2), ?_, ?_⟩
+  · rw [gaussianLSI_entropy_exp_half_sq, gaussianLSI_energy_exp_half]; ring
+  · rw [gaussianLSI_entropy_exp_half_sq]; positivity
 
 end SharpnessWitness
 

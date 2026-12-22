@@ -22,7 +22,7 @@ NK_*(\mathcal{T}(A, \alpha))$ via a three-term Cuntz homotopy on `HilbertSeq K`.
   `nk1_pvToeplitz_baseIncl_bijective`.
 -/
 
-@[expose] public section
+public section
 
 open scoped CStarAlgebra ComplexOrder Topology InnerProductSpace
 
@@ -36,7 +36,7 @@ variable {I E : Type*} [NonUnitalCStarAlgebra I] [CStarAlgebra E]
 
 /-- The double $D(E, I) = \{(x, y) \in E \times E \mid x - y \in \mathrm{range}(\iota)\}$ of a
 closed two-sided ideal $\iota : I \hookrightarrow E$. -/
-def idealDoubleSubalgebra (ι : I →⋆ₙₐ[ℂ] E)
+@[expose] def idealDoubleSubalgebra (ι : I →⋆ₙₐ[ℂ] E)
     (hleft : ∀ e : E, ∀ x : I, ∃ y : I, ι y = e * ι x)
     (hright : ∀ x : I, ∀ e : E, ∃ y : I, ι y = ι x * e) :
     StarSubalgebra ℂ (E × E) where
@@ -68,7 +68,7 @@ lemma isClosed_idealDoubleSubalgebra {ι : I →⋆ₙₐ[ℂ] E} (hclosed : IsC
   hclosed.preimage (continuous_fst.sub continuous_snd)
 
 /-- Wrapper type for the ideal double $D(E, I)$ with `CStarAlgebra` and spectral order. -/
-def IdealDouble (ι : I →⋆ₙₐ[ℂ] E) (_ : IsClosed (Set.range ι))
+@[expose] def IdealDouble (ι : I →⋆ₙₐ[ℂ] E) (_ : IsClosed (Set.range ι))
     (hleft : ∀ e : E, ∀ x : I, ∃ y : I, ι y = e * ι x)
     (hright : ∀ x : I, ∀ e : E, ∃ y : I, ι y = ι x * e) : Type _ :=
   idealDoubleSubalgebra ι hleft hright
@@ -82,21 +82,21 @@ noncomputable instance instCStarAlgebraIdealDouble (ι : I →⋆ₙₐ[ℂ] E)
     (isClosed_idealDoubleSubalgebra hclosed hleft hright)
 
 /-- Spectral partial order on `IdealDouble`. -/
-noncomputable instance (priority := high) instPartialOrderIdealDouble (ι : I →⋆ₙₐ[ℂ] E)
+noncomputable instance instPartialOrderIdealDouble (ι : I →⋆ₙₐ[ℂ] E)
     (hclosed : IsClosed (Set.range ι)) (hleft : ∀ e : E, ∀ x : I, ∃ y : I, ι y = e * ι x)
     (hright : ∀ x : I, ∀ e : E, ∃ y : I, ι y = ι x * e) :
     PartialOrder (IdealDouble ι hclosed hleft hright) :=
   CStarAlgebra.spectralOrder (IdealDouble ι hclosed hleft hright)
 
 /-- Spectral `StarOrderedRing` structure on `IdealDouble`. -/
-noncomputable instance (priority := high) instStarOrderedRingIdealDouble (ι : I →⋆ₙₐ[ℂ] E)
+noncomputable instance instStarOrderedRingIdealDouble (ι : I →⋆ₙₐ[ℂ] E)
     (hclosed : IsClosed (Set.range ι)) (hleft : ∀ e : E, ∀ x : I, ∃ y : I, ι y = e * ι x)
     (hright : ∀ x : I, ∀ e : E, ∃ y : I, ι y = ι x * e) :
     StarOrderedRing (IdealDouble ι hclosed hleft hright) :=
   CStarAlgebra.spectralOrderedRing (IdealDouble ι hclosed hleft hright)
 
 /-- Non-unital spectral `StarOrderedRing` structure on `IdealDouble`. -/
-noncomputable instance (priority := high) instStarOrderedRingIdealDoubleNonUnital (ι : I →⋆ₙₐ[ℂ] E)
+noncomputable instance instStarOrderedRingIdealDoubleNonUnital (ι : I →⋆ₙₐ[ℂ] E)
     (hclosed : IsClosed (Set.range ι)) (hleft : ∀ e : E, ∀ x : I, ∃ y : I, ι y = e * ι x)
     (hright : ∀ x : I, ∀ e : E, ∃ y : I, ι y = ι x * e) :
     @StarOrderedRing (IdealDouble ι hclosed hleft hright)
@@ -111,13 +111,14 @@ variable {ι : I →⋆ₙₐ[ℂ] E} {hclosed : IsClosed (Set.range ι)}
   {hright : ∀ x : I, ∀ e : E, ∃ y : I, ι y = ι x * e}
 
 /-- Constructor for `IdealDouble`. -/
-def mk (x y : E) (h : x - y ∈ Set.range ι) : IdealDouble ι hclosed hleft hright := ⟨(x, y), h⟩
+@[expose] def mk (x y : E) (h : x - y ∈ Set.range ι) :
+    IdealDouble ι hclosed hleft hright := ⟨(x, y), h⟩
 
 /-- First coordinate of an element of `IdealDouble`. -/
-def fst (p : IdealDouble ι hclosed hleft hright) : E := p.1.1
+@[expose] def fst (p : IdealDouble ι hclosed hleft hright) : E := p.val.1
 
 /-- Second coordinate of an element of `IdealDouble`. -/
-def snd (p : IdealDouble ι hclosed hleft hright) : E := p.1.2
+@[expose] def snd (p : IdealDouble ι hclosed hleft hright) : E := p.val.2
 
 /-- First projection of `IdealDouble.mk`. -/
 @[simp] lemma fst_mk (x y : E) (h : x - y ∈ Set.range ι) :
@@ -132,37 +133,37 @@ lemma ext {p q : IdealDouble ι hclosed hleft hright}
     (h1 : fst p = fst q) (h2 : snd p = snd q) : p = q := Subtype.ext (Prod.ext h1 h2)
 
 /-- The coordinate difference `fst p - snd p` lies in `Set.range ι`. -/
-lemma sub_mem (p : IdealDouble ι hclosed hleft hright) : fst p - snd p ∈ Set.range ι := p.2
+lemma sub_mem (p : IdealDouble ι hclosed hleft hright) : fst p - snd p ∈ Set.range ι := p.property
 
 /-- First projection $D(E, I) \to E$. -/
-def fstHom : IdealDouble ι hclosed hleft hright →⋆ₐ[ℂ] E :=
+@[expose] def fstHom : IdealDouble ι hclosed hleft hright →⋆ₐ[ℂ] E :=
   { toFun := fst, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
     map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
 
 /-- Second projection $D(E, I) \to E$. -/
-def sndHom : IdealDouble ι hclosed hleft hright →⋆ₐ[ℂ] E :=
+@[expose] def sndHom : IdealDouble ι hclosed hleft hright →⋆ₐ[ℂ] E :=
   { toFun := snd, map_one' := rfl, map_mul' := fun _ _ ↦ rfl, map_zero' := rfl,
     map_add' := fun _ _ ↦ rfl, commutes' := fun _ ↦ rfl, map_star' := fun _ ↦ rfl }
 
 /-- Non-unital second projection $D(E, I) \to⋆ₙₐ E$. -/
-def sndNonUnitalHom : IdealDouble ι hclosed hleft hright →⋆ₙₐ[ℂ] E :=
+@[expose] def sndNonUnitalHom : IdealDouble ι hclosed hleft hright →⋆ₙₐ[ℂ] E :=
   { toFun := snd, map_zero' := rfl, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl,
     map_mul' := fun _ _ ↦ rfl, map_star' := fun _ ↦ rfl }
 
 /-- Diagonal splitting $E \to D(E, I)$, $e \mapsto (e, e)$. -/
-def diag : E →⋆ₐ[ℂ] IdealDouble ι hclosed hleft hright :=
+@[expose] def diag : E →⋆ₐ[ℂ] IdealDouble ι hclosed hleft hright :=
   { toFun := fun e ↦ mk e e ⟨0, by rw [map_zero, sub_self]⟩, map_one' := ext rfl rfl,
     map_mul' := fun _ _ ↦ ext rfl rfl, map_zero' := ext rfl rfl, map_add' := fun _ _ ↦ ext rfl rfl,
     commutes' := fun _ ↦ ext rfl rfl, map_star' := fun _ ↦ ext rfl rfl }
 
 /-- Non-unital diagonal splitting $E \to⋆ₙₐ D(E, I)$, $e \mapsto (e, e)$. -/
-def diagNonUnitalHom : E →⋆ₙₐ[ℂ] IdealDouble ι hclosed hleft hright :=
+@[expose] def diagNonUnitalHom : E →⋆ₙₐ[ℂ] IdealDouble ι hclosed hleft hright :=
   { toFun := fun e ↦ mk e e ⟨0, by rw [map_zero, sub_self]⟩, map_zero' := ext rfl rfl,
     map_add' := fun _ _ ↦ ext rfl rfl, map_smul' := fun _ _ ↦ ext rfl rfl,
     map_mul' := fun _ _ ↦ ext rfl rfl, map_star' := fun _ ↦ ext rfl rfl }
 
 /-- Ideal inclusion $I \hookrightarrow D(E, I)$, $x \mapsto (\iota(x), 0)$. -/
-def incl : I →⋆ₙₐ[ℂ] IdealDouble ι hclosed hleft hright :=
+@[expose] def incl : I →⋆ₙₐ[ℂ] IdealDouble ι hclosed hleft hright :=
   { toFun := fun x ↦ mk (ι x) 0 ⟨x, by rw [sub_zero]⟩, map_zero' := ext (map_zero ι) rfl,
     map_add' := fun x y ↦ ext (map_add ι x y) (zero_add _).symm,
     map_smul' := fun c x ↦ ext (map_smul ι c x) (smul_zero _).symm,
@@ -204,7 +205,7 @@ lemma exact (p : IdealDouble ι hclosed hleft hright) :
       ∃ x : I, incl (ι := ι) (hclosed := hclosed) (hleft := hleft) (hright := hright) x = p := by
   refine ⟨fun hp ↦ ?_, by rintro ⟨x, rfl⟩; rfl⟩
   have hp' : snd p = 0 := hp
-  obtain ⟨x, hx⟩ := p.2
+  obtain ⟨x, hx⟩ := p.property
   exact ⟨x, ext (by change ι x = fst p; rw [hx]; change fst p - snd p = fst p; rw [hp', sub_zero])
     hp'.symm⟩
 
@@ -359,7 +360,7 @@ lemma map_incl_projNK1 [PartialOrder I] [StarOrderedRing I] [PartialOrder E] [St
 
 /-- Functorial non-unital morphism $D(E_1, I_1) \to⋆ₙₐ D(E_2, I_2)$ induced by a pair $(f_E, f_I)$
 commuting with the ideal inclusions. -/
-def mapPairNonUnital {I₂ E₂ : Type*} [NonUnitalCStarAlgebra I₂] [CStarAlgebra E₂]
+@[expose] def mapPairNonUnital {I₂ E₂ : Type*} [NonUnitalCStarAlgebra I₂] [CStarAlgebra E₂]
     {ι₂ : I₂ →⋆ₙₐ[ℂ] E₂} {hclosed₂ : IsClosed (Set.range ι₂)}
     {hleft₂ : ∀ e : E₂, ∀ x : I₂, ∃ y : I₂, ι₂ y = e * ι₂ x}
     {hright₂ : ∀ x : I₂, ∀ e : E₂, ∃ y : I₂, ι₂ y = ι₂ x * e}
@@ -367,7 +368,7 @@ def mapPairNonUnital {I₂ E₂ : Type*} [NonUnitalCStarAlgebra I₂] [CStarAlge
     (hcomm : fE.comp ι = ι₂.comp fI) :
     IdealDouble ι hclosed hleft hright →⋆ₙₐ[ℂ] IdealDouble ι₂ hclosed₂ hleft₂ hright₂ where
   toFun p := mk (fE (fst p)) (fE (snd p)) (by
-    obtain ⟨x, hx⟩ := p.2
+    obtain ⟨x, hx⟩ := p.property
     refine ⟨fI x, ?_⟩
     have hc : fE (ι x) = ι₂ (fI x) := DFunLike.congr_fun hcomm x
     rw [← hc, hx, map_sub]; rfl)
@@ -444,7 +445,7 @@ variable {K T : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [Complet
 
 /-- The idealizer (multiplier subalgebra) of $\mathcal{K}_\rho(T)$ inside
 $\mathcal{B}(\ell^2(\mathbb{N}, K))$. -/
-def compactIdealizerSubalgebra (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) :
+@[expose] def compactIdealizerSubalgebra (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) :
     StarSubalgebra ℂ (HilbertSeq K →L[ℂ] HilbertSeq K) where
   carrier := {X | ∀ y ∈ compactSubalgebra (toNonUnitalRep ρ),
     X * y ∈ compactSubalgebra (toNonUnitalRep ρ) ∧ y * X ∈ compactSubalgebra (toNonUnitalRep ρ)}
@@ -470,8 +471,8 @@ instance isClosed_compactIdealizerSubalgebra (ρ : T →⋆ₐ[ℂ] (K →L[ℂ]
     IsClosed (compactIdealizerSubalgebra ρ : Set (HilbertSeq K →L[ℂ] HilbertSeq K)) := by
   have heq : (compactIdealizerSubalgebra ρ : Set (HilbertSeq K →L[ℂ] HilbertSeq K)) =
       ⋂ y : compactSubalgebra (toNonUnitalRep ρ),
-        ({X | X * y.1 ∈ compactSubalgebra (toNonUnitalRep ρ)} ∩
-          {X | y.1 * X ∈ compactSubalgebra (toNonUnitalRep ρ)}) := by
+        ({X | X * y.val ∈ compactSubalgebra (toNonUnitalRep ρ)} ∩
+          {X | y.val * X ∈ compactSubalgebra (toNonUnitalRep ρ)}) := by
     ext X; simp [compactIdealizerSubalgebra]
   rw [heq]
   exact isClosed_iInter fun y ↦
@@ -482,7 +483,8 @@ instance isClosed_compactIdealizerSubalgebra (ρ : T →⋆ₐ[ℂ] (K →L[ℂ]
 
 /-- Wrapper type for the idealizer of $\mathcal{K}_\rho(T)$ in
 $\mathcal{B}(\ell^2(\mathbb{N}, K))$. -/
-def CompactIdealizer (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) : Type _ := compactIdealizerSubalgebra ρ
+@[expose] def CompactIdealizer (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) : Type _ :=
+  compactIdealizerSubalgebra ρ
 
 /-- Canonical $C^*$-algebra structure on `CompactIdealizer ρ`. -/
 noncomputable instance instCStarAlgebraCompactIdealizer (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) :
@@ -490,20 +492,20 @@ noncomputable instance instCStarAlgebraCompactIdealizer (ρ : T →⋆ₐ[ℂ] (
   inferInstanceAs (CStarAlgebra (compactIdealizerSubalgebra ρ))
 
 /-- Spectral partial order on `CompactIdealizer ρ`. -/
-noncomputable instance (priority := high) instPartialOrderCompactIdealizer
+noncomputable instance instPartialOrderCompactIdealizer
     (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) : PartialOrder (CompactIdealizer ρ) :=
   CStarAlgebra.spectralOrder (CompactIdealizer ρ)
 
 /-- Spectral `StarOrderedRing` structure on `CompactIdealizer ρ`. -/
-noncomputable instance (priority := high) instStarOrderedRingCompactIdealizer
+noncomputable instance instStarOrderedRingCompactIdealizer
     (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) : StarOrderedRing (CompactIdealizer ρ) :=
   CStarAlgebra.spectralOrderedRing (CompactIdealizer ρ)
 
 namespace CompactIdealizer
 
 /-- Underlying operator in $\mathcal{B}(\ell^2(\mathbb{N}, K))$. -/
-def val (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) (X : CompactIdealizer ρ) :
-    HilbertSeq K →L[ℂ] HilbertSeq K := X.1
+@[expose] def val (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) (X : CompactIdealizer ρ) :
+    HilbertSeq K →L[ℂ] HilbertSeq K := Subtype.val X
 
 /-- Extensionality for `CompactIdealizer ρ` via underlying operators. -/
 lemma ext {ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)} {X Y : CompactIdealizer ρ}
@@ -536,9 +538,10 @@ lemma ext {ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)} {X Y : CompactIdealizer ρ}
     val ρ (star X) = star (val ρ X) := rfl
 
 /-- Inclusion of $\mathcal{K}_\rho(T)$ as a closed two-sided ideal of `CompactIdealizer ρ`. -/
-noncomputable def inclCompact (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) :
+@[expose] noncomputable def inclCompact (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) :
     CompactStabAlg (toNonUnitalRep ρ) →⋆ₙₐ[ℂ] CompactIdealizer ρ :=
-  { toFun := fun k ↦ ⟨compactVal (toNonUnitalRep ρ) k, fun _ hy ↦ ⟨mul_mem k.2 hy, mul_mem hy k.2⟩⟩,
+  { toFun := fun k ↦
+      ⟨compactVal (toNonUnitalRep ρ) k, fun _ hy ↦ ⟨mul_mem k.property hy, mul_mem hy k.property⟩⟩,
     map_zero' := ext rfl, map_add' := fun _ _ ↦ ext rfl, map_smul' := fun _ _ ↦ ext rfl,
     map_mul' := fun _ _ ↦ ext rfl, map_star' := fun _ ↦ ext rfl }
 
@@ -564,16 +567,18 @@ lemma isClosed_range_inclCompact (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) :
 lemma inclCompact_left_ideal (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) (X : CompactIdealizer ρ)
     (k : CompactStabAlg (toNonUnitalRep ρ)) :
     ∃ k' : CompactStabAlg (toNonUnitalRep ρ), inclCompact ρ k' = X * inclCompact ρ k :=
-  ⟨compactMk (toNonUnitalRep ρ) (val ρ X * compactVal (toNonUnitalRep ρ) k) (X.2 _ k.2).1, ext rfl⟩
+  ⟨compactMk (toNonUnitalRep ρ) (val ρ X * compactVal (toNonUnitalRep ρ) k)
+    (X.property _ k.property).1, ext rfl⟩
 
 /-- Right-ideal absorption of `CompactIdealizer.inclCompact ρ` inside `CompactIdealizer ρ`. -/
 lemma inclCompact_right_ideal (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K))
     (k : CompactStabAlg (toNonUnitalRep ρ)) (X : CompactIdealizer ρ) :
     ∃ k' : CompactStabAlg (toNonUnitalRep ρ), inclCompact ρ k' = inclCompact ρ k * X :=
-  ⟨compactMk (toNonUnitalRep ρ) (compactVal (toNonUnitalRep ρ) k * val ρ X) (X.2 _ k.2).2, ext rfl⟩
+  ⟨compactMk (toNonUnitalRep ρ) (compactVal (toNonUnitalRep ρ) k * val ρ X)
+    (X.property _ k.property).2, ext rfl⟩
 
 /-- The unilateral shift `hilbertShift K` as an isometry in `CompactIdealizer ρ`. -/
-noncomputable def shift (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) : CompactIdealizer ρ :=
+@[expose] noncomputable def shift (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) : CompactIdealizer ρ :=
   ⟨hilbertShift K, fun y hy ↦
     ⟨hilbertShift_mul_mem_compactSubalgebra (toNonUnitalRep ρ) hy,
      by simpa only [star_mul, star_star] using
@@ -587,7 +592,7 @@ lemma star_shift_mul_shift (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) : star (shift
   ext (star_hilbertShift_mul_self K)
 
 /-- Matrix unit $E_{i, j}(x) = V_i \rho(x) V_j^*$ in $\mathcal{K}_\rho(T)$. -/
-noncomputable def matUnit (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) (i j : ℕ) (x : T) :
+@[expose] noncomputable def matUnit (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) (i j : ℕ) (x : T) :
     CompactStabAlg (toNonUnitalRep ρ) :=
   compactMk (toNonUnitalRep ρ) ((coordIncl K i).comp ((ρ x).comp (coordEval K j)))
     (coordIncl_comp_rep_comp_coordEval_mem_compactSubalgebra (toNonUnitalRep ρ) i j x)
@@ -631,7 +636,7 @@ private lemma mem_iSup_compactEmbed_h {H B : Type*}
 
 /-- Twisted diagonal representation $a \mapsto \mathrm{diag}(\rho(f(\alpha^{-k}(a))))$ inside
 `CompactIdealizer ρ`. -/
-noncomputable def twistDiag {A : Type*} [CStarAlgebra A]
+@[expose] noncomputable def twistDiag {A : Type*} [CStarAlgebra A]
     (ρ : T →⋆ₐ[ℂ] (K →L[ℂ] K)) (f : A →⋆ₐ[ℂ] T) (α : A ≃⋆ₐ[ℂ] A) :
     A →⋆ₐ[ℂ] CompactIdealizer ρ :=
   have hleft_mem : ∀ (a : A) {y : HilbertSeq K →L[ℂ] HilbertSeq K},
@@ -644,24 +649,25 @@ noncomputable def twistDiag {A : Type*} [CStarAlgebra A]
     obtain ⟨n, M, rfl⟩ := mem_iSup_compactEmbed_h (toNonUnitalRep ρ) hz
     let M' : NonUnitalMatrix (n + 1) T :=
       ⟨CStarMatrix.ofMatrix (Matrix.of fun i j ↦
-          Unitization.inr (f (autZp α (-(i.1 : ℤ)) a) * (nonUnitalMatrixVal (n + 1) T M i j).snd)),
+          Unitization.inr (f (autZp α (-(i.val : ℤ)) a) *
+            (nonUnitalMatrixVal (n + 1) T M i j).snd)),
         fun i j ↦ by change unitizationFstHom T (Unitization.inr _) = 0; simp⟩
     have heq : twistDiagRep (ρ.comp f) α a * compactEmbed (toNonUnitalRep ρ) (n + 1) M =
         compactEmbed (toNonUnitalRep ρ) (n + 1) M' := by
       change twistDiagRep (ρ.comp f) α a * (∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-          (coordIncl K i.1).comp
-            ((ρ (nonUnitalMatrixVal (n + 1) T M i j).snd).comp (coordEval K j.1))) =
+          (coordIncl K i.val).comp
+            ((ρ (nonUnitalMatrixVal (n + 1) T M i j).snd).comp (coordEval K j.val))) =
         ∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-          (coordIncl K i.1).comp
-            ((ρ (nonUnitalMatrixVal (n + 1) T M' i j).snd).comp (coordEval K j.1))
+          (coordIncl K i.val).comp
+            ((ρ (nonUnitalMatrixVal (n + 1) T M' i j).snd).comp (coordEval K j.val))
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun j _ ↦ ?_
-      change (twistDiagRep (ρ.comp f) α a).comp ((coordIncl K i.1).comp
-          ((ρ (nonUnitalMatrixVal (n + 1) T M i j).snd).comp (coordEval K j.1))) = _
+      change (twistDiagRep (ρ.comp f) α a).comp ((coordIncl K i.val).comp
+          ((ρ (nonUnitalMatrixVal (n + 1) T M i j).snd).comp (coordEval K j.val))) = _
       rw [← ContinuousLinearMap.comp_assoc, twistDiagRep_comp_coordIncl,
         ContinuousLinearMap.comp_assoc,
-        ← ContinuousLinearMap.comp_assoc ((ρ.comp f) (autZp α (-(i.1 : ℤ)) a)),
-        show ((ρ.comp f) (autZp α (-(i.1 : ℤ)) a)).comp
+        ← ContinuousLinearMap.comp_assoc ((ρ.comp f) (autZp α (-(i.val : ℤ)) a)),
+        show ((ρ.comp f) (autZp α (-(i.val : ℤ)) a)).comp
           (ρ (nonUnitalMatrixVal (n + 1) T M i j).snd) =
           ρ (nonUnitalMatrixVal (n + 1) T M' i j).snd from (map_mul ρ _ _).symm]
     change twistDiagRep (ρ.comp f) α a * compactEmbed (toNonUnitalRep ρ) (n + 1) M ∈
@@ -796,7 +802,8 @@ private lemma pvToeplitz_incl_matUnit {H A : Type*}
         (1 - (CrossedProductZ.shift π α : CrossedProductZ π α) *
           star (CrossedProductZ.shift π α : CrossedProductZ π α)) *
         star (CrossedProductZ.shift π α : CrossedProductZ π α) ^ j
-    rw [Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).2, sub_self, mul_zero, zero_mul]
+    rw [Unitary.mul_star_self_of_mem (CrossedProductZ.shift π α).property, sub_self, mul_zero,
+      zero_mul]
 
 private lemma coordEval_comp_hilbertShift_zero {K : Type*}
     [NormedAddCommGroup K] [InnerProductSpace ℂ K] :
@@ -855,9 +862,9 @@ private lemma cuntzMu0_incl_mem {H K A : Type*}
         ((μ₀.toNonUnitalStarAlgHom.comp i_T) ⁻¹' Set.range i_M) := by
       ext x; constructor
       · rintro ⟨hx, k', hk'⟩; exact ⟨compactMk (toNonUnitalRep π) x hx, ⟨k', hk'⟩, rfl⟩
-      · rintro ⟨z, ⟨k', hk'⟩, rfl⟩; exact ⟨z.2, k', hk'⟩
+      · rintro ⟨z, ⟨k', hk'⟩, rfl⟩; exact ⟨z.property, k', hk'⟩
     rw [himg]; exact hiso.isClosedEmbedding.isClosedMap _ hpre
-  refine closure_minimal (fun z hz ↦ ?_) hS_closed k.2
+  refine closure_minimal (fun z hz ↦ ?_) hS_closed k.property
   obtain ⟨n, Mat, rfl⟩ := CompactIdealizer.mem_iSup_compactEmbed_h (toNonUnitalRep π) hz
   have hMat_mem : compactEmbed (toNonUnitalRep π) (n + 1) Mat ∈
       compactSubalgebra (toNonUnitalRep π) :=
@@ -867,7 +874,7 @@ private lemma cuntzMu0_incl_mem {H K A : Type*}
   have hsum : compactMk (toNonUnitalRep π)
       (compactEmbed (toNonUnitalRep π) (n + 1) Mat) hMat_mem =
       ∑ i : Fin (n + 1), ∑ j : Fin (n + 1),
-        CompactIdealizer.matUnit π i.1 j.1 (nonUnitalMatrixVal (n + 1) A Mat i j).snd := by
+        CompactIdealizer.matUnit π i.val j.val (nonUnitalMatrixVal (n + 1) A Mat i j).snd := by
     apply compactVal_injective (toNonUnitalRep π)
     simp only [compactVal_mk, map_sum, CompactIdealizer.compactVal_matUnit]; rfl
   change ∃ k', i_M k' =
@@ -896,7 +903,7 @@ private lemma cuntzMu0_incl_mem {H K A : Type*}
       obtain ⟨k2, hk2⟩ := ih fun y hy ↦ hg y (Finset.mem_cons_of_mem hy)
       exact ⟨k1 + k2, by rw [map_add, Finset.sum_cons, hk1, hk2]⟩
   exact hfin Finset.univ _ fun i _ ↦ by
-    rw [map_sum, map_sum]; exact hfin Finset.univ _ fun j _ ↦ hunit i.1 j.1 _
+    rw [map_sum, map_sum]; exact hfin Finset.univ _ fun j _ ↦ hunit i.val j.val _
 
 private noncomputable def cuntzIotaTilde {H K A : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
@@ -997,10 +1004,10 @@ private lemma cuntzW_props {H K A : Type*}
   have hcont : Continuous (cuntzW α πT) := by
     have hsin : Continuous fun t : unitInterval ↦ (Real.sin (Real.pi / 2 * (t : ℝ)) : ℂ) :=
       Complex.continuous_ofReal.comp
-        (Real.continuous_sin.comp (continuous_const.mul continuous_subtype_val))
+        (Real.continuous_sin.comp (continuous_const.mul continuous_subtypeVal))
     have hcos : Continuous fun t : unitInterval ↦ (Real.cos (Real.pi / 2 * (t : ℝ)) : ℂ) :=
       Complex.continuous_ofReal.comp
-        (Real.continuous_cos.comp (continuous_const.mul continuous_subtype_val))
+        (Real.continuous_cos.comp (continuous_const.mul continuous_subtypeVal))
     exact ((hsin.smul continuous_const).add (hcos.smul continuous_const)).add continuous_const
   have hsub : ∀ t, cuntzW α πT t - S_M ∈ Set.range i_M := fun t ↦ by
     refine ⟨((Real.sin (Real.pi / 2 * (t : ℝ)) : ℂ) • CompactIdealizer.matUnit πT 0 0 V) +
@@ -1302,7 +1309,7 @@ private lemma cuntz_homotopy_exists {H K A : Type*}
     exact fun x ↦ DFunLike.congr_fun hEq x
   let F_t : unitInterval → (T →⋆ₙₐ[ℂ] D_M) := fun t ↦
     { toFun := fun x ↦ IdealDouble.mk (Φ_t t x) (μ₀ (β₁ x)) (by
-        obtain ⟨k1, hk1⟩ := (H_t t x).2
+        obtain ⟨k1, hk1⟩ := (H_t t x).property
         have h1 : i_M k1 = Φ_t t x - μ₀ x := by rw [hk1, ← hH_snd t x]; rfl
         obtain ⟨k2, hk2⟩ := (PVToeplitz.exact π α (x - β₁ x)).mp (by
           change PVToeplitz.sym π α (x - β₁ x) = 0
@@ -1330,7 +1337,7 @@ private lemma cuntz_homotopy_exists {H K A : Type*}
           (μ₀.toNonUnitalStarAlgHom.comp β₁)) y = 0 := fun x y ↦
     IdealDouble.ext (hκT_orth_μ₀β₁ x y) (zero_mul _)
   refine ⟨hF1_orth, F_t, fun x ↦ IdealDouble.continuous_mk (fun t ↦ Φ_t t x) (fun _ ↦ μ₀ (β₁ x))
-      ((continuous_fst.comp continuous_subtype_val).comp (hH_cont x)) continuous_const _,
+      ((continuous_fst.comp continuous_subtypeVal).comp (hH_cont x)) continuous_const _,
     NonUnitalStarAlgHom.ext fun x ↦ IdealDouble.ext (DFunLike.congr_fun hΦ_zero x) rfl,
     NonUnitalStarAlgHom.ext fun x ↦ IdealDouble.ext (hΦ_one x) (zero_add _).symm⟩
 

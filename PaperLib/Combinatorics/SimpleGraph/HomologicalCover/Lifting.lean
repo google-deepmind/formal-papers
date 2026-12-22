@@ -56,6 +56,11 @@ concrete positive and hypothesis-sharpness witnesses on `K_3`, `pathGraph 3`, an
   `SimpleGraph.card_homologicalCoverVert_pathGraph_three`,
   `SimpleGraph.cycleGraphFourAntipode`,
   `SimpleGraph.not_exists_involution_lift_cycleGraph_four_two`.
+
+## References
+
+* Đorđe Mitrović, Gabriel Verret, *On transitive permutation groups with exponential graph
+  growth*, arXiv:2508.12588 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -221,46 +226,46 @@ def homologicalCoverLiftIso (g : Γ ≃g Γ) (t : SkewChain Γ (ZMod m))
     (ht : skewBoundary Γ (ZMod m) t = Pi.single (g v₀) 1 - Pi.single v₀ 1) :
     Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀ where
   toFun p :=
-    ⟨(g p.1.1, skewChainMap g p.1.2 + t), by
+    ⟨(g p.val.1, skewChainMap g p.val.2 + t), by
       rw [map_add, skewBoundary_skewChainMap_eq_sub_single g p.skewBoundary_snd, ht]
       abel⟩
   invFun p :=
-    ⟨(g.symm p.1.1, skewChainMap g.symm p.1.2 + -skewChainMap g.symm t), by
+    ⟨(g.symm p.val.1, skewChainMap g.symm p.val.2 + -skewChainMap g.symm t), by
       rw [map_add, skewBoundary_skewChainMap_eq_sub_single g.symm p.skewBoundary_snd,
         neg_skewChainMap_symm_boundary Γ m v₀ ht]
       abel⟩
   left_inv p := by
-    refine HomologicalCoverVert.ext (g.symm_apply_apply p.1.1) ?_
-    change skewChainMap g.symm (skewChainMap g p.1.2 + t) + -skewChainMap g.symm t = p.1.2
+    refine HomologicalCoverVert.ext (g.symm_apply_apply p.val.1) ?_
+    change skewChainMap g.symm (skewChainMap g p.val.2 + t) + -skewChainMap g.symm t = p.val.2
     rw [map_add, add_neg_cancel_right, ← skewChainMap_symm,
       (skewChainMap g).symm_apply_apply]
   right_inv p := by
-    refine HomologicalCoverVert.ext (g.apply_symm_apply p.1.1) ?_
-    change skewChainMap g (skewChainMap g.symm p.1.2 + -skewChainMap g.symm t) + t = p.1.2
+    refine HomologicalCoverVert.ext (g.apply_symm_apply p.val.1) ?_
+    change skewChainMap g (skewChainMap g.symm p.val.2 + -skewChainMap g.symm t) + t = p.val.2
     rw [map_add, map_neg, ← skewChainMap_symm, (skewChainMap g).apply_symm_apply,
       (skewChainMap g).apply_symm_apply, neg_add_cancel_right]
   map_rel_iff' {p q} := by
     rw [homologicalCover_adj, homologicalCover_adj]
     refine ⟨fun ⟨hadj', hq'⟩ ↦ ?_, fun ⟨hadj, hq⟩ ↦ ?_⟩
-    · have hadj : Γ.Adj p.1.1 q.1.1 := g.map_adj_iff.mp hadj'
+    · have hadj : Γ.Adj p.val.1 q.val.1 := g.map_adj_iff.mp hadj'
       refine ⟨hadj, ?_⟩
-      change skewChainMap g q.1.2 + t =
-        (skewChainMap g p.1.2 + t) +
-          dartSkewChain Γ (ZMod m) ⟨(g p.1.1, g q.1.1), hadj'⟩ at hq'
-      have hdart : (⟨(g p.1.1, g q.1.1), hadj'⟩ : Γ.Dart) =
-          g.mapDart ⟨(p.1.1, q.1.1), hadj⟩ := rfl
+      change skewChainMap g q.val.2 + t =
+        (skewChainMap g p.val.2 + t) +
+          dartSkewChain Γ (ZMod m) ⟨(g p.val.1, g q.val.1), hadj'⟩ at hq'
+      have hdart : (⟨(g p.val.1, g q.val.1), hadj'⟩ : Γ.Dart) =
+          g.mapDart ⟨(p.val.1, q.val.1), hadj⟩ := rfl
       rw [hdart, ← skewChainMap_dartSkewChain] at hq'
-      have hsum : skewChainMap g q.1.2 =
-          skewChainMap g (p.1.2 + dartSkewChain Γ (ZMod m) ⟨(p.1.1, q.1.1), hadj⟩) := by
+      have hsum : skewChainMap g q.val.2 =
+          skewChainMap g (p.val.2 + dartSkewChain Γ (ZMod m) ⟨(p.val.1, q.val.1), hadj⟩) := by
         rw [map_add]
         exact add_right_cancel (by simpa [add_assoc, add_comm t] using hq')
       exact (skewChainMap g).injective hsum
     · refine ⟨g.map_adj_iff.mpr hadj, ?_⟩
-      change skewChainMap g q.1.2 + t =
-        (skewChainMap g p.1.2 + t) +
-          dartSkewChain Γ (ZMod m) ⟨(g p.1.1, g q.1.1), g.map_adj_iff.mpr hadj⟩
-      have hdart : (⟨(g p.1.1, g q.1.1), g.map_adj_iff.mpr hadj⟩ : Γ.Dart) =
-          g.mapDart ⟨(p.1.1, q.1.1), hadj⟩ := rfl
+      change skewChainMap g q.val.2 + t =
+        (skewChainMap g p.val.2 + t) +
+          dartSkewChain Γ (ZMod m) ⟨(g p.val.1, g q.val.1), g.map_adj_iff.mpr hadj⟩
+      have hdart : (⟨(g p.val.1, g q.val.1), g.map_adj_iff.mpr hadj⟩ : Γ.Dart) =
+          g.mapDart ⟨(p.val.1, q.val.1), hadj⟩ := rfl
       rw [hdart, ← skewChainMap_dartSkewChain, hq, map_add]
       abel
 
@@ -268,13 +273,13 @@ def homologicalCoverLiftIso (g : Γ ≃g Γ) (t : SkewChain Γ (ZMod m))
 lemma homologicalCoverLiftIso_fst (g : Γ ≃g Γ) (t : SkewChain Γ (ZMod m))
     (ht : skewBoundary Γ (ZMod m) t = Pi.single (g v₀) 1 - Pi.single v₀ 1)
     (p : Γ.HomologicalCoverVert m v₀) :
-    (Γ.homologicalCoverLiftIso m v₀ g t ht p).1.1 = g p.1.1 := rfl
+    (Γ.homologicalCoverLiftIso m v₀ g t ht p).val.1 = g p.val.1 := rfl
 
 @[simp]
 lemma homologicalCoverLiftIso_snd (g : Γ ≃g Γ) (t : SkewChain Γ (ZMod m))
     (ht : skewBoundary Γ (ZMod m) t = Pi.single (g v₀) 1 - Pi.single v₀ 1)
     (p : Γ.HomologicalCoverVert m v₀) :
-    (Γ.homologicalCoverLiftIso m v₀ g t ht p).1.2 = skewChainMap g p.1.2 + t := rfl
+    (Γ.homologicalCoverLiftIso m v₀ g t ht p).val.2 = skewChainMap g p.val.2 + t := rfl
 
 /-- `homologicalCoverLiftIso g t ht` projects to `g` along `homologicalCoverProj`. -/
 @[simp, grind =]
@@ -304,8 +309,8 @@ theorem homologicalCoverLiftIso_mul (g₁ g₂ : Γ ≃g Γ) (t₁ t₂ : SkewCh
         abel) := by
   ext p : 1
   refine HomologicalCoverVert.ext rfl ?_
-  change skewChainMap g₁ (skewChainMap g₂ p.1.2 + t₂) + t₁ =
-    skewChainMap (g₁ * g₂) p.1.2 + (skewChainMap g₁ t₂ + t₁)
+  change skewChainMap g₁ (skewChainMap g₂ p.val.2 + t₂) + t₁ =
+    skewChainMap (g₁ * g₂) p.val.2 + (skewChainMap g₁ t₂ + t₁)
   rw [map_add, skewChainMap_mul, add_assoc]
 
 /-- Inversion law for lifted automorphisms:
@@ -322,18 +327,18 @@ theorem homologicalCoverLiftIso_inv (g : Γ ≃g Γ) (t : SkewChain Γ (ZMod m))
 chain coordinates by `c` while fixing base projections. -/
 def homologicalCoverDeckIso (c : (skewBoundary Γ (ZMod m)).ker) :
     Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀ :=
-  Γ.homologicalCoverLiftIso m v₀ 1 c.1 (by simp [AddMonoidHom.mem_ker.mp c.2])
+  Γ.homologicalCoverLiftIso m v₀ 1 c.val (by simp [AddMonoidHom.mem_ker.mp c.property])
 
 @[simp]
 lemma homologicalCoverDeckIso_fst (c : (skewBoundary Γ (ZMod m)).ker)
     (p : Γ.HomologicalCoverVert m v₀) :
-    (Γ.homologicalCoverDeckIso m v₀ c p).1.1 = p.1.1 := rfl
+    (Γ.homologicalCoverDeckIso m v₀ c p).val.1 = p.val.1 := rfl
 
 @[simp]
 lemma homologicalCoverDeckIso_snd (c : (skewBoundary Γ (ZMod m)).ker)
     (p : Γ.HomologicalCoverVert m v₀) :
-    (Γ.homologicalCoverDeckIso m v₀ c p).1.2 = p.1.2 + c.1 := by
-  change skewChainMap (1 : Γ ≃g Γ) p.1.2 + c.1 = p.1.2 + c.1
+    (Γ.homologicalCoverDeckIso m v₀ c p).val.2 = p.val.2 + c.val := by
+  change skewChainMap (1 : Γ ≃g Γ) p.val.2 + c.val = p.val.2 + c.val
   simp
 
 @[simp]
@@ -346,8 +351,8 @@ lemma homologicalCoverProj_deckIso (c : (skewBoundary Γ (ZMod m)).ker)
 theorem exists_deckIso_eq_of_proj_eq {p q : Γ.HomologicalCoverVert m v₀}
     (hproj : Γ.homologicalCoverProj m v₀ p = Γ.homologicalCoverProj m v₀ q) :
     ∃ c : (skewBoundary Γ (ZMod m)).ker, Γ.homologicalCoverDeckIso m v₀ c p = q := by
-  have hpq : p.1.1 = q.1.1 := hproj
-  refine ⟨⟨q.1.2 - p.1.2, ?_⟩, ?_⟩
+  have hpq : p.val.1 = q.val.1 := hproj
+  refine ⟨⟨q.val.2 - p.val.2, ?_⟩, ?_⟩
   · rw [AddMonoidHom.mem_ker, map_sub, q.skewBoundary_snd, p.skewBoundary_snd, hpq, sub_self]
   · refine HomologicalCoverVert.ext hpq ?_
     rw [homologicalCoverDeckIso_snd, add_sub_cancel]
@@ -357,22 +362,22 @@ lifted automorphisms `homologicalCoverLiftIso g.1 t ht` with `g ∈ G`. -/
 def homologicalCoverLiftSubgroup (G : Subgroup (Γ ≃g Γ)) :
     Subgroup (Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) where
   carrier := { φ | ∃ (g : G) (t : SkewChain Γ (ZMod m))
-    (ht : skewBoundary Γ (ZMod m) t = Pi.single (g.1 v₀) 1 - Pi.single v₀ 1),
-    φ = Γ.homologicalCoverLiftIso m v₀ g.1 t ht }
+    (ht : skewBoundary Γ (ZMod m) t = Pi.single (g.val v₀) 1 - Pi.single v₀ 1),
+    φ = Γ.homologicalCoverLiftIso m v₀ g.val t ht }
   one_mem' := ⟨1, 0, by simp, (Γ.homologicalCoverLiftIso_one m v₀).symm⟩
   mul_mem' := by
     rintro _ _ ⟨g₁, t₁, ht₁, rfl⟩ ⟨g₂, t₂, ht₂, rfl⟩
-    exact ⟨g₁ * g₂, skewChainMap g₁.1 t₂ + t₁, _,
-      Γ.homologicalCoverLiftIso_mul m v₀ g₁.1 g₂.1 t₁ t₂ ht₁ ht₂⟩
+    exact ⟨g₁ * g₂, skewChainMap g₁.val t₂ + t₁, _,
+      Γ.homologicalCoverLiftIso_mul m v₀ g₁.val g₂.val t₁ t₂ ht₁ ht₂⟩
   inv_mem' := by
     rintro _ ⟨g, t, ht, rfl⟩
-    exact ⟨g⁻¹, -skewChainMap g⁻¹.1 t, _, Γ.homologicalCoverLiftIso_inv m v₀ g.1 t ht⟩
+    exact ⟨g⁻¹, -skewChainMap g⁻¹.val t, _, Γ.homologicalCoverLiftIso_inv m v₀ g.val t ht⟩
 
 /-- Every deck transformation belongs to `homologicalCoverLiftSubgroup G`. -/
 theorem homologicalCoverDeckIso_mem_liftSubgroup (G : Subgroup (Γ ≃g Γ))
     (c : (skewBoundary Γ (ZMod m)).ker) :
     Γ.homologicalCoverDeckIso m v₀ c ∈ Γ.homologicalCoverLiftSubgroup m v₀ G :=
-  ⟨1, c.1, by simp [AddMonoidHom.mem_ker.mp c.2], rfl⟩
+  ⟨1, c.val, by simp [AddMonoidHom.mem_ker.mp c.property], rfl⟩
 
 /-- If `G` acts pretransitively on `V`, then `Γ.homologicalCoverLiftSubgroup m v₀ G` acts
 pretransitively on `Γ.HomologicalCoverVert m v₀`. -/
@@ -381,14 +386,14 @@ theorem isPretransitive_homologicalCoverLiftSubgroup (G : Subgroup (Γ ≃g Γ))
     MulAction.IsPretransitive (Γ.homologicalCoverLiftSubgroup m v₀ G)
       (Γ.HomologicalCoverVert m v₀) := by
   refine ⟨fun p q ↦ ?_⟩
-  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G p.1.1 q.1.1
-  have hgu : g.1 p.1.1 = q.1.1 := hg
-  let t : SkewChain Γ (ZMod m) := q.1.2 - skewChainMap g.1 p.1.2
-  have ht : skewBoundary Γ (ZMod m) t = Pi.single (g.1 v₀) 1 - Pi.single v₀ 1 := by
+  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G p.val.1 q.val.1
+  have hgu : g.val p.val.1 = q.val.1 := hg
+  let t : SkewChain Γ (ZMod m) := q.val.2 - skewChainMap g.val p.val.2
+  have ht : skewBoundary Γ (ZMod m) t = Pi.single (g.val v₀) 1 - Pi.single v₀ 1 := by
     rw [map_sub, q.skewBoundary_snd,
-      skewBoundary_skewChainMap_eq_sub_single g.1 p.skewBoundary_snd, hgu]
+      skewBoundary_skewChainMap_eq_sub_single g.val p.skewBoundary_snd, hgu]
     abel
-  refine ⟨⟨Γ.homologicalCoverLiftIso m v₀ g.1 t ht, ⟨g, t, ht, rfl⟩⟩, ?_⟩
+  refine ⟨⟨Γ.homologicalCoverLiftIso m v₀ g.val t ht, ⟨g, t, ht, rfl⟩⟩, ?_⟩
   exact HomologicalCoverVert.ext hgu (add_sub_cancel _ _)
 
 /-! ### 3. Projection Homomorphism, Stabilizer Isomorphism, and Neighborhood Equivariance -/
@@ -407,7 +412,7 @@ theorem existsUnique_base_of_mem_liftSubgroup (hconn : Γ.Connected) (G : Subgro
     ∃! g : G, ∀ p : Γ.HomologicalCoverVert m v₀,
       Γ.homologicalCoverProj m v₀ ((φ : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) p) =
         (g : Γ ≃g Γ) (Γ.homologicalCoverProj m v₀ p) := by
-  obtain ⟨g₀, t₀, ht₀, hφ⟩ := φ.2
+  obtain ⟨g₀, t₀, ht₀, hφ⟩ := φ.property
   refine ⟨g₀, fun p ↦ by rw [hφ, homologicalCoverProj_liftIso], fun g hg ↦ ?_⟩
   ext u
   obtain ⟨p, rfl⟩ := homologicalCoverProj_surjective m v₀ hconn u
@@ -429,8 +434,8 @@ noncomputable def homologicalCoverProjHom (hconn : Γ.Connected) (G : Subgroup (
     refine ((existsUnique_base_of_mem_liftSubgroup m v₀ hconn G (φ * ψ)).choose_spec.2
       ((existsUnique_base_of_mem_liftSubgroup m v₀ hconn G φ).choose *
         (existsUnique_base_of_mem_liftSubgroup m v₀ hconn G ψ).choose) fun p ↦ ?_).symm
-    change Γ.homologicalCoverProj m v₀ (φ.1 (ψ.1 p)) = _
-    rw [hφ (ψ.1 p), hψ p]
+    change Γ.homologicalCoverProj m v₀ (φ.val (ψ.val p)) = _
+    rw [hφ (ψ.val p), hψ p]
     rfl
 
 lemma homologicalCoverProj_liftSubgroup_apply (hconn : Γ.Connected) (G : Subgroup (Γ ≃g Γ))
@@ -451,11 +456,11 @@ theorem homologicalCoverProj_smul (hconn : Γ.Connected) (G : Subgroup (Γ ≃g 
 @[simp]
 lemma homologicalCoverProjHom_liftIso (hconn : Γ.Connected) (G : Subgroup (Γ ≃g Γ))
     (g : G) (t : SkewChain Γ (ZMod m))
-    (ht : skewBoundary Γ (ZMod m) t = Pi.single (g.1 v₀) 1 - Pi.single v₀ 1) :
+    (ht : skewBoundary Γ (ZMod m) t = Pi.single (g.val v₀) 1 - Pi.single v₀ 1) :
     homologicalCoverProjHom m v₀ hconn G
-        ⟨Γ.homologicalCoverLiftIso m v₀ g.1 t ht, ⟨g, t, ht, rfl⟩⟩ = g :=
+        ⟨Γ.homologicalCoverLiftIso m v₀ g.val t ht, ⟨g, t, ht, rfl⟩⟩ = g :=
   ((existsUnique_base_of_mem_liftSubgroup m v₀ hconn G
-    ⟨Γ.homologicalCoverLiftIso m v₀ g.1 t ht, ⟨g, t, ht, rfl⟩⟩).choose_spec.2 g
+    ⟨Γ.homologicalCoverLiftIso m v₀ g.val t ht, ⟨g, t, ht, rfl⟩⟩).choose_spec.2 g
       fun _ ↦ rfl).symm
 
 @[simp]
@@ -464,15 +469,15 @@ lemma homologicalCoverProjHom_deckIso (hconn : Γ.Connected) (G : Subgroup (Γ �
     homologicalCoverProjHom m v₀ hconn G
         ⟨Γ.homologicalCoverDeckIso m v₀ c, Γ.homologicalCoverDeckIso_mem_liftSubgroup m v₀ G c⟩ =
       1 :=
-  homologicalCoverProjHom_liftIso m v₀ hconn G 1 c.1 _
+  homologicalCoverProjHom_liftIso m v₀ hconn G 1 c.val _
 
 /-- Surjectivity of `homologicalCoverProjHom` when `Γ` is connected. -/
 theorem homologicalCoverProjHom_surjective (hconn : Γ.Connected) (G : Subgroup (Γ ≃g Γ)) :
     Function.Surjective (homologicalCoverProjHom m v₀ hconn G) := fun g ↦ by
-  let t := walkSkewChain (ZMod m) (hconn v₀ (g.1 v₀)).some
-  have ht : skewBoundary Γ (ZMod m) t = Pi.single (g.1 v₀) 1 - Pi.single v₀ 1 :=
+  let t := walkSkewChain (ZMod m) (hconn v₀ (g.val v₀)).some
+  have ht : skewBoundary Γ (ZMod m) t = Pi.single (g.val v₀) 1 - Pi.single v₀ 1 :=
     skewBoundary_walkSkewChain (ZMod m) _
-  exact ⟨⟨Γ.homologicalCoverLiftIso m v₀ g.1 t ht, ⟨g, t, ht, rfl⟩⟩,
+  exact ⟨⟨Γ.homologicalCoverLiftIso m v₀ g.val t ht, ⟨g, t, ht, rfl⟩⟩,
     homologicalCoverProjHom_liftIso m v₀ hconn G g t ht⟩
 
 /-- An element of `homologicalCoverLiftSubgroup G` lies in the kernel of `homologicalCoverProjHom`
@@ -485,10 +490,10 @@ theorem mem_ker_homologicalCoverProjHom_iff (hconn : Γ.Connected) (G : Subgroup
           Γ.homologicalCoverDeckIso m v₀ c := by
   rw [MonoidHom.mem_ker]
   refine ⟨fun hker ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
-  · obtain ⟨g, t, ht, hφ⟩ := φ.2
+  · obtain ⟨g, t, ht, hφ⟩ := φ.property
     have hg : g = 1 := by
       have hproj : homologicalCoverProjHom m v₀ hconn G φ = g := by
-        have hsub : φ = ⟨Γ.homologicalCoverLiftIso m v₀ g.1 t ht, ⟨g, t, ht, rfl⟩⟩ :=
+        have hsub : φ = ⟨Γ.homologicalCoverLiftIso m v₀ g.val t ht, ⟨g, t, ht, rfl⟩⟩ :=
           Subtype.ext hφ
         rw [hsub, homologicalCoverProjHom_liftIso]
       exact hproj.symm.trans hker
@@ -510,51 +515,51 @@ noncomputable def homologicalCoverStabilizerMulEquiv (hconn : Γ.Connected)
     MulAction.stabilizer (Γ.homologicalCoverLiftSubgroup m v₀ G) p ≃*
       MulAction.stabilizer G (Γ.homologicalCoverProj m v₀ p) where
   toFun φ :=
-    ⟨homologicalCoverProjHom m v₀ hconn G φ.1, by
-      rw [MulAction.mem_stabilizer_iff, ← homologicalCoverProj_smul m v₀ hconn G φ.1 p,
-        MulAction.mem_stabilizer_iff.mp φ.2]⟩
+    ⟨homologicalCoverProjHom m v₀ hconn G φ.val, by
+      rw [MulAction.mem_stabilizer_iff, ← homologicalCoverProj_smul m v₀ hconn G φ.val p,
+        MulAction.mem_stabilizer_iff.mp φ.property]⟩
   invFun g :=
-    let hg : g.1.1 p.1.1 = p.1.1 := MulAction.mem_stabilizer_iff.mp g.2
-    let t : SkewChain Γ (ZMod m) := p.1.2 - skewChainMap g.1.1 p.1.2
-    have ht : skewBoundary Γ (ZMod m) t = Pi.single (g.1.1 v₀) 1 - Pi.single v₀ 1 := by
+    let hg : g.val.val p.val.1 = p.val.1 := MulAction.mem_stabilizer_iff.mp g.property
+    let t : SkewChain Γ (ZMod m) := p.val.2 - skewChainMap g.val.val p.val.2
+    have ht : skewBoundary Γ (ZMod m) t = Pi.single (g.val.val v₀) 1 - Pi.single v₀ 1 := by
       rw [map_sub, p.skewBoundary_snd,
-        skewBoundary_skewChainMap_eq_sub_single g.1.1 p.skewBoundary_snd, hg]
+        skewBoundary_skewChainMap_eq_sub_single g.val.val p.skewBoundary_snd, hg]
       abel
-    ⟨⟨Γ.homologicalCoverLiftIso m v₀ g.1.1 t ht, ⟨g.1, t, ht, rfl⟩⟩,
+    ⟨⟨Γ.homologicalCoverLiftIso m v₀ g.val.val t ht, ⟨g.val, t, ht, rfl⟩⟩,
       HomologicalCoverVert.ext hg (add_sub_cancel _ _)⟩
   left_inv φ := by
     obtain ⟨⟨_, ⟨g, t, ht, rfl⟩⟩, hfix⟩ := φ
-    have hfix_fst : g.1 p.1.1 = p.1.1 := congrArg (fun q ↦ q.1.1) hfix
-    have hfix_snd : skewChainMap g.1 p.1.2 + t = p.1.2 := congrArg (fun q ↦ q.1.2) hfix
-    have ht_eq : t = p.1.2 - skewChainMap g.1 p.1.2 := eq_sub_of_add_eq' hfix_snd
+    have hfix_fst : g.val p.val.1 = p.val.1 := congrArg (fun q ↦ q.val.1) hfix
+    have hfix_snd : skewChainMap g.val p.val.2 + t = p.val.2 := congrArg (fun q ↦ q.val.2) hfix
+    have ht_eq : t = p.val.2 - skewChainMap g.val p.val.2 := eq_sub_of_add_eq' hfix_snd
     ext q : 3
     simp only [homologicalCoverProjHom_liftIso]
     refine HomologicalCoverVert.ext rfl ?_
     rw [homologicalCoverLiftIso_snd, homologicalCoverLiftIso_snd, ht_eq]
   right_inv g := by
     ext : 1
-    exact homologicalCoverProjHom_liftIso m v₀ hconn G g.1 _ _
-  map_mul' φ ψ := Subtype.ext (map_mul (homologicalCoverProjHom m v₀ hconn G) φ.1 ψ.1)
+    exact homologicalCoverProjHom_liftIso m v₀ hconn G g.val _ _
+  map_mul' φ ψ := Subtype.ext (map_mul (homologicalCoverProjHom m v₀ hconn G) φ.val ψ.val)
 
 @[simp]
 lemma homologicalCoverStabilizerMulEquiv_apply_coe (hconn : Γ.Connected)
     (G : Subgroup (Γ ≃g Γ)) (p : Γ.HomologicalCoverVert m v₀)
     (φ : MulAction.stabilizer (Γ.homologicalCoverLiftSubgroup m v₀ G) p) :
     (homologicalCoverStabilizerMulEquiv m v₀ hconn G p φ : G) =
-      homologicalCoverProjHom m v₀ hconn G φ.1 := rfl
+      homologicalCoverProjHom m v₀ hconn G φ.val := rfl
 
 /-- Any element `φ` stabilizing `p` maps `(Γ.homologicalCover m v₀).neighborSet p` into itself. -/
 theorem stabilizer_apply_mem_neighborSet (G : Subgroup (Γ ≃g Γ))
     (p : Γ.HomologicalCoverVert m v₀)
     (φ : MulAction.stabilizer (Γ.homologicalCoverLiftSubgroup m v₀ G) p)
     (w : (Γ.homologicalCover m v₀).neighborSet p) :
-    (φ.1 : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) w.1 ∈
+    (φ.val : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) w.val ∈
       (Γ.homologicalCover m v₀).neighborSet p := by
-  have hfix : (φ.1 : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) p = p := φ.2
+  have hfix : (φ.val : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) p = p := φ.property
   have hadj : (Γ.homologicalCover m v₀).Adj
-      ((φ.1 : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) p)
-      ((φ.1 : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) w.1) :=
-    (φ.1 : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀).map_adj_iff.mpr w.2
+      ((φ.val : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) p)
+      ((φ.val : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) w.val) :=
+    (φ.val : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀).map_adj_iff.mpr w.property
   rw [hfix] at hadj
   exact hadj
 
@@ -565,11 +570,11 @@ theorem homologicalCoverNeighborEquiv_stabilizer_apply (hconn : Γ.Connected)
     (φ : MulAction.stabilizer (Γ.homologicalCoverLiftSubgroup m v₀ G) p)
     (w : (Γ.homologicalCover m v₀).neighborSet p) :
     (Γ.homologicalCoverNeighborEquiv m v₀ p
-        ⟨(φ.1 : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) w.1,
+        ⟨(φ.val : Γ.homologicalCover m v₀ ≃g Γ.homologicalCover m v₀) w.val,
           stabilizer_apply_mem_neighborSet m v₀ G p φ w⟩ : V) =
-      ((homologicalCoverStabilizerMulEquiv m v₀ hconn G p φ : G) : Γ ≃g Γ) w.1.1.1 := by
+      ((homologicalCoverStabilizerMulEquiv m v₀ hconn G p φ : G) : Γ ≃g Γ) w.val.val.1 := by
   rw [homologicalCoverNeighborEquiv_apply_coe, homologicalCoverStabilizerMulEquiv_apply_coe]
-  exact homologicalCoverProj_liftSubgroup_apply m v₀ hconn G φ.1 w.1
+  exact homologicalCoverProj_liftSubgroup_apply m v₀ hconn G φ.val w.val
 
 /-! ### 4. Involution Lifting for Odd `m` and Subgroup-Generation Lifting -/
 
@@ -588,18 +593,18 @@ theorem exists_involution_lift_of_odd (hconn : Γ.Connected) (hm : Odd m) (G : S
         simp [inv2, Nat.cast_add]
       _ = (((2 * k + 1) + 1 : ℕ) : ZMod (2 * k + 1)) := by rw [hnat]
       _ = 1 := by rw [Nat.cast_add, ZMod.natCast_self, zero_add, Nat.cast_one]
-  have hf_iso : f.1 * f.1 = 1 := congrArg Subtype.val hf
-  have hf_apply : ∀ u : V, f.1 (f.1 u) = u := fun u ↦ DFunLike.congr_fun hf_iso u
+  have hf_iso : f.val * f.val = 1 := congrArg Subtype.val hf
+  have hf_apply : ∀ u : V, f.val (f.val u) = u := fun u ↦ DFunLike.congr_fun hf_iso u
   let s : SkewChain Γ (ZMod (2 * k + 1)) :=
-    walkSkewChain (ZMod (2 * k + 1)) (hconn v₀ (f.1 v₀)).some
-  have hs : skewBoundary Γ (ZMod (2 * k + 1)) s = Pi.single (f.1 v₀) 1 - Pi.single v₀ 1 :=
+    walkSkewChain (ZMod (2 * k + 1)) (hconn v₀ (f.val v₀)).some
+  have hs : skewBoundary Γ (ZMod (2 * k + 1)) s = Pi.single (f.val v₀) 1 - Pi.single v₀ 1 :=
     skewBoundary_walkSkewChain (ZMod (2 * k + 1)) _
-  let t : SkewChain Γ (ZMod (2 * k + 1)) := skewChainScale inv2 (s - skewChainMap f.1 s)
-  have ht : skewBoundary Γ (ZMod (2 * k + 1)) t = Pi.single (f.1 v₀) 1 - Pi.single v₀ 1 := by
+  let t : SkewChain Γ (ZMod (2 * k + 1)) := skewChainScale inv2 (s - skewChainMap f.val s)
+  have ht : skewBoundary Γ (ZMod (2 * k + 1)) t = Pi.single (f.val v₀) 1 - Pi.single v₀ 1 := by
     ext x
     rw [skewBoundary_skewChainScale, map_sub,
-      skewBoundary_skewChainMap_eq_sub_single f.1 hs, hf_apply v₀, hs]
-    let a : ZMod (2 * k + 1) := (Pi.single (f.1 v₀) 1 : V → ZMod (2 * k + 1)) x
+      skewBoundary_skewChainMap_eq_sub_single f.val hs, hf_apply v₀, hs]
+    let a : ZMod (2 * k + 1) := (Pi.single (f.val v₀) 1 : V → ZMod (2 * k + 1)) x
     let b : ZMod (2 * k + 1) := (Pi.single v₀ 1 : V → ZMod (2 * k + 1)) x
     change inv2 * ((a - b) - (b - a)) = a - b
     have hdouble : (a - b) - (b - a) = (1 + 1) * (a - b) := by
@@ -607,22 +612,22 @@ theorem exists_involution_lift_of_odd (hconn : Γ.Connected) (hm : Odd m) (G : S
       abel
     rw [hdouble, ← mul_assoc, mul_add, mul_one, hinv2, one_mul]
   let f_lift : Γ.homologicalCoverLiftSubgroup (2 * k + 1) v₀ G :=
-    ⟨Γ.homologicalCoverLiftIso (2 * k + 1) v₀ f.1 t ht, ⟨f, t, ht, rfl⟩⟩
+    ⟨Γ.homologicalCoverLiftIso (2 * k + 1) v₀ f.val t ht, ⟨f, t, ht, rfl⟩⟩
   refine ⟨f_lift, homologicalCoverProjHom_liftIso (2 * k + 1) v₀ hconn G f t ht, ?_⟩
   ext p : 2
-  have hmul := Γ.homologicalCoverLiftIso_mul (2 * k + 1) v₀ f.1 f.1 t t ht ht
-  change (Γ.homologicalCoverLiftIso (2 * k + 1) v₀ f.1 t ht *
-    Γ.homologicalCoverLiftIso (2 * k + 1) v₀ f.1 t ht) p = p
+  have hmul := Γ.homologicalCoverLiftIso_mul (2 * k + 1) v₀ f.val f.val t t ht ht
+  change (Γ.homologicalCoverLiftIso (2 * k + 1) v₀ f.val t ht *
+    Γ.homologicalCoverLiftIso (2 * k + 1) v₀ f.val t ht) p = p
   rw [hmul]
-  have hanti : skewChainMap f.1 t + t = 0 := by
-    have hf2 : skewChainMap f.1 (skewChainMap f.1 s) = s := by
+  have hanti : skewChainMap f.val t + t = 0 := by
+    have hf2 : skewChainMap f.val (skewChainMap f.val s) = s := by
       rw [← skewChainMap_mul, hf_iso, skewChainMap_one]
       rfl
-    change skewChainMap f.1 (skewChainScale inv2 (s - skewChainMap f.1 s)) +
-      skewChainScale inv2 (s - skewChainMap f.1 s) = 0
+    change skewChainMap f.val (skewChainScale inv2 (s - skewChainMap f.val s)) +
+      skewChainScale inv2 (s - skewChainMap f.val s) = 0
     rw [skewChainMap_skewChainScale, map_sub, hf2, ← map_add, sub_add_sub_cancel, sub_self,
       map_zero]
-  refine HomologicalCoverVert.ext (hf_apply p.1.1) ?_
+  refine HomologicalCoverVert.ext (hf_apply p.val.1) ?_
   rw [homologicalCoverLiftIso_snd, hf_iso, skewChainMap_one, hanti, add_zero]
   rfl
 
@@ -635,16 +640,16 @@ theorem mem_comap_homologicalCoverProjHom_iff (hconn : Γ.Connected) (G : Subgro
         Γ.homologicalCoverLiftSubgroup m v₀ (S.map G.subtype) := by
   rw [Subgroup.mem_comap]
   refine ⟨fun hS ↦ ?_, fun ⟨⟨_, g, hgS, rfl⟩, t, ht, hφ⟩ ↦ ?_⟩
-  · obtain ⟨g, t, ht, hφ⟩ := φ.2
+  · obtain ⟨g, t, ht, hφ⟩ := φ.property
     have hproj : homologicalCoverProjHom m v₀ hconn G φ = g := by
-      have hsub : φ = ⟨Γ.homologicalCoverLiftIso m v₀ g.1 t ht, ⟨g, t, ht, rfl⟩⟩ :=
+      have hsub : φ = ⟨Γ.homologicalCoverLiftIso m v₀ g.val t ht, ⟨g, t, ht, rfl⟩⟩ :=
         Subtype.ext hφ
       rw [hsub, homologicalCoverProjHom_liftIso]
     rw [hproj] at hS
-    exact ⟨⟨g.1, ⟨g, hS, rfl⟩⟩, t, ht, hφ⟩
-  · have ht' : skewBoundary Γ (ZMod m) t = Pi.single (g.1 v₀) 1 - Pi.single v₀ 1 := ht
+    exact ⟨⟨g.val, ⟨g, hS, rfl⟩⟩, t, ht, hφ⟩
+  · have ht' : skewBoundary Γ (ZMod m) t = Pi.single (g.val v₀) 1 - Pi.single v₀ 1 := ht
     have hproj : homologicalCoverProjHom m v₀ hconn G φ = g := by
-      have hsub : φ = ⟨Γ.homologicalCoverLiftIso m v₀ g.1 t ht', ⟨g, t, ht', rfl⟩⟩ :=
+      have hsub : φ = ⟨Γ.homologicalCoverLiftIso m v₀ g.val t ht', ⟨g, t, ht', rfl⟩⟩ :=
         Subtype.ext hφ
       rw [hsub, homologicalCoverProjHom_liftIso]
     rwa [hproj]
@@ -797,9 +802,9 @@ theorem not_exists_involution_lift_cycleGraph_four_two
         ⟨cycleGraphFourAntipode, trivial⟩ ∧
       f_lift * f_lift = 1 := by
   rintro ⟨f_lift, hf_proj, hf_sq⟩
-  obtain ⟨g, t, ht, hφ⟩ := f_lift.2
+  obtain ⟨g, t, ht, hφ⟩ := f_lift.property
   have hg : g = ⟨cycleGraphFourAntipode, trivial⟩ := by
-    have hsub : f_lift = ⟨(cycleGraph 4).homologicalCoverLiftIso 2 0 g.1 t ht, ⟨g, t, ht, rfl⟩⟩ :=
+    have hsub : f_lift = ⟨(cycleGraph 4).homologicalCoverLiftIso 2 0 g.val t ht, ⟨g, t, ht, rfl⟩⟩ :=
       Subtype.ext hφ
     rw [hsub, homologicalCoverProjHom_liftIso] at hf_proj
     exact hf_proj
@@ -809,7 +814,7 @@ theorem not_exists_involution_lift_cycleGraph_four_two
     have := congrArg Subtype.val hf_sq
     simpa [hφ] using this
   rw [homologicalCoverLiftIso_mul] at hsq_iso
-  have hbp := congrArg (fun p ↦ p.1.2)
+  have hbp := congrArg (fun p ↦ p.val.2)
     (DFunLike.congr_fun hsq_iso ((cycleGraph 4).homologicalCoverBasepoint 2 0))
   simp only [homologicalCoverLiftIso_snd, homologicalCoverBasepoint_snd, map_zero, zero_add,
     RelIso.coe_one, id_eq] at hbp

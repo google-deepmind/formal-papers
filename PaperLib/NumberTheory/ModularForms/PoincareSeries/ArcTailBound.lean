@@ -33,6 +33,11 @@ uniform error dominance $|T_{k,m}(\theta)| < 2$ whenever $m \le -1$ or $k \ge 10
   $|T_{k,m}(\theta)|$ for even $k \ge 10$, $m \le 0$.
 * `PaperLib.ModularForm.abs_poincareArcT_lt_two`: uniform error dominance $|T_{k,m}(\theta)| < 2$ on
   $[\pi/2, 2\pi/3]$ for even $k \ge 4$, $m \le 0$ with $m \le -1$ or $k \ge 10$.
+
+## References
+
+* Divyanshu Kala, *On the monomials of Poincaré Series of negative index*, arXiv:2609.28350
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -66,8 +71,8 @@ private noncomputable def arcWeightedSummand (k m : ℤ)
     (v : EisensteinSeries.gammaSet 1 1 0) (θ : ℝ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
       ((liftBottomRowSL v • unitCircleUHP θ : ℍ) : ℂ)) /
-    ((v.1 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
-      (v.1 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
+    ((v.val 0 : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
+      (v.val 1 : ℂ) * Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ k
 
 private lemma half_angle_denom_eq (c d : ℤ) {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 Real.pi) :
     (c : ℂ) * Complex.exp (Complex.I * (θ : ℂ) / 2) +
@@ -87,7 +92,7 @@ private lemma arcWeightedSummand_eq_exp_mul_poincareSummand {k : ℤ} (heven : E
   obtain ⟨r, rfl⟩ := heven
   have hexp_pow : (Complex.exp (-Complex.I * (θ : ℂ) / 2)) ^ (r + r) =
       Complex.exp (-Complex.I * ((r + r : ℤ) : ℂ) * (θ : ℂ) / 2) := by
-    rw [← Complex.exp_int_mul]; congr 1; push_cast; ring
+    rw [← exp_intCast_mul]; congr 1; push_cast; ring
   have hexp_inv : (Complex.exp (-Complex.I * ((r + r : ℤ) : ℂ) * (θ : ℂ) / 2))⁻¹ =
       Complex.exp (Complex.I * ((r + r : ℤ) : ℂ) * (θ : ℂ) / 2) := by
     rw [← Complex.exp_neg]; congr 1; ring
@@ -185,14 +190,14 @@ theorem five_le_norm_sq_unitCircle_denom_of_mul_neg {c d : ℤ} (h5 : 5 ≤ c ^ 
   nlinarith
 
 private lemma exp_phase_tail_le {m : ℤ} (hm : m ≤ 0) {v : EisensteinSeries.gammaSet 1 1 0}
-    (h5 : 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2) {θ : ℝ}
+    (h5 : 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2) {θ : ℝ}
     (hθ : θ ∈ Set.Icc (Real.pi / 2) (2 * Real.pi / 3)) :
     Real.exp (2 * Real.pi * (m : ℝ) * Real.sin θ) *
         ‖Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
           ((liftBottomRowSL v • unitCircleUHP θ : ℍ) : ℂ))‖ ≤
       Real.exp ((1039 / 1000 : ℝ) * (m : ℝ) * Real.pi) := by
   have hIoo := mem_Ioo_zero_pi_of_mem_Icc hθ
-  have hcop := (EisensteinSeries.mem_gammaSet_one v.1).mp v.2
+  have hcop := (EisensteinSeries.mem_gammaSet_one v.val).mp v.property
   have hnorm_exp : ‖Complex.exp (2 * Real.pi * Complex.I * (m : ℂ) *
         ((liftBottomRowSL v • unitCircleUHP θ : ℍ) : ℂ))‖ =
       Real.exp (-2 * Real.pi * (m : ℝ) * (liftBottomRowSL v • unitCircleUHP θ).im) := by
@@ -205,54 +210,54 @@ private lemma exp_phase_tail_le {m : ℤ} (hm : m ≤ 0) {v : EisensteinSeries.g
     simp only [Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re, Complex.I_re, Complex.I_im,
       zero_mul, one_mul, zero_sub, mul_neg, neg_mul, sub_zero, UpperHalfPlane.coe_im]
   have him_eq : (liftBottomRowSL v • unitCircleUHP θ).im =
-      Real.sin θ / ‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ 2 := by
+      Real.sin θ / ‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ 2 := by
     rw [ModularGroup.im_smul_eq_div_normSq, im_unitCircleUHP hIoo, ModularGroup.denom_apply,
       liftBottomRowSL_one_zero, liftBottomRowSL_one_one, coe_unitCircleUHP hIoo,
       Complex.normSq_eq_norm_sq]
   rw [hnorm_exp, ← Real.exp_add, him_eq]
   apply Real.exp_le_exp.mpr
-  have hinv_le : (‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ 2)⁻¹ ≤
+  have hinv_le : (‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ 2)⁻¹ ≤
       (1 / 3 : ℝ) :=
     one_div (3 : ℝ) ▸ inv_anti₀ (by norm_num) (three_le_norm_sq_unitCircle_denom hcop h5 hθ)
   have hsqrt3 : (1732 / 1000 : ℝ) ≤ Real.sqrt 3 := by
     rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
   have hfactor : (1039 / 1000 : ℝ) ≤ 2 * Real.sin θ *
-      (1 - (‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ 2)⁻¹) := by
+      (1 - (‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ 2)⁻¹) := by
     nlinarith [sin_ge_sqrt_three_div_two hθ]
   have hm_pi : (m : ℝ) * Real.pi ≤ 0 :=
     mul_nonpos_of_nonpos_of_nonneg (Int.cast_nonpos.mpr hm) Real.pi_pos.le
   rw [show 2 * Real.pi * (m : ℝ) * Real.sin θ + -2 * Real.pi * (m : ℝ) *
-        (Real.sin θ / ‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ 2) =
+        (Real.sin θ / ‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ 2) =
       ((m : ℝ) * Real.pi) * (2 * Real.sin θ *
-        (1 - (‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ 2)⁻¹)) by ring,
+        (1 - (‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ 2)⁻¹)) by ring,
     show (1039 / 1000 : ℝ) * (m : ℝ) * Real.pi = ((m : ℝ) * Real.pi) * (1039 / 1000 : ℝ) by ring]
   exact mul_le_mul_of_nonpos_left hfactor hm_pi
 
 private def chebyshevNorm (v : EisensteinSeries.gammaSet 1 1 0) : ℕ :=
-  max (v.1 0).natAbs (v.1 1).natAbs
+  max (v.val 0).natAbs (v.val 1).natAbs
 
 private lemma coprime_chebyshev_props {v : EisensteinSeries.gammaSet 1 1 0} {N : ℕ}
     (hN : 2 ≤ N) (hv : chebyshevNorm v = N) :
-    (v.1 0).natAbs ≠ (v.1 1).natAbs ∧ v.1 0 ≠ 0 ∧ v.1 1 ≠ 0 := by
-  have hcop := (EisensteinSeries.mem_gammaSet_one v.1).mp v.2
-  have hne : (v.1 0).natAbs ≠ (v.1 1).natAbs := by
+    (v.val 0).natAbs ≠ (v.val 1).natAbs ∧ v.val 0 ≠ 0 ∧ v.val 1 ≠ 0 := by
+  have hcop := (EisensteinSeries.mem_gammaSet_one v.val).mp v.property
+  have hne : (v.val 0).natAbs ≠ (v.val 1).natAbs := by
     intro heq
-    have hN_eq : (v.1 0).natAbs = N := by
-      have hmax : max (v.1 0).natAbs (v.1 1).natAbs = N := hv
+    have hN_eq : (v.val 0).natAbs = N := by
+      have hmax : max (v.val 0).natAbs (v.val 1).natAbs = N := hv
       rw [heq, max_self] at hmax; exact heq.trans hmax
-    have hd0 : ((N : ℕ) : ℤ) ∣ v.1 0 := Int.natCast_dvd.mpr (by rw [hN_eq])
-    have hd1 : ((N : ℕ) : ℤ) ∣ v.1 1 := Int.natCast_dvd.mpr (by rw [← heq, hN_eq])
+    have hd0 : ((N : ℕ) : ℤ) ∣ v.val 0 := Int.natCast_dvd.mpr (by rw [hN_eq])
+    have hd1 : ((N : ℕ) : ℤ) ∣ v.val 1 := Int.natCast_dvd.mpr (by rw [← heq, hN_eq])
     rcases Int.isUnit_iff.mp (hcop.isUnit_of_dvd' hd0 hd1) with h1 | hm1 <;> omega
   refine ⟨hne, fun hc0 ↦ ?_, fun hd0 ↦ ?_⟩
-  · have h1 : (v.1 1).natAbs = 1 := by
+  · have h1 : (v.val 1).natAbs = 1 := by
       rw [hc0, isCoprime_zero_left] at hcop
       rcases Int.isUnit_iff.mp hcop with h | h <;> simp [h]
-    have hmax1 : max (v.1 0).natAbs (v.1 1).natAbs = 1 := by simp [hc0, h1]
+    have hmax1 : max (v.val 0).natAbs (v.val 1).natAbs = 1 := by simp [hc0, h1]
     have : N = 1 := hv.symm.trans hmax1; omega
-  · have h0 : (v.1 0).natAbs = 1 := by
+  · have h0 : (v.val 0).natAbs = 1 := by
       rw [hd0, isCoprime_zero_right] at hcop
       rcases Int.isUnit_iff.mp hcop with h | h <;> simp [h]
-    have hmax1 : max (v.1 0).natAbs (v.1 1).natAbs = 1 := by simp [hd0, h0]
+    have hmax1 : max (v.val 0).natAbs (v.val 1).natAbs = 1 := by simp [hd0, h0]
     have : N = 1 := hv.symm.trans hmax1; omega
 
 private lemma chebyshevShell_finset_bound (N : ℕ) (hN : 2 ≤ N) :
@@ -273,39 +278,41 @@ private lemma chebyshevShell_finset_bound (N : ℕ) (hN : 2 ≤ N) :
       _ = 8 * (N - 1) := by rw [Nat.card_Icc]; omega
   let s : Finset (EisensteinSeries.gammaSet 1 1 0) :=
     A.attach.biUnion fun p ↦
-      if h : IsCoprime p.1.1 p.1.2 then {mkGammaSetPair p.1.1 p.1.2 h} else ∅
+      if h : IsCoprime p.val.1 p.val.2 then {mkGammaSetPair p.val.1 p.val.2 h} else ∅
   refine ⟨s, ?_, ?_⟩
   · intro v hv
-    have hcop := (EisensteinSeries.mem_gammaSet_one v.1).mp v.2
-    have hmemA : (v.1 0, v.1 1) ∈ A := by
+    have hcop := (EisensteinSeries.mem_gammaSet_one v.val).mp v.property
+    have hmemA : (v.val 0, v.val 1) ∈ A := by
       obtain ⟨_, hnz0, hnz1⟩ := coprime_chebyshev_props hN hv
-      have hmax : max (v.1 0).natAbs (v.1 1).natAbs = N := hv
-      rcases le_total (v.1 0).natAbs (v.1 1).natAbs with hle | hle
-      · have hdN : (v.1 1).natAbs = N := by rwa [max_eq_right hle] at hmax
+      have hmax : max (v.val 0).natAbs (v.val 1).natAbs = N := hv
+      rcases le_total (v.val 0).natAbs (v.val 1).natAbs with hle | hle
+      · have hdN : (v.val 1).natAbs = N := by rwa [max_eq_right hle] at hmax
         refine Finset.mem_biUnion.mpr
-          ⟨(v.1 0).natAbs, Finset.mem_Icc.mpr ⟨Int.natAbs_pos.mpr hnz0, by omega⟩, ?_⟩
-        rcases Int.natAbs_eq (v.1 0) with hc | hc <;> rcases Int.natAbs_eq (v.1 1) with hd | hd <;>
+          ⟨(v.val 0).natAbs, Finset.mem_Icc.mpr ⟨Int.natAbs_pos.mpr hnz0, by omega⟩, ?_⟩
+        rcases Int.natAbs_eq (v.val 0) with hc | hc <;> rcases Int.natAbs_eq
+            (v.val 1) with hd | hd <;>
           · rw [hc, hd, hdN]; simp [shell8]
-      · have hcN : (v.1 0).natAbs = N := by rwa [max_eq_left hle] at hmax
+      · have hcN : (v.val 0).natAbs = N := by rwa [max_eq_left hle] at hmax
         refine Finset.mem_biUnion.mpr
-          ⟨(v.1 1).natAbs, Finset.mem_Icc.mpr ⟨Int.natAbs_pos.mpr hnz1, by omega⟩, ?_⟩
-        rcases Int.natAbs_eq (v.1 0) with hc | hc <;> rcases Int.natAbs_eq (v.1 1) with hd | hd <;>
+          ⟨(v.val 1).natAbs, Finset.mem_Icc.mpr ⟨Int.natAbs_pos.mpr hnz1, by omega⟩, ?_⟩
+        rcases Int.natAbs_eq (v.val 0) with hc | hc <;> rcases Int.natAbs_eq
+            (v.val 1) with hd | hd <;>
           · rw [hc, hd, hcN]; simp [shell8]
-    refine Finset.mem_biUnion.mpr ⟨⟨(v.1 0, v.1 1), hmemA⟩, Finset.mem_attach _ _, ?_⟩
+    refine Finset.mem_biUnion.mpr ⟨⟨(v.val 0, v.val 1), hmemA⟩, Finset.mem_attach _ _, ?_⟩
     simp only [hcop, ↓reduceDIte, Finset.mem_singleton]; ext i; fin_cases i <;> rfl
   · calc s.card ≤ ∑ p ∈ A.attach,
-          (if h : IsCoprime p.1.1 p.1.2 then ({mkGammaSetPair p.1.1 p.1.2 h} : Finset _)
+          (if h : IsCoprime p.val.1 p.val.2 then ({mkGammaSetPair p.val.1 p.val.2 h} : Finset _)
            else ∅).card := Finset.card_biUnion_le
       _ ≤ ∑ _p ∈ A.attach, 1 := Finset.sum_le_sum fun p _ ↦ by
-            by_cases h : IsCoprime p.1.1 p.1.2 <;> simp [h]
+            by_cases h : IsCoprime p.val.1 p.val.2 <;> simp [h]
       _ = A.card := by simp
       _ ≤ 8 * (N - 1) := hA_card
 
 private lemma chebyshevShell_two_finset :
     ∃ sPos sNeg : Finset (EisensteinSeries.gammaSet 1 1 0),
       (∀ v : EisensteinSeries.gammaSet 1 1 0, chebyshevNorm v = 2 → v ∈ sPos ∪ sNeg) ∧
-      (∀ v ∈ sPos, 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2) ∧
-      (∀ v ∈ sNeg, 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 ∧ v.1 0 * v.1 1 < 0) ∧
+      (∀ v ∈ sPos, 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2) ∧
+      (∀ v ∈ sNeg, 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 ∧ v.val 0 * v.val 1 < 0) ∧
       sPos.card ≤ 4 ∧ sNeg.card ≤ 4 := by
   classical
   let sPos : Finset (EisensteinSeries.gammaSet 1 1 0) :=
@@ -321,11 +328,11 @@ private lemma chebyshevShell_two_finset :
   refine ⟨sPos, sNeg, ?_, ?_, ?_, ?_, ?_⟩
   · intro v hv
     obtain ⟨hne, hnz0, hnz1⟩ := coprime_chebyshev_props le_rfl hv
-    have hmax : max (v.1 0).natAbs (v.1 1).natAbs = 2 := hv
-    have hcases : (v.1 0 = 1 ∧ v.1 1 = 2) ∨ (v.1 0 = -1 ∧ v.1 1 = -2) ∨
-        (v.1 0 = 2 ∧ v.1 1 = 1) ∨ (v.1 0 = -2 ∧ v.1 1 = -1) ∨
-        (v.1 0 = 1 ∧ v.1 1 = -2) ∨ (v.1 0 = -1 ∧ v.1 1 = 2) ∨
-        (v.1 0 = 2 ∧ v.1 1 = -1) ∨ (v.1 0 = -2 ∧ v.1 1 = 1) := by omega
+    have hmax : max (v.val 0).natAbs (v.val 1).natAbs = 2 := hv
+    have hcases : (v.val 0 = 1 ∧ v.val 1 = 2) ∨ (v.val 0 = -1 ∧ v.val 1 = -2) ∨
+        (v.val 0 = 2 ∧ v.val 1 = 1) ∨ (v.val 0 = -2 ∧ v.val 1 = -1) ∨
+        (v.val 0 = 1 ∧ v.val 1 = -2) ∨ (v.val 0 = -1 ∧ v.val 1 = 2) ∨
+        (v.val 0 = 2 ∧ v.val 1 = -1) ∨ (v.val 0 = -2 ∧ v.val 1 = 1) := by omega
     simp only [Finset.mem_union, sPos, sNeg, Finset.mem_insert, Finset.mem_singleton]
     rcases hcases with ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ |
         ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ | ⟨hc, hd⟩ <;>
@@ -343,27 +350,28 @@ private lemma chebyshevShell_two_finset :
 
 private lemma tsum_subtype_le_finset_sum {α : Type*} {P : α → Prop}
     {f : α → ℝ} (hf_nonneg : ∀ a, 0 ≤ f a) {s : Finset α} (hs : ∀ a, P a → a ∈ s) :
-    (∑' x : {a : α // P a}, f x.1) ≤ ∑ a ∈ s, f a := by
+    (∑' x : {a : α // P a}, f x.val) ≤ ∑ a ∈ s, f a := by
   classical
   let _ : Fintype {a : α // P a} := (s.finite_toSet.subset hs).fintype
-  rw [tsum_fintype, show (∑ x : {a : α // P a}, f x.1) = ∑ a ∈ s.filter P, f a from
-    Finset.sum_nbij (fun x ↦ x.1) (fun x _ ↦ Finset.mem_filter.mpr ⟨hs x.1 x.2, x.2⟩)
+  rw [tsum_fintype, show (∑ x : {a : α // P a}, f x.val) = ∑ a ∈ s.filter P, f a from
+    Finset.sum_nbij (fun x ↦ x.val)
+        (fun x _ ↦ Finset.mem_filter.mpr ⟨hs x.val x.property, x.property⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h)
       (fun a ha ↦ ⟨⟨a, (Finset.mem_filter.mp ha).2⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)]
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun a _ _ ↦ hf_nonneg a
 
 private lemma tsum_fiberwise_real {α β : Type*} {f : α → ℝ} (hf_nn : ∀ a, 0 ≤ f a)
     (hf_summ : Summable f) (g : α → β)
-    (houter : Summable fun b : β ↦ ∑' x : {a : α // g a = b}, f x.1) :
-    (∑' a : α, f a) = ∑' b : β, ∑' x : {a : α // g a = b}, f x.1 := by
-  have hfib_nn : ∀ b : β, 0 ≤ ∑' x : {a : α // g a = b}, f x.1 := fun _ ↦
-    tsum_nonneg fun x ↦ hf_nn x.1
+    (houter : Summable fun b : β ↦ ∑' x : {a : α // g a = b}, f x.val) :
+    (∑' a : α, f a) = ∑' b : β, ∑' x : {a : α // g a = b}, f x.val := by
+  have hfib_nn : ∀ b : β, 0 ≤ ∑' x : {a : α // g a = b}, f x.val := fun _ ↦
+    tsum_nonneg fun x ↦ hf_nn x.val
   have hfib : ∀ b : β,
-      ENNReal.ofReal (∑' x : {a : α // g a = b}, f x.1) =
-        ∑' x : (g ⁻¹' {b}), ENNReal.ofReal (f x.1) := fun b ↦
-    ENNReal.ofReal_tsum_of_nonneg (fun x ↦ hf_nn x.1) (hf_summ.subtype _)
+      ENNReal.ofReal (∑' x : {a : α // g a = b}, f x.val) =
+        ∑' x : (g ⁻¹' {b}), ENNReal.ofReal (f x.val) := fun b ↦
+    ENNReal.ofReal_tsum_of_nonneg (fun x ↦ hf_nn x.val) (hf_summ.subtype _)
   have hnn : ENNReal.ofReal (∑' a : α, f a) =
-      ENNReal.ofReal (∑' b : β, ∑' x : {a : α // g a = b}, f x.1) := by
+      ENNReal.ofReal (∑' b : β, ∑' x : {a : α // g a = b}, f x.val) := by
     rw [ENNReal.ofReal_tsum_of_nonneg hf_nn hf_summ,
       ENNReal.ofReal_tsum_of_nonneg hfib_nn houter, tsum_congr hfib]
     exact (tsum_fiberwise (fun a ↦ ENNReal.ofReal (f a)) g).symm
@@ -386,7 +394,7 @@ private lemma hasSum_shift_ite {f : ℕ → ℝ} {L : ℝ} (K : ℕ) (hf : HasSu
   exact hf.congr_fun fun n ↦ by simp [show K ≤ n + K by omega, show n + K - K = n by omega]
 
 private noncomputable def tailTerm (r m : ℤ) (θ : ℝ) (v : EisensteinSeries.gammaSet 1 1 0) : ℝ :=
-  if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then
+  if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then
     Real.exp (2 * Real.pi * (m : ℝ) * Real.sin θ) * ‖arcWeightedSummand (r + r) m v θ‖
   else 0
 
@@ -404,21 +412,21 @@ private lemma zpow_neg_anti {r : ℤ} (hr : 0 ≤ r) {a b : ℝ} (ha : 0 < a) (h
 
 private lemma tailTerm_le {r m : ℤ} (hm : m ≤ 0) {θ : ℝ}
     (hθ : θ ∈ Set.Icc (Real.pi / 2) (2 * Real.pi / 3)) {v : EisensteinSeries.gammaSet 1 1 0}
-    (h5 : 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2) :
+    (h5 : 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2) :
     tailTerm r m θ v ≤ Real.exp ((1039 / 1000 : ℝ) * (m : ℝ) * Real.pi) *
-      (‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ 2) ^ (-r) := by
+      (‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ 2) ^ (-r) := by
   dsimp only [tailTerm, arcWeightedSummand]
   rw [ite_eq_left_iff.mpr (fun h ↦ absurd h5 h), norm_div, norm_zpow,
     norm_half_angle_denom_eq _ _ (mem_Ioo_zero_pi_of_mem_Icc hθ), div_eq_mul_inv, ← mul_assoc,
-    show (‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ (r + r))⁻¹ =
-        (‖(v.1 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.1 1 : ℂ)‖ ^ 2) ^ (-r) by
+    show (‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ (r + r))⁻¹ =
+        (‖(v.val 0 : ℂ) * Complex.exp ((θ : ℂ) * Complex.I) + (v.val 1 : ℂ)‖ ^ 2) ^ (-r) by
       rw [show r + r = (2 : ℤ) * r by omega, zpow_mul, zpow_two, ← sq, zpow_neg]]
   exact mul_le_mul_of_nonneg_right (exp_phase_tail_le hm h5 hθ) (zpow_nonneg (sq_nonneg _) _)
 
 private lemma tailShell_two_le {r m : ℤ} (hr : 0 ≤ r) (hm : m ≤ 0) {θ : ℝ}
     (hθ : θ ∈ Set.Icc (Real.pi / 2) (2 * Real.pi / 3)) :
     (2 : ℝ)⁻¹ * ∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = 2},
-        tailTerm r m θ v.1 ≤
+        tailTerm r m θ v.val ≤
       Real.exp ((1039 / 1000 : ℝ) * (m : ℝ) * Real.pi) *
         ((2 : ℝ) * (3 : ℝ) ^ (-r) + (2 : ℝ) * (5 : ℝ) ^ (-r)) := by
   classical
@@ -437,7 +445,7 @@ private lemma tailShell_two_le {r m : ℤ} (hr : 0 ≤ r) (hm : m ≤ 0) {θ : �
           Finset.sum_le_sum fun v hv ↦ (tailTerm_le hm hθ (hsPos5 v hv)).trans
             (mul_le_mul_of_nonneg_left (zpow_neg_anti hr (by norm_num)
               (three_le_norm_sq_unitCircle_denom
-                ((EisensteinSeries.mem_gammaSet_one v.1).mp v.2) (hsPos5 v hv) hθ)) hE)
+                ((EisensteinSeries.mem_gammaSet_one v.val).mp v.property) (hsPos5 v hv) hθ)) hE)
       _ = (sPos.card : ℝ) * (E * (3 : ℝ) ^ (-r)) := by rw [Finset.sum_const, nsmul_eq_mul]
       _ ≤ _ := mul_le_mul_of_nonneg_right (by exact_mod_cast hsPos_c) (by positivity)
   have hneg_sum : ∑ v ∈ sNeg, tailTerm r m θ v ≤ (4 : ℝ) * (E * (5 : ℝ) ^ (-r)) := by
@@ -453,7 +461,7 @@ private lemma tailShell_two_le {r m : ℤ} (hr : 0 ≤ r) (hm : m ≤ 0) {θ : �
 private lemma tailShell_ge_three_le {r m : ℤ} (hr : 0 ≤ r) (hm : m ≤ 0) {θ : ℝ}
     (hθ : θ ∈ Set.Icc (Real.pi / 2) (2 * Real.pi / 3)) {N : ℕ} (hN : 3 ≤ N) :
     (2 : ℝ)⁻¹ * ∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N},
-        tailTerm r m θ v.1 ≤
+        tailTerm r m θ v.val ≤
       Real.exp ((1039 / 1000 : ℝ) * (m : ℝ) * Real.pi) *
         ((4 : ℝ) * ((N - 1 : ℕ) : ℝ) * ((3 / 4 : ℝ) * (N : ℝ) ^ 2) ^ (-r)) := by
   classical
@@ -464,11 +472,11 @@ private lemma tailShell_ge_three_le {r m : ℤ} (hr : 0 ≤ r) (hm : m ≤ 0) {�
     if chebyshevNorm v = N then tailTerm r m θ v else 0
   have hfN_nn : ∀ v, 0 ≤ fN v := fun v ↦ by dsimp only [fN]; split_ifs <;> simp [tailTerm_nonneg]
   have hsub : (∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N},
-        tailTerm r m θ v.1) ≤ ∑ v ∈ s, fN v := by
+        tailTerm r m θ v.val) ≤ ∑ v ∈ s, fN v := by
     have h1 : (∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N},
-          tailTerm r m θ v.1) =
-        ∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N}, fN v.1 :=
-      tsum_congr fun v ↦ by simp [fN, v.2]
+          tailTerm r m θ v.val) =
+        ∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N}, fN v.val :=
+      tsum_congr fun v ↦ by simp [fN, v.property]
     rw [h1]; exact tsum_subtype_le_finset_sum hfN_nn hs_cov
   have hpos34 : (0 : ℝ) < (3 / 4 : ℝ) * (N : ℝ) ^ 2 := by
     have : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
@@ -478,11 +486,11 @@ private lemma tailShell_ge_three_le {r m : ℤ} (hr : 0 ≤ r) (hm : m ≤ 0) {�
     calc ∑ v ∈ s, fN v ≤ ∑ _v ∈ s, (E * ((3 / 4 : ℝ) * (N : ℝ) ^ 2) ^ (-r)) :=
           Finset.sum_le_sum fun v _ ↦ by
             dsimp only [fN]; split_ifs with hcheb
-            · have hcop := (EisensteinSeries.mem_gammaSet_one v.1).mp v.2
-              have h5 : 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 := by
+            · have hcop := (EisensteinSeries.mem_gammaSet_one v.val).mp v.property
+              have h5 : 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 := by
                 rw [five_le_sq_add_sq_iff_two_le_max_natAbs hcop]; change 2 ≤ chebyshevNorm v; omega
-              have h34 := three_fourths_max_sq_le_norm_sq_unitCircle_denom (v.1 0) (v.1 1) hθ
-              rw [show max (v.1 0).natAbs (v.1 1).natAbs = N from hcheb] at h34
+              have h34 := three_fourths_max_sq_le_norm_sq_unitCircle_denom (v.val 0) (v.val 1) hθ
+              rw [show max (v.val 0).natAbs (v.val 1).natAbs = N from hcheb] at h34
               exact (tailTerm_le hm hθ h5).trans
                 (mul_le_mul_of_nonneg_left (zpow_neg_anti hr hpos34 h34) hE)
             · positivity
@@ -507,7 +515,7 @@ private lemma tail_shell_master_bound {k m : ℤ} (heven : Even k) (hk : 4 ≤ k
   let E : ℝ := Real.exp ((1039 / 1000 : ℝ) * (m : ℝ) * Real.pi)
   have hE_pos : 0 < E := Real.exp_pos _
   have hsumm_arc : Summable fun v : EisensteinSeries.gammaSet 1 1 0 ↦
-      if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0 :=
+      if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0 :=
     ((summable_norm_arcWeightedSummand hk3 ⟨r, rfl⟩ m hIoo).of_nonneg_of_le
       (fun _ ↦ norm_nonneg _) (fun v ↦ by split_ifs <;> simp [norm_nonneg])).of_norm
   have hsumm_term : Summable (tailTerm r m θ) :=
@@ -521,12 +529,12 @@ private lemma tail_shell_master_bound {k m : ℤ} (heven : Even k) (hk : 4 ≤ k
       (2 : ℝ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0, tailTerm r m θ v := by
     rw [abs_mul, abs_of_pos (Real.exp_pos _)]
     have hre : |poincareArcR (r + r) m θ| ≤ (2 : ℝ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0,
-        ‖if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0‖ := by
+        ‖if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0‖ := by
       rw [poincareArcR_def]
       calc |(poincareArcRComplex (r + r) m θ).re| ≤ ‖poincareArcRComplex (r + r) m θ‖ :=
             Complex.abs_re_le_norm _
         _ = (2 : ℝ)⁻¹ * ‖∑' v : EisensteinSeries.gammaSet 1 1 0,
-              if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0‖ := by
+              if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0‖ := by
             rw [poincareArcRComplex_def, norm_mul, norm_inv, Complex.norm_ofNat]; rfl
         _ ≤ _ := mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm hsumm_arc.norm) (by norm_num)
     have hmul := mul_le_mul_of_nonneg_left hre
@@ -534,14 +542,14 @@ private lemma tail_shell_master_bound {k m : ℤ} (heven : Even k) (hk : 4 ≤ k
     calc Real.exp (2 * Real.pi * (m : ℝ) * Real.sin θ) * |poincareArcR (r + r) m θ|
         ≤ (2 : ℝ)⁻¹ * (Real.exp (2 * Real.pi * (m : ℝ) * Real.sin θ) *
             ∑' v : EisensteinSeries.gammaSet 1 1 0,
-              ‖if 5 ≤ v.1 0 ^ 2 + v.1 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0‖) := by
+              ‖if 5 ≤ v.val 0 ^ 2 + v.val 1 ^ 2 then arcWeightedSummand (r + r) m v θ else 0‖) := by
           linarith
       _ = (2 : ℝ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0, tailTerm r m θ v := by
           rw [← tsum_mul_left]; refine congrArg _ (tsum_congr fun v ↦ ?_)
           dsimp only [tailTerm]; split_ifs <;> simp
   let shellSum : ℕ → ℝ := fun N ↦
     (2 : ℝ)⁻¹ * ∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N},
-      tailTerm r m θ v.1
+      tailTerm r m θ v.val
   have hshell_bound : ∀ N : ℕ, shellSum N ≤ E * M N := fun N ↦ by
     dsimp only [shellSum]
     by_cases hN2 : 2 ≤ N
@@ -551,20 +559,21 @@ private lemma tail_shell_master_bound {k m : ℤ} (heven : Even k) (hk : 4 ≤ k
       · exact (tailShell_ge_three_le (by omega) hm hθ (by omega)).trans
           (mul_le_mul_of_nonneg_left (hM_ge N (by omega)) hE_pos.le)
     · have hzero : ∀ v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N},
-          tailTerm r m θ v.1 = 0 := fun v ↦ by
+          tailTerm r m θ v.val = 0 := fun v ↦ by
         dsimp only [tailTerm]
-        have hnot5 : ¬ (5 ≤ v.1.1 0 ^ 2 + v.1.1 1 ^ 2) := by
+        have hnot5 : ¬ (5 ≤ v.val.val 0 ^ 2 + v.val.val 1 ^ 2) := by
           rw [five_le_sq_add_sq_iff_two_le_max_natAbs
-            ((EisensteinSeries.mem_gammaSet_one v.1.1).mp v.1.2)]
-          change ¬ (2 ≤ chebyshevNorm v.1); rw [v.2]; exact hN2
+            ((EisensteinSeries.mem_gammaSet_one v.val.val).mp v.val.property)]
+          change ¬ (2 ≤ chebyshevNorm v.val); rw [v.property]; exact hN2
         simp [hnot5]
       rw [tsum_congr hzero, tsum_zero, mul_zero]; exact mul_nonneg hE_pos.le (hM_nonneg N)
   have hsumm_shell : Summable shellSum :=
     (hM_summ.mul_left E).of_nonneg_of_le
-      (fun _ ↦ mul_nonneg (by norm_num) (tsum_nonneg fun v ↦ tailTerm_nonneg r m θ v.1))
+      (fun _ ↦ mul_nonneg (by norm_num) (tsum_nonneg fun v ↦ tailTerm_nonneg r m θ v.val))
       hshell_bound
   have houter : Summable fun N : ℕ ↦
-      ∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v = N}, tailTerm r m θ v.1 := by
+      ∑' v : {v : EisensteinSeries.gammaSet 1 1 0 // chebyshevNorm v =
+          N}, tailTerm r m θ v.val := by
     simpa [shellSum] using hsumm_shell.mul_left (2 : ℝ)
   calc |Real.exp (2 * Real.pi * (m : ℝ) * Real.sin θ) * poincareArcR (r + r) m θ|
       ≤ (2 : ℝ)⁻¹ * ∑' v : EisensteinSeries.gammaSet 1 1 0, tailTerm r m θ v := hstep1

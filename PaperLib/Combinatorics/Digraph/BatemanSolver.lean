@@ -72,6 +72,12 @@ arbitrary finite directed acyclic graphs (`Digraph V`), building on
   `Digraph.batemanPoly_doubleDegenerate_one_one`, `Digraph.batemanPoly_tripleDegenerate_two_two`,
   `Digraph.doubleDegenerate_masterEq_sol`, `Digraph.tripleDegenerate_masterEq_sol`,
   `Digraph.distinctRates_masterEq_sol`
+
+## References
+
+* Gombojav O Ariunbold, Vaidyanathan Sivaraman, *Time-Resolved Edge Flux on the SU(3) Triangle:
+  A Cooperative-Decay Graph Framework with Exact Bateman Solutions*, arXiv:2608.22664 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -930,25 +936,25 @@ end BatemanPolynomial
 section Witnesses
 
 /-- Three-state directed cascade `0 → 1 → 2` on `Fin 3`. -/
-def chainDigraph3 : Digraph (Fin 3) where Adj u v := u.1 + 1 = v.1
+def chainDigraph3 : Digraph (Fin 3) where Adj u v := u.val + 1 = v.val
 
 instance : DecidableRel chainDigraph3.Adj :=
-  fun u v ↦ inferInstanceAs (Decidable (u.1 + 1 = v.1))
+  fun u v ↦ inferInstanceAs (Decidable (u.val + 1 = v.val))
 
 /-- Depth function `Φ u = 2 - u` on `Fin 3` strictly decreasing along `chainDigraph3`. -/
-def chainDepth3 (u : Fin 3) : ℕ := 2 - u.1
+def chainDepth3 (u : Fin 3) : ℕ := 2 - u.val
 
 /-- `chainDepth3` strictly decreases along every arc of `chainDigraph3`. -/
 theorem chainDepth3_spec :
     ∀ ⦃u v : Fin 3⦄, chainDigraph3.Adj u v → chainDepth3 v < chainDepth3 u := by
-  intro u v huv; change u.1 + 1 = v.1 at huv; simp only [chainDepth3]; omega
+  intro u v huv; change u.val + 1 = v.val at huv; simp only [chainDepth3]; omega
 
 /-- Vertex `0` is a source of `chainDigraph3`. -/
 theorem isSource_chainDigraph3_zero : chainDigraph3.IsSource 0 := by
-  intro u hu; change u.1 + 1 = (0 : Fin 3).1 at hu; omega
+  intro u hu; change u.val + 1 = (0 : Fin 3).val at hu; omega
 
 /-- Unit transition weights along the arcs of `chainDigraph3`. -/
-def unitChainWeights3 (u v : Fin 3) : ℝ := if u.1 + 1 = v.1 then 1 else 0
+def unitChainWeights3 (u v : Fin 3) : ℝ := if u.val + 1 = v.val then 1 else 0
 
 private lemma filter_chainDigraph3_one :
     Finset.univ.filter (fun p : Fin 3 ↦ chainDigraph3.Adj p 1) = {0} := by

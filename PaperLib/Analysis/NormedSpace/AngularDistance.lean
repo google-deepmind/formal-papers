@@ -48,6 +48,11 @@ $p \in (0, 1)$ together with equality at $x = -y$ and exponent-range sharpness a
 * `NormedSpace.pAngularDist_le_bystrom`, `NormedSpace.pAngularDist_eq_bystrom_of_eq_neg`,
   `NormedSpace.not_forall_pAngularDist_le_bystrom_two`: Byström's sharp $(0, 1)$-Hölder inequality
   on real inner product spaces, antipodal attainment, and failure at $p = 2$ on $\mathbb{R}$.
+
+## References
+
+* Barkat A. Bhayo, Vladimir Božin, David Kalaj, Matti Vuorinen, *Norm inequalities for vector
+  functions*, arXiv:1008.4254 (2010) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -272,7 +277,7 @@ theorem ofSubtype_toSubtype (x : PuncturedPAngular p E) :
 
 /-- Extensionality on `PuncturedPAngular p E` via underlying vectors in `E`. -/
 @[ext]
-theorem ext {x y : PuncturedPAngular p E} (h : (toSubtype x).1 = (toSubtype y).1) : x = y :=
+theorem ext {x y : PuncturedPAngular p E} (h : (toSubtype x).val = (toSubtype y).val) : x = y :=
   Subtype.ext h
 
 end Equiv
@@ -284,17 +289,17 @@ variable {p : ℝ} {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Canonical pseudometric space structure on `PuncturedPAngular p E` for arbitrary
 $p \in \mathbb{R}$, with distance `dist x y = pAngularDist p x.1 y.1`. -/
 instance instPseudoMetricSpace : PseudoMetricSpace (PuncturedPAngular p E) where
-  dist x y := pAngularDist p (toSubtype x).1 (toSubtype y).1
+  dist x y := pAngularDist p (toSubtype x).val (toSubtype y).val
   dist_self _ := pAngularDist_self p _
   dist_comm _ _ := pAngularDist_comm p _ _
   dist_triangle _ _ _ := pAngularDist_triangle p _ _ _
-  edist x y := ENNReal.ofReal (pAngularDist p (toSubtype x).1 (toSubtype y).1)
+  edist x y := ENNReal.ofReal (pAngularDist p (toSubtype x).val (toSubtype y).val)
   edist_dist _ _ := rfl
 
 /-- Evaluation of `dist` on `PuncturedPAngular p E` in terms of `pAngularDist`. -/
 @[simp, grind =]
 theorem dist_eq (x y : PuncturedPAngular p E) :
-    dist x y = pAngularDist p (toSubtype x).1 (toSubtype y).1 :=
+    dist x y = pAngularDist p (toSubtype x).val (toSubtype y).val :=
   rfl
 
 end PseudoMetric
@@ -309,8 +314,8 @@ def puncturedPAngularMetricSpace {E : Type*} [NormedAddCommGroup E] [NormedSpace
   toPseudoMetricSpace := inferInstance
   eq_of_dist_eq_zero {x y} h :=
     PuncturedPAngular.ext <|
-      (pAngularDist_eq_zero_iff_of_ne_zero hp (PuncturedPAngular.toSubtype x).2
-        (PuncturedPAngular.toSubtype y).2).mp h
+      (pAngularDist_eq_zero_iff_of_ne_zero hp (PuncturedPAngular.toSubtype x).property
+        (PuncturedPAngular.toSubtype y).property).mp h
 
 section AngleZero
 

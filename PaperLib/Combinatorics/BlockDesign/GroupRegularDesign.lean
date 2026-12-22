@@ -43,6 +43,11 @@ converse structure theorem characterizing `G`-regular (and `G`-super-regular) St
   `AddSubgroup.isBIBD_and_isGroupRegular_fanoZeroOneThreeBlocks`, `AddSubgroup.agTwoThreeSpread`,
   `AddSubgroup.agTwoThreeBlocks`, `AddSubgroup.isBIBD_and_isSuperRegular_agTwoThreeBlocks`:
   concrete `ZMod 7` Fano and `ZMod 3 × ZMod 3` affine plane `AG(2, 3)` witnesses.
+
+## References
+
+* Marco Buratti, Anamari Nakić, *Super-regular Steiner 2-designs*, arXiv:2202.04588 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -170,20 +175,20 @@ theorem IsSuperRegular.nsmul_eq_zero {G : Type*} [AddCommGroup G] {B : Type*}
 /-- Bidirectional bridge between `BlockIncidence.IsGroupRegular` on `Subtype.val : ↥ℬ → Finset G`
 and `Finset.IsGroupRegular`. -/
 theorem isGroupRegular_coeVal_iff {G : Type*} [AddGroup G] (ℬ : Finset (Finset G)) :
-    IsGroupRegular G (fun b : ℬ ↦ b.1) ↔ ℬ.IsGroupRegular G := by
+    IsGroupRegular G (fun b : ℬ ↦ b.val) ↔ ℬ.IsGroupRegular G := by
   classical
   rw [isGroupRegular_iff, Finset.isGroupRegular_iff]
   refine ⟨fun h B hB g ↦ ?_, fun h g ↦ ?_⟩
-  · obtain ⟨σ, hσ⟩ := h g; exact hσ ⟨B, hB⟩ ▸ (σ ⟨B, hB⟩).2
-  · let f : ℬ → ℬ := fun b ↦ ⟨b.1.image (· + g), h b.1 b.2 g⟩
-    let finv : ℬ → ℬ := fun b ↦ ⟨b.1.image (· + (-g)), h b.1 b.2 (-g)⟩
+  · obtain ⟨σ, hσ⟩ := h g; exact hσ ⟨B, hB⟩ ▸ (σ ⟨B, hB⟩).property
+  · let f : ℬ → ℬ := fun b ↦ ⟨b.val.image (· + g), h b.val b.property g⟩
+    let finv : ℬ → ℬ := fun b ↦ ⟨b.val.image (· + (-g)), h b.val b.property (-g)⟩
     exact ⟨⟨f, finv, fun b ↦ Subtype.ext (by ext x; simp [f, finv]),
       fun b ↦ Subtype.ext (by ext x; simp [f, finv])⟩, fun _ ↦ rfl⟩
 
 /-- Bidirectional bridge between `BlockIncidence.IsSuperRegular` on
 `Subtype.val : ↥ℬ → Finset G` and `Finset.IsSuperRegular`. -/
 theorem isSuperRegular_coeVal_iff {G : Type*} [AddCommGroup G] (ℬ : Finset (Finset G)) :
-    IsSuperRegular G (fun b : ℬ ↦ b.1) ↔ ℬ.IsSuperRegular G := by
+    IsSuperRegular G (fun b : ℬ ↦ b.val) ↔ ℬ.IsSuperRegular G := by
   rw [isSuperRegular_iff, Finset.isSuperRegular_iff, isGroupRegular_coeVal_iff,
     Finset.isZeroSumBlocks_iff, isZeroSumBlocks_iff, Subtype.forall]
 
@@ -434,8 +439,9 @@ lemma sum_mem_cosets_eq_zero {H : AddSubgroup G}
   have hHfin : ∑ x ∈ (Finset.univ : Finset G).filter (· ∈ H), x = 0 := by
     rw [← Finset.sum_coe_sort ((Finset.univ : Finset G).filter (· ∈ H))]
     let e : ↥((Finset.univ : Finset G).filter (· ∈ H)) ≃ H :=
-      ⟨fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩,
-       fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩,
+       fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩, fun _ ↦ rfl, fun _
+           ↦ rfl⟩
     exact (Fintype.sum_equiv e _ (fun x : H ↦ (x : G)) (fun _ ↦ rfl)).trans hsum'
   rw [Finset.sum_image_add_right, hHfin, zero_add, card_filter_mem_subgroup H, htors g]
 
@@ -488,7 +494,7 @@ with `l` copies of the cosets of all subgroups `H ∈ ℋ`. -/
 noncomputable def partialSpreadDevelopment {ι : Type*} (B : ι → Finset G)
     (ℋ : Finset (AddSubgroup G)) (l : ℕ) : PartialSpreadDevIndex ι G ℋ l → Finset G
   | Sum.inl (i, g) => (B i).image (· + g)
-  | Sum.inr (_, C) => C.1
+  | Sum.inr (_, C) => C.val
 
 /-- Evaluation of `AddSubgroup.partialSpreadDevelopment` on a translated base-block index. -/
 @[simp, grind =]
@@ -500,7 +506,7 @@ lemma partialSpreadDevelopment_inl {ι : Type*} (B : ι → Finset G) (ℋ : Fin
 @[simp, grind =]
 lemma partialSpreadDevelopment_inr {ι : Type*} (B : ι → Finset G) (ℋ : Finset (AddSubgroup G))
     (l : ℕ) (j : Fin l) (C : ↥(ℋ.biUnion cosets)) :
-    partialSpreadDevelopment B ℋ l (Sum.inr (j, C)) = C.1 := by rfl
+    partialSpreadDevelopment B ℋ l (Sum.inr (j, C)) = C.val := by rfl
 
 private lemma image_add_mem_biUnion_cosets {ℋ : Finset (AddSubgroup G)} {C : Finset G}
     (hC : C ∈ ℋ.biUnion cosets) (g : G) : C.image (· + g) ∈ ℋ.biUnion cosets := by
@@ -518,8 +524,8 @@ theorem isGroupRegular_partialSpreadDevelopment {ι : Type*} (B : ι → Finset 
      fun p ↦ Prod.ext rfl (add_sub_cancel_right p.2 g₀),
      fun p ↦ Prod.ext rfl (sub_add_cancel p.2 g₀)⟩
   let σ₂ : Equiv.Perm (Fin l × ↥(ℋ.biUnion cosets)) :=
-    ⟨fun p ↦ (p.1, ⟨p.2.1.image (· + g₀), image_add_mem_biUnion_cosets p.2.2 g₀⟩),
-     fun p ↦ (p.1, ⟨p.2.1.image (· + (-g₀)), image_add_mem_biUnion_cosets p.2.2 (-g₀)⟩),
+    ⟨fun p ↦ (p.1, ⟨p.2.val.image (· + g₀), image_add_mem_biUnion_cosets p.2.property g₀⟩),
+     fun p ↦ (p.1, ⟨p.2.val.image (· + (-g₀)), image_add_mem_biUnion_cosets p.2.property (-g₀)⟩),
      fun p ↦ Prod.ext rfl (Subtype.ext (by ext x; simp)),
      fun p ↦ Prod.ext rfl (Subtype.ext (by ext x; simp))⟩
   refine ⟨Equiv.sumCongr σ₁ σ₂, ?_⟩
@@ -586,7 +592,7 @@ theorem IsPartialSpreadDF.isBIBD_partialSpreadDevelopment {ι : Type*} [Fintype 
     · rw [partialSpreadDevelopment_inl, Finset.card_image_of_injective _ (add_left_injective g)]
       exact hℱ.card_block (Multiset.mem_map_of_mem B (Finset.mem_univ i))
     · rw [partialSpreadDevelopment_inr]
-      rcases Finset.mem_biUnion.mp C.2 with ⟨H, hH, hCH⟩
+      rcases Finset.mem_biUnion.mp C.property with ⟨H, hH, hCH⟩
       rw [card_mem_cosets hCH, hℋ.natCard_eq hH]
   · obtain ⟨a, b, hab, rfl⟩ := Finset.card_eq_two.mp hT
     rw [card_filter_sum_eq]
@@ -598,10 +604,10 @@ theorem IsPartialSpreadDF.isBIBD_partialSpreadDevelopment {ι : Type*} [Fintype 
       exact Finset.sum_congr rfl fun i _ ↦ card_filter_image_add_pair (B i) hab
     have hsub_card :
         ((Finset.univ : Finset ↥(ℋ.biUnion cosets)).filter fun C ↦
-            ({a, b} : Finset G) ⊆ C.1).card =
+            ({a, b} : Finset G) ⊆ C.val).card =
           ((ℋ.biUnion cosets).filter fun C ↦ ({a, b} : Finset G) ⊆ C).card :=
-      Finset.card_bij (fun C _ ↦ C.1)
-        (fun C hC ↦ Finset.mem_filter.mpr ⟨C.2, (Finset.mem_filter.mp hC).2⟩)
+      Finset.card_bij (fun C _ ↦ C.val)
+        (fun C hC ↦ Finset.mem_filter.mpr ⟨C.property, (Finset.mem_filter.mp hC).2⟩)
         (fun _ _ _ _ h ↦ Subtype.ext h) fun C hC ↦
           ⟨⟨C, (Finset.mem_filter.mp hC).1⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hC).2⟩, rfl⟩
@@ -610,9 +616,9 @@ theorem IsPartialSpreadDF.isBIBD_partialSpreadDevelopment {ι : Type*} [Fintype 
             ((fun idx ↦ ({a, b} : Finset G) ⊆ partialSpreadDevelopment B ℋ l idx) ∘ Sum.inr)).card =
           l * ∑ H ∈ ℋ, if a - b ∈ H then 1 else 0 := by
       have hprod := card_filter_prod_snd_eq (α := Fin l) (β := ↥(ℋ.biUnion cosets))
-        (fun C ↦ ({a, b} : Finset G) ⊆ C.1)
+        (fun C ↦ ({a, b} : Finset G) ⊆ C.val)
       change ((Finset.univ : Finset (Fin l × ↥(ℋ.biUnion cosets))).filter fun p ↦
-          ({a, b} : Finset G) ⊆ p.2.1).card = _
+          ({a, b} : Finset G) ⊆ p.2.val).card = _
       rw [hprod, Fintype.card_fin, hsub_card, Finset.filter_biUnion,
         Finset.card_biUnion (fun H₁ h₁ H₂ h₂ hne ↦ (pairwiseDisjoint_cosets ℋ h₁ h₂ hne).mono
           (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
@@ -650,7 +656,7 @@ theorem IsAdditivePartialSpreadDF.isSuperRegular_partialSpreadDevelopment {ι : 
     rw [partialSpreadDevelopment_inl, Finset.sum_image_add_right, hℱ.sum_eq_zero hmem, zero_add,
       hℱ.isPartialSpreadDF.card_block hmem, htors g]
   · rw [partialSpreadDevelopment_inr]
-    rcases Finset.mem_biUnion.mp C.2 with ⟨H, hH, hCH⟩
+    rcases Finset.mem_biUnion.mp C.property with ⟨H, hH, hCH⟩
     exact sum_mem_cosets_eq_zero (hℱ.sum_subgroup_eq_zero hH)
       (fun g ↦ by rw [hℋ.natCard_eq hH]; exact htors g) hCH
 
@@ -886,30 +892,31 @@ theorem IsSimpleOrdinaryDF.isBIBD_simpleOrdinaryDevelopment {ℱ : Finset (Finse
     (simpleOrdinaryDevelopment ℱ).IsBIBD (Fintype.card G) k 1 := by
   have hps : IsSimplePartialSpreadDF ℱ {⊥} k 1 := isSimpleOrdinaryDF_iff.mp hℱ
   have heq : simpleOrdinaryDevelopment ℱ =
-      Finset.univ.biUnion (fun B : ↥ℱ ↦ B.1.differenceSetDevelopment) := by
+      Finset.univ.biUnion (fun B : ↥ℱ ↦ B.val.differenceSetDevelopment) := by
     ext β
     rw [simpleOrdinaryDevelopment_def, Finset.mem_biUnion, Finset.mem_biUnion]
-    exact ⟨fun ⟨B, hB, hβ⟩ ↦ ⟨⟨B, hB⟩, Finset.mem_univ _, hβ⟩, fun ⟨B, _, hβ⟩ ↦ ⟨B.1, B.2, hβ⟩⟩
+    exact ⟨fun ⟨B, hB, hβ⟩ ↦ ⟨⟨B, hB⟩, Finset.mem_univ _, hβ⟩, fun ⟨B, _, hβ⟩ ↦ ⟨B.val,
+        B.property, hβ⟩⟩
   rw [heq]
-  refine Finset.isBIBD_biUnion_differenceSetDevelopment (fun B : ↥ℱ ↦ B.1)
-    rfl Nat.zero_lt_one Nat.zero_lt_one (fun B ↦ hps.card_block B.2) (fun B ↦ ?_) ?_ ?_
-  · have hne : B.1.Nonempty := Finset.card_pos.mp (by rw [hps.card_block B.2]; omega)
+  refine Finset.isBIBD_biUnion_differenceSetDevelopment (fun B : ↥ℱ ↦ B.val)
+    rfl Nat.zero_lt_one Nat.zero_lt_one (fun B ↦ hps.card_block B.property) (fun B ↦ ?_) ?_ ?_
+  · have hne : B.val.Nonempty := Finset.card_pos.mp (by rw [hps.card_block B.property]; omega)
     refine card_addStabilizer_eq_one_of_stabilizer_eq_bot hne (eq_bot_iff.mpr fun g hg ↦ ?_)
     rw [mem_bot]
-    exact image_add_inj_of_isSimplePartialSpreadDF hps hk B.2
-      ((mem_blockAddStabilizer_iff.mp hg).trans (image_add_zero B.1).symm)
+    exact image_add_inj_of_isSimplePartialSpreadDF hps hk B.property
+      ((mem_blockAddStabilizer_iff.mp hg).trans (image_add_zero B.val).symm)
   · intro B₁ _ B₂ _ hne
     rw [Function.onFun, Finset.disjoint_left]; intro β h₁ h₂
     rcases Finset.mem_differenceSetDevelopment_iff.mp h₁ with ⟨g₁, rfl⟩
     rcases Finset.mem_differenceSetDevelopment_iff.mp h₂ with ⟨g₂, heq'⟩
     exact hne (Subtype.ext
-      (eq_of_image_add_eq_of_isSimplePartialSpreadDF hps hk B₁.2 B₂.2 heq'.symm))
+      (eq_of_image_add_eq_of_isSimplePartialSpreadDF hps hk B₁.property B₂.property heq'.symm))
   · intro d hd
-    have hsum : ∑ B : ↥ℱ, Finset.addDiffCount B.1 B.1 d =
+    have hsum : ∑ B : ↥ℱ, Finset.addDiffCount B.val B.val d =
         (ℱ.val.bind Finset.diffMultiset).count d := by
       rw [← val_attach_map_eq ℱ, count_bind_map_univ]
       exact Finset.sum_congr rfl fun B _ ↦
-        (Finset.count_diffMultiset_of_ne_eq_addDiffCount B.1 hd).symm
+        (Finset.count_diffMultiset_of_ne_eq_addDiffCount B.val hd).symm
     rw [hsum, mul_one]
     exact hps.isPartialSpreadDF.count_bind_diffMultiset_of_forall_notMem fun H hH hmem ↦
       hd (mem_bot.mp ((Finset.mem_singleton.mp hH) ▸ hmem))
@@ -941,17 +948,17 @@ theorem IsSimplePartialSpreadDF.isBIBD_simplePartialSpreadDevelopment {ℱ : Fin
     rintro (⟨B₁, g₁⟩ | ⟨j₁, C₁⟩) (⟨B₂, g₂⟩ | ⟨j₂, C₂⟩) heq
     · rw [partialSpreadDevelopment_inl, partialSpreadDevelopment_inl] at heq
       have hBeq : B₁ = B₂ := Subtype.ext
-        (eq_of_image_add_eq_of_isSimplePartialSpreadDF hℱ hk B₁.2 B₂.2 heq)
+        (eq_of_image_add_eq_of_isSimplePartialSpreadDF hℱ hk B₁.property B₂.property heq)
       subst hBeq
       exact congrArg Sum.inl
-        (Prod.ext rfl (image_add_inj_of_isSimplePartialSpreadDF hℱ hk B₁.2 heq))
+        (Prod.ext rfl (image_add_inj_of_isSimplePartialSpreadDF hℱ hk B₁.property heq))
     · rw [partialSpreadDevelopment_inl, partialSpreadDevelopment_inr] at heq
-      rcases Finset.mem_biUnion.mp C₂.2 with ⟨H, hH, hCH⟩
-      exact (image_add_notMem_cosets_of_isSimplePartialSpreadDF hℱ hk B₁.2 hH g₁
+      rcases Finset.mem_biUnion.mp C₂.property with ⟨H, hH, hCH⟩
+      exact (image_add_notMem_cosets_of_isSimplePartialSpreadDF hℱ hk B₁.property hH g₁
         (heq ▸ hCH)).elim
     · rw [partialSpreadDevelopment_inr, partialSpreadDevelopment_inl] at heq
-      rcases Finset.mem_biUnion.mp C₁.2 with ⟨H, hH, hCH⟩
-      exact (image_add_notMem_cosets_of_isSimplePartialSpreadDF hℱ hk B₂.2 hH g₂
+      rcases Finset.mem_biUnion.mp C₁.property with ⟨H, hH, hCH⟩
+      exact (image_add_notMem_cosets_of_isSimplePartialSpreadDF hℱ hk B₂.property hH g₂
         (heq.symm ▸ hCH)).elim
     · rw [partialSpreadDevelopment_inr, partialSpreadDevelopment_inr] at heq
       exact congrArg Sum.inr (Prod.ext (Subsingleton.elim j₁ j₂) (Subtype.ext heq))
@@ -1117,11 +1124,11 @@ theorem exists_df_of_regular_steiner_design {v k : ℕ} {ℬ : Finset (Finset G)
     refine ⟨fun β hβ ↦ ?_, B, Finset.mem_differenceSetDevelopment_iff.mpr ⟨0, image_add_zero B⟩,
       hB, rfl⟩
     rcases Finset.mem_differenceSetDevelopment_iff.mp hβ with ⟨g, rfl⟩; exact hfull_reg B hB g
-  let pickB : ↥Orbs → Finset G := fun O ↦ (hO_ex O.1 O.2).2.choose
+  let pickB : ↥Orbs → Finset G := fun O ↦ (hO_ex O.val O.property).2.choose
   let ℱ : Finset (Finset G) := Orbs.attach.image pickB
   have hpick_spec : ∀ O : ↥Orbs,
-      pickB O ∈ O.1 ∧ pickB O ∈ ℬ_full ∧ (pickB O).differenceSetDevelopment = O.1 :=
-    fun O ↦ (hO_ex O.1 O.2).2.choose_spec
+      pickB O ∈ O.val ∧ pickB O ∈ ℬ_full ∧ (pickB O).differenceSetDevelopment = O.val :=
+    fun O ↦ (hO_ex O.val O.property).2.choose_spec
   have hℱ_sub_full : ∀ B ∈ ℱ, B ∈ ℬ_full := fun B hB ↦ by
     rcases Finset.mem_image.mp hB with ⟨O, _, rfl⟩; exact (hpick_spec O).2.1
   have hℱ_sub_ℬ : ∀ B ∈ ℱ, B ∈ ℬ := fun B hB ↦ ((hmem_full_iff B).mp (hℱ_sub_full B hB)).1
@@ -1130,8 +1137,8 @@ theorem exists_df_of_regular_steiner_design {v k : ℕ} {ℬ : Finset (Finset G)
     rcases Finset.mem_image.mp h₁ with ⟨O₁, _, rfl⟩
     rcases Finset.mem_image.mp h₂ with ⟨O₂, _, rfl⟩
     rw [Function.onFun, (hpick_spec O₁).2.2, (hpick_spec O₂).2.2]
-    rcases Finset.mem_image.mp O₁.2 with ⟨A₁, _, hA₁⟩
-    rcases Finset.mem_image.mp O₂.2 with ⟨A₂, _, hA₂⟩
+    rcases Finset.mem_image.mp O₁.property with ⟨A₁, _, hA₁⟩
+    rcases Finset.mem_image.mp O₂.property with ⟨A₂, _, hA₂⟩
     rw [← hA₁, ← hA₂]
     rcases differenceSetDevelopment_eq_or_disjoint A₁ A₂ with heq | hdisj
     · exact (hne (congrArg pickB (Subtype.ext (hA₁.symm.trans (heq.trans hA₂))))).elim
@@ -1140,7 +1147,7 @@ theorem exists_df_of_regular_steiner_design {v k : ℕ} {ℬ : Finset (Finset G)
     ext β; rw [Finset.mem_biUnion]
     refine ⟨fun ⟨B, hB, hβ⟩ ↦ ?_, fun hβ ↦ ?_⟩
     · rcases Finset.mem_image.mp hB with ⟨O, _, rfl⟩
-      rw [(hpick_spec O).2.2] at hβ; exact (hO_ex O.1 O.2).1 hβ
+      rw [(hpick_spec O).2.2] at hβ; exact (hO_ex O.val O.property).1 hβ
     · let O : ↥Orbs := ⟨β.differenceSetDevelopment, Finset.mem_image_of_mem _ hβ⟩
       refine ⟨pickB O, Finset.mem_image_of_mem _ (Finset.mem_attach _ O), ?_⟩
       rw [(hpick_spec O).2.2]
@@ -1182,7 +1189,7 @@ theorem exists_df_of_regular_steiner_design {v k : ℕ} {ℬ : Finset (Finset G)
     dsimp only [ℋ']; split_ifs; exacts [isPartialSpread_singleton ⊥, hℋ_ps]
   have hℋ'_ne : ℋ'.Nonempty := by
     dsimp only [ℋ']; split_ifs with h0
-    exacts [Finset.singleton_nonempty ⊥, Finset.nonempty_iff_ne_empty.mpr h0]
+    exacts [Finset.singleton_nonempty ⊥, Finset.ne_empty_iff_nonempty.mp h0]
   have hpsdf' : IsSimplePartialSpreadDF ℱ ℋ' k 1 := by
     rw [isSimplePartialSpreadDF_iff, isPartialSpreadDF_iff]
     refine ⟨hℋ'_ps, Nat.zero_lt_one, fun B hB ↦ hℬ.card_block (hℱ_sub_ℬ B hB), ?_⟩
@@ -1242,7 +1249,7 @@ theorem exists_df_of_regular_steiner_design {v k : ℕ} {ℬ : Finset (Finset G)
     rw [hℬ_decomp, hℋ_empty, simplePartialSpreadDevelopment_def, simpleOrdinaryDevelopment_def,
       Finset.biUnion_empty, Finset.union_empty]
   · right
-    have hs_pos : 0 < ℋ.card := Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hℋ_empty)
+    have hs_pos : 0 < ℋ.card := Finset.card_pos.mpr (Finset.ne_empty_iff_nonempty.mp hℋ_empty)
     have hpsdf : IsSimplePartialSpreadDF ℱ ℋ k 1 := by simpa [ℋ', hℋ_empty] using hpsdf'
     set s := ℋ.card
     have hcnt := hpsdf.card_mul_sub_one_eq hℋ_unif hs_pos hv
@@ -1293,8 +1300,8 @@ theorem exists_additive_df_of_superRegular_steiner_design {v k : ℕ} {ℬ : Fin
     have hsum0 := Finset.isZeroSumBlocks_iff.mp hsup.isZeroSumBlocks _ hmem
     rw [← Finset.sum_coe_sort ((Finset.univ : Finset G).filter (· ∈ H))] at hsum0
     let e : H ≃ ↥((Finset.univ : Finset G).filter (· ∈ H)) :=
-      ⟨fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩,
-       fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+      ⟨fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩,
+       fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
     exact (Fintype.sum_equiv e (fun x : H ↦ (x : G)) (fun y ↦ (y : G)) (fun _ ↦ rfl)).trans hsum0
 
 end ConverseStructure
@@ -1373,8 +1380,8 @@ private lemma zmultiples_zmod_three_card_and_sum {v : ZMod 3 × ZMod 3} (hv : v 
   refine ⟨by rw [← card_filter_mem_subgroup, hfilt, (agTwoThree_card_and_sum v hv).1], ?_⟩
   let e : ↥(AddSubgroup.zmultiples v) ≃
       ↥((Finset.univ : Finset (ZMod 3 × ZMod 3)).filter (· ∈ AddSubgroup.zmultiples v)) :=
-    ⟨fun x ↦ ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩,
-     fun x ↦ ⟨x.1, (Finset.mem_filter.mp x.2).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun x ↦ ⟨x.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩⟩,
+     fun x ↦ ⟨x.val, (Finset.mem_filter.mp x.property).2⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   refine (Fintype.sum_equiv e (fun x : ↥(AddSubgroup.zmultiples v) ↦ (x : ZMod 3 × ZMod 3))
     (fun y ↦ (y : ZMod 3 × ZMod 3)) (fun _ ↦ rfl)).trans ?_
   exact (Finset.sum_coe_sort _ (fun x : ZMod 3 × ZMod 3 ↦ x)).trans

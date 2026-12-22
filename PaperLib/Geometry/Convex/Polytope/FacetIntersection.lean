@@ -28,6 +28,11 @@ spaces, built on `Convex.IsPolytope`, `Convex.IsFace`, `Convex.IsFacet`, `Convex
 - `Convex.exists_isFacet_mem_notMem_of_mem_extremePoints`: any two distinct extreme points of a
   convex polytope are separated by a facet.
 - `Convex.exists_vertex_eq_sInter_facets_real`: concrete positive witness on `ℝ`.
+
+## References
+
+* Antoine Deza, David Martínez-Rubio, Javier Peña, Elias Wirth, *Facial distance and diameter*,
+  arXiv:2609.32440 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -240,7 +245,8 @@ private lemma isFace_preimage_affineEmbed_iff {W : Submodule ℝ E} {p₀ : E} {
       (l.toLinearMap.comp (W.starProjection.toLinearMap.codRestrict W fun x ↦
         Submodule.starProjection_apply_mem W x)).toContinuousLinearMap
     have hproj (u : W) : lE (e u) = lE p₀ + l u := by
-      have hu : W.starProjection (u : E) = (u : E) := Submodule.starProjection_eq_self_iff.mpr u.2
+      have hu : W.starProjection (u : E) = (u : E) :=
+          Submodule.starProjection_eq_self_iff.mpr u.property
       have huW : (W.starProjection.toLinearMap.codRestrict W fun x ↦
           Submodule.starProjection_apply_mem W x) (u : E) = u := Subtype.ext hu
       calc
@@ -339,7 +345,7 @@ theorem IsFace.eq_sInter_facets {P F : Set E} (hP : IsPolytope P) (hF : IsFace P
     let φ : W → affineSpan ℝ P := fun w ↦ ⟨p₀ + (w : E), by
       rw [add_comm, ← vadd_eq_add]
       exact AffineSubspace.vadd_mem_of_mem_direction
-        (direction_affineSpan ℝ P ▸ w.2) (subset_affineSpan ℝ P hp₀P)⟩
+        (direction_affineSpan ℝ P ▸ w.property) (subset_affineSpan ℝ P hp₀P)⟩
     have hφ_cont : Continuous φ :=
       (continuous_const.add W.subtypeL.continuous).subtype_mk _
     refine ⟨φ ⁻¹' U, fun w hw ↦ ?_, hUopen.preimage hφ_cont, ?_⟩

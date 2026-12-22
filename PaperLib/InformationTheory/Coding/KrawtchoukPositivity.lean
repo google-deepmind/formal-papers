@@ -287,25 +287,26 @@ private theorem sum_sum_prod_krawtchoukKernel_nonneg [Fintype Ω] [DecidableEq �
   have hmul :
       (Fintype.card Ω : ℤ) ^ I.card *
         (∑ x ∈ B, ∑ y ∈ B, ∏ i ∈ I, krawtchoukKernel (x i) (y i)) =
-      ∑ c : I → Ω, (∑ x ∈ B, ∏ i : I, krawtchoukKernel (x i.1) (c i)) ^ 2 := by
+      ∑ c : I → Ω, (∑ x ∈ B, ∏ i : I, krawtchoukKernel (x i.val) (c i)) ^ 2 := by
     have hprod_id : ∀ x y : ι → Ω,
         (Fintype.card Ω : ℤ) ^ I.card * ∏ i ∈ I, krawtchoukKernel (x i) (y i) =
           ∑ c : I → Ω,
-            (∏ i : I, krawtchoukKernel (x i.1) (c i)) *
-              (∏ i : I, krawtchoukKernel (y i.1) (c i)) := by
+            (∏ i : I, krawtchoukKernel (x i.val) (c i)) *
+              (∏ i : I, krawtchoukKernel (y i.val) (c i)) := by
       intro x y
       calc
         (Fintype.card Ω : ℤ) ^ I.card * ∏ i ∈ I, krawtchoukKernel (x i) (y i)
-            = ∏ i : I, ((Fintype.card Ω : ℤ) * krawtchoukKernel (x i.1) (y i.1)) := by
+            = ∏ i : I, ((Fintype.card Ω : ℤ) * krawtchoukKernel (x i.val) (y i.val)) := by
               rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_coe,
                 Finset.prod_coe_sort I (fun i ↦ krawtchoukKernel (x i) (y i))]
-        _ = ∏ i : I, ∑ c : Ω, krawtchoukKernel (x i.1) c * krawtchoukKernel (y i.1) c := by
-              refine Finset.prod_congr rfl fun i _ ↦ card_mul_krawtchoukKernel (x i.1) (y i.1)
-        _ = ∑ c : I → Ω, ∏ i : I, krawtchoukKernel (x i.1) (c i) * krawtchoukKernel (y i.1) (c i) :=
+        _ = ∏ i : I, ∑ c : Ω, krawtchoukKernel (x i.val) c * krawtchoukKernel (y i.val) c := by
+              refine Finset.prod_congr rfl fun i _ ↦ card_mul_krawtchoukKernel (x i.val) (y i.val)
+        _ = ∑ c : I → Ω, ∏ i : I, krawtchoukKernel (x i.val) (c i) * krawtchoukKernel (y i.val)
+            (c i) :=
               Fintype.prod_sum _
         _ = ∑ c : I → Ω,
-              (∏ i : I, krawtchoukKernel (x i.1) (c i)) *
-                (∏ i : I, krawtchoukKernel (y i.1) (c i)) := by
+              (∏ i : I, krawtchoukKernel (x i.val) (c i)) *
+                (∏ i : I, krawtchoukKernel (y i.val) (c i)) := by
               refine Finset.sum_congr rfl fun c _ ↦ Finset.prod_mul_distrib
     rw [Finset.mul_sum]
     simp_rw [Finset.mul_sum, hprod_id]
@@ -317,7 +318,7 @@ private theorem sum_sum_prod_krawtchoukKernel_nonneg [Fintype Ω] [DecidableEq �
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun y _ ↦ mul_comm _ _
   have hsq_nonneg :
-      (0 : ℤ) ≤ ∑ c : I → Ω, (∑ x ∈ B, ∏ i : I, krawtchoukKernel (x i.1) (c i)) ^ 2 :=
+      (0 : ℤ) ≤ ∑ c : I → Ω, (∑ x ∈ B, ∏ i : I, krawtchoukKernel (x i.val) (c i)) ^ 2 :=
     Finset.sum_nonneg fun c _ ↦ sq_nonneg _
   rw [← hmul] at hsq_nonneg
   have hpow_pos : (0 : ℤ) < (Fintype.card Ω : ℤ) ^ I.card := by positivity
@@ -334,7 +335,7 @@ theorem hamming_krawtchouk_positivity [Fintype ι] [Fintype Ω] [DecidableEq Ω]
   by_cases hΩ : Fintype.card Ω = 0
   · by_cases hB : B = ∅
     · simp [hB]
-    · obtain ⟨x₀, hx₀⟩ := Finset.nonempty_iff_ne_empty.mpr hB
+    · obtain ⟨x₀, hx₀⟩ := Finset.ne_empty_iff_nonempty.mp hB
       have hι0 : Fintype.card ι = 0 := by
         by_contra hne
         have ⟨i⟩ := Fintype.card_pos_iff.mp (Nat.pos_of_ne_zero hne)

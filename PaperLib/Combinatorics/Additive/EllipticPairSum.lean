@@ -47,6 +47,8 @@ abelian groups.
   (2003), 291–304.
 * Weidong Gao and Alfred Geroldinger, *Zero-sum problems in finite abelian groups: A survey*,
   Expo. Math. 24 (2006), 337–369.
+* Shu Liu, Liming Ma, Ting-Yi Wu, Chaoping Xing, *A new construction of nonlinear codes via
+  algebraic function fields*, arXiv:2208.14569 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -280,16 +282,16 @@ theorem card_filter_two_nsmul_eq_of_exists [Fintype A] {c x₀ : A} (hx₀ : 2 �
   let _ := Fintype.ofFinite (AddSubgroup.torsionBy A (2 : ℤ))
   rw [Nat.card_eq_fintype_card]
   exact Fintype.card_congr
-    { toFun := fun x ↦ ⟨x.1 - x₀, by
-        change (2 : ℤ) • (x.1 - x₀) = 0
+    { toFun := fun x ↦ ⟨x.val - x₀, by
+        change (2 : ℤ) • (x.val - x₀) = 0
         rw [zsmul_sub, two_zsmul, two_zsmul, ← two_nsmul, ← two_nsmul,
-          (Finset.mem_filter.mp x.2).2, hx₀, sub_self]⟩
-      invFun := fun y ↦ ⟨y.1 + x₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-        have hy2 : (2 : ℤ) • y.1 = 0 := y.2
+          (Finset.mem_filter.mp x.property).2, hx₀, sub_self]⟩
+      invFun := fun y ↦ ⟨y.val + x₀, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+        have hy2 : (2 : ℤ) • y.val = 0 := y.property
         rw [two_zsmul, ← two_nsmul] at hy2
         rw [nsmul_add, hy2, zero_add, hx₀]⟩⟩
-      left_inv := fun x ↦ Subtype.ext (sub_add_cancel x.1 x₀)
-      right_inv := fun y ↦ Subtype.ext (add_sub_cancel_right y.1 x₀) }
+      left_inv := fun x ↦ Subtype.ext (sub_add_cancel x.val x₀)
+      right_inv := fun y ↦ Subtype.ext (add_sub_cancel_right y.val x₀) }
 
 /-- Upper bound `|{x | 2 • x = c}| ≤ |A[2]|`. -/
 theorem card_filter_two_nsmul_eq_le [Fintype A] (c : A) :
@@ -321,7 +323,7 @@ theorem card_pairSet_bounds [Fintype A] {U : Finset A} {c : A} {t₂ : ℕ}
   refine ⟨fun hnot ↦ ?_, by omega, fun hno ↦ ?_⟩
   · have hempty : pairSet U c = ∅ := by
       by_contra hne
-      obtain ⟨p, hp⟩ := Finset.nonempty_iff_ne_empty.mpr hne
+      obtain ⟨p, hp⟩ := Finset.ne_empty_iff_nonempty.mp hne
       obtain ⟨hpU, hpc, hps⟩ := pairSet_spec hp
       exact hnot (mem_subsumSet_iff_exists_finset.mpr ⟨p, hpU, hpc, hps⟩)
     rw [hempty, Finset.card_empty, mul_zero, add_zero] at hmain
@@ -434,10 +436,10 @@ theorem natCard_torsionBy_two_eq_one_of_not_two_dvd
   let _ := Fintype.ofFinite (AddSubgroup.torsionBy G (2 : ℤ))
   obtain ⟨x, hx0⟩ := Fintype.exists_ne_of_one_lt_card
     (by simpa [Nat.card_eq_fintype_card] using hgt1) (0 : AddSubgroup.torsionBy G (2 : ℤ))
-  have hx2 : 2 • x.1 = 0 := by
-    have hmx : (2 : ℤ) • x.1 = 0 := x.2
+  have hx2 : 2 • x.val = 0 := by
+    have hmx : (2 : ℤ) • x.val = 0 := x.property
     rwa [two_zsmul, ← two_nsmul] at hmx
-  have hord : addOrderOf x.1 = 2 :=
+  have hord : addOrderOf x.val = 2 :=
     addOrderOf_eq_prime hx2 fun h ↦ hx0 (Subtype.ext h)
   exact hndvd (hord ▸ addOrderOf_dvd_card)
 
@@ -487,9 +489,9 @@ theorem exists_pow_two_natCard_torsionBy_two (A : Type*) [AddCommGroup A] [Finit
     let _ := Fintype.ofFinite (AddSubgroup.torsionBy A (2 : ℤ))
     obtain ⟨x, hx⟩ := exists_prime_addOrderOf_dvd_card (G := AddSubgroup.torsionBy A (2 : ℤ)) p
       (by rwa [← Nat.card_eq_fintype_card])
-    have hxp : addOrderOf x.1 = p := by simpa using hx
-    have hx2 : 2 • x.1 = 0 := by
-      have hmx : (2 : ℤ) • x.1 = 0 := x.2
+    have hxp : addOrderOf x.val = p := by simpa using hx
+    have hx2 : 2 • x.val = 0 := by
+      have hmx : (2 : ℤ) • x.val = 0 := x.property
       rwa [two_zsmul, ← two_nsmul] at hmx
     have hp2 : p ∣ 2 := hxp ▸ addOrderOf_dvd_of_nsmul_eq_zero hx2
     exact (Nat.prime_dvd_prime_iff_eq hprime Nat.prime_two).mp hp2
@@ -562,8 +564,8 @@ theorem subsumSet_three_eq_univ {S : Finset A}
     have hR_card : R.card = Nat.card (nsmulAddMonoidHom (2 : ℕ) : A →+ A).range := by
       rw [← Fintype.card_coe, Nat.card_eq_fintype_card]
       exact Fintype.card_congr
-        { toFun := fun y ↦ ⟨y.1, (Finset.mem_filter.mp y.2).2⟩
-          invFun := fun y ↦ ⟨y.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩⟩
+        { toFun := fun y ↦ ⟨y.val, (Finset.mem_filter.mp y.property).2⟩
+          invFun := fun y ↦ ⟨y.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
     have himg_card : (S.image (g₀ - ·)).card = S.card :=
@@ -615,7 +617,7 @@ theorem two_nsmul_eq_zero_of_disjoint_pairSet {S : Finset A} {p₁ p₂ : Finset
     omega
   have hempty1 : pairSet (S \ p₁) g₀ = ∅ := by
     by_contra hne_e
-    obtain ⟨q, hq⟩ := Finset.nonempty_iff_ne_empty.mpr hne_e
+    obtain ⟨q, hq⟩ := Finset.ne_empty_iff_nonempty.mp hne_e
     obtain ⟨hqU, hqc, hqs⟩ := pairSet_spec hq
     exact hnot1 (mem_subsumSet_iff_exists_finset.mpr ⟨q, hqU, hqc, hqs⟩)
   have hprop1 := (two_mul_card_pairSet_ge (S \ p₁) g₀).2 hempty1 (by rw [hcard1, hfc_eq, heq])
@@ -736,11 +738,11 @@ theorem exists_coset_decomp_of_two_dvd_card {S : Finset A} {k : ℕ} {g₀ : A}
   have htor_le : Nat.card (AddSubgroup.torsionBy H (2 : ℤ)) ≤
       Nat.card (AddSubgroup.torsionBy A (2 : ℤ)) := by
     refine Nat.card_le_card_of_injective
-      (fun x ↦ ⟨x.1.1, by
-        have hx2 : (2 : ℤ) • x.1 = 0 := x.2
+      (fun x ↦ ⟨x.val.val, by
+        have hx2 : (2 : ℤ) • x.val = 0 := x.property
         exact congrArg Subtype.val hx2⟩)
       fun a b h ↦ Subtype.ext (Subtype.ext
-        (congrArg (fun z : AddSubgroup.torsionBy A (2 : ℤ) ↦ z.1) h))
+        (congrArg (fun z : AddSubgroup.torsionBy A (2 : ℤ) ↦ z.val) h))
   let S_eff := if (S.filter fun x ↦ π x = 0).card < (S.filter fun x ↦ π x = 1).card
     then S.image (· - x₁) else S
   let g₁ := if (S.filter fun x ↦ π x = 0).card < (S.filter fun x ↦ π x = 1).card
@@ -811,15 +813,15 @@ theorem exists_coset_decomp_of_two_dvd_card {S : Finset A} {k : ℕ} {g₀ : A}
         Finset.card_image_of_injective _ (fun _ _ h ↦ sub_left_inj.mp h)]
       exact hlt.le
     · exact not_lt.mp hlt
-  let S₀ : Finset H := Finset.univ.filter fun y : H ↦ y.1 ∈ F₀
-  let S₁ : Finset H := Finset.univ.filter fun y : H ↦ y.1 + x₁ ∈ F₁
+  let S₀ : Finset H := Finset.univ.filter fun y : H ↦ y.val ∈ F₀
+  let S₁ : Finset H := Finset.univ.filter fun y : H ↦ y.val + x₁ ∈ F₁
   have hS₀_card : S₀.card = F₀.card := by
-    refine Finset.card_bij (fun y _ ↦ y.1) (fun y hy ↦ (Finset.mem_filter.mp hy).2)
+    refine Finset.card_bij (fun y _ ↦ y.val) (fun y hy ↦ (Finset.mem_filter.mp hy).2)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun x hx ↦ ?_
     have hmemH : x ∈ H := (Finset.mem_filter.mp hx).2
     exact ⟨⟨x, hmemH⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, rfl⟩
   have hS₁_card : S₁.card = F₁.card := by
-    refine Finset.card_bij (fun y _ ↦ y.1 + x₁) (fun y hy ↦ (Finset.mem_filter.mp hy).2)
+    refine Finset.card_bij (fun y _ ↦ y.val + x₁) (fun y hy ↦ (Finset.mem_filter.mp hy).2)
       (fun _ _ _ _ h ↦ Subtype.ext (add_right_cancel h)) fun x hx ↦ ?_
     have hpi : π (x - x₁) = 0 := by
       rw [map_sub, (Finset.mem_filter.mp hx).2, hx₁, sub_self]
@@ -843,13 +845,13 @@ theorem exists_coset_decomp_of_two_dvd_card {S : Finset A} {k : ℕ} {g₀ : A}
     omega
   obtain ⟨y₀, hy₀X, hy₀Y⟩ := Finset.not_disjoint_iff.mp hnot_disj
   obtain ⟨y₁, hy₁, hy_eq⟩ := Finset.mem_image.mp hy₀Y
-  have hy_sum : y₀.1 + y₁.1 = g₁ - k₁ • x₁ := by
+  have hy_sum : y₀.val + y₁.val = g₁ - k₁ • x₁ := by
     have hs : y₀ + y₁ = h_tar := (eq_add_of_sub_eq hy_eq).symm
     exact congrArg Subtype.val hs
   obtain ⟨T₀, hT₀, hT₀c, hT₀s⟩ := mem_subsumSet_iff_exists_finset.mp hy₀X
   obtain ⟨T₁, hT₁, hT₁c, hT₁s⟩ := mem_subsumSet_iff_exists_finset.mp hy₁
   let U₀ := T₀.image Subtype.val
-  let U₁ := T₁.image fun y : H ↦ y.1 + x₁
+  let U₁ := T₁.image fun y : H ↦ y.val + x₁
   have hU₀_sub : U₀ ⊆ S_eff := fun z hz ↦ by
     obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp hz
     exact (Finset.mem_filter.mp (Finset.mem_filter.mp (hT₀ hy)).2).1
@@ -871,15 +873,15 @@ theorem exists_coset_decomp_of_two_dvd_card {S : Finset A} {k : ℕ} {g₀ : A}
     rw [Finset.card_image_of_injective _ Subtype.val_injective, hT₀c]
   have hU₁_card : U₁.card = k₁ := by
     rw [Finset.card_image_of_injective _ (fun _ _ h ↦ Subtype.ext (add_right_cancel h)), hT₁c]
-  have hU₀_sum : U₀.sum id = y₀.1 := by
+  have hU₀_sum : U₀.sum id = y₀.val := by
     rw [Finset.sum_image (fun _ _ _ _ h ↦ Subtype.val_injective h)]
-    change ∑ y ∈ T₀, (H.subtype y) = y₀.1
+    change ∑ y ∈ T₀, (H.subtype y) = y₀.val
     rw [← map_sum, ← hT₀s]
     rfl
-  have hU₁_sum : U₁.sum id = y₁.1 + k₁ • x₁ := by
+  have hU₁_sum : U₁.sum id = y₁.val + k₁ • x₁ := by
     rw [Finset.sum_image (fun _ _ _ _ h ↦ Subtype.ext (add_right_cancel h))]
     simp_rw [id_eq, Finset.sum_add_distrib, Finset.sum_const, hT₁c]
-    have hT₁_coe : ∑ y ∈ T₁, y.1 = (T₁.sum id).1 := by
+    have hT₁_coe : ∑ y ∈ T₁, y.val = (T₁.sum id).val := by
       change ∑ y ∈ T₁, (H.subtype y) = H.subtype (T₁.sum id)
       rw [map_sum]
       rfl
@@ -888,7 +890,7 @@ theorem exists_coset_decomp_of_two_dvd_card {S : Finset A} {k : ℕ} {g₀ : A}
     Finset.union_subset hU₀_sub hU₁_sub, ?_, ?_⟩)
   · rw [Finset.card_union_of_disjoint hU_disj, hU₀_card, hU₁_card, hkk]
   · rw [Finset.sum_union hU_disj, hU₀_sum, hU₁_sum]
-    calc y₀.1 + (y₁.1 + k₁ • x₁) = (y₀.1 + y₁.1) + k₁ • x₁ := by abel
+    calc y₀.val + (y₁.val + k₁ • x₁) = (y₀.val + y₁.val) + k₁ • x₁ := by abel
       _ = g₁ := by rw [hy_sum, sub_add_cancel]
 
 end SubsetSumLemmas

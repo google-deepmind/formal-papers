@@ -80,6 +80,11 @@ $\sigma$-algebra enlargement bounds, and a concrete finite witness:
   `MeasureTheory.sigmaAlgebraDist_sup_generateFrom_singleton_sub_le`: single-event enlargement
   characterization and distance bounds.
 - `MeasureTheory.sigmaAlgebraDist_fin4_witness`: four-point non-nested $\sigma$-algebra witness.
+
+## References
+
+* Christina Pawlowitsch, Stefan Schrott, Daniel Toneian, *Delta-Epsilon-Common Knowledge and
+  Quantitative Agreement Theorems*, arXiv:2606.11902 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -185,14 +190,14 @@ theorem exists_measurableSet_symmDiff_eq_iInf {Ω : Type*} {G : MeasurableSpace 
     {A : Set Ω} (hA : MeasurableSet A) :
     ∃ Gstar : Set Ω, MeasurableSet[G] Gstar ∧
       (∀ G', MeasurableSet[G] G' → μ.real (A ∆ Gstar) ≤ μ.real (A ∆ G')) ∧
-      μ.real (A ∆ Gstar) = ⨅ G' : {s : Set Ω // MeasurableSet[G] s}, μ.real (A ∆ G'.1) := by
+      μ.real (A ∆ Gstar) = ⨅ G' : {s : Set Ω // MeasurableSet[G] s}, μ.real (A ∆ G'.val) := by
   let Gstar : Set Ω := {ω | (1 / 2 : ℝ) ≤ (μ[A.indicator (fun _ ↦ (1 : ℝ)) | G]) ω}
   obtain ⟨hGstar, _, hmin⟩ := measureReal_symmDiff_condExp_half_eq_integral_min (μ := μ) hG hA
   refine ⟨Gstar, hGstar, hmin, ?_⟩
   have h_bdd :
-      BddBelow (Set.range fun G' : {s : Set Ω // MeasurableSet[G] s} ↦ μ.real (A ∆ G'.1)) :=
+      BddBelow (Set.range fun G' : {s : Set Ω // MeasurableSet[G] s} ↦ μ.real (A ∆ G'.val)) :=
     ⟨0, by rintro _ ⟨G', rfl⟩; exact ENNReal.toReal_nonneg⟩
-  exact le_antisymm (le_ciInf fun G' ↦ hmin G'.1 G'.2) (ciInf_le h_bdd ⟨Gstar, hGstar⟩)
+  exact le_antisymm (le_ciInf fun G' ↦ hmin G'.val G'.property) (ciInf_le h_bdd ⟨Gstar, hGstar⟩)
 
 end BestApprox
 
@@ -207,9 +212,9 @@ noncomputable def sigmaAlgebraDist {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ :
     (G₁ G₂ : MeasurableSpace Ω) : ℝ :=
   max
     (⨆ G₁' : {s : Set Ω // MeasurableSet[G₁] s},
-      ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₁'.1 ∆ G₂'.1))
+      ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₁'.val ∆ G₂'.val))
     (⨆ G₂' : {s : Set Ω // MeasurableSet[G₂] s},
-      ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₁'.1 ∆ G₂'.1))
+      ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₁'.val ∆ G₂'.val))
 
 /-- Definitional unfolding of `MeasureTheory.sigmaAlgebraDist`. -/
 theorem sigmaAlgebraDist_def {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measure Ω)
@@ -217,24 +222,24 @@ theorem sigmaAlgebraDist_def {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measu
     sigmaAlgebraDist μ G₁ G₂ =
       max
         (⨆ G₁' : {s : Set Ω // MeasurableSet[G₁] s},
-          ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₁'.1 ∆ G₂'.1))
+          ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₁'.val ∆ G₂'.val))
         (⨆ G₂' : {s : Set Ω // MeasurableSet[G₂] s},
-          ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₁'.1 ∆ G₂'.1)) :=
+          ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₁'.val ∆ G₂'.val)) :=
   rfl
 
 private theorem bddBelow_symmDiff_real {Ω : Type*} {G : MeasurableSpace Ω}
     {mΩ : MeasurableSpace Ω} (μ : Measure Ω) (s : Set Ω) :
-    BddBelow (Set.range fun t : {u : Set Ω // MeasurableSet[G] u} ↦ μ.real (s ∆ t.1)) :=
+    BddBelow (Set.range fun t : {u : Set Ω // MeasurableSet[G] u} ↦ μ.real (s ∆ t.val)) :=
   ⟨0, by rintro _ ⟨t, rfl⟩; exact ENNReal.toReal_nonneg⟩
 
 private theorem bddBelow_symmDiff_real_left {Ω : Type*} {G : MeasurableSpace Ω}
     {mΩ : MeasurableSpace Ω} (μ : Measure Ω) (t : Set Ω) :
-    BddBelow (Set.range fun s : {u : Set Ω // MeasurableSet[G] u} ↦ μ.real (s.1 ∆ t)) :=
+    BddBelow (Set.range fun s : {u : Set Ω // MeasurableSet[G] u} ↦ μ.real (s.val ∆ t)) :=
   ⟨0, by rintro _ ⟨s, rfl⟩; exact ENNReal.toReal_nonneg⟩
 
 private theorem iInf_symmDiff_real_le_univ {Ω : Type*} {G : MeasurableSpace Ω}
     {mΩ : MeasurableSpace Ω} (μ : Measure Ω) (s : Set Ω) :
-    (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.1)) ≤ μ.real Set.univ := by
+    (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.val)) ≤ μ.real Set.univ := by
   by_cases hμ : μ Set.univ = ⊤
   · have huniv : μ Set.univ ≤ μ s + μ sᶜ := by
       calc
@@ -245,7 +250,7 @@ private theorem iInf_symmDiff_real_le_univ {Ω : Type*} {G : MeasurableSpace Ω}
     · have h0 : μ.real (s ∆ (∅ : Set Ω)) = 0 := by
         rw [Measure.real, ← Set.bot_eq_empty, symmDiff_bot, hs, ENNReal.toReal_top]
       calc
-        (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.1)) ≤ μ.real (s ∆ ∅) :=
+        (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.val)) ≤ μ.real (s ∆ ∅) :=
           ciInf_le (bddBelow_symmDiff_real (mΩ := mΩ) μ s) ⟨∅, @MeasurableSet.empty Ω G⟩
         _ = 0 := h0
         _ ≤ μ.real Set.univ := ENNReal.toReal_nonneg
@@ -254,29 +259,29 @@ private theorem iInf_symmDiff_real_le_univ {Ω : Type*} {G : MeasurableSpace Ω}
           ext ω; rw [Set.mem_symmDiff]; simp
         rw [Measure.real, hcompl, hsc, ENNReal.toReal_top]
       calc
-        (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.1)) ≤ μ.real (s ∆ Set.univ) :=
+        (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.val)) ≤ μ.real (s ∆ Set.univ) :=
           ciInf_le (bddBelow_symmDiff_real (mΩ := mΩ) μ s) ⟨Set.univ, @MeasurableSet.univ Ω G⟩
         _ = 0 := h0
         _ ≤ μ.real Set.univ := ENNReal.toReal_nonneg
   · calc
-      (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.1)) ≤ μ.real (s ∆ ∅) :=
+      (⨅ t : {u : Set Ω // MeasurableSet[G] u}, μ.real (s ∆ t.val)) ≤ μ.real (s ∆ ∅) :=
         ciInf_le (bddBelow_symmDiff_real (mΩ := mΩ) μ s) ⟨∅, @MeasurableSet.empty Ω G⟩
       _ ≤ μ.real Set.univ := measureReal_mono (Set.subset_univ _) hμ
 
 private theorem bddAbove_iSup_iInf_symmDiff {Ω : Type*} {G₁ G₂ : MeasurableSpace Ω}
     {mΩ : MeasurableSpace Ω} (μ : Measure Ω) :
     BddAbove (Set.range fun s : {u : Set Ω // MeasurableSet[G₁] u} ↦
-      ⨅ t : {v : Set Ω // MeasurableSet[G₂] v}, μ.real (s.1 ∆ t.1)) :=
-  ⟨μ.real Set.univ, by rintro _ ⟨s, rfl⟩; exact iInf_symmDiff_real_le_univ (mΩ := mΩ) μ s.1⟩
+      ⨅ t : {v : Set Ω // MeasurableSet[G₂] v}, μ.real (s.val ∆ t.val)) :=
+  ⟨μ.real Set.univ, by rintro _ ⟨s, rfl⟩; exact iInf_symmDiff_real_le_univ (mΩ := mΩ) μ s.val⟩
 
 private theorem bddAbove_iSup_iInf_symmDiff_comm {Ω : Type*} {G₁ G₂ : MeasurableSpace Ω}
     {mΩ : MeasurableSpace Ω} (μ : Measure Ω) :
     BddAbove (Set.range fun t : {v : Set Ω // MeasurableSet[G₂] v} ↦
-      ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.1 ∆ t.1)) := by
+      ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.val ∆ t.val)) := by
   have h_eq : (fun t : {v : Set Ω // MeasurableSet[G₂] v} ↦
-      ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.1 ∆ t.1)) =
+      ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.val ∆ t.val)) =
       fun t : {v : Set Ω // MeasurableSet[G₂] v} ↦
-        ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (t.1 ∆ s.1) := by
+        ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (t.val ∆ s.val) := by
     ext t
     congr 1
     ext s
@@ -290,7 +295,7 @@ theorem sigmaAlgebraDist_nonneg {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Me
     (G₁ G₂ : MeasurableSpace Ω) : 0 ≤ sigmaAlgebraDist μ G₁ G₂ := by
   rw [sigmaAlgebraDist_def, le_max_iff]
   left
-  have h1 : (0 : ℝ) ≤ ⨅ t : {v : Set Ω // MeasurableSet[G₂] v}, μ.real ((∅ : Set Ω) ∆ t.1) :=
+  have h1 : (0 : ℝ) ≤ ⨅ t : {v : Set Ω // MeasurableSet[G₂] v}, μ.real ((∅ : Set Ω) ∆ t.val) :=
     le_ciInf fun _ ↦ ENNReal.toReal_nonneg
   exact h1.trans
     (le_ciSup (bddAbove_iSup_iInf_symmDiff (G₁ := G₁) (G₂ := G₂) (mΩ := mΩ) μ)
@@ -301,14 +306,14 @@ theorem sigmaAlgebraDist_comm {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Meas
     (G₁ G₂ : MeasurableSpace Ω) : sigmaAlgebraDist μ G₁ G₂ = sigmaAlgebraDist μ G₂ G₁ := by
   simp only [sigmaAlgebraDist_def]
   have h1 : (⨆ G₁' : {s : Set Ω // MeasurableSet[G₁] s},
-      ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₁'.1 ∆ G₂'.1)) =
+      ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₁'.val ∆ G₂'.val)) =
       ⨆ G₁' : {s : Set Ω // MeasurableSet[G₁] s},
-        ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₂'.1 ∆ G₁'.1) := by
+        ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (G₂'.val ∆ G₁'.val) := by
     congr 1; ext G₁'; congr 1; ext G₂'; rw [symmDiff_comm]
   have h2 : (⨆ G₂' : {s : Set Ω // MeasurableSet[G₂] s},
-      ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₁'.1 ∆ G₂'.1)) =
+      ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₁'.val ∆ G₂'.val)) =
       ⨆ G₂' : {s : Set Ω // MeasurableSet[G₂] s},
-        ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₂'.1 ∆ G₁'.1) := by
+        ⨅ G₁' : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (G₂'.val ∆ G₁'.val) := by
     congr 1; ext G₂'; congr 1; ext G₁'; rw [symmDiff_comm]
   rw [h1, h2, max_comm]
 
@@ -317,19 +322,19 @@ theorem sigmaAlgebraDist_comm {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Meas
 theorem sigmaAlgebraDist_self {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measure Ω)
     (G : MeasurableSpace Ω) : sigmaAlgebraDist μ G G = 0 := by
   have h_sup : (⨆ G₁' : {s : Set Ω // MeasurableSet[G] s},
-      ⨅ G₂' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₁'.1 ∆ G₂'.1)) = 0 := by
+      ⨅ G₂' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₁'.val ∆ G₂'.val)) = 0 := by
     refine le_antisymm (ciSup_le fun G₁' ↦ ?_) ?_
-    · have h := ciInf_le (bddBelow_symmDiff_real (G := G) (mΩ := mΩ) μ G₁'.1) G₁'
+    · have h := ciInf_le (bddBelow_symmDiff_real (G := G) (mΩ := mΩ) μ G₁'.val) G₁'
       rwa [symmDiff_self, Set.bot_eq_empty, measureReal_empty] at h
     · exact (le_ciInf fun _ ↦ ENNReal.toReal_nonneg).trans
         (le_ciSup (bddAbove_iSup_iInf_symmDiff (G₁ := G) (G₂ := G) (mΩ := mΩ) μ)
           ⟨∅, @MeasurableSet.empty Ω G⟩)
   have h_sup' : (⨆ G₂' : {s : Set Ω // MeasurableSet[G] s},
-      ⨅ G₁' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₁'.1 ∆ G₂'.1)) = 0 := by
+      ⨅ G₁' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₁'.val ∆ G₂'.val)) = 0 := by
     have h_eq : (fun G₂' : {s : Set Ω // MeasurableSet[G] s} ↦
-        ⨅ G₁' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₁'.1 ∆ G₂'.1)) =
+        ⨅ G₁' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₁'.val ∆ G₂'.val)) =
         fun G₂' : {s : Set Ω // MeasurableSet[G] s} ↦
-          ⨅ G₁' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₂'.1 ∆ G₁'.1) := by
+          ⨅ G₁' : {s : Set Ω // MeasurableSet[G] s}, μ.real (G₂'.val ∆ G₁'.val) := by
       ext G₂'; congr 1; ext G₁'; rw [symmDiff_comm]
     rw [h_eq]
     exact h_sup
@@ -340,9 +345,9 @@ theorem sigmaAlgebraDist_le_iff {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Me
     {G₁ G₂ : MeasurableSpace Ω} {c : ℝ} :
     sigmaAlgebraDist μ G₁ G₂ ≤ c ↔
       (∀ s, MeasurableSet[G₁] s →
-        (⨅ t : {u : Set Ω // MeasurableSet[G₂] u}, μ.real (s ∆ t.1)) ≤ c) ∧
+        (⨅ t : {u : Set Ω // MeasurableSet[G₂] u}, μ.real (s ∆ t.val)) ≤ c) ∧
       (∀ t, MeasurableSet[G₂] t →
-        (⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.1 ∆ t)) ≤ c) := by
+        (⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.val ∆ t)) ≤ c) := by
   rw [sigmaAlgebraDist_def, max_le_iff]
   constructor
   · rintro ⟨h1, h2⟩
@@ -352,7 +357,7 @@ theorem sigmaAlgebraDist_le_iff {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Me
     · exact (le_ciSup (bddAbove_iSup_iInf_symmDiff_comm (G₁ := G₁) (G₂ := G₂) (mΩ := mΩ) μ)
         ⟨t, ht⟩).trans h2
   · rintro ⟨h1, h2⟩
-    exact ⟨ciSup_le fun s ↦ h1 s.1 s.2, ciSup_le fun t ↦ h2 t.1 t.2⟩
+    exact ⟨ciSup_le fun s ↦ h1 s.val s.property, ciSup_le fun t ↦ h2 t.val t.property⟩
 
 /-- Sufficient condition for `sigmaAlgebraDist μ G₁ G₂ ≤ c` via pointwise witnesses. -/
 theorem sigmaAlgebraDist_le {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measure Ω)
@@ -371,35 +376,35 @@ theorem sigmaAlgebraDist_le {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : Measur
 is at most `sigmaAlgebraDist μ G₁ G₂`. -/
 theorem iInf_symmDiff_le_sigmaAlgebraDist {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (μ : Measure Ω) {G₁ G₂ : MeasurableSpace Ω} {A : Set Ω} (hA : MeasurableSet[G₁] A) :
-    (⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (A ∆ G₂'.1)) ≤
+    (⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (A ∆ G₂'.val)) ≤
       sigmaAlgebraDist μ G₁ G₂ :=
   (sigmaAlgebraDist_le_iff μ).1 le_rfl |>.1 A hA
 
 private theorem sigmaAlgebraDist_triangle_aux {Ω : Type*} {mΩ : MeasurableSpace Ω}
     (μ : Measure Ω) (hμ : μ Set.univ ≠ ⊤) (F₁ F₂ F₃ : MeasurableSpace Ω)
     {A : Set Ω} (hA : MeasurableSet[F₁] A) :
-    (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.1)) ≤
+    (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.val)) ≤
       sigmaAlgebraDist μ F₁ F₂ + sigmaAlgebraDist μ F₂ F₃ := by
   have h_step1 : ∀ B : {s : Set Ω // MeasurableSet[F₂] s},
-      (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.1)) ≤
-        μ.real (A ∆ B.1) + sigmaAlgebraDist μ F₂ F₃ := by
+      (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.val)) ≤
+        μ.real (A ∆ B.val) + sigmaAlgebraDist μ F₂ F₃ := by
     intro B
-    have h_sub : (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.1)) -
-        μ.real (A ∆ B.1) ≤
-        ⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (B.1 ∆ C.1) := by
+    have h_sub : (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.val)) -
+        μ.real (A ∆ B.val) ≤
+        ⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (B.val ∆ C.val) := by
       refine le_ciInf fun C ↦ ?_
-      have h1 : (⨅ C' : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C'.1)) ≤
-          μ.real (A ∆ C.1) := ciInf_le (bddBelow_symmDiff_real (G := F₃) (mΩ := mΩ) μ A) C
-      have h2 : μ.real (A ∆ C.1) ≤ μ.real (A ∆ B.1) + μ.real (B.1 ∆ C.1) :=
-        @measureReal_symmDiff_le Ω mΩ μ A B.1 C.1
+      have h1 : (⨅ C' : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C'.val)) ≤
+          μ.real (A ∆ C.val) := ciInf_le (bddBelow_symmDiff_real (G := F₃) (mΩ := mΩ) μ A) C
+      have h2 : μ.real (A ∆ C.val) ≤ μ.real (A ∆ B.val) + μ.real (B.val ∆ C.val) :=
+        @measureReal_symmDiff_le Ω mΩ μ A B.val C.val
           (@measure_ne_top_of_subset Ω mΩ μ Set.univ A (Set.subset_univ A) hμ)
-          (@measure_ne_top_of_subset Ω mΩ μ Set.univ B.1 (Set.subset_univ B.1) hμ)
+          (@measure_ne_top_of_subset Ω mΩ μ Set.univ B.val (Set.subset_univ B.val) hμ)
       linarith
-    have h_dist := iInf_symmDiff_le_sigmaAlgebraDist μ (G₂ := F₃) B.2
+    have h_dist := iInf_symmDiff_le_sigmaAlgebraDist μ (G₂ := F₃) B.property
     linarith
-  have h_step2 : (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.1)) -
+  have h_step2 : (⨅ C : {s : Set Ω // MeasurableSet[F₃] s}, μ.real (A ∆ C.val)) -
       sigmaAlgebraDist μ F₂ F₃ ≤
-      ⨅ B : {s : Set Ω // MeasurableSet[F₂] s}, μ.real (A ∆ B.1) := by
+      ⨅ B : {s : Set Ω // MeasurableSet[F₂] s}, μ.real (A ∆ B.val) := by
     refine le_ciInf fun B ↦ ?_
     linarith [h_step1 B]
   have h_dist12 := iInf_symmDiff_le_sigmaAlgebraDist μ (G₂ := F₂) hA
@@ -420,16 +425,16 @@ theorem sigmaAlgebraDist_triangle {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : 
         simpa [Measure.real, hμ] using h
       · intro t _
         have h := iInf_symmDiff_real_le_univ (G := F₁) (mΩ := mΩ) μ t
-        have h_comm : (⨅ s : {u : Set Ω // MeasurableSet[F₁] u}, μ.real (s.1 ∆ t)) =
-            ⨅ s : {u : Set Ω // MeasurableSet[F₁] u}, μ.real (t ∆ s.1) := by
+        have h_comm : (⨅ s : {u : Set Ω // MeasurableSet[F₁] u}, μ.real (s.val ∆ t)) =
+            ⨅ s : {u : Set Ω // MeasurableSet[F₁] u}, μ.real (t ∆ s.val) := by
           congr 1; ext s; rw [symmDiff_comm]
         rw [h_comm]
         simpa [Measure.real, hμ] using h
     rw [h_zero G₁ G₃, h_zero G₁ G₂, h_zero G₂ G₃, add_zero]
   · rw [sigmaAlgebraDist_le_iff]
     refine ⟨fun A hA ↦ sigmaAlgebraDist_triangle_aux μ hμ G₁ G₂ G₃ hA, fun C hC ↦ ?_⟩
-    have h_comm : (⨅ A : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (A.1 ∆ C)) =
-        ⨅ A : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (C ∆ A.1) := by
+    have h_comm : (⨅ A : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (A.val ∆ C)) =
+        ⨅ A : {s : Set Ω // MeasurableSet[G₁] s}, μ.real (C ∆ A.val) := by
       congr 1; ext A; rw [symmDiff_comm]
     rw [h_comm, sigmaAlgebraDist_comm μ G₁ G₂, sigmaAlgebraDist_comm μ G₂ G₃, add_comm]
     exact sigmaAlgebraDist_triangle_aux μ hμ G₃ G₂ G₁ hC
@@ -437,13 +442,13 @@ theorem sigmaAlgebraDist_triangle {Ω : Type*} {mΩ : MeasurableSpace Ω} (μ : 
 private theorem iInf_symmDiff_le_half_aux {Ω : Type*} {F₁ F₂ : MeasurableSpace Ω}
     {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
     (hF₁ : F₁ ≤ mΩ) {s : Set Ω} (hs : MeasurableSet[F₁] s) :
-    (⨅ t : {u : Set Ω // MeasurableSet[F₂] u}, μ.real (s ∆ t.1)) ≤ 1 / 2 := by
+    (⨅ t : {u : Set Ω // MeasurableSet[F₂] u}, μ.real (s ∆ t.val)) ≤ 1 / 2 := by
   have hsΩ : MeasurableSet s := hF₁ s hs
-  have h_empty : (⨅ t : {u : Set Ω // MeasurableSet[F₂] u}, μ.real (s ∆ t.1)) ≤ μ.real s := by
+  have h_empty : (⨅ t : {u : Set Ω // MeasurableSet[F₂] u}, μ.real (s ∆ t.val)) ≤ μ.real s := by
     have h_se : s ∆ (∅ : Set Ω) = s := by ext ω; rw [Set.mem_symmDiff]; simp
     exact (ciInf_le (bddBelow_symmDiff_real (G := F₂) (mΩ := mΩ) μ s)
       ⟨∅, @MeasurableSet.empty Ω F₂⟩).trans_eq (congrArg μ.real h_se)
-  have h_univ : (⨅ t : {u : Set Ω // MeasurableSet[F₂] u}, μ.real (s ∆ t.1)) ≤ μ.real sᶜ := by
+  have h_univ : (⨅ t : {u : Set Ω // MeasurableSet[F₂] u}, μ.real (s ∆ t.val)) ≤ μ.real sᶜ := by
     have h_su : s ∆ Set.univ = sᶜ := by ext ω; rw [Set.mem_symmDiff]; simp
     exact (ciInf_le (bddBelow_symmDiff_real (G := F₂) (mΩ := mΩ) μ s)
       ⟨Set.univ, @MeasurableSet.univ Ω F₂⟩).trans_eq (congrArg μ.real h_su)
@@ -459,8 +464,8 @@ theorem sigmaAlgebraDist_le_half {Ω : Type*} {G₁ G₂ : MeasurableSpace Ω}
     sigmaAlgebraDist μ G₁ G₂ ≤ 1 / 2 := by
   rw [sigmaAlgebraDist_le_iff]
   refine ⟨fun s hs ↦ iInf_symmDiff_le_half_aux (mΩ := mΩ) hG₁ hs, fun t ht ↦ ?_⟩
-  have h_comm : (⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.1 ∆ t)) =
-      ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (t ∆ s.1) := by
+  have h_comm : (⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (s.val ∆ t)) =
+      ⨅ s : {u : Set Ω // MeasurableSet[G₁] u}, μ.real (t ∆ s.val) := by
     congr 1; ext s; rw [symmDiff_comm]
   rw [h_comm]
   exact iInf_symmDiff_le_half_aux (mΩ := mΩ) hG₂ ht
@@ -636,9 +641,9 @@ private theorem setIntegral_sub_condExp_le {Ω : Type*} {G₁ G₂ : MeasurableS
     have hm_eq : m =
         μ.real (A ∆ {ω | (1 / 2 : ℝ) ≤ (μ[A.indicator (fun _ ↦ (1 : ℝ)) | G₂]) ω}) :=
       h_eq_min.symm
-    have hm_le_iInf : m ≤ ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (A ∆ G₂'.1) := by
+    have hm_le_iInf : m ≤ ⨅ G₂' : {s : Set Ω // MeasurableSet[G₂] s}, μ.real (A ∆ G₂'.val) := by
       rw [hm_eq]
-      exact le_ciInf fun G₂' ↦ hmin G₂'.1 G₂'.2
+      exact le_ciInf fun G₂' ↦ hmin G₂'.val G₂'.property
     exact hm_le_iInf.trans (iInf_symmDiff_le_sigmaAlgebraDist (G₂ := G₂) μ hA₁)
   have hd_half : sigmaAlgebraDist μ G₁ G₂ ≤ 1 / 2 := sigmaAlgebraDist_le_half hG₁ hG₂
   have hm_quad : m * (1 - m) ≤ sigmaAlgebraDist μ G₁ G₂ * (1 - sigmaAlgebraDist μ G₁ G₂) := by
@@ -1040,8 +1045,9 @@ theorem sigmaAlgebraDist_sup_generateFrom_singleton_le {Ω : Type*} {G : Measura
     [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ]
     (hG : G ≤ mΩ) {A : Set Ω} (hA : MeasurableSet A) :
     sigmaAlgebraDist μ G (G ⊔ MeasurableSpace.generateFrom {A}) ≤
-      ⨅ G' : {s : Set Ω // MeasurableSet[G] s}, μ.real (A ∆ G'.1) :=
-  le_ciInf fun G' ↦ sigmaAlgebraDist_sup_generateFrom_singleton_le_of_measurableSet hG hA G'.2
+      ⨅ G' : {s : Set Ω // MeasurableSet[G] s}, μ.real (A ∆ G'.val) :=
+  le_ciInf fun G' ↦
+    sigmaAlgebraDist_sup_generateFrom_singleton_le_of_measurableSet hG hA G'.property
 
 /-- Enlarging a sub-σ-algebra `G ≤ mΩ` by either `A` or `B` produces σ-algebras at
 `MeasureTheory.sigmaAlgebraDist` distance at most `μ.real (A ∆ B)`. -/
@@ -1190,7 +1196,7 @@ theorem sigmaAlgebraDist_fin4_witness :
       (1 / 4 : ℝ) ≤ sigmaAlgebraDist μ (fin4SingletonSigma 0) (fin4SingletonSigma 1) := by
     refine le_trans ?_ (iInf_symmDiff_le_sigmaAlgebraDist μ hG₁A₁)
     refine le_ciInf fun t ↦ ?_
-    rcases measurableSet_generateFrom_singleton_cases t.2 with h | h | h | h <;>
+    rcases measurableSet_generateFrom_singleton_cases t.property with h | h | h | h <;>
       rw [h, hμ_real, Fin.sum_univ_four]
     · simp [Set.mem_symmDiff, A₁]
     · simp [Set.mem_symmDiff, A₁]; norm_num

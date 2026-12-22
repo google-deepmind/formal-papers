@@ -61,6 +61,11 @@ $\nu$-almost-everywhere continuity cannot yield literal product-Borel measurabil
   inside the
   middle-thirds Cantor set, positive witness, and sharpness counterexample on $[0, 1] \times [0, 1]$
   refuting literal Borel `Measurable f` under $\nu$-almost-everywhere continuity.
+
+## References
+
+* Balázs Bárány, Michał Rams, *Smoothness of random self-similar measures on the line and the
+  existence of interior points*, arXiv:2412.06008 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -512,7 +517,7 @@ theorem aestronglyMeasurable_of_ae_continuous_of_measurable_denseSeq {X Y Z : Ty
 
 end AECaratheodoryModification
 
-/-! ### Non-Borel Sharpness Counterexample on $[0, 1] \times [0, 1]$ (under standard Lean axioms)-/
+/-! ### Non-Borel Sharpness Counterexample on $[0, 1] \times [0, 1]$ (under standard Lean axioms) -/
 
 section SharpnessCounterexample
 
@@ -544,8 +549,8 @@ theorem exists_subset_unitInterval_measure_zero_not_measurableSet :
       ¬ MeasurableSet S := by
   let C₀ : Set unitInterval := Subtype.val ⁻¹' cantorSet
   have eC : C₀ ≃ cantorSet :=
-    { toFun := fun y ↦ ⟨(y.1 : ℝ), y.2⟩
-      invFun := fun x ↦ ⟨⟨x.1, cantorSet_subset_unitInterval x.2⟩, x.2⟩
+    { toFun := fun y ↦ ⟨(y.val : ℝ), y.property⟩
+      invFun := fun x ↦ ⟨⟨x.val, cantorSet_subset_unitInterval x.property⟩, x.property⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   have hcard_C₀ : #C₀ = 𝔠 := by
@@ -556,7 +561,7 @@ theorem exists_subset_unitInterval_measure_zero_not_measurableSet :
     rw [unitInterval.volume_apply]
     refine measure_mono_null (fun x hx ↦ ?_) TauCeti.volume_cantorSet
     rcases hx with ⟨u, ⟨v, _, rfl⟩, rfl⟩
-    exact v.2
+    exact v.property
   by_contra! hall
   have h_all_meas : ∀ A : Set C₀, MeasurableSet (Subtype.val '' A : Set unitInterval) := fun A ↦
     hall (Subtype.val '' A) (hvol A) (.of_null (hvol A))
@@ -583,8 +588,8 @@ theorem exists_denseSeq_unitInterval_not_irrational :
   refine ⟨d, Metric.denseRange_iff.mpr fun x ε hε ↦ ?_, fun i ↦ (q i).not_irrational⟩
   let a : ℝ := max 0 ((x : ℝ) - ε / 2)
   let b : ℝ := min 1 ((x : ℝ) + ε / 2)
-  have hx₀ : 0 ≤ (x : ℝ) := x.2.1
-  have hx₁ : (x : ℝ) ≤ 1 := x.2.2
+  have hx₀ : 0 ≤ (x : ℝ) := x.property.1
+  have hx₁ : (x : ℝ) ≤ 1 := x.property.2
   have hab : a < b := by
     simp only [a, b, lt_min_iff, max_lt_iff]
     exact ⟨⟨zero_lt_one, by linarith⟩, ⟨by linarith, by linarith⟩⟩
@@ -614,9 +619,9 @@ theorem exists_measurable_of_ae_continuous_of_measurable_denseSeq_unitInterval :
       Measurable f ∧ f (0, 0) ≠ f (1, 1) := by
   obtain ⟨d, hd, _⟩ := exists_denseSeq_unitInterval_not_irrational
   have hcont : ∀ y : unitInterval, Continuous (fun x : unitInterval ↦ (x : ℝ) + (y : ℝ)) :=
-    fun _ ↦ continuous_subtype_val.add continuous_const
+    fun _ ↦ continuous_subtypeVal.add continuous_const
   have hmeas : ∀ i : ℕ, Measurable (fun y : unitInterval ↦ (d i : ℝ) + (y : ℝ)) :=
-    fun _ ↦ measurable_const.add measurable_subtype_coe
+    fun _ ↦ measurable_const.add measurable_subtypeVal
   exact ⟨fun p ↦ (p.1 : ℝ) + (p.2 : ℝ), Eventually.of_forall hcont, ⟨d, hd, hmeas⟩,
     measurable_of_continuous_left_of_measurable_denseSeq hd hcont hmeas, by norm_num⟩
 

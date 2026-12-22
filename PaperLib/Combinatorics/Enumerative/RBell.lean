@@ -47,6 +47,11 @@ Touchard and $r$-Bell polynomial extensions over arbitrary commutative semirings
 - `Nat.bell_add_spivey`, `Combinatorics.touchardBellPoly_add`, `Combinatorics.rBellPoly_add`,
   `Combinatorics.exists_rBell_spivey_witness`: Spivey's recurrence, its Touchard and $r$-Bell
   polynomial generalizations, and concrete separation witnesses.
+
+## References
+
+* Taekyun Kim, Dae San Kim, *Generalization of Spivey's recurrence relation*, arXiv:2404.02413
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

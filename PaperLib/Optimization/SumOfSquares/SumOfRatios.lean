@@ -27,6 +27,12 @@ extraction and global optimality, and concrete optimality and sharpness witnesse
 `sumOfRatiosSDP`, `sumOfRatiosSDPEReal`, `IsFlatSumOfRatios`,
 `sumOfRatiosMeasLPEReal_eq_optEReal`, `tendsto_sumOfRatiosSDPEReal`,
 `exists_global_optimal_atoms_of_isFlatSumOfRatios`.
+
+## References
+
+* Mohamed Abdalmoaty, Jared Miller, Mingzhou Yin, Roy S. Smith, *Frequency-Domain Identification
+  of Discrete-Time Systems using Sum-of-Rational Optimization*, arXiv:2312.15722 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -242,7 +248,7 @@ def IsSumOfRatiosSDPFeasible [Fintype τ] (d : ℕ) (s : ι → ℕ) (G : Set (M
   (∀ ℓ, (momentMatrix (d + s ℓ) (L_ν ℓ)).PosSemidef ∧ (∀ g ∈ G, polyHalfDegree g ≤ d + s ℓ →
     (localizingMatrix (d + s ℓ - polyHalfDegree g) g (L_ν ℓ)).PosSemidef) ∧ (pmiHalfDegree Q ≤
     d + s ℓ → (pmiLocalizingMatrix (d + s ℓ - pmiHalfDegree Q) Q (L_ν ℓ)).PosSemidef)) ∧
-  ∀ ℓ (α : BoundedDegreeIndex σ (2 * d)), L_ν ℓ (monomial α.1 1 * q ℓ) = L_μ (monomial α.1 1)
+  ∀ ℓ (α : BoundedDegreeIndex σ (2 * d)), L_ν ℓ (monomial α.val 1 * q ℓ) = L_μ (monomial α.val 1)
 
 /-- Definitional formula for `Optimization.SumOfSquares.IsSumOfRatiosSDPFeasible`. -/
 theorem isSumOfRatiosSDPFeasible_def [Fintype τ] (d : ℕ) (s : ι → ℕ) (G : Set (MvPolynomial σ ℝ))
@@ -255,7 +261,7 @@ theorem isSumOfRatiosSDPFeasible_def [Fintype τ] (d : ℕ) (s : ι → ℕ) (G 
         (localizingMatrix (d + s ℓ - polyHalfDegree g) g (L_ν ℓ)).PosSemidef) ∧ (pmiHalfDegree Q ≤
         d + s ℓ → (pmiLocalizingMatrix (d + s ℓ - pmiHalfDegree Q) Q (L_ν ℓ)).PosSemidef)) ∧
       ∀ ℓ (α : BoundedDegreeIndex σ (2 * d)),
-        L_ν ℓ (monomial α.1 1 * q ℓ) = L_μ (monomial α.1 1)) := by rfl
+        L_ν ℓ (monomial α.val 1 * q ℓ) = L_μ (monomial α.val 1)) := by rfl
 
 /-- Characterization of `Optimization.SumOfSquares.IsSumOfRatiosSDPFeasible`. -/
 @[simp, grind =] theorem isSumOfRatiosSDPFeasible_iff [Fintype τ] {d s G Q q L_μ L_ν} :
@@ -267,7 +273,7 @@ theorem isSumOfRatiosSDPFeasible_def [Fintype τ] (d : ℕ) (s : ι → ℕ) (G 
           (localizingMatrix (d + s ℓ - polyHalfDegree g) g (L_ν ℓ)).PosSemidef) ∧
           (pmiHalfDegree Q ≤ d + s ℓ → (pmiLocalizingMatrix (d + s ℓ - pmiHalfDegree Q) Q
             (L_ν ℓ)).PosSemidef)) ∧ ∀ ℓ (α : BoundedDegreeIndex σ (2 * d)),
-        L_ν ℓ (monomial α.1 1 * q ℓ) = L_μ (monomial α.1 1) := by rfl
+        L_ν ℓ (monomial α.val 1 * q ℓ) = L_μ (monomial α.val 1) := by rfl
 
 /-- The SDP relaxation objective `∑ ℓ : ι, L_ν ℓ (p ℓ)`. -/
 noncomputable def sumOfRatiosSDPObj [Fintype ι] (p : ι → MvPolynomial σ ℝ)
@@ -436,7 +442,7 @@ private lemma integrable_continuousMap_of_isCompact {σ : Type*} [Finite σ] {K 
 
 private lemma nonempty_of_meas_prob {α : Type*} [MeasurableSpace α] {μ : Measure α}
     {K : Set α} (hKc : μ Kᶜ = 0) (h1 : μ Set.univ = 1) : K.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun h ↦
+  Set.ne_empty_iff_nonempty.mp fun h ↦
     absurd ((by simpa [h] using hKc : μ Set.univ = 0).symm.trans h1) zero_ne_one
 
 /-- On a compact set `K` in finitely many variables with `0 < eval x (q ℓ)`, any measure-LP
@@ -554,21 +560,21 @@ theorem posSemidef_pmiLocalizingMatrix_mono {m₁ m₂ : ℕ} (hm : m₁ ≤ m�
     {Q : Matrix τ τ (MvPolynomial σ ℝ)} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hQ : (pmiLocalizingMatrix m₂ Q L).PosSemidef) : (pmiLocalizingMatrix m₁ Q L).PosSemidef :=
   let c : τ × BoundedDegreeIndex σ m₁ → τ × BoundedDegreeIndex σ m₂ :=
-    fun p ↦ (p.1, ⟨p.2.1, p.2.2.trans hm⟩)
+    fun p ↦ (p.1, ⟨p.2.val, p.2.property.trans hm⟩)
   (by ext; simp only [Matrix.submatrix_apply, pmiLocalizingMatrix_apply]; rfl :
     pmiLocalizingMatrix m₁ Q L = (pmiLocalizingMatrix m₂ Q L).submatrix c c) ▸ hQ.submatrix c
 
 private lemma posSemidef_momentMatrix_mono {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂)
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hM : (momentMatrix m₂ L).PosSemidef) :
     (momentMatrix m₁ L).PosSemidef :=
-  let c : BoundedDegreeIndex σ m₁ → BoundedDegreeIndex σ m₂ := fun α ↦ ⟨α.1, α.2.trans hm⟩
+  let c : BoundedDegreeIndex σ m₁ → BoundedDegreeIndex σ m₂ := fun α ↦ ⟨α.val, α.property.trans hm⟩
   (by ext; simp only [Matrix.submatrix_apply, momentMatrix_apply]; rfl :
     momentMatrix m₁ L = (momentMatrix m₂ L).submatrix c c) ▸ hM.submatrix c
 
 private lemma posSemidef_localizingMatrix_mono {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂)
     {g : MvPolynomial σ ℝ} {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
     (hM : (localizingMatrix m₂ g L).PosSemidef) : (localizingMatrix m₁ g L).PosSemidef :=
-  let c : BoundedDegreeIndex σ m₁ → BoundedDegreeIndex σ m₂ := fun α ↦ ⟨α.1, α.2.trans hm⟩
+  let c : BoundedDegreeIndex σ m₁ → BoundedDegreeIndex σ m₂ := fun α ↦ ⟨α.val, α.property.trans hm⟩
   (by ext; simp only [Matrix.submatrix_apply, localizingMatrix_apply]; rfl :
     localizingMatrix m₁ g L = (localizingMatrix m₂ g L).submatrix c c) ▸ hM.submatrix c
 
@@ -588,7 +594,7 @@ theorem IsSumOfRatiosSDPFeasible.mono [Fintype τ] {d₁ d₂ : ℕ} (hd : d₁ 
       posSemidef_localizingMatrix_mono (Nat.sub_le_sub_right (hadd ℓ) _)
         ((hν ℓ).2.1 g hg (hgd.trans (hadd ℓ))), fun hQd ↦ posSemidef_pmiLocalizingMatrix_mono
           (Nat.sub_le_sub_right (hadd ℓ) _) ((hν ℓ).2.2 (hQd.trans (hadd ℓ)))⟩,
-    fun ℓ α ↦ hmatch ℓ ⟨α.1, α.2.trans (Nat.mul_le_mul_left 2 hd)⟩⟩
+    fun ℓ α ↦ hmatch ℓ ⟨α.val, α.property.trans (Nat.mul_le_mul_left 2 hd)⟩⟩
 
 /-- If every `p ℓ` is a bounded-degree SOS of half-degree at most `d + s ℓ`, the order-`d` SDP
 objective is nonnegative on all feasible pairs, hence bounded below. -/
@@ -724,8 +730,8 @@ private lemma posSemidef_moment_and_loc_of_meas [Finite σ] [Fintype τ]
       have hji : eval x (Q b.1 a.1) = eval x (Q a.1 b.1) := by
         simpa [Matrix.conjTranspose_apply, star_trivial, Matrix.map_apply] using
           congrFun (congrFun (mem_pmiSet_iff.mp hx.2).isHermitian a.1) b.1
-      simp only [map_mul, hji, add_comm b.2.1 a.2.1]) fun v ↦ ?_⟩
-  have hInt_t a b : Integrable (fun x ↦ v a * (eval x (Q a.1 b.1 * monomial (a.2.1 + b.2.1) 1)
+      simp only [map_mul, hji, add_comm b.2.val a.2.val]) fun v ↦ ?_⟩
+  have hInt_t a b : Integrable (fun x ↦ v a * (eval x (Q a.1 b.1 * monomial (a.2.val + b.2.val) 1)
       * v b)) μ := ((hInt _).mul_const _).const_mul _
   refine (integral_nonneg_of_ae (haeK.mono fun x hx ↦ by
     simpa only [Pi.zero_apply, star_trivial] using
@@ -750,7 +756,7 @@ theorem isSumOfRatiosSDPFeasible_of_isSumOfRatiosMeasFeasible [Finite σ] [Finty
   ⟨measRieszMap μ hIntμ, fun ℓ ↦ measRieszMap (ν ℓ) (hν ℓ).2.2,
     isSumOfRatiosSDPFeasible_iff.mpr ⟨by simp [measRieszMap, measureReal_def, hμ1], hμ.1, hμ.2.1,
       hμ.2.2, fun ℓ ↦ posSemidef_moment_and_loc_of_meas (hν ℓ).2.1 (hν ℓ).2.2 (d + s ℓ),
-      fun ℓ α ↦ hmom α.1 ℓ⟩, rfl⟩
+      fun ℓ α ↦ hmom α.val ℓ⟩, rfl⟩
 
 /-- Extended-real weak duality against the measure LP on `basicClosedSet G ∩ pmiSet Q`. -/
 theorem sumOfRatiosSDPEReal_le_measLPEReal [Finite σ] [Fintype τ] [Fintype ι]
@@ -799,7 +805,7 @@ theorem sumOfRatiosSDP_le_eval [Finite σ] [Fintype τ] [Fintype ι]
 
 private lemma truncatedRieszMap_eq_of_totalDegree_le [Fintype σ] {m : ℕ}
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) {f : MvPolynomial σ ℝ} (hf : f.totalDegree ≤ 2 * m) :
-    truncatedRieszMap m (fun α ↦ L (monomial α.1 1)) f = L f := by
+    truncatedRieszMap m (fun α ↦ L (monomial α.val 1)) f = L f := by
   classical
   rw [truncatedRieszMap_apply]
   conv_rhs => rw [poly_eq_sum_smul_monomial f, map_sum]; simp [smul_eq_mul]
@@ -814,20 +820,21 @@ theorem isSumOfRatiosSDPFeasible_truncatedRieszMap_iff [Fintype σ] [Fintype τ]
     {d : ℕ} {s : ι → ℕ} {G : Set (MvPolynomial σ ℝ)} {Q : Matrix τ τ (MvPolynomial σ ℝ)}
     {q : ι → MvPolynomial σ ℝ} (hq_deg : ∀ ℓ : ι, polyHalfDegree (q ℓ) ≤ s ℓ)
     (L_μ : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) (L_ν : ι → MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
-    let y_μ : BoundedDegreeIndex σ (2 * d) → ℝ := fun α ↦ L_μ (monomial α.1 1)
+    let y_μ : BoundedDegreeIndex σ (2 * d) → ℝ := fun α ↦ L_μ (monomial α.val 1)
     let y_ν : ∀ ℓ : ι, BoundedDegreeIndex σ (2 * (d + s ℓ)) → ℝ :=
-      fun ℓ α ↦ L_ν ℓ (monomial α.1 1)
+      fun ℓ α ↦ L_ν ℓ (monomial α.val 1)
     IsSumOfRatiosSDPFeasible d s G Q q L_μ L_ν ↔
       IsSumOfRatiosSDPFeasible d s G Q q (truncatedRieszMap d y_μ)
         (fun ℓ ↦ truncatedRieszMap (d + s ℓ) (y_ν ℓ)) := by
   intro y_μ y_ν
-  let T m (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) := truncatedRieszMap m fun γ ↦ L (monomial γ.1 1)
+  let T m (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) := truncatedRieszMap m fun γ ↦ L (monomial γ.val 1)
   have heq {m k : ℕ} L h (hh : h.totalDegree ≤ 2 * k) (hkm : k ≤ m)
       (α β : BoundedDegreeIndex σ (m - k)) :
-      T m L (h * monomial (α.1 + β.1) 1) = L (h * monomial (α.1 + β.1) 1) :=
+      T m L (h * monomial (α.val + β.val) 1) = L (h * monomial (α.val + β.val) 1) :=
     truncatedRieszMap_eq_of_totalDegree_le L ((totalDegree_mul _ _).trans <| by
-      have := totalDegree_monomial_le (α.1 + β.1) (1 : ℝ); change _ ≤ (α.1 + β.1).degree at this
-      rw [map_add] at this; have := α.2; have := β.2; omega)
+      have := totalDegree_monomial_le (α.val + β.val) (1 : ℝ); change _ ≤
+          (α.val + β.val).degree at this
+      rw [map_add] at this; have := α.property; have := β.property; omega)
   have hmom m L : momentMatrix m (T m L) = momentMatrix m L := by
     ext α β; simp only [momentMatrix_apply]; simpa using heq L 1 (by simp) (Nat.zero_le m) α β
   have hloc m g (hg : polyHalfDegree g ≤ m) L : localizingMatrix (m - polyHalfDegree g) g (T m L)
@@ -839,9 +846,9 @@ theorem isSumOfRatiosSDPFeasible_truncatedRieszMap_iff [Fintype σ] [Fintype τ]
     ext a b; simp only [pmiLocalizingMatrix_apply]; exact heq L (Q a.1 b.1)
       (polyHalfDegree_le_iff.mp (pmiHalfDegree_le_iff.mp le_rfl a.1 b.1)) hm a.2 b.2
   have hq_eq ℓ (α : BoundedDegreeIndex σ (2 * d)) :
-      T (d + s ℓ) (L_ν ℓ) (monomial α.1 1 * q ℓ) = L_ν ℓ (monomial α.1 1 * q ℓ) :=
+      T (d + s ℓ) (L_ν ℓ) (monomial α.val 1 * q ℓ) = L_ν ℓ (monomial α.val 1 * q ℓ) :=
     truncatedRieszMap_eq_of_totalDegree_le (L_ν ℓ) ((totalDegree_mul _ _).trans <| by
-      have := (totalDegree_monomial_le α.1 (1 : ℝ)).trans α.2
+      have := (totalDegree_monomial_le α.val (1 : ℝ)).trans α.property
       have := (totalDegree_le_two_mul_polyHalfDegree (q ℓ)).trans
         (Nat.mul_le_mul_left 2 (hq_deg ℓ)); omega)
   rw [isSumOfRatiosSDPFeasible_iff, isSumOfRatiosSDPFeasible_iff]
@@ -1056,7 +1063,7 @@ private lemma totalDegree_sub_le {σ : Type*} {p q : MvPolynomial σ ℝ} :
     rw [show -q = C (-1 : ℝ) * q by simp]
     exact (totalDegree_mul _ _).trans (by rw [totalDegree_C, zero_add]))
 
-private lemma exists_atomic_rep_in_set_of_isFlatMomentMatrix [Fintype σ] [Fintype τ]
+private lemma exists_atomic_rep_in_set_of_isFlatMomentMatrix [Finite σ] [Fintype τ]
     {m k : ℕ} {G : Set (MvPolynomial σ ℝ)} {Q : Matrix τ τ (MvPolynomial σ ℝ)}
     {L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} (hQ_symm : Qᵀ = Q)
     (hG_deg : ∀ g ∈ G, polyHalfDegree g ≤ k) (hQ_deg : pmiHalfDegree Q ≤ k)
@@ -1071,6 +1078,7 @@ private lemma exists_atomic_rep_in_set_of_isFlatMomentMatrix [Fintype σ] [Finty
       (∀ f : MvPolynomial σ ℝ, f.totalDegree ≤ 2 * m → L f = ∑ i, w i * eval (pts i) f) ∧
       (∀ i, (interp i).totalDegree ≤ m - k) ∧
       (∀ i j, eval (pts j) (interp i) = if j = i then 1 else 0) :=
+  letI : Fintype σ := Fintype.ofFinite σ
   let ⟨pts, w, interp, hinj, hw_pos, hw_sum, _, hrep, hdeg, heval⟩ :=
     exists_atomic_rep_of_isFlatMomentMatrix hPSD hflat
   have hmk : k ≤ m := (isFlatMomentMatrix_iff.mp hflat).2.1
@@ -1092,7 +1100,7 @@ private lemma exists_atomic_rep_in_set_of_isFlatMomentMatrix [Fintype σ] [Finty
 
 /-- **Flatness of `L_μ` Alone**: `k`-flatness of `L_μ` extracts `r ≥ 1` atoms `pts i ∈ K`
 satisfying `sumOfRatiosOptEReal p q K ≤ (sumOfRatiosEval p q (pts i) : EReal)`. -/
-theorem exists_optimal_atoms_of_isFlatMomentMatrix_only [Fintype σ] [Fintype τ] [Fintype ι]
+theorem exists_optimal_atoms_of_isFlatMomentMatrix_only [Finite σ] [Fintype τ] [Fintype ι]
     {p q : ι → MvPolynomial σ ℝ} {G : Set (MvPolynomial σ ℝ)}
     {Q : Matrix τ τ (MvPolynomial σ ℝ)} (hQ_symm : Qᵀ = Q) {d k : ℕ} {s : ι → ℕ}
     {L_μ : MvPolynomial σ ℝ →ₗ[ℝ] ℝ} {L_ν : ι → MvPolynomial σ ℝ →ₗ[ℝ] ℝ}
@@ -1298,28 +1306,18 @@ end FlatTruncation
 
 section Witnesses
 
-private lemma rank_momentMatrix_aeval_zero {σ : Type*} [Fintype σ] (m : ℕ) :
+private lemma rank_momentMatrix_aeval_zero {σ : Type*} [Finite σ] (m : ℕ) :
     (momentMatrix m (aeval (0 : σ → ℝ)).toLinearMap).rank = 1 := by
-  let v := monomialVec m (0 : σ → ℝ)
-  have hle : LinearMap.range (momentMatrix m (aeval (0 : σ → ℝ)).toLinearMap).mulVecLin ≤
-      Submodule.span ℝ {v} := fun _ ⟨w, hw⟩ ↦ hw ▸ Submodule.mem_span_singleton.mpr
-    ⟨dotProduct v w, by
-      rw [momentMatrix_eval_eq_vecMulVec m 0]; ext i
-      simp only [Matrix.mulVecLin_apply, Matrix.mulVec, Matrix.vecMulVec, dotProduct,
-        Matrix.of_apply, Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-      exact Finset.sum_congr rfl fun _ _ ↦ by ring⟩
-  exact le_antisymm ((Submodule.finrank_mono hle).trans (by simpa using finrank_span_le_card {v}))
+  have : Fintype σ := Fintype.ofFinite σ
+  exact le_antisymm (by rw [momentMatrix_eval_eq_vecMulVec m 0]; exact Matrix.rank_vecMulVec_le _ _)
     (one_le_rank_momentMatrix_of_map_one (by simp))
 
-private lemma rank_momentMatrix_half_smul {σ : Type*} [Fintype σ] (m : ℕ)
+private lemma rank_momentMatrix_half_smul {σ : Type*} [Finite σ] (m : ℕ)
     (L : MvPolynomial σ ℝ →ₗ[ℝ] ℝ) :
     (momentMatrix m ((1 / 2 : ℝ) • L)).rank = (momentMatrix m L).rank := by
-  have hrg : LinearMap.range (momentMatrix m ((1 / 2 : ℝ) • L)).mulVecLin =
-      LinearMap.range (momentMatrix m L).mulVecLin := by
-    ext u; rw [momentMatrix_smul]
-    exact ⟨fun ⟨w, hw⟩ ↦ ⟨(1 / 2 : ℝ) • w, hw ▸ by ext; simp [Matrix.mulVec]⟩,
-      fun ⟨w, hw⟩ ↦ ⟨(2 : ℝ) • w, hw ▸ by ext; simp [Matrix.mulVec]⟩⟩
-  rw [Matrix.rank, Matrix.rank, hrg]
+  have : Fintype σ := Fintype.ofFinite σ
+  rw [momentMatrix_smul]
+  exact Matrix.rank_smul_of_mem_nonZeroDivisors _ (mem_nonZeroDivisors_of_ne_zero (by norm_num))
 
 /-- Concrete two-ratio optimality witness on `Fin 1` with `τ = Empty` (`G = {1 - X 0 ^ 2}`,
 `Q = 0`, `p _ = 1`, `q = ![2 - X 0, 2 + X 0]`, `s _ = 1`), attaining `p^*_1 = p^* = P^* = 1`. -/

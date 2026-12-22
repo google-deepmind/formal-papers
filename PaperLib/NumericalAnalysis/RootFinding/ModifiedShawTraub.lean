@@ -44,6 +44,12 @@ derivatives over arbitrary commutative rings and fields:
   `NumericalAnalysis.shawTraubDeriv1_eq_eval_derivative`,
   `NumericalAnalysis.shawTraubDeriv2_eq_eval_derivative2`,
   `NumericalAnalysis.halleyPolyStep_eq_shawTraub`.
+
+## References
+
+* José Eduardo Carvajal-Rubio, Juan Diego Sánchez-Torres, Michael Defoort, Mohamed Djemai,
+  Alexander G. Loukianov, *On the Efficient Implementation of an Implicit Discrete-Time
+  Differentiator*, arXiv:2105.00126 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

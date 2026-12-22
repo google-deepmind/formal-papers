@@ -34,6 +34,12 @@ Polyhedral, conic, and metric theory of simplex-tableau cutting planes for stand
 - `Optimization.SimplexBasis.cutEfficacy_neg_gmiCutVec_basicSol`,
   `Optimization.SimplexBasis.cutEfficacy_weakGmi_le_gmi_basicSol`,
   `Optimization.SimplexBasis.cutEfficacy_weakGmi_lt_gmi_basicSol_iff`.
+
+## References
+
+* Mark Turner, Timo Berthold, Mathieu Besançon, Thorsten Koch, *Branching via Cutting Plane
+  Selection: Improving Hybrid Branching*, arXiv:2306.06050 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -601,11 +607,11 @@ theorem SimplexBasis.isDisjunctiveCut_neg_intersectionCutVec_of_isConvexPolyhedr
       exact isOpen_biInter_finset fun t _ ↦ isOpen_lt (g t).continuous continuous_const
   let e : Fin S.card ≃ S := S.equivFin.symm
   let P : Set (n → ℝ) := {x | LinearProgramming.IsPrimalFeasible A b x}
-  let D : Fin S.card → Set (n → ℝ) := fun s ↦ P ∩ {x | (-g (e s).1) x ≤ 0}
+  let D : Fin S.card → Set (n → ℝ) := fun s ↦ P ∩ {x | (-g (e s).val) x ≤ 0}
   have hU : (⋃ s : Fin S.card, D s) = P \ interior {x : n → ℝ | ∀ t, g t x ≤ 0} := by
     rw [hint_eq]; ext x; simp only [mem_iUnion, D, mem_inter_iff, Set.mem_ofPred_eq,
       ContinuousAffineMap.neg_apply, neg_nonpos, mem_sdiff]
-    refine ⟨fun ⟨s, hxP, hge⟩ ↦ ⟨hxP, fun hall ↦ not_lt_of_ge hge (hall (e s).1 (e s).2)⟩,
+    refine ⟨fun ⟨s, hxP, hge⟩ ↦ ⟨hxP, fun hall ↦ not_lt_of_ge hge (hall (e s).val (e s).property)⟩,
       fun ⟨hxP, hnot⟩ ↦ ?_⟩
     push Not at hnot; obtain ⟨t, htS, hge⟩ := hnot
     exact ⟨e.symm ⟨t, htS⟩, hxP, by simpa using hge⟩

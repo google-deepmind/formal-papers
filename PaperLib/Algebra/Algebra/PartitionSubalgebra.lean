@@ -150,23 +150,23 @@ theorem indicator_mem_ofSetoid (r : Setoid α) (a : α) :
 /-- The canonical `K`-algebra isomorphism identifying `Subalgebra.ofSetoid K r` with the function
 algebra `Quotient r → K`. -/
 def ofSetoidAlgEquiv (r : Setoid α) : ofSetoid K r ≃ₐ[K] (Quotient r → K) where
-  toFun f := Quotient.lift f.1 fun a b hab ↦ (mem_ofSetoid_iff K).mp f.2 a b hab
+  toFun f := Quotient.lift f.val fun a b hab ↦ (mem_ofSetoid_iff K).mp f.property a b hab
   invFun g := ⟨fun a ↦ g (Quotient.mk r a), fun _ _ hab ↦ congrArg g (Quotient.sound hab)⟩
   left_inv _ := Subtype.ext <| funext fun _ ↦ rfl
   right_inv _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
   map_mul' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
   map_add' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
-  commutes' _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+  map_smul' _ _ := funext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
 
 /-- Definitional formula for the forward map of `Subalgebra.ofSetoidAlgEquiv`. -/
 theorem ofSetoidAlgEquiv_def (r : Setoid α) (f : ofSetoid K r) :
     ofSetoidAlgEquiv K r f =
-      Quotient.lift f.1 (fun a b hab ↦ (mem_ofSetoid_iff K).mp f.2 a b hab) :=
+      Quotient.lift f.val (fun a b hab ↦ (mem_ofSetoid_iff K).mp f.property a b hab) :=
   rfl
 
 @[simp]
 theorem ofSetoidAlgEquiv_apply_mk (r : Setoid α) (f : ofSetoid K r) (a : α) :
-    ofSetoidAlgEquiv K r f (Quotient.mk r a) = f.1 a :=
+    ofSetoidAlgEquiv K r f (Quotient.mk r a) = f.val a :=
   rfl
 
 @[simp]

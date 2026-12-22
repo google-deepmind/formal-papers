@@ -33,6 +33,11 @@ embeddings, under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sou
 - `TopologicalSpace.metrizableSpace_closedGluing_real_unitInterval`,
   `TopologicalSpace.isClosedEmbedding_inl_closedGluing_real_unitInterval`:
   positive witnesses on $\mathbb{R} \cup_{\{0\}} [0, 1]$.
+
+## References
+
+* Vladislav Zemlyanoy, *Fine shape of metrizable spaces as a left fraction localization*,
+  arXiv:2311.11624 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,8 +57,8 @@ private lemma locallyFinite_image_of_isProperMap {X : Type u} {Y : Type v}
     LocallyFinite (fun b ↦ f '' F b) := fun y ↦ by
   classical
   have hex : ∀ x : f ⁻¹' {y},
-      ∃ N : Set X, IsOpen N ∧ x.1 ∈ N ∧ {b | (F b ∩ N).Nonempty}.Finite := fun x ↦ by
-    obtain ⟨T, hTx, hTfin⟩ := hFlf x.1
+      ∃ N : Set X, IsOpen N ∧ x.val ∈ N ∧ {b | (F b ∩ N).Nonempty}.Finite := fun x ↦ by
+    obtain ⟨T, hTx, hTfin⟩ := hFlf x.val
     obtain ⟨N, hNT, hNo, hxN⟩ := mem_nhds_iff.mp hTx
     exact ⟨N, hNo, hxN, hTfin.subset fun b ⟨z, hzF, hzN⟩ ↦ ⟨z, hzF, hNT hzN⟩⟩
   choose N hNo hxN hNfin using hex
@@ -144,8 +149,8 @@ theorem IsProperMap.metrizableSpace_of_metrizableSpace {X : Type u} {Y : Type v}
   have hKlf : ∀ n, LocallyFinite (K n) := fun n ↦ locallyFinite_image_of_isProperMap hf (hFlf n)
   let V : ℕ → Y → Set Y := fun n z ↦ ⋂ (b : β n) (_ : z ∉ K n b), (K n b)ᶜ
   have hVo : ∀ n z, IsOpen (V n z) := fun n z ↦ by
-    have hcl : IsClosed (⋃ b : {b : β n // z ∉ K n b}, K n b.1) :=
-      ((hKlf n).comp_injective Subtype.val_injective).isClosed_iUnion fun b ↦ hKc n b.1
+    have hcl : IsClosed (⋃ b : {b : β n // z ∉ K n b}, K n b.val) :=
+      ((hKlf n).comp_injective Subtype.val_injective).isClosed_iUnion fun b ↦ hKc n b.val
     simpa [V, compl_iUnion, iInter_subtype] using hcl.isOpen_compl
   have hzV : ∀ n z, z ∈ V n z := fun n z ↦ mem_iInter₂.mpr fun _ hb ↦ hb
   have hVcov : ∀ n, ⋃ z : Y, V n z = univ := fun n ↦
@@ -276,7 +281,7 @@ theorem IsProperMap.metrizableSpace_range {X : Type u} {Z : Type v}
   let g₀ : X → Set.range g := Set.rangeFactorization g
   have hg₀_cont : Continuous g₀ := hg.continuous.subtype_mk _
   have hg₀_proper : IsProperMap g₀ :=
-    isProperMap_of_comp_of_inj hg₀_cont continuous_subtype_val hg Subtype.val_injective
+    isProperMap_of_comp_of_inj hg₀_cont continuous_subtypeVal hg Subtype.val_injective
   exact hg₀_proper.metrizableSpace_of_metrizableSpace Set.rangeFactorization_surjective
 
 end HanaiMoritaStone
@@ -329,7 +334,7 @@ private theorem metrizableSpace_sum {M₁ : Type v} {M₂ : Type w}
     | inl m₁ =>
       obtain ⟨N, hNm₁, hNfin⟩ := (hF₁ n).2 m₁
       refine ⟨Sum.inl '' N, isOpenMap_inl.image_mem_nhds hNm₁, ?_⟩
-      let φ : (F₁ n) → G n := fun U ↦ ⟨Sum.inl '' U.1, Or.inl ⟨U.1, U.2, rfl⟩⟩
+      let φ : (F₁ n) → G n := fun U ↦ ⟨Sum.inl '' U.val, Or.inl ⟨U.val, U.property, rfl⟩⟩
       refine (hNfin.image φ).subset ?_
       rintro ⟨V, (⟨U, hU, rfl⟩ | ⟨U, _, rfl⟩)⟩ ⟨z, ⟨a, haU, hza⟩, ⟨b, hbN, hzb⟩⟩
       · rcases Sum.inl.inj (hza.trans hzb.symm) with rfl
@@ -338,7 +343,7 @@ private theorem metrizableSpace_sum {M₁ : Type v} {M₂ : Type w}
     | inr m₂ =>
       obtain ⟨N, hNm₂, hNfin⟩ := (hF₂ n).2 m₂
       refine ⟨Sum.inr '' N, isOpenMap_inr.image_mem_nhds hNm₂, ?_⟩
-      let φ : (F₂ n) → G n := fun U ↦ ⟨Sum.inr '' U.1, Or.inr ⟨U.1, U.2, rfl⟩⟩
+      let φ : (F₂ n) → G n := fun U ↦ ⟨Sum.inr '' U.val, Or.inr ⟨U.val, U.property, rfl⟩⟩
       refine (hNfin.image φ).subset ?_
       rintro ⟨V, (⟨U, _, rfl⟩ | ⟨U, hU, rfl⟩)⟩ ⟨z, ⟨a, haU, hza⟩, ⟨b, hbN, hzb⟩⟩
       · exact absurd (hzb.trans hza.symm) Sum.inr_ne_inl

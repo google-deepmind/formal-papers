@@ -2,18 +2,16 @@ module
 
 public import PaperLib.Algebra.LieCharPoly.Basic
 public import PaperLib.Algebra.LieCharPoly.LinearFactors
-public import PaperLib.Algebra.LieCharPoly.SolvableSplitting
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Algebra.Lie.Sl2.Basic
-public import TauCeti.Algebra.Lie.Sl2.Embedding
 public import TauCeti.Algebra.Lie.Sl2.Standard
+public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.MvPolynomial.Funext
-import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Lie.Sl2.Spectrum
-import TauCeti.Algebra.Lie.Sl2.Weyl.Automorphism
+import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
 import TauCeti.RepresentationTheory.Lie.AdNilpotent
 
 /-!
@@ -22,12 +20,17 @@ import TauCeti.RepresentationTheory.Lie.AdNilpotent
 This module computes the multivariable characteristic polynomial of an arbitrary finite-dimensional
 module over `sl (Fin 2) K` and any embedded `IsSl2Triple` over a field `K` of characteristic zero:
 1. `LieAlgebra.SpecialLinear.sl2StandardBasis`: the standard `(h₀, e₀, f₀)` basis of `sl₂(K)`.
-2. `LieModule.finrank_eigenspace_sl2StandardBasis_neg` and
-   `LieModule.charPoly_sl2StandardBasis_eq`: explicit formula
+2. `LieModule.charPoly_sl2StandardBasis_eq`: explicit formula
    `z₀^{d₀} ∏_{m ≥ 1} (z₀² - m² (z₁² + z₂ z₃))^{d_m}` via `InnerAutGroup` and Zariski density.
 3. `LieModule.charPoly_compLieHom_isSl2Triple_eq` and
    `LieModule.not_splitsLinear_map_charPoly_of_isSl2Triple`: non-splitting obstruction from any
    embedded `sl₂`-triple acting nontrivially.
+
+## References
+
+* Amin Geng, Shoumin Liu, Xumin Wang, *Characteristic polynomials and finitely dimensional
+  representations of simple Lie Algebras*, arXiv:2211.00979 (2022) (source licensed under CC0
+  1.0).
 -/
 
 public section
@@ -90,11 +93,17 @@ open LieAlgebra.SpecialLinear
 variable (K : Type*) {L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] {h e f : L}
   (t : IsSl2Triple h e f)
 
-theorem toLieHom_sl2StandardBasis_zero : t.toLieHom K (sl2StandardBasis K 0) = h := by simp
+theorem toLieHom_sl2StandardBasis_zero :
+    t.isSl2TripleOrZero.toLieHom K (sl2StandardBasis K 0) = h := by
+  simp [TauCeti.IsSl2TripleOrZero.toLieHom_singleSubSingle]
 
-theorem toLieHom_sl2StandardBasis_one : t.toLieHom K (sl2StandardBasis K 1) = e := by simp
+theorem toLieHom_sl2StandardBasis_one :
+    t.isSl2TripleOrZero.toLieHom K (sl2StandardBasis K 1) = e := by
+  simp [TauCeti.IsSl2TripleOrZero.toLieHom_single_zero_one]
 
-theorem toLieHom_sl2StandardBasis_two : t.toLieHom K (sl2StandardBasis K 2) = f := by simp
+theorem toLieHom_sl2StandardBasis_two :
+    t.isSl2TripleOrZero.toLieHom K (sl2StandardBasis K 2) = f := by
+  simp [TauCeti.IsSl2TripleOrZero.toLieHom_single_one_zero]
 
 end IsSl2Triple
 
@@ -165,59 +174,6 @@ private theorem adAct_expOfAdNilpotent_eq_expAd (x : SpecialLinear.sl (Fin 2) K)
       TauCeti.expAd (K := K) x hx.exists_pow_apply_eq_zero y := by
   rw [InnerAutGroup.adAct_expOfAdNilpotent, expAdGL_smul]
 
-/-- For any finite-dimensional `sl (Fin 2) K`-module `V` over characteristic zero and `μ : K`,
-the `(-μ)`- and `μ`-eigenspaces of `sl2StandardBasis K 0` have equal dimension. -/
-theorem finrank_eigenspace_sl2StandardBasis_neg (μ : K) :
-    Module.finrank K
-        ((toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace (-μ)) =
-      Module.finrank K
-        ((toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace μ) := by
-  let _ : LieAlgebra ℚ (SpecialLinear.sl (Fin 2) K) :=
-    TauCeti.ratLieAlgebra K (SpecialLinear.sl (Fin 2) K)
-  have he₀ : _root_.IsNilpotent (ad K (SpecialLinear.sl (Fin 2) K) (sl2StandardBasis K 1)) := by
-    simpa using isNilpotent_ad_sl2StandardBasis_one K 1
-  have hf₀ : _root_.IsNilpotent (ad K (SpecialLinear.sl (Fin 2) K) (sl2StandardBasis K 2)) := by
-    simpa using isNilpotent_ad_sl2StandardBasis_two K 1
-  have hnf₀ : _root_.IsNilpotent (ad K (SpecialLinear.sl (Fin 2) K) (-(sl2StandardBasis K 2))) :=
-    by simpa using hf₀.neg
-  let w : InnerAutGroup K (SpecialLinear.sl (Fin 2) K) V :=
-    InnerAutGroup.expOfAdNilpotent (sl2StandardBasis K 1) he₀ *
-      InnerAutGroup.expOfAdNilpotent (-(sl2StandardBasis K 2)) hnf₀ *
-      InnerAutGroup.expOfAdNilpotent (sl2StandardBasis K 1) he₀
-  have hwad : w.adAct (sl2StandardBasis K 0) = -(sl2StandardBasis K 0) := by
-    simp only [w, InnerAutGroup.adAct_mul, adAct_expOfAdNilpotent_eq_expAd]
-    exact (TauCeti.weylAut_apply (K := K) he₀.exists_pow_apply_eq_zero
-      hf₀.exists_pow_apply_eq_zero (isSl2Triple_sl2StandardBasis K)
-      (sl2StandardBasis K 0)).symm.trans (TauCeti.weylAut_apply_h he₀.exists_pow_apply_eq_zero
-      hf₀.exists_pow_apply_eq_zero (isSl2Triple_sl2StandardBasis K))
-  have hmaps : ∀ v ∈ (toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace μ,
-      w.modAct v ∈
-        (toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace (-μ) := by
-    intro v hv; rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hv ⊢
-    calc ⁅sl2StandardBasis K 0, w.modAct v⁆ = -⁅-(sl2StandardBasis K 0), w.modAct v⁆ := by
-          rw [neg_lie, neg_neg]
-      _ = -⁅w.adAct (sl2StandardBasis K 0), w.modAct v⁆ := by rw [hwad]
-      _ = -(w.modAct ⁅sl2StandardBasis K 0, v⁆) := by rw [InnerAutGroup.modAct_lie]
-      _ = (-μ) • w.modAct v := by rw [hv, map_smul, neg_smul]
-  have hmaps_symm : ∀ v ∈
-      (toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace (-μ),
-      w.modAct.symm v ∈
-        (toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace μ := by
-    intro v hv; rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hv ⊢
-    apply w.modAct.injective
-    rw [InnerAutGroup.modAct_lie, hwad, neg_lie, w.modAct.apply_symm_apply, hv, neg_smul,
-      neg_neg, map_smul, w.modAct.apply_symm_apply]
-  let e :
-      ((toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace μ) ≃ₗ[K]
-      ((toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace (-μ)) :=
-    { toFun := fun v ↦ ⟨w.modAct v.1, hmaps v.1 v.2⟩
-      map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
-      map_smul' := fun _ _ ↦ Subtype.ext (map_smul _ _ _)
-      invFun := fun v ↦ ⟨w.modAct.symm v.1, hmaps_symm v.1 v.2⟩
-      left_inv := fun v ↦ Subtype.ext (w.modAct.symm_apply_apply v.1)
-      right_inv := fun v ↦ Subtype.ext (w.modAct.apply_symm_apply v.1) }
-  exact e.symm.finrank_eq
-
 private theorem det_z0_add_lam_h0 (N : ℕ)
     (hN : ∀ m : ℕ, N < m →
       (toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0)).eigenspace (m : K) = ⊥)
@@ -254,31 +210,34 @@ private theorem det_z0_add_lam_h0 (N : ℕ)
       have hzeq : (z : K) = -(z.natAbs : K) := by
         conv_lhs => rw [h1, Int.cast_neg, Int.cast_natCast]
       have hneg_fin : Module.finrank K (V_eig z) = Module.finrank K (V_eig (z.natAbs : ℤ)) :=
-        (hfin_congr hzeq).trans ((finrank_eigenspace_sl2StandardBasis_neg (K := K) (V := V)
-          (z.natAbs : K)).trans (hfin_congr (Int.cast_natCast z.natAbs).symm))
+        (hfin_congr hzeq).trans
+          ((TauCeti.finrank_eigenspace_toEnd_neg (K := K) (M := V)
+              (isSl2Triple_sl2StandardBasis K) (z.natAbs : K)).symm.trans
+            (hfin_congr (Int.cast_natCast z.natAbs).symm))
       exact Submodule.finrank_eq_zero.mp (hneg_fin.trans hfin_pos)
   let S : Finset ℤ := Finset.Icc (-(N : ℤ)) (N : ℤ)
-  have hint : DirectSum.IsInternal (fun z : S ↦ V_eig z.1) := by
-    have hsup : ⨆ z : S, V_eig z.1 = ⊤ := by
+  have hint : DirectSum.IsInternal (fun z : S ↦ V_eig z.val) := by
+    have hsup : ⨆ z : S, V_eig z.val = ⊤ := by
       rw [← hint_all.submodule_iSup_eq_top]
-      refine le_antisymm (iSup_le fun z ↦ le_iSup V_eig z.1) (iSup_le fun z ↦ ?_)
+      refine le_antisymm (iSup_le fun z ↦ le_iSup V_eig z.val) (iSup_le fun z ↦ ?_)
       by_cases hz : z ∈ S
-      · exact le_iSup (fun z : S ↦ V_eig z.1) ⟨z, hz⟩
+      · exact le_iSup (fun z : S ↦ V_eig z.val) ⟨z, hz⟩
       · rw [hbot z hz]; exact bot_le
     exact DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
       (hint_all.submodule_iSupIndep.comp Subtype.coe_injective) hsup
-  let c_sub (z : S) := Module.Free.chooseBasis K (V_eig z.1); let c := hint.collectedBasis c_sub
+  let c_sub (z : S) := Module.Free.chooseBasis K (V_eig z.val); let c := hint.collectedBasis c_sub
   let op : Module.End K V := c₀ • LinearMap.id + lam • T
-  have hmat : LinearMap.toMatrix c c op = Matrix.diagonal (fun idx ↦ c₀ + lam * (idx.1.1 : K)) := by
+  have hmat : LinearMap.toMatrix c c op =
+      Matrix.diagonal (fun idx ↦ c₀ + lam * (idx.1.val : K)) := by
     refine Matrix.ext fun idx₁ idx₂ ↦ ?_
-    have hmem : c idx₂ ∈ V_eig idx₂.1.1 := hint.collectedBasis_mem c_sub idx₂
+    have hmem : c idx₂ ∈ V_eig idx₂.1.val := hint.collectedBasis_mem c_sub idx₂
     rw [Module.End.mem_eigenspace_iff] at hmem
-    have hop : op (c idx₂) = (c₀ + lam * (idx₂.1.1 : K)) • c idx₂ := by
+    have hop : op (c idx₂) = (c₀ + lam * (idx₂.1.val : K)) • c idx₂ := by
       simp only [op, LinearMap.add_apply, LinearMap.smul_apply, LinearMap.id_apply, hmem,
         smul_smul, ← add_smul]
     rw [LinearMap.toMatrix_apply, hop, map_smul, Module.Basis.repr_self, Finsupp.smul_single,
       smul_eq_mul, mul_one, Finsupp.single_apply, Matrix.diagonal_apply]
-    by_cases h : idx₁ = idx₂ <;> simp [h, ne_comm]
+    by_cases h : idx₁ = idx₂ <;> simp [h]
   have hdet : LinearMap.det op = ∏ z ∈ S, (c₀ + lam * (z : K)) ^ Module.finrank K (V_eig z) := by
     rw [← LinearMap.det_toMatrix c, hmat, Matrix.det_diagonal, Fintype.prod_sigma,
       Finset.prod_subtype S (fun _ ↦ Iff.rfl)]
@@ -310,8 +269,10 @@ private theorem det_z0_add_lam_h0 (N : ℕ)
     rw [Finset.prod_image (fun a _ b _ hab ↦ Int.natCast_inj.mp (neg_inj.mp hab))]
     refine Finset.prod_congr rfl fun m _ ↦ ?_
     have hfin_eq : Module.finrank K (V_eig (-(m : ℤ))) = Module.finrank K (V_eig (m : ℤ)) :=
-      (hfin_congr (by simp)).trans ((finrank_eigenspace_sl2StandardBasis_neg (K := K) (V := V)
-        (m : K)).trans (hfin_congr (Int.cast_natCast m).symm))
+      (hfin_congr (by simp)).trans
+        ((TauCeti.finrank_eigenspace_toEnd_neg (K := K) (M := V)
+            (isSl2Triple_sl2StandardBasis K) (m : K)).symm.trans
+          (hfin_congr (Int.cast_natCast m).symm))
     rw [hfin_eq, Int.cast_neg, Int.cast_natCast, mul_neg, ← sub_eq_add_neg]
   rw [hpos_prod, hneg_prod, Int.cast_zero, mul_zero, add_zero, ← Finset.prod_mul_distrib]
   refine congr_arg₂ (· * ·) (congr_arg (c₀ ^ ·) (hfin_congr (Int.cast_zero)))
@@ -622,18 +583,18 @@ variable {K L V : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
 
 omit [CharZero K] [FiniteDimensional K V] in
 private theorem toEnd_sl2StandardBasis_zero_compLieHom {h e f : L} (t : IsSl2Triple h e f) :
-    let _ := LieRingModule.compLieHom V (t.toLieHom K)
-    let _ := LieModule.compLieHom V (t.toLieHom K)
+    let _ := LieRingModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
+    let _ := LieModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
     toEnd K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K 0) = toEnd K L V h := by
   extract_lets _ _
-  ext v; change ⁅t.toLieHom K (sl2StandardBasis K 0), v⁆ = ⁅h, v⁆
+  ext v; change ⁅t.isSl2TripleOrZero.toLieHom K (sl2StandardBasis K 0), v⁆ = ⁅h, v⁆
   rw [t.toLieHom_sl2StandardBasis_zero K]
 
 /-- **Characteristic polynomial of an embedded `sl₂`-triple** (bounded form). -/
 theorem charPoly_compLieHom_isSl2Triple_eq_of_bound {h e f : L} (t : IsSl2Triple h e f)
     (N : ℕ) (hN : ∀ m : ℕ, N < m → (toEnd K L V h).eigenspace (m : K) = ⊥) :
-    (let _ := LieRingModule.compLieHom V (t.toLieHom K)
-     let _ := LieModule.compLieHom V (t.toLieHom K)
+    (let _ := LieRingModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
+     let _ := LieModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
      charPoly K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K)) =
       MvPolynomial.X none ^ Module.finrank K ((toEnd K L V h).eigenspace 0) *
         ∏ m ∈ Finset.Icc 1 N, MvPolynomial.sl2QuadPoly ((m : K) ^ 2) ^
@@ -648,8 +609,8 @@ theorem charPoly_compLieHom_isSl2Triple_eq_of_bound {h e f : L} (t : IsSl2Triple
 theorem charPoly_compLieHom_isSl2Triple_eq {h e f : L} (t : IsSl2Triple h e f) :
     ∃ N : ℕ,
       (∀ m : ℕ, N < m → (toEnd K L V h).eigenspace (m : K) = ⊥) ∧
-      (let _ := LieRingModule.compLieHom V (t.toLieHom K)
-       let _ := LieModule.compLieHom V (t.toLieHom K)
+      (let _ := LieRingModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
+       let _ := LieModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
        charPoly K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K)) =
         MvPolynomial.X none ^ Module.finrank K ((toEnd K L V h).eigenspace 0) *
           ∏ m ∈ Finset.Icc 1 N, MvPolynomial.sl2QuadPoly ((m : K) ^ 2) ^
@@ -704,9 +665,6 @@ theorem exists_pos_finrank_eigenspace_of_isSl2Triple {h e f : L} (t : IsSl2Tripl
     have hv : v ∈ (toEnd K L V h).eigenspace 0 := by rw [htop]; trivial
     simpa [Module.End.mem_eigenspace_iff] using hv
   obtain ⟨z, hz0, hzne⟩ := hex; have hpos_m : 0 < z.natAbs := Int.natAbs_pos.mpr hz0
-  let _ := LieRingModule.compLieHom V (t.toLieHom K)
-  let _ := LieModule.compLieHom V (t.toLieHom K)
-  have htoEnd := toEnd_sl2StandardBasis_zero_compLieHom (K := K) (L := L) (V := V) t
   refine ⟨z.natAbs, hpos_m, ?_⟩
   by_cases hz_nonneg : 0 ≤ z
   · have hzeq : (z : K) = (z.natAbs : K) := by
@@ -715,8 +673,9 @@ theorem exists_pos_finrank_eigenspace_of_isSl2Triple {h e f : L} (t : IsSl2Tripl
   · have h1 : z = -(z.natAbs : ℤ) := by omega
     have hzeq : (z : K) = -(z.natAbs : K) := by
       conv_lhs => rw [h1, Int.cast_neg, Int.cast_natCast]
-    have hneg_fin := finrank_eigenspace_sl2StandardBasis_neg (K := K) (V := V) (z.natAbs : K)
-    rw [htoEnd, ← hzeq] at hneg_fin; rw [← hneg_fin]
+    have hneg_fin :=
+      (TauCeti.finrank_eigenspace_toEnd_neg (K := K) (M := V) t (z.natAbs : K)).symm
+    rw [← hzeq] at hneg_fin; rw [← hneg_fin]
     exact Module.finrank_pos_iff.mpr (Submodule.nontrivial_iff_ne_bot.mpr hzne)
 
 private theorem map_sl2QuadPoly {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (a : R) :
@@ -726,8 +685,8 @@ private theorem map_sl2QuadPoly {R S : Type*} [CommRing R] [CommRing S] (φ : R 
 private theorem exists_sl2QuadPoly_dvd_map_compLieHom {E : Type*} [Field E] [Algebra K E]
     {h e f : L} (t : IsSl2Triple h e f) (hact : ∃ x ∈ t.toLieSubalgebra K, toEnd K L V x ≠ 0) :
     ∃ m : ℕ, 0 < m ∧
-      (let _ := LieRingModule.compLieHom V (t.toLieHom K)
-       let _ := LieModule.compLieHom V (t.toLieHom K)
+      (let _ := LieRingModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
+       let _ := LieModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
        MvPolynomial.sl2QuadPoly ((m : E) ^ 2) ∣
          MvPolynomial.map (algebraMap K E)
            (charPoly K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K))) := by
@@ -745,8 +704,8 @@ private theorem exists_sl2QuadPoly_dvd_map_compLieHom {E : Type*} [Field E] [Alg
 nontrivially. -/
 theorem not_splitsLinear_map_charPoly_compLieHom_isSl2Triple {E : Type*} [Field E] [Algebra K E]
     {h e f : L} (t : IsSl2Triple h e f) (hact : ∃ x ∈ t.toLieSubalgebra K, toEnd K L V x ≠ 0) :
-    let _ := LieRingModule.compLieHom V (t.toLieHom K)
-    let _ := LieModule.compLieHom V (t.toLieHom K)
+    let _ := LieRingModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
+    let _ := LieModule.compLieHom V (t.isSl2TripleOrZero.toLieHom K)
     ¬ MvPolynomial.SplitsLinear
       (MvPolynomial.map (algebraMap K E)
         (charPoly K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K))) := by
@@ -763,52 +722,36 @@ theorem not_splitsLinear_map_charPoly_of_isSl2Triple {E ι : Type*} [Field E] [A
     [Fintype ι] (B : Module.Basis ι K L) {h e f : L} (t : IsSl2Triple h e f)
     (hact : ∃ x ∈ t.toLieSubalgebra K, toEnd K L V x ≠ 0) :
     ¬ MvPolynomial.SplitsLinear (MvPolynomial.map (algebraMap K E) (charPoly K L V B)) := by
-  classical
-  have _ : FiniteDimensional K L := Module.Finite.of_basis B
-  let v3 : Fin 3 → L := fun i ↦ t.toLieHom K (sl2StandardBasis K i)
-  have hv3_li : LinearIndependent K v3 :=
-    (sl2StandardBasis K).linearIndependent.map' (t.toLieHom K).toLinearMap
-      (LinearMap.ker_eq_bot.mpr (t.toLieHom_injective K))
-  let s := Set.range v3; let hs_ext := hv3_li.linearIndepOn_id.extend (Set.subset_univ s)
-  let e_ext : Fin 3 ⊕ ↥(hs_ext \ s) ≃ ↥hs_ext :=
-    (Equiv.sumCongr (Equiv.ofInjective v3 hv3_li.injective) (Equiv.refl _)).trans
-      (Equiv.Set.sumDiffSubset (hv3_li.linearIndepOn_id.subset_extend _))
-  let B' : Module.Basis (Fin 3 ⊕ ↥(hs_ext \ s)) K L :=
-    (Module.Basis.extend hv3_li.linearIndepOn_id).reindex e_ext.symm
-  have _ : Finite (Fin 3 ⊕ ↥(hs_ext \ s)) := Module.Finite.finite_basis (R := K) (M := L) B'
-  let _ : Fintype (Fin 3 ⊕ ↥(hs_ext \ s)) := Fintype.ofFinite _
-  have hB'_inl : ∀ i : Fin 3, t.toLieHom K (sl2StandardBasis K i) = B' (.inl i) := fun i ↦ by
-    simp only [B', Module.Basis.reindex_apply, Equiv.symm_symm, e_ext, Equiv.trans_apply,
-      Equiv.sumCongr_apply, Sum.map_inl, Equiv.ofInjective_apply, Equiv.Set.sumDiffSubset_apply_inl]
-    rw [Module.Basis.extend_apply_self]
   intro hsplit
-  have hsplit' :=
-    (splitsLinear_map_charPoly_basisChange_iff (V := V) (algebraMap K E) B B').mpr hsplit
-  let gK : Option (Fin 3 ⊕ ↥(hs_ext \ s)) → MvPolynomial (Option (Fin 3)) K := fun x ↦
-    Option.elim x (MvPolynomial.X none) (Sum.elim (fun i ↦ MvPolynomial.X (some i)) (fun _ ↦ 0))
-  let gE : Option (Fin 3 ⊕ ↥(hs_ext \ s)) → MvPolynomial (Option (Fin 3)) E := fun x ↦
-    Option.elim x (MvPolynomial.X none) (Sum.elim (fun i ↦ MvPolynomial.X (some i)) (fun _ ↦ 0))
-  have haeval : MvPolynomial.aeval gK (charPoly K L V B') =
-      (let _ := LieRingModule.compLieHom V (t.toLieHom K)
-       let _ := LieModule.compLieHom V (t.toLieHom K)
-       charPoly K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K)) :=
-    charPoly_compLieHom_aeval (t.toLieHom K) (sl2StandardBasis K) B' Sum.inl hB'_inl
-      Sum.inl_injective gK rfl (fun _ ↦ rfl) fun j hj ↦ by
-        cases j with | inl i => exact False.elim (hj ⟨i, rfl⟩) | inr _ => rfl
-  have hmap_aeval : MvPolynomial.aeval gE (MvPolynomial.map (algebraMap K E) (charPoly K L V B')) =
-      MvPolynomial.map (algebraMap K E) (MvPolynomial.aeval gK (charPoly K L V B')) := by
-    have hcomp : (MvPolynomial.aeval gE).toRingHom.comp (MvPolynomial.map (algebraMap K E)) =
-        (MvPolynomial.map (algebraMap K E)).comp (MvPolynomial.aeval gK).toRingHom :=
+  let φ := t.isSl2TripleOrZero.toLieHom K
+  let m : Matrix (Fin 3) ι K := (B.toMatrix (φ ∘ sl2StandardBasis K)).transpose
+  let gE : Option ι → MvPolynomial (Option (Fin 3)) E := fun x ↦
+    Option.elim x (MvPolynomial.X none)
+      fun j ↦ ∑ i : Fin 3, MvPolynomial.C (algebraMap K E (m i j)) * MvPolynomial.X (some i)
+  have hmap_aeval :
+      MvPolynomial.aeval gE (MvPolynomial.map (algebraMap K E) (charPoly K L V B)) =
+        MvPolynomial.map (algebraMap K E) (MvPolynomial.charPolyRename m (charPoly K L V B)) := by
+    have hcomp :
+        (MvPolynomial.aeval gE).toRingHom.comp (MvPolynomial.map (algebraMap K E)) =
+          (MvPolynomial.map (algebraMap K E)).comp (MvPolynomial.charPolyRename m).toRingHom :=
       MvPolynomial.ringHom_ext (fun r ↦ by simp) fun x ↦ by
-        cases x with | none => simp [gE, gK] | some y => cases y <;> simp [gE, gK]
-    exact RingHom.congr_fun hcomp (charPoly K L V B')
-  let _ := LieRingModule.compLieHom V (t.toLieHom K)
-  let _ := LieModule.compLieHom V (t.toLieHom K)
-  obtain ⟨m, hm_pos, hdvd⟩ := exists_sl2QuadPoly_dvd_map_compLieHom (E := E) t hact
-  have hdvd' : MvPolynomial.sl2QuadPoly ((m : E) ^ 2) ∣
-      MvPolynomial.aeval gE (MvPolynomial.map (algebraMap K E) (charPoly K L V B')) := by
+        cases x with
+        | none => simp [gE]
+        | some j => simp [gE, map_sum]
+    exact RingHom.congr_fun hcomp (charPoly K L V B)
+  have haeval : MvPolynomial.charPolyRename m (charPoly K L V B) =
+      (let _ := LieRingModule.compLieHom V φ
+       let _ := LieModule.compLieHom V φ
+       charPoly K (SpecialLinear.sl (Fin 2) K) V (sl2StandardBasis K)) :=
+    (charPoly_compLieHom φ (sl2StandardBasis K) B).symm
+  let _ := LieRingModule.compLieHom V φ
+  let _ := LieModule.compLieHom V φ
+  obtain ⟨m₀, hm_pos, hdvd⟩ := exists_sl2QuadPoly_dvd_map_compLieHom (E := E) t hact
+  have hdvd' : MvPolynomial.sl2QuadPoly ((m₀ : E) ^ 2) ∣
+      MvPolynomial.aeval gE (MvPolynomial.map (algebraMap K E) (charPoly K L V B)) := by
     rwa [hmap_aeval, haeval]
-  have hne : MvPolynomial.aeval gE (MvPolynomial.map (algebraMap K E) (charPoly K L V B')) ≠ 0 := by
+  have hne :
+      MvPolynomial.aeval gE (MvPolynomial.map (algebraMap K E) (charPoly K L V B)) ≠ 0 := by
     rw [hmap_aeval, haeval]
     have hev1 : MvPolynomial.eval (fun x : Option (Fin 3) ↦ Option.elim x (1 : E) 0)
         (MvPolynomial.map (algebraMap K E)
@@ -824,10 +767,15 @@ theorem not_splitsLinear_map_charPoly_of_isSl2Triple {E ι : Type*} [Field E] [A
       rw [MvPolynomial.eval_map, ← hfun]; exact hhom.symm
     intro h0; rw [h0, map_zero] at hev1; exact zero_ne_one hev1
   have hgE_deg : ∀ x, (gE x).totalDegree ≤ 1 := fun x ↦ by
-    cases x with | none => simp [gE] | some y => cases y <;> simp [gE]
+    cases x with
+    | none => simp [gE]
+    | some j =>
+      dsimp only [gE]
+      refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le fun i _ ↦ ?_)
+      exact (MvPolynomial.totalDegree_mul _ _).trans (by simp)
   have _ : CharZero E := charZero_of_injective_algebraMap (FaithfulSMul.algebraMap_injective K E)
   exact MvPolynomial.not_sl2QuadPoly_dvd_aeval_of_splitsLinear
-    (pow_ne_zero 2 (Nat.cast_ne_zero.mpr hm_pos.ne')) hsplit' gE hgE_deg hne hdvd'
+    (pow_ne_zero 2 (Nat.cast_ne_zero.mpr hm_pos.ne')) hsplit gE hgE_deg hne hdvd'
 
 end EmbeddedTriple
 

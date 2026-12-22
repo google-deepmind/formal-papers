@@ -52,6 +52,11 @@ This module develops:
   `FDRep.externalPiTensor`, `FDRep.externalPiTensorEquiv`, `FDRep.externalPiTensorIsoOf`,
   `FDRep.externalPiTensor_classification`: character multiplicativity, irreducibility preservation,
   and product-group irreducible classification.
+
+## References
+
+* Prairie Wentworth-Nice, *A duality for nonabelian group codes*, arXiv:2402.17597 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -377,7 +382,7 @@ noncomputable def externalPiTensorFinConsEquiv {n : ℕ} {G' : Fin (n + 1) → T
     refine TensorProduct.ext (LinearMap.ext fun x₀ ↦ PiTensorProduct.ext <|
       MultilinearMap.ext fun m ↦ ?_)
     simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply,
-      TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      TensorProduct.mk_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       externalTensor_apply_tmul, externalPiTensor_apply_tprod,
       PiTensorProduct.finConsEquiv_tmul, MonoidHom.comp_apply]
     exact congrArg (PiTensorProduct.tprod R) (funext (Fin.cases rfl fun _ ↦ rfl))
@@ -400,7 +405,7 @@ noncomputable def externalPiTensorFinTwoEquiv {G₂ : Fin 2 → Type v} {M₂ : 
       (((ρ 0).externalTensor (ρ 1)).comp (mulEquivFinTwo G₂).toMonoidHom) :=
   .mk (PiTensorProduct.finTwoEquiv R M₂) fun g ↦
     LinearMap.ext fun z ↦ by
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, externalPiTensor_apply,
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, externalPiTensor_apply,
         MonoidHom.comp_apply, externalTensor_apply]
       exact PiTensorProduct.finTwoEquiv_map_apply (fun i ↦ ρ i (g i)) z
 

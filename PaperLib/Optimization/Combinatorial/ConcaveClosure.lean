@@ -62,6 +62,12 @@ Boolean hypercube vertex interpolation, and subset-restricted concave closures:
   `Optimization.ConcaveClosure.exists_strict_hypercubeConcaveClosure_fin_two`,
   `Optimization.ConcaveClosure.nonExtreme_concaveClosure_threePoint`,
   `Optimization.ConcaveClosure.exists_nonExtreme_concaveClosure_ne`.
+
+## References
+
+* Ugo Rosolia, Marc Bataillou Almagro, George Iosifidis, Martin Gross, Georgios Paschos,
+  *Speed-Aware Network Design: A Parametric Optimization Approach*, arXiv:2506.20216 (2025)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -708,49 +714,49 @@ theorem evalReal_le_hypercubeConcaveClosure [Fintype O] [DecidableEq O] (f : (O 
 /-- Subset-restricted hypercube concave closure over a finite subset `S : Finset (O → Bool)`. -/
 noncomputable def subsetHypercubeConcaveClosure (S : Finset (O → Bool))
     (f : (O → Bool) → ℝ) (z : O → ℝ) : ℝ :=
-  concaveClosure (fun b : S ↦ hypercubeVertex b.1) (fun b : S ↦ f b.1) z
+  concaveClosure (fun b : S ↦ hypercubeVertex b.val) (fun b : S ↦ f b.val) z
 
 /-- Definitional unfolding of `Optimization.ConcaveClosure.subsetHypercubeConcaveClosure`. -/
 lemma subsetHypercubeConcaveClosure_def (S : Finset (O → Bool))
     (f : (O → Bool) → ℝ) (z : O → ℝ) :
     subsetHypercubeConcaveClosure S f z =
-      concaveClosure (fun b : S ↦ hypercubeVertex b.1) (fun b : S ↦ f b.1) z := rfl
+      concaveClosure (fun b : S ↦ hypercubeVertex b.val) (fun b : S ↦ f b.val) z := rfl
 
 /-- `subsetHypercubeConcaveClosure S f` is concave on the convex hull of `hypercubeVertex '' S`. -/
 theorem concaveOn_subsetHypercubeConcaveClosure (S : Finset (O → Bool))
     (f : (O → Bool) → ℝ) :
     ConcaveOn ℝ (convexHull ℝ ((hypercubeVertex (O := O)) '' (S : Set (O → Bool))))
       (subsetHypercubeConcaveClosure S f) := by
-  have hrange : Set.range (fun b : S ↦ hypercubeVertex b.1) =
+  have hrange : Set.range (fun b : S ↦ hypercubeVertex b.val) =
       (hypercubeVertex (O := O)) '' (S : Set (O → Bool)) := by
     ext x
     simp
   rw [← hrange]
-  exact concaveOn_concaveClosure (fun b : S ↦ hypercubeVertex b.1) (fun b : S ↦ f b.1)
+  exact concaveOn_concaveClosure (fun b : S ↦ hypercubeVertex b.val) (fun b : S ↦ f b.val)
 
 /-- At every sampled Boolean point `b ∈ S`, `Pi.single ⟨b, hb⟩ 1` is the unique element of
 `simplexCombSet (fun x : ↥S ↦ hypercubeVertex x.1) (hypercubeVertex b)`. -/
 theorem simplexCombSet_subsetHypercube_eq_singleton [Fintype O]
     {S : Finset (O → Bool)} {b : O → Bool} (hb : b ∈ S) :
-    simplexCombSet (fun x : S ↦ hypercubeVertex x.1) (hypercubeVertex b) =
+    simplexCombSet (fun x : S ↦ hypercubeVertex x.val) (hypercubeVertex b) =
       {Pi.single ⟨b, hb⟩ 1} := by
   let j : S := ⟨b, hb⟩
-  refine simplexCombSet_eq_singleton_of_notMem_convexHull (fun x : S ↦ hypercubeVertex x.1) j
+  refine simplexCombSet_eq_singleton_of_notMem_convexHull (fun x : S ↦ hypercubeVertex x.val) j
     fun hmem ↦ hypercubeVertex_notMem_convexHull_ne b ?_
   refine convexHull_mono (fun y hy ↦ ?_) hmem
   rcases hy with ⟨x, hx_ne, rfl⟩
-  exact ⟨x.1, fun heq ↦ hx_ne (Subtype.ext heq), rfl⟩
+  exact ⟨x.val, fun heq ↦ hx_ne (Subtype.ext heq), rfl⟩
 
 /-- At every sampled Boolean point `b ∈ S`, `subsetHypercubeConcaveClosure S f` recovers `f b`. -/
 theorem subsetHypercubeConcaveClosure_vertex {S : Finset (O → Bool)}
     (f : (O → Bool) → ℝ) {b : O → Bool} (hb : b ∈ S) :
     subsetHypercubeConcaveClosure S f (hypercubeVertex b) = f b := by
   let j : S := ⟨b, hb⟩
-  refine concaveClosure_eq_of_notMem_convexHull (fun x : S ↦ hypercubeVertex x.1)
-    (fun x : S ↦ f x.1) j fun hmem ↦ hypercubeVertex_notMem_convexHull_ne b ?_
+  refine concaveClosure_eq_of_notMem_convexHull (fun x : S ↦ hypercubeVertex x.val)
+    (fun x : S ↦ f x.val) j fun hmem ↦ hypercubeVertex_notMem_convexHull_ne b ?_
   refine convexHull_mono (fun y hy ↦ ?_) hmem
   rcases hy with ⟨x, hx_ne, rfl⟩
-  exact ⟨x.1, fun heq ↦ hx_ne (Subtype.ext heq), rfl⟩
+  exact ⟨x.val, fun heq ↦ hx_ne (Subtype.ext heq), rfl⟩
 
 /-- A hypercube vertex `hypercubeVertex b` lies in `convexHull ℝ (hypercubeVertex '' S)` if and
 only if `b ∈ S`. -/
@@ -771,13 +777,13 @@ theorem subsetHypercubeConcaveClosure_le_hypercubeConcaveClosure [Fintype O] [De
     (S : Finset (O → Bool)) (f : (O → Bool) → ℝ) {z : O → ℝ}
     (hz : z ∈ convexHull ℝ ((hypercubeVertex (O := O)) '' (S : Set (O → Bool)))) :
     subsetHypercubeConcaveClosure S f z ≤ hypercubeConcaveClosure f z := by
-  have hrange : Set.range (fun b : S ↦ hypercubeVertex b.1) =
+  have hrange : Set.range (fun b : S ↦ hypercubeVertex b.val) =
       (hypercubeVertex (O := O)) '' (S : Set (O → Bool)) := by
     ext x
     simp
   rw [← hrange] at hz
-  exact concaveClosure_mono_sub (fun b : S ↦ hypercubeVertex b.1) (hypercubeVertex (O := O))
-    (fun b : S ↦ f b.1) f Subtype.val (fun _ ↦ rfl) (fun _ ↦ le_rfl) hz
+  exact concaveClosure_mono_sub (fun b : S ↦ hypercubeVertex b.val) (hypercubeVertex (O := O))
+    (fun b : S ↦ f b.val) f Subtype.val (fun _ ↦ rfl) (fun _ ↦ le_rfl) hz
 
 end Hypercube
 

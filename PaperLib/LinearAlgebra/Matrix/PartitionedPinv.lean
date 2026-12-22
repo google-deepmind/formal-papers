@@ -61,6 +61,12 @@ multi-block row- and column-partitioned, and two-block row- and column-partition
   `Matrix.colOrthoShear`, `Matrix.colOrthoShearInv`, `Matrix.isUnit_colOrthoShear`,
   `Matrix.fromCols_mul_colOrthoShear`, `Matrix.pinv_fromCols_mul_colOrthoShear`.
 - `Matrix.pinv_fromRows_ne_fromCols_fin_two_witness`.
+
+## References
+
+* Phil Howlett, Anatoli Torokhti, *Optimal approximation of a large matrix by a sum of projected
+  linear mappings on prescribed subspaces*, arXiv:2412.10614 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -401,13 +407,12 @@ theorem range_conjTranspose_mulVecLin_le_ker_iff {R m₁ m₂ n : Type*}
     [CommSemiring R] [StarRing R] [Fintype m₂] [Fintype n]
     (R₁ : Matrix m₁ n R) (R₂ : Matrix m₂ n R) :
     LinearMap.range R₂ᴴ.mulVecLin ≤ LinearMap.ker R₁.mulVecLin ↔ R₁ * R₂ᴴ = 0 := by
-  classical
   refine ⟨fun hle ↦ ?_, fun hzero ↦ ?_⟩
-  · refine Matrix.toLin'.injective (LinearMap.ext fun y ↦ ?_)
+  · refine Matrix.mulVecLin_injective (LinearMap.ext fun y ↦ ?_)
     have hy : R₂ᴴ *ᵥ y ∈ LinearMap.range R₂ᴴ.mulVecLin := ⟨y, rfl⟩
     have hker := hle hy
     rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec] at hker
-    simpa only [toLin'_apply, zero_mulVec] using hker
+    simpa only [mulVecLin_apply, zero_mulVec] using hker
   · rintro _ ⟨y, rfl⟩
     simp only [LinearMap.mem_ker, mulVecLin_apply, mulVec_mulVec, hzero, zero_mulVec]
 

@@ -35,6 +35,11 @@ Combinatorial and polyhedral foundations of threshold matroids, separable matroi
   `Matroid.isThreshold_unifOn`, `Matroid.isThreshold_unif`, `Matroid.isThreshold_freeOn`,
   `Matroid.isThreshold_delete_loops_iff`, `Matroid.isThreshold_dual_iff`,
   `Matroid.isSeparable_dual_iff`, `Matroid.isThreshold_iff_isAllUniformAsummable`.
+
+## References
+
+* Ethan Partida, *Shifted and Threshold Matroids*, arXiv:2408.07810 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -190,9 +195,9 @@ private lemma iso_rankFinite (e : M.Iso N) (hM : M.RankFinite) : N.RankFinite :=
   rw [← encard_lt_top_iff, e.encard_image hB.subset_ground, encard_lt_top_iff]; exact hB.finite
 
 private def isoPullFinset (e : M.Iso N) (S : Finset β) (hS : (S : Set β) ⊆ N.E) : Finset α :=
-  S.attach.map ⟨fun (y : {x // x ∈ S}) ↦ (e.toEquiv.symm ⟨y.1, hS y.2⟩).1,
+  S.attach.map ⟨fun (y : {x // x ∈ S}) ↦ (e.toEquiv.symm ⟨y.val, hS y.property⟩).val,
     fun (_ : {x // x ∈ S}) (_ : {x // x ∈ S}) h ↦ Subtype.ext <|
-      congrArg (fun z : N.E ↦ z.1) (e.toEquiv.symm.injective (Subtype.ext h))⟩
+      congrArg (fun z : N.E ↦ z.val) (e.toEquiv.symm.injective (Subtype.ext h))⟩
 
 private lemma isoPullFinset_card (e : M.Iso N) (S : Finset β) (hS : (S : Set β) ⊆ N.E) :
     (isoPullFinset e S hS).card = S.card := by simp [isoPullFinset]
@@ -202,37 +207,38 @@ private lemma coe_isoPullFinset (e : M.Iso N) (S : Finset β) (hS : (S : Set β)
   ext x
   simp only [isoPullFinset, Iso.image_def, Iso.symm_toEquiv, Finset.mem_coe, Finset.mem_map,
     Finset.mem_attach, true_and, mem_image, mem_preimage]
-  exact ⟨fun ⟨y, hy⟩ ↦ ⟨e.toEquiv.symm ⟨y.1, hS y.2⟩, ⟨⟨y.1, hS y.2⟩, y.2, rfl⟩, hy⟩,
-    fun ⟨_, ⟨z, hzS, rfl⟩, hz⟩ ↦ ⟨⟨z.1, hzS⟩, hz⟩⟩
+  exact ⟨fun ⟨y, hy⟩ ↦ ⟨e.toEquiv.symm ⟨y.val, hS y.property⟩, ⟨⟨y.val, hS y.property⟩,
+      y.property, rfl⟩, hy⟩,
+    fun ⟨_, ⟨z, hzS, rfl⟩, hz⟩ ↦ ⟨⟨z.val, hzS⟩, hz⟩⟩
 
 private lemma mem_isoPullFinset_iff (e : M.Iso N) (S : Finset β) (hS : (S : Set β) ⊆ N.E)
     {x : α} (hx : x ∈ M.E) :
-    x ∈ isoPullFinset e S hS ↔ (e.toEquiv ⟨x, hx⟩).1 ∈ S := by
+    x ∈ isoPullFinset e S hS ↔ (e.toEquiv ⟨x, hx⟩).val ∈ S := by
   simp only [isoPullFinset, Finset.mem_map, Finset.mem_attach, true_and]
-  refine ⟨fun ⟨y, hyx⟩ ↦ ?_, fun hyS ↦ ⟨⟨(e.toEquiv ⟨x, hx⟩).1, hyS⟩, ?_⟩⟩
-  · have heq : e.toEquiv ⟨x, hx⟩ = ⟨y.1, hS y.2⟩ :=
+  refine ⟨fun ⟨y, hyx⟩ ↦ ?_, fun hyS ↦ ⟨⟨(e.toEquiv ⟨x, hx⟩).val, hyS⟩, ?_⟩⟩
+  · have heq : e.toEquiv ⟨x, hx⟩ = ⟨y.val, hS y.property⟩ :=
       e.toEquiv.symm.injective (by rw [Equiv.symm_apply_apply]; exact Subtype.ext hyx.symm)
-    exact congrArg Subtype.val heq ▸ y.2
-  · change (e.toEquiv.symm ⟨(e.toEquiv ⟨x, hx⟩).1, hS hyS⟩).1 = x
-    rw [show (⟨(e.toEquiv ⟨x, hx⟩).1, hS hyS⟩ : N.E) = e.toEquiv ⟨x, hx⟩ from Subtype.ext rfl,
+    exact congrArg Subtype.val heq ▸ y.property
+  · change (e.toEquiv.symm ⟨(e.toEquiv ⟨x, hx⟩).val, hS hyS⟩).val = x
+    rw [show (⟨(e.toEquiv ⟨x, hx⟩).val, hS hyS⟩ : N.E) = e.toEquiv ⟨x, hx⟩ from Subtype.ext rfl,
       Equiv.symm_apply_apply]
 
 private lemma isoPullFinset_sum (e : M.Iso N) (w : α → ℝ) (B : Finset β)
     (hBE : (B : Set β) ⊆ N.E) :
     ∑ a ∈ isoPullFinset e B hBE, w a =
-      ∑ b ∈ B, (by classical exact if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).1 else 0) := by
+      ∑ b ∈ B, (by classical exact if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).val else 0) := by
   classical
-  let wN : β → ℝ := fun b ↦ if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).1 else 0
+  let wN : β → ℝ := fun b ↦ if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).val else 0
   change ∑ a ∈ isoPullFinset e B hBE, w a = ∑ b ∈ B, wN b
   rw [isoPullFinset, Finset.sum_map, ← Finset.sum_attach B wN]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  dsimp only [wN]; split_ifs with hb; exacts [rfl, (hb (hBE y.2)).elim]
+  dsimp only [wN]; split_ifs with hb; exacts [rfl, (hb (hBE y.property)).elim]
 
 /-- Thresholdness is preserved along bundled matroid isomorphisms. -/
 theorem IsThreshold.iso (hM : M.IsThreshold) (e : M.Iso N) : N.IsThreshold := by
   classical
   obtain ⟨w, hrf, hw⟩ := hM
-  refine ⟨fun b ↦ if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).1 else 0,
+  refine ⟨fun b ↦ if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).val else 0,
     iso_rankFinite e hrf, fun B hBE hBcard ↦ ?_⟩
   let B' := isoPullFinset e B hBE
   have hB'coe : (B' : Set α) = e.symm.image (B : Set β) := coe_isoPullFinset e B hBE
@@ -252,7 +258,7 @@ theorem IsIso.isThreshold_iff (h : M.IsIso N) : M.IsThreshold ↔ N.IsThreshold 
 theorem IsSeparable.iso (hM : M.IsSeparable) (e : M.Iso N) : N.IsSeparable := by
   classical
   obtain ⟨w, hrf, hw⟩ := hM
-  refine ⟨fun b ↦ if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).1 else 0,
+  refine ⟨fun b ↦ if hb : b ∈ N.E then w (e.toEquiv.symm ⟨b, hb⟩).val else 0,
     iso_rankFinite e hrf, fun B hBE hBcard ↦ ?_⟩
   let B' := isoPullFinset e B hBE
   have hB'coe : (B' : Set α) = e.symm.image (B : Set β) := coe_isoPullFinset e B hBE
@@ -291,7 +297,7 @@ theorem IsUniformAsummable.iso {ℓ : ℕ} (hM : M.IsUniformAsummable ℓ) (e : 
   refine hasum B' D' hB' hD' ?_
   rw [Multiset.ext]; intro x; rw [Multiset.count_sum', Multiset.count_sum']
   by_cases hx : x ∈ M.E
-  · let y : β := (e.toEquiv ⟨x, hx⟩).1
+  · let y : β := (e.toEquiv ⟨x, hx⟩).val
     have hcnt := congrArg (fun m : Multiset β ↦ m.count y) heq
     rw [Multiset.count_sum', Multiset.count_sum'] at hcnt
     have hL : ∀ r, (B' r).val.count x = (B r).val.count y := fun r ↦ by
@@ -683,13 +689,13 @@ private lemma exists_fin_family_of_sum_eq {ι : Type*} [Fintype ι]
 
 private lemma sum_col_ite_eq {E_fin S : Finset α} [DecidableEq α] (hS : S ⊆ E_fin)
     (f : {e // e ∈ E_fin} → ℚ) :
-    ∑ e : {e // e ∈ E_fin}, (if e.1 ∈ S then f e else 0) =
+    ∑ e : {e // e ∈ E_fin}, (if e.val ∈ S then f e else 0) =
       ∑ a ∈ S, (if ha : a ∈ E_fin then f ⟨a, ha⟩ else 0) := by
   rw [← Finset.sum_filter]
-  refine Finset.sum_bij (fun e _ ↦ e.1) (fun e he ↦ (Finset.mem_filter.mp he).2)
+  refine Finset.sum_bij (fun e _ ↦ e.val) (fun e he ↦ (Finset.mem_filter.mp he).2)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun a ha ↦ ⟨⟨a, hS ha⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha⟩, rfl⟩)
-    (fun e _ ↦ by simp [e.2])
+    (fun e _ ↦ by simp [e.property])
 
 /-- **Klivans–Reiner characterization of threshold matroids**: a finite matroid `M` of positive
 rank `0 < M.rank` is threshold if and only if it is `ℓ`-uniform asummable for every `ℓ ≥ 1`. -/
@@ -706,8 +712,8 @@ theorem isThreshold_iff_isAllUniformAsummable {M : Matroid α} [M.Finite]
   let Bases := {B // B ∈ BasesFin}; let NonBases := {D // D ∈ NonBasesFin}
   let Col := {e // e ∈ E_fin}
   let Dmat : Matrix (Bases ⊕ NonBases) Col ℚ := Matrix.of fun row e ↦ match row with
-    | Sum.inl B => if e.1 ∈ B.1 then -1 else 0
-    | Sum.inr D => if e.1 ∈ D.1 then 1 else 0
+    | Sum.inl B => if e.val ∈ B.val then -1 else 0
+    | Sum.inr D => if e.val ∈ D.val then 1 else 0
   let dvec : (Bases ⊕ NonBases) → ℚ := fun | Sum.inl _ => -1 | Sum.inr _ => 0
   by_cases hfeas : ∃ x : Col → ℚ, Dmat *ᵥ x ≤ dvec
   · obtain ⟨x, hx⟩ := hfeas
@@ -722,9 +728,9 @@ theorem isThreshold_iff_isAllUniformAsummable {M : Matroid α} [M.Finite]
     · have hS_in : S ∈ BasesFin := Finset.mem_filter.mpr ⟨(hmem_Sk S).mpr ⟨hSE, hScard⟩, hBase⟩
       have hrow := hx (Sum.inl ⟨S, hS_in⟩)
       simp only [Matrix.mulVec, dotProduct, Dmat, Matrix.of_apply, dvec] at hrow
-      have hrow' : -(∑ e : Col, if e.1 ∈ S then x e else 0) ≤ -1 := by
-        have heq : (∑ e : Col, (if e.1 ∈ S then (-1 : ℚ) else 0) * x e) =
-            -(∑ e : Col, if e.1 ∈ S then x e else 0) := by
+      have hrow' : -(∑ e : Col, if e.val ∈ S then x e else 0) ≤ -1 := by
+        have heq : (∑ e : Col, (if e.val ∈ S then (-1 : ℚ) else 0) * x e) =
+            -(∑ e : Col, if e.val ∈ S then x e else 0) := by
           rw [← Finset.sum_neg_distrib]; exact Finset.sum_congr rfl fun e _ ↦ by split_ifs <;> ring
         linarith
       rw [sum_col_ite_eq hS_sub x] at hrow'
@@ -733,9 +739,9 @@ theorem isThreshold_iff_isAllUniformAsummable {M : Matroid α} [M.Finite]
     · have hS_in : S ∈ NonBasesFin := Finset.mem_filter.mpr ⟨(hmem_Sk S).mpr ⟨hSE, hScard⟩, hBase⟩
       have hrow := hx (Sum.inr ⟨S, hS_in⟩)
       simp only [Matrix.mulVec, dotProduct, Dmat, Matrix.of_apply, dvec] at hrow
-      have hrow' : (∑ e : Col, if e.1 ∈ S then x e else 0) ≤ 0 := by
-        have heq : (∑ e : Col, (if e.1 ∈ S then (1 : ℚ) else 0) * x e) =
-            ∑ e : Col, if e.1 ∈ S then x e else 0 :=
+      have hrow' : (∑ e : Col, if e.val ∈ S then x e else 0) ≤ 0 := by
+        have heq : (∑ e : Col, (if e.val ∈ S then (1 : ℚ) else 0) * x e) =
+            ∑ e : Col, if e.val ∈ S then x e else 0 :=
           Finset.sum_congr rfl fun e _ ↦ by split_ifs <;> ring
         linarith
       rw [sum_col_ite_eq hS_sub x] at hrow'
@@ -766,52 +772,54 @@ theorem isThreshold_iff_isAllUniformAsummable {M : Matroid α} [M.Finite]
       rw [Nat.cast_sum]; simp_rw [p, hm_eq, ← Finset.mul_sum]
       exact mul_pos (Nat.cast_pos.mpr hQ_pos) hu_sum_pos
     have hcol_eq : ∀ e : Col,
-        (∑ B : Bases, if e.1 ∈ B.1 then p B else 0) =
-          ∑ D : NonBases, if e.1 ∈ D.1 then q D else 0 := fun e ↦ by
+        (∑ B : Bases, if e.val ∈ B.val then p B else 0) =
+          ∑ D : NonBases, if e.val ∈ D.val then q D else 0 := fun e ↦ by
       have hker_e := congrFun hu_ker e
       simp only [Matrix.mulVec, Matrix.transpose_apply, dotProduct, Fintype.sum_sum_type,
         Dmat, Matrix.of_apply, Pi.zero_apply] at hker_e
       refine Nat.cast_inj (R := ℚ) |>.mp ?_
       rw [Nat.cast_sum, Nat.cast_sum]
-      have hL : (∑ B : Bases, ((if e.1 ∈ B.1 then p B else 0 : ℕ) : ℚ)) =
-          -(Q : ℚ) * ∑ B : Bases, (if e.1 ∈ B.1 then (-1 : ℚ) else 0) * u (Sum.inl B) := by
+      have hL : (∑ B : Bases, ((if e.val ∈ B.val then p B else 0 : ℕ) : ℚ)) =
+          -(Q : ℚ) * ∑ B : Bases, (if e.val ∈ B.val then (-1 : ℚ) else 0) * u (Sum.inl B) := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun B _ ↦ ?_
         split_ifs; exacts [by have := hm_eq (Sum.inl B); dsimp only [p]; linarith, by simp]
-      have hR : (∑ D : NonBases, ((if e.1 ∈ D.1 then q D else 0 : ℕ) : ℚ)) =
-          (Q : ℚ) * ∑ D : NonBases, (if e.1 ∈ D.1 then (1 : ℚ) else 0) * u (Sum.inr D) := by
+      have hR : (∑ D : NonBases, ((if e.val ∈ D.val then q D else 0 : ℕ) : ℚ)) =
+          (Q : ℚ) * ∑ D : NonBases, (if e.val ∈ D.val then (1 : ℚ) else 0) * u (Sum.inr D) := by
         rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun D _ ↦ ?_
         split_ifs; exacts [by have := hm_eq (Sum.inr D); dsimp only [q]; linarith, by simp]
       rw [hL, hR, eq_neg_of_add_eq_zero_left hker_e]; ring
-    have hmultiset_eq : (∑ B : Bases, p B • B.1.val) = ∑ D : NonBases, q D • D.1.val := by
+    have hmultiset_eq : (∑ B : Bases, p B • B.val.val) = ∑ D : NonBases, q D • D.val.val := by
       rw [Multiset.ext]; intro a; rw [Multiset.count_sum', Multiset.count_sum']
       simp_rw [Multiset.count_nsmul, count_finset_val_ite, mul_ite, mul_one, mul_zero]
       by_cases ha : a ∈ E_fin
       · exact hcol_eq ⟨a, ha⟩
-      · have hL : ∀ B : Bases, a ∉ B.1 := fun B haB ↦ ha <|
-          M.ground_finite.mem_toFinset.mpr (((hmem_Sk B.1).mp (Finset.mem_filter.mp B.2).1).1 haB)
-        have hR : ∀ D : NonBases, a ∉ D.1 := fun D haD ↦ ha <|
-          M.ground_finite.mem_toFinset.mpr (((hmem_Sk D.1).mp (Finset.mem_filter.mp D.2).1).1 haD)
+      · have hL : ∀ B : Bases, a ∉ B.val := fun B haB ↦ ha <|
+          M.ground_finite.mem_toFinset.mpr (((hmem_Sk B.val).mp
+              (Finset.mem_filter.mp B.property).1).1 haB)
+        have hR : ∀ D : NonBases, a ∉ D.val := fun D haD ↦ ha <|
+          M.ground_finite.mem_toFinset.mpr (((hmem_Sk D.val).mp
+              (Finset.mem_filter.mp D.property).1).1 haD)
         simp [hL, hR]
     let ℓ : ℕ := ∑ B : Bases, p B
     have hq_eq : ∑ D : NonBases, q D = ℓ := by
       have hcard := congrArg Multiset.card hmultiset_eq
       simp only [Multiset.card_sum, Multiset.card_nsmul, Finset.card_val] at hcard
-      have hB_card : ∀ B : Bases, B.1.card = M.rank := fun B ↦
-        ((hmem_Sk B.1).mp (Finset.mem_filter.mp B.2).1).2
-      have hD_card : ∀ D : NonBases, D.1.card = M.rank := fun D ↦
-        ((hmem_Sk D.1).mp (Finset.mem_filter.mp D.2).1).2
+      have hB_card : ∀ B : Bases, B.val.card = M.rank := fun B ↦
+        ((hmem_Sk B.val).mp (Finset.mem_filter.mp B.property).1).2
+      have hD_card : ∀ D : NonBases, D.val.card = M.rank := fun D ↦
+        ((hmem_Sk D.val).mp (Finset.mem_filter.mp D.property).1).2
       simp_rw [hB_card, hD_card, ← Finset.sum_mul] at hcard
       exact (Nat.eq_of_mul_eq_mul_right hk hcard).symm
     obtain ⟨B_fam, hB_mem, hB_sum⟩ :=
-      exists_fin_family_of_sum_eq p (fun B : Bases ↦ B.1) (rfl : ∑ B : Bases, p B = ℓ)
+      exists_fin_family_of_sum_eq p (fun B : Bases ↦ B.val) (rfl : ∑ B : Bases, p B = ℓ)
     obtain ⟨D_fam, hD_mem, hD_sum⟩ :=
-      exists_fin_family_of_sum_eq q (fun D : NonBases ↦ D.1) hq_eq
+      exists_fin_family_of_sum_eq q (fun D : NonBases ↦ D.val) hq_eq
     refine (hAll.2 ℓ hp_pos).2 B_fam D_fam (fun r ↦ ?_) (fun r ↦ ?_)
       (by rw [hB_sum, hD_sum, hmultiset_eq])
-    · obtain ⟨B, hB⟩ := hB_mem r; rw [hB]; exact (Finset.mem_filter.mp B.2).2
+    · obtain ⟨B, hB⟩ := hB_mem r; rw [hB]; exact (Finset.mem_filter.mp B.property).2
     · obtain ⟨D, hD⟩ := hD_mem r; rw [hD]
-      have hDf := Finset.mem_filter.mp D.2
-      exact ⟨((hmem_Sk D.1).mp hDf.1).1, ((hmem_Sk D.1).mp hDf.1).2, hDf.2⟩
+      have hDf := Finset.mem_filter.mp D.property
+      exact ⟨((hmem_Sk D.val).mp hDf.1).1, ((hmem_Sk D.val).mp hDf.1).2, hDf.2⟩
 
 end KlivansReiner
 

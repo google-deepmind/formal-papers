@@ -73,6 +73,9 @@ All results are proved unconditionally under standard Lean axioms (`propext`, `C
 - Csaba D. Tóth, Joseph O'Rourke, and Jacob E. Goodman (eds.), *Handbook of Discrete and
   Computational Geometry*, 2nd ed., Chapman and Hall/CRC, 2004,
   `doi:10.1201/9781420035315`.
+* I. N. Mikhailov, A. A. Tuzhilin, *When the Gromov-Hausdorff distance between
+  finite-dimensional space and its subset is finite?*, arXiv:2411.13539 (2024) (source licensed
+  under CC0 1.0).
 
 ## Tags
 
@@ -236,11 +239,11 @@ theorem correspondenceEGHDist_le_euclideanHausdorffEDist {n : ℕ}
   -- Step 1: Pairs at distance `< r` form a correspondence with `edistortion R ≤ 2 * r`.
   have hR_corr : Metric.IsCorrespondence R := by
     refine ⟨fun x ↦ ?_, fun y ↦ ?_⟩
-    · obtain ⟨_, ⟨y, hy, rfl⟩, hxz⟩ := Metric.exists_edist_lt_of_hausdorffEDist_lt x.2 hdr
+    · obtain ⟨_, ⟨y, hy, rfl⟩, hxz⟩ := Metric.exists_edist_lt_of_hausdorffEDist_lt x.property hdr
       exact ⟨⟨y, hy⟩, hxz⟩
     · have hdr' : Metric.hausdorffEDist (T '' Y) X < r := by rwa [Metric.hausdorffEDist_comm]
       obtain ⟨x, hx, hyx⟩ :=
-        Metric.exists_edist_lt_of_hausdorffEDist_lt (Set.mem_image_of_mem T y.2) hdr'
+        Metric.exists_edist_lt_of_hausdorffEDist_lt (Set.mem_image_of_mem T y.property) hdr'
       refine ⟨⟨x, hx⟩, ?_⟩
       change edist x (T y) < r
       rwa [edist_comm]
@@ -693,10 +696,10 @@ private lemma correspondenceEGHDist_ne_top_of_isBounded {n : ℕ}
     rw [edist_dist, Real.dist_eq, Subtype.dist_eq, Subtype.dist_eq]
     refine ENNReal.ofReal_le_ofReal (abs_le.mpr ⟨?_, ?_⟩)
     · linarith [dist_nonneg (x := (x : EuclideanSpace ℝ (Fin n))) (y := x'),
-        Metric.dist_le_diam_of_mem hbY y.2 y'.2,
+        Metric.dist_le_diam_of_mem hbY y.property y'.property,
         le_max_right (Metric.diam X) (Metric.diam Y)]
     · linarith [dist_nonneg (x := (y : EuclideanSpace ℝ (Fin n))) (y := y'),
-        Metric.dist_le_diam_of_mem hbX x.2 x'.2,
+        Metric.dist_le_diam_of_mem hbX x.property x'.property,
         le_max_left (Metric.diam X) (Metric.diam Y)]
   have hdiv_le : Metric.correspondenceEGHDist X Y ≤ ENNReal.ofReal M / 2 := by
     rw [Metric.correspondenceEGHDist_def]
@@ -762,9 +765,9 @@ private lemma euclideanHausdorffEDist_le_memoli_step {n : ℕ}
     rw [hpx, hpy, show dist p.1 q.1 ^ 2 - dist p.2 q.2 ^ 2 =
         (dist p.1 q.1 - dist p.2 q.2) * (dist p.1 q.1 + dist p.2 q.2) by ring, abs_mul]
     have hxM : dist p.1 q.1 ≤ M :=
-      (Metric.dist_le_diam_of_mem hbX p.1.2 q.1.2).trans (le_max_left _ _)
+      (Metric.dist_le_diam_of_mem hbX p.1.property q.1.property).trans (le_max_left _ _)
     have hyM : dist p.2 q.2 ≤ M :=
-      (Metric.dist_le_diam_of_mem hbY p.2.2 q.2.2).trans (le_max_right _ _)
+      (Metric.dist_le_diam_of_mem hbY p.2.property q.2.property).trans (le_max_right _ _)
     have hsum : |dist p.1 q.1 + dist p.2 q.2| ≤ 2 * M := by
       rw [abs_of_nonneg (add_nonneg dist_nonneg dist_nonneg)]; linarith
     calc
@@ -778,10 +781,10 @@ private lemma euclideanHausdorffEDist_le_memoli_step {n : ℕ}
   obtain ⟨Q, _, hQ_dist⟩ := memoli_induction n (⊤ : Submodule ℝ E) hfin_top X' Y' R'
     ⟨(⟨x₀, hx₀⟩, y₀_sub), hxy₀, by simp [y₀]⟩
     (by rintro _ ⟨x, hx, rfl⟩; obtain ⟨y, hxy⟩ := hR_corr.1 ⟨x, hx⟩
-        exact ⟨(y : E) - y₀, ⟨y, y.2, rfl⟩, ⟨(⟨x, hx⟩, y), hxy, rfl⟩⟩)
+        exact ⟨(y : E) - y₀, ⟨y, y.property, rfl⟩, ⟨(⟨x, hx⟩, y), hxy, rfl⟩⟩)
     (by rintro _ ⟨y, hy, rfl⟩; obtain ⟨x, hxy⟩ := hR_corr.2 ⟨y, hy⟩
-        exact ⟨(x : E) - x₀, ⟨x, x.2, rfl⟩, ⟨(x, ⟨y, hy⟩), hxy, rfl⟩⟩)
-    (by rintro _ ⟨p, _, rfl⟩; exact ⟨⟨p.1, p.1.2, rfl⟩, ⟨p.2, p.2.2, rfl⟩⟩)
+        exact ⟨(x : E) - x₀, ⟨x, x.property, rfl⟩, ⟨(x, ⟨y, hy⟩), hxy, rfl⟩⟩)
+    (by rintro _ ⟨p, _, rfl⟩; exact ⟨⟨p.1, p.1.property, rfl⟩, ⟨p.2, p.2.property, rfl⟩⟩)
     hbX' (fun _ _ ↦ Submodule.mem_top) (fun _ _ ↦ Submodule.mem_top)
     (by positivity : 0 ≤ (4 * M) * r) hdistR'
   let T : E ≃ᵢ E :=
@@ -802,11 +805,11 @@ private lemma euclideanHausdorffEDist_le_memoli_step {n : ℕ}
   refine (iInf_le _ T).trans (Metric.hausdorffEDist_le_of_mem_edist ?_ ?_)
   · intro x hx
     obtain ⟨y, hxy⟩ := hR_corr.1 ⟨x, hx⟩
-    exact ⟨T y, Set.mem_image_of_mem T y.2,
+    exact ⟨T y, Set.mem_image_of_mem T y.property,
       edist_dist x (T y) ▸ ENNReal.ofReal_le_ofReal (hT_dist (⟨x, hx⟩, y) hxy)⟩
   · rintro _ ⟨y, hy, rfl⟩
     obtain ⟨x, hxy⟩ := hR_corr.2 ⟨y, hy⟩
-    exact ⟨x, x.2, edist_dist (T y) x ▸ dist_comm (T y) x ▸
+    exact ⟨x, x.property, edist_dist (T y) x ▸ dist_comm (T y) x ▸
       ENNReal.ofReal_le_ofReal (hT_dist (x, ⟨y, hy⟩) hxy)⟩
 
 /-- Mémoli's quadratic-root bound (extended Hausdorff version): for nonempty bounded subsets

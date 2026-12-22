@@ -38,6 +38,11 @@ second differentiability of scalar concave functions.
   one-dimensional Benveniste--Scheinkman envelope differentiability criterion.
 * `ConcaveOn.ae_differentiableAt_deriv`:
   almost-everywhere second differentiability of a differentiable scalar concave function.
+
+## References
+
+* Yuhki Hosoya, *On the Fragility of the Basis on the Hamilton-Jacobi-Bellman Equation in
+  Economic Dynamics*, arXiv:2203.10595 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -360,7 +365,7 @@ theorem ae_differentiableAt_deriv (hfc : ConcaveOn ℝ U G)
   have hfc_int : ConcaveOn ℝ (interior U) G := hfc.subset interior_subset hfc.1.interior
   have hanti : AntitoneOn (deriv G) (interior U) := hfc_int.antitoneOn_deriv hdiff
   let P : ℚ × ℚ → Prop := fun p ↦ (p.1 : ℝ) < (p.2 : ℝ) ∧ Icc (p.1 : ℝ) (p.2 : ℝ) ⊆ interior U
-  have hcov : interior U ⊆ ⋃ p : {p : ℚ × ℚ // P p}, Ioo (p.1.1 : ℝ) (p.1.2 : ℝ) := by
+  have hcov : interior U ⊆ ⋃ p : {p : ℚ × ℚ // P p}, Ioo (p.val.1 : ℝ) (p.val.2 : ℝ) := by
     intro x hx
     obtain ⟨a, b, hxab, habU⟩ := mem_nhds_iff_exists_Ioo_subset.mp (isOpen_interior.mem_nhds hx)
     obtain ⟨q₁, hq₁a, hq₁x⟩ := exists_rat_btwn hxab.1
@@ -370,7 +375,7 @@ theorem ae_differentiableAt_deriv (hfc : ConcaveOn ℝ U G)
     exact mem_iUnion.mpr ⟨⟨(q₁, q₂), hP⟩, ⟨hq₁x, hqx₂⟩⟩
   rw [ae_restrict_iff' measurableSet_interior]
   have hae_pair : ∀ p : {p : ℚ × ℚ // P p},
-      ∀ᵐ x : ℝ, x ∈ Ioo (p.1.1 : ℝ) (p.1.2 : ℝ) → DifferentiableAt ℝ (deriv G) x := by
+      ∀ᵐ x : ℝ, x ∈ Ioo (p.val.1 : ℝ) (p.val.2 : ℝ) → DifferentiableAt ℝ (deriv G) x := by
     rintro ⟨⟨q₁, q₂⟩, hq₁₂, hsub⟩
     let clamp : ℝ → ℝ := fun x ↦ max (q₁ : ℝ) (min (q₂ : ℝ) x)
     have hclamp_mono : Monotone clamp := fun x y hxy ↦

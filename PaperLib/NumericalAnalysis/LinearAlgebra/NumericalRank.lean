@@ -547,7 +547,7 @@ theorem trace_twoSidedApprox [CommSemiring R] [StarRing R] [Fintype n] (Z : Matr
 
 /-- Rank bound: `(twoSidedApprox Z B).rank ≤ Z.rank`. -/
 theorem rank_twoSidedApprox_le_left [CommSemiring R] [StarRing R] [StrongRankCondition R]
-    [Fintype n] (Z : Matrix n p R) (B : Matrix p p R) : (twoSidedApprox Z B).rank ≤ Z.rank := by
+    [Finite n] (Z : Matrix n p R) (B : Matrix p p R) : (twoSidedApprox Z B).rank ≤ Z.rank := by
   rw [twoSidedApprox_def, Matrix.mul_assoc]; exact rank_mul_le_left Z (B * Zᴴ)
 
 end TwoSidedAlgebra

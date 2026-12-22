@@ -54,6 +54,11 @@ $x \prec_{\log} y$ (`Convex.LogMajorizedBy`) on finite positive real tuples `Fin
   `Convex.WeaklyLogSubmajorizedBy.of_forall_Ioo_weaklySubmajorizedBy`.
 * `Convex.exists_weaklyLogSubmajorizedBy_not_logMajorizedBy`,
   `Convex.exists_weaklySubmajorizedBy_not_weaklyLogSubmajorizedBy`.
+
+## References
+
+* Tin-Yau Tam, Pingping Zhang, *Weak log majorization and determinantal inequalities*,
+  arXiv:1611.05108 (2016) (source licensed under CC BY 4.0).
 -/
 
 public section

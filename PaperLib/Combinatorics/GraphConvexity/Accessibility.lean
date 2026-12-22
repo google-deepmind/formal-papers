@@ -69,6 +69,11 @@ theory once extreme points are formulated via the hull extreme-point operator
   Edelman–Jamison characterizations for finite accessible convex geometries.
 - `Set.fin4NoEmptyConvexGeometry`: concrete `Fin 4` witness separating
   `Set.IsAccessibleConvexGeometry` from `Set.IsConvexGeometryFamily`.
+
+## References
+
+* Seomgeun Shim, *Impartial Avoidance Games on Convex Geometries*, arXiv:2512.06267 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

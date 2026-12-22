@@ -46,6 +46,8 @@ results are proved under standard Lean axioms (`propext`, `Classical.choice`, `Q
   (1987), 318–324. doi:10.4153/cmb-1987-045-6
 * D. B. Shapiro, *Compositions of Quadratic Forms*, de Gruyter Expositions in Mathematics **33**,
   Walter de Gruyter, 2000. doi:10.1515/9783110824834
+* Jun Zhu, *On a Conjecture of D. B. Shapiro*, arXiv:2606.10391 (2026) (source licensed under
+  CC0 1.0).
 -/
 
 public section

@@ -68,6 +68,8 @@ axioms.
   DOI 10.1007/978-3-642-67678-9, ISBN 3-540-10111-X, MR614752.
 * [J. Goubault-Larrecq, *Non-Hausdorff Topology and Domain Theory*][goubault_larrecq_2013]
   (2013), Cambridge University Press, DOI 10.1017/cbo9781139524438.
+* Zhiwei Zou, Qingguo Li, Weng Kin Ho, *Domains via approximation operators*, arXiv:1607.01164
+  (2016) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -137,8 +139,8 @@ def lowerApproxTopology {r : P → P → Prop} (hr : Order.IsPreApproxRel r) :
     refine ⟨isUpperSet_sUnion fun U hUS ↦ (hS U hUS).1, ?_⟩
     rw [sUnion_eq_iUnion]
     rw [Order.lowerApprox_iUnion_of_isUpperSet hr.toIsAuxiliaryRel (fun U : S ↦ (U : Set P))
-      (fun U ↦ (hS U.1 U.2).1)]
-    refine iUnion_congr fun U ↦ (hS U.1 U.2).2
+      (fun U ↦ (hS U.val U.property).1)]
+    refine iUnion_congr fun U ↦ (hS U.val U.property).2
 
 -- Compat shim (since := "2026-11-24"); retain until RUNNING+QUEUED papers < 2,000
 /-- Transparent compatibility alias for `Topology.lowerApproxTopology`. -/

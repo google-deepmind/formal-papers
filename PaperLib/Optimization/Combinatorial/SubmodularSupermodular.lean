@@ -62,6 +62,12 @@ the difference $f(S) - g(S)$ of two submodular set functions on a finite ground 
 * `Optimization.Combinatorial.exists_isSSPLocalMin_diff_submodular_fin_two`,
   `Optimization.Combinatorial.exists_sspStep_strict_decrease_fin_two`: non-degenerate finite
   witnesses on `Fin 2`.
+
+## References
+
+* Erfaun Noorani, Yagiz Savas, Alec Koppel, John Baras, Ufuk Topcu, et al., *Collaborative
+  Beamforming Under Localization Errors: A Discrete Optimization Approach*, arXiv:2003.12637
+  (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -357,8 +363,8 @@ theorem isSSPLocalMin_sspOutput {ι : Type*} [Fintype ι] [DecidableEq ι]
     rw [Nat.add_sub_of_le ht] at hK
     exact hnot (hK ▸ hloc)
   have hstrict : ∀ i j : Fin (K + 1), i < j →
-      f (sspSeq f g S₀ j.1) - g (sspSeq f g S₀ j.1) <
-        f (sspSeq f g S₀ i.1) - g (sspSeq f g S₀ i.1) := by
+      f (sspSeq f g S₀ j.val) - g (sspSeq f g S₀ j.val) <
+        f (sspSeq f g S₀ i.val) - g (sspSeq f g S₀ i.val) := by
     have hsucc : ∀ t < K,
         f (sspSeq f g S₀ (t + 1)) - g (sspSeq f g S₀ (t + 1)) <
           f (sspSeq f g S₀ t) - g (sspSeq f g S₀ t) := fun t ht ↦ by
@@ -366,15 +372,15 @@ theorem isSSPLocalMin_sspOutput {ι : Type*} [Fintype ι] [DecidableEq ι]
       exact sspStep_lt_of_not_isSSPLocalMin f hg (hnot_le t ht.le)
     intro i j hij
     rcases Nat.exists_eq_add_of_lt (Fin.lt_def.mp hij) with ⟨d, hd⟩
-    have hj_eq : j.1 = i.1 + 1 + d := by omega
-    have hi_lt : i.1 < K := by omega
+    have hj_eq : j.val = i.val + 1 + d := by omega
+    have hi_lt : i.val < K := by omega
     calc
-      f (sspSeq f g S₀ j.1) - g (sspSeq f g S₀ j.1)
-        = f (sspSeq f g S₀ (i.1 + 1 + d)) - g (sspSeq f g S₀ (i.1 + 1 + d)) := by rw [hj_eq]
-      _ ≤ f (sspSeq f g S₀ (i.1 + 1)) - g (sspSeq f g S₀ (i.1 + 1)) :=
+      f (sspSeq f g S₀ j.val) - g (sspSeq f g S₀ j.val)
+        = f (sspSeq f g S₀ (i.val + 1 + d)) - g (sspSeq f g S₀ (i.val + 1 + d)) := by rw [hj_eq]
+      _ ≤ f (sspSeq f g S₀ (i.val + 1)) - g (sspSeq f g S₀ (i.val + 1)) :=
           sspSeq_antitone f hg S₀ (Nat.le_add_right _ d)
-      _ < f (sspSeq f g S₀ i.1) - g (sspSeq f g S₀ i.1) := hsucc i.1 hi_lt
-  have hinj : Function.Injective (fun i : Fin (K + 1) ↦ sspSeq f g S₀ i.1) := by
+      _ < f (sspSeq f g S₀ i.val) - g (sspSeq f g S₀ i.val) := hsucc i.val hi_lt
+  have hinj : Function.Injective (fun i : Fin (K + 1) ↦ sspSeq f g S₀ i.val) := by
     intro i j hij
     dsimp only at hij
     by_contra hne
@@ -441,8 +447,8 @@ private lemma isSubmodular_nonemptyIndFinTwo : TauCeti.IsSubmodular nonemptyIndF
   · subst hA; simp [nonemptyIndFinTwo_empty]
   · by_cases hB : B = ∅
     · subst hB; simp [nonemptyIndFinTwo_empty]
-    · have hA_ne : A.Nonempty := Finset.nonempty_iff_ne_empty.mpr hA
-      have hB_ne : B.Nonempty := Finset.nonempty_iff_ne_empty.mpr hB
+    · have hA_ne : A.Nonempty := Finset.ne_empty_iff_nonempty.mp hA
+      have hB_ne : B.Nonempty := Finset.ne_empty_iff_nonempty.mp hB
       have hAB_ne : (A ∪ B).Nonempty := hA_ne.mono Finset.subset_union_left
       rw [nonemptyIndFinTwo_of_nonempty hAB_ne, nonemptyIndFinTwo_of_nonempty hA_ne,
         nonemptyIndFinTwo_of_nonempty hB_ne]
@@ -477,7 +483,7 @@ theorem exists_isSSPLocalMin_diff_submodular_fin_two :
   · simp [cardFnFinTwo]
   · rw [nonemptyIndFinTwo_empty, nonemptyIndFinTwo_of_nonempty Finset.univ_nonempty]
     norm_num
-  · exact Finset.singleton_ne_empty 0
+  · exact (Finset.singleton_nonempty 0).ne_empty
   · intro huniv
     have hmem : (1 : Fin 2) ∈ ({0} : Finset (Fin 2)) := huniv ▸ Finset.mem_univ (1 : Fin 2)
     simp at hmem

@@ -45,6 +45,12 @@ sub-Gaussian moment-generating bound directly to $U_{\mathrm{Fin}\,m}(h; \cdot) 
   `ProbabilityTheory.measureReal_abs_orderedUStatistic_sub_ge_le_of_nonneg_of_iIndepFun`
 * `ProbabilityTheory.exists_orderedUStatistic_tail_bound_witness_fin_three`,
   `ProbabilityTheory.measureReal_abs_orderedUStatistic_const_sub_ge_eq_zero`
+
+## References
+
+* Nina M. Gottschling, David Iagaru, Jakob Gawlikowski, Ioannis Sgouralis, *Average Kernel Sizes
+  -- Computable Sharp Accuracy Bounds for Inverse Problems*, arXiv:2510.10229 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -173,10 +179,10 @@ private lemma perm_average_eq_orderedUStatistic {m n : ℕ} (hmn : m ≤ n) {α 
         (n - m).factorial := by
     rw [← Fintype.card_coe, ← hcard_compl, ← Fintype.card_perm]
     refine Fintype.card_congr
-      { toFun := fun τ ↦ τ.1.subtypePerm fun j ↦ by
-          have hτ := (Finset.mem_filter.mp τ.2).2
+      { toFun := fun τ ↦ τ.val.subtypePerm fun j ↦ by
+          have hτ := (Finset.mem_filter.mp τ.property).2
           exact ⟨fun hj ⟨i, hi⟩ ↦ hj ⟨i, by rw [← hi, hτ i]⟩,
-            fun hj ⟨i, hi⟩ ↦ hj ⟨i, τ.1.injective (by rw [hτ i, hi])⟩⟩
+            fun hj ⟨i, hi⟩ ↦ hj ⟨i, τ.val.injective (by rw [hτ i, hi])⟩⟩
         invFun := fun γ ↦ ⟨Equiv.Perm.ofSubtype γ, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
           fun i ↦ Equiv.Perm.ofSubtype_apply_of_not_mem γ (by simp [P])⟩⟩
         left_inv := fun ⟨τ, hτ⟩ ↦ Subtype.ext (Equiv.ext fun j ↦ by

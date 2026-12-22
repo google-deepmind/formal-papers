@@ -27,7 +27,8 @@ proximal-gradient mapping bounds, and the smooth quartic Bregman kernel
 ## Main declarations
 
 - `Optimization.IsRelativelySmoothOn`, `Optimization.IsRelativelyWeaklyConvexOn` (`_def`, `_iff`,
-  `HasFDerivAt` / `HasGradientAt` forms, convexity equivalences `L * φ ∓ f`, closure, duality).
+  `HasFDerivAt` / `HasGradientAt` forms, Bregman divergence bounds, convexity equivalences
+  `L * φ ∓ f`, closure, monotonicity, duality).
 - `Optimization.norm_sub_le_of_twoSided_quadratic_convexOn`: Hessian-free local Lipschitz gradient
   theorem on compact convex `K ⊆ W` from two-sided `(L / 2) * ‖·‖ ^ 2 ± f` convexity on open `W`.
 - `Optimization.exists_lipschitz_grad_of_twoSided_relativeSmoothOn`,
@@ -43,15 +44,20 @@ proximal-gradient mapping bounds, and the smooth quartic Bregman kernel
   `Optimization.strongConvexOn_quarticKernel`, `Optimization.existsUnique_quarticKernelGrad_eq`,
   `Optimization.existsUnique_quarticKernel_smoothing`: smooth quartic Bregman kernel and radial
   cubic mirror inverse / smoothing step.
-- `Optimization.exists_relativeSmooth_witnesses`,
-  `Optimization.not_isRelativelySmoothOn_pow_four_half_sq`,
+- `Optimization.not_isRelativelySmoothOn_pow_four_half_sq`,
   `Optimization.isRelativelySmoothOn_pow_four_quarticKernel`,
   `Optimization.isRelativelyWeaklyConvexOn_neg_pow_four_quarticKernel`,
   `Optimization.not_isRelativelyWeaklyConvexOn_neg_pow_four_half_sq`: nontrivial separation
-  witnesses on `[Nontrivial H]` and `ℝ`.
+  witnesses on `ℝ`.
+
+## References
+
+* Chenhan Jin, Shengze Xu, Binghui Xie, Kaiwen Zhou, Fan Jia, et al., *Adaptive Bregman Proximal
+  Stochastic Gradient with a Stabilized Barzilai--Borwein Step Size*, arXiv:2608.12009 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open PaperLib.Optimization.FirstOrder
@@ -68,6 +74,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- A function `f : E → ℝ` is *`L`-relatively smooth* with respect to a reference potential
 `φ : E → ℝ` on a set `s : Set E` if `f x - f y - fderiv ℝ f y (x - y) ≤ L * bregmanDivergence φ x y`
 for all `x, y ∈ s`. -/
+@[expose]
 def IsRelativelySmoothOn (s : Set E) (L : ℝ) (φ f : E → ℝ) : Prop :=
   ∀ x ∈ s, ∀ y ∈ s, f x - f y - fderiv ℝ f y (x - y) ≤ L * bregmanDivergence φ x y
 
@@ -86,6 +93,7 @@ theorem isRelativelySmoothOn_iff {s : Set E} {L : ℝ} {φ f : E → ℝ} :
 /-- A function `f : E → ℝ` is *`L`-relatively weakly convex* with respect to a reference potential
 `φ : E → ℝ` on a set `s : Set E` if
 `-(L * bregmanDivergence φ x y) ≤ f x - f y - fderiv ℝ f y (x - y)` for all `x, y ∈ s`. -/
+@[expose]
 def IsRelativelyWeaklyConvexOn (s : Set E) (L : ℝ) (φ f : E → ℝ) : Prop :=
   ∀ x ∈ s, ∀ y ∈ s, -(L * bregmanDivergence φ x y) ≤ f x - f y - fderiv ℝ f y (x - y)
 
@@ -174,17 +182,40 @@ theorem IsRelativelySmoothOn.const_mul {s : Set E} {L c : ℝ} {φ f : E → ℝ
   rw [hsmul, smul_apply, smul_eq_mul]
   linarith [mul_le_mul_of_nonneg_left (hf x hx y hy) hc]
 
+/-- Pointwise Bregman divergence upper bound from `IsRelativelySmoothOn`. -/
+theorem IsRelativelySmoothOn.bregmanDivergence_le {s : Set E} {L : ℝ} {φ f : E → ℝ}
+    (hf : IsRelativelySmoothOn s L φ f) {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
+    bregmanDivergence f x y ≤ L * bregmanDivergence φ x y :=
+  hf x hx y hy
+
+/-- Monotonicity of `IsRelativelySmoothOn` in `L` whenever `bregmanDivergence φ` is nonnegative on
+`s`. -/
+theorem IsRelativelySmoothOn.mono_of_bregmanDivergence_nonneg {s : Set E} {L₁ L₂ : ℝ} {φ f : E → ℝ}
+    (hf : IsRelativelySmoothOn s L₁ φ f) (hL : L₁ ≤ L₂)
+    (hφ : ∀ x ∈ s, ∀ y ∈ s, 0 ≤ bregmanDivergence φ x y) :
+    IsRelativelySmoothOn s L₂ φ f := fun x hx y hy ↦
+  (hf x hx y hy).trans (mul_le_mul_of_nonneg_right hL (hφ x hx y hy))
+
+/-- Every potential `φ` is `1`-relatively smooth with respect to itself on any set `s`. -/
+theorem isRelativelySmoothOn_self_one (s : Set E) (φ : E → ℝ) :
+    IsRelativelySmoothOn s 1 φ φ := fun x _ y _ ↦ by
+  rw [one_mul, bregmanDivergence_def]
+
+/-- The zero function is `0`-relatively smooth with respect to any reference potential `φ`. -/
+theorem isRelativelySmoothOn_zero_right (s : Set E) (φ : E → ℝ) :
+    IsRelativelySmoothOn s 0 φ (0 : E → ℝ) := fun x _ y _ ↦ by
+  simp
+
 /-- Monotonicity of `IsRelativelySmoothOn` in the smoothness parameter `L` when `φ` is convex
 and differentiable on `s`. -/
 theorem IsRelativelySmoothOn.mono {s : Set E} {L₁ L₂ : ℝ} {φ f : E → ℝ}
     (hf : IsRelativelySmoothOn s L₁ φ f) (hL : L₁ ≤ L₂) (hφ : ConvexOn ℝ s φ)
     (hφd : ∀ x ∈ s, DifferentiableAt ℝ φ x) :
-    IsRelativelySmoothOn s L₂ φ f := fun x hx y hy ↦ by
-  have hdiv : 0 ≤ bregmanDivergence φ x y := by
+    IsRelativelySmoothOn s L₂ φ f :=
+  hf.mono_of_bregmanDivergence_nonneg hL fun x hx y hy ↦ by
     have htan := (strongConvexOn_zero.mpr hφ).add_add_le_of_hasFDerivWithinAt hy hx
       (hφd y hy).hasFDerivAt.hasFDerivWithinAt
     rw [bregmanDivergence_def]; linarith
-  exact (hf x hx y hy).trans (mul_le_mul_of_nonneg_right hL hdiv)
 
 /-- Closure of `IsRelativelyWeaklyConvexOn` under addition of differentiable functions. -/
 theorem IsRelativelyWeaklyConvexOn.add {s : Set E} {L₁ L₂ : ℝ} {φ f₁ f₂ : E → ℝ}
@@ -202,6 +233,15 @@ theorem IsRelativelyWeaklyConvexOn.const_mul {s : Set E} {L c : ℝ} {φ f : E �
   rw [isRelativelyWeaklyConvexOn_iff_isRelativelySmoothOn_neg] at hf ⊢
   rw [show -(fun x ↦ c * f x) = fun x ↦ c * (-f) x by ext x; simp]
   exact hf.const_mul hc
+
+/-- Monotonicity of `IsRelativelyWeaklyConvexOn` in `L` whenever `bregmanDivergence φ` is
+nonnegative on `s`. -/
+theorem IsRelativelyWeaklyConvexOn.mono_of_bregmanDivergence_nonneg {s : Set E} {L₁ L₂ : ℝ}
+    {φ f : E → ℝ} (hf : IsRelativelyWeaklyConvexOn s L₁ φ f) (hL : L₁ ≤ L₂)
+    (hφ : ∀ x ∈ s, ∀ y ∈ s, 0 ≤ bregmanDivergence φ x y) :
+    IsRelativelyWeaklyConvexOn s L₂ φ f := by
+  rw [isRelativelyWeaklyConvexOn_iff_isRelativelySmoothOn_neg] at hf ⊢
+  exact hf.mono_of_bregmanDivergence_nonneg hL hφ
 
 /-- Monotonicity of `IsRelativelyWeaklyConvexOn` in the weak-convexity parameter `L` when `φ` is
 convex and differentiable on `s`. -/
@@ -398,9 +438,10 @@ private lemma exists_open_convex_hessian_bound {U K : Set H}
     refine ⟨r, hrpos, ‖fderiv ℝ (fderiv ℝ φ) x‖ + 1, by positivity,
       hrsub.trans inter_subset_right, fun z hz ↦ (hrsub hz).1.le⟩
   choose r hrpos M hMnn hrU hrM using fun x (hx : x ∈ K) ↦ hloc x hx
-  have hcover : K ⊆ ⋃ x : K, Metric.ball (x : H) (r x.1 x.2 / 2) := fun x hx ↦
+  have hcover : K ⊆ ⋃ x : K, Metric.ball (x : H) (r x.val x.property / 2) := fun x hx ↦
     mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (half_pos (hrpos x hx))⟩
-  obtain ⟨t, ht⟩ := hKcomp.elim_finite_subcover (fun x : K ↦ Metric.ball (x : H) (r x.1 x.2 / 2))
+  obtain ⟨t, ht⟩ :=
+      hKcomp.elim_finite_subcover (fun x : K ↦ Metric.ball (x : H) (r x.val x.property / 2))
     (fun _ ↦ Metric.isOpen_ball) hcover
   rcases t.eq_empty_or_nonempty with hte | htne
   · have hKe : K = ∅ := eq_empty_of_subset ht (by simp [hte])
@@ -408,22 +449,25 @@ private lemma exists_open_convex_hessian_bound {U K : Set H}
     exact ⟨∅, 0, isOpen_empty, convex_empty, Subset.rfl, empty_subset U, le_rfl,
       fun _ hz ↦ False.elim hz⟩
   obtain ⟨x₀, hx₀t⟩ := htne
-  let r₀ : ℝ := t.inf' ⟨x₀, hx₀t⟩ (fun x : K ↦ r x.1 x.2 / 2)
-  have hr₀_pos : 0 < r₀ := (Finset.lt_inf'_iff ⟨x₀, hx₀t⟩).mpr fun x _ ↦ half_pos (hrpos x.1 x.2)
-  let M₀ : ℝ := t.sup' ⟨x₀, hx₀t⟩ (fun x : K ↦ M x.1 x.2)
-  have hM₀_nn : 0 ≤ M₀ := (hMnn x₀.1 x₀.2).trans (Finset.le_sup' (fun x : K ↦ M x.1 x.2) hx₀t)
+  let r₀ : ℝ := t.inf' ⟨x₀, hx₀t⟩ (fun x : K ↦ r x.val x.property / 2)
+  have hr₀_pos : 0 < r₀ :=
+      (Finset.lt_inf'_iff ⟨x₀, hx₀t⟩).mpr fun x _ ↦ half_pos (hrpos x.val x.property)
+  let M₀ : ℝ := t.sup' ⟨x₀, hx₀t⟩ (fun x : K ↦ M x.val x.property)
+  have hM₀_nn : 0 ≤ M₀ :=
+      (hMnn x₀.val x₀.property).trans (Finset.le_sup' (fun x : K ↦ M x.val x.property) hx₀t)
   refine ⟨Metric.thickening r₀ K, M₀, Metric.isOpen_thickening, hKconv.thickening r₀,
     Metric.self_subset_thickening hr₀_pos K, ?_, hM₀_nn, ?_⟩
   all_goals
     intro z hz
     obtain ⟨y, hyK, hyz⟩ := Metric.mem_thickening_iff.mp hz
     obtain ⟨x, hxt, hyx⟩ := mem_iUnion₂.mp (ht hyK)
-    have hrle : r₀ ≤ r x.1 x.2 / 2 := Finset.inf'_le (fun p : K ↦ r p.1 p.2 / 2) hxt
-    have hzx : z ∈ Metric.ball (x : H) (r x.1 x.2) := by
+    have hrle : r₀ ≤ r x.val x.property / 2 :=
+        Finset.inf'_le (fun p : K ↦ r p.val p.property / 2) hxt
+    have hzx : z ∈ Metric.ball (x : H) (r x.val x.property) := by
       rw [Metric.mem_ball] at hyx ⊢
       linarith [dist_triangle z y (x : H)]
-  · exact hrU x.1 x.2 hzx
-  · exact (hrM x.1 x.2 z hzx).trans (Finset.le_sup' (fun p : K ↦ M p.1 p.2) hxt)
+  · exact hrU x.val x.property hzx
+  · exact (hrM x.val x.property z hzx).trans (Finset.le_sup' (fun p : K ↦ M p.val p.property) hxt)
 
 private lemma local_lipschitz_from_hessian_bound_on_open {U W K : Set H}
     (hUopen : IsOpen U) (hWopen : IsOpen W) (hWconv : Convex ℝ W) (hKcomp : IsCompact K)
@@ -707,6 +751,7 @@ section QuarticKernelNormed
 variable {E : Type*} [NormedAddCommGroup E]
 
 /-- The smooth quartic Bregman reference kernel `φ(x) = (1 / 4) * ‖x‖ ^ 4 + (1 / 2) * ‖x‖ ^ 2`. -/
+@[expose]
 noncomputable def quarticKernel (x : E) : ℝ :=
   (1 / 4 : ℝ) * ‖x‖ ^ 4 + (1 / 2 : ℝ) * ‖x‖ ^ 2
 
@@ -723,6 +768,7 @@ theorem quarticKernel_def (x : E) :
 variable [NormedSpace ℝ E]
 
 /-- The gradient `∇φ(x) = (1 + ‖x‖ ^ 2) • x` of `Optimization.quarticKernel`. -/
+@[expose]
 noncomputable def quarticKernelGrad (x : E) : E := (1 + ‖x‖ ^ 2) • x
 
 /-- Definitional unfolding of `Optimization.quarticKernelGrad`. -/
@@ -873,7 +919,7 @@ section Witnesses
 `H`, `x ↦ ‖x‖ ^ 4` is `4`-relatively smooth with respect to `quarticKernel`, `x ↦ -‖x‖ ^ 4` is
 `4`-relatively weakly convex with respect to `quarticKernel`, yet neither holds globally with
 respect to `x ↦ (1 / 2) * ‖x‖ ^ 2` for any `L : ℝ`. -/
-theorem exists_relativeSmooth_witnesses {H : Type*} [NormedAddCommGroup H]
+private theorem exists_relativeSmooth_witnesses {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [Nontrivial H] :
     IsRelativelySmoothOn (Set.univ : Set H) 4 quarticKernel (fun x : H ↦ ‖x‖ ^ 4) ∧
     IsRelativelyWeaklyConvexOn (Set.univ : Set H) 4 quarticKernel (fun x : H ↦ -(‖x‖ ^ 4)) ∧

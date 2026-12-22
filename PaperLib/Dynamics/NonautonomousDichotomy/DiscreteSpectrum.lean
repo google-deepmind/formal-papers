@@ -38,6 +38,12 @@ spaces.
 - `Dynamics.expContractionZ`, `Dynamics.discreteZEvol_expContractionZ`,
   `Dynamics.hasDiscreteZMuDichotomyWith_expContractionZ`,
   `Dynamics.discreteZSpectrum_expContractionZ`: concrete `[Nontrivial]` witnesses on $\mathbb{R}$.
+
+## References
+
+* Néstor Jara, Claudio A. Gallegos, *The interplay of $μ$-dichotomy, bounded growth, and
+  spectral properties via growth rate comparisons*, arXiv:2507.21940 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1192,7 +1198,7 @@ theorem exists_discreteZSpectrum_decomposition [Nontrivial E] [FiniteDimensional
         have hcontr : x + δ ≤ x := EReal.coe_le_coe_iff.mp (hle_sup.trans ha_le)
         linarith
       · have hij : i.succ ≤ j := by
-          have : i.1 < j.1 := not_le.mp hji; change i.1 + 1 ≤ j.1; omega
+          have : i.val < j.val := not_le.mp hji; change i.val + 1 ≤ j.val; omega
         have hinf_le : b_end i ≤ ((x - δ : ℝ) : EReal) := by
           rcases hij.eq_or_lt with hEq | hlt
           · exact sInf_le ⟨x - δ, hEq ▸ hm, rfl⟩

@@ -53,6 +53,11 @@ IP-sets in `ℤ` (`[HSY16, Lemma 8.1.6]`):
   `Combinatorics.even_mem_finiteIPFamily`, `Combinatorics.odd_notMem_finiteIPFamily`,
   `Combinatorics.exists_mem_finiteIPFamily_notMem_finiteIPDualFilter`: positive and negative
   sharpness witnesses.
+
+## References
+
+* Jiahao Qiu, *Polynomial orbits in totally minimal systems*, arXiv:2202.08782 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -143,7 +148,7 @@ theorem isUpward_dual (ℱ : Set (Set α)) : IsUpward (dual ℱ) := by
 theorem isProper_dual {ℱ : Set (Set α)} (hP : IsProper ℱ) : IsProper (dual ℱ) := by
   refine ⟨fun B hB ↦ ?_, fun hempty ↦ ?_⟩
   · rw [Set.univ_inter]
-    exact Set.nonempty_iff_ne_empty.mpr fun h ↦ hP.2 (h ▸ hB)
+    exact Set.ne_empty_iff_nonempty.mp fun h ↦ hP.2 (h ▸ hB)
   · obtain ⟨x, hx, _⟩ := hempty Set.univ hP.1
     exact Set.notMem_empty x hx
 
@@ -524,18 +529,18 @@ namespace Finset
 integer set `P` of cardinality at least `2 * 4 ^ k + 1`. -/
 theorem exists_subset_injective_sum_int (k : ℕ) (P : Finset ℤ)
     (hcard : 2 * (4 ^ k) + 1 ≤ P.card) :
-    ∃ Q ⊆ P, Q.card = k ∧ Function.Injective (fun s : ↥Q.powerset ↦ ∑ x ∈ s.1, x) := by
+    ∃ Q ⊆ P, Q.card = k ∧ Function.Injective (fun s : ↥Q.powerset ↦ ∑ x ∈ s.val, x) := by
   classical
   have step : ∀ m ≤ k, ∃ Q ⊆ P, Q.card = m ∧
-      Function.Injective (fun s : ↥Q.powerset ↦ ∑ x ∈ s.1, x) := by
+      Function.Injective (fun s : ↥Q.powerset ↦ ∑ x ∈ s.val, x) := by
     intro m hm
     induction m with
     | zero =>
       refine ⟨∅, Finset.empty_subset P, Finset.card_empty, ?_⟩
       intro s₁ s₂ _
       ext x
-      have hs₁ := Finset.mem_powerset.mp s₁.2
-      have hs₂ := Finset.mem_powerset.mp s₂.2
+      have hs₁ := Finset.mem_powerset.mp s₁.property
+      have hs₂ := Finset.mem_powerset.mp s₂.property
       simp only [Finset.subset_empty] at hs₁ hs₂
       rw [hs₁, hs₂]
     | succ m ih =>
@@ -554,7 +559,7 @@ theorem exists_subset_injective_sum_int (k : ℕ) (P : Finset ℤ)
         have hpos : 0 < 4 ^ k := Nat.pow_pos (by omega)
         omega
       have hsub_ne : (P \ bad).Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [← Finset.ne_empty_iff_nonempty]
         intro hdiff
         have hP_le : P.card ≤ bad.card := by
           have hsub : P ⊆ bad := Finset.sdiff_eq_empty_iff_subset.mp hdiff
@@ -573,8 +578,8 @@ theorem exists_subset_injective_sum_int (k : ℕ) (P : Finset ℤ)
         Finset.card_insert_of_notMem hpQ ▸ congrArg (· + 1) hQcard, ?_⟩
       intro t₁ t₂ hsum
       dsimp only at hsum
-      have ht₁ := Finset.mem_powerset.mp t₁.2
-      have ht₂ := Finset.mem_powerset.mp t₂.2
+      have ht₁ := Finset.mem_powerset.mp t₁.property
+      have ht₂ := Finset.mem_powerset.mp t₂.property
       have hsub_Q : ∀ t : Finset ℤ, t ⊆ insert p Q → p ∉ t → t ⊆ Q := by
         intro t ht hpt x hx
         rcases Finset.mem_insert.mp (ht hx) with rfl | hxQ
@@ -586,37 +591,37 @@ theorem exists_subset_injective_sum_int (k : ℕ) (P : Finset ℤ)
         rcases Finset.mem_insert.mp (ht hxt) with rfl | hxQ
         · exact absurd rfl hxne
         · exact hxQ
-      by_cases hp1 : p ∈ t₁.1 <;> by_cases hp2 : p ∈ t₂.1
-      · have hsum_er : ∑ x ∈ t₁.1.erase p, x = ∑ x ∈ t₂.1.erase p, x :=
+      by_cases hp1 : p ∈ t₁.val <;> by_cases hp2 : p ∈ t₂.val
+      · have hsum_er : ∑ x ∈ t₁.val.erase p, x = ∑ x ∈ t₂.val.erase p, x :=
           Int.add_left_cancel (by
-            have hs1 := Finset.add_sum_erase t₁.1 id hp1
-            have hs2 := Finset.add_sum_erase t₂.1 id hp2
+            have hs1 := Finset.add_sum_erase t₁.val id hp1
+            have hs2 := Finset.add_sum_erase t₂.val id hp2
             simp only [id_eq] at hs1 hs2
             rw [hs1, hs2, hsum])
         have heq_er := congrArg (Subtype.val : ↥Q.powerset → Finset ℤ)
-          (hQinj (a₁ := ⟨t₁.1.erase p, Finset.mem_powerset.mpr (herase_Q t₁.1 ht₁)⟩)
-            (a₂ := ⟨t₂.1.erase p, Finset.mem_powerset.mpr (herase_Q t₂.1 ht₂)⟩) hsum_er)
+          (hQinj (a₁ := ⟨t₁.val.erase p, Finset.mem_powerset.mpr (herase_Q t₁.val ht₁)⟩)
+            (a₂ := ⟨t₂.val.erase p, Finset.mem_powerset.mpr (herase_Q t₂.val ht₂)⟩) hsum_er)
         ext x
         by_cases hxp : x = p
         · subst hxp; simp [hp1, hp2]
         · simpa [Finset.mem_erase, hxp] using Finset.ext_iff.mp heq_er x
       · exfalso
-        have hs1 := Finset.add_sum_erase t₁.1 id hp1
+        have hs1 := Finset.add_sum_erase t₁.val id hp1
         simp only [id_eq] at hs1
-        exact hpbad (Finset.mem_image.mpr ⟨(t₂.1, t₁.1.erase p), Finset.mem_product.mpr
-          ⟨Finset.mem_powerset.mpr (hsub_Q t₂.1 ht₂ hp2),
-            Finset.mem_powerset.mpr (herase_Q t₁.1 ht₁)⟩,
+        exact hpbad (Finset.mem_image.mpr ⟨(t₂.val, t₁.val.erase p), Finset.mem_product.mpr
+          ⟨Finset.mem_powerset.mpr (hsub_Q t₂.val ht₂ hp2),
+            Finset.mem_powerset.mpr (herase_Q t₁.val ht₁)⟩,
           eq_sub_of_add_eq (hs1.trans hsum) |>.symm⟩)
       · exfalso
-        have hs2 := Finset.add_sum_erase t₂.1 id hp2
+        have hs2 := Finset.add_sum_erase t₂.val id hp2
         simp only [id_eq] at hs2
-        exact hpbad (Finset.mem_image.mpr ⟨(t₁.1, t₂.1.erase p), Finset.mem_product.mpr
-          ⟨Finset.mem_powerset.mpr (hsub_Q t₁.1 ht₁ hp1),
-            Finset.mem_powerset.mpr (herase_Q t₂.1 ht₂)⟩,
+        exact hpbad (Finset.mem_image.mpr ⟨(t₁.val, t₂.val.erase p), Finset.mem_product.mpr
+          ⟨Finset.mem_powerset.mpr (hsub_Q t₁.val ht₁ hp1),
+            Finset.mem_powerset.mpr (herase_Q t₂.val ht₂)⟩,
           eq_sub_of_add_eq (hs2.trans hsum.symm) |>.symm⟩)
       · have heq := congrArg (Subtype.val : ↥Q.powerset → Finset ℤ)
-          (hQinj (a₁ := ⟨t₁.1, Finset.mem_powerset.mpr (hsub_Q t₁.1 ht₁ hp1)⟩)
-            (a₂ := ⟨t₂.1, Finset.mem_powerset.mpr (hsub_Q t₂.1 ht₂ hp2)⟩) hsum)
+          (hQinj (a₁ := ⟨t₁.val, Finset.mem_powerset.mpr (hsub_Q t₁.val ht₁ hp1)⟩)
+            (a₂ := ⟨t₂.val, Finset.mem_powerset.mpr (hsub_Q t₂.val ht₂ hp2)⟩) hsum)
         exact Subtype.ext heq
   exact step k le_rfl
 
@@ -716,8 +721,8 @@ theorem hasRamseyProperty_finiteIPFamily_int : SetFamily.HasRamseyProperty finit
   let toQ : Finset (Fin N) → ↥Q.powerset := fun S ↦
     ⟨S.image (fun u ↦ (e u : ℤ)), Finset.mem_powerset.mpr fun x hx ↦ by
       obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx
-      exact (e u).2⟩
-  have hsum_eq : ∀ S : Finset (Fin N), sumSet S = ∑ x ∈ (toQ S).1, x := fun S ↦ by
+      exact (e u).property⟩
+  have hsum_eq : ∀ S : Finset (Fin N), sumSet S = ∑ x ∈ (toQ S).val, x := fun S ↦ by
     dsimp only [sumSet, toQ]
     rw [Finset.sum_image]
     intro u₁ _ u₂ _ hu
@@ -742,7 +747,7 @@ theorem hasRamseyProperty_finiteIPFamily_int : SetFamily.HasRamseyProperty finit
     have h0 : sumSet ∅ = 0 := by simp [sumSet]
     exact hS.ne_empty (hsumSet_inj (hzero.trans h0.symm))
   have hsumSet_mem : ∀ {S : Finset (Fin N)}, S.Nonempty → sumSet S ∈ A ∪ B := fun hS ↦
-    hQsub ⟨⟨(toQ _).1, Finset.mem_powerset.mp (toQ _).2, hsum_eq _⟩, hsumSet_ne_zero hS⟩
+    hQsub ⟨⟨(toQ _).val, Finset.mem_powerset.mp (toQ _).property, hsum_eq _⟩, hsumSet_ne_zero hS⟩
   let c : Finset (Fin N) → Fin 2 := fun S ↦ if sumSet S ∈ A then 0 else 1
   obtain ⟨i, D, hD_ne, hD_disj, hD_col⟩ := hN c
   let fD : Fin (k i) → ℤ := fun m ↦ sumSet (D m)
@@ -756,7 +761,7 @@ theorem hasRamseyProperty_finiteIPFamily_int : SetFamily.HasRamseyProperty finit
     rw [Finset.card_image_of_injective _ hfD_inj, Finset.card_fin]
   have hR_sub : ∀ n ∈ finiteIPSet R, ∃ S : Finset (Fin N), S.Nonempty ∧ n = sumSet S ∧ c S = i := by
     rintro n ⟨⟨T, hTR, rfl⟩, hne⟩
-    have hT_ne : T.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ hne (by rw [h]; simp)
+    have hT_ne : T.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ hne (by rw [h]; simp)
     let s : Finset (Fin (k i)) := Finset.univ.filter fun m ↦ fD m ∈ T
     have hs_ne : s.Nonempty := by
       obtain ⟨y, hy⟩ := hT_ne
@@ -823,7 +828,7 @@ theorem pos_mem_finiteIPFamily : {n : ℤ | 0 < n} ∈ finiteIPFamily := by
   refine ⟨(Finset.range j).map ⟨fun n : ℕ ↦ (n : ℤ) + 1,
     fun _ _ h ↦ Int.ofNat.inj (add_right_cancel h)⟩, by simp, ?_⟩
   rintro n ⟨⟨s, hsP, rfl⟩, hne⟩
-  have hs_ne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ hne (by rw [h]; simp)
+  have hs_ne : s.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ hne (by rw [h]; simp)
   obtain ⟨x₀, hx₀⟩ := hs_ne
   have hpos : ∀ x ∈ s, 0 < x := fun x hx ↦ by
     obtain ⟨m, _, rfl⟩ := Finset.mem_map.mp (hsP hx)
@@ -842,7 +847,7 @@ theorem neg_mem_finiteIPFamily : {n : ℤ | n < 0} ∈ finiteIPFamily := by
   refine ⟨(Finset.range j).map ⟨fun n : ℕ ↦ -((n : ℤ) + 1),
     fun _ _ h ↦ Int.ofNat.inj (add_right_cancel (Int.neg_inj.mp h))⟩, by simp, ?_⟩
   rintro n ⟨⟨s, hsP, rfl⟩, hne⟩
-  have hs_ne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr fun h ↦ hne (by rw [h]; simp)
+  have hs_ne : s.Nonempty := Finset.ne_empty_iff_nonempty.mp fun h ↦ hne (by rw [h]; simp)
   obtain ⟨x₀, hx₀⟩ := hs_ne
   have hneg : ∀ x ∈ s, x < 0 := fun x hx ↦ by
     obtain ⟨m, _, rfl⟩ := Finset.mem_map.mp (hsP hx)
@@ -863,7 +868,7 @@ theorem finite_notMem_finiteIPFamily (F : Finset ℤ) : (F : Set ℤ) ∉ finite
     have := Finset.pred_card_le_card_erase (a := (0 : ℤ)) (s := P)
     omega
   have hdiff : ((P.erase 0) \ F).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
+    rw [← Finset.ne_empty_iff_nonempty]
     intro h
     have hle : (P.erase 0).card ≤ F.card :=
       Finset.card_le_card (Finset.sdiff_eq_empty_iff_subset.mp h)

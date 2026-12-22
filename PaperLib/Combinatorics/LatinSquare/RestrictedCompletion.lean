@@ -44,6 +44,11 @@ theorems:
 - `exists_latinSquare_avoidsPartial_of_large_order`,
   `exists_latinSquare_avoidsPartial_of_large_card`
 - `exists_linear_layer_bound_latinSquare_avoiding`
+
+## References
+
+* Stijn Cambie, Ian M. Wanless, *Avoiding a partial Latin square with an isotope of a given
+  Latin square*, arXiv:2610.20008 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

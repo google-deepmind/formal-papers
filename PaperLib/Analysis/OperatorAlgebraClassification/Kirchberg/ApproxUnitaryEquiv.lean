@@ -82,12 +82,12 @@ theorem homotopicStarAlgHom_of_path (H : I → (A →⋆ₐ[ℂ] B))
     HomotopicStarAlgHom (H t₀) (H t₁) := by
   let γ : I → I := fun s ↦
     ⟨(1 - (s : ℝ)) * (t₀ : ℝ) + (s : ℝ) * (t₁ : ℝ),
-      by nlinarith [s.2.1, s.2.2, t₀.2.1, t₁.2.1],
-      by nlinarith [s.2.1, s.2.2, t₀.2.2, t₁.2.2]⟩
+      by nlinarith [s.property.1, s.property.2, t₀.property.1, t₁.property.1],
+      by nlinarith [s.property.1, s.property.2, t₀.property.2, t₁.property.2]⟩
   have hγ_cont : Continuous γ :=
     Continuous.subtype_mk
-      (((continuous_const.sub continuous_subtype_val).mul continuous_const).add
-        (continuous_subtype_val.mul continuous_const)) _
+      (((continuous_const.sub continuous_subtypeVal).mul continuous_const).add
+        (continuous_subtypeVal.mul continuous_const)) _
   refine ⟨fun s ↦ H (γ s), fun a ↦ (hH a).comp hγ_cont, ?_, ?_⟩
   · have h0 : γ 0 = t₀ := Subtype.ext (by simp [γ])
     dsimp only; rw [h0]
@@ -96,8 +96,8 @@ theorem homotopicStarAlgHom_of_path (H : I → (A →⋆ₐ[ℂ] B))
 
 /-- For `N > 0` and any `t : I`, there exists `m : Fin N` with `m ≤ N * t ≤ m + 1`. -/
 lemma exists_grid_interval {N : ℕ} (hN : 0 < N) (t : I) :
-    ∃ m : Fin N, (m.1 : ℝ) ≤ (N : ℝ) * (t : ℝ) ∧ (N : ℝ) * (t : ℝ) ≤ (m.1 : ℝ) + 1 := by
-  have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.2.1
+    ∃ m : Fin N, (m.val : ℝ) ≤ (N : ℝ) * (t : ℝ) ∧ (N : ℝ) * (t : ℝ) ≤ (m.val : ℝ) + 1 := by
+  have hNt_nn : 0 ≤ (N : ℝ) * (t : ℝ) := mul_nonneg (Nat.cast_nonneg N) t.property.1
   by_cases h1 : (t : ℝ) = 1
   · refine ⟨⟨N - 1, Nat.sub_lt hN zero_lt_one⟩, ?_, ?_⟩
     · have hsub : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
@@ -106,7 +106,7 @@ lemma exists_grid_interval {N : ℕ} (hN : 0 < N) (t : I) :
     · have hsub : ((N - 1 : ℕ) : ℝ) = (N : ℝ) - 1 := by
         rw [Nat.cast_sub (Nat.one_le_of_lt hN)]; simp
       dsimp only; rw [h1, mul_one, hsub]; linarith
-  · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.2.2 h1
+  · have ht_lt : (t : ℝ) < 1 := lt_of_le_of_ne t.property.2 h1
     let k := Nat.floor ((N : ℝ) * (t : ℝ))
     have hk : k < N := (Nat.floor_lt hNt_nn).mpr
       (mul_lt_of_lt_one_right (Nat.cast_pos.mpr hN) ht_lt)
@@ -150,15 +150,15 @@ lemma givensTrackPath_conj_of_ortho {N : ℕ} (hN : 0 < N) {s : Fin (N + 1) → 
     (hz : ∀ i : Fin (N + 1), (s i * star (s i)) * z = 0 ∧ z * (s i * star (s i)) = 0) (t : I) :
     (givensTrackPath hN hs t : D) * z * star (givensTrackPath hN hs t : D) = z := by
   obtain ⟨m, ht1, ht2⟩ := exists_grid_interval hN t
-  rw [givensTrackPath_eq_on hN hs m.2 ht1 ht2]
+  rw [givensTrackPath_eq_on hN hs m.isLt ht1 ht2]
   simp only [Submonoid.coe_mul, star_mul]
-  obtain ⟨hpl, hpr⟩ := givensStepProd_mul_of_ortho hs hz m.1 m.2.le
-  let α : ℝ := (Real.pi / 2) * ((N : ℝ) * (t : ℝ) - (m.1 : ℝ))
+  obtain ⟨hpl, hpr⟩ := givensStepProd_mul_of_ortho hs hz m.val m.isLt.le
+  let α : ℝ := (Real.pi / 2) * ((N : ℝ) * (t : ℝ) - (m.val : ℝ))
   let R := givensRot hs (Fin.succ_ne_zero m).symm α
-  calc (R : D) * (givensStepProd hs m.1 m.2.le : D) * z *
-          (star (givensStepProd hs m.1 m.2.le : D) * star (R : D))
-      = (R : D) * (((givensStepProd hs m.1 m.2.le : D) * z) *
-          star (givensStepProd hs m.1 m.2.le : D)) * star (R : D) := by simp only [mul_assoc]
+  calc (R : D) * (givensStepProd hs m.val m.isLt.le : D) * z *
+          (star (givensStepProd hs m.val m.isLt.le : D) * star (R : D))
+      = (R : D) * (((givensStepProd hs m.val m.isLt.le : D) * z) *
+          star (givensStepProd hs m.val m.isLt.le : D)) * star (R : D) := by simp only [mul_assoc]
     _ = ((R : D) * z) * star (R : D) := by rw [hpl, hpr]
     _ = z := by
         rw [givensRot_mul_of_ortho hs (Fin.succ_ne_zero m).symm α (hz 0).1 (hz m.succ).1,
@@ -288,7 +288,7 @@ theorem norm_givensTrackPath_o2Corners_sub {N : ℕ} (hN : 0 < N) {S₀ S₁ : D
     let p : D := twoIsoToO2P S₀
     let t₁ : D := twoIsoToO2T₁ S₀ S₁
     let t₂ : D := twoIsoToO2T₂ S₀ S₁
-    let c : Fin N → D := fun j ↦ cuntzWords p t₁ t₂ (N - 1) ⟨j.1, by omega⟩
+    let c : Fin N → D := fun j ↦ cuntzWords p t₁ t₂ (N - 1) ⟨j.val, by omega⟩
     let Q : Fin N → D := fun j ↦ c j * star (c j)
     let s : Fin (N + 1) → D := Fin.cases S₀ (fun j ↦ c j * S₁)
     ∃ hs : IsOrthoIsometries s,
@@ -299,8 +299,8 @@ theorem norm_givensTrackPath_o2Corners_sub {N : ℕ} (hN : 0 < N) {S₀ S₁ : D
         (∀ t₁ t₂ : I, |(N : ℝ) * (t₁ : ℝ) - (N : ℝ) * (t₂ : ℝ)| ≤ 1 → ‖x t₁ - x t₂‖ ≤ δ) →
         ∀ t : I,
           let grid : Fin (N + 1) → I := fun i ↦
-            ⟨(i.1 : ℝ) / (N : ℝ), by positivity,
-              div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.2) (Nat.cast_nonneg N)⟩
+            ⟨(i.val : ℝ) / (N : ℝ), by positivity,
+              div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (Nat.cast_nonneg N)⟩
           ‖(givensTrackPath hN hs t : D) *
               (x 0 * e₀ + ∑ j : Fin N, x (grid j.succ) * Q j) *
               star (givensTrackPath hN hs t : D) -
@@ -315,14 +315,14 @@ theorem norm_givensTrackPath_o2Corners_sub {N : ℕ} (hN : 0 < N) {S₀ S₁ : D
   have hss₀_p : star S₀ * p = 0 := by
     have := congrArg star hp_s₀; simpa [star_mul, hO2.star_p] using this
   have hss₀_c : ∀ j : Fin N, star S₀ * c j = 0 := fun j ↦ by
-    dsimp only [c]; rw [← (hc_abs ⟨j.1, by omega⟩).1, ← mul_assoc, hss₀_p, zero_mul]
+    dsimp only [c]; rw [← (hc_abs ⟨j.val, by omega⟩).1, ← mul_assoc, hss₀_p, zero_mul]
   have hsc_s₀ : ∀ j : Fin N, star (c j) * S₀ = 0 := fun j ↦ by
     have := congrArg star (hss₀_c j); simpa [star_mul] using this
   have hsc_c : ∀ i j : Fin N, star (c i) * c j = if i = j then p else 0 := fun i j ↦ by
-    have h := hc_orth ⟨i.1, by omega⟩ ⟨j.1, by omega⟩
+    have h := hc_orth ⟨i.val, by omega⟩ ⟨j.val, by omega⟩
     by_cases hij : i = j
     · subst hij; simpa [c] using h
-    · have hne : (⟨i.1, by omega⟩ : Fin (N - 1 + 1)) ≠ ⟨j.1, by omega⟩ :=
+    · have hne : (⟨i.val, by omega⟩ : Fin (N - 1 + 1)) ≠ ⟨j.val, by omega⟩ :=
         fun h' ↦ hij (Fin.ext (by simpa using congrArg Fin.val h'))
       simpa [c, hij, hne] using h
   have hs : IsOrthoIsometries s := by
@@ -351,7 +351,7 @@ theorem norm_givensTrackPath_o2Corners_sub {N : ℕ} (hN : 0 < N) {S₀ S₁ : D
     obtain ⟨hp, ht₁, hst₁, ht₂, hst₂⟩ :=
       commute_twoIsoToO2 h0.symm hs0.symm h1.symm hs1.symm
     refine Fin.cases ⟨h0, hs0⟩ (fun k ↦ ?_) j
-    have hc_comm := commute_cuntzWords hO2 hp ht₁ hst₁ ht₂ hst₂ (N - 1) ⟨k.1, by omega⟩
+    have hc_comm := commute_cuntzWords hO2 hp ht₁ hst₁ ht₂ hst₂ (N - 1) ⟨k.val, by omega⟩
     simp only [s, Fin.cases_succ, star_mul]
     exact ⟨hc_comm.1.symm.mul_right h1, hs1.mul_right hc_comm.2.symm⟩
   have hQ_comm : ∀ (u : I) (j : Fin N), Commute (x u) (Q j) := by
@@ -359,7 +359,7 @@ theorem norm_givensTrackPath_o2Corners_sub {N : ℕ} (hN : 0 < N) {S₀ S₁ : D
     obtain ⟨h0, hs0, h1, hs1⟩ := hx u
     obtain ⟨hp, ht₁, hst₁, ht₂, hst₂⟩ :=
       commute_twoIsoToO2 h0.symm hs0.symm h1.symm hs1.symm
-    have hc_comm := commute_cuntzWords hO2 hp ht₁ hst₁ ht₂ hst₂ (N - 1) ⟨j.1, by omega⟩
+    have hc_comm := commute_cuntzWords hO2 hp ht₁ hst₁ ht₂ hst₂ (N - 1) ⟨j.val, by omega⟩
     exact hc_comm.1.symm.mul_right hc_comm.2.symm
   let R_x : D := ∑ j : Fin N, x (grid j.succ) * (Q j - s j.succ * star (s j.succ))
   have hQ_sub_ortho : ∀ (j : Fin N) (i : Fin (N + 1)),
@@ -370,10 +370,10 @@ theorem norm_givensTrackPath_o2Corners_sub {N : ℕ} (hN : 0 < N) {S₀ S₁ : D
         Q j * (s j.succ * star (s j.succ)) = s j.succ * star (s j.succ) := by
       have hc_l : Q j * c j = c j := by
         dsimp only [Q]; rw [mul_assoc, hsc_c j j]; simp only [↓reduceIte]
-        exact (hc_abs ⟨j.1, by omega⟩).2
+        exact (hc_abs ⟨j.val, by omega⟩).2
       have hsc_r : star (c j) * Q j = star (c j) := by
         dsimp only [Q]; rw [← mul_assoc, hsc_c j j]; simp only [↓reduceIte]
-        have := congrArg star (hc_abs ⟨j.1, by omega⟩).2
+        have := congrArg star (hc_abs ⟨j.val, by omega⟩).2
         simpa [star_mul, hO2.star_p] using this
       refine ⟨?_, ?_⟩
       · change (c j * S₁) * star (c j * S₁) * Q j = (c j * S₁) * star (c j * S₁)
@@ -477,9 +477,9 @@ structure O2CornerFrame (D : Type*) [CStarAlgebra D] (N : ℕ) where
   hsum_1 : e₀ + ∑ j : Fin N, Q j = 1
   hQ_eq : ∀ j : Fin N,
     Q j = cuntzWords (twoIsoToO2P S₀) (twoIsoToO2T₁ S₀ S₁) (twoIsoToO2T₂ S₀ S₁) (N - 1)
-            ⟨j.1, by omega⟩ *
+            ⟨j.val, by omega⟩ *
           star (cuntzWords (twoIsoToO2P S₀) (twoIsoToO2T₁ S₀ S₁) (twoIsoToO2T₂ S₀ S₁) (N - 1)
-            ⟨j.1, by omega⟩)
+            ⟨j.val, by omega⟩)
   hcomm : ∀ {x : D},
     Commute S₀ x → Commute (star S₀) x → Commute S₁ x → Commute (star S₁) x →
     Commute x e₀ ∧ ∀ j : Fin N,
@@ -500,12 +500,12 @@ def O2CornerFrame.ofTwoIso {N : ℕ} (hN : 0 < N) {S₀ S₁ : D}
   let t₁ : D := twoIsoToO2T₁ S₀ S₁
   let t₂ : D := twoIsoToO2T₂ S₀ S₁
   have hO2 : IsO2Corner p t₁ t₂ := isO2Corner_twoIsoToO2 hS₀ hS₁ hS₀₁
-  let c : Fin N → D := fun j ↦ cuntzWords p t₁ t₂ (N - 1) ⟨j.1, by omega⟩
+  let c : Fin N → D := fun j ↦ cuntzWords p t₁ t₂ (N - 1) ⟨j.val, by omega⟩
   let Q : Fin N → D := fun j ↦ c j * star (c j)
   let t1j : Fin N → D := fun j ↦ c j * t₁ * star (c j)
   let t2j : Fin N → D := fun j ↦ c j * t₂ * star (c j)
   have hO2j : ∀ j : Fin N, IsO2Corner (Q j) (t1j j) (t2j j) :=
-    fun j ↦ isO2Corner_cuntzWord hO2 (N - 1) ⟨j.1, by omega⟩
+    fun j ↦ isO2Corner_cuntzWord hO2 (N - 1) ⟨j.val, by omega⟩
   obtain ⟨hc_abs, hc_orth, hc_sum⟩ := cuntzWords_props hO2 (N - 1)
   have he₀_sa : star e₀ = e₀ := by simp [e₀, star_mul]
   have he₀_sq : e₀ * e₀ = e₀ := by
@@ -516,10 +516,10 @@ def O2CornerFrame.ofTwoIso {N : ℕ} (hN : 0 < N) {S₀ S₁ : D}
   have hQ_sa : ∀ j, star (Q j) = Q j := fun j ↦ (hO2j j).star_p
   have hQ_mul : ∀ i j, Q i * Q j = if i = j then Q i else 0 := fun i j ↦ by
     have hsc : star (c i) * c j = if i = j then p else 0 := by
-      have h := hc_orth ⟨i.1, by omega⟩ ⟨j.1, by omega⟩
+      have h := hc_orth ⟨i.val, by omega⟩ ⟨j.val, by omega⟩
       by_cases hij : i = j
       · subst hij; simpa [c] using h
-      · have hne : (⟨i.1, by omega⟩ : Fin (N - 1 + 1)) ≠ ⟨j.1, by omega⟩ :=
+      · have hne : (⟨i.val, by omega⟩ : Fin (N - 1 + 1)) ≠ ⟨j.val, by omega⟩ :=
           fun h' ↦ hij (Fin.ext (by simpa using congrArg Fin.val h'))
         simpa [c, hij, hne] using h
     dsimp only [Q]
@@ -528,17 +528,17 @@ def O2CornerFrame.ofTwoIso {N : ℕ} (hN : 0 < N) {S₀ S₁ : D}
       _ = c i * (if i = j then p else 0) * star (c j) := by rw [hsc]
       _ = if i = j then c i * star (c i) else 0 := by
           split_ifs with h
-          · subst h; rw [(hc_abs ⟨i.1, by omega⟩).2]
+          · subst h; rw [(hc_abs ⟨i.val, by omega⟩).2]
           · simp
   have heQ : ∀ j, e₀ * Q j = 0 := fun j ↦ by
     have hep : e₀ * p = 0 := by
       dsimp only [e₀, p]; rw [twoIsoToO2P_def, mul_sub, mul_one, he₀_sq, sub_self]
     dsimp only [Q, c]
-    rw [← (hc_abs ⟨j.1, by omega⟩).1, ← mul_assoc, ← mul_assoc, hep, zero_mul, zero_mul]
+    rw [← (hc_abs ⟨j.val, by omega⟩).1, ← mul_assoc, ← mul_assoc, hep, zero_mul, zero_mul]
   have hsum_Q : ∑ j : Fin N, Q j = p := by
     let e : Fin N ≃ Fin (N - 1 + 1) :=
-      { toFun := fun j ↦ ⟨j.1, by omega⟩
-        invFun := fun k ↦ ⟨k.1, by omega⟩
+      { toFun := fun j ↦ ⟨j.val, by omega⟩
+        invFun := fun k ↦ ⟨k.val, by omega⟩
         left_inv := fun _ ↦ Fin.ext rfl
         right_inv := fun _ ↦ Fin.ext rfl }
     rw [← Equiv.sum_comp e.symm]
@@ -554,7 +554,7 @@ def O2CornerFrame.ofTwoIso {N : ℕ} (hN : 0 < N) {S₀ S₁ : D}
     intro x h0 hs0 h1 hs1
     obtain ⟨hp, ht₁, hst₁, ht₂, hst₂⟩ := commute_twoIsoToO2 h0 hs0 h1 hs1
     refine ⟨(h0.mul_left hs0).symm, fun j ↦ ?_⟩
-    obtain ⟨hc1, hc2⟩ := commute_cuntzWords hO2 hp ht₁ hst₁ ht₂ hst₂ (N - 1) ⟨j.1, by omega⟩
+    obtain ⟨hc1, hc2⟩ := commute_cuntzWords hO2 hp ht₁ hst₁ ht₂ hst₂ (N - 1) ⟨j.val, by omega⟩
     have hst1j : star (t1j j) = c j * star t₁ * star (c j) := by
       simp [t1j, star_mul, mul_assoc]
     have hst2j : star (t2j j) = c j * star t₂ * star (c j) := by
@@ -575,25 +575,26 @@ theorem O2CornerFrame.exists_givensTrack {N : ℕ} (hN : 0 < N) (fr : O2CornerFr
         (∀ t₁ t₂ : I, |(N : ℝ) * (t₁ : ℝ) - (N : ℝ) * (t₂ : ℝ)| ≤ 1 → ‖x t₁ - x t₂‖ ≤ δ) →
         ∀ t : I,
           let grid : Fin (N + 1) → I := fun i ↦
-            ⟨(i.1 : ℝ) / (N : ℝ), by positivity,
-              div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.2) (Nat.cast_nonneg N)⟩
+            ⟨(i.val : ℝ) / (N : ℝ), by positivity,
+              div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (Nat.cast_nonneg N)⟩
           ‖(givensTrackPath hN hs t : D) *
               (x 0 * fr.e₀ + ∑ j : Fin N, x (grid j.succ) * fr.Q j) *
               star (givensTrackPath hN hs t : D) -
             (x t * fr.e₀ + ∑ j : Fin N, x (grid j.succ) * fr.Q j)‖ ≤ 2 * δ := by
   obtain ⟨hs, hgiv⟩ := norm_givensTrackPath_o2Corners_sub hN fr.hS₀ fr.hS₁ fr.hS₀₁
   refine ⟨_, hs, fun x hx {δ} hδ hosc t ↦ ?_⟩
-  have hsum : ∀ u : I, x u * fr.e₀ + ∑ j : Fin N, x (⟨(j.succ.1 : ℝ) / (N : ℝ), by positivity,
-      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.succ.2) (Nat.cast_nonneg N)⟩ : I) *
+  have hsum : ∀ u : I, x u * fr.e₀ + ∑ j : Fin N, x (⟨(j.succ.val : ℝ) / (N : ℝ), by positivity,
+      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.succ.isLt)
+          (Nat.cast_nonneg N)⟩ : I) *
         fr.Q j =
       x u * (fr.S₀ * star fr.S₀) + ∑ j : Fin N,
-        x (⟨(j.succ.1 : ℝ) / (N : ℝ), by positivity,
-          div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.succ.2)
+        x (⟨(j.succ.val : ℝ) / (N : ℝ), by positivity,
+          div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ j.succ.isLt)
             (Nat.cast_nonneg N)⟩ : I) *
           (cuntzWords (twoIsoToO2P fr.S₀) (twoIsoToO2T₁ fr.S₀ fr.S₁)
-            (twoIsoToO2T₂ fr.S₀ fr.S₁) (N - 1) ⟨j.1, by omega⟩ *
+            (twoIsoToO2T₂ fr.S₀ fr.S₁) (N - 1) ⟨j.val, by omega⟩ *
           star (cuntzWords (twoIsoToO2P fr.S₀) (twoIsoToO2T₁ fr.S₀ fr.S₁)
-            (twoIsoToO2T₂ fr.S₀ fr.S₁) (N - 1) ⟨j.1, by omega⟩)) := by
+            (twoIsoToO2T₂ fr.S₀ fr.S₁) (N - 1) ⟨j.val, by omega⟩)) := by
     intro u
     rw [fr.he₀_eq]
     congr 1
@@ -745,8 +746,8 @@ theorem homotopy_approxUnitaryEquiv
   have hδ : 0 < δ := by positivity
   obtain ⟨N, hN, hosc⟩ := exists_uniform_grid_osc H hH_cont F hδ
   let grid : Fin (N + 1) → I := fun i ↦
-    ⟨(i.1 : ℝ) / (N : ℝ), by positivity,
-      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.2) (Nat.cast_nonneg N)⟩
+    ⟨(i.val : ℝ) / (N : ℝ), by positivity,
+      div_le_one_of_le₀ (by exact_mod_cast Nat.le_of_lt_succ i.isLt) (Nat.cast_nonneg N)⟩
   let E := CStarSequenceAlgebra B
   -- Exact isometry intertwiners in `E = B_∞` via nuclear excision
   have hV_ex : ∀ j : Fin N, ∃ v : E, star v * v = 1 ∧
@@ -766,8 +767,8 @@ theorem homotopy_approxUnitaryEquiv
   choose V' hV'_iso hV'_int using hV'_ex
   choose W' hW'_iso hW'_int using hW'_ex
   let X : Fin (4 * N) → E := fun idx ↦
-    let q := idx.1 / N
-    let r : Fin N := ⟨idx.1 % N, Nat.mod_lt _ hN⟩
+    let q := idx.val / N
+    let r : Fin N := ⟨idx.val % N, Nat.mod_lt _ hN⟩
     if q = 0 then V r else if q = 1 then W r else if q = 2 then V' r else W' r
   obtain ⟨S₀, S₁, hS₀, hS₁, hS₀₁, hS_B, hS_X⟩ :=
     exists_ortho_isometries_comm_seqIota_and_fin hB X
@@ -793,31 +794,31 @@ theorem homotopy_approxUnitaryEquiv
       have h1s : Commute (star S₁) (X i) := by
         rw [Commute, SemiconjBy]; have := congrArg star cs1.eq; simpa [star_mul] using this.symm
       exact ((fr.hcomm c0 h0s c1 h1s).2 j).1
-    have h0 : X ⟨j.1, by omega⟩ = V j := by
-      have hd : j.1 / N = 0 := Nat.div_eq_of_lt j.2
-      have hr : (⟨j.1 % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
-        Fin.ext (by dsimp only; exact Nat.mod_eq_of_lt j.2)
+    have h0 : X ⟨j.val, by omega⟩ = V j := by
+      have hd : j.val / N = 0 := Nat.div_eq_of_lt j.isLt
+      have hr : (⟨j.val % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
+        Fin.ext (by dsimp only; exact Nat.mod_eq_of_lt j.isLt)
       dsimp only [X]; rw [hd, hr]; simp
-    have h1 : X ⟨N + j.1, by omega⟩ = W j := by
-      have hd : (N + j.1) / N = 1 := by
-        rw [add_comm, Nat.add_div_right _ hN, Nat.div_eq_of_lt j.2, zero_add]
-      have hr : (⟨(N + j.1) % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
-        Fin.ext (by dsimp only; rw [Nat.add_mod_left, Nat.mod_eq_of_lt j.2])
+    have h1 : X ⟨N + j.val, by omega⟩ = W j := by
+      have hd : (N + j.val) / N = 1 := by
+        rw [add_comm, Nat.add_div_right _ hN, Nat.div_eq_of_lt j.isLt, zero_add]
+      have hr : (⟨(N + j.val) % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
+        Fin.ext (by dsimp only; rw [Nat.add_mod_left, Nat.mod_eq_of_lt j.isLt])
       dsimp only [X]; rw [hd, hr]; simp
-    have h2 : X ⟨2 * N + j.1, by omega⟩ = V' j := by
-      have hd : (2 * N + j.1) / N = 2 := by
-        rw [mul_comm 2 N, Nat.mul_add_div hN, Nat.div_eq_of_lt j.2, add_zero]
-      have hr : (⟨(2 * N + j.1) % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
-        Fin.ext (by dsimp only; rw [mul_comm 2 N, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2])
+    have h2 : X ⟨2 * N + j.val, by omega⟩ = V' j := by
+      have hd : (2 * N + j.val) / N = 2 := by
+        rw [mul_comm 2 N, Nat.mul_add_div hN, Nat.div_eq_of_lt j.isLt, add_zero]
+      have hr : (⟨(2 * N + j.val) % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
+        Fin.ext (by dsimp only; rw [mul_comm 2 N, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt])
       dsimp only [X]; rw [hd, hr]; simp
-    have h3 : X ⟨3 * N + j.1, by omega⟩ = W' j := by
-      have hd : (3 * N + j.1) / N = 3 := by
-        rw [mul_comm 3 N, Nat.mul_add_div hN, Nat.div_eq_of_lt j.2, add_zero]
-      have hr : (⟨(3 * N + j.1) % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
-        Fin.ext (by dsimp only; rw [mul_comm 3 N, Nat.mul_add_mod, Nat.mod_eq_of_lt j.2])
+    have h3 : X ⟨3 * N + j.val, by omega⟩ = W' j := by
+      have hd : (3 * N + j.val) / N = 3 := by
+        rw [mul_comm 3 N, Nat.mul_add_div hN, Nat.div_eq_of_lt j.isLt, add_zero]
+      have hr : (⟨(3 * N + j.val) % N, Nat.mod_lt _ hN⟩ : Fin N) = j :=
+        Fin.ext (by dsimp only; rw [mul_comm 3 N, Nat.mul_add_mod, Nat.mod_eq_of_lt j.isLt])
       dsimp only [X]; rw [hd, hr]; simp
-    exact ⟨h0 ▸ extract ⟨j.1, by omega⟩, h1 ▸ extract ⟨N + j.1, by omega⟩,
-      h2 ▸ extract ⟨2 * N + j.1, by omega⟩, h3 ▸ extract ⟨3 * N + j.1, by omega⟩⟩
+    exact ⟨h0 ▸ extract ⟨j.val, by omega⟩, h1 ▸ extract ⟨N + j.val, by omega⟩,
+      h2 ▸ extract ⟨2 * N + j.val, by omega⟩, h3 ▸ extract ⟨3 * N + j.val, by omega⟩⟩
   let u0 : Fin N → E := fun j ↦
     gabeCornerUnitary (fr.Q j) (fr.t1 j) (fr.t2 j) (V j * fr.Q j) (W j * fr.Q j)
   let u1 : Fin N → E := fun j ↦
@@ -879,7 +880,7 @@ theorem homotopy_approxUnitaryEquiv
           ((givensTrackPath hN hs 1 : E) * ((U0 : E) * seqIota B (φ a) * star (U0 : E)) *
               star (givensTrackPath hN hs 1 : E) -
             (U1 : E) * seqIota B (ψ a) * star (U1 : E)) * (U1 : E) := by
-      have hU1l : star (U1 : E) * (U1 : E) = 1 := U1.2.1
+      have hU1l : star (U1 : E) * (U1 : E) = 1 := U1.property.1
       simp only [Z, Submonoid.coe_mul, Unitary.coe_star, star_mul, star_star]
       calc star (U1 : E) * (givensTrackPath hN hs 1 : E) * (U0 : E) * seqIota B (φ a) *
               (star (U0 : E) * (star (givensTrackPath hN hs 1 : E) * (U1 : E))) -

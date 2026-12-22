@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Lp.Reflexive
 import TauCeti.Analysis.Normed.Module.Dual.Functoriality
 import TauCeti.Analysis.Normed.Module.Dual.LocalReflexivity
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Adjoint
 
 /-!
@@ -272,7 +273,7 @@ structure NormedOperatorIdeal extends OperatorIdeal.{u} where
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
     [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
     (S : F →L[ℂ] G) (T : component E F) (R : H →L[ℂ] E),
-    opNorm ⟨S.comp (T.1.comp R), comp_mem S T.1 R T.2⟩ ≤ ‖S‖ * opNorm T * ‖R‖
+    opNorm ⟨S.comp (T.val.comp R), comp_mem S T.val R T.property⟩ ≤ ‖S‖ * opNorm T * ‖R‖
 
 namespace NormedOperatorIdeal
 
@@ -288,7 +289,7 @@ theorem ext {N₁ N₂ : NormedOperatorIdeal.{u}}
       N₁.opNorm ⟨T, h₁⟩ = N₂.opNorm ⟨T, h₂⟩) : N₁ = N₂ := by
   have hI : N₁.toOperatorIdeal = N₂.toOperatorIdeal := OperatorIdeal.ext hc
   cases N₁; cases N₂; dsimp at hI; subst hI; congr
-  funext E F _ _ _ _ _ _ T; exact hn T.1 T.2 T.2
+  funext E F _ _ _ _ _ _ T; exact hn T.val T.property T.property
 
 section NormLaws
 
@@ -316,8 +317,8 @@ theorem opNorm_nonneg (T : N.component E F) : 0 ≤ N.opNorm T :=
 
 /-- Left ideal norm inequality for postcomposition. -/
 theorem opNorm_comp_left_le (S : F →L[ℂ] G) (T : N.component E F) :
-    N.opNorm ⟨S.comp T.1, N.comp_left_mem S T.2⟩ ≤ ‖S‖ * N.opNorm T := by
-  have h : N.opNorm ⟨S.comp T.1, N.comp_left_mem S T.2⟩ ≤
+    N.opNorm ⟨S.comp T.val, N.comp_left_mem S T.property⟩ ≤ ‖S‖ * N.opNorm T := by
+  have h : N.opNorm ⟨S.comp T.val, N.comp_left_mem S T.property⟩ ≤
       ‖S‖ * N.opNorm T * ‖ContinuousLinearMap.id ℂ E‖ := by
     simpa using N.opNorm_comp_le S T (ContinuousLinearMap.id ℂ E)
   exact h.trans (mul_le_of_le_one_right (mul_nonneg (norm_nonneg S) (N.opNorm_nonneg T))
@@ -325,8 +326,8 @@ theorem opNorm_comp_left_le (S : F →L[ℂ] G) (T : N.component E F) :
 
 /-- Right ideal norm inequality for precomposition. -/
 theorem opNorm_comp_right_le (T : N.component E F) (R : H →L[ℂ] E) :
-    N.opNorm ⟨T.1.comp R, N.comp_right_mem R T.2⟩ ≤ N.opNorm T * ‖R‖ := by
-  have h : N.opNorm ⟨T.1.comp R, N.comp_right_mem R T.2⟩ ≤
+    N.opNorm ⟨T.val.comp R, N.comp_right_mem R T.property⟩ ≤ N.opNorm T * ‖R‖ := by
+  have h : N.opNorm ⟨T.val.comp R, N.comp_right_mem R T.property⟩ ≤
       ‖ContinuousLinearMap.id ℂ F‖ * N.opNorm T * ‖R‖ := by
     simpa using N.opNorm_comp_le (ContinuousLinearMap.id ℂ F) T R
   exact h.trans (mul_le_mul_of_nonneg_right
@@ -494,8 +495,8 @@ def toNormedOperatorIdeal (I : OperatorIdeal.{u}) : NormedOperatorIdeal.{u} wher
   opNorm_smul := fun {E F} _ _ _ _ _ _ c T ↦ norm_smul c (T : E →L[ℂ] F)
   norm_le_opNorm := fun _ ↦ le_rfl
   opNorm_smulRight := fun f y ↦ f.norm_smulRight_apply y
-  opNorm_comp_le := fun S T R ↦ (opNorm_comp_le S (T.1.comp R)).trans <| by
-    rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (opNorm_comp_le T.1 R) (norm_nonneg S)
+  opNorm_comp_le := fun S T R ↦ (opNorm_comp_le S (T.val.comp R)).trans <| by
+    rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (opNorm_comp_le T.val R) (norm_nonneg S)
 
 @[simp] theorem toNormedOperatorIdeal_toOperatorIdeal (I : OperatorIdeal.{u}) :
     I.toNormedOperatorIdeal.toOperatorIdeal = I := rfl
@@ -612,33 +613,33 @@ namespace NormedOperatorIdeal
 def dual (N : NormedOperatorIdeal.{u}) : NormedOperatorIdeal.{u} where
   toOperatorIdeal := N.toOperatorIdeal.dual
   opNorm {E F} _ _ _ _ _ _ T :=
-    N.opNorm ⟨(precomp ℂ T.1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-      (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.1).1 T.2⟩
+    N.opNorm ⟨(precomp ℂ T.val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+      (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.val).1 T.property⟩
   opNorm_add_le {E F} _ _ _ _ _ _ S T := by
     let pS : N.component (StrongDual ℂ F) (StrongDual ℂ E) :=
-      ⟨(precomp ℂ S.1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal S.1).1 S.2⟩
+      ⟨(precomp ℂ S.val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal S.val).1 S.property⟩
     let pT : N.component (StrongDual ℂ F) (StrongDual ℂ E) :=
-      ⟨(precomp ℂ T.1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.1).1 T.2⟩
-    have hadd : (⟨(precomp ℂ (S + T).1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal (S + T).1).1 (S + T).2⟩ :
+      ⟨(precomp ℂ T.val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.val).1 T.property⟩
+    have hadd : (⟨(precomp ℂ (S + T).val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal (S + T).val).1 (S + T).property⟩ :
         N.component (StrongDual ℂ F) (StrongDual ℂ E)) = pS + pT := by
       ext g x; simp [pS, pT]
     rw [hadd]; exact N.opNorm_add_le pS pT
   opNorm_smul {E F} _ _ _ _ _ _ c T := by
     let pT : N.component (StrongDual ℂ F) (StrongDual ℂ E) :=
-      ⟨(precomp ℂ T.1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.1).1 T.2⟩
-    have hsmul : (⟨(precomp ℂ (c • T).1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal (c • T).1).1 (c • T).2⟩ :
+      ⟨(precomp ℂ T.val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.val).1 T.property⟩
+    have hsmul : (⟨(precomp ℂ (c • T).val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal (c • T).val).1 (c • T).property⟩ :
         N.component (StrongDual ℂ F) (StrongDual ℂ E)) = c • pT := by
       ext g x; simp [pT]
     rw [hsmul]; exact N.opNorm_smul c pT
   norm_le_opNorm {E F} _ _ _ _ _ _ T := by
-    rw [← norm_precomp (𝕜 := ℂ) T.1]
-    exact N.norm_le_opNorm ⟨(precomp ℂ T.1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-      (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.1).1 T.2⟩
+    rw [← norm_precomp (𝕜 := ℂ) T.val]
+    exact N.norm_le_opNorm ⟨(precomp ℂ T.val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+      (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.val).1 T.property⟩
   opNorm_smulRight := fun {E F} _ _ _ _ _ _ f y ↦ by
     have heq : (⟨(precomp ℂ (f.smulRight y) : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
         (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal (f.smulRight y)).1
@@ -652,14 +653,14 @@ def dual (N : NormedOperatorIdeal.{u}) : NormedOperatorIdeal.{u} where
   opNorm_comp_le := fun {H E F G} _ _ _ _ _ _ _ _ _ _ _ _ S T R ↦ by
     let R' : StrongDual ℂ E →L[ℂ] StrongDual ℂ H := precomp ℂ R
     let S' : StrongDual ℂ G →L[ℂ] StrongDual ℂ F := precomp ℂ S
-    let T' : StrongDual ℂ F →L[ℂ] StrongDual ℂ E := precomp ℂ T.1
+    let T' : StrongDual ℂ F →L[ℂ] StrongDual ℂ E := precomp ℂ T.val
     let pT : N.component (StrongDual ℂ F) (StrongDual ℂ E) :=
-      ⟨T', (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.1).1 T.2⟩
-    have heq : (⟨(precomp ℂ (S.comp (T.1.comp R)) : StrongDual ℂ G →L[ℂ] StrongDual ℂ H),
-        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal (S.comp (T.1.comp R))).1
-          (N.toOperatorIdeal.dual.comp_mem S T.1 R T.2)⟩ :
+      ⟨T', (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.val).1 T.property⟩
+    have heq : (⟨(precomp ℂ (S.comp (T.val.comp R)) : StrongDual ℂ G →L[ℂ] StrongDual ℂ H),
+        (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal (S.comp (T.val.comp R))).1
+          (N.toOperatorIdeal.dual.comp_mem S T.val R T.property)⟩ :
         N.component (StrongDual ℂ G) (StrongDual ℂ H)) =
-        ⟨R'.comp (T'.comp S'), N.comp_mem R' T' S' pT.2⟩ := by ext g x; rfl
+        ⟨R'.comp (T'.comp S'), N.comp_mem R' T' S' pT.property⟩ := by ext g x; rfl
     dsimp only; rw [heq]
     refine (N.opNorm_comp_le R' pT S').trans_eq ?_
     have hR : ‖R'‖ = ‖R‖ := norm_precomp R
@@ -672,8 +673,8 @@ def dual (N : NormedOperatorIdeal.{u}) : NormedOperatorIdeal.{u} where
 @[simp] theorem dual_opNorm (N : NormedOperatorIdeal.{u}) {E F : Type u}
     [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] (T : N.dual.component E F) :
-    N.dual.opNorm T = N.opNorm ⟨(precomp ℂ T.1 : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
-      (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.1).1 T.2⟩ := rfl
+    N.dual.opNorm T = N.opNorm ⟨(precomp ℂ T.val : StrongDual ℂ F →L[ℂ] StrongDual ℂ E),
+      (OperatorIdeal.mem_dual_component_iff N.toOperatorIdeal T.val).1 T.property⟩ := rfl
 
 end NormedOperatorIdeal
 

@@ -40,6 +40,11 @@ presented, and the Sit--Siu residue-minimum theorem that every subsemigroup of $
   `Semigroup.isMulFG_and_isFinitelyPresented_of_injective_multiplicative_pnat`,
   `Subsemigroup.numericalTwoThree`, `Monoid.not_isFinitelyPresented_multiplicative_finsupp_nat`,
   `Semigroup.not_isFinitelyPresented_freeCommSemigroup_nat`: Sit--Siu theorem and witnesses.
+
+## References
+
+* Jung Won Cho, Nik Ruskuc, *On Finite Presentability of Subsemigroups of the Monogenic Free
+  Inverse Semigroup*, arXiv:2404.05244 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -153,7 +158,7 @@ theorem exists_finite_subset_addConGen_eq_finsupp {α : Type u} [Finite α] (c :
       fun ⟨⟨u, v⟩, huv, hx⟩ ↦ ⟨u, v, huv, hx.symm⟩⟩
   obtain ⟨s, hs_sub, hs_eq⟩ := (Submodule.fg_span_iff_fg_span_finset_subset
     (b '' {p | c p.1 p.2})).mp (hspan ▸ IsNoetherian.noetherian (c.binomialIdeal ℤ))
-  choose g hg_mem hg_eq using fun x : s ↦ hs_sub x.2
+  choose g hg_mem hg_eq using fun x : s ↦ hs_sub x.property
   have hR₀_sub : Set.range g ⊆ {p | c p.1 p.2} := by rintro _ ⟨x, rfl⟩; exact hg_mem x
   refine ⟨Set.range g, hR₀_sub, Set.finite_range g,
     le_antisymm (addConGen_le.mpr fun _ _ h ↦ hR₀_sub h) ?_⟩
@@ -209,7 +214,7 @@ private lemma exists_surjective_finsupp_commMonoid {M : Type u} [CommMonoid M] [
   classical
   obtain ⟨S, hS⟩ := Monoid.exists_of_isMulFG M
   let n : ℕ := Fintype.card S; let eS : Fin n ≃ S := (Fintype.equivFin S).symm
-  let θ : Fin n → M := fun i ↦ (eS i).1
+  let θ : Fin n → M := fun i ↦ (eS i).val
   let π : Multiplicative (Fin n →₀ ℕ) →* M :=
     { toFun := fun u ↦ (Multiplicative.toAdd u).prod fun i k ↦ θ i ^ k
       map_one' := Finsupp.prod_zero_index
@@ -470,7 +475,7 @@ theorem isFinitelyPresented_of_commSemigroup_isMulFG {S : Type u} [CommSemigroup
   · exact isFinitelyPresented_of_isEmpty
   · obtain ⟨A, hA⟩ := exists_of_isMulFG S
     let n : ℕ := Fintype.card A; let eA : Fin n ≃ A := (Fintype.equivFin A).symm
-    let θ : Fin n → S := fun i ↦ (eA i).1
+    let θ : Fin n → S := fun i ↦ (eA i).val
     have hθ_surj : Function.Surjective (FreeSemigroup.lift θ) := fun s ↦ by
       have hs : s ∈ Subsemigroup.closure (A : Set S) := hA ▸ Subsemigroup.mem_top s
       induction hs using Subsemigroup.closure_induction with
@@ -577,12 +582,12 @@ theorem Subsemigroup.fg_multiplicative_pnat (T : Subsemigroup (Multiplicative �
     have hz' : z ∈ (T : Set (Multiplicative ℕ+)) := hz; rw [hEmpty] at hz'; exact hz'.elim
   · let m : ℕ+ := Multiplicative.toAdd x
     let S_res : Set (Fin m) := {r : Fin m | ∃ k : ℕ,
-      ∃ hk : 0 < k, Multiplicative.ofAdd (mkPNat k hk) ∈ T ∧ k % (m : ℕ) = r.1}
+      ∃ hk : 0 < k, Multiplicative.ofAdd (mkPNat k hk) ∈ T ∧ k % (m : ℕ) = r.val}
     let g : S_res → Multiplicative ℕ+ := fun r ↦
-      Multiplicative.ofAdd (mkPNat (Nat.find r.2) (Nat.find_spec r.2).1)
+      Multiplicative.ofAdd (mkPNat (Nat.find r.property) (Nat.find_spec r.property).1)
     let G : Set (Multiplicative ℕ+) := {x} ∪ Set.range g
     have hG_sub : G ⊆ (T : Set (Multiplicative ℕ+)) := by
-      rintro z (rfl | ⟨r, rfl⟩); exacts [hx, (Nat.find_spec r.2).2.1]
+      rintro z (rfl | ⟨r, rfl⟩); exacts [hx, (Nat.find_spec r.property).2.1]
     refine Subsemigroup.fg_iff.mpr ⟨G, le_antisymm (Subsemigroup.closure_le.mpr hG_sub) ?_,
       (Set.finite_singleton x).union (Set.finite_range g)⟩
     intro y hy; let n : ℕ+ := Multiplicative.toAdd y
@@ -590,9 +595,9 @@ theorem Subsemigroup.fg_multiplicative_pnat (T : Subsemigroup (Multiplicative �
       rw [show mkPNat (n : ℕ) n.pos = n from PNat.eq rfl, ofAdd_toAdd]
     let r : S_res :=
       ⟨⟨(n : ℕ) % (m : ℕ), Nat.mod_lt (n : ℕ) m.pos⟩, ⟨(n : ℕ), n.pos, hny ▸ hy, rfl⟩⟩
-    let a : ℕ := Nat.find r.2; have ha_pos : 0 < a := (Nat.find_spec r.2).1
-    have ha_mod : a % (m : ℕ) = (n : ℕ) % (m : ℕ) := (Nat.find_spec r.2).2.2
-    have ha_le : a ≤ (n : ℕ) := Nat.find_min' r.2 ⟨n.pos, hny ▸ hy, rfl⟩
+    let a : ℕ := Nat.find r.property; have ha_pos : 0 < a := (Nat.find_spec r.property).1
+    have ha_mod : a % (m : ℕ) = (n : ℕ) % (m : ℕ) := (Nat.find_spec r.property).2.2
+    have ha_le : a ≤ (n : ℕ) := Nat.find_min' r.property ⟨n.pos, hny ▸ hy, rfl⟩
     obtain ⟨q, hq⟩ := (Nat.modEq_iff_dvd' ha_le).mp ha_mod
     have hstep (k : ℕ) : Multiplicative.ofAdd (mkPNat (a + (m : ℕ) * k)
         (Nat.add_pos_left ha_pos _)) ∈ Subsemigroup.closure G := by
@@ -616,8 +621,9 @@ theorem AddSubsemigroup.fg_pnat (T : AddSubsemigroup ℕ+) : IsAddFG T := by
   let T_mul : Subsemigroup (Multiplicative ℕ+) :=
     { carrier := Multiplicative.toAdd ⁻¹' (T : Set ℕ+), mul_mem' := fun ha hb ↦ T.add_mem ha hb }
   let e : Multiplicative T ≃* T_mul :=
-    { toFun := fun z ↦ ⟨Multiplicative.ofAdd (Multiplicative.toAdd z).1, (Multiplicative.toAdd z).2⟩
-      invFun := fun w ↦ Multiplicative.ofAdd ⟨Multiplicative.toAdd w.1, w.2⟩
+    { toFun := fun z ↦ ⟨Multiplicative.ofAdd (Multiplicative.toAdd z).val,
+        (Multiplicative.toAdd z).property⟩
+      invFun := fun w ↦ Multiplicative.ofAdd ⟨Multiplicative.toAdd w.val, w.property⟩
       left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl, map_mul' := fun _ _ ↦ rfl }
   exact isMulFG_multiplicative_iff.mp
     ((isMulFG_congr e).mpr (Subsemigroup.fg_multiplicative_pnat T_mul))
@@ -634,13 +640,13 @@ theorem Semigroup.fg_and_isFinitelyPresented_of_mulEquiv_multiplicative_pnat
     T.FG ∧ Semigroup.IsFinitelyPresented T := by
   let T' : Subsemigroup (Multiplicative ℕ+) := T.map e.toMulHom
   let eT : T ≃* T' :=
-    { toFun := fun x ↦ ⟨e x.1, x.1, x.2, rfl⟩
-      invFun := fun y ↦ ⟨e.symm y.1, by
-        rcases y.2 with ⟨x, hx, hxe⟩; rw [← hxe, MulEquiv.coe_toMulHom, e.symm_apply_apply]
+    { toFun := fun x ↦ ⟨e x.val, x.val, x.property, rfl⟩
+      invFun := fun y ↦ ⟨e.symm y.val, by
+        rcases y.property with ⟨x, hx, hxe⟩; rw [← hxe, MulEquiv.coe_toMulHom, e.symm_apply_apply]
         exact hx⟩
-      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.1)
-      map_mul' := fun x₁ x₂ ↦ Subtype.ext (map_mul e x₁.1 x₂.1) }
+      left_inv := fun x ↦ Subtype.ext (e.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (e.apply_symm_apply y.val)
+      map_mul' := fun x₁ x₂ ↦ Subtype.ext (map_mul e x₁.val x₂.val) }
   have hFP := (Semigroup.mulEquiv_isFinitelyPresented_iff eT).mpr
     (Subsemigroup.isFinitelyPresented_multiplicative_pnat T')
   exact ⟨hFP.subsemigroup_fg, hFP⟩
@@ -711,7 +717,7 @@ instance instNontrivialNumericalTwoThree : Nontrivial numericalTwoThree :=
   ⟨⟨⟨Multiplicative.ofAdd 2, by rw [mem_numericalTwoThree_iff, toAdd_ofAdd]⟩,
     ⟨Multiplicative.ofAdd 3, by rw [mem_numericalTwoThree_iff, toAdd_ofAdd]; decide⟩,
     fun h ↦ by
-      have hval := congrArg (fun z : numericalTwoThree ↦ Multiplicative.toAdd z.1) h
+      have hval := congrArg (fun z : numericalTwoThree ↦ Multiplicative.toAdd z.val) h
       simp only [toAdd_ofAdd] at hval; exact absurd hval (by decide)⟩⟩
 
 /-- `Subsemigroup.numericalTwoThree` is finitely generated. -/
@@ -742,7 +748,7 @@ theorem Monoid.not_isFinitelyPresented_multiplicative_finsupp_nat :
     { carrier := {x | (Multiplicative.toAdd x) k = 0}, one_mem' := rfl
       mul_mem' := fun {a b} (ha : _ = 0) (hb : _ = 0) ↦ by
         change (Multiplicative.toAdd a + Multiplicative.toAdd b) k = 0
-        rw [Finsupp.add_apply, ha, hb, add_zero] }
+        rw [add_apply, ha, hb, add_zero] }
   have hle : Submonoid.closure (S : Set (Multiplicative (ℕ →₀ ℕ))) ≤ P :=
     Submonoid.closure_le.mpr fun x hx ↦ hk x hx
   have hmem : Multiplicative.ofAdd (Finsupp.single k 1) ∈ P := (hS ▸ hle) (Submonoid.mem_top _)
@@ -759,7 +765,7 @@ theorem Semigroup.not_isFinitelyPresented_freeCommSemigroup_nat :
     { carrier := {x | x.toFinsupp k = 0}
       mul_mem' := fun {a b} (ha : _ = 0) (hb : _ = 0) ↦ by
         change (a * b).toFinsupp k = 0
-        rw [FreeCommSemigroup.toFinsupp_mul, Finsupp.add_apply, ha, hb, add_zero] }
+        rw [FreeCommSemigroup.toFinsupp_mul, add_apply, ha, hb, add_zero] }
   have hle : Subsemigroup.closure (S : Set (FreeCommSemigroup ℕ)) ≤ P :=
     Subsemigroup.closure_le.mpr fun x hx ↦ hk x hx
   have hmem : FreeCommSemigroup.of k ∈ P := (hS ▸ hle) (Subsemigroup.mem_top _)

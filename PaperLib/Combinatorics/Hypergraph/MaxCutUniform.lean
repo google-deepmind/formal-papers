@@ -32,6 +32,11 @@ conjectures with finite and universe-polymorphic equivalences, and verifies exac
   `TauCeti.UniformHypergraph.linearCutSurplusConjecture_iff_forall_type`
 - `MultiHypergraph.completeGraphThree`, `MultiHypergraph.completeTripleFin3`,
   `MultiHypergraph.completeTripleFin4`, `MultiHypergraph.exists_maxCut_witnesses`
+
+## References
+
+* Eero Räty, István Tomon, *Large cuts in hypergraphs via energy*, arXiv:2410.01682 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -288,7 +293,7 @@ private lemma push_invariance {U W : Type*} [DecidableEq W]
 noncomputable def restrictVerts (H : UniformHypergraph r V) :
     UniformHypergraph r H.toMultiHypergraph.verts where
   edges := @Finset.image (Finset V) (Finset H.toMultiHypergraph.verts) (Classical.decEq _)
-    (fun e ↦ @Finset.filter H.toMultiHypergraph.verts (fun x ↦ x.1 ∈ e)
+    (fun e ↦ @Finset.filter H.toMultiHypergraph.verts (fun x ↦ x.val ∈ e)
       (Classical.decPred _) Finset.univ)
     H.edges
   edge_card e he := by
@@ -299,9 +304,9 @@ noncomputable def restrictVerts (H : UniformHypergraph r V) :
       rw [toMultiHypergraph_verts, Subsingleton.elim (Classical.decEq V) inferInstance,
         Finset.mem_biUnion]
       exact ⟨e₀, he₀, hv⟩
-    have hbij : #(@Finset.filter H.toMultiHypergraph.verts (fun x ↦ x.1 ∈ e₀)
+    have hbij : #(@Finset.filter H.toMultiHypergraph.verts (fun x ↦ x.val ∈ e₀)
         (Classical.decPred _) Finset.univ) = #e₀ :=
-      Finset.card_bij (fun x _ ↦ x.1)
+      Finset.card_bij (fun x _ ↦ x.val)
         (fun _ hx ↦ (@Finset.mem_filter _ _ (Classical.decPred _) _ _).mp hx |>.2)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         fun v hv ↦ ⟨⟨v, hsub hv⟩,
@@ -319,7 +324,7 @@ theorem restrictVerts_invariants (H : UniformHypergraph r V) :
     rw [Finset.mem_image]
     constructor
     · intro he
-      let e' : Finset H.toMultiHypergraph.verts := Finset.univ.filter fun x ↦ x.1 ∈ e
+      let e' : Finset H.toMultiHypergraph.verts := Finset.univ.filter fun x ↦ x.val ∈ e
       have he'_mem : e' ∈ H.restrictVerts.edges := by
         change e' ∈ @Finset.image (Finset V) (Finset H.toMultiHypergraph.verts)
           (Classical.decEq _) _ H.edges
@@ -340,7 +345,7 @@ theorem restrictVerts_invariants (H : UniformHypergraph r V) :
         (Classical.decEq _) _ H.edges at he'
       rw [Subsingleton.elim (Classical.decEq _) inferInstance, Finset.mem_image] at he'
       rcases he' with ⟨e₀, he₀, rfl⟩
-      have heq : (@Finset.filter H.toMultiHypergraph.verts (fun x ↦ x.1 ∈ e₀)
+      have heq : (@Finset.filter H.toMultiHypergraph.verts (fun x ↦ x.val ∈ e₀)
           (Classical.decPred _) Finset.univ).image Subtype.val = e₀ := by
         ext v; simp only [Finset.mem_image, @Finset.mem_filter _ _ (Classical.decPred _),
           Finset.mem_univ, true_and, Subtype.exists]
@@ -772,13 +777,13 @@ theorem exists_maxCut_witnesses :
       rcases hex2 with ⟨e₁, e₂, hene, he₁, he₂, hsub₁, hsub₂⟩
       have hnot_mem : ∀ e ∈ completeTripleFin4.edges, {u, v} ⊆ e →
           e ∉ completeTripleFin4.kCutEdges 3 c := fun e he hsub hm ↦ by
-        have hinj_e : Function.Injective (fun x : e ↦ c x.1) := by
-          have hsurj : Function.Surjective (fun x : e ↦ c x.1) := fun i ↦ by
+        have hinj_e : Function.Injective (fun x : e ↦ c x.val) := by
+          have hsurj : Function.Surjective (fun x : e ↦ c x.val) := fun i ↦ by
             obtain ⟨w, hw, hcw⟩ := (mem_kCutEdges_iff.mp hm).2 i
             dsimp only [completeTripleFin4] at hw
             rw [TauCeti.UniformHypergraph.toMultiHypergraph_inc_of_mem he] at hw
             exact ⟨⟨w, hw⟩, hcw⟩
-          exact (Fintype.bijective_iff_surjective_and_card (fun x : e ↦ c x.1)).mpr
+          exact (Fintype.bijective_iff_surjective_and_card (fun x : e ↦ c x.val)).mpr
             ⟨hsurj, by
               rw [Fintype.card_coe, Fintype.card_fin]
               exact (TauCeti.UniformHypergraph.complete 3 (Fin 4)).edge_card e he⟩ |>.1

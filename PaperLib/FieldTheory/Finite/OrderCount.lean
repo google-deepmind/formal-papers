@@ -50,6 +50,11 @@ field `K`.
   `Polynomial.card_monicIrreduciblesFinset_orderOf_five_deg_four_zmod_two`,
   `Polynomial.card_monicIrreduciblesFinset_orderOf_five_deg_two_zmod_two`,
   `Polynomial.orderOf_quotientXUnit_one_cyclotomic_five_zmod_two`.
+
+## References
+
+* Ghurumuruhan Ganesan, *Linear Recurrences over a Finite Field with Exactly Two Periods*,
+  arXiv:2103.00827 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -255,12 +260,12 @@ theorem orderOf_quotientXUnit_one_prod_attach {ι : Type*} (s : Finset ι) {f : 
       (by rw [eval_prod]; exact Finset.prod_ne_zero_iff.mpr hf0 :
         (∏ i ∈ s, f i).eval 0 ≠ 0)) :
     orderOf (quotientXUnit (∏ i ∈ s, f i) 1 hprod0) =
-      s.attach.lcm (fun i ↦ orderOf (quotientXUnit (f i.1) 1 (hf0 i.1 i.2))) := by
-  have hcop' : Set.Pairwise (s.attach : Set {i // i ∈ s}) fun i j ↦ IsCoprime (f i.1) (f j.1) :=
-    fun i _ j _ hij ↦ hcop i.2 j.2 (fun h ↦ hij (Subtype.ext h))
+      s.attach.lcm (fun i ↦ orderOf (quotientXUnit (f i.val) 1 (hf0 i.val i.property))) := by
+  have hcop' : Set.Pairwise (s.attach : Set {i // i ∈ s}) fun i j ↦ IsCoprime (f i.val) (f j.val) :=
+    fun i _ j _ hij ↦ hcop i.property j.property (fun h ↦ hij (Subtype.ext h))
   generalize hP : ∏ i ∈ s, f i = P at hprod0 ⊢
-  obtain rfl : P = ∏ i ∈ s.attach, f i.1 := hP.symm.trans (Finset.prod_attach s f).symm
-  exact orderOf_quotientXUnit_one_prod s.attach hcop' (fun i ↦ hf0 i.1 i.2) hprod0
+  obtain rfl : P = ∏ i ∈ s.attach, f i.val := hP.symm.trans (Finset.prod_attach s f).symm
+  exact orderOf_quotientXUnit_one_prod s.attach hcop' (fun i ↦ hf0 i.val i.property) hprod0
 
 /-- `orderOf (quotientXUnit (P ^ e) 1 hPe0) = orderOf (quotientXUnit P e hP0)`. -/
 theorem orderOf_quotientXUnit_one_pow {P : K[X]} (e : ℕ) (hP0 : P.eval 0 ≠ 0)

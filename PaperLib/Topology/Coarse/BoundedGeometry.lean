@@ -840,7 +840,7 @@ private lemma dist_zero_bcfIndicator_le (R : ℝ) (hR : 0 ≤ R) (S : Finset ℕ
 private lemma two_mul_lt_dist_bcfIndicator (R : ℝ) (hR : 0 ≤ R) {S T : Finset ℕ} (hne : S ≠ T) :
     2 * R < dist (bcfIndicator R hR S) (bcfIndicator R hR T) := by
   have hpos : 0 ≤ 2 * R + 1 := by linarith
-  obtain ⟨n, hn⟩ := Finset.nonempty_iff_ne_empty.mpr (symmDiff_eq_bot.not.mpr hne)
+  obtain ⟨n, hn⟩ := Finset.ne_empty_iff_nonempty.mp (symmDiff_eq_bot.not.mpr hne)
   have hd : dist (bcfIndicator R hR S n) (bcfIndicator R hR T n) = 2 * R + 1 := by
     rcases Finset.mem_symmDiff.mp hn with ⟨hnS, hnT⟩ | ⟨hnT, hnS⟩
     · simp [bcfIndicator, hnS, hnT, abs_of_nonneg hpos]

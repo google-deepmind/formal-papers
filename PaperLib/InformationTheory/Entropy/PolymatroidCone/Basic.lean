@@ -51,6 +51,8 @@ dependencies.
 - T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley, 2006.
 - I. Csiszár and J. Körner, *Information Theory: Coding Theorems for Discrete Memoryless Systems*,
   2nd ed., Cambridge University Press, 2011.
+* Stefan Mengel, Andrei Romashchenko, *Size Bounds for CQs Under Acyclic Constraints*,
+  arXiv:2608.26775 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace PaperLib.InformationTheory
@@ -283,9 +285,9 @@ private lemma subsetEntropyReal_map_piCongrRight {I : Type*}
   have hES_symm : Measurable ES.symm := Measurable.of_discrete
   let eS : (∀ _ : S, α) ≃ᵐ (∀ _ : S, β) := ⟨ES, hES_meas, hES_symm⟩
   have hS_meas : Measurable (S.restrict : (I → α) → (∀ _ : S, α)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hSb_meas : Measurable (S.restrict : (I → β) → (∀ _ : S, β)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hmap : (p.map E).toMeasure.map S.restrict = (p.toMeasure.map S.restrict).map eS := by
     rw [← PMF.toMeasure_map E p hE_meas, Measure.map_map hSb_meas hE_meas,
       Measure.map_map eS.measurable hS_meas]
@@ -355,25 +357,25 @@ theorem IsEntropicRank.subtype {I : Type*} [DecidableEq I] {h : Finset I → ℝ
     (hh : IsEntropicRank h) (X : Finset I) :
     IsEntropicRank (fun S : Finset ↥X ↦ h (S.image Subtype.val)) := by
   obtain ⟨n, hn, p, hp⟩ := hh
-  let proj : (I → Fin n) → (↥X → Fin n) := fun f i ↦ f i.1
+  let proj : (I → Fin n) → (↥X → Fin n) := fun f i ↦ f i.val
   refine ⟨n, hn, p.map proj, fun S ↦ ?_⟩
   dsimp only
   rw [hp (S.image Subtype.val)]
-  have hmem : ∀ i : ↥(S.image Subtype.val), ∃ hx : i.1 ∈ X, (⟨i.1, hx⟩ : ↥X) ∈ S := by
+  have hmem : ∀ i : ↥(S.image Subtype.val), ∃ hx : i.val ∈ X, (⟨i.val, hx⟩ : ↥X) ∈ S := by
     rintro ⟨x, hx⟩
     obtain ⟨⟨y, hyX⟩, hyS, rfl⟩ := Finset.mem_image.mp hx
     exact ⟨hyX, hyS⟩
   let ψ : (∀ _ : S, Fin n) ≃ (∀ _ : S.image Subtype.val, Fin n) :=
-    { toFun := fun g i ↦ g ⟨⟨i.1, (hmem i).1⟩, (hmem i).2⟩
-      invFun := fun f j ↦ f ⟨j.1.1, Finset.mem_image_of_mem Subtype.val j.2⟩
+    { toFun := fun g i ↦ g ⟨⟨i.val, (hmem i).1⟩, (hmem i).2⟩
+      invFun := fun f j ↦ f ⟨j.val.val, Finset.mem_image_of_mem Subtype.val j.property⟩
       left_inv := fun g ↦ by ext ⟨⟨x, hx⟩, hS⟩; rfl
       right_inv := fun f ↦ by ext ⟨x, hx⟩; rfl }
-  have hproj_meas : Measurable proj := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+  have hproj_meas : Measurable proj := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hS_meas : Measurable (S.restrict : (↥X → Fin n) → (∀ _ : S, Fin n)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hSI_meas : Measurable ((S.image Subtype.val).restrict :
       (I → Fin n) → (∀ _ : S.image Subtype.val, Fin n)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   rw [subsetEntropyReal_eq_shannonEntropyReal, subsetEntropyReal_eq_shannonEntropyReal,
     ← PMF.toMeasure_map proj p hproj_meas, Measure.map_map hS_meas hproj_meas,
     shannonEntropyReal_map_pmf p (hS_meas.comp hproj_meas),
@@ -395,7 +397,7 @@ theorem IsEntropicRank.extend_const {I : Type*} [DecidableEq I] {X : Finset I}
   dsimp only
   rw [hp (S.subtype (· ∈ X))]
   let φ : (∀ _ : S.subtype (· ∈ X), Fin n) → (∀ _ : S, Fin n) :=
-    fun g i ↦ if hi : i.1 ∈ X then g ⟨⟨i.1, hi⟩, Finset.mem_subtype.mpr i.2⟩ else ⟨0, hn⟩
+    fun g i ↦ if hi : i.val ∈ X then g ⟨⟨i.val, hi⟩, Finset.mem_subtype.mpr i.property⟩ else ⟨0, hn⟩
   have hφ_inj : Function.Injective φ := fun g₁ g₂ heq ↦ by
     funext ⟨⟨j, hjX⟩, hjS⟩
     have hj : j ∈ S := Finset.mem_subtype.mp hjS
@@ -414,10 +416,10 @@ theorem IsEntropicRank.extend_const {I : Type*} [DecidableEq I] {X : Finset I}
       rw [heq]
       exact measurable_const
   have hS_meas : Measurable (S.restrict : (I → Fin n) → (∀ _ : S, Fin n)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hSX_meas : Measurable ((S.subtype (· ∈ X)).restrict :
       (↥X → Fin n) → (∀ _ : S.subtype (· ∈ X), Fin n)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   have hcomp : S.restrict ∘ extend = φ ∘ (S.subtype (· ∈ X)).restrict := by
     ext f ⟨i, hi⟩
     by_cases hiX : i ∈ X <;> simp [extend, φ, hiX]
@@ -522,13 +524,13 @@ private lemma pmfShannonEntropyReal_eq_log_mul_pmfEntropyBase {X : Type*} [Finty
 
 private lemma pmf_pi_map_restrict {I : Type*} [Fintype I]
     {α : I → Type*} [∀ i, Finite (α i)] (q : ∀ i, PMF (α i)) (S : Finset I) :
-    (PMF.pi q).map S.restrict = PMF.pi (fun i : S ↦ q i.1) := by
+    (PMF.pi q).map S.restrict = PMF.pi (fun i : S ↦ q i.val) := by
   classical
   let _ := fun i ↦ Fintype.ofFinite (α i)
   let T : Type _ := {i : I // i ∉ S}
-  let splitEquiv : (∀ i : S, α i.1) × (∀ i : T, α i.1) ≃ (∀ i : I, α i) :=
+  let splitEquiv : (∀ i : S, α i.val) × (∀ i : T, α i.val) ≃ (∀ i : I, α i) :=
     { toFun := fun ⟨g, h⟩ i ↦ if hi : i ∈ S then g ⟨i, hi⟩ else h ⟨i, hi⟩
-      invFun := fun f ↦ (S.restrict f, fun i ↦ f i.1)
+      invFun := fun f ↦ (S.restrict f, fun i ↦ f i.val)
       left_inv := fun ⟨g, h⟩ ↦ by
         ext1
         · ext ⟨i, hi⟩
@@ -547,16 +549,16 @@ private lemma pmf_pi_map_restrict {I : Type*} [Fintype I]
         by_cases hi : i ∈ S <;> simp [hi] }
   ext g
   rw [PMF.map_apply, tsum_fintype, ← splitEquiv.sum_comp, Fintype.sum_prod_type]
-  have hrestrict : ∀ (g' : ∀ i : S, α i.1) (h : ∀ i : T, α i.1),
+  have hrestrict : ∀ (g' : ∀ i : S, α i.val) (h : ∀ i : T, α i.val),
       S.restrict (splitEquiv (g', h)) = g' := fun g' h ↦ by
     ext ⟨i, hi⟩
     simp [splitEquiv, hi]
   simp_rw [hrestrict]
   rw [Finset.sum_eq_single g]
   · simp only [↓reduceIte, PMF.pi_apply]
-    have hprod : ∀ h : ∀ i : T, α i.1,
+    have hprod : ∀ h : ∀ i : T, α i.val,
         (∏ i : I, q i (splitEquiv (g, h) i)) =
-          (∏ i : S, q i.1 (g i)) * ∏ i : T, q i.1 (h i) := fun h ↦ by
+          (∏ i : S, q i.val (g i)) * ∏ i : T, q i.val (h i) := fun h ↦ by
       rw [← allEquiv.prod_comp, Fintype.prod_sum_type]
       congr 1
       · refine Finset.prod_congr rfl fun ⟨i, hi⟩ _ ↦ ?_
@@ -566,12 +568,12 @@ private lemma pmf_pi_map_restrict {I : Type*} [Fintype I]
         simp [allEquiv, splitEquiv, hi]
         rfl
     simp_rw [hprod, ← Finset.mul_sum]
-    have hsum_T : (∑ h : ∀ i : T, α i.1, ∏ i : T, q i.1 (h i)) = 1 := by
-      have htsum : (∑' h : ∀ i : T, α i.1, PMF.pi (fun i : T ↦ q i.1) h) = 1 :=
-        (PMF.pi (fun i : T ↦ q i.1)).tsum_coe
+    have hsum_T : (∑ h : ∀ i : T, α i.val, ∏ i : T, q i.val (h i)) = 1 := by
+      have htsum : (∑' h : ∀ i : T, α i.val, PMF.pi (fun i : T ↦ q i.val) h) = 1 :=
+        (PMF.pi (fun i : T ↦ q i.val)).tsum_coe
       rw [tsum_fintype] at htsum
       refine (Finset.sum_congr rfl fun h _ ↦ ?_).trans htsum
-      exact (PMF.pi_apply (fun i : T ↦ q i.1) h).symm
+      exact (PMF.pi_apply (fun i : T ↦ q i.val) h).symm
     rw [hsum_T, mul_one]
   · intro g' _ hg'
     exact Finset.sum_eq_zero fun _ _ ↦ ite_eq_right_iff.mpr fun heq ↦ False.elim (hg' heq.symm)
@@ -601,15 +603,15 @@ theorem isEntropicRank_modular {I : Type*} [Finite I] (w : I → ℝ)
     fun i ↦ Classical.choose_spec (hexists i)
   refine ⟨n, hn_pos, PMF.pi q, fun S ↦ ?_⟩
   have hS_meas : Measurable (S.restrict : (I → Fin n) → (∀ _ : S, Fin n)) :=
-    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
   dsimp only
   rw [subsetEntropyReal_eq_shannonEntropyReal, PMF.toMeasure_map S.restrict (PMF.pi q) hS_meas,
     shannonEntropyReal_toMeasure, pmf_pi_map_restrict,
     pmfShannonEntropyReal_eq_log_mul_pmfEntropyBase hn2,
     pmfEntropyBase_pi, Finset.mul_sum]
-  have hterm : ∑ i : S, Real.log n * pmfEntropyBase n (q i.1) = ∑ i : S, w i.1 :=
+  have hterm : ∑ i : S, Real.log n * pmfEntropyBase n (q i.val) = ∑ i : S, w i.val :=
     Finset.sum_congr rfl fun i _ ↦ by
-      rw [← pmfShannonEntropyReal_eq_log_mul_pmfEntropyBase hn2, hq i.1]
+      rw [← pmfShannonEntropyReal_eq_log_mul_pmfEntropyBase hn2, hq i.val]
   rw [hterm, Finset.sum_coe_sort S w]
 
 /-- **Acyclic modular minorant theorem**: for any polymatroid rank function `h : Finset I → ℝ` on
@@ -726,7 +728,7 @@ theorem exists_fin_two_isEntropicRank_nonmodular :
   have heval : ∀ S : Finset (Fin 2), (0 : Fin 2) ∈ S ∨ (1 : Fin 2) ∈ S → h S = Real.log 2 := by
     intro S hmem
     have hS_meas : Measurable (S.restrict : (Fin 2 → Fin 2) → (∀ _ : S, Fin 2)) :=
-      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+      measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     have hinj : Function.Injective (S.restrict ∘ diag) := by
       intro b₁ b₂ heq
       rcases hmem with h0 | h1

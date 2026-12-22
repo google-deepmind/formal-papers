@@ -40,11 +40,11 @@ variable {V : Type*} {Γ : SimpleGraph V} {G : V → Type*} [∀ v, Group (G v)]
 /-- Canonical homomorphism induced by the full subgraph on `U : Set V`. -/
 def induceHom (Γ : SimpleGraph V) (G : V → Type*) [∀ v, Group (G v)] (U : Set V) :
     GraphProduct (Γ.induce U) (fun u : U ↦ G u) →* GraphProduct Γ G :=
-  lift (fun u : U ↦ of Γ G u.1) fun _ _ hadj g k ↦ commute_of_adj (Γ := Γ) (G := G) hadj g k
+  lift (fun u : U ↦ of Γ G u.val) fun _ _ hadj g k ↦ commute_of_adj (Γ := Γ) (G := G) hadj g k
 
 /-- Applying `induceHom Γ G U` to a vertex element `of _ u g` recovers `of Γ G u.1 g`. -/
 @[simp, grind =] theorem induceHom_of (U : Set V) (u : U) (g : G u) :
-    induceHom Γ G U (of (Γ.induce U) (fun w : U ↦ G w) u g) = of Γ G u.1 g :=
+    induceHom Γ G U (of (Γ.induce U) (fun w : U ↦ G w) u g) = of Γ G u.val g :=
   lift_of (Γ := Γ.induce U) (G := fun w : U ↦ G w) _ _ u g
 
 /-- Canonical homomorphism between induced-subgraph products associated to `U₁ ⊆ U₂`. -/
@@ -52,14 +52,14 @@ def induceHomOfSubset (Γ : SimpleGraph V) (G : V → Type*) [∀ v, Group (G v)
     (h : U₁ ⊆ U₂) :
     GraphProduct (Γ.induce U₁) (fun u : U₁ ↦ G u) →*
       GraphProduct (Γ.induce U₂) (fun u : U₂ ↦ G u) :=
-  lift (fun u : U₁ ↦ of (Γ.induce U₂) (fun w : U₂ ↦ G w) ⟨u.1, h u.2⟩) fun u v hadj g k ↦
+  lift (fun u : U₁ ↦ of (Γ.induce U₂) (fun w : U₂ ↦ G w) ⟨u.val, h u.property⟩) fun u v hadj g k ↦
     commute_of_adj (Γ := Γ.induce U₂) (G := fun w : U₂ ↦ G w)
-      (u := ⟨u.1, h u.2⟩) (v := ⟨v.1, h v.2⟩) hadj g k
+      (u := ⟨u.val, h u.property⟩) (v := ⟨v.val, h v.property⟩) hadj g k
 
 /-- Applying `induceHomOfSubset Γ G h` to a vertex element shifts its vertex into `U₂`. -/
 @[simp, grind =] theorem induceHomOfSubset_of {U₁ U₂ : Set V} (h : U₁ ⊆ U₂) (u : U₁) (g : G u) :
     induceHomOfSubset Γ G h (of (Γ.induce U₁) (fun w : U₁ ↦ G w) u g) =
-      of (Γ.induce U₂) (fun w : U₂ ↦ G w) ⟨u.1, h u.2⟩ g :=
+      of (Γ.induce U₂) (fun w : U₂ ↦ G w) ⟨u.val, h u.property⟩ g :=
   lift_of (Γ := Γ.induce U₁) (G := fun w : U₁ ↦ G w) _ _ u g
 
 /-- Composition of `induceHom Γ G U₂` with `induceHomOfSubset Γ G h` equals `induceHom Γ G U₁`.
@@ -101,7 +101,7 @@ noncomputable def retractHom (Γ : SimpleGraph V) (G : V → Type*) [∀ v, Grou
 /-- `retractHom Γ G U` is a left inverse to `induceHom Γ G U` as a homomorphism. -/
 @[simp] theorem retractHom_comp_induceHom (U : Set V) :
     (retractHom Γ G U).comp (induceHom Γ G U) = MonoidHom.id _ := by
-  ext u g; simp [u.2]
+  ext u g; simp [u.property]
 
 /-- `retractHom Γ G U` is a left inverse to `induceHom Γ G U`. -/
 @[simp, grind =] theorem retractHom_induceHom (U : Set V)
@@ -176,7 +176,7 @@ theorem mem_parabolicSubgroup_iff_parabolicProj_eq {U : Set V} {g : GraphProduct
 
 private def liftInducedWord {U : Set V} (W₀ : List (Syllable (fun u : U ↦ G u))) :
     List (Syllable G) :=
-  W₀.map fun s ↦ ⟨s.1.1, s.2⟩
+  W₀.map fun s ↦ ⟨s.1.val, s.2⟩
 
 private lemma evalWord_liftInducedWord {U : Set V} (W₀ : List (Syllable (fun u : U ↦ G u))) :
     induceHom Γ G U (evalWord (Γ.induce U) W₀) = evalWord Γ (liftInducedWord W₀) := by
@@ -188,14 +188,15 @@ private lemma isReducedWord_liftInducedWord {U : Set V} {W₀ : List (Syllable (
   intro i j hij hv
   have hlen : (liftInducedWord W₀).length = W₀.length := List.length_map _
   have hget : ∀ idx : Fin (liftInducedWord W₀).length, ((liftInducedWord W₀)[idx]).1 =
-      (W₀[idx.1]'(hlen ▸ idx.2)).1.1 := fun idx ↦ by
-    change ((W₀.map fun s ↦ (⟨s.1.1, s.2⟩ : Syllable G))[idx.1]).1 = _; simp
-  let i₀ : Fin W₀.length := ⟨i.1, hlen ▸ i.2⟩; let j₀ : Fin W₀.length := ⟨j.1, hlen ▸ j.2⟩
+      (W₀[idx.val]'(hlen ▸ idx.isLt)).1.val := fun idx ↦ by
+    change ((W₀.map fun s ↦ (⟨s.1.val, s.2⟩ : Syllable G))[idx.val]).1 = _; simp
+  let i₀ : Fin W₀.length := ⟨i.val, hlen ▸ i.isLt⟩; let j₀ : Fin W₀.length := ⟨j.val, hlen ▸ j.isLt⟩
   have hv₀ : (W₀[i₀]).1 = (W₀[j₀]).1 := Subtype.ext <| by
-    change (W₀[i.1]'(hlen ▸ i.2)).1.1 = (W₀[j.1]'(hlen ▸ j.2)).1.1; rwa [← hget i, ← hget j]
+    change (W₀[i.val]'(hlen ▸ i.isLt)).1.val =
+        (W₀[j.val]'(hlen ▸ j.isLt)).1.val; rwa [← hget i, ← hget j]
   obtain ⟨k₀, hik₀, hkj₀, hnotadj⟩ := hW₀ i₀ j₀ hij hv₀
-  refine ⟨⟨k₀.1, hlen.symm ▸ k₀.2⟩, hik₀, hkj₀, ?_⟩
-  rw [hget i, hget ⟨k₀.1, hlen.symm ▸ k₀.2⟩]; exact hnotadj
+  refine ⟨⟨k₀.val, hlen.symm ▸ k₀.isLt⟩, hik₀, hkj₀, ?_⟩
+  rw [hget i, hget ⟨k₀.val, hlen.symm ▸ k₀.isLt⟩]; exact hnotadj
 
 /-- Characterization of full parabolic subgroups by vertex support: `G_U = {g | supp(g) ⊆ U}`. -/
 @[simp, grind =] theorem mem_parabolicSubgroup_iff_support_subset {U : Set V}
@@ -206,7 +207,7 @@ private lemma isReducedWord_liftInducedWord {U : Set V} {W₀ : List (Syllable (
     rw [evalWord_liftInducedWord, support_evalWord_of_isReducedWord (isReducedWord_liftInducedWord
       hW₀)]
     intro v hv; rw [Finset.mem_coe, mem_wordSupport_iff] at hv
-    rcases hv with ⟨_, hs, rfl⟩; obtain ⟨s₀, _, rfl⟩ := List.mem_map.mp hs; exact s₀.1.2
+    rcases hv with ⟨_, hs, rfl⟩; obtain ⟨s₀, _, rfl⟩ := List.mem_map.mp hs; exact s₀.1.property
   · obtain ⟨W, hW, rfl⟩ := exists_isReducedWord_evalWord_eq (Γ := Γ) g
     rw [support_evalWord_of_isReducedWord hW] at hsub
     have hall : ∀ s ∈ W, s.1 ∈ U := fun s hs ↦ hsub (Finset.mem_coe.mpr (mem_wordSupport_iff.mpr ⟨s,
@@ -217,7 +218,7 @@ private lemma isReducedWord_liftInducedWord {U : Set V} {W₀ : List (Syllable (
     | cons s W ih =>
       rw [evalWord_cons]
       exact (parabolicSubgroup Γ G U).mul_mem ⟨of (Γ.induce U) _ ⟨s.1, hall s List.mem_cons_self⟩
-        s.2.1, induceHom_of U ⟨s.1, hall s List.mem_cons_self⟩ s.2.1⟩ (ih fun t ht ↦ hall t
+        s.2.val, induceHom_of U ⟨s.1, hall s List.mem_cons_self⟩ s.2.val⟩ (ih fun t ht ↦ hall t
         (List.mem_cons_of_mem s ht))
 
 /-- Intersection formula for full parabolic subgroups: `G_U ⊓ G_{U'} = G_{U ∩ U'}`. -/
@@ -245,7 +246,8 @@ private lemma commute_of_closedStar_link (w : V) (g : G w)
     rw [induceHomOfSubset_of]
     exact commute_of_adj (Γ := Γ.induce (insert w (Γ.neighborSet w)))
       (G := fun v : ↑(insert w (Γ.neighborSet w)) ↦ G v)
-      (u := ⟨w, Set.mem_insert w _⟩) (v := ⟨u.1, Set.mem_insert_of_mem w u.2⟩) u.2 g k
+      (u := ⟨w, Set.mem_insert w _⟩) (v :=
+          ⟨u.val, Set.mem_insert_of_mem w u.property⟩) u.property g k
   | mul _ _ hx hy => rw [map_mul]; exact hx.mul_right hy
 
 private def castGroupHom {u w : V} (G : V → Type*) [∀ v, Group (G v)] (h : u = w) : G u →* G w :=
@@ -258,22 +260,23 @@ noncomputable def closedStarEquivProd (w : V) :
       G w × GraphProduct (Γ.induce (Γ.neighborSet w)) (fun u ↦ G u) :=
   let toProd : GraphProduct (Γ.induce (insert w (Γ.neighborSet w))) (fun v ↦ G v) →* G w ×
       GraphProduct (Γ.induce (Γ.neighborSet w)) (fun u ↦ G u) := by classical
-    exact lift (fun v ↦ if hv : v.1 = w then (MonoidHom.inl (G w) _).comp (castGroupHom G hv)
+    exact lift (fun v ↦ if hv : v.val = w then (MonoidHom.inl (G w) _).comp (castGroupHom G hv)
         else (MonoidHom.inr (G w) _).comp (of (Γ.induce (Γ.neighborSet w)) (fun u ↦ G u)
-          ⟨v.1, mem_neighborSet_of_mem_insert_of_ne Γ v.2 hv⟩)) fun u v hadj g k ↦ by
-      have hne : u.1 ≠ v.1 := Subtype.coe_ne_coe.mpr hadj.ne
-      if hu : u.1 = w then
-        simp only [hu, show v.1 ≠ w from fun h ↦ hne (hu.trans h.symm), ↓reduceDIte,
+          ⟨v.val, mem_neighborSet_of_mem_insert_of_ne Γ v.property hv⟩)) fun u v hadj g k ↦ by
+      have hne : u.val ≠ v.val := Subtype.coe_ne_coe.mpr hadj.ne
+      if hu : u.val = w then
+        simp only [hu, show v.val ≠ w from fun h ↦ hne (hu.trans h.symm), ↓reduceDIte,
           MonoidHom.comp_apply]
         exact Prod.commute_iff.mpr ⟨by simp, by simp⟩
-      else if hv : v.1 = w then
+      else if hv : v.val = w then
         simp only [hu, hv, ↓reduceDIte, MonoidHom.comp_apply]
         exact Prod.commute_iff.mpr ⟨by simp, by simp⟩
       else
         simp only [hu, hv, ↓reduceDIte, MonoidHom.comp_apply, MonoidHom.inr_apply]
         exact Prod.commute_iff.mpr ⟨Commute.one_left 1, commute_of_adj (Γ := Γ.induce
-          (Γ.neighborSet w)) (G := fun z ↦ G z) (u := ⟨u.1, mem_neighborSet_of_mem_insert_of_ne Γ
-          u.2 hu⟩) (v := ⟨v.1, mem_neighborSet_of_mem_insert_of_ne Γ v.2 hv⟩) hadj g k⟩
+          (Γ.neighborSet w)) (G := fun z ↦ G z) (u := ⟨u.val, mem_neighborSet_of_mem_insert_of_ne Γ
+          u.property hu⟩) (v :=
+              ⟨v.val, mem_neighborSet_of_mem_insert_of_ne Γ v.property hv⟩) hadj g k⟩
   let fromProd : G w × GraphProduct (Γ.induce (Γ.neighborSet w)) (fun u ↦ G u) →*
       GraphProduct (Γ.induce (insert w (Γ.neighborSet w))) (fun v ↦ G v) :=
     ⟨⟨fun p ↦ of (Γ.induce (insert w (Γ.neighborSet w))) (fun v ↦ G v) ⟨w, Set.mem_insert w _⟩ p.1 *

@@ -39,10 +39,15 @@ explicit contraction and involution identities are proved on null tetrads `(s, l
   including the double Hodge star involution `**(α♭ ∧ l♭) = -(α♭ ∧ l♭)`.
 
 *:
-  `\label{def:lor-hodge-star}`, `\label{thm:lor-hodge-smooth}`, and
-  `\label{thm:lor-hodge-tetrad}`; see also B. O'Neill, *Semi-Riemannian Geometry With Applications
+  and
+; see also B. O'Neill, *Semi-Riemannian Geometry With Applications
   to Relativity*, Academic Press, 1983, and R. Penrose and W. Rindler, *Spinors and Space-Time*,
   Vol. 1, Cambridge University Press, 1984.
+
+## References
+
+* Govind Menon, Rakshak Adhikari, *Further Results on Null and Force-free Electromagnetic
+  Fields*, arXiv:2603.14046 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -110,8 +115,7 @@ theorem fiberHodgeStar_basis_expand (B : LinearMap.BilinForm ℝ V)
       exact Finset.prod_eq_zero (Finset.mem_univ c) (ite_eq_right hc)
   have hdecomp : η = ((k.factorial : ℝ)⁻¹) • ∑ f : Fin k → Fin n, η (b ∘ f) • θ f := by
     refine continuousAlternatingMap_eq_of_apply_basis b η _ fun p ↦ ?_
-    simp only [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sum_apply,
-      smul_eq_mul, hθ_apply]
+    simp only [smul_apply, sum_apply, smul_eq_mul, hθ_apply]
     simp_rw [Finset.mul_sum]
     rw [Finset.sum_comm]
     have hinner : ∀ σ : Equiv.Perm (Fin k),
@@ -156,8 +160,7 @@ theorem fiberHodgeStar_basis_expand (B : LinearMap.BilinForm ℝ V)
     congr 1
   conv_lhs => rw [hdecomp]
   rw [map_smul, map_sum]
-  simp only [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.sum_apply,
-    map_smul, smul_eq_mul, hstar_θ, Finset.mul_sum]
+  simp only [smul_apply, sum_apply, map_smul, smul_eq_mul, hstar_θ, Finset.mul_sum]
 
 /-- In dimension four, the fibrewise Hodge star of the wedge product `(B u₁) ∧ (B u₂)` evaluates on
 `(w₀, w₁)` to `Ω ![u₁, u₂, w₀, w₁]`. -/
@@ -268,7 +271,7 @@ theorem fiberHodgeStar_three_tetrad (B : LinearMap.BilinForm ℝ V)
     intro a c
     have ha : ed a = ∑ d : Fin 4, (tetDualEntry a d : ℝ) • be d := by
       fin_cases a <;> simp [ed, tetDualEntry, Fin.sum_univ_four, hbe_apply, e]
-    rw [ha, map_sum]; simp [be.repr_self, Finsupp.single_apply, eq_comm]
+    rw [ha, map_sum]; simp [be.repr_self, Finsupp.single_apply]
   have hmain : ∀ m : Fin 4,
       starη ![e m] = ε * η (fun i : Fin 3 ↦ e (tetSubTriple m i)) := by
     intro m
@@ -293,7 +296,7 @@ theorem fiberHodgeStar_three_tetrad (B : LinearMap.BilinForm ℝ V)
         · exact hed_repr (f 2) c
         · change (be.repr (e m)) c = ((if c = m then (1 : ℤ) else 0 : ℤ) : ℝ)
           rw [← hbe_apply m, be.repr_self, Finsupp.single_apply]
-          by_cases hcm : c = m <;> simp [hcm, Ne.symm]
+          by_cases hcm : c = m <;> simp [hcm]
       rw [hdet4, show (be : Fin 4 → V) = ![s, l, α, n] from funext hbe_apply]; rfl
     have hterm : ∀ f : Fin 3 → Fin 4,
         η (be ∘ f) * Ω ((Fin.append (ed ∘ f) ![e m]) ∘ Fin.cast (show 4 = 3 + 1 by rfl)) =
@@ -366,7 +369,7 @@ theorem fiberHodgeStar_two_tetrad (B : LinearMap.BilinForm ℝ V)
   refine continuousAlternatingMap_eq_of_apply_basis be _ _ fun f ↦ ?_
   have hf_eq : be ∘ f = ![e (f 0), e (f 1)] := funext fun k ↦ by fin_cases k <;> exact hbe_apply _
   rw [hf_eq, fiberHodgeStar_two_wedge_oneForm]
-  simp only [ContinuousAlternatingMap.smul_apply,
+  simp only [smul_apply,
     ContinuousAlternatingMap.pairedWedge_apply_one_one, oneFormOfLinear_apply,
     Matrix.cons_val_zero, Matrix.cons_val_one, smul_eq_mul]
   have hΩ4 : Ω ![α, l, e (f 0), e (f 1)] =
@@ -376,7 +379,7 @@ theorem fiberHodgeStar_two_tetrad (B : LinearMap.BilinForm ℝ V)
       have hrepr : ∀ v : V, ∀ a : Fin 4, v = be a →
           (be.repr v) c = ((if c = a then (1 : ℤ) else 0 : ℤ) : ℝ) := by
         rintro v a rfl; rw [be.repr_self, Finsupp.single_apply]
-        by_cases hca : c = a <;> simp [hca, Ne.symm]
+        by_cases hca : c = a <;> simp [hca]
       fin_cases r
       · exact hrepr α 2 (hbe_apply 2).symm
       · exact hrepr l 1 (hbe_apply 1).symm
@@ -407,7 +410,7 @@ def hodgeStarFormRaw {n : ℕ} (o : Orientation I M (Fin n))
     (η : SmoothForm I M ℝ k) : RoughForm I M ℝ l :=
   fun x ↦ fiberHodgeStar (g x).toBilinForm (bijective_toBilinForm g x)
     (by rw [TauCeti.finrank_tangentSpace, hn])
-    ((metricVolumeForm g o hn).1 x) (metricVolumeForm_ne_zero g o hn x) hkl (η.1 x)
+    ((metricVolumeForm g o hn).val x) (metricVolumeForm_ne_zero g o hn x) hkl (η.val x)
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] g in
 private theorem contMDiffAt_fin_prod {x₀ : M} {m : ℕ} (f : Fin m → M → ℝ)
@@ -475,16 +478,16 @@ theorem isSmoothForm_hodgeStarFormRaw {n : ℕ} (o : Orientation I M (Fin n))
   let Ginv : M → Matrix (Fin n) (Fin n) ℝ := fun y ↦
     (Gmat y)⁻¹.submatrix (Fin.cast hn.symm) (Fin.cast hn.symm)
   let coeff : M → (Fin k → Fin n) → Fin n → Fin n → ℝ := fun y f r q ↦
-    if hr : (Fin.cast hkl.symm r).1 < k then
-      Ginv y (f ⟨(Fin.cast hkl.symm r).1, hr⟩) q
-    else if q.1 = 0 then 1 else 0
+    if hr : (Fin.cast hkl.symm r).val < k then
+      Ginv y (f ⟨(Fin.cast hkl.symm r).val, hr⟩) q
+    else if q.val = 0 then 1 else 0
   let vec : Fin n → Fin n → E := fun r q ↦
-    if hr : (Fin.cast hkl.symm r).1 < k then B q
-    else v ⟨(Fin.cast hkl.symm r).1 - k, by omega⟩
+    if hr : (Fin.cast hkl.symm r).val < k then B q
+    else v ⟨(Fin.cast hkl.symm r).val - k, by omega⟩
   have heq : (fun y ↦ hodgeStarFormRaw g o hn hkl η y (e.symmL ℝ y ∘ v)) =ᶠ[𝓝 x₀]
       fun y ↦ ((k.factorial : ℝ)⁻¹) * ∑ f : Fin k → Fin n, ∑ p : Fin n → Fin n,
-        η.1 y (e.symmL ℝ y ∘ (B ∘ f)) *
-          Ω.1 y (e.symmL ℝ y ∘ fun r ↦ vec r (p r)) *
+        η.val y (e.symmL ℝ y ∘ (B ∘ f)) *
+          Ω.val y (e.symmL ℝ y ∘ fun r ↦ vec r (p r)) *
           (∏ r : Fin n, coeff y f r (p r)) := by
     filter_upwards [e.open_baseSet.mem_nhds
       (FiberBundle.mem_baseSet_trivializationAt' (F := E) (E := TangentSpace I) x₀)] with
@@ -520,57 +523,58 @@ theorem isSmoothForm_hodgeStarFormRaw {n : ℕ} (o : Orientation I M (Fin n))
       simp [Fin.cast_inj]
     change fiberHodgeStar (g y).toBilinForm (bijective_toBilinForm g y)
       (by rw [TauCeti.finrank_tangentSpace, hn])
-      (Ω.1 y) (metricVolumeForm_ne_zero g o hn y) hkl (η.1 y) (e.symmL ℝ y ∘ v) = _
+      (Ω.val y) (metricVolumeForm_ne_zero g o hn y) hkl (η.val y) (e.symmL ℝ y ∘ v) = _
     rw [fiberHodgeStar_basis_expand (g y).toBilinForm (bijective_toBilinForm g y)
       (by rw [TauCeti.finrank_tangentSpace, hn]) hkl
-      (Ω.1 y) (metricVolumeForm_ne_zero g o hn y) by_ by_d hbd (η.1 y) (e.symmL ℝ y ∘ v)]
-    have hη_f : ∀ f : Fin k → Fin n, η.1 y (by_ ∘ f) = η.1 y (e.symmL ℝ y ∘ (B ∘ f)) := by
+      (Ω.val y) (metricVolumeForm_ne_zero g o hn y) by_ by_d hbd (η.val y) (e.symmL ℝ y ∘ v)]
+    have hη_f : ∀ f : Fin k → Fin n, η.val y (by_ ∘ f) = η.val y (e.symmL ℝ y ∘ (B ∘ f)) := by
       intro f; congr 1; ext i; exact basisAt_apply B hy_base (f i)
     have hΩ_f : ∀ f : Fin k → Fin n,
-        Ω.1 y ((Fin.append (by_d ∘ f) (e.symmL ℝ y ∘ v)) ∘ Fin.cast hkl.symm) =
+        Ω.val y ((Fin.append (by_d ∘ f) (e.symmL ℝ y ∘ v)) ∘ Fin.cast hkl.symm) =
           ∑ p : Fin n → Fin n,
-            Ω.1 y (e.symmL ℝ y ∘ fun r ↦ vec r (p r)) * (∏ r : Fin n, coeff y f r (p r)) := by
+            Ω.val y (e.symmL ℝ y ∘ fun r ↦ vec r (p r)) * (∏ r : Fin n, coeff y f r (p r)) := by
       intro f
       have harg : ((Fin.append (by_d ∘ f) (e.symmL ℝ y ∘ v)) ∘ Fin.cast hkl.symm) =
           fun r : Fin n ↦ ∑ q : Fin n, coeff y f r q • (e.symmL ℝ y) (vec r q) := by
         ext r
         by_cases hrk : (r : ℕ) < k
-        · have hrk' : (Fin.cast hkl.symm r).1 < k := hrk
+        · have hrk' : (Fin.cast hkl.symm r).val < k := hrk
           have hsum_q : (∑ q : Fin n, coeff y f r q • (e.symmL ℝ y) (vec r q)) =
-              ∑ q : Fin n, Ginv y (f ⟨r.1, hrk⟩) q • by_ q :=
+              ∑ q : Fin n, Ginv y (f ⟨r.val, hrk⟩) q • by_ q :=
             Finset.sum_congr rfl fun q _ ↦ by
               dsimp only [coeff, vec]
               rw [dite_eq_left hrk', dite_eq_left hrk', basisAt_apply B hy_base]; rfl
           rw [hsum_q]
           simp only [Function.comp_apply, Fin.append, Fin.addCases]
           rw [dite_eq_left hrk']; rfl
-        · have hrk' : ¬ (Fin.cast hkl.symm r).1 < k := hrk
+        · have hrk' : ¬ (Fin.cast hkl.symm r).val < k := hrk
           let z0 : Fin n := ⟨0, by omega⟩
           have hterm_q : ∀ q : Fin n, coeff y f r q • (e.symmL ℝ y) (vec r q) =
-              if q = z0 then (e.symmL ℝ y) (v ⟨r.1 - k, by omega⟩) else 0 := fun q ↦ by
+              if q = z0 then (e.symmL ℝ y) (v ⟨r.val - k, by omega⟩) else 0 := fun q ↦ by
             dsimp only [coeff, vec]
             rw [dite_eq_right hrk', dite_eq_right hrk']
             by_cases hq : q = z0
             · subst hq; simp [z0]
-            · have hq0 : q.1 ≠ 0 := fun h ↦ hq (Fin.ext h)
+            · have hq0 : q.val ≠ 0 := fun h ↦ hq (Fin.ext h)
               simp [hq, hq0]
           simp_rw [hterm_q, Finset.sum_ite_eq', ite_eq_left (Finset.mem_univ _)]
           rw [Function.comp_apply,
-            show Fin.cast hkl.symm r = Fin.natAdd k ⟨r.1 - k, by omega⟩ from
+            show Fin.cast hkl.symm r = Fin.natAdd k ⟨r.val - k, by omega⟩ from
               Fin.ext (by simp; omega),
             Fin.append_right]
           rfl
-      rw [harg, show Ω.1 y (fun r : Fin n ↦ ∑ q : Fin n, coeff y f r q • (e.symmL ℝ y) (vec r q)) =
+      rw [harg, show Ω.val y (fun r : Fin n ↦
+            ∑ q : Fin n, coeff y f r q • (e.symmL ℝ y) (vec r q)) =
           ∑ p : Fin n → Fin n,
-            Ω.1 y (fun r : Fin n ↦ coeff y f r (p r) • (e.symmL ℝ y) (vec r (p r))) from by
-        simpa [Fintype.piFinset_univ] using (Ω.1 y).toMultilinearMap.map_sum_finset
+            Ω.val y (fun r : Fin n ↦ coeff y f r (p r) • (e.symmL ℝ y) (vec r (p r))) from by
+        simpa [Fintype.piFinset_univ] using (Ω.val y).toMultilinearMap.map_sum_finset
           (fun r q ↦ coeff y f r q • (e.symmL ℝ y) (vec r q))
           (fun _ : Fin n ↦ (Finset.univ : Finset (Fin n)))]
       refine Finset.sum_congr rfl fun p _ ↦ ?_
-      have hsm : Ω.1 y (fun r : Fin n ↦ coeff y f r (p r) • (e.symmL ℝ y) (vec r (p r))) =
+      have hsm : Ω.val y (fun r : Fin n ↦ coeff y f r (p r) • (e.symmL ℝ y) (vec r (p r))) =
           (∏ r : Fin n, coeff y f r (p r)) •
-            Ω.1 y (fun r : Fin n ↦ (e.symmL ℝ y) (vec r (p r))) := by
-        simpa using (Ω.1 y).toMultilinearMap.map_smul_univ
+            Ω.val y (fun r : Fin n ↦ (e.symmL ℝ y) (vec r (p r))) := by
+        simpa using (Ω.val y).toMultilinearMap.map_smul_univ
           (fun r : Fin n ↦ coeff y f r (p r)) (fun r : Fin n ↦ (e.symmL ℝ y) (vec r (p r)))
       rw [hsm, smul_eq_mul, mul_comm]; rfl
     simp_rw [hη_f, hΩ_f, Finset.mul_sum]
@@ -613,16 +617,16 @@ def hodgeStarForm {n : ℕ} (o : Orientation I M (Fin n)) (hn : Module.finrank �
     SmoothForm I M ℝ k →ₗ[ℝ] SmoothForm I M ℝ l where
   toFun η := ⟨hodgeStarFormRaw g o hn hkl η,
     (isSmoothForm_hodgeStarFormRaw g o hn hkl η).mem_smoothBundleForms⟩
-  map_add' η₁ η₂ := Subtype.ext <| funext fun x ↦ map_add _ (η₁.1 x) (η₂.1 x)
-  map_smul' c η := Subtype.ext <| funext fun x ↦ map_smul _ c (η.1 x)
+  map_add' η₁ η₂ := Subtype.ext <| funext fun x ↦ map_add _ (η₁.val x) (η₂.val x)
+  map_smul' c η := Subtype.ext <| funext fun x ↦ map_smul _ c (η.val x)
 
 @[simp]
 theorem hodgeStarForm_apply {n : ℕ} (o : Orientation I M (Fin n)) (hn : Module.finrank ℝ E = n)
     {k l : ℕ} (hkl : k + l = n) (η : SmoothForm I M ℝ k) (x : M) :
-    (hodgeStarForm g o hn hkl η).1 x =
+    (hodgeStarForm g o hn hkl η).val x =
       fiberHodgeStar (g x).toBilinForm (bijective_toBilinForm g x)
         (by rw [TauCeti.finrank_tangentSpace, hn])
-        ((metricVolumeForm g o hn).1 x) (metricVolumeForm_ne_zero g o hn x) hkl (η.1 x) := by
+        ((metricVolumeForm g o hn).val x) (metricVolumeForm_ne_zero g o hn x) hkl (η.val x) := by
   rfl
 
 /-- Pointwise local basis expansion formula for the smooth Hodge star operator `hodgeStarForm`. -/
@@ -631,14 +635,14 @@ theorem hodgeStarForm_basis_expand {n : ℕ} (o : Orientation I M (Fin n))
     (b : Module.Basis (Fin n) ℝ (TangentSpace I x)) (bd : Fin n → TangentSpace I x)
     (hbd : ∀ j i : Fin n, g x (bd j) (b i) = if j = i then (1 : ℝ) else 0)
     (w : Fin l → TangentSpace I x) :
-    (hodgeStarForm g o hn hkl η).1 x w =
+    (hodgeStarForm g o hn hkl η).val x w =
       ((k.factorial : ℝ)⁻¹) * ∑ f : Fin k → Fin n,
-        η.1 x (b ∘ f) * (metricVolumeForm g o hn).1 x ((Fin.append (bd ∘ f) w) ∘ Fin.cast hkl.symm)
-          := by
+        η.val x (b ∘ f) *
+          (metricVolumeForm g o hn).val x ((Fin.append (bd ∘ f) w) ∘ Fin.cast hkl.symm) := by
   rw [hodgeStarForm_apply]
   exact fiberHodgeStar_basis_expand (g x).toBilinForm (bijective_toBilinForm g x)
-    (by rw [TauCeti.finrank_tangentSpace, hn]) hkl ((metricVolumeForm g o hn).1 x)
-    (metricVolumeForm_ne_zero g o hn x) b bd hbd (η.1 x) w
+    (by rw [TauCeti.finrank_tangentSpace, hn]) hkl ((metricVolumeForm g o hn).val x)
+    (metricVolumeForm_ne_zero g o hn x) b bd hbd (η.val x) w
 
 /-- In dimension four, the smooth Hodge star of the wedge `U♭ ∧ V♭` of two flat 1-forms evaluates
 on `(w₀, w₁)` to the metric volume form on `![U x, V x, w₀, w₁]`. -/
@@ -646,13 +650,13 @@ theorem hodgeStarForm_two_wedge_flat (o : Orientation I M (Fin 4)) (h4 : Module.
     (U V : Cₛ^∞⟮I; E, fun x : M ↦ TangentSpace I x⟯) (x : M)
     (w : Fin 2 → TangentSpace I x) :
     (hodgeStarForm g o h4 (show 2 + 2 = 4 by rfl)
-      (SmoothForm.wedge (flatForm g U) (flatForm g V))).1 x w =
-      (metricVolumeForm g o h4).1 x ![U x, V x, w 0, w 1] := by
+      (SmoothForm.wedge (flatForm g U) (flatForm g V))).val x w =
+      (metricVolumeForm g o h4).val x ![U x, V x, w 0, w 1] := by
   rw [hodgeStarForm_apply, wedge_flat_eq_pairedWedge, flatOneFormAt_eq_oneFormOfLinear,
     flatOneFormAt_eq_oneFormOfLinear]
   exact fiberHodgeStar_two_wedge_oneForm (g x).toBilinForm (bijective_toBilinForm g x)
     (by rw [TauCeti.finrank_tangentSpace, h4])
-    ((metricVolumeForm g o h4).1 x) (metricVolumeForm_ne_zero g o h4 x) (U x) (V x) w
+    ((metricVolumeForm g o h4).val x) (metricVolumeForm_ne_zero g o h4 x) (U x) (V x) w
 
 /-- Pointwise evaluation of the smooth Hodge star of a 3-form `η` on a four-dimensional Lorentzian
 null tetrad `(s, l, α, n)`. -/
@@ -662,19 +666,19 @@ theorem hodgeStarForm_three_tetrad (o : Orientation I M (Fin 4)) (h4 : Module.fi
     (hll : g x l l = 0) (hnn : g x n n = 0) (hsl : g x s l = 0)
     (hsα : g x s α = 0) (hsn : g x s n = 0) (hlα : g x l α = 0) (hαn : g x α n = 0)
     (η : SmoothForm I M ℝ 3) :
-    let starη := (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) η).1 x
-    let ε := (metricVolumeForm g o h4).1 x ![s, l, α, n]
-    starη ![s] = ε * η.1 x ![l, α, n] ∧
-      starη ![l] = ε * η.1 x ![s, l, α] ∧
-      starη ![α] = ε * η.1 x ![s, l, n] ∧
-      starη ![n] = ε * η.1 x ![s, α, n] := by
+    let starη := (hodgeStarForm g o h4 (show 3 + 1 = 4 by rfl) η).val x
+    let ε := (metricVolumeForm g o h4).val x ![s, l, α, n]
+    starη ![s] = ε * η.val x ![l, α, n] ∧
+      starη ![l] = ε * η.val x ![s, l, α] ∧
+      starη ![α] = ε * η.val x ![s, l, n] ∧
+      starη ![n] = ε * η.val x ![s, α, n] := by
   rw [hodgeStarForm_apply]
   exact fiberHodgeStar_three_tetrad (g x).toBilinForm (bijective_toBilinForm g x)
     (by rw [TauCeti.finrank_tangentSpace, h4])
-    ((metricVolumeForm g o h4).1 x) (metricVolumeForm_ne_zero g o h4 x) s l α n
+    ((metricVolumeForm g o h4).val x) (metricVolumeForm_ne_zero g o h4 x) s l α n
     hss hαα hnl ((g.apply_comm x l n).trans hnl) hll hnn hsl ((g.apply_comm x l s).trans hsl)
     hsα ((g.apply_comm x α s).trans hsα) hsn ((g.apply_comm x n s).trans hsn)
-    hlα ((g.apply_comm x α l).trans hlα) hαn ((g.apply_comm x n α).trans hαn) (η.1 x)
+    hlα ((g.apply_comm x α l).trans hlα) hαn ((g.apply_comm x n α).trans hαn) (η.val x)
 
 /-- Pointwise Hodge star identity `*(α♭ ∧ l♭) = Ω ![s, l, α, n] • (s♭ ∧ l♭)` on a four-dimensional
 Lorentzian null tetrad `(s, l, α, n)`. -/
@@ -685,19 +689,19 @@ theorem fiberHodgeStar_two_tetrad_flat (o : Orientation I M (Fin 4))
     (hsα : g x s α = 0) (hsn : g x s n = 0) (hlα : g x l α = 0) (hαn : g x α n = 0) :
     fiberHodgeStar (g x).toBilinForm (bijective_toBilinForm g x)
       (by rw [TauCeti.finrank_tangentSpace, h4])
-      ((metricVolumeForm g o h4).1 x) (metricVolumeForm_ne_zero g o h4 x)
+      ((metricVolumeForm g o h4).val x) (metricVolumeForm_ne_zero g o h4 x)
       (show 2 + 2 = 4 by rfl)
       (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
         (ContinuousLinearMap.mul ℝ ℝ).continuous₂
         (flatOneFormAt g α) (flatOneFormAt g l)) =
-      (metricVolumeForm g o h4).1 x ![s, l, α, n] •
+      (metricVolumeForm g o h4).val x ![s, l, α, n] •
         ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
           (ContinuousLinearMap.mul ℝ ℝ).continuous₂
           (flatOneFormAt g s) (flatOneFormAt g l) := by
   simp only [flatOneFormAt_eq_oneFormOfLinear]
   exact fiberHodgeStar_two_tetrad (g x).toBilinForm (bijective_toBilinForm g x)
     (by rw [TauCeti.finrank_tangentSpace, h4])
-    ((metricVolumeForm g o h4).1 x) (metricVolumeForm_ne_zero g o h4 x) s l α n
+    ((metricVolumeForm g o h4).val x) (metricVolumeForm_ne_zero g o h4 x) s l α n
     hss hαα hnl ((g.apply_comm x l n).trans hnl) hll hnn hsl ((g.apply_comm x l s).trans hsl)
     hsα ((g.apply_comm x α s).trans hsα) hsn ((g.apply_comm x n s).trans hsn)
     hlα ((g.apply_comm x α l).trans hlα) hαn ((g.apply_comm x n α).trans hαn)
@@ -712,9 +716,9 @@ theorem hodgeStarForm_two_tetrad_wedge (o : Orientation I M (Fin 4))
       g x (s x) (α x) = 0 ∧ g x (s x) (n x) = 0 ∧ g x (l x) (α x) = 0 ∧
       g x (α x) (n x) = 0) :
     (hodgeStarForm g o h4 (show 2 + 2 = 4 by rfl)
-      (SmoothForm.wedge (flatForm g α) (flatForm g l))).1 =
-      fun x ↦ (metricVolumeForm g o h4).1 x ![s x, l x, α x, n x] •
-        (SmoothForm.wedge (flatForm g s) (flatForm g l)).1 x := by
+      (SmoothForm.wedge (flatForm g α) (flatForm g l))).val =
+      fun x ↦ (metricVolumeForm g o h4).val x ![s x, l x, α x, n x] •
+        (SmoothForm.wedge (flatForm g s) (flatForm g l)).val x := by
   funext x
   obtain ⟨hss, hαα, hnl, hll, hnn, hsl, hsα, hsn, hlα, hαn⟩ := htet x
   rw [hodgeStarForm_apply, wedge_flat_eq_pairedWedge, wedge_flat_eq_pairedWedge]
@@ -737,18 +741,18 @@ theorem hodgeStarForm_hodgeStarForm_two_tetrad (o : Orientation I M (Fin 4))
   ext x w
   obtain ⟨hss, hαα, hnl, hll, hnn, hsl, hsα, hsn, hlα, hαn⟩ := htet x
   have h1 : (hodgeStarForm g o h4 (show 2 + 2 = 4 by rfl)
-      (SmoothForm.wedge (flatForm g α) (flatForm g l))).1 x =
-      (metricVolumeForm g o h4).1 x ![s x, l x, α x, n x] •
-        (SmoothForm.wedge (flatForm g s) (flatForm g l)).1 x :=
+      (SmoothForm.wedge (flatForm g α) (flatForm g l))).val x =
+      (metricVolumeForm g o h4).val x ![s x, l x, α x, n x] •
+        (SmoothForm.wedge (flatForm g s) (flatForm g l)).val x :=
     congrFun (hodgeStarForm_two_tetrad_wedge g o h4 s l α n htet) x
   have hstar_sl := fiberHodgeStar_two_tetrad_flat g o h4 (-α x) (l x) (s x) (n x)
     (by simp [hαα]) hss hnl hll hnn
     (by simp [g.apply_comm x (α x) (l x), hlα])
     (by simp [g.apply_comm x (α x) (s x), hsα])
     (by simp [hαn]) ((g.apply_comm x (l x) (s x)).trans hsl) hsn
-  have hΩ_swap : (metricVolumeForm g o h4).1 x ![-α x, l x, s x, n x] =
-      (metricVolumeForm g o h4).1 x ![s x, l x, α x, n x] := by
-    let Ωx : TangentSpace I x [⋀^Fin 4]→L[ℝ] ℝ := (metricVolumeForm g o h4).1 x
+  have hΩ_swap : (metricVolumeForm g o h4).val x ![-α x, l x, s x, n x] =
+      (metricVolumeForm g o h4).val x ![s x, l x, α x, n x] := by
+    let Ωx : TangentSpace I x [⋀^Fin 4]→L[ℝ] ℝ := (metricVolumeForm g o h4).val x
     have hsw := Ωx.map_swap ![s x, l x, α x, n x] (show (0 : Fin 4) ≠ 2 by decide)
     have hneg := Ωx.toAlternatingMap.map_update_smul ![α x, l x, s x, n x]
       (0 : Fin 4) (-1 : ℝ) (α x)
@@ -762,26 +766,25 @@ theorem hodgeStarForm_hodgeStarForm_two_tetrad (o : Orientation I M (Fin 4))
   have hpneg : ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
       (ContinuousLinearMap.mul ℝ ℝ).continuous₂
       (flatOneFormAt g (-α x)) (flatOneFormAt g (l x)) w =
-      -(SmoothForm.wedge (flatForm g α) (flatForm g l)).1 x w := by
+      -(SmoothForm.wedge (flatForm g α) (flatForm g l)).val x w := by
     have hw : w = ![w 0, w 1] := funext fun i ↦ by fin_cases i <;> rfl
     rw [hw, ContinuousAlternatingMap.pairedWedge_apply_one_one, SmoothForm.wedge_apply_one_one]
     simp only [flatOneFormAt_apply, flatForm_apply, ContinuousLinearMap.mul_apply', map_neg,
       neg_apply, Matrix.cons_val_zero]
     ring
   rw [hodgeStarForm_apply, h1, map_smul, wedge_flat_eq_pairedWedge]
-  change (metricVolumeForm g o h4).1 x ![s x, l x, α x, n x] *
+  change (metricVolumeForm g o h4).val x ![s x, l x, α x, n x] *
       fiberHodgeStar (g x).toBilinForm (bijective_toBilinForm g x)
         (by rw [TauCeti.finrank_tangentSpace, h4])
-        ((metricVolumeForm g o h4).1 x) (metricVolumeForm_ne_zero g o h4 x)
+        ((metricVolumeForm g o h4).val x) (metricVolumeForm_ne_zero g o h4 x)
         (show 2 + 2 = 4 by rfl)
         (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
           (ContinuousLinearMap.mul ℝ ℝ).continuous₂
           (flatOneFormAt g (s x)) (flatOneFormAt g (l x))) w = _
   rw [hstar_sl, hΩ_swap]
-  simp only [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.neg_apply,
-    SmoothForm.neg_toRoughForm, Pi.neg_apply, smul_eq_mul]
+  simp only [smul_apply, neg_apply, SmoothForm.neg_toRoughForm, Pi.neg_apply, smul_eq_mul]
   rw [hpneg]
-  have hsq : ((metricVolumeForm g o h4).1 x ![s x, l x, α x, n x]) ^ 2 = 1 :=
+  have hsq : ((metricVolumeForm g o h4).val x ![s x, l x, α x, n x]) ^ 2 = 1 :=
     metricVolumeForm_tetrad_sq g o h4 (s x) (l x) (α x) (n x)
       hss hαα hnl hll hnn hsl hsα hsn hlα hαn
   rw [mul_neg, mul_neg, ← mul_assoc, ← sq, hsq, one_mul]

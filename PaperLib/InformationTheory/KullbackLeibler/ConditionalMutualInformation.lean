@@ -4,6 +4,7 @@ public import PaperLib.InformationTheory.Entropy.Conditional
 public import PaperLib.InformationTheory.KullbackLeibler.ChannelCapacity
 public import PaperLib.InformationTheory.KullbackLeibler.Gaussian
 public import PaperLib.InformationTheory.KullbackLeibler.MutualInformation
+public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Kernel.Disintegration.StandardBorel
 
 import Mathlib.Probability.Kernel.Composition.Prod
@@ -17,9 +18,10 @@ import TauCeti.InformationTheory.KullbackLeibler.Finite
 Conditional mutual information $I_P(X; Y \mid Z)$ on general standard Borel measurable spaces via
 kernel disintegration, the mutual-information chain rule $I_P(X; (Y, Z)) = I_P(X; Z) +
 I_P(X; Y \mid Z)$, symmetry, nonnegativity, vanishing under conditional independence and exogenous
-noise channels, conditional data-processing inequalities along Markov chains, the discrete-input
-entropy upper bound $I_P(X; Y \mid Z) \le H_{P,\mathbb{R}}(X)$, and the multi-letter scalar AWGN
-capacity upper bound $I(\mu, \kappa_{\mathrm{AWGN}}) \le \frac{q}{2}\log(1 + P/\sigma^2)$.
+noise channels, conditional data-processing inequalities along Markov chains, finite discrete
+conditioning decomposition, the discrete-input entropy upper bound
+$I_P(X; Y \mid Z) \le H_{P,\mathbb{R}}(X)$, and the multi-letter scalar AWGN capacity upper bound
+$I(\mu, \kappa_{\mathrm{AWGN}}) \le \frac{q}{2}\log(1 + P/\sigma^2)$.
 
 ## Main declarations
 
@@ -27,8 +29,11 @@ capacity upper bound $I(\mu, \kappa_{\mathrm{AWGN}}) \le \frac{q}{2}\log(1 + P/\
   `InformationTheory.condMutualInfoRV_comm`: conditional mutual information $I_P(X; Y \mid Z)$ and
   its symmetry in $(X, Y)$.
 * `InformationTheory.mutualInfoRV_prod_right_eq_add`,
-  `InformationTheory.mutualInfoRV_prod_left_eq_add`: exact chain rule for mutual information
-  $I_P(X; (Y, Z)) = I_P(X; Z) + I_P(X; Y \mid Z)$.
+  `InformationTheory.mutualInfoRV_prod_left_eq_add`,
+  `InformationTheory.condMutualInfoRV_eq_sum_cond`,
+  `InformationTheory.mutualInfoRV_prod_right_eq_add_sum_cond`: exact chain rules for mutual
+  information $I_P(X; (Y, Z)) = I_P(X; Z) + I_P(X; Y \mid Z)$ and finite discrete conditioning
+  decomposition.
 * `InformationTheory.condMutualInfoRV_eq_zero_of_indepFun`,
   `InformationTheory.condMutualInfoRV_eq_zero_of_indepFun_of_comp`,
   `InformationTheory.condMutualInfoRV_comp_right_le`,
@@ -42,12 +47,24 @@ capacity upper bound $I(\mu, \kappa_{\mathrm{AWGN}}) \le \frac{q}{2}\log(1 + P/\
 * `InformationTheory.condMutualInfoRV_le_ofReal_shannonEntropyRVReal`,
   `InformationTheory.toReal_condMutualInfoRV_le_shannonEntropyRVReal`: discrete-input Shannon
   entropy upper bound on conditional mutual information.
-* `InformationTheory.awgnKernel`, `InformationTheory.channelMutualInfo_pi_gaussianReal_le`:
-  $q$-letter scalar AWGN Markov kernel and capacity upper bound under per-coordinate variance
-  constraints.
+* `InformationTheory.awgnKernel`, `InformationTheory.awgnKernel_apply`,
+  `InformationTheory.channelMutualInfo_pi_gaussianReal_le`: $q$-letter scalar AWGN Markov kernel
+  and capacity upper bound under per-coordinate variance constraints.
+
+## References
+
+* T. M. Cover and J. A. Thomas, *Elements of Information Theory*, 2nd ed., Wiley-Interscience,
+  2006. DOI: 10.1002/047174882x.
+* C. E. Shannon, "A Mathematical Theory of Communication," *Bell Syst. Tech. J.* 27(3):379–423,
+  1948. DOI: 10.1002/j.1538-7305.1948.tb01338.x.
+* O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021.
+  DOI: 10.1007/978-3-030-61871-1.
+* Wei Cheng, Yi Liu, Sylvain Guilley, Olivier Rioul, *Attacking Masked Cryptographic
+  Implementations: Information-Theoretic Bounds*, arXiv:2105.07436 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -71,7 +88,7 @@ variable {α β γ δ η Ω : Type*}
 variables $X : \Omega \to \alpha$ and $Y : \Omega \to \beta$ given $Z : \Omega \to \gamma$ under a
 measure $P$, defined by disintegrating the joint law of $(Z, (X, Y))$ along $Z$ and integrating the
 fiberwise mutual information $I(P_{(X,Y)\mid Z=z})$ against $Z_\# P$. -/
-def condMutualInfoRV (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) (P : Measure Ω)
+@[expose] def condMutualInfoRV (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) (P : Measure Ω)
     [IsFiniteMeasure P] : ℝ≥0∞ :=
   let ρ := P.map fun ω ↦ (Z ω, (X ω, Y ω))
   ∫⁻ z, mutualInfo (ρ.condKernel z) ∂ρ.fst
@@ -846,6 +863,127 @@ theorem toReal_condMutualInfoRV_le_shannonEntropyRVReal [Fintype α] [Measurable
   exact ENNReal.toReal_le_of_le_ofReal (shannonEntropyReal_nonneg (P.map X))
     (condMutualInfoRV_le_ofReal_shannonEntropyRVReal hX hY hZ)
 
+private lemma condMutualInfoRV_eq_sum_cond_measurable [Fintype γ] [DiscreteMeasurableSpace γ]
+    (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) (P : Measure Ω) [IsProbabilityMeasure P]
+    (hX : Measurable X) (hY : Measurable Y) (hZ : Measurable Z) :
+    condMutualInfoRV X Y Z P =
+      ∑ z : γ, P (Z ⁻¹' {z}) * mutualInfoRV X Y (P[|Z ⁻¹' {z}]) := by
+  classical
+  let μ : Measure (γ × (α × β)) := P.map fun ω ↦ (Z ω, (X ω, Y ω))
+  let κFun : γ → Measure (α × β) := fun z ↦
+    if P (Z ⁻¹' {z}) = 0 then P.map fun ω ↦ (X ω, Y ω)
+    else (P[|Z ⁻¹' {z}]).map fun ω ↦ (X ω, Y ω)
+  let κ : Kernel γ (α × β) :=
+    { toFun := κFun
+      measurable' := Measurable.of_discrete }
+  have hκ_markov : IsMarkovKernel κ := by
+    refine ⟨fun z ↦ ?_⟩
+    dsimp only [κ, Kernel.coe_mk, κFun]
+    split_ifs with hz
+    · infer_instance
+    · have : IsProbabilityMeasure (P[|Z ⁻¹' {z}]) := cond_isProbabilityMeasure hz
+      infer_instance
+  have hμ_fst : μ.fst = P.map Z := Measure.fst_map_prodMk hZ (hX.prodMk hY)
+  have hμ_fst_sing : ∀ z : γ, μ.fst {z} = P (Z ⁻¹' {z}) := fun z ↦ by
+    rw [hμ_fst, Measure.map_apply hZ (measurableSet_singleton z)]
+  have hdis : μ = μ.fst ⊗ₘ κ := by
+    refine Measure.ext_prod fun {s} {t} hs ht ↦ ?_
+    rw [Measure.compProd_apply_prod hs ht]
+    have hset : ∫⁻ z in s, κ z t ∂μ.fst =
+        ∑ z : γ, if z ∈ s then μ.fst {z} * κ z t else 0 := by
+      rw [lintegral_fintype]
+      refine Finset.sum_congr rfl fun z _ ↦ ?_
+      rw [Measure.restrict_apply (measurableSet_singleton z)]
+      by_cases hzs : z ∈ s
+      · have hinter : ({z} : Set γ) ∩ s = {z} := by ext a; simp [hzs]
+        rw [hinter]
+        split_ifs
+        exact mul_comm _ _
+      · have hinter : ({z} : Set γ) ∩ s = ∅ := by ext a; simp [hzs]
+        rw [hinter]
+        simp [hzs]
+    rw [hset]
+    have hterm : ∀ z : γ,
+        (if z ∈ s then μ.fst {z} * κ z t else 0) =
+          if z ∈ s then P ((Z ⁻¹' {z}) ∩ (fun ω ↦ (X ω, Y ω)) ⁻¹' t) else 0 := fun z ↦ by
+      dsimp only [κ, Kernel.coe_mk, κFun]
+      split_ifs with hzs hz0
+      · rw [hμ_fst_sing z, hz0, zero_mul]
+        exact (measure_mono_null inter_subset_left hz0).symm
+      · rw [hμ_fst_sing z, Measure.map_apply (hX.prodMk hY) ht,
+          cond_apply (hZ (measurableSet_singleton z)) P _,
+          ← mul_assoc, ENNReal.mul_inv_cancel hz0 (measure_ne_top P _), one_mul]
+      · rfl
+    simp_rw [hterm, ← Finset.sum_filter]
+    have hdisj : Set.PairwiseDisjoint (Finset.univ.filter (· ∈ s) : Set γ)
+        fun z ↦ (Z ⁻¹' {z}) ∩ (fun ω ↦ (X ω, Y ω)) ⁻¹' t := by
+      intro z₁ _ z₂ _ hne
+      refine disjoint_left.mpr fun ω hω₁ hω₂ ↦ hne ?_
+      exact hω₁.1.symm.trans hω₂.1
+    rw [← measure_biUnion_finset hdisj (fun z _ ↦
+        (hZ (measurableSet_singleton z)).inter ((hX.prodMk hY) ht)),
+      Measure.map_apply (hZ.prodMk (hX.prodMk hY)) (hs.prod ht)]
+    congr 1
+    ext ω
+    simp
+  have hae : ∀ᵐ z ∂μ.fst, κ z = μ.condKernel z :=
+    ProbabilityTheory.eq_condKernel_of_measure_eq_compProd κ hdis
+  rw [condMutualInfoRV_def, lintegral_congr_ae (hae.mono fun z hz ↦ by rw [← hz]),
+    lintegral_fintype]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [mul_comm, hμ_fst_sing z]
+  by_cases hz0 : P (Z ⁻¹' {z}) = 0
+  · simp [hz0]
+  · dsimp only [κ, Kernel.coe_mk, κFun]
+    split_ifs
+    rw [mutualInfoRV_def X Y (P[|Z ⁻¹' {z}])]
+
+/-- **Discrete conditioning decomposition**: for a finite discrete random variable
+$Z : \Omega \to \gamma$ and a probability measure $P$, conditional mutual information decomposes as
+the $P$-weighted sum of conditional-event mutual informations $I_{P[\mid Z^{-1}(\{z\})]}(X; Y)$. -/
+theorem condMutualInfoRV_eq_sum_cond [Fintype γ] [DiscreteMeasurableSpace γ]
+    (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) (P : Measure Ω) [IsProbabilityMeasure P]
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hZ : AEMeasurable Z P) :
+    condMutualInfoRV X Y Z P =
+      ∑ z : γ, P (Z ⁻¹' {z}) * mutualInfoRV X Y (P[|Z ⁻¹' {z}]) := by
+  let X' := hX.mk X
+  let Y' := hY.mk Y
+  let Z' := hZ.mk Z
+  have hmap : P.map (fun ω ↦ (Z ω, (X ω, Y ω))) = P.map (fun ω ↦ (Z' ω, (X' ω, Y' ω))) :=
+    Measure.map_congr (by
+      filter_upwards [hX.ae_eq_mk, hY.ae_eq_mk, hZ.ae_eq_mk] with ω h1 h2 h3
+      exact Prod.ext h3 (Prod.ext h1 h2))
+  have hcmi : condMutualInfoRV X Y Z P = condMutualInfoRV X' Y' Z' P := by
+    simp only [condMutualInfoRV_def, hmap]
+  rw [hcmi, condMutualInfoRV_eq_sum_cond_measurable X' Y' Z' P hX.measurable_mk hY.measurable_mk
+      hZ.measurable_mk]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  have hs_ae : (Z ⁻¹' {z} : Set Ω) =ᵐ[P] Z' ⁻¹' {z} :=
+    hZ.ae_eq_mk.mono fun ω hω ↦ by simp [Z', hω]
+  have hcond_eq : P[|Z ⁻¹' {z}] = P[|Z' ⁻¹' {z}] := by
+    rw [ProbabilityTheory.cond, ProbabilityTheory.cond, measure_congr hs_ae,
+      Measure.restrict_congr_set hs_ae]
+  rw [measure_congr hs_ae, hcond_eq]
+  congr 1
+  simp only [mutualInfoRV_def]
+  congr 1
+  refine (Measure.map_congr ?_).symm
+  filter_upwards [cond_absolutelyContinuous.ae_eq hX.ae_eq_mk,
+    cond_absolutelyContinuous.ae_eq hY.ae_eq_mk] with ω h1 h2
+  exact Prod.ext h1 h2
+
+/-- **Discrete-conditioning chain rule**: for a finite discrete random variable
+$Z : \Omega \to \gamma$ and a probability measure $P$,
+$I_P(X; (Y, Z)) = I_P(X; Z) + \sum_{z \in \gamma} P(Z^{-1}(\{z\}))\,
+I_{P[\mid Z^{-1}(\{z\})]}(X; Y)$. -/
+theorem mutualInfoRV_prod_right_eq_add_sum_cond [Fintype γ] [DiscreteMeasurableSpace γ]
+    (X : Ω → α) (Y : Ω → β) (Z : Ω → γ) (P : Measure Ω) [IsProbabilityMeasure P]
+    (hX : AEMeasurable X P) (hY : AEMeasurable Y P) (hZ : AEMeasurable Z P) :
+    mutualInfoRV X (fun ω ↦ (Y ω, Z ω)) P =
+      mutualInfoRV X Z P + ∑ z : γ, P (Z ⁻¹' {z}) * mutualInfoRV X Y (P[|Z ⁻¹' {z}]) := by
+  rw [mutualInfoRV_prod_right_eq_add hX hY hZ,
+    condMutualInfoRV_eq_sum_cond X Y Z P hX hY hZ]
+
 end ConditionalMutualInfo
 
 section AWGNChannel
@@ -868,7 +1006,7 @@ private lemma measurable_gaussianReal_left (v : ℝ≥0) :
 /-- The $q$-letter memoryless scalar additive white Gaussian noise (AWGN) Markov kernel
 mapping $x \in \mathbb{R}^\iota$ to the product Gaussian law
 $\bigotimes_{i \in \iota} \mathcal{N}(x_i, v)$. -/
-def awgnKernel (ι : Type*) [Fintype ι] (v : ℝ≥0) : Kernel (ι → ℝ) (ι → ℝ) where
+@[expose] def awgnKernel (ι : Type*) [Fintype ι] (v : ℝ≥0) : Kernel (ι → ℝ) (ι → ℝ) where
   toFun x := Measure.pi fun i : ι ↦ gaussianReal (x i) v
   measurable' := by
     classical
@@ -889,6 +1027,10 @@ def awgnKernel (ι : Type*) [Fintype ι] (v : ℝ≥0) : Kernel (ι → ℝ) (ι
     · intro f hdisj hf ih
       simp_rw [measure_iUnion hdisj hf]
       exact Measurable.tsum ih
+
+/-- Pointwise evaluation of `awgnKernel`. -/
+theorem awgnKernel_apply (ι : Type*) [Fintype ι] (v : ℝ≥0) (x : ι → ℝ) :
+    awgnKernel ι v x = Measure.pi fun i : ι ↦ gaussianReal (x i) v := rfl
 
 instance instIsMarkovKernel_awgnKernel (ι : Type*) [Fintype ι] (v : ℝ≥0) :
     IsMarkovKernel (awgnKernel ι v) :=

@@ -200,8 +200,8 @@ theorem integralTopForm_funSMul_const {n : ℕ}
     (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin (2 * n))) (c : ℝ) :
     integralTopForm o
         (SmoothForm.funSMulₗ (ContMDiffMap.const c : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
-          (σ.wedgePow n)).1 =
-      c * integralTopForm o (σ.wedgePow n).1 := by
+          (σ.wedgePow n)).val =
+      c * integralTopForm o (σ.wedgePow n).val := by
   rw [SmoothForm.funSMulₗ_const, SmoothForm.smul_toRoughForm, integralTopForm_smul]
 
 /-- Shifting a smooth potential by a real constant shifts its Monge–Ampère integral against `σ^n`
@@ -209,11 +209,11 @@ by `c * ∫_M σ^n`. -/
 theorem integralTopForm_funSMul_add_const [CompactSpace M] {n : ℕ}
     (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin (2 * n)))
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (c : ℝ) :
-    integralTopForm o (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).1 =
-      integralTopForm o (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 +
-        c * integralTopForm o (σ.wedgePow n).1 := by
-  have hsplit : (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).1 =
-      (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 + c • (σ.wedgePow n).1 := by
+    integralTopForm o (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).val =
+      integralTopForm o (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val +
+        c * integralTopForm o (σ.wedgePow n).val := by
+  have hsplit : (SmoothForm.funSMulₗ (φ + ContMDiffMap.const c) (σ.wedgePow n)).val =
+      (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val + c • (σ.wedgePow n).val := by
     rw [SmoothForm.funSMulₗ_add_left, SmoothForm.funSMulₗ_const]
     rfl
   rw [hsplit, integralTopForm_add_of_compactSpace o
@@ -231,10 +231,10 @@ theorem IsKahler.integralTopForm_exp_wedgePow_eq_of_mongeAmpere [CompactSpace M]
       SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)) :
     integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).1 =
+        (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).val =
       integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1 := by
+        (σ.wedgePow n).val := by
   rw [← hMA]
   exact integralTopForm_perturbedForm_wedgePow_eq hn hn1 hσ φ
 
@@ -262,19 +262,19 @@ theorem yau_prescribedVolume_mongeAmpere [FiniteDimensional ℂ E]
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hF : integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).1 =
+        (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).val =
       integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1) :
+        (σ.wedgePow n).val) :
     ∃! φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       φ ∈ σ.kahlerPotentials ∧
         integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 = 0 ∧
+          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val = 0 ∧
         (σ.perturbedForm φ).wedgePow n =
           SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n) := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-  have hV_pos : 0 < integralTopForm o (σ.wedgePow n).1 := hσ.mongeAmpereVolume_pos hn hn1
+  have hV_pos : 0 < integralTopForm o (σ.wedgePow n).val := hσ.mongeAmpereVolume_pos hn hn1
   obtain ⟨φ_raw, c, hτ_raw, hvol_raw⟩ := TauCeti.exists_mongeAmpere_solution hn1 hn hσ F
   have hφ_raw : φ_raw ∈ σ.kahlerPotentials := (hσ.isKahler_perturbedForm_iff φ_raw).mp hτ_raw
   have hform_raw : (σ.perturbedForm φ_raw).wedgePow n =
@@ -282,7 +282,7 @@ theorem yau_prescribedVolume_mongeAmpere [FiniteDimensional ℂ E]
     ext x v
     rw [hvol_raw x, Real.exp_add (F x) c, mul_comm (Real.exp (F x)) (Real.exp c), mul_smul]
     simp [SmoothForm.coe_funSMulₗ, expContMDiffMap_apply]
-  have hint_raw := congrArg (fun α ↦ integralTopForm o α.1) hform_raw
+  have hint_raw := congrArg (fun α ↦ integralTopForm o α.val) hform_raw
   rw [integralTopForm_perturbedForm_wedgePow_eq hn hn1 hσ φ_raw, SmoothForm.smul_toRoughForm,
     integralTopForm_smul, hF] at hint_raw
   have hexp_c : Real.exp c = 1 :=
@@ -399,19 +399,19 @@ theorem yau_prescribedVolume_mongeAmpere_existsUnique_of_mean (hσ : σ.IsKahler
     (F : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)
     (hF : integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).1 =
+        (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).val =
       integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1)
+        (σ.wedgePow n).val)
     (m : ℝ) :
     ∃! φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       φ ∈ σ.kahlerPotentials ∧
         integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 =
+          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val =
           m * integralTopForm
             ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-            (σ.wedgePow n).1 ∧
+            (σ.wedgePow n).val ∧
         (σ.perturbedForm φ).wedgePow n =
           SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n) := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
@@ -441,10 +441,10 @@ theorem yau_prescribedVolume_mongeAmpere_iff_mass_eq (hσ : σ.IsKahlerForm E)
             SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)) ↔
       integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).1 =
+          (SmoothForm.funSMulₗ (expContMDiffMap F) (σ.wedgePow n)).val =
         integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (σ.wedgePow n).1 := by
+          (σ.wedgePow n).val := by
   refine ⟨fun ⟨_, _, hMA⟩ ↦ hσ.integralTopForm_exp_wedgePow_eq_of_mongeAmpere hn hn1 hMA,
     fun hF ↦ ?_⟩
   obtain ⟨φ, ⟨hφ, _, hMA⟩, _⟩ := hσ.yau_prescribedVolume_mongeAmpere hn hn1 F hF
@@ -472,7 +472,7 @@ theorem yau_prescribedVolume_mongeAmpere_eq_zero_of_F_eq_zero (hσ : σ.IsKahler
     {φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯} (hφ : φ ∈ σ.kahlerPotentials)
     (hint : integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 = 0)
+        (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val = 0)
     (hMA : (σ.perturbedForm φ).wedgePow n = σ.wedgePow n) :
     φ = 0 := by
   obtain ⟨c, rfl⟩ := hσ.yau_prescribedVolume_mongeAmpere_eq_const_of_F_eq_zero hn hn1 hφ hMA
@@ -547,7 +547,7 @@ theorem yau_calabi_existsUnique_zeroMean_ricciFlat_potential (hσ : σ.IsKahlerF
       φ ∈ σ.kahlerPotentials ∧
         integralTopForm
           ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).1 = 0 ∧
+          (SmoothForm.funSMulₗ φ (σ.wedgePow n)).val = 0 ∧
         ∃ hτ : (σ.perturbedForm φ).IsKahlerForm E, IsRicciFlat hτ := by
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
   obtain ⟨φ₀, hφ₀, hint₀, hτ₀, hRF₀⟩ :=
@@ -697,7 +697,7 @@ private theorem zero_and_const_mongeAmpere_witness
     ((0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) ∈ σ.kahlerPotentials ∧
       integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ (0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (σ.wedgePow n)).1 = 0 ∧
+        (SmoothForm.funSMulₗ (0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (σ.wedgePow n)).val = 0 ∧
       (σ.perturbedForm 0).wedgePow n =
         SmoothForm.funSMulₗ
           (expContMDiffMap (0 : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯)) (σ.wedgePow n)) ∧
@@ -737,10 +737,10 @@ private theorem not_exists_mongeAmpere_const_one
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ
           (expContMDiffMap (ContMDiffMap.const (1 : ℝ) : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯))
-          (σ.wedgePow n)).1 ≠
+          (σ.wedgePow n)).val ≠
       integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1 ∧
+        (σ.wedgePow n).val ∧
     ¬ ∃ φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯,
       φ ∈ σ.kahlerPotentials ∧
         (σ.perturbedForm φ).wedgePow n =
@@ -752,10 +752,10 @@ private theorem not_exists_mongeAmpere_const_one
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
         (SmoothForm.funSMulₗ
           (expContMDiffMap (ContMDiffMap.const (1 : ℝ) : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯))
-          (σ.wedgePow n)).1 ≠
+          (σ.wedgePow n)).val ≠
       integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1 := by
+        (σ.wedgePow n).val := by
     rw [expContMDiffMap_const, SmoothTwoForm.integralTopForm_funSMul_const]
     have hexp : (1 : ℝ) < Real.exp 1 := Real.one_lt_exp_iff.mpr zero_lt_one
     intro heq
@@ -774,7 +774,7 @@ theorem gaussianComplexTorus_mongeAmpere_witness :
         ((complexManifoldOrientation ℂ GaussianComplexTorus).reindex
           (finCongr (congrArg (2 * ·) (Module.finrank_self ℂ))))
         (SmoothForm.funSMulₗ (0 : C^∞⟮𝓘(ℝ, ℂ), GaussianComplexTorus; 𝓘(ℝ, ℝ), ℝ⟯)
-          (gaussianTorusKahlerForm.wedgePow 1)).1 = 0 ∧
+          (gaussianTorusKahlerForm.wedgePow 1)).val = 0 ∧
       (gaussianTorusKahlerForm.perturbedForm 0).wedgePow 1 =
         SmoothForm.funSMulₗ
           (expContMDiffMap (0 : C^∞⟮𝓘(ℝ, ℂ), GaussianComplexTorus; 𝓘(ℝ, ℝ), ℝ⟯))
@@ -803,7 +803,7 @@ theorem onePoint_mongeAmpere_witness :
         ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
           (finCongr (congrArg (2 * ·) (Module.finrank_self ℂ))))
         (SmoothForm.funSMulₗ (0 : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℝ), ℝ⟯)
-          (OnePoint.fubiniStudyForm.wedgePow 1)).1 = 0 ∧
+          (OnePoint.fubiniStudyForm.wedgePow 1)).val = 0 ∧
       (OnePoint.fubiniStudyForm.perturbedForm 0).wedgePow 1 =
         SmoothForm.funSMulₗ
           (expContMDiffMap (0 : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℝ), ℝ⟯))
@@ -829,11 +829,11 @@ theorem onePoint_mongeAmpere_mass_sharpness :
           (finCongr (congrArg (2 * ·) (Module.finrank_self ℂ))))
         (SmoothForm.funSMulₗ
           (expContMDiffMap (ContMDiffMap.const (1 : ℝ) : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℝ), ℝ⟯))
-          (OnePoint.fubiniStudyForm.wedgePow 1)).1 ≠
+          (OnePoint.fubiniStudyForm.wedgePow 1)).val ≠
       integralTopForm
         ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
           (finCongr (congrArg (2 * ·) (Module.finrank_self ℂ))))
-        (OnePoint.fubiniStudyForm.wedgePow 1).1 ∧
+        (OnePoint.fubiniStudyForm.wedgePow 1).val ∧
     ¬ ∃ φ : C^∞⟮𝓘(ℝ, ℂ), OnePoint ℂ; 𝓘(ℝ, ℝ), ℝ⟯,
       φ ∈ OnePoint.fubiniStudyForm.kahlerPotentials ∧
         (OnePoint.fubiniStudyForm.perturbedForm φ).wedgePow 1 =

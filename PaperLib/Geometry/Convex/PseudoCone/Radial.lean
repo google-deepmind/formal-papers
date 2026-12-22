@@ -53,6 +53,11 @@ in real inner product spaces over `Mathlib`, `TauCeti`, and `PaperLib`:
 - `Convex.mem_radialConeDomain_shiftedQuadrantFinTwo_diag`,
   `Convex.notMem_radialConeDomain_shiftedQuadrantFinTwo`,
   `Convex.pseudoRadialFun_shiftedQuadrantFinTwo_diag`.
+
+## References
+
+* Rolf Schneider, *A weighted Minkowski theorem for pseudo-cones*, arXiv:2310.19562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -66,11 +71,11 @@ namespace Convex
 
 private lemma sphere_mem_polarCone_of_mem_closure_omegaDualCone {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {C : ProperCone ℝ E}
-    {u : Metric.sphere (0 : E) 1} (hu : u ∈ closure (omegaDualCone C)) : u.1 ∈ polarCone C :=
+    {u : Metric.sphere (0 : E) 1} (hu : u ∈ closure (omegaDualCone C)) : u.val ∈ polarCone C :=
   closure_minimal (s := omegaDualCone C)
     (t := (Subtype.val : Metric.sphere (0 : E) 1 → E) ⁻¹' (polarCone C : Set E))
     (fun _ hw ↦ Set.mem_preimage.mpr (interior_subset (mem_omegaDualCone.mp hw)))
-    ((polarCone C).isClosed.preimage continuous_subtype_val) hu
+    ((polarCone C).isClosed.preimage continuous_subtypeVal) hu
 
 private lemma unitOfNeZero_norm {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {x : E} (hx : x ≠ 0) : ‖‖x‖⁻¹ • x‖ = 1 := by
@@ -135,17 +140,17 @@ theorem radialConeDomain_subset_cone {E : Type*} [AddCommMonoid E] [Module ℝ E
 /-- The **spherical radial domain** $\Omega_{C, K} = C_K \cap S_E$. -/
 def omegaConeSet {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (C : ProperCone ℝ E) (K : Set E) : Set (Metric.sphere (0 : E) 1) :=
-  {v | v.1 ∈ radialConeDomain C K}
+  {v | v.val ∈ radialConeDomain C K}
 
 /-- Definitional unfolding of `Convex.omegaConeSet`. -/
 theorem omegaConeSet_def {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (C : ProperCone ℝ E) (K : Set E) :
-    omegaConeSet C K = {v : Metric.sphere (0 : E) 1 | v.1 ∈ radialConeDomain C K} := rfl
+    omegaConeSet C K = {v : Metric.sphere (0 : E) 1 | v.val ∈ radialConeDomain C K} := rfl
 
 @[simp, grind =]
 theorem mem_omegaConeSet {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {C : ProperCone ℝ E} {K : Set E} {v : Metric.sphere (0 : E) 1} :
-    v ∈ omegaConeSet C K ↔ v.1 ∈ radialConeDomain C K := Iff.rfl
+    v ∈ omegaConeSet C K ↔ v.val ∈ radialConeDomain C K := Iff.rfl
 
 /-- The **radial function** $\varrho_K(y) = \inf \{r > 0 \mid r y \in K\}$ of `K`. -/
 noncomputable def pseudoRadialFun {E : Type*} [SMul ℝ E] (K : Set E) (y : E) : ℝ :=
@@ -361,8 +366,8 @@ theorem continuousOn_pseudoRadialFun_interior [FiniteDimensional ℝ E]
 /-- In finite dimensions, `pseudoRadialFun K` is continuous on `omegaCone C`. -/
 theorem continuousOn_pseudoRadialFun_omegaCone [FiniteDimensional ℝ E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K) :
-    ContinuousOn (fun v : Metric.sphere (0 : E) 1 ↦ pseudoRadialFun K v.1) (omegaCone C) :=
-  (continuousOn_pseudoRadialFun_interior hK).comp continuous_subtype_val.continuousOn
+    ContinuousOn (fun v : Metric.sphere (0 : E) 1 ↦ pseudoRadialFun K v.val) (omegaCone C) :=
+  (continuousOn_pseudoRadialFun_interior hK).comp continuous_subtypeVal.continuousOn
     fun _ hv ↦ hv
 
 end RadialFunctionProperties
@@ -450,7 +455,7 @@ theorem IsPseudoOuterNormal.eq_pseudoSupportFun [CompleteSpace E] {C : ProperCon
 theorem isPseudoOuterNormal_iff_inner_eq_pseudoSupportFun [FiniteDimensional ℝ E]
     {C : ProperCone ℝ E} {K : Set E} (hK : IsCPseudoCone C K) {y : E} (hy : y ∈ frontier K)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ closure (omegaDualCone C)) :
-    IsPseudoOuterNormal K y u.1 ↔ ⟪y, u.1⟫ = pseudoSupportFun K u.1 := by
+    IsPseudoOuterNormal K y u.val ↔ ⟪y, u.val⟫ = pseudoSupportFun K u.val := by
   refine ⟨fun h ↦ h.eq_pseudoSupportFun hK, fun heq ↦ ⟨hy, norm_eq_of_mem_sphere u, ?_⟩⟩
   intro z hz
   rw [inner_sub_left, heq, sub_nonpos, real_inner_comm]
@@ -494,23 +499,23 @@ and `u ∈ closure (omegaDualCone C)`,
 theorem pseudoSupportFun_eq_sSup_omegaCone {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) (hint : (interior (C : Set E)).Nonempty)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ closure (omegaDualCone C)) :
-    pseudoSupportFun K u.1 =
-      sSup ((fun v : Metric.sphere (0 : E) 1 ↦ ⟪u.1, v.1⟫ * pseudoRadialFun K v.1) ''
+    pseudoSupportFun K u.val =
+      sSup ((fun v : Metric.sphere (0 : E) 1 ↦ ⟪u.val, v.val⟫ * pseudoRadialFun K v.val) ''
         omegaCone C) := by
   have : Nontrivial E := nontrivial_of_isPseudoCone hK.isPseudoCone
-  have huP : u.1 ∈ polarCone C := sphere_mem_polarCone_of_mem_closure_omegaDualCone hu
+  have huP : u.val ∈ polarCone C := sphere_mem_polarCone_of_mem_closure_omegaDualCone hu
   set S : Set ℝ :=
-    (fun v : Metric.sphere (0 : E) 1 ↦ ⟪u.1, v.1⟫ * pseudoRadialFun K v.1) '' omegaCone C
+    (fun v : Metric.sphere (0 : E) 1 ↦ ⟪u.val, v.val⟫ * pseudoRadialFun K v.val) '' omegaCone C
   have hS_ne : S.Nonempty := (exists_mem_omegaCone_of_nonempty hint).image _
   have hS_bdd : BddAbove S := ⟨0, by
     rintro _ ⟨v, hv, rfl⟩
-    exact mul_nonpos_of_nonpos_of_nonneg (mem_polarCone.mp huP v.1 (interior_subset hv))
-      (pseudoRadialFun_nonneg K v.1)⟩
+    exact mul_nonpos_of_nonpos_of_nonneg (mem_polarCone.mp huP v.val (interior_subset hv))
+      (pseudoRadialFun_nonneg K v.val)⟩
   refine le_antisymm ?_ (csSup_le hS_ne ?_)
   · rw [pseudoSupportFun_le_iff hK.nonempty hK.subset huP]
     intro y hy
     obtain ⟨p, hp⟩ := hK.interior_nonempty hint
-    have hev : ∀ s : ℝ, s ∈ Ioo (0 : ℝ) 1 → ⟪u.1, (1 - s) • y + s • p⟫ ≤ sSup S := by
+    have hev : ∀ s : ℝ, s ∈ Ioo (0 : ℝ) 1 → ⟪u.val, (1 - s) • y + s • p⟫ ≤ sSup S := by
       intro s hs
       set ys : E := (1 - s) • y + s • p
       have hys_intK : ys ∈ interior K :=
@@ -522,25 +527,26 @@ theorem pseudoSupportFun_eq_sSup_omegaCone {C : ProperCone ℝ E} {K : Set E}
       let vs : Metric.sphere (0 : E) 1 :=
         ⟨‖ys‖⁻¹ • ys, mem_sphere_zero_iff_norm.mpr (unitOfNeZero_norm hys_ne)⟩
       have hvs_mem : vs ∈ omegaCone C := smul_mem_interior_cone (inv_pos.mpr hnorm_pos) hys_intC
-      have hrad_le : pseudoRadialFun K vs.1 ≤ ‖ys‖ := by
+      have hrad_le : pseudoRadialFun K vs.val ≤ ‖ys‖ := by
         rw [← smul_mem_iff_pseudoRadialFun_le hK.isPseudoCone
           (interior_cone_subset_radialConeDomain hK hvs_mem) hnorm_pos]
         change ‖ys‖ • (‖ys‖⁻¹ • ys) ∈ K
         rw [smul_smul, mul_inv_cancel₀ hnorm_pos.ne', one_smul]
         exact interior_subset hys_intK
-      have hinner_nonpos : ⟪u.1, vs.1⟫ ≤ 0 := mem_polarCone.mp huP vs.1 (interior_subset hvs_mem)
-      calc ⟪u.1, ys⟫ = ‖ys‖ * ⟪u.1, vs.1⟫ := by
-            change ⟪u.1, ys⟫ = ‖ys‖ * ⟪u.1, ‖ys‖⁻¹ • ys⟫
+      have hinner_nonpos : ⟪u.val, vs.val⟫ ≤ 0 :=
+          mem_polarCone.mp huP vs.val (interior_subset hvs_mem)
+      calc ⟪u.val, ys⟫ = ‖ys‖ * ⟪u.val, vs.val⟫ := by
+            change ⟪u.val, ys⟫ = ‖ys‖ * ⟪u.val, ‖ys‖⁻¹ • ys⟫
             rw [real_inner_smul_right, ← mul_assoc, mul_inv_cancel₀ hnorm_pos.ne', one_mul]
-        _ ≤ pseudoRadialFun K vs.1 * ⟪u.1, vs.1⟫ :=
+        _ ≤ pseudoRadialFun K vs.val * ⟪u.val, vs.val⟫ :=
             mul_le_mul_of_nonpos_right hrad_le hinner_nonpos
-        _ = ⟪u.1, vs.1⟫ * pseudoRadialFun K vs.1 := mul_comm _ _
+        _ = ⟪u.val, vs.val⟫ * pseudoRadialFun K vs.val := mul_comm _ _
         _ ≤ sSup S := le_csSup hS_bdd ⟨vs, hvs_mem, rfl⟩
-    have hcont : Continuous fun s : ℝ ↦ ⟪u.1, (1 - s) • y + s • p⟫ :=
+    have hcont : Continuous fun s : ℝ ↦ ⟪u.val, (1 - s) • y + s • p⟫ :=
       continuous_const.inner (((continuous_const.sub continuous_id).smul continuous_const).add
         (continuous_id.smul continuous_const))
-    have htend : Tendsto (fun s : ℝ ↦ ⟪u.1, (1 - s) • y + s • p⟫) (𝓝[>] 0) (𝓝 ⟪u.1, y⟫) := by
-      have h0 : (fun s : ℝ ↦ ⟪u.1, (1 - s) • y + s • p⟫) 0 = ⟪u.1, y⟫ := by simp
+    have htend : Tendsto (fun s : ℝ ↦ ⟪u.val, (1 - s) • y + s • p⟫) (𝓝[>] 0) (𝓝 ⟪u.val, y⟫) := by
+      have h0 : (fun s : ℝ ↦ ⟪u.val, (1 - s) • y + s • p⟫) 0 = ⟪u.val, y⟫ := by simp
       exact h0 ▸ (hcont.continuousAt (x := (0 : ℝ))).tendsto.mono_left nhdsWithin_le_nhds
     exact le_of_tendsto htend
       (Filter.Eventually.mono (Ioo_mem_nhdsGT zero_lt_one) fun s hs ↦ hev s hs)
@@ -556,42 +562,42 @@ theorem pseudoSupportFun_eq_sSup_omegaCone {C : ProperCone ℝ E} {K : Set E}
 theorem inv_pseudoRadialFun_mul_absPseudoSupportFun_le {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ closure (omegaDualCone C)) :
-    (pseudoRadialFun K v.1)⁻¹ * absPseudoSupportFun K u.1 ≤ |⟪v.1, u.1⟫| := by
-  have huP : u.1 ∈ polarCone C := sphere_mem_polarCone_of_mem_closure_omegaDualCone hu
+    (pseudoRadialFun K v.val)⁻¹ * absPseudoSupportFun K u.val ≤ |⟪v.val, u.val⟫| := by
+  have huP : u.val ∈ polarCone C := sphere_mem_polarCone_of_mem_closure_omegaDualCone hu
   obtain ⟨hr_pos, hr_mem, _⟩ := exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (interior_cone_subset_radialConeDomain hK hv)
-  have hle : pseudoRadialFun K v.1 * ⟪v.1, u.1⟫ ≤ pseudoSupportFun K u.1 := by
+  have hle : pseudoRadialFun K v.val * ⟪v.val, u.val⟫ ≤ pseudoSupportFun K u.val := by
     have h0 := inner_le_pseudoSupportFun hK.subset huP hr_mem
     rw [real_inner_smul_right] at h0
     rwa [real_inner_comm]
-  have hnonpos : ⟪v.1, u.1⟫ ≤ 0 := by
-    rw [real_inner_comm]; exact mem_polarCone.mp huP v.1 (interior_subset hv)
+  have hnonpos : ⟪v.val, u.val⟫ ≤ 0 := by
+    rw [real_inner_comm]; exact mem_polarCone.mp huP v.val (interior_subset hv)
   rw [absPseudoSupportFun_def, abs_of_nonpos hnonpos]
-  calc (pseudoRadialFun K v.1)⁻¹ * (-pseudoSupportFun K u.1)
-      ≤ (pseudoRadialFun K v.1)⁻¹ * (-(pseudoRadialFun K v.1 * ⟪v.1, u.1⟫)) := by gcongr
-    _ = -⟪v.1, u.1⟫ := by field_simp [hr_pos.ne']
+  calc (pseudoRadialFun K v.val)⁻¹ * (-pseudoSupportFun K u.val)
+      ≤ (pseudoRadialFun K v.val)⁻¹ * (-(pseudoRadialFun K v.val * ⟪v.val, u.val⟫)) := by gcongr
+    _ = -⟪v.val, u.val⟫ := by field_simp [hr_pos.ne']
 
 /-- Equality holds in `inv_pseudoRadialFun_mul_absPseudoSupportFun_le` iff `u.1` is an outer unit
 normal of `K` at `pseudoRadialFun K v.1 • v.1`. -/
 theorem inv_pseudoRadialFun_mul_absPseudoSupportFun_eq_iff {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ closure (omegaDualCone C)) :
-    (pseudoRadialFun K v.1)⁻¹ * absPseudoSupportFun K u.1 = |⟪v.1, u.1⟫| ↔
-      IsPseudoOuterNormal K (pseudoRadialFun K v.1 • v.1) u.1 := by
-  have huP : u.1 ∈ polarCone C := sphere_mem_polarCone_of_mem_closure_omegaDualCone hu
+    (pseudoRadialFun K v.val)⁻¹ * absPseudoSupportFun K u.val = |⟪v.val, u.val⟫| ↔
+      IsPseudoOuterNormal K (pseudoRadialFun K v.val • v.val) u.val := by
+  have huP : u.val ∈ polarCone C := sphere_mem_polarCone_of_mem_closure_omegaDualCone hu
   obtain ⟨hr_pos, _, hr_fr⟩ := exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (interior_cone_subset_radialConeDomain hK hv)
-  have hnonpos : ⟪v.1, u.1⟫ ≤ 0 := by
-    rw [real_inner_comm]; exact mem_polarCone.mp huP v.1 (interior_subset hv)
+  have hnonpos : ⟪v.val, u.val⟫ ≤ 0 := by
+    rw [real_inner_comm]; exact mem_polarCone.mp huP v.val (interior_subset hv)
   rw [isPseudoOuterNormal_iff_inner_eq_pseudoSupportFun hK hr_fr hu, absPseudoSupportFun_def,
     abs_of_nonpos hnonpos, real_inner_smul_left]
   constructor
   · intro heq
-    have hmul := congrArg (pseudoRadialFun K v.1 * ·) heq
+    have hmul := congrArg (pseudoRadialFun K v.val * ·) heq
     rw [← mul_assoc, mul_inv_cancel₀ hr_pos.ne', one_mul] at hmul
     linarith
   · intro heq
-    have : -pseudoSupportFun K u.1 = -(pseudoRadialFun K v.1 * ⟪v.1, u.1⟫) := by linarith
+    have : -pseudoSupportFun K u.val = -(pseudoRadialFun K v.val * ⟪v.val, u.val⟫) := by linarith
     rw [this, neg_mul_eq_mul_neg]
     field_simp [hr_pos.ne']
 
@@ -602,23 +608,24 @@ unit normal of `K` at `pseudoRadialFun K v.1 • v.1`. -/
 theorem exists_mem_closure_omegaDualCone_inv_pseudoRadialFun_eq {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient) {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    ∃ u₀ ∈ closure (omegaDualCone C), 0 < absPseudoSupportFun K u₀.1 ∧
-      (pseudoRadialFun K v.1)⁻¹ = |⟪v.1, u₀.1⟫| / absPseudoSupportFun K u₀.1 ∧
-      IsPseudoOuterNormal K (pseudoRadialFun K v.1 • v.1) u₀.1 := by
-  have hintC : (interior (C : Set E)).Nonempty := ⟨v.1, hv⟩
+    ∃ u₀ ∈ closure (omegaDualCone C), 0 < absPseudoSupportFun K u₀.val ∧
+      (pseudoRadialFun K v.val)⁻¹ = |⟪v.val, u₀.val⟫| / absPseudoSupportFun K u₀.val ∧
+      IsPseudoOuterNormal K (pseudoRadialFun K v.val • v.val) u₀.val := by
+  have hintC : (interior (C : Set E)).Nonempty := ⟨v.val, hv⟩
   obtain ⟨hr_pos, _, hr_fr⟩ := exists_smul_eq_pseudoRadialFun hK.isPseudoCone
     (interior_cone_subset_radialConeDomain hK hv)
   obtain ⟨u₀_vec, hu₀⟩ := exists_isPseudoOuterNormal hK.convex hK.isClosed
     (hK.interior_nonempty hintC) hr_fr
   let u₀ : Metric.sphere (0 : E) 1 := ⟨u₀_vec, mem_sphere_zero_iff_norm.mpr hu₀.norm_eq_one⟩
   have hu₀_cl : u₀ ∈ closure (omegaDualCone C) := hu₀.mem_closure_omegaDualCone hsal hK
-  have hu₀_P : u₀.1 ∈ polarCone C := hu₀.mem_polarCone hK
-  have hu₀_ne : u₀.1 ≠ 0 := fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u₀; simp [h0] at h1
-  have hv_int : v.1 ∈ interior (polarCone (polarCone C) : Set E) := by
+  have hu₀_P : u₀.val ∈ polarCone C := hu₀.mem_polarCone hK
+  have hu₀_ne : u₀.val ≠ 0 := fun h0 ↦ by have h1 := norm_eq_of_mem_sphere u₀; simp [h0] at h1
+  have hv_int : v.val ∈ interior (polarCone (polarCone C) : Set E) := by
     rw [polarCone_polarCone]; exact hv
-  have hinner_neg : ⟪v.1, u₀.1⟫ < 0 := (interior_polarCone_iff (polarCone C) v.1).mp hv_int u₀.1
+  have hinner_neg : ⟪v.val, u₀.val⟫ < 0 :=
+      (interior_polarCone_iff (polarCone C) v.val).mp hv_int u₀.val
     hu₀_P hu₀_ne
-  have habs_pos : 0 < absPseudoSupportFun K u₀.1 := by
+  have habs_pos : 0 < absPseudoSupportFun K u₀.val := by
     rw [absPseudoSupportFun_def, ← hu₀.eq_pseudoSupportFun hK, real_inner_smul_left,
       neg_pos]
     exact mul_neg_of_pos_of_neg hr_pos hinner_neg
@@ -633,8 +640,8 @@ theorem exists_mem_closure_omegaDualCone_inv_pseudoRadialFun_eq {C : ProperCone 
 theorem isLeast_inv_pseudoRadialFun {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient) {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    IsLeast {r : ℝ | ∃ u ∈ closure (omegaDualCone C), 0 < absPseudoSupportFun K u.1 ∧
-      r = |⟪v.1, u.1⟫| / absPseudoSupportFun K u.1} (pseudoRadialFun K v.1)⁻¹ := by
+    IsLeast {r : ℝ | ∃ u ∈ closure (omegaDualCone C), 0 < absPseudoSupportFun K u.val ∧
+      r = |⟪v.val, u.val⟫| / absPseudoSupportFun K u.val} (pseudoRadialFun K v.val)⁻¹ := by
   obtain ⟨u₀, hu₀_cl, hu₀_pos, hu₀_eq, _⟩ :=
     exists_mem_closure_omegaDualCone_inv_pseudoRadialFun_eq hsal hK hv
   refine ⟨⟨u₀, hu₀_cl, hu₀_pos, hu₀_eq⟩, ?_⟩
@@ -647,9 +654,9 @@ over `u ∈ closure (omegaDualCone C)` with `0 < absPseudoSupportFun K u.1`. -/
 theorem inv_pseudoRadialFun_eq_sInf_div_absPseudoSupportFun {C : ProperCone ℝ E}
     (hsal : ((C : PointedCone ℝ E) : ConvexCone ℝ E).Salient) {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C) :
-    (pseudoRadialFun K v.1)⁻¹ =
-      sInf {r : ℝ | ∃ u ∈ closure (omegaDualCone C), 0 < absPseudoSupportFun K u.1 ∧
-        r = |⟪v.1, u.1⟫| / absPseudoSupportFun K u.1} :=
+    (pseudoRadialFun K v.val)⁻¹ =
+      sInf {r : ℝ | ∃ u ∈ closure (omegaDualCone C), 0 < absPseudoSupportFun K u.val ∧
+        r = |⟪v.val, u.val⟫| / absPseudoSupportFun K u.val} :=
   (isLeast_inv_pseudoRadialFun hsal hK hv).csInf_eq.symm
 
 /-- Attainment of the minimum in support–radial duality characterizes outer unit normals of `K` at
@@ -657,9 +664,9 @@ theorem inv_pseudoRadialFun_eq_sInf_div_absPseudoSupportFun {C : ProperCone ℝ 
 theorem inv_pseudoRadialFun_eq_div_iff_isPseudoOuterNormal {C : ProperCone ℝ E} {K : Set E}
     (hK : IsCPseudoCone C K) {v : Metric.sphere (0 : E) 1} (hv : v ∈ omegaCone C)
     {u : Metric.sphere (0 : E) 1} (hu : u ∈ closure (omegaDualCone C))
-    (hpos : 0 < absPseudoSupportFun K u.1) :
-    (pseudoRadialFun K v.1)⁻¹ = |⟪v.1, u.1⟫| / absPseudoSupportFun K u.1 ↔
-      IsPseudoOuterNormal K (pseudoRadialFun K v.1 • v.1) u.1 := by
+    (hpos : 0 < absPseudoSupportFun K u.val) :
+    (pseudoRadialFun K v.val)⁻¹ = |⟪v.val, u.val⟫| / absPseudoSupportFun K u.val ↔
+      IsPseudoOuterNormal K (pseudoRadialFun K v.val • v.val) u.val := by
   rw [eq_div_iff hpos.ne']
   exact inv_pseudoRadialFun_mul_absPseudoSupportFun_eq_iff hK hv hu
 

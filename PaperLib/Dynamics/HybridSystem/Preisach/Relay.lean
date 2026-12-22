@@ -46,6 +46,11 @@ $L^2(\mathcal{T})$:
 - `Dynamics.preisachRelay_hysteresis_up`, `Dynamics.preisachRelay_hysteresis_down`,
   `Dynamics.exists_preisachRelay_hysteresis`, `Dynamics.exists_preisachOperator_ne`:
   concrete hysteresis separation and operator non-triviality witnesses.
+
+## References
+
+* Piotr Frydrych, *The Preisach Extremum Stack is a Shannon-Minimal Sufficient Statistic for
+  Rate-Independent Functionals*, arXiv:2606.04784 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

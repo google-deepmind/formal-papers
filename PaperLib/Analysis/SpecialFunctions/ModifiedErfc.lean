@@ -4,7 +4,7 @@ public import PaperLib.Analysis.SpecialFunctions.ComplexErfc
 public import PaperLib.Analysis.SpecialFunctions.ErfcAsymptotics
 
 import Mathlib.Analysis.Complex.CauchyIntegral
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!
@@ -50,6 +50,11 @@ sharpness counterexamples along `arg z = π` and `arg z = 3 * π / 4`.
   `Complex.tendsto_modifiedErfc_three_pi_div_four`,
   `Complex.not_exists_uniform_bound_modifiedErfc_closed_sector`: concrete evaluations and
   sharpness witnesses along the negative real axis and the Stokes ray `arg z = 3 * π / 4`.
+
+## References
+
+* R B Paris, *An asymptotic approximation for the Riemann zeta function revisited*,
+  arXiv:2203.07863 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -262,7 +267,7 @@ theorem re_sq_exp_neg_I_div_three_pos {z : ℂ} (harg : |z.arg| < 3 * Real.pi / 
     0 < (Complex.exp (-I * (z.arg / 3 : ℝ)) ^ 2).re := by
   have hsq : Complex.exp (-I * (z.arg / 3 : ℝ)) ^ 2 =
       Complex.exp (((-(2 * z.arg / 3) : ℝ) : ℂ) * I) := by
-    rw [← Complex.exp_nat_mul]
+    rw [← exp_natCast_mul]
     congr 1
     push_cast
     ring
@@ -287,7 +292,7 @@ theorem abs_arg_mul_exp_neg_I_div_three_lt {z : ℂ} (hz : z ≠ 0)
   have hmem : 2 * z.arg / 3 ∈ Set.Ioc (-Real.pi) Real.pi := by
     rw [abs_lt] at harg
     constructor <;> linarith
-  rw [hprod, Complex.arg_real_mul _ (norm_pos_iff.mpr hz), Complex.arg_exp_mul_I,
+  rw [hprod, Complex.arg_ofReal_mul (norm_pos_iff.mpr hz), Complex.arg_exp_mul_I,
     (toIocMod_eq_self Real.two_pi_pos).2 (by simpa [two_mul] using hmem)]
   rw [abs_div, abs_mul, abs_two, abs_of_pos (by norm_num : (0 : ℝ) < 3)]
   linarith
@@ -388,7 +393,7 @@ theorem exists_norm_add_mul_ray_ge {δ : ℝ} (hδ : 0 < δ) :
         (z * Complex.exp (I * (z.arg / 3 : ℝ))).re := by
       rw [hnorm, hre, show 2 * c - 1 = -Real.cos (4 * δ / 3) by dsimp [c]; ring, mul_comm]
       exact mul_le_mul_of_nonneg_left hcos (norm_nonneg z)
-    simpa only [hnorm] using Complex.mul_norm_add_le_norm_add_ofReal hc_pos.le hc_le ht hre_ge
+    simpa only [hnorm] using Complex.mul_norm_add_le_norm_add_ofReal hc_pos.le hc_le hre_ge
 
 /-- Closed-subsector lower bound for the rotated real part: for `0 < δ`, there exists `s > 0` such
 that `s * ‖z‖ ≤ (z * exp (-I * z.arg / 3)).re` for every `z` with `|z.arg| ≤ 3 * π / 4 - δ`. -/
@@ -858,7 +863,7 @@ theorem tendsto_modifiedErfc_three_pi_div_four (m : ℕ) :
       Complex.norm_exp_ofReal_mul_I]
   have hω'_sq_re : (-(ω' ^ 2)).re = 0 := by
     dsimp [ω']
-    rw [← Complex.exp_nat_mul, show (2 : ℕ) * (-(Real.pi / 4 : ℂ) * I) =
+    rw [← exp_natCast_mul, show (2 : ℕ) * (-(Real.pi / 4 : ℂ) * I) =
       (((-(Real.pi / 2) : ℝ) : ℂ) * I) by push_cast; ring, Complex.exp_re]
     simp [Real.cos_pi_div_two]
   obtain ⟨C, _, hC⟩ := exists_norm_modifiedErfc_le m (δ := Real.pi / 2) (by positivity)
@@ -875,7 +880,7 @@ theorem tendsto_modifiedErfc_three_pi_div_four (m : ℕ) :
     have harg : |((r : ℂ) * ω').arg| ≤ 3 * Real.pi / 4 - Real.pi / 2 := by
       have hmem : -(Real.pi / 4) ∈ Set.Ioc (-Real.pi) Real.pi := by
         constructor <;> linarith [Real.pi_pos]
-      rw [Complex.arg_real_mul _ (by linarith),
+      rw [Complex.arg_ofReal_mul (by linarith),
         show ω' = Complex.exp (((-(Real.pi / 4) : ℝ) : ℂ) * I) by
           dsimp [ω']; push_cast; ring,
         Complex.arg_exp_mul_I, (toIocMod_eq_self Real.two_pi_pos).2 (by simpa [two_mul] using hmem)]
@@ -908,7 +913,7 @@ theorem not_exists_uniform_bound_modifiedErfc_closed_sector (m : ℕ) :
       Complex.norm_exp_ofReal_mul_I]
   have hω_sq_re : (-(ω ^ 2)).re = 0 := by
     dsimp [ω]
-    rw [← Complex.exp_nat_mul, show (2 : ℕ) * (3 * Real.pi / 4 * I) =
+    rw [← exp_natCast_mul, show (2 : ℕ) * (3 * Real.pi / 4 * I) =
       (((3 * Real.pi / 2 : ℝ) : ℂ) * I) by push_cast; ring, Complex.exp_re]
     simp [show (3 * Real.pi / 2 : ℝ) = Real.pi / 2 + Real.pi by ring]
   have h2 : Tendsto (fun r : ℝ ↦ ‖modifiedErfc m ((r : ℂ) * ω)‖) atTop (𝓝 2) := by
@@ -925,7 +930,7 @@ theorem not_exists_uniform_bound_modifiedErfc_closed_sector (m : ℕ) :
     have harg_z : |((r : ℂ) * ω).arg| ≤ 3 * Real.pi / 4 := by
       have hmem : 3 * Real.pi / 4 ∈ Set.Ioc (-Real.pi) Real.pi := by
         constructor <;> linarith [Real.pi_pos]
-      rw [Complex.arg_real_mul _ (by linarith),
+      rw [Complex.arg_ofReal_mul (by linarith),
         show ω = Complex.exp (((3 * Real.pi / 4 : ℝ) : ℂ) * I) by dsimp [ω]; push_cast; ring,
         Complex.arg_exp_mul_I, (toIocMod_eq_self Real.two_pi_pos).2 (by simpa [two_mul] using hmem),
         abs_of_pos (by positivity)]

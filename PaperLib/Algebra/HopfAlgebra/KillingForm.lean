@@ -64,6 +64,11 @@ the group-algebra centralizer trace formula, and non-degeneracy/degeneracy witne
 ## Formalization notes
 
 None.
+
+## References
+
+* Zhihua Wang, Gongxiang Liu, Libin Li, *Invariants from the Sweedler power maps on integrals*,
+  arXiv:2201.10710 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -409,7 +414,7 @@ theorem trace_adjointRep_single [DecidableEq G] (g : G) (r : R) :
         if g * x = x * g then r else 0 := fun x ↦ by
     change (single (g * x * g⁻¹) r).coeff x = _
     rw [coeff_single, Finsupp.single_apply]
-    simp only [mul_inv_eq_iff_eq_mul]
+    simp only [eq_comm (a := x), mul_inv_eq_iff_eq_mul]
   simp_rw [hdiag, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const,
     nsmul_eq_mul]
 

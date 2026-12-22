@@ -1,11 +1,12 @@
 module
 
-public import PaperLib.Analysis.LaplaceTransform.WienerIkehara.Kernel
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -34,6 +35,11 @@ circular arc $|t| = \kappa$.
   \frac{2\pi i (-1)^m (m - 1)!}{a^m}$ for all $m \ge 1$, $\mathrm{Re}(a) > 0$, and $\kappa > 0$.
 - `Complex.hankelBranchIntegral_inv`, `Complex.not_isHankelBranchIntegrable_const`: concrete
   evaluation and sharpness witnesses.
+
+## References
+
+* Taekyun Kim, Dae San Kim, *Degenerate polyexponential functions and degenerate Bell
+  polynomials*, arXiv:2002.02665 (2020) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -1057,8 +1063,9 @@ private lemma hankelBranchIntegral_cpow_mul_exp_of_re_Ioo {κ : ℝ} (hκ : 0 < 
       exact h_inv κ' hκ'0 hκ'κ.le
     · filter_upwards [self_mem_nhdsWithin] with κ' hκ'
       exact (hankelBranchIntegral_cpow_mul_exp_eq_sin_add_arc hκ' ha s).symm
-  have h_lap : ∫ r in Set.Ioi (0 : ℝ), g r = a ^ (-s) * Complex.Gamma s :=
-    LaplaceTransform.integral_cpow_mul_exp_neg_mul_Ioi_complex hs₀ ha
+  have h_lap : ∫ r in Set.Ioi (0 : ℝ), g r = a ^ (-s) * Complex.Gamma s := by
+    simpa [g, neg_mul, mul_comm] using
+      Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs₀ ha
   have h_not_int : ∀ k : ℤ, s ≠ k := fun k hk ↦ by
     have hre := congrArg Complex.re hk; simp only [intCast_re] at hre
     rcases show k ≤ 0 ∨ 1 ≤ k by omega with h0 | h1
@@ -1114,8 +1121,8 @@ theorem hankelBranchIntegral_cpow_mul_exp {κ : ℝ} (hκ : 0 < κ) {a : ℂ} (h
   have hev : f =ᶠ[𝓝 (1 / 2 : ℂ)] g := by
     filter_upwards [hopen.mem_nhds (by norm_num : (1 / 2 : ℂ) ∈ _)] with z ⟨hz0, hz1⟩
     exact hankelBranchIntegral_cpow_mul_exp_of_re_Ioo hκ ha hz0 hz1
-  exact hf.eqOn_of_preconnected_of_eventuallyEq hg isPreconnected_univ (mem_univ _) hev
-    (mem_univ s)
+  exact AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq hf hg isPreconnected_univ (mem_univ _)
+    hev (mem_univ s)
 
 /-- Normalized reciprocal Gamma Hankel contour integral at $a = 1$: for all $\kappa > 0$ and
 $s \in \mathbb{C}$,
@@ -1214,8 +1221,8 @@ private lemma exp_sub_one_mul_pi_I {m : ℕ} (hm : 1 ≤ m) :
     Complex.exp (((m : ℂ) - 1) * (Real.pi * Complex.I)) = (-1 : ℂ) ^ (m - 1) ∧
       Complex.exp (((m : ℂ) - 1) * -(Real.pi * Complex.I)) = (-1 : ℂ) ^ (m - 1) := by
   have hm1 : (m : ℂ) - 1 = ((m - 1 : ℕ) : ℂ) := by rw [Nat.cast_sub hm, Nat.cast_one]
-  refine ⟨by rw [hm1, Complex.exp_nat_mul, Complex.exp_pi_mul_I], ?_⟩
-  rw [hm1, mul_neg, Complex.exp_neg, Complex.exp_nat_mul, Complex.exp_pi_mul_I, ← inv_pow,
+  refine ⟨by rw [hm1, exp_natCast_mul, Complex.exp_pi_mul_I], ?_⟩
+  rw [hm1, mul_neg, Complex.exp_neg, exp_natCast_mul, Complex.exp_pi_mul_I, ← inv_pow,
     inv_neg, inv_one]
 
 private lemma hankelBranchIntegral_cpow_mul_exp_log_eq_ray_add_arc {κ : ℝ} (hκ : 0 < κ) {a : ℂ}
@@ -1413,8 +1420,9 @@ theorem hankelBranchIntegral_cpow_mul_exp_log {κ : ℝ} (hκ : 0 < κ) {a : ℂ
       exact h_inv κ' hκ'0 hκ'κ.le
     · filter_upwards [self_mem_nhdsWithin] with κ' hκ'
       exact (hankelBranchIntegral_cpow_mul_exp_log_eq_ray_add_arc hκ' ha hm).symm
-  have h_lap : ∫ r in Set.Ioi (0 : ℝ), g r = a ^ (-(m : ℂ)) * Complex.Gamma (m : ℂ) :=
-    LaplaceTransform.integral_cpow_mul_exp_neg_mul_Ioi_complex hm_re ha
+  have h_lap : ∫ r in Set.Ioi (0 : ℝ), g r = a ^ (-(m : ℂ)) * Complex.Gamma (m : ℂ) := by
+    simpa [g, neg_mul, mul_comm] using
+      Complex.integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hm_re ha
   have h_gam : Complex.Gamma (m : ℂ) = ((m - 1).factorial : ℂ) := by
     have hm_eq : (m : ℂ) = ((m - 1 : ℕ) : ℂ) + 1 := by
       exact_mod_cast (Nat.sub_add_cancel hm).symm

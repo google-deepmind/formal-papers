@@ -78,6 +78,11 @@ adapted martingale difference arrays with predictable weights:
   `ProbabilityTheory.measureReal_inter_iInter_ge_sub_tsum`,
   `ProbabilityTheory.measureReal_inter_iInter_div_ge`,
   `ProbabilityTheory.exists_nontrivial_rademacher_martingale_exp_witness`
+
+## References
+
+* Harsh Dolhare, Vivek Borkar, *A Concentration Bound for Distributed Stochastic Approximation*,
+  arXiv:2210.04253 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

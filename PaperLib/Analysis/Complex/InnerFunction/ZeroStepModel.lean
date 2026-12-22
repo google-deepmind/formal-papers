@@ -12,7 +12,7 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Complex.UpperHalfPlane.Metric
 import TauCeti.Analysis.Complex.Conformal.Hurwitz
-import TauCeti.Analysis.Complex.Conformal.Montel.Basic
+import TauCeti.Analysis.Complex.HolomorphicFunctions.Montel.Basic
 
 /-!
 # Fundamental Sets in the Zero Hyperbolic-Step (Doubly Parabolic) Regime

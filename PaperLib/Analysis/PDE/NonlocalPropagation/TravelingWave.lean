@@ -44,6 +44,12 @@ explicit smooth logistic supersolution $w(x) = (1 + e^x)^{-1}$.
   existence of antitone traveling waves for all $c \ge c^* > 0$.
 * `NonlocalPropagation.exists_travelingWave_gaussian_kpp`: concrete base-case witness for the
   Gaussian Fisher--KPP equation.
+
+## References
+
+* Emeric Bouin, Jérôme Coville, Xi Zhang, *Acceleration or finite speed propagation in
+  integro-differential equations with logarithmic Allee effect*, arXiv:2412.06505 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -596,7 +602,7 @@ private lemma exists_antitone_travelingWave_of_subinvariant
         (-c * h k) (mul_nonneg (Nat.cast_nonneg m) (hh_pos k).le)] at h1
       have hexp_mono : Real.exp ((Lf : ℝ) * ((m : ℝ) * h k)) ≤
           Real.exp ((Lf : ℝ) * ((m : ℝ) * h k + h k)) :=
-        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [hh_pos k]) Lf.2)
+        Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith [hh_pos k]) Lf.val_nonneg)
       have hcomb : ((m : ℝ) + 1) * δ k * Real.exp ((Lf : ℝ) * ((m : ℝ) * h k)) ≤
           (((m + 1 : ℕ) : ℝ)) * δ k * Real.exp ((Lf : ℝ) * ((m : ℝ) * h k + h k)) := by
         push_cast
@@ -791,7 +797,7 @@ private lemma exists_antitone_travelingWave_of_subinvariant
         field_simp [(hh_pos k).ne']
       rw [hm_div]
       refine mul_le_mul (mul_le_mul_of_nonneg_right hm_T (by positivity))
-        (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hm_T Lf.2))
+        (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hm_T Lf.val_nonneg))
         (Real.exp_nonneg _) (by positivity)
     have hA_le_sup : ATilde k (x - c * t + η + c * h k) ≤
         (⨆ n, uSeq k n t x) + T * (δ k / h k) * Real.exp ((Lf : ℝ) * T) + C * h k := by

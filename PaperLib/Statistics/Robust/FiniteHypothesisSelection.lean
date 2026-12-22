@@ -103,7 +103,7 @@ private def sumKernel (m : ℕ) : Kernel (Fin m → ProbabilityMeasure X) X wher
     refine Measure.measurable_of_measurable_coe _ fun s hs ↦ ?_
     simp_rw [_root_.sum_apply]
     exact Finset.measurable_sum Finset.univ fun j _ ↦
-      (Measure.measurable_coe hs).comp (measurable_subtype_coe.comp (measurable_pi_apply j))
+      (Measure.measurable_coe hs).comp (measurable_subtypeVal.comp (measurable_pi_apply j))
 
 private lemma sumKernel_apply (m : ℕ) (H : Fin m → ProbabilityMeasure X) :
     sumKernel (X := X) m H = ∑ j : Fin m, (H j : Measure X) :=
@@ -253,7 +253,7 @@ theorem measurableSet_densityCellIdx_eq {m : ℕ} (N_grid : ℕ) [NeZero N_grid]
     MeasurableSet {p : (Fin m → ProbabilityMeasure X) × X | densityCellIdx N_grid p.1 p.2 = c} := by
   have h_eq : {p : (Fin m → ProbabilityMeasure X) × X | densityCellIdx N_grid p.1 p.2 = c} =
       ⋂ i : Fin m, (fun p : (Fin m → ProbabilityMeasure X) × X ↦
-        min (N_grid - 1) ⌊cellDensityWeight p.1 i p.2 * (N_grid : ℝ)⌋₊) ⁻¹' {(c i).1} := by
+        min (N_grid - 1) ⌊cellDensityWeight p.1 i p.2 * (N_grid : ℝ)⌋₊) ⁻¹' {(c i).val} := by
     ext p
     simp only [mem_ofPred_eq, mem_iInter, mem_preimage, mem_singleton_iff]
     constructor
@@ -270,7 +270,7 @@ theorem measurableSet_densityCellIdx_eq {m : ℕ} (N_grid : ℕ) [NeZero N_grid]
       min (N_grid - 1) ⌊cellDensityWeight p.1 i p.2 * (N_grid : ℝ)⌋₊) :=
     (measurable_const.min (Nat.measurable_floor.comp
       ((measurable_cellDensityWeight i).mul measurable_const)))
-  exact hm (measurableSet_singleton (c i).1)
+  exact hm (measurableSet_singleton (c i).val)
 
 private lemma measurableSet_densityCellIdx_single {m : ℕ} (N_grid : ℕ) [NeZero N_grid]
     (H : Fin m → ProbabilityMeasure X) (c : Fin m → Fin N_grid) :
@@ -390,7 +390,7 @@ theorem measurable_cellProjectMeasure {m : ℕ} [NeZero m] (N_grid : ℕ) [NeZer
         (∑ j : Fin m, (H j : Measure X)) {x | densityCellIdx N_grid H x = c} = 0} :=
       hm_mass (measurableSet_singleton 0)
     have hm_h0 : Measurable (fun H : Fin m → ProbabilityMeasure X ↦ (H 0 : Measure X) E) :=
-      (Measure.measurable_coe hE).comp (measurable_subtype_coe.comp (measurable_pi_apply 0))
+      (Measure.measurable_coe hE).comp (measurable_subtypeVal.comp (measurable_pi_apply 0))
     have hm_nonzero : Measurable (fun H : Fin m → ProbabilityMeasure X ↦
         ((∑ j : Fin m, (H j : Measure X)) {x | densityCellIdx N_grid H x = c})⁻¹ *
           (∑ j : Fin m, (H j : Measure X)).restrict {x | densityCellIdx N_grid H x = c} E) :=
@@ -585,7 +585,7 @@ theorem measurable_improperCellSelect {m n : ℕ} [NeZero m] (N_grid : ℕ) [NeZ
         exact measurable_const.ite hm_cell measurable_const
       have hm_proj : Measurable (fun p : (Fin m → ProbabilityMeasure X) × (Fin n → X) ↦
           (cellProjectMeasure N_grid p.1 c : Measure X) E) :=
-        (Measure.measurable_coe hE).comp (measurable_subtype_coe.comp
+        (Measure.measurable_coe hE).comp (measurable_subtypeVal.comp
           ((measurable_cellProjectMeasure N_grid c).comp measurable_fst))
       exact hm_freq.ennreal_ofReal.mul hm_proj
     exact hF.subtype_mk

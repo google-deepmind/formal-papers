@@ -71,6 +71,9 @@ All theorems are proved under standard Lean axioms (`propext`, `Classical.choice
   A1698–A1699.
 * J.-M. Azaïs and M. Wschebor, *Level Sets and Extrema of Random Processes and Fields*, Wiley,
   2009, Theorem 2.9 and Eq. (2.34).
+* Jack M. Buckingham, Ivo Couckuyt, Juergen Branke, *Bayesian Optimization for Non-Convex
+  Two-Stage Stochastic Optimization Problems*, arXiv:2408.17387 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -100,11 +103,11 @@ theorem aemeasurable_continuousMap (hf : IsGaussianProcess (fun t ω ↦ f ω t)
   classical
   obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense T
   have : Countable D := hD_count.to_subtype
-  let g : D → Ω → ℝ := fun t ↦ (hf.aemeasurable t.1).mk (fun ω ↦ f ω t.1)
-  have hg_meas : ∀ t : D, Measurable (g t) := fun t ↦ (hf.aemeasurable t.1).measurable_mk
-  have hg_ae : ∀ t : D, (fun ω ↦ f ω t.1) =ᵐ[P] g t := fun t ↦ (hf.aemeasurable t.1).ae_eq_mk
-  have h_all : ∀ᵐ ω ∂P, ∀ t : D, f ω t.1 = g t ω := ae_all_iff.mpr hg_ae
-  let s : Set Ω := {ω | ∀ t : D, f ω t.1 = g t ω}
+  let g : D → Ω → ℝ := fun t ↦ (hf.aemeasurable t.val).mk (fun ω ↦ f ω t.val)
+  have hg_meas : ∀ t : D, Measurable (g t) := fun t ↦ (hf.aemeasurable t.val).measurable_mk
+  have hg_ae : ∀ t : D, (fun ω ↦ f ω t.val) =ᵐ[P] g t := fun t ↦ (hf.aemeasurable t.val).ae_eq_mk
+  have h_all : ∀ᵐ ω ∂P, ∀ t : D, f ω t.val = g t ω := ae_all_iff.mpr hg_ae
+  let s : Set Ω := {ω | ∀ t : D, f ω t.val = g t ω}
   have hs_compl : P sᶜ = 0 := ae_iff.mp h_all
   obtain ⟨N, hsN, hN_meas, hPN⟩ := exists_measurable_superset_of_null hs_compl
   let f' : Ω → C(T, ℝ) := fun ω ↦ if ω ∈ N then 0 else f ω
@@ -196,8 +199,8 @@ private lemma measure_ext_of_map_prodEval {ν₁ ν₂ : Measure (C(T, ℝ) × C
 
 omit [CompactSpace T] [SecondCountableTopology T] [LocallyCompactSpace T] in
 private lemma measurable_finsetRestrict (I : Finset T) :
-    Measurable (fun g : C(T, ℝ) ↦ fun i : I ↦ g i.1) :=
-  Measurable.of_eval fun i ↦ ContinuousMap.measurable_eval i.1
+    Measurable (fun g : C(T, ℝ) ↦ fun i : I ↦ g i.val) :=
+  Measurable.of_eval fun i ↦ ContinuousMap.measurable_eval i.val
 
 /-- For a centered continuous-path real-valued Gaussian process `f : Ω → C(T, ℝ)` on a compact
 second-countable locally compact space, the product law `(P.map f).prod (P.map f)` on
@@ -224,7 +227,7 @@ theorem map_prod_rotation_eq_self (hf : IsGaussianProcess (fun t ω ↦ f ω t) 
   change (μ.prod μ).map (fun p ↦ (X₁ · p)) = (μ.prod μ).map (fun p ↦ (X₂ · p))
   rw [map_eq_iff_forall_finset_map_restrict_eq hX₁ hX₂]
   intro I
-  let rI : C(T, ℝ) → I → ℝ := fun g i ↦ g i.1
+  let rI : C(T, ℝ) → I → ℝ := fun g i ↦ g i.val
   have hrI : Measurable rI := measurable_finsetRestrict I
   let νI : Measure (I → ℝ) := P.map (fun ω ↦ I.restrict (fun t ↦ f ω t))
   have hgauss_I : HasGaussianLaw (fun ω ↦ I.restrict (fun t ↦ f ω t)) P := hf.hasGaussianLaw I
@@ -243,7 +246,7 @@ theorem map_prod_rotation_eq_self (hf : IsGaussianProcess (fun t ω ↦ f ω t) 
         (∫ x, id x ∂νI) from rfl, ← hproj]
     simp only [ContinuousLinearMap.proj_apply, id_eq]
     rw [integral_map hgauss_I.aemeasurable (continuous_apply i).aestronglyMeasurable]
-    exact hmean i.1
+    exact hmean i.val
   have hrot_I : (νI.prod νI).map (ContinuousLinearMap.rotation θ) = νI.prod νI :=
     IsGaussian.map_rotation_eq_self hνI_mean θ
   let eI : (I → ℝ) × (I → ℝ) → I → ℝ × ℝ := fun q i ↦ (q.1 i, q.2 i)
@@ -275,7 +278,7 @@ private lemma isGaussianProcess_prod_sub (hf : IsGaussianProcess (fun t ω ↦ f
     have hf_ae : AEMeasurable f P := hf.aemeasurable_continuousMap
     let μ : Measure C(T, ℝ) := P.map f
     have : IsProbabilityMeasure μ := inferInstance
-    let rI : C(T, ℝ) → I → ℝ := fun g i ↦ g i.1
+    let rI : C(T, ℝ) → I → ℝ := fun g i ↦ g i.val
     have hrI : Measurable rI := measurable_finsetRestrict I
     let νI : Measure (I → ℝ) := P.map (fun ω ↦ I.restrict (fun t ↦ f ω t))
     have : IsGaussian νI := (hf.hasGaussianLaw I).isGaussian_map
@@ -554,7 +557,7 @@ theorem covarianceContinuousMap_eq_sub (hf : IsGaussianProcess (fun t ω ↦ f �
       (∫ ω, (f ω).prodMul (f ω) ∂P) - hf.meanContinuousMap.prodMul hf.meanContinuousMap := by
   have : IsProbabilityMeasure P := hf.isProbabilityMeasure
   ext p
-  simp only [covarianceContinuousMap_apply, ContinuousMap.coe_sub, Pi.sub_apply,
+  simp only [covarianceContinuousMap_apply, FunLike.coe_sub, Pi.sub_apply,
     ContinuousMap.prodMul_apply, meanContinuousMap_apply]
   rw [covariance_eq_sub (hf.hasGaussianLaw_eval p.1).memLp_two
     (hf.hasGaussianLaw_eval p.2).memLp_two, hf.integral_prod_continuousMap_apply p]

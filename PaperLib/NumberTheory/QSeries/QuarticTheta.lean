@@ -19,6 +19,11 @@ the low-degree four-square evaluation `PowerSeries.coeff_ramanujanPhi_pow_four_l
   $\varphi(X)^4 = \varphi(X^3)^4 + 8 X \varphi(X^3) X(X)^3$ in `R⟦X⟧`.
 * `PowerSeries.coeff_ramanujanPhi_pow_four_low`: `[X^1] φ(X)^4 = 8` and `[X^3] φ(X)^4 = 32`
   over `ℤ`.
+
+## References
+
+* James A. Sellers, Roberto Tauraso, *Arithmetic properties of MacMahon-type sums of divisors*,
+  arXiv:2411.11404 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -69,8 +74,8 @@ private def quatLatticeEquiv : Int4 ≃ {t : Int4 // quatSublattice t} where
       (p.1.1 + p.2.1 + p.2.2, p.1.2 - p.2.1 + p.2.2)),
      ⟨⟨p.1.1, by ring⟩, ⟨-p.2.1, by ring⟩⟩⟩
   invFun t :=
-    (((t.1.1.1 + t.1.1.2 + t.1.2.1) / 3, (-t.1.1.1 + t.1.1.2 + t.1.2.2) / 3),
-     ((-t.1.1.1 + t.1.2.1 - t.1.2.2) / 3, (-t.1.1.2 + t.1.2.1 + t.1.2.2) / 3))
+    (((t.val.1.1 + t.val.1.2 + t.val.2.1) / 3, (-t.val.1.1 + t.val.1.2 + t.val.2.2) / 3),
+     ((-t.val.1.1 + t.val.2.1 - t.val.2.2) / 3, (-t.val.1.2 + t.val.2.1 + t.val.2.2) / 3))
   left_inv p := by rcases p with ⟨⟨w, x⟩, ⟨y, z⟩⟩; ext <;> dsimp only <;> omega
   right_inv t := by
     rcases t with ⟨⟨⟨A, B⟩, ⟨C, D⟩⟩, ⟨⟨m₁, hm₁⟩, ⟨m₂, hm₂⟩⟩⟩
@@ -80,7 +85,7 @@ private def quatLatticeEquiv : Int4 ≃ {t : Int4 // quatSublattice t} where
 
 private def quatModThreeToClass (t : {t : Int4 // quatSublattice t}) :
     Int4 ⊕ (Fin 8 × Int4) :=
-  let A := t.1.1.1; let B := t.1.1.2; let C := t.1.2.1; let D := t.1.2.2
+  let A := t.val.1.1; let B := t.val.1.2; let C := t.val.2.1; let D := t.val.2.2
   if A % 3 = 0 then
     if C % 3 = 0 then Sum.inl ((A / 3, B / 3), (C / 3, D / 3))
     else if C % 3 = 1 then Sum.inr (2, ((A / 3, (-B - 1) / 3), ((C - 1) / 3, (D - 1) / 3)))
@@ -144,15 +149,15 @@ private def xNorm4 (p : Int4) : ℕ :=
     (3 * p.2.1 ^ 2 + 2 * p.2.1).natAbs + (3 * p.2.2 ^ 2 + 2 * p.2.2).natAbs
 
 private lemma three_mul_norm4_symm (t : {t : Int4 // quatSublattice t}) :
-    3 * norm4 (quatLatticeEquiv.symm t) = norm4 t.1 := by
+    3 * norm4 (quatLatticeEquiv.symm t) = norm4 t.val := by
   rcases t with ⟨⟨⟨A, B⟩, ⟨C, D⟩⟩, ⟨h1, h2⟩⟩
   set p := quatLatticeEquiv.symm ⟨((A, B), (C, D)), ⟨h1, h2⟩⟩
   have hp : quatLatticeEquiv p = ⟨((A, B), (C, D)), ⟨h1, h2⟩⟩ :=
     quatLatticeEquiv.apply_symm_apply _
-  have hA : p.1.1 - p.1.2 - p.2.1 = A := congrArg (·.1.1.1) hp
-  have hB : p.1.1 + p.1.2 - p.2.2 = B := congrArg (·.1.1.2) hp
-  have hC : p.1.1 + p.2.1 + p.2.2 = C := congrArg (·.1.2.1) hp
-  have hD : p.1.2 - p.2.1 + p.2.2 = D := congrArg (·.1.2.2) hp
+  have hA : p.1.1 - p.1.2 - p.2.1 = A := congrArg (·.val.1.1) hp
+  have hB : p.1.1 + p.1.2 - p.2.2 = B := congrArg (·.val.1.2) hp
+  have hC : p.1.1 + p.2.1 + p.2.2 = C := congrArg (·.val.2.1) hp
+  have hD : p.1.2 - p.2.1 + p.2.2 = D := congrArg (·.val.2.2) hp
   have hZ : ((3 * norm4 p : ℕ) : ℤ) = (norm4 ((A, B), (C, D)) : ℤ) := by
     dsimp only [norm4]; rw [Nat.cast_mul, Nat.cast_ofNat]
     simp only [Nat.cast_add, natAbs_sq_cast, ← hA, ← hB, ← hC, ← hD]; ring
@@ -162,7 +167,7 @@ private lemma norm4_quatSplitEquiv_symm_inl (q : Int4) :
     norm4 (quatSplitEquiv.symm (Sum.inl q)) = 3 * norm4 q := by
   have h := three_mul_norm4_symm (quatResidueEquiv.symm (Sum.inl q))
   change 3 * norm4 (quatSplitEquiv.symm (Sum.inl q)) =
-    norm4 (quatClassToModThree (Sum.inl q)).1 at h
+    norm4 (quatClassToModThree (Sum.inl q)).val at h
   rcases q with ⟨⟨k₀, k₁⟩, ⟨k₂, k₃⟩⟩
   have hZ : (norm4 ((3 * k₀, 3 * k₁), (3 * k₂, 3 * k₃)) : ℤ) =
       ((9 * norm4 ((k₀, k₁), (k₂, k₃)) : ℕ) : ℤ) := by
@@ -175,9 +180,9 @@ private lemma norm4_quatSplitEquiv_symm_inr (r : Fin 8) (q : Int4) :
     norm4 (quatSplitEquiv.symm (Sum.inr (r, q))) = xNorm4 q := by
   have h := three_mul_norm4_symm (quatResidueEquiv.symm (Sum.inr (r, q)))
   change 3 * norm4 (quatSplitEquiv.symm (Sum.inr (r, q))) =
-    norm4 (quatClassToModThree (Sum.inr (r, q))).1 at h
+    norm4 (quatClassToModThree (Sum.inr (r, q))).val at h
   rcases q with ⟨⟨k₀, k₁⟩, ⟨k₂, k₃⟩⟩
-  have hZ : (norm4 (quatClassToModThree (Sum.inr (r, ((k₀, k₁), (k₂, k₃))))).1 : ℤ) =
+  have hZ : (norm4 (quatClassToModThree (Sum.inr (r, ((k₀, k₁), (k₂, k₃))))).val : ℤ) =
       ((3 * xNorm4 ((k₀, k₁), (k₂, k₃)) : ℕ) : ℤ) := by
     dsimp only [xNorm4]
     rw [Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_add, Nat.cast_add, Nat.cast_add,
@@ -185,7 +190,7 @@ private lemma norm4_quatSplitEquiv_symm_inr (r : Fin 8) (q : Int4) :
       natCast_xExp]
     fin_cases r <;>
       (dsimp only [quatClassToModThree, norm4]; simp only [Nat.cast_add, natAbs_sq_cast]; ring)
-  have h3 : norm4 (quatClassToModThree (Sum.inr (r, ((k₀, k₁), (k₂, k₃))))).1 =
+  have h3 : norm4 (quatClassToModThree (Sum.inr (r, ((k₀, k₁), (k₂, k₃))))).val =
       3 * xNorm4 ((k₀, k₁), (k₂, k₃)) := by exact_mod_cast hZ
   omega
 

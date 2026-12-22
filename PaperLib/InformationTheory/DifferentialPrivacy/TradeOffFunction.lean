@@ -1,12 +1,14 @@
 module
 
 public import PaperLib.Analysis.Convex.NonconvexEnvelope
-public import PaperLib.InformationTheory.DifferentialPrivacy.Indistinguishability
-public import PaperLib.Probability.Decision.NeymanPearson
+public import PaperLib.InformationTheory.DifferentialPrivacy.GaussianDifferentialPrivacy.Defs
+public import PaperLib.InformationTheory.Divergence.Contraction.HockeyStick
 
+import PaperLib.InformationTheory.DifferentialPrivacy.GaussianDifferentialPrivacy.Gaussian
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import Mathlib.MeasureTheory.Measure.Decomposition.Hahn
+import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 
 /-!
 # Hypothesis-Testing Trade-Off Functions, $f$-Differential Privacy, and Hockey-Stick Divergence
@@ -60,11 +62,19 @@ profiles (Wang, Gao, and Su, 2022):
   `InformationTheory.isApproxIndistinguishable_iff_tradeOff`,
   `InformationTheory.isDifferentiallyPrivate_iff_isAdjFDP`.
 - `InformationTheory.expHockeyStickDiv`,
+  `InformationTheory.expHockeyStickDiv_eq_hockeyStickDivReal_add_max`,
+  `InformationTheory.expHockeyStickDiv_eq_hockeyStickDivReal`,
   `InformationTheory.isApproxIndistinguishable_iff_expHockeyStickDiv`,
   `InformationTheory.expHockeyStickDiv_eq_rnDeriv_tail`,
   `InformationTheory.expHockeyStickDiv_eq_llr_tail`.
 - `InformationTheory.exists_isTradeOffFunction_bool`,
   `InformationTheory.not_isTradeOffFunction_const_two`.
+
+## References
+
+* Buxin Su, Weijie Su, Chendi Wang, *A Sieve-Accelerated Quadrature Method for Exact Privacy
+  Accounting in the 2020 U.S. Decennial Census*, arXiv:2606.29835 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -210,13 +220,18 @@ variable {X : Type*} [MeasurableSpace X]
 probability $1 - \beta_\varphi(Q)$ over all randomized tests $\varphi : X \to [0, 1]$ achieving
 Type I error probability $\beta_\varphi(P) \le \alpha$. -/
 @[expose] noncomputable def tradeOff (P Q : Measure X) (α : ℝ) : ℝ :=
-  sInf {1 - testPower φ Q | (φ : X → ℝ) (_ : IsRandomizedTest φ) (_ : testPower φ P ≤ α)}
+  PaperLib.InformationTheory.tradeoff P Q α
 
 /-- Definitional unfolding of `InformationTheory.tradeOff`. -/
 lemma tradeOff_def (P Q : Measure X) (α : ℝ) :
     tradeOff P Q α =
-      sInf {1 - testPower φ Q | (φ : X → ℝ) (_ : IsRandomizedTest φ) (_ : testPower φ P ≤ α)} :=
-  rfl
+      sInf {1 - testPower φ Q | (φ : X → ℝ) (_ : IsRandomizedTest φ) (_ : testPower φ P ≤ α)} := by
+  rw [tradeOff, PaperLib.InformationTheory.tradeoff_def]
+  congr 1
+  ext y
+  simp only [Set.mem_image, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨φ, ⟨hφ, hφP⟩, hy⟩ ↦ ⟨φ, hφ, hφP, hy⟩,
+    fun ⟨φ, hφ, hφP, hy⟩ ↦ ⟨φ, ⟨hφ, hφP⟩, hy⟩⟩
 
 private lemma bddBelow_tradeOff_set (P Q : Measure X) [IsFiniteMeasure Q] (α : ℝ) :
     BddBelow
@@ -238,63 +253,44 @@ private lemma nonempty_tradeOff_set (P Q : Measure X) {α : ℝ} (hα : 0 ≤ α
 
 /-- Under a probability measure $Q$, $T(P, Q)(\alpha) \ge 0$ for every $\alpha \in \mathbb{R}$. -/
 lemma tradeOff_nonneg (P Q : Measure X) [IsProbabilityMeasure Q] (α : ℝ) :
-    0 ≤ tradeOff P Q α := by
-  rw [tradeOff_def]
-  refine Real.sInf_nonneg ?_
-  rintro _ ⟨φ, hφ, -, rfl⟩
-  exact sub_nonneg.mpr (hφ.testPower_le_one Q)
+    0 ≤ tradeOff P Q α :=
+  PaperLib.InformationTheory.tradeoff_nonneg P Q α
 
 /-- Under a probability measure $Q$ and $\alpha \ge 0$, $T(P, Q)(\alpha) \le 1$. -/
-lemma tradeOff_le_one (P Q : Measure X) [IsProbabilityMeasure Q] {α : ℝ} (hα : 0 ≤ α) :
-    tradeOff P Q α ≤ 1 := by
-  rw [tradeOff_def]
-  have hmem : (1 : ℝ) ∈
-      {1 - testPower φ Q | (φ : X → ℝ) (_ : IsRandomizedTest φ) (_ : testPower φ P ≤ α)} :=
-    ⟨0, isRandomizedTest_const ⟨le_rfl, zero_le_one⟩, by simpa using hα, by simp⟩
-  exact csInf_le (bddBelow_tradeOff_set P Q α) hmem
+lemma tradeOff_le_one (P Q : Measure X) [IsProbabilityMeasure Q] {α : ℝ} (_hα : 0 ≤ α) :
+    tradeOff P Q α ≤ 1 :=
+  PaperLib.InformationTheory.tradeoff_le_one P Q α
 
 /-- Under a probability measure $Q$ and $\alpha \ge 0$, $T(P, Q)(\alpha) \in [0, 1]$. -/
-lemma tradeOff_mem_Icc (P Q : Measure X) [IsProbabilityMeasure Q] {α : ℝ} (hα : 0 ≤ α) :
+lemma tradeOff_mem_Icc (P Q : Measure X) [IsProbabilityMeasure Q] {α : ℝ} (_hα : 0 ≤ α) :
     tradeOff P Q α ∈ Icc (0 : ℝ) 1 :=
-  ⟨tradeOff_nonneg P Q α, tradeOff_le_one P Q hα⟩
+  PaperLib.InformationTheory.tradeoff_mem_Icc P Q α
 
 /-- For probability measures $P, Q$ and $\alpha \in [0, 1]$, $T(P, Q)(\alpha) \le 1 - \alpha$. -/
 theorem tradeOff_le_one_sub (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
-    tradeOff P Q α ≤ 1 - α := by
-  rw [tradeOff_def]
-  refine csInf_le (bddBelow_tradeOff_set P Q α) ?_
-  refine ⟨fun _ ↦ α, isRandomizedTest_const hα, ?_, ?_⟩
-  · rw [testPower_const, probReal_univ, mul_one]
-  · rw [testPower_const, probReal_univ, mul_one]
+    tradeOff P Q α ≤ 1 - α :=
+  PaperLib.InformationTheory.tradeoff_le_one_sub P Q hα
 
 /-- For probability measures $P, Q$, $T(P, Q)(1) = 0$. -/
 @[simp] theorem tradeOff_one (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
     tradeOff P Q 1 = 0 :=
-  le_antisymm (by simpa using tradeOff_le_one_sub P Q (right_mem_Icc.mpr zero_le_one))
-    (tradeOff_nonneg P Q 1)
+  PaperLib.InformationTheory.tradeoff_one P Q
 
 /-- For any probability measure $P$ and $\alpha \in [0, 1]$, $T(P, P)(\alpha) = 1 - \alpha$. -/
 theorem tradeOff_self (P : Measure X) [IsProbabilityMeasure P] {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
-    tradeOff P P α = 1 - α := by
-  refine le_antisymm (tradeOff_le_one_sub P P hα) ?_
-  rw [tradeOff_def]
-  refine le_csInf (nonempty_tradeOff_set P P hα.1) ?_
-  rintro _ ⟨φ, -, hle, rfl⟩
-  linarith
+    tradeOff P P α = 1 - α :=
+  PaperLib.InformationTheory.tradeoff_self P hα
 
 /-- For a finite measure $Q$, $T(P, Q)$ is antitone on $[0, \infty)$. -/
 theorem tradeOff_antitoneOn_Ici (P Q : Measure X) [IsFiniteMeasure Q] :
-    AntitoneOn (tradeOff P Q) (Ici (0 : ℝ)) := by
-  intro α₁ hα₁ α₂ _ hle
-  refine csInf_le_csInf (bddBelow_tradeOff_set P Q α₂) (nonempty_tradeOff_set P Q hα₁) ?_
-  rintro r ⟨φ, hφ, hφP, rfl⟩
-  exact ⟨φ, hφ, hφP.trans hle, rfl⟩
+    AntitoneOn (tradeOff P Q) (Ici (0 : ℝ)) :=
+  PaperLib.InformationTheory.tradeoff_antitoneOn_Ici P Q
 
 /-- For a finite measure $Q$, $T(P, Q)$ is antitone on $[0, 1]$. -/
 theorem tradeOff_antitoneOn (P Q : Measure X) [IsFiniteMeasure Q] :
     AntitoneOn (tradeOff P Q) (Icc (0 : ℝ) 1) :=
-  (tradeOff_antitoneOn_Ici P Q).mono Icc_subset_Ici_self
+  PaperLib.InformationTheory.tradeoff_antitoneOn P Q
 
 /-- For finite measures $P, Q$, $T(P, Q)$ is convex on $[0, \infty)$. -/
 theorem convexOn_tradeOff_Ici (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
@@ -338,19 +334,21 @@ theorem convexOn_tradeOff_Ici (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMea
     have hval : 1 - testPower φ Q = a * (1 - testPower φ₁ Q) + b * (1 - testPower φ₂ Q) := by
       rw [hpowQ]
       linear_combination -hab
-    rw [← hval]
+    rw [← hval, tradeOff_def]
     exact csInf_le (bddBelow_tradeOff_set P Q (a * x + b * y)) ⟨φ, hφ_rand, hφP_le, rfl⟩
   have hstep1 : ∀ r₂ ∈
         {1 - testPower φ Q | (φ : X → ℝ) (_ : IsRandomizedTest φ) (_ : testPower φ P ≤ y)},
       tradeOff P Q (a * x + b * y) ≤ a * tradeOff P Q x + b * r₂ := by
     intro r₂ hr₂
     have hdiv : (tradeOff P Q (a * x + b * y) - b * r₂) / a ≤ tradeOff P Q x := by
+      conv_rhs => rw [tradeOff_def]
       refine le_csInf (nonempty_tradeOff_set P Q hx) fun r₁ hr₁ ↦ ?_
       rw [div_le_iff₀ ha_pos]
       linarith [hle_sum r₁ hr₁ r₂ hr₂]
     rw [div_le_iff₀ ha_pos] at hdiv
     linarith
   have hdiv2 : (tradeOff P Q (a * x + b * y) - a * tradeOff P Q x) / b ≤ tradeOff P Q y := by
+    conv_rhs => rw [tradeOff_def]
     refine le_csInf (nonempty_tradeOff_set P Q hy) fun r₂ hr₂ ↦ ?_
     rw [div_le_iff₀ hb_pos]
     linarith [hstep1 r₂ hr₂]
@@ -372,6 +370,7 @@ private lemma continuousWithinAt_tradeOff_zero_Ici (P Q : Measure X)
   have hφ₀ : IsRandomizedTest φ₀ := isRandomizedTest_npSingularTest P Q
   have hmp₀ := isMostPowerfulTest_iff.1 (isMostPowerfulTest_npSingularTest P Q)
   have hT₀ : tradeOff P Q 0 = 1 - testPower φ₀ Q := by
+    rw [tradeOff_def]
     refine IsLeast.csInf_eq ⟨⟨φ₀, hφ₀, hmp₀.2.1, rfl⟩, ?_⟩
     rintro _ ⟨φ, hφ, hφP, rfl⟩
     exact sub_le_sub_left (hmp₀.2.2 φ hφ hφP) 1
@@ -412,7 +411,7 @@ private lemma continuousWithinAt_tradeOff_zero_Ici (P Q : Measure X)
   have hlower : ∀ (n : ℕ) {α : ℝ}, 0 ≤ α →
       tradeOff P Q 0 - (n : ℝ) * α - ∫ x, tail n x ∂(P + Q) ≤ tradeOff P Q α := by
     intro n α hα
-    rw [hT₀]
+    rw [hT₀, tradeOff_def]
     refine le_csInf (nonempty_tradeOff_set P Q hα) ?_
     rintro _ ⟨φ, hφ, hφP, rfl⟩
     have hpt : ∀ x : X,
@@ -513,23 +512,9 @@ map $g : X \to Y$, finite measure $Q$ on $X$, and $\alpha \ge 0$,
 $T(P, Q)(\alpha) \le T(g_* P, g_* Q)(\alpha)$. -/
 theorem tradeOff_le_tradeOff_map {Y : Type*} [MeasurableSpace Y]
     (P Q : Measure X) [IsFiniteMeasure Q] {g : X → Y} (hg : Measurable g)
-    {α : ℝ} (hα : 0 ≤ α) :
-    tradeOff P Q α ≤ tradeOff (P.map g) (Q.map g) α := by
-  rw [tradeOff_def, tradeOff_def]
-  refine le_csInf (nonempty_tradeOff_set (P.map g) (Q.map g) hα) ?_
-  rintro _ ⟨ψ, hψ, hψP, rfl⟩
-  have hcomp_rand : IsRandomizedTest (ψ ∘ g) :=
-    isRandomizedTest_iff.2 ⟨hψ.measurable.comp hg, fun x ↦ hψ.mem_Icc (g x)⟩
-  have hpowP : testPower (ψ ∘ g) P = testPower ψ (P.map g) := by
-    rw [testPower_def, testPower_def,
-      integral_map hg.aemeasurable hψ.measurable.aestronglyMeasurable]
-    rfl
-  have hpowQ : testPower (ψ ∘ g) Q = testPower ψ (Q.map g) := by
-    rw [testPower_def, testPower_def,
-      integral_map hg.aemeasurable hψ.measurable.aestronglyMeasurable]
-    rfl
-  rw [← hpowQ]
-  exact csInf_le (bddBelow_tradeOff_set P Q α) ⟨ψ ∘ g, hcomp_rand, hpowP ▸ hψP, rfl⟩
+    {α : ℝ} (_hα : 0 ≤ α) :
+    tradeOff P Q α ≤ tradeOff (P.map g) (Q.map g) α :=
+  PaperLib.InformationTheory.tradeoff_le_tradeoff_map P Q hg α
 
 end TradeOff
 
@@ -543,25 +528,21 @@ variable {X : Type*} [MeasurableSpace X]
 $T(P, Q)(\alpha) = 1 - \beta_{\varphi^*}(Q)$. -/
 theorem tradeOff_eq_of_isMostPowerfulTest (P Q : Measure X) {α : ℝ} {φStar : X → ℝ}
     (hmp : IsMostPowerfulTest P Q α φStar) :
-    tradeOff P Q α = 1 - testPower φStar Q := by
-  rw [tradeOff_def]
-  have hmp' := isMostPowerfulTest_iff.1 hmp
-  refine IsLeast.csInf_eq ⟨⟨φStar, hmp'.1, hmp'.2.1, rfl⟩, ?_⟩
-  rintro _ ⟨φ, hφ, hφP, rfl⟩
-  exact sub_le_sub_left (hmp'.2.2 φ hφ hφP) 1
+    tradeOff P Q α = 1 - testPower φStar Q :=
+  PaperLib.InformationTheory.tradeoff_eq_one_sub_testPower_of_isMostPowerfulTest hmp
 
 /-- At level $\alpha = 0$, the singular-support test attains $T(P, Q)(0)$ for finite measures
 $P, Q$. -/
 theorem tradeOff_zero_eq (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
     tradeOff P Q 0 = 1 - testPower (npSingularTest P Q) Q :=
-  tradeOff_eq_of_isMostPowerfulTest P Q (isMostPowerfulTest_npSingularTest P Q)
+  PaperLib.InformationTheory.tradeoff_zero_eq_one_sub_testPower_npSingularTest P Q
 
 /-- For finite measures $P, Q$, $k \ge 0$, and $\gamma \in [0, 1]$, the Neyman–Pearson threshold
 test `npTest P Q k γ` attains $T(P, Q)$ at its own Type I level $\beta_{\varphi^*}(P)$. -/
 theorem tradeOff_npTest_eq (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q]
     {k γ : ℝ} (hk : 0 ≤ k) (hγ : γ ∈ Icc (0 : ℝ) 1) :
     tradeOff P Q (testPower (npTest P Q k γ) P) = 1 - testPower (npTest P Q k γ) Q :=
-  tradeOff_eq_of_isMostPowerfulTest P Q (isMostPowerfulTest_npTest P Q hk hγ)
+  PaperLib.InformationTheory.tradeoff_npTest_eq P Q hk hγ
 
 /-- For probability measures $P, Q$ and every interior level $\alpha \in (0, 1)$, the
 quantile-calibrated Neyman–Pearson test attains $T(P, Q)(\alpha)$. -/
@@ -569,16 +550,15 @@ theorem tradeOff_npQuantile_eq (P Q : Measure X) [IsProbabilityMeasure P] [IsPro
     {α : ℝ} (hα : α ∈ Ioo (0 : ℝ) 1) :
     tradeOff P Q α =
       1 - testPower (npTest P Q (npQuantileThreshold P Q α) (npQuantileWeight P Q α)) Q :=
-  tradeOff_eq_of_isMostPowerfulTest P Q (isMostPowerfulTest_npTest_npQuantile P Q hα)
+  PaperLib.InformationTheory.tradeoff_npTest_npQuantile_eq P Q hα
 
 /-- For probability measures $P, Q$ and every $\alpha \in [0, 1]$, there exists a most powerful
 test $\varphi^*$ at level $\alpha$ with exact Type I size $\alpha$ attaining $T(P, Q)(\alpha)$. -/
 theorem exists_isMostPowerfulTest_and_tradeOff_eq (P Q : Measure X)
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) :
     ∃ φStar : X → ℝ, IsMostPowerfulTest P Q α φStar ∧ testPower φStar P = α ∧
-      tradeOff P Q α = 1 - testPower φStar Q := by
-  obtain ⟨φStar, hmp, hpow⟩ := exists_isMostPowerfulTest_and_testPower_eq P Q hα
-  exact ⟨φStar, hmp, hpow, tradeOff_eq_of_isMostPowerfulTest P Q hmp⟩
+      tradeOff P Q α = 1 - testPower φStar Q :=
+  PaperLib.InformationTheory.exists_isMostPowerfulTest_and_tradeoff_eq P Q hα
 
 end NeymanPearsonBridge
 
@@ -589,68 +569,65 @@ section TradeOffFunction
 /-- A function $f : \mathbb{R} \to \mathbb{R}$ is a valid trade-off function if on $[0, 1]$ it is
 convex, continuous, antitone, and satisfies $0 \le f(\alpha) \le 1 - \alpha$. -/
 @[expose] def IsTradeOffFunction (f : ℝ → ℝ) : Prop :=
-  ConvexOn ℝ (Icc (0 : ℝ) 1) f ∧ ContinuousOn f (Icc (0 : ℝ) 1) ∧
-    AntitoneOn f (Icc (0 : ℝ) 1) ∧ ∀ α ∈ Icc (0 : ℝ) 1, 0 ≤ f α ∧ f α ≤ 1 - α
+  PaperLib.InformationTheory.IsTradeoffFunction f
+
+/-- Characterization of `InformationTheory.IsTradeOffFunction`. -/
+@[grind =] lemma isTradeOffFunction_iff {f : ℝ → ℝ} :
+    IsTradeOffFunction f ↔ ConvexOn ℝ (Icc (0 : ℝ) 1) f ∧ ContinuousOn f (Icc (0 : ℝ) 1) ∧
+      AntitoneOn f (Icc (0 : ℝ) 1) ∧ ∀ α ∈ Icc (0 : ℝ) 1, 0 ≤ f α ∧ f α ≤ 1 - α := by
+  rw [IsTradeOffFunction, PaperLib.InformationTheory.isTradeoffFunction_iff]
+  tauto
 
 /-- Definitional unfolding of `InformationTheory.IsTradeOffFunction`. -/
 lemma isTradeOffFunction_def (f : ℝ → ℝ) :
     IsTradeOffFunction f = (ConvexOn ℝ (Icc (0 : ℝ) 1) f ∧ ContinuousOn f (Icc (0 : ℝ) 1) ∧
       AntitoneOn f (Icc (0 : ℝ) 1) ∧ ∀ α ∈ Icc (0 : ℝ) 1, 0 ≤ f α ∧ f α ≤ 1 - α) :=
-  rfl
-
-/-- Characterization of `InformationTheory.IsTradeOffFunction`. -/
-@[simp, grind =] lemma isTradeOffFunction_iff {f : ℝ → ℝ} :
-    IsTradeOffFunction f ↔ ConvexOn ℝ (Icc (0 : ℝ) 1) f ∧ ContinuousOn f (Icc (0 : ℝ) 1) ∧
-      AntitoneOn f (Icc (0 : ℝ) 1) ∧ ∀ α ∈ Icc (0 : ℝ) 1, 0 ≤ f α ∧ f α ≤ 1 - α :=
-  Iff.rfl
+  propext isTradeOffFunction_iff
 
 /-- Convexity projection from `InformationTheory.IsTradeOffFunction`. -/
 lemma IsTradeOffFunction.convexOn {f : ℝ → ℝ} (hf : IsTradeOffFunction f) :
-    ConvexOn ℝ (Icc (0 : ℝ) 1) f := hf.1
+    ConvexOn ℝ (Icc (0 : ℝ) 1) f :=
+  PaperLib.InformationTheory.IsTradeoffFunction.convexOn hf
 
 /-- Continuity projection from `InformationTheory.IsTradeOffFunction`. -/
 lemma IsTradeOffFunction.continuousOn {f : ℝ → ℝ} (hf : IsTradeOffFunction f) :
-    ContinuousOn f (Icc (0 : ℝ) 1) := hf.2.1
+    ContinuousOn f (Icc (0 : ℝ) 1) :=
+  PaperLib.InformationTheory.IsTradeoffFunction.continuousOn hf
 
 /-- Antitonicity projection from `InformationTheory.IsTradeOffFunction`. -/
 lemma IsTradeOffFunction.antitoneOn {f : ℝ → ℝ} (hf : IsTradeOffFunction f) :
-    AntitoneOn f (Icc (0 : ℝ) 1) := hf.2.2.1
+    AntitoneOn f (Icc (0 : ℝ) 1) :=
+  PaperLib.InformationTheory.IsTradeoffFunction.antitoneOn hf
 
 /-- Nonnegativity on $[0, 1]$ from `InformationTheory.IsTradeOffFunction`. -/
 lemma IsTradeOffFunction.nonneg {f : ℝ → ℝ} (hf : IsTradeOffFunction f)
-    {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) : 0 ≤ f α := (hf.2.2.2 α hα).1
+    {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) : 0 ≤ f α :=
+  PaperLib.InformationTheory.IsTradeoffFunction.nonneg hf hα
 
 /-- Random-guessing upper bound $f(\alpha) \le 1 - \alpha$ on $[0, 1]$. -/
 lemma IsTradeOffFunction.le_one_sub {f : ℝ → ℝ} (hf : IsTradeOffFunction f)
-    {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) : f α ≤ 1 - α := (hf.2.2.2 α hα).2
+    {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) : f α ≤ 1 - α :=
+  PaperLib.InformationTheory.IsTradeoffFunction.le_one_sub hf hα
 
 /-- Boundary normalization $f(1) = 0$ for any trade-off function. -/
 lemma IsTradeOffFunction.at_one {f : ℝ → ℝ} (hf : IsTradeOffFunction f) : f 1 = 0 :=
-  le_antisymm (by simpa using hf.le_one_sub (right_mem_Icc.mpr zero_le_one))
-    (hf.nonneg (right_mem_Icc.mpr zero_le_one))
+  PaperLib.InformationTheory.IsTradeoffFunction.apply_one hf
 
 /-- Upper bound $f(\alpha) \le 1$ on $[0, 1]$ for any trade-off function. -/
 lemma IsTradeOffFunction.le_one {f : ℝ → ℝ} (hf : IsTradeOffFunction f)
     {α : ℝ} (hα : α ∈ Icc (0 : ℝ) 1) : f α ≤ 1 :=
-  (hf.le_one_sub hα).trans (sub_le_self 1 hα.1)
+  PaperLib.InformationTheory.IsTradeoffFunction.le_one hf hα
 
 /-- The random-guessing baseline $\alpha \mapsto 1 - \alpha$ is a valid trade-off function. -/
-theorem isTradeOffFunction_one_sub : IsTradeOffFunction (fun α : ℝ ↦ 1 - α) := by
-  refine ⟨⟨convex_Icc 0 1, fun x _ y _ a b _ _ hab ↦ ?_⟩,
-    (continuous_const.sub continuous_id).continuousOn,
-    fun x _ y _ hxy ↦ by linarith, fun α hα ↦ ⟨sub_nonneg.mpr hα.2, le_rfl⟩⟩
-  simp only [smul_eq_mul]
-  have heq : 1 - (a * x + b * y) = a * (1 - x) + b * (1 - y) := by
-    linear_combination -hab
-  exact heq.le
+theorem isTradeOffFunction_one_sub : IsTradeOffFunction (fun α : ℝ ↦ 1 - α) :=
+  PaperLib.InformationTheory.isTradeoffFunction_one_sub
 
 /-- The hypothesis-testing trade-off function $T(P, Q)$ of any two probability measures $P, Q$ is
 a valid trade-off function. -/
 theorem isTradeOffFunction_tradeOff {X : Type*} [MeasurableSpace X] (P Q : Measure X)
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
     IsTradeOffFunction (tradeOff P Q) :=
-  ⟨convexOn_tradeOff P Q, continuousOn_tradeOff P Q, tradeOff_antitoneOn P Q,
-    fun _ hα ↦ ⟨tradeOff_nonneg P Q _, tradeOff_le_one_sub P Q hα⟩⟩
+  PaperLib.InformationTheory.isTradeoffFunction_tradeoff P Q
 
 /-- **Lower convex envelope closure**: for any finite nonempty family of valid trade-off functions
 $(f_i)_{i \in \iota}$, the lower convex envelope on $[0, 1]$ of their pointwise infimum
@@ -786,7 +763,7 @@ theorem isTradeOffFunction_convexEnvelopeOf_iInf {ι : Type*} [Finite ι] [Nonem
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h_lim ?_ ?_
     · filter_upwards [hev_S] with α hα using hg_nonneg α hα
     · filter_upwards [hev_S] with α hα using hg_le_one_sub α hα
-  exact ⟨hg_conv, hg_conv.continuousOn_Icc hg_cont0 hg_cont1, hg_anti,
+  exact isTradeOffFunction_iff.2 ⟨hg_conv, hg_conv.continuousOn_Icc hg_cont0 hg_cont1, hg_anti,
     fun α hα ↦ ⟨hg_nonneg α hα, hg_le_one_sub α hα⟩⟩
 
 end TradeOffFunction
@@ -800,67 +777,55 @@ to adjacency `Adj` if $f(\alpha) \le T(M(d), M(d'))(\alpha)$ for all adjacent $d
 $\alpha \in [0, 1]$. -/
 @[expose] def IsAdjFDP {D X : Type*} [MeasurableSpace X]
     (Adj : D → D → Prop) (M : D → Measure X) (f : ℝ → ℝ) : Prop :=
-  ∀ d d' : D, Adj d d' → ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeOff (M d) (M d') α
+  PaperLib.InformationTheory.IsRelationFDP Adj f M
+
+/-- Characterization of `InformationTheory.IsAdjFDP`. -/
+@[grind =] lemma isAdjFDP_iff {D X : Type*} [MeasurableSpace X]
+    {Adj : D → D → Prop} {M : D → Measure X} {f : ℝ → ℝ} :
+    IsAdjFDP Adj M f ↔
+      ∀ d d' : D, Adj d d' → ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeOff (M d) (M d') α := by
+  rw [IsAdjFDP, PaperLib.InformationTheory.isRelationFDP_iff]
+  exact ⟨fun h d d' hAdj α hα ↦ h hAdj α hα, fun h _ _ hAdj α hα ↦ h _ _ hAdj α hα⟩
 
 /-- Definitional unfolding of `InformationTheory.IsAdjFDP`. -/
 lemma isAdjFDP_def {D X : Type*} [MeasurableSpace X]
     (Adj : D → D → Prop) (M : D → Measure X) (f : ℝ → ℝ) :
     IsAdjFDP Adj M f =
       (∀ d d' : D, Adj d d' → ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeOff (M d) (M d') α) :=
-  rfl
-
-/-- Characterization of `InformationTheory.IsAdjFDP`. -/
-@[simp, grind =] lemma isAdjFDP_iff {D X : Type*} [MeasurableSpace X]
-    {Adj : D → D → Prop} {M : D → Measure X} {f : ℝ → ℝ} :
-    IsAdjFDP Adj M f ↔
-      ∀ d d' : D, Adj d d' → ∀ α ∈ Icc (0 : ℝ) 1, f α ≤ tradeOff (M d) (M d') α :=
-  Iff.rfl
+  propext isAdjFDP_iff
 
 /-- Monotonicity of $f$-differential privacy in the lower-bounding trade-off curve: if $M$ is
 $f_2$-DP and $f_1 \le f_2$ on $[0, 1]$, then $M$ is $f_1$-DP. -/
 lemma IsAdjFDP.mono {D X : Type*} [MeasurableSpace X] {Adj : D → D → Prop} {M : D → Measure X}
     {f₁ f₂ : ℝ → ℝ} (h : IsAdjFDP Adj M f₂) (hle : ∀ α ∈ Icc (0 : ℝ) 1, f₁ α ≤ f₂ α) :
     IsAdjFDP Adj M f₁ :=
-  fun d d' hAdj α hα ↦ (hle α hα).trans (h d d' hAdj α hα)
+  PaperLib.InformationTheory.IsRelationFDP.mono h hle
 
 /-- Measurable post-processing invariance of $f$-differential privacy. -/
 theorem IsAdjFDP.map {D X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     {Adj : D → D → Prop} {M : D → Measure X} {f : ℝ → ℝ}
     (h : IsAdjFDP Adj M f) (hfin : ∀ d : D, IsFiniteMeasure (M d))
     {g : X → Y} (hg : Measurable g) :
-    IsAdjFDP Adj (fun d ↦ (M d).map g) f := fun d d' hAdj α hα ↦ by
-  have : IsFiniteMeasure (M d') := hfin d'
-  exact (h d d' hAdj α hα).trans (tradeOff_le_tradeOff_map (M d) (M d') hg hα.1)
+    IsAdjFDP Adj (fun d ↦ (M d).map g) f :=
+  @PaperLib.InformationTheory.IsRelationFDP.map D X Y _ _ Adj f M hfin h g hg
 
 /-- The canonical $(\varepsilon, \delta)$-differential privacy trade-off curve
 $f_{\varepsilon, \delta}(\alpha) = \max\bigl(0,\, 1 - \delta - e^\varepsilon \alpha,\,
 e^{-\varepsilon}(1 - \delta - \alpha)\bigr)$. -/
 @[expose] noncomputable def epsDeltaTradeOff (ε δ α : ℝ) : ℝ :=
-  max 0 (max (1 - δ - Real.exp ε * α) (Real.exp (-ε) * (1 - δ - α)))
+  PaperLib.InformationTheory.approxDPTradeoff ε δ α
 
 /-- Definitional unfolding of `InformationTheory.epsDeltaTradeOff`. -/
 lemma epsDeltaTradeOff_def (ε δ : ℝ) :
     epsDeltaTradeOff ε δ =
       fun α ↦ max 0 (max (1 - δ - Real.exp ε * α) (Real.exp (-ε) * (1 - δ - α))) :=
-  rfl
+  PaperLib.InformationTheory.approxDPTradeoff_def ε δ
 
 /-- Pointwise evaluation formula for `InformationTheory.epsDeltaTradeOff`. -/
 @[simp, grind =] lemma epsDeltaTradeOff_apply (ε δ α : ℝ) :
     epsDeltaTradeOff ε δ α =
       max 0 (max (1 - δ - Real.exp ε * α) (Real.exp (-ε) * (1 - δ - α))) :=
-  rfl
-
-private lemma testPower_le_exp_mul_add_of_isApproxIndistinguishable
-    {X : Type*} [MeasurableSpace X] {ε δ : ℝ} {P Q : Measure X}
-    (hPQ : IsApproxIndistinguishable ε δ P Q) {φ : X → ℝ} (hφ : IsRandomizedTest φ) :
-    testPower φ P ≤ Real.exp ε * testPower φ Q + δ := by
-  have : IsFiniteMeasure P := hPQ.isFiniteMeasure_left
-  have : IsFiniteMeasure Q := hPQ.isFiniteMeasure_right
-  have hE₀ : MeasurableSet
-      {x | Real.exp ε * (Q.rnDeriv (P + Q) x).toReal < (P.rnDeriv (P + Q) x).toReal} :=
-    measurableSet_rnDeriv_add_lt P Q ε
-  have hbound := testPower_sub_exp_mul_le_event P Q ε hφ
-  linarith [(hPQ.approxIndistinguishableReal hE₀).le_exp_mul_add_left]
+  PaperLib.InformationTheory.approxDPTradeoff_apply ε δ α
 
 /-- **Trade-off characterization of $(\varepsilon, \delta)$-indistinguishability** (Dong–Roth–Su):
 two probability measures $P, Q$ are $(\varepsilon, \delta)$-indistinguishable if and only if
@@ -868,52 +833,8 @@ $f_{\varepsilon, \delta}(\alpha) \le T(P, Q)(\alpha)$ for all $\alpha \in [0, 1]
 theorem isApproxIndistinguishable_iff_tradeOff {X : Type*} [MeasurableSpace X]
     (ε δ : ℝ) (P Q : Measure X) [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
     IsApproxIndistinguishable ε δ P Q ↔
-      ∀ α ∈ Icc (0 : ℝ) 1, epsDeltaTradeOff ε δ α ≤ tradeOff P Q α := by
-  constructor
-  · intro hPQ α hα
-    rw [tradeOff_def]
-    refine le_csInf (nonempty_tradeOff_set P Q hα.1) ?_
-    rintro _ ⟨φ, hφ, hφP, rfl⟩
-    have h1 : 0 ≤ 1 - testPower φ Q := sub_nonneg.mpr (hφ.testPower_le_one Q)
-    have h2 : 1 - δ - Real.exp ε * α ≤ 1 - testPower φ Q := by
-      have hQP := testPower_le_exp_mul_add_of_isApproxIndistinguishable hPQ.symm hφ
-      have hexp : Real.exp ε * testPower φ P ≤ Real.exp ε * α :=
-        mul_le_mul_of_nonneg_left hφP (Real.exp_nonneg ε)
-      linarith
-    have h3 : Real.exp (-ε) * (1 - δ - α) ≤ 1 - testPower φ Q := by
-      have hPQc := testPower_le_exp_mul_add_of_isApproxIndistinguishable hPQ
-        (isRandomizedTest_one_sub hφ)
-      rw [testPower_one_sub P hφ, testPower_one_sub Q hφ] at hPQc
-      rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos ε)]
-      linarith
-    exact max_le h1 (max_le h2 h3)
-  · intro hT
-    rw [isApproxIndistinguishable_iff_forall]
-    intro E hE
-    rw [approxIndistinguishableReal_iff]
-    have hPE : P.real E ∈ Icc (0 : ℝ) 1 :=
-      ⟨measureReal_nonneg, (measureReal_mono (subset_univ E)).trans_eq probReal_univ⟩
-    have hPEc : P.real Eᶜ ∈ Icc (0 : ℝ) 1 :=
-      ⟨measureReal_nonneg, (measureReal_mono (subset_univ Eᶜ)).trans_eq probReal_univ⟩
-    have hT_E : tradeOff P Q (P.real E) ≤ 1 - Q.real E := by
-      rw [tradeOff_def]
-      refine csInf_le (bddBelow_tradeOff_set P Q (P.real E))
-        ⟨E.indicator 1, isRandomizedTest_indicator_one hE, ?_, ?_⟩
-      · rw [testPower_indicator_one hE]
-      · rw [testPower_indicator_one hE]
-    have hT_Ec : tradeOff P Q (P.real Eᶜ) ≤ 1 - Q.real Eᶜ := by
-      rw [tradeOff_def]
-      refine csInf_le (bddBelow_tradeOff_set P Q (P.real Eᶜ))
-        ⟨Eᶜ.indicator 1, isRandomizedTest_indicator_one hE.compl, ?_, ?_⟩
-      · rw [testPower_indicator_one hE.compl]
-      · rw [testPower_indicator_one hE.compl]
-    have hleft : Real.exp (-ε) * (1 - δ - P.real Eᶜ) ≤ 1 - Q.real Eᶜ :=
-      ((le_max_right _ _).trans (le_max_right 0 _)).trans ((hT _ hPEc).trans hT_Ec)
-    rw [probReal_compl_eq_one_sub hE, probReal_compl_eq_one_sub hE] at hleft
-    rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos ε)] at hleft
-    have hright : 1 - δ - Real.exp ε * P.real E ≤ 1 - Q.real E :=
-      ((le_max_left _ _).trans (le_max_right 0 _)).trans ((hT _ hPE).trans hT_E)
-    exact ⟨by linarith, by linarith⟩
+      ∀ α ∈ Icc (0 : ℝ) 1, epsDeltaTradeOff ε δ α ≤ tradeOff P Q α :=
+  PaperLib.InformationTheory.isApproxIndistinguishable_iff_approxDPTradeoff_le P Q ε δ
 
 /-- For probability-measure mechanisms on `Fin n → Z`, $(\varepsilon, \delta)$-differential
 privacy coincides with `epsDeltaTradeOff ε δ`-differential privacy. -/
@@ -1034,49 +955,82 @@ theorem expHockeyStickDiv_eq_sSup_testPower (P Q : Measure X)
   rintro _ ⟨φ, hφ, rfl⟩
   exact testPower_sub_exp_mul_le_event P Q ε hφ
 
+/-- Exact bridge between `InformationTheory.expHockeyStickDiv` and the canonical centered
+hockey-stick divergence `PaperLib.InformationTheory.hockeyStickDivReal` for probability measures
+$P, Q$ and all $\varepsilon \in \mathbb{R}$. -/
+theorem expHockeyStickDiv_eq_hockeyStickDivReal_add_max (P Q : Measure X)
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] (ε : ℝ) :
+    expHockeyStickDiv P Q ε =
+      PaperLib.InformationTheory.hockeyStickDivReal (Real.exp ε) P Q +
+        max (1 - Real.exp ε) 0 := by
+  let ν : Measure X := ENNReal.ofReal (Real.exp ε) • Q
+  have hν_fin : IsFiniteMeasure ν := Q.smul_finite ENNReal.ofReal_ne_top
+  have hν_real : ∀ s : Set X, ν.real s = Real.exp ε * Q.real s := fun s ↦ by
+    rw [Measure.real, smul_apply, smul_eq_mul, ENNReal.toReal_mul,
+      ENNReal.toReal_ofReal (Real.exp_nonneg ε)]
+    rfl
+  obtain ⟨s, hs⟩ := exists_isHahnDecomposition P ν
+  have hP_comp : P.real s + P.real sᶜ = 1 := by
+    rw [measureReal_add_measureReal_compl hs.measurableSet, probReal_univ]
+  have hν_comp : ν.real s + ν.real sᶜ = Real.exp ε := by
+    rw [measureReal_add_measureReal_compl hs.measurableSet, hν_real, probReal_univ, mul_one]
+  have hHS_eq : expHockeyStickDiv P Q ε = P.real sᶜ - Real.exp ε * Q.real sᶜ := by
+    refine le_antisymm ?_
+      (le_csSup (bddAbove_expHockeyStickDiv_set P Q ε) ⟨sᶜ, hs.measurableSet.compl, rfl⟩)
+    rw [expHockeyStickDiv_le_iff]
+    intro E hE
+    have hP_split : P.real E = P.real (E ∩ s) + P.real (E ∩ sᶜ) := by
+      simpa [Set.sdiff_eq_compl_inter, Set.inter_comm] using
+        (measureReal_inter_add_sdiff (s := E) (μ := P) hs.measurableSet).symm
+    have hQ_split : Q.real E = Q.real (E ∩ s) + Q.real (E ∩ sᶜ) := by
+      simpa [Set.sdiff_eq_compl_inter, Set.inter_comm] using
+        (measureReal_inter_add_sdiff (s := E) (μ := Q) hs.measurableSet).symm
+    have hle_s : P.real (E ∩ s) ≤ ν.real (E ∩ s) := by
+      have h : P (E ∩ s) ≤ ν (E ∩ s) := by
+        simpa only [Measure.restrict_apply hE] using hs.le_on E
+      exact ENNReal.toReal_mono (measure_ne_top ν _) h
+    have hcompl_s : ν.real (sᶜ \ (E ∩ sᶜ)) ≤ P.real (sᶜ \ (E ∩ sᶜ)) := by
+      have hm : MeasurableSet (sᶜ \ (E ∩ sᶜ)) :=
+        hs.measurableSet.compl.diff (hE.inter hs.measurableSet.compl)
+      have h : ν (sᶜ \ (E ∩ sᶜ)) ≤ P (sᶜ \ (E ∩ sᶜ)) := by
+        simpa only [Measure.restrict_apply hm, Set.inter_eq_left.mpr Set.sdiff_subset] using
+          hs.ge_on_compl (sᶜ \ (E ∩ sᶜ))
+      exact ENNReal.toReal_mono (measure_ne_top P _) h
+    have hP_sc : P.real sᶜ = P.real (E ∩ sᶜ) + P.real (sᶜ \ (E ∩ sᶜ)) := by
+      simpa [Set.inter_eq_right.mpr Set.inter_subset_right] using
+        (measureReal_inter_add_sdiff (s := sᶜ) (μ := P) (hE.inter hs.measurableSet.compl)).symm
+    have hν_sc : ν.real sᶜ = ν.real (E ∩ sᶜ) + ν.real (sᶜ \ (E ∩ sᶜ)) := by
+      simpa [Set.inter_eq_right.mpr Set.inter_subset_right] using
+        (measureReal_inter_add_sdiff (s := sᶜ) (μ := ν) (hE.inter hs.measurableSet.compl)).symm
+    simp only [hν_real] at hle_s hcompl_s hν_sc
+    linarith [congrArg (Real.exp ε * ·) hQ_split]
+  have htv := hs.tvDist_eq
+  rw [PaperLib.InformationTheory.hockeyStickDivReal_of_nonneg (Real.exp_nonneg ε)]
+  simp only [hν_real] at htv hν_comp
+  rcases le_total (Real.exp ε) 1 with hle1 | hge1
+  · rw [abs_of_nonneg (sub_nonneg.mpr hle1), max_eq_left (sub_nonneg.mpr hle1)]
+    linarith
+  · rw [abs_of_nonpos (sub_nonpos.mpr hge1), max_eq_right (sub_nonpos.mpr hge1)]
+    linarith
+
+/-- For probability measures $P, Q$ and nonnegative $\varepsilon \ge 0$,
+`InformationTheory.expHockeyStickDiv P Q ε` coincides with
+`PaperLib.InformationTheory.hockeyStickDivReal (Real.exp ε) P Q`. -/
+theorem expHockeyStickDiv_eq_hockeyStickDivReal (P Q : Measure X)
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {ε : ℝ} (hε : 0 ≤ ε) :
+    expHockeyStickDiv P Q ε =
+      PaperLib.InformationTheory.hockeyStickDivReal (Real.exp ε) P Q := by
+  rw [expHockeyStickDiv_eq_hockeyStickDivReal_add_max,
+    max_eq_right (sub_nonpos.mpr (Real.one_le_exp hε)), add_zero]
+
 /-- At $\varepsilon = 0$, the hockey-stick divergence between probability measures $P, Q$ equals
 half of the signed-measure total variation distance $\frac{1}{2}\,\mathrm{tvDist}(P, Q)$. -/
 theorem expHockeyStickDiv_zero_eq_half_tvDist (P Q : Measure X)
     [IsProbabilityMeasure P] [IsProbabilityMeasure Q] :
     expHockeyStickDiv P Q 0 = (1 / 2 : ℝ) * tvDist P Q := by
-  have htv : etvDist P Q = 2 * ⨆ (A : Set X) (_ : MeasurableSet A), P A - Q A :=
-    etvDist_eq_two_mul_iSup_sub (by simp)
-  have hreal : (1 / 2 : ℝ) * tvDist P Q =
-      (⨆ (A : Set X) (_ : MeasurableSet A), P A - Q A).toReal := by
-    rw [tvDist, htv, ENNReal.toReal_mul, ENNReal.toReal_ofNat]
-    ring
-  rw [hreal]
-  have hsup_le : ⨆ (A : Set X) (_ : MeasurableSet A), P A - Q A ≤ 1 :=
-    iSup₂_le fun A _ ↦ tsub_le_self.trans prob_le_one
-  have hsup_ne_top : (⨆ (A : Set X) (_ : MeasurableSet A), P A - Q A) ≠ ⊤ :=
-    (hsup_le.trans_lt (by simp)).ne
-  refine le_antisymm ?_ ?_
-  · rw [expHockeyStickDiv_le_iff]
-    intro E _
-    rw [Real.exp_zero, one_mul]
-    rcases le_or_gt (P E) (Q E) with hle | hlt
-    · have hreal_le : P.real E ≤ Q.real E :=
-        (ENNReal.toReal_le_toReal (measure_ne_top P E) (measure_ne_top Q E)).mpr hle
-      have h_nn : 0 ≤ (⨆ (A : Set X) (_ : MeasurableSet A), P A - Q A).toReal :=
-        ENNReal.toReal_nonneg
-      linarith
-    · have hsub_eq : P.real E - Q.real E = (P E - Q E).toReal := by
-        rw [measureReal_def, measureReal_def, ENNReal.toReal_sub_of_le hlt.le (measure_ne_top P E)]
-      rw [hsub_eq]
-      exact ENNReal.toReal_mono hsup_ne_top
-        (le_iSup₂ (f := fun (A : Set X) (_ : MeasurableSet A) ↦ P A - Q A) E ‹_›)
-  · have hsup_ofReal : ⨆ (A : Set X) (_ : MeasurableSet A), P A - Q A ≤
-        ENNReal.ofReal (expHockeyStickDiv P Q 0) := by
-      refine iSup₂_le fun A hA ↦ ?_
-      rcases le_or_gt (P A) (Q A) with hle | hlt
-      · simp [tsub_eq_zero_of_le hle]
-      · rw [← ENNReal.ofReal_toReal (ENNReal.sub_ne_top (measure_ne_top P A)),
-          ENNReal.toReal_sub_of_le hlt.le (measure_ne_top P A)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have hmem := (expHockeyStickDiv_le_iff P Q 0 (expHockeyStickDiv P Q 0)).mp le_rfl A hA
-        simpa [measureReal_def] using hmem
-    exact (ENNReal.toReal_mono ENNReal.ofReal_ne_top hsup_ofReal).trans_eq
-      (ENNReal.toReal_ofReal (expHockeyStickDiv_nonneg P Q 0))
+  rw [expHockeyStickDiv_eq_hockeyStickDivReal P Q le_rfl, Real.exp_zero,
+    PaperLib.InformationTheory.hockeyStickDivReal_one_eq_tvDist_div_two, div_eq_mul_inv,
+    one_div, mul_comm]
 
 /-- Dual trade-off representation of $H_{e^\varepsilon}(P \Vert Q)$ for probability measures
 $P, Q$: $H_{e^\varepsilon}(P \Vert Q) = \sup_{\alpha \in [0, 1]}

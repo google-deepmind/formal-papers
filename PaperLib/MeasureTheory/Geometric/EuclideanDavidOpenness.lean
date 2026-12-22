@@ -39,6 +39,11 @@ Euclidean David theorem:
 - `MeasureTheory.exists_compact_density_subset`,
   `MeasureTheory.exists_rnDeriv_threshold_compact`,
   `MeasureTheory.openness_of_compact_layers`
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -223,7 +228,8 @@ theorem not_purelyUnrectifiable_of_openness_density {X : Type*} [MetricSpace X]
     have hbi : BiLipschitzOnWith K_inv C_lip f U₀ :=
       ⟨AntilipschitzOnWith.of_le_mul_dist fun x hx y hy ↦ by
         calc dist x y = c_inv⁻¹ * (c_inv * dist x y) := by field_simp [hc_inv_pos.ne']
-          _ ≤ K_inv * dist (f x) (f y) := mul_le_mul_of_nonneg_left (hanti x hx y hy) K_inv.2,
+          _ ≤ K_inv * dist (f x) (f y) :=
+            mul_le_mul_of_nonneg_left (hanti x hx y hy) K_inv.val_nonneg,
        hf.mono (inter_subset_left.trans hK₀₁)⟩
     have hnot_img : ¬ PurelyUnrectifiable n (f '' U₀) := by
       rw [purelyUnrectifiable_euclideanSpace_iff]; exact hx₀_pos.ne'
@@ -235,13 +241,13 @@ private lemma isCompact_inter_preimage_of_continuousOn {X Y : Type*} [Topologica
     {f : X → Y} (hf : ContinuousOn f K) {C : Set Y} (hC : IsClosed C) :
     IsCompact {x ∈ K₀ | f x ∈ C} := by
   have : CompactSpace K₀ := isCompact_iff_compactSpace.mp hK₀
-  have hcl : IsClosed {x : K₀ | f x.1 ∈ C} :=
+  have hcl : IsClosed {x : K₀ | f x.val ∈ C} :=
     hC.preimage (continuousOn_iff_continuous_domRestrict.mp (hf.mono hK₀K))
-  rw [show {x ∈ K₀ | f x ∈ C} = Subtype.val '' {x : K₀ | f x.1 ∈ C} by
+  rw [show {x ∈ K₀ | f x ∈ C} = Subtype.val '' {x : K₀ | f x.val ∈ C} by
     ext x
     exact ⟨fun ⟨h1, h2⟩ ↦ ⟨⟨x, h1⟩, h2, rfl⟩,
       fun ⟨⟨y, h1⟩, h2, h3⟩ ↦ h3 ▸ ⟨h1, h2⟩⟩]
-  exact hcl.isCompact.image continuous_subtype_val
+  exact hcl.isCompact.image continuous_subtypeVal
 
 /-- **Finite-preimage single-sheet extraction** (two-set version): if `K'₀ ⊆ K'₁` are compact,
 `f : X → ℝ^n` is Lipschitz on `K'₁`, `0 < volume (f '' K'₀)`, `volume`-a.e. fiber
@@ -329,12 +335,12 @@ theorem exists_singleSheet_compact_of_openness {X : Type*} [MetricSpace X]
         have := hs₀_card; rw [hs₀_fin.encard_eq_coe_toFinset_card] at this; exact_mod_cast this
       let e_fin :=
         (Fintype.equivFinOfCardEq ((Fintype.card_coe hs₀_fin.toFinset).trans hs₀_card')).symm
-      let x : Fin (k + 1) → X := Fin.cases x₀ fun i ↦ (e_fin i).1
+      let x : Fin (k + 1) → X := Fin.cases x₀ fun i ↦ (e_fin i).val
       have hx_inj : Injective x := fun i j hij ↦ by
         cases i using Fin.cases <;> cases j using Fin.cases
         · rfl
-        · exact absurd hij.symm (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin _).2)).2
-        · exact absurd hij (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin _).2)).2
+        · exact absurd hij.symm (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin _).property)).2
+        · exact absurd hij (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin _).property)).2
         · exact congrArg Fin.succ (e_fin.injective (Subtype.ext hij))
       let d_min : ℝ :=
         Finset.univ.inf' Finset.univ_nonempty fun p : Fin (k + 1) × Fin (k + 1) ↦
@@ -346,14 +352,14 @@ theorem exists_singleSheet_compact_of_openness {X : Type*} [MetricSpace X]
         ⟨m, x, ⟨hx₀, fun i ↦ ?_, fun i j hij ↦ ?_, fun i j ↦ ?_⟩, hfx₀⟩
       · cases i using Fin.cases with
         | zero => exact hK'₀₁ hx₀
-        | succ i => exact (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin i).2)).1.1
+        | succ i => exact (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin i).property)).1.1
       · exact (hm.le.trans (Finset.inf'_le (f := fun p : Fin (k + 1) × Fin (k + 1) ↦
           if p.1 = p.2 then 1 else dist (x p.1) (x p.2)) (Finset.mem_univ (i, j)))).trans_eq
           (by simp [hij])
       · have hfx (l) : f (x l) = y := by
           cases l using Fin.cases with
           | zero => exact hfx₀
-          | succ l => exact (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin l).2)).1.2
+          | succ l => exact (hs₀_sub (hs₀_fin.mem_toFinset.mp (e_fin l).property)).1.2
         exact (hfx i).trans (hfx j).symm
   have hae_union : ∀ᵐ y ∂volume, y ∈ f '' K'₀ → y ∈ ⋃ k : ℕ, E k := by
     filter_upwards [hae_fin] with y hy_fin ⟨x₀, hx₀, hfx₀⟩
@@ -383,7 +389,7 @@ theorem exists_singleSheet_compact_of_openness {X : Type*} [MetricSpace X]
   obtain ⟨_, _, ht_cov_fin, ht_cov⟩ := hK'₁.elim_finite_subcover_image
     (fun _ _ ↦ isOpen_ball) (fun x hx ↦ mem_iUnion₂.mpr ⟨x, hx, mem_ball_self hr₀_pos⟩)
   let e_cov := (Fintype.equivFinOfCardEq (Fintype.card_coe ht_cov_fin.toFinset)).symm
-  let c_ball (b : Fin ht_cov_fin.toFinset.card) : X := (e_cov b).1
+  let c_ball (b : Fin ht_cov_fin.toFinset.card) : X := (e_cov b).val
   have hc_cov : ∀ x ∈ K'₁, ∃ b, x ∈ closedBall (c_ball b) r₀ := fun x hx ↦ by
     obtain ⟨c, hc, hxc⟩ := mem_iUnion₂.mp (ht_cov hx)
     exact ⟨e_cov.symm ⟨c, ht_cov_fin.mem_toFinset.mpr hc⟩,
@@ -850,51 +856,51 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
     have hexp : M_lay - m = (M_lay - (m + 1)) + 1 := by omega
     dsimp [rad]; rw [hexp, pow_succ]; ring
   let F_lay (m : Fin (M_lay + 1)) : Set (EuclideanSpace ℝ (Fin n)) :=
-    f '' (closedBall x₀ (rad m.1) ∩ K_seq m)
+    f '' (closedBall x₀ (rad m.val) ∩ K_seq m)
   have hF_comp (m : Fin (M_lay + 1)) : IsCompact (F_lay m) :=
     ((hK_comp m).inter_left isClosed_closedBall).image hf_cont
   have hx₀_mem (m : Fin (M_lay + 1)) : x₀ ∈ K_seq m := by
-    have hdesc : ∀ k (hk : m.1 + k ≤ M_lay),
-        x₀ ∈ K_seq ⟨m.1 + k, Nat.lt_succ_of_le hk⟩ → x₀ ∈ K_seq m := fun k ↦ by
+    have hdesc : ∀ k (hk : m.val + k ≤ M_lay),
+        x₀ ∈ K_seq ⟨m.val + k, Nat.lt_succ_of_le hk⟩ → x₀ ∈ K_seq m := fun k ↦ by
       induction k with
       | zero => intro hk hx; simpa using hx
       | succ k ih =>
         intro hk hx
         exact ih (Nat.le_of_succ_le hk)
-          (hK_mono ⟨m.1 + k, Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hk⟩ hx)
-    have htop : x₀ ∈ K_seq ⟨m.1 + (M_lay - m.1), Nat.lt_succ_of_le (by omega)⟩ := by
-      simpa only [Nat.add_sub_cancel' (Nat.le_of_lt_succ m.2)] using hx₀
-    exact hdesc (M_lay - m.1) (by omega) htop
+          (hK_mono ⟨m.val + k, Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hk⟩ hx)
+    have htop : x₀ ∈ K_seq ⟨m.val + (M_lay - m.val), Nat.lt_succ_of_le (by omega)⟩ := by
+      simpa only [Nat.add_sub_cancel' (Nat.le_of_lt_succ m.isLt)] using hx₀
+    exact hdesc (M_lay - m.val) (by omega) htop
   have hF_ne (m : Fin (M_lay + 1)) : (F_lay m).Nonempty :=
-    ⟨f x₀, x₀, ⟨mem_closedBall_self (hrad_pos m.1 (Nat.le_of_lt_succ m.2)).le,
+    ⟨f x₀, x₀, ⟨mem_closedBall_self (hrad_pos m.val (Nat.le_of_lt_succ m.isLt)).le,
       hx₀_mem m⟩, rfl⟩
   have hF_mono (m : Fin M_lay) : F_lay m.succ ⊆ F_lay m.castSucc := by
     rintro _ ⟨x, ⟨hxcb, hxK⟩, rfl⟩
     refine ⟨x, ⟨closedBall_subset_closedBall ?_ hxcb, hK_mono m hxK⟩, rfl⟩
-    have hrad := hrad_step m.1 m.2
-    have hpos_step : 0 < (1 / 2 : ℝ) ^ (M_lay - (m.1 + 1)) * (r / 8) := by positivity
+    have hrad := hrad_step m.val m.isLt
+    have hpos_step : 0 < (1 / 2 : ℝ) ^ (M_lay - (m.val + 1)) * (r / 8) := by positivity
     simp only [Fin.val_castSucc, Fin.val_succ]; linarith
-  have hF_le : ∀ {a b : Fin (M_lay + 1)}, a.1 ≤ b.1 → F_lay b ⊆ F_lay a :=
+  have hF_le : ∀ {a b : Fin (M_lay + 1)}, a.val ≤ b.val → F_lay b ⊆ F_lay a :=
     fun {a b} hab ↦ by
-      have h_aux : ∀ k (hk : a.1 + k ≤ M_lay),
-          F_lay ⟨a.1 + k, Nat.lt_succ_of_le hk⟩ ⊆ F_lay a := fun k ↦ by
+      have h_aux : ∀ k (hk : a.val + k ≤ M_lay),
+          F_lay ⟨a.val + k, Nat.lt_succ_of_le hk⟩ ⊆ F_lay a := fun k ↦ by
         induction k with
         | zero => intro hk; simp
         | succ k ih =>
           intro hk
-          exact (hF_mono ⟨a.1 + k, Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hk⟩).trans
+          exact (hF_mono ⟨a.val + k, Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hk⟩).trans
             (ih (Nat.le_of_succ_le hk))
       have hb_eq :
-          (⟨a.1 + (b.1 - a.1), Nat.lt_succ_of_le (by omega)⟩ : Fin (M_lay + 1)) = b := by
+          (⟨a.val + (b.val - a.val), Nat.lt_succ_of_le (by omega)⟩ : Fin (M_lay + 1)) = b := by
         ext; simp; omega
-      simpa only [hb_eq] using h_aux (b.1 - a.1) (by omega)
+      simpa only [hb_eq] using h_aux (b.val - a.val) (by omega)
   let d_lay (m : Fin (M_lay + 1)) (y : EuclideanSpace ℝ (Fin n)) : ℝ :=
     Metric.infDist y (F_lay m)
   let U_0 : Set (EuclideanSpace ℝ (Fin n)) := ball (f x₀) (β * r) \ F_lay 0
   have hd_pos (m : Fin (M_lay + 1)) {y : EuclideanSpace ℝ (Fin n)} (hy : y ∈ U_0) :
       0 < d_lay m y :=
     ((hF_comp m).isClosed.notMem_iff_infDist_pos (hF_ne m)).mp
-      fun h ↦ hy.2 (hF_le (Nat.zero_le m.1) h)
+      fun h ↦ hy.2 (hF_le (Nat.zero_le m.val) h)
   have h_dist_down : ∀ k (hk : k ≤ M_lay) {y : EuclideanSpace ℝ (Fin n)},
       y ∈ ball (f x₀) (β * r) →
       d_lay ⟨M_lay - k, by omega⟩ y < (1 / 2 : ℝ) ^ k * (β * r) := by
@@ -923,25 +929,26 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
         obtain ⟨x_z, ⟨hxz_cb, hxz_K⟩, rfl⟩ := hzF
         let s := d_lay m_idx.succ y / Φ
         have hs_pos : 0 < s := div_pos hd_p hΦ
-        have hs_lt_step : s < rad m_idx.1 - rad (m_idx.1 + 1) := by
-          rw [hrad_step m_idx.1 m_idx.2, show M_lay - (m_idx.1 + 1) = k by dsimp [m_idx]; omega]
+        have hs_lt_step : s < rad m_idx.val - rad (m_idx.val + 1) := by
+          rw [hrad_step m_idx.val m_idx.isLt,
+            show M_lay - (m_idx.val + 1) = k by dsimp [m_idx]; omega]
           calc s = d_lay m_idx.succ y / Φ := rfl
             _ < ((1 / 2 : ℝ) ^ k * (β * r)) / Φ := div_lt_div_of_pos_right (by rwa [hm_eq]) hΦ
             _ = (1 / 2 : ℝ) ^ k * (r / 8) := by dsimp [β]; field_simp
         have hs_lt_r : s < r := hs_lt_step.trans_le (by
-          have := hrad_pos (m_idx.1 + 1) m_idx.2; linarith [hrad_lt m_idx.1])
+          have := hrad_pos (m_idx.val + 1) m_idx.isLt; linarith [hrad_lt m_idx.val])
         have hu_norm : ‖y - f x_z‖ ≤ Φ * s := by
           rw [← dist_eq_norm, ← hz_eq]; dsimp [s, d_lay]; rw [mul_div_cancel₀ _ hΦ.ne']
         obtain ⟨B_end, _, hB_sub, hB_lb, hB_img⟩ :=
           h_chain m_idx hxz_K hs_pos (hs_lt_r.trans hr_r0) hu_norm
-        have hB_ne : B_end.Nonempty := nonempty_iff_ne_empty.mpr fun h ↦ by
+        have hB_ne : B_end.Nonempty := ne_empty_iff_nonempty.mp fun h ↦ by
           have : (0 : ℝ≥0∞) < ENNReal.ofReal (c_min * s ^ n) :=
             ENNReal.ofReal_pos.mpr (mul_pos hc_min (pow_pos hs_pos n))
           rw [h, measure_empty] at hB_lb; exact not_lt_of_ge hB_lb this
         obtain ⟨p, hpB⟩ := hB_ne
-        have hp_cb : p ∈ closedBall x₀ (rad m_idx.1) := by
+        have hp_cb : p ∈ closedBall x₀ (rad m_idx.val) := by
           have hp_ball : dist p x_z < s := mem_ball.mp (hB_sub hpB).2
-          have hxz_d : dist x_z x₀ ≤ rad (m_idx.1 + 1) := by
+          have hxz_d : dist x_z x₀ ≤ rad (m_idx.val + 1) := by
             simpa only [Fin.val_succ] using mem_closedBall.mp hxz_cb
           exact mem_closedBall.mpr (le_trans (dist_triangle p x_z x₀) (by linarith))
         have hfp_F : f p ∈ F_lay m_idx.castSucc := ⟨p, ⟨hp_cb, (hB_sub hpB).1⟩, rfl⟩
@@ -958,44 +965,44 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
         IsCompact B_end ∧ B_end ⊆ closedBall x₀ (rad 0) ∩ K_seq m.castSucc ∧
         f '' B_end ⊆ F_lay m.castSucc ∩ closedBall y (d_lay m.succ y / 2) ∧
         ENNReal.ofReal (c_min * (d_lay m.succ y / Φ) ^ n) ≤ μ B_end} := by
-    have hdm_lt : d_lay m.succ y < (1 / 2 : ℝ) ^ (M_lay - m.succ.1) * (β * r) := by
-      have hm_idx : (⟨M_lay - (M_lay - m.succ.1), by omega⟩ : Fin (M_lay + 1)) = m.succ := by
+    have hdm_lt : d_lay m.succ y < (1 / 2 : ℝ) ^ (M_lay - m.succ.val) * (β * r) := by
+      have hm_idx : (⟨M_lay - (M_lay - m.succ.val), by omega⟩ : Fin (M_lay + 1)) = m.succ := by
         ext; simp; omega
-      simpa only [hm_idx] using h_dist_down (M_lay - m.succ.1) (by omega) hy.1
+      simpa only [hm_idx] using h_dist_down (M_lay - m.succ.val) (by omega) hy.1
     let h_inf := (hF_comp m.succ).exists_infDist_eq_dist (hF_ne m.succ) y
     let z := Classical.choose h_inf
     have hz_spec := Classical.choose_spec h_inf
     let x_z := Classical.choose hz_spec.1
     have hx_z_spec := Classical.choose_spec hz_spec.1
-    have hxz_cb : x_z ∈ closedBall x₀ (rad m.succ.1) := hx_z_spec.1.1
+    have hxz_cb : x_z ∈ closedBall x₀ (rad m.succ.val) := hx_z_spec.1.1
     have hxz_K : x_z ∈ K_seq m.succ := hx_z_spec.1.2
     have hz_eq : d_lay m.succ y = dist y (f x_z) := by
       dsimp [d_lay]; rw [hz_spec.2, hx_z_spec.2]
     let s := d_lay m.succ y / Φ
     have hs_pos : 0 < s := div_pos (hd_pos m.succ hy) hΦ
-    have hs_lt_step : s < rad m.1 - rad (m.1 + 1) := by
-      rw [hrad_step m.1 m.2]
+    have hs_lt_step : s < rad m.val - rad (m.val + 1) := by
+      rw [hrad_step m.val m.isLt]
       calc s = d_lay m.succ y / Φ := rfl
-        _ < ((1 / 2 : ℝ) ^ (M_lay - m.succ.1) * (β * r)) / Φ :=
+        _ < ((1 / 2 : ℝ) ^ (M_lay - m.succ.val) * (β * r)) / Φ :=
             div_lt_div_of_pos_right hdm_lt hΦ
-        _ = (1 / 2 : ℝ) ^ (M_lay - (m.1 + 1)) * (r / 8) := by dsimp [β]; field_simp
+        _ = (1 / 2 : ℝ) ^ (M_lay - (m.val + 1)) * (r / 8) := by dsimp [β]; field_simp
     have hs_lt_r : s < r :=
-      hs_lt_step.trans_le (by have := hrad_pos (m.1 + 1) m.2; linarith [hrad_lt m.1])
+      hs_lt_step.trans_le (by have := hrad_pos (m.val + 1) m.isLt; linarith [hrad_lt m.val])
     have hu_norm : ‖y - f x_z‖ ≤ Φ * s := by
       rw [← dist_eq_norm, ← hz_eq]; dsimp [s, d_lay]; rw [mul_div_cancel₀ _ hΦ.ne']
     let h_ex := h_chain m hxz_K hs_pos (hs_lt_r.trans hr_r0) hu_norm
     let B_end := Classical.choose h_ex
     have hB_spec := Classical.choose_spec h_ex
-    have hB_cb : ∀ p ∈ B_end, p ∈ closedBall x₀ (rad m.1) := fun p hp ↦ by
+    have hB_cb : ∀ p ∈ B_end, p ∈ closedBall x₀ (rad m.val) := fun p hp ↦ by
       have hp_ball : dist p x_z < s := mem_ball.mp (hB_spec.2.1 hp).2
-      have hxz_d : dist x_z x₀ ≤ rad (m.1 + 1) := by
+      have hxz_d : dist x_z x₀ ≤ rad (m.val + 1) := by
         simpa only [Fin.val_succ] using mem_closedBall.mp hxz_cb
       exact mem_closedBall.mpr (le_trans (dist_triangle p x_z x₀) (by linarith))
-    have hrad_m_le : rad m.1 ≤ rad 0 := by
-      have hpow : (1 / 2 : ℝ) ^ M_lay ≤ (1 / 2 : ℝ) ^ (M_lay - m.1) := by
+    have hrad_m_le : rad m.val ≤ rad 0 := by
+      have hpow : (1 / 2 : ℝ) ^ M_lay ≤ (1 / 2 : ℝ) ^ (M_lay - m.val) := by
         simpa only [Nat.sub_zero] using
           pow_le_pow_of_le_one (a := (1 / 2 : ℝ)) (by norm_num) (by norm_num)
-            (Nat.sub_le M_lay m.1)
+            (Nat.sub_le M_lay m.val)
       dsimp [rad]; nlinarith [hr_pos]
     refine ⟨B_end, hB_spec.1, fun p hp ↦ ⟨closedBall_subset_closedBall hrad_m_le (hB_cb p hp),
       (hB_spec.2.1 hp).1⟩, ?_, hB_spec.2.2.1⟩
@@ -1010,7 +1017,7 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
       U_0 ⊆ ⋃ y ∈ t_sub, closedBall y (2 * d_lay m.succ y) := by
     have hbd : ∀ y ∈ U_0, d_lay m.succ y / 2 ≤ β * r / 2 := fun y hy ↦ by
       have hx_mem : f x₀ ∈ F_lay m.succ :=
-        ⟨x₀, ⟨mem_closedBall_self (hrad_pos m.succ.1 (Nat.le_of_lt_succ m.succ.2)).le,
+        ⟨x₀, ⟨mem_closedBall_self (hrad_pos m.succ.val (Nat.le_of_lt_succ m.succ.isLt)).le,
           hx₀_mem m.succ⟩, rfl⟩
       have h1 := (Metric.infDist_le_dist_of_mem hx_mem).trans_lt (mem_ball.mp hy.1)
       linarith
@@ -1032,10 +1039,10 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
     (isOpen_ball.measure_pos volume ⟨0, mem_ball_self one_pos⟩).ne' measure_ball_lt_top.ne
   have h_U0_le (m : Fin M_lay) : volume U_0 ≤
       ENNReal.ofReal (4 ^ n * vol1) *
-        ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.1 / 2) ^ n) := by
+        ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.val / 2) ^ n) := by
     have h1 : volume U_0 ≤
-        ∑' y : t_sub m, volume (closedBall y.1 (4 * (d_lay m.succ y.1 / 2))) := by
-      have hcov' : U_0 ⊆ ⋃ y : t_sub m, closedBall y.1 (4 * (d_lay m.succ y.1 / 2)) := by
+        ∑' y : t_sub m, volume (closedBall y.val (4 * (d_lay m.succ y.val / 2))) := by
+      have hcov' : U_0 ⊆ ⋃ y : t_sub m, closedBall y.val (4 * (d_lay m.succ y.val / 2)) := by
         intro y hy; obtain ⟨b, hb, hbc⟩ := mem_iUnion₂.mp (ht_cov m hy)
         have hcb_eq : 4 * (d_lay m.succ b / 2) = 2 * d_lay m.succ b := by ring
         exact mem_iUnion.mpr ⟨⟨b, hb⟩, by rwa [hcb_eq]⟩
@@ -1044,8 +1051,8 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
     refine h1.trans ?_
     rw [← ENNReal.tsum_mul_left]
     refine tsum_le_tsum fun y ↦ ?_
-    have hpos_r : 0 < d_lay m.succ y.1 / 2 := half_pos (hd_pos m.succ (ht_sub m y.2))
-    rw [volume_closedBall_euclideanSpace y.1 (by positivity),
+    have hpos_r : 0 < d_lay m.succ y.val / 2 := half_pos (hd_pos m.succ (ht_sub m y.property))
+    rw [volume_closedBall_euclideanSpace y.val (by positivity),
       show volume (ball (0 : EuclideanSpace ℝ (Fin n)) 1) = ENNReal.ofReal vol1 from
         (ENNReal.ofReal_toReal measure_ball_lt_top.ne).symm,
       ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
@@ -1053,12 +1060,12 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
     rw [mul_pow]; ring_nf; rfl
   have h_disj_all :
       (Set.univ : Set (Σ m : Fin M_lay, t_sub m)).PairwiseDisjoint
-        fun p ↦ (B_choice p.1 p.2.1 (ht_sub p.1 p.2.2)).1 := by
+        fun p ↦ (B_choice p.1 p.2.val (ht_sub p.1 p.2.property)).val := by
     rintro ⟨m₁, y₁, hy₁⟩ _ ⟨m₂, y₂, hy₂⟩ _ hne
-    rcases lt_trichotomy m₁.1 m₂.1 with hm | hm_eq | hm
+    rcases lt_trichotomy m₁.val m₂.val with hm | hm_eq | hm
     · refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
-      have hz1_img := ((B_choice m₁ y₁ (ht_sub m₁ hy₁)).2.2.2.1 ⟨z, hz1, rfl⟩).2
-      have hz2_F := ((B_choice m₂ y₂ (ht_sub m₂ hy₂)).2.2.2.1 ⟨z, hz2, rfl⟩).1
+      have hz1_img := ((B_choice m₁ y₁ (ht_sub m₁ hy₁)).property.2.2.1 ⟨z, hz1, rfl⟩).2
+      have hz2_F := ((B_choice m₂ y₂ (ht_sub m₂ hy₂)).property.2.2.1 ⟨z, hz2, rfl⟩).1
       have h_inf := Metric.infDist_le_dist_of_mem (x := y₁)
         (hF_le (show (m₁.succ : ℕ) ≤ (m₂.castSucc : ℕ) by
           simp only [Fin.val_succ, Fin.val_castSucc]; omega) hz2_F)
@@ -1069,11 +1076,11 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
       have hy_ne : y₁ ≠ y₂ := fun h ↦ hne (by subst h; rfl)
       exact Set.disjoint_left.mpr fun z hz1 hz2 ↦ Set.disjoint_left.mp
         (ht_disj m₁ hy₁ hy₂ hy_ne)
-        ((B_choice m₁ y₁ (ht_sub m₁ hy₁)).2.2.2.1 ⟨z, hz1, rfl⟩).2
-        ((B_choice m₁ y₂ (ht_sub m₁ hy₂)).2.2.2.1 ⟨z, hz2, rfl⟩).2
+        ((B_choice m₁ y₁ (ht_sub m₁ hy₁)).property.2.2.1 ⟨z, hz1, rfl⟩).2
+        ((B_choice m₁ y₂ (ht_sub m₁ hy₂)).property.2.2.1 ⟨z, hz2, rfl⟩).2
     · refine Set.disjoint_left.mpr fun z hz1 hz2 ↦ ?_
-      have hz2_img := ((B_choice m₂ y₂ (ht_sub m₂ hy₂)).2.2.2.1 ⟨z, hz2, rfl⟩).2
-      have hz1_F := ((B_choice m₁ y₁ (ht_sub m₁ hy₁)).2.2.2.1 ⟨z, hz1, rfl⟩).1
+      have hz2_img := ((B_choice m₂ y₂ (ht_sub m₂ hy₂)).property.2.2.1 ⟨z, hz2, rfl⟩).2
+      have hz1_F := ((B_choice m₁ y₁ (ht_sub m₁ hy₁)).property.2.2.1 ⟨z, hz1, rfl⟩).1
       have h_inf := Metric.infDist_le_dist_of_mem (x := y₂)
         (hF_le (show (m₂.succ : ℕ) ≤ (m₁.castSucc : ℕ) by
           simp only [Fin.val_succ, Fin.val_castSucc]; omega) hz1_F)
@@ -1082,32 +1089,33 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
       linarith [hd_pos m₂.succ (ht_sub m₂ hy₂)]
   have (m : Fin M_lay) : Countable (t_sub m) := (ht_cnt m).to_subtype
   have h_sum_total : ∑ m : Fin M_lay, ∑' y : t_sub m,
-      μ (B_choice m y.1 (ht_sub m y.2)).1 ≤ ENNReal.ofReal (C₀ * r ^ n) := by
+      μ (B_choice m y.val (ht_sub m y.property)).val ≤ ENNReal.ofReal (C₀ * r ^ n) := by
     have h_tsum_le : (∑' p : (Σ m : Fin M_lay, t_sub m),
-        μ (B_choice p.1 p.2.1 (ht_sub p.1 p.2.2)).1) ≤ μ (ball x₀ r) := by
+        μ (B_choice p.1 p.2.val (ht_sub p.1 p.2.property)).val) ≤ μ (ball x₀ r) := by
       rw [← measure_iUnion (fun a b hab ↦ h_disj_all (mem_univ a) (mem_univ b) hab)
-        (fun p ↦ (B_choice p.1 p.2.1 (ht_sub p.1 p.2.2)).2.1.isClosed.measurableSet)]
+        (fun p ↦
+          (B_choice p.1 p.2.val (ht_sub p.1 p.2.property)).property.1.isClosed.measurableSet)]
       refine measure_mono (iUnion_subset fun p z hz ↦ ?_)
-      have h1 := ((B_choice p.1 p.2.1 (ht_sub p.1 p.2.2)).2.2.1 hz).1
+      have h1 := ((B_choice p.1 p.2.val (ht_sub p.1 p.2.property)).property.2.1 hz).1
       exact mem_ball.mpr ((mem_closedBall.mp h1).trans_lt (hrad_lt 0))
     have h_sigma : ∑' p : (Σ m : Fin M_lay, t_sub m),
-        μ (B_choice p.1 p.2.1 (ht_sub p.1 p.2.2)).1 =
-        ∑ m : Fin M_lay, ∑' y : t_sub m, μ (B_choice m y.1 (ht_sub m y.2)).1 := by
+        μ (B_choice p.1 p.2.val (ht_sub p.1 p.2.property)).val =
+        ∑ m : Fin M_lay, ∑' y : t_sub m, μ (B_choice m y.val (ht_sub m y.property)).val := by
       rw [tsum_sigma', tsum_fintype]
     rw [← h_sigma]
     exact h_tsum_le.trans (hup x₀ hx₀ r ⟨hr_pos, hr_r0⟩)
   have h_layer_lb (m : Fin M_lay) :
       ENNReal.ofReal (c_min / ((2 * Φ) ^ n * vol1)) * volume U_0 ≤
-        ∑' y : t_sub m, μ (B_choice m y.1 (ht_sub m y.2)).1 := by
+        ∑' y : t_sub m, μ (B_choice m y.val (ht_sub m y.property)).val := by
     have h1 : ENNReal.ofReal (c_min * (2 / Φ) ^ n) *
-        ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.1 / 2) ^ n) ≤
-        ∑' y : t_sub m, μ (B_choice m y.1 (ht_sub m y.2)).1 := by
+        ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.val / 2) ^ n) ≤
+        ∑' y : t_sub m, μ (B_choice m y.val (ht_sub m y.property)).val := by
       rw [← ENNReal.tsum_mul_left]
       refine tsum_le_tsum fun y ↦ ?_
-      refine le_trans ?_ (B_choice m y.1 (ht_sub m y.2)).2.2.2.2
+      refine le_trans ?_ (B_choice m y.val (ht_sub m y.property)).property.2.2.2
       rw [← ENNReal.ofReal_mul (by positivity)]
       apply ENNReal.ofReal_le_ofReal
-      rw [mul_assoc, ← mul_pow, show (2 / Φ) * (d_lay m.succ y.1 / 2) = d_lay m.succ y.1 / Φ by
+      rw [mul_assoc, ← mul_pow, show (2 / Φ) * (d_lay m.succ y.val / 2) = d_lay m.succ y.val / Φ by
         field_simp [hΦ.ne']]
     refine le_trans ?_ h1
     have h2 : ENNReal.ofReal (c_min / ((2 * Φ) ^ n * vol1)) *
@@ -1119,10 +1127,10 @@ theorem openness_of_compact_layers {K : Type*} [MetricSpace K] [MeasurableSpace 
     calc ENNReal.ofReal (c_min / ((2 * Φ) ^ n * vol1)) * volume U_0
         ≤ ENNReal.ofReal (c_min / ((2 * Φ) ^ n * vol1)) *
             (ENNReal.ofReal (4 ^ n * vol1) *
-              ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.1 / 2) ^ n)) :=
+              ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.val / 2) ^ n)) :=
           mul_le_mul_of_nonneg_left (h_U0_le m) bot_le
       _ = ENNReal.ofReal (c_min * (2 / Φ) ^ n) *
-            ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.1 / 2) ^ n) := by
+            ∑' y : t_sub m, ENNReal.ofReal ((d_lay m.succ y.val / 2) ^ n) := by
           rw [← mul_assoc, h2]
   have h_U0_bound :
       volume U_0 ≤ ENNReal.ofReal (1 / 4 : ℝ) * volume (ball (f x₀) (β * r)) := by

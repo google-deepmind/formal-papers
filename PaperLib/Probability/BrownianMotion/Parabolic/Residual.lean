@@ -4,7 +4,8 @@ public import PaperLib.Probability.BrownianMotion.Parabolic.Gaussian
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Residual Independence and Exact Error Variance for Parabolic Brownian Approximations
@@ -32,6 +33,11 @@ pointwise variance formula and uniform upper bound:
 * `ProbabilityTheory.IsBrownianReal.variance_residual_piecewiseParabolic`
 * `ProbabilityTheory.IsBrownianReal.variance_residual_piecewiseParabolic_le`
 * `ProbabilityTheory.IsBrownianReal.variance_residual_piecewiseParabolic_midpoint`
+
+## References
+
+* Josselin Garnier, Laurent Mertz, *A control variate method based on polynomial approximation
+  of Brownian path*, arXiv:2511.08021 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +82,7 @@ theorem IsBrownianReal.covariance_residual_parabolicStdCoeffs (hB : IsBrownianRe
     have hi_le : t i ≤ t (i + 1) := parabolicGridPt_mono T N (Nat.le_succ i)
     have hi1_T : t (i + 1) ≤ T := by
       simpa only [t, parabolicGridPt_self T hN.ne'] using
-        parabolicGridPt_mono T N (Nat.succ_le_of_lt i.2)
+        parabolicGridPt_mono T N (Nat.succ_le_of_lt i.isLt)
     have hT_u : T ≤ u := hTu
     cases b
     · simp only [Bool.false_eq_true, ↓reduceIte, parabolicStdTilt_def]

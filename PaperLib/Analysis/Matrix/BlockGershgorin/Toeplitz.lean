@@ -36,6 +36,11 @@ Developing Section 5–6 of the Feingold–Varga / block Varah theory:
   `Matrix.l2_opNorm_intBlockToeplitz_single_shift_eq`,
   `Matrix.l2_opNorm_intBlockToeplitz_scalar_one_ge_and_tendsto`,
   `Matrix.rowOnly_blockVarah_sharpness_witness_fin14`.
+
+## References
+
+* Ernesto Araya, Hemant Tyagi, *Matching correlated VAR time series*, arXiv:2511.18553 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -497,7 +502,7 @@ theorem feingoldVarga_strict_separation_witness :
     rw [norm_smul, Real.norm_of_nonneg (by norm_num), l2_opNorm_one_eq, mul_one]
   have hblk_row : ∀ i : Fin 2, A.offDiagBlockRowSum i = 1 / 2 := fun i ↦ by
     rw [offDiagBlockRowSum_def]
-    rcases (by omega : i.1 = 0 ∨ i.1 = 1) with hi | hi
+    rcases (by omega : i.val = 0 ∨ i.val = 1) with hi | hi
     · obtain rfl : i = 0 := Fin.ext hi
       rw [show Finset.univ.erase (0 : Fin 2) = {1} from by decide, Finset.sum_singleton,
         prodBlock_intBlockToeplitz]
@@ -785,7 +790,7 @@ theorem l2_opNorm_intBlockToeplitz_scalar_one_ge_and_tendsto {ι 𝕜 : Type*} [
       have hnat_le : k.natAbs ≤ N := by omega
       have hcab : |(k : ℝ)| = (k.natAbs : ℝ) := by simp [Int.cast_abs]
       let f : Fin (N - k.natAbs) → Fin N :=
-        if hk0 : 0 ≤ k then fun t ↦ ⟨t.1 + k.natAbs, by omega⟩ else fun t ↦ ⟨t.1, by omega⟩
+        if hk0 : 0 ≤ k then fun t ↦ ⟨t.val + k.natAbs, by omega⟩ else fun t ↦ ⟨t.val, by omega⟩
       have hf_inj : Function.Injective f := fun t₁ t₂ ht ↦ by
         dsimp [f] at ht
         split_ifs at ht with hk0
@@ -793,7 +798,7 @@ theorem l2_opNorm_intBlockToeplitz_scalar_one_ge_and_tendsto {ι 𝕜 : Type*} [
         · exact Fin.ext (by have := congrArg Fin.val ht; dsimp at this; omega)
       have hf_ge : ∀ t : Fin (N - k.natAbs),
           c k ≤ ∑ j : Fin N, if (f t : ℤ) - (j : ℤ) = k then c k else 0 := fun t ↦ by
-        let j₀ : Fin N := if hk0 : 0 ≤ k then ⟨t.1, by omega⟩ else ⟨t.1 + k.natAbs, by omega⟩
+        let j₀ : Fin N := if hk0 : 0 ≤ k then ⟨t.val, by omega⟩ else ⟨t.val + k.natAbs, by omega⟩
         have hj₀ : (f t : ℤ) - (j₀ : ℤ) = k := by
           dsimp [f, j₀]
           split_ifs with hk0

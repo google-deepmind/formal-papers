@@ -4,6 +4,8 @@ public import PaperLib.Combinatorics.MatrixTree.Laplacian
 public import PaperLib.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
+
 /-!
 # Spectral Kirchhoff Matrix–Tree Theorem and Cartesian Box-Product Factorization
 
@@ -37,6 +39,13 @@ double-product spanning-tree formula for Cartesian box products `G₁.boxProd G�
 - **Concrete witnesses**: `SimpleGraph.spanningTreeCount_bot_fin_two`,
   `SimpleGraph.spanningTreeCount_top_fin_three`,
   `SimpleGraph.spanningTreeCount_boxProd_pathGraph_two`.
+
+## References
+
+* Jiechen Zhang, *A Balancing Theorem for Spanning Trees of Rectangular Grid Graphs*,
+  arXiv:2605.23773 (2026) (source licensed under CC BY 4.0).
+* Related companion mechanization (arXiv:2605.23773):
+  https://github.com/novou/spanning-tree-isoperimetry-lean.
 -/
 
 public section
@@ -188,51 +197,6 @@ theorem adjugate_lapMatrix_eq_spanningTreeCount {V R : Type*} [Fintype V] [Decid
     fun F ↦ Finset.prod_eq_one fun e _ ↦ sym2Weight_def _ e
   simp [h1, spanningTreeCount_eq_fintype_card]
 
-/-- Rank-one matrix determinant lemma over an arbitrary commutative ring: adding `vecMulVec u v`
-to `A` shifts `A.det` by `∑ i, u i * ∑ j, A.adjugate j i * v j`. -/
-private lemma det_add_vecMulVec {V R : Type*} [Fintype V] [DecidableEq V] [CommRing R]
-    (A : Matrix V V R) (u v : V → R) :
-    (A + Matrix.vecMulVec u v).det = A.det + ∑ i : V, u i * ∑ j : V, A.adjugate j i * v j := by
-  let F : Finset V → Matrix V V R := fun s ↦
-    Matrix.of fun i j ↦ A i j + if i ∈ s then u i * v j else 0
-  suffices ∀ s : Finset V,
-      (F s).det = A.det + ∑ i ∈ s, u i * ∑ j : V, A.adjugate j i * v j by
-    have hF : F Finset.univ = A + Matrix.vecMulVec u v := by
-      ext i j; simp [F, Matrix.vecMulVec_apply]
-    simpa [hF] using this Finset.univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty =>
-    have hF0 : F ∅ = A := by ext i j; simp [F]
-    simp [hF0]
-  | insert i₀ s hi₀ ih =>
-    have hrow : F (insert i₀ s) = (F s).updateRow i₀ (F s i₀ + u i₀ • v) := by
-      ext i j
-      by_cases hi : i = i₀
-      · subst hi
-        simp [F, hi₀]
-      · simp [F, hi]
-    have hdet_eq : ((F s).updateRow i₀ v).det = (A.updateRow i₀ v).det := by
-      refine Matrix.det_eq_of_forall_row_eq_smul_add_const
-        (fun i ↦ if i ∈ s then u i else 0) i₀ (by simp [hi₀]) fun i j ↦ ?_
-      by_cases hi : i = i₀
-      · subst hi; simp [hi₀]
-      · simp only [updateRow_ne hi, updateRow_self, F, of_apply]
-        split_ifs <;> ring
-    have htr : (A.updateRow i₀ v)ᵀ = Aᵀ.updateCol i₀ v := by
-      ext a b; simp [updateRow_apply, updateCol_apply]
-    have hcramer : (A.updateRow i₀ v).det = ∑ j : V, A.adjugate j i₀ * v j := by
-      calc
-        (A.updateRow i₀ v).det = (A.updateRow i₀ v)ᵀ.det := (det_transpose _).symm
-        _ = (Aᵀ.updateCol i₀ v).det := by rw [htr]
-        _ = cramer Aᵀ v i₀ := (cramer_apply Aᵀ v i₀).symm
-        _ = (Aᵀ.adjugate *ᵥ v) i₀ := by rw [cramer_eq_adjugate_mulVec]
-        _ = ∑ j : V, A.adjugate j i₀ * v j := by
-          simp [mulVec, dotProduct, ← adjugate_transpose]
-    rw [hrow, det_updateRow_add, updateRow_eq_self, det_updateRow_smul, hdet_eq, hcramer, ih,
-      Finset.sum_insert hi₀]
-    ring
-
 /-- **Temperley's Rank-One Perturbation Identity** over any commutative ring `R`: for a finite
 simple graph `G` on a nonempty vertex type `V`, adding the constant matrix with all entries `c` to
 `G.lapMatrix R` yields determinant `|V|^2 * c * G.spanningTreeCount`. -/
@@ -242,9 +206,9 @@ theorem det_lapMatrix_add_const {V R : Type*} [Fintype V] [DecidableEq V] [Nonem
       (Fintype.card V : R) ^ 2 * c * (G.spanningTreeCount : R) := by
   have hvec : (Matrix.of fun _ _ : V ↦ c) = Matrix.vecMulVec (fun _ ↦ c) (fun _ ↦ 1) := by
     ext i j; simp [Matrix.vecMulVec_apply]
-  rw [hvec, det_add_vecMulVec, G.det_lapMatrix_eq_zero R, zero_add]
-  simp only [adjugate_lapMatrix_eq_spanningTreeCount, mul_one, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul]
+  rw [hvec, Matrix.det_add_vecMulVec, G.det_lapMatrix_eq_zero R, zero_add]
+  simp only [dotProduct, mulVec, adjugate_lapMatrix_eq_spanningTreeCount, one_mul,
+    Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   ring
 
 /-- **Normalized Temperley Identity**: on a nonempty finite vertex type `V`, adding the constant
@@ -333,7 +297,7 @@ theorem mul_spanningTreeCount_eq_prod_eigenvalues {V ι : Type*} [Fintype V] [De
       smul_eq_mul, mul_one, Finsupp.single_apply, Matrix.diagonal_apply]
     by_cases hij : i = j
     · subst hij; simp
-    · simp [hij, Ne.symm hij]
+    · simp [Ne.symm hij]
   have hdet_f : LinearMap.det f = M.det := by
     change LinearMap.det (Matrix.toEuclideanLin M) = M.det
     rw [Matrix.toEuclideanLin_eq_toLin_orthonormal, LinearMap.det_toLin]

@@ -30,6 +30,11 @@ inner product spaces, and the Cauchy--Connelly planar $K_4$ stress certificate.
   `EuclideanGeometry.isGloballyRigid_of_posSemidef_stressMatrix`,
   `EuclideanGeometry.unitSquareCauchyStress`,
   `EuclideanGeometry.exists_unitSquare_equilibriumStress_witness`.
+
+## References
+
+* John Owen, Bernd Schulze, *Mobility of geometric constraint systems with extrusion symmetry*,
+  arXiv:2304.12740 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -478,12 +483,12 @@ edges of $G$. -/
 theorem IsFrameworkStress.sum_edge_asimowRothRigidityMap_eq
     {G : SimpleGraph ι} [DecidableRel G.Adj] {ω : ι → ι → ℝ} (hω : IsFrameworkStress G ω)
     (p u : ι → V) :
-    ∑ e : {e : ι × ι // G.Adj e.1 e.2}, ω e.1.1 e.1.2 * asimowRothRigidityMap G p u e =
+    ∑ e : {e : ι × ι // G.Adj e.1 e.2}, ω e.val.1 e.val.2 * asimowRothRigidityMap G p u e =
       ∑ i : ι, ∑ j : ι, ω i j * ⟪p i - p j, u i - u j⟫_ℝ := by
   have hsub : ∑ e ∈ Finset.univ.filter (fun e : ι × ι ↦ G.Adj e.1 e.2),
       ω e.1 e.2 * ⟪p e.1 - p e.2, u e.1 - u e.2⟫_ℝ =
       ∑ e : {e : ι × ι // G.Adj e.1 e.2},
-        ω e.1.1 e.1.2 * ⟪p e.1.1 - p e.1.2, u e.1.1 - u e.1.2⟫_ℝ :=
+        ω e.val.1 e.val.2 * ⟪p e.val.1 - p e.val.2, u e.val.1 - u e.val.2⟫_ℝ :=
     Finset.sum_subtype _ (fun _ ↦ Finset.mem_filter.trans (and_iff_right (Finset.mem_univ _))) _
   simp only [asimowRothRigidityMap_apply]
   rw [← hsub, Finset.sum_filter]
@@ -609,7 +614,8 @@ theorem rank_stressMatrix_le_card_sub_succ {ι : Type*} [Fintype ι] [DecidableE
   have hrn : (stressMatrix ω).rank +
       Module.finrank ℝ (LinearMap.ker (Matrix.mulVecLin (stressMatrix ω))) =
       Fintype.card ι := by
-    simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using
+    rw [← Matrix.finrank_range_mulVecLin]
+    simpa [Module.finrank_fintype_fun_eq_card] using
       LinearMap.finrank_range_add_finrank_ker (Matrix.mulVecLin (stressMatrix ω))
   omega
 
@@ -625,7 +631,8 @@ theorem ker_stressMatrix_eq_range_stressAffineEvalMap {ι : Type*} [Fintype ι] 
   have hrn : (stressMatrix ω).rank +
       Module.finrank ℝ (LinearMap.ker (Matrix.mulVecLin (stressMatrix ω))) =
       Fintype.card ι := by
-    simpa [Matrix.rank, Module.finrank_fintype_fun_eq_card] using
+    rw [← Matrix.finrank_range_mulVecLin]
+    simpa [Module.finrank_fintype_fun_eq_card] using
       LinearMap.finrank_range_add_finrank_ker (Matrix.mulVecLin (stressMatrix ω))
   have hdim_ker : Module.finrank ℝ (LinearMap.ker (Matrix.mulVecLin (stressMatrix ω))) = d + 1 := by
     omega
@@ -902,7 +909,8 @@ theorem rank_stressMatrix_unitSquareCauchyStress :
   have hpos : 0 < (stressMatrix unitSquareCauchyStress).rank := by
     by_contra h0
     have hr0 : LinearMap.range (stressMatrix unitSquareCauchyStress).mulVecLin = ⊥ :=
-      Submodule.finrank_eq_zero.mp (Nat.eq_zero_of_not_pos h0)
+      Submodule.finrank_eq_zero.mp
+        ((Matrix.finrank_range_mulVecLin _).trans (Nat.eq_zero_of_not_pos h0))
     have hmem : (stressMatrix unitSquareCauchyStress).mulVecLin ![1, 0, 0, 0] ∈
         (⊥ : Submodule ℝ (Fin 4 → ℝ)) := hr0 ▸ LinearMap.mem_range_self _ _
     have hval := congr_fun (Submodule.mem_bot ℝ |>.mp hmem) 0

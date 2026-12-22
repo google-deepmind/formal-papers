@@ -55,6 +55,11 @@ Singer (1997), and Syga (2018):
   `Convex.mem_phiEpsSubdiff_iff_add_phiConjugate_le`,
   `Convex.effectiveDomain_phiConjugate_inter_eq_iInter_phiEpsSubdiffImage`.
 * `Convex.HasIntersectionProperty`, `Convex.hasIntersectionProperty_iff_exists_convexComb_ge`.
+
+## References
+
+* The Hung Tran, Ewa Bednarczuk, *Duality for Composite Optimization Problem within the
+  Framework of Abstract Convexity*, arXiv:2209.02177 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -265,7 +270,7 @@ theorem phiConjugate_mono_elem (f : X → EReal) {φ₁ φ₂ : X → ℝ} (hφ 
 theorem phiConjugate_add_const (f : X → EReal) (φ : X → ℝ) (c : ℝ) :
     phiConjugate f (fun x ↦ φ x + c) = phiConjugate f φ + (c : EReal) := by
   rw [phiConjugate_def, phiConjugate_def]
-  have hsub : ∀ x : X, ((φ x + c : ℝ) : EReal) - f x = ((φ x : EReal) - f x) - ((-c : ℝ) : EReal) :=
+  have hsub : ∀ x : X, ((φ x + c : ℝ) : EReal) - f x = ((φ x : EReal) - f x) + (c : EReal) :=
     fun x ↦ by
       cases hfx : f x with
       | bot => simp [sub_eq_add_neg]
@@ -274,7 +279,13 @@ theorem phiConjugate_add_const (f : X → EReal) (φ : X → ℝ) (c : ℝ) :
         norm_cast
         ring
   simp_rw [hsub]
-  rw [EReal.iSup_sub_coe, EReal.coe_neg, sub_eq_add_neg, neg_neg]
+  refine le_antisymm ?_ ?_
+  · exact iSup_le fun x ↦ add_le_add_left (le_iSup (fun y ↦ (φ y : EReal) - f y) x) _
+  · exact (EReal.le_sub_iff_add_le (Or.inl (EReal.coe_ne_bot c))
+      (Or.inl (EReal.coe_ne_top c))).1 <|
+      iSup_le fun x ↦ (EReal.le_sub_iff_add_le (Or.inl (EReal.coe_ne_bot c))
+        (Or.inl (EReal.coe_ne_top c))).2
+        (le_iSup (fun y ↦ ((φ y : EReal) - f y) + (c : EReal)) x)
 
 /-- Shifting `f` by a real-valued function `ψ` shifts the conjugate argument by `-ψ`. -/
 theorem phiConjugate_add_coe (f : X → EReal) (ψ φ : X → ℝ) :
@@ -823,7 +834,7 @@ theorem exists_affine_phiConvex_sq_witness :
       have hx_eq : (2 * x) * x + (-x ^ 2) = x ^ 2 := by ring
       rw [hx_eq]
       cases hc : phiConjugate f (fun y : ℝ ↦ (2 * x) * y + (-x ^ 2)) with
-      | bot => simp
+      | bot => rw [EReal.coe_sub_bot]; exact le_top
       | top => rw [hc] at hconj; exact absurd hconj (by simp)
       | coe s =>
         rw [hc] at hconj

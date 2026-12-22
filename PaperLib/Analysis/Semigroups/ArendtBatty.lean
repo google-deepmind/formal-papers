@@ -60,6 +60,12 @@ for complex-linear strongly continuous one-parameter semigroups (`C₀`-semigrou
 * `ContractionSemigroup.exists_complex_isStronglyStable_witness`,
   `ContractionSemigroup.exists_complex_countable_imag_spectrum_not_isStronglyStable` — concrete
   positive (`e^{-t}`) and sharpness (`e^{i t}`) witnesses on `ℂ`.
+
+## References
+
+* Wafa Ahmedi, Akram Ben Aissa, *Stabilization of a locally transmission problems of two
+  strongly-weakly coupled wave systems*, arXiv:2310.08290 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -81,8 +87,9 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X
 operator on a complex Banach space `X`, then `z ∈ ρ(A)` if and only if `z` is not an eigenvalue of
 `A` (`∀ x : A.domain, A x = z • (x : X) → (x : X) = 0`). -/
 theorem mem_resolventSet_iff_of_isCompactOperator_resolvent_zero {A : X →ₗ.[ℂ] X}
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hcomp : IsCompactOperator (A.resolvent 0 : X → X)) (z : ℂ) :
-    z ∈ A.resolventSet ↔ ∀ x : A.domain, A x = z • (x : X) → (x : X) = 0 := by
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hcomp : IsCompactOperator (A.resolvent 0 : X → X))
+    (z : ℂ) :
+    z ∈ A.continuousResolventSet ↔ ∀ x : A.domain, A x = z • (x : X) → (x : X) = 0 := by
   refine ⟨fun hz x hx ↦ congrArg Subtype.val (A.eq_zero_of_apply_eq_smul hz x hx),
     fun h_no_eig ↦ ?_⟩
   rcases eq_or_ne z 0 with rfl | hz
@@ -110,7 +117,8 @@ theorem mem_resolventSet_iff_of_isCompactOperator_resolvent_zero {A : X →ₗ.[
 /-- If `0 ∈ ρ(A)` and `R(0, A)` is compact on a complex Banach space `X`, then `z ∈ σ(A)` if and
 only if `z` is an eigenvalue of `A`. -/
 theorem mem_spectrum_iff_of_isCompactOperator_resolvent_zero {A : X →ₗ.[ℂ] X}
-    (h0 : (0 : ℂ) ∈ A.resolventSet) (hcomp : IsCompactOperator (A.resolvent 0 : X → X)) (z : ℂ) :
+    (h0 : (0 : ℂ) ∈ A.continuousResolventSet) (hcomp : IsCompactOperator (A.resolvent 0 : X → X))
+    (z : ℂ) :
     z ∈ A.spectrum ↔ ∃ x : A.domain, (x : X) ≠ 0 ∧ A x = z • (x : X) := by
   rw [A.mem_spectrum_iff, A.mem_resolventSet_iff_of_isCompactOperator_resolvent_zero h0 hcomp]
   push Not
@@ -125,17 +133,18 @@ variable {X : Type*} [AddCommGroup X] [TopologicalSpace X] [Module ℂ X]
 /-- Countability of `σ(A) ∩ iℝ` is equivalent to countability of `{ω : ℝ | iω ∉ ρ(A)}`. -/
 theorem countable_spectrum_inter_range_mul_I_iff (A : X →ₗ.[ℂ] X) :
     (A.spectrum ∩ Set.range fun ω : ℝ ↦ (ω : ℂ) * Complex.I).Countable ↔
-      {ω : ℝ | (ω : ℂ) * Complex.I ∉ A.resolventSet}.Countable := by
+      {ω : ℝ | (ω : ℂ) * Complex.I ∉ A.continuousResolventSet}.Countable := by
   let f : ℝ → ℂ := fun ω ↦ (ω : ℂ) * Complex.I
   have hf_inj : Function.Injective f := fun ω₁ ω₂ h ↦ by
     simpa [f] using congrArg Complex.im h
-  have himg : f '' {ω : ℝ | f ω ∉ A.resolventSet} = A.spectrum ∩ Set.range f := by
+  have himg : f '' {ω : ℝ | f ω ∉ A.continuousResolventSet} = A.spectrum ∩ Set.range f := by
     ext z
     simp only [Set.mem_image, Set.mem_ofPred_eq, Set.mem_inter_iff, A.mem_spectrum_iff,
       Set.mem_range]
     exact ⟨fun ⟨ω, hω, hfw⟩ ↦ ⟨hfw ▸ hω, ω, hfw⟩, fun ⟨hz, ω, hfw⟩ ↦ ⟨ω, hfw.symm ▸ hz, hfw⟩⟩
   rw [← himg]
-  exact ⟨fun hc ↦ hf_inj.preimage_image {ω : ℝ | f ω ∉ A.resolventSet} ▸ hc.preimage hf_inj,
+  exact ⟨fun hc ↦ hf_inj.preimage_image {ω : ℝ | f ω ∉ A.continuousResolventSet} ▸
+      hc.preimage hf_inj,
     fun hc ↦ hc.image f⟩
 
 end ImaginarySpectrumCountable
@@ -195,7 +204,7 @@ if `S` is a uniformly bounded complex-linear `C₀`-semigroup on a complex Banac
 purely imaginary eigenvalues. -/
 theorem isStronglyStable_iff_of_isCompactOperator_resolvent_zero
     {S : StronglyContinuousSemigroup X} (hS : S.IsComplexLinear) {M : ℝ} (hb : S.HasGrowthBound 0 M)
-    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.complexGenerator hS).continuousResolventSet)
     (hcomp : IsCompactOperator ((S.complexGenerator hS).resolvent 0 : X → X)) :
     S.IsStronglyStable ↔
       ∀ (ω : ℝ) (x : (S.complexGenerator hS).domain),
@@ -221,7 +230,7 @@ complex-linear contraction semigroup `S` on a complex Banach space `X` with `0 �
 resolvent `R(0, A)` is strongly stable if and only if `A` has no purely imaginary eigenvalues. -/
 theorem isStronglyStable_iff_of_isCompactOperator_resolvent_zero
     (S : ContractionSemigroup X) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
-    (h0 : (0 : ℂ) ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet)
+    (h0 : (0 : ℂ) ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet)
     (hcomp : IsCompactOperator
       ((S.toStronglyContinuousSemigroup.complexGenerator hS).resolvent 0 : X → X)) :
     S.toStronglyContinuousSemigroup.IsStronglyStable ↔
@@ -713,9 +722,9 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
 
 private lemma mem_resolventSet_asympContractionSemigroup {S : ContractionSemigroup H}
     (hS : S.toStronglyContinuousSemigroup.IsComplexLinear) {z : ℂ}
-    (hz : z ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet) :
+    (hz : z ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet) :
     z ∈ ((asympContractionSemigroup hS).toStronglyContinuousSemigroup.complexGenerator
-      (isComplexLinear_asympContractionSemigroup hS)).resolventSet := by
+      (isComplexLinear_asympContractionSemigroup hS)).continuousResolventSet := by
   let S₀ := S.toStronglyContinuousSemigroup
   let V := asympContractionSemigroup hS
   let V₀ := V.toStronglyContinuousSemigroup
@@ -773,7 +782,7 @@ private lemma mem_resolventSet_asympContractionSemigroup {S : ContractionSemigro
     change (R_lift (q x), z • R_lift (q x) - q x) ∈ B.graph
     rw [show R_lift (q x) = q (R_z x) from asympLift_apply_quot hS R_z hR_comm x]
     simpa only [u, hAu, map_sub, map_smul] using hg
-  refine LinearPMap.IsResolventAt.mem_resolventSet (R := R_lift)
+  refine LinearPMap.IsResolventAt.mem_continuousResolventSet (R := R_lift)
     (LinearPMap.isResolventAt_iff_forall_mem_graph.mpr ⟨hgraph_all, ?_⟩)
   rintro ⟨u, v⟩ hp
   obtain ⟨u_dom, rfl, rfl⟩ := B.mem_graph_iff.mp hp
@@ -834,7 +843,7 @@ private lemma isDissipative_neg_generator_of_isometric (V : StronglyContinuousSe
 `y ↦ R • y - (-V.generator) y` is surjective onto `Y`. -/
 private lemma neg_generator_smul_sub_surjective_of_neg_mem_resolventSet
     (V : StronglyContinuousSemigroup Y) (hV : V.IsComplexLinear) {R : ℝ}
-    (hmem : -(R : ℂ) ∈ (V.complexGenerator hV).resolventSet) :
+    (hmem : -(R : ℂ) ∈ (V.complexGenerator hV).continuousResolventSet) :
     Function.Surjective fun x : (-V.generator).domain ↦ R • (x : Y) - (-V.generator) x := by
   intro y
   obtain ⟨u, hu⟩ := ((V.complexGenerator hV).smul_sub_bijective hmem).surjective (-y)
@@ -867,17 +876,17 @@ private lemma exists_unitary_group_of_isometric_countable_imag_spectrum
     (hiso : ∀ (t : ℝ≥0) (y : Y), ‖V t y‖ = ‖y‖)
     (hcount :
       {ω : ℝ | (ω : ℂ) * Complex.I ∉
-        (V.toStronglyContinuousSemigroup.complexGenerator hV).resolventSet}.Countable) :
+        (V.toStronglyContinuousSemigroup.complexGenerator hV).continuousResolventSet}.Countable) :
     ∃ U : StronglyContinuousGroup Y,
       U.IsUnitary ∧ U.toSemigroup = V.toStronglyContinuousSemigroup := by
   let V₀ := V.toStronglyContinuousSemigroup
   let B := V₀.complexGenerator hV
   have hdiss_V : IsDissipative (-V₀.generator) :=
     isDissipative_neg_generator_of_isometric V₀ hV hiso
-  -- Pick `ω₀ : ℝ` with `i ω₀ ∈ B.resolventSet` using uncountability of `ℝ`
-  have hex_ω₀ : ∃ ω₀ : ℝ, (ω₀ : ℂ) * Complex.I ∈ B.resolventSet := by
+  -- Pick `ω₀ : ℝ` with `i ω₀ ∈ B.continuousResolventSet` using uncountability of `ℝ`
+  have hex_ω₀ : ∃ ω₀ : ℝ, (ω₀ : ℂ) * Complex.I ∈ B.continuousResolventSet := by
     by_contra! hall
-    have hsub : (Set.univ : Set ℝ) ⊆ {ω : ℝ | (ω : ℂ) * Complex.I ∉ B.resolventSet} :=
+    have hsub : (Set.univ : Set ℝ) ⊆ {ω : ℝ | (ω : ℂ) * Complex.I ∉ B.continuousResolventSet} :=
       fun ω _ ↦ hall ω
     exact Cardinal.not_countable_real (hcount.mono hsub)
   obtain ⟨ω₀, hω₀⟩ := hex_ω₀
@@ -891,14 +900,15 @@ private lemma exists_unitary_group_of_isometric_countable_imag_spectrum
     exact hiso t y
   have hdiss_W : IsDissipative (-W₀.generator) :=
     isDissipative_neg_generator_of_isometric W₀ hW hiso_W
-  have h0_W : (0 : ℂ) ∈ (W₀.complexGenerator hW).resolventSet := by
-    rw [V₀.complexGenerator_phaseShift hV ω₀, TauCeti.LinearPMap.mem_resolventSet_subScalar_iff,
-      zero_add]
+  have h0_W : (0 : ℂ) ∈ (W₀.complexGenerator hW).continuousResolventSet := by
+    rw [V₀.complexGenerator_phaseShift hV ω₀,
+      TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff, zero_add]
     exact hω₀
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (W₀.complexGenerator hW).isOpen_resolventSet 0 h0_W
+  obtain ⟨ε, hε, hball⟩ :=
+    Metric.isOpen_iff.mp (W₀.complexGenerator hW).isOpen_continuousResolventSet 0 h0_W
   set δ : ℝ := ε / 2
   have hδ_pos : 0 < δ := half_pos hε
-  have hneg_δ_W : -(δ : ℂ) ∈ (W₀.complexGenerator hW).resolventSet := by
+  have hneg_δ_W : -(δ : ℂ) ∈ (W₀.complexGenerator hW).continuousResolventSet := by
     refine hball ?_
     rw [Metric.mem_ball, dist_zero_right, norm_neg, Complex.norm_real,
       Real.norm_of_nonneg hδ_pos.le]
@@ -959,8 +969,8 @@ private lemma exists_unitary_group_of_isometric_countable_imag_spectrum
       dsimp only [z_R]
       module
     rwa [heq] at hd
-  have hzR_mem : z_R ∈ B.resolventSet :=
-    B.mem_resolventSet_of_surjective_of_norm_le hsurj_zR hR_pos hlb_zR
+  have hzR_mem : z_R ∈ B.continuousResolventSet :=
+    B.mem_continuousResolventSet_of_surjective_of_norm_le hsurj_zR hR_pos hlb_zR
   have hzR_norm : ‖B.resolvent z_R‖ ≤ R⁻¹ :=
     (B.isResolventAt_resolvent hzR_mem).norm_le_inv hR_pos hlb_zR
   have hdist_lt : ‖-(R : ℂ) - z_R‖ * ‖B.resolvent z_R‖ < 1 := by
@@ -971,8 +981,8 @@ private lemma exists_unitary_group_of_isometric_countable_imag_spectrum
     calc |ω₀| * ‖B.resolvent z_R‖ ≤ |ω₀| * R⁻¹ :=
           mul_le_mul_of_nonneg_left hzR_norm (abs_nonneg ω₀)
       _ < 1 := by rw [mul_inv_lt_iff₀ hR_pos]; dsimp [R]; linarith
-  have hnegR_mem : -(R : ℂ) ∈ B.resolventSet :=
-    TauCeti.LinearPMap.mem_resolventSet_of_norm_mul_lt_one hzR_mem hdist_lt
+  have hnegR_mem : -(R : ℂ) ∈ B.continuousResolventSet :=
+    TauCeti.LinearPMap.mem_continuousResolventSet_of_norm_mul_lt_one hzR_mem hdist_lt
   have hmdiss_V : IsMDissipative (-V₀.generator) :=
     hdiss_V.isMDissipative hR_pos
       (neg_generator_smul_sub_surjective_of_neg_mem_resolventSet V₀ hV hnegR_mem)
@@ -993,7 +1003,8 @@ countable imaginary generator spectrum admits a nonzero vector `y₁ ≠ 0` and 
 `U t y₁ = exp(i ω₁ t) • y₁` for all `t : ℝ`. -/
 private lemma exists_unitary_eigenvector_of_countable_imag_spectrum
     (U : StronglyContinuousGroup Y) (hU : U.IsUnitary) {y₀ : Y} (hy₀ : y₀ ≠ 0)
-    (hcount : {ω : ℝ | (ω : ℂ) * Complex.I ∉ (U.complexGenerator hU).resolventSet}.Countable) :
+    (hcount :
+      {ω : ℝ | (ω : ℂ) * Complex.I ∉ (U.complexGenerator hU).continuousResolventSet}.Countable) :
     ∃ (ω₁ : ℝ) (y₁ : Y), y₁ ≠ 0 ∧
       ∀ t : ℝ, U t y₁ = Complex.exp ((ω₁ : ℂ) * Complex.I * (t : ℂ)) • y₁ := by
   let B := U.complexGenerator hU
@@ -1002,18 +1013,20 @@ private lemma exists_unitary_eigenvector_of_countable_imag_spectrum
   let P := H_st.realSpectralPVM hH_sa
   -- Identify `ℝ ∩ σ(H_st)` inside `{ω | iω ∉ ρ(B)}` so it is countable and closed
   set specR : Set ℝ := Complex.ofReal ⁻¹' H_st.spectrum
-  have hspec_compl : H_st.spectrum = H_st.resolventSetᶜ :=
+  have hspec_compl : H_st.spectrum = H_st.continuousResolventSetᶜ :=
     Set.ext fun z ↦ H_st.mem_spectrum_iff z
   have hspecR_meas : MeasurableSet specR := by
     dsimp only [specR]
     rw [hspec_compl]
-    exact (H_st.isOpen_resolventSet.isClosed_compl.preimage Complex.continuous_ofReal).measurableSet
-  have hspecR_sub : specR ⊆ {ω : ℝ | (ω : ℂ) * Complex.I ∉ B.resolventSet} := by
+    exact (H_st.isOpen_continuousResolventSet.isClosed_compl.preimage
+      Complex.continuous_ofReal).measurableSet
+  have hspecR_sub : specR ⊆ {ω : ℝ | (ω : ℂ) * Complex.I ∉ B.continuousResolventSet} := by
     intro ω hω hB_mem
     refine (H_st.mem_spectrum_iff (ω : ℂ)).mp hω ?_
     let R_B : Y →L[ℂ] Y := B.resolvent ((ω : ℂ) * Complex.I)
     let R_H : Y →L[ℂ] Y := Complex.I • R_B
-    refine LinearPMap.IsResolventAt.mem_resolventSet (R := R_H) ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_⟩
+    refine LinearPMap.IsResolventAt.mem_continuousResolventSet (R := R_H)
+      ⟨fun y ↦ ?_, fun y ↦ ?_, fun x ↦ ?_⟩
     · rw [show H_st.domain = (U.stoneGenerator hU).domain from rfl, U.stoneGenerator_domain hU,
         ← U.complexGenerator_domain hU]
       exact B.domain.smul_mem Complex.I (B.resolvent_mem_domain hB_mem y)
@@ -1086,9 +1099,9 @@ private lemma exists_unitary_eigenvector_of_countable_imag_spectrum
     ext s
     by_cases hs : s = ω₁
     · subst hs
-      simp only [TauCeti.BoundedBorelFunction.mul_apply, TauCeti.ProjValMeasure.expISymbol_apply,
+      simp only [_root_.mul_apply, TauCeti.ProjValMeasure.expISymbol_apply,
         TauCeti.BoundedBorelFunction.indicator_apply, Set.mem_singleton_iff, Set.indicator_of_mem,
-        TauCeti.BoundedBorelFunction.one_apply, mul_one, TauCeti.BoundedBorelFunction.smul_apply]
+        _root_.one_apply, mul_one, _root_.smul_apply, smul_eq_mul]
       congr 1; ring
     · simp [hs]
   rw [hsym_eq, _root_.map_smul, _root_.smul_apply]
@@ -1107,7 +1120,7 @@ theorem isStronglyStable_of_countable_imag_spectrum (S : ContractionSemigroup H)
     (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
     (hcount :
       {ω : ℝ | (ω : ℂ) * Complex.I ∉
-        (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet}.Countable)
+        (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet}.Countable)
     (h_no_eig : ∀ (ω : ℝ) (x : (S.toStronglyContinuousSemigroup.complexGenerator hS).domain),
       S.toStronglyContinuousSemigroup.complexGenerator hS x =
         ((ω : ℂ) * Complex.I) • (x : H) → (x : H) = 0) :
@@ -1127,16 +1140,17 @@ theorem isStronglyStable_of_countable_imag_spectrum (S : ContractionSemigroup H)
   have hiso : ∀ (t : ℝ≥0) (y : AsympCompletion hS), ‖V t y‖ = ‖y‖ := fun t y ↦ by
     rw [asympContractionSemigroup_apply, norm_asympOp_apply]
   have hsub_V : {ω : ℝ | (ω : ℂ) * Complex.I ∉
-      (V.toStronglyContinuousSemigroup.complexGenerator hV).resolventSet} ⊆
+      (V.toStronglyContinuousSemigroup.complexGenerator hV).continuousResolventSet} ⊆
       {ω : ℝ | (ω : ℂ) * Complex.I ∉
-        (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet} :=
+        (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet} :=
     fun ω hω hmem ↦ hω (mem_resolventSet_asympContractionSemigroup hS hmem)
   have hcount_V : {ω : ℝ | (ω : ℂ) * Complex.I ∉
-      (V.toStronglyContinuousSemigroup.complexGenerator hV).resolventSet}.Countable :=
+      (V.toStronglyContinuousSemigroup.complexGenerator hV).continuousResolventSet}.Countable :=
     hcount.mono hsub_V
   obtain ⟨U, hU, hU_semi⟩ :=
     exists_unitary_group_of_isometric_countable_imag_spectrum V hV hiso hcount_V
-  have hcount_U : {ω : ℝ | (ω : ℂ) * Complex.I ∉ (U.complexGenerator hU).resolventSet}.Countable :=
+  have hcount_U :
+      {ω : ℝ | (ω : ℂ) * Complex.I ∉ (U.complexGenerator hU).continuousResolventSet}.Countable :=
     by
       have hgen_eq : U.complexGenerator hU =
           V.toStronglyContinuousSemigroup.complexGenerator hV := by
@@ -1188,7 +1202,7 @@ theorem isStronglyStable_iff_of_countable_imag_spectrum (S : ContractionSemigrou
     (hS : S.toStronglyContinuousSemigroup.IsComplexLinear)
     (hcount :
       {ω : ℝ | (ω : ℂ) * Complex.I ∉
-        (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet}.Countable) :
+        (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet}.Countable) :
     S.toStronglyContinuousSemigroup.IsStronglyStable ↔
       ∀ (ω : ℝ) (x : (S.toStronglyContinuousSemigroup.complexGenerator hS).domain),
         S.toStronglyContinuousSemigroup.complexGenerator hS x =
@@ -1240,11 +1254,11 @@ on `ℂ` acting by `S(t) z = e^{-t} z` whose complex generator `A` has `0 ∈ ρ
 theorem exists_complex_isStronglyStable_witness :
     ∃ (S : ContractionSemigroup ℂ) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear),
       (∀ (t : ℝ≥0) (z : ℂ), S t z = Real.exp (-(t : ℝ)) • z) ∧
-      (0 : ℂ) ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet ∧
+      (0 : ℂ) ∈ (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet ∧
       IsCompactOperator
         ((S.toStronglyContinuousSemigroup.complexGenerator hS).resolvent 0 : ℂ → ℂ) ∧
       {ω : ℝ | (ω : ℂ) * Complex.I ∉
-        (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet} = ∅ ∧
+        (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet} = ∅ ∧
       S.toStronglyContinuousSemigroup.IsStronglyStable := by
   let S₀ := (StronglyContinuousSemigroup.id ℂ).expShift 1
   have hcontract : ∀ t : ℝ≥0, ‖S₀ t‖ ≤ 1 := fun t ↦ by
@@ -1260,12 +1274,13 @@ theorem exists_complex_isStronglyStable_witness :
     rw [StronglyContinuousSemigroup.isUniformlyExponentiallyStable_iff_growthBound_lt_zero,
       StronglyContinuousSemigroup.growthBound_expShift, StronglyContinuousSemigroup.growthBound_id]
     simp
-  have hres_re : ∀ z : ℂ, 0 ≤ z.re → z ∈ (S₀.complexGenerator hS).resolventSet :=
-    fun z hz ↦ hexp.mem_resolventSet_complexGenerator_of_re_nonneg hS hz
-  have h0 : (0 : ℂ) ∈ (S₀.complexGenerator hS).resolventSet := hres_re 0 le_rfl
+  have hres_re : ∀ z : ℂ, 0 ≤ z.re → z ∈ (S₀.complexGenerator hS).continuousResolventSet :=
+    fun z hz ↦ hexp.mem_continuousResolventSet_complexGenerator_of_re_nonneg hS hz
+  have h0 : (0 : ℂ) ∈ (S₀.complexGenerator hS).continuousResolventSet := hres_re 0 le_rfl
   have hcomp : IsCompactOperator ((S₀.complexGenerator hS).resolvent 0 : ℂ → ℂ) :=
     (isCompactOperator_id (E := ℂ)).comp_clm ((S₀.complexGenerator hS).resolvent 0)
-  have hempty : {ω : ℝ | (ω : ℂ) * Complex.I ∉ (S₀.complexGenerator hS).resolventSet} = ∅ := by
+  have hempty :
+      {ω : ℝ | (ω : ℂ) * Complex.I ∉ (S₀.complexGenerator hS).continuousResolventSet} = ∅ := by
     ext ω
     simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, Classical.not_not]
     exact hres_re ((ω : ℂ) * Complex.I) (by simp)
@@ -1282,9 +1297,9 @@ theorem exists_complex_countable_imag_spectrum_not_isStronglyStable :
     ∃ (S : ContractionSemigroup ℂ) (hS : S.toStronglyContinuousSemigroup.IsComplexLinear),
       (∀ (t : ℝ≥0) (z : ℂ), S t z = Complex.exp (Complex.I * (t : ℂ)) * z) ∧
       {ω : ℝ | (ω : ℂ) * Complex.I ∉
-        (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet} = {1} ∧
+        (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet} = {1} ∧
       {ω : ℝ | (ω : ℂ) * Complex.I ∉
-        (S.toStronglyContinuousSemigroup.complexGenerator hS).resolventSet}.Countable ∧
+        (S.toStronglyContinuousSemigroup.complexGenerator hS).continuousResolventSet}.Countable ∧
       (∃ x : (S.toStronglyContinuousSemigroup.complexGenerator hS).domain,
         (x : ℂ) ≠ 0 ∧ S.toStronglyContinuousSemigroup.complexGenerator hS x =
           ((1 : ℝ) * Complex.I) • (x : ℂ)) ∧
@@ -1310,7 +1325,7 @@ theorem exists_complex_countable_imag_spectrum_not_isStronglyStable :
   have hA_eq : S₀.complexGenerator hS = LinearPMap.subScalar (0 : ℂ →ₗ.[ℂ] ℂ) (-Complex.I) := by
     simpa [S₀, hA_id] using
       (StronglyContinuousSemigroup.id ℂ).complexGenerator_phaseShift hid_cl (-1)
-  have hres_zero : ∀ w : ℂ, w ∈ (0 : ℂ →ₗ.[ℂ] ℂ).resolventSet ↔ w ≠ 0 := fun w ↦ by
+  have hres_zero : ∀ w : ℂ, w ∈ (0 : ℂ →ₗ.[ℂ] ℂ).continuousResolventSet ↔ w ≠ 0 := fun w ↦ by
     constructor
     · intro hw h0
       subst h0
@@ -1318,7 +1333,8 @@ theorem exists_complex_countable_imag_spectrum_not_isStronglyStable :
       obtain ⟨x, hx⟩ := hbij.surjective (1 : ℂ)
       simp at hx
     · intro hw
-      refine LinearPMap.IsResolventAt.mem_resolventSet (R := w⁻¹ • ContinuousLinearMap.id ℂ ℂ)
+      refine LinearPMap.IsResolventAt.mem_continuousResolventSet
+        (R := w⁻¹ • ContinuousLinearMap.id ℂ ℂ)
         ⟨fun _ ↦ Submodule.mem_top, fun y ↦ ?_, fun x ↦ ?_⟩
       · simp only [LinearPMap.zero_apply, sub_zero, _root_.smul_apply,
           ContinuousLinearMap.id_apply, smul_eq_mul]
@@ -1327,10 +1343,10 @@ theorem exists_complex_countable_imag_spectrum_not_isStronglyStable :
           ContinuousLinearMap.id_apply, smul_eq_mul]
         exact inv_mul_cancel_left₀ hw (x : ℂ)
   have himag_set :
-      {ω : ℝ | (ω : ℂ) * Complex.I ∉ (S₀.complexGenerator hS).resolventSet} = {1} := by
+      {ω : ℝ | (ω : ℂ) * Complex.I ∉ (S₀.complexGenerator hS).continuousResolventSet} = {1} := by
     ext ω
-    rw [Set.mem_ofPred_eq, hA_eq, TauCeti.LinearPMap.mem_resolventSet_subScalar_iff, hres_zero,
-      Classical.not_not, Set.mem_singleton_iff]
+    rw [Set.mem_ofPred_eq, hA_eq, TauCeti.LinearPMap.mem_continuousResolventSet_subScalar_iff,
+      hres_zero, Classical.not_not, Set.mem_singleton_iff]
     constructor
     · intro h
       have him := congrArg Complex.im h

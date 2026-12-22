@@ -41,6 +41,11 @@ enabling dot notation on `G.Coloring α`.
   `SimpleGraph.exists_not_isVersatileAt_top_fin_two`,
   `SimpleGraph.exists_ne_and_listKempeEquiv_top_fin_two`,
   `SimpleGraph.exists_ne_and_not_listKempeEquiv_top_fin_two`.
+
+## References
+
+* Daniel W. Cranston, Reem Mahmoud, *Kempe Equivalent List Colorings*, arXiv:2112.07439 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +85,7 @@ theorem Coloring.RespectsList.mono {G : SimpleGraph V} {c : G.Coloring α}
 /-- Restricting an `L`-list coloring to `G.induce S` yields an `(L ∘ Subtype.val)`-list coloring. -/
 theorem Coloring.RespectsList.induce {G : SimpleGraph V} {c : G.Coloring α}
     {L : V → Finset α} (hc : c.RespectsList L) (S : Set V) :
-    (c.induce S).RespectsList (L ∘ Subtype.val) := fun v ↦ hc v.1
+    (c.induce S).RespectsList (L ∘ Subtype.val) := fun v ↦ hc v.val
 
 /-- Transporting an `L`-list coloring along `f : α ↪ β` yields a list coloring for `(L ·).map f`. -/
 theorem Coloring.RespectsList.map_emb {G : SimpleGraph V} {c : G.Coloring α}
@@ -188,7 +193,7 @@ theorem kempeComponent_eq_singleton_of_forall_adj_ne {G : SimpleGraph V} {c : G.
   obtain ⟨_, _, ⟨w⟩⟩ := mem_kempeComponent_iff.mp hu
   cases w with
   | nil => rfl
-  | @cons _ y _ hvy _ => exact (y.2.elim (hadj y.1 hvy).1 (hadj y.1 hvy).2).elim
+  | @cons _ y _ hvy _ => exact (y.property.elim (hadj y.val hvy).1 (hadj y.val hvy).2).elim
 
 /-- Kempe components commute with graph isomorphisms `e : G ≃g G'` and embeddings `f : α ↪ β`. -/
 theorem kempeComponent_map_iso {G : SimpleGraph V} {G' : SimpleGraph W} (e : G ≃g G')
@@ -204,9 +209,10 @@ theorem kempeComponent_map_iso {G : SimpleGraph V} {G' : SimpleGraph W} (e : G �
   have hS' : ∀ y : W, y ∈ S' ↔ e.symm y ∈ S := fun y ↦ by
     simp [S, S', coe_recolorOfEmbedding, f.injective.eq_iff]
   let φ : G.induce S →g G'.induce S' :=
-    { toFun := fun x ↦ ⟨e x.1, (hS x.1).mp x.2⟩, map_rel' := fun h ↦ e.map_adj_iff.mpr h }
+    { toFun := fun x ↦ ⟨e x.val, (hS x.val).mp x.property⟩,
+      map_rel' := fun h ↦ e.map_adj_iff.mpr h }
   let ψ : G'.induce S' →g G.induce S :=
-    { toFun := fun y ↦ ⟨e.symm y.1, (hS' y.1).mp y.2⟩,
+    { toFun := fun y ↦ ⟨e.symm y.val, (hS' y.val).mp y.property⟩,
       map_rel' := fun h ↦ e.symm.map_adj_iff.mpr h }
   constructor
   · rintro ⟨hv', hw', ⟨p⟩⟩
@@ -776,11 +782,12 @@ private lemma globalSwap_aux {G : SimpleGraph V} [Fintype V] [DecidableEq α] {S
         obtain ⟨_, _, ⟨w⟩⟩ := Coloring.mem_kempeComponent_iff.mp hu
         have hwalk : ∀ {x y : {z : V | c z = a ∨ c z = b}}
             (q : (G.induce {z : V | c z = a ∨ c z = b}).Walk x y),
-            d x.1 = c x.1 → d y.1 = c y.1 := by
+            d x.val = c x.val → d y.val = c y.val := by
           intro x y q hx
           induction q with
           | nil => exact hx
-          | @cons x' z' _ hxz _ ihq => exact ihq ((hd_adj x'.1 z'.1 hxz x'.2 z'.2).mp hx)
+          | @cons x' z' _ hxz _ ihq =>
+            exact ihq ((hd_adj x'.val z'.val hxz x'.property z'.property).mp hx)
         exact hwalk w hdv_eq
       have hstep : G.ListKempeEquiv (fun _ ↦ S) d d' :=
         ListKempeEquiv.of_kempeSwap hd_list (isListValidKempeSwap_of_const_list hd_list ha hb v)

@@ -64,6 +64,11 @@ non-associative, non-commutative quadratic Novikov witness over `ℚ`:
   `LeftNovikovAlgebra.QuadNovikov3.isUnimodularQuadraticBilinForm_quadForm3`,
   `LeftNovikovAlgebra.QuadNovikov3.exists_mul_ne_comm`,
   `LeftNovikovAlgebra.QuadNovikov3.exists_mul_assoc_ne`.
+
+## References
+
+* Jianfeng Yu, Yanyong Hong, *Extended $\mathcal{O}$-operators, Novikov Yang-Baxter equations
+  and post-Novikov algebras*, arXiv:2505.20735 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

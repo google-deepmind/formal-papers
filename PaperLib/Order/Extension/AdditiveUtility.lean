@@ -42,6 +42,11 @@ tie-breaking:
   `Order.exists_isLinearOrder_prod_fst_with_fiber_least`
 - `Order.exists_total_satisfiesCancellation_and_additiveUtility`,
   `Order.exists_preferenceRel_not_satisfiesCancellation_and_no_additiveUtility`
+
+## References
+
+* Adam Bjorndahl, Joseph Y. Halpern, *Language-based Decisions*, arXiv:2106.11494 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 namespace Order
@@ -271,8 +276,8 @@ public theorem exists_rat_additiveUtility_along {A S O : Type*} [Fintype S] [Fin
   have : Fintype O := Fintype.ofFinite O
   let hpref : IsPreferenceRel R := hcanc.isPreferenceRel htot
   let I : Type _ := Set.range φ
-  let rep : I → A := fun x ↦ Classical.choose x.2
-  have hrep : ∀ x : I, φ (rep x) = x.1 := fun x ↦ Classical.choose_spec x.2
+  let rep : I → A := fun x ↦ Classical.choose x.property
+  have hrep : ∀ x : I, φ (rep x) = x.val := fun x ↦ Classical.choose_spec x.property
   let R' : I → I → Prop := fun x y ↦ R (rep x) (rep y)
   have hR_iff : ∀ α β : A, R α β ↔ R' ⟨φ α, α, rfl⟩ ⟨φ β, β, rfl⟩ := fun α β ↦ by
     have hα : AntisymmRel R (rep ⟨φ α, α, rfl⟩) α := hcanc.antisymmRel_of_eq (hrep ⟨φ α, α, rfl⟩)
@@ -285,14 +290,14 @@ public theorem exists_rat_additiveUtility_along {A S O : Type*} [Fintype S] [Fin
   let pair : MIdx → I × I := Sum.elim Subtype.val Subtype.val
   have hpair : ∀ r : MIdx, R' (pair r).1 (pair r).2 := fun r ↦ by
     cases r with
-    | inl p => exact p.2.1
-    | inr p => exact p.2
+    | inl p => exact p.property.1
+    | inr p => exact p.property
   let D : Matrix MIdx (S × O) ℚ := Matrix.of fun r so ↦
-    (if (pair r).2.1 so.1 = so.2 then (1 : ℚ) else 0) -
-      (if (pair r).1.1 so.1 = so.2 then (1 : ℚ) else 0)
+    (if (pair r).2.val so.1 = so.2 then (1 : ℚ) else 0) -
+      (if (pair r).1.val so.1 = so.2 then (1 : ℚ) else 0)
   let d : MIdx → ℚ := Sum.elim (fun _ ↦ (-1 : ℚ)) (fun _ ↦ (0 : ℚ))
   have hmulVec : ∀ (v : S × O → ℚ) (r : MIdx),
-      (D *ᵥ v) r = (∑ s : S, v (s, (pair r).2.1 s)) - (∑ s : S, v (s, (pair r).1.1 s)) := by
+      (D *ᵥ v) r = (∑ s : S, v (s, (pair r).2.val s)) - (∑ s : S, v (s, (pair r).1.val s)) := by
     intro v r
     simp only [D, Matrix.mulVec, dotProduct, Matrix.of_apply, sub_mul, ite_mul, one_mul, zero_mul,
       Fintype.sum_prod_type, Finset.sum_sub_distrib]
@@ -338,8 +343,8 @@ public theorem exists_rat_additiveUtility_along {A S O : Type*} [Fintype S] [Fin
         exact mul_pos hp₀_pos (Nat.cast_pos.mpr hM_pos)
       exact Nat.cast_pos.mp hq
     have hk_bal : ∀ (s : S) (o : O),
-        (∑ r : MIdx, if (pair r).1.1 s = o then k r else 0) =
-          ∑ r : MIdx, if (pair r).2.1 s = o then k r else 0 := fun s o ↦ by
+        (∑ r : MIdx, if (pair r).1.val s = o then k r else 0) =
+          ∑ r : MIdx, if (pair r).2.val s = o then k r else 0 := fun s o ↦ by
       have hcol : (Dᵀ *ᵥ w) (s, o) = 0 := congrFun hDw (s, o)
       have hmul0 : (∑ r : MIdx, D r (s, o) * (w r * (M : ℚ))) = 0 := by
         have h1 : (∑ r : MIdx, D r (s, o) * w r) = 0 := by
@@ -351,13 +356,13 @@ public theorem exists_rat_additiveUtility_along {A S O : Type*} [Fintype S] [Fin
             refine Finset.sum_congr rfl fun r _ ↦ by ring
           _ = 0 := by rw [h1, zero_mul]
       have hq :
-          (∑ r : MIdx, if (pair r).2.1 s = o then (k r : ℚ) else 0) -
-            (∑ r : MIdx, if (pair r).1.1 s = o then (k r : ℚ) else 0) = 0 := by
+          (∑ r : MIdx, if (pair r).2.val s = o then (k r : ℚ) else 0) -
+            (∑ r : MIdx, if (pair r).1.val s = o then (k r : ℚ) else 0) = 0 := by
         simpa only [D, Matrix.of_apply, ← hk_cast, sub_mul, ite_mul, one_mul, zero_mul,
           Finset.sum_sub_distrib] using hmul0
       have hq_eq :
-          ((∑ r : MIdx, if (pair r).1.1 s = o then k r else 0 : ℕ) : ℚ) =
-            ((∑ r : MIdx, if (pair r).2.1 s = o then k r else 0 : ℕ) : ℚ) := by
+          ((∑ r : MIdx, if (pair r).1.val s = o then k r else 0 : ℕ) : ℚ) =
+            ((∑ r : MIdx, if (pair r).2.val s = o then k r else 0 : ℕ) : ℚ) := by
         push_cast
         exact (sub_eq_zero.mp hq).symm
       exact Nat.cast_injective hq_eq
@@ -391,7 +396,7 @@ public theorem exists_rat_additiveUtility_along {A S O : Type*} [Fintype S] [Fin
       rw [hca, hcb, hk_bal s o]
     have hconcl : R (b (Fin.last n)) (a (Fin.last n)) := hcanc n a b hmulti hprev
     simp only [a, b, ab, pair, Sum.elim_inl, Fin.lastCases_last] at hconcl
-    exact p₀.2.2 hconcl
+    exact p₀.property.2 hconcl
   obtain ⟨v, hv⟩ := hfeas
   refine ⟨fun s o ↦ v (s, o), fun α β ↦ ?_⟩
   rw [hR_iff α β]

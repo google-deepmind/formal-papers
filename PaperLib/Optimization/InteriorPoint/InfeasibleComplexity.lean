@@ -61,6 +61,11 @@ primal–dual interior-point methods, complementing `StandardFormQP`:
   `Optimization.InteriorPoint.exists_not_wright_step_beyond_minStepsize_fin_two`,
   `Optimization.InteriorPoint.exists_armijo_geometric_iter_bound`,
   `Optimization.InteriorPoint.exists_not_armijo_geometric_before_bound`.
+
+## References
+
+* Filippo Zanetti, Jacek Gondzio, *A new stopping criterion for Krylov solvers applied in
+  Interior Point Methods*, arXiv:2106.16090 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1273,7 +1278,7 @@ theorem armijo_geometric_iter_bound {μ : ℕ → ℝ} {ν κ r : ℝ}
       simpa only [sub_eq_add_neg, add_comm] using Real.add_one_le_exp (-r)
     have h2 : (1 - r) ^ k ≤ (Real.exp (-r)) ^ k := pow_le_pow_left₀ h1r_nn h1 k
     have h3 : (Real.exp (-r)) ^ k = Real.exp (-(k : ℝ) * r) := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← Real.exp_natCast_mul]; ring_nf
     exact h2.trans_eq h3
   have habs_log : |Real.log ν| = -Real.log ν := abs_of_neg (Real.log_neg hν0 hν1)
   have hk_real : ((κ + 1) * |Real.log ν|) / r ≤ (k : ℝ) :=

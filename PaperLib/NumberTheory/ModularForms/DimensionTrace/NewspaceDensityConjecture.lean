@@ -47,6 +47,8 @@ corollaries under standard Lean axioms.
 
 - G. Martin (recorded in Ross, *Research in Number Theory* **11** (2025), no. 74, Section 6),
   Conjecture on the asymptotic density of weight-two newspace dimensions.
+* Erick Ross, *Dimension sequences of modular forms*, arXiv:2507.12340 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

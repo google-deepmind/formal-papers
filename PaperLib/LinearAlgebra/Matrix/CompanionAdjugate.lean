@@ -38,6 +38,8 @@ that `p ∣ β * η - Polynomial.C (Polynomial.aeval (companion (d + 1) p) β).d
   2012, DOI: 10.1017/cbo9781139020411.
 - Serge Lang, *Algebra*, revised 3rd ed., Graduate Texts in Mathematics, vol. 211,
   Springer-Verlag, New York, 2002, DOI: 10.1007/978-1-4613-0041-0.
+* Juemin Lin, Jianchun Wu, *Deciding whether a mapping torus is of full rank*, arXiv:2306.07602
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

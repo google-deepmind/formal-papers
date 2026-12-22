@@ -62,6 +62,11 @@ and parametric Leibniz differentiation under periodic interval integrals on open
 Reusable periodic dispersive calculus infrastructure supporting conservation laws,
 skew-adjointness, energy identities, and time-invariance of conserved functionals on open time
 intervals $I \subseteq \mathbb{R}$.
+
+## References
+
+* Qifeng Zhang, Tong Yan, Guang-hua Gao, *The energy method for high-order invariants in shallow
+  water wave equations*, arXiv:2301.00990 (2023) (source licensed under CC0 1.0).
 -/
 
 public section

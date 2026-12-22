@@ -40,6 +40,11 @@ reduction, range and order preservation, simplified $h$-uniform component formul
   `UniformFuzzyPartition.fTransformComp_interior_eq`.
 - **Witnesses**: `triangularUniformPartition_witness_three`,
   `invFTransform_sharpness_outside_and_boundary`.
+
+## References
+
+* Abha Tripathi, S. P. Tiwari, J. Kavikumar, *Granular F-transform and its application*,
+  arXiv:2211.09700 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

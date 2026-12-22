@@ -19,6 +19,11 @@ Develops `YoungDiagram.canonicalRows`, `SemistandardYoungTableau.colWord`, Fulto
 lattice word characterization (`YoungDiagram.insertionTableau_eq_canonicalRows_iff`), cell
 tracking (`Plactic.colInsertColsIndex`, `Plactic.colInsertCell`), `Plactic.colInsertEquiv`, and
 column-bumping monotonicity on `PaperLib.Combinatorics.Plactic`, under standard Lean axioms.
+
+## References
+
+* Ernesto Vallejo, Pedro David Sánchez Salazar, *On the computation of Kronecker coefficients I:
+  column-row polytopes*, arXiv:2510.16278 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -41,7 +46,7 @@ theorem canonicalRows_def (μ : YoungDiagram) : μ.canonicalRows =
   by_cases hi : i < μ.colLen 0
   · simp [canonicalRows, hi]
   · rw [List.getElem?_eq_none (by simp [canonicalRows]; omega),
-      μ.rowLen_eq_zero_of_colLen_le (Nat.le_of_not_lt hi)]; rfl
+      μ.rowLen_eq_zero_iff.mpr (Nat.le_of_not_lt hi)]; rfl
 
 theorem getD_canonicalRows (μ : YoungDiagram) (i : ℕ) :
     μ.canonicalRows.getD i [] = List.replicate (μ.rowLen i) i := by simp
@@ -662,31 +667,33 @@ corner of `C'`. -/
 def colInsertColsEquiv : {C : List (List α) // C.IsTableauCols} × α ≃
     {p : List (List α) × ℕ //
       p.1.IsTableauCols ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length} where
-  toFun p := ⟨(colInsertCols p.2 p.1.1, colInsertColsIndex p.2 p.1.1), p.1.2.colInsertCols p.2,
-    length_getD_succ_colInsertColsIndex_lt p.1.2.sortedGE_map_length p.2⟩
-  invFun p := (⟨(reverseColInsertCols p.1.2 p.1.1).1,
-    isTableauCols_reverseColInsertCols p.2.1 p.2.2⟩,
-    (reverseColInsertCols p.1.2 p.1.1).2.get (Option.isSome_iff_exists.mpr
-      ((colInsertCols_reverseColInsertCols p.2.1 p.2.2).imp fun _ h ↦ h.1)))
+  toFun p := ⟨(colInsertCols p.2 p.1.val, colInsertColsIndex p.2 p.1.val),
+    p.1.property.colInsertCols p.2,
+    length_getD_succ_colInsertColsIndex_lt p.1.property.sortedGE_map_length p.2⟩
+  invFun p := (⟨(reverseColInsertCols p.val.2 p.val.1).1,
+    isTableauCols_reverseColInsertCols p.property.1 p.property.2⟩,
+    (reverseColInsertCols p.val.2 p.val.1).2.get (Option.isSome_iff_exists.mpr
+      ((colInsertCols_reverseColInsertCols p.property.1 p.property.2).imp fun _ h ↦ h.1)))
   left_inv p := by
-    have h := reverseColInsertCols_colInsertCols p.2 p.1.2.nil_notMem p.1.2.sortedLT
+    have h := reverseColInsertCols_colInsertCols p.2 p.1.property.nil_notMem p.1.property.sortedLT
     exact Prod.ext (Subtype.ext (by simp [h])) (by simp [h])
   right_inv p := by
-    obtain ⟨x, hx, hins, hidx⟩ := colInsertCols_reverseColInsertCols p.2.1 p.2.2
+    obtain ⟨x, hx, hins, hidx⟩ := colInsertCols_reverseColInsertCols p.property.1 p.property.2
     exact Subtype.ext (Prod.ext (by simpa [hx] using hins) (by simpa [hx] using hidx))
 
 @[simp] theorem colInsertColsEquiv_apply_coe (C : {C : List (List α) // C.IsTableauCols})
     (x : α) : (colInsertColsEquiv (C, x) : List (List α) × ℕ) =
-      (colInsertCols x C.1, colInsertColsIndex x C.1) := by rfl
+      (colInsertCols x C.val, colInsertColsIndex x C.val) := by rfl
 
 @[simp] theorem colInsertColsEquiv_symm_apply_fst_coe (p : {p : List (List α) × ℕ //
     p.1.IsTableauCols ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length}) :
-    ((colInsertColsEquiv.symm p).1 : List (List α)) = (reverseColInsertCols p.1.2 p.1.1).1 := by
+    ((colInsertColsEquiv.symm p).1 : List (List α)) =
+      (reverseColInsertCols p.val.2 p.val.1).1 := by
   rfl
 
 theorem some_colInsertColsEquiv_symm_apply_snd (p : {p : List (List α) × ℕ //
     p.1.IsTableauCols ∧ (p.1.getD (p.2 + 1) []).length < (p.1.getD p.2 []).length}) :
-    some (colInsertColsEquiv.symm p).2 = (reverseColInsertCols p.1.2 p.1.1).2 := by
+    some (colInsertColsEquiv.symm p).2 = (reverseColInsertCols p.val.2 p.val.1).2 := by
   simp [colInsertColsEquiv]
 
 /-- **Schensted column insertion as a bijection** onto `(T', (r, c))` with `(r, c)` a corner. -/
@@ -695,22 +702,26 @@ def colInsertEquiv : {T : List (List α) // T.IsTableauRows} × α ≃
       ((transposeTableau p.1).getD (p.2.2 + 1) []).length <
         ((transposeTableau p.1).getD p.2.2 []).length ∧
       p.2.1 + 1 = ((transposeTableau p.1).getD p.2.2 []).length} :=
-  ((Equiv.prodCongr ⟨fun T ↦ ⟨transposeTableau T.1, isTableauCols_transposeTableau T.2⟩,
-      fun C ↦ ⟨transposeTableau C.1, isTableauRows_transposeTableau C.2⟩,
-      fun T ↦ Subtype.ext (transposeTableau_transposeTableau_of_rows T.2),
-      fun C ↦ Subtype.ext (transposeTableau_transposeTableau_of_cols C.2)⟩
+  ((Equiv.prodCongr ⟨fun T ↦ ⟨transposeTableau T.val, isTableauCols_transposeTableau T.property⟩,
+      fun C ↦ ⟨transposeTableau C.val, isTableauRows_transposeTableau C.property⟩,
+      fun T ↦ Subtype.ext (transposeTableau_transposeTableau_of_rows T.property),
+      fun C ↦ Subtype.ext (transposeTableau_transposeTableau_of_cols C.property)⟩
       (Equiv.refl α)).trans colInsertColsEquiv).trans
-    ⟨fun q ↦ ⟨(transposeTableau q.1.1, ((q.1.1.getD q.1.2 []).length - 1, q.1.2)),
-      isTableauRows_transposeTableau q.2.1,
-      by simpa [transposeTableau_transposeTableau_of_cols q.2.1] using q.2.2,
-      by have := q.2.2; dsimp only; rw [transposeTableau_transposeTableau_of_cols q.2.1]; omega⟩,
-     fun p ↦ ⟨(transposeTableau p.1.1, p.1.2.2), isTableauCols_transposeTableau p.2.1, p.2.2.1⟩,
-     fun q ↦ Subtype.ext (Prod.ext (transposeTableau_transposeTableau_of_cols q.2.1) rfl),
-     fun p ↦ Subtype.ext (Prod.ext (transposeTableau_transposeTableau_of_rows p.2.1)
-       (Prod.ext (by have := p.2.2.2; dsimp only; omega) rfl))⟩
+    ⟨fun q ↦ ⟨(transposeTableau q.val.1, ((q.val.1.getD q.val.2 []).length - 1, q.val.2)),
+      isTableauRows_transposeTableau q.property.1,
+      by simpa [transposeTableau_transposeTableau_of_cols q.property.1] using q.property.2,
+      by
+        have := q.property.2; dsimp only
+        rw [transposeTableau_transposeTableau_of_cols q.property.1]; omega⟩,
+     fun p ↦ ⟨(transposeTableau p.val.1, p.val.2.2),
+       isTableauCols_transposeTableau p.property.1, p.property.2.1⟩,
+     fun q ↦ Subtype.ext (Prod.ext (transposeTableau_transposeTableau_of_cols q.property.1) rfl),
+     fun p ↦ Subtype.ext (Prod.ext (transposeTableau_transposeTableau_of_rows p.property.1)
+       (Prod.ext (by have := p.property.2.2; dsimp only; omega) rfl))⟩
 
 @[simp] theorem colInsertEquiv_apply_coe (T : {T : List (List α) // T.IsTableauRows}) (x : α) :
-    (colInsertEquiv (T, x) : List (List α) × ℕ × ℕ) = (colInsert x T.1, colInsertCell x T.1) := by
+    (colInsertEquiv (T, x) : List (List α) × ℕ × ℕ) =
+      (colInsert x T.val, colInsertCell x T.val) := by
   refine Prod.ext rfl (Prod.ext ?_ rfl)
   simp only [colInsertEquiv, colInsertColsEquiv, colInsertCell, Equiv.trans_apply,
     Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply, Equiv.coe_fn_mk]
@@ -860,12 +871,12 @@ theorem colInsertEquiv_witness :
     ∃ hT : (([[1, 2], [2, 3]] : List (List ℕ))).IsTableauRows,
       let res := colInsertEquiv (⟨[[1, 2], [2, 3]], hT⟩, (1 : ℕ))
       (res : List (List ℕ) × ℕ × ℕ) = ([[1, 1, 2], [2, 3]], (0, 2)) ∧
-        (colInsertEquiv.symm res).1.1 = [[1, 2], [2, 3]] ∧ (colInsertEquiv.symm res).2 = 1 := by
+        (colInsertEquiv.symm res).1.val = [[1, 2], [2, 3]] ∧ (colInsertEquiv.symm res).2 = 1 := by
   have hT := isTab2 [1, 2] [2, 3] (by simp) (by decide) (by simp) (by decide) ⟨by decide, by decide⟩
   have hsymm := colInsertEquiv.symm_apply_apply (⟨[[1, 2], [2, 3]], hT⟩, (1 : ℕ))
   exact ⟨hT, by simp [colInsertEquiv_apply_coe, show colInsert (1 : ℕ) [[1, 2], [2, 3]] =
     [[1, 1, 2], [2, 3]] from by decide, show colInsertCell (1 : ℕ) [[1, 2], [2, 3]] = (0, 2)
-    from by decide], congrArg (fun p ↦ p.1.1) hsymm, congrArg Prod.snd hsymm⟩
+    from by decide], congrArg (fun p ↦ p.1.val) hsymm, congrArg Prod.snd hsymm⟩
 
 theorem colInsertCell_monotone_witness :
     let T : List (List ℕ) := [[1, 3], [2]]

@@ -300,7 +300,7 @@ theorem isRelProjective_of_le_of_isUnit_relIndex {Q P : Subgroup G} (hQP : Q ≤
   obtain ⟨ψ, hψ⟩ := Rep.isRelProjective_iff_exists_relTrace_eq_id.mp hP
   let ψQ : Rep.res Q.subtype M ⟶ Rep.res Q.subtype M :=
     (↑u⁻¹ : k) • Rep.ofHom ⟨ψ.hom.toLinearMap, fun x ↦ by
-      ext m; exact Rep.hom_comm_apply ψ ⟨x.1, hQP x.2⟩ m⟩
+      ext m; exact Rep.hom_comm_apply ψ ⟨x.val, hQP x.property⟩ m⟩
   refine Rep.isRelProjective_iff_exists_relTrace_eq_id.mpr ⟨ψQ, ?_⟩
   rw [← Rep.relTrace_relTrace hQP ψQ]
   have hres : Rep.resSubgroupOf hQP ψQ =
@@ -318,7 +318,7 @@ private def conjResHom (g : G) {H : Subgroup G} {X Y : Rep.{w} k G}
     simp only [LinearMap.comp_apply, Rep.res_obj_ρ, MonoidHom.comp_apply, Subgroup.coe_subtype,
       Representation.IntertwiningMap.toLinearMap_apply]
     have hcomm := Rep.hom_comm_apply φ ⟨g⁻¹ * (u : G) * g,
-      (TauCeti.mem_conj_smul g H u).mp u.2⟩ (X.ρ g⁻¹ x)
+      (TauCeti.mem_conj_smul g H u).mp u.property⟩ (X.ρ g⁻¹ x)
     simp only [Rep.res_obj_ρ, MonoidHom.comp_apply, Subgroup.coe_subtype] at hcomm
     have hm1 : X.ρ g⁻¹ (X.ρ (u : G) x) = X.ρ (g⁻¹ * (u : G) * g) (X.ρ g⁻¹ x) := by
       simp only [← mul_apply_eq_comp, ← map_mul]; group
@@ -335,7 +335,7 @@ theorem IsRelProjective.conj_smul {H : Subgroup G} {M : Rep.{max u v w} k G} (g 
   have hsub : MulAut.conj g⁻¹ • (MulAut.conj g • H) = H := by simp [← mul_smul]
   let sH : Rep.res H.subtype Y ⟶ Rep.res H.subtype X := Rep.ofHom
     ⟨(conjResHom g⁻¹ sConj).hom.toLinearMap, fun h ↦ by
-      ext y; exact Rep.hom_comm_apply (conjResHom g⁻¹ sConj) ⟨h.1, hsub.symm ▸ h.2⟩ y⟩
+      ext y; exact Rep.hom_comm_apply (conjResHom g⁻¹ sConj) ⟨h.val, hsub.symm ▸ h.property⟩ y⟩
   refine hM p f ⟨sH, Rep.hom_ext (Representation.IntertwiningMap.ext (LinearMap.ext fun y ↦ ?_))⟩
   change p.hom (X.ρ g⁻¹ (sConj.hom (Y.ρ (g⁻¹)⁻¹ y))) = y
   rw [inv_inv, Rep.hom_comm_apply p g⁻¹]
@@ -372,7 +372,7 @@ private lemma res_relTrace_eq_sum_mackey {P H : Subgroup G} [P.FiniteIndex] {M :
           (Rep.resSubgroupOf TauCeti.mackeySubgroup_le_right
             (Rep.ofHom ⟨(conjResHom D.out ψ).hom.toLinearMap, fun u ↦ by
               ext m; exact Rep.hom_comm_apply (conjResHom D.out ψ)
-                ⟨u.1, TauCeti.mackeySubgroup_le_conj u.2⟩ m⟩)) := by
+                ⟨u.val, TauCeti.mackeySubgroup_le_conj u.property⟩ m⟩)) := by
   let _ := P.fintypeQuotientOfFiniteIndex
   let _ (D : DoubleCoset.Quotient (H : Set G) (P : Set G)) :=
     (TauCeti.mackeySubgroup D.out P H).subgroupOf H |>.fintypeQuotientOfFiniteIndex
@@ -415,13 +415,13 @@ theorem mul_mem_iSup_relTraceEndIdeal {P H : Subgroup G} [P.FiniteIndex] [H.Fini
         Rep.res (TauCeti.mackeySubgroup D.out P H).subtype M :=
     Rep.ofHom ⟨(conjResHom D.out ψ).hom.toLinearMap, fun u ↦ by
       ext m; exact Rep.hom_comm_apply (conjResHom D.out ψ)
-        ⟨u.1, TauCeti.mackeySubgroup_le_conj u.2⟩ m⟩
+        ⟨u.val, TauCeti.mackeySubgroup_le_conj u.property⟩ m⟩
   let χD (D : DoubleCoset.Quotient (H : Set G) (P : Set G)) :
       Rep.res (TauCeti.mackeySubgroup D.out P H).subtype M ⟶
         Rep.res (TauCeti.mackeySubgroup D.out P H).subtype M :=
     Rep.ofHom ⟨(ψD D).hom.toLinearMap ∘ₗ θ.hom.toLinearMap, fun u ↦ by
       ext m
-      have h1 := Rep.hom_comm_apply θ ⟨u.1, TauCeti.mackeySubgroup_le_right u.2⟩ m
+      have h1 := Rep.hom_comm_apply θ ⟨u.val, TauCeti.mackeySubgroup_le_right u.property⟩ m
       have h2 := Rep.hom_comm_apply (ψD D) u (θ.hom m)
       simpa only [LinearMap.comp_apply, Rep.res_obj_ρ, MonoidHom.comp_apply, Subgroup.coe_subtype,
         Representation.IntertwiningMap.toLinearMap_apply] using

@@ -42,6 +42,19 @@ lattices (`CommResiduatedLattice`):
   `BradyDepthMatrix.isDesignated_conjunctive_syllogism`, `BradyDepthMatrix.disj_modus_ponens`,
   `BradyDepthMatrix.disj_specialized_assertion`, `BradyDepthMatrix.disj_affixing`,
   `BradyDepthMatrix.not_forall_isDesignated_contraction_belnapM0`.
+
+## References
+
+* Anderson, A. R. & Belnap, N. D. (1975), Entailment: The Logic of Relevance and Necessity, Vol.
+  1, Princeton University Press — standard reference for relevant logic R, De Morgan monoids,
+  Belnap's eight-element matrix M_0, and variable-sharing separation.
+* Brady, R. T. (1984), 'Depth relevance of some paraconsistent logics', Studia Logica 43(1-2),
+  63-73 — introduces the depth-relevant logic DR and the Z-graded depth-relevance matrix
+  semantics.
+* Dunn, J. M. & Restall, G. (2002), 'Relevance Logic', in Handbook of Philosophical Logic, Vol.
+  6, Springer — standard reference for the algebraic semantics of R via De Morgan monoids.
+* Shay Allen Logan, Blane Worley, *Hyperformalism for Bunched Natural Deduction Systems*,
+  arXiv:2409.10418 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

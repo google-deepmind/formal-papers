@@ -577,11 +577,11 @@ variable {n : ℕ}
 /-- Complex Jacobian matrix of a map `Φ : V → U` between opens in `Fin n → ℂ`. -/
 def holoJac {V U : Opens (Fin n → ℂ)} (Φ : V → U) (w : V) : Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun i j ↦
-    fderiv ℝ (extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))) w.1 (stdReVec j) i
+    fderiv ℝ (extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))) w.val (stdReVec j) i
 
 @[simp] theorem holoJac_apply {V U : Opens (Fin n → ℂ)} (Φ : V → U) (w : V) (i j : Fin n) :
     holoJac Φ w i j =
-      fderiv ℝ (extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))) w.1 (stdReVec j) i :=
+      fderiv ℝ (extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))) w.val (stdReVec j) i :=
   rfl
 
 /-- Pullback of `hermMat` under a holomorphic map `Φ : V → U`:
@@ -606,14 +606,14 @@ theorem hermMat_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
       (isPseudoholomorphic_iff.mp hJ y).mfderiv_apply_commute]
     exact SmoothTwoForm.invariant_iff.mp hα (Φ y) _ _
   have hΦ_val : ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) ∞ (fun y : V ↦ (Φ y : Fin n → ℂ)) :=
-    (contMDiff_subtype_val (U := U)).comp hΦR
+    (contMDiff_subtypeVal (U := U)).comp hΦR
   let DΦ : (Fin n → ℂ) →L[ℝ] (Fin n → ℂ) := mfderiv 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) Φ w
   have hmf_eq (v : Fin n → ℂ) :
-      DΦ v = fderiv ℝ (extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))) w.1 v := by
+      DΦ v = fderiv ℝ (extZero (F := Fin n → ℂ) (fun y : V ↦ (Φ y : Fin n → ℂ))) w.val v := by
     have h1 := mvfderiv_eq_fderiv_extZero (f := fun y : V ↦ (Φ y : Fin n → ℂ))
       ((hΦ_val w).mdifferentiableAt (by simp)) v
     have hcomp := mfderiv_comp w
-      ((contMDiff_subtype_val (U := U) (n := ∞) (Φ w)).mdifferentiableAt (by simp))
+      ((contMDiff_subtypeVal (U := U) (n := ∞) (Φ w)).mdifferentiableAt (by simp))
       ((hΦR w).mdifferentiableAt (by simp))
     rw [TauCeti.Manifold.mfderiv_subtype_val] at hcomp
     have hcomp_v := congrArg (fun L ↦ L v) hcomp
@@ -682,22 +682,22 @@ theorem hermMat_mpullback_holo {V U : Opens (Fin n → ℂ)} {Φ : V → U}
 /-- Smoothness of a single entry `(a, b)` of `extZero (hermMat α)` at every point of `U`. -/
 theorem contDiffAt_extZero_hermMat_entry {U : Opens (Fin n → ℂ)}
     (α : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U) (z : U) (a b : Fin n) :
-    ContDiffAt ℝ ∞ (fun w ↦ extZero (hermMat α) w a b) z.1 := by
-  have hab : ContDiffAt ℝ ∞ (extZero (fun y : U ↦ hermMat α y a b)) z.1 :=
+    ContDiffAt ℝ ∞ (fun w ↦ extZero (hermMat α) w a b) z.val := by
+  have hab : ContDiffAt ℝ ∞ (extZero (fun y : U ↦ hermMat α y a b)) z.val :=
     contDiffAt_extZero_of_contMDiffAt (contMDiff_hermMat_entry α a b z)
   refine hab.congr_of_eventuallyEq ?_
-  filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+  filter_upwards [U.isOpen.mem_nhds z.property] with w hw
   simp [extZero_of_mem _ hw]
 
 /-- **Kähler symmetry of `∂ H`**: `∂_c H_{a b} = ∂_b H_{a c}` for every Kähler form `σ`. -/
 theorem wirtDel_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hσ : σ.IsKahlerForm (Fin n → ℂ)) (z : U) (a b c : Fin n) :
-    wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.1 c =
-      wirtDel (fun w ↦ extZero (hermMat σ) w a c) z.1 b := by
+    wirtDel (fun w ↦ extZero (hermMat σ) w a b) z.val c =
+      wirtDel (fun w ↦ extZero (hermMat σ) w a c) z.val b := by
   have hunit : IsUnit (hermMat σ z).det := isUnit_iff_ne_zero.mpr (hermMat_posDef hσ z).det_pos.ne'
   have hmul (p q : Fin n) :
       (hermMat σ z *ᵥ kahlerChristoffel hσ p q z) a =
-        wirtDel (fun w ↦ extZero (hermMat σ) w a q) z.1 p := by
+        wirtDel (fun w ↦ extZero (hermMat σ) w a q) z.val p := by
     rw [kahlerChristoffel_eq_inv_hermMat_mul_wirtDel hσ p q z,
       Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hunit, Matrix.one_mulVec]
   rw [← hmul c b, ← hmul b c, kahlerChristoffel_comm hσ c b z]
@@ -705,15 +705,15 @@ theorem wirtDel_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm �
 /-- **Kähler symmetry of `∂̄ H`**: `∂_{c̄} H_{a b} = ∂_{ā} H_{c b}`. -/
 theorem wirtDelBar_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U}
     (hσ : σ.IsKahlerForm (Fin n → ℂ)) (z : U) (a b c : Fin n) :
-    wirtDelBar (fun w ↦ extZero (hermMat σ) w a b) z.1 c =
-      wirtDelBar (fun w ↦ extZero (hermMat σ) w c b) z.1 a := by
+    wirtDelBar (fun w ↦ extZero (hermMat σ) w a b) z.val c =
+      wirtDelBar (fun w ↦ extZero (hermMat σ) w c b) z.val a := by
   have hsym (p q : Fin n) :
-      (fun w ↦ extZero (hermMat σ) w p q) =ᶠ[nhds z.1]
+      (fun w ↦ extZero (hermMat σ) w p q) =ᶠ[nhds z.val]
         fun w ↦ star (extZero (hermMat σ) w q p) := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+    filter_upwards [U.isOpen.mem_nhds z.property] with w hw
     rw [extZero_of_mem _ hw]
     exact (Matrix.IsHermitian.apply (hermMat_isHermitian hσ.invariant ⟨w, hw⟩) p q).symm
-  have hd (p q : Fin n) : DifferentiableAt ℝ (fun w ↦ extZero (hermMat σ) w p q) z.1 :=
+  have hd (p q : Fin n) : DifferentiableAt ℝ (fun w ↦ extZero (hermMat σ) w p q) z.val :=
     (contDiffAt_extZero_hermMat_entry σ z p q).differentiableAt (by simp)
   rw [wirtDelBar_congr_of_eventuallyEq (hsym a b) c, wirtDelBar_conj (hd b a) c,
     wirtDel_hermMat_comm hσ z b a c, ← wirtDelBar_conj (hd b c) a,
@@ -723,17 +723,17 @@ theorem wirtDelBar_hermMat_comm {U : Opens (Fin n → ℂ)} {σ : SmoothTwoForm 
 theorem wirtDelBar_wirtDel_hermMat_comm {U : Opens (Fin n → ℂ)}
     {σ : SmoothTwoForm 𝓘(ℝ, Fin n → ℂ) U} (hσ : σ.IsKahlerForm (Fin n → ℂ))
     (z : U) (a b c d : Fin n) :
-    wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u a b) w c) z.1 d =
-      wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u d c) w b) z.1 a := by
-  have h1 : (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u a b) w c) =ᶠ[nhds z.1]
+    wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u a b) w c) z.val d =
+      wirtDelBar (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u d c) w b) z.val a := by
+  have h1 : (fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u a b) w c) =ᶠ[nhds z.val]
       fun w ↦ wirtDel (fun u ↦ extZero (hermMat σ) u a c) w b := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+    filter_upwards [U.isOpen.mem_nhds z.property] with w hw
     exact wirtDel_hermMat_comm hσ ⟨w, hw⟩ a b c
-  have h2 : (fun w ↦ wirtDelBar (fun u ↦ extZero (hermMat σ) u a c) w d) =ᶠ[nhds z.1]
+  have h2 : (fun w ↦ wirtDelBar (fun u ↦ extZero (hermMat σ) u a c) w d) =ᶠ[nhds z.val]
       fun w ↦ wirtDelBar (fun u ↦ extZero (hermMat σ) u d c) w a := by
-    filter_upwards [U.isOpen.mem_nhds z.2] with w hw
+    filter_upwards [U.isOpen.mem_nhds z.property] with w hw
     exact wirtDelBar_hermMat_comm hσ ⟨w, hw⟩ a c d
-  have hcd (p q : Fin n) : ContDiffAt ℝ 2 (fun u ↦ extZero (hermMat σ) u p q) z.1 :=
+  have hcd (p q : Fin n) : ContDiffAt ℝ 2 (fun u ↦ extZero (hermMat σ) u p q) z.val :=
     (contDiffAt_extZero_hermMat_entry σ z p q).of_le (by simp)
   rw [wirtDelBar_congr_of_eventuallyEq h1 d,
     wirtDelBar_wirtDel_comm (hcd a c) d b,
@@ -762,13 +762,14 @@ structure HolomorphicCover (E M : Type*) [NormedAddCommGroup E] [NormedSpace ℂ
   dom : Fin count → Opens (Fin n → ℂ)
   /-- Each domain maps into the chart target at `basePt i`. -/
   maps_to_target : ∀ i (z : dom i),
-    linEquiv (radius i • z.1) + chartAt E (basePt i) (basePt i) ∈ (chartAt E (basePt i)).target
+    linEquiv (radius i • z.val) + chartAt E (basePt i) (basePt i) ∈ (chartAt E (basePt i)).target
   /-- The closed ball of radius `2` sits inside every domain. -/
   closedBall_subset : ∀ i, Metric.closedBall (0 : Fin n → ℂ) 2 ⊆ (dom i : Set (Fin n → ℂ))
   /-- Open unit balls cover `M`. -/
   cover : ∀ x : M, ∃ (i : Fin count) (z : dom i),
     ‖(z : Fin n → ℂ)‖ < 1 ∧
-      (chartAt E (basePt i)).symm (linEquiv (radius i • z.1) + chartAt E (basePt i) (basePt i)) = x
+      (chartAt E (basePt i)).symm (linEquiv (radius i • z.val) +
+          chartAt E (basePt i) (basePt i)) = x
 
 section HolomorphicCover
 
@@ -779,12 +780,12 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 def HolomorphicCover.chart {n : ℕ} (cov : HolomorphicCover E M n) (i : Fin cov.count) :
     cov.dom i → M :=
   fun z ↦ (chartAt E (cov.basePt i)).symm
-    (cov.linEquiv (cov.radius i • z.1) + chartAt E (cov.basePt i) (cov.basePt i))
+    (cov.linEquiv (cov.radius i • z.val) + chartAt E (cov.basePt i) (cov.basePt i))
 
 @[simp] theorem HolomorphicCover.chart_apply {n : ℕ} (cov : HolomorphicCover E M n)
     (i : Fin cov.count) (z : cov.dom i) :
     cov.chart i z = (chartAt E (cov.basePt i)).symm
-      (cov.linEquiv (cov.radius i • z.1) + chartAt E (cov.basePt i) (cov.basePt i)) :=
+      (cov.linEquiv (cov.radius i • z.val) + chartAt E (cov.basePt i) (cov.basePt i)) :=
   rfl
 
 @[simp] theorem HolomorphicCover.zero_mem_dom {n : ℕ} (cov : HolomorphicCover E M n)
@@ -837,15 +838,15 @@ theorem HolomorphicCover.chart_isLocalDiffeomorph {n : ℕ} (cov : HolomorphicCo
       (contDiff_const (c := r⁻¹)).smul
         ((cov.linEquiv.symm.contDiff (n := ∞)).comp ((contDiff_id (𝕜 := ℂ)).sub contDiff_const))
     exact hc.contMDiff
-  have hchart_eq (w : cov.dom i) : cov.chart i w = e₀.symm (T w.1) := by
+  have hchart_eq (w : cov.dom i) : cov.chart i w = e₀.symm (T w.val) := by
     simp only [HolomorphicCover.chart, e₀, hT_eq]
   have hchart_smooth : ContMDiff 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (cov.chart i) := fun z ↦ by
-    have hz : T z.1 ∈ e₀.target := by rw [hT_eq]; exact cov.maps_to_target i z
-    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (T z.1) :=
-      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := cov.basePt i) (T z.1) hz).contMDiffAt
+    have hz : T z.val ∈ e₀.target := by rw [hT_eq]; exact cov.maps_to_target i z
+    have h1 : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, E) ∞ e₀.symm (T z.val) :=
+      (contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (x := cov.basePt i) (T z.val) hz).contMDiffAt
         (e₀.open_target.mem_nhds hz)
-    have h2 : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (fun w : cov.dom i ↦ T w.1) z :=
-      (hT_smooth z.1).comp z (contMDiff_subtype_val (U := cov.dom i) z)
+    have h2 : ContMDiffAt 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, E) ∞ (fun w : cov.dom i ↦ T w.val) z :=
+      (hT_smooth z.val).comp z (contMDiff_subtypeVal (U := cov.dom i) z)
     exact (h1.comp z h2).congr_of_eventuallyEq
       (Filter.Eventually.of_forall fun w ↦ hchart_eq w)
   let S : Set M := e₀.source ∩ e₀ ⁻¹' (T '' (cov.dom i : Set (Fin n → ℂ)))
@@ -864,21 +865,21 @@ theorem HolomorphicCover.chart_isLocalDiffeomorph {n : ℕ} (cov : HolomorphicCo
       source := Set.univ
       target := S
       map_source' := fun z _ ↦ by
-        have hz : T z.1 ∈ e₀.target := by rw [hT_eq]; exact cov.maps_to_target i z
+        have hz : T z.val ∈ e₀.target := by rw [hT_eq]; exact cov.maps_to_target i z
         rw [hchart_eq z]
         refine ⟨e₀.map_target hz, ?_⟩
-        change e₀ (e₀.symm (T z.1)) ∈ T '' (cov.dom i : Set (Fin n → ℂ))
+        change e₀ (e₀.symm (T z.val)) ∈ T '' (cov.dom i : Set (Fin n → ℂ))
         rw [e₀.right_inv hz]
-        exact ⟨z.1, z.2, rfl⟩
+        exact ⟨z.val, z.property, rfl⟩
       map_target' := fun _ _ ↦ mem_univ _
       left_inv' := fun z _ ↦ by
-        have hz : T z.1 ∈ e₀.target := by rw [hT_eq]; exact cov.maps_to_target i z
+        have hz : T z.val ∈ e₀.target := by rw [hT_eq]; exact cov.maps_to_target i z
         have hmem : cov.chart i z ∈ S := by
           rw [hchart_eq z]
           refine ⟨e₀.map_target hz, ?_⟩
-          change e₀ (e₀.symm (T z.1)) ∈ T '' (cov.dom i : Set (Fin n → ℂ))
+          change e₀ (e₀.symm (T z.val)) ∈ T '' (cov.dom i : Set (Fin n → ℂ))
           rw [e₀.right_inv hz]
-          exact ⟨z.1, z.2, rfl⟩
+          exact ⟨z.val, z.property, rfl⟩
         simp only [invF, hmem, ↓reduceDIte]
         apply Subtype.ext
         dsimp only
@@ -976,19 +977,19 @@ theorem exists_holomorphicCover [FiniteDimensional ℂ E] [CompactSpace M] {n : 
   let eFin : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
   refine ⟨{
     count := s.card
-    basePt := fun i ↦ (eFin i).1
-    radius := fun i ↦ rad (eFin i).1
-    radius_pos := fun i ↦ hrad_pos (eFin i).1
+    basePt := fun i ↦ (eFin i).val
+    radius := fun i ↦ rad (eFin i).val
+    radius_pos := fun i ↦ hrad_pos (eFin i).val
     linEquiv := L
-    dom := fun i ↦ domOf (eFin i).1
-    maps_to_target := fun i z ↦ z.2
-    closedBall_subset := fun i z hz ↦ hrad_mem (eFin i).1 z hz
+    dom := fun i ↦ domOf (eFin i).val
+    maps_to_target := fun i z ↦ z.property
+    closedBall_subset := fun i z hz ↦ hrad_mem (eFin i).val z hz
     cover := fun x ↦ by
       have hx := hs (mem_univ x)
       simp only [mem_iUnion] at hx
       obtain ⟨p, hp_s, hx_src, z, hz_ball, hz_eq⟩ := hx
       let i : Fin s.card := eFin.symm ⟨p, hp_s⟩
-      have hi : (eFin i).1 = p := by simp [i]
+      have hi : (eFin i).val = p := by simp [i]
       have hz_norm : ‖z‖ < 1 := by simpa [Metric.mem_ball, dist_zero_right] using hz_ball
       have hz_dom : z ∈ domOf p := hrad_mem p z (by
         simpa [Metric.mem_closedBall, dist_zero_right] using (hz_norm.le.trans (by norm_num)))
@@ -1002,12 +1003,12 @@ theorem HolomorphicCover.exists_metric_bounds [FiniteDimensional ℂ E]
     {n : ℕ} (cov : HolomorphicCover E M n)
     {σ : SmoothTwoForm 𝓘(ℝ, E) M} (hσ : σ.IsKahlerForm E) :
     ∃ c₀ C₀ C_H : ℝ, 0 < c₀ ∧ 0 < C₀ ∧ 1 ≤ C_H ∧
-      ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+      ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
         (∀ v : Fin n → ℂ,
           c₀ * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
           (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ C₀ * (star v ⬝ᵥ v).re) ∧
         (∀ k ≤ 3, ∀ a b : Fin n,
-          ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤
+          ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.val‖ ≤
             C_H) := by
   classical
   -- First obtain `c₀, C₀` on the compact set `closedBall 0 (3/2) × sphere 0 1` in each chart.
@@ -1021,12 +1022,12 @@ theorem HolomorphicCover.exists_metric_bounds [FiniteDimensional ℂ E]
   -- For each chart `i`, get uniform bounds `(c_i, C_i, M_i)`.
   have hchart (i : Fin cov.count) :
       ∃ ci Ci Mi : ℝ, 0 < ci ∧ 0 < Ci ∧ 1 ≤ Mi ∧
-        ∀ (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
+        ∀ (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
           (∀ v : Fin n → ℂ,
             ci * (star v ⬝ᵥ v).re ≤ (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ∧
             (star v ⬝ᵥ (hermMat (cov.pullbackForm σ i) z *ᵥ v)).re ≤ Ci * (star v ⬝ᵥ v).re) ∧
           (∀ k ≤ 3, ∀ a b : Fin n,
-            ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.1‖ ≤
+            ‖iteratedFDeriv ℝ k (fun w ↦ extZero (hermMat (cov.pullbackForm σ i)) w a b) z.val‖ ≤
               Mi) := by
     let σi := cov.pullbackForm σ i
     have hσi : σi.IsKahlerForm (Fin n → ℂ) := cov.pullbackForm_isKahler hσ i
@@ -1123,7 +1124,7 @@ theorem HolomorphicCover.exists_metric_bounds [FiniteDimensional ℂ E]
         rw [hQeq]
         exact (RCLike.pos_iff.mp hpd).1
       refine ⟨Q pmin, Q pmax, Mi, hQ_pos pmin hpmin_K, hQ_pos pmax hpmax_K, le_max_left _ _,
-        fun z hz ↦ ⟨fun v ↦ ?_, fun k hk a b ↦ hMi_ge k hk a b z.1 (by
+        fun z hz ↦ ⟨fun v ↦ ?_, fun k hk a b ↦ hMi_ge k hk a b z.val (by
           simpa [Metric.mem_closedBall, dist_zero_right] using hz)⟩⟩
       have hv_re : (star v ⬝ᵥ v).re = ∑ k : Fin n, ‖v k‖ ^ 2 := by
         simp only [dotProduct, Pi.star_apply, Complex.re_sum]
@@ -1145,15 +1146,15 @@ theorem HolomorphicCover.exists_metric_bounds [FiniteDimensional ℂ E]
           simp only [u, star_smul, star_trivial, dotProduct_smul, smul_dotProduct,
             Complex.real_smul, ← mul_assoc, ← Complex.ofReal_mul, Complex.re_ofReal_mul]
           rw [← mul_inv, Real.mul_self_sqrt hnorm_pos.le, inv_mul_cancel₀ hnorm_pos.ne']
-        have hzp : (z.1, u) ∈ K :=
+        have hzp : (z.val, u) ∈ K :=
           ⟨by simpa [Metric.mem_closedBall, dist_zero_right] using hz, hu_mem⟩
-        have hmin_le : Q pmin ≤ Q (z.1, u) := hpmin hzp
-        have hle_max : Q (z.1, u) ≤ Q pmax := hpmax hzp
-        have hscale : (star v ⬝ᵥ (hermMat σi z *ᵥ v)).re = (star v ⬝ᵥ v).re * Q (z.1, u) := by
+        have hmin_le : Q pmin ≤ Q (z.val, u) := hpmin hzp
+        have hle_max : Q (z.val, u) ≤ Q pmax := hpmax hzp
+        have hscale : (star v ⬝ᵥ (hermMat σi z *ᵥ v)).re = (star v ⬝ᵥ v).re * Q (z.val, u) := by
           have hv_eq : v = r • u := by
             simp only [u, smul_smul, mul_inv_cancel₀ hr_pos.ne', one_smul]
           conv_lhs => rw [hv_eq]
-          simp only [Q, extZero_of_mem _ z.2, star_smul, star_trivial, Matrix.mulVec_smul,
+          simp only [Q, extZero_of_mem _ z.property, star_smul, star_trivial, Matrix.mulVec_smul,
             dotProduct_smul, smul_dotProduct, Complex.real_smul, ← mul_assoc,
             ← Complex.ofReal_mul, Complex.re_ofReal_mul]
           rw [Real.mul_self_sqrt hnorm_pos.le]
@@ -1189,8 +1190,9 @@ theorem HolomorphicCover.exists_metric_bounds [FiniteDimensional ℂ E]
 in every chart of a `HolomorphicCover`. -/
 theorem HolomorphicCover.exists_fun_c3_bound {n : ℕ} (cov : HolomorphicCover E M n)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
-    ∃ C_f : ℝ, 0 ≤ C_f ∧ ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.1‖ ≤ (3 : ℝ) / 2 →
-      ∀ k ≤ 3, ‖iteratedFDeriv ℝ k (extZero (F := ℝ) (fun y : cov.dom i ↦ f (cov.chart i y))) z.1‖ ≤
+    ∃ C_f : ℝ, 0 ≤ C_f ∧ ∀ (i : Fin cov.count) (z : cov.dom i), ‖z.val‖ ≤ (3 : ℝ) / 2 →
+      ∀ k ≤ 3, ‖iteratedFDeriv ℝ k (extZero (F :=
+          ℝ) (fun y : cov.dom i ↦ f (cov.chart i y))) z.val‖ ≤
         C_f := by
   classical
   have hK_ball : IsCompact (Metric.closedBall (0 : Fin n → ℂ) ((3 : ℝ) / 2)) :=
@@ -1218,7 +1220,7 @@ theorem HolomorphicCover.exists_fun_c3_bound {n : ℕ} (cov : HolomorphicCover E
   let C_f : ℝ := ∑ i : Fin cov.count, ∑ k ∈ Finset.range 4, max 0 (B i k)
   refine ⟨C_f, Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ le_max_left _ _,
     fun i z hz k hk ↦ ?_⟩
-  have h1 := hB i k z.1 (by simpa [Metric.mem_closedBall, dist_zero_right] using hz)
+  have h1 := hB i k z.val (by simpa [Metric.mem_closedBall, dist_zero_right] using hz)
   have h2 : B i k ≤ max 0 (B i k) := le_max_right _ _
   have h3 : max 0 (B i k) ≤ ∑ k' ∈ Finset.range 4, max 0 (B i k') :=
     Finset.single_le_sum (f := fun k' ↦ max 0 (B i k'))

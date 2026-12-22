@@ -42,6 +42,11 @@ and the length-free `[1, M]`-bi-Lipschitz curve dichotomy on top of
   `MeasureTheory.volumeIccZeroOneBoundedBiLipAlbertiRep`,
   `MeasureTheory.hasBoundedBiLipAlbertiRep_volume_Icc_zero_one`,
   `MeasureTheory.not_hasBoundedBiLipAlbertiRep_dirac`: `[Nontrivial]` witnesses on `[0, 1]`.
+
+## References
+
+* David Bate, *Characterising rectifiable metric spaces using tangent spaces*, arXiv:2109.12371
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -57,20 +62,20 @@ variable {K : Type*} [MetricSpace K] {M Lmax : ℝ}
 
 private lemma measurableSet_image_icc {s : Set (Icc (0 : ℝ) Lmax)}
     (hs : MeasurableSet s) : MeasurableSet (Subtype.val '' s) :=
-  (MeasurableEmbedding.subtype_coe isClosed_Icc.measurableSet).measurableSet_image' hs
+  (MeasurableEmbedding.subtypeVal isClosed_Icc.measurableSet).measurableSet_image' hs
 
 private lemma isClosed_incidenceLocus (M Lmax : ℝ) :
     IsClosed {q : BoundedBiLipCurve K M Lmax × Icc (0 : ℝ) Lmax | (q.2 : ℝ) ∈ q.1.dom} := by
   rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]; rintro ⟨γ, t⟩ ht
   simp only [mem_compl_iff, mem_ofPred_eq] at ht
-  obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp γ.dom_isCompact.isClosed.isOpen_compl t.1 ht
+  obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp γ.dom_isCompact.isClosed.isOpen_compl t.val ht
   refine Filter.mem_of_superset (prod_mem_nhds
     (Metric.ball_mem_nhds γ (by positivity : 0 < δ / 3))
     (Metric.ball_mem_nhds t (by positivity : 0 < δ / 3))) ?_
   rintro ⟨γ', t'⟩ ⟨hγ', ht'⟩ ht_mem; dsimp only [mem_compl_iff, mem_ofPred_eq] at ht_mem
-  obtain ⟨s, h1, _⟩ := γ.exists_graph_coord_lt (Metric.mem_ball.mp hγ') ⟨t'.1, ht_mem⟩
+  obtain ⟨s, h1, _⟩ := γ.exists_graph_coord_lt (Metric.mem_ball.mp hγ') ⟨t'.val, ht_mem⟩
   have h2 : |(t' : ℝ) - (t : ℝ)| < δ / 3 := by simpa [Subtype.dist_eq, Real.dist_eq] using ht'
-  refine hball (Metric.mem_ball.mpr ?_) s.2
+  refine hball (Metric.mem_ball.mpr ?_) s.property
   rw [Real.dist_eq]
   have h3 := abs_sub_le (s : ℝ) t' t; rw [abs_sub_comm (s : ℝ) t'] at h3; linarith
 
@@ -83,22 +88,22 @@ private lemma measurable_evalCurve [MeasurableSpace K] [BorelSpace K] (x₀ : K)
   classical
   let E : Set (BoundedBiLipCurve K M Lmax × Icc (0 : ℝ) Lmax) := {q | (q.2 : ℝ) ∈ q.1.dom}
   have hE_closed : IsClosed E := isClosed_incidenceLocus M Lmax
-  have hcont : Continuous (fun q : E ↦ q.1.1.toFun ⟨q.1.2.1, q.2⟩) := by
+  have hcont : Continuous (fun q : E ↦ q.val.1.toFun ⟨q.val.2.val, q.property⟩) := by
     rw [continuous_iff_continuousAt]; rintro ⟨⟨γ, t⟩, ht⟩
     rw [ContinuousAt, Metric.tendsto_nhds]; intro ε hε; let δ : ℝ := ε / (3 * (max 0 M + 2))
-    refine Filter.mem_of_superset (continuous_subtype_val.continuousAt
+    refine Filter.mem_of_superset (continuous_subtypeVal.continuousAt
       (prod_mem_nhds (Metric.ball_mem_nhds γ (by positivity : 0 < δ))
         (Metric.ball_mem_nhds t (by positivity : 0 < δ)))) ?_
     rintro ⟨⟨γ', t'⟩, ht'⟩ ⟨hγ', ht'_ball⟩
     rw [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] at ht'_ball
-    obtain ⟨s, h1, h2⟩ := γ.exists_graph_coord_lt (Metric.mem_ball.mp hγ') ⟨t'.1, ht'⟩
-    have h3 : dist (γ.toFun s) (γ.toFun ⟨t.1, ht⟩) ≤ max 0 M * (2 * δ) := by
+    obtain ⟨s, h1, h2⟩ := γ.exists_graph_coord_lt (Metric.mem_ball.mp hγ') ⟨t'.val, ht'⟩
+    have h3 : dist (γ.toFun s) (γ.toFun ⟨t.val, ht⟩) ≤ max 0 M * (2 * δ) := by
       refine (γ.lipschitzWith.dist_le_mul _ _).trans ?_
       simp only [Subtype.dist_eq, Real.dist_eq]
       refine mul_le_mul_of_nonneg_left ?_ (le_max_left 0 M)
       have := abs_sub_le (s : ℝ) t' t; rw [abs_sub_comm (s : ℝ) t'] at this; linarith
-    have htri := dist_triangle (γ'.toFun ⟨t'.1, ht'⟩) (γ.toFun s) (γ.toFun ⟨t.1, ht⟩)
-    calc dist (γ'.toFun ⟨t'.1, ht'⟩) (γ.toFun ⟨t.1, ht⟩)
+    have htri := dist_triangle (γ'.toFun ⟨t'.val, ht'⟩) (γ.toFun s) (γ.toFun ⟨t.val, ht⟩)
+    calc dist (γ'.toFun ⟨t'.val, ht'⟩) (γ.toFun ⟨t.val, ht⟩)
         < δ + max 0 M * (2 * δ) := by linarith
       _ < (3 * (max 0 M + 2)) * δ := by
           rw [show δ + max 0 M * (2 * δ) = (2 * max 0 M + 1) * δ by ring]
@@ -109,7 +114,7 @@ private lemma measurable_evalCurve [MeasurableSpace K] [BorelSpace K] (x₀ : K)
   have hpre : evalCurve (K := K) (M := M) (Lmax := Lmax) x₀ ⁻¹' U =
       (V ∩ E) ∪ (if x₀ ∈ U then Eᶜ else ∅) := by
     ext ⟨γ, t⟩; by_cases h : (t : ℝ) ∈ γ.dom
-    · have hmem : (γ, t) ∈ V ↔ γ.toFun ⟨t.1, h⟩ ∈ U := by
+    · have hmem : (γ, t) ∈ V ↔ γ.toFun ⟨t.val, h⟩ ∈ U := by
         simpa [Set.mem_preimage] using Set.ext_iff.mp hV_eq ⟨(γ, t), h⟩
       simp [evalCurve, h, E, hmem]
     · split_ifs with hx₀ <;> simp [evalCurve, h, E, hx₀]
@@ -236,14 +241,14 @@ theorem exists_boundedBiLipAlbertiRep_of_mem_hull_le [CompactSpace K] [Measurabl
     by_contra h_empty
     have h1 := measure_univ (μ := (P : Measure (AdmissibleCurveMeasure K M Lmax Γ₀ M₀)))
     simp [Set.univ_eq_empty_iff.mpr (not_nonempty_iff.mp h_empty)] at h1
-  obtain ⟨p₀⟩ := hS_ne; obtain ⟨t₀, ht₀⟩ := p₀.1.1.dom_nonempty
-  have : Nonempty (Icc (0 : ℝ) Lmax) := ⟨⟨t₀, p₀.1.1.dom_subset ht₀⟩⟩
-  let x₀ : K := p₀.1.1.toFun ⟨t₀, ht₀⟩
+  obtain ⟨p₀⟩ := hS_ne; obtain ⟨t₀, ht₀⟩ := p₀.val.1.dom_nonempty
+  have : Nonempty (Icc (0 : ℝ) Lmax) := ⟨⟨t₀, p₀.val.1.dom_subset ht₀⟩⟩
+  let x₀ : K := p₀.val.1.toFun ⟨t₀, ht₀⟩
   let P_prod : Measure (BoundedBiLipCurve K M Lmax × ProbabilityMeasure (Icc (0 : ℝ) Lmax)) :=
     (P : Measure (AdmissibleCurveMeasure K M Lmax Γ₀ M₀)).map Subtype.val
   have hP_prod_S : ∀ᵐ p ∂P_prod, p ∈ AdmissibleCurveMeasure K M Lmax Γ₀ M₀ := by
     rw [ae_iff]; change P_prod (AdmissibleCurveMeasure K M Lmax Γ₀ M₀)ᶜ = 0
-    rw [Measure.map_apply measurable_subtype_coe
+    rw [Measure.map_apply measurable_subtypeVal
       (isClosed_admissibleCurveMeasure hΓ₀ M₀).measurableSet.compl]; simp
   let κ : BoundedBiLipCurve K M Lmax × ProbabilityMeasure (Icc (0 : ℝ) Lmax) →
       Measure (BoundedBiLipCurve K M Lmax × Icc (0 : ℝ) Lmax) :=
@@ -254,7 +259,7 @@ theorem exists_boundedBiLipAlbertiRep_of_mem_hull_le [CompactSpace K] [Measurabl
     rintro _ ⟨u, hu, v, hv, rfl⟩
     simp_rw [κ, Measure.prod_prod]
     exact ((Measure.measurable_coe hu).comp (Measure.measurable_dirac.comp measurable_fst)).mul
-      ((Measure.measurable_coe hv).comp (measurable_subtype_coe.comp measurable_snd))
+      ((Measure.measurable_coe hv).comp (measurable_subtypeVal.comp measurable_snd))
   let Q : Measure (BoundedBiLipCurve K M Lmax × Icc (0 : ℝ) Lmax) := P_prod.bind κ
   have hQ_prob : IsProbabilityMeasure Q := ⟨by
     rw [Measure.bind_apply MeasurableSet.univ hκ_meas.aemeasurable]; simp [κ]⟩
@@ -304,7 +309,7 @@ theorem exists_boundedBiLipAlbertiRep_of_mem_hull_le [CompactSpace K] [Measurabl
         simp [evalCurve, ht', γ.extendFun_apply ht'])
     change Q.condKernel γ {t | evalCurve x₀ (γ, t) ∈ B} = 0; rw [h_eq]
     change Q.condKernel γ (Subtype.val ⁻¹' (γ.dom ∩ γ.extendFun ⁻¹' B)) = 0
-    rw [← Measure.map_apply measurable_subtype_coe
+    rw [← Measure.map_apply measurable_subtypeVal
       (γ.dom_isCompact.isClosed.measurableSet.inter (γ.measurable_extendFun hB))]
     refine nonpos_iff_eq_zero.mp ((hvol _).trans ?_)
     rw [smul_apply, smul_eq_mul, Set.inter_comm,
@@ -337,22 +342,22 @@ theorem exists_boundedBiLipAlbertiRep_of_mem_hull_le [CompactSpace K] [Measurabl
           curveBarycenter_apply,
           ofReal_integral_eq_lintegral_ofReal (integrable_curvePushforward P f)
             (Eventually.of_forall fun p ↦ by
-              change 0 ≤ curvePushforward p.1 f
+              change 0 ≤ curvePushforward p.val f
               rw [curvePushforward_apply]; exact integral_nonneg fun _ ↦ hf _),
           h_map, Measure.lintegral_bind hκ_meas.aemeasurable hF_meas.aemeasurable]
         have hm := (Measure.measurable_lintegral hF_meas).comp hκ_meas
         change ∫⁻ p, ((fun μ ↦ ∫⁻ q, F_eval q ∂μ) ∘ κ) p ∂P_prod = _
-        rw [lintegral_map hm measurable_subtype_coe]
+        rw [lintegral_map hm measurable_subtypeVal]
         refine lintegral_congr_ae (Eventually.of_forall fun p ↦ ?_)
         simp only [Function.comp_apply, κ]
         rw [lintegral_prod _ hF_meas.aemeasurable, lintegral_dirac' _ (by fun_prop)]
-        have h_ae : ∀ᵐ t : Icc (0 : ℝ) Lmax ∂(p.1.2 : Measure _),
-            evalCurve x₀ (p.1.1, t) = p.1.1.extendFun t :=
-          (ae_mem_dom_of_mem_admissible p.2).mono fun t ht ↦ by
-            simp [evalCurve, ht, p.1.1.extendFun_apply ht]
+        have h_ae : ∀ᵐ t : Icc (0 : ℝ) Lmax ∂(p.val.2 : Measure _),
+            evalCurve x₀ (p.val.1, t) = p.val.1.extendFun t :=
+          (ae_mem_dom_of_mem_admissible p.property).mono fun t ht ↦ by
+            simp [evalCurve, ht, p.val.1.extendFun_apply ht]
         dsimp only [F_eval]
         rw [lintegral_congr_ae (h_ae.mono fun t ht ↦ by rw [ht]),
-          ← ofReal_integral_eq_lintegral_ofReal (integrable_comp_extendFun p.1 f)
+          ← ofReal_integral_eq_lintegral_ofReal (integrable_comp_extendFun p.val f)
             (Eventually.of_forall fun _ ↦ hf _), curvePushforward_apply]
       exact (ENNReal.ofReal_eq_ofReal_iff (integral_nonneg fun x ↦ hf x) (by
         rw [curveBarycenter_apply]
@@ -457,12 +462,12 @@ private lemma exists_admissible_of_volume_ge {M Lmax : ℝ}
     exact ENNReal.inv_mul_cancel hvol_pos.ne' hvol_top⟩
   refine ⟨(γ, ⟨σ, hσ_icc_prob⟩), ⟨hγ, ?_, ?_⟩, rfl⟩
   · change (σ.map Subtype.val) γ.dom = 1
-    rw [(MeasurableEmbedding.subtype_coe isClosed_Icc.measurableSet).map_comap, Subtype.range_coe,
+    rw [(MeasurableEmbedding.subtypeVal isClosed_Icc.measurableSet).map_comap, Subtype.range_coe,
       Measure.restrict_apply γ.dom_isCompact.isClosed.measurableSet,
       Set.inter_eq_left.mpr γ.dom_subset]
     dsimp only [σ_real]; simp [ENNReal.inv_mul_cancel hvol_pos.ne' hvol_top]
   · change σ.map Subtype.val ≤ (M₀ : ℝ≥0∞) • volume
-    rw [(MeasurableEmbedding.subtype_coe isClosed_Icc.measurableSet).map_comap, Subtype.range_coe]
+    rw [(MeasurableEmbedding.subtypeVal isClosed_Icc.measurableSet).map_comap, Subtype.range_coe]
     refine Measure.le_iff.mpr fun s hs ↦ ?_
     calc (σ_real.restrict (Icc 0 Lmax)) s ≤ σ_real s := Measure.restrict_le_self s
       _ ≤ (volume γ.dom)⁻¹ * volume s := by
@@ -494,9 +499,10 @@ theorem hahnBanach_alberti_dichotomy [CompactSpace K] [MeasurableSpace K] [Borel
           _ = Mwt * ∫ x, f x ∂μ := by rw [← add_mul, hab, one_mul]⟩
     have hA_closed : IsClosed A_dual := by
       have heq : A_dual = ⋂ f : {f : C(K, ℝ) // 0 ≤ f},
-          {ν : WeakDual ℝ C(K, ℝ) | ν f.1 ∈ Icc 0 (Mwt * ∫ x, f.1 x ∂μ)} := by ext ν; simp [A_dual]
+          {ν : WeakDual ℝ C(K, ℝ) | ν f.val ∈ Icc 0 (Mwt * ∫ x, f.val x ∂μ)} := by
+              ext ν; simp [A_dual]
       rw [heq]; exact isClosed_iInter fun f ↦ isClosed_Icc.preimage
-        (WeakBilin.eval_continuous (topDualPairing ℝ C(K, ℝ)) f.1)
+        (WeakDual.continuous_eval continuous_id f.val)
     by_cases h_inter : (albertiBarycenterHull K M Lmax Γ₀ M₀ ∩ A_dual).Nonempty
     · obtain ⟨lam, hlam_hull, hlam_A⟩ := h_inter
       exact Or.inl (exists_boundedBiLipAlbertiRep_of_mem_hull_le hΓ₀ hMwt.le μ hlam_hull
@@ -507,7 +513,8 @@ theorem hahnBanach_alberti_dichotomy [CompactSpace K] [MeasurableSpace K] [Borel
       obtain ⟨L, u₀, v₀, hL_hull, huv₀, hL_A⟩ := geometric_hahn_banach_compact_closed
         (convex_albertiBarycenterHull Γ₀ M₀) (isCompact_albertiBarycenterHull hΓ₀ M₀)
         hA_conv hA_closed hdisj
-      obtain ⟨f₀, hf₀⟩ := LinearMap.dualEmbedding_surjective (topDualPairing ℝ C(K, ℝ)) L
+      obtain ⟨f₀, hf₀⟩ :=
+        LinearMap.IsCompatibleDual.toStrongDual_surjective (WeakDual.pairing ℝ C(K, ℝ)) L
       let f : C(K, ℝ) := -f₀; let u : ℝ := -v₀; let v : ℝ := -u₀
       have h_eval (ν : WeakDual ℝ C(K, ℝ)) : ν f = -L ν := by
         have h1 : L ν = ν f₀ := (congrArg (fun g ↦ g ν) hf₀).symm; simp [f, h1]
@@ -564,7 +571,7 @@ theorem hahnBanach_alberti_dichotomy [CompactSpace K] [MeasurableSpace K] [Borel
               ≤ ∫ _t : Icc (0 : ℝ) Lmax, α ∂(p.2 : Measure _) :=
                 integral_mono_ae (integrable_comp_extendFun p f) (integrable_const α)
                   ((ae_mem_dom_of_mem_admissible hp).mono fun t ht ↦
-                    hγF ⟨⟨t.1, ht⟩, by simp [p.1.extendFun_apply ht]⟩)
+                    hγF ⟨⟨t.val, ht⟩, by simp [p.1.extendFun_apply ht]⟩)
             _ = α := by simp
         dsimp only [α] at h_le; linarith
   · refine Or.inr ⟨Set.univ, isCompact_univ, ?_, fun γ hγ _ ↦ ?_⟩
@@ -797,7 +804,7 @@ theorem isClosed_boundedBiLipCurve_incidence {K : Type*} [MetricSpace K] (M Lmax
   rintro ⟨γ', t'⟩ ⟨hγ', ht'⟩ ht_mem; dsimp only [mem_compl_iff, mem_ofPred_eq] at ht_mem
   obtain ⟨s, h1, _⟩ := γ.exists_graph_coord_lt (Metric.mem_ball.mp hγ') ⟨t', ht_mem⟩
   have h2 : |t' - t| < δ / 3 := by simpa [Real.dist_eq] using ht'
-  refine hball (Metric.mem_ball.mpr ?_) s.2
+  refine hball (Metric.mem_ball.mpr ?_) s.property
   rw [Real.dist_eq]; have h3 := abs_sub_le (s : ℝ) t' t; rw [abs_sub_comm (s : ℝ) t'] at h3
   linarith
 
@@ -865,7 +872,7 @@ theorem isClosed_secantLocus {K : Type*} [MetricSpace K] {n : ℕ}
       (𝓝 (f (γ.extendFun t'))) := by
     refine hf.continuousAt.tendsto.comp (tendsto_iff_dist_tendsto_zero.mpr ?_)
     refine squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ ?_) hδ_tend
-    rw [(u k).1.extendFun_apply (s k).2, γ.extendFun_apply ht', dist_comm]
+    rw [(u k).1.extendFun_apply (s k).property, γ.extendFun_apply ht', dist_comm]
     exact (hs_x k).le
   have hev_lt : ∀ᶠ k in atTop, |(s k : ℝ) - (u k).2| < 1 / ((m : ℝ) + 1) :=
     ((hs_tend.sub ht_tend).abs.eventually (Iio_mem_nhds hlt))
@@ -876,7 +883,8 @@ theorem isClosed_secantLocus {K : Type*} [MetricSpace K] {n : ℕ}
     ((hsx_tend.sub h_eval_t).sub ((hs_tend.sub ht_tend).smul tendsto_const_nhds)).norm
   have h_rhs : Tendsto (fun k ↦ ρ * |(s k : ℝ) - (u k).2|) atTop (𝓝 (ρ * |t' - t|)) :=
     tendsto_const_nhds.mul (hs_tend.sub ht_tend).abs
-  exact le_of_tendsto_of_tendsto h_lhs h_rhs (hev_lt.mono fun k hk ↦ (hu k).2 (s k : ℝ) (s k).2 hk)
+  exact le_of_tendsto_of_tendsto h_lhs h_rhs (hev_lt.mono fun k hk ↦ (hu k).2 (s k : ℝ)
+      (s k).property hk)
 
 /-- Along any cone-directed bounded bi-Lipschitz curve fragment `γ`, Lebesgue-a.e. `t ∈ γ.dom`
 lies in `secantLocus f M Lmax w ρ m` for some `w ∈ W` in a `(ρ / 2)`-net of the speed slice of
@@ -947,7 +955,7 @@ theorem ae_mem_iUnion_secantLocus {K : Type*} [MetricSpace K] {n : ℕ}
       exact pos_iff_ne_zero.mpr fun h0 ↦ by
         rw [h0, add_zero] at h1; exact not_le_of_gt h1 le_self_add
     have hne : (γ.dom ∩ Ioc t (t + r)).Nonempty :=
-      nonempty_iff_ne_empty.mpr fun h ↦ by simp [h] at hvol_pos
+      ne_empty_iff_nonempty.mp fun h ↦ by simp [h] at hvol_pos
     obtain ⟨t', ht'_dom, ht'_lo, ht'_hi⟩ := hne
     exact ⟨t', ht'_dom, ht'_lo, ht'_hi.trans (by linarith)⟩
   choose tk htk_dom htk_gt htk_le using h_gt
@@ -989,7 +997,8 @@ theorem ae_mem_iUnion_secantLocus {K : Type*} [MetricSpace K] {n : ℕ}
             simp only [Subtype.dist_eq, Real.dist_eq, abs_of_pos (sub_pos.mpr (htk_gt k))]
             rfl)
         calc ‖f (γ.toFun ⟨tk k, htk_dom k⟩) - f (γ.toFun ⟨t, ht_dom⟩)‖
-            ≤ C_lip * (max 0 M * (tk k - t)) := h1.trans (mul_le_mul_of_nonneg_left h2 C_lip.2)
+            ≤ C_lip * (max 0 M * (tk k - t)) :=
+                h1.trans (mul_le_mul_of_nonneg_left h2 C_lip.val_nonneg)
           _ = (tk k - t) * ((C_lip : ℝ) * max 0 M) := by ring)
   obtain ⟨w, hwW, hvw⟩ := mem_iUnion₂.mp (hW_cov ⟨hv_cone, hv_spd, hv_norm⟩)
   have htend_der : Tendsto (fun t' : ℝ ↦
@@ -1022,13 +1031,13 @@ theorem ae_mem_iUnion_secantLocus {K : Type*} [MetricSpace K] {n : ℕ}
 theorem measurable_boundedBiLipCurve_invParam {K : Type*} [MetricSpace K] [MeasurableSpace K]
     [BorelSpace K] {M Lmax : ℝ} (γ : BoundedBiLipCurve K M Lmax) : Measurable γ.invParam := by
   classical
-  have hcont : Continuous (fun x : γ.image ↦ γ.invParam x.1) :=
+  have hcont : Continuous (fun x : γ.image ↦ γ.invParam x.val) :=
     continuousOn_iff_continuous_domRestrict.mp γ.lipschitzOnWith_invParam.continuousOn
   have hemb : MeasurableEmbedding (Subtype.val : γ.image → K) :=
-    MeasurableEmbedding.subtype_coe γ.isCompact_image.isClosed.measurableSet
+    MeasurableEmbedding.subtypeVal γ.isCompact_image.isClosed.measurableSet
   intro s hs
   have heq : γ.invParam ⁻¹' s =
-      (Subtype.val '' ((fun x : γ.image ↦ γ.invParam x.1) ⁻¹' s)) ∪
+      (Subtype.val '' ((fun x : γ.image ↦ γ.invParam x.val) ⁻¹' s)) ∪
         (if (0 : ℝ) ∈ s then γ.imageᶜ else ∅) := by
     ext x; simp only [mem_preimage, mem_union, mem_image, Subtype.exists]
     by_cases hx : x ∈ γ.image

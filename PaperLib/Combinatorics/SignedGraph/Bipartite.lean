@@ -43,13 +43,18 @@ closure, signed forests, complete signed bigraphs, and sign-monotonicity.
   `SignLE.isSignedSimplicialEdge`, `SignLE.isSignedEdgeElimination`,
   `SignLE.isChordalSignedBigraph`, `IsChordalSignedBigraph.hasEdgeElimination`,
   `IsChordalSignedBigraph.isEmpty_cycleGraph_even`, `isChordalSignedBigraph_allPos_iff`.
+
+## References
+
+* Jing Huang, Ying Ying Ye, *Chordal signed graphs and signed bigraphs*, arXiv:2512.14886 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 private noncomputable def consEdgeEquiv {α : Type*} {E : Set α} {e : α} (he : e ∈ E) {m : ℕ}
     (τ : Fin m ≃ ↑(E \ {e})) : Fin (m + 1) ≃ E where
-  toFun := Fin.cases ⟨e, he⟩ (fun i ↦ ⟨(τ i).1, (τ i).2.1⟩)
+  toFun := Fin.cases ⟨e, he⟩ (fun i ↦ ⟨(τ i).val, (τ i).property.1⟩)
   invFun := fun ⟨x, hx⟩ ↦
     let _ := Classical.propDecidable (x = e)
     if hxe : x = e then 0 else (τ.symm ⟨x, hx, hxe⟩).succ
@@ -57,7 +62,7 @@ private noncomputable def consEdgeEquiv {α : Type*} {E : Set α} {e : α} (he :
     induction i using Fin.cases with
     | zero => simp
     | succ j =>
-      have hne : (τ j).1 ≠ e := (τ j).2.2
+      have hne : (τ j).val ≠ e := (τ j).property.2
       dsimp only [Fin.cases_succ]; split_ifs with h
       · exact absurd h hne
       · exact congrArg Fin.succ (τ.symm_apply_apply _)
@@ -88,7 +93,7 @@ section SimplicialEdge
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 /-- The open edge neighborhood `(G.neighborSet u ∪ G.neighborSet v) \ {u, v}`. -/
-def edgeNeighborhood (G : SimpleGraph V) (u v : V) : Set V :=
+@[expose] def edgeNeighborhood (G : SimpleGraph V) (u v : V) : Set V :=
   (G.neighborSet u ∪ G.neighborSet v) \ {u, v}
 
 theorem edgeNeighborhood_def (G : SimpleGraph V) (u v : V) :
@@ -116,7 +121,7 @@ theorem IsBipartiteWith.edgeNeighborhood_inter_right {X Y : Set V} (h : G.IsBipa
 
 /-- `G.IsSimplicialAdj u v` holds when `u` and `v` are adjacent and every neighbor of `v` other than
 `u` is adjacent to every neighbor of `u` other than `v`. -/
-def IsSimplicialAdj (G : SimpleGraph V) (u v : V) : Prop :=
+@[expose] def IsSimplicialAdj (G : SimpleGraph V) (u v : V) : Prop :=
   G.Adj u v ∧ ∀ ⦃x⦄, x ∈ G.neighborSet v \ {u} → ∀ ⦃y⦄, y ∈ G.neighborSet u \ {v} → G.Adj x y
 
 theorem isSimplicialAdj_def (G : SimpleGraph V) (u v : V) : G.IsSimplicialAdj u v =
@@ -152,7 +157,7 @@ theorem Iso.isSimplicialAdj_iff (e : G ≃g H) {u v : V} :
   simpa using e.map_rel_iff.mpr (h hx' hy')
 
 /-- An edge `e ∈ G.edgeSet` is **simplicial** if its endpoints form a simplicial adjacent pair. -/
-def IsSimplicialEdge (G : SimpleGraph V) (e : Sym2 V) : Prop :=
+@[expose] def IsSimplicialEdge (G : SimpleGraph V) (e : Sym2 V) : Prop :=
   e ∈ G.edgeSet ∧ ∀ u v, e = s(u, v) → G.IsSimplicialAdj u v
 
 theorem isSimplicialEdge_def (G : SimpleGraph V) (e : Sym2 V) :
@@ -170,7 +175,7 @@ theorem IsSimplicialEdge.mem_edgeSet {e : Sym2 V} (h : G.IsSimplicialEdge e) : e
 
 /-- `σ : Fin m ≃ G.edgeSet` is a **simplicial edge-without-vertex elimination ordering** of `G`
 if each `σ i` is simplicial in the graph obtained by deleting `σ 0, …, σ (i - 1)`. -/
-def IsEdgeElimination (G : SimpleGraph V) {m : ℕ} (σ : Fin m ≃ G.edgeSet) : Prop :=
+@[expose] def IsEdgeElimination (G : SimpleGraph V) {m : ℕ} (σ : Fin m ≃ G.edgeSet) : Prop :=
   ∀ i : Fin m,
     (G.deleteEdges ((Subtype.val ∘ σ) '' {j : Fin m | j < i})).IsSimplicialEdge (σ i).val
 
@@ -185,7 +190,7 @@ theorem isEdgeElimination_def (G : SimpleGraph V) {m : ℕ} (σ : Fin m ≃ G.ed
   Iff.rfl
 
 /-- `G` admits a classical perfect edge-without-vertex elimination ordering. -/
-def HasEdgeElimination (G : SimpleGraph V) : Prop :=
+@[expose] def HasEdgeElimination (G : SimpleGraph V) : Prop :=
   ∃ (m : ℕ) (σ : Fin m ≃ G.edgeSet), G.IsEdgeElimination σ
 
 theorem hasEdgeElimination_def (G : SimpleGraph V) :
@@ -211,7 +216,7 @@ theorem HasEdgeElimination.of_deleteEdges_singleton {e : Sym2 V} (he : G.IsSimpl
   | zero => rw [consEdgeEquiv_image_Iio_zero, deleteEdges_empty]; exact he
   | succ i =>
     rw [consEdgeEquiv_image_Iio_succ, ← deleteEdges_deleteEdges]
-    change ((G.deleteEdges {e}).deleteEdges _).IsSimplicialEdge (τ' i).1
+    change ((G.deleteEdges {e}).deleteEdges _).IsSimplicialEdge (τ' i).val
     simpa [τ'] using hτ i
 
 private lemma isBipartite_of_deleteEdges_singleton_aux {G : SimpleGraph V} {u v : V}
@@ -251,8 +256,8 @@ theorem IsBipartite.of_deleteEdges_singleton_of_isSimplicialAdj {u v : V}
     · by_cases hu : G.neighborSet u \ {v} = ∅
       · exact isBipartite_of_deleteEdges_singleton_aux hsim.symm c
           (fun a b hab h ↦ hc hab fun h' ↦ h (h'.trans Sym2.eq_swap)) hne.symm hu
-      · obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hv
-        obtain ⟨y, hy⟩ := Set.nonempty_iff_ne_empty.mpr hu
+      · obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hv
+        obtain ⟨y, hy⟩ := Set.ne_empty_iff_nonempty.mp hu
         have hvx : s(v, x) ≠ s(u, v) := fun h ↦
           (Sym2.eq_iff.mp h).elim (fun ⟨hvu, _⟩ ↦ hsim.adj.ne hvu.symm) fun ⟨_, hxu⟩ ↦ hx.2 hxu
         have huy : s(u, y) ≠ s(u, v) := fun h ↦
@@ -271,6 +276,7 @@ section NonSeparable
 variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
 
 /-- A bipartite graph is **separable** if it contains an induced `2K₂` (`twoK2Graph`). -/
+@[expose]
 def IsSeparableBigraph (G : SimpleGraph V) : Prop := G.IsBipartite ∧ Nonempty (twoK2Graph ↪g G)
 
 theorem isSeparableBigraph_def (G : SimpleGraph V) :
@@ -280,6 +286,7 @@ theorem isSeparableBigraph_def (G : SimpleGraph V) :
     G.IsSeparableBigraph ↔ G.IsBipartite ∧ Nonempty (twoK2Graph ↪g G) := Iff.rfl
 
 /-- A bipartite graph is **non-separable** if it is `2K₂`-free (`IsEmpty (twoK2Graph ↪g G)`). -/
+@[expose]
 def IsNonSeparableBigraph (G : SimpleGraph V) : Prop := G.IsBipartite ∧ IsEmpty (twoK2Graph ↪g G)
 
 theorem isNonSeparableBigraph_def (G : SimpleGraph V) :
@@ -311,7 +318,7 @@ theorem Iso.isNonSeparableBigraph_iff (e : G ≃g H) :
 /-- A pair of bijections `x : Fin α ≃ X` and `y : Fin β ≃ Y` onto a bipartition `(X, Y)` of
 `G` is a **canonical ordering** if neighborhoods along `x` are antitone and neighborhoods along
 `y` are monotone. -/
-def IsCanonicalOrdering (G : SimpleGraph V) {X Y : Set V} {α β : ℕ}
+@[expose] def IsCanonicalOrdering (G : SimpleGraph V) {X Y : Set V} {α β : ℕ}
     (x : Fin α ≃ X) (y : Fin β ≃ Y) : Prop :=
   G.IsBipartiteWith X Y ∧ X ∪ Y = Set.univ ∧
     (∀ ⦃i₁ i₂ : Fin α⦄, i₁ ≤ i₂ → G.neighborSet (x i₂).val ⊆ G.neighborSet (x i₁).val) ∧
@@ -394,17 +401,17 @@ theorem tfae_isNonSeparableBigraph_of_bipartiteWith [Finite V] {X Y : Set V}
   tfae_have 2 → 3 := by
     classical
     have := Fintype.ofFinite V; intro hXY
-    obtain ⟨α, x, hx⟩ := orderedEquivOfFin (S := X) (fun a b ↦ G.degree b.1 ≤ G.degree a.1)
+    obtain ⟨α, x, hx⟩ := orderedEquivOfFin (S := X) (fun a b ↦ G.degree b.val ≤ G.degree a.val)
       (fun _ _ _ h₁ h₂ ↦ h₂.trans h₁) (fun a b ↦ le_total _ _)
-    obtain ⟨β, y, hy⟩ := orderedEquivOfFin (S := Y) (fun a b ↦ G.degree a.1 ≤ G.degree b.1)
+    obtain ⟨β, y, hy⟩ := orderedEquivOfFin (S := Y) (fun a b ↦ G.degree a.val ≤ G.degree b.val)
       (fun _ _ _ h₁ h₂ ↦ h₁.trans h₂) (fun a b ↦ le_total _ _)
     refine ⟨α, β, x, y, hbip, huniv, fun i₁ i₂ hle ↦ ?_, fun j₁ j₂ hle ↦ ?_⟩
     · exact (eq_or_lt_of_le hle).elim (fun h ↦ h ▸ Set.Subset.rfl) fun hlt ↦
         neighborSet_subset_of_card_le_of_cmp (hx hlt)
-          ((isNestedBipartition_iff.mp hXY).2.2.1 (x i₁).2 (x i₂).2)
+          ((isNestedBipartition_iff.mp hXY).2.2.1 (x i₁).property (x i₂).property)
     · exact (eq_or_lt_of_le hle).elim (fun h ↦ h ▸ Set.Subset.rfl) fun hlt ↦
         neighborSet_subset_of_card_le_of_cmp (hy hlt)
-          ((isNestedBipartition_iff.mp hXY).2.2.2 (y j₁).2 (y j₂).2).symm
+          ((isNestedBipartition_iff.mp hXY).2.2.2 (y j₁).property (y j₂).property).symm
   tfae_have 3 → 1 := by
     rintro ⟨_, _, _, _, hord⟩; exact isNonSeparableBigraph_iff_isChainGraph.mpr
       (isChainGraph_iff_exists_isNestedBipartition.mpr ⟨X, Y, hord.isNestedBipartition⟩)
@@ -423,7 +430,7 @@ theorem IsNonSeparableBigraph.exists_isCanonicalOrdering [Finite V]
 theorem IsCanonicalOrdering.neighborSet_zero_eq {X Y : Set V} {α β : ℕ}
     {x : Fin α ≃ X} {y : Fin β ≃ Y} (hord : G.IsCanonicalOrdering x y)
     (hiso : ∀ v : V, ¬ G.IsIsolated v) (hα : 0 < α) : G.neighborSet (x ⟨0, hα⟩).val = Y := by
-  refine Set.Subset.antisymm (isBipartiteWith_neighborSet_subset hord.1 (x ⟨0, hα⟩).2)
+  refine Set.Subset.antisymm (isBipartiteWith_neighborSet_subset hord.1 (x ⟨0, hα⟩).property)
     fun w hwY ↦ ?_
   obtain ⟨u, hwu⟩ := exists_adj_iff_not_isIsolated.mpr (hiso w)
   let i : Fin α := x.symm ⟨u, hord.1.mem_of_mem_adj' hwY hwu.symm⟩
@@ -435,7 +442,7 @@ theorem IsCanonicalOrdering.neighborSet_last_eq {X Y : Set V} {α β : ℕ}
     (hiso : ∀ v : V, ¬ G.IsIsolated v) (hβ : 0 < β) :
     G.neighborSet (y ⟨β - 1, Nat.sub_lt hβ zero_lt_one⟩).val = X := by
   refine Set.Subset.antisymm
-    (isBipartiteWith_neighborSet_subset' hord.1 (y ⟨β - 1, Nat.sub_lt hβ zero_lt_one⟩).2)
+    (isBipartiteWith_neighborSet_subset' hord.1 (y ⟨β - 1, Nat.sub_lt hβ zero_lt_one⟩).property)
     fun u huX ↦ ?_
   obtain ⟨w, huw⟩ := exists_adj_iff_not_isIsolated.mpr (hiso u)
   let j : Fin β := y.symm ⟨w, hord.1.mem_of_mem_adj huX huw⟩
@@ -446,7 +453,8 @@ across `Y`. -/
 theorem IsCanonicalOrdering.neighborSet_eq_of_adj_zero {X Y : Set V} {α β : ℕ}
     {x : Fin α ≃ X} {y : Fin β ≃ Y} (hord : G.IsCanonicalOrdering x y) (hβ : 0 < β)
     {i : Fin α} (hadj : G.Adj (x i).val (y ⟨0, hβ⟩).val) : G.neighborSet (x i).val = Y := by
-  refine Set.Subset.antisymm (isBipartiteWith_neighborSet_subset hord.1 (x i).2) fun w hwY ↦ ?_
+  refine Set.Subset.antisymm (isBipartiteWith_neighborSet_subset hord.1
+      (x i).property) fun w hwY ↦ ?_
   let j : Fin β := y.symm ⟨w, hwY⟩
   simpa [j] using (hord.2.2.2 (Fin.le_def.mpr (Nat.zero_le j.val)) hadj.symm).symm
 
@@ -456,10 +464,10 @@ theorem IsCanonicalOrdering.isSimplicialAdj_of_adj_zero {X Y : Set V} {α β : �
     {i : Fin α} (hadj : G.Adj (x i).val (y ⟨0, hβ⟩).val) :
     G.IsSimplicialAdj (x i).val (y ⟨0, hβ⟩).val := by
   refine ⟨hadj, fun u' hu' w' hw' ↦ ?_⟩
-  let k : Fin α := x.symm ⟨u', hord.1.mem_of_mem_adj' (y ⟨0, hβ⟩).2 hu'.1.symm⟩
+  let k : Fin α := x.symm ⟨u', hord.1.mem_of_mem_adj' (y ⟨0, hβ⟩).property hu'.1.symm⟩
   have hxk : G.Adj (x k).val (y ⟨0, hβ⟩).val := by simpa [k] using hu'.1.symm
   simpa [k] using ((hord.neighborSet_eq_of_adj_zero hβ hxk).symm.subset
-    (hord.1.mem_of_mem_adj (x i).2 hw'.1))
+    (hord.1.mem_of_mem_adj (x i).property hw'.1))
 
 /-- In an isolate-free canonical ordering with nonempty parts, `{x₀, y₀}` is a simplicial edge. -/
 theorem IsCanonicalOrdering.isSimplicialAdj_zero_zero {X Y : Set V} {α β : ℕ}
@@ -467,7 +475,7 @@ theorem IsCanonicalOrdering.isSimplicialAdj_zero_zero {X Y : Set V} {α β : ℕ
     (hiso : ∀ v : V, ¬ G.IsIsolated v) (hα : 0 < α) (hβ : 0 < β) :
     G.IsSimplicialAdj (x ⟨0, hα⟩).val (y ⟨0, hβ⟩).val :=
   hord.isSimplicialAdj_of_adj_zero hβ
-    ((hord.neighborSet_zero_eq hiso hα).symm.subset (y ⟨0, hβ⟩).2)
+    ((hord.neighborSet_zero_eq hiso hα).symm.subset (y ⟨0, hβ⟩).property)
 
 private lemma twoK2_cross_contradiction {G : SimpleGraph V} {u v p q r s : V}
     (hsim : G.IsSimplicialAdj u v) (hpq : G.Adj p q) (hrs : G.Adj r s)
@@ -529,7 +537,7 @@ theorem IsNonSeparableBigraph.hasEdgeElimination [Finite V] (hG : G.IsNonSeparab
     by_cases hemp : H.edgeSet = ∅
     · have : IsEmpty ↑H.edgeSet := ⟨fun ⟨e, he⟩ ↦ by rw [hemp] at he; exact he⟩
       exact ⟨0, Equiv.equivOfIsEmpty _ _, fun i ↦ Fin.elim0 i⟩
-    · obtain ⟨e₀, he₀⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨e₀, he₀⟩ := Set.ne_empty_iff_nonempty.mp hemp
       let Hs := H.induce H.support
       obtain ⟨X, Y, α, β, x, y, hord⟩ := (hH.induce H.support).exists_isCanonicalOrdering
       obtain ⟨v₀, hv₀⟩ : H.support.Nonempty := by
@@ -565,8 +573,8 @@ theorem IsCanonicalOrdering.exists_nonadj_of_not_isSimplicialAdj {X Y : Set V} {
       G.Adj (x k).val (y j).val ∧ G.Adj (x i).val (y l).val ∧ ¬ G.Adj (x k).val (y l).val := by
   rw [isSimplicialAdj_iff] at hns; push Not at hns
   obtain ⟨u, hu, w, hw, hnuw⟩ := hns hadj
-  let k : Fin α := x.symm ⟨u, hord.1.mem_of_mem_adj' (y j).2 hu.1.symm⟩
-  let l : Fin β := y.symm ⟨w, hord.1.mem_of_mem_adj (x i).2 hw.1⟩
+  let k : Fin α := x.symm ⟨u, hord.1.mem_of_mem_adj' (y j).property hu.1.symm⟩
+  let l : Fin β := y.symm ⟨w, hord.1.mem_of_mem_adj (x i).property hw.1⟩
   have hxk : (x k).val = u := by simp [k]
   have hyl : (y l).val = w := by simp [l]
   have hik : i < k := by
@@ -596,7 +604,7 @@ variable {V : Type*} {G : SignedSimpleGraph V}
     (allPos H).neighborSet v = H.neighborSet v := rfl
 
 /-- A signed graph is a **signed bigraph** if its underlying simple graph is bipartite. -/
-def IsSignedBigraph (G : SignedSimpleGraph V) : Prop := G.toSimpleGraph.IsBipartite
+@[expose] def IsSignedBigraph (G : SignedSimpleGraph V) : Prop := G.toSimpleGraph.IsBipartite
 
 theorem isSignedBigraph_def (G : SignedSimpleGraph V) :
     G.IsSignedBigraph = G.toSimpleGraph.IsBipartite := rfl
@@ -605,7 +613,7 @@ theorem isSignedBigraph_def (G : SignedSimpleGraph V) :
     G.IsSignedBigraph ↔ G.toSimpleGraph.IsBipartite := Iff.rfl
 
 /-- `G.IsSignedBigraphWith X Y` holds when `(X, Y)` is a bipartition of `G.toSimpleGraph`. -/
-def IsSignedBigraphWith (G : SignedSimpleGraph V) (X Y : Set V) : Prop :=
+@[expose] def IsSignedBigraphWith (G : SignedSimpleGraph V) (X Y : Set V) : Prop :=
   G.toSimpleGraph.IsBipartiteWith X Y
 
 theorem isSignedBigraphWith_def (G : SignedSimpleGraph V) (X Y : Set V) :
@@ -640,7 +648,7 @@ theorem IsSignedBigraph.exists_bipartition (h : G.IsSignedBigraph) :
 
 /-- A subset `S` induces a **positive biclique** with respect to `(X, Y)` if every cross-pair
 between `S ∩ X` and `S ∩ Y` is positively adjacent in `G`. -/
-def IsPositiveBiclique (G : SignedSimpleGraph V) (X Y S : Set V) : Prop :=
+@[expose] def IsPositiveBiclique (G : SignedSimpleGraph V) (X Y S : Set V) : Prop :=
   ∀ ⦃x⦄, x ∈ S ∩ X → ∀ ⦃y⦄, y ∈ S ∩ Y → G.PosAdj x y
 
 theorem isPositiveBiclique_def (G : SignedSimpleGraph V) (X Y S : Set V) :
@@ -651,7 +659,7 @@ theorem isPositiveBiclique_def (G : SignedSimpleGraph V) (X Y S : Set V) :
 
 /-- `G.IsSignedSimplicialAdj u v` holds when `G.Adj u v` and every neighbor of `v` other than
 `u` is positively adjacent to every neighbor of `u` other than `v`. -/
-def IsSignedSimplicialAdj (G : SignedSimpleGraph V) (u v : V) : Prop :=
+@[expose] def IsSignedSimplicialAdj (G : SignedSimpleGraph V) (u v : V) : Prop :=
   G.Adj u v ∧ ∀ ⦃x⦄, x ∈ G.neighborSet v \ {u} → ∀ ⦃y⦄, y ∈ G.neighborSet u \ {v} → G.PosAdj x y
 
 theorem isSignedSimplicialAdj_def (G : SignedSimpleGraph V) (u v : V) :
@@ -677,7 +685,8 @@ theorem IsSignedSimplicialAdj.isSimplicialAdj {u v : V} (h : G.IsSignedSimplicia
     G.toSimpleGraph.IsSimplicialAdj u v := ⟨h.1, fun _ hx _ hy ↦ (h.2 hx hy).adj⟩
 
 @[simp] theorem isSignedSimplicialAdj_allPos_iff (H : SimpleGraph V) (u v : V) :
-    (allPos H).IsSignedSimplicialAdj u v ↔ H.IsSimplicialAdj u v := Iff.rfl
+    (allPos H).IsSignedSimplicialAdj u v ↔ H.IsSimplicialAdj u v := by
+  simp [IsSignedSimplicialAdj, SimpleGraph.IsSimplicialAdj]
 
 /-- On a bipartition `(X, Y)` with `u ∈ X` and `v ∈ Y`, signed simpliciality of `{u, v}` is
 equivalent to `G.Adj u v` together with `G.IsPositiveBiclique X Y (edgeNeighborhood u v)`. -/
@@ -691,7 +700,7 @@ theorem isSignedSimplicialAdj_iff_isPositiveBiclique {X Y : Set V}
 
 /-- An edge `e ∈ G.edgeSet` is **signed simplicial** if its endpoints form a signed simplicial
 adjacent pair. -/
-def IsSignedSimplicialEdge (G : SignedSimpleGraph V) (e : Sym2 V) : Prop :=
+@[expose] def IsSignedSimplicialEdge (G : SignedSimpleGraph V) (e : Sym2 V) : Prop :=
   e ∈ G.edgeSet ∧ ∀ u v, e = s(u, v) → G.IsSignedSimplicialAdj u v
 
 theorem isSignedSimplicialEdge_def (G : SignedSimpleGraph V) (e : Sym2 V) :
@@ -720,6 +729,7 @@ theorem IsSignedSimplicialEdge.isSimplicialEdge {e : Sym2 V} (h : G.IsSignedSimp
 
 /-- `σ : Fin m ≃ G.edgeSet` is a **signed simplicial edge-without-vertex elimination ordering** of
 `G` if each `σ i` is signed simplicial after deleting `σ 0, …, σ (i - 1)`. -/
+@[expose]
 def IsSignedEdgeElimination (G : SignedSimpleGraph V) {m : ℕ} (σ : Fin m ≃ G.edgeSet) : Prop :=
   ∀ i : Fin m,
     (G.deleteEdges ((Subtype.val ∘ σ) '' {j : Fin m | j < i})).IsSignedSimplicialEdge (σ i).val
@@ -736,7 +746,7 @@ theorem isSignedEdgeElimination_def (G : SignedSimpleGraph V) {m : ℕ} (σ : Fi
 
 /-- A signed graph is a **chordal signed bigraph** if it is bipartite and its edge set admits a
 signed simplicial edge-without-vertex elimination ordering. -/
-def IsChordalSignedBigraph (G : SignedSimpleGraph V) : Prop :=
+@[expose] def IsChordalSignedBigraph (G : SignedSimpleGraph V) : Prop :=
   G.IsSignedBigraph ∧ ∃ (m : ℕ) (σ : Fin m ≃ G.edgeSet), G.IsSignedEdgeElimination σ
 
 theorem isChordalSignedBigraph_def (G : SignedSimpleGraph V) :
@@ -757,6 +767,7 @@ theorem IsChordalSignedBigraph.isSignedBigraph (h : G.IsChordalSignedBigraph) :
   ⟨SimpleGraph.IsBipartite.bot V, 0, Equiv.equivOfIsEmpty _ _, fun i ↦ Fin.elim0 i⟩
 
 /-- A signed graph is a **separable bigraph** if its underlying simple graph is separable. -/
+@[expose]
 def IsSeparableBigraph (G : SignedSimpleGraph V) : Prop := G.toSimpleGraph.IsSeparableBigraph
 
 theorem isSeparableBigraph_def (G : SignedSimpleGraph V) :
@@ -767,6 +778,7 @@ theorem isSeparableBigraph_def (G : SignedSimpleGraph V) :
 
 /-- A signed graph is a **non-separable bigraph** if its underlying simple graph is
 non-separable. -/
+@[expose]
 def IsNonSeparableBigraph (G : SignedSimpleGraph V) : Prop := G.toSimpleGraph.IsNonSeparableBigraph
 
 theorem isNonSeparableBigraph_def (G : SignedSimpleGraph V) :
@@ -798,7 +810,7 @@ theorem IsChordalSignedBigraph.of_deleteEdges_singleton {e : Sym2 V}
   | zero => rw [consEdgeEquiv_image_Iio_zero, deleteEdges_empty]; exact he
   | succ i =>
     rw [consEdgeEquiv_image_Iio_succ, ← deleteEdges_deleteEdges]
-    change ((G.deleteEdges {e}).deleteEdges _).IsSignedSimplicialEdge (τ' i).1
+    change ((G.deleteEdges {e}).deleteEdges _).IsSignedSimplicialEdge (τ' i).val
     simpa [τ'] using hτ i
 
 /-- Every nontrivial chordal signed bigraph possesses at least one signed simplicial edge. -/
@@ -853,31 +865,31 @@ theorem Embedding.isChordalSignedBigraph (f : H ↪sg G) (hG : G.IsChordalSigned
         rcases hab with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
         exacts [.inl ⟨f.injective h₁, f.injective h₂⟩, .inr ⟨f.injective h₁, f.injective h₂⟩]
   let S : Finset (Fin m) :=
-    Finset.univ.filter (fun i ↦ (σ i).1 ∈ Set.range (fun e : H.edgeSet ↦ Sym2.map f e.1))
+    Finset.univ.filter (fun i ↦ (σ i).val ∈ Set.range (fun e : H.edgeSet ↦ Sym2.map f e.val))
   let n := S.card; let ι : Fin n ↪o Fin m := S.orderEmbOfFin rfl
-  have hex_edge (k : Fin n) : ∃ e : H.edgeSet, Sym2.map f e.1 = (σ (ι k)).1 :=
+  have hex_edge (k : Fin n) : ∃ e : H.edgeSet, Sym2.map f e.val = (σ (ι k)).val :=
     (Finset.mem_filter.mp (Finset.orderEmbOfFin_mem S rfl k)).2
   let toH : Fin n → H.edgeSet := fun k ↦ (hex_edge k).choose
-  have htoH (k : Fin n) : Sym2.map f (toH k).1 = (σ (ι k)).1 := (hex_edge k).choose_spec
+  have htoH (k : Fin n) : Sym2.map f (toH k).val = (σ (ι k)).val := (hex_edge k).choose_spec
   let τ : Fin n ≃ H.edgeSet := Equiv.ofBijective toH
     ⟨fun _ _ heq ↦ ι.injective (σ.injective (Subtype.ext (by rw [← htoH _, ← htoH _, heq]))),
      fun e ↦ by
-       have hmem : Sym2.map f e.1 ∈ G.edgeSet := by
+       have hmem : Sym2.map f e.val ∈ G.edgeSet := by
          rcases e with ⟨e, he⟩; induction e using Sym2.ind; exact f.map_adj_iff.mpr he
-       let i := σ.symm ⟨Sym2.map f e.1, hmem⟩
+       let i := σ.symm ⟨Sym2.map f e.val, hmem⟩
        have hiS : i ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, e, by simp [i]⟩
        obtain ⟨k, hk⟩ := Set.mem_range.mp ((Finset.range_orderEmbOfFin S rfl).ge hiS)
        exact ⟨k, Subtype.ext (hinj_map (by rw [htoH k, hk]; simp [i]))⟩⟩
   refine ⟨⟨c.comp f.toEmbedding.toHom⟩, n, τ, fun k ↦ ?_⟩
   let i := ι k
-  obtain ⟨u, v, huv⟩ : ∃ u v, (τ k).1 = s(u, v) := by
+  obtain ⟨u, v, huv⟩ : ∃ u v, (τ k).val = s(u, v) := by
     obtain ⟨e, _⟩ := τ k; induction e using Sym2.ind with | _ u v => exact ⟨u, v, rfl⟩
   rw [huv, isSignedSimplicialEdge_mk]
   have h_prev {a b : W} (hmem : s(a, b) ∈ (Subtype.val ∘ τ) '' {l : Fin n | l < k}) :
       s(f a, f b) ∈ (Subtype.val ∘ σ) '' {j : Fin m | j < i} := by
     obtain ⟨l, hl, hle⟩ := hmem; refine ⟨ι l, ι.strictMono hl, ?_⟩
-    dsimp only [Function.comp_apply] at hle; change (σ (ι l)).1 = s(f a, f b)
-    rw [← htoH l]; change Sym2.map f (τ l).1 = s(f a, f b); rw [hle, Sym2.map_mk]
+    dsimp only [Function.comp_apply] at hle; change (σ (ι l)).val = s(f a, f b)
+    rw [← htoH l]; change Sym2.map f (τ l).val = s(f a, f b); rw [hle, Sym2.map_mk]
   have h_not_prev {a b : W} (hab : H.Adj a b)
       (hnot : s(a, b) ∉ (Subtype.val ∘ τ) '' {l : Fin n | l < k}) :
       s(f a, f b) ∉ (Subtype.val ∘ σ) '' {j : Fin m | j < i} := by
@@ -885,13 +897,13 @@ theorem Embedding.isChordalSignedBigraph (f : H ↪sg G) (hG : G.IsChordalSigned
     have hjS : j ∈ S := Finset.mem_filter.mpr
       ⟨Finset.mem_univ _, ⟨s(a, b), hab⟩, by simpa using hje.symm⟩
     obtain ⟨l, rfl⟩ := Set.mem_range.mp ((Finset.range_orderEmbOfFin S rfl).ge hjS)
-    change (σ (ι l)).1 = s(f a, f b) at hje
+    change (σ (ι l)).val = s(f a, f b) at hje
     exact hnot ⟨l, ι.lt_iff_lt.mp hj, hinj_map (by
-      change Sym2.map f (toH l).1 = Sym2.map f s(a, b); rw [htoH l, hje]; rfl)⟩
+      change Sym2.map f (toH l).val = Sym2.map f s(a, b); rw [htoH l, hje]; rfl)⟩
   have hσi : (G.deleteEdges ((Subtype.val ∘ σ) '' {j : Fin m | j < i})).IsSignedSimplicialAdj
       (f u) (f v) := (hσ i).2 (f u) (f v) (by
-    change (σ (ι k)).1 = s(f u, f v); rw [← htoH k]
-    change Sym2.map f (τ k).1 = s(f u, f v); rw [huv, Sym2.map_mk])
+    change (σ (ι k)).val = s(f u, f v); rw [← htoH k]
+    change Sym2.map f (τ k).val = s(f u, f v); rw [huv, Sym2.map_mk])
   refine ⟨(H.deleteEdges_adj _ _ _).mpr ⟨f.map_adj_iff.mp ((G.deleteEdges_adj _ _ _).mp
       hσi.adj).1, fun hdel ↦ ((G.deleteEdges_adj _ _ _).mp hσi.adj).2 (h_prev hdel)⟩,
     fun x hx y hy ↦ ?_⟩
@@ -956,7 +968,7 @@ theorem isChordalSignedBigraph_of_isAcyclic [Finite V] (hF : G.toSimpleGraph.IsA
     by_cases hemp : H.edgeSet = ∅
     · have : IsEmpty ↑H.edgeSet := ⟨fun ⟨e, he⟩ ↦ by rw [hemp] at he; exact he⟩
       exact ⟨hacyc.isBipartite, 0, Equiv.equivOfIsEmpty _ _, fun i ↦ Fin.elim0 i⟩
-    · obtain ⟨e₀, he₀⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+    · obtain ⟨e₀, he₀⟩ := Set.ne_empty_iff_nonempty.mp hemp
       have hne_V : Nonempty V := by induction e₀ using Sym2.ind with | _ a _ => exact ⟨a⟩
       obtain ⟨u, v, p, hp, hmax⟩ :=
         SimpleGraph.Walk.exists_isPath_forall_isPath_length_le_length H.toSimpleGraph
@@ -1006,28 +1018,29 @@ theorem isChordalSignedBigraph_of_isCompleteBetween_of_exists_isSignedSimplicial
   have hβ : 0 < β := Fintype.card_pos_iff.mpr ⟨⟨v₀, huv₀.2.2⟩⟩
   let x : Fin α ≃ X := (Equiv.swap ⟨0, hα⟩ (ex0 ⟨u₀, huv₀.2.1⟩)).trans ex0.symm
   let y : Fin β ≃ Y := (Equiv.swap ⟨0, hβ⟩ (ey0 ⟨v₀, huv₀.2.2⟩)).trans ey0.symm
-  have hx0 : (x ⟨0, hα⟩).1 = u₀ := by simp [x]
-  have hy0 : (y ⟨0, hβ⟩).1 = v₀ := by simp [y]
+  have hx0 : (x ⟨0, hα⟩).val = u₀ := by simp [x]
+  have hy0 : (y ⟨0, hβ⟩).val = v₀ := by simp [y]
   have hidx_lt {p q : Fin α × Fin β} :
       finProdFinEquiv p < finProdFinEquiv q ↔ p.1 < q.1 ∨ p.1 = q.1 ∧ p.2 < q.2 := by
-    change p.2.1 + β * p.1.1 < q.2.1 + β * q.1.1 ↔ _
+    change p.2.val + β * p.1.val < q.2.val + β * q.1.val ↔ _
     constructor
-    · intro hlt; by_cases hpq : p.1.1 < q.1.1; exacts [.inl hpq, by
-        by_cases hqp : q.1.1 < p.1.1
-        · have : β * q.1.1 + β ≤ β * p.1.1 := by nlinarith
+    · intro hlt; by_cases hpq : p.1.val < q.1.val; exacts [.inl hpq, by
+        by_cases hqp : q.1.val < p.1.val
+        · have : β * q.1.val + β ≤ β * p.1.val := by nlinarith
           have := p.2.isLt; have := q.2.isLt; omega
         · have heq : p.1 = q.1 := Fin.ext (by omega)
           refine .inr ⟨heq, ?_⟩; rw [heq] at hlt; omega]
     · rintro (hlt | ⟨heq, hlt⟩)
-      · have hmul : β * (p.1.1 + 1) ≤ β * q.1.1 := Nat.mul_le_mul_left _ hlt
+      · have hmul : β * (p.1.val + 1) ≤ β * q.1.val := Nat.mul_le_mul_left _ hlt
         rw [Nat.mul_add, Nat.mul_one] at hmul; have := p.2.isLt; have := q.2.isLt; omega
-      · rw [heq]; change p.2.1 < q.2.1 at hlt; omega
+      · rw [heq]; change p.2.val < q.2.val at hlt; omega
   let edgeFun : Fin α × Fin β → G.edgeSet := fun p ↦
-    ⟨s((x p.1).1, (y p.2).1), hcomp (x p.1).2 (y p.2).2⟩
+    ⟨s((x p.1).val, (y p.2).val), hcomp (x p.1).property (y p.2).property⟩
   have hedge_inj : Function.Injective edgeFun := fun ⟨a₁, b₁⟩ ⟨a₂, b₂⟩ heq ↦
     (Sym2.eq_iff.mp (congrArg Subtype.val heq)).elim
       (fun ⟨ha, hb⟩ ↦ Prod.ext (x.injective (Subtype.ext ha)) (y.injective (Subtype.ext hb)))
-      (fun ⟨ha, _⟩ ↦ absurd (ha ▸ (x a₁).2) (Set.disjoint_right.mp hbip.disjoint (y b₂).2))
+      (fun ⟨ha, _⟩ ↦ absurd (ha ▸ (x a₁).property) (Set.disjoint_right.mp hbip.disjoint
+          (y b₂).property))
   have hedge_surj : Function.Surjective edgeFun := fun ⟨e, he⟩ ↦ by
     induction e using Sym2.ind with | _ a b =>
       rcases hbip.mem_of_adj he with ⟨ha, hb⟩ | ⟨ha, hb⟩
@@ -1039,7 +1052,7 @@ theorem isChordalSignedBigraph_of_isCompleteBetween_of_exists_isSignedSimplicial
   refine ⟨hbip.isSignedBigraph, α * β, σ, fun k ↦ ?_⟩
   let p := finProdFinEquiv.symm k
   have hpk : finProdFinEquiv p = k := finProdFinEquiv.apply_symm_apply k
-  have hσk : (σ k).1 = s((x p.1).1, (y p.2).1) := rfl
+  have hσk : (σ k).val = s((x p.1).val, (y p.2).val) := rfl
   rw [hσk, isSignedSimplicialEdge_mk]
   by_cases hp0 : p = (⟨0, hα⟩, ⟨0, hβ⟩)
   · have hk0 : k = ⟨0, Nat.mul_pos hα hβ⟩ := hpk.symm.trans (Fin.ext (by simp [hp0]))
@@ -1047,41 +1060,41 @@ theorem isChordalSignedBigraph_of_isCompleteBetween_of_exists_isSignedSimplicial
       ext z; simp [hk0, Fin.lt_def]
     rw [hemp, deleteEdges_empty, hp0, hx0, hy0]; exact hsim0
   · have hk_self :
-        s((x p.1).1, (y p.2).1) ∉ (Subtype.val ∘ σ) '' {j : Fin (α * β) | j < k} := by
+        s((x p.1).val, (y p.2).val) ∉ (Subtype.val ∘ σ) '' {j : Fin (α * β) | j < k} := by
       rintro ⟨j, hj, hje⟩; have hjk : j < k := hj
       have heqj : p = finProdFinEquiv.symm j :=
-        hedge_inj (Subtype.ext (by change (σ k).1 = (σ j).1; rw [hσk]; exact hje.symm))
+        hedge_inj (Subtype.ext (by change (σ k).val = (σ j).val; rw [hσk]; exact hje.symm))
       exact hjk.ne (by rw [← hpk, heqj, finProdFinEquiv.apply_symm_apply])
-    refine ⟨(G.deleteEdges_adj _ _ _).mpr ⟨hcomp (x p.1).2 (y p.2).2, hk_self⟩,
+    refine ⟨(G.deleteEdges_adj _ _ _).mpr ⟨hcomp (x p.1).property (y p.2).property, hk_self⟩,
       fun a ha b hb ↦ ?_⟩
     have ha_del := (G.deleteEdges_adj _ _ _).mp ha.1
     have hb_del := (G.deleteEdges_adj _ _ _).mp hb.1
-    have haX := hbip.mem_of_mem_adj' (y p.2).2 ha_del.1.symm
-    have hbY := hbip.mem_of_mem_adj (x p.1).2 hb_del.1
+    have haX := hbip.mem_of_mem_adj' (y p.2).property ha_del.1.symm
+    have hbY := hbip.mem_of_mem_adj (x p.1).property hb_del.1
     let i' := x.symm ⟨a, haX⟩; let j' := y.symm ⟨b, hbY⟩
-    have hi'_val : (x i').1 = a := by simp [i']
-    have hj'_val : (y j').1 = b := by simp [j']
+    have hi'_val : (x i').val = a := by simp [i']
+    have hj'_val : (y j').val = b := by simp [j']
     have hlt_i : p.1 < i' := by
       by_contra hle; push Not at hle; rcases eq_or_lt_of_le hle with heq | hlt
       · exact ha.2 (hi'_val.symm.trans (congrArg (Subtype.val ∘ x) heq))
       · refine ha_del.2 ⟨finProdFinEquiv (i', p.2), hpk ▸ hidx_lt.mpr (.inl hlt), ?_⟩
-        change (edgeFun (finProdFinEquiv.symm (finProdFinEquiv (i', p.2)))).1 = s((y p.2).1, a)
+        change (edgeFun (finProdFinEquiv.symm (finProdFinEquiv (i', p.2)))).val = s((y p.2).val, a)
         rw [finProdFinEquiv.symm_apply_apply]; dsimp only [edgeFun]
         rw [hi'_val]; exact Sym2.eq_swap
     have hlt_j : p.2 < j' := by
       by_contra hle; push Not at hle; rcases eq_or_lt_of_le hle with heq | hlt
       · exact hb.2 (hj'_val.symm.trans (congrArg (Subtype.val ∘ y) heq))
       · refine hb_del.2 ⟨finProdFinEquiv (p.1, j'), hpk ▸ hidx_lt.mpr (.inr ⟨rfl, hlt⟩), ?_⟩
-        change (edgeFun (finProdFinEquiv.symm (finProdFinEquiv (p.1, j')))).1 = s((x p.1).1, b)
+        change (edgeFun (finProdFinEquiv.symm (finProdFinEquiv (p.1, j')))).val = s((x p.1).val, b)
         rw [finProdFinEquiv.symm_apply_apply]; dsimp only [edgeFun]; rw [hj'_val]
-    have ha_ne0 : a ≠ u₀ := fun heq ↦ Nat.not_lt_zero p.1.1 (Fin.lt_def.mp
+    have ha_ne0 : a ≠ u₀ := fun heq ↦ Nat.not_lt_zero p.1.val (Fin.lt_def.mp
       (hlt_i.trans_eq (x.injective (Subtype.ext (hi'_val.trans (heq.trans hx0.symm))))))
-    have hb_ne0 : b ≠ v₀ := fun heq ↦ Nat.not_lt_zero p.2.1 (Fin.lt_def.mp
+    have hb_ne0 : b ≠ v₀ := fun heq ↦ Nat.not_lt_zero p.2.val (Fin.lt_def.mp
       (hlt_j.trans_eq (y.injective (Subtype.ext (hj'_val.trans (heq.trans hy0.symm))))))
     refine (G.deleteEdges_posAdj _ _ _).mpr ⟨hpos_cross ⟨haX, ha_ne0⟩ ⟨hbY, hb_ne0⟩, ?_⟩
     rintro ⟨j, hj, hje⟩
     have hj_eq : finProdFinEquiv.symm j = (i', j') := hedge_inj (Subtype.ext (by
-      change (σ j).1 = s((x i').1, (y j').1); rw [hi'_val, hj'_val]; exact hje))
+      change (σ j).val = s((x i').val, (y j').val); rw [hi'_val, hj'_val]; exact hje))
     have hj_lt : finProdFinEquiv (i', j') < finProdFinEquiv p := by
       have : finProdFinEquiv (i', j') < k := by
         rw [← hj_eq, finProdFinEquiv.apply_symm_apply]; exact hj
@@ -1222,7 +1235,7 @@ theorem IsChordalSignedBigraph.isEmpty_cycleGraph_even (hG : G.IsChordalSignedBi
     (k : ℕ) (hk : 3 ≤ k) : IsEmpty (SimpleGraph.cycleGraph (2 * k) ↪g G.toSimpleGraph) := by
   refine ⟨fun f ↦ ?_⟩
   let f_sg : allPos (SimpleGraph.cycleGraph (2 * k)) ↪sg allPos G.toSimpleGraph :=
-    ⟨f, fun {_ _} ↦ f.map_adj_iff⟩
+    ⟨f, fun {_ _} ↦ by rw [allPos_posAdj, allPos_posAdj]; exact f.map_adj_iff⟩
   have hc_pos : (allPos (SimpleGraph.cycleGraph (2 * k))).IsChordalSignedBigraph :=
     f_sg.isChordalSignedBigraph (G.signLE_allPos.isChordalSignedBigraph hG)
   have h01 : (SimpleGraph.cycleGraph (2 * k)).Adj ⟨0, by omega⟩ ⟨1, by omega⟩ := by

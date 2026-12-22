@@ -36,6 +36,12 @@ finite neuron index set `ι` over `ℝ`, built on `HopfieldNetwork`.
   `HopfieldNet.energy_steepestConvergeFrom_le`.
 - **Existence of spurious non-global local minima**:
   `HopfieldNet.exists_nonGlobal_isOneFlipLocalMin`.
+
+## References
+
+* David Biesner, Thore Gerlach, Christian Bauckhage, Bernd Kliem, Rafet Sifa, *Solving Subset
+  Sum Problems using Quantum Inspired Optimization Algorithms with Applications in Auditing and
+  Financial Data Analysis*, arXiv:2211.02653 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -108,14 +114,14 @@ section EnergyMinima
 
 private noncomputable def isingSpinVecEquivBool (ι : Type*) :
     {s : ι → ℝ // Optimization.Qubo.IsIsingSpinVec s} ≃ (ι → Bool) where
-  toFun s i := @decide (s.1 i = 1) (Classical.propDecidable _)
+  toFun s i := @decide (s.val i = 1) (Classical.propDecidable _)
   invFun b := ⟨fun i ↦ if b i then 1 else -1, fun i ↦ by
     cases hbi : b i
     · exact Or.inr (ite_eq_right_iff.mpr fun h ↦ absurd (hbi.symm.trans h) Bool.false_ne_true)
     · exact Or.inl (ite_eq_left_iff.mpr fun h ↦ absurd hbi h)⟩
   left_inv s := by
     ext i
-    rcases s.2 i with h1 | hm1
+    rcases s.property i with h1 | hm1
     · simp only [h1, decide_true, ↓reduceIte]
     · have hne : ¬ ((-1 : ℝ) = 1) := by norm_num
       simp only [hm1, hne, decide_false, Bool.false_eq_true, ↓reduceIte]
@@ -177,8 +183,8 @@ theorem HopfieldNet.exists_isGlobalMin {ι : Type*} [Fintype ι] (net : Hopfield
   have hne : Nonempty {s : ι → ℝ // Optimization.Qubo.IsIsingSpinVec s} :=
     ⟨⟨fun _ ↦ 1, Optimization.Qubo.isIsingSpinVec_one⟩⟩
   rcases Finite.exists_min (fun x : {s : ι → ℝ // Optimization.Qubo.IsIsingSpinVec s} ↦
-      net.energy x.1) with ⟨s₀, hs₀⟩
-  exact ⟨s₀.1, s₀.2, fun s' hs' ↦ hs₀ ⟨s', hs'⟩⟩
+      net.energy x.val) with ⟨s₀, hs₀⟩
+  exact ⟨s₀.val, s₀.property, fun s' hs' ↦ hs₀ ⟨s', hs'⟩⟩
 
 /-- A state `s : ι → ℝ` is a one-flip local minimum of a Hopfield network `net` if it is a bipolar
 spin vector and flipping any single coordinate `i` does not strictly decrease the energy. -/
@@ -415,11 +421,11 @@ theorem HopfieldNet.traj_length_lt_two_pow_card {ι : Type*} [Fintype ι] [Decid
   have hfin : Finite {s : ι → ℝ // Optimization.Qubo.IsIsingSpinVec s} :=
     Finite.of_equiv (ι → Bool) (isingSpinVecEquivBool ι).symm
   let f : Fin (T + 1) → {s : ι → ℝ // Optimization.Qubo.IsIsingSpinVec s} :=
-    fun k ↦ ⟨seq k.1, hspin k.1 (Nat.lt_succ_iff.mp k.2)⟩
+    fun k ↦ ⟨seq k.val, hspin k.val (Nat.lt_succ_iff.mp k.isLt)⟩
   have hfinj : Function.Injective f := by
     intro a b hab
-    have hseq : seq a.1 = seq b.1 := congrArg Subtype.val hab
-    exact Fin.ext (hinj (Nat.lt_succ_iff.mp a.2) (Nat.lt_succ_iff.mp b.2) hseq)
+    have hseq : seq a.val = seq b.val := congrArg Subtype.val hab
+    exact Fin.ext (hinj (Nat.lt_succ_iff.mp a.isLt) (Nat.lt_succ_iff.mp b.isLt) hseq)
   have hcard := Nat.card_le_card_of_injective f hfinj
   rw [Nat.card_eq_fintype_card, Fintype.card_fin, HopfieldNet.card_isIsingSpinVec] at hcard
   omega

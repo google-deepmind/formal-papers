@@ -7,7 +7,16 @@ public import TauCeti.Topology.Grassmannian.Projectivization
 public import TauCeti.Topology.Grassmannian.Tautological
 
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Exact
 
 /-!
@@ -92,16 +101,16 @@ variable (n) in
 /-- Radial quotient projection from the punctured Euclidean space
 $\{v \in \mathbb{C}^{n+1} \mid v \neq 0\}$ onto $\mathbb{CP}^n$. -/
 def ofNeZeroSubtype : {v : EuclideanSpace ℂ (Fin (n + 1)) // v ≠ 0} → ComplexProjectiveSpace n :=
-  fun v ↦ ofNeZero v.1 v.2
+  fun v ↦ ofNeZero v.val v.property
 
 variable (n) in
 /-- Unfolding identity for `ofNeZeroSubtype`. -/
-theorem ofNeZeroSubtype_def : ofNeZeroSubtype n = fun v ↦ ofNeZero v.1 v.2 := by
+theorem ofNeZeroSubtype_def : ofNeZeroSubtype n = fun v ↦ ofNeZero v.val v.property := by
   rfl
 
 @[simp, grind =]
 theorem ofNeZeroSubtype_apply (v : {v : EuclideanSpace ℂ (Fin (n + 1)) // v ≠ 0}) :
-    ofNeZeroSubtype n v = ofNeZero v.1 v.2 := by
+    ofNeZeroSubtype n v = ofNeZero v.val v.property := by
   rfl
 
 /-- Restricting `ofNeZero` to a vector on the unit sphere $S^{2n+1}$ recovers `mk n`. -/
@@ -215,13 +224,13 @@ variable (n)
 continuous. -/
 @[fun_prop]
 theorem continuous_ofNeZeroSubtype : Continuous (ofNeZeroSubtype n) :=
-  continuous_ofNeZero continuous_subtype_val Subtype.prop
+  continuous_ofNeZero continuous_subtypeVal Subtype.prop
 
 /-- The radial projection $\varpi_n : \mathbb{C}^{n+1} \setminus \{0\} \to \mathbb{CP}^n$ is
 surjective. -/
 theorem ofNeZeroSubtype_surjective : Function.Surjective (ofNeZeroSubtype n) := fun p ↦ by
   obtain ⟨u, rfl⟩ := mk_surjective n p
-  exact ⟨⟨u.1, ne_zero_of_mem_unit_sphere u⟩, ofNeZero_coe_sphere u⟩
+  exact ⟨⟨u.val, ne_zero_of_mem_unit_sphere u⟩, ofNeZero_coe_sphere u⟩
 
 /-- The radial projection $\varpi_n : \mathbb{C}^{n+1} \setminus \{0\} \to \mathbb{CP}^n$ is an
 open map: saturating an open subset under $\mathbb{C}^\times$ and intersecting with $S^{2n+1}$
@@ -231,27 +240,27 @@ theorem isOpenMap_ofNeZeroSubtype : IsOpenMap (ofNeZeroSubtype n) := fun W hW �
   have hsat : IsOpen sat := isOpen_iUnion fun c ↦ isOpenMap_smul c W hW
   let ι : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 →
       {v : EuclideanSpace ℂ (Fin (n + 1)) // v ≠ 0} :=
-    fun u ↦ ⟨u.1, ne_zero_of_mem_unit_sphere u⟩
-  have hι : Continuous ι := continuous_subtype_val.subtype_mk _
+    fun u ↦ ⟨u.val, ne_zero_of_mem_unit_sphere u⟩
+  have hι : Continuous ι := continuous_subtypeVal.subtype_mk _
   have himg : ofNeZeroSubtype n '' W = mk n '' (ι ⁻¹' sat) := by
     ext p
     simp only [mem_image, mem_preimage, sat, mem_iUnion]
     constructor
     · rintro ⟨v, hvW, rfl⟩
       let u : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 :=
-        ⟨NormedSpace.normalize v.1,
-          mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize v.2)⟩
-      let c : ℂˣ := Units.mk0 (‖v.1‖⁻¹ : ℂ)
-        (inv_ne_zero (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 v.2)))
-      refine ⟨u, ⟨c, ⟨v, hvW, Subtype.ext ?_⟩⟩, (ofNeZero_def v.1 v.2).symm⟩
+        ⟨NormedSpace.normalize v.val,
+          mem_sphere_zero_iff_norm.2 (NormedSpace.norm_normalize v.property)⟩
+      let c : ℂˣ := Units.mk0 (‖v.val‖⁻¹ : ℂ)
+        (inv_ne_zero (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 v.property)))
+      refine ⟨u, ⟨c, ⟨v, hvW, Subtype.ext ?_⟩⟩, (ofNeZero_def v.val v.property).symm⟩
       simp [c, u, ι, NormedSpace.normalize, Units.smul_def, RCLike.real_smul_eq_coe_smul (K := ℂ)]
     · rintro ⟨u, ⟨c, v, hvW, hcv⟩, rfl⟩
       refine ⟨v, hvW, ?_⟩
-      have hu : c • v.1 = (u : EuclideanSpace ℂ (Fin (n + 1))) := congrArg Subtype.val hcv
+      have hu : c • v.val = (u : EuclideanSpace ℂ (Fin (n + 1))) := congrArg Subtype.val hcv
       calc
-        ofNeZeroSubtype n v = ofNeZero v.1 v.2 := rfl
-        _ = ofNeZero (c • v.1) ((smul_ne_zero_iff_ne c).2 v.2) :=
-              (ofNeZero_units_smul c v.2).symm
+        ofNeZeroSubtype n v = ofNeZero v.val v.property := rfl
+        _ = ofNeZero (c • v.val) ((smul_ne_zero_iff_ne c).2 v.property) :=
+              (ofNeZero_units_smul c v.property).symm
         _ = ofNeZero (u : EuclideanSpace ℂ (Fin (n + 1))) (ne_zero_of_mem_unit_sphere u) := by
               congr 1
         _ = mk n u := ofNeZero_coe_sphere u
@@ -310,9 +319,9 @@ private lemma toProjectivizationEuclidean_mk (n : ℕ)
 private def ofProjectivizationEuclidean (n : ℕ) :
     ℙ ℂ (EuclideanSpace ℂ (Fin (n + 1))) → ComplexProjectiveSpace n :=
   Projectivization.lift (ofNeZeroSubtype n) fun a b t h ↦ by
-    have ht : t ≠ 0 := by rintro rfl; exact a.2 (by simpa using h)
-    have ha : a = ⟨t • b.1, smul_ne_zero ht b.2⟩ := Subtype.ext h
-    rw [ha, ofNeZeroSubtype_apply, ofNeZeroSubtype_apply, ofNeZero_smul ht b.2]
+    have ht : t ≠ 0 := by rintro rfl; exact a.property (by simpa using h)
+    have ha : a = ⟨t • b.val, smul_ne_zero ht b.property⟩ := Subtype.ext h
+    rw [ha, ofNeZeroSubtype_apply, ofNeZeroSubtype_apply, ofNeZero_smul ht b.property]
 
 private lemma ofProjectivizationEuclidean_mk (n : ℕ)
     (v : EuclideanSpace ℂ (Fin (n + 1))) (hv : v ≠ 0) :
@@ -339,7 +348,7 @@ def projectivizationEuclideanHomeomorph :
       simp [NormedSpace.normalize, RCLike.real_smul_eq_coe_smul (K := ℂ)]
   continuous_toFun := by
     rw [(isOpenQuotientMap_mk n).isQuotientMap.continuous_iff]
-    refine (Projectivization.continuous_mk (K := ℂ) continuous_subtype_val
+    refine (Projectivization.continuous_mk (K := ℂ) continuous_subtypeVal
       (fun v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦
         ne_zero_of_mem_unit_sphere v)).congr fun v ↦ ?_
     exact (toProjectivizationEuclidean_mk n v).symm
@@ -586,13 +595,13 @@ theorem grassmannianHomeomorph_def :
 
 @[simp, grind =]
 theorem coe_grassmannianHomeomorph (p : ComplexProjectiveSpace n) :
-    (grassmannianHomeomorph n p).1 = (projectivizationPiHomeomorph n p).submodule :=
+    (grassmannianHomeomorph n p).val = (projectivizationPiHomeomorph n p).submodule :=
   finiteGrassmannian.coe_projectivizationHomeomorph (projectivizationPiHomeomorph n p)
 
 @[simp, grind =]
 theorem submodule_projectivizationPiHomeomorph_grassmannianHomeomorph_symm
     (V : finiteGrassmannian ℂ 1 (n + 1)) :
-    (projectivizationPiHomeomorph n ((grassmannianHomeomorph n).symm V)).submodule = V.1 := by
+    (projectivizationPiHomeomorph n ((grassmannianHomeomorph n).symm V)).submodule = V.val := by
   rw [← coe_grassmannianHomeomorph, Homeomorph.apply_symm_apply]
 
 /-- The tautological one-dimensional complex linear subspace $L_p \subseteq \mathbb{C}^{n+1}$
@@ -820,7 +829,7 @@ theorem lineProjection_smul_apply (A : unitaryGroup (Fin (n + 1)) ℂ)
     rw [smul_mk, lineProjection_mk_apply, lineProjection_mk_apply]
     let e := UnitaryGroup.toLinearIsometryEquiv A
     have hev : ((e • v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-        EuclideanSpace ℂ (Fin (n + 1))) = e v.1 :=
+        EuclideanSpace ℂ (Fin (n + 1))) = e v.val :=
       LinearIsometryEquiv.coe_smul_unitSphere e v
     have hinv : A⁻¹ • x = e.symm x :=
       (unitary_smul_eq_toLinearIsometryEquiv A⁻¹ x).trans
@@ -917,7 +926,7 @@ theorem tautologicalProdOrthogonalHomeomorph_apply
     (v : TotalSpace (ℂ × EuclideanSpace ℂ (Fin n))
       (TautologicalLine n ×ᵇ TautologicalOrthogonal n)) :
     tautologicalProdOrthogonalHomeomorph n v =
-      (v.proj, (v.2.1 : EuclideanSpace ℂ (Fin (n + 1))) + v.2.2) :=
+      (v.proj, (v.snd.1 : EuclideanSpace ℂ (Fin (n + 1))) + v.snd.2) :=
   rangeProdRangeOneSubHomeomorph_apply _ _ _ _ v
 
 /-- Inverse evaluation of `tautologicalProdOrthogonalHomeomorph`: orthogonal decomposition into
@@ -941,42 +950,42 @@ the unit-sphere subbundle of the tautological line bundle over $\mathbb{CP}^n$. 
 def unitTautologicalHomeomorph :
     sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ≃ₜ
       {x : TotalSpace ℂ (TautologicalLine n) //
-        ‖(x.2 : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1} where
+        ‖(x.snd : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1} where
   toFun v :=
     ⟨⟨mk n v, ⟨(v : EuclideanSpace ℂ (Fin (n + 1))), coe_sphere_mem_range_lineProjection_mk v⟩⟩,
       norm_eq_of_mem_sphere v⟩
-  invFun x := ⟨(x.1.2 : EuclideanSpace ℂ (Fin (n + 1))), mem_sphere_zero_iff_norm.2 x.2⟩
+  invFun x := ⟨(x.val.snd : EuclideanSpace ℂ (Fin (n + 1))), mem_sphere_zero_iff_norm.2 x.property⟩
   left_inv _ := Subtype.ext rfl
   right_inv x := Subtype.ext <|
     (isEmbedding_totalSpace_range ℂ (lineProjection (n := n))).injective <|
       Prod.ext ((unit_mem_lineSubmodule_iff
-        ⟨(x.1.2 : EuclideanSpace ℂ (Fin (n + 1))), mem_sphere_zero_iff_norm.2 x.2⟩
-        x.1.proj).1 (range_lineProjection x.1.proj ▸ x.1.2.2)) rfl
+        ⟨(x.val.snd : EuclideanSpace ℂ (Fin (n + 1))), mem_sphere_zero_iff_norm.2 x.property⟩
+        x.val.proj).1 (range_lineProjection x.val.proj ▸ x.val.snd.property)) rfl
   continuous_toFun := Continuous.subtype_mk
     ((isEmbedding_totalSpace_range ℂ (lineProjection (n := n))).continuous_iff.2
-      ((continuous_mk n).prodMk continuous_subtype_val)) _
+      ((continuous_mk n).prodMk continuous_subtypeVal)) _
   continuous_invFun :=
     (continuous_snd.comp ((isEmbedding_totalSpace_range ℂ
-      (lineProjection (n := n))).continuous.comp continuous_subtype_val)).subtype_mk _
+      (lineProjection (n := n))).continuous.comp continuous_subtypeVal)).subtype_mk _
 
 /-- `unitTautologicalHomeomorph` commutes with the projections onto $\mathbb{CP}^n$. -/
 @[simp, grind =]
 theorem proj_coe_unitTautologicalHomeomorph
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    (unitTautologicalHomeomorph n v).1.proj = mk n v := by
+    (unitTautologicalHomeomorph n v).val.proj = mk n v := by
   rfl
 
 @[simp, grind =]
 theorem val_snd_coe_unitTautologicalHomeomorph
     (v : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    ((unitTautologicalHomeomorph n v).1.2 : EuclideanSpace ℂ (Fin (n + 1))) = v := by
+    ((unitTautologicalHomeomorph n v).val.snd : EuclideanSpace ℂ (Fin (n + 1))) = v := by
   rfl
 
 @[simp, grind =]
 theorem coe_unitTautologicalHomeomorph_symm
     (x : {x : TotalSpace ℂ (TautologicalLine n) //
-      ‖(x.2 : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1}) :
-    ((unitTautologicalHomeomorph n).symm x : EuclideanSpace ℂ (Fin (n + 1))) = x.1.2 := by
+      ‖(x.snd : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1}) :
+    ((unitTautologicalHomeomorph n).symm x : EuclideanSpace ℂ (Fin (n + 1))) = x.val.snd := by
   rfl
 
 /-- The inverse of `unitTautologicalHomeomorph` commutes with the bundle projection onto
@@ -984,8 +993,8 @@ $\mathbb{CP}^n$. -/
 @[simp, grind =]
 theorem mk_unitTautologicalHomeomorph_symm
     (x : {x : TotalSpace ℂ (TautologicalLine n) //
-      ‖(x.2 : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1}) :
-    mk n ((unitTautologicalHomeomorph n).symm x) = x.1.proj := by
+      ‖(x.snd : EuclideanSpace ℂ (Fin (n + 1)))‖ = 1}) :
+    mk n ((unitTautologicalHomeomorph n).symm x) = x.val.proj := by
   conv_rhs => rw [← (unitTautologicalHomeomorph n).right_inv x]
   rfl
 
@@ -999,47 +1008,48 @@ variable (n) in
 /-- Punctured blow-up homeomorphism $\gamma_n^1 \setminus 0 \simeq_t \mathbb{C}^{n+1} \setminus
 \{0\}$ sending $(p, x)$ ($x \neq 0$) to $x$ with inverse $v \mapsto (\varpi_n(v), v)$. -/
 def puncturedTautologicalHomeomorph :
-    {x : TotalSpace ℂ (TautologicalLine n) // x.2 ≠ 0} ≃ₜ
+    {x : TotalSpace ℂ (TautologicalLine n) // x.snd ≠ 0} ≃ₜ
       {v : EuclideanSpace ℂ (Fin (n + 1)) // v ≠ 0} where
-  toFun x := ⟨(x.1.2 : EuclideanSpace ℂ (Fin (n + 1))), Submodule.coe_eq_zero.not.2 x.2⟩
+  toFun x := ⟨(x.val.snd : EuclideanSpace ℂ (Fin (n + 1))), Submodule.coe_eq_zero.not.2 x.property⟩
   invFun v :=
-    ⟨⟨ofNeZero v.1 v.2, ⟨v.1, mem_range_lineProjection_ofNeZero v.2⟩⟩,
-      fun h ↦ v.2 (congrArg Subtype.val h)⟩
+    ⟨⟨ofNeZero v.val v.property, ⟨v.val, mem_range_lineProjection_ofNeZero v.property⟩⟩,
+      fun h ↦ v.property (congrArg Subtype.val h)⟩
   left_inv x := Subtype.ext <|
     (isEmbedding_totalSpace_range ℂ (lineProjection (n := n))).injective <|
-      Prod.ext ((ne_zero_mem_lineSubmodule_iff (Submodule.coe_eq_zero.not.2 x.2)
-        x.1.proj).1 (range_lineProjection x.1.proj ▸ x.1.2.2)) rfl
+      Prod.ext ((ne_zero_mem_lineSubmodule_iff (Submodule.coe_eq_zero.not.2 x.property)
+        x.val.proj).1 (range_lineProjection x.val.proj ▸ x.val.snd.property)) rfl
   right_inv _ := Subtype.ext rfl
   continuous_toFun :=
     (continuous_snd.comp ((isEmbedding_totalSpace_range ℂ
-      (lineProjection (n := n))).continuous.comp continuous_subtype_val)).subtype_mk _
+      (lineProjection (n := n))).continuous.comp continuous_subtypeVal)).subtype_mk _
   continuous_invFun := Continuous.subtype_mk
     ((isEmbedding_totalSpace_range ℂ (lineProjection (n := n))).continuous_iff.2
-      ((continuous_ofNeZeroSubtype n).prodMk continuous_subtype_val)) _
+      ((continuous_ofNeZeroSubtype n).prodMk continuous_subtypeVal)) _
 
 @[simp, grind =]
 theorem coe_puncturedTautologicalHomeomorph_apply
-    (x : {x : TotalSpace ℂ (TautologicalLine n) // x.2 ≠ 0}) :
-    (puncturedTautologicalHomeomorph n x : EuclideanSpace ℂ (Fin (n + 1))) = x.1.2 := by
+    (x : {x : TotalSpace ℂ (TautologicalLine n) // x.snd ≠ 0}) :
+    (puncturedTautologicalHomeomorph n x : EuclideanSpace ℂ (Fin (n + 1))) = x.val.snd := by
   rfl
 
 @[simp, grind =]
 theorem proj_coe_puncturedTautologicalHomeomorph_symm
     (v : {v : EuclideanSpace ℂ (Fin (n + 1)) // v ≠ 0}) :
-    ((puncturedTautologicalHomeomorph n).symm v).1.proj = ofNeZero v.1 v.2 := by
+    ((puncturedTautologicalHomeomorph n).symm v).val.proj = ofNeZero v.val v.property := by
   rfl
 
 @[simp, grind =]
 theorem val_snd_coe_puncturedTautologicalHomeomorph_symm
     (v : {v : EuclideanSpace ℂ (Fin (n + 1)) // v ≠ 0}) :
-    (((puncturedTautologicalHomeomorph n).symm v).1.2 : EuclideanSpace ℂ (Fin (n + 1))) = v.1 := by
+    (((puncturedTautologicalHomeomorph n).symm v).val.snd : EuclideanSpace ℂ (Fin (n + 1))) =
+      v.val := by
   rfl
 
 /-- `puncturedTautologicalHomeomorph` commutes with the radial projection onto $\mathbb{CP}^n$. -/
 @[grind =]
 theorem ofNeZeroSubtype_puncturedTautologicalHomeomorph
-    (x : {x : TotalSpace ℂ (TautologicalLine n) // x.2 ≠ 0}) :
-    ofNeZeroSubtype n (puncturedTautologicalHomeomorph n x) = x.1.proj := by
+    (x : {x : TotalSpace ℂ (TautologicalLine n) // x.snd ≠ 0}) :
+    ofNeZeroSubtype n (puncturedTautologicalHomeomorph n x) = x.val.proj := by
   conv_rhs => rw [← (puncturedTautologicalHomeomorph n).left_inv x]
   rfl
 
@@ -1088,10 +1098,10 @@ theorem exists_continuous_section_mk_iff :
 nowhere-vanishing global section. -/
 theorem not_exists_continuous_nowhereZero_section_tautologicalLine (hn : 0 < n) :
     ¬ ∃ s : C(ComplexProjectiveSpace n, TotalSpace ℂ (TautologicalLine n)),
-      (∀ p, (s p).proj = p) ∧ ∀ p, (s p).2 ≠ 0 := by
+      (∀ p, (s p).proj = p) ∧ ∀ p, (s p).snd ≠ 0 := by
   rintro ⟨s, hproj, hne⟩
   let w : ComplexProjectiveSpace n → EuclideanSpace ℂ (Fin (n + 1)) :=
-    fun p ↦ ((s p).2 : EuclideanSpace ℂ (Fin (n + 1)))
+    fun p ↦ ((s p).snd : EuclideanSpace ℂ (Fin (n + 1)))
   have hs0 : ∀ p, w p ≠ 0 := fun p ↦ Submodule.coe_eq_zero.not.2 (hne p)
   have hscont : Continuous w :=
     continuous_snd.comp ((isEmbedding_totalSpace_range ℂ
@@ -1100,7 +1110,7 @@ theorem not_exists_continuous_nowhereZero_section_tautologicalLine (hn : 0 < n) 
     normalizeToSphere w hscont hs0
   refine not_exists_continuous_section_mk hn ⟨σ, fun p ↦ ?_⟩
   rw [← unit_mem_lineSubmodule_iff (σ p) p]
-  have hmem : w p ∈ lineSubmodule (s p).proj := range_lineProjection (s p).proj ▸ (s p).2.2
+  have hmem : w p ∈ lineSubmodule (s p).proj := range_lineProjection (s p).proj ▸ (s p).snd.property
   rw [hproj p] at hmem
   rw [coe_normalizeToSphere_apply w hscont hs0 p, NormedSpace.normalize]
   exact (lineSubmodule p).smul_mem _ hmem
@@ -1110,7 +1120,7 @@ variable (n) in
 `TautologicalLine n` admits a continuous nowhere-vanishing global section if and only if $n = 0$. -/
 theorem exists_continuous_nowhereZero_section_tautologicalLine_iff :
     (∃ s : C(ComplexProjectiveSpace n, TotalSpace ℂ (TautologicalLine n)),
-      (∀ p, (s p).proj = p) ∧ ∀ p, (s p).2 ≠ 0) ↔ n = 0 := by
+      (∀ p, (s p).proj = p) ∧ ∀ p, (s p).snd ≠ 0) ↔ n = 0 := by
   refine ⟨fun h ↦ ?_, fun hn ↦ ?_⟩
   · rcases Nat.eq_zero_or_pos n with rfl | hn
     · rfl

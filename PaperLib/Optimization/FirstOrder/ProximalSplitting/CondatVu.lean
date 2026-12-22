@@ -74,6 +74,8 @@ axioms.
   Adv. Comput. Math. 38 (2013), 667–681, doi:10.1007/s10444-011-9254-8.
 - H. H. Bauschke and P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*, 2nd ed., Springer, Cham, 2017, doi:10.1007/978-3-319-48311-5.
+* Francesco Pivi, Jiachang Liu, Andrea Lodi, *First-Order Primal-Dual Repairs for Scalable
+  Branch and Bound*, arXiv:2610.26509 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

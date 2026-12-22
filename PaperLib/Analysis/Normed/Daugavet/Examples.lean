@@ -14,7 +14,7 @@ public import Mathlib.Topology.Perfect
 
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.Topology.UrysohnsLemma
-import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.Allocation
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
 # Classical Banach Spaces with the Daugavet Property: $C(K)$ and $L^1(\mu)$
@@ -74,6 +74,8 @@ We prove:
   DOI: `10.1090/S0002-9947-99-02377-6`.
 - D. Werner, *Recent progress on the Daugavet property*, Irish Math. Soc. Bull. 46 (2001), 77–97.
   DOI: `10.33232/BIMS.0046.77.97`.
+* Tomasz Kania, Grzegorz Lewicki, *Finite-codimensional subspaces of Daugavet spaces: projection
+  constants and minimal projections*, arXiv:2604.10771 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -219,7 +221,7 @@ private lemma exists_urysohn_peak_small_dual {K 𝕜 : Type*} [TopologicalSpace 
       · simp [ω, h0, div_mul_cancel₀ _ h0]
     have hcomb_norm : ‖∑ k : Fin N, ω k • φK k‖ ≤ 1 := by
       refine (norm_le _ zero_le_one).mpr fun s ↦ ?_
-      rw [ContinuousMap.coe_sum, Finset.sum_apply]
+      rw [FunLike.coe_sum, Finset.sum_apply]
       by_cases hex : ∃ k₀ : Fin N, s ∈ V k₀
       · obtain ⟨k₀, hsk₀⟩ := hex
         have hsingle : (∑ k : Fin N, (ω k • φK k) s) = (ω k₀ • φK k₀) s := by
@@ -227,7 +229,7 @@ private lemma exists_urysohn_peak_small_dual {K 𝕜 : Type*} [TopologicalSpace 
             (fun hk₀ ↦ absurd (Finset.mem_univ k₀) hk₀)
           have hs_not : s ∈ (V k)ᶜ := fun hsk ↦ Set.disjoint_left.mp (hVd hk) hsk hsk₀
           simp [φK, hφ_zero k hs_not]
-        rw [hsingle, ContinuousMap.smul_apply, smul_eq_mul, norm_mul]
+        rw [hsingle, smul_apply, smul_eq_mul, norm_mul]
         have hφ_le1 : ‖(φK k₀) s‖ ≤ 1 := by
           have hIcc := hφ_Icc k₀ s
           simp [φK, abs_of_nonneg hIcc.1, hIcc.2]
@@ -346,8 +348,8 @@ instance instHasDaugavetProperty {K 𝕜 : Type*} [TopologicalSpace K] [CompactS
   let rem : C(K, 𝕜) := ⟨fun s ↦ (φk s : 𝕜) * (x₀ t₀ - x₀ s), by fun_prop⟩
   have hx_decomp : x - x₀ = (g t₀ - x₀ t₀) • φK + rem := by
     ext s
-    simp only [x, φK, rem, ContinuousMap.sub_apply, ContinuousMap.add_apply,
-      ContinuousMap.smul_apply, ContinuousMap.coe_mk, smul_eq_mul]
+    simp only [x, φK, rem, sub_apply, add_apply,
+      smul_apply, ContinuousMap.coe_mk, smul_eq_mul]
     push_cast
     ring
   have hrem_norm : ‖rem‖ ≤ ε / 4 := by

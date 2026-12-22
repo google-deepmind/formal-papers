@@ -8,7 +8,12 @@ module
 public import PaperLib.Analysis.Fourier.HyperbolicParaboloid.Basic
 public import PaperLib.Analysis.HarmonicAnalysis.FourierLocalization
 public import PaperLib.Analysis.NonlinearKineticDecoupling.LpDecoupling
-public import TauCeti.Analysis.Fourier.L2Multiplier
+public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Fourier.L2Multiplier.DilationLimit
+public import TauCeti.Analysis.Fourier.L2Multiplier.L1
+public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
+public import TauCeti.MeasureTheory.Function.Lp.Indicator
 
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
@@ -52,7 +57,7 @@ affine changes of frequency variables, and smooth Schwartz spatial-cutoff approx
 
 * `MeasureTheory.HasFourierSupport`, `MeasureTheory.hasFourierSupport_def`,
   `MeasureTheory.hasFourierSupport_iff`.
-* `MeasureTheory.freqIndicatorSymbol`, `MeasureTheory.freqProj`, `MeasureTheory.freqProj_def`,
+* `MeasureTheory.freqProj`, `MeasureTheory.freqProj_def`,
   `MeasureTheory.fourier_freqProj`, `MeasureTheory.fourier_freqProj_ae`,
   `MeasureTheory.hasFourierSupport_freqProj`,
   `MeasureTheory.freqProj_eq_self_of_hasFourierSupport`,
@@ -70,6 +75,11 @@ affine changes of frequency variables, and smooth Schwartz spatial-cutoff approx
 * `MeasureTheory.freqProj_univ`, `MeasureTheory.freqProj_empty`,
   `MeasureTheory.freqProj_hpGridCollection_sum`,
   `MeasureTheory.norm_sq_eq_sum_freqProj_hpGridCollection`.
+
+## References
+
+* Changkeun Oh, *On decoupling and restriction estimates*, arXiv:2503.14276 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -240,37 +250,15 @@ end FourierSupport
 
 section FrequencyProjection
 
-/-- The `L^∞` indicator symbol `S.indicator 1` on `EuclideanSpace ℝ (Fin d)`. -/
-def freqIndicatorSymbol {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d))) (hS : MeasurableSet S) :
-    Lp ℂ ∞ (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-  (memLp_top_of_bound (aestronglyMeasurable_const.indicator hS) 1
-    (Filter.Eventually.of_forall fun ξ ↦ by by_cases h : ξ ∈ S <;> simp [h])).toLp
-    (S.indicator fun _ ↦ (1 : ℂ))
-
-theorem coeFn_freqIndicatorSymbol {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d)))
-    (hS : MeasurableSet S) :
-    ⇑(freqIndicatorSymbol S hS) =ᵐ[volume] S.indicator fun _ ↦ (1 : ℂ) := by
-  unfold freqIndicatorSymbol
-  exact MemLp.coeFn_toLp _
-
-theorem norm_freqIndicatorSymbol_le {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d)))
-    (hS : MeasurableSet S) :
-    ‖freqIndicatorSymbol S hS‖ ≤ 1 := by
-  rw [Lp.norm_def, eLpNorm_exponent_top (Lp.aestronglyMeasurable _)]
-  refine ENNReal.toReal_le_of_le_ofReal zero_le_one (eLpNormEssSup_le_of_ae_bound ?_)
-  filter_upwards [coeFn_freqIndicatorSymbol S hS] with ξ hξ
-  rw [hξ]
-  by_cases h : ξ ∈ S <;> simp [h]
-
 /-- Sharp `L²` Fourier frequency projection onto a measurable set `S ⊆ EuclideanSpace ℝ (Fin d)`,
-defined via `Lp.fourierMultiplierCLM` with symbol `freqIndicatorSymbol S hS`. -/
+defined via `Lp.fourierMultiplierCLM` with symbol `TauCeti.linftyIndicator volume ℂ S hS`. -/
 def freqProj {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d))) (hS : MeasurableSet S) :
     Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) →L[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-  Lp.fourierMultiplierCLM ℂ (freqIndicatorSymbol S hS)
+  Lp.fourierMultiplierCLM ℂ (TauCeti.linftyIndicator volume ℂ S hS)
 
 theorem freqProj_def {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d))) (hS : MeasurableSet S) :
-    freqProj S hS = Lp.fourierMultiplierCLM ℂ (freqIndicatorSymbol S hS) := by
+    freqProj S hS = Lp.fourierMultiplierCLM ℂ (TauCeti.linftyIndicator volume ℂ S hS) := by
   unfold freqProj
   rfl
 
@@ -279,7 +267,7 @@ theorem freqProj_def {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d))) (hS : Meas
 theorem fourier_freqProj {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d))) (hS : MeasurableSet S)
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) :
     𝓕 (freqProj S hS f) =
-      (freqIndicatorSymbol S hS • 𝓕 f :
+      (TauCeti.linftyIndicator volume ℂ S hS • 𝓕 f :
         Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) := by
   rw [freqProj_def, Lp.fourier_fourierMultiplierCLM]
 
@@ -289,10 +277,7 @@ theorem fourier_freqProj_ae {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d))) (hS
     ⇑(𝓕 (freqProj S hS f) : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) =ᵐ[volume]
       S.indicator ⇑(𝓕 f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) := by
   rw [fourier_freqProj]
-  filter_upwards [Lp.coeFn_lpSMul (r := 2) (freqIndicatorSymbol S hS) (𝓕 f : Lp ℂ 2 volume),
-    coeFn_freqIndicatorSymbol S hS] with ξ hmul hχ
-  rw [hmul, Pi.smul_apply', hχ, smul_eq_mul]
-  by_cases h : ξ ∈ S <;> simp [h]
+  exact TauCeti.coeFn_linftyIndicator_smul hS _
 
 /-- The image of `freqProj S hS` always has Fourier support inside `S`. -/
 theorem hasFourierSupport_freqProj {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d)))
@@ -331,11 +316,13 @@ theorem freqProj_freqProj_eq_inter {d : ℕ} (S₁ S₂ : Set (EuclideanSpace �
   congr 2
   refine Lp.ext ?_
   filter_upwards
-    [Lp.coeFn_lpSMul (r := ∞) (freqIndicatorSymbol S₁ hS₁) (freqIndicatorSymbol S₂ hS₂),
-    coeFn_freqIndicatorSymbol S₁ hS₁, coeFn_freqIndicatorSymbol S₂ hS₂,
-    coeFn_freqIndicatorSymbol (S₁ ∩ S₂) (hS₁.inter hS₂)] with ξ hmul h₁ h₂ h₁₂
-  rw [hmul, Pi.smul_apply', h₁, h₂, h₁₂, smul_eq_mul]
-  by_cases ha : ξ ∈ S₁ <;> by_cases hb : ξ ∈ S₂ <;> simp [ha, hb]
+    [TauCeti.coeFn_linftyIndicator_smul (𝕜 := ℂ) hS₁
+      (TauCeti.linftyIndicator (volume : Measure (EuclideanSpace ℝ (Fin d))) ℂ S₂ hS₂),
+    TauCeti.coeFn_linftyIndicator (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) (R := ℂ) hS₂,
+    TauCeti.coeFn_linftyIndicator (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) (R := ℂ)
+      (hS₁.inter hS₂)] with ξ hmul h₂ h₁₂
+  rw [hmul, h₁₂]
+  by_cases ha : ξ ∈ S₁ <;> by_cases hb : ξ ∈ S₂ <;> simp [ha, hb, h₂]
 
 /-- Sharp frequency projections are idempotent. -/
 @[simp]
@@ -360,17 +347,9 @@ theorem freqProj_congr_ae {d : ℕ} {S₁ S₂ : Set (EuclideanSpace ℝ (Fin d)
     freqProj S₁ hS₁ = freqProj S₂ hS₂ := by
   rw [freqProj_def, freqProj_def]
   congr 1
-  refine Lp.ext ?_
-  have hae : ∀ᵐ ξ ∂(volume : Measure (EuclideanSpace ℝ (Fin d))), ξ ∉ symmDiff S₁ S₂ :=
-    compl_mem_ae_iff.mpr hdiff
-  filter_upwards [coeFn_freqIndicatorSymbol S₁ hS₁, coeFn_freqIndicatorSymbol S₂ hS₂, hae]
-    with ξ h₁ h₂ hns
-  rw [h₁, h₂]
-  by_cases ha : ξ ∈ S₁ <;> by_cases hb : ξ ∈ S₂
-  · simp [ha, hb]
-  · exact absurd (Or.inl ⟨ha, hb⟩) hns
-  · exact absurd (Or.inr ⟨hb, ha⟩) hns
-  · simp [ha, hb]
+  exact (TauCeti.linftyIndicator_inj hS₁ hS₂).mpr (ae_eq_set.mpr ⟨
+    measure_mono_null Set.subset_union_left hdiff,
+    measure_mono_null Set.subset_union_right hdiff⟩)
 
 /-- Projection onto a set almost-everywhere disjoint from `f`'s Fourier support vanishes. -/
 theorem freqProj_eq_zero_of_disjoint {d : ℕ} {S E : Set (EuclideanSpace ℝ (Fin d))}
@@ -396,18 +375,10 @@ theorem freqProj_sub_of_subset {d : ℕ} {S₁ S₂ : Set (EuclideanSpace ℝ (F
     (hS₁ : MeasurableSet S₁) (hS₂ : MeasurableSet S₂) (hsub : S₁ ⊆ S₂) :
     freqProj (S₂ \ S₁) (hS₂.diff hS₁) = freqProj S₂ hS₂ - freqProj S₁ hS₁ := by
   refine eq_sub_iff_add_eq.mpr ?_
-  rw [freqProj_def, freqProj_def, freqProj_def, ← Lp.fourierMultiplierCLM_add]
+  rw [freqProj_def, freqProj_def, freqProj_def, ← Lp.fourierMultiplierCLM_add,
+    ← TauCeti.linftyIndicator_union (hS₂.diff hS₁) hS₁ disjoint_sdiff_self_left]
   congr 1
-  refine Lp.ext ?_
-  filter_upwards [coeFn_freqIndicatorSymbol (S₂ \ S₁) (hS₂.diff hS₁),
-    coeFn_freqIndicatorSymbol S₁ hS₁, coeFn_freqIndicatorSymbol S₂ hS₂,
-    Lp.coeFn_add (freqIndicatorSymbol (S₂ \ S₁) (hS₂.diff hS₁)) (freqIndicatorSymbol S₁ hS₁)]
-    with ξ hdiff h₁ h₂ hadd
-  rw [hadd, Pi.add_apply, hdiff, h₁, h₂]
-  by_cases ha : ξ ∈ S₁
-  · have hb : ξ ∈ S₂ := hsub ha
-    simp [ha, hb]
-  · by_cases hb : ξ ∈ S₂ <;> simp [ha, hb]
+  simp [Set.sdiff_union_of_subset hsub]
 
 /-- Sharp frequency projection onto an a.e.-disjoint union is the sum of the projections. -/
 theorem freqProj_union_of_ae_disjoint {d : ℕ} {S₁ S₂ : Set (EuclideanSpace ℝ (Fin d))}
@@ -418,9 +389,13 @@ theorem freqProj_union_of_ae_disjoint {d : ℕ} {S₁ S₂ : Set (EuclideanSpace
   refine Lp.ext ?_
   have hae : ∀ᵐ ξ ∂(volume : Measure (EuclideanSpace ℝ (Fin d))), ξ ∉ S₁ ∩ S₂ :=
     compl_mem_ae_iff.mpr hdisj
-  filter_upwards [coeFn_freqIndicatorSymbol (S₁ ∪ S₂) (hS₁.union hS₂),
-    coeFn_freqIndicatorSymbol S₁ hS₁, coeFn_freqIndicatorSymbol S₂ hS₂,
-    Lp.coeFn_add (freqIndicatorSymbol S₁ hS₁) (freqIndicatorSymbol S₂ hS₂), hae]
+  filter_upwards
+    [TauCeti.coeFn_linftyIndicator (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) (R := ℂ)
+      (hS₁.union hS₂),
+    TauCeti.coeFn_linftyIndicator (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) (R := ℂ) hS₁,
+    TauCeti.coeFn_linftyIndicator (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) (R := ℂ) hS₂,
+    Lp.coeFn_add (TauCeti.linftyIndicator volume ℂ S₁ hS₁)
+      (TauCeti.linftyIndicator volume ℂ S₂ hS₂), hae]
     with ξ hunion h₁ h₂ hadd hnot
   rw [hunion, hadd, Pi.add_apply, h₁, h₂]
   by_cases ha : ξ ∈ S₁ <;> by_cases hb : ξ ∈ S₂
@@ -435,8 +410,10 @@ theorem norm_freqProj_le {d : ℕ} (S : Set (EuclideanSpace ℝ (Fin d))) (hS : 
     ‖freqProj S hS f‖ ≤ ‖f‖ := by
   refine (Lp.norm_fourierMultiplierCLM_apply_le _ f).trans ?_
   calc
-    ‖freqIndicatorSymbol S hS‖ * ‖f‖ ≤ 1 * ‖f‖ :=
-      mul_le_mul_of_nonneg_right (norm_freqIndicatorSymbol_le S hS) (norm_nonneg f)
+    ‖TauCeti.linftyIndicator (volume : Measure (EuclideanSpace ℝ (Fin d))) ℂ S hS‖ * ‖f‖
+      ≤ 1 * ‖f‖ :=
+        mul_le_mul_of_nonneg_right
+          ((TauCeti.norm_linftyIndicator_le hS).trans_eq norm_one) (norm_nonneg f)
     _ = ‖f‖ := one_mul _
 
 /-- Operator norm bound `‖freqProj S hS‖ ≤ 1`. -/
@@ -543,13 +520,13 @@ theorem freqProj_sum_eq_self {d : ℕ} {S : Set (EuclideanSpace ℝ (Fin d))}
     (hdisj : ∀ U₁ ∈ 𝓤, ∀ U₂ ∈ 𝓤, U₁ ≠ U₂ → volume (U₁ ∩ U₂) = 0)
     (hcov : volume (S \ ⋃ U ∈ 𝓤, U) = 0)
     {f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))} (hf : HasFourierSupport S f) :
-    f = ∑ U ∈ 𝓤.attach, freqProj U.1 (hU U.1 U.2) f := by
+    f = ∑ U ∈ 𝓤.attach, freqProj U.val (hU U.val U.property) f := by
   classical
   rw [hasFourierSupport_iff] at hf
   refine lp_fourier_injective ?_
   dsimp only
-  have hmap_sum : (𝓕 (∑ U ∈ 𝓤.attach, freqProj U.1 (hU U.1 U.2) f) : Lp ℂ 2 volume) =
-      ∑ U ∈ 𝓤.attach, (𝓕 (freqProj U.1 (hU U.1 U.2) f) : Lp ℂ 2 volume) :=
+  have hmap_sum : (𝓕 (∑ U ∈ 𝓤.attach, freqProj U.val (hU U.val U.property) f) : Lp ℂ 2 volume) =
+      ∑ U ∈ 𝓤.attach, (𝓕 (freqProj U.val (hU U.val U.property) f) : Lp ℂ 2 volume) :=
     map_sum (Lp.fourierTransformₗᵢ (EuclideanSpace ℝ (Fin d)) ℂ) _ _
   rw [hmap_sum]
   refine Lp.ext ?_
@@ -565,32 +542,34 @@ theorem freqProj_sum_eq_self {d : ℕ} {S : Set (EuclideanSpace ℝ (Fin d))}
       exact hnot
   have hproj_ae : ∀ᵐ ξ ∂(volume : Measure (EuclideanSpace ℝ (Fin d))),
       ∀ U ∈ 𝓤.attach,
-        ⇑(𝓕 (freqProj U.1 (hU U.1 U.2) f) : Lp ℂ 2 volume) ξ =
-          U.1.indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
-    (ae_ball_iff 𝓤.attach.countable_toSet).mpr fun U _ ↦ fourier_freqProj_ae U.1 (hU U.1 U.2) f
+        ⇑(𝓕 (freqProj U.val (hU U.val U.property) f) : Lp ℂ 2 volume) ξ =
+          U.val.indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
+    (ae_ball_iff 𝓤.attach.countable_toSet).mpr fun U _ ↦ fourier_freqProj_ae U.val
+        (hU U.val U.property) f
   filter_upwards [hf, hcov_ae, hdisj_ae, hproj_ae,
-    Lp.coeFn_fun_finsetSum 𝓤.attach (fun U ↦ (𝓕 (freqProj U.1 (hU U.1 U.2) f) : Lp ℂ 2 volume))]
+    Lp.coeFn_fun_finsetSum 𝓤.attach (fun U ↦ (𝓕 (freqProj U.val
+        (hU U.val U.property) f) : Lp ℂ 2 volume))]
     with ξ hξf hξcov hξdisj hξproj hsum
   rw [hsum]
-  have hsum_eq : ∑ U ∈ 𝓤.attach, ⇑(𝓕 (freqProj U.1 (hU U.1 U.2) f) : Lp ℂ 2 volume) ξ =
-      ∑ U ∈ 𝓤.attach, U.1.indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
+  have hsum_eq : ∑ U ∈ 𝓤.attach, ⇑(𝓕 (freqProj U.val (hU U.val U.property) f) : Lp ℂ 2 volume) ξ =
+      ∑ U ∈ 𝓤.attach, U.val.indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
     Finset.sum_congr rfl fun U hUmem ↦ hξproj U hUmem
   rw [hsum_eq]
   by_cases hmemUnion : ∃ U₀ ∈ 𝓤, ξ ∈ U₀
   · rcases hmemUnion with ⟨U₀, hU₀, hξU₀⟩
-    have hsingle : ∑ U ∈ 𝓤.attach, U.1.indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ =
+    have hsingle : ∑ U ∈ 𝓤.attach, U.val.indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ =
         U₀.indicator ⇑(𝓕 f : Lp ℂ 2 volume) ξ :=
       Finset.sum_eq_single (⟨U₀, hU₀⟩ : {U // U ∈ 𝓤})
         (fun U _ hne ↦ by
-          have hvalne : U.1 ≠ U₀ := fun heq ↦ hne (Subtype.ext heq)
-          have hnotU : ξ ∉ U.1 := fun hξU ↦ hξdisj U.1 U.2 U₀ hU₀ hvalne ⟨hξU, hξU₀⟩
+          have hvalne : U.val ≠ U₀ := fun heq ↦ hne (Subtype.ext heq)
+          have hnotU : ξ ∉ U.val := fun hξU ↦ hξdisj U.val U.property U₀ hU₀ hvalne ⟨hξU, hξU₀⟩
           exact Set.indicator_of_notMem hnotU _)
         (fun hnotmem ↦ absurd (Finset.mem_attach 𝓤 ⟨U₀, hU₀⟩) hnotmem)
     rw [hsingle, Set.indicator_of_mem hξU₀]
   · push Not at hmemUnion
     have hnotS : ξ ∉ S := fun hξS ↦ hξcov ⟨hξS, by simpa [Set.mem_iUnion] using hmemUnion⟩
     rw [hξf hnotS]
-    exact (Finset.sum_eq_zero fun U _ ↦ Set.indicator_of_notMem (hmemUnion U.1 U.2) _).symm
+    exact (Finset.sum_eq_zero fun U _ ↦ Set.indicator_of_notMem (hmemUnion U.val U.property) _).symm
 
 /-- Plancherel orthogonality identity over a finite almost-everywhere disjoint frequency cover. -/
 theorem norm_sq_eq_sum_freqProj {d : ℕ} {S : Set (EuclideanSpace ℝ (Fin d))}
@@ -598,16 +577,17 @@ theorem norm_sq_eq_sum_freqProj {d : ℕ} {S : Set (EuclideanSpace ℝ (Fin d))}
     (hdisj : ∀ U₁ ∈ 𝓤, ∀ U₂ ∈ 𝓤, U₁ ≠ U₂ → volume (U₁ ∩ U₂) = 0)
     (hcov : volume (S \ ⋃ U ∈ 𝓤, U) = 0)
     {f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))} (hf : HasFourierSupport S f) :
-    ‖f‖ ^ 2 = ∑ U ∈ 𝓤.attach, ‖freqProj U.1 (hU U.1 U.2) f‖ ^ 2 := by
+    ‖f‖ ^ 2 = ∑ U ∈ 𝓤.attach, ‖freqProj U.val (hU U.val U.property) f‖ ^ 2 := by
   have horth : Pairwise fun (U₁ U₂ : {U // U ∈ 𝓤}) ↦
-      inner ℂ (freqProj U₁.1 (hU U₁.1 U₁.2) f) (freqProj U₂.1 (hU U₂.1 U₂.2) f) = 0 := by
+      inner ℂ (freqProj U₁.val (hU U₁.val U₁.property) f) (freqProj U₂.val
+          (hU U₂.val U₂.property) f) = 0 := by
     intro U₁ U₂ hne
-    exact inner_freqProj_eq_zero_of_ae_disjoint (hU U₁.1 U₁.2) (hU U₂.1 U₂.2)
-      (hdisj U₁.1 U₁.2 U₂.1 U₂.2 (fun heq ↦ hne (Subtype.ext heq))) f f
+    exact inner_freqProj_eq_zero_of_ae_disjoint (hU U₁.val U₁.property) (hU U₂.val U₂.property)
+      (hdisj U₁.val U₁.property U₂.val U₂.property (fun heq ↦ hne (Subtype.ext heq))) f f
   calc
-    ‖f‖ ^ 2 = ‖∑ U ∈ 𝓤.attach, freqProj U.1 (hU U.1 U.2) f‖ ^ 2 := by
+    ‖f‖ ^ 2 = ‖∑ U ∈ 𝓤.attach, freqProj U.val (hU U.val U.property) f‖ ^ 2 := by
       rw [← freqProj_sum_eq_self 𝓤 hU hdisj hcov hf]
-    _ = ∑ U ∈ 𝓤.attach, ‖freqProj U.1 (hU U.1 U.2) f‖ ^ 2 :=
+    _ = ∑ U ∈ 𝓤.attach, ‖freqProj U.val (hU U.val U.property) f‖ ^ 2 :=
       TauCeti.norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (horth.set_pairwise _)
 
 /-- General `(ℓ^q, L^p)` triangle+Hölder ceiling over a finite a.e.-disjoint frequency cover. -/
@@ -620,18 +600,19 @@ theorem eLpNorm_le_card_rpow_mul_sum_freqProj {d : ℕ} {q p : ℝ≥0∞} (hp :
     eLpNorm ⇑f p volume ≤
       (𝓤.card : ℝ≥0∞) ^ (1 - 1 / q.toReal) *
         (∑ U ∈ 𝓤.attach,
-          eLpNorm ⇑(freqProj U.1 (hU U.1 U.2) f) p volume ^ q.toReal) ^ (1 / q.toReal) := by
+          eLpNorm ⇑(freqProj U.val (hU U.val U.property) f) p volume ^ q.toReal) ^
+              (1 / q.toReal) := by
   have hsum_eq := freqProj_sum_eq_self 𝓤 hU hdisj hcov hf
   have hsum_ae : ⇑f =ᵐ[volume]
-      ∑ U ∈ 𝓤.attach, ⇑(freqProj U.1 (hU U.1 U.2) f) := by
-    have hcoe := Lp.coeFn_fun_finsetSum 𝓤.attach (fun U ↦ freqProj U.1 (hU U.1 U.2) f)
+      ∑ U ∈ 𝓤.attach, ⇑(freqProj U.val (hU U.val U.property) f) := by
+    have hcoe := Lp.coeFn_fun_finsetSum 𝓤.attach (fun U ↦ freqProj U.val (hU U.val U.property) f)
     filter_upwards [hcoe] with x hx
-    have hfx : ⇑f x = ⇑(∑ U ∈ 𝓤.attach, freqProj U.1 (hU U.1 U.2) f) x := by
+    have hfx : ⇑f x = ⇑(∑ U ∈ 𝓤.attach, freqProj U.val (hU U.val U.property) f) x := by
       rw [← hsum_eq]
     rw [hfx, hx, Finset.sum_apply]
   rw [eLpNorm_congr_ae hsum_ae]
   have hbound := eLpNorm_sum_le_card_rpow_mul_finsetLpMixedNorm 𝓤.attach hp hq1 hq_top
-    (fun U ↦ ⇑(freqProj U.1 (hU U.1 U.2) f)) volume
+    (fun U ↦ ⇑(freqProj U.val (hU U.val U.property) f)) volume
   have hq0 : q ≠ 0 := (zero_lt_one.trans_le hq1).ne'
   rw [Finset.card_attach, finsetLpMixedNorm_of_ne_zero_of_ne_top _ hq0 hq_top] at hbound
   exact hbound
@@ -646,7 +627,7 @@ theorem eLpNorm_le_card_rpow_sum_freqProj {d : ℕ} {p : ℝ≥0∞} (hp : 1 ≤
     eLpNorm ⇑f p volume ≤
       (𝓤.card : ℝ≥0∞) ^ (1 - 1 / p.toReal) *
         (∑ U ∈ 𝓤.attach,
-          eLpNorm ⇑(freqProj U.1 (hU U.1 U.2) f) p volume ^ p.toReal) ^ (1 / p.toReal) :=
+          eLpNorm ⇑(freqProj U.val (hU U.val U.property) f) p volume ^ p.toReal) ^ (1 / p.toReal) :=
   eLpNorm_le_card_rpow_mul_sum_freqProj hp hp hp_top 𝓤 hU hdisj hcov hf
 
 /-- A Schwartz function whose Fourier `tsupport` lies in `S` has `HasFourierSupport S` and is
@@ -658,7 +639,7 @@ theorem freqProj_schwartz_toLp {d : ℕ} {S : Set (EuclideanSpace ℝ (Fin d))} 
       freqProj S hS (g.toLp 2 volume) = g.toLp 2 volume := by
   have hsupp : HasFourierSupport S (g.toLp 2 volume) := by
     rw [hasFourierSupport_iff, SchwartzMap.toLp_fourier_eq]
-    filter_upwards [(𝓕 g).coeFn_toLp 2 volume] with ξ hξ hnot
+    filter_upwards [(𝓕 g).coeFn_toLp (p := 2) two_ne_zero volume] with ξ hξ hnot
     rw [hξ, SchwartzMap.fourier_coe]
     exact image_eq_zero_of_notMem_tsupport fun hmem ↦ hnot (hg hmem)
   exact ⟨hsupp, freqProj_eq_self_of_hasFourierSupport hS hsupp⟩
@@ -716,7 +697,7 @@ private theorem memLp_freqAffineMod {d : ℕ}
     (b : EuclideanSpace ℝ (Fin d)) :
     MemLp (fun x : EuclideanSpace ℝ (Fin d) ↦ (𝐞 (-⟪x, A.symm b⟫) : ℂ)) ∞ volume := by
   refine memLp_top_of_bound ?_ 1 (Filter.Eventually.of_forall fun x ↦ by simp)
-  exact (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+  exact (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
     (continuous_id.inner continuous_const).neg)).aestronglyMeasurable
 
 private def freqAffineModSymbol {d : ℕ}
@@ -734,7 +715,7 @@ def freqAffinePullback {d : ℕ}
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
   let pre : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) →L[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-    Lp.compOfMapLeSmul ℂ (cleAdjoint A).symm.continuous.measurable
+    Lp.compOfMapLeSmul ℂ (cleAdjoint A).symm.continuous.aemeasurable
       ENNReal.ofReal_ne_top (map_cleAdjoint_symm_le A)
   let mod : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) →L[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
@@ -752,7 +733,7 @@ theorem coeFn_freqAffinePullback {d : ℕ}
         (𝐞 (-⟪x, A.symm b⟫) • ⇑f ((cleAdjoint A).symm x)) := by
   unfold freqAffinePullback
   dsimp only
-  let pre := Lp.compOfMapLeSmul ℂ (cleAdjoint A).symm.continuous.measurable
+  let pre := Lp.compOfMapLeSmul ℂ (cleAdjoint A).symm.continuous.aemeasurable
     ENNReal.ofReal_ne_top (map_cleAdjoint_symm_le A) f
   let mod := (ContinuousLinearMap.lsmul ℂ ℂ : ℂ →L[ℂ] ℂ →L[ℂ] ℂ).holder 2
     (freqAffineModSymbol A b) pre
@@ -761,7 +742,7 @@ theorem coeFn_freqAffinePullback {d : ℕ}
     (freqAffineModSymbol A b) pre
   have hsym : ⇑(freqAffineModSymbol A b) =ᵐ[volume]
       fun x ↦ (𝐞 (-⟪x, A.symm b⟫) : ℂ) := MemLp.coeFn_toLp _
-  have hpre := Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) (cleAdjoint A).symm.continuous.measurable
+  have hpre := Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) (cleAdjoint A).symm.continuous.aemeasurable
     ENNReal.ofReal_ne_top (map_cleAdjoint_symm_le A) f
   filter_upwards [hsmul, hmod, hsym, hpre] with x h1 h2 h3 h4
   simp only [smul_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.holderL_apply_apply]
@@ -800,7 +781,7 @@ theorem fourier_freqAffinePullback_ae {d : ℕ}
     (A.continuous.add continuous_const).measurable
   let preAffine : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) →L[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
-    Lp.compOfMapLeSmul ℂ haff_meas ENNReal.ofReal_ne_top (map_affine_add_le A b)
+    Lp.compOfMapLeSmul ℂ haff_meas.aemeasurable ENNReal.ofReal_ne_top (map_affine_add_le A b)
   let L₁ : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) →L[ℂ]
       Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))) :=
     (FourierTransform.fourierCLM ℂ (Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d))))).comp
@@ -823,9 +804,9 @@ theorem fourier_freqAffinePullback_ae {d : ℕ}
     have hψ_coe : freqAffinePullback A b (φ.toLp 2 volume) = ψ.toLp 2 volume := by
       refine Lp.ext ?_
       filter_upwards [coeFn_freqAffinePullback A b (φ.toLp 2 volume),
-        ψ.coeFn_toLp 2 volume,
-        (QuasiMeasurePreserving.of_map_le_smul (cleAdjoint A).symm.continuous.measurable
-          (map_cleAdjoint_symm_le A)).ae_eq_comp (φ.coeFn_toLp 2 volume)]
+        ψ.coeFn_toLp (p := 2) two_ne_zero volume,
+        (QuasiMeasurePreserving.of_map_le_smul (cleAdjoint A).symm.continuous.aemeasurable
+          (map_cleAdjoint_symm_le A)).ae_eq_comp (φ.coeFn_toLp (p := 2) two_ne_zero volume)]
         with x h1 h2 h3
       simp only [Function.comp_apply] at h3
       rw [h1, h2, h3]
@@ -862,11 +843,12 @@ theorem fourier_freqAffinePullback_ae {d : ℕ}
       rw [hcancel, one_mul]
     rw [hψ_coe, SchwartzMap.toLp_fourier_eq, SchwartzMap.toLp_fourier_eq]
     refine Lp.ext ?_
-    have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas (map_affine_add_le A b)
-    filter_upwards [(𝓕 ψ).coeFn_toLp 2 volume,
-      Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) haff_meas ENNReal.ofReal_ne_top (map_affine_add_le A b)
-        ((𝓕 φ).toLp 2 volume),
-      hqmp.ae_eq_comp ((𝓕 φ).coeFn_toLp 2 volume)] with ξ h1 h2 h3
+    have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas.aemeasurable
+      (map_affine_add_le A b)
+    filter_upwards [(𝓕 ψ).coeFn_toLp (p := 2) two_ne_zero volume,
+      Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) haff_meas.aemeasurable ENNReal.ofReal_ne_top
+        (map_affine_add_le A b) ((𝓕 φ).toLp 2 volume),
+      hqmp.ae_eq_comp ((𝓕 φ).coeFn_toLp (p := 2) two_ne_zero volume)] with ξ h1 h2 h3
     simp only [Function.comp_apply] at h2 h3
     rw [h1, h2, h3, SchwartzMap.fourier_coe, SchwartzMap.fourier_coe, hFψ ξ]
   have hfa : (𝓕 (freqAffinePullback A b f) : Lp ℂ 2 volume) =
@@ -874,8 +856,8 @@ theorem fourier_freqAffinePullback_ae {d : ℕ}
     simpa [L₁, L₂, FourierTransform.fourierCLM_apply] using
       congrFun (congrArg DFunLike.coe heqCLM) f
   rw [hfa]
-  exact Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) haff_meas ENNReal.ofReal_ne_top (map_affine_add_le A b)
-    (𝓕 f : Lp ℂ 2 volume)
+  exact Lp.coeFn_compOfMapLeSmul (𝕜 := ℂ) haff_meas.aemeasurable ENNReal.ofReal_ne_top
+    (map_affine_add_le A b) (𝓕 f : Lp ℂ 2 volume)
 
 /-- Exact `L^p` Jacobian scaling of `freqAffinePullback A b` for every `p : ℝ≥0∞`. -/
 theorem eLpNorm_freqAffinePullback {d : ℕ}
@@ -890,7 +872,7 @@ theorem eLpNorm_freqAffinePullback {d : ℕ}
   have hcomp_m : AEStronglyMeasurable
       (fun x ↦ ⇑f ((cleAdjoint A).symm x)) volume :=
     (Lp.aestronglyMeasurable f).comp_quasiMeasurePreserving
-      (QuasiMeasurePreserving.of_map_le_smul (cleAdjoint A).symm.continuous.measurable
+      (QuasiMeasurePreserving.of_map_le_smul (cleAdjoint A).symm.continuous.aemeasurable
         (map_cleAdjoint_symm_le A))
   have hsmul_m : AEStronglyMeasurable
       (fun x ↦ (|A.toLinearEquiv.toLinearMap.det|⁻¹ : ℝ) •
@@ -901,7 +883,7 @@ theorem eLpNorm_freqAffinePullback {d : ℕ}
         (𝐞 (-⟪x, A.symm b⟫) • ⇑f ((cleAdjoint A).symm x)))
       volume := by
     refine AEStronglyMeasurable.const_smul ?_ (|A.toLinearEquiv.toLinearMap.det|⁻¹ : ℝ)
-    exact ((continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+    exact ((continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
       (continuous_id.inner continuous_const).neg)).aestronglyMeasurable).mul hcomp_m
   rw [eLpNorm_congr_ae (coeFn_freqAffinePullback A b f)]
   have hnorm_eq : eLpNorm
@@ -946,7 +928,7 @@ theorem freqProj_freqAffinePullback {d : ℕ}
   refine lp_fourier_injective (Lp.ext ?_)
   have haff_meas : Measurable (fun ξ : EuclideanSpace ℝ (Fin d) ↦ A ξ + b) :=
     (A.continuous.add continuous_const).measurable
-  have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas (map_affine_add_le A b)
+  have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas.aemeasurable (map_affine_add_le A b)
   filter_upwards [fourier_freqProj_ae ((fun ξ ↦ A ξ + b) ⁻¹' E) (hE.preimage haff_meas)
       (freqAffinePullback A b f),
     hqmp.ae_eq_comp (fourier_freqProj_ae E hE f),
@@ -971,7 +953,7 @@ theorem hasFourierSupport_freqAffinePullback {d : ℕ}
   rw [hasFourierSupport_iff] at hf ⊢
   have haff_meas : Measurable (fun ξ : EuclideanSpace ℝ (Fin d) ↦ A ξ + b) :=
     (A.continuous.add continuous_const).measurable
-  have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas (map_affine_add_le A b)
+  have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas.aemeasurable (map_affine_add_le A b)
   filter_upwards [fourier_freqAffinePullback_ae A b f, hqmp.ae hf] with ξ h1 h2 hnot
   rw [h1]
   exact h2 hnot
@@ -986,7 +968,7 @@ theorem freqAffinePullback_symm {d : ℕ}
   refine lp_fourier_injective (Lp.ext ?_)
   have haff_meas : Measurable (fun ξ : EuclideanSpace ℝ (Fin d) ↦ A.symm ξ + (-A.symm b)) :=
     (A.symm.continuous.add continuous_const).measurable
-  have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas
+  have hqmp := QuasiMeasurePreserving.of_map_le_smul haff_meas.aemeasurable
     (map_affine_add_le A.symm (-A.symm b))
   filter_upwards [fourier_freqAffinePullback_ae A.symm (-A.symm b) (freqAffinePullback A b f),
     hqmp.ae_eq_comp (fourier_freqAffinePullback_ae A b f)] with ξ h1 h2
@@ -1153,9 +1135,9 @@ theorem exists_schwartz_approx_of_hasFourierSupport {d : ℕ} {p : ℝ≥0∞}
       have hm_cont : Continuous (fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦
           ψ k p.1 * (𝐞 (-⟪p.1, ζ⟫) : ℂ) * (𝐞 ⟪p.1, p.2⟫ : ℂ)) := by
         refine (((ψ k).continuous.comp continuous_fst).mul
-          (continuous_subtype_val.comp (Real.continuous_fourierChar.comp
+          (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
             (continuous_fst.inner continuous_const).neg))).mul ?_
-        exact continuous_subtype_val.comp
+        exact continuous_subtypeVal.comp
           (Real.continuous_fourierChar.comp (continuous_fst.inner continuous_snd))
       have hm_prod : AEStronglyMeasurable
           (fun p : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) ↦
@@ -1248,7 +1230,7 @@ theorem freqProj_hpGridCollection_sum {m : ℕ} (v α : Fin m → ℝ) {R : ℝ}
     {f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin (m + 1))))}
     (hf : HasFourierSupport (hpNbhd v R⁻¹) f) :
     f = ∑ θ ∈ (hpGridCollection v α R).attach,
-      freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) f := by
+      freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) f := by
   refine freqProj_sum_eq_self (hpGridCollection v α R)
     (fun _ hθ ↦ measurableSet_of_mem_hpGridCollection hθ)
     (fun _ h1 _ h2 hne ↦ volume_inter_eq_zero_of_ne_mem_hpGrid h1 h2 hne) ?_ hf
@@ -1259,7 +1241,7 @@ theorem norm_sq_eq_sum_freqProj_hpGridCollection {m : ℕ} (v α : Fin m → ℝ
     (hR : 0 < R) {f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin (m + 1))))}
     (hf : HasFourierSupport (hpNbhd v R⁻¹) f) :
     ‖f‖ ^ 2 = ∑ θ ∈ (hpGridCollection v α R).attach,
-      ‖freqProj θ.1 (measurableSet_of_mem_hpGridCollection θ.2) f‖ ^ 2 := by
+      ‖freqProj θ.val (measurableSet_of_mem_hpGridCollection θ.property) f‖ ^ 2 := by
   refine norm_sq_eq_sum_freqProj (hpGridCollection v α R)
     (fun _ hθ ↦ measurableSet_of_mem_hpGridCollection hθ)
     (fun _ h1 _ h2 hne ↦ volume_inter_eq_zero_of_ne_mem_hpGrid h1 h2 hne) ?_ hf
@@ -1275,7 +1257,8 @@ theorem freqProj_unitLocBump_eq_self (d : ℕ) :
   have hne : ((unitLocBump d).toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))) ≠ 0 := by
     intro h0
     have hae : (unitLocBump d : EuclideanSpace ℝ (Fin d) → ℂ) =ᵐ[volume] 0 := by
-      have hcoe := (unitLocBump d).coeFn_toLp 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))
+      have hcoe := (unitLocBump d).coeFn_toLp (p := 2) two_ne_zero
+        (volume : Measure (EuclideanSpace ℝ (Fin d)))
       filter_upwards [hcoe, Lp.coeFn_zero ℂ 2 (volume : Measure (EuclideanSpace ℝ (Fin d)))]
         with x hx hz
       rw [← hx, h0, hz]

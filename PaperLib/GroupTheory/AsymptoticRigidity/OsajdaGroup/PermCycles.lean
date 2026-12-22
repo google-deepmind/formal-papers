@@ -52,19 +52,19 @@ theorem exists_pos_pow_apply_eq {α : Type*} [Finite α] (p : Equiv.Perm α) (x 
   have hlt : @Fintype.card α instF < Fintype.card (Fin (@Fintype.card α instF + 1)) := by simp
   obtain ⟨i, j, hne, heq⟩ :=
     @Fintype.exists_ne_map_eq_of_card_lt (Fin (@Fintype.card α instF + 1)) α _ instF
-      (fun n ↦ (p ^ n.1) x) hlt
-  have hne' : i.1 ≠ j.1 := fun h ↦ hne (Fin.ext h)
+      (fun n ↦ (p ^ n.val) x) hlt
+  have hne' : i.val ≠ j.val := fun h ↦ hne (Fin.ext h)
   rcases lt_or_gt_of_ne hne' with hlt' | hgt'
-  · refine ⟨j.1 - i.1, by omega, ?_⟩
-    have hmul : (p ^ i.1) ((p ^ (j.1 - i.1)) x) = (p ^ i.1) x := by
+  · refine ⟨j.val - i.val, by omega, ?_⟩
+    have hmul : (p ^ i.val) ((p ^ (j.val - i.val)) x) = (p ^ i.val) x := by
       rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (Nat.le_of_lt hlt')]
       exact heq.symm
-    exact (p ^ i.1).injective hmul
-  · refine ⟨i.1 - j.1, by omega, ?_⟩
-    have hmul : (p ^ j.1) ((p ^ (i.1 - j.1)) x) = (p ^ j.1) x := by
+    exact (p ^ i.val).injective hmul
+  · refine ⟨i.val - j.val, by omega, ?_⟩
+    have hmul : (p ^ j.val) ((p ^ (i.val - j.val)) x) = (p ^ j.val) x := by
       rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_of_le (Nat.le_of_lt hgt')]
       exact heq
-    exact (p ^ j.1).injective hmul
+    exact (p ^ j.val).injective hmul
 
 theorem sameCycle_iff_exists_nat_pow {α : Type*} [Finite α] (p : Equiv.Perm α)
     (x y : α) : p.SameCycle x y ↔ ∃ k : ℕ, (p ^ k) x = y := by
@@ -350,69 +350,69 @@ theorem numCycles_mul_swap_of_sameCycle {α : Type*} [Finite α] [DecidableEq α
 /-- Puncture a single element `a` out of a permutation `p` on `{x // x ≠ a}`. -/
 def puncturePerm {α : Type*} [DecidableEq α] (p : Equiv.Perm α) (a : α) :
     Equiv.Perm {x : α // x ≠ a} where
-  toFun x := ⟨if p x.1 = a then p a else p x.1, by
-    by_cases h : p x.1 = a
+  toFun x := ⟨if p x.val = a then p a else p x.val, by
+    by_cases h : p x.val = a
     · simp only [h, ↓reduceIte]
       intro hpa
-      exact x.2 (p.injective (h.trans hpa.symm))
+      exact x.property (p.injective (h.trans hpa.symm))
     · simp only [h, ↓reduceIte]; exact h⟩
-  invFun x := ⟨if p.symm x.1 = a then p.symm a else p.symm x.1, by
-    by_cases h : p.symm x.1 = a
+  invFun x := ⟨if p.symm x.val = a then p.symm a else p.symm x.val, by
+    by_cases h : p.symm x.val = a
     · simp only [h, ↓reduceIte]
       intro hpa
-      exact x.2 (p.symm.injective (h.trans hpa.symm))
+      exact x.property (p.symm.injective (h.trans hpa.symm))
     · simp only [h, ↓reduceIte]; exact h⟩
   left_inv x := by
     ext
     dsimp only
-    by_cases h : p x.1 = a
+    by_cases h : p x.val = a
     · simp only [h, ↓reduceIte]
       have h1 : p.symm (p a) = a := p.symm_apply_apply a
       simp only [h1, ↓reduceIte]
       exact p.symm_apply_eq.mpr h.symm
     · simp only [h, ↓reduceIte]
-      have h1 : p.symm (p x.1) = x.1 := p.symm_apply_apply x.1
-      simp only [h1, x.2, ↓reduceIte]
+      have h1 : p.symm (p x.val) = x.val := p.symm_apply_apply x.val
+      simp only [h1, x.property, ↓reduceIte]
   right_inv x := by
     ext
     dsimp only
-    by_cases h : p.symm x.1 = a
+    by_cases h : p.symm x.val = a
     · simp only [h, ↓reduceIte]
       have h1 : p (p.symm a) = a := p.apply_symm_apply a
       simp only [h1, ↓reduceIte]
       exact p.eq_symm_apply.mp h.symm
     · simp only [h, ↓reduceIte]
-      have h1 : p (p.symm x.1) = x.1 := p.apply_symm_apply x.1
-      simp only [h1, x.2, ↓reduceIte]
+      have h1 : p (p.symm x.val) = x.val := p.apply_symm_apply x.val
+      simp only [h1, x.property, ↓reduceIte]
 
 theorem sameCycle_puncturePerm_iff {α : Type*} [Finite α] [DecidableEq α]
     (p : Equiv.Perm α) (a : α) (x y : {x : α // x ≠ a}) :
-    (puncturePerm p a).SameCycle x y ↔ p.SameCycle x.1 y.1 := by
+    (puncturePerm p a).SameCycle x y ↔ p.SameCycle x.val y.val := by
   let q := puncturePerm p a
   constructor
   · intro hq
-    have hstep : ∀ z : {z : α // z ≠ a}, p.SameCycle z.1 (q z).1 := by
+    have hstep : ∀ z : {z : α // z ≠ a}, p.SameCycle z.val (q z).val := by
       intro z
       dsimp [q, puncturePerm]
-      by_cases h : p z.1 = a
+      by_cases h : p z.val = a
       · simp only [h, ↓reduceIte]
-        have h1 : p.SameCycle z.1 a := (sameCycle_iff_exists_nat_pow p z.1 a).mpr ⟨1, by simpa⟩
+        have h1 : p.SameCycle z.val a := (sameCycle_iff_exists_nat_pow p z.val a).mpr ⟨1, by simpa⟩
         have h2 : p.SameCycle a (p a) := (sameCycle_iff_exists_nat_pow p a (p a)).mpr ⟨1, by simp⟩
         exact h1.trans h2
       · simp only [h, ↓reduceIte]
-        exact (sameCycle_iff_exists_nat_pow p z.1 (p z.1)).mpr ⟨1, by simp⟩
+        exact (sameCycle_iff_exists_nat_pow p z.val (p z.val)).mpr ⟨1, by simp⟩
     rcases (sameCycle_iff_exists_nat_pow q x y).mp hq with ⟨k, hk⟩
     rw [← hk]
     clear hq hk
     induction k with
-    | zero => exact Equiv.Perm.SameCycle.refl p x.1
+    | zero => exact Equiv.Perm.SameCycle.refl p x.val
     | succ k ih =>
       rw [pow_succ', Equiv.Perm.mul_apply]
       exact ih.trans (hstep ((q ^ k) x))
   · intro hp
-    rcases (sameCycle_iff_exists_nat_pow p x.1 y.1).mp hp with ⟨k, hk⟩
+    rcases (sameCycle_iff_exists_nat_pow p x.val y.val).mp hp with ⟨k, hk⟩
     suffices hgen : ∀ n : ℕ, ∀ u : {u : α // u ≠ a},
-        (p ^ n) u.1 = y.1 → q.SameCycle u y from hgen k x hk
+        (p ^ n) u.val = y.val → q.SameCycle u y from hgen k x hk
     intro n
     induction n using Nat.strong_induction_on with
     | ind n ih =>
@@ -423,19 +423,19 @@ theorem sameCycle_puncturePerm_iff {α : Type*} [Finite α] [DecidableEq α]
         rw [this]
       | succ m =>
         rw [pow_succ, Equiv.Perm.mul_apply] at hu
-        by_cases hpa : p u.1 = a
+        by_cases hpa : p u.val = a
         · cases m with
           | zero =>
             simp only [pow_zero, Equiv.Perm.coe_one, id_eq] at hu
-            exact False.elim (y.2 (hu.symm.trans hpa))
+            exact False.elim (y.property (hu.symm.trans hpa))
           | succ r =>
             rw [pow_succ, Equiv.Perm.mul_apply, hpa] at hu
-            have hqu : (q u).1 = p a := by simp [q, puncturePerm, hpa]
+            have hqu : (q u).val = p a := by simp [q, puncturePerm, hpa]
             have hstep : q.SameCycle u (q u) :=
               (sameCycle_iff_exists_nat_pow q u (q u)).mpr ⟨1, by simp⟩
             have hrest : q.SameCycle (q u) y := ih r (by omega) (q u) (by rwa [hqu])
             exact hstep.trans hrest
-        · have hqu : (q u).1 = p u.1 := by simp [q, puncturePerm, hpa]
+        · have hqu : (q u).val = p u.val := by simp [q, puncturePerm, hpa]
           have hstep : q.SameCycle u (q u) :=
             (sameCycle_iff_exists_nat_pow q u (q u)).mpr ⟨1, by simp⟩
           have hrest : q.SameCycle (q u) y := ih m (by omega) (q u) (by rwa [hqu])
@@ -448,7 +448,7 @@ theorem numCycles_puncturePerm_of_ne {α : Type*} [Finite α] [DecidableEq α]
   let q := puncturePerm p a
   let Qq := Quotient (orbitSetoid q)
   let Qp := Quotient (orbitSetoid p)
-  let f : Qq → Qp := Quotient.lift (fun x ↦ Quotient.mk (orbitSetoid p) x.1) fun x y hxy ↦
+  let f : Qq → Qp := Quotient.lift (fun x ↦ Quotient.mk (orbitSetoid p) x.val) fun x y hxy ↦
     Quotient.sound ((sameCycle_puncturePerm_iff p a x y).mp hxy)
   have hbij : Function.Bijective f := by
     constructor
@@ -486,7 +486,7 @@ theorem numCycles_puncturePerm_of_eq {α : Type*} [Finite α] [DecidableEq α]
   let f : Option Qq → Qp := fun o ↦
     match o with
     | none => Quotient.mk (orbitSetoid p) a
-    | some y => Quotient.liftOn y (fun x ↦ Quotient.mk (orbitSetoid p) x.1) fun x y hxy ↦
+    | some y => Quotient.liftOn y (fun x ↦ Quotient.mk (orbitSetoid p) x.val) fun x y hxy ↦
         Quotient.sound ((sameCycle_puncturePerm_iff p a x y).mp hxy)
   have hbij : Function.Bijective f := by
     constructor
@@ -497,12 +497,12 @@ theorem numCycles_puncturePerm_of_eq {α : Type*} [Finite α] [DecidableEq α]
         | none => rfl
         | some y =>
           refine Quotient.inductionOn y (fun u hu ↦ ?_) h
-          exact False.elim (u.2 ((hfix u.1).mp (Quotient.exact hu).symm))
+          exact False.elim (u.property ((hfix u.val).mp (Quotient.exact hu).symm))
       | some x =>
         cases o₂ with
         | none =>
           refine Quotient.inductionOn x (fun u hu ↦ ?_) h
-          exact False.elim (u.2 ((hfix u.1).mp (Quotient.exact hu)))
+          exact False.elim (u.property ((hfix u.val).mp (Quotient.exact hu)))
         | some y =>
           congr 1
           refine Quotient.inductionOn₂ x y (fun u v huv ↦ ?_) h
@@ -562,7 +562,7 @@ theorem numCycles_def {α : Type*} (p : Equiv.Perm α) :
 /-- Underlying value of `puncturePerm p a x`. -/
 theorem puncturePerm_val_apply {α : Type*} [DecidableEq α] (p : Equiv.Perm α) (a : α)
     (x : {y : α // y ≠ a}) :
-    (puncturePerm p a x).1 = if p x.1 = a then p a else p x.1 := rfl
+    (puncturePerm p a x).val = if p x.val = a then p a else p x.val := rfl
 
 end PermCycles
 

@@ -41,6 +41,11 @@ involutions `u ↦ u * cs.longestElement` and `u ↦ cs.longestElement * u`.
 * `CoxeterSystem.rightWeakSup`, `CoxeterSystem.leftWeakSup`, `CoxeterSystem.rightWeakDualIso`,
   `CoxeterSystem.leftWeakDualIso`: binary joins, `Lattice` and `BoundedOrder` instances, and
   self-dual order isomorphisms on `cs.RightWeak` and `cs.LeftWeak` when `[Finite W]`.
+
+## References
+
+* Paolo Sentinelli, *Reflections and quotients in Coxeter groups*, arXiv:2405.10985 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -550,11 +555,11 @@ instance instFiniteIic (a : cs.RightWeak) : Finite (Set.Iic a) := by
 
 /-- Join-semilattice structure on any principal order ideal `Set.Iic a` of `cs.RightWeak`. -/
 noncomputable instance instSemilatticeSupIic (a : cs.RightWeak) : SemilatticeSup (Set.Iic a) where
-  sup x y := ⟨ofElem (cs.rightWeakBddSup ⟨a.elem, x.2, y.2⟩),
-    cs.rightWeakBddSup_le ⟨a.elem, x.2, y.2⟩ x.2 y.2⟩
-  le_sup_left x y := cs.le_rightWeakBddSup_left ⟨a.elem, x.2, y.2⟩
-  le_sup_right x y := cs.le_rightWeakBddSup_right ⟨a.elem, x.2, y.2⟩
-  sup_le x y _ hxz hyz := cs.rightWeakBddSup_le ⟨a.elem, x.2, y.2⟩ hxz hyz
+  sup x y := ⟨ofElem (cs.rightWeakBddSup ⟨a.elem, x.property, y.property⟩),
+    cs.rightWeakBddSup_le ⟨a.elem, x.property, y.property⟩ x.property y.property⟩
+  le_sup_left x y := cs.le_rightWeakBddSup_left ⟨a.elem, x.property, y.property⟩
+  le_sup_right x y := cs.le_rightWeakBddSup_right ⟨a.elem, x.property, y.property⟩
+  sup_le x y _ hxz hyz := cs.rightWeakBddSup_le ⟨a.elem, x.property, y.property⟩ hxz hyz
 
 /-- Lattice structure on any principal order ideal `Set.Iic a` of `cs.RightWeak`. -/
 noncomputable instance instLatticeIic (a : cs.RightWeak) : Lattice (Set.Iic a) where
@@ -585,11 +590,11 @@ instance instFiniteIic (a : cs.LeftWeak) : Finite (Set.Iic a) := by
 
 /-- Join-semilattice structure on any principal order ideal `Set.Iic a` of `cs.LeftWeak`. -/
 noncomputable instance instSemilatticeSupIic (a : cs.LeftWeak) : SemilatticeSup (Set.Iic a) where
-  sup x y := ⟨ofElem (cs.leftWeakBddSup ⟨a.elem, x.2, y.2⟩),
-    cs.leftWeakBddSup_le ⟨a.elem, x.2, y.2⟩ x.2 y.2⟩
-  le_sup_left x y := cs.le_leftWeakBddSup_left ⟨a.elem, x.2, y.2⟩
-  le_sup_right x y := cs.le_leftWeakBddSup_right ⟨a.elem, x.2, y.2⟩
-  sup_le x y _ hxz hyz := cs.leftWeakBddSup_le ⟨a.elem, x.2, y.2⟩ hxz hyz
+  sup x y := ⟨ofElem (cs.leftWeakBddSup ⟨a.elem, x.property, y.property⟩),
+    cs.leftWeakBddSup_le ⟨a.elem, x.property, y.property⟩ x.property y.property⟩
+  le_sup_left x y := cs.le_leftWeakBddSup_left ⟨a.elem, x.property, y.property⟩
+  le_sup_right x y := cs.le_leftWeakBddSup_right ⟨a.elem, x.property, y.property⟩
+  sup_le x y _ hxz hyz := cs.leftWeakBddSup_le ⟨a.elem, x.property, y.property⟩ hxz hyz
 
 /-- Lattice structure on any principal order ideal `Set.Iic a` of `cs.LeftWeak`. -/
 noncomputable instance instLatticeIic (a : cs.LeftWeak) : Lattice (Set.Iic a) where

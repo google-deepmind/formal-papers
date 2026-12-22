@@ -15,6 +15,7 @@ import PaperLib.Analysis.MeromorphicDifference.CharacteristicShift
 import PaperLib.Analysis.MeromorphicDifference.Valiron
 import PaperLib.Analysis.Nevanlinna.RationalFunction
 import PaperLib.Analysis.Nevanlinna.SubnormalShift
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.ValueDistribution.Cartan
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
@@ -77,6 +78,12 @@ meromorphic and entire functions on `ℂ`:
   `ValueDistribution.IsSmallFunction.nevanlinnaOrder_le`,
   `ValueDistribution.IsSmallFunction.exists_const_of_polynomial`: small-function API and
   invariance theorems.
+
+## References
+
+* Abdallah El Farissi, Zinelâabidine Latreuch, Benharrat Belaïdi, Asim Asiri, *On The Problem Of
+  Entire Functions That Share a Small Function With Their Difference Operators*,
+  arXiv:1507.08337 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

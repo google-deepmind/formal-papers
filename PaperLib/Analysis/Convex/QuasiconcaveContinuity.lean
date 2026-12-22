@@ -111,6 +111,9 @@ following Jean-Pierre Crouzeix, *Continuity and differentiability of quasiconvex
   SIAM, 2010, DOI `10.1137/1.9780898719437`.
 * Jean-Baptiste Hiriart-Urruty and Claude Lemaréchal, *Fundamentals of Convex Analysis*, Springer,
   2001, DOI `10.1007/978-3-642-56468-0`.
+* Javier Cabello Sánchez, Daniel Morales González, *A natural correspondence between
+  quasiconcave functions and fuzzy norms*, arXiv:2402.01283 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

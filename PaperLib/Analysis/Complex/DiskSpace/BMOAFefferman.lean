@@ -27,11 +27,11 @@ $H^1$–$\mathrm{BMOA}$ pairing inequality on holomorphic functions and radial d
 
 - `Complex.bmoaCarlesonConst`, `Complex.bmoaCarlesonConst_pos`,
   `Complex.bmoaCarlesonConst_def`, `Complex.bmoa_carleson_embedding`: universal weighted
-  Littlewood–Paley Carleson embedding (`\label{thm:bmoa-carleson-measure}`).
+  Littlewood–Paley Carleson embedding.
 - `Complex.feffermanBMOAConst`, `Complex.feffermanBMOAConst_pos`,
   `Complex.feffermanBMOAConst_def`, `Complex.norm_tsum_star_taylorCoeff_mul_le`,
   `Complex.norm_tsum_star_taylorCoeff_mul_pow_le`: universal Fefferman pairing inequality
-  (`\label{thm:fefferman-bmoa-pairing}`).
+.
 -/
 
 public section
@@ -266,7 +266,7 @@ private lemma norm_le_sq_maximalFunction_of_outer_annulus {q : ℂ → ℂ} {R :
           rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
           exact mul_le_mul_of_nonneg_left (((setLIntegral_le_lintegral _ _).trans_eq
             (lintegral_indicator measurableSet_ball _)).trans
-            (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction (by positivity)
+            (TauCeti.setLIntegral_ball_le_measure_mul_maximalFunction
               (by rw [Real.volume_ball]; exact ENNReal.ofReal_ne_top))) bot_le
       _ = (∑ k ∈ Finset.range (N + 1), ENNReal.ofReal (1024 * (1 / 2 : ℝ) ^ k)) *
             TauCeti.maximalFunction volume gTilde θ₀ := by
@@ -365,11 +365,14 @@ theorem bmoa_carleson_embedding (f : DiskBMOASpace) {ρ R : ℝ} (hρ0 : 0 < ρ)
     have hlp := congrArg Complex.re
       (littlewood_paley_pairing_eq (R := 2) one_lt_two differentiableOn_id differentiableOn_id)
     have hlhs : (∫ θ : AddCircle (1 : ℝ),
-        star (id (fourier (1 : ℤ) θ)) * id (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle) = 1 := by
+        star (id (AddCircle.fourier (1 : ℤ) θ)) * id (AddCircle.fourier
+            (1 : ℤ) θ) ∂AddCircle.haarAddCircle) = 1 := by
       rw [show (fun θ : AddCircle (1 : ℝ) ↦
-          star (id (fourier (1 : ℤ) θ)) * id (fourier (1 : ℤ) θ)) = fun _ ↦ (1 : ℂ) by
+          star (id (AddCircle.fourier (1 : ℤ) θ)) * id (AddCircle.fourier (1 : ℤ) θ)) =
+              fun _ ↦ (1 : ℂ) by
         ext θ
-        rw [id_eq, Complex.star_def, mul_comm, Complex.mul_conj', fourier_apply, one_zsmul,
+        rw [id_eq, Complex.star_def, mul_comm, Complex.mul_conj', AddCircle.fourier_apply,
+            one_zsmul,
           Circle.norm_coe]; simp]; simp
     have hrhs : (∫ z in ball (0 : ℂ) 1,
         star (deriv (id : ℂ → ℂ) z) * deriv (id : ℂ → ℂ) z * (Real.log (1 / ‖z‖) : ℂ)) =
@@ -516,11 +519,11 @@ theorem bmoa_carleson_embedding (f : DiskBMOASpace) {ρ R : ℝ} (hρ0 : 0 < ρ)
           (norm_le_sq_maximalFunction_of_outer_annulus hR hq hbE.1 hbE.2.1 hθb)
       calc bmoaCarlesonMeasure fρ E
           ≤ ∑' b : u, bmoaCarlesonMeasure fρ
-              (bmoaCarlesonSector (Complex.arg b.1) (4 * (1 - ‖b.1‖))) :=
+              (bmoaCarlesonSector (Complex.arg b.val) (4 * (1 - ‖b.val‖))) :=
             (measure_mono hE_sub).trans (measure_biUnion_le _ hu_cnt _)
-        _ ≤ ∑' b : u, ENNReal.ofReal (9 * π * f.bmoaSeminorm ^ 2 * (4 * (1 - ‖b.1‖))) :=
-            tsum_le_tsum fun b ↦ hsec (Complex.arg b.1)
-              (by linarith [mem_ball_zero_iff.mp (hu_sub b.2).1])
+        _ ≤ ∑' b : u, ENNReal.ofReal (9 * π * f.bmoaSeminorm ^ 2 * (4 * (1 - ‖b.val‖))) :=
+            tsum_le_tsum fun b ↦ hsec (Complex.arg b.val)
+              (by linarith [mem_ball_zero_iff.mp (hu_sub b.property).1])
         _ = ENNReal.ofReal (18 * π * f.bmoaSeminorm ^ 2) *
               volume (⋃ b ∈ u, closedBall (Complex.arg b) (1 - ‖b‖)) := by
             rw [measure_biUnion hu_cnt hu_disj (fun _ _ ↦ measurableSet_closedBall),
@@ -677,50 +680,57 @@ private lemma integral_star_dilate_mul_eq_tsum (f : DiskBMOASpace) {ρ R : ℝ}
     (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (hR : 1 < R) {g : ℂ → ℂ}
     (hg : DifferentiableOn ℂ g (ball (0 : ℂ) R)) :
     (∫ θ : AddCircle (1 : ℝ),
-        star (f ((ρ : ℂ) * fourier (1 : ℤ) θ)) * g (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle) =
+        star (f ((ρ : ℂ) * AddCircle.fourier (1 : ℤ) θ)) * g (AddCircle.fourier
+            (1 : ℤ) θ) ∂AddCircle.haarAddCircle) =
       ∑' n : ℕ, star (DiskBMOASpace.taylorCoeffCLM n f) *
         (iteratedDeriv n g 0 / (n.factorial : ℂ)) * (ρ : ℂ) ^ n := by
   let a : ℕ → ℂ := fun n ↦ DiskBMOASpace.taylorCoeffCLM n f
   let b : ℕ → ℂ := fun n ↦ iteratedDeriv n g 0 / (n.factorial : ℂ)
   have hsum_f : ∀ θ : AddCircle (1 : ℝ), HasSum
-      (fun n : ℕ ↦ star (a n) * (ρ : ℂ) ^ n * star (fourier (1 : ℤ) θ) ^ n)
-      (star (f ((ρ : ℂ) * fourier (1 : ℤ) θ))) := fun θ ↦ by
+      (fun n : ℕ ↦ star (a n) * (ρ : ℂ) ^ n * star (AddCircle.fourier (1 : ℤ) θ) ^ n)
+      (star (f ((ρ : ℂ) * AddCircle.fourier (1 : ℤ) θ))) := fun θ ↦ by
     have h0 := (f.hasSum_taylorCoeffCLM_mul_pow (mul_fourier_mem_ball ⟨hρ0.le, hρ1⟩ θ)).map
       Complex.conjCLE Complex.conjCLE.continuous
     refine h0.congr_fun fun n ↦ ?_
-    change star (a n) * (ρ : ℂ) ^ n * star (fourier (1 : ℤ) θ) ^ n =
-      conj (a n * ((ρ : ℂ) * fourier (1 : ℤ) θ) ^ n)
+    change star (a n) * (ρ : ℂ) ^ n * star (AddCircle.fourier (1 : ℤ) θ) ^ n =
+      conj (a n * ((ρ : ℂ) * AddCircle.fourier (1 : ℤ) θ) ^ n)
     rw [mul_pow, map_mul, map_mul, map_pow, map_pow, Complex.conj_ofReal]
     simp only [Complex.star_def, mul_assoc]
-  have hg_cont : Continuous (fun θ : AddCircle (1 : ℝ) ↦ g (fourier (1 : ℤ) θ)) :=
-    hg.continuousOn.comp_continuous (fourier (1 : ℤ)).continuous fun θ ↦ by
-      rw [mem_ball_zero_iff, fourier_apply, one_zsmul, Circle.norm_coe]; exact hR
+  have hg_cont : Continuous (fun θ : AddCircle (1 : ℝ) ↦ g (AddCircle.fourier (1 : ℤ) θ)) :=
+    hg.continuousOn.comp_continuous (AddCircle.fourier (1 : ℤ)).continuous fun θ ↦ by
+      rw [mem_ball_zero_iff, AddCircle.fourier_apply, one_zsmul, Circle.norm_coe]; exact hR
   obtain ⟨Mg, hMg⟩ := isCompact_univ.exists_bound_of_continuousOn hg_cont.continuousOn
   have hterm_int : ∀ n : ℕ, Integrable (fun θ : AddCircle (1 : ℝ) ↦
-      star (a n) * (ρ : ℂ) ^ n * star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ))
+      star (a n) * (ρ : ℂ) ^ n * star (AddCircle.fourier (1 : ℤ) θ) ^ n * g (AddCircle.fourier
+          (1 : ℤ) θ))
       AddCircle.haarAddCircle := fun n ↦
-    (((continuous_const.mul ((continuous_star.comp (fourier (1 : ℤ)).continuous).pow n)).mul
+    (((continuous_const.mul ((continuous_star.comp (AddCircle.fourier
+        (1 : ℤ)).continuous).pow n)).mul
       hg_cont).integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
   have hterm_sum : Summable (fun n : ℕ ↦ ∫ θ : AddCircle (1 : ℝ),
-      ‖star (a n) * (ρ : ℂ) ^ n * star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ)‖
+      ‖star (a n) * (ρ : ℂ) ^ n * star (AddCircle.fourier (1 : ℤ) θ) ^ n * g (AddCircle.fourier
+          (1 : ℤ) θ)‖
         ∂AddCircle.haarAddCircle) := by
     refine Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
       ((summable_geometric_of_lt_one hρ0.le hρ1).mul_left (‖f‖ * max Mg 0))
     have hle : ∀ θ : AddCircle (1 : ℝ),
-        ‖star (a n) * (ρ : ℂ) ^ n * star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ)‖ ≤
+        ‖star (a n) * (ρ : ℂ) ^ n * star (AddCircle.fourier (1 : ℤ) θ) ^ n * g (AddCircle.fourier
+            (1 : ℤ) θ)‖ ≤
           ‖f‖ * max Mg 0 * ρ ^ n := fun θ ↦ by
-      have hg_le : ‖g (fourier (1 : ℤ) θ)‖ ≤ max Mg 0 :=
+      have hg_le : ‖g (AddCircle.fourier (1 : ℤ) θ)‖ ≤ max Mg 0 :=
         (hMg θ (mem_univ _)).trans (le_max_left _ _)
       rw [norm_mul, norm_mul, norm_mul, norm_star, norm_pow, norm_pow, norm_star, Complex.norm_real,
         Real.norm_of_nonneg hρ0.le]
-      have hfour : ‖fourier (1 : ℤ) θ‖ = 1 := by rw [fourier_apply, one_zsmul, Circle.norm_coe]
+      have hfour : ‖AddCircle.fourier (1 : ℤ) θ‖ = 1 := by
+          rw [AddCircle.fourier_apply, one_zsmul, Circle.norm_coe]
       rw [hfour, one_pow, mul_one]
       exact (mul_le_mul
         (mul_le_mul_of_nonneg_right (f.norm_taylorCoeffCLM_le n) (pow_nonneg hρ0.le n))
         hg_le (norm_nonneg _) (mul_nonneg (norm_nonneg f) (pow_nonneg hρ0.le n))).trans_eq (by ring)
     exact (integral_mono (hterm_int n).norm (integrable_const _) hle).trans_eq (by simp)
   have hbn : ∀ n : ℕ, ∫ θ : AddCircle (1 : ℝ),
-      star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle = b n := by
+      star (AddCircle.fourier (1 : ℤ) θ) ^ n * g (AddCircle.fourier
+          (1 : ℤ) θ) ∂AddCircle.haarAddCircle = b n := by
     intro n
     have hR0 : 1 < (1 + R) / 2 := by linarith
     have hR0_lt : (1 + R) / 2 < R := by linarith
@@ -736,56 +746,64 @@ private lemma integral_star_dilate_mul_eq_tsum (f : DiskBMOASpace) {ρ R : ℝ}
       rw [norm_div, Complex.norm_natCast, div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos k))]
       exact hcau.trans_eq (by rw [div_mul_eq_mul_div, mul_comm])
     have hsum_g : ∀ θ : AddCircle (1 : ℝ),
-        HasSum (fun k : ℕ ↦ b k * fourier (1 : ℤ) θ ^ k) (g (fourier (1 : ℤ) θ)) := fun θ ↦
+        HasSum (fun k : ℕ ↦ b k * AddCircle.fourier (1 : ℤ) θ ^ k) (g (AddCircle.fourier
+            (1 : ℤ) θ)) := fun θ ↦
       (Complex.hasSum_taylorSeries_on_ball hg
-        (by rw [mem_ball_zero_iff, fourier_apply, one_zsmul, Circle.norm_coe]; exact hR :
-          fourier (1 : ℤ) θ ∈ ball (0 : ℂ) R)).congr_fun
+        (by rw [mem_ball_zero_iff, AddCircle.fourier_apply, one_zsmul, Circle.norm_coe]; exact hR :
+          AddCircle.fourier (1 : ℤ) θ ∈ ball (0 : ℂ) R)).congr_fun
         fun k ↦ by simp only [b, sub_zero, smul_eq_mul, div_eq_inv_mul]; ring
     have hg_term_int : ∀ k : ℕ, Integrable (fun θ : AddCircle (1 : ℝ) ↦
-        star (fourier (1 : ℤ) θ) ^ n * (b k * fourier (1 : ℤ) θ ^ k)) AddCircle.haarAddCircle :=
-      fun k ↦ (((continuous_star.comp (fourier (1 : ℤ)).continuous).pow n).mul
-        (continuous_const.mul ((fourier (1 : ℤ)).continuous.pow k))).integrable_of_hasCompactSupport
+        star (AddCircle.fourier (1 : ℤ) θ) ^ n * (b k * AddCircle.fourier
+            (1 : ℤ) θ ^ k)) AddCircle.haarAddCircle :=
+      fun k ↦ (((continuous_star.comp (AddCircle.fourier (1 : ℤ)).continuous).pow n).mul
+        (continuous_const.mul ((AddCircle.fourier
+            (1 : ℤ)).continuous.pow k))).integrable_of_hasCompactSupport
         (HasCompactSupport.of_compactSpace _)
     have hg_term_sum : Summable (fun k : ℕ ↦ ∫ θ : AddCircle (1 : ℝ),
-        ‖star (fourier (1 : ℤ) θ) ^ n * (b k * fourier (1 : ℤ) θ ^ k)‖
+        ‖star (AddCircle.fourier (1 : ℤ) θ) ^ n * (b k * AddCircle.fourier (1 : ℤ) θ ^ k)‖
           ∂AddCircle.haarAddCircle) := by
       refine Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) (fun k ↦ ?_)
         ((summable_geometric_of_lt_one (by positivity)
           ((inv_lt_one₀ (by linarith)).mpr hR0)).mul_left (max M0 0))
       have hle : ∀ θ : AddCircle (1 : ℝ),
-          ‖star (fourier (1 : ℤ) θ) ^ n * (b k * fourier (1 : ℤ) θ ^ k)‖ ≤
+          ‖star (AddCircle.fourier (1 : ℤ) θ) ^ n * (b k * AddCircle.fourier (1 : ℤ) θ ^ k)‖ ≤
             max M0 0 * (((1 + R) / 2)⁻¹) ^ k := fun θ ↦ by
-        rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_star, fourier_apply, one_zsmul,
+        rw [norm_mul, norm_mul, norm_pow, norm_pow, norm_star, AddCircle.fourier_apply, one_zsmul,
           Circle.norm_coe, one_pow, one_pow, one_mul, mul_one]
         exact (hb_bd k).trans_eq (by rw [div_eq_mul_inv, inv_pow])
       exact (integral_mono (hg_term_int k).norm (integrable_const _) hle).trans_eq (by simp)
     have horth : ∀ k : ℕ, ∫ θ : AddCircle (1 : ℝ),
-        star (fourier (1 : ℤ) θ) ^ n * (b k * fourier (1 : ℤ) θ ^ k) ∂AddCircle.haarAddCircle =
+        star (AddCircle.fourier (1 : ℤ) θ) ^ n * (b k * AddCircle.fourier
+            (1 : ℤ) θ ^ k) ∂AddCircle.haarAddCircle =
         if k = n then b k else 0 := fun k ↦ by
       have hrew : (fun θ : AddCircle (1 : ℝ) ↦
-          star (fourier (1 : ℤ) θ) ^ n * (b k * fourier (1 : ℤ) θ ^ k)) =
-          fun θ ↦ b k * fourier ((k : ℤ) - (n : ℤ)) θ := by
+          star (AddCircle.fourier (1 : ℤ) θ) ^ n * (b k * AddCircle.fourier (1 : ℤ) θ ^ k)) =
+          fun θ ↦ b k * AddCircle.fourier ((k : ℤ) - (n : ℤ)) θ := by
         ext θ
-        rw [show star (fourier (1 : ℤ) θ) ^ n = fourier (-(n : ℤ)) θ by
-          rw [fourier_apply, fourier_apply, one_zsmul, neg_zsmul, natCast_zsmul,
-            AddCircle.toCircle_neg, AddCircle.toCircle_nsmul, Circle.coe_inv_eq_conj,
-            Circle.coe_pow, map_pow]; rfl,
-          show fourier (1 : ℤ) θ ^ k = fourier (k : ℤ) θ by
-            rw [fourier_apply, fourier_apply, one_zsmul, natCast_zsmul, AddCircle.toCircle_nsmul,
-              Circle.coe_pow],
-          mul_left_comm, ← fourier_add, neg_add_eq_sub]
+        rw [show star (AddCircle.fourier (1 : ℤ) θ) ^ n = AddCircle.fourier (-(n : ℤ)) θ by
+          rw [AddCircle.fourier_apply, AddCircle.fourier_apply, one_zsmul, neg_zsmul,
+            natCast_zsmul, AddCircle.toCircle_neg, AddCircle.toCircle_nsmul,
+            Circle.coe_inv_eq_conj, Circle.coe_pow, map_pow]; rfl,
+          show AddCircle.fourier (1 : ℤ) θ ^ k = AddCircle.fourier (k : ℤ) θ by
+            rw [AddCircle.fourier_apply, AddCircle.fourier_apply, one_zsmul, natCast_zsmul,
+              AddCircle.toCircle_nsmul, Circle.coe_pow],
+          mul_left_comm, ← AddCircle.fourier_add, neg_add_eq_sub]
       rw [hrew, integral_const_mul]
       by_cases hkn : k = n
-      · subst hkn; simp [fourier_apply]
+      · subst hkn; simp [AddCircle.fourier_apply]
       · have hne : (k : ℤ) - (n : ℤ) ≠ 0 := by omega
-        have h0 : fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ fourier ((k : ℤ) - (n : ℤ)) θ) 0 =
-            ∫ θ : AddCircle (1 : ℝ), fourier ((k : ℤ) - (n : ℤ)) θ ∂AddCircle.haarAddCircle := by
-          simp [fourierCoeff, fourier_apply]
-        rw [← h0, fourierCoeff_fourier]; simp [hkn, Ne.symm hne]
+        have h0 : AddCircle.fourierCoeff (fun θ : AddCircle (1 : ℝ) ↦ AddCircle.fourier
+            ((k : ℤ) - (n : ℤ)) θ) 0 =
+            ∫ θ : AddCircle (1 : ℝ), AddCircle.fourier ((k : ℤ) -
+                (n : ℤ)) θ ∂AddCircle.haarAddCircle := by
+          simp [AddCircle.fourierCoeff, AddCircle.fourier_apply]
+        rw [← h0, AddCircle.fourierCoeff_fourier]; simp [hkn, Ne.symm hne]
     calc ∫ θ : AddCircle (1 : ℝ),
-            star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle
+            star (AddCircle.fourier (1 : ℤ) θ) ^ n * g (AddCircle.fourier
+                (1 : ℤ) θ) ∂AddCircle.haarAddCircle
         = ∫ θ : AddCircle (1 : ℝ),
-            ∑' k : ℕ, star (fourier (1 : ℤ) θ) ^ n * (b k * fourier (1 : ℤ) θ ^ k)
+            ∑' k : ℕ, star (AddCircle.fourier (1 : ℤ) θ) ^ n * (b k * AddCircle.fourier
+                (1 : ℤ) θ ^ k)
             ∂AddCircle.haarAddCircle :=
           integral_congr_ae (Eventually.of_forall fun θ ↦ by
             dsimp only; rw [← ((hsum_g θ).mul_left _).tsum_eq])
@@ -794,9 +812,11 @@ private lemma integral_star_dilate_mul_eq_tsum (f : DiskBMOASpace) {ρ R : ℝ}
             (tsum_congr horth)
       _ = b n := tsum_ite_eq n b
   calc ∫ θ : AddCircle (1 : ℝ),
-          star (f ((ρ : ℂ) * fourier (1 : ℤ) θ)) * g (fourier (1 : ℤ) θ) ∂AddCircle.haarAddCircle
+          star (f ((ρ : ℂ) * AddCircle.fourier (1 : ℤ) θ)) * g (AddCircle.fourier
+              (1 : ℤ) θ) ∂AddCircle.haarAddCircle
       = ∫ θ : AddCircle (1 : ℝ),
-          ∑' n : ℕ, star (a n) * (ρ : ℂ) ^ n * star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ)
+          ∑' n : ℕ, star (a n) * (ρ : ℂ) ^ n * star (AddCircle.fourier (1 : ℤ) θ) ^ n * g
+              (AddCircle.fourier (1 : ℤ) θ)
           ∂AddCircle.haarAddCircle :=
         integral_congr_ae (Eventually.of_forall fun θ ↦ by
           dsimp only; rw [← ((hsum_f θ).mul_right _).tsum_eq])
@@ -804,9 +824,11 @@ private lemma integral_star_dilate_mul_eq_tsum (f : DiskBMOASpace) {ρ R : ℝ}
         rw [← (hasSum_integral_of_summable_integral_norm hterm_int hterm_sum).tsum_eq]
         refine tsum_congr fun n ↦ ?_
         rw [show (fun θ : AddCircle (1 : ℝ) ↦
-            star (a n) * (ρ : ℂ) ^ n * star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ)) =
+            star (a n) * (ρ : ℂ) ^ n * star (AddCircle.fourier (1 : ℤ) θ) ^ n * g
+                (AddCircle.fourier (1 : ℤ) θ)) =
             fun θ ↦ (star (a n) * (ρ : ℂ) ^ n) *
-              (star (fourier (1 : ℤ) θ) ^ n * g (fourier (1 : ℤ) θ)) by ext θ; ring,
+              (star (AddCircle.fourier (1 : ℤ) θ) ^ n * g (AddCircle.fourier
+                  (1 : ℤ) θ)) by ext θ; ring,
           integral_const_mul, hbn n]; ring
 
 /-- **Universal Fefferman pairing inequality** on functions holomorphic across `closedBall 0 1`:
@@ -817,11 +839,11 @@ theorem norm_tsum_star_taylorCoeff_mul_le (f : DiskBMOASpace) {R : ℝ} (hR : 1 
     ‖∑' n : ℕ, star (DiskBMOASpace.taylorCoeffCLM n f) *
         (iteratedDeriv n g 0 / (n.factorial : ℂ))‖ ≤
       feffermanBMOAConst * ‖f‖ *
-        ∫ θ : AddCircle (1 : ℝ), ‖g (fourier (1 : ℤ) θ)‖ ∂AddCircle.haarAddCircle := by
+        ∫ θ : AddCircle (1 : ℝ), ‖g (AddCircle.fourier (1 : ℤ) θ)‖ ∂AddCircle.haarAddCircle := by
   have havg_eq : Real.circleAverage (fun ζ ↦ ‖g ζ‖) 0 1 =
-      ∫ θ : AddCircle (1 : ℝ), ‖g (fourier (1 : ℤ) θ)‖ ∂AddCircle.haarAddCircle := by
+      ∫ θ : AddCircle (1 : ℝ), ‖g (AddCircle.fourier (1 : ℤ) θ)‖ ∂AddCircle.haarAddCircle := by
     rw [← AddCircle.integral_haarAddCircle_comp_toCircle (T := 1)]
-    exact integral_congr_ae (Eventually.of_forall fun θ ↦ by simp [fourier_apply])
+    exact integral_congr_ae (Eventually.of_forall fun θ ↦ by simp [AddCircle.fourier_apply])
   have hstep : ∀ ρ : ℝ, 0 < ρ → ρ < 1 →
       ‖∑' n : ℕ, star (DiskBMOASpace.taylorCoeffCLM n f) *
           (iteratedDeriv n g 0 / (n.factorial : ℂ)) * (ρ : ℂ) ^ n‖ ≤
@@ -1115,7 +1137,8 @@ theorem norm_tsum_star_taylorCoeff_mul_pow_le (f : DiskBMOASpace) {g : ℂ → �
     ‖∑' n : ℕ, star (DiskBMOASpace.taylorCoeffCLM n f) *
         (iteratedDeriv n g 0 / (n.factorial : ℂ)) * (r : ℂ) ^ n‖ ≤
       feffermanBMOAConst * ‖f‖ *
-        ∫ θ : AddCircle (1 : ℝ), ‖g ((r : ℂ) * fourier (1 : ℤ) θ)‖ ∂AddCircle.haarAddCircle := by
+        ∫ θ : AddCircle (1 : ℝ), ‖g ((r : ℂ) * AddCircle.fourier
+            (1 : ℤ) θ)‖ ∂AddCircle.haarAddCircle := by
   let gr : ℂ → ℂ := fun z ↦ g ((r : ℂ) * z)
   have hR : 1 < r⁻¹ := (one_lt_inv₀ hr0).mpr hr1
   have hgr_diff : DifferentiableOn ℂ gr (ball (0 : ℂ) r⁻¹) := differentiableOn_dilate_inv hg hr0

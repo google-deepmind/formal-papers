@@ -38,6 +38,11 @@ energy `Eₘ[B] < 2 * #B ^ 2` or `E₊[B] < 2 * #B ^ 2`.
   `Finset.maxAddSidonCard_le_maxLowAddEnergyCard`: comparison between largest Sidon subsets and
   largest low-energy subsets.
 * `Finset.maxAddSidonCard_Icc_ge_sqrt`: explicit parabola lower bound on `Finset.Icc 1 n`.
+
+## References
+
+* Oliver Roche-Newton, Audie Warren, *Additive and multiplicative Sidon sets*, arXiv:2103.13066
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -222,7 +227,7 @@ theorem maxLowMulEnergyCard_le_card (A : Finset α) : maxLowMulEnergyCard A ≤ 
   · exact csSup_le (lowMulEnergyCardSet_nonempty hA)
       (by rintro n ⟨B, hBA, _, rfl⟩; exact card_le_card hBA)
   · rw [not_nonempty_iff_eq_empty.mp hA, maxLowMulEnergyCard_def,
-      lowMulEnergyCardSet_eq_empty_of_empty, csSup_empty]
+      lowMulEnergyCardSet_eq_empty_of_empty, sSup_empty]
     exact Nat.zero_le _
 
 /-- Every nonempty finite subset `A` contains a subset `B ⊆ A` of cardinality
@@ -250,7 +255,7 @@ theorem maxLowMulEnergyCard_mono {A₁ A₂ : Finset α} (h : A₁ ⊆ A₂) :
     rw [← hcard]
     exact card_le_maxLowMulEnergyCard (hBA₁.trans h) hE
   · rw [not_nonempty_iff_eq_empty.mp hA₁, maxLowMulEnergyCard_def,
-      lowMulEnergyCardSet_eq_empty_of_empty, csSup_empty]
+      lowMulEnergyCardSet_eq_empty_of_empty, sSup_empty]
     exact Nat.zero_le _
 
 /-- The maximum low-multiplicative-energy subset cardinality of the empty set is `0`. -/

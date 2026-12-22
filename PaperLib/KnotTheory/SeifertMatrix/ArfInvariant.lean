@@ -57,6 +57,11 @@ This module develops, building on `TauCeti.LinearAlgebra.BilinearForm.Symplectic
   `TauCeti.KnotTheory.seifertArfInvariant_enlargeColumn`,
   `TauCeti.KnotTheory.IntegralSquareMatrix.SEquivalent.seifertArfInvariant_eq`: block-sum
   identities, unconditional enlargement formulas, and S-equivalence invariance.
+
+## References
+
+* Roger Casals, *A binary invariant of matrix mutation*, arXiv:2311.03601 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -651,7 +656,7 @@ matrices have equal Arf invariants, with no determinant hypothesis. -/
 theorem IntegralSquareMatrix.SEquivalent.seifertArfInvariant_eq {X Y : IntegralSquareMatrix}
     (h : IntegralSquareMatrix.SEquivalent X Y) :
     seifertArfInvariant X.2 = seifertArfInvariant Y.2 :=
-  Relation.EqvGen.eqvGen_le
+  Relation.eqvGen_le
     (r' := Setoid.ker fun Z : IntegralSquareMatrix ↦ seifertArfInvariant Z.2)
     (fun _ _ hmove ↦ hmove.seifertArfInvariant_eq) X Y h
 

@@ -52,6 +52,11 @@ standard Lean axioms:
   `CliffordAlgebra.dotProduct_star_diracSpinorEquiv`,
   `CliffordAlgebra.inner_diracSpinorEquiv_left`,
   `CliffordAlgebra.inner_diracEuclideanSpinorEquiv_left`
+
+## References
+
+* Ivona Grzegorczyk, Ricardo Suarez, *Clifford Multiplication on Spinor Abelian Varieties*,
+  arXiv:2504.04328 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -201,7 +206,7 @@ theorem diracGamma_mul_anticomm (k : ℕ) {j l : Fin (2 * k)} (hjl : j ≠ l) :
   | zero => exact Fin.elim0 j
   | succ k ih =>
     dsimp only [diracGamma]
-    have hjlt : (j : ℕ) < 2 * k + 2 := j.2; have hllt : (l : ℕ) < 2 * k + 2 := l.2
+    have hjlt : (j : ℕ) < 2 * k + 2 := j.isLt; have hllt : (l : ℕ) < 2 * k + 2 := l.isLt
     have hjne : (j : ℕ) ≠ (l : ℕ) := fun h ↦ hjl (Fin.ext h)
     split_ifs with hj1 hl1 hl2 hj2 hl1' hl2' hl1'' hl2''
     · rw [kronStep_mul, kronStep_mul, ih (Fin.ne_of_val_ne hjne), pauli_rels.2.2.1,
@@ -382,7 +387,7 @@ private lemma diracMatrixAlgHom_bijective (k : ℕ) : Function.Bijective (diracM
           | tmul z v =>
             rw [tmul_eq_sum_piBasisFun, map_sum, map_sum, map_sum]; refine sum_mem fun j _ ↦ ?_
             rw [map_smul, map_smul, map_smul, diracMatrixAlgHom_ι_single]; refine R.smul_mem ?_ _
-            have hmul := mul_mem (by simpa [diracGamma, j.2] using hgam_mem ⟨j.1, by omega⟩ :
+            have hmul := mul_mem (by simpa [diracGamma, j.isLt] using hgam_mem ⟨j.val, by omega⟩ :
               kronStep (diracGamma k j) pauliGamma ∈ R) (hright_mem pauliGamma)
             rwa [kronStep_mul, mul_one, pauli_rels.2.2.1] at hmul
           | add _ _ hw hw' => simp only [map_add]; exact R.add_mem hw hw'

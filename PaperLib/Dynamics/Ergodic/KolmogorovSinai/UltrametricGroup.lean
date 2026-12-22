@@ -340,7 +340,7 @@ theorem measurableSet_of_mem_cosetFinpartition [MeasurableSpace G] [MeasurableAd
 /-- The coset partition of `⊤` is the indiscrete top partition `⊤`. -/
 @[simp]
 theorem cosetFinpartition_top : cosetFinpartition (⊤ : AddSubgroup G) = ⊤ := by
-  ext s; have huniv : (Set.univ : Set G) ≠ ⊥ := Set.nonempty_iff_ne_empty.mp ⟨0, Set.mem_univ _⟩
+  ext s; have huniv : (Set.univ : Set G) ≠ ⊥ := Set.ne_empty_iff_nonempty.mpr ⟨0, Set.mem_univ _⟩
   rw [mem_parts_cosetFinpartition_iff, Finpartition.parts_top huniv, Finset.mem_singleton]
   refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hs ↦ ⟨0, by simpa using hs.symm⟩⟩
   rw [← hx, AddSubgroup.coe_top]
@@ -354,7 +354,7 @@ theorem cosetFinpartition_preimage {G₁ G₂ : Type*} [AddCommGroup G₁] [AddC
   constructor
   · rintro ⟨hBne, A, hA, rfl⟩
     obtain ⟨y, rfl⟩ := (mem_parts_cosetFinpartition_iff H).mp hA
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hBne
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hBne
     obtain ⟨h₀, hh₀, hyx⟩ := Set.mem_vadd_set.mp hx; change y + h₀ = f x at hyx
     refine ⟨x, by ext z; simp only [Set.mem_vadd_set, SetLike.mem_coe, AddSubgroup.mem_comap,
       vadd_eq_add, Set.mem_preimage]; exact ⟨fun ⟨h, hh, hxz⟩ ↦ ⟨h₀ + f h, H.add_mem hh₀ hh, by
@@ -363,7 +363,7 @@ theorem cosetFinpartition_preimage {G₁ G₂ : Type*} [AddCommGroup G₁] [AddC
         rw [show f (z - x) = h - h₀ by rw [map_sub, ← hfz, ← hyx]; abel]
         exact H.sub_mem hh hh₀, add_sub_cancel x z⟩⟩⟩
   · rintro ⟨x, rfl⟩
-    refine ⟨Set.nonempty_iff_ne_empty.mp ⟨x, ⟨0, (H.comap f).zero_mem, add_zero x⟩⟩,
+    refine ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, ⟨0, (H.comap f).zero_mem, add_zero x⟩⟩,
       f x +ᵥ (H : Set G₂), (mem_parts_cosetFinpartition_iff H).mpr ⟨f x, rfl⟩, ?_⟩
     ext z; simp only [Set.mem_preimage, Set.mem_vadd_set, SetLike.mem_coe, AddSubgroup.mem_comap,
       vadd_eq_add]
@@ -378,7 +378,7 @@ theorem cosetFinpartition_inf (H₁ H₂ : AddSubgroup G)
     Finset.mem_product, Prod.exists, mem_parts_cosetFinpartition_iff]
   constructor
   · rintro ⟨hCne, A, B, ⟨⟨x₁, rfl⟩, ⟨x₂, rfl⟩⟩, rfl⟩
-    obtain ⟨x, hx₁, hx₂⟩ := Set.nonempty_iff_ne_empty.mpr hCne
+    obtain ⟨x, hx₁, hx₂⟩ := Set.ne_empty_iff_nonempty.mp hCne
     obtain ⟨h₁, hh₁, h1eq⟩ := Set.mem_vadd_set.mp hx₁; change x₁ + h₁ = x at h1eq
     obtain ⟨h₂, hh₂, h2eq⟩ := Set.mem_vadd_set.mp hx₂; change x₂ + h₂ = x at h2eq
     refine ⟨x, by ext z; simp only [Set.mem_vadd_set, SetLike.mem_coe, AddSubgroup.mem_inf,
@@ -390,7 +390,7 @@ theorem cosetFinpartition_inf (H₁ H₂ : AddSubgroup G)
         rw [show z - x = b - h₂ by rw [← hzb, ← h2eq]; abel]; exact H₂.sub_mem hb hh₂⟩,
         add_sub_cancel x z⟩⟩⟩
   · rintro ⟨x, rfl⟩
-    refine ⟨Set.nonempty_iff_ne_empty.mp ⟨x, ⟨0, ⟨H₁.zero_mem, H₂.zero_mem⟩, add_zero x⟩⟩,
+    refine ⟨Set.ne_empty_iff_nonempty.mpr ⟨x, ⟨0, ⟨H₁.zero_mem, H₂.zero_mem⟩, add_zero x⟩⟩,
       x +ᵥ (H₁ : Set G), x +ᵥ (H₂ : Set G), ⟨⟨x, rfl⟩, ⟨x, rfl⟩⟩, ?_⟩
     ext z; simp only [Set.mem_inter_iff, Set.mem_vadd_set, SetLike.mem_coe, AddSubgroup.mem_inf,
       vadd_eq_add]
@@ -1051,17 +1051,17 @@ theorem exists_nontrivial_ultrametric_group_entropy_pos :
         Nat.card ((ℕ → ZMod 2) ⧸ bowenBallAddSubgroup T hdist n hε.1) = 2 ^ (n + m - 1) := by
       intro n hn
       let φ : (ℕ → ZMod 2) →+ (Fin (n + m - 1) → ZMod 2) :=
-        { toFun := fun x j ↦ x j.1, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
+        { toFun := fun x j ↦ x j.val, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
       have hφ_surj : Function.Surjective φ := fun w ↦
         ⟨fun i ↦ if hi : i < n + m - 1 then w ⟨i, hi⟩ else 0, funext fun j ↦ by simp [φ, j.isLt]⟩
       have hker : φ.ker = bowenBallAddSubgroup T hdist n hε.1 := by
         ext x; simp only [AddMonoidHom.mem_ker, funext_iff, φ, AddMonoidHom.coe_mk, ZeroHom.coe_mk,
           Pi.zero_apply, mem_bowenBallAddSubgroup_iff, hball_iff, hT_iter]
         refine ⟨fun hx k hk i hi ↦ hx ⟨i + k, by omega⟩, fun hx j ↦ ?_⟩
-        rcases lt_or_ge j.1 n with hj | hj
-        · simpa using hx j.1 hj 0 (by omega)
-        · simpa [show j.1 - (n - 1) + (n - 1) = j.1 by omega] using
-            hx (n - 1) (by omega) (j.1 - (n - 1)) (by omega)
+        rcases lt_or_ge j.val n with hj | hj
+        · simpa using hx j.val hj 0 (by omega)
+        · simpa [show j.val - (n - 1) + (n - 1) = j.val by omega] using
+            hx (n - 1) (by omega) (j.val - (n - 1)) (by omega)
       have hequiv := (QuotientAddGroup.quotientAddEquivOfEq hker.symm).trans
         (QuotientAddGroup.quotientKerEquivOfSurjective φ hφ_surj)
       rw [Nat.card_congr hequiv.toEquiv, Nat.card_eq_fintype_card, Fintype.card_fun,

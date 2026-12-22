@@ -39,6 +39,11 @@ ${}_2F_1(1/2, m/2; 3/2; -u^2)$ ($m > 1$, $u \in \mathbb{R}$).
   asymptotic $\frac{1}{(m - 1) R^{m - 1}}$.
 * `Real.pfaffHypergeometric_half_one_three_halves`: elementary reduction
   $u \, \mathrm{pfaffHypergeometric}(1/2, 1, 3/2, -u^2) = \arctan u$.
+
+## References
+
+* Andrew Horning, Adam R. Gerlach, *A family of high-order accurate contour integral methods for
+  strongly continuous semigroups*, arXiv:2408.07691 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

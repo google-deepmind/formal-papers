@@ -45,6 +45,11 @@ along closed embedded submanifolds parameterized over `[0, 1]`.
 - `Manifold.contDiffOn_leftInverse_of_uniqueDiffOn`,
   `Manifold.contDiffOn_leftInverse_of_isOpen`.
 - `Manifold.contDiffOn_parametric_invFunOn_of_bijOn`.
+
+## References
+
+* Anna Valette, Guillaume Valette, *A remark on $\mathscr{C}^\infty$ definable equivalence*,
+  arXiv:2403.03164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -220,45 +225,47 @@ private theorem continuousOn_parametric_inv_aux {n : ℕ} {q : ℕ∞ω}
   have : LocallyCompactSpace S := hS_closed.locallyCompactSpace
   have halg := invFunOn_r_eq_phi_inv_k hφ_bij hr_bij
   let Fmap : S → S := fun p ↦
-    ⟨(p.1.1, k p.1.1 p.1.2), ⟨p.2.1, (halg p.1.1 p.2.1).1.mapsTo p.2.2⟩⟩
+    ⟨(p.val.1, k p.val.1 p.val.2), ⟨p.property.1,
+        (halg p.val.1 p.property.1).1.mapsTo p.property.2⟩⟩
   let Gmap : S → S := fun q ↦
-    ⟨(q.1.1, h q.1.1 q.1.2), ⟨q.2.1, (halg q.1.1 q.2.1).2.1 q.2.2⟩⟩
+    ⟨(q.val.1, h q.val.1 q.val.2), ⟨q.property.1, (halg q.val.1 q.property.1).2.1 q.property.2⟩⟩
   have hk_cont : ContinuousOn (fun p : ℝ × EuclideanSpace ℝ (Fin n) ↦ k p.1 p.2) S :=
     hr_cont.comp hφ_cont fun p hp ↦ hZ_sub p.1 hp.1 ((hφ_bij p.1 hp.1).mapsTo hp.2)
   have hF_cont : Continuous Fmap := by
     refine Continuous.subtype_mk ?_ _
-    refine (continuous_fst.comp continuous_subtype_val).prodMk ?_
+    refine (continuous_fst.comp continuous_subtypeVal).prodMk ?_
     exact continuousOn_iff_continuous_domRestrict.1 hk_cont
   have hF_proper : IsProperMap Fmap := by
     refine isProperMap_iff_isCompact_preimage.2 ⟨hF_cont, fun K hK ↦ ?_⟩
     have hK_snd : IsCompact (Prod.snd '' (Subtype.val '' K)) :=
-      ((hK.image continuous_subtype_val).image continuous_snd)
+      ((hK.image continuous_subtypeVal).image continuous_snd)
     obtain ⟨R, hR⟩ := hK_snd.isBounded.subset_closedBall (0 : EuclideanSpace ℝ (Fin n))
     let K_amb : Set (ℝ × EuclideanSpace ℝ (Fin n)) :=
       Set.Icc (0 : ℝ) 1 ×ˢ Metric.closedBall 0 (C + R)
     have hK_amb : IsCompact K_amb := isCompact_Icc.prod (isCompact_closedBall 0 (C + R))
     have hsub : Subtype.val '' (Fmap ⁻¹' K) ⊆ K_amb := by
       rintro _ ⟨p, hp, rfl⟩
-      refine ⟨p.2.1, ?_⟩
-      have hkp : k p.1.1 p.1.2 ∈ Prod.snd '' (Subtype.val '' K) :=
-        ⟨(Fmap p).1, ⟨Fmap p, hp, rfl⟩, rfl⟩
-      have hnormR : ‖k p.1.1 p.1.2‖ ≤ R := by
+      refine ⟨p.property.1, ?_⟩
+      have hkp : k p.val.1 p.val.2 ∈ Prod.snd '' (Subtype.val '' K) :=
+        ⟨(Fmap p).val, ⟨Fmap p, hp, rfl⟩, rfl⟩
+      have hnormR : ‖k p.val.1 p.val.2‖ ≤ R := by
         simpa [Metric.mem_closedBall, dist_zero_right] using hR hkp
-      have hnormC : ‖k p.1.1 p.1.2 - p.1.2‖ ≤ C := hbound p.1.1 p.2.1 p.1.2 p.2.2
-      have hnorm_x : ‖p.1.2‖ ≤ C + R := by
+      have hnormC : ‖k p.val.1 p.val.2 - p.val.2‖ ≤ C :=
+          hbound p.val.1 p.property.1 p.val.2 p.property.2
+      have hnorm_x : ‖p.val.2‖ ≤ C + R := by
         calc
-          ‖p.1.2‖ = ‖(p.1.2 - k p.1.1 p.1.2) + k p.1.1 p.1.2‖ := by simp
-          _ ≤ ‖p.1.2 - k p.1.1 p.1.2‖ + ‖k p.1.1 p.1.2‖ := norm_add_le _ _
-          _ = ‖k p.1.1 p.1.2 - p.1.2‖ + ‖k p.1.1 p.1.2‖ := by rw [norm_sub_rev]
+          ‖p.val.2‖ = ‖(p.val.2 - k p.val.1 p.val.2) + k p.val.1 p.val.2‖ := by simp
+          _ ≤ ‖p.val.2 - k p.val.1 p.val.2‖ + ‖k p.val.1 p.val.2‖ := norm_add_le _ _
+          _ = ‖k p.val.1 p.val.2 - p.val.2‖ + ‖k p.val.1 p.val.2‖ := by rw [norm_sub_rev]
           _ ≤ C + R := add_le_add hnormC hnormR
       simpa [Metric.mem_closedBall, dist_zero_right] using hnorm_x
     have hclosed_im : IsClosed (Subtype.val '' (Fmap ⁻¹' K)) :=
       hS_closed.isClosedEmbedding_subtypeVal.isClosedMap _ (hK.isClosed.preimage hF_cont)
     exact IsInducing.subtypeVal.isCompact_iff.2 (hK_amb.of_isClosed_subset hclosed_im hsub)
   have hGF : ∀ p : S, Gmap (Fmap p) = p := fun p ↦ Subtype.ext <| Prod.ext rfl <|
-    (halg p.1.1 p.2.1).2.2.1.1 p.2.2
+    (halg p.val.1 p.property.1).2.2.1.1 p.property.2
   have hFG : ∀ q : S, Fmap (Gmap q) = q := fun q ↦ Subtype.ext <| Prod.ext rfl <|
-    (halg q.1.1 q.2.1).2.2.1.2 q.2.2
+    (halg q.val.1 q.property.1).2.2.1.2 q.property.2
   have hG_cont : Continuous Gmap := by
     refine continuous_iff_isClosed.2 fun C₀ hC₀ ↦ ?_
     have hpre : Gmap ⁻¹' C₀ = Fmap '' C₀ := by
@@ -271,7 +278,7 @@ private theorem continuousOn_parametric_inv_aux {n : ℕ} {q : ℕ∞ω}
     rw [hpre]
     exact hF_proper.isClosedMap C₀ hC₀
   exact continuousOn_iff_continuous_domRestrict.2
-    (continuous_snd.comp (continuous_subtype_val.comp hG_cont))
+    (continuous_snd.comp (continuous_subtypeVal.comp hG_cont))
 
 private theorem injective_sliceComp_fderiv {n d : ℕ} {rM q : ℕ∞ω}
     (hq : 1 ≤ q) (hqr : q ≤ rM)
@@ -387,7 +394,7 @@ private theorem injective_sliceComp_fderiv {n d : ℕ} {rM q : ℕ∞ω}
       (fderiv ℝ (fun v' ↦ e_y.symm (v', 0)) (e_y y).1).range := by
     rw [range_fderiv_sliceParam_eq_euclideanTangentSubspace hrM1 hy_src hy_M hslice_y
       he_y_cd he_y_symm]
-    exact (E_r (E_φ tw1)).2
+    exact (E_r (E_φ tw1)).property
   obtain ⟨v', hv'⟩ := hw3_range
   rw [sliceParam_fderiv hrM1 hy_src hy_M hslice_y he_y_symm] at hv'
   obtain ⟨-, -, hcomp1, hcomp2⟩ := sliceChart_fderiv_inv hrM1 hy_src he_y_cd he_y_symm

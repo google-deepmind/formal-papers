@@ -6,7 +6,7 @@ public import PaperLib.Probability.StochasticCalculus.MultiItoExpectation
 import PaperLib.Probability.HypoellipticDiffusion.TimeIntegralBounds
 import PaperLib.Probability.StochasticCalculus.ItoIntegral.DoobMaximal
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 import TauCeti.Probability.Process.Predictable.Basic
 
 /-!
@@ -53,6 +53,12 @@ horizon `[0, T]`.
   predictability, `BrownianIntegrable`, and Lipschitz growth estimates.
 * `ProbabilityTheory.IsMultiSDESolution.indist`: pathwise uniqueness under local-in-time
   spatial Lipschitz bounds.
+
+## References
+
+* Shingyu Leung, *A Moment-Based Eulerian Method for Variance-Based Finite-Time Lyapunov
+  Exponent Computation in Stochastic Flows*, arXiv:2606.19681 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -204,12 +210,6 @@ end BridgeAndDef
 /-! ### 2. Multi-Itô Difference and Lipschitz `L²` Coefficient Estimates -/
 
 section MultiItoEstimates
-
-private lemma integral_timeMeasure_eq_intervalIntegral {f : ℝ≥0 → ℝ} (T : ℝ≥0) :
-    ∫ s, f s ∂(timeMeasure T) = ∫ r in (0 : ℝ)..(T : ℝ), f r.toNNReal := by
-  rw [intervalIntegral.integral_of_le T.coe_nonneg, ← map_coe_timeMeasure T,
-    NNReal.isClosedEmbedding_coe.measurableEmbedding.integral_map]
-  simp only [Real.toNNReal_coe]
 
 private lemma integral_prod_sum_sq_le
     {κ Ω : Type*} [Fintype κ] {mΩ : MeasurableSpace Ω}
@@ -452,7 +452,7 @@ theorem brownianIntegrable_of_sq_le_growth
     (hgrow : ∀ T : ℝ≥0, ∃ A B : ℝ, 0 ≤ A ∧ 0 ≤ B ∧
       ∀ t ≤ T, ∀ ω, (H t ω) ^ 2 ≤ A + B * ‖Z t ω‖ ^ 2) : BrownianIntegrable ℱ P H := by
   refine ⟨hpred, fun T ↦ ?_⟩
-  rw [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← timeMeasure_def]
   obtain ⟨A, B, _, _, hbd⟩ := hgrow T; obtain ⟨C, _, hZ⟩ := hZ_L2 T
   have hm : AEStronglyMeasurable (Function.uncurry H) ((timeMeasure T).prod P) :=
     (hpred.mono ℱ.predictable_le_prod).aestronglyMeasurable
@@ -659,15 +659,15 @@ theorem IsMultiSDESolution.indist
     rw [continuousOn_iff_continuous_domRestrict]
     let S (ω : Ω) := sSup ((fun s ↦ |Z s ω i|) '' Set.Icc 0 T)
     refine continuous_of_dominated (bound := fun ω ↦ (S ω) ^ 2)
-      (fun r ↦ ((hZ i).memLp_X r.1.toNNReal).integrable_sq.aestronglyMeasurable)
+      (fun r ↦ ((hZ i).memLp_X r.val.toNNReal).integrable_sq.aestronglyMeasurable)
       (fun r ↦ ((hZ i).ae_continuous_X).mono fun ω hω ↦ ?_)
       ((hZ i).memLp_sSup_abs_Icc hW_cont T).integrable_sq (((hZ i).ae_continuous_X).mono fun ω hω ↦
-        (hω.comp (continuous_real_toNNReal.comp continuous_subtype_val)).pow 2)
-    have hr_le : r.1.toNNReal ≤ T := by
-      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.2.1]; exact r.2.2
-    rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs (Z r.1.toNNReal ω i)]
+        (hω.comp (continuous_real_toNNReal.comp continuous_subtypeVal)).pow 2)
+    have hr_le : r.val.toNNReal ≤ T := by
+      rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ r.property.1]; exact r.property.2
+    rw [Real.norm_of_nonneg (sq_nonneg _), ← sq_abs (Z r.val.toNNReal ω i)]
     exact pow_le_pow_left₀ (abs_nonneg _) (le_csSup (isCompact_Icc.image hω.abs).bddAbove
-      ⟨r.1.toNNReal, ⟨zero_le, hr_le⟩, rfl⟩) 2
+      ⟨r.val.toNNReal, ⟨zero_le, hr_le⟩, rfl⟩) 2
   let φ (r : ℝ) : ℝ := ∑ i : ι, ∫ ω, (Z r.toNNReal ω i) ^ 2 ∂P
   let K : ℝ := 3 * ((T : ℝ) + (Fintype.card κ : ℝ)) * L
   have hφ_ineq : ∀ r ∈ Set.Icc (0 : ℝ) (T : ℝ), φ r ≤ 0 + K * ∫ u in (0 : ℝ)..r, φ u := by
@@ -705,7 +705,7 @@ theorem IsMultiSDESolution.indist
     have hZ_eq : ∫ u, (∑ i : ι, ∫ ω, (Z u ω i) ^ 2 ∂P) ∂(timeMeasure s) =
         ∫ u in (0 : ℝ)..r, φ u := by
       rw [integral_finsetSum Finset.univ fun i _ ↦ hZ_int i]
-      simp_rw [integral_timeMeasure_eq_intervalIntegral s, hs_coe,
+      simp_rw [integral_timeMeasure s, hs_coe,
         intervalIntegral.integral_of_le hr.1]
       exact (integral_finsetSum Finset.univ fun i _ ↦ ((hcont_i i).mono
         (Set.Icc_subset_Icc_right hr.2)).integrableOn_Icc.mono_set
@@ -714,8 +714,9 @@ theorem IsMultiSDESolution.indist
       (by positivity : (0 : ℝ) ≤ 3 * ((T : ℝ) + (Fintype.card κ : ℝ)))
     rw [hZ_eq] at hmul; exact hsum_step.trans (hmul.trans_eq (by dsimp [K]; ring))
   have hgr := TauCeti.le_mul_exp_of_le_add_mul_integral
-    (continuousOn_finsetSum Finset.univ fun i _ ↦ hcont_i i) (by positivity) hφ_ineq
-    (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩
+    (continuousOn_finsetSum Finset.univ fun i _ ↦ hcont_i i).integrableOn_Icc (by positivity)
+    ((ae_restrict_mem measurableSet_Icc).mono hφ_ineq) ⟨T.coe_nonneg, le_rfl⟩
+    (hφ_ineq (T : ℝ) ⟨T.coe_nonneg, le_rfl⟩)
   simp only [zero_mul] at hgr
   have hcoord0 (i : ι) : (fun ω ↦ X T ω i) =ᵐ[P] fun ω ↦ Y T ω i := by
     have hle : ∫ ω, (Z T ω i) ^ 2 ∂P ≤ φ (T : ℝ) := by

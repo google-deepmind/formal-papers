@@ -41,6 +41,12 @@ bridge (`Matrix.IsRestrictedIsometry.hasAdditiveRestrictedEigenvalue_quarter`):
   `ProbabilityTheory.bernoulli_surrogateMatrix_additiveREC_prob_gt`,
   `ProbabilityTheory.exists_bernoulli_surrogateMatrix_additiveREC_constants`.
 * `ProbabilityTheory.exists_surrogateBernoulliMatrix_non_vacuous_and_not`.
+
+## References
+
+* Richeek Das, Aaron Jerry Ninan, Adithya Bhaskar, Ajit Rajwade, *Performance Bounds for LASSO
+  under Multiplicative Noise: Applications to Pooled RT-PCR Testing*, arXiv:2305.17429 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -483,8 +489,8 @@ private lemma bernoulli_additiveREC_rip_of_net {m J : Type*} [Fintype m] [Fintyp
   have hTsupp : ∀ j ∉ T, v j = 0 := fun j hjT ↦ hSsupp j fun hjS ↦ hjT (hST hjS)
   have hTmem : T ∈ (Finset.univ : Finset J).powersetCard k :=
     Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hTcard⟩
-  let M_T : Matrix m T ℝ := Matrix.of fun i j ↦ Mω i j.1
-  let v_T : EuclideanSpace ℝ T := WithLp.toLp 2 fun j : T ↦ v j.1
+  let M_T : Matrix m T ℝ := Matrix.of fun i j ↦ Mω i j.val
+  let v_T : EuclideanSpace ℝ T := WithLp.toLp 2 fun j : T ↦ v j.val
   have hvT_sq : ‖v_T‖ ^ 2 = PaperLib.Matrix.vecL2NormSq v := by
     rw [EuclideanSpace.norm_sq_eq]
     simp only [Real.norm_eq_abs, sq_abs, PaperLib.Matrix.vecL2NormSq_def]
@@ -527,11 +533,11 @@ private lemma bernoulli_additiveREC_rip_of_net {m J : Type*} [Fintype m] [Fintyp
       rw [hTsupp j (Finset.mem_compl.mp hj)]; norm_num
     rw [hcomp, add_zero, ← Finset.sum_attach T fun j ↦ Mω i j * v j]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hinj : ‖v_T‖ * (‖v_T‖⁻¹ * v j.1) = v j.1 := by
+    have hinj : ‖v_T‖ * (‖v_T‖⁻¹ * v j.val) = v j.val := by
       rw [← mul_assoc, mul_inv_cancel₀ hvT_pos.ne', one_mul]
     simpa [v_T] using by
-      calc Mω i j.1 * v j.1 = Mω i j.1 * (‖v_T‖ * (‖v_T‖⁻¹ * v j.1)) := by rw [hinj]
-        _ = ‖v_T‖ * (Mω i j.1 * (‖v_T‖⁻¹ * v j.1)) := by ring
+      calc Mω i j.val * v j.val = Mω i j.val * (‖v_T‖ * (‖v_T‖⁻¹ * v j.val)) := by rw [hinj]
+        _ = ‖v_T‖ * (Mω i j.val * (‖v_T‖⁻¹ * v j.val)) := by ring
   rw [hM_mul, PaperLib.Matrix.vecL2NormSq_smul, hvT_sq]
   rcases abs_sub_le_iff.mp hx_quad with ⟨hupp, hlow⟩
   constructor
@@ -614,7 +620,7 @@ private lemma bernoulli_additiveREC_exp_bound {p k s_nat : ℕ} {qprod n : ℝ}
     Real.log_pos (by exact_mod_cast (show 1 < p by omega))
   let t : ℝ := qprod ^ 2 * n / 256
   have h9p : (9 * (p : ℝ)) ^ k = Real.exp ((k : ℝ) * Real.log (9 * (p : ℝ))) := by
-    rw [Real.exp_nat_mul, Real.exp_log (by positivity)]
+    rw [exp_natCast_mul, Real.exp_log (by positivity)]
   rw [h9p, ← Real.exp_add, Real.exp_le_exp]
   have hlog_le : Real.log (9 * (p : ℝ)) ≤ 5 * Real.log (p : ℝ) := by
     rw [Real.log_mul (by norm_num) (by positivity)]
@@ -771,7 +777,7 @@ theorem bernoulli_surrogateMatrix_additiveREC_tail {Ω m J : Type*} [MeasurableS
           simp [embedVec, Finset.mem_compl.mp hj]
         have hsumT : ∑ j ∈ T, embedVec T u j ^ 2 = ∑ j : T, u.ofLp j ^ 2 := by
           rw [← Finset.sum_attach T fun j ↦ embedVec T u j ^ 2]
-          exact Finset.sum_congr rfl fun j _ ↦ by simp [embedVec, j.2]
+          exact Finset.sum_congr rfl fun j _ ↦ by simp [embedVec, j.property]
         rw [hcomp, add_zero, hsumT]
         simpa [Real.norm_eq_abs, sq_abs, hu1] using (EuclideanSpace.norm_sq_eq u).symm
       have htail := bernoulli_fixed_unit_vector_tail hq0 hq1 hm hA_indep hA_law

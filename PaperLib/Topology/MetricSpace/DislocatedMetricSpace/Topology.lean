@@ -96,6 +96,9 @@ All declarations reside in `namespace PaperLib.DislocatedMetric`:
   Verlag, Berlin, 1989, ISBN:3-88538-006-4.
 * J. R. Munkres, *Topology*, 2nd ed., Prentice Hall, Upper Saddle River, NJ, 2000,
   ISBN:0-13-181629-2.
+* Talat Nazir, Sergei Silvestrov, *Generalized Iterated Function System and Common Attractors of
+  Generalized Hutchinson Operators in Dislocated Metric Spaces*, arXiv:2306.00729 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

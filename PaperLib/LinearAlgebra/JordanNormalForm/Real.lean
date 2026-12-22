@@ -56,11 +56,15 @@ matrices:
   `Matrix.realJordanNormalMatrix_p_c_zero`, `Matrix.realJordanNormalMatrix_p_r_zero_p_c_one`,
   `Matrix.isSimilar_realJordanNormalMatrix_equiv`.
 * `Matrix.not_hasEigenvalue_complexRealRotationBlock_zero_one`,
-  `Matrix.not_isSimilar_complexRealRotationBlock_zero_one_one`,
-  `Matrix.exists_isSimilar_realJordanNormalMatrix_fin_two_witness`.
+  `Matrix.not_isSimilar_complexRealRotationBlock_zero_one_one`.
+
+## References
+
+* Balázs Szegedy, Domonkos Czifra, Péter Kőrösi-Szabó, *Dynamic Memory Based Adaptive
+  Optimization*, arXiv:2402.15262 (2024) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -76,7 +80,7 @@ variable {R : Type*} [Neg R]
 
 /-- The `2 × 2` real matrix block `[[α, -β], [β, α]]` representing multiplication by `α + i β`
 on `ℝ²`. -/
-def complexRealRotationBlock (α β : R) : Matrix (Fin 2) (Fin 2) R :=
+@[expose] def complexRealRotationBlock (α β : R) : Matrix (Fin 2) (Fin 2) R :=
   Matrix.of fun i j ↦ if i = j then α else if i = 0 then -β else β
 
 /-- Definitional expansion of `Matrix.complexRealRotationBlock`. -/
@@ -190,6 +194,16 @@ theorem trace_complexRealRotationBlock (α β : R) :
     (complexRealRotationBlock α β).trace = 2 * α := by
   simp [Matrix.trace, two_mul]
 
+/-- First coordinate of `Matrix.complexRealRotationBlock α β *ᵥ u`. -/
+theorem complexRealRotationBlock_mulVec_zero (α β : R) (u : Fin 2 → R) :
+    (complexRealRotationBlock α β *ᵥ u) 0 = α * u 0 - β * u 1 := by
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, sub_eq_add_neg]
+
+/-- Second coordinate of `Matrix.complexRealRotationBlock α β *ᵥ u`. -/
+theorem complexRealRotationBlock_mulVec_one (α β : R) (u : Fin 2 → R) :
+    (complexRealRotationBlock α β *ᵥ u) 1 = β * u 0 + α * u 1 := by
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
 end Ring
 
 section CommRing
@@ -211,6 +225,21 @@ theorem det_complexRealRotationBlock (α β : R) :
     complexRealRotationBlock_apply_zero_one, complexRealRotationBlock_apply_one_zero]
   ring
 
+/-- Conjugation product
+`complexRealRotationBlock α β * complexRealRotationBlock α (-β) = (α ^ 2 + β ^ 2) • 1`. -/
+theorem complexRealRotationBlock_mul_conj (α β : R) :
+    complexRealRotationBlock α β * complexRealRotationBlock α (-β) =
+      (α ^ 2 + β ^ 2) • (1 : Matrix (Fin 2) (Fin 2) R) := by
+  rw [complexRealRotationBlock_mul]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- Over a commutative ring, `Matrix.complexRealRotationBlock α β` is a unit iff `α ^ 2 + β ^ 2`
+is. -/
+theorem isUnit_complexRealRotationBlock_iff (α β : R) :
+    IsUnit (complexRealRotationBlock α β) ↔ IsUnit (α ^ 2 + β ^ 2) := by
+  rw [Matrix.isUnit_iff_isUnit_det, det_complexRealRotationBlock]
+
 end CommRing
 
 section Field
@@ -220,9 +249,15 @@ variable {K : Type*} [Field K]
 /-- Over a field, `Matrix.complexRealRotationBlock α β` is invertible whenever
 `α ^ 2 + β ^ 2 ≠ 0`. -/
 theorem isUnit_complexRealRotationBlock_of_ne_zero {α β : K} (h : α ^ 2 + β ^ 2 ≠ 0) :
-    IsUnit (complexRealRotationBlock α β) := by
-  rw [Matrix.isUnit_iff_isUnit_det, det_complexRealRotationBlock]
-  exact Ne.isUnit h
+    IsUnit (complexRealRotationBlock α β) :=
+  (isUnit_complexRealRotationBlock_iff α β).mpr (Ne.isUnit h)
+
+/-- Explicit inverse of `Matrix.complexRealRotationBlock α β` over a field when
+`α ^ 2 + β ^ 2 ≠ 0`. -/
+theorem inv_complexRealRotationBlock {α β : K} (h : α ^ 2 + β ^ 2 ≠ 0) :
+    (complexRealRotationBlock α β)⁻¹ = (α ^ 2 + β ^ 2)⁻¹ • complexRealRotationBlock α (-β) := by
+  refine Matrix.inv_eq_right_inv ?_
+  rw [Matrix.mul_smul, complexRealRotationBlock_mul_conj, smul_smul, inv_mul_cancel₀ h, one_smul]
 
 end Field
 
@@ -237,7 +272,7 @@ variable {R : Type*} [Ring R]
 /-- The `(2 * r) × (2 * r)` real Jordan block corresponding to a conjugate pair `α ± i β` of
 Jordan chain length `r`: block upper-bidiagonal with `2 × 2` diagonal blocks
 `Matrix.complexRealRotationBlock α β` and `2 × 2` superdiagonal identity blocks `I₂`. -/
-def complexRealJordanBlock (r : ℕ) (α β : R) : Matrix (Fin (2 * r)) (Fin (2 * r)) R :=
+@[expose] def complexRealJordanBlock (r : ℕ) (α β : R) : Matrix (Fin (2 * r)) (Fin (2 * r)) R :=
   Matrix.of fun i j ↦
     if (j : ℕ) / 2 = (i : ℕ) / 2 then
       complexRealRotationBlock α β ⟨(i : ℕ) % 2, Nat.mod_lt _ (by decide)⟩
@@ -317,7 +352,61 @@ theorem isSimilar_complexRealJordanBlock_one (α β : R) :
     simp [Matrix.reindex_apply, Matrix.submatrix_apply]
   rw [h]
 
+/-- `Matrix.complexRealJordanBlock r α β` is block upper triangular with respect to
+`i ↦ i.1 / 2`. -/
+theorem blockTriangular_complexRealJordanBlock (r : ℕ) (α β : R) :
+    (complexRealJordanBlock r α β).BlockTriangular
+      (fun i : Fin (2 * r) ↦ (⟨i.val / 2, by omega⟩ : Fin r)) := by
+  intro i j hij
+  have hlt : j.val / 2 < i.val / 2 := hij
+  exact complexRealJordanBlock_apply_of_ne r α β (by omega) (by intro h; omega)
+
 end ComplexRealJordanBlock
+
+section ComplexRealJordanBlockCommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- Determinant of `Matrix.complexRealJordanBlock r α β` over a commutative ring:
+`(α ^ 2 + β ^ 2) ^ r`. -/
+@[simp]
+theorem det_complexRealJordanBlock (r : ℕ) (α β : R) :
+    (complexRealJordanBlock r α β).det = (α ^ 2 + β ^ 2) ^ r := by
+  rw [(blockTriangular_complexRealJordanBlock r α β).det_fintype]
+  have hblk (p : Fin r) :
+      ((complexRealJordanBlock r α β).toSquareBlock
+        (fun i : Fin (2 * r) ↦ (⟨i.val / 2, by omega⟩ : Fin r)) p).det = α ^ 2 + β ^ 2 := by
+    let e : Fin 2 ≃ {i : Fin (2 * r) // (⟨i.val / 2, by omega⟩ : Fin r) = p} :=
+      { toFun u := ⟨⟨2 * p.val + u.val, by omega⟩, Fin.ext (by dsimp; omega)⟩
+        invFun i := ⟨i.val.val % 2, Nat.mod_lt i.val.val (by decide)⟩
+        left_inv u := by ext; dsimp; omega
+        right_inv i := by
+          ext; have hdiv : i.val.val / 2 = p.val := congrArg Fin.val i.property
+          dsimp; omega }
+    rw [← Matrix.det_reindex_self e.symm]
+    have hmat :
+        Matrix.reindex e.symm e.symm
+          ((complexRealJordanBlock r α β).toSquareBlock
+            (fun i : Fin (2 * r) ↦ (⟨i.val / 2, by omega⟩ : Fin r)) p) =
+          complexRealRotationBlock α β := by
+      ext u v
+      simp only [Matrix.reindex_apply, Matrix.toSquareBlock_def, Matrix.submatrix_apply,
+        Equiv.symm_symm]
+      change complexRealJordanBlock r α β ⟨2 * p.val + u.val, by omega⟩
+        ⟨2 * p.val + v.val, by omega⟩ = complexRealRotationBlock α β u v
+      have hd : (2 * p.val + v.val) / 2 = (2 * p.val + u.val) / 2 := by omega
+      rw [complexRealJordanBlock_apply_diag_block r α β hd]
+      congr 1 <;> ext <;> dsimp <;> omega
+    rw [hmat, det_complexRealRotationBlock]
+  simp [hblk, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+
+/-- Over a commutative ring, `Matrix.complexRealJordanBlock r α β` is a unit iff
+`(α ^ 2 + β ^ 2) ^ r` is. -/
+theorem isUnit_complexRealJordanBlock_iff (r : ℕ) (α β : R) :
+    IsUnit (complexRealJordanBlock r α β) ↔ IsUnit ((α ^ 2 + β ^ 2) ^ r) := by
+  rw [Matrix.isUnit_iff_isUnit_det, det_complexRealJordanBlock]
+
+end ComplexRealJordanBlockCommRing
 
 /-! ### 3. Flattened real Jordan normal matrices -/
 
@@ -329,7 +418,7 @@ variable {R : Type*} [Ring R]
 `Matrix.upperJordanBlock (r i) (lam i)` and `p_c` complex-pair real Jordan blocks
 `Matrix.complexRealJordanBlock (s j) (α j) (β j)` along
 `finSumFinEquiv.trans (finCongr hsum)`. -/
-def realJordanNormalMatrix {p_r p_c : ℕ} (r : Fin p_r → ℕ) (lam : Fin p_r → R)
+@[expose] def realJordanNormalMatrix {p_r p_c : ℕ} (r : Fin p_r → ℕ) (lam : Fin p_r → R)
     (s : Fin p_c → ℕ) (α β : Fin p_c → R) {n : ℕ}
     (hsum : (∑ i, r i) + (∑ j, 2 * s j) = n) : Matrix (Fin n) (Fin n) R :=
   let J_r : Matrix (Fin (∑ i, r i)) (Fin (∑ i, r i)) R := jordanNormalMatrix r lam rfl
@@ -601,7 +690,7 @@ theorem not_isSimilar_complexRealRotationBlock_zero_one_one :
 /-- Explicit non-vacuity witness on `Fin 2` over `ℝ`: `Matrix.complexRealRotationBlock 0 1`
 admits a real Jordan normal form with `p_r = 0`, `p_c = 1`, `s = ![1]`, `α = ![0]`, and
 `β = ![1]`. -/
-theorem exists_isSimilar_realJordanNormalMatrix_fin_two_witness :
+private theorem exists_isSimilar_realJordanNormalMatrix_fin_two_witness :
     ∃ (p_r p_c : ℕ) (r : Fin p_r → ℕ) (lam : Fin p_r → ℝ)
       (s : Fin p_c → ℕ) (α β : Fin p_c → ℝ)
       (hsum : (∑ i, r i) + (∑ j, 2 * s j) = 2),

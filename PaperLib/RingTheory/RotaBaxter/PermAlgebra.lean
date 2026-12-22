@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Algebra.NonAssociative.PermAlgebra.Basic
 public import Mathlib.Algebra.Algebra.Bilinear
 
 /-!
@@ -8,17 +9,21 @@ public import Mathlib.Algebra.Algebra.Bilinear
 This module develops Chapoton's Perm algebras over commutative semirings, including the unbundled
 `RotaBaxter.IsPermOp` predicate, the bundled `RotaBaxter.PermAlgebra` carrier, right-commutativity
 of left-iterated products $(x \ast y) \ast z = (x \ast z) \ast y$, scalar actions, canonical
-realizations from non-unital commutative associative algebras, unbundled and bundled Perm
-homomorphisms (`RotaBaxter.IsPermHom`, `RotaBaxter.PermHom`), a genuine non-commutative Perm
-realization on $R \times R$, and an associative non-Perm counterexample on $\mathbb{Z} \times
-\mathbb{Z}$, all under standard Lean axioms.
+realizations from non-unital commutative associative algebras, bridges to the canonical
+`LinearMap.IsPermMul`, `PermRing`, and `PermAlgebra` typeclasses over commutative rings, unbundled
+and bundled Perm homomorphisms (`RotaBaxter.IsPermHom`, `RotaBaxter.PermHom`), a genuine
+non-commutative Perm realization on $R \times R$, and an associative non-Perm counterexample on
+$\mathbb{Z} \times \mathbb{Z}$, all under standard Lean axioms.
 
 ## Main declarations
 
 - `RotaBaxter.IsPermOp`, `RotaBaxter.PermAlgebra`, `RotaBaxter.PermAlgebra.star_star_right_comm`,
-  `RotaBaxter.PermAlgebra.ofIsPermOp`, `RotaBaxter.PermAlgebra.ofCommSemiring`: Perm operations,
-  bundled Perm algebras over a commutative semiring, left-iterated right-commutativity, and
-  forgetful construction from non-unital commutative semirings.
+  `RotaBaxter.PermAlgebra.ofIsPermOp`, `RotaBaxter.PermAlgebra.ofCommSemiring`,
+  `RotaBaxter.isPermOp_iff_isPermMul`, `RotaBaxter.PermAlgebra.toPermRing`,
+  `RotaBaxter.PermAlgebra.toPermAlgebra`, `RotaBaxter.PermAlgebra.ofPermAlgebra`: Perm operations,
+  bundled Perm algebras over a commutative semiring, left-iterated right-commutativity,
+  forgetful construction from non-unital commutative semirings, and bridges with `PermRing`,
+  `PermAlgebra`, and `LinearMap.IsPermMul`.
 - `RotaBaxter.IsPermHom`, `RotaBaxter.PermHom`, `RotaBaxter.PermHom.id`, `RotaBaxter.PermHom.comp`:
   unbundled and bundled $R$-linear homomorphisms of Perm algebras equipped with `FunLike`,
   `LinearMapClass`, identity, and composition.
@@ -26,6 +31,11 @@ realization on $R \times R$, and an associative non-Perm counterexample on $\mat
   `Prod.leftMul`, `Prod.leftMul_assoc`, `RotaBaxter.not_isPermOp_prod_leftMul`,
   `RotaBaxter.not_isPermHom_two_smul_id_prod`: nontrivial non-commutative Perm algebra on $R \times
   R$ and associative non-Perm and non-morphism counterexamples on $\mathbb{Z} \times \mathbb{Z}$.
+
+## References
+
+* Hassan Alhussein, *A New Approach to Defining Cochain Complexes for Tri-dendriform algebra*,
+  arXiv:2512.19322 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -412,6 +422,49 @@ theorem ofCommSemiring_star_apply (x y : A) :
 end PermAlgebra
 
 end PermCommSemiring
+
+section PermRingBridge
+
+/-- Over a commutative ring, `RotaBaxter.IsPermOp` coincides with `LinearMap.IsPermMul`. -/
+theorem isPermOp_iff_isPermMul {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+    {star : A →ₗ[R] A →ₗ[R] A} :
+    IsPermOp star ↔ LinearMap.IsPermMul star := by
+  simp only [isPermOp_iff, LinearMap.isPermMul_iff]
+
+namespace PermAlgebra
+
+/-- Equip the bilinear wrapper algebra `LinearMap.BilinAlg P.star` of a `RotaBaxter.PermAlgebra`
+over a commutative ring with the canonical `PermRing` structure. -/
+@[expose, instance_reducible]
+def toPermRing {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+    (P : PermAlgebra R A) : PermRing (LinearMap.BilinAlg P.star) :=
+  (isPermOp_iff_isPermMul.mp P.isPermOp).toPermRing
+
+/-- Equip `LinearMap.BilinAlg P.star` with the canonical `_root_.PermAlgebra` structure. -/
+@[expose, instance_reducible]
+def toPermAlgebra {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+    (P : PermAlgebra R A) : @_root_.PermAlgebra R (LinearMap.BilinAlg P.star) _ P.toPermRing :=
+  (isPermOp_iff_isPermMul.mp P.isPermOp).toPermAlgebra
+
+/-- View any typeclass perm algebra `(R, A)` as a bundled `RotaBaxter.PermAlgebra R A`. -/
+def ofPermAlgebra (R A : Type*) [CommRing R] [PermRing A] [_root_.PermAlgebra R A] :
+    PermAlgebra R A :=
+  ofIsPermOp (_root_.PermAlgebra.mul R A)
+    (isPermOp_iff_isPermMul.mpr (_root_.PermAlgebra.isPermMul_mul (R := R) (A := A)))
+
+@[simp, grind =]
+theorem ofPermAlgebra_star (R A : Type*) [CommRing R] [PermRing A] [_root_.PermAlgebra R A] :
+    (ofPermAlgebra R A).star = _root_.PermAlgebra.mul R A := by
+  rfl
+
+@[grind =]
+theorem ofPermAlgebra_star_apply {R A : Type*} [CommRing R] [PermRing A] [_root_.PermAlgebra R A]
+    (x y : A) : (ofPermAlgebra R A).star x y = x * y := by
+  simp only [ofPermAlgebra_star, _root_.PermAlgebra.mul_apply]
+
+end PermAlgebra
+
+end PermRingBridge
 
 end RotaBaxter
 

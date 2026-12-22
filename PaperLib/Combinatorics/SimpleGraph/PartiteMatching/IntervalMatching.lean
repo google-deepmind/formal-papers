@@ -72,6 +72,8 @@ and provides bridge lemmas embedding `SimpleGraph` into `Graph.ofSimpleGraph`.
   J. Res. Nat. Bur. Standards Sect. B **69B** (1965), 125–130, doi:10.6028/jres.069b.013.
 * [W. T. Tutte, *The Factors of Graphs*][tutte1952], Canad. J. Math. **4** (1952), 314–328,
   doi:10.4153/cjm-1952-028-2.
+* Katarzyna Paluch, Mateusz Wasylkiewicz, *Clique-free t-matchings in degree-bounded graphs*,
+  arXiv:2405.00429 (2024) (CC BY 4.0).
 -/
 
 public section
@@ -91,11 +93,11 @@ variable {α : Type u} {β : Type v} {G : Graph α β}
 /-- The number of actual edges in `M : Finset E(G)` incident to the actual vertex `v : V(G)`. -/
 noncomputable def edgeIncCard (G : Graph α β) (M : Finset E(G)) (v : V(G)) : ℕ := by
   classical
-  exact (M.filter fun e ↦ G.Inc e.1 v.1).card
+  exact (M.filter fun e ↦ G.Inc e.val v.val).card
 
 theorem edgeIncCard_def (G : Graph α β) (M : Finset E(G)) (v : V(G))
-    [DecidablePred fun e : E(G) ↦ G.Inc e.1 v.1] :
-    edgeIncCard G M v = (M.filter fun e ↦ G.Inc e.1 v.1).card := by
+    [DecidablePred fun e : E(G) ↦ G.Inc e.val v.val] :
+    edgeIncCard G M v = (M.filter fun e ↦ G.Inc e.val v.val).card := by
   classical
   rw [edgeIncCard]
   exact congrArg Finset.card (Finset.filter_congr_decidable M _ _)
@@ -107,68 +109,68 @@ theorem edgeIncCard_empty (G : Graph α β) (v : V(G)) : edgeIncCard G ∅ v = 0
 
 @[simp]
 theorem edgeIncCard_singleton (G : Graph α β) (e : E(G)) (v : V(G))
-    [Decidable (G.Inc e.1 v.1)] :
-    edgeIncCard G {e} v = if G.Inc e.1 v.1 then 1 else 0 := by
+    [Decidable (G.Inc e.val v.val)] :
+    edgeIncCard G {e} v = if G.Inc e.val v.val then 1 else 0 := by
   rw [edgeIncCard, Finset.filter_singleton]
-  by_cases h : G.Inc e.1 v.1 <;> simp [h]
+  by_cases h : G.Inc e.val v.val <;> simp [h]
 
 theorem edgeIncCard_singleton_of_isLink [DecidableEq V(G)] [G.Loopless] {e : E(G)}
-    {u w : V(G)} (hlink : G.IsLink e.1 u.1 w.1) (v : V(G)) :
+    {u w : V(G)} (hlink : G.IsLink e.val u.val w.val) (v : V(G)) :
     edgeIncCard G {e} v = (if v = u then 1 else 0) + (if v = w then 1 else 0) := by
   have hne : u ≠ w := fun h ↦ hlink.ne (congrArg Subtype.val h)
-  have hinc : G.Inc e.1 v.1 ↔ v = u ∨ v = w := by
+  have hinc : G.Inc e.val v.val ↔ v = u ∨ v = w := by
     simp only [Subtype.ext_iff]
     exact ⟨fun hv ↦ hv.eq_or_eq_of_isLink hlink,
       fun hv ↦ hv.elim (fun h ↦ h ▸ hlink.inc_left) (fun h ↦ h ▸ hlink.inc_right)⟩
   by_cases h1 : v = u <;> by_cases h2 : v = w
   · exact absurd (h1.symm.trans h2) hne
   · subst h1
-    have hv : G.Inc e.1 v.1 := hinc.2 (Or.inl rfl)
+    have hv : G.Inc e.val v.val := hinc.2 (Or.inl rfl)
     rw [edgeIncCard, Finset.filter_singleton]
     simp [hv, hne]
   · subst h2
-    have hv : G.Inc e.1 v.1 := hinc.2 (Or.inr rfl)
+    have hv : G.Inc e.val v.val := hinc.2 (Or.inr rfl)
     rw [edgeIncCard, Finset.filter_singleton]
     simp [hv, hne.symm]
-  · have hv : ¬ G.Inc e.1 v.1 := fun h ↦ (hinc.1 h).elim h1 h2
+  · have hv : ¬ G.Inc e.val v.val := fun h ↦ (hinc.1 h).elim h1 h2
     rw [edgeIncCard, Finset.filter_singleton]
     simp [hv, h1, h2]
 
 theorem edgeIncCard_insert_of_notMem [DecidableEq E(G)] {M : Finset E(G)} {e : E(G)}
-    (he : e ∉ M) (v : V(G)) [Decidable (G.Inc e.1 v.1)] :
-    edgeIncCard G (insert e M) v = edgeIncCard G M v + if G.Inc e.1 v.1 then 1 else 0 := by
+    (he : e ∉ M) (v : V(G)) [Decidable (G.Inc e.val v.val)] :
+    edgeIncCard G (insert e M) v = edgeIncCard G M v + if G.Inc e.val v.val then 1 else 0 := by
   classical
   simp only [edgeIncCard]
-  by_cases hinc : G.Inc e.1 v.1 <;> simp [Finset.filter_insert, he, hinc]
+  by_cases hinc : G.Inc e.val v.val <;> simp [Finset.filter_insert, he, hinc]
 
 theorem edgeIncCard_insert_of_notMem_of_inc [DecidableEq E(G)] {M : Finset E(G)} {e : E(G)}
-    (he : e ∉ M) {v : V(G)} (hv : G.Inc e.1 v.1) :
+    (he : e ∉ M) {v : V(G)} (hv : G.Inc e.val v.val) :
     edgeIncCard G (insert e M) v = edgeIncCard G M v + 1 := by
   classical
   simp [edgeIncCard_insert_of_notMem he v, hv]
 
 theorem edgeIncCard_insert_of_notMem_of_not_inc [DecidableEq E(G)] {M : Finset E(G)} {e : E(G)}
-    (he : e ∉ M) {v : V(G)} (hv : ¬ G.Inc e.1 v.1) :
+    (he : e ∉ M) {v : V(G)} (hv : ¬ G.Inc e.val v.val) :
     edgeIncCard G (insert e M) v = edgeIncCard G M v := by
   classical
   simp [edgeIncCard_insert_of_notMem he v, hv]
 
 theorem edgeIncCard_erase_of_mem [DecidableEq E(G)] {M : Finset E(G)} {e : E(G)}
-    (he : e ∈ M) (v : V(G)) [Decidable (G.Inc e.1 v.1)] :
-    edgeIncCard G (M.erase e) v = edgeIncCard G M v - if G.Inc e.1 v.1 then 1 else 0 := by
+    (he : e ∈ M) (v : V(G)) [Decidable (G.Inc e.val v.val)] :
+    edgeIncCard G (M.erase e) v = edgeIncCard G M v - if G.Inc e.val v.val then 1 else 0 := by
   have hins := edgeIncCard_insert_of_notMem (Finset.notMem_erase e M) v
   rw [Finset.insert_erase he] at hins
   omega
 
 theorem edgeIncCard_erase_of_mem_of_inc [DecidableEq E(G)] {M : Finset E(G)} {e : E(G)}
-    (he : e ∈ M) {v : V(G)} (hv : G.Inc e.1 v.1) :
+    (he : e ∈ M) {v : V(G)} (hv : G.Inc e.val v.val) :
     edgeIncCard G (M.erase e) v + 1 = edgeIncCard G M v := by
   have hins := edgeIncCard_insert_of_notMem_of_inc (Finset.notMem_erase e M) hv
   rw [Finset.insert_erase he] at hins
   exact hins.symm
 
 theorem edgeIncCard_erase_of_mem_of_not_inc [DecidableEq E(G)] {M : Finset E(G)} {e : E(G)}
-    (he : e ∈ M) {v : V(G)} (hv : ¬ G.Inc e.1 v.1) :
+    (he : e ∈ M) {v : V(G)} (hv : ¬ G.Inc e.val v.val) :
     edgeIncCard G (M.erase e) v = edgeIncCard G M v := by
   have hins := edgeIncCard_insert_of_notMem_of_not_inc (Finset.notMem_erase e M) hv
   rw [Finset.insert_erase he] at hins
@@ -198,7 +200,7 @@ theorem edgeIncCard_mono {M N : Finset E(G)} (hMN : M ⊆ N) (v : V(G)) :
   exact Finset.card_le_card (Finset.filter_subset_filter _ hMN)
 
 theorem edgeIncCard_eq_of_subset_of_forall {M N : Finset E(G)} (hNM : N ⊆ M)
-    {v : V(G)} (hinc : ∀ e ∈ M, G.Inc e.1 v.1 → e ∈ N) :
+    {v : V(G)} (hinc : ∀ e ∈ M, G.Inc e.val v.val → e ∈ N) :
     edgeIncCard G M v = edgeIncCard G N v := by
   classical
   simp only [edgeIncCard]
@@ -225,7 +227,7 @@ theorem sum_edgeIncCard_eq_two_mul_card [Fintype V(G)] [G.Loopless] (M : Finset 
     ∑ v : V(G), edgeIncCard G M v = 2 * M.card := by
   classical
   have h_single (e : E(G)) : ∑ v : V(G), edgeIncCard G {e} v = 2 := by
-    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.2
+    obtain ⟨x, y, hxy⟩ := G.exists_isLink_of_mem_edgeSet e.property
     let u : V(G) := ⟨x, hxy.left_mem⟩; let w : V(G) := ⟨y, hxy.right_mem⟩
     have h_eq : ∀ v : V(G),
         edgeIncCard G {e} v = (if v = u then 1 else 0) + (if v = w then 1 else 0) :=
@@ -301,8 +303,8 @@ theorem IsIntervalMatching.sum_bounds_le [Fintype V(G)] [G.Loopless]
 def decidableIsIntervalMatching [Fintype V(G)] [∀ e x, Decidable (G.Inc e x)]
     (l b : V(G) → ℕ) (M : Finset E(G)) : Decidable (IsIntervalMatching G l b M) :=
   decidable_of_iff
-    (∀ v : V(G), l v ≤ (M.filter fun e ↦ G.Inc e.1 v.1).card ∧
-      (M.filter fun e ↦ G.Inc e.1 v.1).card ≤ b v)
+    (∀ v : V(G), l v ≤ (M.filter fun e ↦ G.Inc e.val v.val).card ∧
+      (M.filter fun e ↦ G.Inc e.val v.val).card ≤ b v)
     (by simp only [IsIntervalMatching, edgeIncCard_def])
 
 /-- Decidability of `(l, b)`-matching existence on finite graphs with decidable incidence. -/
@@ -494,7 +496,7 @@ private structure AltTrailState {α : Type*} {β : Type*} (G : Graph α β) [Dec
         if lastInB then (if w = vEnd then 1 else 0) else -(if w = vEnd then 1 else 0)
 
 private noncomputable def AltTrailState.single [DecidableEq V(G)] [G.Loopless]
-    {B A : Finset E(G)} {v₀ : V(G)} (e : E(G)) (heB : e ∈ B) (heInc : G.Inc e.1 v₀.1) :
+    {B A : Finset E(G)} {v₀ : V(G)} (e : E(G)) (heB : e ∈ B) (heInc : G.Inc e.val v₀.val) :
     AltTrailState G B A v₀ :=
   let v₁ : V(G) := ⟨heInc.other, heInc.inc_other.vertex_mem⟩
   { vEnd := v₁
@@ -506,14 +508,14 @@ private noncomputable def AltTrailState.single [DecidableEq V(G)] [G.Loopless]
     edgesB_nonempty := Finset.singleton_nonempty e
     card_eq := by simp
     incCard_sub := fun w ↦ by
-      have hlink : G.IsLink e.1 v₀.1 v₁.1 := heInc.isLink_other
+      have hlink : G.IsLink e.val v₀.val v₁.val := heInc.isLink_other
       rw [edgeIncCard_singleton_of_isLink hlink w, edgeIncCard_empty]
       simp }
 
 private noncomputable def AltTrailState.extendA [DecidableEq V(G)] [DecidableEq E(G)]
     [G.Loopless] {B A : Finset E(G)} {v₀ : V(G)} (s : AltTrailState G B A v₀)
     (hlast : s.lastInB = true) (e : E(G)) (heA : e ∈ A) (heNot : e ∉ s.edgesA)
-    (heInc : G.Inc e.1 s.vEnd.1) : AltTrailState G B A v₀ :=
+    (heInc : G.Inc e.val s.vEnd.val) : AltTrailState G B A v₀ :=
   let u : V(G) := ⟨heInc.other, heInc.inc_other.vertex_mem⟩
   { vEnd := u
     lastInB := false
@@ -527,7 +529,7 @@ private noncomputable def AltTrailState.extendA [DecidableEq V(G)] [DecidableEq 
       simp only [hlast, ↓reduceIte] at hc
       simp [Finset.card_insert_of_notMem heNot, hc]
     incCard_sub := fun w ↦ by
-      have hlink : G.IsLink e.1 s.vEnd.1 u.1 := heInc.isLink_other
+      have hlink : G.IsLink e.val s.vEnd.val u.val := heInc.isLink_other
       have hsub := s.incCard_sub w
       simp only [hlast, ↓reduceIte] at hsub
       have h_ins : edgeIncCard G (insert e s.edgesA) w =
@@ -542,7 +544,7 @@ private noncomputable def AltTrailState.extendA [DecidableEq V(G)] [DecidableEq 
 private noncomputable def AltTrailState.extendB [DecidableEq V(G)] [DecidableEq E(G)]
     [G.Loopless] {B A : Finset E(G)} {v₀ : V(G)} (s : AltTrailState G B A v₀)
     (hlast : s.lastInB = false) (e : E(G)) (heB : e ∈ B) (heNot : e ∉ s.edgesB)
-    (heInc : G.Inc e.1 s.vEnd.1) : AltTrailState G B A v₀ :=
+    (heInc : G.Inc e.val s.vEnd.val) : AltTrailState G B A v₀ :=
   let u : V(G) := ⟨heInc.other, heInc.inc_other.vertex_mem⟩
   { vEnd := u
     lastInB := true
@@ -556,7 +558,7 @@ private noncomputable def AltTrailState.extendB [DecidableEq V(G)] [DecidableEq 
       simp only [hlast, Bool.false_eq_true, ↓reduceIte] at hc
       simp [Finset.card_insert_of_notMem heNot, hc]
     incCard_sub := fun w ↦ by
-      have hlink : G.IsLink e.1 s.vEnd.1 u.1 := heInc.isLink_other
+      have hlink : G.IsLink e.val s.vEnd.val u.val := heInc.isLink_other
       have hsub := s.incCard_sub w
       simp only [hlast, Bool.false_eq_true, ↓reduceIte] at hsub
       have h_ins : edgeIncCard G (insert e s.edgesB) w =
@@ -571,21 +573,21 @@ private noncomputable def AltTrailState.extendB [DecidableEq V(G)] [DecidableEq 
 private lemma exists_maximal_altTrailState [DecidableEq V(G)] [G.Loopless]
     {B A : Finset E(G)} {v₀ : V(G)} (s : AltTrailState G B A v₀) :
     ∃ t : AltTrailState G B A v₀,
-      (t.lastInB = true → ∀ e ∈ A, G.Inc e.1 t.vEnd.1 → e ∈ t.edgesA) ∧
-      (t.lastInB = false → ∀ e ∈ B, G.Inc e.1 t.vEnd.1 → e ∈ t.edgesB) := by
+      (t.lastInB = true → ∀ e ∈ A, G.Inc e.val t.vEnd.val → e ∈ t.edgesA) ∧
+      (t.lastInB = false → ∀ e ∈ B, G.Inc e.val t.vEnd.val → e ∈ t.edgesB) := by
   classical
   suffices h : ∀ n : ℕ, ∀ s : AltTrailState G B A v₀,
       (B.card - s.edgesB.card) + (A.card - s.edgesA.card) = n →
       ∃ t : AltTrailState G B A v₀,
-        (t.lastInB = true → ∀ e ∈ A, G.Inc e.1 t.vEnd.1 → e ∈ t.edgesA) ∧
-        (t.lastInB = false → ∀ e ∈ B, G.Inc e.1 t.vEnd.1 → e ∈ t.edgesB) from
+        (t.lastInB = true → ∀ e ∈ A, G.Inc e.val t.vEnd.val → e ∈ t.edgesA) ∧
+        (t.lastInB = false → ∀ e ∈ B, G.Inc e.val t.vEnd.val → e ∈ t.edgesB) from
     h _ s rfl
   intro n
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro s hn
     cases hlast : s.lastInB
-    · by_cases hex : ∃ e ∈ B, G.Inc e.1 s.vEnd.1 ∧ e ∉ s.edgesB
+    · by_cases hex : ∃ e ∈ B, G.Inc e.val s.vEnd.val ∧ e ∉ s.edgesB
       · obtain ⟨e, heB, heInc, heNot⟩ := hex
         let s' := s.extendB hlast e heB heNot heInc
         have hcard : s'.edgesB.card = s.edgesB.card + 1 := Finset.card_insert_of_notMem heNot
@@ -595,7 +597,7 @@ private lemma exists_maximal_altTrailState [DecidableEq V(G)] [G.Loopless]
         rw [hcard]; omega
       · push Not at hex
         exact ⟨s, fun h ↦ by simp [hlast] at h, fun _ e heB heInc ↦ hex e heB heInc⟩
-    · by_cases hex : ∃ e ∈ A, G.Inc e.1 s.vEnd.1 ∧ e ∉ s.edgesA
+    · by_cases hex : ∃ e ∈ A, G.Inc e.val s.vEnd.val ∧ e ∉ s.edgesA
       · obtain ⟨e, heA, heInc, heNot⟩ := hex
         let s' := s.extendA hlast e heA heNot heInc
         have hcard : s'.edgesA.card = s.edgesA.card + 1 := Finset.card_insert_of_notMem heNot
@@ -665,7 +667,7 @@ private lemma exists_minCard_isIntervalMatching_degree_le_aux [DecidableEq E(G)]
       change edgeIncCard G B w + edgeIncCard G (M' ∩ N) w = edgeIncCard G N w at hB
       zify at hA hB; omega
     have hv₀B : 0 < edgeIncCard G B v₀ := by have h0 := h_diff v₀; omega
-    have hexB : ∃ e ∈ B, G.Inc e.1 v₀.1 := by
+    have hexB : ∃ e ∈ B, G.Inc e.val v₀.val := by
       rw [edgeIncCard_def] at hv₀B
       obtain ⟨e, he⟩ := Finset.card_pos.1 hv₀B
       exact ⟨e, (Finset.mem_filter.1 he).1, (Finset.mem_filter.1 he).2⟩
@@ -762,7 +764,7 @@ auxiliary vertex `Sum.inr v` joined to `Sum.inl v` by `b v - l v` parallel edges
   vertexSet := Set.univ
   edgeSet := Set.univ
   IsLink e x y := match e with
-    | .inl e₀ => ∃ u w : V(G), G.IsLink e₀.1 u.1 w.1 ∧ x = .inl u ∧ y = .inl w
+    | .inl e₀ => ∃ u w : V(G), G.IsLink e₀.val u.val w.val ∧ x = .inl u ∧ y = .inl w
     | .inr ⟨v, _⟩ => (x = .inl v ∧ y = .inr v) ∨ (x = .inr v ∧ y = .inl v)
   isLink_symm e _ := ⟨fun x y h ↦ by
     cases e with
@@ -784,7 +786,7 @@ auxiliary vertex `Sum.inr v` joined to `Sum.inl v` by `b v - l v` parallel edges
   edge_mem_iff_exists_isLink e := ⟨fun _ ↦ by
     cases e with
     | inl e₀ =>
-      obtain ⟨u, w, hlink⟩ := G.exists_isLink_of_mem_edgeSet e₀.2
+      obtain ⟨u, w, hlink⟩ := G.exists_isLink_of_mem_edgeSet e₀.property
       exact ⟨.inl ⟨u, hlink.left_mem⟩, .inl ⟨w, hlink.right_mem⟩,
         ⟨u, hlink.left_mem⟩, ⟨w, hlink.right_mem⟩, hlink, rfl, rfl⟩
     | inr vi => exact ⟨.inl vi.1, .inr vi.1, Or.inl ⟨rfl, rfl⟩⟩,
@@ -805,7 +807,7 @@ private instance instFiniteEdgeSetAuxCapGraph [Finite V(G)] [Finite G.edgeSet]
 theorem auxCapGraph_isLink_inl (G : Graph α β) (l b : V(G) → ℕ)
     (e : E(G)) (x y : V(G) ⊕ V(G)) :
     (auxCapGraph G l b).IsLink (.inl e) x y ↔
-      ∃ u w : V(G), G.IsLink e.1 u.1 w.1 ∧ x = .inl u ∧ y = .inl w := Iff.rfl
+      ∃ u w : V(G), G.IsLink e.val u.val w.val ∧ x = .inl u ∧ y = .inl w := Iff.rfl
 
 @[simp]
 theorem auxCapGraph_isLink_inr (G : Graph α β) (l b : V(G) → ℕ)
@@ -815,7 +817,7 @@ theorem auxCapGraph_isLink_inr (G : Graph α β) (l b : V(G) → ℕ)
 
 @[simp]
 theorem auxCapGraph_inc_inl_inl (G : Graph α β) (l b : V(G) → ℕ) (e : E(G)) (v : V(G)) :
-    (auxCapGraph G l b).Inc (.inl e) (.inl v) ↔ G.Inc e.1 v.1 :=
+    (auxCapGraph G l b).Inc (.inl e) (.inl v) ↔ G.Inc e.val v.val :=
   ⟨fun ⟨_, _, _, hlink, hvu, _⟩ ↦ (Sum.inl.inj hvu) ▸ hlink.inc_left,
    fun ⟨w, hlink⟩ ↦ ⟨.inl ⟨w, hlink.right_mem⟩, v, ⟨w, hlink.right_mem⟩, hlink, rfl, rfl⟩⟩
 
@@ -851,12 +853,12 @@ instance instLooplessAuxCapGraph [G.Loopless] (l b : V(G) → ℕ) :
 /-- Lower degree bound on `auxCapGraph G l b`: `b v` on original vertices and `0` on twin
 vertices. -/
 def auxCapLower (G : Graph α β) (l b : V(G) → ℕ) (x : V(auxCapGraph G l b)) : ℕ :=
-  match x.1 with | .inl v => b v | .inr _ => 0
+  match x.val with | .inl v => b v | .inr _ => 0
 
 /-- Upper degree bound on `auxCapGraph G l b`: `b v` on original vertices and `b v - l v` on twin
 vertices. -/
 def auxCapUpper (G : Graph α β) (l b : V(G) → ℕ) (x : V(auxCapGraph G l b)) : ℕ :=
-  match x.1 with | .inl v => b v | .inr v => b v - l v
+  match x.val with | .inl v => b v | .inr v => b v - l v
 
 @[simp]
 theorem auxCapLower_inl (G : Graph α β) (l b : V(G) → ℕ) (v : V(G)) :
@@ -1005,8 +1007,8 @@ private lemma edgeIncCard_auxMatchingOfPair_inl [Fintype V(G)] [DecidableEq V(G)
       edgeIncCard G M v + (F v).card := by
   classical
   let M' := auxMatchingOfPair l b M F
-  have h_eq : M'.filter (fun e ↦ (auxCapGraph G l b).Inc e.1 (.inl v)) =
-      ((M.filter fun e ↦ G.Inc e.1 v.1).map (auxInlEdge G l b)) ∪
+  have h_eq : M'.filter (fun e ↦ (auxCapGraph G l b).Inc e.val (.inl v)) =
+      ((M.filter fun e ↦ G.Inc e.val v.val).map (auxInlEdge G l b)) ∪
         ((F v).map (auxInrEdge G l b v)) := by
     ext ⟨e, he⟩
     rcases e with e₀ | ⟨u, i⟩ <;>
@@ -1042,7 +1044,7 @@ private lemma edgeIncCard_auxMatchingOfPair_inr [Fintype V(G)] [DecidableEq V(G)
       (F v).card := by
   classical
   let M' := auxMatchingOfPair l b M F
-  have h_eq : M'.filter (fun e ↦ (auxCapGraph G l b).Inc e.1 (.inr v)) =
+  have h_eq : M'.filter (fun e ↦ (auxCapGraph G l b).Inc e.val (.inr v)) =
       (F v).map (auxInrEdge G l b v) := by
     ext ⟨e, he⟩
     rcases e with e₀ | ⟨u, i⟩ <;> rw [Finset.mem_filter, Finset.mem_map]
@@ -1062,7 +1064,7 @@ private lemma auxMatchingOfPair_decompose [Fintype V(G)] [DecidableEq V(G)]
     [DecidableEq E(G)] (l b : V(G) → ℕ) (M' : Finset E(auxCapGraph G l b)) :
     ∃ (M : Finset E(G)) (F : ∀ v : V(G), Finset (Fin (b v - l v))),
       M' = auxMatchingOfPair l b M F := by
-  let M : Finset E(G) := M'.biUnion fun e ↦ match e.1 with | .inl e₀ => {e₀} | .inr _ => ∅
+  let M : Finset E(G) := M'.biUnion fun e ↦ match e.val with | .inl e₀ => {e₀} | .inr _ => ∅
   let F : ∀ v : V(G), Finset (Fin (b v - l v)) := fun v ↦
     Finset.univ.filter fun i ↦ (⟨.inr ⟨v, i⟩, Set.mem_univ _⟩ : E(auxCapGraph G l b)) ∈ M'
   have hM_mem (e₀ : E(G)) :
@@ -1245,7 +1247,7 @@ def toSimpleGraphEdgeFinset {V : Type u} (G : SimpleGraph V)
 `Graph.ofSimpleGraph G`. -/
 def ofSimpleGraphEdgeFinset {V : Type u} (G : SimpleGraph V) {M : Finset (Sym2 V)}
     (hM : ∀ e ∈ M, e ∈ G.edgeSet) : Finset E(Graph.ofSimpleGraph G) :=
-  M.attach.map ⟨fun e ↦ ⟨e.1, hM e.1 e.2⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
+  M.attach.map ⟨fun e ↦ ⟨e.val, hM e.val e.property⟩, fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)⟩
 
 @[simp]
 theorem toSimpleGraphEdgeFinset_ofSimpleGraphEdgeFinset {V : Type u} (G : SimpleGraph V)
@@ -1254,7 +1256,7 @@ theorem toSimpleGraphEdgeFinset_ofSimpleGraphEdgeFinset {V : Type u} (G : Simple
   ext e
   simp only [toSimpleGraphEdgeFinset, ofSimpleGraphEdgeFinset, Finset.mem_map,
     Function.Embedding.coeFn_mk]
-  exact ⟨fun ⟨_, ⟨b, _, hab⟩, hae⟩ ↦ hae ▸ (congrArg Subtype.val hab ▸ b.2),
+  exact ⟨fun ⟨_, ⟨b, _, hab⟩, hae⟩ ↦ hae ▸ (congrArg Subtype.val hab ▸ b.property),
     fun he ↦ ⟨⟨e, hM e he⟩, ⟨⟨e, he⟩, Finset.mem_attach M ⟨e, he⟩, rfl⟩, rfl⟩⟩
 
 /-- Vertex incidence counts in `Graph.ofSimpleGraph G` match simple-graph edge incidence counts. -/
@@ -1265,19 +1267,19 @@ theorem edgeIncCard_ofSimpleGraph {V : Type u} (G : SimpleGraph V) [DecidableEq 
   classical
   rw [edgeIncCard_def, toSimpleGraphEdgeFinset, Finset.filter_map, Finset.card_map]
   refine congrArg Finset.card (Finset.filter_congr fun e _ ↦ ?_)
-  have he : e.1 ∈ G.edgeSet := e.2
+  have he : e.val ∈ G.edgeSet := e.property
   rw [inc_ofSimpleGraph]; simp [he]
 
 /-- Real edge weight sums in `Graph.ofSimpleGraph G` match simple-graph edge weight sums. -/
 theorem edgeWeightSum_ofSimpleGraph {V : Type u} (G : SimpleGraph V) (w : Sym2 V → ℝ)
     (M : Finset E(Graph.ofSimpleGraph G)) :
-    edgeWeightSum (Graph.ofSimpleGraph G) (fun e ↦ w e.1) M =
+    edgeWeightSum (Graph.ofSimpleGraph G) (fun e ↦ w e.val) M =
       ∑ e ∈ toSimpleGraphEdgeFinset G M, w e := by
   rw [edgeWeightSum, toSimpleGraphEdgeFinset, Finset.sum_map]; rfl
 
 theorem isIntervalMatching_ofSimpleGraph_iff {V : Type u} (G : SimpleGraph V) [DecidableEq V]
     (l b : V → ℕ) (M : Finset E(Graph.ofSimpleGraph G)) :
-    IsIntervalMatching (Graph.ofSimpleGraph G) (fun v ↦ l v.1) (fun v ↦ b v.1) M ↔
+    IsIntervalMatching (Graph.ofSimpleGraph G) (fun v ↦ l v.val) (fun v ↦ b v.val) M ↔
       ∀ v : V, l v ≤ ((toSimpleGraphEdgeFinset G M).filter fun e ↦ v ∈ e).card ∧
         ((toSimpleGraphEdgeFinset G M).filter fun e ↦ v ∈ e).card ≤ b v :=
   ⟨fun h v ↦ by simpa [edgeIncCard_ofSimpleGraph] using h ⟨v, Set.mem_univ v⟩,
@@ -1287,7 +1289,7 @@ private lemma isIntervalMatching_ofSimpleGraphEdgeFinset {V : Type u} (G : Simpl
     [DecidableEq V] {l b : V → ℕ} {K : Finset (Sym2 V)} (hK : ∀ e ∈ K, e ∈ G.edgeSet)
     (hKdeg : ∀ v : V, l v ≤ (K.filter fun e ↦ v ∈ e).card ∧
       (K.filter fun e ↦ v ∈ e).card ≤ b v) :
-    IsIntervalMatching (Graph.ofSimpleGraph G) (fun v ↦ l v.1) (fun v ↦ b v.1)
+    IsIntervalMatching (Graph.ofSimpleGraph G) (fun v ↦ l v.val) (fun v ↦ b v.val)
       (ofSimpleGraphEdgeFinset G hK) := by
   rw [isIntervalMatching_ofSimpleGraph_iff, toSimpleGraphEdgeFinset_ofSimpleGraphEdgeFinset]
   exact hKdeg
@@ -1311,7 +1313,7 @@ theorem exists_minCard_isIntervalMatching_degree_le_ofSimpleGraph {V : Type u}
     (isIntervalMatching_ofSimpleGraphEdgeFinset G hM hdeg)
   refine ⟨toSimpleGraphEdgeFinset G N', fun e he ↦ ?_,
     (isIntervalMatching_ofSimpleGraph_iff G l b N').1 hN', fun K hK hKdeg ↦ ?_, fun v ↦ ?_⟩
-  · obtain ⟨e', _, rfl⟩ := Finset.mem_map.1 he; exact e'.2
+  · obtain ⟨e', _, rfl⟩ := Finset.mem_map.1 he; exact e'.property
   · simpa [toSimpleGraphEdgeFinset, ofSimpleGraphEdgeFinset] using
       hmin _ (isIntervalMatching_ofSimpleGraphEdgeFinset G hK hKdeg)
   · simpa [edgeIncCard_ofSimpleGraph] using hle ⟨v, Set.mem_univ v⟩
@@ -1367,10 +1369,10 @@ private lemma parallelSquareGraph_inc_iff (e : Fin 6) (x : Fin 4) :
 private lemma parallelSquareGraph_edgeIncCard_eq
     (M : Finset E(parallelSquareGraph)) (v : V(parallelSquareGraph)) :
     edgeIncCard parallelSquareGraph M v =
-      (M.filter fun e ↦ parallelSquareIncBool e.1 v.1 = true).card := by
+      (M.filter fun e ↦ parallelSquareIncBool e.val v.val = true).card := by
   classical
   rw [edgeIncCard_def]
-  exact congrArg Finset.card (Finset.filter_congr fun e _ ↦ parallelSquareGraph_inc_iff e.1 v.1)
+  exact congrArg Finset.card (Finset.filter_congr fun e _ ↦ parallelSquareGraph_inc_iff e.val v.val)
 
 /-- Uniform lower degree bound `1` on `parallelSquareGraph`. -/
 private def parallelSquareLower : V(parallelSquareGraph) → ℕ := fun _ ↦ 1
@@ -1380,7 +1382,7 @@ private def parallelSquareUpper : V(parallelSquareGraph) → ℕ := fun _ ↦ 2
 
 /-- Edge weight assignment on `parallelSquareGraph` distinguishing parallel twins (`w(0) = 3`,
 `w(1) = 1`, `w(3) = 4`, `w(4) = 1`). -/
-private def parallelSquareWeight : E(parallelSquareGraph) → ℝ := fun e ↦ match e.1 with
+private def parallelSquareWeight : E(parallelSquareGraph) → ℝ := fun e ↦ match e.val with
   | 0 => 3 | 1 => 1 | 2 => 2 | 3 => 4 | 4 => 1 | 5 => 5
 
 /-- A 4-edge `(1, 2)`-matching in `parallelSquareGraph` using both pairs of parallel edges. -/

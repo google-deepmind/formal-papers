@@ -68,6 +68,11 @@ rainbow clique-freeness, and the canonical Erdős–Tuza rainbow subgraph predic
   `SimpleGraph.not_isBalanced_top_fin_four_fin_two`,
   `SimpleGraph.exists_nontrivial_isBalanced_fin_four`,
   `SimpleGraph.exists_nontrivial_not_isBalanced_fin_four`.
+
+## References
+
+* Felix Christian Clemen, Adam Zsolt Wagner, *A note on balanced edge-colorings avoiding rainbow
+  cliques of size four*, arXiv:2303.15476 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -336,9 +341,9 @@ variable {V V' K K' : Type*}
 /-- Mapping an edge of `H : SimpleGraph W` along an injective vertex map `f : W ↪ V` yields an
 edge of the complete graph `⊤ : SimpleGraph V`. -/
 theorem mem_edgeSet_top_map {W : Type*} {H : SimpleGraph W} (f : W ↪ V) (e : H.edgeSet) :
-    Sym2.map f e.1 ∈ (⊤ : SimpleGraph V).edgeSet := by
+    Sym2.map f e.val ∈ (⊤ : SimpleGraph V).edgeSet := by
   rw [edgeSet_top, Set.mem_compl_iff, Sym2.mem_diagSet, Sym2.isDiag_map f.injective]
-  exact H.not_isDiag_of_mem_edgeSet e.2
+  exact H.not_isDiag_of_mem_edgeSet e.property
 
 /-- A complete-graph edge labeling `C : TopEdgeLabeling V K` contains a rainbow copy of `H` iff
 there is an injective vertex map `f : W ↪ V` assigning pairwise distinct colors to the edges of
@@ -346,7 +351,7 @@ there is an injective vertex map `f : W ↪ V` assigning pairwise distinct color
 theorem hasRainbowCopy_labelGraph_iff {W : Type*} {H : SimpleGraph W} {C : TopEdgeLabeling V K} :
     HasRainbowCopy H C.labelGraph ↔
       ∃ f : W ↪ V, Function.Injective fun e : H.edgeSet ↦
-        C ⟨Sym2.map f e.1, mem_edgeSet_top_map f e⟩ := by
+        C ⟨Sym2.map f e.val, mem_edgeSet_top_map f e⟩ := by
   rw [EdgeLabeling.hasRainbowCopy_labelGraph_iff]
   exact ⟨fun ⟨f, hf⟩ ↦ ⟨f.toEmbedding, hf⟩,
     fun ⟨f, hf⟩ ↦ ⟨⟨⟨f, fun h ↦ f.injective.ne (H.ne_of_adj h)⟩, f.injective⟩, hf⟩⟩
@@ -356,7 +361,7 @@ injective map `f : Fin q ↪ V` assigns pairwise distinct colors to the edges of
 theorem rainbowCliqueFree_labelGraph_iff {q : ℕ} {C : TopEdgeLabeling V K} :
     RainbowCliqueFree q C.labelGraph ↔
       ∀ f : Fin q ↪ V, ¬ Function.Injective fun e : (⊤ : SimpleGraph (Fin q)).edgeSet ↦
-        C ⟨Sym2.map f e.1, mem_edgeSet_top_map f e⟩ := by
+        C ⟨Sym2.map f e.val, mem_edgeSet_top_map f e⟩ := by
   rw [rainbowCliqueFree_iff, hasRainbowCopy_labelGraph_iff, not_exists]
 
 private def finSixToEdgeFinFour : Fin 6 → (⊤ : SimpleGraph (Fin 4)).edgeSet
@@ -369,19 +374,19 @@ private def edgeSym2ToFin6 (e : Sym2 (Fin 4)) : Fin 6 :=
 
 private lemma finSixToEdgeFinFour_edgeSym2ToFin6 (e : Sym2 (Fin 4))
     (he : e ∈ (⊤ : SimpleGraph (Fin 4)).edgeSet) :
-    (finSixToEdgeFinFour (edgeSym2ToFin6 e)).1 = e := by
+    (finSixToEdgeFinFour (edgeSym2ToFin6 e)).val = e := by
   induction e using Sym2.ind with
   | _ i j => fin_cases i <;> fin_cases j <;> simp at he <;> decide
 
 private def finSixEquivEdgeFinFour : Fin 6 ≃ (⊤ : SimpleGraph (Fin 4)).edgeSet where
   toFun := finSixToEdgeFinFour
-  invFun e := edgeSym2ToFin6 e.1
+  invFun e := edgeSym2ToFin6 e.val
   left_inv i := by fin_cases i <;> decide
-  right_inv e := Subtype.ext (finSixToEdgeFinFour_edgeSym2ToFin6 e.1 e.2)
+  right_inv e := Subtype.ext (finSixToEdgeFinFour_edgeSym2ToFin6 e.val e.property)
 
 private lemma injective_comp_finFour_iff_nodup {C : TopEdgeLabeling V K} (f : Fin 4 ↪ V) :
     Function.Injective (fun e : (⊤ : SimpleGraph (Fin 4)).edgeSet ↦
-      C ⟨Sym2.map f e.1, mem_edgeSet_top_map f e⟩) ↔
+      C ⟨Sym2.map f e.val, mem_edgeSet_top_map f e⟩) ↔
       ([C.get (f 0) (f 1) (f.injective.ne (by decide)),
         C.get (f 0) (f 2) (f.injective.ne (by decide)),
         C.get (f 0) (f 3) (f.injective.ne (by decide)),
@@ -389,10 +394,10 @@ private lemma injective_comp_finFour_iff_nodup {C : TopEdgeLabeling V K} (f : Fi
         C.get (f 1) (f 3) (f.injective.ne (by decide)),
         C.get (f 2) (f 3) (f.injective.ne (by decide))] : List K).Nodup := by
   let φ : Fin 6 → K := fun i ↦
-    C ⟨Sym2.map f (finSixEquivEdgeFinFour i).1, mem_edgeSet_top_map f (finSixEquivEdgeFinFour i)⟩
+    C ⟨Sym2.map f (finSixEquivEdgeFinFour i).val, mem_edgeSet_top_map f (finSixEquivEdgeFinFour i)⟩
   have hinj :
       Function.Injective (fun e : (⊤ : SimpleGraph (Fin 4)).edgeSet ↦
-        C ⟨Sym2.map f e.1, mem_edgeSet_top_map f e⟩) ↔ Function.Injective φ := by
+        C ⟨Sym2.map f e.val, mem_edgeSet_top_map f e⟩) ↔ Function.Injective φ := by
     refine ⟨fun h ↦ h.comp finSixEquivEdgeFinFour.injective, fun h e₁ e₂ heq ↦ ?_⟩
     obtain ⟨i₁, rfl⟩ := finSixEquivEdgeFinFour.surjective e₁
     obtain ⟨i₂, rfl⟩ := finSixEquivEdgeFinFour.surjective e₂
@@ -463,8 +468,8 @@ theorem rainbowCliqueFree_four_iff_nodup [LinearOrder V] {C : TopEdgeLabeling V 
       (Iso.completeGraph σ).toHom.mapEdgeSet
     have hcomp :
         (fun e : (⊤ : SimpleGraph (Fin 4)).edgeSet ↦
-          C ⟨Sym2.map g.toEmbedding e.1, mem_edgeSet_top_map g.toEmbedding e⟩) =
-          (fun e ↦ C ⟨Sym2.map f e.1, mem_edgeSet_top_map f e⟩) ∘ eEdge := by
+          C ⟨Sym2.map g.toEmbedding e.val, mem_edgeSet_top_map g.toEmbedding e⟩) =
+          (fun e ↦ C ⟨Sym2.map f e.val, mem_edgeSet_top_map f e⟩) ∘ eEdge := by
       ext e; congr 1; apply Subtype.ext
       rcases e with ⟨e, _⟩
       induction e using Sym2.ind with
@@ -474,7 +479,7 @@ theorem rainbowCliqueFree_four_iff_nodup [LinearOrder V] {C : TopEdgeLabeling V 
         simp [hσ i, hσ j]
     have hg_inj :
         Function.Injective fun e : (⊤ : SimpleGraph (Fin 4)).edgeSet ↦
-          C ⟨Sym2.map g.toEmbedding e.1, mem_edgeSet_top_map g.toEmbedding e⟩ := by
+          C ⟨Sym2.map g.toEmbedding e.val, mem_edgeSet_top_map g.toEmbedding e⟩ := by
       rw [hcomp]
       exact hf.comp (Hom.mapEdgeSet.injective (Iso.completeGraph σ).toHom σ.injective)
     rw [injective_comp_finFour_iff_nodup] at hg_inj
@@ -512,7 +517,8 @@ theorem hasRainbowCopy_compRight_iff_of_injective {W : Type*} {H : SimpleGraph W
     HasRainbowCopy H (C.compRight g).labelGraph ↔ HasRainbowCopy H C.labelGraph := by
   simp only [hasRainbowCopy_labelGraph_iff]
   refine exists_congr fun f ↦ ?_
-  change Function.Injective (g ∘ fun e : H.edgeSet ↦ C ⟨Sym2.map f e.1, mem_edgeSet_top_map f e⟩) ↔
+  change Function.Injective
+      (g ∘ fun e : H.edgeSet ↦ C ⟨Sym2.map f e.val, mem_edgeSet_top_map f e⟩) ↔
     _
   exact ⟨fun h ↦ h.of_comp, fun h ↦ hg.comp h⟩
 
@@ -621,19 +627,21 @@ noncomputable def lexProdNeighborSetEquiv (C₁ : TopEdgeLabeling V₁ K) (C₂ 
   classical
   refine
     { toFun := fun v ↦
-        if h1 : u₁ = v.1.1 then
-          Sum.inr ⟨v.1.2, by
-            rcases (lexProd_labelGraph_adj C₁ C₂).mp v.2 with ⟨_, h2⟩ | hbad
+        if h1 : u₁ = v.val.1 then
+          Sum.inr ⟨v.val.2, by
+            rcases (lexProd_labelGraph_adj C₁ C₂).mp v.property with ⟨_, h2⟩ | hbad
             · exact h2
             · exact absurd h1 ((C₁.labelGraph c).ne_of_adj hbad)⟩
         else
-          Sum.inl (⟨v.1.1, by
-            rcases (lexProd_labelGraph_adj C₁ C₂).mp v.2 with ⟨h1', _⟩ | hgood
+          Sum.inl (⟨v.val.1, by
+            rcases (lexProd_labelGraph_adj C₁ C₂).mp v.property with ⟨h1', _⟩ | hgood
             · exact absurd h1' h1
-            · exact hgood⟩, v.1.2)
+            · exact hgood⟩, v.val.2)
       invFun := fun
-        | Sum.inl (v₁, v₂) => ⟨(v₁.1, v₂), (lexProd_labelGraph_adj C₁ C₂).mpr (Or.inr v₁.2)⟩
-        | Sum.inr v₂ => ⟨(u₁, v₂.1), (lexProd_labelGraph_adj C₁ C₂).mpr (Or.inl ⟨rfl, v₂.2⟩)⟩
+        | Sum.inl (v₁, v₂) => ⟨(v₁.val, v₂), (lexProd_labelGraph_adj C₁ C₂).mpr
+            (Or.inr v₁.property)⟩
+        | Sum.inr v₂ => ⟨(u₁, v₂.val), (lexProd_labelGraph_adj C₁ C₂).mpr
+            (Or.inl ⟨rfl, v₂.property⟩)⟩
       left_inv := fun ⟨⟨v₁, v₂⟩, hv⟩ ↦ by
         dsimp only
         by_cases h1 : u₁ = v₁
@@ -650,7 +658,7 @@ noncomputable def lexProdNeighborSetEquiv (C₁ : TopEdgeLabeling V₁ K) (C₂ 
 theorem lexProdNeighborSetEquiv_symm_inl (C₁ : TopEdgeLabeling V₁ K) (C₂ : TopEdgeLabeling V₂ K)
     (c : K) (u₁ : V₁) (u₂ : V₂) (v₁ : (C₁.labelGraph c).neighborSet u₁) (v₂ : V₂) :
     ((lexProdNeighborSetEquiv C₁ C₂ c u₁ u₂).symm (Sum.inl (v₁, v₂)) : V₁ × V₂) =
-      (v₁.1, v₂) := by
+      (v₁.val, v₂) := by
   dsimp [lexProdNeighborSetEquiv]
 
 /-- Evaluation of `(lexProdNeighborSetEquiv C₁ C₂ c u₁ u₂).symm` on within-fiber neighbors. -/
@@ -658,7 +666,7 @@ theorem lexProdNeighborSetEquiv_symm_inl (C₁ : TopEdgeLabeling V₁ K) (C₂ :
 theorem lexProdNeighborSetEquiv_symm_inr (C₁ : TopEdgeLabeling V₁ K) (C₂ : TopEdgeLabeling V₂ K)
     (c : K) (u₁ : V₁) (u₂ : V₂) (v₂ : (C₂.labelGraph c).neighborSet u₂) :
     ((lexProdNeighborSetEquiv C₁ C₂ c u₁ u₂).symm (Sum.inr v₂) : V₁ × V₂) =
-      (u₁, v₂.1) := by
+      (u₁, v₂.val) := by
   dsimp [lexProdNeighborSetEquiv]
 
 end LexProd
@@ -709,8 +717,8 @@ theorem RainbowCliqueFree.lexProd {V₁ V₂ K : Type*} {q : ℕ}
   by_cases hinj1 : Function.Injective (Prod.fst ∘ f)
   · let f₁ : Fin q ↪ V₁ := ⟨Prod.fst ∘ f, hinj1⟩
     have hcol : ∀ e : (⊤ : SimpleGraph (Fin q)).edgeSet,
-        (C₁.lexProd C₂) ⟨Sym2.map f e.1, TopEdgeLabeling.mem_edgeSet_top_map f e⟩ =
-          C₁ ⟨Sym2.map f₁ e.1, TopEdgeLabeling.mem_edgeSet_top_map f₁ e⟩ := by
+        (C₁.lexProd C₂) ⟨Sym2.map f e.val, TopEdgeLabeling.mem_edgeSet_top_map f e⟩ =
+          C₁ ⟨Sym2.map f₁ e.val, TopEdgeLabeling.mem_edgeSet_top_map f₁ e⟩ := by
       rintro ⟨e, he⟩
       induction e using Sym2.ind with
       | _ i j =>
@@ -726,8 +734,8 @@ theorem RainbowCliqueFree.lexProd {V₁ V₂ K : Type*} {q : ℕ}
         f.injective (Prod.ext ((hconst a).trans (hconst b).symm) hab)
       let f₂ : Fin q ↪ V₂ := ⟨Prod.snd ∘ f, hinj2⟩
       have hcol : ∀ e : (⊤ : SimpleGraph (Fin q)).edgeSet,
-          (C₁.lexProd C₂) ⟨Sym2.map f e.1, TopEdgeLabeling.mem_edgeSet_top_map f e⟩ =
-            C₂ ⟨Sym2.map f₂ e.1, TopEdgeLabeling.mem_edgeSet_top_map f₂ e⟩ := by
+          (C₁.lexProd C₂) ⟨Sym2.map f e.val, TopEdgeLabeling.mem_edgeSet_top_map f e⟩ =
+            C₂ ⟨Sym2.map f₂ e.val, TopEdgeLabeling.mem_edgeSet_top_map f₂ e⟩ := by
         rintro ⟨e, he⟩
         induction e using Sym2.ind with
         | _ a b =>
@@ -747,8 +755,8 @@ theorem RainbowCliqueFree.lexProd {V₁ V₂ K : Type*} {q : ℕ}
         · exact hij hij'
         · exact hki.symm hik'
       have hcol :
-          (C₁.lexProd C₂) ⟨Sym2.map f e₁.1, TopEdgeLabeling.mem_edgeSet_top_map f e₁⟩ =
-            (C₁.lexProd C₂) ⟨Sym2.map f e₂.1, TopEdgeLabeling.mem_edgeSet_top_map f e₂⟩ := by
+          (C₁.lexProd C₂) ⟨Sym2.map f e₁.val, TopEdgeLabeling.mem_edgeSet_top_map f e₁⟩ =
+            (C₁.lexProd C₂) ⟨Sym2.map f e₂.val, TopEdgeLabeling.mem_edgeSet_top_map f e₂⟩ := by
         have h1ne : (f i).1 ≠ (f k).1 := Ne.symm hk
         have h2ne : (f j).1 ≠ (f k).1 := fun h ↦ hk (hfi_eq.trans h).symm
         change (C₁.lexProd C₂).get (f i) (f k) (f.injective.ne hki.symm) =
@@ -899,7 +907,7 @@ theorem hasErdosTuzaRainbowProperty_top_fin_two :
   refine ⟨inferInstance, 2, fun n hn C _ ↦ ?_⟩
   rw [TopEdgeLabeling.hasRainbowCopy_labelGraph_iff]
   let f : Fin 2 ↪ Fin n :=
-    ⟨fun i ↦ ⟨i.1, lt_of_lt_of_le i.2 hn⟩, fun i j hij ↦ Fin.ext (Fin.mk.inj hij)⟩
+    ⟨fun i ↦ ⟨i.val, lt_of_lt_of_le i.isLt hn⟩, fun i j hij ↦ Fin.ext (Fin.mk.inj hij)⟩
   have hsub : Subsingleton ((⊤ : SimpleGraph (Fin 2)).edgeSet) := by
     refine ⟨fun ⟨e₁, he₁⟩ ⟨e₂, he₂⟩ ↦ Subtype.ext ?_⟩
     dsimp only

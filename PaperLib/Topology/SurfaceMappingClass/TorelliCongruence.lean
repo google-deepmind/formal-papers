@@ -129,11 +129,11 @@ end PathConnected
 section CircleWitness
 
 private lemma abelianizationMulEquivOfPathConnected_abelianizationMap_eq_mapOfEq
-    {X : Type*} [TopologicalSpace X] [PathConnectedSpace X] (f : X ≃ₜ X) {x y : X}
+    {X : Type*} [TopologicalSpace X] [PathConnectedSpace X] (f : C(X, X)) {x y : X}
     (hf : f x = y) (c : Group.Abelianization (FundamentalGroup X x)) :
     FundamentalGroup.abelianizationMulEquivOfPathConnected (f x) y
-      (FundamentalGroup.abelianizationMap (f : C(X, X)) x c) =
-      FundamentalGroup.abelianizationMapOfEq (f : C(X, X)) hf c := by
+      (FundamentalGroup.abelianizationMap f x c) =
+      FundamentalGroup.abelianizationMapOfEq f hf c := by
   subst hf
   simp
 
@@ -146,7 +146,7 @@ theorem mk_conjHomeomorph_notMem_homologicalTorelliSubgroup (z : Circle) :
   let g₀ : FundamentalGroup Circle 1 :=
     FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk Circle.expLoop)
   have h1 := DFunLike.congr_fun hmem (Group.Abelianization.of g₀)
-  have hconj1 : Circle.conjHomeomorph 1 = 1 := by simp
+  have hconj1 : Circle.conjHomeomorph.toContinuousMap 1 = 1 := by simp
   rw [toAbelianizationAut_mk_apply, MulAut.one_apply,
     abelianizationMulEquivOfPathConnected_abelianizationMap_eq_mapOfEq _ hconj1,
     FundamentalGroup.abelianizationMapOfEq_of] at h1
@@ -158,18 +158,20 @@ theorem mk_conjHomeomorph_notMem_homologicalTorelliSubgroup (z : Circle) :
     simp [φ]
   rw [hφ_of, hφ_of] at hφ
   let γ₁ : Path (1 : Circle) 1 :=
-    (Circle.expLoop.map Circle.conjHomeomorph.continuous).cast hconj1.symm hconj1.symm
-  have hmap : FundamentalGroup.mapOfEq (Circle.conjHomeomorph : C(Circle, Circle)) hconj1 g₀ =
+    (Circle.expLoop.map Circle.conjHomeomorph.toContinuousMap.continuous).cast
+      hconj1.symm hconj1.symm
+  have hmap : FundamentalGroup.mapOfEq Circle.conjHomeomorph.toContinuousMap hconj1 g₀ =
       FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk γ₁) := by
     rw [FundamentalGroup.mapOfEq_apply, ← Path.Homotopic.Quotient.mk_map,
       ← Path.Homotopic.Quotient.mk_cast]
   rw [hmap, Circle.fundamentalGroupMulEquiv_fromPath, Circle.fundamentalGroupMulEquiv_expLoop] at hφ
   have hdeg : Circle.degree γ₁ = -1 := by
     have hcongr : Circle.degree γ₁ =
-        Circle.degree (Circle.expLoop.map Circle.conjHomeomorph.continuous) :=
-      Circle.degree_congr γ₁ (Circle.expLoop.map Circle.conjHomeomorph.continuous) (fun _ ↦ rfl)
+        Circle.degree (Circle.expLoop.map Circle.conjHomeomorph.toContinuousMap.continuous) :=
+      Circle.degree_congr γ₁
+        (Circle.expLoop.map Circle.conjHomeomorph.toContinuousMap.continuous) (fun _ ↦ rfl)
     rw [hcongr,
-      ContinuousMap.degree_map_eq_circleDegree_mul (Circle.conjHomeomorph : C(Circle, Circle)),
+      ContinuousMap.degree_map_eq_circleDegree_mul Circle.conjHomeomorph.toContinuousMap,
       ContinuousMap.circleDegree_conjHomeomorph, Circle.degree_expLoop]
     ring
   rw [hdeg] at hφ
@@ -348,18 +350,18 @@ the principal level-$\ell$ symplectic congruence subgroup $\Gamma_{2m}(\ell)$ is
 theorem isMulTorsionFree_principalCongruenceSubgroup (m : ℕ) {ℓ : ℕ} (hℓ : 3 ≤ ℓ) :
     IsMulTorsionFree (principalCongruenceSubgroup m ℓ) := by
   refine isMulTorsionFree_iff_not_isOfFinOrder.mpr fun g hg1 hfin ↦ hg1 (Subtype.ext ?_)
-  exact eq_one_of_isOfFinOrder_of_mem_principalCongruenceSubgroup hℓ g.2
+  exact eq_one_of_isOfFinOrder_of_mem_principalCongruenceSubgroup hℓ g.property
     ((principalCongruenceSubgroup m ℓ).subtype.isOfFinOrder hfin)
 
 /-- Negation on `GLSymplecticFin m R` induced by scalar negation in $\mathrm{GL}_{2m}(R)$. -/
 instance instHasDistribNegGLSymplecticFin (m : ℕ) (R : Type*) [CommRing R] :
     HasDistribNeg (GLSymplecticFin m R) :=
-  let hneg : ∀ g : GLSymplecticFin m R, (-g.1 : GL (Fin (m + m)) R) ∈ GLSymplecticFin m R :=
-    fun g ↦ GLSymplecticFin.mem_iff.mpr (by simpa using GLSymplecticFin.mem_iff.mp g.2)
-  { neg g := ⟨-g.1, hneg g⟩
-    neg_neg g := Subtype.ext (neg_neg g.1)
-    neg_mul g h := Subtype.ext (neg_mul g.1 h.1)
-    mul_neg g h := Subtype.ext (mul_neg g.1 h.1) }
+  let hneg : ∀ g : GLSymplecticFin m R, (-g.val : GL (Fin (m + m)) R) ∈ GLSymplecticFin m R :=
+    fun g ↦ GLSymplecticFin.mem_iff.mpr (by simpa using GLSymplecticFin.mem_iff.mp g.property)
+  { neg g := ⟨-g.val, hneg g⟩
+    neg_neg g := Subtype.ext (neg_neg g.val)
+    neg_mul g h := Subtype.ext (neg_mul g.val h.val)
+    mul_neg g h := Subtype.ext (mul_neg g.val h.val) }
 
 /-- Underlying `GL (Fin (m + m)) R` matrix of `-g` in `GLSymplecticFin m R`. -/
 @[simp, grind =]
@@ -381,12 +383,12 @@ well-typed. -/
 instance instHasDistribNegPrincipalCongruenceSubgroupTwo (m : ℕ) :
     HasDistribNeg (principalCongruenceSubgroup m 2) :=
   let hneg : ∀ g : principalCongruenceSubgroup m 2,
-      (-g.1 : GLSymplecticFin m ℤ) ∈ principalCongruenceSubgroup m 2 := fun g ↦ by
-    rw [← neg_one_mul]; exact mul_mem (neg_one_mem_principalCongruenceSubgroup_two m) g.2
-  { neg g := ⟨-g.1, hneg g⟩
-    neg_neg g := Subtype.ext (neg_neg g.1)
-    neg_mul g h := Subtype.ext (neg_mul g.1 h.1)
-    mul_neg g h := Subtype.ext (mul_neg g.1 h.1) }
+      (-g.val : GLSymplecticFin m ℤ) ∈ principalCongruenceSubgroup m 2 := fun g ↦ by
+    rw [← neg_one_mul]; exact mul_mem (neg_one_mem_principalCongruenceSubgroup_two m) g.property
+  { neg g := ⟨-g.val, hneg g⟩
+    neg_neg g := Subtype.ext (neg_neg g.val)
+    neg_mul g h := Subtype.ext (neg_mul g.val h.val)
+    mul_neg g h := Subtype.ext (mul_neg g.val h.val) }
 
 /-- Underlying `GLSymplecticFin m ℤ` element of `-g` in `principalCongruenceSubgroup m 2`. -/
 @[simp, grind =]
@@ -492,7 +494,7 @@ theorem isMulTorsionFree_comap_principalCongruenceSubgroup
     (htf : IsMulTorsionFree (torelliSubgroup ρ)) {ℓ : ℕ} (hℓ : 3 ≤ ℓ) :
     IsMulTorsionFree ((principalCongruenceSubgroup m ℓ).comap ρ) := by
   refine isMulTorsionFree_iff_not_isOfFinOrder.mpr fun g hg1 hfin ↦ hg1 (Subtype.ext ?_)
-  exact eq_one_of_isOfFinOrder_of_mem_comap_principalCongruenceSubgroup htf hℓ g.2
+  exact eq_one_of_isOfFinOrder_of_mem_comap_principalCongruenceSubgroup htf hℓ g.property
     (((principalCongruenceSubgroup m ℓ).comap ρ).subtype.isOfFinOrder hfin)
 
 /-- **Serre finite-subgroup rigidity** (injectivity): if $\rho : G \to \mathrm{Sp}_{2m}(\mathbb{Z})$

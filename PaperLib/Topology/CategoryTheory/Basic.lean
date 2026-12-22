@@ -58,6 +58,11 @@ fiber-product specializations, and preorder topological categories:
   `CategoryTheory.instIsTopologicalCategoryPreorder`,
   `CategoryTheory.isClosedEmbedding_total_preorder`: subspace arrow topology and topological
   category structure on preorders, with concrete witnesses on `ℝ`, `Fin 2`, and `Codiscrete ℝ`.
+
+## References
+
+* Mark V. Lawson, *Some étale groupoids as groupoids of fractions*, arXiv:2609.34813 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -81,7 +86,7 @@ class IsTopologicalCategory (C : Type*) [Category C] [TopologicalSpace C]
   /-- Continuity of categorical composition on the fiber product of composable total arrows. -/
   continuous_comp : Continuous fun p :
     {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
-      p.1.1.comp p.1.2 p.2
+      p.val.1.comp p.val.2 p.property
 
 attribute [fun_prop] IsTopologicalCategory.continuous_source
   IsTopologicalCategory.continuous_target IsTopologicalCategory.continuous_unit
@@ -97,7 +102,7 @@ theorem isTopologicalCategory_iff (C : Type*) [Category C] [TopologicalSpace C]
       Continuous (fun x : C ↦ (⟨x, x, 𝟙 x⟩ : Quiver.Total C)) ∧
       Continuous (fun p :
         {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left} ↦
-        p.1.1.comp p.1.2 p.2) :=
+        p.val.1.comp p.val.2 p.property) :=
   ⟨fun h ↦ ⟨h.continuous_source, h.continuous_target, h.continuous_unit, h.continuous_comp⟩,
     fun ⟨hs, ht, hu, hc⟩ ↦ ⟨hs, ht, hu, hc⟩⟩
 
@@ -410,11 +415,11 @@ instance instIsTopologicalCategorySingleObj (M : Type*) [Monoid M] [TopologicalS
   continuous_comp := by
     apply (TauCeti.OneObjectGroupoid.arrowHomeomorph M).isInducing.continuous_iff.mpr
     convert ((TauCeti.OneObjectGroupoid.arrowHomeomorph M).continuous.comp
-        (continuous_snd.comp continuous_subtype_val)).mul
+        (continuous_snd.comp continuous_subtypeVal)).mul
       ((TauCeti.OneObjectGroupoid.arrowHomeomorph M).continuous.comp
-        (continuous_fst.comp continuous_subtype_val)) using 1
+        (continuous_fst.comp continuous_subtypeVal)) using 1
     funext p
-    exact TauCeti.OneObjectGroupoid.arrowHomeomorph_comp M p.1.1 p.1.2 p.2
+    exact TauCeti.OneObjectGroupoid.arrowHomeomorph_comp M p.val.1 p.val.2 p.property
 
 /-- For any discrete space `M`, the one-object quiver `SingleObj M` is an étale quiver. -/
 instance instIsEtaleCategorySingleObj (M : Type*) [TopologicalSpace M]
@@ -499,7 +504,7 @@ theorem precompHomeomorphOfIsTopologicalCategory_symm_apply {C : Type*} [Categor
     [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)] [IsTopologicalCategory C]
     (n : ℕ) (p : {p : Quiver.Total C × ComposableArrows C n // p.1.right = p.2.left}) :
     (precompHomeomorphOfIsTopologicalCategory C n).symm p =
-      p.1.2.precomp (p.1.1.hom ≫ eqToHom p.2) :=
+      p.val.2.precomp (p.val.1.hom ≫ eqToHom p.property) :=
   precompHomeomorph_symm_apply _ _ _ n p
 
 end ComposableArrows
@@ -553,9 +558,9 @@ instance instIsTopologicalCategoryPreorder (P : Type*) [Preorder P] [Topological
   continuous_comp := isEmbedding_total_preorder.continuous_iff.mpr <| by
     simpa only [Function.comp_def, Quiver.Total.comp_left, Quiver.Total.comp_right] using
       (continuous_fst.comp (isEmbedding_total_preorder.continuous.comp
-        (continuous_fst.comp continuous_subtype_val))).prodMk
+        (continuous_fst.comp continuous_subtypeVal))).prodMk
       (continuous_snd.comp (isEmbedding_total_preorder.continuous.comp
-        (continuous_snd.comp continuous_subtype_val)))
+        (continuous_snd.comp continuous_subtypeVal)))
 
 /-- For a discrete preorder `P`, `Quiver.Total P` carries the discrete topology. -/
 instance instDiscreteTopologyTotalPreorder {P : Type*} [Preorder P] [TopologicalSpace P]

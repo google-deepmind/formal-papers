@@ -302,7 +302,7 @@ private theorem range_projectiveOrbitMap_subset_zeroLocus_quadPoly
       rw [TauCeti.HopfIdeal.mem_vanishingIdeal]
       intro g
       rw [← AlgHom.comp_apply, TauCeti.Comodule.comp_orbitCoordinates, lift_eval_quadPoly]
-      exact hvan B hB g.1
+      exact hvan B hB g.val
     rw [TauCeti.HopfIdeal.vanishingIdeal_top] at hmem
     exact TauCeti.HopfIdeal.mem_bot.mp hmem
   rw [horb]; exact zero_mem _
@@ -353,7 +353,6 @@ private theorem ιMulti_ne_zero_of_linearIndependent {V : Type u} [AddCommGroup 
       simp [Module.Basis.span_apply]
     rw [hvj, ← LinearMap.comp_apply, hg, Module.Basis.coord_apply, Module.Basis.repr_self,
       Finsupp.single_apply]
-    exact if_congr eq_comm rfl rfl
   intro h0
   have hp := congrArg (exteriorPower.pairingDual k V r (exteriorPower.ιMulti k r g)) h0
   rw [map_zero, exteriorPower.pairingDual_ιMulti_ιMulti] at hp
@@ -518,7 +517,7 @@ private theorem exists_basis_upperTriangular_of_isNestedFlag
         show (⟨a.val + d, hb'⟩ : Fin n).succ = b from Fin.ext (by simp; omega)] at h2
       exact (ih (b := c) rfl).trans h2
   have hex (j : Fin n) : ∃ x ∈ F j.succ, x ∉ F j.castSucc :=
-    IsConcreteLE.exists_of_lt (lt_of_le_of_ne (hF_step j) fun heq ↦ by
+    exists_mem_notMem_of_lt (lt_of_le_of_ne (hF_step j) fun heq ↦ by
       have h := congrArg (fun S : Submodule k V ↦ Module.finrank k S) heq
       rw [hF_finrank, hF_finrank] at h; simp at h)
   choose fvec hfvec_mem hfvec_nmem using hex
@@ -559,7 +558,7 @@ private theorem exists_basis_upperTriangular_of_isNestedFlag
       rw [hf_apply]
       exact hF_mono (Fin.mk_le_mk.mpr (Nat.succ_le_of_lt hj)) (hfvec_mem j)
     · let e : {j : Fin n // j.val < r.val} ≃ Fin r.val :=
-        { toFun := fun j ↦ ⟨j.1.val, j.2⟩
+        { toFun := fun j ↦ ⟨j.val.val, j.property⟩
           invFun := fun j ↦ ⟨⟨j.val, by omega⟩, j.isLt⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
@@ -588,8 +587,8 @@ private theorem exists_basis_upperTriangular_of_isNestedFlag
     rintro _ ⟨l, hl, rfl⟩
     simp only [SetLike.mem_coe, LinearMap.mem_ker, Module.Basis.coord_apply,
       Module.Basis.repr_self, Finsupp.single_apply]
-    have hne : l ≠ i := fun heq ↦ by
-      rw [heq] at hl; have : j.val < i.val := hij
+    have hne : i ≠ l := fun heq ↦ by
+      rw [← heq] at hl; have : j.val < i.val := hij
       simp only [Set.mem_ofPred_eq, Fin.val_succ] at hl; omega
     simp [hne]
   exact hle hTfj
@@ -690,7 +689,7 @@ private theorem basePointsRepresentation_exteriorPower_eq_map
     apply TensorProduct.ext'; intro _ _; simp
   have hlhs := LinearMap.congr_fun hlid
     (endOfPoint (⋀[k]^r V) g.ofConv (1 ⊗ₜ[k] exteriorPower.ιMulti k r v))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hlhs
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hlhs
   rw [← basePointsRepresentation_apply, Submodule.subtype_apply] at hlhs
   rw [← hlhs, hsub, one_smul, ExteriorAlgebra.ιMulti_apply]
   have hstep (i : Fin r)
@@ -1060,7 +1059,8 @@ private theorem line_stabilizer_of_baseChange_eq
     (by rw [finrank_span_singleton hm_ne, hL])).symm
   refine ⟨m, hm_ne, fun a ↦ ?_⟩
   rw [hL_eq, ← Submodule.stabilizerHopfIdeal_le_ker_iff (H := H) (k ∙ m) a]
-  have hker : ((k ∙ m).stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker a.ofConv ↔
+  have hker :
+      ((k ∙ m).stabilizerHopfIdeal H).toIdeal ≤ RingHom.ker (RingHomClass.toRingHom a.ofConv) ↔
       a ∈ quotientPointsSubgroup (_root_.CommHopfAlgCat.of k H)
         ((k ∙ m).stabilizerHopfIdeal H) (CommAlgCat.of k k) := by
     rw [mem_quotientPointsSubgroup_iff]; exact ⟨fun h x hx ↦ h hx, fun h x hx ↦ h x hx⟩

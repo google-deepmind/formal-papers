@@ -188,8 +188,8 @@ and any limit ordinal `lam` (`Order.IsSuccLimit`), shifting the stage index by `
 `Filter.limsup` along `Filter.atTop`. -/
 theorem bool_limsup_atTop_ordinal_add (offset : Ordinal.{0}) {lam : Ordinal.{0}}
     (hlam : Order.IsSuccLimit lam) (g : Ordinal.{0} → Bool) :
-    Filter.limsup (fun α : Set.Iio (offset + lam) ↦ g α.1) Filter.atTop =
-      Filter.limsup (fun β : Set.Iio lam ↦ g (offset + β.1)) Filter.atTop := by
+    Filter.limsup (fun α : Set.Iio (offset + lam) ↦ g α.val) Filter.atTop =
+      Filter.limsup (fun β : Set.Iio lam ↦ g (offset + β.val)) Filter.atTop := by
   have : Nonempty (Set.Iio lam) := ⟨⟨0, hlam.bot_lt⟩⟩
   have : Nonempty (Set.Iio (offset + lam)) := ⟨⟨offset, by
     simpa using (add_lt_add_iff_left offset).2 hlam.bot_lt⟩⟩
@@ -214,8 +214,8 @@ and any limit ordinal `lam` (`Order.IsSuccLimit`), shifting the stage index by `
 `Filter.liminf` along `Filter.atTop`. -/
 theorem bool_liminf_atTop_ordinal_add (offset : Ordinal.{0}) {lam : Ordinal.{0}}
     (hlam : Order.IsSuccLimit lam) (g : Ordinal.{0} → Bool) :
-    Filter.liminf (fun α : Set.Iio (offset + lam) ↦ g α.1) Filter.atTop =
-      Filter.liminf (fun β : Set.Iio lam ↦ g (offset + β.1)) Filter.atTop := by
+    Filter.liminf (fun α : Set.Iio (offset + lam) ↦ g α.val) Filter.atTop =
+      Filter.liminf (fun β : Set.Iio lam ↦ g (offset + β.val)) Filter.atTop := by
   have h := bool_limsup_atTop_ordinal_add offset hlam (fun γ ↦ !(g γ))
   rw [bool_limsup_not, bool_limsup_not] at h
   simpa using congrArg Bool.not h
@@ -560,14 +560,14 @@ along `Filter.atTop` on `Set.Iio` at successor-limit ordinals. -/
 noncomputable def transfiniteTrajectory {C : Type*} (init : C) (stepFn : C → C)
     (limFn : ∀ {I : Type 1}, Filter I → (I → C) → C) (α : Ordinal.{0}) : C :=
   Ordinal.limitRecOn α init (fun _ c ↦ stepFn c)
-    (fun o _ ih ↦ limFn Filter.atTop (fun β : Set.Iio o ↦ ih β.1 β.2))
+    (fun o _ ih ↦ limFn Filter.atTop (fun β : Set.Iio o ↦ ih β.val β.property))
 
 /-- Definitional equality for `transfiniteTrajectory`. -/
 lemma transfiniteTrajectory_def {C : Type*} (init : C) (stepFn : C → C)
     (limFn : ∀ {I : Type 1}, Filter I → (I → C) → C) (α : Ordinal.{0}) :
     transfiniteTrajectory init stepFn limFn α =
       Ordinal.limitRecOn α init (fun _ c ↦ stepFn c)
-        (fun o _ ih ↦ limFn Filter.atTop (fun β : Set.Iio o ↦ ih β.1 β.2)) :=
+        (fun o _ ih ↦ limFn Filter.atTop (fun β : Set.Iio o ↦ ih β.val β.property)) :=
   rfl
 
 /-- At stage $0$, `transfiniteTrajectory` equals the initial state `init`. -/
@@ -592,7 +592,7 @@ theorem transfiniteTrajectory_of_isSuccLimit {C : Type*} (init : C) (stepFn : C 
     (hlam : Order.IsSuccLimit lam) :
     transfiniteTrajectory init stepFn limFn lam =
       limFn Filter.atTop
-        (fun β : Set.Iio lam ↦ transfiniteTrajectory init stepFn limFn β.1) := by
+        (fun β : Set.Iio lam ↦ transfiniteTrajectory init stepFn limFn β.val) := by
   simp [transfiniteTrajectory, Ordinal.limitRecOn_limit _ _ _ _ hlam]
 
 /-- At finite ordinal stages $k \in \mathbb{N}$, `transfiniteTrajectory` equals the $k$-fold

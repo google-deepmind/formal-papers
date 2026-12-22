@@ -63,6 +63,12 @@ pointwise maximum directional derivatives on `NonemptyInterval ℝ` ($I(\mathbb{
   `NonemptyInterval.hasGHDirDerivAt_finsetMaxDom`,
   `NonemptyInterval.hasGHDirDerivAt_finsetMaxDom_of_mem_interior`,
   `NonemptyInterval.hasGHDirDerivAt_finsetMaxDom_of_finiteDimensional`.
+
+## References
+
+* Anshika, Debdas Ghosh, Ram Surat Chauhan, Radko Mesiar, *Generalized-Hukuhara Subdifferential
+  Analysis and Its Application in Nonconvex Composite Optimization Problems with Interval-valued
+  Functions*, arXiv:2109.14586 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

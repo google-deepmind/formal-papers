@@ -7,7 +7,8 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 
-import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+import Mathlib.LinearAlgebra.DirectSum.Finite
+import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Classification
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Laurent
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
@@ -155,7 +156,8 @@ theorem isHomogeneous_hsymmPlethysm (d k : ℕ) : (hsymmPlethysm σ R d k).IsHom
   exact IsHomogeneous.sum _ _ _ fun u _ ↦ isHomogeneous_multiset_prod_const
     (fun s : Sym σ k ↦ ((s : Multiset σ).map (X (R := R))).prod) k
     (fun s ↦ isHomogeneous_multiset_prod_const (X (R := R)) 1 (isHomogeneous_X R)
-      (s : Multiset σ) ((mul_one _).trans s.2)) (u : Multiset (Sym σ k)) (congrArg (· * k) u.2)
+      (s : Multiset σ) ((mul_one _).trans s.property)) (u : Multiset (Sym σ k)) (congrArg
+          (· * k) u.property)
 
 /-- `hsymmPlethysm σ R d k` lies in `symmetricHomogeneousSubmodule σ R (d * k)`. -/
 theorem hsymmPlethysm_mem_symmetricHomogeneousSubmodule (d k : ℕ) :
@@ -173,7 +175,7 @@ theorem hsymmPlethysm_zero_left (k : ℕ) : hsymmPlethysm σ R 0 k = 1 := by
 theorem hsymmPlethysm_zero_right (d : ℕ) : hsymmPlethysm σ R d 0 = 1 := by
   rw [hsymmPlethysm_eq_sum, Fintype.sum_unique]
   have hs (s : Sym σ 0) : ((s : Multiset σ).map (X (R := R))).prod = 1 := by
-    have h0 : (s : Multiset σ) = 0 := Multiset.card_eq_zero.mp s.2; rw [h0]; simp
+    have h0 : (s : Multiset σ) = 0 := Multiset.card_eq_zero.mp s.property; rw [h0]; simp
   simp only [hs, Multiset.map_const', Multiset.prod_replicate, one_pow]
 
 /-- Boundary case $d = 1$: $h_1[h_k] = h_k$. -/
@@ -186,7 +188,7 @@ theorem hsymmPlethysm_one_left (k : ℕ) : hsymmPlethysm σ R 1 k = hsymm σ R k
 theorem hsymmPlethysm_one_right (d : ℕ) : hsymmPlethysm σ R d 1 = hsymm σ R d := by
   let e : σ ≃ Sym σ 1 := Equiv.ofBijective (fun x ↦ ⟨{x}, Multiset.card_singleton x⟩)
     ⟨fun _ _ h ↦ Multiset.singleton_inj.mp (congrArg Subtype.val h),
-     fun s ↦ by obtain ⟨a, ha⟩ := Multiset.card_eq_one.mp s.2; exact ⟨a, Sym.ext ha.symm⟩⟩
+     fun s ↦ by obtain ⟨a, ha⟩ := Multiset.card_eq_one.mp s.property; exact ⟨a, Sym.ext ha.symm⟩⟩
   rw [hsymmPlethysm_eq_sum, MvPolynomial.hsymm]
   refine (Fintype.sum_equiv (Sym.equivCongr e) _ _ fun u ↦ ?_).symm
   rw [show (Sym.equivCongr e u : Multiset (Sym σ 1)) = (u : Multiset σ).map e from
@@ -261,22 +263,24 @@ theorem isRationalRep_symPlethysmRep (n d k : ℕ) : IsRationalRep (symPlethysmR
   (isPolynomialRep_symPlethysmRep n d k).isRationalRep
 
 private theorem symPowerRep_diagGL_apply_symBasis {n k : ℕ} (t : Fin n → ℂˣ) (s : Sym (Fin n) k) :
-    symPowerRep ℂ n k (diagGL t) ((Pi.basisFun ℂ (Fin n)).symmetricPower k s) =
+    symPowerRep ℂ n k (GeneralLinearGroup.diagonal t) ((Pi.basisFun ℂ (Fin n)).symmetricPower k s) =
       ((s : Multiset (Fin n)).map (fun i ↦ (t i : ℂ))).prod •
         (Pi.basisFun ℂ (Fin n)).symmetricPower k s := by
   rw [Representation.symmetricPower_apply]
-  exact Module.Basis.map_symmetricPower_of_apply (Pi.basisFun ℂ (Fin n)) (stdRep ℂ n (diagGL t))
+  exact Module.Basis.map_symmetricPower_of_apply (Pi.basisFun ℂ (Fin n))
+    (stdRep ℂ n (GeneralLinearGroup.diagonal t))
     (fun i ↦ (t i : ℂ)) (stdRep_diagGL_apply_basisFun t) s
 
-/-- **Diagonal torus character of `symPlethysmRep`**: the trace of `diagGL t` on
-$\mathrm{Sym}^d(\mathrm{Sym}^k(\mathbb{C}^n))$ equals $h_d[h_k](t)$. -/
+/-- **Diagonal torus character of `symPlethysmRep`**: the trace of `GeneralLinearGroup.diagonal t`
+on $\mathrm{Sym}^d(\mathrm{Sym}^k(\mathbb{C}^n))$ equals $h_d[h_k](t)$. -/
 theorem char_symPlethysmRep_diagonal (n d k : ℕ) (t : Fin n → ℂˣ) :
     Representation.character (V := Sym[ℂ]^d (Sym[ℂ]^k (Fin n → ℂ)))
-        (symPlethysmRep n d k) (diagGL t) =
+        (symPlethysmRep n d k) (GeneralLinearGroup.diagonal t) =
       eval (fun i ↦ (t i : ℂ)) (hsymmPlethysm (Fin n) ℂ d k) := by
   rw [Representation.character, Representation.symmetricPower_apply,
     Module.Basis.trace_map_symmetricPower_of_apply ((Pi.basisFun ℂ (Fin n)).symmetricPower k)
-      (symPowerRep ℂ n k (diagGL t)) _ d (symPowerRep_diagGL_apply_symBasis t), eval_hsymmPlethysm]
+      (symPowerRep ℂ n k (GeneralLinearGroup.diagonal t)) _ d
+      (symPowerRep_diagGL_apply_symBasis t), eval_hsymmPlethysm]
 
 private def plethysmWeight {n d k : ℕ} (u : Sym (Sym (Fin n) k) d) (i : Fin n) : ℕ :=
   ((u : Multiset (Sym (Fin n) k)).map (fun s : Sym (Fin n) k ↦ (s : Multiset (Fin n)).count i)).sum
@@ -294,8 +298,8 @@ private theorem sum_plethysmWeight {n d k : ℕ} (u : Sym (Sym (Fin n) k) d) :
       rw [add_comm]; congr 1
       exact ((sum_subset (subset_univ _) fun i _ hi ↦
         Multiset.count_eq_zero_of_notMem (by simpa using hi)).symm.trans
-        (Multiset.toFinset_sum_count_eq (s : Multiset (Fin n)))).trans s.2
-  exact (haux (u : Multiset (Sym (Fin n) k))).trans (congrArg (· * k) u.2)
+        (Multiset.toFinset_sum_count_eq (s : Multiset (Fin n)))).trans s.property
+  exact (haux (u : Multiset (Sym (Fin n) k))).trans (congrArg (· * k) u.property)
 
 private theorem prod_eig_eq_weightChar {n d k : ℕ} (u : Sym (Sym (Fin n) k) d) (t : Fin n → ℂˣ) :
     ((u : Multiset (Sym (Fin n) k)).map
@@ -332,8 +336,8 @@ theorem nonneg_and_sum_eq_of_weightSpace_symPlethysmRep_ne_bot {n d k : ℕ} {l 
       exact le_biSup (fun m ↦ weightSpace (W := V) (symPlethysmRep n d k) m)
         (Set.mem_range_self u) <| (mem_weightSpace_iff _ _ _).mpr fun t ↦ by
           rw [Representation.symmetricPower_apply, Module.Basis.map_symmetricPower_of_apply _
-            (symPowerRep ℂ n k (diagGL t)) _ (symPowerRep_diagGL_apply_symBasis t) u,
-            prod_eig_eq_weightChar u t]
+            (symPowerRep ℂ n k (GeneralLinearGroup.diagonal t)) _
+            (symPowerRep_diagGL_apply_symBasis t) u, prod_eig_eq_weightChar u t]
   have ⟨u, hu⟩ : l ∈ Set.range wt := by
     by_contra hnot
     have hd := (iSupIndep_weightSpace (weightChar_injective_of_algebraRat (k := ℂ) (κ := Fin n))
@@ -371,11 +375,12 @@ section SchurExpansion
 
 private theorem sum_schurPoly_subtype_eq_sum {R : Type*} [CommSemiring R] {n m : ℕ}
     (c : m.Partition → R) :
-    ∑ lam : {ν : m.Partition // ν.parts.card ≤ n}, c lam.1 • schurPoly (Fin n) R lam.1 =
+    ∑ lam : {ν : m.Partition // ν.parts.card ≤ n}, c lam.val • schurPoly (Fin n) R lam.val =
       ∑ ν : m.Partition, c ν • schurPoly (Fin n) R ν := by
   rw [← Fintype.sum_subtype_add_sum_subtype (fun ν : m.Partition ↦ ν.parts.card ≤ n),
     Fintype.sum_eq_zero (fun ν : {ν : m.Partition // ¬ ν.parts.card ≤ n} ↦ _) fun ν ↦ by
-      rw [schurPoly_eq_zero_of_card_lt ν.1 (by simpa only [Fintype.card_fin] using not_le.mp ν.2),
+      rw [schurPoly_eq_zero_of_card_lt ν.val
+          (by simpa only [Fintype.card_fin] using not_le.mp ν.property),
         smul_zero], add_zero]
 
 /-- **Integral Schur coordinate** of `hsymmPlethysm (Fin n) ℤ d k` at `lam`. -/
@@ -383,7 +388,7 @@ noncomputable def hsymmPlethysmSchurCoeff (n d k : ℕ)
     (lam : {ν : (d * k).Partition // ν.parts.card ≤ n}) : ℤ :=
   (schurPolyBasis (Fin n) ℤ (d * k)).repr
     ⟨hsymmPlethysm (Fin n) ℤ d k, hsymmPlethysm_mem_symmetricHomogeneousSubmodule (Fin n) ℤ d k⟩
-    ⟨lam.1, by simpa only [Fintype.card_fin] using lam.2⟩
+    ⟨lam.val, by simpa only [Fintype.card_fin] using lam.property⟩
 
 /-- Defining equation of `PaperLib.RepresentationTheory.SymmetricGroup.hsymmPlethysmSchurCoeff`.
 -/
@@ -391,7 +396,7 @@ theorem hsymmPlethysmSchurCoeff_def (n d k : ℕ)
     (lam : {ν : (d * k).Partition // ν.parts.card ≤ n}) :
     hsymmPlethysmSchurCoeff n d k lam = (schurPolyBasis (Fin n) ℤ (d * k)).repr
       ⟨hsymmPlethysm (Fin n) ℤ d k, hsymmPlethysm_mem_symmetricHomogeneousSubmodule (Fin n) ℤ d k⟩
-      ⟨lam.1, by simpa only [Fintype.card_fin] using lam.2⟩ := (rfl)
+      ⟨lam.val, by simpa only [Fintype.card_fin] using lam.property⟩ := (rfl)
 
 /-- Over any commutative ring `R`, `schurPolyBasis` coordinates of `hsymmPlethysm (Fin n) R d k`
 are the casts of `hsymmPlethysmSchurCoeff`. -/
@@ -400,7 +405,7 @@ theorem schurPolyBasis_repr_hsymmPlethysm_eq_intCast {R : Type*} [CommRing R] (n
     (schurPolyBasis (Fin n) R (d * k)).repr
       ⟨hsymmPlethysm (Fin n) R d k, hsymmPlethysm_mem_symmetricHomogeneousSubmodule (Fin n) R d k⟩
       lam = (hsymmPlethysmSchurCoeff n d k
-        ⟨lam.1, by simpa only [Fintype.card_fin] using lam.2⟩ : R) := by
+        ⟨lam.val, by simpa only [Fintype.card_fin] using lam.property⟩ : R) := by
   have hZ := congrArg (MvPolynomial.map (Int.castRingHom R) ∘ Subtype.val)
     ((schurPolyBasis (Fin n) ℤ (d * k)).sum_repr ⟨hsymmPlethysm (Fin n) ℤ d k,
       hsymmPlethysm_mem_symmetricHomogeneousSubmodule (Fin n) ℤ d k⟩).symm
@@ -411,9 +416,9 @@ theorem schurPolyBasis_repr_hsymmPlethysm_eq_intCast {R : Type*} [CommRing R] (n
   have hR : hsymmPlethysm (Fin n) R d k = ∑ ν : (d * k).Partition, c ν • schurPoly (Fin n) R ν := by
     rw [hZ, ← sum_schurPoly_subtype_eq_sum c]
     exact Fintype.sum_equiv (Equiv.subtypeEquivRight fun _ ↦ by rw [Fintype.card_fin]) _ _ fun ν ↦
-      by simp [c, show ν.1.parts.card ≤ n by simpa only [Fintype.card_fin] using ν.2,
+      by simp [c, show ν.val.parts.card ≤ n by simpa only [Fintype.card_fin] using ν.property,
         hsymmPlethysmSchurCoeff_def]
-  simpa [c, show lam.1.parts.card ≤ n by simpa only [Fintype.card_fin] using lam.2] using
+  simpa [c, show lam.val.parts.card ≤ n by simpa only [Fintype.card_fin] using lam.property] using
     schurPolyBasis_repr_of_coe_eq_sum (p := ⟨hsymmPlethysm (Fin n) R d k,
       hsymmPlethysm_mem_symmetricHomogeneousSubmodule (Fin n) R d k⟩) hR lam
 
@@ -436,7 +441,7 @@ private theorem exists_equiv_weylRepOfShape_of_subrep {n d k : ℕ} {W : Type*} 
     (hwt : ∀ l, weightSpace ρ l ≠ ⊥ → (∀ i, 0 ≤ l i) ∧ ∑ i, l i = (d * k : ℤ))
     (U : Subrepresentation ρ) [U.toRepresentation.IsIrreducible] :
     ∃ lam : {ν : (d * k).Partition // ν.parts.card ≤ n},
-      Nonempty (U.toRepresentation.Equiv (weylRepOfShape ℂ n (ofPartition lam.1))) := by
+      Nonempty (U.toRepresentation.Equiv (weylRepOfShape ℂ n (ofPartition lam.val))) := by
   have hU : IsRationalRep U.toRepresentation := by
     have : Module.Finite ℂ W := hρ.finite; have : Module.Finite ℂ U.toSubmodule := inferInstance
     refine isRationalRep_iff_forall_dual_apply_mem_rationalFunctions.mpr fun f u ↦ ?_
@@ -445,8 +450,8 @@ private theorem exists_equiv_weylRepOfShape_of_subrep {n d k : ℕ} {W : Type*} 
       funext fun g ↦ (LinearMap.congr_fun hF (U.toRepresentation g u)).symm]
     exact hρ.dual_apply_mem_rationalFunctions F u
   obtain ⟨l, ⟨e₁⟩⟩ := hU.exists_nonempty_equiv_rationalWeylRep
-  obtain ⟨hnn, hsum⟩ := hwt l.1 fun hbot ↦
-    ((e₁.weightSpace_eq_bot_iff l.1).not.mpr (weightSpace_rationalWeylRep_self_ne_bot ℂ l)) <| by
+  obtain ⟨hnn, hsum⟩ := hwt l.val fun hbot ↦
+    ((e₁.weightSpace_eq_bot_iff l.val).not.mpr (weightSpace_rationalWeylRep_self_ne_bot ℂ l)) <| by
       rw [Subrepresentation.weightSpace_toRepresentation, hbot, Submodule.comap_bot,
         Submodule.ker_subtype]
   have hpoly : l.IsPolynomial := (DominantWeight.isPolynomial_def l).mpr hnn
@@ -461,8 +466,10 @@ private theorem exists_equiv_weylRepOfShape_of_subrep {n d k : ℕ} {W : Type*} 
       (W := M l.detShiftShape) (W' := M (ofPartition lam)) (isRationalRep_rationalWeylRep n l)
       (isPolynomialRep_weylRepOfShape n (ofPartition lam)).isRationalRep fun t ↦ by
         have h2 (l' : DominantWeight n) (hl : l' = l) :
-            Representation.character (V := M l'.detShiftShape) (rationalWeylRep ℂ n l') (diagGL t) =
-            Representation.character (V := M l.detShiftShape) (rationalWeylRep ℂ n l) (diagGL t) :=
+            Representation.character (V := M l'.detShiftShape) (rationalWeylRep ℂ n l')
+                (GeneralLinearGroup.diagonal t) =
+            Representation.character (V := M l.detShiftShape) (rationalWeylRep ℂ n l)
+                (GeneralLinearGroup.diagonal t) :=
           by subst hl; rfl
         rw [← h2 (weightOfShape n l.shape) (weightOfShape_shape hpoly),
           char_rationalWeylRep_weightOfShape_diagonal ℂ n (DominantWeight.colLen_zero_shape_le l) t,
@@ -474,7 +481,7 @@ private theorem exists_equiv_weylRepOfShape_of_subrep {n d k : ℕ} {W : Type*} 
 private theorem exists_equiv_directSum_weylRepOfShape (n d k : ℕ) :
     ∃ (m : ℕ) (f : Fin m → {ν : (d * k).Partition // ν.parts.card ≤ n}),
       Nonempty ((symPlethysmRep n d k).Equiv
-        (Representation.directSum fun i : Fin m ↦ weylRepOfShape ℂ n (ofPartition (f i).1))) := by
+        (Representation.directSum fun i : Fin m ↦ weylRepOfShape ℂ n (ofPartition (f i).val))) := by
   let V := Sym[ℂ]^d (Sym[ℂ]^k (Fin n → ℂ)); let _ : AddCommGroup V := inferInstance
   let ρ := symPlethysmRep n d k; have hρ : IsRationalRep ρ := isRationalRep_symPlethysmRep n d k
   have : IsSemisimpleModule ℂ[GL (Fin n) ℂ] ρ.asModule :=
@@ -496,7 +503,7 @@ private theorem exists_equiv_directSum_weylRepOfShape (n d k : ℕ) :
   choose f hf using fun i : Fin m ↦ @exists_equiv_weylRepOfShape_of_subrep n d k V _ _ ρ hρ
     (fun _ hl ↦ nonneg_and_sum_eq_of_weightSpace_symPlethysmRep_ne_bot hl) (U i) (hU_irr i)
   let g (i : Fin m) := (hf i).some
-  let _ (i : Fin m) : AddCommGroup (weylModuleOfShape ℂ n (ofPartition (f i).1)).toSubmodule :=
+  let _ (i : Fin m) : AddCommGroup (weylModuleOfShape ℂ n (ofPartition (f i).val)).toSubmodule :=
     inferInstance
   let φ (i : Fin m) : S i ≃ₗ[ℂ[GL (Fin n) ℂ]] (U i).toRepresentation.asModule :=
     (LinearEquiv.ofEq _ _ (hU_eq i)).symm.trans (U i).asModuleEquivAsSubmodule.symm
@@ -508,7 +515,7 @@ private theorem exists_equiv_directSum_weylRepOfShape (n d k : ℕ) :
       MonoidAlgebra.single a (1 : ℂ) • ρ.asModuleEquiv.symm x := ρ.asModuleEquiv.injective <| by
     rw [Representation.asModuleEquiv_map_smul, Representation.asAlgebraHom_single_one]; rfl
   change e_as i (e (ρ.asModuleEquiv.symm (ρ a x)) i) =
-    weylRepOfShape ℂ n (ofPartition (f i).1) a (e_as i (e (ρ.asModuleEquiv.symm x) i))
+    weylRepOfShape ℂ n (ofPartition (f i).val) a (e_as i (e (ρ.asModuleEquiv.symm x) i))
   rw [hact, e.map_smul, DFinsupp.smul_apply]
   change (g i) ((U i).toRepresentation.asModuleEquiv (φ i (MonoidAlgebra.single a 1 • _))) = _
   rw [(φ i).map_smul, Representation.asModuleEquiv_map_smul, Representation.asAlgebraHom_single_one]
@@ -517,30 +524,31 @@ private theorem exists_equiv_directSum_weylRepOfShape (n d k : ℕ) :
 private theorem symPlethysmMult_eq_card_fiber_general {n d k m : ℕ}
     {f : Fin m → {ν : (d * k).Partition // ν.parts.card ≤ n}}
     (e : (symPlethysmRep n d k).Equiv
-      (Representation.directSum fun i : Fin m ↦ weylRepOfShape ℂ n (ofPartition (f i).1)))
+      (Representation.directSum fun i : Fin m ↦ weylRepOfShape ℂ n (ofPartition (f i).val)))
     {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) :
-    symPlethysmMult n d k μ = Nat.card {i : Fin m // ofPartition (f i).1 = μ} := by
+    symPlethysmMult n d k μ = Nat.card {i : Fin m // ofPartition (f i).val = μ} := by
   classical
   let W (ν : YoungDiagram) := (weylModuleOfShape ℂ n ν).toSubmodule
-  let _ (i : Fin m) : AddCommGroup (W (ofPartition (f i).1)) := inferInstance
+  let _ (i : Fin m) : AddCommGroup (W (ofPartition (f i).val)) := inferInstance
   let _ : AddCommGroup (W μ) := inferInstance
   let A := Rep.of (X := W μ) (weylRepOfShape ℂ n μ)
-  let B (i : Fin m) := Rep.of (X := W (ofPartition (f i).1))
-    (weylRepOfShape ℂ n (ofPartition (f i).1))
+  let B (i : Fin m) := Rep.of (X := W (ofPartition (f i).val))
+    (weylRepOfShape ℂ n (ofPartition (f i).val))
   have (i : Fin m) : Module.Finite ℂ (A ⟶ B i) :=
     Module.Finite.equiv (Rep.homLinearEquiv A (B i)).symm
   have hdim (i : Fin m) :
-      Module.finrank ℂ (A ⟶ B i) = if ofPartition (f i).1 = μ then 1 else 0 := by
+      Module.finrank ℂ (A ⟶ B i) = if ofPartition (f i).val = μ then 1 else 0 := by
     rw [(Rep.homLinearEquiv A (B i)).finrank_eq]
     change Module.finrank ℂ (Representation.IntertwiningMap (weylRepOfShape ℂ n μ)
-      (weylRepOfShape ℂ n (ofPartition (f i).1))) = _
+      (weylRepOfShape ℂ n (ofPartition (f i).val))) = _
     have : (weylRepOfShape ℂ n μ).IsIrreducible := (isIrreducible_weylRepOfShape_iff _).mpr hμ
-    have : (weylRepOfShape ℂ n (ofPartition (f i).1)).IsIrreducible :=
-      (isIrreducible_weylRepOfShape_iff _).mpr (by rw [colLen_zero_ofPartition]; exact (f i).2)
-    by_cases h : ofPartition (f i).1 = μ
+    have : (weylRepOfShape ℂ n (ofPartition (f i).val)).IsIrreducible :=
+      (isIrreducible_weylRepOfShape_iff _).mpr (by rw [colLen_zero_ofPartition]; exact
+          (f i).property)
+    by_cases h : ofPartition (f i).val = μ
     · rw [ite_eq_left h, h]; exact Representation.IsIrreducible.finrank_intertwiningMap_self _
     · rw [ite_eq_right h]
-      have : IsEmpty ((weylRepOfShape ℂ n μ).Equiv (weylRepOfShape ℂ n (ofPartition (f i).1))) :=
+      have : IsEmpty ((weylRepOfShape ℂ n μ).Equiv (weylRepOfShape ℂ n (ofPartition (f i).val))) :=
         ⟨fun eqv ↦ h ((nonempty_equiv_weylRepOfShape_iff ℂ hμ).mp ⟨eqv⟩).symm⟩
       exact Module.finrank_zero_of_subsingleton
   rw [symPlethysmMult_def,
@@ -556,8 +564,8 @@ theorem symPlethysmMult_eq_zero_of_card_ne {n d k : ℕ} {μ : YoungDiagram} (h 
   by_cases hrow : μ.colLen 0 ≤ n
   · obtain ⟨m, f, ⟨e⟩⟩ := exists_equiv_directSum_weylRepOfShape n d k
     rw [symPlethysmMult_eq_card_fiber_general e hrow]
-    have : IsEmpty {i : Fin m // ofPartition (f i).1 = μ} :=
-      ⟨fun ⟨i, heq⟩ ↦ h (heq ▸ card_ofPartition (f i).1)⟩
+    have : IsEmpty {i : Fin m // ofPartition (f i).val = μ} :=
+      ⟨fun ⟨i, heq⟩ ↦ h (heq ▸ card_ofPartition (f i).val)⟩
     simp
   · exact symPlethysmMult_eq_zero_of_lt_colLen (Nat.lt_of_not_le hrow)
 
@@ -565,25 +573,26 @@ theorem symPlethysmMult_eq_zero_of_card_ne {n d k : ℕ} {μ : YoungDiagram} (h 
 $\mathbb{S}^\lambda(\mathbb{C}^n)$ in `symPlethysmRep n d k` is the coefficient of $s_\lambda$. -/
 theorem hsymmPlethysm_eq_sum_symPlethysmMult_smul_schurPoly (n d k : ℕ) :
     hsymmPlethysm (Fin n) ℂ d k = ∑ lam : {ν : (d * k).Partition // ν.parts.card ≤ n},
-      (symPlethysmMult n d k (ofPartition lam.1) : ℂ) • schurPoly (Fin n) ℂ lam.1 := by
+      (symPlethysmMult n d k (ofPartition lam.val) : ℂ) • schurPoly (Fin n) ℂ lam.val := by
   classical
   obtain ⟨m, f, ⟨e⟩⟩ := exists_equiv_directSum_weylRepOfShape n d k
   let V := Sym[ℂ]^d (Sym[ℂ]^k (Fin n → ℂ)); let _ : AddCommGroup V := inferInstance
-  let _ (i : Fin m) : AddCommGroup (weylModuleOfShape ℂ n (ofPartition (f i).1)).toSubmodule :=
+  let _ (i : Fin m) : AddCommGroup (weylModuleOfShape ℂ n (ofPartition (f i).val)).toSubmodule :=
     inferInstance
   refine sub_eq_zero.mp (eq_zero_of_forall_eval_units_eq_zero
     ((isHomogeneous_hsymmPlethysm (Fin n) ℂ d k).sub (IsHomogeneous.sum _ _ _ fun lam _ ↦ by
-      rw [smul_eq_C_mul]; exact (isHomogeneous_schurPoly (σ := Fin n) (R := ℂ) lam.1).C_mul _))
+      rw [smul_eq_C_mul]; exact (isHomogeneous_schurPoly (σ := Fin n) (R := ℂ) lam.val).C_mul _))
     fun t ↦ ?_)
   rw [map_sub, sub_eq_zero, ← char_symPlethysmRep_diagonal,
     congrFun (Representation.char_iso (V := V)
-      (W := ⨁ i : Fin m, (weylModuleOfShape ℂ n (ofPartition (f i).1)).toSubmodule) e) (diagGL t),
+      (W := ⨁ i : Fin m, (weylModuleOfShape ℂ n (ofPartition (f i).val)).toSubmodule) e)
+      (GeneralLinearGroup.diagonal t),
     Representation.char_directSum, map_sum]
   simp_rw [char_weylRepOfShape_ofPartition_diagonal, smul_eq_C_mul, map_mul, eval_C]
   rw [← sum_fiberwise_of_maps_to (g := f) (t := univ) (fun _ _ ↦ mem_univ _)]
   refine sum_congr rfl fun lam _ ↦ ?_
   rw [sum_congr rfl fun i hi ↦ by rw [(mem_filter.mp hi).2], sum_const, nsmul_eq_mul,
-    symPlethysmMult_eq_card_fiber_general e (by rw [colLen_zero_ofPartition]; exact lam.2),
+    symPlethysmMult_eq_card_fiber_general e (by rw [colLen_zero_ofPartition]; exact lam.property),
     Nat.card_eq_fintype_card, Fintype.card_subtype]
   congr 2; exact congrArg card (ext fun i ↦ by
     simp only [mem_filter, mem_univ, true_and, ofPartition_injective.eq_iff, Subtype.ext_iff])
@@ -607,9 +616,9 @@ theorem symPlethysmMult_eq_schurPolyBasis_repr (n d k : ℕ) (lam : (d * k).Part
 `ℤ` equals `symPlethysmMult`. -/
 theorem intCast_symPlethysmMult_eq_hsymmPlethysmSchurCoeff (n d k : ℕ)
     (lam : {ν : (d * k).Partition // ν.parts.card ≤ n}) :
-    (symPlethysmMult n d k (ofPartition lam.1) : ℤ) = hsymmPlethysmSchurCoeff n d k lam :=
+    (symPlethysmMult n d k (ofPartition lam.val) : ℤ) = hsymmPlethysmSchurCoeff n d k lam :=
   Int.cast_injective (α := ℂ) <| by
-    rw [Int.cast_natCast, symPlethysmMult_eq_schurPolyBasis_repr n d k lam.1 lam.2,
+    rw [Int.cast_natCast, symPlethysmMult_eq_schurPolyBasis_repr n d k lam.val lam.property,
       schurPolyBasis_repr_hsymmPlethysm_eq_intCast]
 
 /-- **Positivity of Schur coordinates**: every integral Schur coordinate of $h_d[h_k]$ is `≥ 0`. -/
@@ -624,18 +633,18 @@ decomposes into Weyl modules $\mathbb{S}^\lambda(\mathbb{C}^n)$ with multiplicit
 theorem nonempty_equiv_symPlethysmRep_directSum (n d k : ℕ) :
     Nonempty ((symPlethysmRep n d k).Equiv
       (Representation.directSum fun lam : {ν : (d * k).Partition // ν.parts.card ≤ n} ↦
-        Representation.directSum fun _ : Fin (symPlethysmMult n d k (ofPartition lam.1)) ↦
-          weylRepOfShape ℂ n (ofPartition lam.1))) := by
+        Representation.directSum fun _ : Fin (symPlethysmMult n d k (ofPartition lam.val)) ↦
+          weylRepOfShape ℂ n (ofPartition lam.val))) := by
   let ι := {ν : (d * k).Partition // ν.parts.card ≤ n}
-  let M (lam : ι) := (weylModuleOfShape ℂ n (ofPartition lam.1)).toSubmodule
+  let M (lam : ι) := (weylModuleOfShape ℂ n (ofPartition lam.val)).toSubmodule
   let _ : AddCommGroup (Sym[ℂ]^d (Sym[ℂ]^k (Fin n → ℂ))) := inferInstance
   let _ (lam : ι) : AddCommGroup (M lam) := inferInstance
-  let _ (lam : ι) : AddCommGroup (⨁ _ : Fin (symPlethysmMult n d k (ofPartition lam.1)), M lam) :=
+  let _ (lam : ι) : AddCommGroup (⨁ _ : Fin (symPlethysmMult n d k (ofPartition lam.val)), M lam) :=
     inferInstance
   refine IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq
     (W := Sym[ℂ]^d (Sym[ℂ]^k (Fin n → ℂ))) (isRationalRep_symPlethysmRep n d k)
     (IsRationalRep.directSum (ι := ι) fun lam ↦ IsRationalRep.directSum fun _ ↦
-      (isPolynomialRep_weylRepOfShape n (ofPartition lam.1)).isRationalRep) fun t ↦ ?_
+      (isPolynomialRep_weylRepOfShape n (ofPartition lam.val)).isRationalRep) fun t ↦ ?_
   rw [char_symPlethysmRep_diagonal, hsymmPlethysm_eq_sum_symPlethysmMult_smul_schurPoly,
     map_sum, Representation.char_directSum]
   exact sum_congr rfl fun lam _ ↦ by
@@ -647,12 +656,12 @@ theorem nonempty_equiv_symPlethysmRep_directSum (n d k : ℕ) :
 \mathbb{S}^\lambda(\mathbb{C}^n)$. -/
 theorem finrank_symPlethysmRep_eq_sum (n d k : ℕ) :
     Nat.multichoose (Nat.multichoose n k) d = ∑ lam : {ν : (d * k).Partition // ν.parts.card ≤ n},
-      symPlethysmMult n d k (ofPartition lam.1) *
-        Module.finrank ℂ (weylModuleOfShape ℂ n (ofPartition lam.1)).toSubmodule := by
+      symPlethysmMult n d k (ofPartition lam.val) *
+        Module.finrank ℂ (weylModuleOfShape ℂ n (ofPartition lam.val)).toSubmodule := by
   let ι := {ν : (d * k).Partition // ν.parts.card ≤ n}
-  let M (lam : ι) := (weylModuleOfShape ℂ n (ofPartition lam.1)).toSubmodule
+  let M (lam : ι) := (weylModuleOfShape ℂ n (ofPartition lam.val)).toSubmodule
   let _ (lam : ι) : AddCommGroup (M lam) := inferInstance
-  let _ (lam : ι) : AddCommGroup (⨁ _ : Fin (symPlethysmMult n d k (ofPartition lam.1)), M lam) :=
+  let _ (lam : ι) : AddCommGroup (⨁ _ : Fin (symPlethysmMult n d k (ofPartition lam.val)), M lam) :=
     inferInstance
   obtain ⟨e⟩ := nonempty_equiv_symPlethysmRep_directSum n d k
   have hlhs : Module.finrank ℂ (Sym[ℂ]^d (Sym[ℂ]^k (Fin n → ℂ))) =
@@ -724,8 +733,9 @@ theorem plethysmCoeff_eq_zero_of_card_ne {d k : ℕ} {μ : YoungDiagram} (h : μ
 `(plethysmCoeff d k (ofPartition lam) : ℤ) = hsymmPlethysmSchurCoeff n d k lam`. -/
 theorem intCast_plethysmCoeff_eq_hsymmPlethysmSchurCoeff (n d k : ℕ)
     (lam : {ν : (d * k).Partition // ν.parts.card ≤ n}) :
-    (plethysmCoeff d k (ofPartition lam.1) : ℤ) = hsymmPlethysmSchurCoeff n d k lam := by
-  rw [← symPlethysmMult_eq_plethysmCoeff (n := n) (by rw [colLen_zero_ofPartition]; exact lam.2),
+    (plethysmCoeff d k (ofPartition lam.val) : ℤ) = hsymmPlethysmSchurCoeff n d k lam := by
+  rw [← symPlethysmMult_eq_plethysmCoeff (n :=
+      n) (by rw [colLen_zero_ofPartition]; exact lam.property),
     intCast_symPlethysmMult_eq_hsymmPlethysmSchurCoeff]
 
 /-- **Universal Schur expansion of $h_d[h_k]$** over any commutative semiring `R` and finite
@@ -739,8 +749,9 @@ theorem hsymmPlethysm_eq_sum_plethysmCoeff_smul_schurPoly (σ : Type*) [Fintype 
     refine map_injective (Nat.castRingHom ℂ) Nat.cast_injective ?_
     rw [map_hsymmPlethysm, map_sum, hsymmPlethysm_eq_sum_symPlethysmMult_smul_schurPoly]
     refine (Fintype.sum_congr _ (fun lam : {ν : (d * k).Partition // ν.parts.card ≤ n} ↦
-        (plethysmCoeff d k (ofPartition lam.1) : ℂ) • schurPoly (Fin n) ℂ lam.1) fun ν ↦ by
-      rw [symPlethysmMult_eq_plethysmCoeff (by rw [colLen_zero_ofPartition]; exact ν.2)]).trans <|
+        (plethysmCoeff d k (ofPartition lam.val) : ℂ) • schurPoly (Fin n) ℂ lam.val) fun ν ↦ by
+      rw [symPlethysmMult_eq_plethysmCoeff
+          (by rw [colLen_zero_ofPartition]; exact ν.property)]).trans <|
       (sum_schurPoly_subtype_eq_sum (fun lam ↦ (plethysmCoeff d k (ofPartition lam) : ℂ))).trans
         (sum_congr rfl fun lam _ ↦ by rw [map_nsmul, map_schurPoly, ← Nat.cast_smul_eq_nsmul ℂ])
   have hren := congrArg (rename (Fintype.equivFin σ).symm ∘ MvPolynomial.map (Nat.castRingHom R))
@@ -774,14 +785,14 @@ sum of shifted alternants `a_{λ + δ}`. -/
 theorem hsymmPlethysm_mul_alternant {R : Type*} [CommRing R] (n d k : ℕ) :
     hsymmPlethysm (Fin n) R d k * alternant (Fin n) R (fun j : Fin n ↦ n - 1 - (j : ℕ)) =
       ∑ lam : {ν : (d * k).Partition // ν.parts.card ≤ n},
-        (plethysmCoeff d k (ofPartition lam.1) : R) •
-          alternant (Fin n) R (fun j : Fin n ↦ (ofPartition lam.1).betaNumber n j) := by
+        (plethysmCoeff d k (ofPartition lam.val) : R) •
+          alternant (Fin n) R (fun j : Fin n ↦ (ofPartition lam.val).betaNumber n j) := by
   rw [hsymmPlethysm_eq_sum_plethysmCoeff_smul_schurPoly (Fin n) R d k,
     ← sum_schurPoly_subtype_eq_sum (fun lam ↦ (plethysmCoeff d k (ofPartition lam) : R)), sum_mul]
   exact Fintype.sum_congr _ _ fun lam ↦ by
     rw [smul_mul_assoc, schurPoly_eq_rename, rename_diagramSchurPoly,
-      diagramSchurPoly_mul_alternant n (ofPartition lam.1)
-        (by rw [colLen_zero_ofPartition]; exact lam.2)]
+      diagramSchurPoly_mul_alternant n (ofPartition lam.val)
+        (by rw [colLen_zero_ofPartition]; exact lam.property)]
 
 /-- **Jacobi bialternant extraction formula**: over any commutative ring `R`, for any Young diagram
 `μ` with `μ.colLen 0 ≤ n`, the coefficient of $x^{\beta(\mu)}$ in
@@ -797,17 +808,18 @@ theorem coeff_hsymmPlethysm_mul_alternant {R : Type*} [CommRing R] (n d k : ℕ)
   let β (ν : YoungDiagram) : Fin n → ℕ := fun j ↦ ν.betaNumber n j
   let emb := (Finsupp.equivFunOnFinite (α := Fin n) (M := ℕ)).symm
   have hcoeff_alt (lam : {ν : (d * k).Partition // ν.parts.card ≤ n}) :
-      (alternant (Fin n) R (β (ofPartition lam.1))).coeff (emb (β μ)) =
-        if ofPartition lam.1 = μ then 1 else 0 := by
-    have hlam : (ofPartition lam.1).colLen 0 ≤ n := by rw [colLen_zero_ofPartition]; exact lam.2
-    have honly (τ : Equiv.Perm (Fin n)) (hτ : ⇑(emb (β μ)) ∘ ⇑τ = β (ofPartition lam.1)) :
-        τ = 1 ∧ ofPartition lam.1 = μ := by
-      have hτ' : β μ ∘ τ = β (ofPartition lam.1) := by simpa [emb] using hτ
+      (alternant (Fin n) R (β (ofPartition lam.val))).coeff (emb (β μ)) =
+        if ofPartition lam.val = μ then 1 else 0 := by
+    have hlam : (ofPartition lam.val).colLen 0 ≤ n := by
+        rw [colLen_zero_ofPartition]; exact lam.property
+    have honly (τ : Equiv.Perm (Fin n)) (hτ : ⇑(emb (β μ)) ∘ ⇑τ = β (ofPartition lam.val)) :
+        τ = 1 ∧ ofPartition lam.val = μ := by
+      have hτ' : β μ ∘ τ = β (ofPartition lam.val) := by simpa [emb] using hτ
       have h1 := perm_eq_one_of_strictAnti_comp (μ.strictAnti_betaNumber n)
-        ((ofPartition lam.1).strictAnti_betaNumber n) hτ'
+        ((ofPartition lam.val).strictAnti_betaNumber n) hτ'
       subst h1; exact ⟨rfl, eq_of_betaNumber_eq hlam hμ fun i hi ↦ (congrFun hτ' ⟨i, hi⟩).symm⟩
     rw [coeff_alternant]
-    by_cases heq : ofPartition lam.1 = μ
+    by_cases heq : ofPartition lam.val = μ
     · rw [ite_eq_left heq, sum_eq_single 1]
       · simp
       · exact fun τ hτ hne ↦ absurd (honly τ (mem_filter.mp hτ).2).1 hne
@@ -816,18 +828,19 @@ theorem coeff_hsymmPlethysm_mul_alternant {R : Type*} [CommRing R] (n d k : ℕ)
       exact sum_eq_zero fun τ hτ ↦ absurd (honly τ (mem_filter.mp hτ).2).2 heq
   change (hsymmPlethysm (Fin n) R d k * _).coeff (emb (β μ)) = _
   rw [hsymmPlethysm_mul_alternant, coeff_sum,
-    sum_congr rfl fun lam _ ↦ by rw [coeff_smul, hcoeff_alt lam, smul_eq_mul]]
+    sum_congr rfl fun lam _ ↦ by
+      rw [AddMonoidAlgebra.coeff_smul, smul_apply, hcoeff_alt lam, smul_eq_mul]]
   by_cases hcard : μ.card = d * k
   · let lam₀ : {ν : (d * k).Partition // ν.parts.card ≤ n} :=
       ⟨μ.toPartition hcard, by rw [← colLen_zero_ofPartition, ofPartition_toPartition]; exact hμ⟩
     rw [sum_eq_single lam₀ (fun lam _ hne ↦ by
-        simp [show ofPartition lam.1 ≠ μ from fun h ↦ hne <| Subtype.ext <|
+        simp [show ofPartition lam.val ≠ μ from fun h ↦ hne <| Subtype.ext <|
           ofPartition_injective (h.trans (ofPartition_toPartition hcard).symm)])
       (fun h ↦ absurd (mem_univ lam₀) h)]
-    simp [lam₀, ofPartition_toPartition]
+    simp [lam₀]
   · rw [plethysmCoeff_eq_zero_of_card_ne hcard, Nat.cast_zero]
     exact sum_eq_zero fun lam _ ↦ by
-      simp [show ofPartition lam.1 ≠ μ from fun h ↦ hcard (by rw [← h, card_ofPartition])]
+      simp [show ofPartition lam.val ≠ μ from fun h ↦ hcard (by rw [← h, card_ofPartition])]
 
 end Bialternant
 
@@ -948,8 +961,8 @@ private theorem plethysmCoeff_two_two_of_rows {μ : YoungDiagram} (hμ : μ.colL
   have h := (coeff_hsymmPlethysm_mul_alternant (R := ℤ) 2 2 2 hμ).symm
   have hfun : (fun j : Fin 2 ↦ μ.betaNumber 2 j) = ![r₀ + 1, r₁] := funext fun j ↦ by
     fin_cases j <;> simp [betaNumber_def, h0, h1]
-  have hvec (a b : ℕ) : (![a, b] : Fin 2 → ℕ) = ![r₀ + 1, r₁] ↔ r₀ + 1 = a ∧ r₁ = b :=
-    ⟨fun heq ↦ ⟨(congrFun heq 0).symm, (congrFun heq 1).symm⟩, fun ⟨ha, hb⟩ ↦ by subst ha hb; rfl⟩
+  have hvec (a b : ℕ) : (![r₀ + 1, r₁] : Fin 2 → ℕ) = ![a, b] ↔ r₀ + 1 = a ∧ r₁ = b :=
+    ⟨fun heq ↦ ⟨congrFun heq 0, congrFun heq 1⟩, fun ⟨ha, hb⟩ ↦ by subst ha hb; rfl⟩
   rw [hfun, hmul, ← lcoeff_apply (R := ℤ)] at h
   simpa only [m, map_add, map_sub, lcoeff_apply, coeff_monomial,
     Finsupp.equivFunOnFinite.symm.injective.eq_iff, hvec, Nat.add_eq_zero_iff, one_ne_zero,
@@ -962,7 +975,7 @@ theorem plethysmCoeff_two_two_row_four :
   have hc : μ.colLen 0 = 1 := by rw [← length_rowLens, rowLens_length_ofRowLens (by decide)]; rfl
   exact Nat.cast_injective (R := ℤ) <| by
     simpa using plethysmCoeff_two_two_of_rows (by omega : μ.colLen 0 ≤ 2)
-      (rowLen_ofRowLens ⟨0, by simp⟩) (rowLen_eq_zero_of_colLen_le (by omega : μ.colLen 0 ≤ 1))
+      (rowLen_ofRowLens ⟨0, by simp⟩) (rowLen_eq_zero_iff.mpr (by omega : μ.colLen 0 ≤ 1))
 
 /-- Concrete negative witness (same size `4`, length `2`): `(3, 1)` occurs with multiplicity `0`. -/
 theorem plethysmCoeff_two_two_three_one :

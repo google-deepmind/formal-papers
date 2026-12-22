@@ -33,6 +33,11 @@ failure of the $\phi_{|X|}$ upper bound once $d_1(p, q) > 1/2$.
   `abs_shannonEntropyReal_sub_le`, `exists_pos_forall_abs_pmfShannonEntropyReal_sub_lt`.
 - `abs_pmfShannonEntropyReal_sub_self_eq_entropyModulus`, `exists_pmf_bool_abs_entropy_sub_pos`,
   `exists_pmf_bool_entropyModulus_lt_abs_sub`.
+
+## References
+
+* Dilip Arumugam, Benjamin Van Roy, *The Value of Information When Deciding What to Learn*,
+  arXiv:2110.13973 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

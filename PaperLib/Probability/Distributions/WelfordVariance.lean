@@ -27,6 +27,11 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`) with zero cus
   `ProbabilityTheory.welfordFin_m2_div_eq_sampleVariance`,
   `ProbabilityTheory.exists_welfordFin_pos_sampleVariance`: finite-vector exactness and
   non-degenerate witness.
+
+## References
+
+* Sebastian Schaffer, Lukas Exl, *Physics-informed low-rank neural operators with application to
+  parametric elliptic PDEs*, arXiv:2509.07687 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

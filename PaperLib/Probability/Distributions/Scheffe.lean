@@ -55,6 +55,11 @@ and `TauCeti.MeasureTheory.Measure.FiniteMeasure.WithDensity`:
 * `MeasureTheory.tendsto_probabilityMeasure_withDensity_unnormalized_of_dom`
 * `MeasureTheory.exists_nontrivial_tendsto_probabilityMeasure_withDensity_unnormalized`
 * `MeasureTheory.exists_tendsto_ae_withDensity_not_tendsto_integral_abs_sub`
+
+## References
+
+* Nayef Shkeir, Tobias Grafke, *Optimal scaling and curvature correction for constrained MCMC on
+  spheres*, arXiv:2610.17946 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

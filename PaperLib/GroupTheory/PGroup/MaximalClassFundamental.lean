@@ -17,7 +17,6 @@ This module develops the foundational structural theory of maximal-class $p$-gro
 standard Lean axioms:
 
 1. **Unmarked foundational results (standard Lean axioms)**:
-   * Identification of `Group.lcsTwoStepCentralizer` and `Group.twoStepCentralizer`.
    * Exact normal-subgroup rigidity
      (`IsMaximalClassPGroup.eq_lowerCentralSeries_of_normal_index_eq_pow` and
      `IsMaximalClassPGroup.eq_lowerCentralSeries_of_normal_natCard_eq_pow`): every normal
@@ -43,7 +42,6 @@ standard Lean axioms:
 
 ## Main declarations
 
-* `Group.lcsTwoStepCentralizer_eq_twoStepCentralizer`.
 * `IsMaximalClassPGroup.eq_lowerCentralSeries_of_normal_index_eq_pow`,
   `IsMaximalClassPGroup.eq_lowerCentralSeries_of_normal_natCard_eq_pow`.
 * `IsMaximalClassPGroup.natCard_centralizer_eq_prime_sq_of_notMem_twoStepCentralizer`.
@@ -55,6 +53,11 @@ standard Lean axioms:
   `IsPGroup.isMaximalClassPGroup_of_natCard_centralizer_eq_prime_sq`.
 * `IsPGroup.isMaximalClassPGroup_of_natCard_eq_pow_prime_succ`,
   `Group.blackburn_9_6_a_base_order_prime_pow_four`.
+
+## References
+
+* Noureddine Snanou, *On p-groups of maximal class*, arXiv:2006.15737 (2020) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -65,18 +68,6 @@ open scoped commutatorElement
 /-! ### 1. Unmarked Maximal-Class Structural Theorems (Standard Lean Axioms) -/
 
 section UnmarkedFoundations
-
-namespace Group
-
-/-- `Group.lcsTwoStepCentralizer G k` coincides with `Group.twoStepCentralizer G k`. -/
-theorem lcsTwoStepCentralizer_eq_twoStepCentralizer (G : Type*) [Group G] (k : ℕ) :
-    lcsTwoStepCentralizer G k = twoStepCentralizer G k := by
-  ext g
-  rw [mem_lcsTwoStepCentralizer_iff, mem_twoStepCentralizer_iff]
-  refine forall₂_congr fun x _ ↦ ?_
-  rw [← commutatorElement_inv g x, inv_mem_iff]
-
-end Group
 
 namespace IsMaximalClassPGroup
 
@@ -112,9 +103,9 @@ private lemma normal_map_characteristic_of_normal {H : Subgroup G} [H.Normal]
   refine ⟨fun y hy g ↦ ?_⟩
   obtain ⟨m, hm, rfl⟩ := Subgroup.mem_map.mp hy
   let ψ : MulAut H :=
-    { toFun := fun x ↦ ⟨g * (x : G) * g⁻¹, ‹H.Normal›.conj_mem _ x.2 g⟩
+    { toFun := fun x ↦ ⟨g * (x : G) * g⁻¹, ‹H.Normal›.conj_mem _ x.property g⟩
       invFun := fun x ↦ ⟨g⁻¹ * (x : G) * g, by
-        simpa [mul_assoc] using ‹H.Normal›.conj_mem _ x.2 g⁻¹⟩
+        simpa [mul_assoc] using ‹H.Normal›.conj_mem _ x.property g⁻¹⟩
       left_inv := fun x ↦ Subtype.ext (by group)
       right_inv := fun x ↦ Subtype.ext (by group)
       map_mul' := fun a b ↦ Subtype.ext (by simp [mul_assoc]) }
@@ -318,7 +309,7 @@ theorem natCard_centralizer_eq_prime_sq_of_notMem_twoStepCentralizer
         have hp_gt : 1 < p := hp.one_lt
         have hsq : p ^ 2 = p * p := sq p
         nlinarith
-    obtain ⟨s₁, hs₁_G1, hs₁_not⟩ := IsConcreteLE.exists_of_lt hlt_comm
+    obtain ⟨s₁, hs₁_G1, hs₁_not⟩ := exists_mem_notMem_of_lt hlt_comm
     have hs₁_mem : s₁ ∈ commutator G ⊔ C := by
       rw [sup_comm, htop]
       exact Subgroup.mem_top s₁
@@ -499,7 +490,7 @@ theorem isCyclic_firstTwoStepCentralizer_of_two (hG : IsMaximalClassPGroup 2 G) 
       have h1 : G₁.index = 2 := hG.index_firstTwoStepCentralizer hcard hm
       rw [← heq, hG.index_commutator] at h1
       omega
-  obtain ⟨s₁, hs₁_G1, hs₁_not⟩ := IsConcreteLE.exists_of_lt hlt_comm
+  obtain ⟨s₁, hs₁_G1, hs₁_not⟩ := exists_mem_notMem_of_lt hlt_comm
   obtain ⟨s, hs_not⟩ : ∃ s : G, s ∉ G₁ := by
     by_contra! hall
     exact hG.firstTwoStepCentralizer_ne_top hcard hm (eq_top_iff.mpr fun g _ ↦ hall g)
@@ -925,7 +916,7 @@ private lemma isMaximalClassPGroup_of_centralizer_eq_self_aux :
         have hA_norm : A.Normal := by
           have hA_map_norm : (A.map q).Normal :=
             ⟨fun n hn g ↦ by
-              have hc := hQcomm.1.1 g n
+              have hc := hQcomm.is_comm.comm g n
               rwa [hc, mul_inv_cancel_right]⟩
           have hcomap : (A.map q).comap q = A := by
             rw [QuotientGroup.comap_map_mk', sup_eq_right.mpr hZ_le_A]

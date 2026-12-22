@@ -40,6 +40,11 @@ of bijective non-degenerate set-theoretic solutions of the Yang--Baxter equation
   `SkewLeftBrace.exists_nontrivial_isTrivial`,
   `SkewLeftBrace.exists_nontrivial_not_isTrivial`: concrete non-abelian, positive, and negative
   separation witnesses.
+
+## References
+
+* Nishant, *Extensions and Well's type exact sequence of skew braces*, arXiv:2112.10343 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -274,10 +274,10 @@ theorem dense_unimodularTupleSet_of_le {A : Type*} [NormedCommRing A] {n m : ℕ
     have hzero : ∑ k ∈ Finset.univ.filter (fun k : Fin m ↦ ¬ (k : ℕ) < n), c' k * f' k = 0 :=
       Finset.sum_eq_zero fun k hk ↦ by simp [c', (Finset.mem_filter.mp hk).2]
     rw [hzero, add_zero, ← hc₀]
-    refine Finset.sum_bij (fun k hk ↦ ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
+    refine Finset.sum_bij (fun k hk ↦ ⟨k.val, (Finset.mem_filter.mp hk).2⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Fin.ext (by simpa using congrArg Fin.val h))
-      (fun i _ ↦ ⟨Fin.castLE hnm i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩, rfl⟩)
+      (fun i _ ↦ ⟨Fin.castLE hnm i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.isLt⟩, rfl⟩)
       (fun k hk ↦ by simp [c', f', (Finset.mem_filter.mp hk).2])
 
 /-- For a normed commutative ring $A$ and $n \in \mathbb{N}$, $\mathrm{tsr}(A) \le n$ iff
@@ -586,26 +586,26 @@ theorem isOpen_reducibleSet (g : A) : IsOpen (reducibleSet g) := by
 the reducible locus $\{f : (f, g) \text{ is reducible}\}$ is clopen in
 $\{f \in A : (f, g) \text{ is invertible}\}$. -/
 theorem isClopen_reducibleSet_subtype (g : A) :
-    IsClopen {x : {f : A // IsInvertiblePair f g} | IsReduciblePair x.1 g} := by
-  refine ⟨?_, (isOpen_reducibleSet g).preimage continuous_subtype_val⟩
+    IsClopen {x : {f : A // IsInvertiblePair f g} | IsReduciblePair x.val g} := by
+  refine ⟨?_, (isOpen_reducibleSet g).preimage continuous_subtypeVal⟩
   rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
   intro x hx
-  rcases x.2 with ⟨a, b, hab⟩
-  let W : {f : A // IsInvertiblePair f g} → A := fun y ↦ 1 + a * (y.1 - x.1)
+  rcases x.property with ⟨a, b, hab⟩
+  let W : {f : A // IsInvertiblePair f g} → A := fun y ↦ 1 + a * (y.val - x.val)
   have hopen : IsOpen (W ⁻¹' {u : A | IsUnit u}) := Units.isOpen.preimage (by fun_prop)
   have hxW : x ∈ W ⁻¹' {u : A | IsUnit u} := by
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, W, sub_self, mul_zero, add_zero]
     exact isUnit_one
   refine Filter.mem_of_superset (hopen.mem_nhds hxW) fun y ⟨w, hw⟩ ⟨h, u, hu⟩ ↦ hx ?_
   dsimp only [W] at hw
-  refine ⟨↑w⁻¹ * (b * (y.1 - x.1) + h), ?_⟩
-  have hident : x.1 * ↑w + b * (y.1 - x.1) * g = y.1 := by
-    rw [hw]; linear_combination (y.1 - x.1) * hab
-  have heq : x.1 + ↑w⁻¹ * (b * (y.1 - x.1) + h) * g = ↑w⁻¹ * ↑u := by
-    calc x.1 + ↑w⁻¹ * (b * (y.1 - x.1) + h) * g
-        = ↑w⁻¹ * ↑w * x.1 + ↑w⁻¹ * (b * (y.1 - x.1) + h) * g := by rw [Units.inv_mul, one_mul]
-      _ = ↑w⁻¹ * (x.1 * ↑w + b * (y.1 - x.1) * g + h * g) := by ring
-      _ = ↑w⁻¹ * (y.1 + h * g) := by rw [hident]
+  refine ⟨↑w⁻¹ * (b * (y.val - x.val) + h), ?_⟩
+  have hident : x.val * ↑w + b * (y.val - x.val) * g = y.val := by
+    rw [hw]; linear_combination (y.val - x.val) * hab
+  have heq : x.val + ↑w⁻¹ * (b * (y.val - x.val) + h) * g = ↑w⁻¹ * ↑u := by
+    calc x.val + ↑w⁻¹ * (b * (y.val - x.val) + h) * g
+        = ↑w⁻¹ * ↑w * x.val + ↑w⁻¹ * (b * (y.val - x.val) + h) * g := by rw [Units.inv_mul, one_mul]
+      _ = ↑w⁻¹ * (x.val * ↑w + b * (y.val - x.val) * g + h * g) := by ring
+      _ = ↑w⁻¹ * (y.val + h * g) := by rw [hident]
       _ = ↑w⁻¹ * ↑u := by rw [hu]
   rw [heq]; exact (w⁻¹ * u).isUnit
 
@@ -616,8 +616,8 @@ theorem isReduciblePair_apply_iff_of_isPreconnected {X : Type*} [TopologicalSpac
     {S : Set X} {φ : X → A} (hS : IsPreconnected S) (hφ : ContinuousOn φ S)
     (hinv : ∀ t ∈ S, IsInvertiblePair (φ t) g) {s t : X} (hs : s ∈ S) (ht : t ∈ S) :
     IsReduciblePair (φ s) g ↔ IsReduciblePair (φ t) g := by
-  let ψ : S → {f : A // IsInvertiblePair f g} := fun x ↦ ⟨φ x.1, hinv x.1 x.2⟩
-  let T : Set S := ψ ⁻¹' {x : {f : A // IsInvertiblePair f g} | IsReduciblePair x.1 g}
+  let ψ : S → {f : A // IsInvertiblePair f g} := fun x ↦ ⟨φ x.val, hinv x.val x.property⟩
+  let T : Set S := ψ ⁻¹' {x : {f : A // IsInvertiblePair f g} | IsReduciblePair x.val g}
   have hclopen : IsClopen T :=
     (isClopen_reducibleSet_subtype g).preimage (hφ.domRestrict.subtype_mk _)
   have : PreconnectedSpace S := isPreconnected_iff_preconnectedSpace.mp hS
@@ -644,7 +644,7 @@ then $(u, g)$ is reducible. -/
 theorem isReduciblePair_of_mem_closure_isUnit {u g : A} (hinv : IsInvertiblePair u g)
     (hmem : u ∈ closure {v : A | IsUnit v}) : IsReduciblePair u g := by
   have hcl : (⟨u, hinv⟩ : {f : A // IsInvertiblePair f g}) ∈
-      closure {y : {f : A // IsInvertiblePair f g} | IsReduciblePair y.1 g} := by
+      closure {y : {f : A // IsInvertiblePair f g} | IsReduciblePair y.val g} := by
     rw [mem_closure_iff]
     intro U hU huU
     obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hU
@@ -699,8 +699,8 @@ theorem topologicalStableRank_real : topologicalStableRank ℝ = 1 :=
 theorem topologicalStableRank_continuousMap_Icc :
     topologicalStableRank C(Set.Icc (0 : ℝ) 1, ℝ) = 2 := by
   let φ : Set.Icc (0 : ℝ) 1 ≃ₜ Set.Icc (-1 : ℝ) 1 :=
-    { toFun := fun t ↦ ⟨2 * t.1 - 1, ⟨by linarith [t.2.1], by linarith [t.2.2]⟩⟩
-      invFun := fun s ↦ ⟨(s.1 + 1) / 2, ⟨by linarith [s.2.1], by linarith [s.2.2]⟩⟩
+    { toFun := fun t ↦ ⟨2 * t.val - 1, ⟨by linarith [t.property.1], by linarith [t.property.2]⟩⟩
+      invFun := fun s ↦ ⟨(s.val + 1) / 2, ⟨by linarith [s.property.1], by linarith [s.property.2]⟩⟩
       left_inv := fun t ↦ Subtype.ext (by ring)
       right_inv := fun s ↦ Subtype.ext (by ring)
       continuous_toFun := by fun_prop

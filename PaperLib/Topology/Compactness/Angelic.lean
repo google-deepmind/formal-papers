@@ -44,6 +44,11 @@ witnesses on $\mathbb{R}$, $[0, 1]$, `Set ℕ → Bool`, `FirstUncountableOrdina
   `TopologicalSpace.not_angelicSpace_firstUncountableOrdinal`,
   `TopologicalSpace.not_angelicSpace_realK`,
   `TopologicalSpace.exists_nontrivial_t1Space_angelicSpace_isCountablyCompact_not_isCompact`
+
+## References
+
+* Saak Gabriyelyan, *Limited type subsets of locally convex spaces*, arXiv:2403.02016 (2024)
+  (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -170,11 +175,11 @@ theorem isRelCountablyCompact_iff_isRelLimitPointCompact :
     IsRelLimitPointCompact.isRelCountablyCompact⟩
   let f := ht.natEmbedding
   let t₀ : Set X := range ((↑) ∘ f)
-  have ht₀_sub : t₀ ⊆ s := fun _ ⟨n, hn⟩ ↦ hts (hn ▸ (f n).2)
+  have ht₀_sub : t₀ ⊆ s := fun _ ⟨n, hn⟩ ↦ hts (hn ▸ (f n).property)
   have ht₀_inf : t₀.Infinite :=
     infinite_range_of_injective (Subtype.val_injective.comp f.injective)
   obtain ⟨x, hx⟩ := hs t₀ ht₀_sub (countable_range _) ht₀_inf
-  exact ⟨x, hx.mono (principal_mono.mpr fun _ ⟨n, hn⟩ ↦ hn ▸ (f n).2)⟩
+  exact ⟨x, hx.mono (principal_mono.mpr fun _ ⟨n, hn⟩ ↦ hn ▸ (f n).property)⟩
 
 /-- If every sequence in $s$ has a cluster point in the ambient space $X$, then $s$ is relatively
 countably compact. -/
@@ -185,11 +190,11 @@ theorem IsRelCountablyCompact.of_forall_seq_mapClusterPt
   let f := ht.natEmbedding
   let u : ℕ → X := (↑) ∘ f
   have hu_inj : Injective u := Subtype.val_injective.comp f.injective
-  obtain ⟨x, hx⟩ := h u fun n ↦ hts (f n).2
+  obtain ⟨x, hx⟩ := h u fun n ↦ hts (f n).property
   refine ⟨x, accPt_iff_clusterPt.mpr <| ClusterPt.mono hx <| le_inf ?_ ?_⟩
   · exact tendsto_principal.mpr <| Nat.cofinite_eq_atTop ▸
       ((finite_singleton x).preimage hu_inj.injOn).compl_mem_cofinite
-  · exact tendsto_principal.mpr <| Eventually.of_forall fun n ↦ (f n).2
+  · exact tendsto_principal.mpr <| Eventually.of_forall fun n ↦ (f n).property
 
 /-- In a $T_1$ topological space, a subset $s \subseteq X$ is relatively countably compact if and
 only if every sequence in $s$ has a cluster point in the ambient space $X$. -/
@@ -200,11 +205,11 @@ theorem isRelCountablyCompact_iff_forall_seq_mapClusterPt [T1Space X] :
   by_cases hfin : (range u).Finite
   · have : Finite (range u) := hfin.to_subtype
     obtain ⟨z, hzf⟩ := Finite.exists_infinite_fiber (rangeFactorization u)
-    have hinf : (u ⁻¹' {z.1}).Infinite := (Set.infinite_coe_iff.mp hzf).mono fun n hn ↦
+    have hinf : (u ⁻¹' {z.val}).Infinite := (Set.infinite_coe_iff.mp hzf).mono fun n hn ↦
       congrArg Subtype.val (hn : rangeFactorization u n = z)
-    refine ⟨z.1, mapClusterPt_iff_frequently.mpr fun U hU ↦ frequently_atTop.mpr fun N ↦ ?_⟩
+    refine ⟨z.val, mapClusterPt_iff_frequently.mpr fun U hU ↦ frequently_atTop.mpr fun N ↦ ?_⟩
     obtain ⟨n, hnz, hnN⟩ := (hinf.sdiff (finite_lt_nat N)).nonempty
-    exact ⟨n, Nat.le_of_not_lt hnN, (mem_preimage.mp hnz : u n = z.1) ▸ mem_of_mem_nhds hU⟩
+    exact ⟨n, Nat.le_of_not_lt hnN, (mem_preimage.mp hnz : u n = z.val) ▸ mem_of_mem_nhds hU⟩
   · obtain ⟨a, ha⟩ := hs (range u) (range_subset_iff.mpr hu) (countable_range u) hfin
     refine ⟨a, mapClusterPt_iff_frequently.mpr fun U hU ↦ frequently_atTop.mpr fun N ↦ ?_⟩
     have hinf_U : (U ∩ range u).Infinite := Set.Infinite.of_accPt (ha.nhds_inter hU)
@@ -230,7 +235,7 @@ theorem isCountablyCompact_iff_isRelCountablyCompact_of_isClosed [T1Space X] (hs
 theorem IsRelCountablyCompact.image_of_continuous [T1Space X] (hs : IsRelCountablyCompact s)
     {f : X → Y} (hf : Continuous f) : IsRelCountablyCompact (f '' s) := by
   intro u hus huc hu
-  choose g hgs hgf using fun y : u ↦ hus y.2
+  choose g hgs hgf using fun y : u ↦ hus y.property
   have hg_inj : Injective g := fun y₁ y₂ heq ↦ Subtype.ext <| by
     simpa only [hgf] using congrArg f heq
   let t : Set X := range g
@@ -249,7 +254,7 @@ theorem IsRelCountablyCompact.image_of_continuous [T1Space X] (hs : IsRelCountab
     have h2 : f (g y2) = f a := hx2
     exact congrArg g (Subtype.ext ((hgf y1).symm.trans (h1.trans (h2.symm.trans (hgf y2)))))
   obtain ⟨_, ⟨hxV, y, rfl⟩, hxne⟩ := (hinf_V.sdiff hsub_eq.finite).nonempty
-  exact ⟨f (g y), ⟨hxV, (hgf y).symm ▸ y.2⟩, fun hfa ↦ hxne ⟨hfa, y, rfl⟩⟩
+  exact ⟨f (g y), ⟨hxV, (hgf y).symm ▸ y.property⟩, fun hfa ↦ hxne ⟨hfa, y, rfl⟩⟩
 
 /-- Continuous injective maps preserve relative countable compactness without separation axioms. -/
 theorem IsRelCountablyCompact.image_of_continuous_injective (hs : IsRelCountablyCompact s)
@@ -306,14 +311,14 @@ theorem isRelSeqCompact {X : Type*} [TopologicalSpace X] {s : Set X} (hs : s.Fin
   intro u hu
   have : Finite (range u) := (hs.subset (range_subset_iff.mpr hu)).to_subtype
   obtain ⟨z, hzf⟩ := Finite.exists_infinite_fiber (rangeFactorization u)
-  have hfreq : ∃ᶠ n in atTop, u n = z.1 := by
+  have hfreq : ∃ᶠ n in atTop, u n = z.val := by
     refine frequently_atTop.mpr fun N ↦ ?_
-    have hinf : (u ⁻¹' {z.1}).Infinite := (Set.infinite_coe_iff.mp hzf).mono fun n hn ↦
+    have hinf : (u ⁻¹' {z.val}).Infinite := (Set.infinite_coe_iff.mp hzf).mono fun n hn ↦
       congrArg Subtype.val (hn : rangeFactorization u n = z)
     obtain ⟨n, hnz, hnN⟩ := (hinf.sdiff (finite_lt_nat N)).nonempty
     exact ⟨n, Nat.le_of_not_lt hnN, hnz⟩
   obtain ⟨φ, hφ, hconst⟩ := extraction_of_frequently_atTop hfreq
-  exact ⟨z.1, φ, hφ, by simpa [Function.comp_def, hconst] using tendsto_const_nhds⟩
+  exact ⟨z.val, φ, hφ, by simpa [Function.comp_def, hconst] using tendsto_const_nhds⟩
 
 end Set.Finite
 
@@ -355,14 +360,14 @@ theorem IsRelSeqCompact.isRelLimitPointCompact (hs : IsRelSeqCompact s) :
   let f := ht.natEmbedding
   let u : ℕ → X := (↑) ∘ f
   have hu_inj : Injective u := Subtype.val_injective.comp f.injective
-  obtain ⟨x, φ, hφ, hlim⟩ := hs u fun n ↦ hts (f n).2
+  obtain ⟨x, φ, hφ, hlim⟩ := hs u fun n ↦ hts (f n).property
   refine ⟨x, accPt_iff_nhds.mpr fun U hU ↦ ?_⟩
   obtain ⟨N, hN⟩ := eventually_atTop.mp (hlim.eventually hU)
   by_cases h0 : u (φ N) = x
   · have hne : u (φ (N + 1)) ≠ x := fun heq ↦
       Nat.ne_of_lt (hφ (Nat.lt_succ_self N)) (hu_inj (h0.trans heq.symm))
-    exact ⟨u (φ (N + 1)), ⟨hN (N + 1) (Nat.le_succ N), (f (φ (N + 1))).2⟩, hne⟩
-  · exact ⟨u (φ N), ⟨hN N le_rfl, (f (φ N)).2⟩, h0⟩
+    exact ⟨u (φ (N + 1)), ⟨hN (N + 1) (Nat.le_succ N), (f (φ (N + 1))).property⟩, hne⟩
+  · exact ⟨u (φ N), ⟨hN N le_rfl, (f (φ N)).property⟩, h0⟩
 
 /-- Unconditionally in every topological space, every relatively sequentially compact subset is
 relatively countably compact. -/
@@ -399,7 +404,8 @@ theorem angelicSpace_iff (X : Type*) [TopologicalSpace X] :
     AngelicSpace X ↔
       (∀ s : Set X, IsRelCountablyCompact s → IsRelCompact s) ∧
         (∀ K : Set X, IsCompact K → FrechetUrysohnSpace K) :=
-  ⟨fun h ↦ ⟨h.1, h.2⟩, fun ⟨h1, h2⟩ ↦ ⟨h1, h2⟩⟩
+  ⟨fun h ↦ ⟨h.isRelCompact_of_isRelCountablyCompact, h.frechetUrysohnSpace_of_isCompact⟩, fun ⟨h1,
+      h2⟩ ↦ ⟨h1, h2⟩⟩
 
 /-- Explicit characterization of `TopologicalSpace.AngelicSpace`. -/
 lemma angelicSpace_def (X : Type*) [TopologicalSpace X] :
@@ -422,7 +428,7 @@ private lemma frechetUrysohnSpace_of_isInducing_of_isCompact [AngelicSpace Y] {f
     (hf : IsInducing f) {K : Set X} (hK : IsCompact K) : FrechetUrysohnSpace K := by
   have hKf : FrechetUrysohnSpace (f '' K) :=
     AngelicSpace.frechetUrysohnSpace_of_isCompact (f '' K) (hK.image hf.continuous)
-  let g : K → f '' K := fun x ↦ ⟨f x.1, mem_image_of_mem f x.2⟩
+  let g : K → f '' K := fun x ↦ ⟨f x.val, mem_image_of_mem f x.property⟩
   have hg : IsInducing g :=
     IsInducing.subtypeVal.of_comp_iff.mp (hf.comp IsInducing.subtypeVal)
   exact hg.frechetUrysohnSpace
@@ -464,7 +470,7 @@ theorem IsEmbedding.angelicSpace [T2Space Y] [AngelicSpace Y] {f : X → Y}
     obtain ⟨z, hzA, hzlim⟩ := mem_closure_iff_seq_limit.mp hyA
     choose x hxs hfx using hzA
     have hflim : Tendsto (f ∘ x) atTop (𝓝 y) :=
-      ((continuous_subtype_val.tendsto ⟨y, hy⟩).comp hzlim).congr fun n ↦ (hfx n).symm
+      ((continuous_subtypeVal.tendsto ⟨y, hy⟩).comp hzlim).congr fun n ↦ (hfx n).symm
     obtain ⟨a, ha⟩ := isRelCountablyCompact_iff_forall_seq_mapClusterPt.mp hs x hxs
     have hfa : MapClusterPt (f a) atTop (f ∘ x) := ha.continuousAt_comp hf.continuous.continuousAt
     exact ⟨a, eq_of_nhds_neBot (hfa.clusterPt.mono hflim)⟩
@@ -514,7 +520,7 @@ private lemma angelicSpace_of_homeomorph (e : X ≃ₜ Y) [hX : AngelicSpace X] 
     exact heq ▸ hrel.image e.continuous
   · have hKe : FrechetUrysohnSpace (e.symm '' K) :=
       AngelicSpace.frechetUrysohnSpace_of_isCompact (e.symm '' K) (hK.image e.symm.continuous)
-    let g : K → e.symm '' K := fun x ↦ ⟨e.symm x.1, mem_image_of_mem e.symm x.2⟩
+    let g : K → e.symm '' K := fun x ↦ ⟨e.symm x.val, mem_image_of_mem e.symm x.property⟩
     have hg : IsInducing g :=
       IsInducing.subtypeVal.of_comp_iff.mp (e.symm.isInducing.comp IsInducing.subtypeVal)
     exact hg.frechetUrysohnSpace
@@ -588,7 +594,7 @@ theorem AngelicSpace.exists_seq_tendsto_of_isRelCountablyCompact [AngelicSpace X
         (subset_closure : s ⊆ closure s))
     rwa [himg]
   obtain ⟨v, hvA, hvlim⟩ := mem_closure_iff_seq_limit.mp hxA
-  exact ⟨fun n ↦ (v n).1, hvA, (continuous_subtype_val.tendsto ⟨x, hx⟩).comp hvlim⟩
+  exact ⟨fun n ↦ (v n).val, hvA, (continuous_subtypeVal.tendsto ⟨x, hx⟩).comp hvlim⟩
 
 /-- **Pryce's Lemma 0.3 (compactness equivalence)**: in a Hausdorff angelic space, compactness,
 countable compactness, and sequential compactness are equivalent for every subset $K \subseteq X$.
@@ -715,7 +721,7 @@ theorem AngelicSpace.of_continuous_injective {X M : Type*} [TopologicalSpace X] 
   frechetUrysohnSpace_of_isCompact K hK := by
     have : CompactSpace K := isCompact_iff_compactSpace.mp hK
     have hK_emb : IsEmbedding (f ∘ (Subtype.val : K → X)) :=
-      ((hf.comp continuous_subtype_val).isClosedEmbedding
+      ((hf.comp continuous_subtypeVal).isClosedEmbedding
         (hinj.comp Subtype.val_injective)).isEmbedding
     have : MetrizableSpace K := hK_emb.metrizableSpace
     infer_instance
@@ -915,8 +921,8 @@ theorem not_angelicSpace_realK : ¬ AngelicSpace (WithTopology ℝ realKTopology
 
 private lemma firstCountableTopology_firstUncountableOrdinal :
     FirstCountableTopology FirstUncountableOrdinal := ⟨fun x ↦ by
-  have hgen : (𝓝 x.1).IsCountablyGenerated := by
-    by_cases hx0 : x.1 = 0
+  have hgen : (𝓝 x.val).IsCountablyGenerated := by
+    by_cases hx0 : x.val = 0
     · rw [hx0]
       have h0 : ({(0 : Ordinal.{0})} : Set Ordinal.{0}) = Set.Iio (Order.succ 0) := by
         ext b; simp only [mem_singleton_iff, mem_Iio, Order.lt_succ_iff, nonpos_iff_eq_zero]
@@ -924,18 +930,19 @@ private lemma firstCountableTopology_firstUncountableOrdinal :
         le_antisymm (le_pure_iff.mpr ((h0 ▸ isOpen_Iio).mem_nhds rfl)) (pure_le_nhds 0)
       rw [hnhds]; infer_instance
     · have hbas := SuccOrder.hasBasis_nhds_Ioc_of_exists_lt ⟨0, pos_iff_ne_zero.mpr hx0⟩
-      let x0 : Ordinal.{0} := x.1
+      let x0 : Ordinal.{0} := x.val
       have hle : x0.card ≤ Cardinal.aleph0 := by
-        have hlt : x0.card < Cardinal.aleph 1 := Cardinal.lt_ord.mp x.2
+        have hlt : x0.card < Cardinal.aleph 1 := Cardinal.lt_ord.mp x.property
         rwa [← Cardinal.succ_aleph0, Order.lt_succ_iff] at hlt
-      have : Countable ↥(Set.Iio x.1) := by
+      have : Countable ↥(Set.Iio x.val) := by
         rw [← Cardinal.mk_le_aleph0_iff]
         exact (Ordinal.cardinalMk_Iio x0).trans_le
           ((Cardinal.lift_le.mpr hle).trans_eq Cardinal.lift_aleph0)
       exact (⟨fun s ↦ by simpa using hbas.mem_iff⟩ :
-        (𝓝 x.1).HasBasis (fun _ : ↥(Set.Iio x.1) ↦ True) (fun l ↦ Ioc l.1 x.1)).isCountablyGenerated
+        (𝓝 x.val).HasBasis (fun _ : ↥(Set.Iio x.val) ↦ True)
+            (fun l ↦ Ioc l.val x.val)).isCountablyGenerated
   rw [IsInducing.subtypeVal.nhds_eq_comap]
-  exact Filter.comap.isCountablyGenerated (𝓝 x.1) Subtype.val⟩
+  exact Filter.comap.isCountablyGenerated (𝓝 x.val) Subtype.val⟩
 
 @[instance_reducible]
 private def cofiniteOnePointTopology (α : Type*) [TopologicalSpace α] [T1Space α] :
@@ -1029,10 +1036,10 @@ theorem exists_nontrivial_t1Space_angelicSpace_isCountablyCompact_not_isCompact 
           have hUo : IsOpen U := Or.inr ⟨hnot, by
             simpa [U] using (hAfin.image Subtype.val).preimage (Option.some_injective _).injOn⟩
           obtain ⟨z, hzU, hzA⟩ :=
-            mem_closure_iff.mp hAx (Subtype.val ⁻¹' U) (hUo.preimage continuous_subtype_val) hnot
+            mem_closure_iff.mp hAx (Subtype.val ⁻¹' U) (hUo.preimage continuous_subtypeVal) hnot
           exact hzU ⟨z, hzA, rfl⟩
         let e := hA_inf.natEmbedding
-        refine ⟨(↑) ∘ e, fun n ↦ (e n).2, tendsto_nhds.mpr fun W hWo hnoneW ↦ ?_⟩
+        refine ⟨(↑) ∘ e, fun n ↦ (e n).property, tendsto_nhds.mpr fun W hWo hnoneW ↦ ?_⟩
         rcases isOpen_induced_iff.mp hWo with ⟨U, hUo, rfl⟩
         have hU_fin : Uᶜ.Finite := by
           rcases hUo with ⟨hnot, -⟩ | ⟨-, hUf⟩

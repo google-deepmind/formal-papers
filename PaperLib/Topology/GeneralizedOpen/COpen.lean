@@ -32,6 +32,11 @@ $C$-homeomorphisms, $F$- and $C$-covering classes, and separation witnesses.
 - `isFOpen_Ioo_zero_one_real`, `isCOpen_compl_range_intCast_real`,
   `not_isFOpen_compl_range_intCast_real`, `fortissimoSumTopology`,
   `cBorder_range_inl_fortissimoSum`, `not_isCOpen_range_inl_fortissimoSum`: witnesses.
+
+## References
+
+* M. H. Alqahtani, *C-open Sets on Topological Spaces*, arXiv:2305.03166 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1001,7 +1006,7 @@ private lemma finset_subcover_of_range_sub {ι : Type*} {U : ι → Set X} {ℱ 
     (hℱ_sub : ℱ ⊆ Set.range U) (hℱ_fin : ℱ.Finite) (hℱ_cov : Set.univ ⊆ ⋃₀ ℱ) :
     ∃ t : Finset ι, Set.univ ⊆ ⋃ i ∈ t, U i := by
   classical
-  let g : ℱ → ι := fun V ↦ Classical.choose (hℱ_sub V.2)
+  let g : ℱ → ι := fun V ↦ Classical.choose (hℱ_sub V.property)
   have hfin : (Set.range g).Finite := have := hℱ_fin.to_subtype; Set.finite_range g
   refine ⟨hfin.toFinset, fun x hx ↦ ?_⟩
   obtain ⟨V, hV, hxV⟩ := hℱ_cov hx
@@ -1036,7 +1041,7 @@ theorem CLindelofSpace.toLindelofSpace [CLindelofSpace X] : LindelofSpace X := b
   refine isLindelof_univ_iff.mp <| isLindelof_iff_countable_subcover.mpr fun {ι} U hUo hcov ↦ ?_
   obtain ⟨ℱ, hℱ_sub, hℱ_cnt, _, hℱ_cov⟩ :=
     CLindelofSpace.out (Set.range U) (forall_mem_range.mpr hUo) (by rwa [sUnion_range])
-  let g : ℱ → ι := fun V ↦ Classical.choose (hℱ_sub V.2)
+  let g : ℱ → ι := fun V ↦ Classical.choose (hℱ_sub V.property)
   have hcnt : (Set.range g).Countable := have := hℱ_cnt.to_subtype; Set.countable_range g
   refine ⟨Set.range g, hcnt, fun x hx ↦ ?_⟩
   obtain ⟨V, hV, hxV⟩ := hℱ_cov hx
@@ -1101,11 +1106,11 @@ theorem cCountablyCompactSpace_iff_nat :
   · obtain ⟨ℱ, hℱ_sub, hℱ_fin, hℱ_C, hℱ_cov⟩ :=
       hX.out (Set.range U) (Set.countable_range U) (forall_mem_range.mpr hUo)
         (by rwa [sUnion_range])
-    let g : ℱ → ℕ := fun V ↦ Classical.choose (hℱ_sub V.2)
+    let g : ℱ → ℕ := fun V ↦ Classical.choose (hℱ_sub V.property)
     have hfin : (Set.range g).Finite := have := hℱ_fin.to_subtype; Set.finite_range g
     refine ⟨hfin.toFinset, fun n hn ↦ ?_, fun x hx ↦ ?_⟩
     · obtain ⟨V, rfl⟩ := hfin.mem_toFinset.mp hn
-      exact Classical.choose_spec (hℱ_sub V.2) ▸ hℱ_C V.1 V.2
+      exact Classical.choose_spec (hℱ_sub V.property) ▸ hℱ_C V.val V.property
     · obtain ⟨V, hV, hxV⟩ := hℱ_cov hx
       refine mem_iUnion₂.mpr ⟨g ⟨V, hV⟩, hfin.mem_toFinset.mpr (mem_range_self _), ?_⟩
       simpa only [g, Classical.choose_spec (hℱ_sub hV)] using hxV
@@ -1114,13 +1119,13 @@ theorem cCountablyCompactSpace_iff_nat :
       simpa only [sUnion_empty] using hcov
     · have : Nonempty 𝒰 := hne.to_subtype; have : Countable 𝒰 := h𝒰_cnt.to_subtype
       obtain ⟨e, he⟩ := exists_surjective_nat 𝒰
-      let U : ℕ → Set X := fun n ↦ (e n).1
+      let U : ℕ → Set X := fun n ↦ (e n).val
       have hU_cov : Set.univ ⊆ ⋃ n, U n := fun x hx ↦ by
         obtain ⟨V, hV, hxV⟩ := hcov hx; obtain ⟨n, hn⟩ := he ⟨V, hV⟩
         exact mem_iUnion.mpr ⟨n, by simp [U, hn, hxV]⟩
-      obtain ⟨t, ht_C, ht_cov⟩ := h U (fun n ↦ hUo _ (e n).2) hU_cov
+      obtain ⟨t, ht_C, ht_cov⟩ := h U (fun n ↦ hUo _ (e n).property) hU_cov
       refine ⟨U '' (t : Set ℕ), ?_, t.finite_toSet.image U, ?_, ?_⟩
-      · rintro _ ⟨n, _, rfl⟩; exact (e n).2
+      · rintro _ ⟨n, _, rfl⟩; exact (e n).property
       · rintro _ ⟨n, hn, rfl⟩; exact ht_C n hn
       · simpa only [sUnion_image, Finset.mem_coe] using ht_cov
 
@@ -1142,11 +1147,11 @@ theorem cCompactSpace_of_countable_of_compactSpace [Countable X] [CompactSpace X
 /-- Every countable topological space is $C$-Lindelöf. -/
 theorem cLindelofSpace_of_countable [Countable X] : CLindelofSpace X :=
   ⟨fun 𝒰 hUo hcov ↦ by
-    have heq : ⋃₀ 𝒰 = ⋃ U : 𝒰, U.1 := by ext x; simp
-    obtain ⟨t, ht_cnt, ht_cov⟩ := isLindelof_univ.elim_countable_subcover (fun U : 𝒰 ↦ U.1)
-      (fun U ↦ hUo U.1 U.2) (heq ▸ hcov)
+    have heq : ⋃₀ 𝒰 = ⋃ U : 𝒰, U.val := by ext x; simp
+    obtain ⟨t, ht_cnt, ht_cov⟩ := isLindelof_univ.elim_countable_subcover (fun U : 𝒰 ↦ U.val)
+      (fun U ↦ hUo U.val U.property) (heq ▸ hcov)
     refine ⟨Subtype.val '' t, Subtype.coe_image_subset 𝒰 t, ht_cnt.image _, ?_, ?_⟩
-    · rintro _ ⟨U, _, rfl⟩; exact isCOpen_of_countable (hUo U.1 U.2)
+    · rintro _ ⟨U, _, rfl⟩; exact isCOpen_of_countable (hUo U.val U.property)
     · simpa only [sUnion_image] using ht_cov⟩
 
 /-- Every countable countably compact space is $C$-countably compact. -/
@@ -1167,13 +1172,13 @@ private lemma lift_subcover_of_surjective {h : X → Y} (hsurj : Function.Surjec
     ∃ ℱ ⊆ 𝒰, (∀ U ∈ ℱ, Q U) ∧ (ℱ'.Finite → ℱ.Finite) ∧
       (ℱ'.Countable → ℱ.Countable) ∧ Set.univ ⊆ ⋃₀ ℱ := by
   classical
-  let g : ℱ' → Set Y := fun V ↦ Classical.choose (hℱ'_sub V.2)
+  let g : ℱ' → Set Y := fun V ↦ Classical.choose (hℱ'_sub V.property)
   refine ⟨Set.range g, ?_, ?_, ?_, ?_, ?_⟩
-  · rintro _ ⟨V, rfl⟩; exact (Classical.choose_spec (hℱ'_sub V.2)).1
+  · rintro _ ⟨V, rfl⟩; exact (Classical.choose_spec (hℱ'_sub V.property)).1
   · rintro _ ⟨V, rfl⟩
-    have himg : h '' V.1 = g V := by
-      rw [← (Classical.choose_spec (hℱ'_sub V.2)).2, Set.image_preimage_eq _ hsurj]
-    exact himg ▸ hPQ V.1 (hℱ'_P V.1 V.2)
+    have himg : h '' V.val = g V := by
+      rw [← (Classical.choose_spec (hℱ'_sub V.property)).2, Set.image_preimage_eq _ hsurj]
+    exact himg ▸ hPQ V.val (hℱ'_P V.val V.property)
   · intro hfin; have := hfin.to_subtype; exact Set.finite_range g
   · intro hcnt; have := hcnt.to_subtype; exact Set.countable_range g
   · intro y _

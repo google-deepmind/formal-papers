@@ -20,6 +20,11 @@ Foundational definitions and `(0, 0)` / `(0, -1/2)` product formulas for
 3. Koornwinder's two-dimensional Jacobi product weight (`Polynomial.jacobiProductWeight`,
    `Polynomial.jacobiProductNormConst`, `Polynomial.integral_jacobiProductWeight`).
 4. Internal analytic differentiation and weight-integrability helpers in `Polynomial.JacobiProduct`.
+
+## References
+
+* K. Castillo, P.-C. Hang, *Equal-Phase Monotonicity for Weighted Jacobi-Radau Functions and
+  Jacobi Lebesgue Constants*, arXiv:2609.13030 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -581,7 +586,7 @@ theorem jacobiProductNormConst_pos {α β : ℝ} (hβ : -1 / 2 < β) (hβα : β
 theorem JacobiProduct.integrableOn_rpow_one_sub_sq_mul_rpow {a b : ℝ} (ha : -1 < a) (hb : -1 < b) :
     IntegrableOn (fun r : ℝ ↦ (1 - r ^ 2) ^ a * r ^ b) (Ioo (0 : ℝ) 1) volume := by
   have hb_int := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow (a := (b + 1) / 2) (b := a + 1)
-    (by linarith) (by linarith) ⟨le_rfl, zero_le_one⟩ ⟨zero_le_one, le_rfl⟩
+    (by linarith) (by linarith) (u := 0) (v := 1)
   simp only [add_sub_cancel_right] at hb_int
   have hIoo_u := ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp hb_int).mono_set
     Ioo_subset_Ioc_self

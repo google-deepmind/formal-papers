@@ -36,9 +36,16 @@ commutative non-associative and Jordan `R`-algebras:
   `CommJordan.IsCentralExtension`, `CommJordan.IsTrivialExtension.isSplitExtension`,
   `CommJordan.IsCentralExtension.mul_eq_zero`, `CommJordan.quotientKerEquivOfSurjective`,
   `CommJordan.isTrivialExtension_iff_isEquivExtension_prodAlg`
+
+## References
+
+* A. S. Hegazi, H. Abdelwahab, *Construction of Nilpotent Jordan Algebras Over any Arbitrary
+  Fields*, arXiv:1301.6349 (2013) (source licensed under CC-PDDC).
 -/
 
 @[expose] public section
+
+open scoped NonUnitalAlgEquiv
 
 namespace CommJordan
 
@@ -486,9 +493,9 @@ theorem isTrivialExtension_iff_isEquivExtension_prodAlg
       rw [NonAssocAlgebra.Ideal.quotientEquivOfIsCompl_symm_apply,
         quotientKerEquivOfSurjective_mkQ]
     have hexL : ∀ x : K, ∃! l : L, ε l = (x : J) := fun x ↦ by
-      have hx : (x : J) ∈ K := x.2
+      have hx : (x : J) ∈ K := x.property
       rw [NonAssocAlgebra.Ideal.mem_ker] at hx
-      obtain ⟨l, hl⟩ := (hext.2.2 x.1).mpr hx
+      obtain ⟨l, hl⟩ := (hext.2.2 x.val).mpr hx
       exact ⟨l, hl, fun l' hl' ↦ hext.1 (hl'.trans hl.symm)⟩
     let invK : K → L := fun x ↦ Classical.choose (hexL x)
     have hinvK_spec : ∀ x : K, ε (invK x) = (x : J) := fun x ↦
@@ -503,17 +510,17 @@ theorem isTrivialExtension_iff_isEquivExtension_prodAlg
     have hsplit_eq : ∀ x : J, (projK x : J) + (projI x : J) = x := fun x ↦ by
       simpa [projK, projI, splitEquiv] using splitEquiv.apply_symm_apply x
     have hmul_zero_KI : ∀ (k : K) (i : I), (k : J) * (i : J) = 0 := fun k i ↦
-      NonAssocAlgebra.Ideal.mul_eq_zero_of_isCompl hI k.2 i.2
+      NonAssocAlgebra.Ideal.mul_eq_zero_of_isCompl hI k.property i.property
     have hmul_zero_IK : ∀ (i : I) (k : K), (i : J) * (k : J) = 0 := fun i k ↦
-      NonAssocAlgebra.Ideal.mul_eq_zero_of_isCompl hI.symm i.2 k.2
+      NonAssocAlgebra.Ideal.mul_eq_zero_of_isCompl hI.symm i.property k.property
     have hprojK_mul : ∀ x y : J, (projK (x * y) : J) = (projK x : J) * (projK y : J) := by
       intro x y
-      let pkx : K := ⟨projK x, (projK x).2⟩
-      let pky : K := ⟨projK y, (projK y).2⟩
-      let pkxy : K := ⟨projK (x * y), (projK (x * y)).2⟩
-      let pix : I := ⟨projI x, (projI x).2⟩
-      let piy : I := ⟨projI y, (projI y).2⟩
-      let pixy : I := ⟨projI (x * y), (projI (x * y)).2⟩
+      let pkx : K := ⟨projK x, (projK x).property⟩
+      let pky : K := ⟨projK y, (projK y).property⟩
+      let pkxy : K := ⟨projK (x * y), (projK (x * y)).property⟩
+      let pix : I := ⟨projI x, (projI x).property⟩
+      let piy : I := ⟨projI y, (projI y).property⟩
+      let pixy : I := ⟨projI (x * y), (projI (x * y)).property⟩
       have hdecomp : x * y = ((pkx * pky : K) : J) + ((pix * piy : I) : J) := by
         conv_lhs => rw [← hsplit_eq x, ← hsplit_eq y]
         rw [add_mul, mul_add, mul_add, hmul_zero_KI pkx piy, hmul_zero_IK pix pky,
@@ -526,14 +533,14 @@ theorem isTrivialExtension_iff_isEquivExtension_prodAlg
         simp only [AddSubgroupClass.coe_sub, MulMemClass.coe_mul, pkxy, pkx, pky, pixy, pix, piy]
         abel
       have hK : ((pkxy - pkx * pky : K) : J) ∈ K.toSubmodule ⊓ I.toSubmodule := by
-        refine ⟨(pkxy - pkx * pky).2, ?_⟩
+        refine ⟨(pkxy - pkx * pky).property, ?_⟩
         have heq : ((pkxy - pkx * pky : K) : J) = -((pixy - pix * piy : I) : J) :=
           eq_neg_of_add_eq_zero_left hsum
         rw [heq]
-        exact I.toSubmodule.neg_mem (pixy - pix * piy).2
+        exact I.toSubmodule.neg_mem (pixy - pix * piy).property
       rw [hI.inf_eq_bot, Submodule.mem_bot] at hK
       exact sub_eq_zero.mp hK
-    let toK : J → K := fun x ↦ ⟨projK x, (projK x).2⟩
+    let toK : J → K := fun x ↦ ⟨projK x, (projK x).property⟩
     let φ : J ≃ₙₐ[R] ProdAlg L M :=
       { toFun := fun x ↦ ⟨invK (toK x), proj x⟩
         invFun := fun p ↦ ε p.fst + (toM.symm p.snd : J)
@@ -542,9 +549,9 @@ theorem isTrivialExtension_iff_isEquivExtension_prodAlg
           have h1 : ε (invK (toK x)) = (projK x : J) := hinvK_spec (toK x)
           have hproj : proj x = proj ((projI x : I.toSubmodule) : J) := by
             conv_lhs => rw [← hsplit_eq x]
-            rw [map_add, NonAssocAlgebra.Ideal.mem_ker.mp (projK x).2, zero_add]
+            rw [map_add, NonAssocAlgebra.Ideal.mem_ker.mp (projK x).property, zero_add]
           have h2 : ((toM.symm (proj x) : I) : J) = (projI x : J) := by
-            have hIeq : toM ⟨projI x, (projI x).2⟩ = proj x := (htoM _).trans hproj.symm
+            have hIeq : toM ⟨projI x, (projI x).property⟩ = proj x := (htoM _).trans hproj.symm
             have hsymm := congrArg toM.symm hIeq
             rw [toM.symm_apply_apply] at hsymm
             exact congrArg Subtype.val hsymm.symm
@@ -558,7 +565,7 @@ theorem isTrivialExtension_iff_isEquivExtension_prodAlg
             have h0 := congrArg (Subtype.val : K.toSubmodule → J)
               (congrArg Prod.fst (splitEquiv.symm_apply_apply
                 (⟨ε p.fst, hεK⟩,
-                  (⟨(toM.symm p.snd : J), (toM.symm p.snd).2⟩ : I.toSubmodule))))
+                  (⟨(toM.symm p.snd : J), (toM.symm p.snd).property⟩ : I.toSubmodule))))
             exact Subtype.ext h0
           have hproj2 : proj (ε p.fst + (toM.symm p.snd : J)) = p.snd := by
             rw [map_add, (hext.2.2 (ε p.fst)).mp ⟨p.fst, rfl⟩, zero_add, ← htoM,

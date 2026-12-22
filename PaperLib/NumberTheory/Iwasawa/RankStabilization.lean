@@ -52,6 +52,11 @@ ramified finite primes in arbitrary $\mathbb{Z}_p$-extensions of number fields, 
   $\mathbb{Z}_2$-towers once all primes ramifying in the tower are totally ramified above $K_{n_0}$
   and $\mathrm{rk}_2(\mathrm{Cl}(\mathcal{O}_{K_n})) =
   \mathrm{rk}_2(\mathrm{Cl}(\mathcal{O}_{K_{n+1}}))$.
+
+## References
+
+* Mohamed Mahmoud Chems-Eddin, *The rank of the 2-class group of some fields with large degree*,
+  arXiv:2001.00865 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,7 +79,7 @@ private theorem isUnramifiedAtInfinitePlaces_of_ringEquiv
     IsUnramifiedAtInfinitePlaces K₂ M where
   isUnramified w := by
     rw [InfinitePlace.isUnramified_iff]
-    rcases InfinitePlace.isUnramified_iff.mp (h.1 (w.comap (ψ : L →+* M))) with hr | hc
+    rcases InfinitePlace.isUnramified_iff.mp (h.isUnramified (w.comap (ψ : L →+* M))) with hr | hc
     · exact .inl ((InfinitePlace.isReal_comap_iff ψ).mp hr)
     · rw [← InfinitePlace.comap_comp, ← hcomm, InfinitePlace.comap_comp,
         ← InfinitePlace.not_isReal_iff_isComplex] at hc
@@ -196,36 +201,6 @@ end InfinitePlaces
 
 section RamifiedPrime
 
-private theorem isUnramifiedAt_of_ringEquiv {R₁ R₂ A B : Type*}
-    [CommRing R₁] [CommRing R₂] [CommRing A] [CommRing B] [Algebra R₁ A] [Algebra R₂ B]
-    (f : R₁ ≃+* R₂) (ψ : A ≃+* B)
-    (hcomm : (algebraMap R₂ B).comp (f : R₁ →+* R₂) = (ψ : A →+* B).comp (algebraMap R₁ A))
-    {q : Ideal B} [q.IsPrime] (hA : Algebra.IsUnramifiedAt R₁ (q.comap (ψ : A →+* B))) :
-    Algebra.IsUnramifiedAt R₂ q := by
-  let p := q.comap (ψ : A →+* B)
-  have hcompl := Ideal.map_primeCompl_comap_of_surjective (ψ : A →+* B) ψ.surjective q
-  let eLoc : Localization.AtPrime p ≃+* Localization.AtPrime q :=
-    IsLocalization.ringEquivOfRingEquiv (Localization.AtPrime p) (Localization.AtPrime q) ψ hcompl
-  have hcomp := RingHom.FormallyUnramified.comp
-    (RingHom.FormallyUnramified.comp
-      (RingHom.FormallyUnramified.of_surjective (f := (f.symm : R₂ →+* R₁)) f.symm.surjective)
-      (RingHom.formallyUnramified_algebraMap.mpr hA))
-    (RingHom.FormallyUnramified.of_surjective
-      (f := (eLoc : Localization.AtPrime p →+* Localization.AtPrime q)) eLoc.surjective)
-  have heq : (eLoc : Localization.AtPrime p →+* Localization.AtPrime q).comp
-      ((algebraMap R₁ (Localization.AtPrime p)).comp (f.symm : R₂ →+* R₁)) =
-      algebraMap R₂ (Localization.AtPrime q) := by
-    ext r
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom]
-    have h1 := IsLocalization.ringEquivOfRingEquiv_eq (S := Localization.AtPrime p)
-      (Q := Localization.AtPrime q) hcompl (algebraMap R₁ A (f.symm r))
-    have h2 : ψ (algebraMap R₁ A (f.symm r)) = algebraMap R₂ B r := by
-      simpa using (RingHom.congr_fun hcomm (f.symm r)).symm
-    rw [IsScalarTower.algebraMap_apply R₁ A (Localization.AtPrime p), h1, h2,
-      ← IsScalarTower.algebraMap_apply R₂ B (Localization.AtPrime q)]
-  rw [heq] at hcomp
-  exact RingHom.formallyUnramified_algebraMap.mp hcomp
-
 private theorem ringOfIntegers_coe_algebraMap {A B : Type*} [Field A] [Field B] [Algebra A B]
     (y : 𝓞 A) : ((algebraMap (𝓞 A) (𝓞 B) y : 𝓞 B) : B) = algebraMap A B (y : A) := by
   rw [RingOfIntegers.coe_eq_algebraMap, ← IsScalarTower.algebraMap_apply (𝓞 A) (𝓞 B) B,
@@ -248,12 +223,9 @@ private theorem isUnramifiedAt_of_square_ringEquiv {K₁ K₂ L₁ L₂ : Type*}
     (eK : K₁ ≃+* K₂) (eL : L₁ ≃+* L₂)
     (hcomm : (algebraMap K₂ L₂).comp (eK : K₁ →+* K₂) = (eL : L₁ →+* L₂).comp (algebraMap K₁ L₁))
     (hunr : ∀ w : HeightOneSpectrum (𝓞 L₁), Algebra.IsUnramifiedAt (𝓞 K₁) w.asIdeal)
-    (w : HeightOneSpectrum (𝓞 L₂)) : Algebra.IsUnramifiedAt (𝓞 K₂) w.asIdeal := by
-  let q := w.asIdeal.comap (RingOfIntegers.mapRingEquiv eL : 𝓞 L₁ →+* 𝓞 L₂)
-  have hq_ne : q ≠ ⊥ := (Ideal.comap_mapRingEquiv_eq_bot_iff w.asIdeal eL).not.mpr w.ne_bot
-  exact isUnramifiedAt_of_ringEquiv (RingOfIntegers.mapRingEquiv eK)
-    (RingOfIntegers.mapRingEquiv eL) (mapRingEquiv_comm eK eL hcomm)
-    (hunr ⟨q, inferInstance, hq_ne⟩)
+    (w : HeightOneSpectrum (𝓞 L₂)) : Algebra.IsUnramifiedAt (𝓞 K₂) w.asIdeal :=
+  (RingEquiv.forall_heightOneSpectrum_isUnramifiedAt_iff (RingOfIntegers.mapRingEquiv eK)
+    (RingOfIntegers.mapRingEquiv eL) (mapRingEquiv_comm eK eL hcomm)).mp hunr w
 
 private theorem heightOneSpectrum_under_ne_bot {K L : Type*} [Field K] [Field L]
     [Algebra K L] (w : HeightOneSpectrum (𝓞 L)) :
@@ -285,19 +257,15 @@ private def galEquivOfRingEquiv {K₁ K₂ L₁ L₂ : Type*}
     (eK : K₁ ≃+* K₂) (eL : L₁ ≃+* L₂)
     (hcomm : (algebraMap K₂ L₂).comp (eK : K₁ →+* K₂) = (eL : L₁ →+* L₂).comp (algebraMap K₁ L₁)) :
     Gal(L₁/K₁) ≃* Gal(L₂/K₂) where
-  toFun σ :=
-    { toRingEquiv := eL.symm.trans (σ.toRingEquiv.trans eL)
-      commutes' r := by
-        obtain ⟨r₀, rfl⟩ := eK.surjective r
-        change eL (σ (eL.symm (algebraMap K₂ L₂ (eK r₀)))) = algebraMap K₂ L₂ (eK r₀)
-        have h1 : algebraMap K₂ L₂ (eK r₀) = eL (algebraMap K₁ L₁ r₀) := RingHom.congr_fun hcomm r₀
-        rw [h1, eL.symm_apply_apply, σ.commutes] }
-  invFun τ :=
-    { toRingEquiv := eL.trans (τ.toRingEquiv.trans eL.symm)
-      commutes' r := by
-        change eL.symm (τ (eL (algebraMap K₁ L₁ r))) = algebraMap K₁ L₁ r
-        have h1 : algebraMap K₂ L₂ (eK r) = eL (algebraMap K₁ L₁ r) := RingHom.congr_fun hcomm r
-        rw [← h1, τ.commutes, h1, eL.symm_apply_apply] }
+  toFun σ := AlgEquiv.ofCommutes (eL.symm.trans (σ.toRingEquiv.trans eL)) fun r ↦ by
+    obtain ⟨r₀, rfl⟩ := eK.surjective r
+    change eL (σ (eL.symm (algebraMap K₂ L₂ (eK r₀)))) = algebraMap K₂ L₂ (eK r₀)
+    have h1 : algebraMap K₂ L₂ (eK r₀) = eL (algebraMap K₁ L₁ r₀) := RingHom.congr_fun hcomm r₀
+    rw [h1, eL.symm_apply_apply, σ.commutes]
+  invFun τ := AlgEquiv.ofCommutes (eL.trans (τ.toRingEquiv.trans eL.symm)) fun r ↦ by
+    change eL.symm (τ (eL (algebraMap K₁ L₁ r))) = algebraMap K₁ L₁ r
+    have h1 : algebraMap K₂ L₂ (eK r) = eL (algebraMap K₁ L₁ r) := RingHom.congr_fun hcomm r
+    rw [← h1, τ.commutes, h1, eL.symm_apply_apply]
   left_inv σ := by ext x; simp
   right_inv τ := by ext x; simp
   map_mul' _ _ := by ext x; simp
@@ -520,7 +488,7 @@ private theorem zpowers_ramified_inter_subgroup {G C : Type*} [Group G] [Group C
     obtain ⟨x, hgr⟩ := hg_mul r
     have hγrU : γ ^ r ∈ U := by
       have hxU : (x : G)⁻¹ ∈ U := by
-        rw [hU]; exact Subgroup.mem_sup_left (X.inv_mem x.2)
+        rw [hU]; exact Subgroup.mem_sup_left (X.inv_mem x.property)
       simpa [hgr] using U.mul_mem hxU huU
     rw [hU] at hγrU
     have hres_mem : res (γ ^ r) ∈ Subgroup.zpowers (res (γ ^ (2 ^ j))) := by
@@ -551,7 +519,7 @@ private theorem zpowers_ramified_inter_subgroup {G C : Type*} [Group G] [Group C
   · suffices g ^ (2 ^ j) ∈ U by exact Subgroup.zpowers_le.mpr this
     obtain ⟨x, hxg⟩ := hg_mul (2 ^ j)
     rw [hU, hxg]
-    exact Subgroup.mul_mem _ (Subgroup.mem_sup_left x.2)
+    exact Subgroup.mul_mem _ (Subgroup.mem_sup_left x.property)
       (Subgroup.mem_sup_right (Subgroup.mem_zpowers _))
 
 private theorem inertia_inter_fixingSubgroup_eq_bot {k₀ E H₂ : Type*} [Field k₀] [Field E]
@@ -573,9 +541,7 @@ private theorem inertia_inter_fixingSubgroup_eq_bot {k₀ E H₂ : Type*} [Field
   constructor
   · rw [Subgroup.eq_bot_iff_forall]
     intro σ ⟨hσI, hσF⟩
-    let τ : Gal(H₂/E) :=
-      { toRingEquiv := σ.toRingEquiv
-        commutes' := fun r ↦ hσF ⟨algebraMap E H₂ r, r, rfl⟩ }
+    let τ : Gal(H₂/E) := AlgEquiv.ofCommutes σ.toRingEquiv fun r ↦ hσF ⟨algebraMap E H₂ r, r, rfl⟩
     have hτI : τ ∈ Q.asIdeal.inertia Gal(H₂/E) := Ideal.mem_inertia.mpr fun a ↦
       Ideal.mem_inertia.mp hσI a
     rw [hbot, Subgroup.mem_bot] at hτI
@@ -732,9 +698,9 @@ private theorem twoRank_intermediate_embed_H₂_F {k₀ E : Type*} (H₂ H₂_F 
         rw [← hF_H_spec (e_F_H.symm x), e_F_H.apply_symm_apply]; rfl⟩ }
   let e_φ : H₂_F ≃+* φ_H :=
     { toFun := fun w ↦ ⟨φ w, w, rfl⟩
-      invFun := fun w ↦ Classical.choose w.2
+      invFun := fun w ↦ Classical.choose w.property
       left_inv := fun w ↦ φ.injective (Classical.choose_spec (⟨w, rfl⟩ : φ w ∈ φ_H))
-      right_inv := fun w ↦ Subtype.ext (Classical.choose_spec w.2)
+      right_inv := fun w ↦ Subtype.ext (Classical.choose_spec w.property)
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul φ _ _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add φ _ _) }
   have hcomm_φ : (algebraMap F_H φ_H).comp (e_F_H.toRingEquiv : F →+* F_H) =
@@ -879,7 +845,7 @@ private theorem twoRank_intermediate_eq {k₀ E : Type*} (H₂ : Type) [Field k�
     (yOf : { Q' : HeightOneSpectrum (𝓞 H₂) // ¬ Algebra.IsUnramifiedAt (𝓞 k₀) Q'.asIdeal } → X)
     (gOf : { Q' : HeightOneSpectrum (𝓞 H₂) // ¬ Algebra.IsUnramifiedAt (𝓞 k₀) Q'.asIdeal } →
       Gal(H₂/k₀))
-    (hgOf : ∀ Q', Q'.1.asIdeal.inertia Gal(H₂/k₀) = Subgroup.zpowers (gOf Q') ∧
+    (hgOf : ∀ Q', Q'.val.asIdeal.inertia Gal(H₂/k₀) = Subgroup.zpowers (gOf Q') ∧
       orderOf (gOf Q') = 2 ^ d ∧
       ∀ t : ℕ, (gOf Q') ^ t = (nuPow X hX γ t (yOf Q') : Gal(H₂/k₀)) * γ ^ t)
     (Y : Subgroup X) (hY_eq : Y = (conjComm X hX γ).range ⊔ Subgroup.closure (Set.range yOf))
@@ -899,14 +865,16 @@ private theorem twoRank_intermediate_eq {k₀ E : Type*} (H₂ : Type) [Field k�
   have _ : NumberField F := numberField_of_finite (A := k₀)
   let F_H : IntermediateField k₀ H₂ := F.map φ_EH
   let e_F_H : F ≃ₐ[k₀] F_H :=
-    { toFun := fun x ↦ ⟨φ_EH x.1, x.1, x.2, rfl⟩
-      invFun := fun y ↦ ⟨Classical.choose y.2, (Classical.choose_spec y.2).1⟩
+    { toFun := fun x ↦ ⟨φ_EH x.val, x.val, x.property, rfl⟩
+      invFun := fun y ↦ ⟨Classical.choose y.property, (Classical.choose_spec y.property).1⟩
       left_inv := fun x ↦ Subtype.ext <| φ_EH.injective <|
-        (Classical.choose_spec (⟨x.1, x.2, rfl⟩ : φ_EH x.1 ∈ F_H)).2
-      right_inv := fun y ↦ Subtype.ext <| (Classical.choose_spec y.2).2
+        (Classical.choose_spec (⟨x.val, x.property, rfl⟩ : φ_EH x.val ∈ F_H)).2
+      right_inv := fun y ↦ Subtype.ext <| (Classical.choose_spec y.property).2
       map_mul' := fun _ _ ↦ Subtype.ext (map_mul φ_EH _ _)
       map_add' := fun _ _ ↦ Subtype.ext (map_add φ_EH _ _)
-      commutes' := fun r ↦ Subtype.ext (φ_EH.commutes r) }
+      map_smul' := fun r x ↦ Subtype.ext (by
+        change φ_EH (r • x.val) = r • φ_EH x.val
+        simp [Algebra.smul_def, φ_EH.commutes]) }
   have _ : FiniteDimensional k₀ F_H := Module.Finite.equiv e_F_H.toLinearEquiv
   have _ : NumberField F_H := numberField_of_finite (A := k₀)
   let U_j : Subgroup G := F_H.fixingSubgroup
@@ -951,7 +919,7 @@ private theorem twoRank_intermediate_eq {k₀ E : Type*} (H₂ : Type) [Field k�
   let K_j : Subgroup G :=
     (Y.map (nuPow X hX γ (2 ^ j))).map X.subtype ⊔ Subgroup.zpowers (γ ^ (2 ^ j))
   have hKj_le_Uj : K_j ≤ U_j :=
-    hUj_eq ▸ sup_le (fun _ ⟨y, _, hy⟩ ↦ hy ▸ Subgroup.mem_sup_left y.2) le_sup_right
+    hUj_eq ▸ sup_le (fun _ ⟨y, _, hy⟩ ↦ hy ▸ Subgroup.mem_sup_left y.property) le_sup_right
   let N_j : Subgroup U_j := K_j.subgroupOf U_j
   have hN0 : (K_j.subgroupOf U₀).Normal := map_subtype_nuPow_sup_normal X hX γ Y hconj (2 ^ j)
   have hNj_norm : N_j.Normal :=
@@ -1094,7 +1062,7 @@ private theorem twoRank_intermediate_eq {k₀ E : Type*} (H₂ : Type) [Field k�
     refine sup_le ?_ ((Subgroup.closure_le _).mpr ?_)
     · rintro _ ⟨x, rfl⟩
       rw [Subgroup.mem_comap, Subgroup.mem_comap, Subgroup.coe_subtype]
-      let u₁ : U_j := ⟨(x : G), hX_le_Uj x.2⟩
+      let u₁ : U_j := ⟨(x : G), hX_le_Uj x.property⟩
       let u₂ : U_j := ⟨γ ^ (2 ^ j), hγj_U⟩
       have hu_ker : u₁ * u₂ * u₁⁻¹ * u₂⁻¹ ∈ ρ.ker := by
         rw [MonoidHom.mem_ker, map_mul, map_mul, map_mul, map_inv, map_inv,
@@ -1108,12 +1076,12 @@ private theorem twoRank_intermediate_eq {k₀ E : Type*} (H₂ : Type) [Field k�
       rw [SetLike.mem_coe, Subgroup.mem_comap, Subgroup.mem_comap, Subgroup.coe_subtype]
       have hg_eq : (gOf Q') ^ (2 ^ j) = (nuPow X hX γ (2 ^ j) (yOf Q') : G) * γ ^ (2 ^ j) :=
         (hgOf Q').2.2 (2 ^ j)
-      have hg_I : (gOf Q') ^ (2 ^ j) ∈ Q'.1.asIdeal.inertia G :=
-        (Q'.1.asIdeal.inertia G).pow_mem ((hgOf Q').1 ▸ Subgroup.mem_zpowers (gOf Q')) _
+      have hg_I : (gOf Q') ^ (2 ^ j) ∈ Q'.val.asIdeal.inertia G :=
+        (Q'.val.asIdeal.inertia G).pow_mem ((hgOf Q').1 ▸ Subgroup.mem_zpowers (gOf Q')) _
       have hg_U : (gOf Q') ^ (2 ^ j) ∈ U_j :=
-        hg_eq ▸ U_j.mul_mem (hX_le_Uj (nuPow X hX γ (2 ^ j) (yOf Q')).2) hγj_U
+        hg_eq ▸ U_j.mul_mem (hX_le_Uj (nuPow X hX γ (2 ^ j) (yOf Q')).property) hγj_U
       have hg_mem : (gOf Q') ^ (2 ^ j) ∈ ρ.ker.map U_j.subtype :=
-        ⟨⟨(gOf Q') ^ (2 ^ j), hg_U⟩, hρ_inert Q'.1 ⟨(gOf Q') ^ (2 ^ j), hg_U⟩ hg_I, rfl⟩
+        ⟨⟨(gOf Q') ^ (2 ^ j), hg_U⟩, hρ_inert Q'.val ⟨(gOf Q') ^ (2 ^ j), hg_U⟩ hg_I, rfl⟩
       rw [show (nuPow X hX γ (2 ^ j) (yOf Q') : G) = (gOf Q') ^ (2 ^ j) * (γ ^ (2 ^ j))⁻¹ by
         rw [hg_eq]; group]
       exact (ρ.ker.map U_j.subtype).mul_mem hg_mem ((ρ.ker.map U_j.subtype).inv_mem hγj_mem)
@@ -1387,12 +1355,12 @@ theorem twoRank_classGroup_zpLayer_eq_of_le {k K : Type*} [Field k] [Field K] [N
     rw [zpow_mul, zpow_natCast, ← hγ_ord, pow_orderOf_eq_one, one_zpow]
   let RamType := { Q' : HeightOneSpectrum (𝓞 H₂) // ¬ Algebra.IsUnramifiedAt (𝓞 k₀) Q'.asIdeal }
   have hQ'_choose : ∀ Q' : RamType,
-      ∃ g : Gal(H₂/k₀), Q'.1.asIdeal.inertia Gal(H₂/k₀) = Subgroup.zpowers g ∧
+      ∃ g : Gal(H₂/k₀), Q'.val.asIdeal.inertia Gal(H₂/k₀) = Subgroup.zpowers g ∧
         orderOf g = 2 ^ d ∧
         ∃ y : X, ∀ t : ℕ, g ^ t = (nuPow X hX γ t y : Gal(H₂/k₀)) * γ ^ t :=
     fun Q' ↦ by
       obtain ⟨g, _, hg_res, hg_ord, hg_inert⟩ := inertia_eq_zpowers_of_ramified hH₂_unr hcard_E
-        hc₀_ord res (hker.trans hX_eq) Q'.1 (h_Q_ram Q'.1 Q'.2)
+        hc₀_ord res (hker.trans hX_eq) Q'.val (h_Q_ram Q'.val Q'.property)
       have hy_mem : g * γ⁻¹ ∈ X := by
         rw [← hker, MonoidHom.mem_ker, map_mul, map_inv, hg_res, hγ_res, mul_inv_cancel]
       refine ⟨g, hg_inert, hg_ord, ⟨g * γ⁻¹, hy_mem⟩, fun t ↦ ?_⟩
@@ -1401,7 +1369,7 @@ theorem twoRank_classGroup_zpLayer_eq_of_le {k K : Type*} [Field k] [Field K] [N
       exact mul_zpow_eq_nuPow X hX γ ⟨g * γ⁻¹, hy_mem⟩ t
   obtain ⟨gOf, yOf, hgOf⟩ :
       ∃ (gOf : RamType → Gal(H₂/k₀)) (yOf : RamType → X), ∀ Q' : RamType,
-        Q'.1.asIdeal.inertia Gal(H₂/k₀) = Subgroup.zpowers (gOf Q') ∧
+        Q'.val.asIdeal.inertia Gal(H₂/k₀) = Subgroup.zpowers (gOf Q') ∧
           orderOf (gOf Q') = 2 ^ d ∧
           ∀ t : ℕ, (gOf Q') ^ t = (nuPow X hX γ t (yOf Q') : Gal(H₂/k₀)) * γ ^ t :=
     ⟨fun Q' ↦ Classical.choose (hQ'_choose Q'),

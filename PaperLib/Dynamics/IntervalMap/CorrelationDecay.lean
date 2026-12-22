@@ -114,8 +114,8 @@ private lemma measure_eq_of_forall_bv_integral_eq' {μ₁ μ₂ : Measure Ico01}
     have heq := h ⟨χ, hbv⟩
     change ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₁ =
       ∫ x, (Subtype.val ⁻¹' Iic t).indicator (1 : Ico01 → ℝ) x ∂μ₂ at heq
-    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
-      integral_indicator_one (measurableSet_Iic.preimage measurable_subtype_coe),
+    rw [integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
+      integral_indicator_one (measurableSet_Iic.preimage measurable_subtypeVal),
       Measure.real, Measure.real] at heq
     rw [liftIcoMeasure_apply _ measurableSet_Iic, liftIcoMeasure_apply _ measurableSet_Iic]
     exact (ENNReal.toReal_eq_toReal_iff' (measure_ne_top μ₁ _) (measure_ne_top μ₂ _)).mp heq
@@ -127,31 +127,31 @@ theorem IsPiecewiseMonotoneWith.integral_intervalTransferOp_mul_eq
     {T : ℝ → ℝ} {N : ℕ} {b : Fin (N + 1) → ℝ} (hd : IsPiecewiseMonotoneWith T b)
     {φ : ℝ → ℝ} {lam : ℝ} {ν : Measure (Set.Ico (0 : ℝ) 1)}
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     {w : ℝ → ℝ} (hw_meas : Measurable w) (hw_bdd : ∃ Cw, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ Cw)
     {v : Set.Ico (0 : ℝ) 1 → ℝ} (hv_meas : Measurable v)
     (hv_bdd : ∃ Cv, ∀ x : Set.Ico (0 : ℝ) 1, |v x| ≤ Cv) :
-    ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 * v x ∂ν =
-      lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 * v (restrictIcoMap T x) ∂ν := by
+    ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val * v x ∂ν =
+      lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val * v (restrictIcoMap T x) ∂ν := by
   obtain ⟨Cw, hCw⟩ := hw_bdd
   obtain ⟨Cv, hCv⟩ := hv_bdd
   have hCw0 : 0 ≤ Cw := (abs_nonneg _).trans (hCw 0 ⟨le_rfl, zero_lt_one⟩)
-  let w' : ℝ → ℝ := extendIco (fun y : Ico01 ↦ w y.1 * v (restrictIcoMap T y))
+  let w' : ℝ → ℝ := extendIco (fun y : Ico01 ↦ w y.val * v (restrictIcoMap T y))
   have hw'_meas : Measurable w' :=
     measurable_extendIco
-      ((hw_meas.comp measurable_subtype_coe).mul (hv_meas.comp hd.measurable_restrictIcoMap))
+      ((hw_meas.comp measurable_subtypeVal).mul (hv_meas.comp hd.measurable_restrictIcoMap))
   have hw'_bdd : ∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w' x| ≤ C := ⟨Cw * Cv, fun x hx ↦ by
     dsimp only [w']
     rw [extendIco_of_mem _ hx, abs_mul]
     exact mul_le_mul (hCw x hx) (hCv _) (abs_nonneg _) hCw0⟩
   have hLw' : ∀ x : Ico01,
-      intervalTransferOp T φ w' x.1 = intervalTransferOp T φ w x.1 * v x := fun x ↦ by
+      intervalTransferOp T φ w' x.val = intervalTransferOp T φ w x.val * v x := fun x ↦ by
     rw [intervalTransferOp_def, intervalTransferOp_def,
-      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1),
-      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1), Finset.sum_mul]
+      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val),
+      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val), Finset.sum_mul]
     refine Finset.sum_congr rfl fun y hy ↦ ?_
-    obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.1).mem_toFinset.mp hy
+    obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.val).mem_toFinset.mp hy
     have hTy : restrictIcoMap T ⟨y, hyI⟩ = x :=
       Subtype.ext ((coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico ⟨y, hyI⟩).trans hyx)
     dsimp only [w']
@@ -170,8 +170,8 @@ theorem IsPiecewiseMonotoneWith.integral_pow_smul_intervalTransferCLM_mul_eq
     {φ : ℝ → ℝ} (hφ_bv : BoundedVariationOn φ (Set.Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {ν : Measure (Set.Ico (0 : ℝ) 1)}
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ)
     {v : Set.Ico (0 : ℝ) 1 → ℝ} (hv_meas : Measurable v)
     (hv_bdd : ∃ Cv, ∀ x : Set.Ico (0 : ℝ) 1, |v x| ≤ Cv) (n : ℕ) :
@@ -194,13 +194,13 @@ theorem IsPiecewiseMonotoneWith.integral_pow_smul_intervalTransferCLM_mul_eq
     have hstep : ∫ x : Ico01, (L u) x * v x ∂ν =
         ∫ x : Ico01, u x * v (restrictIcoMap T x) ∂ν := by
       have hLu : ∀ x : Ico01,
-          (L u) x * v x = lam⁻¹ * (intervalTransferOp T φ (extendIco u) x.1 * v x) :=
+          (L u) x * v x = lam⁻¹ * (intervalTransferOp T φ (extendIco u) x.val * v x) :=
         fun x ↦ by
           change (lam⁻¹ * intervalTransferCLM hd hφ_bv u x) * v x = _
           rw [intervalTransferCLM_apply_eq_of_eqOn hd hφ_bv u (extendIco_coe u) x]
           ring
       rw [integral_congr_ae (Eventually.of_forall hLu), integral_const_mul, h1]
-      have hext : ∫ x : Ico01, extendIco (u : Ico01 → ℝ) x.1 * v (restrictIcoMap T x) ∂ν =
+      have hext : ∫ x : Ico01, extendIco (u : Ico01 → ℝ) x.val * v (restrictIcoMap T x) ∂ν =
           ∫ x : Ico01, u x * v (restrictIcoMap T x) ∂ν :=
         integral_congr_ae (Eventually.of_forall fun x ↦ by
           dsimp only; rw [extendIco_coe (u : Ico01 → ℝ) x])
@@ -219,15 +219,15 @@ theorem IsPiecewiseMonotoneWith.integral_intervalTransferOp_normalizedPotential_
     {φ : ℝ → ℝ} (hφ_bv : BoundedVariationOn φ (Set.Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {ν : Measure (Set.Ico (0 : ℝ) 1)}
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     {h : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ} (hh_pos : ∀ x, 0 < h x)
     (u : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ)
     {v : Set.Ico (0 : ℝ) 1 → ℝ} (hv_meas : Measurable v)
     (hv_bdd : ∃ Cv, ∀ x : Set.Ico (0 : ℝ) 1, |v x| ≤ Cv) :
     let ψ := normalizedPotential T φ lam h
     let m := ν.withDensity (fun x ↦ ENNReal.ofReal (h x))
-    ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T ψ (extendIco u) x.1 * v x ∂m =
+    ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T ψ (extendIco u) x.val * v x ∂m =
       ∫ x : Set.Ico (0 : ℝ) 1, u x * v (restrictIcoMap T x) ∂m := by
   intro ψ m
   have hh_nn : ∀ x, 0 ≤ h x := fun x ↦ (hh_pos x).le
@@ -239,15 +239,15 @@ theorem IsPiecewiseMonotoneWith.integral_intervalTransferOp_normalizedPotential_
     (h1.trans (integral_congr_ae (Eventually.of_forall fun x ↦ ?_)))
   · dsimp only
     rw [intervalTransferOp_def,
-      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1)]
-    have hsum_eq : ∑ y ∈ (hd.finite_preimage_Ico x.1).toFinset,
+      finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val)]
+    have hsum_eq : ∑ y ∈ (hd.finite_preimage_Ico x.val).toFinset,
         Real.exp (ψ y) * extendIco (u : Ico01 → ℝ) y =
         (h x)⁻¹ * (lam⁻¹ * intervalTransferCLM hd hφ_bv (h * u) x) := by
       rw [intervalTransferCLM_apply_eq_of_eqOn hd hφ_bv (h * u) (extendIco_coe (h * u)) x,
-        intervalTransferOp_def, finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.1),
+        intervalTransferOp_def, finsum_mem_eq_finite_toFinset_sum _ (hd.finite_preimage_Ico x.val),
         Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun y hy ↦ ?_
-      obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.1).mem_toFinset.mp hy
+      obtain ⟨hyI, hyx⟩ := (hd.finite_preimage_Ico x.val).mem_toFinset.mp hy
       have hTy : restrictIcoMap T ⟨y, hyI⟩ = x :=
         Subtype.ext ((coe_restrictIcoMap_of_mapsTo hd.mapsTo_Ico ⟨y, hyI⟩).trans hyx)
       dsimp only [ψ]
@@ -267,8 +267,8 @@ private lemma bv_l1_correlation_decay_of_bounded_measurable
     {φ : ℝ → ℝ} (hφ_bv : BoundedVariationOn φ (Set.Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {ν : Measure (Set.Ico (0 : ℝ) 1)} [IsProbabilityMeasure ν]
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     {h : BV01} {a : ℝ} (ha : 0 < a) (ha_le : ∀ x, a ≤ h x)
     {C₀ ρ : ℝ} (hC₀ : 0 < C₀) (hρ_nn : 0 ≤ ρ)
     (hgap : ∀ (w : BV01) (n : ℕ),
@@ -369,11 +369,11 @@ theorem IsPiecewiseMonotoneWith.bv_l1_correlation_decay_of_eigenpair
     {φ : ℝ → ℝ} (hφ_bv : BoundedVariationOn φ (Set.Ico (0 : ℝ) 1))
     {lam : ℝ} (hlam : 0 < lam) {ν : Measure (Set.Ico (0 : ℝ) 1)} [IsProbabilityMeasure ν]
     (hν_conf : ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Set.Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.1 ∂ν =
-        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.1 ∂ν)
+      ∫ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ w x.val ∂ν =
+        lam * ∫ x : Set.Ico (0 : ℝ) 1, w x.val ∂ν)
     {h : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ} {a : ℝ} (ha : 0 < a) (ha_le : ∀ x, a ≤ h x)
     (hνh : ∫ x, h x ∂ν = 1)
-    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.1 = lam * h x)
+    (hpt_h : ∀ x : Set.Ico (0 : ℝ) 1, intervalTransferOp T φ (extendIco h) x.val = lam * h x)
     {C₀ ρ : ℝ} (hC₀ : 0 < C₀) (hρ : ρ ∈ Set.Ioo (0 : ℝ) 1)
     (hgap : ∀ (w : BoundedVariationFun (Set.Ico (0 : ℝ) 1) ℝ) (n : ℕ),
       ‖((lam⁻¹ • intervalTransferCLM hd hφ_bv) ^ n) w - (∫ y, w y ∂ν) • h‖ ≤
@@ -409,18 +409,18 @@ theorem IsPiecewiseMonotoneWith.bv_l1_correlation_decay_of_eigenpair
         simpa [Real.norm_eq_abs] using h.norm_apply_le_supNorm ⟨x, hx⟩⟩
       (v := A.indicator 1) (measurable_const.indicator hA)
       ⟨1, fun x ↦ by by_cases hx : x ∈ A <;> simp [hx]⟩
-    have hL : ∫ x : Ico01, intervalTransferOp T φ (extendIco h) x.1 * A.indicator 1 x ∂ν =
+    have hL : ∫ x : Ico01, intervalTransferOp T φ (extendIco h) x.val * A.indicator 1 x ∂ν =
         lam * (m A).toReal := by
       have hL1 : (fun x : Ico01 ↦
-            intervalTransferOp T φ (extendIco h) x.1 * A.indicator 1 x) =
+            intervalTransferOp T φ (extendIco h) x.val * A.indicator 1 x) =
           fun x : Ico01 ↦ lam * (h x * A.indicator 1 x) := funext fun x ↦ by
         rw [hpt_h x, mul_assoc]
       rw [hL1, integral_const_mul, ← integral_withDensity_bv' hh_nn,
         integral_indicator_one hA, Measure.real]
-    have hR : ∫ x : Ico01, extendIco (h : Ico01 → ℝ) x.1 * A.indicator 1 (restrictIcoMap T x) ∂ν =
+    have hR : ∫ x : Ico01, extendIco (h : Ico01 → ℝ) x.val * A.indicator 1 (restrictIcoMap T x) ∂ν =
         (m (restrictIcoMap T ⁻¹' A)).toReal := by
       have hR1 : (fun x : Ico01 ↦
-            extendIco (h : Ico01 → ℝ) x.1 * A.indicator 1 (restrictIcoMap T x)) =
+            extendIco (h : Ico01 → ℝ) x.val * A.indicator 1 (restrictIcoMap T x)) =
           fun x : Ico01 ↦ h x * (restrictIcoMap T ⁻¹' A).indicator 1 x := funext fun x ↦ by
         rw [extendIco_coe (h : Ico01 → ℝ) x]
         by_cases hx : restrictIcoMap T x ∈ A <;> simp [hx]
@@ -548,7 +548,7 @@ theorem IsPiecewiseMonotoneWith.exists_bv_l1_correlation_decay
           simpa [Real.norm_eq_abs] using w.norm_apply_le_supNorm ⟨x, hx⟩⟩
       rw [integral_congr_ae (Eventually.of_forall fun x ↦ extendIco_coe (w : Ico01 → ℝ) x)] at h1
       calc ∫ x, (lam⁻¹ • intervalTransferCLM hd hφ_bv) w x ∂ν
-          = lam⁻¹ * ∫ x, intervalTransferOp T φ (extendIco w) x.1 ∂ν := by
+          = lam⁻¹ * ∫ x, intervalTransferOp T φ (extendIco w) x.val ∂ν := by
               rw [← integral_const_mul]
               exact integral_congr_ae (Eventually.of_forall fun x ↦ by
                 change lam⁻¹ * intervalTransferCLM hd hφ_bv w x = _
@@ -564,7 +564,7 @@ theorem IsPiecewiseMonotoneWith.exists_bv_l1_correlation_decay
     hpt_h hm'_mp).2.2
   have hm_eq_m' : m' = m := measure_eq_of_forall_bv_integral_eq' fun f ↦ by
     have h0 : ∀ g : BV01,
-        |∫ x, (intervalTransferOp T (normalizedPotential T φ lam h) (extendIco g) x.1 -
+        |∫ x, (intervalTransferOp T (normalizedPotential T φ lam h) (extendIco g) x.val -
           g x) ∂m'| ≤ 0 * ‖g‖ := fun g ↦ by
       have hg := hpin g
       rw [hm'_free, sub_self, mul_zero, Real.sqrt_zero, mul_zero] at hg
@@ -625,7 +625,7 @@ theorem intervalTransferOp_betaMap_natCast {p : ℕ} (hp : 1 ≤ p) (w : ℝ →
       field_simp [hp_pos.ne']
       linarith
     · subst hk
-      have hk_le : (k : ℝ) + 1 ≤ p := by exact_mod_cast k.2
+      have hk_le : (k : ℝ) + 1 ≤ p := by exact_mod_cast k.isLt
       refine ⟨⟨div_nonneg (add_nonneg hx.1 (Nat.cast_nonneg _)) hp_pos.le,
         (div_lt_one hp_pos).mpr (by linarith [hx.2])⟩, ?_⟩
       dsimp only [g]
@@ -688,10 +688,10 @@ theorem potentialTopRate_lt_transferVolRate_betaMap_natCast_zero {p : ℕ} (hp :
   exact_mod_cast (by omega : 1 < p)
 
 private lemma mem_betaBranch_natCast_iff {p : ℕ} (hp : 1 ≤ p) (k : Fin p) {y : ℝ} :
-    y ∈ betaBranch (p : ℝ) k.1 ↔ y ∈ Ico ((k : ℝ) / (p : ℝ)) (((k : ℝ) + 1) / (p : ℝ)) := by
+    y ∈ betaBranch (p : ℝ) k.val ↔ y ∈ Ico ((k : ℝ) / (p : ℝ)) (((k : ℝ) + 1) / (p : ℝ)) := by
   have hp_pos : (0 : ℝ) < p := by exact_mod_cast hp
   have hle : ((k : ℝ) + 1) / (p : ℝ) ≤ 1 :=
-    (div_le_one hp_pos).mpr (by exact_mod_cast k.2)
+    (div_le_one hp_pos).mpr (by exact_mod_cast k.isLt)
   rw [betaBranch_of_pos hp_pos, min_eq_left hle]
 
 /-- Elementary Lebesgue change-of-variables on each branch `[k / p, (k + 1) / p)` of
@@ -751,9 +751,9 @@ theorem setIntegral_intervalTransferOp_betaMap_natCast_mul {p : ℕ} (hp : 1 ≤
         (Ico (0 : ℝ) 1) volume := fun k ↦ by
     let J : Set ℝ := Ico ((k : ℝ) / (p : ℝ)) (((k : ℝ) + 1) / (p : ℝ))
     have hJ_sub : J ⊆ Ico (0 : ℝ) 1 := by
-      rw [show J = betaBranch (p : ℝ) k.1 from
+      rw [show J = betaBranch (p : ℝ) k.val from
         Set.ext fun _ ↦ (mem_betaBranch_natCast_iff hp k).symm]
-      exact betaBranch_subset_Ico (p : ℝ) k.1
+      exact betaBranch_subset_Ico (p : ℝ) k.val
     have hJ_int : Integrable (J.indicator (fun y ↦ w y * v (betaMap (p : ℝ) y))) volume :=
       (hwv.mono_set hJ_sub).integrable_indicator measurableSet_Ico
     have hcomp_int : Integrable (fun x ↦ (p : ℝ)⁻¹ *
@@ -775,18 +775,19 @@ theorem setIntegral_intervalTransferOp_betaMap_natCast_mul {p : ℕ} (hp : 1 ≤
     integral_finsetSum Finset.univ (fun k _ ↦ hint_term k)]
   have hsum_branches :
       (∑ k : Fin p, ∫ x in Ico (0 : ℝ) 1, ((p : ℝ)⁻¹ * w ((x + (k : ℝ)) / (p : ℝ))) * v x) =
-      ∑ k : Fin p, ∫ y in betaBranch (p : ℝ) k.1, w y * v (betaMap (p : ℝ) y) := by
+      ∑ k : Fin p, ∫ y in betaBranch (p : ℝ) k.val, w y * v (betaMap (p : ℝ) y) := by
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     rw [setIntegral_betaBranch_natCast hp k w v,
-      show Ico ((k : ℝ) / (p : ℝ)) (((k : ℝ) + 1) / (p : ℝ)) = betaBranch (p : ℝ) k.1 from
+      show Ico ((k : ℝ) / (p : ℝ)) (((k : ℝ) + 1) / (p : ℝ)) = betaBranch (p : ℝ) k.val from
         Set.ext fun _ ↦ (mem_betaBranch_natCast_iff hp k).symm]
   have hbi := integral_biUnion_finset (Finset.univ : Finset (Fin p))
-    (fun (k : Fin p) _ ↦ (betaBranch_of_pos hp_pos k.1).symm ▸ measurableSet_Ico)
+    (fun (k : Fin p) _ ↦ (betaBranch_of_pos hp_pos k.val).symm ▸ measurableSet_Ico)
     (fun (_ : Fin p) _ (_ : Fin p) _ hne ↦ pairwise_disjoint_betaBranch (p : ℝ)
       (Fin.val_ne_of_ne hne))
-    (fun (k : Fin p) _ ↦ hwv.mono_set (betaBranch_subset_Ico (p : ℝ) k.1))
+    (fun (k : Fin p) _ ↦ hwv.mono_set (betaBranch_subset_Ico (p : ℝ) k.val))
   rw [hsum_branches, ← hbi]
-  have hunion : (⋃ k ∈ (Finset.univ : Finset (Fin p)), betaBranch (p : ℝ) k.1) = Ico (0 : ℝ) 1 := by
+  have hunion : (⋃ k ∈ (Finset.univ : Finset (Fin p)), betaBranch (p : ℝ) k.val) =
+      Ico (0 : ℝ) 1 := by
     ext y
     simp only [Finset.mem_univ, iUnion_true, mem_iUnion]
     refine ⟨fun ⟨k, hk⟩ ↦ betaBranch_subset_Ico _ _ hk, fun hy ↦ ?_⟩
@@ -804,14 +805,14 @@ private lemma liftIcoMeasure_restrictIcoMeasure_volume :
     liftIcoMeasure (restrictIcoMeasure (volume : Measure ℝ)) =
       (volume : Measure ℝ).restrict (Ico (0 : ℝ) 1) := by
   ext A hA
-  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtype_coe),
+  rw [liftIcoMeasure_apply _ hA, restrictIcoMeasure_apply _ (hA.preimage measurable_subtypeVal),
     Subtype.image_preimage_coe, Measure.restrict_apply hA, inter_comm]
 
 private lemma restrictIcoMeasure_volume_conformal {p : ℕ} (hp : 1 ≤ p) :
     ∀ w : ℝ → ℝ, Measurable w → (∃ C, ∀ x ∈ Ico (0 : ℝ) 1, |w x| ≤ C) →
-      ∫ x : Ico01, intervalTransferOp (betaMap (p : ℝ)) 0 w x.1
+      ∫ x : Ico01, intervalTransferOp (betaMap (p : ℝ)) 0 w x.val
           ∂(restrictIcoMeasure (volume : Measure ℝ)) =
-        (p : ℝ) * ∫ x : Ico01, w x.1 ∂(restrictIcoMeasure (volume : Measure ℝ)) := by
+        (p : ℝ) * ∫ x : Ico01, w x.val ∂(restrictIcoMeasure (volume : Measure ℝ)) := by
   rintro w hw ⟨C, hC⟩
   have hp_pos : (0 : ℝ) < p := by exact_mod_cast hp
   have hw_int : IntegrableOn w (Ico (0 : ℝ) 1) volume :=
@@ -823,12 +824,12 @@ private lemma restrictIcoMeasure_volume_conformal {p : ℕ} (hp : 1 ≤ p) :
   have hd := isPiecewiseMonotoneWith_betaMap hp_pos
   have hL_meas : Measurable (intervalTransferOp (betaMap (p : ℝ)) 0 w) :=
     hd.measurable_intervalTransferOp measurable_const hw
-  have hL_eq : ∫ x : Ico01, intervalTransferOp (betaMap (p : ℝ)) 0 w x.1
+  have hL_eq : ∫ x : Ico01, intervalTransferOp (betaMap (p : ℝ)) 0 w x.val
         ∂(restrictIcoMeasure (volume : Measure ℝ)) =
       ∫ x in Ico (0 : ℝ) 1, intervalTransferOp (betaMap (p : ℝ)) 0 w x := by
     rw [← integral_liftIcoMeasure (hL_meas.indicator measurableSet_Ico),
       liftIcoMeasure_restrictIcoMeasure_volume]
-  have hR_eq : ∫ x : Ico01, w x.1 ∂(restrictIcoMeasure (volume : Measure ℝ)) =
+  have hR_eq : ∫ x : Ico01, w x.val ∂(restrictIcoMeasure (volume : Measure ℝ)) =
       ∫ x in Ico (0 : ℝ) 1, w x := by
     rw [← integral_liftIcoMeasure (hw.indicator measurableSet_Ico),
       liftIcoMeasure_restrictIcoMeasure_volume]
@@ -901,7 +902,7 @@ theorem ruellePerronFrobenius_betaMap_natCast_zero {p : ℕ} (hp : 2 ≤ p) :
           simpa [Real.norm_eq_abs] using u.norm_apply_le_supNorm ⟨x, hx⟩⟩
       rw [integral_congr_ae (Eventually.of_forall fun x ↦ extendIco_coe (u : Ico01 → ℝ) x)] at hconf
       calc ∫ x, ((p : ℝ)⁻¹ • intervalTransferCLM hd hbv0) u x ∂leb
-          = (p : ℝ)⁻¹ * ∫ x, intervalTransferOp (betaMap (p : ℝ)) 0 (extendIco u) x.1 ∂leb := by
+          = (p : ℝ)⁻¹ * ∫ x, intervalTransferOp (betaMap (p : ℝ)) 0 (extendIco u) x.val ∂leb := by
               rw [← integral_const_mul]
               exact integral_congr_ae (Eventually.of_forall fun x ↦ by
                 change (p : ℝ)⁻¹ * intervalTransferCLM hd hbv0 u x = _
@@ -914,8 +915,8 @@ theorem ruellePerronFrobenius_betaMap_natCast_zero {p : ℕ} (hp : 2 ≤ p) :
     rw [intervalTransferCLM_apply_eq_of_eqOn hd hbv0 constOne (extendIco_coe constOne) x,
       intervalTransferOp_congr_Ico (fun _ _ ↦ rfl) (fun y hy ↦ by
         rw [extendIco_of_mem (constOne : Ico01 → ℝ) hy]
-        exact BoundedVariationFun.const_apply 1 (⟨y, hy⟩ : Ico01)) x.1,
-      intervalTransferOp_betaMap_natCast_one hp1 x.2]
+        exact BoundedVariationFun.const_apply 1 (⟨y, hy⟩ : Ico01)) x.val,
+      intervalTransferOp_betaMap_natCast_one hp1 x.property]
     simp [constOne, BoundedVariationFun.smul_apply]
   have hid : ∀ (ν : Measure Ico01) [IsProbabilityMeasure ν] (h : BV01),
       intervalTransferCLM hd hbv0 h = (p : ℝ) • h →
@@ -1015,14 +1016,14 @@ theorem betaMap_natCast_correlation_decay_Ico {p : ℕ} (hp : 2 ≤ p) :
   have hint1 : ∫ x : Ico01, constOne x ∂leb = 1 := by
     simp [constOne, integral_const, probReal_univ]
   have hpt1 : ∀ x : Ico01,
-      intervalTransferOp (betaMap (p : ℝ)) 0 (extendIco constOne) x.1 =
+      intervalTransferOp (betaMap (p : ℝ)) 0 (extendIco constOne) x.val =
         (p : ℝ) * constOne x := fun x ↦ by
     have heq : EqOn (extendIco (constOne : Ico01 → ℝ)) (fun _ ↦ (1 : ℝ)) (Ico (0 : ℝ) 1) :=
       fun y hy ↦ by
         rw [extendIco_of_mem (constOne : Ico01 → ℝ) hy]
         exact BoundedVariationFun.const_apply 1 (⟨y, hy⟩ : Ico01)
-    rw [intervalTransferOp_congr_Ico (fun _ _ ↦ rfl) heq x.1,
-      intervalTransferOp_betaMap_natCast_one hp1 x.2]
+    rw [intervalTransferOp_congr_Ico (fun _ _ ↦ rfl) heq x.val,
+      intervalTransferOp_betaMap_natCast_one hp1 x.property]
     simp [constOne]
   obtain ⟨hC_pos, _, hdec⟩ := hd.bv_l1_correlation_decay_of_eigenpair hbv0 hp_pos
     (restrictIcoMeasure_volume_conformal hp1) (h := constOne) zero_lt_one (fun _ ↦ le_rfl)
@@ -1054,10 +1055,10 @@ theorem betaMap_natCast_correlation_decay_Icc {p : ℕ} (hp : 2 ≤ p) :
   obtain ⟨C, hC_pos, ρ, hρ_mem, hdec⟩ := betaMap_natCast_correlation_decay_Ico hp
   refine ⟨C, hC_pos, ρ, hρ_mem, fun f hf g hg n ↦ ?_⟩
   let leb := restrictIcoMeasure (volume : Measure ℝ)
-  have hbv_Ico : BoundedVariationOn (fun x : Ico01 ↦ f x.1) univ := by
+  have hbv_Ico : BoundedVariationOn (fun x : Ico01 ↦ f x.val) univ := by
     rw [BoundedVariationOn, eVariationOn_subtype_eq]
     exact ne_top_of_le_ne_top hf (eVariationOn.mono f Ico_subset_Icc_self)
-  let u : BV01 := ⟨fun x : Ico01 ↦ f x.1, hbv_Ico⟩
+  let u : BV01 := ⟨fun x : Ico01 ↦ f x.val, hbv_Ico⟩
   have hnorm_u : ‖u‖ ≤ (⨆ x : Icc (0 : ℝ) 1, |f x|) + (eVariationOn f (Icc (0 : ℝ) 1)).toReal := by
     rw [u.norm_def]
     refine add_le_add ?_ ?_
@@ -1065,18 +1066,18 @@ theorem betaMap_natCast_correlation_decay_Icc {p : ℕ} (hp : 2 ≤ p) :
       obtain ⟨M, hM⟩ := hf.bddAbove_image_norm
       have hbdd : BddAbove (range fun x : Icc (0 : ℝ) 1 ↦ |f x|) := ⟨M, by
         rintro _ ⟨x, rfl⟩
-        simpa [Real.norm_eq_abs] using hM ⟨x.1, x.2, rfl⟩⟩
+        simpa [Real.norm_eq_abs] using hM ⟨x.val, x.property, rfl⟩⟩
       exact ciSup_le fun x ↦ by
-        simpa [u, Real.norm_eq_abs] using le_ciSup hbdd ⟨x.1, Ico_subset_Icc_self x.2⟩
+        simpa [u, Real.norm_eq_abs] using le_ciSup hbdd ⟨x.val, Ico_subset_Icc_self x.property⟩
     · rw [u.variation_def]
-      change (eVariationOn (fun x : Ico01 ↦ f x.1) univ).toReal ≤ _
+      change (eVariationOn (fun x : Ico01 ↦ f x.val) univ).toReal ≤ _
       rw [eVariationOn_subtype_eq]
       exact ENNReal.toReal_mono hf (eVariationOn.mono f Ico_subset_Icc_self)
   have hg_Ico : Integrable g (liftIcoMeasure leb) := by
     rwa [liftIcoMeasure_restrictIcoMeasure_volume, Measure.restrict_congr_set Ico_ae_eq_Icc]
-  let g_sub : Ico01 → ℝ := fun x ↦ g x.1
+  let g_sub : Ico01 → ℝ := fun x ↦ g x.val
   have hg_sub : Integrable g_sub leb :=
-    (integrable_map_measure hg_Ico.aestronglyMeasurable measurable_subtype_coe.aemeasurable).mp
+    (integrable_map_measure hg_Ico.aestronglyMeasurable measurable_subtypeVal.aemeasurable).mp
       hg_Ico
   have hleb_mp : MeasurePreserving (betaMap (p : ℝ))
       (volume.restrict (Ico (0 : ℝ) 1)) (volume.restrict (Ico (0 : ℝ) 1)) := by
@@ -1101,22 +1102,22 @@ theorem betaMap_natCast_correlation_decay_Icc {p : ℕ} (hp : 2 ≤ p) :
   have hint1 : ∫ x, u x * g_sub ((restrictIcoMap (betaMap (p : ℝ)))^[n] x) ∂leb =
       ∫ x in Icc (0 : ℝ) 1, f x * g ((betaMap (p : ℝ))^[n] x) := by
     rw [integral_Icc_eq_integral_Ico, ← liftIcoMeasure_restrictIcoMeasure_volume,
-      liftIcoMeasure_def, integral_map measurable_subtype_coe.aemeasurable hcomp_aesm]
+      liftIcoMeasure_def, integral_map measurable_subtypeVal.aemeasurable hcomp_aesm]
     exact integral_congr_ae (Eventually.of_forall fun x ↦ by
       dsimp only [g_sub]
       rw [BoundedVariationFun.mk_apply,
         coe_iterate_restrictIcoMap_of_mapsTo (mapsTo_betaMap_Ico (p : ℝ)) n x])
   have hint2 : ∫ x, u x ∂leb = ∫ x in Icc (0 : ℝ) 1, f x := by
     rw [integral_Icc_eq_integral_Ico, ← liftIcoMeasure_restrictIcoMeasure_volume,
-      liftIcoMeasure_def, integral_map measurable_subtype_coe.aemeasurable hf_ae_lift]
+      liftIcoMeasure_def, integral_map measurable_subtypeVal.aemeasurable hf_ae_lift]
     rfl
   have hint3 : ∫ x, g_sub x ∂leb = ∫ x in Icc (0 : ℝ) 1, g x := by
     rw [integral_Icc_eq_integral_Ico, ← liftIcoMeasure_restrictIcoMeasure_volume,
-      liftIcoMeasure_def, integral_map measurable_subtype_coe.aemeasurable
+      liftIcoMeasure_def, integral_map measurable_subtypeVal.aemeasurable
         hg_Ico.aestronglyMeasurable]
   have hint4 : ∫ x, |g_sub x| ∂leb = ∫ x in Icc (0 : ℝ) 1, |g x| := by
     rw [integral_Icc_eq_integral_Ico, ← liftIcoMeasure_restrictIcoMeasure_volume,
-      liftIcoMeasure_def, integral_map measurable_subtype_coe.aemeasurable
+      liftIcoMeasure_def, integral_map measurable_subtypeVal.aemeasurable
         hg_Ico.abs.aestronglyMeasurable]
   have hcore := hdec u g_sub hg_sub n
   rw [hint1, hint2, hint3, hint4] at hcore

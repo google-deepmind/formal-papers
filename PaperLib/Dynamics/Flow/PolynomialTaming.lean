@@ -68,6 +68,9 @@ of a smoothly conjugate flow.
   Springer, New York, 2012. DOI: `10.1007/978-1-4419-9982-5`.
 * R. A. Horn and C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, Cambridge,
   2012. DOI: `10.1017/cbo9781139020411`.
+* Philip Arathoon, Matthew D. Kvalheim, *Koopman Embedding and Super-Linearization
+  Counterexamples with Isolated Equilibria*, arXiv:2306.15126 (2023) (source licensed under CC
+  BY 4.0).
 
 ## Tags
 
@@ -92,11 +95,11 @@ abbrev MultiIndexDegLE (d m : ℕ) : Type :=
 
 /-- Equivalence between `MultiIndexDegLE d m` and bounded-coordinate tuples in `Fin (m + 1)`. -/
 def multiIndexDegLEEquivFin (d m : ℕ) :
-    MultiIndexDegLE d m ≃ {α : Fin d → Fin (m + 1) // ∑ i : Fin d, (α i).1 ≤ m} where
+    MultiIndexDegLE d m ≃ {α : Fin d → Fin (m + 1) // ∑ i : Fin d, (α i).val ≤ m} where
   toFun α :=
-    ⟨fun i ↦ ⟨α.1 i, Nat.lt_succ_of_le (le_trans
-      (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)) α.2)⟩, α.2⟩
-  invFun β := ⟨fun i ↦ (β.1 i).1, β.2⟩
+    ⟨fun i ↦ ⟨α.val i, Nat.lt_succ_of_le (le_trans
+      (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)) α.property)⟩, α.property⟩
+  invFun β := ⟨fun i ↦ (β.val i).val, β.property⟩
   left_inv α := by ext i; rfl
   right_inv β := by ext i; rfl
 
@@ -124,14 +127,14 @@ symmetric tensor `v + v^{⊙ 2} + ⋯ + v^{⊙ m}` (vanishing at the constant-de
 @[expose] noncomputable def veroneseDelta (d m : ℕ) (v : Fin d → ℝ) : SymPolySpace d m :=
   fun j ↦
     let α := idxToMulti j
-    if ∑ i : Fin d, α.1 i = 0 then 0 else ∏ i : Fin d, v i ^ α.1 i
+    if ∑ i : Fin d, α.val i = 0 then 0 else ∏ i : Fin d, v i ^ α.val i
 
 @[simp]
 theorem veroneseDelta_apply (d m : ℕ) (v : Fin d → ℝ)
     (j : Fin (Fintype.card (MultiIndexDegLE d m))) :
     veroneseDelta d m v j =
-      if ∑ i : Fin d, (idxToMulti j).1 i = 0 then 0
-      else ∏ i : Fin d, v i ^ (idxToMulti j).1 i :=
+      if ∑ i : Fin d, (idxToMulti j).val i = 0 then 0
+      else ∏ i : Fin d, v i ^ (idxToMulti j).val i :=
   rfl
 
 @[simp]
@@ -140,7 +143,7 @@ theorem veroneseDelta_zero (d m : ℕ) : veroneseDelta d m 0 = 0 := by
   simp only [veroneseDelta_apply, Pi.zero_apply]
   split_ifs with h0
   · rfl
-  · have hex : ∃ i : Fin d, (idxToMulti j).1 i ≠ 0 := by
+  · have hex : ∃ i : Fin d, (idxToMulti j).val i ≠ 0 := by
       by_contra hall
       push Not at hall
       exact h0 (Finset.sum_eq_zero fun i _ ↦ hall i)
@@ -151,13 +154,13 @@ theorem veroneseDelta_zero (d m : ℕ) : veroneseDelta d m 0 = 0 := by
 theorem contDiff_veroneseDelta (d m : ℕ) : ContDiff ℝ ∞ (veroneseDelta d m) := by
   refine contDiff_pi.mpr fun j ↦ ?_
   dsimp only [veroneseDelta]
-  by_cases h0 : ∑ i : Fin d, (idxToMulti j).1 i = 0
+  by_cases h0 : ∑ i : Fin d, (idxToMulti j).val i = 0
   · simp only [h0, ↓reduceIte]
     exact contDiff_const
   · simp only [h0, ↓reduceIte]
     refine contDiff_prod fun i _ ↦ ?_
     exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin d ↦ ℝ) i).contDiff.pow
-      ((idxToMulti j).1 i)
+      ((idxToMulti j).val i)
 
 private def unitMultiIndex (d m : ℕ) (hm : 1 ≤ m) (i : Fin d) : MultiIndexDegLE d m :=
   ⟨Pi.single i 1, by simp [hm]⟩
@@ -174,7 +177,7 @@ private lemma veroneseLinearProj_veroneseDelta {d m : ℕ} (hm : 1 ≤ m) (v : F
   ext i
   have hidx : idxToMulti (multiToIdx (unitMultiIndex d m hm i)) = unitMultiIndex d m hm i :=
     Equiv.symm_apply_apply _ _
-  have hsum : ∑ j : Fin d, (unitMultiIndex d m hm i).1 j = 1 := by
+  have hsum : ∑ j : Fin d, (unitMultiIndex d m hm i).val j = 1 := by
     simp [unitMultiIndex]
   simp only [veroneseLinearProj, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
     AddHom.coe_mk, veroneseDelta_apply, hidx, hsum, one_ne_zero, ↓reduceIte]
@@ -350,31 +353,32 @@ private lemma coeff_zero_polyLieDeriv {d : ℕ} (A : (Fin d → ℝ) →L[ℝ] (
     rw [MvPolynomial.coeff_mul]
     refine Finset.sum_eq_zero fun x hx ↦ ?_
     have ha : x.1 = 0 := (add_eq_zero.mp (Finset.mem_antidiagonal.mp hx)).1
-    simp [ha, MvPolynomial.coeff_X, Finsupp.single_eq_zero]
+    rw [ha, MvPolynomial.coeff_X, ite_eq_right (Finsupp.single_ne_zero.mpr one_ne_zero).symm,
+      zero_mul]
   rw [mul_assoc, MvPolynomial.coeff_C_mul, h0, mul_zero]
 
 /-- Restriction of `polyLieDeriv A` to polynomials of total degree `≤ m`. -/
 @[expose] noncomputable def polyLieDerivSubmodule {d : ℕ} (A : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ))
     (m : ℕ) : MvPolynomial.restrictTotalDegree (Fin d) ℝ m →ₗ[ℝ]
       MvPolynomial.restrictTotalDegree (Fin d) ℝ m where
-  toFun p := ⟨polyLieDeriv A p.1, polyLieDeriv_mem_restrictTotalDegree A p.2⟩
-  map_add' p q := Subtype.ext (map_add _ p.1 q.1)
-  map_smul' c p := Subtype.ext (map_smul _ c p.1)
+  toFun p := ⟨polyLieDeriv A p.val, polyLieDeriv_mem_restrictTotalDegree A p.property⟩
+  map_add' p q := Subtype.ext (map_add _ p.val q.val)
+  map_smul' c p := Subtype.ext (map_smul _ c p.val)
 
 /-- Convert a bounded multi-index in `MultiIndexDegLE d m` to a bounded `Finsupp`. -/
 noncomputable def multiIndexToFinsupp {d m : ℕ} (α : MultiIndexDegLE d m) :
     {s : Fin d →₀ ℕ // s.degree ≤ m} :=
-  ⟨Finsupp.equivFunOnFinite.symm α.1, by
+  ⟨Finsupp.equivFunOnFinite.symm α.val, by
     rw [finsupp_degree_eq_sum]
-    exact α.2⟩
+    exact α.property⟩
 
 /-- Convert a bounded `Finsupp` of degree `≤ m` to a multi-index in `MultiIndexDegLE d m`. -/
 noncomputable def finsuppToMultiIndex {d m : ℕ} (s : {s : Fin d →₀ ℕ // s.degree ≤ m}) :
     MultiIndexDegLE d m :=
-  ⟨Finsupp.equivFunOnFinite s.1, by
-    change ∑ i : Fin d, s.1 i ≤ m
+  ⟨Finsupp.equivFunOnFinite s.val, by
+    change ∑ i : Fin d, s.val i ≤ m
     rw [← finsupp_degree_eq_sum]
-    exact s.2⟩
+    exact s.property⟩
 
 /-- Equivalence between `{s : Fin d →₀ ℕ // s.degree ≤ m}` and `MultiIndexDegLE d m`. -/
 noncomputable def degreeLeEquivMultiIndex (d m : ℕ) :
@@ -390,23 +394,23 @@ private lemma multiIndexToFinsupp_finsuppToMultiIndex {d m : ℕ}
   (degreeLeEquivMultiIndex d m).left_inv s
 
 private lemma multiIndexToFinsupp_apply {d m : ℕ} (α : MultiIndexDegLE d m) (i : Fin d) :
-    (multiIndexToFinsupp α).1 i = α.1 i :=
+    (multiIndexToFinsupp α).val i = α.val i :=
   rfl
 
 private lemma multiIndexToFinsupp_eq_zero_of_sum_eq_zero {d m : ℕ} {α : MultiIndexDegLE d m}
-    (h0 : ∑ i : Fin d, α.1 i = 0) :
-    (multiIndexToFinsupp α).1 = 0 := by
+    (h0 : ∑ i : Fin d, α.val i = 0) :
+    (multiIndexToFinsupp α).val = 0 := by
   ext i
-  have hi0 : α.1 i = 0 := Nat.eq_zero_of_le_zero
+  have hi0 : α.val i = 0 := Nat.eq_zero_of_le_zero
     (h0 ▸ Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i))
-  rw [multiIndexToFinsupp_apply, hi0, Finsupp.zero_apply]
+  rw [multiIndexToFinsupp_apply, hi0, zero_apply]
 
 private lemma eval_monomial_multiIndexToFinsupp {d m : ℕ} (v : Fin d → ℝ)
     (α : MultiIndexDegLE d m) (c : ℝ) :
-    MvPolynomial.eval v (MvPolynomial.monomial (multiIndexToFinsupp α).1 c) =
-      c * ∏ i : Fin d, v i ^ α.1 i := by
+    MvPolynomial.eval v (MvPolynomial.monomial (multiIndexToFinsupp α).val c) =
+      c * ∏ i : Fin d, v i ^ α.val i := by
   rw [MvPolynomial.eval_monomial,
-    Finsupp.prod_fintype (multiIndexToFinsupp α).1 (fun i e ↦ v i ^ e) (fun _ ↦ pow_zero _)]
+    Finsupp.prod_fintype (multiIndexToFinsupp α).val (fun i e ↦ v i ^ e) (fun _ ↦ pow_zero _)]
   rfl
 
 private noncomputable instance instFintypeDegreeLe (d m : ℕ) :
@@ -416,16 +420,16 @@ private noncomputable instance instFintypeDegreeLe (d m : ℕ) :
 private lemma eq_sum_monomial_idxToMulti {d m : ℕ} {p : MvPolynomial (Fin d) ℝ}
     (hp : p ∈ MvPolynomial.restrictTotalDegree (Fin d) ℝ m) :
     p = ∑ r : Fin (Fintype.card (MultiIndexDegLE d m)),
-      MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti r)).1
-        (p.coeff (multiIndexToFinsupp (idxToMulti r)).1) := by
+      MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti r)).val
+        (p.coeff (multiIndexToFinsupp (idxToMulti r)).val) := by
   let b := MvPolynomial.basisRestrictTotalDegree (Fin d) ℝ m
   have h1 : (⟨p, hp⟩ : MvPolynomial.restrictTotalDegree (Fin d) ℝ m) =
       ∑ s : {s : Fin d →₀ ℕ // s.degree ≤ m}, b.repr ⟨p, hp⟩ s • b s :=
     (b.sum_repr ⟨p, hp⟩).symm
-  have hcoe : p = (∑ s : {s : Fin d →₀ ℕ // s.degree ≤ m}, b.repr ⟨p, hp⟩ s • b s).1 :=
+  have hcoe : p = (∑ s : {s : Fin d →₀ ℕ // s.degree ≤ m}, b.repr ⟨p, hp⟩ s • b s).val :=
     congr_arg Subtype.val h1
   have h2 : p = ∑ s : {s : Fin d →₀ ℕ // s.degree ≤ m},
-      MvPolynomial.monomial s.1 (p.coeff s.1) := by
+      MvPolynomial.monomial s.val (p.coeff s.val) := by
     conv_lhs => rw [hcoe]
     rw [Submodule.coe_sum]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
@@ -451,7 +455,7 @@ linear generator `A` on `Fin d → ℝ`. -/
   LinearMap.toContinuousLinearMap
     { toFun := fun w j ↦
         let α := idxToMulti j
-        if ∑ i : Fin d, α.1 i = 0 then 0 else
+        if ∑ i : Fin d, α.val i = 0 then 0 else
           ∑ r : Fin (Fintype.card (MultiIndexDegLE d m)),
             (b.repr (polyLieDerivSubmodule A m (b (multiIndexToFinsupp α)))
               (multiIndexToFinsupp (idxToMulti r))) * w r
@@ -472,9 +476,9 @@ linear generator `A` on `Fin d → ℝ`. -/
 private lemma veroneseGenerator_veroneseDelta {d : ℕ} (A : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ))
     (m : ℕ) (u : Fin d → ℝ) :
     veroneseGenerator A m (veroneseDelta d m u) =
-      fun j ↦ if ∑ i : Fin d, (idxToMulti j).1 i = 0 then 0 else
+      fun j ↦ if ∑ i : Fin d, (idxToMulti j).val i = 0 then 0 else
         MvPolynomial.eval u (polyLieDeriv A
-          (MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti j)).1 1)) := by
+          (MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti j)).val 1)) := by
   ext j
   dsimp only [veroneseGenerator, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_mk,
     AddHom.coe_mk]
@@ -483,17 +487,17 @@ private lemma veroneseGenerator_veroneseDelta {d : ℕ} (A : (Fin d → ℝ) →
   · let b := MvPolynomial.basisRestrictTotalDegree (Fin d) ℝ m
     let q := polyLieDerivSubmodule A m (b (multiIndexToFinsupp (idxToMulti j)))
     have hq_coe : (q : MvPolynomial (Fin d) ℝ) =
-        polyLieDeriv A (MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti j)).1 1) := by
+        polyLieDeriv A (MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti j)).val 1) := by
       simp [q, polyLieDerivSubmodule, b, MvPolynomial.coe_basisRestrictTotalDegree]
     have hcoeff0 : (q : MvPolynomial (Fin d) ℝ).coeff 0 = 0 := by
       rw [hq_coe]
       exact coeff_zero_polyLieDeriv A _
-    rw [← hq_coe, eq_sum_monomial_idxToMulti q.2, map_sum]
+    rw [← hq_coe, eq_sum_monomial_idxToMulti q.property, map_sum]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     rw [MvPolynomial.basisRestrictTotalDegree_repr_apply, eval_monomial_multiIndexToFinsupp,
       veroneseDelta_apply]
-    by_cases hr0 : ∑ i : Fin d, (idxToMulti r).1 i = 0
-    · have hs0 : (multiIndexToFinsupp (idxToMulti r)).1 = 0 :=
+    by_cases hr0 : ∑ i : Fin d, (idxToMulti r).val i = 0
+    · have hs0 : (multiIndexToFinsupp (idxToMulti r)).val = 0 :=
         multiIndexToFinsupp_eq_zero_of_sum_eq_zero hr0
       simp only [hr0, ↓reduceIte, mul_zero, hs0, hcoeff0, zero_mul]
     · simp only [hr0, ↓reduceIte]
@@ -523,7 +527,7 @@ theorem isEquivariantFlow_veroneseDelta {d : ℕ} (A : (Fin d → ℝ) →L[ℝ]
     · convert hpi using 1
       ext j
       simp
-    · by_cases h0 : ∑ i : Fin d, (idxToMulti j).1 i = 0
+    · by_cases h0 : ∑ i : Fin d, (idxToMulti j).val i = 0
       · have hconst : (fun r ↦ γ r j) = fun _ ↦ (0 : ℝ) := by
           funext r
           simp only [γ, veroneseDelta_apply, h0, ↓reduceIte]
@@ -535,12 +539,13 @@ theorem isEquivariantFlow_veroneseDelta {d : ℕ} (A : (Fin d → ℝ) →L[ℝ]
         exact (hasDerivAt_const s 0).hasFDerivAt
       · have hfn : (fun r ↦ γ r j) = fun r ↦
             MvPolynomial.eval (linearFlow A r v)
-              (MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti j)).1 1) := by
+              (MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti j)).val 1) := by
           funext r
           simp only [γ, veroneseDelta_apply, h0, ↓reduceIte, eval_monomial_multiIndexToFinsupp,
             one_mul]
         have hBj : B (γ s) j = MvPolynomial.eval (linearFlow A s v)
-            (polyLieDeriv A (MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti j)).1 1)) := by
+            (polyLieDeriv A (MvPolynomial.monomial (multiIndexToFinsupp
+                (idxToMulti j)).val 1)) := by
           have h := congr_fun (veroneseGenerator_veroneseDelta A m (linearFlow A s v)) j
           simpa [B, γ, h0] using h
         rw [hfn, hBj]
@@ -598,8 +603,8 @@ private noncomputable def linearSliceOfPolyTuple {k d : ℕ} (m : ℕ)
     SymPolySpace d m →L[ℝ] (Fin k → ℝ) :=
   LinearMap.toContinuousLinearMap
     { toFun := fun w j ↦ ∑ r : Fin (Fintype.card (MultiIndexDegLE d m)),
-        if ∑ i : Fin d, (idxToMulti r).1 i = 0 then 0 else
-          (p j).coeff (multiIndexToFinsupp (idxToMulti r)).1 * w r
+        if ∑ i : Fin d, (idxToMulti r).val i = 0 then 0 else
+          (p j).coeff (multiIndexToFinsupp (idxToMulti r)).val * w r
       map_add' := fun w₁ w₂ ↦ by
         ext j
         simp only [Pi.add_apply]
@@ -625,8 +630,8 @@ private lemma linearSliceOfPolyTuple_veroneseDelta {k d m : ℕ}
     (MvPolynomial.mem_restrictTotalDegree _ _ _).mpr (hp j)
   have heval : MvPolynomial.eval v (p j) =
       ∑ r : Fin (Fintype.card (MultiIndexDegLE d m)),
-        (p j).coeff (multiIndexToFinsupp (idxToMulti r)).1 *
-          ∏ i : Fin d, v i ^ (idxToMulti r).1 i := by
+        (p j).coeff (multiIndexToFinsupp (idxToMulti r)).val *
+          ∏ i : Fin d, v i ^ (idxToMulti r).val i := by
     conv_lhs => rw [eq_sum_monomial_idxToMulti hmem]
     rw [map_sum]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
@@ -635,9 +640,9 @@ private lemma linearSliceOfPolyTuple_veroneseDelta {k d m : ℕ}
   let α₀ : MultiIndexDegLE d m := ⟨0, by simp⟩
   let r₀ : Fin (Fintype.card (MultiIndexDegLE d m)) := multiToIdx α₀
   have hr₀_multi : idxToMulti r₀ = α₀ := Equiv.symm_apply_apply _ _
-  have hr₀_sum : ∑ i : Fin d, (idxToMulti r₀).1 i = 0 := by simp [hr₀_multi, α₀]
+  have hr₀_sum : ∑ i : Fin d, (idxToMulti r₀).val i = 0 := by simp [hr₀_multi, α₀]
   have hr₀_uniq : ∀ r : Fin (Fintype.card (MultiIndexDegLE d m)),
-      ∑ i : Fin d, (idxToMulti r).1 i = 0 ↔ r = r₀ := by
+      ∑ i : Fin d, (idxToMulti r).val i = 0 ↔ r = r₀ := by
     intro r
     constructor
     · intro h0
@@ -649,16 +654,16 @@ private lemma linearSliceOfPolyTuple_veroneseDelta {k d m : ℕ}
     · rintro rfl; exact hr₀_sum
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ r₀),
     ← Finset.add_sum_erase _ _ (Finset.mem_univ r₀)]
-  have hterm0_lhs : (if ∑ i : Fin d, (idxToMulti r₀).1 i = 0 then (0 : ℝ) else
-      (p j).coeff (multiIndexToFinsupp (idxToMulti r₀)).1 * veroneseDelta d m v r₀) = 0 := by
+  have hterm0_lhs : (if ∑ i : Fin d, (idxToMulti r₀).val i = 0 then (0 : ℝ) else
+      (p j).coeff (multiIndexToFinsupp (idxToMulti r₀)).val * veroneseDelta d m v r₀) = 0 := by
     simp [hr₀_sum]
-  have hterm0_rhs : (p j).coeff (multiIndexToFinsupp (idxToMulti r₀)).1 *
-      ∏ i : Fin d, v i ^ (idxToMulti r₀).1 i = (p j).coeff 0 := by
+  have hterm0_rhs : (p j).coeff (multiIndexToFinsupp (idxToMulti r₀)).val *
+      ∏ i : Fin d, v i ^ (idxToMulti r₀).val i = (p j).coeff 0 := by
     rw [multiIndexToFinsupp_eq_zero_of_sum_eq_zero hr₀_sum]
     simp [hr₀_multi, α₀]
   rw [hterm0_lhs, hterm0_rhs, zero_add, add_sub_cancel_left]
   refine Finset.sum_congr rfl fun r hr ↦ ?_
-  have hne : ∑ i : Fin d, (idxToMulti r).1 i ≠ 0 := by
+  have hne : ∑ i : Fin d, (idxToMulti r).val i ≠ 0 := by
     rw [ne_eq, hr₀_uniq]
     exact (Finset.mem_erase.mp hr).1
   rw [veroneseDelta_apply]
@@ -708,8 +713,8 @@ theorem isPolynomiallyTamed_iff_exists_transverseLinearSlice_veroneseDelta {k d 
   · rintro ⟨π, hπ_inj, hπ_loc⟩
     let p : Fin k → MvPolynomial (Fin d) ℝ := fun j ↦
       ∑ r : Fin (Fintype.card (MultiIndexDegLE d m)),
-        if ∑ i : Fin d, (idxToMulti r).1 i = 0 then 0 else
-          MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti r)).1 (π (Pi.single r 1) j)
+        if ∑ i : Fin d, (idxToMulti r).val i = 0 then 0 else
+          MvPolynomial.monomial (multiIndexToFinsupp (idxToMulti r)).val (π (Pi.single r 1) j)
     have hcomp : evalPolyTuple p ∘ f = π ∘ (veroneseDelta d m ∘ f) := by
       funext x j
       simp only [Function.comp_apply, evalPolyTuple, p, map_sum]
@@ -726,7 +731,7 @@ theorem isPolynomiallyTamed_iff_exists_transverseLinearSlice_veroneseDelta {k d 
       split_ifs
       · exact Submodule.zero_mem _
       · exact MvPolynomial.monomial_mem_restrictTotalDegree
-          (multiIndexToFinsupp (idxToMulti r)).2 _
+          (multiIndexToFinsupp (idxToMulti r)).property _
     · rw [hcomp]
       exact hπ_inj
     · rw [hcomp]

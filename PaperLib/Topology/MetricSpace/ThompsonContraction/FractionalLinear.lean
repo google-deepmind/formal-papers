@@ -52,6 +52,9 @@ verified under standard Lean axioms.
   `doi:10.1016/j.jde.2014.01.024`.
 - Ulrich Krause, *Positive Dynamical Systems in Discrete Time*, De Gruyter, Berlin, 2015,
   `doi:10.1515/9783110365696`.
+* Kuilong Yang, Zengfu Wang, Hua Lan, *On the Convergence of Belief Propagation for Multipath
+  Data Association in Target Tracking*, arXiv:2607.08521 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

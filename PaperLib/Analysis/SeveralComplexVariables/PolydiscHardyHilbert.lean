@@ -60,6 +60,12 @@ reproducing kernel, and the standard antiunitary conjugation under standard Lean
 * `Complex.PolydiscHardySpace.bidisk_reproducingKernel_benchmark`: concrete $n = 2$ non-vacuity
   verification at $w = (1/2, i/3) \in \mathbb{D}^2$ computing $\|K_w\| = \sqrt{3/2}$, reproducing
   $(z_0 + 2 z_1)^2$, and witnessing $\mathcal{J} K_w \ne K_w$.
+
+## References
+
+* Molla Basir Ahamed, Vasudevarao Allu, Taimur Rahman, *Generalized weighted composition
+  operators on Hardy space $H^2(\mathbb{D}^n)$*, arXiv:2312.01615 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -272,24 +278,26 @@ noncomputable instance instModuleComplex {n : ℕ} : Module ℂ (PolydiscHardySp
 /-! ### Torus monomial orthogonality and Parseval's identity -/
 
 private lemma fourier_one_pow (m : ℕ) (t : AddCircle (1 : ℝ)) :
-    (fourier (T := 1) (1 : ℤ) t) ^ m = fourier (T := 1) (m : ℤ) t := by
+    (AddCircle.fourier (T := 1) (1 : ℤ) t) ^ m = AddCircle.fourier (T := 1) (m : ℤ) t := by
   induction m with
   | zero => simp
-  | succ k ih => rw [pow_succ, ih, ← fourier_add]; push_cast; rfl
+  | succ k ih => rw [pow_succ, ih, ← AddCircle.fourier_add]; push_cast; rfl
 
 private lemma integral_conj_fourier_mul_fourier (a b : ℕ) :
     ∫ t : AddCircle (1 : ℝ),
-      star (fourier (T := 1) (a : ℤ) t) * fourier (T := 1) (b : ℤ) t
+      star (AddCircle.fourier (T := 1) (a : ℤ) t) * AddCircle.fourier (T := 1) (b : ℤ) t
         ∂PolydiscHardyCore.unitCircleMeasure =
       if a = b then 1 else 0 := by
   have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
   rw [PolydiscHardyCore.unitCircleMeasure_def]
-  have horth := orthonormal_iff_ite.mp (orthonormal_fourier (T := (1 : ℝ))) (a : ℤ) (b : ℤ)
+  have horth := orthonormal_iff_ite.mp (AddCircle.orthonormal_fourier (T :=
+      (1 : ℝ))) (a : ℤ) (b : ℤ)
   rw [ContinuousMap.inner_toLp] at horth
   have hcongr : (∫ t : AddCircle (1 : ℝ),
-      star (fourier (T := 1) (a : ℤ) t) * fourier (T := 1) (b : ℤ) t ∂AddCircle.haarAddCircle) =
+      star (AddCircle.fourier (T := 1) (a : ℤ) t) * AddCircle.fourier (T :=
+          1) (b : ℤ) t ∂AddCircle.haarAddCircle) =
       ∫ t : AddCircle (1 : ℝ),
-        fourier (T := 1) (b : ℤ) t * starRingEnd ℂ (fourier (T := 1) (a : ℤ) t)
+        AddCircle.fourier (T := 1) (b : ℤ) t * starRingEnd ℂ (AddCircle.fourier (T := 1) (a : ℤ) t)
           ∂AddCircle.haarAddCircle :=
     MeasureTheory.integral_congr_ae (Filter.Eventually.of_forall fun _ ↦ by
       dsimp only
@@ -299,7 +307,7 @@ private lemma integral_conj_fourier_mul_fourier (a b : ℕ) :
 
 private noncomputable def torusMonomial {n : ℕ} (α : Fin n → ℕ)
     (θ : Fin n → AddCircle (1 : ℝ)) : ℂ :=
-  ∏ i : Fin n, fourier (T := 1) (α i : ℤ) (θ i)
+  ∏ i : Fin n, AddCircle.fourier (T := 1) (α i : ℤ) (θ i)
 
 private lemma continuous_torusMonomial {n : ℕ} (α : Fin n → ℕ) :
     Continuous (torusMonomial α) := by
@@ -319,7 +327,8 @@ private lemma integral_conj_torusMonomial_mul {n : ℕ} (α β : Fin n → ℕ) 
     rw [PolydiscHardy.integral_polydiscTorusMeasure_succ_left hcont]
     have hsplit : ∀ (θ₀ : AddCircle (1 : ℝ)) (θ' : Fin d → AddCircle (1 : ℝ)),
         star (torusMonomial α (Fin.cons θ₀ θ')) * torusMonomial β (Fin.cons θ₀ θ') =
-          (star (fourier (T := 1) (α 0 : ℤ) θ₀) * fourier (T := 1) (β 0 : ℤ) θ₀) *
+          (star (AddCircle.fourier (T := 1) (α 0 : ℤ) θ₀) * AddCircle.fourier (T :=
+              1) (β 0 : ℤ) θ₀) *
             (star (torusMonomial (Fin.tail α) θ') *
               torusMonomial (Fin.tail β) θ') := fun θ₀ θ' ↦ by
       simp only [torusMonomial, Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ, star_mul,
@@ -392,8 +401,8 @@ private lemma polydiscRadialMean_two_sum_monomial {n : ℕ} (F : Finset (Fin n �
         ‖∑ α ∈ F, (a α * (r : ℂ) ^ (∑ i : Fin n, α i)) * torusMonomial α θ‖ ^ 2 := fun θ ↦ by
     rw [Real.rpow_ofNat]; congr 2
     refine Finset.sum_congr rfl fun α _ ↦ ?_
-    simp only [polydiscRadialPoint_apply, mul_pow, fourier_one_pow, Finset.prod_mul_distrib,
-      Finset.prod_pow_eq_pow_sum, torusMonomial]
+    simp only [polydiscRadialPoint_apply, mul_pow, Finset.prod_mul_distrib,
+      Finset.prod_pow_eq_pow_sum, torusMonomial, fourier_one_pow]
     ring
   simp_rw [hpt]
   rw [integral_norm_sum_torusMonomial_sq]
@@ -1106,6 +1115,7 @@ theorem taylorCoeff_reproducingKernel {n : ℕ} (w : Fin n → ℂ) (hw : w ∈ 
   change taylorEquiv n ((taylorEquiv n).symm
     ⟨fun β ↦ ∏ i : Fin n, star (w i) ^ β i, memℓp_reproducingKernelCoeff hw⟩) α = _
   rw [LinearIsometryEquiv.apply_symm_apply]
+  rfl
 
 @[simp, grind =]
 theorem reproducingKernel_apply_of_mem {n : ℕ} (w : Fin n → ℂ) (hw : w ∈ unitPolydisc n)
@@ -1177,7 +1187,7 @@ theorem reproducingKernel_ne_zero {n : ℕ} (w : Fin n → ℂ) (hw : w ∈ unit
   have hcoeff := taylorCoeff_reproducingKernel w hw 0
   rw [h0] at hcoeff
   have hzero : Complex.holomorphicTaylorCoeff (0 : PolydiscHardySpace n) 0 0 = 0 := by
-    rw [← taylorEquiv_apply, map_zero]; rfl
+    rw [← taylorEquiv_apply, map_zero (taylorEquiv n)]; rfl
   rw [hzero] at hcoeff
   simp at hcoeff
 

@@ -43,6 +43,11 @@ empty-sort sharpness counterexample.
   `not_isSyntacticallyConsistent_singleton_bot_twoSorted`, `isMSLogicalAxiom_propK_bot_twoSorted`,
   `not_isMSLogicalAxiom_bot_twoSorted`, `exists_allNonempty_fail_of_empty_sort`: two-sorted
   witnesses and empty-sort sharpness counterexample.
+
+## References
+
+* Stefan Hetzl, Jannik Vierling, *Quantifier-free induction for lists*, arXiv:2305.08682 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

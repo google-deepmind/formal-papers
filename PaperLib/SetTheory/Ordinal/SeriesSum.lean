@@ -32,6 +32,11 @@ $\sum_{i < \lambda} f(i)$ (`Ordinal.sumIio`) and tail sums $\sum_{\gamma \le i <
 * `Ordinal.natOrderIsoOmega0ToType`, `Ordinal.sumIio_omega0_eq_lift`, `Ordinal.sumIio_omega0`,
   `Ordinal.sumIio_omega0_mul_two_eq_lift`, `Ordinal.sumIio_omega0_mul_two`: bridges from `ω` and
   `ω * 2` ordinal sums to `ℕ`-indexed sums.
+
+## References
+
+* Marco Trombetti, *A note on the series' of ordinal numbers*, arXiv:2201.07345 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -88,27 +93,27 @@ private lemma toType_toOrd_mk {o : Ordinal.{u}} (x : Set.Iio o) :
     (ToType.mk x).toOrd = x :=
   ToType.mk.symm_apply_apply x
 
-private lemma toType_ext {o : Ordinal.{u}} {a b : o.ToType} (h : a.toOrd.1 = b.toOrd.1) :
+private lemma toType_ext {o : Ordinal.{u}} {a b : o.ToType} (h : a.toOrd.val = b.toOrd.val) :
     a = b :=
   ToType.mk.symm.injective (Subtype.ext h)
 
 private lemma toType_le_iff {o : Ordinal.{u}} {a b : o.ToType} :
-    a ≤ b ↔ a.toOrd.1 ≤ b.toOrd.1 :=
+    a ≤ b ↔ a.toOrd.val ≤ b.toOrd.val :=
   ToType.mk.symm.le_iff_le.symm
 
 private noncomputable def toTypeEmbOfLE {a b : Ordinal.{u}} (h : a ≤ b) :
     a.ToType ↪o b.ToType where
-  toFun j := ToType.mk ⟨j.toOrd.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp j.toOrd.2).trans_le h)⟩
+  toFun j := ToType.mk ⟨j.toOrd.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp j.toOrd.property).trans_le h)⟩
   inj' _ _ hEq := toType_ext <| by
-    have h1 := congrArg (fun x : b.ToType ↦ x.toOrd.1) hEq
+    have h1 := congrArg (fun x : b.ToType ↦ x.toOrd.val) hEq
     simpa [toType_toOrd_mk] using h1
   map_rel_iff' {_ _} := by
     change (ToType.mk _ : b.ToType) ≤ ToType.mk _ ↔ _
     rw [toType_le_iff, toType_toOrd_mk, toType_toOrd_mk, toType_le_iff]
 
 private lemma toTypeEmbOfLE_toOrd {a b : Ordinal.{u}} (h : a ≤ b) (j : a.ToType) :
-    (toTypeEmbOfLE h j).toOrd.1 = j.toOrd.1 := by
-  change (ToType.mk ⟨j.toOrd.1, _⟩ : b.ToType).toOrd.1 = j.toOrd.1
+    (toTypeEmbOfLE h j).toOrd.val = j.toOrd.val := by
+  change (ToType.mk ⟨j.toOrd.val, _⟩ : b.ToType).toOrd.val = j.toOrd.val
   rw [toType_toOrd_mk]
 
 private noncomputable def toTypeOrderIsoOfLiftEq {a : Ordinal.{v₁}} {b : Ordinal.{v₂}}
@@ -141,19 +146,20 @@ theorem typein_lt_type_of_initial_embedding
     (hpre : ∀ p : β, p < p₀ → ∃ q : α, emb q = p) :
     typein LT.lt p₀ < typeLT α := by
   let isoIio : Set.Iio p₀ ≃o Set.Iio q₀ :=
-    { toFun := fun p ↦ ⟨(hpre p.1 (Set.mem_Iio.mp p.2)).choose, Set.mem_Iio.mpr (by
-        rw [← emb.lt_iff_lt, (hpre p.1 (Set.mem_Iio.mp p.2)).choose_spec, hq₀]
-        exact Set.mem_Iio.mp p.2)⟩
-      invFun := fun q ↦ ⟨emb q.1, Set.mem_Iio.mpr (by
-        rw [← hq₀]; exact emb.strictMono (Set.mem_Iio.mp q.2))⟩
-      left_inv := fun p ↦ Subtype.ext ((hpre p.1 (Set.mem_Iio.mp p.2)).choose_spec)
-      right_inv := fun q ↦ Subtype.ext (emb.injective (hpre (emb q.1) (by
-        rw [← hq₀]; exact emb.strictMono (Set.mem_Iio.mp q.2))).choose_spec)
+    { toFun := fun p ↦ ⟨(hpre p.val (Set.mem_Iio.mp p.property)).choose, Set.mem_Iio.mpr (by
+        rw [← emb.lt_iff_lt, (hpre p.val (Set.mem_Iio.mp p.property)).choose_spec, hq₀]
+        exact Set.mem_Iio.mp p.property)⟩
+      invFun := fun q ↦ ⟨emb q.val, Set.mem_Iio.mpr (by
+        rw [← hq₀]; exact emb.strictMono (Set.mem_Iio.mp q.property))⟩
+      left_inv := fun p ↦ Subtype.ext ((hpre p.val (Set.mem_Iio.mp p.property)).choose_spec)
+      right_inv := fun q ↦ Subtype.ext (emb.injective (hpre (emb q.val) (by
+        rw [← hq₀]; exact emb.strictMono (Set.mem_Iio.mp q.property))).choose_spec)
       map_rel_iff' := fun {a b} ↦ by
-        change (hpre a.1 (Set.mem_Iio.mp a.2)).choose ≤ (hpre b.1 (Set.mem_Iio.mp b.2)).choose ↔
+        change (hpre a.val (Set.mem_Iio.mp a.property)).choose ≤
+            (hpre b.val (Set.mem_Iio.mp b.property)).choose ↔
           a ≤ b
-        rw [← emb.le_iff_le, (hpre a.1 (Set.mem_Iio.mp a.2)).choose_spec,
-          (hpre b.1 (Set.mem_Iio.mp b.2)).choose_spec]
+        rw [← emb.le_iff_le, (hpre a.val (Set.mem_Iio.mp a.property)).choose_spec,
+          (hpre b.val (Set.mem_Iio.mp b.property)).choose_spec]
         rfl }
   have heq := isoIio.toRelIsoLT.ordinalType_congr
   change typeLT (Set.Iio p₀) = typeLT (Set.Iio q₀) at heq
@@ -186,11 +192,11 @@ theorem sumIio_def (lam : Ordinal.{u}) (f : Set.Iio lam → Ordinal.{v}) :
 
 /-- The tail ordinal sum $\sum_{\gamma \le i < \lambda} f(i)$ over indices in `[γ, λ)`. -/
 def sumIco (γ lam : Ordinal.{u}) (f : Set.Iio lam → Ordinal.{v}) : Ordinal.{max u v} :=
-  iSum fun i : { i : lam.ToType // γ ≤ i.toOrd.1 } ↦ f i.1.toOrd
+  iSum fun i : { i : lam.ToType // γ ≤ i.toOrd.val } ↦ f i.val.toOrd
 
 /-- Unfolding identity for `Ordinal.sumIco`. -/
 theorem sumIco_def (γ lam : Ordinal.{u}) (f : Set.Iio lam → Ordinal.{v}) :
-    sumIco γ lam f = iSum fun i : { i : lam.ToType // γ ≤ i.toOrd.1 } ↦ f i.1.toOrd := by
+    sumIco γ lam f = iSum fun i : { i : lam.ToType // γ ≤ i.toOrd.val } ↦ f i.val.toOrd := by
   rfl
 
 end Definitions
@@ -285,7 +291,7 @@ theorem le_iSum {ι : Type u} [LinearOrder ι] [WellFoundedLT ι] (f : ι → Or
 /-- Restricting an `Ordinal.iSum` to a subtype yields a smaller or equal sum. -/
 theorem iSum_subtype_le {ι : Type u} [LinearOrder ι] [WellFoundedLT ι]
     (f : ι → Ordinal.{v}) (s : Set ι) :
-    iSum (fun i : s ↦ f i.1) ≤ iSum f :=
+    iSum (fun i : s ↦ f i.val) ≤ iSum f :=
   iSum_le_iSum_of_embedding (OrderEmbedding.subtype (· ∈ s)) fun _ ↦ le_rfl
 
 /-- An `Ordinal.iSum` over an empty index type is `0`. -/
@@ -485,7 +491,7 @@ theorem sumIio_congr {a b : Ordinal.{u}} (h : a = b)
     (hf : ∀ x ha hb, f₁ ⟨x, ha⟩ = f₂ ⟨x, hb⟩) :
     sumIio a f₁ = sumIio b f₂ := by
   subst h
-  exact iSum_congr_fun fun i ↦ hf i.toOrd.1 i.toOrd.2 i.toOrd.2
+  exact iSum_congr_fun fun i ↦ hf i.toOrd.val i.toOrd.property i.toOrd.property
 
 /-- Pointwise congruence for `Ordinal.sumIio`. -/
 theorem sumIio_congr_fun {lam : Ordinal.{u}} {f₁ f₂ : Set.Iio lam → Ordinal.{v}}
@@ -500,10 +506,10 @@ theorem sumIio_mono {lam : Ordinal.{u}} {f₁ f₂ : Set.Iio lam → Ordinal.{v}
 /-- Restricting `Ordinal.sumIio` to a smaller ordinal `γ ≤ lam` yields a smaller or equal sum. -/
 theorem sumIio_le_sumIio_of_le {γ lam : Ordinal.{u}} (hγ : γ ≤ lam)
     (f : Set.Iio lam → Ordinal.{v}) :
-    sumIio γ (fun i ↦ f ⟨i.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.2).trans_le hγ)⟩) ≤
+    sumIio γ (fun i ↦ f ⟨i.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.property).trans_le hγ)⟩) ≤
       sumIio lam f := by
   refine iSum_le_iSum_of_embedding (toTypeEmbOfLE hγ) fun i ↦ ?_
-  have h : (toTypeEmbOfLE hγ i).toOrd.1 = i.toOrd.1 := toTypeEmbOfLE_toOrd hγ i
+  have h : (toTypeEmbOfLE hγ i).toOrd.val = i.toOrd.val := toTypeEmbOfLE_toOrd hγ i
   exact le_of_eq (congrArg f (Subtype.ext h.symm))
 
 /-- The sum over ordinals below `0` is `0`. -/
@@ -515,10 +521,11 @@ theorem sumIio_zero (f : Set.Iio (0 : Ordinal.{u}) → Ordinal.{v}) : sumIio 0 f
 as the supremum of the initial sums `sumIio (γ n).1 ...`. -/
 theorem sumIio_cofinal {lam : Ordinal.{u}} (hlim : IsSuccLimit lam)
     {ι : Type*} [Small.{max u v} ι] (γ : ι → Set.Iio lam)
-    (hcof : ∀ δ < lam, ∃ n : ι, δ ≤ (γ n).1) (f : Set.Iio lam → Ordinal.{v}) :
+    (hcof : ∀ δ < lam, ∃ n : ι, δ ≤ (γ n).val) (f : Set.Iio lam → Ordinal.{v}) :
     sumIio lam f =
-      ⨆ n : ι, sumIio (γ n).1 (fun i ↦
-        f ⟨i.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.2).trans (Set.mem_Iio.mp (γ n).2))⟩) := by
+      ⨆ n : ι, sumIio (γ n).val (fun i ↦
+        f ⟨i.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.property).trans (Set.mem_Iio.mp
+            (γ n).property))⟩) := by
   apply le_antisymm
   · apply le_of_forall_lt
     intro c hc
@@ -527,12 +534,13 @@ theorem sumIio_cofinal {lam : Ordinal.{u}} (hlim : IsSuccLimit lam)
     obtain ⟨x₀, rfl⟩ := typein_surj (· < ·) hc
     induction x₀ using Lex.rec with | h x₀ =>
     obtain ⟨i₀, y₀⟩ := x₀
-    obtain ⟨n, hn⟩ := hcof (i₀.toOrd.1 + 1) (hlim.succ_lt (Set.mem_Iio.mp i₀.toOrd.2))
-    have hi₀ : i₀.toOrd.1 < (γ n).1 := lt_of_lt_of_le (lt_succ _) hn
-    let δ := (γ n).1
-    have hδ : δ ≤ lam := (Set.mem_Iio.mp (γ n).2).le
+    obtain ⟨n, hn⟩ := hcof (i₀.toOrd.val + 1) (hlim.succ_lt (Set.mem_Iio.mp i₀.toOrd.property))
+    have hi₀ : i₀.toOrd.val < (γ n).val := lt_of_lt_of_le (lt_succ _) hn
+    let δ := (γ n).val
+    have hδ : δ ≤ lam := (Set.mem_Iio.mp (γ n).property).le
     let fδ : Set.Iio δ → Ordinal.{v} :=
-      fun i ↦ f ⟨i.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.2).trans (Set.mem_Iio.mp (γ n).2))⟩
+      fun i ↦ f ⟨i.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.property).trans (Set.mem_Iio.mp
+          (γ n).property))⟩
     let _instδ : IsWellOrder (Σₗ j : δ.ToType, (fδ j.toOrd).ToType) (· < ·) := isWellOrderSigmaLex
     let emb : δ.ToType ↪o lam.ToType := toTypeEmbOfLE hδ
     have hemb : ∀ j : δ.ToType, fδ j.toOrd = f (emb j).toOrd := fun j ↦ by
@@ -544,7 +552,7 @@ theorem sumIio_cofinal {lam : Ordinal.{u}} (hlim : IsSuccLimit lam)
       OrderEmbedding.sigmaLexMap emb fun j ↦ (toTypeOrderIsoOfEq (hemb j)).toOrderEmbedding
     have hx₀_pre : ∃ q₀, bigEmb q₀ = toLex ⟨i₀, y₀⟩ := by
       obtain ⟨k₀, hk₀⟩ : ∃ k₀ : δ.ToType, emb k₀ = i₀ :=
-        ⟨ToType.mk ⟨i₀.toOrd.1, Set.mem_Iio.mpr hi₀⟩,
+        ⟨ToType.mk ⟨i₀.toOrd.val, Set.mem_Iio.mpr hi₀⟩,
           toType_ext (by rw [toTypeEmbOfLE_toOrd, toType_toOrd_mk])⟩
       subst hk₀
       refine ⟨toLex ⟨k₀, (toTypeOrderIsoOfEq (hemb k₀)).symm y₀⟩, ?_⟩
@@ -562,10 +570,10 @@ theorem sumIio_cofinal {lam : Ordinal.{u}} (hlim : IsSuccLimit lam)
         rcases hp with hlt | ⟨heq, _⟩
         · exact hlt.le
         · exact heq.le
-      have hi'_lt : i'.toOrd.1 < δ :=
+      have hi'_lt : i'.toOrd.val < δ :=
         lt_of_le_of_lt (toType_le_iff.mp hi'_le) hi₀
       obtain ⟨k', hk'⟩ : ∃ k' : δ.ToType, emb k' = i' :=
-        ⟨ToType.mk ⟨i'.toOrd.1, Set.mem_Iio.mpr hi'_lt⟩,
+        ⟨ToType.mk ⟨i'.toOrd.val, Set.mem_Iio.mpr hi'_lt⟩,
           toType_ext (by rw [toTypeEmbOfLE_toOrd, toType_toOrd_mk])⟩
       subst hk'
       refine ⟨toLex ⟨k', (toTypeOrderIsoOfEq (hemb k')).symm z'⟩, ?_⟩
@@ -577,18 +585,19 @@ theorem sumIio_cofinal {lam : Ordinal.{u}} (hlim : IsSuccLimit lam)
     have hc_lt : typein LT.lt (toLex ⟨i₀, y₀⟩ : Σₗ i : lam.ToType, (f i.toOrd).ToType) <
         sumIio δ fδ := by
       simpa [sumIio_def, iSum_def] using typein_lt_type_of_initial_embedding bigEmb hq₀ hpre
-    exact lt_of_lt_of_le hc_lt (Ordinal.le_iSup (fun m ↦ sumIio (γ m).1 _) n)
+    exact lt_of_lt_of_le hc_lt (Ordinal.le_iSup (fun m ↦ sumIio (γ m).val _) n)
   · apply Ordinal.iSup_le
     intro n
-    exact sumIio_le_sumIio_of_le (Set.mem_Iio.mp (γ n).2).le f
+    exact sumIio_le_sumIio_of_le (Set.mem_Iio.mp (γ n).property).le f
 
 /-- Limit continuity of `Ordinal.sumIio`: at any limit ordinal `lam`,
 $\sum_{i < \lambda} f(i) = \bigsqcup_{\delta < \lambda} \sum_{i < \delta} f(i)$. -/
 theorem sumIio_limit {lam : Ordinal.{u}} (hlim : IsSuccLimit lam)
     (f : Set.Iio lam → Ordinal.{v}) :
     sumIio lam f =
-      ⨆ δ : Set.Iio lam, sumIio δ.1 (fun i ↦
-        f ⟨i.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.2).trans (Set.mem_Iio.mp δ.2))⟩) := by
+      ⨆ δ : Set.Iio lam, sumIio δ.val (fun i ↦
+        f ⟨i.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.property).trans
+            (Set.mem_Iio.mp δ.property))⟩) := by
   have _ : Small.{max u v} (Set.Iio lam) :=
     ⟨⟨ULift.{v} (Shrink.{u} (Set.Iio lam)),
       ⟨(equivShrink.{u} (Set.Iio lam)).trans Equiv.ulift.symm⟩⟩⟩
@@ -598,20 +607,21 @@ theorem sumIio_limit {lam : Ordinal.{u}} (hlim : IsSuccLimit lam)
 $\sum_{i < \lambda} f(i) = \sum_{i < \gamma} f(i) + \sum_{\gamma \le i < \lambda} f(i)$. -/
 theorem sumIio_split {γ lam : Ordinal.{u}} (hγ : γ ≤ lam) (f : Set.Iio lam → Ordinal.{v}) :
     sumIio lam f =
-      sumIio γ (fun i ↦ f ⟨i.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.2).trans_le hγ)⟩) +
+      sumIio γ (fun i ↦ f ⟨i.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.property).trans_le hγ)⟩) +
         sumIco γ lam f := by
-  let e : γ.ToType ⊕ₗ { i : lam.ToType // γ ≤ i.toOrd.1 } ≃o lam.ToType :=
+  let e : γ.ToType ⊕ₗ { i : lam.ToType // γ ≤ i.toOrd.val } ≃o lam.ToType :=
     { toFun := fun s ↦ Sum.elim
-        (fun i ↦ ToType.mk ⟨i.toOrd.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.toOrd.2).trans_le hγ)⟩)
-        (fun j ↦ j.1) (ofLex s)
+        (fun i ↦ ToType.mk ⟨i.toOrd.val, Set.mem_Iio.mpr
+            ((Set.mem_Iio.mp i.toOrd.property).trans_le hγ)⟩)
+        (fun j ↦ j.val) (ofLex s)
       invFun := fun i ↦
-        if h : i.toOrd.1 < γ then toLex (Sum.inl (ToType.mk ⟨i.toOrd.1, Set.mem_Iio.mpr h⟩))
+        if h : i.toOrd.val < γ then toLex (Sum.inl (ToType.mk ⟨i.toOrd.val, Set.mem_Iio.mpr h⟩))
         else toLex (Sum.inr ⟨i, not_lt.mp h⟩)
       left_inv := fun s ↦ by
         induction s using Lex.rec with | h s =>
         cases s with
         | inl i =>
-          have hi : i.toOrd.1 < γ := Set.mem_Iio.mp i.toOrd.2
+          have hi : i.toOrd.val < γ := Set.mem_Iio.mp i.toOrd.property
           dsimp only [ofLex_toLex, Sum.elim_inl]
           split_ifs with h
           · congr 1
@@ -619,13 +629,13 @@ theorem sumIio_split {γ lam : Ordinal.{u}} (hγ : γ ≤ lam) (f : Set.Iio lam 
             simp only [toType_toOrd_mk]
           · exact (h (by simpa [toType_toOrd_mk] using hi)).elim
         | inr j =>
-          have hj : ¬ j.1.toOrd.1 < γ := not_lt.mpr j.2
+          have hj : ¬ j.val.toOrd.val < γ := not_lt.mpr j.property
           dsimp only [ofLex_toLex, Sum.elim_inr]
-          by_cases h : j.1.toOrd.1 < γ
+          by_cases h : j.val.toOrd.val < γ
           · exact (hj h).elim
           · simp only [h, ↓reduceDIte]
       right_inv := fun i ↦ by
-        by_cases h : i.toOrd.1 < γ
+        by_cases h : i.toOrd.val < γ
         · simp only [h, ↓reduceDIte, ofLex_toLex, Sum.elim_inl]
           exact toType_ext (by rw [toType_toOrd_mk, toType_toOrd_mk])
         · simp only [h, ↓reduceDIte, ofLex_toLex, Sum.elim_inr]
@@ -644,38 +654,38 @@ theorem sumIio_split {γ lam : Ordinal.{u}} (hγ : γ ≤ lam) (f : Set.Iio lam 
             dsimp only [Equiv.coe_fn_mk, ofLex_toLex, Sum.elim_inl, Sum.elim_inr]
             refine iff_of_true ?_ (Sum.Lex.inl_le_inr _ _)
             rw [toType_le_iff, toType_toOrd_mk]
-            exact ((Set.mem_Iio.mp i₁.toOrd.2).trans_le j₂.2).le
+            exact ((Set.mem_Iio.mp i₁.toOrd.property).trans_le j₂.property).le
         | inr j₁ =>
           cases s₂ with
           | inl i₂ =>
             dsimp only [Equiv.coe_fn_mk, ofLex_toLex, Sum.elim_inl, Sum.elim_inr]
             refine iff_of_false ?_ Sum.Lex.not_inr_le_inl
             rw [toType_le_iff, toType_toOrd_mk, not_le]
-            exact (Set.mem_Iio.mp i₂.toOrd.2).trans_le j₁.2
+            exact (Set.mem_Iio.mp i₂.toOrd.property).trans_le j₁.property
           | inr j₂ =>
             dsimp only [Equiv.coe_fn_mk, ofLex_toLex, Sum.elim_inr]
             rw [Sum.Lex.inr_le_inr_iff]
             rfl }
-  let g : γ.ToType ⊕ₗ { i : lam.ToType // γ ≤ i.toOrd.1 } → Ordinal.{v} := fun s ↦ Sum.elim
-    (fun i ↦ f ⟨i.toOrd.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.toOrd.2).trans_le hγ)⟩)
-    (fun j ↦ f j.1.toOrd) (ofLex s)
+  let g : γ.ToType ⊕ₗ { i : lam.ToType // γ ≤ i.toOrd.val } → Ordinal.{v} := fun s ↦ Sum.elim
+    (fun i ↦ f ⟨i.toOrd.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.toOrd.property).trans_le hγ)⟩)
+    (fun j ↦ f j.val.toOrd) (ofLex s)
   have hc : iSum (fun i : lam.ToType ↦ f i.toOrd) = iSum g :=
     iSum_congr e.symm fun i ↦ by
       rcases hs : ofLex (e.symm i) with i' | j'
       · have his : e.symm i = toLex (Sum.inl i') := by rw [← hs, toLex_ofLex]
         have hi : i = e (toLex (Sum.inl i')) := by rw [← his, e.apply_symm_apply]
-        have hval : i.toOrd.1 = i'.toOrd.1 := by
-          have := congrArg (fun x : lam.ToType ↦ x.toOrd.1) hi
+        have hval : i.toOrd.val = i'.toOrd.val := by
+          have := congrArg (fun x : lam.ToType ↦ x.toOrd.val) hi
           simpa [e, toType_toOrd_mk] using this
-        have hgx : g (e.symm i) = f ⟨i'.toOrd.1,
-            Set.mem_Iio.mpr ((Set.mem_Iio.mp i'.toOrd.2).trans_le hγ)⟩ := by
+        have hgx : g (e.symm i) = f ⟨i'.toOrd.val,
+            Set.mem_Iio.mpr ((Set.mem_Iio.mp i'.toOrd.property).trans_le hγ)⟩ := by
           dsimp only [g]; rw [hs, Sum.elim_inl]
         rw [hgx]
         congr 1; exact Subtype.ext hval
       · have his : e.symm i = toLex (Sum.inr j') := by rw [← hs, toLex_ofLex]
         have hi : i = e (toLex (Sum.inr j')) := by rw [← his, e.apply_symm_apply]
-        have hi' : i = j'.1 := hi
-        have hgx : g (e.symm i) = f j'.1.toOrd := by
+        have hi' : i = j'.val := hi
+        have hgx : g (e.symm i) = f j'.val.toOrd := by
           dsimp only [g]; rw [hs, Sum.elim_inr]
         rw [hgx, hi']
   rw [sumIio_def, hc, iSum_sumLex]
@@ -692,15 +702,15 @@ theorem sumIco_zero (lam : Ordinal.{u}) (f : Set.Iio lam → Ordinal.{v}) :
 /-- When `lam ≤ γ`, the tail sum `Ordinal.sumIco γ lam f` is `0`. -/
 theorem sumIco_of_le {γ lam : Ordinal.{u}} (h : lam ≤ γ) (f : Set.Iio lam → Ordinal.{v}) :
     sumIco γ lam f = 0 := by
-  have hemp : IsEmpty { i : lam.ToType // γ ≤ i.toOrd.1 } :=
-    ⟨fun i ↦ lt_irrefl _ ((h.trans i.2).trans_lt (Set.mem_Iio.mp i.1.toOrd.2))⟩
+  have hemp : IsEmpty { i : lam.ToType // γ ≤ i.toOrd.val } :=
+    ⟨fun i ↦ lt_irrefl _ ((h.trans i.property).trans_lt (Set.mem_Iio.mp i.val.toOrd.property))⟩
   exact iSum_empty _
 
 /-- Tail sums `Ordinal.sumIco γ lam f` are antitone in the lower cutoff `γ`. -/
 theorem sumIco_antitone {γ₁ γ₂ lam : Ordinal.{u}} (h : γ₁ ≤ γ₂)
     (f : Set.Iio lam → Ordinal.{v}) : sumIco γ₂ lam f ≤ sumIco γ₁ lam f := by
-  let emb : { i : lam.ToType // γ₂ ≤ i.toOrd.1 } ↪o { i : lam.ToType // γ₁ ≤ i.toOrd.1 } :=
-    { toFun := fun i ↦ ⟨i.1, h.trans i.2⟩
+  let emb : { i : lam.ToType // γ₂ ≤ i.toOrd.val } ↪o { i : lam.ToType // γ₁ ≤ i.toOrd.val } :=
+    { toFun := fun i ↦ ⟨i.val, h.trans i.property⟩
       inj' := fun ⟨_, _⟩ ⟨_, _⟩ hab ↦ by cases hab; rfl
       map_rel_iff' := Iff.rfl }
   exact iSum_le_iSum_of_embedding emb fun _ ↦ le_rfl
@@ -710,21 +720,23 @@ $\sum_{\gamma \le i < \lambda} f(i) = \sum_{j < \lambda - \gamma} f(\gamma + j)$
 theorem sumIco_eq_sumIio_sub (γ lam : Ordinal.{u}) (f : Set.Iio lam → Ordinal.{v}) :
     sumIco γ lam f =
       sumIio (lam - γ)
-        (fun j ↦ f ⟨γ + j.1, Set.mem_Iio.mpr (lt_sub.mp (Set.mem_Iio.mp j.2))⟩) := by
-  let e : (lam - γ).ToType ≃o { i : lam.ToType // γ ≤ i.toOrd.1 } :=
+        (fun j ↦ f ⟨γ + j.val, Set.mem_Iio.mpr (lt_sub.mp (Set.mem_Iio.mp j.property))⟩) := by
+  let e : (lam - γ).ToType ≃o { i : lam.ToType // γ ≤ i.toOrd.val } :=
     { toFun := fun j ↦
-        ⟨ToType.mk ⟨γ + j.toOrd.1, Set.mem_Iio.mpr (lt_sub.mp (Set.mem_Iio.mp j.toOrd.2))⟩, by
+        ⟨ToType.mk ⟨γ +
+            j.toOrd.val, Set.mem_Iio.mpr (lt_sub.mp (Set.mem_Iio.mp j.toOrd.property))⟩, by
           rw [toType_toOrd_mk]
           exact le_self_add⟩
-      invFun := fun i ↦ ToType.mk ⟨i.1.toOrd.1 - γ, Set.mem_Iio.mpr (by
-        rw [lt_sub, Ordinal.add_sub_cancel_of_le i.2]
-        exact Set.mem_Iio.mp i.1.toOrd.2)⟩
+      invFun := fun i ↦ ToType.mk ⟨i.val.toOrd.val - γ, Set.mem_Iio.mpr (by
+        rw [lt_sub, Ordinal.add_sub_cancel_of_le i.property]
+        exact Set.mem_Iio.mp i.val.toOrd.property)⟩
       left_inv := fun j ↦ toType_ext (by
         simp only [toType_toOrd_mk, add_sub_cancel])
       right_inv := fun i ↦ Subtype.ext <| toType_ext (by
-        simp only [toType_toOrd_mk, Ordinal.add_sub_cancel_of_le i.2])
+        simp only [toType_toOrd_mk, Ordinal.add_sub_cancel_of_le i.property])
       map_rel_iff' := fun {a b} ↦ by
-        change (ToType.mk ⟨γ + a.toOrd.1, _⟩ : lam.ToType) ≤ ToType.mk ⟨γ + b.toOrd.1, _⟩ ↔ a ≤ b
+        change (ToType.mk ⟨γ + a.toOrd.val, _⟩ : lam.ToType) ≤ ToType.mk ⟨γ + b.toOrd.val, _⟩ ↔
+            a ≤ b
         rw [toType_le_iff, toType_toOrd_mk, toType_toOrd_mk, add_le_add_iff_left, toType_le_iff] }
   exact (iSum_congr e fun j ↦ by
     dsimp only [e, RelIso.coe_fn_mk, Equiv.coe_fn_mk]
@@ -734,9 +746,10 @@ theorem sumIco_eq_sumIio_sub (γ lam : Ordinal.{u}) (f : Set.Iio lam → Ordinal
 $\sum_{i < \alpha + \beta} f(i) = \sum_{i < \alpha} f(i) + \sum_{j < \beta} f(\alpha + j)$. -/
 theorem sumIio_add (α β : Ordinal.{u}) (f : Set.Iio (α + β) → Ordinal.{v}) :
     sumIio (α + β) f =
-      sumIio α (fun i ↦ f ⟨i.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.2).trans_le le_self_add)⟩) +
-        sumIio β (fun j ↦ f ⟨α + j.1,
-          Set.mem_Iio.mpr ((add_lt_add_iff_left α).mpr (Set.mem_Iio.mp j.2))⟩) := by
+      sumIio α (fun i ↦ f ⟨i.val, Set.mem_Iio.mpr
+          ((Set.mem_Iio.mp i.property).trans_le le_self_add)⟩) +
+        sumIio β (fun j ↦ f ⟨α + j.val,
+          Set.mem_Iio.mpr ((add_lt_add_iff_left α).mpr (Set.mem_Iio.mp j.property))⟩) := by
   rw [sumIio_split (le_self_add : α ≤ α + β) f, sumIco_eq_sumIio_sub]
   congr 1
   exact sumIio_congr (add_sub_cancel α β) (fun _ _ _ ↦ rfl)
@@ -745,7 +758,8 @@ theorem sumIio_add (α β : Ordinal.{u}) (f : Set.Iio (α + β) → Ordinal.{v})
 $\sum_{i < \gamma + 1} f(i) = \sum_{i < \gamma} f(i) + \mathrm{lift}(f(\gamma))$. -/
 theorem sumIio_add_one (γ : Ordinal.{u}) (f : Set.Iio (γ + 1) → Ordinal.{v}) :
     sumIio (γ + 1) f =
-      sumIio γ (fun i ↦ f ⟨i.1, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.2).trans (lt_add_one γ))⟩) +
+      sumIio γ (fun i ↦ f ⟨i.val, Set.mem_Iio.mpr ((Set.mem_Iio.mp i.property).trans
+          (lt_add_one γ))⟩) +
         lift.{u} (f ⟨γ, Set.mem_Iio.mpr (lt_add_one γ)⟩) := by
   rw [sumIio_add γ 1 f]
   congr 1
@@ -753,30 +767,30 @@ theorem sumIio_add_one (γ : Ordinal.{u}) (f : Set.Iio (γ + 1) → Ordinal.{v})
   let _ : Unique (1 : Ordinal.{u}).ToType :=
     { default := z0
       uniq := fun j ↦ toType_ext (by
-        have hj : j.toOrd.1 < 1 := Set.mem_Iio.mp j.toOrd.2
-        have hj0 : j.toOrd.1 = 0 := by simpa using hj
-        change j.toOrd.1 = (ToType.mk ⟨0, Set.mem_Iio.mpr zero_lt_one⟩).toOrd.1
+        have hj : j.toOrd.val < 1 := Set.mem_Iio.mp j.toOrd.property
+        have hj0 : j.toOrd.val = 0 := by simpa using hj
+        change j.toOrd.val = (ToType.mk ⟨0, Set.mem_Iio.mpr zero_lt_one⟩).toOrd.val
         rw [toType_toOrd_mk, hj0]) }
   rw [sumIio_def, iSum_unique]
   congr 1
   refine congrArg f (Subtype.ext ?_)
-  change γ + z0.toOrd.1 = γ
-  have hz0 : z0.toOrd.1 = 0 := by
-    change (ToType.mk ⟨0, Set.mem_Iio.mpr zero_lt_one⟩ : (1 : Ordinal.{u}).ToType).toOrd.1 = 0
+  change γ + z0.toOrd.val = γ
+  have hz0 : z0.toOrd.val = 0 := by
+    change (ToType.mk ⟨0, Set.mem_Iio.mpr zero_lt_one⟩ : (1 : Ordinal.{u}).ToType).toOrd.val = 0
     rw [toType_toOrd_mk]
   rw [hz0, add_zero]
 
 /-- Order isomorphism between `ℕ` and `(ω : Ordinal.{u}).ToType`. -/
 noncomputable def natOrderIsoOmega0ToType : ℕ ≃o (ω : Ordinal.{u}).ToType :=
   { toFun := fun n ↦ ToType.mk ⟨(n : Ordinal.{u}), Set.mem_Iio.mpr (natCast_lt_omega0 n)⟩
-    invFun := fun i ↦ (lt_omega0.mp (Set.mem_Iio.mp i.toOrd.2)).choose
+    invFun := fun i ↦ (lt_omega0.mp (Set.mem_Iio.mp i.toOrd.property)).choose
     left_inv := fun n ↦ by
       have h := (lt_omega0.mp (Set.mem_Iio.mp (Set.mem_Iio.mpr (natCast_lt_omega0 n)))).choose_spec
       simp only [toType_toOrd_mk] at h ⊢
       exact Nat.cast_inj.mp h.symm
     right_inv := fun i ↦ toType_ext (by
       rw [toType_toOrd_mk]
-      exact (lt_omega0.mp (Set.mem_Iio.mp i.toOrd.2)).choose_spec.symm)
+      exact (lt_omega0.mp (Set.mem_Iio.mp i.toOrd.property)).choose_spec.symm)
     map_rel_iff' := fun {m n} ↦ by
       dsimp only [Equiv.coe_fn_mk]
       rw [toType_le_iff, toType_toOrd_mk, toType_toOrd_mk, Nat.cast_le] }
@@ -789,8 +803,8 @@ theorem natOrderIsoOmega0ToType_apply (n : ℕ) :
 
 @[simp]
 theorem natOrderIsoOmega0ToType_symm_toOrd (i : (ω : Ordinal.{u}).ToType) :
-    ((natOrderIsoOmega0ToType.{u}.symm i : ℕ) : Ordinal.{u}) = i.toOrd.1 :=
-  (lt_omega0.mp (Set.mem_Iio.mp i.toOrd.2)).choose_spec.symm
+    ((natOrderIsoOmega0ToType.{u}.symm i : ℕ) : Ordinal.{u}) = i.toOrd.val :=
+  (lt_omega0.mp (Set.mem_Iio.mp i.toOrd.property)).choose_spec.symm
 
 /-- Cross-universe evaluation of `Ordinal.sumIio` at `ω`:
 $\sum_{i < \omega} f(i) = \mathrm{lift}\bigl(\sum_{n \in \mathbb{N}} f(n)\bigr)$. -/
@@ -823,7 +837,7 @@ theorem sumIio_omega0_mul_two_eq_lift (f : Set.Iio (ω * 2 : Ordinal.{u}) → Or
         exact (add_lt_add_iff_left ω).mpr (natCast_lt_omega0 n))⟩) := by
   have hmul : (ω * 2 : Ordinal.{u}) = ω + ω := Ordinal.mul_two ω
   rw [sumIio_congr hmul
-      (f₂ := fun i ↦ f ⟨i.1, Set.mem_Iio.mpr (hmul.symm ▸ Set.mem_Iio.mp i.2)⟩)
+      (f₂ := fun i ↦ f ⟨i.val, Set.mem_Iio.mpr (hmul.symm ▸ Set.mem_Iio.mp i.property)⟩)
       (fun _ _ _ ↦ rfl),
     sumIio_add ω ω, sumIio_omega0_eq_lift, sumIio_omega0_eq_lift]
 

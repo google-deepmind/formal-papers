@@ -27,6 +27,11 @@ using standard Lean axioms:
 3. Every Leinster group of order $p^3 q$ is isomorphic to `Group.leinsterFiftySix`
    ($C_7 \rtimes C_8$; `Group.isLeinster_leinsterFiftySix`,
    `Group.isMulEquiv_leinsterFiftySix_of_isLeinster_of_card_eq_prime_cube_mul_prime`).
+
+## References
+
+* Sekhar Jyoti Baishya, *On Leinster groups of order pqrs*, arXiv:1911.04829 (2019) (source
+  licensed under CC0 1.0).
 -/
 
 public section
@@ -102,7 +107,7 @@ private lemma card_sylow_of_mul_pow {G : Type*} [Group G] [Finite G] {p q k m : 
     (hcard : Nat.card G = p ^ k * q ^ m) (P : Sylow p G) : Nat.card P = p ^ k := by
   have : Fact p.Prime := ⟨hp⟩
   rw [P.card_eq_multiplicity, hcard, Nat.factorization_mul (pow_ne_zero k hp.ne_zero)
-    (pow_ne_zero m hq.ne_zero), Finsupp.add_apply, hp.factorization_pow, Finsupp.single_eq_same,
+    (pow_ne_zero m hq.ne_zero), add_apply, hp.factorization_pow, Finsupp.single_eq_same,
     Nat.factorization_eq_zero_of_not_dvd fun h ↦
       hpq ((Nat.prime_dvd_prime_iff_eq hp hq).mp (hp.dvd_of_dvd_pow h)), add_zero]
 
@@ -141,7 +146,8 @@ private lemma inf_eq_bot_of_not_le_of_prime_card {G : Type*} [Group G] [Finite G
 
 private lemma zpowers_coe_eq_of_forall_mem_zpowers {G : Type*} [Group G] [Finite G]
     (K : Subgroup G) {a₀ : K} (ha₀ : ∀ z : K, z ∈ Subgroup.zpowers a₀) :
-    Subgroup.zpowers (a₀ : G) = K := Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr a₀.2)
+    Subgroup.zpowers (a₀ : G) = K :=
+        Subgroup.eq_of_le_of_card_ge (Subgroup.zpowers_le.mpr a₀.property)
   (by rw [Nat.card_zpowers, Subgroup.orderOf_coe, ← Nat.card_zpowers,
     (eq_top_iff.mpr fun z _ ↦ ha₀ z : Subgroup.zpowers a₀ = ⊤), Subgroup.card_top])
 
@@ -160,8 +166,9 @@ private lemma card_and_sum_filter_normalSublattice_ge_eq {G : Type*} [Group G] [
   let e := QuotientGroup.normalSublatticeOrderIsoIci N
   let eqv : Subgroup.normalSublattice (G ⧸ N) ≃
       ↥(Finset.univ.filter (fun M : Subgroup.normalSublattice G ↦ N ≤ (M : Subgroup G))) :=
-    { toFun := fun K ↦ ⟨(e K).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Set.mem_Ici.mp (e K).2⟩⟩
-      invFun := fun M ↦ e.symm ⟨M.1, Set.mem_Ici.mpr (Finset.mem_filter.mp M.2).2⟩
+    { toFun := fun K ↦ ⟨(e K).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Set.mem_Ici.mp
+        (e K).property⟩⟩
+      invFun := fun M ↦ e.symm ⟨M.val, Set.mem_Ici.mpr (Finset.mem_filter.mp M.property).2⟩
       left_inv := fun _ ↦ by simp
       right_inv := fun _ ↦ Subtype.ext (by simp) }
   refine ⟨by rw [← Fintype.card_coe, normalSubgroupCount_def, Nat.card_eq_fintype_card]
@@ -169,12 +176,12 @@ private lemma card_and_sum_filter_normalSublattice_ge_eq {G : Type*} [Group G] [
   rw [normalSubgroupOrderSum_eq_sum, Finset.mul_sum, ← Finset.sum_coe_sort _
     (fun M : Subgroup.normalSublattice G ↦ Nat.card (M : Subgroup G))]
   refine (Fintype.sum_equiv eqv _ _ fun K ↦ ?_).symm
-  have hidx : ((eqv K).1 : Subgroup G).index = (K : Subgroup (G ⧸ N)).index :=
+  have hidx : ((eqv K).val : Subgroup G).index = (K : Subgroup (G ⧸ N)).index :=
     (QuotientGroup.coe_normalSublatticeOrderIsoIci_apply N K) ▸
       (K : Subgroup (G ⧸ N)).index_comap_of_surjective (QuotientGroup.mk'_surjective N)
   exact mul_right_cancel₀ (K : Subgroup (G ⧸ N)).index_ne_zero_of_finite (by
     rw [mul_assoc, (K : Subgroup (G ⧸ N)).card_mul_index, ← Subgroup.index_eq_card,
-      N.card_mul_index, ← ((eqv K).1 : Subgroup G).card_mul_index, hidx])
+      N.card_mul_index, ← ((eqv K).val : Subgroup G).card_mul_index, hidx])
 
 private lemma card_and_sum_filter_normalSublattice_not_le_of_le_center {G : Type*} [Group G]
     [Finite G] [Fintype (Subgroup.normalSublattice G)] (A C : Subgroup G)
@@ -187,18 +194,18 @@ private lemma card_and_sum_filter_normalSublattice_not_le_of_le_center {G : Type
       Nat.card (M : Subgroup G) = normalSubgroupOrderSum C := by
   let _ := fintypeNormalSublattice C
   have : IsMulCommutative C :=
-    ⟨⟨fun x y ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hCZ x.2) y).symm⟩⟩
+    ⟨⟨fun x y ↦ Subtype.ext (Subgroup.mem_center_iff.mp (hCZ x.property) y).symm⟩⟩
   let S_out := Finset.univ.filter (fun M : Subgroup.normalSublattice G ↦ ¬ A ≤ (M : Subgroup G))
-  have hmem {M : ↥S_out} : ¬ A ≤ (M.1 : Subgroup G) :=
-    (Finset.mem_filter.mp (show M.1 ∈ Finset.univ.filter _ from M.2)).2
+  have hmem {M : ↥S_out} : ¬ A ≤ (M.val : Subgroup G) :=
+    (Finset.mem_filter.mp (show M.val ∈ Finset.univ.filter _ from M.property)).2
   let heqv : ↥S_out ≃ Subgroup.normalSublattice C :=
-    { toFun := fun M ↦ ⟨(M.1 : Subgroup G).subgroupOf C,
+    { toFun := fun M ↦ ⟨(M.val : Subgroup G).subgroupOf C,
         Subgroup.mem_normalSublattice_iff.mpr (Subgroup.normal_of_isMulCommutative _)⟩
       invFun := fun K ↦ ⟨⟨(K : Subgroup C).map C.subtype, Subgroup.mem_normalSublattice_iff.mpr
         (normal_of_le_center ((Subgroup.map_subtype_le _).trans hCZ))⟩, Finset.mem_filter.mpr
           ⟨Finset.mem_univ _, fun hle ↦ hnotAC (hle.trans (Subgroup.map_subtype_le _))⟩⟩
       left_inv := fun M ↦
-        Subtype.ext (Subtype.ext (by simp [Subgroup.map_subgroupOf_eq_of_le (h_le_C M.1 hmem)]))
+        Subtype.ext (Subtype.ext (by simp [Subgroup.map_subgroupOf_eq_of_le (h_le_C M.val hmem)]))
       right_inv := fun K ↦ Subtype.ext (by
         ext ⟨x, hx⟩; simp only [Subgroup.mem_subgroupOf, Subgroup.mem_map, Subgroup.coe_subtype]
         exact ⟨fun ⟨y, hy, hyx⟩ ↦ (show y = ⟨x, hx⟩ from Subtype.ext hyx) ▸ hy,
@@ -206,8 +213,8 @@ private lemma card_and_sum_filter_normalSublattice_not_le_of_le_center {G : Type
   exact ⟨by rw [← Fintype.card_coe, Fintype.card_congr heqv, ← Nat.card_eq_fintype_card,
       ← normalSubgroupCount_def],
     by rw [← Finset.sum_coe_sort S_out (fun M ↦ Nat.card (M : Subgroup G)),
-      Finset.sum_congr rfl (fun M _ ↦ (card_subgroupOf_le (h_le_C M.1 hmem)).symm),
-      Fintype.sum_equiv heqv (fun M ↦ Nat.card ((M.1 : Subgroup G).subgroupOf C))
+      Finset.sum_congr rfl (fun M _ ↦ (card_subgroupOf_le (h_le_C M.val hmem)).symm),
+      Fintype.sum_equiv heqv (fun M ↦ Nat.card ((M.val : Subgroup G).subgroupOf C))
         (fun K ↦ Nat.card (K : Subgroup C)) (fun _ ↦ rfl), ← normalSubgroupOrderSum_eq_sum]⟩
 
 private lemma normalSubgroupCount_and_sum_split_center {G : Type*} [Group G] [Finite G]
@@ -302,7 +309,7 @@ private lemma exists_subgroup_sq_of_dvd {G : Type*} [Group G] [Finite G] {r s : 
   obtain ⟨R⟩ := (inferInstance : Nonempty (Sylow r M))
   exact ⟨R.toSubgroup.map M.subtype, Subgroup.map_subtype_le _, by
     rw [Subgroup.card_map_of_injective M.subtype_injective, R.card_eq_multiplicity, hm,
-      Nat.factorization_mul (pow_ne_zero 2 hr.ne_zero) hm_ne, Finsupp.add_apply,
+      Nat.factorization_mul (pow_ne_zero 2 hr.ne_zero) hm_ne, add_apply,
       hr.factorization_pow, Finsupp.single_eq_same, Nat.factorization_eq_zero_of_not_dvd hndr,
       add_zero]⟩
 
@@ -436,7 +443,7 @@ private lemma not_isLeinster_thirtySix_of_not_normal_sylow {G : Type*} [Group G]
   let _ := fintypeNormalSublattice G
   have himg (N : Subgroup.normalSublattice G) (_ : N ∈ Finset.univ) :
       Nat.card (N : Subgroup G) ∈ ({1, 3, 4, 12, 36} : Finset ℕ) := by
-    have : (N : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N.2
+    have : (N : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N.property
     have hmem : Nat.card (N : Subgroup G) ∈ (36 : ℕ).divisors :=
       Nat.mem_divisors.mpr ⟨hcard ▸ Subgroup.card_subgroup_dvd_card _, by decide⟩
     rw [show (36 : ℕ).divisors = {1, 2, 3, 4, 6, 9, 12, 18, 36} by decide] at hmem
@@ -448,8 +455,8 @@ private lemma not_isLeinster_thirtySix_of_not_normal_sylow {G : Type*} [Group G]
     fun N₁ _ N₂ _ heq ↦ by
       have hmem1 := himg N₁ (Finset.mem_univ _)
       simp only [Finset.mem_insert, Finset.mem_singleton] at hmem1
-      have : (N₁ : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N₁.2
-      have : (N₂ : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N₂.2
+      have : (N₁ : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N₁.property
+      have : (N₂ : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N₂.property
       refine Subtype.ext ?_
       rcases hmem1 with h1 | h3 | h4 | h12 | h36 <;>
         [exact ((N₁ : Subgroup G).eq_bot_iff_card.mpr h1).trans
@@ -625,7 +632,7 @@ private lemma card_order_q_normalSubgroups_eq_succ_of_three_le {G : Type*} [Grou
         (by rw [card_subgroupOf_le hK₁Q, card_subgroupOf_le hK₂Q, hK₁_c, hK₂_c]))))
   have h12_inf : (K₁ : Subgroup G) ⊓ K₂ = ⊥ := ((K₁ : Subgroup G) ⊓ K₂).eq_bot_iff_card.mpr
     (card_inf_eq_one_of_ne_of_card_prime hq (fun h ↦ h12 (Subtype.ext h)) hK₁_c hK₂_c)
-  have : (K₁ : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp K₁.2
+  have : (K₁ : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp K₁.property
   have h12_sup : (K₁ : Subgroup G) ⊔ K₂ = Q.toSubgroup := Subgroup.eq_of_le_of_card_ge
     (sup_le hK₁Q hK₂Q) (by rw [card_sup_sq_of_ne_of_card_prime hq
       (fun h ↦ h12 (Subtype.ext h)) hK₁_c hK₂_c, hQ_card])
@@ -638,8 +645,8 @@ private lemma card_order_q_normalSubgroups_eq_succ_of_three_le {G : Type*} [Grou
   obtain ⟨x₃', hx₃'⟩ := exists_prime_orderOf_dvd_card' q (by rw [hK₃_c])
   let x₃ : G := x₃'
   obtain ⟨u₁, hu₁_mem, u₂, hu₂_mem, hu₁₂⟩ := Subgroup.mem_sup_of_normal_left.mp
-    (h12_sup ▸ hK₃Q x₃'.2 : x₃ ∈ (K₁ : Subgroup G) ⊔ K₂)
-  have hz₃ := hz_eq hK₃_c x₃'.2 fun h1 ↦
+    (h12_sup ▸ hK₃Q x₃'.property : x₃ ∈ (K₁ : Subgroup G) ⊔ K₂)
+  have hz₃ := hz_eq hK₃_c x₃'.property fun h1 ↦
     hq.ne_one (by rw [← hx₃', show x₃' = 1 from Subtype.ext h1, orderOf_one])
   have hneq {K : Subgroup G} {u : G} (hKc : Nat.card K = q) (hu : u ∈ K) (he : u = x₃) :
       K = K₃ := (Subgroup.eq_of_le_of_card_ge
@@ -652,11 +659,11 @@ private lemma card_order_q_normalSubgroups_eq_succ_of_three_le {G : Type*} [Grou
     Subtype.ext_iff.mp (mul_comm' (⟨u₁, hK₁Q hu₁_mem⟩ : Q) ⟨u₂, hK₂Q hu₂_mem⟩)
   have hscalar (g : G) : ∃ c : ℤ, ∀ y ∈ Q.toSubgroup, g * y * g⁻¹ = y ^ c := by
     obtain ⟨a, ha⟩ := Subgroup.mem_zpowers_iff.mp
-      (hz₁ ▸ (Subgroup.mem_normalSublattice_iff.mp K₁.2).conj_mem u₁ hu₁_mem g)
+      (hz₁ ▸ (Subgroup.mem_normalSublattice_iff.mp K₁.property).conj_mem u₁ hu₁_mem g)
     obtain ⟨b, hb⟩ := Subgroup.mem_zpowers_iff.mp
-      (hz₂ ▸ (Subgroup.mem_normalSublattice_iff.mp K₂.2).conj_mem u₂ hu₂_mem g)
+      (hz₂ ▸ (Subgroup.mem_normalSublattice_iff.mp K₂.property).conj_mem u₂ hu₂_mem g)
     obtain ⟨c, hc⟩ := Subgroup.mem_zpowers_iff.mp
-      (hz₃ ▸ (Subgroup.mem_normalSublattice_iff.mp K₃.2).conj_mem x₃ x₃'.2 g)
+      (hz₃ ▸ (Subgroup.mem_normalSublattice_iff.mp K₃.property).conj_mem x₃ x₃'.property g)
     have hconj : u₁ ^ a * u₂ ^ b = u₁ ^ c * u₂ ^ c := by
       rw [ha, hb, show g * u₁ * g⁻¹ * (g * u₂ * g⁻¹) = g * (u₁ * u₂) * g⁻¹ by group, hu₁₂, ← hc]
       exact (show x₃ ^ c = u₁ ^ c * u₂ ^ c by rw [← hu₁₂, hcomm12.mul_zpow c])
@@ -680,7 +687,7 @@ private lemma card_order_q_normalSubgroups_eq_succ_of_three_le {G : Type*} [Grou
       zpow_mul, ← ((hcomm12.zpow_left i).zpow_right j).mul_zpow c]
   have hall_n (H : Subgroup Q) : (H.map Q.toSubgroup.subtype).Normal := ⟨fun _ hx g ↦ by
     rcases Subgroup.mem_map.mp hx with ⟨y, hy, rfl⟩; obtain ⟨c, hc⟩ := hscalar g
-    exact Subgroup.mem_map.mpr ⟨y ^ c, H.zpow_mem hy c, (hc (y : G) y.2).symm⟩⟩
+    exact Subgroup.mem_map.mpr ⟨y ^ c, H.zpow_mem hy c, (hc (y : G) y.property).symm⟩⟩
   have := Finite.of_injective (fun H : Subgroup Q ↦ (H : Set Q)) SetLike.coe_injective
   let _ := Fintype.ofFinite (Subgroup Q)
   let T : Finset (Subgroup Q) := Finset.univ.filter (fun H : Subgroup Q ↦ Nat.card H = q)
@@ -837,7 +844,7 @@ private lemma not_isLeinster_of_normal_sylow_of_commutator_eq_sylow {G : Type*} 
   have hSq_cases : S_q.card ≤ 2 ∨ S_q.card = q + 1 := (le_or_gt S_q.card 2).imp_right fun h ↦
     card_order_q_normalSubgroups_eq_succ_of_three_le hq Q hQ_card S_q
       (fun M hM ↦ have hMc := (Finset.mem_filter.mp hM).2
-        have : (M : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp M.2
+        have : (M : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp M.property
         ⟨hMc, (IsPGroup.of_card (by rw [hMc, pow_one] :
           Nat.card (M : Subgroup G) = q ^ 1)).le_sylow_of_normal Q⟩)
       (fun H _ hHc ↦ by
@@ -974,7 +981,8 @@ private lemma normalSublattice_eq_of_prime_odd {q : ℕ} (hq : q.Prime) (hq2 : q
       (N : Subgroup (QuaternionGroup q)) = TauCeti.quaternionRotations q ∨
       (N : Subgroup (QuaternionGroup q)) = ⊤ := by
   have : NeZero q := ⟨hq.ne_zero⟩
-  have hNn : (N : Subgroup (QuaternionGroup q)).Normal := Subgroup.mem_normalSublattice_iff.mp N.2
+  have hNn : (N : Subgroup (QuaternionGroup q)).Normal :=
+      Subgroup.mem_normalSublattice_iff.mp N.property
   by_cases hle : (N : Subgroup (QuaternionGroup q)) ≤ TauCeti.quaternionRotations q
   · obtain ⟨c, d, hc, hd, heq⟩ := Nat.dvd_mul.mp (QuaternionGroup.card_quaternionRotations q ▸
       Subgroup.card_dvd_of_le hle)
@@ -992,7 +1000,7 @@ private lemma normalSublattice_eq_of_prime_odd {q : ℕ} (hq : q.Prime) (hq2 : q
         (by rw [← heq, hc2, hd1, mul_one])))
     · exact Or.inr (Or.inr (Or.inr (Or.inl (Subgroup.eq_of_le_of_card_ge hle
         (by rw [QuaternionGroup.card_quaternionRotations, ← heq, hc2, hdq])))))
-  · rw [IsConcreteLE.not_le_iff_exists] at hle; obtain ⟨x, hxN, hxrot⟩ := hle
+  · rw [not_le_iff_exists_mem_notMem] at hle; obtain ⟨x, hxN, hxrot⟩ := hle
     rcases x with i | i; · exact absurd (TauCeti.a_mem_quaternionRotations i) hxrot
     have h4 : 4 ∣ Nat.card (N : Subgroup (QuaternionGroup q)) :=
       ((Subgroup.orderOf_coe (⟨xa i, hxN⟩ : _)).symm.trans (QuaternionGroup.orderOf_xa i)) ▸
@@ -1157,7 +1165,8 @@ private lemma normalSubgroupCount_and_sum_leinsterFiftySix :
   have h_le_C (M : Subgroup.normalSublattice leinsterFiftySix)
       (hnot : ¬ A ≤ (M : Subgroup leinsterFiftySix)) : (M : Subgroup leinsterFiftySix) ≤ C :=
     fun x hxM ↦ by
-      have : (M : Subgroup leinsterFiftySix).Normal := Subgroup.mem_normalSublattice_iff.mp M.2
+      have : (M : Subgroup leinsterFiftySix).Normal :=
+          Subgroup.mem_normalSublattice_iff.mp M.property
       have hinf_bot := inf_eq_bot_of_not_le_of_prime_card (by decide : Nat.Prime 7) hnot hA_card
       have hl := congrArg SemidirectProduct.left (Subgroup.mem_centralizer_iff.mp
         (le_centralizer_of_inf_eq_bot (M : Subgroup leinsterFiftySix) A hinf_bot hxM)
@@ -1218,7 +1227,7 @@ private lemma normal_sylow_of_isLeinster_of_card_eq_prime_cube_mul_prime {G : Ty
   by_contra hQn
   have hdvd_p (N : Subgroup.normalSublattice G) (hNne : N ≠ ⊥) :
       p ∣ Nat.card (N : Subgroup G) := by
-    have : (N : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N.2
+    have : (N : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp N.property
     obtain ⟨a, b, ha, hb, heq⟩ := Nat.dvd_mul.mp (hcard ▸ Subgroup.card_subgroup_dvd_card _)
     obtain ⟨i, _, rfl⟩ := (Nat.dvd_prime_pow hp).mp ha
     rcases i with _ | i
@@ -1335,7 +1344,7 @@ theorem isMulEquiv_leinsterFiftySix_of_isLeinster_of_card_eq_prime_cube_mul_prim
   have : IsCyclic P₀ := Subgroup.isCyclic_of_le (inf_le_right : P₀ ≤ P.toSubgroup)
   have h_le_P₀ (M : Subgroup.normalSublattice G) (hnot : ¬ Q.toSubgroup ≤ (M : Subgroup G)) :
       (M : Subgroup G) ≤ P₀ := by
-    have : (M : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp M.2
+    have : (M : Subgroup G).Normal := Subgroup.mem_normalSublattice_iff.mp M.property
     have hnq : ¬ q ∣ Nat.card (M : Subgroup G) := fun hqm ↦ by
       obtain ⟨y, hy⟩ := exists_prime_orderOf_dvd_card' q hqm
       have hMy_c : Nat.card (Subgroup.zpowers (y : G)) = q := by
@@ -1343,7 +1352,7 @@ theorem isMulEquiv_leinsterFiftySix_of_isLeinster_of_card_eq_prime_cube_mul_prim
       obtain ⟨Q₁, hQ₁⟩ := (IsPGroup.of_card (n := 1) (by rw [hMy_c, pow_one])).exists_le_sylow
       obtain ⟨g, hg⟩ := MulAction.exists_smul_eq G Q Q₁; rw [Sylow.smul_eq_of_normal] at hg
       exact hnot ((Subgroup.eq_of_le_of_card_ge (hg ▸ hQ₁) (by rw [hMy_c, hQ_card])) ▸
-        Subgroup.zpowers_le.mpr y.2)
+        Subgroup.zpowers_le.mpr y.property)
     obtain ⟨k, _, hmk⟩ := (Nat.dvd_prime_pow hp).mp ((hq.coprime_iff_not_dvd.mpr
       hnq).symm.dvd_of_dvd_mul_right (hcard ▸ Subgroup.card_subgroup_dvd_card _))
     exact le_inf (le_centralizer_of_inf_eq_bot (M : Subgroup G) Q.toSubgroup
@@ -1379,7 +1388,7 @@ theorem isMulEquiv_leinsterFiftySix_of_isLeinster_of_card_eq_prime_cube_mul_prim
       obtain ⟨k, rfl⟩ := Subgroup.mem_zpowers_iff.mp (hQa ▸ hy)
       exact ((show Commute a w from eq_mul_inv_iff_mul_eq.mp hw.symm).zpow_left k).eq
   obtain ⟨k₀, hk₀⟩ :=
-    Subgroup.mem_zpowers_iff.mp (ha₀ ⟨x * a * x⁻¹, ‹Q.Normal›.conj_mem a a₀.2 x⟩)
+    Subgroup.mem_zpowers_iff.mp (ha₀ ⟨x * a * x⁻¹, ‹Q.Normal›.conj_mem a a₀.property x⟩)
   let m : ℕ := (k₀ % (q : ℤ)).toNat
   have hm_cast : (m : ℤ) = k₀ % (q : ℤ) :=
     Int.toNat_of_nonneg (Int.emod_nonneg k₀ (Nat.cast_ne_zero.mpr hq.ne_zero))
@@ -1408,7 +1417,7 @@ theorem isMulEquiv_leinsterFiftySix_of_isLeinster_of_card_eq_prime_cube_mul_prim
             pow_orderOf_eq_one, one_mul, pow_one]
       have hdvd4 : 4 ∣ Nat.card P₀ := by
         rw [← hx2_ord, ← Nat.card_zpowers]; exact Subgroup.card_dvd_of_le
-          (Subgroup.zpowers_le.mpr ⟨hcentral_a _ hx2_a, Subgroup.pow_mem _ x₀.2 2⟩)
+          (Subgroup.zpowers_le.mpr ⟨hcentral_a _ hx2_a, Subgroup.pow_mem _ x₀.property 2⟩)
       rw [hP₀_card] at hdvd4; revert hdvd4; decide
     · rfl
   subst hr2; have hq7 : q = 7 := by simp [Finset.sum_range_succ] at hq_eq; omega
@@ -1420,9 +1429,9 @@ theorem isMulEquiv_leinsterFiftySix_of_isLeinster_of_card_eq_prime_cube_mul_prim
   have hx2_a : x ^ 2 * a * (x ^ 2)⁻¹ = a := by
     have hx2_P₀ := Subgroup.mem_subgroupOf.mp (hP₀_sub ▸ Subgroup.mem_zpowers (x₀ ^ 2))
     rw [Subgroup.coe_pow] at hx2_P₀
-    rw [← Subgroup.mem_centralizer_iff.mp hx2_P₀.1 a a₀.2, mul_inv_cancel_right]
+    rw [← Subgroup.mem_centralizer_iff.mp hx2_P₀.1 a a₀.property, mul_inv_cancel_right]
   have hx_not_a : x * a * x⁻¹ ≠ a := fun hxa ↦
-    hP₀_lt.not_ge (hPx ▸ Subgroup.zpowers_le.mpr ⟨hcentral_a _ hxa, x₀.2⟩)
+    hP₀_lt.not_ge (hPx ▸ Subgroup.zpowers_le.mpr ⟨hcentral_a _ hxa, x₀.property⟩)
   have hmod7 : m * m ≡ 1 [MOD 7] := by
     have hp1 : a ^ (m * m) = a ^ 1 := by rw [← hx2_conj_m, hx2_a, pow_one]
     rwa [pow_eq_pow_iff_modEq, ha_ord] at hp1

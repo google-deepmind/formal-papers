@@ -84,17 +84,17 @@ theorem finite_quotGleasonBall {G : Type*} [Group G] {B : Set G} (hBfin : B.Fini
     {q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ |
       quotGleasonNorm B hBinv ρ q < ρ}.Finite := by
   let _ : Finite B := hBfin.to_subtype
-  let S₀ : Set B := {x : B | gleasonNorm B x.1 < ρ}
+  let S₀ : Set B := {x : B | gleasonNorm B x.val < ρ}
   let φ : S₀ → gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ :=
-    fun x ↦ QuotientGroup.mk ⟨x.1.1, Subgroup.subset_closure x.2⟩
+    fun x ↦ QuotientGroup.mk ⟨x.val.val, Subgroup.subset_closure x.property⟩
   have hsub : {q : gleasonBallSubgroup B ρ ⧸ gleasonCoreIn B hBinv ρ |
       quotGleasonNorm B hBinv ρ q < ρ} ⊆ Set.range φ := by
     intro q hq
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
     change quotGleasonNorm B hBinv ρ (QuotientGroup.mk g) < ρ at hq
     rw [quotGleasonNorm_mk] at hq
-    have hgB : g.1 ∈ B := mem_of_gleasonNorm_lt hδ (lt_of_lt_of_le hq hρδ)
-    refine ⟨⟨⟨g.1, hgB⟩, hq⟩, ?_⟩
+    have hgB : g.val ∈ B := mem_of_gleasonNorm_lt hδ (lt_of_lt_of_le hq hρδ)
+    refine ⟨⟨⟨g.val, hgB⟩, hq⟩, ?_⟩
     exact congrArg QuotientGroup.mk (Subtype.ext rfl)
   exact (Set.finite_range φ).subset hsub
 
@@ -228,7 +228,7 @@ theorem FiniteGleasonFrame.exists_oneParam_pow_smul (F : FiniteGleasonFrame S)
     (hw_lim : Tendsto (fun n ↦ gleasonNorm (S.B n) (w n)) (ultraFilter : Filter ℕ) (𝓝 0))
     (hw_Y : ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        w n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (w n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        w n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (w n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • Y))
     {M_pow : ℕ} (hM : 1 ≤ M_pow) :
     (∀ᶠ n in (ultraFilter : Filter ℕ), 0 < gleasonNorm (S.B n) (w n ^ M_pow)) ∧
@@ -239,7 +239,7 @@ theorem FiniteGleasonFrame.exists_oneParam_pow_smul (F : FiniteGleasonFrame S)
       UltraGroup.mk (fun n ↦
         (w n ^ M_pow) ^
           ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (w n ^ M_pow)⌋₊ : ℕ) : ℝ)⌋) =
-        g.1.1 ∧
+        g.val.val ∧
       M.projL g = LieSpace.exp (t • (c • Y)) := by
   have hMR : (0 : ℝ) < (M_pow : ℝ) := by exact_mod_cast hM
   have hsmall : ∀ᶠ n in (ultraFilter : Filter ℕ),
@@ -335,7 +335,7 @@ theorem FiniteGleasonFrame.oneParam_of_gleasonNorm_mul_inv_zero (F : FiniteGleas
     {w y : ∀ n, seq.G n} {Y : LieSpace M.D}
     (hw_Y : ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        w n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (w n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        w n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (w n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • Y))
     (hrel : ∀ᶠ n in (ultraFilter : Filter ℕ),
       gleasonNorm (S.B n) (y n * (w n)⁻¹) = 0)
@@ -347,7 +347,7 @@ theorem FiniteGleasonFrame.oneParam_of_gleasonNorm_mul_inv_zero (F : FiniteGleas
         w n ∈ gleasonBallSubgroup (S.B n) ρ₀ ∧ y n ∈ gleasonBallSubgroup (S.B n) ρ₀) :
     ∀ t : ℝ, ∃ g : M.liftSubgroup,
       UltraGroup.mk (fun n ↦
-        y n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (y n)⌋₊ : ℕ) : ℝ)⌋) = g.1.1 ∧
+        y n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (y n)⌋₊ : ℕ) : ℝ)⌋) = g.val.val ∧
       M.projL g = LieSpace.exp (t • Y) := fun t ↦ by
   obtain ⟨g, hgeq, hgproj⟩ := hw_Y t
   let k : ℕ → ℤ := fun n ↦
@@ -367,7 +367,7 @@ theorem FiniteGleasonFrame.oneParam_of_gleasonNorm_mul_inv_zero (F : FiniteGleas
       exact hr0
     let z_sub : gleasonBallSubgroup (S.B n) ρ₀ :=
       ⟨y n, hyB⟩ ^ k n * (⟨w n, hwB⟩ ^ k n)⁻¹
-    have hz_val : z_sub.1 = (y n ^ k n) * (w n ^ k n)⁻¹ := by
+    have hz_val : z_sub.val = (y n ^ k n) * (w n ^ k n)⁻¹ := by
       simp [z_sub]
     rw [← hz_val, ← quotGleasonNorm_mk (hBinv := hBinv) (ρ := ρ₀) z_sub]
     change quotGleasonNorm (S.B n) hBinv ρ₀ (qmk z_sub) = 0
@@ -380,7 +380,7 @@ theorem FiniteGleasonFrame.oneParam_of_gleasonNorm_mul_inv_zero (F : FiniteGleas
     tendsto_const_nhds.congr' (hdiff0.mono fun _ h ↦ h.symm)
   obtain ⟨gd, hgd_eq, hgd_1⟩ := F.tendsto_gleasonNorm_zero_iff_projL_eq_one.mp hlim0
   refine ⟨gd * g, ?_, by rw [map_mul, hgd_1, one_mul, hgproj]⟩
-  change UltraGroup.mk (fun n ↦ y n ^ k n) = gd.1.1 * g.1.1
+  change UltraGroup.mk (fun n ↦ y n ^ k n) = gd.val.val * g.val.val
   rw [← hgd_eq, ← hgeq]
   refine Quotient.sound (hnorm_eq.mono fun n hne ↦ ?_)
   dsimp only [k]
@@ -439,7 +439,7 @@ structure ProgressiveStage (F : FiniteGleasonFrame S) (ρ : ℝ) (k : ℕ) where
   hu_X : ∀ i (t : ℝ), ∃ g : M.liftSubgroup,
     UltraGroup.mk (fun n ↦
       u i n ^ ⌊t * ((⌊(F.δ / 2) / gleasonNorm (S.B n) (u i n)⌋₊ : ℕ) : ℝ)⌋) =
-      g.1.1 ∧
+      g.val.val ∧
     M.projL g = LieSpace.exp (t • X i)
   /-- Raw upper-triangularity constant `cRaw ≥ 0`. -/
   cRaw : ℝ
@@ -543,7 +543,7 @@ theorem ProgressiveStage.exists_ord_bound {F : FiniteGleasonFrame S} {ρ : ℝ} 
     by_cases hi0 : i = ⟨0, hk⟩
     · subst hi0; exact Filter.Eventually.of_forall fun _ ↦ le_rfl
     · have hlt : (⟨0, hk⟩ : Fin k) < i := by
-        change 0 < i.1; exact Nat.pos_of_ne_zero fun h0 ↦ hi0 (Fin.ext h0)
+        change 0 < i.val; exact Nat.pos_of_ne_zero fun h0 ↦ hi0 (Fin.ext h0)
       exact st.hmono_w ⟨0, hk⟩ i hlt
   refine hmono_i.mono fun n hle ↦ ?_
   rw [st.hu_eq_pow i n]
@@ -588,7 +588,7 @@ theorem noncommProgression_congr_fin {G : Type*} [Group G] {r₁ r₂ : ℕ} (h 
   rw [hu', hN']
 
 lemma tailIdx_finSucc_cast {k : ℕ} (j : Fin k)
-    (l : Fin ((k + 1) - (j.succ.1 + 1))) :
+    (l : Fin ((k + 1) - (j.succ.val + 1))) :
     tailIdx j.succ l =
       (tailIdx j (l.cast (by simp only [Fin.val_succ]; omega))).succ := by
   apply Fin.ext
@@ -596,11 +596,11 @@ lemma tailIdx_finSucc_cast {k : ℕ} (j : Fin k)
   omega
 
 lemma tailIdx_zero_cast {k : ℕ}
-    (l : Fin ((k + 1) - ((0 : Fin (k + 1)).1 + 1))) :
+    (l : Fin ((k + 1) - ((0 : Fin (k + 1)).val + 1))) :
     tailIdx (0 : Fin (k + 1)) l =
       (l.cast (by simp only [Fin.val_zero]; omega)).succ := by
   apply Fin.ext
-  change (0 : Fin (k + 1)).1 + 1 + l.1 = l.1 + 1
+  change (0 : Fin (k + 1)).val + 1 + l.val = l.val + 1
   simp only [Fin.val_zero]
   omega
 
@@ -715,7 +715,7 @@ theorem ProgressiveStage.exists_minimal_bad_elt {F : FiniteGleasonFrame S} {ρ :
       Finset.exists_min_image hSfin.toFinset (quotGleasonNorm (S.B n) hBinv ρ) ⟨qv, hqv_mem⟩
     have hqmin_spec := hSfin.mem_toFinset.mp hqmin_mem
     obtain ⟨g_sub, hg_eq⟩ := QuotientGroup.mk_surjective qmin
-    have hnorm_eq : gleasonNorm (S.B n) g_sub.1 = quotGleasonNorm (S.B n) hBinv ρ qmin := by
+    have hnorm_eq : gleasonNorm (S.B n) g_sub.val = quotGleasonNorm (S.B n) hBinv ρ qmin := by
       rw [← hg_eq, quotGleasonNorm_mk]
     have hqmin_ne1 : qmin ≠ 1 := by
       intro h1
@@ -724,16 +724,16 @@ theorem ProgressiveStage.exists_minimal_bad_elt {F : FiniteGleasonFrame S} {ρ :
       dsimp only [IsGoodElt]
       rw [one_pow, quotGleasonNorm_one, mul_zero]
       exact one_mem_noncommProgression _ fun _ ↦ by simp
-    have hg_pos : 0 < gleasonNorm (S.B n) g_sub.1 := by
+    have hg_pos : 0 < gleasonNorm (S.B n) g_sub.val := by
       rw [hnorm_eq]
       exact lt_of_le_of_ne (quotGleasonNorm_nonneg _)
         (Ne.symm (mt (quotGleasonNorm_eq_zero_iff qmin).mp hqmin_ne1))
-    have hg_le_v : gleasonNorm (S.B n) g_sub.1 ≤ gleasonNorm (S.B n) (v n) := by
+    have hg_le_v : gleasonNorm (S.B n) g_sub.val ≤ gleasonNorm (S.B n) (v n) := by
       rw [hnorm_eq]
       exact (hqmin_le qv hqv_mem).trans_eq (quotGleasonNorm_mk ⟨v n, hv_mem0⟩)
-    refine ⟨g_sub.1, hg_pos, hg_le_v, hnorm_eq.symm ▸ hqmin_spec.1, ?_, ?_⟩
+    refine ⟨g_sub.val, hg_pos, hg_le_v, hnorm_eq.symm ▸ hqmin_spec.1, ?_, ?_⟩
     · intro hBinv' _ hu_mem' hg_mem'
-      have hq_same : (QuotientGroup.mk ⟨g_sub.1, hg_mem'⟩ : Q) = qmin := by
+      have hq_same : (QuotientGroup.mk ⟨g_sub.val, hg_mem'⟩ : Q) = qmin := by
         rw [← hg_eq]
       simpa only [hq_same] using hqmin_spec.2
     · intro hBinv' _ hu_mem' q hqlt
@@ -922,7 +922,7 @@ theorem ProgressiveStage.exists_raw_upperTriangular_cons {F : FiniteGleasonFrame
   refine Fin.cases ?_ (fun j' ↦ ?_) j hij
   · intro hlt; exact False.elim (Fin.not_lt_zero i hlt)
   · intro hij
-    have hrank : (k + 1) - (j'.succ.1 + 1) = k - (j'.1 + 1) := by
+    have hrank : (k + 1) - (j'.succ.val + 1) = k - (j'.val + 1) := by
       simp only [Fin.val_succ]; omega
     have hprog_eq : ∀ (f : Fin (k + 1) → ℝ),
         noncommProgression (tailGen uq j'.succ) (fun m ↦ f (tailIdx j'.succ m)) =

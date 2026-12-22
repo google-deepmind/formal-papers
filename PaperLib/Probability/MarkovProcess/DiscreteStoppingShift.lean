@@ -43,6 +43,11 @@ with applications to successive hitting times and first-hit renewal decompositio
   discrete stopping time under `Measure.infinitePi (fun _ : ℕ ↦ μ)`.
 * `ProbabilityTheory.indepFun_firstHit_and_state_shift`: independence of the first hitting time
   `firstHitFrom A ω 0` from the pair `(ω (firstHitFrom A ω 0), shiftAfter _ ω)`.
+
+## References
+
+* Qian Wang, He Chen, *Age of Information in Reservation Multi-Access Networks with Stochastic
+  Arrivals*, arXiv:2206.00874 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,13 +73,13 @@ theorem shiftAfter_apply (T : (ℕ → E) → ℕ) (ω : ℕ → E) (m : ℕ) :
 depends only on the finite prefix coordinates `0, …, n`. -/
 def IsDiscreteStoppingTime (T : (ℕ → E) → ℕ) : Prop :=
   ∀ n : ℕ, ∃ B : Set (Fin (n + 1) → E),
-    {ω : ℕ → E | T ω = n} = (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B
+    {ω : ℕ → E | T ω = n} = (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B
 
 /-- Unfolding characterization of `IsDiscreteStoppingTime`. -/
 theorem isDiscreteStoppingTime_iff (T : (ℕ → E) → ℕ) :
     IsDiscreteStoppingTime T ↔
       ∀ n : ℕ, ∃ B : Set (Fin (n + 1) → E),
-        {ω : ℕ → E | T ω = n} = (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B := by
+        {ω : ℕ → E | T ω = n} = (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B := by
   rfl
 
 /-- Every deterministic constant time `k : ℕ` is a discrete-time stopping time. -/
@@ -90,13 +95,13 @@ variable [MeasurableSpace E]
 `{ω | T ω = n}` agrees `P`-a.e. with a prefix event on coordinates `0, …, n`. -/
 def IsAEDiscreteStoppingTime (P : Measure (ℕ → E)) (T : (ℕ → E) → ℕ) : Prop :=
   Measurable T ∧ ∀ n : ℕ, ∃ B : Set (Fin (n + 1) → E),
-    {ω : ℕ → E | T ω = n} =ᵐ[P] (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B
+    {ω : ℕ → E | T ω = n} =ᵐ[P] (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B
 
 /-- Unfolding characterization of `IsAEDiscreteStoppingTime`. -/
 theorem isAEDiscreteStoppingTime_iff (P : Measure (ℕ → E)) (T : (ℕ → E) → ℕ) :
     IsAEDiscreteStoppingTime P T ↔
       Measurable T ∧ ∀ n : ℕ, ∃ B : Set (Fin (n + 1) → E),
-        {ω : ℕ → E | T ω = n} =ᵐ[P] (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' B := by
+        {ω : ℕ → E | T ω = n} =ᵐ[P] (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' B := by
   rfl
 
 /-- Every almost-everywhere discrete stopping time is measurable. -/
@@ -105,8 +110,8 @@ theorem IsAEDiscreteStoppingTime.measurable {P : Measure (ℕ → E)} {T : (ℕ 
   exact hT.1
 
 private lemma measurable_prefix (n : ℕ) :
-    Measurable (fun (ω : ℕ → E) (j : Fin (n + 1)) ↦ ω j.1) :=
-  measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.1
+    Measurable (fun (ω : ℕ → E) (j : Fin (n + 1)) ↦ ω j.val) :=
+  measurable_pi_iff.mpr fun j ↦ measurable_pi_apply j.val
 
 private lemma measurable_shiftConst (n : ℕ) :
     Measurable (fun (ω : ℕ → E) (m : ℕ) ↦ ω (n + 1 + m)) :=
@@ -139,23 +144,23 @@ private lemma measurableSet_finPi (n : ℕ) (B : Set (Fin (n + 1) → E)) : Meas
   have hsing : ∀ f : Fin (n + 1) → E, MeasurableSet ({f} : Set (Fin (n + 1) → E)) := fun f ↦ by
     rw [show ({f} : Set (Fin (n + 1) → E)) = Set.univ.pi fun j ↦ {f j} by ext g; simp [funext_iff]]
     exact MeasurableSet.univ_pi fun _ ↦ MeasurableSet.of_discrete
-  rw [show B = ⋃ f : B, ({f.1} : Set (Fin (n + 1) → E)) by ext f; simp]
-  exact MeasurableSet.iUnion fun f ↦ hsing f.1
+  rw [show B = ⋃ f : B, ({f.val} : Set (Fin (n + 1) → E)) by ext f; simp]
+  exact MeasurableSet.iUnion fun f ↦ hsing f.val
 
 private lemma measure_preimage_inter_of_singleton {Ω α : Type*} [MeasurableSpace Ω]
     [Countable α] {P : Measure Ω} {X : Ω → α}
     (hXsing : ∀ a : α, MeasurableSet (X ⁻¹' {a})) {B : Set Ω} (hB : MeasurableSet B)
     (c : ℝ≥0∞) (hsing : ∀ a : α, P (X ⁻¹' {a} ∩ B) = P (X ⁻¹' {a}) * c) (S : Set α) :
     P (X ⁻¹' S ∩ B) = P (X ⁻¹' S) * c := by
-  have hS : X ⁻¹' S = ⋃ a : S, X ⁻¹' {a.1} := by ext ω; simp
-  have hSB : X ⁻¹' S ∩ B = ⋃ a : S, (X ⁻¹' {a.1} ∩ B) := by rw [hS, Set.iUnion_inter]
-  have hdisj : Pairwise (Disjoint on fun a : S ↦ X ⁻¹' {a.1}) := fun _ _ hne ↦
+  have hS : X ⁻¹' S = ⋃ a : S, X ⁻¹' {a.val} := by ext ω; simp
+  have hSB : X ⁻¹' S ∩ B = ⋃ a : S, (X ⁻¹' {a.val} ∩ B) := by rw [hS, Set.iUnion_inter]
+  have hdisj : Pairwise (Disjoint on fun a : S ↦ X ⁻¹' {a.val}) := fun _ _ hne ↦
     Set.disjoint_left.mpr fun _ h1 h2 ↦ hne (Subtype.ext (h1.symm.trans h2))
   rw [hSB, hS,
     measure_iUnion (fun _ _ hne ↦ (hdisj hne).mono inter_subset_left inter_subset_left)
-      (fun a ↦ (hXsing a.1).inter hB),
-    measure_iUnion hdisj (fun a ↦ hXsing a.1), ← ENNReal.tsum_mul_right]
-  exact tsum_congr fun a ↦ hsing a.1
+      (fun a ↦ (hXsing a.val).inter hB),
+    measure_iUnion hdisj (fun a ↦ hXsing a.val), ← ENNReal.tsum_mul_right]
+  exact tsum_congr fun a ↦ hsing a.val
 
 /-- Every exact discrete stopping time is measurable and an a.e. stopping time for any measure
 `P`. -/
@@ -170,12 +175,12 @@ theorem IsDiscreteStoppingTime.isAEDiscreteStoppingTime {P : Measure (ℕ → E)
 private lemma measure_prefix_inter_shiftConst {μ : Measure E} [IsProbabilityMeasure μ]
     (n : ℕ) (D : Set (Fin (n + 1) → E)) {C : Set (ℕ → E)} (hC : MeasurableSet C) :
     Measure.infinitePi (fun _ : ℕ ↦ μ)
-      (((fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' D) ∩ ((fun ω m ↦ ω (n + 1 + m)) ⁻¹' C)) =
-      Measure.infinitePi (fun _ : ℕ ↦ μ) ((fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' D) *
+      (((fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' D) ∩ ((fun ω m ↦ ω (n + 1 + m)) ⁻¹' C)) =
+      Measure.infinitePi (fun _ : ℕ ↦ μ) ((fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' D) *
         Measure.infinitePi (fun _ : ℕ ↦ μ) C := by
   classical
   let P := Measure.infinitePi (fun _ : ℕ ↦ μ)
-  let π₁ : (ℕ → E) → (Fin (n + 1) → E) := fun ω j ↦ ω j.1
+  let π₁ : (ℕ → E) → (Fin (n + 1) → E) := fun ω j ↦ ω j.val
   let π₂ : (ℕ → E) → (ℕ → E) := fun ω m ↦ ω (n + 1 + m)
   have hcyl : ∀ (s : Finset ℕ) (t : ℕ → Set E),
       P (π₁ ⁻¹' D ∩ π₂ ⁻¹' ((s : Set ℕ).pi t)) = P (π₁ ⁻¹' D) * ∏ m ∈ s, μ (t m) := fun s t ↦ by
@@ -199,7 +204,7 @@ private lemma measure_prefix_inter_shiftConst {μ : Measure E} [IsProbabilityMea
       simp only [π₁, Set.mem_preimage, Set.mem_singleton_iff, Set.mem_pi, Finset.mem_coe,
         Finset.mem_range, u]
       refine ⟨fun h k hk ↦ by simp [hk, congrFun h ⟨k, hk⟩], fun h ↦ funext fun j ↦ ?_⟩
-      simpa [j.2] using h j.1 j.2
+      simpa [j.isLt] using h j.val j.isLt
     have hinter : π₁ ⁻¹' {f} ∩ π₂ ⁻¹' ((s : Set ℕ).pi t) =
         (((Finset.range (n + 1) ∪ s' : Finset ℕ) : Set ℕ)).pi v := by
       ext ω
@@ -263,9 +268,9 @@ theorem measure_stopping_inter_shiftAfter {μ : Measure E} [IsProbabilityMeasure
     (measurable_shiftAfter hT.1 hC) (P C) (fun ⟨n, x⟩ ↦ ?_) S
   obtain ⟨B, hB⟩ := hT.2 n
   let D : Set (Fin (n + 1) → E) := {f ∈ B | f (Fin.last n) = x}
-  have hA_ae : X ⁻¹' {(n, x)} =ᵐ[P] (fun ω (j : Fin (n + 1)) ↦ ω j.1) ⁻¹' D := by
+  have hA_ae : X ⁻¹' {(n, x)} =ᵐ[P] (fun ω (j : Fin (n + 1)) ↦ ω j.val) ⁻¹' D := by
     filter_upwards [hB] with ω hω
-    have hiff : T ω = n ↔ (fun j : Fin (n + 1) ↦ ω j.1) ∈ B := by
+    have hiff : T ω = n ↔ (fun j : Fin (n + 1) ↦ ω j.val) ∈ B := by
       simpa only [Set.mem_ofPred_eq, Set.mem_preimage] using hω
     simp only [X, D, Set.mem_preimage, Set.mem_singleton_iff, Prod.mk.injEq, Set.mem_ofPred_eq,
       Fin.val_last]
@@ -337,7 +342,7 @@ theorem firstHitFrom_shiftAfter_zero (A : Set E) (T : (ℕ → E) → ℕ) (ω :
 private lemma hitTime_eq_iff_count {A : Set E} {ω : ℕ → E} [DecidablePred (· ∈ A)]
     (hω : ω ∈ infinitelyOften A) (i n : ℕ) :
     hitTime A ω i = n ↔
-      ω n ∈ A ∧ (Finset.univ.filter fun j : Fin (n + 1) ↦ ω j.1 ∈ A).card = i + 1 := by
+      ω n ∈ A ∧ (Finset.univ.filter fun j : Fin (n + 1) ↦ ω j.val ∈ A).card = i + 1 := by
   classical
   have hex_hit : ∀ t : ℕ, ω t ∈ A → ∃ j : ℕ, hitTime A ω j = t := fun t ht ↦ by
     have hex : ∃ m : ℕ, t ≤ hitTime A ω m := ⟨t, (hitTime_strictMono A ω).id_le t⟩
@@ -352,20 +357,22 @@ private lemma hitTime_eq_iff_count {A : Set E} {ω : ℕ → E} [DecidablePred (
         have hmin : ¬ t ≤ hitTime A ω j := Nat.find_min hex (by omega)
         exact absurd ht (no_hit_between_of_infinitelyOften hω j t (lt_of_not_ge hmin) hlt)
   have hcard : ∀ k : ℕ,
-      (Finset.univ.filter fun j : Fin (hitTime A ω k + 1) ↦ ω j.1 ∈ A).card = k + 1 := fun k ↦ by
+      (Finset.univ.filter fun j : Fin (hitTime A ω k + 1) ↦ ω j.val ∈ A).card = k + 1 := fun k ↦ by
     rw [← Fintype.card_fin (k + 1)]
     symm
     refine Finset.card_bij
-      (fun (m : Fin (k + 1)) _ ↦ (⟨hitTime A ω m.1, Nat.lt_succ_of_le
-        ((hitTime_strictMono A ω).monotone (Nat.le_of_lt_succ m.2))⟩ : Fin (hitTime A ω k + 1)))
-      (fun m _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, hitTime_mem_of_infinitelyOften hω m.1⟩)
+      (fun (m : Fin (k + 1)) _ ↦ (⟨hitTime A ω m.val, Nat.lt_succ_of_le
+        ((hitTime_strictMono A ω).monotone (Nat.le_of_lt_succ m.isLt))⟩ :
+          Fin (hitTime A ω k + 1)))
+      (fun m _ ↦ Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, hitTime_mem_of_infinitelyOften hω m.val⟩)
       (fun _ _ _ _ h ↦ Fin.ext ((hitTime_strictMono A ω).injective (congrArg Fin.val h)))
       (fun j hj ↦ ?_)
-    obtain ⟨m, hm⟩ := hex_hit j.1 (Finset.mem_filter.mp hj).2
+    obtain ⟨m, hm⟩ := hex_hit j.val (Finset.mem_filter.mp hj).2
     have hm_le : m ≤ k := by
       by_contra hgt
       have hlt : hitTime A ω k < hitTime A ω m := (hitTime_strictMono A ω) (by omega)
-      have := j.2
+      have := j.isLt
       omega
     exact ⟨⟨m, Nat.lt_succ_of_le hm_le⟩, Finset.mem_univ _, Fin.ext hm⟩
   refine ⟨fun h ↦ h ▸ ⟨hitTime_mem_of_infinitelyOften hω i, hcard i⟩, fun ⟨hnA, hc⟩ ↦ ?_⟩

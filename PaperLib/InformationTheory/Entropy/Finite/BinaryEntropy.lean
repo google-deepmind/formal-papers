@@ -40,6 +40,11 @@ $\sum_{k \le m} \binom{n}{k} \le \exp(n\, h(m/n))$ for $2m \le n$.
   ($h(p) \le \log 2 - 2(p - 1/2)^2$).
 - Combinatorial binomial-tail bounds `sum_choose_le_exp_mul_realBinaryEntropy` and
   `sum_choose_le_two_rpow_mul_realBinaryEntropyBits`.
+
+## References
+
+* Justin Gilmer, *A constant lower bound for the union-closed sets conjecture*, arXiv:2211.09055
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,29 +59,30 @@ namespace InformationTheory
 section DefsAndBridges
 
 /-- Natural-base real binary Shannon entropy
-$h(p) = \mathrm{negMulLog}(p) + \mathrm{negMulLog}(1 - p)$ (in nats). -/
-def realBinaryEntropy (p : ℝ) : ℝ :=
-  Real.negMulLog p + Real.negMulLog (1 - p)
+$h(p) = \mathrm{negMulLog}(p) + \mathrm{negMulLog}(1 - p)$ (in nats), coinciding with
+`Real.binEntropy`. -/
+abbrev realBinaryEntropy : ℝ → ℝ :=
+  Real.binEntropy
 
 /-- Definitional unfolding of `InformationTheory.realBinaryEntropy`. -/
 lemma realBinaryEntropy_def (p : ℝ) :
-    realBinaryEntropy p = Real.negMulLog p + Real.negMulLog (1 - p) := by
-  rfl
+    realBinaryEntropy p = Real.negMulLog p + Real.negMulLog (1 - p) :=
+  Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub p
 
 /-- Exact equality with Mathlib's `Real.binEntropy`. -/
 lemma realBinaryEntropy_eq_binEntropy (p : ℝ) :
     realBinaryEntropy p = Real.binEntropy p :=
-  (Real.binEntropy_eq_negMulLog_add_negMulLog_one_sub p).symm
+  rfl
 
 /-- Function-level equality `realBinaryEntropy = Real.binEntropy`. -/
 lemma realBinaryEntropy_eq_binEntropy_fun :
     realBinaryEntropy = Real.binEntropy :=
-  funext realBinaryEntropy_eq_binEntropy
+  rfl
 
 /-- Exact equality with `InformationTheory.binShannonEntropy`. -/
 theorem realBinaryEntropy_eq_binShannonEntropy (p : ℝ) :
-    realBinaryEntropy p = binShannonEntropy p := by
-  rw [realBinaryEntropy_eq_binEntropy, binShannonEntropy_eq_binEntropy]
+    realBinaryEntropy p = binShannonEntropy p :=
+  rfl
 
 /-- Bridge from `realBinaryEntropy` to `finShannonEntropy` on `Bool`. -/
 theorem realBinaryEntropy_eq_finShannonEntropy_bool (p : ℝ) :
@@ -91,12 +97,12 @@ theorem realBinaryEntropy_eq_finShannonEntropy_fin_two (p : ℝ) :
   simp
 
 /-- Base-2 real binary Shannon entropy $h_2(p) = h(p) / \log 2$ (in bits). -/
-def realBinaryEntropyBits (p : ℝ) : ℝ :=
-  realBinaryEntropy p / Real.log 2
+@[expose] def realBinaryEntropyBits (p : ℝ) : ℝ :=
+  Real.binEntropy p / Real.log 2
 
 /-- Definitional unfolding of `InformationTheory.realBinaryEntropyBits`. -/
 lemma realBinaryEntropyBits_def (p : ℝ) :
-    realBinaryEntropyBits p = realBinaryEntropy p / Real.log 2 := by
+    realBinaryEntropyBits p = realBinaryEntropy p / Real.log 2 :=
   rfl
 
 /-- Bridge from `realBinaryEntropyBits` to `finShannonEntropyBits` on `Bool`. -/
@@ -106,16 +112,17 @@ theorem realBinaryEntropyBits_eq_finShannonEntropyBits_bool (p : ℝ) :
     realBinaryEntropy_eq_finShannonEntropy_bool]
 
 /-- `realBinaryEntropy 0 = 0`. -/
-@[simp, grind =] lemma realBinaryEntropy_zero : realBinaryEntropy 0 = 0 := by
-  rw [realBinaryEntropy_eq_binEntropy, Real.binEntropy_zero]
+@[grind =] lemma realBinaryEntropy_zero : realBinaryEntropy 0 = 0 :=
+  Real.binEntropy_zero
 
 /-- `realBinaryEntropy 1 = 0`. -/
-@[simp, grind =] lemma realBinaryEntropy_one : realBinaryEntropy 1 = 0 := by
-  rw [realBinaryEntropy_eq_binEntropy, Real.binEntropy_one]
+@[grind =] lemma realBinaryEntropy_one : realBinaryEntropy 1 = 0 :=
+  Real.binEntropy_one
 
 /-- `realBinaryEntropy (1 / 2) = Real.log 2`. -/
 lemma realBinaryEntropy_half : realBinaryEntropy (1 / 2) = Real.log 2 := by
-  rw [realBinaryEntropy_eq_binEntropy, one_div, Real.binEntropy_two_inv]
+  rw [one_div]
+  exact Real.binEntropy_two_inv
 
 /-- `realBinaryEntropyBits 0 = 0`. -/
 @[simp, grind =] lemma realBinaryEntropyBits_zero : realBinaryEntropyBits 0 = 0 := by
@@ -131,8 +138,8 @@ lemma realBinaryEntropyBits_half : realBinaryEntropyBits (1 / 2) = 1 := by
     div_self (Real.log_pos (by norm_num)).ne']
 
 /-- Reflection symmetry $h(1 - p) = h(p)$ in nats. -/
-theorem realBinaryEntropy_one_sub (p : ℝ) : realBinaryEntropy (1 - p) = realBinaryEntropy p := by
-  rw [realBinaryEntropy_eq_binEntropy, realBinaryEntropy_eq_binEntropy, Real.binEntropy_one_sub]
+theorem realBinaryEntropy_one_sub (p : ℝ) : realBinaryEntropy (1 - p) = realBinaryEntropy p :=
+  Real.binEntropy_one_sub p
 
 /-- Reflection symmetry $h_2(1 - p) = h_2(p)$ in bits. -/
 theorem realBinaryEntropyBits_one_sub (p : ℝ) :
@@ -141,45 +148,42 @@ theorem realBinaryEntropyBits_one_sub (p : ℝ) :
 
 /-- Nonnegativity of `realBinaryEntropy` on `[0, 1]`. -/
 theorem realBinaryEntropy_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    0 ≤ realBinaryEntropy p := by
-  rw [realBinaryEntropy_eq_binEntropy]
-  exact Real.binEntropy_nonneg hp0 hp1
+    0 ≤ realBinaryEntropy p :=
+  Real.binEntropy_nonneg hp0 hp1
 
 /-- Strict positivity of `realBinaryEntropy` on `(0, 1)`. -/
 theorem realBinaryEntropy_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    0 < realBinaryEntropy p := by
-  rw [realBinaryEntropy_eq_binEntropy]
-  exact Real.binEntropy_pos hp0 hp1
+    0 < realBinaryEntropy p :=
+  Real.binEntropy_pos hp0 hp1
 
 /-- Global upper bound `realBinaryEntropy p ≤ Real.log 2`. -/
-theorem realBinaryEntropy_le_log_two (p : ℝ) : realBinaryEntropy p ≤ Real.log 2 := by
-  rw [realBinaryEntropy_eq_binEntropy]
-  exact Real.binEntropy_le_log_two
+theorem realBinaryEntropy_le_log_two (p : ℝ) : realBinaryEntropy p ≤ Real.log 2 :=
+  Real.binEntropy_le_log_two
 
 /-- `realBinaryEntropy p = 0 ↔ p = 0 ∨ p = 1`. -/
 theorem realBinaryEntropy_eq_zero_iff (p : ℝ) :
-    realBinaryEntropy p = 0 ↔ p = 0 ∨ p = 1 := by
-  rw [realBinaryEntropy_eq_binEntropy, Real.binEntropy_eq_zero]
+    realBinaryEntropy p = 0 ↔ p = 0 ∨ p = 1 :=
+  Real.binEntropy_eq_zero
 
 /-- `realBinaryEntropy p = Real.log 2 ↔ p = 1 / 2`. -/
 theorem realBinaryEntropy_eq_log_two_iff (p : ℝ) :
     realBinaryEntropy p = Real.log 2 ↔ p = 1 / 2 := by
-  rw [realBinaryEntropy_eq_binEntropy, Real.binEntropy_eq_log_two, one_div]
+  rw [Real.binEntropy_eq_log_two, one_div]
 
 /-- Nonnegativity of `realBinaryEntropyBits` on `[0, 1]`. -/
 theorem realBinaryEntropyBits_nonneg {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     0 ≤ realBinaryEntropyBits p :=
-  div_nonneg (realBinaryEntropy_nonneg hp0 hp1) (Real.log_pos (by norm_num)).le
+  div_nonneg (Real.binEntropy_nonneg hp0 hp1) (Real.log_pos (by norm_num)).le
 
 /-- Strict positivity of `realBinaryEntropyBits` on `(0, 1)`. -/
 theorem realBinaryEntropyBits_pos {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     0 < realBinaryEntropyBits p :=
-  div_pos (realBinaryEntropy_pos hp0 hp1) (Real.log_pos (by norm_num))
+  div_pos (Real.binEntropy_pos hp0 hp1) (Real.log_pos (by norm_num))
 
 /-- Global upper bound `realBinaryEntropyBits p ≤ 1`. -/
 theorem realBinaryEntropyBits_le_one (p : ℝ) : realBinaryEntropyBits p ≤ 1 := by
   rw [realBinaryEntropyBits_def, div_le_one (Real.log_pos (by norm_num))]
-  exact realBinaryEntropy_le_log_two p
+  exact Real.binEntropy_le_log_two
 
 /-- `realBinaryEntropyBits p = 0 ↔ p = 0 ∨ p = 1`. -/
 theorem realBinaryEntropyBits_eq_zero_iff (p : ℝ) :
@@ -199,19 +203,18 @@ end DefsAndBridges
 section CalculusAndConvexity
 
 /-- Global continuity of `realBinaryEntropy` on `ℝ`. -/
-theorem continuous_realBinaryEntropy : Continuous realBinaryEntropy := by
-  rw [realBinaryEntropy_eq_binEntropy_fun]
-  exact Real.binEntropy_continuous
+theorem continuous_realBinaryEntropy : Continuous realBinaryEntropy :=
+  Real.binEntropy_continuous
 
 /-- Continuity of `realBinaryEntropy` on `[0, 1]`. -/
 theorem continuousOn_realBinaryEntropy_Icc :
     ContinuousOn realBinaryEntropy (Set.Icc (0 : ℝ) 1) :=
-  continuous_realBinaryEntropy.continuousOn
+  Real.binEntropy_continuous.continuousOn
 
 /-- Global continuity of `realBinaryEntropyBits` on `ℝ`. -/
 theorem continuous_realBinaryEntropyBits : Continuous realBinaryEntropyBits := by
   unfold realBinaryEntropyBits
-  exact continuous_realBinaryEntropy.div_const _
+  exact Real.binEntropy_continuous.div_const _
 
 /-- Continuity of `realBinaryEntropyBits` on `[0, 1]`. -/
 theorem continuousOn_realBinaryEntropyBits_Icc :
@@ -221,8 +224,7 @@ theorem continuousOn_realBinaryEntropyBits_Icc :
 /-- Exact first derivative on `(0, 1)`: $h'(p) = \log((1 - p) / p)$. -/
 theorem hasDerivAt_realBinaryEntropy {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     HasDerivAt realBinaryEntropy (Real.log ((1 - p) / p)) p := by
-  rw [realBinaryEntropy_eq_binEntropy_fun,
-    Real.log_div (sub_pos.mpr hp1).ne' hp0.ne']
+  rw [Real.log_div (sub_pos.mpr hp1).ne' hp0.ne']
   exact Real.hasDerivAt_binEntropy hp0.ne' hp1.ne
 
 /-- First derivative formula `deriv realBinaryEntropy p = Real.log ((1 - p) / p)` on `(0, 1)`. -/
@@ -246,9 +248,8 @@ $h''(p) = -1 / (p(1 - p))$. -/
 theorem hasDerivAt_deriv_realBinaryEntropy {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
     HasDerivAt (deriv realBinaryEntropy) (-1 / (p * (1 - p))) p := by
   have h1p : 0 < 1 - p := sub_pos.mpr hp1
-  have h_eq : deriv realBinaryEntropy =ᶠ[𝓝 p] fun x ↦ Real.log (1 - x) - Real.log x := by
-    rw [realBinaryEntropy_eq_binEntropy_fun]
-    exact Filter.Eventually.of_forall Real.deriv_binEntropy
+  have h_eq : deriv realBinaryEntropy =ᶠ[𝓝 p] fun x ↦ Real.log (1 - x) - Real.log x :=
+    Filter.Eventually.of_forall Real.deriv_binEntropy
   have hd1 : HasDerivAt (fun x : ℝ ↦ Real.log (1 - x)) (-(1 - p)⁻¹) p := by
     have hsub : HasDerivAt (fun x : ℝ ↦ 1 - x) (-1) p := (hasDerivAt_id p).const_sub 1
     simpa [Function.comp_def] using (Real.hasDerivAt_log h1p.ne').comp p hsub
@@ -263,51 +264,49 @@ theorem hasDerivAt_deriv_realBinaryEntropy {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1)
 
 /-- Iterated second derivative formula `deriv^[2] realBinaryEntropy p = -1 / (p * (1 - p))`. -/
 theorem deriv2_realBinaryEntropy (p : ℝ) :
-    deriv^[2] realBinaryEntropy p = -1 / (p * (1 - p)) := by
-  rw [realBinaryEntropy_eq_binEntropy_fun]
-  exact Real.deriv2_binEntropy
+    deriv^[2] realBinaryEntropy p = -1 / (p * (1 - p)) :=
+  Real.deriv2_binEntropy
 
 /-- Iterated second derivative formula for `realBinaryEntropyBits`. -/
 theorem deriv2_realBinaryEntropyBits (p : ℝ) :
     deriv^[2] realBinaryEntropyBits p = -1 / (p * (1 - p) * Real.log 2) := by
-  have hfun : realBinaryEntropyBits = fun x ↦ realBinaryEntropy x / Real.log 2 := rfl
+  have hfun : realBinaryEntropyBits = fun x ↦ Real.binEntropy x / Real.log 2 := rfl
   simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq]
-  have hd1 : deriv realBinaryEntropyBits = fun x ↦ deriv realBinaryEntropy x / Real.log 2 := by
+  have hd1 : deriv realBinaryEntropyBits = fun x ↦ deriv Real.binEntropy x / Real.log 2 := by
     funext x
     rw [hfun]
     exact deriv_div_const (Real.log 2)
   rw [hd1, deriv_div_const (Real.log 2)]
-  have h2 := deriv2_realBinaryEntropy p
+  have h2 := Real.deriv2_binEntropy (p := p)
   simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at h2
   rw [h2, div_div]
 
 /-- Strict concavity of `realBinaryEntropy` on `[0, 1]`. -/
 theorem strictConcaveOn_realBinaryEntropy :
-    StrictConcaveOn ℝ (Set.Icc (0 : ℝ) 1) realBinaryEntropy := by
-  rw [realBinaryEntropy_eq_binEntropy_fun]
-  exact Real.strictConcave_binEntropy
+    StrictConcaveOn ℝ (Set.Icc (0 : ℝ) 1) realBinaryEntropy :=
+  Real.strictConcave_binEntropy
 
 /-- Strict concavity of `realBinaryEntropyBits` on `[0, 1]`. -/
 theorem strictConcaveOn_realBinaryEntropyBits :
     StrictConcaveOn ℝ (Set.Icc (0 : ℝ) 1) realBinaryEntropyBits := by
   refine ⟨convex_Icc 0 1, fun x hx y hy hxy a b ha hb hab ↦ ?_⟩
-  have h := strictConcaveOn_realBinaryEntropy.2 hx hy hxy ha hb hab
+  have h := Real.strictConcave_binEntropy.2 hx hy hxy ha hb hab
   simp only [realBinaryEntropyBits_def, smul_eq_mul]
-  calc a * (realBinaryEntropy x / Real.log 2) + b * (realBinaryEntropy y / Real.log 2)
-      = (a * realBinaryEntropy x + b * realBinaryEntropy y) / Real.log 2 := by ring
-    _ < realBinaryEntropy (a * x + b * y) / Real.log 2 :=
+  calc a * (Real.binEntropy x / Real.log 2) + b * (Real.binEntropy y / Real.log 2)
+      = (a * Real.binEntropy x + b * Real.binEntropy y) / Real.log 2 := by ring
+    _ < Real.binEntropy (a * x + b * y) / Real.log 2 :=
         div_lt_div_of_pos_right h (Real.log_pos (by norm_num))
 
 /-- Strict monotonicity of `realBinaryEntropy` on `[0, 1 / 2]`. -/
 theorem strictMonoOn_realBinaryEntropy :
     StrictMonoOn realBinaryEntropy (Set.Icc (0 : ℝ) (1 / 2)) := by
-  rw [realBinaryEntropy_eq_binEntropy_fun, one_div]
+  rw [one_div]
   exact Real.binEntropy_strictMonoOn
 
 /-- Strict antitonicity of `realBinaryEntropy` on `[1 / 2, 1]`. -/
 theorem strictAntiOn_realBinaryEntropy :
     StrictAntiOn realBinaryEntropy (Set.Icc (1 / 2 : ℝ) 1) := by
-  rw [realBinaryEntropy_eq_binEntropy_fun, one_div]
+  rw [one_div]
   exact Real.binEntropy_strictAntiOn
 
 /-- Strict monotonicity of `realBinaryEntropyBits` on `[0, 1 / 2]`. -/
@@ -692,7 +691,7 @@ theorem sum_choose_le_two_rpow_mul_realBinaryEntropyBits {n m : ℕ} (hm : 2 * m
 $0 < h(1/4) < h(1/2) = \log 2$ and the quadratic bounds hold strictly non-trivially, and for
 $(n, m) = (4, 1)$ the binomial tail $\sum_{k \le 1} \binom{4}{k} = 5$ is bounded by
 $\exp(4\, h(1/4))$. -/
-theorem exists_binaryEntropy_nonvacuity_witness :
+example :
     ∃ p ∈ Set.Ioo (0 : ℝ) (1 / 2),
       0 < realBinaryEntropy p ∧
       realBinaryEntropy p < Real.log 2 ∧

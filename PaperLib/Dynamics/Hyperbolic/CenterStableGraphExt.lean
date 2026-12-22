@@ -1,9 +1,12 @@
 module
 
 public import PaperLib.Dynamics.Hyperbolic.LocalInvariantManifold
-public import PaperLib.Dynamics.Hyperbolic.ShiftedDichotomy
-public import PaperLib.Dynamics.TransientCenter.Basic
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Basic.Complex.Basic
+public import Mathlib.LinearAlgebra.Charpoly.Basic
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
+import PaperLib.Dynamics.Hyperbolic.ShiftedDichotomy
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -44,6 +47,11 @@ center-stable directions alongside hyperbolic unstable directions):
 - `Dynamics.exists_localCenterStableGraph_of_hasStrictFDerivAt_exp`.
 
 Every declaration in this module uses only standard Lean axioms.
+
+## References
+
+* Nikita Karagodin, Yury Polyanskiy, Philippe Rigollet, *Clustering in Causal Attention
+  Masking*, arXiv:2411.04990 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,11 +80,11 @@ omit [CompleteSpace Eu] in
 private lemma contractingWith_centerStableStepMap
     (τ : boundedUnstableGraphSet Eu Es γ) (x : Es) :
     ContractingWith ⟨β⁻¹ * ((1 + (γ : ℝ)) * (ε : ℝ)), by positivity⟩
-      (centerStableStepMap Acs Au N τ.1 x) := by
+      (centerStableStepMap Acs Au N τ.val x) := by
   have hK_lt : β⁻¹ * ((1 + (γ : ℝ)) * (ε : ℝ)) < 1 := by
     rw [inv_mul_lt_iff₀ hβ, mul_one]
     exact hεβ
-  refine ⟨Subtype.mk_lt_mk.mpr hK_lt, lipschitzWith_iff_dist_le_mul.mpr fun y₁ y₂ ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hK_lt, lipschitzWith_iff_dist_le_mul.mpr fun y₁ y₂ ↦ ?_⟩
   rw [dist_eq_norm, dist_eq_norm]
   dsimp only [centerStableStepMap]
   rw [← map_sub]
@@ -90,20 +98,20 @@ private lemma contractingWith_centerStableStepMap
       ((dist_eq_norm (N (x, y₁)) _ ▸ hN.dist_le_mul (x, y₁) (x, y₂)).trans_eq (by rw [hdist_xy]))
   have hx' : ‖(Acs x + (N (x, y₁)).1) - (Acs x + (N (x, y₂)).1)‖ ≤ (ε : ℝ) * ‖y₁ - y₂‖ := by
     simpa only [add_sub_add_left_eq_sub] using hN1
-  have hτ_le : ‖τ.1 (Acs x + (N (x, y₁)).1) - τ.1 (Acs x + (N (x, y₂)).1)‖ ≤
+  have hτ_le : ‖τ.val (Acs x + (N (x, y₁)).1) - τ.val (Acs x + (N (x, y₂)).1)‖ ≤
       (γ : ℝ) * ((ε : ℝ) * ‖y₁ - y₂‖) := by
-    have h1 : ‖τ.1 (Acs x + (N (x, y₁)).1) - τ.1 (Acs x + (N (x, y₂)).1)‖ ≤
+    have h1 : ‖τ.val (Acs x + (N (x, y₁)).1) - τ.val (Acs x + (N (x, y₂)).1)‖ ≤
         (γ : ℝ) * ‖(Acs x + (N (x, y₁)).1) - (Acs x + (N (x, y₂)).1)‖ := by
-      simpa only [dist_eq_norm] using τ.2.dist_le_mul _ _
+      simpa only [dist_eq_norm] using τ.property.dist_le_mul _ _
     exact h1.trans (mul_le_mul_of_nonneg_left hx' γ.coe_nonneg)
   have hdiff :
-      ‖(τ.1 (Acs x + (N (x, y₁)).1) - (N (x, y₁)).2) -
-        (τ.1 (Acs x + (N (x, y₂)).1) - (N (x, y₂)).2)‖ ≤
+      ‖(τ.val (Acs x + (N (x, y₁)).1) - (N (x, y₁)).2) -
+        (τ.val (Acs x + (N (x, y₂)).1) - (N (x, y₂)).2)‖ ≤
         ((1 + (γ : ℝ)) * (ε : ℝ)) * ‖y₁ - y₂‖ := by
     have hsplit :
-        (τ.1 (Acs x + (N (x, y₁)).1) - (N (x, y₁)).2) -
-          (τ.1 (Acs x + (N (x, y₂)).1) - (N (x, y₂)).2) =
-          (τ.1 (Acs x + (N (x, y₁)).1) - τ.1 (Acs x + (N (x, y₂)).1)) -
+        (τ.val (Acs x + (N (x, y₁)).1) - (N (x, y₁)).2) -
+          (τ.val (Acs x + (N (x, y₂)).1) - (N (x, y₂)).2) =
+          (τ.val (Acs x + (N (x, y₁)).1) - τ.val (Acs x + (N (x, y₂)).1)) -
             ((N (x, y₁)).2 - (N (x, y₂)).2) := by abel
     rw [hsplit]
     exact (norm_sub_le _ _).trans (by linarith)
@@ -116,12 +124,12 @@ include hAu hN hβ hεβ in
 `τ̃ x = A_u⁻¹ (τ (A_cs x + N₁(x, τ̃ x)) - N₂(x, τ̃ x))`. -/
 noncomputable def centerStableGraphFun (τ : boundedUnstableGraphSet Eu Es γ) (x : Es) : Eu :=
   (contractingWith_centerStableStepMap Acs Au N hAu hN hβ hεβ τ x).fixedPoint
-    (centerStableStepMap Acs Au N τ.1 x)
+    (centerStableStepMap Acs Au N τ.val x)
 
 /-- Fixed-point equation satisfied by `Dynamics.centerStableGraphFun`. -/
 theorem centerStableGraphFun_eq (τ : boundedUnstableGraphSet Eu Es γ) (x : Es) :
     centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x =
-      Au.symm (τ.1 (Acs x + (N (x, centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x)).1) -
+      Au.symm (τ.val (Acs x + (N (x, centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x)).1) -
         (N (x, centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x)).2) :=
   (contractingWith_centerStableStepMap Acs Au N hAu hN hβ hεβ τ x).fixedPoint_isFixedPt.symm
 
@@ -130,18 +138,18 @@ theorem centerStableGraphFun_eq (τ : boundedUnstableGraphSet Eu Es γ) (x : Es)
 theorem apply_centerStableGraphFun (τ : boundedUnstableGraphSet Eu Es γ) (x : Es) :
     Au (centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x) +
       (N (x, centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x)).2 =
-      τ.1 (Acs x + (N (x, centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x)).1) := by
+      τ.val (Acs x + (N (x, centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x)).1) := by
   have hfp := congr_arg Au (centerStableGraphFun_eq Acs Au N hAu hN hβ hεβ τ x)
   rw [Au.apply_symm_apply] at hfp
   exact (eq_add_of_sub_eq hfp.symm).symm
 
 /-- Uniform sup-norm bound on `Dynamics.centerStableGraphFun`. -/
 theorem norm_centerStableGraphFun_le (τ : boundedUnstableGraphSet Eu Es γ) (x : Es) :
-    ‖centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x‖ ≤ β⁻¹ * (‖τ.1‖ + ‖N‖) := by
+    ‖centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x‖ ≤ β⁻¹ * (‖τ.val‖ + ‖N‖) := by
   rw [centerStableGraphFun_eq]
   refine ((Au.symm : Eu →L[ℝ] Eu).le_opNorm _).trans (mul_le_mul hAu ?_ (norm_nonneg _)
     (inv_nonneg.mpr hβ.le))
-  exact (norm_sub_le _ _).trans (add_le_add (τ.1.norm_coe_le_norm _)
+  exact (norm_sub_le _ _).trans (add_le_add (τ.val.norm_coe_le_norm _)
     ((norm_snd_le _).trans (N.norm_coe_le_norm _)))
 
 /-- `Dynamics.centerStableGraphFun` preserves the `γ`-Lipschitz constant when `γ ≤ 1` and
@@ -154,12 +162,12 @@ theorem lipschitzWith_centerStableGraphFun {α : ℝ} (hAcs : ‖Acs‖ ≤ α) 
   rw [dist_eq_norm, dist_eq_norm]
   set y₁ : Eu := centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x₁
   set y₂ : Eu := centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x₂
-  have h1 : Au y₁ + (N (x₁, y₁)).2 = τ.1 (Acs x₁ + (N (x₁, y₁)).1) :=
+  have h1 : Au y₁ + (N (x₁, y₁)).2 = τ.val (Acs x₁ + (N (x₁, y₁)).1) :=
     apply_centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x₁
-  have h2 : Au y₂ + (N (x₂, y₂)).2 = τ.1 (Acs x₂ + (N (x₂, y₂)).1) :=
+  have h2 : Au y₂ + (N (x₂, y₂)).2 = τ.val (Acs x₂ + (N (x₂, y₂)).1) :=
     apply_centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x₂
   have hAu_eq : Au (y₁ - y₂) =
-      (τ.1 (Acs x₁ + (N (x₁, y₁)).1) - τ.1 (Acs x₂ + (N (x₂, y₂)).1)) -
+      (τ.val (Acs x₁ + (N (x₁, y₁)).1) - τ.val (Acs x₂ + (N (x₂, y₂)).1)) -
         ((N (x₁, y₁)).2 - (N (x₂, y₂)).2) := by
     rw [map_sub, ← h1, ← h2]
     abel
@@ -180,17 +188,17 @@ theorem lipschitzWith_centerStableGraphFun {α : ℝ} (hAcs : ‖Acs‖ ≤ α) 
       rw [map_sub]; abel
     rw [hsplit]
     exact (norm_add_le _ _).trans (add_le_add hAcs_le hN1)
-  have hτ_le : ‖τ.1 (Acs x₁ + (N (x₁, y₁)).1) - τ.1 (Acs x₂ + (N (x₂, y₂)).1)‖ ≤
+  have hτ_le : ‖τ.val (Acs x₁ + (N (x₁, y₁)).1) - τ.val (Acs x₂ + (N (x₂, y₂)).1)‖ ≤
       (γ : ℝ) * (α * ‖x₁ - x₂‖ + (ε : ℝ) * max ‖x₁ - x₂‖ ‖y₁ - y₂‖) := by
-    have hle : ‖τ.1 (Acs x₁ + (N (x₁, y₁)).1) - τ.1 (Acs x₂ + (N (x₂, y₂)).1)‖ ≤
+    have hle : ‖τ.val (Acs x₁ + (N (x₁, y₁)).1) - τ.val (Acs x₂ + (N (x₂, y₂)).1)‖ ≤
         (γ : ℝ) * ‖(Acs x₁ + (N (x₁, y₁)).1) - (Acs x₂ + (N (x₂, y₂)).1)‖ := by
-      simpa only [dist_eq_norm] using τ.2.dist_le_mul _ _
+      simpa only [dist_eq_norm] using τ.property.dist_le_mul _ _
     exact hle.trans (mul_le_mul_of_nonneg_left hx' γ.coe_nonneg)
   have hβ_le : β * ‖y₁ - y₂‖ ≤
       (γ : ℝ) * α * ‖x₁ - x₂‖ + (1 + (γ : ℝ)) * (ε : ℝ) * max ‖x₁ - x₂‖ ‖y₁ - y₂‖ := by
     calc
       β * ‖y₁ - y₂‖ ≤ ‖Au (y₁ - y₂)‖ := mul_norm_le_apply_of_norm_symm_le hβ hAu (y₁ - y₂)
-      _ ≤ ‖τ.1 (Acs x₁ + (N (x₁, y₁)).1) - τ.1 (Acs x₂ + (N (x₂, y₂)).1)‖ +
+      _ ≤ ‖τ.val (Acs x₁ + (N (x₁, y₁)).1) - τ.val (Acs x₂ + (N (x₂, y₂)).1)‖ +
             ‖(N (x₁, y₁)).2 - (N (x₂, y₂)).2‖ := by
           rw [hAu_eq]; exact norm_sub_le _ _
       _ ≤ (γ : ℝ) * (α * ‖x₁ - x₂‖ + (ε : ℝ) * max ‖x₁ - x₂‖ ‖y₁ - y₂‖) +
@@ -241,7 +249,7 @@ include hAcs hAu hN hγ1 hβ hεβ hcone
   ⟨BoundedContinuousFunction.ofNormedAddCommGroup
       (centerStableGraphFun Acs Au N hAu hN hβ hεβ τ)
       (lipschitzWith_centerStableGraphFun Acs Au N hAu hN hβ hεβ hAcs hγ1 hcone τ).continuous
-      (β⁻¹ * (‖τ.1‖ + ‖N‖))
+      (β⁻¹ * (‖τ.val‖ + ‖N‖))
       (norm_centerStableGraphFun_le Acs Au N hAu hN hβ hεβ τ),
     lipschitzWith_centerStableGraphFun Acs Au N hAu hN hβ hεβ hAcs hγ1 hcone τ⟩
 
@@ -251,13 +259,13 @@ lemma centerStableHadamardTransform_def (τ : boundedUnstableGraphSet Eu Es γ) 
       ⟨BoundedContinuousFunction.ofNormedAddCommGroup
           (centerStableGraphFun Acs Au N hAu hN hβ hεβ τ)
           (lipschitzWith_centerStableGraphFun Acs Au N hAu hN hβ hεβ hAcs hγ1 hcone τ).continuous
-          (β⁻¹ * (‖τ.1‖ + ‖N‖))
+          (β⁻¹ * (‖τ.val‖ + ‖N‖))
           (norm_centerStableGraphFun_le Acs Au N hAu hN hβ hεβ τ),
         lipschitzWith_centerStableGraphFun Acs Au N hAu hN hβ hεβ hAcs hγ1 hcone τ⟩ := rfl
 
 @[simp, grind =]
 lemma centerStableHadamardTransform_apply (τ : boundedUnstableGraphSet Eu Es γ) (x : Es) :
-    (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone τ).1 x =
+    (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone τ).val x =
       centerStableGraphFun Acs Au N hAu hN hβ hεβ τ x := rfl
 
 /-- Sup-norm contraction estimate for `Dynamics.centerStableHadamardTransform`. -/
@@ -272,13 +280,13 @@ theorem norm_centerStableHadamardTransform_sub_le
     centerStableHadamardTransform_apply]
   set y₁ : Eu := centerStableGraphFun Acs Au N hAu hN hβ hεβ τ₁ x
   set y₂ : Eu := centerStableGraphFun Acs Au N hAu hN hβ hεβ τ₂ x
-  have h1 : Au y₁ + (N (x, y₁)).2 = τ₁.1 (Acs x + (N (x, y₁)).1) :=
+  have h1 : Au y₁ + (N (x, y₁)).2 = τ₁.val (Acs x + (N (x, y₁)).1) :=
     apply_centerStableGraphFun Acs Au N hAu hN hβ hεβ τ₁ x
-  have h2 : Au y₂ + (N (x, y₂)).2 = τ₂.1 (Acs x + (N (x, y₂)).1) :=
+  have h2 : Au y₂ + (N (x, y₂)).2 = τ₂.val (Acs x + (N (x, y₂)).1) :=
     apply_centerStableGraphFun Acs Au N hAu hN hβ hεβ τ₂ x
   have hAu_eq : Au (y₁ - y₂) =
-      (τ₁.1 (Acs x + (N (x, y₁)).1) - τ₁.1 (Acs x + (N (x, y₂)).1)) +
-        (τ₁.1 (Acs x + (N (x, y₂)).1) - τ₂.1 (Acs x + (N (x, y₂)).1)) -
+      (τ₁.val (Acs x + (N (x, y₁)).1) - τ₁.val (Acs x + (N (x, y₂)).1)) +
+        (τ₁.val (Acs x + (N (x, y₂)).1) - τ₂.val (Acs x + (N (x, y₂)).1)) -
         ((N (x, y₁)).2 - (N (x, y₂)).2) := by
     rw [map_sub, ← h1, ← h2]
     abel
@@ -290,23 +298,23 @@ theorem norm_centerStableHadamardTransform_sub_le
   have hN2 : ‖(N (x, y₁)).2 - (N (x, y₂)).2‖ ≤ (ε : ℝ) * ‖y₁ - y₂‖ :=
     (norm_snd_le (N (x, y₁) - N (x, y₂))).trans
       ((dist_eq_norm (N (x, y₁)) _ ▸ hN.dist_le_mul (x, y₁) (x, y₂)).trans_eq (by rw [hdist_xy]))
-  have hτ₁_le : ‖τ₁.1 (Acs x + (N (x, y₁)).1) - τ₁.1 (Acs x + (N (x, y₂)).1)‖ ≤
+  have hτ₁_le : ‖τ₁.val (Acs x + (N (x, y₁)).1) - τ₁.val (Acs x + (N (x, y₂)).1)‖ ≤
       (γ : ℝ) * ((ε : ℝ) * ‖y₁ - y₂‖) := by
-    have hle : ‖τ₁.1 (Acs x + (N (x, y₁)).1) - τ₁.1 (Acs x + (N (x, y₂)).1)‖ ≤
+    have hle : ‖τ₁.val (Acs x + (N (x, y₁)).1) - τ₁.val (Acs x + (N (x, y₂)).1)‖ ≤
         (γ : ℝ) * ‖(Acs x + (N (x, y₁)).1) - (Acs x + (N (x, y₂)).1)‖ := by
-      simpa only [dist_eq_norm] using τ₁.2.dist_le_mul _ _
+      simpa only [dist_eq_norm] using τ₁.property.dist_le_mul _ _
     have hx' : ‖(Acs x + (N (x, y₁)).1) - (Acs x + (N (x, y₂)).1)‖ ≤ (ε : ℝ) * ‖y₁ - y₂‖ := by
       simpa only [add_sub_add_left_eq_sub] using hN1
     exact hle.trans (mul_le_mul_of_nonneg_left hx' γ.coe_nonneg)
-  have hτ₁₂_le : ‖τ₁.1 (Acs x + (N (x, y₂)).1) - τ₂.1 (Acs x + (N (x, y₂)).1)‖ ≤
+  have hτ₁₂_le : ‖τ₁.val (Acs x + (N (x, y₂)).1) - τ₂.val (Acs x + (N (x, y₂)).1)‖ ≤
       ‖(τ₁ : Es →ᵇ Eu) - (τ₂ : Es →ᵇ Eu)‖ :=
-    (τ₁.1 - τ₂.1).norm_coe_le_norm (Acs x + (N (x, y₂)).1)
+    (τ₁.val - τ₂.val).norm_coe_le_norm (Acs x + (N (x, y₂)).1)
   have hβ_le : β * ‖y₁ - y₂‖ ≤
       (1 + (γ : ℝ)) * (ε : ℝ) * ‖y₁ - y₂‖ + ‖(τ₁ : Es →ᵇ Eu) - (τ₂ : Es →ᵇ Eu)‖ := by
     calc
       β * ‖y₁ - y₂‖ ≤ ‖Au (y₁ - y₂)‖ := mul_norm_le_apply_of_norm_symm_le hβ hAu (y₁ - y₂)
-      _ ≤ ‖τ₁.1 (Acs x + (N (x, y₁)).1) - τ₁.1 (Acs x + (N (x, y₂)).1)‖ +
-            ‖τ₁.1 (Acs x + (N (x, y₂)).1) - τ₂.1 (Acs x + (N (x, y₂)).1)‖ +
+      _ ≤ ‖τ₁.val (Acs x + (N (x, y₁)).1) - τ₁.val (Acs x + (N (x, y₂)).1)‖ +
+            ‖τ₁.val (Acs x + (N (x, y₂)).1) - τ₂.val (Acs x + (N (x, y₂)).1)‖ +
             ‖(N (x, y₁)).2 - (N (x, y₂)).2‖ := by
           rw [hAu_eq]
           exact (norm_sub_le _ _).trans (add_le_add (norm_add_le _ _) le_rfl)
@@ -327,7 +335,7 @@ theorem contractingWith_centerStableHadamardTransform
   have hK_lt : (Real.toNNReal ((β - (1 + (γ : ℝ)) * (ε : ℝ))⁻¹) : ℝ) < 1 := by
     rw [Real.coe_toNNReal _ (inv_nonneg.mpr hμ_pos.le)]
     exact inv_lt_one_of_one_lt₀ hμ
-  refine ⟨Subtype.mk_lt_mk.mpr hK_lt, lipschitzWith_iff_dist_le_mul.mpr fun τ₁ τ₂ ↦ ?_⟩
+  refine ⟨NNReal.coe_lt_coe.mp hK_lt, lipschitzWith_iff_dist_le_mul.mpr fun τ₁ τ₂ ↦ ?_⟩
   rw [Real.coe_toNNReal _ (inv_nonneg.mpr hμ_pos.le)]
   change dist (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone τ₁ : Es →ᵇ Eu)
       (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone τ₂ : Es →ᵇ Eu) ≤
@@ -355,21 +363,21 @@ include hAcs hAu hN hγ1 hβ hεβ hcone hμ
 @[expose] noncomputable def centerStableHadamardFixedPt : Es →ᵇ Eu :=
   ((contractingWith_centerStableHadamardTransform
     Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ).fixedPoint
-    (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone)).1
+    (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone)).val
 
 /-- Definitional expansion of `Dynamics.centerStableHadamardFixedPt`. -/
 lemma centerStableHadamardFixedPt_def :
     centerStableHadamardFixedPt Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ =
       ((contractingWith_centerStableHadamardTransform
         Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ).fixedPoint
-        (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone)).1 := rfl
+        (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone)).val := rfl
 
 lemma centerStableHadamardFixedPt_mem :
     centerStableHadamardFixedPt Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ ∈
       boundedUnstableGraphSet Eu Es γ :=
   ((contractingWith_centerStableHadamardTransform
     Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ).fixedPoint
-    (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone)).2
+    (centerStableHadamardTransform Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone)).property
 
 @[simp]
 lemma centerStableHadamardTransform_fixedPt :
@@ -389,8 +397,8 @@ theorem blockPerturbedMap_mem_stableLipGraph_fixedPt (x : Es) :
   let τ_sub : boundedUnstableGraphSet Eu Es γ :=
     ⟨centerStableHadamardFixedPt Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ,
       centerStableHadamardFixedPt_mem Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ⟩
-  have hfp_x : τ_sub.1 x = centerStableGraphFun Acs Au N hAu hN hβ hεβ τ_sub x := by
-    have hfp := congr_arg (fun s : boundedUnstableGraphSet Eu Es γ ↦ s.1 x)
+  have hfp_x : τ_sub.val x = centerStableGraphFun Acs Au N hAu hN hβ hεβ τ_sub x := by
+    have hfp := congr_arg (fun s : boundedUnstableGraphSet Eu Es γ ↦ s.val x)
       (centerStableHadamardTransform_fixedPt Acs Au N hAcs hAu hN hγ1 hβ hεβ hcone hμ)
     exact hfp.symm
   have hrel := apply_centerStableGraphFun Acs Au N hAu hN hβ hεβ τ_sub x
@@ -579,7 +587,7 @@ private lemma exists_localCenterStableGraph_of_split_aux
   have hη₀_pos : 0 < η₀_real := by
     refine lt_min (lt_min ?_ ?_) ?_ <;> linarith
   let η₀ : ℝ≥0 := ⟨η₀_real, hη₀_pos.le⟩
-  have hη₀_nn : (0 : ℝ≥0) < η₀ := Subtype.mk_lt_mk.mpr hη₀_pos
+  have hη₀_nn : (0 : ℝ≥0) < η₀ := NNReal.coe_lt_coe.mp hη₀_pos
   obtain ⟨r₁, hr₁_pos, hN₀_lip⟩ := approximates_zero_on_closedBall' hN₀D hη₀_nn
   let Nb : (Es × Eu) →ᵇ (Es × Eu) := radialCutoffBcf N₀ r₁ hr₁_pos.le hN₀0 hN₀_lip
   let ε₀ : ℝ≥0 := 2 * η₀

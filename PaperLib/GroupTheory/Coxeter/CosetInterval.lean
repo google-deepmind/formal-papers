@@ -56,6 +56,11 @@ groups:
   `CoxeterSystem.doubleCoset_eq_bruhatInterval_of_isBruhatMinimum_of_isBruhatMaximum`, and
   `CoxeterSystem.isBruhatInterval_doubleCoset`: Bruhat disassembly and the double-coset interval
   theorem.
+
+## References
+
+* Mikey Becht, Darij Grinberg, *Triple parabolic cosets have unique Bruhat minima*,
+  arXiv:2610.31602 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -635,14 +640,14 @@ theorem exists_chain_longestElement_of_mem_parabolic {I : Set B} [Finite (cs.par
     have h := (cs.parabolicSystem I).isLongest_longestElement.length_mul_add_length ySub⁻¹
     rwa [(cs.parabolicSystem I).length_inv] at h
   rw [cs.parabolicSystem_length, cs.parabolicSystem_length, cs.parabolicSystem_length] at hcomp
-  have hmem : y⁻¹ * (wI : W) ∈ cs.parabolic I := mul_mem (inv_mem hy) wI.2
+  have hmem : y⁻¹ * (wI : W) ∈ cs.parabolic I := mul_mem (inv_mem hy) wI.property
   obtain ⟨ω, hω_red, hωI, hω_prod⟩ := cs.exists_isReduced_wordProd_eq_of_mem_parabolic hmem
   set r : ℕ := ω.length
-  let ys : Fin (r + 1) → W := fun k ↦ y * cs.wordProd (ω.take k.1)
-  let is : Fin r → B := fun j ↦ ω[j.1]
+  let ys : Fin (r + 1) → W := fun k ↦ y * cs.wordProd (ω.take k.val)
+  let is : Fin r → B := fun j ↦ ω[j.val]
   have hys_step : ∀ j : Fin r, ys j.succ = ys j.castSucc * cs.simple (is j) := fun j ↦ by
     dsimp [ys, is]
-    rw [List.take_add_one, List.getElem?_eq_getElem j.2, Option.toList_some,
+    rw [List.take_add_one, List.getElem?_eq_getElem j.isLt, Option.toList_some,
       cs.wordProd_append, cs.wordProd_singleton, mul_assoc]
   have hys_last : ys (Fin.last r) = (wI : W) := by
     dsimp [ys]; rw [List.take_length, hω_prod, mul_inv_cancel_left]
@@ -680,10 +685,10 @@ theorem exists_chain_longestElement_of_mem_parabolic {I : Set B} [Finite (cs.par
     omega
   refine ⟨r, ys, is,
     fun k ↦ mul_mem hy (cs.wordProd_mem_parabolic fun i hi ↦ hωI i (List.mem_of_mem_take hi)),
-    fun j ↦ hωI _ (List.getElem_mem j.2), by simp [ys], hys_last,
+    fun j ↦ hωI _ (List.getElem_mem j.isLt), by simp [ys], hys_last,
     fun j ↦ ⟨hys_step j, ?_⟩⟩
   dsimp [ys]
-  rw [hlen_eq (j.1 + 1) j.2, hlen_eq j.1 (Nat.le_of_lt j.2), add_assoc]
+  rw [hlen_eq (j.val + 1) j.isLt, hlen_eq j.val (Nat.le_of_lt j.isLt), add_assoc]
 
 /-- **Sandwich maximum lemma**: if `cs.parabolic I` is finite, `a₀` is the minimal representative
 of `a · cs.parabolic I`, and `b₀` is the minimal representative of `cs.parabolic I · b`, then
@@ -696,7 +701,7 @@ theorem isBruhatMaximum_mul_parabolic_mul {I : Set B} [Finite (cs.parabolic I)]
     cs.IsBruhatMaximum {p : W | ∃ y ∈ cs.parabolic I, p = a * y * b}
       (a₀ * ((cs.parabolicSystem I).longestElement : W) * b₀) := by
   set wI : W := ((cs.parabolicSystem I).longestElement : W)
-  have hwI_mem : wI ∈ cs.parabolic I := (cs.parabolicSystem I).longestElement.2
+  have hwI_mem : wI ∈ cs.parabolic I := (cs.parabolicSystem I).longestElement.property
   have hset_eq : {p : W | ∃ y ∈ cs.parabolic I, p = a * y * b} =
       {p : W | ∃ y ∈ cs.parabolic I, p = a₀ * y * b₀} := by
     ext p

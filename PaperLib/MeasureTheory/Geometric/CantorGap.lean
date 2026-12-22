@@ -249,15 +249,15 @@ private lemma exists_first_ne_of_ne_pi {m : ℕ → ℕ} {k : ℕ} {ω ω' : ∀
 private lemma measurable_of_prefix_congr {m : ℕ → ℕ} (hm : ∀ j, 0 < m j) (k : ℕ)
     {g : (∀ j : ℕ, Fin (m j)) → ℝ}
     (hdep : ∀ ω ω', (∀ j < k, ω j = ω' j) → g ω = g ω') : Measurable g := by
-  let extend : (∀ j : Fin k, Fin (m j.1)) → (∀ j : ℕ, Fin (m j)) :=
+  let extend : (∀ j : Fin k, Fin (m j.val)) → (∀ j : ℕ, Fin (m j)) :=
     fun p j ↦ if hj : j < k then p ⟨j, hj⟩ else ⟨0, hm j⟩
   intro s _
   have hpre : g ⁻¹' s =
-      ⋃ (p : ∀ j : Fin k, Fin (m j.1)) (_ : g (extend p) ∈ s), prefixCylinder k (extend p) := by
+      ⋃ (p : ∀ j : Fin k, Fin (m j.val)) (_ : g (extend p) ∈ s), prefixCylinder k (extend p) := by
     ext ω; simp only [Set.mem_preimage, Set.mem_iUnion, mem_prefixCylinder_iff]
-    refine ⟨fun hω ↦ ⟨fun j ↦ ω j.1, ?_, fun j hj ↦ by simp [extend, hj]⟩,
+    refine ⟨fun hω ↦ ⟨fun j ↦ ω j.val, ?_, fun j hj ↦ by simp [extend, hj]⟩,
       fun ⟨p, hp, hωp⟩ ↦ by rwa [hdep ω (extend p) hωp]⟩
-    have heq : g (extend fun j : Fin k ↦ ω j.1) = g ω := hdep _ _ fun j hj ↦ by simp [extend, hj]
+    have heq : g (extend fun j : Fin k ↦ ω j.val) = g ω := hdep _ _ fun j hj ↦ by simp [extend, hj]
     rwa [heq]
   rw [hpre]
   exact MeasurableSet.iUnion fun p ↦ MeasurableSet.iUnion fun _ ↦
@@ -432,28 +432,28 @@ antitone positive sibling gaps $\varepsilon_k$,
 $\bigl(\prod_{j = 0}^{k} m_j\bigr) \varepsilon_k \le 2\,(b_0(\omega_0) - a_0(\omega_0))$. -/
 theorem prod_mul_gap_le_two_mul_diam_zero (ω₀ : ∀ j : ℕ, Fin (m j)) (k : ℕ) :
     (∏ j ∈ Finset.range (k + 1), (m j : ℝ)) * ε k ≤ 2 * (b 0 ω₀ - a 0 ω₀) := by
-  let extend : (∀ j : Fin (k + 1), Fin (m j.1)) → (∀ j : ℕ, Fin (m j)) :=
+  let extend : (∀ j : Fin (k + 1), Fin (m j.val)) → (∀ j : ℕ, Fin (m j)) :=
     fun p j ↦ if hj : j < k + 1 then p ⟨j, hj⟩ else ω₀ j
-  let g : (∀ j : Fin (k + 1), Fin (m j.1)) → ℝ := fun p ↦ cantorTreeLimit a (extend p)
+  let g : (∀ j : Fin (k + 1), Fin (m j.val)) → ℝ := fun p ↦ cantorTreeLimit a (extend p)
   have hmem0 : ∀ p, g p ∈ Set.Icc (a 0 ω₀) (b 0 ω₀) := fun p ↦ by
     have hmem := cantorTreeLimit_mem_Icc hle ha_mono hb_anti (extend p) 0
     rwa [ha_dep 0 (extend p) ω₀ (fun j hj ↦ by omega),
       hb_dep 0 (extend p) ω₀ (fun j hj ↦ by omega)] at hmem
-  have hdiam : ∀ p ∈ (Finset.univ : Finset (∀ j : Fin (k + 1), Fin (m j.1))),
+  have hdiam : ∀ p ∈ (Finset.univ : Finset (∀ j : Fin (k + 1), Fin (m j.val))),
       ∀ q ∈ Finset.univ, |g p - g q| ≤ b 0 ω₀ - a 0 ω₀ := fun p _ q _ ↦
     abs_le.mpr ⟨by linarith [(hmem0 p).1, (hmem0 q).2], by linarith [(hmem0 p).2, (hmem0 q).1]⟩
-  have hsep_g : ∀ p ∈ (Finset.univ : Finset (∀ j : Fin (k + 1), Fin (m j.1))),
+  have hsep_g : ∀ p ∈ (Finset.univ : Finset (∀ j : Fin (k + 1), Fin (m j.val))),
       ∀ q ∈ Finset.univ, p ≠ q → ε k ≤ |g p - g q| := fun p _ q _ hpq ↦ by
     have hex : ∃ j : Fin (k + 1), p j ≠ q j := by by_contra h; push Not at h; exact hpq (funext h)
     obtain ⟨j, hjne⟩ := hex
-    refine gap_le_abs_sub_cantorTreeLimit hle ha_mono hb_anti hε_anti hsep ⟨j.1, j.2, ?_⟩
-    simp only [extend, j.2, ↓reduceDIte]; exact hjne
-  have hcard_eq : (Finset.univ : Finset (∀ j : Fin (k + 1), Fin (m j.1))).card =
+    refine gap_le_abs_sub_cantorTreeLimit hle ha_mono hb_anti hε_anti hsep ⟨j.val, j.isLt, ?_⟩
+    simp only [extend, j.isLt, ↓reduceDIte]; exact hjne
+  have hcard_eq : (Finset.univ : Finset (∀ j : Fin (k + 1), Fin (m j.val))).card =
       ∏ j ∈ Finset.range (k + 1), m j := by
     rw [Finset.card_univ, Fintype.card_pi]; simp only [Fintype.card_fin]
     exact Fin.prod_univ_eq_prod_range m (k + 1)
   have hbound := card_sub_one_mul_le_of_pairwise_abs_sub_ge Finset.univ g hsep_g hdiam
-    ⟨fun j ↦ ω₀ j.1, Finset.mem_univ _⟩
+    ⟨fun j ↦ ω₀ j.val, Finset.mem_univ _⟩
   rw [hcard_eq, Nat.cast_prod] at hbound
   have hprod_ge : (2 : ℝ) ≤ ∏ j ∈ Finset.range (k + 1), (m j : ℝ) :=
     ((pow_one (2 : ℝ)).symm.le.trans (pow_le_pow_right₀ (by norm_num) (Nat.succ_pos k))).trans

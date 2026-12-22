@@ -38,6 +38,11 @@ residual and residually finite reflection, and groups locally embeddable into fi
   `Group.ResiduallyFinite.isLEF`, `Group.IsLEF.pi`, `Group.commute_of_mul_eq_sq_mul_of_finite`,
   `Group.not_isLEF_of_mul_eq_sq_mul`, `Group.not_isLEF_perm_int_prod`,
   `Group.not_residuallyFinite_perm_int_prod`.
+
+## References
+
+* Juan Alonso, Cristóbal Rivas, *Free product of bi-orderable group is bi-orderable: A simple
+  dynamical proof*, arXiv:2606.13838 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -527,12 +532,12 @@ theorem not_isCommTransitive [Nontrivial R] : ¬ Group.IsCommTransitive (Heisenb
 
 /-- Standard `n`-element family in `HeisenbergGroup R` sending `0 ↦ genX`, `1 ↦ genY`, else `1`. -/
 def genFamily (n : ℕ) (i : Fin n) : HeisenbergGroup R :=
-  if i.1 = 0 then genX else if i.1 = 1 then genY else 1
+  if i.val = 0 then genX else if i.val = 1 then genY else 1
 
 /-- `HeisenbergGroup.genFamily n i` equals `genX` at `0`, `genY` at `1`, and `1` otherwise. -/
 @[simp, grind =] theorem genFamily_apply (n : ℕ) (i : Fin n) :
     (genFamily n i : HeisenbergGroup R) =
-      if i.1 = 0 then genX else if i.1 = 1 then genY else 1 := (rfl)
+      if i.val = 0 then genX else if i.val = 1 then genY else 1 := (rfl)
 
 end Generators
 
@@ -614,8 +619,8 @@ theorem IsLocallyIndicable.prod (hG : IsLocallyIndicable G) (hH : IsLocallyIndic
   · push Not at hfst
     have hinj : Function.Injective ((MonoidHom.snd G H).subgroupMap K) := fun x y hxy ↦ by
       ext
-      · have hx : x.1.1 ∈ K.map (MonoidHom.fst G H) := ⟨x.1, x.2, rfl⟩
-        have hy : y.1.1 ∈ K.map (MonoidHom.fst G H) := ⟨y.1, y.2, rfl⟩
+      · have hx : x.val.1 ∈ K.map (MonoidHom.fst G H) := ⟨x.val, x.property, rfl⟩
+        have hy : y.val.1 ∈ K.map (MonoidHom.fst G H) := ⟨y.val, y.property, rfl⟩
         rw [hfst, Subgroup.mem_bot] at hx hy; exact hx.trans hy.symm
       · exact congrArg Subtype.val hxy
     have hne_snd : K.map (MonoidHom.snd G H) ≠ ⊥ := by
@@ -639,7 +644,7 @@ theorem IsLocallyIndicable.pow_eq_one (hG : IsLocallyIndicable G) {n : ℕ} (hn 
   have hφ_gen : φ gen = 1 :=
     isLeftOrderable_multiplicative_int.pow_eq_one hn (by rw [← map_pow, hgp, map_one])
   obtain ⟨y, hy⟩ := hφ (Multiplicative.ofAdd 1)
-  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp y.2
+  obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp y.property
   have hyeq : y = gen ^ m := Subtype.ext (by simpa [gen] using hm.symm)
   rw [hyeq, map_zpow, hφ_gen, one_zpow] at hy
   exact (by decide : (1 : Multiplicative ℤ) ≠ Multiplicative.ofAdd 1) hy
@@ -894,17 +899,17 @@ theorem IsLEF.pi {ι : Type u} {P : ι → Type u} [∀ j, Group (P j)] (hP : �
   intro F
   let pairs := (F ×ˢ F).filter fun p ↦ p.1 ≠ p.2
   choose sep sep_spec using
-    fun p : pairs ↦ Function.ne_iff.mp (Finset.mem_filter.mp p.2).2
+    fun p : pairs ↦ Function.ne_iff.mp (Finset.mem_filter.mp p.property).2
   let J₀ : Finset ι := Finset.univ.image sep
-  choose Q hGr hFin f hf using fun j : J₀ ↦ hP j.1 (F.image fun x ↦ x j.1)
-  refine ⟨∀ j : J₀, Q j, inferInstance, inferInstance, fun x j ↦ f j (x j.1),
+  choose Q hGr hFin f hf using fun j : J₀ ↦ hP j.val (F.image fun x ↦ x j.val)
+  refine ⟨∀ j : J₀, Q j, inferInstance, inferInstance, fun x j ↦ f j (x j.val),
     fun x hx y hy hxy ↦ by_contra fun hne ↦ ?_, fun x hx y hy ↦ funext fun j ↦ ?_⟩
   · let p : pairs := ⟨(x, y), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hx, hy⟩, hne⟩⟩
     let j₀ : J₀ := ⟨sep p, Finset.mem_image_of_mem sep (Finset.mem_univ p)⟩
     exact sep_spec p ((hf j₀).1 (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hx))
       (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hy)) (congrFun hxy j₀))
-  · exact (hf j).2 (x j.1) (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hx))
-      (y j.1) (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hy))
+  · exact (hf j).2 (x j.val) (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hx))
+      (y j.val) (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hy))
 
 /-- In any finite group `Q`, if `y * x = x * x * y` and `z * (x * x) = x * x * z`, then
 `z * x = x * z`. -/

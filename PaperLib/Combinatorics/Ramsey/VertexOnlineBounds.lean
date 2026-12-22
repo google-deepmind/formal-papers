@@ -57,6 +57,12 @@ multicolor `k`-uniform vertex online Ramsey numbers `Finset.vertexOnlineRamsey` 
   `Finset.vertexOnlineSubbinomialConjecture_iff`,
   `Finset.isLittleO_vertexOnlineRamsey₂_of_vertexOnlineSubbinomialConjecture`,
   `Finset.not_isLittleO_vertexOnlineRamsey₂_one`: canonical open conjecture and `k = 1` sharpness.
+
+## References
+
+* Dániel Dobák, Eion Mulrenin, *Recursive upper bounds for the vertex online Ramsey game with
+  applications to hypergraph Ramsey numbers*, arXiv:2605.16607 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -234,7 +240,7 @@ theorem builderWinsWithin_hypergraphRamsey {k : ℕ} (hk : 1 ≤ k) {κ : Type*}
     · rfl
   have hnwon_aux : (playVertexOnlineAux k t B P V [] []).won = false := haux_eq ▸ hnwon
   have hall : ∀ e' : {e : Finset (Fin V) // e.card = k},
-      ∃ c : κ, (e'.1.map ⟨Fin.val, Fin.val_injective⟩, c) ∈
+      ∃ c : κ, (e'.val.map ⟨Fin.val, Fin.val_injective⟩, c) ∈
         (playVertexOnlineGame k t B P V).edges := by
     rintro ⟨e', he'k⟩
     let e : Finset ℕ := e'.map ⟨Fin.val, Fin.val_injective⟩
@@ -242,7 +248,7 @@ theorem builderWinsWithin_hypergraphRamsey {k : ℕ} (hk : 1 ≤ k) {κ : Type*}
     have he_ne : e.Nonempty := card_pos.mp (by omega)
     have he_sub : e ⊆ range V := fun x hx ↦ by
       rcases mem_map.mp hx with ⟨y, _, rfl⟩
-      exact mem_range.mpr y.2
+      exact mem_range.mpr y.isLt
     let r := e.max' he_ne
     have hr_mem : r ∈ e := max'_mem e he_ne
     have hr_lt : r < V := mem_range.mp (he_sub hr_mem)
@@ -261,11 +267,11 @@ theorem builderWinsWithin_hypergraphRamsey {k : ℕ} (hk : 1 ≤ k) {κ : Type*}
   let S : Finset ℕ := S'.map ⟨Fin.val, Fin.val_injective⟩
   have hSsub : S ⊆ range V := fun x hx ↦ by
     rcases mem_map.mp hx with ⟨y, _, rfl⟩
-    exact mem_range.mpr y.2
+    exact mem_range.mpr y.isLt
   refine hnomono (hasMonoClique_iff.mpr ⟨i, S, hSsub, (card_map _).trans hS'card, ?_⟩)
   intro e hek heS
   let f : Subtype (· ∈ e) ↪ Fin V :=
-    ⟨fun x ↦ ⟨x.1, mem_range.mp (hSsub (heS x.2))⟩, fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
+    ⟨fun x ↦ ⟨x.val, mem_range.mp (hSsub (heS x.property))⟩, fun _ _ h ↦ Subtype.ext (Fin.mk.inj h)⟩
   let e' : Finset (Fin V) := e.attach.map f
   have he'k : e'.card = k := (card_map _).trans (card_attach.trans hek)
   have he'S : e' ⊆ S' := fun y hy ↦ by

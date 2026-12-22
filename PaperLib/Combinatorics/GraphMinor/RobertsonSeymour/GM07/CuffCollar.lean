@@ -157,7 +157,7 @@ abbrev allf (f : ∀ c, ι c → ℝ → ℝ) : (Σ c, ι c) → ℝ → ℝ := 
 
 omit [T2Space S] in
 @[nolint unusedArguments] theorem exists_cuff_of_bd {x : S} (hx : x ∈ bd S) : ∃ c : cuffs S, x ∈
-    c.1 := by
+    c.val := by
   have h : x ∈ ⋃₀ cuffs S := (sUnion_cuffs (S := S)).symm ▸ hx
   obtain ⟨C, hC, hxC⟩ := h
   exact ⟨⟨C, hC⟩, hxC⟩
@@ -170,10 +170,10 @@ omit [T2Space S] in
 /-- Collars of different cuffs are disjoint. This uses (5.3) for the circuits, and then the fact
 that a set that is open and closed is everything. -/
 theorem collars_disjoint (hS : IsSurface S) [ConnectedSpace S]
-    (hcyl : ¬ Nonempty (S ≃ₜ SurfaceModel 0 0 2)) (h : ∀ c, IsCuffCollar G c.1 r v (Mo c) (AC c)
+    (hcyl : ¬ Nonempty (S ≃ₜ SurfaceModel 0 0 2)) (h : ∀ c, IsCuffCollar G c.val r v (Mo c) (AC c)
     (Mo₂ c) (Mo₃ c) (φ c) (g c) (f c) (Tr c)) (hα : r + r < alpha G) {c c' : cuffs S}
     (hne : c ≠ c') : Disjoint (Mo c) (Mo c') := by
-  have hne' : c.1 ≠ c'.1 := fun he => hne (Subtype.ext he)
+  have hne' : c.val ≠ c'.val := fun he => hne (Subtype.ext he)
   have hA : ∀ {c c' : cuffs S}, c ≠ c' → Disjoint (AC c) (AC c') := fun {c c'} hne => by
     obtain ⟨A, hA, hAc, hAU⟩ := (h c).circ
     obtain ⟨A', hA', hAc', hAU'⟩ := (h c').circ
@@ -182,7 +182,8 @@ theorem collars_disjoint (hS : IsSurface S) [ConnectedSpace S]
       intro y hy hy'
       obtain ⟨X, hX, hyX⟩ := (h c).reach y (hAU ▸ A.V_subset_U hy) (hA.1 hy)
       obtain ⟨X', hX', hyX'⟩ := (h c').reach y (hAU' ▸ A'.V_subset_U hy') (hA'.1 hy')
-      have h5 := theorem_5_3_proof hS hcyl G c.2 c'.2 (fun he => hne (Subtype.ext he)) hα
+      have h5 := theorem_5_3_proof hS hcyl G c.property c'.property (fun he => hne
+          (Subtype.ext he)) hα
       exact (eq_empty_iff_forall_notMem.mp h5 y) ⟨mem_scriptA_of_isScriptASet hX hyX,
           mem_scriptA_of_isScriptASet hX' hyX'⟩
     rw [← hAU, ← hAU']
@@ -200,8 +201,8 @@ theorem collars_disjoint (hS : IsSurface S) [ConnectedSpace S]
       · exact .inr hxM
     rcases hconn.subset_or_subset hO1 hO2 hdj hsub with h1 | h1
     · exfalso
-      have h2 : IsPlanarInCappedCuff c'.1 (AC c) := (h c').planarMo.mono (h1.trans sdiff_subset)
-      exact hcyl (surroundsCuff_and_planarInCappedCuff_imp_cylinder hS c.2 c'.2
+      have h2 : IsPlanarInCappedCuff c'.val (AC c) := (h c').planarMo.mono (h1.trans sdiff_subset)
+      exact hcyl (surroundsCuff_and_planarInCappedCuff_imp_cylinder hS c.property c'.property
           (fun he => hne (Subtype.ext he)) (hAU ▸ (IsCircuit.isOArc_U hAc)) (h c).surrounds h2)
     · exact disjoint_left.mpr fun x hx hx' => h1 hx hx'
   rw [disjoint_iff_inter_eq_empty]
@@ -218,7 +219,7 @@ theorem collars_disjoint (hS : IsSurface S) [ConnectedSpace S]
         exact ⟨h1.1, h2.1⟩
     rw [heq]
     exact (h c).openMo.inter (h c').openMo
-  have huniv := hclo.eq_univ (nonempty_iff_ne_empty.mpr hne₀)
+  have huniv := hclo.eq_univ (ne_empty_iff_nonempty.mp hne₀)
   obtain ⟨A, -, hAc, hAU⟩ := (h c).circ
   have hne₁ : (AC c).Nonempty := by
     rw [← hAU]
@@ -230,13 +231,13 @@ theorem collars_disjoint (hS : IsSurface S) [ConnectedSpace S]
 /-- All the graph lifts together. -/
 noncomputable def allTr (G : Drawing S) (Tr : cuffs S → S → Drawing S) : S → Drawing S := by
   classical
-  exact fun x => if h : ∃ c : cuffs S, x ∈ c.1 then Tr h.choose x else G
+  exact fun x => if h : ∃ c : cuffs S, x ∈ c.val then Tr h.choose x else G
 
 omit [T2Space S] in
-@[nolint unusedArguments] theorem allTr_eq {c : cuffs S} {x : S} (hx : x ∈ c.1)
-    (hd : ∀ c c' : cuffs S, c ≠ c' → Disjoint c.1 c'.1) : allTr G Tr x = Tr c x := by
+@[nolint unusedArguments] theorem allTr_eq {c : cuffs S} {x : S} (hx : x ∈ c.val)
+    (hd : ∀ c c' : cuffs S, c ≠ c' → Disjoint c.val c'.val) : allTr G Tr x = Tr c x := by
   classical
-  have h : ∃ c : cuffs S, x ∈ c.1 := ⟨c, hx⟩
+  have h : ∃ c : cuffs S, x ∈ c.val := ⟨c, hx⟩
   have h2 : h.choose = c := by
     by_contra hne
     exact disjoint_left.mp (hd _ _ hne) h.choose_spec hx
@@ -244,11 +245,11 @@ omit [T2Space S] in
 
 omit [T2Space S] in
 /-- The collars together make a frame. -/
-theorem collars_frame (h : ∀ c, IsCuffCollar G c.1 r v (Mo c) (AC c) (Mo₂ c) (Mo₃ c) (φ c) (g c)
+theorem collars_frame (h : ∀ c, IsCuffCollar G c.val r v (Mo c) (AC c) (Mo₂ c) (Mo₃ c) (φ c) (g c)
     (f c) (Tr c)) (hdis : ∀ c c' : cuffs S, c ≠ c' → Disjoint (Mo c) (Mo c')) : IsCollapseFrame G
     (allφ φ) (fun i => g i.1 i.2) (allf f) (allTr G Tr) := by
   classical
-  have hdc : ∀ c c' : cuffs S, c ≠ c' → Disjoint c.1 c'.1 := fun c c' hne =>
+  have hdc : ∀ c c' : cuffs S, c ≠ c' → Disjoint c.val c'.val := fun c c' hne =>
       (hdis c c' hne).mono (h c).cMo (h c').cMo
   refine ⟨⟨fun i => (h i.1).box.cont i.2, fun i => (h i.1).box.inj i.2, ?_, ?_⟩, fun i =>
       (h i.1).data i.2, fun i => (h i.1).bottom i.2, ?_, fun i => (h i.1).graphU i.2,
@@ -272,7 +273,7 @@ theorem collars_frame (h : ∀ c, IsCuffCollar G c.1 r v (Mo c) (AC c) (Mo₂ c)
     obtain ⟨a, ha⟩ := mem_iUnion.mp ((h c).allBottom hc)
     exact mem_iUnion.mpr ⟨⟨c, a⟩, ha⟩
   · obtain ⟨h1, h2⟩ := (h i.1).graphV i.2 p hp he hv
-    refine ⟨⟨h1.1, cuff_subset_bd i.1.2 h1.2⟩, ?_⟩
+    refine ⟨⟨h1.1, cuff_subset_bd i.1.property h1.2⟩, ?_⟩
     rw [allTr_eq h1.2 hdc]
     exact h2
   · intro x hx
@@ -307,7 +308,7 @@ of `G`. -/
 
 /-- **Claim (a)** of the proof of (5.9), which is condition (i) of (4.6) for `G'`. -/
 theorem claim_a (hS : IsSurface S) [ConnectedSpace S] (hcyl : ¬ Nonempty (S ≃ₜ SurfaceModel 0 0 2))
-    (h : ∀ c, IsCuffCollar G c.1 r v (Mo c) (AC c) (Mo₂ c) (Mo₃ c) (φ c) (g c) (f c) (Tr c))
+    (h : ∀ c, IsCuffCollar G c.val r v (Mo c) (AC c) (Mo₂ c) (Mo₃ c) (φ c) (g c) (f c) (Tr c))
     (hdis : ∀ c c' : cuffs S, c ≠ c' → Disjoint (Mo c) (Mo c')) [Finite (cuffs S)]
     (hg : IsGlued G G₁ G' ρ Ψ (allφ φ) (fun i => g i.1 i.2) (allf f) (allTr G Tr))
     (hα : r + (r + v) < alpha G) (hα' : r + v + r < alpha G) {B : Set S} (hB : G'.IsNormal B)
@@ -318,7 +319,7 @@ theorem claim_a (hS : IsSurface S) [ConnectedSpace S] (hcyl : ¬ Nonempty (S ≃
   obtain ⟨c₁, hc₁⟩ := exists_cuff_of_bd hq
   by_cases hcc : c₀ = c₁
   · subst hcc
-    refine ⟨c₀.1, c₀.2, (lineEnds_subset hl).trans ?_⟩
+    refine ⟨c₀.val, c₀.property, (lineEnds_subset hl).trans ?_⟩
     rintro z (rfl | rfl)
     · exact hc₀
     · exact hc₁
@@ -366,7 +367,7 @@ theorem claim_a (hS : IsSurface S) [ConnectedSpace S] (hcyl : ¬ Nonempty (S ≃
     rw [hg.col.imV]
     exact ⟨τ t, hg.upV _ (hab t ht) hV, hρ t ht⟩
   obtain ⟨hs₁, hc₁', hn₁, -, hk₁⟩ := id hX₁
-  have hX : IsScriptASet G (r + v) c₀.1 (X₁ ∪ L₀) := by
+  have hX : IsScriptASet G (r + v) c₀.val (X₁ ∪ L₀) := by
     refine surrounds_of_superset hS hcyl hX₁ subset_union_left
         (theorem_11_6_proof hS hs₁ (isSolid_of_isLineWithEnds hS hl₀))
         (hc₁'.union ⟨_, huX, hl₀.left_mem⟩ ⟨⟨_, hl₀.left_mem⟩, GM12.line_conn hl₀⟩) ?_ ?_ (by omega)
@@ -376,7 +377,8 @@ theorem claim_a (hS : IsSurface S) [ConnectedSpace S] (hcyl : ¬ Nonempty (S ≃
       · exact hnorm z hz hzU
     · rw [inter_union_distrib_left]
       exact (ncard_union_le _ _).trans (add_le_add hk₁ hcard₀)
-  have h5 := theorem_5_3_proof hS hcyl G c₀.2 c₂.2 (fun he => hc₂ (Subtype.ext he).symm) hα'
+  have h5 := theorem_5_3_proof hS hcyl G c₀.property c₂.property (fun he => hc₂
+      (Subtype.ext he).symm) hα'
   exact (eq_empty_iff_forall_notMem.mp h5 (τ t₂)) ⟨mem_scriptA_of_isScriptASet hX
       (.inr (mem_image_of_mem τ ht₂m)), mem_scriptA_of_isScriptASet hX₂ huX'⟩
 
@@ -388,7 +390,7 @@ omit [T2Space S] in
     (hF : IsNullHomotopicOArc F) : IsNullHomotopicOArc B := by
   obtain ⟨ψ, hψ⟩ := hF
   refine ⟨ψ.trans e, closedCurveIsNullHomotopicIn_of_homotopic ?_ hψ⟩
-  refine ⟨⟨fun p => Ψ (unitInterval.symm p.2, (ψ p.1).1), by fun_prop⟩, fun _ => mem_univ _,
+  refine ⟨⟨fun p => Ψ (unitInterval.symm p.2, (ψ p.1).val), by fun_prop⟩, fun _ => mem_univ _,
       fun x => ?_, fun x => ?_⟩
   · change Ψ (unitInterval.symm 0, _) = _
     rw [unitInterval.symm_zero, h1]
@@ -399,7 +401,7 @@ omit [T2Space S] in
 
 /-- **Claim (b)** of the proof of (5.9), which is condition (ii) of (4.6) for `G'`. -/
 @[nolint unusedArguments] theorem claim_b (hS : IsSurface S) [ConnectedSpace S]
-    (h : ∀ c, IsCuffCollar G c.1 r v (Mo c) (AC c) (Mo₂ c) (Mo₃ c) (φ c) (g c) (f c) (Tr c))
+    (h : ∀ c, IsCuffCollar G c.val r v (Mo c) (AC c) (Mo₂ c) (Mo₃ c) (φ c) (g c) (f c) (Tr c))
     (hdis : ∀ c c' : cuffs S, c ≠ c' → Disjoint (Mo c) (Mo c')) [Finite (cuffs S)]
     [∀ c, Finite (ι c)] (hF : IsCollapseFrame G (allφ φ) (fun i => g i.1 i.2) (allf f) (allTr G Tr))
     (hg : IsGlued G G₁ G' ρ Ψ (allφ φ) (fun i => g i.1 i.2) (allf f) (allTr G Tr))
@@ -408,7 +410,7 @@ omit [T2Space S] in
     IsNullHomotopicOArcInCappedCuff C B ∧ G'.V ∩ C ⊆ B := by
   classical
   have : CompactSpace S := hS.1
-  have hdc : ∀ c c' : cuffs S, c ≠ c' → Disjoint c.1 c'.1 := fun c c' hne =>
+  have hdc : ∀ c c' : cuffs S, c ≠ c' → Disjoint c.val c'.val := fun c c' hne =>
       (hdis c c' hne).mono (h c).cMo (h c').cMo
   have hρeq : ρ = fun x => Ψ (1, x) := funext fun x => (hg.col.one x).symm
   have hρc : Continuous ρ := by
@@ -458,15 +460,15 @@ omit [T2Space S] in
     have hid : ∀ z ∈ Mo₃ c, z ∈ G.U → z ∈ A ∧ ρ z = z := fun z hz _ =>
         ⟨fun i p hp he => absurd (mem_image_of_mem _ hp) (he ▸ hoff3 z hz i),
         hg.voff z (hoff3 z hz)⟩
-    have htree : ∀ x ∈ G.V ∩ c.1, ∀ a ∈ (Tr c x).U, ρ a = x := fun x hx a ha => by
-      have hxb : x ∈ G.V ∩ bd S := ⟨hx.1, cuff_subset_bd c.2 hx.2⟩
+    have htree : ∀ x ∈ G.V ∩ c.val, ∀ a ∈ (Tr c x).U, ρ a = x := fun x hx a ha => by
+      have hxb : x ∈ G.V ∩ bd S := ⟨hx.1, cuff_subset_bd c.property hx.2⟩
       obtain ⟨-, -, -, h4, -⟩ := hg.col.tree x hxb
       exact h4 a (by rw [allTr_eq hx.2 hdc]; exact ha)
     rcases (h c).touch ρ A B hρc hinj htree hnorm hcount hab hid hO ⟨x₀, hx₀B, hx₀.1, hc₀⟩
         with h1 | ⟨h1, h2⟩
     · exact .inl h1
-    · refine .inr ⟨c.1, c.2, h1, fun z hz => h2 ⟨?_, hz.2⟩⟩
-      have h3 : z ∈ G'.V ∩ bd S := ⟨hz.1, cuff_subset_bd c.2 hz.2⟩
+    · refine .inr ⟨c.val, c.property, h1, fun z hz => h2 ⟨?_, hz.2⟩⟩
+      have h3 : z ∈ G'.V ∩ bd S := ⟨hz.1, cuff_subset_bd c.property hz.2⟩
       exact (hg.bdV ▸ h3 : z ∈ G.V ∩ bd S).1
   -- Now `B` misses the vertices on the boundary, and we lift it to an `O`-arc off the part below
   -- the graphs.
@@ -478,7 +480,7 @@ omit [T2Space S] in
   have hcorner : ∀ (i : Σ c, ι c) (e : ℝ), (e = 0 ∨ e = 1) → allφ φ i (e, 0) ∉ B := fun i e he hb =>
       by
     have h1 := (h i.1).cornerV i.2 e he
-    exact hXoff _ hb h1.1 (cuff_subset_bd i.1.2 h1.2)
+    exact hXoff _ hb h1.1 (cuff_subset_bd i.1.property h1.2)
   have hgraph : ∀ z ∈ Y, z ∉ A → ∃ (i : Σ c, ι c) (p : ℝ × ℝ), p ∈ cuffBox ∧ allφ φ i p = z ∧ p.2 =
       allf f i p.1 := fun z hz hzA => by
     simp only [hA, mem_ofPred_eq, IsAboveGraph] at hzA
@@ -552,10 +554,11 @@ omit [T2Space S] in
     · obtain ⟨z, hz, he⟩ := hsurj y hy
       exact ⟨z, hz, he⟩
   have hYc : CompactSpace Y := isCompact_iff_compactSpace.mp hYcl.isCompact
-  let e₀ : Y → B := fun z => ⟨ρ z.1, z.2.1⟩
+  let e₀ : Y → B := fun z => ⟨ρ z.val, z.property.1⟩
   have he₀ : Bijective e₀ := by
-    refine ⟨fun z z' he => Subtype.ext (hinjY z.2 z'.2 (congrArg Subtype.val he)), fun y => ?_⟩
-    obtain ⟨z, hz, he⟩ := hsurj y.1 y.2
+    refine ⟨fun z z' he => Subtype.ext (hinjY z.property z'.property
+        (congrArg Subtype.val he)), fun y => ?_⟩
+    obtain ⟨z, hz, he⟩ := hsurj y.val y.property
     exact ⟨⟨z, hz⟩, Subtype.ext he⟩
   have he₀c : Continuous e₀ := by
     fun_prop
@@ -607,7 +610,7 @@ lifts to `G`. -/
 theorem isGFeasible_of_collars [T1Space S] (hS : IsSurface S) [ConnectedSpace S]
     (hcuffs : 2 ≤ (cuffs S).ncard) (hcyl : ¬ Nonempty (S ≃ₜ SurfaceModel 0 0 2))
     {k : ℕ} {H : Drawing S} (hG : G.IsProper) (hbd_card : (G.V ∩ bd S).ncard ≤ 2 * k)
-    (h : ∀ c, IsCuffCollar G c.1 r (vSurface S k) (Mo c) (AC c) (Mo₂ c) (Mo₃ c)
+    (h : ∀ c, IsCuffCollar G c.val r (vSurface S k) (Mo c) (AC c) (Mo₂ c) (Mo₃ c)
       (φ c) (g c) (f c) (Tr c))
     [∀ c, Finite (ι c)] (hα₀ : r + r < alpha G) (hα : r + (r + vSurface S k) < alpha G)
     (hα' : r + vSurface S k + r < alpha G) (hα₁ : vSurface S k < alpha G)

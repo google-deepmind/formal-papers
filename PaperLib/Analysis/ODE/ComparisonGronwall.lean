@@ -30,6 +30,11 @@ compact interval `[t₀, t₁]`, together with explicit exponential convolution 
   when `c < 0`.
 * `ODE.intervalIntegral_exp_mul_sub_mul_exp_neg_le`: `1 / lam` upper bound for the mixed
   convolution `∫ τ in t₀..t, exp (c * (t - τ)) * exp (-lam * (τ - t₀))`.
+
+## References
+
+* Emiliano Dall'Anese, *Local Safety Filters for Networked Systems via Two-Time-Scale Design*,
+  arXiv:2603.03632 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

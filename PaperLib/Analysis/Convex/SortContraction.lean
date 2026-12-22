@@ -29,6 +29,11 @@ characterizations via `TauCeti.ArrangementEquiv`.
   `Convex.exists_nonantitone_eq_dist_decSort_fin3`:
   nontrivial witnesses exhibiting strict contraction in dimension $2$ and equality for
   non-antitone similarly ordered vectors in dimension $3$.
+
+## References
+
+* Radu Balan, Efstratios Tsoukanis, Matthias Wellershoff, *Stability of sorting based
+  embeddings*, arXiv:2410.05446 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

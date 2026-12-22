@@ -161,7 +161,7 @@ private lemma continuousOn_sSup_image_Icc {g : ℝ → ℝ} (hg : Continuous g) 
     rintro _ ⟨t, ht, rfl⟩
     have hBB : -B ≤ B := by linarith
     let s : ℝ := (projIcc (-B) B hBB t : ℝ)
-    have hs_mem : s ∈ Icc (-B) B := (projIcc (-B) B hBB t).2
+    have hs_mem : s ∈ Icc (-B) B := (projIcc (-B) B hBB t).property
     have hts : |t - s| ≤ |A - B| := by
       by_cases h1 : t < -B
       · have hs_eq : s = -B := by simp [s, projIcc_of_le_left hBB h1.le]
@@ -231,7 +231,8 @@ private lemma norm_le_of_tendsto_toWeakSpace_of_le {X : Type*}
   obtain ⟨g, hg_norm, hgx⟩ := exists_dual_vector'' ℝ x
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hgx
   have hlim : Tendsto (fun k ↦ g (u k)) atTop (𝓝 (g x)) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℝ X).flip g).tendsto (toWeakSpace ℝ X x)).comp hweak
+    ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) g).tendsto
+      (toWeakSpace ℝ X x)).comp hweak
   rw [← hgx]
   refine le_of_tendsto_of_tendsto hlim hM_lim (.of_forall fun k ↦ ?_)
   calc g (u k) ≤ |g (u k)| := le_abs_self _
@@ -250,7 +251,7 @@ private lemma eq_of_tendsto_toWeakSpace_of_tendsto_map {X Y : Type*}
   obtain ⟨g, _, hgnorm⟩ := exists_dual_vector'' ℝ (T x - y)
   simp only [RCLike.ofReal_real_eq_id, id_eq] at hgnorm
   have h1 : Tendsto (fun k ↦ g (T (u k))) atTop (𝓝 (g (T x))) :=
-    ((WeakBilin.eval_continuous (topDualPairing ℝ X).flip (g.comp T)).tendsto
+    ((LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ X) (g.comp T)).tendsto
       (toWeakSpace ℝ X x)).comp hweak
   have h2 : Tendsto (fun k ↦ g (T (u k))) atTop (𝓝 (g y)) :=
     (g.continuous.tendsto y).comp hstrong
@@ -338,7 +339,7 @@ theorem Wkp.exists_isCompactOperator_toBoundedContinuousFunction
       IsCompactOperator T ∧
         ∀ u : Wkp volume Ω 2 r, ∀ᵐ x ∂volume, ∀ hx : x ∈ Ω,
           T u ⟨x, subset_closure hx⟩ = Wkp.value r u x := by
-  obtain ⟨hn, Ω', L, hΩ', hb', hΩΩ', hΩ'im, hrank⟩ := split_domain_setup hΩ
+  obtain ⟨hn, Ω', _, hΩ', hb', hΩΩ', hΩ'im, hrank⟩ := split_domain_setup hΩ
   let e := PDE.euclideanSplitEquiv hn
   have : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
   have hkp : (finrank ℝ (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1)))) : ℝ≥0) <
@@ -349,16 +350,16 @@ theorem Wkp.exists_isCompactOperator_toBoundedContinuousFunction
         ((r : ℝ≥0) * (2 : ℝ≥0)) := by
     rw [tsub_pos_iff_lt, div_lt_one (zero_le.trans_lt hkp)]; exact hkp
   obtain ⟨K, hK_cpt, hK_ae⟩ :=
-    Wkp.exists_isCompactOperator_holder_of_isLipschitzDomainWith
-      (Ω := Ω') (L := L) (p := (2 : ℝ≥0)) hkp hΩ' hb' (β := 0) hpos_exp
+    Wkp.exists_isCompactOperator_holder_of_isLipschitzDomain
+      (mu := volume) (Ω := Ω') (p := (2 : ℝ≥0)) hkp hΩ'.isLipschitzDomain hb' (β := 0) hpos_exp
   have he_cl : ∀ x : closure (Ω : Set (EuclideanSpace ℝ (Fin n))),
-      e x.1 ∈ closure (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))))) := fun x ↦ by
+      e x.val ∈ closure (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))))) := fun x ↦ by
     have hcl : e '' closure (Ω : Set (EuclideanSpace ℝ (Fin n))) = closure (Ω' : Set _) := by
       rw [hΩ'im]; exact e.toHomeomorph.image_closure (Ω : Set (EuclideanSpace ℝ (Fin n)))
-    rw [← hcl]; exact mem_image_of_mem e x.2
+    rw [← hcl]; exact mem_image_of_mem e x.property
   let eCl : C(closure (Ω : Set (EuclideanSpace ℝ (Fin n))),
       closure (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1)))))) :=
-    ⟨fun x ↦ ⟨e x.1, he_cl x⟩, (e.continuous.comp continuous_subtype_val).subtype_mk _⟩
+    ⟨fun x ↦ ⟨e x.val, he_cl x⟩, (e.continuous.comp continuous_subtypeVal).subtype_mk _⟩
   let pull : (closure (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1))))) →ᵇ ℝ) →L[ℝ]
       (closure (Ω : Set (EuclideanSpace ℝ (Fin n))) →ᵇ ℝ) :=
     LinearMap.mkContinuous
@@ -487,7 +488,7 @@ theorem Wkp.isCompactOperator_valueL_of_pos (hr : 0 < r)
     (hΩ : IsBoundedLipschitzDomain (Ω : Set (EuclideanSpace ℝ (Fin n)))) :
     IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Ω) (p := 2) r) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-  obtain ⟨hn, Ω', L, hΩ', hb', hΩΩ', -, -⟩ := split_domain_setup hΩ
+  obtain ⟨hn, Ω', _, hΩ', hb', hΩΩ', -, -⟩ := split_domain_setup hΩ
   let e := PDE.euclideanSplitEquiv hn
   let Φ : Wkp volume Ω' 2 (k + 1) ≃ₗᵢ[ℝ] Wkp volume Ω 2 (k + 1) := PDE.wkpCompLIE e hΩΩ' (k + 1)
   let Φinv : Wkp volume Ω 2 (k + 1) →L[ℝ] Wkp volume Ω' 2 (k + 1) :=
@@ -499,16 +500,8 @@ theorem Wkp.isCompactOperator_valueL_of_pos (hr : 0 < r)
   let Ψ : Lp ℝ 2 (volume.restrict (Ω' : Set (WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (n - 1)))))) →L[ℝ]
       Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))) :=
     (Lp.compMeasurePreservingₗᵢ ℝ e hmp).toContinuousLinearMap
-  have hval' : IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Ω') (p := 2) (k + 1)) := by
-    have hval_eq : Wkp.valueL (mu := volume) (Omega := Ω') (p := 2) (k + 1) =
-        (Wkp.valueL (mu := volume) (Omega := Ω') (p := 2) k).comp
-          (Wkp.lowerOrderL (mu := volume) (Omega := Ω') (p := 2) k) := by
-      ext u : 1
-      rw [ContinuousLinearMap.comp_apply, Wkp.valueL_apply, Wkp.valueL_apply,
-        Wkp.lowerOrderL_apply, Wkp.value_succ]
-    rw [hval_eq]
-    exact (Wkp.isCompactOperator_lowerOrderL_of_isLipschitzDomainWith hΩ' hb' k).clm_comp
-      (Wkp.valueL (mu := volume) (Omega := Ω') (p := 2) k)
+  have hval' : IsCompactOperator (Wkp.valueL (mu := volume) (Omega := Ω') (p := 2) (k + 1)) :=
+    Wkp.isCompactOperator_valueL_of_isLipschitzDomain hΩ'.isLipschitzDomain hb' k
   have hfac : Wkp.valueL (mu := volume) (Omega := Ω) (p := 2) (k + 1) =
       Ψ.comp ((Wkp.valueL (mu := volume) (Omega := Ω') (p := 2) (k + 1)).comp Φinv) := by
     ext u : 1
@@ -583,39 +576,40 @@ variable {n r : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin n))}
 numbers `a : Fin k → ℕ` summing to `M`. -/
 private def orderedFinpartitionOfPos {k M : ℕ} (a : Fin k → ℕ) (ha : ∀ j, 0 < a j)
     (hsum : ∑ j : Fin k, a j = M) : OrderedFinpartition M := by
-  let pref : Fin (k + 1) → ℕ := fun i ↦ ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.1 < i.1), a j
+  let pref : Fin (k + 1) → ℕ :=
+      fun i ↦ ∑ j ∈ Finset.univ.filter (fun j : Fin k ↦ j.val < i.val), a j
   have hpref0 : pref 0 = 0 := by simp [pref]
   have hpref_step : ∀ j : Fin k, pref j.succ = pref j.castSucc + a j := fun j ↦ by
     simp only [pref, Fin.val_succ, Fin.val_castSucc]
-    have hfilt : (Finset.univ.filter fun i : Fin k ↦ i.1 < j.1 + 1) =
-        insert j (Finset.univ.filter fun i : Fin k ↦ i.1 < j.1) := by
+    have hfilt : (Finset.univ.filter fun i : Fin k ↦ i.val < j.val + 1) =
+        insert j (Finset.univ.filter fun i : Fin k ↦ i.val < j.val) := by
       ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Nat.lt_succ_iff, le_iff_lt_or_eq, Fin.ext_iff]; tauto
     rw [hfilt, Finset.sum_insert (by simp)]; ring
   have hpref_mono : Monotone pref :=
     Fin.monotone_iff_le_succ.mpr fun j ↦ by rw [hpref_step]; exact Nat.le_add_right _ _
   have hpref_last : pref (Fin.last k) = M := by
-    have hfilt : (Finset.univ.filter fun i : Fin k ↦ i.1 < (Fin.last k).1) = Finset.univ := by
+    have hfilt : (Finset.univ.filter fun i : Fin k ↦ i.val < (Fin.last k).val) = Finset.univ := by
       ext i; simp
     simpa [pref, hfilt] using hsum
-  have hemb_lt : ∀ (j : Fin k) (t : Fin (a j)), pref j.castSucc + t.1 < M := fun j t ↦
-    calc pref j.castSucc + t.1 < pref j.castSucc + a j := Nat.add_lt_add_left t.2 _
+  have hemb_lt : ∀ (j : Fin k) (t : Fin (a j)), pref j.castSucc + t.val < M := fun j t ↦
+    calc pref j.castSucc + t.val < pref j.castSucc + a j := Nat.add_lt_add_left t.isLt _
       _ = pref j.succ := (hpref_step j).symm
       _ ≤ pref (Fin.last k) := hpref_mono (Fin.le_last _)
       _ = M := hpref_last
-  let emb : ∀ j : Fin k, Fin (a j) → Fin M := fun j t ↦ ⟨pref j.castSucc + t.1, hemb_lt j t⟩
+  let emb : ∀ j : Fin k, Fin (a j) → Fin M := fun j t ↦ ⟨pref j.castSucc + t.val, hemb_lt j t⟩
   have hrange : ∀ (j : Fin k) (x : Fin M),
-      x ∈ Set.range (emb j) ↔ pref j.castSucc ≤ x.1 ∧ x.1 < pref j.succ := fun j x ↦ by
+      x ∈ Set.range (emb j) ↔ pref j.castSucc ≤ x.val ∧ x.val < pref j.succ := fun j x ↦ by
     constructor
     · rintro ⟨t, rfl⟩
-      exact ⟨Nat.le_add_right _ _, by rw [hpref_step]; exact Nat.add_lt_add_left t.2 _⟩
+      exact ⟨Nat.le_add_right _ _, by rw [hpref_step]; exact Nat.add_lt_add_left t.isLt _⟩
     · rintro ⟨h1, h2⟩
-      refine ⟨⟨x.1 - pref j.castSucc, ?_⟩, Fin.ext (Nat.add_sub_of_le h1)⟩
+      refine ⟨⟨x.val - pref j.castSucc, ?_⟩, Fin.ext (Nat.add_sub_of_le h1)⟩
       rw [hpref_step] at h2; omega
   refine
     { length := k, partSize := a, partSize_pos := ha, emb := emb
       emb_strictMono := fun j t₁ t₂ h ↦ by
-        change pref j.castSucc + t₁.1 < pref j.castSucc + t₂.1; exact Nat.add_lt_add_left h _
+        change pref j.castSucc + t₁.val < pref j.castSucc + t₂.val; exact Nat.add_lt_add_left h _
       parts_strictMono := fun j₁ j₂ h ↦ by
         change pref j₁.castSucc + (a j₁ - 1) < pref j₂.castSucc + (a j₂ - 1)
         have h1 : pref j₁.castSucc + (a j₁ - 1) + 1 = pref j₁.succ := by
@@ -631,19 +625,19 @@ private def orderedFinpartitionOfPos {k M : ℕ} (a : Fin k → ℕ) (ha : ∀ j
         · have := hpref_mono (show j₂.succ ≤ j₁.castSucc from hgt); omega
       cover := fun x ↦ by
         classical
-        let S : Finset (Fin (k + 1)) := Finset.univ.filter fun i : Fin (k + 1) ↦ x.1 < pref i
+        let S : Finset (Fin (k + 1)) := Finset.univ.filter fun i : Fin (k + 1) ↦ x.val < pref i
         have hSne : S.Nonempty := ⟨Fin.last k, Finset.mem_filter.mpr
-          ⟨Finset.mem_univ _, by rw [hpref_last]; exact x.2⟩⟩
+          ⟨Finset.mem_univ _, by rw [hpref_last]; exact x.isLt⟩⟩
         let i₀ := S.min' hSne
-        have hi₀_lt : x.1 < pref i₀ := (Finset.mem_filter.mp (Finset.min'_mem S hSne)).2
-        have hi₀_pos : 0 < i₀.1 := by
+        have hi₀_lt : x.val < pref i₀ := (Finset.mem_filter.mp (Finset.min'_mem S hSne)).2
+        have hi₀_pos : 0 < i₀.val := by
           by_contra h0
           have hi₀0 : i₀ = 0 := Fin.ext (by simp only [Fin.val_zero]; omega)
           rw [hi₀0, hpref0] at hi₀_lt; omega
-        let j : Fin k := ⟨i₀.1 - 1, by omega⟩
+        let j : Fin k := ⟨i₀.val - 1, by omega⟩
         have hj_succ : j.succ = i₀ := Fin.ext (by simp [j]; omega)
         have hj_lt : j.castSucc < i₀ := hj_succ ▸ Fin.castSucc_lt_succ
-        have hj_le : pref j.castSucc ≤ x.1 := by
+        have hj_le : pref j.castSucc ≤ x.val := by
           by_contra hgt; push Not at hgt
           have hle := Finset.min'_le S j.castSucc (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hgt⟩)
           exact (not_le_of_gt hj_lt) hle
@@ -743,16 +737,17 @@ private lemma exists_eLpNorm_prod_iteratedFDeriv_le_lipschitz {E : Type*}
           simp only [K, ofReal_norm, mul_assoc]
   · have hM_pos : 1 ≤ M := Nat.one_le_iff_ne_zero.mpr hM0
     let eP : Fin P.card ≃ P := (Fintype.equivFinOfCardEq (Fintype.card_coe P)).symm
-    let a : Fin P.card → ℕ := fun i ↦ m (eP i).1
-    have ha_pos : ∀ i : Fin P.card, 0 < a i := fun i ↦ (Finset.mem_filter.mp (eP i).2).2
+    let a : Fin P.card → ℕ := fun i ↦ m (eP i).val
+    have ha_pos : ∀ i : Fin P.card, 0 < a i := fun i ↦ (Finset.mem_filter.mp (eP i).property).2
     have ha_sum : ∑ i : Fin P.card, a i = M := by
-      calc ∑ i : Fin P.card, m (eP i).1 = ∑ j : P, m j.1 := Equiv.sum_comp eP fun j : P ↦ m j.1
+      calc ∑ i : Fin P.card, m (eP i).val = ∑ j : P, m j.val :=
+          Equiv.sum_comp eP fun j : P ↦ m j.val
         _ = ∑ j ∈ P, m j := Finset.sum_coe_sort P m
     let c : OrderedFinpartition M := orderedFinpartitionOfPos a ha_pos ha_sum
     obtain ⟨qP, hqP2, hqP_sum, hqP_adm⟩ :=
       PDE.exists_holder_exponents_partition hd_pos hr hM_pos hM_le c
     choose CP hCP using fun i : Fin P.card ↦
-      PDE.exists_eLpNorm_iteratedFDeriv_le_of_admissible hΩ' hb' (hmj_le (eP i).1)
+      PDE.exists_eLpNorm_iteratedFDeriv_le_of_admissible hΩ' hb' (hmj_le (eP i).val)
         (one_le_two.trans (hqP2 i)) (hqP_adm i)
     let q : Fin s → ℝ≥0∞ := fun j ↦
       if hj : j ∈ P then qP (eP.symm ⟨j, hj⟩) else ⊤
@@ -765,7 +760,7 @@ private lemma exists_eLpNorm_prod_iteratedFDeriv_le_lipschitz {E : Type*}
       calc ∑ j ∈ P, (q j)⁻¹
           = ∑ j : P, (qP (eP.symm j))⁻¹ := by
               rw [← Finset.sum_coe_sort P]
-              exact Finset.sum_congr rfl fun j _ ↦ by simp [q, j.2]
+              exact Finset.sum_congr rfl fun j _ ↦ by simp [q, j.property]
         _ = ∑ i : Fin P.card, (qP i)⁻¹ := Equiv.sum_comp eP.symm fun i ↦ (qP i)⁻¹
         _ = (2 : ℝ≥0∞)⁻¹ := hqP_sum
     let Cj : Fin s → ℝ≥0∞ := fun j ↦
@@ -970,22 +965,22 @@ private lemma smooth_cr_comp_bound_lipschitz {E : Type*}
   obtain ⟨C_emb, hC_emb, hmorrey_ae, hmorrey_pt⟩ := PDE.exists_morrey_bounds hΩ' hb' hr
   have hpow_fin := volume_restrict_rpow_ne_top hb' (inv_nonneg.mpr (ENNReal.toReal_nonneg (a := 2)))
   let C_vol : ℝ := ((volume.restrict (Ω' : Set X) Set.univ) ^ (2 : ℝ≥0∞).toReal⁻¹).toReal
-  have hpart_C : ∀ (i : Fin (r + 1)) (c : OrderedFinpartition i.1), ∃ C_c : ℝ≥0,
+  have hpart_C : ∀ (i : Fin (r + 1)) (c : OrderedFinpartition i.val), ∃ C_c : ℝ≥0,
       ∀ (u : Wkp volume Ω' 2 r) (f : X → ℝ), ContDiff ℝ (r : ℕ) f →
         (Wkp.value r u : X → ℝ) =ᵐ[volume.restrict (Ω' : Set X)] f →
         eLpNorm (fun x ↦ ∏ a : Fin c.length, ‖iteratedFDeriv ℝ (c.partSize a) f x‖) 2
           (volume.restrict (Ω' : Set X)) ≤ C_c * ‖u‖ₑ ^ c.length := fun i c ↦ by
     have hsum_c : ∑ a : Fin c.length, c.partSize a ≤ r := by
-      have h1 : ∑ a : Fin c.length, c.partSize a = i.1 := by
+      have h1 : ∑ a : Fin c.length, c.partSize a = i.val := by
         simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
-          using c.sum_sigma_eq_sum (fun _ : Fin i.1 ↦ (1 : ℕ))
-      exact h1.le.trans (Nat.lt_succ_iff.mp i.2)
+          using c.sum_sigma_eq_sum (fun _ : Fin i.val ↦ (1 : ℕ))
+      exact h1.le.trans (Nat.lt_succ_iff.mp i.isLt)
     obtain ⟨Cc, hCc⟩ := exists_eLpNorm_prod_iteratedFDeriv_le_lipschitz hΩ' hb' hr c.partSize hsum_c
     exact ⟨Cc, fun u f hf huf ↦ by
       simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
         hCc (fun _ ↦ u) (fun _ ↦ f) (fun _ ↦ hf) (fun _ ↦ huf)⟩
   choose Cc hCc using hpart_C
-  let C_comp : ℝ := max 1 (C_vol + ∑ i : Fin (r + 1), ∑ c : OrderedFinpartition i.1, (Cc i c : ℝ))
+  let C_comp : ℝ := max 1 (C_vol + ∑ i : Fin (r + 1), ∑ c : OrderedFinpartition i.val, (Cc i c : ℝ))
   refine ⟨C_comp, C_emb, by positivity, hC_emb, hmorrey_ae, hmorrey_pt, fun F hF u f hf huf ↦ ?_⟩
   have hFf_cd : ContDiff ℝ (r : ℕ) (F ∘ f) := hF.comp hf
   obtain ⟨w, hw_ae⟩ := Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact (mu := volume)
@@ -998,8 +993,8 @@ private lemma smooth_cr_comp_bound_lipschitz {E : Type*}
   have hnorm_sum := Wkp.norm_le_sum_lpNorm_iteratedFDeriv_of_contDiffOn r w hFf_cd.contDiffOn hw_ae
   rw [← Fin.sum_univ_eq_sum_range] at hnorm_sum
   have hterm : ∀ i : Fin (r + 1),
-      lpNorm (iteratedFDeriv ℝ i.1 (F ∘ f)) 2 (volume.restrict (Ω' : Set X)) ≤
-        (if i.1 = 0 then C_vol else ∑ c : OrderedFinpartition i.1, (Cc i c : ℝ)) *
+      lpNorm (iteratedFDeriv ℝ i.val (F ∘ f)) 2 (volume.restrict (Ω' : Set X)) ≤
+        (if i.val = 0 then C_vol else ∑ c : OrderedFinpartition i.val, (Cc i c : ℝ)) *
           contDiffBallSup F r (C_emb * ‖u‖) * (1 + ‖u‖) ^ r := by
     rintro ⟨i, hi⟩
     have hir : i ≤ r := Nat.lt_succ_iff.mp hi
@@ -1095,20 +1090,20 @@ private lemma smooth_cr_comp_bound_lipschitz {E : Type*}
               contDiffBallSup F r (C_emb * ‖u‖) * (1 + ‖u‖) ^ r := by
             simp only [← Finset.sum_mul]
   have hsum_coeff : (∑ i : Fin (r + 1),
-      if i.1 = 0 then C_vol else ∑ c : OrderedFinpartition i.1, (Cc i c : ℝ)) ≤ C_comp := by
-    refine (?_ : _ ≤ C_vol + ∑ i : Fin (r + 1), ∑ c : OrderedFinpartition i.1, (Cc i c : ℝ)).trans
+      if i.val = 0 then C_vol else ∑ c : OrderedFinpartition i.val, (Cc i c : ℝ)) ≤ C_comp := by
+    refine (?_ : _ ≤ C_vol + ∑ i : Fin (r + 1), ∑ c : OrderedFinpartition i.val, (Cc i c : ℝ)).trans
       (le_max_right _ _)
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (⟨0, Nat.zero_lt_succ r⟩ : Fin (r + 1)))]
     simp only [↓reduceIte]; gcongr
     refine (Finset.sum_le_sum fun i hi ↦ ?_).trans (Finset.sum_le_sum_of_subset_of_nonneg
       (Finset.erase_subset _ _) fun _ _ _ ↦ Finset.sum_nonneg fun _ _ ↦ NNReal.coe_nonneg _)
-    simp [show i.1 ≠ 0 from fun h ↦ (Finset.ne_of_mem_erase hi) (Fin.ext h)]
+    simp [show i.val ≠ 0 from fun h ↦ (Finset.ne_of_mem_erase hi) (Fin.ext h)]
   calc ‖w‖ ≤ ∑ i : Fin (r + 1),
-          (if i.1 = 0 then C_vol else ∑ c : OrderedFinpartition i.1, (Cc i c : ℝ)) *
+          (if i.val = 0 then C_vol else ∑ c : OrderedFinpartition i.val, (Cc i c : ℝ)) *
             contDiffBallSup F r (C_emb * ‖u‖) * (1 + ‖u‖) ^ r :=
         hnorm_sum.trans (Finset.sum_le_sum fun i _ ↦ hterm i)
     _ = (∑ i : Fin (r + 1),
-          if i.1 = 0 then C_vol else ∑ c : OrderedFinpartition i.1, (Cc i c : ℝ)) *
+          if i.val = 0 then C_vol else ∑ c : OrderedFinpartition i.val, (Cc i c : ℝ)) *
           contDiffBallSup F r (C_emb * ‖u‖) * (1 + ‖u‖) ^ r := by simp only [← Finset.sum_mul]
     _ ≤ C_comp * contDiffBallSup F r (C_emb * ‖u‖) * (1 + ‖u‖) ^ r :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hsum_coeff hM_nonneg) (by positivity)
@@ -1173,8 +1168,9 @@ private lemma cr_comp_lipschitz {E : Type*}
       rw [Real.norm_eq_abs]
       simpa only [iteratedDeriv_zero] using
         abs_iteratedDeriv_le_contDiffBallSup hF (Nat.zero_le r) hx'
-    exact lt_of_le_of_lt (eLpNorm_le_of_ae_bound htarget_meas hae)
-      (ENNReal.mul_lt_top (lt_top_iff_ne_top.mpr hpow_fin) ENNReal.ofReal_lt_top)
+    exact (memLp_iff_eLpNorm_of_ne_zero (by norm_num)).mpr <|
+      lt_of_le_of_lt (eLpNorm_le_of_ae_bound htarget_meas hae)
+        (ENNReal.mul_lt_top (lt_top_iff_ne_top.mpr hpow_fin) ENNReal.ofReal_lt_top)
   let targetLp : Lp ℝ 2 (volume.restrict (Ω' : Set X)) := htarget_mem.toLp target
   have hL2_lim : Tendsto (fun k ↦ Wkp.value r (w_seq k)) atTop (𝓝 targetLp) := by
     obtain ⟨B_u, hB_u⟩ := isBounded_iff_forall_norm_le.mp hφ.cauchySeq.isBounded_range

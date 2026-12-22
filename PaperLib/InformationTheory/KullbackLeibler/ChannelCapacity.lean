@@ -65,6 +65,12 @@ characterization.
   `InformationTheory.noiselessBool_topsoe_sharp_witness`,
   `InformationTheory.exists_topsoe_strict_lt_witness`: sharpness and strict-slack witnesses on
   `Bool` and `Fin 3 → Bool`.
+
+## References
+
+* Haiyang Wang, Luca Barletta, Alex Dytso, *An Improved Lower Bound on Cardinality of Support of
+  the Amplitude-Constrained AWGN Channel*, arXiv:2512.22691 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

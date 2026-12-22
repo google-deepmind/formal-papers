@@ -55,6 +55,11 @@ Leibniz rule, and $n$-th order backward differences $G_T^\alpha$ converging to $
   `FractionalCalculus.sum_neg_one_pow_mul_choose_mul_pow_eq_zero`,
   `FractionalCalculus.sum_neg_one_pow_mul_choose_mul_pow_self`,
   `FractionalCalculus.tendsto_backwardDiffOrder_of_contDiffAt`.
+
+## References
+
+* Juan E. Nápoles Valdés, *Local Fractional Calculus currently. A Mosaic of Definitions and the
+  Quest for Unification*, arXiv:2508.19253 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

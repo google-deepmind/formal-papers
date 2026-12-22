@@ -4,6 +4,7 @@ public import PaperLib.Analysis.Prestarlike.Basic
 public import PaperLib.Probability.Moments.MarkovKrein.Basic
 public import PaperLib.Probability.Moments.MarkovKrein.GeneralizedStieltjes
 
+import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.MeasureTheory.Measure.ResolventTransform.Inversion
@@ -55,6 +56,8 @@ axioms (`propext`, `Classical.choice`, `Quot.sound`).
   Ann. Probab. **32** (2004), 1469--1495, doi:10.1214/009117904000000270.
 * S. Ghosal and A. van der Vaart, *Fundamentals of Nonparametric Bayesian Inference*, Cambridge
   Univ. Press, 2017, doi:10.1017/9781139029834.
+* Pierre Mergny, *Stability of the Markov-Krein Transform Under Classical Convolutions*,
+  arXiv:2610.18436 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -79,7 +82,7 @@ private lemma log_mul_pi_div_two_arg {a u : ℂ} {t : ℝ} (ht : 0 < t)
     exact mul_ne_zero (Complex.ofReal_ne_zero.mpr ht.ne') Complex.I_ne_zero
   have hu : u ≠ 0 := fun h ↦ hu_re.ne' (by simp [h])
   have harg_a : a.arg = Real.pi / 2 := by
-    rw [ha_smul, Complex.real_smul, Complex.arg_real_mul I ht, Complex.arg_I]
+    rw [ha_smul, Complex.real_smul, Complex.arg_ofReal_mul ht I, Complex.arg_I]
   have harg_u : |u.arg| < Real.pi / 2 := by
     refine lt_of_le_of_ne (Complex.abs_arg_le_pi_div_two_iff.mpr hu_re.le) fun heq ↦ ?_
     have hcos : Real.cos u.arg = 0 := by
@@ -413,7 +416,7 @@ private lemma integral_betaMeasure_cpow_convex {c : ℝ} (hc : 0 < c) {a b : ℂ
   have hcongr : ∫ x in Ioo (0 : ℝ) 1, (x ^ ((1 : ℝ) - 1) * (1 - x) ^ (c - 1)) •
         (L x ^ (-((c + 1 : ℝ) : ℂ))) = ∫ x in Ioo (0 : ℝ) 1, ker x :=
     setIntegral_congr_fun measurableSet_Ioo fun x _ ↦ by simp [ker, Complex.real_smul]
-  rw [integral_betaMeasure_eq_one_div_beta_smul zero_lt_one hc, beta_one_left hc,
+  rw [integral_betaMeasure_eq_one_div_beta_smul zero_lt_one hc, beta_one_left hc.le,
     one_div_one_div, Complex.real_smul, hcongr]
   exact mul_left_cancel₀ (neg_ne_zero.mpr ha0) <| by
     calc -a * ((c : ℂ) * ∫ x in Ioo (0 : ℝ) 1, ker x)
@@ -705,7 +708,7 @@ section SlitPlaneRelation
 
 private lemma one_sub_mul_ofReal_mem_slitPlane {z : ℂ} (hz : z ∈ Complex.slitPlaneOne) {x : ℝ}
     (hx : x ∈ Icc (0 : ℝ) 1) : 1 - z * (x : ℂ) ∈ Complex.slitPlane := by
-  rw [Complex.one_sub_mem_slitPlane_iff]
+  rw [Complex.one_sub_mem_slitPlane_iff_slitPlaneOne]
   simpa [Complex.real_smul, mul_comm] using
     Complex.starConvex_zero_slitPlaneOne hz (sub_nonneg.mpr hx.2) hx.1 (sub_add_cancel 1 x)
 

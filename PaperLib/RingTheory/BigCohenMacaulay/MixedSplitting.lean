@@ -15,11 +15,13 @@ import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.DiscreteValuationRing.Basic
 import Mathlib.RingTheory.Filtration
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.AssociatedPrime.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Colon
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.RegularLocalRing.Normal
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Mixed-Characteristic Direct Summand Theorem (André 2018)
@@ -73,45 +75,6 @@ namespace DirectSummand
 
 section Helpers
 
-/-- Ideal power bound `(I ⊔ K) ^ (a + b) ≤ I ^ a ⊔ K ^ b`. -/
-private lemma sup_pow_le_pow_sup_pow {R : Type u} [CommSemiring R] (I K : Ideal R) :
-    ∀ a b : ℕ, (I ⊔ K) ^ (a + b) ≤ I ^ a ⊔ K ^ b := by
-  suffices h : ∀ n a b : ℕ, a + b = n → (I ⊔ K) ^ n ≤ I ^ a ⊔ K ^ b from
-    fun a b ↦ h (a + b) a b rfl
-  intro n
-  induction n with
-  | zero =>
-    intro a b hab
-    rw [pow_zero]
-    have ha : a = 0 := by omega
-    rw [ha, pow_zero, Ideal.one_eq_top, top_sup_eq]
-  | succ n ih =>
-    intro a b hab
-    cases a with
-    | zero =>
-      rw [pow_zero, Ideal.one_eq_top, top_sup_eq]
-      exact le_top
-    | succ a' =>
-      cases b with
-      | zero =>
-        rw [pow_zero, Ideal.one_eq_top, sup_top_eq]
-        exact le_top
-      | succ b' =>
-        rw [pow_succ', Ideal.sup_mul]
-        refine sup_le ?_ ?_
-        · calc I * (I ⊔ K) ^ n ≤ I * (I ^ a' ⊔ K ^ (b' + 1)) :=
-              Ideal.mul_mono_right (ih a' (b' + 1) (by omega))
-            _ = I * I ^ a' ⊔ I * K ^ (b' + 1) := Ideal.mul_sup _ _ _
-            _ ≤ I ^ (a' + 1) ⊔ K ^ (b' + 1) := by
-              rw [pow_succ' I a']
-              exact sup_le le_sup_left (le_sup_of_le_right Ideal.mul_le_right)
-        · calc K * (I ⊔ K) ^ n ≤ K * (I ^ (a' + 1) ⊔ K ^ b') :=
-              Ideal.mul_mono_right (ih (a' + 1) b' (by omega))
-            _ = K * I ^ (a' + 1) ⊔ K * K ^ b' := Ideal.mul_sup _ _ _
-            _ ≤ I ^ (a' + 1) ⊔ K ^ (b' + 1) := by
-              rw [pow_succ' K b']
-              exact sup_le (le_sup_of_le_left Ideal.mul_le_right) le_sup_right
-
 /-- For any nonempty list `x : List R` and any `k : ℕ`,
 `(Ideal.ofList x) ^ (x.length * k) ≤ Ideal.ofList (x.map (· ^ k))`. -/
 private lemma ofList_pow_le_ofList_map_pow {R : Type u} [CommSemiring R] :
@@ -129,7 +92,7 @@ private lemma ofList_pow_le_ofList_map_pow {R : Type u} [CommSemiring R] :
       Ideal.ofList_cons (a ^ k)]
     calc (Ideal.span {a} ⊔ Ideal.ofList (b :: xs)) ^ (k + (b :: xs).length * k)
         ≤ (Ideal.span {a}) ^ k ⊔ (Ideal.ofList (b :: xs)) ^ ((b :: xs).length * k) :=
-          sup_pow_le_pow_sup_pow _ _ _ _
+          Ideal.sup_pow_add_le_pow_sup_pow
       _ ≤ Ideal.span {a ^ k} ⊔ Ideal.ofList ((b :: xs).map (· ^ k)) := by
           rw [Ideal.span_singleton_pow]
           exact sup_le le_sup_left (le_sup_of_le_right ih)
@@ -198,26 +161,6 @@ private lemma faithfullyFlat_mod_p_pow_trans {R A₀ A' : Type u} [CommRing R] [
       IsScalarTower.algebraMap_apply R A', Ideal.Quotient.algebraMap_eq]
   rw [hstep1, hstep2, hstep3, RingEquiv.refl_apply, hstep4]
   exact Ideal.quotEquivOfEq_mk hmap2.symm _
-
-/-- Flat algebras preserve regular elements. -/
-private lemma isSMulRegular_algebraMap_of_flat {A B : Type u} [CommRing A] [CommRing B]
-    [Algebra A B] [Module.Flat A B] {g : A} (hg : IsSMulRegular A g) :
-    IsSMulRegular B (algebraMap A B g) := by
-  have hlin : Function.Injective (LinearMap.mulLeft A g) := hg
-  have hlt : Function.Injective (LinearMap.lTensor B (LinearMap.mulLeft A g)) :=
-    Module.Flat.lTensor_preserves_injective_linearMap (LinearMap.mulLeft A g) hlin
-  intro b₁ b₂ hb
-  have h1 :
-      (TensorProduct.rid A B) ((LinearMap.lTensor B (LinearMap.mulLeft A g)) (b₁ ⊗ₜ[A] 1)) =
-      (TensorProduct.rid A B)
-        ((LinearMap.lTensor B (LinearMap.mulLeft A g)) (b₂ ⊗ₜ[A] 1)) := by
-    simp only [LinearMap.lTensor_tmul, LinearMap.mulLeft_apply, mul_one,
-      TensorProduct.rid_tmul, Algebra.smul_def]
-    exact hb
-  have h2 := (TensorProduct.rid A B).injective h1
-  have h3 := hlt h2
-  have h4 := congrArg (TensorProduct.rid A B) h3
-  simpa only [TensorProduct.rid_tmul, one_smul] using h4
 
 end Helpers
 
@@ -551,7 +494,7 @@ private theorem g_r_mul_varpi_mul_z_mem_abstract {p : ℕ} [Fact p.Prime] {R S A
     change (Rθ.val) (Polynomial.aeval θ_sub q) = Polynomial.aeval θ q
     exact (Polynomial.aeval_algHom_apply Rθ.val θ_sub q).symm
   have hevθ_surj : Function.Surjective evθ := fun y ↦ by
-    have hy : (y : S) ∈ Algebra.adjoin R ({θ} : Set S) := y.2
+    have hy : (y : S) ∈ Algebra.adjoin R ({θ} : Set S) := y.property
     rw [Algebra.adjoin_singleton_eq_range_aeval] at hy
     obtain ⟨q, hq⟩ := hy
     exact ⟨q, Subtype.ext ((hevθ_val q).trans hq)⟩
@@ -734,7 +677,7 @@ private theorem g_r_mul_varpi_mul_z_mem_abstract {p : ℕ} [Fact p.Prime] {R S A
       obtain ⟨b₀, hb₀⟩ := hclear_s (c x)
       refine ⟨b₀ * algebraMap R B_m j, Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ hj), ?_⟩
       rw [map_mul, hb₀, map_mul, ← hxj, hψ_m_alg j, mul_assoc]
-    choose b hb_mem hb_eq using fun x : c.support ↦ hcoeff_clear x.1 x.2
+    choose b hb_mem hb_eq using fun x : c.support ↦ hcoeff_clear x.val x.property
     have hsum_mem : ∑ x : c.support, b x ∈ J.map (algebraMap R B_m) :=
       Submodule.sum_mem _ fun x _ ↦ hb_mem x
     have hsum_eq : ∑ x : c.support, b x = algebraMap A' B_m (ϖ_k r * algebraMap R A' z) := by
@@ -851,7 +794,7 @@ theorem fracLimit_elim_mem_ideal (p : ℕ) {A' : Type u} [CommRing A']
   rw [Ideal.map, Submodule.mem_span_set] at hmem_Cinf'
   obtain ⟨cC, hcC_supp, hcC_sum⟩ := hmem_Cinf'
   have hex_stage : ∀ x : cC.support, ∃ (k : ℕ) (y : FracStage a_seq b_seq k),
-      ofC k y = cC x.1 := fun x ↦ Ring.DirectLimit.exists_of (cC x.1)
+      ofC k y = cC x.val := fun x ↦ Ring.DirectLimit.exists_of (cC x.val)
   choose k_x y_x hy_x using hex_stage
   let k₀ : ℕ := max r (Finset.univ.sup k_x)
   have hr_k₀ : r ≤ k₀ := le_max_left _ _
@@ -859,11 +802,11 @@ theorem fracLimit_elim_mem_ideal (p : ℕ) {A' : Type u} [CommRing A']
     fun x ↦ le_trans (Finset.le_sup (Finset.mem_univ x)) (le_max_right _ _)
   let y_k₀ (x : cC.support) : FracStage a_seq b_seq k₀ :=
     fracTrans p a_seq b_seq ha_pow hb_pow (hkx_le x) (y_x x)
-  have hy_k₀ : ∀ x : cC.support, ofC k₀ (y_k₀ x) = cC x.1 := fun x ↦ by
+  have hy_k₀ : ∀ x : cC.support, ofC k₀ (y_k₀ x) = cC x.val := fun x ↦ by
     rw [← hy_x x]
     exact Ring.DirectLimit.of_f (G := FracStage a_seq b_seq)
       (f := fun _ _ h ↦ fracTrans p a_seq b_seq ha_pow hb_pow h) (hkx_le x) (y_x x)
-  choose j_x hj_x hxj using fun x : cC.support ↦ hcC_supp x.2
+  choose j_x hj_x hxj using fun x : cC.support ↦ hcC_supp x.property
   have hzero_Cinf : ofC k₀ (Ideal.Quotient.mk _ (Polynomial.C y_target) -
       ∑ x : cC.support, y_k₀ x * Ideal.Quotient.mk _ (Polynomial.C (j_x x))) = 0 := by
     rw [map_sub, hι_C_stage, map_sum]
@@ -1119,23 +1062,30 @@ private theorem isLinearlySplit_of_complete_mixedChar_perfectResidueField {R S :
         obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
         obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective b
         exact hab)
-      exact isSMulRegular_algebraMap_of_flat (A := R ⧸ Ideal.span {(p : R)})
-        (B := A' ⧸ Ideal.span {(p : A')}) hg_R
+      exact (isSMulRegular_map
+        (algebraMap (R ⧸ Ideal.span {(p : R)}) (A' ⧸ Ideal.span {(p : A')}))
+        fun _ ↦ (Algebra.smul_def _ _).symm).mpr
+        (Module.Flat.isSMulRegular_of_isRegular (M := A' ⧸ Ideal.span {(p : A')})
+          (isLeftRegular_iff_isRegular.mp (isLeftRegular_iff.mpr hg_R)))
+    have hmap_ξ : (Ideal.span {ξ}).map
+        (WittVector.constantCoeff : WittVector p (PreTilt A' p) →+* PreTilt A' p) =
+        Ideal.span {ξ.coeff 0} := by
+      simp [Ideal.map_span]
     let eMod : (A' ⧸ Ideal.span {(p : A')}) ≃+* (PreTilt A' p ⧸ Ideal.span {ξ.coeff 0}) :=
-      (Ideal.quotientEquiv _ _ eA'.symm (by
-        rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans hξ_dist.modPQuotientEquiv
+      ((Ideal.quotientEquiv _ _ eA'.symm (by
+        rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans
+        (Ideal.span {ξ}).wittVectorQuotientPEquiv).trans (Ideal.quotEquivOfEq hmap_ξ)
     have heMod_g : eMod (Ideal.Quotient.mk (Ideal.span {(p : A')}) (algebraMap R A' g)) =
         Ideal.Quotient.mk (Ideal.span {ξ.coeff 0}) g_tilt := by
       have h1 : eA'.symm (algebraMap R A' g) =
           Ideal.Quotient.mk (Ideal.span {ξ}) (WittVector.teichmuller p g_tilt) := by
         apply eA'.injective
         rw [eA'.apply_symm_apply, heA'_mk, WittVector.fontaineTheta_teichmuller, hg_tilt]
-      change hξ_dist.modPQuotientEquiv
+      change Ideal.quotEquivOfEq hmap_ξ ((Ideal.span {ξ}).wittVectorQuotientPEquiv
         (Ideal.Quotient.mk (Ideal.span {(p : WittVector p (PreTilt A' p) ⧸ Ideal.span {ξ})})
-          (eA'.symm (algebraMap R A' g))) = _
-      rw [h1]
-      exact (hξ_dist.modPQuotientEquiv_mk_mk (WittVector.teichmuller p g_tilt)).trans (by
-        rw [WittVector.teichmuller_coeff_zero])
+          (eA'.symm (algebraMap R A' g)))) = _
+      rw [h1, Ideal.wittVectorQuotientPEquiv_mk_mk, Ideal.quotEquivOfEq_mk,
+        WittVector.teichmuller_coeff_zero]
     intro a b hab
     apply eMod.symm.injective
     apply hg_reg_A'

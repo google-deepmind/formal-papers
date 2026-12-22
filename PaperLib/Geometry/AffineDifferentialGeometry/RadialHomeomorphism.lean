@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Geometry.AffineDifferentialGeometry.SharpCone
+public import Mathlib.Analysis.Convex.Gauge
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 
@@ -311,33 +312,33 @@ bounded convex neighborhood `K` of `0` in a real normed vector space `E`. -/
 noncomputable def interiorHomeomorphUnitBall {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) :
     interior K ≃ₜ ball (0 : E) 1 where
-  toFun x := ⟨radialGaugeMap K x.1, (radialGaugeMap_mem_ball_iff hc h₀).mpr x.2⟩
-  invFun y := ⟨radialGaugeInv K y.1, (radialGaugeInv_mem_interior_iff hc hb h₀).mpr y.2⟩
-  left_inv x := Subtype.ext (radialGaugeInv_radialGaugeMap hb h₀ x.1)
-  right_inv y := Subtype.ext (radialGaugeMap_radialGaugeInv hb h₀ y.1)
-  continuous_toFun := ((continuous_radialGaugeMap hc h₀).comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨radialGaugeMap K x.val, (radialGaugeMap_mem_ball_iff hc h₀).mpr x.property⟩
+  invFun y := ⟨radialGaugeInv K y.val, (radialGaugeInv_mem_interior_iff hc hb h₀).mpr y.property⟩
+  left_inv x := Subtype.ext (radialGaugeInv_radialGaugeMap hb h₀ x.val)
+  right_inv y := Subtype.ext (radialGaugeMap_radialGaugeInv hb h₀ y.val)
+  continuous_toFun := ((continuous_radialGaugeMap hc h₀).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((continuous_radialGaugeInv hc hb h₀).comp continuous_subtype_val).subtype_mk _
+    ((continuous_radialGaugeInv hc hb h₀).comp continuous_subtypeVal).subtype_mk _
 
 /-- Definitional coercion formula for `interiorHomeomorphUnitBall`. -/
 lemma interiorHomeomorphUnitBall_def {K : Set E} (hc : Convex ℝ K) (hb : IsVonNBounded ℝ K)
     (h₀ : K ∈ 𝓝 (0 : E)) :
     (interiorHomeomorphUnitBall hc hb h₀ : interior K → ball (0 : E) 1) =
-      fun x ↦ ⟨radialGaugeMap K x.1, (radialGaugeMap_mem_ball_iff hc h₀).mpr x.2⟩ :=
+      fun x ↦ ⟨radialGaugeMap K x.val, (radialGaugeMap_mem_ball_iff hc h₀).mpr x.property⟩ :=
   rfl
 
 /-- Ambient-space evaluation formula for `interiorHomeomorphUnitBall`. -/
 @[simp, grind =]
 lemma coe_interiorHomeomorphUnitBall_apply {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) (x : interior K) :
-    (interiorHomeomorphUnitBall hc hb h₀ x : E) = radialGaugeMap K x.1 :=
+    (interiorHomeomorphUnitBall hc hb h₀ x : E) = radialGaugeMap K x.val :=
   rfl
 
 /-- Ambient-space inverse evaluation formula for `interiorHomeomorphUnitBall`. -/
 @[simp, grind =]
 lemma coe_interiorHomeomorphUnitBall_symm_apply {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) (y : ball (0 : E) 1) :
-    ((interiorHomeomorphUnitBall hc hb h₀).symm y : E) = radialGaugeInv K y.1 :=
+    ((interiorHomeomorphUnitBall hc hb h₀).symm y : E) = radialGaugeInv K y.val :=
   rfl
 
 /-- Explicit homeomorphism `interior K ≃ₜ E` between the interior of any bounded convex neighborhood
@@ -376,33 +377,33 @@ bounded convex neighborhood `K` of `0` in a real normed vector space `E`. -/
 noncomputable def closureHomeomorphClosedUnitBall {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) :
     closure K ≃ₜ closedBall (0 : E) 1 where
-  toFun x := ⟨radialGaugeMap K x.1, (radialGaugeMap_mem_closedBall_iff hc h₀).mpr x.2⟩
-  invFun y := ⟨radialGaugeInv K y.1, (radialGaugeInv_mem_closure_iff hc hb h₀).mpr y.2⟩
-  left_inv x := Subtype.ext (radialGaugeInv_radialGaugeMap hb h₀ x.1)
-  right_inv y := Subtype.ext (radialGaugeMap_radialGaugeInv hb h₀ y.1)
-  continuous_toFun := ((continuous_radialGaugeMap hc h₀).comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨radialGaugeMap K x.val, (radialGaugeMap_mem_closedBall_iff hc h₀).mpr x.property⟩
+  invFun y := ⟨radialGaugeInv K y.val, (radialGaugeInv_mem_closure_iff hc hb h₀).mpr y.property⟩
+  left_inv x := Subtype.ext (radialGaugeInv_radialGaugeMap hb h₀ x.val)
+  right_inv y := Subtype.ext (radialGaugeMap_radialGaugeInv hb h₀ y.val)
+  continuous_toFun := ((continuous_radialGaugeMap hc h₀).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((continuous_radialGaugeInv hc hb h₀).comp continuous_subtype_val).subtype_mk _
+    ((continuous_radialGaugeInv hc hb h₀).comp continuous_subtypeVal).subtype_mk _
 
 /-- Definitional coercion formula for `closureHomeomorphClosedUnitBall`. -/
 lemma closureHomeomorphClosedUnitBall_def {K : Set E} (hc : Convex ℝ K) (hb : IsVonNBounded ℝ K)
     (h₀ : K ∈ 𝓝 (0 : E)) :
     (closureHomeomorphClosedUnitBall hc hb h₀ : closure K → closedBall (0 : E) 1) =
-      fun x ↦ ⟨radialGaugeMap K x.1, (radialGaugeMap_mem_closedBall_iff hc h₀).mpr x.2⟩ :=
+      fun x ↦ ⟨radialGaugeMap K x.val, (radialGaugeMap_mem_closedBall_iff hc h₀).mpr x.property⟩ :=
   rfl
 
 /-- Ambient-space evaluation formula for `closureHomeomorphClosedUnitBall`. -/
 @[simp, grind =]
 lemma coe_closureHomeomorphClosedUnitBall_apply {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) (x : closure K) :
-    (closureHomeomorphClosedUnitBall hc hb h₀ x : E) = radialGaugeMap K x.1 :=
+    (closureHomeomorphClosedUnitBall hc hb h₀ x : E) = radialGaugeMap K x.val :=
   rfl
 
 /-- Ambient-space inverse evaluation formula for `closureHomeomorphClosedUnitBall`. -/
 @[simp, grind =]
 lemma coe_closureHomeomorphClosedUnitBall_symm_apply {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) (y : closedBall (0 : E) 1) :
-    ((closureHomeomorphClosedUnitBall hc hb h₀).symm y : E) = radialGaugeInv K y.1 :=
+    ((closureHomeomorphClosedUnitBall hc hb h₀).symm y : E) = radialGaugeInv K y.val :=
   rfl
 
 /-- Explicit Minkowski-gauge radial homeomorphism `frontier K ≃ₜ Metric.sphere (0 : E) 1` for any
@@ -410,33 +411,33 @@ bounded convex neighborhood `K` of `0` in a real normed vector space `E`. -/
 noncomputable def frontierHomeomorphUnitSphere {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) :
     frontier K ≃ₜ sphere (0 : E) 1 where
-  toFun x := ⟨radialGaugeMap K x.1, (radialGaugeMap_mem_sphere_iff hc h₀).mpr x.2⟩
-  invFun y := ⟨radialGaugeInv K y.1, (radialGaugeInv_mem_frontier_iff hc hb h₀).mpr y.2⟩
-  left_inv x := Subtype.ext (radialGaugeInv_radialGaugeMap hb h₀ x.1)
-  right_inv y := Subtype.ext (radialGaugeMap_radialGaugeInv hb h₀ y.1)
-  continuous_toFun := ((continuous_radialGaugeMap hc h₀).comp continuous_subtype_val).subtype_mk _
+  toFun x := ⟨radialGaugeMap K x.val, (radialGaugeMap_mem_sphere_iff hc h₀).mpr x.property⟩
+  invFun y := ⟨radialGaugeInv K y.val, (radialGaugeInv_mem_frontier_iff hc hb h₀).mpr y.property⟩
+  left_inv x := Subtype.ext (radialGaugeInv_radialGaugeMap hb h₀ x.val)
+  right_inv y := Subtype.ext (radialGaugeMap_radialGaugeInv hb h₀ y.val)
+  continuous_toFun := ((continuous_radialGaugeMap hc h₀).comp continuous_subtypeVal).subtype_mk _
   continuous_invFun :=
-    ((continuous_radialGaugeInv hc hb h₀).comp continuous_subtype_val).subtype_mk _
+    ((continuous_radialGaugeInv hc hb h₀).comp continuous_subtypeVal).subtype_mk _
 
 /-- Definitional coercion formula for `frontierHomeomorphUnitSphere`. -/
 lemma frontierHomeomorphUnitSphere_def {K : Set E} (hc : Convex ℝ K) (hb : IsVonNBounded ℝ K)
     (h₀ : K ∈ 𝓝 (0 : E)) :
     (frontierHomeomorphUnitSphere hc hb h₀ : frontier K → sphere (0 : E) 1) =
-      fun x ↦ ⟨radialGaugeMap K x.1, (radialGaugeMap_mem_sphere_iff hc h₀).mpr x.2⟩ :=
+      fun x ↦ ⟨radialGaugeMap K x.val, (radialGaugeMap_mem_sphere_iff hc h₀).mpr x.property⟩ :=
   rfl
 
 /-- Ambient-space evaluation formula for `frontierHomeomorphUnitSphere`. -/
 @[simp, grind =]
 lemma coe_frontierHomeomorphUnitSphere_apply {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) (x : frontier K) :
-    (frontierHomeomorphUnitSphere hc hb h₀ x : E) = radialGaugeMap K x.1 :=
+    (frontierHomeomorphUnitSphere hc hb h₀ x : E) = radialGaugeMap K x.val :=
   rfl
 
 /-- Ambient-space inverse evaluation formula for `frontierHomeomorphUnitSphere`. -/
 @[simp, grind =]
 lemma coe_frontierHomeomorphUnitSphere_symm_apply {K : Set E} (hc : Convex ℝ K)
     (hb : IsVonNBounded ℝ K) (h₀ : K ∈ 𝓝 (0 : E)) (y : sphere (0 : E) 1) :
-    ((frontierHomeomorphUnitSphere hc hb h₀).symm y : E) = radialGaugeInv K y.1 :=
+    ((frontierHomeomorphUnitSphere hc hb h₀).symm y : E) = radialGaugeInv K y.val :=
   rfl
 
 end GaugeRadialHomeomorphisms
@@ -479,20 +480,20 @@ private lemma isOpen_affineChartOpen (φ : StrongDual ℝ V) : IsOpen (affineCha
     exact ⟨fun ⟨w', hw', hφw', hmk⟩ ↦ apply_ne_zero_of_mk_eq hw' hw hmk hφw',
       fun hφw ↦ ⟨w, hw, hφw, rfl⟩⟩
   rw [hpre]
-  exact (isOpen_ne.preimage φ.continuous).preimage continuous_subtype_val
+  exact (isOpen_ne.preimage φ.continuous).preimage continuous_subtypeVal
 
 private lemma continuous_normalize_affineChartOpen (φ : StrongDual ℝ V) :
-    Continuous (fun p : affineChartOpen φ ↦ (φ p.1.rep)⁻¹ • p.1.rep) := by
+    Continuous (fun p : affineChartOpen φ ↦ (φ p.val.rep)⁻¹ • p.val.rep) := by
   have hquot : IsQuotientMap
       ((affineChartOpen φ).restrictPreimage (Projectivization.mk' ℝ)) :=
     Projectivization.isQuotientMap_mk'.restrictPreimage_isOpen (isOpen_affineChartOpen φ)
   rw [hquot.continuous_iff]
-  have hφz_ne : ∀ z : Projectivization.mk' ℝ ⁻¹' affineChartOpen φ, φ z.1.1 ≠ 0 := by
+  have hφz_ne : ∀ z : Projectivization.mk' ℝ ⁻¹' affineChartOpen φ, φ z.val.val ≠ 0 := by
     rintro ⟨⟨w, hw⟩, w', hw', hφw', hmk⟩
     exact apply_ne_zero_of_mk_eq hw' hw (hmk.trans (Projectivization.mk'_eq_mk ℝ ⟨w, hw⟩)) hφw'
-  have hcomp_eq : (fun p : affineChartOpen φ ↦ (φ p.1.rep)⁻¹ • p.1.rep) ∘
+  have hcomp_eq : (fun p : affineChartOpen φ ↦ (φ p.val.rep)⁻¹ • p.val.rep) ∘
       (affineChartOpen φ).restrictPreimage (Projectivization.mk' ℝ) =
-      fun z ↦ (φ z.1.1)⁻¹ • z.1.1 := by
+      fun z ↦ (φ z.val.val)⁻¹ • z.val.val := by
     ext ⟨⟨w, hw⟩, _⟩
     dsimp only [Function.comp_apply, restrictPreimage]
     let q := Projectivization.mk' ℝ ⟨w, hw⟩
@@ -503,8 +504,8 @@ private lemma continuous_normalize_affineChartOpen (φ : StrongDual ℝ V) :
     change (φ q.rep)⁻¹ • q.rep = (φ w)⁻¹ • w
     rw [← ha, normalize_smul_eq φ ha0]
   rw [hcomp_eq]
-  have hw_cont : Continuous (fun z : Projectivization.mk' ℝ ⁻¹' affineChartOpen φ ↦ z.1.1) :=
-    continuous_subtype_val.comp continuous_subtype_val
+  have hw_cont : Continuous (fun z : Projectivization.mk' ℝ ⁻¹' affineChartOpen φ ↦ z.val.val) :=
+    continuous_subtypeVal.comp continuous_subtypeVal
   exact ((φ.continuous.comp hw_cont).inv₀ hφz_ne).smul hw_cont
 
 /-- Normalizing any representative of `p ∈ projectivizeCone S` by `φ` lands in
@@ -527,39 +528,41 @@ lemma mem_coneCrossSection_normalize {S : Set V} {φ : StrongDual ℝ V}
 
 /-- Left-inverse identity for radial projectivization on `coneCrossSection S φ`. -/
 lemma coneCrossSection_proj_left_inv {S : Set V} (φ : StrongDual ℝ V)
-    (x : coneCrossSection S φ) (hx0 : x.1 ≠ 0) :
-    (φ (Projectivization.mk ℝ x.1 hx0).rep)⁻¹ • (Projectivization.mk ℝ x.1 hx0).rep = x.1 := by
-  let q : ℙ ℝ V := Projectivization.mk ℝ x.1 hx0
-  obtain ⟨a, ha⟩ := (Projectivization.mk_eq_mk_iff' ℝ x.1 q.rep hx0 q.rep_ne_zero).mp q.mk_rep.symm
+    (x : coneCrossSection S φ) (hx0 : x.val ≠ 0) :
+    (φ (Projectivization.mk ℝ x.val hx0).rep)⁻¹ • (Projectivization.mk ℝ x.val hx0).rep =
+        x.val := by
+  let q : ℙ ℝ V := Projectivization.mk ℝ x.val hx0
+  obtain ⟨a, ha⟩ :=
+      (Projectivization.mk_eq_mk_iff' ℝ x.val q.rep hx0 q.rep_ne_zero).mp q.mk_rep.symm
   have ha0 : a ≠ 0 := fun h0 ↦ hx0 (by rw [← ha, h0, zero_smul])
-  have hx1 : φ x.1 = 1 := x.2.2
+  have hx1 : φ x.val = 1 := x.property.2
   calc (φ q.rep)⁻¹ • q.rep
       = (φ (a • q.rep))⁻¹ • (a • q.rep) := (normalize_smul_eq φ ha0).symm
-    _ = (φ x.1)⁻¹ • x.1 := by rw [ha]
-    _ = x.1 := by rw [hx1, inv_one, one_smul]
+    _ = (φ x.val)⁻¹ • x.val := by rw [ha]
+    _ = x.val := by rw [hx1, inv_one, one_smul]
 
 /-- Right-inverse identity for radial projectivization on `projectivizeCone S`. -/
 lemma coneCrossSection_proj_right_inv {S : Set V} (φ : StrongDual ℝ V)
-    (p : projectivizeCone S) (h_ne : (φ p.1.rep)⁻¹ • p.1.rep ≠ 0) :
-    Projectivization.mk ℝ ((φ p.1.rep)⁻¹ • p.1.rep) h_ne = p.1 := by
-  refine Eq.trans ?_ p.1.mk_rep
+    (p : projectivizeCone S) (h_ne : (φ p.val.rep)⁻¹ • p.val.rep ≠ 0) :
+    Projectivization.mk ℝ ((φ p.val.rep)⁻¹ • p.val.rep) h_ne = p.val := by
+  refine Eq.trans ?_ p.val.mk_rep
   rw [Projectivization.mk_eq_mk_iff']
-  exact ⟨(φ p.1.rep)⁻¹, rfl⟩
+  exact ⟨(φ p.val.rep)⁻¹, rfl⟩
 
 /-- Continuity of radial projectivization `coneCrossSection S φ → projectivizeCone S`. -/
 lemma continuous_coneCrossSection_proj {S : Set V} (φ : StrongDual ℝ V) :
     Continuous (fun x : coneCrossSection S φ ↦
-      (⟨Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2),
-        mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.2) x.2.1⟩ :
+      (⟨Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property),
+        mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.property) x.property.1⟩ :
         projectivizeCone S)) := by
   have h1 : Continuous (fun x : coneCrossSection S φ ↦
-      (⟨x.1, ne_zero_of_mem_coneCrossSection x.2⟩ : {v : V // v ≠ 0})) :=
-    continuous_subtype_val.subtype_mk _
+      (⟨x.val, ne_zero_of_mem_coneCrossSection x.property⟩ : {v : V // v ≠ 0})) :=
+    continuous_subtypeVal.subtype_mk _
   have h2 : Continuous (fun x : coneCrossSection S φ ↦
-      Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2)) := by
+      Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property)) := by
     have heq : (fun x : coneCrossSection S φ ↦
-        Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2)) =
-        Projectivization.mk' ℝ ∘ fun x ↦ ⟨x.1, ne_zero_of_mem_coneCrossSection x.2⟩ := by
+        Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property)) =
+        Projectivization.mk' ℝ ∘ fun x ↦ ⟨x.val, ne_zero_of_mem_coneCrossSection x.property⟩ := by
       ext x; simp [Projectivization.mk'_eq_mk]
     rw [heq]
     exact (Projectivization.continuous_mk' (K := ℝ)).comp h1
@@ -570,12 +573,12 @@ lemma continuous_coneCrossSection_inv {S : Set V} (φ : StrongDual ℝ V)
     (hpos : ∀ ⦃w : V⦄, w ≠ 0 → w ∈ S → 0 < φ w)
     (hsmul : ∀ ⦃w : V⦄, w ∈ S → ∀ ⦃t : ℝ⦄, 0 < t → t • w ∈ S) :
     Continuous (fun p : projectivizeCone S ↦
-      (⟨(φ p.1.rep)⁻¹ • p.1.rep, mem_coneCrossSection_normalize hpos hsmul p.2⟩ :
+      (⟨(φ p.val.rep)⁻¹ • p.val.rep, mem_coneCrossSection_normalize hpos hsmul p.property⟩ :
         coneCrossSection S φ)) := by
   have hincl : Continuous (fun p : projectivizeCone S ↦
-      (⟨p.1, let ⟨w, hw0, hwS, hp⟩ := p.2; ⟨w, hw0, (hpos hw0 hwS).ne', hp⟩⟩ :
+      (⟨p.val, let ⟨w, hw0, hwS, hp⟩ := p.property; ⟨w, hw0, (hpos hw0 hwS).ne', hp⟩⟩ :
         affineChartOpen φ)) :=
-    continuous_subtype_val.subtype_mk _
+    continuous_subtypeVal.subtype_mk _
   exact ((continuous_normalize_affineChartOpen φ).comp hincl).subtype_mk _
 
 /-- Canonical radial homeomorphism `coneCrossSection C φ ≃ₜ projectivizeCone C` between the affine
@@ -584,12 +587,12 @@ cross-section `C ∩ {v | φ v = 1}` cut by any `φ ∈ openDualCone C` and the 
 noncomputable def IsSharpConvexCone.coneCrossSectionHomeomorphProjectivizeCone
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C) :
     coneCrossSection C φ ≃ₜ projectivizeCone C where
-  toFun x := ⟨Projectivization.mk ℝ x.1 (hC.ne_zero x.2.1),
-    mk_mem_projectivizeCone_of_mem (hC.ne_zero x.2.1) x.2.1⟩
-  invFun p := ⟨(φ p.1.rep)⁻¹ • p.1.rep,
+  toFun x := ⟨Projectivization.mk ℝ x.val (hC.ne_zero x.property.1),
+    mk_mem_projectivizeCone_of_mem (hC.ne_zero x.property.1) x.property.1⟩
+  invFun p := ⟨(φ p.val.rep)⁻¹ • p.val.rep,
     mem_coneCrossSection_normalize (fun _w hw0 hw ↦ hφ hw0 (subset_closure hw))
-      (fun _w hw _t ht ↦ hC.smul_mem hw ht) p.2⟩
-  left_inv x := Subtype.ext (coneCrossSection_proj_left_inv φ x (hC.ne_zero x.2.1))
+      (fun _w hw _t ht ↦ hC.smul_mem hw ht) p.property⟩
+  left_inv x := Subtype.ext (coneCrossSection_proj_left_inv φ x (hC.ne_zero x.property.1))
   right_inv p := Subtype.ext (coneCrossSection_proj_right_inv φ p _)
   continuous_toFun := continuous_coneCrossSection_proj φ
   continuous_invFun := continuous_coneCrossSection_inv φ
@@ -600,8 +603,8 @@ lemma IsSharpConvexCone.coneCrossSectionHomeomorphProjectivizeCone_def
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C) :
     (↑(hC.coneCrossSectionHomeomorphProjectivizeCone hφ) :
       coneCrossSection C φ → projectivizeCone C) =
-      fun x ↦ ⟨Projectivization.mk ℝ x.1 (hC.ne_zero x.2.1),
-        mk_mem_projectivizeCone_of_mem (hC.ne_zero x.2.1) x.2.1⟩ :=
+      fun x ↦ ⟨Projectivization.mk ℝ x.val (hC.ne_zero x.property.1),
+        mk_mem_projectivizeCone_of_mem (hC.ne_zero x.property.1) x.property.1⟩ :=
   rfl
 
 /-- Projective-space evaluation formula for `coneCrossSectionHomeomorphProjectivizeCone`. -/
@@ -610,7 +613,7 @@ lemma IsSharpConvexCone.coe_coneCrossSectionHomeomorphProjectivizeCone_apply
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C)
     (x : coneCrossSection C φ) :
     (hC.coneCrossSectionHomeomorphProjectivizeCone hφ x : ℙ ℝ V) =
-      Projectivization.mk ℝ x.1 (hC.ne_zero x.2.1) :=
+      Projectivization.mk ℝ x.val (hC.ne_zero x.property.1) :=
   rfl
 
 /-- Ambient-space inverse evaluation formula for `coneCrossSectionHomeomorphProjectivizeCone`. -/
@@ -619,7 +622,7 @@ lemma IsSharpConvexCone.coe_coneCrossSectionHomeomorphProjectivizeCone_symm_appl
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C)
     (p : projectivizeCone C) :
     ((hC.coneCrossSectionHomeomorphProjectivizeCone hφ).symm p : V) =
-      (φ p.1.rep)⁻¹ • p.1.rep :=
+      (φ p.val.rep)⁻¹ • p.val.rep :=
   rfl
 
 /-- Canonical radial homeomorphism `coneCrossSection (closure C) φ ≃ₜ projectivizeClosureCone C`
@@ -628,13 +631,13 @@ for any `φ ∈ openDualCone C`. -/
 noncomputable def IsSharpConvexCone.closureConeCrossSectionHomeomorphProjectivizeClosureCone
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C) :
     coneCrossSection (closure C) φ ≃ₜ projectivizeClosureCone C where
-  toFun x := ⟨Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2),
-    mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.2) x.2.1⟩
-  invFun p := ⟨(φ p.1.rep)⁻¹ • p.1.rep,
+  toFun x := ⟨Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property),
+    mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.property) x.property.1⟩
+  invFun p := ⟨(φ p.val.rep)⁻¹ • p.val.rep,
     mem_coneCrossSection_normalize (fun _w hw0 hw ↦ hφ hw0 hw)
-      (fun _w hw _t ht ↦ hC.closure_smul_mem hw ht.le) p.2⟩
+      (fun _w hw _t ht ↦ hC.closure_smul_mem hw ht.le) p.property⟩
   left_inv x := Subtype.ext (coneCrossSection_proj_left_inv φ x
-    (ne_zero_of_mem_coneCrossSection x.2))
+    (ne_zero_of_mem_coneCrossSection x.property))
   right_inv p := Subtype.ext (coneCrossSection_proj_right_inv φ p _)
   continuous_toFun := continuous_coneCrossSection_proj φ
   continuous_invFun := continuous_coneCrossSection_inv φ
@@ -645,8 +648,8 @@ lemma IsSharpConvexCone.closureConeCrossSectionHomeomorphProjectivizeClosureCone
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C) :
     (↑(hC.closureConeCrossSectionHomeomorphProjectivizeClosureCone hφ) :
       coneCrossSection (closure C) φ → projectivizeClosureCone C) =
-      fun x ↦ ⟨Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2),
-        mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.2) x.2.1⟩ :=
+      fun x ↦ ⟨Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property),
+        mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.property) x.property.1⟩ :=
   rfl
 
 /-- Projective-space evaluation formula for
@@ -656,7 +659,7 @@ lemma IsSharpConvexCone.coe_closureConeCrossSectionHomeomorphProjectivizeClosure
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C)
     (x : coneCrossSection (closure C) φ) :
     (hC.closureConeCrossSectionHomeomorphProjectivizeClosureCone hφ x : ℙ ℝ V) =
-      Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2) :=
+      Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property) :=
   rfl
 
 /-- Ambient-space inverse evaluation formula for
@@ -666,7 +669,7 @@ lemma IsSharpConvexCone.coe_closureConeCrossSectionHomeomorphProjectivizeClosure
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C)
     (p : projectivizeClosureCone C) :
     ((hC.closureConeCrossSectionHomeomorphProjectivizeClosureCone hφ).symm p : V) =
-      (φ p.1.rep)⁻¹ • p.1.rep :=
+      (φ p.val.rep)⁻¹ • p.val.rep :=
   rfl
 
 /-- Canonical radial homeomorphism `coneCrossSection (frontier C) φ ≃ₜ projectivizeFrontierCone C`
@@ -675,13 +678,13 @@ for any `φ ∈ openDualCone C`. -/
 noncomputable def IsSharpConvexCone.frontierConeCrossSectionHomeomorphProjectivizeFrontierCone
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C) :
     coneCrossSection (frontier C) φ ≃ₜ projectivizeFrontierCone C where
-  toFun x := ⟨Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2),
-    mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.2) x.2.1⟩
-  invFun p := ⟨(φ p.1.rep)⁻¹ • p.1.rep,
+  toFun x := ⟨Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property),
+    mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.property) x.property.1⟩
+  invFun p := ⟨(φ p.val.rep)⁻¹ • p.val.rep,
     mem_coneCrossSection_normalize (fun _w hw0 hw ↦ hφ hw0 (frontier_subset_closure hw))
-      (fun _w hw _t ht ↦ hC.frontier_smul_mem hw ht) p.2⟩
+      (fun _w hw _t ht ↦ hC.frontier_smul_mem hw ht) p.property⟩
   left_inv x := Subtype.ext (coneCrossSection_proj_left_inv φ x
-    (ne_zero_of_mem_coneCrossSection x.2))
+    (ne_zero_of_mem_coneCrossSection x.property))
   right_inv p := Subtype.ext (coneCrossSection_proj_right_inv φ p _)
   continuous_toFun := continuous_coneCrossSection_proj φ
   continuous_invFun := continuous_coneCrossSection_inv φ
@@ -694,8 +697,8 @@ lemma IsSharpConvexCone.frontierConeCrossSectionHomeomorphProjectivizeFrontierCo
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C) :
     (↑(hC.frontierConeCrossSectionHomeomorphProjectivizeFrontierCone hφ) :
       coneCrossSection (frontier C) φ → projectivizeFrontierCone C) =
-      fun x ↦ ⟨Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2),
-        mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.2) x.2.1⟩ :=
+      fun x ↦ ⟨Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property),
+        mk_mem_projectivizeCone_of_mem (ne_zero_of_mem_coneCrossSection x.property) x.property.1⟩ :=
   rfl
 
 /-- Projective-space evaluation formula for
@@ -705,7 +708,7 @@ lemma IsSharpConvexCone.coe_frontierConeCrossSectionHomeomorphProjectivizeFronti
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C)
     (x : coneCrossSection (frontier C) φ) :
     (hC.frontierConeCrossSectionHomeomorphProjectivizeFrontierCone hφ x : ℙ ℝ V) =
-      Projectivization.mk ℝ x.1 (ne_zero_of_mem_coneCrossSection x.2) :=
+      Projectivization.mk ℝ x.val (ne_zero_of_mem_coneCrossSection x.property) :=
   rfl
 
 /-- Ambient-space inverse evaluation formula for
@@ -715,7 +718,7 @@ lemma IsSharpConvexCone.coe_frontierConeCrossSectionHomeomorphProjectivizeFronti
     {C : Set V} (hC : IsSharpConvexCone C) {φ : StrongDual ℝ V} (hφ : φ ∈ openDualCone C)
     (p : projectivizeFrontierCone C) :
     ((hC.frontierConeCrossSectionHomeomorphProjectivizeFrontierCone hφ).symm p : V) =
-      (φ p.1.rep)⁻¹ • p.1.rep :=
+      (φ p.val.rep)⁻¹ • p.val.rep :=
   rfl
 
 end CrossSectionProjectiveHomeomorphisms
@@ -758,7 +761,7 @@ private lemma setHomeomorph_coneCrossSection_of_ker {φ : StrongDual ℝ V} {v�
     rw [range_comp, Subtype.range_coe]
     ext v
     refine ⟨fun ⟨x, hxS, hxv⟩ ↦ hxv ▸ ⟨hxS, by
-      have hx0 : φ (x : V) = 0 := x.2
+      have hx0 : φ (x : V) = 0 := x.property
       change φ (v₀ + (x : V)) = 1
       rw [map_add, hv₀, hx0, add_zero]⟩, fun ⟨hvS, hv1⟩ ↦ ?_⟩
     refine ⟨⟨v - v₀, ?_⟩, ?_, add_sub_cancel v₀ v⟩
@@ -783,29 +786,29 @@ private lemma exists_euclidean_slice_homeomorphs [FiniteDimensional ℝ V]
   have hfinW : finrank ℝ W = n := ker_finrank_of_ne_zero hdim hφ₀_ne
   let τ : W ≃ₜ {v : V // φ₀ v = 1} :=
     { toFun := fun x ↦ ⟨v₀ + (x : V), by
-        have hx : φ₀ (x : V) = 0 := x.2
+        have hx : φ₀ (x : V) = 0 := x.property
         rw [map_add, hv₀_one, hx, add_zero]⟩
-      invFun := fun v ↦ ⟨v.1 - v₀, by
-        change φ₀ (v.1 - v₀) = 0
-        rw [map_sub, v.2, hv₀_one, sub_self]⟩
+      invFun := fun v ↦ ⟨v.val - v₀, by
+        change φ₀ (v.val - v₀) = 0
+        rw [map_sub, v.property, hv₀_one, sub_self]⟩
       left_inv := fun x ↦ Subtype.ext (add_sub_cancel_left v₀ (x : V))
-      right_inv := fun v ↦ Subtype.ext (add_sub_cancel v₀ v.1)
+      right_inv := fun v ↦ Subtype.ext (add_sub_cancel v₀ v.val)
       continuous_toFun :=
-        Continuous.subtype_mk (continuous_const.add continuous_subtype_val) fun x ↦ by
-          have hx : φ₀ (x : V) = 0 := x.2
+        Continuous.subtype_mk (continuous_const.add continuous_subtypeVal) fun x ↦ by
+          have hx : φ₀ (x : V) = 0 := x.property
           change φ₀ (v₀ + (x : V)) = 1
           rw [map_add, hv₀_one, hx, add_zero]
       continuous_invFun :=
-        Continuous.subtype_mk (continuous_subtype_val.sub continuous_const) fun v ↦ by
-          change φ₀ (v.1 - v₀) = 0
-          rw [map_sub, v.2, hv₀_one, sub_self] }
+        Continuous.subtype_mk (continuous_subtypeVal.sub continuous_const) fun v ↦ by
+          change φ₀ (v.val - v₀) = 0
+          rw [map_sub, v.property, hv₀_one, sub_self] }
   let K : Set W := {x : W | v₀ + (x : V) ∈ C}
   have hK_pre : K = τ ⁻¹' (Subtype.val ⁻¹' coneCrossSection C φ₀) := by
     ext x
-    have hx0 : φ₀ (x : V) = 0 := x.2
+    have hx0 : φ₀ (x : V) = 0 := x.property
     have h1 : φ₀ (v₀ + (x : V)) = 1 := by rw [map_add, hv₀_one, hx0, add_zero]
     simp [K, τ, h1]
-  have hK_open : IsOpen K := hC.isOpen.preimage (continuous_const.add continuous_subtype_val)
+  have hK_open : IsOpen K := hC.isOpen.preimage (continuous_const.add continuous_subtypeVal)
   have hK_nhds : K ∈ 𝓝 (0 : W) := hK_open.mem_nhds (by simpa [K] using hv₀C)
   have hK_conv : Convex ℝ K := by
     intro x hx y hy a b ha hb hab
@@ -822,7 +825,7 @@ private lemma exists_euclidean_slice_homeomorphs [FiniteDimensional ℝ V]
       (hC.isBounded_coneCrossSection hφ₀)
     refine ⟨R + ‖v₀‖, fun x hx ↦ mem_closedBall_zero_iff.mpr ?_⟩
     have hmem : v₀ + (x : V) ∈ coneCrossSection C φ₀ := ⟨hx, by
-      have hx0 : φ₀ (x : V) = 0 := x.2
+      have hx0 : φ₀ (x : V) = 0 := x.property
       change φ₀ (v₀ + (x : V)) = 1
       rw [map_add, hv₀_one, hx0, add_zero]⟩
     have hvx : ‖v₀ + (x : V)‖ ≤ R := mem_closedBall_zero_iff.mp (hR hmem)

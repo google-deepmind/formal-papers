@@ -53,6 +53,11 @@ exponent `d` in `(|X| / s) ^ d` improves to the trace exponent `p`:
 - `Finset.exists_shallowPacking_witness_fin_four`,
   `Finset.exists_shallowPacking_trace_sharpness`,
   `Finset.exists_shallowPacking_threshold_sharpness`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Gleb Smirnov, *Optimal discrepancy for triangles*, arXiv:2610.00375 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

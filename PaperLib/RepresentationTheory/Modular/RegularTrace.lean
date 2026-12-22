@@ -73,7 +73,7 @@ theorem submoduleRelativeTrace_le_fixedPointsSubmodule (W : Submodule R M) (H K 
   by_cases hfin : Finite (K ⧸ H.subgroupOf K)
   · have : Fintype (K ⧸ H.subgroupOf K) := Fintype.ofFinite _
     intro m hm; rcases mem_submoduleRelativeTrace_iff.mp hm with ⟨w, _, rfl⟩
-    exact (subgroupRelativeTraceMap R M K H w).2
+    exact (subgroupRelativeTraceMap R M K H w).property
   · dsimp [submoduleRelativeTrace]; rw [dite_eq_right_iff.mpr fun h ↦ (hfin h).elim]; exact bot_le
 
 /-- Transitivity of relative trace: for $L \le H \le K \le G$ and $m \in M^L$,
@@ -99,9 +99,9 @@ theorem subgroupRelativeTraceMap_trans {L H K : Subgroup G} (hLH : L ≤ H) (hHK
         have hsub : ((k (q₁, r₁))⁻¹ * k (q₂, r₂) : K) ∈ H.subgroupOf K :=
           Subgroup.mem_subgroupOf.mpr (hLH (Subgroup.mem_subgroupOf.mp hrelL))
         have hr₁H : Subgroup.inclusion hHK (Quotient.out r₁) ∈ H.subgroupOf K :=
-          Subgroup.mem_subgroupOf.mpr (Quotient.out r₁).2
+          Subgroup.mem_subgroupOf.mpr (Quotient.out r₁).property
         have hr₂H : Subgroup.inclusion hHK (Quotient.out r₂) ∈ H.subgroupOf K :=
-          Subgroup.mem_subgroupOf.mpr (Quotient.out r₂).2
+          Subgroup.mem_subgroupOf.mpr (Quotient.out r₂).property
         have hmul : (Quotient.out q₁)⁻¹ * Quotient.out q₂ =
             Subgroup.inclusion hHK (Quotient.out r₁) * ((k (q₁, r₁))⁻¹ * k (q₂, r₂)) *
               (Subgroup.inclusion hHK (Quotient.out r₂))⁻¹ := by dsimp [k]; group
@@ -155,11 +155,11 @@ theorem submoduleRelativeTrace_submoduleRelativeTrace (W : Submodule R M) {L H K
 /-- On $K$-fixed elements $m \in M^K$ for $H \le K$, $\mathrm{Tr}_H^K(m) = [K : H] \cdot m$. -/
 theorem subgroupRelativeTraceMap_of_mem_fixedPoints {H K : Subgroup G} (hHK : H ≤ K)
     [Fintype (K ⧸ H.subgroupOf K)] (m : fixedPointsSubmodule R M K) :
-    (subgroupRelativeTraceMap R M K H ⟨m.1, fixedPointsSubmodule_antitone hHK m.2⟩ : M) =
-      (H.relIndex K : R) • m.1 := by
+    (subgroupRelativeTraceMap R M K H ⟨m.val, fixedPointsSubmodule_antitone hHK m.property⟩ : M) =
+      (H.relIndex K : R) • m.val := by
   rw [subgroupRelativeTraceMap_coe_apply]
-  have hterm (q : K ⧸ H.subgroupOf K) : ((Quotient.out q : K) : G) • m.1 = m.1 :=
-    mem_fixedPointsSubmodule_iff.mp m.2 (Quotient.out q)
+  have hterm (q : K ⧸ H.subgroupOf K) : ((Quotient.out q : K) : G) • m.val = m.val :=
+    mem_fixedPointsSubmodule_iff.mp m.property (Quotient.out q)
   simp_rw [hterm, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul R]
   rw [Subgroup.relIndex, Subgroup.index, Nat.card_eq_fintype_card]
 
@@ -184,7 +184,7 @@ lemma smul_eq_quotientOut_smul_of_quotientGroup_mk_eq {Q : Subgroup G}
     (hx : (QuotientGroup.mk g : G ⧸ Q) = x) :
     g • (m : M) = (Quotient.out x : G) • (m : M) :=
   PaperLib.MulAction.smul_eq_of_inv_mul_mem_of_mem_fixedPoints
-    (QuotientGroup.eq.mp (hx.trans (QuotientGroup.out_eq' x).symm)) m.2
+    (QuotientGroup.eq.mp (hx.trans (QuotientGroup.out_eq' x).symm)) m.property
 
 /-- Formula for $\mathrm{Tr}_Q^\top(m)$ as a sum over left cosets in $G / Q$. -/
 lemma subgroupRelativeTraceMap_top_coe_eq_sum_quotient (Q : Subgroup G)
@@ -237,7 +237,7 @@ theorem submoduleRelativeTrace_le_iSup_conj_inf [Finite G] {W : Submodule R M}
         exact ⟨t⁻¹ * (((Quotient.out r₁)⁻¹ * Quotient.out r₂ : H) : G) * t, hconj,
           by simp [mul_assoc]⟩
       have hmemL : (Quotient.out r₁)⁻¹ * Quotient.out r₂ ∈ L.subgroupOf H :=
-        Subgroup.mem_subgroupOf.mpr ⟨hmemQ', ((Quotient.out r₁)⁻¹ * Quotient.out r₂).2⟩
+        Subgroup.mem_subgroupOf.mpr ⟨hmemQ', ((Quotient.out r₁)⁻¹ * Quotient.out r₂).property⟩
       rw [← QuotientGroup.out_eq' r₁, ← QuotientGroup.out_eq' r₂]
       exact QuotientGroup.eq.mpr hmemL
     · rcases Quotient.exact (Finset.mem_filter.mp hx).2 with ⟨h, rfl⟩
@@ -304,12 +304,12 @@ scoped[MonoidAlgebra.Conj] attribute [instance] instSMulCommClassConj
     classical
     rw [of_apply, conj_smul_single, coeff_single, coeff_single, Finsupp.single_apply,
       Finsupp.single_apply]
-    have hiff : g * x * g⁻¹ = y ↔ x = g⁻¹ * y * g :=
-      ⟨fun h ↦ by rw [← h]; group, fun h ↦ by rw [h]; group⟩
+    have hiff : y = g * x * g⁻¹ ↔ g⁻¹ * y * g = x :=
+      ⟨fun h ↦ by rw [h]; group, fun h ↦ by rw [← h]; group⟩
     simp only [hiff]
   | add x y ihx ihy => simp [ihx, ihy]
   | smul r x ih =>
-    rw [smul_comm g r x, coeff_smul, coeff_smul, Finsupp.smul_apply, Finsupp.smul_apply, ih]
+    rw [smul_comm g r x, coeff_smul_apply, coeff_smul_apply, ih]
 
 /-- Conjugation action $g \cdot z$ in $k[G]$ equals $g z g^{-1}$ (`single g 1 * z * single g⁻¹ 1`).
 -/
@@ -397,21 +397,22 @@ theorem le_fixedPointsSubmodule_centralizer (p : ℕ) (Q : Subgroup G) :
   rw [← z.sum_coeff_single]; simp only [Finsupp.sum, Finset.smul_sum, conj_smul_single]
   refine Finset.sum_congr rfl fun y hy ↦ ?_
   have hcomm : (u : G) * y = y * (u : G) :=
-    Subgroup.mem_centralizer_iff.mp (hz.1 y hy) (u : G) u.2
+    Subgroup.mem_centralizer_iff.mp (hz.1 y hy) (u : G) u.property
   have hconj : (u : G) * y * (u : G)⁻¹ = y := by rw [hcomm]; group
   rw [hconj]
 
 private lemma ofCoeff_filter_mem_fixedPointsSubmodule_of_le {R₀ H : Subgroup G} (hRH : R₀ ≤ H)
     (w : fixedPointsSubmodule k (MonoidAlgebra k G) R₀) [DecidablePred (· ∈ H)] :
-    ofCoeff (Finsupp.filter (· ∈ H) w.1.coeff) ∈ fixedPointsSubmodule k (MonoidAlgebra k G) R₀ := by
+    ofCoeff (Finsupp.filter (· ∈ H) w.val.coeff) ∈ fixedPointsSubmodule k
+        (MonoidAlgebra k G) R₀ := by
   rw [mem_fixedPointsSubmodule_iff]; intro u; ext y
   rw [coeff_conj_smul, coeff_ofCoeff, Finsupp.filter_apply, Finsupp.filter_apply]
-  have huH : (u : G) ∈ H := hRH u.2
+  have huH : (u : G) ∈ H := hRH u.property
   have hiff : (u : G)⁻¹ * y * (u : G) ∈ H ↔ y ∈ H :=
     ⟨fun h ↦ by simpa [mul_assoc] using H.mul_mem (H.mul_mem huH h) (H.inv_mem huH),
      fun h ↦ H.mul_mem (H.mul_mem (H.inv_mem huH) h) huH⟩
-  have hw : w.1.coeff ((u : G)⁻¹ * y * (u : G)) = w.1.coeff y := by
-    rw [← coeff_conj_smul, mem_fixedPointsSubmodule_iff.mp w.2 u]
+  have hw : w.val.coeff ((u : G)⁻¹ * y * (u : G)) = w.val.coeff y := by
+    rw [← coeff_conj_smul, mem_fixedPointsSubmodule_iff.mp w.property u]
   simp only [hiff, hw]
 
 private lemma mul_single_mul_eq_zero_of_notMem {H : Subgroup G} {d : MonoidAlgebra k G}
@@ -427,50 +428,50 @@ $d \in (k[G])^H \cap k[H]$ satisfying $d g d = 0$ for all $g \notin H$, every
 $z \in (k[G]_{p'})_{R_0}^H$ satisfies $z d \in (k[H]_{p'})_{R_0}^H\,d$. -/
 theorem mul_mem_map_submoduleRelativeTrace_subgroupPRegularSubmodule (p : ℕ)
     {R₀ H : Subgroup G} (hRH : R₀ ≤ H) (d : fixedPointsSubmodule k (MonoidAlgebra k G) H)
-    (hd : d.1 ∈ subgroupSubmodule k H) (hd_idem : d.1 * d.1 = d.1)
-    (hd_compl : ∀ g : G, g ∉ H → d.1 * single g 1 * d.1 = 0) {z : MonoidAlgebra k G}
+    (hd : d.val ∈ subgroupSubmodule k H) (hd_idem : d.val * d.val = d.val)
+    (hd_compl : ∀ g : G, g ∉ H → d.val * single g 1 * d.val = 0) {z : MonoidAlgebra k G}
     (hz : z ∈ submoduleRelativeTrace (pRegularSubmodule k G p) R₀ H) :
-    z * d.1 ∈ (submoduleRelativeTrace (subgroupPRegularSubmodule k p H) R₀ H).map
-      (LinearMap.mulRight k d.1) := by
+    z * d.val ∈ (submoduleRelativeTrace (subgroupPRegularSubmodule k p H) R₀ H).map
+      (LinearMap.mulRight k d.val) := by
   classical
   by_cases hfin : Finite (H ⧸ R₀.subgroupOf H)
   · have : Fintype (H ⧸ R₀.subgroupOf H) := Fintype.ofFinite _
     rcases mem_submoduleRelativeTrace_iff.mp hz with ⟨w, hw_reg, rfl⟩
     let wH : fixedPointsSubmodule k (MonoidAlgebra k G) R₀ :=
-      ⟨ofCoeff (Finsupp.filter (· ∈ H) w.1.coeff),
+      ⟨ofCoeff (Finsupp.filter (· ∈ H) w.val.coeff),
         ofCoeff_filter_mem_fixedPointsSubmodule_of_le hRH w⟩
     let wC : fixedPointsSubmodule k (MonoidAlgebra k G) R₀ :=
-      ⟨w.1 - wH.1, Submodule.sub_mem _ w.2 wH.2⟩
-    have hw_split : w = wH + wC := Subtype.ext (add_sub_cancel wH.1 w.1).symm
-    have hwH_mem : wH.1 ∈ subgroupPRegularSubmodule k p H := by
+      ⟨w.val - wH.val, Submodule.sub_mem _ w.property wH.property⟩
+    have hw_split : w = wH + wC := Subtype.ext (add_sub_cancel wH.val w.val).symm
+    have hwH_mem : wH.val ∈ subgroupPRegularSubmodule k p H := by
       refine ⟨fun g hg ↦ ?_, fun g hg ↦ ?_⟩
       · rw [coeff_ofCoeff, Finsupp.mem_support_iff, Finsupp.filter_apply, ite_ne_right_iff] at hg
         exact hg.1
       · rw [coeff_ofCoeff, Finsupp.mem_support_iff, Finsupp.filter_apply, ite_ne_right_iff] at hg
         exact hw_reg g (Finsupp.mem_support_iff.mpr hg.2)
     let u := subgroupRelativeTraceMap k (MonoidAlgebra k G) H R₀ wC
-    have hu_supp : ∀ g ∈ u.1.coeff.support, g ∉ H := fun g hg hgH ↦
+    have hu_supp : ∀ g ∈ u.val.coeff.support, g ∉ H := fun g hg hgH ↦
       Finsupp.mem_support_iff.mp hg <| by
-        rw [subgroupRelativeTraceMap_coe_apply, coeff_sum, Finsupp.finsetSum_apply]
+        rw [subgroupRelativeTraceMap_coe_apply, coeff_sum, sum_apply]
         refine Finset.sum_eq_zero fun q _ ↦ ?_
         rw [coeff_conj_smul]
         have hconjH : ((Quotient.out q : H) : G)⁻¹ * g * ((Quotient.out q : H) : G) ∈ H :=
-          H.mul_mem (H.mul_mem (H.inv_mem (Quotient.out q).2) hgH) (Quotient.out q).2
-        change (w.1.coeff - (Finsupp.filter (· ∈ H) w.1.coeff)) _ = 0
-        rw [Finsupp.sub_apply, Finsupp.filter_apply_pos _ _ hconjH, sub_self]
-    have hu_mul_d : u.1 * d.1 = 0 := by
-      have hcomm : d.1 * u.1 = u.1 * d.1 := by
-        rw [← d.1.sum_coeff_single]; simp only [Finsupp.sum, Finset.sum_mul, Finset.mul_sum]
+          H.mul_mem (H.mul_mem (H.inv_mem (Quotient.out q).property) hgH) (Quotient.out q).property
+        change (w.val.coeff - (Finsupp.filter (· ∈ H) w.val.coeff)) _ = 0
+        rw [sub_apply, Finsupp.filter_apply_pos _ _ hconjH, sub_self]
+    have hu_mul_d : u.val * d.val = 0 := by
+      have hcomm : d.val * u.val = u.val * d.val := by
+        rw [← d.val.sum_coeff_single]; simp only [Finsupp.sum, Finset.sum_mul, Finset.mul_sum]
         refine Finset.sum_congr rfl fun h hh ↦ ?_
-        have hu_h := mem_fixedPointsSubmodule_iff.mp u.2 ⟨h, hd h hh⟩
+        have hu_h := mem_fixedPointsSubmodule_iff.mp u.property ⟨h, hd h hh⟩
         rw [conj_smul_eq_mul_single_inv] at hu_h
         have hmul := congrArg (· * single h 1) hu_h
         rw [mul_assoc, single_mul_single, inv_mul_cancel, mul_one, ← one_def, mul_one] at hmul
-        rw [show single h (d.1.coeff h) = d.1.coeff h • single h 1 by simp,
+        rw [show single h (d.val.coeff h) = d.val.coeff h • single h 1 by simp,
           Algebra.smul_mul_assoc, Algebra.mul_smul_comm, hmul]
-      calc u.1 * d.1 = u.1 * (d.1 * d.1) := by rw [hd_idem]
-        _ = (u.1 * d.1) * d.1 := (mul_assoc _ _ _).symm
-        _ = d.1 * u.1 * d.1 := by rw [hcomm]
+      calc u.val * d.val = u.val * (d.val * d.val) := by rw [hd_idem]
+        _ = (u.val * d.val) * d.val := (mul_assoc _ _ _).symm
+        _ = d.val * u.val * d.val := by rw [hcomm]
         _ = 0 := mul_single_mul_eq_zero_of_notMem hd_compl hu_supp
     exact ⟨(subgroupRelativeTraceMap k (MonoidAlgebra k G) H R₀ wH : MonoidAlgebra k G),
       mem_submoduleRelativeTrace_iff.mpr ⟨wH, hwH_mem, rfl⟩, by
@@ -502,20 +503,20 @@ noncomputable def centralizerPRegularEquivQuotient {p : ℕ} (hp : p.Prime) [Fin
       {y : G ⧸ Q // y ∈ (Q ⊔ Subgroup.centralizer (Q : Set G)).map (QuotientGroup.mk' Q) ∧
         IsPRegularElem p y} :=
   Equiv.ofBijective
-    (fun x ↦ ⟨QuotientGroup.mk' Q x.1,
+    (fun x ↦ ⟨QuotientGroup.mk' Q x.val,
       Subgroup.mem_map_of_mem (QuotientGroup.mk' Q)
-        ((le_sup_right : Subgroup.centralizer (Q : Set G) ≤ Q ⊔ _) x.2.1),
-      x.2.2.map (QuotientGroup.mk' Q)⟩)
+        ((le_sup_right : Subgroup.centralizer (Q : Set G) ≤ Q ⊔ _) x.property.1),
+      x.property.2.map (QuotientGroup.mk' Q)⟩)
     ⟨fun x₁ x₂ h_eq ↦ by
-      have huQ : x₁.1⁻¹ * x₂.1 ∈ Q := QuotientGroup.eq.mp (congrArg Subtype.val h_eq)
-      rcases hQ ⟨x₁.1⁻¹ * x₂.1, huQ⟩ with ⟨m, hm⟩
-      have hcomm : Commute x₁.1 (x₁.1⁻¹ * x₂.1) :=
-        (Subgroup.mem_centralizer_iff.mp x₁.2.1 _ huQ).symm
-      exact Subtype.ext (eq_of_commute_isPRegular_mul_pPower_eq hp hcomm x₁.2.2
-        (congrArg Subtype.val hm) x₂.2.2 (by group)),
+      have huQ : x₁.val⁻¹ * x₂.val ∈ Q := QuotientGroup.eq.mp (congrArg Subtype.val h_eq)
+      rcases hQ ⟨x₁.val⁻¹ * x₂.val, huQ⟩ with ⟨m, hm⟩
+      have hcomm : Commute x₁.val (x₁.val⁻¹ * x₂.val) :=
+        (Subgroup.mem_centralizer_iff.mp x₁.property.1 _ huQ).symm
+      exact Subtype.ext (eq_of_commute_isPRegular_mul_pPower_eq hp hcomm x₁.property.2
+        (congrArg Subtype.val hm) x₂.property.2 (by group)),
     fun y ↦ by
-      have hyC : y.1 ∈ (Subgroup.centralizer (Q : Set G)).map (QuotientGroup.mk' Q) := by
-        simpa [Subgroup.map_sup] using y.2.1
+      have hyC : y.val ∈ (Subgroup.centralizer (Q : Set G)).map (QuotientGroup.mk' Q) := by
+        simpa [Subgroup.map_sup] using y.property.1
       rcases Subgroup.mem_map.mp hyC with ⟨z, hzC, hzy⟩
       have hz0 : orderOf z ≠ 0 := orderOf_pos_iff.mpr (isOfFinOrder_of_finite z) |>.ne'
       let x := TauCeti.pFreePart p z; let u := TauCeti.pPart p z
@@ -528,16 +529,16 @@ noncomputable def centralizerPRegularEquivQuotient {p : ℕ} (hp : p.Prime) [Fin
         have hord := TauCeti.orderOf_pPart p z
         change orderOf u = p ^ ((orderOf z).factorization p) at hord
         rw [← map_pow, ← hord, pow_orderOf_eq_one, map_one]
-      have hmul : QuotientGroup.mk' Q x * QuotientGroup.mk' Q u = y.1 := by
+      have hmul : QuotientGroup.mk' Q x * QuotientGroup.mk' Q u = y.val := by
         rw [← map_mul, TauCeti.pFreePart_mul_pPart, hzy]
       exact eq_of_commute_isPRegular_mul_pPower_eq hp
         ((TauCeti.commute_pFreePart_pPart p z).map (QuotientGroup.mk' Q))
-        (hx_reg.map (QuotientGroup.mk' Q)) hu_pow y.2.2 hmul⟩
+        (hx_reg.map (QuotientGroup.mk' Q)) hu_pow y.property.2 hmul⟩
 
 @[simp, grind =] lemma centralizerPRegularEquivQuotient_apply_coe {p : ℕ} (hp : p.Prime) [Finite G]
     (Q : Subgroup G) [Q.Normal] (hQ : IsPGroup p Q)
     (x : {x : G // x ∈ Subgroup.centralizer (Q : Set G) ∧ IsPRegularElem p x}) :
-    (centralizerPRegularEquivQuotient hp Q hQ x : G ⧸ Q) = QuotientGroup.mk' Q x.1 := rfl
+    (centralizerPRegularEquivQuotient hp Q hQ x : G ⧸ Q) = QuotientGroup.mk' Q x.val := rfl
 
 /-- Basis elements `single x a` for $p$-regular $x \in H$ lie in $k[H]_{p'}$. -/
 lemma single_mem_subgroupPRegularSubmodule {p : ℕ} {H : Subgroup G} {x : G}
@@ -571,21 +572,21 @@ private lemma coeff_mapDomain_of_mem_centralizerPRegular {p : ℕ} (hp : p.Prime
     (Q : Subgroup G) [Q.Normal] (hQ : IsPGroup p Q) {z : MonoidAlgebra k G}
     (hz : z ∈ subgroupPRegularSubmodule k p (Subgroup.centralizer (Q : Set G)))
     (x : {x : G // x ∈ Subgroup.centralizer (Q : Set G) ∧ IsPRegularElem p x}) :
-    (mapDomain (QuotientGroup.mk' Q) z).coeff (QuotientGroup.mk' Q x.1) = z.coeff x.1 := by
+    (mapDomain (QuotientGroup.mk' Q) z).coeff (QuotientGroup.mk' Q x.val) = z.coeff x.val := by
   classical
   conv_lhs => rw [← z.sum_coeff_single]
   conv_rhs => rw [← z.sum_coeff_single]
   change ((mapDomainAlgHom k k (QuotientGroup.mk' Q)).toLinearMap
-    (z.coeff.sum single)).coeff (QuotientGroup.mk' Q x.1) = _
-  simp only [Finsupp.sum, map_sum, coeff_sum, Finsupp.finsetSum_apply]
+    (z.coeff.sum single)).coeff (QuotientGroup.mk' Q x.val) = _
+  simp only [Finsupp.sum, map_sum, coeff_sum, sum_apply]
   refine Finset.sum_congr rfl fun g hg ↦ ?_
   change (mapDomain (QuotientGroup.mk' Q) (single g (z.coeff g))).coeff
-    (QuotientGroup.mk' Q x.1) = _
+    (QuotientGroup.mk' Q x.val) = _
   rw [mapDomain_single, coeff_single, coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-  have hiff : QuotientGroup.mk' Q g = QuotientGroup.mk' Q x.1 ↔ g = x.1 :=
+  have hiff : QuotientGroup.mk' Q x.val = QuotientGroup.mk' Q g ↔ x.val = g :=
     ⟨fun h ↦ congrArg Subtype.val ((centralizerPRegularEquivQuotient hp Q hQ).injective
-      (Subtype.ext h : centralizerPRegularEquivQuotient hp Q hQ ⟨g, hz.1 g hg, hz.2 g hg⟩ =
-        centralizerPRegularEquivQuotient hp Q hQ x)), fun h ↦ h ▸ rfl⟩
+      (Subtype.ext h : centralizerPRegularEquivQuotient hp Q hQ x =
+        centralizerPRegularEquivQuotient hp Q hQ ⟨g, hz.1 g hg, hz.2 g hg⟩)), fun h ↦ h ▸ rfl⟩
   simp only [hiff]
 
 /-- Quotient projection $k[G] \to k[G/Q]$ is injective on $k[C_G(Q)]_{p'}$. -/
@@ -611,30 +612,33 @@ noncomputable def centralizerPRegularQuotientLinearEquiv {p : ℕ} (hp : p.Prime
       subgroupPRegularSubmodule k p
         ((Q ⊔ Subgroup.centralizer (Q : Set G)).map (QuotientGroup.mk' Q)) :=
   LinearEquiv.ofBijective
-    { toFun := fun z ↦ ⟨mapDomain (QuotientGroup.mk' Q) z.1,
-        mapDomain_mem_subgroupPRegularSubmodule_quotient p Q z.2⟩
+    { toFun := fun z ↦ ⟨mapDomain (QuotientGroup.mk' Q) z.val,
+        mapDomain_mem_subgroupPRegularSubmodule_quotient p Q z.property⟩
       map_add' := fun x y ↦ Subtype.ext
-        (map_add (mapDomainAlgHom k k (QuotientGroup.mk' Q)).toLinearMap x.1 y.1)
+        (map_add (mapDomainAlgHom k k (QuotientGroup.mk' Q)).toLinearMap x.val y.val)
       map_smul' := fun r x ↦ Subtype.ext
-        (map_smul (mapDomainAlgHom k k (QuotientGroup.mk' Q)).toLinearMap r x.1) }
+        (map_smul (mapDomainAlgHom k k (QuotientGroup.mk' Q)).toLinearMap r x.val) }
     ⟨fun x₁ x₂ h_eq ↦ Subtype.ext
-      (injOn_mapDomain_subgroupPRegularSubmodule_centralizer hp Q hQ x₁.2 x₂.2
+      (injOn_mapDomain_subgroupPRegularSubmodule_centralizer hp Q hQ x₁.property x₂.property
         (congrArg Subtype.val h_eq)),
     fun w ↦ by
       let e := centralizerPRegularEquivQuotient hp Q hQ
-      let z : MonoidAlgebra k G := ∑ y ∈ w.1.coeff.support.attach,
-        single (e.symm ⟨y.1, w.2.1 y.1 y.2, w.2.2 y.1 y.2⟩).1 (w.1.coeff y.1)
+      let z : MonoidAlgebra k G := ∑ y ∈ w.val.coeff.support.attach,
+        single (e.symm ⟨y.val, w.property.1 y.val y.property, w.property.2 y.val y.property⟩).val
+            (w.val.coeff y.val)
       have hz_mem : z ∈ subgroupPRegularSubmodule k p (Subgroup.centralizer (Q : Set G)) :=
         Submodule.sum_mem _ fun y _ ↦
-          let x := e.symm ⟨y.1, w.2.1 y.1 y.2, w.2.2 y.1 y.2⟩
-          single_mem_subgroupPRegularSubmodule x.2.1 x.2.2 (w.1.coeff y.1)
+          let x := e.symm ⟨y.val, w.property.1 y.val y.property, w.property.2 y.val y.property⟩
+          single_mem_subgroupPRegularSubmodule x.property.1 x.property.2 (w.val.coeff y.val)
       refine ⟨⟨z, hz_mem⟩, Subtype.ext ?_⟩
-      change (mapDomainAlgHom k k (QuotientGroup.mk' Q)).toLinearMap z = w.1
-      rw [map_sum]; conv_rhs => rw [← w.1.sum_coeff_single]
-      rw [Finsupp.sum, ← Finset.sum_attach w.1.coeff.support]
+      change (mapDomainAlgHom k k (QuotientGroup.mk' Q)).toLinearMap z = w.val
+      rw [map_sum]; conv_rhs => rw [← w.val.sum_coeff_single]
+      rw [Finsupp.sum, ← Finset.sum_attach w.val.coeff.support]
       refine Finset.sum_congr rfl fun y _ ↦ ?_
       change mapDomain (QuotientGroup.mk' Q) _ = _; rw [mapDomain_single]
-      have he : QuotientGroup.mk' Q (e.symm ⟨y.1, w.2.1 y.1 y.2, w.2.2 y.1 y.2⟩).1 = y.1 := by
+      have he : QuotientGroup.mk' Q
+          (e.symm ⟨y.val, w.property.1 y.val y.property, w.property.2 y.val y.property⟩).val =
+              y.val := by
         rw [← centralizerPRegularEquivQuotient_apply_coe hp Q hQ, e.apply_symm_apply]
       rw [he]⟩
 
@@ -642,7 +646,7 @@ noncomputable def centralizerPRegularQuotientLinearEquiv {p : ℕ} (hp : p.Prime
     [Finite G] (Q : Subgroup G) [Q.Normal] (hQ : IsPGroup p Q)
     (z : subgroupPRegularSubmodule k p (Subgroup.centralizer (Q : Set G))) :
     (centralizerPRegularQuotientLinearEquiv k hp Q hQ z : MonoidAlgebra k (G ⧸ Q)) =
-      mapDomain (QuotientGroup.mk' Q) z.1 := rfl
+      mapDomain (QuotientGroup.mk' Q) z.val := rfl
 
 private lemma mapDomain_conj_smul_quotient (Q : Subgroup G) [Q.Normal] (g : G)
     (z : MonoidAlgebra k G) :
@@ -664,7 +668,7 @@ private lemma mapDomain_subgroupRelativeTraceMap_top [Finite G] (Q : Subgroup G)
     mapDomain (QuotientGroup.mk' Q)
       (subgroupRelativeTraceMap k (MonoidAlgebra k G) ⊤ Q w : MonoidAlgebra k G) =
       (subgroupRelativeTraceMap k (MonoidAlgebra k (G ⧸ Q)) ⊤ ⊥
-        ⟨mapDomain (QuotientGroup.mk' Q) w.1,
+        ⟨mapDomain (QuotientGroup.mk' Q) w.val,
           by rw [fixedPointsSubmodule_bot (G := G ⧸ Q)]; trivial⟩ :
         MonoidAlgebra k (G ⧸ Q)) := by
   have : Fintype (G ⧸ Q) := Fintype.ofFinite _
@@ -676,8 +680,8 @@ private lemma mapDomain_subgroupRelativeTraceMap_top [Finite G] (Q : Subgroup G)
   let eBot : (G ⧸ Q) ⧸ (⊥ : Subgroup (G ⧸ Q)) ≃* G ⧸ Q := QuotientGroup.quotientBot
   rw [← eBot.toEquiv.sum_comp]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
-  change mapDomain (QuotientGroup.mk' Q) ((Quotient.out (eBot u) : G) • w.1) =
-    (Quotient.out u : G ⧸ Q) • mapDomain (QuotientGroup.mk' Q) w.1
+  change mapDomain (QuotientGroup.mk' Q) ((Quotient.out (eBot u) : G) • w.val) =
+    (Quotient.out u : G ⧸ Q) • mapDomain (QuotientGroup.mk' Q) w.val
   rw [mapDomain_conj_smul_quotient]
   have h_out1 : QuotientGroup.mk' Q (Quotient.out (eBot u)) = eBot u :=
     QuotientGroup.out_eq' (eBot u)
@@ -703,20 +707,21 @@ theorem map_submoduleRelativeTrace_centralizerPRegularSubmodule
   have : Fintype ((G ⧸ Q) ⧸ (⊥ : Subgroup (G ⧸ Q))) := Fintype.ofFinite _
   ext y; rw [Submodule.mem_map, mem_submoduleRelativeTrace_iff]; refine ⟨?_, ?_⟩
   · rintro ⟨z, hz, rfl⟩; rcases mem_submoduleRelativeTrace_iff.mp hz with ⟨w, hw, rfl⟩
-    exact ⟨⟨mapDomain (QuotientGroup.mk' Q) w.1, by simp⟩,
+    exact ⟨⟨mapDomain (QuotientGroup.mk' Q) w.val, by simp⟩,
       mapDomain_mem_subgroupPRegularSubmodule_quotient p Q hw,
       (mapDomain_subgroupRelativeTraceMap_top Q w).symm⟩
   · rintro ⟨w_bar, hw_bar, rfl⟩
-    let w := (centralizerPRegularQuotientLinearEquiv k hp Q hQ).symm ⟨w_bar.1, hw_bar⟩
-    have hw_fix : w.1 ∈ fixedPointsSubmodule k (MonoidAlgebra k G) Q :=
-      le_fixedPointsSubmodule_centralizer p Q w.2
-    have hw_map : mapDomain (QuotientGroup.mk' Q) w.1 = w_bar.1 :=
+    let w := (centralizerPRegularQuotientLinearEquiv k hp Q hQ).symm ⟨w_bar.val, hw_bar⟩
+    have hw_fix : w.val ∈ fixedPointsSubmodule k (MonoidAlgebra k G) Q :=
+      le_fixedPointsSubmodule_centralizer p Q w.property
+    have hw_map : mapDomain (QuotientGroup.mk' Q) w.val = w_bar.val :=
       congrArg Subtype.val
-        ((centralizerPRegularQuotientLinearEquiv k hp Q hQ).apply_symm_apply ⟨w_bar.1, hw_bar⟩)
-    refine ⟨(subgroupRelativeTraceMap k (MonoidAlgebra k G) ⊤ Q ⟨w.1, hw_fix⟩ : MonoidAlgebra k G),
-      mem_submoduleRelativeTrace_iff.mpr ⟨⟨w.1, hw_fix⟩, w.2, rfl⟩, ?_⟩
+        ((centralizerPRegularQuotientLinearEquiv k hp Q hQ).apply_symm_apply ⟨w_bar.val, hw_bar⟩)
+    refine ⟨(subgroupRelativeTraceMap k
+        (MonoidAlgebra k G) ⊤ Q ⟨w.val, hw_fix⟩ : MonoidAlgebra k G),
+      mem_submoduleRelativeTrace_iff.mpr ⟨⟨w.val, hw_fix⟩, w.property, rfl⟩, ?_⟩
     change mapDomain (QuotientGroup.mk' Q) _ = _
-    rw [mapDomain_subgroupRelativeTraceMap_top Q ⟨w.1, hw_fix⟩]; congr 2; exact Subtype.ext hw_map
+    rw [mapDomain_subgroupRelativeTraceMap_top Q ⟨w.val, hw_fix⟩]; congr 2; exact Subtype.ext hw_map
 
 /-- Positive $\mathfrak{S}_3$ witness over $\mathbb{F}_2$ at $p = 2, Q = \bot$:
 $((\mathbb{F}_2[C_{\mathfrak{S}_3}(\bot)])_{2'})_\bot^{\mathfrak{S}_3} \neq \bot$. -/
@@ -761,10 +766,10 @@ theorem submoduleRelativeTrace_centralizer_perm_fin_three_ne_bot :
         ∑ g : Equiv.Perm (Fin 3), g • w0 := by
       rw [← eBot.symm.toEquiv.sum_comp]; refine Finset.sum_congr rfl fun g _ ↦ ?_
       exact (smul_eq_quotientOut_smul_of_quotientGroup_mk_eq w rfl).symm
-    rw [hsum, coeff_sum, Finsupp.finsetSum_apply]
+    rw [hsum, coeff_sum, sum_apply]
     simp_rw [coeff_conj_smul, w0, coeff_single, Finsupp.single_apply]; decide
   intro hbot; rw [hbot, Submodule.mem_bot] at hz_mem
-  rw [hz_mem, coeff_zero, Finsupp.zero_apply] at hz_coeff; exact zero_ne_one hz_coeff
+  rw [hz_mem, coeff_zero, zero_apply] at hz_coeff; exact zero_ne_one hz_coeff
 
 /-- Vanishing $\mathfrak{S}_3$ witness over $\mathbb{F}_2$ at $p = 2$:
 $((\mathbb{F}_2[\mathfrak{S}_3])^{\mathfrak{S}_3})_\bot^{\mathfrak{S}_3} = \bot$. -/

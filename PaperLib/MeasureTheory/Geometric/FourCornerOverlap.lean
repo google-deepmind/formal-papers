@@ -65,6 +65,8 @@ For positive naturals $p, q$ whose last nonzero quaternary digits $p^*, q^*$
 - M. Bateman and A. Volberg, *An estimate from below for the Buffon needle probability of the
   four-corner Cantor set*, Math. Res. Lett. **17** (2010), no. 5, 959–967,
   `doi:10.4310/mrl.2010.v17.n5.a12`.
+* Natalia Jurga, Dmytro Karvatskyi, *From Dimension Drop to Aperiodic Order*, arXiv:2609.24623
+  (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -137,33 +139,33 @@ private lemma quatWordSum_add {p q m k : ℕ} (u : Fin (m + k) → Fin 4) :
   congr 1; exact Finset.sum_congr rfl fun j _ ↦ by simp only [Fin.val_natAdd, pow_add]; ring
 
 private def shiftBit (k₀ k s : ℕ) (g : Fin k₀ → Bool) (i : Fin k) : Bool :=
-  if h : s ≤ i.1 ∧ i.1 < k₀ + s then g ⟨i.1 - s, by omega⟩ else false
+  if h : s ≤ i.val ∧ i.val < k₀ + s then g ⟨i.val - s, by omega⟩ else false
 
 private lemma quatWordBitSum_shiftBit {k₀ k s : ℕ} (hs : k₀ + s ≤ k) (g : Fin k₀ → Bool) :
     quatWordBitSum k (shiftBit k₀ k s g) = 4 ^ s * quatWordBitSum k₀ g := by
-  let p (i : Fin k) : Prop := s ≤ i.1 ∧ i.1 < k₀ + s
+  let p (i : Fin k) : Prop := s ≤ i.val ∧ i.val < k₀ + s
   dsimp [quatWordBitSum]
   rw [← Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin k)) p]
   have h0 : (∑ i ∈ Finset.univ.filter (fun i ↦ ¬ p i),
-      (if shiftBit k₀ k s g i then 1 else 0) * 4 ^ i.1) = 0 :=
+      (if shiftBit k₀ k s g i then 1 else 0) * 4 ^ i.val) = 0 :=
     Finset.sum_eq_zero fun i hi ↦ by
-      have hnp : ¬ (s ≤ i.1 ∧ i.1 < k₀ + s) := (Finset.mem_filter.mp hi).2
+      have hnp : ¬ (s ≤ i.val ∧ i.val < k₀ + s) := (Finset.mem_filter.mp hi).2
       simp [shiftBit, hnp]
   rw [h0, add_zero, Finset.mul_sum]
   refine Finset.sum_bij
-    (fun i hi ↦ ⟨i.1 - s, by have hpi := (Finset.mem_filter.mp hi).2; dsimp [p] at hpi; omega⟩)
+    (fun i hi ↦ ⟨i.val - s, by have hpi := (Finset.mem_filter.mp hi).2; dsimp [p] at hpi; omega⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun i₁ h1 i₂ h2 h ↦ Fin.ext (by
       have hp1 := (Finset.mem_filter.mp h1).2; have hp2 := (Finset.mem_filter.mp h2).2
       have hv := congrArg Fin.val h; simp only at hv; dsimp [p] at hp1 hp2; omega))
-    (fun j _ ↦ ⟨⟨s + j.1, by omega⟩,
+    (fun j _ ↦ ⟨⟨s + j.val, by omega⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp [p]; omega⟩, Fin.ext (by simp)⟩)
     (fun i hi ↦ by
-      have hpi : s ≤ i.1 ∧ i.1 < k₀ + s := (Finset.mem_filter.mp hi).2
-      have htrue : shiftBit k₀ k s g i = g ⟨i.1 - s, by omega⟩ := by
+      have hpi : s ≤ i.val ∧ i.val < k₀ + s := (Finset.mem_filter.mp hi).2
+      have htrue : shiftBit k₀ k s g i = g ⟨i.val - s, by omega⟩ := by
         simp [shiftBit, hpi]
-      have hexp : (4 : ℕ) ^ i.1 = 4 ^ s * 4 ^ (i.1 - s) := by
-        rw [← pow_add, show s + (i.1 - s) = i.1 by omega]
+      have hexp : (4 : ℕ) ^ i.val = 4 ^ s * 4 ^ (i.val - s) := by
+        rw [← pow_add, show s + (i.val - s) = i.val by omega]
       rw [htrue, hexp]; simp [mul_left_comm])
 
 private lemma exists_exactOverlap_shift {p q p₀ q₀ ℓ m : ℕ}
@@ -184,18 +186,18 @@ private lemma exists_exactOverlap_shift {p q p₀ q₀ ℓ m : ℕ}
     ring
   have hne_shift : shift u₀ ≠ shift v₀ := by
     intro heq_s; apply hne; ext j
-    have hfst := congrArg quatFst (congrFun heq_s ⟨j.1 + m, by omega⟩)
-    have hsnd := congrArg quatSnd (congrFun heq_s ⟨j.1 + ℓ, by omega⟩)
+    have hfst := congrArg quatFst (congrFun heq_s ⟨j.val + m, by omega⟩)
+    have hsnd := congrArg quatSnd (congrFun heq_s ⟨j.val + ℓ, by omega⟩)
     simp only [shift, quatFst_quatEncode, quatSnd_quatEncode, shiftBit] at hfst hsnd
     rw [dite_eq_left (by omega), dite_eq_left (by omega)] at hfst hsnd
-    rw [show (⟨j.1 + m - m, by omega⟩ : Fin k₀) = j from Fin.ext (by simp)] at hfst
-    rw [show (⟨j.1 + ℓ - ℓ, by omega⟩ : Fin k₀) = j from Fin.ext (by simp)] at hsnd
+    rw [show (⟨j.val + m - m, by omega⟩ : Fin k₀) = j from Fin.ext (by simp)] at hfst
+    rw [show (⟨j.val + ℓ - ℓ, by omega⟩ : Fin k₀) = j from Fin.ext (by simp)] at hsnd
     rw [← quatEncode_quatFst_quatSnd (u₀ j), ← quatEncode_quatFst_quatSnd (v₀ j), hfst, hsnd]
   exact ⟨k, shift u₀, shift v₀, by omega, hne_shift,
     (hsum_eq u₀).trans ((congrArg (4 ^ (ℓ + m) * ·) heq).trans (hsum_eq v₀).symm)⟩
 
 private noncomputable def parsevalCount (p q k : ℕ) (r : Fin (4 ^ k)) : ℕ :=
-  (Finset.univ.filter fun u : Fin k → Fin 4 ↦ quatWordSum p q k u % 4 ^ k = r.1).card
+  (Finset.univ.filter fun u : Fin k → Fin 4 ↦ quatWordSum p q k u % 4 ^ k = r.val).card
 
 private noncomputable def parsevalSupport (p q k : ℕ) : Finset (Fin (4 ^ k)) :=
   Finset.univ.filter fun r ↦ 0 < parsevalCount p q k r
@@ -206,10 +208,10 @@ private noncomputable def parsevalEnergy (p q k : ℕ) : ℕ :=
 private lemma sum_mod_fiber {M : Type*} [AddCommMonoid M] (p q k : ℕ) (g : (Fin k → Fin 4) → M) :
     (∑ u : Fin k → Fin 4, g u) =
       ∑ r : Fin (4 ^ k), ∑ u ∈ Finset.univ.filter (fun u : Fin k → Fin 4 ↦
-        quatWordSum p q k u % 4 ^ k = r.1), g u := by
+        quatWordSum p q k u % 4 ^ k = r.val), g u := by
   have huniv : (Finset.univ : Finset (Fin k → Fin 4)) =
       Finset.univ.biUnion fun r : Fin (4 ^ k) ↦
-        Finset.univ.filter fun u : Fin k → Fin 4 ↦ quatWordSum p q k u % 4 ^ k = r.1 := by
+        Finset.univ.filter fun u : Fin k → Fin 4 ↦ quatWordSum p q k u % 4 ^ k = r.val := by
     ext u; simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_filter, true_and, true_iff]
     exact ⟨⟨quatWordSum p q k u % 4 ^ k, Nat.mod_lt _ (by positivity)⟩, rfl⟩
   conv_lhs => rw [huniv]
@@ -239,8 +241,8 @@ private lemma sum_ite_mod_eq_parsevalEnergy (p q k : ℕ) :
   congr 1; dsimp [parsevalEnergy]; push_cast
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   have hcon : (∑ u ∈ Finset.univ.filter (fun u : Fin k → Fin 4 ↦
-        quatWordSum p q k u % 4 ^ k = r.1), (parsevalCount p q k (modF u) : ℂ)) =
-      ∑ _u ∈ Finset.univ.filter (fun u : Fin k → Fin 4 ↦ quatWordSum p q k u % 4 ^ k = r.1),
+        quatWordSum p q k u % 4 ^ k = r.val), (parsevalCount p q k (modF u) : ℂ)) =
+      ∑ _u ∈ Finset.univ.filter (fun u : Fin k → Fin 4 ↦ quatWordSum p q k u % 4 ^ k = r.val),
         (parsevalCount p q k r : ℂ) :=
     Finset.sum_congr rfl fun u hu ↦ by
       rw [show modF u = r from Fin.ext (Finset.mem_filter.mp hu).2]
@@ -253,7 +255,7 @@ private lemma sum_roots_of_unity (N : ℕ) (hN : 0 < N) (a b : ℕ) :
   set z : ℂ := Complex.exp (2 * π * Complex.I * ((a : ℂ) - (b : ℂ)) / (N : ℂ))
   have hterm (t : ℕ) :
       Complex.exp (2 * π * Complex.I * (t : ℂ) * ((a : ℂ) - (b : ℂ)) / (N : ℂ)) = z ^ t := by
-    dsimp [z]; rw [← Complex.exp_nat_mul]; congr 1; ring
+    dsimp [z]; rw [← Complex.exp_natCast_mul]; congr 1; ring
   simp_rw [hterm]
   have hN0 : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hN.ne'
   by_cases hmod : a % N = b % N
@@ -266,7 +268,7 @@ private lemma sum_roots_of_unity (N : ℕ) (hN : 0 < N) (a b : ℕ) :
     simp [hz1]
   · rw [ite_eq_right hmod]
     have hzp : z ^ N = 1 := by
-      dsimp [z]; rw [← Complex.exp_nat_mul,
+      dsimp [z]; rw [← Complex.exp_natCast_mul,
         show (N : ℂ) * (2 * π * Complex.I * ((a : ℂ) - (b : ℂ)) / (N : ℂ)) =
           ((a : ℤ) - (b : ℤ) : ℤ) * (2 * π * Complex.I) by push_cast; field_simp [hN0],
         Complex.exp_int_mul_two_pi_mul_I]
@@ -307,16 +309,16 @@ private noncomputable def cosPairSq (p q t j : ℕ) : ℝ :=
 private lemma prod_sum_quat_exp (c : ℂ) (p q k : ℕ) :
     (∑ u : Fin k → Fin 4, Complex.exp (c * (quatWordSum p q k u : ℂ))) =
       ∏ j : Fin k, ∑ d : Fin 4,
-        Complex.exp (c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.1) := by
+        Complex.exp (c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.val) := by
   have hfac (u : Fin k → Fin 4) :
       Complex.exp (c * (quatWordSum p q k u : ℂ)) =
         ∏ j : Fin k,
-          Complex.exp (c * ((![0, p, q, p + q] (u j) : ℕ) : ℂ) * (4 : ℂ) ^ j.1) := by
+          Complex.exp (c * ((![0, p, q, p + q] (u j) : ℕ) : ℂ) * (4 : ℂ) ^ j.val) := by
     rw [quatWordSum_def]; push_cast; simp_rw [Finset.mul_sum, Complex.exp_sum]
     exact Finset.prod_congr rfl fun j _ ↦ by congr 1; ring
   simp_rw [hfac]
   exact (Fintype.prod_sum fun (j : Fin k) (d : Fin 4) ↦
-    Complex.exp (c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.1)).symm
+    Complex.exp (c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.val)).symm
 
 private lemma sum_fin4_quat_exp_mul (a b : ℝ) :
     (1 + Complex.exp (2 * (a : ℂ) * Complex.I) + Complex.exp (2 * (b : ℂ) * Complex.I) +
@@ -335,11 +337,11 @@ private lemma sum_fin4_quat_exp_mul (a b : ℝ) :
 private lemma sum_quat_exp_mul_conj_eq_parsevalEnergy (p q k : ℕ) :
     (∑ t : Fin (4 ^ k),
       (∑ u : Fin k → Fin 4,
-        Complex.exp ((2 * π * Complex.I * (t.1 : ℂ) / (4 : ℂ) ^ k) * quatWordSum p q k u)) *
+        Complex.exp ((2 * π * Complex.I * (t.val : ℂ) / (4 : ℂ) ^ k) * quatWordSum p q k u)) *
       (∑ v : Fin k → Fin 4,
-        Complex.exp (-(2 * π * Complex.I * (t.1 : ℂ) / (4 : ℂ) ^ k) * quatWordSum p q k v))) =
+        Complex.exp (-(2 * π * Complex.I * (t.val : ℂ) / (4 : ℂ) ^ k) * quatWordSum p q k v))) =
       (4 : ℂ) ^ k * (parsevalEnergy p q k : ℂ) := by
-  let c (t : Fin (4 ^ k)) : ℂ := 2 * π * Complex.I * (t.1 : ℂ) / (4 : ℂ) ^ k
+  let c (t : Fin (4 ^ k)) : ℂ := 2 * π * Complex.I * (t.val : ℂ) / (4 : ℂ) ^ k
   simp_rw [Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   simp_rw [Finset.sum_comm (s := (Finset.univ : Finset (Fin (4 ^ k))))]
@@ -350,7 +352,7 @@ private lemma sum_quat_exp_mul_conj_eq_parsevalEnergy (p q k : ℕ) :
       then (4 : ℂ) ^ k else 0 := by
     have hterm (t : Fin (4 ^ k)) :
         Complex.exp (c t * quatWordSum p q k u) * Complex.exp (-c t * quatWordSum p q k v) =
-        Complex.exp (2 * π * Complex.I * (t.1 : ℂ) *
+        Complex.exp (2 * π * Complex.I * (t.val : ℂ) *
           ((quatWordSum p q k u : ℂ) - (quatWordSum p q k v : ℂ)) / ((4 ^ k : ℕ) : ℂ)) := by
       dsimp [c]; rw [← Complex.exp_add]; congr 1; push_cast; ring
     simp_rw [hterm, Fin.sum_univ_eq_sum_range (fun t ↦ Complex.exp (2 * π * Complex.I *
@@ -365,36 +367,36 @@ private lemma sum_quat_exp_mul_conj_eq_parsevalEnergy (p q k : ℕ) :
   exact sum_ite_mod_eq_parsevalEnergy p q k
 
 private lemma prod_quat_exp_mul_conj_eq_cosPairSq (p q k : ℕ) (t : Fin (4 ^ k)) :
-    let c : ℂ := 2 * π * Complex.I * (t.1 : ℂ) / (4 : ℂ) ^ k
+    let c : ℂ := 2 * π * Complex.I * (t.val : ℂ) / (4 : ℂ) ^ k
     (∑ u : Fin k → Fin 4, Complex.exp (c * quatWordSum p q k u)) *
       (∑ v : Fin k → Fin 4, Complex.exp (-c * quatWordSum p q k v)) =
-      (16 : ℂ) ^ k * ∏ j : Fin k, (cosPairSq p q t.1 j.1 : ℂ) := by
+      (16 : ℂ) ^ k * ∏ j : Fin k, (cosPairSq p q t.val j.val : ℂ) := by
   intro c
   rw [prod_sum_quat_exp c p q k, prod_sum_quat_exp (-c) p q k, ← Finset.prod_mul_distrib]
   have hfactor_j (j : Fin k) :
-      (∑ d : Fin 4, Complex.exp (c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.1)) *
-      (∑ d : Fin 4, Complex.exp (-c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.1)) =
-      16 * (cosPairSq p q t.1 (k - 1 - j.1) : ℂ) := by
-    set m : ℕ := k - 1 - j.1
-    set ap : ℝ := π * t.1 * p / 4 ^ (m + 1)
-    set aq : ℝ := π * t.1 * q / 4 ^ (m + 1)
-    have hpow_eq : (4 : ℂ) ^ (m + 1) * (4 : ℂ) ^ j.1 = (4 : ℂ) ^ k := by
-      rw [← pow_add, show m + 1 + j.1 = k by omega]
+      (∑ d : Fin 4, Complex.exp (c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.val)) *
+      (∑ d : Fin 4, Complex.exp (-c * ((![0, p, q, p + q] d : ℕ) : ℂ) * (4 : ℂ) ^ j.val)) =
+      16 * (cosPairSq p q t.val (k - 1 - j.val) : ℂ) := by
+    set m : ℕ := k - 1 - j.val
+    set ap : ℝ := π * t.val * p / 4 ^ (m + 1)
+    set aq : ℝ := π * t.val * q / 4 ^ (m + 1)
+    have hpow_eq : (4 : ℂ) ^ (m + 1) * (4 : ℂ) ^ j.val = (4 : ℂ) ^ k := by
+      rw [← pow_add, show m + 1 + j.val = k by omega]
     have h4ne : (4 : ℂ) ^ (m + 1) ≠ 0 := pow_ne_zero _ (by norm_num)
-    have h4jne : (4 : ℂ) ^ j.1 ≠ 0 := pow_ne_zero _ (by norm_num)
-    have hap : c * (p : ℂ) * (4 : ℂ) ^ j.1 = 2 * (ap : ℂ) * Complex.I := by
+    have h4jne : (4 : ℂ) ^ j.val ≠ 0 := pow_ne_zero _ (by norm_num)
+    have hap : c * (p : ℂ) * (4 : ℂ) ^ j.val = 2 * (ap : ℂ) * Complex.I := by
       dsimp [c, ap]; push_cast; rw [← hpow_eq]; field_simp [h4ne, h4jne]
-    have haq : c * (q : ℂ) * (4 : ℂ) ^ j.1 = 2 * (aq : ℂ) * Complex.I := by
+    have haq : c * (q : ℂ) * (4 : ℂ) ^ j.val = 2 * (aq : ℂ) * Complex.I := by
       dsimp [c, aq]; push_cast; rw [← hpow_eq]; field_simp [h4ne, h4jne]
-    have hneg (x : ℂ) : (-c) * x * (4 : ℂ) ^ j.1 = -(c * x * (4 : ℂ) ^ j.1) := by ring
-    have hadd1 : c * ((p + q : ℕ) : ℂ) * (4 : ℂ) ^ j.1 =
+    have hneg (x : ℂ) : (-c) * x * (4 : ℂ) ^ j.val = -(c * x * (4 : ℂ) ^ j.val) := by ring
+    have hadd1 : c * ((p + q : ℕ) : ℂ) * (4 : ℂ) ^ j.val =
         2 * (ap : ℂ) * Complex.I + 2 * (aq : ℂ) * Complex.I := by
       push_cast; rw [mul_add, add_mul, hap, haq]
-    have hneg1 : (-c) * (p : ℂ) * (4 : ℂ) ^ j.1 = -2 * (ap : ℂ) * Complex.I := by
+    have hneg1 : (-c) * (p : ℂ) * (4 : ℂ) ^ j.val = -2 * (ap : ℂ) * Complex.I := by
       rw [hneg, hap]; ring
-    have hneg2 : (-c) * (q : ℂ) * (4 : ℂ) ^ j.1 = -2 * (aq : ℂ) * Complex.I := by
+    have hneg2 : (-c) * (q : ℂ) * (4 : ℂ) ^ j.val = -2 * (aq : ℂ) * Complex.I := by
       rw [hneg, haq]; ring
-    have hneg3 : (-c) * ((p + q : ℕ) : ℂ) * (4 : ℂ) ^ j.1 =
+    have hneg3 : (-c) * ((p + q : ℕ) : ℂ) * (4 : ℂ) ^ j.val =
         -2 * (ap : ℂ) * Complex.I + -2 * (aq : ℂ) * Complex.I := by
       rw [hneg, hadd1]; ring
     rw [Fin.sum_univ_four, Fin.sum_univ_four]
@@ -409,21 +411,21 @@ private lemma prod_quat_exp_mul_conj_eq_cosPairSq (p q k : ℕ) (t : Fin (4 ^ k)
     Fintype.card_fin]
   congr 1
   refine Fintype.prod_equiv Fin.revPerm _ _ fun j ↦ ?_
-  rw [show k - 1 - j.1 = (Fin.revPerm j).1 by simp only [Fin.revPerm_apply, Fin.val_rev]; omega]
+  rw [show k - 1 - j.val = (Fin.revPerm j).val by simp only [Fin.revPerm_apply, Fin.val_rev]; omega]
 
 private lemma parsevalEnergy_div_eq_sum_cos_sq (p q k : ℕ) :
     (parsevalEnergy p q k : ℝ) / (4 ^ k : ℝ) =
-      ∑ t : Fin (4 ^ k), ∏ j : Fin k, cosPairSq p q t.1 j.1 := by
+      ∑ t : Fin (4 ^ k), ∏ j : Fin k, cosPairSq p q t.val j.val := by
   have heqC : (4 : ℂ) ^ k * (parsevalEnergy p q k : ℂ) =
-      (16 : ℂ) ^ k * ∑ t : Fin (4 ^ k), ∏ j : Fin k, (cosPairSq p q t.1 j.1 : ℂ) := by
+      (16 : ℂ) ^ k * ∑ t : Fin (4 ^ k), ∏ j : Fin k, (cosPairSq p q t.val j.val : ℂ) := by
     rw [← sum_quat_exp_mul_conj_eq_parsevalEnergy p q k]
     simp_rw [prod_quat_exp_mul_conj_eq_cosPairSq p q k, ← Finset.mul_sum]
   have heqR := congrArg Complex.re heqC
   have hpow16 : (16 : ℂ) ^ k = ((4 ^ k * 4 ^ k : ℝ) : ℂ) := by
     push_cast; rw [← mul_pow]; norm_num
   rw [show (4 : ℂ) ^ k = ((4 ^ k : ℝ) : ℂ) by push_cast; rfl, hpow16,
-    show (∑ t : Fin (4 ^ k), ∏ j : Fin k, (cosPairSq p q t.1 j.1 : ℂ)) =
-      ((∑ t : Fin (4 ^ k), ∏ j : Fin k, cosPairSq p q t.1 j.1 : ℝ) : ℂ) by push_cast; rfl,
+    show (∑ t : Fin (4 ^ k), ∏ j : Fin k, (cosPairSq p q t.val j.val : ℂ)) =
+      ((∑ t : Fin (4 ^ k), ∏ j : Fin k, cosPairSq p q t.val j.val : ℝ) : ℂ) by push_cast; rfl,
     show (parsevalEnergy p q k : ℂ) = ((parsevalEnergy p q k : ℝ) : ℂ) by push_cast; rfl,
     ← Complex.ofReal_mul, ← Complex.ofReal_mul, Complex.ofReal_re, Complex.ofReal_re,
     mul_assoc] at heqR
@@ -555,47 +557,49 @@ private lemma mul_le_parsevalEnergy_div_of_le_prod {p q k : ℕ} {c : ℝ}
     (hc_le : ∀ K : ℕ, c ≤ ∏ j ∈ Finset.range K, cosPairSq p q 1 j) :
     (k : ℝ) * c ≤ (parsevalEnergy p q k : ℝ) / (4 ^ k : ℝ) := by
   rw [parsevalEnergy_div_eq_sum_cos_sq]
-  let g : Fin k → Fin (4 ^ k) := fun s ↦ ⟨4 ^ s.1, Nat.pow_lt_pow_right (by norm_num) s.isLt⟩
+  let g : Fin k → Fin (4 ^ k) := fun s ↦ ⟨4 ^ s.val, Nat.pow_lt_pow_right (by norm_num) s.isLt⟩
   have hg_inj : Injective g := fun s₁ s₂ h ↦
     Fin.ext (Nat.pow_right_injective (by norm_num) (Fin.ext_iff.mp h))
-  have hterm_s (s : Fin k) : c ≤ ∏ j : Fin k, cosPairSq p q (g s).1 j.1 := by
-    have hlt (j : Fin k) (hjs : j.1 < s.1) : cosPairSq p q (g s).1 j.1 = 1 := by
-      have hcos1 (a : ℕ) : (Real.cos (π * ((4 ^ s.1 : ℕ) : ℝ) * a / 4 ^ (j.1 + 1))) ^ 2 = 1 := by
-        have h4s : (4 ^ s.1 : ℝ) / 4 ^ (j.1 + 1) = (4 ^ (s.1 - (j.1 + 1)) : ℕ) := by
-          conv_lhs => rw [show s.1 = (j.1 + 1) + (s.1 - (j.1 + 1)) by omega, pow_add]
+  have hterm_s (s : Fin k) : c ≤ ∏ j : Fin k, cosPairSq p q (g s).val j.val := by
+    have hlt (j : Fin k) (hjs : j.val < s.val) : cosPairSq p q (g s).val j.val = 1 := by
+      have hcos1 (a : ℕ) : (Real.cos (π * ((4 ^ s.val : ℕ) : ℝ) * a / 4 ^ (j.val + 1))) ^ 2 =
+          1 := by
+        have h4s : (4 ^ s.val : ℝ) / 4 ^ (j.val + 1) = (4 ^ (s.val - (j.val + 1)) : ℕ) := by
+          conv_lhs => rw [show s.val = (j.val + 1) + (s.val - (j.val + 1)) by omega, pow_add]
           push_cast; field_simp
-        have harg : π * ((4 ^ s.1 : ℕ) : ℝ) * (a : ℝ) / 4 ^ (j.1 + 1) =
-            ((4 ^ (s.1 - (j.1 + 1)) * a : ℕ) : ℝ) * π := by
-          push_cast; rw [mul_assoc, mul_comm (4 ^ s.1 : ℝ) a, ← mul_assoc, mul_div_assoc, h4s]
+        have harg : π * ((4 ^ s.val : ℕ) : ℝ) * (a : ℝ) / 4 ^ (j.val + 1) =
+            ((4 ^ (s.val - (j.val + 1)) * a : ℕ) : ℝ) * π := by
+          push_cast; rw [mul_assoc, mul_comm (4 ^ s.val : ℝ) a, ← mul_assoc, mul_div_assoc, h4s]
           push_cast; ring
         rw [harg, Real.cos_nat_mul_pi, sq, ← pow_add, ← two_mul, pow_mul]; norm_num
       dsimp [cosPairSq, g]; rw [hcos1 p, hcos1 q, mul_one]
-    have hge (j : Fin k) (hsj : s.1 ≤ j.1) :
-        cosPairSq p q (g s).1 j.1 = cosPairSq p q 1 (j.1 - s.1) := by
+    have hge (j : Fin k) (hsj : s.val ≤ j.val) :
+        cosPairSq p q (g s).val j.val = cosPairSq p q 1 (j.val - s.val) := by
       have harg (a : ℕ) :
-          π * (g s).1 * a / 4 ^ (j.1 + 1) = π * ((1 : ℕ) : ℝ) * a / 4 ^ (j.1 - s.1 + 1) := by
-        dsimp [g]; conv_lhs => rw [show j.1 + 1 = s.1 + (j.1 - s.1 + 1) by omega, pow_add]
+          π * (g s).val * a / 4 ^ (j.val + 1) =
+              π * ((1 : ℕ) : ℝ) * a / 4 ^ (j.val - s.val + 1) := by
+        dsimp [g]; conv_lhs => rw [show j.val + 1 = s.val + (j.val - s.val + 1) by omega, pow_add]
         rw [Nat.cast_one, mul_one]; push_cast; field_simp
       dsimp [cosPairSq]; rw [harg p, harg q]
-    have hsplit : (∏ j : Fin k, cosPairSq p q (g s).1 j.1) =
-        ∏ j' ∈ Finset.range (k - s.1), cosPairSq p q 1 j' := by
-      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin k ↦ s.1 ≤ j.1),
+    have hsplit : (∏ j : Fin k, cosPairSq p q (g s).val j.val) =
+        ∏ j' ∈ Finset.range (k - s.val), cosPairSq p q 1 j' := by
+      rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun j : Fin k ↦ s.val ≤ j.val),
         Finset.prod_eq_one fun j hj ↦ hlt j (Nat.lt_of_not_le (Finset.mem_filter.mp hj).2),
         mul_one]
-      refine Finset.prod_bij (fun j _ ↦ j.1 - s.1)
+      refine Finset.prod_bij (fun j _ ↦ j.val - s.val)
         (fun j hj ↦ Finset.mem_range.mpr (by rw [Finset.mem_filter] at hj; omega))
         (fun j₁ h1 j₂ h2 h ↦ Fin.ext (by rw [Finset.mem_filter] at h1 h2; omega))
-        (fun j' hj' ↦ ⟨⟨s.1 + j', by rw [Finset.mem_range] at hj'; omega⟩,
+        (fun j' hj' ↦ ⟨⟨s.val + j', by rw [Finset.mem_range] at hj'; omega⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩, by simp⟩)
         (fun j hj ↦ hge j (Finset.mem_filter.mp hj).2)
-    rw [hsplit]; exact hc_le (k - s.1)
+    rw [hsplit]; exact hc_le (k - s.val)
   calc (k : ℝ) * c = ∑ _s : Fin k, c := by simp [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ ∑ s : Fin k, ∏ j : Fin k, cosPairSq p q (g s).1 j.1 :=
+    _ ≤ ∑ s : Fin k, ∏ j : Fin k, cosPairSq p q (g s).val j.val :=
         Finset.sum_le_sum fun s _ ↦ hterm_s s
-    _ = ∑ t ∈ Finset.univ.image g, ∏ j : Fin k, cosPairSq p q t.1 j.1 :=
-        (Finset.sum_image (f := fun t : Fin (4 ^ k) ↦ ∏ j : Fin k, cosPairSq p q t.1 j.1)
+    _ = ∑ t ∈ Finset.univ.image g, ∏ j : Fin k, cosPairSq p q t.val j.val :=
+        (Finset.sum_image (f := fun t : Fin (4 ^ k) ↦ ∏ j : Fin k, cosPairSq p q t.val j.val)
           fun _ _ _ _ h ↦ hg_inj h).symm
-    _ ≤ ∑ t : Fin (4 ^ k), ∏ j : Fin k, cosPairSq p q t.1 j.1 :=
+    _ ≤ ∑ t : Fin (4 ^ k), ∏ j : Fin k, cosPairSq p q t.val j.val :=
         Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) fun _ _ _ ↦
           Finset.prod_nonneg fun _ _ ↦ by dsimp [cosPairSq]; positivity
 
@@ -665,34 +669,34 @@ private lemma supportRatio_add_le (p q m k : ℕ) :
         (1 / (4 ^ m : ℝ)) := by
   -- Step 1: Partition `parsevalSupport p q (m + k)` into fibers modulo `4 ^ m`.
   let fiber (r : Fin (4 ^ m)) : Finset (Fin (4 ^ (m + k))) :=
-    (parsevalSupport p q (m + k)).filter fun z ↦ z.1 % 4 ^ m = r.1
+    (parsevalSupport p q (m + k)).filter fun z ↦ z.val % 4 ^ m = r.val
   have hpart : (parsevalSupport p q (m + k)).card = ∑ r : Fin (4 ^ m), (fiber r).card := by
     rw [← Finset.card_biUnion]
     · congr 1; ext z; simp only [fiber, Finset.mem_biUnion, Finset.mem_univ, true_and,
         Finset.mem_filter]
-      exact ⟨fun hz ↦ ⟨⟨z.1 % 4 ^ m, Nat.mod_lt _ (by positivity)⟩, hz, rfl⟩, fun ⟨_, hz, _⟩ ↦ hz⟩
+      exact ⟨fun hz ↦ ⟨⟨z.val % 4 ^ m, Nat.mod_lt _ (by positivity)⟩, hz, rfl⟩, fun ⟨_, hz, _⟩ ↦ hz⟩
     · intro r₁ _ r₂ _ hne; dsimp [Function.onFun]; rw [Finset.disjoint_left]; intro z h1 h2
       simp only [fiber, Finset.mem_filter] at h1 h2; exact hne (Fin.ext (h1.2.symm.trans h2.2))
   -- Step 2: Bound each fiber trivially by `4 ^ k` and by shifted `parsevalSupport p q k` fibers.
   have hfiber_le1 (r : Fin (4 ^ m)) : (fiber r).card ≤ 4 ^ k := by
     let divM (z : Fin (4 ^ (m + k))) : Fin (4 ^ k) :=
-      ⟨z.1 / 4 ^ m, Nat.div_lt_of_lt_mul (by rw [← pow_add]; exact z.isLt)⟩
+      ⟨z.val / 4 ^ m, Nat.div_lt_of_lt_mul (by rw [← pow_add]; exact z.isLt)⟩
     have hinj : ∀ z₁ ∈ fiber r, ∀ z₂ ∈ fiber r, divM z₁ = divM z₂ → z₁ = z₂ := by
       intro z₁ h1 z₂ h2 heq; simp only [fiber, Finset.mem_filter] at h1 h2
-      have hv : z₁.1 / 4 ^ m = z₂.1 / 4 ^ m := congrArg Fin.val heq
+      have hv : z₁.val / 4 ^ m = z₂.val / 4 ^ m := congrArg Fin.val heq
       apply Fin.ext
-      rw [← Nat.div_add_mod z₁.1 (4 ^ m), ← Nat.div_add_mod z₂.1 (4 ^ m),
+      rw [← Nat.div_add_mod z₁.val (4 ^ m), ← Nat.div_add_mod z₂.val (4 ^ m),
         h1.2, h2.2, hv]
     simpa using Finset.card_le_card_of_injOn divM
       (fun _ _ ↦ Finset.mem_coe.mpr (Finset.mem_univ _)) hinj
   have hfiber_le2 (r : Fin (4 ^ m)) :
       (fiber r).card ≤ parsevalCount p q m r * (parsevalSupport p q k).card := by
     let S₁ : Finset (Fin m → Fin 4) :=
-      Finset.univ.filter fun u₁ ↦ quatWordSum p q m u₁ % 4 ^ m = r.1
+      Finset.univ.filter fun u₁ ↦ quatWordSum p q m u₁ % 4 ^ m = r.val
     let Φ (x : (Fin m → Fin 4) × Fin (4 ^ k)) : Fin (4 ^ (m + k)) :=
-      ⟨r.1 + 4 ^ m * ((quatWordSum p q m x.1 / 4 ^ m + x.2.1) % 4 ^ k), by
+      ⟨r.val + 4 ^ m * ((quatWordSum p q m x.1 / 4 ^ m + x.2.val) % 4 ^ k), by
         have hlt1 := r.isLt
-        have hlt2 : (quatWordSum p q m x.1 / 4 ^ m + x.2.1) % 4 ^ k + 1 ≤ 4 ^ k :=
+        have hlt2 : (quatWordSum p q m x.1 / 4 ^ m + x.2.val) % 4 ^ k + 1 ≤ 4 ^ k :=
           Nat.mod_lt _ (by positivity)
         rw [pow_add]; nlinarith [hlt1, hlt2]⟩
     have hsub : fiber r ⊆ (S₁ ×ˢ parsevalSupport p q k).image Φ := by
@@ -702,7 +706,7 @@ private lemma supportRatio_add_le (p q m k : ℕ) :
       obtain ⟨u, hu⟩ := hz.1; rw [Finset.mem_filter] at hu
       let u₁ : Fin m → Fin 4 := fun j ↦ u (Fin.castAdd k j)
       let u₂ : Fin k → Fin 4 := fun j ↦ u (Fin.natAdd m j)
-      have hu₁_mod : quatWordSum p q m u₁ % 4 ^ m = r.1 := by
+      have hu₁_mod : quatWordSum p q m u₁ % 4 ^ m = r.val := by
         have hmod1 : quatWordSum p q (m + k) u % 4 ^ m = quatWordSum p q m u₁ % 4 ^ m := by
           rw [quatWordSum_add u, Nat.add_mul_mod_self_left]
         have hmod2 : (quatWordSum p q (m + k) u % 4 ^ (m + k)) % 4 ^ m =
@@ -797,9 +801,9 @@ private lemma exists_exactOverlap_odd {p q : ℕ} (hp : Odd p) (hq : Odd q) :
     simpa [Fintype.card_prod, Fintype.card_coe] using hcard_lt
   obtain ⟨u, v, huv_ne, huv_eq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard_prod
   have hmod : quatWordSum p q k u % 4 ^ k = quatWordSum p q k v % 4 ^ k := by
-    simpa [f] using congrArg (fun x ↦ x.1.1.1) huv_eq
+    simpa [f] using congrArg (fun x ↦ x.1.val.val) huv_eq
   have hdiv : quatWordSum p q k u / 4 ^ k = quatWordSum p q k v / 4 ^ k := by
-    simpa [f] using congrArg (fun x ↦ x.2.1) huv_eq
+    simpa [f] using congrArg (fun x ↦ x.2.val) huv_eq
   exact ⟨k, u, v, le_max_right K 1, huv_ne, by
     rw [← Nat.div_add_mod (quatWordSum p q k u) (4 ^ k),
       ← Nat.div_add_mod (quatWordSum p q k v) (4 ^ k), hdiv, hmod]⟩
@@ -847,24 +851,24 @@ private lemma summable_quatProjMap (p q : ℕ) (w : ℕ → Fin 4) :
     (fun n ↦ div_le_div_of_nonneg_right (by exact_mod_cast hle n) (by positivity)) hmaj
 
 private noncomputable def quatBlockSum (p q k : ℕ) (w : Fin k → Fin 4) : ℝ :=
-  ∑ j : Fin k, ((![0, p, q, p + q] (w j) : ℕ) : ℝ) / 4 ^ (j.1 + 1)
+  ∑ j : Fin k, ((![0, p, q, p + q] (w j) : ℕ) : ℝ) / 4 ^ (j.val + 1)
 
 private lemma quatBlockSum_eq_quatWordSum_div (p q k : ℕ) (w : Fin k → Fin 4) :
     quatBlockSum p q k (w ∘ Fin.rev) = (quatWordSum p q k w : ℝ) / 4 ^ k := by
   dsimp [quatBlockSum]; rw [quatWordSum_def]; push_cast; conv_rhs => rw [Finset.sum_div]
   refine (Fintype.sum_equiv Fin.revPerm _ _ fun j ↦ ?_).symm
-  have hsub : (j : ℕ) + ((Fin.revPerm j).1 + 1) = k := by
+  have hsub : (j : ℕ) + ((Fin.revPerm j).val + 1) = k := by
     simp only [Fin.revPerm_apply, Fin.val_rev]; omega
-  have hpow : (4 : ℝ) ^ k = (4 : ℝ) ^ (j : ℕ) * 4 ^ ((Fin.revPerm j).1 + 1) := by
+  have hpow : (4 : ℝ) ^ k = (4 : ℝ) ^ (j : ℕ) * 4 ^ ((Fin.revPerm j).val + 1) := by
     rw [← pow_add, hsub]
   simp only [Fin.revPerm_apply, Fin.rev_rev]
   rw [Fin.revPerm_apply] at hpow; rw [hpow]; field_simp
 
 private def natProdFinEquiv (k : ℕ) (hk : 0 < k) : ℕ × Fin k ≃ ℕ where
-  toFun p := p.1 * k + p.2.1
+  toFun p := p.1 * k + p.2.val
   invFun n := (n / k, ⟨n % k, Nat.mod_lt n hk⟩)
   left_inv p := Prod.ext
-    (by dsimp; rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left p.2.1 p.1 hk,
+    (by dsimp; rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left p.2.val p.1 hk,
         Nat.div_eq_of_lt p.2.isLt, zero_add])
     (Fin.ext (by dsimp; rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left,
         Nat.mod_eq_of_lt p.2.isLt]))
@@ -872,7 +876,7 @@ private def natProdFinEquiv (k : ℕ) (hk : 0 < k) : ℕ × Fin k ≃ ℕ where
 
 private lemma quatProjMap_eq_tsum_block (p q k : ℕ) (hk : 0 < k) (w : ℕ → Fin 4) :
     quatProjMap p q w =
-      ∑' b : ℕ, (1 / 4 ^ (b * k) : ℝ) * quatBlockSum p q k (fun j ↦ w (b * k + j.1)) := by
+      ∑' b : ℕ, (1 / 4 ^ (b * k) : ℝ) * quatBlockSum p q k (fun j ↦ w (b * k + j.val)) := by
   let e := natProdFinEquiv k hk
   let f : ℕ → ℝ := fun n ↦ ((![0, p, q, p + q] (w n) : ℕ) : ℝ) / 4 ^ (n + 1)
   have hf_sum : Summable (f ∘ e) := (summable_quatProjMap p q w).comp_injective e.injective
@@ -882,28 +886,28 @@ private lemma quatProjMap_eq_tsum_block (p q k : ℕ) (hk : 0 < k) (w : ℕ → 
   congr 1 with b; rw [tsum_fintype]
   dsimp [f, quatBlockSum, e, natProdFinEquiv]; rw [Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by
-    rw [show b * k + j.1 + 1 = b * k + (j.1 + 1) by omega, pow_add]; ring
+    rw [show b * k + j.val + 1 = b * k + (j.val + 1) by omega, pow_add]; ring
 
 private lemma quatProjMap_block_elim {p q k : ℕ} (hk : 1 ≤ k) {u₁ v₁ : Fin k → Fin 4}
     (hne : u₁ ≠ v₁) (heq : quatBlockSum p q k u₁ = quatBlockSum p q k v₁) (w : ℕ → Fin 4) :
     ∃ w' : ℕ → Fin 4,
-      (∀ b : ℕ, (fun j : Fin k ↦ w' (b * k + j.1)) ≠ v₁) ∧
+      (∀ b : ℕ, (fun j : Fin k ↦ w' (b * k + j.val)) ≠ v₁) ∧
       quatProjMap p q w' = quatProjMap p q w := by
   classical
   let w' : ℕ → Fin 4 := fun n ↦
-    if (fun j : Fin k ↦ w ((n / k) * k + j.1)) = v₁ then u₁ ⟨n % k, Nat.mod_lt n hk⟩ else w n
+    if (fun j : Fin k ↦ w ((n / k) * k + j.val)) = v₁ then u₁ ⟨n % k, Nat.mod_lt n hk⟩ else w n
   have hblock (b : ℕ) :
-      (fun j : Fin k ↦ w' (b * k + j.1)) =
-        if (fun i : Fin k ↦ w (b * k + i.1)) = v₁
-        then u₁ else fun j : Fin k ↦ w (b * k + j.1) := by
+      (fun j : Fin k ↦ w' (b * k + j.val)) =
+        if (fun i : Fin k ↦ w (b * k + i.val)) = v₁
+        then u₁ else fun j : Fin k ↦ w (b * k + j.val) := by
     ext j
-    have hdiv : (b * k + j.1) / k = b := by
-      rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left j.1 b hk,
+    have hdiv : (b * k + j.val) / k = b := by
+      rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_div_left j.val b hk,
         Nat.div_eq_of_lt j.isLt, zero_add]
-    have hmod : (b * k + j.1) % k = j.1 := by
+    have hmod : (b * k + j.val) % k = j.val := by
       rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt j.isLt]
     dsimp [w']; rw [hdiv]; split_ifs
-    · rw [show (⟨(b * k + j.1) % k, Nat.mod_lt _ hk⟩ : Fin k) = j from Fin.ext hmod]
+    · rw [show (⟨(b * k + j.val) % k, Nat.mod_lt _ hk⟩ : Fin k) = j from Fin.ext hmod]
     · rfl
   refine ⟨w', fun b ↦ ?_, ?_⟩
   · rw [hblock b]; split_ifs with hb <;> [exact hne; exact hb]
@@ -911,10 +915,10 @@ private lemma quatProjMap_block_elim {p q k : ℕ} (hk : 1 ≤ k) {u₁ v₁ : F
     congr 1 with b; rw [hblock b]; split_ifs with hb <;> [rw [heq, hb]; rfl]
 
 private noncomputable def quatPrefix (p q k n : ℕ) (σ : Fin n → Fin k → Fin 4) : ℝ :=
-  ∑ b : Fin n, (1 / 4 ^ (b.1 * k) : ℝ) * quatBlockSum p q k (σ b)
+  ∑ b : Fin n, (1 / 4 ^ (b.val * k) : ℝ) * quatBlockSum p q k (σ b)
 
 private lemma quatProjMap_mem_Icc_prefix (p q k : ℕ) (w : ℕ → Fin 4) (n : ℕ) :
-    let σ : Fin n → Fin k → Fin 4 := fun b j ↦ w (b.1 * k + j.1)
+    let σ : Fin n → Fin k → Fin 4 := fun b j ↦ w (b.val * k + j.val)
     quatProjMap p q w ∈ Set.Icc (quatPrefix p q k n σ)
       (quatPrefix p q k n σ + ((p + q : ℕ) : ℝ) / 3 * (1 / 4 : ℝ) ^ (k * n)) := by
   intro σ; have hsum := summable_quatProjMap p q w
@@ -923,13 +927,13 @@ private lemma quatProjMap_mem_Icc_prefix (p q k : ℕ) (w : ℕ → Fin 4) (n : 
       ((![0, p, q, p + q] (w t) : ℕ) : ℝ) / 4 ^ (t + 1)) = quatPrefix p q k n σ := by
     rw [← Fin.sum_univ_eq_sum_range,
       ← (finProdFinEquiv : Fin n × Fin k ≃ Fin (n * k)).sum_comp
-        (fun t : Fin (n * k) ↦ ((![0, p, q, p + q] (w t.1) : ℕ) : ℝ) / 4 ^ (t.1 + 1)),
+        (fun t : Fin (n * k) ↦ ((![0, p, q, p + q] (w t.val) : ℕ) : ℝ) / 4 ^ (t.val + 1)),
       Fintype.sum_prod_type]
     dsimp [quatPrefix, quatBlockSum, σ]
     refine Finset.sum_congr rfl fun b _ ↦ ?_; rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    have hidx : (finProdFinEquiv (b, j)).1 = b.1 * k + j.1 := by dsimp [finProdFinEquiv]; ring
-    rw [hidx, show b.1 * k + j.1 + 1 = b.1 * k + (j.1 + 1) by omega, pow_add]; ring
+    have hidx : (finProdFinEquiv (b, j)).val = b.val * k + j.val := by dsimp [finProdFinEquiv]; ring
+    rw [hidx, show b.val * k + j.val + 1 = b.val * k + (j.val + 1) by omega, pow_add]; ring
   rw [hpre]
   have htail_nn : 0 ≤ ∑' m : ℕ, ((![0, p, q, p + q] (w (m + n * k)) : ℕ) : ℝ) /
       4 ^ (m + n * k + 1) := tsum_nonneg fun _ ↦ by positivity
@@ -971,8 +975,8 @@ private lemma quatProjSet_dimH_lt_one_of_exactOverlap {p q k : ℕ} (hpq : 0 < p
   let L : ℝ := ((p + q : ℕ) : ℝ) / 3
   have hL_pos : 0 < L := by dsimp [L]; positivity
   let t (n : ℕ) (σ : Fin n → A) : Set ℝ :=
-    Set.Icc (quatPrefix p q k n (fun b ↦ (σ b).1))
-      (quatPrefix p q k n (fun b ↦ (σ b).1) + L * (1 / 4 : ℝ) ^ (k * n))
+    Set.Icc (quatPrefix p q k n (fun b ↦ (σ b).val))
+      (quatPrefix p q k n (fun b ↦ (σ b).val) + L * (1 / 4 : ℝ) ^ (k * n))
   let r (n : ℕ) : ℝ≥0∞ := ENNReal.ofReal (L * (1 / 4 : ℝ) ^ (k * n))
   have hr : Tendsto r atTop (𝓝 0) := by
     have h0 : Tendsto (fun n : ℕ ↦ L * ((1 / 4 : ℝ) ^ k) ^ n) atTop (𝓝 (L * 0)) :=
@@ -988,7 +992,7 @@ private lemma quatProjSet_dimH_lt_one_of_exactOverlap {p q k : ℕ} (hpq : 0 < p
     intro n x hx; rw [mem_quatProjSet_iff] at hx; obtain ⟨w, rfl⟩ := hx
     obtain ⟨w', hw'_avoid, hw'_eq⟩ := quatProjMap_block_elim hk hne₁ heq₁ w
     let σ : Fin n → A := fun b ↦
-      ⟨fun j ↦ w' (b.1 * k + j.1), Finset.mem_erase.mpr ⟨hw'_avoid b.1, Finset.mem_univ _⟩⟩
+      ⟨fun j ↦ w' (b.val * k + j.val), Finset.mem_erase.mpr ⟨hw'_avoid b.val, Finset.mem_univ _⟩⟩
     exact Set.mem_iUnion.mpr ⟨σ, hw'_eq ▸ quatProjMap_mem_Icc_prefix p q k w' n⟩
   -- Step 3: Apply the countable-cover dimension upper bound at exponent
   -- `s = log (4 ^ k - 1) / log (4 ^ k) < 1`.
@@ -1070,7 +1074,7 @@ theorem interior_slantProj_one_fourCornerCantorSet_eq_empty :
     interior (slantProj ((2 : ℝ) / 2) '' fourCornerCantorSet) = ∅ := by
   by_contra hne
   have hdim1 : dimH (slantProj ((2 : ℝ) / 2) '' fourCornerCantorSet) = 1 := by
-    simpa using Real.dimH_of_nonempty_interior (Set.nonempty_iff_ne_empty.mpr hne)
+    simpa using Real.dimH_of_nonempty_interior (Set.ne_empty_iff_nonempty.mp hne)
   have hlt := dimH_slantProj_fourCornerCantorSet_lt_one one_pos one_pos
     (by rw [PaperLib.Nat.lastNonzeroQuatDigit_eq_mod_four (by decide)]; exact odd_one)
     (by rw [PaperLib.Nat.lastNonzeroQuatDigit_eq_mod_four (by decide)]; exact odd_one)

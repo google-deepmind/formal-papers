@@ -44,6 +44,11 @@ Mathematicae* 170 (2007), 297–354):
   `Matrix.exists_bounded_blockTransvection_word_length`,
   `Matrix.subgroup_closure_elementaryBlockTransvectionSet_eq_top`: uniform word length `≤ 33` and
   full group generation.
+
+## References
+
+* Sean Eberhard, Luca Sabatini, *Expanding groups with large diameter*, arXiv:2602.13582 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -235,10 +240,10 @@ theorem det_singleBlockTransvectionMatrix {r : ℕ} (α β : Fin 3) (hαβ : α 
     intro c _
     have hsq : (singleBlockTransvectionMatrix γ δ B).toSquareBlock Prod.fst c = 1 := by
       ext x y
-      change singleBlockTransvectionMatrix γ δ B x.1 y.1 =
+      change singleBlockTransvectionMatrix γ δ B x.val y.val =
         (1 : Matrix {p : Fin 3 × Fin r // p.1 = c} {p : Fin 3 × Fin r // p.1 = c} (ZMod 2)) x y
-      have hxy1 : x.1.1 = y.1.1 := x.2.trans y.2.symm
-      have hcd : ¬ (y.1.1 = γ ∧ y.1.1 = δ) := by
+      have hxy1 : x.val.1 = y.val.1 := x.property.trans y.property.symm
+      have hcd : ¬ (y.val.1 = γ ∧ y.val.1 = δ) := by
         rintro ⟨h1, h2⟩
         exact (ne_of_lt hlt) (h1.symm.trans h2)
       simp only [singleBlockTransvectionMatrix_apply, hxy1, ↓reduceIte, hcd, add_zero,
@@ -246,7 +251,7 @@ theorem det_singleBlockTransvectionMatrix {r : ℕ} (α β : Fin 3) (hαβ : α 
       by_cases hxy : x = y
       · subst hxy
         simp only [↓reduceIte]
-      · have hne2 : x.1.2 ≠ y.1.2 := fun h2 ↦ hxy (Subtype.ext (Prod.ext hxy1 h2))
+      · have hne2 : x.val.2 ≠ y.val.2 := fun h2 ↦ hxy (Subtype.ext (Prod.ext hxy1 h2))
         simp only [hxy, hne2, ↓reduceIte]
     rw [hsq, Matrix.det_one]
   rcases lt_or_gt_of_ne hαβ with hlt | hgt
@@ -449,7 +454,7 @@ theorem ncard_elementaryBlockTransvectionSet_le {ι : Type*} {r : ℕ}
   let gens : Finset (ι → Matrix (Fin r) (Fin r) (ZMod 2)) :=
     {1, shiftMat ι r, unitZeroMat ι r, sepMat C}
   let img : Finset (ι → Matrix.SpecialLinearGroup (Fin 3 × Fin r) (ZMod 2)) :=
-    (offPairs ×ˢ gens).image fun q ↦ blockTransvection q.1.1.1 q.1.1.2 q.1.2 q.2
+    (offPairs ×ˢ gens).image fun q ↦ blockTransvection q.1.val.1 q.1.val.2 q.1.property q.2
   have hsub : elementaryBlockTransvectionSet C ⊆ (img : Set _) := by
     rintro x ⟨α, β, hαβ, g, hg, rfl⟩
     rw [Finset.coe_image, Set.mem_image]
@@ -770,7 +775,7 @@ private lemma exists_ker_add_mul_eq_inf {r : ℕ} (A B : Matrix (Fin r) (Fin r) 
     have hfv_mem : f v ∈ Rf ⊓ U := by
       refine ⟨LinearMap.mem_range_self f v, ?_⟩
       rw [hfv_eq]
-      exact neg_mem (L0 _).2
+      exact neg_mem (L0 _).property
     rw [hU.inf_eq_bot, Submodule.mem_bot] at hfv_mem
     have hLgv : L (g v) = 0 := by
       rw [hfv_mem, zero_add] at hsum
@@ -807,8 +812,7 @@ private lemma isUnit_of_mulVec_eq_zero_imp {r : ℕ} {A : Matrix (Fin r) (Fin r)
   let e : (Fin r → ZMod 2) ≃ₗ[ZMod 2] (Fin r → ZMod 2) :=
     LinearEquiv.ofBijective A.mulVecLin ⟨lin_inj, lin_surj⟩
   let Ainv := LinearMap.toMatrix' e.symm.toLinearMap
-  have hA_lin : A = LinearMap.toMatrix' A.mulVecLin := by
-    rw [← Matrix.toLin'_apply', LinearMap.toMatrix'_toLin']
+  have hA_lin : A = LinearMap.toMatrix' A.mulVecLin := (Matrix.toMatrix'_mulVecLin A).symm
   have h1 : A * Ainv = 1 := by
     calc
       A * Ainv = LinearMap.toMatrix' A.mulVecLin * Ainv := congrArg (· * Ainv) hA_lin
@@ -986,7 +990,7 @@ private lemma single_factor_thirty_three_decomposition {r : ℕ}
     (M : Matrix.SpecialLinearGroup (Fin 3 × Fin r) (ZMod 2)) :
     ∃ F : ℕ → Matrix (Fin r) (Fin r) (ZMod 2),
       ((blockWordPairs F).map fun q ↦
-        singleBlockTransvection q.1.1.1 q.1.1.2 q.1.2 q.2).prod = M := by
+        singleBlockTransvection q.1.val.1 q.1.val.2 q.1.property q.2).prod = M := by
   obtain ⟨X₁, hX₁⟩ := exists_ker_add_mul_eq_inf (getBlock (toMat M) 0 0)
     (getBlock (toMat M) 1 0)
   let M₁ := singleBlockTransvection 0 1 (by decide) X₁ * M
@@ -1299,12 +1303,13 @@ private lemma exists_list_blockTransvection_length_eq {ι : Type*} {r : ℕ}
       L.prod = g := by
   choose F hF using fun i ↦ single_factor_thirty_three_decomposition (g i)
   let L : List (ι → Matrix.SpecialLinearGroup (Fin 3 × Fin r) (ZMod 2)) :=
-    (blockWordPairs fun k i ↦ F i k).map fun q ↦ blockTransvection q.1.1.1 q.1.1.2 q.1.2 q.2
+    (blockWordPairs fun k i ↦ F i k).map fun q ↦
+      blockTransvection q.1.val.1 q.1.val.2 q.1.property q.2
   refine ⟨L, rfl, ?_, ?_⟩
   · intro x hx
     rw [List.mem_map] at hx
     obtain ⟨q, _, rfl⟩ := hx
-    exact ⟨q.1.1.1, q.1.1.2, q.1.2, q.2, rfl⟩
+    exact ⟨q.1.val.1, q.1.val.2, q.1.property, q.2, rfl⟩
   · ext i : 1
     have hpi_prod : ∀ K : List (ι → Matrix.SpecialLinearGroup (Fin 3 × Fin r) (ZMod 2)),
         K.prod i = (K.map fun f ↦ f i).prod := by

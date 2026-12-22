@@ -352,7 +352,7 @@ theorem finThreeLogicTopology_ne_top : finThreeLogicTopology ≠ ⊤ := by
     rw [← h, isOpen_finThreeLogicTopology_iff]
     exact Setoid.isSaturated_finThreePartitionSetoid_singleton_two
   rcases (TopologicalSpace.isOpen_top_iff ({2} : Set (Fin 3))).mp hopen with hemp | huniv
-  · exact Set.singleton_ne_empty (2 : Fin 3) hemp
+  · exact (Set.singleton_nonempty (2 : Fin 3)).ne_empty hemp
   · have h0 : (0 : Fin 3) ∈ ({2} : Set (Fin 3)) := huniv.symm ▸ Set.mem_univ 0
     exact absurd (Set.mem_singleton_iff.mp h0) (by decide)
 

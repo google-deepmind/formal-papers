@@ -100,7 +100,7 @@ theorem exp_I_inner_intVec_eq_prod (k : Fin d → ℤ) (ξ : EuclideanSpace ℝ 
       ∏ j : Fin d, Complex.exp (Complex.I * (ξ j : ℂ)) ^ (k j) := by
   rw [inner_intVec, Complex.ofReal_sum, Finset.mul_sum, Complex.exp_sum]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [← Complex.exp_int_mul, Complex.ofReal_mul, Complex.ofReal_intCast]; congr 1; ring
+  rw [← Complex.exp_intCast_mul, Complex.ofReal_mul, Complex.ofReal_intCast]; congr 1; ring
 
 /-- The character `k ↦ exp (i ⟪intVec k, ξ⟫)` is multiplicative in `k`. -/
 theorem exp_I_inner_intVec_add (k l : Fin d → ℤ) (ξ : EuclideanSpace ℝ (Fin d)) :

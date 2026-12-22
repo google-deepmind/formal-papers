@@ -64,12 +64,13 @@ private theorem nonempty_omega1 : Nonempty Omega1.{u} :=
 private theorem countable_Iio_omega1 (α : Omega1.{u}) : Countable (Set.Iio α) := by
   let e : Omega1.{u} ≃o Set.Iio (Ordinal.omega 1 : Ordinal.{u}) :=
     (Ordinal.ToType.mk (o := (Ordinal.omega 1 : Ordinal.{u}))).symm
-  have hcnt : Countable (Set.Iio (e α).1) :=
-    (Cardinal.countable_Iio_of_lt_omega_one (e α).2).to_subtype
-  let f : Set.Iio α → Set.Iio (e α).1 := fun β ↦ ⟨(e β.1).1, e.lt_iff_lt.mpr β.2⟩
+  have hcnt : Countable (Set.Iio (e α).val) :=
+    (Cardinal.countable_Iio_of_lt_omega_one (e α).property).to_subtype
+  let f : Set.Iio α → Set.Iio (e α).val := fun β ↦ ⟨(e β.val).val, e.lt_iff_lt.mpr β.property⟩
   have hf : Function.Injective f := by
     intro β₁ β₂ h
-    have h1 : (e β₁.1).1 = (e β₂.1).1 := congrArg (Subtype.val : Set.Iio (e α).1 → Ordinal.{u}) h
+    have h1 : (e β₁.val).val = (e β₂.val).val :=
+        congrArg (Subtype.val : Set.Iio (e α).val → Ordinal.{u}) h
     exact Subtype.ext (e.injective (Subtype.ext h1))
   exact hf.countable
 
@@ -118,7 +119,7 @@ private theorem cantor_injective : Function.Injective (cantor.{u}) :=
   exists_cantor_injective.choose_spec
 
 private def cyl (w : List Bool) : Set Omega1.{u} :=
-  { β | ∀ i : Fin w.length, cantor β i.1 = w[i] }
+  { β | ∀ i : Fin w.length, cantor β i.val = w[i] }
 
 private def ballCyl (α : Omega1.{u}) (m : ℕ) : Set Omega1.{u} :=
   { β | ∀ i : ℕ, i < m → cantor β i = cantor α i }
@@ -137,15 +138,15 @@ private theorem ballCyl_eq_of_mem {α β : Omega1.{u}} {m : ℕ} (hβ : β ∈ b
     fun hγ i hi ↦ (hγ i hi).trans (hβ i hi).symm⟩
 
 private theorem ballCyl_eq_cyl_ofFn (α : Omega1.{u}) (m : ℕ) :
-    ballCyl α m = cyl (List.ofFn fun i : Fin m ↦ cantor α i.1) := by
+    ballCyl α m = cyl (List.ofFn fun i : Fin m ↦ cantor α i.val) := by
   ext β
   constructor
   · intro h i
-    change cantor β i.1 = (List.ofFn fun j : Fin m ↦ cantor α j.1)[i.1]
+    change cantor β i.val = (List.ofFn fun j : Fin m ↦ cantor α j.val)[i.val]
     rw [List.getElem_ofFn]
-    exact h i.1 (by simpa using i.2)
+    exact h i.val (by simpa using i.isLt)
   · intro h i hi
-    have hi' : i < (List.ofFn fun j : Fin m ↦ cantor α j.1).length := by simpa using hi
+    have hi' : i < (List.ofFn fun j : Fin m ↦ cantor α j.val).length := by simpa using hi
     have hmem := h ⟨i, hi'⟩
     simpa [List.getElem_ofFn] using hmem
 
@@ -171,8 +172,8 @@ private theorem exists_enum_surjective (hch : Cardinal.ContinuumHypothesis) :
     subst hn
     refine Sigma.ext rfl (heq_of_eq ?_)
     funext r j
-    have hfun := congrArg (fun x ↦ x.2 (ULift.up (Nat.pair r j.1))) h
-    simp only [enc, Nat.unpair_pair, j.2, ↓reduceDIte] at hfun
+    have hfun := congrArg (fun x ↦ x.2 (ULift.up (Nat.pair r j.val))) h
+    simp only [enc, Nat.unpair_pair, j.isLt, ↓reduceDIte] at hfun
     exact hfun
   have hle_prod : #SeqSpace.{u} ≤ #(ULift.{u} ℕ × (ULift.{u} ℕ → Omega1.{u})) :=
     Cardinal.mk_le_of_injective henc_inj
@@ -201,17 +202,17 @@ private theorem enum_surjective (hch : Cardinal.ContinuumHypothesis) :
 
 private structure StageParam (hch : Cardinal.ContinuumHypothesis) (α : Omega1.{u}) where
   δ : Set.Iio α
-  k : Fin (enum hch δ.1).1
-  β : Fin k.1 → Set.Iio α
-  m : Fin k.1 → ℕ
-  w : Fin (enum hch δ.1).1 → List Bool
+  k : Fin (enum hch δ.val).1
+  β : Fin k.val → Set.Iio α
+  m : Fin k.val → ℕ
+  w : Fin (enum hch δ.val).1 → List Bool
 
 private theorem countable_stageParam (hch : Cardinal.ContinuumHypothesis) (α : Omega1.{u}) :
     Countable (StageParam hch α) := by
   have hIio : Countable (Set.Iio α) := countable_Iio_omega1 α
   let enc : StageParam hch α →
-      Σ (δ : Set.Iio α) (k : Fin (enum hch δ.1).1),
-        (Fin k.1 → Set.Iio α) × (Fin k.1 → ℕ) × (Fin (enum hch δ.1).1 → List Bool) :=
+      Σ (δ : Set.Iio α) (k : Fin (enum hch δ.val).1),
+        (Fin k.val → Set.Iio α) × (Fin k.val → ℕ) × (Fin (enum hch δ.val).1 → List Bool) :=
     fun p ↦ ⟨p.δ, p.k, (p.β, p.m, p.w)⟩
   have henc_inj : Function.Injective enc := by
     rintro ⟨δ₁, k₁, β₁, m₁, w₁⟩ ⟨δ₂, k₂, β₂, m₂, w₂⟩ h
@@ -223,11 +224,11 @@ private theorem countable_stageParam (hch : Cardinal.ContinuumHypothesis) (α : 
 private def sliceSet (hch : Cardinal.ContinuumHypothesis) (α : Omega1.{u})
     (ih : ∀ β < α, ℕ → Set Omega1.{u}) (p : StageParam hch α) : Set Omega1.{u} :=
   { y | y < α ∧ ∃ r : ℕ,
-      (∀ j : Fin p.k.1, (enum hch p.δ.1).2 r ⟨j.1, j.2.trans p.k.2⟩ ∈
-          ih (p.β j).1 (p.β j).2 (p.m j)) ∧
-      (enum hch p.δ.1).2 r p.k = y ∧
-      (∀ j : Fin (enum hch p.δ.1).1, p.k.1 < j.1 →
-          (enum hch p.δ.1).2 r j ∈ cyl (p.w j)) }
+      (∀ j : Fin p.k.val, (enum hch p.δ.val).2 r ⟨j.val, j.isLt.trans p.k.isLt⟩ ∈
+          ih (p.β j).val (p.β j).property (p.m j)) ∧
+      (enum hch p.δ.val).2 r p.k = y ∧
+      (∀ j : Fin (enum hch p.δ.val).1, p.k.val < j.val →
+          (enum hch p.δ.val).2 r j ∈ cyl (p.w j)) }
 
 private def ActiveParam (hch : Cardinal.ContinuumHypothesis) (α : Omega1.{u})
     (ih : ∀ β < α, ℕ → Set Omega1.{u}) : Set (StageParam hch α) :=
@@ -252,14 +253,14 @@ private theorem activeSurj_surjective (hch : Cardinal.ContinuumHypothesis) (α :
 private noncomputable def activePt (hch : Cardinal.ContinuumHypothesis) (α : Omega1.{u})
     (ih : ∀ β < α, ℕ → Set Omega1.{u}) (hne : (ActiveParam hch α ih).Nonempty) (j : ℕ) :
     Omega1.{u} :=
-  ((activeSurj hch α ih hne (Nat.unpair j).1).2 j).choose
+  ((activeSurj hch α ih hne (Nat.unpair j).1).property j).choose
 
 private theorem activePt_spec (hch : Cardinal.ContinuumHypothesis) (α : Omega1.{u})
     (ih : ∀ β < α, ℕ → Set Omega1.{u}) (hne : (ActiveParam hch α ih).Nonempty) (j : ℕ) :
     activePt hch α ih hne j ∈
-        sliceSet hch α ih (activeSurj hch α ih hne (Nat.unpair j).1).1 ∧
+        sliceSet hch α ih (activeSurj hch α ih hne (Nat.unpair j).1).val ∧
       activePt hch α ih hne j ∈ ballCyl α j :=
-  ((activeSurj hch α ih hne (Nat.unpair j).1).2 j).choose_spec
+  ((activeSurj hch α ih hne (Nat.unpair j).1).property j).choose_spec
 
 private theorem activePt_lt (hch : Cardinal.ContinuumHypothesis) (α : Omega1.{u})
     (ih : ∀ β < α, ℕ → Set Omega1.{u}) (hne : (ActiveParam hch α ih).Nonempty) (j : ℕ) :
@@ -463,7 +464,7 @@ private theorem isCompact_kunenU' (hch : Cardinal.ContinuumHypothesis) (α : Ome
         exact (ih _ hlt j).elim_finite_subcover U hU_open hsub
       choose F hF using hfin
       classical
-      refine ⟨insert i₀ ((Finset.Ico m N).attach.biUnion fun j ↦ F j.1 j.2), fun z hz ↦ ?_⟩
+      refine ⟨insert i₀ ((Finset.Ico m N).attach.biUnion fun j ↦ F j.val j.property), fun z hz ↦ ?_⟩
       change z.val ∈ kunenU hch α m at hz
       rw [hstep] at hz
       rcases hz with hzα | hz
@@ -520,16 +521,16 @@ private theorem keyClosure_seq (hch : Cardinal.ContinuumHypothesis) (δ : Omega1
     hγ (f r j) (Or.inr ⟨(r, j), rfl⟩)
   have hHybrid : ∀ (k : ℕ) (hk : k ≤ n),
       ∀ (m : Fin k → ℕ) (w : Fin n → List Bool),
-        (∀ j : Fin n, k ≤ j.1 → p j ∈ cyl (w j)) →
+        (∀ j : Fin n, k ≤ j.val → p j ∈ cyl (w j)) →
         ∃ r : ℕ,
-          (∀ j : Fin k, f r ⟨j.1, j.2.trans_le hk⟩ ∈
-            kunenU hch (p ⟨j.1, j.2.trans_le hk⟩) (m j)) ∧
-          (∀ j : Fin n, k ≤ j.1 → f r j ∈ cyl (w j)) := by
+          (∀ j : Fin k, f r ⟨j.val, j.isLt.trans_le hk⟩ ∈
+            kunenU hch (p ⟨j.val, j.isLt.trans_le hk⟩) (m j)) ∧
+          (∀ j : Fin n, k ≤ j.val → f r j ∈ cyl (w j)) := by
     intro k
     induction k with
     | zero =>
       intro _ m w hw
-      obtain ⟨r, hr⟩ := hp_cantor w (fun j ↦ hw j (Nat.zero_le j.1))
+      obtain ⟨r, hr⟩ := hp_cantor w (fun j ↦ hw j (Nat.zero_le j.val))
       exact ⟨r, fun j ↦ j.elim0, fun j _ ↦ hr j⟩
     | succ k ih =>
       intro hk1 m' w' hw'
@@ -541,17 +542,18 @@ private theorem keyClosure_seq (hch : Cardinal.ContinuumHypothesis) (δ : Omega1
       let param : StageParam hch α :=
         { δ := ⟨δ, hδ_lt_α⟩
           k := kFin
-          β := fun j ↦ ⟨p ⟨j.1, j.2.trans hk⟩, hp_mono (show (⟨j.1, j.2.trans hk⟩ : Fin n) < kFin
-            from j.2)⟩
-          m := fun j ↦ m' ⟨j.1, j.2.trans (Nat.lt_succ_self k)⟩
+          β := fun j ↦ ⟨p ⟨j.val, j.isLt.trans hk⟩, hp_mono (show
+              (⟨j.val, j.isLt.trans hk⟩ : Fin n) < kFin
+            from j.isLt)⟩
+          m := fun j ↦ m' ⟨j.val, j.isLt.trans (Nat.lt_succ_self k)⟩
           w := w' }
       have hactive : param ∈ ActiveParam hch α (fun β _ ↦ kunenU hch β) := by
         intro M
-        let wM : List Bool := List.ofFn fun i : Fin M ↦ cantor α i.1
-        let wTest : Fin n → List Bool := fun j ↦ if j.1 = k then wM else w' j
-        have hwTest : ∀ j : Fin n, k ≤ j.1 → p j ∈ cyl (wTest j) := by
+        let wM : List Bool := List.ofFn fun i : Fin M ↦ cantor α i.val
+        let wTest : Fin n → List Bool := fun j ↦ if j.val = k then wM else w' j
+        have hwTest : ∀ j : Fin n, k ≤ j.val → p j ∈ cyl (wTest j) := by
           intro j hj
-          by_cases hjk : j.1 = k
+          by_cases hjk : j.val = k
           · have hj_eq : j = kFin := Fin.ext hjk
             subst hj_eq
             simp only [wTest, kFin, ↓reduceIte, wM, ← ballCyl_eq_cyl_ofFn]
@@ -564,7 +566,7 @@ private theorem keyClosure_seq (hch : Cardinal.ContinuumHypothesis) (δ : Omega1
           · intro j
             exact hr_lt j
           · intro j hj
-            have hne : j.1 ≠ k := ne_of_gt hj
+            have hne : j.val ≠ k := ne_of_gt hj
             have hmem := hr_ge j (le_of_lt hj)
             simp only [wTest, hne, ↓reduceIte] at hmem
             exact hmem
@@ -593,15 +595,15 @@ private theorem keyClosure_seq (hch : Cardinal.ContinuumHypothesis) (δ : Omega1
         exact Set.mem_iUnion.mpr ⟨j₀, Set.mem_iUnion.mpr ⟨hNj₀, mem_kunenU_self hch _ j₀⟩⟩
       refine ⟨r, ?_, fun j hj ↦ hr_gt j hj⟩
       intro j
-      by_cases hjk : j.1 < k
-      · exact hr_lt ⟨j.1, hjk⟩
-      · have hjeq : j.1 = k := le_antisymm (Nat.le_of_lt_succ j.2) (Nat.le_of_not_lt hjk)
-        have hj_fin : (⟨j.1, j.2.trans_le hk1⟩ : Fin n) = kFin := Fin.ext hjeq
+      by_cases hjk : j.val < k
+      · exact hr_lt ⟨j.val, hjk⟩
+      · have hjeq : j.val = k := le_antisymm (Nat.le_of_lt_succ j.isLt) (Nat.le_of_not_lt hjk)
+        have hj_fin : (⟨j.val, j.isLt.trans_le hk1⟩ : Fin n) = kFin := Fin.ext hjeq
         have hj_fin' : j = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext hjeq
         rw [hj_fin, hj_fin', hr_eq']
         exact hxj₀_mem
   intro m
-  obtain ⟨r, hr, -⟩ := hHybrid n le_rfl m (fun _ ↦ []) fun j hj ↦ (not_le_of_gt j.2 hj).elim
+  obtain ⟨r, hr, -⟩ := hHybrid n le_rfl m (fun _ ↦ []) fun j hj ↦ (not_le_of_gt j.isLt hj).elim
   exact ⟨r, fun j ↦ hr j⟩
 
 private theorem keyClosure (hch : Cardinal.ContinuumHypothesis) (n : ℕ)
@@ -640,25 +642,25 @@ private theorem isHereditarilySeparable_of_countable_union {X ι : Type*} [Topol
     TopologicalSpace.IsHereditarilySeparable X := by
   refine ⟨fun Y ↦ ?_⟩
   have hsep : ∀ i : ι, ∃ D : Set Y, D.Countable ∧
-      ∀ y : Y, y.1 ∈ A i → y ∈ closure D := by
+      ∀ y : Y, y.val ∈ A i → y ∈ closure D := by
     intro i
-    let Yi : Set (A i) := { a | a.1 ∈ Y }
+    let Yi : Set (A i) := { a | a.val ∈ Y }
     have : TopologicalSpace.SeparableSpace Yi := (hA i).separableSpace_subtype Yi
     obtain ⟨Di, hDi_cnt, hDi_dense⟩ := TopologicalSpace.exists_countable_dense Yi
-    let gi : Yi → Y := fun a ↦ ⟨a.1.1, a.2⟩
+    let gi : Yi → Y := fun a ↦ ⟨a.val.val, a.property⟩
     have hgi_cont : Continuous gi :=
-      (continuous_subtype_val.comp continuous_subtype_val).subtype_mk _
+      (continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _
     refine ⟨gi '' Di, hDi_cnt.image gi, fun y hyAi ↦ ?_⟩
     rw [mem_closure_iff]
     intro W hW_open hyW
-    let z : Yi := ⟨⟨y.1, hyAi⟩, y.2⟩
+    let z : Yi := ⟨⟨y.val, hyAi⟩, y.property⟩
     have hz : z ∈ gi ⁻¹' W := hyW
     obtain ⟨d, hdW, hdDi⟩ := hDi_dense.inter_open_nonempty (gi ⁻¹' W) (hW_open.preimage hgi_cont)
       ⟨z, hz⟩
     exact ⟨gi d, hdW, ⟨d, hdDi, rfl⟩⟩
   choose D hD_cnt hD_cl using hsep
   refine ⟨⟨⋃ i, D i, Set.countable_iUnion hD_cnt, fun y ↦ ?_⟩⟩
-  have hy_mem : y.1 ∈ ⋃ i, A i := hcov ▸ Set.mem_univ y.1
+  have hy_mem : y.val ∈ ⋃ i, A i := hcov ▸ Set.mem_univ y.val
   obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hy_mem
   exact closure_mono (Set.subset_iUnion D i) (hD_cl i y hi)
 
@@ -673,7 +675,7 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
     have hMono : TopologicalSpace.IsHereditarilySeparable MonoCone := by
       refine ⟨fun S ↦ ?_⟩
       by_cases hSne : S.Nonempty
-      · let valOf : S → Fin (n + 1) → Omega1.{u} := fun s i ↦ (s.1.1 i).val
+      · let valOf : S → Fin (n + 1) → Omega1.{u} := fun s i ↦ (s.val.val i).val
         let Φ : S → Fin (n + 1) → ℕ → Bool := fun s i ↦ cantor (valOf s i)
         have : TopologicalSpace.SeparableSpace (Set.range Φ) := inferInstance
         obtain ⟨E, hE_cnt, hE_dense⟩ := TopologicalSpace.exists_countable_dense (Set.range Φ)
@@ -683,7 +685,7 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
             ⟨⟨Φ ⟨s₀, hs₀⟩, ⟨⟨s₀, hs₀⟩, rfl⟩⟩, trivial⟩
           exact ⟨y, hyE⟩
         obtain ⟨e, he_eq⟩ := hE_cnt.exists_eq_range hEne
-        have hg_ex : ∀ r : ℕ, ∃ s : S, Φ s = (e r).1 := fun r ↦ (e r).2
+        have hg_ex : ∀ r : ℕ, ∃ s : S, Φ s = (e r).val := fun r ↦ (e r).property
         choose g hg using hg_ex
         let f : ℕ → Fin (n + 1) → Omega1.{u} := fun r ↦ valOf (g r)
         obtain ⟨γ, hγ⟩ := keyClosure hch (n + 1) f
@@ -692,36 +694,36 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
             ∃ r : ℕ, ∀ j : Fin (n + 1), f r j ∈ cyl (w j) := by
           intro s w hw
           let W : Set (Fin (n + 1) → ℕ → Bool) :=
-            { c | ∀ j : Fin (n + 1), ∀ i : Fin (w j).length, c j i.1 = (w j)[i] }
+            { c | ∀ j : Fin (n + 1), ∀ i : Fin (w j).length, c j i.val = (w j)[i] }
           have hW_open : IsOpen W := by
             have hEq : W = ⋂ j : Fin (n + 1), ⋂ i : Fin (w j).length,
-                { c : Fin (n + 1) → ℕ → Bool | c j i.1 = (w j)[i] } := by
+                { c : Fin (n + 1) → ℕ → Bool | c j i.val = (w j)[i] } := by
               ext c
               simp [W]
             rw [hEq]
             refine isOpen_iInter_of_finite fun j ↦ isOpen_iInter_of_finite fun i ↦ ?_
-            have hcont : Continuous (fun c : Fin (n + 1) → ℕ → Bool ↦ c j i.1) :=
-              (continuous_apply (A := fun _ : ℕ ↦ Bool) i.1).comp
+            have hcont : Continuous (fun c : Fin (n + 1) → ℕ → Bool ↦ c j i.val) :=
+              (continuous_apply (A := fun _ : ℕ ↦ Bool) i.val).comp
                 (continuous_apply (A := fun _ : Fin (n + 1) ↦ ℕ → Bool) j)
             exact (isOpen_discrete ({(w j)[i]} : Set Bool)).preimage hcont
           have hΦsW : (⟨Φ s, ⟨s, rfl⟩⟩ : Set.range Φ) ∈ Subtype.val ⁻¹' W := by
             intro j i
             exact hw j i
           obtain ⟨y, hyW, hyE⟩ := hE_dense.inter_open_nonempty (Subtype.val ⁻¹' W)
-            (hW_open.preimage continuous_subtype_val) ⟨⟨Φ s, ⟨s, rfl⟩⟩, hΦsW⟩
+            (hW_open.preimage continuous_subtypeVal) ⟨⟨Φ s, ⟨s, rfl⟩⟩, hΦsW⟩
           rw [he_eq] at hyE
           obtain ⟨r, rfl⟩ := hyE
           refine ⟨r, fun j i ↦ ?_⟩
-          have hrW : Φ (g r) j i.1 = (w j)[i] := by
+          have hrW : Φ (g r) j i.val = (w j)[i] := by
             rw [hg r]
             exact hyW j i
           exact hrW
         have hHyp : ∀ p : Fin (n + 1) × Set.Iio γ,
             ∃ D : Set S, D.Countable ∧
-              ∀ s : S, valOf s p.1 = p.2.1 → s ∈ closure D := by
+              ∀ s : S, valOf s p.1 = p.2.val → s ∈ closure D := by
           intro ⟨i, β⟩
-          let H : Set S := { s | valOf s i = β.1 }
-          let jMap : H → Fin (n + 1) → KunenPt.{u} hch := fun s ↦ s.1.1.1
+          let H : Set S := { s | valOf s i = β.val }
+          let jMap : H → Fin (n + 1) → KunenPt.{u} hch := fun s ↦ s.val.val.val
           have hjEmb : Topology.IsEmbedding jMap :=
             Topology.IsEmbedding.subtypeVal.comp
               (Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal)
@@ -729,7 +731,7 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
           have hdel_cont : Continuous del :=
             continuous_pi fun k ↦ (continuous_apply _).comp hjEmb.continuous
           let ins : (Fin n → KunenPt.{u} hch) → Fin (n + 1) → KunenPt.{u} hch :=
-            fun r ↦ i.insertNth ⟨β.1⟩ r
+            fun r ↦ i.insertNth ⟨β.val⟩ r
           have hins_cont : Continuous ins := by
             refine continuous_pi fun l ↦ ?_
             by_cases hli : l = i
@@ -743,7 +745,7 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
             by_cases hli : l = i
             · subst l
               simp only [ins, Fin.insertNth_apply_same]
-              have hval : (jMap s i).val = β.1 := s.2
+              have hval : (jMap s i).val = β.val := s.property
               cases hpt : jMap s i with
               | mk v =>
                 rw [hpt] at hval
@@ -759,8 +761,8 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
           rw [mem_closure_iff]
           intro U hU_open hsU
           obtain ⟨d, hdU, hdDH⟩ := hDH_dense.inter_open_nonempty
-            (Subtype.val ⁻¹' U) (hU_open.preimage continuous_subtype_val) ⟨⟨s, hs⟩, hsU⟩
-          exact ⟨d.1, hdU, ⟨d, hdDH, rfl⟩⟩
+            (Subtype.val ⁻¹' U) (hU_open.preimage continuous_subtypeVal) ⟨⟨s, hs⟩, hsU⟩
+          exact ⟨d.val, hdU, ⟨d, hdDH, rfl⟩⟩
         choose DH hDH_cnt hDH_cl using hHyp
         have hIio : Countable (Set.Iio γ) := countable_Iio_omega1 γ
         let D : Set S := Set.range g ∪ ⋃ p : Fin (n + 1) × Set.Iio γ, DH p
@@ -775,18 +777,18 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
         · push Not at hlow
           rw [mem_closure_iff]
           intro U hU_open hsU
-          have hEmbS : Topology.IsEmbedding (fun t : S ↦ t.1.1) :=
+          have hEmbS : Topology.IsEmbedding (fun t : S ↦ t.val.val) :=
             Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal
           obtain ⟨W, hW_open, hW_eq⟩ := isOpen_induced_iff.mp (hEmbS.eq_induced ▸ hU_open)
-          have hsW : s.1.1 ∈ W := by
+          have hsW : s.val.val ∈ W := by
             rw [← hW_eq] at hsU
             exact hsU
-          obtain ⟨u, hu, huW⟩ := isOpen_pi_iff'.mp hW_open s.1.1 hsW
-          have hm_ex : ∀ j : Fin (n + 1), ∃ m : ℕ, kunenU' hch (s.1.1 j) m ⊆ u j := fun j ↦
+          obtain ⟨u, hu, huW⟩ := isOpen_pi_iff'.mp hW_open s.val.val hsW
+          have hm_ex : ∀ j : Fin (n + 1), ∃ m : ℕ, kunenU' hch (s.val.val j) m ⊆ u j := fun j ↦
             exists_kunenU'_subset_of_isOpen hch (hu j).1 (hu j).2
           choose m hm using hm_ex
-          obtain ⟨r, hr⟩ := hγ (valOf s) s.1.2 hlow (hcantor_all s) m
-          have hgrW : (g r).1.1 ∈ W := huW fun j _ ↦ hm j (hr j)
+          obtain ⟨r, hr⟩ := hγ (valOf s) s.val.property hlow (hcantor_all s) m
+          have hgrW : (g r).val.val ∈ W := huW fun j _ ↦ hm j (hr j)
           have hgrU : g r ∈ U := by
             rw [← hW_eq]
             exact hgrW
@@ -822,9 +824,9 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
     · rintro (⟨⟨i, j⟩, hij⟩ | σ)
       · obtain ⟨k₀, hk₀⟩ := Fin.exists_succAbove_eq hij
         let del : A (Sum.inl ⟨(i, j), hij⟩) → Fin n → KunenPt.{u} hch :=
-          fun q k ↦ q.1 (j.succAbove k)
+          fun q k ↦ q.val (j.succAbove k)
         have hdel_cont : Continuous del :=
-          continuous_pi fun k ↦ (continuous_apply _).comp continuous_subtype_val
+          continuous_pi fun k ↦ (continuous_apply _).comp continuous_subtypeVal
         let ins : (Fin n → KunenPt.{u} hch) → Fin (n + 1) → KunenPt.{u} hch :=
           fun r ↦ j.insertNth (r k₀) r
         have hins_cont : Continuous ins := by
@@ -834,31 +836,31 @@ private theorem isHereditarilySeparable_fin_kunenPt (hch : Cardinal.ContinuumHyp
             simpa [ins, Fin.insertNth_apply_same] using continuous_apply k₀
           · obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hlj
             simpa [ins, Fin.insertNth_apply_succAbove] using continuous_apply k
-        have hcomp : ∀ q : A (Sum.inl ⟨(i, j), hij⟩), ins (del q) = q.1 := by
+        have hcomp : ∀ q : A (Sum.inl ⟨(i, j), hij⟩), ins (del q) = q.val := by
           intro q
           funext l
           by_cases hlj : l = j
           · subst l
             simp only [ins, del, Fin.insertNth_apply_same, hk₀]
-            exact q.2
+            exact q.property
           · obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hlj
             simp [ins, del, Fin.insertNth_apply_succAbove]
         exact (isEmbedding_of_continuous_retract hdel_cont Topology.IsEmbedding.subtypeVal
           hins_cont hcomp).isHereditarilySeparable
       · let e : A (Sum.inr σ) ≃ₜ MonoCone :=
-          { toFun := fun q ↦ ⟨fun i ↦ q.1 (σ i), q.2⟩
-            invFun := fun q ↦ ⟨fun i ↦ q.1 (σ.symm i), by
-              change StrictMono fun i ↦ (q.1 (σ.symm (σ i))).val
-              have hq : StrictMono fun i ↦ (q.1 i).val := q.2
+          { toFun := fun q ↦ ⟨fun i ↦ q.val (σ i), q.property⟩
+            invFun := fun q ↦ ⟨fun i ↦ q.val (σ.symm i), by
+              change StrictMono fun i ↦ (q.val (σ.symm (σ i))).val
+              have hq : StrictMono fun i ↦ (q.val i).val := q.property
               simpa only [Equiv.symm_apply_apply] using hq⟩
             left_inv := fun q ↦ Subtype.ext (funext fun i ↦ by simp)
             right_inv := fun q ↦ Subtype.ext (funext fun i ↦ by simp)
             continuous_toFun := by
               refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
-              exact (continuous_apply (σ i)).comp continuous_subtype_val
+              exact (continuous_apply (σ i)).comp continuous_subtypeVal
             continuous_invFun := by
               refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
-              exact (continuous_apply (σ.symm i)).comp continuous_subtype_val }
+              exact (continuous_apply (σ.symm i)).comp continuous_subtypeVal }
         exact (e.isHereditarilySeparable_iff).mpr hMono
 
 private theorem isHereditarilySeparable_fin_onePoint (hch : Cardinal.ContinuumHypothesis)
@@ -876,24 +878,24 @@ private theorem isHereditarilySeparable_fin_onePoint (hch : Cardinal.ContinuumHy
       isHereditarilySeparable_fin_kunenPt.{u} hch I.card
     let eI : Fin I.card ≃ I := (Fintype.equivFinOfCardEq (Fintype.card_coe I)).symm
     have hcoe_ex : ∀ (p : slice I) (k : Fin I.card),
-        ∃ x : KunenPt.{u} hch, (x : OnePoint (KunenPt.{u} hch)) = p.1 (eI k).1 := by
+        ∃ x : KunenPt.{u} hch, (x : OnePoint (KunenPt.{u} hch)) = p.val (eI k).val := by
       intro p k
-      have hne : p.1 (eI k).1 ≠ ∞ := (p.2 (eI k).1).mpr (eI k).2
-      cases hval : p.1 (eI k).1 with
+      have hne : p.val (eI k).val ≠ ∞ := (p.property (eI k).val).mpr (eI k).property
+      cases hval : p.val (eI k).val with
       | infty => exact (hne hval).elim
       | coe x => exact ⟨x, rfl⟩
     let toFin : slice I → Fin I.card → KunenPt.{u} hch := fun p k ↦ (hcoe_ex p k).choose
     have htoFin_coe : ∀ (p : slice I) (k : Fin I.card),
-        (toFin p k : OnePoint (KunenPt.{u} hch)) = p.1 (eI k).1 :=
+        (toFin p k : OnePoint (KunenPt.{u} hch)) = p.val (eI k).val :=
       fun p k ↦ (hcoe_ex p k).choose_spec
     have htoFin_cont : Continuous toFin := by
       refine continuous_pi fun k ↦ ?_
       rw [OnePoint.isOpenEmbedding_coe.isInducing.continuous_iff]
       change Continuous fun p : slice I ↦ (toFin p k : OnePoint (KunenPt.{u} hch))
       have hEq : (fun p : slice I ↦ (toFin p k : OnePoint (KunenPt.{u} hch))) =
-          fun p : slice I ↦ p.1 (eI k).1 := funext fun p ↦ htoFin_coe p k
+          fun p : slice I ↦ p.val (eI k).val := funext fun p ↦ htoFin_coe p k
       rw [hEq]
-      exact (continuous_apply (eI k).1).comp continuous_subtype_val
+      exact (continuous_apply (eI k).val).comp continuous_subtypeVal
     let inv : (Fin I.card → KunenPt.{u} hch) → Fin n → OnePoint (KunenPt.{u} hch) :=
       fun r i ↦ if h : i ∈ I then (r (eI.symm ⟨i, h⟩) : OnePoint (KunenPt.{u} hch)) else ∞
     have hins_cont : Continuous inv := by
@@ -903,13 +905,13 @@ private theorem isHereditarilySeparable_fin_onePoint (hch : Cardinal.ContinuumHy
         exact OnePoint.continuous_coe.comp (continuous_apply _)
       · simp only [inv, hi, ↓reduceDIte]
         exact continuous_const
-    have hcomp : ∀ p : slice I, inv (toFin p) = p.1 := by
+    have hcomp : ∀ p : slice I, inv (toFin p) = p.val := by
       intro p
       funext i
       by_cases hi : i ∈ I
       · simp only [inv, hi, ↓reduceDIte, htoFin_coe, Equiv.apply_symm_apply]
       · simp only [inv, hi, ↓reduceDIte]
-        have hnot : ¬ (p.1 i ≠ ∞) := fun h ↦ hi ((p.2 i).mp h)
+        have hnot : ¬ (p.val i ≠ ∞) := fun h ↦ hi ((p.property i).mp h)
         exact (not_not.mp hnot).symm
     exact (isEmbedding_of_continuous_retract htoFin_cont Topology.IsEmbedding.subtypeVal
       hins_cont hcomp).isHereditarilySeparable
@@ -1044,8 +1046,8 @@ private theorem topologicalWeight_onePoint (hch : Cardinal.ContinuumHypothesis) 
       TopologicalSpace.exists_isTopologicalBasis_card_eq_topologicalWeight
         (OnePoint (KunenPt.{u} hch))
     have hpick : ∀ α : Omega1.{u}, ∃ V : B,
-        ((⟨α⟩ : KunenPt.{u} hch) : OnePoint (KunenPt.{u} hch)) ∈ V.1 ∧
-          V.1 ⊆ (↑) '' kunenU'.{u} hch ⟨α⟩ 0 := by
+        ((⟨α⟩ : KunenPt.{u} hch) : OnePoint (KunenPt.{u} hch)) ∈ V.val ∧
+          V.val ⊆ (↑) '' kunenU'.{u} hch ⟨α⟩ 0 := by
       intro α
       have hopen : IsOpen (((↑) '' kunenU'.{u} hch ⟨α⟩ 0) : Set (OnePoint (KunenPt.{u} hch))) :=
         OnePoint.isOpen_image_coe.mpr (isOpen_kunenU' hch ⟨α⟩ 0)

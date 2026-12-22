@@ -72,6 +72,12 @@ $\sigma$-completeness theorem for $C(X, \mathbb{R})$:
   `TopologicalSpace.not_extremallyDisconnected_onePointLindelof_real`,
   `TopologicalSpace.not_isBasicallyDisconnected_Icc_zero_one`: positive, separation, and negative
   witnesses.
+
+## References
+
+* Evgeny Kuznetsov, *The Algebra of compact-open subsets in the spectrum of the ring $C(T)$ for
+  an infinite compact Hausdorff space $T$*, arXiv:2608.08251 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -178,7 +184,7 @@ theorem IsBasicallyDisconnected.zeroDimensionalSpace [CompletelyRegularSpace X]
   obtain ⟨f, hf_cont, hfx, hfU⟩ := CompletelyRegularSpace.completely_regular_isOpen x U hUo hxU
   let g : C(X, ℝ) :=
     ⟨fun y ↦ max (1 / 2 - (f y : ℝ)) 0,
-      (continuous_const.sub (continuous_subtype_val.comp hf_cont)).max continuous_const⟩
+      (continuous_const.sub (continuous_subtypeVal.comp hf_cont)).max continuous_const⟩
   let C : Set X := {y : X | g y ≠ 0}
   have hC : C ∈ cozeroSets X := mem_cozeroSets_iff.mpr ⟨g, rfl⟩
   have hxC : x ∈ C := by
@@ -196,7 +202,7 @@ theorem IsBasicallyDisconnected.zeroDimensionalSpace [CompletelyRegularSpace X]
     · linarith
     · exact False.elim (lt_irrefl (0 : ℝ) h)
   have hcl_closed : IsClosed {y : X | (f y : ℝ) ≤ 1 / 2} :=
-    isClosed_le (continuous_subtype_val.comp hf_cont) continuous_const
+    isClosed_le (continuous_subtypeVal.comp hf_cont) continuous_const
   have hcl_sub : closure C ⊆ U := (closure_minimal hC_sub hcl_closed).trans fun y hy ↦ by
     by_contra hyU
     have hf1 : (f y : ℝ) = 1 := congrArg Subtype.val (hfU hyU)
@@ -277,9 +283,9 @@ theorem isBasicallyDisconnected_of_isSigmaComplete {B : Type*} [BooleanAlgebra B
     have hpos : (0 : ℝ) < |h x| := lt_trans (by positivity) hx
     exact abs_pos.mp hpos
   have hex_cov : ∀ n, ∃ b : B, K n ⊆ basicSet b ∧ basicSet b ⊆ O n := fun n ↦ by
-    have hpt : ∀ x : K n, ∃ a : B, x.1 ∈ basicSet a ∧ basicSet a ⊆ O n := fun x ↦ by
+    have hpt : ∀ x : K n, ∃ a : B, x.val ∈ basicSet a ∧ basicSet a ⊆ O n := fun x ↦ by
       obtain ⟨_, ⟨a, rfl⟩, hxa, haO⟩ :=
-        isTopologicalBasis_range_basicSet.exists_subset_of_mem_open (hKO n x.2) (hO_open n)
+        isTopologicalBasis_range_basicSet.exists_subset_of_mem_open (hKO n x.property) (hO_open n)
       exact ⟨a, hxa, haO⟩
     choose a ha_mem ha_sub using hpt
     obtain ⟨t, ht⟩ := (hK_closed n).isCompact.elim_finite_subcover
@@ -363,7 +369,7 @@ noncomputable def gluingFinset {ι : Type*} (s : Finset ι) (E : ι → Topologi
         have h_eq : (E i : Set X).domRestrict
             (fun x : X ↦ if hx : x ∈ E i then φ i ⟨x, hx⟩ else 0) = φ i := by
           ext y
-          exact dite_eq_left y.2
+          exact dite_eq_left y.property
         simpa only [h_eq] using (φ i).continuous⟩
 
 /-- Gluing over the empty finset yields the zero continuous map. -/
@@ -380,7 +386,7 @@ theorem gluingFinset_apply_of_mem {ι : Type*} {s : Finset ι} {E : ι → Topol
     {x : X} (hx : x ∈ E i) :
     gluingFinset s E hE φ x = φ i ⟨x, hx⟩ := by
   classical
-  simp only [gluingFinset, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_mk]
+  simp only [gluingFinset, FunLike.coe_sum, Finset.sum_apply, ContinuousMap.coe_mk]
   rw [Finset.sum_eq_single i]
   · exact dite_eq_left hx
   · intro j hj hji
@@ -398,7 +404,7 @@ theorem gluingFinset_apply_of_notMem {ι : Type*} {s : Finset ι}
     (φ : ∀ i, C(E i, ℝ)) {x : X} (hx : ∀ i ∈ s, x ∉ E i) :
     gluingFinset s E hE φ x = 0 := by
   classical
-  simp only [gluingFinset, ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.coe_mk]
+  simp only [gluingFinset, FunLike.coe_sum, Finset.sum_apply, ContinuousMap.coe_mk]
   exact Finset.sum_eq_zero fun i hi ↦ dite_eq_right (hx i hi)
 
 private lemma gluing_mem_unique {E : ℕ → TopologicalSpace.Clopens X}
@@ -666,7 +672,7 @@ theorem gluing_of_isBasicallyDisconnected [CompactSpace X]
     [TopologicalSpace.IsBasicallyDisconnected X] (b : ℕ → TopologicalSpace.Clopens X)
     (hb : Pairwise (Disjoint on b)) (f : ∀ j, C(b j, ℝ)) {B : ℝ}
     (hf0 : ∀ j x, 0 ≤ f j x) (hfB : ∀ j x, f j x ≤ B) :
-    ∃ φ : C(X, ℝ), ∀ j (x : b j), φ x.1 = f j x := by
+    ∃ φ : C(X, ℝ), ∀ j (x : b j), φ x.val = f j x := by
   let M : ℝ := max B 0
   let F : ℕ → C(X, ℝ) := fun n ↦
     gluingFinset (Finset.range (n + 1)) b (hb.set_pairwise _) f
@@ -716,13 +722,13 @@ theorem gluing_of_isBasicallyDisconnected [CompactSpace X]
           exact gluingFinset_apply_of_mem ψ₂ (Finset.mem_univ false) hyc
         rw [hψy]
         exact hFM n y
-    have hle := hφ.2 hψ_ub x.1
-    have hψx : ψ x.1 = f j x :=
+    have hle := hφ.2 hψ_ub x.val
+    have hψx : ψ x.val = f j x :=
       gluingFinset_apply_of_mem ψ₂ (Finset.mem_univ true) (by simp [E₂])
     exact hle.trans_eq hψx
   · have hj_mem : j ∈ Finset.range (j + 1) := Finset.mem_range.mpr (Nat.lt_succ_self j)
-    have hFx : F j x.1 = f j x := gluingFinset_apply_of_mem f hj_mem x.2
-    exact hFx ▸ hφ.1 (Set.mem_range_self j) x.1
+    have hFx : F j x.val = f j x := gluingFinset_apply_of_mem f hj_mem x.property
+    exact hFx ▸ hφ.1 (Set.mem_range_self j) x.val
 
 end DedekindSigmaCompleteness
 
@@ -810,7 +816,7 @@ theorem not_isBasicallyDisconnected_Icc_zero_one :
     ¬ IsBasicallyDisconnected (Set.Icc (0 : ℝ) 1) := by
   intro hbd
   let U : Set (Set.Icc (0 : ℝ) 1) := {x | (x : ℝ) < 1 / 2}
-  have hUo : IsOpen U := isOpen_lt continuous_subtype_val continuous_const
+  have hUo : IsOpen U := isOpen_lt continuous_subtypeVal continuous_const
   have hU_cozero : U ∈ cozeroSets (Set.Icc (0 : ℝ) 1) := mem_cozeroSets_of_isOpen hUo
   have hcl_clopen : IsClopen (closure U) :=
     IsBasicallyDisconnected.isClopen_closure_of_mem_cozeroSets hU_cozero
@@ -823,7 +829,7 @@ theorem not_isBasicallyDisconnected_Icc_zero_one :
     exact hmem
   · have hcl_sub : closure U ⊆ {x : Set.Icc (0 : ℝ) 1 | (x : ℝ) ≤ 1 / 2} :=
       closure_minimal (fun _ (hx : (_ : ℝ) < 1 / 2) ↦ le_of_lt hx)
-        (isClosed_le continuous_subtype_val continuous_const)
+        (isClosed_le continuous_subtypeVal continuous_const)
     have hmem : (⟨1, by norm_num⟩ : Set.Icc (0 : ℝ) 1) ∈ closure U := huniv.symm ▸ Set.mem_univ _
     have hle : (1 : ℝ) ≤ 1 / 2 := hcl_sub hmem
     norm_num at hle

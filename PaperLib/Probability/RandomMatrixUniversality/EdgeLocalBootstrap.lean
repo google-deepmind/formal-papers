@@ -330,7 +330,7 @@ private lemma grid_bootstrap_zone2 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     (hZ2_ldi :
       ∀ j : Fin (Nat.ceil ((4000 * (N : ℝ) ^ ((5 : ℝ) / 6) - 16) / (N : ℝ) ^ (-6 : ℤ)) + 1),
       g ∈ PointGoodLdi E
-        ⟨natGrid 16 (4000 * (N : ℝ) ^ ((5 : ℝ) / 6)) ((N : ℝ) ^ (-6 : ℤ)) j.1, η⟩
+        ⟨natGrid 16 (4000 * (N : ℝ) ^ ((5 : ℝ) / 6)) ((N : ℝ) ^ (-6 : ℤ)) j.val, η⟩
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * η) + (N : ℝ) ^ (-stage2OffExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * η) + (N : ℝ) ^ (-stage2DiagExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * η) + (N : ℝ) ^ (-stage2DiagExp ε)))) :
@@ -340,7 +340,7 @@ private lemma grid_bootstrap_zone2 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     let ψ (y : ℝ) : ℝ := 1 / Real.sqrt (N * y) + (N : ℝ) ^ (-stage2DiagExp ε)
     let ψO (y : ℝ) : ℝ := 1 / Real.sqrt (N * y) + (N : ℝ) ^ (-stage2OffExp ε)
     ∀ j : Fin (K₂ + 1), ∀ a b : Fin N,
-      let z : ℂ := ⟨natGrid 16 E_top h j.1, η⟩
+      let z : ℂ := ⟨natGrid 16 E_top h j.val, η⟩
       z.re * ‖E.res g z a b - blockResolvent (E.blockTotal g) z a b‖ ≤
         14 * ((N : ℝ) ^ (2 * ζ) * ψ η) + 24 * ((N : ℝ) ^ (2 * ζ) * ψO η) := by
   intro h E_top K₂ ψ ψO
@@ -416,7 +416,7 @@ private lemma grid_bootstrap_zone2 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       have hmul := mul_le_mul_of_nonneg_left (htri.trans (add_le_add hlip le_rfl))
         (by linarith [hmem2.1] : (0 : ℝ) ≤ z2.re)
       linarith only [hmul, h1, h2]
-  exact fun j ↦ hind j.1 (Nat.lt_succ_iff.mp j.2)
+  exact fun j ↦ hind j.val (Nat.lt_succ_iff.mp j.isLt)
 
 /-- Zone 1 two-dimensional bootstrap on the grid `[3/2, 16] × [ηmin, 2]`: first horizontally along
 `η = 2` from `E = 16` down to `3/2`, then vertically down each column `k = 0..Kη`. -/
@@ -453,8 +453,8 @@ private lemma grid_bootstrap_zone1 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
         24 * ((N : ℝ) ^ (2 * ζ) * (1 / Real.sqrt (N * 2) + (N : ℝ) ^ (-stage2OffExp ε))))
     (hZ1_ldi : ∀ (j : Fin (Nat.ceil ((16 - 3 / 2) / (N : ℝ) ^ (-6 : ℤ)) + 1))
         (k : Fin (Nat.ceil ((2 - ηmin) / (N : ℝ) ^ (-6 : ℤ)) + 1)),
-      let ηk := natGrid ηmin 2 ((N : ℝ) ^ (-6 : ℤ)) k.1
-      g ∈ PointGoodLdi E ⟨natGrid (3 / 2) 16 ((N : ℝ) ^ (-6 : ℤ)) j.1, ηk⟩
+      let ηk := natGrid ηmin 2 ((N : ℝ) ^ (-6 : ℤ)) k.val
+      g ∈ PointGoodLdi E ⟨natGrid (3 / 2) 16 ((N : ℝ) ^ (-6 : ℤ)) j.val, ηk⟩
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2OffExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2DiagExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2DiagExp ε)))) :
@@ -466,7 +466,7 @@ private lemma grid_bootstrap_zone1 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     let ψO (y : ℝ) : ℝ := 1 / Real.sqrt (N * y) + (N : ℝ) ^ (-stage2OffExp ε)
     let B (y : ℝ) : ℝ := (N : ℝ) ^ (3 * ζ) * ψ y
     ∀ (j : Fin (K₁ + 1)) (k : Fin (Kη + 1)),
-      let z : ℂ := ⟨natGrid (3 / 2) 16 h j.1, natGrid ηmin 2 h k.1⟩
+      let z : ℂ := ⟨natGrid (3 / 2) 16 h j.val, natGrid ηmin 2 h k.val⟩
       let vbar := (N : ℂ)⁻¹ * ∑ i : Fin N,
         (E.res g z i i - blockResolvent (E.blockTotal g) z i i)
       ‖vbar‖ ≤ 12 * Real.sqrt (B z.im) ∧
@@ -524,7 +524,7 @@ private lemma grid_bootstrap_zone1 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
           mul_le_mul_of_nonneg_right hB_bound (by positivity)
       _ = B y := by dsimp only [B]; rw [← mul_assoc, h3ζ]
   have hZ1_step : ∀ (j : Fin (K₁ + 1)) (k : Fin (Kη + 1)),
-      let z : ℂ := ⟨natGrid (3 / 2) 16 h j.1, natGrid ηmin 2 h k.1⟩
+      let z : ℂ := ⟨natGrid (3 / 2) 16 h j.val, natGrid ηmin 2 h k.val⟩
       let vbar := (N : ℂ)⁻¹ * ∑ i : Fin N,
         (E.res g z i i - blockResolvent (E.blockTotal g) z i i)
       (∀ a b : Fin N, ‖E.res g z a b - blockResolvent (E.blockTotal g) z a b‖ ≤
@@ -534,8 +534,8 @@ private lemma grid_bootstrap_zone1 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
           2 * ‖vbar‖ + (768 / c₀ + 24) * ((N : ℝ) ^ (2 * ζ) * ψ z.im) +
             8 * ((N : ℝ) ^ (2 * ζ) * ψO z.im) := by
     intro j k z vbar hΛ_ap
-    have hre_m := natGrid_mem (by norm_num : (3 / 2 : ℝ) ≤ 16) hh_pos.le j.1
-    have him_m := natGrid_mem hηmin_le2 hh_pos.le k.1
+    have hre_m := natGrid_mem (by norm_num : (3 / 2 : ℝ) ≤ 16) hh_pos.le j.val
+    have him_m := natGrid_mem hηmin_le2 hh_pos.le k.val
     have hz_pos : 0 < z.im := hηmin_pos.trans_le him_m.1
     have hclose : ∀ a b : Fin N,
         z.re * ‖E.res g z a b - blockResolvent (E.blockTotal g) z a b‖ ≤ 1 / 50 := fun a b ↦ by
@@ -683,7 +683,7 @@ private lemma grid_bootstrap_zone1 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       exact ⟨htop_root rfl hv_ap hq, hent⟩
   intro j
   have hcol : ∀ k : ℕ, k ≤ Kη →
-      let z : ℂ := ⟨natGrid (3 / 2) 16 h j.1, natGrid ηmin 2 h k⟩
+      let z : ℂ := ⟨natGrid (3 / 2) 16 h j.val, natGrid ηmin 2 h k⟩
       let vbar := (N : ℂ)⁻¹ * ∑ i : Fin N,
         (E.res g z i i - blockResolvent (E.blockTotal g) z i i)
       (‖vbar‖ ≤ 12 * Real.sqrt (B z.im) ∧
@@ -697,14 +697,14 @@ private lemma grid_bootstrap_zone1 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     | zero =>
       intro _
       simp only [natGrid_zero hηmin_le2]
-      obtain ⟨h1, h2⟩ := htop j.1 (Nat.lt_succ_iff.mp j.2)
+      obtain ⟨h1, h2⟩ := htop j.val (Nat.lt_succ_iff.mp j.isLt)
       exact ⟨⟨h1.trans (by linarith [Real.sqrt_nonneg (B 2)]), fun _ ↦ h1⟩, h2⟩
     | succ k ih =>
       intro hk
       have hk_le : k ≤ Kη := Nat.le_of_succ_le hk
       obtain ⟨⟨hv_prev12, hv_prev2⟩, hent_prev⟩ := ih hk_le
-      set z1 : ℂ := ⟨natGrid (3 / 2) 16 h j.1, natGrid ηmin 2 h k⟩
-      set z2 : ℂ := ⟨natGrid (3 / 2) 16 h j.1, natGrid ηmin 2 h (k + 1)⟩
+      set z1 : ℂ := ⟨natGrid (3 / 2) 16 h j.val, natGrid ηmin 2 h k⟩
+      set z2 : ℂ := ⟨natGrid (3 / 2) 16 h j.val, natGrid ηmin 2 h (k + 1)⟩
       have him1 := natGrid_mem hηmin_le2 hh_pos.le k
       have him2 := natGrid_mem hηmin_le2 hh_pos.le (k + 1)
       have hanti : z2.im ≤ z1.im := natGrid_antitone hh_pos.le k
@@ -772,7 +772,8 @@ private lemma grid_bootstrap_zone1 {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       · exact hq_dich.1 ha
       · push Not at ha
         exact (hbranch2 ha).trans (by linarith [Real.sqrt_nonneg (B z2.im)])
-  exact fun k ↦ ⟨(hcol k.1 (Nat.lt_succ_iff.mp k.2)).1.1, (hcol k.1 (Nat.lt_succ_iff.mp k.2)).2⟩
+  exact fun k ↦ ⟨(hcol k.val (Nat.lt_succ_iff.mp k.isLt)).1.1, (hcol k.val
+      (Nat.lt_succ_iff.mp k.isLt)).2⟩
 
 /-! ### Section 3: Extension from Grid to All Spectral Parameters -/
 
@@ -826,16 +827,16 @@ theorem grid_bootstrap_extend {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 δ ζ
     (hZ2_ldi :
       ∀ (j : Fin (Nat.ceil ((4000 * (N : ℝ) ^ ((5 : ℝ) / 6) - 16) / (N : ℝ) ^ (-6 : ℤ)) + 1))
         (k : Fin (Nat.ceil ((2 - ηmin) / (N : ℝ) ^ (-6 : ℤ)) + 1)),
-      let ηk := natGrid ηmin 2 ((N : ℝ) ^ (-6 : ℤ)) k.1
+      let ηk := natGrid ηmin 2 ((N : ℝ) ^ (-6 : ℤ)) k.val
       g ∈ PointGoodLdi E
-        ⟨natGrid 16 (4000 * (N : ℝ) ^ ((5 : ℝ) / 6)) ((N : ℝ) ^ (-6 : ℤ)) j.1, ηk⟩
+        ⟨natGrid 16 (4000 * (N : ℝ) ^ ((5 : ℝ) / 6)) ((N : ℝ) ^ (-6 : ℤ)) j.val, ηk⟩
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2OffExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2DiagExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2DiagExp ε))))
     (hZ1_ldi : ∀ (j : Fin (Nat.ceil ((16 - 3 / 2) / (N : ℝ) ^ (-6 : ℤ)) + 1))
         (k : Fin (Nat.ceil ((2 - ηmin) / (N : ℝ) ^ (-6 : ℤ)) + 1)),
-      let ηk := natGrid ηmin 2 ((N : ℝ) ^ (-6 : ℤ)) k.1
-      g ∈ PointGoodLdi E ⟨natGrid (3 / 2) 16 ((N : ℝ) ^ (-6 : ℤ)) j.1, ηk⟩
+      let ηk := natGrid ηmin 2 ((N : ℝ) ^ (-6 : ℤ)) k.val
+      g ∈ PointGoodLdi E ⟨natGrid (3 / 2) 16 ((N : ℝ) ^ (-6 : ℤ)) j.val, ηk⟩
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2OffExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2DiagExp ε)))
         ((N : ℝ) ^ ζ * (1 / Real.sqrt (N * ηk) + (N : ℝ) ^ (-stage2DiagExp ε)))) :
@@ -862,11 +863,11 @@ theorem grid_bootstrap_extend {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 δ ζ
   have hB_le8 : ‖E.blockTotal g‖ ≤ 1 / 8 := hB_op.trans (min_le_right _ _)
   have hc3_le10 : c₃ / N ≤ 1 / 10 := (hc3N.trans (min_le_right _ _)).trans (by norm_num)
   have hZ2_grid : ∀ (k : Fin (Kη + 1)) (j : Fin (K₂ + 1)) (a b : Fin N),
-      let z : ℂ := ⟨natGrid 16 E_top h j.1, natGrid ηmin 2 h k.1⟩
+      let z : ℂ := ⟨natGrid 16 E_top h j.val, natGrid ηmin 2 h k.val⟩
       z.re * ‖E.res g z a b - blockResolvent (E.blockTotal g) z a b‖ ≤
         14 * ((N : ℝ) ^ (2 * ζ) * ψ z.im) + 24 * ((N : ℝ) ^ (2 * ζ) * ψO z.im) := fun k ↦
     grid_bootstrap_zone2 E hN2 hg_supp hg_row hB_le8 hH_op hc3_le10 hζ hE_top_ge hηmin_pos
-      (natGrid_mem hηmin_le2 hh_pos.le k.1).1 (natGrid_mem hηmin_le2 hh_pos.le k.1).2
+      (natGrid_mem hηmin_le2 hh_pos.le k.val).1 (natGrid_mem hηmin_le2 hh_pos.le k.val).2
       hη_inv hC_R hC_O hsmall_2 hstep_2 (fun j ↦ hZ2_ldi j k)
   have hZ2_edge : ∀ a b : Fin N,
       let z : ℂ := ⟨16, 2⟩

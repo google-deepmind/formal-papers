@@ -54,6 +54,12 @@ unconditional Expander Mixing Lemma without a priori connectedness or spectral-g
   `SimpleGraph.isRegularOfDegree_twoK2FinFour`, `SimpleGraph.not_connected_twoK2FinFour`,
   `SimpleGraph.adjEigenvalues_twoK2FinFour`,
   `SimpleGraph.twoK2FinFour_unconditional_mixing_witness`.
+
+## References
+
+* Asaf Ferber, Bryce Frederickson, Dingjia Mao, Liana Yepremyan, Yizhe Zhu, *Regular bipartite
+  decompositions of pseudorandom graphs*, arXiv:2410.12981 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -150,10 +156,10 @@ theorem IsRegularOfDegree.connected_of_abs_adjEigenvalues_lt {V : Type*} [Fintyp
   let e : EuclideanSpace ℝ V ≃ₗ[ℝ] (V → ℝ) := WithLp.linearEquiv 2 ℝ (V → ℝ)
   have hker_map :
       (G.adjEuclideanEigenspace (d : ℝ)).map e.toLinearMap =
-        LinearMap.ker (G.lapMatrix ℝ).toLin' := by
+        LinearMap.ker (G.lapMatrix ℝ).mulVecLin := by
     ext y
-    simp only [Submodule.mem_map, LinearEquiv.coe_coe, WithLp.coe_linearEquiv, LinearMap.mem_ker,
-      Matrix.toLin'_apply, hlap_mulVec, sub_eq_zero, e]
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv,
+      LinearMap.mem_ker, Matrix.mulVecLin_apply, hlap_mulVec, sub_eq_zero, e]
     constructor
     · rintro ⟨x, hx, rfl⟩
       exact ((G.mem_adjEuclideanEigenspace_iff (d : ℝ) x).mp hx).symm
@@ -162,12 +168,12 @@ theorem IsRegularOfDegree.connected_of_abs_adjEigenvalues_lt {V : Type*} [Fintyp
       rw [G.mem_adjEuclideanEigenspace_iff]
       exact hy.symm
   have hfin_ker :
-      Module.finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).toLin') =
+      Module.finrank ℝ (LinearMap.ker (G.lapMatrix ℝ).mulVecLin) =
         Module.finrank ℝ (G.adjEuclideanEigenspace (d : ℝ)) := by
     rw [← hker_map]
     exact e.finrank_map_eq _
   have hcc_le : Fintype.card G.ConnectedComponent ≤ 1 := by
-    rw [G.card_connectedComponent_eq_finrank_ker_toLin'_lapMatrix, hfin_ker]
+    rw [G.card_connectedComponent_eq_finrank_ker_mulVecLin_lapMatrix, hfin_ker]
     exact hfin_adj
   have hcc_pos : 0 < Fintype.card G.ConnectedComponent := by
     have : Nonempty G.ConnectedComponent := ⟨G.connectedComponentMk v₀⟩

@@ -46,6 +46,11 @@ and moving-center trajectory chain rules:
   `MultiIndex.hasDerivAt_anisotropicMonomial_moving_center`,
   `MultiIndex.hasDerivAt_scaledMonomial_moving_center`,
   `MultiIndex.pow_mul_iteratedCoordDeriv_taylorMonomial_fin_two_real`.
+
+## References
+
+* Nicolas Resch, Chen Yuan, Yihan Zhang, *Zero-Rate Thresholds and New Capacity Bounds for
+  List-Decoding and List-Recovery*, arXiv:2210.07754 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

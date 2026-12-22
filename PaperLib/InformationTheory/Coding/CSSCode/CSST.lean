@@ -1,32 +1,34 @@
 module
 
+public import PaperLib.InformationTheory.Coding.CSS
 public import PaperLib.InformationTheory.Coding.SchurProduct.RelativeHull
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.ENat.Lattice
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Basic
 
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Tactic.FinCases
 
 /-!
 # Quantum CSS Codes, Extended Minimum Distance, and Binary CSS-T Pairs
 
-This module defines the `ℕ∞`-valued Hamming minimum distance `Set.hammingMinDistENat`,
-multi-qubit Pauli `X` and `Z` operators on the complex Hilbert space
-`EuclideanSpace ℂ (ι → ZMod 2)`, the Calderbank–Shor–Steane stabilizer code
-`QuantumCoding.cssStabilizerCode C₁ C₂`, exact CSS minimum distances `cssDistENat` and `cssDist`,
-and binary CSS-T pairs `QuantumCoding.IsCSSTPair` and their poset `QuantumCoding.CSSTPair`.
+This module specializes the canonical CSS stabilizer and distance API from
+`PaperLib.InformationTheory.Coding.CSS` to binary Pauli `X` and `Z` operators
+`QuantumCoding.pauliXOn`, `QuantumCoding.pauliZOn` on `EuclideanSpace ℂ (ι → ZMod 2)`,
+the binary CSS stabilizer code `QuantumCoding.cssStabilizerCode C₁ C₂`, exact CSS minimum
+distances `cssDistENat` and `cssDist`, and binary CSS-T pairs `QuantumCoding.IsCSSTPair` and
+their poset `QuantumCoding.CSSTPair`.
 
 ## Main declarations
 
-* `Set.hammingMinDistENat`: `ℕ∞`-valued minimum Hamming distance (`⊤` on subsingletons).
 * `QuantumCoding.pauliXOn`, `QuantumCoding.pauliZOn`: unitary bit-flip and phase-flip Pauli
-  operators on `EuclideanSpace ℂ (ι → ZMod 2)`.
+  operators on `EuclideanSpace ℂ (ι → ZMod 2)` (factoring `pauliZOn` onto `Coding.stdQuditPauli`).
 * `QuantumCoding.cssStabilizerCode`, `QuantumCoding.finrank_cssStabilizerCode`: the stabilizer
-  quantum code `Q(C₁, C₂)` of complex dimension `2 ^ (dim C₁ - dim C₂)`.
+  quantum code `Q(C₁, C₂)` of complex dimension `2 ^ (dim C₁ - dim C₂)` (backed by
+  `Coding.cssStabilizerSubspace`).
 * `QuantumCoding.cssDistX`, `QuantumCoding.cssDistZ`, `QuantumCoding.cssDistENat`,
   `QuantumCoding.cssDist`, `QuantumCoding.cssDistENat_eq_supportWeight_sInf`: exact CSS quantum
-  minimum distance and its equivalence to minimum support weight in `N(S) \ S`.
+  minimum distance (backed by `Coding.cssDistanceENat` and `Set.hammingMinWeightENat`) and its
+  equivalence to minimum support weight in `N(S) \ S`.
 * `QuantumCoding.IsCSSTPair`, `QuantumCoding.CSSTPair`,
   `QuantumCoding.cssDistENat_ge_of_isCSSTPair`, `QuantumCoding.CSSTPair.isMaxSecond_iff`,
   `QuantumCoding.witness_eight_three_two_csst`:
@@ -43,112 +45,12 @@ and binary CSS-T pairs `QuantumCoding.IsCSSTPair` and their poset `QuantumCoding
 * E. Camps-Moreno, H. H. López, G. L. Matthews, D. Ruano, R. San-José, and I. Soprunov,
   "An algebraic characterization of binary CSS-T codes and cyclic CSS-T codes for quantum fault
   tolerance", *Quantum Inf. Process.* 23(6) (2024).
+* Eduardo Camps-Moreno, Hiram H. López, Gretchen L. Matthews, Diego Ruano, Rodrigo San-José, et
+  al., *Binary Triorthogonal and CSS-T Codes for Quantum Error Correction*, arXiv:2408.02916
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
-
-/-! ### Extended-natural Hamming minimum distance -/
-namespace Set
-
-section HammingMinDistENat
-
-variable {ι : Type*} {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)]
-
-/-- The extended-natural Hamming minimum distance of a set of words (`⊤` on subsingletons). -/
-noncomputable def hammingMinDistENat (C : Set (∀ i, β i)) : ℕ∞ :=
-  sInf {d : ℕ∞ | ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ (hammingDist x y : ℕ∞) = d}
-
-/-- Definitional expansion of `Set.hammingMinDistENat`. -/
-theorem hammingMinDistENat_def (C : Set (∀ i, β i)) :
-    hammingMinDistENat C =
-      sInf {d : ℕ∞ | ∃ x ∈ C, ∃ y ∈ C, x ≠ y ∧ (hammingDist x y : ℕ∞) = d} := by rfl
-
-/-- `hammingMinDistENat C = ⊤` iff `C` is a subsingleton. -/
-theorem hammingMinDistENat_eq_top_iff {C : Set (∀ i, β i)} :
-    hammingMinDistENat C = ⊤ ↔ C.Subsingleton := by
-  rw [hammingMinDistENat_def, sInf_eq_top]
-  constructor
-  · intro h x hx y hy
-    by_contra hxy
-    have htop := h (hammingDist x y : ℕ∞) ⟨x, hx, y, hy, hxy, rfl⟩
-    exact absurd htop (ENat.natCast_ne_top _)
-  · intro h d hd
-    rcases hd with ⟨x, hx, y, hy, hxy, _⟩
-    exact absurd (h hx hy) hxy
-
-@[simp]
-theorem hammingMinDistENat_empty : hammingMinDistENat (∅ : Set (∀ i, β i)) = ⊤ :=
-  hammingMinDistENat_eq_top_iff.mpr Set.subsingleton_empty
-
-@[simp]
-theorem hammingMinDistENat_singleton (x : ∀ i, β i) :
-    hammingMinDistENat ({x} : Set (∀ i, β i)) = ⊤ :=
-  hammingMinDistENat_eq_top_iff.mpr Set.subsingleton_singleton
-
-/-- Every pair of distinct elements of `C` upper-bounds `hammingMinDistENat C`. -/
-theorem hammingMinDistENat_le {C : Set (∀ i, β i)} {x y : ∀ i, β i}
-    (hx : x ∈ C) (hy : y ∈ C) (hxy : x ≠ y) :
-    hammingMinDistENat C ≤ hammingDist x y :=
-  sInf_le ⟨x, hx, y, hy, hxy, rfl⟩
-
-/-- Lower-bound characterization of `hammingMinDistENat C` without nontriviality hypotheses. -/
-theorem le_hammingMinDistENat_iff {C : Set (∀ i, β i)} {d : ℕ∞} :
-    d ≤ hammingMinDistENat C ↔ ∀ x ∈ C, ∀ y ∈ C, x ≠ y → d ≤ hammingDist x y := by
-  rw [hammingMinDistENat_def, le_sInf_iff]
-  constructor
-  · intro h x hx y hy hxy
-    exact h (hammingDist x y : ℕ∞) ⟨x, hx, y, hy, hxy, rfl⟩
-  · rintro h _ ⟨x, hx, y, hy, hxy, rfl⟩
-    exact h x hx y hy hxy
-
-/-- Monotonicity of `hammingMinDistENat` under set inclusion (reversed). -/
-theorem hammingMinDistENat_antitone {C D : Set (∀ i, β i)} (hCD : C ⊆ D) :
-    hammingMinDistENat D ≤ hammingMinDistENat C := by
-  rw [le_hammingMinDistENat_iff]
-  intro x hx y hy hxy
-  exact hammingMinDistENat_le (hCD hx) (hCD hy) hxy
-
-/-- On nontrivial codes, `hammingMinDistENat` agrees with `(hammingMinDist C : ℕ∞)`. -/
-theorem hammingMinDistENat_eq_coe {C : Set (∀ i, β i)} (hC : C.Nontrivial) :
-    hammingMinDistENat C = (hammingMinDist C : ℕ∞) := by
-  apply le_antisymm
-  · obtain ⟨x, hx, y, hy, hxy, hdist⟩ := exists_hammingDist_eq_hammingMinDist hC
-    rw [← hdist]
-    exact hammingMinDistENat_le hx hy hxy
-  · rw [le_hammingMinDistENat_iff]
-    intro x hx y hy hxy
-    exact Nat.cast_le.mpr (hammingMinDist_le hx hy hxy)
-
-/-- For linear codes, `hammingMinDistENat` is the infimum of nonzero codeword weights. -/
-theorem hammingMinDistENat_eq_sInf_hammingNorm {R : Type*} [Ring R] [DecidableEq R]
-    (E : Submodule R (ι → R)) :
-    hammingMinDistENat (E : Set (ι → R)) =
-      sInf {d : ℕ∞ | ∃ x ∈ E, x ≠ 0 ∧ (hammingNorm x : ℕ∞) = d} := by
-  apply le_antisymm
-  · rw [le_sInf_iff]
-    rintro _ ⟨x, hx, hx0, rfl⟩
-    have hle := hammingMinDistENat_le (C := (E : Set (ι → R))) hx E.zero_mem hx0
-    simpa [hammingDist_zero_right] using hle
-  · rw [le_hammingMinDistENat_iff]
-    intro x hx y hy hxy
-    refine sInf_le ⟨y - x, E.sub_mem hy hx, sub_ne_zero.mpr hxy.symm, ?_⟩
-    rw [hammingDist_eq_hammingNorm, sub_eq_neg_add]
-
-/-- Lower bound for `hammingMinDistENat` of a linear code via nonzero codeword weights. -/
-theorem le_hammingMinDistENat_iff_hammingNorm {R : Type*} [Ring R] [DecidableEq R]
-    {E : Submodule R (ι → R)} {d : ℕ∞} :
-    d ≤ hammingMinDistENat (E : Set (ι → R)) ↔
-      ∀ x ∈ E, x ≠ 0 → d ≤ hammingNorm x := by
-  rw [hammingMinDistENat_eq_sInf_hammingNorm, le_sInf_iff]
-  constructor
-  · intro h x hx hx0
-    exact h (hammingNorm x : ℕ∞) ⟨x, hx, hx0, rfl⟩
-  · rintro h _ ⟨x, hx, hx0, rfl⟩
-    exact h x hx hx0
-
-end HammingMinDistENat
-
-end Set
 
 /-! ### Quantum CSS and CSS-T codes -/
 namespace QuantumCoding
@@ -158,15 +60,6 @@ open Matrix Submodule TauCeti
 section PauliOperators
 
 variable {ι : Type*}
-
-private lemma neg_one_pow_zmod_two_val_add (a b : ZMod 2) :
-    (-1 : ℂ) ^ (a + b).val = (-1 : ℂ) ^ a.val * (-1 : ℂ) ^ b.val := by
-  have h0 : ZMod.val (0 : ZMod 2) = 0 := by decide
-  have h1 : ZMod.val (1 : ZMod 2) = 1 := by decide
-  have h11 : (1 + 1 : ZMod 2) = 0 := by decide
-  rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) a with rfl | rfl <;>
-    rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) b with rfl | rfl <;>
-    simp [h0, h1, h11]
 
 /-- Multi-qubit Pauli `X^a` operator acting on `EuclideanSpace ℂ (ι → ZMod 2)`. -/
 noncomputable def pauliXOn (a : ι → ZMod 2) :
@@ -199,74 +92,65 @@ section FintypePauli
 
 variable [Fintype ι]
 
-/-- Multi-qubit Pauli `Z^b` operator acting on `EuclideanSpace ℂ (ι → ZMod 2)`. -/
+/-- Over finite index sets, `pauliXOn a` agrees with `Coding.stdQuditPauli a 0`. -/
+theorem pauliXOn_eq_stdQuditPauli (a : ι → ZMod 2) :
+    pauliXOn a = Coding.stdQuditPauli a 0 := by
+  ext ψ v
+  have hsub : v + a = v - a := funext fun i ↦
+    (by decide : ∀ x y : ZMod 2, x + y = x - y) (v i) (a i)
+  simp [pauliXOn_apply, Coding.stdQuditPauli_apply, hsub]
+
+/-- Multi-qubit Pauli `Z^b` operator acting on `EuclideanSpace ℂ (ι → ZMod 2)`, backed by
+`Coding.stdQuditPauli 0 b`. -/
 noncomputable def pauliZOn (b : ι → ZMod 2) :
-    EuclideanSpace ℂ (ι → ZMod 2) →ₗ[ℂ] EuclideanSpace ℂ (ι → ZMod 2) where
-  toFun ψ := (EuclideanSpace.equiv (ι → ZMod 2) ℂ).symm fun v ↦
-    ((-1 : ℂ) ^ (b ⬝ᵥ v).val) * ψ v
-  map_add' _ _ := by
-    ext v
-    simp [mul_add]
-  map_smul' _ _ := by
-    ext v
-    simp [mul_left_comm]
+    EuclideanSpace ℂ (ι → ZMod 2) →ₗ[ℂ] EuclideanSpace ℂ (ι → ZMod 2) :=
+  Coding.stdQuditPauli 0 b
 
 /-- Evaluation of `pauliZOn b ψ` at computational basis index `v`. -/
 @[simp]
 theorem pauliZOn_apply (b : ι → ZMod 2) (ψ : EuclideanSpace ℂ (ι → ZMod 2))
     (v : ι → ZMod 2) :
-    pauliZOn b ψ v = ((-1 : ℂ) ^ (b ⬝ᵥ v).val) * ψ v := by rfl
+    pauliZOn b ψ v = ((-1 : ℂ) ^ (b ⬝ᵥ v).val) * ψ v := by
+  unfold pauliZOn
+  simp [Coding.stdQuditPauli_apply]
 
 @[simp]
 theorem pauliZOn_zero :
     (pauliZOn (0 : ι → ZMod 2)) = LinearMap.id := by
-  ext1 ψ
-  ext v
-  simp
+  unfold pauliZOn
+  exact Coding.stdQuditPauli_zero_zero
 
 /-- Composition of phase-flip Pauli operators `Z^{b₁}` and `Z^{b₂}` equals `Z^{b₁ + b₂}`. -/
 theorem pauliZOn_comp (b₁ b₂ : ι → ZMod 2) :
     pauliZOn b₁ ∘ₗ pauliZOn b₂ = pauliZOn (b₁ + b₂) := by
-  ext1 ψ
-  ext v
-  simp [neg_one_pow_zmod_two_val_add, mul_assoc]
+  simp only [pauliZOn, Coding.stdQuditPauli_def]
+  rw [Coding.quditPauli_comp_quditPauli]
+  simp
 
 /-- `pauliXOn a` is unitary on `EuclideanSpace ℂ (ι → ZMod 2)`. -/
 theorem inner_pauliXOn [DecidableEq ι] (a : ι → ZMod 2)
     (φ ψ : EuclideanSpace ℂ (ι → ZMod 2)) :
     inner ℂ (pauliXOn a φ) (pauliXOn a ψ) = inner ℂ φ ψ := by
-  simp only [PiLp.inner_apply, pauliXOn_apply]
-  exact Equiv.sum_comp (Equiv.addRight a) fun w ↦ inner ℂ (φ w) (ψ w)
+  rw [pauliXOn_eq_stdQuditPauli]
+  exact Coding.inner_stdQuditPauli a 0 φ ψ
 
 /-- `pauliZOn b` is unitary on `EuclideanSpace ℂ (ι → ZMod 2)`. -/
 theorem inner_pauliZOn [DecidableEq ι] (b : ι → ZMod 2)
     (φ ψ : EuclideanSpace ℂ (ι → ZMod 2)) :
-    inner ℂ (pauliZOn b φ) (pauliZOn b ψ) = inner ℂ φ ψ := by
-  simp only [PiLp.inner_apply, pauliZOn_apply, RCLike.inner_apply]
-  refine Finset.sum_congr rfl fun v _ ↦ ?_
-  have h0 : ZMod.val (0 : ZMod 2) = 0 := by decide
-  have h1 : ZMod.val (1 : ZMod 2) = 1 := by decide
-  have hunit : starRingEnd ℂ ((-1 : ℂ) ^ (b ⬝ᵥ v).val) * (-1 : ℂ) ^ (b ⬝ᵥ v).val = 1 := by
-    rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) (b ⬝ᵥ v) with h | h <;>
-      simp [h, h0, h1]
-  calc
-    ((-1 : ℂ) ^ (b ⬝ᵥ v).val * ψ v) * starRingEnd ℂ ((-1 : ℂ) ^ (b ⬝ᵥ v).val * φ v)
-      = (starRingEnd ℂ ((-1 : ℂ) ^ (b ⬝ᵥ v).val) * (-1 : ℂ) ^ (b ⬝ᵥ v).val) *
-          (ψ v * starRingEnd ℂ (φ v)) := by
-        rw [map_mul]
-        ring
-    _ = ψ v * starRingEnd ℂ (φ v) := by rw [hunit, one_mul]
+    inner ℂ (pauliZOn b φ) (pauliZOn b ψ) = inner ℂ φ ψ :=
+  Coding.inner_stdQuditPauli 0 b φ ψ
 
 /-- Pauli commutation relation `X^a Z^b = (-1)^{a · b} Z^b X^a`. -/
 theorem pauliXOn_comp_pauliZOn (a b : ι → ZMod 2) :
     pauliXOn a ∘ₗ pauliZOn b =
       ((-1 : ℂ) ^ (a ⬝ᵥ b).val) • (pauliZOn b ∘ₗ pauliXOn a) := by
-  ext1 ψ
-  ext v
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, pauliXOn_apply, pauliZOn_apply,
-    PiLp.smul_apply, smul_eq_mul, dotProduct_add, dotProduct_comm b a]
-  rw [neg_one_pow_zmod_two_val_add]
-  ring
+  rw [pauliXOn_eq_stdQuditPauli]
+  simp only [pauliZOn, Coding.stdQuditPauli_def]
+  rw [Coding.quditPauli_comm_quditPauli]
+  have hneg : -(b ⬝ᵥ a) = a ⬝ᵥ b := by
+    rw [dotProduct_comm]
+    exact (by decide : ∀ x : ZMod 2, -x = x) (a ⬝ᵥ b)
+  simp [hneg]
 
 /-- `pauliXOn a` and `pauliZOn b` commute iff `a ⬝ᵥ b = 0`. -/
 theorem commute_pauliXOn_pauliZOn_iff (a b : ι → ZMod 2) :
@@ -312,21 +196,11 @@ section CSSStabilizer
 variable {ι : Type*} [Fintype ι]
 
 /-- The quantum CSS stabilizer code `Q(C₁, C₂)` with `X`-stabilizers in `C₂` and
-`Z`-stabilizers in `C₁^⊥`, realized as the joint `+1`-eigenspace inside
+`Z`-stabilizers in `C₁^⊥`, realized as `Coding.cssStabilizerSubspace C₂ C₁.euclideanDual` inside
 `EuclideanSpace ℂ (ι → ZMod 2)`. -/
 noncomputable def cssStabilizerCode (C₁ C₂ : LinearCode (ZMod 2) ι) :
-    Submodule ℂ (EuclideanSpace ℂ (ι → ZMod 2)) where
-  carrier := {ψ | (∀ a ∈ C₂, pauliXOn a ψ = ψ) ∧
-                  (∀ b ∈ C₁.euclideanDual, pauliZOn b ψ = ψ)}
-  add_mem' := by
-    rintro φ ψ ⟨hφX, hφZ⟩ ⟨hψX, hψZ⟩
-    exact ⟨fun a ha ↦ by rw [map_add, hφX a ha, hψX a ha],
-           fun b hb ↦ by rw [map_add, hφZ b hb, hψZ b hb]⟩
-  zero_mem' := ⟨fun _ _ ↦ map_zero _, fun _ _ ↦ map_zero _⟩
-  smul_mem' := by
-    rintro c ψ ⟨hX, hZ⟩
-    exact ⟨fun a ha ↦ by rw [map_smul, hX a ha],
-           fun b hb ↦ by rw [map_smul, hZ b hb]⟩
+    Submodule ℂ (EuclideanSpace ℂ (ι → ZMod 2)) :=
+  Coding.cssStabilizerSubspace C₂ C₁.euclideanDual
 
 /-- Membership in `cssStabilizerCode C₁ C₂`. -/
 @[simp]
@@ -334,109 +208,16 @@ theorem mem_cssStabilizerCode {C₁ C₂ : LinearCode (ZMod 2) ι}
     {ψ : EuclideanSpace ℂ (ι → ZMod 2)} :
     ψ ∈ cssStabilizerCode C₁ C₂ ↔
       (∀ a ∈ C₂, pauliXOn a ψ = ψ) ∧
-      (∀ b ∈ C₁.euclideanDual, pauliZOn b ψ = ψ) := by rfl
-
-private theorem eq_zero_of_notMem_of_mem_cssStabilizerCode
-    {C₁ C₂ : LinearCode (ZMod 2) ι} {ψ : EuclideanSpace ℂ (ι → ZMod 2)}
-    (hψ : ψ ∈ cssStabilizerCode C₁ C₂) {v : ι → ZMod 2} (hv : v ∉ C₁) :
-    ψ v = 0 := by
-  have hv' : v ∉ C₁.euclideanDual.euclideanDual := by
-    simpa [euclideanDual_euclideanDual] using hv
-  rw [mem_euclideanDual] at hv'
-  push Not at hv'
-  obtain ⟨b, hb, hbv⟩ := hv'
-  have hbv1 : b ⬝ᵥ v = 1 := by
-    rcases (by decide : ∀ x : ZMod 2, x = 0 ∨ x = 1) (b ⬝ᵥ v) with h | h
-    · exact absurd h hbv
-    · exact h
-  have hZ := congrFun (congrArg (⇑) (hψ.2 b hb)) v
-  simp only [pauliZOn_apply, hbv1, ZMod.val_one, pow_one, neg_one_mul] at hZ
-  have hmul : (2 : ℂ) * ψ v = 0 := by
-    calc
-      (2 : ℂ) * ψ v = ψ v + ψ v := two_mul _
-      _ = -ψ v + ψ v := by nth_rw 1 [← hZ]
-      _ = 0 := neg_add_cancel _
-  exact (mul_eq_zero.mp hmul).resolve_left (by norm_num)
+      (∀ b ∈ C₁.euclideanDual, pauliZOn b ψ = ψ) := by
+  simp only [cssStabilizerCode, Coding.mem_cssStabilizerSubspace_iff,
+    pauliXOn_eq_stdQuditPauli, pauliZOn]
 
 /-- Linear equivalence between functions on `C₁ ⧸ (C₂.comap C₁.subtype)` and
 `cssStabilizerCode C₁ C₂` when `C₂ ≤ C₁`. -/
 noncomputable def cssStabilizerCodeEquiv {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ ≤ C₁) :
-    ((C₁ ⧸ C₂.comap C₁.subtype) → ℂ) ≃ₗ[ℂ] cssStabilizerCode C₁ C₂ where
-  toFun g :=
-    ⟨(EuclideanSpace.equiv (ι → ZMod 2) ℂ).symm fun v ↦
-        @dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-          (fun hv ↦ g (Submodule.Quotient.mk ⟨v, hv⟩)) (fun _ ↦ 0), by
-      classical
-      rw [mem_cssStabilizerCode]
-      constructor
-      · intro a ha
-        ext v
-        simp only [pauliXOn_apply]
-        change (@dite ℂ (v + a ∈ C₁) (Classical.propDecidable _)
-            (fun hv ↦ g (Submodule.Quotient.mk ⟨v + a, hv⟩)) (fun _ ↦ 0)) =
-          @dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-            (fun hv ↦ g (Submodule.Quotient.mk ⟨v, hv⟩)) (fun _ ↦ 0)
-        by_cases hv : v ∈ C₁
-        · have hva : v + a ∈ C₁ := C₁.add_mem hv (h ha)
-          have hq : Submodule.Quotient.mk (p := C₂.comap C₁.subtype) ⟨v + a, hva⟩ =
-              Submodule.Quotient.mk ⟨v, hv⟩ := by
-            rw [Submodule.Quotient.eq]
-            change (⟨v + a, hva⟩ - ⟨v, hv⟩ : C₁).1 ∈ C₂
-            simpa [add_sub_cancel_left] using ha
-          simp [hva, hv, hq]
-        · have hva : v + a ∉ C₁ := fun hmem ↦ hv (by simpa using C₁.sub_mem hmem (h ha))
-          simp [hva, hv]
-      · intro b hb
-        ext v
-        simp only [pauliZOn_apply]
-        change ((-1 : ℂ) ^ (b ⬝ᵥ v).val) *
-            (@dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-              (fun hv ↦ g (Submodule.Quotient.mk ⟨v, hv⟩)) (fun _ ↦ 0)) =
-          @dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-            (fun hv ↦ g (Submodule.Quotient.mk ⟨v, hv⟩)) (fun _ ↦ 0)
-        by_cases hv : v ∈ C₁
-        · have hbv : b ⬝ᵥ v = 0 := (mem_euclideanDual'.mp hb) v hv
-          simp [hv, hbv]
-        · simp [hv]⟩
-  map_add' g₁ g₂ := by
-    classical
-    ext v
-    by_cases hv : v ∈ C₁ <;> simp [hv]
-  map_smul' c g := by
-    classical
-    ext v
-    by_cases hv : v ∈ C₁ <;> simp [hv]
-  invFun ψ :=
-    Quotient.lift (fun x : C₁ ↦ (ψ : EuclideanSpace ℂ (ι → ZMod 2)) x.1) fun x y hxy ↦ by
-      have hq : Submodule.Quotient.mk (p := C₂.comap C₁.subtype) x =
-          Submodule.Quotient.mk y := Quotient.sound hxy
-      rw [Submodule.Quotient.eq] at hq
-      have hsub : y.1 - x.1 ∈ C₂ := by
-        have hm := C₂.neg_mem hq
-        simpa [neg_sub] using hm
-      have hX := congrFun (congrArg (⇑) (ψ.2.1 (y.1 - x.1) hsub)) x.1
-      have hadd : x.1 + (y.1 - x.1) = y.1 := by simp
-      simpa [pauliXOn_apply, hadd] using hX.symm
-  left_inv g := by
-    classical
-    ext q
-    induction q using Submodule.Quotient.induction_on with | _ x =>
-    change (@dite ℂ (x.1 ∈ C₁) (Classical.propDecidable _)
-        (fun hv ↦ g (Submodule.Quotient.mk ⟨x.1, hv⟩)) (fun _ ↦ 0)) =
-      g (Submodule.Quotient.mk x)
-    simp [x.2]
-  right_inv ψ := by
-    classical
-    ext v
-    by_cases hv : v ∈ C₁
-    · change (@dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-          (fun hv' ↦ (ψ : EuclideanSpace ℂ (ι → ZMod 2)) v) (fun _ ↦ 0)) =
-        (ψ : EuclideanSpace ℂ (ι → ZMod 2)) v
-      simp [hv]
-    · change (@dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-          (fun hv' ↦ (ψ : EuclideanSpace ℂ (ι → ZMod 2)) v) (fun _ ↦ 0)) =
-        (ψ : EuclideanSpace ℂ (ι → ZMod 2)) v
-      simp [hv, eq_zero_of_notMem_of_mem_cssStabilizerCode ψ.2 hv]
+    ((C₁ ⧸ C₂.comap C₁.subtype) → ℂ) ≃ₗ[ℂ] cssStabilizerCode C₁ C₂ :=
+  (Coding.cssCosetFunEquiv h).trans
+    (LinearEquiv.ofEq _ _ (Coding.cssStabilizerSubspace_eq_cssQuantumCode h).symm)
 
 /-- Forward evaluation of `cssStabilizerCodeEquiv` at a codeword `v ∈ C₁`. -/
 @[simp]
@@ -444,49 +225,33 @@ theorem cssStabilizerCodeEquiv_apply_of_mem {C₁ C₂ : LinearCode (ZMod 2) ι}
     (g : (C₁ ⧸ C₂.comap C₁.subtype) → ℂ) {v : ι → ZMod 2} (hv : v ∈ C₁) :
     (cssStabilizerCodeEquiv h g : EuclideanSpace ℂ (ι → ZMod 2)) v =
       g (Submodule.Quotient.mk ⟨v, hv⟩) := by
-  classical
-  change @dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-      (fun hv' ↦ g (Submodule.Quotient.mk ⟨v, hv'⟩)) (fun _ ↦ 0) = _
-  simp [hv]
+  unfold cssStabilizerCodeEquiv
+  exact Coding.cssCosetFunEquiv_apply_of_mem h g hv
 
 /-- Forward evaluation of `cssStabilizerCodeEquiv` outside `C₁` (`v ∉ C₁`). -/
 @[simp]
 theorem cssStabilizerCodeEquiv_apply_of_notMem {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ ≤ C₁)
     (g : (C₁ ⧸ C₂.comap C₁.subtype) → ℂ) {v : ι → ZMod 2} (hv : v ∉ C₁) :
     (cssStabilizerCodeEquiv h g : EuclideanSpace ℂ (ι → ZMod 2)) v = 0 := by
-  classical
-  change @dite ℂ (v ∈ C₁) (Classical.propDecidable _)
-      (fun hv' ↦ g (Submodule.Quotient.mk ⟨v, hv'⟩)) (fun _ ↦ 0) = 0
-  simp [hv]
+  unfold cssStabilizerCodeEquiv
+  exact Coding.cssCosetFunEquiv_apply_of_notMem h g hv
 
 /-- Inverse evaluation of `cssStabilizerCodeEquiv` on a coset `Submodule.Quotient.mk x`. -/
 @[simp]
 theorem cssStabilizerCodeEquiv_symm_apply_mk {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ ≤ C₁)
     (ψ : cssStabilizerCode C₁ C₂) (x : C₁) :
     (cssStabilizerCodeEquiv h).symm ψ (Submodule.Quotient.mk x) =
-      (ψ : EuclideanSpace ℂ (ι → ZMod 2)) (x : ι → ZMod 2) := by rfl
+      (ψ : EuclideanSpace ℂ (ι → ZMod 2)) (x : ι → ZMod 2) := by
+  unfold cssStabilizerCodeEquiv
+  exact Coding.cssCosetFunEquiv_symm_apply_mk h ⟨ψ.val, _⟩ x
 
 /-- Complex dimension of `cssStabilizerCode C₁ C₂`: `dim_ℂ Q(C₁, C₂) = 2 ^ (dim C₁ - dim C₂)`
 when `C₂ ≤ C₁`. -/
 theorem finrank_cssStabilizerCode {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ ≤ C₁) :
     Module.finrank ℂ (cssStabilizerCode C₁ C₂) =
       2 ^ (Module.finrank (ZMod 2) C₁ - Module.finrank (ZMod 2) C₂) := by
-  have : Finite C₁ := inferInstance
-  have : Finite (C₁ ⧸ C₂.comap C₁.subtype) := Quotient.finite _
-  cases nonempty_fintype (C₁ ⧸ C₂.comap C₁.subtype)
-  rw [← (cssStabilizerCodeEquiv h).finrank_eq, Module.finrank_fintype_fun_eq_card,
-    ← Nat.card_eq_fintype_card,
-    Module.natCard_eq_pow_finrank (K := ZMod 2) (V := C₁ ⧸ C₂.comap C₁.subtype), Nat.card_zmod]
-  have hsum := Submodule.finrank_quotient_add_finrank (C₂.comap C₁.subtype)
-  have hcomap : Module.finrank (ZMod 2) (C₂.comap C₁.subtype) = Module.finrank (ZMod 2) C₂ := by
-    have heq : (C₂.comap C₁.subtype).map C₁.subtype = C₂ :=
-      Submodule.map_comap_eq_of_le (by simpa using h)
-    conv_rhs => rw [← heq]
-    exact LinearEquiv.finrank_eq
-      (Submodule.equivMapOfInjective C₁.subtype Subtype.val_injective (C₂.comap C₁.subtype))
-  rw [hcomap] at hsum
-  congr 1
-  omega
+  rw [cssStabilizerCode, Coding.finrank_cssStabilizerSubspace (by simpa using h), Nat.card_zmod,
+    Submodule.euclideanDual_euclideanDual]
 
 end CSSStabilizer
 
@@ -497,43 +262,42 @@ variable {ι : Type*} [Fintype ι]
 
 /-- Joint support weight `|supp(x) ∪ supp(z)|` of a pair `(x, z)` representing `X^x Z^z`. -/
 def supportWeight (x z : ι → ZMod 2) : ℕ :=
-  (Finset.univ.filter fun i ↦ x i ≠ 0 ∨ z i ≠ 0).card
+  Coding.pauliWeight x z
 
 /-- Definitional expansion of `QuantumCoding.supportWeight`. -/
 theorem supportWeight_def (x z : ι → ZMod 2) :
-    supportWeight x z = (Finset.univ.filter fun i ↦ x i ≠ 0 ∨ z i ≠ 0).card := by rfl
+    supportWeight x z = (Finset.univ.filter fun i ↦ x i ≠ 0 ∨ z i ≠ 0).card := by
+  rw [supportWeight, Coding.pauliWeight_def, Coding.pauliSupport_def]
 
 @[simp]
 theorem supportWeight_zero_right (x : ι → ZMod 2) :
-    supportWeight x 0 = hammingNorm x := by
-  simp [supportWeight_def, hammingNorm]
+    supportWeight x 0 = hammingNorm x :=
+  Coding.pauliWeight_zero_right x
 
 @[simp]
 theorem supportWeight_zero_left (z : ι → ZMod 2) :
-    supportWeight 0 z = hammingNorm z := by
-  simp [supportWeight_def, hammingNorm]
+    supportWeight 0 z = hammingNorm z :=
+  Coding.pauliWeight_zero_left z
 
 /-- The Hamming weight of the `X`-component is at most `supportWeight x z`. -/
 theorem hammingNorm_left_le_supportWeight (x z : ι → ZMod 2) :
-    hammingNorm x ≤ supportWeight x z := by
-  refine Finset.card_le_card fun i hi ↦ ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-  exact Or.inl hi
+    hammingNorm x ≤ supportWeight x z :=
+  Coding.hammingNorm_le_pauliWeight_left x z
 
 /-- The Hamming weight of the `Z`-component is at most `supportWeight x z`. -/
 theorem hammingNorm_right_le_supportWeight (x z : ι → ZMod 2) :
-    hammingNorm z ≤ supportWeight x z := by
-  refine Finset.card_le_card fun i hi ↦ ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-  exact Or.inr hi
+    hammingNorm z ≤ supportWeight x z :=
+  Coding.hammingNorm_le_pauliWeight_right x z
 
 /-- Extended-natural CSS `X`-distance: minimum weight in `C₁ \ C₂` (`⊤` if `C₁ ≤ C₂`). -/
 noncomputable def cssDistX (C₁ C₂ : LinearCode (ZMod 2) ι) : ℕ∞ :=
-  sInf {d : ℕ∞ | ∃ x ∈ C₁, x ∉ C₂ ∧ (hammingNorm x : ℕ∞) = d}
+  ((C₁ : Set (ι → ZMod 2)) \ C₂).hammingMinWeightENat
 
 /-- Definitional expansion of `QuantumCoding.cssDistX`. -/
 theorem cssDistX_def (C₁ C₂ : LinearCode (ZMod 2) ι) :
-    cssDistX C₁ C₂ = sInf {d : ℕ∞ | ∃ x ∈ C₁, x ∉ C₂ ∧ (hammingNorm x : ℕ∞) = d} := by rfl
+    cssDistX C₁ C₂ = sInf {d : ℕ∞ | ∃ x ∈ C₁, x ∉ C₂ ∧ (hammingNorm x : ℕ∞) = d} := by
+  rw [cssDistX, Set.hammingMinWeightENat_def]
+  congr 1; ext d; simp [and_assoc]
 
 /-- Extended-natural CSS `Z`-distance: minimum weight in `C₂^⊥ \ C₁^⊥`. -/
 noncomputable def cssDistZ (C₁ C₂ : LinearCode (ZMod 2) ι) : ℕ∞ :=
@@ -542,16 +306,18 @@ noncomputable def cssDistZ (C₁ C₂ : LinearCode (ZMod 2) ι) : ℕ∞ :=
 /-- Definitional expansion of `QuantumCoding.cssDistZ`. -/
 theorem cssDistZ_def (C₁ C₂ : LinearCode (ZMod 2) ι) :
     cssDistZ C₁ C₂ =
-      sInf {d : ℕ∞ | ∃ z ∈ C₂.euclideanDual, z ∉ C₁.euclideanDual ∧ (hammingNorm z : ℕ∞) = d} := by
-  rfl
+      sInf {d : ℕ∞ | ∃ z ∈ C₂.euclideanDual, z ∉ C₁.euclideanDual ∧ (hammingNorm z : ℕ∞) = d} :=
+  cssDistX_def C₂.euclideanDual C₁.euclideanDual
 
-/-- Extended-natural quantum CSS minimum distance `min(d_X, d_Z)`. -/
+/-- Extended-natural quantum CSS minimum distance `min(d_X, d_Z)`, backed by
+`Coding.cssDistanceENat C₂ C₁`. -/
 noncomputable def cssDistENat (C₁ C₂ : LinearCode (ZMod 2) ι) : ℕ∞ :=
-  min (cssDistX C₁ C₂) (cssDistZ C₁ C₂)
+  Coding.cssDistanceENat C₂ C₁
 
 /-- Definitional expansion of `QuantumCoding.cssDistENat`. -/
 theorem cssDistENat_def (C₁ C₂ : LinearCode (ZMod 2) ι) :
-    cssDistENat C₁ C₂ = min (cssDistX C₁ C₂) (cssDistZ C₁ C₂) := by rfl
+    cssDistENat C₁ C₂ = min (cssDistX C₁ C₂) (cssDistZ C₁ C₂) :=
+  Coding.cssDistanceENat_def C₂ C₁
 
 /-- Natural-number quantum CSS minimum distance (`0` when `cssDistENat C₁ C₂ = ⊤`). -/
 noncomputable def cssDist (C₁ C₂ : LinearCode (ZMod 2) ι) : ℕ :=
@@ -565,22 +331,17 @@ theorem cssDist_def (C₁ C₂ : LinearCode (ZMod 2) ι) :
 theorem cssDistX_le {C₁ C₂ : LinearCode (ZMod 2) ι} {x : ι → ZMod 2}
     (hx₁ : x ∈ C₁) (hx₂ : x ∉ C₂) :
     cssDistX C₁ C₂ ≤ hammingNorm x :=
-  sInf_le ⟨x, hx₁, hx₂, rfl⟩
+  Set.hammingMinWeightENat_le (E := (C₁ : Set (ι → ZMod 2)) \ C₂) ⟨hx₁, hx₂⟩
 
 /-- Every logical `Z`-representative `z ∈ C₂^⊥ \ C₁^⊥` upper-bounds `cssDistZ C₁ C₂`. -/
 theorem cssDistZ_le {C₁ C₂ : LinearCode (ZMod 2) ι} {z : ι → ZMod 2}
     (hz₂ : z ∈ C₂.euclideanDual) (hz₁ : z ∉ C₁.euclideanDual) :
     cssDistZ C₁ C₂ ≤ hammingNorm z :=
-  sInf_le ⟨z, hz₂, hz₁, rfl⟩
+  cssDistX_le hz₂ hz₁
 
 theorem le_cssDistX_iff {C₁ C₂ : LinearCode (ZMod 2) ι} {d : ℕ∞} :
     d ≤ cssDistX C₁ C₂ ↔ ∀ x ∈ C₁, x ∉ C₂ → d ≤ hammingNorm x := by
-  rw [cssDistX_def, le_sInf_iff]
-  constructor
-  · intro h x hx₁ hx₂
-    exact h (hammingNorm x : ℕ∞) ⟨x, hx₁, hx₂, rfl⟩
-  · rintro h _ ⟨x, hx₁, hx₂, rfl⟩
-    exact h x hx₁ hx₂
+  simp only [cssDistX, Set.le_hammingMinWeightENat_iff, Set.mem_sdiff, SetLike.mem_coe, and_imp]
 
 theorem le_cssDistZ_iff {C₁ C₂ : LinearCode (ZMod 2) ι} {d : ℕ∞} :
     d ≤ cssDistZ C₁ C₂ ↔
@@ -590,8 +351,8 @@ theorem le_cssDistZ_iff {C₁ C₂ : LinearCode (ZMod 2) ι} {d : ℕ∞} :
 theorem le_cssDistENat_iff {C₁ C₂ : LinearCode (ZMod 2) ι} {d : ℕ∞} :
     d ≤ cssDistENat C₁ C₂ ↔
       (∀ x ∈ C₁, x ∉ C₂ → d ≤ hammingNorm x) ∧
-      (∀ z ∈ C₂.euclideanDual, z ∉ C₁.euclideanDual → d ≤ hammingNorm z) := by
-  rw [cssDistENat_def, le_min_iff, le_cssDistX_iff, le_cssDistZ_iff]
+      (∀ z ∈ C₂.euclideanDual, z ∉ C₁.euclideanDual → d ≤ hammingNorm z) :=
+  Coding.le_cssDistanceENat_iff
 
 /-- Equivalence of `cssDistENat C₁ C₂` with the minimum support weight in
 `N(S) \ S = (C₁ × C₂^⊥) \ (C₂ × C₁^⊥)`. -/
@@ -599,24 +360,9 @@ theorem cssDistENat_eq_supportWeight_sInf (C₁ C₂ : LinearCode (ZMod 2) ι) :
     cssDistENat C₁ C₂ = sInf {d : ℕ∞ | ∃ x z,
       x ∈ C₁ ∧ z ∈ C₂.euclideanDual ∧ ¬(x ∈ C₂ ∧ z ∈ C₁.euclideanDual) ∧
       (supportWeight x z : ℕ∞) = d} := by
-  apply le_antisymm
-  · rw [le_sInf_iff]
-    rintro _ ⟨x, z, hx, hz, hnot, rfl⟩
-    rw [cssDistENat_def]
-    by_cases hx₂ : x ∈ C₂
-    · have hz₁ : z ∉ C₁.euclideanDual := fun hz₁ ↦ hnot ⟨hx₂, hz₁⟩
-      exact le_trans (min_le_right _ _)
-        (le_trans (cssDistZ_le hz hz₁) (Nat.cast_le.mpr (hammingNorm_right_le_supportWeight x z)))
-    · exact le_trans (min_le_left _ _)
-        (le_trans (cssDistX_le hx hx₂) (Nat.cast_le.mpr (hammingNorm_left_le_supportWeight x z)))
-  · rw [le_cssDistENat_iff]
-    constructor
-    · intro x hx₁ hx₂
-      refine sInf_le ⟨x, 0, hx₁, Submodule.zero_mem _, fun ⟨h, _⟩ ↦ hx₂ h, ?_⟩
-      simp
-    · intro z hz₂ hz₁
-      refine sInf_le ⟨0, z, Submodule.zero_mem _, hz₂, fun ⟨_, h⟩ ↦ hz₁ h, ?_⟩
-      simp
+  rw [cssDistENat]
+  simp only [supportWeight]
+  exact Coding.cssDistanceENat_eq_pauliWeight_sInf C₂ C₁
 
 /-- Classical lower bound on `cssDistX`: `d(C₁) ≤ d_X`. -/
 theorem hammingMinDistENat_le_cssDistX (C₁ C₂ : LinearCode (ZMod 2) ι) :
@@ -638,20 +384,15 @@ theorem hammingMinDistENat_euclideanDual_le_cssDistZ (C₁ C₂ : LinearCode (ZM
 theorem min_hammingMinDistENat_le_cssDistENat (C₁ C₂ : LinearCode (ZMod 2) ι) :
     min (Set.hammingMinDistENat (C₁ : Set (ι → ZMod 2)))
         (Set.hammingMinDistENat (C₂.euclideanDual : Set (ι → ZMod 2))) ≤
-      cssDistENat C₁ C₂ :=
-  min_le_min (hammingMinDistENat_le_cssDistX C₁ C₂)
+      cssDistENat C₁ C₂ := by
+  rw [cssDistENat_def]
+  exact min_le_min (hammingMinDistENat_le_cssDistX C₁ C₂)
     (hammingMinDistENat_euclideanDual_le_cssDistZ C₁ C₂)
 
 /-- When `C₂ < C₁`, `cssDistENat C₁ C₂` is finite and coerces from `cssDist C₁ C₂`. -/
 theorem cssDistENat_lt_top_of_lt {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ < C₁) :
-    cssDistENat C₁ C₂ < ⊤ := by
-  have hnot : ¬(C₁ ≤ C₂) := not_le_of_gt h
-  rw [IsConcreteLE.not_le_iff_exists] at hnot
-  obtain ⟨x, hx₁, hx₂⟩ := hnot
-  calc
-    cssDistENat C₁ C₂ ≤ cssDistX C₁ C₂ := min_le_left _ _
-    _ ≤ hammingNorm x := cssDistX_le hx₁ hx₂
-    _ < ⊤ := WithTop.coe_lt_top _
+    cssDistENat C₁ C₂ < ⊤ :=
+  Coding.cssDistanceENat_lt_top_of_lt h
 
 /-- When `C₂ < C₁`, the coercion of `cssDist C₁ C₂` to `ℕ∞` equals `cssDistENat C₁ C₂`. -/
 theorem coe_cssDist_of_lt {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ < C₁) :
@@ -662,14 +403,14 @@ theorem coe_cssDist_of_lt {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ < C₁)
 theorem cssDist_le_hammingNorm_left {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ < C₁)
     {x : ι → ZMod 2} (hx₁ : x ∈ C₁) (hx₂ : x ∉ C₂) :
     cssDist C₁ C₂ ≤ hammingNorm x := by
-  rw [← Nat.cast_le (α := ℕ∞), coe_cssDist_of_lt h]
+  rw [← Nat.cast_le (α := ℕ∞), coe_cssDist_of_lt h, cssDistENat_def]
   exact le_trans (min_le_left _ _) (cssDistX_le hx₁ hx₂)
 
 /-- Exact `cssDist` upper bound from any logical `Z`-error `z ∈ C₂^⊥ \ C₁^⊥` when `C₂ < C₁`. -/
 theorem cssDist_le_hammingNorm_right {C₁ C₂ : LinearCode (ZMod 2) ι} (h : C₂ < C₁)
     {z : ι → ZMod 2} (hz₂ : z ∈ C₂.euclideanDual) (hz₁ : z ∉ C₁.euclideanDual) :
     cssDist C₁ C₂ ≤ hammingNorm z := by
-  rw [← Nat.cast_le (α := ℕ∞), coe_cssDist_of_lt h]
+  rw [← Nat.cast_le (α := ℕ∞), coe_cssDist_of_lt h, cssDistENat_def]
   exact le_trans (min_le_right _ _) (cssDistZ_le hz₂ hz₁)
 
 end CSSDistance
@@ -714,8 +455,9 @@ theorem cssDistX_ge_of_isCSSTPair {C₁ C₂ : LinearCode (ZMod 2) ι} (h : IsCS
 /-- Extended-natural CSS-T minimum distance lower bound:
 if `(C₁, C₂)` is a binary CSS-T pair, then `d_∞(C₂^⊥) ≤ d_∞(Q(C₁, C₂))`. -/
 theorem cssDistENat_ge_of_isCSSTPair {C₁ C₂ : LinearCode (ZMod 2) ι} (h : IsCSSTPair C₁ C₂) :
-    Set.hammingMinDistENat (C₂.euclideanDual : Set (ι → ZMod 2)) ≤ cssDistENat C₁ C₂ :=
-  le_min (cssDistX_ge_of_isCSSTPair h) (hammingMinDistENat_euclideanDual_le_cssDistZ C₁ C₂)
+    Set.hammingMinDistENat (C₂.euclideanDual : Set (ι → ZMod 2)) ≤ cssDistENat C₁ C₂ := by
+  rw [cssDistENat_def]
+  exact le_min (cssDistX_ge_of_isCSSTPair h) (hammingMinDistENat_euclideanDual_le_cssDistZ C₁ C₂)
 
 /-- Natural-number CSS-T minimum distance lower bound for nondegenerate dimension `C₂ < C₁`:
 `d(C₂^⊥) ≤ cssDist C₁ C₂`. -/

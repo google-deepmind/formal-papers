@@ -54,6 +54,11 @@ the real projective plane $\mathbb{R}\mathrm{P}^2$:
   `Topology.SurfaceBraidGroup.natCard_compactRealProjectivePlane_two`,
   `Topology.SurfaceBraidGroup.finite_compactRealProjectivePlane_two`,
   `Topology.SurfaceBraidGroup.not_isLeftOrderable_compactRealProjectivePlane_two`
+
+## References
+
+* R. M. de A. Cruz, *Intermediate subgroups of braid groups are not bi-orderable*,
+  arXiv:2510.24947 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -80,7 +85,7 @@ private lemma sphereTwo_retract_vec_ne_zero {x y : CompactTwoSphere} (hxy : x �
       (1 - (t : ℝ)) • (x : EuclideanSpace ℝ (Fin 3)) := sub_eq_zero.mp h0
   have hn := congrArg norm heq
   rw [norm_smul, norm_smul, norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y, mul_one, mul_one,
-    Real.norm_of_nonneg t.2.1, Real.norm_of_nonneg (sub_nonneg.mpr t.2.2)] at hn
+    Real.norm_of_nonneg t.property.1, Real.norm_of_nonneg (sub_nonneg.mpr t.property.2)] at hn
   have ht : (t : ℝ) = 1 / 2 := by linarith
   rw [ht, show (1 : ℝ) - 1 / 2 = 1 / 2 by ring] at heq
   exact hxy (Subtype.ext (smul_right_injective _ (by norm_num : (1 / 2 : ℝ) ≠ 0) heq).symm)
@@ -108,9 +113,9 @@ private lemma sphereTwo_retract_normalize_ne {x y : CompactTwoSphere} (hxy : x �
   have hpos : 0 < ‖w‖ := norm_pos_iff.mpr hw0
   have hn := congrArg norm hcomb
   rw [norm_smul, norm_smul, norm_eq_of_mem_sphere x, norm_eq_of_mem_sphere y, mul_one, mul_one,
-    Real.norm_of_nonneg t.2.1,
-    Real.norm_of_nonneg (by linarith [t.2.2])] at hn
-  have ht : (t : ℝ) ≠ 0 := by linarith [t.2.2]
+    Real.norm_of_nonneg t.property.1,
+    Real.norm_of_nonneg (by linarith [t.property.2])] at hn
+  have ht : (t : ℝ) ≠ 0 := by linarith [t.property.2]
   rw [← hn] at hcomb
   exact hxy (Subtype.ext (smul_right_injective _ ht hcomb).symm)
 
@@ -159,15 +164,15 @@ def compactTwoSphereTwoHomotopyEquiv :
     continuous_toFun := continuous_iff.mpr fun i ↦ by
       have ht : Continuous
           (fun tp : unitInterval × OrderedConfigurationSpace CompactTwoSphere (Fin 2) ↦
-            (tp.1 : ℝ)) := continuous_subtype_val.comp continuous_fst
+            (tp.1 : ℝ)) := continuous_subtypeVal.comp continuous_fst
       have hp0 : Continuous
           (fun tp : unitInterval × OrderedConfigurationSpace CompactTwoSphere (Fin 2) ↦
             (tp.2 0 : EuclideanSpace ℝ (Fin 3))) :=
-        continuous_subtype_val.comp ((continuous_eval 0).comp continuous_snd)
+        continuous_subtypeVal.comp ((continuous_eval 0).comp continuous_snd)
       have hp1 : Continuous
           (fun tp : unitInterval × OrderedConfigurationSpace CompactTwoSphere (Fin 2) ↦
             (tp.2 1 : EuclideanSpace ℝ (Fin 3))) :=
-        continuous_subtype_val.comp ((continuous_eval 1).comp continuous_snd)
+        continuous_subtypeVal.comp ((continuous_eval 1).comp continuous_snd)
       have hw : Continuous
           (fun tp : unitInterval × OrderedConfigurationSpace CompactTwoSphere (Fin 2) ↦
             (tp.1 : ℝ) • (tp.2 1 : EuclideanSpace ℝ (Fin 3)) -
@@ -319,11 +324,11 @@ private lemma preimage_rp2ProdConfigSet_eq :
 private def rp2OrderedTwoHomeomorphProd :
     OrderedConfigurationSpace CompactRealProjectivePlane (Fin 2) ≃ₜ ↥rp2ProdConfigSet where
   toFun p := ⟨(p 0, p 1), p.apply_ne (by decide)⟩
-  invFun q := ⟨![q.1.1, q.1.2], fun i j hij ↦ by
+  invFun q := ⟨![q.val.1, q.val.2], fun i j hij ↦ by
     fin_cases i <;> fin_cases j
     · rfl
-    · exact False.elim (q.2 (by simpa using hij))
-    · exact False.elim (q.2 (by simpa using hij.symm))
+    · exact False.elim (q.property (by simpa using hij))
+    · exact False.elim (q.property (by simpa using hij.symm))
     · rfl⟩
   left_inv p := by ext i; fin_cases i <;> rfl
   right_inv q := by ext <;> rfl
@@ -332,8 +337,8 @@ private def rp2OrderedTwoHomeomorphProd :
       (OrderedConfigurationSpace.continuous_eval 1)).subtype_mk _
   continuous_invFun := OrderedConfigurationSpace.continuous_iff.mpr fun i ↦ by
     fin_cases i
-    · exact continuous_fst.comp continuous_subtype_val
-    · exact continuous_snd.comp continuous_subtype_val
+    · exact continuous_fst.comp continuous_subtypeVal
+    · exact continuous_snd.comp continuous_subtypeVal
 
 private def rp2TwoCoverMap :
     ↥rp2TwoCoverSet → OrderedConfigurationSpace CompactRealProjectivePlane (Fin 2) :=
@@ -353,12 +358,12 @@ private lemma isCoveringMap_rp2TwoCoverMap : IsCoveringMap rp2TwoCoverMap := by
 
 private lemma rp2TwoCoverMap_apply_eq (w : ↥rp2TwoCoverSet) :
     rp2TwoCoverMap w =
-      ⟨![TauCeti.RealProjectiveSpace.mk 2 w.1.1, TauCeti.RealProjectiveSpace.mk 2 w.1.2],
+      ⟨![TauCeti.RealProjectiveSpace.mk 2 w.val.1, TauCeti.RealProjectiveSpace.mk 2 w.val.2],
         fun i j hij ↦ by
-          have hne : TauCeti.RealProjectiveSpace.mk 2 w.1.1 ≠
-              TauCeti.RealProjectiveSpace.mk 2 w.1.2 := by
+          have hne : TauCeti.RealProjectiveSpace.mk 2 w.val.1 ≠
+              TauCeti.RealProjectiveSpace.mk 2 w.val.2 := by
             rw [ne_eq, TauCeti.RealProjectiveSpace.mk_eq_mk_iff]
-            exact not_or.mpr w.2
+            exact not_or.mpr w.property
           fin_cases i <;> fin_cases j
           · rfl
           · exact False.elim (hne (by simpa using hij))
@@ -402,7 +407,7 @@ private lemma rp2TwoCoverMap_fiber_natCard
   let toF : ℤˣ × ℤˣ → rp2TwoCoverMap ⁻¹' {p} := fun ε ↦
     ⟨⟨(ε.1 • u₀, ε.2 • v₀), toFun_mem ε⟩, toFun_fib ε⟩
   let invF : rp2TwoCoverMap ⁻¹' {p} → ℤˣ × ℤˣ := fun w ↦
-    (if w.1.1.1 = u₀ then 1 else -1, if w.1.1.2 = v₀ then 1 else -1)
+    (if w.val.val.1 = u₀ then 1 else -1, if w.val.val.2 = v₀ then 1 else -1)
   have hleft : Function.LeftInverse invF toF := fun ⟨ε₁, ε₂⟩ ↦ by
     dsimp [invF, toF]
     refine Prod.ext ?_ ?_
@@ -425,11 +430,11 @@ private lemma rp2TwoCoverMap_fiber_natCard
             ((intUnits_neg_one_smul_sphere v₀).symm.trans h))
         · rfl
   have hright : Function.RightInverse invF toF := fun w ↦ by
-    have hw : rp2TwoCoverMap w.1 = p := w.2
+    have hw : rp2TwoCoverMap w.val = p := w.property
     rw [rp2TwoCoverMap_apply_eq] at hw
-    have h1 : TauCeti.RealProjectiveSpace.mk 2 w.1.1.1 = p 0 :=
+    have h1 : TauCeti.RealProjectiveSpace.mk 2 w.val.val.1 = p 0 :=
       congrArg (fun f : OrderedConfigurationSpace CompactRealProjectivePlane (Fin 2) ↦ f 0) hw
-    have h2 : TauCeti.RealProjectiveSpace.mk 2 w.1.1.2 = p 1 :=
+    have h2 : TauCeti.RealProjectiveSpace.mk 2 w.val.val.2 = p 1 :=
       congrArg (fun f : OrderedConfigurationSpace CompactRealProjectivePlane (Fin 2) ↦ f 1) hw
     rw [← hu₀, TauCeti.RealProjectiveSpace.mk_eq_mk_iff] at h1
     rw [← hv₀, TauCeti.RealProjectiveSpace.mk_eq_mk_iff] at h2
@@ -544,144 +549,145 @@ private lemma gramSchmidt_normalize_mem_cover {u v : CompactTwoSphere}
 
 private lemma stiefel_mem_rp2TwoCoverSet
     (f : TauCeti.stiefel (EuclideanSpace ℝ (Fin 3)) 2) :
-    (⟨f.1 0, mem_sphere_zero_iff_norm.mpr (TauCeti.norm_eq_one_of_mem_stiefel f.2 0)⟩,
-      ⟨f.1 1, mem_sphere_zero_iff_norm.mpr (TauCeti.norm_eq_one_of_mem_stiefel f.2 1)⟩) ∈
+    (⟨f.val 0, mem_sphere_zero_iff_norm.mpr (TauCeti.norm_eq_one_of_mem_stiefel f.property 0)⟩,
+      ⟨f.val 1,
+        mem_sphere_zero_iff_norm.mpr (TauCeti.norm_eq_one_of_mem_stiefel f.property 1)⟩) ∈
       rp2TwoCoverSet := by
-  obtain ⟨h0, _, h01⟩ := TauCeti.mem_stiefel_two_iff.mp f.2
+  obtain ⟨h0, _, h01⟩ := TauCeti.mem_stiefel_two_iff.mp f.property
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hv : f.1 0 = f.1 1 := congrArg Subtype.val h
+  · have hv : f.val 0 = f.val 1 := congrArg Subtype.val h
     rw [← hv, real_inner_self_eq_norm_sq, h0] at h01
     norm_num at h01
-  · have hv : f.1 0 = -f.1 1 := congrArg Subtype.val h
-    have : f.1 1 = -f.1 0 := neg_eq_iff_eq_neg.mp hv.symm
+  · have hv : f.val 0 = -f.val 1 := congrArg Subtype.val h
+    have : f.val 1 = -f.val 0 := neg_eq_iff_eq_neg.mp hv.symm
     rw [this, inner_neg_right, real_inner_self_eq_norm_sq, h0] at h01
     norm_num at h01
 
 private def rp2TwoCoverHomotopyEquivStiefel :
     ↥rp2TwoCoverSet ≃ₕ TauCeti.stiefel (EuclideanSpace ℝ (Fin 3)) 2 where
   toFun :=
-    { toFun := fun uv ↦ ⟨![uv.1.1.1,
-        NormedSpace.normalize ((uv.1.2 : EuclideanSpace ℝ (Fin 3)) -
-          ⟪(uv.1.1 : EuclideanSpace ℝ (Fin 3)), (uv.1.2 : EuclideanSpace ℝ (Fin 3))⟫ •
-            (uv.1.1 : EuclideanSpace ℝ (Fin 3)))], by
+    { toFun := fun uv ↦ ⟨![uv.val.1.val,
+        NormedSpace.normalize ((uv.val.2 : EuclideanSpace ℝ (Fin 3)) -
+          ⟪(uv.val.1 : EuclideanSpace ℝ (Fin 3)), (uv.val.2 : EuclideanSpace ℝ (Fin 3))⟫ •
+            (uv.val.1 : EuclideanSpace ℝ (Fin 3)))], by
         rw [TauCeti.mem_stiefel_two_iff]
-        set u := (uv.1.1 : EuclideanSpace ℝ (Fin 3))
-        set v := (uv.1.2 : EuclideanSpace ℝ (Fin 3))
+        set u := (uv.val.1 : EuclideanSpace ℝ (Fin 3))
+        set v := (uv.val.2 : EuclideanSpace ℝ (Fin 3))
         have hw0 : v - ⟪u, v⟫ • u ≠ 0 := by
-          simpa using gramSchmidt_vec_ne_zero uv.2 1
-        refine ⟨norm_eq_of_mem_sphere uv.1.1, NormedSpace.norm_normalize hw0, ?_⟩
+          simpa using gramSchmidt_vec_ne_zero uv.property 1
+        refine ⟨norm_eq_of_mem_sphere uv.val.1, NormedSpace.norm_normalize hw0, ?_⟩
         simp only [Matrix.cons_val_zero, Matrix.cons_val_one, NormedSpace.normalize,
           inner_smul_right, inner_sub_right, real_inner_self_eq_norm_sq]
-        rw [norm_eq_of_mem_sphere uv.1.1]
+        rw [norm_eq_of_mem_sphere uv.val.1]
         ring⟩
       continuous_toFun := by
-        have hu : Continuous fun uv : ↥rp2TwoCoverSet ↦ (uv.1.1 : EuclideanSpace ℝ (Fin 3)) :=
-          continuous_subtype_val.comp (continuous_fst.comp continuous_subtype_val)
-        have hv : Continuous fun uv : ↥rp2TwoCoverSet ↦ (uv.1.2 : EuclideanSpace ℝ (Fin 3)) :=
-          continuous_subtype_val.comp (continuous_snd.comp continuous_subtype_val)
+        have hu : Continuous fun uv : ↥rp2TwoCoverSet ↦ (uv.val.1 : EuclideanSpace ℝ (Fin 3)) :=
+          continuous_subtypeVal.comp (continuous_fst.comp continuous_subtypeVal)
+        have hv : Continuous fun uv : ↥rp2TwoCoverSet ↦ (uv.val.2 : EuclideanSpace ℝ (Fin 3)) :=
+          continuous_subtypeVal.comp (continuous_snd.comp continuous_subtypeVal)
         have hinner : Continuous fun uv : ↥rp2TwoCoverSet ↦
-            ⟪(uv.1.1 : EuclideanSpace ℝ (Fin 3)), (uv.1.2 : EuclideanSpace ℝ (Fin 3))⟫ :=
+            ⟪(uv.val.1 : EuclideanSpace ℝ (Fin 3)), (uv.val.2 : EuclideanSpace ℝ (Fin 3))⟫ :=
           Continuous.inner hu hv
         have hw : Continuous fun uv : ↥rp2TwoCoverSet ↦
-            (uv.1.2 : EuclideanSpace ℝ (Fin 3)) -
-              ⟪(uv.1.1 : EuclideanSpace ℝ (Fin 3)), (uv.1.2 : EuclideanSpace ℝ (Fin 3))⟫ •
-                (uv.1.1 : EuclideanSpace ℝ (Fin 3)) :=
+            (uv.val.2 : EuclideanSpace ℝ (Fin 3)) -
+              ⟪(uv.val.1 : EuclideanSpace ℝ (Fin 3)), (uv.val.2 : EuclideanSpace ℝ (Fin 3))⟫ •
+                (uv.val.1 : EuclideanSpace ℝ (Fin 3)) :=
           hv.sub (hinner.smul hu)
         have hnorm : Continuous fun uv : ↥rp2TwoCoverSet ↦
-            ‖(uv.1.2 : EuclideanSpace ℝ (Fin 3)) -
-              ⟪(uv.1.1 : EuclideanSpace ℝ (Fin 3)), (uv.1.2 : EuclideanSpace ℝ (Fin 3))⟫ •
-                (uv.1.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ :=
+            ‖(uv.val.2 : EuclideanSpace ℝ (Fin 3)) -
+              ⟪(uv.val.1 : EuclideanSpace ℝ (Fin 3)), (uv.val.2 : EuclideanSpace ℝ (Fin 3))⟫ •
+                (uv.val.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ :=
           hw.norm.inv₀ fun uv ↦ norm_ne_zero_iff.mpr
-            (by simpa using gramSchmidt_vec_ne_zero uv.2 1)
+            (by simpa using gramSchmidt_vec_ne_zero uv.property 1)
         refine Continuous.subtype_mk (continuous_pi fun i ↦ ?_) _
         fin_cases i
         · exact hu
         · change Continuous fun uv : ↥rp2TwoCoverSet ↦
-            ‖(uv.1.2 : EuclideanSpace ℝ (Fin 3)) -
-              ⟪(uv.1.1 : EuclideanSpace ℝ (Fin 3)), (uv.1.2 : EuclideanSpace ℝ (Fin 3))⟫ •
-                (uv.1.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ •
-              ((uv.1.2 : EuclideanSpace ℝ (Fin 3)) -
-                ⟪(uv.1.1 : EuclideanSpace ℝ (Fin 3)), (uv.1.2 : EuclideanSpace ℝ (Fin 3))⟫ •
-                  (uv.1.1 : EuclideanSpace ℝ (Fin 3)))
+            ‖(uv.val.2 : EuclideanSpace ℝ (Fin 3)) -
+              ⟪(uv.val.1 : EuclideanSpace ℝ (Fin 3)), (uv.val.2 : EuclideanSpace ℝ (Fin 3))⟫ •
+                (uv.val.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ •
+              ((uv.val.2 : EuclideanSpace ℝ (Fin 3)) -
+                ⟪(uv.val.1 : EuclideanSpace ℝ (Fin 3)), (uv.val.2 : EuclideanSpace ℝ (Fin 3))⟫ •
+                  (uv.val.1 : EuclideanSpace ℝ (Fin 3)))
           exact hnorm.smul hw }
   invFun :=
-    { toFun := fun f ↦ ⟨(⟨f.1 0, mem_sphere_zero_iff_norm.mpr
-           (TauCeti.norm_eq_one_of_mem_stiefel f.2 0)⟩,
-        ⟨f.1 1, mem_sphere_zero_iff_norm.mpr (TauCeti.norm_eq_one_of_mem_stiefel f.2 1)⟩),
+    { toFun := fun f ↦ ⟨(⟨f.val 0, mem_sphere_zero_iff_norm.mpr
+           (TauCeti.norm_eq_one_of_mem_stiefel f.property 0)⟩,
+        ⟨f.val 1, mem_sphere_zero_iff_norm.mpr (TauCeti.norm_eq_one_of_mem_stiefel f.property 1)⟩),
         stiefel_mem_rp2TwoCoverSet f⟩
       continuous_toFun := by
-        have hf0 : Continuous fun f : TauCeti.stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦ f.1 0 :=
-          (continuous_apply 0).comp continuous_subtype_val
-        have hf1 : Continuous fun f : TauCeti.stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦ f.1 1 :=
-          (continuous_apply 1).comp continuous_subtype_val
+        have hf0 : Continuous fun f : TauCeti.stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦ f.val 0 :=
+          (continuous_apply 0).comp continuous_subtypeVal
+        have hf1 : Continuous fun f : TauCeti.stiefel (EuclideanSpace ℝ (Fin 3)) 2 ↦ f.val 1 :=
+          (continuous_apply 1).comp continuous_subtypeVal
         exact Continuous.subtype_mk
           ((hf0.subtype_mk _).prodMk (hf1.subtype_mk _)) _ }
   left_inv := ⟨{
     toFun := fun tuv ↦
       let s : ℝ := 1 - (tuv.1 : ℝ)
-      ⟨(tuv.2.1.1, ⟨NormedSpace.normalize
-          ((tuv.2.1.2 : EuclideanSpace ℝ (Fin 3)) -
-            (s * ⟪(tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)),
-              (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3))⟫) •
-              (tuv.2.1.1 : EuclideanSpace ℝ (Fin 3))), by
+      ⟨(tuv.2.val.1, ⟨NormedSpace.normalize
+          ((tuv.2.val.2 : EuclideanSpace ℝ (Fin 3)) -
+            (s * ⟪(tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)),
+              (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3))⟫) •
+              (tuv.2.val.1 : EuclideanSpace ℝ (Fin 3))), by
         rw [mem_sphere_zero_iff_norm]
-        exact NormedSpace.norm_normalize (gramSchmidt_vec_ne_zero tuv.2.2 s)⟩),
-       gramSchmidt_normalize_mem_cover tuv.2.2 s⟩
+        exact NormedSpace.norm_normalize (gramSchmidt_vec_ne_zero tuv.2.property s)⟩),
+       gramSchmidt_normalize_mem_cover tuv.2.property s⟩
     continuous_toFun := by
       have hs : Continuous fun tuv : unitInterval × ↥rp2TwoCoverSet ↦ 1 - (tuv.1 : ℝ) :=
-        continuous_const.sub (continuous_subtype_val.comp continuous_fst)
+        continuous_const.sub (continuous_subtypeVal.comp continuous_fst)
       have hu : Continuous fun tuv : unitInterval × ↥rp2TwoCoverSet ↦
-          (tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)) :=
-        continuous_subtype_val.comp
-          (continuous_fst.comp (continuous_subtype_val.comp continuous_snd))
+          (tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)) :=
+        continuous_subtypeVal.comp
+          (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd))
       have hv : Continuous fun tuv : unitInterval × ↥rp2TwoCoverSet ↦
-          (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3)) :=
-        continuous_subtype_val.comp
-          (continuous_snd.comp (continuous_subtype_val.comp continuous_snd))
+          (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3)) :=
+        continuous_subtypeVal.comp
+          (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd))
       have hinner : Continuous fun tuv : unitInterval × ↥rp2TwoCoverSet ↦
-          ⟪(tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)), (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3))⟫ :=
+          ⟪(tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)), (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3))⟫ :=
         Continuous.inner hu hv
       have hw : Continuous fun tuv : unitInterval × ↥rp2TwoCoverSet ↦
-          (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3)) -
+          (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3)) -
             ((1 - (tuv.1 : ℝ)) *
-              ⟪(tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)),
-                (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3))⟫) •
-              (tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)) :=
+              ⟪(tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)),
+                (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3))⟫) •
+              (tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)) :=
         hv.sub ((hs.mul hinner).smul hu)
       have hnorm : Continuous fun tuv : unitInterval × ↥rp2TwoCoverSet ↦
-          ‖(tuv.2.1.2 : EuclideanSpace ℝ (Fin 3)) -
+          ‖(tuv.2.val.2 : EuclideanSpace ℝ (Fin 3)) -
             ((1 - (tuv.1 : ℝ)) *
-              ⟪(tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)),
-                (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3))⟫) •
-              (tuv.2.1.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ :=
+              ⟪(tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)),
+                (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3))⟫) •
+              (tuv.2.val.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ :=
         hw.norm.inv₀ fun tuv ↦ norm_ne_zero_iff.mpr
-          (gramSchmidt_vec_ne_zero tuv.2.2 (1 - (tuv.1 : ℝ)))
+          (gramSchmidt_vec_ne_zero tuv.2.property (1 - (tuv.1 : ℝ)))
       refine Continuous.subtype_mk
-        ((continuous_fst.comp (continuous_subtype_val.comp continuous_snd)).prodMk
+        ((continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)).prodMk
           (Continuous.subtype_mk ?_ _)) _
       change Continuous fun tuv : unitInterval × ↥rp2TwoCoverSet ↦
-        ‖(tuv.2.1.2 : EuclideanSpace ℝ (Fin 3)) -
+        ‖(tuv.2.val.2 : EuclideanSpace ℝ (Fin 3)) -
           ((1 - (tuv.1 : ℝ)) *
-            ⟪(tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)),
-              (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3))⟫) •
-            (tuv.2.1.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ •
-          ((tuv.2.1.2 : EuclideanSpace ℝ (Fin 3)) -
+            ⟪(tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)),
+              (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3))⟫) •
+            (tuv.2.val.1 : EuclideanSpace ℝ (Fin 3))‖⁻¹ •
+          ((tuv.2.val.2 : EuclideanSpace ℝ (Fin 3)) -
             ((1 - (tuv.1 : ℝ)) *
-              ⟪(tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)),
-                (tuv.2.1.2 : EuclideanSpace ℝ (Fin 3))⟫) •
-              (tuv.2.1.1 : EuclideanSpace ℝ (Fin 3)))
+              ⟪(tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)),
+                (tuv.2.val.2 : EuclideanSpace ℝ (Fin 3))⟫) •
+              (tuv.2.val.1 : EuclideanSpace ℝ (Fin 3)))
       exact hnorm.smul hw
     map_zero_left := fun uv ↦ Subtype.ext (Prod.ext rfl (Subtype.ext (by
       dsimp
       simp)))
     map_one_left := fun uv ↦ Subtype.ext (Prod.ext rfl (Subtype.ext (by
       dsimp
-      simp [NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere uv.1.2)]))) }⟩
+      simp [NormedSpace.normalize_eq_self_of_norm_eq_one (norm_eq_of_mem_sphere uv.val.2)]))) }⟩
   right_inv := ⟨{
     toFun := fun tf ↦ tf.2
     continuous_toFun := continuous_snd
     map_zero_left := fun f ↦ by
-      obtain ⟨_, h1, h01⟩ := TauCeti.mem_stiefel_two_iff.mp f.2
+      obtain ⟨_, h1, h01⟩ := TauCeti.mem_stiefel_two_iff.mp f.property
       ext i
       fin_cases i
       · rfl
@@ -730,14 +736,15 @@ theorem natCard_compactRealProjectivePlane_two
     rfl
   let cov := isCoveringMap_rp2TwoCoverMap
   have hindex :
-      (FundamentalGroup.mapOfEq ⟨rp2TwoCoverMap, cov.continuous⟩ e₀.2).range.index = 4 := by
+      (FundamentalGroup.mapOfEq ⟨rp2TwoCoverMap, cov.continuous⟩ e₀.property).range.index = 4 := by
     rw [← cov.card_fiber_eq_index e₀, hfib_card]
   have hcard_range :
-      Nat.card (FundamentalGroup.mapOfEq ⟨rp2TwoCoverMap, cov.continuous⟩ e₀.2).range = 2 := by
+      Nat.card (FundamentalGroup.mapOfEq ⟨rp2TwoCoverMap, cov.continuous⟩ e₀.property).range =
+        2 := by
     rw [Nat.card_congr
-      (MonoidHom.ofInjective (cov.mapOfEq_injective e₀.2)).symm.toEquiv, hcard_E]
+      (MonoidHom.ofInjective (cov.mapOfEq_injective e₀.property)).symm.toEquiv, hcard_E]
   have hmul := Subgroup.card_mul_index
-    (FundamentalGroup.mapOfEq ⟨rp2TwoCoverMap, cov.continuous⟩ e₀.2).range
+    (FundamentalGroup.mapOfEq ⟨rp2TwoCoverMap, cov.continuous⟩ e₀.property).range
   rw [hcard_range, hindex] at hmul
   exact hmul.symm
 

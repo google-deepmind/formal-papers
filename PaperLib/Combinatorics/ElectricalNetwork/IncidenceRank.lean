@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import PaperLib.Combinatorics.ElectricalNetwork.SpanningTrees
+public import PaperLib.Combinatorics.Graph.Tree
 public import PaperLib.Combinatorics.ElectricalNetwork.SusceptancePTDF
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Rank
@@ -50,6 +50,11 @@ multigraphs (`Graph V E`).
 - Concrete witnesses on the three-bus triangle network
   (`ElectricalNetwork.triangle_incidence_witness`,
   `ElectricalNetwork.triangle_spanningTree_witness`).
+
+## References
+
+* Ke Sun, Iñaki Esnaola, H. Vincent Poor, *Stealth Attacks Against Moving Target Defense for
+  Smart Grid*, arXiv:2411.16024 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -152,7 +157,7 @@ theorem ker_toLin'_directedIncidenceMatrix_transpose {fromNode toNode : E → V}
     LinearMap.ker (Matrix.toLin' (directedIncidenceMatrix fromNode toNode)ᵀ) =
       Submodule.span ℝ {fun _ : V ↦ (1 : ℝ)} := by
   ext θ
-  rw [LinearMap.mem_ker, Matrix.toLin'_apply,
+  rw [LinearMap.mem_ker, Matrix.toLin'_apply', Matrix.mulVecLin_apply,
     directedIncidenceMatrix_transpose_mulVec_eq_zero_iff_const hconn, Submodule.mem_span_singleton]
   constructor
   · intro h
@@ -178,12 +183,12 @@ theorem rank_directedIncidenceMatrix_transpose [Finite E] {fromNode toNode : E �
   have := Fintype.ofFinite E
   have hrk := LinearMap.finrank_range_add_finrank_ker
     (Matrix.toLin' (directedIncidenceMatrix fromNode toNode)ᵀ)
-  rw [finrank_ker_toLin'_directedIncidenceMatrix_transpose hconn, Module.finrank_pi] at hrk
-  change (directedIncidenceMatrix fromNode toNode)ᵀ.rank + 1 = Fintype.card V at hrk
+  rw [finrank_ker_toLin'_directedIncidenceMatrix_transpose hconn, Module.finrank_pi,
+    Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin] at hrk
   omega
 
 /-- On a connected multigraph, `directedIncidenceMatrix fromNode toNode` has rank `|V| - 1`. -/
-theorem rank_directedIncidenceMatrix [Fintype E] {fromNode toNode : E → V}
+theorem rank_directedIncidenceMatrix [Finite E] {fromNode toNode : E → V}
     (hconn : (toMultigraph fromNode toNode).Connected) :
     (directedIncidenceMatrix fromNode toNode).rank = Fintype.card V - 1 := by
   rw [← Matrix.rank_transpose, rank_directedIncidenceMatrix_transpose hconn]
@@ -235,7 +240,7 @@ theorem slackDeletedIncidence_def [DecidableEq V] (fromNode toNode : E → V) (s
 theorem slackDeletedIncidence_apply [DecidableEq V] (fromNode toNode : E → V) (s : V)
     (e : E) (v : {u : V // u ≠ s}) :
     slackDeletedIncidence fromNode toNode s e v =
-      (if v.1 = toNode e then (1 : ℝ) else 0) - (if v.1 = fromNode e then 1 else 0) := by
+      (if v.val = toNode e then (1 : ℝ) else 0) - (if v.val = fromNode e then 1 else 0) := by
   simp [slackDeletedIncidence_def, directedIncidenceMatrix_apply]
 
 /-- Zero-padding `φ : {v // v ≠ s} → ℝ` by `0` at `s` identifies `slackDeletedIncidence *ᵥ φ` with
@@ -250,12 +255,12 @@ theorem slackDeletedIncidence_mulVec_eq [Fintype V] [DecidableEq V]
     ((if v = toNode e then (1 : ℝ) else 0) - (if v = fromNode e then 1 else 0)) *
       (if hv : v = s then 0 else φ ⟨v, hv⟩)
   have hfs : f s = 0 := by simp [f]
-  have hsum : ∑ v : V, f v = ∑ v : {u : V // u ≠ s}, f v.1 := by
+  have hsum : ∑ v : V, f v = ∑ v : {u : V // u ≠ s}, f v.val := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ s), hfs, zero_add]
     exact Finset.sum_subtype (Finset.univ.erase s) (p := (· ≠ s)) (fun x ↦ by simp) f
-  have hL : (slackDeletedIncidence fromNode toNode s *ᵥ φ) e = ∑ v : {u : V // u ≠ s}, f v.1 := by
+  have hL : (slackDeletedIncidence fromNode toNode s *ᵥ φ) e = ∑ v : {u : V // u ≠ s}, f v.val := by
     simp only [mulVec, dotProduct, slackDeletedIncidence_apply, f]
-    exact Finset.sum_congr rfl fun v _ ↦ by simp [v.2]
+    exact Finset.sum_congr rfl fun v _ ↦ by simp [v.property]
   have hR : ((directedIncidenceMatrix fromNode toNode)ᵀ *ᵥ
       (fun v : V ↦ if hv : v = s then 0 else φ ⟨v, hv⟩)) e = ∑ v : V, f v := by
     simp [mulVec, dotProduct, transpose_apply, directedIncidenceMatrix_apply, f]
@@ -290,7 +295,8 @@ theorem rank_slackDeletedIncidence [Fintype V] [Finite E] [DecidableEq V]
   have hrk := LinearMap.finrank_range_add_finrank_ker
     (Matrix.toLin' (slackDeletedIncidence fromNode toNode s))
   rw [ker_toLin'_slackDeletedIncidence_eq_bot hconn s, finrank_bot, add_zero, Module.finrank_pi,
-    Fintype.card_subtype_compl, Fintype.card_subtype_eq] at hrk
+    Fintype.card_subtype_compl, Fintype.card_subtype_eq,
+    Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin] at hrk
   exact hrk
 
 /-- If `M : Matrix m n ℝ` has trivial kernel (`∀ x, M *ᵥ x = 0 → x = 0`) and `w : m → ℝ` is
@@ -372,12 +378,10 @@ theorem ncard_eq_card_sub_one_of_isSpanningTree [Fintype V] [Finite E] {G : Grap
     (hV : V(G) = Set.univ) (hE : E(G) = Set.univ) {S : Set E}
     (hST : (G.restrict S).IsSpanningTree G) :
     S.ncard = Fintype.card V - 1 := by
-  have : Finite V(G) := by rw [hV]; infer_instance
-  have : Finite E(G) := by rw [hE]; infer_instance
-  have hmem : S ∈ G.spanningTreeSets :=
-    (G.mem_spanningTreeSets_iff).mpr ⟨hE ▸ Set.subset_univ S, hST⟩
-  have hcard := (G.mem_spanningTreeSets_iff_connected_and_ncard.mp hmem).2.2
-  rw [hV, Set.ncard_univ, Nat.card_eq_fintype_card] at hcard
+  have : Finite V(G.restrict S) := by rw [Graph.vertexSet_restrict, hV]; infer_instance
+  have hcard := hST.isTree.ncard_vertexSet_eq_ncard_edgeSet_add_one
+  rw [Graph.vertexSet_restrict, hV, Set.ncard_univ, Nat.card_eq_fintype_card,
+    Graph.edgeSet_restrict, hE, Set.univ_inter] at hcard
   omega
 
 /-- Finset version of `ncard_eq_card_sub_one_of_isSpanningTree`. -/
@@ -442,15 +446,15 @@ theorem isSpanningTree_iff_connected_and_ncard_eq [Fintype V] [Finite E] {G : Gr
       (G.restrict S).Connected ∧ S.ncard = Fintype.card V - 1 := by
   refine ⟨fun hST ↦ ⟨hST.isTree.connected, ncard_eq_card_sub_one_of_isSpanningTree hV hE hST⟩, ?_⟩
   rintro ⟨hconn, hcard⟩
-  have : Finite V(G) := by rw [hV]; infer_instance
-  have : Finite E(G) := by rw [hE]; infer_instance
+  have : Finite V(G.restrict S) := by rw [Graph.vertexSet_restrict, hV]; infer_instance
+  have : Finite E(G.restrict S) := Set.toFinite _
   obtain ⟨v, _⟩ := hconn.nonempty
   have hpos : 0 < Fintype.card V := Fintype.card_pos_iff.mpr ⟨v⟩
-  have hVcard : V(G).ncard = Fintype.card V := by
-    rw [hV, Set.ncard_univ, Nat.card_eq_fintype_card]
-  exact (G.mem_spanningTreeSets_iff.mp
-    (G.mem_spanningTreeSets_iff_connected_and_ncard.mpr
-      ⟨hE ▸ Set.subset_univ S, hconn, by omega⟩)).2
+  refine (Graph.isSpanningTree_def _ _).mpr ⟨G.restrict_isSpanningSubgraph S,
+    Graph.isTree_iff_connected_and_ncard_vertexSet_eq.mpr ⟨hconn, ?_⟩⟩
+  rw [Graph.vertexSet_restrict, hV, Set.ncard_univ, Nat.card_eq_fintype_card,
+    Graph.edgeSet_restrict, hE, Set.univ_inter]
+  omega
 
 end SpanningTreeSubgraphs
 

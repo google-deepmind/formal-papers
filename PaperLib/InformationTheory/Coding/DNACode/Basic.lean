@@ -46,6 +46,12 @@ $\Sigma_{\mathrm{DNA}} = \{\mathrm{A, C, T, G}\}$, proved under standard Lean ax
 * `InformationTheory.Coding.relativeMinHammingDist`, `InformationTheory.Coding.dnaCodeRate`,
   `InformationTheory.Coding.exists_dnaCode_all_constraints`,
   `InformationTheory.Coding.exists_homopolymerRun_witness`.
+
+## References
+
+* Shibsankar Das, Krishna Gopal Benerjee, Adrish Banerjee, *On DNA Codes Over the Non-Chain Ring
+  $\mathbb{Z}_4+u\mathbb{Z}_4+u^2\mathbb{Z}_4$ with $u^3=1$*, arXiv:2211.13925 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -379,8 +385,8 @@ theorem gcContent_dnaRevCompl {n : ℕ} (c : DNAWord n) :
 nucleotide `x` and a starting position `s` with `s + ℓ ≤ n` such that all `ℓ` consecutive
 positions `s, s + 1, ..., s + ℓ - 1` equal `x`. -/
 @[expose] def HasHomopolymerRun {n : ℕ} (c : DNAWord n) (ℓ : ℕ) : Prop :=
-  ∃ x : Nucleotide, ∃ s : Fin (n + 1), ∃ hs : s.1 + ℓ ≤ n,
-    ∀ j : Fin ℓ, c ⟨s.1 + j.1, by omega⟩ = x
+  ∃ x : Nucleotide, ∃ s : Fin (n + 1), ∃ hs : s.val + ℓ ≤ n,
+    ∀ j : Fin ℓ, c ⟨s.val + j.val, by omega⟩ = x
 
 instance instDecidableHasHomopolymerRun {n : ℕ} (c : DNAWord n) (ℓ : ℕ) :
     Decidable (HasHomopolymerRun c ℓ) := by
@@ -390,15 +396,15 @@ instance instDecidableHasHomopolymerRun {n : ℕ} (c : DNAWord n) (ℓ : ℕ) :
 /-- Definitional characterization of `HasHomopolymerRun`. -/
 theorem hasHomopolymerRun_iff {n : ℕ} (c : DNAWord n) (ℓ : ℕ) :
     HasHomopolymerRun c ℓ ↔
-      ∃ x : Nucleotide, ∃ s : Fin (n + 1), ∃ hs : s.1 + ℓ ≤ n,
-        ∀ j : Fin ℓ, c ⟨s.1 + j.1, by omega⟩ = x :=
+      ∃ x : Nucleotide, ∃ s : Fin (n + 1), ∃ hs : s.val + ℓ ≤ n,
+        ∀ j : Fin ℓ, c ⟨s.val + j.val, by omega⟩ = x :=
   Iff.rfl
 
 /-- Contiguous homopolymer runs are downward monotone in run-length. -/
 theorem hasHomopolymerRun_mono {n : ℕ} {c : DNAWord n} {ℓ₁ ℓ₂ : ℕ} (hℓ : ℓ₁ ≤ ℓ₂) :
     HasHomopolymerRun c ℓ₂ → HasHomopolymerRun c ℓ₁ := by
   rintro ⟨x, s, hs, hrun⟩
-  exact ⟨x, s, by omega, fun j ↦ hrun ⟨j.1, by omega⟩⟩
+  exact ⟨x, s, by omega, fun j ↦ hrun ⟨j.val, by omega⟩⟩
 
 /-- Watson–Crick complement preserves homopolymer runs. -/
 @[simp]
@@ -420,14 +426,14 @@ theorem hasHomopolymerRun_dnaRev_iff {n : ℕ} (c : DNAWord n) (ℓ : ℕ) :
   suffices h : ∀ (w : DNAWord n), HasHomopolymerRun (dnaRev w) ℓ → HasHomopolymerRun w ℓ by
     exact ⟨h c, fun hc ↦ h (dnaRev c) (by simpa using hc)⟩
   intro w ⟨x, s, hs, hrun⟩
-  have hle : (⟨n - (s.1 + ℓ), by omega⟩ : Fin (n + 1)).1 + ℓ ≤ n := by
+  have hle : (⟨n - (s.val + ℓ), by omega⟩ : Fin (n + 1)).val + ℓ ≤ n := by
     dsimp
     omega
-  refine ⟨x, ⟨n - (s.1 + ℓ), by omega⟩, hle, fun j ↦ ?_⟩
-  have hrev := hrun ⟨ℓ - 1 - j.1, by omega⟩
+  refine ⟨x, ⟨n - (s.val + ℓ), by omega⟩, hle, fun j ↦ ?_⟩
+  have hrev := hrun ⟨ℓ - 1 - j.val, by omega⟩
   rw [dnaRev_apply] at hrev
-  have hid : (⟨s.1 + (ℓ - 1 - j.1), by omega⟩ : Fin n).rev =
-      ⟨n - (s.1 + ℓ) + j.1, by omega⟩ := by
+  have hid : (⟨s.val + (ℓ - 1 - j.val), by omega⟩ : Fin n).rev =
+      ⟨n - (s.val + ℓ) + j.val, by omega⟩ := by
     ext
     dsimp [Fin.rev]
     omega

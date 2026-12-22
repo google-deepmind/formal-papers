@@ -44,6 +44,12 @@ clamping the Erdős–Hajnal exponent to `c := min c₀ 1` handles $K_1$ uniform
 - `SimpleGraph.hasPolyRodl_pathGraph_four`, `SimpleGraph.isViral_pathGraph_four`: corollaries for
   $P_4$, together with positive/negative `[Nontrivial]` witnesses and sharpness witnesses for
   `[Nonempty W₀]`.
+
+## References
+
+* Yang Cai, Vineet Gupta, Yanchen Jiang, Junehyuk Jung, Joonkyung Lee, et al., *The Erdős–Hajnal
+  Property for All Induced Paths and Infinite Families of Sparse Graphs*, (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -115,7 +121,7 @@ private lemma hasPolyRodlFamily_compl_imp {F : ∀ i : ι, SimpleGraph (W i)}
   obtain ⟨S, hres, hcard⟩ := h n Gᶜ hn
     (fun i ↦ by have hi := hfree i; rwa [← isInducedSubgraphFree_compl_iff, compl_compl] at hi)
     ε hε0 hε1
-  exact ⟨S, by rwa [← compl_induce, isEpsRestricted_compl_iff] at hres, hcard⟩
+  exact ⟨S, by rwa [induce_compl, isEpsRestricted_compl_iff] at hres, hcard⟩
 
 @[simp]
 lemma hasPolyRodlFamily_compl_iff (F : ∀ i : ι, SimpleGraph (W i)) :
@@ -129,7 +135,7 @@ private lemma isViralFamily_compl_imp {F : ∀ i : ι, SimpleGraph (W i)}
   refine ⟨d, hd, fun n G hn ε hε0 hε1 hcnt ↦ ?_⟩
   obtain ⟨S, hres, hcard⟩ := h n Gᶜ hn ε hε0 hε1
     (fun i ↦ by have hi := hcnt i; rwa [← indCopyCount_compl, compl_compl] at hi)
-  exact ⟨S, by rwa [← compl_induce, isEpsRestricted_compl_iff] at hres, hcard⟩
+  exact ⟨S, by rwa [induce_compl, isEpsRestricted_compl_iff] at hres, hcard⟩
 
 @[simp]
 lemma isViralFamily_compl_iff (F : ∀ i : ι, SimpleGraph (W i)) :
@@ -377,19 +383,19 @@ private lemma card_homogSubsets_nat_bound {n : ℕ} (G : SimpleGraph (Fin n)) {s
     have hpush : ∀ (J : SimpleGraph (Fin n)), k ≤ (J.induce (X : Set (Fin n))).indepNum →
         ∃ K : Finset (Fin n), J.IsNIndepSet k K ∧ K ⊆ X := fun J hind ↦ by
       obtain ⟨K', hK'⟩ := (J.induce (X : Set (Fin n))).exists_isNIndepSet_indepNum
-      obtain ⟨K₀, hK₀, hK₀c⟩ := Finset.exists_subset_card_eq (hK'.2 ▸ hind)
+      obtain ⟨K₀, hK₀, hK₀c⟩ := Finset.exists_subset_card_eq (hK'.card_eq ▸ hind)
       refine ⟨K₀.map ⟨Subtype.val, Subtype.val_injective⟩,
         ⟨fun a ha b hb hab hadj ↦ ?_, by simpa using hK₀c⟩, fun x hx ↦ ?_⟩
       · rcases Finset.mem_map.mp ha with ⟨a', ha', rfl⟩
         rcases Finset.mem_map.mp hb with ⟨b', hb', rfl⟩
-        exact hK'.1 (hK₀ ha') (hK₀ hb') (fun h ↦ hab (congrArg Subtype.val h)) hadj
-      · rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.2
+        exact hK'.isIndepSet (hK₀ ha') (hK₀ hb') (fun h ↦ hab (congrArg Subtype.val h)) hadj
+      · rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩; exact y.property
     have hmax := hX.2; rw [homogNum_def] at hmax
     rcases le_max_iff.mp hmax with hind | hcl
     · obtain ⟨K, hKm, hKX⟩ := hpush G hind
       exact Finset.mem_biUnion.mpr ⟨K, Finset.mem_union_left _ (mem_indepSetFinset_iff.mpr hKm),
         by simp only [supersetFinsets, Finset.mem_filter]; exact ⟨hX.1, hKX⟩⟩
-    · rw [← indepNum_compl, compl_induce] at hcl
+    · rw [← indepNum_compl, ← induce_compl] at hcl
       obtain ⟨K, hKm, hKX⟩ := hpush Gᶜ hcl
       exact Finset.mem_biUnion.mpr ⟨K, Finset.mem_union_right _ (mem_indepSetFinset_iff.mpr hKm),
         by simp only [supersetFinsets, Finset.mem_filter]; exact ⟨hX.1, hKX⟩⟩
@@ -524,7 +530,7 @@ private lemma card_copySubsets_le {n : ℕ} (G : SimpleGraph (Fin n))
     simp only [supersetFinsets, Finset.mem_filter]
     refine ⟨hX.1, fun v hv ↦ ?_⟩
     rcases Finset.mem_image.mp hv with ⟨w, _, rfl⟩
-    exact (g w).2
+    exact (g w).property
   calc (copySubsets G H s).card
       ≤ ∑ f : H ↪g G, (supersetFinsets s (Finset.univ.image f)).card :=
         (Finset.card_le_card hsub).trans Finset.card_biUnion_le
@@ -820,7 +826,7 @@ theorem HasErdosHajnalFamily.isViralFamily {ι : Type*} [Finite ι] {W : ι → 
       ¬ (Gᶜ.induce (U : Set (Fin n))).IsEpsSparse ε := fun U hU ↦ by
     have hle : ε ^ d * (n : ℝ) ≤ (U.card : ℝ) := (Nat.le_ceil _).trans (by exact_mod_cast hU)
     have h := mt (fun hres ↦ hno U hres) (not_lt.mpr hle)
-    rw [isEpsRestricted_def, compl_induce, not_or] at h
+    rw [isEpsRestricted_def, ← induce_compl, not_or] at h
     exact h
   have hmn' : m ≤ Fintype.card (Fin n) := by rw [Fintype.card_fin]; exact hmn
   have hkwG := kleitman_winston_of_not_isEpsSparse G hε0 (by linarith) hm1 hmn'

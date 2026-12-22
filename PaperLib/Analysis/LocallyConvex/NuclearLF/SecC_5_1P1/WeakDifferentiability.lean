@@ -204,7 +204,7 @@ theorem tvsDirDifferentiableWithinAt_univ :
 
 @[simp]
 theorem tvsDirDerivWithin_univ : tvsDirDerivWithin 𝕜 f univ x v = tvsDirDeriv 𝕜 f x v := by
-  simp [tvsDirDerivWithin, tvsDirDeriv, derivWithin, deriv]
+  simp [tvsDirDerivWithin, tvsDirDeriv, derivWithin_univ]
 
 end BasicAPINoSMul
 
@@ -236,9 +236,8 @@ theorem HasTVSDirDerivAt.tvsDirDifferentiableAt (h : HasTVSDirDerivAt 𝕜 f f' 
 /-- If `f` is TVS-directionally differentiable at `x` along `v`, then `tvsDirDeriv 𝕜 f x v` is a
 valid directional derivative. -/
 theorem TVSDirDifferentiableAt.hasTVSDirDerivAt (h : TVSDirDifferentiableAt 𝕜 f x v) :
-    HasTVSDirDerivAt 𝕜 f (tvsDirDeriv 𝕜 f x v) x v := by
-  simpa [HasTVSDirDerivAt, HasDerivAt, HasDerivAtFilter, tvsDirDeriv, deriv] using
-    (DifferentiableAt.hasFDerivAt h).hasDerivAt
+    HasTVSDirDerivAt 𝕜 f (tvsDirDeriv 𝕜 f x v) x v :=
+  DifferentiableAt.hasDerivAt h
 
 /-- Difference-quotient characterization of `HasTVSDirDerivAt` in an arbitrary topological vector
 space `F`. -/
@@ -486,7 +485,7 @@ variable {𝕜 G H : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The evaluation functional `w ↦ B w y` as a continuous linear map `WeakBilin B →L[𝕜] 𝕜`. -/
 def evalCLM (y : H) : WeakBilin B →L[𝕜] 𝕜 :=
-  WeakBilin.eval B y
+  LinearMap.IsWeak.eval (WeakBilin.pairing B) y
 
 @[simp]
 theorem evalCLM_apply (y : H) (w : WeakBilin B) : evalCLM B y w = B w y :=
@@ -581,19 +580,22 @@ theorem hasTVSGateauxDerivAt_iff_forall_eval {D₀ : Type*} [AddCommGroup D₀] 
 theorem continuousAt_iff_forall_eval {α : Type*} [TopologicalSpace α] {g : α → WeakBilin B}
     {x : α} (hB : Function.Injective B) :
     ContinuousAt g x ↔ ∀ y : H, ContinuousAt (fun z ↦ B (g z) y) x :=
-  WeakBilin.tendsto_iff_forall_eval_tendsto B hB
+  LinearMap.IsWeak.tendsto_iff_forall_eval_tendsto (B := WeakBilin.pairing B)
+    (WeakBilin.pairing_injective hB)
 
 /-- Scalarization of `ContinuousOn` for maps into `WeakBilin B` when `B` is injective. -/
 theorem continuousOn_iff_forall_eval {α : Type*} [TopologicalSpace α] {g : α → WeakBilin B}
     {s : Set α} (hB : Function.Injective B) :
     ContinuousOn g s ↔ ∀ y : H, ContinuousOn (fun z ↦ B (g z) y) s := by
-  simp only [ContinuousOn, ContinuousWithinAt, WeakBilin.tendsto_iff_forall_eval_tendsto B hB]
+  simp only [ContinuousOn, ContinuousWithinAt,
+    LinearMap.IsWeak.tendsto_iff_forall_eval_tendsto (WeakBilin.pairing_injective hB)]
   exact ⟨fun h y x hx ↦ h x hx y, fun h x hx y ↦ h y x hx⟩
 
 /-- Scalarization of `Continuous` for maps into `WeakBilin B`. -/
 theorem continuous_iff_forall_eval {α : Type*} [TopologicalSpace α] {g : α → WeakBilin B} :
     Continuous g ↔ ∀ y : H, Continuous (fun z ↦ B (g z) y) :=
-  ⟨fun hg y ↦ (WeakBilin.eval_continuous B y).comp hg, WeakBilin.continuous_of_continuous_eval B⟩
+  ⟨fun hg y ↦ (LinearMap.IsWeak.continuous_eval (WeakBilin.pairing B) y).comp hg,
+    WeakBilin.continuous_of_continuous_eval B⟩
 
 end WeakBilin
 
@@ -624,7 +626,8 @@ theorem weakBidual_ext {w₁ w₂ : WeakBilin (weakBidualPairing 𝕜 E)}
 
 /-- The weak-star algebraic bidual `WeakBilin (weakBidualPairing 𝕜 E)` is Hausdorff. -/
 instance instT2SpaceWeakBidual : T2Space (WeakBilin (weakBidualPairing 𝕜 E)) :=
-  (WeakBilin.isEmbedding (injective_weakBidualPairing (𝕜 := 𝕜) (E := E))).t2Space
+  (LinearMap.IsWeak.isEmbedding
+    (WeakBilin.pairing_injective (injective_weakBidualPairing (𝕜 := 𝕜) (E := E)))).t2Space
 
 variable (𝕜 E) in
 /-- Canonical continuous linear map from a topological vector space `E` into the weak-star algebraic
@@ -968,9 +971,6 @@ theorem hasStrictFDerivAt_of_basisPartialDeriv_continuousAt {ι : Type*} [Finite
       ext j
       rw [Module.Basis.equivFun_apply, Module.Basis.repr_self, Finsupp.single_apply,
         Pi.single_apply]
-      rcases eq_or_ne k j with rfl | hkj
-      · simp
-      · simp [hkj, hkj.symm]
     have hsymm : e.symm (b'.equivFun (b' k)) = b' k := e.symm_apply_apply (b' k)
     rw [hrepr] at hsymm
     simpa [b', σ] using hsymm

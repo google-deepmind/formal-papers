@@ -41,6 +41,11 @@ characteristic `2`.
   Poisson ideals, and quotient/surjective permanence of the Dedekind property.
 - Separation witnesses over `[Nontrivial R]` on `R`, `R × R`, and
   `SymmetricAlgebra R (TauCeti.heisenberg R)`.
+
+## References
+
+* A. I. Plakosh, O. O. Pypka, *Dedekind Poisson Algebras over Arbitrary Fields*,
+  arXiv:2609.13767 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -431,32 +436,33 @@ theorem isNonUnitalPoissonSubalgebra_toSubmodule_iff {B : P →ₗ[R] P →ₗ[R
 def restrictNonUnitalSubalgebra (B : P →ₗ[R] P →ₗ[R] P) (S : NonUnitalSubalgebra R P)
     (hS : ∀ x ∈ S, ∀ y ∈ S, B x y ∈ S) : S →ₗ[R] S →ₗ[R] S where
   toFun x :=
-    { toFun := fun y ↦ ⟨B x.1 y.1, hS x.1 x.2 y.1 y.2⟩
-      map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add (B x.1) y₁.1 y₂.1)
-      map_smul' := fun r y ↦ Subtype.ext (map_smul (B x.1) r y.1) }
+    { toFun := fun y ↦ ⟨B x.val y.val, hS x.val x.property y.val y.property⟩
+      map_add' := fun y₁ y₂ ↦ Subtype.ext (map_add (B x.val) y₁.val y₂.val)
+      map_smul' := fun r y ↦ Subtype.ext (map_smul (B x.val) r y.val) }
   map_add' x₁ x₂ := by ext y; simp
   map_smul' r x := by ext y; simp
 
 /-- Definitional evaluation of `restrictNonUnitalSubalgebra`. -/
 theorem restrictNonUnitalSubalgebra_def (B : P →ₗ[R] P →ₗ[R] P) (S : NonUnitalSubalgebra R P)
     (hS : ∀ x ∈ S, ∀ y ∈ S, B x y ∈ S) (x y : S) :
-    restrictNonUnitalSubalgebra B S hS x y = ⟨B x.1 y.1, hS x.1 x.2 y.1 y.2⟩ := rfl
+    restrictNonUnitalSubalgebra B S hS x y =
+        ⟨B x.val y.val, hS x.val x.property y.val y.property⟩ := rfl
 
 /-- Evaluation of `restrictNonUnitalSubalgebra`. -/
 @[simp, grind =]
 theorem coe_restrictNonUnitalSubalgebra_apply (B : P →ₗ[R] P →ₗ[R] P)
     (S : NonUnitalSubalgebra R P) (hS : ∀ x ∈ S, ∀ y ∈ S, B x y ∈ S) (x y : S) :
-    ((restrictNonUnitalSubalgebra B S hS x y : S) : P) = B x.1 y.1 := rfl
+    ((restrictNonUnitalSubalgebra B S hS x y : S) : P) = B x.val y.val := rfl
 
 /-- The restricted bracket on a Poisson subalgebra is a non-unital Poisson bracket. -/
 theorem IsNonUnitalPoissonBracket.restrictNonUnitalSubalgebra {B : P →ₗ[R] P →ₗ[R] P}
     (hB : B.IsNonUnitalPoissonBracket) (S : NonUnitalSubalgebra R P)
     (hS : ∀ x ∈ S, ∀ y ∈ S, B x y ∈ S) :
     (restrictNonUnitalSubalgebra B S hS).IsNonUnitalPoissonBracket := by
-  refine ⟨fun x ↦ Subtype.ext (hB.apply_self x.1), fun x y z ↦ Subtype.ext ?_,
+  refine ⟨fun x ↦ Subtype.ext (hB.apply_self x.val), fun x y z ↦ Subtype.ext ?_,
     fun x y z ↦ Subtype.ext ?_⟩
-  · simpa using hB.jacobi x.1 y.1 z.1
-  · simpa using hB.leibniz_right x.1 y.1 z.1
+  · simpa using hB.jacobi x.val y.val z.val
+  · simpa using hB.leibniz_right x.val y.val z.val
 
 /-- An `R`-submodule `I : Submodule R P` is a *non-unital Poisson ideal* for `B` if `P * I ⊆ I`
 and `B P I ⊆ I` (by commutativity and skew-symmetry, both sides are absorbed). -/

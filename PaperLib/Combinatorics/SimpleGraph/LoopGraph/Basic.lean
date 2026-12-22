@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Combinatorics.SimpleGraph.LoopedGraph.Basic
 public import Mathlib.Combinatorics.Graph.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 
@@ -55,29 +56,49 @@ parity, walks and connectedness, the monochromatic neighborhood property
   Algebra **248** (2002), 608–668, doi:10.1006/jabr.2001.9033.
 - J.-P. Serre, *Trees*, Springer, 1980, doi:10.1007/978-3-642-61856-7.
 - J. A. Bondy and U. S. R. Murty, *Graph Theory*, Springer, 2007, doi:10.1007/978-1-84628-970-5.
+* Marcin Wrochna, *Homomorphism Reconfiguration via Homotopy*, arXiv:1408.2812 (2017) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib
 
-/-- An undirected graph on vertex type `V` with self-loops allowed (`Adj u u` permitted) and at most
-one edge per unordered pair `{u, v}`. -/
-@[ext]
-structure LoopGraph (V : Type*) where
-  /-- The symmetric set of adjacent ordered vertex pairs; `(v, v) ∈ edgePairs` is a self-loop. -/
-  edgePairs : Set (V × V)
-  /-- Symmetry of adjacency. -/
-  symm : Std.Symm (fun u v ↦ (u, v) ∈ edgePairs)
+/-- An undirected graph on vertex type `V` with self-loops allowed (`Adj u u` permitted) and
+at most one edge per unordered pair `{u, v}`. -/
+abbrev LoopGraph (V : Type*) := PaperLib.SimpleGraph.LoopedGraph V
 
 namespace LoopGraph
 
 section Basic
 
-variable {V : Type*} (H : LoopGraph V)
+variable {V : Type*}
+
+/-- Constructor for `LoopGraph V` from a symmetric set of adjacent vertex pairs. -/
+abbrev mk (edgePairs : Set (V × V))
+    (symm : Std.Symm (fun u v ↦ (u, v) ∈ edgePairs)) : LoopGraph V :=
+  SimpleGraph.LoopedGraph.mk edgePairs symm
+
+/-- The symmetric set of adjacent ordered vertex pairs; `(v, v) ∈ edgePairs` is a self-loop. -/
+abbrev edgePairs (H : LoopGraph V) : Set (V × V) :=
+  SimpleGraph.LoopedGraph.edgePairs H
+
+/-- Symmetry of adjacency. -/
+theorem symm (self : LoopGraph V) : Std.Symm (fun u v ↦ (u, v) ∈ self.edgePairs) :=
+  SimpleGraph.LoopedGraph.symm self
+
+/-- Extensionality for `LoopGraph` via `edgePairs` equality. -/
+theorem ext {x y : LoopGraph V} (h : x.edgePairs = y.edgePairs) : x = y :=
+  SimpleGraph.LoopedGraph.ext fun u v => Set.ext_iff.mp h (u, v)
+
+/-- Extensionality characterization for `LoopGraph` via `edgePairs` equality. -/
+theorem ext_iff {x y : LoopGraph V} : x = y ↔ x.edgePairs = y.edgePairs :=
+  ⟨fun h => h ▸ rfl, ext⟩
+
+variable (H : LoopGraph V)
 
 /-- Adjacency predicate on `V`: `H.Adj u v` holds iff `(u, v) ∈ H.edgePairs`. -/
-@[expose] def Adj (u v : V) : Prop := (u, v) ∈ H.edgePairs
+abbrev Adj (u v : V) : Prop := SimpleGraph.LoopedGraph.Adj H u v
 
 theorem adj_def (u v : V) : H.Adj u v = ((u, v) ∈ H.edgePairs) := rfl
 
@@ -86,10 +107,12 @@ theorem adj_mk (E : Set (V × V)) (hsym : Std.Symm (fun u v ↦ (u, v) ∈ E)) (
     (LoopGraph.mk E hsym).Adj u v ↔ (u, v) ∈ E := Iff.rfl
 
 /-- Adjacency symmetry as a dot-notation lemma. -/
-theorem adj_symm {u v : V} (h : H.Adj u v) : H.Adj v u := H.symm.symm u v h
+theorem adj_symm {u v : V} (h : H.Adj u v) : H.Adj v u :=
+  SimpleGraph.LoopedGraph.adj_symm H h
 
 /-- Adjacency commutativity characterization. -/
-theorem adj_comm (u v : V) : H.Adj u v ↔ H.Adj v u := H.symm.iff u v
+theorem adj_comm (u v : V) : H.Adj u v ↔ H.Adj v u :=
+  SimpleGraph.LoopedGraph.adj_comm H u v
 
 /-- The neighborhood `N_H(a) = {b | H.Adj a b}` of a vertex `a` in `H`. -/
 @[expose] def neighborSet (a : V) : Set V := {b | H.Adj a b}
@@ -162,20 +185,21 @@ end LoopGraph
 namespace SimpleGraph
 
 /-- Embed any `SimpleGraph V` canonically as a loopless `LoopGraph V`. -/
-@[expose] def toLoopGraph {V : Type*} (G : _root_.SimpleGraph V) : LoopGraph V where
-  edgePairs := {p | G.Adj p.1 p.2}
-  symm := ⟨fun _ _ h ↦ G.symm.symm _ _ h⟩
+@[expose] def toLoopGraph {V : Type*} (G : _root_.SimpleGraph V) : LoopGraph V :=
+  PaperLib.SimpleGraph.toLoopedGraph G
 
 @[simp, grind =]
 theorem toLoopGraph_adj {V : Type*} (G : _root_.SimpleGraph V) (u v : V) :
-    (toLoopGraph G).Adj u v ↔ G.Adj u v := Iff.rfl
+    (toLoopGraph G).Adj u v ↔ G.Adj u v :=
+  PaperLib.SimpleGraph.toLoopedGraph_adj G u v
 
 theorem toLoopGraph_isLoopless {V : Type*} (G : _root_.SimpleGraph V) :
     (toLoopGraph G).IsLoopless :=
-  fun _ h ↦ G.irrefl h
+  fun _ h ↦ G.irrefl ((toLoopGraph_adj G _ _).mp h)
 
 theorem toLoopGraph_hasEdge_iff {V : Type*} (G : _root_.SimpleGraph V) :
-    (toLoopGraph G).HasEdge ↔ ∃ u v : V, G.Adj u v := Iff.rfl
+    (toLoopGraph G).HasEdge ↔ ∃ u v : V, G.Adj u v := by
+  simp [LoopGraph.HasEdge]
 
 end SimpleGraph
 
@@ -230,7 +254,8 @@ theorem Hom.comp_apply {U V W : Type*} {G : LoopGraph U} {H : LoopGraph V} {K : 
 /-- Convert a `SimpleGraph.Hom` into a `LoopGraph.Hom`. -/
 @[expose] def Hom.ofSimple {V W : Type*} {G : _root_.SimpleGraph V} {H : _root_.SimpleGraph W}
     (f : G →g H) : SimpleGraph.toLoopGraph G →ₗg SimpleGraph.toLoopGraph H :=
-  ⟨f, fun _ _ h ↦ f.map_adj h⟩
+  ⟨f, fun _ _ h ↦ (SimpleGraph.toLoopGraph_adj H _ _).mpr
+    (f.map_adj ((SimpleGraph.toLoopGraph_adj G _ _).mp h))⟩
 
 @[simp]
 theorem Hom.ofSimple_apply {V W : Type*} {G : _root_.SimpleGraph V} {H : _root_.SimpleGraph W}
@@ -603,7 +628,8 @@ theorem Connected.exists_adj_ne {V : Type*} {G : _root_.SimpleGraph V} (hconn : 
   obtain ⟨w, hw⟩ :=
     (connected_toLoopGraph_iff.mpr hconn).exists_adj
       ((SimpleGraph.toLoopGraph_hasEdge_iff G).mpr hedge) v
-  exact ⟨w, (G.ne_of_adj hw).symm, hw⟩
+  have hw' := (SimpleGraph.toLoopGraph_adj G _ _).mp hw
+  exact ⟨w, (G.ne_of_adj hw').symm, hw'⟩
 
 end SimpleGraph
 
@@ -854,22 +880,22 @@ lemma length_encodeFinGraph (I : FinGraph) : (encodeFinGraph I).length = I.1 * I
 
 /-- Entry `(i, j)` of `encodeFinGraph I` equals `decide (I.2.Adj i j)`. -/
 lemma encodeFinGraph_getElem (I : FinGraph) (i j : Fin I.1) :
-    (encodeFinGraph I)[i.1 * I.1 + j.1]'(by
-      have hi : i.1 + 1 ≤ I.1 := i.2
-      have hmul : (i.1 + 1) * I.1 ≤ I.1 * I.1 := Nat.mul_le_mul_right I.1 hi
+    (encodeFinGraph I)[i.val * I.1 + j.val]'(by
+      have hi : i.val + 1 ≤ I.1 := i.isLt
+      have hmul : (i.val + 1) * I.1 ≤ I.1 * I.1 := Nat.mul_le_mul_right I.1 hi
       rw [Nat.add_one_mul] at hmul; rw [length_encodeFinGraph]; omega) =
       let _ := Classical.decRel I.2.Adj; decide (I.2.Adj i j) := by
   classical
   let f : Fin I.1 → List Bool := fun a ↦ (List.finRange I.1).map fun b ↦ decide (I.2.Adj a b)
   have hlen : ∀ a, (f a).length = I.1 := fun _ ↦ by simp [f]
   have haux : ∀ (L : List (Fin I.1)) (k : ℕ) (hk : k < L.length),
-      (L.flatMap f)[k * I.1 + j.1]'(by
+      (L.flatMap f)[k * I.1 + j.val]'(by
           have hk' : k + 1 ≤ L.length := hk
           have hmul : (k + 1) * I.1 ≤ L.length * I.1 := Nat.mul_le_mul_right I.1 hk'
           rw [Nat.add_one_mul] at hmul
           rw [List.length_flatMap, List.map_congr_left (fun a _ ↦ hlen a), List.map_const',
             List.sum_replicate, smul_eq_mul]; omega) =
-        (f (L[k]'hk))[j.1]'(by rw [hlen]; exact j.2) := by
+        (f (L[k]'hk))[j.val]'(by rw [hlen]; exact j.isLt) := by
     intro L
     induction L with
     | nil => intro _ hk; cases hk
@@ -878,15 +904,15 @@ lemma encodeFinGraph_getElem (I : FinGraph) (i j : Fin I.1) :
       cases k with
       | zero =>
         simp only [List.flatMap_cons, zero_mul, zero_add, List.getElem_cons_zero]
-        rw [List.getElem_append_left (by rw [hlen]; exact j.2)]
+        rw [List.getElem_append_left (by rw [hlen]; exact j.isLt)]
       | succ k =>
         simp only [List.flatMap_cons, List.getElem_cons_succ]
         rw [List.getElem_append_right (by rw [hlen, Nat.add_one_mul]; omega)]
-        have hsub : (k + 1) * I.1 + j.1 - (f a).length = k * I.1 + j.1 := by
+        have hsub : (k + 1) * I.1 + j.val - (f a).length = k * I.1 + j.val := by
           rw [hlen, Nat.add_one_mul]; omega
         simp only [hsub]
         exact ih k (Nat.lt_of_succ_lt_succ hk)
-  simpa [encodeFinGraph, f] using haux (List.finRange I.1) i.1 (by simp)
+  simpa [encodeFinGraph, f] using haux (List.finRange I.1) i.val (by simp)
 
 /-- Bit lookup characterization for `encodeFinGraph I`. -/
 lemma getD_encodeFinGraph_eq (I : FinGraph) {k : ℕ} (hk : k < I.1 * I.1) :
@@ -896,7 +922,7 @@ lemma getD_encodeFinGraph_eq (I : FinGraph) {k : ℕ} (hk : k < I.1 * I.1) :
   have hpos : 0 < I.1 := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hk
   let i : Fin I.1 := ⟨k / I.1, Nat.div_lt_of_lt_mul hk⟩
   let j : Fin I.1 := ⟨k % I.1, Nat.mod_lt k hpos⟩
-  have hmul : i.1 * I.1 + j.1 = k := by
+  have hmul : i.val * I.1 + j.val = k := by
     dsimp only [i, j]; rw [Nat.mul_comm]; exact Nat.div_add_mod k I.1
   have hklen : k < (encodeFinGraph I).length := by rw [length_encodeFinGraph]; exact hk
   rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hklen, Option.getD_some]
@@ -919,19 +945,17 @@ theorem encodeFinGraph_injective : Function.Injective encodeFinGraph := by
   have hnm : n = m := eq_of_mul_self_eq hlen
   subst hnm
   refine Sigma.ext rfl (heq_of_eq ?_)
-  ext ⟨i, j⟩
-  have hidx : i.1 * n + j.1 < (encodeFinGraph ⟨n, G⟩).length := by
-    have hi : i.1 + 1 ≤ n := i.2
-    have hmul : (i.1 + 1) * n ≤ n * n := Nat.mul_le_mul_right n hi
+  ext i j
+  have hidx : i.val * n + j.val < (encodeFinGraph ⟨n, G⟩).length := by
+    have hi : i.val + 1 ≤ n := i.isLt
+    have hmul : (i.val + 1) * n ≤ n * n := Nat.mul_le_mul_right n hi
     rw [Nat.add_one_mul] at hmul; rw [length_encodeFinGraph]; dsimp only; omega
-  have hget : (encodeFinGraph ⟨n, G⟩)[i.1 * n + j.1]'hidx =
-      (encodeFinGraph ⟨n, H⟩)[i.1 * n + j.1]'(h ▸ hidx) := by simp [h]
+  have hget : (encodeFinGraph ⟨n, G⟩)[i.val * n + j.val]'hidx =
+      (encodeFinGraph ⟨n, H⟩)[i.val * n + j.val]'(h ▸ hidx) := by simp [h]
   rw [encodeFinGraph_getElem ⟨n, G⟩ i j, encodeFinGraph_getElem ⟨n, H⟩ i j] at hget
-  have h' : (G.Adj i j ↔ H.Adj i j) := by
-    classical
-    have h1 := congrArg (· = true) hget
-    simpa [decide_eq_true_eq] using iff_of_eq h1
-  simpa [LoopGraph.Adj] using h'
+  classical
+  have h1 := congrArg (· = true) hget
+  simpa [decide_eq_true_eq] using iff_of_eq h1
 
 end FinGraphEncoding
 
@@ -943,7 +967,7 @@ section Witnesses
 
 /-- $C_4$ as a loopless `LoopGraph (Fin 4)` (fails MNP). -/
 @[expose] def cycleFour : LoopGraph (Fin 4) where
-  edgePairs := {p | (p.1.1 + 1) % 4 = p.2.1 ∨ (p.2.1 + 1) % 4 = p.1.1}
+  edgePairs := {p | (p.1.val + 1) % 4 = p.2.val ∨ (p.2.val + 1) % 4 = p.1.val}
   symm := ⟨fun _ _ h ↦ h.symm⟩
 
 /-- $K_2$ with loops at both vertices (fails MNP). -/
@@ -963,11 +987,11 @@ example :
   refine ⟨⟨⟨0⟩, fun u v ↦ ?_⟩, ?_, ?_⟩
   · by_cases huv : u = v
     · subst huv; exact ⟨.nil⟩
-    · exact ⟨.cons huv .nil⟩
+    · exact ⟨.cons ((SimpleGraph.toLoopGraph_adj _ _ _).mpr huv) .nil⟩
   · rw [isBipartite_iff_forall_closed_even]; push Not
-    have h01 : completeThree.Adj 0 1 := show (0 : Fin 3) ≠ 1 by decide
-    have h12 : completeThree.Adj 1 2 := show (1 : Fin 3) ≠ 2 by decide
-    have h20 : completeThree.Adj 2 0 := show (2 : Fin 3) ≠ 0 by decide
+    have h01 : completeThree.Adj 0 1 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+    have h12 : completeThree.Adj 1 2 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
+    have h20 : completeThree.Adj 2 0 := (SimpleGraph.toLoopGraph_adj _ _ _).mpr (by decide)
     have hodd : Odd (Walk.cons h01 (.cons h12 (.cons h20 .nil))).length := by
       rw [Walk.length_cons, Walk.length_cons, Walk.length_cons, Walk.length_nil]; decide
     exact ⟨0, .cons h01 (.cons h12 (.cons h20 .nil)), hodd⟩

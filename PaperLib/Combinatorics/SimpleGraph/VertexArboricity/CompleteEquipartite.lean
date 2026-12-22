@@ -76,6 +76,8 @@ threshold certificates on $K_{3, 3}$ and $K_{2, 2, 2}$ combine explicit finite w
   `doi:10.1201/9780429438868`.
 * B. Bollobás, *Modern Graph Theory*, Grad. Texts in Math. 184, Springer, 1998,
   `doi:10.1007/978-1-4612-0619-4`.
+* Zhiwei Guo, Haixing Zhao, Yaping Mao, *On the equitable vertex arboricity of complete
+  tripartite graphs*, arXiv:1506.03530 (2015) (source licensed under CC BY 3.0).
 
 ## Tags
 
@@ -362,8 +364,8 @@ private lemma not_equitablyTreeColorable_completeEquipartiteGraph_three_two_two_
     let T : Finset (f ⁻¹' {0}) := Finset.univ.subtype (fun v ↦ f v = 0)
     have hclq : (G.induce (f ⁻¹' {0})).IsClique (T : Set (f ⁻¹' {0})) := fun x _ y _ hxy ↦
       completeEquipartiteGraph_adj.mpr <|
-        hinj.ne (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩)
-          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.2⟩) (Subtype.coe_ne_coe.mpr hxy)
+        hinj.ne (Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.property⟩)
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, y.property⟩) (Subtype.coe_ne_coe.mpr hxy)
     have hcard3 : #T = 3 := (Finset.card_subtype _ _).trans hS_card
     exact (hacyc 0).cliqueFree_three T ⟨hclq, hcard3⟩
 
@@ -451,7 +453,7 @@ private lemma equitablyTreeColorable_completeEquipartiteGraph_three_two_two_two 
   · fin_cases i
     · let e₀ : G.induce {v : Fin 3 × Fin 2 | k222TwoTreeCol v = 0} ≃g pathGraph 3 :=
         { toFun := fun u ↦
-            match u.1 with
+            match u.val with
             | (0, 0) => 0 | (1, 0) => 1 | (0, 1) => 2 | (1, 1) => 0 | (2, _) => 0
           invFun := fun j ↦
             match j with
@@ -462,7 +464,7 @@ private lemma equitablyTreeColorable_completeEquipartiteGraph_three_two_two_two 
       exact e₀.isAcyclic_iff.mpr (isAcyclic_pathGraph 3)
     · let e₁ : G.induce {v : Fin 3 × Fin 2 | k222TwoTreeCol v = 1} ≃g pathGraph 3 :=
         { toFun := fun u ↦
-            match u.1 with
+            match u.val with
             | (2, 0) => 0 | (1, 1) => 1 | (2, 1) => 2 | (0, _) => 0 | (1, 0) => 0
           invFun := fun j ↦
             match j with

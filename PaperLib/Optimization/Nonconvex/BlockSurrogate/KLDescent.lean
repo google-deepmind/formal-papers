@@ -48,6 +48,9 @@ constraints).
 - Jérôme Bolte, Shoham Sabach, and Marc Teboulle, *Proximal alternating linearized minimization
   for nonconvex and nonsmooth problems*, Mathematical Programming **146** (2014), 459–494
   (published online 2013). DOI: `10.1007/s10107-013-0701-9`.
+* Le Thi Khanh Hien, Dimitri Papadimitriou, *An inertial ADMM for a class of nonconvex composite
+  optimization with nonlinear coupling constraints*, arXiv:2212.11336 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

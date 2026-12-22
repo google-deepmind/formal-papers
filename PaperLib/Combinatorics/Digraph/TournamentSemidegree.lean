@@ -33,7 +33,7 @@ Hamiltonicity of finite tournaments, and regular rotational tournaments
    `(Fintype.card V + 2) / 4 ≤ D.minSemidegree`, plus the `[Nonempty V]`-guarded linear criteria
    `IsTournament.isStronglyConnected_of_three_div_ten_le_minSemidegree` and
    `IsTournament.isHamiltonian_of_three_div_ten_le_minSemidegree` under
-   `(3 / 10 : ℝ) * Fintype.card V ≤ D.minSemidegree`.
+   `(3 / 10: ℝ) * Fintype.card V ≤ D.minSemidegree`.
 4. **Regular rotational tournaments and sharpness of `⌊(|V| + 2) / 4⌋`**:
    `Digraph.rotationalTournament k` on `Fin (2 * k + 1)` with uniform outdegree, indegree, and
    minimum semidegree `k`, strong connectivity for all `k`, Hamiltonicity for `1 ≤ k`, degree and
@@ -42,7 +42,7 @@ Hamiltonicity of finite tournaments, and regular rotational tournaments
    `minSemidegree = k = ((4 * k + 2) + 2) / 4 - 1` that are neither strongly connected nor
    Hamiltonian.
 
-### Boundary regimes (`\label{rem:tournament_semidegree_boundaries}`)
+### Boundary regimes
 For `Fintype.card V = 1`, `(1 + 2) / 4 = 0 ≤ D.minSemidegree` holds on the `1`-vertex tournament
 even though it is loopless and non-Hamiltonian, making `2 ≤ Fintype.card V` sharp in
 `IsTournament.isHamiltonian_of_div_four_le_minSemidegree`. For `Fintype.card V = 2`,
@@ -76,6 +76,11 @@ the `(3 / 10) * |V|` criteria and forces `1 ≤ D.minSemidegree` and `3 ≤ Fint
   `Digraph.outDegree_rotationalTournament`, `Digraph.inDegree_rotationalTournament`,
   `Digraph.minSemidegree_rotationalTournament`, `Digraph.isHamiltonian_rotationalTournament`,
   `Digraph.dijoin_rotationalTournament_sharpness`
+
+## References
+
+* Zach Hunter, Teng Liu, Aleksa Milojević, Benny Sudakov, *Cyclic subsets of tournaments*,
+  arXiv:2508.03634 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

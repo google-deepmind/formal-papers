@@ -4,7 +4,7 @@ public import Mathlib.RingTheory.PowerSeries.Catalan
 public import Mathlib.RingTheory.PowerSeries.Exp
 
 import TauCeti.RingTheory.LaurentSeries.Substitution.Basic
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 
 /-!
 # Division-Free Lagrange–Bürmann Inversion, Fuss–Catalan Series, and Cayley Tree Enumeration
@@ -33,6 +33,11 @@ and Cayley's rooted labeled tree and $k$-forest enumeration formulas.
 - `PowerSeries.rootedTreeSeries`, `PowerSeries.coeff_succ_rootedTreeSeries`,
   `PowerSeries.coeff_rootedTreeSeries_of_pos`, `PowerSeries.coeff_add_rootedTreeSeries_pow`:
   Cayley's rooted labeled tree series and exact tree/forest coefficients.
+
+## References
+
+* Christian Krattenthaler, Thomas W. Müller, *A method for determining the mod-$p^k$ behaviour
+  of recursive sequences*, arXiv:1508.02580 (2015) (source licensed under CC BY 4.0).
 -/
 
 public section

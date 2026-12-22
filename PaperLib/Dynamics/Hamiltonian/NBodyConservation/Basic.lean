@@ -68,6 +68,8 @@ $I \subseteq \mathbb{R}$, together with the planar complex area form
 - D. Saari, *Collisions, Rings, and Other Newtonian N-Body Problems*, American Mathematical Society,
   2005, ISBN 9780821832509, `doi:10.1090/cbms/104`.
 - B. Cordani, *The Kepler Problem*, Birkhäuser Basel, 2003, `doi:10.1007/978-3-0348-8051-0`.
+* Alexei Tsygvintsev, *On some collinear configurations in the planar three-body problem*,
+  arXiv:2211.02512 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

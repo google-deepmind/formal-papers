@@ -35,6 +35,11 @@ $\mathrm{NP}$ languages:
   `Computability.NPWitness.gateSize_formula_le`, `Computability.NPWitness.exists_eval_formula_iff`,
   `Computability.exists_npWitness_formula_sat_and_unsat`: uniform $\Pi$-depth-$1$ Tseitin
   translation of $\mathrm{NP}$ languages.
+
+## References
+
+* Jan Krajíček, *A limitation on the KPT interpolation*, arXiv:2004.02448 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

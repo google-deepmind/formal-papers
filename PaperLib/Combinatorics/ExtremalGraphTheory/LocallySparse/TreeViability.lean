@@ -36,6 +36,11 @@ host-induced tree embedding theorem:
   `SimpleGraph.treeViable_succ_iff`, `SimpleGraph.treeViable_of_succ`.
 * `SimpleGraph.ncard_not_treeViable_insert_le`.
 * `SimpleGraph.exists_viable_root_vertex`.
+
+## References
+
+* Laihao Ding, Jun Gao, Hong Liu, Bingyu Luan, Shumin Sun, *Induced even cycles in locally
+  sparse graphs*, arXiv:2411.12659 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

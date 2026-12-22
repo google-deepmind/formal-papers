@@ -52,6 +52,11 @@ growth bounds, and the Hankel-contour Selberg--Delange transfer theorem
   specialization of the asymptotic to $B = \{1\}$ with exponent $\beta = \varphi(Q)^{-1}$.
 - `DirichletCharacter.exists_abs_card_residuePrimeSet_four_one_le`:
   explicit example at $Q = 4, B = \{1\}$ ($\beta = 1/2$, $\Gamma(1/2) = \sqrt{\pi}$).
+
+## References
+
+* Greg Martin, Chau Nguyen, *The least primary factor of the multiplicative group*,
+  arXiv:2403.02548 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -253,7 +258,7 @@ private lemma re_logRiemannZeta_ofReal_le {σ : ℝ} (hσ : 1 < σ) :
   rw [← Real.log_exp (Complex.logRiemannZeta (σ : ℂ)).re, hexp]
   exact Real.log_le_log hζ_pos hnorm_le
 
-private lemma norm_LSeries_eulerLogCoeff_le {Q : ℕ} (χ : DirichletCharacter ℂ Q) {s : ℂ}
+private lemma norm_LSeries_eulerLogCoeff_le_log {Q : ℕ} (χ : DirichletCharacter ℂ Q) {s : ℂ}
     (hs : 1 < s.re) :
     ‖LSeries χ.eulerLogCoeff s‖ ≤ Real.log ((s.re - 1)⁻¹ + 2) := by
   let σ : ℝ := s.re
@@ -312,7 +317,7 @@ private lemma norm_LSeries_eulerLogCoeff_le {Q : ℕ} (χ : DirichletCharacter �
 private lemma norm_logRiemannZeta_le {s : ℂ} (hs : 1 < s.re) :
     ‖Complex.logRiemannZeta s‖ ≤ Real.log ((s.re - 1)⁻¹ + 2) := by
   rw [Complex.logRiemannZeta_eq_LSeries_eulerLogCoeff]
-  exact norm_LSeries_eulerLogCoeff_le (1 : DirichletCharacter ℂ 1) hs
+  exact norm_LSeries_eulerLogCoeff_le_log (1 : DirichletCharacter ℂ 1) hs
 
 private lemma im_logRiemannZeta_ofReal {σ : ℝ} (hσ : 1 < σ) :
     (Complex.logRiemannZeta (σ : ℂ)).im = 0 := by
@@ -706,7 +711,7 @@ private lemma norm_logDirichletL_le {Q : ℕ} [NeZero Q] (χ : DirichletCharacte
   have hspec := logDirichletL_spec χ hrect
   by_cases hright : 1 + 2 * r_T ≤ s.re
   · rw [logDirichletL_eq χ hχ (by linarith) (by linarith)]
-    have h1 := norm_LSeries_eulerLogCoeff_le χ (by linarith : 1 < s.re)
+    have h1 := norm_LSeries_eulerLogCoeff_le_log χ (by linarith : 1 < s.re)
     have hs1_pos : 0 < s.re - 1 := by linarith
     have h2 : (s.re - 1)⁻¹ + 2 ≤ 1 / r_T + 2 := by
       rw [one_div]; gcongr; linarith
@@ -757,7 +762,7 @@ private lemma norm_logDirichletL_le {Q : ℕ} [NeZero Q] (χ : DirichletCharacte
       (hspec.1.mono hball_rect) hre_bd hs_dist
     have hw₀_bd : ‖logDirichletL χ w₀‖ ≤ C_inv + Real.log (T + 5) := by
       rw [logDirichletL_eq χ hχ (by linarith) (by linarith)]
-      have h1 := norm_LSeries_eulerLogCoeff_le χ (by linarith : 1 < w₀.re)
+      have h1 := norm_LSeries_eulerLogCoeff_le_log χ (by linarith : 1 < w₀.re)
       rw [hw₀_re, add_sub_cancel_left, ← one_div] at h1
       exact h1.trans hinv
     dsimp only [M_L] at hbc; linarith

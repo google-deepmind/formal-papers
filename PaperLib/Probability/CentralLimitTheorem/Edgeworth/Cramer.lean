@@ -42,6 +42,11 @@ satisfies Cramér's condition, and constructs discrete counterexamples (`Measure
   criteria and standard continuous distribution witnesses.
 * `ProbabilityTheory.not_hasCramerCondition_dirac`,
   `ProbabilityTheory.not_hasCramerCondition_rademacherMeasure`: discrete failures.
+
+## References
+
+* Zoe Shapcott, *Approximating the distribution of the $L_q$-norm of a random point in a
+  $d$-dimensional cube*, arXiv:2312.05932 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

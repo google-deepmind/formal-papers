@@ -59,6 +59,12 @@ under standard Lean axioms on canonical Mathlib and PaperLib carriers.
   `SimpleGraph.twentyOne_le_bipartiteExtremalNumber_fourteen_cycleGraph_four`:
   concrete witnesses `ex_bip(4, C_4) = 3` (attained by `K_{1,3}`) and `21 ≤ ex_bip(14, C_4)`
   (from the Fano plane / Heawood graph).
+
+## References
+
+* Xiamiao Zhao, Xin Cheng, Cheng Chi, Ervin Győri, Casey Tompkins, et al., *The Turán number of
+  the Cartesian product of a star and an edge*, arXiv:2604.11366 (2026) (source licensed under
+  CC BY 4.0).
 -/
 
 public section

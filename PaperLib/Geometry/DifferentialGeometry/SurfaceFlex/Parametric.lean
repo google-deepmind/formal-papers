@@ -42,6 +42,11 @@ boundaryless smooth manifolds $M$ taking values in a real normed or inner produc
 * `Manifold.hasDerivAt_inner_mfderiv`,
   `Manifold.inner_mfderiv_paramVelocity_eq_zero_of_forall`.
 * `Manifold.saddleBending_paramVelocity_and_mfderiv`.
+
+## References
+
+* Victor Alexandrov, *A note on the first-order flexes of smooth surfaces which are tangent to
+  the set of all nonrigid surfaces*, arXiv:2109.03503 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

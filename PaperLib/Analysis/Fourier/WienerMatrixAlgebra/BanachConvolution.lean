@@ -27,6 +27,12 @@ evaluation `banachFourierEval` for $G = \mathbb{Z}$.
 * `DiscreteConvolution.BanachAddLpOneAlgebra.banachFourierEval`,
   `banachFourierEval_convAct`, `continuous_banachFourierEval`: continuous `AlgHom` point evaluation
   on `UnitAddCircle`.
+
+## References
+
+* Alexander Ulanovskii, Ilya Zlotnikov, *Periodic Non-uniqueness Sets for Shift-invariant Spaces
+  and Parity-Based Obstructions to the Frame Property for Gabor Systems*, arXiv:2606.31450
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -328,27 +334,28 @@ def convActCLM (φ : AddLpOneAlgebra ℤ) :
     convActCLM φ x = convAct φ x := (rfl)
 
 theorem convAct_single_sub_single (φ : AddLpOneAlgebra ℤ) (m : ℤ) (θ₀ : UnitAddCircle) (b : B) :
-    ∀ n : ℤ, (convAct φ (single m b - single 0 (fourier m θ₀ • b))).ofConv n =
+    ∀ n : ℤ, (convAct φ (single m b - single 0 (AddCircle.fourier m θ₀ • b))).ofConv n =
       (φ * (AddLpOneAlgebra.single m 1 -
-        AddLpOneAlgebra.single 0 (fourier m θ₀))).ofConv n • b := fun n ↦ by
-  have hsub : (convAct φ (single m b - single 0 (fourier m θ₀ • b))).ofConv n =
-      (convAct φ (single m b)).ofConv n - (convAct φ (single 0 (fourier m θ₀ • b))).ofConv n := by
+        AddLpOneAlgebra.single 0 (AddCircle.fourier m θ₀))).ofConv n • b := fun n ↦ by
+  have hsub : (convAct φ (single m b - single 0 (AddCircle.fourier m θ₀ • b))).ofConv n =
+      (convAct φ (single m b)).ofConv n -
+          (convAct φ (single 0 (AddCircle.fourier m θ₀ • b))).ofConv n := by
     simp only [ofConv_convAct_apply, ofConv_sub_apply, smul_sub]
     exact (summable_convAct_term φ (single m b) n).tsum_sub
-      (summable_convAct_term φ (single 0 (fourier m θ₀ • b)) n)
+      (summable_convAct_term φ (single 0 (AddCircle.fourier m θ₀ • b)) n)
   have h1 : (convAct φ (single m b)).ofConv n = φ.ofConv (n - m) • b := by
     rw [ofConv_convAct_apply, tsum_eq_single (n - m)
       (fun _ hk ↦ by rw [ofConv_single_of_ne b (by omega), smul_zero])]; simp
-  have h2 : (convAct φ (single 0 (fourier m θ₀ • b))).ofConv n =
-      (φ.ofConv n * fourier m θ₀) • b := by
+  have h2 : (convAct φ (single 0 (AddCircle.fourier m θ₀ • b))).ofConv n =
+      (φ.ofConv n * AddCircle.fourier m θ₀) • b := by
     rw [ofConv_convAct_apply, tsum_eq_single n
       (fun _ hk ↦ by rw [ofConv_single_of_ne _ (sub_ne_zero.2 hk.symm), smul_zero])]
     simp [mul_smul]
   have h3 : (φ * AddLpOneAlgebra.single m (1 : ℂ)).ofConv n = φ.ofConv (n - m) := by
     rw [AddLpOneAlgebra.ofConv_mul_apply, tsum_eq_single (n - m)
       (fun _ hk ↦ by rw [AddLpOneAlgebra.ofConv_single_of_ne (1 : ℂ) (by omega), mul_zero])]; simp
-  have h4 : (φ * AddLpOneAlgebra.single 0 (fourier m θ₀)).ofConv n =
-      φ.ofConv n * fourier m θ₀ := by
+  have h4 : (φ * AddLpOneAlgebra.single 0 (AddCircle.fourier m θ₀)).ofConv n =
+      φ.ofConv n * AddCircle.fourier m θ₀ := by
     rw [AddLpOneAlgebra.ofConv_mul_apply, tsum_eq_single n
       (fun _ hk ↦ by rw [AddLpOneAlgebra.ofConv_single_of_ne _ (sub_ne_zero.2 hk.symm), mul_zero])]
     simp
@@ -356,38 +363,39 @@ theorem convAct_single_sub_single (φ : AddLpOneAlgebra ℤ) (m : ℤ) (θ₀ : 
 
 /-- Point evaluation `banachFourierEval θ x = ∑' m : ℤ, fourier m θ • x.ofConv m` in `B`. -/
 def banachFourierEval (θ : UnitAddCircle) : BanachAddLpOneAlgebra ℤ B →ₐ[ℂ] B where
-  toFun x := ∑' m : ℤ, fourier m θ • x.ofConv m
+  toFun x := ∑' m : ℤ, AddCircle.fourier m θ • x.ofConv m
   map_one' := by rw [tsum_eq_single 0 (fun m hm ↦ by rw [ofConv_one_of_ne hm, smul_zero])]; simp
   map_mul' x y := by
-    let F₁ : ℤ → B := fun m ↦ fourier m θ • x.ofConv m
-    let F₂ : ℤ → B := fun k ↦ fourier k θ • y.ofConv k
+    let F₁ : ℤ → B := fun m ↦ AddCircle.fourier m θ • x.ofConv m
+    let F₂ : ℤ → B := fun k ↦ AddCircle.fourier k θ • y.ofConv k
     refine Eq.trans (tsum_congr fun n ↦ ?_) (DiscreteConvolution.hasSum_tsum_mul_sub
-      (by simpa [F₁, norm_smul, fourier_apply] using x.summable_norm_ofConv)
-      (by simpa [F₂, norm_smul, fourier_apply] using y.summable_norm_ofConv)).tsum_eq
-    refine ((summable_ofConv_mul_sub x y n).tsum_const_smul (fourier n θ)).symm.trans
+      (by simpa [F₁, norm_smul, AddCircle.fourier_apply] using x.summable_norm_ofConv)
+      (by simpa [F₂, norm_smul, AddCircle.fourier_apply] using y.summable_norm_ofConv)).tsum_eq
+    refine ((summable_ofConv_mul_sub x y n).tsum_const_smul (AddCircle.fourier n θ)).symm.trans
       (tsum_congr fun m ↦ ?_)
-    have hf : fourier (n - m) θ * fourier m θ = fourier n θ := by rw [← fourier_add, sub_add_cancel]
+    have hf : AddCircle.fourier (n - m) θ * AddCircle.fourier m θ = AddCircle.fourier n θ := by
+        rw [← AddCircle.fourier_add, sub_add_cancel]
     simp only [smul_mul_assoc, mul_smul_comm, smul_smul, hf]
   map_zero' := by simp
   map_add' x y := by
-    have hx : Summable fun m : ℤ ↦ fourier m θ • x.ofConv m := Summable.of_norm <| by
-      simpa [norm_smul, fourier_apply] using x.summable_norm_ofConv
-    have hy : Summable fun m : ℤ ↦ fourier m θ • y.ofConv m := Summable.of_norm <| by
-      simpa [norm_smul, fourier_apply] using y.summable_norm_ofConv
+    have hx : Summable fun m : ℤ ↦ AddCircle.fourier m θ • x.ofConv m := Summable.of_norm <| by
+      simpa [norm_smul, AddCircle.fourier_apply] using x.summable_norm_ofConv
+    have hy : Summable fun m : ℤ ↦ AddCircle.fourier m θ • y.ofConv m := Summable.of_norm <| by
+      simpa [norm_smul, AddCircle.fourier_apply] using y.summable_norm_ofConv
     simp only [ofConv_add_apply, smul_add]; exact hx.tsum_add hy
   commutes' c := by
     rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-    have h2 : ∑' m : ℤ, fourier m θ • (c • (1 : BanachAddLpOneAlgebra ℤ B)).ofConv m =
-        ∑' m : ℤ, fourier m θ • (single 0 (c • (1 : B))).ofConv m :=
+    have h2 : ∑' m : ℤ, AddCircle.fourier m θ • (c • (1 : BanachAddLpOneAlgebra ℤ B)).ofConv m =
+        ∑' m : ℤ, AddCircle.fourier m θ • (single 0 (c • (1 : B))).ofConv m :=
       tsum_congr fun m ↦ by by_cases hm : m = 0 <;> simp [hm, ofConv_one_of_ne]
     rw [h2, tsum_eq_single 0 (fun m hm ↦ by rw [ofConv_single_of_ne _ hm, smul_zero])]; simp
 
 theorem banachFourierEval_apply (θ : UnitAddCircle)
     (x : BanachAddLpOneAlgebra ℤ B) :
-    banachFourierEval θ x = ∑' m : ℤ, fourier m θ • x.ofConv m := (rfl)
+    banachFourierEval θ x = ∑' m : ℤ, AddCircle.fourier m θ • x.ofConv m := (rfl)
 
 @[simp] theorem banachFourierEval_single (θ : UnitAddCircle) (m : ℤ) (b : B) :
-    banachFourierEval θ (single m b) = fourier m θ • b := by
+    banachFourierEval θ (single m b) = AddCircle.fourier m θ • b := by
   rw [banachFourierEval_apply,
     tsum_eq_single m (fun k hk ↦ by rw [ofConv_single_of_ne _ hk, smul_zero])]; simp
 
@@ -395,12 +403,12 @@ theorem banachFourierEval_convAct (θ : UnitAddCircle) (φ : AddLpOneAlgebra ℤ
     (x : BanachAddLpOneAlgebra ℤ B) :
     banachFourierEval θ (convAct φ x) =
       AddCircle.fourierSynthesis 1 φ θ • banachFourierEval θ x := by
-  let f₁ : ℤ → ℂ := fun m ↦ φ.ofConv m * fourier m θ
-  let f₂ : ℤ → B := fun k ↦ fourier k θ • x.ofConv k
+  let f₁ : ℤ → ℂ := fun m ↦ φ.ofConv m * AddCircle.fourier m θ
+  let f₂ : ℤ → B := fun k ↦ AddCircle.fourier k θ • x.ofConv k
   have hf₁ : Summable fun m ↦ ‖f₁ m‖ := by
-    simpa [f₁, norm_mul, fourier_apply] using φ.summable_norm_ofConv
+    simpa [f₁, norm_mul, AddCircle.fourier_apply] using φ.summable_norm_ofConv
   have hf₂ : Summable fun k ↦ ‖f₂ k‖ := by
-    simpa [f₂, norm_smul, fourier_apply] using x.summable_norm_ofConv
+    simpa [f₂, norm_smul, AddCircle.fourier_apply] using x.summable_norm_ofConv
   have hprod : Summable fun p : ℤ × ℤ ↦ f₁ p.1 • f₂ p.2 := Summable.of_norm <|
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun p ↦ (norm_smul _ _).le)
       (hf₁.mul_of_nonneg hf₂ (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_nonneg _))
@@ -420,14 +428,16 @@ theorem banachFourierEval_convAct (θ : UnitAddCircle) (φ : AddLpOneAlgebra ℤ
     exact h1.trans (h2.trans h3)
   rw [banachFourierEval_apply, AddCircle.fourierSynthesis_apply, banachFourierEval_apply]
   refine (tsum_congr fun n ↦ ((summable_convAct_term φ x n).tsum_const_smul
-    (fourier n θ)).symm.trans (tsum_congr fun m ↦ ?_)).trans htsum_eq
-  have hf : fourier m θ * fourier (n - m) θ = fourier n θ := by rw [← fourier_add, add_sub_cancel]
+    (AddCircle.fourier n θ)).symm.trans (tsum_congr fun m ↦ ?_)).trans htsum_eq
+  have hf : AddCircle.fourier m θ * AddCircle.fourier (n - m) θ = AddCircle.fourier n θ := by
+      rw [← AddCircle.fourier_add, add_sub_cancel]
   simp only [f₁, f₂, smul_smul]; congr 1; rw [← hf]; ring
 
 theorem continuous_banachFourierEval (x : BanachAddLpOneAlgebra ℤ B) :
     Continuous fun θ : UnitAddCircle ↦ banachFourierEval θ x :=
-  continuous_tsum (fun m ↦ ((fourier m).continuous.smul continuous_const))
-    x.summable_norm_ofConv fun _ _ ↦ by rw [norm_smul, fourier_apply, Circle.norm_coe, one_mul]
+  continuous_tsum (fun m ↦ ((AddCircle.fourier m).continuous.smul continuous_const))
+    x.summable_norm_ofConv fun _ _ ↦ by rw [norm_smul, AddCircle.fourier_apply, Circle.norm_coe,
+        one_mul]
 end ConvAct
 
 end BanachAddLpOneAlgebra

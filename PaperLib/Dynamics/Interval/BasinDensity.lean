@@ -29,6 +29,12 @@ negative Schwarzian derivative:
   trapping interval $[a, b]$ and containment of all periodic points in $[a, b]$.
 - `Dynamics.HasNegSchwarzianOn.dense_basin`: topological density of the open basin $U$ in
   $\mathbb{R}$.
+
+## References
+
+* Jakub Bielawski, Thiparat Chotibut, Fryderyk Falniowski, Michał Misiurewicz, Georgios
+  Piliouras, *Interval maps mimicking circle rotations*, arXiv:2411.01495 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

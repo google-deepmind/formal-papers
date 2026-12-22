@@ -12,6 +12,11 @@ Brenner--Schröer and Mayeux--Riche homogeneous submonoids, homogeneous saturati
 potions (`GradedRing.HomogeneousSubmonoid.Potion S := HomogeneousLocalization 𝒜 S.toSubmonoid`),
 good potion ingredients (`GradedRing.HomogeneousSubmonoid.GoodPotionIngredient 𝒜`), overlap
 localization (`isLocalization_potion_sup`), and a `ℤ`-graded witness on `MvPolynomial (Fin 2) ℤ`.
+
+## References
+
+* A. Mayeux, *Projective blowups: a formal and multicentered proof*, arXiv:2609.28489 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -395,7 +400,8 @@ theorem map_def (f : 𝒜 →+*ᵍ ℬ) {S : HomogeneousSubmonoid 𝒜} {T : Hom
     (h : S.toSubmonoid ≤ T.toSubmonoid.comap f)
     (c : HomogeneousLocalization.NumDenSameDeg 𝒜 S.toSubmonoid) :
     map f h (HomogeneousLocalization.mk c) = HomogeneousLocalization.mk
-      ⟨c.deg, ⟨_, Graded.map_mem f c.num.2⟩, ⟨_, Graded.map_mem f c.den.2⟩, h c.den_mem⟩ := rfl
+      ⟨c.deg, ⟨_, Graded.map_mem f c.num.property⟩, ⟨_, Graded.map_mem f c.den.property⟩,
+        h c.den_mem⟩ := rfl
 
 /-- Compatibility of `Potion.map` with forgetting homogeneity into `Localization`. -/
 theorem val_map (f : 𝒜 →+*ᵍ ℬ) {S : HomogeneousSubmonoid 𝒜} {T : HomogeneousSubmonoid ℬ}
@@ -470,8 +476,8 @@ theorem isLocalization_potion_ofFinset_pair [DecidableEq A] {c f : A} {d : ι}
     have hpow_mem : c ^ i * f ^ j ∈ 𝒜 ((i + j) • d) := add_nsmul d i j ▸
       SetLike.mul_mem_graded (SetLike.pow_mem_graded i hc) (SetLike.pow_mem_graded j hf)
     have hdz : dz = (i + j) • d :=
-      DirectSum.degree_eq_of_mem_mem 𝒜 denz.2 (hij ▸ hpow_mem) (fun h ↦ h0 (h ▸ hdenz))
-    refine ⟨j, HomogeneousLocalization.mk ⟨(i + j) • d, ⟨nz, hdz ▸ nz.2⟩,
+      DirectSum.degree_eq_of_mem_mem 𝒜 denz.property (hij ▸ hpow_mem) (fun h ↦ h0 (h ▸ hdenz))
+    refine ⟨j, HomogeneousLocalization.mk ⟨(i + j) • d, ⟨nz, hdz ▸ nz.property⟩,
       ⟨c ^ (i + j), SetLike.pow_mem_graded (i + j) hc⟩, ⟨i + j, rfl⟩⟩, ?_⟩
     apply HomogeneousLocalization.val_injective
     simp only [RingHom.algebraMap_toAlgebra, HomogeneousLocalization.val_mul,
@@ -527,10 +533,12 @@ theorem inclusion_le_saturation_surjective (S : HomogeneousSubmonoid 𝒜) :
   obtain ⟨_, y, hyS⟩ := c.den_mem; obtain ⟨e, he⟩ := S.isHomogeneous _ hyS
   let y' : A := (DirectSum.decompose 𝒜 y (e - c.deg) : A)
   have hxy' : (c.den : A) * y' = (c.den : A) * y := by
-    have h1 := DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 c.den.2 (b := y) (j := e - c.deg)
+    have h1 := DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 c.den.property (b := y) (j :=
+      e - c.deg)
     rw [add_sub_cancel] at h1; rw [← h1, DirectSum.decompose_of_mem_same 𝒜 he]
   have hm' : (c.num : A) * y' ∈ 𝒜 e := by
-    have h := SetLike.mul_mem_graded c.num.2 (SetLike.coe_mem (DirectSum.decompose 𝒜 y (e - c.deg)))
+    have h := SetLike.mul_mem_graded c.num.property (SetLike.coe_mem (DirectSum.decompose 𝒜 y (e -
+      c.deg)))
     rwa [add_sub_cancel] at h
   refine ⟨HomogeneousLocalization.mk ⟨e, ⟨(c.num : A) * y', hm'⟩, ⟨(c.den : A) * y, he⟩, hyS⟩, ?_⟩
   apply HomogeneousLocalization.val_injective
@@ -788,7 +796,7 @@ theorem isLocalization_potion_sup_of_witness (S T : HomogeneousSubmonoid 𝒜)
     obtain ⟨ds, hds⟩ := S.isHomogeneous s hs; obtain ⟨db, hdb⟩ := T.isHomogeneous b hb
     obtain ⟨m, b', ⟨db', hdb'⟩, hbb'⟩ :=
       exists_mul_eq_pow_prod_of_mem_ofFinset sT hsT (hT ▸ hb)
-    have hdz : dz = ds + db := DirectSum.degree_eq_of_mem_mem 𝒜 denz.2
+    have hdz : dz = ds + db := DirectSum.degree_eq_of_mem_mem 𝒜 denz.property
       (hsb ▸ SetLike.mul_mem_graded hds hdb) (fun h ↦ h0 (h ▸ hdenz0))
     have hm_deg : db + db' = m • d := DirectSum.degree_eq_of_mem_mem 𝒜
       (hbb' ▸ SetLike.mul_mem_graded hdb hdb') (SetLike.pow_mem_graded m hd)
@@ -801,7 +809,7 @@ theorem isLocalization_potion_sup_of_witness (S T : HomogeneousSubmonoid 𝒜)
       have h2 : 1 + (n - 1) = n := Nat.add_sub_of_le hn
       rw [h1, ← add_nsmul, h2, hdeg, sub_add_cancel]
     have hnum_mem : (nz : A) * b' * t ^ (m * (n - 1)) * v ^ m ∈ 𝒜 (ds + m • du) := hnum_deg ▸
-      SetLike.mul_mem_graded (SetLike.mul_mem_graded (SetLike.mul_mem_graded nz.2 hdb')
+      SetLike.mul_mem_graded (SetLike.mul_mem_graded (SetLike.mul_mem_graded nz.property hdb')
         (SetLike.pow_mem_graded (m * (n - 1)) hd)) (SetLike.pow_mem_graded m hv)
     let a_sat : S.saturation.Potion := HomogeneousLocalization.mk
       ⟨ds + m • du, ⟨_, hnum_mem⟩, ⟨_, SetLike.mul_mem_graded hds (SetLike.pow_mem_graded m hu)⟩,

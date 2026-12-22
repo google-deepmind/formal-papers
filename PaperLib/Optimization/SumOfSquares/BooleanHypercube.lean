@@ -37,6 +37,12 @@ Reusable sum-of-squares (SOS) infrastructure on `{0, 1}^σ`:
 `IsBoundedDegreeSOS.complementSubst`, `IsHypercubeIdealSOS.complementSubst`,
 `IsHypercubeIdealSOS.aeval_hammingWeight_comp_card_sub`
 (in `Optimization.SumOfSquares`).
+
+## References
+
+* Adam Kurpisz, Aaron Potechin, Elias Wirth, *SoS Certification for Symmetric Quadratic
+  Functions and Its Connection to Constrained Boolean Hypercube Optimization*, arXiv:2107.04100
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -200,12 +206,13 @@ theorem totalDegree_le_two_mul_iff_exists_isBoundedDegreeSOS_sub {d : ℕ} {r : 
         show (4 * (c / 2) * (1 / 2) : ℝ) = c by ring, monomial_mul_monomial, mul_one, hsum,
         C_mul_monomial, mul_one]
     choose s₁ s₂ hs₁ hs₂ heq using fun m (hm : m ∈ r.support) ↦ hterm m hm
-    refine ⟨∑ m ∈ r.support.attach, s₁ m.1 m.2, ∑ m ∈ r.support.attach, s₂ m.1 m.2,
-      IsBoundedDegreeSOS.sum (fun m _ ↦ hs₁ m.1 m.2),
-      IsBoundedDegreeSOS.sum (fun m _ ↦ hs₂ m.1 m.2), ?_⟩
+    refine ⟨∑ m ∈ r.support.attach, s₁ m.val m.property,
+      ∑ m ∈ r.support.attach, s₂ m.val m.property,
+      IsBoundedDegreeSOS.sum (fun m _ ↦ hs₁ m.val m.property),
+      IsBoundedDegreeSOS.sum (fun m _ ↦ hs₂ m.val m.property), ?_⟩
     rw [← Finset.sum_sub_distrib]
     exact r.as_sum.trans <| (Finset.sum_attach _ _).symm.trans <|
-      Finset.sum_congr rfl fun m _ ↦ heq m.1 m.2
+      Finset.sum_congr rfl fun m _ ↦ heq m.val m.property
   · rintro ⟨s₁, s₂, hs₁, hs₂, rfl⟩
     exact (totalDegree_sub s₁ s₂).trans (max_le hs₁.totalDegree_le hs₂.totalDegree_le)
 
@@ -884,16 +891,16 @@ theorem exists_perm_of_isBinaryVec_of_sum_eq {σ : Type*} [Fintype σ] {x y : σ
     ((Equiv.sumCongr ePos eNeg).trans (Equiv.sumCompl fun i : σ ↦ x i = 1))
   refine ⟨π, fun i ↦ ?_⟩
   by_cases hi : y i = 1
-  · have hπ : π i = (ePos ⟨i, hi⟩).1 := by
+  · have hπ : π i = (ePos ⟨i, hi⟩).val := by
       simp only [π, Equiv.trans_apply]
       rw [Equiv.sumCompl_symm_apply_of_pos (p := fun j : σ ↦ y j = 1) hi]; simp
-    rw [hi, hπ, (ePos ⟨i, hi⟩).2]
+    rw [hi, hπ, (ePos ⟨i, hi⟩).property]
   · have hy0 : y i = 0 := ((PaperLib.UnitCommitment.isBinaryVec_iff y).mp hy i).resolve_right hi
-    have hπ : π i = (eNeg ⟨i, hi⟩).1 := by
+    have hπ : π i = (eNeg ⟨i, hi⟩).val := by
       simp only [π, Equiv.trans_apply]
       rw [Equiv.sumCompl_symm_apply_of_neg (p := fun j : σ ↦ y j = 1) hi]; simp
     rw [hy0, hπ, ((PaperLib.UnitCommitment.isBinaryVec_iff x).mp hx _).resolve_right (eNeg ⟨i,
-      hi⟩).2]
+      hi⟩).property]
 
 /-- Every permutation-invariant polynomial takes equal values on binary vectors of the same
 Hamming weight. -/
@@ -963,7 +970,7 @@ private def embSnocEquiv {σ : Type*} (k : ℕ) :
     (Fin (k + 1) ↪ σ) ≃ Σ f : Fin k ↪ σ, {j : σ // j ∉ Set.range f} where
   toFun g := ⟨Fin.Embedding.init g, g (Fin.last k), by
     rintro ⟨t, ht⟩; exact Fin.castSucc_ne_last t (g.injective ht)⟩
-  invFun p := Fin.Embedding.snoc p.1 p.2.2
+  invFun p := Fin.Embedding.snoc p.1 p.2.property
   left_inv g := by
     ext i; exact Fin.lastCases Fin.Embedding.snoc_last (fun _ ↦ Fin.Embedding.snoc_castSucc) i
   right_inv p := by
@@ -993,7 +1000,7 @@ private lemma embProdSum_mul_step {σ : Type*} [Fintype σ] (k : ℕ) :
       ∑ j ∈ Finset.univ.filter (fun j : σ ↦ j ∉ Set.range f), X j := by
     rw [embProdSum]
     refine (Fintype.sum_equiv (embSnocEquiv k) _
-      (fun p ↦ (∏ t : Fin k, X (p.1 t)) * X p.2.1) fun g ↦ ?_).trans ?_
+      (fun p ↦ (∏ t : Fin k, X (p.1 t)) * X p.2.val) fun g ↦ ?_).trans ?_
     · rw [Fin.prod_univ_castSucc]; rfl
     · rw [Fintype.sum_sigma]; refine Finset.sum_congr rfl fun f _ ↦ ?_; rw [Finset.mul_sum]
       exact (Finset.sum_subtype (Finset.univ.filter (fun j : σ ↦ j ∉ Set.range f))

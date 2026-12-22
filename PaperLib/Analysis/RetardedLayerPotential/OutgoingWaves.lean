@@ -516,9 +516,9 @@ private lemma map_and_integrable_closure_comap {S : Set (EuclideanSpace ℝ (Fin
       ((μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict S).comap (↑)
     Measure.map ((↑) : closure S → EuclideanSpace ℝ (Fin 3)) μK =
         (μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict S ∧
-      Integrable (fun y : closure S ↦ φ y.1) μK := by
+      Integrable (fun y : closure S ↦ φ y.val) μK := by
   intro μK
-  have hemb := MeasurableEmbedding.subtype_coe (isClosed_closure (s := S)).measurableSet
+  have hemb := MeasurableEmbedding.subtypeVal (isClosed_closure (s := S)).measurableSet
   have hmap : Measure.map ((↑) : closure S → EuclideanSpace ℝ (Fin 3)) μK =
       (μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict S := by
     rw [hemb.map_comap, Subtype.range_coe, Measure.restrict_restrict isClosed_closure.measurableSet,
@@ -533,44 +533,46 @@ private lemma helmholtzSingleLayerOn_eq_re_im_closure_integral
     {x : EuclideanSpace ℝ (Fin 3)} (hx : x ∈ (closure S)ᶜ) :
     let μK : Measure (closure S) :=
       ((μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict S).comap (↑)
-    Integrable (fun y : closure S ↦ φ y.1) μK ∧
+    Integrable (fun y : closure S ↦ φ y.val) μK ∧
       helmholtzSingleLayerOn S c ξ φ x =
-        (∫ y : closure S, (φ y.1).re • outgoingHelmholtzKernel c x y.1 ξ ∂μK) +
-          (∫ y : closure S, (φ y.1).im • (Complex.I * outgoingHelmholtzKernel c x y.1 ξ) ∂μK) := by
+        (∫ y : closure S, (φ y.val).re • outgoingHelmholtzKernel c x y.val ξ ∂μK) +
+          (∫ y : closure S,
+            (φ y.val).im • (Complex.I * outgoingHelmholtzKernel c x y.val ξ) ∂μK) := by
   intro μK
-  have hemb := MeasurableEmbedding.subtype_coe (isClosed_closure (s := S)).measurableSet
+  have hemb := MeasurableEmbedding.subtypeVal (isClosed_closure (s := S)).measurableSet
   obtain ⟨hmap, hφ_K⟩ := map_and_integrable_closure_comap hφ
   refine ⟨hφ_K, ?_⟩
-  have hS_bdd_ker : ∀ y : closure S, x ≠ y.1 := fun y hEq ↦ hx (hEq ▸ y.2)
+  have hS_bdd_ker : ∀ y : closure S, x ≠ y.val := fun y hEq ↦ hx (hEq ▸ y.property)
   let W : Set (EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) := {q | q.1 ≠ q.2}
   have hF1 : ContinuousOn (fun q : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3) ↦
       outgoingHelmholtzKernel c q.1 q.2 ξ) W :=
     (contDiffOn_outgoingHelmholtzKernel_offDiag c ξ).continuousOn
-  have hcont_ker : Continuous (fun y : closure S ↦ outgoingHelmholtzKernel c x y.1 ξ) :=
-    hF1.comp_continuous (continuous_const.prodMk continuous_subtype_val) hS_bdd_ker
+  have hcont_ker : Continuous (fun y : closure S ↦ outgoingHelmholtzKernel c x y.val ξ) :=
+    hF1.comp_continuous (continuous_const.prodMk continuous_subtypeVal) hS_bdd_ker
   by_cases hne : (closure S).Nonempty
   · have hd_pos : 0 < infDist x (closure S) :=
       (isClosed_closure.notMem_iff_infDist_pos hne).mp hx
     have hker_le : ∀ y : closure S,
-        ‖outgoingHelmholtzKernel c x y.1 ξ‖ ≤ (4 * Real.pi * infDist x (closure S))⁻¹ := fun y ↦ by
+        ‖outgoingHelmholtzKernel c x y.val ξ‖ ≤
+          (4 * Real.pi * infDist x (closure S))⁻¹ := fun y ↦ by
       rw [norm_outgoingHelmholtzKernel]
-      have hd : infDist x (closure S) ≤ ‖x - y.1‖ := by
+      have hd : infDist x (closure S) ≤ ‖x - y.val‖ := by
         rw [← dist_eq_norm]
-        exact infDist_le_dist_of_mem y.2
+        exact infDist_le_dist_of_mem y.property
       exact inv_anti₀ (by positivity) (mul_le_mul_of_nonneg_left hd (by positivity))
-    have hre_K : Integrable (fun y : closure S ↦ (φ y.1).re) μK :=
+    have hre_K : Integrable (fun y : closure S ↦ (φ y.val).re) μK :=
       Complex.reCLM.integrable_comp hφ_K
-    have him_K : Integrable (fun y : closure S ↦ (φ y.1).im) μK :=
+    have him_K : Integrable (fun y : closure S ↦ (φ y.val).im) μK :=
       Complex.imCLM.integrable_comp hφ_K
     have hint1 : Integrable (fun y : closure S ↦
-        (φ y.1).re • outgoingHelmholtzKernel c x y.1 ξ) μK := by
+        (φ y.val).re • outgoingHelmholtzKernel c x y.val ξ) μK := by
       refine (hφ_K.norm.mul_const (4 * Real.pi * infDist x (closure S))⁻¹).mono'
         (hre_K.aestronglyMeasurable.smul hcont_ker.aestronglyMeasurable)
         (Eventually.of_forall fun y ↦ ?_)
       rw [norm_smul, Real.norm_eq_abs]
       exact mul_le_mul (Complex.abs_re_le_norm _) (hker_le y) (norm_nonneg _) (norm_nonneg _)
     have hint2 : Integrable (fun y : closure S ↦
-        (φ y.1).im • (Complex.I * outgoingHelmholtzKernel c x y.1 ξ)) μK := by
+        (φ y.val).im • (Complex.I * outgoingHelmholtzKernel c x y.val ξ)) μK := by
       refine (hφ_K.norm.mul_const (4 * Real.pi * infDist x (closure S))⁻¹).mono'
         (him_K.aestronglyMeasurable.smul (continuous_const.mul hcont_ker).aestronglyMeasurable)
         (Eventually.of_forall fun y ↦ ?_)
@@ -580,12 +582,12 @@ private lemma helmholtzSingleLayerOn_eq_re_im_closure_integral
     refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
     dsimp only
     rw [Complex.real_smul, Complex.real_smul]
-    calc outgoingHelmholtzKernel c x y.1 ξ * φ y.1
-        = outgoingHelmholtzKernel c x y.1 ξ *
-            (((φ y.1).re : ℂ) + ((φ y.1).im : ℂ) * Complex.I) := by
+    calc outgoingHelmholtzKernel c x y.val ξ * φ y.val
+        = outgoingHelmholtzKernel c x y.val ξ *
+            (((φ y.val).re : ℂ) + ((φ y.val).im : ℂ) * Complex.I) := by
           rw [Complex.re_add_im]
-      _ = ((φ y.1).re : ℂ) * outgoingHelmholtzKernel c x y.1 ξ +
-            ((φ y.1).im : ℂ) * (Complex.I * outgoingHelmholtzKernel c x y.1 ξ) := by ring
+      _ = ((φ y.val).re : ℂ) * outgoingHelmholtzKernel c x y.val ξ +
+            ((φ y.val).im : ℂ) * (Complex.I * outgoingHelmholtzKernel c x y.val ξ) := by ring
   · have hS_emp : S = ∅ := eq_empty_of_subset subset_closure (not_nonempty_iff_eq_empty.mp hne)
     have : IsEmpty (closure S) := by simp [hS_emp]
     rw [helmholtzSingleLayerOn_def]
@@ -600,22 +602,22 @@ theorem contDiffOn_helmholtzSingleLayerOn {S : Set (EuclideanSpace ℝ (Fin 3))}
   have : CompactSpace (closure S) := isCompact_iff_compactSpace.mp hS_bdd.isCompact_closure
   let μK : Measure (closure S) :=
     ((μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict S).comap (↑)
-  have hφ_K : Integrable (fun y : closure S ↦ φ y.1) μK := (map_and_integrable_closure_comap hφ).2
-  have hg₁ : Integrable (fun y : closure S ↦ (φ y.1).re) μK :=
+  have hφ_K : Integrable (fun y : closure S ↦ φ y.val) μK := (map_and_integrable_closure_comap hφ).2
+  have hg₁ : Integrable (fun y : closure S ↦ (φ y.val).re) μK :=
     Complex.reCLM.integrable_comp hφ_K
-  have hg₂ : Integrable (fun y : closure S ↦ (φ y.1).im) μK :=
+  have hg₂ : Integrable (fun y : closure S ↦ (φ y.val).im) μK :=
     Complex.imCLM.integrable_comp hφ_K
   let W : Set (EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) := {q | q.1 ≠ q.2}
   have hW : IsOpen W := isOpen_ne_fun continuous_fst continuous_snd
   have hF₁ := contDiffOn_outgoingHelmholtzKernel_offDiag c ξ
   have hF₂ : ContDiffOn ℝ ∞ (fun q : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3) ↦
       Complex.I * outgoingHelmholtzKernel c q.1 q.2 ξ) W := contDiffOn_const.mul hF₁
-  have hUW : ∀ x ∈ (closure S)ᶜ, ∀ y : closure S, (x, y.1) ∈ W :=
-    fun x hx y hEq ↦ hx (by have hxy : x = y.1 := hEq; exact hxy ▸ y.2)
+  have hUW : ∀ x ∈ (closure S)ᶜ, ∀ y : closure S, (x, y.val) ∈ W :=
+    fun x hx y hEq ↦ hx (by have hxy : x = y.val := hEq; exact hxy ▸ y.property)
   have hcd₁ := contDiffOn_integral_smul_of_contDiffOn (μ := μK) (n := (⊤ : ℕ∞))
-    hg₁ continuous_subtype_val hW hF₁ hUW
+    hg₁ continuous_subtypeVal hW hF₁ hUW
   have hcd₂ := contDiffOn_integral_smul_of_contDiffOn (μ := μK) (n := (⊤ : ℕ∞))
-    hg₂ continuous_subtype_val hW hF₂ hUW
+    hg₂ continuous_subtypeVal hW hF₂ hUW
   exact (hcd₁.add hcd₂).congr fun x hx ↦
     (helmholtzSingleLayerOn_eq_re_im_closure_integral c ξ hφ hx).2
 
@@ -632,10 +634,10 @@ theorem laplacian_helmholtzSingleLayerOn {S : Set (EuclideanSpace ℝ (Fin 3))}
   let μK : Measure (closure S) :=
     ((μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict S).comap (↑)
   have hdecomp_x := helmholtzSingleLayerOn_eq_re_im_closure_integral c ξ hφ hx
-  have hφ_K : Integrable (fun y : closure S ↦ φ y.1) μK := hdecomp_x.1
-  have hg₁ : Integrable (fun y : closure S ↦ (φ y.1).re) μK :=
+  have hφ_K : Integrable (fun y : closure S ↦ φ y.val) μK := hdecomp_x.1
+  have hg₁ : Integrable (fun y : closure S ↦ (φ y.val).re) μK :=
     Complex.reCLM.integrable_comp hφ_K
-  have hg₂ : Integrable (fun y : closure S ↦ (φ y.1).im) μK :=
+  have hg₂ : Integrable (fun y : closure S ↦ (φ y.val).im) μK :=
     Complex.imCLM.integrable_comp hφ_K
   let W : Set (EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) := {q | q.1 ≠ q.2}
   have hW : IsOpen W := isOpen_ne_fun continuous_fst continuous_snd
@@ -646,60 +648,60 @@ theorem laplacian_helmholtzSingleLayerOn {S : Set (EuclideanSpace ℝ (Fin 3))}
   have hF₁ : ContDiffOn ℝ 2 F₁ W :=
     (contDiffOn_outgoingHelmholtzKernel_offDiag c ξ).of_le (WithTop.coe_le_coe.mpr le_top)
   have hF₂ : ContDiffOn ℝ 2 F₂ W := contDiffOn_const.mul hF₁
-  have hUW : ∀ z ∈ (closure S)ᶜ, ∀ y : closure S, (z, y.1) ∈ W :=
-    fun z hz y hEq ↦ hz (by have hzy : z = y.1 := hEq; exact hzy ▸ y.2)
+  have hUW : ∀ z ∈ (closure S)ᶜ, ∀ y : closure S, (z, y.val) ∈ W :=
+    fun z hz y hEq ↦ hz (by have hzy : z = y.val := hEq; exact hzy ▸ y.property)
   let I₁ : EuclideanSpace ℝ (Fin 3) → ℂ :=
-    fun z ↦ ∫ y : closure S, (φ y.1).re • F₁ (z, y.1) ∂μK
+    fun z ↦ ∫ y : closure S, (φ y.val).re • F₁ (z, y.val) ∂μK
   let I₂ : EuclideanSpace ℝ (Fin 3) → ℂ :=
-    fun z ↦ ∫ y : closure S, (φ y.1).im • F₂ (z, y.1) ∂μK
+    fun z ↦ ∫ y : closure S, (φ y.val).im • F₂ (z, y.val) ∂μK
   have hopen : IsOpen (closure S)ᶜ := isClosed_closure.isOpen_compl
   have hcd₁ : ContDiffAt ℝ 2 I₁ x :=
     (contDiffOn_integral_smul_of_contDiffOn (μ := μK) (n := 2)
-      hg₁ continuous_subtype_val hW hF₁ hUW).contDiffAt (hopen.mem_nhds hx)
+      hg₁ continuous_subtypeVal hW hF₁ hUW).contDiffAt (hopen.mem_nhds hx)
   have hcd₂ : ContDiffAt ℝ 2 I₂ x :=
     (contDiffOn_integral_smul_of_contDiffOn (μ := μK) (n := 2)
-      hg₂ continuous_subtype_val hW hF₂ hUW).contDiffAt (hopen.mem_nhds hx)
+      hg₂ continuous_subtypeVal hW hF₂ hUW).contDiffAt (hopen.mem_nhds hx)
   have heq_on : EqOn (helmholtzSingleLayerOn S c ξ φ) (I₁ + I₂) (closure S)ᶜ :=
     fun z hz ↦ (helmholtzSingleLayerOn_eq_re_im_closure_integral c ξ hφ hz).2
   have hcongr_lap : Δ (helmholtzSingleLayerOn S c ξ φ) x = Δ (I₁ + I₂) x :=
     (laplacian_congr_nhds (Filter.eventuallyEq_iff_exists_mem.mpr
       ⟨(closure S)ᶜ, hopen.mem_nhds hx, heq_on⟩)).self_of_nhds
   rw [hcongr_lap, hcd₁.laplacian_add hcd₂, hdecomp_x.2]
-  have hlap₁ := laplacian_integral_smul_of_contDiffOn (μ := μK) hg₁ continuous_subtype_val
+  have hlap₁ := laplacian_integral_smul_of_contDiffOn (μ := μK) hg₁ continuous_subtypeVal
     hW hF₁ (hUW x hx)
-  have hlap₂ := laplacian_integral_smul_of_contDiffOn (μ := μK) hg₂ continuous_subtype_val
+  have hlap₂ := laplacian_integral_smul_of_contDiffOn (μ := μK) hg₂ continuous_subtypeVal
     hW hF₂ (hUW x hx)
   have hslice₁ : ∀ y : closure S,
-      Δ (fun z ↦ F₁ (z, y.1)) x = -((((ξ / c : ℝ) : ℂ) ^ 2) * F₁ (x, y.1)) := fun y ↦
+      Δ (fun z ↦ F₁ (z, y.val)) x = -((((ξ / c : ℝ) : ℂ) ^ 2) * F₁ (x, y.val)) := fun y ↦
     eq_neg_of_add_eq_zero_left
-      (laplacian_outgoingHelmholtzKernel hc (fun hEq : x = y.1 ↦ hx (hEq ▸ y.2)) ξ)
+      (laplacian_outgoingHelmholtzKernel hc (fun hEq : x = y.val ↦ hx (hEq ▸ y.property)) ξ)
   have hslice₂ : ∀ y : closure S,
-      Δ (fun z ↦ F₂ (z, y.1)) x = -((((ξ / c : ℝ) : ℂ) ^ 2) * F₂ (x, y.1)) := fun y ↦ by
-    have hxy : x ≠ y.1 := fun hEq : x = y.1 ↦ hx (hEq ▸ y.2)
-    have hcd_ker : ContDiffAt ℝ 2 (fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) x :=
-      ((contDiffOn_outgoingHelmholtzKernel c y.1 ξ).contDiffAt
+      Δ (fun z ↦ F₂ (z, y.val)) x = -((((ξ / c : ℝ) : ℂ) ^ 2) * F₂ (x, y.val)) := fun y ↦ by
+    have hxy : x ≠ y.val := fun hEq : x = y.val ↦ hx (hEq ▸ y.property)
+    have hcd_ker : ContDiffAt ℝ 2 (fun z ↦ outgoingHelmholtzKernel c z y.val ξ) x :=
+      ((contDiffOn_outgoingHelmholtzKernel c y.val ξ).contDiffAt
         (isOpen_compl_singleton.mem_nhds hxy)).of_le (WithTop.coe_le_coe.mpr le_top)
     let lI : ℂ →L[ℝ] ℂ := ContinuousLinearMap.mul ℝ ℂ Complex.I
     have hl := hcd_ker.laplacian_CLM_comp_left (l := lI)
-    have hfn : (lI ∘ fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) = fun z ↦ F₂ (z, y.1) := by
+    have hfn : (lI ∘ fun z ↦ outgoingHelmholtzKernel c z y.val ξ) = fun z ↦ F₂ (z, y.val) := by
       ext z; simp [lI, F₂]
     rw [hfn] at hl
     have hk := eq_neg_of_add_eq_zero_left (laplacian_outgoingHelmholtzKernel hc hxy ξ)
     dsimp [F₂]
-    rw [show Δ (fun z ↦ Complex.I * outgoingHelmholtzKernel c z y.1 ξ) x =
-      Complex.I * Δ (fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) x by
+    rw [show Δ (fun z ↦ Complex.I * outgoingHelmholtzKernel c z y.val ξ) x =
+      Complex.I * Δ (fun z ↦ outgoingHelmholtzKernel c z y.val ξ) x by
         simpa only [Function.comp_apply, lI, ContinuousLinearMap.mul_apply'] using hl, hk]
     ring
   have hI₁ : Δ I₁ x = -((((ξ / c : ℝ) : ℂ) ^ 2) * I₁ x) := by
     dsimp only [I₁]
-    rw [hlap₁, show (fun y : closure S ↦ (φ y.1).re • Δ (fun z ↦ F₁ (z, y.1)) x) =
-      fun y : closure S ↦ -((((ξ / c : ℝ) : ℂ) ^ 2) * ((φ y.1).re • F₁ (x, y.1))) by
+    rw [hlap₁, show (fun y : closure S ↦ (φ y.val).re • Δ (fun z ↦ F₁ (z, y.val)) x) =
+      fun y : closure S ↦ -((((ξ / c : ℝ) : ℂ) ^ 2) * ((φ y.val).re • F₁ (x, y.val))) by
         ext y; rw [hslice₁ y, Complex.real_smul, Complex.real_smul]; ring,
       integral_neg, integral_const_mul]
   have hI₂ : Δ I₂ x = -((((ξ / c : ℝ) : ℂ) ^ 2) * I₂ x) := by
     dsimp only [I₂]
-    rw [hlap₂, show (fun y : closure S ↦ (φ y.1).im • Δ (fun z ↦ F₂ (z, y.1)) x) =
-      fun y : closure S ↦ -((((ξ / c : ℝ) : ℂ) ^ 2) * ((φ y.1).im • F₂ (x, y.1))) by
+    rw [hlap₂, show (fun y : closure S ↦ (φ y.val).im • Δ (fun z ↦ F₂ (z, y.val)) x) =
+      fun y : closure S ↦ -((((ξ / c : ℝ) : ℂ) ^ 2) * ((φ y.val).im • F₂ (x, y.val))) by
         ext y; rw [hslice₂ y, Complex.real_smul, Complex.real_smul]; ring,
       integral_neg, integral_const_mul]
   change Δ I₁ x + Δ I₂ x + (((ξ / c : ℝ) : ℂ) ^ 2) * (I₁ x + I₂ x) = 0
@@ -711,7 +713,7 @@ private lemma satisfiesOutgoingSommerfeld_real_smul_kernel
     {μK : Measure K} {g : K → ℝ} (hg : Integrable g μK)
     {c : ℝ} (hc : 0 < c) (ξ : ℝ) (α : ℂ) :
     SatisfiesOutgoingSommerfeld c ξ
-      (fun x ↦ ∫ y : K, g y • (α * outgoingHelmholtzKernel c x y.1 ξ) ∂μK) := by
+      (fun x ↦ ∫ y : K, g y • (α * outgoingHelmholtzKernel c x y.val ξ) ∂μK) := by
   have : CompactSpace K := isCompact_iff_compactSpace.mp hK
   let W : Set (EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) := {q | q.1 ≠ q.2}
   have hW : IsOpen W := isOpen_ne_fun continuous_fst continuous_snd
@@ -727,16 +729,16 @@ private lemma satisfiesOutgoingSommerfeld_real_smul_kernel
   have hfar : ∀ᶠ x : EuclideanSpace ℝ (Fin 3) in Bornology.cobounded (EuclideanSpace ℝ (Fin 3)),
       2 * R₀ < ‖x‖ :=
     tendsto_norm_cobounded_atTop.eventually (eventually_gt_atTop (2 * R₀))
-  have hy_norm_le : ∀ y : K, ‖y.1‖ ≤ R₀ := fun y ↦
-    (mem_closedBall_zero_iff.mp (hR y.2)).trans (le_max_right 1 R)
-  have hxW_of_far : ∀ x : EuclideanSpace ℝ (Fin 3), 2 * R₀ < ‖x‖ → ∀ y : K, (x, y.1) ∈ W :=
+  have hy_norm_le : ∀ y : K, ‖y.val‖ ≤ R₀ := fun y ↦
+    (mem_closedBall_zero_iff.mp (hR y.property)).trans (le_max_right 1 R)
+  have hxW_of_far : ∀ x : EuclideanSpace ℝ (Fin 3), 2 * R₀ < ‖x‖ → ∀ y : K, (x, y.val) ∈ W :=
     fun x hx y hEq ↦ by
-      have hy1 : ‖y.1‖ ≤ R₀ := hy_norm_le y
-      have hxy : ‖x‖ = ‖y.1‖ := congrArg norm (show x = y.1 from hEq)
+      have hy1 : ‖y.val‖ ≤ R₀ := hy_norm_le y
+      have hxy : ‖x‖ = ‖y.val‖ := congrArg norm (show x = y.val from hEq)
       have h1 : (1 : ℝ) ≤ R₀ := le_max_left 1 R
       linarith
   refine ⟨hfar.mono fun x hx ↦
-    (hasFDerivAt_integral_smul_of_contDiffOn (μ := μK) hg continuous_subtype_val hW hF
+    (hasFDerivAt_integral_smul_of_contDiffOn (μ := μK) hg continuous_subtypeVal hW hF
       (hxW_of_far x hx)).differentiableAt, ?_⟩
   have htend : Tendsto (fun x : EuclideanSpace ℝ (Fin 3) ↦ C / ‖x‖)
       (Bornology.cobounded (EuclideanSpace ℝ (Fin 3))) (𝓝 0) := by
@@ -747,53 +749,53 @@ private lemma satisfiesOutgoingSommerfeld_real_smul_kernel
   have hx_pos : 0 < ‖x‖ :=
     lt_of_le_of_lt (mul_nonneg zero_le_two (le_max_of_le_left zero_le_one)) hx
   have hxW := hxW_of_far x hx
-  have hfd := (hasFDerivAt_integral_smul_of_contDiffOn (μ := μK) hg continuous_subtype_val
+  have hfd := (hasFDerivAt_integral_smul_of_contDiffOn (μ := μK) hg continuous_subtypeVal
     hW hF hxW).fderiv
-  have hintF : Integrable (fun y : K ↦ g y • F (x, y.1)) μK :=
-    integrable_smul_of_continuousOn (μ := μK) hg continuous_subtype_val hF.continuousOn hxW
-  have hintDF : Integrable (fun y : K ↦ g y • fderiv ℝ (fun z ↦ F (z, y.1)) x) μK := by
+  have hintF : Integrable (fun y : K ↦ g y • F (x, y.val)) μK :=
+    integrable_smul_of_continuousOn (μ := μK) hg continuous_subtypeVal hF.continuousOn hxW
+  have hintDF : Integrable (fun y : K ↦ g y • fderiv ℝ (fun z ↦ F (z, y.val)) x) μK := by
     have hDcont : ContinuousOn
         (fun p : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3) ↦
           fderiv ℝ (fun z ↦ F (z, p.2)) p.1) W :=
       (ContDiffOn.fderiv_partial_of_isOpen (m := 0) (by simpa using hF) hW).continuousOn
-    exact integrable_smul_of_continuousOn (μ := μK) hg continuous_subtype_val hDcont hxW
-  change ‖x‖ * ‖fderiv ℝ (fun z ↦ ∫ y : K, g y • F (z, y.1) ∂μK) x (‖x‖⁻¹ • x) +
-    Complex.I * ((ξ / c : ℝ) : ℂ) * ∫ y : K, g y • F (x, y.1) ∂μK‖ ≤ C / ‖x‖
+    exact integrable_smul_of_continuousOn (μ := μK) hg continuous_subtypeVal hDcont hxW
+  change ‖x‖ * ‖fderiv ℝ (fun z ↦ ∫ y : K, g y • F (z, y.val) ∂μK) x (‖x‖⁻¹ • x) +
+    Complex.I * ((ξ / c : ℝ) : ℂ) * ∫ y : K, g y • F (x, y.val) ∂μK‖ ≤ C / ‖x‖
   rw [hfd]
   have hintDF_app : Integrable
-      (fun y : K ↦ (g y • fderiv ℝ (fun z ↦ F (z, y.1)) x) (‖x‖⁻¹ • x)) μK :=
+      (fun y : K ↦ (g y • fderiv ℝ (fun z ↦ F (z, y.val)) x) (‖x‖⁻¹ • x)) μK :=
     (ContinuousLinearMap.apply ℝ ℂ (‖x‖⁻¹ • x)).integrable_comp hintDF
   rw [ContinuousLinearMap.integral_apply hintDF, ← integral_const_mul,
     ← integral_add hintDF_app (hintF.const_mul _)]
   have hpt : ∀ y : K,
-      ‖(g y • fderiv ℝ (fun z ↦ F (z, y.1)) x) (‖x‖⁻¹ • x) +
-          Complex.I * ((ξ / c : ℝ) : ℂ) * (g y • F (x, y.1))‖ ≤
+      ‖(g y • fderiv ℝ (fun z ↦ F (z, y.val)) x) (‖x‖⁻¹ • x) +
+          Complex.I * ((ξ / c : ℝ) : ℂ) * (g y • F (x, y.val))‖ ≤
         |g y| * (‖α‖ * (((1 + 2 * (|ξ| / c) * R₀) / Real.pi) / (‖x‖ ^ 2))) := by
     intro y
-    have hxy_lt : 2 * max 1 ‖y.1‖ < ‖x‖ :=
+    have hxy_lt : 2 * max 1 ‖y.val‖ < ‖x‖ :=
       lt_of_le_of_lt (mul_le_mul_of_nonneg_left
         (max_le (le_max_left 1 R) (hy_norm_le y)) zero_le_two) hx
-    have hxy_ne : x ≠ y.1 := fun hEq ↦ by
-      have : ‖x‖ = ‖y.1‖ := congrArg norm hEq
-      have : ‖y.1‖ ≤ max 1 ‖y.1‖ := le_max_right 1 ‖y.1‖
-      have : (1 : ℝ) ≤ max 1 ‖y.1‖ := le_max_left 1 ‖y.1‖
+    have hxy_ne : x ≠ y.val := fun hEq ↦ by
+      have : ‖x‖ = ‖y.val‖ := congrArg norm hEq
+      have : ‖y.val‖ ≤ max 1 ‖y.val‖ := le_max_right 1 ‖y.val‖
+      have : (1 : ℝ) ≤ max 1 ‖y.val‖ := le_max_left 1 ‖y.val‖
       linarith
-    have hdiff_ker : DifferentiableAt ℝ (fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) x :=
-      (((contDiffOn_outgoingHelmholtzKernel c y.1 ξ).contDiffAt
+    have hdiff_ker : DifferentiableAt ℝ (fun z ↦ outgoingHelmholtzKernel c z y.val ξ) x :=
+      (((contDiffOn_outgoingHelmholtzKernel c y.val ξ).contDiffAt
         (isOpen_compl_singleton.mem_nhds hxy_ne)).of_le (WithTop.coe_le_coe.mpr le_top) :
         ContDiffAt ℝ 1 _ x).differentiableAt one_ne_zero
-    have hfd_mul : fderiv ℝ (fun z ↦ F (z, y.1)) x (‖x‖⁻¹ • x) =
-        α * fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) x (‖x‖⁻¹ • x) := by
+    have hfd_mul : fderiv ℝ (fun z ↦ F (z, y.val)) x (‖x‖⁻¹ • x) =
+        α * fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.val ξ) x (‖x‖⁻¹ • x) := by
       dsimp [F]
       rw [(hdiff_ker.hasFDerivAt.const_mul α).fderiv]
       simp
       ring
     have hrad := radiationDefect_outgoingHelmholtzKernel_le hc hxy_lt ξ
     have hrad_div :
-        ‖fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) x (‖x‖⁻¹ • x) +
-            Complex.I * ((ξ / c : ℝ) : ℂ) * outgoingHelmholtzKernel c x y.1 ξ‖ ≤
+        ‖fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.val ξ) x (‖x‖⁻¹ • x) +
+            Complex.I * ((ξ / c : ℝ) : ℂ) * outgoingHelmholtzKernel c x y.val ξ‖ ≤
           ((1 + 2 * (|ξ| / c) * R₀) / Real.pi) / (‖x‖ ^ 2) := by
-      have h1 : ((1 + 2 * (|ξ| / c) * ‖y.1‖) / Real.pi) / ‖x‖ ≤
+      have h1 : ((1 + 2 * (|ξ| / c) * ‖y.val‖) / Real.pi) / ‖x‖ ≤
           ((1 + 2 * (|ξ| / c) * R₀) / Real.pi) / ‖x‖ := by
         gcongr; exact hy_norm_le y
       have h2 := hrad.trans h1
@@ -805,10 +807,10 @@ private lemma satisfiesOutgoingSommerfeld_real_smul_kernel
       nlinarith [hx_pos]
     simp only [smul_apply, Complex.real_smul]
     rw [hfd_mul]
-    have hrew : (g y : ℂ) * (α * fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) x
-          (‖x‖⁻¹ • x)) + Complex.I * ((ξ / c : ℝ) : ℂ) * ((g y : ℂ) * F (x, y.1)) =
-        (g y : ℂ) * (α * (fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.1 ξ) x (‖x‖⁻¹ • x) +
-          Complex.I * ((ξ / c : ℝ) : ℂ) * outgoingHelmholtzKernel c x y.1 ξ)) := by
+    have hrew : (g y : ℂ) * (α * fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.val ξ) x
+          (‖x‖⁻¹ • x)) + Complex.I * ((ξ / c : ℝ) : ℂ) * ((g y : ℂ) * F (x, y.val)) =
+        (g y : ℂ) * (α * (fderiv ℝ (fun z ↦ outgoingHelmholtzKernel c z y.val ξ) x (‖x‖⁻¹ • x) +
+          Complex.I * ((ξ / c : ℝ) : ℂ) * outgoingHelmholtzKernel c x y.val ξ)) := by
       dsimp [F]; ring
     rw [hrew, norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left
@@ -818,8 +820,8 @@ private lemma satisfiesOutgoingSommerfeld_real_smul_kernel
     hg.norm.mul_const _
   have hint_norm := (norm_integral_le_of_norm_le hint_maj (Eventually.of_forall hpt)).trans_eq
     (integral_mul_const _ _)
-  calc ‖x‖ * ‖∫ y : K, ((g y • fderiv ℝ (fun z ↦ F (z, y.1)) x) (‖x‖⁻¹ • x) +
-          Complex.I * ((ξ / c : ℝ) : ℂ) * (g y • F (x, y.1))) ∂μK‖
+  calc ‖x‖ * ‖∫ y : K, ((g y • fderiv ℝ (fun z ↦ F (z, y.val)) x) (‖x‖⁻¹ • x) +
+          Complex.I * ((ξ / c : ℝ) : ℂ) * (g y • F (x, y.val))) ∂μK‖
       ≤ ‖x‖ * ((∫ y : K, |g y| ∂μK) *
           (‖α‖ * (((1 + 2 * (|ξ| / c) * R₀) / Real.pi) / (‖x‖ ^ 2)))) :=
         mul_le_mul_of_nonneg_left hint_norm hx_pos.le
@@ -836,7 +838,7 @@ theorem satisfiesOutgoingSommerfeld_helmholtzSingleLayerOn {S : Set (EuclideanSp
   have hK : IsCompact (closure S) := hS_bdd.isCompact_closure
   let μK : Measure (closure S) :=
     ((μHE[2] : Measure (EuclideanSpace ℝ (Fin 3))).restrict S).comap (↑)
-  have hφ_K : Integrable (fun y : closure S ↦ φ y.1) μK := (map_and_integrable_closure_comap hφ).2
+  have hφ_K : Integrable (fun y : closure S ↦ φ y.val) μK := (map_and_integrable_closure_comap hφ).2
   have hsom₁ := satisfiesOutgoingSommerfeld_real_smul_kernel hK
     (Complex.reCLM.integrable_comp hφ_K) hc ξ (1 : ℂ)
   have hsom₂ := satisfiesOutgoingSommerfeld_real_smul_kernel hK
@@ -853,9 +855,9 @@ theorem satisfiesOutgoingSommerfeld_helmholtzSingleLayerOn {S : Set (EuclideanSp
     have : R ≤ max 1 R := le_max_right 1 R
     linarith
   let I₁ : EuclideanSpace ℝ (Fin 3) → ℂ :=
-    fun x ↦ ∫ y : closure S, (φ y.1).re • ((1 : ℂ) * outgoingHelmholtzKernel c x y.1 ξ) ∂μK
+    fun x ↦ ∫ y : closure S, (φ y.val).re • ((1 : ℂ) * outgoingHelmholtzKernel c x y.val ξ) ∂μK
   let I₂ : EuclideanSpace ℝ (Fin 3) → ℂ :=
-    fun x ↦ ∫ y : closure S, (φ y.1).im • (Complex.I * outgoingHelmholtzKernel c x y.1 ξ) ∂μK
+    fun x ↦ ∫ y : closure S, (φ y.val).im • (Complex.I * outgoingHelmholtzKernel c x y.val ξ) ∂μK
   have heq_U : ∀ x ∈ U, helmholtzSingleLayerOn S c ξ φ x = I₁ x + I₂ x := fun x hx ↦ by
     simpa only [I₁, I₂, one_mul] using
       (helmholtzSingleLayerOn_eq_re_im_closure_integral c ξ hφ hx).2

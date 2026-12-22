@@ -42,6 +42,12 @@ frequency, and strict monotonicity on the upper main-peak flank.
   either `α = 1 / 2` or the integer-period condition leaves `[-1 / 2, 1]`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Daniel Appelö, Jeffrey W. Banks, William D. Henshaw, Ngan Le, Donald W. Schwendeman,
+  *EigenWave: An Optimal O(N) Method for Computing Eigenvalues and Eigenvectors by
+  Time-Filtering the Wave Equation*, arXiv:2507.18282 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -724,12 +730,16 @@ theorem strictAntiOn_cosineFilter_half_mainPeak {N : ℕ} (hN : 0 < N) :
             (z * sin z) * (1 * (M + 2 * z) + (M + z) * 2)) /
             ((M + z) * (M + 2 * z)) ^ 2) z :=
         hnum.div hden hD_ne
+      have hsinc_deriv : HasDerivAt sinc ((z * cos z - sin z) / z ^ 2) z := by
+        have hz_ne : z ≠ 0 := hz.1.ne'
+        convert hasDerivAt_sinc_of_ne_zero hz_ne using 1
+        field_simp
       have hH_deriv : HasDerivAt H
           ((z * cos z - sin z) / z ^ 2 +
             (((1 * sin z + z * cos z) * ((M + z) * (M + 2 * z)) -
               (z * sin z) * (1 * (M + 2 * z) + (M + z) * 2)) /
               ((M + z) * (M + 2 * z)) ^ 2)) z :=
-        ((hasDerivAt_sinc_of_ne_zero hz.1.ne').add hR).congr_of_eventuallyEq hEq
+        (hsinc_deriv.add hR).congr_of_eventuallyEq hEq
       rw [hH_deriv.deriv]
       have hsinc_lt : (z * cos z - sin z) / z ^ 2 < -(z / 6) := by
         rw [div_lt_iff₀ (sq_pos_of_pos hz.1)]

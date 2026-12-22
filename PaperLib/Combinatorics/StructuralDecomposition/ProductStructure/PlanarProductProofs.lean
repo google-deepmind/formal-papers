@@ -25,13 +25,18 @@ induction (`PlanarProductThree`):
 3. **Treewidth 3 times `K_3`**
    (`exists_strongProd_pathGraph_completeGraph_three_treewidth_le_three_proved`) — DJMMUW (2020),
    Theorem 15: 3-arc oriented Sperner ear-peeling induction (`tw = 3, c = 3`).
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
 namespace PaperLib.ProductStructure
 
-open SimpleGraph Equiv Equiv.Perm
+open _root_.SimpleGraph Equiv Equiv.Perm
 
 universe u
 
@@ -67,8 +72,8 @@ private theorem exists_diskInv_four {M : PlanarMap T} (h2 : T.IsVertexConnected 
     · have hm4 : AD.arcs.length = 4 := by omega
       obtain ⟨r, e, he, hce_fst, hce_snd⟩ :=
         exists_opp_intDart_four h2 htri hconn root hroot AD hm4
-      set AD' := AD.rotate r.1
-      have hm4' : AD'.arcs.length = 4 := (AD.rotate_size r.1).trans hm4
+      set AD' := AD.rotate r.val
+      have hm4' : AD'.arcs.length = 4 := (AD.rotate_size r.val).trans hm4
       have hlenB' : AD'.bags.length = 4 := AD'.len_eq ▸ hm4'
       have he_fD : faceOf M e ∈ D.faces := ((mem_intDarts_iff M D.faces e).mp he).1
       have he_sD : faceOf M e.symm ∈ D.faces := ((mem_intDarts_iff M D.faces e).mp he).2
@@ -198,7 +203,7 @@ private theorem exists_diskInv_four {M : PlanarMap T} (h2 : T.IsVertexConnected 
             rcases (hmemS B).mp hB with h1 | ⟨_, rfl⟩
             · exact AD'.bags_disj_int B h1 v hv (hint₂ hint)
             · exact (hY_not_int v hv).2 hint }
-      refine ⟨DiskInv.ofRotate (k := r.1) (DiskInv.combine AD' S [ch₁, ch₂]
+      refine ⟨DiskInv.ofRotate (k := r.val) (DiskInv.combine AD' S [ch₁, ch₂]
         (fun B hB ↦ (hmemS B).mpr (Or.inl hB)) hS_card
         (fun B hB ↦ by
           rcases (hmemS B).mp hB with h1 | ⟨hYne, rfl⟩
@@ -274,8 +279,8 @@ private theorem exists_diskInv_five {M : PlanarMap T} (h2 : T.IsVertexConnected 
       have hf1 : faceOf M d₁ ∈ D.faces := by rw [faceOf_facePerm]; exact hfD
       have hf2 : faceOf M d₂ ∈ D.faces := by rw [faceOf_facePerm_pow]; exact hfD
       set u := d₀.fst; set v := d₁.fst; set w := d₂.fst
-      set AD' := AD.rotate r.1
-      have hm5' : AD'.arcs.length = 5 := (AD.rotate_size r.1).trans hm5
+      set AD' := AD.rotate r.val
+      have hm5' : AD'.arcs.length = 5 := (AD.rotate_size r.val).trans hm5
       have hlenB' : AD'.bags.length = 5 := AD'.len_eq ▸ hm5'
       set B₀ := AD'.bags[0]'(by omega); set B₁ := AD'.bags[1]'(by omega)
       set B₂ := AD'.bags[2]'(by omega); set B₃ := AD'.bags[3]'(by omega)
@@ -580,7 +585,7 @@ private theorem exists_diskInv_five {M : PlanarMap T} (h2 : T.IsVertexConnected 
             · exact AD'.bags_disj_int B h1 x hx (hint2 hint)
             · exact (hYu_n x (by simpa [hs2] using hx)).2 hint
             · exact (hYw_n x hx).2 hint }
-      refine ⟨DiskInv.ofRotate (k := r.1) (DiskInv.combine AD' S₁ [ch₁, ch₂]
+      refine ⟨DiskInv.ofRotate (k := r.val) (DiskInv.combine AD' S₁ [ch₁, ch₂]
         (fun B hB ↦ (hmemS₁ B).mpr (Or.inl hB)) hS₁_card
         (fun B hB ↦ by
           rcases (hmemS₁ B).mp hB with h1 | ⟨hne, rfl⟩ | ⟨hne, rfl⟩

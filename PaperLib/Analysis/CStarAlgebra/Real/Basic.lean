@@ -65,6 +65,11 @@ Specifically:
 - `CStarAlgebra.starAlgEquivToLinearIsometryEquiv_apply`
 - `CStarAlgebra.starAlgEquivToLinearIsometryEquiv_symm_apply`
 - `CStarAlgebra.complex_isometry_of_starAlgEquiv_of_finiteDimensional`
+
+## References
+
+* Bojan Kuzma, Sushil Singla, *Non-linear classification of finite-dimensional simple
+  C^*-algebras*, arXiv:2407.21582 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

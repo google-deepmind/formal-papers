@@ -35,6 +35,11 @@ left of `α` (`StrictLeftOf`) initializes `α`.
   `PaperLib.Priority.IsTruePath.finite_and_ncard_le_succ_leftInjuryStages`,
   `PaperLib.Priority.IsTruePath.exists_stabilization_stage`: standalone separation counting and
   true-path finite left-injury epoch and stabilization bounds.
+
+## References
+
+* Ryosuke Sugiura, Yutaka Kamamoto, Takehiro Moriya, *General Form of Almost Instantaneous
+  Fixed-to-Variable-Length Codes*, arXiv:2203.08437 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -768,7 +773,7 @@ theorem existsUnique_trueOutcome_of_isLowerSet {g : ℕ → List Λ → Λ} {α 
   let I : Set Λ := {a ∈ F | (visitStages g (α ++ [a])).Infinite}
   have hI_fin : I.Finite := hF_fin.subset fun _ h ↦ h.1
   have hI_ne : I.Nonempty := by
-    rw [nonempty_iff_ne_empty]
+    rw [← ne_empty_iff_nonempty]
     intro hemp
     have hbi : (⋃ a ∈ F, visitStages g (α ++ [a])).Finite :=
       hF_fin.biUnion fun a haF ↦ not_infinite.mp fun hinf ↦
@@ -834,22 +839,22 @@ theorem existsUnique_isTruePath_of_locallyBounded {g : ℕ → List Λ → Λ}
     exact ⟨a, ha_inf, (mem_and_finite_biUnion_of_trueOutcome hF_fin hF_low hout ha_inf ha_lt).2⟩
   let seq : ℕ → { α : List Λ // (visitStages g α).Infinite } :=
     Nat.rec ⟨[], by simp [infinite_univ]⟩ fun _ ih ↦
-      let a := (hex_step ih.1 ih.2).choose
-      ⟨ih.1 ++ [a], (hex_step ih.1 ih.2).choose_spec.1⟩
-  let f : ℕ → Λ := fun k ↦ (hex_step (seq k).1 (seq k).2).choose
-  have hseq_eq : ∀ n, (seq n).1 = pathPrefix f n := by
+      let a := (hex_step ih.val ih.property).choose
+      ⟨ih.val ++ [a], (hex_step ih.val ih.property).choose_spec.1⟩
+  let f : ℕ → Λ := fun k ↦ (hex_step (seq k).val (seq k).property).choose
+  have hseq_eq : ∀ n, (seq n).val = pathPrefix f n := by
     intro n
     induction n with
     | zero => rfl
     | succ k ih =>
-      change (seq k).1 ++ [f k] = pathPrefix f (k + 1)
+      change (seq k).val ++ [f k] = pathPrefix f (k + 1)
       rw [ih, pathPrefix_succ]
   have hf : IsTruePath g f := by
     rw [isTruePath_iff_forall_succ]
     intro k
-    have hspec := (hex_step (seq k).1 (seq k).2).choose_spec
-    change (visitStages g ((seq k).1 ++ [f k])).Infinite ∧
-      (⋃ b < f k, visitStages g ((seq k).1 ++ [b])).Finite at hspec
+    have hspec := (hex_step (seq k).val (seq k).property).choose_spec
+    change (visitStages g ((seq k).val ++ [f k])).Infinite ∧
+      (⋃ b < f k, visitStages g ((seq k).val ++ [b])).Finite at hspec
     rwa [hseq_eq k] at hspec
   exact ⟨f, hf, fun f' hf' ↦ hf'.eq_of_isTruePath hf⟩
 

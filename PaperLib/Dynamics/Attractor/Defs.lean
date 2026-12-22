@@ -295,7 +295,7 @@ orbit $\{f^{[j]}(p) \mid j < k\}$ of a periodic point $p \in A$ of minimal perio
 theorem IsDiscreteAttractorOn.exists_minimalPeriod_orbit_of_finite {D : Set X} {f : X → X}
     {A : Set X} (hA : IsDiscreteAttractorOn D f A) (hfin : A.Finite) :
     ∃ p ∈ A, ∃ k ≥ 1, Function.minimalPeriod f p = k ∧
-      A = (fun j : Fin k ↦ f^[j.1] p) '' Set.univ := by
+      A = (fun j : Fin k ↦ f^[j.val] p) '' Set.univ := by
   obtain ⟨p, hpA, hp_dense⟩ := hA.hasDenseForwardOrbitOn
   have horb_sub : (Set.range fun n : ℕ ↦ f^[n] p) ⊆ A := by
     rintro _ ⟨n, rfl⟩
@@ -320,7 +320,7 @@ theorem IsDiscreteAttractorOn.exists_minimalPeriod_orbit_of_finite {D : Set X} {
     change f^[n % k] p = f^[n] p
     exact Function.iterate_mod_minimalPeriod_eq
   · rintro _ ⟨j, -, rfl⟩
-    exact hA.mapsTo.iterate j.1 hpA
+    exact hA.mapsTo.iterate j.val hpA
 
 end DomainAttractor
 
@@ -340,36 +340,36 @@ domain-restricted discrete metric attractor on $D$. -/
 theorem isDiscreteAttractorOn_hyperbolic_periodicOrbit {D : Set ℝ} {f : ℝ → ℝ}
     (hf : ContDiff ℝ 1 f) {k : ℕ} (hk : 1 ≤ k) {p : ℝ} (hper : Function.IsPeriodicPt f k p)
     (hderiv : |deriv (f^[k]) p| < 1) (hD : ∀ j < k, f^[j] p ∈ D) :
-    IsDiscreteAttractorOn D f ((fun j : Fin k ↦ f^[j.1] p) '' Set.univ) := by
-  set O : Set ℝ := (fun j : Fin k ↦ f^[j.1] p) '' Set.univ
+    IsDiscreteAttractorOn D f ((fun j : Fin k ↦ f^[j.val] p) '' Set.univ) := by
+  set O : Set ℝ := (fun j : Fin k ↦ f^[j.val] p) '' Set.univ
   have hk0 : 0 < k := hk
   have hper_eq : f^[k] p = p := hper
   have hO_finite : O.Finite := Set.finite_univ.image _
   have hO_compact : IsCompact O := hO_finite.isCompact
-  have hO_sub : O ⊆ D := by rintro _ ⟨j, -, rfl⟩; exact hD j.1 j.2
+  have hO_sub : O ⊆ D := by rintro _ ⟨j, -, rfl⟩; exact hD j.val j.isLt
   have hO_inv : f '' O = O := by
     ext y
     constructor
     · rintro ⟨_, ⟨j, -, rfl⟩, rfl⟩
-      rw [← Function.iterate_succ_apply' f j.1 p]
-      by_cases hlt : j.1 + 1 < k
-      · exact ⟨⟨j.1 + 1, hlt⟩, trivial, rfl⟩
-      · have heq : j.1.succ = k := by omega
+      rw [← Function.iterate_succ_apply' f j.val p]
+      by_cases hlt : j.val + 1 < k
+      · exact ⟨⟨j.val + 1, hlt⟩, trivial, rfl⟩
+      · have heq : j.val.succ = k := by omega
         rw [heq, hper_eq]
         exact ⟨⟨0, hk0⟩, trivial, rfl⟩
     · rintro ⟨j, -, rfl⟩
-      rcases Nat.eq_zero_or_pos j.1 with h0 | hpos
+      rcases Nat.eq_zero_or_pos j.val with h0 | hpos
       · refine ⟨f^[k - 1] p, ⟨⟨k - 1, by omega⟩, trivial, rfl⟩, ?_⟩
-        change f (f^[k - 1] p) = f^[j.1] p
+        change f (f^[k - 1] p) = f^[j.val] p
         rw [← Function.iterate_succ_apply' f (k - 1) p, show (k - 1).succ = k by omega, hper_eq, h0]
         rfl
-      · refine ⟨f^[j.1 - 1] p, ⟨⟨j.1 - 1, by omega⟩, trivial, rfl⟩, ?_⟩
-        change f (f^[j.1 - 1] p) = f^[j.1] p
-        rw [← Function.iterate_succ_apply' f (j.1 - 1) p, show (j.1 - 1).succ = j.1 by omega]
+      · refine ⟨f^[j.val - 1] p, ⟨⟨j.val - 1, by omega⟩, trivial, rfl⟩, ?_⟩
+        change f (f^[j.val - 1] p) = f^[j.val] p
+        rw [← Function.iterate_succ_apply' f (j.val - 1) p, show (j.val - 1).succ = j.val by omega]
   have hO_dense : HasDenseForwardOrbitOn f O := by
     refine ⟨p, ⟨⟨0, hk0⟩, trivial, rfl⟩, ?_⟩
     rintro _ ⟨j, -, rfl⟩
-    exact subset_closure ⟨j.1, rfl⟩
+    exact subset_closure ⟨j.val, rfl⟩
   have hfk_cd : ContDiff ℝ 1 (f^[k]) := contDiff_one_iterate_real hf k
   set θ := (|deriv (f^[k]) p| + 1) / 2 with hθ_def
   have hθ_lt : θ < 1 := by rw [hθ_def]; linarith
@@ -436,8 +436,8 @@ theorem isDiscreteAttractorOn_hyperbolic_periodicOrbit {D : Set ℝ} {f : ℝ �
     rw [Metric.tendsto_atTop]
     intro ε hε
     have hrem : ∀ r : Fin k,
-        Tendsto (fun m : ℕ ↦ f^[r.1] ((f^[k])^[m] y)) atTop (𝓝 (f^[r.1] p)) := fun r ↦
-      ((hf.continuous.iterate r.1).tendsto p).comp hkm_tend
+        Tendsto (fun m : ℕ ↦ f^[r.val] ((f^[k])^[m] y)) atTop (𝓝 (f^[r.val] p)) := fun r ↦
+      ((hf.continuous.iterate r.val).tendsto p).comp hkm_tend
     choose M hM using fun r : Fin k ↦ (Metric.tendsto_atTop.mp (hrem r)) ε hε
     let M₀ : ℕ := Finset.univ.sup M
     refine ⟨M₀ * k, fun n hn ↦ ?_⟩
@@ -445,19 +445,19 @@ theorem isDiscreteAttractorOn_hyperbolic_periodicOrbit {D : Set ℝ} {f : ℝ �
     let r : Fin k := ⟨n % k, Nat.mod_lt n hk0⟩
     have hm_ge : M r ≤ m := (Finset.le_sup (Finset.mem_univ r)).trans
       ((Nat.le_div_iff_mul_le hk0).mpr hn)
-    have hn_eq : f^[n] y = f^[r.1] ((f^[k])^[m] y) := by
-      have hdiv : n = r.1 + k * m := (Nat.mod_add_div n k).symm
+    have hn_eq : f^[n] y = f^[r.val] ((f^[k])^[m] y) := by
+      have hdiv : n = r.val + k * m := (Nat.mod_add_div n k).symm
       rw [hdiv, Function.iterate_add_apply, Function.iterate_mul]
     rw [Real.dist_eq, sub_zero, abs_of_nonneg Metric.infDist_nonneg, hn_eq]
-    have hmemO : f^[r.1] p ∈ O := ⟨r, trivial, rfl⟩
+    have hmemO : f^[r.val] p ∈ O := ⟨r, trivial, rfl⟩
     exact (Metric.infDist_le_dist_of_mem hmemO).trans_lt (hM r m hm_ge)
-  have hpull : ∀ j : Fin k, ∃ δ > 0, ∀ x, dist x (f^[j.1] p) < δ →
-      |f^[k - j.1] x - p| ≤ ρ₀ / 2 := by
+  have hpull : ∀ j : Fin k, ∃ δ > 0, ∀ x, dist x (f^[j.val] p) < δ →
+      |f^[k - j.val] x - p| ≤ ρ₀ / 2 := by
     intro j
-    have htarget_eq : f^[k - j.1] (f^[j.1] p) = p := by
-      rw [← Function.iterate_add_apply, Nat.sub_add_cancel j.2.le, hper_eq]
-    have hcont : ContinuousAt (f^[k - j.1]) (f^[j.1] p) :=
-      (hf.continuous.iterate (k - j.1)).continuousAt
+    have htarget_eq : f^[k - j.val] (f^[j.val] p) = p := by
+      rw [← Function.iterate_add_apply, Nat.sub_add_cancel j.isLt.le, hper_eq]
+    have hcont : ContinuousAt (f^[k - j.val]) (f^[j.val] p) :=
+      (hf.continuous.iterate (k - j.val)).continuousAt
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.continuousAt_iff.mp hcont (ρ₀ / 2) (by positivity)
     refine ⟨δ, hδ_pos, fun x hx ↦ ?_⟩
     have hlt := hδ hx
@@ -475,18 +475,18 @@ theorem isDiscreteAttractorOn_hyperbolic_periodicOrbit {D : Set ℝ} {f : ℝ �
     rw [Metric.mem_cthickening_iff] at hx_cthick
     rw [Metric.infDist]
     exact (ENNReal.toReal_le_of_le_ofReal hδ₀_pos.le hx_cthick)
-  have hdist_lt : dist x (f^[j.1] p) < δ j := by
+  have hdist_lt : dist x (f^[j.val] p) < δ j := by
     rw [← hxq]
     calc Metric.infDist x O ≤ δ₀ := hinf_le
       _ < 2 * δ₀ := by linarith
       _ = Finset.univ.inf' hFin_ne δ := mul_div_cancel₀ _ two_ne_zero
       _ ≤ δ j := Finset.inf'_le _ (Finset.mem_univ j)
-  have hshift := hp_tend (f^[k - j.1] x) (hδ_pull j x hdist_lt)
-  have heq : (fun n : ℕ ↦ Metric.infDist (f^[n] (f^[k - j.1] x)) O) =
-      fun n : ℕ ↦ Metric.infDist (f^[n + (k - j.1)] x) O := by
+  have hshift := hp_tend (f^[k - j.val] x) (hδ_pull j x hdist_lt)
+  have heq : (fun n : ℕ ↦ Metric.infDist (f^[n] (f^[k - j.val] x)) O) =
+      fun n : ℕ ↦ Metric.infDist (f^[n + (k - j.val)] x) O := by
     ext n; rw [Function.iterate_add_apply]
   rw [heq] at hshift
-  exact (tendsto_add_atTop_iff_nat (k - j.1)).mp hshift
+  exact (tendsto_add_atTop_iff_nat (k - j.val)).mp hshift
 
 /-- A parametric family $f : \mathbb{R} \to \mathbb{R} \to \mathbb{R}$ satisfies the
 derivative-only **non-degenerate saddle-node condition of period $k > 1$** at $(\mu_0, p_0)$ if
@@ -656,7 +656,7 @@ lemma contDiff_logisticMap {n : WithTop ℕ∞} (r : ℝ) : ContDiff ℝ n (logi
 theorem logisticHyperbolicParamSet_subset_logisticPeriodicParamSet :
     logisticHyperbolicParamSet ⊆ logisticPeriodicParamSet := by
   rintro r ⟨⟨hr0, hr4⟩, p, hp, n, hn, hper, hderiv⟩
-  refine ⟨⟨hr0, hr4⟩, (fun j : Fin n ↦ (logisticMap r)^[j.1] p) '' Set.univ,
+  refine ⟨⟨hr0, hr4⟩, (fun j : Fin n ↦ (logisticMap r)^[j.val] p) '' Set.univ,
     Set.finite_univ.image _,
     isDiscreteAttractorOn_hyperbolic_periodicOrbit (contDiff_logisticMap r) hn hper hderiv ?_⟩
   intro j _

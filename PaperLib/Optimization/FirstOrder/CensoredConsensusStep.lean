@@ -32,6 +32,12 @@ ADMM (CC-ADMM) on a finite undirected graph $G = (V, E)$ with real inner product
   (`ccAdmmLyapunov`, `ccAdmmLyapunov_nonneg`).
 * One-step censoring error bound (`ccAdmmStep_censor_error_norm_le`) and proximal
   subdifferential inclusion (`ccAdmmStep_subdifferential`).
+
+## References
+
+* Abhishek Bhardwaj, Wilhiam de Carvalho, Nanduni Nimalsiri, Elizabeth Ratnam, Norak Rin,
+  *Communication-Censored-ADMM for Electric Vehicle Charging in Unbalanced Distribution Grids*,
+  arXiv:2207.12664 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

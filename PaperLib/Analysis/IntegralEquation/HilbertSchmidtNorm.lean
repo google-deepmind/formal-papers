@@ -5,6 +5,7 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Analysis.InnerProductSpace.Schmidt
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Star
@@ -71,17 +72,6 @@ section ExactHilbertSchmidtNorm
 variable {α β 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace α] [MeasurableSpace β]
   {μ : Measure α} {ν : Measure β}
 
-private theorem countable_of_orthonormal_of_separableSpace {E ι : Type*}
-    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] [TopologicalSpace.SeparableSpace E]
-    {v : ι → E} (hv : Orthonormal 𝕜 v) : Countable ι := by
-  refine Pairwise.countable_of_isOpen_disjoint (s := fun i ↦ Metric.ball (v i) (1 / 2))
-    (fun i j hij ↦ Metric.ball_disjoint_ball ?_) (fun _ ↦ Metric.isOpen_ball)
-    (fun _ ↦ Metric.nonempty_ball.2 (by positivity))
-  have hsq : ‖v i - v j‖ ^ 2 = 2 := by
-    rw [norm_sub_sq (𝕜 := 𝕜), hv.1 i, hv.1 j, hv.2 hij, map_zero]; ring
-  have hnorm : 1 ≤ ‖v i - v j‖ := (sq_le_sq₀ zero_le_one (norm_nonneg _)).1 (by linarith)
-  rw [dist_eq_norm]; linarith
-
 private theorem enorm_sq_eq_lintegral_enorm_sq' {γ : Type*} [MeasurableSpace γ]
     {ρ : Measure γ} (f : Lp 𝕜 2 ρ) : ‖f‖ₑ ^ 2 = ∫⁻ x, ‖f x‖ₑ ^ 2 ∂ρ := by
   have h : ‖f‖ₑ = eLpNorm f 2 ρ := by
@@ -104,7 +94,7 @@ private theorem tsum_enorm_sq_integral_kernel_mul {ι : Type*}
   calc ∑' i, ‖∫ y, f y * b i y ∂ν‖ₑ ^ 2
       = ∑' i, ‖⟪b i, k⟫_𝕜‖ₑ ^ 2 := tsum_congr fun i ↦ by
           rw [← hinner i, ← ofReal_norm, ← ofReal_norm, norm_inner_symm]
-    _ = ‖k‖ₑ ^ 2 := b.tsum_enorm_sq_inner k
+    _ = ‖k‖ₑ ^ 2 := b.tsum_eNorm_inner_sq k
     _ = ∫⁻ y, ‖k y‖ₑ ^ 2 ∂ν := enorm_sq_eq_lintegral_enorm_sq' k
     _ = ∫⁻ y, ‖f y‖ₑ ^ 2 ∂ν := by
         refine lintegral_congr_ae ?_
@@ -141,7 +131,7 @@ theorem hilbertSchmidtEnergy_hilbertSchmidtIntegralCLM_eq_of_separable [SFinite 
     (b : HilbertBasis ι 𝕜 (Lp 𝕜 2 ν)) (K : Lp 𝕜 2 (μ.prod ν)) :
     (hilbertSchmidtIntegralCLM K).hilbertSchmidtEnergy b = ENNReal.ofReal (‖K‖ ^ 2) := by
   obtain ⟨_, b₀, -⟩ := exists_hilbertBasis 𝕜 (Lp 𝕜 2 ν)
-  have : Countable _ := countable_of_orthonormal_of_separableSpace b₀.orthonormal
+  have : Countable _ := b₀.orthonormal.countable_of_separableSpace
   rw [(hilbertSchmidtIntegralCLM K).hilbertSchmidtEnergy_indep b b₀]
   exact hilbertSchmidtEnergy_hilbertSchmidtIntegralCLM_eq b₀ K
 
@@ -257,12 +247,12 @@ theorem finite_eigenvalues_gt_of_isCompactOperator {T : H →L[𝕜] H}
     exists_hilbertBasis_forall_hasEigenvector hTc hTsa.isSymmetric
   set E := {μ : ℝ | c < μ ∧ Module.End.eigenspace (T : Module.End 𝕜 H) (μ : 𝕜) ≠ ⊥}
   have hfin_idx : {i : s | c ≤ ‖T (b i)‖}.Finite := b.orthonormal.finite_setOf_le_norm_apply hTc hc
-  have hmap : ∀ μ : E, ∃ i : s, c ≤ ‖T (b i)‖ ∧ nu i = (μ.1 : 𝕜) := by
+  have hmap : ∀ μ : E, ∃ i : s, c ≤ ‖T (b i)‖ ∧ nu i = (μ.val : 𝕜) := by
     rintro ⟨μ, hμc, hμ_ne⟩
     obtain ⟨v, hv_mem, hv_ne⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hμ_ne
     have hnot_all_zero : ¬ ∀ i : s, ⟪b i, v⟫_𝕜 = 0 := fun hall ↦
       hv_ne (b.repr.injective (lp.ext (funext fun i ↦ by
-        rw [HilbertBasis.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply, hall i])))
+        rw [HilbertBasis.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply, hall i])))
     push Not at hnot_all_zero; obtain ⟨i, hi_ne⟩ := hnot_all_zero
     have heq_nu : nu i = (μ : 𝕜) := by
       have hdiff := hTsa.isSymmetric.inner_sub_apply_of_apply_eq_smul_of_apply_eq_smul
@@ -295,14 +285,15 @@ private theorem card_eigenbasis_eq_finrank_eigenspace {T : H →L[𝕜] H}
   set Iμ := {i : ι | lam i = μ}
   let _ : Fintype Iμ := hfin_idx.fintype
   let v : Iμ → Eμ := fun j ↦
-    ⟨b j.1, Module.End.mem_eigenspace_iff.2 (by rw [ContinuousLinearMap.coe_coe, hb j.1, j.2])⟩
+    ⟨b j.val, Module.End.mem_eigenspace_iff.2
+        (by rw [ContinuousLinearMap.coe_coe, hb j.val, j.property])⟩
   have hv_ortho : Orthonormal 𝕜 v :=
     ((Submodule.subtypeₗᵢ Eμ).orthonormal_comp_iff (v := v)).1
       (b.orthonormal.comp _ Subtype.val_injective)
   have hspan : (Submodule.span 𝕜 (Set.range v))ᗮ = ⊥ := by
     rw [Submodule.eq_bot_iff]; rintro ⟨y, hy⟩ hy_orth; ext; change y = 0
     refine b.repr.injective (lp.ext (funext fun i ↦ ?_))
-    rw [HilbertBasis.repr_apply_apply, map_zero, lp.coeFn_zero, Pi.zero_apply]
+    rw [HilbertBasis.repr_apply_apply, map_zero, FunLike.coe_zero, Pi.zero_apply]
     by_cases hi : lam i = μ
     · have h0 := (Submodule.mem_orthogonal' _ ⟨y, hy⟩).1 hy_orth (v ⟨i, hi⟩)
         (Submodule.subset_span (Set.mem_range_self (⟨i, hi⟩ : Iμ)))
@@ -541,10 +532,10 @@ private theorem adjoint_isometry_apply_self (J : G →ₗᵢ[𝕜] H) (x : G) :
 private theorem isometry_adjoint_apply_of_eigenspace (J : G →ₗᵢ[𝕜] H) {Q : H →L[𝕜] H}
     (hrange : Set.range Q ⊆ Set.range J) {μ : 𝕜} (hμ : μ ≠ 0)
     (y : Module.End.eigenspace (Q : Module.End 𝕜 H) μ) :
-    J (adjoint J.toContinuousLinearMap y.1) = y.1 := by
-  have hy : Q y.1 = μ • y.1 := Module.End.mem_eigenspace_iff.1 y.2
-  obtain ⟨z, hz⟩ := hrange ⟨μ⁻¹ • y.1, rfl⟩
-  have hJy : J z = y.1 := by rw [hz, map_smul, hy, inv_smul_smul₀ hμ]
+    J (adjoint J.toContinuousLinearMap y.val) = y.val := by
+  have hy : Q y.val = μ • y.val := Module.End.mem_eigenspace_iff.1 y.property
+  obtain ⟨z, hz⟩ := hrange ⟨μ⁻¹ • y.val, rfl⟩
+  have hJy : J z = y.val := by rw [hz, map_smul, hy, inv_smul_smul₀ hμ]
   rw [← hJy, adjoint_isometry_apply_self]
 
 /-- **Isomorphism of nonzero eigenspaces across isometric intertwining**: if $Q J = J M$ and
@@ -555,26 +546,26 @@ def eigenspaceEquivOfIsometryConj (J : G →ₗᵢ[𝕜] H) {Q : H →L[𝕜] H}
     {μ : 𝕜} (hμ : μ ≠ 0) :
     Module.End.eigenspace (M : Module.End 𝕜 G) μ ≃ₗ[𝕜]
       Module.End.eigenspace (Q : Module.End 𝕜 H) μ where
-  toFun x := ⟨J x.1, Module.End.mem_eigenspace_iff.2 (by
-    have hxM : M x.1 = μ • x.1 := Module.End.mem_eigenspace_iff.1 x.2
-    change Q (J x.1) = μ • J x.1; rw [hconj x.1, hxM, J.map_smul])⟩
-  map_add' x₁ x₂ := Subtype.ext (J.map_add x₁.1 x₂.1)
-  map_smul' c x := Subtype.ext (J.map_smul c x.1)
-  invFun y := ⟨adjoint J.toContinuousLinearMap y.1, Module.End.mem_eigenspace_iff.2 (by
+  toFun x := ⟨J x.val, Module.End.mem_eigenspace_iff.2 (by
+    have hxM : M x.val = μ • x.val := Module.End.mem_eigenspace_iff.1 x.property
+    change Q (J x.val) = μ • J x.val; rw [hconj x.val, hxM, J.map_smul])⟩
+  map_add' x₁ x₂ := Subtype.ext (J.map_add x₁.val x₂.val)
+  map_smul' c x := Subtype.ext (J.map_smul c x.val)
+  invFun y := ⟨adjoint J.toContinuousLinearMap y.val, Module.End.mem_eigenspace_iff.2 (by
     apply J.injective
     have hJy := isometry_adjoint_apply_of_eigenspace J hrange hμ y
-    have hyQ : Q y.1 = μ • y.1 := Module.End.mem_eigenspace_iff.1 y.2
-    change J (M (adjoint J.toContinuousLinearMap y.1)) =
-      J (μ • adjoint J.toContinuousLinearMap y.1)
+    have hyQ : Q y.val = μ • y.val := Module.End.mem_eigenspace_iff.1 y.property
+    change J (M (adjoint J.toContinuousLinearMap y.val)) =
+      J (μ • adjoint J.toContinuousLinearMap y.val)
     rw [← hconj, hJy, J.map_smul, hJy, hyQ])⟩
-  left_inv x := Subtype.ext (adjoint_isometry_apply_self J x.1)
+  left_inv x := Subtype.ext (adjoint_isometry_apply_self J x.val)
   right_inv y := Subtype.ext (isometry_adjoint_apply_of_eigenspace J hrange hμ y)
 
 /-- Evaluation formula for `eigenspaceEquivOfIsometryConj`. -/
 theorem eigenspaceEquivOfIsometryConj_def (J : G →ₗᵢ[𝕜] H) {Q : H →L[𝕜] H} {M : G →L[𝕜] G}
     (hconj : ∀ x : G, Q (J x) = J (M x)) (hrange : Set.range Q ⊆ Set.range J)
     {μ : 𝕜} (hμ : μ ≠ 0) (x : Module.End.eigenspace (M : Module.End 𝕜 G) μ) :
-    (eigenspaceEquivOfIsometryConj J hconj hrange hμ x : H) = J x.1 := by
+    (eigenspaceEquivOfIsometryConj J hconj hrange hμ x : H) = J x.val := by
   rw [eigenspaceEquivOfIsometryConj]; rfl
 
 /-- Applying `eigenspaceEquivOfIsometryConj` coerces to `J`. -/
@@ -582,7 +573,7 @@ theorem eigenspaceEquivOfIsometryConj_def (J : G →ₗᵢ[𝕜] H) {Q : H →L[
 theorem eigenspaceEquivOfIsometryConj_apply (J : G →ₗᵢ[𝕜] H) {Q : H →L[𝕜] H} {M : G →L[𝕜] G}
     (hconj : ∀ x : G, Q (J x) = J (M x)) (hrange : Set.range Q ⊆ Set.range J)
     {μ : 𝕜} (hμ : μ ≠ 0) (x : Module.End.eigenspace (M : Module.End 𝕜 G) μ) :
-    (eigenspaceEquivOfIsometryConj J hconj hrange hμ x : H) = J x.1 :=
+    (eigenspaceEquivOfIsometryConj J hconj hrange hμ x : H) = J x.val :=
   eigenspaceEquivOfIsometryConj_def J hconj hrange hμ x
 
 /-- Applying `(eigenspaceEquivOfIsometryConj ...).symm` coerces to `adjoint J`. -/
@@ -591,7 +582,7 @@ theorem eigenspaceEquivOfIsometryConj_symm_apply (J : G →ₗᵢ[𝕜] H) {Q : 
     (hconj : ∀ x : G, Q (J x) = J (M x)) (hrange : Set.range Q ⊆ Set.range J)
     {μ : 𝕜} (hμ : μ ≠ 0) (y : Module.End.eigenspace (Q : Module.End 𝕜 H) μ) :
     ((eigenspaceEquivOfIsometryConj J hconj hrange hμ).symm y : G) =
-      adjoint J.toContinuousLinearMap y.1 := by
+      adjoint J.toContinuousLinearMap y.val := by
   rw [eigenspaceEquivOfIsometryConj]; rfl
 
 /-- **Equality of nonzero eigenspace dimensions across isometric intertwining** ($\mu \neq 0$). -/

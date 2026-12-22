@@ -161,20 +161,18 @@ private lemma localDiscrFactor_eq_one_of_maxPowDividing_eq_one
     (v : HeightOneSpectrum (𝓞 K))
     (hmax : v.maxPowDividing (differentIdeal ℤ (𝓞 K)) = 1) :
     localDiscrFactor v = 1 := by
-  have hD : differentIdeal ℤ (𝓞 K) ≠ ⊥ := differentIdeal_ne_bot
   have hmul : multiplicity v.asIdeal (differentIdeal ℤ (𝓞 K)) = 0 := by
     by_contra hne
-    rw [v.maxPowDividing_eq_pow_multiplicity hD, Ideal.one_eq_top] at hmax
+    rw [HeightOneSpectrum.maxPowDividing_eq_pow_multiplicity, Ideal.one_eq_top] at hmax
     exact ((Ideal.pow_eq_top_iff.mp hmax).resolve_right hne |> v.isPrime.ne_top)
   simp [localDiscrFactor_def, hmul]
 
 /-- Almost all finite places have local discriminant factor equal to $1$. -/
 theorem eventually_localDiscrFactor_eq_one :
     ∀ᶠ v : HeightOneSpectrum (𝓞 K) in Filter.cofinite, localDiscrFactor v = 1 := by
-  have hD : differentIdeal ℤ (𝓞 K) ≠ ⊥ := differentIdeal_ne_bot
   have hfin : (Function.mulSupport fun v : HeightOneSpectrum (𝓞 K) ↦
       v.maxPowDividing (differentIdeal ℤ (𝓞 K))).Finite :=
-    Ideal.hasFiniteMulSupport hD
+    Ideal.hasFiniteMulSupport (differentIdeal ℤ (𝓞 K))
   refine hfin.subset ?_
   intro v hv
   simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hv
@@ -192,7 +190,7 @@ theorem finprod_localDiscrFactor :
   have hD : differentIdeal ℤ (𝓞 K) ≠ ⊥ := differentIdeal_ne_bot
   have hsupp_fac : (Function.mulSupport fun v : HeightOneSpectrum (𝓞 K) ↦
       v.maxPowDividing (differentIdeal ℤ (𝓞 K))).Finite :=
-    Ideal.hasFiniteMulSupport hD
+    Ideal.hasFiniteMulSupport (differentIdeal ℤ (𝓞 K))
   set S : Finset (HeightOneSpectrum (𝓞 K)) := hsupp_fac.toFinset
   have hsupp_sub : (Function.mulSupport (localDiscrFactor (K := K))) ⊆ (S : Set _) := by
     intro v hv
@@ -205,7 +203,7 @@ theorem finprod_localDiscrFactor :
         differentIdeal ℤ (𝓞 K) := by
     have hfac := Ideal.finprod_heightOneSpectrum_factorization hD
     rw [finprod_eq_prod_of_mulSupport_subset _ (s := S) (by rw [Set.Finite.coe_toFinset])] at hfac
-    simpa [HeightOneSpectrum.maxPowDividing_eq_pow_multiplicity hD] using hfac
+    simpa [HeightOneSpectrum.maxPowDividing_eq_pow_multiplicity] using hfac
   have hprod_norms :
       ∏ v ∈ S, v.asIdeal.absNorm ^ multiplicity v.asIdeal (differentIdeal ℤ (𝓞 K)) =
         (NumberField.discr K).natAbs := by

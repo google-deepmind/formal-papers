@@ -45,6 +45,11 @@ Korteweg-de Vries (KdV) and modified Korteweg-de Vries (MKdV) equations on top o
   `Hirota.kdv_kdvOneSolitonTau`, `Hirota.mkdvOneSolitonP`, `Hirota.mkdvOneSolitonP_def`,
   `Hirota.mkdvOneSolitonP_apply`, `Hirota.hirotaBilinear_mkdvOneSoliton`,
   `Hirota.mkdv_mkdvOneSoliton`, `Hirota.not_hirotaBilinear_quad_kdv`
+
+## References
+
+* Metin Gürses, Asli Pekcan, *Moving null curves and integrability*, arXiv:2401.12841 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

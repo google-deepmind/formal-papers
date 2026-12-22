@@ -857,7 +857,7 @@ private lemma partIntegrand_fordArc_mul_deriv {n k k₁ : ℕ} {h h₁ : ℤ}
   congr 1
   rw [← (hasSum_partition_mul_pow hq'_norm).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun m ↦ ?_
-  rw [hq'_eq, mul_pow, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul]
+  rw [hq'_eq, mul_pow, ← Complex.exp_natCast_mul, ← Complex.exp_natCast_mul]
   simp only [etaFordKernel, w]
   have hexp_m :
       Complex.exp (((Real.pi / 12 : ℝ) : ℂ) * (1 + Complex.I * (u : ℂ)) +
@@ -941,7 +941,7 @@ private lemma norm_partPrimitive_sub_salieMainTerm_le {n N k₁ k k₂ : ℕ} {h
     have hker := norm_etaFordKernel_le (Real.pi / 12 - 2 * Real.pi * (m : ℝ)) hB.le u
     have hexp : Real.exp (Real.pi / 12 - 2 * Real.pi * (m : ℝ) + B) ≤
         Real.exp (-2 * Real.pi) ^ m * Real.exp (2 * Real.pi * (n : ℝ)) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
       exact Real.exp_le_exp.mpr (by linarith)
     calc (Fintype.card (Nat.Partition m) : ℝ) *
             ‖etaFordKernel (Real.pi / 12 - 2 * Real.pi * (m : ℝ)) B u‖
@@ -1468,13 +1468,13 @@ theorem bruinierOnoPClass_tsum_eq {n : ℕ} (hn : 1 ≤ n) :
       (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * ((c + 1 : ℕ) : ℝ))) : ℂ)
   let e : ℕ ≃ ℕ+ :=
     { toFun := fun c ↦ ⟨c + 1, Nat.succ_pos c⟩
-      invFun := fun k ↦ k.1 - 1
+      invFun := fun k ↦ k.val - 1
       left_inv := fun _ ↦ rfl
-      right_inv := fun k ↦ Subtype.ext (Nat.sub_add_cancel k.2) }
+      right_inv := fun k ↦ Subtype.ext (Nat.sub_add_cancel k.property) }
   have hsum_nat : Summable a := (e.summable_iff).mpr hsum_pnat
   have htend1 : Tendsto (fun N : ℕ ↦ ∑ c ∈ Finset.range N, a c) atTop
-      (𝓝 (∑' k : ℕ+, salieSum k.1 n *
-        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.1 : ℝ))) : ℂ))) := by
+      (𝓝 (∑' k : ℕ+, salieSum k.val n *
+        (maassPhi (Real.pi * Real.sqrt ((24 * n - 1 : ℕ) : ℝ) / (6 * (k.val : ℝ))) : ℂ))) := by
     rw [← e.tsum_eq]
     exact hsum_nat.hasSum.tendsto_sum_nat
   have htend2 : Tendsto (fun N : ℕ ↦ ∑ c ∈ Finset.range N, a c) atTop

@@ -36,6 +36,8 @@ growth function `h : ℕ → ℕ` tending to `∞`, the additivity of the Lebesg
   Soc. **281** (1984), no. 1, 209--213.
 - Tomek Bartoszyński and Haim Judah, *Set Theory: On the Structure of the Real Line*, A K Peters,
   1995, Theorem 2.3.9.
+* Rafał Filipów, Adam Kwela, *Spaces not distinguishing ideal pointwise and $\sigma$-uniform
+  convergence*, arXiv:2308.09557 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -52,7 +54,7 @@ private lemma exists_wordCylinder_subset_of_isOpen {U : Set (ℕ → Bool)} (hU 
     ∃ w : List Bool, x ∈ wordCylinder w ∧ wordCylinder w ⊆ U := by
   obtain ⟨I, u, hIu, hsub⟩ := isOpen_pi_iff.mp hU x hx
   let N : ℕ := I.sup (· + 1)
-  refine ⟨List.ofFn (fun i : Fin N ↦ x i.1), ?_, ?_⟩
+  refine ⟨List.ofFn (fun i : Fin N ↦ x i.val), ?_, ?_⟩
   · rw [mem_wordCylinder_iff]
     intro i hi
     simp only [List.length_ofFn] at hi
@@ -82,16 +84,16 @@ private lemma exists_minWord_mem_of_isOpen {U : Set (ℕ → Bool)} (hU : IsOpen
     {x : ℕ → Bool} (hx : x ∈ U) :
     ∃ w ∈ minWords U, x ∈ wordCylinder w := by
   classical
-  have hex : ∃ n : ℕ, wordCylinder (List.ofFn fun i : Fin n ↦ x i.1) ⊆ U := by
+  have hex : ∃ n : ℕ, wordCylinder (List.ofFn fun i : Fin n ↦ x i.val) ⊆ U := by
     obtain ⟨w, hxw, hwU⟩ := exists_wordCylinder_subset_of_isOpen hU hx
     refine ⟨w.length, ?_⟩
-    have hEq : List.ofFn (fun i : Fin w.length ↦ x i.1) = w := by
+    have hEq : List.ofFn (fun i : Fin w.length ↦ x i.val) = w := by
       refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
       simp only [List.getElem_ofFn]
       exact (mem_wordCylinder_iff.mp hxw) i (by simpa using hi)
     rwa [hEq]
   let n : ℕ := Nat.find hex
-  let w : List Bool := List.ofFn (fun i : Fin n ↦ x i.1)
+  let w : List Bool := List.ofFn (fun i : Fin n ↦ x i.val)
   have hwU : wordCylinder w ⊆ U := Nat.find_spec hex
   have hxw : x ∈ wordCylinder w := by
     rw [mem_wordCylinder_iff]
@@ -106,14 +108,14 @@ private lemma exists_minWord_mem_of_isOpen {U : Set (ℕ → Bool)} (hU : IsOpen
     have hlt : v.length < w.length := lt_of_le_of_ne hle hne_len
     simpa [w] using hlt
   have hxv : x ∈ wordCylinder v := hvw.wordCylinder_subset hxw
-  have hvEq : List.ofFn (fun i : Fin v.length ↦ x i.1) = v := by
+  have hvEq : List.ofFn (fun i : Fin v.length ↦ x i.val) = v := by
     refine List.ext_getElem (by simp) fun i hi _ ↦ ?_
     simp only [List.getElem_ofFn]
     exact (mem_wordCylinder_iff.mp hxv) i (by simpa using hi)
   exact Nat.find_min hex hlen_lt (by rwa [hvEq])
 
 private lemma isOpen_eq_iUnion_minWords {U : Set (ℕ → Bool)} (hU : IsOpen U) :
-    U = ⋃ w : minWords U, wordCylinder w.1 := by
+    U = ⋃ w : minWords U, wordCylinder w.val := by
   ext x
   constructor
   · intro hx
@@ -124,11 +126,11 @@ private lemma isOpen_eq_iUnion_minWords {U : Set (ℕ → Bool)} (hU : IsOpen U)
     exact hw.1 hxw
 
 private lemma cantorUniformMeasure_isOpen_eq_tsum_minWords {U : Set (ℕ → Bool)} (hU : IsOpen U) :
-    cantorUniformMeasure U = ∑' w : minWords U, cantorUniformMeasure (wordCylinder w.1) := by
+    cantorUniformMeasure U = ∑' w : minWords U, cantorUniformMeasure (wordCylinder w.val) := by
   conv_lhs => rw [isOpen_eq_iUnion_minWords hU]
-  refine measure_iUnion ?_ (fun w ↦ measurableSet_wordCylinder w.1)
+  refine measure_iUnion ?_ (fun w ↦ measurableSet_wordCylinder w.val)
   intro w₁ w₂ hne
-  exact pairwiseDisjoint_minWords U w₁.2 w₂.2 (fun h ↦ hne (Subtype.ext h))
+  exact pairwiseDisjoint_minWords U w₁.property w₂.property (fun h ↦ hne (Subtype.ext h))
 
 /-! ### Direction 1: `localizationNumber (fun n ↦ 2 ^ n) ≤ addLebesgueNull` -/
 
@@ -365,8 +367,8 @@ theorem localizationNumber_le_addLebesgueNull :
       lt_of_le_of_lt hcard hlt'
     have hG_ex : ∀ A : 𝒜, ∃ G : ℕ → Finset (List Bool),
         (∀ n : ℕ, cantorUniformMeasure (⋃ w ∈ G n, wordCylinder w) ≤ (2⁻¹ : ℝ≥0∞) ^ (2 * n + 2)) ∧
-        (∀ x ∈ A.1, ∀ N : ℕ, ∃ n ≥ N, x ∈ ⋃ w ∈ G n, wordCylinder w) :=
-      fun A ↦ exists_finset_word_seq_of_null (hnull A.1 A.2)
+        (∀ x ∈ A.val, ∀ N : ℕ, ∃ n ≥ N, x ∈ ⋃ w ∈ G n, wordCylinder w) :=
+      fun A ↦ exists_finset_word_seq_of_null (hnull A.val A.property)
     choose G hG_meas hG_inf using hG_ex
     let 𝒢 : Set (ℕ → Finset (List Bool)) := Set.range G
     have h𝒢_card : #𝒢 < Cardinal.lift.{0} (localizationNumber (fun n : ℕ ↦ 2 ^ n)) := by
@@ -502,12 +504,12 @@ private def coordCyl (U : Finset ℕ) (σ : U → Bool) : Set (ℕ → Bool) :=
   (U : Set ℕ).pi (fun b ↦ if h : b ∈ U then {σ ⟨b, h⟩} else Set.univ)
 
 private lemma mem_coordCyl_iff {U : Finset ℕ} {σ : U → Bool} {x : ℕ → Bool} :
-    x ∈ coordCyl U σ ↔ ∀ b : U, x b.1 = σ b := by
+    x ∈ coordCyl U σ ↔ ∀ b : U, x b.val = σ b := by
   simp only [coordCyl, Set.mem_pi, Finset.mem_coe]
   constructor
   · intro h b
-    have hb := h b.1 b.2
-    simpa [b.2] using hb
+    have hb := h b.val b.property
+    simpa [b.property] using hb
   · intro h b hb
     simpa [hb] using h ⟨b, hb⟩
 
@@ -550,16 +552,17 @@ private lemma cantorUniformMeasure_iInter_compl_event (n : ℕ) (T : Finset ℕ)
     rw [Finset.card_biUnion hdisj]
     simp [block_card]
   let Good : (U → Bool) → Prop :=
-    fun σ ↦ ∀ m : T, ∃ b : block n m.1, σ ⟨b.1, Finset.mem_biUnion.mpr ⟨m.1, m.2, b.2⟩⟩ = true
+    fun σ ↦ ∀ m : T, ∃ b : block n m.val, σ ⟨b.val, Finset.mem_biUnion.mpr ⟨m.val, m.property,
+        b.property⟩⟩ = true
   let goodSet : Finset (U → Bool) := Finset.univ.filter Good
   have hEq : (⋂ m ∈ T, (event n m)ᶜ) = ⋃ σ ∈ goodSet, coordCyl U σ := by
     ext x
     constructor
     · intro hx
-      let σ : U → Bool := fun b ↦ x b.1
+      let σ : U → Bool := fun b ↦ x b.val
       refine mem_iUnion₂.mpr ⟨σ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
       · intro m
-        have hxm : x ∉ event n m.1 := mem_iInter₂.mp hx m.1 m.2
+        have hxm : x ∉ event n m.val := mem_iInter₂.mp hx m.val m.property
         simp only [event, mem_ofPred_eq, not_forall] at hxm
         obtain ⟨b, hb, hxb⟩ := hxm
         refine ⟨⟨b, hb⟩, ?_⟩
@@ -575,8 +578,8 @@ private lemma cantorUniformMeasure_iInter_compl_event (n : ℕ) (T : Finset ℕ)
       rw [mem_iInter₂]
       intro m hm hxm
       obtain ⟨b, hb⟩ := hgood ⟨m, hm⟩
-      have hxb := mem_coordCyl_iff.mp hxσ ⟨b.1, Finset.mem_biUnion.mpr ⟨m, hm, b.2⟩⟩
-      have hfalse := hxm b.1 b.2
+      have hxb := mem_coordCyl_iff.mp hxσ ⟨b.val, Finset.mem_biUnion.mpr ⟨m, hm, b.property⟩⟩
+      have hfalse := hxm b.val b.property
       rw [hxb, hb] at hfalse
       exact Bool.noConfusion hfalse
   rw [hEq, measure_biUnion_finset]
@@ -585,34 +588,34 @@ private lemma cantorUniformMeasure_iInter_compl_event (n : ℕ) (T : Finset ℕ)
       simp_rw [cantorUniformMeasure_coordCyl]
       rw [Finset.sum_const, nsmul_eq_mul]
     rw [hsum]
-    have howner : ∀ u : U, ∃ m : T, u.1 ∈ block n m.1 := by
+    have howner : ∀ u : U, ∃ m : T, u.val ∈ block n m.val := by
       intro u
-      obtain ⟨m, hm, hbu⟩ := Finset.mem_biUnion.mp u.2
+      obtain ⟨m, hm, hbu⟩ := Finset.mem_biUnion.mp u.property
       exact ⟨⟨m, hm⟩, hbu⟩
     choose owner howner_mem using howner
-    have howner_eq : ∀ (m : T) (b : block n m.1),
-        owner ⟨b.1, Finset.mem_biUnion.mpr ⟨m.1, m.2, b.2⟩⟩ = m := by
+    have howner_eq : ∀ (m : T) (b : block n m.val),
+        owner ⟨b.val, Finset.mem_biUnion.mpr ⟨m.val, m.property, b.property⟩⟩ = m := by
       intro m b
-      set u : U := ⟨b.1, Finset.mem_biUnion.mpr ⟨m.1, m.2, b.2⟩⟩
+      set u : U := ⟨b.val, Finset.mem_biUnion.mpr ⟨m.val, m.property, b.property⟩⟩
       by_contra hne
-      have hne' : (owner u).1 ≠ m.1 := fun h ↦ hne (Subtype.ext h)
+      have hne' : (owner u).val ≠ m.val := fun h ↦ hne (Subtype.ext h)
       have hd := Finset.disjoint_left.mp
-        (disjoint_block (by simp [hne'] : (n, (owner u).1) ≠ (n, m.1)))
-      exact hd (howner_mem u) b.2
+        (disjoint_block (by simp [hne'] : (n, (owner u).val) ≠ (n, m.val)))
+      exact hd (howner_mem u) b.property
     let e : {σ : U → Bool // Good σ} ≃
-        ((m : T) → {τ : block n m.1 → Bool // ∃ b, τ b = true}) :=
+        ((m : T) → {τ : block n m.val → Bool // ∃ b, τ b = true}) :=
       { toFun := fun ⟨σ, hσ⟩ m ↦
-          ⟨fun b ↦ σ ⟨b.1, Finset.mem_biUnion.mpr ⟨m.1, m.2, b.2⟩⟩, hσ m⟩
+          ⟨fun b ↦ σ ⟨b.val, Finset.mem_biUnion.mpr ⟨m.val, m.property, b.property⟩⟩, hσ m⟩
         invFun := fun f ↦
-          ⟨fun u ↦ (f (owner u)).1 ⟨u.1, howner_mem u⟩, by
+          ⟨fun u ↦ (f (owner u)).val ⟨u.val, howner_mem u⟩, by
             intro m
-            obtain ⟨b, hb⟩ := (f m).2
+            obtain ⟨b, hb⟩ := (f m).property
             refine ⟨b, ?_⟩
             dsimp only
             have ho := howner_eq m b
-            set u : U := ⟨b.1, Finset.mem_biUnion.mpr ⟨m.1, m.2, b.2⟩⟩
-            have hmem : ∀ (m' : T) (hm' : u.1 ∈ block n m'.1) (heq : m' = m),
-                (f m').1 ⟨u.1, hm'⟩ = (f m).1 b := by
+            set u : U := ⟨b.val, Finset.mem_biUnion.mpr ⟨m.val, m.property, b.property⟩⟩
+            have hmem : ∀ (m' : T) (hm' : u.val ∈ block n m'.val) (heq : m' = m),
+                (f m').val ⟨u.val, hm'⟩ = (f m).val b := by
               rintro m' hm' rfl
               rfl
             rw [hmem (owner u) (howner_mem u) ho]
@@ -627,9 +630,9 @@ private lemma cantorUniformMeasure_iInter_compl_event (n : ℕ) (T : Finset ℕ)
           funext b
           dsimp only
           have ho := howner_eq m b
-          set u : U := ⟨b.1, Finset.mem_biUnion.mpr ⟨m.1, m.2, b.2⟩⟩
-          have hmem : ∀ (m' : T) (hm' : u.1 ∈ block n m'.1) (heq : m' = m),
-              (f m').1 ⟨u.1, hm'⟩ = (f m).1 b := by
+          set u : U := ⟨b.val, Finset.mem_biUnion.mpr ⟨m.val, m.property, b.property⟩⟩
+          have hmem : ∀ (m' : T) (hm' : u.val ∈ block n m'.val) (heq : m' = m),
+              (f m').val ⟨u.val, hm'⟩ = (f m).val b := by
             rintro m' hm' rfl
             rfl
           exact hmem (owner u) (howner_mem u) ho }
@@ -638,11 +641,11 @@ private lemma cantorUniformMeasure_iInter_compl_event (n : ℕ) (T : Finset ℕ)
         rw [Fintype.card_subtype]
       rw [h1, Fintype.card_congr e, Fintype.card_pi]
       have hfactor : ∀ m : T,
-          Fintype.card {τ : block n m.1 → Bool // ∃ b, τ b = true} = 2 ^ (n + 2) - 1 := by
+          Fintype.card {τ : block n m.val → Bool // ∃ b, τ b = true} = 2 ^ (n + 2) - 1 := by
         intro m
         rw [Fintype.card_subtype]
-        have hfilt : (Finset.univ.filter (fun τ : block n m.1 → Bool ↦ ∃ b, τ b = true)) =
-            Finset.univ.erase (fun _ : block n m.1 ↦ false) := by
+        have hfilt : (Finset.univ.filter (fun τ : block n m.val → Bool ↦ ∃ b, τ b = true)) =
+            Finset.univ.erase (fun _ : block n m.val ↦ false) := by
           ext τ
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_erase, and_true]
           constructor
@@ -784,7 +787,7 @@ private lemma exists_wordCylinder_refine {F : Set (ℕ → Bool)} {v : List Bool
     Finset.univ.filter fun σ ↦ wordCylinder (List.ofFn σ) ⊆ wordCylinder v ∩ event n m
   have hcover : wordCylinder v ∩ event n m ⊆ ⋃ σ ∈ goodWords, wordCylinder (List.ofFn σ) := by
     intro x ⟨hxv, hxe⟩
-    let σ : Fin M → Bool := fun i ↦ x i.1
+    let σ : Fin M → Bool := fun i ↦ x i.val
     refine mem_iUnion₂.mpr ⟨σ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
     · intro y hy
       constructor
@@ -970,17 +973,17 @@ theorem addLebesgueNull_le_localizationNumber :
       exact ⟨(v', n'), hn'L, hv'_sub, hv'_pos⟩
     let State := {p : List Bool × ℕ // 0 < cantorUniformMeasure (F ∩ wordCylinder p.1)}
     let nextState : State → State := fun s ↦
-      let h := hstep s.1.1 s.2 (s.1.2 + 1)
+      let h := hstep s.val.1 s.property (s.val.2 + 1)
       ⟨Classical.choose h, (Classical.choose_spec h).2.2⟩
     let seq : ℕ → State := Nat.rec ⟨([], 0), by simpa [wordCylinder_nil] using hF_pos⟩
       (fun _ s ↦ nextState s)
-    let C : ℕ → Set (ℕ → Bool) := fun j ↦ F ∩ wordCylinder (seq j).1.1
-    have hstep_n : ∀ j : ℕ, (seq j).1.2 + 1 ≤ (seq (j + 1)).1.2 := fun j ↦
-      (Classical.choose_spec (hstep (seq j).1.1 (seq j).2 ((seq j).1.2 + 1))).1
+    let C : ℕ → Set (ℕ → Bool) := fun j ↦ F ∩ wordCylinder (seq j).val.1
+    have hstep_n : ∀ j : ℕ, (seq j).val.2 + 1 ≤ (seq (j + 1)).val.2 := fun j ↦
+      (Classical.choose_spec (hstep (seq j).val.1 (seq j).property ((seq j).val.2 + 1))).1
     have hstep_sub : ∀ j : ℕ,
-        wordCylinder (seq (j + 1)).1.1 ⊆
-          wordCylinder (seq j).1.1 ∩ event (seq (j + 1)).1.2 (f (seq (j + 1)).1.2) :=
-      fun j ↦ (Classical.choose_spec (hstep (seq j).1.1 (seq j).2 ((seq j).1.2 + 1))).2.1
+        wordCylinder (seq (j + 1)).val.1 ⊆
+          wordCylinder (seq j).val.1 ∩ event (seq (j + 1)).val.2 (f (seq (j + 1)).val.2) :=
+      fun j ↦ (Classical.choose_spec (hstep (seq j).val.1 (seq j).property ((seq j).val.2 + 1))).2.1
     have hC_anti : ∀ j : ℕ, C (j + 1) ⊆ C j := by
       intro j x ⟨hxF, hxw⟩
       exact ⟨hxF, (hstep_sub j hxw).1⟩
@@ -988,18 +991,18 @@ theorem addLebesgueNull_le_localizationNumber :
       intro j
       by_contra hempty
       rw [Set.not_nonempty_iff_eq_empty] at hempty
-      have hpos := (seq j).2
+      have hpos := (seq j).property
       change 0 < cantorUniformMeasure (C j) at hpos
       rw [hempty, measure_empty] at hpos
       exact lt_irrefl _ hpos
     have hC_closed : ∀ j : ℕ, IsClosed (C j) := fun j ↦
-      hF_closed.inter (isClosed_wordCylinder (seq j).1.1)
+      hF_closed.inter (isClosed_wordCylinder (seq j).val.1)
     have hInter_ne : (⋂ j : ℕ, C j).Nonempty :=
       IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
         C hC_anti hC_nonempty (hC_closed 0).isCompact hC_closed
     obtain ⟨x, hx⟩ := hInter_ne
     have hxF : x ∈ F := (mem_iInter.mp hx 0).1
-    have hnj_ge : ∀ j : ℕ, j ≤ (seq j).1.2 := by
+    have hnj_ge : ∀ j : ℕ, j ≤ (seq j).val.2 := by
       intro j
       induction j with
       | zero => exact Nat.zero_le _
@@ -1008,7 +1011,7 @@ theorem addLebesgueNull_le_localizationNumber :
       rw [nullEvent, mem_iInter]
       intro k
       simp only [mem_iUnion, exists_prop]
-      refine ⟨(seq (k + 1)).1.2, le_trans (Nat.le_succ k) (hnj_ge (k + 1)), ?_⟩
+      refine ⟨(seq (k + 1)).val.2, le_trans (Nat.le_succ k) (hnj_ge (k + 1)), ?_⟩
       exact (hstep_sub k (mem_iInter.mp hx (k + 1)).2).2
     have hempty := hF_disj f hf
     have hmem : x ∈ F ∩ nullEvent f := ⟨hxF, hxNull⟩

@@ -9,7 +9,18 @@ public import PaperLib.Probability.Concentration.MeanMadAmbiguity
 public import Mathlib.Probability.CDF
 
 import PaperLib.Probability.Concentration.Cantelli
-import TauCeti.Probability.StochasticOrder
+import TauCeti.Probability.StochasticOrder.Basic
+import TauCeti.Probability.StochasticOrder.Conditional
+import TauCeti.Probability.StochasticOrder.Coupling
+import TauCeti.Probability.StochasticOrder.Density
+import TauCeti.Probability.StochasticOrder.Dispersive
+import TauCeti.Probability.StochasticOrder.HazardRate
+import TauCeti.Probability.StochasticOrder.Integral
+import TauCeti.Probability.StochasticOrder.LikelihoodRatio
+import TauCeti.Probability.StochasticOrder.Mixture
+import TauCeti.Probability.StochasticOrder.Sequential
+import TauCeti.Probability.StochasticOrder.UpperSets
+import TauCeti.Probability.StochasticOrder.WeakLimit
 
 /-!
 # One-Sided Product Concentration and Truncation Dominance Under Mean–MAD Ambiguity
@@ -65,6 +76,8 @@ random variables under mean–MAD ambiguity, proved unconditionally under standa
   Mathematica (Cluj) 9.
 * O. Kallenberg, *Foundations of Modern Probability*, 3rd ed., Springer, 2021,
   doi:10.1007/978-3-030-61871-1, ISBN 978-3-030-61871-1.
+* Tim S. G. van Eck, Pieter Kleer, Johan S. H. van Leeuwaarden, *Robust Optimality of Bundling
+  Goods Beyond Finite Variance*, arXiv:2510.04343 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 

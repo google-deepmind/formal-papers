@@ -67,6 +67,12 @@ invariance, and phase-step series divergence:
   `exists_planar_subspace_adaptiveInexactNewton_witness`,
   `exists_planar_constant_forcing_linear_slowdown`,
   `exists_planar_gmresTolIterate_subspace_witness`.
+
+## References
+
+* Debojjal Bagchi, Stephen D. Boyles, *Spectral analysis of the logit mapping and implications
+  for stochastic user equilibrium algorithms*, arXiv:2605.21843 (2026) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +145,7 @@ theorem hasFDerivAt_shiftedSubspaceMap {V : Submodule ℝ E} {x₀ : E} {F : E �
       (ι.comp (shiftedSubspaceOp V x₀ G hG v)) v := by
     refine (hF_deriv.comp v hshift).congr_fderiv ?_
     ext u
-    exact hJG u.1 u.2
+    exact hJG u.val u.property
   rw [hasFDerivAt_iff_isLittleO_nhds_zero] at hcomp ⊢
   refine Asymptotics.isLittleO_norm_left.mp ?_
   have hnorm_eq : (fun h : V ↦
@@ -204,7 +210,7 @@ theorem add_mem_affineSubspace (V : Submodule ℝ E) (x₀ : E) (v δ : V) :
       (x₀ + (v : E)) + (δ : E) ∈ AffineSubspace.mk' x₀ V := by
   refine ⟨by rw [Submodule.coe_add, add_assoc], ?_⟩
   rw [AffineSubspace.mem_mk', vsub_eq_sub, add_assoc, add_sub_cancel_left]
-  exact (v + δ).2
+  exact (v + δ).property
 
 end SubspaceNewton
 
@@ -1170,9 +1176,9 @@ private lemma planarSubspaceJacEquiv_eq (y : planarAntiDiagSubmodule)
         (fun v u _ ↦ planarSingularJac_mem (0 + v) u) y := by
   ext u i
   have hy_mem : (y : EuclideanSpace ℝ (Fin 2)) 0 + (y : EuclideanSpace ℝ (Fin 2)) 1 = 0 :=
-    (mem_planarAntiDiagSubmodule_iff _).mp y.2
+    (mem_planarAntiDiagSubmodule_iff _).mp y.property
   have hu_mem : (u : EuclideanSpace ℝ (Fin 2)) 0 + (u : EuclideanSpace ℝ (Fin 2)) 1 = 0 :=
-    (mem_planarAntiDiagSubmodule_iff _).mp u.2
+    (mem_planarAntiDiagSubmodule_iff _).mp u.property
   have hy1 : (y : EuclideanSpace ℝ (Fin 2)) 1 = -(y : EuclideanSpace ℝ (Fin 2)) 0 := by linarith
   have hu1 : (u : EuclideanSpace ℝ (Fin 2)) 1 = -(u : EuclideanSpace ℝ (Fin 2)) 0 := by linarith
   change ((planarSubspaceJacEquiv y hy u : planarAntiDiagSubmodule) :

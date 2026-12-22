@@ -47,6 +47,11 @@ Proofs rely solely on standard Lean axioms.
   `CStarValuedMetric.IsCStarPartialMetric.tendsto_sub_self_right_of_convergesTo_symmMetric`.
 - `CStarValuedMetric.isCStarMetric_algebraMap_dist`, `CStarValuedMetric.maxOneAddMulStar`,
   `CStarValuedMetric.isCStarPartialMetric_maxOneAddMulStar`.
+
+## References
+
+* Hafida Massit, Mohamed Rossafi, *$\varphi-$fixed point theorems in $C^{\ast}-$algebra valued
+  partial metric spaces*, arXiv:2204.08934 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -809,7 +814,7 @@ theorem isCStarPartialMetric_maxOneAddMulStar {a : A} (ha : a ≠ 0) :
   refine ⟨fun s t ↦ ?_, fun s t ↦ ?_, fun s t ↦ ?_, fun s t ↦ ?_, fun s t u ↦ ?_⟩
   · rw [maxOneAddMulStar_apply]
     have hs : 0 ≤ max (1 + (s : ℝ)) (1 + (t : ℝ)) :=
-      le_trans (by linarith [s.2.1]) (le_max_left _ _)
+      le_trans (by linarith [s.property.1]) (le_max_left _ _)
     exact smul_nonneg hs hpos
   · simp only [maxOneAddMulStar_apply, max_self]
     constructor

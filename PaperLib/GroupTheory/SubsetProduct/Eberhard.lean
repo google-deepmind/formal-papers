@@ -59,6 +59,11 @@ This module formalizes Eberhard's symmetric product-set generation lemma (Eberha
 - **Domain-authentic witnesses**:
   `ZMod.zmod_eight_eberhard_witness`,
   `DihedralGroup.dihedralGroup_four_eberhard_witness`.
+
+## References
+
+* Pavel Shumyatsky, Matteo Vannacci, *Commuting and product-zero probability in finite rings*,
+  arXiv:2307.12633 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,8 +187,8 @@ theorem closure_eq_pow_three_mul_of_card_lt [Finite G] {X : Set G} (h1 : (1 : G)
     have hL_mem : ∀ x ∈ L, x ∈ X := by
       intro x hx
       rcases List.mem_ofFn.mp hx with ⟨t, rfl⟩
-      exact (f t).2
-    let p : Fin (r + 1) → G := fun i ↦ (L.take (3 * i.1)).prod
+      exact (f t).property
+    let p : Fin (r + 1) → G := fun i ↦ (L.take (3 * i.val)).prod
     have hdisj : Pairwise (Function.onFun Disjoint fun i : Fin (r + 1) ↦ p i • X) := by
       have hlt_disj : ∀ {i j : Fin (r + 1)}, i < j → Disjoint (p i • X) (p j • X) := by
         intro i j hij
@@ -199,14 +204,14 @@ theorem closure_eq_pow_three_mul_of_card_lt [Finite G] {X : Set G} (h1 : (1 : G)
         have hv_inv : v⁻¹ ∈ X := by
           rw [← hsym]
           exact Set.inv_mem_inv.mpr hvX
-        let W : List G := L.take (3 * i.1) ++ [u, v⁻¹] ++ L.drop (3 * j.1)
+        let W : List G := L.take (3 * i.val) ++ [u, v⁻¹] ++ L.drop (3 * j.val)
         have hW_prod : W.prod = L.prod := by
           calc
-            W.prod = (L.take (3 * i.1)).prod * (u * (v⁻¹ * 1)) * (L.drop (3 * j.1)).prod := by
+            W.prod = (L.take (3 * i.val)).prod * (u * (v⁻¹ * 1)) * (L.drop (3 * j.val)).prod := by
               simp [W, List.prod_append, mul_assoc]
-            _ = p j * (L.drop (3 * j.1)).prod := by
+            _ = p j * (L.drop (3 * j.val)).prod := by
               simp only [p, hpj, mul_one, mul_assoc]
-            _ = (L.take (3 * j.1) ++ L.drop (3 * j.1)).prod := by
+            _ = (L.take (3 * j.val) ++ L.drop (3 * j.val)).prod := by
               rw [List.prod_append]
             _ = L.prod := by rw [List.take_append_drop]
         have hW_mem : ∀ x ∈ W, x ∈ X := by
@@ -218,13 +223,13 @@ theorem closure_eq_pow_three_mul_of_card_lt [Finite G] {X : Set G} (h1 : (1 : G)
           · exact huX
           · exact hv_inv
           · exact hL_mem x (List.mem_of_mem_drop hdrop)
-        have hij_val : i.1 < j.1 := hij
-        have hj_le : j.1 ≤ r := Nat.lt_succ_iff.mp j.2
+        have hij_val : i.val < j.val := hij
+        have hj_le : j.val ≤ r := Nat.lt_succ_iff.mp j.isLt
         have hW_len_le : W.length ≤ 3 * r := by
-          have htake_len : (L.take (3 * i.1)).length = 3 * i.1 := by
+          have htake_len : (L.take (3 * i.val)).length = 3 * i.val := by
             rw [List.length_take, hL_len]
             omega
-          have hdrop_len : (L.drop (3 * j.1)).length = 3 * r + 1 - 3 * j.1 := by
+          have hdrop_len : (L.drop (3 * j.val)).length = 3 * r + 1 - 3 * j.val := by
             rw [List.length_drop, hL_len]
           simp only [W, List.length_append, List.length_cons, List.length_nil, htake_len,
             hdrop_len]
@@ -280,7 +285,7 @@ theorem exists_fin_prod_eq_of_mem_closure [Finite G] {X : Set G} (h1 : (1 : G) �
     rw [← closure_eq_pow_three_mul_of_card_lt h1 hsym hr]
     exact hg
   rcases Set.mem_pow.mp hmem with ⟨f, rfl⟩
-  exact ⟨fun i ↦ (f i : G), fun i ↦ (f i).2, rfl⟩
+  exact ⟨fun i ↦ (f i : G), fun i ↦ (f i).property, rfl⟩
 
 /-- Real floor-ratio specialization of Eberhard's lemma: if `1 ∈ X`, `X⁻¹ = X`, `0 < ε`, and
 `(ε / 2) * Nat.card G < Nat.card X` in `ℝ`, then for `r = ⌊2 / ε⌋₊` the generated subgroup

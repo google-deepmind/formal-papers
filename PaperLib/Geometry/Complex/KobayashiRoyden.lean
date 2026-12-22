@@ -32,6 +32,11 @@ biholomorphism invariance, developed under standard Lean axioms on top of
 * `Complex.caratheodoryReiffen_le_kobayashiRoyden`, `Complex.kobayashiRoyden_map_le`,
   `Complex.kobayashiRoyden_of_diffeomorph`:
   infinitesimal comparison `γ_M ≤ κ_M`, holomorphic contraction, and biholomorphism invariance.
+
+## References
+
+* Anand Chavan, *Rigidity of Kobayashi isometries of a class of 2-dimensional Lempert
+  manifolds*, arXiv:2509.05480 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

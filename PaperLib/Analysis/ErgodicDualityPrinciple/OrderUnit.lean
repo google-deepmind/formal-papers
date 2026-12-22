@@ -783,7 +783,7 @@ theorem sSup_isInvariantState_eq_ergodicUpperEnvelope [Nontrivial E] {T : E →�
     sSup {r : ℝ | ∃ φ : E →ₚ[ℝ] ℝ, IsInvariantState T u φ ∧ r = φ f} =
       ergodicUpperEnvelope T u f := by
   obtain ⟨φ₀, hφ₀, hφ₀f⟩ := exists_isInvariantState_apply_eq_ergodicUpperEnvelope hu hTu f
-  refine IsLUB.csSup_eq ⟨?_, fun b hb ↦ hφ₀f ▸ hb ⟨φ₀, hφ₀, rfl⟩⟩ ⟨φ₀ f, φ₀, hφ₀, rfl⟩
+  refine IsLUB.sSup_eq ⟨?_, fun b hb ↦ hφ₀f ▸ hb ⟨φ₀, hφ₀, rfl⟩⟩
   rintro _ ⟨φ, hφ, rfl⟩; exact hφ.apply_le_ergodicUpperEnvelope hu f
 
 /-- Dual variational formula identifying `ergodicLowerEnvelope T u f` with the infimum of `φ f`
@@ -793,7 +793,7 @@ theorem sInf_isInvariantState_eq_ergodicLowerEnvelope [Nontrivial E] {T : E →�
     sInf {r : ℝ | ∃ φ : E →ₚ[ℝ] ℝ, IsInvariantState T u φ ∧ r = φ f} =
       ergodicLowerEnvelope T u f := by
   obtain ⟨φ₀, hφ₀, hφ₀f⟩ := exists_isInvariantState_apply_eq_ergodicLowerEnvelope hu hTu f
-  refine IsGLB.csInf_eq ⟨?_, fun b hb ↦ hφ₀f ▸ hb ⟨φ₀, hφ₀, rfl⟩⟩ ⟨φ₀ f, φ₀, hφ₀, rfl⟩
+  refine IsGLB.sInf_eq ⟨?_, fun b hb ↦ hφ₀f ▸ hb ⟨φ₀, hφ₀, rfl⟩⟩
   rintro _ ⟨φ, hφ, rfl⟩; exact hφ.ergodicLowerEnvelope_le_apply hu f
 
 /-- The lower cohomological ergodic envelope never exceeds the upper cohomological ergodic

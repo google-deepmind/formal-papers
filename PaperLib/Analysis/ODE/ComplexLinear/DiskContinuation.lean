@@ -4,6 +4,7 @@ public import PaperLib.Analysis.ODE.ComplexLinear.Cauchy
 
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Uniqueness
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.CauchyIntegral
 
@@ -43,6 +44,8 @@ ODEs, a sharp unit-disk example `ψ(z) = (1 - z)⁻¹`, and a global entire Airy
   DOI: `10.1007/978-1-4612-1506-6`.
 - J. B. Conway, *Functions of One Complex Variable I*, Springer, 1978.
   DOI: `10.1007/978-1-4612-6313-5`.
+* Emir Baysazan, Tolga Birkandan, Ismail Eyuphan Unver, *Analysis of scalar fields with series
+  convolution*, arXiv:2405.16986 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -622,7 +625,7 @@ section ScalarContinuation
 private lemma analyticOnNhd_companionMatrix {n : ℕ} {U : Set ℂ} {a : Fin n → ℂ → ℂ}
     (ha : ∀ j : Fin n, AnalyticOnNhd ℂ (a j) U) :
     ∀ i j : Fin n, AnalyticOnNhd ℂ (fun z ↦ companionMatrix n a z i j) U := fun i j ↦ by
-  by_cases hi : i.1 + 1 < n
+  by_cases hi : i.val + 1 < n
   · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact analyticOnNhd_const
   · simp only [companionMatrix_apply, hi, ↓reduceIte]; exact (ha j).neg
 
@@ -634,9 +637,9 @@ private lemma scalar_ode_of_companion_sol {n : ℕ} (hn : 1 ≤ n) {U : Set ℂ}
     (hy_deriv : ∀ z ∈ U, ∀ i : Fin n,
       HasDerivAt (fun w ↦ y w i) ((companionMatrix n a z *ᵥ y z) i) z) :
     AnalyticOnNhd ℂ (fun z ↦ y z ⟨0, hn⟩) U ∧
-      (∀ j : Fin n, iteratedDeriv j.1 (fun z ↦ y z ⟨0, hn⟩) z₀ = v₀ j) ∧
+      (∀ j : Fin n, iteratedDeriv j.val (fun z ↦ y z ⟨0, hn⟩) z₀ = v₀ j) ∧
       ∀ z ∈ U, iteratedDeriv n (fun z ↦ y z ⟨0, hn⟩) z +
-        ∑ j : Fin n, a j z * iteratedDeriv j.1 (fun z ↦ y z ⟨0, hn⟩) z = 0 := by
+        ∑ j : Fin n, a j z * iteratedDeriv j.val (fun z ↦ y z ⟨0, hn⟩) z = 0 := by
   let ψ : ℂ → ℂ := fun z ↦ y z ⟨0, hn⟩
   have hjet : ∀ (k : ℕ) (hk : k < n), ∀ z ∈ U, iteratedDeriv k ψ z = y z ⟨k, hk⟩ := by
     intro k; induction k with
@@ -647,32 +650,32 @@ private lemma scalar_ode_of_companion_sol {n : ℕ} (hn : 1 ≤ n) {U : Set ℂ}
         Filter.eventually_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hk' w hw
       rw [iteratedDeriv_succ, hev.deriv_eq, (hy_deriv z hz ⟨k, hk'⟩).deriv,
         companionMatrix_mulVec_apply_of_lt a z (y z) hk]
-  refine ⟨hy_ana ⟨0, hn⟩, fun j ↦ by rw [hjet j.1 j.2 z₀ hz₀, hy₀], fun z hz ↦ ?_⟩
+  refine ⟨hy_ana ⟨0, hn⟩, fun j ↦ by rw [hjet j.val j.isLt z₀ hz₀, hy₀], fun z hz ↦ ?_⟩
   let m : ℕ := n - 1
   have hm_lt : m < n := Nat.sub_lt hn zero_lt_one
   have hm_succ : m + 1 = n := Nat.sub_add_cancel hn
   have hev : iteratedDeriv m ψ =ᶠ[𝓝 z] fun w ↦ y w ⟨m, hm_lt⟩ :=
     Filter.eventually_of_mem (hU.mem_nhds hz) fun w hw ↦ hjet m hm_lt w hw
-  have hnot_lt : ¬ ((⟨m, hm_lt⟩ : Fin n).1 + 1 < n) := by simp [hm_succ]
-  have hm_eq : iteratedDeriv (m + 1) ψ z = -∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z := by
+  have hnot_lt : ¬ ((⟨m, hm_lt⟩ : Fin n).val + 1 < n) := by simp [hm_succ]
+  have hm_eq : iteratedDeriv (m + 1) ψ z = -∑ j : Fin n, a j z * iteratedDeriv j.val ψ z := by
     rw [iteratedDeriv_succ, hev.deriv_eq, (hy_deriv z hz ⟨m, hm_lt⟩).deriv,
       companionMatrix_mulVec_apply_of_not_lt a z (y z) hnot_lt]
-    congr 1; exact Finset.sum_congr rfl fun j _ ↦ by rw [hjet j.1 j.2 z hz]
+    congr 1; exact Finset.sum_congr rfl fun j _ ↦ by rw [hjet j.val j.isLt z hz]
   rw [hm_succ] at hm_eq; rw [hm_eq, neg_add_cancel]
 
 /-- Global disk existence for scalar `n`-th order linear Cauchy problems (`1 ≤ n`): if `0 < R` and
 all coefficients `a j : ℂ → ℂ` are complex-analytic on `Metric.ball z₀ R`, then for any initial
 jet `v₀ : Fin n → ℂ` there exists a complex-analytic solution `ψ` on `Metric.ball z₀ R` satisfying
-`iteratedDeriv j.1 ψ z₀ = v₀ j` for all `j : Fin n` and
-`iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0` on `Metric.ball z₀ R`. -/
+`iteratedDeriv j.val ψ z₀ = v₀ j` for all `j : Fin n` and
+`iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0` on `Metric.ball z₀ R`. -/
 theorem exists_analyticOnNhd_ball_scalar_linear_ode_of_ball {n : ℕ} (hn : 1 ≤ n)
     {z₀ : ℂ} {R : ℝ} (hR : 0 < R) {a : Fin n → ℂ → ℂ}
     (ha : ∀ j : Fin n, AnalyticOnNhd ℂ (a j) (ball z₀ R)) (v₀ : Fin n → ℂ) :
     ∃ ψ : ℂ → ℂ,
       AnalyticOnNhd ℂ ψ (ball z₀ R) ∧
-      (∀ j : Fin n, iteratedDeriv j.1 ψ z₀ = v₀ j) ∧
+      (∀ j : Fin n, iteratedDeriv j.val ψ z₀ = v₀ j) ∧
       ∀ z ∈ ball z₀ R,
-        iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0 := by
+        iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0 := by
   obtain ⟨y, hy₀, hy_ana, hy_deriv⟩ := exists_analyticOnNhd_ball_complex_linear_system_of_ball
     hR (analyticOnNhd_companionMatrix ha) v₀
   exact ⟨fun z ↦ y z ⟨0, hn⟩, scalar_ode_of_companion_sol hn isOpen_ball
@@ -685,14 +688,14 @@ theorem existsUnique_analyticOnNhd_ball_scalar_linear_ode {n : ℕ} (hn : 1 ≤ 
     (ha : ∀ j : Fin n, AnalyticOnNhd ℂ (a j) (ball z₀ R)) (v₀ : Fin n → ℂ) :
     ∃ ψ : ℂ → ℂ,
       (AnalyticOnNhd ℂ ψ (ball z₀ R) ∧
-        (∀ j : Fin n, iteratedDeriv j.1 ψ z₀ = v₀ j) ∧
+        (∀ j : Fin n, iteratedDeriv j.val ψ z₀ = v₀ j) ∧
         ∀ z ∈ ball z₀ R,
-          iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0) ∧
+          iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0) ∧
       ∀ ψ' : ℂ → ℂ,
         AnalyticOnNhd ℂ ψ' (ball z₀ R) →
-        (∀ j : Fin n, iteratedDeriv j.1 ψ' z₀ = v₀ j) →
+        (∀ j : Fin n, iteratedDeriv j.val ψ' z₀ = v₀ j) →
         (∀ z ∈ ball z₀ R,
-          iteratedDeriv n ψ' z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ' z = 0) →
+          iteratedDeriv n ψ' z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ' z = 0) →
         EqOn ψ' ψ (ball z₀ R) := by
   obtain ⟨ψ, hψ_ana, hψ_init, hψ_ode⟩ :=
     exists_analyticOnNhd_ball_scalar_linear_ode_of_ball hn hR ha v₀
@@ -707,8 +710,8 @@ theorem exists_analyticOnNhd_univ_scalar_linear_ode {n : ℕ} (hn : 1 ≤ n)
     (z₀ : ℂ) (v₀ : Fin n → ℂ) :
     ∃ ψ : ℂ → ℂ,
       AnalyticOnNhd ℂ ψ univ ∧
-      (∀ j : Fin n, iteratedDeriv j.1 ψ z₀ = v₀ j) ∧
-      ∀ z : ℂ, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0 := by
+      (∀ j : Fin n, iteratedDeriv j.val ψ z₀ = v₀ j) ∧
+      ∀ z : ℂ, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0 := by
   obtain ⟨y, hy₀, hy_ana, hy_deriv⟩ := exists_analyticOnNhd_univ_complex_linear_system
     (analyticOnNhd_companionMatrix ha) z₀ v₀
   have h := scalar_ode_of_companion_sol hn isOpen_univ (mem_univ z₀) hy₀ hy_ana
@@ -722,8 +725,8 @@ theorem existsUnique_analyticOnNhd_univ_scalar_linear_ode {n : ℕ} (hn : 1 ≤ 
     (z₀ : ℂ) (v₀ : Fin n → ℂ) :
     ∃! ψ : ℂ → ℂ,
       AnalyticOnNhd ℂ ψ univ ∧
-      (∀ j : Fin n, iteratedDeriv j.1 ψ z₀ = v₀ j) ∧
-      ∀ z : ℂ, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.1 ψ z = 0 := by
+      (∀ j : Fin n, iteratedDeriv j.val ψ z₀ = v₀ j) ∧
+      ∀ z : ℂ, iteratedDeriv n ψ z + ∑ j : Fin n, a j z * iteratedDeriv j.val ψ z = 0 := by
   obtain ⟨ψ, hψ_ana, hψ_init, hψ_ode⟩ :=
     exists_analyticOnNhd_univ_scalar_linear_ode hn ha z₀ v₀
   refine ⟨ψ, ⟨hψ_ana, hψ_init, hψ_ode⟩, fun ψ' ⟨hψ'_ana, hψ'_init, hψ'_ode⟩ ↦ ?_⟩
@@ -779,7 +782,7 @@ private theorem inv_one_sub_disk_sharpness_witness :
     simpa [a, iteratedDeriv_one, iteratedDeriv_zero, sub_eq_add_neg, neg_mul] using h
   let g : ℂ → ℂ := fun z ↦ (1 - z)⁻¹
   have hg_ode : ∀ z ∈ ball (0 : ℂ) 1,
-      iteratedDeriv 1 g z + ∑ j : Fin 1, a j z * iteratedDeriv j.1 g z = 0 := fun z hz ↦ by
+      iteratedDeriv 1 g z + ∑ j : Fin 1, a j z * iteratedDeriv j.val g z = 0 := fun z hz ↦ by
     have hd := ((hasDerivAt_id' z).const_sub (1 : ℂ)).inv (hne z hz)
     have hderiv_g : deriv g z = (1 - z)⁻¹ * (1 - z)⁻¹ := by
       change deriv (fun x : ℂ ↦ 1 - x)⁻¹ z = (1 - z)⁻¹ * (1 - z)⁻¹
@@ -851,7 +854,7 @@ theorem exists_airy_entire_fundamental_pair :
   have hψ₂_0 : ψ₂ 0 = 0 := by simpa using hψ₂_init 0
   have hψ₂_d0 : deriv ψ₂ 0 = 1 := by simpa using hψ₂_init 1
   have hairy : ∀ ψ : ℂ → ℂ,
-      (∀ z : ℂ, iteratedDeriv 2 ψ z + ∑ j : Fin 2, a j z * iteratedDeriv j.1 ψ z = 0) →
+      (∀ z : ℂ, iteratedDeriv 2 ψ z + ∑ j : Fin 2, a j z * iteratedDeriv j.val ψ z = 0) →
       ∀ z : ℂ, iteratedDeriv 2 ψ z - z * ψ z = 0 := fun ψ hode z ↦ by
     have h := hode z; rw [Fin.sum_univ_two] at h
     simp only [a, Fin.isValue, Fin.val_zero, Fin.val_one, Matrix.cons_val_zero,

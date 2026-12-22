@@ -60,6 +60,11 @@ uniform local $L^2$ bounds.
   strong local $W^{1,2}(U)$ compactness of bounded sequences of weak divergence solutions.
 * `EllipticPDE.exists_subseq_tendsto_of_isWeakDivEllipticSolLoc`: local $W^{1,2}(U)$ compactness
   for $W^{1,2}_{\mathrm{loc}}(\Omega)$ solutions under uniform local $L^2$ bounds.
+
+## References
+
+* Erik Duse, *A generalized Montel theorem for a class of first order elliptic equations with
+  measurable coefficients*, arXiv:2011.12185 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -216,8 +221,7 @@ theorem IsWeakDivEllipticSol.zero {Ω : Opens (EuclideanSpace ℝ (Fin n))}
       (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))} :
     IsWeakDivEllipticSol Ω A 0 := by
   intro φ
-  have hgrad : TauCeti.W1p.gradient (0 : TauCeti.W1p volume Ω 2) = 0 := by
-    rw [← TauCeti.W1p.gradientL_apply, map_zero]
+  have hgrad : TauCeti.W1p.gradient (0 : TauCeti.W1p volume Ω 2) = 0 := map_zero _
   have hae : (fun x ↦ ⟪A x (TauCeti.W1p.gradient (0 : TauCeti.W1p volume Ω 2) x),
       gradient (φ : EuclideanSpace ℝ (Fin n) → ℝ) x⟫_ℝ) =ᵐ[
       volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin n)))] fun _ ↦ (0 : ℝ) := by
@@ -233,8 +237,7 @@ theorem IsWeakDivEllipticSol.smul {Ω : Opens (EuclideanSpace ℝ (Fin n))}
     {u : TauCeti.W1p volume Ω 2} (hu : IsWeakDivEllipticSol Ω A u) (c : ℝ) :
     IsWeakDivEllipticSol Ω A (c • u) := by
   intro φ
-  have hgrad : TauCeti.W1p.gradient (c • u) = c • TauCeti.W1p.gradient u := by
-    rw [← TauCeti.W1p.gradientL_apply, map_smul, TauCeti.W1p.gradientL_apply]
+  have hgrad : TauCeti.W1p.gradient (c • u) = c • TauCeti.W1p.gradient u := map_smul _ c u
   have hae : (fun x ↦ ⟪A x (TauCeti.W1p.gradient (c • u) x),
       gradient (φ : EuclideanSpace ℝ (Fin n) → ℝ) x⟫_ℝ) =ᵐ[volume.restrict ↑Ω]
       fun x ↦ c * ⟪A x (TauCeti.W1p.gradient u x),
@@ -441,7 +444,7 @@ private lemma energyFormH1_clampedMatrixField_eq_zero_of_isWeakDivEllipticSol
         TauCeti.PDE.energyFormH1 (clampedMatrixField A lam Lam) 0 0 u w = 0} := by
     rw [hset]
     exact isClosed_singleton.preimage (TauCeti.PDE.energyFormH1L hcoeff u).continuous
-  refine TauCeti.w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) v.2
+  refine TauCeti.w1p0Submodule_subset_of_isClosed hclosed (fun φ ↦ ?_) v.property
   rw [Set.mem_ofPred_eq, energyFormH1_clampedMatrixField_ofTestFunction hA u φ]
   exact hu φ
 
@@ -712,10 +715,11 @@ theorem exists_subseq_tendsto_of_isWeakDivEllipticSol_bounded
     let Lψ : StrongDual ℝ (TauCeti.W1p volume Ω 2) :=
       (TauCeti.PDE.energyFormH1L hcoeff).flip (TauCeti.W1p.ofTestFunctionₗ volume Ω 2 ψ)
     have hLcont : Continuous (fun z : WeakSpace ℝ (TauCeti.W1p volume Ω 2) ↦
-        (topDualPairing ℝ (TauCeti.W1p volume Ω 2)).flip z Lψ) :=
-      WeakBilin.eval_continuous (topDualPairing ℝ (TauCeti.W1p volume Ω 2)).flip Lψ
-    have hLtend : Filter.Tendsto (fun k ↦ Lψ (u (φ k))) Filter.atTop (𝓝 (Lψ u_lim)) :=
-      (hLcont.tendsto (toWeakSpace ℝ (TauCeti.W1p volume Ω 2) u_lim)).comp hweak
+        WeakSpace.pairing ℝ (TauCeti.W1p volume Ω 2) z Lψ) :=
+      LinearMap.IsWeak.continuous_eval (WeakSpace.pairing ℝ (TauCeti.W1p volume Ω 2)) Lψ
+    have hLtend : Filter.Tendsto (fun k ↦ Lψ (u (φ k))) Filter.atTop (𝓝 (Lψ u_lim)) := by
+      simpa only [Function.comp_def, WeakSpace.pairing_apply_toWeakSpace_apply] using
+        (hLcont.tendsto (toWeakSpace ℝ (TauCeti.W1p volume Ω 2) u_lim)).comp hweak
     have hLzero : ∀ k, Lψ (u (φ k)) = 0 := fun k ↦ by
       change TauCeti.PDE.energyFormH1L hcoeff (u (φ k))
         (TauCeti.W1p.ofTestFunctionₗ volume Ω 2 ψ) = 0
@@ -729,8 +733,8 @@ theorem exists_subseq_tendsto_of_isWeakDivEllipticSol_bounded
   have hWΩ' : W ≤ Ω := SetLike.coe_subset_coe.mp (subset_closure.trans hWΩ)
   let K : TauCeti.W1p volume Ω 2 →L[ℝ]
       Lp ℝ 2 (volume.restrict (W : Set (EuclideanSpace ℝ (Fin n)))) :=
-    (TauCeti.W1p.valueL (mu := volume) (Omega := W) (p := 2)).comp (TauCeti.W1p.restrictL hWΩ')
-  have hK : IsCompactOperator K := TauCeti.W1p.isCompactOperator_valueL_restrictL hWc hWΩ
+    (TauCeti.W1p.value (mu := volume) (Omega := W) (p := 2)).comp (TauCeti.W1p.restrictL hWΩ')
+  have hK : IsCompactOperator K := TauCeti.W1p.isCompactOperator_value_restrictL hWc hWΩ
   have hval_tend : Filter.Tendsto (fun k ↦ K (u (φ k))) Filter.atTop (𝓝 (K u_lim)) :=
     tendsto_of_isCompactOperator_of_tendsto_toWeakSpace hK (fun k ↦ hB (φ k)) hweak
   have hA_W : IsUniformlyEllipticLinCoeff W A lam Lam := hA.mono hWΩ'
@@ -758,9 +762,8 @@ theorem exists_subseq_tendsto_of_isWeakDivEllipticSol_bounded
       (map_sub (TauCeti.W1p.restrictL (subset_closure.trans hUW))
         (TauCeti.W1p.restrictL hWΩ' (u (φ k))) (TauCeti.W1p.restrictL hWΩ' u_lim)).trans
         (congrArg₂ HSub.hSub (hrr (u (φ k))) (hrr u_lim))
-    have hvalwk : TauCeti.W1p.value wk = K (u (φ k)) - K u_lim := by
-      rw [← TauCeti.W1p.valueL_apply (mu := volume) (Omega := W) (p := 2) wk]
-      exact map_sub (TauCeti.W1p.valueL (mu := volume) (Omega := W) (p := 2))
+    have hvalwk : TauCeti.W1p.value wk = K (u (φ k)) - K u_lim :=
+      map_sub (TauCeti.W1p.value (mu := volume) (Omega := W) (p := 2))
         (TauCeti.W1p.restrictL hWΩ' (u (φ k))) (TauCeti.W1p.restrictL hWΩ' u_lim)
     have hCwk := hC wk hwk
     rw [hrestr, hvalwk] at hCwk

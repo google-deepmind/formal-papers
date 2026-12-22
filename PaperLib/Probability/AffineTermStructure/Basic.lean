@@ -4,15 +4,11 @@ public import PaperLib.Analysis.ODE.GlobalRay
 public import PaperLib.Probability.AffineTermStructure.Mechanisms
 public import PaperLib.Probability.SkorokhodSpace.HalfLine
 public import Mathlib.Probability.Process.LocalProperty
-public import TauCeti.Probability.Finance.Bond.Approximation
-public import TauCeti.Probability.Finance.Bond.Density
-public import TauCeti.Probability.Finance.Bond.PathwiseApproximation
 
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Topology.Order.WithTop
-import TauCeti.Probability.Martingale.Local.Dominated
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.TimeAverage
 
@@ -23,11 +19,10 @@ Building on `PaperLib.Probability.AffineTermStructure.Mechanisms`, this module f
 the probabilistic and Markov-family foundations:
 
 1. **Nonnegative càdlàg Markov families, discounted bonds, and conservative CBI families**:
-   `IsNonnegCadlagMarkovFamily`, `discountedBondProcess` (bridged at maturity to
-   `TauCeti.Finance.bondPrice`), `GeneratesAffineBondMarket`, `IsConservativeCBIFamily`,
-   adaptedness of discounted bond processes (`stronglyAdapted_discountedBondProcess`), and
-   exponential bond martingality from Riccati exponents
-   (`IsConservativeCBIFamily.martingale_discountedBondProcess_of_condExp`).
+   `IsNonnegCadlagMarkovFamily`, `discountedBondProcess`, `GeneratesAffineBondMarket`,
+   `IsConservativeCBIFamily`, adaptedness of discounted bond processes
+   (`stronglyAdapted_discountedBondProcess`), and exponential bond martingality from Riccati
+   exponents (`IsConservativeCBIFamily.martingale_discountedBondProcess_of_condExp`).
 2. **Deterministic affine realizations and hypothesis-sharpness counterexamples**:
    `expIntFactor`, `detAffineTraj`, `detAffineRate`, positive base-case realizations
    (`isConservativeCBIFamily_deterministic`, `generatesAffineBondMarket_deterministic`),
@@ -40,7 +35,7 @@ the probabilistic and Markov-family foundations:
 
 * `ProbabilityTheory.IsNonnegCadlagMarkovFamily`,
   `ProbabilityTheory.discountedBondProcess`,
-  `ProbabilityTheory.discountedBondProcess_at_maturity_eq_inv_bondPrice`,
+  `ProbabilityTheory.discountedBondProcess_at_maturity`,
   `ProbabilityTheory.GeneratesAffineBondMarket`,
   `ProbabilityTheory.IsConservativeCBIFamily`,
   `ProbabilityTheory.stronglyAdapted_discountedBondProcess`,
@@ -53,6 +48,11 @@ the probabilistic and Markov-family foundations:
   `ProbabilityTheory.quadDetRate`,
   `ProbabilityTheory.isNonnegCadlagMarkovFamily_quadDetRate`,
   `ProbabilityTheory.not_generatesAffineBondMarket_quadDetRate`.
+
+## References
+
+* Michał Barski, Rafał Łochowski, *Affine term structure models driven by independent Lévy
+  processes*, arXiv:2402.07503 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -140,14 +140,13 @@ lemma discountedBondProcess_zero {Ω : Type*} (R : ℝ≥0 → Ω → ℝ) (A B 
     discountedBondProcess R A B T 0 ω = Real.exp (-A (T : ℝ) - B (T : ℝ) * R 0 ω) := by
   simp [discountedBondProcess]
 
-/-- Bridge to `TauCeti.Finance.bondPrice`: when $A(0) = 0$ and $B(0) = 0$, the discounted bond
-process at maturity $t = T$ equals the reciprocal of the unit money-market account
-$\beta_T = \exp(\int_0^T R_s\,\mathrm{d}s)$. -/
-theorem discountedBondProcess_at_maturity_eq_inv_bondPrice {Ω : Type*} (R : ℝ≥0 → Ω → ℝ)
+/-- When $A(0) = 0$ and $B(0) = 0$, the discounted bond process at maturity $t = T$ equals the
+reciprocal of the unit money-market account $\beta_T = \exp(\int_0^T R_s\,\mathrm{d}s)$. -/
+theorem discountedBondProcess_at_maturity {Ω : Type*} (R : ℝ≥0 → Ω → ℝ)
     {A B : ℝ → ℝ} (hA0 : A 0 = 0) (hB0 : B 0 = 0) (T : ℝ≥0) (ω : Ω) :
     discountedBondProcess R A B T T ω =
-      (TauCeti.Finance.bondPrice (fun s : ℝ ↦ R s.toNNReal ω) 1 (T : ℝ))⁻¹ := by
-  simp [discountedBondProcess, hA0, hB0, TauCeti.Finance.bondPrice_def, Real.exp_neg]
+      (Real.exp (∫ s in (0 : ℝ)..(T : ℝ), R s.toNNReal ω))⁻¹ := by
+  simp [discountedBondProcess, hA0, hB0, Real.exp_neg]
 
 /-- A nonnegative càdlàg Markov family **generates an affine bond market** if there exist $C^1$
 functions $A, B : \mathbb{R} \to \mathbb{R}$ on $[0, \infty)$ with $A(0) = 0$ and $B(0) = 0$ such
@@ -291,7 +290,7 @@ theorem IsConservativeCBIFamily.martingale_discountedBondProcess_of_condExp
         exact Real.exp_le_one_iff.mpr (by linarith)
     have hint_M : ∀ u : ℝ≥0, Integrable (M u) (P x) := fun u ↦
       Integrable.of_bound ((hadp_M u).mono (ℱ.le u)).aestronglyMeasurable 1 (hM_bdd u)
-    refine ⟨hadp_M, fun s t hst ↦ ?_⟩
+    refine ⟨hadp_M, fun {s t} hst ↦ ?_⟩
     by_cases hsT : T ≤ s
     · have heq : M t = M s := funext fun ω ↦
         (discountedBondProcess_eq_of_ge R A B (hsT.trans hst) ω).trans

@@ -40,6 +40,11 @@ rational projective-line action, and cusp stabilizer at $\infty$ for $\mathrm{PG
 * `ModularGroup.psl2zToPSL2`, `ModularGroup.pgl2zToPGL2`,
   `ModularGroup.exists_psl2z_smul_infty_eq`, `ModularGroup.mem_stabilizer_psl2z_infty_iff`,
   `ModularGroup.mem_stabilizer_pgl2z_infty_iff`.
+
+## References
+
+* Perrine Jouteur, *Symmetries of the q-deformed real projective line*, arXiv:2503.02122 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -83,7 +88,7 @@ def reflNegGL : GL (Fin 2) ℤ where
 /-- Entrywise evaluation of `ModularGroup.reflNegGL`. -/
 @[simp, grind =]
 theorem reflNegGL_apply (i j : Fin 2) :
-    reflNegGL.1 i j = match i, j with | 0, 0 => (-1 : ℤ) | 1, 1 => 1 | _, _ => 0 := by rfl
+    reflNegGL.val i j = match i, j with | 0, 0 => (-1 : ℤ) | 1, 1 => 1 | _, _ => 0 := by rfl
 
 /-- The reflection matrix `reflNegGL` has determinant `-1`. -/
 @[simp]
@@ -185,7 +190,7 @@ theorem pglDet_toPGL (γ : PSL(2, ℤ)) :
   induction γ using QuotientGroup.induction_on with | H A =>
   rw [Matrix.ProjectiveSpecialLinearGroup.toPGL_mk, pglDet_mk, Units.ext_iff,
     GeneralLinearGroup.val_det_apply, Units.val_one]
-  exact A.2
+  exact A.property
 
 /-- The reflection `pglN` has determinant `-1`. -/
 @[simp, grind =]
@@ -210,7 +215,7 @@ theorem toPGL_range_eq_ker_pglDet :
     induction g using Matrix.ProjGenLinGroup.induction_on with | mk g =>
     rw [MonoidHom.mem_ker, pglDet_mk, Units.ext_iff, GeneralLinearGroup.val_det_apply,
       Units.val_one] at hg
-    let A : SL(2, ℤ) := ⟨g.1, hg⟩
+    let A : SL(2, ℤ) := ⟨g.val, hg⟩
     refine ⟨(A : PSL(2, ℤ)), ?_⟩
     rw [Matrix.ProjectiveSpecialLinearGroup.toPGL_mk]
     congr 1
@@ -243,8 +248,8 @@ theorem exists_eq_toPGL_mul_pglN (g : PGL(2, ℤ)) :
 
 /-- Conjugation by `diagOneNegOneGL` as a group endomorphism of `SL(2, ℤ)`. -/
 def conjDiagSL : SL(2, ℤ) →* SL(2, ℤ) where
-  toFun A := ⟨diagOneNegOneGL.1 * A.1 * diagOneNegOneGL.1, by
-    rw [Matrix.det_mul, Matrix.det_mul, A.2, mul_one, ← GeneralLinearGroup.val_det_apply,
+  toFun A := ⟨diagOneNegOneGL.val * A.val * diagOneNegOneGL.val, by
+    rw [Matrix.det_mul, Matrix.det_mul, A.property, mul_one, ← GeneralLinearGroup.val_det_apply,
       det_diagOneNegOneGL]
     norm_num⟩
   map_one' := by
@@ -253,25 +258,26 @@ def conjDiagSL : SL(2, ℤ) →* SL(2, ℤ) where
   map_mul' A B := by
     ext i j
     simp only [Matrix.SpecialLinearGroup.coe_mul]
-    have hsq : diagOneNegOneGL.1 * diagOneNegOneGL.1 = 1 := by
+    have hsq : diagOneNegOneGL.val * diagOneNegOneGL.val = 1 := by
       simpa only [sq, Units.val_mul, Units.val_one] using congrArg Units.val diagOneNegOneGL_sq
-    change (diagOneNegOneGL.1 * (A.1 * B.1) * diagOneNegOneGL.1) i j =
-      ((diagOneNegOneGL.1 * A.1 * diagOneNegOneGL.1) *
-        (diagOneNegOneGL.1 * B.1 * diagOneNegOneGL.1)) i j
-    rw [show diagOneNegOneGL.1 * (A.1 * B.1) * diagOneNegOneGL.1 =
-        (diagOneNegOneGL.1 * A.1 * diagOneNegOneGL.1) *
-          (diagOneNegOneGL.1 * B.1 * diagOneNegOneGL.1) by
+    change (diagOneNegOneGL.val * (A.val * B.val) * diagOneNegOneGL.val) i j =
+      ((diagOneNegOneGL.val * A.val * diagOneNegOneGL.val) *
+        (diagOneNegOneGL.val * B.val * diagOneNegOneGL.val)) i j
+    rw [show diagOneNegOneGL.val * (A.val * B.val) * diagOneNegOneGL.val =
+        (diagOneNegOneGL.val * A.val * diagOneNegOneGL.val) *
+          (diagOneNegOneGL.val * B.val * diagOneNegOneGL.val) by
       calc
-        diagOneNegOneGL.1 * (A.1 * B.1) * diagOneNegOneGL.1
-            = diagOneNegOneGL.1 * A.1 * (diagOneNegOneGL.1 * diagOneNegOneGL.1) * B.1 *
-                diagOneNegOneGL.1 := by simp only [Matrix.mul_assoc, hsq, Matrix.mul_one]
-        _ = (diagOneNegOneGL.1 * A.1 * diagOneNegOneGL.1) *
-              (diagOneNegOneGL.1 * B.1 * diagOneNegOneGL.1) := by simp only [Matrix.mul_assoc]]
+        diagOneNegOneGL.val * (A.val * B.val) * diagOneNegOneGL.val
+            = diagOneNegOneGL.val * A.val * (diagOneNegOneGL.val * diagOneNegOneGL.val) * B.val *
+                diagOneNegOneGL.val := by simp only [Matrix.mul_assoc, hsq, Matrix.mul_one]
+        _ = (diagOneNegOneGL.val * A.val * diagOneNegOneGL.val) *
+              (diagOneNegOneGL.val * B.val * diagOneNegOneGL.val) := by
+                  simp only [Matrix.mul_assoc]]
 
 @[simp, grind =]
 theorem conjDiagSL_coe (A : SL(2, ℤ)) :
     (conjDiagSL A : Matrix (Fin 2) (Fin 2) ℤ) =
-      diagOneNegOneGL.1 * A.1 * diagOneNegOneGL.1 := by rfl
+      diagOneNegOneGL.val * A.val * diagOneNegOneGL.val := by rfl
 
 @[simp]
 theorem conjDiagSL_neg_one : conjDiagSL (-1 : SL(2, ℤ)) = -1 := by
@@ -978,7 +984,7 @@ theorem mem_stabilizer_psl2z_infty_iff (M : PSL(2, ℤ)) :
     rw [psl2zToPSL2_mk, Matrix.ProjectiveSpecialLinearGroup.mk_smul_infty_eq_infty_iff] at hM
     have h10 : A 1 0 = 0 := by simpa using hM
     have hdet : A 0 0 * A 1 1 = 1 := by
-      have h := A.2
+      have h := A.property
       rw [Matrix.det_fin_two, h10] at h
       linarith
     have hdiag : (A 0 0 = 1 ∧ A 1 1 = 1) ∨ (A 0 0 = -1 ∧ A 1 1 = -1) := by

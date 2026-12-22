@@ -42,6 +42,11 @@ of a $\ll$-filtered family without any $T_0$ separation assumption.
 - `TopologicalSpace.exists_minimalHitCloseds_subset_of_isRelCompactFilteredFamily`,
   `TopologicalSpace.exists_minimal_isIrreducible_hitCloseds_of_isRelCompactFilteredFamily`: the
   $\ll$-Rudin lemma for $\ll$-filtered families of arbitrary subsets.
+
+## References
+
+* Chong Shen, Xiaoyong Xi, Xiaoquan Xu, Dongsheng Zhao, *On open well-filtered spaces*,
+  arXiv:2001.07397 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -97,8 +102,8 @@ theorem RelCompact.exists_finite_subcover_iUnion {A B : Set X} (h : RelCompact A
   have hcov' : B ⊆ ⋃₀ Set.range W := by rwa [sUnion_range]
   obtain ⟨ℱ, hℱsub, hℱfin, hAℱ⟩ :=
     h.exists_finite_subcover (by rintro _ ⟨i, rfl⟩; exact hW i) hcov'
-  choose g hg using fun U : ℱ ↦ hℱsub U.2
-  refine ⟨hℱfin.toFinset.attach.image (fun U ↦ g ⟨U.1, hℱfin.mem_toFinset.mp U.2⟩),
+  choose g hg using fun U : ℱ ↦ hℱsub U.property
+  refine ⟨hℱfin.toFinset.attach.image (fun U ↦ g ⟨U.val, hℱfin.mem_toFinset.mp U.property⟩),
     fun x hxA ↦ ?_⟩
   obtain ⟨U, hUℱ, hxU⟩ := mem_sUnion.mp (hAℱ hxA)
   refine mem_iUnion₂.mpr ⟨g ⟨U, hUℱ⟩, ?_, ?_⟩
@@ -126,9 +131,9 @@ theorem relCompact_empty {B : Set X} : RelCompact (∅ : Set X) B :=
 /-- Every compact subset is relatively compact in itself. -/
 theorem _root_.IsCompact.relCompact_self {A : Set X} (hA : IsCompact A) : RelCompact A A := by
   refine ⟨Subset.rfl, fun 𝒮 h𝒮 hcov ↦ ?_⟩
-  obtain ⟨t, ht⟩ := hA.elim_finite_subcover (fun U : 𝒮 ↦ (U : Set X)) (fun U ↦ h𝒮 U.1 U.2)
+  obtain ⟨t, ht⟩ := hA.elim_finite_subcover (fun U : 𝒮 ↦ (U : Set X)) (fun U ↦ h𝒮 U.val U.property)
     (by rwa [← sUnion_eq_iUnion])
-  exact ⟨Subtype.val '' (t : Set 𝒮), image_subset_iff.mpr fun U _ ↦ U.2,
+  exact ⟨Subtype.val '' (t : Set 𝒮), image_subset_iff.mpr fun U _ ↦ U.property,
     t.finite_toSet.image _, by simpa using ht⟩
 
 /-- A subset $A \subseteq X$ is relatively compact in itself if and only if $A$ is compact. -/
@@ -222,13 +227,13 @@ theorem wayBelow_iff_relCompact {X : Type*} [TopologicalSpace X] {V U : Opens X}
     PaperLib.TopologicalSpace.Opens.wayBelow_iff_finite_subcover.mpr fun W hU ↦
       hrel.exists_finite_subcover_iUnion (fun i ↦ (W i : Set X)) (fun i ↦ (W i).isOpen) hU⟩
   obtain ⟨F, hVF⟩ := (PaperLib.TopologicalSpace.Opens.wayBelow_iff_finite_subcover.mp hVU)
-    (fun O : 𝒮 ↦ ⟨O.1, h𝒮 O.1 O.2⟩) (fun x hx ↦ by
+    (fun O : 𝒮 ↦ ⟨O.val, h𝒮 O.val O.property⟩) (fun x hx ↦ by
       obtain ⟨O, hO, hxO⟩ := mem_sUnion.mp (hcov hx)
       exact mem_iUnion.mpr ⟨⟨O, hO⟩, hxO⟩)
-  refine ⟨Subtype.val '' (F : Set 𝒮), image_subset_iff.mpr fun O _ ↦ O.2,
+  refine ⟨Subtype.val '' (F : Set 𝒮), image_subset_iff.mpr fun O _ ↦ O.property,
     F.finite_toSet.image _, fun x hxV ↦ ?_⟩
   obtain ⟨O, hOF, hxO⟩ := mem_iUnion₂.mp (hVF hxV)
-  exact mem_sUnion.mpr ⟨O.1, ⟨O, hOF, rfl⟩, hxO⟩
+  exact mem_sUnion.mpr ⟨O.val, ⟨O, hOF, rfl⟩, hxO⟩
 
 end Opens
 
@@ -420,10 +425,10 @@ private lemma exists_chain_sInter_eq_of_countable {X : Type*} {𝒜 : Set (Set X
     ∃ C : ℕ → Set X, (∀ n, C n ∈ 𝒜) ∧ (∀ n, R (C (n + 1)) (C n)) ∧ ⋂ n, C n = ⋂₀ 𝒜 := by
   obtain ⟨e, he⟩ := hcnt.exists_eq_range hne
   have he_mem : ∀ n, e n ∈ 𝒜 := fun n ↦ he ▸ mem_range_self n
-  choose g hg_mem hg₁ hg₂ using fun (A₁ A₂ : 𝒜) ↦ hpair A₁.2 A₂.2
+  choose g hg_mem hg₁ hg₂ using fun (A₁ A₂ : 𝒜) ↦ hpair A₁.property A₂.property
   let seq : ℕ → 𝒜 := Nat.rec ⟨e 0, he_mem 0⟩ fun n cur ↦
     ⟨g cur ⟨e (n + 1), he_mem (n + 1)⟩, hg_mem cur ⟨e (n + 1), he_mem (n + 1)⟩⟩
-  refine ⟨fun n ↦ (seq n).1, fun n ↦ (seq n).2,
+  refine ⟨fun n ↦ (seq n).val, fun n ↦ (seq n).property,
     fun n ↦ hg₁ (seq n) ⟨e (n + 1), he_mem (n + 1)⟩, Subset.antisymm ?_ ?_⟩
   · intro x hx S hS
     rw [he] at hS
@@ -431,7 +436,7 @@ private lemma exists_chain_sInter_eq_of_countable {X : Type*} {𝒜 : Set (Set X
     cases n with
     | zero => exact mem_iInter.mp hx 0
     | succ n => exact hsub (hg₂ (seq n) ⟨e (n + 1), he_mem (n + 1)⟩) (mem_iInter.mp hx (n + 1))
-  · exact subset_iInter fun n ↦ sInter_subset_of_mem (seq n).2
+  · exact subset_iInter fun n ↦ sInter_subset_of_mem (seq n).property
 
 /-- Every countable filtered family $\mathcal{F}$ of subsets admits an antitone sequence in
 $\mathcal{F}$ with the same intersection $\bigcap_n K_n = \bigcap \mathcal{F}$. -/

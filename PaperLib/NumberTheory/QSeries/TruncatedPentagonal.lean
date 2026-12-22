@@ -57,6 +57,11 @@ the convergent $k \to \infty$ limit:
 * `QSeries.hasSum_truncatedPentagonalTerm_witness_half`,
   `QSeries.sum_truncatedPentagonalTerm_witness`,
   `QSeries.not_summable_truncatedPentagonalRhsTerm_witness`.
+
+## References
+
+* John M. Campbell, *Extensions of the truncated pentagonal number theorem*, arXiv:2504.04697
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -226,7 +231,7 @@ theorem qPochhammer_prod_fin_pow (r : ℕ) (t q : R) (j : ℕ) :
   | succ j ih =>
     simp_rw [TauCeti.qPochhammer_succ, Finset.prod_mul_distrib, ih, ← pow_mul, mul_assoc,
       ← pow_add, Fin.prod_univ_eq_prod_range (fun i ↦ 1 - t * q ^ (i + r * j)) r]
-    rw [Nat.mul_succ, TauCeti.qPochhammer_add, TauCeti.qPochhammer_def]
+    rw [Nat.mul_succ, TauCeti.qPochhammer_add, TauCeti.qPochhammer_def (t * q ^ (r * j))]
     congr 1
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     rw [add_comm i (r * j), pow_add, mul_assoc]

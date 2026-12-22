@@ -39,6 +39,11 @@ subgroups `S ≤ PaperLib.Matrix.quditErrorGroup α β J` to classical additive 
   `PaperLib.Matrix.quditErrorGroup.toSymplecticFun_surjective`.
 - `PaperLib.Matrix.symplecticCode`, `PaperLib.Matrix.mem_symplecticCode_iff`,
   `PaperLib.Matrix.instFiniteQuditErrorGroup`, `PaperLib.Matrix.natCard_quditErrorGroup`.
+
+## References
+
+* Mahir Bilen Can, *MDS Stabilizer Poset Codes*, arXiv:2410.20993 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -166,7 +171,7 @@ theorem eq_of_rootOfUnity_smul_quditPauli_eq {p : ℕ} [Fact p.Prime] {F I J : T
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     rw [← Finset.sum_add_distrib]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [Pi.neg_apply, map_neg, Finsupp.coe_neg, Pi.neg_apply]; ring
+    rw [Pi.neg_apply, map_neg, FunLike.coe_neg, Pi.neg_apply]; ring
   rw [hsum0, WeylHeisenberg.rootOfUnity_zero] at htr
   simp only [neg_add_cancel, and_self, ↓reduceIte, one_mul, smul_eq_mul] at htr
   exact ⟨WeylHeisenberg.rootOfUnity_injective (mul_right_cancel₀ hq htr), rfl, rfl⟩
@@ -330,18 +335,18 @@ extracting `(a, b)` from `WeylHeisenberg.rootOfUnity c • quditPauli α β a b`
 noncomputable def quditErrorGroup.toSymplecticFun
     (hαβ : FiniteField.IsTraceDualBasis p α β) :
     quditErrorGroup α β J → (J → F) × (J → F) := fun g ↦
-  let h := (mem_quditErrorGroup_iff hαβ).mp g.2
+  let h := (mem_quditErrorGroup_iff hαβ).mp g.property
   (h.choose_spec.choose, h.choose_spec.choose_spec.choose)
 
 /-- Every `g : quditErrorGroup α β J` decomposes as a `p`-th root of unity scalar multiple of
 the Pauli operator at `toSymplecticFun hαβ g`. -/
 theorem quditErrorGroup.exists_rootOfUnity_smul
     (hαβ : FiniteField.IsTraceDualBasis p α β) (g : quditErrorGroup α β J) :
-    ∃ c : ZMod p, (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+    ∃ c : ZMod p, (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
       WeylHeisenberg.rootOfUnity c •
         quditPauli α β (quditErrorGroup.toSymplecticFun hαβ g).1
           (quditErrorGroup.toSymplecticFun hαβ g).2 := by
-  let h := (mem_quditErrorGroup_iff hαβ).mp g.2
+  let h := (mem_quditErrorGroup_iff hαβ).mp g.property
   exact ⟨h.choose, h.choose_spec.choose_spec.choose_spec⟩
 
 /-- Characterization of `quditErrorGroup.toSymplecticFun hαβ g = (a, b)` by existence of a phase
@@ -350,7 +355,7 @@ theorem quditErrorGroup.toSymplecticFun_eq_iff
     (hαβ : FiniteField.IsTraceDualBasis p α β) (g : quditErrorGroup α β J)
     (a b : J → F) :
     quditErrorGroup.toSymplecticFun hαβ g = (a, b) ↔
-      ∃ c : ZMod p, (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
+      ∃ c : ZMod p, (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) =
         WeylHeisenberg.rootOfUnity c • quditPauli α β a b := by
   constructor
   · intro h
@@ -381,8 +386,8 @@ theorem quditErrorGroup.toSymplecticFun_mul
   set v := quditErrorGroup.toSymplecticFun hαβ h
   refine (quditErrorGroup.toSymplecticFun_eq_iff hαβ (g * h) (u.1 + v.1) (u.2 + v.2)).mpr ?_
   refine ⟨c₁ + c₂ + quditSymplecticTrace p v.1 u.2, ?_⟩
-  change (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
-    (h.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) = _
+  change (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) *
+    (h.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ) = _
   rw [hc₁, hc₂, smul_mul_smul_comm, quditPauli_mul hαβ, smul_smul,
     ← WeylHeisenberg.rootOfUnity_add, ← WeylHeisenberg.rootOfUnity_add]
 
@@ -395,7 +400,7 @@ theorem quditErrorGroup.toSymplecticFun_inv
   set u := quditErrorGroup.toSymplecticFun hαβ g
   refine (quditErrorGroup.toSymplecticFun_eq_iff hαβ g⁻¹ (-u.1) (-u.2)).mpr ?_
   refine ⟨-c + quditSymplecticTrace p u.1 u.2, ?_⟩
-  change (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = _
+  change (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)ᴴ = _
   rw [hc, conjTranspose_smul, quditPauli_conjTranspose hαβ, smul_smul,
     WeylHeisenberg.rootOfUnity_star, ← WeylHeisenberg.rootOfUnity_add]
 
@@ -440,19 +445,21 @@ noncomputable instance instFiniteQuditErrorGroup {p : ℕ} [Fact p.Prime] {F I :
     (α β : Module.Basis I (ZMod p) F) (J : Type*) [Fintype J] [DecidableEq J] :
     Finite (quditErrorGroup α β J) := by
   let f : quditErrorGroup α β J → ZMod p × (J → F) × (J → F) := fun g ↦
-    let h := (mem_quditErrorGroup_iff_exists α β).mp g.2
+    let h := (mem_quditErrorGroup_iff_exists α β).mp g.property
     (h.choose, h.choose_spec.choose, h.choose_spec.choose_spec.choose)
   refine Finite.of_injective f fun g₁ g₂ h12 ↦ ?_
-  obtain ⟨c₁, a₁, b₁, hspec₁⟩ := (mem_quditErrorGroup_iff_exists α β).mp g₁.2
-  obtain ⟨c₂, a₂, b₂, hspec₂⟩ := (mem_quditErrorGroup_iff_exists α β).mp g₂.2
+  obtain ⟨c₁, a₁, b₁, hspec₁⟩ := (mem_quditErrorGroup_iff_exists α β).mp g₁.property
+  obtain ⟨c₂, a₂, b₂, hspec₂⟩ := (mem_quditErrorGroup_iff_exists α β).mp g₂.property
   have h1 : f g₁ = (c₁, a₁, b₁) := by
     dsimp [f]
-    have hch := ((mem_quditErrorGroup_iff_exists α β).mp g₁.2).choose_spec.choose_spec.choose_spec
+    have hch := ((mem_quditErrorGroup_iff_exists α β).mp
+        g₁.property).choose_spec.choose_spec.choose_spec
     have heq := eq_of_rootOfUnity_smul_quditPauli_eq α β (hch.symm.trans hspec₁)
     exact Prod.ext heq.1 (Prod.ext heq.2.1 heq.2.2)
   have h2 : f g₂ = (c₂, a₂, b₂) := by
     dsimp [f]
-    have hch := ((mem_quditErrorGroup_iff_exists α β).mp g₂.2).choose_spec.choose_spec.choose_spec
+    have hch := ((mem_quditErrorGroup_iff_exists α β).mp
+        g₂.property).choose_spec.choose_spec.choose_spec
     have heq := eq_of_rootOfUnity_smul_quditPauli_eq α β (hch.symm.trans hspec₂)
     exact Prod.ext heq.1 (Prod.ext heq.2.1 heq.2.2)
   have hcab : (c₁, a₁, b₁) = (c₂, a₂, b₂) := h1.symm.trans (h12.trans h2)
@@ -480,7 +487,7 @@ theorem natCard_quditErrorGroup {p : ℕ} [Fact p.Prime] {F I J : Type*}
       have hmat : WeylHeisenberg.rootOfUnity c₁ • quditPauli α β a₁ b₁ =
           WeylHeisenberg.rootOfUnity c₂ • quditPauli α β a₂ b₂ :=
         congrArg (fun g : quditErrorGroup α β J ↦
-          (g.1 : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) heq
+          (g.val : Matrix (J → I → ZMod p) (J → I → ZMod p) ℂ)) heq
       obtain ⟨rfl, rfl, rfl⟩ := eq_of_rootOfUnity_smul_quditPauli_eq α β hmat
       rfl
     · rintro ⟨U, hU⟩

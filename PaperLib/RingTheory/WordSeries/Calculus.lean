@@ -356,7 +356,7 @@ def wordsOfLength [Fintype ι] (k : ℕ) : Finset (FreeMonoid ι) := by
     u ∈ wordsOfLength k ↔ u.toList.length = k := by
   classical
   rw [wordsOfLength, Finset.mem_image]
-  refine ⟨by rintro ⟨f, _, rfl⟩; simp, fun hk ↦ ⟨fun j ↦ u.toList[j.1]'(by omega),
+  refine ⟨by rintro ⟨f, _, rfl⟩; simp, fun hk ↦ ⟨fun j ↦ u.toList[j.val]'(by omega),
     Finset.mem_univ _, FreeMonoid.ext ?_⟩⟩
   rw [FreeMonoid.toList_ofList]; exact List.ext_getElem (by simp [hk]) (fun _ _ _ ↦ by simp)
 
@@ -1330,7 +1330,7 @@ variable {ι R : Type*} [CommSemiring R]
 
 /-- Univariate `R`-algebra equivalence `PowerSeries R ≃ₐ[R] WordSeries ι R` for `[Unique ι]`. -/
 def powerSeriesAlgEquiv [Unique ι] : PowerSeries R ≃ₐ[R] WordSeries ι R :=
-  AlgEquiv.ofRingEquiv (f := powerSeriesEquiv) powerSeriesEquiv_C
+  AlgEquiv.ofCommutes powerSeriesEquiv powerSeriesEquiv_C
 @[simp] theorem powerSeriesAlgEquiv_apply [Unique ι] (p : PowerSeries R) :
     powerSeriesAlgEquiv p = (powerSeriesEquiv p : WordSeries ι R) := by rfl
 @[simp] theorem powerSeriesAlgEquiv_symm_apply [Unique ι] (f : WordSeries ι R) :

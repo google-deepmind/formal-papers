@@ -47,6 +47,11 @@ the copositive Schur-closure lemma, and the universal Ptolemaic negative-type ex
   `Metric.universalPtolemaicNegTypeExp_le_logb_completeSplit`,
   `Metric.tendsto_universalPtolemaicNegTypeExp_atTop`: complete split graph obstruction
   $CS(p, r)$, implying $P(p + r) \le \log_2\bigl((p + 1)r / (p(r - 1))\bigr)$ and $P(m) \to 0$.
+
+## References
+
+* Eren Ercan, *Ptolemaic negative type and the values q(6) and q(7)*, arXiv:2608.20606 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -332,7 +337,7 @@ theorem HasStrictNegType.hasNegType {X : Type*} [PseudoMetricSpace X] {q : ℝ}
   intro n x c hc
   let S : Finset X := Finset.univ.image x
   let e : Fin (Fintype.card S) ≃ S := (Fintype.equivFin S).symm
-  let y : Fin (Fintype.card S) → X := fun a ↦ (e a).1
+  let y : Fin (Fintype.card S) → X := fun a ↦ (e a).val
   have hy_inj : Function.Injective y := Subtype.coe_injective.comp e.injective
   have hmem (i : Fin n) : ∃ a, x i = y a := by
     let s₀ : S := ⟨x i, Finset.mem_image_of_mem x (Finset.mem_univ i)⟩

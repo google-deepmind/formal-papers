@@ -503,31 +503,32 @@ private lemma integral_bipartite_quad_eq {ι : Type*} [Fintype ι] [DecidableEq 
     (hν_b : ∀ i, ∀ᵐ z ∂(ν i), ‖z‖ ≤ b) (B : ι → ι → ℂ) (I : Finset ι) (k : ℕ) :
     ∫ x, ‖∑ i ∈ I, ∑ j ∈ Iᶜ, B i j * x i * star (x j)‖ ^ k ∂(Measure.pi ν) =
       ∫ y : {j : ι // j ∉ I} → ℂ, (∫ u : {i : ι // i ∈ I} → ℂ,
-          ‖∑ i : {i : ι // i ∈ I}, (∑ j : {j : ι // j ∉ I}, B i.1 j.1 * star (y j)) * u i‖ ^ k
-          ∂(Measure.pi fun i : {i : ι // i ∈ I} ↦ ν i.1))
-        ∂(Measure.pi fun j : {j : ι // j ∉ I} ↦ ν j.1) := by
+          ‖∑ i : {i : ι // i ∈ I}, (∑ j : {j : ι // j ∉ I}, B i.val j.val * star (y j)) * u i‖ ^ k
+          ∂(Measure.pi fun i : {i : ι // i ∈ I} ↦ ν i.val))
+        ∂(Measure.pi fun j : {j : ι // j ∉ I} ↦ ν j.val) := by
   let e := MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι ↦ ℂ) (· ∈ I)
   rw [← (measurePreserving_piEquivPiSubtypeProd ν (· ∈ I)).symm.integral_comp']
   have hrew : ∀ p : ({i : ι // i ∈ I} → ℂ) × ({j : ι // j ∉ I} → ℂ),
       ‖∑ i ∈ I, ∑ j ∈ Iᶜ, B i j * e.symm p i * star (e.symm p j)‖ ^ k =
         ‖∑ i : {i : ι // i ∈ I},
-          (∑ j : {j : ι // j ∉ I}, B i.1 j.1 * star (p.2 j)) * p.1 i‖ ^ k := by
+          (∑ j : {j : ι // j ∉ I}, B i.val j.val * star (p.2 j)) * p.1 i‖ ^ k := by
     intro ⟨u, y⟩; congr 2; rw [← Finset.sum_coe_sort I]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Finset.sum_mul, ← Finset.sum_coe_sort Iᶜ]
-    refine Finset.sum_bij (fun j _ ↦ ⟨j.1, Finset.mem_compl.mp j.2⟩) (fun _ _ ↦ Finset.mem_univ _)
+    refine Finset.sum_bij (fun j _ ↦ ⟨j.val, Finset.mem_compl.mp j.property⟩)
+        (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
-      (fun j _ ↦ ⟨⟨j.1, Finset.mem_compl.mpr j.2⟩, Finset.mem_univ _, rfl⟩) fun j _ ↦ ?_
-    have hi : e.symm (u, y) i.1 = u i := by
-      dsimp only [e]; rw [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]; simp [i.2]
-    have hj : e.symm (u, y) j.1 = y ⟨j.1, Finset.mem_compl.mp j.2⟩ := by
+      (fun j _ ↦ ⟨⟨j.val, Finset.mem_compl.mpr j.property⟩, Finset.mem_univ _, rfl⟩) fun j _ ↦ ?_
+    have hi : e.symm (u, y) i.val = u i := by
+      dsimp only [e]; rw [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]; simp [i.property]
+    have hj : e.symm (u, y) j.val = y ⟨j.val, Finset.mem_compl.mp j.property⟩ := by
       dsimp only [e]; rw [MeasurableEquiv.piEquivPiSubtypeProd_symm_apply]; dsimp only
-      rw [dite_eq_right_of_eq_false (eq_false (Finset.mem_compl.mp j.2))]
+      rw [dite_eq_right_of_eq_false (eq_false (Finset.mem_compl.mp j.property))]
     rw [hi, hj]; ring
   rw [integral_congr_ae (Filter.Eventually.of_forall hrew)]
-  convert integral_prod_symm _ (integrable_bipartite_prod (fun i : {i // i ∈ I} ↦ ν i.1)
-    (fun j : {j // j ∉ I} ↦ ν j.1) (fun i ↦ hν_b i.1) (fun j ↦ hν_b j.1)
-    (fun i j ↦ B i.1 j.1) k)
+  convert integral_prod_symm _ (integrable_bipartite_prod (fun i : {i // i ∈ I} ↦ ν i.val)
+    (fun j : {j // j ∉ I} ↦ ν j.val) (fun i ↦ hν_b i.val) (fun j ↦ hν_b j.val)
+    (fun i j ↦ B i.val j.val) k)
 
 private lemma bipartite_quad_sq_le {ι₁ ι₂ : Type*} [Fintype ι₁] [Fintype ι₂]
     {ν₁ : ι₁ → Measure ℂ} {ν₂ : ι₂ → Measure ℂ} [∀ i, IsProbabilityMeasure (ν₁ i)]
@@ -980,26 +981,26 @@ theorem quadratic_ldi_pow_two_pow :
             (Finset.sum_le_sum fun I _ ↦ hM_bip I) (inv_nonneg.mpr hc.le)) (by positivity)).trans_eq
             (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, inv_mul_cancel_left₀ hc.ne'])
     have hsub_c (I : Finset ι) {f : ι → ℝ} (hf : ∀ j, 0 ≤ f j) :
-        ∑ j : {j : ι // j ∉ I}, f j.1 ≤ ∑ j : ι, f j := by
-      rw [show ∑ j : {j : ι // j ∉ I}, f j.1 = ∑ j ∈ Iᶜ, f j from
-        Finset.sum_bij (fun j _ ↦ j.1) (fun j _ ↦ Finset.mem_compl.mpr j.2)
+        ∑ j : {j : ι // j ∉ I}, f j.val ≤ ∑ j : ι, f j := by
+      rw [show ∑ j : {j : ι // j ∉ I}, f j.val = ∑ j ∈ Iᶜ, f j from
+        Finset.sum_bij (fun j _ ↦ j.val) (fun j _ ↦ Finset.mem_compl.mpr j.property)
           (fun _ _ _ _ h ↦ Subtype.ext h)
           (fun j hj ↦ ⟨⟨j, Finset.mem_compl.mp hj⟩, Finset.mem_univ _, rfl⟩) (fun _ _ ↦ rfl)]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun j _ _ ↦ hf j)
     have hsub_I (I : Finset ι) {f : ι → ℝ} (hf : ∀ i, 0 ≤ f i) :
-        ∑ i : {i : ι // i ∈ I}, f i.1 ≤ ∑ i : ι, f i := by
+        ∑ i : {i : ι // i ∈ I}, f i.val ≤ ∑ i : ι, f i := by
       rw [Finset.sum_coe_sort I]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun i _ _ ↦ hf i)
     have hBF_sub (I : Finset ι) :
-        ∑ i : {i : ι // i ∈ I}, ∑ j : {j : ι // j ∉ I}, ‖B i.1 j.1‖ ^ 2 ≤ F ^ 2 :=
-      ((Finset.sum_le_sum fun i _ ↦ hsub_c I (fun j ↦ sq_nonneg ‖B i.1 j‖)).trans
+        ∑ i : {i : ι // i ∈ I}, ∑ j : {j : ι // j ∉ I}, ‖B i.val j.val‖ ^ 2 ≤ F ^ 2 :=
+      ((Finset.sum_le_sum fun i _ ↦ hsub_c I (fun j ↦ sq_nonneg ‖B i.val j‖)).trans
         (hsub_I I (fun _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))).trans hBF
     rcases r with _ | r'
     · refine (havg ((16 * quadLdiScale σ b F R₁ R₂ M_B) ^ 2) fun I ↦ ?_).trans_eq
         (by dsimp only [k]; rw [zero_add, pow_one, ← mul_pow, quadLdiConst_one]; ring)
       dsimp only [k]; rw [zero_add, pow_one, integral_bipartite_quad_eq ν hν_b B I 2]
-      refine (bipartite_quad_sq_le (fun i ↦ hν_z i.1) (fun j ↦ hν_z j.1) hb (fun i ↦ hν_b i.1)
-        (fun j ↦ hν_b j.1) (fun i ↦ hν_v i.1) (fun j ↦ hν_v j.1) (hBF_sub I)).trans ?_
+      refine (bipartite_quad_sq_le (fun i ↦ hν_z i.val) (fun j ↦ hν_z j.val) hb (fun i ↦ hν_b i.val)
+        (fun j ↦ hν_b j.val) (fun i ↦ hν_v i.val) (fun j ↦ hν_v j.val) (hBF_sub I)).trans ?_
       have hQF : σ ^ 2 * F ≤ quadLdiScale σ b F R₁ R₂ M_B := by
         rw [quadLdiScale_def]; nlinarith [mul_nonneg hσ hb, mul_nonneg (sq_nonneg b) hM]
       exact pow_le_pow_left₀ (by positivity) (by linarith) 2
@@ -1007,12 +1008,15 @@ theorem quadratic_ldi_pow_two_pow :
       refine (havg ((36 * (2 : ℝ) ^ (r' + 1) * (8 * (2 : ℝ) ^ (r' + 1) + quadLdiConst (r' + 1)) *
         quadLdiScale σ b F R₁ R₂ M_B) ^ k) fun I ↦ ?_).trans_eq ?_
       · rw [integral_bipartite_quad_eq ν hν_b B I k]
-        exact bipartite_quad_step_le (fun i ↦ hν_z i.1) (fun j ↦ hν_z j.1) hb (fun i ↦ hν_b i.1)
-          (fun j ↦ hν_b j.1) hσ (fun i ↦ hν_v i.1) (fun j ↦ hν_v j.1) hF hR₁ hR₂ hM (hBF_sub I)
-          (fun i ↦ (hsub_c I (fun j ↦ sq_nonneg ‖B i.1 j‖)).trans (hBR₁ i.1))
-          (fun j ↦ (hsub_I I (fun i ↦ sq_nonneg ‖B i j.1‖)).trans (hBR₂ j.1))
-          (fun i j ↦ hBM i.1 j.1) hr' fun C FC RC₁ RC₂ MC hCd hFC hRC₁ hRC₂ hMC hCF hCR₁ hCR₂ hCM ↦
-            ih hr' (fun j ↦ hν_z j.1) hb (fun j ↦ hν_b j.1) hσ (fun j ↦ hν_v j.1)
+        exact bipartite_quad_step_le (fun i ↦ hν_z i.val) (fun j ↦ hν_z j.val) hb
+            (fun i ↦ hν_b i.val)
+          (fun j ↦ hν_b j.val) hσ (fun i ↦ hν_v i.val) (fun j ↦ hν_v j.val) hF hR₁ hR₂ hM
+              (hBF_sub I)
+          (fun i ↦ (hsub_c I (fun j ↦ sq_nonneg ‖B i.val j‖)).trans (hBR₁ i.val))
+          (fun j ↦ (hsub_I I (fun i ↦ sq_nonneg ‖B i j.val‖)).trans (hBR₂ j.val))
+          (fun i j ↦ hBM i.val j.val) hr' fun C FC RC₁ RC₂ MC hCd hFC hRC₁ hRC₂ hMC hCF hCR₁ hCR₂
+              hCM ↦
+            ih hr' (fun j ↦ hν_z j.val) hb (fun j ↦ hν_b j.val) hσ (fun j ↦ hν_v j.val)
               hCd hFC hRC₁ hRC₂ hMC hCF hCR₁ hCR₂ hCM
       · rw [← mul_pow, quadLdiConst_succ_succ]; congr 1; ring
 
@@ -1435,27 +1439,24 @@ private lemma inv_block_tri (A : Matrix n n ℂ) (hA : IsUnit A) (C : Finset n)
   let A₁ : Matrix C C ℂ := A.submatrix Subtype.val Subtype.val
   let M₁ : Matrix C C ℂ := A⁻¹.submatrix Subtype.val Subtype.val
   have hAM : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A ((Matrix.isUnit_iff_isUnit_det A).mp hA)
-  have hsum_r (i : C) (j : n) : ∑ k : C, A i.1 k.1 * A⁻¹ k.1 j = (A * A⁻¹) i.1 j := by
+  have hsum_r (i : C) (j : n) : ∑ k : C, A i.val k.val * A⁻¹ k.val j = (A * A⁻¹) i.val j := by
     rw [Matrix.mul_apply, ← Finset.sum_add_sum_compl C,
-      Finset.sum_coe_sort C (fun k ↦ A i.1 k * A⁻¹ k j)]
-    have hzero : ∑ k ∈ Cᶜ, A i.1 k * A⁻¹ k j = 0 := Finset.sum_eq_zero fun k hk ↦ by
-      rw [hblock i.1 i.2 k (Finset.mem_compl.mp hk), zero_mul]
+      Finset.sum_coe_sort C (fun k ↦ A i.val k * A⁻¹ k j)]
+    have hzero : ∑ k ∈ Cᶜ, A i.val k * A⁻¹ k j = 0 := Finset.sum_eq_zero fun k hk ↦ by
+      rw [hblock i.val i.property k (Finset.mem_compl.mp hk), zero_mul]
     rw [hzero, add_zero]
   have hA₁M₁ : A₁ * M₁ = 1 := by
-    ext i j; change ∑ k : C, A i.1 k.1 * A⁻¹ k.1 j.1 = (1 : Matrix C C ℂ) i j
-    rw [hsum_r i j.1, hAM]
-    by_cases hij : i = j
-    · subst hij; simp
-    · simp [hij, Subtype.val_injective.ne hij]
+    ext i j; change ∑ k : C, A i.val k.val * A⁻¹ k.val j.val = (1 : Matrix C C ℂ) i j
+    rw [hsum_r i j.val, hAM]; simp [Matrix.one_apply]
   have hM₁_eq : M₁ = A₁⁻¹ := (Matrix.inv_eq_right_inv hA₁M₁).symm
   have hM₁A₁ : M₁ * A₁ = 1 := by
     rw [hM₁_eq]; exact Matrix.nonsing_inv_mul A₁ (isUnit_iff_ne_zero.mpr
       (left_ne_zero_of_mul_eq_one (by rw [← Matrix.det_mul, hA₁M₁, Matrix.det_one])))
   refine ⟨hM₁_eq, fun a ha b hb ↦ ?_⟩
-  let v : C → ℂ := fun k ↦ A⁻¹ k.1 b
+  let v : C → ℂ := fun k ↦ A⁻¹ k.val b
   have hA₁v : A₁ *ᵥ v = 0 := by
-    ext i; change ∑ k : C, A i.1 k.1 * A⁻¹ k.1 b = 0
-    have hne : i.1 ≠ b := fun h ↦ hb (h ▸ i.2)
+    ext i; change ∑ k : C, A i.val k.val * A⁻¹ k.val b = 0
+    have hne : i.val ≠ b := fun h ↦ hb (h ▸ i.property)
     rw [hsum_r i b, hAM, Matrix.one_apply_ne hne]
   exact congrFun (calc v = (M₁ * A₁) *ᵥ v := by rw [hM₁A₁, Matrix.one_mulVec]
     _ = 0 := by rw [← Matrix.mulVec_mulVec, hA₁v, Matrix.mulVec_zero]) ⟨a, ha⟩
@@ -1486,9 +1487,7 @@ theorem blockResolvent_submatrix_eq {B : Matrix n n ℂ} (hB : B.IsHermitian) (C
     have hne : a ≠ b := fun h ↦ hb (h ▸ ha); simp [A, hC a ha b hb, hne]
   have hsub_eq : A.submatrix (Subtype.val : C → n) Subtype.val =
       B.submatrix (Subtype.val : C → n) Subtype.val - w • (1 : Matrix C C ℂ) := by
-    ext i j; by_cases hij : i = j
-    · subst hij; simp [A]
-    · simp [A, hij, Subtype.val_injective.ne hij]
+    ext i j; by_cases hij : i = j <;> simp [A, hij, Subtype.val_injective.ne]
   rw [blockResolvent_def, blockResolvent_def]
   exact (inv_block_tri A (isUnit_sub_blockResolvent_shift hB hz) C hblock).1.trans
     (congrArg Inv.inv hsub_eq)

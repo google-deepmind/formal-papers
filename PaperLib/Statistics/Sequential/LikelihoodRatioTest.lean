@@ -12,15 +12,15 @@ import Mathlib.Probability.Independence.InfinitePi
 This module formalizes Abraham Wald's two-threshold Sequential Probability Ratio Test (SPRT) and
 Charles Stein's exponential termination theorem for cumulative i.i.d. random walks:
 
-- **SPRT stopping times and events** (`\label{def:sprt_stopping_decision}`): `sprtStoppingTime`,
+- **SPRT stopping times and events**: `sprtStoppingTime`,
   `sprtRejectSet`, `sprtAcceptSet`, and `logSprtStoppingTime`, hitting-time and exponential
   bridges, disjointness, finite-horizon partition, and `ℱ_τ`-measurability.
-- **Wald's SPRT error bounds** (`\label{thm:wald_sprt_error_bounds}`): stopped likelihood-ratio set
+- **Wald's SPRT error bounds**: stopped likelihood-ratio set
   integrals on `ℱ_τ`, `condRNProcess` bridge, universal error chains, linear threshold bounds,
   almost-sure termination identities, and two-sided bounded-overshoot converse bounds.
-- **Stein's exponential termination** (`\label{thm:stein_sprt_exponential_termination}`): geometric
+- **Stein's exponential termination**: geometric
   block tails, finite `ℝ≥0∞` expectation, almost-sure termination, finite moments of all orders
-  `p : ℕ`, and an active `[Nontrivial]` witness on `ℕ → Bool`.
+  `p: ℕ`, and an active `[Nontrivial]` witness on `ℕ → Bool`.
 
 ## Main declarations
 
@@ -56,11 +56,12 @@ noncomputable def sprtStoppingTime (L : ℕ → Ω → ℝ) (A B : ℝ) (ω : Ω
 theorem sprtStoppingTime_def (L : ℕ → Ω → ℝ) (A B : ℝ) (ω : Ω) :
     sprtStoppingTime L A B ω = sInf ((Nat.cast : ℕ → WithTop ℕ) '' {n | L n ω ∉ Set.Ioo A B}) := rfl
 
-/-- `sprtStoppingTime L A B` equals `MeasureTheory.hittingAfter L (Set.Ioo A B)ᶜ 0`. -/
+/-- `sprtStoppingTime L A B` equals `fun ω ↦ Function.hittingAfter (L · ω) (Set.Ioo A B)ᶜ 0`. -/
 theorem sprtStoppingTime_eq_hittingAfter (L : ℕ → Ω → ℝ) (A B : ℝ) :
-    sprtStoppingTime L A B = hittingAfter L (Set.Ioo A B)ᶜ 0 := by
+    sprtStoppingTime L A B = fun ω ↦ Function.hittingAfter (L · ω) (Set.Ioo A B)ᶜ 0 := by
   classical
-  ext ω; rw [sprtStoppingTime, hittingAfter_def]; simp only [Nat.zero_le, true_and, mem_compl_iff]
+  ext ω; rw [sprtStoppingTime, Function.hittingAfter_def]
+  simp only [Nat.zero_le, true_and, mem_compl_iff]
   split_ifs with hex
   · refine le_antisymm (sInf_le ⟨_, Nat.sInf_mem hex, rfl⟩) (le_sInf ?_)
     rintro _ ⟨m, hm, rfl⟩; exact WithTop.coe_le_coe.mpr (Nat.sInf_le hm)
@@ -83,19 +84,19 @@ theorem sprtStoppingTime_le_iff {L : ℕ → Ω → ℝ} {A B : ℝ} {n : ℕ} {
 /-- `sprtStoppingTime L A B ω = ⊤` iff `L n ω ∈ Set.Ioo A B` for every `n : ℕ`. -/
 theorem sprtStoppingTime_eq_top_iff {L : ℕ → Ω → ℝ} {A B : ℝ} {ω : Ω} :
     sprtStoppingTime L A B ω = ⊤ ↔ ∀ n, L n ω ∈ Set.Ioo A B := by
-  rw [congrFun (sprtStoppingTime_eq_hittingAfter L A B) ω, hittingAfter_eq_top_iff]; simp
+  rw [congrFun (sprtStoppingTime_eq_hittingAfter L A B) ω, Function.hittingAfter_eq_top_iff]; simp
 
 /-- When `sprtStoppingTime L A B ω ≠ ⊤`, the stopped value of `L` lies outside `Set.Ioo A B`. -/
 theorem stoppedValue_notMem_Ioo_of_ne_top {L : ℕ → Ω → ℝ} {A B : ℝ} {ω : Ω}
     (h : sprtStoppingTime L A B ω ≠ ⊤) :
     stoppedValue L (sprtStoppingTime L A B) ω ∉ Set.Ioo A B := by
-  rw [sprtStoppingTime_eq_hittingAfter] at h ⊢; exact hittingAfter_mem_set_of_ne_top h
+  rw [sprtStoppingTime_eq_hittingAfter] at h ⊢; exact Function.hittingAfter_mem_of_ne_top h
 
 /-- Strictly before `sprtStoppingTime L A B ω`, `L` stays inside `Set.Ioo A B`. -/
 theorem mem_Ioo_of_lt_sprtStoppingTime {L : ℕ → Ω → ℝ} {A B : ℝ} {k : ℕ} {ω : Ω}
     (hk : (k : WithTop ℕ) < sprtStoppingTime L A B ω) : L k ω ∈ Set.Ioo A B := by
   rw [congrFun (sprtStoppingTime_eq_hittingAfter L A B) ω] at hk
-  exact not_not.mp (notMem_of_lt_hittingAfter hk (Nat.zero_le k))
+  exact not_not.mp (Function.notMem_of_lt_hittingAfter (Nat.zero_le k) hk)
 
 /-- If `L` is strongly adapted to `ℱ`, then `sprtStoppingTime L A B` is an `ℱ`-stopping time. -/
 theorem isStoppingTime_sprtStoppingTime {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
@@ -528,12 +529,12 @@ private lemma block_tail_le_pow (hZ : ∀ k, Measurable (Z k)) (hindep : iIndepF
     let T : Finset ℕ := Finset.Ico (m * K₀) (m * K₀ + K₀)
     have hST : Disjoint S T := Finset.disjoint_left.mpr fun _ hkS hkT ↦
       (not_le_of_gt (Finset.mem_range.mp hkS)) (Finset.mem_Ico.mp hkT).1
-    let g₁ : (S → ℝ) → (Fin m → ℝ) := fun u j ↦ ∑ k : Fin K₀, u ⟨j.1 * K₀ + k.1,
-      Finset.mem_range.mpr ((Nat.add_lt_add_left k.2 _).trans_le
-        ((by ring : j.1 * K₀ + K₀ = (j.1 + 1) * K₀).le.trans
-          (Nat.mul_le_mul_right K₀ (Nat.succ_le_of_lt j.2))))⟩
-    let g₂ : (T → ℝ) → ℝ := fun v ↦ ∑ k : Fin K₀, v ⟨m * K₀ + k.1,
-      Finset.mem_Ico.mpr ⟨Nat.le_add_right _ _, Nat.add_lt_add_left k.2 _⟩⟩
+    let g₁ : (S → ℝ) → (Fin m → ℝ) := fun u j ↦ ∑ k : Fin K₀, u ⟨j.val * K₀ + k.val,
+      Finset.mem_range.mpr ((Nat.add_lt_add_left k.isLt _).trans_le
+        ((by ring : j.val * K₀ + K₀ = (j.val + 1) * K₀).le.trans
+          (Nat.mul_le_mul_right K₀ (Nat.succ_le_of_lt j.isLt))))⟩
+    let g₂ : (T → ℝ) → ℝ := fun v ↦ ∑ k : Fin K₀, v ⟨m * K₀ + k.val,
+      Finset.mem_Ico.mpr ⟨Nat.le_add_right _ _, Nat.add_lt_add_left k.isLt _⟩⟩
     have hg₁ : Measurable g₁ := measurable_pi_iff.mpr fun _ ↦
       Finset.measurable_sum Finset.univ fun _ _ ↦ measurable_pi_apply _
     have hg₂ : Measurable g₂ := Finset.measurable_sum Finset.univ fun _ _ ↦ measurable_pi_apply _
@@ -542,8 +543,8 @@ private lemma block_tail_le_pow (hZ : ∀ k, Measurable (Z k)) (hindep : iIndepF
     have hE_eq : E = (g₁ ∘ fun ω (i : S) ↦ Z i ω) ⁻¹' A₁ := by
       ext ω; simp only [E, A₁, mem_iInter, Finset.mem_range, mem_preimage, Function.comp_apply,
         mem_Iio, mem_ofPred_eq, g₁, B]
-      exact ⟨fun h j ↦ (Fin.sum_univ_eq_sum_range (fun k ↦ Z (j.1 * K₀ + k) ω) K₀).trans_lt
-        (h j.1 j.2), fun h j hj ↦ by
+      exact ⟨fun h j ↦ (Fin.sum_univ_eq_sum_range (fun k ↦ Z (j.val * K₀ + k) ω) K₀).trans_lt
+        (h j.val j.isLt), fun h j hj ↦ by
           simpa only [Fin.sum_univ_eq_sum_range (fun k ↦ Z (j * K₀ + k) ω) K₀] using h ⟨j, hj⟩⟩
     have hF_eq : F = (g₂ ∘ fun ω (i : T) ↦ Z i ω) ⁻¹' Set.Iio c := by
       ext ω; simp only [F, mem_preimage, Function.comp_apply, mem_Iio, mem_ofPred_eq, g₂, B]
@@ -847,14 +848,14 @@ private lemma setIntegral_pi_sprtCoin (n : ℕ) (S : Set (Fin n → Bool)) :
   exact Finset.sum_congr rfl fun u _ ↦ by by_cases hu : u ∈ S <;> simp [hu, hsingle u]
 
 private lemma infinitePi_map_fin_restrict (μ : Measure Bool) [IsProbabilityMeasure μ] (n : ℕ) :
-    (Measure.infinitePi (fun _ : ℕ ↦ μ)).map (fun (ω : ℕ → Bool) (i : Fin n) ↦ ω i.1) =
+    (Measure.infinitePi (fun _ : ℕ ↦ μ)).map (fun (ω : ℕ → Bool) (i : Fin n) ↦ ω i.val) =
       Measure.pi (fun _ : Fin n ↦ μ) := by
-  have hind : iIndepFun (fun (i : Fin n) (ω : ℕ → Bool) ↦ ω i.1)
+  have hind : iIndepFun (fun (i : Fin n) (ω : ℕ → Bool) ↦ ω i.val)
       (Measure.infinitePi (fun _ : ℕ ↦ μ)) :=
     (iIndepFun_infinitePi (P := fun _ : ℕ ↦ μ) (X := fun _ b ↦ b)
       (fun _ ↦ measurable_id)).precomp Fin.val_injective
-  rw [(iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (measurable_pi_apply i.1).aemeasurable).mp hind]
-  exact congrArg Measure.pi (funext fun i ↦ Measure.infinitePi_map_eval (fun _ : ℕ ↦ μ) i.1)
+  rw [(iIndepFun_iff_map_fun_eq_pi_map fun i ↦ (measurable_pi_apply i.val).aemeasurable).mp hind]
+  exact congrArg Measure.pi (funext fun i ↦ Measure.infinitePi_map_eval (fun _ : ℕ ↦ μ) i.val)
 
 private lemma infinitePi_coord_iid (μ : Measure Bool) [IsProbabilityMeasure μ]
     {φ : Bool → ℝ} (hφ : Measurable φ) :
@@ -923,9 +924,9 @@ theorem exists_nontrivial_sprt_and_stein_witness :
   have hLR : ∀ n (F : Set (ℕ → Bool)), MeasurableSet[prefixFiltration Z hZ n] F →
       ∫ ω in F, L n ω ∂P₀ = P₁.real F := by
     intro n F hF
-    let π : (ℕ → Bool) → (Fin n → Bool) := fun ω i ↦ ω i.1
+    let π : (ℕ → Bool) → (Fin n → Bool) := fun ω i ↦ ω i.val
     let g : (Fin n → Bool) → ℝ := fun u ↦ ∏ i : Fin n, if u i then (2 : ℝ) else 1 / 2
-    have hπ_meas : Measurable π := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+    have hπ_meas : Measurable π := measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
     have hle_comap : prefixFiltration Z hZ n ≤ MeasurableSpace.comap π inferInstance := by
       refine iSup₂_le fun k hk ↦ Measurable.comap_le ?_
       change Measurable[MeasurableSpace.comap π inferInstance]

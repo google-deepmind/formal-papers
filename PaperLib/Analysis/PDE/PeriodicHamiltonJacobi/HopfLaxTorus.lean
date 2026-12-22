@@ -12,7 +12,8 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.FenchelMoreau
-import TauCeti.Analysis.Convex.Subdifferential
+import TauCeti.Analysis.Convex.Subdifferential.Basic
+import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 import TauCeti.Data.EReal.Operations
 
 /-!
@@ -67,6 +68,11 @@ viscosity uniqueness:
 - **Witnesses**: `Dynamics.hopfLaxConvex_quadratic_periodicCosWitness`,
   `Dynamics.not_tendsto_cocompact_coord_zero_fin1`,
   `Dynamics.not_le_of_isEvolutiveHJSolutionOn_without_init_fin1`.
+
+## References
+
+* Alessio Basti, Fabio Camilli, *$L^p$ Estimates for Numerical Approximation of Convex
+  Hamilton-Jacobi Equations*, arXiv:2512.24051 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -210,10 +216,10 @@ theorem exists_fenchelConjugate_innerₗ_toReal_eq_neg_zero {H : EuclideanSpace 
           (fun p ↦ (H p : EReal)) q₀ ≠ ⊤ ∧
         (TauCeti.fenchelConjugate (innerₗ (EuclideanSpace ℝ (Fin d)))
           (fun p ↦ (H p : EReal)) q₀).toReal = -H 0 := by
-  obtain ⟨q₀, hq₀⟩ := TauCeti.nonempty_subdifferential_of_mem_interior
-    (convex_epigraph_coe_of_convexOn hH_conv) (fun _ ↦ EReal.coe_ne_bot _)
-    (by simp [EReal.coe_ne_top] : (0 : EuclideanSpace ℝ (Fin d)) ∈
-      interior {p | (H p : EReal) ≠ ⊤})
+  obtain ⟨q₀, hq₀⟩ := TauCeti.nonempty_subdifferential_of_mem_intrinsicInterior
+    (f := fun p ↦ (H p : EReal)) (x := 0)
+    (convex_epigraph_coe_of_convexOn hH_conv) (EReal.coe_ne_bot (H 0))
+    (by simp [EReal.coe_ne_top])
   refine ⟨q₀, TauCeti.fenchelConjugate_ne_top_of_mem_subdifferential (innerₗ _) hq₀, ?_⟩
   have heq := TauCeti.fenchelConjugate_eq_of_mem_subdifferential (innerₗ _) hq₀
   simp only [innerₗ_apply_apply, inner_zero_left, EReal.coe_zero, zero_sub, ← EReal.coe_neg] at heq

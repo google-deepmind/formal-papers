@@ -6,9 +6,10 @@ module
 
 public import PaperLib.Analysis.Convex.BrondstedRockafellar
 public import PaperLib.Analysis.Convex.PolyhedralProximal
-public import Mathlib.Analysis.Convex.Strong
+public import Mathlib.Analysis.Convex.Strong.Basic
+public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.FenchelMoreau
 
 /-!
@@ -89,6 +90,11 @@ one-step descent, telescoping, and strong criticality calculus for DC optimizati
   `Optimization.not_isStronglyConvexEReal_half_norm_sq_of_gt`,
   `Optimization.epsSubdifferential_sub_smul_sharpness_euclideanTwo`,
   `Optimization.exists_isCriticalPoint_not_isStrongCriticalPoint_euclideanTwo`.
+
+## References
+
+* Marwa El Halabi, George Orfanides, Tim Hoheisel, *Difference of Submodular Minimization via DC
+  Programming*, arXiv:2305.11046 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

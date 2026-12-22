@@ -1,14 +1,12 @@
 module
 
+public import PaperLib.Combinatorics.BooleanFunction.ProductMeasure
+public import PaperLib.Combinatorics.SetFamily.RobustSunflower.Basic
+public import PaperLib.Combinatorics.SetFamily.SpreadApproximation
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-public import Mathlib.Data.Fintype.Basic
-public import Mathlib.Data.Fintype.Pi
-public import Mathlib.Order.UpperLower.Basic
 
-import CslibFrontier.Foundations.BooleanAnalysis.Bernoulli
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Nat.Choose.Sum
+import PaperLib.Combinatorics.BooleanFunction.ParkPham
+import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Nat.Log
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -18,21 +16,20 @@ import Mathlib.Tactic.Ring
 /-!
 # Robust Sunflowers and Rao's Robust Sunflower Lemma
 
-This module develops the theory of $r$-spread set families, $p$-biased product measures on finite
-subsets, and $\varepsilon$-robust sunflowers on finite ground types `X : Type u`, and gives a
-complete proof of Rao's robust sunflower lemma under standard Lean axioms.
+This module develops Rao's robust sunflower lemma on finite ground types `X : Type u`, factoring
+the $p$-biased product measure onto `BooleanFunction.ProductMeasure`, stars/links/$r$-spreadness
+onto `Finset` (`SpreadApproximation`), and family cores/robust sunflowers onto `PaperLib.Finset`
+(`RobustSunflower.Basic`), while preserving the `PaperLib.SetFamily` API under standard Lean axioms.
 
 ## Main definitions
 
 - `PaperLib.SetFamily.pBiasedWeight`, `PaperLib.SetFamily.pBiasedMeasure`,
-  `PaperLib.SetFamily.cubeProb`: the $p$-biased product weight and measure on `Finset X`, and
-  uniform hypercube probability on `X → Bool`.
+  `PaperLib.SetFamily.cubeProb`: aliases/wrappers for `BooleanFunction.pBiasedWeight`,
+  `BooleanFunction.pBiasedMeasure`, and uniform hypercube probability on `X → Bool`.
 - `PaperLib.SetFamily.starAt`, `PaperLib.SetFamily.linkAt`, `PaperLib.SetFamily.IsRSpread`:
-  stars, links, and $r$-spread finite set families.
-- `PaperLib.SetFamily.familyCore`: the common intersection $\bigcap_{S \in \mathcal{S}} S$ of a
-  nonempty finite set family (defaulting to `∅` when `𝒮 = ∅`).
-- `PaperLib.SetFamily.IsRobustSunflower`: $\varepsilon$-robust sunflowers under the uniform
-  $(1/2)$-biased subset measure.
+  aliases for `Finset.starAt`, `Finset.linkAt`, and `Finset.IsRSpread`.
+- `PaperLib.SetFamily.familyCore`, `PaperLib.SetFamily.IsRobustSunflower`: aliases/wrappers for
+  `PaperLib.Finset.familyCore` and `PaperLib.Finset.IsRobustSunflower 𝒮 (1 / 2) ε`.
 
 ## Main results
 
@@ -57,6 +54,8 @@ complete proof of Rao's robust sunflower lemma under standard Lean axioms.
 - Ryan Alweiss, Shachar Lovett, Kewen Wu, and Jiapeng Zhang, *Improved bounds for the sunflower
   lemma*, Annals of Mathematics **194** (2021), no. 3, 795–815,
   `doi:10.4007/annals.2021.194.3.5`.
+* Bruno Cavalar, Mika Göös, Artur Riazanov, Anastasia Sofronova, Dmitry Sokolov, *Monotone
+  Circuit Complexity of Matching*, arXiv:2507.16105 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,133 +71,70 @@ open scoped BigOperators
 section PBiased
 
 /-- The $p$-biased product weight $p^{|W|} (1 - p)^{|X| - |W|}$ of a subset `W : Finset X`. -/
+@[expose]
 noncomputable def pBiasedWeight {X : Type*} [Fintype X] (p : ℝ) (W : Finset X) : ℝ :=
-  p ^ W.card * (1 - p) ^ (Fintype.card X - W.card)
+  BooleanFunction.pBiasedWeight p W
 
 /-- The $p$-biased product measure of an event `E : Set (Finset X)` on `Finset X`. -/
+@[expose]
 noncomputable def pBiasedMeasure {X : Type*} [Fintype X] (p : ℝ) (E : Set (Finset X)) : ℝ :=
-  by classical exact ∑ W : Finset X with W ∈ E, pBiasedWeight p W
+  BooleanFunction.pBiasedMeasure p E
 
 /-- Uniform probability of a predicate `P` over the Boolean hypercube `X → Bool`. -/
 noncomputable def cubeProb {X : Type*} [Fintype X] (P : (X → Bool) → Prop) : ℝ :=
   by classical exact ((Finset.univ.filter P).card : ℝ) / (2 : ℝ) ^ Fintype.card X
 
-/-- Equivalence between subsets `Finset X` and Boolean indicator masks `X → Bool`. -/
-private noncomputable def finsetMaskEquiv (X : Type*) [Fintype X] : Finset X ≃ (X → Bool) where
-  toFun W i := by classical exact decide (i ∈ W)
-  invFun s := Finset.univ.filter fun i ↦ s i = true
-  left_inv W := by classical ext i; simp
-  right_inv s := by classical funext i; simp
-
-private lemma weight_finsetMaskEquiv {X : Type*} [Fintype X] (W : Finset X) :
-    Cslib.BitString.weight (finsetMaskEquiv X W) = W.card := by
-  classical
-  change (Finset.univ.filter fun i ↦ decide (i ∈ W) = true).card = W.card
-  congr 1; ext i; simp
-
-private lemma pBiasedWeight_eq_bernoulliWeight {X : Type*} [Fintype X] (p : ℝ) (W : Finset X) :
-    pBiasedWeight p W = Cslib.BitString.bernoulliWeight p (finsetMaskEquiv X W) := by
-  rw [Cslib.BitString.bernoulliWeight_eq_pow_mul_pow, weight_finsetMaskEquiv, pBiasedWeight]
-
-private lemma pBiasedMeasure_eq_bernoulliAverage {X : Type*} [Fintype X] [DecidableEq X]
-    (p : ℝ) (E : Set (Finset X)) [DecidablePred (· ∈ E)] :
-    pBiasedMeasure p E = Cslib.BitString.bernoulliAverage p
-      (fun s : X → Bool ↦ if (finsetMaskEquiv X).symm s ∈ E then (1 : ℝ) else 0) := by
-  classical
-  unfold pBiasedMeasure Cslib.BitString.bernoulliAverage
-  rw [Finset.sum_filter, ← (finsetMaskEquiv X).sum_comp]
-  refine Finset.sum_congr rfl fun W _ ↦ ?_
-  dsimp only
-  rw [Equiv.symm_apply_apply, pBiasedWeight_eq_bernoulliWeight]
-  split_ifs <;> ring
-
 /-- Nonnegativity of `pBiasedWeight` for `p ∈ [0, 1]`. -/
 theorem pBiasedWeight_nonneg {X : Type*} [Fintype X] {p : ℝ}
     (hp : p ∈ Set.Icc (0 : ℝ) 1) (W : Finset X) : 0 ≤ pBiasedWeight p W :=
-  mul_nonneg (pow_nonneg hp.1 _) (pow_nonneg (sub_nonneg.mpr hp.2) _)
+  BooleanFunction.pBiasedWeight_nonneg hp W
 
 /-- The $p$-biased weights over all subsets of `X` sum to `1`. -/
 theorem sum_pBiasedWeight_eq_one {X : Type*} [Fintype X] (p : ℝ) :
-    ∑ W : Finset X, pBiasedWeight p W = 1 := by
-  classical
-  have h := Cslib.BitString.bernoulliAverage_const (ι := X) p 1
-  unfold Cslib.BitString.bernoulliAverage at h
-  rw [← (finsetMaskEquiv X).sum_comp] at h
-  simpa [pBiasedWeight_eq_bernoulliWeight] using h
+    ∑ W : Finset X, pBiasedWeight p W = 1 :=
+  BooleanFunction.sum_pBiasedWeight_eq_one p
 
 /-- Nonnegativity of `pBiasedMeasure` for `p ∈ [0, 1]`. -/
 theorem pBiasedMeasure_nonneg {X : Type*} [Fintype X] {p : ℝ}
-    (hp : p ∈ Set.Icc (0 : ℝ) 1) (E : Set (Finset X)) : 0 ≤ pBiasedMeasure p E := by
-  classical exact Finset.sum_nonneg fun W _ ↦ pBiasedWeight_nonneg hp W
+    (hp : p ∈ Set.Icc (0 : ℝ) 1) (E : Set (Finset X)) : 0 ≤ pBiasedMeasure p E :=
+  BooleanFunction.pBiasedMeasure_nonneg hp E
 
 /-- Monotonicity of `pBiasedMeasure` with respect to event inclusion. -/
 theorem pBiasedMeasure_mono {X : Type*} [Fintype X] {p : ℝ}
     (hp : p ∈ Set.Icc (0 : ℝ) 1) {E₁ E₂ : Set (Finset X)} (h : E₁ ⊆ E₂) :
-    pBiasedMeasure p E₁ ≤ pBiasedMeasure p E₂ := by
-  classical
-  refine Finset.sum_le_sum_of_subset_of_nonneg (fun W hW ↦ ?_) fun W _ _ ↦ pBiasedWeight_nonneg hp W
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ W, h (Finset.mem_filter.mp hW).2⟩
+    pBiasedMeasure p E₁ ≤ pBiasedMeasure p E₂ :=
+  BooleanFunction.pBiasedMeasure_mono hp h
 
 /-- Upper bound `pBiasedMeasure p E ≤ 1` for `p ∈ [0, 1]`. -/
 theorem pBiasedMeasure_le_one {X : Type*} [Fintype X] {p : ℝ}
-    (hp : p ∈ Set.Icc (0 : ℝ) 1) (E : Set (Finset X)) : pBiasedMeasure p E ≤ 1 := by
-  classical
-  exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
-    fun W _ _ ↦ pBiasedWeight_nonneg hp W).trans_eq (sum_pBiasedWeight_eq_one p)
+    (hp : p ∈ Set.Icc (0 : ℝ) 1) (E : Set (Finset X)) : pBiasedMeasure p E ≤ 1 :=
+  BooleanFunction.pBiasedMeasure_le_one hp E
 
 /-- Measure of the empty event is `0`. -/
 @[simp]
 theorem pBiasedMeasure_empty {X : Type*} [Fintype X] (p : ℝ) :
-    pBiasedMeasure p (∅ : Set (Finset X)) = 0 := by classical simp [pBiasedMeasure]
+    pBiasedMeasure p (∅ : Set (Finset X)) = 0 :=
+  BooleanFunction.pBiasedMeasure_empty p
 
 /-- Complement rule for `pBiasedMeasure`. -/
 theorem pBiasedMeasure_compl {X : Type*} [Fintype X] (p : ℝ) (E : Set (Finset X)) :
-    pBiasedMeasure p Eᶜ = 1 - pBiasedMeasure p E := by
-  unfold pBiasedMeasure
-  simp only [Finset.sum_filter]
-  rw [eq_sub_iff_add_eq, ← Finset.sum_add_distrib, ← sum_pBiasedWeight_eq_one (X := X) p]
-  refine Finset.sum_congr rfl fun W _ ↦ ?_
-  by_cases hW : W ∈ E <;> simp [hW]
+    pBiasedMeasure p Eᶜ = 1 - pBiasedMeasure p E :=
+  BooleanFunction.pBiasedMeasure_compl p E
 
 /-- Union coupling for `pBiasedMeasure`: sampling at rate `p + q - p * q` is equivalent to taking
 the union of independent `p`-biased and `q`-biased subsets. -/
 theorem pBiasedMeasure_union_coupling {X : Type*} [Fintype X] [DecidableEq X]
     (p q : ℝ) (E : Set (Finset X)) :
     pBiasedMeasure (p + q - p * q) E =
-      ∑ R₀ : Finset X, pBiasedWeight p R₀ * pBiasedMeasure q {W' : Finset X | R₀ ∪ W' ∈ E} := by
-  classical
-  rw [pBiasedMeasure_eq_bernoulliAverage, ← Cslib.BitString.bernoulliAverage_union]
-  unfold Cslib.BitString.bernoulliAverage
-  rw [← (finsetMaskEquiv X).sum_comp]
-  refine Finset.sum_congr rfl fun R₀ _ ↦ ?_
-  rw [← pBiasedWeight_eq_bernoulliWeight]; congr 1
-  rw [pBiasedMeasure_eq_bernoulliAverage]; unfold Cslib.BitString.bernoulliAverage
-  refine Finset.sum_congr rfl fun s _ ↦ ?_
-  have hUnion : (finsetMaskEquiv X).symm (fun i ↦ finsetMaskEquiv X R₀ i || s i) =
-      R₀ ∪ (finsetMaskEquiv X).symm s := by ext i; simp [finsetMaskEquiv]
-  simp [hUnion]
+      ∑ R₀ : Finset X, pBiasedWeight p R₀ * pBiasedMeasure q {W' : Finset X | R₀ ∪ W' ∈ E} :=
+  BooleanFunction.pBiasedMeasure_union_coupling p q E
 
 /-- Monotonicity of `pBiasedMeasure` in `p ∈ [0, 1]` for upper sets `E`. -/
 theorem monotoneOn_pBiasedMeasure {X : Type*} [Fintype X]
     {E : Set (Finset X)} (hUp : IsUpperSet E) {p q : ℝ}
     (hp : p ∈ Set.Icc (0 : ℝ) 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) (hpq : p ≤ q) :
-    pBiasedMeasure p E ≤ pBiasedMeasure q E := by
-  classical
-  let f : (X → Bool) → ℝ := fun s ↦ if (finsetMaskEquiv X).symm s ∈ Eᶜ then 1 else 0
-  have hAnti : Antitone f := fun s₁ s₂ hs ↦ by
-    have hSub : (finsetMaskEquiv X).symm s₁ ⊆ (finsetMaskEquiv X).symm s₂ := fun i hi ↦ by
-      have hi1 : s₁ i = true := by simpa [finsetMaskEquiv] using hi
-      simpa [finsetMaskEquiv] using Bool.eq_true_of_true_le (hi1 ▸ hs i)
-    dsimp only [f]; split_ifs with h2 h1 h1
-    · exact le_rfl
-    · exact absurd (fun hE1 ↦ h2 (hUp hSub hE1)) h1
-    · exact zero_le_one
-    · exact le_rfl
-  have hLe := Cslib.BitString.bernoulliAverage_le_bernoulliAverage_of_antitone hAnti hp.1 hpq hq.2
-  rw [← pBiasedMeasure_eq_bernoulliAverage q Eᶜ,
-    ← pBiasedMeasure_eq_bernoulliAverage p Eᶜ,
-    pBiasedMeasure_compl, pBiasedMeasure_compl] at hLe
-  linarith
+    pBiasedMeasure p E ≤ pBiasedMeasure q E :=
+  BooleanFunction.monotoneOn_pBiasedMeasure hUp hp hq hpq
 
 /-- Explicit finite-counting ratio for `cubeProb` under any `DecidablePred P`. -/
 theorem cubeProb_eq_card_filter_div {X : Type*} [Fintype X] [DecidableEq X]
@@ -221,14 +157,8 @@ theorem pBiasedMeasure_half_eq_cubeProb {X : Type*} [Fintype X] (P : Finset X �
     pBiasedMeasure (1 / 2) {W : Finset X | P W} =
       cubeProb (fun x : X → Bool ↦ P (Finset.univ.filter fun i ↦ x i = true)) := by
   classical
-  unfold pBiasedMeasure cubeProb
-  have hWeight : ∀ W : Finset X, pBiasedWeight (1 / 2) W = ((2 : ℝ) ^ Fintype.card X)⁻¹ :=
-    fun W ↦ by
-    unfold pBiasedWeight
-    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by ring, ← pow_add,
-      Nat.add_sub_of_le (Finset.card_le_univ W), one_div, inv_pow]
-  simp_rw [hWeight]
-  rw [Finset.sum_const, nsmul_eq_mul, div_eq_mul_inv]; congr 1; norm_cast
+  rw [pBiasedMeasure, BooleanFunction.pBiasedMeasure_half, cubeProb]
+  congr 1; norm_cast
   refine Finset.card_bij' (fun W _ i ↦ decide (i ∈ W))
     (fun x _ ↦ Finset.univ.filter fun i ↦ x i = true)
     (fun W hW ↦ ?_) (fun x hx ↦ ?_) (fun W _ ↦ by ext i; simp) (fun x _ ↦ by funext i; simp)
@@ -244,102 +174,68 @@ section Spread
 
 /-- The star $\mathcal{S}[K] := \{S \in \mathcal{S} \mid K \subseteq S\}$ of a finite set family at
 `K`. -/
+@[expose]
 def starAt {X : Type*} [DecidableEq X] (𝒮 : Finset (Finset X)) (K : Finset X) :
     Finset (Finset X) :=
-  𝒮.filter (K ⊆ ·)
+  Finset.starAt 𝒮 K
 
 /-- Membership in `starAt 𝒮 K`. -/
 @[simp]
 theorem mem_starAt {X : Type*} [DecidableEq X] {𝒮 : Finset (Finset X)} {K S : Finset X} :
     S ∈ starAt 𝒮 K ↔ S ∈ 𝒮 ∧ K ⊆ S :=
-  Finset.mem_filter
+  Finset.mem_starAt
 
 /-- Every star is a subfamily of `𝒮`. -/
 theorem starAt_subset {X : Type*} [DecidableEq X] (𝒮 : Finset (Finset X)) (K : Finset X) :
     starAt 𝒮 K ⊆ 𝒮 :=
-  Finset.filter_subset _ 𝒮
+  Finset.starAt_subset 𝒮 K
 
 /-- The star at `∅` is the entire family `𝒮`. -/
 @[simp]
 theorem starAt_empty {X : Type*} [DecidableEq X] (𝒮 : Finset (Finset X)) :
-    starAt 𝒮 ∅ = 𝒮 := by
-  ext S
-  simp
+    starAt 𝒮 ∅ = 𝒮 :=
+  Finset.starAt_empty 𝒮
 
 /-- The link $\mathcal{S}(K) := \{S \setminus K \mid S \in \mathcal{S},\; K \subseteq S\}$ of a
 finite set family at `K`. -/
+@[expose]
 def linkAt {X : Type*} [DecidableEq X] (𝒮 : Finset (Finset X)) (K : Finset X) :
     Finset (Finset X) :=
-  (starAt 𝒮 K).image (· \ K)
+  Finset.linkAt 𝒮 K
 
 /-- Membership in `linkAt 𝒮 K`: `P ∈ linkAt 𝒮 K` iff `Disjoint P K` and `P ∪ K ∈ 𝒮`. -/
 theorem mem_linkAt {X : Type*} [DecidableEq X] {𝒮 : Finset (Finset X)} {K P : Finset X} :
-    P ∈ linkAt 𝒮 K ↔ Disjoint P K ∧ P ∪ K ∈ 𝒮 := by
-  unfold linkAt
-  rw [Finset.mem_image]
-  constructor
-  · rintro ⟨S, hS, rfl⟩
-    obtain ⟨hS𝒮, hKS⟩ := mem_starAt.mp hS
-    exact ⟨Finset.sdiff_disjoint, (Finset.sdiff_union_of_subset hKS).symm ▸ hS𝒮⟩
-  · rintro ⟨hDisj, hMem⟩
-    exact ⟨P ∪ K, mem_starAt.mpr ⟨hMem, Finset.subset_union_right⟩,
-      Finset.union_sdiff_cancel_right hDisj⟩
+    P ∈ linkAt 𝒮 K ↔ Disjoint P K ∧ P ∪ K ∈ 𝒮 :=
+  Finset.mem_linkAt
 
 /-- Every member of `linkAt 𝒮 K` is disjoint from `K`. -/
 theorem disjoint_of_mem_linkAt {X : Type*} [DecidableEq X] {𝒮 : Finset (Finset X)}
     {K P : Finset X} (h : P ∈ linkAt 𝒮 K) : Disjoint P K :=
-  (mem_linkAt.mp h).1
+  Finset.disjoint_of_mem_linkAt h
 
 /-- The link `linkAt 𝒮 K` has the same cardinality as the star `starAt 𝒮 K`. -/
 theorem card_linkAt {X : Type*} [DecidableEq X] (𝒮 : Finset (Finset X)) (K : Finset X) :
-    (linkAt 𝒮 K).card = (starAt 𝒮 K).card := by
-  unfold linkAt
-  refine Finset.card_image_of_injOn fun S₁ h₁ S₂ h₂ hEq ↦ ?_
-  have hK₁ : K ⊆ S₁ := (mem_starAt.mp h₁).2
-  have hK₂ : K ⊆ S₂ := (mem_starAt.mp h₂).2
-  calc S₁ = S₁ \ K ∪ K := (Finset.sdiff_union_of_subset hK₁).symm
-    _ = S₂ \ K ∪ K := by rw [hEq]
-    _ = S₂ := Finset.sdiff_union_of_subset hK₂
+    (linkAt 𝒮 K).card = (starAt 𝒮 K).card :=
+  Finset.card_linkAt 𝒮 K
 
 /-- Taking the link at `∅` leaves `𝒮` unchanged. -/
 @[simp]
 theorem linkAt_empty {X : Type*} [DecidableEq X] (𝒮 : Finset (Finset X)) :
-    linkAt 𝒮 ∅ = 𝒮 := by
-  ext S
-  simp [mem_linkAt]
+    linkAt 𝒮 ∅ = 𝒮 :=
+  Finset.linkAt_empty 𝒮
 
 /-- For disjoint `K` and `Y`, the star at `Y` inside `linkAt 𝒮 K` has the same cardinality as
 `starAt 𝒮 (K ∪ Y)`. -/
 theorem card_starAt_linkAt_of_disjoint {X : Type*} [DecidableEq X]
     (𝒮 : Finset (Finset X)) {K Y : Finset X} (hDisj : Disjoint K Y) :
-    (starAt (linkAt 𝒮 K) Y).card = (starAt 𝒮 (K ∪ Y)).card := by
-  refine Finset.card_bij (fun P _ ↦ P ∪ K)
-    (fun P hP ↦ ?_)
-    (fun P₁ h₁ P₂ h₂ hEq ↦ ?_)
-    (fun S hS ↦ ?_)
-  · obtain ⟨hPLink, hYP⟩ := mem_starAt.mp hP
-    obtain ⟨_, hPKMem⟩ := mem_linkAt.mp hPLink
-    exact mem_starAt.mpr ⟨hPKMem, Finset.union_subset Finset.subset_union_right
-      (hYP.trans Finset.subset_union_left)⟩
-  · have hD₁ := disjoint_of_mem_linkAt (mem_starAt.mp h₁).1
-    have hD₂ := disjoint_of_mem_linkAt (mem_starAt.mp h₂).1
-    calc P₁ = (P₁ ∪ K) \ K := (Finset.union_sdiff_cancel_right hD₁).symm
-      _ = (P₂ ∪ K) \ K := by rw [hEq]
-      _ = P₂ := Finset.union_sdiff_cancel_right hD₂
-  · obtain ⟨hSMem, hKYS⟩ := mem_starAt.mp hS
-    have hKS : K ⊆ S := Finset.subset_union_left.trans hKYS
-    have hYSdiff : Y ⊆ S \ K := by
-      intro y hy
-      exact Finset.mem_sdiff.mpr ⟨hKYS (Finset.mem_union_right _ hy),
-        Finset.disjoint_right.mp hDisj hy⟩
-    refine ⟨S \ K, mem_starAt.mpr ⟨mem_linkAt.mpr ⟨Finset.sdiff_disjoint, ?_⟩, hYSdiff⟩,
-      Finset.sdiff_union_of_subset hKS⟩
-    rwa [Finset.sdiff_union_of_subset hKS]
+    (starAt (linkAt 𝒮 K) Y).card = (starAt 𝒮 (K ∪ Y)).card :=
+  Finset.card_starAt_linkAt_of_disjoint 𝒮 hDisj
 
 /-- A finite set family `𝒮` is *$r$-spread* if `r > 0`, `𝒮` is nonempty, and every subset `Y` is
 contained in at most `r⁻¹ ^ Y.card * 𝒮.card` members of `𝒮`. -/
+@[expose]
 def IsRSpread {X : Type*} [DecidableEq X] (r : ℝ) (𝒮 : Finset (Finset X)) : Prop :=
-  0 < r ∧ 𝒮.Nonempty ∧ ∀ Y : Finset X, ((starAt 𝒮 Y).card : ℝ) ≤ r⁻¹ ^ Y.card * (𝒮.card : ℝ)
+  Finset.IsRSpread r 𝒮
 
 end Spread
 
@@ -349,30 +245,27 @@ section CoreAndDef
 
 /-- The common intersection $\bigcap_{S \in \mathcal{S}} S$ of a nonempty finite family
 `𝒮 : Finset (Finset X)`, defaulting to `∅` when `𝒮 = ∅`. -/
+@[expose]
 noncomputable def familyCore {X : Type*} [DecidableEq X] (𝒮 : Finset (Finset X)) : Finset X :=
-  if h : 𝒮.Nonempty then h.choose.filter (fun x ↦ ∀ S ∈ 𝒮, x ∈ S) else ∅
+  PaperLib.Finset.familyCore 𝒮
 
 /-- The family core of the empty family is `∅`. -/
 @[simp]
 theorem familyCore_empty {X : Type*} [DecidableEq X] :
-    familyCore (∅ : Finset (Finset X)) = ∅ := by
-  simp [familyCore]
+    familyCore (∅ : Finset (Finset X)) = ∅ :=
+  PaperLib.Finset.familyCore_empty
 
 /-- Membership characterization for `familyCore`: an element belongs to `familyCore 𝒮` iff
 `𝒮` is nonempty and every member of `𝒮` contains it. -/
 theorem mem_familyCore_iff {X : Type*} [DecidableEq X] {𝒮 : Finset (Finset X)} {x : X} :
-    x ∈ familyCore 𝒮 ↔ 𝒮.Nonempty ∧ ∀ S ∈ 𝒮, x ∈ S := by
-  unfold familyCore
-  split_ifs with h
-  · simp only [Finset.mem_filter]
-    exact ⟨fun ⟨_, hx⟩ ↦ ⟨h, hx⟩, fun ⟨_, hx⟩ ↦ ⟨hx h.choose h.choose_spec, hx⟩⟩
-  · simp [h]
+    x ∈ familyCore 𝒮 ↔ 𝒮.Nonempty ∧ ∀ S ∈ 𝒮, x ∈ S :=
+  PaperLib.Finset.mem_familyCore_iff
 
 /-- Every member of `𝒮` contains `familyCore 𝒮`. -/
 theorem familyCore_subset_of_mem {X : Type*} [DecidableEq X]
     {𝒮 : Finset (Finset X)} {S : Finset X} (hS : S ∈ 𝒮) :
     familyCore 𝒮 ⊆ S :=
-  fun _ hx ↦ (mem_familyCore_iff.mp hx).2 S hS
+  PaperLib.Finset.familyCore_subset hS
 
 /-- If the link `linkAt 𝒮 K` is `r`-spread for some `r > 1`, then the family core of the star
 `starAt 𝒮 K` equals `K`. -/
@@ -395,6 +288,7 @@ theorem familyCore_eq_of_starAt_linkAt {X : Type*} [DecidableEq X]
     have hSub : x ∈ P ∪ K := hx (P ∪ K) (mem_starAt.mpr ⟨hMem, Finset.subset_union_right⟩)
     exact (Finset.mem_union.mp hSub).resolve_right hxK
   have hSpread := hLink.2.2 {x}
+  change ((starAt (linkAt 𝒮 K) {x}).card : ℝ) ≤ _ at hSpread
   rw [hStarAll, Finset.card_singleton, pow_one] at hSpread
   have hPos : (0 : ℝ) < ((linkAt 𝒮 K).card : ℝ) := by exact_mod_cast hNeLink.card_pos
   have hLeInv : 1 ≤ r⁻¹ := le_of_mul_le_mul_right (by simpa using hSpread) hPos
@@ -404,10 +298,10 @@ theorem familyCore_eq_of_starAt_linkAt {X : Type*} [DecidableEq X]
 /-- A finite family `𝒮 : Finset (Finset X)` is an *`ε`-robust sunflower* if `2 ≤ 𝒮.card` and a
 uniform random subset `W ⊆ X` contains some petal `S \ familyCore 𝒮` (`S ∈ 𝒮`) with
 probability at least `1 - ε`. -/
+@[expose]
 def IsRobustSunflower {X : Type*} [Fintype X] [DecidableEq X]
     (ε : ℝ) (𝒮 : Finset (Finset X)) : Prop :=
-  2 ≤ 𝒮.card ∧
-    1 - ε ≤ pBiasedMeasure (1 / 2) {W : Finset X | ∃ S ∈ 𝒮, S \ familyCore 𝒮 ⊆ W}
+  PaperLib.Finset.IsRobustSunflower 𝒮 (1 / 2) ε
 
 /-- Characterization of `IsRobustSunflower`. -/
 theorem isRobustSunflower_iff {X : Type*} [Fintype X] [DecidableEq X]
@@ -415,18 +309,18 @@ theorem isRobustSunflower_iff {X : Type*} [Fintype X] [DecidableEq X]
     IsRobustSunflower ε 𝒮 ↔
       2 ≤ 𝒮.card ∧
         1 - ε ≤ pBiasedMeasure (1 / 2) {W : Finset X | ∃ S ∈ 𝒮, S \ familyCore 𝒮 ⊆ W} :=
-  Iff.rfl
+  PaperLib.Finset.isRobustSunflower_iff_sdiff 𝒮 (1 / 2) ε
 
 /-- Monotonicity of `IsRobustSunflower` in the error parameter `ε`. -/
 theorem IsRobustSunflower.mono_eps {X : Type*} [Fintype X] [DecidableEq X]
     {ε₁ ε₂ : ℝ} {𝒮 : Finset (Finset X)} (hε : ε₁ ≤ ε₂) (h : IsRobustSunflower ε₁ 𝒮) :
     IsRobustSunflower ε₂ 𝒮 :=
-  ⟨h.1, by linarith [h.2]⟩
+  PaperLib.Finset.IsRobustSunflower.mono h (by norm_num) le_rfl (by norm_num) hε
 
 /-- Every `ε`-robust sunflower has cardinality at least `2`. -/
 theorem IsRobustSunflower.card_ge_two {X : Type*} [Fintype X] [DecidableEq X]
     {ε : ℝ} {𝒮 : Finset (Finset X)} (h : IsRobustSunflower ε 𝒮) : 2 ≤ 𝒮.card :=
-  h.1
+  PaperLib.Finset.IsRobustSunflower.card_ge_two h
 
 /-- Boolean-cube probability characterization of `IsRobustSunflower`. -/
 theorem isRobustSunflower_iff_cubeProb {X : Type*} [Fintype X] [DecidableEq X]
@@ -544,7 +438,8 @@ private lemma pBiasedWeight_mul_pow_le_union {X : Type*} [Fintype X] [DecidableE
     rw [← mul_pow, mul_div_cancel₀ q hp₀.1.ne']
   rw [show pBiasedWeight p₀ W * q ^ T.card =
       pBiasedWeight p₀ (W ∪ T) * (1 - p₀) ^ T.card * (q / p₀) ^ T.card by
-    unfold pBiasedWeight; rw [hSub, hCardU, hqEq, pow_add, pow_add]; ring]
+    unfold pBiasedWeight BooleanFunction.pBiasedWeight
+    rw [hSub, hCardU, hqEq, pow_add, pow_add]; ring]
   have hPowLe : (1 - p₀) ^ T.card ≤ 1 := pow_le_one₀ (sub_nonneg.mpr hp₀.2) (by linarith [hp₀.1])
   have hWNonneg : 0 ≤ pBiasedWeight p₀ (W ∪ T) := pBiasedWeight_nonneg ⟨hp₀.1.le, hp₀.2⟩ (W ∪ T)
   have hRatioNonneg : 0 ≤ (q / p₀) ^ T.card := pow_nonneg (div_nonneg hq.le hp₀.1.le) _
@@ -1091,16 +986,6 @@ private lemma sum_range_choose_quarter_le_eps {k c : ℕ} {ε : ℝ}
     exact hPow2
   exact h1.trans (h2.trans (hEq ▸ hPowHalf.trans hHalfEps))
 
-private lemma one_sub_pow_le_nat_mul_local {p : ℝ} (hp : p ∈ Set.Icc (0 : ℝ) 1) (m : ℕ) :
-    1 - (1 - p) ^ m ≤ (m : ℝ) * p := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    have hPow : (1 - p) ^ m ≤ 1 := pow_le_one₀ (sub_nonneg.mpr hp.2) (by linarith [hp.1])
-    push_cast
-    rw [pow_succ]
-    nlinarith [hp.1]
-
 /-- **Rao's robust sunflower lemma (spreadness form)**: for `1 ≤ ℓ`, `0 < ε ≤ 1 / 2`, and any
 `r`-spread family `ℒ : Finset (Finset X)` whose sets have size at most `ℓ` with
 `(768 / Real.log 2) * Real.log ((ℓ : ℝ) / ε) ≤ r`, a uniform random subset contains a member of `ℒ`
@@ -1219,7 +1104,14 @@ theorem exists_robustSunflower_of_isRSpread.{u} {X : Type u} [Fintype X] [Decida
     exact ⟨sub_nonneg.mpr (pow_le_one₀ h0 (by linarith [hp₀Ioc.1])),
       sub_le_self 1 (pow_nonneg h0 m)⟩
   have hpmLe : pm ≤ 1 / 2 := by
-    calc pm ≤ (m : ℝ) * p₀ := one_sub_pow_le_nat_mul_local ⟨hp₀Ioc.1.le, hp₀Ioc.2⟩ m
+    have hBern : 1 - (m : ℝ) * p₀ ≤ (1 - p₀) ^ m := by
+      induction m with
+      | zero => simp
+      | succ k ih =>
+        have hkpow : (1 - p₀) ^ k ≤ 1 :=
+          pow_le_one₀ (sub_nonneg.mpr hp₀Ioc.2) (by linarith [hp₀Ioc.1])
+        push_cast; rw [pow_succ]; nlinarith [hp₀Ioc.1]
+    calc pm ≤ (m : ℝ) * p₀ := by dsimp only [pm]; linarith
       _ = (m : ℝ) * (1 / (2 * (m : ℝ))) := rfl
       _ = 1 / 2 := by field_simp
   have hUp : IsUpperSet {W : Finset X | ∃ A ∈ ℒ, A ⊆ W} :=
@@ -1251,58 +1143,8 @@ theorem isRobustSunflower_of_isRSpread.{u} {X : Type u} [Fintype X] [DecidableEq
   have hCoreEmpty : familyCore ℒ = ∅ := by
     have hLink : IsRSpread r (linkAt ℒ ∅) := by rwa [linkAt_empty]
     simpa [starAt_empty] using familyCore_eq_of_starAt_linkAt hrGt1 hLink
-  exact ⟨hTwo, by
+  exact isRobustSunflower_iff.mpr ⟨hTwo, by
     simpa [hCoreEmpty] using exists_robustSunflower_of_isRSpread hℓ hε0 hε1 hℒ hCard hr⟩
-
-private lemma exists_max_heavy_core_local {X : Type*} [DecidableEq X]
-    {r : ℝ} (hr : 0 < r) {ℱ : Finset (Finset X)} (hℱ : ℱ.Nonempty) :
-    ∃ K : Finset X,
-      r⁻¹ ^ K.card * (ℱ.card : ℝ) ≤ ((starAt ℱ K).card : ℝ) ∧
-      (starAt ℱ K).Nonempty ∧
-      IsRSpread r (linkAt ℱ K) := by
-  let U : Finset X := ℱ.biUnion id
-  let 𝒞 : Finset (Finset X) :=
-    U.powerset.filter fun K ↦ r⁻¹ ^ K.card * (ℱ.card : ℝ) ≤ ((starAt ℱ K).card : ℝ)
-  obtain ⟨K, hKmem, hKmax⟩ := Finset.exists_max_image 𝒞 Finset.card
-    ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset U), by simp⟩⟩
-  have hKheavy : r⁻¹ ^ K.card * (ℱ.card : ℝ) ≤ ((starAt ℱ K).card : ℝ) :=
-    (Finset.mem_filter.mp hKmem).2
-  have hℱpos : (0 : ℝ) < (ℱ.card : ℝ) := by exact_mod_cast hℱ.card_pos
-  have hKstarNe : (starAt ℱ K).Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty]
-    intro hemp
-    have h0 : r⁻¹ ^ K.card * (ℱ.card : ℝ) ≤ 0 := by simpa [hemp] using hKheavy
-    have hpos : 0 < r⁻¹ ^ K.card * (ℱ.card : ℝ) :=
-      mul_pos (pow_pos (inv_pos.mpr hr) K.card) hℱpos
-    linarith
-  refine ⟨K, hKheavy, hKstarNe, hr, by rw [← Finset.card_pos, card_linkAt]; exact hKstarNe.card_pos,
-    fun Y ↦ ?_⟩
-  by_cases hY : Y = ∅
-  · subst hY; simp
-  · by_cases hdisj : Disjoint K Y
-    · have hlt : K.card < (K ∪ Y).card := by
-        rw [Finset.card_union_of_disjoint hdisj]
-        exact Nat.lt_add_of_pos_right (Finset.nonempty_iff_ne_empty.mpr hY).card_pos
-      have hleKY : ((starAt ℱ (K ∪ Y)).card : ℝ) ≤ r⁻¹ ^ (K ∪ Y).card * (ℱ.card : ℝ) := by
-        by_cases hsubU : K ∪ Y ⊆ U
-        · have hnot : K ∪ Y ∉ 𝒞 := fun hm ↦ not_lt_of_ge (hKmax (K ∪ Y) hm) hlt
-          simp only [𝒞, Finset.mem_filter, Finset.mem_powerset, hsubU, true_and, not_le] at hnot
-          exact hnot.le
-        · have hemp : starAt ℱ (K ∪ Y) = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun A hA ↦
-            hsubU ((mem_starAt.mp hA).2.trans fun _x hx ↦
-              Finset.mem_biUnion.mpr ⟨A, (mem_starAt.mp hA).1, hx⟩)
-          rw [hemp, Finset.card_empty, Nat.cast_zero]
-          exact mul_nonneg (pow_nonneg (inv_nonneg.mpr hr.le) _) (Nat.cast_nonneg _)
-      rw [card_starAt_linkAt_of_disjoint ℱ hdisj, card_linkAt]
-      calc ((starAt ℱ (K ∪ Y)).card : ℝ) ≤ r⁻¹ ^ (K ∪ Y).card * (ℱ.card : ℝ) := hleKY
-        _ = r⁻¹ ^ Y.card * (r⁻¹ ^ K.card * (ℱ.card : ℝ)) := by
-            rw [Finset.card_union_of_disjoint hdisj, pow_add]; ring
-        _ ≤ r⁻¹ ^ Y.card * ((starAt ℱ K).card : ℝ) :=
-            mul_le_mul_of_nonneg_left hKheavy (pow_nonneg (inv_nonneg.mpr hr.le) Y.card)
-    · have hemp : starAt (linkAt ℱ K) Y = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun P hP ↦
-        hdisj ((disjoint_of_mem_linkAt (mem_starAt.mp hP).1).symm.mono_right (mem_starAt.mp hP).2)
-      rw [hemp, Finset.card_empty, Nat.cast_zero]
-      exact mul_nonneg (pow_nonneg (inv_nonneg.mpr hr.le) Y.card) (Nat.cast_nonneg _)
 
 /-- **Rao's robust sunflower theorem (size-bounded sets)**: there exists an absolute constant
 `C > 0` such that any finite family `𝒮` of sets of size at most `ℓ ≥ 1` with
@@ -1332,7 +1174,7 @@ theorem exists_robustSunflower_of_card_le.{u} :
     rw [hEq] at hSize
     exact lt_of_lt_of_le (pow_pos h2rPos ℓ) hSize
   have h𝒮Ne : 𝒮.Nonempty := Finset.card_pos.mp (by exact_mod_cast h𝒮Pos)
-  obtain ⟨K, hKheavy, hKstarNe, hLinkSpread⟩ := exists_max_heavy_core_local hrPos h𝒮Ne
+  obtain ⟨K, hKheavy, hKstarNe, hLinkSpread⟩ := Finset.exists_max_heavy_core hrPos h𝒮Ne
   let 𝒮' := starAt 𝒮 K
   let ℒ := linkAt 𝒮 K
   have hKCardLe : K.card ≤ ℓ := by
@@ -1379,7 +1221,7 @@ theorem exists_robustSunflower_of_card_le.{u} :
       refine ⟨S \ K, ?_, hSW⟩
       exact mem_linkAt.mpr ⟨Finset.sdiff_disjoint,
         (Finset.sdiff_union_of_subset (mem_starAt.mp hS).2).symm ▸ (mem_starAt.mp hS).1⟩
-  refine ⟨𝒮', starAt_subset 𝒮 K, hCard2, ?_⟩
+  refine ⟨𝒮', starAt_subset 𝒮 K, isRobustSunflower_iff.mpr ⟨hCard2, ?_⟩⟩
   rwa [← hEventEq]
 
 /-- **Rao's robust sunflower theorem (uniform sets)**: there exists an absolute constant `C > 0`
@@ -1452,7 +1294,8 @@ theorem exists_robustSunflower_general.{u} :
       have hTwoLePow : (2 : ℝ) ≤ (C * Real.log (max ((ℓ : ℝ) / ε) 2)) ^ ℓ :=
         (show (2 : ℝ) ≤ (2 : ℝ) ^ ℓ by simpa using pow_le_pow_right₀ one_le_two hℓ).trans
           (pow_le_pow_left₀ zero_le_two hTwoLeBase ℓ)
-      refine ⟨𝒮, Finset.Subset.rfl, by exact_mod_cast hTwoLePow.trans hSize, ?_⟩
+      refine ⟨𝒮, Finset.Subset.rfl, isRobustSunflower_iff.mpr
+        ⟨by exact_mod_cast hTwoLePow.trans hSize, ?_⟩⟩
       exact le_trans (by linarith)
         (pBiasedMeasure_nonneg ⟨by norm_num, by norm_num⟩ _)
 
@@ -1461,11 +1304,6 @@ end RaoLemma
 /-! ### 5. Non-vacuity and separation check on `Fin 3` -/
 
 section SanityCheck
-
-private lemma cubeProb_eq_decide {X : Type*} [Fintype X] [DecidableEq X] (P : (X → Bool) → Prop)
-    [DecidablePred P] :
-    cubeProb P = ((Finset.univ.filter P).card : ℝ) / (2 : ℝ) ^ Fintype.card X := by
-  unfold cubeProb; congr 1; congr 1; congr 1; ext x; simp
 
 private lemma exists_isRobustSunflower_and_not :
     ∃ 𝒮₁ 𝒮₂ : Finset (Finset (Fin 3)),
@@ -1477,11 +1315,12 @@ private lemma exists_isRobustSunflower_and_not :
   refine ⟨𝒮₁, 𝒮₂, ?_, ?_⟩
   · rw [isRobustSunflower_iff_cubeProb, hCore₁]
     refine ⟨by decide, ?_⟩
-    rw [cubeProb_eq_decide, Fintype.card_fin, show (Finset.univ.filter _).card = 6 by decide]
+    rw [cubeProb_eq_card_filter_div, Fintype.card_fin,
+      show (Finset.univ.filter _).card = 6 by decide]
     norm_num
   · rw [isRobustSunflower_iff_cubeProb, hCore₂]
     rintro ⟨_, hProb⟩
-    rw [cubeProb_eq_decide, Fintype.card_fin,
+    rw [cubeProb_eq_card_filter_div, Fintype.card_fin,
       show (Finset.univ.filter _).card = 4 by decide] at hProb
     norm_num at hProb
 

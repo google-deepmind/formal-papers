@@ -937,7 +937,7 @@ theorem leftSkewEval_def (hσ : Function.Bijective σ) (b : R) (f : OreExtension
 @[simp, grind =] theorem leftSkewEval_mul_C (hσ : Function.Bijective σ) (b a : R)
     (f : OreExtension σ δ) : leftSkewEval hσ b (f * C a) = leftSkewEval hσ b f * a := by
   conv_lhs => rw [(ofRightCoeff_rightCoeffLinearEquiv hσ f).symm, ← ofRightCoeff_op_smul]
-  simp only [leftSkewEval, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [leftSkewEval, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     rightCoeffLinearEquiv_ofRightCoeff]
   generalize rightCoeffLinearEquiv hσ f = c
   induction c using Finsupp.induction_linear with

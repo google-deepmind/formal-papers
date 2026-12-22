@@ -8,7 +8,8 @@ import PaperLib.Probability.Concentration.FurediKomlosBounds
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.Combinatorics.SimpleGraph.Measurable
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Basic
+import TauCeti.Combinatorics.SimpleGraph.Measurable.Realize
 
 /-!
 # Exponential Spectral Concentration for Inhomogeneous Random Graphs
@@ -35,6 +36,12 @@ random graphs `SimpleGraph.inhomogeneousRandomMeasure (Fin N) p`.
   `SimpleGraph.inhomogeneousRandomMeasure_zero_sharpness_witness`,
   `SimpleGraph.inhomogeneousRandomMeasure_one_sharpness_witness`: non-vacuity and deterministic
   boundary sharpness witnesses.
+
+## References
+
+* Pierfrancesco Dionigi, Dániel Keliger, *The effects of initial conditions on the accuracy of
+  mean-field approximations of Markov processes on large random graphs*, arXiv:2506.12872 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -110,9 +117,9 @@ private abbrev UpperIdx (N : ℕ) := {q : Fin N × Fin N // q.1 ≤ q.2}
 
 private noncomputable def upperCoordMeasure {N : ℕ} (p : Sym2 (Fin N) → unitInterval)
     (q : UpperIdx N) : Measure ℝ :=
-  if q.1.1 = q.1.2 then Measure.dirac (0 : ℝ)
-  else ENNReal.ofReal (1 - (p s(q.1.1, q.1.2) : ℝ)) • Measure.dirac (0 : ℝ) +
-    ENNReal.ofReal (p s(q.1.1, q.1.2) : ℝ) • Measure.dirac (1 : ℝ)
+  if q.val.1 = q.val.2 then Measure.dirac (0 : ℝ)
+  else ENNReal.ofReal (1 - (p s(q.val.1, q.val.2) : ℝ)) • Measure.dirac (0 : ℝ) +
+    ENNReal.ofReal (p s(q.val.1, q.val.2) : ℝ) • Measure.dirac (1 : ℝ)
 
 private instance instIsProbabilityMeasureUpperCoord {N : ℕ} (p : Sym2 (Fin N) → unitInterval)
     (q : UpperIdx N) : IsProbabilityMeasure (upperCoordMeasure p q) := by
@@ -122,7 +129,7 @@ private instance instIsProbabilityMeasureUpperCoord {N : ℕ} (p : Sym2 (Fin N) 
   · refine ⟨?_⟩
     simp only [FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       measure_univ, mul_one]
-    rw [← ENNReal.ofReal_add (sub_nonneg.mpr (p _).2.2) (p _).2.1, sub_add_cancel,
+    rw [← ENNReal.ofReal_add (sub_nonneg.mpr (p _).property.2) (p _).property.1, sub_add_cancel,
       ENNReal.ofReal_one]
 
 private def upperToGraph {N : ℕ} (x : UpperIdx N → ℝ) : SimpleGraph (Fin N) where
@@ -159,7 +166,7 @@ private lemma map_pi_upperCoordMeasure_eq {N : ℕ} (p : Sym2 (Fin N) → unitIn
   rw [Measure.map_apply measurable_upperToGraph (measurableSet_singleton G),
     inhomogeneousRandomMeasure_singleton]
   let S_G (q : UpperIdx N) : Set ℝ :=
-    if h : q.1.1 < q.1.2 then (if G.Adj q.1.1 q.1.2 then {1} else {1}ᶜ) else Set.univ
+    if h : q.val.1 < q.val.2 then (if G.Adj q.val.1 q.val.2 then {1} else {1}ᶜ) else Set.univ
   have hpre : upperToGraph ⁻¹' {G} = Set.univ.pi S_G := by
     ext x
     simp only [Set.mem_preimage, Set.mem_singleton_iff, SimpleGraph.ext_iff, funext_iff,
@@ -167,11 +174,11 @@ private lemma map_pi_upperCoordMeasure_eq {N : ℕ} (p : Sym2 (Fin N) → unitIn
     constructor
     · intro hG q
       split_ifs with hlt hadj
-      · have h := (hG q.1.1 q.1.2).mpr hadj
+      · have h := (hG q.val.1 q.val.2).mpr hadj
         dsimp only [upperToGraph] at h; simp only [hlt, ↓reduceDIte] at h; exact h
       · intro h1
         apply hadj
-        have := (hG q.1.1 q.1.2).mp
+        have := (hG q.val.1 q.val.2).mp
         dsimp only [upperToGraph] at this; simp only [hlt, ↓reduceDIte] at this
         exact this h1
       · trivial
@@ -199,16 +206,16 @@ private lemma map_pi_upperCoordMeasure_eq {N : ℕ} (p : Sym2 (Fin N) → unitIn
         · simp only [hadj, ↓reduceIte, Set.mem_compl_iff, Set.mem_singleton_iff] at hq
           exact iff_of_false hq hadj
   rw [hpre, Measure.pi_pi]
-  let offDiag : Finset (UpperIdx N) := Finset.univ.filter (fun q : UpperIdx N ↦ q.1.1 < q.1.2)
+  let offDiag : Finset (UpperIdx N) := Finset.univ.filter (fun q : UpperIdx N ↦ q.val.1 < q.val.2)
   have hprod_off : ∏ q : UpperIdx N, upperCoordMeasure p q (S_G q) =
       ∏ q ∈ offDiag, upperCoordMeasure p q (S_G q) := by
     have hoff_sub : offDiag ⊆ Finset.univ := fun _ _ ↦ Finset.mem_univ _
     rw [← Finset.prod_subset hoff_sub]
     intro q _ hq
-    have hnot : ¬ q.1.1 < q.1.2 := by simpa [offDiag] using hq
+    have hnot : ¬ q.val.1 < q.val.2 := by simpa [offDiag] using hq
     simp [S_G, hnot]
   rw [hprod_off]
-  let toSym2 (q : UpperIdx N) : Sym2 (Fin N) := s(q.1.1, q.1.2)
+  let toSym2 (q : UpperIdx N) : Sym2 (Fin N) := s(q.val.1, q.val.2)
   have himg_off : offDiag.image toSym2 = nonDiagSym2Finset (Fin N) := by
     ext a
     induction a using Sym2.ind with | _ i j =>
@@ -223,8 +230,8 @@ private lemma map_pi_upperCoordMeasure_eq {N : ℕ} (p : Sym2 (Fin N) → unitIn
       · exact ⟨⟨(j, i), hji.le⟩, hji, Or.inr ⟨rfl, rfl⟩⟩
   have hinj_off : Set.InjOn toSym2 (offDiag : Set (UpperIdx N)) := by
     intro q₁ hq₁ q₂ hq₂ heq
-    have h1 : q₁.1.1.1 < q₁.1.2.1 := (Finset.mem_filter.mp hq₁).2
-    have h2 : q₂.1.1.1 < q₂.1.2.1 := (Finset.mem_filter.mp hq₂).2
+    have h1 : q₁.val.1.val < q₁.val.2.val := (Finset.mem_filter.mp hq₁).2
+    have h2 : q₂.val.1.val < q₂.val.2.val := (Finset.mem_filter.mp hq₂).2
     rw [Sym2.eq_iff] at heq
     rcases heq with ⟨ha, hb⟩ | ⟨ha, hb⟩
     · exact Subtype.ext (Prod.ext ha hb)
@@ -234,14 +241,14 @@ private lemma map_pi_upperCoordMeasure_eq {N : ℕ} (p : Sym2 (Fin N) → unitIn
   rw [inhomogeneousWeight_def, ← himg_off, Finset.prod_image hinj_off,
     ENNReal.ofReal_prod_of_nonneg (fun q _ ↦ by
       split_ifs
-      · exact (p _).2.1
-      · exact sub_nonneg.mpr (p _).2.2)]
+      · exact (p _).property.1
+      · exact sub_nonneg.mpr (p _).property.2)]
   refine Finset.prod_congr rfl fun q hq ↦ ?_
-  have hlt : q.1.1 < q.1.2 := (Finset.mem_filter.mp hq).2
-  have hne : q.1.1 ≠ q.1.2 := hlt.ne
+  have hlt : q.val.1 < q.val.2 := (Finset.mem_filter.mp hq).2
+  have hne : q.val.1 ≠ q.val.2 := hlt.ne
   dsimp only [upperCoordMeasure, S_G]
   simp only [hne, ↓reduceIte, hlt, ↓reduceDIte]
-  by_cases hadj : G.Adj q.1.1 q.1.2
+  by_cases hadj : G.Adj q.val.1 q.val.2
   · simp [hadj, toSym2]
   · simp only [hadj, ↓reduceIte, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, Set.mem_compl_iff, Set.mem_singleton_iff, zero_ne_one, not_false_eq_true,
@@ -250,33 +257,33 @@ private lemma map_pi_upperCoordMeasure_eq {N : ℕ} (p : Sym2 (Fin N) → unitIn
     simp [hadj, toSym2]
 
 private lemma ae_zero_one_upperCoord {N : ℕ} (p : Sym2 (Fin N) → unitInterval) (q : UpperIdx N) :
-    ∀ᵐ y ∂(upperCoordMeasure p q), (y = 0 ∨ y = 1) ∧ (q.1.1 = q.1.2 → y = 0) := by
-  by_cases hdiag : q.1.1 = q.1.2
+    ∀ᵐ y ∂(upperCoordMeasure p q), (y = 0 ∨ y = 1) ∧ (q.val.1 = q.val.2 → y = 0) := by
+  by_cases hdiag : q.val.1 = q.val.2
   · dsimp only [upperCoordMeasure]
     simp only [hdiag, ↓reduceIte]
     rw [ae_dirac_iff (by measurability)]
     exact ⟨Or.inl rfl, fun _ ↦ rfl⟩
   · rw [ae_iff]
-    have hcompl : {y : ℝ | ¬ ((y = 0 ∨ y = 1) ∧ (q.1.1 = q.1.2 → y = 0))} =
+    have hcompl : {y : ℝ | ¬ ((y = 0 ∨ y = 1) ∧ (q.val.1 = q.val.2 → y = 0))} =
         ({0, 1} : Set ℝ)ᶜ := by ext y; simp [hdiag]
     rw [hcompl, measure_compl (by measurability) (measure_ne_top _ _), measure_univ]
     dsimp only [upperCoordMeasure]
     simp only [hdiag, ↓reduceIte, FunLike.coe_add, Pi.add_apply, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, Set.mem_insert_iff, Set.mem_singleton_iff, true_or, Measure.dirac_apply_of_mem,
       zero_ne_one, or_true, mul_one]
-    rw [← ENNReal.ofReal_add (sub_nonneg.mpr (p _).2.2) (p _).2.1, sub_add_cancel,
+    rw [← ENNReal.ofReal_add (sub_nonneg.mpr (p _).property.2) (p _).property.1, sub_add_cancel,
       ENNReal.ofReal_one, tsub_self]
 
 private lemma ae_zero_one_pi_upperCoord {N : ℕ} (p : Sym2 (Fin N) → unitInterval) :
     ∀ᵐ x ∂(Measure.pi (upperCoordMeasure p)),
-      ∀ q : UpperIdx N, (x q = 0 ∨ x q = 1) ∧ (q.1.1 = q.1.2 → x q = 0) :=
+      ∀ q : UpperIdx N, (x q = 0 ∨ x q = 1) ∧ (q.val.1 = q.val.2 → x q = 0) :=
   ae_all_iff.mpr fun q ↦
     (measurePreserving_eval (upperCoordMeasure p) q).quasiMeasurePreserving.ae
       (ae_zero_one_upperCoord p q)
 
 private lemma ae_mem_Icc_shifted_upperCoord {N : ℕ} (p : Sym2 (Fin N) → unitInterval)
     (q : UpperIdx N) :
-    let c : ℝ := if q.1.1 = q.1.2 then 0 else (p s(q.1.1, q.1.2) : ℝ)
+    let c : ℝ := if q.val.1 = q.val.2 then 0 else (p s(q.val.1, q.val.2) : ℝ)
     ∀ᵐ y ∂((upperCoordMeasure p q).map (fun y ↦ y - c)), y ∈ Set.Icc (-c) (1 - c) := by
   intro c
   refine (ae_map_iff (measurable_sub_const c).aemeasurable measurableSet_Icc).mpr ?_
@@ -287,7 +294,7 @@ private lemma upperToGraph_sub_expected_ae {N : ℕ} (p : Sym2 (Fin N) → unitI
     ∀ᵐ x ∂(Measure.pi (upperCoordMeasure p)),
       realAdjMatrix (upperToGraph x) - expectedAdjMatrix p =
         Matrix.symmOfUpperTri (fun q : UpperIdx N ↦
-          x q - if q.1.1 = q.1.2 then 0 else (p s(q.1.1, q.1.2) : ℝ)) := by
+          x q - if q.val.1 = q.val.2 then 0 else (p s(q.val.1, q.val.2) : ℝ)) := by
   filter_upwards [ae_zero_one_pi_upperCoord p] with x hx
   classical
   ext i j
@@ -344,7 +351,7 @@ private lemma pi_shifted_upperCoord_eq_map {N : ℕ} (p : Sym2 (Fin N) → unitI
 
 private lemma shifted_upperCoord_int_and_prob_eq {N : ℕ} (p : Sym2 (Fin N) → unitInterval)
     (t : ℝ) :
-    let c (q : UpperIdx N) : ℝ := if q.1.1 = q.1.2 then 0 else (p s(q.1.1, q.1.2) : ℝ)
+    let c (q : UpperIdx N) : ℝ := if q.val.1 = q.val.2 then 0 else (p s(q.val.1, q.val.2) : ℝ)
     let ν (q : UpperIdx N) : Measure ℝ := (upperCoordMeasure p q).map (fun y ↦ y - c q)
     let h_norm (z : UpperIdx N → ℝ) : ℝ := ‖Matrix.symmOfUpperTri z‖
     (∫ H, ‖realAdjMatrix H - expectedAdjMatrix p‖ ∂(inhomogeneousRandomMeasure (Fin N) p) =
@@ -404,7 +411,7 @@ theorem inhomogeneousRandomMeasure_l2_opNorm_adj_sub_expected_le {N : ℕ}
         {G | t ≤ |‖realAdjMatrix G - expectedAdjMatrix p‖ -
           ∫ H, ‖realAdjMatrix H - expectedAdjMatrix p‖ ∂(inhomogeneousRandomMeasure (Fin N) p)|} ≤
       4 * Real.exp (-(t ^ 2) / 128) := by
-  let c (q : UpperIdx N) : ℝ := if q.1.1 = q.1.2 then 0 else (p s(q.1.1, q.1.2) : ℝ)
+  let c (q : UpperIdx N) : ℝ := if q.val.1 = q.val.2 then 0 else (p s(q.val.1, q.val.2) : ℝ)
   let ν (q : UpperIdx N) : Measure ℝ := (upperCoordMeasure p q).map (fun y ↦ y - c q)
   have : ∀ q, IsProbabilityMeasure (ν q) := isProbabilityMeasure_shifted_upperCoord p c
   have hν_supp : ∀ q, ∀ᵐ y ∂ν q, y ∈ Set.Icc (-c q) (1 - c q) :=
@@ -427,7 +434,7 @@ theorem inhomogeneousRandomMeasure_l2_opNorm_adj_sub_expected_two_exp_le {N : �
           ‖realAdjMatrix G - expectedAdjMatrix p‖} ≤
       2 * Real.exp (-(t ^ 2) / 128) := by
   let P := Measure.pi (upperCoordMeasure p)
-  let c (q : UpperIdx N) : ℝ := if q.1.1 = q.1.2 then 0 else (p s(q.1.1, q.1.2) : ℝ)
+  let c (q : UpperIdx N) : ℝ := if q.val.1 = q.val.2 then 0 else (p s(q.val.1, q.val.2) : ℝ)
   let ν (q : UpperIdx N) : Measure ℝ := (upperCoordMeasure p q).map (fun y ↦ y - c q)
   let h_norm (z : UpperIdx N → ℝ) : ℝ := ‖Matrix.symmOfUpperTri z‖
   set M₀ : ℝ := 16 * σ * Real.sqrt (N : ℝ) + 96 * ((Nat.log 2 N + 1 : ℕ) : ℝ) ^ 2
@@ -456,7 +463,7 @@ theorem inhomogeneousRandomMeasure_l2_opNorm_adj_sub_expected_two_exp_le {N : �
     have hc_mem : c q ∈ Set.Icc (0 : ℝ) 1 := by
       dsimp only [c]; split_ifs
       · exact ⟨le_rfl, zero_le_one⟩
-      · exact (p _).2
+      · exact (p _).property
     rcases (hx q).1 with h0 | h1
     · simp only [X, h0, zero_sub]
       rw [min_eq_right (by linarith [hc_mem.1]), max_eq_right (by linarith [hc_mem.2])]
@@ -477,8 +484,8 @@ theorem inhomogeneousRandomMeasure_l2_opNorm_adj_sub_expected_two_exp_le {N : �
         ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top)
         ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top)]
       simp only [integral_smul_measure, integral_dirac,
-        ENNReal.toReal_ofReal (sub_nonneg.mpr (p _).2.2),
-        ENNReal.toReal_ofReal (p _).2.1, smul_eq_mul]
+        ENNReal.toReal_ofReal (sub_nonneg.mpr (p _).property.2),
+        ENNReal.toReal_ofReal (p _).property.1, smul_eq_mul]
       ring
   have hX_bd : ∀ q x, |X q x| ≤ 1 := fun q x ↦ by
     dsimp only [X]
@@ -501,13 +508,13 @@ theorem inhomogeneousRandomMeasure_l2_opNorm_adj_sub_expected_two_exp_le {N : �
         ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top)
         ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top)]
       simp only [integral_smul_measure, integral_dirac,
-        ENNReal.toReal_ofReal (sub_nonneg.mpr (p _).2.2),
-        ENNReal.toReal_ofReal (p _).2.1, smul_eq_mul]
-      have hcalc : (1 - (p s(q.1.1, q.1.2) : ℝ)) * (0 - (p s(q.1.1, q.1.2) : ℝ)) ^ 2 +
-          (p s(q.1.1, q.1.2) : ℝ) * (1 - (p s(q.1.1, q.1.2) : ℝ)) ^ 2 =
-          (p s(q.1.1, q.1.2) : ℝ) * (1 - (p s(q.1.1, q.1.2) : ℝ)) := by ring
+        ENNReal.toReal_ofReal (sub_nonneg.mpr (p _).property.2),
+        ENNReal.toReal_ofReal (p _).property.1, smul_eq_mul]
+      have hcalc : (1 - (p s(q.val.1, q.val.2) : ℝ)) * (0 - (p s(q.val.1, q.val.2) : ℝ)) ^ 2 +
+          (p s(q.val.1, q.val.2) : ℝ) * (1 - (p s(q.val.1, q.val.2) : ℝ)) ^ 2 =
+          (p s(q.val.1, q.val.2) : ℝ) * (1 - (p s(q.val.1, q.val.2) : ℝ)) := by ring
       rw [hcalc]
-      exact hvar q.1.1 q.1.2 hdiag
+      exact hvar q.val.1 q.val.2 hdiag
   have hshift_meas : Measurable (fun x : UpperIdx N → ℝ ↦ fun q ↦ x q - c q) :=
     measurable_pi_iff.mpr fun q ↦ (measurable_pi_apply q).sub measurable_const
   have hmean_le_M₀ : ∫ z, h_norm z ∂(Measure.pi ν) ≤ M₀ := by
@@ -583,7 +590,7 @@ theorem inhomogeneousRandomMeasure_l2_opNorm_adj_sub_expected_two_exp_le {N : �
       linarith
     have hexp_half : Real.exp (1 / 2) ≤ 2 := by
       have hsq : Real.exp (1 / 2) ^ 2 ≤ (2 : ℝ) ^ 2 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
         linarith [Real.exp_one_lt_d9]
       exact le_of_pow_le_pow_left₀ two_ne_zero (by norm_num) hsq
@@ -628,7 +635,7 @@ is strictly less than `1`. -/
 theorem inhomogeneousRandomMeasure_fin64_witness :
     let q₄ : unitInterval := ⟨1 / 4, by norm_num, by norm_num⟩
     let p : Sym2 (Fin 64) → unitInterval :=
-      Sym2.lift ⟨fun i j ↦ if (i.1 + j.1) % 2 = 0 then q₄ else 0,
+      Sym2.lift ⟨fun i j ↦ if (i.val + j.val) % 2 = 0 then q₄ else 0,
         fun i j ↦ by simp [Nat.add_comm]⟩
     (∀ i j : Fin 64, i ≠ j →
       (p s(i, j) : ℝ) * (1 - (p s(i, j) : ℝ)) ≤ (1 / 2 : ℝ) ^ 2) ∧

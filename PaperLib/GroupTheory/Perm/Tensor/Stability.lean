@@ -52,6 +52,8 @@ standard Lean axioms.
 
 * F. Brenti and A. Conti, *Adv. Math.* 381 (2021), 107590, Definition 4.1 and Proposition 4.5.
 * J. Pan, *Israel J. Math.* (2025), `doi:10.1007/s11856-025-2851-x`.
+* Junyao Pan, *A note on the Cuntz algebra automorphisms*, arXiv:2412.20318 (2024) (source
+  licensed under CC BY 4.0).
 
 ## Tags
 

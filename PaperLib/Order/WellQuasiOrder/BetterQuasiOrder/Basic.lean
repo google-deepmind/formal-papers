@@ -279,19 +279,19 @@ theorem wqo_set_induction {Q : Type*} [Preorder Q] (hQ : WellQuasiOrdered (α :=
     (P : Set Q → Prop) (h : ∀ R : Set Q, (∀ r ∈ R, P {q ∈ R | ¬ r ≤ q}) → P R) : ∀ R, P R := by
   intro R₀
   by_contra hR₀
-  have hex : ∀ R : {R : Set Q // ¬ P R}, ∃ r ∈ R.1, ¬ P {q ∈ R.1 | ¬ r ≤ q} := by
+  have hex : ∀ R : {R : Set Q // ¬ P R}, ∃ r ∈ R.val, ¬ P {q ∈ R.val | ¬ r ≤ q} := by
     intro R
     by_contra hc
     push Not at hc
-    exact R.2 (h R.1 hc)
+    exact R.property (h R.val hc)
   let pt : {R : Set Q // ¬ P R} → Q := fun R ↦ Classical.choose (hex R)
-  have pt_mem : ∀ R, pt R ∈ R.1 := fun R ↦ (Classical.choose_spec (hex R)).1
+  have pt_mem : ∀ R, pt R ∈ R.val := fun R ↦ (Classical.choose_spec (hex R)).1
   let next : {R : Set Q // ¬ P R} → {R : Set Q // ¬ P R} := fun R ↦
-    ⟨{q ∈ R.1 | ¬ pt R ≤ q}, (Classical.choose_spec (hex R)).2⟩
+    ⟨{q ∈ R.val | ¬ pt R ≤ q}, (Classical.choose_spec (hex R)).2⟩
   let seq : ℕ → {R : Set Q // ¬ P R} := fun n ↦ next^[n] ⟨R₀, hR₀⟩
   have seq_succ : ∀ n, seq (n + 1) = next (seq n) := fun n ↦
     Function.iterate_succ_apply' _ _ _
-  have anti : ∀ i k, (seq (i + k)).1 ⊆ (seq i).1 := by
+  have anti : ∀ i k, (seq (i + k)).val ⊆ (seq i).val := by
     intro i k
     induction k with
     | zero => exact le_rfl
@@ -300,7 +300,7 @@ theorem wqo_set_induction {Q : Type*} [Preorder Q] (hQ : WellQuasiOrdered (α :=
       rw [← add_assoc, seq_succ] at hx
       exact ih hx.1
   obtain ⟨i, j, hij, hle⟩ := hQ (fun n ↦ pt (seq n))
-  have hj : pt (seq j) ∈ (seq (i + 1)).1 := by
+  have hj : pt (seq j) ∈ (seq (i + 1)).val := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hij)
     exact anti (i + 1) k (pt_mem _)
   rw [seq_succ] at hj

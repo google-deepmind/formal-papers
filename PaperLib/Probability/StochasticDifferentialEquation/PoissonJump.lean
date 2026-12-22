@@ -1,12 +1,9 @@
 module
 
 public import PaperLib.Probability.LevyProcess.ConvSemigroup
-public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Adapted
 
-import Mathlib.Analysis.ODE.Gronwall
-import TauCeti.Analysis.ODE.Gronwall
 import TauCeti.Probability.Distributions.Exponential.Basic
 import TauCeti.Probability.Distributions.Poisson.SmallRate
 import TauCeti.Probability.Independence.InfinitePi
@@ -14,10 +11,11 @@ import TauCeti.Probability.Process.Poisson.Characterization
 import TauCeti.Probability.Process.Poisson.Simplicity
 
 /-!
-# Filtered Poisson Processes, Jump Decompositions, and Lipschitz ODE Flows
+# Filtered Poisson Processes and Jump Decompositions
 
 This module provides the foundational building blocks for stochastic differential equations driven
-by independent families of filtered Poisson counting processes on real Banach spaces:
+by independent families of filtered Poisson counting processes (for global time-dependent
+Lipschitz ODE flows, see `ODE.nonautonomousSolution` in `TauCeti.Analysis.ODE.Nonautonomous`):
 
 1. **Filtered Poisson processes and independent multi-channel families**
    (`ProbabilityTheory.IsFilteredPoissonProcess`, `ProbabilityTheory.IsFilteredIndepPoisson`):
@@ -30,10 +28,6 @@ by independent families of filtered Poisson counting processes on real Banach sp
    canonical hitting-time sequence $\tau_{T, j} = \inf(\{s \in [t_0, T] \mid M(t_0) + j \le M(s)\}
    \cup \{T\})$ decomposing a right-continuous nondecreasing $\mathbb{N}$-valued path into finitely
    many constant segments on $[t_0, T]$.
-3. **Global time-dependent Lipschitz ODE flows** (`ProbabilityTheory.timeDepODEFlow`):
-   existence, uniqueness, flow semigroup property, and exponential Gronwall bounds for global
-   solutions to $\dot{x}(t) = f(t, x(t))$ on a real Banach space when $f$ is jointly continuous,
-   uniformly Lipschitz in space, and has uniformly bounded baseline drift.
 
 ## Main declarations
 
@@ -45,14 +39,20 @@ by independent families of filtered Poisson counting processes on real Banach sp
 * `ProbabilityTheory.IsSimpleDisjointCounting`, `ProbabilityTheory.isSimpleDisjointCounting_def`,
   `ProbabilityTheory.isSimpleDisjointCounting_iff`,
   `ProbabilityTheory.ae_isSimpleDisjointCounting`.
-* `ProbabilityTheory.jumpTimeSeq`, `ProbabilityTheory.timeDepODEFlow`.
+* `ProbabilityTheory.jumpTimeSeq`.
+
+## References
+
+* Marc Weber, John Paul Strachan, Christian Ebenbauer, *A Poisson Jump-driven SDE Approach to
+  Distributed Gradient Descent with Sparse Communication*, arXiv:2511.06379 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory ProbabilityTheory Set Finset Function Metric
+open Filter MeasureTheory ProbabilityTheory Set Finset Function
 open scoped ENNReal Nat NNReal Topology
 
 namespace ProbabilityTheory
@@ -345,7 +345,7 @@ private lemma piPoissonFiltration_le_iSup_comap {κ : Type*} [Countable κ]
     (r : κ → ℝ≥0) (s : ℝ≥0) :
     piPoissonFiltration r s ≤
       ⨆ k : κ, MeasurableSpace.comap
-        (fun ω : (κ × ℕ) → ℝ≥0 ↦ fun u : Set.Iic s ↦ piPoissonCountingProcess r k u.1 ω)
+        (fun ω : (κ × ℕ) → ℝ≥0 ↦ fun u : Set.Iic s ↦ piPoissonCountingProcess r k u.val ω)
         inferInstance := by
   rw [piPoissonFiltration, Filtration.natural_eq_comap, MeasurableSpace.pi,
     MeasurableSpace.comap_iSup]
@@ -504,13 +504,13 @@ theorem isFilteredIndepPoisson_piPoissonCountingProcess {κ : Type*} [Countable 
     intro s t hst
     let mH : κ → MeasurableSpace ((κ × ℕ) → ℝ≥0) := fun k ↦
       MeasurableSpace.comap
-        (fun ω ↦ fun u : Set.Iic s ↦ piPoissonCountingProcess r k u.1 ω) inferInstance
+        (fun ω ↦ fun u : Set.Iic s ↦ piPoissonCountingProcess r k u.val ω) inferInstance
     let mF : κ → MeasurableSpace ((κ × ℕ) → ℝ≥0) := fun k ↦
       MeasurableSpace.comap
         (fun ω ↦ piPoissonCountingProcess r k t ω - piPoissonCountingProcess r k s ω) inferInstance
     have hmH_meas (k : κ) : Measurable (fun w : ℕ → ℝ≥0 ↦ fun u : Set.Iic s ↦
-        poissonCountingProcess (r k) u.1 w) :=
-      measurable_pi_iff.mpr fun u ↦ measurable_poissonCountingProcess (r k) u.1
+        poissonCountingProcess (r k) u.val w) :=
+      measurable_pi_iff.mpr fun u ↦ measurable_poissonCountingProcess (r k) u.val
     have hmF_meas (k : κ) : Measurable (fun w : ℕ → ℝ≥0 ↦
         poissonCountingProcess (r k) t w - poissonCountingProcess (r k) s w) :=
       (measurable_poissonCountingProcess (r k) t).sub (measurable_poissonCountingProcess (r k) s)
@@ -889,395 +889,4 @@ theorem apply_le_of_lt_jumpTimeSeq {M : ℝ≥0 → ℕ} {t₀ T s : ℝ≥0} (h
 
 end JumpDecomposition
 
-/-! ### Global time-dependent Lipschitz ODE flows -/
-
-section TimeDepODEFlow
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-
-private lemma exists_picard_step_right {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B)
-    {a b : ℝ} (hab : a ≤ b) (hLba : (L : ℝ) * (b - a) ≤ 1 / 2)
-    (x₀ : E) :
-    ∃ α : ℝ → E, α a = x₀ ∧ ∀ t ∈ Set.Icc a b, HasDerivWithinAt α (f t (α t)) (Set.Icc a b) t := by
-  have hba_nonneg : 0 ≤ b - a := sub_nonneg.mpr hab
-  let r_val : ℝ := 2 * ((L : ℝ) * ‖x₀‖ + (B : ℝ)) * (b - a) + 1
-  have hr_nonneg : 0 ≤ r_val := by positivity
-  let M_val : ℝ := (L : ℝ) * (‖x₀‖ + r_val) + (B : ℝ)
-  have hM_nonneg : 0 ≤ M_val := by positivity
-  let r_nn : ℝ≥0 := ⟨r_val, hr_nonneg⟩
-  let M_nn : ℝ≥0 := ⟨M_val, hM_nonneg⟩
-  have hpl : IsPicardLindelof f ⟨a, left_mem_Icc.mpr hab⟩ x₀ r_nn 0 M_nn L := by
-    refine
-      { lipschitzOnWith := fun t _ ↦
-          (LipschitzWith.of_dist_le_mul fun x y ↦ by
-            simpa only [dist_eq_norm] using hf_lip t x y).lipschitzOnWith
-        continuousOn := fun x _ ↦
-          (hf_cont.comp (continuous_id.prodMk continuous_const)).continuousOn
-        norm_le := fun t _ x hx ↦ ?_
-        mul_max_le := ?_ }
-    · have hx_norm : ‖x‖ ≤ ‖x₀‖ + r_val := by
-        have hdist : ‖x - x₀‖ ≤ r_val := by
-          change ‖x - x₀‖ ≤ (r_nn : ℝ)
-          simpa only [dist_eq_norm] using mem_closedBall.mp hx
-        calc ‖x‖ = ‖(x - x₀) + x₀‖ := by rw [sub_add_cancel]
-          _ ≤ ‖x - x₀‖ + ‖x₀‖ := norm_add_le _ _
-          _ ≤ ‖x₀‖ + r_val := by linarith
-      have htri : ‖f t x‖ ≤ ‖f t x - f t 0‖ + ‖f t 0‖ := norm_le_norm_sub_add (f t x) (f t 0)
-      have hlip0 : ‖f t x - f t 0‖ ≤ (L : ℝ) * ‖x‖ := by simpa using hf_lip t x 0
-      change ‖f t x‖ ≤ M_val
-      have h1 : (L : ℝ) * ‖x‖ ≤ (L : ℝ) * (‖x₀‖ + r_val) :=
-        mul_le_mul_of_nonneg_left hx_norm L.2
-      have h2 : ‖f t 0‖ ≤ (B : ℝ) := hf_zero t
-      dsimp [M_val]
-      linarith
-    · change (M_nn : ℝ) * max (b - a) (a - a) ≤ (r_nn : ℝ) - 0
-      have hmax : max (b - a) (a - a) = b - a := by
-        rw [sub_self, max_eq_left hba_nonneg]
-      rw [hmax, sub_zero]
-      have hprod : (M_nn : ℝ) * (b - a) =
-          ((L : ℝ) * ‖x₀‖ + (B : ℝ)) * (b - a) + ((L : ℝ) * (b - a)) * r_val := by
-        change M_val * (b - a) = _
-        dsimp [M_val]; ring
-      change (M_nn : ℝ) * (b - a) ≤ r_val
-      nlinarith
-  exact hpl.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
-
-private lemma exists_ode_Icc_right {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B)
-    (t₀ : ℝ) {T : ℝ} (hT : 0 ≤ T) (x₀ : E) :
-    ∃ α : ℝ → E, α t₀ = x₀ ∧
-      ∀ t ∈ Set.Icc t₀ (t₀ + T), HasDerivWithinAt α (f t (α t)) (Set.Icc t₀ (t₀ + T)) t := by
-  obtain ⟨m, hm⟩ := exists_nat_gt (2 * (L : ℝ) * T)
-  let n : ℕ := m + 1
-  have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.succ_pos m)
-  let h : ℝ := T / (n : ℝ)
-  have hh_nonneg : 0 ≤ h := div_nonneg hT hn_pos.le
-  have hLh : (L : ℝ) * h ≤ 1 / 2 := by
-    dsimp [h]
-    rw [← mul_div_assoc, div_le_iff₀ hn_pos]
-    have hm_le : (m : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr (Nat.le_succ m)
-    nlinarith [L.2]
-  have hstep : ∀ k : ℕ, ∃ α : ℝ → E, α t₀ = x₀ ∧
-      ∀ t ∈ Set.Icc t₀ (t₀ + (k : ℝ) * h),
-        HasDerivWithinAt α (f t (α t)) (Set.Icc t₀ (t₀ + (k : ℝ) * h)) t := by
-    intro k
-    induction k with
-    | zero =>
-      refine ⟨fun _ ↦ x₀, rfl, fun t ht ↦ ?_⟩
-      simp only [Nat.cast_zero, zero_mul, add_zero, Set.Icc_self, Set.mem_singleton_iff] at ht
-      subst ht
-      simp only [Nat.cast_zero, zero_mul, add_zero, Set.Icc_self]
-      rw [hasDerivWithinAt_iff_tendsto, nhdsWithin_singleton, tendsto_pure_left]
-      intro s hs
-      simp only [sub_self, norm_zero, inv_zero, zero_mul]
-      exact mem_of_mem_nhds hs
-    | succ k ih =>
-      obtain ⟨α₁, hα₁_init, hα₁_deriv⟩ := ih
-      let tk : ℝ := t₀ + (k : ℝ) * h
-      let tk1 : ℝ := t₀ + ((k + 1 : ℕ) : ℝ) * h
-      have htk_le : tk ≤ tk1 := by
-        dsimp [tk, tk1]; push_cast; linarith
-      have hdiff : tk1 - tk = h := by
-        dsimp [tk, tk1]; push_cast; ring
-      obtain ⟨α₂, hα₂_init, hα₂_deriv⟩ :=
-        exists_picard_step_right hf_cont hf_lip hf_zero htk_le (hdiff ▸ hLh) (α₁ tk)
-      let α : ℝ → E := fun t ↦ if t ≤ tk then α₁ t else α₂ t
-      have ht₀_le : t₀ ≤ tk := by
-        dsimp [tk]; exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg k) hh_nonneg)
-      have hα_init : α t₀ = x₀ := by
-        dsimp [α]; simp only [ht₀_le, ↓reduceIte, hα₁_init]
-      have hα_eq₁ : Set.EqOn α α₁ (Set.Icc t₀ tk) := fun t ht ↦ by
-        dsimp [α]; simp only [ht.2, ↓reduceIte]
-      have hα_eq₂ : Set.EqOn α α₂ (Set.Icc tk tk1) := by
-        intro t ht
-        dsimp [α]
-        split_ifs with hle
-        · have heq : t = tk := le_antisymm hle ht.1
-          subst heq
-          exact hα₂_init.symm
-        · rfl
-      refine ⟨α, hα_init, fun t ht ↦ ?_⟩
-      have hunion : Set.Icc t₀ tk1 = Set.Icc t₀ tk ∪ Set.Icc tk tk1 :=
-        (Set.Icc_union_Icc_eq_Icc ht₀_le htk_le).symm
-      rw [hunion] at ht ⊢
-      rcases ht with ht1 | ht2
-      · have hd1 : HasDerivWithinAt α (f t (α₁ t)) (Set.Icc t₀ tk) t :=
-          (hα₁_deriv t ht1).congr hα_eq₁ (hα_eq₁ ht1)
-        rw [hα_eq₁ ht1]
-        rcases eq_or_lt_of_le ht1.2 with heq_t | hlt
-        · have hd2 : HasDerivWithinAt α (f tk (α₂ tk)) (Set.Icc tk tk1) tk :=
-            (hα₂_deriv tk (left_mem_Icc.mpr htk_le)).congr hα_eq₂
-              (hα_eq₂ (left_mem_Icc.mpr htk_le))
-          have hd2' : HasDerivWithinAt α (f t (α₁ t)) (Set.Icc tk tk1) t := by
-            rw [heq_t]
-            rwa [hα₂_init] at hd2
-          exact hd1.union hd2'
-        · have hmnh : Set.Icc t₀ tk ∈ 𝓝[Set.Icc t₀ tk ∪ Set.Icc tk tk1] t := by
-            rcases eq_or_lt_of_le ht1.1 with heq_l | hgt
-            · rw [heq_l]
-              refine mem_nhdsWithin.mpr ⟨Set.Iio tk, isOpen_Iio,
-                heq_l ▸ hlt, fun s hs ↦ ?_⟩
-              rcases hs.2 with hsL | hsR
-              · exact hsL
-              · exact absurd hsR.1 (not_le_of_gt hs.1)
-            · exact nhdsWithin_le_nhds (Icc_mem_nhds hgt hlt)
-          exact hd1.mono_of_mem_nhdsWithin hmnh
-      · have hd2 : HasDerivWithinAt α (f t (α₂ t)) (Set.Icc tk tk1) t :=
-          (hα₂_deriv t ht2).congr hα_eq₂ (hα_eq₂ ht2)
-        rw [hα_eq₂ ht2]
-        rcases eq_or_lt_of_le ht2.1 with heq_t | hgt
-        · have hd1 : HasDerivWithinAt α (f tk (α₁ tk)) (Set.Icc t₀ tk) tk :=
-            (hα₁_deriv tk (right_mem_Icc.mpr ht₀_le)).congr hα_eq₁
-              (hα_eq₁ (right_mem_Icc.mpr ht₀_le))
-          have hd1' : HasDerivWithinAt α (f t (α₂ t)) (Set.Icc t₀ tk) t := by
-            rw [← heq_t]
-            rwa [← hα₂_init] at hd1
-          exact hd1'.union hd2
-        · have hmnh : Set.Icc tk tk1 ∈ 𝓝[Set.Icc t₀ tk ∪ Set.Icc tk tk1] t := by
-            rcases eq_or_lt_of_le ht2.2 with heq_r | hlt
-            · rw [heq_r]
-              refine mem_nhdsWithin.mpr ⟨Set.Ioi tk, isOpen_Ioi,
-                heq_r ▸ hgt, fun s hs ↦ ?_⟩
-              rcases hs.2 with hsL | hsR
-              · exact absurd hsL.2 (not_le_of_gt hs.1)
-              · exact hsR
-            · exact nhdsWithin_le_nhds (Icc_mem_nhds hgt hlt)
-          exact hd2.mono_of_mem_nhdsWithin hmnh
-  obtain ⟨α, hα0, hαd⟩ := hstep n
-  have hnh : (n : ℝ) * h = T := by
-    dsimp [h]
-    exact mul_div_cancel₀ T (ne_of_gt hn_pos)
-  rw [hnh] at hαd
-  exact ⟨α, hα0, hαd⟩
-
-private lemma exists_ode_Icc_symm {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B)
-    (t₀ : ℝ) {T : ℝ} (hT : 0 ≤ T) (x₀ : E) :
-    ∃ α : ℝ → E, α t₀ = x₀ ∧
-      ∀ t ∈ Set.Ioo (t₀ - T) (t₀ + T), HasDerivAt α (f t (α t)) t := by
-  obtain ⟨αR, hαR0, hαRd⟩ := exists_ode_Icc_right hf_cont hf_lip hf_zero t₀ hT x₀
-  let fneg : ℝ → E → E := fun s x ↦ -f (-s) x
-  have hfneg_cont : Continuous (Function.uncurry fneg) :=
-    (hf_cont.comp (continuous_neg.prodMap continuous_id)).neg
-  have hfneg_lip : ∀ s x y, ‖fneg s x - fneg s y‖ ≤ L * ‖x - y‖ := by
-    intro s x y
-    dsimp [fneg]
-    rw [neg_sub_neg, norm_sub_rev]
-    simpa only [norm_sub_rev] using hf_lip (-s) y x
-  have hfneg_zero : ∀ s, ‖fneg s 0‖ ≤ B := by
-    intro s; dsimp [fneg]; rw [norm_neg]; exact hf_zero (-s)
-  obtain ⟨βL, hβL0, hβLd⟩ := exists_ode_Icc_right hfneg_cont hfneg_lip hfneg_zero (-t₀) hT x₀
-  let αL : ℝ → E := fun t ↦ βL (-t)
-  have hαL0 : αL t₀ = x₀ := by dsimp [αL]; exact hβL0
-  have hαLd : ∀ t ∈ Set.Icc (t₀ - T) t₀,
-      HasDerivWithinAt αL (f t (αL t)) (Set.Icc (t₀ - T) t₀) t := by
-    intro t ht
-    have hneg_mem : -t ∈ Set.Icc (-t₀) (-t₀ + T) := ⟨by linarith [ht.2], by linarith [ht.1]⟩
-    have hd := hβLd (-t) hneg_mem
-    have hcomp : HasDerivWithinAt (fun s ↦ βL (-s)) ((-1 : ℝ) • fneg (-t) (βL (-t)))
-        (Set.Icc (t₀ - T) t₀) t := by
-      refine HasDerivWithinAt.scomp t hd (hasDerivWithinAt_neg t _) ?_
-      intro s hs
-      exact ⟨by linarith [hs.2], by linarith [hs.1]⟩
-    have hval : (-1 : ℝ) • fneg (-t) (βL (-t)) = f t (αL t) := by
-      dsimp [fneg, αL]; rw [neg_neg, neg_smul, one_smul, neg_neg]
-    rwa [hval] at hcomp
-  let α : ℝ → E := fun t ↦ if t ≤ t₀ then αL t else αR t
-  have hα0 : α t₀ = x₀ := by dsimp [α]; simp only [le_rfl, ↓reduceIte, hαL0]
-  have hα_eqL : Set.EqOn α αL (Set.Icc (t₀ - T) t₀) := fun t ht ↦ by
-    dsimp [α]; simp only [ht.2, ↓reduceIte]
-  have hα_eqR : Set.EqOn α αR (Set.Icc t₀ (t₀ + T)) := by
-    intro t ht
-    dsimp [α]
-    split_ifs with hle
-    · have heq : t = t₀ := le_antisymm hle ht.1
-      subst heq
-      exact hαL0.trans hαR0.symm
-    · rfl
-  have hαd_Icc : ∀ t ∈ Set.Icc (t₀ - T) (t₀ + T),
-      HasDerivWithinAt α (f t (α t)) (Set.Icc (t₀ - T) (t₀ + T)) t := by
-    intro t ht
-    have hunion : Set.Icc (t₀ - T) (t₀ + T) = Set.Icc (t₀ - T) t₀ ∪ Set.Icc t₀ (t₀ + T) :=
-      (Set.Icc_union_Icc_eq_Icc (by linarith) (by linarith)).symm
-    rw [hunion] at ht ⊢
-    rcases ht with ht1 | ht2
-    · have hd1 : HasDerivWithinAt α (f t (αL t)) (Set.Icc (t₀ - T) t₀) t :=
-        (hαLd t ht1).congr hα_eqL (hα_eqL ht1)
-      rw [hα_eqL ht1]
-      rcases eq_or_lt_of_le ht1.2 with heq_t | hlt
-      · have hd2 : HasDerivWithinAt α (f t₀ (αR t₀)) (Set.Icc t₀ (t₀ + T)) t₀ :=
-            (hαRd t₀ (left_mem_Icc.mpr (by linarith))).congr hα_eqR
-              (hα_eqR (left_mem_Icc.mpr (by linarith)))
-        have hd2' : HasDerivWithinAt α (f t (αL t)) (Set.Icc t₀ (t₀ + T)) t := by
-          rw [heq_t]
-          rwa [hαR0, ← hαL0] at hd2
-        exact hd1.union hd2'
-      · have hmnh : Set.Icc (t₀ - T) t₀ ∈ 𝓝[Set.Icc (t₀ - T) t₀ ∪ Set.Icc t₀ (t₀ + T)] t := by
-          rcases eq_or_lt_of_le ht1.1 with heq_l | hgt
-          · rw [heq_l]
-            refine mem_nhdsWithin.mpr ⟨Set.Iio t₀, isOpen_Iio, heq_l ▸ hlt, fun s hs ↦ ?_⟩
-            rcases hs.2 with hsL | hsR
-            · exact hsL
-            · exact absurd hsR.1 (not_le_of_gt hs.1)
-          · exact nhdsWithin_le_nhds (Icc_mem_nhds hgt hlt)
-        exact hd1.mono_of_mem_nhdsWithin hmnh
-    · have hd2 : HasDerivWithinAt α (f t (αR t)) (Set.Icc t₀ (t₀ + T)) t :=
-        (hαRd t ht2).congr hα_eqR (hα_eqR ht2)
-      rw [hα_eqR ht2]
-      rcases eq_or_lt_of_le ht2.1 with heq_t | hgt
-      · have hd1 : HasDerivWithinAt α (f t₀ (αL t₀)) (Set.Icc (t₀ - T) t₀) t₀ :=
-          (hαLd t₀ (right_mem_Icc.mpr (by linarith))).congr hα_eqL
-            (hα_eqL (right_mem_Icc.mpr (by linarith)))
-        have hd1' : HasDerivWithinAt α (f t (αR t)) (Set.Icc (t₀ - T) t₀) t := by
-          rw [← heq_t]
-          rwa [hαL0, ← hαR0] at hd1
-        exact hd1'.union hd2
-      · have hmnh : Set.Icc t₀ (t₀ + T) ∈ 𝓝[Set.Icc (t₀ - T) t₀ ∪ Set.Icc t₀ (t₀ + T)] t := by
-          rcases eq_or_lt_of_le ht2.2 with heq_r | hlt
-          · rw [heq_r]
-            refine mem_nhdsWithin.mpr ⟨Set.Ioi t₀, isOpen_Ioi, heq_r ▸ hgt, fun s hs ↦ ?_⟩
-            rcases hs.2 with hsL | hsR
-            · exact absurd hsL.2 (not_le_of_gt hs.1)
-            · exact hsR
-          · exact nhdsWithin_le_nhds (Icc_mem_nhds hgt hlt)
-        exact hd2.mono_of_mem_nhdsWithin hmnh
-  refine ⟨α, hα0, fun t ht ↦ ?_⟩
-  exact (hαd_Icc t (Set.Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2)
-
-/-- Global solution flow $\Phi(t_0, t, x_0)$ to the time-dependent ordinary differential equation
-$\dot{x}(t) = f(t, x(t))$ with initial condition $x(t_0) = x_0$ on a real Banach space $E$,
-defaulting to $x_0$ when $f$ does not satisfy global Lipschitz-growth bounds. -/
-def timeDepODEFlow (f : ℝ → E → E) (t₀ : ℝ) (x₀ : E) (t : ℝ) : E :=
-  by
-    classical
-    exact if h : ∃ (L B : ℝ≥0), Continuous (Function.uncurry f) ∧
-        (∀ s x y, ‖f s x - f s y‖ ≤ L * ‖x - y‖) ∧ (∀ s, ‖f s 0‖ ≤ B) then
-      (exists_ode_Icc_symm h.choose_spec.choose_spec.1 h.choose_spec.choose_spec.2.1
-        h.choose_spec.choose_spec.2.2 t₀ (by positivity : 0 ≤ |t - t₀| + 1) x₀).choose t
-    else x₀
-
-/-- At the initial time $t = t_0$, `ProbabilityTheory.timeDepODEFlow f t₀ x₀ t₀` equals $x_0$. -/
-@[simp]
-theorem timeDepODEFlow_self (f : ℝ → E → E) (t₀ : ℝ) (x₀ : E) :
-    timeDepODEFlow f t₀ x₀ t₀ = x₀ := by
-  classical
-  dsimp [timeDepODEFlow]
-  split_ifs with h
-  · exact (exists_ode_Icc_symm h.choose_spec.choose_spec.1 h.choose_spec.choose_spec.2.1
-      h.choose_spec.choose_spec.2.2 t₀ (by positivity) x₀).choose_spec.1
-  · rfl
-
-/-- When $f : \mathbb{R} \times E \to E$ is jointly continuous, uniformly Lipschitz in $x$, and
-has uniformly bounded baseline drift $\|f(t, 0)\| \le B$, the map $t \mapsto
-\mathrm{timeDepODEFlow}\,f\,t_0\,x_0\,t$ solves $\dot{x}(t) = f(t, x(t))$ everywhere on
-$\mathbb{R}$. -/
-theorem hasDerivAt_timeDepODEFlow {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B)
-    (t₀ : ℝ) (x₀ : E) (t : ℝ) :
-    HasDerivAt (timeDepODEFlow f t₀ x₀) (f t (timeDepODEFlow f t₀ x₀ t)) t := by
-  classical
-  have hex : ∃ (L' B' : ℝ≥0), Continuous (Function.uncurry f) ∧
-      (∀ s x y, ‖f s x - f s y‖ ≤ L' * ‖x - y‖) ∧ (∀ s, ‖f s 0‖ ≤ B') :=
-    ⟨L, B, hf_cont, hf_lip, hf_zero⟩
-  let T : ℝ := |t - t₀| + 2
-  have hT : 0 ≤ T := by positivity
-  obtain ⟨α, hα0, hαd⟩ := exists_ode_Icc_symm hf_cont hf_lip hf_zero t₀ hT x₀
-  have hagree : Set.EqOn (timeDepODEFlow f t₀ x₀) α (Set.Ioo (t₀ - T) (t₀ + T)) := by
-    intro s hs
-    dsimp [timeDepODEFlow]
-    rw [dite_eq_left_of_eq_true (eq_true hex)]
-    set β := (exists_ode_Icc_symm hex.choose_spec.choose_spec.1 hex.choose_spec.choose_spec.2.1
-      hex.choose_spec.choose_spec.2.2 t₀ (by positivity : 0 ≤ |s - t₀| + 1) x₀).choose
-    have hβ_spec := (exists_ode_Icc_symm hex.choose_spec.choose_spec.1
-      hex.choose_spec.choose_spec.2.1 hex.choose_spec.choose_spec.2.2 t₀
-      (by positivity : 0 ≤ |s - t₀| + 1) x₀).choose_spec
-    let M : ℝ := min T (|s - t₀| + 1)
-    have hM_pos : 0 < M := lt_min (by positivity) (by positivity)
-    have ht₀_mem : t₀ ∈ Set.Ioo (t₀ - M) (t₀ + M) := ⟨by linarith, by linarith⟩
-    have hs_mem : s ∈ Set.Ioo (t₀ - M) (t₀ + M) := by
-      have hs1 : |s - t₀| < T := by
-        rw [abs_sub_lt_iff]; constructor <;> linarith [hs.1, hs.2]
-      have hs2 : |s - t₀| < |s - t₀| + 1 := by linarith
-      have hsM : |s - t₀| < M := lt_min hs1 hs2
-      rw [abs_sub_lt_iff] at hsM
-      exact ⟨by linarith, by linarith⟩
-    exact ODE_solution_unique_of_mem_Ioo
-      (fun u _ ↦ (LipschitzWith.of_dist_le_mul fun x y ↦ by
-        simpa only [dist_eq_norm] using hf_lip u x y).lipschitzOnWith)
-      ht₀_mem
-      (fun u hu ↦ ⟨hβ_spec.2 u ⟨by linarith [hu.1, min_le_right T (|s - t₀| + 1)],
-        by linarith [hu.2, min_le_right T (|s - t₀| + 1)]⟩, Set.mem_univ _⟩)
-      (fun u hu ↦ ⟨hαd u ⟨by linarith [hu.1, min_le_left T (|s - t₀| + 1)],
-        by linarith [hu.2, min_le_left T (|s - t₀| + 1)]⟩, Set.mem_univ _⟩)
-      (hβ_spec.1.trans hα0.symm) hs_mem
-  have ht_mem : t ∈ Set.Ioo (t₀ - T) (t₀ + T) := by
-    have ht1 : |t - t₀| < T := by dsimp [T]; linarith
-    rw [abs_sub_lt_iff] at ht1
-    exact ⟨by linarith, by linarith⟩
-  have hcongr : timeDepODEFlow f t₀ x₀ =ᶠ[𝓝 t] α :=
-    Filter.eventuallyEq_of_mem (Ioo_mem_nhds ht_mem.1 ht_mem.2) hagree
-  rw [hagree ht_mem]
-  exact (hαd t ht_mem).congr_of_eventuallyEq hcongr
-
-/-- Global uniqueness of ODE solutions for a globally Lipschitz vector field. -/
-theorem timeDepODEFlow_unique {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B)
-    {γ : ℝ → E} {t₀ : ℝ} {x₀ : E} (hγ0 : γ t₀ = x₀)
-    (hγd : ∀ t, HasDerivAt γ (f t (γ t)) t) :
-    γ = timeDepODEFlow f t₀ x₀ :=
-  ODE_solution_unique_univ
-    (fun t ↦ (LipschitzWith.of_dist_le_mul fun x y ↦ by
-      simpa only [dist_eq_norm] using hf_lip t x y).lipschitzOnWith)
-    (fun t ↦ ⟨hγd t, Set.mem_univ _⟩)
-    (fun t ↦ ⟨hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero t₀ x₀ t, Set.mem_univ _⟩)
-    (hγ0.trans (timeDepODEFlow_self f t₀ x₀).symm)
-
-/-- Flow semigroup property $\Phi(t_1, t_2, \Phi(t_0, t_1, x_0)) = \Phi(t_0, t_2, x_0)$. -/
-theorem timeDepODEFlow_trans {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B)
-    (t₀ t₁ t₂ : ℝ) (x₀ : E) :
-    timeDepODEFlow f t₁ (timeDepODEFlow f t₀ x₀ t₁) t₂ = timeDepODEFlow f t₀ x₀ t₂ := by
-  have heq : timeDepODEFlow f t₀ x₀ = timeDepODEFlow f t₁ (timeDepODEFlow f t₀ x₀ t₁) :=
-    timeDepODEFlow_unique hf_cont hf_lip hf_zero rfl
-      (hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero t₀ x₀)
-  exact congrFun heq.symm t₂
-
-/-- Exponential Gronwall separation estimate for two trajectories of
-`ProbabilityTheory.timeDepODEFlow` for $t_0 \le t$. -/
-theorem norm_sub_timeDepODEFlow_le {f : ℝ → E → E} {L B : ℝ≥0}
-    (hf_cont : Continuous (Function.uncurry f))
-    (hf_lip : ∀ t x y, ‖f t x - f t y‖ ≤ L * ‖x - y‖)
-    (hf_zero : ∀ t, ‖f t 0‖ ≤ B)
-    {t₀ t : ℝ} (ht : t₀ ≤ t) (x y : E) :
-    ‖timeDepODEFlow f t₀ x t - timeDepODEFlow f t₀ y t‖ ≤
-      ‖x - y‖ * Real.exp ((L : ℝ) * (t - t₀)) := by
-  have h1 := hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero t₀ x
-  have h2 := hasDerivAt_timeDepODEFlow hf_cont hf_lip hf_zero t₀ y
-  have hdist := dist_le_of_trajectories_ODE
-    (fun s ↦ LipschitzWith.of_dist_le_mul fun u v ↦ by
-      simpa only [dist_eq_norm] using hf_lip s u v)
-    (fun s _ ↦ (h1 s).continuousAt.continuousWithinAt)
-    (fun s _ ↦ (h1 s).hasDerivWithinAt)
-    (fun s _ ↦ (h2 s).continuousAt.continuousWithinAt)
-    (fun s _ ↦ (h2 s).hasDerivWithinAt)
-    (by rw [timeDepODEFlow_self, timeDepODEFlow_self])
-    t ⟨ht, le_rfl⟩
-  simpa only [dist_eq_norm, timeDepODEFlow_self] using hdist
-
-end TimeDepODEFlow
-
 end ProbabilityTheory
-

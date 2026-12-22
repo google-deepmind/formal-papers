@@ -48,6 +48,11 @@ This module extends `PaperLib.Combinatorics.Matroid.Intersection` and
   `Matroid.disjointSigma_sum_le_sum_biUnion_greedyFinsetOn_of_isBase`.
 - `Matroid.exists_finUnion_heterogeneous_isBase_fin_two`,
   `Matroid.exists_disjointSigma_greedy_optimal_fin_three`.
+
+## References
+
+* Dávid Szeszlér, *On Some Algorithmic and Structural Results on Flames*, arXiv:2502.10052
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,11 +107,11 @@ noncomputable def finUnion {m : ℕ} (M : Fin m → Matroid α) [∀ i, (M i).Fi
     (fun _ _ ↦ ⟨loopyOn ∅, by simp⟩)
     (fun _ ih N _ ↦
       let prev := ih (fun i ↦ N i.succ)
-      let _ : prev.1.Finite :=
-        ⟨by rw [prev.2]; exact finite_iUnion fun i ↦ (N i.succ).ground_finite⟩
-      ⟨(N 0).matroidUnion prev.1, by
-        rw [matroidUnion_ground, prev.2, ← iUnion_fin_succ (fun i ↦ (N i).E)]⟩)
-    m) M).1
+      let _ : prev.val.Finite :=
+        ⟨by rw [prev.property]; exact finite_iUnion fun i ↦ (N i.succ).ground_finite⟩
+      ⟨(N 0).matroidUnion prev.val, by
+        rw [matroidUnion_ground, prev.property, ← iUnion_fin_succ (fun i ↦ (N i).E)]⟩)
+    m) M).val
 
 /-- Ground set of `Matroid.finUnion M`. -/
 @[simp, grind =] theorem finUnion_ground {m : ℕ} (M : Fin m → Matroid α) [∀ i, (M i).Finite] :
@@ -117,11 +122,11 @@ noncomputable def finUnion {m : ℕ} (M : Fin m → Matroid α) [∀ i, (M i).Fi
     (fun _ _ ↦ ⟨loopyOn ∅, by simp⟩)
     (fun _ ih N _ ↦
       let prev := ih (fun i ↦ N i.succ)
-      let _ : prev.1.Finite :=
-        ⟨by rw [prev.2]; exact finite_iUnion fun i ↦ (N i.succ).ground_finite⟩
-      ⟨(N 0).matroidUnion prev.1, by
-        rw [matroidUnion_ground, prev.2, ← iUnion_fin_succ (fun i ↦ (N i).E)]⟩)
-    m) M).2
+      let _ : prev.val.Finite :=
+        ⟨by rw [prev.property]; exact finite_iUnion fun i ↦ (N i.succ).ground_finite⟩
+      ⟨(N 0).matroidUnion prev.val, by
+        rw [matroidUnion_ground, prev.property, ← iUnion_fin_succ (fun i ↦ (N i).E)]⟩)
+    m) M).property
 
 /-- Every `Fin m`-indexed heterogeneous matroid union of finite matroids is finite. -/
 instance instFiniteFinUnion {m : ℕ} (M : Fin m → Matroid α) [∀ i, (M i).Finite] :

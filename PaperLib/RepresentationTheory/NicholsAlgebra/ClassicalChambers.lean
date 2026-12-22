@@ -47,6 +47,8 @@ Heckenberger's Table C, *Adv. Math.* **220**, 2009):
   Invent. Math. **164** (2006), 175–188.
 * I. Heckenberger, *Classification of arithmetic root systems*,
   Adv. Math. **220** (2009), 59–124, Table C.
+* Zhengtang Tan, Shouchuan Zhang, *Classification of quasi-affine Generalized Dynkin Diagrams
+  with Rank 3 and Rank 2*, arXiv:2406.12867 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -576,7 +578,7 @@ private lemma typeABasis_cartan {K : Type*} [Field K] [CharZero K] {m : ℕ}
     (i j : Fin m) (hij : i ≠ j) :
     IsAdmissibleAt (valMatrix (bicharMatrix (typeABichar q s) (typeABasis π))) i j ∧
     braidedCartanInt (valMatrix (bicharMatrix (typeABichar q s) (typeABasis π))) i j =
-      if j.1 = i.1 + 1 ∨ i.1 = j.1 + 1 then -1 else 0 := by
+      if j.val = i.val + 1 ∨ i.val = j.val + 1 then -1 else 0 := by
   have hdi : bicharMatrix (typeABichar q s) (typeABasis π) i i ≠ 1 :=
     typeABasis_diag_ne_one hq s π i
   have hne_i : π i.castSucc ≠ π i.succ := fun h ↦ by
@@ -585,7 +587,7 @@ private lemma typeABasis_cartan {K : Type*} [Field K] [CharZero K] {m : ℕ}
       typeADiag q s (π i.castSucc) * typeADiag q s (π i.succ) * q⁻¹ :=
     typeABichar_diff_self q s hne_i
   have hvals := typeADiag_values q s (π i.castSucc) (π i.succ)
-  by_cases h1 : j.1 = i.1 + 1
+  by_cases h1 : j.val = i.val + 1
   · have hcast : j.castSucc = i.succ := Fin.ext h1
     have hne1 : π i.castSucc ≠ π j.succ := fun h ↦ by
       have := congrArg Fin.val (π.injective h); simp at this; omega
@@ -607,7 +609,7 @@ private lemma typeABasis_cartan {K : Type*} [Field K] [CharZero K] {m : ℕ}
       rw [hdi_eq, hvals.2.2 (by simp [ha, hb])]; simp
     · refine cartan_neg_one_of_mul_eq_one hij hdi hedge_ne ?_
       rw [hdi_eq, hvals.2.1 ⟨ha, hb⟩, hedge, hb]; simp
-  · by_cases h2 : i.1 = j.1 + 1
+  · by_cases h2 : i.val = j.val + 1
     · have hcast : i.castSucc = j.succ := Fin.ext h2
       have hne1 : π j.castSucc ≠ π j.succ := fun h ↦ by
         have := congrArg Fin.val (π.injective h); simp at this
@@ -631,7 +633,7 @@ private lemma typeABasis_cartan {K : Type*} [Field K] [CharZero K] {m : ℕ}
       · refine cartan_neg_one_of_mul_eq_one hij hdi hedge_ne ?_
         rw [hdi_eq, hvals.2.1 ⟨ha, hb⟩, hedge, ha]; simp
     · simp only [h1, h2, or_self, ↓reduceIte]
-      have hne_ij : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+      have hne_ij : i.val ≠ j.val := Fin.val_ne_of_ne hij
       refine cartan_zero_of_edge_one hij hdi ?_
       rw [mutualBraiding_bicharMatrix, typeABasis, typeABasis]
       refine typeABichar_symm_diff_disjoint q s ?_ ?_ ?_ ?_ <;>
@@ -650,8 +652,8 @@ private lemma typeABasis_reflect {K : Type*} [Field K] [CharZero K] {m : ℕ}
     funext a; simp; ring
   · have hij : i ≠ j := Ne.symm hji
     rw [(typeABasis_cartan hq s π i j hij).2]
-    have hval_ne : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
-    by_cases h1 : j.1 = i.1 + 1
+    have hval_ne : i.val ≠ j.val := Fin.val_ne_of_ne hij
+    by_cases h1 : j.val = i.val + 1
     · have hcast : j.castSucc = i.succ := Fin.ext h1
       have hsucc_ne1 : j.succ ≠ i.castSucc := fun h ↦ by
         have := congrArg Fin.val h; simp at this; omega
@@ -661,7 +663,7 @@ private lemma typeABasis_reflect {K : Type*} [Field K] [CharZero K] {m : ℕ}
         Equiv.Perm.mul_apply, hcast, Equiv.swap_apply_right,
         Equiv.swap_apply_of_ne_of_ne hsucc_ne1 hsucc_ne2]
       funext a; simp
-    · by_cases h2 : i.1 = j.1 + 1
+    · by_cases h2 : i.val = j.val + 1
       · have hsucc : j.succ = i.castSucc := Fin.ext h2.symm
         have hcast_ne1 : j.castSucc ≠ i.castSucc := fun h ↦ by
           have := congrArg Fin.val h; simp at this; omega
@@ -702,7 +704,7 @@ private lemma typeABasis_id_injective (m : ℕ) :
       rw [Finset.sum_eq_single ⟨0, hn⟩] at h0
       · simpa [stdVec, Fin.ext_iff] using h0
       · intro k _ hk
-        have hk0 : k.1 ≠ 0 := fun h ↦ hk (Fin.ext h)
+        have hk0 : k.val ≠ 0 := fun h ↦ hk (Fin.ext h)
         simp [stdVec, Fin.ext_iff, Ne.symm hk0]
       · intro h; exact absurd (Finset.mem_univ _) h
     | succ k ih =>
@@ -724,16 +726,16 @@ private lemma typeABasis_id_injective (m : ℕ) :
           · by_cases hj2 : j = ⟨k, by omega⟩
             · subst hj2
               simp [hj1, stdVec, Fin.ext_iff]
-            · have h1 : j.1 ≠ k + 1 := fun h ↦ hj1 (Fin.ext h)
-              have h2 : j.1 + 1 ≠ k + 1 := fun h ↦ hj2 (Fin.ext (by dsimp; omega))
-              have h3 : k ≠ j.1 := fun h ↦ h2 (by omega)
+            · have h1 : j.val ≠ k + 1 := fun h ↦ hj1 (Fin.ext h)
+              have h2 : j.val + 1 ≠ k + 1 := fun h ↦ hj2 (Fin.ext (by dsimp; omega))
+              have h3 : k ≠ j.val := fun h ↦ h2 (by omega)
               simp [hj1, hj2, stdVec, Fin.ext_iff, Ne.symm h1, h3]
         simp_rw [hsplit]
         simp [Finset.sum_sub_distrib]
       rw [hsum, hkprev, sub_zero] at ha
       exact ha
   ext k
-  exact hzero k.1 k.2
+  exact hzero k.val k.isLt
 
 /-- Every Heckenberger simple chain `simpleChainGDD m q S` (`q ≠ 1`) over a characteristic-zero
 field is arithmetic under standard Lean axioms. -/
@@ -742,7 +744,7 @@ theorem isArithmetic_simpleChainGDD {K : Type*} [Field K] [CharZero K] {m : ℕ}
     (simpleChainGDD m q S).IsArithmetic := by
   classical
   let s : Fin (m + 1) → Bool := fun a ↦
-    if ha : a.1 < m then decide ((⟨a.1, ha⟩ : Fin m) ∈ S) else false
+    if ha : a.val < m then decide ((⟨a.val, ha⟩ : Fin m) ∈ S) else false
   let χ := typeABichar q s
   have harith : IsArithmeticBraiding (bicharMatrix χ (typeABasis (m := m) 1)) := by
     refine isArithmeticBraiding_bicharMatrix χ (coordBox (m + 1)) (coordBox_finite (m + 1))
@@ -766,11 +768,11 @@ theorem isArithmetic_simpleChainGDD {K : Type*} [Field K] [CharZero K] {m : ℕ}
       have hne : k.castSucc ≠ k.succ := by simp [Fin.ext_iff]
       rw [typeABasis, Equiv.Perm.one_apply, Equiv.Perm.one_apply, typeABichar_diff_self q s hne]
       have hvals := typeADiag_values q s k.castSucc k.succ
-      by_cases hk : k.1 + 1 < m
+      by_cases hk : k.val + 1 < m
       · rw [simpleChainGDD_vertexLabel_of_lt q S hk]
-        have hs1 : s k.castSucc = decide (k ∈ S) := by simp [s, k.2]
-        have hs2 : s k.succ = decide ((⟨k.1 + 1, hk⟩ : Fin m) ∈ S) := by simp [s, hk]
-        by_cases h1 : k ∈ S <;> by_cases h2 : (⟨k.1 + 1, hk⟩ : Fin m) ∈ S
+        have hs1 : s k.castSucc = decide (k ∈ S) := by simp [s, k.isLt]
+        have hs2 : s k.succ = decide ((⟨k.val + 1, hk⟩ : Fin m) ∈ S) := by simp [s, hk]
+        by_cases h1 : k ∈ S <;> by_cases h2 : (⟨k.val + 1, hk⟩ : Fin m) ∈ S
         · simp [h1, h2, hvals.2.1 ⟨by simpa [h1] using hs1, by simpa [h2] using hs2⟩]
         · have hne_s : s k.castSucc ≠ s k.succ := by simp [hs1, hs2, h1, h2]
           rw [hvals.2.2 hne_s]
@@ -796,7 +798,7 @@ theorem isArithmetic_simpleChainGDD {K : Type*} [Field K] [CharZero K] {m : ℕ}
           · simp [h1, h2, hqq]
         · simp [h1, h2, hvals.1 ⟨by simpa [h1] using hs1, by simpa [h2] using hs2⟩]
       · rw [simpleChainGDD_vertexLabel_of_not_lt q S hk]
-        have hs1 : s k.castSucc = decide (k ∈ S) := by simp [s, k.2]
+        have hs1 : s k.castSucc = decide (k ∈ S) := by simp [s, k.isLt]
         have hs2 : s k.succ = false := by simp [s, hk]
         by_cases h1 : k ∈ S
         · simp [h1, hvals.2.2 (by simp [hs1, hs2, h1])]
@@ -804,7 +806,7 @@ theorem isArithmetic_simpleChainGDD {K : Type*} [Field K] [CharZero K] {m : ℕ}
     · by_cases hij : i = j
       · subst hij; simp
       · rw [ofBraiding_edgeLabel_of_ne _ hij]
-        by_cases h1 : j.1 = i.1 + 1
+        by_cases h1 : j.val = i.val + 1
         · rw [simpleChainGDD_edgeLabel_succ q S h1]
           have hcast : j.castSucc = i.succ := Fin.ext h1
           have hne1 : i.castSucc ≠ i.succ := by simp [Fin.ext_iff]
@@ -814,11 +816,11 @@ theorem isArithmetic_simpleChainGDD {K : Type*} [Field K] [CharZero K] {m : ℕ}
           simp only [Equiv.Perm.one_apply, hcast]
           rw [typeABichar_symm_diff_adj q s hne1 hne2 hne3, typeABichar_edge_val]
           have hsj : s i.succ = decide (j ∈ S) := by
-            have hlt : i.succ.1 < m := by simp; omega
-            have heq : (⟨i.succ.1, hlt⟩ : Fin m) = j := Fin.ext (by simp; omega)
+            have hlt : i.succ.val < m := by simp; omega
+            have heq : (⟨i.succ.val, hlt⟩ : Fin m) = j := Fin.ext (by simp; omega)
             simp only [s, hlt, ↓reduceDIte, heq]
           rw [hsj]; by_cases hj : j ∈ S <;> simp [hj]
-        · by_cases h2 : i.1 = j.1 + 1
+        · by_cases h2 : i.val = j.val + 1
           · rw [(simpleChainGDD m q S).edgeLabel_symm, simpleChainGDD_edgeLabel_succ q S h2]
             have hcast : i.castSucc = j.succ := Fin.ext h2
             have hne1 : j.castSucc ≠ j.succ := by simp [Fin.ext_iff]
@@ -828,12 +830,12 @@ theorem isArithmetic_simpleChainGDD {K : Type*} [Field K] [CharZero K] {m : ℕ}
             simp only [Equiv.Perm.one_apply, hcast]
             rw [typeABichar_symm_diff_adj q s hne1 hne2 hne3, typeABichar_edge_val]
             have hsi : s j.succ = decide (i ∈ S) := by
-              have hlt : j.succ.1 < m := by simp; omega
-              have heq : (⟨j.succ.1, hlt⟩ : Fin m) = i := Fin.ext (by simp; omega)
+              have hlt : j.succ.val < m := by simp; omega
+              have heq : (⟨j.succ.val, hlt⟩ : Fin m) = i := Fin.ext (by simp; omega)
               simp only [s, hlt, ↓reduceDIte, heq]
             rw [hsi]; by_cases hi : i ∈ S <;> simp [hi]
           · rw [simpleChainGDD_edgeLabel_of_not_adj q S h1 h2]
-            have hne_ij : i.1 ≠ j.1 := Fin.val_ne_of_ne hij
+            have hne_ij : i.val ≠ j.val := Fin.val_ne_of_ne hij
             rw [mutualBraiding_bicharMatrix, typeABasis, typeABasis]
             simp only [Equiv.Perm.one_apply]
             refine typeABichar_symm_diff_disjoint q s ?_ ?_ ?_ ?_ <;>

@@ -66,6 +66,8 @@ $\lambda$-rings in standard Lean axioms:
 - A. W. M. Dress and C. Siebeneicher, *The Burnside ring of the infinite cyclic group and its
   relations to the necklace algebra, $\lambda$-rings, and the universal ring of Witt vectors*,
   Advances in Mathematics 78 (1989), no. 1, 1–41. DOI: `10.1016/0001-8708(89)90027-3`.
+* Jonathan A. Huang, *A MacDonald formula for zeta functions of varieties over finite fields*,
+  arXiv:1707.03479 (2017) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -351,7 +353,7 @@ private abbrev SymSubringL (N : ℕ) (R : Type*) [CommRing R] :=
 
 private noncomputable def evalSymL {A R : Type*} [CommRing A] [CommRing R] (N : ℕ)
     (g : R →+* A) (P : BigWittVector A) : SymSubringL N R →+* A :=
-  (MvPolynomial.eval₂Hom g (fun i : Fin N ↦ (-1 : A) ^ (i.1 + 1) * coeff (i.1 + 1) (-P))).comp
+  (MvPolynomial.eval₂Hom g (fun i : Fin N ↦ (-1 : A) ^ (i.val + 1) * coeff (i.val + 1) (-P))).comp
     (MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)).symm.toAlgHom.toRingHom
 
 private lemma evalSymL_esymm {A R : Type*} [CommRing A] [CommRing R] (N : ℕ) (g : R →+* A)
@@ -359,11 +361,11 @@ private lemma evalSymL_esymm {A R : Type*} [CommRing A] [CommRing R] (N : ℕ) (
     evalSymL N g P ⟨MvPolynomial.esymm (Fin N) R k, MvPolynomial.esymm_isSymmetric (Fin N) R k⟩ =
       (-1 : A) ^ k * coeff k (-P) := by
   let i : Fin N := ⟨k - 1, by omega⟩
-  have hi : i.1 + 1 = k := by dsimp [i]; omega
+  have hi : i.val + 1 = k := by dsimp [i]; omega
   have heq : (⟨MvPolynomial.esymm (Fin N) R k, MvPolynomial.esymm_isSymmetric (Fin N) R k⟩ :
       SymSubringL N R) =
-      ⟨MvPolynomial.esymm (Fin N) R (i.1 + 1),
-        MvPolynomial.esymm_isSymmetric (Fin N) R (i.1 + 1)⟩ := by ext; rw [hi]
+      ⟨MvPolynomial.esymm (Fin N) R (i.val + 1),
+        MvPolynomial.esymm_isSymmetric (Fin N) R (i.val + 1)⟩ := by ext; rw [hi]
   rw [heq, evalSymL, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
     AlgEquiv.coe_toAlgHom, MvPolynomial.esymmAlgEquiv_symm_apply, MvPolynomial.eval₂Hom_X', hi]
 
@@ -374,9 +376,9 @@ private lemma comp_evalSymL {A B R : Type*} [CommRing A] [CommRing B] [CommRing 
   dsimp only [evalSymL, RingHom.comp_apply]
   set q := (MvPolynomial.esymmAlgEquiv (Fin N) R (Fintype.card_fin N)).symm x
   have hhom : f.comp (MvPolynomial.eval₂Hom g
-      (fun i : Fin N ↦ (-1 : A) ^ (i.1 + 1) * coeff (i.1 + 1) (-P))) =
+      (fun i : Fin N ↦ (-1 : A) ^ (i.val + 1) * coeff (i.val + 1) (-P))) =
     MvPolynomial.eval₂Hom (f.comp g)
-      (fun i : Fin N ↦ (-1 : B) ^ (i.1 + 1) * coeff (i.1 + 1) (-map f P)) := by
+      (fun i : Fin N ↦ (-1 : B) ^ (i.val + 1) * coeff (i.val + 1) (-map f P)) := by
     refine MvPolynomial.ringHom_ext (fun r ↦ by simp) (fun i ↦ ?_)
     dsimp only [RingHom.comp_apply]
     rw [MvPolynomial.eval₂Hom_X', MvPolynomial.eval₂Hom_X', map_mul, map_pow, map_neg, map_one,

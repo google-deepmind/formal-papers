@@ -39,6 +39,11 @@ support-function additivity, and Steinmetz's duality criterion.
   products and Steinmetz duality extraction from `m(r, A * (f' / f)) = o(r ^ q)`.
 * `Complex.nevanlinnaOrder_cexp_add_cexp_neg`,
   `Complex.not_isLittleO_log_characteristic_polynomial_eval`: concrete order and growth witnesses.
+
+## References
+
+* Janne Heittokangas, Katsuya Ishizaki, Kazuya Tohge, Zhi-Tao Wen, *Dual exponential polynomials
+  and a problem of Ozawa*, arXiv:2101.12473 (2021) (source licensed under CC0 1.0).
 -/
 
 public section

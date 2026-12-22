@@ -21,6 +21,11 @@ $3 \times 3$ symmetric real matrices (extending `Matrix.IsCopositive` and
 * `Matrix.isCopositive_three_iff`, `Matrix.isStrictlyCopositive_three_iff`.
 * `Matrix.coposThreeWitness`, `Matrix.coposThreeWitness_def`, `Matrix.isSymm_coposThreeWitness`,
   `Matrix.isCopositive_coposThreeWitness`, `Matrix.not_isStrictlyCopositive_coposThreeWitness`.
+
+## References
+
+* Min Li, Yisheng Song, *Strict Copositivity for a Class of 3rd Order Symmetric Tensors*,
+  arXiv:2410.08750 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

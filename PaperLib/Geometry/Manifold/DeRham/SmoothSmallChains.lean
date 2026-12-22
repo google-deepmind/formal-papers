@@ -42,6 +42,11 @@ corners).
 ## Formalization notes
 
 None.
+
+## References
+
+* Alice Petrov, *The Essence of de Rham Cohomology*, arXiv:2411.06296 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -184,7 +189,7 @@ theorem isIso_smoothSingularSubcomplex_ι_of_isEmpty (I : ModelWithCorners ℝ E
       IsIso ((smoothSingularSubcomplex I M).ι.app k) := fun k ↦ by
     have : IsEmpty ((TopCat.toSSet.obj (TopCat.of M)).obj k) := hEmpty k
     have : IsEmpty (((smoothSingularSubcomplex I M : SSet.{w})).obj k) :=
-      ⟨fun σ ↦ IsEmpty.false σ.1⟩
+      ⟨fun σ ↦ IsEmpty.false σ.val⟩
     rw [isIso_iff_bijective]
     exact ⟨Function.injective_of_subsingleton _, fun y ↦ isEmptyElim y⟩
   exact NatIso.isIso_of_isIso_app _
@@ -272,15 +277,15 @@ def smoothSmallSingularSubcomplexMap {E' H' : Type*} [NormedAddCommGroup E'] [No
     ((smoothSmallSingularSubcomplex I M U).ι ≫
       TopCat.toSSet.map (TopCat.ofHom ⟨f, hf.continuous⟩)) (by
         rintro n _ ⟨σ, rfl⟩
-        refine ⟨smoothSingularSubcomplex_le_preimage hf n σ.2.1, ?_⟩
+        refine ⟨smoothSingularSubcomplex_le_preimage hf n σ.property.1, ?_⟩
         rw [TopCat.mem_smallSingularSubcomplex_iff]
-        have hmem := (TopCat.mem_smallSingularSubcomplex_iff (TopCat.of M) U σ.1).mp σ.2.2
+        have hmem := (TopCat.mem_smallSingularSubcomplex_iff (TopCat.of M) U σ.val).mp σ.property.2
         obtain ⟨i, hi⟩ := hmem
         refine ⟨r i, ?_⟩
         rintro _ ⟨z, rfl⟩
-        have hz : ((TopCat.of M).toSSetObjEquiv n σ.1) z ∈ U i := hi ⟨z, rfl⟩
+        have hz : ((TopCat.of M).toSSetObjEquiv n σ.val) z ∈ U i := hi ⟨z, rfl⟩
         exact hUV i (by
-          change ((TopCat.of M).toSSetObjEquiv n σ.1) z ∈ U i
+          change ((TopCat.of M).toSSetObjEquiv n σ.val) z ∈ U i
           exact hz))
 
 @[reassoc (attr := simp)]
@@ -340,7 +345,7 @@ lemma mem_smoothSmallSingularChains_iff {n : ℕ}
 
 lemma ιChainComplex_mem_smoothSmallSingularChains {n : ℕ}
     (σ : (smoothSmallSingularSubcomplex I M U : SSet.{w}) _⦋n⦌) :
-    (smoothSingularSubcomplex I M : SSet.{w}).ιChainComplex ⟨σ.1, σ.2.1⟩ ∈
+    (smoothSingularSubcomplex I M : SSet.{w}).ιChainComplex ⟨σ.val, σ.property.1⟩ ∈
       smoothSmallSingularChains R U n :=
   (mem_smoothSmallSingularChains_iff _).2
     ⟨(smoothSmallSingularSubcomplex I M U : SSet.{w}).ιChainComplex σ, by
@@ -425,13 +430,13 @@ private lemma subcomplexChain_eq_smoothSmall_of_small {m k : ℕ}
     (σ : (smoothSingularSubcomplex I M : SSet.{w}) _⦋m⦌)
     (c : (Fin (k + 1) → StdSimplex ℝ (Fin (m + 1))) →₀ ℤ)
     (hc : ∀ v ∈ c.support, ∃ i, Set.range
-      (((TopCat.of M).toSSetObjEquiv _ σ.1).comp (StdSimplex.continuousAffineMapMk v)) ⊆ U i) :
+      (((TopCat.of M).toSSetObjEquiv _ σ.val).comp (StdSimplex.continuousAffineMapMk v)) ⊆ U i) :
     ∃ f : R ⟶ ((smoothSmallSingularSubcomplex I M U : SSet.{w}).chainComplex R).X k,
       f ≫ (SSet.chainComplexMap (smoothSmallSingularSubcomplexι U) R).f k =
         AffineChain.subcomplexChain R (smoothSingularSubcomplex I M) σ k c := by
   classical
   have hs : ∀ t : Finset (Fin (k + 1) → StdSimplex ℝ (Fin (m + 1))),
-      (∀ v ∈ t, ∃ i, Set.range (((TopCat.of M).toSSetObjEquiv _ σ.1).comp
+      (∀ v ∈ t, ∃ i, Set.range (((TopCat.of M).toSSetObjEquiv _ σ.val).comp
         (StdSimplex.continuousAffineMapMk v)) ⊆ U i) →
       ∃ f : R ⟶ ((smoothSmallSingularSubcomplex I M U : SSet.{w}).chainComplex R).X k,
         f ≫ (SSet.chainComplexMap (smoothSmallSingularSubcomplexι U) R).f k =
@@ -445,7 +450,7 @@ private lemma subcomplexChain_eq_smoothSmall_of_small {m k : ℕ}
     | empty => exact ⟨0, by simp⟩
     | insert a t ha ih =>
       obtain ⟨f_t, hf_t⟩ := ih (fun v hv ↦ ht v (Finset.mem_insert_of_mem hv))
-      have ha_small : ∃ i, Set.range (((TopCat.of M).toSSetObjEquiv _ σ.1).comp
+      have ha_small : ∃ i, Set.range (((TopCat.of M).toSSetObjEquiv _ σ.val).comp
           (StdSimplex.continuousAffineMapMk a)) ⊆ U i :=
         ht a (Finset.mem_insert_self a t)
       let τa : (smoothSmallSingularSubcomplex I M U : SSet.{w}) _⦋k⦌ :=
@@ -474,7 +479,7 @@ private lemma exists_iterate_smoothSubdivision_factor_small (hU : ∀ i, IsOpen 
             (End.of (subcomplexSubdivisionChainMap R (smoothSingularSubcomplex I M)) ^ n).asHom.f
               k := by
   obtain ⟨n₀, hn₀⟩ := ContinuousMap.exists_forall_mem_support_subdivision_iterate_range_subset
-    ((TopCat.of M).toSSetObjEquiv _ σ.1) hU hcov k
+    ((TopCat.of M).toSSetObjEquiv _ σ.val) hU hcov k
   refine ⟨n₀, fun n hn ↦ ?_⟩
   obtain ⟨f, hf⟩ := subcomplexChain_eq_smoothSmall_of_small (R := R) (U := U) σ
     ((AffineChain.subdivision _ k)^[n] (AffineChain.simplex k))
@@ -520,10 +525,10 @@ theorem mem_smoothSmallSingularChains_ιChainComplex_comp_pow (hU : ∀ i, IsOpe
 @[simp]
 lemma smoothSubdivisionOrder_eq_zero {n : ℕ}
     {σ : (smoothSingularSubcomplex I M : SSet.{w}) _⦋n⦌}
-    (hσ : σ.1 ∈ (smoothSmallSingularSubcomplex I M U).obj (op ⦋n⦌)) :
+    (hσ : σ.val ∈ (smoothSmallSingularSubcomplex I M U).obj (op ⦋n⦌)) :
     smoothSubdivisionOrder R U σ = 0 :=
   Nat.le_zero.1 (Nat.sInf_le (by
-    simpa using ιChainComplex_mem_smoothSmallSingularChains (R := R) ⟨σ.1, hσ⟩))
+    simpa using ιChainComplex_mem_smoothSmallSingularChains (R := R) ⟨σ.val, hσ⟩))
 
 /-- The subdivision depth of a smooth singular simplex: a number of barycentric subdivisions after
 which the simplex and all of its iterated faces are subordinate to `U`. -/
@@ -554,7 +559,7 @@ lemma smoothSubdivisionDepth_δ_le (n : ℕ)
 @[simp]
 lemma smoothSubdivisionDepth_eq_zero :
     ∀ (n : ℕ) (σ : (smoothSingularSubcomplex I M : SSet.{w}) _⦋n⦌),
-      σ.1 ∈ (smoothSmallSingularSubcomplex I M U).obj (op ⦋n⦌) →
+      σ.val ∈ (smoothSmallSingularSubcomplex I M U).obj (op ⦋n⦌) →
         smoothSubdivisionDepth R U n σ = 0 := by
   intro n
   induction n with
@@ -564,7 +569,7 @@ lemma smoothSubdivisionDepth_eq_zero :
     rw [smoothSubdivisionDepth, smoothSubdivisionOrder_eq_zero R U hσ,
       Nat.max_eq_right (Nat.zero_le _)]
     exact Nat.le_zero.1 (Finset.sup_le fun j _ ↦ by
-      have hj : ((smoothSingularSubcomplex I M : SSet.{w}).δ j σ).1 ∈
+      have hj : ((smoothSingularSubcomplex I M : SSet.{w}).δ j σ).val ∈
           (smoothSmallSingularSubcomplex I M U).obj (op ⦋n⦌) :=
         (smoothSmallSingularSubcomplex I M U).map (SimplexCategory.δ j).op hσ
       exact (ih _ hj).le)
@@ -624,7 +629,7 @@ lemma ι_comp_smoothSmallApproxHom (i j : ℕ) :
       smoothSmallApproxHom (I := I) (M := M) R U i j = 0 := by
   ext τ
   rw [← Category.assoc, SSet.ι_chainComplexMap_f]
-  have h1 : ((smoothSmallSingularSubcomplexι (I := I) (M := M) U).app (op ⦋i⦌) τ).1 = τ.1 := rfl
+  have h1 : ((smoothSmallSingularSubcomplexι (I := I) (M := M) U).app (op ⦋i⦌) τ).val = τ.val := rfl
   have h2 : (smoothSingularSubcomplex I M : SSet.{w}).ιChainComplex
         ((smoothSmallSingularSubcomplexι (I := I) (M := M) U).app (op ⦋i⦌) τ) ≫
       smoothSmallApproxHom (I := I) (M := M) R U i j =
@@ -890,18 +895,18 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 smooth simplex of `W`. -/
 lemma mem_smoothSingularSubcomplex_opens_of_coe {W : Opens M} {n : SimplexCategoryᵒᵖ}
     (σ : (smoothSingularSubcomplex I M : SSet.{w}).obj n)
-    (h : Set.range ((TopCat.of M).toSSetObjEquiv n σ.1) ⊆ (W : Set M))
+    (h : Set.range ((TopCat.of M).toSSetObjEquiv n σ.val) ⊆ (W : Set M))
     (fW : C(Convexity.StdSimplex ℝ (Fin (n.unop.len + 1)), ↥W))
-    (hfW : ∀ z, (fW z : M) = ((TopCat.of M).toSSetObjEquiv n σ.1) z) :
+    (hfW : ∀ z, (fW z : M) = ((TopCat.of M).toSSetObjEquiv n σ.val) z) :
     ((TopCat.of ↥W).toSSetObjEquiv n).symm fW ∈ (smoothSingularSubcomplex I ↥W).obj n := by
   rw [mem_smoothSingularSubcomplex_iff, ContMDiffOnSubset]
   intro x
-  have hσ := (mem_smoothSingularSubcomplex_iff σ.1).mp σ.2
+  have hσ := (mem_smoothSingularSubcomplex_iff σ.val).mp σ.property
   rw [ContMDiffOnSubset] at hσ
   obtain ⟨U_x, hUx, g, hg, hgf⟩ := hσ x
   have hg_x : g x ∈ (W : Set M) := by
     have hxe := hgf x (mem_of_mem_nhds hUx)
-    change g x = (TopCat.of M).toSSetObjEquiv n σ.1 (fullSimplexEquivStdSimplex _ x) at hxe
+    change g x = (TopCat.of M).toSSetObjEquiv n σ.val (fullSimplexEquivStdSimplex _ x) at hxe
     rw [hxe]
     exact h ⟨_, rfl⟩
   have hgcont : ContinuousAt g x := hg.continuousOn.continuousAt hUx
@@ -931,42 +936,42 @@ lemma mem_smoothSingularSubcomplex_opens_of_coe {W : Opens M} {n : SimplexCatego
 smooth simplex of `W`. -/
 def smoothToOpensCodRestrict (W : Opens M) {n : SimplexCategoryᵒᵖ}
     (σ : (smoothSingularSubcomplex I M : SSet.{w}).obj n)
-    (h : Set.range ((TopCat.of M).toSSetObjEquiv n σ.1) ⊆ (W : Set M)) :
+    (h : Set.range ((TopCat.of M).toSSetObjEquiv n σ.val) ⊆ (W : Set M)) :
     (smoothSingularSubcomplex I ↥W : SSet.{w}).obj n :=
   let fW : C(Convexity.StdSimplex ℝ (Fin (n.unop.len + 1)), ↥W) :=
-    ⟨fun z ↦ ⟨((TopCat.of M).toSSetObjEquiv n σ.1) z, h ⟨z, rfl⟩⟩,
-      continuous_induced_rng.mpr ((TopCat.of M).toSSetObjEquiv n σ.1).continuous⟩
+    ⟨fun z ↦ ⟨((TopCat.of M).toSSetObjEquiv n σ.val) z, h ⟨z, rfl⟩⟩,
+      continuous_induced_rng.mpr ((TopCat.of M).toSSetObjEquiv n σ.val).continuous⟩
   ⟨((TopCat.of ↥W).toSSetObjEquiv n).symm fW,
     mem_smoothSingularSubcomplex_opens_of_coe σ h fW fun _ ↦ rfl⟩
 
 lemma smoothToOpensCodRestrict_coe (W : Opens M) {n : SimplexCategoryᵒᵖ}
     (σ : (smoothSingularSubcomplex I M : SSet.{w}).obj n)
-    (h : Set.range ((TopCat.of M).toSSetObjEquiv n σ.1) ⊆ (W : Set M)) :
-    (smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtype_val).app n
+    (h : Set.range ((TopCat.of M).toSSetObjEquiv n σ.val) ⊆ (W : Set M)) :
+    (smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtypeVal).app n
         (smoothToOpensCodRestrict W σ h) = σ := by
   apply Subtype.ext
   apply ((TopCat.of M).toSSetObjEquiv n).injective
   ext z
   have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app
     (smoothSingularSubcomplexMap_ι (I := I) (J := I) (M := ↥W) (N := M)
-      (φ := Subtype.val) contMDiff_subtype_val) n) (smoothToOpensCodRestrict W σ h)
+      (φ := Subtype.val) contMDiff_subtypeVal) n) (smoothToOpensCodRestrict W σ h)
   have h2 :
       ((TopCat.of M).toSSetObjEquiv n
-          (((smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtype_val) ≫
+          (((smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtypeVal) ≫
             (smoothSingularSubcomplex I M).ι).app n (smoothToOpensCodRestrict W σ h))) z =
         ((TopCat.of M).toSSetObjEquiv n
-          ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).app n
-            (smoothToOpensCodRestrict W σ h).1)) z := by
+          ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).app n
+            (smoothToOpensCodRestrict W σ h).val)) z := by
     rw [h1]
     rfl
   change ((TopCat.of M).toSSetObjEquiv n
-      (((smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtype_val) ≫
+      (((smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtypeVal) ≫
         (smoothSingularSubcomplex I M).ι).app n (smoothToOpensCodRestrict W σ h))) z = _
   rw [h2, TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
-  change ((((TopCat.of ↥W).toSSetObjEquiv n) (smoothToOpensCodRestrict W σ h).1) z).1 = _
-  have h3 : ((TopCat.of ↥W).toSSetObjEquiv n) (smoothToOpensCodRestrict W σ h).1 =
-      ⟨fun z ↦ ⟨((TopCat.of M).toSSetObjEquiv n σ.1) z, h ⟨z, rfl⟩⟩,
-        continuous_induced_rng.mpr ((TopCat.of M).toSSetObjEquiv n σ.1).continuous⟩ := by
+  change ((((TopCat.of ↥W).toSSetObjEquiv n) (smoothToOpensCodRestrict W σ h).val) z).val = _
+  have h3 : ((TopCat.of ↥W).toSSetObjEquiv n) (smoothToOpensCodRestrict W σ h).val =
+      ⟨fun z ↦ ⟨((TopCat.of M).toSSetObjEquiv n σ.val) z, h ⟨z, rfl⟩⟩,
+        continuous_induced_rng.mpr ((TopCat.of M).toSSetObjEquiv n σ.val).continuous⟩ := by
     change ((TopCat.of ↥W).toSSetObjEquiv n) (((TopCat.of ↥W).toSSetObjEquiv n).symm _) = _
     rw [Equiv.apply_symm_apply]
   rw [h3]
@@ -978,22 +983,22 @@ lemma mem_range_smoothSingularSubcomplexMap_subtypeVal_iff (W : Opens M)
     (n : SimplexCategoryᵒᵖ) (σ : (smoothSingularSubcomplex I M : SSet.{w}).obj n) :
     σ ∈ (SSet.Subcomplex.range
         (smoothSingularSubcomplexMap (I := I) (Subtype.val : W → M)
-          contMDiff_subtype_val)).obj n ↔
-      Set.range ((TopCat.of M).toSSetObjEquiv n σ.1) ⊆ (W : Set M) := by
+          contMDiff_subtypeVal)).obj n ↔
+      Set.range ((TopCat.of M).toSSetObjEquiv n σ.val) ⊆ (W : Set M) := by
   constructor
   · rintro ⟨τ, rfl⟩ _ ⟨z, rfl⟩
     have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app
       (smoothSingularSubcomplexMap_ι (I := I) (J := I) (M := ↥W) (N := M)
-        (φ := Subtype.val) contMDiff_subtype_val) n) τ
+        (φ := Subtype.val) contMDiff_subtypeVal) n) τ
     change ((TopCat.of M).toSSetObjEquiv n
-        (((smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtype_val) ≫
+        (((smoothSingularSubcomplexMap (Subtype.val : W → M) contMDiff_subtypeVal) ≫
           (smoothSingularSubcomplex I M).ι).app n τ)) z ∈ (W : Set M)
     rw [h1]
     change ((TopCat.of M).toSSetObjEquiv n
-        ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).app n
-          τ.1)) z ∈ (W : Set M)
+        ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).app n
+          τ.val)) z ∈ (W : Set M)
     rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
-    exact (((TopCat.of ↥W).toSSetObjEquiv n τ.1) z).2
+    exact (((TopCat.of ↥W).toSSetObjEquiv n τ.val) z).property
   · intro h
     exact ⟨smoothToOpensCodRestrict W σ h, smoothToOpensCodRestrict_coe W σ h⟩
 
@@ -1018,33 +1023,33 @@ def toSmoothSmallSingularSubcomplex {ι : Type*} (U : ι → Set M) {A : Opens M
     (smoothSingularSubcomplex I ↥A : SSet.{w}) ⟶
       (smoothSmallSingularSubcomplex I M U : SSet.{w}) :=
   SSet.Subcomplex.lift
-    ((smoothSingularSubcomplexMap (Subtype.val : A → M) contMDiff_subtype_val) ≫
+    ((smoothSingularSubcomplexMap (Subtype.val : A → M) contMDiff_subtypeVal) ≫
       (smoothSingularSubcomplex I M).ι) (by
         rintro n _ ⟨σ, rfl⟩
         rw [mem_smoothSmallSingularSubcomplex_iff]
         refine ⟨((smoothSingularSubcomplexMap (I := I) (Subtype.val : A → M)
-            contMDiff_subtype_val).app n σ).2, ?_⟩
+            contMDiff_subtypeVal).app n σ).property, ?_⟩
         rw [TopCat.mem_smallSingularSubcomplex_iff]
         refine ⟨i, ?_⟩
         rintro _ ⟨z, rfl⟩
         have h1 := ConcreteCategory.congr_hom (NatTrans.congr_app
           (smoothSingularSubcomplexMap_ι (I := I) (J := I) (M := ↥A) (N := M)
-            (φ := Subtype.val) contMDiff_subtype_val) n) σ
+            (φ := Subtype.val) contMDiff_subtypeVal) n) σ
         change ((TopCat.of M).toSSetObjEquiv n
-            (((smoothSingularSubcomplexMap (Subtype.val : A → M) contMDiff_subtype_val) ≫
+            (((smoothSingularSubcomplexMap (Subtype.val : A → M) contMDiff_subtypeVal) ≫
               (smoothSingularSubcomplex I M).ι).app n σ)) z ∈ U i
         rw [h1]
         change ((TopCat.of M).toSSetObjEquiv n
-            ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).app n
-              σ.1)) z ∈ U i
+            ((TopCat.toSSet.map (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).app n
+              σ.val)) z ∈ U i
         rw [TauCeti.TopCat.toSSetObjEquiv_toSSet_map_app]
-        exact hA (((TopCat.of ↥A).toSSetObjEquiv n σ.1) z).2)
+        exact hA (((TopCat.of ↥A).toSSetObjEquiv n σ.val) z).property)
 
 @[reassoc (attr := simp)]
 lemma toSmoothSmallSingularSubcomplex_homOfLE {ι : Type*} (U : ι → Set M) {A : Opens M} {i : ι}
     (hA : (A : Set M) ⊆ U i) :
     toSmoothSmallSingularSubcomplex (I := I) U hA ≫ smoothSmallSingularSubcomplexι U =
-      smoothSingularSubcomplexMap (Subtype.val : A → M) contMDiff_subtype_val := by
+      smoothSingularSubcomplexMap (Subtype.val : A → M) contMDiff_subtypeVal := by
   rw [← cancel_mono (smoothSingularSubcomplex I M).ι, Category.assoc]
   have h1 : smoothSmallSingularSubcomplexι (I := I) (M := M) U ≫ (smoothSingularSubcomplex I M).ι =
       (smoothSmallSingularSubcomplex I M U).ι :=
@@ -1086,11 +1091,11 @@ theorem isPushout_smoothSingularSubcomplex_inter_small (U V : Opens M) :
         ((Matrix.cons_val_one (U : Set M) ![(V : Set M)]).trans
           (Matrix.cons_val_zero (V : Set M) ![])).superset) := by
   let fI := smoothSingularSubcomplexMap (I := I) (J := I)
-    (Subtype.val : (U ⊓ V : Opens M) → M) contMDiff_subtype_val
+    (Subtype.val : (U ⊓ V : Opens M) → M) contMDiff_subtypeVal
   let fU := smoothSingularSubcomplexMap (I := I) (J := I)
-    (Subtype.val : U → M) contMDiff_subtype_val
+    (Subtype.val : U → M) contMDiff_subtypeVal
   let fV := smoothSingularSubcomplexMap (I := I) (J := I)
-    (Subtype.val : V → M) contMDiff_subtype_val
+    (Subtype.val : V → M) contMDiff_subtypeVal
   let A := SSet.Subcomplex.range fI
   let B := SSet.Subcomplex.range fU
   let C := SSet.Subcomplex.range fV
@@ -1112,13 +1117,13 @@ theorem isPushout_smoothSingularSubcomplex_inter_small (U V : Opens M) :
     simp only [D, SSet.Subcomplex.preimage_obj, Set.mem_preimage, Subfunctor.ι_app,
       mem_smoothSmallSingularSubcomplex_iff, TopCat.mem_smallSingularSubcomplex_iff,
       Fin.exists_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-    exact ⟨fun h ↦ ⟨σ.2, h⟩, fun h ↦ h.2⟩
+    exact ⟨fun h ↦ ⟨σ.property, h⟩, fun h ↦ h.2⟩
   have sq : SSet.Subcomplex.BicartSq A B C D := ⟨h_sup, h_inf⟩
-  have hi : Mono fI := mono_smoothSingularSubcomplexMap_of_injective contMDiff_subtype_val
+  have hi : Mono fI := mono_smoothSingularSubcomplexMap_of_injective contMDiff_subtypeVal
     Subtype.val_injective
-  have hu : Mono fU := mono_smoothSingularSubcomplexMap_of_injective contMDiff_subtype_val
+  have hu : Mono fU := mono_smoothSingularSubcomplexMap_of_injective contMDiff_subtypeVal
     Subtype.val_injective
-  have hv : Mono fV := mono_smoothSingularSubcomplexMap_of_injective contMDiff_subtype_val
+  have hv : Mono fV := mono_smoothSingularSubcomplexMap_of_injective contMDiff_subtypeVal
     Subtype.val_injective
   let eD₁ : (smoothSmallSingularSubcomplex I M ![(U : Set M), (V : Set M)] : SSet.{w}) ⟶
       (smoothSingularSubcomplex I M : SSet.{w}) :=
@@ -1127,12 +1132,12 @@ theorem isPushout_smoothSingularSubcomplex_inter_small (U V : Opens M) :
       (D : SSet.{w}) :=
     SSet.Subcomplex.lift eD₁ (by
       rintro n _ ⟨σ, rfl⟩
-      exact σ.2)
+      exact σ.property)
   let eD_inv : (D : SSet.{w}) ⟶
       (smoothSmallSingularSubcomplex I M ![(U : Set M), (V : Set M)] : SSet.{w}) :=
     SSet.Subcomplex.lift (D.ι ≫ (smoothSingularSubcomplex I M).ι) (by
       rintro n _ ⟨σ, rfl⟩
-      exact σ.2)
+      exact σ.property)
   have heD_ι : eD ≫ D.ι ≫ (smoothSingularSubcomplex I M).ι =
       (smoothSmallSingularSubcomplex I M ![(U : Set M), (V : Set M)]).ι := by
     rw [← Category.assoc]

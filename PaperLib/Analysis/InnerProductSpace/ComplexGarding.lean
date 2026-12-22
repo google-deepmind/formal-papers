@@ -47,7 +47,7 @@ estimates over any `[RCLike 𝕜]` Hilbert space (unifying `ℝ` and `ℂ`).
   `InnerProductSpace.continuousLinearEquivOfGardingConjLinear`: physics/PDE-order sesquilinear
   forms `A : V →L[𝕜] V →L⋆[𝕜] 𝕜` (linear in the first slot, conjugate-linear in the second) with
   `⟪v, rieszOpOfSesq A u⟫_𝕜 = A u v` and Fredholm index zero under Gårding's inequality.
-* `IsCompactOperator.withLpProdMap`, `InnerProductSpace.garding_coupled_prod_of_bound`: coupled
+* `InnerProductSpace.garding_coupled_prod_of_bound`: coupled
   product-Hilbert `WithLp 2 (V₁ × V₂)` Gårding combination lemma for block variational systems.
 * `InnerProductSpace.exists_isSesqCoercive_nonHermitian_complex`,
   `InnerProductSpace.exists_garding_not_isSesqCoercive_equiv_complex`,
@@ -786,29 +786,6 @@ end PDEOrderGarding
 end InnerProductSpace
 
 section CoupledProductGarding
-
-/-- The `L^p` block sum `J₁.withLpProdMap p J₂` of two compact continuous linear maps is compact. -/
-theorem IsCompactOperator.withLpProdMap {p : ℝ≥0∞} {𝕜 V₁ V₂ H₁ H₂ : Type*}
-    [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup V₁] [NormedSpace 𝕜 V₁]
-    [SeminormedAddCommGroup V₂] [NormedSpace 𝕜 V₂]
-    [SeminormedAddCommGroup H₁] [NormedSpace 𝕜 H₁]
-    [SeminormedAddCommGroup H₂] [NormedSpace 𝕜 H₂]
-    {J₁ : V₁ →L[𝕜] H₁} {J₂ : V₂ →L[𝕜] H₂}
-    (hJ₁ : IsCompactOperator J₁) (hJ₂ : IsCompactOperator J₂) :
-    IsCompactOperator (J₁.withLpProdMap p J₂) := by
-  rw [isCompactOperator_iff_exists_mem_nhds_image_subset_compact] at hJ₁ hJ₂ ⊢
-  obtain ⟨U₁, hU₁, K₁, hK₁, hsub₁⟩ := hJ₁
-  obtain ⟨U₂, hU₂, K₂, hK₂, hsub₂⟩ := hJ₂
-  let eV := WithLp.prodContinuousLinearEquiv p 𝕜 V₁ V₂
-  let eH := WithLp.prodContinuousLinearEquiv p 𝕜 H₁ H₂
-  refine ⟨eV ⁻¹' (U₁ ×ˢ U₂), eV.continuous.continuousAt.preimage_mem_nhds ?_,
-    eH.symm '' (K₁ ×ˢ K₂), (hK₁.prod hK₂).image eH.symm.continuous, ?_⟩
-  · rw [map_zero]
-    exact prod_mem_nhds hU₁ hU₂
-  · rintro _ ⟨x, hx, rfl⟩
-    exact ⟨(J₁ x.fst, J₂ x.snd), ⟨hsub₁ ⟨x.fst, hx.1, rfl⟩, hsub₂ ⟨x.snd, hx.2, rfl⟩⟩,
-      (ContinuousLinearMap.withLpProdMap_apply J₁ J₂ x).symm⟩
 
 namespace InnerProductSpace
 

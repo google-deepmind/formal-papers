@@ -48,6 +48,11 @@ Mittag–Leffler bounds for $\rho \ge 0$, and an explicit sharpness counterexamp
   `MeasureTheory.exists_not_tempered_fractional_gronwall_mittagLeffler_of_neg_rho`: tempered
   fractional Gronwall resolvent kernel, almost-everywhere and pointwise Gronwall bounds,
   Mittag–Leffler bounds for $\rho \ge 0$, and negative-tempering sharpness counterexample.
+
+## References
+
+* Hanaa Zitane, Delfim F. M. Torres, *Finite time stability of tempered fractional systems with
+  time delays*, arXiv:2311.06608 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

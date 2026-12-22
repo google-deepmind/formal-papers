@@ -58,6 +58,12 @@ and Olenko's weighted Bessel supremum bound:
 * `PaperLib.Real.abs_besselKImag_le_exp_neg_mul_besselK_zero`,
   `PaperLib.Real.olenkoWeightedBesselBound_of_mem_Ioc_half`,
   `PaperLib.Real.olenkoWeightedBesselBound_one`.
+
+## References
+
+* S. Yakubovich, *Upper bounds and asymptotic expansion for Macdonald's function and the
+  summability of the Kontorovich-Lebedev integrals*, arXiv:2211.03435 (2022) (source licensed
+  under CC0 1.0).
 -/
 
 public section

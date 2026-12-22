@@ -55,6 +55,11 @@ The proof proceeds in two stages:
   `ProbabilityTheory.lowther_not_symm_counterexample`,
   `ProbabilityTheory.lowther_not_concave_counterexample`: counterexamples showing necessity of
   independence, symmetry, and concavity.
+
+## References
+
+* Aryeh Kontorovich, *On the tensorization of the variational distance*, arXiv:2409.10368 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -285,19 +290,19 @@ private lemma exists_fin_hinge_sum_eq_of_concaveOn {f : ℝ → ℝ}
     refine div_nonneg ?_ (sub_pos.mpr hlt).le
     exact sub_nonneg.mpr (hf_mono (hnodes_nonneg _) (hnodes_nonneg _) hlt.le)
   let tailSlope : Fin (m + 1) → ℝ := fun k ↦
-    if hk : k.1 < m then slope ⟨k.1, hk⟩ else 0
+    if hk : k.val < m then slope ⟨k.val, hk⟩ else 0
   have htailSlope_last : tailSlope (Fin.last m) = 0 := by
     simp [tailSlope]
   have htailSlope_castSucc (j : Fin m) : tailSlope j.castSucc = slope j := by
-    simp [tailSlope, j.2]
+    simp [tailSlope, j.isLt]
   let c : Fin m → ℝ := fun j ↦ tailSlope j.castSucc - tailSlope j.succ
   let u : Fin m → ℝ := fun j ↦ nodes j.succ
   refine ⟨m, c, u, ?_, fun j ↦ hnodes_nonneg j.succ, ?_⟩
   · intro j
     dsimp [c]
     rw [htailSlope_castSucc]
-    by_cases hj : j.1 + 1 < m
-    · let j1 : Fin m := ⟨j.1 + 1, hj⟩
+    by_cases hj : j.val + 1 < m
+    · let j1 : Fin m := ⟨j.val + 1, hj⟩
       have hsucc_eq : tailSlope j.succ = slope j1 := by
         simp only [tailSlope, Fin.val_succ, hj, ↓reduceDIte]
         rfl
@@ -312,7 +317,7 @@ private lemma exists_fin_hinge_sum_eq_of_concaveOn {f : ℝ → ℝ}
       dsimp only [slope]
       exact hf_conc.slope_anti_adjacent (hnodes_nonneg _) (hnodes_nonneg _) h1 h2
     · have hj_eq : j.succ = Fin.last m := by
-        ext; change j.1 + 1 = m; have := j.2; omega
+        ext; change j.val + 1 = m; have := j.isLt; omega
       rw [hj_eq, htailSlope_last, sub_zero]
       exact hslope_nonneg j
   · intro x hxS
@@ -327,9 +332,9 @@ private lemma exists_fin_hinge_sum_eq_of_concaveOn {f : ℝ → ℝ}
     have hparts := sum_parts_fin tailSlope htailSlope_last h hh0
     have hstep (j : Fin m) :
         tailSlope j.castSucc * (h j.succ - h j.castSucc) =
-          if j.1 < r.1 then f (nodes j.succ) - f (nodes j.castSucc) else 0 := by
+          if j.val < r.val then f (nodes j.succ) - f (nodes j.castSucc) else 0 := by
       rw [htailSlope_castSucc]
-      by_cases hjr : j.1 < r.1
+      by_cases hjr : j.val < r.val
       · simp only [hjr, ↓reduceIte]
         have hle1 : nodes j.castSucc ≤ nodes r :=
           nodes.monotone (Fin.le_iff_val_le_val.2 (by simp; omega))
@@ -348,7 +353,7 @@ private lemma exists_fin_hinge_sum_eq_of_concaveOn {f : ℝ → ℝ}
         rw [min_eq_left hle2, min_eq_left hle1, sub_self, mul_zero]
     have htele :
         ∀ (r' : Fin (m + 1)),
-          (∑ j : Fin m, if j.1 < r'.1 then f (nodes j.succ) - f (nodes j.castSucc) else 0) =
+          (∑ j : Fin m, if j.val < r'.val then f (nodes j.succ) - f (nodes j.castSucc) else 0) =
             f (nodes r') := by
       intro r'
       induction r' using Fin.induction with
@@ -356,13 +361,13 @@ private lemma exists_fin_hinge_sum_eq_of_concaveOn {f : ℝ → ℝ}
         simp [hnodes0, hf0]
       | succ i ih =>
         have hsplit (j : Fin m) :
-            (if j.1 < i.succ.1 then f (nodes j.succ) - f (nodes j.castSucc) else 0) =
-              (if j.1 < i.1 then f (nodes j.succ) - f (nodes j.castSucc) else 0) +
+            (if j.val < i.succ.val then f (nodes j.succ) - f (nodes j.castSucc) else 0) =
+              (if j.val < i.val then f (nodes j.succ) - f (nodes j.castSucc) else 0) +
                 (if j = i then f (nodes j.succ) - f (nodes j.castSucc) else 0) := by
           by_cases hjeq : j = i
           · subst hjeq; simp [Fin.val_succ]
-          · have hne : j.1 ≠ i.1 := fun hv ↦ hjeq (Fin.ext hv)
-            have hiff : j.1 < i.succ.1 ↔ j.1 < i.1 := by simp only [Fin.val_succ]; omega
+          · have hne : j.val ≠ i.val := fun hv ↦ hjeq (Fin.ext hv)
+            have hiff : j.val < i.succ.val ↔ j.val < i.val := by simp only [Fin.val_succ]; omega
             simp only [hjeq, ↓reduceIte, add_zero, hiff]
         simp_rw [hsplit]
         rw [Finset.sum_add_distrib, Finset.sum_ite_eq']

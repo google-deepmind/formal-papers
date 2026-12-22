@@ -34,6 +34,11 @@ words `ℕ → α` beyond squares and overlaps:
   `List.length_le_five_of_isCubefreeWord_of_isWeaklySquarefreeWord`.
 - `List.isSquarefreeFast`, `List.isCubefreeFast`, `List.isOverlapFreeFast`,
   `List.isWeaklySquarefreeFast`.
+
+## References
+
+* Boris Zolotov, *Another Solution to the Thue Problem of Non-Repeating Words*, arXiv:1505.00019
+  (2015) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

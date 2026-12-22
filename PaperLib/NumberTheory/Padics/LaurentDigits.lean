@@ -1,8 +1,9 @@
 module
 
 public import PaperLib.NumberTheory.Padics.DigitPeriodicity
+public import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import Mathlib.NumberTheory.Padics.PadicIntegers
 
 /-!
 # Canonical Laurent Base-$p$ Digits on $\mathbb{Q}_p$
@@ -19,9 +20,10 @@ $\mathbb{Q}_p \setminus \mathbb{Z}_p$.
 
 ## Main declarations
 
-- `Padic.unitPart`, `Padic.coe_unitPart_mul_zpow`, `Padic.isUnit_unitPart`,
-  `Padic.unitPart_mul_zpow`: canonical $p$-adic unit part $u(x) = x p^{-v_p(x)} \in \mathbb{Z}_p$
-  (with $u(0) = 0$) and its shift invariance under powers of $p$.
+- `Padic.unitPart_def`, `Padic.coe_unitPart_mul_zpow`, `Padic.isUnit_unitPart`,
+  `Padic.unitPart_mul_zpow`: properties of the canonical $p$-adic unit part
+  `Padic.unitPart` ($u(x) = x p^{-v_p(x)} \in \mathbb{Z}_p$, from `TauCeti`) and its shift
+  invariance under powers of $p$.
 - `Padic.digit`, `Padic.digit_lt`, `Padic.digit_eq_zero_of_lt_valuation`,
   `Padic.digit_valuation_ne_zero`, `Padic.digit_mul_zpow`, `Padic.digit_mul_zpow_sub`,
   `Padic.digit_div_pow`, `Padic.digit_coe_natCast`, `Padic.digit_coe_of_neg`: canonical Laurent
@@ -41,6 +43,11 @@ $\mathbb{Q}_p \setminus \mathbb{Z}_p$.
   `Padic.lacunaryTriangular_div_p_notMem_range_ratCast`: non-integral rational ($p^{-1}$) and
   irrational ($p^{-1} \sum_{k=0}^{\infty} p^{k(k+1)/2}$) witnesses in
   $\mathbb{Q}_p \setminus \mathbb{Z}_p$.
+
+## References
+
+* R. Belhadef, H-A. Esbelin, *Periodicity of p-adic Expansion of Rational Number*,
+  arXiv:2310.14869 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -50,12 +57,6 @@ namespace Padic
 section LaurentDigits
 
 variable {p : ℕ} [hp : Fact p.Prime]
-
-private lemma norm_mul_zpow_neg_valuation {x : ℚ_[p]} (hx : x ≠ 0) :
-    ‖x * (p : ℚ_[p]) ^ (-x.valuation)‖ = 1 := by
-  have hpR : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.out.ne_zero
-  rw [norm_mul, Padic.norm_eq_zpow_neg_valuation hx, Padic.norm_p_zpow, neg_neg,
-    ← zpow_add₀ hpR, neg_add_cancel, zpow_zero]
 
 private lemma p_ne_zero : (p : ℚ_[p]) ≠ 0 :=
   Nat.cast_ne_zero.mpr hp.out.ne_zero
@@ -71,12 +72,6 @@ private lemma lt_of_notMem_range_int_add_natCast {j n : ℤ}
   push Not at hge
   exact hn ⟨(n - j).toNat, by dsimp only; omega⟩
 
-/-- The canonical $p$-adic unit part of $x \in \mathbb{Q}_p$: equal to $0$ when $x = 0$, and equal
-to $x p^{-v_p(x)} \in \mathbb{Z}_p^\times$ when $x \neq 0$. -/
-noncomputable def unitPart (x : ℚ_[p]) : ℤ_[p] :=
-  @dite ℤ_[p] (x = 0) (Classical.propDecidable _) (fun _ ↦ 0)
-    (fun hx ↦ Padic.lift (x * (p : ℚ_[p]) ^ (-x.valuation)) (norm_mul_zpow_neg_valuation hx).le)
-
 /-- Definitional unfolding of `Padic.unitPart`: equal to $0$ when $x = 0$ and to
 $x p^{-v_p(x)} \in \mathbb{Z}_p$ when $x \neq 0$. -/
 theorem unitPart_def (x : ℚ_[p]) :
@@ -84,34 +79,20 @@ theorem unitPart_def (x : ℚ_[p]) :
       (x * (p : ℚ_[p]) ^ (-x.valuation)) := by
   classical
   by_cases hx : x = 0
-  · change ((@dite ℤ_[p] (x = 0) (Classical.propDecidable _) _ _ : ℤ_[p]) : ℚ_[p]) = _
-    rw [dite_eq_left hx, ite_eq_left hx, PadicInt.coe_zero]
-  · change ((@dite ℤ_[p] (x = 0) (Classical.propDecidable _) _ _ : ℤ_[p]) : ℚ_[p]) = _
-    rw [dite_eq_right hx, ite_eq_right hx, PadicInt.coe_lift]
-
-/-- The unit part of $0 \in \mathbb{Q}_p$ is $0 \in \mathbb{Z}_p$. -/
-@[simp, grind =]
-theorem unitPart_zero : (0 : ℚ_[p]).unitPart = 0 := by
-  classical
-  apply PadicInt.ext
-  simp [unitPart_def]
-
-private lemma coe_unitPart_of_ne_zero {x : ℚ_[p]} (hx : x ≠ 0) :
-    (x.unitPart : ℚ_[p]) = x * (p : ℚ_[p]) ^ (-x.valuation) := by
-  classical
-  rw [unitPart_def, ite_eq_right hx]
+  · subst hx; simp
+  · rw [Padic.coe_unitPart, ite_eq_right hx]
 
 /-- Every $x \in \mathbb{Q}_p$ factors canonically as $x = u(x)\,p^{v_p(x)}$. -/
 theorem coe_unitPart_mul_zpow (x : ℚ_[p]) :
     (x.unitPart : ℚ_[p]) * (p : ℚ_[p]) ^ x.valuation = x := by
   by_cases hx : x = 0
   · subst hx; simp
-  · rw [coe_unitPart_of_ne_zero hx, mul_assoc, ← zpow_add₀ (p_ne_zero (p := p)),
+  · rw [Padic.coe_unitPart, mul_assoc, ← zpow_add₀ (p_ne_zero (p := p)),
       neg_add_cancel, zpow_zero, mul_one]
 
 /-- The unit part of every nonzero $x \in \mathbb{Q}_p$ is a unit in $\mathbb{Z}_p$. -/
 theorem isUnit_unitPart {x : ℚ_[p]} (hx : x ≠ 0) : IsUnit x.unitPart := by
-  rw [PadicInt.isUnit_iff, PadicInt.norm_def, coe_unitPart_of_ne_zero hx]
+  rw [PadicInt.isUnit_iff, PadicInt.norm_def, Padic.coe_unitPart]
   exact norm_mul_zpow_neg_valuation hx
 
 /-- Multiplying $x \in \mathbb{Q}_p$ by any integer power $p^k$ leaves its unit part unchanged. -/
@@ -119,12 +100,10 @@ theorem unitPart_mul_zpow (x : ℚ_[p]) (k : ℤ) :
     (x * (p : ℚ_[p]) ^ k).unitPart = x.unitPart := by
   by_cases hx : x = 0
   · subst hx; simp
-  · have hpk : (p : ℚ_[p]) ^ k ≠ 0 := zpow_ne_zero k (p_ne_zero (p := p))
-    have hxk : x * (p : ℚ_[p]) ^ k ≠ 0 := mul_ne_zero hx hpk
-    have hval : (x * (p : ℚ_[p]) ^ k).valuation = x.valuation + k := by
+  · have hval : (x * (p : ℚ_[p]) ^ k).valuation = x.valuation + k := by
       rw [mul_comm, Padic.valuation_p_zpow_mul k hx, add_comm]
     apply PadicInt.ext
-    rw [coe_unitPart_of_ne_zero hxk, coe_unitPart_of_ne_zero hx, hval, mul_assoc,
+    rw [Padic.coe_unitPart, Padic.coe_unitPart, hval, mul_assoc,
       ← zpow_add₀ (p_ne_zero (p := p))]
     congr 2
     omega

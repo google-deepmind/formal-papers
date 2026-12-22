@@ -103,7 +103,7 @@ namespace CodimensionOnePoint
 /-- On a locally Noetherian normal scheme $X$, every codimension-one stalk is a DVR. -/
 instance isDiscreteValuationRing_stalk_of_isNormalScheme
     (y : CodimensionOnePoint X) : IsDiscreteValuationRing (X.presheaf.stalk (y : X)) :=
-  IsNormalScheme.isDiscreteValuationRing_stalk y.1 y.2
+  IsNormalScheme.isDiscreteValuationRing_stalk y.val y.property
 
 end CodimensionOnePoint
 
@@ -139,23 +139,24 @@ private lemma mem_range_stalk_of_isAffineOpen
     have : IsDiscreteValuationRing (X.presheaf.stalk (hV.fromSpec q)) :=
       CodimensionOnePoint.isDiscreteValuationRing_stalk_of_isNormalScheme y
     obtain ⟨g, hg_eq⟩ := exists_algebraMap_stalk_eq_of_ord_nonneg (hf y hyV)
-    let := X.presheaf.algebra_section_stalk ⟨y.1, hyV⟩
-    have : IsLocalization.AtPrime (X.presheaf.stalk y.1) (hV.primeIdealOf ⟨y.1, hyV⟩).asIdeal :=
-      hV.isLocalization_stalk ⟨y.1, hyV⟩
-    have hprime : (hV.primeIdealOf ⟨y.1, hyV⟩).asIdeal = p :=
+    let := X.presheaf.algebra_section_stalk ⟨y.val, hyV⟩
+    have : IsLocalization.AtPrime (X.presheaf.stalk y.val) (hV.primeIdealOf ⟨y.val, hyV⟩).asIdeal :=
+      hV.isLocalization_stalk ⟨y.val, hyV⟩
+    have hprime : (hV.primeIdealOf ⟨y.val, hyV⟩).asIdeal = p :=
       congrArg PrimeSpectrum.asIdeal
-        (hV.fromSpec.isOpenEmbedding.injective (hV.fromSpec_primeIdealOf ⟨y.1, hyV⟩))
-    obtain ⟨⟨a, s, hs⟩, hg⟩ := IsLocalization.surj (hV.primeIdealOf ⟨y.1, hyV⟩).asIdeal.primeCompl g
+        (hV.fromSpec.isOpenEmbedding.injective (hV.fromSpec_primeIdealOf ⟨y.val, hyV⟩))
+    obtain ⟨⟨a, s, hs⟩, hg⟩ :=
+      IsLocalization.surj (hV.primeIdealOf ⟨y.val, hyV⟩).asIdeal.primeCompl g
     rw [Localization.mem_range_mapToFractionRing_iff]
-    have : IsScalarTower Γ(X, V) (X.presheaf.stalk y.1) X.functionField :=
-      functionField_isScalarTower X V ⟨y.1, hyV⟩
+    have : IsScalarTower Γ(X, V) (X.presheaf.stalk y.val) X.functionField :=
+      functionField_isScalarTower X V ⟨y.val, hyV⟩
     refine ⟨a, s, fun hsp ↦ hs (hprime ▸ hsp), IsLocalization.eq_mk'_iff_mul_eq.mpr ?_⟩
     rw [← hg_eq]
-    change algebraMap (X.presheaf.stalk y.1) X.functionField g *
+    change algebraMap (X.presheaf.stalk y.val) X.functionField g *
         algebraMap Γ(X, V) X.functionField s = algebraMap Γ(X, V) X.functionField a
-    rw [IsScalarTower.algebraMap_apply Γ(X, V) (X.presheaf.stalk y.1) X.functionField s,
+    rw [IsScalarTower.algebraMap_apply Γ(X, V) (X.presheaf.stalk y.val) X.functionField s,
       ← map_mul, hg,
-      IsScalarTower.algebraMap_apply Γ(X, V) (X.presheaf.stalk y.1) X.functionField a]
+      IsScalarTower.algebraMap_apply Γ(X, V) (X.presheaf.stalk y.val) X.functionField a]
   exact ⟨X.presheaf.germ V x hxV r, (X.algebraMap_germ_eq_germToFunctionField hxV r).trans hr⟩
 
 /-- **Algebraic Hartogs' principle on normal schemes.** A rational function with nonnegative order
@@ -420,16 +421,16 @@ end IsLocallyPrincipal
 /-- Additive homomorphism gluing locally principal Weil divisors into Cartier divisors. -/
 def locallyPrincipalToCartierDivisorHom :
     locallyPrincipalSubgroup X →+ Scheme.CartierDivisor X where
-  toFun D := (mem_locallyPrincipalSubgroup.mp D.2).cartierDivisorOfIsNormalScheme
+  toFun D := (mem_locallyPrincipalSubgroup.mp D.property).cartierDivisorOfIsNormalScheme
   map_zero' := IsLocallyPrincipal.cartierDivisorOfIsNormalScheme_zero
   map_add' D E := IsLocallyPrincipal.cartierDivisorOfIsNormalScheme_add
-    (mem_locallyPrincipalSubgroup.mp D.2) (mem_locallyPrincipalSubgroup.mp E.2)
+    (mem_locallyPrincipalSubgroup.mp D.property) (mem_locallyPrincipalSubgroup.mp E.property)
 
 /-- Evaluation of `locallyPrincipalToCartierDivisorHom` as `cartierDivisorOfIsNormalScheme`. -/
 @[simp, grind =]
 lemma locallyPrincipalToCartierDivisorHom_apply (D : locallyPrincipalSubgroup X) :
     locallyPrincipalToCartierDivisorHom D =
-      (mem_locallyPrincipalSubgroup.mp D.2).cartierDivisorOfIsNormalScheme := rfl
+      (mem_locallyPrincipalSubgroup.mp D.property).cartierDivisorOfIsNormalScheme := rfl
 
 end NormalGluing
 

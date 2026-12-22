@@ -16,7 +16,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.Chebyshev
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
 # Hartman–Wintner Eventual Upper and Frequent Oscillation Bounds
@@ -55,6 +55,11 @@ square-integrable mutually independent and identically distributed real random v
   `ProbabilityTheory.iIndepFun.ae_frequently_sum_range_sub_le_neg_of_variance_ne_zero`: sharp
   `-(1 - ε)` almost-sure frequent lower oscillation bounds in general, centered, and
   nonzero-variance forms.
+
+## References
+
+* Ashwin Ram, Aaditya Ramdas, *An Asymptotic Law of the Iterated Logarithm for
+  $\mathrm{KL}_{\inf}$*, arXiv:2602.05259 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -231,7 +236,7 @@ private lemma ae_eventually_abs_sum_range_le_centered_of_iid {Ω : Type*} [Measu
               have hα_pos : 0 < α k := by dsimp only [α]; positivity
               have hα_sq : α k ^ 2 = 4 * (nSeq k : ℝ) * σ ^ 2 := by
                 dsimp only [α]; rw [mul_pow, mul_pow, Real.sq_sqrt hnk_pos.le]; ring
-              have h_meas := TauCeti.meas_ge_le_integral_norm_sq_div_sq hY_sq hα_pos
+              have h_meas := TauCeti.meas_ge_le_integral_sq_div_sq hY_sq hα_pos
               have h_real : μ.real {ω | α k ≤ ‖∑ i ∈ s, U_k i ω‖} ≤
                   (∫ ω, ‖∑ i ∈ s, U_k i ω‖ ^ 2 ∂μ) / α k ^ 2 := by
                 simpa only [measureReal_def, ENNReal.toReal_ofReal (div_nonneg (integral_nonneg
@@ -248,8 +253,10 @@ private lemma ae_eventually_abs_sum_range_le_centered_of_iid {Ω : Type*} [Measu
     have h_bern : μ.real {ω | β k ≤ |∑ i ∈ Finset.range (nSeq k), U_k i ω|} ≤
         2 * Real.exp (-β k ^ 2 / (2 * ((nSeq k : ℝ) * σ ^ 2 + M_k * β k / 3))) := by
       rcases hv_k_nn.eq_or_lt with hv0 | hv_pos
-      · have hzero := TauCeti.ae_sum_eq_zero_of_sum_integral_sq_eq_zero
-          (fun i _ ↦ memLp_two_of_measurable_abs_le (hU_k_meas i) (hU_k_bound_pt i)) hv0.symm
+      · have hzero : ∀ᵐ ω ∂μ, ∑ i ∈ Finset.range (nSeq k), U_k i ω = 0 :=
+          ((TauCeti.sum_integral_sq_eq_zero_iff fun i _ ↦
+            (memLp_two_of_measurable_abs_le (hU_k_meas i) (hU_k_bound_pt i)).integrable_sq).mp
+            hv0.symm).mono fun _ hω ↦ Finset.sum_eq_zero hω
         have hnull : μ.real {ω | β k ≤ |∑ i ∈ Finset.range (nSeq k), U_k i ω|} = 0 := by
           rw [measureReal_eq_zero_iff]
           refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 hzero)

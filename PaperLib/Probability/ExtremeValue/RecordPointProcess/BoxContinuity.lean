@@ -28,6 +28,11 @@ finite configurations with pairwise distinct coordinates and null box frontier.
   `ProbabilityTheory.tendsto_integral_recordTimeBoxMeasure_of_vague`,
   `ProbabilityTheory.tendsto_integral_recordValueBoxMeasure_of_vague`: vague continuity of
   box-localized record integrals.
+
+## References
+
+* Boyuan Zhao, *On record behaviours of returns for interval maps*, arXiv:2610.39928 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,10 +393,10 @@ private lemma exists_finset_atoms_of_simple_box {t₀ T : Set.Ioi (0 : ℝ)} {a 
     hμ_int.eq_sum_smul_dirac
   have hmass_one (p : μ.positiveSingletons) : μ {(p : Set.Ioi (0 : ℝ) × ℝ)} = 1 := by
     have hpos : μ {(p : Set.Ioi (0 : ℝ) × ℝ)} ≠ 0 :=
-      (Measure.mem_positiveSingletons_iff μ p.1).mp p.2
+      (Measure.mem_positiveSingletons_iff μ p.val).mp p.property
     have hge : 1 ≤ μ {(p : Set.Ioi (0 : ℝ) × ℝ)} := hμ_int.one_le_apply hpos
     have hle : μ {(p : Set.Ioi (0 : ℝ) × ℝ)} ≤ 1 :=
-      (Measure.restrict_le_self _).trans (hsimple p.1)
+      (Measure.restrict_le_self _).trans (hsimple p.val)
     exact le_antisymm hle hge
   have hpos_fin : μ.positiveSingletons.Finite := by
     have htot : ∑' p : μ.positiveSingletons, (1 : ℝ≥0∞) ≠ ∞ := by
@@ -432,16 +437,17 @@ private lemma exists_finset_atoms_of_simple_box {t₀ T : Set.Ioi (0 : ℝ)} {a 
     change μ s = (∑ p ∈ hpos_fin.toFinset, Measure.dirac p) s
     conv_lhs => rw [hμ_sum]
     rw [Measure.sum_apply _ hs, measure_finset_sum_apply]
-    have heq : (∑' p : μ.positiveSingletons, (μ {p.1} • Measure.dirac p.1) s) =
-        ∑' p : μ.positiveSingletons, Measure.dirac p.1 s :=
+    have heq : (∑' p : μ.positiveSingletons, (μ {p.val} • Measure.dirac p.val) s) =
+        ∑' p : μ.positiveSingletons, Measure.dirac p.val s :=
       tsum_congr fun p ↦ by simp [hmass_one p]
     let : Fintype μ.positiveSingletons := hpos_fin.fintype
     rw [heq, tsum_fintype (L := SummationFilter.unconditional _)]
     rw [← Finset.sum_coe_sort hpos_fin.toFinset (fun p ↦ Measure.dirac p s)]
-    refine Finset.sum_nbij (fun p : μ.positiveSingletons ↦ ⟨p.1, hpos_fin.mem_toFinset.mpr p.2⟩)
+    refine Finset.sum_nbij
+        (fun p : μ.positiveSingletons ↦ ⟨p.val, hpos_fin.mem_toFinset.mpr p.property⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun _ _ _ _ h ↦ Subtype.ext (congrArg (Subtype.val : hpos_fin.toFinset → _) h))
-      (fun q _ ↦ ⟨⟨q.1, hpos_fin.mem_toFinset.mp q.2⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
+      (fun q _ ↦ ⟨⟨q.val, hpos_fin.mem_toFinset.mp q.property⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
       (fun _ _ ↦ rfl)
 
 private lemma recordSubmeasure_finset_sum_dirac
@@ -784,29 +790,31 @@ theorem tendsto_integral_recordSubmeasure_box_of_vague {ι : Type*} {l : Filter 
   have hev_W : ∀ᶠ i in l, ξs i W = (S.card : ℝ≥0∞) := hev_eq_nat hW_open hW_comp hW_fr hξW
   have hev_balls : ∀ᶠ i in l, ∀ (p : Set.Ioi (0 : ℝ) × ℝ) (hp : p ∈ S),
       ξs i (Metric.ball p (rad p hp)) = 1 := by
-    have hfin : ∀ p : S, ∀ᶠ i in l, ξs i (Metric.ball p.1 (rad p.1 p.2)) = 1 := fun p ↦ by
-      have h1 : ∀ᶠ i in l, ξs i (Metric.ball p.1 (rad p.1 p.2)) = ((1 : ℕ) : ℝ≥0∞) :=
+    have hfin : ∀ p : S, ∀ᶠ i in l, ξs i (Metric.ball p.val (rad p.val p.property)) = 1 :=
+        fun p ↦ by
+      have h1 : ∀ᶠ i in l, ξs i (Metric.ball p.val (rad p.val p.property)) = ((1 : ℕ) : ℝ≥0∞) :=
         hev_eq_nat Metric.isOpen_ball
           (hB_comp.of_isClosed_subset isClosed_closure
             ((closure_minimal Metric.ball_subset_closedBall Metric.isClosed_closedBall).trans
-              ((hrad_sub p.1 p.2).trans interior_subset)))
-          (hU_fr p.1 p.2) (by simpa using hU_mass p.1 p.2)
+              ((hrad_sub p.val p.property).trans interior_subset)))
+          (hU_fr p.val p.property) (by simpa using hU_mass p.val p.property)
       simpa using h1
     filter_upwards [Filter.eventually_all.mpr hfin] with i hi p hp
     exact hi ⟨p, hp⟩
   filter_upwards [hev_W, hev_balls] with i hiW hiU
-  have hdirac : ∀ p : S, ∃ q ∈ Metric.ball p.1 (rad p.1 p.2),
-      (ξs i).restrict (Metric.ball p.1 (rad p.1 p.2)) = Measure.dirac q := fun p ↦
+  have hdirac : ∀ p : S, ∃ q ∈ Metric.ball p.val (rad p.val p.property),
+      (ξs i).restrict (Metric.ball p.val (rad p.val p.property)) = Measure.dirac q := fun p ↦
     exists_unique_atom_mem_of_isIntegerValuedOnOpens_eq_one (hint_s i) Metric.isOpen_ball
-      (hiU p.1 p.2)
+      (hiU p.val p.property)
   choose q hq_mem hq_eq using hdirac
-  let Uunion : Set (Set.Ioi (0 : ℝ) × ℝ) := ⋃ p : S, Metric.ball p.1 (rad p.1 p.2)
+  let Uunion : Set (Set.Ioi (0 : ℝ) × ℝ) := ⋃ p : S, Metric.ball p.val (rad p.val p.property)
   have hUunion_sub_B : Uunion ⊆ B := iUnion_subset fun p ↦
-    Metric.ball_subset_closedBall.trans ((hrad_sub p.1 p.2).trans interior_subset)
+    Metric.ball_subset_closedBall.trans ((hrad_sub p.val p.property).trans interior_subset)
   have hUunion_meas : MeasurableSet Uunion :=
     MeasurableSet.iUnion fun _ ↦ Metric.isOpen_ball.measurableSet
   have hUunion_mass : ξs i Uunion = (S.card : ℝ≥0∞) := by
-    rw [measure_iUnion (fun p₁ p₂ hne ↦ hU_disj p₁.1 p₁.2 p₂.1 p₂.2 (Subtype.coe_ne_coe.mpr hne))
+    rw [measure_iUnion (fun p₁ p₂ hne ↦ hU_disj p₁.val p₁.property p₂.val p₂.property
+        (Subtype.coe_ne_coe.mpr hne))
       (fun _ ↦ Metric.isOpen_ball.measurableSet)]
     simp [hiU]
   have hdiff_zero : ξs i (B \ Uunion) = 0 := by
@@ -832,70 +840,72 @@ theorem tendsto_integral_recordSubmeasure_box_of_vague {ι : Type*} {l : Filter 
       measure_union (Disjoint.mono inter_subset_right inter_subset_right disjoint_sdiff_self_right)
         (hs.inter (hB_meas.diff hUunion_meas)),
       hzero_piece, add_zero]
-    have hinter : s ∩ Uunion = ⋃ p : S, s ∩ Metric.ball p.1 (rad p.1 p.2) := by
+    have hinter : s ∩ Uunion = ⋃ p : S, s ∩ Metric.ball p.val (rad p.val p.property) := by
       ext x; simp [Uunion]
     rw [hinter, measure_iUnion
-      (fun p₁ p₂ hne ↦ (hU_disj p₁.1 p₁.2 p₂.1 p₂.2 (Subtype.coe_ne_coe.mpr hne)).mono
+      (fun p₁ p₂ hne ↦ (hU_disj p₁.val p₁.property p₂.val p₂.property
+          (Subtype.coe_ne_coe.mpr hne)).mono
         inter_subset_right inter_subset_right)
       (fun _ ↦ hs.inter Metric.isOpen_ball.measurableSet),
       tsum_fintype (L := SummationFilter.unconditional _)]
-    change ∑ p ∈ (Finset.univ : Finset S), ξs i (s ∩ Metric.ball p.1 (rad p.1 p.2)) = _
+    change ∑ p ∈ (Finset.univ : Finset S), ξs i (s ∩ Metric.ball p.val (rad p.val p.property)) = _
     rw [← Finset.attach_eq_univ]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
     rw [← Measure.restrict_apply hs, hq_eq p]
   have hq_inj : Function.Injective q := fun p₁ p₂ h ↦ by
     by_contra hne
-    exact Set.disjoint_left.mp (hU_disj p₁.1 p₁.2 p₂.1 p₂.2 (Subtype.coe_ne_coe.mpr hne))
+    exact Set.disjoint_left.mp (hU_disj p₁.val p₁.property p₂.val p₂.property
+        (Subtype.coe_ne_coe.mpr hne))
       (hq_mem p₁) (h ▸ hq_mem p₂)
-  have hq_lt1 (p₁ p₂ : S) : (q p₁).1 < (q p₂).1 ↔ p₁.1.1 < p₂.1.1 := by
+  have hq_lt1 (p₁ p₂ : S) : (q p₁).1 < (q p₂).1 ↔ p₁.val.1 < p₂.val.1 := by
     by_cases h : p₁ = p₂
     · subst h; simp
-    · have hne : p₁.1 ≠ p₂.1 := Subtype.coe_ne_coe.mpr h
-      have hsep1 := (hrad_sep p₁.1 p₁.2 p₂.1 p₂.2 hne.symm).1
-      have hsep2 := (hrad_sep p₂.1 p₂.2 p₁.1 p₁.2 hne).1
-      have d1 : |((q p₁).1 : ℝ) - (p₁.1.1 : ℝ)| < rad p₁.1 p₁.2 :=
+    · have hne : p₁.val ≠ p₂.val := Subtype.coe_ne_coe.mpr h
+      have hsep1 := (hrad_sep p₁.val p₁.property p₂.val p₂.property hne.symm).1
+      have hsep2 := (hrad_sep p₂.val p₂.property p₁.val p₁.property hne).1
+      have d1 : |((q p₁).1 : ℝ) - (p₁.val.1 : ℝ)| < rad p₁.val p₁.property :=
         lt_of_le_of_lt dist_fst_le_prod (Metric.mem_ball.mp (hq_mem p₁))
-      have d2 : |((q p₂).1 : ℝ) - (p₂.1.1 : ℝ)| < rad p₂.1 p₂.2 :=
+      have d2 : |((q p₂).1 : ℝ) - (p₂.val.1 : ℝ)| < rad p₂.val p₂.property :=
         lt_of_le_of_lt dist_fst_le_prod (Metric.mem_ball.mp (hq_mem p₂))
-      have hne1 : (p₁.1.1 : ℝ) ≠ (p₂.1.1 : ℝ) := fun heq ↦
-        hS_dist1 p₁.1 p₁.2 p₂.1 p₂.2 hne (Subtype.ext heq)
+      have hne1 : (p₁.val.1 : ℝ) ≠ (p₂.val.1 : ℝ) := fun heq ↦
+        hS_dist1 p₁.val p₁.property p₂.val p₂.property hne (Subtype.ext heq)
       rcases lt_or_gt_of_ne hne1 with hlt | hgt
-      · have h1 : |(p₁.1.1 : ℝ) - (p₂.1.1 : ℝ)| = (p₂.1.1 : ℝ) - (p₁.1.1 : ℝ) := by
+      · have h1 : |(p₁.val.1 : ℝ) - (p₂.val.1 : ℝ)| = (p₂.val.1 : ℝ) - (p₁.val.1 : ℝ) := by
           rw [abs_of_neg (sub_neg.mpr hlt)]; ring
-        have h2 : |(p₂.1.1 : ℝ) - (p₁.1.1 : ℝ)| = (p₂.1.1 : ℝ) - (p₁.1.1 : ℝ) :=
+        have h2 : |(p₂.val.1 : ℝ) - (p₁.val.1 : ℝ)| = (p₂.val.1 : ℝ) - (p₁.val.1 : ℝ) :=
           abs_of_pos (sub_pos.mpr hlt)
         rw [h1] at hsep1; rw [h2] at hsep2
         have hqlt : ((q p₁).1 : ℝ) < ((q p₂).1 : ℝ) := by
           linarith [(abs_lt.mp d1).2, (abs_lt.mp d2).1]
         exact iff_of_true hqlt hlt
-      · have h1 : |(p₁.1.1 : ℝ) - (p₂.1.1 : ℝ)| = (p₁.1.1 : ℝ) - (p₂.1.1 : ℝ) :=
+      · have h1 : |(p₁.val.1 : ℝ) - (p₂.val.1 : ℝ)| = (p₁.val.1 : ℝ) - (p₂.val.1 : ℝ) :=
           abs_of_pos (sub_pos.mpr hgt)
-        have h2 : |(p₂.1.1 : ℝ) - (p₁.1.1 : ℝ)| = (p₁.1.1 : ℝ) - (p₂.1.1 : ℝ) := by
+        have h2 : |(p₂.val.1 : ℝ) - (p₁.val.1 : ℝ)| = (p₁.val.1 : ℝ) - (p₂.val.1 : ℝ) := by
           rw [abs_of_neg (sub_neg.mpr hgt)]; ring
         rw [h1] at hsep1; rw [h2] at hsep2
         have hqgt : ((q p₂).1 : ℝ) < ((q p₁).1 : ℝ) := by
           linarith [(abs_lt.mp d1).1, (abs_lt.mp d2).2]
         exact iff_of_false (not_lt.mpr hqgt.le) (not_lt.mpr hgt.le)
-  have hq_lt2 (p₁ p₂ : S) : (q p₁).2 < (q p₂).2 ↔ p₁.1.2 < p₂.1.2 := by
+  have hq_lt2 (p₁ p₂ : S) : (q p₁).2 < (q p₂).2 ↔ p₁.val.2 < p₂.val.2 := by
     by_cases h : p₁ = p₂
     · subst h; simp
-    · have hne : p₁.1 ≠ p₂.1 := Subtype.coe_ne_coe.mpr h
-      have hsep1 := (hrad_sep p₁.1 p₁.2 p₂.1 p₂.2 hne.symm).2
-      have hsep2 := (hrad_sep p₂.1 p₂.2 p₁.1 p₁.2 hne).2
-      have d1 : |(q p₁).2 - p₁.1.2| < rad p₁.1 p₁.2 :=
+    · have hne : p₁.val ≠ p₂.val := Subtype.coe_ne_coe.mpr h
+      have hsep1 := (hrad_sep p₁.val p₁.property p₂.val p₂.property hne.symm).2
+      have hsep2 := (hrad_sep p₂.val p₂.property p₁.val p₁.property hne).2
+      have d1 : |(q p₁).2 - p₁.val.2| < rad p₁.val p₁.property :=
         lt_of_le_of_lt dist_snd_le_prod (Metric.mem_ball.mp (hq_mem p₁))
-      have d2 : |(q p₂).2 - p₂.1.2| < rad p₂.1 p₂.2 :=
+      have d2 : |(q p₂).2 - p₂.val.2| < rad p₂.val p₂.property :=
         lt_of_le_of_lt dist_snd_le_prod (Metric.mem_ball.mp (hq_mem p₂))
-      have hne2 : p₁.1.2 ≠ p₂.1.2 := hS_dist2 p₁.1 p₁.2 p₂.1 p₂.2 hne
+      have hne2 : p₁.val.2 ≠ p₂.val.2 := hS_dist2 p₁.val p₁.property p₂.val p₂.property hne
       rcases lt_or_gt_of_ne hne2 with hlt | hgt
-      · have h1 : |p₁.1.2 - p₂.1.2| = p₂.1.2 - p₁.1.2 := by
+      · have h1 : |p₁.val.2 - p₂.val.2| = p₂.val.2 - p₁.val.2 := by
           rw [abs_of_neg (sub_neg.mpr hlt)]; ring
-        have h2 : |p₂.1.2 - p₁.1.2| = p₂.1.2 - p₁.1.2 := abs_of_pos (sub_pos.mpr hlt)
+        have h2 : |p₂.val.2 - p₁.val.2| = p₂.val.2 - p₁.val.2 := abs_of_pos (sub_pos.mpr hlt)
         rw [h1] at hsep1; rw [h2] at hsep2
         have hqlt : (q p₁).2 < (q p₂).2 := by linarith [(abs_lt.mp d1).2, (abs_lt.mp d2).1]
         exact iff_of_true hqlt hlt
-      · have h1 : |p₁.1.2 - p₂.1.2| = p₁.1.2 - p₂.1.2 := abs_of_pos (sub_pos.mpr hgt)
-        have h2 : |p₂.1.2 - p₁.1.2| = p₁.1.2 - p₂.1.2 := by
+      · have h1 : |p₁.val.2 - p₂.val.2| = p₁.val.2 - p₂.val.2 := abs_of_pos (sub_pos.mpr hgt)
+        have h2 : |p₂.val.2 - p₁.val.2| = p₁.val.2 - p₂.val.2 := by
           rw [abs_of_neg (sub_neg.mpr hgt)]; ring
         rw [h1] at hsep1; rw [h2] at hsep2
         have hqgt : (q p₂).2 < (q p₁).2 := by linarith [(abs_lt.mp d1).1, (abs_lt.mp d2).2]
@@ -904,20 +914,21 @@ theorem tendsto_integral_recordSubmeasure_box_of_vague {ι : Type*} {l : Filter 
   have hres_Q : (ξs i).restrict B = ∑ x ∈ Q, Measure.dirac x := by
     rw [hres_eq, Finset.sum_image (fun a _ b _ hab ↦ hq_inj hab)]
   have hint_i : ∫ p, F p ∂recordSubmeasure ((ξs i).restrict B) =
-      ∑ p ∈ recSet.attach, F (q ⟨p.1, (Finset.mem_filter.mp p.2).1⟩) := by
+      ∑ p ∈ recSet.attach, F (q ⟨p.val, (Finset.mem_filter.mp p.property).1⟩) := by
     rw [hres_Q, recordSubmeasure_finset_sum_dirac Q,
       integral_finsetSum_measure (fun _ _ ↦ integrable_dirac (by simp))]
     simp only [integral_dirac]
     symm
-    refine Finset.sum_nbij (fun p : recSet ↦ q ⟨p.1, (Finset.mem_filter.mp p.2).1⟩) ?_ ?_ ?_ ?_
+    refine Finset.sum_nbij (fun p : recSet ↦ q ⟨p.val,
+        (Finset.mem_filter.mp p.property).1⟩) ?_ ?_ ?_ ?_
     · intro p _
-      have hpS : p.1 ∈ S := (Finset.mem_filter.mp p.2).1
-      have hprec : ∀ r ∈ S, r.1 < p.1.1 → r.2 < p.1.2 := (Finset.mem_filter.mp p.2).2
+      have hpS : p.val ∈ S := (Finset.mem_filter.mp p.property).1
+      have hprec : ∀ r ∈ S, r.1 < p.val.1 → r.2 < p.val.2 := (Finset.mem_filter.mp p.property).2
       refine Finset.mem_filter.mpr
-        ⟨Finset.mem_image.mpr ⟨⟨p.1, hpS⟩, Finset.mem_attach _ _, rfl⟩, ?_⟩
+        ⟨Finset.mem_image.mpr ⟨⟨p.val, hpS⟩, Finset.mem_attach _ _, rfl⟩, ?_⟩
       intro y hy hy1
       rcases Finset.mem_image.mp hy with ⟨r, _, rfl⟩
-      exact (hq_lt2 r ⟨p.1, hpS⟩).mpr (hprec r.1 r.2 ((hq_lt1 r ⟨p.1, hpS⟩).mp hy1))
+      exact (hq_lt2 r ⟨p.val, hpS⟩).mpr (hprec r.val r.property ((hq_lt1 r ⟨p.val, hpS⟩).mp hy1))
     · intro p₁ _ p₂ _ h
       have hval : (p₁ : Set.Ioi (0 : ℝ) × ℝ) = (p₂ : Set.Ioi (0 : ℝ) × ℝ) :=
         congrArg (Subtype.val : S → _) (hq_inj h)
@@ -925,22 +936,22 @@ theorem tendsto_integral_recordSubmeasure_box_of_vague {ι : Type*} {l : Filter 
     · intro x hx
       rcases Finset.mem_filter.mp hx with ⟨hxQ, hxrec⟩
       rcases Finset.mem_image.mp hxQ with ⟨p, _, rfl⟩
-      have hprec : p.1 ∈ recSet := by
-        refine Finset.mem_filter.mpr ⟨p.2, fun r hr hr1 ↦ ?_⟩
+      have hprec : p.val ∈ recSet := by
+        refine Finset.mem_filter.mpr ⟨p.property, fun r hr hr1 ↦ ?_⟩
         exact (hq_lt2 ⟨r, hr⟩ p).mp (hxrec (q ⟨r, hr⟩)
           (Finset.mem_image.mpr ⟨⟨r, hr⟩, Finset.mem_attach _ _, rfl⟩)
           ((hq_lt1 ⟨r, hr⟩ p).mpr hr1))
-      exact ⟨⟨p.1, hprec⟩, Finset.mem_attach _ _, rfl⟩
+      exact ⟨⟨p.val, hprec⟩, Finset.mem_attach _ _, rfl⟩
     · intro _ _; rfl
   rw [Real.dist_eq, hint_i, ← Finset.sum_attach recSet F, ← Finset.sum_sub_distrib]
   calc
-    |∑ p ∈ recSet.attach, (F (q ⟨p.1, (Finset.mem_filter.mp p.2).1⟩) - F p.1)|
-        ≤ ∑ p ∈ recSet.attach, |F (q ⟨p.1, (Finset.mem_filter.mp p.2).1⟩) - F p.1| :=
+    |∑ p ∈ recSet.attach, (F (q ⟨p.val, (Finset.mem_filter.mp p.property).1⟩) - F p.val)|
+        ≤ ∑ p ∈ recSet.attach, |F (q ⟨p.val, (Finset.mem_filter.mp p.property).1⟩) - F p.val| :=
         Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ _p ∈ recSet.attach, (ε / ((S.card : ℝ) + 1)) := by
         refine Finset.sum_le_sum fun p _ ↦ ?_
-        exact (hrad_F p.1 (Finset.mem_filter.mp p.2).1 _
-          (hq_mem ⟨p.1, (Finset.mem_filter.mp p.2).1⟩)).le
+        exact (hrad_F p.val (Finset.mem_filter.mp p.property).1 _
+          (hq_mem ⟨p.val, (Finset.mem_filter.mp p.property).1⟩)).le
     _ = (recSet.card : ℝ) * (ε / ((S.card : ℝ) + 1)) := by simp
     _ < ε := by
         have hle : (recSet.card : ℝ) ≤ (S.card : ℝ) := by

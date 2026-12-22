@@ -71,6 +71,12 @@ integration (`TauCeti.setIntegral_ball_zero_eq_integral_Ioo`), this module estab
   `PlanarWave.wavePoisson2D_eq_zero_of_eqOn_ball`,
   `PlanarWave.wavePoisson2D_eq_zero_of_support_subset`
 * `PlanarWave.wavePoisson2D_const`, `PlanarWave.wavePoisson2D_witness_norm_sq`
+
+## References
+
+* Masakazu Kato, Hiroyuki Takamura, Kyouhei Wakasa, *A revisit via slicing method on a quadratic
+  semilinear wave equation in two space dimensions*, arXiv:2605.07290 (2026) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -369,7 +375,7 @@ theorem integral_sphere_fin_three_comp_euclideanDropLast {F : Type*} [NormedAddC
       ∂volume.toSphere
   have hcomp_cont : Continuous fun ω : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       H (MeasureTheory.euclideanDropLast 2 (ω : EuclideanSpace ℝ (Fin 3))) :=
-    hH.comp ((MeasureTheory.continuous_euclideanDropLast 2).comp continuous_subtype_val)
+    hH.comp ((MeasureTheory.continuous_euclideanDropLast 2).comp continuous_subtypeVal)
   have hslice := MeasureTheory.integral_toSphere_fin_succ_of_continuous 1 hcomp_cont
   simp only [pow_one, MeasureTheory.euclideanDropLast_sphereSlice] at hslice
   have hΦ_cont : ContinuousOn Φ (Icc 0 1) := hH.continuousOn.integral_toSphere_smul
@@ -454,7 +460,7 @@ theorem kirchhoffWaveOp_comp_euclideanDropLast {F : Type*} [NormedAddCommGroup F
   have hf3 : ContDiff ℝ 1 (f ∘ MeasureTheory.euclideanDropLast 2) := hf.comp dropLastCLM.contDiff
   have hm : Continuous fun ω : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       z + t • (ω : EuclideanSpace ℝ (Fin 3)) :=
-    continuous_const.add ((continuous_const_smul t).comp continuous_subtype_val)
+    continuous_const.add ((continuous_const_smul t).comp continuous_subtypeVal)
   have hif : Integrable (fun ω : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       (f ∘ MeasureTheory.euclideanDropLast 2) (z + t • (ω : EuclideanSpace ℝ (Fin 3))))
       (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
@@ -464,7 +470,7 @@ theorem kirchhoffWaveOp_comp_euclideanDropLast {F : Type*} [NormedAddCommGroup F
         (z + t • (ω : EuclideanSpace ℝ (Fin 3))) (ω : EuclideanSpace ℝ (Fin 3)))
       (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
     (continuous_const.smul (((hf3.continuous_fderiv one_ne_zero).comp hm).clm_apply
-      continuous_subtype_val)).integrable_toSphere
+      continuous_subtypeVal)).integrable_toSphere
   have hig : Integrable (fun ω : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
       t • (g ∘ MeasureTheory.euclideanDropLast 2) (z + t • (ω : EuclideanSpace ℝ (Fin 3))))
       (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
@@ -888,7 +894,7 @@ theorem wavePoisson2D_witness_norm_sq (t : ℝ) (x : EuclideanSpace ℝ (Fin 2))
     have hc : Continuous fun θ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
         ⟪x, MeasureTheory.euclideanDropLast 2 (θ : EuclideanSpace ℝ (Fin 3))⟫_ℝ :=
       continuous_const.inner ((MeasureTheory.continuous_euclideanDropLast 2).comp
-        continuous_subtype_val)
+        continuous_subtypeVal)
     rw [MeasureTheory.integral_toSphere_fin_succ_of_continuous 1 hc]
     have hslice : ∀ u : ℝ,
         (∫ η : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1,
@@ -906,7 +912,7 @@ theorem wavePoisson2D_witness_norm_sq (t : ℝ) (x : EuclideanSpace ℝ (Fin 2))
         ‖MeasureTheory.euclideanDropLast 2 (θ : EuclideanSpace ℝ (Fin 3))‖ ^ 2)
         (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
       (((continuous_norm.comp (MeasureTheory.continuous_euclideanDropLast 2)).pow 2).comp
-        continuous_subtype_val).aestronglyMeasurable
+        continuous_subtypeVal).aestronglyMeasurable
     have hred := MeasureTheory.integral_toSphere_fin_succ_mul_cos_pow 1 2
       (g := fun θ ↦ ‖MeasureTheory.euclideanDropLast 2 (θ : EuclideanSpace ℝ (Fin 3))‖ ^ 2)
       (f := fun _ ↦ (1 : ℝ)) hm (integrable_const 1) fun η u _ ↦ by
@@ -938,13 +944,13 @@ theorem wavePoisson2D_witness_norm_sq (t : ℝ) (x : EuclideanSpace ℝ (Fin 2))
         (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
       (continuous_const.mul (continuous_const.inner
         ((MeasureTheory.continuous_euclideanDropLast 2).comp
-          continuous_subtype_val))).integrable_toSphere
+          continuous_subtypeVal))).integrable_toSphere
     have hi3 : Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
         s ^ 2 * ‖MeasureTheory.euclideanDropLast 2 (θ : _)‖ ^ 2)
         (volume : Measure (EuclideanSpace ℝ (Fin 3))).toSphere :=
       (continuous_const.mul (((continuous_norm.comp
         (MeasureTheory.continuous_euclideanDropLast 2)).pow 2).comp
-          continuous_subtype_val)).integrable_toSphere
+          continuous_subtypeVal)).integrable_toSphere
     have hadd1 : (∫ θ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
         (‖x‖ ^ 2 + (2 * s) * ⟪x, MeasureTheory.euclideanDropLast 2 (θ : _)⟫_ℝ) ∂volume.toSphere) =
         (∫ _ : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, ‖x‖ ^ 2 ∂volume.toSphere) +

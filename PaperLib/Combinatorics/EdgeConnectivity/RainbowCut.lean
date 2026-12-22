@@ -142,12 +142,13 @@ theorem isRainbowSet_singleton (c : G.EdgeLabeling α) (e : Sym2 V) : IsRainbowS
 @[simp]
 theorem isRainbowSet_bot (c : (⊥ : SimpleGraph V).EdgeLabeling α) (F : Set (Sym2 V)) :
     IsRainbowSet (⊥ : SimpleGraph V) c F :=
-  fun e₁ _ ↦ False.elim (by simpa using e₁.2)
+  fun e₁ _ ↦ False.elim (by simpa using e₁.property)
 
 @[simp]
 theorem isRainbowSet_inter_edgeSet (c : G.EdgeLabeling α) (F : Set (Sym2 V)) :
     IsRainbowSet G c (F ∩ G.edgeSet) ↔ IsRainbowSet G c F :=
-  ⟨fun h e₁ h₁ e₂ h₂ hc ↦ h ⟨h₁, e₁.2⟩ ⟨h₂, e₂.2⟩ hc, fun h _ h₁ _ h₂ hc ↦ h h₁.1 h₂.1 hc⟩
+  ⟨fun h e₁ h₁ e₂ h₂ hc ↦ h ⟨h₁, e₁.property⟩ ⟨h₂, e₂.property⟩ hc, fun h _ h₁ _ h₂ hc ↦ h h₁.1
+      h₂.1 hc⟩
 
 /-- Every subset of a rainbow edge set is rainbow. -/
 theorem IsRainbowSet.mono {c : G.EdgeLabeling α} {F₁ F₂ : Set (Sym2 V)}
@@ -183,8 +184,8 @@ theorem Iso.isRainbowSet_pullback_iff (e : G ≃g G') (c' : G'.EdgeLabeling α) 
     IsRainbowSet G (c'.pullback e.toHom) F ↔ IsRainbowSet G' c' (Sym2.map e '' F) := by
   constructor
   · intro h e₁ ⟨x₁, hx₁, hfx₁⟩ e₂ ⟨x₂, hx₂, hfx₂⟩ hc
-    have hx₁G : x₁ ∈ G.edgeSet := e.map_mem_edgeSet_iff.mp (hfx₁ ▸ e₁.2)
-    have hx₂G : x₂ ∈ G.edgeSet := e.map_mem_edgeSet_iff.mp (hfx₂ ▸ e₂.2)
+    have hx₁G : x₁ ∈ G.edgeSet := e.map_mem_edgeSet_iff.mp (hfx₁ ▸ e₁.property)
+    have hx₂G : x₂ ∈ G.edgeSet := e.map_mem_edgeSet_iff.mp (hfx₂ ▸ e₂.property)
     have hm₁ : e.toHom.mapEdgeSet ⟨x₁, hx₁G⟩ = e₁ := Subtype.ext hfx₁
     have hm₂ : e.toHom.mapEdgeSet ⟨x₂, hx₂G⟩ = e₂ := Subtype.ext hfx₂
     have hEq := h (x₁ := ⟨x₁, hx₁G⟩) (x₂ := ⟨x₂, hx₂G⟩) hx₁ hx₂ (by
@@ -192,7 +193,7 @@ theorem Iso.isRainbowSet_pullback_iff (e : G ≃g G') (c' : G'.EdgeLabeling α) 
     exact Subtype.ext (hfx₁.symm.trans ((congrArg (Sym2.map e) (congrArg Subtype.val hEq)).trans
       hfx₂))
   · intro h e₁ h₁ e₂ h₂ hc
-    have hEq := h ⟨e₁.1, h₁, rfl⟩ ⟨e₂.1, h₂, rfl⟩ hc
+    have hEq := h ⟨e₁.val, h₁, rfl⟩ ⟨e₂.val, h₂, rfl⟩ hc
     exact Subtype.ext (Sym2.map.injective e.injective (congrArg Subtype.val hEq))
 
 /-- The number of edges of `G` in a rainbow set is at most the cardinality of the color palette. -/
@@ -202,7 +203,7 @@ theorem IsRainbowSet.encard_inter_edgeSet_le_card {c : G.EdgeLabeling α} {F : S
   have himg : (Subtype.val : G.edgeSet → Sym2 V) '' s = F ∩ G.edgeSet := by
     ext x
     simp only [Set.mem_image, Set.mem_inter_iff, Set.mem_ofPred_eq, s]
-    exact ⟨fun ⟨e, heF, hval⟩ ↦ hval ▸ ⟨heF, e.2⟩, fun ⟨hxF, hxG⟩ ↦ ⟨⟨x, hxG⟩, hxF, rfl⟩⟩
+    exact ⟨fun ⟨e, heF, hval⟩ ↦ hval ▸ ⟨heF, e.property⟩, fun ⟨hxF, hxG⟩ ↦ ⟨⟨x, hxG⟩, hxF, rfl⟩⟩
   calc
     (F ∩ G.edgeSet).encard = ((Subtype.val : G.edgeSet → Sym2 V) '' s).encard := by rw [himg]
     _ = s.encard := Subtype.val_injective.encard_image s
@@ -313,7 +314,7 @@ theorem IsRainbowCut.not_isEdgeReachable {c : G.EdgeLabeling α} {u v : V} {F : 
 theorem IsRainbowCut.edgeReachability_le {c : G.EdgeLabeling α} {u v : V} {F : Set (Sym2 V)}
     (h : IsRainbowCut G c u v F) : G.edgeReachability u v ≤ F.encard := by
   by_contra hlt
-  exact h.not_reachable (isEdgeReachable_enat_iff_le_edgeReachability.mpr le_rfl (not_le.mp hlt))
+  exact h.not_reachable (isEdgeReachable_iff_le_edgeReachability.mpr le_rfl (not_le.mp hlt))
 
 /-- Existence of a rainbow `u`–`v` cut under `c : G.EdgeLabeling α` bounds local edge connectivity
 by `ENat.card α`. -/
@@ -394,7 +395,7 @@ theorem IsAcyclic.exists_isRainbowCut (hG : G.IsAcyclic) (c : G.EdgeLabeling α)
             G.Path u v) = ⟨Walk.cons huw p', hp⟩ :=
         (hG.subsingleton_path u v).elim _ _
       have hmem : s(u, w) ∈ (q.map (Hom.ofLE (deleteEdges_le {s(u, w)}))).edges := by
-        rw [congrArg (fun x : G.Path u v ↦ x.1.edges) heq]; simp
+        rw [congrArg (fun x : G.Path u v ↦ x.val.edges) heq]; simp
       obtain ⟨e, heq_mem, he_map⟩ := List.mem_map.mp (Walk.edges_map _ _ ▸ hmem)
       have he_edge := q.edges_subset_edgeSet heq_mem
       have he_eq : e = s(u, w) := by simpa using he_map
@@ -577,7 +578,7 @@ theorem Iso.isKRainbowDisconnectionColorable_iff (e : G ≃g G') {k : ℕ} :
 @[simp]
 theorem isKRainbowDisconnectionColorable_zero_iff :
     IsKRainbowDisconnectionColorable G 0 ↔ G = ⊥ := by
-  refine ⟨fun ⟨c, _⟩ ↦ ?_, fun h ↦ h ▸ ⟨fun e ↦ False.elim (by simpa using e.2),
+  refine ⟨fun ⟨c, _⟩ ↦ ?_, fun h ↦ h ▸ ⟨fun e ↦ False.elim (by simpa using e.property),
     isRainbowDisconnectionColoring_bot _⟩⟩
   ext u v
   simp only [bot_adj, iff_false]
@@ -858,7 +859,8 @@ theorem IsKRainbowDisconnectionColorable.of_le_add_ncard_sdiff (hHG : H ≤ G) {
   let eD : D ≃ Fin D.ncard :=
     (Fintype.equivFin D).trans (finCongr (Set.fintypeCard_eq_ncard D))
   let cSum : G.EdgeLabeling (Fin k ⊕ Fin D.ncard) := fun e ↦
-    if hH : e.1 ∈ H.edgeSet then Sum.inl (c₀ ⟨e.1, hH⟩) else Sum.inr (eD ⟨e.1, e.2, hH⟩)
+    if hH : e.val ∈ H.edgeSet then Sum.inl (c₀ ⟨e.val, hH⟩) else Sum.inr
+        (eD ⟨e.val, e.property, hH⟩)
   have hcSum : IsRainbowDisconnectionColoring G cSum := by
     intro u v huv
     obtain ⟨F₀, hF₀⟩ := hc₀ huv
@@ -868,15 +870,16 @@ theorem IsKRainbowDisconnectionColorable.of_le_add_ncard_sdiff (hHG : H ≤ G) {
       have hH_adj : H.Adj a b := by by_contra hnH; exact hab.2 (Or.inr ⟨hab.1, hnH⟩)
       exact ⟨hH_adj, fun hmem ↦ hab.2 (Or.inl hmem)⟩
     · intro e₁ h₁ e₂ h₂ hcol
-      by_cases he₁ : e₁.1 ∈ H.edgeSet <;> by_cases he₂ : e₂.1 ∈ H.edgeSet <;>
+      by_cases he₁ : e₁.val ∈ H.edgeSet <;> by_cases he₂ : e₂.val ∈ H.edgeSet <;>
         simp only [cSum, he₁, he₂, ↓reduceDIte] at hcol
-      · have hsub : (⟨e₁.1, he₁⟩ : H.edgeSet) = ⟨e₂.1, he₂⟩ :=
+      · have hsub : (⟨e₁.val, he₁⟩ : H.edgeSet) = ⟨e₂.val, he₂⟩ :=
           hF₀.isRainbowSet (h₁.resolve_right fun hD ↦ hD.2 he₁)
             (h₂.resolve_right fun hD ↦ hD.2 he₂) (Sum.inl.inj hcol)
         exact Subtype.ext (congrArg (Subtype.val : H.edgeSet → Sym2 V) hsub)
       · cases hcol
       · cases hcol
-      · have hsub : (⟨e₁.1, e₁.2, he₁⟩ : D) = ⟨e₂.1, e₂.2, he₂⟩ := eD.injective (Sum.inr.inj hcol)
+      · have hsub : (⟨e₁.val, e₁.property, he₁⟩ : D) = ⟨e₂.val, e₂.property, he₂⟩ :=
+          eD.injective (Sum.inr.inj hcol)
         exact Subtype.ext (congrArg (Subtype.val : D → Sym2 V) hsub)
   have hcard : Fintype.card (Fin k ⊕ Fin D.ncard) = k + D.ncard := by simp
   exact hcard ▸ hcSum.isKRainbowDisconnectionColorable
@@ -985,7 +988,7 @@ theorem isKRainbowDisconnectionColorable_of_le_of_degree_lt (u : V)
       ∃ a : Fin k, ∀ ⦃y : V⦄ (hxy : H.Adj x y), c₀ ⟨s(x, y), hxy⟩ ≠ a := by
     intro x hux hnux
     let used : Finset (Fin k) := (H.neighborFinset x).attach.image fun y ↦
-      c₀ ⟨s(x, y.1), H.mem_edgeSet.mpr ((H.mem_neighborFinset x y.1).mp y.2)⟩
+      c₀ ⟨s(x, y.val), H.mem_edgeSet.mpr ((H.mem_neighborFinset x y.val).mp y.property)⟩
     have hlt : #used < #(Finset.univ : Finset (Fin k)) := by
       have hle : #used ≤ H.degree x :=
         Finset.card_image_le.trans (by rw [Finset.card_attach, H.card_neighborFinset_eq_degree])
@@ -1021,7 +1024,7 @@ theorem isKRainbowDisconnectionColorable_succ_of_le_of_subsingleton (u : V) {r :
   classical
   obtain ⟨c₀, hc₀⟩ := colorable_lineGraph_iff_exists_isProperEdgeColoring.mp hcol
   let c : G.EdgeLabeling (Fin (r + 1)) := fun e ↦
-    if hH : e.1 ∈ H.edgeSet then Fin.castSucc (c₀ ⟨e.1, hH⟩) else Fin.last r
+    if hH : e.val ∈ H.edgeSet then Fin.castSucc (c₀ ⟨e.val, hH⟩) else Fin.last r
   refine ⟨c, isRainbowDisconnectionColoring_of_forall_ne_isRainbowSet_incidenceSet u fun x hx ↦ ?_⟩
   rw [isProperEdgeColoring_iff_forall_adj] at hc₀
   rintro ⟨e₁, he₁⟩ h₁ ⟨e₂, he₂⟩ h₂ hcol'
@@ -1120,7 +1123,7 @@ theorem rainbowDisconnectionNumber_top_fin_four :
 
 /-- Explicit `Fin 2`-coloring of `K₃` giving color `1` to `s(0, 2)` and `0` to the other edges. -/
 private def topFinThreeTwoColoring : (⊤ : SimpleGraph (Fin 3)).EdgeLabeling (Fin 2) :=
-  fun e ↦ if e.1 = s((0 : Fin 3), 2) then 1 else 0
+  fun e ↦ if e.val = s((0 : Fin 3), 2) then 1 else 0
 
 private lemma isRainbowSet_incidenceSet_topFinThree (v : Fin 3) (hv : v ≠ 1) :
     IsRainbowSet (⊤ : SimpleGraph (Fin 3)) topFinThreeTwoColoring

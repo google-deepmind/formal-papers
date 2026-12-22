@@ -49,6 +49,9 @@ factorizations for finite connected non-bipartite symmetric graphs under standar
   Matematički 9(29) (1974), 15–27.
 * R. Hammack, W. Imrich, S. Klavžar, *Handbook of Product Graphs*, 2nd ed., CRC Press, 2011,
   Theorem 8.17, ISBN 978-1-4398-1304-1.
+* Robert Ganian, Thekla Hamm, Viktoriia Korchemna, Karolina Okrasa, Kirill Simonov, *The
+  Fine-Grained Complexity of Graph Homomorphism Parameterized by Clique-Width*, arXiv:2210.06845
+  (2022) (CC BY 4.0).
 
 ## Tags
 
@@ -1035,9 +1038,9 @@ private def prependFactorization {TR : Type u} {R : SymmGraph TR} (TX : Type u) 
               | ⟨k' + 1, hk⟩ => h2 ⟨k', Nat.lt_of_succ_lt_succ hk⟩⟩))) }
 
 private lemma restIsoUnitLoop_of_eq_one {V : Type u} {G : SymmGraph V}
-    (A : SymmFactorization G) (h1 : A.m = 1) (i₀ : Fin A.m) (hi₀ : i₀.1 = 0) :
+    (A : SymmFactorization G) (h1 : A.m = 1) (i₀ : Fin A.m) (hi₀ : i₀.val = 0) :
     Nonempty (SymmGraph.Iso
-      (symmPiTensorProd fun j : {j : Fin A.m // j ≠ i₀} ↦ A.factor j.1)
+      (symmPiTensorProd fun j : {j : Fin A.m // j ≠ i₀} ↦ A.factor j.val)
       SymmGraph.unitLoop) :=
   ⟨RelIso.mk
     { toFun := fun _ ↦ (), invFun := fun _ ⟨j, hj⟩ ↦ absurd (Fin.ext (by omega)) hj
@@ -1098,7 +1101,7 @@ theorem exists_isPrimeFactorization {V : Type u} [Finite V] [Nontrivial V] {H : 
           ⟨fun f g ↦ funext fun i ↦ Fin.elim0 (hm0 ▸ i)⟩
         exact not_subsingleton V₁ F₁.iso.toEquiv.subsingleton
       let i₀ : Fin F₁.m := ⟨0, hm₁_pos⟩
-      let R₁' := symmPiTensorProd fun j : {j : Fin F₁.m // j ≠ i₀} ↦ F₁.factor j.1
+      let R₁' := symmPiTensorProd fun j : {j : Fin F₁.m // j ≠ i₀} ↦ F₁.factor j.val
       let eSplit : SymmGraph.Iso G ((F₁.factor i₀).tensorProd (R₁'.tensorProd G₂)) :=
         eprod.trans ((SymmGraph.tensorProdCongr
             (F₁.iso.trans (symmPiSplitIso F₁.factor i₀)) (RelIso.refl G₂.Adj)).trans
@@ -1107,18 +1110,18 @@ theorem exists_isPrimeFactorization {V : Type u} [Finite V] [Nontrivial V] {H : 
         (G₁ := F₁.factor i₀) (G₂ := R₁'.tensorProd G₂)).mp
         ⟨hg_conn.of_iso eSplit, fun hb ↦ hg_nb (hb.pullback (SymmHom.ofIso eSplit))⟩
       have : Finite (F₁.Carrier i₀) := hfin₁ i₀
-      have : ∀ j : {j : Fin F₁.m // j ≠ i₀}, Finite (F₁.Carrier j.1) := fun j ↦ hfin₁ j.1
-      have : Finite ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.1) × V₂) := inferInstance
+      have : ∀ j : {j : Fin F₁.m // j ≠ i₀}, Finite (F₁.Carrier j.val) := fun j ↦ hfin₁ j.val
+      have : Finite ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.val) × V₂) := inferInstance
       have : Nontrivial (F₁.Carrier i₀) := (hp₁ i₀).1
-      have : Nonempty (∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.1) :=
-        ⟨fun j ↦ (F₁.iso (Classical.arbitrary V₁)) j.1⟩
-      have : Nontrivial ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.1) × V₂) := inferInstance
+      have : Nonempty (∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.val) :=
+        ⟨fun j ↦ (F₁.iso (Classical.arbitrary V₁)) j.val⟩
+      have : Nontrivial ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.val) × V₂) := inferInstance
       have hgt_i₀ : 1 < Nat.card (F₁.Carrier i₀) := one_lt_natCard
-      have hlt_rest : Nat.card ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.1) × V₂) < n := by
+      have hlt_rest : Nat.card ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.val) × V₂) < n := by
         have hcp : Nat.card (F₁.Carrier i₀) *
-            Nat.card ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.1) × V₂) = n := by
+            Nat.card ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.val) × V₂) = n := by
           rw [← Nat.card_prod, ← hcard]; exact (Nat.card_congr eSplit.toEquiv).symm
-        have hpos : 0 < Nat.card ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.1) × V₂) :=
+        have hpos : 0 < Nat.card ((∀ j : {j : Fin F₁.m // j ≠ i₀}, F₁.Carrier j.val) × V₂) :=
           Nat.card_pos
         have := Nat.mul_lt_mul_of_pos_right hgt_i₀ hpos; omega
       obtain ⟨F_rest, hfin_r, hp_r⟩ := ih _ hlt_rest (R₁'.tensorProd G₂) rfl
@@ -1131,40 +1134,40 @@ theorem exists_isPrimeFactorization {V : Type u} [Finite V] [Nontrivial V] {H : 
         | zero => exact hp₁ i₀
         | succ k' => exact hp_r ⟨k', Nat.lt_of_succ_lt_succ hk⟩
 
-private def succFinEquiv {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.1 = 0) (hm : 2 ≤ m) :
+private def succFinEquiv {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.val = 0) (hm : 2 ≤ m) :
     Fin (m - 1) ≃ {j : Fin m // j ≠ i₀} where
-  toFun k := ⟨⟨k.1 + 1, by omega⟩, fun h ↦ by have h1 := congrArg Fin.val h; dsimp at h1; omega⟩
-  invFun j := ⟨j.1.1 - 1, by
-    have : j.1.1 ≠ 0 := fun h0 ↦ j.2 (Fin.ext (h0.trans hi₀.symm)); omega⟩
+  toFun k := ⟨⟨k.val + 1, by omega⟩, fun h ↦ by have h1 := congrArg Fin.val h; dsimp at h1; omega⟩
+  invFun j := ⟨j.val.val - 1, by
+    have : j.val.val ≠ 0 := fun h0 ↦ j.property (Fin.ext (h0.trans hi₀.symm)); omega⟩
   left_inv k := Fin.ext (by simp)
   right_inv j := by
-    have : j.1.1 ≠ 0 := fun h0 ↦ j.2 (Fin.ext (h0.trans hi₀.symm))
+    have : j.val.val ≠ 0 := fun h0 ↦ j.property (Fin.ext (h0.trans hi₀.symm))
     exact Subtype.ext (Fin.ext (by dsimp; omega))
 
-private def splitFinZero {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.1 = 0) (hm : 2 ≤ m) :
+private def splitFinZero {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.val = 0) (hm : 2 ≤ m) :
     Fin m ≃ Unit ⊕ Fin (m - 1) where
   toFun j := if hj : j = i₀ then .inl () else .inr ((succFinEquiv i₀ hi₀ hm).symm ⟨j, hj⟩)
-  invFun := Sum.elim (fun _ ↦ i₀) (fun k ↦ (succFinEquiv i₀ hi₀ hm k).1)
+  invFun := Sum.elim (fun _ ↦ i₀) (fun k ↦ (succFinEquiv i₀ hi₀ hm k).val)
   left_inv j := by by_cases hj : j = i₀ <;> simp [hj]
-  right_inv s := by rcases s with ⟨⟩ | k <;> simp [(succFinEquiv i₀ hi₀ hm _).2]
+  right_inv s := by rcases s with ⟨⟩ | k <;> simp [(succFinEquiv i₀ hi₀ hm _).property]
 
-private lemma splitFinZero_i₀ {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.1 = 0) (hm : 2 ≤ m) :
+private lemma splitFinZero_i₀ {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.val = 0) (hm : 2 ≤ m) :
     splitFinZero i₀ hi₀ hm i₀ = .inl () := by simp [splitFinZero]
 
-private lemma splitFinZero_ne {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.1 = 0) (hm : 2 ≤ m)
+private lemma splitFinZero_ne {m : ℕ} (i₀ : Fin m) (hi₀ : i₀.val = 0) (hm : 2 ≤ m)
     {j : Fin m} (hj : j ≠ i₀) :
     splitFinZero i₀ hi₀ hm j = .inr ((succFinEquiv i₀ hi₀ hm).symm ⟨j, hj⟩) := by
   simp [splitFinZero, hj]
 
 private def tailFactorization {W : Type u} {G : SymmGraph W} (A : SymmFactorization G)
-    (i₀ : Fin A.m) (hi₀ : i₀.1 = 0) (hm : 2 ≤ A.m) :
-    SymmFactorization (symmPiTensorProd fun j : {j : Fin A.m // j ≠ i₀} ↦ A.factor j.1) :=
+    (i₀ : Fin A.m) (hi₀ : i₀.val = 0) (hm : 2 ≤ A.m) :
+    SymmFactorization (symmPiTensorProd fun j : {j : Fin A.m // j ≠ i₀} ↦ A.factor j.val) :=
   let eFin := succFinEquiv i₀ hi₀ hm
   { m := A.m - 1
-    Carrier := fun k ↦ A.Carrier (eFin k).1
-    factor := fun k ↦ A.factor (eFin k).1
+    Carrier := fun k ↦ A.Carrier (eFin k).val
+    factor := fun k ↦ A.factor (eFin k).val
     iso := RelIso.mk
-      (Equiv.piCongrLeft' (fun j : {j : Fin A.m // j ≠ i₀} ↦ A.Carrier j.1) eFin.symm)
+      (Equiv.piCongrLeft' (fun j : {j : Fin A.m // j ≠ i₀} ↦ A.Carrier j.val) eFin.symm)
       (fun {_ _} ↦ by
         simp only [symmPiTensorProd_adj, Equiv.piCongrLeft'_apply]
         exact ⟨fun h j ↦ by obtain ⟨k, rfl⟩ := eFin.surjective j; simpa using h k,
@@ -1216,8 +1219,8 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
     have hm₂_pos := hm_pos A₂ hA₂
     let i₁ : Fin A₁.m := ⟨0, hm₁_pos⟩
     let i₂ : Fin A₂.m := ⟨0, hm₂_pos⟩
-    let R₁ := symmPiTensorProd fun j : {j : Fin A₁.m // j ≠ i₁} ↦ A₁.factor j.1
-    let R₂ := symmPiTensorProd fun j : {j : Fin A₂.m // j ≠ i₂} ↦ A₂.factor j.1
+    let R₁ := symmPiTensorProd fun j : {j : Fin A₁.m // j ≠ i₁} ↦ A₁.factor j.val
+    let R₂ := symmPiTensorProd fun j : {j : Fin A₂.m // j ≠ i₂} ↦ A₂.factor j.val
     let iso₁ : SymmGraph.Iso G ((A₁.factor i₁).tensorProd R₁) :=
       A₁.iso.trans (symmPiSplitIso A₁.factor i₁)
     let iso₂ : SymmGraph.Iso G ((A₂.factor i₂).tensorProd R₂) :=
@@ -1232,12 +1235,12 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
         by_contra hne2
         let j₂ : Fin A₂.m := ⟨1, by omega⟩
         have hj₂_ne : j₂ ≠ i₂ := fun h ↦ absurd (congrArg Fin.val h) (by simp [j₂, i₂])
-        have : Nontrivial (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.1) := by
+        have : Nontrivial (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.val) := by
           classical
           obtain ⟨x, y, hxy⟩ := (hA₂ j₂).1
           have hall_ne : ∀ j, Nonempty (A₂.Carrier j) := fun j ↦ (hA₂ j).1.to_nonempty
-          refine ⟨fun j ↦ if h : j.1 = j₂ then h ▸ x else Classical.choice (hall_ne j.1),
-            fun j ↦ if h : j.1 = j₂ then h ▸ y else Classical.choice (hall_ne j.1),
+          refine ⟨fun j ↦ if h : j.val = j₂ then h ▸ x else Classical.choice (hall_ne j.val),
+            fun j ↦ if h : j.val = j₂ then h ▸ y else Classical.choice (hall_ne j.val),
             fun heq ↦ hxy (by simpa using congrFun heq ⟨j₂, hj₂_ne⟩)⟩
         cases hGprime.2 (A₂.factor i₂) R₂ ⟨iso₂⟩ with
         | inl h =>
@@ -1261,12 +1264,12 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
         have hGprime : IsPrimeSymmGraph G := (hA₂ i₂).of_iso eG₂.symm
         let j₁ : Fin A₁.m := ⟨1, by omega⟩
         have hj₁_ne : j₁ ≠ i₁ := fun h ↦ absurd (congrArg Fin.val h) (by simp [j₁, i₁])
-        have : Nontrivial (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.1) := by
+        have : Nontrivial (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.val) := by
           classical
           obtain ⟨x, y, hxy⟩ := (hA₁ j₁).1
           have hall_ne : ∀ j, Nonempty (A₁.Carrier j) := fun j ↦ (hA₁ j).1.to_nonempty
-          refine ⟨fun j ↦ if h : j.1 = j₁ then h ▸ x else Classical.choice (hall_ne j.1),
-            fun j ↦ if h : j.1 = j₁ then h ▸ y else Classical.choice (hall_ne j.1),
+          refine ⟨fun j ↦ if h : j.val = j₁ then h ▸ x else Classical.choice (hall_ne j.val),
+            fun j ↦ if h : j.val = j₁ then h ▸ y else Classical.choice (hall_ne j.val),
             fun heq ↦ hxy (by simpa using congrFun heq ⟨j₁, hj₁_ne⟩)⟩
         cases hGprime.2 (A₁.factor i₁) R₁ ⟨iso₁⟩ with
         | inl h =>
@@ -1277,8 +1280,8 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
         have hm₂_ge2 : 2 ≤ A₂.m := by omega
         have : ∀ i, Finite (A₁.Carrier i) := hfac_fin A₁ hA₁
         have : ∀ i, Finite (A₂.Carrier i) := hfac_fin A₂ hA₂
-        have : Finite (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.1) := Pi.finite
-        have : Finite (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.1) := Pi.finite
+        have : Finite (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.val) := Pi.finite
+        have : Finite (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.val) := Pi.finite
         have hprod₁ := (symmTensorProd_connected_not_bipartite_iff
           (G₁ := A₁.factor i₁) (G₂ := R₁)).mp
           ⟨hg_conn.of_iso iso₁, fun hb ↦ hg_nb (hb.pullback (SymmHom.ofIso iso₁))⟩
@@ -1294,39 +1297,39 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
         let splitFin₂ := splitFinZero i₂ rfl hm₂_ge2
         let tail₁ : SymmFactorization R₁ := tailFactorization A₁ i₁ rfl hm₁_ge2
         let tail₂ : SymmFactorization R₂ := tailFactorization A₂ i₂ rfl hm₂_ge2
-        have htail₁P : IsPrimeFactorization tail₁ := fun k ↦ hA₁ (eFin₁ k).1
-        have htail₂P : IsPrimeFactorization tail₂ := fun k ↦ hA₂ (eFin₂ k).1
+        have htail₁P : IsPrimeFactorization tail₁ := fun k ↦ hA₁ (eFin₁ k).val
+        have htail₂P : IsPrimeFactorization tail₂ := fun k ↦ hA₂ (eFin₂ k).val
         let t0₁ : Fin tail₁.m := ⟨0, by dsimp [tail₁, tailFactorization]; omega⟩
         let t0₂ : Fin tail₂.m := ⟨0, by dsimp [tail₂, tailFactorization]; omega⟩
-        have : Nontrivial (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.1) := by
-          obtain ⟨x, y, hxy⟩ := (hA₁ (eFin₁ t0₁).1).1
+        have : Nontrivial (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.val) := by
+          obtain ⟨x, y, hxy⟩ := (hA₁ (eFin₁ t0₁).val).1
           have hall_ne : ∀ j, Nonempty (A₁.Carrier j) := fun j ↦ (hA₁ j).1.to_nonempty
           classical
-          refine ⟨fun j ↦ if h : j = eFin₁ t0₁ then h ▸ x else Classical.choice (hall_ne j.1),
-            fun j ↦ if h : j = eFin₁ t0₁ then h ▸ y else Classical.choice (hall_ne j.1),
+          refine ⟨fun j ↦ if h : j = eFin₁ t0₁ then h ▸ x else Classical.choice (hall_ne j.val),
+            fun j ↦ if h : j = eFin₁ t0₁ then h ▸ y else Classical.choice (hall_ne j.val),
             fun heq ↦ hxy (by simpa using congrFun heq (eFin₁ t0₁))⟩
-        have : Nontrivial (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.1) := by
-          obtain ⟨x, y, hxy⟩ := (hA₂ (eFin₂ t0₂).1).1
+        have : Nontrivial (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.val) := by
+          obtain ⟨x, y, hxy⟩ := (hA₂ (eFin₂ t0₂).val).1
           have hall_ne : ∀ j, Nonempty (A₂.Carrier j) := fun j ↦ (hA₂ j).1.to_nonempty
           classical
-          refine ⟨fun j ↦ if h : j = eFin₂ t0₂ then h ▸ x else Classical.choice (hall_ne j.1),
-            fun j ↦ if h : j = eFin₂ t0₂ then h ▸ y else Classical.choice (hall_ne j.1),
+          refine ⟨fun j ↦ if h : j = eFin₂ t0₂ then h ▸ x else Classical.choice (hall_ne j.val),
+            fun j ↦ if h : j = eFin₂ t0₂ then h ▸ y else Classical.choice (hall_ne j.val),
             fun heq ↦ hxy (by simpa using congrFun heq (eFin₂ t0₂))⟩
-        have hcardR₁_lt : Nat.card (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.1) < N := by
+        have hcardR₁_lt : Nat.card (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.val) < N := by
           have hcprod : Nat.card (A₁.Carrier i₁) *
-              Nat.card (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.1) = N := by
+              Nat.card (∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.val) = N := by
             rw [← Nat.card_prod, ← hcard]; exact (Nat.card_congr iso₁.toEquiv).symm
           have := (hA₁ i₁).1
           have := Nat.mul_lt_mul_of_pos_right (one_lt_natCard (α := A₁.Carrier i₁))
-            (Nat.card_pos (α := ∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.1))
+            (Nat.card_pos (α := ∀ j : {j : Fin A₁.m // j ≠ i₁}, A₁.Carrier j.val))
           omega
-        have hcardR₂_lt : Nat.card (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.1) < N := by
+        have hcardR₂_lt : Nat.card (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.val) < N := by
           have hcprod : Nat.card (A₂.Carrier i₂) *
-              Nat.card (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.1) = N := by
+              Nat.card (∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.val) = N := by
             rw [← Nat.card_prod, ← hcard]; exact (Nat.card_congr iso₂.toEquiv).symm
           have := (hA₂ i₂).1
           have := Nat.mul_lt_mul_of_pos_right (one_lt_natCard (α := A₂.Carrier i₂))
-            (Nat.card_pos (α := ∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.1))
+            (Nat.card_pos (α := ∀ j : {j : Fin A₂.m // j ≠ i₂}, A₂.Carrier j.val))
           omega
         cases (hA₁ i₁).2 FA FB ⟨eP₁⟩ with
         | inl hFA =>
@@ -1374,7 +1377,7 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
             refine ⟨σ, fun j ↦ ?_⟩
             by_cases hj : j = i₁
             · subst hj
-              have hval : σ i₁ = (eFin₂ (σ₂ zAlt)).1 := by
+              have hval : σ i₁ = (eFin₂ (σ₂ zAlt)).val := by
                 change splitFin₂.symm (((Equiv.refl Unit).sumCongr σ₂)
                   (swapUnitAlt (((Equiv.refl Unit).sumCongr σ₁) (splitFin₁ i₁)))) = _
                 rw [splitFinZero_i₀]; rfl
@@ -1382,7 +1385,7 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
               obtain ⟨e₂⟩ := hσ₂ zAlt
               exact ⟨isoP₁_FB.trans e₂⟩
             · let k₁ := eFin₁.symm ⟨j, hj⟩
-              have hk₁ : (eFin₁ k₁).1 = j := congrArg Subtype.val (eFin₁.apply_symm_apply ⟨j, hj⟩)
+              have hk₁ : (eFin₁ k₁).val = j := congrArg Subtype.val (eFin₁.apply_symm_apply ⟨j, hj⟩)
               obtain ⟨e₁⟩ := hσ₁ k₁
               rcases hσ₁_eq : (σ₁ k₁ : Fin (FD_fac.m + 1)) with ⟨z_val, hz_lt⟩
               cases z_val with
@@ -1399,7 +1402,7 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
                 exact ⟨e₁.trans isoP₂_FC.symm⟩
               | succ z' =>
                 let z_fd : Fin FD_fac.m := ⟨z', Nat.lt_of_succ_lt_succ hz_lt⟩
-                have hval : σ j = (eFin₂ (σ₂ z_fd.succ)).1 := by
+                have hval : σ j = (eFin₂ (σ₂ z_fd.succ)).val := by
                   change splitFin₂.symm (((Equiv.refl Unit).sumCongr σ₂)
                     (swapUnitAlt (((Equiv.refl Unit).sumCongr σ₁) (splitFin₁ j)))) = _
                   rw [splitFinZero_ne _ _ _ hj]
@@ -1435,15 +1438,15 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
               (finCongr hm₁_2).trans ((Equiv.swap (0 : Fin 2) 1).trans (finCongr hm₂_2).symm)
             let zOne₂ : Fin one₂.m := ⟨0, by simp [one₂, oneFactorizationOfIso]⟩
             refine ⟨swap₂, fun j ↦ ?_⟩
-            rcases (by omega : j.1 = 0 ∨ j.1 = 1) with hj0 | hj1
+            rcases (by omega : j.val = 0 ∨ j.val = 1) with hj0 | hj1
             · have hj_eq : j = i₁ := Fin.ext hj0
               have hjc : Fin.cast hm₁_2 j = 0 := Fin.ext hj0
-              have hsw_eq : swap₂ j = (eFin₂ (σ₂ zOne₂)).1 := by
-                have hσ₂0 : (σ₂ zOne₂).1 = 0 := by
-                  have := (σ₂ zOne₂).2; dsimp [tail₂, tailFactorization] at this; omega
+              have hsw_eq : swap₂ j = (eFin₂ (σ₂ zOne₂)).val := by
+                have hσ₂0 : (σ₂ zOne₂).val = 0 := by
+                  have := (σ₂ zOne₂).isLt; dsimp [tail₂, tailFactorization] at this; omega
                 ext; simp [swap₂, finCongr, hjc, eFin₂, succFinEquiv, hσ₂0]
               rw [hsw_eq, hj_eq]; obtain ⟨e₂⟩ := hσ₂ zOne₂; exact ⟨isoP₁_FB.trans e₂⟩
-            · have hk0 : (eFin₁ t0₁).1 = j := Fin.ext (by simp [eFin₁, succFinEquiv, t0₁, hj1])
+            · have hk0 : (eFin₁ t0₁).val = j := Fin.ext (by simp [eFin₁, succFinEquiv, t0₁, hj1])
               have hjc : Fin.cast hm₁_2 j = 1 := Fin.ext hj1
               have hsw_eq : swap₂ j = i₂ := by ext; simp [swap₂, finCongr, hjc, i₂]
               rw [hsw_eq, ← hk0]; obtain ⟨e₁⟩ := hσ₁ t0₁; exact ⟨e₁.trans isoP₂_FC.symm⟩
@@ -1483,8 +1486,8 @@ theorem isPrimeFactorization_unique {V : Type u} [Finite V] [Nontrivial V] {H : 
               rw [splitFinZero_i₀]; rfl
             exact hval ▸ ⟨isoP₁_FA.trans isoP₂_FA.symm⟩
           · let k₁ := eFin₁.symm ⟨j, hj⟩
-            have hk₁ : (eFin₁ k₁).1 = j := congrArg Subtype.val (eFin₁.apply_symm_apply ⟨j, hj⟩)
-            have hval : σ j = (eFin₂ (σ_tail k₁)).1 := by
+            have hk₁ : (eFin₁ k₁).val = j := congrArg Subtype.val (eFin₁.apply_symm_apply ⟨j, hj⟩)
+            have hval : σ j = (eFin₂ (σ_tail k₁)).val := by
               change splitFin₂.symm (((Equiv.refl Unit).sumCongr σ_tail) (splitFin₁ j)) = _
               rw [splitFinZero_ne _ _ _ hj]; rfl
             rw [hval, ← hk₁]; exact hσ_tail k₁

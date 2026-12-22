@@ -56,6 +56,11 @@ theorems over `[RCLike 𝕜]`.
   `Seminorm.frechetMetric_double_id_not_isometry_witness`,
   `Seminorm.frechetMetric_coordSwap_sharpness_witness`: concrete nontrivial positive and
   negative witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* I. Chalendar, L. Oger, J. R. Partington, *Linear isometries of Hol(D)*, arXiv:2402.14671
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

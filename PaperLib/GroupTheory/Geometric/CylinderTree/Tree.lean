@@ -81,21 +81,21 @@ abbrev JunctionVertex : Type u :=
 
 /-- `G` acts on the junction vertices of `T`. -/
 instance instMulActionJunctionVertex : MulAction G (JunctionVertex T) where
-  smul g v := ⟨g • v.1, (isJunctionVertex_smul_iff g v.1).mpr v.2⟩
-  one_smul v := Subtype.ext (one_smul G v.1)
-  mul_smul g h v := Subtype.ext (mul_smul g h v.1)
+  smul g v := ⟨g • v.val, (isJunctionVertex_smul_iff g v.val).mpr v.property⟩
+  one_smul v := Subtype.ext (one_smul G v.val)
+  mul_smul g h v := Subtype.ext (mul_smul g h v.val)
 
 /-- Coercion of `g • v` for a junction vertex `v` to `T.V` equals `g • v.1`. -/
 @[simp, grind =]
 theorem coe_smul_junctionVertex (g : G) (v : JunctionVertex T) :
-    (g • v).1 = g • v.1 :=
+    (g • v).val = g • v.val :=
   rfl
 
 /-- The stabilizer in `G` of a junction vertex `v` equals the stabilizer of its underlying vertex
 `v.1` in `T`. -/
 @[simp, grind =]
 theorem stabilizer_junctionVertex (v : JunctionVertex T) :
-    stabilizer G v = stabilizer G v.1 := by
+    stabilizer G v = stabilizer G v.val := by
   ext g
   simp [mem_stabilizer_iff, Subtype.ext_iff]
 
@@ -106,8 +106,8 @@ and `Y : Cylinder T` whenever `v.1 ∈ Y.vertices` (`false` oriented `inl v → 
 oriented `inr Y → inl v`). -/
 @[expose] def cylinderSerreGraph : SerreGraph.{max u v, max u v} where
   V := JunctionVertex T ⊕ Cylinder T
-  E := (v : JunctionVertex T) × {Y : Cylinder T // v.1 ∈ Y.vertices} × Bool
-  src d := if d.2.2 then Sum.inr d.2.1.1 else Sum.inl d.1
+  E := (v : JunctionVertex T) × {Y : Cylinder T // v.val ∈ Y.vertices} × Bool
+  src d := if d.2.2 then Sum.inr d.2.1.val else Sum.inl d.1
   rev d := ⟨d.1, d.2.1, !d.2.2⟩
   rev_rev d := by
     obtain ⟨v, Y, b⟩ := d
@@ -119,7 +119,7 @@ oriented `inr Y → inl v`). -/
 /-- Source vertex of a dart in `cylinderSerreGraph T`. -/
 @[simp, grind =]
 theorem cylinderSerreGraph_src (d : (cylinderSerreGraph T).E) :
-    (cylinderSerreGraph T).src d = if d.2.2 then Sum.inr d.2.1.1 else Sum.inl d.1 :=
+    (cylinderSerreGraph T).src d = if d.2.2 then Sum.inr d.2.1.val else Sum.inl d.1 :=
   rfl
 
 /-- Reversal of a dart in `cylinderSerreGraph T` flips its orientation bit. -/
@@ -131,14 +131,14 @@ theorem cylinderSerreGraph_rev (d : (cylinderSerreGraph T).E) :
 /-- Target vertex of a dart in `cylinderSerreGraph T`. -/
 @[simp, grind =]
 theorem cylinderSerreGraph_tgt (d : (cylinderSerreGraph T).E) :
-    (cylinderSerreGraph T).tgt d = if d.2.2 then Sum.inl d.1 else Sum.inr d.2.1.1 := by
+    (cylinderSerreGraph T).tgt d = if d.2.2 then Sum.inl d.1 else Sum.inr d.2.1.val := by
   obtain ⟨v, Y, b⟩ := d
   cases b <;> rfl
 
 /-- Two darts of `cylinderSerreGraph T` coincide when their junction vertex, cylinder, and
 orientation agree. -/
 theorem cylinderDart_ext {d₁ d₂ : (cylinderSerreGraph T).E}
-    (hv : d₁.1 = d₂.1) (hY : d₁.2.1.1 = d₂.2.1.1) (hb : d₁.2.2 = d₂.2.2) :
+    (hv : d₁.1 = d₂.1) (hY : d₁.2.1.val = d₂.2.1.val) (hb : d₁.2.2 = d₂.2.2) :
     d₁ = d₂ := by
   obtain ⟨v₁, ⟨Y₁, hv₁⟩, b₁⟩ := d₁
   obtain ⟨v₂, ⟨Y₂, hv₂⟩, b₂⟩ := d₂
@@ -151,20 +151,23 @@ variable (T) in
 noncomputable def cylinderDartEquiv (g : G) :
     (cylinderSerreGraph T).E ≃ (cylinderSerreGraph T).E where
   toFun d :=
-    ⟨g • d.1, ⟨g • d.2.1.1, (Cylinder.smul_mem_smul_vertices_iff g d.1.1 d.2.1.1).mpr d.2.1.2⟩,
+    ⟨g • d.1, ⟨g • d.2.1.val,
+        (Cylinder.smul_mem_smul_vertices_iff g d.1.val d.2.1.val).mpr d.2.1.property⟩,
       d.2.2⟩
   invFun d :=
     ⟨g⁻¹ • d.1,
-      ⟨g⁻¹ • d.2.1.1, (Cylinder.smul_mem_smul_vertices_iff g⁻¹ d.1.1 d.2.1.1).mpr d.2.1.2⟩,
+      ⟨g⁻¹ • d.2.1.val, (Cylinder.smul_mem_smul_vertices_iff g⁻¹ d.1.val d.2.1.val).mpr
+          d.2.1.property⟩,
       d.2.2⟩
-  left_inv d := cylinderDart_ext (inv_smul_smul g d.1) (inv_smul_smul g d.2.1.1) rfl
-  right_inv d := cylinderDart_ext (smul_inv_smul g d.1) (smul_inv_smul g d.2.1.1) rfl
+  left_inv d := cylinderDart_ext (inv_smul_smul g d.1) (inv_smul_smul g d.2.1.val) rfl
+  right_inv d := cylinderDart_ext (smul_inv_smul g d.1) (smul_inv_smul g d.2.1.val) rfl
 
 /-- Evaluation formula for `T.cylinderDartEquiv g` on a dart `d`. -/
 @[simp, grind =]
 theorem cylinderDartEquiv_apply (g : G) (d : (cylinderSerreGraph T).E) :
     T.cylinderDartEquiv g d =
-      ⟨g • d.1, ⟨g • d.2.1.1, (Cylinder.smul_mem_smul_vertices_iff g d.1.1 d.2.1.1).mpr d.2.1.2⟩,
+      ⟨g • d.1, ⟨g • d.2.1.val,
+          (Cylinder.smul_mem_smul_vertices_iff g d.1.val d.2.1.val).mpr d.2.1.property⟩,
         d.2.2⟩ := by
   rfl
 
@@ -173,7 +176,8 @@ theorem cylinderDartEquiv_apply (g : G) (d : (cylinderSerreGraph T).E) :
 theorem cylinderDartEquiv_symm_apply (g : G) (d : (cylinderSerreGraph T).E) :
     (T.cylinderDartEquiv g).symm d =
       ⟨g⁻¹ • d.1,
-        ⟨g⁻¹ • d.2.1.1, (Cylinder.smul_mem_smul_vertices_iff g⁻¹ d.1.1 d.2.1.1).mpr d.2.1.2⟩,
+        ⟨g⁻¹ • d.2.1.val, (Cylinder.smul_mem_smul_vertices_iff g⁻¹ d.1.val d.2.1.val).mpr
+            d.2.1.property⟩,
         d.2.2⟩ := by
   rfl
 
@@ -191,13 +195,13 @@ noncomputable def cylinderGraphAut : G →* (cylinderSerreGraph T).Aut where
       cases x with
       | inl v => exact congrArg Sum.inl (one_smul G v)
       | inr Y => exact congrArg Sum.inr (one_smul G Y))
-    (fun d ↦ cylinderDart_ext (one_smul G d.1) (one_smul G d.2.1.1) rfl)
+    (fun d ↦ cylinderDart_ext (one_smul G d.1) (one_smul G d.2.1.val) rfl)
   map_mul' g h := Iso.ext
     (fun x ↦ by
       cases x with
       | inl v => exact congrArg Sum.inl (mul_smul g h v)
       | inr Y => exact congrArg Sum.inr (mul_smul g h Y))
-    (fun d ↦ cylinderDart_ext (mul_smul g h d.1) (mul_smul g h d.2.1.1) rfl)
+    (fun d ↦ cylinderDart_ext (mul_smul g h d.1) (mul_smul g h d.2.1.val) rfl)
 
 /-- Action of `T.cylinderGraphAut g` on a junction vertex `Sum.inl v`. -/
 @[simp, grind =]
@@ -252,9 +256,9 @@ private lemma cylinderSerreGraph_nonempty_path_inr_of_tree_path
     exact cylinderSerreGraph_nonempty_path_inr_of_common_vertex hu hu'
   | @cons b c q f ih =>
     intro Y Y' hu hc
-    let Yf : Cylinder T := T.toCylinder f.1
-    have hbYf : b ∈ Yf.vertices := f.2.1 ▸ Cylinder.src_mem_vertices f.1
-    have hcYf : c ∈ Yf.vertices := f.2.2 ▸ Cylinder.tgt_mem_vertices f.1
+    let Yf : Cylinder T := T.toCylinder f.val
+    have hbYf : b ∈ Yf.vertices := f.property.1 ▸ Cylinder.src_mem_vertices f.val
+    have hcYf : c ∈ Yf.vertices := f.property.2 ▸ Cylinder.tgt_mem_vertices f.val
     obtain ⟨P₁⟩ := ih Y Yf hu hbYf
     obtain ⟨P₂⟩ := cylinderSerreGraph_nonempty_path_inr_of_common_vertex hcYf hc
     exact ⟨P₁.comp P₂⟩
@@ -278,7 +282,7 @@ theorem cylinderSerreGraph_connected (T : GTree.{u, v} G) [Nonempty T.E] :
   cases x with
   | inr Y => exact hcyl Y
   | inl v =>
-    obtain ⟨Y, _, _, hvY, -⟩ := v.2
+    obtain ⟨Y, _, _, hvY, -⟩ := v.property
     obtain ⟨P⟩ := hcyl Y
     let d : @Quiver.Hom (cylinderSerreGraph T).V (cylinderSerreGraph T).toQuiver
         (Sum.inr Y) (Sum.inl v) :=
@@ -292,33 +296,33 @@ private def cylinderInlInvariant (T : GTree.{u, v} G) (v₀ : JunctionVertex T) 
       (cylinderSerreGraph T).Path (Sum.inl v₀) b → Prop
   | Sum.inl v, P =>
     (P.length = 0 ∧ v = v₀) ∨
-      ∃ (Y : Cylinder T) (γ : T.Path v₀.1 v.1),
+      ∃ (Y : Cylinder T) (γ : T.Path v₀.val v.val),
         (∀ d ∈ (Path.darts (cylinderSerreGraph T) P).getLast?,
-          d.1 = v ∧ d.2.1.1 = Y ∧ d.2.2 = true) ∧
+          d.1 = v ∧ d.2.1.val = Y ∧ d.2.2 = true) ∧
         Path.IsReduced T.toSerreGraph γ ∧
         Path.darts T.toSerreGraph γ ≠ [] ∧
         ∀ e ∈ (Path.darts T.toSerreGraph γ).getLast?,
           T.toCylinder e = Y
   | Sum.inr Y, P =>
-    ∃ v : JunctionVertex T, v.1 ∈ Y.vertices ∧ ∃ γ : T.Path v₀.1 v.1,
+    ∃ v : JunctionVertex T, v.val ∈ Y.vertices ∧ ∃ γ : T.Path v₀.val v.val,
       (∀ d ∈ (Path.darts (cylinderSerreGraph T) P).getLast?,
-        d.1 = v ∧ d.2.1.1 = Y ∧ d.2.2 = false) ∧
+        d.1 = v ∧ d.2.1.val = Y ∧ d.2.2 = false) ∧
       Path.IsReduced T.toSerreGraph γ ∧
       ∀ e ∈ (Path.darts T.toSerreGraph γ).getLast?,
         T.toCylinder e ≠ Y
 
 private lemma not_rev_of_isReduced_cons {Γ : SerreGraph} {a b c : Γ.V}
     {Q : Γ.Path a b} {d : Quiver.Hom b c} (h : Path.IsReduced Γ (Q.cons d)) :
-    ∀ d' ∈ (Path.darts Γ Q).getLast?, d.1 ≠ Γ.rev d' := by
+    ∀ d' ∈ (Path.darts Γ Q).getLast?, d.val ≠ Γ.rev d' := by
   have hcomp : Path.IsReduced Γ (Q.comp d.toPath) := by
     rwa [Quiver.Path.comp_toPath_eq_cons]
   intro d' hd'
-  exact ((Path.isReduced_comp_iff Γ Q d.toPath).mp hcomp).2.2 d' hd' d.1 (by simp)
+  exact ((Path.isReduced_comp_iff Γ Q d.toPath).mp hcomp).2.2 d' hd' d.val (by simp)
 
 private lemma getLast?_darts_cons_eq {Γ : SerreGraph} {a b c : Γ.V}
     (Q : Γ.Path a b) (d : Quiver.Hom b c) :
-    (Path.darts Γ (Q.cons d)).getLast? = some d.1 := by
-  rw [Path.darts_cons, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil d.1 []),
+    (Path.darts Γ (Q.cons d)).getLast? = some d.val := by
+  rw [Path.darts_cons, List.getLast?_append_of_ne_nil _ (List.cons_ne_nil d.val []),
     List.getLast?_singleton]
 
 private lemma cylinderInlInvariant_of_isReduced {𝒜 : Set (Subgroup G)}
@@ -384,13 +388,13 @@ private lemma cylinderInlInvariant_of_isReduced {𝒜 : Set (Subgroup G)}
           (Path.darts (cylinderSerreGraph T) Q).getLast? = some d_last :=
         ⟨_, List.getLast?_eq_some_getLast hneQ⟩
       obtain ⟨hv_last, hY_last, hdir_last⟩ := hlastQ d_last hd_last
-      have hv_ne : v_prev.1 ≠ v_d.1 := by
+      have hv_ne : v_prev.val ≠ v_d.val := by
         intro hveq
         apply hnotrev d_last hd_last
         have hv_eq' : v_d = d_last.1 := (Subtype.ext hveq.symm).trans hv_last.symm
         exact cylinderDart_ext hv_eq' hY_last.symm
           (by rw [cylinderSerreGraph_rev, hdir_last]; rfl)
-      obtain ⟨δ, hδred, -⟩ := T.isTree.existsUnique_isReduced v_prev.1 v_d.1
+      obtain ⟨δ, hδred, -⟩ := T.isTree.existsUnique_isReduced v_prev.val v_d.val
       have hδne : Path.darts T.toSerreGraph δ ≠ [] :=
         fun hnil ↦ hv_ne (Path.eq_of_darts_eq_nil T.toSerreGraph δ hnil)
       have hδcyl : ∀ f ∈ Path.darts T.toSerreGraph δ, T.toCylinder f = Y_d :=

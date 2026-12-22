@@ -52,6 +52,11 @@ under standard Lean axioms.
 - M. Ledoux, *The Concentration of Measure Phenomenon*, Mathematical Surveys and Monographs 89,
   American Mathematical Society, 2001, §1.3, §2.1.
 - S. Ohta, *Comparison Finsler Geometry*, Springer Monographs in Mathematics, 2021, §7.1, §15.2.
+
+## References
+
+* Xinyue Cheng, Yalu Feng, *Concentration and relevant properties of Finsler metric measure
+  manifolds*, arXiv:2512.00703 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

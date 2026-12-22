@@ -58,6 +58,12 @@ divisibility on $\mathbb{Z}/M\mathbb{Z}$:
   `ZMod.exists_realCuboidEval_ne_zero_and_not_cyclotomic_dvd_zmod_six`,
   `ZMod.exists_isStepFun_and_not_isStepFun_zmod_six`: classic cuboids, the real cyclotomic
   cuboid test, and concrete nontrivial witnesses on `ZMod 6`.
+
+## References
+
+* Gergely Kiss, Itay Londner, Máté Matolcsi, Gábor Somlai, *Functional tilings and the
+  Coven-Meyerowitz tiling conditions*, arXiv:2411.03854 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

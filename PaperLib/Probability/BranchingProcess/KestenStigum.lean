@@ -46,6 +46,11 @@ This module proves the Kesten–Stigum $L \log L$ theorem for Galton–Watson pr
 - `ProbabilityTheory.gwTreeMeasure_real_gwMartingaleLimit_pos_of_llogl`
 - `ProbabilityTheory.ae_pos_gwMartingaleLimit_of_llogl`
 - `ProbabilityTheory.exists_nontrivial_kestenStigum_witness`
+
+## References
+
+* Rajat Subhra Hazra, Frank den Hollander, Nelly Litvak, Azadeh Parvaneh, *The friendship
+  paradox for trees*, arXiv:2505.21774 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -224,12 +229,14 @@ private lemma map_rootSubtreeCons'_prod_infinitePi (ν : ℕ → Measure ℕ)
   have h_succ_len : ∀ u : List ℕ, IsProbabilityMeasure ((ν ∘ Nat.succ) u.length) :=
     fun u ↦ hν (u.length + 1)
   rw [Measure.map_apply measurable_rootSubtreeCons'
-      (MeasurableSet.pi s.countable_toSet fun u _ ↦ ht u),
+      (MeasurableSet.pi s.countable_toSet fun u hu ↦ ht u hu),
     hpre, Measure.prod_prod,
-    Measure.infinitePi_pi _ fun i _ ↦ MeasurableSet.pi (J i).countable_toSet fun u _ ↦ ht (i :: u),
+    Measure.infinitePi_pi _ fun i _ ↦
+      MeasurableSet.pi (J i).countable_toSet fun u hu ↦
+        ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu)),
     Finset.prod_congr rfl fun i _ ↦
-      Measure.infinitePi_pi (fun u : List ℕ ↦ ν (u.length + 1))
-        fun u _ ↦ ht (i :: u)]
+      Measure.infinitePi_pi (fun u : List ℕ ↦ ν (u.length + 1)) fun u hu ↦
+        ht (i :: u) (Finset.mem_of_mem_erase (hJ.mp hu))]
   have hU : sC = I.biUnion fun i ↦ (J i).image (fun u ↦ i :: u) := by
     ext w; simp only [Finset.mem_biUnion, Finset.mem_image, hJ]
     refine ⟨fun hw ↦ ?_, fun ⟨_, _, _, hu, hw⟩ ↦ hw ▸ hu⟩

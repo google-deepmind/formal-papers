@@ -33,6 +33,8 @@ $|N - \sqrt{\mathrm{Im}(s)/(2\pi)}| \le 2$.
   *Acta Math.* 41 (1916), 119–196, doi:10.1007/bf02422942.
 * S. W. Graham & G. Kolesnik, *Van der Corput's Method of Exponential Sums*,
   Cambridge University Press, 1991, doi:10.1017/cbo9780511661976.
+* Jan Moser, *On statistical arc length of the Riemann $Z(t)$-curve*, arXiv:1506.02395 (2015)
+  (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -203,9 +205,9 @@ private lemma zetaChi_mul_cpow_eq_mellin_sin {s : ℂ} (hs0 : 0 < s.re) (hs1 : s
   have hpow : (2 : ℂ) * ((2 * Real.pi * (m : ℝ) : ℝ) : ℂ) ^ (s - 1) =
       (2 : ℂ) ^ s * (Real.pi : ℂ) ^ (s - 1) * (m : ℂ) ^ (-(1 - s)) := by
     rw [show ((2 * Real.pi * (m : ℝ) : ℝ) : ℂ) = ((2 * Real.pi : ℝ) : ℂ) * ((m : ℝ) : ℂ) by
-        push_cast; rfl, Complex.mul_cpow_ofReal_nonneg (by positivity) (Nat.cast_nonneg m),
+        push_cast; rfl, Complex.ofReal_mul_cpow (by positivity),
       show ((2 * Real.pi : ℝ) : ℂ) = ((2 : ℝ) : ℂ) * (Real.pi : ℂ) by push_cast; rfl,
-      Complex.mul_cpow_ofReal_nonneg (by positivity) Real.pi_pos.le,
+      Complex.ofReal_mul_cpow (by positivity),
       show ((2 : ℝ) : ℂ) = (2 : ℂ) by norm_num, Complex.ofReal_natCast,
       show (m : ℂ) ^ (s - 1) = (m : ℂ) ^ (-(1 - s)) by congr 1; ring]
     have h2 : (2 : ℂ) * (2 : ℂ) ^ (s - 1) = (2 : ℂ) ^ s := by

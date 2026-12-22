@@ -71,6 +71,8 @@ de Oliveira Filho's strict small-distance jump `lim_{t ↑ 1} ϑ_μ(G(S², t)) >
   `doi:10.4171/jems/236`.
 * F. Dai and Y. Xu, *Approximation Theory and Harmonic Analysis on Spheres and Balls*, Springer
   Monogr. Math., Springer, New York, 2013, `doi:10.1007/978-1-4614-6660-4`.
+* K. Castillo, *A proof of the Szegő conjecture on Jacobi extrema*, arXiv:2608.01404 (2026)
+  (source licensed under CC0 1.0).
 -/
 
 public section
@@ -201,7 +203,7 @@ theorem eval_sphericalLegendrePoly_three_eq_laplace (k : ℕ) {t : ℝ} (ht : t 
   have hcont : Continuous (fun u : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦
       (H : C(sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, ℝ))
         (sphericalSliceSphere (sphereNorthPole 3) ht u)) :=
-    H.1.continuous.comp (continuous_sphericalSliceSphere (sphereNorthPole 3) ht)
+    H.val.continuous.comp (continuous_sphericalSliceSphere (sphereNorthPole 3) ht)
   rw [integral_map circleSphereHomeomorph.measurable.aemeasurable hcont.aestronglyMeasurable,
     AddCircle.integral_haarAddCircle, ← AddCircle.intervalIntegral_preimage (2 * Real.pi) 0,
     zero_add, smul_eq_mul]
@@ -481,7 +483,7 @@ theorem abs_eval_cos_div_sphericalLegendrePoly_three_sub_besselJ_le {k : ℕ} (h
     have hζ_norm : ‖ζ‖ ≤ 1 := (Complex.norm_exp_ofReal_mul_I (θ * c)).le
     have hζ_pow_re : (ζ ^ k).re = Real.cos (w * c) := by
       dsimp only [ζ]
-      rw [← Complex.exp_nat_mul, show (k : ℂ) * (((θ * c : ℝ) : ℂ) * Complex.I) =
+      rw [← Complex.exp_natCast_mul, show (k : ℂ) * (((θ * c : ℝ) : ℂ) * Complex.I) =
           ((w * c : ℝ) : ℂ) * Complex.I by
         dsimp only [θ]; push_cast; field_simp [hkC], Complex.exp_ofReal_mul_I_re]
     have hre_diff : |z.re - ζ.re| ≤ θ ^ 2 := by

@@ -47,6 +47,11 @@ profile cut-off, and metric-transfer infrastructure built on
 `hasUnboundedContinuousCutoff_exp`, `contProfileMixingTime_exp_neg`,
 `not_exists_hasContinuousCutoff_exp_neg`, `not_exists_hasUnboundedContinuousCutoff_exp_neg`
 (in `ProbabilityTheory`).
+
+## References
+
+* Justin Salez, *Universality of cutoff for exclusion with reservoirs*, arXiv:2201.03463 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

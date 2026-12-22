@@ -42,6 +42,12 @@ This module develops sample-path Little's Law $L = \lambda W$ across three level
   `ProbabilityTheory.timeAvgPathQueueLength`, `ProbabilityTheory.arrivalAvgQueueLength`,
   `ProbabilityTheory.tendsto_timeAvgPathQueueLength_eq_mul`,
   `ProbabilityTheory.tendsto_arrivalAvg_eq_mul_of_pasta`.
+
+## References
+
+* Nanshan Jia, Ramesh Johari, Nian Si, Zeyu Zheng, *Experimentation for Different Scheduling
+  Policies on Queues: Mixed Differences-in-Q Estimators Based on Little's Law*, arXiv:2605.29641
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

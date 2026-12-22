@@ -207,8 +207,8 @@ theorem isCompletableRowAt_iff_exists_basis_repr {i : ι} {v : ι → R} :
   · rintro ⟨g, hg⟩
     refine ⟨Module.Basis.ofRepr
       ((glMulVecEquiv g).trans (Finsupp.linearEquivFunOnFinite R R ι).symm), fun u ↦ ?_⟩
-    change ((g : Matrix ι ι R) *ᵥ u) i = u ⬝ᵥ v
-    rw [Matrix.mulVec, hg, dotProduct_comm]
+    change (g : Matrix ι ι R) i ⬝ᵥ u = u ⬝ᵥ v
+    rw [hg, dotProduct_comm]
   · rintro ⟨b, hb⟩
     let e : (ι → R) ≃ₗ[R] (ι → R) := b.equivFun
     have hAB : LinearMap.toMatrix' e.toLinearMap * LinearMap.toMatrix' e.symm.toLinearMap = 1 := by
@@ -234,7 +234,7 @@ theorem isCompletableRowAt_iff_isUnimodular_and_ker_equiv {i : ι} {v : ι → R
         rw [← hb]; change b.equivFun (b.equivFun.symm (Pi.single i r)) i = r
         rw [b.equivFun.apply_symm_apply, Pi.single_eq_same]⟩
     refine ⟨isUnimodular_iff_surjective_rowLinearMap.mpr hsurj, ⟨{
-      toFun := fun u j ↦ b.equivFun u.1 j.1
+      toFun := fun u j ↦ b.equivFun u.val j.val
       map_add' := fun x y ↦ by ext j; simp
       map_smul' := fun r x ↦ by ext j; simp
       invFun := fun f ↦ ⟨b.equivFun.symm (fun k ↦ if hk : k = i then 0 else f ⟨k, hk⟩), by
@@ -262,25 +262,25 @@ theorem isCompletableRowAt_iff_isUnimodular_and_ker_equiv {i : ι} {v : ι → R
       { toFun := fun u k ↦ if hk : k = i then rowLinearMap v u else e (π u) ⟨k, hk⟩
         map_add' := fun x y ↦ by ext k; by_cases hk : k = i <;> simp [hk]
         map_smul' := fun r x ↦ by ext k; by_cases hk : k = i <;> simp [hk]
-        invFun := fun c ↦ c i • w + (e.symm fun j ↦ c j.1).1
+        invFun := fun c ↦ c i • w + (e.symm fun j ↦ c j.val).val
         left_inv := fun u ↦ by
           have hfn : (fun j : {j : ι // j ≠ i} ↦
-              if hk : j.1 = i then rowLinearMap v u else e (π u) ⟨j.1, hk⟩) = e (π u) := by
+              if hk : j.val = i then rowLinearMap v u else e (π u) ⟨j.val, hk⟩) = e (π u) := by
             ext ⟨j, hj⟩; simp [hj]
           dsimp only; simp only [↓reduceDIte, hfn, e.symm_apply_apply]
           exact add_sub_cancel (rowLinearMap v u • w) u
         right_inv := fun c ↦ by
           ext k
-          have hz : rowLinearMap v (e.symm fun j : {j : ι // j ≠ i} ↦ c j.1).1 = 0 :=
-            LinearMap.mem_ker.mp (e.symm _).2
+          have hz : rowLinearMap v (e.symm fun j : {j : ι // j ≠ i} ↦ c j.val).val = 0 :=
+            LinearMap.mem_ker.mp (e.symm _).property
           have hφ :
-              rowLinearMap v (c i • w + (e.symm fun j : {j : ι // j ≠ i} ↦ c j.1).1) = c i := by
+              rowLinearMap v (c i • w + (e.symm fun j : {j : ι // j ≠ i} ↦ c j.val).val) = c i := by
             rw [map_add, map_smul, hw, hz, smul_eq_mul, mul_one, add_zero]
           by_cases hk : k = i
           · subst hk; simp [hφ]
           · simp only [hk, ↓reduceDIte]
-            have hπ : π (c i • w + (e.symm fun j : {j : ι // j ≠ i} ↦ c j.1).1) =
-                e.symm fun j : {j : ι // j ≠ i} ↦ c j.1 := by
+            have hπ : π (c i • w + (e.symm fun j : {j : ι // j ≠ i} ↦ c j.val).val) =
+                e.symm fun j : {j : ι // j ≠ i} ↦ c j.val := by
               apply Subtype.ext
               change (c i • w + _) - rowLinearMap v _ • w = _
               rw [hφ, add_sub_cancel_left]
@@ -655,7 +655,7 @@ theorem isHermiteRing_iff_forall_isCompletableRow {R : Type u} [CommRing R] :
           { toFun := fun x ↦ ⟨ιL x, by rw [LinearMap.mem_ker, hπ_eq]; simp [π, ιL]⟩
             map_add' := fun x y ↦ Subtype.ext (map_add ιL x y)
             map_smul' := fun r x ↦ Subtype.ext (map_smul ιL r x)
-            invFun := fun u ↦ (ψ.symm u.1).1
+            invFun := fun u ↦ (ψ.symm u.val).1
             left_inv := fun x ↦ by simp [ιL]
             right_inv := fun ⟨u, hu⟩ ↦ by
               apply Subtype.ext
@@ -668,7 +668,7 @@ theorem isHermiteRing_iff_forall_isCompletableRow {R : Type u} [CommRing R] :
         let eSubFin : ({j : Fin (m' + 1) // j ≠ 0} → R) ≃ₗ[R] (Fin m' → R) :=
           LinearEquiv.funCongrLeft R R
             { toFun := fun l ↦ ⟨l.succ, Fin.succ_ne_zero l⟩
-              invFun := fun j ↦ j.1.pred j.2
+              invFun := fun j ↦ j.val.pred j.property
               left_inv := fun l ↦ Fin.pred_succ l
               right_inv := fun ⟨j, hj⟩ ↦ Subtype.ext (Fin.succ_pred j hj) }
         exact ih m' ⟨(eKerM.trans eKer).trans eSubFin⟩
@@ -777,7 +777,7 @@ private lemma eval_eq_zero_of_mem_sphereTwoIdeal
     MvPolynomial.eval (fun j : Fin 3 ↦ (x : EuclideanSpace ℝ (Fin 3)) j) p = 0 := by
   rw [Ideal.mem_span_singleton] at hp
   obtain ⟨q, rfl⟩ := hp
-  have hx : ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 := mem_sphere_zero_iff_norm.mp x.2
+  have hx : ‖(x : EuclideanSpace ℝ (Fin 3))‖ = 1 := mem_sphere_zero_iff_norm.mp x.property
   have hsq : ∑ j : Fin 3, ((x : EuclideanSpace ℝ (Fin 3)) j) ^ 2 = 1 := by
     have h := EuclideanSpace.norm_sq_eq (x : EuclideanSpace ℝ (Fin 3))
     rw [hx, one_pow] at h
@@ -852,7 +852,7 @@ theorem not_isCompletableRow_sphereTwoRow : ¬ Matrix.IsCompletableRow sphereTwo
   have htan : TauCeti.IsSphereTangentField V := TauCeti.isSphereTangentField_iff.mpr
     ⟨(PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦
         (MvPolynomial.continuous_eval (P j)).comp
-          (continuous_pi fun k ↦ (PiLp.continuous_apply 2 _ k).comp continuous_subtype_val)),
+          (continuous_pi fun k ↦ (PiLp.continuous_apply 2 _ k).comp continuous_subtypeVal)),
       fun x ↦ by
         rw [PiLp.inner_apply]
         have heval := congrArg (sphereTwoEval x) h01

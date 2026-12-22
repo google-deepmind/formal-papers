@@ -26,6 +26,11 @@ classification, then `3 * γ_P(G) ≤ n`, with equality forcing `G` to be a Zhao
   dominating set containing `u₀` of cardinality `|V| / 3`.
 - `SimpleGraph.three_mul_powerDomNumber_of_single_vertex_cut`: inductive single-vertex cut bound
   and extremal gluing step for `3 * γ_P(G) ≤ |V(G)|`.
+
+## References
+
+* Beth Bjorkman, Esther Conrad, *Introduction to Robust Power Domination*, arXiv:2305.13430
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -101,7 +106,7 @@ private lemma small_comp_subset_closure [Finite V] {G : SimpleGraph V} {A C S : 
       cases p with
       | nil => exact absurd rfl (Ne.symm heq)
       | @cons _ w _ hs₁w _ =>
-        have hw_pair : w.1 ∈ ({s₁, s₂} : Set V) := hSeq ▸ w.2
+        have hw_pair : w.val ∈ ({s₁, s₂} : Set V) := hSeq ▸ w.property
         rcases hw_pair with hw1 | hw2
         · exact absurd (hw1 ▸ hs₁w : G.Adj s₁ s₁) (G.loopless.irrefl s₁)
         · exact hw2 ▸ hs₁w
@@ -370,7 +375,7 @@ private lemma canonical_zkc_base {W : Type u} [Finite W] {H : SimpleGraph W}
     (hno_assist : ∀ T₁ : Set W, 3 * T₁.ncard + 3 ≤ Nat.card W →
       H.zeroForcingClosure (H.setClosedNeighborSet T₁ ∪ N₀) ≠ Set.univ) :
     ∃ (B : Set W) (tri : B → Prop) (φ : H ≃g zkcGraph (H.induce B) tri),
-      (H.induce B).Connected ∧ (∀ b : B, φ b.1 = (b, 0)) ∧ N₀ ⊆ B := by
+      (H.induce B).Connected ∧ (∀ b : B, φ b.val = (b, 0)) ∧ N₀ ⊆ B := by
   classical
   rw [isZKCGraph_def] at hZKC
   rcases hZKC with ⟨U₀, tri₀, hU₀conn, ⟨e₀⟩⟩
@@ -516,7 +521,7 @@ private lemma canonical_zkc_base {W : Type u} [Finite W] {H : SimpleGraph W}
   · have hU2 : 2 ≤ Nat.card U₀ := by omega
     let B : Set W := Set.range fun u : U₀ ↦ e₀.symm (u, 0)
     let eB : H.induce B ≃g H.induce U₀ :=
-      { toFun := fun b ↦ (e₀ b.1).1
+      { toFun := fun b ↦ (e₀ b.val).1
         invFun := fun u ↦ ⟨e₀.symm (u, 0), u, rfl⟩
         left_inv := by rintro ⟨_, u, rfl⟩; apply Subtype.ext; simp only [e₀.apply_symm_apply]
         right_inv := fun u ↦ by simp only [e₀.apply_symm_apply]
@@ -544,7 +549,7 @@ private lemma canonical_zkc_base {W : Type u} [Finite W] {H : SimpleGraph W}
           simp only [zkcGraph_adj, tri, eB.apply_symm_apply, eB.symm.map_rel_iff,
             EmbeddingLike.apply_eq_iff_eq] }
     let φ : H ≃g zkcGraph (H.induce B) tri := e₀.trans eZ
-    have hφ_base : ∀ b : B, φ b.1 = (b, 0) := by
+    have hφ_base : ∀ b : B, φ b.val = (b, 0) := by
       rintro ⟨_, u, rfl⟩
       change eZ (e₀ (e₀.symm (u, 0))) = _
       rw [e₀.apply_symm_apply]
@@ -662,7 +667,7 @@ private lemma contradiction_of_special_comp [Finite V] {G : SimpleGraph V}
         (Or.inl (Set.mem_iUnion₂.mpr ⟨K, hK', ⟨⟨z, hzK⟩, hzT, rfl⟩⟩))
     · obtain ⟨w, hwT, hwz⟩ := (isDominatingSet_iff.mp (hT_dom K hK) ⟨z, hzK⟩).resolve_left hzT
       exact (mem_setClosedNeighborSet G S_rest z).mpr
-        (Or.inr ⟨w.1, Set.mem_iUnion₂.mpr ⟨K, hK', ⟨w, hwT, rfl⟩⟩, hwz.symm⟩)
+        (Or.inr ⟨w.val, Set.mem_iUnion₂.mpr ⟨K, hK', ⟨w, hwT, rfl⟩⟩, hwz.symm⟩)
   have hpds : G.IsPowerDominatingSet (S₀ ∪ S_rest) := by
     rw [isPowerDominatingSet_iff_isZeroForcingSet, isZeroForcingSet_iff]
     have hsub1 : G.setClosedNeighborSet S₀ ∪ (Dᶜ \ K₀) ⊆
@@ -777,9 +782,9 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
       G.induce K ≃g zkcGraph ((G.induce K).induce (B_of K hK)) (tri_of K hK))
     (hB_conn : ∀ (K : Set V) (hK : K ∈ largeComps), ((G.induce K).induce (B_of K hK)).Connected)
     (hφ_base : ∀ (K : Set V) (hK : K ∈ largeComps) (b : B_of K hK),
-      φ_of K hK b.1 = (b, 0))
+      φ_of K hK b.val = (b, 0))
     (hB_adj : ∀ (K : Set V) (hK : K ∈ largeComps) (x : K),
-      G.Adj v x.1 → x ∈ B_of K hK) :
+      G.Adj v x.val → x ∈ B_of K hK) :
     G.IsZKCGraph := by
   classical
   have hvD : v ∈ D := hDeq ▸ Or.inl rfl
@@ -803,15 +808,15 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
     exact Set.disjoint_left.mp (hdisj (compSet_mem z hz) hK hne) (mem_compSet z hz) hzK
   let U : Set V := insert v (⋃ (K : Set V) (hK : K ∈ largeComps), Subtype.val '' B_of K hK)
   have hvU : v ∈ U := Set.mem_insert v _
-  have hU_notD : ∀ u : U, u.1 ≠ v → u.1 ∉ D := by
+  have hU_notD : ∀ u : U, u.val ≠ v → u.val ∉ D := by
     rintro ⟨x, hx⟩ hxv hxD
     rcases hx with rfl | hx_union
     · exact hxv rfl
     · rw [Set.mem_iUnion₂] at hx_union
       obtain ⟨K, hK, ⟨y, _, rfl⟩⟩ := hx_union
-      exact hK_sub_Dc K hK y.2 hxD
-  have hU_inB : ∀ (u : U) (huv : u.1 ≠ v) (K : Set V) (hK : K ∈ largeComps) (huK : u.1 ∈ K),
-      (⟨u.1, huK⟩ : K) ∈ B_of K hK := by
+      exact hK_sub_Dc K hK y.property hxD
+  have hU_inB : ∀ (u : U) (huv : u.val ≠ v) (K : Set V) (hK : K ∈ largeComps) (huK : u.val ∈ K),
+      (⟨u.val, huK⟩ : K) ∈ B_of K hK := by
     rintro ⟨x, hx⟩ hxv K hK hxK
     rcases hx with rfl | hx_union
     · exact absurd rfl hxv
@@ -819,7 +824,7 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
       obtain ⟨K', hK', ⟨b, hb, hbx⟩⟩ := hx_union
       have hKK' : K' = K := by
         by_contra hne
-        exact Set.disjoint_left.mp (hdisj hK' hK hne) (hbx ▸ b.2) hxK
+        exact Set.disjoint_left.mp (hdisj hK' hK hne) (hbx ▸ b.property) hxK
       subst hKK'
       have hb_eq : b = ⟨x, hxK⟩ := Subtype.ext hbx
       exact hb_eq ▸ hb
@@ -828,51 +833,51 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
     refine @Connected.mk _ _ (fun u₁ u₂ ↦ ?_) ⟨u₀⟩
     have hreach : ∀ u : U, (G.induce U).Reachable u u₀ := by
       intro u
-      by_cases huv : u.1 = v
+      by_cases huv : u.val = v
       · have heq : u = u₀ := Subtype.ext huv
         rw [heq]
       · have huD := hU_notD u huv
-        let K := compSet u.1 huD
-        have hK := compSet_mem u.1 huD
-        have huK := mem_compSet u.1 huD
+        let K := compSet u.val huD
+        have hK := compSet_mem u.val huD
+        have huK := mem_compSet u.val huD
         have huB := hU_inB u huv K hK huK
         obtain ⟨x, hxK, hvx⟩ := hK_meet K hK
         have hxB : (⟨x, hxK⟩ : K) ∈ B_of K hK := hB_adj K hK ⟨x, hxK⟩ hvx
-        have hinc : ∀ b : B_of K hK, b.1.1 ∈ U :=
-          fun b ↦ Set.mem_insert_of_mem _ (Set.mem_iUnion₂.mpr ⟨K, hK, ⟨b.1, b.2, rfl⟩⟩)
+        have hinc : ∀ b : B_of K hK, b.val.val ∈ U :=
+          fun b ↦ Set.mem_insert_of_mem _ (Set.mem_iUnion₂.mpr ⟨K, hK, ⟨b.val, b.property, rfl⟩⟩)
         let hom : (G.induce K).induce (B_of K hK) →g G.induce U :=
-          { toFun := fun b ↦ ⟨b.1.1, hinc b⟩
+          { toFun := fun b ↦ ⟨b.val.val, hinc b⟩
             map_rel' := fun h ↦ h }
-        obtain ⟨p⟩ := hB_conn K hK ⟨⟨u.1, huK⟩, huB⟩ ⟨⟨x, hxK⟩, hxB⟩
+        obtain ⟨p⟩ := hB_conn K hK ⟨⟨u.val, huK⟩, huB⟩ ⟨⟨x, hxK⟩, hxB⟩
         have hr1 : (G.induce U).Reachable u ⟨x, hinc ⟨⟨x, hxK⟩, hxB⟩⟩ :=
           ⟨(p.map hom).copy rfl rfl⟩
         have hadj_xu₀ : (G.induce U).Adj ⟨x, hinc ⟨⟨x, hxK⟩, hxB⟩⟩ u₀ := hvx.symm
         exact hr1.trans hadj_xu₀.reachable
     exact (hreach u₁).trans (hreach u₂).symm
-  let basePt (u : U) (huv : u.1 ≠ v) : B_of (compSet u.1 (hU_notD u huv))
-      (compSet_mem u.1 (hU_notD u huv)) :=
-    ⟨⟨u.1, mem_compSet u.1 (hU_notD u huv)⟩,
-      hU_inB u huv _ (compSet_mem u.1 (hU_notD u huv)) (mem_compSet u.1 (hU_notD u huv))⟩
+  let basePt (u : U) (huv : u.val ≠ v) : B_of (compSet u.val (hU_notD u huv))
+      (compSet_mem u.val (hU_notD u huv)) :=
+    ⟨⟨u.val, mem_compSet u.val (hU_notD u huv)⟩,
+      hU_inB u huv _ (compSet_mem u.val (hU_notD u huv)) (mem_compSet u.val (hU_notD u huv))⟩
   let tri : U → Prop := fun u ↦
-    if huv : u.1 = v then G.Adj v' v''
-    else tri_of _ (compSet_mem u.1 (hU_notD u huv)) (basePt u huv)
+    if huv : u.val = v then G.Adj v' v''
+    else tri_of _ (compSet_mem u.val (hU_notD u huv)) (basePt u huv)
   let ψ : U × Fin 3 → V := fun ⟨u, i⟩ ↦
-    if huv : u.1 = v then
+    if huv : u.val = v then
       match i with
       | ⟨0, _⟩ => v
       | ⟨1, _⟩ => v'
       | ⟨2, _⟩ => v''
     else
-      ((φ_of _ (compSet_mem u.1 (hU_notD u huv))).symm (basePt u huv, i)).1
-  have hψ_zero : ∀ u : U, ψ (u, 0) = u.1 := by
+      ((φ_of _ (compSet_mem u.val (hU_notD u huv))).symm (basePt u huv, i)).val
+  have hψ_zero : ∀ u : U, ψ (u, 0) = u.val := by
     intro u
-    by_cases huv : u.1 = v
+    by_cases huv : u.val = v
     · simp [ψ, huv]
     · simp only [ψ, huv, ↓reduceDIte]
-      set hK := compSet_mem u.1 (hU_notD u huv)
+      set hK := compSet_mem u.val (hU_notD u huv)
       set b := basePt u huv
       have hbase := hφ_base _ hK b
-      have hsymm : (φ_of _ hK).symm (b, 0) = b.1 := by
+      have hsymm : (φ_of _ hK).symm (b, 0) = b.val := by
         rw [← hbase, (φ_of _ hK).symm_apply_apply]
       exact congrArg Subtype.val hsymm
   let θ : V → U × Fin 3 := fun z ↦
@@ -885,8 +890,8 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
       let hK := compSet_mem z hzD
       let hzK := mem_compSet z hzD
       let p := φ_of K hK ⟨z, hzK⟩
-      (⟨p.1.1.1, Set.mem_insert_of_mem _
-        (Set.mem_iUnion₂.mpr ⟨K, hK, ⟨p.1.1, p.1.2, rfl⟩⟩)⟩, p.2)
+      (⟨p.1.val.val, Set.mem_insert_of_mem _
+        (Set.mem_iUnion₂.mpr ⟨K, hK, ⟨p.1.val, p.1.property, rfl⟩⟩)⟩, p.2)
   have hleft : Function.LeftInverse ψ θ := by
     intro z
     by_cases hzD : z ∈ D
@@ -898,54 +903,55 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
       set hK := compSet_mem z hzD
       set hzK := mem_compSet z hzD
       set p := φ_of K hK ⟨z, hzK⟩
-      have hp_notD : p.1.1.1 ∉ D := hK_sub_Dc K hK p.1.1.2
-      have hp_nev : p.1.1.1 ≠ v := fun h ↦ hp_notD (h ▸ hvD)
-      let u_z : U := ⟨p.1.1.1, Set.mem_insert_of_mem _
-        (Set.mem_iUnion₂.mpr ⟨K, hK, ⟨p.1.1, p.1.2, rfl⟩⟩)⟩
+      have hp_notD : p.1.val.val ∉ D := hK_sub_Dc K hK p.1.val.property
+      have hp_nev : p.1.val.val ≠ v := fun h ↦ hp_notD (h ▸ hvD)
+      let u_z : U := ⟨p.1.val.val, Set.mem_insert_of_mem _
+        (Set.mem_iUnion₂.mpr ⟨K, hK, ⟨p.1.val, p.1.property, rfl⟩⟩)⟩
       change ψ (u_z, p.2) = z
-      simp only [ψ, show u_z.1 ≠ v from hp_nev, ↓reduceDIte, basePt]
-      have hK_eq : compSet u_z.1 (hU_notD u_z hp_nev) = K :=
-        compSet_eq (hU_notD u_z hp_nev) hK p.1.1.2
+      simp only [ψ, show u_z.val ≠ v from hp_nev, ↓reduceDIte, basePt]
+      have hK_eq : compSet u_z.val (hU_notD u_z hp_nev) = K :=
+        compSet_eq (hU_notD u_z hp_nev) hK p.1.val.property
       have hsub : ∀ (K' : Set V) (hK' : K' ∈ largeComps) (h_eq : K' = K)
-          (huK' : u_z.1 ∈ K') (hb' : (⟨u_z.1, huK'⟩ : K') ∈ B_of K' hK'),
-          ((φ_of K' hK').symm (⟨⟨u_z.1, huK'⟩, hb'⟩, p.2)).1 = z := by
+          (huK' : u_z.val ∈ K') (hb' : (⟨u_z.val, huK'⟩ : K') ∈ B_of K' hK'),
+          ((φ_of K' hK').symm (⟨⟨u_z.val, huK'⟩, hb'⟩, p.2)).val = z := by
         rintro K' hK' rfl huK' hb'
-        have hb_eq : (⟨⟨u_z.1, huK'⟩, hb'⟩ : B_of K hK') = p.1 := by
+        have hb_eq : (⟨⟨u_z.val, huK'⟩, hb'⟩ : B_of K hK') = p.1 := by
           apply Subtype.ext; apply Subtype.ext; rfl
         rw [hb_eq]
-        change ((φ_of K hK').symm (φ_of K hK ⟨z, hzK⟩)).1 = z
+        change ((φ_of K hK').symm (φ_of K hK ⟨z, hzK⟩)).val = z
         have hproof : hK' = hK := rfl
         rw [hproof, (φ_of K hK).symm_apply_apply]
       exact hsub _ _ hK_eq _ _
   have hright : Function.RightInverse ψ θ := by
     rintro ⟨u, i⟩
-    by_cases huv : u.1 = v
+    by_cases huv : u.val = v
     · have hu_eq : u = ⟨v, hvU⟩ := Subtype.ext huv
       subst hu_eq
       fin_cases i <;>
         simp [ψ, θ, hvD, hv'D, hv''D, hvv'.symm, hvv''.symm, hv'v''.symm]
     · set huD := hU_notD u huv
-      set K := compSet u.1 huD
-      set hK := compSet_mem u.1 huD
+      set K := compSet u.val huD
+      set hK := compSet_mem u.val huD
       set b := basePt u huv
       set xK := (φ_of K hK).symm (b, i)
-      have hψ_val : ψ (u, i) = xK.1 := by simp only [ψ, huv, ↓reduceDIte]; rfl
-      have hx_notD : xK.1 ∉ D := hK_sub_Dc K hK xK.2
+      have hψ_val : ψ (u, i) = xK.val := by simp only [ψ, huv, ↓reduceDIte]; rfl
+      have hx_notD : xK.val ∉ D := hK_sub_Dc K hK xK.property
       rw [hψ_val]
       simp only [θ, hx_notD, ↓reduceDIte]
-      have hK_eq : compSet xK.1 hx_notD = K := compSet_eq hx_notD hK xK.2
-      have hsub : ∀ (K' : Set V) (hK' : K' ∈ largeComps) (h_eq : K' = K) (hxK' : xK.1 ∈ K'),
-          (⟨((φ_of K' hK' ⟨xK.1, hxK'⟩).1).1.1,
+      have hK_eq : compSet xK.val hx_notD = K := compSet_eq hx_notD hK xK.property
+      have hsub : ∀ (K' : Set V) (hK' : K' ∈ largeComps) (h_eq : K' = K) (hxK' : xK.val ∈ K'),
+          (⟨((φ_of K' hK' ⟨xK.val, hxK'⟩).1).val.val,
             Set.mem_insert_of_mem _ (Set.mem_iUnion₂.mpr ⟨K', hK',
-              ⟨((φ_of K' hK' ⟨xK.1, hxK'⟩).1).1, ((φ_of K' hK' ⟨xK.1, hxK'⟩).1).2, rfl⟩⟩)⟩,
-            (φ_of K' hK' ⟨xK.1, hxK'⟩).2) = (u, i) := by
+              ⟨((φ_of K' hK' ⟨xK.val, hxK'⟩).1).val,
+                  ((φ_of K' hK' ⟨xK.val, hxK'⟩).1).property, rfl⟩⟩)⟩,
+            (φ_of K' hK' ⟨xK.val, hxK'⟩).2) = (u, i) := by
         rintro K' hK' rfl hxK'
-        have hx_eq : (⟨xK.1, hxK'⟩ : K) = xK := Subtype.ext rfl
+        have hx_eq : (⟨xK.val, hxK'⟩ : K) = xK := Subtype.ext rfl
         have hproof : hK' = hK := rfl
         rw [hx_eq, hproof]
         have happ : φ_of K hK xK = (b, i) := (φ_of K hK).apply_symm_apply (b, i)
         refine Prod.ext (Subtype.ext ?_) ?_
-        · change ((φ_of K hK xK).1).1.1 = u.1
+        · change ((φ_of K hK xK).1).val.val = u.val
           rw [happ]
         · rw [happ]
       exact hsub _ _ hK_eq _
@@ -963,18 +969,18 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
         rcases q with ⟨u₂, i₂⟩
         by_cases hu12 : u₁ = u₂
         · subst hu12
-          by_cases huv : u₁.1 = v
+          by_cases huv : u₁.val = v
           · have hba : G.Adj v'' v' ↔ G.Adj v' v'' := G.adj_comm v'' v'
             fin_cases i₁ <;> fin_cases i₂ <;>
               simp [zkcGraph_adj, tri, ψ, huv, hadj_v', hadj_v'.symm,
                 hadj_v'', hadj_v''.symm, hba]
           · set huD := hU_notD u₁ huv
-            set K := compSet u₁.1 huD
-            set hK := compSet_mem u₁.1 huD
+            set K := compSet u₁.val huD
+            set hK := compSet_mem u₁.val huD
             set b := basePt u₁ huv
-            have hψ1 : ψ (u₁, i₁) = ((φ_of K hK).symm (b, i₁)).1 := by
+            have hψ1 : ψ (u₁, i₁) = ((φ_of K hK).symm (b, i₁)).val := by
               simp only [ψ, huv, ↓reduceDIte]; rfl
-            have hψ2 : ψ (u₁, i₂) = ((φ_of K hK).symm (b, i₂)).1 := by
+            have hψ2 : ψ (u₁, i₂) = ((φ_of K hK).symm (b, i₂)).val := by
               simp only [ψ, huv, ↓reduceDIte]; rfl
             have htri_eq : tri u₁ ↔ tri_of K hK b := by
               simp only [tri, huv, ↓reduceDIte]; rfl
@@ -983,7 +989,7 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
               (G.induce K).Adj ((φ_of K hK).symm (b, i₁)) ((φ_of K hK).symm (b, i₂))
             rw [(φ_of K hK).symm.map_rel_iff, zkcGraph_adj, zkcGraph_adj]
             simp [htri_eq]
-        · have hu12_val : u₁.1 ≠ u₂.1 := fun h ↦ hu12 (Subtype.ext h)
+        · have hu12_val : u₁.val ≠ u₂.val := fun h ↦ hu12 (Subtype.ext h)
           rw [zkcGraph_adj]
           simp only [hu12, false_and, or_false]
           constructor
@@ -991,15 +997,15 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
             rwa [hψ_zero, hψ_zero]
           · intro hadj
             have hi0 : i₁ = 0 ∧ i₂ = 0 := by
-              by_cases hu1v : u₁.1 = v
-              · have hu2v : u₂.1 ≠ v := fun h ↦ hu12_val (hu1v.trans h.symm)
+              by_cases hu1v : u₁.val = v
+              · have hu2v : u₂.val ≠ v := fun h ↦ hu12_val (hu1v.trans h.symm)
                 set hu2D := hU_notD u₂ hu2v
-                set K₂ := compSet u₂.1 hu2D
-                set hK₂ := compSet_mem u₂.1 hu2D
+                set K₂ := compSet u₂.val hu2D
+                set hK₂ := compSet_mem u₂.val hu2D
                 set b₂ := basePt u₂ hu2v
                 set x₂ := (φ_of K₂ hK₂).symm (b₂, i₂)
-                have hψ2 : ψ (u₂, i₂) = x₂.1 := by simp only [ψ, hu2v, ↓reduceDIte]; rfl
-                have hx₂_notD : x₂.1 ∉ D := hK_sub_Dc K₂ hK₂ x₂.2
+                have hψ2 : ψ (u₂, i₂) = x₂.val := by simp only [ψ, hu2v, ↓reduceDIte]; rfl
+                have hx₂_notD : x₂.val ∉ D := hK_sub_Dc K₂ hK₂ x₂.property
                 have hψ1_D : ψ (u₁, i₁) ∈ D := by
                   fin_cases i₁ <;> simp [ψ, hu1v, hvD, hv'D, hv''D]
                 have hψ1_eq_v : ψ (u₁, i₁) = v := hcut _ hψ1_D _ hx₂_notD (hψ2 ▸ hadj)
@@ -1008,20 +1014,20 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
                   · rfl
                   · simp [ψ, hu1v] at hψ1_eq_v; exact absurd hψ1_eq_v.symm hvv'
                   · simp [ψ, hu1v] at hψ1_eq_v; exact absurd hψ1_eq_v.symm hvv''
-                have hvx₂ : G.Adj v x₂.1 := hψ1_eq_v ▸ hψ2 ▸ hadj
+                have hvx₂ : G.Adj v x₂.val := hψ1_eq_v ▸ hψ2 ▸ hadj
                 have hx₂B : x₂ ∈ B_of K₂ hK₂ := hB_adj K₂ hK₂ x₂ hvx₂
                 have hbase := hφ_base K₂ hK₂ ⟨x₂, hx₂B⟩
                 have happ : φ_of K₂ hK₂ x₂ = (b₂, i₂) := (φ_of K₂ hK₂).apply_symm_apply (b₂, i₂)
                 have hi2 : i₂ = 0 := congrArg Prod.snd (happ.symm.trans hbase)
                 exact ⟨hi1, hi2⟩
-              · by_cases hu2v : u₂.1 = v
+              · by_cases hu2v : u₂.val = v
                 · set hu1D := hU_notD u₁ hu1v
-                  set K₁ := compSet u₁.1 hu1D
-                  set hK₁ := compSet_mem u₁.1 hu1D
+                  set K₁ := compSet u₁.val hu1D
+                  set hK₁ := compSet_mem u₁.val hu1D
                   set b₁ := basePt u₁ hu1v
                   set x₁ := (φ_of K₁ hK₁).symm (b₁, i₁)
-                  have hψ1 : ψ (u₁, i₁) = x₁.1 := by simp only [ψ, hu1v, ↓reduceDIte]; rfl
-                  have hx₁_notD : x₁.1 ∉ D := hK_sub_Dc K₁ hK₁ x₁.2
+                  have hψ1 : ψ (u₁, i₁) = x₁.val := by simp only [ψ, hu1v, ↓reduceDIte]; rfl
+                  have hx₁_notD : x₁.val ∉ D := hK_sub_Dc K₁ hK₁ x₁.property
                   have hψ2_D : ψ (u₂, i₂) ∈ D := by
                     fin_cases i₂ <;> simp [ψ, hu2v, hvD, hv'D, hv''D]
                   have hψ2_eq_v : ψ (u₂, i₂) = v :=
@@ -1031,7 +1037,7 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
                     · rfl
                     · simp [ψ, hu2v] at hψ2_eq_v; exact absurd hψ2_eq_v.symm hvv'
                     · simp [ψ, hu2v] at hψ2_eq_v; exact absurd hψ2_eq_v.symm hvv''
-                  have hvx₁ : G.Adj v x₁.1 := (hψ2_eq_v ▸ hψ1 ▸ hadj).symm
+                  have hvx₁ : G.Adj v x₁.val := (hψ2_eq_v ▸ hψ1 ▸ hadj).symm
                   have hx₁B : x₁ ∈ B_of K₁ hK₁ := hB_adj K₁ hK₁ x₁ hvx₁
                   have hbase := hφ_base K₁ hK₁ ⟨x₁, hx₁B⟩
                   have happ : φ_of K₁ hK₁ x₁ = (b₁, i₁) :=
@@ -1039,34 +1045,34 @@ private lemma glue_zkc_of_cut {G : SimpleGraph V} {v v' v'' : V} {D : Set V}
                   have hi1 : i₁ = 0 := congrArg Prod.snd (happ.symm.trans hbase)
                   exact ⟨hi1, hi2⟩
                 · set hu1D := hU_notD u₁ hu1v
-                  set K₁ := compSet u₁.1 hu1D
-                  set hK₁ := compSet_mem u₁.1 hu1D
+                  set K₁ := compSet u₁.val hu1D
+                  set hK₁ := compSet_mem u₁.val hu1D
                   set b₁ := basePt u₁ hu1v
                   set x₁ := (φ_of K₁ hK₁).symm (b₁, i₁)
                   set hu2D := hU_notD u₂ hu2v
-                  set K₂ := compSet u₂.1 hu2D
-                  set hK₂ := compSet_mem u₂.1 hu2D
-                  set hu2K := mem_compSet u₂.1 hu2D
+                  set K₂ := compSet u₂.val hu2D
+                  set hK₂ := compSet_mem u₂.val hu2D
+                  set hu2K := mem_compSet u₂.val hu2D
                   set b₂ := basePt u₂ hu2v
                   set x₂ := (φ_of K₂ hK₂).symm (b₂, i₂)
-                  have hψ1 : ψ (u₁, i₁) = x₁.1 := by simp only [ψ, hu1v, ↓reduceDIte]; rfl
-                  have hψ2 : ψ (u₂, i₂) = x₂.1 := by simp only [ψ, hu2v, ↓reduceDIte]; rfl
-                  have hadj12 : G.Adj x₁.1 x₂.1 := hψ1 ▸ hψ2 ▸ hadj
-                  have hx₂_in_K₁ : x₂.1 ∈ K₁ :=
-                    hK_closed K₁ hK₁ x₁.1 x₁.2 x₂.1 (hK_sub_Dc K₂ hK₂ x₂.2) hadj12
+                  have hψ1 : ψ (u₁, i₁) = x₁.val := by simp only [ψ, hu1v, ↓reduceDIte]; rfl
+                  have hψ2 : ψ (u₂, i₂) = x₂.val := by simp only [ψ, hu2v, ↓reduceDIte]; rfl
+                  have hadj12 : G.Adj x₁.val x₂.val := hψ1 ▸ hψ2 ▸ hadj
+                  have hx₂_in_K₁ : x₂.val ∈ K₁ :=
+                    hK_closed K₁ hK₁ x₁.val x₁.property x₂.val (hK_sub_Dc K₂ hK₂ x₂.property) hadj12
                   have hK_eq : K₁ = K₂ := by
                     by_contra hne
-                    exact Set.disjoint_left.mp (hdisj hK₁ hK₂ hne) hx₂_in_K₁ x₂.2
+                    exact Set.disjoint_left.mp (hdisj hK₁ hK₂ hne) hx₂_in_K₁ x₂.property
                   have hgen : ∀ (K' : Set V) (hK' : K' ∈ largeComps) (h_eq : K' = K₁)
-                      (hu2K' : u₂.1 ∈ K') (hb₂' : (⟨u₂.1, hu2K'⟩ : K') ∈ B_of K' hK'),
-                      G.Adj x₁.1 ((φ_of K' hK').symm (⟨⟨u₂.1, hu2K'⟩, hb₂'⟩, i₂)).1 →
+                      (hu2K' : u₂.val ∈ K') (hb₂' : (⟨u₂.val, hu2K'⟩ : K') ∈ B_of K' hK'),
+                      G.Adj x₁.val ((φ_of K' hK').symm (⟨⟨u₂.val, hu2K'⟩, hb₂'⟩, i₂)).val →
                       i₁ = 0 ∧ i₂ = 0 := by
                     rintro K' hK' rfl hu2K' hb₂' hadj'
                     have hproof : hK' = hK₁ := rfl
                     subst hproof
-                    let b₂₀ : B_of K₁ hK₁ := ⟨⟨u₂.1, hu2K'⟩, hb₂'⟩
+                    let b₂₀ : B_of K₁ hK₁ := ⟨⟨u₂.val, hu2K'⟩, hb₂'⟩
                     have hb_ne : b₁ ≠ b₂₀ := fun h ↦
-                      hu12_val (congrArg (fun b : B_of K₁ hK₁ ↦ b.1.1) h)
+                      hu12_val (congrArg (fun b : B_of K₁ hK₁ ↦ b.val.val) h)
                     have hadj_ind : (G.induce K₁).Adj x₁ ((φ_of K₁ hK₁).symm (b₂₀, i₂)) := hadj'
                     rw [(φ_of K₁ hK₁).symm.map_rel_iff, zkcGraph_adj] at hadj_ind
                     rcases hadj_ind with ⟨hi1, hi2, _⟩ | ⟨heq, _⟩
@@ -1214,7 +1220,7 @@ theorem three_mul_powerDomNumber_of_single_vertex_cut [Finite V] {G : SimpleGrap
         rw [mem_setClosedNeighborSet] at hx ⊢
         rcases hx with hx | ⟨y, hy, hyx⟩
         · exact Or.inl ⟨x, hx, rfl⟩
-        · exact Or.inr ⟨y.1, ⟨y, hy, rfl⟩, hyx⟩
+        · exact Or.inr ⟨y.val, ⟨y, hy, rfl⟩, hyx⟩
       have hlift := zeroForcingClosure_induce_subset hC'step hbdry hBK
       have hpds_eq := (isZeroForcingSet_iff _ _).mp
         ((isPowerDominatingSet_iff_isZeroForcingSet _ _).mp hT₀pds)
@@ -1302,8 +1308,8 @@ theorem three_mul_powerDomNumber_of_single_vertex_cut [Finite V] {G : SimpleGrap
           cases p with
           | nil => exact hv'v'' rfl
           | @cons _ t _ hvt _ =>
-            have ht_not_v : t.1 ≠ v := (hS₂_sub t.2).2
-            have htS₁ : t.1 ∈ S₁ := hS₁closed v' hv'S₁ t.1 ht_not_v hvt
+            have ht_not_v : t.val ≠ v := (hS₂_sub t.property).2
+            have htS₁ : t.val ∈ S₁ := hS₁closed v' hv'S₁ t.val ht_not_v hvt
             rw [hS₁eq, Set.mem_singleton_iff] at htS₁
             exact G.loopless.irrefl v' (htS₁ ▸ hvt)
         have hS₂eq : S₂ = {v''} := by
@@ -1333,9 +1339,9 @@ theorem three_mul_powerDomNumber_of_single_vertex_cut [Finite V] {G : SimpleGrap
       have _ : Finite K := Set.finite_coe_iff.mpr (Set.toFinite K)
       obtain ⟨u₀, hu₀K, hvu₀⟩ := hK_meet K hK
       obtain ⟨u₁, hu₁_zf⟩ := k33_assisted_zf eK33 ⟨u₀, hu₀K⟩
-      let S₀ : Set V := {v, u₁.1}
+      let S₀ : Set V := {v, u₁.val}
       have hKsub : K ⊆ Dᶜ := hlarge_union ▸ Set.subset_biUnion_of_mem (u := id) hK
-      have hvu₁ : v ≠ u₁.1 := fun h ↦ hKsub u₁.2 (h ▸ hv_mem_D)
+      have hvu₁ : v ≠ u₁.val := fun h ↦ hKsub u₁.property (h ▸ hv_mem_D)
       have hKcard6 : K.ncard = 6 := by
         rw [← Nat.card_coe_set_eq, Nat.card_congr eK33.toEquiv, Nat.card_sum, Nat.card_fin]
       have hS₀_card : 3 * S₀.ncard ≤ K.ncard := by
@@ -1362,10 +1368,10 @@ theorem three_mul_powerDomNumber_of_single_vertex_cut [Finite V] {G : SimpleGrap
           · apply subset_zeroForcingClosure; apply Or.inl
             rw [mem_closedNeighborSet] at hx
             rcases hx with hxu₁ | hux
-            · exact hxu₁ ▸ (mem_setClosedNeighborSet G S₀ u₁.1).mpr
-                (Or.inl (Or.inr (rfl : u₁.1 ∈ {u₁.1})))
-            · exact (mem_setClosedNeighborSet G S₀ x.1).mpr
-                (Or.inr ⟨u₁.1, Or.inr (rfl : u₁.1 ∈ {u₁.1}), hux⟩)
+            · exact hxu₁ ▸ (mem_setClosedNeighborSet G S₀ u₁.val).mpr
+                (Or.inl (Or.inr (rfl : u₁.val ∈ {u₁.val})))
+            · exact (mem_setClosedNeighborSet G S₀ x.val).mpr
+                (Or.inr ⟨u₁.val, Or.inr (rfl : u₁.val ∈ {u₁.val}), hux⟩)
           · apply subset_zeroForcingClosure; apply Or.inl
             rw [Set.mem_singleton_iff] at hx0
             exact hx0 ▸ (mem_setClosedNeighborSet G S₀ u₀).mpr (Or.inr ⟨v, Or.inl rfl, hvu₀⟩)
@@ -1378,8 +1384,8 @@ theorem three_mul_powerDomNumber_of_single_vertex_cut [Finite V] {G : SimpleGrap
       ∃ (B : Set K) (tri : B → Prop)
         (φ : G.induce K ≃g zkcGraph ((G.induce K).induce B) tri),
         ((G.induce K).induce B).Connected ∧
-        (∀ b : B, φ b.1 = (b, 0)) ∧
-        {x : K | G.Adj v x.1} ⊆ B := by
+        (∀ b : B, φ b.val = (b, 0)) ∧
+        {x : K | G.Adj v x.val} ⊆ B := by
     intro K hK
     have _ : Finite K := Set.finite_coe_iff.mpr (Set.toFinite K)
     obtain ⟨u₀, hu₀K, hvu₀⟩ := hK_meet K hK
@@ -1389,7 +1395,7 @@ theorem three_mul_powerDomNumber_of_single_vertex_cut [Finite V] {G : SimpleGrap
     have hKsub : K ⊆ Dᶜ := hlarge_union ▸ Set.subset_biUnion_of_mem (u := id) hK
     have hv_not_img : v ∉ Subtype.val '' T₁ := by
       rintro ⟨x, _, hxv⟩
-      exact hKsub x.2 (hxv ▸ hv_mem_D)
+      exact hKsub x.property (hxv ▸ hv_mem_D)
     have hS₀_card : 3 * S₀.ncard ≤ K.ncard := by
       rw [Set.ncard_insert_of_notMem hv_not_img (Set.toFinite _),
         Set.ncard_image_of_injective _ Subtype.val_injective]
@@ -1412,15 +1418,15 @@ theorem three_mul_powerDomNumber_of_single_vertex_cut [Finite V] {G : SimpleGrap
         · exact hDC' hwD
         · exact absurd ((hlarge_props K hK).2.2 u huK w hwD huw) hwK
       have hBK : Subtype.val '' ((G.induce K).setClosedNeighborSet T₁ ∪
-          {x : K | G.Adj v x.1}) ⊆ C' := by
+          {x : K | G.Adj v x.val}) ⊆ C' := by
         rintro _ ⟨x, hx | hvx, rfl⟩
         · apply subset_zeroForcingClosure; apply Or.inl
           rw [mem_setClosedNeighborSet] at hx ⊢
           rcases hx with hx | ⟨y, hy, hyx⟩
           · exact Or.inl (Or.inr ⟨x, hx, rfl⟩)
-          · exact Or.inr ⟨y.1, Or.inr ⟨y, hy, rfl⟩, hyx⟩
+          · exact Or.inr ⟨y.val, Or.inr ⟨y, hy, rfl⟩, hyx⟩
         · apply subset_zeroForcingClosure; apply Or.inl
-          exact (mem_setClosedNeighborSet G S₀ x.1).mpr (Or.inr ⟨v, Or.inl rfl, hvx⟩)
+          exact (mem_setClosedNeighborSet G S₀ x.val).mpr (Or.inr ⟨v, Or.inl rfl, hvx⟩)
       have hlift := zeroForcingClosure_induce_subset hC'step hbdry hBK
       rw [hzf] at hlift
       exact fun x hx ↦ hlift ⟨⟨x, hx⟩, trivial, rfl⟩

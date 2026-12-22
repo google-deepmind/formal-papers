@@ -81,6 +81,12 @@ witnesses for iterative solvers of nonlinear systems `F x = 0`:
   `NumericalAnalysis.NonlinearEquations.not_isResidualArmijoStep_linear_of_ascent`,
   `NumericalAnalysis.NonlinearEquations.exists_linear_ascent_no_armijo_fin2`,
   `NumericalAnalysis.NonlinearEquations.exists_weak_decrease_periodic_oscillation_fin2`.
+
+## References
+
+* Denis Anuprienko, *Comparison of nonlinear solvers within continuation method for steady-state
+  variably saturated groundwater flow modeling*, arXiv:2105.12511 (2021) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

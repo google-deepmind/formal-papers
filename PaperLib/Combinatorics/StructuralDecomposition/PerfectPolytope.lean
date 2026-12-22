@@ -1347,7 +1347,7 @@ private lemma isIndepSet_iff_induce_eq_bot {G : SimpleGraph V} {I : Set V} :
     ext u v
     simp only [induce_adj, bot_adj, iff_false]
     intro hadj
-    exact hI u.2 v.2 (G.ne_of_adj hadj) hadj
+    exact hI u.property v.property (G.ne_of_adj hadj) hadj
   · intro hbot u hu v hv _ hadj
     have h : (G.induce I).Adj ⟨u, hu⟩ ⟨v, hv⟩ := hadj
     rw [hbot] at h

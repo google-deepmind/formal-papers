@@ -2,7 +2,8 @@ module
 
 public import PaperLib.GroupTheory.Coxeter.BruhatCover
 public import Mathlib.Data.List.Lex
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Product
 public import TauCeti.GroupTheory.Coxeter.StrongExchange
 public import TauCeti.GroupTheory.Perm.Coxeter
 

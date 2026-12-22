@@ -9,8 +9,11 @@ public import PaperLib.Analysis.Matrix.NuclearNorm
 public import TauCeti.Analysis.Matrix.Frobenius
 
 import TauCeti.Analysis.InnerProductSpace.SingularValues
-import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Matrix Rank-Restricted Isometry Constants, Nuclear–Frobenius Gaps, and Orthogonal Additivity
@@ -66,6 +69,11 @@ identity, zero-map, and trace-centered orthogonal projection witnesses.
   `Matrix.orthogonalSpanOneEquiv`, `Matrix.traceZeroProjVec` (`_def`, `norm_traceZeroProjVec`,
   `hasRankRIP_traceZeroProjVec`, `rankIsometryConstant_traceZeroProjVec`,
   `rankIsometryConstant_traceZeroProjVec_one`).
+
+## References
+
+* Yan Li, Liping Zhang, *RIP-based Performance Guarantee for Low Rank Matrix Recovery via
+  $L_{*-F}$ Minimization*, arXiv:2308.03642 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -75,34 +83,6 @@ namespace Matrix
 /-! ### Private Helpers -/
 
 section Helpers
-
-private lemma rank_add_le_aux {m n : Type*} [Fintype n] (A B : Matrix m n ℝ) :
-    (A + B).rank ≤ A.rank + B.rank := by
-  rw [Matrix.rank, Matrix.rank, Matrix.rank, Matrix.mulVecLin_add]
-  exact (Submodule.finrank_mono (LinearMap.range_add_le _ _)).trans
-    (Submodule.finrank_add_le_finrank_add_finrank _ _)
-
-private lemma rank_smul_le_aux {m n : Type*} [Fintype n] (c : ℝ) (A : Matrix m n ℝ) :
-    (c • A).rank ≤ A.rank := by
-  rw [Matrix.rank, Matrix.rank]
-  refine Submodule.finrank_mono ?_
-  rintro y ⟨x, rfl⟩
-  exact ⟨c • x, by simp⟩
-
-private lemma rank_sub_le_aux {m n : Type*} [Fintype n] (A B : Matrix m n ℝ) :
-    (A - B).rank ≤ A.rank + B.rank := by
-  rw [sub_eq_add_neg, ← neg_one_smul ℝ B]
-  exact (rank_add_le_aux A _).trans (Nat.add_le_add_left (rank_smul_le_aux (-1) B) A.rank)
-
-private lemma rank_eq_zero_iff_aux {m n : Type*} [Fintype n] (X : Matrix m n ℝ) :
-    X.rank = 0 ↔ X = 0 := by
-  classical
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
-  rw [Matrix.rank, Submodule.finrank_eq_zero] at h
-  have hmv : X.mulVecLin = 0 := LinearMap.range_eq_bot.mp h
-  ext i j
-  have hcol := congrFun (LinearMap.congr_fun hmv (Pi.single j 1)) i
-  simpa [Matrix.mulVecLin_apply, Matrix.mulVec_single] using hcol
 
 private lemma sum_sq_le_sq_sum_nonneg_aux {ι : Type*} {s : Finset ι} {f : ι → ℝ}
     (hf : ∀ i ∈ s, 0 ≤ f i) : ∑ i ∈ s, f i ^ 2 ≤ (∑ i ∈ s, f i) ^ 2 := by
@@ -211,7 +191,7 @@ theorem HasRankRIP.mono {A : Matrix m n ℝ →ₗ[ℝ] E} {r₁ r₂ : ℕ} {δ
 theorem HasRankRIP.zero (A : Matrix m n ℝ →ₗ[ℝ] E) {δ : ℝ} (hδ : 0 ≤ δ) :
     HasRankRIP A 0 δ := by
   refine ⟨hδ, fun X hX ↦ ?_⟩
-  have hX0 : X = 0 := (rank_eq_zero_iff_aux X).mp (Nat.eq_zero_of_le_zero hX)
+  have hX0 : X = 0 := Matrix.rank_eq_zero_iff.mp (Nat.eq_zero_of_le_zero hX)
   simp [hX0]
 
 /-- Every linear operator satisfies `HasRankRIP` at rank `0` iff `0 ≤ δ`. -/
@@ -259,8 +239,8 @@ theorem isClosed_hasRankRIP (A : Matrix m n ℝ →ₗ[ℝ] E) (r : ℕ) :
     IsClosed {δ : ℝ | HasRankRIP A r δ} := by
   have heq : {δ : ℝ | HasRankRIP A r δ} =
       Set.Ici (0 : ℝ) ∩ ⋂ X : {X : Matrix m n ℝ // X.rank ≤ r},
-        ({δ : ℝ | (1 - δ) * ‖X.1‖ ^ 2 ≤ ‖A X.1‖ ^ 2} ∩
-          {δ : ℝ | ‖A X.1‖ ^ 2 ≤ (1 + δ) * ‖X.1‖ ^ 2}) := by
+        ({δ : ℝ | (1 - δ) * ‖X.val‖ ^ 2 ≤ ‖A X.val‖ ^ 2} ∩
+          {δ : ℝ | ‖A X.val‖ ^ 2 ≤ (1 + δ) * ‖X.val‖ ^ 2}) := by
     ext δ
     simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_Ici, Set.mem_iInter,
       Subtype.forall, hasRankRIP_iff]
@@ -355,7 +335,10 @@ theorem eq_zero_of_apply_eq_zero_of_rankIsometryConstant_lt_one
 theorem HasRankRIP.eq_of_apply_eq {A : Matrix m n ℝ →ₗ[ℝ] E} {r : ℕ} {δ : ℝ}
     (h : HasRankRIP A r δ) (hδ : δ < 1) {X X' : Matrix m n ℝ}
     (hr : X.rank + X'.rank ≤ r) (hA : A X = A X') : X = X' := by
-  refine sub_eq_zero.mp (h.eq_zero_of_apply_eq_zero hδ ((rank_sub_le_aux X X').trans hr) ?_)
+  have hsub : (X - X').rank ≤ X.rank + X'.rank := by
+    rw [sub_eq_add_neg]
+    exact (Matrix.rank_add_le X (-X')).trans (by rw [Matrix.rank_neg])
+  refine sub_eq_zero.mp (h.eq_zero_of_apply_eq_zero hδ (hsub.trans hr) ?_)
   rw [map_sub, hA, sub_self]
 
 /-- Injectivity of `A` on matrices of rank at most `r` whenever
@@ -398,12 +381,18 @@ theorem HasRankRIP.abs_inner_sub_inner_le {A : Matrix m n ℝ →ₗ[ℝ] E} {r�
   let V : Matrix m n ℝ := ‖X'‖⁻¹ • X'
   have hU1 : ‖U‖ = 1 := by simp [U, norm_smul, inv_mul_cancel₀ hn1.ne']
   have hV1 : ‖V‖ = 1 := by simp [V, norm_smul, inv_mul_cancel₀ hn2.ne']
+  have hU_rank : U.rank ≤ r₁ := by
+    simpa [U, Matrix.rank_smul_of_mem_nonZeroDivisors X
+      (mem_nonZeroDivisors_of_ne_zero (inv_ne_zero hn1.ne'))] using hr
+  have hV_rank : V.rank ≤ r₂ := by
+    simpa [V, Matrix.rank_smul_of_mem_nonZeroDivisors X'
+      (mem_nonZeroDivisors_of_ne_zero (inv_ne_zero hn2.ne'))] using hr'
   have hr_add : (U + V).rank ≤ r₁ + r₂ :=
-    (rank_add_le_aux U V).trans
-      (Nat.add_le_add ((rank_smul_le_aux _ X).trans hr) ((rank_smul_le_aux _ X').trans hr'))
-  have hr_sub : (U - V).rank ≤ r₁ + r₂ :=
-    (rank_sub_le_aux U V).trans
-      (Nat.add_le_add ((rank_smul_le_aux _ X).trans hr) ((rank_smul_le_aux _ X').trans hr'))
+    (Matrix.rank_add_le U V).trans (Nat.add_le_add hU_rank hV_rank)
+  have hr_sub : (U - V).rank ≤ r₁ + r₂ := by
+    rw [sub_eq_add_neg]
+    exact (Matrix.rank_add_le U (-V)).trans
+      (by rw [Matrix.rank_neg]; exact Nat.add_le_add hU_rank hV_rank)
   have hQp := h.abs_norm_sq_sub_le hr_add
   have hQm := h.abs_norm_sq_sub_le hr_sub
   have hpol : 4 * (⟪A U, A V⟫_ℝ - ⟪U, V⟫_ℝ) =
@@ -488,7 +477,7 @@ theorem frobenius_norm_mul_transpose_of_transpose_mul_self {m n r : Type*}
 
 /-- Left multiplication by an isometric matrix (`Uᵀ * U = 1`) preserves matrix rank. -/
 theorem rank_mul_left_of_transpose_mul_self {m n r : Type*}
-    [Fintype m] [Fintype n] [Fintype r] [DecidableEq r]
+    [Fintype m] [Finite n] [Fintype r] [DecidableEq r]
     {U : Matrix m r ℝ} (hU : Uᵀ * U = 1) (A : Matrix r n ℝ) :
     (U * A).rank = A.rank := by
   refine le_antisymm (Matrix.rank_mul_le_right U A) ?_
@@ -532,8 +521,8 @@ private lemma sum_fin_card_eq_sum_fin_of_le {n k : ℕ} (hk : k ≤ n) (f : ℕ 
   · exact (Finset.sum_image fun _ _ _ _ h ↦ Fin.castLE_injective hk h).trans
       (Finset.sum_congr rfl fun _ _ ↦ rfl)
   · intro i _ hi
-    refine hf i.1 (Nat.le_of_not_lt fun hlt ↦ hi ?_)
-    exact Finset.mem_image.mpr ⟨⟨i.1, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    refine hf i.val (Nat.le_of_not_lt fun hlt ↦ hi ?_)
+    exact Finset.mem_image.mpr ⟨⟨i.val, hlt⟩, Finset.mem_univ _, Fin.ext rfl⟩
 
 private lemma gap_fin_ge_sub_sqrt_mul_last {k : ℕ} (hk : 1 ≤ k) (s : Fin k → ℝ)
     (hs_nn : ∀ i, 0 ≤ s i) (hs_anti : Antitone s) :
@@ -543,7 +532,7 @@ private lemma gap_fin_ge_sub_sqrt_mul_last {k : ℕ} (hk : 1 ≤ k) (s : Fin k �
   let d : Fin k → ℝ := fun i ↦ s i - c
   have hc_nn : 0 ≤ c := hs_nn _
   have hd_nn : ∀ i : Fin k, 0 ≤ d i := fun i ↦
-    sub_nonneg.mpr (hs_anti (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt i.2)))
+    sub_nonneg.mpr (hs_anti (Fin.mk_le_mk.mpr (Nat.le_sub_one_of_lt i.isLt)))
   have h1_le_sqrt : (1 : ℝ) ≤ √(k : ℝ) := by
     rw [← Real.sqrt_one]
     exact Real.sqrt_le_sqrt (by exact_mod_cast hk)
@@ -649,7 +638,7 @@ theorem nuclearNorm_sub_frobenius_eq_zero_iff {m n : Type*}
     [Fintype m] [Fintype n] [DecidableEq n] {X : Matrix m n ℝ} (hX : X ≠ 0) :
     nuclearNorm X - ‖X‖ = 0 ↔ X.rank = 1 := by
   refine ⟨fun h0 ↦ ?_, fun hr1 ↦ ?_⟩
-  · have hr_pos : 0 < X.rank := Nat.pos_of_ne_zero (mt (rank_eq_zero_iff_aux X).mp hX)
+  · have hr_pos : 0 < X.rank := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hX)
     by_contra hne
     have hr2 : 2 ≤ X.rank := by omega
     have hσ_pos : 0 < X.toEuclideanLin.singularValues (X.rank - 1) := by
@@ -677,7 +666,7 @@ theorem nuclearNorm_eq_frobenius_iff_rank_le_one {m n : Type*}
   by_cases hX : X = 0
   · subst hX; simp
   · rw [← sub_eq_zero, nuclearNorm_sub_frobenius_eq_zero_iff hX]
-    have hr_pos : 0 < X.rank := Nat.pos_of_ne_zero (mt (rank_eq_zero_iff_aux X).mp hX)
+    have hr_pos : 0 < X.rank := Nat.pos_of_ne_zero (mt Matrix.rank_eq_zero_iff.mp hX)
     omega
 
 private lemma svd_orth_of_mul_transpose_eq_zero_core {m n r₁ r₂ : Type*}
@@ -983,18 +972,18 @@ theorem rankIsometryConstant_traceZeroProj_of_le {N r : ℕ} (hN : 1 ≤ N) (hr 
   set δ := rankIsometryConstant (traceZeroProj N) r
   have hδ : δ < (r : ℝ) / N := not_le.mp hlt
   let D : Matrix (Fin N) (Fin N) ℝ :=
-    Matrix.diagonal fun i : Fin N ↦ if i.1 < r then 1 else 0
+    Matrix.diagonal fun i : Fin N ↦ if i.val < r then 1 else 0
   have hD_rank : D.rank ≤ r := by
-    have hcard : (Fintype.card {i : Fin N // (if i.1 < r then (1 : ℝ) else 0) ≠ 0}) ≤ r := by
+    have hcard : (Fintype.card {i : Fin N // (if i.val < r then (1 : ℝ) else 0) ≠ 0}) ≤ r := by
       rw [Fintype.card_subtype]
       have hfilt : (Finset.univ.filter fun i : Fin N ↦
-          (if i.1 < r then (1 : ℝ) else 0) ≠ 0) =
-          Finset.univ.filter fun i : Fin N ↦ i.1 < r := by
+          (if i.val < r then (1 : ℝ) else 0) ≠ 0) =
+          Finset.univ.filter fun i : Fin N ↦ i.val < r := by
         ext i; simp
       rw [hfilt, Fin.card_filter_val_lt]
       exact min_le_right _ _
     simpa only [D, Matrix.rank_diagonal] using hcard
-  have hcard_lt : (Finset.univ.filter fun i : Fin N ↦ i.1 < r).card = r := by
+  have hcard_lt : (Finset.univ.filter fun i : Fin N ↦ i.val < r).card = r := by
     rw [Fin.card_filter_val_lt, min_eq_right hr]
   have hD_trace : D.trace = r := by
     simp only [D]
@@ -1004,12 +993,12 @@ theorem rankIsometryConstant_traceZeroProj_of_le {N r : ℕ} (hN : 1 ≤ N) (hr 
     rw [← real_inner_self_eq_norm_sq, Matrix.frobenius_real_inner_eq_sum_mul]
     simp only [D, Matrix.diagonal_apply]
     have hsum : ∑ i : Fin N, ∑ j : Fin N,
-        (if i = j then if i.1 < r then (1 : ℝ) else 0 else 0) *
-          (if i = j then if i.1 < r then (1 : ℝ) else 0 else 0) =
-        ∑ i : Fin N, if i.1 < r then (1 : ℝ) else 0 := by
+        (if i = j then if i.val < r then (1 : ℝ) else 0 else 0) *
+          (if i = j then if i.val < r then (1 : ℝ) else 0 else 0) =
+        ∑ i : Fin N, if i.val < r then (1 : ℝ) else 0 := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       rw [Finset.sum_eq_single i (fun j _ hji ↦ by simp [hji.symm]) (by simp)]
-      by_cases hi : i.1 < r <;> simp [hi]
+      by_cases hi : i.val < r <;> simp [hi]
     rw [hsum, ← Finset.sum_filter, Finset.sum_const, hcard_lt, nsmul_eq_mul, mul_one]
   have hle := hRIP.le_norm_sq hD_rank
   rw [norm_sq_traceZeroProj hN D, hD_norm, hD_trace] at hle

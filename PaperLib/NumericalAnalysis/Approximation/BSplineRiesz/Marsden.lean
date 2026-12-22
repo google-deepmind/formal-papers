@@ -38,6 +38,12 @@ B-spline expansions.
   `BSpline.integral_clampedBasis_eq`, `BSpline.integral_sq_sum_clampedBasis_le`,
   `BSpline.integral_sq_sum_clampedBasis_le_of_step_le`,
   `BSpline.integral_sq_sum_clampedBasis_clampedUniformKnot_le`.
+
+## References
+
+* Antonella Falini, Carlotta Giannelli, Tadej Kanduc, Maria Lucia Sampoli, Alessandra Sestini,
+  *An adaptive IGA-BEM with hierarchical B-splines based on quasi-interpolation quadrature
+  schemes*, arXiv:1807.03563 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

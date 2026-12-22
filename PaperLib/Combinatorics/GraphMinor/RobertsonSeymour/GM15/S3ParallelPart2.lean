@@ -84,7 +84,7 @@ theorem pinchVertHomeo_apply_of_re_eq {k : ℕ} (hk : 3 ≤ k) {z : ℂ} (j : Fi
   have hj_le : j ≤ (⟨k - 2, by omega⟩ : Fin (k - 1)) := by
     rw [Fin.le_def]
     dsimp
-    have := j.2
+    have := j.isLt
     omega
   have hj_lo : parallelX k ⟨k - 2, by omega⟩ ≤ parallelX k j := hanti hj_le
   have hj_hi : parallelX k j ≤ parallelX k ⟨0, by omega⟩ :=
@@ -473,8 +473,8 @@ theorem no_both_ends_in_bd_path {S : Type w} [TopologicalSpace S] [T2Space S]
     (hv_H'V : ∀ i : Fin (2 * k), v i ∈ H'.V)
     {i_k i_last : Fin (2 * k)}
     (hg_ik : g ⟨-1, 0⟩ = v i_k) (hg_ilast : g ⟨1, 0⟩ = v i_last)
-    (hg_a : ∀ j : Fin (k - 1), g ⟨parallelX k j, parallelY k j⟩ = v ⟨j.1, by omega⟩)
-    (hg_b : ∀ j : Fin (k - 1), g ⟨parallelX k j, -parallelY k j⟩ = v ⟨2 * k - 2 - j.1, by omega⟩)
+    (hg_a : ∀ j : Fin (k - 1), g ⟨parallelX k j, parallelY k j⟩ = v ⟨j.val, by omega⟩)
+    (hg_b : ∀ j : Fin (k - 1), g ⟨parallelX k j, -parallelY k j⟩ = v ⟨2 * k - 2 - j.val, by omega⟩)
     {u₀ v₀ : S} {P_bd : Drawing S}
     (hP_sub : P_bd.IsSubdrawing H')
     (hPU_bd : P_bd.U ⊆ discBd (closure Λ))
@@ -538,9 +538,9 @@ theorem no_both_ends_in_bd_path {S : Type w} [TopologicalSpace S] [T2Space S]
   have hz_PV : z ∈ P_bd.V :=
     (isSubdrawing_U_inter_V hP_sub) ▸ ⟨hz_PU, hz_X_H'V.2⟩
   have ha_mem : a_j ∈ P_bd.V ∩ range v :=
-    ⟨ha_PV, ⟨⟨j.1, by omega⟩, (hg_a j).symm⟩⟩
+    ⟨ha_PV, ⟨⟨j.val, by omega⟩, (hg_a j).symm⟩⟩
   have hb_mem : b_j ∈ P_bd.V ∩ range v :=
-    ⟨hb_PV, ⟨⟨2 * k - 2 - j.1, by omega⟩, (hg_b j).symm⟩⟩
+    ⟨hb_PV, ⟨⟨2 * k - 2 - j.val, by omega⟩, (hg_b j).symm⟩⟩
   have hz_mem : z ∈ P_bd.V ∩ range v := ⟨hz_PV, hz_X_H'V.1⟩
   have hab_ne : a_j ≠ b_j := fun heq => by
     have := congrArg im_h heq
@@ -570,11 +570,11 @@ theorem isListedInOrderOn_pinched_bd {S : Type w} [TopologicalSpace S] [T2Space 
     (c : IsChart (closure Λ) h g)
     {k : ℕ} (hk : 3 ≤ k) {v : Fin (2 * k) → S}
     (p_circ : Circle ≃ₜ ↥(subBd Λ))
-    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.1))).1 = v i)
-    (hg_circ : ∀ w : Circle, g w = (p_circ w).1)
+    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.val))).val = v i)
+    (hg_circ : ∀ w : Circle, g w = (p_circ w).val)
     {Δ : Set S} (hΔ_subBd : subBd Δ = g '' (pinchVertHomeo k hk '' sphere (0 : ℂ) 1)) :
-    let a : Fin (k - 1) → S := fun j => v ⟨j.1, by omega⟩
-    let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.1, by omega⟩
+    let a : Fin (k - 1) → S := fun j => v ⟨j.val, by omega⟩
+    let b : Fin (k - 1) → S := fun j => v ⟨2 * k - 2 - j.val, by omega⟩
     (List.ofFn a ++ (List.ofFn b).reverse).Nodup ∧
       GM12.IsListedInOrderOn (subBd Δ) (List.ofFn a ++ (List.ofFn b).reverse) := by
   intro a b
@@ -608,7 +608,7 @@ theorem isListedInOrderOn_pinched_bd {S : Type w} [TopologicalSpace S] [T2Space 
       exact ⟨Ψ w, ⟨w, mem_sphere_zero_iff_norm.mpr (Circle.norm_coe w), rfl⟩, rfl⟩⟩
   have hφ_cont : Continuous φ_map := by
     refine Continuous.subtype_mk ?_ _
-    have h1 : Continuous (fun w : Circle => Ψ w) := Ψ.continuous.comp continuous_subtype_val
+    have h1 : Continuous (fun w : Circle => Ψ w) := Ψ.continuous.comp continuous_subtypeVal
     have h2 : ∀ w : Circle, Ψ w ∈ closedBall (0 : ℂ) 1 :=
       fun w => hΨ_cb (sphere_subset_closedBall (mem_sphere_zero_iff_norm.mpr (Circle.norm_coe w)))
     exact c.gc.comp_continuous h1 h2
@@ -625,7 +625,7 @@ theorem isListedInOrderOn_pinched_bd {S : Type w} [TopologicalSpace S] [T2Space 
       exact ⟨⟨z, hz_sph⟩, Subtype.ext rfl⟩
   let f_Δ : Circle ≃ₜ ↥(subBd Δ) :=
     hφ_cont.homeoOfEquivCompactToT2 (f := Equiv.ofBijective φ_map hφ_bij)
-  have hf_Δ_val : ∀ w : Circle, (f_Δ w).1 = g (Ψ w) := fun _ => rfl
+  have hf_Δ_val : ∀ w : Circle, (f_Δ w).val = g (Ψ w) := fun _ => rfl
   have hk1 : 1 ≤ k := by omega
   let t_ab : ℕ → ℝ := fun m =>
     if m < k - 1 then parallelModelAngle k m
@@ -660,7 +660,7 @@ theorem isListedInOrderOn_pinched_bd {S : Type w} [TopologicalSpace S] [T2Space 
     · exact parallelModelAngle_lt_add_two_pi hk1 m (by omega)
     · exact parallelModelAngle_lt_add_two_pi hk1 (m + 1) (by omega)
   have ht_val : ∀ (m : ℕ) (hm : m < (List.ofFn a ++ (List.ofFn b).reverse).length),
-      (f_Δ (Circle.exp (t_ab m))).1 = (List.ofFn a ++ (List.ofFn b).reverse)[m]'hm := by
+      (f_Δ (Circle.exp (t_ab m))).val = (List.ofFn a ++ (List.ofFn b).reverse)[m]'hm := by
     intro m hm
     rw [hlist_get m hm, hf_Δ_val]
     have hlen : (List.ofFn a ++ (List.ofFn b).reverse).length = 2 * (k - 1) := by
@@ -673,22 +673,22 @@ theorem isListedInOrderOn_pinched_bd {S : Type w} [TopologicalSpace S] [T2Space 
         dsimp [idx]; rw [dite_eq_left hm1]
       rw [ht_m, hidx_m]
       let j : Fin (k - 1) := ⟨m, hm1⟩
-      have hexp : (Circle.exp (parallelModelAngle k j.1) : ℂ) = ⟨parallelX k j, parallelY k j⟩ :=
+      have hexp : (Circle.exp (parallelModelAngle k j.val) : ℂ) = ⟨parallelX k j, parallelY k j⟩ :=
         circle_exp_parallelModelAngle_top j
-      have hΨ_fix : Ψ (Circle.exp (parallelModelAngle k j.1)) =
-          Circle.exp (parallelModelAngle k j.1) := by
+      have hΨ_fix : Ψ (Circle.exp (parallelModelAngle k j.val)) =
+          Circle.exp (parallelModelAngle k j.val) := by
         rw [hexp]
         exact pinchVertHomeo_apply_of_re_eq hk j rfl
-      change g (Ψ (Circle.exp (parallelModelAngle k j.1))) = v ⟨j.1, by omega⟩
+      change g (Ψ (Circle.exp (parallelModelAngle k j.val))) = v ⟨j.val, by omega⟩
       rw [hΨ_fix, hg_circ]
-      exact hp_circ_v ⟨j.1, by omega⟩
+      exact hp_circ_v ⟨j.val, by omega⟩
     · have ht_m : t_ab m = parallelModelAngle k (m + 1) := by
         dsimp [t_ab]; rw [ite_eq_right hm1, ite_eq_left hm_lt]
       have hidx_m : idx m = ⟨m + 1, by omega⟩ := by
         dsimp [idx]; rw [dite_eq_right hm1, dite_eq_left hm_lt]
       rw [ht_m, hidx_m]
       let j : Fin (k - 1) := ⟨2 * k - 3 - m, by omega⟩
-      have hj_sub : 2 * k - 2 - j.1 = m + 1 := by dsimp [j]; omega
+      have hj_sub : 2 * k - 2 - j.val = m + 1 := by dsimp [j]; omega
       have hexp : (Circle.exp (parallelModelAngle k (m + 1)) : ℂ) =
           ⟨parallelX k j, -parallelY k j⟩ := by
         rw [← hj_sub]
@@ -789,8 +789,8 @@ theorem occurInCircuitOrder_leftCap {S : Type w} [TopologicalSpace S] [T2Space S
     (c : IsChart (closure Λ) h g)
     {k : ℕ} (hk : 3 ≤ k) {v : Fin (2 * k) → S}
     (p_circ : Circle ≃ₜ ↥(subBd Λ))
-    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.1))).1 = v i)
-    (hg_circ : ∀ w : Circle, g w = (p_circ w).1)
+    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.val))).val = v i)
+    (hg_circ : ∀ w : Circle, g w = (p_circ w).val)
     (hSub_H : H.IsSubdrawing H')
     (hr₁_bd : subBd r₁ =
       g '' leftSphereArc (parallelX k ⟨k - 2, by omega⟩) ∪
@@ -801,15 +801,15 @@ theorem occurInCircuitOrder_leftCap {S : Type w} [TopologicalSpace S] [T2Space S
         w₁ ∈ H.V ∩ subBd Λ → w₂ ∈ H.V ∩ subBd Λ →
         w₃ ∈ H.V ∩ subBd Λ → w₄ ∈ H.V ∩ subBd Λ →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
-            List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)) →
+          (List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩) ++ [w₁, w₂, w₃, w₄] ++
+            List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)) →
         w₁ ∈ (H'.interSet (subBd r₁)).V ∧ w₂ ∈ (H'.interSet (subBd r₁)).V ∧
         w₃ ∈ (H'.interSet (subBd r₁)).V ∧ w₄ ∈ (H'.interSet (subBd r₁)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₁)) w₁ w₂ w₃ w₄) := by
   have hk1 : 1 ≤ k := by omega
   let j_last : Fin (k - 1) := ⟨k - 2, by omega⟩
-  let θ_last : ℝ := parallelModelAngle k j_last.1
-  obtain ⟨hθ_last_pos, hθ_last_pi⟩ := parallelModelAngle_mem_Ioo_pi j_last.2
+  let θ_last : ℝ := parallelModelAngle k j_last.val
+  obtain ⟨hθ_last_pos, hθ_last_pi⟩ := parallelModelAngle_mem_Ioo_pi j_last.isLt
   let x_last : ℝ := parallelX k j_last
   let y_last : ℝ := parallelY k j_last
   let a_last : S := g ⟨x_last, y_last⟩
@@ -835,7 +835,7 @@ theorem occurInCircuitOrder_leftCap {S : Type w} [TopologicalSpace S] [T2Space S
     exact congrArg g (circle_exp_parallelModelAngle_top j_last)
   have ha₁_1 : a₁ 1 = b_last := by
     change g (leftSphereArcMap θ_last 1) = b_last
-    rw [leftSphereArcMap_one, ← parallelModelAngle_partner j_last.2]
+    rw [leftSphereArcMap_one, ← parallelModelAngle_partner j_last.isLt]
     exact congrArg g (circle_exp_parallelModelAngle_bot j_last)
   have hL_line : IsLineWithEnds (g '' vertChord x_last) a_last b_last :=
     (isLineWithEnds_image_vertChord c (parallelX_sq_add_parallelY_sq j_last)
@@ -862,14 +862,14 @@ theorem occurInCircuitOrder_leftCap {S : Type w} [TopologicalSpace S] [T2Space S
   have htwo := oArc_and_occurInCircuitOrder_of_two_arcs ha₁_arc ha₂_arc
     (ha₁_0.trans ha₂_0.symm) (ha₁_1.trans ha₂_1.symm) h01
   refine ⟨hsubBd_union ▸ htwo.1, fun hU_r₁ w₁ w₂ w₃ w₄ hw₁ hw₂ hw₃ hw₄ hl₁_ord => ?_⟩
-  let A_list := List.ofFn (fun j : Fin (k - 1) => v ⟨j.1, by omega⟩)
-  let B_list := List.ofFn (fun j : Fin k => v ⟨k + j.1, by omega⟩)
+  let A_list := List.ofFn (fun j : Fin (k - 1) => v ⟨j.val, by omega⟩)
+  let B_list := List.ofFn (fun j : Fin k => v ⟨k + j.val, by omega⟩)
   set l₁ := A_list ++ [w₁, w₂, w₃, w₄] ++ B_list
   have hlen_A : A_list.length = k - 1 := List.length_ofFn
   have hlen_B : B_list.length = k := List.length_ofFn
   have hlen_l₁ : l₁.length = 2 * k + 3 := by
     simp [l₁, A_list, B_list]; omega
-  have hl₁_0 : (p_circ (Circle.exp (parallelModelAngle k 0))).1 = l₁[0]'(by omega) := by
+  have hl₁_0 : (p_circ (Circle.exp (parallelModelAngle k 0))).val = l₁[0]'(by omega) := by
     have hget0 : l₁[0]'(by omega) = v ⟨0, by omega⟩ := by
       dsimp [l₁]
       rw [List.getElem_append_left (by simp [A_list]),
@@ -877,7 +877,7 @@ theorem occurInCircuitOrder_leftCap {S : Type w} [TopologicalSpace S] [T2Space S
       simp [A_list]
     rw [hget0]
     exact hp_circ_v ⟨0, by omega⟩
-  have hl₁_1 : (p_circ (Circle.exp (parallelModelAngle k 1))).1 = l₁[1]'(by omega) := by
+  have hl₁_1 : (p_circ (Circle.exp (parallelModelAngle k 1))).val = l₁[1]'(by omega) := by
     have hget1 : l₁[1]'(by omega) = v ⟨1, by omega⟩ := by
       dsimp [l₁]
       rw [List.getElem_append_left (by simp [A_list]),
@@ -885,7 +885,7 @@ theorem occurInCircuitOrder_leftCap {S : Type w} [TopologicalSpace S] [T2Space S
       simp [A_list]
     rw [hget1]
     exact hp_circ_v ⟨1, by omega⟩
-  have hl₁_kp3 : (p_circ (Circle.exp (parallelModelAngle k k))).1 = l₁[k + 3]'(by omega) := by
+  have hl₁_kp3 : (p_circ (Circle.exp (parallelModelAngle k k))).val = l₁[k + 3]'(by omega) := by
     have hget : l₁[k + 3]'(by omega) = v ⟨k, by omega⟩ := by
       dsimp [l₁]
       rw [List.getElem_append_right (by simp [A_list]; omega)]
@@ -936,8 +936,8 @@ theorem occurInCircuitOrder_leftCap {S : Type w} [TopologicalSpace S] [T2Space S
   have hlt5 : θ (k + 2) < parallelModelAngle k k :=
     hθ_kp3 ▸ hθ_mono (by omega : k + 2 < k + 3)
   have h_partner_k : parallelModelAngle k k = 2 * Real.pi - θ_last := by
-    have h := parallelModelAngle_partner j_last.2
-    have hsub : 2 * k - 2 - j_last.1 = k := by dsimp [j_last]; omega
+    have h := parallelModelAngle_partner j_last.isLt
+    have hsub : 2 * k - 2 - j_last.val = k := by dsimp [j_last]; omega
     rwa [hsub] at h
   let Δθ : ℝ := 2 * Real.pi - 2 * θ_last
   have hΔθ_eq : Δθ = parallelModelAngle k k - parallelModelAngle k (k - 2) := by
@@ -999,8 +999,8 @@ theorem occurInCircuitOrder_rightCap {S : Type w} [TopologicalSpace S] [T2Space 
     (c : IsChart (closure Λ) h g)
     {k : ℕ} (hk : 3 ≤ k) {v : Fin (2 * k) → S}
     (p_circ : Circle ≃ₜ ↥(subBd Λ))
-    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.1))).1 = v i)
-    (hg_circ : ∀ w : Circle, g w = (p_circ w).1)
+    (hp_circ_v : ∀ i : Fin (2 * k), (p_circ (Circle.exp (parallelModelAngle k i.val))).val = v i)
+    (hg_circ : ∀ w : Circle, g w = (p_circ w).val)
     (hSub_H : H.IsSubdrawing H')
     (hr₂_bd : subBd r₂ =
       g '' rightSphereArc (parallelX k ⟨0, by omega⟩) ∪
@@ -1011,14 +1011,14 @@ theorem occurInCircuitOrder_rightCap {S : Type w} [TopologicalSpace S] [T2Space 
         u₁ ∈ H.V ∩ subBd Λ → u₂ ∈ H.V ∩ subBd Λ →
         u₃ ∈ H.V ∩ subBd Λ → u₄ ∈ H.V ∩ subBd Λ →
         GM12.IsListedInOrderOn (subBd Λ)
-          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
+          (List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩) ++ [u₁, u₂, u₃, u₄]) →
         u₁ ∈ (H'.interSet (subBd r₂)).V ∧ u₂ ∈ (H'.interSet (subBd r₂)).V ∧
         u₃ ∈ (H'.interSet (subBd r₂)).V ∧ u₄ ∈ (H'.interSet (subBd r₂)).V ∧
         OccurInCircuitOrder (H'.interSet (subBd r₂)) u₁ u₂ u₃ u₄) := by
   have hk1 : 1 ≤ k := by omega
   let j_first : Fin (k - 1) := ⟨0, by omega⟩
-  let θ_first : ℝ := parallelModelAngle k j_first.1
-  obtain ⟨hθ_first_pos, hθ_first_pi⟩ := parallelModelAngle_mem_Ioo_pi j_first.2
+  let θ_first : ℝ := parallelModelAngle k j_first.val
+  obtain ⟨hθ_first_pos, hθ_first_pi⟩ := parallelModelAngle_mem_Ioo_pi j_first.isLt
   let x_first : ℝ := parallelX k j_first
   let y_first : ℝ := parallelY k j_first
   let a_first : S := g ⟨x_first, y_first⟩
@@ -1040,7 +1040,7 @@ theorem occurInCircuitOrder_rightCap {S : Type w} [TopologicalSpace S] [T2Space 
     rw [range_comp, hRange_right]
   have ha₁_0 : a₁ 0 = b_first := by
     change g (rightSphereArcMap θ_first 0) = b_first
-    rw [rightSphereArcMap_zero, ← parallelModelAngle_partner j_first.2]
+    rw [rightSphereArcMap_zero, ← parallelModelAngle_partner j_first.isLt]
     exact congrArg g (circle_exp_parallelModelAngle_bot j_first)
   have ha₁_1 : a₁ 1 = a_first := by
     change g (rightSphereArcMap θ_first 1) = a_first
@@ -1072,26 +1072,26 @@ theorem occurInCircuitOrder_rightCap {S : Type w} [TopologicalSpace S] [T2Space 
   have htwo := oArc_and_occurInCircuitOrder_of_two_arcs ha₁_arc ha₂_arc
     (ha₁_0.trans ha₂_0.symm) (ha₁_1.trans ha₂_1.symm) h01
   refine ⟨hsubBd_union ▸ htwo.1, fun hU_r₂ u₁ u₂ u₃ u₄ hu₁ hu₂ hu₃ hu₄ hl₂_ord => ?_⟩
-  let A_list := List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.1, by omega⟩)
+  let A_list := List.ofFn (fun j : Fin (2 * k - 1) => v ⟨j.val, by omega⟩)
   set l₂ := A_list ++ [u₁, u₂, u₃, u₄]
   have hlen_A : A_list.length = 2 * k - 1 := List.length_ofFn
   have hlen_l₂ : l₂.length = 2 * k + 3 := by
     simp [l₂, A_list]; omega
-  have hl₂_0 : (p_circ (Circle.exp (parallelModelAngle k 0))).1 = l₂[0]'(by omega) := by
+  have hl₂_0 : (p_circ (Circle.exp (parallelModelAngle k 0))).val = l₂[0]'(by omega) := by
     have hget0 : l₂[0]'(by omega) = v ⟨0, by omega⟩ := by
       dsimp [l₂]
       rw [List.getElem_append_left (by simp [A_list]; omega)]
       simp [A_list]
     rw [hget0]
     exact hp_circ_v ⟨0, by omega⟩
-  have hl₂_1 : (p_circ (Circle.exp (parallelModelAngle k 1))).1 = l₂[1]'(by omega) := by
+  have hl₂_1 : (p_circ (Circle.exp (parallelModelAngle k 1))).val = l₂[1]'(by omega) := by
     have hget1 : l₂[1]'(by omega) = v ⟨1, by omega⟩ := by
       dsimp [l₂]
       rw [List.getElem_append_left (by simp [A_list]; omega)]
       simp [A_list]
     rw [hget1]
     exact hp_circ_v ⟨1, by omega⟩
-  have hl₂_2 : (p_circ (Circle.exp (parallelModelAngle k 2))).1 = l₂[2]'(by omega) := by
+  have hl₂_2 : (p_circ (Circle.exp (parallelModelAngle k 2))).val = l₂[2]'(by omega) := by
     have hget2 : l₂[2]'(by omega) = v ⟨2, by omega⟩ := by
       dsimp [l₂]
       rw [List.getElem_append_left (by simp [A_list]; omega)]
@@ -1137,8 +1137,8 @@ theorem occurInCircuitOrder_rightCap {S : Type w} [TopologicalSpace S] [T2Space 
   have hlt5 : θ (2 * k + 2) < parallelModelAngle k 0 + 2 * Real.pi :=
     hθ_bd (2 * k + 2) (by omega)
   have h_partner_0 : parallelModelAngle k (2 * k - 2) = 2 * Real.pi - θ_first := by
-    have h := parallelModelAngle_partner j_first.2
-    have hsub : 2 * k - 2 - j_first.1 = 2 * k - 2 := rfl
+    have h := parallelModelAngle_partner j_first.isLt
+    have hsub : 2 * k - 2 - j_first.val = 2 * k - 2 := rfl
     rwa [hsub] at h
   let Δθ : ℝ := 2 * θ_first
   have hΔθ_eq : Δθ = parallelModelAngle k 0 + 2 * Real.pi - parallelModelAngle k (2 * k - 2) := by

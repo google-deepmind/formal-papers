@@ -60,6 +60,11 @@ The construction combines:
 * Non-vacuity witnesses (`Metaplectic`): `metaplecticSchwartz_ne_refl_of_ne_one`,
   `metaplecticLp_ne_refl_of_ne_one`, `metaplecticTempered_ne_refl_of_ne_one`,
   `metaplecticSchwartz_fin_one_stdSymplecticMatrix_witness`.
+
+## References
+
+* Karlheinz Gröchenig, Irina Shafkulovska, *A Characterization of Metaplectic Time-Frequency
+  Representations*, arXiv:2505.03218 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -411,11 +416,11 @@ matrices factoring `A : Matrix.symplecticGroup ι ℝ`. -/
 theorem exists_five_shear_tuple (A : Matrix.symplecticGroup ι ℝ) :
     ∃ t : Matrix ι ι ℝ × Matrix ι ι ℝ × Matrix ι ι ℝ × Matrix ι ι ℝ × Matrix ι ι ℝ,
       t.1.IsSymm ∧ t.2.1.IsSymm ∧ t.2.2.1.IsSymm ∧ t.2.2.2.1.IsSymm ∧ t.2.2.2.2.IsSymm ∧
-      A.1 = Matrix.upperSymplecticShear t.1 * Matrix.lowerSymplecticShear t.2.1 *
+      A.val = Matrix.upperSymplecticShear t.1 * Matrix.lowerSymplecticShear t.2.1 *
         Matrix.upperSymplecticShear t.2.2.1 * Matrix.lowerSymplecticShear t.2.2.2.1 *
         Matrix.upperSymplecticShear t.2.2.2.2 := by
   obtain ⟨B₁, C₁, B₂, C₂, B₃, hB₁, hC₁, hB₂, hC₂, hB₃, hfac⟩ :=
-    SymplecticGroup.exists_five_shear_ululu A.2
+    SymplecticGroup.exists_five_shear_ululu A.property
   exact ⟨(B₁, C₁, B₂, C₂, B₃), hB₁, hC₁, hB₂, hC₂, hB₃, hfac⟩
 
 /-- Canonical five-shear `ululu` tuple `(B₁, C₁, B₂, C₂, B₃)` of symmetric real `ι × ι` matrices
@@ -433,7 +438,7 @@ theorem fiveShearTuple_def (A : Matrix.symplecticGroup ι ℝ) :
 theorem fiveShearTuple_spec (A : Matrix.symplecticGroup ι ℝ) :
     let t := fiveShearTuple A
     t.1.IsSymm ∧ t.2.1.IsSymm ∧ t.2.2.1.IsSymm ∧ t.2.2.2.1.IsSymm ∧ t.2.2.2.2.IsSymm ∧
-      A.1 = Matrix.upperSymplecticShear t.1 * Matrix.lowerSymplecticShear t.2.1 *
+      A.val = Matrix.upperSymplecticShear t.1 * Matrix.lowerSymplecticShear t.2.1 *
         Matrix.upperSymplecticShear t.2.2.1 * Matrix.lowerSymplecticShear t.2.2.2.1 *
         Matrix.upperSymplecticShear t.2.2.2.2 :=
   Classical.choose_spec (exists_five_shear_tuple A)
@@ -678,7 +683,7 @@ theorem toTemperedDistribution_metaplecticLp_symm (A : Matrix.symplecticGroup ι
 theorem metaplecticSchwartz_tfShiftSchwartz_conj (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (f : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
     metaplecticSchwartz A (tfShiftSchwartz z ((metaplecticSchwartz A).symm f)) =
-      tfShiftSchwartz (Matrix.toEuclideanLin A.1 z) f := by
+      tfShiftSchwartz (Matrix.toEuclideanLin A.val z) f := by
   obtain ⟨hB₁, hC₁, hB₂, hC₂, hB₃, hfac⟩ := fiveShearTuple_spec A
   set t := fiveShearTuple A
   change upperChirpSchwartz t.1 (chirpSchwartz t.2.1 (upperChirpSchwartz t.2.2.1
@@ -687,7 +692,7 @@ theorem metaplecticSchwartz_tfShiftSchwartz_conj (A : Matrix.symplecticGroup ι 
           ((chirpSchwartz t.2.2.2.1).symm
             ((upperChirpSchwartz t.2.2.1).symm
               ((chirpSchwartz t.2.1).symm ((upperChirpSchwartz t.1).symm f)))))))))) =
-    tfShiftSchwartz (Matrix.toEuclideanLin A.1 z) f
+    tfShiftSchwartz (Matrix.toEuclideanLin A.val z) f
   rw [upperChirpSchwartz_tfShiftSchwartz_conj hB₃,
     chirpSchwartz_tfShiftSchwartz_conj hC₂,
     upperChirpSchwartz_tfShiftSchwartz_conj hB₂,
@@ -701,7 +706,7 @@ theorem metaplecticSchwartz_tfShiftSchwartz_conj (A : Matrix.symplecticGroup ι 
 theorem metaplecticSchwartz_tfShiftSchwartz (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (f : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
     metaplecticSchwartz A (tfShiftSchwartz z f) =
-      tfShiftSchwartz (Matrix.toEuclideanLin A.1 z) (metaplecticSchwartz A f) := by
+      tfShiftSchwartz (Matrix.toEuclideanLin A.val z) (metaplecticSchwartz A f) := by
   simpa only [ContinuousLinearEquiv.symm_apply_apply] using
     metaplecticSchwartz_tfShiftSchwartz_conj A z (metaplecticSchwartz A f)
 
@@ -709,7 +714,7 @@ theorem metaplecticSchwartz_tfShiftSchwartz (A : Matrix.symplecticGroup ι ℝ)
 `Â_𝓢⁻¹ (ρ(A z) f) = ρ(z) (Â_𝓢⁻¹ f)`. -/
 theorem metaplecticSchwartz_symm_tfShiftSchwartz (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (f : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
-    (metaplecticSchwartz A).symm (tfShiftSchwartz (Matrix.toEuclideanLin A.1 z) f) =
+    (metaplecticSchwartz A).symm (tfShiftSchwartz (Matrix.toEuclideanLin A.val z) f) =
       tfShiftSchwartz z ((metaplecticSchwartz A).symm f) := by
   rw [← metaplecticSchwartz_tfShiftSchwartz_conj A z f,
     ContinuousLinearEquiv.symm_apply_apply]
@@ -718,10 +723,10 @@ theorem metaplecticSchwartz_symm_tfShiftSchwartz (A : Matrix.symplecticGroup ι 
 theorem metaplecticSchwartz_symm_tfShiftSchwartz_conj (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (f : 𝓢(EuclideanSpace ℝ ι, ℂ)) :
     (metaplecticSchwartz A).symm (tfShiftSchwartz z (metaplecticSchwartz A f)) =
-      tfShiftSchwartz (Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 z) f := by
-  set w := Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 z
-  have hAw : Matrix.toEuclideanLin A.1 w = z := by
-    rw [← toEuclideanLin_mul_apply, show A.1 * (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 = 1 from
+      tfShiftSchwartz (Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).val z) f := by
+  set w := Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).val z
+  have hAw : Matrix.toEuclideanLin A.val w = z := by
+    rw [← toEuclideanLin_mul_apply, show A.val * (A⁻¹ : Matrix.symplecticGroup ι ℝ).val = 1 from
       congrArg Subtype.val (mul_inv_cancel A), toEuclideanLin_one_apply]
   have h := metaplecticSchwartz_symm_tfShiftSchwartz A w (metaplecticSchwartz A f)
   simpa only [hAw, ContinuousLinearEquiv.symm_apply_apply] using h
@@ -731,7 +736,7 @@ theorem metaplecticLp_tfShiftLp_conj (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι))
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) :
     metaplecticLp A (tfShiftLp 2 z ((metaplecticLp A).symm f)) =
-      tfShiftLp 2 (Matrix.toEuclideanLin A.1 z) f := by
+      tfShiftLp 2 (Matrix.toEuclideanLin A.val z) f := by
   obtain ⟨hB₁, hC₁, hB₂, hC₂, hB₃, hfac⟩ := fiveShearTuple_spec A
   set t := fiveShearTuple A
   change upperChirpLp t.1 (chirpLp t.2.1 (upperChirpLp t.2.2.1
@@ -740,7 +745,7 @@ theorem metaplecticLp_tfShiftLp_conj (A : Matrix.symplecticGroup ι ℝ)
           ((chirpLp t.2.2.2.1).symm
             ((upperChirpLp t.2.2.1).symm
               ((chirpLp t.2.1).symm ((upperChirpLp t.1).symm f)))))))))) =
-    tfShiftLp 2 (Matrix.toEuclideanLin A.1 z) f
+    tfShiftLp 2 (Matrix.toEuclideanLin A.val z) f
   rw [upperChirpLp_tfShiftLp_conj hB₃,
     chirpLp_tfShiftLp_conj hC₂,
     upperChirpLp_tfShiftLp_conj hB₂,
@@ -755,7 +760,7 @@ theorem metaplecticLp_tfShiftLp (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι))
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) :
     metaplecticLp A (tfShiftLp 2 z f) =
-      tfShiftLp 2 (Matrix.toEuclideanLin A.1 z) (metaplecticLp A f) := by
+      tfShiftLp 2 (Matrix.toEuclideanLin A.val z) (metaplecticLp A f) := by
   simpa only [LinearIsometryEquiv.symm_apply_apply] using
     metaplecticLp_tfShiftLp_conj A z (metaplecticLp A f)
 
@@ -764,7 +769,7 @@ theorem metaplecticLp_tfShiftLp (A : Matrix.symplecticGroup ι ℝ)
 theorem metaplecticLp_symm_tfShiftLp (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι))
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) :
-    (metaplecticLp A).symm (tfShiftLp 2 (Matrix.toEuclideanLin A.1 z) f) =
+    (metaplecticLp A).symm (tfShiftLp 2 (Matrix.toEuclideanLin A.val z) f) =
       tfShiftLp 2 z ((metaplecticLp A).symm f) := by
   rw [← metaplecticLp_tfShiftLp_conj A z f, LinearIsometryEquiv.symm_apply_apply]
 
@@ -773,10 +778,10 @@ theorem metaplecticLp_symm_tfShiftLp_conj (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι))
     (f : Lp ℂ 2 (volume : Measure (EuclideanSpace ℝ ι))) :
     (metaplecticLp A).symm (tfShiftLp 2 z (metaplecticLp A f)) =
-      tfShiftLp 2 (Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 z) f := by
-  set w := Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 z
-  have hAw : Matrix.toEuclideanLin A.1 w = z := by
-    rw [← toEuclideanLin_mul_apply, show A.1 * (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 = 1 from
+      tfShiftLp 2 (Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).val z) f := by
+  set w := Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).val z
+  have hAw : Matrix.toEuclideanLin A.val w = z := by
+    rw [← toEuclideanLin_mul_apply, show A.val * (A⁻¹ : Matrix.symplecticGroup ι ℝ).val = 1 from
       congrArg Subtype.val (mul_inv_cancel A), toEuclideanLin_one_apply]
   have h := metaplecticLp_symm_tfShiftLp A w (metaplecticLp A f)
   simpa only [hAw, LinearIsometryEquiv.symm_apply_apply] using h
@@ -785,7 +790,7 @@ theorem metaplecticLp_symm_tfShiftLp_conj (A : Matrix.symplecticGroup ι ℝ)
 theorem metaplecticTempered_tfShiftTempered_conj (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (u : 𝓢'(EuclideanSpace ℝ ι, ℂ)) :
     metaplecticTempered A (tfShiftTempered z ((metaplecticTempered A).symm u)) =
-      tfShiftTempered (Matrix.toEuclideanLin A.1 z) u := by
+      tfShiftTempered (Matrix.toEuclideanLin A.val z) u := by
   obtain ⟨hB₁, hC₁, hB₂, hC₂, hB₃, hfac⟩ := fiveShearTuple_spec A
   set t := fiveShearTuple A
   change upperChirpTempered t.1 (chirpTempered t.2.1 (upperChirpTempered t.2.2.1
@@ -794,7 +799,7 @@ theorem metaplecticTempered_tfShiftTempered_conj (A : Matrix.symplecticGroup ι 
           ((chirpTempered t.2.2.2.1).symm
             ((upperChirpTempered t.2.2.1).symm
               ((chirpTempered t.2.1).symm ((upperChirpTempered t.1).symm u)))))))))) =
-    tfShiftTempered (Matrix.toEuclideanLin A.1 z) u
+    tfShiftTempered (Matrix.toEuclideanLin A.val z) u
   rw [upperChirpTempered_tfShiftTempered_conj hB₃,
     chirpTempered_tfShiftTempered_conj hC₂,
     upperChirpTempered_tfShiftTempered_conj hB₂,
@@ -808,7 +813,7 @@ theorem metaplecticTempered_tfShiftTempered_conj (A : Matrix.symplecticGroup ι 
 theorem metaplecticTempered_tfShiftTempered (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (u : 𝓢'(EuclideanSpace ℝ ι, ℂ)) :
     metaplecticTempered A (tfShiftTempered z u) =
-      tfShiftTempered (Matrix.toEuclideanLin A.1 z) (metaplecticTempered A u) := by
+      tfShiftTempered (Matrix.toEuclideanLin A.val z) (metaplecticTempered A u) := by
   simpa only [ContinuousLinearEquiv.symm_apply_apply] using
     metaplecticTempered_tfShiftTempered_conj A z (metaplecticTempered A u)
 
@@ -816,7 +821,7 @@ theorem metaplecticTempered_tfShiftTempered (A : Matrix.symplecticGroup ι ℝ)
 `Â_{𝓢'}⁻¹ (ρ(A z) u) = ρ(z) (Â_{𝓢'}⁻¹ u)`. -/
 theorem metaplecticTempered_symm_tfShiftTempered (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (u : 𝓢'(EuclideanSpace ℝ ι, ℂ)) :
-    (metaplecticTempered A).symm (tfShiftTempered (Matrix.toEuclideanLin A.1 z) u) =
+    (metaplecticTempered A).symm (tfShiftTempered (Matrix.toEuclideanLin A.val z) u) =
       tfShiftTempered z ((metaplecticTempered A).symm u) := by
   rw [← metaplecticTempered_tfShiftTempered_conj A z u,
     ContinuousLinearEquiv.symm_apply_apply]
@@ -825,10 +830,10 @@ theorem metaplecticTempered_symm_tfShiftTempered (A : Matrix.symplecticGroup ι 
 theorem metaplecticTempered_symm_tfShiftTempered_conj (A : Matrix.symplecticGroup ι ℝ)
     (z : EuclideanSpace ℝ (ι ⊕ ι)) (u : 𝓢'(EuclideanSpace ℝ ι, ℂ)) :
     (metaplecticTempered A).symm (tfShiftTempered z (metaplecticTempered A u)) =
-      tfShiftTempered (Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 z) u := by
-  set w := Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 z
-  have hAw : Matrix.toEuclideanLin A.1 w = z := by
-    rw [← toEuclideanLin_mul_apply, show A.1 * (A⁻¹ : Matrix.symplecticGroup ι ℝ).1 = 1 from
+      tfShiftTempered (Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).val z) u := by
+  set w := Matrix.toEuclideanLin (A⁻¹ : Matrix.symplecticGroup ι ℝ).val z
+  have hAw : Matrix.toEuclideanLin A.val w = z := by
+    rw [← toEuclideanLin_mul_apply, show A.val * (A⁻¹ : Matrix.symplecticGroup ι ℝ).val = 1 from
       congrArg Subtype.val (mul_inv_cancel A), toEuclideanLin_one_apply]
   have h := metaplecticTempered_symm_tfShiftTempered A w (metaplecticTempered A u)
   simpa only [hAw, ContinuousLinearEquiv.symm_apply_apply] using h
@@ -876,20 +881,20 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- For every non-identity symplectic matrix `A : Matrix.symplecticGroup ι ℝ`, the Schwartz
 metaplectic operator `metaplecticSchwartz A` is nontrivial (distinct from the identity
 automorphism). -/
-theorem metaplecticSchwartz_ne_refl_of_ne_one {A : Matrix.symplecticGroup ι ℝ} (hA : A.1 ≠ 1) :
+theorem metaplecticSchwartz_ne_refl_of_ne_one {A : Matrix.symplecticGroup ι ℝ} (hA : A.val ≠ 1) :
     metaplecticSchwartz A ≠ ContinuousLinearEquiv.refl ℂ _ := by
   intro h
-  have hlin : Matrix.toEuclideanLin A.1 ≠ Matrix.toEuclideanLin (1 : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) :=
+  have hlin : Matrix.toEuclideanLin A.val ≠ Matrix.toEuclideanLin (1 : Matrix (ι ⊕ ι) (ι ⊕ ι) ℝ) :=
     fun heq ↦ hA (Matrix.toEuclideanLin.injective heq)
-  have hex : ∃ z : EuclideanSpace ℝ (ι ⊕ ι), Matrix.toEuclideanLin A.1 z ≠ z := by
+  have hex : ∃ z : EuclideanSpace ℝ (ι ⊕ ι), Matrix.toEuclideanLin A.val z ≠ z := by
     by_contra hall
     push Not at hall
     exact hlin (LinearMap.ext fun z ↦ by rw [hall z, toEuclideanLin_one_apply])
   obtain ⟨z, hz⟩ := hex
   have hshift : ∀ f : 𝓢(EuclideanSpace ℝ ι, ℂ),
-      tfShiftSchwartz (-z + Matrix.toEuclideanLin A.1 z) f =
+      tfShiftSchwartz (-z + Matrix.toEuclideanLin A.val z) f =
         Complex.exp
-          (Real.pi * Complex.I * (symplecticForm (-z) (Matrix.toEuclideanLin A.1 z) : ℂ)) • f :=
+          (Real.pi * Complex.I * (symplecticForm (-z) (Matrix.toEuclideanLin A.val z) : ℂ)) • f :=
     fun f ↦ by
       have hconj := metaplecticSchwartz_tfShiftSchwartz_conj A z f
       rw [h, ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.refl_apply,
@@ -901,19 +906,19 @@ theorem metaplecticSchwartz_ne_refl_of_ne_one {A : Matrix.symplecticGroup ι ℝ
 
 /-- For every non-identity symplectic matrix `A : Matrix.symplecticGroup ι ℝ`, the `L²`
 metaplectic operator `metaplecticLp A` is nontrivial. -/
-theorem metaplecticLp_ne_refl_of_ne_one {A : Matrix.symplecticGroup ι ℝ} (hA : A.1 ≠ 1) :
+theorem metaplecticLp_ne_refl_of_ne_one {A : Matrix.symplecticGroup ι ℝ} (hA : A.val ≠ 1) :
     metaplecticLp A ≠ LinearIsometryEquiv.refl ℂ _ := by
   intro h
   refine metaplecticSchwartz_ne_refl_of_ne_one hA ?_
   refine ContinuousLinearEquiv.ext <| funext fun f ↦ ?_
-  apply SchwartzMap.injective_toLp (p := 2) (μ := volume)
+  apply SchwartzMap.injective_toLp (p := 2) two_ne_zero (μ := volume)
   dsimp only
   rw [toLp_metaplecticSchwartz, h]
   rfl
 
 /-- For every non-identity symplectic matrix `A : Matrix.symplecticGroup ι ℝ`, the tempered
 metaplectic operator `metaplecticTempered A` is nontrivial. -/
-theorem metaplecticTempered_ne_refl_of_ne_one {A : Matrix.symplecticGroup ι ℝ} (hA : A.1 ≠ 1) :
+theorem metaplecticTempered_ne_refl_of_ne_one {A : Matrix.symplecticGroup ι ℝ} (hA : A.val ≠ 1) :
     metaplecticTempered A ≠ ContinuousLinearEquiv.refl ℂ _ := by
   intro h
   refine metaplecticSchwartz_ne_refl_of_ne_one hA ?_
@@ -944,7 +949,7 @@ theorem metaplecticSchwartz_fin_one_stdSymplecticMatrix_witness :
       metaplecticTempered A ≠ ContinuousLinearEquiv.refl ℂ _ := by
   let A : Matrix.symplecticGroup (Fin 1) ℝ :=
     ⟨stdSymplecticMatrix (Fin 1), stdSymplecticMatrix_mem_symplecticGroup (Fin 1)⟩
-  have hne : A.1 ≠ 1 := by
+  have hne : A.val ≠ 1 := by
     intro h1
     have h00 := congrFun (congrFun h1 (Sum.inl 0)) (Sum.inl 0)
     dsimp only [A] at h00

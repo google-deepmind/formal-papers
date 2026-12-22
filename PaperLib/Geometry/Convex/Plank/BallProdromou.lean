@@ -1,6 +1,12 @@
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Frame
+public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+public import TauCeti.Analysis.InnerProductSpace.Frame.Examples
+public import TauCeti.Analysis.InnerProductSpace.Frame.Function
+public import TauCeti.Analysis.InnerProductSpace.Frame.Map
+public import TauCeti.Analysis.InnerProductSpace.Frame.Multiplicity
+public import TauCeti.Analysis.InnerProductSpace.Frame.RankBound
+public import TauCeti.Analysis.InnerProductSpace.Frame.Restriction
 
 /-!
 # Ball--Prodromou Quadratic Form Theorem on Parseval Cube Sections
@@ -69,6 +75,11 @@ real inner product spaces, culminating in the Ball--Prodromou quadratic form the
   `InnerProductSpace.frameOperator_scaledSingleFrameFinOne_ne_id`,
   `InnerProductSpace.inner_id_le_quarter_of_mem_cubeSectionSet_scaledSingleFrameFinOne`,
   `InnerProductSpace.not_exists_mem_cubeSectionSet_scaledSingleFrameFinOne_trace_le_inner`.
+
+## References
+
+* Lukas Liehr, Mitchell A. Taylor, Peiyang Yu, *Grothendieck's theorem for Bessel sequences*,
+  arXiv:2608.12280 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -301,7 +312,7 @@ theorem exists_isMaxOn_cubeSectionSet_card_active_ge
       have huj : u j ∈ W :=
         Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem u hj))
       rw [real_inner_comm]
-      exact (W.mem_orthogonal z).mp z₀.2 (u j) huj
+      exact (W.mem_orthogonal z).mp z₀.property (u j) huj
     let δ : ι → ℝ := fun j ↦ (1 - |⟪w, u j⟫_ℝ|) / (|⟪z, u j⟫_ℝ| + 1)
     have hδ_pos : ∀ j ∈ Finset.univ \ B, 0 < δ j := by
       intro j hj

@@ -36,6 +36,12 @@ $\mathrm{d}\Gamma(A)^{1/2}$ bounds.
 * `SymmetricFock.symMap_createSector`, `SymmetricFock.dGammaSectorOp_createSector_sub`,
   `SymmetricFock.norm_annihilOp_le_dGamma_rpow_half`,
   `SymmetricFock.norm_sq_createOp_le_dGamma_rpow_half`
+
+## References
+
+* Nour-Eddine Abouelkhir, Hanane EL Hadfi, Abdallah Slaoui, Rachid Ahl Laamara, *A simple
+  analytical expression of quantum Fisher and Skew information and their dynamics under
+  decoherence channels*, arXiv:2209.15593 (2022) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -67,7 +73,7 @@ theorem memℓp_annihilOp (f : H) (Ψ : (numberOpSqrt (H := H)).domain) :
   rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
   simp only [ENNReal.toReal_ofNat, Real.rpow_two]
   have hs : Summable (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) * ‖(Ψ : SymFock H) (n + 1)‖ ^ 2) :=
-    (summable_nat_add_iff 1).mpr ((mem_numberOpSqrt_domain_iff _).mp Ψ.2)
+    (summable_nat_add_iff 1).mpr ((mem_numberOpSqrt_domain_iff _).mp Ψ.property)
   refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun n ↦ ?_) (hs.mul_left (‖f‖ ^ 2))
   have hsq := pow_le_pow_left₀ (norm_nonneg _)
     (((annihilSector n f).le_opNorm ((Ψ : SymFock H) (n + 1))).trans
@@ -100,7 +106,7 @@ theorem norm_annihilOp_le (f : H) (Ψ : (numberOpSqrt (H := H)).domain) :
   dsimp only [annihilOp]; rw [← sq_le_sq₀ (norm_nonneg _) (by positivity)]
   have h1 := lp.norm_rpow_eq_tsum (by norm_num : 0 < (2 : ℝ≥0∞).toReal) (annihilOpLinear f Ψ)
   simp only [ENNReal.toReal_ofNat, Real.rpow_two] at h1
-  have hs_full := (mem_numberOpSqrt_domain_iff _).mp Ψ.2
+  have hs_full := (mem_numberOpSqrt_domain_iff _).mp Ψ.property
   have hs := (summable_nat_add_iff 1).mpr hs_full
   have hbound : ∀ n : ℕ, ‖annihilOpLinear f Ψ n‖ ^ 2 ≤
       ‖f‖ ^ 2 * (((n + 1 : ℕ) : ℝ) * ‖(Ψ : SymFock H) (n + 1)‖ ^ 2) := fun n ↦ by
@@ -164,7 +170,8 @@ theorem memℓp_createOp (f : H) (Ψ : (numberOpSqrt (H := H)).domain) :
     Memℓp (createSeq f (Ψ : SymFock H)) 2 := by
   rw [memℓp_gen_iff (by norm_num : 0 < (2 : ℝ≥0∞).toReal)]
   simp only [ENNReal.toReal_ofNat, Real.rpow_two]
-  have hs := (mem_numberOpShiftSqrt_domain_iff (Ψ : SymFock H)).mp (mem_shiftSqrt_of_mem_sqrt Ψ.2)
+  have hs := (mem_numberOpShiftSqrt_domain_iff (Ψ : SymFock H)).mp
+      (mem_shiftSqrt_of_mem_sqrt Ψ.property)
   rw [← summable_nat_add_iff 1]
   refine Summable.of_nonneg_of_le (fun _ ↦ sq_nonneg _) (fun n ↦ ?_) (hs.mul_left (‖f‖ ^ 2))
   have h2 := pow_le_pow_left₀ (norm_nonneg _)
@@ -179,15 +186,15 @@ def createOpLinear (f : H) : (numberOpSqrt (H := H)).domain →ₗ[ℂ] SymFock 
   toFun Ψ := ⟨createSeq f (Ψ : SymFock H), memℓp_createOp f Ψ⟩
   map_add' Ψ Φ := lp.ext (funext fun n ↦ by
     cases n with
-    | zero => rw [lp.coeFn_add, Pi.add_apply]; exact (add_zero 0).symm
+    | zero => rw [FunLike.coe_add, Pi.add_apply]; exact (add_zero 0).symm
     | succ m =>
-      rw [lp.coeFn_add, Pi.add_apply]
+      rw [FunLike.coe_add, Pi.add_apply]
       exact map_add (createSector m f) ((Ψ : SymFock H) m) ((Φ : SymFock H) m))
   map_smul' c Ψ := lp.ext (funext fun n ↦ by
     cases n with
-    | zero => rw [lp.coeFn_smul, Pi.smul_apply]; exact (smul_zero c).symm
+    | zero => rw [FunLike.coe_smul, Pi.smul_apply]; exact (smul_zero c).symm
     | succ m =>
-      rw [lp.coeFn_smul, Pi.smul_apply]
+      rw [FunLike.coe_smul, Pi.smul_apply]
       exact map_smul (createSector m f) c ((Ψ : SymFock H) m))
 
 /-- Unbounded bosonic creation operator $a^*(f)$ on `SymFock H` with domain
@@ -373,7 +380,7 @@ theorem annihilOp_createOp_sub_createOp_annihilOp (f g : H) {Ψ : SymFock H}
         annihilOp_mem_numberOpSqrt_domain f hΨ⟩ =
       ⟪f, g⟫_ℂ • Ψ := by
   refine lp.ext (funext fun n ↦ ?_)
-  rw [lp.coeFn_sub, Pi.sub_apply, lp.coeFn_smul, Pi.smul_apply]
+  rw [FunLike.coe_sub, Pi.sub_apply, FunLike.coe_smul, Pi.smul_apply]
   cases n with
   | zero =>
     change annihilSector 0 f (createSector 0 g (Ψ 0)) - 0 = ⟪f, g⟫_ℂ • Ψ 0
@@ -626,8 +633,8 @@ private lemma norm_rpow_numberOp_addBounded_one_sq (p : ℝ)
   have heq := rpow_numberOp_addBounded_one_eq (H := H) p
   have hΨ' : (Ψ : SymFock H) ∈
       (fockWeightOp (H := H) (fun n : ℕ ↦ ((((n + 1 : ℝ) ^ p : ℝ) : ℂ)))).domain := by
-    rw [← heq]; exact Ψ.2
-  rw [linearPMap_congr_apply heq Ψ.2 hΨ', norm_sq_fockWeightOp]
+    rw [← heq]; exact Ψ.property
+  rw [linearPMap_congr_apply heq Ψ.property hΨ', norm_sq_fockWeightOp]
   refine tsum_congr fun n ↦ ?_
   rw [Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (by positivity) _),
     ← Real.rpow_natCast _ 2, ← Real.rpow_mul (by positivity),
@@ -811,11 +818,11 @@ theorem dGammaSectorOp_createSector_sub {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoi
   let Gn := dGammaSectorGroup A hA n
   have hUn := isUnitary_dGammaSectorGroup A hA n
   have hφG : (φ : SymSector H n) ∈ Gn.domain := by
-    have h1 : (φ : SymSector H n) ∈ (Gn.stoneGenerator hUn).domain := φ.2
+    have h1 : (φ : SymSector H n) ∈ (Gn.stoneGenerator hUn).domain := φ.property
     rwa [Gn.stoneGenerator_domain hUn, Gn.mem_complexDomain_iff hUn] at h1
   obtain ⟨y, hy⟩ := (Gn.mem_domain_iff_tendsto (φ : SymSector H n)).mp hφG
   have hy_eq : y = Complex.I • dGammaSectorOp A hA n φ := by
-    change y = Complex.I • Gn.stoneGenerator hUn ⟨(φ : SymSector H n), φ.2⟩
+    change y = Complex.I • Gn.stoneGenerator hUn ⟨(φ : SymSector H n), φ.property⟩
     rw [Gn.stoneGenerator_apply hUn, Gn.complexGenerator_apply hUn,
       Gn.generator_eq_of_tendsto hφG hy, smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul]
   have huf : Tendsto (fun t : ℝ ↦ (1 / t) • (U t f - f)) (𝓝[>] 0)

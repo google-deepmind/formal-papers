@@ -35,6 +35,12 @@ standard Lean axioms.
   general finite-window catastrophe symmetric-difference theorem.
 * `ProbabilityTheory.exists_singleBigJump_pareto_witness`: concrete non-degenerate i.i.d. symmetric
   Pareto random-walk witness on $\mathbb{Z}$.
+
+## References
+
+* Jiaqi Wang, Gennady Samorodnitsky, *Clustering of large deviations events in heavy-tailed
+  moving average processes: The catastrophe principle in the short-memory case*,
+  arXiv:2506.10256 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

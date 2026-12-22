@@ -7,7 +7,10 @@ import PaperLib.Analysis.Normed.BanachLattice.Operators.PhillipsLemma
 import PaperLib.Analysis.Normed.BanachLattice.Operators.PropertyD
 import Mathlib.Analysis.Convex.Cone.Extension
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
-import TauCeti.Topology.Algebra.Module.WeakSpace
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.WeakSpace.DiagonalNet
+import TauCeti.Topology.Algebra.Module.WeakSpace.GammaConvergence
+import TauCeti.Topology.Algebra.Module.WeakSpace.Semicontinuity
 
 /-!
 # Almost Limited and Positively Limited Operators, Adjoint Properties, and Enveloping Norms
@@ -68,6 +71,11 @@ and the Banach-space structure of regular enveloping operator spaces under stand
   `ContinuousLinearMap.completeSpace_regularEnveloping`,
   `ContinuousLinearMap.instCompleteSpaceRegularEnveloping`,
   `ContinuousLinearMap.completeSpace_regularEnveloping_positivelyLimited`
+
+## References
+
+* Safak Alpay, Svetlana Gorokhova, *On limited and almost limited operators between Banach
+  lattices*, arXiv:2402.09123 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,14 +111,14 @@ private lemma exists_orderedDual_abs_le_apply_eq {E : Type*} [NormedAddCommGroup
     · exact (hx₀ h0).elim
   let f₀ : E →ₗ.[ℝ] ℝ := LinearPMap.mkSpanSingleton' x₀ (N x₀) hspan_zero
   have hf₀_le (v : f₀.domain) : f₀ v ≤ N v := by
-    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp v.2
+    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.mp v.property
     have hfv : f₀ v = t * N x₀ := by
-      have hv_eq : v = ⟨t • x₀, ht.symm ▸ v.2⟩ := Subtype.ext ht.symm
+      have hv_eq : v = ⟨t • x₀, ht.symm ▸ v.property⟩ := Subtype.ext ht.symm
       rw [hv_eq]
-      exact (LinearPMap.mkSpanSingleton'_apply x₀ (N x₀) hspan_zero t (ht.symm ▸ v.2)).trans
+      exact (LinearPMap.mkSpanSingleton'_apply x₀ (N x₀) hspan_zero t (ht.symm ▸ v.property)).trans
         (smul_eq_mul t (N x₀))
     have hNv : N v = |t| * N x₀ := by
-      change OrderedDual.ofOrderedDual p |v.1| = |t| * N x₀
+      change OrderedDual.ofOrderedDual p |v.val| = |t| * N x₀
       rw [← ht, abs_smul_real, map_smul, smul_eq_mul]
     have hNx₀_nonneg : 0 ≤ N x₀ := OrderedDual.nonneg_iff.mp hp0 |x₀| (abs_nonneg x₀)
     rw [hfv, hNv]
@@ -1120,7 +1128,7 @@ variable {P : Submodule ℝ (E →L[ℝ] F)}
 
 /-- The operator norm of `x.val` is bounded by the enveloping norm `‖x‖`. -/
 theorem norm_val_le (x : RegularEnveloping P) : ‖(x.val : E →L[ℝ] F)‖ ≤ ‖x‖ :=
-  norm_le_envelopingNorm x.val.2
+  norm_le_envelopingNorm x.val.property
 
 private lemma norm_zero_eq : ‖(0 : RegularEnveloping P)‖ = 0 := by
   refine le_antisymm ?_ ((norm_nonneg (0 : E →L[ℝ] F)).trans (norm_val_le 0))
@@ -1130,10 +1138,10 @@ private lemma norm_zero_eq : ‖(0 : RegularEnveloping P)‖ = 0 := by
 private lemma norm_add_le_aux (x y : RegularEnveloping P) : ‖x + y‖ ≤ ‖x‖ + ‖y‖ := by
   refine le_of_forall_pos_le_add fun ε hε ↦ ?_
   obtain ⟨_, ⟨S₁, hS₁, hdom₁, rfl⟩, hr₁⟩ :=
-    exists_lt_of_csInf_lt (envelopingNormSet_nonempty x.val.2)
+    exists_lt_of_csInf_lt (envelopingNormSet_nonempty x.val.property)
       (lt_add_of_pos_right ‖x‖ (half_pos hε))
   obtain ⟨_, ⟨S₂, hS₂, hdom₂, rfl⟩, hr₂⟩ :=
-    exists_lt_of_csInf_lt (envelopingNormSet_nonempty y.val.2)
+    exists_lt_of_csInf_lt (envelopingNormSet_nonempty y.val.property)
       (lt_add_of_pos_right ‖y‖ (half_pos hε))
   have hle : ‖x + y‖ ≤ ‖S₁ + S₂‖ :=
     envelopingNorm_le_of_dominates (P.add_mem hS₁ hS₂) fun z hz ↦ by
@@ -1238,7 +1246,8 @@ theorem completeSpace_regularEnveloping [CompleteSpace F] {P : Submodule ℝ (E 
   have hdom_step : ∀ k : ℕ, ∃ S : E →L[ℝ] F, S ∈ P ∧
       (∀ ⦃x : E⦄, 0 ≤ x → -S x ≤ D k x ∧ D k x ≤ S x) ∧ ‖S‖ < (1 / 2 : ℝ) ^ k := fun k ↦ by
     obtain ⟨_, ⟨S, hS, hdom, rfl⟩, hr⟩ :=
-      exists_lt_of_csInf_lt (envelopingNormSet_nonempty (u (φ (k + 1)) - u (φ k)).val.2) (hstep k)
+      exists_lt_of_csInf_lt (envelopingNormSet_nonempty (u (φ (k +
+          1)) - u (φ k)).val.property) (hstep k)
     exact ⟨S, hS, hdom, hr⟩
   choose S hSP hS_dom hS_norm using hdom_step
   have hS_sum : Summable S :=
@@ -1257,7 +1266,7 @@ theorem completeSpace_regularEnveloping [CompleteSpace F] {P : Submodule ℝ (E 
     hP.mem_of_tendsto (hS_sumN N).hasSum.tendsto_sum_nat
       (Eventually.of_forall fun M ↦ Submodule.sum_mem P fun k _ ↦ hSP (k + N))
   have hDP_mem (k : ℕ) : D k ∈ P :=
-    regularEnvelopingSubmodule_le P (u (φ (k + 1)) - u (φ k)).val.2
+    regularEnvelopingSubmodule_le P (u (φ (k + 1)) - u (φ k)).val.property
   have htailD_mem (N : ℕ) : tailD N ∈ P :=
     hP.mem_of_tendsto (hD_sumN N).hasSum.tendsto_sum_nat
       (Eventually.of_forall fun M ↦ Submodule.sum_mem P fun k _ ↦ hDP_mem (k + N))
@@ -1295,7 +1304,7 @@ theorem completeSpace_regularEnveloping [CompleteSpace F] {P : Submodule ℝ (E 
       rw [hsub, inv_smul_smul₀ (two_ne_zero' ℝ)]
   let T : E →L[ℝ] F := ((u (φ 0)).val : E →L[ℝ] F) + tailD 0
   have hT_mem : T ∈ regularEnvelopingSubmodule P :=
-    (regularEnvelopingSubmodule P).add_mem (u (φ 0)).val.2 htail0_reg
+    (regularEnvelopingSubmodule P).add_mem (u (φ 0)).val.property htail0_reg
   let L : RegularEnveloping P := ⟨⟨T, hT_mem⟩⟩
   have hteles (N : ℕ) : ((u (φ N)).val : E →L[ℝ] F) - ((u (φ 0)).val : E →L[ℝ] F) =
       ∑ k ∈ Finset.range N, D k := by

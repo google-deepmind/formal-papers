@@ -15,6 +15,11 @@ internally disjoint Steiner tree families across hypercube dimensions:
   family of `k` Steiner trees for `S` in `Q_d` to a family of `k + 1` trees for the
   duplicated terminal set `dupLiftMap j '' S` in `Q_{d+1}` by subdividing cross-edges along
   coordinate `j` and routing an additional tree through `z_j = true, z_{last} = false`.
+
+## References
+
+* Shu-Li Zhao, Rong-Xia Hao, Eddie Cheng, *Two kinds of generalized connectivity of dual cubes*,
+  arXiv:1803.10414 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -28,13 +33,14 @@ section CoordinateLifting
 private noncomputable def subgraphMapIso' {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (f : G →g H) (hf : Function.Injective f) (T : G.Subgraph) :
     T.coe ≃g (T.map f).coe where
-  toFun v := ⟨f v.1, ⟨v.1, v.2, rfl⟩⟩
-  invFun w := ⟨Classical.choose w.2, (Classical.choose_spec w.2).1⟩
-  left_inv v := Subtype.ext (hf (Classical.choose_spec (⟨v.1, v.2, rfl⟩ : f v.1 ∈ f '' T.verts)).2)
-  right_inv w := Subtype.ext (Classical.choose_spec w.2).2
+  toFun v := ⟨f v.val, ⟨v.val, v.property, rfl⟩⟩
+  invFun w := ⟨Classical.choose w.property, (Classical.choose_spec w.property).1⟩
+  left_inv v := Subtype.ext (hf (Classical.choose_spec
+      (⟨v.val, v.property, rfl⟩ : f v.val ∈ f '' T.verts)).2)
+  right_inv w := Subtype.ext (Classical.choose_spec w.property).2
   map_rel_iff' {u v} := by
-    change (T.map f).Adj (f u.1) (f v.1) ↔ T.Adj u.1 v.1
-    refine ⟨?_, fun huv ↦ ⟨u.1, v.1, huv, rfl, rfl⟩⟩
+    change (T.map f).Adj (f u.val) (f v.val) ↔ T.Adj u.val v.val
+    refine ⟨?_, fun huv ↦ ⟨u.val, v.val, huv, rfl, rfl⟩⟩
     rintro ⟨a, b, hab, ha, hb⟩; rw [← hf ha, ← hf hb]; exact hab
 
 private lemma isSteinerTree_map {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
@@ -75,7 +81,7 @@ lemma attachLeaves_edgeSet {V : Type*} {G : SimpleGraph V} (K : G.Subgraph) (P :
     (attach : V → V) (hdisj : Disjoint P K.verts)
     (hattach : ∀ x ∈ P, attach x ∈ K.verts ∧ G.Adj x (attach x)) :
     (attachLeaves K P attach hdisj hattach).edgeSet =
-      K.edgeSet ∪ (fun x : P ↦ s(x.1, attach x.1)) '' Set.univ := by
+      K.edgeSet ∪ (fun x : P ↦ s(x.val, attach x.val)) '' Set.univ := by
   ext e; induction e using Sym2.ind with | _ u v =>
   simp only [attachLeaves, Subgraph.mem_edgeSet, Set.mem_union, Set.mem_image, Set.mem_univ,
     true_and, Subtype.exists, Sym2.eq_iff]
@@ -99,46 +105,46 @@ theorem isTree_attachLeaves {V : Type*} {G : SimpleGraph V} {K : G.Subgraph}
   have hKL : K ≤ L := ⟨Set.subset_union_left, fun {u v} h ↦ Or.inl h⟩
   have hconn : L.coe.Connected := by
     obtain ⟨u₀⟩ := hK.connected.nonempty
-    have hstep (a : L.verts) : ∃ b : K.verts, L.coe.Reachable a ⟨b.1, Or.inl b.2⟩ := by
-      rcases a.2 with ha | ha
-      · exact ⟨⟨a.1, ha⟩, .rfl⟩
-      · exact ⟨⟨attach a.1, (hattach a.1 ha).1⟩, Adj.reachable (Or.inr (Or.inl ⟨ha, rfl⟩))⟩
-    refine { nonempty := ⟨⟨u₀.1, Or.inl u₀.2⟩⟩, preconnected := fun a b ↦ ?_ }
+    have hstep (a : L.verts) : ∃ b : K.verts, L.coe.Reachable a ⟨b.val, Or.inl b.property⟩ := by
+      rcases a.property with ha | ha
+      · exact ⟨⟨a.val, ha⟩, .rfl⟩
+      · exact ⟨⟨attach a.val, (hattach a.val ha).1⟩, Adj.reachable (Or.inr (Or.inl ⟨ha, rfl⟩))⟩
+    refine { nonempty := ⟨⟨u₀.val, Or.inl u₀.property⟩⟩, preconnected := fun a b ↦ ?_ }
     obtain ⟨a', ha'⟩ := hstep a; obtain ⟨b', hb'⟩ := hstep b
     exact ha'.trans (((hK.connected a' b').map (Subgraph.inclusion hKL)).trans hb'.symm)
   refine ⟨hconn, fun w c hc ↦ ?_⟩
-  by_cases hex : ∃ z ∈ c.support, z.1 ∈ P
+  by_cases hex : ∃ z ∈ c.support, z.val ∈ P
   · obtain ⟨z, hz, hzP⟩ := hex
     let c' := c.rotate z hz; have hc' : c'.IsCycle := hc.rotate hz
-    have hleaf : ∀ y : L.verts, L.coe.Adj z y → y.1 = attach z.1 := by
+    have hleaf : ∀ y : L.verts, L.coe.Adj z y → y.val = attach z.val := by
       rintro y (h | ⟨_, heq⟩ | ⟨hy, heq⟩)
       · exact absurd (K.edge_vert h) (Set.disjoint_left.mp hdisj hzP)
       · exact heq
-      · exact absurd (heq ▸ (hattach y.1 hy).1) (Set.disjoint_left.mp hdisj hzP)
+      · exact absurd (heq ▸ (hattach y.val hy).1) (Set.disjoint_left.mp hdisj hzP)
     exact hc'.snd_ne_penultimate (Subtype.ext
       ((hleaf c'.snd (c'.adj_snd hc'.not_nil)).trans
         (hleaf c'.penultimate (c'.adj_penultimate hc'.not_nil).symm).symm))
   · push Not at hex
-    have hK_walk : ∀ {u v : L.verts} (q : L.coe.Walk u v), (∀ z ∈ q.support, z.1 ∉ P) →
-        ∀ hu : u.1 ∈ K.verts, ∀ hv : v.1 ∈ K.verts,
-          ∃ p : K.coe.Walk ⟨u.1, hu⟩ ⟨v.1, hv⟩, p.map (Subgraph.inclusion hKL) = q := by
+    have hK_walk : ∀ {u v : L.verts} (q : L.coe.Walk u v), (∀ z ∈ q.support, z.val ∉ P) →
+        ∀ hu : u.val ∈ K.verts, ∀ hv : v.val ∈ K.verts,
+          ∃ p : K.coe.Walk ⟨u.val, hu⟩ ⟨v.val, hv⟩, p.map (Subgraph.inclusion hKL) = q := by
       intro u v q hq hu hv
       induction q with
       | nil => exact ⟨.nil, rfl⟩
       | @cons a b d hab q' ih =>
-        have haP : a.1 ∉ P := hq a (Walk.start_mem_support _)
-        have hbP : b.1 ∉ P := hq b (by simp)
-        have hKadj : K.Adj a.1 b.1 := by
+        have haP : a.val ∉ P := hq a (Walk.start_mem_support _)
+        have hbP : b.val ∉ P := hq b (by simp)
+        have hKadj : K.Adj a.val b.val := by
           rcases hab with h | ⟨ha, _⟩ | ⟨hb, _⟩
           · exact h
           · exact absurd ha haP
           · exact absurd hb hbP
-        have hbK : b.1 ∈ K.verts := K.edge_vert hKadj.symm
+        have hbK : b.val ∈ K.verts := K.edge_vert hKadj.symm
         obtain ⟨p, hp⟩ := ih (fun z hz ↦ hq z (List.mem_cons_of_mem _ hz)) hbK hv
-        exact ⟨Walk.cons (show K.coe.Adj ⟨a.1, hu⟩ ⟨b.1, hbK⟩ from hKadj) p,
+        exact ⟨Walk.cons (show K.coe.Adj ⟨a.val, hu⟩ ⟨b.val, hbK⟩ from hKadj) p,
           by simp only [Walk.map_cons, hp]; rfl⟩
-    have hwK : w.1 ∈ K.verts := by
-      have := w.2; exact this.resolve_right (hex w (Walk.start_mem_support _))
+    have hwK : w.val ∈ K.verts := by
+      have := w.property; exact this.resolve_right (hex w (Walk.start_mem_support _))
     obtain ⟨p, hp⟩ := hK_walk c hex hwK hwK
     have hed : p.edges.Nodup := by
       have hc_ed := congrArg Walk.edges hp
@@ -411,35 +417,36 @@ private lemma isTree_liftTree {d : ℕ} (j : Fin d) {T₀ : (hypercubeGraph d).S
   have hconn : H.coe.Connected := by
     obtain ⟨u₀⟩ := hT₀.connected.nonempty
     have hdiag_reach : ∀ {u v : T₀.verts},
-        H.coe.Reachable ⟨dupLiftMap j u.1, Or.inl ⟨u.1, u.2, rfl⟩⟩
-          ⟨dupLiftMap j v.1, Or.inl ⟨v.1, v.2, rfl⟩⟩ := by
+        H.coe.Reachable ⟨dupLiftMap j u.val, Or.inl ⟨u.val, u.property, rfl⟩⟩
+          ⟨dupLiftMap j v.val, Or.inl ⟨v.val, v.property, rfl⟩⟩ := by
       intro u v; obtain ⟨w⟩ := hT₀.connected u v
       induction w with
       | nil => exact .rfl
       | @cons a b c hab _ ih =>
-        have hstep : H.coe.Reachable ⟨dupLiftMap j a.1, Or.inl ⟨a.1, a.2, rfl⟩⟩
-            ⟨dupLiftMap j b.1, Or.inl ⟨b.1, b.2, rfl⟩⟩ := by
-          by_cases heqj : a.1 j = b.1 j
-          · exact Adj.reachable (Or.inl ⟨a.1, b.1, hab, heqj, rfl, rfl⟩)
-          · have hce : isCrossEdge j s(a.1, b.1) = true := by simpa [isCrossEdge] using heqj
+        have hstep : H.coe.Reachable ⟨dupLiftMap j a.val, Or.inl ⟨a.val, a.property, rfl⟩⟩
+            ⟨dupLiftMap j b.val, Or.inl ⟨b.val, b.property, rfl⟩⟩ := by
+          by_cases heqj : a.val j = b.val j
+          · exact Adj.reachable (Or.inl ⟨a.val, b.val, hab, heqj, rfl, rfl⟩)
+          · have hce : isCrossEdge j s(a.val, b.val) = true := by simpa [isCrossEdge] using heqj
             obtain ⟨hi, ha, hb⟩ := eq_vertOfEdge_of_cross j (T₀.adj_sub hab) heqj
-            have ha' : dupLiftMap j a.1 = dupLiftMap j (vertOfEdge hi j s(a.1, b.1)) :=
+            have ha' : dupLiftMap j a.val = dupLiftMap j (vertOfEdge hi j s(a.val, b.val)) :=
               congrArg (dupLiftMap j) ha
-            have hb' : dupLiftMap j b.1 = dupLiftMap j (vertOfEdge (!hi) j s(a.1, b.1)) :=
+            have hb' : dupLiftMap j b.val = dupLiftMap j (vertOfEdge (!hi) j s(a.val, b.val)) :=
               congrArg (dupLiftMap j) hb
-            have h1 : H.Adj (dupLiftMap j a.1) (sym2Mid j s(a.1, b.1)) :=
-              Or.inr ⟨s(a.1, b.1), hab, hce, hi, by rw [ha']⟩
-            have h2 : H.Adj (sym2Mid j s(a.1, b.1)) (dupLiftMap j b.1) :=
-              Or.inr ⟨s(a.1, b.1), hab, hce, !hi, by rw [hb', Sym2.eq_swap]⟩
-            exact (Adj.reachable (show H.coe.Adj ⟨dupLiftMap j a.1, Or.inl ⟨a.1, a.2, rfl⟩⟩
-              ⟨sym2Mid j s(a.1, b.1), Or.inr ⟨s(a.1, b.1), hab, hce, rfl⟩⟩ from h1)).trans
-              (Adj.reachable (show H.coe.Adj ⟨sym2Mid j s(a.1, b.1),
-                Or.inr ⟨s(a.1, b.1), hab, hce, rfl⟩⟩
-                ⟨dupLiftMap j b.1, Or.inl ⟨b.1, b.2, rfl⟩⟩ from h2))
+            have h1 : H.Adj (dupLiftMap j a.val) (sym2Mid j s(a.val, b.val)) :=
+              Or.inr ⟨s(a.val, b.val), hab, hce, hi, by rw [ha']⟩
+            have h2 : H.Adj (sym2Mid j s(a.val, b.val)) (dupLiftMap j b.val) :=
+              Or.inr ⟨s(a.val, b.val), hab, hce, !hi, by rw [hb', Sym2.eq_swap]⟩
+            exact (Adj.reachable
+                (show H.coe.Adj ⟨dupLiftMap j a.val, Or.inl ⟨a.val, a.property, rfl⟩⟩
+              ⟨sym2Mid j s(a.val, b.val), Or.inr ⟨s(a.val, b.val), hab, hce, rfl⟩⟩ from h1)).trans
+              (Adj.reachable (show H.coe.Adj ⟨sym2Mid j s(a.val, b.val),
+                Or.inr ⟨s(a.val, b.val), hab, hce, rfl⟩⟩
+                ⟨dupLiftMap j b.val, Or.inl ⟨b.val, b.property, rfl⟩⟩ from h2))
         exact hstep.trans ih
     have htoDiag (z : H.verts) : ∃ u : T₀.verts,
-        H.coe.Reachable z ⟨dupLiftMap j u.1, Or.inl ⟨u.1, u.2, rfl⟩⟩ := by
-      rcases z.2 with ⟨u, hu, hzu⟩ | ⟨e, he, hc, hzw⟩
+        H.coe.Reachable z ⟨dupLiftMap j u.val, Or.inl ⟨u.val, u.property, rfl⟩⟩ := by
+      rcases z.property with ⟨u, hu, hzu⟩ | ⟨e, he, hc, hzw⟩
       · have hzeq : z = ⟨dupLiftMap j u, Or.inl ⟨u, hu, rfl⟩⟩ := Subtype.ext hzu.symm
         exact ⟨⟨u, hu⟩, hzeq ▸ .rfl⟩
       · induction e using Sym2.ind with | _ u v =>
@@ -448,11 +455,11 @@ private lemma isTree_liftTree {d : ℕ} (j : Fin d) {T₀ : (hypercubeGraph d).S
         obtain ⟨hi, hu, _⟩ := eq_vertOfEdge_of_cross j (T₀.adj_sub huv) hcu
         have hu' : dupLiftMap j u = dupLiftMap j (vertOfEdge hi j s(u, v)) :=
           congrArg (dupLiftMap j) hu
-        have h1 : H.Adj z.1 (dupLiftMap j u) := by
+        have h1 : H.Adj z.val (dupLiftMap j u) := by
           rw [hzw]; exact Or.inr ⟨s(u, v), he, hc, hi, by rw [hu', Sym2.eq_swap]⟩
         exact ⟨⟨u, T₀.edge_vert huv⟩, Adj.reachable
           (show H.coe.Adj z ⟨dupLiftMap j u, Or.inl ⟨u, T₀.edge_vert huv, rfl⟩⟩ from h1)⟩
-    let _ : Nonempty H.verts := ⟨⟨dupLiftMap j u₀.1, Or.inl ⟨u₀.1, u₀.2, rfl⟩⟩⟩
+    let _ : Nonempty H.verts := ⟨⟨dupLiftMap j u₀.val, Or.inl ⟨u₀.val, u₀.property, rfl⟩⟩⟩
     exact ⟨fun a b ↦ by
       obtain ⟨ua, ha⟩ := htoDiag a; obtain ⟨ub, hb⟩ := htoDiag b
       exact ha.trans (hdiag_reach.trans hb.symm)⟩
@@ -585,7 +592,7 @@ private lemma connected_induce_L10 {d : ℕ} (j : Fin d) :
         ext r; by_cases hrk : r = k <;> simp [x', hrk]
       exact hadj.reachable.trans (ih x' hx' (by rw [herase, Finset.card_erase_of_mem hk, hw]; rfl))
   let _ : Nonempty L10 := ⟨⟨base, hbase⟩⟩
-  exact ⟨fun u v ↦ (hreach _ u.1 u.2 rfl).trans (hreach _ v.1 v.2 rfl).symm⟩
+  exact ⟨fun u v ↦ (hreach _ u.val u.property rfl).trans (hreach _ v.val v.property rfl).symm⟩
 
 /-- Lifting an internally disjoint $S$-Steiner family from $Q_d$ to the diagonal
 `dupLiftMap j '' S` in $Q_{d+1}$ adds one extra internally disjoint Steiner tree
@@ -617,9 +624,9 @@ theorem lift_duplicate {d k : ℕ} (j : Fin d) {S : Set (Fin d → Bool)}
             simp [attach10, dupLiftMap, hxj, htj, (Fin.castSucc_lt_last j).ne]) i
       rw [heq]; exact adj_hypercubeGraph_update _ (Fin.last d) (by simp [dupLiftMap, hxj])
   obtain ⟨K₀, hK₀⟩ := (connected_induce_L10 j).exists_isSteinerTree
-    {z : ↥L10 | ∃ s ∈ S', z.1 = attach10 s}
+    {z : ↥L10 | ∃ s ∈ S', z.val = attach10 s}
   let K : (hypercubeGraph (d + 1)).Subgraph := K₀.map (Embedding.induce L10).toHom
-  have hK_verts : K.verts ⊆ L10 := by rintro _ ⟨z, -, rfl⟩; exact z.2
+  have hK_verts : K.verts ⊆ L10 := by rintro _ ⟨z, -, rfl⟩; exact z.property
   have hdisj : Disjoint S' K.verts := Set.disjoint_left.2 fun z ⟨x, _, hx⟩ hzK ↦ by
     have hL := hK_verts (hx ▸ hzK)
     have he1 : dupLiftMap j x j.castSucc = dupLiftMap j x (Fin.last d) := by simp [dupLiftMap]

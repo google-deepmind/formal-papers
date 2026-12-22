@@ -63,6 +63,8 @@ tensor $P$ on smooth Riemannian manifolds:
   Duke Math. J. **101** (2000), no. 2, 283–316.
 * A. L. Besse, *Einstein Manifolds*, Ergebnisse der Mathematik und ihrer Grenzgebiete (3) **10**,
   Springer-Verlag, Berlin, 1987, ISBN 3-540-15279-2.
+* Shun Maeta, *Classification of gradient Einstein-type Kähler manifolds with $α=0$*,
+  arXiv:2503.19596 (2025) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -103,13 +105,14 @@ theorem inner_schoutenEnd_left (x : M) (u v : TangentSpace I x) :
   rw [schoutenEnd_def, ← InnerProductSpace.toDual_apply_apply,
     LinearIsometryEquiv.apply_symm_apply, LinearMap.coe_toContinuousLinearMap']
 
-/-- The trace of `cov.schoutenEnd x` equals `TauCeti.bilinFormTrace (cov.schoutenTensor x)`. -/
+/-- The trace of `cov.schoutenEnd x` equals
+`LinearMap.BilinMap.metricTrace (cov.schoutenTensor x)`. -/
 @[simp, grind =]
 theorem trace_schoutenEnd (x : M) :
     LinearMap.trace ℝ (TangentSpace I x) (cov.schoutenEnd x) =
-      TauCeti.bilinFormTrace (cov.schoutenTensor x) := by
+      LinearMap.BilinMap.metricTrace (cov.schoutenTensor x) := by
   let b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  rw [LinearMap.trace_eq_sum_inner _ b, TauCeti.bilinFormTrace_eq_sum _ b]
+  rw [LinearMap.trace_eq_sum_inner _ b, LinearMap.BilinMap.metricTrace_eq_sum _ b]
   exact Finset.sum_congr rfl fun _ _ ↦ by rw [real_inner_comm, inner_schoutenEnd_left]
 
 /-- For a metric-compatible torsion-free connection, `cov.schoutenEnd x` is self-adjoint. -/
@@ -226,9 +229,9 @@ theorem kthSchoutenCurvature_zero (x : M) : kthSchoutenCurvature I 0 x = 1 := by
 /-- For `k = 1`, `kthSchoutenCurvature` equals the metric trace of the Schouten tensor. -/
 theorem kthSchoutenCurvature_one_eq_bilinFormTrace (x : M) :
     kthSchoutenCurvature I 1 x =
-      TauCeti.bilinFormTrace ((leviCivitaConnection I M).schoutenTensor x) := by
+      LinearMap.BilinMap.metricTrace ((leviCivitaConnection I M).schoutenTensor x) := by
   rw [kthSchoutenCurvature_eq_sum_powersetCard, Finset.powersetCard_one, Finset.sum_map,
-    TauCeti.bilinFormTrace_eq_sum _ (schoutenEigenbasis I x)]
+    LinearMap.BilinMap.metricTrace_eq_sum _ (schoutenEigenbasis I x)]
   simp only [Function.Embedding.coeFn_mk, Finset.prod_singleton]
   exact Finset.sum_congr rfl fun i _ ↦ (schoutenTensor_schoutenEigenbasis_self I x i).symm
 
@@ -237,7 +240,7 @@ theorem kthSchoutenCurvature_one (x : M) (hn : Module.finrank ℝ E ≠ 2) :
     kthSchoutenCurvature I 1 x =
       (leviCivitaConnection I M).scalarCurvature x / (2 * ((Module.finrank ℝ E : ℝ) - 1)) := by
   rw [kthSchoutenCurvature_one_eq_bilinFormTrace,
-    (leviCivitaConnection I M).bilinFormTrace_schoutenTensor x
+    (leviCivitaConnection I M).metricTrace_schoutenTensor x
       (by simpa [TauCeti.finrank_tangentSpace] using hn),
     TauCeti.finrank_tangentSpace]
 

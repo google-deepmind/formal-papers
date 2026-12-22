@@ -16,6 +16,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SumIntegralComparisons
 import Mathlib.Data.Nat.Nth
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 
 /-!
 # Landau's Converse to Hölder's Inequality and the Discrete Hardy–Hilbert Inequality
@@ -44,6 +45,11 @@ $p = q = 2$.
   `SequenceSpace.summable_hardyHilbert`, `SequenceSpace.tsum_hardyHilbert_le`,
   `SequenceSpace.tsum_hardyHilbert_lt`, `SequenceSpace.norm_tsum_hardyHilbert_le`,
   `SequenceSpace.tsum_hardyHilbert_constant_sharp`, `SequenceSpace.tsum_hardyHilbert_witness_two`.
+
+## References
+
+* Melvyn B. Nathanson, *Landau's converse to H\" older's inequality*, arXiv:2404.00843 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -132,15 +138,15 @@ private lemma exists_nat_emb_not_summable_of_not_summable {ι 𝕜 : Type*} [Nor
   have hu_spec (n : ℕ) : φ (u n) = ψ n := Classical.choose_spec (Set.mem_range.mp (hψ_mem n))
   have hu_inj : Function.Injective u := fun m n hmn ↦
     hψ_inj (by rw [← hu_spec m, ← hu_spec n, hmn])
-  let e : ℕ ↪ ι := ⟨fun n ↦ (u n).1, fun _ _ h ↦ hu_inj (Subtype.ext h)⟩
-  have he_surj (s : S) : ∃ n : ℕ, e n = s.1 := by
+  let e : ℕ ↪ ι := ⟨fun n ↦ (u n).val, fun _ _ h ↦ hu_inj (Subtype.ext h)⟩
+  have he_surj (s : S) : ∃ n : ℕ, e n = s.val := by
     have hψ_range : Set.range ψ = Set.range φ := Nat.range_nth_of_infinite hrange_inf
     have hmem : φ s ∈ Set.range ψ := by rw [hψ_range]; exact Set.mem_range_self s
     obtain ⟨n, hn⟩ := hmem
     refine ⟨n, congrArg Subtype.val (hφ ?_)⟩
     rw [hu_spec n, hn]
   refine ⟨e, fun n ↦ ?_, fun hsum ↦ ?_⟩
-  · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (u n).2
+  · obtain ⟨k, hk⟩ := Set.mem_iUnion.mp (u n).property
     exact ((hstep (U k)).1 (e n) hk).2
   · obtain ⟨N, hN⟩ := exists_nat_gt (∑' n : ℕ, ‖x (e n)‖ ^ p)
     let G (k : ℕ) : Finset ℕ := (F k).preimage e e.injective.injOn
@@ -268,7 +274,7 @@ theorem memℓp_iff_forall_summable_mul {ι 𝕜 : Type*} [RCLike 𝕜] {p q : �
   have hpq' : (ENNReal.ofReal p).toReal.HolderConjugate (ENNReal.ofReal q).toReal := by
     simpa only [ENNReal.toReal_ofReal hpq.nonneg, ENNReal.toReal_ofReal hpq.symm.nonneg] using hpq
   have hnorm : Summable fun i ↦ ‖x i * y i‖ := by
-    simpa only [norm_mul] using lp.summable_mul hpq' ⟨x, hx⟩ y
+    simpa only [norm_mul, lp.coe_mk] using lp.summable_mul hpq' ⟨x, hx⟩ y
   exact hnorm.of_norm
 
 /-- The $\beta$-dual of $\ell^q(\mathbb{N}, \mathbb{K})$ is $\ell^p(\mathbb{N}, \mathbb{K})$

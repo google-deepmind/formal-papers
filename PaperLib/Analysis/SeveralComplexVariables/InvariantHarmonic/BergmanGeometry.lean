@@ -36,6 +36,11 @@ complex Euclidean unit ball `Metric.ball (0 : EuclideanSpace ℂ (Fin n)) 1`.
   `PaperLib.Complex.abs_sub_le_mul_bergmanDist`, `PaperLib.Complex.bergmanDist_eq`,
   `PaperLib.Complex.bergmanDist_nonneg`, `PaperLib.Complex.bergmanDist_self`,
   `PaperLib.Complex.bergmanDist_symm`, `PaperLib.Complex.bergmanDist_eq_zero_iff`.
+
+## References
+
+* Trevor Camper, Mishko Mitkovski, *A Semi-Classical Szegő-type Limit Theorem for Toeplitz
+  Operators*, arXiv:2411.19298 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

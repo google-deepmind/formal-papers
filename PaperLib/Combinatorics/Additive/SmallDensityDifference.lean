@@ -57,6 +57,8 @@ The argument combines three standard tools of additive combinatorics:
   ISBN 978-0-8218-1587-8.
 - T. Tao and V. Vu, *Additive Combinatorics*, Cambridge Studies in Advanced Mathematics, Vol. 105,
   Cambridge University Press, Cambridge, 2006, ISBN 978-0-521-85386-6.
+* Jacob Fox, Sammy Luo, Huy Tuan Pham, Yunkun Zhou, *Small subsets with large sumset: Beyond the
+  Cauchy--Davenport bound*, arXiv:2210.07196 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

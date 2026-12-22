@@ -34,6 +34,11 @@ declarations are proved under standard Lean axioms.
   $1 < [E : K]$ at $[E : K] = 1$ over any degree-$2$ characteristic-$2$ finite field (and
   concretely $\mathrm{GF}(2^2)$), where a nonzero element $a \neq 1$ satisfies
   $\mathcal{K}_4(a) = 0$.
+
+## References
+
+* Lucien Lapierre, Petr Lisonek, *Non-existence results for vectorial bent functions with Dillon
+  exponent*, arXiv:2110.15585 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

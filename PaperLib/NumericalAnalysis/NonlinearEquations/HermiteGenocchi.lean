@@ -47,6 +47,11 @@ on $\mathbb{R}$ and $\mathbb{C}$ (`[RCLike 𝕜]`):
 - `NumericalAnalysis.NonlinearEquations.sub_hermiteInterpolant_eval_eq_divDiff4`
 - `NumericalAnalysis.NonlinearEquations.norm_sub_cubicHermitePoly_eval_le`
 - `NumericalAnalysis.NonlinearEquations.tendsto_divDiff4_diag`
+
+## References
+
+* Robert M. Corless, *Inverse Cubic Iteration*, arXiv:2007.06571 (2020) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

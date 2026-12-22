@@ -130,7 +130,7 @@ abbrev ListArcIdx (n : ℕ) (arcs : List (Fin n × Fin n)) (u v : Fin n) : Type 
 @[expose] def listArcEmb (n : ℕ) (arcs : List (Fin n × Fin n)) :
     Fin arcs.length ↪ Σ u v, ListArcIdx n arcs u v where
   toFun j := ⟨(arcs[j]).1, (arcs[j]).2, ⟨j, Prod.mk.eta⟩⟩
-  inj' _ _ h := congrArg (fun a : Σ u v, ListArcIdx n arcs u v ↦ a.2.2.1) h
+  inj' _ _ h := congrArg (fun a : Σ u v, ListArcIdx n arcs u v ↦ a.2.2.val) h
 
 /-- First endpoint (tail) projection of `listArcEmb`. -/
 @[simp] theorem listArcEmb_apply_fst (n : ℕ) (arcs : List (Fin n × Fin n)) (j : Fin arcs.length) :
@@ -142,7 +142,7 @@ abbrev ListArcIdx (n : ℕ) (arcs : List (Fin n × Fin n)) (u v : Fin n) : Type 
 
 /-- Index projection of `listArcEmb`. -/
 @[simp] theorem listArcEmb_apply_idx (n : ℕ) (arcs : List (Fin n × Fin n)) (j : Fin arcs.length) :
-    (listArcEmb n arcs j).2.2.1 = j := rfl
+    (listArcEmb n arcs j).2.2.val = j := rfl
 
 /-- The finite set of all `arcs.length` list-indexed arrows of `arcs`. -/
 @[expose] def listArcFinset (n : ℕ) (arcs : List (Fin n × Fin n)) :

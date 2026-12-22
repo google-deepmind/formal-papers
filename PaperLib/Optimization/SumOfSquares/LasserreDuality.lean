@@ -1,6 +1,7 @@
 module
 
 public import PaperLib.Optimization.SumOfSquares.FlatTruncation
+public import PaperLib.Optimization.SumOfSquares.LasserreHierarchy
 
 import PaperLib.Data.EReal.Lattice
 import PaperLib.Optimization.Conic.SymmetricSDP
@@ -14,8 +15,10 @@ convergence of Lasserre's moment–sum-of-squares (moment–SOS) hierarchy for p
 over basic closed semialgebraic sets:
 
 1. **Order-`d` moment relaxations and strict feasibility**: `IsMomentRelaxFeasible`,
-   `IsStrictlyMomentRelaxFeasible`, point-evaluation feasibility on `MvPolynomial.basicClosedSet`,
-   and extended-real optimal values `momentMinVal` and `momentMaxVal`.
+   `isMomentRelaxFeasible_iff_isMomentSDPRelaxFeasible` (bridging onto
+   `SemialgebraicPOP.IsMomentSDPRelaxFeasible`), `IsStrictlyMomentRelaxFeasible`,
+   point-evaluation feasibility on `MvPolynomial.basicClosedSet`, and extended-real optimal values
+   `momentMinVal` and `momentMaxVal`.
 2. **Order-`d` Putinar sum-of-squares bounds**: `IsPutinarSOSLowerBound`,
    `IsPutinarSOSUpperBound`, semialgebraic soundness on `MvPolynomial.basicClosedSet`, hierarchy
    monotonicity in `d`, and extended-real optimal values `sosMaxLowerBound` and `sosMinUpperBound`.
@@ -26,8 +29,9 @@ over basic closed semialgebraic sets:
    `exists_isPutinarSOSUpperBound_eq_momentMaxVal_of_slater` and
    `exists_isPutinarSOSLowerBound_eq_momentMinVal_of_slater` via a block-diagonal symmetric SDP
    reduction to `Optimization.SymmSDP`.
-4. **Asymptotic Putinar convergence**: monotone convergence `iSup_sosMaxLowerBound_eq_sInf_eval`
-   and `iInf_sosMinUpperBound_eq_sSup_eval` as `d → ∞` under Archimedeanness of
+4. **Asymptotic Putinar convergence**: `exists_isPutinarSOSLowerBound_of_forall_eval_pos` and
+   monotone convergence `iSup_sosMaxLowerBound_eq_sInf_eval` and
+   `iInf_sosMinUpperBound_eq_sSup_eval` as `d → ∞` under Archimedeanness of
    `AddSubmonoid.quadraticModuleClosure (Set.range h)`.
 5. **Univariate unit-interval witnesses**: an explicit interior two-atom measure on `[-1, 1]`
    satisfying `IsStrictlyMomentRelaxFeasible`, exact order-`1` value `0` for `X 0 ^ 2`, and a
@@ -35,19 +39,26 @@ over basic closed semialgebraic sets:
 
 ## Main declarations
 
-- `IsMomentRelaxFeasible`, `IsStrictlyMomentRelaxFeasible`,
-  `truncatedRieszMap_eval_of_totalDegree_le`, `isMomentRelaxFeasible_eval_of_mem`,
-  `momentMinVal`, `momentMaxVal`.
+- `IsMomentRelaxFeasible`, `isMomentRelaxFeasible_iff_isMomentSDPRelaxFeasible`,
+  `IsStrictlyMomentRelaxFeasible`, `truncatedRieszMap_eval_of_totalDegree_le`,
+  `isMomentRelaxFeasible_eval_of_mem`, `momentMinVal`, `momentMaxVal`.
 - `IsPutinarSOSLowerBound`, `IsPutinarSOSUpperBound`, `sosMaxLowerBound`, `sosMinUpperBound`,
   `sosMaxLowerBound_mono`, `sosMinUpperBound_mono`.
 - `sosMaxLowerBound_le_momentMinVal`, `momentMaxVal_le_sosMinUpperBound`,
   `momentMaxVal_eq_sosMinUpperBound_of_slater`, `sosMaxLowerBound_eq_momentMinVal_of_slater`,
   `exists_isPutinarSOSUpperBound_eq_momentMaxVal_of_slater`,
   `exists_isPutinarSOSLowerBound_eq_momentMinVal_of_slater`.
-- `iSup_sosMaxLowerBound_eq_sInf_eval`, `iInf_sosMinUpperBound_eq_sSup_eval`.
+- `exists_isPutinarSOSLowerBound_of_forall_eval_pos`, `iSup_sosMaxLowerBound_eq_sInf_eval`,
+  `iInf_sosMinUpperBound_eq_sSup_eval`.
 - `unitIntervalConstraint`, `unitIntervalInteriorMoment`,
   `isStrictlyMomentRelaxFeasible_unitInterval`, `sosMaxLowerBound_unitInterval_sq`,
   `momentMinVal_unitInterval_sq`, `not_isMomentRelaxFeasible_unitInterval_zero`.
+
+## References
+
+* Rayan Mazouz, Luca Laurenti, Morteza Lahijanian, *Time-Varying Reach-Avoid Control
+  Certificates for Stochastic Systems*, arXiv:2603.25816 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -87,6 +98,19 @@ theorem isMomentRelaxFeasible_def (d : ℕ) (h : ι → MvPolynomial σ ℝ)
         ∀ j : ι, (localizingMatrix (d - polyHalfDegree (h j)) (h j)
           (truncatedRieszMap d y)).PosSemidef := by rfl
 
+/-- Bridge identifying `IsMomentRelaxFeasible d h y` with
+`SemialgebraicPOP.IsMomentSDPRelaxFeasible` for the inequality-only `SemialgebraicPOP` on `h`
+evaluated at `truncatedRieszMap d y`. -/
+theorem isMomentRelaxFeasible_iff_isMomentSDPRelaxFeasible {obj : MvPolynomial σ ℝ} {d : ℕ}
+    {h : ι → MvPolynomial σ ℝ} {y : BoundedDegreeIndex σ (2 * d) → ℝ} :
+    IsMomentRelaxFeasible d h y ↔
+      (SemialgebraicPOP.mk obj Empty.elim h).IsMomentSDPRelaxFeasible d
+        (truncatedRieszMap d y) := by
+  rw [isMomentRelaxFeasible_iff, SemialgebraicPOP.isMomentSDPRelaxFeasible_iff,
+    truncatedRieszMap_one]
+  exact ⟨fun ⟨h0, hM, hloc⟩ ↦ ⟨h0, hM, hloc, fun i ↦ i.elim⟩,
+    fun ⟨h0, hM, hloc, _⟩ ↦ ⟨h0, hM, hloc⟩⟩
+
 /-- Strict order-`d` moment-relaxation feasibility (moment Slater condition) of
 `y : BoundedDegreeIndex σ (2 * d) → ℝ` with respect to `h : ι → MvPolynomial σ ℝ`. -/
 def IsStrictlyMomentRelaxFeasible (d : ℕ) (h : ι → MvPolynomial σ ℝ)
@@ -116,7 +140,7 @@ theorem IsStrictlyMomentRelaxFeasible.isMomentRelaxFeasible {d : ℕ} {h : ι �
   ⟨hy.1, hy.2.1.posSemidef, fun j ↦ (hy.2.2 j).posSemidef⟩
 
 private lemma eq_sum_boundedDegreeIndex {m : ℕ} {p : MvPolynomial σ ℝ} (hp : p.totalDegree ≤ m) :
-    p = ∑ α : BoundedDegreeIndex σ m, C (p.coeff α.1) * monomial α.1 1 := by
+    p = ∑ α : BoundedDegreeIndex σ m, C (p.coeff α.val) * monomial α.val 1 := by
   classical
   have hsub : p.support ⊆
       (Finset.univ : Finset (BoundedDegreeIndex σ m)).map ⟨Subtype.val, Subtype.val_injective⟩ :=
@@ -126,7 +150,7 @@ private lemma eq_sum_boundedDegreeIndex {m : ℕ} {p : MvPolynomial σ ℝ} (hp 
     _ = ∑ s ∈ (Finset.univ : Finset (BoundedDegreeIndex σ m)).map
           ⟨Subtype.val, Subtype.val_injective⟩, monomial s (p.coeff s) :=
         Finset.sum_subset hsub fun s _ hs ↦ by rw [notMem_support_iff.mp hs, monomial_zero]
-    _ = ∑ α : BoundedDegreeIndex σ m, C (p.coeff α.1) * monomial α.1 1 := by
+    _ = ∑ α : BoundedDegreeIndex σ m, C (p.coeff α.val) * monomial α.val 1 := by
         rw [Finset.sum_map]
         exact Finset.sum_congr rfl fun α _ ↦ by dsimp; rw [C_mul_monomial, mul_one]
 
@@ -134,7 +158,7 @@ private lemma eq_sum_boundedDegreeIndex {m : ℕ} {p : MvPolynomial σ ℝ} (hp 
 point-evaluation moment vector `α ↦ eval x (monomial α.1 1)` equals `eval x p`. -/
 theorem truncatedRieszMap_eval_of_totalDegree_le {d : ℕ} {p : MvPolynomial σ ℝ}
     (hp : p.totalDegree ≤ 2 * d) (x : σ → ℝ) :
-    truncatedRieszMap d (fun α ↦ eval x (monomial α.1 1)) p = eval x p := by
+    truncatedRieszMap d (fun α ↦ eval x (monomial α.val 1)) p = eval x p := by
   conv_rhs => rw [eq_sum_boundedDegreeIndex hp]
   simp [truncatedRieszMap_def]
 
@@ -144,7 +168,7 @@ is feasible for the order-`d` moment relaxation. -/
 theorem isMomentRelaxFeasible_eval_of_mem {d : ℕ} {h : ι → MvPolynomial σ ℝ}
     (hd : ∀ j : ι, polyHalfDegree (h j) ≤ d) {x : σ → ℝ}
     (hx : x ∈ MvPolynomial.basicClosedSet (Set.range h)) :
-    IsMomentRelaxFeasible d h (fun α ↦ eval x (monomial α.1 1)) := by
+    IsMomentRelaxFeasible d h (fun α ↦ eval x (monomial α.val 1)) := by
   refine ⟨by simp, ?_, fun j ↦ ?_⟩
   · convert posSemidef_momentMatrix_eval d x using 1
     ext α β; rw [momentMatrix_truncatedRieszMap_apply, momentMatrix_apply]; rfl
@@ -152,11 +176,11 @@ theorem isMomentRelaxFeasible_eval_of_mem {d : ℕ} {h : ι → MvPolynomial σ 
       (hx (h j) ⟨j, rfl⟩) using 1
     ext α β; rw [localizingMatrix_apply, localizingMatrix_apply]
     refine truncatedRieszMap_eval_of_totalDegree_le ?_ x
-    calc (h j * monomial (α.1 + β.1) (1 : ℝ)).totalDegree
-        ≤ (h j).totalDegree + (monomial (α.1 + β.1) (1 : ℝ)).totalDegree := totalDegree_mul _ _
-      _ ≤ 2 * polyHalfDegree (h j) + (α.1 + β.1).degree :=
+    calc (h j * monomial (α.val + β.val) (1 : ℝ)).totalDegree
+        ≤ (h j).totalDegree + (monomial (α.val + β.val) (1 : ℝ)).totalDegree := totalDegree_mul _ _
+      _ ≤ 2 * polyHalfDegree (h j) + (α.val + β.val).degree :=
           Nat.add_le_add (totalDegree_le_two_mul_polyHalfDegree (h j)) (totalDegree_monomial_le _ _)
-      _ ≤ 2 * d := by rw [map_add]; have := α.2; have := β.2; have := hd j; omega
+      _ ≤ 2 * d := by rw [map_add]; have := α.property; have := β.property; have := hd j; omega
 
 /-- Order-`d` moment relaxation minimum value in `EReal` (`⊤` when infeasible). -/
 noncomputable def momentMinVal (d : ℕ) (h : ι → MvPolynomial σ ℝ)
@@ -193,7 +217,7 @@ theorem momentMinVal_le_eval_of_mem {d : ℕ} {h : ι → MvPolynomial σ ℝ} {
     (hf : f.totalDegree ≤ 2 * d) (hd : ∀ j : ι, polyHalfDegree (h j) ≤ d)
     {x : σ → ℝ} (hx : x ∈ MvPolynomial.basicClosedSet (Set.range h)) :
     momentMinVal d h f ≤ (eval x f : EReal) := by
-  refine sInf_le ⟨fun α ↦ eval x (monomial α.1 1), isMomentRelaxFeasible_eval_of_mem hd hx, ?_⟩
+  refine sInf_le ⟨fun α ↦ eval x (monomial α.val 1), isMomentRelaxFeasible_eval_of_mem hd hx, ?_⟩
   dsimp only; rw [truncatedRieszMap_eval_of_totalDegree_le hf x]
 
 /-- Every semialgebraic feasible point `x ∈ basicClosedSet (Set.range h)` lower-bounds
@@ -202,7 +226,7 @@ theorem eval_le_momentMaxVal_of_mem {d : ℕ} {h : ι → MvPolynomial σ ℝ} {
     (hf : f.totalDegree ≤ 2 * d) (hd : ∀ j : ι, polyHalfDegree (h j) ≤ d)
     {x : σ → ℝ} (hx : x ∈ MvPolynomial.basicClosedSet (Set.range h)) :
     (eval x f : EReal) ≤ momentMaxVal d h f := by
-  refine le_sSup ⟨fun α ↦ eval x (monomial α.1 1), isMomentRelaxFeasible_eval_of_mem hd hx, ?_⟩
+  refine le_sSup ⟨fun α ↦ eval x (monomial α.val 1), isMomentRelaxFeasible_eval_of_mem hd hx, ?_⟩
   dsimp only; rw [truncatedRieszMap_eval_of_totalDegree_le hf x]
 
 end MomentRelaxation
@@ -410,7 +434,7 @@ private lemma mvTotalDegree_neg {σ : Type*} (p : MvPolynomial σ ℝ) :
   MvPolynomial.totalDegree_neg p
 
 private abbrev PosBoundedIdx (σ : Type*) (d : ℕ) :=
-  {α : BoundedDegreeIndex σ (2 * d) // 0 < α.1.degree}
+  {α : BoundedDegreeIndex σ (2 * d) // 0 < α.val.degree}
 
 private abbrev LasserreBlockIdx (σ ι : Type*) (d : ℕ) (h : ι → MvPolynomial σ ℝ) :=
   BoundedDegreeIndex σ d ⊕ (Σ j : ι, BoundedDegreeIndex σ (d - polyHalfDegree (h j)))
@@ -545,15 +569,15 @@ private lemma lasserre_riesz_trace_eq {σ ι : Type*} [Fintype σ] [Fintype ι]
 
 private def extendMomentVec {σ : Type*} (d : ℕ) (z : PosBoundedIdx σ d → ℝ) :
     BoundedDegreeIndex σ (2 * d) → ℝ :=
-  fun α ↦ if hα : 0 < α.1.degree then z ⟨α, hα⟩ else 1
+  fun α ↦ if hα : 0 < α.val.degree then z ⟨α, hα⟩ else 1
 
 private lemma eq_zero_idx_of_not_pos {σ : Type*} {m : ℕ} {α : BoundedDegreeIndex σ m}
-    (hα : ¬0 < α.1.degree) : α = ⟨0, by simp⟩ :=
-  Subtype.ext ((Finsupp.degree_eq_zero_iff α.1).mp (Nat.eq_zero_of_not_pos hα))
+    (hα : ¬0 < α.val.degree) : α = ⟨0, by simp⟩ :=
+  Subtype.ext ((Finsupp.degree_eq_zero_iff α.val).mp (Nat.eq_zero_of_not_pos hα))
 
 private lemma extendMomentVec_restrict {σ : Type*} {d : ℕ}
     {y : BoundedDegreeIndex σ (2 * d) → ℝ} (hy0 : y ⟨0, by simp⟩ = 1) :
-    extendMomentVec d (fun l : PosBoundedIdx σ d ↦ y l.1) = y := by
+    extendMomentVec d (fun l : PosBoundedIdx σ d ↦ y l.val) = y := by
   ext α; simp only [extendMomentVec]; split_ifs with hα
   · rfl
   · rw [eq_zero_idx_of_not_pos hα, hy0]
@@ -561,31 +585,31 @@ private lemma extendMomentVec_restrict {σ : Type*} {d : ℕ}
 private lemma truncatedRieszMap_extendMomentVec_eq {σ : Type*} [Fintype σ]
     (d : ℕ) (z : PosBoundedIdx σ d → ℝ) :
     truncatedRieszMap d (extendMomentVec d z) =
-      MvPolynomial.lcoeff ℝ 0 + ∑ l : PosBoundedIdx σ d, z l • MvPolynomial.lcoeff ℝ l.1.1 := by
+      MvPolynomial.lcoeff ℝ 0 + ∑ l : PosBoundedIdx σ d, z l • MvPolynomial.lcoeff ℝ l.val.val := by
   refine LinearMap.ext fun p ↦ ?_
   rw [LinearMap.add_apply, LinearMap.sum_apply, truncatedRieszMap_def, MvPolynomial.lcoeff_apply]
   have hpart := (Finset.sum_filter_add_sum_filter_not
     (Finset.univ : Finset (BoundedDegreeIndex σ (2 * d)))
-    (fun α : BoundedDegreeIndex σ (2 * d) ↦ 0 < α.1.degree)
-    (fun α ↦ p.coeff α.1 * extendMomentVec d z α)).symm
+    (fun α : BoundedDegreeIndex σ (2 * d) ↦ 0 < α.val.degree)
+    (fun α ↦ p.coeff α.val * extendMomentVec d z α)).symm
   rw [hpart, add_comm]; congr 1
-  · have hfilt : Finset.filter (fun α : BoundedDegreeIndex σ (2 * d) ↦ ¬0 < α.1.degree)
+  · have hfilt : Finset.filter (fun α : BoundedDegreeIndex σ (2 * d) ↦ ¬0 < α.val.degree)
         Finset.univ = {⟨0, by simp⟩} := by
       ext α; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
       exact ⟨eq_zero_idx_of_not_pos, fun h0 ↦ by subst h0; simp⟩
     rw [hfilt, Finset.sum_singleton]; simp [extendMomentVec]
-  · rw [Finset.sum_subtype (p := fun α : BoundedDegreeIndex σ (2 * d) ↦ 0 < α.1.degree)
+  · rw [Finset.sum_subtype (p := fun α : BoundedDegreeIndex σ (2 * d) ↦ 0 < α.val.degree)
         _ (fun _ ↦ by simp)]
-    exact Finset.sum_congr rfl fun l _ ↦ by simp [extendMomentVec, l.2, mul_comm]
+    exact Finset.sum_congr rfl fun l _ ↦ by simp [extendMomentVec, l.property, mul_comm]
 
 private noncomputable def lasserreSymmSDP {σ ι : Type*} (d : ℕ) (h : ι → MvPolynomial σ ℝ)
     (f : MvPolynomial σ ℝ) :
     Optimization.SymmSDP (PosBoundedIdx σ d) (LasserreBlockIdx σ ι d h) where
   cost := lasserreBlockDiag d h (momentMatrix d (MvPolynomial.lcoeff ℝ 0))
     (fun j ↦ localizingMatrix (d - polyHalfDegree (h j)) (h j) (MvPolynomial.lcoeff ℝ 0))
-  constraint l := -lasserreBlockDiag d h (momentMatrix d (MvPolynomial.lcoeff ℝ l.1.1))
-    (fun j ↦ localizingMatrix (d - polyHalfDegree (h j)) (h j) (MvPolynomial.lcoeff ℝ l.1.1))
-  rhs l := f.coeff l.1.1
+  constraint l := -lasserreBlockDiag d h (momentMatrix d (MvPolynomial.lcoeff ℝ l.val.val))
+    (fun j ↦ localizingMatrix (d - polyHalfDegree (h j)) (h j) (MvPolynomial.lcoeff ℝ l.val.val))
+  rhs l := f.coeff l.val.val
 
 private lemma lasserreSymmSDP_isSymm {σ ι : Type*} (d : ℕ) (h : ι → MvPolynomial σ ℝ)
     (f : MvPolynomial σ ℝ) :
@@ -604,7 +628,7 @@ private lemma lasserreSymmSDP_dualSlack {σ ι : Type*} [Fintype σ]
   classical
   have hM : momentMatrix d (truncatedRieszMap d (extendMomentVec d z)) =
       momentMatrix d (MvPolynomial.lcoeff ℝ 0) +
-        ∑ l : PosBoundedIdx σ d, z l • momentMatrix d (MvPolynomial.lcoeff ℝ l.1.1) := by
+        ∑ l : PosBoundedIdx σ d, z l • momentMatrix d (MvPolynomial.lcoeff ℝ l.val.val) := by
     rw [truncatedRieszMap_extendMomentVec_eq, momentMatrix_add]; congr 1
     induction (Finset.univ : Finset (PosBoundedIdx σ d)) using Finset.induction_on with
     | empty => simp [momentMatrix_zero]
@@ -614,7 +638,7 @@ private lemma lasserreSymmSDP_dualSlack {σ ι : Type*} [Fintype σ]
       (truncatedRieszMap d (extendMomentVec d z)) =
       localizingMatrix (d - polyHalfDegree (h j)) (h j) (MvPolynomial.lcoeff ℝ 0) +
         ∑ l : PosBoundedIdx σ d, z l •
-          localizingMatrix (d - polyHalfDegree (h j)) (h j) (MvPolynomial.lcoeff ℝ l.1.1) := by
+          localizingMatrix (d - polyHalfDegree (h j)) (h j) (MvPolynomial.lcoeff ℝ l.val.val) := by
     intro j; rw [truncatedRieszMap_extendMomentVec_eq, localizingMatrix_add_map]; congr 1
     induction (Finset.univ : Finset (PosBoundedIdx σ d)) using Finset.induction_on with
     | empty => simp [localizingMatrix_zero_map]
@@ -669,16 +693,17 @@ private lemma isPutinarSOSUpperBound_of_primalFeasible {σ ι : Type*} [Fintype 
   have hsum_eq : f + pX = C (f.coeff 0 + pX.coeff 0) := by
     rw [eq_sum_boundedDegreeIndex (le_trans (totalDegree_add _ _) (max_le hf hpdeg))]
     have hsingle : ∑ α : BoundedDegreeIndex σ (2 * d),
-        C ((f + pX).coeff α.1) * monomial α.1 (1 : ℝ) = C ((f + pX).coeff 0) * monomial 0 1 := by
+        C ((f + pX).coeff α.val) * monomial α.val (1 : ℝ) =
+            C ((f + pX).coeff 0) * monomial 0 1 := by
       rw [Finset.sum_eq_single ⟨0, by simp⟩]
       · intro α _ hα
-        have hpos : 0 < α.1.degree := by
+        have hpos : 0 < α.val.degree := by
           by_contra hnp; exact hα (eq_zero_idx_of_not_pos hnp)
         have hl := hX.2 ⟨α, hpos⟩
         simp only [lasserreSymmSDP, Matrix.symmTraceInner_neg_left, lasserre_riesz_trace_eq,
           MvPolynomial.lcoeff_apply] at hl
-        have hc : (f + pX).coeff α.1 = 0 := by
-          have hadd := (MvPolynomial.lcoeff ℝ α.1).map_add f pX
+        have hc : (f + pX).coeff α.val = 0 := by
+          have hadd := (MvPolynomial.lcoeff ℝ α.val).map_add f pX
           simp only [MvPolynomial.lcoeff_apply] at hadd
           linarith
         rw [hc, map_zero, zero_mul]
@@ -700,7 +725,7 @@ theorem exists_isPutinarSOSUpperBound_eq_momentMaxVal_of_slater {σ ι : Type*}
     (hfin : momentMaxVal d h f < ⊤) :
     ∃ lam : ℝ, IsPutinarSOSUpperBound d h f lam ∧ (lam : EReal) = momentMaxVal d h f := by
   let P := lasserreSymmSDP d h f
-  have hz₀ : P.IsStrictlyDualFeasible (fun l ↦ y₀ l.1) := by
+  have hz₀ : P.IsStrictlyDualFeasible (fun l ↦ y₀ l.val) := by
     rw [Optimization.SymmSDP.isStrictlyDualFeasible_iff, lasserreSymmSDP_dualSlack,
       extendMomentVec_restrict hy₀.1]
     exact lasserreBlockDiag_posDef d h hy₀.2.1 hy₀.2.2
@@ -818,6 +843,21 @@ private lemma exists_order_of_mem_quadraticModuleClosure {h : ι → MvPolynomia
         ((hs₂ j).mono (Nat.sub_le_sub_right (le_max_right _ _) _)), ?_⟩
     rw [hx, hy]; simp [mul_add, Finset.sum_add_distrib, add_add_add_comm]
 
+/-- Under Archimedeanness of `AddSubmonoid.quadraticModuleClosure (Set.range h)`, any scalar
+`lam` strictly below `eval x f` everywhere on `basicClosedSet (Set.range h)` is an order-`d`
+Putinar SOS lower bound for all sufficiently large `d ≥ d₀`. -/
+theorem exists_isPutinarSOSLowerBound_of_forall_eval_pos {h : ι → MvPolynomial σ ℝ}
+    (hArch : (AddSubmonoid.quadraticModuleClosure (Set.range h)).IsArchimedeanQuadraticModule)
+    {f : MvPolynomial σ ℝ} {lam : ℝ}
+    (hpos : ∀ x ∈ MvPolynomial.basicClosedSet (Set.range h), lam < eval x f) :
+    ∃ d₀ : ℕ, ∀ d ≥ d₀, IsPutinarSOSLowerBound d h f lam := by
+  have hmem : f - C lam ∈ AddSubmonoid.quadraticModuleClosure (Set.range h) :=
+    MvPolynomial.mem_of_forall_eval_pos_of_isArchimedeanQuadraticModule hArch fun x hx ↦ by
+      rw [MvPolynomial.basicClosedSet_quadraticModuleClosure] at hx
+      simpa [map_sub, sub_pos] using hpos x hx
+  obtain ⟨d₀, s₀, s, hs₀, hs, heq⟩ := exists_order_of_mem_quadraticModuleClosure hmem
+  exact ⟨d₀, fun d hd ↦ IsPutinarSOSLowerBound.mono hd ⟨s₀, s, hs₀, hs, heq⟩⟩
+
 /-- **Asymptotic Putinar Convergence** (minimization form): under Archimedeanness of
 `AddSubmonoid.quadraticModuleClosure (Set.range h)`, `⨆ d : ℕ, sosMaxLowerBound d h f` equals
 `sInf ((fun x ↦ (eval x f : EReal)) '' basicClosedSet (Set.range h))`. -/
@@ -835,12 +875,9 @@ theorem iSup_sosMaxLowerBound_eq_sInf_eval {h : ι → MvPolynomial σ ℝ}
         (∀ x ∈ MvPolynomial.basicClosedSet (Set.range h), 0 < eval x f - lam) →
         (lam : EReal) ≤ u := fun lam hpos ↦ by
       rw [← hu]
-      have hmem : f - C lam ∈ AddSubmonoid.quadraticModuleClosure (Set.range h) :=
-        MvPolynomial.mem_of_forall_eval_pos_of_isArchimedeanQuadraticModule hArch fun x hx ↦ by
-          rw [MvPolynomial.basicClosedSet_quadraticModuleClosure] at hx
-          simpa [map_sub] using hpos x hx
-      obtain ⟨d, s₀, s, hs₀, hs, heq⟩ := exists_order_of_mem_quadraticModuleClosure hmem
-      exact le_iSup_of_le d (le_sSup ⟨lam, ⟨s₀, s, hs₀, hs, heq⟩, rfl⟩)
+      obtain ⟨d, hd⟩ := exists_isPutinarSOSLowerBound_of_forall_eval_pos hArch
+        fun x hx ↦ sub_pos.mp (hpos x hx)
+      exact le_iSup_of_le d (le_sSup ⟨lam, hd d le_rfl, rfl⟩)
     generalize hv : sInf ((fun x : σ → ℝ ↦ (eval x f : EReal)) ''
       MvPolynomial.basicClosedSet (Set.range h)) = v
     induction v using EReal.rec with
@@ -904,14 +941,14 @@ theorem unitIntervalConstraint_def :
 
 /-- Truncated order-`2` moment vector of `(1 / 2) δ_{-1/2} + (1 / 2) δ_{1/2}` on `[-1, 1]`. -/
 noncomputable def unitIntervalInteriorMoment : BoundedDegreeIndex (Fin 1) 2 → ℝ :=
-  fun α ↦ (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) (monomial α.1 1) +
-    (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) (monomial α.1 1)
+  fun α ↦ (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) (monomial α.val 1) +
+    (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) (monomial α.val 1)
 
 /-- Definitional formula for `Optimization.SumOfSquares.unitIntervalInteriorMoment`. -/
 theorem unitIntervalInteriorMoment_def :
     unitIntervalInteriorMoment = fun α : BoundedDegreeIndex (Fin 1) 2 ↦
-      (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) (monomial α.1 1) +
-        (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) (monomial α.1 1) := by rfl
+      (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) (monomial α.val 1) +
+        (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) (monomial α.val 1) := by rfl
 
 private lemma truncatedRieszMap_unitIntervalInteriorMoment {p : MvPolynomial (Fin 1) ℝ}
     (hp : p.totalDegree ≤ 2) :
@@ -920,9 +957,9 @@ private lemma truncatedRieszMap_unitIntervalInteriorMoment {p : MvPolynomial (Fi
         (1 / 2 : ℝ) * eval (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) p := by
   have hlin : truncatedRieszMap 1 unitIntervalInteriorMoment p =
       (1 / 2 : ℝ) * truncatedRieszMap 1
-          (fun α ↦ eval (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) (monomial α.1 1)) p +
+          (fun α ↦ eval (fun _ : Fin 1 ↦ (-1 / 2 : ℝ)) (monomial α.val 1)) p +
         (1 / 2 : ℝ) * truncatedRieszMap 1
-          (fun α ↦ eval (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) (monomial α.1 1)) p := by
+          (fun α ↦ eval (fun _ : Fin 1 ↦ (1 / 2 : ℝ)) (monomial α.val 1)) p := by
     simp only [truncatedRieszMap_def, unitIntervalInteriorMoment_def, mul_add,
       Finset.sum_add_distrib, Finset.mul_sum]
     congr 1 <;> refine Finset.sum_congr rfl fun _ _ ↦ by ring
@@ -941,7 +978,7 @@ private lemma polyHalfDegree_unitIntervalConstraint (j : Fin 1) :
   have hge : 2 ≤ ((1 : MvPolynomial (Fin 1) ℝ) - X 0 ^ 2).totalDegree := by
     have hmem : Finsupp.single (0 : Fin 1) 2 ∈
         ((1 : MvPolynomial (Fin 1) ℝ) - X 0 ^ 2).support := by
-      rw [mem_support_iff, coeff_sub,
+      rw [mem_support_iff, AddMonoidAlgebra.coeff_sub_apply,
         show (1 : MvPolynomial (Fin 1) ℝ).coeff (Finsupp.single 0 2) = 0 from
           coeff_C_of_ne_zero (by simp) 1,
         show (X (0 : Fin 1) : MvPolynomial (Fin 1) ℝ) ^ 2 =
@@ -959,16 +996,16 @@ theorem isStrictlyMomentRelaxFeasible_unitInterval :
   refine ⟨by simp [unitIntervalInteriorMoment_def]; norm_num, ?_, fun j ↦ ?_⟩
   · refine Matrix.PosDef.of_dotProduct_mulVec_pos (momentMatrix_isHermitian 1 _) fun c hc ↦ ?_
     rw [star_trivial, dotProduct_momentMatrix_mulVec]
-    let q : MvPolynomial (Fin 1) ℝ := ∑ α : BoundedDegreeIndex (Fin 1) 1, C (c α) * monomial α.1 1
+    let q : MvPolynomial (Fin 1) ℝ := ∑ α : BoundedDegreeIndex (Fin 1) 1, C (c α) * monomial α.val 1
     have hq_deg : (q ^ 2).totalDegree ≤ 2 := by
       refine le_trans (totalDegree_pow _ _) ?_
       have hq1 : q.totalDegree ≤ 1 :=
         le_trans (totalDegree_finsetSum _ _)
           (Finset.sup_le fun (α : BoundedDegreeIndex (Fin 1) 1) _ ↦
             le_trans (totalDegree_mul _ _) (by
-              rw [totalDegree_C, zero_add]; exact (totalDegree_monomial_le _ _).trans α.2))
+              rw [totalDegree_C, zero_add]; exact (totalDegree_monomial_le _ _).trans α.property))
       omega
-    rw [show (∑ α : BoundedDegreeIndex (Fin 1) 1, C (c α) * monomial α.1 1) ^ 2 = q ^ 2 from rfl,
+    rw [show (∑ α : BoundedDegreeIndex (Fin 1) 1, C (c α) * monomial α.val 1) ^ 2 = q ^ 2 from rfl,
       truncatedRieszMap_unitIntervalInteriorMoment hq_deg, map_pow, map_pow]
     by_contra hnp
     change ¬0 < (1 / 2 : ℝ) * eval x₁ q ^ 2 + (1 / 2 : ℝ) * eval x₂ q ^ 2 at hnp
@@ -978,15 +1015,15 @@ theorem isStrictlyMomentRelaxFeasible_unitInterval :
     let α₁ : BoundedDegreeIndex (Fin 1) 1 := ⟨Finsupp.single 0 1, by simp⟩
     have huniv : (Finset.univ : Finset (BoundedDegreeIndex (Fin 1) 1)) = {α₀, α₁} := by
       ext α; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
-      have hdeg : α.1 0 ≤ 1 := by
-        have := α.2; rwa [Finsupp.degree_eq_sum, Fin.sum_univ_one] at this
+      have hdeg : α.val 0 ≤ 1 := by
+        have := α.property; rwa [Finsupp.degree_eq_sum, Fin.sum_univ_one] at this
       rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hdeg with h0 | h1
       · left; exact Subtype.ext (Finsupp.ext fun i ↦ by rw [Fin.eq_zero i]; simpa [α₀] using h0)
       · right; exact Subtype.ext (Finsupp.ext fun i ↦ by rw [Fin.eq_zero i]; simpa [α₁] using h1)
     have hne : α₀ ≠ α₁ := fun h ↦ by
-      have := congrArg (fun β : BoundedDegreeIndex (Fin 1) 1 ↦ β.1 0) h; simp [α₀, α₁] at this
+      have := congrArg (fun β : BoundedDegreeIndex (Fin 1) 1 ↦ β.val 0) h; simp [α₀, α₁] at this
     have hev : ∀ x : Fin 1 → ℝ, eval x q = c α₀ + c α₁ * x 0 := fun x ↦ by
-      change eval x (∑ α ∈ Finset.univ, C (c α) * monomial α.1 1) = _
+      change eval x (∑ α ∈ Finset.univ, C (c α) * monomial α.val 1) = _
       rw [huniv, Finset.sum_pair hne]; simp [α₀, α₁, eval_monomial]
     rw [hev x₁] at hsq1; rw [hev x₂] at hsq2
     apply hc; ext α; simp only [Pi.zero_apply]
@@ -999,9 +1036,9 @@ theorem isStrictlyMomentRelaxFeasible_unitInterval :
     let α₀ : BoundedDegreeIndex (Fin 1) 0 := ⟨0, by simp⟩
     have huniv : (Finset.univ : Finset (BoundedDegreeIndex (Fin 1) 0)) = {α₀} := by
       ext α; simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
-      exact eq_zero_idx_of_not_pos (by have := α.2; omega)
+      exact eq_zero_idx_of_not_pos (by have := α.property; omega)
     have hsum :
-        (∑ α : BoundedDegreeIndex (Fin 1) 0, C (c α) * monomial α.1 (1 : ℝ)) = C (c α₀) := by
+        (∑ α : BoundedDegreeIndex (Fin 1) 0, C (c α) * monomial α.val (1 : ℝ)) = C (c α₀) := by
       rw [huniv, Finset.sum_singleton]; simp [α₀]
     rw [hsum, unitIntervalConstraint_apply]
     have hc0 : c α₀ ≠ 0 := fun h0 ↦ hc <| funext fun α ↦ by

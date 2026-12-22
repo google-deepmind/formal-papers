@@ -36,6 +36,12 @@ Laplacian, Petrie-walk steps on spherical rotation maps, and Shank's Petrie–La
 * `SimpleGraph.RotationMap.petrieStep`, `SimpleGraph.RotationMap.petrieStep_def`,
   `SimpleGraph.RotationMap.petrieStep_apply`,
   `SimpleGraph.orbitCount_petrieStep_add_two_mul_finrank_laplacianZMod2`.
+
+## References
+
+* Meike Weiß, Alice C. Niemeyer, *Strong Embeddings of 3-Connected Cubic Planar Graphs on
+  Surfaces of non-negative Euler Characteristic*, arXiv:2407.17972 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -102,17 +108,18 @@ theorem laplacianZMod2_def (H : SimpleGraph W) [Fintype W] [DecidableEq W] [Deci
 private lemma sum_edgeSet_ite_mem_eq_sum_dart (H : SimpleGraph W) [Fintype W] [DecidableEq W]
     [DecidableRel H.Adj] (u : W) (c : H.edgeSet → ZMod 2) :
     (∑ e : H.edgeSet, if u ∈ (e : Sym2 W) then c e else 0) =
-      ∑ d : {d : H.Dart // d.fst = u}, c ⟨d.1.edge, d.1.edge_mem⟩ := by
+      ∑ d : {d : H.Dart // d.fst = u}, c ⟨d.val.edge, d.val.edge_mem⟩ := by
   rw [← Finset.sum_filter]; symm
-  refine Finset.sum_nbij (fun d ↦ ⟨d.1.edge, d.1.edge_mem⟩)
+  refine Finset.sum_nbij (fun d ↦ ⟨d.val.edge, d.val.edge_mem⟩)
     (fun d _ ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact (congrArg (· ∈ d.1.edge) d.2).mp (Sym2.mem_mk_left d.1.fst d.1.snd))
+      exact (congrArg (· ∈ d.val.edge) d.property).mp (Sym2.mem_mk_left d.val.fst d.val.snd))
     (fun d₁ _ d₂ _ h ↦ Subtype.ext <| by
       rcases dart_eq_or_eq_symm_of_edge_eq (congrArg Subtype.val h) with h' | h'
       · exact h'
       · exfalso
-        exact d₁.1.fst_ne_snd (d₁.2.trans (d₂.2.symm.trans (congrArg (·.snd) h').symm)))
+        exact d₁.val.fst_ne_snd (d₁.property.trans (d₂.property.symm.trans (congrArg
+            (·.snd) h').symm)))
     (fun ⟨e, he⟩ hm ↦ by
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hm
       induction e using Sym2.ind with | _ a b =>
@@ -128,19 +135,19 @@ private lemma sum_edgeSet_ite_mem_eq_sum_dart (H : SimpleGraph W) [Fintype W] [D
   change (∑ e : H.edgeSet, if u ∈ (e : Sym2 W) then coboundaryMap H f e else 0) = _
   rw [sum_edgeSet_ite_mem_eq_sum_dart]
   have hterm : ∀ d : {d : H.Dart // d.fst = u},
-      coboundaryMap H f ⟨d.1.edge, d.1.edge_mem⟩ = f u + f d.1.snd := fun d ↦ by
-    rw [coboundaryMap_apply_dart]; exact congrArg (fun x ↦ f x + f d.1.snd) d.2
+      coboundaryMap H f ⟨d.val.edge, d.val.edge_mem⟩ = f u + f d.val.snd := fun d ↦ by
+    rw [coboundaryMap_apply_dart]; exact congrArg (fun x ↦ f x + f d.val.snd) d.property
   simp_rw [hterm, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
   let eD : {d : H.Dart // d.fst = u} ≃ H.neighborFinset u :=
-    { toFun := fun d ↦ ⟨d.1.snd, (H.mem_neighborFinset u _).mpr
-          ((congrArg (fun x ↦ H.Adj x d.1.snd) d.2).mp d.1.adj)⟩
-      invFun := fun v ↦ ⟨⟨(u, v.1), (H.mem_neighborFinset u v.1).mp v.2⟩, rfl⟩
-      left_inv := fun d ↦ Subtype.ext (Dart.ext _ _ (Prod.ext d.2.symm rfl))
+    { toFun := fun d ↦ ⟨d.val.snd, (H.mem_neighborFinset u _).mpr
+          ((congrArg (fun x ↦ H.Adj x d.val.snd) d.property).mp d.val.adj)⟩
+      invFun := fun v ↦ ⟨⟨(u, v.val), (H.mem_neighborFinset u v.val).mp v.property⟩, rfl⟩
+      left_inv := fun d ↦ Subtype.ext (Dart.ext _ _ (Prod.ext d.property.symm rfl))
       right_inv := fun _ ↦ rfl }
   have hcard : Finset.univ.card (α := {d : H.Dart // d.fst = u}) = H.degree u := by
     rw [Finset.card_univ, Fintype.card_congr eD, Fintype.card_coe, H.card_neighborFinset_eq_degree]
   rw [hcard]; congr 1
-  exact (Fintype.sum_equiv eD _ (fun v ↦ f v.1) (fun _ ↦ rfl)).trans (Finset.sum_coe_sort _ _)
+  exact (Fintype.sum_equiv eD _ (fun v ↦ f v.val) (fun _ ↦ rfl)).trans (Finset.sum_coe_sort _ _)
 
 /-- Graph isomorphisms preserve the $\mathbb{F}_2$-rank of `laplacianZMod2`. -/
 theorem Iso.finrank_range_laplacianZMod2 {W₁ : Type u} {W₂ : Type v}
@@ -156,22 +163,22 @@ theorem Iso.finrank_range_laplacianZMod2 {W₁ : Type u} {W₂ : Type v}
   have hcomm : (laplacianZMod2 H₂).comp φ.toLinearMap =
       φ.toLinearMap.comp (laplacianZMod2 H₁) := by
     apply LinearMap.ext; intro f; apply funext; intro u
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, laplacianZMod2_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, laplacianZMod2_apply]
     have hφ_def : ∀ (g : W₁ → ZMod 2) (w : W₂), φ g w = g (e.symm w) := fun _ _ ↦ rfl
     rw [hφ_def, hφ_def]
     simp_rw [hφ_def]
     let eNb : H₂.neighborFinset u ≃ H₁.neighborFinset (e.symm u) :=
-      { toFun := fun v ↦ ⟨e.symm v.1, (H₁.mem_neighborFinset _ _).mpr
-          (e.symm.map_adj_iff.mpr ((H₂.mem_neighborFinset _ _).mp v.2))⟩
-        invFun := fun w ↦ ⟨e w.1, (H₂.mem_neighborFinset _ _).mpr
-          (e.symm.map_adj_iff.mp (by simpa using (H₁.mem_neighborFinset _ _).mp w.2))⟩
+      { toFun := fun v ↦ ⟨e.symm v.val, (H₁.mem_neighborFinset _ _).mpr
+          (e.symm.map_adj_iff.mpr ((H₂.mem_neighborFinset _ _).mp v.property))⟩
+        invFun := fun w ↦ ⟨e w.val, (H₂.mem_neighborFinset _ _).mpr
+          (e.symm.map_adj_iff.mp (by simpa using (H₁.mem_neighborFinset _ _).mp w.property))⟩
         left_inv := fun v ↦ Subtype.ext (by simp)
         right_inv := fun w ↦ Subtype.ext (by simp) }
     have hnb : ∑ v ∈ H₂.neighborFinset u, f (e.symm v) =
         ∑ w ∈ H₁.neighborFinset (e.symm u), f w := by
       rw [← Finset.sum_coe_sort (H₂.neighborFinset u),
         ← Finset.sum_coe_sort (H₁.neighborFinset (e.symm u))]
-      exact Fintype.sum_equiv eNb _ (fun w ↦ f w.1) (fun _ ↦ rfl)
+      exact Fintype.sum_equiv eNb _ (fun w ↦ f w.val) (fun _ ↦ rfl)
     have hdeg : H₂.degree u = H₁.degree (e.symm u) := by
       rw [← H₂.card_neighborFinset_eq_degree, ← H₁.card_neighborFinset_eq_degree,
         ← Fintype.card_coe, ← Fintype.card_coe]; exact Fintype.card_congr eNb
@@ -263,17 +270,17 @@ private lemma finrank_range_coboundaryMap_add (H : SimpleGraph W) [Fintype W] [D
         rw [LinearMap.mem_ker]; ext ⟨s, hs⟩; induction s using Sym2.ind with | _ u v =>
         rw [coboundaryMap_apply_pair H _ hs, ConnectedComponent.sound (Adj.reachable hs)]
         exact CharTwo.add_self_eq_zero _⟩
-      invFun := fun f c ↦ f.1 c.exists_rep.choose
+      invFun := fun f c ↦ f.val c.exists_rep.choose
       left_inv := fun g ↦ funext fun c ↦
         congrArg g (c.exists_rep.choose_spec : H.connectedComponentMk c.exists_rep.choose = c)
       right_inv := fun f ↦ Subtype.ext <| funext fun w ↦ by
         obtain ⟨p⟩ := ConnectedComponent.exact (H.connectedComponentMk w).exists_rep.choose_spec
-        have hconst : ∀ {a b : W}, H.Walk a b → f.1 a = f.1 b := fun q ↦ by
+        have hconst : ∀ {a b : W}, H.Walk a b → f.val a = f.val b := fun q ↦ by
           induction q with
           | nil => rfl
           | @cons a b c hab _ ih =>
-            have h0 := congrFun (LinearMap.mem_ker.mp f.2) ⟨s(a, b), hab⟩
-            rw [coboundaryMap_apply_pair H f.1 hab, Pi.zero_apply] at h0
+            have h0 := congrFun (LinearMap.mem_ker.mp f.property) ⟨s(a, b), hab⟩
+            rw [coboundaryMap_apply_pair H f.val hab, Pi.zero_apply] at h0
             have h2 : ∀ u v : ZMod 2, u + v = 0 → u = v := by decide
             exact (h2 _ _ h0).trans ih
         exact hconst p
@@ -309,7 +316,7 @@ private lemma range_faceBoundaryMap_eq_ker_vertexBoundaryMap_of_isSpherical
         exact CharTwo.add_self_eq_zero _⟩
       invFun := fun U c ↦
         let w := c.exists_rep.choose
-        U.1 (ρ.faceOf ⟨(w, (hni w).choose), (hni w).choose_spec⟩)
+        U.val (ρ.faceOf ⟨(w, (hni w).choose), (hni w).choose_spec⟩)
       left_inv := fun g ↦ funext fun c ↦
         congrArg g (c.exists_rep.choose_spec : H.connectedComponentMk c.exists_rep.choose = c)
       right_inv := fun U ↦ Subtype.ext <| funext fun f ↦ by
@@ -321,19 +328,19 @@ private lemma range_faceBoundaryMap_eq_ker_vertexBoundaryMap_of_isSpherical
         rw [ρ.closure_rot_symm_eq_closure_facePerm_symm] at hg
         have hconst : ∀ {k : Equiv.Perm H.Dart},
             k ∈ Subgroup.closure ({ρ.facePerm, paDartSymm H} : Set (Equiv.Perm H.Dart)) →
-            ∀ x : H.Dart, U.1 (ρ.faceOf (k x)) = U.1 (ρ.faceOf x) := fun hk ↦ by
+            ∀ x : H.Dart, U.val (ρ.faceOf (k x)) = U.val (ρ.faceOf x) := fun hk ↦ by
           induction hk using Subgroup.closure_induction with
           | mem x hx =>
             intro y; rcases hx with rfl | rfl
             · rw [ρ.faceOf_facePerm]
-            · have h0 := congrFun (LinearMap.mem_ker.mp U.2) ⟨y.edge, y.edge_mem⟩
+            · have h0 := congrFun (LinearMap.mem_ker.mp U.property) ⟨y.edge, y.edge_mem⟩
               rw [ρ.faceBoundaryMap_apply_dart, Pi.zero_apply] at h0
               have h2 : ∀ a b : ZMod 2, a + b = 0 → b = a := by decide
               exact h2 _ _ h0
           | one => intro y; rfl
           | mul x y _ _ ihx ihy => intro z; exact (ihx (y z)).trans (ihy z)
           | inv x _ ihx => intro y; have h := ihx (x⁻¹ y); simp at h; exact h.symm
-        change g dw = d at hgd; change U.1 (ρ.faceOf dw) = U.1 (ρ.faceOf d)
+        change g dw = d at hgd; change U.val (ρ.faceOf dw) = U.val (ρ.faceOf d)
         rw [← hgd]; exact (hconst hg dw).symm
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   have hker_face : Module.finrank (ZMod 2) (LinearMap.ker ρ.faceBoundaryMap) =
@@ -494,25 +501,25 @@ theorem orbitCount_petrieStep_add_two_mul_finrank_laplacianZMod2
         ⟨congrArg g (Quotient.sound ⟨1, rfl⟩), congrArg (g ∘ Quotient.mk _)
           (Quotient.sound ⟨-1, by simp⟩)⟩⟩
       invFun := fun p ↦ Quotient.lift
-        (Quotient.lift p.1 fun _ _ h ↦ eq_of_sameCycle_step σ p.1 (fun q ↦ (p.2 q).2) h)
+        (Quotient.lift p.val fun _ _ h ↦ eq_of_sameCycle_step σ p.val (fun q ↦ (p.property q).2) h)
         fun _ _ h ↦ eq_of_sameCycle_step revD _ (fun f ↦ Quotient.inductionOn f fun q ↦
-          (p.2 q).1) h
+          (p.property q).1) h
       left_inv := fun _ ↦ funext fun q ↦ Quotient.inductionOn q fun f ↦
         Quotient.inductionOn f fun _ ↦ rfl
       right_inv := fun _ ↦ Subtype.ext rfl
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
   let petriePhi : petrieSpace →ₗ[ZMod 2] (H.edgeSet → ZMod 2) :=
-    { toFun := fun p e ↦ p.1 (chooseDart e, true) + p.1 (chooseDart e, false)
+    { toFun := fun p e ↦ p.val (chooseDart e, true) + p.val (chooseDart e, false)
       map_add' := fun _ _ ↦ by ext e; simp only [Submodule.coe_add, Pi.add_apply]; ring
       map_smul' := fun _ _ ↦ by
         ext e; simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
   have hphi_dart : ∀ (p : petrieSpace) (d : H.Dart),
-      petriePhi p ⟨d.edge, d.edge_mem⟩ = p.1 (d, true) + p.1 (d, false) := fun p d ↦ by
-    change p.1 (chooseDart ⟨d.edge, d.edge_mem⟩, true) +
-      p.1 (chooseDart ⟨d.edge, d.edge_mem⟩, false) = _
+      petriePhi p ⟨d.edge, d.edge_mem⟩ = p.val (d, true) + p.val (d, false) := fun p d ↦ by
+    change p.val (chooseDart ⟨d.edge, d.edge_mem⟩, true) +
+      p.val (chooseDart ⟨d.edge, d.edge_mem⟩, false) = _
     rcases dart_eq_or_eq_symm_of_edge_eq (chooseDart_edge ⟨d.edge, d.edge_mem⟩) with h | h
     · rw [h]
-    · rw [h]; exact congrArg₂ (· + ·) (p.2 (d, true)).1 (p.2 (d, false)).1
+    · rw [h]; exact congrArg₂ (· + ·) (p.property (d, true)).1 (p.property (d, false)).1
   let S_bic : Submodule (ZMod 2) (H.edgeSet → ZMod 2) :=
     LinearMap.ker (vertexBoundaryMap H) ⊓ LinearMap.range (coboundaryMap H)
   have hrange_phi : LinearMap.range petriePhi = S_bic := by
@@ -522,20 +529,20 @@ theorem orbitCount_petrieStep_add_two_mul_finrank_laplacianZMod2
         change (∑ e : H.edgeSet, if v ∈ (e : Sym2 W) then petriePhi p e else 0) = 0
         rw [sum_edgeSet_ite_mem_eq_sum_dart]; simp_rw [hphi_dart, Finset.sum_add_distrib]
         let eRot : {d : H.Dart // d.fst = v} ≃ {d : H.Dart // d.fst = v} :=
-          { toFun := fun d ↦ ⟨ρ.rot d.1, (ρ.fst_rot d.1).trans d.2⟩
-            invFun := fun d ↦ ⟨ρ.rot⁻¹ d.1, (ρ.fst_rot_inv d.1).trans d.2⟩
-            left_inv := fun d ↦ Subtype.ext (ρ.rot.left_inv d.1)
-            right_inv := fun d ↦ Subtype.ext (ρ.rot.right_inv d.1) }
-        have hrot_term : ∀ d : H.Dart, p.1 (d, true) = p.1 (ρ.rot d, false) := fun d ↦
-          ((p.2 (d, true)).1).symm.trans ((p.2 (d.symm, true)).2).symm
-        calc (∑ d : {d : H.Dart // d.fst = v}, p.1 (d.1, true)) +
-              (∑ d : {d : H.Dart // d.fst = v}, p.1 (d.1, false))
-            = (∑ d : {d : H.Dart // d.fst = v}, p.1 ((eRot d).1, false)) +
-              (∑ d : {d : H.Dart // d.fst = v}, p.1 (d.1, false)) := by
-                congr 1; exact Finset.sum_congr rfl fun d _ ↦ hrot_term d.1
-          _ = (∑ d : {d : H.Dart // d.fst = v}, p.1 (d.1, false)) +
-              (∑ d : {d : H.Dart // d.fst = v}, p.1 (d.1, false)) := by
-                congr 1; exact Fintype.sum_equiv eRot _ (fun d ↦ p.1 (d.1, false)) (fun _ ↦ rfl)
+          { toFun := fun d ↦ ⟨ρ.rot d.val, (ρ.fst_rot d.val).trans d.property⟩
+            invFun := fun d ↦ ⟨ρ.rot⁻¹ d.val, (ρ.fst_rot_inv d.val).trans d.property⟩
+            left_inv := fun d ↦ Subtype.ext (ρ.rot.left_inv d.val)
+            right_inv := fun d ↦ Subtype.ext (ρ.rot.right_inv d.val) }
+        have hrot_term : ∀ d : H.Dart, p.val (d, true) = p.val (ρ.rot d, false) := fun d ↦
+          ((p.property (d, true)).1).symm.trans ((p.property (d.symm, true)).2).symm
+        calc (∑ d : {d : H.Dart // d.fst = v}, p.val (d.val, true)) +
+              (∑ d : {d : H.Dart // d.fst = v}, p.val (d.val, false))
+            = (∑ d : {d : H.Dart // d.fst = v}, p.val ((eRot d).val, false)) +
+              (∑ d : {d : H.Dart // d.fst = v}, p.val (d.val, false)) := by
+                congr 1; exact Finset.sum_congr rfl fun d _ ↦ hrot_term d.val
+          _ = (∑ d : {d : H.Dart // d.fst = v}, p.val (d.val, false)) +
+              (∑ d : {d : H.Dart // d.fst = v}, p.val (d.val, false)) := by
+                congr 1; exact Fintype.sum_equiv eRot _ (fun d ↦ p.val (d.val, false)) (fun _ ↦ rfl)
           _ = 0 := CharTwo.add_self_eq_zero _
       · rw [mem_range_coboundaryMap_iff]; intro c hc
         rw [← range_faceBoundaryMap_eq_ker_vertexBoundaryMap_of_isSpherical hni hρ] at hc
@@ -560,8 +567,9 @@ theorem orbitCount_petrieStep_add_two_mul_finrank_laplacianZMod2
               · simp only [h, decide_true, ↓reduceIte]
               · dsimp only; rw [h]; simp [d.symm_ne.symm] }
         have hsum_dart : (∑ e : H.edgeSet, petriePhi p e * ρ.faceBoundaryMap U e) =
-            ∑ d : H.Dart, (p.1 (d, true) + p.1 (d, false)) * U (ρ.faceOf d) := by
-          rw [← Fintype.sum_equiv φ _ (fun d ↦ (p.1 (d, true) + p.1 (d, false)) * U (ρ.faceOf d))
+            ∑ d : H.Dart, (p.val (d, true) + p.val (d, false)) * U (ρ.faceOf d) := by
+          rw [← Fintype.sum_equiv φ _ (fun d ↦ (p.val (d, true) +
+              p.val (d, false)) * U (ρ.faceOf d))
             (fun _ ↦ rfl), Fintype.sum_prod_type, Fintype.sum_bool]
           rw [← Finset.sum_add_distrib]
           refine Finset.sum_congr rfl fun e _ ↦ ?_
@@ -578,15 +586,15 @@ theorem orbitCount_petrieStep_add_two_mul_finrank_laplacianZMod2
           rw [hφt, hφf, ← hphi_dart p (chooseDart e), ← hphi_dart p (chooseDart e).symm,
             he1, he2, hfb, mul_add]
         rw [hsum_dart]; simp_rw [add_mul, Finset.sum_add_distrib]
-        have ht_f : ∀ d : H.Dart, p.1 (d, true) * U (ρ.faceOf d) =
-            p.1 (ρ.facePerm d, false) * U (ρ.faceOf (ρ.facePerm d)) := fun d ↦ by
-          have h2 : p.1 (ρ.rot d.symm, false) = p.1 (d, true) := (p.2 (d, true)).2
+        have ht_f : ∀ d : H.Dart, p.val (d, true) * U (ρ.faceOf d) =
+            p.val (ρ.facePerm d, false) * U (ρ.faceOf (ρ.facePerm d)) := fun d ↦ by
+          have h2 : p.val (ρ.rot d.symm, false) = p.val (d, true) := (p.property (d, true)).2
           rw [ρ.facePerm_apply, h2, ← ρ.facePerm_apply, ρ.faceOf_facePerm]
-        have h1 : (∑ d : H.Dart, p.1 (d, true) * U (ρ.faceOf d)) =
-            ∑ d : H.Dart, p.1 (d, false) * U (ρ.faceOf d) := by
-          trans (∑ d : H.Dart, p.1 (ρ.facePerm d, false) * U (ρ.faceOf (ρ.facePerm d)))
+        have h1 : (∑ d : H.Dart, p.val (d, true) * U (ρ.faceOf d)) =
+            ∑ d : H.Dart, p.val (d, false) * U (ρ.faceOf d) := by
+          trans (∑ d : H.Dart, p.val (ρ.facePerm d, false) * U (ρ.faceOf (ρ.facePerm d)))
           · exact Finset.sum_congr rfl fun d _ ↦ ht_f d
-          · exact Fintype.sum_equiv ρ.facePerm _ (fun d ↦ p.1 (d, false) * U (ρ.faceOf d))
+          · exact Fintype.sum_equiv ρ.facePerm _ (fun d ↦ p.val (d, false) * U (ρ.faceOf d))
               (fun _ ↦ rfl)
         rw [h1]; exact CharTwo.add_self_eq_zero _
     · rintro z ⟨hz_ker, hz_cb⟩
@@ -642,12 +650,12 @@ theorem orbitCount_petrieStep_add_two_mul_finrank_laplacianZMod2
         rw [LinearMap.mem_ker]; ext e; exact CharTwo.add_self_eq_zero _⟩
       invFun := fun p c ↦
         let w := c.exists_rep.choose
-        p.1.1 (⟨(w, (hni w).choose), (hni w).choose_spec⟩, true)
+        p.val.val (⟨(w, (hni w).choose), (hni w).choose_spec⟩, true)
       left_inv := fun g ↦ funext fun c ↦
         congrArg g (c.exists_rep.choose_spec : H.connectedComponentMk c.exists_rep.choose = c)
       right_inv := fun p ↦ Subtype.ext <| Subtype.ext <| funext fun ⟨d, κ⟩ ↦ by
-        have htf : ∀ x : H.Dart, p.1.1 (x, true) = p.1.1 (x, false) := fun x ↦ by
-          have h0 := congrFun (LinearMap.mem_ker.mp p.2) ⟨x.edge, x.edge_mem⟩
+        have htf : ∀ x : H.Dart, p.val.val (x, true) = p.val.val (x, false) := fun x ↦ by
+          have h0 := congrFun (LinearMap.mem_ker.mp p.property) ⟨x.edge, x.edge_mem⟩
           rw [Pi.zero_apply, hphi_dart] at h0
           have h2 : ∀ a b : ZMod 2, a + b = 0 → a = b := by decide
           exact h2 _ _ h0
@@ -657,19 +665,19 @@ theorem orbitCount_petrieStep_add_two_mul_finrank_laplacianZMod2
           (ConnectedComponent.exact (H.connectedComponentMk d.fst).exists_rep.choose_spec)
         have hconst : ∀ {k : Equiv.Perm H.Dart},
             k ∈ Subgroup.closure ({ρ.rot, paDartSymm H} : Set (Equiv.Perm H.Dart)) →
-            ∀ x : H.Dart, p.1.1 (k x, true) = p.1.1 (x, true) := fun hk ↦ by
+            ∀ x : H.Dart, p.val.val (k x, true) = p.val.val (x, true) := fun hk ↦ by
           induction hk using Subgroup.closure_induction with
           | mem x hx =>
             intro y; rcases hx with rfl | rfl
-            · have h1 := (p.1.2 (y, true)).1; have h2 := (p.1.2 (y.symm, true)).2
-              change p.1.1 (y.symm, true) = p.1.1 (y, true) at h1
-              change p.1.1 (ρ.rot y, false) = p.1.1 (y.symm, true) at h2
+            · have h1 := (p.val.property (y, true)).1; have h2 := (p.val.property (y.symm, true)).2
+              change p.val.val (y.symm, true) = p.val.val (y, true) at h1
+              change p.val.val (ρ.rot y, false) = p.val.val (y.symm, true) at h2
               rw [htf (ρ.rot y), h2, h1]
-            · exact (p.1.2 (y, true)).1
+            · exact (p.val.property (y, true)).1
           | one => intro y; rfl
           | mul x y _ _ ihx ihy => intro z; exact (ihx (y z)).trans (ihy z)
           | inv x _ ihx => intro y; have h := ihx (x⁻¹ y); simp at h; exact h.symm
-        have hdg : p.1.1 (d, true) = p.1.1 (dw, true) := by
+        have hdg : p.val.val (d, true) = p.val.val (dw, true) := by
           change g dw = d at hgd; rw [← hgd]; exact hconst hg dw
         cases κ <;> [exact ((htf d).symm.trans hdg).symm; exact hdg.symm]
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }

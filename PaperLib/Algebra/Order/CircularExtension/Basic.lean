@@ -43,6 +43,11 @@ central extension of a circularly ordered group, and the lift--quotient correspo
   `Order.Circular.not_isInhomCircularOrder_zero_units_int`,
   `Order.Circular.unitsIntCircularExtensionEquivMul`,
   `Order.Circular.punitCircularExtensionEquivMul`.
+
+## References
+
+* Adam Clay, Tyrone Ghaswala, *Cofinal elements and fractional Dehn twist coefficients*,
+  arXiv:2210.07044 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -594,18 +599,18 @@ circular order cocycles on `G`. -/
 noncomputable def inhomEquivLeftInvariantCircularOrder :
     {f : G → G → ℤ // IsInhomCircularOrder f} ≃
       {φ : G × G × G → ℤ // IsLeftInvariantCircularOrder φ} where
-  toFun f := ⟨toHomCircularOrder f.1, f.2.isLeftInvariantCircularOrder_toHom⟩
-  invFun φ := ⟨ofHomCircularOrder φ.1, φ.2.isInhomCircularOrder_ofHom⟩
-  left_inv f := Subtype.ext (ofHomCircularOrder_toHomCircularOrder f.2)
-  right_inv φ := Subtype.ext (toHomCircularOrder_ofHomCircularOrder φ.2)
+  toFun f := ⟨toHomCircularOrder f.val, f.property.isLeftInvariantCircularOrder_toHom⟩
+  invFun φ := ⟨ofHomCircularOrder φ.val, φ.property.isInhomCircularOrder_ofHom⟩
+  left_inv f := Subtype.ext (ofHomCircularOrder_toHomCircularOrder f.property)
+  right_inv φ := Subtype.ext (toHomCircularOrder_ofHomCircularOrder φ.property)
 
 @[simp, grind =] theorem coe_inhomEquivLeftInvariantCircularOrder_apply
     (f : {f : G → G → ℤ // IsInhomCircularOrder f}) :
-    (inhomEquivLeftInvariantCircularOrder f : G × G × G → ℤ) = toHomCircularOrder f.1 := rfl
+    (inhomEquivLeftInvariantCircularOrder f : G × G × G → ℤ) = toHomCircularOrder f.val := rfl
 
 @[simp, grind =] theorem coe_inhomEquivLeftInvariantCircularOrder_symm_apply
     (φ : {φ : G × G × G → ℤ // IsLeftInvariantCircularOrder φ}) :
-    (inhomEquivLeftInvariantCircularOrder.symm φ : G → G → ℤ) = ofHomCircularOrder φ.1 := rfl
+    (inhomEquivLeftInvariantCircularOrder.symm φ : G → G → ℤ) = ofHomCircularOrder φ.val := rfl
 
 /-- Opposite (reversed) inhomogeneous circular ordering associated to `f : G → G → ℤ`. -/
 noncomputable def reverseInhom (f : G → G → ℤ) (g₁ g₂ : G) : ℤ :=

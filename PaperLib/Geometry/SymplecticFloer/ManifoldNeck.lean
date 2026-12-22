@@ -537,7 +537,7 @@ theorem DarbouxAtlas.exists_manifold_neck_oscillation
     have hSbad_empty : Sbad = ∅ := by
       by_contra hne
       obtain ⟨z_star, hz_star, hmax⟩ := hSbad_comp.exists_isMaxOn
-        (Set.nonempty_iff_ne_empty.mpr hne)
+        (Set.ne_empty_iff_nonempty.mp hne)
         (continuous_id.sub (continuous_const (y := z₀))).norm.continuousOn
       have hres := A.annular_point_capture_of_outer_trapped htame i ha hK₁_pos hC_osc_pos
         rfl hK_small hz_star.1.1 hz_star.1.2 hbase_src hbase_nrm hrad_cap hsph_cap heuc_osc
@@ -840,9 +840,9 @@ theorem complexAreaDensity_comp_hasDerivAt (σ : SmoothTwoForm I' M)
     rw [h, map_add, map_smul, map_smul]
   rw [complexAreaDensity_def, complexAreaDensity_def, SmoothBundleForm.eval₂_apply,
     SmoothBundleForm.eval₂_apply]
-  change (σ.1 (w (g z))) ![Lwg 1, Lwg I] = ‖a‖ ^ 2 * (σ.1 (w (g z))) ![e1, e2]
+  change (σ.val (w (g z))) ![Lwg 1, Lwg I] = ‖a‖ ^ 2 * (σ.val (w (g z))) ![e1, e2]
   rw [hmf 1, hmf I, hL_1, hL_I]
-  set om := σ.1 (w (g z))
+  set om := σ.val (w (g z))
   have hdiag1 : om ![e1, e1] = 0 := om.map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
   have hdiag2 : om ![e2, e2] = 0 := om.map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
   have hswap : om ![e2, e1] = -om ![e1, e2] := by
@@ -954,9 +954,15 @@ theorem DarbouxAtlas.exists_sphere_compactification_of_plane [BoundarylessManifo
     have hcont_ann : ContinuousOn (complexAreaDensity σ w_inv)
         {z : ℂ | ε ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ 1} :=
       hcont_ne.mono fun z hz ↦ norm_pos_iff.mp (by simpa using hε.trans_le hz.1)
-    rw [integral_annulus_eq_integral_circleMap hε.le hε1.le hcont_ann,
+    have hcomp_ann : IsCompact {z : ℂ | ε ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ 1} :=
+      (isCompact_closedBall (0 : ℂ) 1).of_isClosed_subset
+        ((isClosed_le continuous_const (continuous_id.sub continuous_const).norm).inter
+          (isClosed_le (continuous_id.sub continuous_const).norm continuous_const))
+        (fun z hz ↦ by simpa [mem_closedBall, dist_eq_norm] using hz.2)
+    rw [integral_annulus_eq_integral_circleMap hε.le hε1.le
+        (hcont_ann.integrableOn_compact hcomp_ann),
       integral_annulus_eq_integral_circleMap zero_le_one ((one_le_inv₀ hε).mpr hε1.le)
-        hcont_w.continuousOn]
+        hw_int.integrableOn]
     let g : ℝ → ℝ := fun s ↦ s * ∫ θ in -π..π, complexAreaDensity σ w (circleMap 0 s θ)
     have hg_cont : ContinuousOn g (Icc 1 ε⁻¹) :=
       continuousOn_id.mul (continuousOn_circleIntegral zero_le_one hcont_w.continuousOn)

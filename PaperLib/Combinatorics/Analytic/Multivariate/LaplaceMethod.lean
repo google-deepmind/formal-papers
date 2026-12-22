@@ -49,6 +49,12 @@ sharpness benchmarks.
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -60,7 +66,7 @@ private lemma integral_mulVec_det' {d : ℕ} {E : Type*} [NormedAddCommGroup E] 
     {A : Matrix (Fin d) (Fin d) ℝ} (hA : IsUnit A.det) {s : Set (Fin d → ℝ)} (hs : MeasurableSet s)
     (g : (Fin d → ℝ) → E) :
     ∫ x in (fun y ↦ A.mulVec y) '' s, g x = ∫ y in s, |A.det| • g (A.mulVec y) := by
-  let L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) := (Matrix.toLin' A).toContinuousLinearMap
+  let L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) := A.mulVecLin.toContinuousLinearMap
   have hinj : Set.InjOn L s := fun x _ y _ hxy ↦ by
     have hmul : A.mulVec (x - y) = 0 := by simpa [L, Matrix.mulVec_sub, sub_eq_zero] using hxy
     have hinv : A⁻¹.mulVec (A.mulVec (x - y)) = 0 := by rw [hmul, Matrix.mulVec_zero]
@@ -69,7 +75,7 @@ private lemma integral_mulVec_det' {d : ℕ} {E : Type*} [NormedAddCommGroup E] 
   change ∫ x in L '' s, g x = _
   rw [integral_image_eq_integral_abs_det_fderiv_smul volume hs
     (fun _ _ ↦ L.hasFDerivAt.hasFDerivWithinAt) hinj g]
-  have hdet : L.det = A.det := LinearMap.det_toLin' A
+  have hdet : L.det = A.det := Matrix.det_mulVecLin A
   simp_rw [hdet]; rfl
 
 private lemma dot_mulVec_left' {d : ℕ} {R : Type*} [CommSemiring R]
@@ -164,8 +170,8 @@ private lemma countable_finsupp_nat (d : ℕ) : Countable (Fin d →₀ ℕ) :=
 
 private def antidiagonalFiberEquiv {d : ℕ} (n : Fin d →₀ ℕ) :
     ↥(Finset.antidiagonal n) ≃ {p : (Fin d →₀ ℕ) × (Fin d →₀ ℕ) // p.1 + p.2 = n} :=
-  ⟨fun s ↦ ⟨s.1, Finset.mem_antidiagonal.mp s.2⟩,
-   fun s ↦ ⟨s.1, Finset.mem_antidiagonal.mpr s.2⟩,
+  ⟨fun s ↦ ⟨s.val, Finset.mem_antidiagonal.mp s.property⟩,
+   fun s ↦ ⟨s.val, Finset.mem_antidiagonal.mpr s.property⟩,
    fun _ ↦ rfl, fun _ ↦ rfl⟩
 
 /-- Closed-polydisc absolute convergence is preserved under Cauchy multiplication. -/
@@ -180,7 +186,7 @@ theorem OnClosedPolydisc.mul {d : ℕ} {F G : MvPowerSeries (Fin d) ℝ} {r : Fi
   let e := Equiv.sigmaFiberEquiv (fun p : (Fin d →₀ ℕ) × (Fin d →₀ ℕ) ↦ p.1 + p.2)
   have hsig : Summable
       (fun s : Σ n : Fin d →₀ ℕ, {p : (Fin d →₀ ℕ) × (Fin d →₀ ℕ) // p.1 + p.2 = n} ↦
-        af s.2.1.1 * ag s.2.1.2) := e.summable_iff.mpr hprod
+        af s.2.val.1 * ag s.2.val.2) := e.summable_iff.mpr hprod
   have hfib : Summable (fun n : Fin d →₀ ℕ ↦
       ∑ p ∈ Finset.antidiagonal n, af p.1 * ag p.2) := by
     refine hsig.sigma.congr fun n ↦ ?_
@@ -197,7 +203,7 @@ theorem OnClosedPolydisc.mul {d : ℕ} {F G : MvPowerSeries (Fin d) ℝ} {r : Fi
     _ = ∑ p ∈ Finset.antidiagonal n, af p.1 * ag p.2 := by
         rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun p hp ↦ ?_
         rw [← Finset.mem_antidiagonal.mp hp, abs_mul]
-        simp only [af, ag, Finsupp.add_apply, pow_add, Finset.prod_mul_distrib]; ring
+        simp only [af, ag, add_apply, pow_add, Finset.prod_mul_distrib]; ring
 
 /-- Closed-polydisc absolute convergence is preserved under natural powers. -/
 theorem OnClosedPolydisc.pow {d : ℕ} {B : MvPowerSeries (Fin d) ℝ} {r : Fin d → ℝ}
@@ -252,7 +258,7 @@ theorem evalComplex_mul {d : ℕ} {F G : MvPowerSeries (Fin d) ℝ} {r : Fin d �
   rw [Finset.sum_coe_sort (Finset.antidiagonal n) (fun p ↦ cf p.1 * cg p.2)]
   refine Finset.sum_congr rfl fun p hp ↦ ?_
   rw [← Finset.mem_antidiagonal.mp hp]
-  simp only [cf, cg, Finsupp.add_apply, pow_add, Finset.prod_mul_distrib, Complex.ofReal_mul]
+  simp only [cf, cg, add_apply, pow_add, Finset.prod_mul_distrib, Complex.ofReal_mul]
   ring
 
 /-- Complex evaluation of a natural power on a closed polydisc equals the power of the
@@ -372,7 +378,7 @@ private lemma torusTerm_eq {d : ℕ} (r : Fin d → ℝ) (n κ : Fin d →₀ �
       ∏ j : Fin d, (((r j : ℂ) ^ (n j) / (r j : ℂ) ^ (κ j)) *
         Complex.exp (Complex.I * (((n j : ℤ) - (κ j : ℤ) : ℤ) : ℂ) * (θ j : ℂ))) := by
   rw [← Finset.prod_div_distrib]; refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simp only [Complex.torusPoint_apply, mul_pow, ← Complex.exp_nat_mul]
+  simp only [Complex.torusPoint_apply, mul_pow, ← Complex.exp_natCast_mul]
   rw [mul_div_mul_comm, ← Complex.exp_sub]; congr 2; push_cast; ring
 
 private noncomputable def torusSeriesTerm {d : ℕ} (F : MvPowerSeries (Fin d) ℝ) (r : Fin d → ℝ)

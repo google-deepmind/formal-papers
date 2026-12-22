@@ -196,10 +196,10 @@ private lemma degree_top_fin {m : ℕ} (v : Fin (m + 1))
     @SimpleGraph.degree (Fin (m + 1)) ⊤ v inst = m := by
   rw [← @SimpleGraph.card_neighborSet_eq_degree _ _ _ inst,
     @Fintype.card_congr _ _ inst (Finset.univ.erase v).fintypeCoeSort
-      { toFun := fun x ↦ ⟨x.1, Finset.mem_erase.mpr
-          ⟨((SimpleGraph.mem_neighborSet _ _ _).mp x.2).ne', Finset.mem_univ _⟩⟩
-        invFun := fun x ↦ ⟨x.1, (SimpleGraph.mem_neighborSet _ _ _).mpr
-          ((SimpleGraph.top_adj _ _).mpr (Finset.mem_erase.mp x.2).1.symm)⟩
+      { toFun := fun x ↦ ⟨x.val, Finset.mem_erase.mpr
+          ⟨((SimpleGraph.mem_neighborSet _ _ _).mp x.property).ne', Finset.mem_univ _⟩⟩
+        invFun := fun x ↦ ⟨x.val, (SimpleGraph.mem_neighborSet _ _ _).mpr
+          ((SimpleGraph.top_adj _ _).mpr (Finset.mem_erase.mp x.property).1.symm)⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }]
   simp
@@ -234,24 +234,24 @@ theorem exists_mem_and_not_mem_maxDegLeFinGraphLanguage (d : ℕ) :
 
 private lemma count_range_eq_card_filter (m : ℕ) (P : ℕ → Bool) :
     ((List.range m).filter P).length =
-      ((Finset.univ : Finset (Fin m)).filter fun i ↦ P i.1 = true).card := by
+      ((Finset.univ : Finset (Fin m)).filter fun i ↦ P i.val = true).card := by
   classical
-  have hfr : ((List.finRange m).filter fun i ↦ P i.1).length =
-      ((Finset.univ : Finset (Fin m)).filter fun i ↦ P i.1 = true).card := by
+  have hfr : ((List.finRange m).filter fun i ↦ P i.val).length =
+      ((Finset.univ : Finset (Fin m)).filter fun i ↦ P i.val = true).card := by
     rw [← List.toFinset_card_of_nodup ((List.nodup_finRange m).filter _)]; congr 1; ext i; simp
   have hmap : (List.finRange m).map Fin.val = List.range m :=
     List.ext_getElem (by simp) fun i hi _ ↦ by simp
   rw [← hfr, ← hmap, List.filter_map, List.length_map]; rfl
 
 private lemma encodeFinGraph_getD_eq (I : SimpleGraph.FinGraph) (u v : Fin I.1) :
-    (SimpleGraph.encodeFinGraph I).getD (u.1 * I.1 + v.1) false =
+    (SimpleGraph.encodeFinGraph I).getD (u.val * I.1 + v.val) false =
       (let _ := Classical.decRel I.2.Adj; decide (I.2.Adj u v)) := by
   classical
   rw [SimpleGraph.encodeFinGraph_def]
   let f : Fin I.1 → List Bool := fun a ↦
     (List.finRange I.1).map fun b ↦ (let _ := Classical.decRel I.2.Adj; decide (I.2.Adj a b))
   have hrow : ∀ (xs : List (Fin I.1)) (idx : ℕ) (hidx : idx < xs.length),
-      (xs.flatMap f).getD (idx * I.1 + v.1) false =
+      (xs.flatMap f).getD (idx * I.1 + v.val) false =
         (let _ := Classical.decRel I.2.Adj; decide (I.2.Adj (xs[idx]'hidx) v)) := by
     intro xs; induction xs with
     | nil => intro _ h; cases h
@@ -261,16 +261,16 @@ private lemma encodeFinGraph_getD_eq (I : SimpleGraph.FinGraph) (u v : Fin I.1) 
       cases idx with
       | zero =>
         simp only [List.flatMap_cons, Nat.zero_mul, Nat.zero_add, List.getElem_cons_zero]
-        rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [hlenf]; exact v.2),
-          ← List.getD_eq_getElem?_getD, List.getD_eq_getElem _ _ (by rw [hlenf]; exact v.2)]
+        rw [List.getD_eq_getElem?_getD, List.getElem?_append_left (by rw [hlenf]; exact v.isLt),
+          ← List.getD_eq_getElem?_getD, List.getD_eq_getElem _ _ (by rw [hlenf]; exact v.isLt)]
         simp [f]
       | succ k =>
         simp only [List.flatMap_cons, List.getElem_cons_succ, List.getD_eq_getElem?_getD]
         rw [List.getElem?_append_right (by rw [hlenf, Nat.succ_mul]; omega)]
-        simp only [hlenf, show (k + 1) * I.1 + v.1 - I.1 = k * I.1 + v.1 by
+        simp only [hlenf, show (k + 1) * I.1 + v.val - I.1 = k * I.1 + v.val by
           rw [Nat.succ_mul]; omega, ← List.getD_eq_getElem?_getD]
         exact ih k (by simpa using hidx)
-  simpa [f] using hrow (List.finRange I.1) u.1 (by simp)
+  simpa [f] using hrow (List.finRange I.1) u.val (by simp)
 
 private lemma computableInPolyTime_finGraph_bits :
     ComputableInPolyTime SimpleGraph.encodeFinGraph (id : List Bool → List Bool)
@@ -292,7 +292,7 @@ private lemma degree_eq_count_range (I : SimpleGraph.FinGraph) [DecidableRel I.2
     (v : Fin I.1) :
     I.2.degree v =
       ((List.range I.1).filter fun u ↦
-        (SimpleGraph.encodeFinGraph I).getD (v.1 * I.1 + u) false).length := by
+        (SimpleGraph.encodeFinGraph I).getD (v.val * I.1 + u) false).length := by
   classical
   rw [count_range_eq_card_filter, ← SimpleGraph.card_neighborFinset_eq_degree]
   congr 1; ext u
@@ -321,7 +321,7 @@ theorem inP_maxDegLeFinGraphLanguage (d : ℕ) :
   simp only [hasMaxDegBool, List.all_eq_true, List.mem_range, decide_eq_true_eq,
     mem_maxDegLeFinGraphLanguage_iff]
   exact ⟨fun h v hv ↦ by rw [← degree_eq_count_range I ⟨v, hv⟩]; exact h ⟨v, hv⟩,
-    fun h v ↦ by rw [degree_eq_count_range I v]; exact h v.1 v.2⟩
+    fun h v ↦ by rw [degree_eq_count_range I v]; exact h v.val v.isLt⟩
 
 /-! ### Section 4: Planar Graph Decision Language and Non-Vacuity Witnesses -/
 
@@ -378,7 +378,7 @@ private lemma isTopologicallyPlanar_fin_iff_exists_planarRotation {n : ℕ} (hn 
     have hconn : M.Connected := (SimpleGraph.isVertexConnected_two_iff.mp h2).2.1
     have hnoiso : ∀ u : Fin n, ∃ v : Fin n, M.Adj u v := fun u ↦ by
       obtain ⟨w, huw⟩ : ∃ w : Fin n, u ≠ w :=
-        if hu0 : u.1 = 0 then
+        if hu0 : u.val = 0 then
           ⟨⟨1, by omega⟩, fun h ↦ by have := congrArg Fin.val h; dsimp at this; omega⟩
         else ⟨⟨0, by omega⟩, fun h ↦ hu0 (congrArg Fin.val h)⟩
       obtain ⟨p⟩ := hconn u w
@@ -477,7 +477,7 @@ private lemma cycleIdx_step_and_lt {α : Type*} [Finite α] (σ : Equiv.Perm α)
         rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply, ← pow_add, ← pow_add,
           Nat.sub_add_cancel hbk, hk_eq] at h1
         have hk_le : k ≤ k - b + a := Nat.sInf_le (s := {k : ℕ | (σ ^ k) target = x}) h1; omega
-    let f : Fin (k + 1) → α := fun i ↦ (σ ^ i.1) target
+    let f : Fin (k + 1) → α := fun i ↦ (σ ^ i.val) target
     have hinj : Function.Injective f := fun i₁ i₂ heq ↦ by
       by_contra hne; rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
       · exact hlt_ne hlt (by omega) heq
@@ -607,23 +607,23 @@ private lemma computableInPolyTime_verifyPlanarGraph :
 /-! ### Section 7: Soundness of `verifyPlanarLarge` -/
 
 private lemma numDarts_eq_natCard_dart {n : ℕ} (hn : 0 < n) (M : SimpleGraph (Fin n))
-    {madj : ℕ → ℕ} (hmadj : ∀ x y : Fin n, M.Adj x y ↔ madj (x.1 * n + y.1) = 1) :
+    {madj : ℕ → ℕ} (hmadj : ∀ x y : Fin n, M.Adj x y ↔ madj (x.val * n + y.val) = 1) :
     ((List.range (n * n)).filter fun k ↦ decide (madj ((k / n) * n + k % n) = 1)).length =
       Nat.card M.Dart := by
   classical
   have hk_id : ∀ k : ℕ, (k / n) * n + k % n = k := fun k ↦ by
     rw [Nat.mul_comm]; exact Nat.div_add_mod k n
-  let e : M.Dart ≃ {k : Fin (n * n) // madj k.1 = 1} :=
-    { toFun := fun d ↦ ⟨⟨d.fst.1 * n + d.snd.1, (div_mod_stride d.fst.2 d.snd.2).1⟩,
+  let e : M.Dart ≃ {k : Fin (n * n) // madj k.val = 1} :=
+    { toFun := fun d ↦ ⟨⟨d.fst.val * n + d.snd.val, (div_mod_stride d.fst.isLt d.snd.isLt).1⟩,
         (hmadj d.fst d.snd).mp d.adj⟩
       invFun := fun k ↦
-        ⟨(⟨k.1.1 / n, Nat.div_lt_of_lt_mul k.1.2⟩, ⟨k.1.1 % n, Nat.mod_lt _ hn⟩),
-          (hmadj _ _).mpr (by dsimp only; rw [hk_id]; exact k.2)⟩
+        ⟨(⟨k.val.val / n, Nat.div_lt_of_lt_mul k.val.isLt⟩, ⟨k.val.val % n, Nat.mod_lt _ hn⟩),
+          (hmadj _ _).mpr (by dsimp only; rw [hk_id]; exact k.property)⟩
       left_inv := fun ⟨⟨x, y⟩, _⟩ ↦ by
-        have hp := div_mod_stride x.2 y.2; ext <;> [exact hp.2.1; exact hp.2.2]
-      right_inv := fun ⟨k, _⟩ ↦ Subtype.ext (Fin.ext (hk_id k.1)) }
+        have hp := div_mod_stride x.isLt y.isLt; ext <;> [exact hp.2.1; exact hp.2.2]
+      right_inv := fun ⟨k, _⟩ ↦ Subtype.ext (Fin.ext (hk_id k.val)) }
   rw [count_range_eq_card_filter, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  congr 1; ext k; simp [hk_id k.1]
+  congr 1; ext k; simp [hk_id k.val]
 
 private lemma verifyPlanarLarge_sound {I : SimpleGraph.FinGraph} {w : List Bool}
     (hn : 5 ≤ I.1) (hV : verifyPlanarLarge I w = true) : I.2.IsTopologicallyPlanar := by
@@ -647,41 +647,42 @@ private lemma verifyPlanarLarge_sound {I : SimpleGraph.FinGraph} {w : List Bool}
     rw [hp.2.1, hp.2.2] at h
     exact ⟨h.1.1, h.1.2, fun hbit ↦ h.2.resolve_left (by rw [hbit]; decide)⟩
   let M : SimpleGraph (Fin n) :=
-    { Adj := fun x y ↦ tokField w N 6 (x.1 * n + y.1) = 1
-      symm := ⟨fun x y hxy ↦ (hpair_graph x.2 y.2).2.1.symm.trans hxy⟩
-      loopless := ⟨fun x hx ↦ by rw [hcNoLoop x.1 x.2] at hx; cases hx⟩ }
-  have hGM : G ≤ M := fun x y hxy ↦ (hpair_graph x.2 y.2).2.2
+    { Adj := fun x y ↦ tokField w N 6 (x.val * n + y.val) = 1
+      symm := ⟨fun x y hxy ↦ (hpair_graph x.isLt y.isLt).2.1.symm.trans hxy⟩
+      loopless := ⟨fun x hx ↦ by rw [hcNoLoop x.val x.isLt] at hx; cases hx⟩ }
+  have hGM : G ≤ M := fun x y hxy ↦ (hpair_graph x.isLt y.isLt).2.2
     (by rw [encodeFinGraph_getD_eq ⟨n, G⟩ x y, decide_eq_true_eq]; exact hxy)
   let z₀ : Fin n := ⟨0, hn_pos⟩
-  have hreach0 : ∀ (m : ℕ) (u : Fin n), tokField w N 2 u.1 = m → M.Reachable z₀ u := fun m ↦
+  have hreach0 : ∀ (m : ℕ) (u : Fin n), tokField w N 2 u.val = m → M.Reachable z₀ u := fun m ↦
     Nat.strongRecOn m fun m ih u hdep ↦
-      (hcTree u.1 u.2).elim (fun hu0 ↦ by rw [show u = z₀ from Fin.ext hu0])
+      (hcTree u.val u.isLt).elim (fun hu0 ↦ by rw [show u = z₀ from Fin.ext hu0])
         fun ⟨⟨hpar_lt, hpar_adj⟩, hpar_dep⟩ ↦
-          (ih _ (hdep ▸ hpar_dep) ⟨tokField w N 1 u.1, hpar_lt⟩ rfl).trans
+          (ih _ (hdep ▸ hpar_dep) ⟨tokField w N 1 u.val, hpar_lt⟩ rfl).trans
             (show M.Adj u ⟨_, hpar_lt⟩ from hpar_adj).symm.reachable
   have hconn : M.Connected :=
     { preconnected := fun x y ↦ (hreach0 _ x rfl).symm.trans (hreach0 _ y rfl), nonempty := ⟨z₀⟩ }
   let baseDart : Fin n → M.Dart := fun u ↦
-    ⟨(u, ⟨tokField w N 3 u.1, (hcBase u.1 u.2).1⟩), (hcBase u.1 u.2).2⟩
+    ⟨(u, ⟨tokField w N 3 u.val, (hcBase u.val u.isLt).1⟩), (hcBase u.val u.isLt).2⟩
   have hnoiso : ∀ u : Fin n, ∃ v : Fin n, M.Adj u v := fun u ↦ ⟨(baseDart u).snd, (baseDart u).adj⟩
   have of_dart_all (Q : ℕ → ℕ → Prop)
       (h : ∀ k < N, ¬tokField w N 6 ((k / n) * n + k % n) = 1 ∨ Q (k / n) (k % n))
-      (d : M.Dart) : Q d.fst.1 d.snd.1 := by
-    have hp := div_mod_stride d.fst.2 d.snd.2; have hk := h (d.fst.1 * n + d.snd.1) hp.1
+      (d : M.Dart) : Q d.fst.val d.snd.val := by
+    have hp := div_mod_stride d.fst.isLt d.snd.isLt; have hk := h (d.fst.val * n + d.snd.val) hp.1
     rw [hp.2.1, hp.2.2] at hk; exact hk.resolve_left (not_not.mpr d.adj)
   have hd_rot := of_dart_all (fun u v ↦ tokField w N 7 (u * n + v) < n ∧
     tokField w N 6 (u * n + tokField w N 7 (u * n + v)) = 1) hcRotClosed
   let rotFun : M.Dart → M.Dart := fun d ↦
-    ⟨(d.fst, ⟨tokField w N 7 (d.fst.1 * n + d.snd.1), (hd_rot d).1⟩), (hd_rot d).2⟩
+    ⟨(d.fst, ⟨tokField w N 7 (d.fst.val * n + d.snd.val), (hd_rot d).1⟩), (hd_rot d).2⟩
   have hrot_inj : Function.Injective rotFun := fun d₁ d₂ heq ↦ by
     have hfst : (rotFun d₁).fst = (rotFun d₂).fst := congrArg (fun d : M.Dart ↦ d.fst) heq
-    have hsnd : (rotFun d₁).snd.1 = (rotFun d₂).snd.1 := congrArg (fun d : M.Dart ↦ d.snd.1) heq
+    have hsnd : (rotFun d₁).snd.val = (rotFun d₂).snd.val :=
+        congrArg (fun d : M.Dart ↦ d.snd.val) heq
     dsimp only [rotFun] at hfst hsnd; rw [hfst] at hsnd
-    have hp1 := div_mod_stride d₂.fst.2 d₁.snd.2; have hp2 := div_mod_stride hp1.1 d₂.snd.2
-    have hq := hcRotInj ((d₂.fst.1 * n + d₁.snd.1) * n + d₂.snd.1) hp2.1
+    have hp1 := div_mod_stride d₂.fst.isLt d₁.snd.isLt; have hp2 := div_mod_stride hp1.1 d₂.snd.isLt
+    have hq := hcRotInj ((d₂.fst.val * n + d₁.snd.val) * n + d₂.snd.val) hp2.1
     rw [hp2.2.1, hp2.2.2, hp1.2.1, hp1.2.2] at hq
-    have ha1 : tokField w N 6 (d₂.fst.1 * n + d₁.snd.1) = 1 := hfst ▸ d₁.adj
-    have ha2 : tokField w N 6 (d₂.fst.1 * n + d₂.snd.1) = 1 := d₂.adj
+    have ha1 : tokField w N 6 (d₂.fst.val * n + d₁.snd.val) = 1 := hfst ▸ d₁.adj
+    have ha2 : tokField w N 6 (d₂.fst.val * n + d₂.snd.val) = 1 := d₂.adj
     ext <;> [exact congrArg Fin.val hfst; exact hq.resolve_left (by simp [ha1, ha2, hsnd])]
   let rot : Equiv.Perm M.Dart :=
     Equiv.ofBijective rotFun (Finite.injective_iff_bijective.mp hrot_inj)
@@ -690,47 +691,49 @@ private lemma verifyPlanarLarge_sound {I : SimpleGraph.FinGraph} {w : List Bool}
   have hrot_sc_base : ∀ (u : Fin n) (d : M.Dart), d.fst = u → rot.SameCycle d (baseDart u) := by
     intro u d hdu
     refine sameCycle_of_rank_step rot (baseDart u)
-      (fun x ↦ tokField w N 8 (x.fst.1 * n + x.snd.1))
+      (fun x ↦ tokField w N 8 (x.fst.val * n + x.snd.val))
       (S := {x : M.Dart | x.fst = u}) (fun x hx ↦ (hrot_fst x).trans hx) (fun x hx ↦ ?_) hdu
     rcases of_dart_all (fun u v ↦ tokField w N 7 (u * n + v) = tokField w N 3 u ∨
       tokField w N 8 (u * n + v) < tokField w N 8 (u * n + tokField w N 7 (u * n + v)))
       hcRotCyc x with hEq | hlt
     · left; ext
       · rw [hrot_fst]; exact congrArg Fin.val hx
-      · change (rotFun x).snd.1 = tokField w N 3 u.1
+      · change (rotFun x).snd.val = tokField w N 3 u.val
         dsimp only [rotFun]; rw [hEq, congrArg Fin.val hx]
     · right; rw [hrot_apply]; exact hlt
   have hrot_sameCycle : ∀ d₁ d₂ : M.Dart, d₁.fst = d₂.fst → rot.SameCycle d₁ d₂ :=
     fun d₁ d₂ hfst ↦ (hrot_sc_base d₁.fst d₁ rfl).trans (hrot_sc_base d₁.fst d₂ hfst.symm).symm
   set F := tokField w N 0 0
   set φ : Equiv.Perm M.Dart := SimpleGraph.dartRev M * rot
-  have hφ_fst : ∀ d : M.Dart, (φ d).fst.1 = tokField w N 7 (d.fst.1 * n + d.snd.1) := fun d ↦ by
-    change (rot d).snd.1 = _; rw [hrot_apply]
+  have hφ_fst : ∀ d : M.Dart, (φ d).fst.val = tokField w N 7 (d.fst.val * n + d.snd.val) :=
+      fun d ↦ by
+    change (rot d).snd.val = _; rw [hrot_apply]
   have hφ_snd : ∀ d : M.Dart, (φ d).snd = d.fst := fun d ↦ hrot_fst d
   have hd_fid := of_dart_all (fun u v ↦ tokField w N 9 (u * n + v) < F ∧
     tokField w N 9 (tokField w N 7 (u * n + v) * n + u) = tokField w N 9 (u * n + v)) hcFaceInv
-  let faceId : M.Dart → Fin F := fun d ↦ ⟨tokField w N 9 (d.fst.1 * n + d.snd.1), (hd_fid d).1⟩
+  let faceId : M.Dart → Fin F := fun d ↦ ⟨tokField w N 9 (d.fst.val * n + d.snd.val), (hd_fid d).1⟩
   have hfaceId_φ : ∀ d : M.Dart, faceId (φ d) = faceId d := fun d ↦ Fin.ext (by
-    change tokField w N 9 ((φ d).fst.1 * n + (φ d).snd.1) = _; rw [hφ_fst, hφ_snd, (hd_fid d).2])
+    change tokField w N 9 ((φ d).fst.val * n + (φ d).snd.val) =
+        _; rw [hφ_fst, hφ_snd, (hd_fid d).2])
   let rootDart : Fin F → M.Dart := fun f ↦
-    have hr := hcFaceRoot f.1 f.2
-    ⟨(⟨tokField w N 4 f.1, hr.1.1.1⟩, ⟨tokField w N 5 f.1, hr.1.1.2⟩), hr.1.2⟩
+    have hr := hcFaceRoot f.val f.isLt
+    ⟨(⟨tokField w N 4 f.val, hr.1.1.1⟩, ⟨tokField w N 5 f.val, hr.1.1.2⟩), hr.1.2⟩
   have hφ_sc_root : ∀ (f : Fin F) (d : M.Dart), faceId d = f → φ.SameCycle d (rootDart f) := by
     intro f d hdf
     refine sameCycle_of_rank_step φ (rootDart f)
-      (fun x ↦ tokField w N 10 (x.fst.1 * n + x.snd.1))
+      (fun x ↦ tokField w N 10 (x.fst.val * n + x.snd.val))
       (S := {x : M.Dart | faceId x = f}) (fun x hx ↦ (hfaceId_φ x).trans hx) (fun x hx ↦ ?_) hdf
     have hc := of_dart_all (fun u v ↦
       (tokField w N 7 (u * n + v) = tokField w N 4 (tokField w N 9 (u * n + v)) ∧
         u = tokField w N 5 (tokField w N 9 (u * n + v))) ∨
       tokField w N 10 (u * n + v) < tokField w N 10 (tokField w N 7 (u * n + v) * n + u))
       hcFaceCyc x
-    rw [show tokField w N 9 (x.fst.1 * n + x.snd.1) = f.1 from congrArg Fin.val hx] at hc
+    rw [show tokField w N 9 (x.fst.val * n + x.snd.val) = f.val from congrArg Fin.val hx] at hc
     rcases hc with ⟨hru, hrv⟩ | hlt
     · left; ext <;> [rw [hφ_fst]; rw [hφ_snd]] <;> assumption
     · right; rw [hφ_fst, hφ_snd]; exact hlt
   have horb_φ := orbitCount_eq_of_section φ faceId rootDart hfaceId_φ hφ_sc_root
-    fun f ↦ Fin.ext (hcFaceRoot f.1 f.2).2
+    fun f ↦ Fin.ext (hcFaceRoot f.val f.isLt).2
   have horb_rot := orbitCount_eq_of_section rot (fun d ↦ d.fst) baseDart hrot_fst hrot_sc_base
     fun _ ↦ rfl
   have horb_rev := (SimpleGraph.dartRev_isPerfectMatching M).two_mul_orbitCount
@@ -774,9 +777,10 @@ private lemma exists_planarCert_of_isTopologicallyPlanar (n : ℕ) (G : SimpleGr
   have hex_walk (x : Fin n) : ({d : ℕ | ∃ p : M.Walk z₀ x, p.length = d}).Nonempty :=
     ⟨(hconn z₀ x).some.length, (hconn z₀ x).some, rfl⟩
   have hdep_lt (x : Fin n) : depFin x < n := by
-    let q := (hconn z₀ x).some.toPath; have hle : depFin x ≤ q.1.length := Nat.sInf_le ⟨q.1, rfl⟩
-    have hsup := q.2.support_nodup.length_le_card
-    rw [q.1.length_support, Fintype.card_fin] at hsup; omega
+    let q := (hconn z₀ x).some.toPath; have hle : depFin x ≤ q.val.length :=
+        Nat.sInf_le ⟨q.val, rfl⟩
+    have hsup := q.property.support_nodup.length_le_card
+    rw [q.val.length_support, Fintype.card_fin] at hsup; omega
   have hpar_step (x : Fin n) (hx0 : x ≠ z₀) : ∃ y : Fin n, M.Adj x y ∧ depFin y < depFin x := by
     obtain ⟨p, hp_len⟩ := Nat.sInf_mem (hex_walk x)
     have hrev_len : p.reverse.length = depFin x := by rw [SimpleGraph.Walk.length_reverse, hp_len]
@@ -791,8 +795,8 @@ private lemma exists_planarCert_of_isTopologicallyPlanar (n : ℕ) (G : SimpleGr
   have hcard_dart : Nat.card M.Dart ≤ N := by
     rw [Nat.card_eq_fintype_card]; let f : M.Dart → Fin n × Fin n := fun d ↦ (d.fst, d.snd)
     have hinj : Function.Injective f := fun d₁ d₂ h ↦ by
-      ext <;> [exact congrArg (fun p : Fin n × Fin n ↦ p.1.1) h;
-        exact congrArg (fun p : Fin n × Fin n ↦ p.2.1) h]
+      ext <;> [exact congrArg (fun p : Fin n × Fin n ↦ p.1.val) h;
+        exact congrArg (fun p : Fin n × Fin n ↦ p.2.val) h]
     simpa [N, Fintype.card_prod, Fintype.card_fin] using Fintype.card_le_of_injective f hinj
   let vrkDart : M.Dart → ℕ := fun d ↦ cycleIdx P.rot (baseDart d.fst) d
   have hvrk_prop (d : M.Dart) :
@@ -829,56 +833,59 @@ private lemma exists_planarCert_of_isTopologicallyPlanar (n : ℕ) (G : SimpleGr
     if h : idx / n < n ∧ idx % n < n then
       if ha : M.Adj ⟨idx / n, h.1⟩ ⟨idx % n, h.2⟩ then fn ⟨(⟨idx / n, h.1⟩, ⟨idx % n, h.2⟩), ha⟩
       else 0 else 0
-  have hwd (fn : M.Dart → ℕ) (d : M.Dart) : withDart fn (d.fst.1 * n + d.snd.1) = fn d := by
-    rcases d with ⟨⟨x, y⟩, hadj⟩; have hp := div_mod_stride x.2 y.2
-    dsimp only [withDart]; simp [hp.2.1, hp.2.2, x.2, y.2, hadj]
+  have hwd (fn : M.Dart → ℕ) (d : M.Dart) : withDart fn (d.fst.val * n + d.snd.val) = fn d := by
+    rcases d with ⟨⟨x, y⟩, hadj⟩; have hp := div_mod_stride x.isLt y.isLt
+    dsimp only [withDart]; simp [hp.2.1, hp.2.2, x.isLt, y.isLt, hadj]
   let slot : ℕ → ℕ → ℕ := fun b idx ↦ match b with
-    | 0 => F | 1 => if h : idx < n then (parFin ⟨idx, h⟩).1 else 0
+    | 0 => F | 1 => if h : idx < n then (parFin ⟨idx, h⟩).val else 0
     | 2 => if h : idx < n then depFin ⟨idx, h⟩ else 0
-    | 3 => if h : idx < n then (baseDart ⟨idx, h⟩).snd.1 else 0
-    | 4 => if h : idx < F then (rootDart ⟨idx, h⟩).fst.1 else 0
-    | 5 => if h : idx < F then (rootDart ⟨idx, h⟩).snd.1 else 0
-    | 6 => withDart (fun _ ↦ 1) idx | 7 => withDart (fun d ↦ (P.rot d).snd.1) idx
-    | 8 => withDart vrkDart idx | 9 => withDart (fun d ↦ (fidDart d).1) idx
+    | 3 => if h : idx < n then (baseDart ⟨idx, h⟩).snd.val else 0
+    | 4 => if h : idx < F then (rootDart ⟨idx, h⟩).fst.val else 0
+    | 5 => if h : idx < F then (rootDart ⟨idx, h⟩).snd.val else 0
+    | 6 => withDart (fun _ ↦ 1) idx | 7 => withDart (fun d ↦ (P.rot d).snd.val) idx
+    | 8 => withDart vrkDart idx | 9 => withDart (fun d ↦ (fidDart d).val) idx
     | 10 => withDart frkDart idx | _ => 0
   obtain ⟨w, hw_len, hw_tok⟩ := exists_encoded_grid N slot
   have hF_tok : tokField w N 0 0 = F := hw_tok (by omega) hN_pos hF_le
   have htok_eq {b idx val : ℕ} (hb : b < 11) (hi : idx < N) (hs : slot b idx = val)
       (hv : val ≤ N) : tokField w N b idx = val := (hw_tok hb hi (hs ▸ hv)).trans hs
-  have hpar_tok (x : Fin n) : tokField w N 1 x.1 = (parFin x).1 :=
-    htok_eq (by omega) (x.2.trans_le hn_le_N) (by simp [slot, x.2]) ((parFin x).2.le.trans hn_le_N)
-  have hdep_tok (x : Fin n) : tokField w N 2 x.1 = depFin x :=
-    htok_eq (by omega) (x.2.trans_le hn_le_N) (by simp [slot, x.2]) ((hdep_lt x).le.trans hn_le_N)
-  have hbase_tok (x : Fin n) : tokField w N 3 x.1 = (baseDart x).snd.1 :=
-    htok_eq (by omega) (x.2.trans_le hn_le_N) (by simp [slot, x.2])
-      ((baseDart x).snd.2.le.trans hn_le_N)
-  have hru_tok (f : Fin F) : tokField w N 4 f.1 = (rootDart f).fst.1 :=
-    htok_eq (by omega) (f.2.trans_le hF_le) (by simp [slot, f.2])
-      ((rootDart f).fst.2.le.trans hn_le_N)
-  have hrv_tok (f : Fin F) : tokField w N 5 f.1 = (rootDart f).snd.1 :=
-    htok_eq (by omega) (f.2.trans_le hF_le) (by simp [slot, f.2])
-      ((rootDart f).snd.2.le.trans hn_le_N)
-  have hmadj_eq (x y : Fin n) : tokField w N 6 (x.1 * n + y.1) = if M.Adj x y then 1 else 0 := by
-    have hp := div_mod_stride x.2 y.2
+  have hpar_tok (x : Fin n) : tokField w N 1 x.val = (parFin x).val :=
+    htok_eq (by omega) (x.isLt.trans_le hn_le_N) (by simp [slot, x.isLt])
+        ((parFin x).isLt.le.trans hn_le_N)
+  have hdep_tok (x : Fin n) : tokField w N 2 x.val = depFin x :=
+    htok_eq (by omega) (x.isLt.trans_le hn_le_N) (by simp [slot, x.isLt])
+        ((hdep_lt x).le.trans hn_le_N)
+  have hbase_tok (x : Fin n) : tokField w N 3 x.val = (baseDart x).snd.val :=
+    htok_eq (by omega) (x.isLt.trans_le hn_le_N) (by simp [slot, x.isLt])
+      ((baseDart x).snd.isLt.le.trans hn_le_N)
+  have hru_tok (f : Fin F) : tokField w N 4 f.val = (rootDart f).fst.val :=
+    htok_eq (by omega) (f.isLt.trans_le hF_le) (by simp [slot, f.isLt])
+      ((rootDart f).fst.isLt.le.trans hn_le_N)
+  have hrv_tok (f : Fin F) : tokField w N 5 f.val = (rootDart f).snd.val :=
+    htok_eq (by omega) (f.isLt.trans_le hF_le) (by simp [slot, f.isLt])
+      ((rootDart f).snd.isLt.le.trans hn_le_N)
+  have hmadj_eq (x y : Fin n) : tokField w N 6 (x.val * n + y.val) =
+      if M.Adj x y then 1 else 0 := by
+    have hp := div_mod_stride x.isLt y.isLt
     refine htok_eq (by omega) hp.1 ?_ (by split_ifs <;> omega)
     dsimp only [slot, withDart]; rw [hp.2.1, hp.2.2]
-    by_cases ha : M.Adj x y <;> simp [x.2, y.2, ha]
-  have hmadj_iff (x y : Fin n) : M.Adj x y ↔ tokField w N 6 (x.1 * n + y.1) = 1 := by
+    by_cases ha : M.Adj x y <;> simp [x.isLt, y.isLt, ha]
+  have hmadj_iff (x y : Fin n) : M.Adj x y ↔ tokField w N 6 (x.val * n + y.val) = 1 := by
     rw [hmadj_eq]; by_cases ha : M.Adj x y <;> simp [ha]
   have hmadj_le {u v : ℕ} (hu : u < n) (hv : v < n) : tokField w N 6 (u * n + v) ≤ 1 := by
     rw [hmadj_eq ⟨u, hu⟩ ⟨v, hv⟩]; split_ifs <;> omega
   have hd_toks (d : M.Dart) :
-      tokField w N 7 (d.fst.1 * n + d.snd.1) = (P.rot d).snd.1 ∧
-      tokField w N 8 (d.fst.1 * n + d.snd.1) = vrkDart d ∧
-      tokField w N 9 (d.fst.1 * n + d.snd.1) = (fidDart d).1 ∧
-      tokField w N 10 (d.fst.1 * n + d.snd.1) = frkDart d := by
-    have hi := (div_mod_stride d.fst.2 d.snd.2).1
-    exact ⟨htok_eq (by omega) hi (hwd (fun d ↦ (P.rot d).snd.1) d)
-        ((P.rot d).snd.2.le.trans hn_le_N),
+      tokField w N 7 (d.fst.val * n + d.snd.val) = (P.rot d).snd.val ∧
+      tokField w N 8 (d.fst.val * n + d.snd.val) = vrkDart d ∧
+      tokField w N 9 (d.fst.val * n + d.snd.val) = (fidDart d).val ∧
+      tokField w N 10 (d.fst.val * n + d.snd.val) = frkDart d := by
+    have hi := (div_mod_stride d.fst.isLt d.snd.isLt).1
+    exact ⟨htok_eq (by omega) hi (hwd (fun d ↦ (P.rot d).snd.val) d)
+        ((P.rot d).snd.isLt.le.trans hn_le_N),
       htok_eq (by omega) hi (hwd vrkDart d) (hvrk_prop d).2.le,
-      htok_eq (by omega) hi (hwd (fun d ↦ (fidDart d).1) d) ((fidDart d).2.le.trans hF_le),
+      htok_eq (by omega) hi (hwd (fun d ↦ (fidDart d).val) d) ((fidDart d).isLt.le.trans hF_le),
       htok_eq (by omega) hi (hwd frkDart d) (hfrk_prop d).2.le⟩
-  have dart_all (R : ℕ → ℕ → Prop) (hR : ∀ d : M.Dart, R d.fst.1 d.snd.1) :
+  have dart_all (R : ℕ → ℕ → Prop) (hR : ∀ d : M.Dart, R d.fst.val d.snd.val) :
       ∀ k < N, ¬tokField w N 6 ((k / n) * n + k % n) = 1 ∨ R (k / n) (k % n) := fun k hk ↦
     if ha : tokField w N 6 ((k / n) * n + k % n) = 1 then
       Or.inr (hR ⟨(⟨k / n, Nat.div_lt_of_lt_mul hk⟩, ⟨k % n, Nat.mod_lt k hn_pos⟩),
@@ -892,11 +899,11 @@ private lemma exists_planarCert_of_isTopologicallyPlanar (n : ℕ) (G : SimpleGr
   · intro u hu; rw [hmadj_eq ⟨u, hu⟩ ⟨u, hu⟩]; simp
   · intro k hk
     let x : Fin n := ⟨k / n, Nat.div_lt_of_lt_mul hk⟩; let y : Fin n := ⟨k % n, Nat.mod_lt k hn_pos⟩
-    refine ⟨⟨hmadj_le x.2 y.2, ?_⟩, ?_⟩
+    refine ⟨⟨hmadj_le x.isLt y.isLt, ?_⟩, ?_⟩
     · rw [hmadj_eq x y, hmadj_eq y x]; by_cases hxy : M.Adj x y
       · simp [hxy, hxy.symm]
       · have hyx : ¬M.Adj y x := fun h ↦ hxy h.symm; simp [hxy, hyx]
-    · by_cases hbit : (SimpleGraph.encodeFinGraph ⟨n, G⟩).getD (x.1 * n + y.1) false = true
+    · by_cases hbit : (SimpleGraph.encodeFinGraph ⟨n, G⟩).getD (x.val * n + y.val) false = true
       · rw [encodeFinGraph_getD_eq ⟨n, G⟩ x y, decide_eq_true_eq] at hbit
         exact Or.inr ((hmadj_iff x y).mp (hGM hbit))
       · exact Or.inl (Bool.eq_false_iff.mpr hbit)
@@ -908,14 +915,14 @@ private lemma exists_planarCert_of_isTopologicallyPlanar (n : ℕ) (G : SimpleGr
       have hspec : M.Adj x (parFin x) ∧ depFin (parFin x) < depFin x := by
         dsimp only [parFin]; simp only [hx0, ↓reduceDIte]; exact (hpar_step x hx0).choose_spec
       rw [hpar_tok x, hdep_tok x, hdep_tok (parFin x)]
-      exact ⟨⟨(parFin x).2, (hmadj_iff x (parFin x)).mp hspec.1⟩, hspec.2⟩
+      exact ⟨⟨(parFin x).isLt, (hmadj_iff x (parFin x)).mp hspec.1⟩, hspec.2⟩
   · intro u hu; rw [hbase_tok ⟨u, hu⟩]
-    exact ⟨(baseDart ⟨u, hu⟩).snd.2, (hmadj_iff ⟨u, hu⟩ _).mp (baseDart ⟨u, hu⟩).adj⟩
+    exact ⟨(baseDart ⟨u, hu⟩).snd.isLt, (hmadj_iff ⟨u, hu⟩ _).mp (baseDart ⟨u, hu⟩).adj⟩
   · refine dart_all (fun u v ↦ tokField w N 7 (u * n + v) < n ∧
       tokField w N 6 (u * n + tokField w N 7 (u * n + v)) = 1) fun d ↦ ?_
     rw [(hd_toks d).1]
     have hrot_adj : M.Adj d.fst (P.rot d).snd := by have h := (P.rot d).adj; rwa [P.fst_rot d] at h
-    exact ⟨(P.rot d).snd.2, (hmadj_iff _ _).mp hrot_adj⟩
+    exact ⟨(P.rot d).snd.isLt, (hmadj_iff _ _).mp hrot_adj⟩
   · intro q hq
     have hqn : q / n < N := (Nat.div_lt_iff_lt_mul hn_pos).mpr hq
     have hu := Nat.div_lt_of_lt_mul hqn; have hv₁ := Nat.mod_lt (q / n) hn_pos
@@ -929,35 +936,35 @@ private lemma exists_planarCert_of_isTopologicallyPlanar (n : ℕ) (G : SimpleGr
       let d₂ : M.Dart := ⟨(⟨(q / n) / n, hu⟩, ⟨q % n, hv₂⟩), (hmadj_iff _ _).mpr ha2⟩
       rw [(hd_toks d₁).1, (hd_toks d₂).1] at hnx
       have hrot_eq : P.rot d₁ = P.rot d₂ := by ext <;> [rw [P.fst_rot, P.fst_rot]; exact hnx]
-      exact congrArg (fun d : M.Dart ↦ d.snd.1) (P.rot.injective hrot_eq)
+      exact congrArg (fun d : M.Dart ↦ d.snd.val) (P.rot.injective hrot_eq)
     · exact Or.inl (by simpa [Bool.and_eq_true] using hcond)
   · refine dart_all (fun u v ↦ tokField w N 7 (u * n + v) = tokField w N 3 u ∨
       tokField w N 8 (u * n + v) < tokField w N 8 (u * n + tokField w N 7 (u * n + v))) fun d ↦ ?_
-    have hvrk_nxt : tokField w N 8 (d.fst.1 * n + (P.rot d).snd.1) = vrkDart (P.rot d) := by
+    have hvrk_nxt : tokField w N 8 (d.fst.val * n + (P.rot d).snd.val) = vrkDart (P.rot d) := by
       have h := (hd_toks (P.rot d)).2.1; rwa [P.fst_rot] at h
     rw [(hd_toks d).1, (hd_toks d).2.1, hbase_tok d.fst, hvrk_nxt]
-    exact (hvrk_prop d).1.imp (congrArg fun x : M.Dart ↦ x.snd.1) id
+    exact (hvrk_prop d).1.imp (congrArg fun x : M.Dart ↦ x.snd.val) id
   · intro f hf; rw [hru_tok ⟨f, hf⟩, hrv_tok ⟨f, hf⟩]
-    refine ⟨⟨⟨(rootDart ⟨f, hf⟩).fst.2, (rootDart ⟨f, hf⟩).snd.2⟩,
+    refine ⟨⟨⟨(rootDart ⟨f, hf⟩).fst.isLt, (rootDart ⟨f, hf⟩).snd.isLt⟩,
       (hmadj_iff _ _).mp (rootDart ⟨f, hf⟩).adj⟩, ?_⟩
     rw [(hd_toks (rootDart ⟨f, hf⟩)).2.2.1, hfid_root]
   · refine dart_all (fun u v ↦ tokField w N 9 (u * n + v) < F ∧
       tokField w N 9 (tokField w N 7 (u * n + v) * n + u) = tokField w N 9 (u * n + v)) fun d ↦ ?_
-    have hfid_next : tokField w N 9 ((P.rot d).snd.1 * n + d.fst.1) = (fidDart (φ d)).1 := by
+    have hfid_next : tokField w N 9 ((P.rot d).snd.val * n + d.fst.val) = (fidDart (φ d)).val := by
       have h := (hd_toks (φ d)).2.2.1; rw [hφ_fst, hφ_snd] at h; exact h
-    rw [(hd_toks d).1, (hd_toks d).2.2.1, hfid_next, hfid_φ]; exact ⟨(fidDart d).2, rfl⟩
+    rw [(hd_toks d).1, (hd_toks d).2.2.1, hfid_next, hfid_φ]; exact ⟨(fidDart d).isLt, rfl⟩
   · refine dart_all (fun u v ↦
       (tokField w N 7 (u * n + v) = tokField w N 4 (tokField w N 9 (u * n + v)) ∧
         u = tokField w N 5 (tokField w N 9 (u * n + v))) ∨
       tokField w N 10 (u * n + v) < tokField w N 10 (tokField w N 7 (u * n + v) * n + u))
       fun d ↦ ?_
-    have hfrk_next : tokField w N 10 ((P.rot d).snd.1 * n + d.fst.1) = frkDart (φ d) := by
+    have hfrk_next : tokField w N 10 ((P.rot d).snd.val * n + d.fst.val) = frkDart (φ d) := by
       have h := (hd_toks (φ d)).2.2.2; rw [hφ_fst, hφ_snd] at h; exact h
     rw [(hd_toks d).1, (hd_toks d).2.2.1, (hd_toks d).2.2.2, hru_tok (fidDart d),
       hrv_tok (fidDart d), hfrk_next]
     rcases (hfrk_prop d).1 with hEq | hlt
-    · left; have h1 := congrArg (fun x : M.Dart ↦ x.fst.1) hEq
-      have h2 := congrArg (fun x : M.Dart ↦ x.snd.1) hEq
+    · left; have h1 := congrArg (fun x : M.Dart ↦ x.fst.val) hEq
+      have h2 := congrArg (fun x : M.Dart ↦ x.snd.val) hEq
       rw [hφ_fst] at h1; rw [hφ_snd] at h2; exact ⟨h1, h2⟩
     · exact Or.inr hlt
   · rw [numDarts_eq_natCard_dart hn_pos M hmadj_iff]

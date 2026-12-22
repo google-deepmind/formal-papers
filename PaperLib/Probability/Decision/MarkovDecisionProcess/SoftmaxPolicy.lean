@@ -21,6 +21,11 @@ parametrizations (`softmaxPolicy`, `escortLogits`, `escortFromLogits`), the orth
 row-centering projection (`rowMeanLogits`, `rowCenterLogits`), global Boltzmann–Gibbs optimality
 (`softmaxOptLogits`, Nachum et al., 2017), algebraic policy gradient (`mdpRegActionCost`,
 `mdpRegAdvantage`, `mdpStateVisitation`, `softmaxRegGrad`), and a `Fin 2` witness.
+
+## References
+
+* Wouter Jongeneel, Daniel Kuhn, Mengmeng Li, *A Large Deviations Perspective on Policy Gradient
+  Algorithms*, arXiv:2311.07411 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

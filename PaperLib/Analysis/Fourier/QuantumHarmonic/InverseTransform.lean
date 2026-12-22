@@ -4,10 +4,12 @@ public import PaperLib.Analysis.Fourier.QuantumHarmonic.Plancherel
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 
 import Mathlib.MeasureTheory.Function.AEEqOfLIntegral
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Schmidt
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.SigmaCompact
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Ext
 import TauCeti.MeasureTheory.Measure.Regular
 
@@ -17,7 +19,7 @@ import TauCeti.MeasureTheory.Measure.Regular
 Operator-valued inverse quantum Fourier transform
 $\mathcal{F}_U^{-1} : L^1(\widehat{G}, \nu_U) \to \mathcal{B}(H)$ for a strongly continuous,
 topologically irreducible, square-integrable unitary projective representation $U$ of a locally
-compact Hausdorff abelian group $G$ with regular Haar measure $\mu$ on a separable complex Hilbert
+compact Hausdorff abelian group $G$ with regular Haar measure $\mu$ on an arbitrary complex Hilbert
 space $H$ and Heisenberg multiplier $m$, where $\nu_U = (\Phi_\sigma)_*(d_U\mu)$ is the canonical
 Plancherel--Weyl dual Haar measure on $\widehat{G}$.
 
@@ -40,6 +42,11 @@ Plancherel--Weyl dual Haar measure on $\widehat{G}$.
 * `QuantumHarmonic.invQuantumFourierL1_injective`, `QuantumHarmonic.invQuantumFourierL1_eq_iff`,
   `QuantumHarmonic.ae_eq_of_invQuantumFourier_eq`: **Injectivity of the $L^1$ Inverse Quantum
   Fourier Transform**: $\mathcal{F}_U^{-1}$ is injective on $L^1(\widehat{G}, \nu_U)$.
+
+## References
+
+* Yaogan Mensah, *Spectral Barron spaces arising from quantum harmonic analysis*,
+  arXiv:2509.14676 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -58,9 +65,8 @@ section InverseBochnerAPI
 
 variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
-  {μ : Measure G} [μ.IsHaarMeasure]
+  {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
 /-- Almost-everywhere congruence of `invQuantumFourier`. -/
@@ -241,7 +247,6 @@ variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
 private lemma isCompactOperator_invQuantumFourier_of_memLp_two
@@ -341,7 +346,7 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
 private def evalBcf (y : G) : PontryaginDual G →ᵇ ℂ where
   toFun ξ := (ContinuousMonoidHom.toContinuousMap ξ y : ℂ)
   continuous_toFun :=
-    continuous_subtype_val.comp ((continuous_eval_const y).comp continuous_induced_dom)
+    continuous_subtypeVal.comp ((continuous_eval_const y).comp continuous_induced_dom)
   map_bounded' := ⟨2, fun ξ₁ ξ₂ ↦ by
     calc dist (ξ₁ y : ℂ) (ξ₂ y : ℂ) ≤ ‖(ξ₁ y : ℂ)‖ + ‖(ξ₂ y : ℂ)‖ := dist_le_norm_add_norm _ _
       _ = 1 + 1 := by simp
@@ -484,7 +489,7 @@ private lemma innerRegular_withDensity_of_isFiniteMeasure {α : Type*} [Topologi
       Set.inter_eq_left.mpr (hKAV.trans Set.inter_subset_right)]
     exact hrK
   have hac : PV ≪ νV := (withDensity_absolutelyContinuous ν w₀).restrict V
-  have hIR_PV := hac.innerRegularWRT hIR_νV.1
+  have hIR_PV := hac.innerRegularWRT hIR_νV.innerRegular
     (fun _ hK ↦ hK.measurableSet.nullMeasurableSet) (fun _ _ ↦ measure_ne_top νV _)
   have hr_PV : r < PV V := by
     dsimp only [PV]
@@ -659,7 +664,6 @@ variable {G H : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
   {μ : Measure G} [μ.IsHaarMeasure] [μ.Regular]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] [Nontrivial H]
-  [TopologicalSpace.SeparableSpace H]
   {U : G → H →L[ℂ] H} {m : G → G → Circle}
 
 /-- **Injectivity of the $L^1$ Inverse Quantum Fourier Transform** (Fulsche and Galke,
@@ -712,26 +716,42 @@ theorem invQuantumFourierL1_injective {hU : IsContUnitaryProjectiveRep U m}
       rw [hm.dualOp_def ξ, hcomm, star_mul', star_star, hxi_eval]
     simp_rw [hpt, mul_assoc] at hshift
     exact hshift
-  obtain ⟨e, he⟩ := TopologicalSpace.exists_dense_seq H
-  have hae_all : ∀ᵐ ξ ∂ν, ∀ m n : ℕ,
-      star ⟪hm.dualOp ξ (e m), e n⟫_ℂ * (f : PontryaginDual G → ℂ) ξ = 0 :=
-    ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun n ↦ hae_zero (e m) (e n)
+  obtain ⟨u, hu⟩ := exists_ne (0 : H)
+  have : ν.Regular := hm.regular_plancherelMeasure hirr hsq
+  obtain ⟨t, ⟨Kc, hKc, rfl⟩, ht_ae⟩ :=
+    (Integrable.aefinStronglyMeasurable hf_int).exists_isSigmaCompact
+  have hK_sep : ∀ n : ℕ, ∃ C : Set H, C.Countable ∧
+      (fun ξ : PontryaginDual G ↦ hm.dualOp ξ u) '' Kc n ⊆ closure C :=
+    fun n ↦ ((hKc n).image (hm.continuous_dualOp_apply u)).isSeparable
+  choose C hCc hCsub using hK_sep
+  have hae_C : ∀ n : ℕ, ∀ᵐ ξ ∂ν,
+      ∀ b ∈ C n, star ⟪hm.dualOp ξ u, b⟫_ℂ * (f : PontryaginDual G → ℂ) ξ = 0 := by
+    intro n
+    have : Countable (C n) := (hCc n).to_subtype
+    exact (ae_all_iff.mpr fun b : C n ↦ hae_zero u b.val).mono fun ξ hξ b hb ↦ hξ ⟨b, hb⟩
+  have hae_all : ∀ᵐ ξ ∂ν, ∀ n : ℕ,
+      ∀ b ∈ C n, star ⟪hm.dualOp ξ u, b⟫_ℂ * (f : PontryaginDual G → ℂ) ξ = 0 :=
+    ae_all_iff.mpr hae_C
+  have hS_meas : MeasurableSet (⋃ n, Kc n) :=
+    MeasurableSet.iUnion fun n ↦ (hKc n).isClosed.measurableSet
+  have h_out : ∀ᵐ ξ ∂ν, ξ ∉ ⋃ n, Kc n → (f : PontryaginDual G → ℂ) ξ = 0 :=
+    (ae_restrict_iff' hS_meas.compl).mp ht_ae
   apply Lp.ext
-  filter_upwards [hae_all, Lp.coeFn_zero ℂ 1 ν] with ξ hξ h0
+  filter_upwards [hae_all, h_out, Lp.coeFn_zero ℂ 1 ν] with ξ hξ hξ_out h0
   rw [h0, Pi.zero_apply]
   by_contra hf_ne
-  have hinner_dense : ∀ m n : ℕ, ⟪hm.dualOp ξ (e m), e n⟫_ℂ = 0 := fun m n ↦
-    star_eq_zero.mp ((mul_eq_zero.mp (hξ m n)).resolve_right hf_ne)
-  have hinner_all : ∀ α β : H, ⟪hm.dualOp ξ α, β⟫_ℂ = 0 := by
-    intro α β
-    have h_α_dense : ∀ n : ℕ, ⟪hm.dualOp ξ α, e n⟫_ℂ = 0 := fun n ↦
-      isClosed_eq ((hm.dualOp ξ).continuous.inner continuous_const) continuous_const
-        |>.closure_subset_iff.mpr (Set.range_subset_iff.mpr fun m ↦ hinner_dense m n) (he α)
-    exact isClosed_eq (continuous_const.inner continuous_id) continuous_const
-      |>.closure_subset_iff.mpr (Set.range_subset_iff.mpr h_α_dense) (he β)
-  obtain ⟨u, hu⟩ := exists_ne (0 : H)
-  have hu0 : hm.dualOp ξ u = 0 :=
-    ext_inner_right ℂ fun β ↦ by rw [hinner_all u β, inner_zero_left]
+  have hξ_mem : ξ ∈ ⋃ n, Kc n := by
+    by_contra hnot
+    exact hf_ne (hξ_out hnot)
+  obtain ⟨n, hξn⟩ := Set.mem_iUnion.mp hξ_mem
+  have hinner_C : ∀ b ∈ C n, ⟪hm.dualOp ξ u, b⟫_ℂ = 0 := fun b hb ↦
+    star_eq_zero.mp ((mul_eq_zero.mp (hξ n b hb)).resolve_right hf_ne)
+  have hinner_cl : ∀ y ∈ closure (C n), ⟪hm.dualOp ξ u, y⟫_ℂ = 0 :=
+    (isClosed_eq (continuous_const.inner continuous_id) continuous_const).closure_subset_iff.mpr
+      hinner_C
+  have hu0 : ⟪hm.dualOp ξ u, hm.dualOp ξ u⟫_ℂ = 0 :=
+    hinner_cl _ (hCsub n ⟨ξ, hξn, rfl⟩)
+  rw [inner_self_eq_zero] at hu0
   have hnorm := hm.norm_dualOp_apply ξ u
   rw [hu0, norm_zero] at hnorm
   exact hu (norm_eq_zero.mp hnorm.symm)

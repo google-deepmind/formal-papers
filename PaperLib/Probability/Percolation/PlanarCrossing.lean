@@ -290,19 +290,20 @@ private lemma measurableSet_reachable_edgeRestrictedOpenGraph (E : Set gridGraph
   have hH_edge : H.edgeSet = Subtype.val '' E := by
     rw [edgeSet_fromEdgeSet, sdiff_eq_left]
     exact Set.disjoint_left.mpr fun _ ⟨e', _, he'⟩ hd ↦
-      gridGraphZ2.not_isDiag_of_mem_edgeSet (he' ▸ e'.2) hd
-  have hsub : H.edgeSet ⊆ gridGraphZ2.edgeSet := by rw [hH_edge]; rintro _ ⟨e', _, rfl⟩; exact e'.2
+      gridGraphZ2.not_isDiag_of_mem_edgeSet (he' ▸ e'.property) hd
+  have hsub : H.edgeSet ⊆ gridGraphZ2.edgeSet := by
+      rw [hH_edge]; rintro _ ⟨e', _, rfl⟩; exact e'.property
   let restrictCfg : (gridGraphZ2.edgeSet → Bool) → (H.edgeSet → Bool) :=
-    fun ω e ↦ ω ⟨e.1, hsub e.2⟩
+    fun ω e ↦ ω ⟨e.val, hsub e.property⟩
   have hmeas : Measurable restrictCfg :=
     Measurable.of_eval fun (e : H.edgeSet) ↦
-      measurable_pi_apply (⟨e.1, hsub e.2⟩ : gridGraphZ2.edgeSet)
+      measurable_pi_apply (⟨e.val, hsub e.property⟩ : gridGraphZ2.edgeSet)
   have hgraph : ∀ ω, H.bondOpenGraph (restrictCfg ω) = edgeRestrictedOpenGraph ω E := fun ω ↦ by
     ext x y; simp only [bondOpenGraph_adj, edgeRestrictedOpenGraph, restrictCfg]
     refine ⟨fun ⟨hadj, hω⟩ ↦ ?_, fun ⟨hgrid, hE, hω⟩ ↦
       ⟨H.mem_edgeSet.mp (hH_edge ▸ ⟨_, hE, rfl⟩), hω⟩⟩
     obtain ⟨e', he'E, he'val⟩ : s(x, y) ∈ Subtype.val '' E := hH_edge ▸ H.mem_edgeSet.mpr hadj
-    have hgrid : gridGraphZ2.Adj x y := gridGraphZ2.mem_edgeSet.mp (he'val ▸ e'.2)
+    have hgrid : gridGraphZ2.Adj x y := gridGraphZ2.mem_edgeSet.mp (he'val ▸ e'.property)
     exact ⟨hgrid, (Subtype.ext he'val.symm :
       (⟨s(x, y), gridGraphZ2.mem_edgeSet.mpr hgrid⟩ : gridGraphZ2.edgeSet) = e').symm ▸ he'E, hω⟩
   rw [show {ω | (edgeRestrictedOpenGraph ω E).Reachable u v} =
@@ -526,13 +527,13 @@ private lemma even_sum_degree_of_adj_closed {W : Type*} [Fintype W]
     Even (∑ v ∈ C, H.degree v) := by
   classical
   let H_C : SimpleGraph {x : W // x ∈ C} := H.induce (C : Set W)
-  have hdeg : ∀ u : {x : W // x ∈ C}, H_C.degree u = H.degree u.1 := fun u ↦ by
+  have hdeg : ∀ u : {x : W // x ∈ C}, H_C.degree u = H.degree u.val := fun u ↦ by
     rw [← SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.card_neighborFinset_eq_degree]
-    exact Finset.card_bij (fun (w : {x : W // x ∈ C}) _ ↦ w.1)
+    exact Finset.card_bij (fun (w : {x : W // x ∈ C}) _ ↦ w.val)
       (fun w hw ↦ by
         rw [SimpleGraph.mem_neighborFinset] at hw ⊢; exact hw)
       (fun _ _ _ _ h ↦ Subtype.ext h) fun w hw ↦
-        ⟨⟨w, hclosed u.1 u.2 w ((SimpleGraph.mem_neighborFinset H u.1 w).mp hw)⟩,
+        ⟨⟨w, hclosed u.val u.property w ((SimpleGraph.mem_neighborFinset H u.val w).mp hw)⟩,
           by rw [SimpleGraph.mem_neighborFinset] at hw ⊢; exact hw, rfl⟩
   rw [← Finset.sum_coe_sort C (fun v ↦ H.degree v),
     Finset.sum_congr rfl fun u _ ↦ (hdeg u).symm, H_C.sum_degrees_eq_twice_card_edges]
@@ -672,7 +673,7 @@ theorem rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing {n : ℕ} (hn
     have hS_closed : ∀ e ∈ rectPrimalEdges n, e ∈ primalEdgeBoundary S → ω e = false := by
       intro e heR heB
       obtain ⟨u, w, heuw, ⟨y, hy0, hyn, hreach⟩, hw⟩ := mem_primalEdgeBoundary.mp heB
-      have hgrid : gridGraphZ2.Adj u w := gridGraphZ2.mem_edgeSet.mp (heuw ▸ e.2)
+      have hgrid : gridGraphZ2.Adj u w := gridGraphZ2.mem_edgeSet.mp (heuw ▸ e.property)
       cases hω : ω e; · rfl
       · have he_eq : (⟨s(u, w), gridGraphZ2.mem_edgeSet.mpr hgrid⟩ : gridGraphZ2.edgeSet) = e :=
           Subtype.ext heuw.symm
@@ -683,7 +684,7 @@ theorem rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing {n : ℕ} (hn
     have hHF_edge : H_F.edgeSet = F := by
       rw [edgeSet_fromEdgeSet, sdiff_eq_left]
       exact Set.disjoint_left.mpr fun _ ⟨_, ⟨e', _, he'⟩⟩ hdiag ↦
-        gridGraphZ2.not_isDiag_of_mem_edgeSet (he' ▸ e'.2) hdiag
+        gridGraphZ2.not_isDiag_of_mem_edgeSet (he' ▸ e'.property) hdiag
     have hHF_le : H_F ≤ edgeRestrictedOpenGraph (planarDualConfigEquiv ω) (rectDualEdges n) := by
       intro u v hadj
       obtain ⟨hdB, ⟨e', he'D, he'val⟩⟩ := hHF_edge ▸ H_F.mem_edgeSet.mpr hadj
@@ -691,7 +692,7 @@ theorem rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing {n : ℕ} (hn
       have he'_eq : e' = planarDualEdgeEquiv e₀ := Subtype.val_injective (he'val.trans heq.symm)
       obtain ⟨e₁, he₁R, he₁eq⟩ := he'_eq ▸ he'D
       have he₀R : e₀ ∈ rectPrimalEdges n := planarDualEdgeEquiv.injective he₁eq ▸ he₁R
-      have hgrid : gridGraphZ2.Adj u v := gridGraphZ2.mem_edgeSet.mp (he'val ▸ e'.2)
+      have hgrid : gridGraphZ2.Adj u v := gridGraphZ2.mem_edgeSet.mp (he'val ▸ e'.property)
       have hsub : (⟨s(u, v), gridGraphZ2.mem_edgeSet.mpr hgrid⟩ : gridGraphZ2.edgeSet) = e' :=
         Subtype.ext he'val.symm
       refine ⟨hgrid, hsub ▸ he'D, ?_⟩
@@ -701,10 +702,10 @@ theorem rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing {n : ℕ} (hn
     have hVD_mem : ∀ v : ℤ × ℤ, v ∈ V_D ↔ v ∈ rectDualVertices n := fun v ↦ by
       simp only [V_D, Finset.mem_product, Finset.mem_Ico, mem_rectDualVertices]; tauto
     let H_D : SimpleGraph {v : ℤ × ℤ // v ∈ V_D} := H_F.induce (V_D : Set (ℤ × ℤ))
-    have hHD_deg : ∀ u : {v : ℤ × ℤ // v ∈ V_D}, H_D.degree u = {d ∈ F | u.1 ∈ d}.ncard := by
+    have hHD_deg : ∀ u : {v : ℤ × ℤ // v ∈ V_D}, H_D.degree u = {d ∈ F | u.val ∈ d}.ncard := by
       intro u
       rw [← SimpleGraph.card_neighborFinset_eq_degree, ← Set.ncard_coe_finset]
-      refine Set.ncard_congr (fun (w : {v : ℤ × ℤ // v ∈ V_D}) _ ↦ s(u.1, w.1))
+      refine Set.ncard_congr (fun (w : {v : ℤ × ℤ // v ∈ V_D}) _ ↦ s(u.val, w.val))
         (fun w hw ↦ by
           simp only [Finset.mem_coe, SimpleGraph.mem_neighborFinset] at hw
           exact ⟨hHF_edge ▸ H_F.mem_edgeSet.mpr hw, Sym2.mem_mk_left _ _⟩)
@@ -712,13 +713,13 @@ theorem rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing {n : ℕ} (hn
           fun ⟨h1, h2⟩ ↦ Subtype.ext (h2.trans h1))
         fun d ⟨hdF, hu⟩ ↦ by
           obtain ⟨w, rfl⟩ := Sym2.mem_iff_exists.mp hu
-          have hadjF : H_F.Adj u.1 w := H_F.mem_edgeSet.mp (hHF_edge ▸ hdF)
+          have hadjF : H_F.Adj u.val w := H_F.mem_edgeSet.mp (hHF_edge ▸ hdF)
           obtain ⟨e', he'D, he'val⟩ := hdF.2
           have hwV : w ∈ V_D := (hVD_mem w).mpr
             (mem_rectDualVertices_of_mem_rectDualEdges he'D (he'val.symm ▸ Sym2.mem_mk_right _ _))
           exact ⟨⟨w, hwV⟩, by simpa only [Finset.mem_coe, SimpleGraph.mem_neighborFinset], rfl⟩
-    let B_D : Finset {v : ℤ × ℤ // v ∈ V_D} := Finset.univ.filter fun v ↦ v.1.2 = -1
-    let T_D : Finset {v : ℤ × ℤ // v ∈ V_D} := Finset.univ.filter fun v ↦ v.1.2 = (n : ℤ) - 1
+    let B_D : Finset {v : ℤ × ℤ // v ∈ V_D} := Finset.univ.filter fun v ↦ v.val.2 = -1
+    let T_D : Finset {v : ℤ × ℤ // v ∈ V_D} := Finset.univ.filter fun v ↦ v.val.2 = (n : ℤ) - 1
     let R_B : Finset {v : ℤ × ℤ // v ∈ V_D} :=
       Finset.univ.filter fun v ↦ ∃ b ∈ B_D, H_D.Reachable b v
     have hRB_even : Even (∑ v ∈ R_B, H_D.degree v) :=
@@ -744,7 +745,7 @@ theorem rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing {n : ℕ} (hn
         refine Finset.sum_bij (fun k hk ↦ ⟨((k : ℤ), -1),
             (hVD_mem _).mpr ⟨by omega, by have := Finset.mem_range.mp hk; omega, le_rfl,
               by omega⟩⟩) (fun _ _ ↦ by simp [B_D])
-          (fun _ _ _ _ heq ↦ Int.ofNat.inj (congrArg (fun u : {v // v ∈ V_D} ↦ u.1.1) heq))
+          (fun _ _ _ _ heq ↦ Int.ofNat.inj (congrArg (fun u : {v // v ∈ V_D} ↦ u.val.1) heq))
           (fun ⟨⟨a, b⟩, hu⟩ huB ↦ by
             simp only [B_D, Finset.mem_filter, Finset.mem_univ, true_and] at huB
             have huv := (hVD_mem (a, b)).mp hu
@@ -769,14 +770,14 @@ theorem rectLRCrossing_or_planarDualConfigEquiv_rectDualTBCrossing {n : ℕ} (hn
     obtain ⟨t, htRB, htTD⟩ := hhit
     simp only [R_B, B_D, T_D, Finset.mem_filter, Finset.mem_univ, true_and] at htRB htTD
     obtain ⟨b, hbBD, hreachD⟩ := htRB
-    have hbV := (hVD_mem b.1).mp b.2; have htV := (hVD_mem t.1).mp t.2
+    have hbV := (hVD_mem b.val).mp b.property; have htV := (hVD_mem t.val).mp t.property
     have hreachOpen :
         (edgeRestrictedOpenGraph (planarDualConfigEquiv ω) (rectDualEdges n)).Reachable
-          (b.1.1, -1) (t.1.1, (n : ℤ) - 1) := by
-      rw [show (b.1.1, -1) = b.1 from Prod.ext rfl hbBD.symm,
-        show (t.1.1, (n : ℤ) - 1) = t.1 from Prod.ext rfl htTD.symm]
+          (b.val.1, -1) (t.val.1, (n : ℤ) - 1) := by
+      rw [show (b.val.1, -1) = b.val from Prod.ext rfl hbBD.symm,
+        show (t.val.1, (n : ℤ) - 1) = t.val from Prod.ext rfl htTD.symm]
       exact (hreachD.map (SimpleGraph.Embedding.induce _).toHom).mono hHF_le
-    exact ⟨b.1.1, t.1.1, hbV.1, hbV.2.1, htV.1, htV.2.1,
+    exact ⟨b.val.1, t.val.1, hbV.1, hbV.2.1, htV.1, htV.2.1,
       reachable_edgeRestrictedOpenGraph_iff.mp hreachOpen⟩
 
 /-- Set-theoretic form of primal–dual crossing complementarity: for every $n \ge 1$, the primal
@@ -919,7 +920,7 @@ theorem rectLRCrossing_one_eq :
       ⟨gridGraphZ2_adj_add_one_fst 0 0, hω⟩
     refine ⟨0, 0, le_rfl, by omega, le_rfl, by omega, Walk.cons hadj Walk.nil, fun e he ↦ ?_⟩
     rw [Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at he; subst he
-    exact ⟨(horizGridEdge 0 0).2, horizGridEdge_mem_rectPrimalEdges.mpr
+    exact ⟨(horizGridEdge 0 0).property, horizGridEdge_mem_rectPrimalEdges.mpr
       ⟨le_rfl, by omega, le_rfl, by omega⟩⟩
 
 /-- Exact crossing probability at $n = 1$:

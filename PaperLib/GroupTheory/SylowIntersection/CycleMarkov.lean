@@ -24,6 +24,11 @@ conjugate-intersection bounds for $p$-subgroups of `Equiv.Perm (Fin n)` and
 - `Equiv.Perm.card_conjInter_ne_bot_le_sum_cycleType`,
   `alternatingGroup.card_conjInter_ne_bot_le_sum_cycleType`.
 - `Equiv.Perm.natCard_cycleType_replicate_three_fin_five`.
+
+## References
+
+* Francesca Lisi, Luca Sabatini, *Sylow subgroups for distinct primes and intersection of
+  nilpotent subgroups*, arXiv:2505.21222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -76,7 +81,7 @@ theorem pow_prime_eq_one_and_ne_one_iff {n p : ℕ} [hp : Fact p.Prime] {σ : Eq
 /-- If `σ : Equiv.Perm (Fin n)` has cycle type `Multiset.replicate k p`, then its support has
 cardinality `p * k`. -/
 theorem card_support_of_cycleType_replicate {n p k : ℕ} {σ : Equiv.Perm (Fin n)}
-    (hσ : σ.cycleType = Multiset.replicate k p) : σ.support.card = p * k := by
+    (hσ : σ.cycleType = Multiset.replicate k p) : σ.supportFinset.card = p * k := by
   rw [← Equiv.Perm.sum_cycleType, hσ, Multiset.sum_replicate, smul_eq_mul, mul_comm]
 
 /-- A product of `k` disjoint transpositions has sign `(-1 : ℤˣ) ^ k`. -/
@@ -103,16 +108,16 @@ private lemma card_conj_eq_fiber {n : ℕ} {σ τ : Equiv.Perm (Fin n)}
   have hfib : Nat.card {g : Equiv.Perm (Fin n) | g * τ * g⁻¹ = σ} =
       Nat.card (Subgroup.centralizer ({τ} : Set (Equiv.Perm (Fin n)))) :=
     Nat.card_congr
-      { toFun := fun g ↦ ⟨g₀⁻¹ * g.1, Subgroup.mem_centralizer_iff.mpr fun x hx ↦ by
+      { toFun := fun g ↦ ⟨g₀⁻¹ * g.val, Subgroup.mem_centralizer_iff.mpr fun x hx ↦ by
           rw [Set.mem_singleton_iff] at hx; subst hx
-          have h4 : g.1 * x * g.1⁻¹ = g₀ * x * g₀⁻¹ := g.2.trans hg₀.symm
-          calc x * (g₀⁻¹ * g.1) = g₀⁻¹ * (g₀ * x * g₀⁻¹) * g.1 := by group
-            _ = g₀⁻¹ * (g.1 * x * g.1⁻¹) * g.1 := by rw [← h4]
-            _ = (g₀⁻¹ * g.1) * x := by group⟩
-        invFun := fun c ↦ ⟨g₀ * c.1, by
-          have hc : τ * c.1 = c.1 * τ := Subgroup.mem_centralizer_iff.mp c.2 τ rfl
-          calc (g₀ * c.1) * τ * (g₀ * c.1)⁻¹ = g₀ * (c.1 * τ) * c.1⁻¹ * g₀⁻¹ := by group
-            _ = g₀ * (τ * c.1) * c.1⁻¹ * g₀⁻¹ := by rw [← hc]
+          have h4 : g.val * x * g.val⁻¹ = g₀ * x * g₀⁻¹ := g.property.trans hg₀.symm
+          calc x * (g₀⁻¹ * g.val) = g₀⁻¹ * (g₀ * x * g₀⁻¹) * g.val := by group
+            _ = g₀⁻¹ * (g.val * x * g.val⁻¹) * g.val := by rw [← h4]
+            _ = (g₀⁻¹ * g.val) * x := by group⟩
+        invFun := fun c ↦ ⟨g₀ * c.val, by
+          have hc : τ * c.val = c.val * τ := Subgroup.mem_centralizer_iff.mp c.property τ rfl
+          calc (g₀ * c.val) * τ * (g₀ * c.val)⁻¹ = g₀ * (c.val * τ) * c.val⁻¹ * g₀⁻¹ := by group
+            _ = g₀ * (τ * c.val) * c.val⁻¹ * g₀⁻¹ := by rw [← hc]
             _ = g₀ * τ * g₀⁻¹ := by group
             _ = σ := hg₀⟩
         left_inv := fun _ ↦ Subtype.ext (by simp), right_inv := fun _ ↦ Subtype.ext (by simp) }
@@ -133,7 +138,7 @@ private lemma exists_prime_order_of_isPGroup_ne_bot {G : Type*} [Group G] [Finit
   obtain ⟨k, hk⟩ := IsPGroup.iff_card.mp hH
   have hkpos : 0 < k := Nat.pos_of_ne_zero fun h0 ↦ by rw [h0, pow_zero] at hk; omega
   obtain ⟨y, hy⟩ := exists_prime_orderOf_dvd_card' (G := H) p (hk ▸ dvd_pow_self p hkpos.ne')
-  exact ⟨y.1, y.2, by exact_mod_cast congrArg Subtype.val (show y ^ p = 1 by
+  exact ⟨y.val, y.property, by exact_mod_cast congrArg Subtype.val (show y ^ p = 1 by
     rw [← hy, pow_orderOf_eq_one]),
     fun h1 ↦ hp.out.ne_one (by rw [← hy, show y = 1 from Subtype.ext h1, orderOf_one])⟩
 
@@ -213,8 +218,10 @@ theorem card_conjInter_ne_bot_le_sum_cycleType {n p : ℕ} [hp : Fact p.Prime]
         Nat.card {σ : P | (σ : Equiv.Perm (Fin n)).cycleType = Multiset.replicate k p} := by
       rw [Nat.card_eq_fintype_card, ← Fintype.card_coe]
       exact Fintype.card_congr
-        { toFun := fun σ ↦ ⟨⟨σ.1, (Finset.mem_filter.mp σ.2).2.1⟩, (Finset.mem_filter.mp σ.2).2.2⟩
-          invFun := fun σ ↦ ⟨σ.1.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.1.2, σ.2⟩⟩
+        { toFun := fun σ ↦ ⟨⟨σ.val, (Finset.mem_filter.mp σ.property).2.1⟩,
+          (Finset.mem_filter.mp σ.property).2.2⟩
+          invFun := fun σ ↦ ⟨σ.val.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.val.property,
+            σ.property⟩⟩
           left_inv := fun _ ↦ Subtype.ext rfl, right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
     rw [hPk_eq, hCk_eq k, div_mul_eq_mul_div, mul_div_assoc']))
 
@@ -252,14 +259,14 @@ theorem card_conjInter_ne_bot_le_sum_cycleType {n p : ℕ} (hn : 2 ≤ n) [hp : 
         Nat.card {g : Equiv.Perm (Fin n) | P ⊓ MulAut.conj g • P ≠ ⊥} := by
     let mapG : {g : alternatingGroup (Fin n) | P_A ⊓ MulAut.conj g • P_A ≠ ⊥} →
         {g : Equiv.Perm (Fin n) | P ⊓ MulAut.conj g • P ≠ ⊥} := fun g ↦
-      ⟨g.1.1, fun hbot ↦ g.2 <| (Subgroup.eq_bot_iff_forall _).mpr fun x hx ↦ by
+      ⟨g.val.val, fun hbot ↦ g.property <| (Subgroup.eq_bot_iff_forall _).mpr fun x hx ↦ by
         obtain ⟨y, hy, hyx⟩ := hx.2
-        have hxP : (x : Equiv.Perm (Fin n)) ∈ P ⊓ MulAut.conj g.1.1 • P :=
-          ⟨⟨x, hx.1, rfl⟩, y.1, ⟨y, hy, rfl⟩, congrArg Subtype.val hyx⟩
+        have hxP : (x : Equiv.Perm (Fin n)) ∈ P ⊓ MulAut.conj g.val.val • P :=
+          ⟨⟨x, hx.1, rfl⟩, y.val, ⟨y, hy, rfl⟩, congrArg Subtype.val hyx⟩
         rw [hbot] at hxP; exact Subtype.ext hxP⟩
     exact Nat.card_le_card_of_injective mapG fun _ _ hab ↦
       Subtype.ext (Subtype.ext (congrArg (fun x :
-        {g : Equiv.Perm (Fin n) | P ⊓ MulAut.conj g • P ≠ ⊥} ↦ x.1) hab))
+        {g : Equiv.Perm (Fin n) | P ⊓ MulAut.conj g • P ≠ ⊥} ↦ x.val) hab))
   have hAcard : (Nat.card (alternatingGroup (Fin n)) : ℝ) =
       (Nat.card (Equiv.Perm (Fin n)) : ℝ) / 2 := by
     have h2R : (2 : ℝ) * (Nat.card (alternatingGroup (Fin n)) : ℝ) =
@@ -280,15 +287,15 @@ theorem card_conjInter_ne_bot_le_sum_cycleType {n p : ℕ} (hn : 2 ≤ n) [hp : 
           Multiset.replicate k p} =
       Nat.card {σ : P | (σ : Equiv.Perm (Fin n)).cycleType = Multiset.replicate k p} :=
     Nat.card_congr
-      { toFun := fun σ ↦ ⟨⟨σ.1.1.1, ⟨σ.1.1, σ.1.2, rfl⟩⟩, σ.2⟩
+      { toFun := fun σ ↦ ⟨⟨σ.val.val.val, ⟨σ.val.val, σ.val.property, rfl⟩⟩, σ.property⟩
         invFun := fun σ ↦
-          have hmemA : (σ.1 : Equiv.Perm (Fin n)) ∈ alternatingGroup (Fin n) := by
-            obtain ⟨y, _, hy⟩ := σ.1.2; exact hy ▸ y.2
-          have hmemPA : (⟨σ.1.1, hmemA⟩ : alternatingGroup (Fin n)) ∈ P_A := by
-            obtain ⟨y, hy, hy'⟩ := σ.1.2
-            exact (show (⟨σ.1.1, hmemA⟩ : alternatingGroup (Fin n)) = y from
+          have hmemA : (σ.val : Equiv.Perm (Fin n)) ∈ alternatingGroup (Fin n) := by
+            obtain ⟨y, _, hy⟩ := σ.val.property; exact hy ▸ y.property
+          have hmemPA : (⟨σ.val.val, hmemA⟩ : alternatingGroup (Fin n)) ∈ P_A := by
+            obtain ⟨y, hy, hy'⟩ := σ.val.property
+            exact (show (⟨σ.val.val, hmemA⟩ : alternatingGroup (Fin n)) = y from
               Subtype.ext hy'.symm).symm ▸ hy
-          ⟨⟨⟨σ.1.1, hmemA⟩, hmemPA⟩, σ.2⟩
+          ⟨⟨⟨σ.val.val, hmemA⟩, hmemPA⟩, σ.property⟩
         left_inv := fun _ ↦ Subtype.ext (Subtype.ext (Subtype.ext rfl))
         right_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl) }
   split_ifs with hcond
@@ -296,9 +303,10 @@ theorem card_conjInter_ne_bot_le_sum_cycleType {n p : ℕ} (hn : 2 ≤ n) [hp : 
   · push Not at hcond; rcases hcond with ⟨rfl, hodd⟩
     have hemp : IsEmpty {σ : P | (σ : Equiv.Perm (Fin n)).cycleType = Multiset.replicate k 2} :=
       ⟨fun σ ↦ by
-        obtain ⟨y, _, hy⟩ := σ.1.2
+        obtain ⟨y, _, hy⟩ := σ.val.property
         exact Nat.not_even_iff_odd.mpr hodd
-          ((Equiv.Perm.mem_alternatingGroup_of_cycleType_replicate_two σ.2).mp (hy ▸ y.2))⟩
+          ((Equiv.Perm.mem_alternatingGroup_of_cycleType_replicate_two σ.property).mp
+            (hy ▸ y.property))⟩
     rw [Nat.card_of_isEmpty]; simp
 
 end alternatingGroup

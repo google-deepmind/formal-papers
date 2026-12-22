@@ -78,6 +78,12 @@ concrete evaluations on finite left-zero bands:
   `PaperLib.Semigroup.rank_monoid_eq_rank_nonOne_add_one`,
   `PaperLib.Semigroup.rank_eq_card_of_mul_eq_left`,
   `PaperLib.Semigroup.rank_withOne_eq_card_add_one_of_mul_eq_left`.
+
+## References
+
+* B. Ali, M. A. Jada, M. M. Zubairu, *On the Ranks of Semigroup of Order-preserving or
+  Order-reversing Partial Contraction Mappings on a Finite Chain*, arXiv:2206.15299 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,7 +261,7 @@ theorem rank_closure_finset_le_card {S : Type*} [Semigroup S] (A : Finset S) :
     PaperLib.Semigroup.rank (_root_.Subsemigroup.closure (A : Set S)) ≤ A.card := by
   classical
   let H := _root_.Subsemigroup.closure (A : Set S)
-  let f : {x // x ∈ A} → H := fun x ↦ ⟨x.1, _root_.Subsemigroup.subset_closure x.2⟩
+  let f : {x // x ∈ A} → H := fun x ↦ ⟨x.val, _root_.Subsemigroup.subset_closure x.property⟩
   let B : Finset H := A.attach.image f
   have hB : _root_.Subsemigroup.closure (B : Set H) = ⊤ := by
     rw [eq_top_iff]
@@ -425,7 +431,7 @@ theorem rank_add_card_le_rank_of_unit_subsemigroup {S ι : Type*} [Semigroup S] 
     rank U + I.card ≤ rank S := by
   classical
   refine le_rank_iff.mpr fun A hA ↦ ?_
-  let g : {a // a ∈ A.filter (· ∈ U)} → U := fun a ↦ ⟨a.1, (Finset.mem_filter.mp a.2).2⟩
+  let g : {a // a ∈ A.filter (· ∈ U)} → U := fun a ↦ ⟨a.val, (Finset.mem_filter.mp a.property).2⟩
   let B : Finset U := (A.filter (· ∈ U)).attach.image g
   have hBset : (B : Set U) = {u : U | (u : S) ∈ (A : Set S)} := by
     ext ⟨u, huU⟩
@@ -506,7 +512,7 @@ theorem rank_monoid_eq_rank_nonOne_add_one {M : Type*} [Monoid M] (I : Subsemigr
     let A : Finset M := insert 1 (B.image Subtype.val)
     have h1not : (1 : M) ∉ B.image Subtype.val := fun h1 ↦ by
       obtain ⟨b, _, hb1⟩ := Finset.mem_image.mp h1
-      exact hmemI.mp b.2 hb1
+      exact hmemI.mp b.property hb1
     have hAtop : Subsemigroup.closure (A : Set M) = ⊤ := eq_top_iff.mpr fun x _ ↦ by
       by_cases hx : x = 1
       · exact hx ▸ Subsemigroup.subset_closure (Finset.mem_coe.mpr (Finset.mem_insert_self 1 _))
@@ -545,7 +551,7 @@ theorem rank_monoid_eq_rank_nonOne_add_one {M : Type*} [Monoid M] (I : Subsemigr
       Subsemigroup.closure_le.mpr fun a ha ↦
         hmemI.mpr (Finset.ne_of_mem_erase (Finset.mem_coe.mp ha))
     let f : {a // a ∈ A.erase 1} → I :=
-      fun a ↦ ⟨a.1, hmemI.mpr (Finset.ne_of_mem_erase a.2)⟩
+      fun a ↦ ⟨a.val, hmemI.mpr (Finset.ne_of_mem_erase a.property)⟩
     let B : Finset I := (A.erase 1).attach.image f
     have hBtop : Subsemigroup.closure (B : Set I) = ⊤ := eq_top_iff.mpr fun ⟨w, hwI⟩ _ ↦ by
       have hwA : w ∈ Subsemigroup.closure (A : Set M) := by rw [hA]; trivial

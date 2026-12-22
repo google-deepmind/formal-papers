@@ -39,6 +39,11 @@ $p$-algebras):
   `FirstOrder.Language.not_leeAlgebra_satisfies_leeEquation_of_lt`,
   `FirstOrder.Language.models_leeVariety_iff_mem_classS_classP`,
   `FirstOrder.Language.models_leeVariety_iff_mem_classHSP`
+
+## References
+
+* Zalán Gyenis, *Two questions of Kowalski-Słomczyńska*, arXiv:2607.19414 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -139,7 +144,7 @@ theorem compl_bot (n : ℕ) : (⊥ : LeeAlgebra n)ᶜ = ⊤ := rfl
 
 theorem compl_singleton {n : ℕ} (i : Fin n) :
     (ofFinset ({i} : Finset (Fin n)))ᶜ = ofFinset ({i}ᶜ) :=
-  compl_ofFinset_of_ne_empty (Finset.singleton_ne_empty i)
+  compl_ofFinset_of_ne_empty (Finset.singleton_nonempty i).ne_empty
 
 instance instComplPseudocomplementedLattice (n : ℕ) :
     ComplPseudocomplementedLattice (LeeAlgebra n) where
@@ -190,8 +195,8 @@ def embedOfLE {m n : ℕ} (hmn : m ≤ n) :
           exact congrArg ofFinset (Subsingleton.elim _ _)
   · have hmPos : 0 < m := Nat.pos_of_ne_zero hm
     let block : Fin m → Finset (Fin n) := fun i ↦
-      if i.1 + 1 < m then {⟨i.1, Nat.lt_of_lt_of_le i.2 hmn⟩}
-      else Finset.univ.filter fun k : Fin n ↦ m - 1 ≤ k.1
+      if i.val + 1 < m then {⟨i.val, Nat.lt_of_lt_of_le i.isLt hmn⟩}
+      else Finset.univ.filter fun k : Fin n ↦ m - 1 ≤ k.val
     have hblock_ne : ∀ i : Fin m, (block i).Nonempty := fun i ↦ by
       dsimp only [block]; split_ifs
       · exact ⟨_, Finset.mem_singleton_self _⟩
@@ -202,15 +207,15 @@ def embedOfLE {m n : ℕ} (hmn : m ≤ n) :
       · rw [Finset.mem_singleton] at hki hkj
         exact hij (Fin.ext (congrArg (Fin.val : Fin n → ℕ) (hki.symm.trans hkj)))
       · rw [Finset.mem_singleton] at hki; rw [Finset.mem_filter] at hkj
-        have hval : k.1 = i.1 := congrArg Fin.val hki; have hkj2 : m - 1 ≤ k.1 := hkj.2; omega
+        have hval : k.val = i.val := congrArg Fin.val hki; have hkj2 : m - 1 ≤ k.val := hkj.2; omega
       · rw [Finset.mem_filter] at hki; rw [Finset.mem_singleton] at hkj
-        have hval : k.1 = j.1 := congrArg Fin.val hkj; have hki2 : m - 1 ≤ k.1 := hki.2; omega
+        have hval : k.val = j.val := congrArg Fin.val hkj; have hki2 : m - 1 ≤ k.val := hki.2; omega
       · exact hij (Fin.ext (by omega))
     have hblock_cover : (Finset.univ : Finset (Fin m)).biUnion block = Finset.univ := by
       ext k; simp only [Finset.mem_biUnion, Finset.mem_univ, true_and]
       refine ⟨fun _ ↦ trivial, fun _ ↦ ?_⟩
-      by_cases hk : k.1 < m - 1
-      · refine ⟨⟨k.1, by omega⟩, ?_⟩
+      by_cases hk : k.val < m - 1
+      · refine ⟨⟨k.val, by omega⟩, ?_⟩
         dsimp only [block]; split_ifs <;> [exact Finset.mem_singleton_self _; omega]
       · refine ⟨⟨m - 1, by omega⟩, ?_⟩
         dsimp only [block]
@@ -350,13 +355,13 @@ private lemma exists_eq_bot_of_pairwise_disjoint_leeAlgebra {m k : ℕ} (hmk : m
     ∃ r : Fin (k + 2), w r = ⊥ := by
   by_contra hno; push Not at hno
   by_cases htop : ∃ r₀ : Fin (k + 2), w r₀ = ⊤
-  · obtain ⟨r₀, hr₀⟩ := htop; have hr₀2 := r₀.2
-    let r₁ : Fin (k + 2) := ⟨(r₀.1 + 1) % (k + 2), Nat.mod_lt _ (Nat.succ_pos (k + 1))⟩
+  · obtain ⟨r₀, hr₀⟩ := htop; have hr₀2 := r₀.isLt
+    let r₁ : Fin (k + 2) := ⟨(r₀.val + 1) % (k + 2), Nat.mod_lt _ (Nat.succ_pos (k + 1))⟩
     have hrne : r₁ ≠ r₀ := fun h ↦ by
       have hval := congrArg Fin.val h; dsimp [r₁] at hval
-      by_cases hlt : r₀.1 + 1 < k + 2
+      by_cases hlt : r₀.val + 1 < k + 2
       · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-      · have heq : r₀.1 + 1 = k + 2 := by omega
+      · have heq : r₀.val + 1 = k + 2 := by omega
         rw [heq, Nat.mod_self] at hval; omega
     exact hno r₁ (by calc w r₁ = w r₁ ⊓ ⊤ := (inf_top_eq _).symm
       _ = w r₁ ⊓ w r₀ := by rw [hr₀]
@@ -367,7 +372,7 @@ private lemma exists_eq_bot_of_pairwise_disjoint_leeAlgebra {m k : ℕ} (hmk : m
       | top => exact absurd hr (htop r) | coe s => exact ⟨s, rfl⟩
     choose S hS using hex
     have hSne : ∀ r : Fin (k + 2), (S r).Nonempty := fun r ↦
-      Finset.nonempty_iff_ne_empty.mpr fun hempty ↦
+      Finset.ne_empty_iff_nonempty.mp fun hempty ↦
         hno r (by rw [hS r, hempty, LeeAlgebra.ofFinset_empty])
     choose f hf using hSne
     have hfinj : Function.Injective f := fun r₁ r₂ hfr ↦ by
@@ -458,7 +463,7 @@ theorem not_leeAlgebra_satisfies_leeEquation_of_lt {m n : ℕ} (hmn : m < n) :
     rw [LeeAlgebra.compl_singleton, ← LeeAlgebra.ofFinset_sup] at hv
     exact LeeAlgebra.ofFinset_ne_top _ hv
   | succ k =>
-    let emb : Fin (k + 1) → Fin n := fun i ↦ ⟨i.1, Nat.lt_trans i.2 hmn⟩
+    let emb : Fin (k + 1) → Fin n := fun i ↦ ⟨i.val, Nat.lt_trans i.isLt hmn⟩
     have hemb_inj : Function.Injective emb := fun i j hij ↦ Fin.ext (Fin.mk.inj hij)
     let extra : Fin n := ⟨k + 1, hmn⟩
     have hextra_ne : ∀ j : Fin (k + 1), extra ≠ emb j := fun j h ↦ by
@@ -479,12 +484,12 @@ theorem not_leeAlgebra_satisfies_leeEquation_of_lt {m n : ℕ} (hmn : m < n) :
           by_cases ht : t = ∅
           · subst ht; exact ⟨{emb a}ᶜ, by simp [v],
               Finset.mem_compl.mpr (Finset.notMem_singleton.mpr (hextra_ne a))⟩
-          · obtain ⟨st, hst, hexT⟩ := ih (Finset.nonempty_iff_ne_empty.mpr ht)
+          · obtain ⟨st, hst, hexT⟩ := ih (Finset.ne_empty_iff_nonempty.mp ht)
             rw [Finset.inf_insert, hst, ← LeeAlgebra.ofFinset_inf]
             exact ⟨{emb a}ᶜ ∩ st, rfl, Finset.mem_inter.mpr
               ⟨Finset.mem_compl.mpr (Finset.notMem_singleton.mpr (hextra_ne a)), hexT⟩⟩
       obtain ⟨s, hs, hexS⟩ := hinf Finset.univ ⟨0, Finset.mem_univ 0⟩
-      rw [hs, LeeAlgebra.compl_ofFinset_of_ne_empty (Finset.nonempty_iff_ne_empty.mp ⟨extra, hexS⟩)]
+      rw [hs, LeeAlgebra.compl_ofFinset_of_ne_empty (Finset.Nonempty.ne_empty ⟨extra, hexS⟩)]
       exact LeeAlgebra.ofFinset_ne_top _
     have hterm_ne_top : ∀ i : Fin (k + 1),
         ((v i)ᶜ ⊓ (Finset.univ.erase i).inf v)ᶜ ≠ ⊤ := fun i ↦ by
@@ -495,7 +500,7 @@ theorem not_leeAlgebra_satisfies_leeEquation_of_lt {m n : ℕ} (hmn : m < n) :
           (Finset.singleton_subset_iff.mpr (Finset.mem_compl.mpr (Finset.notMem_singleton.mpr hij)))
       have hne_bot : (v i)ᶜ ⊓ (Finset.univ.erase i).inf v ≠ ⊥ := fun hbot ↦ by
         rw [hbot, le_bot_iff, ← LeeAlgebra.ofFinset_empty, LeeAlgebra.ofFinset_inj] at hle
-        exact Finset.singleton_ne_empty _ hle
+        exact (Finset.singleton_nonempty _).ne_empty hle
       exact fun htop ↦ hne_bot (PaperLib.ComplPseudocomplementedLattice.compl_eq_top_iff.mp htop)
     have hsatv := satisfiesEquation_iff.mp hsat v
     change @Term.realize pAlgLanguage (LeeAlgebra n) (pAlgStructure (LeeAlgebra n)) (Fin (k + 1))
@@ -620,9 +625,9 @@ private lemma exists_fin_maxProperFilters_of_leeEquation {B : Type w}
     obtain ⟨M, hQM, hM⟩ := exists_le_isMaxProperFilter Q hQbot; exact ⟨⟨M, hM, hQM⟩⟩
   have hno_inj : ¬ Nonempty (Fin (k + 2) ↪ U) := by
     rintro ⟨emb⟩
-    let M : Fin (k + 2) → Order.PFilter B := fun r ↦ (emb r).1
-    have hMmax : ∀ r, IsMaxProperFilter (M r) := fun r ↦ (emb r).2.1
-    have hQM : ∀ r, Q ≤ M r := fun r ↦ (emb r).2.2
+    let M : Fin (k + 2) → Order.PFilter B := fun r ↦ (emb r).val
+    have hMmax : ∀ r, IsMaxProperFilter (M r) := fun r ↦ (emb r).property.1
+    have hQM : ∀ r, Q ≤ M r := fun r ↦ (emb r).property.2
     have hMinj : Function.Injective M := fun r₁ r₂ h ↦ emb.injective (Subtype.ext h)
     have hsep : ∀ r s : Fin (k + 2), ∃ y : B, y ∈ M r ∧ (r ≠ s → y ∉ M s) := fun r s ↦ by
       by_cases hrs : r = s
@@ -679,8 +684,8 @@ private lemma exists_fin_maxProperFilters_of_leeEquation {B : Type w}
     exact hno_inj ⟨(Fin.castLEEmb hle).trans (Fintype.equivFin U).symm.toEmbedding⟩
   let eU : Fin (Fintype.card U) ≃ U := (Fintype.equivFin U).symm
   let g : Fin (k + 1) → U := fun i ↦
-    if hi : i.1 < Fintype.card U then eU ⟨i.1, hi⟩ else Classical.arbitrary U
-  refine ⟨fun i ↦ (g i).1, fun i ↦ (g i).2, fun x hx ↦ ?_⟩
+    if hi : i.val < Fintype.card U then eU ⟨i.val, hi⟩ else Classical.arbitrary U
+  refine ⟨fun i ↦ (g i).val, fun i ↦ (g i).property, fun x hx ↦ ?_⟩
   by_contra hxc
   have hnotbot : ⊥ ∉ adjoinFilter Q x := fun hbot ↦ by
     obtain ⟨q, hq, hqx⟩ := (mem_adjoinFilter_iff Q x ⊥).mp hbot; rw [inf_comm] at hqx
@@ -690,11 +695,11 @@ private lemma exists_fin_maxProperFilters_of_leeEquation {B : Type w}
   let uM : U := ({ val := M, property := ⟨hMmax, fun m hm ↦
     hQM ((mem_adjoinFilter_iff Q x m).mpr ⟨m, hm, inf_le_left⟩)⟩ } : U)
   let idx : Fin (Fintype.card U) := Fintype.equivFin U uM
-  have hidx_lt : idx.1 < k + 1 := idx.2.trans_le hcard_le
-  have hg_eq : g ⟨idx.1, hidx_lt⟩ = uM := by
-    dsimp only [g]; rw [dite_eq_left idx.2]; exact eU.apply_symm_apply uM
-  have hmem : x ∈ uM.1 := hQM ((mem_adjoinFilter_iff Q x x).mpr ⟨⊤, Q.top_mem, inf_le_right⟩)
-  rw [← hg_eq] at hmem; exact hx ⟨idx.1, hidx_lt⟩ hmem
+  have hidx_lt : idx.val < k + 1 := idx.isLt.trans_le hcard_le
+  have hg_eq : g ⟨idx.val, hidx_lt⟩ = uM := by
+    dsimp only [g]; rw [dite_eq_left idx.isLt]; exact eU.apply_symm_apply uM
+  have hmem : x ∈ uM.val := hQM ((mem_adjoinFilter_iff Q x x).mpr ⟨⊤, Q.top_mem, inf_le_right⟩)
+  rw [← hg_eq] at hmem; exact hx ⟨idx.val, hidx_lt⟩ hmem
 
 private noncomputable def pAlgHomOfPrimeFilters {B : Type*} [ComplPseudocomplementedLattice B]
     [IsDistribLattice B] {n : ℕ} (Q : Order.PFilter B) (hQ : Q.IsPrime)
@@ -756,7 +761,7 @@ private noncomputable def pAlgHomOfPrimeFilters {B : Type*} [ComplPseudocompleme
               have hi : i ∉ A x := hAx ▸ Finset.notMem_empty i; simpa [A] using hi
             simp only [hx, ↓reduceIte, hAx, LeeAlgebra.ofFinset_empty, hxc]
             exact (LeeAlgebra.compl_bot n).symm
-          · obtain ⟨i, hi⟩ := Finset.nonempty_iff_ne_empty.mpr hAx
+          · obtain ⟨i, hi⟩ := Finset.ne_empty_iff_nonempty.mp hAx
             have hxc : xᶜ ∉ Q := fun hmem ↦
               ((hP i).1.compl_mem_iff_notMem x).mp ((hP i).2 hmem) (Finset.mem_filter.mp hi).2
             simp [hx, hxc, LeeAlgebra.compl_ofFinset_of_ne_empty hAx, hA_compl] }
@@ -810,7 +815,7 @@ private lemma exists_pi_embedding_leeAlgebra_of_models {B : Type w}
         · change (if v ∈ Q then (⊤ : LeeAlgebra (k + 1)) else _) ≠ ⊤
           split_ifs; exact LeeAlgebra.ofFinset_ne_top _
     obtain ⟨φ, h1, h2⟩ := hexHom; exact ⟨φ, fun hEq ↦ h2 (hEq.symm.trans h1)⟩
-  have hsep : ∀ idx : I, ∃ φ : PAlgHom B (LeeAlgebra n), φ idx.1.1 ≠ φ idx.1.2 :=
+  have hsep : ∀ idx : I, ∃ φ : PAlgHom B (LeeAlgebra n), φ idx.val.1 ≠ φ idx.val.2 :=
     fun ⟨⟨a, b⟩, hab⟩ ↦ by
       by_cases hle : a ≤ b
       · obtain ⟨φ, hφ⟩ := hhom b a (fun hba ↦ hab (le_antisymm hle hba)); exact ⟨φ, hφ.symm⟩

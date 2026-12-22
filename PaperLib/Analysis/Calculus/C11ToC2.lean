@@ -54,6 +54,11 @@ This module develops two foundational tools for one-dimensional $C^2$ approximat
   `Real.exists_compact_c2_egorov_of_lipschitz_deriv`.
 * `Real.exists_contDiff_two_lusin_of_lipschitz_deriv`,
   `Real.exists_contDiff_two_lusin_of_locally_lipschitz_deriv`.
+
+## References
+
+* Paweł Goldstein, Piotr Hajłasz, *$\mathbf{C^2}$-Lusin approximation of convex functions: one
+  variable case*, arXiv:2505.22975 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -269,26 +274,26 @@ theorem exists_compact_c2_egorov_of_lipschitz (a b : ℝ)
     rw [Rat.cast_div, Rat.cast_one, Rat.cast_add, Rat.cast_natCast, Rat.cast_one,
       abs_of_pos (one_div_pos.mpr hm_pos)]
   let quotErr : ℝ → ℚ → ℝ := fun x q ↦ |(g (x + q) - g x) / (q : ℝ) - h x|
-  let ψ : ℕ → ℝ → ℝ := fun m x ↦ ⨆ q : Q m, quotErr x q.1
+  let ψ : ℕ → ℝ → ℝ := fun m x ↦ ⨆ q : Q m, quotErr x q.val
   have hquot_meas : ∀ q : ℚ, Measurable (fun x ↦ quotErr x q) := fun q ↦
     continuous_abs.measurable.comp
       ((((hg_cont.measurable.comp (measurable_id.add_const _)).sub hg_cont.measurable).div_const
         (q : ℝ)).sub hh_meas)
-  have hquot_bdd : ∀ (m : ℕ) (x : ℝ), BddAbove (Set.range fun q : Q m ↦ quotErr x q.1) := by
+  have hquot_bdd : ∀ (m : ℕ) (x : ℝ), BddAbove (Set.range fun q : Q m ↦ quotErr x q.val) := by
     intro m x
     refine ⟨(K : ℝ) + |h x|, ?_⟩
     rintro _ ⟨q, rfl⟩
     dsimp [quotErr]
-    have hq_ne : (q.1 : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr q.2.1
-    have hq_abs : 0 < |(q.1 : ℝ)| := abs_pos.mpr hq_ne
-    have hlip : |(g (x + q.1) - g x) / (q.1 : ℝ)| ≤ (K : ℝ) := by
+    have hq_ne : (q.val : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr q.property.1
+    have hq_abs : 0 < |(q.val : ℝ)| := abs_pos.mpr hq_ne
+    have hlip : |(g (x + q.val) - g x) / (q.val : ℝ)| ≤ (K : ℝ) := by
       rw [abs_div, div_le_iff₀ hq_abs]
-      have h1 := hK.dist_le_mul (x + q.1) x
+      have h1 := hK.dist_le_mul (x + q.val) x
       rw [Real.dist_eq, Real.dist_eq, add_sub_cancel_left] at h1
       exact h1
     exact (abs_sub _ _).trans (add_le_add_left hlip |h x|)
   have hψ_meas : ∀ m : ℕ, Measurable (ψ m) := fun m ↦
-    Measurable.iSup (fun q : Q m ↦ hquot_meas q.1)
+    Measurable.iSup (fun q : Q m ↦ hquot_meas q.val)
   have hψ_ae_tendsto : ∀ᵐ x : ℝ, Tendsto (fun m ↦ ψ m x) atTop (𝓝 0) := by
     filter_upwards [hg_ae_diff] with x hx
     rw [Metric.tendsto_atTop]
@@ -300,13 +305,13 @@ theorem exists_compact_c2_egorov_of_lipschitz (a b : ℝ)
     rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.iSup_nonneg fun q ↦ abs_nonneg _)]
     have hsup_le : ψ m x ≤ ε / 2 := by
       refine ciSup_le fun q ↦ ?_
-      have hq_ne : (q.1 : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr q.2.1
-      have hxq_ne : x + (q.1 : ℝ) ≠ x := by simp [hq_ne]
+      have hq_ne : (q.val : ℝ) ≠ 0 := Rat.cast_ne_zero.mpr q.property.1
+      have hxq_ne : x + (q.val : ℝ) ≠ x := by simp [hq_ne]
       have hm1 : 1 / ((m : ℝ) + 1) ≤ 1 / ((M : ℝ) + 1) :=
         one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.add_le_add_right hm 1)
-      have hdist : dist (x + (q.1 : ℝ)) x < r := by
+      have hdist : dist (x + (q.val : ℝ)) x < r := by
         rw [Real.dist_eq, add_sub_cancel_left]
-        exact (q.2.2.trans hm1).trans_lt hM
+        exact (q.property.2.trans hm1).trans_lt hM
       have h1 := hr hxq_ne hdist
       rw [slope_def_field, add_sub_cancel_left, Real.dist_eq] at h1
       exact h1.le

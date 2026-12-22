@@ -71,6 +71,8 @@ first term vanishes because $\Gamma(0) = 0$. Sectorial complex asymptotics reuse
 * W. Magnus, F. Oberhettinger, and R. P. Soni,
   *Formulas and Theorems for the Special Functions of Mathematical Physics*, Springer, 1966.
   DOI: `10.1007/978-3-662-11761-3`.
+* Mark Edelman, *Asymptotically periodic and bifurcation points in fractional difference maps*,
+  arXiv:2412.20877 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

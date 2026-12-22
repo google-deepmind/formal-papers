@@ -57,6 +57,11 @@ is automatically $C^3$-smooth on $U$:
 - `InnerProductSpace.contDiffOn_three_of_conformalAt_locallyLipschitzOn`: every $C^1$ conformal map
   with locally Lipschitz Fréchet derivative on an open subset of a finite-dimensional real inner
   product space of dimension at least $2$ is $C^3$ on that open subset.
+
+## References
+
+* Abhishek Pandey, *A complete classification of isometries of quasihyperbolic domains*,
+  arXiv:2611.24282 (2026) (source licensed under CC BY 4.0).
 -/
 
 namespace InnerProductSpace
@@ -458,14 +463,16 @@ private lemma locallyLipschitzOn_inner {E F : Type*} [NormedAddCommGroup E]
     calc ‖g₁ y‖ = ‖g₁ x + (g₁ y - g₁ x)‖ := by congr 1; abel
       _ ≤ ‖g₁ x‖ + ‖g₁ y - g₁ x‖ := norm_add_le _ _
       _ = ‖g₁ x‖ + dist (g₁ y) (g₁ x) := by rw [dist_eq_norm]
-      _ ≤ ‖g₁ x‖ + K₁ * r := add_le_add le_rfl (hd.trans (mul_le_mul_of_nonneg_left hyr K₁.2))
+      _ ≤ ‖g₁ x‖ + K₁ * r :=
+        add_le_add le_rfl (hd.trans (mul_le_mul_of_nonneg_left hyr K₁.val_nonneg))
   have hbd₂ : ∀ y ∈ t, ‖g₂ y‖ ≤ M₂ := fun y hy ↦ by
     have hd : dist (g₂ y) (g₂ x) ≤ K₂ * dist y x := h2t.dist_le_mul y hy x hx_t
     have hyr : dist y x ≤ r := (mem_ball.mp hy.1).le
     calc ‖g₂ y‖ = ‖g₂ x + (g₂ y - g₂ x)‖ := by congr 1; abel
       _ ≤ ‖g₂ x‖ + ‖g₂ y - g₂ x‖ := norm_add_le _ _
       _ = ‖g₂ x‖ + dist (g₂ y) (g₂ x) := by rw [dist_eq_norm]
-      _ ≤ ‖g₂ x‖ + K₂ * r := add_le_add le_rfl (hd.trans (mul_le_mul_of_nonneg_left hyr K₂.2))
+      _ ≤ ‖g₂ x‖ + K₂ * r :=
+        add_le_add le_rfl (hd.trans (mul_le_mul_of_nonneg_left hyr K₂.val_nonneg))
   set K_tot : ℝ≥0 := ⟨M₂ * K₁ + M₁ * K₂, by positivity⟩
   refine ⟨K_tot, t, ht_mem, LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ ?_⟩
   rw [Real.dist_eq]
@@ -596,7 +603,7 @@ private lemma mollified_christoffel_integral_identity
         (((ψ n).normed μ) ⋆[ContinuousLinearMap.lsmul ℝ ℝ, μ] (B₂.indicator U_H)) x :=
       congrFun (convolution_flip (L := ContinuousLinearMap.lsmul ℝ ℝ)) x
     rw [heq]
-    refine (ψ n).norm_normed_convolution_le (M := K_Df * ‖v‖) (fun y ↦ ?_) x
+    refine (ψ n).norm_normed_convolution_le (M := K_Df * ‖v‖) (Eventually.of_forall fun y ↦ ?_) x
     by_cases hy : y ∈ B₂
     · simp only [indicator_of_mem hy]
       exact hUH_norm_B₂ y hy

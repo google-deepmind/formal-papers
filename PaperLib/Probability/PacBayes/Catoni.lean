@@ -46,6 +46,11 @@ small-temperature asymptotic convergence `Φ_a⁻¹(q) → q` as `a → 0⁺`, a
 * `ProbabilityTheory.exists_pacBayes_catoni_nontrivial_witness`,
   `ProbabilityTheory.exists_catoniPhiInv_lt_of_unit`: non-uniform two-point PAC-Bayes witness on
   `Bool` and strict improvement over the fixed-temperature Hoeffding bound on `(0, 1)`.
+
+## References
+
+* Michael Sucker, Peter Ochs, *A Generalization Result for Convergence in Learning-to-Optimize*,
+  arXiv:2410.07704 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

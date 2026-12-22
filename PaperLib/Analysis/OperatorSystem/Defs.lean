@@ -4,7 +4,7 @@ public import PaperLib.Analysis.OperatorAlgebras.OperatorSpace.ArvesonExtension
 public import PaperLib.Optimization.Conic.HermitianSemidefinite
 public import PaperLib.Optimization.Conic.ProperCone
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-public import TauCeti.Analysis.CStarAlgebra.MatrixOrder
+public import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 
 import Mathlib.Analysis.Convex.Caratheodory
 import Mathlib.Analysis.Convex.Intrinsic
@@ -39,6 +39,11 @@ and the kernel-splitting unital normalization theorem.
   `Matrix.euclidJointNumericalRange`, `Matrix.mulVec_eq_zero_of_mem_interior_spectrahedralCone`,
   `Matrix.exists_unital_reduction_of_mem_interior_spectrahedralCone`:
   coordinate equivalences, classical and free LMI sets, congruence cones, and kernel splitting.
+
+## References
+
+* Martin Berger, Tom Drescher, Tim Netzer, *Classifying linear matrix inequalities via abstract
+  operator systems*, arXiv:2301.11054 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -55,7 +60,7 @@ namespace OperatorSystemOrder
 scoped instance instContinuousSMulSelfAdjoint {R A : Type*} [TopologicalSpace R]
     [TopologicalSpace A] [Star R] [TrivialStar R] [AddGroup A] [StarAddMonoid A] [SMul R A]
     [StarModule R A] [ContinuousSMul R A] : ContinuousSMul R (selfAdjoint A) :=
-  ⟨(continuous_fst.smul (continuous_subtype_val.comp continuous_snd)).subtype_mk _⟩
+  ⟨(continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _⟩
 
 /-- Pointwise `Star` structure on `WithLp p V` inherited from `V`. -/
 scoped instance instStarWithLp {p : ℝ≥0∞} {V : Type*} [Star V] : Star (WithLp p V) :=
@@ -251,10 +256,10 @@ def hermOneContinuousLinearEquiv :
   right_inv _ := rfl
   continuous_toFun := by
     let hval : Continuous (fun A : selfAdjoint (Matrix (Fin 1) (Fin 1) V) ↦
-        (A : Matrix (Fin 1) (Fin 1) V)) := continuous_subtype_val
+        (A : Matrix (Fin 1) (Fin 1) V)) := continuous_subtypeVal
     exact (hval.matrix_elem 0 0).subtype_mk _
   continuous_invFun := by
-    let hval : Continuous (fun v : selfAdjoint V ↦ (v : V)) := continuous_subtype_val
+    let hval : Continuous (fun v : selfAdjoint V ↦ (v : V)) := continuous_subtypeVal
     exact (continuous_matrix fun _ _ ↦ hval).subtype_mk _
 
 lemma hermOneContinuousLinearEquiv_def (A : selfAdjoint (Matrix (Fin 1) (Fin 1) V)) :
@@ -288,7 +293,7 @@ def hermCongr {s t : ℕ} (W : Matrix (Fin s) (Fin t) ℂ) :
     rw [hr, hr, smul_smul, smul_smul, mul_comm]
   cont := by
     let hval : Continuous (fun A : selfAdjoint (Matrix (Fin s) (Fin s) V) ↦
-        (A : Matrix (Fin s) (Fin s) V)) := continuous_subtype_val
+        (A : Matrix (Fin s) (Fin s) V)) := continuous_subtypeVal
     refine Continuous.subtype_mk (continuous_matrix fun p q ↦
       continuous_finsetSum Finset.univ fun i _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
         (hval.matrix_elem i j).const_smul (star (W i p) * W j q)) _
@@ -719,7 +724,7 @@ def euclideanSelfAdjointEquiv (d : ℕ) :
       (congrFun (congrArg WithLp.ofLp x.prop.star_eq) i)).symm
   right_inv _ := by apply (WithLp.ext_iff 2).mpr; ext i; simp
   continuous_toFun := (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦
-    Complex.continuous_re.comp ((PiLp.continuous_apply 2 _ i).comp continuous_subtype_val)
+    Complex.continuous_re.comp ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal)
   continuous_invFun := Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp <|
     continuous_pi fun i ↦ Complex.continuous_ofReal.comp (PiLp.continuous_apply 2 _ i)) _
 
@@ -756,13 +761,13 @@ def coordHermMatrixEquiv (d s : ℕ) :
   right_inv F := by ext i p q; rfl
   continuous_toFun := by
     let hval : Continuous (fun A : selfAdjoint (Matrix (Fin s) (Fin s) (EuclideanSpace ℂ (Fin d))) ↦
-        (A : Matrix (Fin s) (Fin s) (EuclideanSpace ℂ (Fin d)))) := continuous_subtype_val
+        (A : Matrix (Fin s) (Fin s) (EuclideanSpace ℂ (Fin d)))) := continuous_subtypeVal
     exact continuous_pi fun i ↦ Continuous.subtype_mk
       (continuous_matrix fun p q ↦ (PiLp.continuous_apply 2 _ i).comp (hval.matrix_elem p q)) _
   continuous_invFun := by
     let hval (i : Fin d) : Continuous (fun F : Fin d → selfAdjoint (Matrix (Fin s) (Fin s) ℂ) ↦
         (F i : Matrix (Fin s) (Fin s) ℂ)) :=
-      continuous_subtype_val.comp (continuous_apply i)
+      continuous_subtypeVal.comp (continuous_apply i)
     exact Continuous.subtype_mk (continuous_matrix fun p q ↦
       (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦ (hval i).matrix_elem p q)) _
 
@@ -848,7 +853,7 @@ def coordHermFrobeniusEquiv (d s : ℕ) :
   continuous_toFun := (PiLp.continuous_toLp 2 _).comp <| continuous_pi fun i ↦ by
     have hind : Topology.IsInducing (Matrix.HermFrobenius.toMatrix (n := Fin s)) := ⟨rfl⟩
     rw [hind.continuous_iff]
-    exact continuous_subtype_val.comp
+    exact continuous_subtypeVal.comp
       ((continuous_apply i).comp (coordHermMatrixEquiv d s).continuous)
   continuous_invFun := (coordHermMatrixEquiv d s).symm.continuous.comp <|
     continuous_pi fun i ↦ Continuous.subtype_mk

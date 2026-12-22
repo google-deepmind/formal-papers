@@ -248,7 +248,7 @@ lemma noiseOp_const (ρ c : ℝ) : noiseOp ρ (fun _ : Ω[ι] ↦ c) = fun _ ↦
   rw [noiseOp_def, Finset.sum_eq_single ∅]
   · simp
   · intro S _ hS
-    have hne : S.Nonempty := Finset.nonempty_iff_ne_empty.mpr hS
+    have hne : S.Nonempty := Finset.ne_empty_iff_nonempty.mp hS
     simp [fourierCoeff_const, hne]
   · intro h
     exact absurd (Finset.mem_univ ∅) h
@@ -318,7 +318,7 @@ theorem noiseOp_zero_param (f : Ω[ι] → ℝ) : noiseOp 0 f = fun _ ↦ cubeEx
   rw [noiseOp_def, Finset.sum_eq_single ∅]
   · simp
   · intro S _ hS
-    have hcard : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr hS)
+    have hcard : S.card ≠ 0 := Finset.card_ne_zero.mpr (Finset.ne_empty_iff_nonempty.mp hS)
     simp [zero_pow hcard]
   · intro h
     exact absurd (Finset.mem_univ ∅) h
@@ -539,10 +539,10 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 private def sliceSplitEquiv (i : ι) : Bool × ({j : ι // j ≠ i} → Bool) ≃ Ω[ι] where
   toFun p := sliceBool i p.1 p.2
-  invFun x := (x i, fun j ↦ x j.1)
+  invFun x := (x i, fun j ↦ x j.val)
   left_inv p := by
     rcases p with ⟨b, y⟩
-    refine Prod.ext (sliceBool_same i b y) (funext fun j ↦ sliceBool_of_ne i b y j.2)
+    refine Prod.ext (sliceBool_same i b y) (funext fun j ↦ sliceBool_of_ne i b y j.property)
   right_inv x := by
     ext j
     by_cases hj : j = i
@@ -594,7 +594,7 @@ private lemma noiseKernel_sliceBool (i : ι) (ρ : ℝ) (b c : Bool)
   · refine Finset.prod_bij (fun j hj ↦ ⟨j, Finset.ne_of_mem_erase hj⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun j₁ _ j₂ _ h ↦ congr_arg Subtype.val h)
-      (fun j _ ↦ ⟨j.1, Finset.mem_erase.mpr ⟨j.2, Finset.mem_univ j.1⟩, Subtype.ext rfl⟩)
+      (fun j _ ↦ ⟨j.val, Finset.mem_erase.mpr ⟨j.property, Finset.mem_univ j.val⟩, Subtype.ext rfl⟩)
       (fun j hj ↦ ?_)
     have hne : j ≠ i := Finset.ne_of_mem_erase hj
     simp [hne]
@@ -848,7 +848,7 @@ theorem hasDerivAt_noiseOp_exp_neg_zero (f : Ω[ι] → ℝ) (x : Ω[ι]) :
     funext fun t ↦ by
       rw [noiseOp_def]
       refine Finset.sum_congr rfl fun S _ ↦ ?_
-      rw [← Real.exp_nat_mul, mul_neg, neg_mul, mul_assoc]
+      rw [← Real.exp_natCast_mul, mul_neg, neg_mul, mul_assoc]
   rw [hfun, cubeLaplacian_def, ← Finset.sum_neg_distrib]
   refine HasDerivAt.fun_sum fun S _ ↦ ?_
   have hexp : HasDerivAt (fun t : ℝ ↦ Real.exp (-(S.card : ℝ) * t)) (-(S.card : ℝ)) 0 := by

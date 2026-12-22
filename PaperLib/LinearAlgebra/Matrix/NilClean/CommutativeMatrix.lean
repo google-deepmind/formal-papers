@@ -55,6 +55,8 @@ nil-clean ring $R$.
   1999, DOI: `10.1007/978-1-4612-0525-8`.
 * T. Y. Lam, *A First Course in Noncommutative Rings*, 2nd ed., Graduate Texts in Mathematics
   **131**, Springer, 2001, DOI: `10.1007/978-1-4419-8616-0`.
+* O. Bezushchak, *Derivations of rings of infinite matrices*, arXiv:2310.11509 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -319,17 +321,18 @@ private lemma finite_subring_closure_booleanRing {R : Type*} [BooleanRing R] (s 
   | @insert a s _ ih =>
     let S := Subring.closure (s : Set R)
     let _ : Finite S := ih
-    let φ : S × S → R := fun p ↦ p.1.1 + p.2.1 * a
+    let φ : S × S → R := fun p ↦ p.1.val + p.2.val * a
     let T : Subring R :=
       { carrier := Set.range φ
         mul_mem' := by
           rintro _ _ ⟨⟨x₁, y₁⟩, rfl⟩ ⟨⟨x₂, y₂⟩, rfl⟩
           refine ⟨⟨x₁ * x₂, x₁ * y₂ + y₁ * x₂ + y₁ * y₂⟩, ?_⟩
           dsimp only [φ]
-          calc x₁.1 * x₂.1 + (x₁.1 * y₂.1 + y₁.1 * x₂.1 + y₁.1 * y₂.1) * a
-              = x₁.1 * x₂.1 + (x₁.1 * y₂.1 + y₁.1 * x₂.1) * a + y₁.1 * y₂.1 * (a * a) := by
+          calc x₁.val * x₂.val + (x₁.val * y₂.val + y₁.val * x₂.val + y₁.val * y₂.val) * a
+              = x₁.val * x₂.val + (x₁.val * y₂.val + y₁.val * x₂.val) * a +
+                  y₁.val * y₂.val * (a * a) := by
                   rw [BooleanRing.mul_self a]; ring
-            _ = (x₁.1 + y₁.1 * a) * (x₂.1 + y₂.1 * a) := by ring
+            _ = (x₁.val + y₁.val * a) * (x₂.val + y₂.val * a) := by ring
         one_mem' := ⟨⟨1, 0⟩, by simp [φ]⟩
         add_mem' := by
           rintro _ _ ⟨⟨x₁, y₁⟩, rfl⟩ ⟨⟨x₂, y₂⟩, rfl⟩
@@ -357,7 +360,7 @@ instance instIsNilCleanRingOfBooleanRing {R ι : Type*} [BooleanRing R] [Fintype
     let _ : Fintype S := Fintype.ofFinite S
     let instBS : BooleanRing S :=
       { (inferInstance : _root_.Ring S) with
-        isIdempotentElem := fun x ↦ Subtype.ext (BooleanRing.mul_self x.1) }
+        isIdempotentElem := fun x ↦ Subtype.ext (BooleanRing.mul_self x.val) }
     have hncS : PaperLib.Ring.IsNilCleanRing (Matrix ι ι S) :=
       @isNilCleanRing_matrix_of_finite_booleanRing ι _ _ (Fintype.card S) S instBS _ rfl
     let A₀ : Matrix ι ι S := Matrix.of fun i j ↦

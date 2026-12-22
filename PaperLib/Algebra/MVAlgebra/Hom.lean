@@ -409,14 +409,14 @@ def gi : GaloisInsertion (span : Set A → MVSubalgebra A) SetLike.coe :=
 
 /-- Induced `MVAlgebra` instance on the subtype of an `MVSubalgebra A`. -/
 instance instMVAlgebra (S : MVSubalgebra A) : MVAlgebra S :=
-  ⟨fun x y ↦ ⟨MVAlgebra.mvAdd x.1 y.1, S.mvAdd_mem x.2 y.2⟩,
-   fun x ↦ ⟨MVAlgebra.mvNeg x.1, S.mvNeg_mem x.2⟩, ⟨MVAlgebra.mvZero, S.mvZero_mem⟩,
-   fun x y z ↦ Subtype.ext (MVAlgebra.mvAdd_assoc x.1 y.1 z.1),
-   fun x y ↦ Subtype.ext (MVAlgebra.mvAdd_comm x.1 y.1),
-   fun x ↦ Subtype.ext (MVAlgebra.mvAdd_zero x.1),
-   fun x ↦ Subtype.ext (MVAlgebra.mvNeg_neg x.1),
-   fun x ↦ Subtype.ext (MVAlgebra.mvAdd_neg_zero x.1),
-   fun x y ↦ Subtype.ext (MVAlgebra.lukasiewicz x.1 y.1)⟩
+  ⟨fun x y ↦ ⟨MVAlgebra.mvAdd x.val y.val, S.mvAdd_mem x.property y.property⟩,
+   fun x ↦ ⟨MVAlgebra.mvNeg x.val, S.mvNeg_mem x.property⟩, ⟨MVAlgebra.mvZero, S.mvZero_mem⟩,
+   fun x y z ↦ Subtype.ext (MVAlgebra.mvAdd_assoc x.val y.val z.val),
+   fun x y ↦ Subtype.ext (MVAlgebra.mvAdd_comm x.val y.val),
+   fun x ↦ Subtype.ext (MVAlgebra.mvAdd_zero x.val),
+   fun x ↦ Subtype.ext (MVAlgebra.mvNeg_neg x.val),
+   fun x ↦ Subtype.ext (MVAlgebra.mvAdd_neg_zero x.val),
+   fun x y ↦ Subtype.ext (MVAlgebra.lukasiewicz x.val y.val)⟩
 
 @[simp, norm_cast] theorem coe_mvZero (S : MVSubalgebra A) :
     ((MVAlgebra.mvZero : S) : A) = MVAlgebra.mvZero := rfl
@@ -611,10 +611,10 @@ variable {X : Type*} [TopologicalSpace X]
 /-- Pointwise `MVAlgebra` structure on continuous unit-interval functions `C(X, unitInterval)`. -/
 noncomputable instance instMVAlgebraContinuousMap : MVAlgebra C(X, unitInterval) :=
   ⟨fun f g ↦ ⟨fun x ↦ mvAdd (f x) (g x), Continuous.subtype_mk
-    ((continuous_subtype_val.comp f.continuous |>.add
-      (continuous_subtype_val.comp g.continuous)).min continuous_const) _⟩,
+    ((continuous_subtypeVal.comp f.continuous |>.add
+      (continuous_subtypeVal.comp g.continuous)).min continuous_const) _⟩,
    fun f ↦ ⟨fun x ↦ mvNeg (f x),
-    Continuous.subtype_mk (continuous_const.sub (continuous_subtype_val.comp f.continuous)) _⟩,
+    Continuous.subtype_mk (continuous_const.sub (continuous_subtypeVal.comp f.continuous)) _⟩,
    ⟨fun _ ↦ mvZero, continuous_const⟩,
    fun f g h ↦ ContinuousMap.ext fun x ↦ mvAdd_assoc (f x) (g x) (h x),
    fun f g ↦ ContinuousMap.ext fun x ↦ mvAdd_comm (f x) (g x),
@@ -900,49 +900,51 @@ namespace BooleanSkeleton
 /-- The Boolean skeleton `MVAlgebra.BooleanSkeleton A` carries a canonical `BooleanAlgebra`
 structure under the restricted MV-order, lattice operations, and negation. -/
 instance instBooleanAlgebra : BooleanAlgebra (BooleanSkeleton A) where
-  le x y := mvLe x.1 y.1
-  le_refl x := mvLe_refl x.1
+  le x y := mvLe x.val y.val
+  le_refl x := mvLe_refl x.val
   le_trans _ _ _ := mvLe_trans
   le_antisymm _ _ h1 h2 := Subtype.ext (mvLe_antisymm h1 h2)
-  sup x y := ⟨mvSup x.1 y.1, IsBoolean.mvSup x.2 y.2⟩
-  le_sup_left x y := mvLe_mvSup_left x.1 y.1
-  le_sup_right x y := mvLe_mvSup_right x.1 y.1
+  sup x y := ⟨mvSup x.val y.val, IsBoolean.mvSup x.property y.property⟩
+  le_sup_left x y := mvLe_mvSup_left x.val y.val
+  le_sup_right x y := mvLe_mvSup_right x.val y.val
   sup_le _ _ _ := mvSup_le
-  inf x y := ⟨mvInf x.1 y.1, IsBoolean.mvInf x.2 y.2⟩
-  inf_le_left x y := mvInf_le_left x.1 y.1
-  inf_le_right x y := mvInf_le_right x.1 y.1
+  inf x y := ⟨mvInf x.val y.val, IsBoolean.mvInf x.property y.property⟩
+  inf_le_left x y := mvInf_le_left x.val y.val
+  inf_le_right x y := mvInf_le_right x.val y.val
   le_inf _ _ _ := le_mvInf
   le_sup_inf x y z := by
-    change mvLe (mvInf (mvSup x.1 y.1) (mvSup x.1 z.1)) (mvSup x.1 (mvInf y.1 z.1))
+    change mvLe (mvInf (mvSup x.val y.val) (mvSup x.val z.val)) (mvSup x.val (mvInf y.val z.val))
     rw [← mvSup_mvInf_left]; exact mvLe_refl _
   top := ⟨mvOne, isBoolean_one⟩
   bot := ⟨mvZero, isBoolean_zero⟩
-  le_top x := mvLe_one x.1
-  bot_le x := zero_mvLe x.1
-  compl x := ⟨mvNeg x.1, IsBoolean.mvNeg x.2⟩
-  sdiff x y := ⟨mvInf x.1 (mvNeg y.1), IsBoolean.mvInf x.2 (IsBoolean.mvNeg y.2)⟩
-  himp x y := ⟨mvSup (mvNeg x.1) y.1, IsBoolean.mvSup (IsBoolean.mvNeg x.2) y.2⟩
+  le_top x := mvLe_one x.val
+  bot_le x := zero_mvLe x.val
+  compl x := ⟨mvNeg x.val, IsBoolean.mvNeg x.property⟩
+  sdiff x y := ⟨mvInf x.val (mvNeg y.val), IsBoolean.mvInf x.property (IsBoolean.mvNeg y.property)⟩
+  himp x y := ⟨mvSup (mvNeg x.val) y.val, IsBoolean.mvSup (IsBoolean.mvNeg x.property) y.property⟩
   inf_compl_le_bot x := by
-    change mvLe (mvInf x.1 (mvNeg x.1)) mvZero; rw [IsBoolean.mvInf_mvNeg x.2]; exact mvLe_refl _
+    change mvLe (mvInf x.val
+        (mvNeg x.val)) mvZero; rw [IsBoolean.mvInf_mvNeg x.property]; exact mvLe_refl _
   top_le_sup_compl x := by
-    change mvLe mvOne (mvSup x.1 (mvNeg x.1)); rw [IsBoolean.mvSup_mvNeg x.2]; exact mvLe_refl _
+    change mvLe mvOne (mvSup x.val
+        (mvNeg x.val)); rw [IsBoolean.mvSup_mvNeg x.property]; exact mvLe_refl _
   sdiff_eq _ _ := rfl
   himp_eq _ _ := Subtype.ext (mvSup_comm _ _)
 
-@[simp, grind =] theorem le_iff {x y : BooleanSkeleton A} : x ≤ y ↔ mvLe x.1 y.1 := Iff.rfl
+@[simp, grind =] theorem le_iff {x y : BooleanSkeleton A} : x ≤ y ↔ mvLe x.val y.val := Iff.rfl
 
 @[simp, grind =] theorem coe_bot : ((⊥ : BooleanSkeleton A) : A) = mvZero := rfl
 
 @[simp, grind =] theorem coe_top : ((⊤ : BooleanSkeleton A) : A) = mvOne := rfl
 
 @[simp, grind =] theorem coe_sup (x y : BooleanSkeleton A) :
-    ((x ⊔ y : BooleanSkeleton A) : A) = mvSup x.1 y.1 := rfl
+    ((x ⊔ y : BooleanSkeleton A) : A) = mvSup x.val y.val := rfl
 
 @[simp, grind =] theorem coe_inf (x y : BooleanSkeleton A) :
-    ((x ⊓ y : BooleanSkeleton A) : A) = mvInf x.1 y.1 := rfl
+    ((x ⊓ y : BooleanSkeleton A) : A) = mvInf x.val y.val := rfl
 
 @[simp, grind =] theorem coe_compl (x : BooleanSkeleton A) :
-    ((xᶜ : BooleanSkeleton A) : A) = mvNeg x.1 := rfl
+    ((xᶜ : BooleanSkeleton A) : A) = mvNeg x.val := rfl
 end BooleanSkeleton
 end BooleanSkeleton
 
@@ -972,15 +974,16 @@ variable {A B C : Type*} [MVAlgebra A] [MVAlgebra B] [MVAlgebra C]
 /-- Functorial action of `f : MVHom A B` on Boolean skeletons as a `BoundedLatticeHom`. -/
 def mapBooleanSkeleton (f : MVHom A B) :
     BoundedLatticeHom (MVAlgebra.BooleanSkeleton A) (MVAlgebra.BooleanSkeleton B) :=
-  ⟨⟨⟨fun x ↦ ⟨f x.1, MVAlgebra.IsBoolean.map x.2 f⟩, fun x y ↦ Subtype.ext (f.map_mvSup x.1 y.1)⟩,
-      fun x y ↦ Subtype.ext (f.map_mvInf x.1 y.1)⟩,
+  ⟨⟨⟨fun x ↦ ⟨f x.val, MVAlgebra.IsBoolean.map x.property f⟩, fun x y ↦ Subtype.ext
+      (f.map_mvSup x.val y.val)⟩,
+      fun x y ↦ Subtype.ext (f.map_mvInf x.val y.val)⟩,
     Subtype.ext f.map_mvOne, Subtype.ext f.map_mvZero⟩
 
 theorem mapBooleanSkeleton_def (f : MVHom A B) (x : MVAlgebra.BooleanSkeleton A) :
-    f.mapBooleanSkeleton x = ⟨f x.1, MVAlgebra.IsBoolean.map x.2 f⟩ := rfl
+    f.mapBooleanSkeleton x = ⟨f x.val, MVAlgebra.IsBoolean.map x.property f⟩ := rfl
 
 @[simp, grind =] theorem coe_mapBooleanSkeleton (f : MVHom A B)
-    (x : MVAlgebra.BooleanSkeleton A) : (f.mapBooleanSkeleton x : B) = f x.1 := rfl
+    (x : MVAlgebra.BooleanSkeleton A) : (f.mapBooleanSkeleton x : B) = f x.val := rfl
 
 @[simp] theorem mapBooleanSkeleton_id :
     (MVHom.id A).mapBooleanSkeleton = BoundedLatticeHom.id (MVAlgebra.BooleanSkeleton A) :=
@@ -1029,77 +1032,80 @@ private lemma mvInf_mvAdd_absorb_left (u v : A) :
 /-- Induced `MVAlgebra` structure `(0, a ⊖ x, (x ⊕ y) ∧ a)` on the principal lower interval
 `MVAlgebra.Interval A a`. -/
 instance instMVAlgebra : MVAlgebra (Interval A a) where
-  mvAdd x y := ⟨mvInf (mvAdd x.1 y.1) a, mvInf_le_right _ _⟩
-  mvNeg x := ⟨mvSub a x.1, mvSub_le_self a x.1⟩
+  mvAdd x y := ⟨mvInf (mvAdd x.val y.val) a, mvInf_le_right _ _⟩
+  mvNeg x := ⟨mvSub a x.val, mvSub_le_self a x.val⟩
   mvZero := ⟨mvZero, zero_mvLe a⟩
   mvAdd_assoc x y z := Subtype.ext <| by
-    change mvInf (mvAdd (mvInf (mvAdd x.1 y.1) a) z.1) a =
-      mvInf (mvAdd x.1 (mvInf (mvAdd y.1 z.1) a)) a
-    rw [mvInf_mvAdd_absorb_left, mvAdd_comm x.1 (mvInf _ a), mvInf_mvAdd_absorb_left,
-      mvAdd_comm _ x.1, mvAdd_assoc]
+    change mvInf (mvAdd (mvInf (mvAdd x.val y.val) a) z.val) a =
+      mvInf (mvAdd x.val (mvInf (mvAdd y.val z.val) a)) a
+    rw [mvInf_mvAdd_absorb_left, mvAdd_comm x.val (mvInf _ a), mvInf_mvAdd_absorb_left,
+      mvAdd_comm _ x.val, mvAdd_assoc]
   mvAdd_comm x y := Subtype.ext <| by
-    change mvInf (mvAdd x.1 y.1) a = mvInf (mvAdd y.1 x.1) a; rw [mvAdd_comm]
+    change mvInf (mvAdd x.val y.val) a = mvInf (mvAdd y.val x.val) a; rw [mvAdd_comm]
   mvAdd_zero x := Subtype.ext <| by
-    change mvInf (mvAdd x.1 mvZero) a = x.1; rw [mvAdd_zero]
-    exact mvLe_antisymm (mvInf_le_left _ _) (le_mvInf (mvLe_refl _) x.2)
-  mvNeg_neg x := Subtype.ext (mvSub_mvSub_of_mvLe x.2)
+    change mvInf (mvAdd x.val mvZero) a = x.val; rw [mvAdd_zero]
+    exact mvLe_antisymm (mvInf_le_left _ _) (le_mvInf (mvLe_refl _) x.property)
+  mvNeg_neg x := Subtype.ext (mvSub_mvSub_of_mvLe x.property)
   mvAdd_neg_zero x := Subtype.ext <| by
-    change mvInf (mvAdd x.1 (mvSub a mvZero)) a = mvSub a mvZero; rw [mvSub_zero]
-    exact mvLe_antisymm (mvInf_le_right _ _) (le_mvInf (mvLe_mvAdd_right x.1 a) (mvLe_refl a))
+    change mvInf (mvAdd x.val (mvSub a mvZero)) a = mvSub a mvZero; rw [mvSub_zero]
+    exact mvLe_antisymm (mvInf_le_right _ _) (le_mvInf (mvLe_mvAdd_right x.val a) (mvLe_refl a))
   lukasiewicz x y := Subtype.ext <| by
-    change mvInf (mvAdd (mvSub a (mvInf (mvAdd (mvSub a x.1) y.1) a)) y.1) a =
-      mvInf (mvAdd (mvSub a (mvInf (mvAdd (mvSub a y.1) x.1) a)) x.1) a
-    rw [mvSup_interval_aux x.2 y.2, mvSup_interval_aux y.2 x.2, mvSup_comm]
+    change mvInf (mvAdd (mvSub a (mvInf (mvAdd (mvSub a x.val) y.val) a)) y.val) a =
+      mvInf (mvAdd (mvSub a (mvInf (mvAdd (mvSub a y.val) x.val) a)) x.val) a
+    rw [mvSup_interval_aux x.property y.property, mvSup_interval_aux y.property x.property,
+        mvSup_comm]
 
 @[simp] theorem coe_mvZero : ((mvZero : Interval A a) : A) = mvZero := rfl
 
 @[simp] theorem coe_mvOne : ((mvOne : Interval A a) : A) = a := mvSub_zero a
 
 @[simp, grind =] theorem coe_mvNeg (x : Interval A a) :
-    ((mvNeg x : Interval A a) : A) = mvSub a x.1 := rfl
+    ((mvNeg x : Interval A a) : A) = mvSub a x.val := rfl
 
 @[simp, grind =] theorem coe_mvAdd (x y : Interval A a) :
-    ((mvAdd x y : Interval A a) : A) = mvInf (mvAdd x.1 y.1) a := rfl
+    ((mvAdd x y : Interval A a) : A) = mvInf (mvAdd x.val y.val) a := rfl
 
 @[simp, grind =] theorem coe_mvSup (x y : Interval A a) :
-    ((mvSup x y : Interval A a) : A) = mvSup x.1 y.1 := mvSup_interval_aux x.2 y.2
+    ((mvSup x y : Interval A a) : A) = mvSup x.val y.val := mvSup_interval_aux x.property y.property
 
 @[simp, grind =] theorem coe_mvInf (x y : Interval A a) :
-    ((mvInf x y : Interval A a) : A) = mvInf x.1 y.1 := by
+    ((mvInf x y : Interval A a) : A) = mvInf x.val y.val := by
   rw [mvInf_def, coe_mvNeg, coe_mvSup, coe_mvNeg, coe_mvNeg, mvSub_def, mvNeg_mvSup,
-    mvMul_mvInf_left, ← mvSub_def, ← mvSub_def, mvSub_mvSub_of_mvLe x.2, mvSub_mvSub_of_mvLe y.2]
+    mvMul_mvInf_left, ← mvSub_def, ← mvSub_def, mvSub_mvSub_of_mvLe x.property,
+        mvSub_mvSub_of_mvLe y.property]
 
-@[simp, grind =] theorem mvLe_iff {x y : Interval A a} : mvLe x y ↔ mvLe x.1 y.1 := by
+@[simp, grind =] theorem mvLe_iff {x y : Interval A a} : mvLe x y ↔ mvLe x.val y.val := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have hs := congrArg Subtype.val (mvSup_eq_right_of_mvLe h)
-    rw [coe_mvSup] at hs; rw [← hs]; exact mvLe_mvSup_left x.1 y.1
+    rw [coe_mvSup] at hs; rw [← hs]; exact mvLe_mvSup_left x.val y.val
   · rw [mvLe_def, Subtype.ext_iff, coe_mvAdd, coe_mvNeg, coe_mvOne]
     refine mvLe_antisymm (mvInf_le_right _ _) (le_mvInf ?_ (mvLe_refl a))
-    have hinf := mvLe_antisymm (mvInf_le_right a y.1) (le_mvInf y.2 (mvLe_refl _))
-    have hdecomp : mvAdd (mvSub a y.1) y.1 = a := by
-      have hd := mvSub_mvAdd_mvInf a y.1; rwa [hinf] at hd
-    have hmono := mvAdd_mono (mvSub_mono (mvLe_refl a) h) (mvLe_refl y.1)
+    have hinf := mvLe_antisymm (mvInf_le_right a y.val) (le_mvInf y.property (mvLe_refl _))
+    have hdecomp : mvAdd (mvSub a y.val) y.val = a := by
+      have hd := mvSub_mvAdd_mvInf a y.val; rwa [hinf] at hd
+    have hmono := mvAdd_mono (mvSub_mono (mvLe_refl a) h) (mvLe_refl y.val)
     rwa [hdecomp] at hmono
 
 /-- On `[0, a]`, strong conjunction satisfies `x ⊙_a y = x ⊙ (¬a ⊕ y)`. -/
 theorem coe_mvMul (x y : Interval A a) :
-    ((mvMul x y : Interval A a) : A) = mvMul x.1 (mvAdd (mvNeg a) y.1) := by
-  rw [mvMul_def, coe_mvNeg, coe_mvAdd, coe_mvNeg, coe_mvNeg, mvSub_inf_mvAdd_mvSub x.2,
+    ((mvMul x y : Interval A a) : A) = mvMul x.val (mvAdd (mvNeg a) y.val) := by
+  rw [mvMul_def, coe_mvNeg, coe_mvAdd, coe_mvNeg, coe_mvNeg, mvSub_inf_mvAdd_mvSub x.property,
     mvSub_def, mvSub_def, mvNeg_mvMul, mvNeg_neg]
 
 /-- When `e` is Boolean, `mvAdd` on `Interval A e` agrees with ambient `mvAdd`. -/
 theorem coe_mvAdd_of_isBoolean {e : A} (he : IsBoolean e) (x y : Interval A e) :
-    ((mvAdd x y : Interval A e) : A) = mvAdd x.1 y.1 := by
+    ((mvAdd x y : Interval A e) : A) = mvAdd x.val y.val := by
   rw [coe_mvAdd]
-  have hle : mvLe (mvAdd x.1 y.1) e := by have h := mvAdd_mono x.2 y.2; rwa [he] at h
+  have hle : mvLe (mvAdd x.val y.val) e := by
+      have h := mvAdd_mono x.property y.property; rwa [he] at h
   exact mvLe_antisymm (mvInf_le_left _ _) (le_mvInf (mvLe_refl _) hle)
 
 /-- When `e` is Boolean, `mvMul` on `Interval A e` agrees with ambient `mvMul`. -/
 theorem coe_mvMul_of_isBoolean {e : A} (he : IsBoolean e) (x y : Interval A e) :
-    ((mvMul x y : Interval A e) : A) = mvMul x.1 y.1 := by
+    ((mvMul x y : Interval A e) : A) = mvMul x.val y.val := by
   rw [coe_mvMul, he.mvNeg.mvAdd_eq_mvSup, mvMul_mvSup]
-  have hzero : mvMul x.1 (mvNeg e) = mvZero :=
-    mvLe_zero_iff.mp (by rw [← mvMul_mvNeg_self e]; exact mvMul_mono x.2 (mvLe_refl _))
+  have hzero : mvMul x.val (mvNeg e) = mvZero :=
+    mvLe_zero_iff.mp (by rw [← mvMul_mvNeg_self e]; exact mvMul_mono x.property (mvLe_refl _))
   rw [hzero, mvSup_eq_right_of_mvLe (zero_mvLe _)]
 end Interval
 end Interval
@@ -1187,8 +1193,8 @@ theorem intervalProj_def {e : A} (he : MVAlgebra.IsBoolean e) (x : A) :
 /-- The Boolean interval projection `MVHom.intervalProj he` is surjective. -/
 theorem intervalProj_surjective {e : A} (he : MVAlgebra.IsBoolean e) :
     Function.Surjective (intervalProj he) := fun y ↦
-  ⟨y.1, Subtype.ext (MVAlgebra.mvLe_antisymm (MVAlgebra.mvInf_le_left _ _)
-    (MVAlgebra.le_mvInf (MVAlgebra.mvLe_refl _) y.2))⟩
+  ⟨y.val, Subtype.ext (MVAlgebra.mvLe_antisymm (MVAlgebra.mvInf_le_left _ _)
+    (MVAlgebra.le_mvInf (MVAlgebra.mvLe_refl _) y.property))⟩
 end MVHom
 
 namespace MVEquiv
@@ -1197,14 +1203,14 @@ with forward map `x ↦ (x ∧ e, x ∧ ¬e)` and explicit inverse `(u, v) ↦ u
 def booleanDecomp {e : A} (he : MVAlgebra.IsBoolean e) :
     MVEquiv A (MVAlgebra.Interval A e × MVAlgebra.Interval A (MVAlgebra.mvNeg e)) where
   toFun x := (MVHom.intervalProj he x, MVHom.intervalProj he.mvNeg x)
-  invFun p := MVAlgebra.mvAdd p.1.1 p.2.1
+  invFun p := MVAlgebra.mvAdd p.1.val p.2.val
   left_inv x := he.mvAdd_mvInf_self x
   right_inv p := Prod.ext
-    (Subtype.ext (he.mvInf_mvAdd_eq_left p.1.2 p.2.2))
+    (Subtype.ext (he.mvInf_mvAdd_eq_left p.1.property p.2.property))
     (Subtype.ext <| by
-      change MVAlgebra.mvInf (MVAlgebra.mvAdd p.1.1 p.2.1) (MVAlgebra.mvNeg e) = p.2.1
+      change MVAlgebra.mvInf (MVAlgebra.mvAdd p.1.val p.2.val) (MVAlgebra.mvNeg e) = p.2.val
       rw [MVAlgebra.mvAdd_comm]
-      exact he.mvNeg.mvInf_mvAdd_eq_left p.2.2 ((MVAlgebra.mvNeg_neg e).symm ▸ p.1.2))
+      exact he.mvNeg.mvInf_mvAdd_eq_left p.2.property ((MVAlgebra.mvNeg_neg e).symm ▸ p.1.property))
   map_mvZero' :=
     Prod.ext (MVHom.intervalProj he).map_mvZero (MVHom.intervalProj he.mvNeg).map_mvZero
   map_mvNeg' x :=
@@ -1220,7 +1226,7 @@ theorem booleanDecomp_def {e : A} (he : MVAlgebra.IsBoolean e) (x : A) :
 
 @[simp, grind =] theorem booleanDecomp_symm_apply {e : A} (he : MVAlgebra.IsBoolean e)
     (p : MVAlgebra.Interval A e × MVAlgebra.Interval A (MVAlgebra.mvNeg e)) :
-    (booleanDecomp he).symm p = MVAlgebra.mvAdd p.1.1 p.2.1 := rfl
+    (booleanDecomp he).symm p = MVAlgebra.mvAdd p.1.val p.2.val := rfl
 end MVEquiv
 end BooleanProjectionAndDecomposition
 
@@ -1231,13 +1237,13 @@ section Witnesses
 `Set.Icc (0 : ℤ) 2`. -/
 theorem MVAlgebra.isBoolean_one_icc_two_int :
     MVAlgebra.IsBoolean
-      (MVAlgebra.mvOne : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1) :=
+      (MVAlgebra.mvOne : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val) :=
   MVAlgebra.isBoolean_one
 
 /-- Negative witness: the middle element `1` in `Set.Icc (0 : ℤ) 2` (`Ł₃`) is NOT Boolean. -/
 theorem MVAlgebra.not_isBoolean_mid_icc_two_int :
     ¬ MVAlgebra.IsBoolean
-        (⟨1, by decide, by decide⟩ : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).1) := by
+        (⟨1, by decide, by decide⟩ : Set.Icc (0 : ℤ) (⟨2, by decide⟩ : {g : ℤ // 0 ≤ g}).val) := by
   rw [MVAlgebra.isBoolean_iff, Subtype.ext_iff, coe_mvAdd_icc]; decide
 
 /-- Positive witness: every element of `Bool` (equipped with `MVAlgebra.ofBooleanAlgebra Bool`)

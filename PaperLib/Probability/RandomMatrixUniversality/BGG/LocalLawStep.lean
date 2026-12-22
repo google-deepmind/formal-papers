@@ -268,7 +268,7 @@ theorem opt_grid_point_estimates {N : ℕ} (hN : 3 ≤ N)
   have hoff_g (i : Fin N) (j : {u : Fin N // u ≠ i}) :
       ‖∑ u : {u // u ≠ i},
         (((A.submatrix (↑) (↑) :
-          Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zg • 1)⁻¹) j u * A u.1 i‖ ≤
+          Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zg • 1)⁻¹) j u * A u.val i‖ ≤
         Real.sqrt B * Real.sqrt
           (((((A.submatrix (↑) (↑) :
             Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zg • 1)⁻¹) j j).im / zg.im) := by
@@ -280,11 +280,11 @@ theorem opt_grid_point_estimates {N : ℕ} (hN : 3 ≤ N)
     rw [h2, minorImDiag_def] at h1
     exact h1
   have hquad_g (i : Fin N) :
-      ‖star (fun u : {u // u ≠ i} ↦ A u.1 i) ⬝ᵥ
+      ‖star (fun u : {u // u ≠ i} ↦ A u.val i) ⬝ᵥ
           ((((A.submatrix (↑) (↑) :
             Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zg • 1)⁻¹) *ᵥ
-            fun u : {u // u ≠ i} ↦ A u.1 i) -
-          ∑ j : {u // u ≠ i}, (S i j.1 : ℂ) *
+            fun u : {u // u ≠ i} ↦ A u.val i) -
+          ∑ j : {u // u ≠ i}, (S i j.val : ℂ) *
             (((A.submatrix (↑) (↑) :
               Matrix {u // u ≠ i} {u // u ≠ i} ℂ) - zg • 1)⁻¹) j j‖ ≤
         B * Real.sqrt

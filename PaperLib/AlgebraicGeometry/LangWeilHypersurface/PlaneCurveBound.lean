@@ -10,11 +10,15 @@ import TauCeti.Algebra.MvPolynomial.Fin.Two
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.FieldTheory.FunctionField.Consequences.PlaneModel
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Kummer
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.PlaneCurve.Basic
 import TauCeti.FieldTheory.FunctionField.PlaneCurve.ConstantField
-import TauCeti.RingTheory.Polynomial.GaussLemma
+import Mathlib.FieldTheory.Perfect
+import TauCeti.RingTheory.Polynomial.Localization
+import TauCeti.RingTheory.Polynomial.Radical
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.RingTheory.Polynomial.Resultant.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
@@ -278,9 +282,11 @@ private lemma card_places_over_le_finrank {F K : Type*} [Field F] [Field K]
     _ ≤ ∑ Q ∈ hfin1.toFinset,
           TauCeti.Place.ramificationIdx (RatFunc F) Q *
             TauCeti.Place.relativeDegree F (RatFunc F) Q :=
-        Finset.sum_le_sum fun Q _ ↦ Nat.mul_le_mul
-          (TauCeti.Place.ramificationIdx_pos (RatFunc F) Q)
-          (TauCeti.Place.one_le_relativeDegree F (RatFunc F) Q)
+        Finset.sum_le_sum fun Q _ ↦
+          let _ := TauCeti.Place.finiteDimensional_residueField_restrict F (RatFunc F) Q
+          Nat.mul_le_mul
+            (TauCeti.Place.ramificationIdx_pos (RatFunc F) Q)
+            (TauCeti.Place.one_le_relativeDegree F (RatFunc F) Q)
     _ ≤ Module.finrank (RatFunc F) K := hle
 
 private lemma card_fiber_eq_at_good_point {F K : Type*} [Field F] [Field K]
@@ -408,27 +414,28 @@ private lemma card_fiber_eq_at_good_point {F K : Type*} [Field F] [Field K]
       hdvd_prod.trans (UniqueFactorizationMonoid.prod_normalizedFactors hψ_a_monic.ne_zero).dvd
     exact hq_irr.not_isUnit (hψ_a_sqf q hdvd_ψ)
   set S : Finset (Polynomial F) := fac.toFinset
-  have hS_irr : ∀ q : S, Irreducible q.1 := fun q ↦
-    UniqueFactorizationMonoid.irreducible_of_normalized_factor q.1
-      (Multiset.mem_toFinset.mp q.2)
-  have hS_monic : ∀ q : S, q.1.Monic := fun q ↦ by
-    have hnorm : normalize q.1 = q.1 :=
-      UniqueFactorizationMonoid.normalize_normalized_factor q.1 (Multiset.mem_toFinset.mp q.2)
-    have hq_ne : q.1 ≠ 0 := (hS_irr q).ne_zero
-    have hmon_norm : (normalize q.1).Monic := Polynomial.monic_normalize hq_ne
+  have hS_irr : ∀ q : S, Irreducible q.val := fun q ↦
+    UniqueFactorizationMonoid.irreducible_of_normalized_factor q.val
+      (Multiset.mem_toFinset.mp q.property)
+  have hS_monic : ∀ q : S, q.val.Monic := fun q ↦ by
+    have hnorm : normalize q.val = q.val :=
+      UniqueFactorizationMonoid.normalize_normalized_factor q.val
+          (Multiset.mem_toFinset.mp q.property)
+    have hq_ne : q.val ≠ 0 := (hS_irr q).ne_zero
+    have hmon_norm : (normalize q.val).Monic := Polynomial.monic_normalize hq_ne
     rwa [hnorm] at hmon_norm
-  have hS_prod : ∏ q : S, q.1 = ψ_a := by
-    have hprod_eq : ∏ q : S, q.1 = fac.prod := by
-      rw [show (∏ q : S, q.1) = ∏ q ∈ S, q from Finset.prod_coe_sort S id]
+  have hS_prod : ∏ q : S, q.val = ψ_a := by
+    have hprod_eq : ∏ q : S, q.val = fac.prod := by
+      rw [show (∏ q : S, q.val) = ∏ q ∈ S, q from Finset.prod_coe_sort S id]
       change (S.val.map id).prod = fac.prod
       rw [Multiset.map_id, show S.val = fac from Multiset.toFinset_val fac ▸ hfac_nodup.dedup]
     rw [hprod_eq]
     refine Polynomial.eq_of_monic_of_associated ?_ hψ_a_monic
       (UniqueFactorizationMonoid.prod_normalizedFactors hψ_a_monic.ne_zero)
     rw [← hprod_eq]
-    exact Polynomial.monic_prod_of_monic Finset.univ (fun q : S ↦ q.1) fun q _ ↦ hS_monic q
+    exact Polynomial.monic_prod_of_monic Finset.univ (fun q : S ↦ q.val) fun q _ ↦ hS_monic q
   -- Apply Kummer's theorem (`exists_equiv_restrict_eq_of_prod_eq_map_residue`).
-  let γ : S → Polynomial P_a.ResidueField := fun q ↦ q.1.map e_a.toRingHom
+  let γ : S → Polynomial P_a.ResidueField := fun q ↦ q.val.map e_a.toRingHom
   have hγ_monic : ∀ q : S, (γ q).Monic := fun q ↦ (hS_monic q).map e_a.toRingHom
   have hγ_irr : ∀ q : S, Irreducible (γ q) := fun q ↦
     (MulEquiv.irreducible_iff (Polynomial.mapEquiv e_a.toRingEquiv).toMulEquiv).mpr (hS_irr q)
@@ -441,19 +448,20 @@ private lemma card_fiber_eq_at_good_point {F K : Type*} [Field F] [Field K]
     P_a hy_gen hφ_int_min hγ_monic hγ_irr hγ_inj hγ_prod
   -- Relate degree-one places over `P_a` to linear factors in `S`, and those to roots `b : F`.
   have hdeg_iff : ∀ Q : {Q : TauCeti.Place F K // Q.restrict F (RatFunc F) = P_a},
-      Q.1.degree = 1 ↔ (eK.symm Q).1.natDegree = 1 := fun Q ↦ by
-    have hdegQ := TauCeti.Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F) Q.1
-    rw [Q.2, hPa_deg, one_mul] at hdegQ
+      Q.val.degree = 1 ↔ (eK.symm Q).val.natDegree = 1 := fun Q ↦ by
+    have hdegQ := TauCeti.Place.degree_eq_degree_restrict_mul_relativeDegree F (RatFunc F) Q.val
+    rw [Q.property, hPa_deg, one_mul] at hdegQ
     have hrel := heK (eK.symm Q)
     rw [Equiv.apply_symm_apply] at hrel
     rw [hdegQ, hrel]
     simp [γ]
   have hcard1 : Nat.card {Q : TauCeti.Place F K // Q.degree = 1 ∧ Q.restrict F (RatFunc F) = P_a} =
-      Nat.card {q : S // q.1.natDegree = 1} := by
+      Nat.card {q : S // q.val.natDegree = 1} := by
     refine Nat.card_congr
-      { toFun := fun Q ↦ ⟨eK.symm ⟨Q.1, Q.2.2⟩, (hdeg_iff ⟨Q.1, Q.2.2⟩).mp Q.2.1⟩
-        invFun := fun q ↦ ⟨(eK q.1).1,
-          (hdeg_iff (eK q.1)).mpr (by simpa using q.2), (eK q.1).2⟩
+      { toFun := fun Q ↦ ⟨eK.symm ⟨Q.val, Q.property.2⟩,
+          (hdeg_iff ⟨Q.val, Q.property.2⟩).mp Q.property.1⟩
+        invFun := fun q ↦ ⟨(eK q.val).val,
+          (hdeg_iff (eK q.val)).mpr (by simpa using q.property), (eK q.val).property⟩
         left_inv := fun Q ↦ Subtype.ext (by simp)
         right_inv := fun q ↦ Subtype.ext (by simp) }
   rw [hcard1]
@@ -463,33 +471,33 @@ private lemma card_fiber_eq_at_good_point {F K : Type*} [Field F] [Field K]
     simp only [ψ_a, Polynomial.eval_mul, Polynomial.eval_C, hφb, mul_eq_zero,
       inv_eq_zero, hlc_a, false_or]
   refine Nat.card_congr
-    { toFun := fun q ↦ ⟨-(q.1.1.coeff 0), by
+    { toFun := fun q ↦ ⟨-(q.val.val.coeff 0), by
         rw [heval_iff]
-        have hq_eq : q.1.1 = Polynomial.X - Polynomial.C (-(q.1.1.coeff 0)) := by
+        have hq_eq : q.val.val = Polynomial.X - Polynomial.C (-(q.val.val.coeff 0)) := by
           rw [map_neg, sub_neg_eq_add]
-          exact (hS_monic q.1).eq_X_add_C q.2
-        have hdvd : q.1.1 ∣ ψ_a := by
+          exact (hS_monic q.val).eq_X_add_C q.property
+        have hdvd : q.val.val ∣ ψ_a := by
           rw [← hS_prod]
-          exact Finset.dvd_prod_of_mem (fun r : S ↦ r.1) (Finset.mem_univ q.1)
+          exact Finset.dvd_prod_of_mem (fun r : S ↦ r.val) (Finset.mem_univ q.val)
         rw [hq_eq] at hdvd
         exact Polynomial.dvd_iff_isRoot.mp hdvd⟩
-      invFun := fun b ↦ ⟨⟨Polynomial.X - Polynomial.C b.1, by
+      invFun := fun b ↦ ⟨⟨Polynomial.X - Polynomial.C b.val, by
         rw [Multiset.mem_toFinset]
-        have hdvd : Polynomial.X - Polynomial.C b.1 ∣ ψ_a :=
-          Polynomial.dvd_iff_isRoot.mpr ((heval_iff b.1).mp b.2)
-        have hirr_lin : Irreducible (Polynomial.X - Polynomial.C b.1) :=
-          Polynomial.irreducible_X_sub_C b.1
+        have hdvd : Polynomial.X - Polynomial.C b.val ∣ ψ_a :=
+          Polynomial.dvd_iff_isRoot.mpr ((heval_iff b.val).mp b.property)
+        have hirr_lin : Irreducible (Polynomial.X - Polynomial.C b.val) :=
+          Polynomial.irreducible_X_sub_C b.val
         obtain ⟨r, hr_mem, hr_assoc⟩ :=
           UniqueFactorizationMonoid.exists_mem_normalizedFactors_of_dvd hψ_a_monic.ne_zero
             hirr_lin hdvd
-        have hr_eq : r = Polynomial.X - Polynomial.C b.1 :=
+        have hr_eq : r = Polynomial.X - Polynomial.C b.val :=
           Polynomial.eq_of_monic_of_associated
-            (hS_monic ⟨r, Multiset.mem_toFinset.mpr hr_mem⟩) (Polynomial.monic_X_sub_C b.1)
+            (hS_monic ⟨r, Multiset.mem_toFinset.mpr hr_mem⟩) (Polynomial.monic_X_sub_C b.val)
             hr_assoc.symm
-        exact hr_eq ▸ hr_mem⟩, Polynomial.natDegree_X_sub_C b.1⟩
+        exact hr_eq ▸ hr_mem⟩, Polynomial.natDegree_X_sub_C b.val⟩
       left_inv := fun q ↦ Subtype.ext (Subtype.ext <| by
         simp only [map_neg, sub_neg_eq_add]
-        exact ((hS_monic q.1).eq_X_add_C q.2).symm)
+        exact ((hS_monic q.val).eq_X_add_C q.property).symm)
       right_inv := fun b ↦ Subtype.ext (by simp) }
 
 private lemma abs_affineHypersurfaceCard_sub_card_le_of_pderiv_one {F : Type*} [Field F]
@@ -686,7 +694,8 @@ private lemma abs_affineHypersurfaceCard_sub_card_le_of_pderiv_one {F : Type*} [
         (TauCeti.IsFunctionField.ratFunc F)
       omega
     let proj : {Q : TauCeti.Place F K | Q.degree = 1} → Option F := fun Q ↦
-      (TauCeti.Place.ratFuncDegreeOneEquiv F).symm ⟨Q.1.restrict F (RatFunc F), hres_deg Q.1 Q.2⟩
+      (TauCeti.Place.ratFuncDegreeOneEquiv F).symm ⟨Q.val.restrict F
+          (RatFunc F), hres_deg Q.val Q.property⟩
     have hcard_fiber : ∀ o : Option F,
         (Finset.univ.filter fun Q : {Q : TauCeti.Place F K | Q.degree = 1} ↦ proj Q = o).card =
           o.elim plInf plAt := by
@@ -695,20 +704,20 @@ private lemma abs_affineHypersurfaceCard_sub_card_le_of_pderiv_one {F : Type*} [
       cases o with
       | none =>
         refine Nat.card_congr
-          { toFun := fun Q ↦ ⟨Q.1.1, Q.1.2, by
-              have h := congrArg (fun x ↦ (TauCeti.Place.ratFuncDegreeOneEquiv F x).1) Q.2
+          { toFun := fun Q ↦ ⟨Q.val.val, Q.val.property, by
+              have h := congrArg (fun x ↦ (TauCeti.Place.ratFuncDegreeOneEquiv F x).val) Q.property
               simpa [proj] using h⟩
-            invFun := fun Q ↦ ⟨⟨Q.1, Q.2.1⟩, by
-              simp [proj, Q.2.2]⟩
+            invFun := fun Q ↦ ⟨⟨Q.val, Q.property.1⟩, by
+              simp [proj, Q.property.2]⟩
             left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             right_inv := fun _ ↦ Subtype.ext rfl }
       | some a =>
         refine Nat.card_congr
-          { toFun := fun Q ↦ ⟨Q.1.1, Q.1.2, by
-              have h := congrArg (fun x ↦ (TauCeti.Place.ratFuncDegreeOneEquiv F x).1) Q.2
+          { toFun := fun Q ↦ ⟨Q.val.val, Q.val.property, by
+              have h := congrArg (fun x ↦ (TauCeti.Place.ratFuncDegreeOneEquiv F x).val) Q.property
               simpa [proj] using h⟩
-            invFun := fun Q ↦ ⟨⟨Q.1, Q.2.1⟩, by
-              simp [proj, Q.2.2]⟩
+            invFun := fun Q ↦ ⟨⟨Q.val, Q.property.1⟩, by
+              simp [proj, Q.property.2]⟩
             left_inv := fun _ ↦ Subtype.ext (Subtype.ext rfl)
             right_inv := fun _ ↦ Subtype.ext rfl }
     have hsum_opt : Fintype.card {Q : TauCeti.Place F K | Q.degree = 1} =
@@ -722,24 +731,25 @@ private lemma abs_affineHypersurfaceCard_sub_card_le_of_pderiv_one {F : Type*} [
   have hN_pt_eq : affineHypersurfaceCard F f = ∑ a : F, ptAt a := by
     rw [affineHypersurfaceCard_eq_natCard]
     have hsum : Fintype.card {x : Fin 2 → F // eval x f = 0} =
-        ∑ a : F, (Finset.univ.filter fun x : {x : Fin 2 → F // eval x f = 0} ↦ x.1 0 = a).card := by
+        ∑ a : F, (Finset.univ.filter fun x : {x : Fin 2 →
+            F // eval x f = 0} ↦ x.val 0 = a).card := by
       rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise
-        (f := fun x : {x : Fin 2 → F // eval x f = 0} ↦ x.1 0)
+        (f := fun x : {x : Fin 2 → F // eval x f = 0} ↦ x.val 0)
         (t := (Finset.univ : Finset F)) (fun _ _ ↦ Finset.mem_univ _)]
     rw [← Fintype.card_eq_nat_card, hsum]
     refine Finset.sum_congr rfl fun a _ ↦ ?_
     rw [← Fintype.card_subtype, Fintype.card_eq_nat_card]
     refine Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1 1, by
-          have hx_eq : ![a, x.1.1 1] = x.1.1 := _root_.funext fun i ↦ by
+      { toFun := fun x ↦ ⟨x.val.val 1, by
+          have hx_eq : ![a, x.val.val 1] = x.val.val := _root_.funext fun i ↦ by
             fin_cases i
-            · exact x.2.symm
+            · exact x.property.symm
             · rfl
-          rw [hx_eq]; exact x.1.2⟩
-        invFun := fun b ↦ ⟨⟨![a, b.1], b.2⟩, rfl⟩
+          rw [hx_eq]; exact x.val.property⟩
+        invFun := fun b ↦ ⟨⟨![a, b.val], b.property⟩, rfl⟩
         left_inv := fun x ↦ Subtype.ext (Subtype.ext (_root_.funext fun i ↦ by
           fin_cases i
-          · exact x.2.symm
+          · exact x.property.symm
           · rfl))
         right_inv := fun _ ↦ Subtype.ext rfl }
   -- Bounds at every `a : F` and at `∞`.
@@ -780,12 +790,13 @@ private lemma abs_affineHypersurfaceCard_sub_card_le_of_pderiv_one {F : Type*} [
           have hge1 : 1 ≤ (X 0 - C a : MvPolynomial (Fin 2) F).totalDegree := by
             have hmem : Finsupp.single (0 : Fin 2) 1 ∈
                 (X 0 - C a : MvPolynomial (Fin 2) F).support := by
-              rw [mem_support_iff, coeff_sub, coeff_X, coeff_C]
+              rw [mem_support_iff, AddMonoidAlgebra.coeff_sub, FunLike.coe_sub, Pi.sub_apply,
+                coeff_X, coeff_C]
               have hne : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single 0 1 := by
                 intro h
                 have := congrFun (congrArg DFunLike.coe h) 0
                 simp at this
-              simp [hne]
+              simp [hne.symm]
             simpa using le_totalDegree hmem
           omega
         omega

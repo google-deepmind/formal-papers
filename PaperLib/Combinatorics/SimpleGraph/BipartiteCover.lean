@@ -60,6 +60,11 @@ graphs, and canonical binary separating bipartitions:
   logarithm bound.
 - `SimpleGraph.exists_isBipartiteCover_top_fin3_fin2`,
   `SimpleGraph.not_isBipartiteCover_top_fin3_unit`: positive and negative witnesses on `K₃`.
+
+## References
+
+* Vladimir Bošković, Balázs Keszegh, *Saturation and semisaturation of oriented graphs*,
+  arXiv:2610.18600 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -247,7 +252,7 @@ private lemma card_compatible_assignments {V ι : Type*} [Fintype ι]
   let P : (ι → Bool) → Prop := fun x ↦ ∀ i, (v ∈ A' i → x i = false) ∧ (v ∈ B' i → x i = true)
   let S : Finset (ι → Bool) := univ.filter P
   let e : {x : ι → Bool // x ∈ S} ≃ ({i : ι // i ∉ act} → Bool) :=
-    { toFun := fun x i ↦ x.1 i.1
+    { toFun := fun x i ↦ x.val i.val
       invFun := fun y ↦
         ⟨fun i ↦ if hi : i ∈ act then if v ∈ A' i then false else true else y ⟨i, hi⟩, by
           simp only [S, mem_filter, mem_univ, true_and, P]
@@ -426,28 +431,28 @@ theorem choose_two_card_le_card_edgeFinset_compl {V : Type*}
     (#I).choose 2 ≤ #(Gᶜ.edgeFinset) := by
   classical
   let f : {s : Finset V // s ∈ I.powersetCard 2} → Sym2 V := fun s ↦
-    let h2 := (mem_powersetCard.mp s.2).2
+    let h2 := (mem_powersetCard.mp s.property).2
     let ab := Finset.card_eq_two.mp h2
     s(ab.choose, ab.choose_spec.choose)
   have hf_mem : ∀ s, f s ∈ Gᶜ.edgeFinset := by
     intro s
-    have hs := mem_powersetCard.mp s.2
+    have hs := mem_powersetCard.mp s.property
     set ab := Finset.card_eq_two.mp hs.2
     set a := ab.choose
     set b := ab.choose_spec.choose
-    have hab : a ≠ b ∧ s.1 = {a, b} := ab.choose_spec.choose_spec
+    have hab : a ≠ b ∧ s.val = {a, b} := ab.choose_spec.choose_spec
     have ha : a ∈ I := hs.1 (by simp [hab.2])
     have hb : b ∈ I := hs.1 (by simp [hab.2])
     rw [mem_edgeFinset, mem_edgeSet, compl_adj]
     exact ⟨hab.1, hI ha hb hab.1⟩
-  have hf_toFinset : ∀ s, (f s).toFinset = s.1 := by
+  have hf_toFinset : ∀ s, (f s).toFinset = s.val := by
     intro s
-    have hs := mem_powersetCard.mp s.2
+    have hs := mem_powersetCard.mp s.property
     set ab := Finset.card_eq_two.mp hs.2
     set a := ab.choose
     set b := ab.choose_spec.choose
-    have hab : a ≠ b ∧ s.1 = {a, b} := ab.choose_spec.choose_spec
-    change s(a, b).toFinset = s.1
+    have hab : a ≠ b ∧ s.val = {a, b} := ab.choose_spec.choose_spec
+    change s(a, b).toFinset = s.val
     rw [Sym2.toFinset_mk_eq, hab.2]
   have hf_inj : Function.Injective f := by
     intro s t hst
@@ -591,17 +596,17 @@ section SeparatingBipartitions
 /-- The `i`-th canonical binary bipartition side on `Fin m`: the set of elements whose `i`-th
 binary bit is `true`. -/
 def binaryBipartition (m : ℕ) (i : Fin (Nat.clog 2 m)) : Set (Fin m) :=
-  {x | Nat.testBit x.1 i.1}
+  {x | Nat.testBit x.val i.val}
 
 /-- Definitional expansion of `SimpleGraph.binaryBipartition`. -/
 lemma binaryBipartition_def (m : ℕ) (i : Fin (Nat.clog 2 m)) :
-    binaryBipartition m i = {x | Nat.testBit x.1 i.1} :=
+    binaryBipartition m i = {x | Nat.testBit x.val i.val} :=
   rfl
 
 /-- Membership characterization for `SimpleGraph.binaryBipartition`. -/
 @[simp, grind =]
 theorem mem_binaryBipartition_iff (m : ℕ) (i : Fin (Nat.clog 2 m)) (x : Fin m) :
-    x ∈ binaryBipartition m i ↔ Nat.testBit x.1 i.1 = true :=
+    x ∈ binaryBipartition m i ↔ Nat.testBit x.val i.val = true :=
   Iff.rfl
 
 /-- Any two distinct elements of `Fin m` are separated by at least one of the `Nat.clog 2 m`
@@ -610,8 +615,8 @@ theorem binaryBipartition_separates (m : ℕ) {a b : Fin m} (hab : a ≠ b) :
     ∃ i : Fin (Nat.clog 2 m),
       (a ∈ binaryBipartition m i ∧ b ∉ binaryBipartition m i) ∨
         (b ∈ binaryBipartition m i ∧ a ∉ binaryBipartition m i) := by
-  have hval : a.1 ≠ b.1 := fun h ↦ hab (Fin.ext h)
-  have hdiff : ∃ k : ℕ, a.1.testBit k ≠ b.1.testBit k := by
+  have hval : a.val ≠ b.val := fun h ↦ hab (Fin.ext h)
+  have hdiff : ∃ k : ℕ, a.val.testBit k ≠ b.val.testBit k := by
     by_contra hall
     push Not at hall
     exact hval (Nat.eq_of_testBit_eq hall)
@@ -620,11 +625,11 @@ theorem binaryBipartition_separates (m : ℕ) {a b : Fin m} (hab : a ≠ b) :
     by_contra hge
     have hle : Nat.clog 2 m ≤ k := Nat.le_of_not_lt hge
     have hm_le : m ≤ 2 ^ k := (Nat.clog_le_iff_le_pow (by decide : 1 < 2)).mp hle
-    have ha_false : a.1.testBit k = false := Nat.testBit_eq_false_of_lt (a.2.trans_le hm_le)
-    have hb_false : b.1.testBit k = false := Nat.testBit_eq_false_of_lt (b.2.trans_le hm_le)
+    have ha_false : a.val.testBit k = false := Nat.testBit_eq_false_of_lt (a.isLt.trans_le hm_le)
+    have hb_false : b.val.testBit k = false := Nat.testBit_eq_false_of_lt (b.isLt.trans_le hm_le)
     exact hk (ha_false.trans hb_false.symm)
   refine ⟨⟨k, hk_lt⟩, ?_⟩
-  cases ha : a.1.testBit k <;> cases hb : b.1.testBit k
+  cases ha : a.val.testBit k <;> cases hb : b.val.testBit k
   · exact False.elim (hk (ha.trans hb.symm))
   · exact Or.inr ⟨by simp [hb], by simp [ha]⟩
   · exact Or.inl ⟨by simp [ha], by simp [hb]⟩
@@ -635,20 +640,20 @@ theorem binaryBipartition_separates (m : ℕ) {a b : Fin m} (hab : a ≠ b) :
 reversed pair `((binaryBipartition m i)ᶜ, binaryBipartition m i)`. -/
 def orderedBinaryBipartitions (m : ℕ) : Fin (2 * Nat.clog 2 m) → Set (Fin m) × Set (Fin m) :=
   fun j ↦
-    if h : j.1 < Nat.clog 2 m then
-      (binaryBipartition m ⟨j.1, h⟩, (binaryBipartition m ⟨j.1, h⟩)ᶜ)
+    if h : j.val < Nat.clog 2 m then
+      (binaryBipartition m ⟨j.val, h⟩, (binaryBipartition m ⟨j.val, h⟩)ᶜ)
     else
-      ((binaryBipartition m ⟨j.1 - Nat.clog 2 m, by omega⟩)ᶜ,
-        binaryBipartition m ⟨j.1 - Nat.clog 2 m, by omega⟩)
+      ((binaryBipartition m ⟨j.val - Nat.clog 2 m, by omega⟩)ᶜ,
+        binaryBipartition m ⟨j.val - Nat.clog 2 m, by omega⟩)
 
 /-- Definitional expansion of `SimpleGraph.orderedBinaryBipartitions`. -/
 lemma orderedBinaryBipartitions_def (m : ℕ) (j : Fin (2 * Nat.clog 2 m)) :
     orderedBinaryBipartitions m j =
-      if h : j.1 < Nat.clog 2 m then
-        (binaryBipartition m ⟨j.1, h⟩, (binaryBipartition m ⟨j.1, h⟩)ᶜ)
+      if h : j.val < Nat.clog 2 m then
+        (binaryBipartition m ⟨j.val, h⟩, (binaryBipartition m ⟨j.val, h⟩)ᶜ)
       else
-        ((binaryBipartition m ⟨j.1 - Nat.clog 2 m, by omega⟩)ᶜ,
-          binaryBipartition m ⟨j.1 - Nat.clog 2 m, by omega⟩) :=
+        ((binaryBipartition m ⟨j.val - Nat.clog 2 m, by omega⟩)ᶜ,
+          binaryBipartition m ⟨j.val - Nat.clog 2 m, by omega⟩) :=
   rfl
 
 /-- Every pair in `SimpleGraph.orderedBinaryBipartitions` consists of disjoint sets. -/
@@ -675,11 +680,11 @@ theorem orderedBinaryBipartitions_separates (m : ℕ) {a b : Fin m} (hab : a ≠
     ∃ j : Fin (2 * Nat.clog 2 m),
       a ∈ (orderedBinaryBipartitions m j).1 ∧ b ∈ (orderedBinaryBipartitions m j).2 := by
   obtain ⟨i, ⟨ha, hb⟩ | ⟨hb, ha⟩⟩ := binaryBipartition_separates m hab
-  · refine ⟨⟨i.1, by omega⟩, ?_⟩
-    simp [orderedBinaryBipartitions_def, i.2, ha, hb]
-  · refine ⟨⟨i.1 + Nat.clog 2 m, by omega⟩, ?_⟩
-    have hnot : ¬ (i.1 + Nat.clog 2 m < Nat.clog 2 m) := by omega
-    have hsub : i.1 + Nat.clog 2 m - Nat.clog 2 m = i.1 := by omega
+  · refine ⟨⟨i.val, by omega⟩, ?_⟩
+    simp [orderedBinaryBipartitions_def, i.isLt, ha, hb]
+  · refine ⟨⟨i.val + Nat.clog 2 m, by omega⟩, ?_⟩
+    have hnot : ¬ (i.val + Nat.clog 2 m < Nat.clog 2 m) := by omega
+    have hsub : i.val + Nat.clog 2 m - Nat.clog 2 m = i.val := by omega
     simp [orderedBinaryBipartitions_def, hnot, hsub, ha, hb]
 
 /-- For every `m ≥ 1`, the binary ceiling logarithm satisfies

@@ -115,7 +115,7 @@ theorem ker_detModSqHom : (detModSqHom F).ker = pslSubgroup F := by
   refine ⟨fun ⟨k, hk⟩ ↦ ?_, fun ⟨s, hs⟩ ↦ ?_⟩
   · have hdet : (k⁻¹ : Fˣ) ^ 2 * g.det = 1 := by rw [hk]; group
     let s : Matrix.SpecialLinearGroup (Fin 2) F :=
-      ⟨(k⁻¹ : Fˣ).1 • g.1, by simpa [Units.ext_iff, Matrix.det_smul, sq] using hdet⟩
+      ⟨(k⁻¹ : Fˣ).val • g.val, by simpa [Units.ext_iff, Matrix.det_smul, sq] using hdet⟩
     refine ⟨s, ?_⟩
     rw [Matrix.SpecialLinearGroup.toPGL, MonoidHom.comp_apply, Matrix.ProjGenLinGroup.mk_eq_mk_iff]
     refine ⟨k, Units.ext <| Matrix.ext fun i j ↦ ?_⟩
@@ -123,7 +123,7 @@ theorem ker_detModSqHom : (detModSqHom F).ker = pslSubgroup F := by
       Matrix.mul_diagonal, mul_comm]
   · obtain ⟨u, hu⟩ := Matrix.ProjGenLinGroup.mk_eq_mk_iff.mp hs
     have hdet := congrArg Matrix.GeneralLinearGroup.det hu
-    rw [map_mul, (Units.ext s.2 : (Matrix.SpecialLinearGroup.toGL s).det = 1), one_mul,
+    rw [map_mul, (Units.ext s.property : (Matrix.SpecialLinearGroup.toGL s).det = 1), one_mul,
       Matrix.GeneralLinearGroup.det_scalar, Fintype.card_fin, sq] at hdet
     exact ⟨u, hdet.symm⟩
 
@@ -165,11 +165,11 @@ lemma mem_pslSubgroup_iff_of_mul_inv_mem {M N : PGL(2, F)} (h : M * N⁻¹ ∈ p
 
 /-- Diagonal element $\mathrm{diag}(u, 1)$ in $\mathrm{PGL}(2, F)$. -/
 noncomputable def diagPGL (u : Fˣ) : PGL(2, F) :=
-  Matrix.ProjGenLinGroup.mk <| Matrix.GeneralLinearGroup.mk'' (Matrix.diagonal ![u.1, 1])
+  Matrix.ProjGenLinGroup.mk <| Matrix.GeneralLinearGroup.mk'' (Matrix.diagonal ![u.val, 1])
     (by simp [Matrix.det_diagonal, Fin.prod_univ_two])
 
 lemma diagPGL_def (u : Fˣ) : diagPGL u = Matrix.ProjGenLinGroup.mk (Matrix.GeneralLinearGroup.mk''
-    (Matrix.diagonal ![u.1, 1]) (by simp [Matrix.det_diagonal, Fin.prod_univ_two])) := rfl
+    (Matrix.diagonal ![u.val, 1]) (by simp [Matrix.det_diagonal, Fin.prod_univ_two])) := rfl
 
 @[simp, grind =] lemma detModSqHom_diagPGL (u : Fˣ) :
     detModSqHom F (diagPGL u) = QuotientGroup.mk' (sqUnitsSubgroup F) u := by
@@ -263,7 +263,7 @@ lemma exists_ne_of_two_projLine (p r : ℙ F (Fin 2 → F)) :
 
 private lemma exists_of_mk_smul_projInfty {g : GL (Fin 2) F}
     (h : (Matrix.ProjGenLinGroup.mk g : PGL(2, F)) • projInfty F = projInfty F) :
-    ∃ a : Fˣ, g 0 0 = a.1 ∧ g 1 0 = 0 := by
+    ∃ a : Fˣ, g 0 0 = a.val ∧ g 1 0 = 0 := by
   rw [projInfty_def, Projectivization.PGL.mk_smul_mk, Projectivization.mk_eq_mk_iff] at h
   obtain ⟨a, ha⟩ := h
   exact ⟨a, by simpa [Units.smul_def, Matrix.mulVec, dotProduct] using (congrFun ha 0).symm,
@@ -271,7 +271,7 @@ private lemma exists_of_mk_smul_projInfty {g : GL (Fin 2) F}
 
 private lemma exists_of_mk_smul_projZero {g : GL (Fin 2) F}
     (h : (Matrix.ProjGenLinGroup.mk g : PGL(2, F)) • projZero F = projZero F) :
-    ∃ d : Fˣ, g 0 1 = 0 ∧ g 1 1 = d.1 := by
+    ∃ d : Fˣ, g 0 1 = 0 ∧ g 1 1 = d.val := by
   rw [projZero_def, Projectivization.PGL.mk_smul_mk, Projectivization.mk_eq_mk_iff] at h
   obtain ⟨d, hd⟩ := h
   exact ⟨d, by simpa [Units.smul_def, Matrix.mulVec, dotProduct] using (congrFun hd 0).symm,
@@ -285,9 +285,9 @@ lemma pgl_eq_one_of_fix_ref {M : PGL(2, F)} (hInf : M • projInfty F = projInft
   obtain ⟨d, hg01, hg11⟩ := exists_of_mk_smul_projZero h0
   rw [projOne_def, Projectivization.PGL.mk_smul_mk, Projectivization.mk_eq_mk_iff] at h1
   obtain ⟨c, hc⟩ := h1
-  have hac : a.1 = c.1 := by
+  have hac : a.val = c.val := by
     simpa [Units.smul_def, Matrix.mulVec, dotProduct, hg00, hg01] using (congrFun hc 0).symm
-  have hdc : d.1 = c.1 := by
+  have hdc : d.val = c.val := by
     simpa [Units.smul_def, Matrix.mulVec, dotProduct, hg10, hg11] using (congrFun hc 1).symm
   have hg_scal : g = Matrix.GeneralLinearGroup.scalar (Fin 2) c := by
     ext i j; fin_cases i <;> fin_cases j <;>
@@ -392,7 +392,7 @@ theorem setOf_pgl_smul_eq_image_stabilizer {a b : ℙ F (Fin 2 → F)} {M₀ : P
 
 @[simp, grind =] lemma diagPGL_smul_projInfty (u : Fˣ) : diagPGL u • projInfty F = projInfty F := by
   rw [diagPGL_def, projInfty_def, Projectivization.PGL.mk_smul_mk, Projectivization.mk_eq_mk_iff']
-  exact ⟨u.1, funext <| Fin.forall_fin_two.mpr
+  exact ⟨u.val, funext <| Fin.forall_fin_two.mpr
     ⟨by simp [Units.smul_def, Matrix.mulVec, dotProduct],
      by simp [Units.smul_def, Matrix.mulVec, dotProduct]⟩⟩
 
@@ -403,14 +403,14 @@ theorem setOf_pgl_smul_eq_image_stabilizer {a b : ℙ F (Fin 2 → F)} {M₀ : P
      by simp [Units.smul_def, Matrix.mulVec, dotProduct]⟩⟩
 
 @[simp, grind =] lemma diagPGL_smul_projChart (u : Fˣ) (z : F) :
-    diagPGL u • projChart z = projChart (u.1 * z) := by
+    diagPGL u • projChart z = projChart (u.val * z) := by
   rw [diagPGL_def, projChart_def, projChart_def, Projectivization.PGL.mk_smul_mk,
     Projectivization.mk_eq_mk_iff']
   exact ⟨1, funext <| Fin.forall_fin_two.mpr
     ⟨by simp [Units.smul_def, Matrix.mulVec, dotProduct],
      by simp [Units.smul_def, Matrix.mulVec, dotProduct]⟩⟩
 
-@[simp, grind =] lemma diagPGL_smul_projOne (u : Fˣ) : diagPGL u • projOne F = projChart u.1 := by
+@[simp, grind =] lemma diagPGL_smul_projOne (u : Fˣ) : diagPGL u • projOne F = projChart u.val := by
   rw [← projChart_one, diagPGL_smul_projChart, mul_one]
 
 /-- Any two elements of $\mathrm{PGL}(2, F)$ that fix the same two distinct points of
@@ -465,11 +465,11 @@ theorem exists_ne_fixedPoint_of_notMem_pslSubgroup {M : PGL(2, F)} (hM : M ∉ p
   induction X using Matrix.ProjGenLinGroup.induction_on with | mk g =>
   intro hg_notMem hgInf
   obtain ⟨a, hg00, hg10⟩ := exists_of_mk_smul_projInfty hgInf
-  have hdet_eq : g.det.1 = a.1 * g 1 1 := by
+  have hdet_eq : g.det.val = a.val * g 1 1 := by
     simp [Matrix.GeneralLinearGroup.val_det_apply, Matrix.det_fin_two, hg00, hg10]
-  have hda : g 1 1 - a.1 ≠ 0 := fun hsub ↦ hg_notMem <|
+  have hda : g 1 1 - a.val ≠ 0 := fun hsub ↦ hg_notMem <|
     mk_mem_pslSubgroup_iff.mpr ⟨a, Units.ext (by rw [hdet_eq, sub_eq_zero.mp hsub]; rfl)⟩
-  let w : Fin 2 → F := ![g 0 1, g 1 1 - a.1]
+  let w : Fin 2 → F := ![g 0 1, g 1 1 - a.val]
   refine ⟨Projectivization.mk F w (fun hw0 ↦ hda (by simpa [w] using congrFun hw0 1)),
     fun h ↦ ?_, ?_⟩
   · rw [projInfty_def, Projectivization.mk_eq_mk_iff'] at h; obtain ⟨c, hc⟩ := h
@@ -692,7 +692,7 @@ variable (F) in lemma pglEquivTwistedPermSet_def (φ : F ≃+* F) : pglEquivTwis
     Equiv.ofInjective (twistedPGLPerm φ) (twistedPGLPerm_injective φ) := rfl
 
 @[simp, grind =] lemma coe_pglEquivTwistedPermSet_apply (φ : F ≃+* F) (M : PGL(2, F)) :
-    (pglEquivTwistedPermSet F φ M).1 = twistedPGLPerm φ M := rfl
+    (pglEquivTwistedPermSet F φ M).val = twistedPGLPerm φ M := rfl
 
 @[simp, grind =] lemma pglEquivTwistedPermSet_symm_apply (φ : F ≃+* F) (M : PGL(2, F))
     (h : twistedPGLPerm φ M ∈ twistedPermSet F φ) :
@@ -701,20 +701,20 @@ variable (F) in lemma pglEquivTwistedPermSet_def (φ : F ≃+* F) : pglEquivTwis
 
 @[simp, grind =] lemma twistedPGLPerm_pglEquivTwistedPermSet_symm (φ : F ≃+* F)
     (c : twistedPermSet F φ) :
-    twistedPGLPerm φ ((pglEquivTwistedPermSet F φ).symm c) = c.1 :=
+    twistedPGLPerm φ ((pglEquivTwistedPermSet F φ).symm c) = c.val :=
   congrArg Subtype.val ((pglEquivTwistedPermSet F φ).apply_symm_apply c)
 
 /-- An element of `CircleGeometry.twistedPermSet` is of square type if it is the $\varphi$-twisted
 permutation of some $M \in \mathrm{PSL}(2, F)$. -/
 def IsTwistedSquareType {φ : F ≃+* F} (c : twistedPermSet F φ) : Prop :=
-  ∃ M ∈ pslSubgroup F, twistedPGLPerm φ M = c.1
+  ∃ M ∈ pslSubgroup F, twistedPGLPerm φ M = c.val
 
 lemma isTwistedSquareType_def {φ : F ≃+* F} (c : twistedPermSet F φ) :
-    IsTwistedSquareType c = (∃ M ∈ pslSubgroup F, twistedPGLPerm φ M = c.1) := rfl
+    IsTwistedSquareType c = (∃ M ∈ pslSubgroup F, twistedPGLPerm φ M = c.val) := rfl
 
 /-- Characterization of `CircleGeometry.IsTwistedSquareType`. -/
 @[grind =] lemma isTwistedSquareType_iff {φ : F ≃+* F} {c : twistedPermSet F φ} :
-    IsTwistedSquareType c ↔ ∃ M ∈ pslSubgroup F, twistedPGLPerm φ M = c.1 := Iff.rfl
+    IsTwistedSquareType c ↔ ∃ M ∈ pslSubgroup F, twistedPGLPerm φ M = c.val := Iff.rfl
 
 /-- Under `CircleGeometry.pglEquivTwistedPermSet`, `CircleGeometry.IsTwistedSquareType` corresponds
 to membership in `CircleGeometry.pslSubgroup`. -/
@@ -733,7 +733,7 @@ variable (F) in lemma pglEquivTwistedPermSetRefl_def :
     pglEquivTwistedPermSetRefl F = pglEquivTwistedPermSet F (RingEquiv.refl F) := rfl
 
 @[simp, grind =] lemma coe_pglEquivTwistedPermSetRefl_apply (M : PGL(2, F)) :
-    (pglEquivTwistedPermSetRefl F M).1 = MulAction.toPerm M := twistedPGLPerm_refl M
+    (pglEquivTwistedPermSetRefl F M).val = MulAction.toPerm M := twistedPGLPerm_refl M
 
 @[simp, grind =] lemma pglEquivTwistedPermSetRefl_symm_apply (M : PGL(2, F))
     (h : (MulAction.toPerm M : Equiv.Perm (ℙ F (Fin 2 → F))) ∈
@@ -744,13 +744,13 @@ variable (F) in lemma pglEquivTwistedPermSetRefl_def :
 @[simp, grind =] lemma toPerm_pglEquivTwistedPermSetRefl_symm
     (c : twistedPermSet F (RingEquiv.refl F)) :
     (MulAction.toPerm ((pglEquivTwistedPermSetRefl F).symm c) :
-      Equiv.Perm (ℙ F (Fin 2 → F))) = c.1 := by
+      Equiv.Perm (ℙ F (Fin 2 → F))) = c.val := by
   rw [← coe_pglEquivTwistedPermSetRefl_apply, (pglEquivTwistedPermSetRefl F).apply_symm_apply]
 
 /-- Over a field of characteristic $\neq 2$, any nontrivial automorphism moves the square of some
 unit. -/
 lemma exists_unit_sq_map_ne (hchar : ringChar F ≠ 2) {φ : F ≃+* F}
-    (hφ : φ ≠ RingEquiv.refl F) : ∃ x : Fˣ, φ (x.1 ^ 2) ≠ x.1 ^ 2 := by
+    (hφ : φ ≠ RingEquiv.refl F) : ∃ x : Fˣ, φ (x.val ^ 2) ≠ x.val ^ 2 := by
   by_contra! hall
   have hsq (y : F) : φ (y ^ 2) = y ^ 2 :=
     (eq_or_ne y 0).elim (fun hy ↦ by simp [hy]) fun hy ↦ hall (Units.mk0 y hy)
@@ -771,7 +771,7 @@ variable {F : Type*} [Field F] [Finite F]
 /-- Over a finite field of characteristic $2$, $\mathrm{PSL}(2, F) = \mathrm{PGL}(2, F)$. -/
 theorem pslSubgroup_eq_top_of_char_two (hF : ringChar F = 2) : pslSubgroup F = ⊤ := by
   rw [eq_top_iff]; intro M _; induction M using Matrix.ProjGenLinGroup.induction_on with | mk g =>
-  obtain ⟨x, hx⟩ := FiniteField.isSquare_of_char_two hF g.det.1
+  obtain ⟨x, hx⟩ := FiniteField.isSquare_of_char_two hF g.det.val
   exact mk_mem_pslSubgroup_iff.mpr
     ⟨Units.mk0 x (by rintro rfl; exact g.det.ne_zero (by simpa using hx)), Units.ext hx⟩
 
@@ -879,7 +879,7 @@ lemma exists_notMem_pslSubgroup_fix (hchar : ringChar F ≠ 2) (a : ℙ F (Fin 2
   refine ⟨K * diagPGL u * K⁻¹, fun hS ↦ hu₀ ?_, ?_⟩
   · obtain ⟨k, hk⟩ := diagPGL_mem_pslSubgroup_iff.mp <| by
       simpa [mul_assoc] using (instNormalPslSubgroup F).conj_mem _ hS K⁻¹
-    exact ⟨k.1, congrArg Units.val hk⟩
+    exact ⟨k.val, congrArg Units.val hk⟩
   · rw [← hKInf, mul_smul, mul_smul, inv_smul_smul, diagPGL_smul_projInfty u]
 
 /-- Over a finite field $F$ of odd characteristic, elements in and outside
@@ -910,7 +910,7 @@ theorem two_mul_card_pslSubgroup_smul_eq (hchar : ringChar F ≠ 2) (a b : ℙ F
     (· ∈ pslSubgroup F)).trans (Equiv.subtypeEquivRight fun _ ↦ and_comm)).symm.sumCongr
     (((Equiv.subtypeSubtypeEquivSubtypeInter (· • a = b)
       (· ∉ pslSubgroup F)).trans (Equiv.subtypeEquivRight fun _ ↦ and_comm)).symm) |>.trans
-    (Equiv.sumCompl fun x : { M : PGL(2, F) // M • a = b } ↦ x.1 ∈ pslSubgroup F)
+    (Equiv.sumCompl fun x : { M : PGL(2, F) // M • a = b } ↦ x.val ∈ pslSubgroup F)
   have hsum := Nat.card_congr eSum
   rw [Nat.card_sum, ← Nat.card_congr e, card_pgl_smul_eq a b] at hsum; omega
 

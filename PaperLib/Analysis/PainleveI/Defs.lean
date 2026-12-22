@@ -399,9 +399,9 @@ def painleveIAlpha (n : ℕ) : ℚ :=
   else
     ((n - 1 : ℕ) : ℚ) ^ 2 * painleveIAlpha (n - 1) +
       ∑ j ∈ (Ico 2 (n - 1)).attach,
-        have : j.1 < n := by rcases mem_Ico.mp j.2 with ⟨_, hj2⟩; omega
-        have : n - j.1 < n := by rcases mem_Ico.mp j.2 with ⟨hj1, _⟩; omega
-        painleveIAlpha j.1 * painleveIAlpha (n - j.1)
+        have : j.val < n := by rcases mem_Ico.mp j.property with ⟨_, hj2⟩; omega
+        have : n - j.val < n := by rcases mem_Ico.mp j.property with ⟨hj1, _⟩; omega
+        painleveIAlpha j.val * painleveIAlpha (n - j.val)
 termination_by n
 
 @[simp, grind =]

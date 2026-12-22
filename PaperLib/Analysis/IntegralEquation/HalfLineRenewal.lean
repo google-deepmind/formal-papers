@@ -32,6 +32,11 @@ kernel witnesses active outside $L^1([0, \infty))$.
 `halfLineRenewalSeries_one_const`, `isHalfLineRenewalSolution_one_const_exp`,
 `exists_isHalfLineRenewalSolution_and_not_integrableOn`, `not_isHalfLineRenewalSolution_one_zero`,
 `exists_not_isHalfLineRenewalSolution`.
+
+## References
+
+* Federico Sau, *Concentration and local smoothness of the averaging process*, arXiv:2311.14176
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

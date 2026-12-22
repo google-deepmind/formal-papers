@@ -7,6 +7,7 @@ import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Schwarz
 
@@ -51,6 +52,11 @@ This module develops the boundary theory of rational inner functions on the open
   `Complex.isPolydiscRationalInner_bidiscExampleFun`,
   `Complex.polydiscSingularitySet_bidiscExampleFun`,
   `Complex.one_isPolydiscBoundarySingularity_bidiscExampleFun`.
+
+## References
+
+* Alan Sola, *A note on polydegree $(n,1)$ rational inner functions, slice matrices, and
+  singularities*, arXiv:2207.08961 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -755,11 +761,10 @@ private lemma finiteBlaschkeDenom_degreeOf {a : ℂ} (ha0 : a ≠ 0) :
     refine (degreeOf_sub_le 0 _ _).trans (max_le (by simp) ?_)
     exact (degreeOf_mul_le 0 _ _).trans (by simp)
   have hge : 1 ≤ P.degreeOf 0 := by
-    have hne : (0 : Fin 1 →₀ ℕ) ≠ Finsupp.single 0 1 := Ne.symm (by simp)
     have hcoeff : P.coeff (Finsupp.single 0 1) = -star a := by
       rw [show P = 1 - MvPolynomial.C (star a) * MvPolynomial.X 0 from rfl,
-        coeff_sub, coeff_one, coeff_C_mul, coeff_X]
-      simp [hne]
+        AddMonoidAlgebra.coeff_sub_apply, coeff_one, coeff_C_mul, coeff_X]
+      simp
     calc 1 = (Finsupp.single (0 : Fin 1) 1) 0 := by simp
       _ ≤ P.degreeOf 0 := monomial_le_degreeOf 0
         (mem_support_iff.mpr (by rw [hcoeff]; exact neg_ne_zero.mpr (star_ne_zero.mpr ha0)))
@@ -922,7 +927,8 @@ private lemma bidiscExampleDenom_degreeOf (i : Fin 2) : bidiscExampleDenom.degre
   have hge : 1 ≤ bidiscExampleDenom.degreeOf i := by
     have hcoeff : bidiscExampleDenom.coeff (Finsupp.single i 1) = -1 := by
       rw [show bidiscExampleDenom = MvPolynomial.C 2 - MvPolynomial.X 0 - MvPolynomial.X 1 from rfl,
-        coeff_sub, coeff_sub, coeff_C, coeff_X, coeff_X]
+        AddMonoidAlgebra.coeff_sub_apply, AddMonoidAlgebra.coeff_sub_apply, coeff_C, coeff_X,
+        coeff_X]
       fin_cases i <;> simp [Finsupp.ext_iff, Fin.forall_fin_two]
     calc 1 = (Finsupp.single i 1) i := by simp
       _ ≤ bidiscExampleDenom.degreeOf i := monomial_le_degreeOf i

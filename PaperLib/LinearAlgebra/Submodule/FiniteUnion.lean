@@ -33,6 +33,11 @@ finite-dimensionality hypothesis is required.
   hyperplanes.
 * `Submodule.iUnion_proper_eq_univ_zmod_two`: sharpness witness over the finite field `ZMod 2`,
   showing that `ZMod 2 × ZMod 2` is the union of three proper one-dimensional subspaces.
+
+## References
+
+* Martin Brandenburg, *A simple proof of the fundamental theorem of Galois theory*,
+  arXiv:2211.07508 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -68,7 +73,7 @@ theorem exists_notMem_of_finset_ne_top {ι : Type*} (s : Finset ι) {U : ι → 
     obtain ⟨v, hv⟩ := ih fun i hi ↦ hU i (Finset.mem_insert_of_mem hi)
     by_cases hva : v ∈ U a
     · obtain ⟨w, -, hw⟩ :=
-        IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr (hU a (Finset.mem_insert_self a s)))
+        exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr (hU a (Finset.mem_insert_self a s)))
       let bad : Set K := insert 0 (⋃ i ∈ s, {c : K | v + c • w ∈ U i})
       have hbad_fin : bad.Finite :=
         (s.finite_toSet.biUnion fun i hi ↦

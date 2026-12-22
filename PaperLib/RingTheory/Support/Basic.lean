@@ -457,7 +457,7 @@ theorem support_eq_union_quotient (N : Submodule R M) :
     Module.support R M = Module.support R N ∪ Module.support R (M ⧸ N) :=
   Module.support_of_exact
     (fun x ↦ (Submodule.Quotient.mk_eq_zero N).trans
-      ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩)
+      ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩)
     N.injective_subtype (Submodule.mkQ_surjective N)
 
 /-- The support of an arbitrary indexed supremum $\bigsqcup_{i} N_i$ of submodules of $M$ equals
@@ -516,11 +516,11 @@ namespace Module
 $\bigoplus_{\mathfrak{p} \in W} R / \mathfrak{p}$ equals the specialization closure of $W$. -/
 theorem support_directSum_quotient_asIdeal {R : Type u} [CommRing R]
     (W : Set (PrimeSpectrum R)) :
-    Module.support R (⨁ p : W, R ⧸ p.1.asIdeal) =
+    Module.support R (⨁ p : W, R ⧸ p.val.asIdeal) =
       PaperLib.TopologicalSpace.specializationClosure W := by
   rw [support_directSum, PrimeSpectrum.specializationClosure_eq_biUnion_zeroLocus,
     Set.biUnion_eq_iUnion]
-  exact Set.iUnion_congr fun p ↦ support_quotient_ideal p.1.asIdeal
+  exact Set.iUnion_congr fun p ↦ support_quotient_ideal p.val.asIdeal
 
 /-- A subset $W \subseteq \mathrm{Spec}(R)$ is the support of some $R$-module $M$ in the same
 universe as $R$ if and only if $W$ is stable under specialization. -/
@@ -529,7 +529,7 @@ theorem exists_support_eq_iff_stableUnderSpecialization {R : Type u} [CommRing R
     (∃ (M : Type u) (_ : AddCommGroup M) (_ : Module R M), Module.support R M = W) ↔
       StableUnderSpecialization W :=
   ⟨fun ⟨_, _, _, hM⟩ ↦ hM ▸ Module.stableUnderSpecialization_support,
-    fun hW ↦ ⟨⨁ p : W, R ⧸ p.1.asIdeal, inferInstance, inferInstance,
+    fun hW ↦ ⟨⨁ p : W, R ⧸ p.val.asIdeal, inferInstance, inferInstance,
       (support_directSum_quotient_asIdeal W).trans
         (PaperLib.TopologicalSpace.StableUnderSpecialization.specializationClosure_eq hW)⟩⟩
 
@@ -580,7 +580,7 @@ $s \notin \mathfrak{p}$. -/
 theorem subsingleton_localizedModule_iff_exists_mem_annihilator_notMem {p : PrimeSpectrum R} :
     Subsingleton (LocalizedModule p.asIdeal.primeCompl M) ↔
       ∃ s ∈ Module.annihilator R M, s ∉ p.asIdeal := by
-  rw [← Module.notMem_support_iff, Module.mem_support_iff_of_finite, IsConcreteLE.not_le_iff_exists]
+  rw [← Module.notMem_support_iff, Module.mem_support_iff_of_finite, not_le_iff_exists_mem_notMem]
 
 /-- For a finitely generated $R$-module $M$ and $f \in R$, the localized module $M_f$ is a
 subsingleton if and only if $f \in \sqrt{\mathrm{Ann}_R(M)}$. -/
@@ -839,14 +839,14 @@ namespace Module
 $\bigoplus_{p \text{ prime}} \mathbb{Z} / (p)$ consists precisely of the nonzero prime ideals of
 $\mathbb{Z}$. -/
 theorem support_directSum_quotient_span_prime_int :
-    Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) =
+    Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) =
       {q : PrimeSpectrum ℤ | q.asIdeal ≠ ⊥} := by
   ext q
   rw [support_directSum, Set.mem_iUnion, Set.mem_ofPred_eq]
   refine ⟨fun ⟨p, hp⟩ hbot ↦ ?_, fun hq ↦ ?_⟩
   · rw [support_quotient_ideal, PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe,
       hbot, le_bot_iff, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero] at hp
-    exact p.2.ne_zero hp
+    exact p.property.ne_zero hp
   · let p : ℕ := Ideal.absNorm q.asIdeal
     have hp0 : (p : ℤ) ≠ 0 :=
       Int.natCast_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hq)
@@ -859,7 +859,7 @@ theorem support_directSum_quotient_span_prime_int :
 $\bigoplus_{p \text{ prime}} \mathbb{Z} / (p)$. -/
 theorem bot_notMem_support_directSum_quotient_span_prime_int :
     (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum ℤ) ∉
-      Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) := by
+      Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) := by
   rw [support_directSum_quotient_span_prime_int, Set.mem_ofPred_eq]
   exact not_not.mpr rfl
 
@@ -867,7 +867,7 @@ theorem bot_notMem_support_directSum_quotient_span_prime_int :
 the zero ideal, showing that $\mathrm{Supp}_R(M) \subsetneq \mathcal{V}(\mathrm{Ann}_R(M))$ can be
 strict when $M$ is not finitely generated. -/
 theorem annihilator_directSum_quotient_span_prime_int :
-    Module.annihilator ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) = ⊥ := by
+    Module.annihilator ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) = ⊥ := by
   rw [eq_bot_iff]
   intro n hn
   rw [Submodule.mem_bot]
@@ -875,7 +875,7 @@ theorem annihilator_directSum_quotient_span_prime_int :
   obtain ⟨p, hp_le, hp⟩ := Nat.exists_infinite_primes (n.natAbs + 1)
   have hmem : (⟨Ideal.span {(p : ℤ)},
       Ideal.isPrime_span_singleton_of_prime (Nat.prime_iff_prime_int.mp hp)⟩ : PrimeSpectrum ℤ) ∈
-      Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) := by
+      Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) := by
     rw [support_directSum_quotient_span_prime_int, Set.mem_ofPred_eq, ne_eq,
       Ideal.span_singleton_eq_bot, Nat.cast_eq_zero]
     exact hp.ne_zero
@@ -887,7 +887,7 @@ theorem annihilator_directSum_quotient_span_prime_int :
 /-- The support of $\bigoplus_{p \text{ prime}} \mathbb{Z} / (p)$ is not Zariski closed in
 $\mathrm{Spec}(\mathbb{Z})$. -/
 theorem not_isClosed_support_directSum_quotient_span_prime_int :
-    ¬ IsClosed (Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)})) := by
+    ¬ IsClosed (Module.support ℤ (⨁ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)})) := by
   intro hcl
   rcases (PrimeSpectrum.isClosed_iff_zeroLocus_ideal _).mp hcl with ⟨I, hI⟩
   have hI_ne_bot : I ≠ ⊥ := by
@@ -913,7 +913,7 @@ product $\prod_{p \text{ prime}} \mathbb{Z} / (p)$, showing that `Module.support
 `[Finite ι]`. -/
 theorem bot_mem_support_pi_quotient_span_prime_int :
     (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum ℤ) ∈
-      Module.support ℤ (∀ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.1 : ℤ)}) := by
+      Module.support ℤ (∀ p : {p : ℕ // p.Prime}, ℤ ⧸ Ideal.span {(p.val : ℤ)}) := by
   rw [Module.mem_support_iff']
   refine ⟨fun _ ↦ 1, fun r hr hrm ↦ ?_⟩
   have hr0 : r ≠ 0 := by simpa using hr

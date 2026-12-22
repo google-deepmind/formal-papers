@@ -53,6 +53,11 @@ the open-hypercube Nash cell decomposition of semialgebraic sets in $\mathbb{R}^
 - `TauCeti.IsSemialgebraic.exists_nash_openCube_partition`: Bochnak–Coste–Roy Proposition 2.9.10
   decomposing any semialgebraic subset $A \subseteq \mathbb{R}^n$ into finitely many pairwise
   disjoint Nash submanifolds Nash-diffeomorphic to open hypercubes.
+
+## References
+
+* Dimitrios Vavitsas, Konstantinos Zarvalis, *Non-cyclicity and polynomials in Dirichlet-type
+  spaces of the unit ball*, arXiv:2405.03020 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -149,7 +154,8 @@ theorem isNashChart_iff {M : Set (Fin n → ℝ)}
     IsNashChart d M e ↔
       IsAnalyticChart d M e ∧ IsSemialgebraicOn e e.source ∧
         IsSemialgebraicOn e.symm e.target :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.isAnalyticChart, h.isSemialgebraicOn, h.isSemialgebraicOn_symm⟩, fun h ↦ ⟨h.1, h.2.1,
+    h.2.2⟩⟩
 
 namespace IsNashChart
 
@@ -187,7 +193,8 @@ theorem restrOpen_inter (he : IsNashChart d M e) (hU : IsOpen U) (hUs : IsSemial
 
 /-- A Nash chart of `M ∩ U` whose source lies in `U` is a Nash chart of `M`. -/
 theorem of_inter (he : IsNashChart d (M ∩ U) e) (hU : e.source ⊆ U) : IsNashChart d M e :=
-  ⟨he.isAnalyticChart.of_inter hU, he.isSemialgebraicOn, he.isSemialgebraicOn_symm⟩
+  ⟨(isAnalyticChart_inter_iff (inter_subset_left.trans hU)).1 he.isAnalyticChart,
+    he.isSemialgebraicOn, he.isSemialgebraicOn_symm⟩
 
 end IsNashChart
 
@@ -211,7 +218,9 @@ theorem isNashSubmanifold_iff {M : Set (Fin n → ℝ)} :
     IsNashSubmanifold d M ↔
       M.Nonempty ∧ d ≤ n ∧ IsSemialgebraic M ∧
         ∀ x ∈ M, ∃ e, x ∈ e.source ∧ e x = 0 ∧ IsNashChart d M e :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.nonempty, h.le, h.isSemialgebraic, h.exists_isNashChart⟩, fun h ↦ ⟨h.1, h.2.1,
+    h.2.2.1,
+    h.2.2.2⟩⟩
 
 /-- Every $d$-dimensional Nash submanifold is a $d$-dimensional real-analytic submanifold. -/
 theorem IsNashSubmanifold.isAnalyticSubmanifold {M : Set (Fin n → ℝ)}
@@ -228,39 +237,41 @@ theorem IsAnalyticSubmanifold.semialgebraicDim_eq {S : Set (Fin n → ℝ)}
     intro x hx
     obtain ⟨e, hxe, he⟩ := hS.exists_isAnalyticChart x hx
     let U : Set S := Subtype.val ⁻¹' e.source
-    have hUo : IsOpen U := e.open_source.preimage continuous_subtype_val
+    have hUo : IsOpen U := e.open_source.preimage continuous_subtypeVal
     let V : Set (Fin d → ℝ) := firstCoords ℝ d n ⁻¹' e.target
     have hVo : IsOpen V := e.open_target.preimage (firstCoords ℝ d n).continuous
-    have hfwd_maps : MapsTo (fun z : U ↦ firstCoords ℝ n d (e z.1.1)) univ V := by
+    have hfwd_maps : MapsTo (fun z : U ↦ firstCoords ℝ n d (e z.val.val)) univ V := by
       rintro z -
-      change firstCoords ℝ d n (firstCoords ℝ n d (e z.1.1)) ∈ e.target
-      rw [he.firstCoords_firstCoords_apply z.2 z.1.2]
-      exact e.map_source z.2
-    have hinv_S (u : V) : e.symm (firstCoords ℝ d n u.1) ∈ S :=
-      (he.mem_iff (e.map_target u.2)).2 fun i hi ↦ by
-        rw [e.right_inv u.2]; exact firstCoords_apply_of_le u.1 hi
-    let fwd : U → V := fun z ↦ ⟨firstCoords ℝ n d (e z.1.1), hfwd_maps (mem_univ z)⟩
-    let inv : V → U := fun u ↦ ⟨⟨e.symm (firstCoords ℝ d n u.1), hinv_S u⟩, e.map_target u.2⟩
+      change firstCoords ℝ d n (firstCoords ℝ n d (e z.val.val)) ∈ e.target
+      rw [he.firstCoords_firstCoords_apply z.property z.val.property]
+      exact e.map_source z.property
+    have hinv_S (u : V) : e.symm (firstCoords ℝ d n u.val) ∈ S :=
+      (he.mem_iff (e.map_target u.property)).2 fun i hi ↦ by
+        rw [e.right_inv u.property]; exact firstCoords_apply_of_le u.val hi
+    let fwd : U → V := fun z ↦ ⟨firstCoords ℝ n d (e z.val.val), hfwd_maps (mem_univ z)⟩
+    let inv : V → U :=
+      fun u ↦ ⟨⟨e.symm (firstCoords ℝ d n u.val), hinv_S u⟩, e.map_target u.property⟩
     have hcont_fwd : Continuous fwd :=
       (((firstCoords ℝ n d).continuous.comp_continuousOn
         (e.continuousOn.comp
-          (continuous_subtype_val.comp continuous_subtype_val).continuousOn
-          fun z _ ↦ z.2)).mapsToRestrict hfwd_maps).comp
+          (continuous_subtypeVal.comp continuous_subtypeVal).continuousOn
+          fun z _ ↦ z.property)).mapsToRestrict hfwd_maps).comp
         (Homeomorph.Set.univ U).symm.continuous
-    have hcont_inv_S : Continuous (fun u : V ↦ (⟨e.symm (firstCoords ℝ d n u.1), hinv_S u⟩ : S)) :=
+    have hcont_inv_S : Continuous (fun u : V ↦ (⟨e.symm (firstCoords ℝ d n u.val),
+      hinv_S u⟩ : S)) :=
       ((e.continuousOn_symm.comp
-        ((firstCoords ℝ d n).continuous.comp continuous_subtype_val).continuousOn
-        fun u _ ↦ u.2).mapsToRestrict (fun u _ ↦ hinv_S u)).comp
+        ((firstCoords ℝ d n).continuous.comp continuous_subtypeVal).continuousOn
+        fun u _ ↦ u.property).mapsToRestrict (fun u _ ↦ hinv_S u)).comp
         (Homeomorph.Set.univ V).symm.continuous
-    have hcont_inv : Continuous inv := hcont_inv_S.subtype_mk fun u ↦ e.map_target u.2
+    have hcont_inv : Continuous inv := hcont_inv_S.subtype_mk fun u ↦ e.map_target u.property
     have hhomeo : U ≃ₜ V :=
       { toFun := fwd
         invFun := inv
         left_inv := fun z ↦ Subtype.ext <| Subtype.ext <|
-          he.symm_firstCoords_firstCoords_apply z.2 z.1.2
+          he.symm_firstCoords_firstCoords_apply z.property z.val.property
         right_inv := fun u ↦ Subtype.ext <| by
           simp only [fwd, inv]
-          rw [e.right_inv u.2, firstCoords_firstCoords_of_le hS.le]
+          rw [e.right_inv u.property, firstCoords_firstCoords_of_le hS.le]
         continuous_toFun := hcont_fwd
         continuous_invFun := hcont_inv }
     exact ⟨U, hUo, hxe, Subtype.val ∘ hhomeo, hVo.isOpenEmbedding_subtypeVal.comp
@@ -271,7 +282,7 @@ theorem IsAnalyticSubmanifold.semialgebraicDim_eq {S : Set (Fin n → ℝ)}
     let W : Set t := inclusion ht ⁻¹' U
     have hWo : IsOpen W := hUo.preimage (continuous_inclusion ht)
     have : Nonempty W := ⟨⟨⟨y, hyt⟩, hyU⟩⟩
-    let j : W → U := U.codRestrict (inclusion ht ∘ Subtype.val) fun z ↦ z.2
+    let j : W → U := U.codRestrict (inclusion ht ∘ Subtype.val) fun z ↦ z.property
     have hj : IsEmbedding j :=
       ((IsEmbedding.inclusion ht).comp IsEmbedding.subtypeVal).codRestrict _ _
     have hle := (hf.comp hWo.isOpenEmbedding_subtypeVal).finrank_le_of_isEmbedding
@@ -282,7 +293,7 @@ theorem IsAnalyticSubmanifold.semialgebraicDim_eq {S : Set (Fin n → ℝ)}
     obtain ⟨U, _, hxU, g, hg⟩ := chart_emb x hx
     have : Nonempty U := ⟨⟨⟨x, hx⟩, hxU⟩⟩
     exact le_semialgebraicDim (IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal)
-      (by rintro _ ⟨z, rfl⟩; exact z.1.2) hg
+      (by rintro _ ⟨z, rfl⟩; exact z.val.property) hg
 
 /-- Every $d$-dimensional Nash submanifold `M ⊆ ℝⁿ` has `semialgebraicDim M = d`. -/
 theorem IsNashSubmanifold.semialgebraicDim_eq {M : Set (Fin n → ℝ)}
@@ -441,7 +452,7 @@ theorem isNashDiffeomorphismOn_iff {f : (Fin m → ℝ) → (Fin n → ℝ)}
       BijOn f S T ∧ NashOnSubmanifold d f S ∧
         ∃ g : (Fin n → ℝ) → (Fin m → ℝ),
           NashOnSubmanifold d' g T ∧ LeftInvOn g f S ∧ RightInvOn g f T :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
+  ⟨fun h ↦ ⟨h.bijOn, h.nashOnSubmanifold, h.exists_inv⟩, fun h ↦ ⟨h.1, h.2.1, h.2.2⟩⟩
 
 /-- Two subsets $S \subseteq \mathbb{R}^m$ and $T \subseteq \mathbb{R}^n$ are *Nash diffeomorphic*
 in dimensions $(d, d')$ if there exists a Nash diffeomorphism `f` from $S$ onto $T$. -/
@@ -511,8 +522,8 @@ theorem trans {f : (Fin l → ℝ) → (Fin m → ℝ)} {g : (Fin m → ℝ) →
   exact
     { toFun := hf.bijOn.mapsTo.restrict f S T
       invFun := hgmaps.restrict g T S
-      left_inv := fun x ↦ Subtype.ext (hg_spec.2.1 x.2)
-      right_inv := fun y ↦ Subtype.ext (hg_spec.2.2 y.2)
+      left_inv := fun x ↦ Subtype.ext (hg_spec.2.1 x.property)
+      right_inv := fun y ↦ Subtype.ext (hg_spec.2.2 y.property)
       continuous_toFun := hf.nashOnSubmanifold.continuousOn.mapsToRestrict hf.bijOn.mapsTo
       continuous_invFun := hg_spec.1.continuousOn.mapsToRestrict hgmaps }
 
@@ -574,10 +585,10 @@ theorem dim_eq {f : (Fin m → ℝ) → (Fin n → ℝ)} {S : Set (Fin m → ℝ
   have he := hf.homeomorph
   have hle₁ : semialgebraicDim S ≤ semialgebraicDim T :=
     semialgebraicDim_le_of_isEmbedding (IsEmbedding.subtypeVal.comp he.isEmbedding)
-      (by rintro _ ⟨x, rfl⟩; exact (he x).2)
+      (by rintro _ ⟨x, rfl⟩; exact (he x).property)
   have hle₂ : semialgebraicDim T ≤ semialgebraicDim S :=
     semialgebraicDim_le_of_isEmbedding (IsEmbedding.subtypeVal.comp he.symm.isEmbedding)
-      (by rintro _ ⟨y, rfl⟩; exact (he.symm y).2)
+      (by rintro _ ⟨y, rfl⟩; exact (he.symm y).property)
   have hdim : (d : WithBot ℕ∞) = (d' : WithBot ℕ∞) := by
     rw [← hS.semialgebraicDim_eq, ← hT.semialgebraicDim_eq]
     exact le_antisymm hle₁ hle₂
@@ -728,7 +739,7 @@ theorem exists_isNashChart_of_injective_fderiv {T : Set (Fin n → ℝ)}
     rw [OpenPartialHomeomorph.coe_restrOpen, mem_ofPred_eq]
     constructor
     · intro hslice
-      have hzι : ι (π (Θ.symm y)) = Θ.symm y := firstCoords_firstCoords_of_forall hslice
+      have hzι : ι (π (Θ.symm y)) = Θ.symm y := firstCoords_firstCoords_eq_self_iff.2 hslice
       have hy_eq : p (π (Θ.symm y) + u₀) = y := by
         calc p (π (Θ.symm y) + u₀) = G (ι (π (Θ.symm y))) := (hGι _).symm
           _ = Θ (Θ.symm y) := by rw [hzι, hΘ]
@@ -1308,11 +1319,11 @@ theorem exists_isCAD_nash_openCube {n : ℕ} (F : Finset (MvPolynomial (Fin n) �
       simpa only [lazardValuationReindex_rename_symm, Function.comp_assoc, Equiv.self_comp_symm,
         Function.comp_id] using hv _ (Finset.mem_image_of_mem _ hq) C hC _ hx _ hy
     let Gfam : A → MvPolynomial (Fin (n + 1)) ℝ :=
-      fun f ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.1)
+      fun f ↦ rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm f.val)
     have hD (C) (hC : C ∈ 𝓓) :
         Nonempty (LazardDelineation Gfam ((fun x ↦ x ∘ Fin.revPerm.symm.symm) ⁻¹' C)) := by
       obtain ⟨d, _, hCd, _⟩ := hnash C hC
-      exact nonempty_lazardDelineation_of_lazardProjection hB
+      exact nonempty_lazardDelineation_of_lazardProjection hB.isSquarefreeBasis
         (hCd.isAnalyticSubmanifold.preimage_comp_equiv _)
         ((Homeomorph.piCongrLeft _).symm.isPreconnected_preimage.2
           (h𝓓.isConnected hC).isPreconnected) fun q hq ↦ hproj q hq C hC
@@ -1338,7 +1349,8 @@ theorem exists_isCAD_nash_openCube {n : ℕ} (F : Finset (MvPolynomial (Fin n) �
         obtain ⟨hθ, -⟩ := (D.isSemialgebraicStack hSd.isSemialgebraic).reindex Fin.revPerm.symm
           fun E₀ hE₀ ↦ (D.exists_isAnalyticSubmanifold_of_mem_stackCells
             hSd.isAnalyticSubmanifold hE₀).imp fun _ h ↦ h.2
-        refine ⟨D.count, fun i x ↦ D.root i ⟨x.1 ∘ Fin.revPerm.symm, x.2⟩, hθ, fun E hE ↦ ?_⟩
+        refine ⟨D.count, fun i x ↦ D.root i ⟨x.val ∘ Fin.revPerm.symm, x.property⟩, hθ,
+          fun E hE ↦ ?_⟩
         rw [stackCells_comp] at hE
         obtain ⟨E₀, hE₀, rfl⟩ := hE
         obtain ⟨e, he, hE₀_nash, Φ₀, hΦ₀⟩ :=
@@ -1395,16 +1407,16 @@ theorem _root_.TauCeti.IsSemialgebraic.exists_nash_openCube_partition {n : ℕ} 
   have hfin : Acells.Finite := h𝓒.finite.subset (sep_subset _ _)
   let Fset : Finset (Set (Fin n → ℝ)) := hfin.toFinset
   let e : Fin Fset.card ≃ Fset := Fset.equivFin.symm
-  have hmem (i : Fin Fset.card) : (e i).1 ∈ 𝓒 ∧ (e i).1 ⊆ S :=
-    hfin.mem_toFinset.1 (e i).2
-  choose d hd_le hM_nash φ hφ using fun i : Fin Fset.card ↦ hnash (e i).1 (hmem i).1
-  refine ⟨Fset.card, d, fun i ↦ (e i).1, φ, ?_, ?_, hd_le, hM_nash,
+  have hmem (i : Fin Fset.card) : (e i).val ∈ 𝓒 ∧ (e i).val ⊆ S :=
+    hfin.mem_toFinset.1 (e i).property
+  choose d hd_le hM_nash φ hφ using fun i : Fin Fset.card ↦ hnash (e i).val (hmem i).1
+  refine ⟨Fset.card, d, fun i ↦ (e i).val, φ, ?_, ?_, hd_le, hM_nash,
     fun i ↦ (hM_nash i).semialgebraicDim_eq, hφ⟩
-  · change S = ⋃ i : Fin Fset.card, (e i).1
+  · change S = ⋃ i : Fin Fset.card, (e i).val
     rw [← h𝓒.sUnion_sep_subset hadapt]
     ext x
     simp only [mem_sUnion, mem_iUnion]
-    refine ⟨fun ⟨E, hEA, hxE⟩ ↦ ?_, fun ⟨i, hxi⟩ ↦ ⟨(e i).1, hmem i, hxi⟩⟩
+    refine ⟨fun ⟨E, hEA, hxE⟩ ↦ ?_, fun ⟨i, hxi⟩ ↦ ⟨(e i).val, hmem i, hxi⟩⟩
     have hEF : E ∈ Fset := hfin.mem_toFinset.2 hEA
     exact ⟨e.symm ⟨E, hEF⟩, by simpa using hxE⟩
   · intro i j hij

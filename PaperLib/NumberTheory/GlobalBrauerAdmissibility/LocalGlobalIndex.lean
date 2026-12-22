@@ -61,7 +61,7 @@ theorem invMap_brBaseChange (K L : Type) [Field K] [ValuativeRel K] [Topological
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
   have hτ (e : U) : τ (e : SeparableClosure K) ∈ V :=
     unramifiedExtension_le_restrictScalars_unramifiedExtension (K := K) L f
-      (map_unramifiedExtension_le f τ ((_root_.IntermediateField.mem_map _).2 ⟨e, e.2, rfl⟩))
+      (map_unramifiedExtension_le f τ ((_root_.IntermediateField.mem_map _).2 ⟨e, e.property, rfl⟩))
   let ι : U →ₐ[K] V := (τ.comp U.val).codRestrict (V.restrictScalars K).toSubalgebra hτ
   let _ : Algebra U V := ι.toAlgebra; let _ : Module U V := Algebra.toModule
   let _ : SMul U V := Algebra.toSMul
@@ -211,7 +211,8 @@ theorem natCard_index_eq_totient (n : ℕ) :
 /-- Over a nonarchimedean local field `K`, `{x : BrauerGroup K // index x = n}` is finite. -/
 theorem finite_subtype_index_eq (n : ℕ) : Finite {x : BrauerGroup.{0, 0} K // index x = n} := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have _ : IsEmpty {x : BrauerGroup.{0, 0} K // index x = 0} := ⟨fun x ↦ index_ne_zero x.1 x.2⟩
+  · have _ : IsEmpty {x : BrauerGroup.{0, 0} K // index x = 0} :=
+      ⟨fun x ↦ index_ne_zero x.val x.property⟩
     infer_instance
   · exact Nat.finite_of_card_ne_zero
       (by rw [natCard_index_eq_totient]; exact (Nat.totient_pos.mpr hn).ne')

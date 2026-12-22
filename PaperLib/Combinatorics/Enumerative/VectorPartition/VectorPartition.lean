@@ -30,6 +30,11 @@ its multivariate generating series identity in `MvPowerSeries κ R`.
   and multivariate generating series identity
   $(\sum_{\mathbf{s}} W(\mathbf{s}, \mathbf{D})\, \mathbf{t}^{\mathbf{s}})
     \prod_i (1 - \mathbf{t}^{\mathbf{c}_i}) = 1$.
+
+## References
+
+* Boris Y. Rubinstein, *Unbounded knapsack problem and double partitions*, arXiv:2506.23499
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -243,10 +248,10 @@ solutions satisfy either `x j = 0` or `x j ≥ 1`. -/
 theorem vectorPartitionCount_sub_add [DecidableEq ι] {c : ι → κ → ℕ} (hc : ∀ i, c i ≠ 0)
     (j : ι) {s : κ → ℤ} (hs : ∀ k, 0 ≤ s k) :
     vectorPartitionCount c s =
-      vectorPartitionCount (fun i : {i : ι // i ≠ j} ↦ c i.1) s +
+      vectorPartitionCount (fun i : {i : ι // i ≠ j} ↦ c i.val) s +
         vectorPartitionCount c (fun k ↦ s k - c j k) := by
   classical
-  have hc' : ∀ i : {i : ι // i ≠ j}, c i.1 ≠ 0 := fun i ↦ hc i.1
+  have hc' : ∀ i : {i : ι // i ≠ j}, c i.val ≠ 0 := fun i ↦ hc i.val
   rw [vectorPartitionCount_of_nonneg hc hs, vectorPartitionCount_of_nonneg hc' hs]
   let P0 : Set (ι →₀ ℕ) := {x | (∀ k, ∑ i : ι, x i * c i k = (s k).toNat) ∧ x j = 0}
   let P1 : Set (ι →₀ ℕ) := {x | (∀ k, ∑ i : ι, x i * c i k = (s k).toNat) ∧ x j ≠ 0}
@@ -256,56 +261,58 @@ theorem vectorPartitionCount_sub_add [DecidableEq ι] {c : ι → κ → ℕ} (h
   have hfin1 : Finite P1 := (hfin_all.subset (by rintro _ ⟨h1, _⟩; exact h1)).to_subtype
   have hsplit : {x : ι →₀ ℕ // ∀ k, ∑ i : ι, x i * c i k = (s k).toNat} ≃ P0 ⊕ P1 :=
     { toFun := fun ⟨x, hx⟩ ↦ if hj : x j = 0 then .inl ⟨x, hx, hj⟩ else .inr ⟨x, hx, hj⟩
-      invFun := Sum.elim (fun y ↦ ⟨y.1, y.2.1⟩) (fun y ↦ ⟨y.1, y.2.1⟩)
+      invFun := Sum.elim (fun y ↦ ⟨y.val, y.property.1⟩) (fun y ↦ ⟨y.val, y.property.1⟩)
       left_inv := fun ⟨x, hx⟩ ↦ by by_cases hj : x j = 0 <;> simp [hj]
       right_inv := fun y ↦ by rcases y with ⟨x, hx, hj⟩ | ⟨x, hx, hj⟩ <;> simp [hj] }
   rw [Nat.card_congr hsplit, Nat.card_sum]
   congr 1
   · refine Nat.card_congr
       { toFun := fun x ↦
-          ⟨Finsupp.comapDomain Subtype.val x.1 Subtype.val_injective.injOn, fun k ↦ by
-            rw [← x.2.1 k, ← Finset.sum_filter_add_sum_filter_not (s := univ) (p := fun i ↦ i = j)]
-            have h0 : ∑ i ∈ univ.filter (fun i ↦ i = j), x.1 i * c i k = 0 :=
+          ⟨Finsupp.comapDomain Subtype.val x.val Subtype.val_injective.injOn, fun k ↦ by
+            rw [← x.property.1 k, ← Finset.sum_filter_add_sum_filter_not (s := univ) (p :=
+                fun i ↦ i = j)]
+            have h0 : ∑ i ∈ univ.filter (fun i ↦ i = j), x.val i * c i k = 0 :=
               Finset.sum_eq_zero fun i hi ↦ by
                 rcases Finset.mem_filter.mp hi with ⟨_, rfl⟩
-                simp [x.2.2]
+                simp [x.property.2]
             rw [h0, zero_add]
-            refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ by simp [i.2])
+            refine Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ by simp [i.property])
               (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun i hi ↦ ⟨⟨i, (Finset.mem_filter.mp hi).2⟩, mem_univ _, rfl⟩) fun i _ ↦ ?_
             rw [Finsupp.comapDomain_apply]⟩
         invFun := fun y ↦
-          ⟨Finsupp.mapDomain Subtype.val y.1, fun k ↦ by
-            rw [← y.2 k, ← Finset.sum_filter_add_sum_filter_not (s := univ) (p := fun i ↦ i = j)]
+          ⟨Finsupp.mapDomain Subtype.val y.val, fun k ↦ by
+            rw [← y.property k, ← Finset.sum_filter_add_sum_filter_not (s := univ) (p :=
+                fun i ↦ i = j)]
             have h0 : ∑ i ∈ univ.filter (fun i ↦ i = j),
-                (Finsupp.mapDomain Subtype.val y.1) i * c i k = 0 :=
+                (Finsupp.mapDomain Subtype.val y.val) i * c i k = 0 :=
               Finset.sum_eq_zero fun i hi ↦ by
                 rcases Finset.mem_filter.mp hi with ⟨_, rfl⟩
                 rw [Finsupp.mapDomain_of_notMem_range]
                 · simp
-                · rintro ⟨z, hz⟩; exact z.2 hz
+                · rintro ⟨z, hz⟩; exact z.property hz
             rw [h0, zero_add]
             symm
-            refine Finset.sum_bij (fun i _ ↦ i.1) (fun i _ ↦ by simp [i.2])
+            refine Finset.sum_bij (fun i _ ↦ i.val) (fun i _ ↦ by simp [i.property])
               (fun _ _ _ _ h ↦ Subtype.ext h)
               (fun i hi ↦ ⟨⟨i, (Finset.mem_filter.mp hi).2⟩, mem_univ _, rfl⟩) fun i _ ↦ ?_
             rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective], by
             rw [Finsupp.mapDomain_of_notMem_range]
-            rintro ⟨z, hz⟩; exact z.2 hz⟩
+            rintro ⟨z, hz⟩; exact z.property hz⟩
         left_inv := fun x ↦ Subtype.ext <| Finsupp.ext fun i ↦ by
           change (Finsupp.mapDomain Subtype.val
-            (Finsupp.comapDomain Subtype.val x.1 Subtype.val_injective.injOn)) i = x.1 i
+            (Finsupp.comapDomain Subtype.val x.val Subtype.val_injective.injOn)) i = x.val i
           by_cases hi : i = j
           · subst hi
-            rw [x.2.2, Finsupp.mapDomain_of_notMem_range]
-            rintro ⟨z, hz⟩; exact z.2 hz
-          · have hsub : i = (⟨i, hi⟩ : {k : ι // k ≠ j}).1 := rfl
+            rw [x.property.2, Finsupp.mapDomain_of_notMem_range]
+            rintro ⟨z, hz⟩; exact z.property hz
+          · have hsub : i = (⟨i, hi⟩ : {k : ι // k ≠ j}).val := rfl
             conv_lhs => rw [hsub]
             rw [Finsupp.mapDomain_apply_of_injective Subtype.val_injective,
               Finsupp.comapDomain_apply]
         right_inv := fun y ↦ Subtype.ext <| Finsupp.ext fun i ↦ by
-          change (Finsupp.comapDomain Subtype.val (Finsupp.mapDomain Subtype.val y.1)
-            Subtype.val_injective.injOn) i = y.1 i
+          change (Finsupp.comapDomain Subtype.val (Finsupp.mapDomain Subtype.val y.val)
+            Subtype.val_injective.injOn) i = y.val i
           rw [Finsupp.comapDomain_apply,
             Finsupp.mapDomain_apply_of_injective Subtype.val_injective] }
   · by_cases hle : ∀ k, (c j k : ℤ) ≤ s k
@@ -314,25 +321,25 @@ theorem vectorPartitionCount_sub_add [DecidableEq ι] {c : ι → κ → ℕ} (h
       have hsum_single : ∀ (y : ι →₀ ℕ) (k : κ),
           ∑ i : ι, (y + Finsupp.single j (1 : ℕ)) i * c i k =
             ∑ i : ι, y i * c i k + c j k := fun y k ↦ by
-        simp_rw [Finsupp.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib,
+        simp_rw [FunLike.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib,
           Finsupp.single_apply, ite_mul, one_mul, zero_mul]
         congr 1
         simp [mem_univ]
       have heq : P1 ≃ {y : ι →₀ ℕ // ∀ k, ∑ i : ι, y i * c i k = (s k - c j k).toNat} :=
-        { toFun := fun x ↦ ⟨(x.1 : ι →₀ ℕ) - Finsupp.single j (1 : ℕ), fun k ↦ by
-            have hadd := hsum_single ((x.1 : ι →₀ ℕ) - Finsupp.single j (1 : ℕ)) k
-            rw [Finsupp.sub_add_single_one_cancel x.2.2] at hadd
-            have hk1 := x.2.1 k
+        { toFun := fun x ↦ ⟨(x.val : ι →₀ ℕ) - Finsupp.single j (1 : ℕ), fun k ↦ by
+            have hadd := hsum_single ((x.val : ι →₀ ℕ) - Finsupp.single j (1 : ℕ)) k
+            rw [Finsupp.sub_add_single_one_cancel x.property.2] at hadd
+            have hk1 := x.property.1 k
             have hk2 := hs k
             have hk3 := hle k
             omega⟩
-          invFun := fun y ↦ ⟨(y.1 : ι →₀ ℕ) + Finsupp.single j (1 : ℕ), fun k ↦ by
-            have hadd := hsum_single (y.1 : ι →₀ ℕ) k
-            rw [y.2 k] at hadd
+          invFun := fun y ↦ ⟨(y.val : ι →₀ ℕ) + Finsupp.single j (1 : ℕ), fun k ↦ by
+            have hadd := hsum_single (y.val : ι →₀ ℕ) k
+            rw [y.property k] at hadd
             have hk2 := hs k
             have hk3 := hle k
             omega, by simp⟩
-          left_inv := fun x ↦ Subtype.ext (Finsupp.sub_add_single_one_cancel x.2.2)
+          left_inv := fun x ↦ Subtype.ext (Finsupp.sub_add_single_one_cancel x.property.2)
           right_inv := fun y ↦ Subtype.ext (by
             ext i; by_cases hi : i = j <;> simp [hi]) }
       exact Nat.card_congr heq
@@ -340,12 +347,12 @@ theorem vectorPartitionCount_sub_add [DecidableEq ι] {c : ι → κ → ℕ} (h
       rcases hle with ⟨k₀, hk₀⟩
       rw [vectorPartitionCount_of_neg c (sub_neg.mpr hk₀)]
       have hempty : IsEmpty P1 := ⟨fun x ↦ by
-        have hle1 : (x.1 : ι →₀ ℕ) j * c j k₀ ≤ ∑ i : ι, (x.1 : ι →₀ ℕ) i * c i k₀ :=
-          Finset.single_le_sum (f := fun i ↦ (x.1 : ι →₀ ℕ) i * c i k₀)
+        have hle1 : (x.val : ι →₀ ℕ) j * c j k₀ ≤ ∑ i : ι, (x.val : ι →₀ ℕ) i * c i k₀ :=
+          Finset.single_le_sum (f := fun i ↦ (x.val : ι →₀ ℕ) i * c i k₀)
             (fun _ _ ↦ Nat.zero_le _) (mem_univ j)
-        have hle2 : c j k₀ ≤ (x.1 : ι →₀ ℕ) j * c j k₀ :=
-          Nat.le_mul_of_pos_left (c j k₀) (Nat.pos_of_ne_zero x.2.2)
-        have hx0 := x.2.1 k₀
+        have hle2 : c j k₀ ≤ (x.val : ι →₀ ℕ) j * c j k₀ :=
+          Nat.le_mul_of_pos_left (c j k₀) (Nat.pos_of_ne_zero x.property.2)
+        have hx0 := x.property.1 k₀
         have hk0 := hs k₀
         omega⟩
       exact Nat.card_of_isEmpty
@@ -517,7 +524,7 @@ theorem one_sub_monomial_mul_rayGeomSeries {v : κ →₀ ℕ} (hv : v ≠ 0) :
   rw [sub_mul, one_mul, map_sub, coeff_monomial_mul, coeff_one]
   by_cases he0 : e = 0
   · subst he0
-    simp only [le_zero_iff, ite_eq_right hv, ite_true, sub_zero, rayGeomSeries_coeff_zero]
+    simp only [nonpos_iff_eq_zero, ite_eq_right hv, ite_true, sub_zero, rayGeomSeries_coeff_zero]
   · simp only [ite_eq_right he0, sub_eq_zero]
     by_cases hve : v ≤ e
     · rw [ite_eq_left hve, one_mul]
@@ -611,7 +618,7 @@ theorem vectorPartitionSeries_eq_prod_geom {c : ι → κ → ℕ} (hc : ∀ i, 
       exact hv_ne i (Finsupp.ext h0)
     rcases hneq with ⟨k, hk⟩
     have h1 := DFunLike.congr_fun hab k
-    simp only [Finsupp.smul_apply, smul_eq_mul] at h1
+    simp only [smul_apply, smul_eq_mul] at h1
     exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hk) h1
   let S_sol := {x : ι →₀ ℕ // ∀ k, ∑ i : ι, x i * c i k = e k}
   let S_anti := {l : ι →₀ (κ →₀ ℕ) // l ∈ univ.finsuppAntidiag e ∧ P l}
@@ -621,15 +628,15 @@ theorem vectorPartitionSeries_eq_prod_geom {c : ι → κ → ℕ} (hc : ∀ i, 
           rw [Finset.mem_finsuppAntidiag]
           refine ⟨⟨?_, fun _ _ ↦ mem_univ _⟩, fun i ↦ ⟨x i, by simp⟩⟩
           ext k
-          rw [Finset.sum_apply']
-          simp only [Finsupp.onFinset_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, v,
+          rw [sum_apply]
+          simp only [Finsupp.onFinset_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, v,
             Finsupp.equivFunOnFinite_symm_apply_apply]
           exact hx k⟩
       invFun := fun ⟨l, hl⟩ ↦
         ⟨Finsupp.onFinset univ (fun i ↦ (hl.2 i).choose) (fun _ _ ↦ mem_univ _), fun k ↦ by
           have hsum := (Finset.mem_finsuppAntidiag.mp hl.1).1
           have hsumk := DFunLike.congr_fun hsum k
-          rw [Finset.sum_apply'] at hsumk
+          rw [sum_apply] at hsumk
           simp only [Finsupp.onFinset_apply]
           refine Eq.trans ?_ hsumk
           refine Finset.sum_congr rfl fun i _ ↦ ?_

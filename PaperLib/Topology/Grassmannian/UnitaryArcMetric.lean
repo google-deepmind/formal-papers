@@ -35,6 +35,11 @@ All results are proved directly from Mathlib under standard Lean axioms.
   bound under Frobenius perturbation `ε < 2`.
 * `LinearIsometryEquiv.sqrt_sum_sq_arg_trans_le`: unitary arc-distance triangle inequality
   `√(∑ j, arg (lam₁₂ j) ^ 2) ≤ √(∑ j, arg (lam₁ j) ^ 2) + √(∑ j, arg (lam₂ j) ^ 2)`.
+
+## References
+
+* Alberto Padoan, Jeremy Coulson, *Distances between finite-horizon linear behaviors*,
+  arXiv:2503.22849 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -87,13 +92,13 @@ private theorem exists_orthonormalBasis_eigenvector_unitary_aux :
         _ = ⟪x, c • e₀⟫_ℂ := by rw [U.apply_symm_apply, hUe₀]
         _ = 0 := by rw [inner_smul_right, hx, mul_zero]
     let UK : K ≃ₗᵢ[ℂ] K :=
-      { toFun := fun x ↦ ⟨U x.1, hU_K x.1 x.2⟩
-        invFun := fun x ↦ ⟨U.symm x.1, hUinv_K x.1 x.2⟩
-        left_inv := fun x ↦ Subtype.ext (U.symm_apply_apply x.1)
-        right_inv := fun x ↦ Subtype.ext (U.apply_symm_apply x.1)
-        map_add' := fun x y ↦ Subtype.ext (U.map_add x.1 y.1)
-        map_smul' := fun a x ↦ Subtype.ext (U.map_smul a x.1)
-        norm_map' := fun x ↦ U.norm_map x.1 }
+      { toFun := fun x ↦ ⟨U x.val, hU_K x.val x.property⟩
+        invFun := fun x ↦ ⟨U.symm x.val, hUinv_K x.val x.property⟩
+        left_inv := fun x ↦ Subtype.ext (U.symm_apply_apply x.val)
+        right_inv := fun x ↦ Subtype.ext (U.apply_symm_apply x.val)
+        map_add' := fun x y ↦ Subtype.ext (U.map_add x.val y.val)
+        map_smul' := fun a x ↦ Subtype.ext (U.map_smul a x.val)
+        norm_map' := fun x ↦ U.norm_map x.val }
     have hK_dim : finrank ℂ K = n := by
       have hsum := Submodule.finrank_add_finrank_orthogonal (Submodule.span ℂ ({e₀} : Set E))
       have hspan : finrank ℂ (Submodule.span ℂ ({e₀} : Set E)) = 1 :=
@@ -108,9 +113,9 @@ private theorem exists_orthonormalBasis_eigenvector_unitary_aux :
       refine Fin.cases ?_ (fun i' ↦ ?_) i <;> refine Fin.cases ?_ (fun j' ↦ ?_) j
       · simp [f, inner_self_eq_norm_sq_to_K, he₀]
       · simp only [f, Fin.cons_zero, Fin.cons_succ, (Fin.succ_ne_zero j').symm, ↓reduceIte]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_right.1 (bK j').2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_right.1 (bK j').property
       · simp only [f, Fin.cons_zero, Fin.cons_succ, Fin.succ_ne_zero, ↓reduceIte]
-        exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 (bK i').2
+        exact Submodule.mem_orthogonal_singleton_iff_inner_left.1 (bK i').property
       · simpa [f] using (orthonormal_iff_ite.1 bK.orthonormal) i' j'
     let b : OrthonormalBasis (Fin (n + 1)) ℂ E :=
       (basisOfLinearIndependentOfCardEqFinrank hf.linearIndependent
@@ -121,7 +126,7 @@ private theorem exists_orthonormalBasis_eigenvector_unitary_aux :
     refine ⟨b, Fin.cons c μK, fun i ↦ ?_, fun i ↦ Fin.cases hc_norm hμK i⟩
     rw [hb_apply]
     refine Fin.cases (by simpa [f] using hUe₀) (fun i' ↦ ?_) i
-    have hi' : U (bK i').1 = μK i' • (bK i').1 := congrArg Subtype.val (hbK i')
+    have hi' : U (bK i').val = μK i' • (bK i').val := congrArg Subtype.val (hbK i')
     simpa only [f, Fin.cons_succ] using hi'
 
 /-- Unitary spectral theorem: every `U : E ≃ₗᵢ[ℂ] E` on a finite-dimensional complex inner

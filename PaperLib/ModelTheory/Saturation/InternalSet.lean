@@ -3,6 +3,7 @@ module
 public import PaperLib.ModelTheory.Saturation.SaturatedUltrapower
 public import Mathlib.Order.Filter.Cofinite
 
+import Mathlib.Data.Finset.Max
 import Mathlib.Order.Filter.FilterProduct
 import Mathlib.Order.Filter.Ultrafilter.Basic
 

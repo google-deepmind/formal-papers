@@ -39,6 +39,11 @@ chain complex over an arbitrary associative unital ring `R`:
   `AbstractSimplicialComplex.discreteMorseChainComplexBotIso`.
 - `AbstractSimplicialComplex.exists_discreteMorseChainComplex_fin_two`,
   `AbstractSimplicialComplex.morseBoundaryCoeff_singleton_fin_three`.
+
+## References
+
+* Chong Zheng, *Connecting Discrete Morse Functions via Birth-Death Transitions*,
+  arXiv:2508.15736 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -61,15 +66,15 @@ private noncomputable def upperPartner (K : AbstractSimplicialComplex ι)
     (V : K.DiscreteGradientField) (q : ℕ) (α : K.RealizationCell q) :
     Option (K.RealizationCell (q + 1)) := by
   classical
-  exact if h : ∃ u ∈ V.pairs, u.lower = α.1 then
+  exact if h : ∃ u ∈ V.pairs, u.lower = α.val then
     let u := Classical.choose h
-    some ⟨u.upper, by rw [u.card_eq, (Classical.choose_spec h).2, α.2]⟩
+    some ⟨u.upper, by rw [u.card_eq, (Classical.choose_spec h).2, α.property]⟩
   else none
 
 private lemma upperPartner_eq_some_iff {K : AbstractSimplicialComplex ι}
     {V : K.DiscreteGradientField} {q : ℕ} {α : K.RealizationCell q}
     {β : K.RealizationCell (q + 1)} :
-    upperPartner K V q α = some β ↔ ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = β.1 := by
+    upperPartner K V q α = some β ↔ ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = β.val := by
   classical
   unfold upperPartner
   split_ifs with h
@@ -77,13 +82,13 @@ private lemma upperPartner_eq_some_iff {K : AbstractSimplicialComplex ι}
     · intro hs
       have hspec := Classical.choose_spec h
       refine ⟨Classical.choose h, hspec.1, hspec.2, ?_⟩
-      have hval := congrArg (fun x ↦ x.1.1) (Option.some.inj hs)
+      have hval := congrArg (fun x ↦ x.val.val) (Option.some.inj hs)
       simpa using hval
     · rintro ⟨u, hu, hlow, hup⟩
       have hspec := Classical.choose_spec h
       have hu_eq : Classical.choose h = u :=
         V.isMatching.eq_of_lower_eq hspec.1 hu (hspec.2.trans hlow.symm)
-      have hval : (Classical.choose h).upper = β.1 :=
+      have hval : (Classical.choose h).upper = β.val :=
         (congrArg PrimitiveVectorField.upper hu_eq).trans hup
       exact congrArg Option.some (RealizationCell.ext (congrArg Subtype.val hval))
   · constructor
@@ -92,7 +97,7 @@ private lemma upperPartner_eq_some_iff {K : AbstractSimplicialComplex ι}
 
 private lemma upperPartner_eq_none_iff {K : AbstractSimplicialComplex ι}
     {V : K.DiscreteGradientField} {q : ℕ} {α : K.RealizationCell q} :
-    upperPartner K V q α = none ↔ ∀ u ∈ V.pairs, u.lower ≠ α.1 := by
+    upperPartner K V q α = none ↔ ∀ u ∈ V.pairs, u.lower ≠ α.val := by
   classical
   unfold upperPartner
   split_ifs with h
@@ -105,20 +110,20 @@ private noncomputable def lowerPartner (K : AbstractSimplicialComplex ι)
     (V : K.DiscreteGradientField) (q : ℕ) (β : K.RealizationCell (q + 1)) :
     Option (K.RealizationCell q) := by
   classical
-  exact if h : ∃ u ∈ V.pairs, u.upper = β.1 then
+  exact if h : ∃ u ∈ V.pairs, u.upper = β.val then
     let u := Classical.choose h
     some ⟨u.lower, by
       have h1 := u.card_eq
-      have h2 : u.upper.1.card = β.1.1.card :=
-        congrArg (fun x : TauCeti.SetLike.Face K ↦ x.1.card) (Classical.choose_spec h).2
-      rw [h2, β.2] at h1
+      have h2 : u.upper.val.card = β.val.val.card :=
+        congrArg (fun x : TauCeti.SetLike.Face K ↦ x.val.card) (Classical.choose_spec h).2
+      rw [h2, β.property] at h1
       omega⟩
   else none
 
 private lemma lowerPartner_eq_some_iff {K : AbstractSimplicialComplex ι}
     {V : K.DiscreteGradientField} {q : ℕ} {β : K.RealizationCell (q + 1)}
     {α : K.RealizationCell q} :
-    lowerPartner K V q β = some α ↔ ∃ u ∈ V.pairs, u.lower = α.1 ∧ u.upper = β.1 := by
+    lowerPartner K V q β = some α ↔ ∃ u ∈ V.pairs, u.lower = α.val ∧ u.upper = β.val := by
   classical
   unfold lowerPartner
   split_ifs with h
@@ -126,13 +131,13 @@ private lemma lowerPartner_eq_some_iff {K : AbstractSimplicialComplex ι}
     · intro hs
       have hspec := Classical.choose_spec h
       refine ⟨Classical.choose h, hspec.1, ?_, hspec.2⟩
-      have hval := congrArg (fun x ↦ x.1.1) (Option.some.inj hs)
+      have hval := congrArg (fun x ↦ x.val.val) (Option.some.inj hs)
       simpa using hval
     · rintro ⟨u, hu, hlow, hup⟩
       have hspec := Classical.choose_spec h
       have hu_eq : Classical.choose h = u :=
         V.isMatching.eq_of_upper_eq hspec.1 hu (hspec.2.trans hup.symm)
-      have hval : (Classical.choose h).lower = α.1 :=
+      have hval : (Classical.choose h).lower = α.val :=
         (congrArg PrimitiveVectorField.lower hu_eq).trans hlow
       exact congrArg Option.some (RealizationCell.ext (congrArg Subtype.val hval))
   · constructor
@@ -141,7 +146,7 @@ private lemma lowerPartner_eq_some_iff {K : AbstractSimplicialComplex ι}
 
 private lemma lowerPartner_eq_none_iff {K : AbstractSimplicialComplex ι}
     {V : K.DiscreteGradientField} {q : ℕ} {β : K.RealizationCell (q + 1)} :
-    lowerPartner K V q β = none ↔ ∀ u ∈ V.pairs, u.upper ≠ β.1 := by
+    lowerPartner K V q β = none ↔ ∀ u ∈ V.pairs, u.upper ≠ β.val := by
   classical
   unfold lowerPartner
   split_ifs with h
@@ -161,24 +166,24 @@ private lemma upperPartner_eq_none_of_lowerPartner_some {K : AbstractSimplicialC
 
 private lemma isCriticalFace_zero_iff {K : AbstractSimplicialComplex ι}
     {V : K.DiscreteGradientField} {α : K.RealizationCell 0} :
-    K.IsCriticalFace V α.1 ↔ upperPartner K V 0 α = none := by
+    K.IsCriticalFace V α.val ↔ upperPartner K V 0 α = none := by
   rw [K.isCriticalFace_iff, upperPartner_eq_none_iff]
   constructor
   · intro h u hu; exact (h u hu).1.symm
   · intro h u hu
     refine ⟨(h u hu).symm, fun hup ↦ ?_⟩
-    have hne : u.lower.1.Nonempty := (K.isRelLowerSet_faces u.lower.2).1
-    have hpos : 0 < u.lower.1.card := Finset.card_pos.mpr hne
+    have hne : u.lower.val.Nonempty := (K.isRelLowerSet_faces u.lower.property).1
+    have hpos : 0 < u.lower.val.card := Finset.card_pos.mpr hne
     have hcard := u.card_eq
-    have ha := α.2
-    have hup' : α.1.1.card = u.upper.1.card :=
-      congrArg (fun x : TauCeti.SetLike.Face K ↦ x.1.card) hup
+    have ha := α.property
+    have hup' : α.val.val.card = u.upper.val.card :=
+      congrArg (fun x : TauCeti.SetLike.Face K ↦ x.val.card) hup
     rw [hup', hcard] at ha
     omega
 
 private lemma isCriticalFace_succ_iff {K : AbstractSimplicialComplex ι}
     {V : K.DiscreteGradientField} {q : ℕ} {σ : K.RealizationCell (q + 1)} :
-    K.IsCriticalFace V σ.1 ↔
+    K.IsCriticalFace V σ.val ↔
       upperPartner K V (q + 1) σ = none ∧ lowerPartner K V q σ = none := by
   rw [K.isCriticalFace_iff, upperPartner_eq_none_iff, lowerPartner_eq_none_iff]
   exact ⟨fun h ↦ ⟨fun u hu ↦ (h u hu).1.symm, fun u hu ↦ (h u hu).2.symm⟩,
@@ -207,13 +212,13 @@ private def critIncl (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
 @[simp]
 private lemma critProj_apply (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     (V : K.DiscreteGradientField) (q : ℕ) (x : TauCeti.OrderedSimplicialChain K R q)
-    (α : K.CriticalCell V q) : (critProj K R V q x) α = x α.1 :=
+    (α : K.CriticalCell V q) : (critProj K R V q x) α = x α.val :=
   rfl
 
 @[simp]
 private lemma critIncl_single (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     (V : K.DiscreteGradientField) (q : ℕ) (α : K.CriticalCell V q) (r : R) :
-    critIncl K R V q (Finsupp.single α r) = Finsupp.single α.1 r :=
+    critIncl K R V q (Finsupp.single α r) = Finsupp.single α.val r :=
   Finsupp.mapDomain_single
 
 private lemma critProj_comp_critIncl (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
@@ -224,22 +229,22 @@ private lemma critProj_comp_critIncl (K : AbstractSimplicialComplex ι) (R : Typ
 
 private lemma critProj_single_of_crit (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     (V : K.DiscreteGradientField) {q : ℕ} {γ : K.RealizationCell q}
-    (hcrit : K.IsCriticalFace V γ.1) :
+    (hcrit : K.IsCriticalFace V γ.val) :
     critProj K R V q (Finsupp.single γ 1) = Finsupp.single ⟨γ, hcrit⟩ 1 := by
   classical
   ext α
   rw [critProj_apply, Finsupp.single_apply, Finsupp.single_apply]
-  by_cases h : γ = α.1
-  · subst h; rw [ite_eq_left rfl, ite_eq_left rfl]
+  by_cases h : α.val = γ
+  · rw [ite_eq_left h, ite_eq_left (Subtype.ext h)]
   · rw [ite_eq_right h, ite_eq_right fun heq ↦ h (congrArg Subtype.val heq)]
 
 private lemma critProj_single_of_not_crit (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     (V : K.DiscreteGradientField) {q : ℕ} {γ : K.RealizationCell q}
-    (hncrit : ¬ K.IsCriticalFace V γ.1) :
+    (hncrit : ¬ K.IsCriticalFace V γ.val) :
     critProj K R V q (Finsupp.single γ 1) = 0 := by
   ext α
-  simp only [critProj_apply, Finsupp.zero_apply]
-  exact Finsupp.single_eq_of_ne fun h ↦ hncrit (h ▸ α.2)
+  simp only [critProj_apply, zero_apply]
+  exact Finsupp.single_eq_of_ne fun h ↦ hncrit (h ▸ α.property)
 
 private def nonLowerIndicator (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     (V : K.DiscreteGradientField) (q : ℕ) :
@@ -293,24 +298,24 @@ private lemma nonLowerIndicator_eq_crit_add_upper (K : AbstractSimplicialComplex
   refine Finsupp.lhom_ext' fun γ ↦ LinearMap.ext_ring ?_
   ext δ
   simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply, LinearMap.add_apply,
-    Finsupp.add_apply, nonLowerIndicator_single_apply]
+    add_apply, nonLowerIndicator_single_apply]
   cases q with
   | zero =>
-    rw [upperIndicator_zero, LinearMap.zero_apply, Finsupp.zero_apply, add_zero]
+    rw [upperIndicator_zero, LinearMap.zero_apply, zero_apply, add_zero]
     by_cases hδγ : γ = δ
     · subst hδγ
       by_cases hup : upperPartner K V 0 γ = none
-      · have hcrit : K.IsCriticalFace V γ.1 := isCriticalFace_zero_iff.mpr hup
+      · have hcrit : K.IsCriticalFace V γ.val := isCriticalFace_zero_iff.mpr hup
         rw [ite_eq_left hup, Finsupp.single_eq_same, critProj_single_of_crit K R V hcrit,
           critIncl_single, Finsupp.single_eq_same]
-      · have hncrit : ¬ K.IsCriticalFace V γ.1 := fun hc ↦ hup (isCriticalFace_zero_iff.mp hc)
+      · have hncrit : ¬ K.IsCriticalFace V γ.val := fun hc ↦ hup (isCriticalFace_zero_iff.mp hc)
         rw [ite_eq_right hup, critProj_single_of_not_crit K R V hncrit, map_zero,
-          Finsupp.zero_apply]
+          zero_apply]
     · rw [Finsupp.single_eq_of_ne (Ne.symm hδγ), ite_self]
-      by_cases hγ : K.IsCriticalFace V γ.1
+      by_cases hγ : K.IsCriticalFace V γ.val
       · rw [critProj_single_of_crit K R V hγ, critIncl_single,
           Finsupp.single_eq_of_ne (Ne.symm hδγ)]
-      · rw [critProj_single_of_not_crit K R V hγ, map_zero, Finsupp.zero_apply]
+      · rw [critProj_single_of_not_crit K R V hγ, map_zero, zero_apply]
   | succ m =>
     rw [upperIndicator_succ_apply]
     by_cases hδγ : γ = δ
@@ -319,13 +324,13 @@ private lemma nonLowerIndicator_eq_crit_add_upper (K : AbstractSimplicialComplex
       · rw [ite_eq_left hup, Finsupp.single_eq_same]
         cases hlow : lowerPartner K V m γ with
         | none =>
-          have hcrit : K.IsCriticalFace V γ.1 := isCriticalFace_succ_iff.mpr ⟨hup, hlow⟩
+          have hcrit : K.IsCriticalFace V γ.val := isCriticalFace_succ_iff.mpr ⟨hup, hlow⟩
           rw [critProj_single_of_crit K R V hcrit, critIncl_single, Finsupp.single_eq_same,
             ite_eq_right (by simp), add_zero]
         | some α₀ =>
-          have hncrit : ¬ K.IsCriticalFace V γ.1 := by
+          have hncrit : ¬ K.IsCriticalFace V γ.val := by
             intro hc; have := (isCriticalFace_succ_iff.mp hc).2; rw [hlow] at this; cases this
-          rw [critProj_single_of_not_crit K R V hncrit, map_zero, Finsupp.zero_apply, zero_add,
+          rw [critProj_single_of_not_crit K R V hncrit, map_zero, zero_apply, zero_add,
             ite_eq_left Option.isSome_some]
       · rw [ite_eq_right hup]
         have hlow_none : lowerPartner K V m γ = none := by
@@ -333,22 +338,22 @@ private lemma nonLowerIndicator_eq_crit_add_upper (K : AbstractSimplicialComplex
           cases hlow : lowerPartner K V m γ with
           | none => exact hne hlow
           | some _ => exact hup (upperPartner_eq_none_of_lowerPartner_some hlow)
-        have hncrit : ¬ K.IsCriticalFace V γ.1 := fun hc ↦
+        have hncrit : ¬ K.IsCriticalFace V γ.val := fun hc ↦
           hup (isCriticalFace_succ_iff.mp hc).1
-        rw [critProj_single_of_not_crit K R V hncrit, map_zero, Finsupp.zero_apply, hlow_none,
+        rw [critProj_single_of_not_crit K R V hncrit, map_zero, zero_apply, hlow_none,
           ite_eq_right (by simp), add_zero]
     · rw [Finsupp.single_eq_of_ne (Ne.symm hδγ), ite_self, ite_self, add_zero]
-      by_cases hγ : K.IsCriticalFace V γ.1
+      by_cases hγ : K.IsCriticalFace V γ.val
       · rw [critProj_single_of_crit K R V hγ, critIncl_single,
           Finsupp.single_eq_of_ne (Ne.symm hδγ)]
-      · rw [critProj_single_of_not_crit K R V hγ, map_zero, Finsupp.zero_apply]
+      · rw [critProj_single_of_not_crit K R V hγ, map_zero, zero_apply]
 
 variable [LinearOrder ι]
 
 private lemma commute_incidenceSign (K : AbstractSimplicialComplex ι) (R : Type v) [Ring R]
     {q : ℕ} (σ : K.RealizationCell (q + 1)) (α : K.RealizationCell q) (r : R) :
     r * K.incidenceSign R σ α = K.incidenceSign R σ α * r := by
-  by_cases h : α.1.1 ⊆ σ.1.1
+  by_cases h : α.val.val ⊆ σ.val.val
   · obtain ⟨j, rfl⟩ := (σ.exists_face_eq_iff_subset α).mpr h
     rw [K.incidenceSign_apply_face R σ j]
     rcases Nat.even_or_odd (j : ℕ) with ⟨m, hm⟩ | ⟨m, hm⟩
@@ -363,12 +368,12 @@ private lemma boundary_comp_gradientLift_eq (K : AbstractSimplicialComplex ι) (
   refine Finsupp.lhom_ext' fun γ ↦ LinearMap.ext_ring ?_
   ext δ
   simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply, LinearMap.sub_apply,
-    Finsupp.sub_apply, nonLowerIndicator_single_apply, LinearMap.id_apply]
+    sub_apply, nonLowerIndicator_single_apply, LinearMap.id_apply]
   cases hup : upperPartner K V q γ with
   | none =>
     have hnot := upperPartner_eq_none_iff.mp hup
-    rw [gradientLift_single_of_not_lower K R V hnot, map_zero, Finsupp.zero_apply,
-      downUpStep_single_of_not_lower K R V hnot, Finsupp.zero_apply, sub_zero]
+    rw [gradientLift_single_of_not_lower K R V hnot, map_zero, zero_apply,
+      downUpStep_single_of_not_lower K R V hnot, zero_apply, sub_zero]
     by_cases hδγ : δ = γ
     · subst hδγ
       rw [ite_eq_left hup, sub_self]
@@ -376,12 +381,12 @@ private lemma boundary_comp_gradientLift_eq (K : AbstractSimplicialComplex ι) (
   | some β =>
     have hpair := upperPartner_eq_some_iff.mp hup
     rw [gradientLift_single_of_pair K R V hpair, map_smul,
-      TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.coe_smul, Pi.smul_apply,
+      TauCeti.OrderedSimplicialChain.boundary_single_one, FunLike.coe_smul, Pi.smul_apply,
       smul_eq_mul, ← incidenceSign_def, downUpStep_single_apply_of_pair K R V hpair]
     by_cases hδγ : δ = γ
     · subst hδγ
       obtain ⟨u, _, hlow, hup'⟩ := hpair
-      have hsub : δ.1.1 ⊆ β.1.1 := by
+      have hsub : δ.val.val ⊆ β.val.val := by
         rw [← congrArg Subtype.val hlow, ← congrArg Subtype.val hup']
         exact u.subset
       rw [ite_eq_right (by simp [hup]), zero_sub, Finsupp.single_eq_same, ite_eq_left rfl,
@@ -401,7 +406,7 @@ def morseChainProjectionLinear (K : AbstractSimplicialComplex ι) [Finite (TauCe
 theorem morseChainProjectionLinear_apply (K : AbstractSimplicialComplex ι)
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     {q : ℕ} (x : TauCeti.OrderedSimplicialChain K R q) (α : K.CriticalCell V q) :
-    (K.morseChainProjectionLinear R V q x) α = (K.downUpFlow R V q x) α.1 := by
+    (K.morseChainProjectionLinear R V q x) α = (K.downUpFlow R V q x) α.val := by
   rfl
 
 /-- Component evaluation of `morseChainProjectionLinear` on a basis cell `γ` at a critical cell
@@ -409,7 +414,7 @@ theorem morseChainProjectionLinear_apply (K : AbstractSimplicialComplex ι)
 theorem morseChainProjectionLinear_single_apply (K : AbstractSimplicialComplex ι)
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     {q : ℕ} (γ : K.RealizationCell q) (α : K.CriticalCell V q) :
-    (K.morseChainProjectionLinear R V q (Finsupp.single γ 1)) α = K.downUpCoeff R V γ α.1 := by
+    (K.morseChainProjectionLinear R V q (Finsupp.single γ 1)) α = K.downUpCoeff R V γ α.val := by
   rw [morseChainProjectionLinear_apply, downUpCoeff_def]
 
 /-- The linear chain homotopy map
@@ -431,7 +436,7 @@ theorem morseChainHomotopyLinear_def (K : AbstractSimplicialComplex ι)
 theorem morseChainHomotopyLinear_apply_eq_zero_of_not_upper (K : AbstractSimplicialComplex ι)
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     {q : ℕ} (x : TauCeti.OrderedSimplicialChain K R q) {σ : K.RealizationCell (q + 1)}
-    (hnot : ∀ u ∈ V.pairs, u.upper ≠ σ.1) :
+    (hnot : ∀ u ∈ V.pairs, u.upper ≠ σ.val) :
     (K.morseChainHomotopyLinear R V q x) σ = 0 := by
   classical
   let _ := Fintype.ofFinite (K.RealizationCell q)
@@ -442,9 +447,9 @@ theorem morseChainHomotopyLinear_apply_eq_zero_of_not_upper (K : AbstractSimplic
     rw [Finsupp.smul_single, smul_eq_mul, mul_one]
   rw [morseChainHomotopyLinear_def, LinearMap.coe_comp, Function.comp_apply]
   change (K.gradientLift R V q y) σ = 0
-  rw [hy, map_sum, Finsupp.finsetSum_apply]
+  rw [hy, map_sum, sum_apply]
   refine Finset.sum_eq_zero fun α _ ↦ ?_
-  rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, gradientLift_single_apply,
+  rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, gradientLift_single_apply,
     ite_eq_right (fun ⟨u, hu, _, hup⟩ ↦ hnot u hu hup), mul_zero]
 
 /-- Component evaluation of `morseChainHomotopyLinear x` at a paired upper cell `σ` with
@@ -453,7 +458,7 @@ theorem morseChainHomotopyLinear_apply_of_pair (K : AbstractSimplicialComplex ι
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     {q : ℕ} (x : TauCeti.OrderedSimplicialChain K R q) {γ : K.RealizationCell q}
     {σ : K.RealizationCell (q + 1)}
-    (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = σ.1) :
+    (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = σ.val) :
     (K.morseChainHomotopyLinear R V q x) σ =
       - K.incidenceSign R σ γ * (K.downUpFlow R V q x) γ := by
   classical
@@ -466,11 +471,11 @@ theorem morseChainHomotopyLinear_apply_of_pair (K : AbstractSimplicialComplex ι
   rw [morseChainHomotopyLinear_def, LinearMap.coe_comp, Function.comp_apply]
   change (K.gradientLift R V q y) σ = - K.incidenceSign R σ γ * y γ
   conv_lhs => rw [hy]
-  rw [map_sum, Finsupp.finsetSum_apply, Finset.sum_eq_single γ]
-  · rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, gradientLift_single_apply,
+  rw [map_sum, sum_apply, Finset.sum_eq_single γ]
+  · rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, gradientLift_single_apply,
       ite_eq_left hpair, mul_neg, neg_mul, commute_incidenceSign]
   · intro α _ hne
-    rw [map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul, gradientLift_single_apply,
+    rw [map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, gradientLift_single_apply,
       ite_eq_right ?_, mul_zero]
     rintro ⟨u, hu, hl, hup⟩
     obtain ⟨u₀, hu₀, hl₀, hup₀⟩ := hpair
@@ -492,7 +497,7 @@ theorem morseBoundaryLinear_single_apply (K : AbstractSimplicialComplex ι)
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     {q : ℕ} (σ : K.CriticalCell V (q + 1)) (α : K.CriticalCell V q) :
     (K.morseBoundaryLinear R V q (Finsupp.single σ 1)) α =
-      K.morseBoundaryCoeff R V q σ.1 α.1 := by
+      K.morseBoundaryCoeff R V q σ.val α.val := by
   rw [morseBoundaryLinear, LinearMap.coe_comp, Function.comp_apply, LinearMap.coe_comp,
     Function.comp_apply, critIncl_single, TauCeti.OrderedSimplicialChain.boundary_single_one,
     morseChainProjectionLinear_apply, morseBoundaryCoeff_def]
@@ -506,11 +511,11 @@ theorem morseBoundaryLinear_single_eq_sum (K : AbstractSimplicialComplex ι)
         classical
         let _ := Fintype.ofFinite (K.CriticalCell V q)
         exact ∑ α : K.CriticalCell V q,
-          K.morseBoundaryCoeff R V q σ.1 α.1 • Finsupp.single α 1 := by
+          K.morseBoundaryCoeff R V q σ.val α.val • Finsupp.single α 1 := by
   classical
   let _ := Fintype.ofFinite (K.CriticalCell V q)
   ext α
-  rw [morseBoundaryLinear_single_apply, Finsupp.finsetSum_apply]
+  rw [morseBoundaryLinear_single_apply, sum_apply]
   simp [Finsupp.single_apply]
 
 /-- The linear inclusion map `I_q : C_q^V(K; R) →ₗ[R] C_q(K; R)` into the ordered simplicial chain
@@ -530,7 +535,7 @@ def morseChainInclusionLinear (K : AbstractSimplicialComplex ι) [Finite (TauCet
 theorem morseChainInclusionLinear_zero_single (K : AbstractSimplicialComplex ι)
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     (α : K.CriticalCell V 0) (r : R) :
-    K.morseChainInclusionLinear R V 0 (Finsupp.single α r) = Finsupp.single α.1 r :=
+    K.morseChainInclusionLinear R V 0 (Finsupp.single α r) = Finsupp.single α.val r :=
   critIncl_single K R V 0 α r
 
 /-- Component evaluation of `morseChainInclusionLinear` in degree `0`. -/
@@ -540,17 +545,20 @@ theorem morseChainInclusionLinear_zero_single_apply (K : AbstractSimplicialCompl
     (K.morseChainInclusionLinear R V 0 (Finsupp.single α 1)) γ =
       by
         classical
-        exact if α.1 = γ then 1 else 0 := by
+        exact if α.val = γ then 1 else 0 := by
   classical
   rw [morseChainInclusionLinear_zero_single, Finsupp.single_apply]
+  by_cases h : α.val = γ
+  · rw [ite_eq_left h.symm, ite_eq_left h]
+  · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
 
 /-- Evaluation of `morseChainInclusionLinear` in degree `q + 1` on a single critical cell. -/
 theorem morseChainInclusionLinear_succ_single (K : AbstractSimplicialComplex ι)
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     (q : ℕ) (σ : K.CriticalCell V (q + 1)) :
     K.morseChainInclusionLinear R V (q + 1) (Finsupp.single σ 1) =
-      Finsupp.single σ.1 1 +
-        K.morseChainHomotopyLinear R V q (TauCeti.OrderedSimplicialChain.boundaryCell R σ.1) := by
+      Finsupp.single σ.val 1 +
+        K.morseChainHomotopyLinear R V q (TauCeti.OrderedSimplicialChain.boundaryCell R σ.val) := by
   rw [morseChainInclusionLinear, LinearMap.add_apply, LinearMap.coe_comp, Function.comp_apply,
     LinearMap.coe_comp, Function.comp_apply, critIncl_single,
     TauCeti.OrderedSimplicialChain.boundary_single_one]
@@ -560,14 +568,17 @@ lower partner in `V`. -/
 theorem morseChainInclusionLinear_succ_single_apply_of_not_upper
     (K : AbstractSimplicialComplex ι) [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R]
     (V : K.DiscreteGradientField) {q : ℕ} (σ : K.CriticalCell V (q + 1))
-    {τ : K.RealizationCell (q + 1)} (hnot : ∀ u ∈ V.pairs, u.upper ≠ τ.1) :
+    {τ : K.RealizationCell (q + 1)} (hnot : ∀ u ∈ V.pairs, u.upper ≠ τ.val) :
     (K.morseChainInclusionLinear R V (q + 1) (Finsupp.single σ 1)) τ =
       by
         classical
-        exact if σ.1 = τ then 1 else 0 := by
+        exact if σ.val = τ then 1 else 0 := by
   classical
-  rw [morseChainInclusionLinear_succ_single, Finsupp.add_apply, Finsupp.single_apply,
+  rw [morseChainInclusionLinear_succ_single, add_apply, Finsupp.single_apply,
     K.morseChainHomotopyLinear_apply_eq_zero_of_not_upper R V _ hnot, add_zero]
+  by_cases h : σ.val = τ
+  · rw [ite_eq_left h.symm, ite_eq_left h]
+  · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
 
 /-- Component evaluation of `morseChainInclusionLinear` in degree `q + 1` at a paired upper cell
 `τ` with `(γ, τ) ∈ V.pairs`. -/
@@ -575,16 +586,19 @@ theorem morseChainInclusionLinear_succ_single_apply_of_pair (K : AbstractSimplic
     [Finite (TauCeti.SetLike.Face K)] (R : Type v) [Ring R] (V : K.DiscreteGradientField)
     {q : ℕ} (σ : K.CriticalCell V (q + 1)) {γ : K.RealizationCell q}
     {τ : K.RealizationCell (q + 1)}
-    (hpair : ∃ u ∈ V.pairs, u.lower = γ.1 ∧ u.upper = τ.1) :
+    (hpair : ∃ u ∈ V.pairs, u.lower = γ.val ∧ u.upper = τ.val) :
     (K.morseChainInclusionLinear R V (q + 1) (Finsupp.single σ 1)) τ =
       (by
         classical
-        exact if σ.1 = τ then 1 else 0) -
-        K.incidenceSign R τ γ * K.morseBoundaryCoeff R V q σ.1 γ := by
+        exact if σ.val = τ then 1 else 0) -
+        K.incidenceSign R τ γ * K.morseBoundaryCoeff R V q σ.val γ := by
   classical
-  rw [morseChainInclusionLinear_succ_single, Finsupp.add_apply, Finsupp.single_apply,
+  rw [morseChainInclusionLinear_succ_single, add_apply, Finsupp.single_apply,
     K.morseChainHomotopyLinear_apply_of_pair R V _ hpair, ← morseBoundaryCoeff_def, neg_mul,
     sub_eq_add_neg]
+  by_cases h : σ.val = τ
+  · rw [ite_eq_left h.symm, ite_eq_left h]
+  · rw [ite_eq_right (Ne.symm h), ite_eq_right h]
 
 /-! ### 2. Strong deformation retraction and chain-complex homotopy equivalence -/
 
@@ -611,11 +625,11 @@ private lemma morseChainProjectionLinear_comp_boundary_comp_gradientLift
   ext α
   unfold morseChainProjectionLinear
   simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply, LinearMap.zero_apply,
-    Finsupp.zero_apply, critProj_apply]
+    zero_apply, critProj_apply]
   rw [← LinearMap.comp_apply (TauCeti.OrderedSimplicialChain.boundary R q),
     boundary_comp_gradientLift_eq, LinearMap.sub_apply, map_sub,
     ← LinearMap.comp_apply (K.downUpFlow R V q) (LinearMap.id - K.downUpStep R V q),
-    id_sub_step_comp_downUpFlow, LinearMap.id_apply, Finsupp.sub_apply]
+    id_sub_step_comp_downUpFlow, LinearMap.id_apply, sub_apply]
   by_cases hup : upperPartner K V q γ = none
   · have hnot := upperPartner_eq_none_iff.mp hup
     have hnl : nonLowerIndicator K R V q (Finsupp.single γ (1 : R)) = Finsupp.single γ 1 := by
@@ -627,13 +641,13 @@ private lemma morseChainProjectionLinear_comp_boundary_comp_gradientLift
     rw [hnl, K.downUpFlow_single_eq_self_of_not_lower R V hnot, sub_self]
   · have hnl : nonLowerIndicator K R V q (Finsupp.single γ (1 : R)) = 0 := by
       ext δ
-      rw [nonLowerIndicator_single_apply, Finsupp.zero_apply]
+      rw [nonLowerIndicator_single_apply, zero_apply]
       by_cases hδγ : δ = γ
       · subst hδγ; rw [ite_eq_right hup]
       · rw [Finsupp.single_eq_of_ne hδγ, ite_self]
-    rw [hnl, map_zero, Finsupp.zero_apply, zero_sub, neg_eq_zero]
+    rw [hnl, map_zero, zero_apply, zero_sub, neg_eq_zero]
     refine Finsupp.single_eq_of_ne fun h ↦ ?_
-    have hcrit := α.2
+    have hcrit := α.property
     rw [h] at hcrit
     cases q with
     | zero => exact hup (isCriticalFace_zero_iff.mp hcrit)
@@ -650,7 +664,7 @@ private lemma morseChainProjectionLinear_comp_boundary_comp_upperIndicator
   | none =>
     have hzero : upperIndicator K R V (q + 1) (Finsupp.single σ 1) = 0 := by
       ext τ
-      rw [upperIndicator_succ_apply, Finsupp.zero_apply]
+      rw [upperIndicator_succ_apply, zero_apply]
       by_cases hτσ : σ = τ
       · subst hτσ; simp [hlow]
       · rw [Finsupp.single_eq_of_ne (Ne.symm hτσ), ite_self]
@@ -663,7 +677,7 @@ private lemma morseChainProjectionLinear_comp_boundary_comp_upperIndicator
       by_cases hτσ : σ = τ
       · subst hτσ; rw [hlow, Option.isSome_some, ite_eq_left rfl]
       · rw [Finsupp.single_eq_of_ne (Ne.symm hτσ), ite_self]
-    have hsub : γ.1.1 ⊆ σ.1.1 := by
+    have hsub : γ.val.val ⊆ σ.val.val := by
       rw [← congrArg Subtype.val hl, ← congrArg Subtype.val hup]
       exact u.subset
     have hgl : Finsupp.single σ 1 =
@@ -742,7 +756,7 @@ private lemma morseChainProjectionLinear_comp_critIncl (K : AbstractSimplicialCo
   unfold morseChainProjectionLinear
   rw [LinearMap.coe_comp, Function.comp_apply, critIncl_single,
     K.downUpFlow_single_eq_self_of_not_lower R V fun u hu hlow ↦
-      ((K.isCriticalFace_iff.mp α.2) u hu).1 hlow.symm,
+      ((K.isCriticalFace_iff.mp α.property) u hu).1 hlow.symm,
     ← critIncl_single K R V q α 1, ← LinearMap.comp_apply (critProj K R V q),
     critProj_comp_critIncl, LinearMap.id_apply]
 
@@ -787,11 +801,11 @@ private lemma morseChainProjectionLinear_comp_homotopyLinear (K : AbstractSimpli
   | some β =>
     have hp := upperPartner_eq_some_iff.mp hup
     have hlow : lowerPartner K V q β = some γ := lowerPartner_eq_some_iff.mpr hp
-    have hnot : ∀ u ∈ V.pairs, u.lower ≠ β.1 :=
+    have hnot : ∀ u ∈ V.pairs, u.lower ≠ β.val :=
       upperPartner_eq_none_iff.mp (upperPartner_eq_none_of_lowerPartner_some hlow)
     rw [gradientLift_single_of_pair K R V hp, map_smul,
       K.downUpFlow_single_eq_self_of_not_lower R V hnot, map_smul]
-    have hncrit : ¬ K.IsCriticalFace V β.1 := fun hc ↦ by
+    have hncrit : ¬ K.IsCriticalFace V β.val := fun hc ↦ by
       obtain ⟨u, hu, _, hup'⟩ := hp
       exact ((K.isCriticalFace_iff.mp hc) u hu).2 hup'.symm
     rw [critProj_single_of_not_crit K R V hncrit, smul_zero, smul_zero]
@@ -821,7 +835,7 @@ private lemma homotopyLinear_comp_boundary_comp_upperIndicator (K : AbstractSimp
   | none =>
     have hzero : upperIndicator K R V (q + 1) (Finsupp.single σ 1) = 0 := by
       ext τ
-      rw [upperIndicator_succ_apply, Finsupp.zero_apply]
+      rw [upperIndicator_succ_apply, zero_apply]
       by_cases hτσ : σ = τ
       · subst hτσ; simp [hlow]
       · rw [Finsupp.single_eq_of_ne (Ne.symm hτσ), ite_self]
@@ -834,7 +848,7 @@ private lemma homotopyLinear_comp_boundary_comp_upperIndicator (K : AbstractSimp
       by_cases hτσ : σ = τ
       · subst hτσ; rw [hlow, Option.isSome_some, ite_eq_left rfl]
       · rw [Finsupp.single_eq_of_ne (Ne.symm hτσ), ite_self]
-    have hsub : γ.1.1 ⊆ σ.1.1 := by
+    have hsub : γ.val.val ⊆ σ.val.val := by
       rw [← congrArg Subtype.val hl, ← congrArg Subtype.val hup]
       exact u.subset
     let d_sub :
@@ -843,8 +857,8 @@ private lemma homotopyLinear_comp_boundary_comp_upperIndicator (K : AbstractSimp
     have hbd : TauCeti.OrderedSimplicialChain.boundary R q (Finsupp.single σ 1) =
         K.incidenceSign R σ γ • d_sub (Finsupp.single γ 1) := by
       ext δ
-      rw [TauCeti.OrderedSimplicialChain.boundary_single_one, Finsupp.coe_smul, Pi.smul_apply,
-        smul_eq_mul, LinearMap.sub_apply, LinearMap.id_apply, Finsupp.sub_apply,
+      rw [TauCeti.OrderedSimplicialChain.boundary_single_one, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, LinearMap.sub_apply, LinearMap.id_apply, sub_apply,
         downUpStep_single_apply_of_pair K R V ⟨u, hu, hl, hup⟩, ← incidenceSign_def]
       by_cases hδγ : δ = γ
       · subst hδγ
@@ -1147,7 +1161,7 @@ def discreteMorseChainComplexBotIso (K : AbstractSimplicialComplex ι)
           have hcp : (critIncl K R ⊥ q).comp (critProj K R ⊥ q) = LinearMap.id := by
             refine Finsupp.lhom_ext' fun α ↦ LinearMap.ext_ring ?_
             simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply,
-              LinearMap.id_apply, critProj_single_of_crit K R ⊥ (K.isCriticalFace_bot α.1),
+              LinearMap.id_apply, critProj_single_of_crit K R ⊥ (K.isCriticalFace_bot α.val),
               critIncl_single]
           simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
           rw [← Category.assoc (ModuleCat.ofHom _), ← ModuleCat.ofHom_comp, hcp,
@@ -1164,7 +1178,7 @@ def discreteMorseChainComplexBotIso (K : AbstractSimplicialComplex ι)
       have hcp : (critIncl K R ⊥ j).comp (critProj K R ⊥ j) = LinearMap.id := by
         refine Finsupp.lhom_ext' fun α ↦ LinearMap.ext_ring ?_
         simp only [LinearMap.coe_comp, Function.comp_apply, Finsupp.lsingle_apply,
-          LinearMap.id_apply, critProj_single_of_crit K R ⊥ (K.isCriticalFace_bot α.1),
+          LinearMap.id_apply, critProj_single_of_crit K R ⊥ (K.isCriticalFace_bot α.val),
           critIncl_single]
       have hcomm : (critIncl K R ⊥ j).comp (K.morseBoundaryLinear R ⊥ j) =
           (TauCeti.OrderedSimplicialChain.boundary R j).comp (critIncl K R ⊥ (j + 1)) := by
@@ -1188,7 +1202,7 @@ chain homotopy equivalence to the ordered simplicial chain complex over any ring
 theorem exists_discreteMorseChainComplex_fin_two (R : Type v) [Ring R] :
     ∃ V : (⊤ : AbstractSimplicialComplex (Fin 2)).DiscreteGradientField,
       V ≠ ⊥ ∧
-      (∀ α : (⊤ : AbstractSimplicialComplex (Fin 2)).CriticalCell V 0, α.1.1.1 = {1}) ∧
+      (∀ α : (⊤ : AbstractSimplicialComplex (Fin 2)).CriticalCell V 0, α.val.val.val = {1}) ∧
       IsEmpty ((⊤ : AbstractSimplicialComplex (Fin 2)).CriticalCell V 1) ∧
       Nonempty (HomotopyEquiv
         ((⊤ : AbstractSimplicialComplex (Fin 2)).discreteMorseChainComplex R V)
@@ -1205,30 +1219,31 @@ theorem exists_discreteMorseChainComplex_fin_two (R : Type v) [Ring R] :
       exact Set.mem_singleton p
     rw [hbot, bot_pairs] at hp
     exact Set.notMem_empty p hp
-  · have hp := (K.isCriticalFace_iff.mp α.2) p (by
+  · have hp := (K.isCriticalFace_iff.mp α.property) p (by
       rw [DiscreteGradientField.singleton_pairs]; exact Set.mem_singleton p)
-    have hne : α.1.1.1.Nonempty := (K.isRelLowerSet_faces α.1.1.2).1
-    have hcard := α.1.2
-    by_cases h0 : (0 : Fin 2) ∈ α.1.1.1 <;> by_cases h1 : (1 : Fin 2) ∈ α.1.1.1
-    · have heq : α.1.1.1 = ({0, 1} : Finset (Fin 2)) := by
+    have hne : α.val.val.val.Nonempty := (K.isRelLowerSet_faces α.val.val.property).1
+    have hcard := α.val.property
+    by_cases h0 : (0 : Fin 2) ∈ α.val.val.val <;> by_cases h1 : (1 : Fin 2) ∈ α.val.val.val
+    · have heq : α.val.val.val = ({0, 1} : Finset (Fin 2)) := by
         ext x; fin_cases x <;> simp [h0, h1]
       rw [heq] at hcard; exact absurd hcard (by decide)
-    · exact absurd (Subtype.ext (by change α.1.1.1 = {0}; ext x; fin_cases x <;> simp [h0, h1]))
-        hp.1
+    · exact absurd
+        (Subtype.ext (by change α.val.val.val = {0}; ext x; fin_cases x <;> simp [h0, h1])) hp.1
     · ext x; fin_cases x <;> simp [h0, h1]
     · obtain ⟨x, hx⟩ := hne; fin_cases x <;> contradiction
-  · have hp := (K.isCriticalFace_iff.mp σ.2) p (by
+  · have hp := (K.isCriticalFace_iff.mp σ.property) p (by
       rw [DiscreteGradientField.singleton_pairs]; exact Set.mem_singleton p)
-    have hcard := σ.1.2
-    by_cases h0 : (0 : Fin 2) ∈ σ.1.1.1 <;> by_cases h1 : (1 : Fin 2) ∈ σ.1.1.1
-    · exact hp.2 (Subtype.ext (by change σ.1.1.1 = {0, 1}; ext x; fin_cases x <;> simp [h0, h1]))
-    · have heq : σ.1.1.1 = ({0} : Finset (Fin 2)) := by
+    have hcard := σ.val.property
+    by_cases h0 : (0 : Fin 2) ∈ σ.val.val.val <;> by_cases h1 : (1 : Fin 2) ∈ σ.val.val.val
+    · exact hp.2
+        (Subtype.ext (by change σ.val.val.val = {0, 1}; ext x; fin_cases x <;> simp [h0, h1]))
+    · have heq : σ.val.val.val = ({0} : Finset (Fin 2)) := by
         ext x; fin_cases x <;> simp [h0, h1]
       rw [heq] at hcard; exact absurd hcard (by decide)
-    · have heq : σ.1.1.1 = ({1} : Finset (Fin 2)) := by
+    · have heq : σ.val.val.val = ({1} : Finset (Fin 2)) := by
         ext x; fin_cases x <;> simp [h0, h1]
       rw [heq] at hcard; exact absurd hcard (by decide)
-    · have hne : σ.1.1.1.Nonempty := (K.isRelLowerSet_faces σ.1.1.2).1
+    · have hne : σ.val.val.val.Nonempty := (K.isRelLowerSet_faces σ.val.val.property).1
       obtain ⟨x, hx⟩ := hne; fin_cases x <;> contradiction
 
 /-- **Witness on `Fin 3`**: pairing `{0}` with `{0, 1}` on the `2`-simplex yields a gradient
@@ -1246,12 +1261,12 @@ theorem morseBoundaryCoeff_singleton_fin_three (R : Type v) [Ring R] :
   let c₀ : K.RealizationCell 0 := RealizationCell.vertex K 0
   let c₁ : K.RealizationCell 0 := RealizationCell.vertex K 1
   let c₂ : K.RealizationCell 0 := RealizationCell.vertex K 2
-  have hc₀_val : c₀.1 = v₀ := Subtype.ext (RealizationCell.vertex_val K 0)
+  have hc₀_val : c₀.val = v₀ := Subtype.ext (RealizationCell.vertex_val K 0)
   have hc₁_eq : c₁ = v₁ := RealizationCell.ext (RealizationCell.vertex_val K 1)
   let c₀₁ : K.RealizationCell 1 := c₀.cone 1 (by
     intro w hw; rw [RealizationCell.vertex_val, Finset.mem_singleton] at hw; subst hw; decide)
     (Finset.insert_nonempty _ _)
-  have hc₀₁_val : c₀₁.1 = e₀₁ := by
+  have hc₀₁_val : c₀₁.val = e₀₁ := by
     apply Subtype.ext
     rw [RealizationCell.cone_val, RealizationCell.vertex_val]
     decide
@@ -1261,23 +1276,23 @@ theorem morseBoundaryCoeff_singleton_fin_three (R : Type v) [Ring R] :
     apply RealizationCell.ext
     rw [RealizationCell.cone_val, RealizationCell.vertex_val]
     decide
-  have hpair : ∃ u ∈ V.pairs, u.lower = c₀.1 ∧ u.upper = c₀₁.1 :=
+  have hpair : ∃ u ∈ V.pairs, u.lower = c₀.val ∧ u.upper = c₀₁.val :=
     ⟨p, by rw [DiscreteGradientField.singleton_pairs]; exact Set.mem_singleton p,
       hc₀_val.symm, hc₀₁_val.symm⟩
-  have hnot_c₂ : ∀ u ∈ V.pairs, u.lower ≠ c₂.1 := fun u hu h ↦ by
+  have hnot_c₂ : ∀ u ∈ V.pairs, u.lower ≠ c₂.val := fun u hu h ↦ by
     rw [DiscreteGradientField.singleton_pairs, Set.mem_singleton_iff] at hu
     subst hu
     have hval : ({0} : Finset (Fin 3)) = {2} := by
-      calc ({0} : Finset (Fin 3)) = p.lower.1 := rfl
-        _ = c₂.1.1 := congrArg Subtype.val h
+      calc ({0} : Finset (Fin 3)) = p.lower.val := rfl
+        _ = c₂.val.val := congrArg Subtype.val h
         _ = {2} := RealizationCell.vertex_val K 2
     exact absurd hval (by decide)
-  have hnot_v₁ : ∀ u ∈ V.pairs, u.lower ≠ v₁.1 := fun u hu h ↦ by
+  have hnot_v₁ : ∀ u ∈ V.pairs, u.lower ≠ v₁.val := fun u hu h ↦ by
     rw [DiscreteGradientField.singleton_pairs, Set.mem_singleton_iff] at hu
     subst hu
     have hval : ({0} : Finset (Fin 3)) = {1} := by
-      calc ({0} : Finset (Fin 3)) = p.lower.1 := rfl
-        _ = v₁.1.1 := congrArg Subtype.val h
+      calc ({0} : Finset (Fin 3)) = p.lower.val := rfl
+        _ = v₁.val.val := congrArg Subtype.val h
     exact absurd hval (by decide)
   have hface₀₁₀ : c₀₁.face ⟨1, by decide⟩ = c₀ :=
     RealizationCell.face_cone_last c₀ 1 _ _
@@ -1288,21 +1303,21 @@ theorem morseBoundaryCoeff_singleton_fin_three (R : Type v) [Ring R] :
   have hface₀₂₁ : e₀₂.face ⟨0, by decide⟩ = c₂ := by
     rw [he₀₂_cone]; exact RealizationCell.face_cone_zero c₀ 2 _ _
   have hne_c₀_c₂ : c₀ ≠ c₂ := fun h ↦ by
-    have hv := congrArg (fun x : K.RealizationCell 0 ↦ x.1.1) h
+    have hv := congrArg (fun x : K.RealizationCell 0 ↦ x.val.val) h
     rw [RealizationCell.vertex_val, RealizationCell.vertex_val] at hv
     exact absurd hv (by decide)
   have hne_c₀_v₁ : c₀ ≠ v₁ := fun h ↦ by
-    have hv := congrArg (fun x : K.RealizationCell 0 ↦ x.1.1) h
+    have hv := congrArg (fun x : K.RealizationCell 0 ↦ x.val.val) h
     rw [RealizationCell.vertex_val] at hv
     exact absurd hv (by decide)
   have hne_c₂_v₁ : c₂ ≠ v₁ := fun h ↦ by
-    have hv := congrArg (fun x : K.RealizationCell 0 ↦ x.1.1) h
+    have hv := congrArg (fun x : K.RealizationCell 0 ↦ x.val.val) h
     rw [RealizationCell.vertex_val] at hv
     exact absurd hv (by decide)
   have hb_eq : TauCeti.OrderedSimplicialChain.boundaryCell R e₀₂ =
       Finsupp.single c₂ 1 - Finsupp.single c₀ 1 := by
     ext α
-    rw [Finsupp.sub_apply, ← incidenceSign_def]
+    rw [sub_apply, ← incidenceSign_def]
     by_cases hα₀ : α = c₀
     · subst hα₀
       rw [← hface₀₂₀, incidenceSign_apply_face, hface₀₂₀, Finsupp.single_eq_same,
@@ -1313,7 +1328,7 @@ theorem morseBoundaryCoeff_singleton_fin_three (R : Type v) [Ring R] :
         rw [← hface₀₂₁, incidenceSign_apply_face, hface₀₂₁, Finsupp.single_eq_same,
           Finsupp.single_eq_of_ne hne_c₀_c₂.symm]
         simp
-      · have hnot_sub : ¬ α.1.1 ⊆ e₀₂.1.1 := by
+      · have hnot_sub : ¬ α.val.val ⊆ e₀₂.val.val := by
           intro hsub
           obtain ⟨j, rfl⟩ := (e₀₂.exists_face_eq_iff_subset α).mpr hsub
           fin_cases j
@@ -1326,7 +1341,7 @@ theorem morseBoundaryCoeff_singleton_fin_three (R : Type v) [Ring R] :
       ← hface₀₁₀, ← hface₀₁₁, incidenceSign_apply_face, incidenceSign_apply_face]
     simp
   rw [morseBoundaryCoeff_def, downUpFlow_eq_id_add_comp_step, LinearMap.add_apply,
-    Finsupp.add_apply, LinearMap.id_apply, hb_eq, Finsupp.sub_apply,
+    add_apply, LinearMap.id_apply, hb_eq, sub_apply,
     Finsupp.single_eq_of_ne hne_c₂_v₁.symm, Finsupp.single_eq_of_ne hne_c₀_v₁.symm,
     sub_zero, zero_add, LinearMap.coe_comp, Function.comp_apply, map_sub,
     downUpStep_single_of_not_lower K R V hnot_c₂, zero_sub, map_neg]
@@ -1338,14 +1353,14 @@ theorem morseBoundaryCoeff_singleton_fin_three (R : Type v) [Ring R] :
       by_cases hα₀ : α = c₀
       · subst hα₀; rw [ite_eq_left rfl]
       · rw [ite_eq_right hα₀]
-        have hnsub : ¬ α.1.1 ⊆ c₀₁.1.1 := by
+        have hnsub : ¬ α.val.val ⊆ c₀₁.val.val := by
           intro hsub
           obtain ⟨j, rfl⟩ := (c₀₁.exists_face_eq_iff_subset α).mpr hsub
           fin_cases j
           · exact hαv hface₀₁₁
           · exact hα₀ hface₀₁₀
         rw [K.incidenceSign_eq_zero_of_not_subset R c₀₁ α hnsub, mul_zero]
-  rw [hstep₀_supp, K.downUpFlow_single_eq_self_of_not_lower R V hnot_v₁, Finsupp.neg_apply,
+  rw [hstep₀_supp, K.downUpFlow_single_eq_self_of_not_lower R V hnot_v₁, neg_apply,
     Finsupp.single_eq_same]
 
 end Witnesses

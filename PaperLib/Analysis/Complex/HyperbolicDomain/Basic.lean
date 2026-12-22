@@ -51,6 +51,11 @@ arbitrary planar open sets `W ⊆ ℂ` under standard Lean axioms.
 * `Complex.isHyperbolicDomain_ball_zero_one`, `Complex.domainHyperbolicDist_ball_zero_one`,
   `Complex.isHyperbolicDomain_rightHalfPlane`, `Complex.domainHyperbolicDist_rightHalfPlane`,
   `Complex.domainHyperbolicDist_rightHalfPlane_add_nat_le`.
+
+## References
+
+* Anna Jové, *Periodic boundary points for simply connected Fatou components of transcendental
+  maps*, arXiv:2404.11094 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -116,28 +121,28 @@ theorem surjective_of_isCoveringMap_ball {W : Set ℂ} (hWc : IsConnected W)
 private noncomputable def ballMoebiusHomeomorph (a : ℂ) (ha : a ∈ ball (0 : ℂ) 1) :
     ball (0 : ℂ) 1 ≃ₜ ball (0 : ℂ) 1 where
   toFun u :=
-    ⟨(u.1 - (-a)) / (1 - starRingEnd ℂ (-a) * u.1),
+    ⟨(u.val - (-a)) / (1 - starRingEnd ℂ (-a) * u.val),
       TauCeti.mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one
-        (by simpa [mem_ball_zero_iff] using ha) u.2⟩
+        (by simpa [mem_ball_zero_iff] using ha) u.property⟩
   invFun v :=
-    ⟨(v.1 - a) / (1 - starRingEnd ℂ a * v.1),
+    ⟨(v.val - a) / (1 - starRingEnd ℂ a * v.val),
       TauCeti.mapsTo_ball_unitDiscMoebiusFormula_of_norm_lt_one
-        (mem_ball_zero_iff.mp ha) v.2⟩
+        (mem_ball_zero_iff.mp ha) v.property⟩
   left_inv u := Subtype.ext <| by
     simpa [sub_neg_eq_add, map_neg, neg_mul] using
       TauCeti.leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one
-        (a := -a) (by simpa [mem_ball_zero_iff] using ha) u.2
+        (a := -a) (by simpa [mem_ball_zero_iff] using ha) u.property
   right_inv v := Subtype.ext <|
     TauCeti.leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := a)
-      (mem_ball_zero_iff.mp ha) v.2
+      (mem_ball_zero_iff.mp ha) v.property
   continuous_toFun := Continuous.subtype_mk
     ((TauCeti.differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -a)
       (by simpa [mem_ball_zero_iff] using ha)).continuousOn.comp_continuous
-      continuous_subtype_val fun u ↦ u.2) _
+      continuous_subtypeVal fun u ↦ u.property) _
   continuous_invFun := Continuous.subtype_mk
     ((TauCeti.differentiableOn_unitDiscMoebiusFormula_of_norm_lt_one (a := a)
       (mem_ball_zero_iff.mp ha)).continuousOn.comp_continuous
-      continuous_subtype_val fun v ↦ v.2) _
+      continuous_subtypeVal fun v ↦ v.property) _
 
 /-- A hyperbolic domain `W` admits a holomorphic universal covering `p : ball 0 1 → W` sending
 `0` to any prescribed point `x₀ ∈ W`. -/
@@ -163,7 +168,7 @@ private lemma isOpen_connectedComponentIn {W : Set ℂ} (hWo : IsOpen W) (x : �
   by_cases hx : x ∈ W
   · have : LocallyConnectedSpace W := hWo.locallyConnectedSpace
     rw [connectedComponentIn_eq_image hx]
-    exact hWo.isOpenMap_subtype_val _ isOpen_connectedComponent
+    exact hWo.isOpenMap_subtypeVal _ isOpen_connectedComponent
   · rw [connectedComponentIn_eq_empty hx]
     exact isOpen_empty
 
@@ -175,8 +180,8 @@ private lemma localInverse_differentiableAt_of_isCoveringMap {E B : Set ℂ}
       IsOpen (p '' U) ∧ DifferentiableOn ℂ (Function.invFunOn p U) (p '' U) := by
   obtain ⟨V, hVo, he₀V, hVinj⟩ := hp_cov.isLocalHomeomorph.isLocallyInjective e₀
   let U : Set ℂ := Subtype.val '' V
-  have hUo : IsOpen U := hEo.isOpenMap_subtype_val V hVo
-  have hU_sub : U ⊆ E := by rintro _ ⟨a, -, rfl⟩; exact a.2
+  have hUo : IsOpen U := hEo.isOpenMap_subtypeVal V hVo
+  have hU_sub : U ⊆ E := by rintro _ ⟨a, -, rfl⟩; exact a.property
   have hU_inj : InjOn p U := by
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
     exact congrArg Subtype.val (hVinj ha hb (Subtype.ext hab))
@@ -198,7 +203,7 @@ private lemma differentiableAt_lift_of_isCoveringMap {E B : Set ℂ}
     hinv_diff.differentiableAt (hU_im_open.mem_nhds ⟨g z, hgU, hpg.self_of_nhds⟩)
   refine (hinv_at.comp z hh_diff).congr_of_eventuallyEq ?_
   have hg_ev : ∀ᶠ w in 𝓝 z, (g w : ℂ) ∈ U :=
-    (continuous_subtype_val.continuousAt.comp hg_cont).eventually_mem (hUo.mem_nhds hgU)
+    (continuous_subtypeVal.continuousAt.comp hg_cont).eventually_mem (hUo.mem_nhds hgU)
   filter_upwards [hg_ev, hpg] with w hwg hpw
   dsimp only [Function.comp_apply]
   rw [← hpw]
@@ -220,8 +225,8 @@ theorem exists_holomorphic_lift_ball_of_isCoveringMap {E B C : Set ℂ} {h p : �
     (convex_ball (0 : ℂ) 1).contractibleSpace ⟨0, mem_ball_self one_pos⟩
   have : LocallyPathConnectedSpace (ball (0 : ℂ) 1) := isOpen_ball.locallyPathConnectedSpace
   let hC : C(ball (0 : ℂ) 1, C) :=
-    ⟨fun z ↦ ⟨h z.1, hBC (hh_maps z.2)⟩, Continuous.subtype_mk
-      (hh_diff.continuousOn.comp_continuous continuous_subtype_val fun z ↦ z.2) _⟩
+    ⟨fun z ↦ ⟨h z.val, hBC (hh_maps z.property)⟩, Continuous.subtype_mk
+      (hh_diff.continuousOn.comp_continuous continuous_subtypeVal fun z ↦ z.property) _⟩
   obtain ⟨g, ⟨hg0, hpg⟩, -⟩ := hp_cov.existsUnique_continuousMap_lifts hC ⟨u₁, hu₁⟩ ⟨e₂, he₂⟩
     (Subtype.ext heq.symm)
   let φ : ℂ → ℂ := fun z ↦ if hz : z ∈ ball (0 : ℂ) 1 then (g ⟨z, hz⟩ : ℂ) else 0
@@ -233,7 +238,7 @@ theorem exists_holomorphic_lift_ball_of_isCoveringMap {E B C : Set ℂ} {h p : �
         ext w; simp only [domRestrict_apply, g₀]
         split_ifs with hw
         · rfl
-        · exact absurd w.2 hw
+        · exact absurd w.property hw
       rw [heq']; exact g.continuous
     have hpg_ev : ∀ᶠ w in 𝓝 z, p (g₀ w) = h w := by
       filter_upwards [isOpen_ball.mem_nhds hz] with w hw
@@ -247,7 +252,7 @@ theorem exists_holomorphic_lift_ball_of_isCoveringMap {E B C : Set ℂ} {h p : �
       simp only [φ, g₀, hw, ↓reduceDIte]
     · simp only [φ, g₀, hz, ↓reduceDIte]
   refine ⟨φ, hφ_diff,
-    fun z hz ↦ by simp only [φ, hz, ↓reduceDIte]; exact (g ⟨z, hz⟩).2,
+    fun z hz ↦ by simp only [φ, hz, ↓reduceDIte]; exact (g ⟨z, hz⟩).property,
     by simp only [φ, hu₁, ↓reduceDIte]; exact congrArg Subtype.val hg0,
     fun z hz ↦ by
       simp only [φ, hz, ↓reduceDIte]
@@ -255,7 +260,7 @@ theorem exists_holomorphic_lift_ball_of_isCoveringMap {E B C : Set ℂ} {h p : �
 
 private lemma mdifferentiableAt_subtypeVal_opens (U : TopologicalSpace.Opens ℂ) (x : U) :
     MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Subtype.val : U → ℂ) x :=
-  ((contMDiff_subtype_val (n := ω) (U := U)).of_le
+  ((contMDiff_subtypeVal (n := ω) (U := U)).of_le
     (by simp : (1 : ℕ∞ω) ≤ ω)).mdifferentiable one_ne_zero x
 
 private lemma isHyperbolicDomain_of_universalCover_map (W : TopologicalSpace.Opens ℂ)
@@ -282,7 +287,7 @@ private lemma isHyperbolicDomain_of_universalCover_map (W : TopologicalSpace.Ope
           (W : Set ℂ) := by
         rw [Set.image_univ, hcov_proj.surjective.range_eq, Set.image_univ, Subtype.range_coe]
       rw [← this]
-      exact (isCompact_univ.image hcov_proj.continuous).image continuous_subtype_val
+      exact (isCompact_univ.image hcov_proj.continuous).image continuous_subtypeVal
     exact hW_ne_univ (IsClopen.eq_univ ⟨hW_comp.isClosed, W.isOpen⟩ hWc.nonempty)
   obtain ⟨eU⟩ := Complex.nonempty_biholomorph_upperHalfPlane_of_noncompact_bounded_holomorphic
     U hU_sc hU_nc f hf_mdiff hf_bdd hf_nonconst
@@ -291,7 +296,7 @@ private lemma isHyperbolicDomain_of_universalCover_map (W : TopologicalSpace.Ope
     ((TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩) : W) : ℂ) else 0
   have hmaps : MapsTo p (ball (0 : ℂ) 1) (W : Set ℂ) := fun z hz ↦ by
     simp only [p, hz, ↓reduceDIte]
-    exact (TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩)).2
+    exact (TauCeti.UniversalCover.proj (e.symm ⟨z, hz⟩)).property
   have hdiff : DifferentiableOn ℂ p (ball (0 : ℂ) 1) := by
     have : Nonempty (ball (0 : ℂ) 1) := ⟨⟨0, mem_ball_self one_pos⟩⟩
     let hopen := (Metric.isOpen_ball : IsOpen (ball (0 : ℂ) 1)).isOpenEmbedding_subtypeVal
@@ -305,7 +310,7 @@ private lemma isHyperbolicDomain_of_universalCover_map (W : TopologicalSpace.Ope
           (hopen.toOpenPartialHomeomorph (Subtype.val : ball (0 : ℂ) 1 → ℂ)).symm)
         (ball (0 : ℂ) 1) :=
       contMDiffOn_iff_contDiffOn.mp
-        ((((contMDiff_subtype_val (n := ω) (U := W)).comp
+        ((((contMDiff_subtypeVal (n := ω) (U := W)).comp
           (TauCeti.UniversalCover.contMDiff_proj (I := 𝓘(ℂ)) (n := ω) x₀)).comp
             e.symm.contMDiff).comp_contMDiffOn hsymm_cm)
     refine (hcomp_cd.differentiableOn (by simp)).congr fun w hw ↦ ?_
@@ -349,11 +354,11 @@ theorem isHyperbolicDomain_of_nonconstant_bounded_holomorphic {W : Set ℂ}
       ((TauCeti.UniversalCover.contMDiff_proj (I := 𝓘(ℂ)) (n := ω) x₀).of_le
         (by simp : (1 : ℕ∞ω) ≤ ω)).mdifferentiable one_ne_zero u
     exact (mdifferentiableAt_iff_differentiableAt.mpr
-      (hf.differentiableAt (hWo.mem_nhds p.2))).comp u
+      (hf.differentiableAt (hWo.mem_nhds p.property))).comp u
       ((mdifferentiableAt_subtypeVal_opens W_open p).comp u hproj)
   have hg_bdd : Bornology.IsBounded (Set.range g) := hbdd.subset <| by
     rintro _ ⟨u, rfl⟩
-    exact ⟨(TauCeti.UniversalCover.proj u).1, (TauCeti.UniversalCover.proj u).2, rfl⟩
+    exact ⟨(TauCeti.UniversalCover.proj u).val, (TauCeti.UniversalCover.proj u).property, rfl⟩
   have : PreconnectedSpace W_open := isPreconnected_iff_preconnectedSpace.mp hWc.isPreconnected
   obtain ⟨u₁, hu₁⟩ := (TauCeti.UniversalCover.isCoveringMap x₀).surjective ⟨z₁, hz₁⟩
   obtain ⟨u₂, hu₂⟩ := (TauCeti.UniversalCover.isCoveringMap x₀).surjective ⟨z₂, hz₂⟩
@@ -438,12 +443,12 @@ theorem IsHyperbolicDomain.ne_univ {W : Set ℂ} (hW : IsHyperbolicDomain W) : W
   obtain ⟨-, -, p, hmaps, hdiff, hcov⟩ := hW
   have hmaps_univ : MapsTo p (ball (0 : ℂ) 1) Set.univ := fun _ _ ↦ mem_univ _
   let e : W ≃ₜ (Set.univ : Set ℂ) :=
-    { toFun w := ⟨w.1, mem_univ _⟩, invFun w := ⟨w.1, by rw [huniv]; trivial⟩
+    { toFun w := ⟨w.val, mem_univ _⟩, invFun w := ⟨w.val, by rw [huniv]; trivial⟩
       left_inv _ := rfl, right_inv _ := rfl }
-  have hcov_C : IsCoveringMap (fun u : ball (0 : ℂ) 1 ↦ p u.1) := by
+  have hcov_C : IsCoveringMap (fun u : ball (0 : ℂ) 1 ↦ p u.val) := by
     have h1 : hmaps_univ.restrict p (ball (0 : ℂ) 1) Set.univ =
         e ∘ hmaps.restrict p (ball (0 : ℂ) 1) W := rfl
-    have h2 : (fun u : ball (0 : ℂ) 1 ↦ p u.1) =
+    have h2 : (fun u : ball (0 : ℂ) 1 ↦ p u.val) =
         Homeomorph.Set.univ ℂ ∘ hmaps_univ.restrict p (ball (0 : ℂ) 1) Set.univ := rfl
     rw [h2, h1]
     exact (hcov.homeomorph_comp e).homeomorph_comp (Homeomorph.Set.univ ℂ)
@@ -456,7 +461,7 @@ theorem IsHyperbolicDomain.ne_univ {W : Set ℂ} (hW : IsHyperbolicDomain W) : W
       F.continuous.continuousAt differentiableAt_id (Eventually.of_forall fun w ↦ congrFun hpF w)
   have hF_bdd : Bornology.IsBounded (Set.range fun z : ℂ ↦ (F z : ℂ)) :=
     (Metric.isBounded_iff_subset_closedBall (0 : ℂ)).mpr
-      ⟨1, by rintro _ ⟨z, rfl⟩; exact ball_subset_closedBall (F z).2⟩
+      ⟨1, by rintro _ ⟨z, rfl⟩; exact ball_subset_closedBall (F z).property⟩
   have hp_eq : p (F 0 : ℂ) = p (F 1 : ℂ) :=
     congrArg p (hF_diff.apply_eq_apply_of_bounded hF_bdd 0 1)
   have h0 : p (F 0 : ℂ) = 0 := congrFun hpF 0
@@ -489,10 +494,10 @@ theorem IsHyperbolicOpen.mono {W W' : Set ℂ} (hW : IsHyperbolicOpen W) (hW'o :
   let U' := TauCeti.UniversalCover x₀
   have hU'_cov := TauCeti.UniversalCover.isCoveringMap x₀
   let ι : C(U', C) :=
-    { toFun u := ⟨(TauCeti.UniversalCover.proj u).1,
-        hC'_sub (TauCeti.UniversalCover.proj u).2⟩
+    { toFun u := ⟨(TauCeti.UniversalCover.proj u).val,
+        hC'_sub (TauCeti.UniversalCover.proj u).property⟩
       continuous_toFun := Continuous.subtype_mk
-        (continuous_subtype_val.comp (TauCeti.UniversalCover.continuous_proj x₀)) _ }
+        (continuous_subtypeVal.comp (TauCeti.UniversalCover.continuous_proj x₀)) _ }
   let u_base : U' := (TauCeti.UniversalCover.basepointLift x₀ : U')
   obtain ⟨g, ⟨-, hpg⟩, -⟩ := hcov.existsUnique_continuousMap_lifts ι u_base
     ⟨0, mem_ball_self one_pos⟩
@@ -502,7 +507,7 @@ theorem IsHyperbolicOpen.mono {W W' : Set ℂ} (hW : IsHyperbolicOpen W) (hW'o :
     obtain ⟨U, hUo, -, hgU, hU_inj, hU_im_open, hinv_diff⟩ :=
       localInverse_differentiableAt_of_isCoveringMap isOpen_ball hdiff hcov (e₀ := g u)
     have hinv_at : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Function.invFunOn p U)
-        (TauCeti.UniversalCover.proj u).1 :=
+        (TauCeti.UniversalCover.proj u).val :=
       mdifferentiableAt_iff_differentiableAt.mpr <|
         hinv_diff.differentiableAt
           (hU_im_open.mem_nhds ⟨g u, hgU, congrArg Subtype.val (congrFun hpg u)⟩)
@@ -512,16 +517,16 @@ theorem IsHyperbolicOpen.mono {W W' : Set ℂ} (hW : IsHyperbolicOpen W) (hW'o :
     refine (hinv_at.comp u
       ((mdifferentiableAt_subtypeVal_opens C'_open _).comp u hproj_at)).congr_of_eventuallyEq ?_
     have hg_ev : ∀ᶠ v in 𝓝 u, (g v : ℂ) ∈ U :=
-      (continuous_subtype_val.continuousAt.comp g.continuous.continuousAt).eventually_mem
+      (continuous_subtypeVal.continuousAt.comp g.continuous.continuousAt).eventually_mem
         (hUo.mem_nhds hgU)
     filter_upwards [hg_ev] with v hv
-    have hpgv : p (g v) = (TauCeti.UniversalCover.proj v).1 :=
+    have hpgv : p (g v) = (TauCeti.UniversalCover.proj v).val :=
       congrArg Subtype.val (congrFun hpg v)
     simp only [Function.comp_apply, f, ← hpgv]
     exact (hU_inj.leftInvOn_invFunOn hv).symm
   have hf_bdd : Bornology.IsBounded (Set.range f) :=
     (Metric.isBounded_iff_subset_closedBall (0 : ℂ)).mpr
-      ⟨1, by rintro _ ⟨u, rfl⟩; exact ball_subset_closedBall (g u).2⟩
+      ⟨1, by rintro _ ⟨u, rfl⟩; exact ball_subset_closedBall (g u).property⟩
   have hf_nonconst : ∃ u₁ u₂ : U', f u₁ ≠ f u₂ := by
     obtain ⟨r, hr, hr_sub⟩ := Metric.isOpen_iff.mp hC'o x (mem_connectedComponentIn hx)
     have hx₂ : x + (r / 2 : ℝ) ∈ C' := hr_sub (by
@@ -533,7 +538,7 @@ theorem IsHyperbolicOpen.mono {W W' : Set ℂ} (hW : IsHyperbolicOpen W) (hW'o :
     refine ⟨u₁, u₂, fun heq ↦ ?_⟩
     have h1' := congrArg Subtype.val (congrFun hpg u₁)
     have h2' := congrArg Subtype.val (congrFun hpg u₂)
-    have h1 : (TauCeti.UniversalCover.proj u₁).1 = (TauCeti.UniversalCover.proj u₂).1 :=
+    have h1 : (TauCeti.UniversalCover.proj u₁).val = (TauCeti.UniversalCover.proj u₂).val :=
       h1'.symm.trans ((congrArg p heq).trans h2')
     have h2 : x = x + (r / 2 : ℝ) := by
       simpa only [hu₁, hu₂] using h1
@@ -562,14 +567,15 @@ private lemma iInf_right_le_iInf_right_of_isCoveringMap {C : Set ℂ}
     {z w : ℂ} {u₁ u₂ : ℂ} (hu₁ : u₁ ∈ ball (0 : ℂ) 1) (hp₁u₁ : p₁ u₁ = z)
     (hu₂ : u₂ ∈ ball (0 : ℂ) 1) (hp₂u₂ : p₂ u₂ = z) :
     (⨅ (v₂ : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p₂ v = w}),
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₂ v₂.1)) ≤
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₂ v₂.val)) ≤
       ⨅ (v₁ : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p₁ v = w}),
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₁ v₁.1) := by
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₁ v₁.val) := by
   obtain ⟨φ, hφ_diff, hφ_maps, hφu₁, hp₂φ⟩ :=
     exists_holomorphic_lift_ball_of_isCoveringMap isOpen_ball hdiff₁ hmaps₁ Subset.rfl
       hmaps₂ hdiff₂ hcov₂ hu₁ hu₂ (hp₁u₁.trans hp₂u₂.symm)
-  refine le_iInf fun v₁ ↦ iInf_le_of_le ⟨φ v₁.1, hφ_maps v₁.2.1, (hp₂φ v₁.1 v₁.2.1).trans v₁.2.2⟩ ?_
-  have hsp := TauCeti.hyperbolicDist_map_le hφ_diff hφ_maps hu₁ v₁.2.1
+  refine le_iInf fun v₁ ↦ iInf_le_of_le ⟨φ v₁.val, hφ_maps v₁.property.1,
+      (hp₂φ v₁.val v₁.property.1).trans v₁.property.2⟩ ?_
+  have hsp := TauCeti.hyperbolicDist_map_le hφ_diff hφ_maps hu₁ v₁.property.1
   rw [hφu₁] at hsp
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
@@ -580,9 +586,9 @@ private lemma iInf_right_eq_of_isCoveringMap {C : Set ℂ}
     {z w : ℂ} {u₁ u₂ : ℂ} (hu₁ : u₁ ∈ ball (0 : ℂ) 1) (hpu₁ : p u₁ = z)
     (hu₂ : u₂ ∈ ball (0 : ℂ) 1) (hpu₂ : p u₂ = z) :
     (⨅ (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = w}),
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₁ v.1)) =
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₁ v.val)) =
       ⨅ (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = w}),
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₂ v.1) :=
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₂ v.val) :=
   le_antisymm
     (iInf_right_le_iInf_right_of_isCoveringMap hmaps hmaps hdiff hdiff hcov hu₂ hpu₂ hu₁ hpu₁)
     (iInf_right_le_iInf_right_of_isCoveringMap hmaps hmaps hdiff hdiff hcov hu₁ hpu₁ hu₂ hpu₂)
@@ -597,7 +603,7 @@ noncomputable def domainHyperbolicDist (W : Set ℂ) (z w : ℂ) : ℝ≥0∞ :=
     let p := h.1.2.2.choose
     ⨅ (u : {u : ℂ // u ∈ ball (0 : ℂ) 1 ∧ p u = z})
       (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = w}),
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.1 v.1)
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.val v.val)
   else ⊤
 
 /-- Universal-cover formula for `Complex.domainHyperbolicDist`, independent of the choice of
@@ -610,7 +616,7 @@ theorem domainHyperbolicDist_eq_iInf_of_isCoveringMap {W : Set ℂ} {z w : ℂ}
     domainHyperbolicDist W z w =
       ⨅ (u : {u : ℂ // u ∈ ball (0 : ℂ) 1 ∧ p u = z})
         (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = w}),
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.1 v.1) := by
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.val v.val) := by
   classical
   have hcond : IsHyperbolicDomain (connectedComponentIn W z) ∧ w ∈ connectedComponentIn W z :=
     ⟨hC, hw⟩
@@ -627,15 +633,16 @@ theorem domainHyperbolicDist_eq_iInf_of_isCoveringMap {W : Set ℂ} {z w : ℂ}
       IsCoveringMap (hm₁.restrict p₁ (ball (0 : ℂ) 1) (connectedComponentIn W z)) →
       (⨅ (u : {u : ℂ // u ∈ ball (0 : ℂ) 1 ∧ p₁ u = z})
           (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p₁ v = w}),
-          ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.1 v.1)) ≤
+          ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.val v.val)) ≤
         ⨅ (u : {u : ℂ // u ∈ ball (0 : ℂ) 1 ∧ p₂ u = z})
           (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p₂ v = w}),
-          ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.1 v.1) :=
+          ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.val v.val) :=
     fun p₁ p₂ hm₁ hm₂ hd₁ hd₂ hc₁ ↦ by
       refine le_iInf fun u₂ ↦ ?_
       obtain ⟨u₁, hu₁, hp₁u₁⟩ := surjective_of_isCoveringMap_ball hC.isConnected hc₁ z hz
       exact iInf_le_of_le ⟨u₁, hu₁, hp₁u₁⟩
-        (iInf_right_le_iInf_right_of_isCoveringMap hm₂ hm₁ hd₂ hd₁ hc₁ u₂.2.1 u₂.2.2 hu₁ hp₁u₁)
+        (iInf_right_le_iInf_right_of_isCoveringMap hm₂ hm₁ hd₂ hd₁ hc₁ u₂.property.1 u₂.property.2
+            hu₁ hp₁u₁)
   exact le_antisymm (hle p₀ p hmaps₀ hmaps hdiff₀ hdiff hcov₀)
     (hle p p₀ hmaps hmaps₀ hdiff hdiff₀ hcov)
 
@@ -649,13 +656,14 @@ theorem domainHyperbolicDist_eq_iInf_right_of_isCoveringMap {W : Set ℂ} {z w :
     {u₀ : ℂ} (hu₀ : u₀ ∈ ball (0 : ℂ) 1) (hpu₀ : p u₀ = z) :
     domainHyperbolicDist W z w =
       ⨅ (v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = w}),
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₀ v.1) := by
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₀ v.val) := by
   rw [domainHyperbolicDist_eq_iInf_of_isCoveringMap hC hw hdiff hcov]
   refine le_antisymm
     (iInf_le (fun u : {u : ℂ // u ∈ ball (0 : ℂ) 1 ∧ p u = z} ↦
       ⨅ v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = w},
-        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.1 v.1)) ⟨u₀, hu₀, hpu₀⟩)
-    (le_iInf fun u ↦ (iInf_right_eq_of_isCoveringMap hdiff hcov hu₀ hpu₀ u.2.1 u.2.2).le)
+        ENNReal.ofReal (2 * TauCeti.hyperbolicDist u.val v.val)) ⟨u₀, hu₀, hpu₀⟩)
+    (le_iInf fun u ↦ (iInf_right_eq_of_isCoveringMap hdiff hcov hu₀ hpu₀ u.property.1
+        u.property.2).le)
 
 /-- **Attainment of the hyperbolic infimum**: given any lift `u₀ ∈ ball (0 : ℂ) 1` of `z`, there
 exists a lift `v ∈ ball (0 : ℂ) 1` of `w` attaining `domainHyperbolicDist W z w`. -/
@@ -691,14 +699,14 @@ theorem exists_hyperbolicDist_eq_domainHyperbolicDist {W : Set ℂ} {z w : ℂ}
   rw [domainHyperbolicDist_eq_iInf_right_of_isCoveringMap hC hw hdiff hcov hu₀ hpu₀]
   refine le_antisymm
     (iInf_le (fun v' : {v' : ℂ // v' ∈ ball (0 : ℂ) 1 ∧ p v' = w} ↦
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₀ v'.1)) ⟨v, hv, hvPK.2⟩)
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist u₀ v'.val)) ⟨v, hv, hvPK.2⟩)
     (le_iInf fun v' ↦ ?_)
   let v'P : TauCeti.PoincareDisc :=
-    Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk v'.1 (mem_ball_zero_iff.mp v'.2.1))
-  have hdist_le : TauCeti.hyperbolicDist u₀ v ≤ TauCeti.hyperbolicDist u₀ v'.1 := by
+    Complex.UnitDisc.toPoincare (Complex.UnitDisc.mk v'.val (mem_ball_zero_iff.mp v'.property.1))
+  have hdist_le : TauCeti.hyperbolicDist u₀ v ≤ TauCeti.hyperbolicDist u₀ v'.val := by
     change dist u₀P vP ≤ dist u₀P v'P
     by_cases hv'R : dist u₀P v'P ≤ dist u₀P v₀P
-    · exact hvP_min (a := v'P) ⟨mem_closedBall'.mpr hv'R, by simpa [v'P] using v'.2.2⟩
+    · exact hvP_min (a := v'P) ⟨mem_closedBall'.mpr hv'R, by simpa [v'P] using v'.property.2⟩
     · exact (mem_closedBall'.mp hvPK.1).trans (not_le.mp hv'R).le
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
@@ -791,7 +799,7 @@ theorem domainHyperbolicDist_triangle (W : Set ℂ) (z w u : ℂ) :
           ENNReal.ofReal (2 * TauCeti.hyperbolicDist v_z v_u) := by
         rw [domainHyperbolicDist_eq_iInf_right_of_isCoveringMap hzw.1 hzu hdiff hcov hv_z hp_vz]
         exact iInf_le (fun v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ p v = u} ↦
-          ENNReal.ofReal (2 * TauCeti.hyperbolicDist v_z v.1)) ⟨v_u, hv_u, hp_vu⟩
+          ENNReal.ofReal (2 * TauCeti.hyperbolicDist v_z v.val)) ⟨v_u, hv_u, hp_vu⟩
       have htri : TauCeti.hyperbolicDist v_z v_u ≤
           TauCeti.hyperbolicDist 0 v_z + TauCeti.hyperbolicDist 0 v_u := by
         simpa [TauCeti.hyperbolicDist_comm] using
@@ -966,8 +974,8 @@ theorem domainHyperbolicDist_ball_zero_one {z w : ℂ}
     differentiableOn_id hcov hz rfl]
   exact le_antisymm
     (iInf_le (fun v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ id v = w} ↦
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z v.1)) ⟨w, hw, rfl⟩)
-    (le_iInf fun v ↦ by have hvw : (v : ℂ) = w := v.2.2; rw [hvw])
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist z v.val)) ⟨w, hw, rfl⟩)
+    (le_iInf fun v ↦ by have hvw : (v : ℂ) = w := v.property.2; rw [hvw])
 
 private noncomputable def rhpToBall (R : ℝ) (z : ℂ) : ℂ := (z - R - 1) / (z - R + 1)
 
@@ -1029,15 +1037,15 @@ private lemma continuousOn_rhpToBall (R : ℝ) :
 
 private noncomputable def rhpBallHomeomorph (R : ℝ) :
     ball (0 : ℂ) 1 ≃ₜ {z : ℂ | R < z.re} where
-  toFun u := ⟨ballToRhp R u.1, ballToRhp_mapsTo R u.2⟩
-  invFun z := ⟨rhpToBall R z.1, rhpToBall_mapsTo R z.2⟩
-  left_inv u := Subtype.ext (rhpToBall_rightInvOn R u.2)
-  right_inv z := Subtype.ext (rhpToBall_leftInvOn R z.2)
+  toFun u := ⟨ballToRhp R u.val, ballToRhp_mapsTo R u.property⟩
+  invFun z := ⟨rhpToBall R z.val, rhpToBall_mapsTo R z.property⟩
+  left_inv u := Subtype.ext (rhpToBall_rightInvOn R u.property)
+  right_inv z := Subtype.ext (rhpToBall_leftInvOn R z.property)
   continuous_toFun := Continuous.subtype_mk
     ((differentiableOn_ballToRhp R).continuousOn.comp_continuous
-      continuous_subtype_val fun u ↦ u.2) _
+      continuous_subtypeVal fun u ↦ u.property) _
   continuous_invFun := Continuous.subtype_mk
-    ((continuousOn_rhpToBall R).comp_continuous continuous_subtype_val fun z ↦ z.2) _
+    ((continuousOn_rhpToBall R).comp_continuous continuous_subtypeVal fun z ↦ z.property) _
 
 /-- Every open right half-plane `{z : ℂ | R < z.re}` is a hyperbolic domain. -/
 theorem isHyperbolicDomain_rightHalfPlane (R : ℝ) :
@@ -1081,12 +1089,12 @@ theorem domainHyperbolicDist_rightHalfPlane {R : ℝ} {z w : ℂ}
     (differentiableOn_ballToRhp R) hcov (rhpToBall_mapsTo R hz) (rhpToBall_leftInvOn R hz)]
   refine le_antisymm
     (iInf_le (fun v : {v : ℂ // v ∈ ball (0 : ℂ) 1 ∧ ballToRhp R v = w} ↦
-      ENNReal.ofReal (2 * TauCeti.hyperbolicDist (rhpToBall R z) v.1))
+      ENNReal.ofReal (2 * TauCeti.hyperbolicDist (rhpToBall R z) v.val))
       ⟨rhpToBall R w, rhpToBall_mapsTo R hw, rhpToBall_leftInvOn R hw⟩)
     (le_iInf fun v ↦ ?_)
-  have hv_eq : v.1 = rhpToBall R w := by
-    calc v.1 = rhpToBall R (ballToRhp R v.1) := (rhpToBall_rightInvOn R v.2.1).symm
-      _ = rhpToBall R w := by rw [v.2.2]
+  have hv_eq : v.val = rhpToBall R w := by
+    calc v.val = rhpToBall R (ballToRhp R v.val) := (rhpToBall_rightInvOn R v.property.1).symm
+      _ = rhpToBall R w := by rw [v.property.2]
   rw [hv_eq]; rfl
 
 /-- Explicit `1 / n` right half-plane hyperbolic step bound: for `R < w₀.re` and `1 ≤ n`,

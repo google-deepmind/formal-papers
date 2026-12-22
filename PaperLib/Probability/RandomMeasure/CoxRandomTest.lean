@@ -46,6 +46,12 @@ This module extends `PaperLib.Probability.RandomMeasure.CoxProcess` with:
   `ProbabilityTheory.IsCoxProcess.measureReal_void_randomSet_eq`.
 - `ProbabilityTheory.exists_isDirectedPoisson_real`,
   `ProbabilityTheory.not_isDirectedPoisson_dirac_real`.
+
+## References
+
+* Gourab Ghatak, Sanjoy Kumar Jhawar, Martin Haenggi, *Line-constrained nearest-neighbor
+  distance distributions and two-turn bounds for Poisson line Cox processes*, arXiv:2411.16441
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

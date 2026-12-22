@@ -5,7 +5,7 @@ Authors: The PaperLib contributors
 -/
 module
 
-/- Source paper attribution (adapted work):
+/- References (source attribution):
    Adapted (AI-generated Lean 4 formalization) from: Ralph Keusch, "A solution to the 1-2-3
    conjecture", arXiv:2303.02611, https://arxiv.org/abs/2303.02611, DOI:
    https://doi.org/10.1016/j.jctb.2024.01.002. Original paper copyright (c) 2024 the author(s),
@@ -149,7 +149,7 @@ private theorem exists_edgeWeighting_of_connected_compl_pair_three_le {V : Type*
     intro hmem
     have hev := h0.mp hmem
     simp at hev
-  have hz_x : z_x''.1 ∈ G.neighborSet x ∩ B := ⟨hz_x''A.1, z_x'', hz_x''_not_R₀, rfl⟩
+  have hz_x : z_x''.val ∈ G.neighborSet x ∩ B := ⟨hz_x''A.1, z_x'', hz_x''_not_R₀, rfl⟩
   by_cases hBeven : Even B.ncard
   · have hRB : IsGoodRBPartition G'' (Subtype.val ⁻¹' R) (Subtype.val ⁻¹' B) :=
       (isGoodRBPartition_induce_iff hR_sub hB_sub).mpr
@@ -163,17 +163,17 @@ private theorem exists_edgeWeighting_of_connected_compl_pair_three_le {V : Type*
     let p : H.Walk z_x'' z_y'' := p''.transfer H hp''_edges
     have hp_path : p.IsPath := hp''_path.transfer hp''_edges
     have hp_avoid : ∀ i : ℕ, 0 < i → i < p.length →
-        ¬ G.Adj x (p.getVert i).1 ∧ ¬ G.Adj y (p.getVert i).1 := by
+        ¬ G.Adj x (p.getVert i).val ∧ ¬ G.Adj y (p.getVert i).val := by
       intro i hi0 hil
       rw [Walk.length_transfer] at hil
       rw [walk_getVert_transfer p'' hp''_edges i]
       have hnot := hp''_avoid i hi0 hil
       refine ⟨fun hadj ↦ hnot (Or.inl ⟨hadj, fun hy_eq ↦ ?_⟩),
         fun hadj ↦ hnot (Or.inr ⟨hadj, fun hx_eq ↦ ?_⟩)⟩
-      · exact (p''.getVert i).2 (Or.inr hy_eq)
-      · exact (p''.getVert i).2 (Or.inl hx_eq)
+      · exact (p''.getVert i).property (Or.inr hy_eq)
+      · exact (p''.getVert i).property (Or.inl hx_eq)
     exact exists_edgeWeighting_of_odd_blue hxy R B hdisj hunion hR_indep hRB_conn hB_odd
-      hz_x ⟨hz_y''B.1, z_y''.2⟩ p hp_path hp_avoid
+      hz_x ⟨hz_y''B.1, z_y''.property⟩ p hp_path hp_avoid
 
 /-- **Connected reduction (, Section 3):** every finite connected simple graph
 on at least `3` vertices admits a vertex-coloring `3`-edge-weighting. -/
@@ -230,9 +230,9 @@ theorem exists_edgeWeighting_sum_neighborFinset {V : Type*} [Fintype V]
     ∃ ω : G.EdgeLabeling ℕ, (∀ e : G.edgeSet, 1 ≤ ω e ∧ ω e ≤ 3) ∧
       ∀ ⦃v w : V⦄, G.Adj v w →
         (∑ u ∈ (G.neighborFinset v).attach,
-          ω ⟨s(v, u.1), G.mem_edgeSet.mpr ((G.mem_neighborFinset v u.1).mp u.2)⟩) ≠
+          ω ⟨s(v, u.val), G.mem_edgeSet.mpr ((G.mem_neighborFinset v u.val).mp u.property)⟩) ≠
         (∑ u ∈ (G.neighborFinset w).attach,
-          ω ⟨s(w, u.1), G.mem_edgeSet.mpr ((G.mem_neighborFinset w u.1).mp u.2)⟩) := by
+          ω ⟨s(w, u.val), G.mem_edgeSet.mpr ((G.mem_neighborFinset w u.val).mp u.property)⟩) := by
   have hno : G.HasNoIsolatedEdge :=
     hasNoIsolatedEdge_iff_forall_component_not_iso_completeGraph_fin2.mpr hnoK2
   obtain ⟨ω, hbdd, hcol⟩ :=

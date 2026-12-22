@@ -14,6 +14,12 @@ on Butcher trees:
   `τ.order ≤ q + 1` satisfies `T.elemWeight τ i = c_i^{|τ|-1} |τ| / γ(τ)`.
 * `ButcherTableau.isOrder_of_simplifyingAssumptions`: if `T` satisfies `B(p)`, `C(q)`, and `D(r)`
   with `p ≤ q + r + 1` and `p ≤ 2 * q + 2`, then `T.IsOrder p`.
+
+## References
+
+* Khaled Hariz, Sina Ober-Blöbaum, Fernando Jimenez, *On Runge-Kutta convolution quadrature
+  based fractional variational integrators*, arXiv:2510.11082 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

@@ -55,6 +55,8 @@ for analytic and Borel subsets of `EuclideanSpace ℝ (Fin n)` under standard Le
   `ISBN 0-521-46576-1`.
 - P. Mattila, *Fourier Analysis and Hausdorff Dimension*, Cambridge University Press, 2015,
   `doi:10.1017/cbo9781316227619`.
+* Terence L. J. Harris, Pertti Mattila, *On the parabolic Hausdorff dimension of orthogonal
+  projections*, arXiv:2606.27191 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -169,7 +171,7 @@ theorem uniformSphereMeasure_abs_inner_lt_le {E : Type*} [NormedAddCommGroup E]
       by_cases hlt : δ ≤ ‖v‖
       · rw [TauCeti.Probability.uniformSphereMeasure_eq_of_finrank_eq_one hd1.symm e]
         have hmeas : MeasurableSet {u : sphere (0 : E) 1 | |⟪v, (u : E)⟫_ℝ| < δ} :=
-          (isOpen_lt (continuous_const.inner continuous_subtype_val).abs
+          (isOpen_lt (continuous_const.inner continuous_subtypeVal).abs
             continuous_const).measurableSet
         have he_val : |⟪v, (e : E)⟫_ℝ| = ‖v‖ := by
           simp only [e, inner_smul_right, real_inner_self_eq_norm_sq]
@@ -202,7 +204,7 @@ theorem uniformSphereMeasure_abs_inner_lt_le {E : Type*} [NormedAddCommGroup E]
         ext u; simp only [mem_ofPred_eq, mem_preimage, mem_Iio]
         rw [← abs_of_pos hδ, ← sq_lt_sq, abs_of_pos hδ]
       have hmeas_sq : Measurable (fun u : sphere (0 : E) 1 ↦ ⟪v, (u : E)⟫_ℝ ^ 2) :=
-        ((continuous_const.inner continuous_subtype_val).pow 2).measurable
+        ((continuous_const.inner continuous_subtypeVal).pow 2).measurable
       rw [hset, ← Measure.map_apply hmeas_sq measurableSet_Iio,
         TauCeti.Probability.map_sq_inner_uniformSphereMeasure hd2 v,
         Measure.map_apply (measurable_const_mul (‖v‖ ^ 2)) measurableSet_Iio]
@@ -221,26 +223,27 @@ private abbrev Euc (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
 private abbrev Grass (n m : ℕ) := projectionGrassmannian (EuclideanSpace ℝ (Fin n)) m
 
-private lemma continuous_eval_proj (n m : ℕ) : Continuous fun p : Grass n m × Euc n ↦ p.1.1 p.2 :=
-  isBoundedBilinearMap_apply.continuous.comp (continuous_subtype_val.prodMap continuous_id)
+private lemma continuous_eval_proj (n m : ℕ) : Continuous fun p : Grass n m × Euc n ↦ p.1.val p.2 :=
+  isBoundedBilinearMap_apply.continuous.comp (continuous_subtypeVal.prodMap continuous_id)
 
 private lemma coe_eq_id_of_projectionGrassmannian_self {m : ℕ} (P : Grass m m) :
-    P.1 = ContinuousLinearMap.id ℝ (Euc m) := by
-  have hP : P.1 ∈ projectionGrassmannian (Euc m) (Module.finrank ℝ (Euc m)) := by
-    rw [finrank_euclideanSpace_fin]; exact P.2
+    P.val = ContinuousLinearMap.id ℝ (Euc m) := by
+  have hP : P.val ∈ projectionGrassmannian (Euc m) (Module.finrank ℝ (Euc m)) := by
+    rw [finrank_euclideanSpace_fin]; exact P.property
   rwa [projectionGrassmannian_finrank, mem_singleton_iff] at hP
 
 private def unitSphereOfNeZero {n : ℕ} {x : Euc n} (hx : x ≠ 0) : sphere (0 : Euc n) 1 :=
   ⟨‖x‖⁻¹ • x, by rw [mem_sphere_zero_iff_norm]; exact norm_smul_inv_norm hx⟩
 
 private lemma norm_proj_eq_mul_unitSphere {n m : ℕ} {x : Euc n} (hx : x ≠ 0) (P : Grass n m) :
-    ‖P.1 x‖ = ‖x‖ * ‖P.1 (unitSphereOfNeZero hx).1‖ := by
+    ‖P.val x‖ = ‖x‖ * ‖P.val (unitSphereOfNeZero hx).val‖ := by
   have hnx : 0 < ‖x‖ := norm_pos_iff.mpr hx
-  rw [show P.1 (unitSphereOfNeZero hx).1 = ‖x‖⁻¹ • P.1 x from P.1.map_smul ‖x‖⁻¹ x, norm_smul,
+  rw [show P.val (unitSphereOfNeZero hx).val =
+      ‖x‖⁻¹ • P.val x from P.val.map_smul ‖x‖⁻¹ x, norm_smul,
     Real.norm_of_nonneg (inv_nonneg.mpr hnx.le), ← mul_assoc, mul_inv_cancel₀ hnx.ne', one_mul]
 
 private lemma measurable_norm_proj_sq (n m : ℕ) (v : Euc n) :
-    Measurable fun P : Grass n m ↦ ‖P.1 v‖ ^ 2 :=
+    Measurable fun P : Grass n m ↦ ‖P.val v‖ ^ 2 :=
   (((continuous_eval_proj n m).comp
     (continuous_id.prodMk continuous_const)).norm.pow 2).measurable
 
@@ -254,14 +257,14 @@ private lemma continuous_orthSphereAct (n : ℕ) :
     Continuous fun p : Matrix.orthogonalGroup (Fin n) ℝ × sphere (0 : Euc n) 1 ↦
       orthSphereAct p.1 p.2 :=
   Continuous.subtype_mk (isBoundedBilinearMap_apply.continuous.comp
-    ((continuous_orthToLinearIsometryEquiv n).prodMap continuous_subtype_val)) _
+    ((continuous_orthToLinearIsometryEquiv n).prodMap continuous_subtypeVal)) _
 
 private lemma map_orthogonalHaarProbMeasure_orthSphereAct {n : ℕ} (u : sphere (0 : Euc n) 1) :
     (orthogonalHaarProbMeasure n).map (fun Q ↦ orthSphereAct Q u) =
       TauCeti.Probability.uniformSphereMeasure (Euc n) := by
   let γ := orthogonalHaarProbMeasure n
   let σ := TauCeti.Probability.uniformSphereMeasure (Euc n)
-  have : Nontrivial (Euc n) := ⟨⟨u.1, 0, ne_zero_of_mem_sphere one_ne_zero u⟩⟩
+  have : Nontrivial (Euc n) := ⟨⟨u.val, 0, ne_zero_of_mem_sphere one_ne_zero u⟩⟩
   ext s hs
   let g : sphere (0 : Euc n) 1 → ℝ≥0∞ := s.indicator 1
   have hg : Measurable g := measurable_const.indicator hs
@@ -275,17 +278,17 @@ private lemma map_orthogonalHaarProbMeasure_orthSphereAct {n : ℕ} (u : sphere 
   have hLHS : ∫⁻ w, ∫⁻ Q, f (Q, w) ∂γ ∂σ = (γ.map (fun Q ↦ orthSphereAct Q u)) s := by
     have hinner : ∀ w, ∫⁻ Q, f (Q, w) ∂γ = (γ.map (fun Q ↦ orthSphereAct Q u)) s := fun w ↦ by
       obtain ⟨U, hU⟩ := TauCeti.exists_linearIsometryEquiv_of_inner_eq
-        (v := fun _ : Unit ↦ u.1) (w := fun _ : Unit ↦ w.1) fun _ _ ↦ by
+        (v := fun _ : Unit ↦ u.val) (w := fun _ : Unit ↦ w.val) fun _ _ ↦ by
           rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq,
             norm_eq_of_mem_sphere u, norm_eq_of_mem_sphere w]
       obtain ⟨R, hR⟩ := orthToLinearIsometryEquiv_surjective n U
       have hw : orthSphereAct R u = w :=
-        Subtype.ext (by change orthToLinearIsometryEquiv R u.1 = w.1; rw [hR]; exact hU ())
+        Subtype.ext (by change orthToLinearIsometryEquiv R u.val = w.val; rw [hR]; exact hU ())
       rw [← hw]
       have hmul : ∀ Q, orthSphereAct Q (orthSphereAct R u) = orthSphereAct (Q * R) u := fun Q ↦
         Subtype.ext (by
-          change orthToLinearIsometryEquiv Q (orthToLinearIsometryEquiv R u.1) =
-            orthToLinearIsometryEquiv (Q * R) u.1; rw [map_mul]; rfl)
+          change orthToLinearIsometryEquiv Q (orthToLinearIsometryEquiv R u.val) =
+            orthToLinearIsometryEquiv (Q * R) u.val; rw [map_mul]; rfl)
       change ∫⁻ Q, g (orthSphereAct Q (orthSphereAct R u)) ∂γ = _; simp_rw [hmul]
       rw [lintegral_mul_right_eq_self (fun Q ↦ g (orthSphereAct Q u)) R,
         ← lintegral_map hg (hact_l u), lintegral_indicator_one hs]
@@ -305,7 +308,7 @@ private lemma map_orthogonalHaarProbMeasure_orthSphereAct {n : ℕ} (u : sphere 
 `betaMeasure (m / 2) ((n - m) / 2)`. -/
 theorem map_norm_apply_sq_grassmannianMeasure {n m : ℕ} (hm1 : 1 ≤ m) (hmn : m < n)
     (u : sphere (0 : EuclideanSpace ℝ (Fin n)) 1) :
-    (grassmannianMeasure n m hmn.le).map (fun P ↦ ‖P.1 u.1‖ ^ 2) =
+    (grassmannianMeasure n m hmn.le).map (fun P ↦ ‖P.val u.val‖ ^ 2) =
       betaMeasure ((m : ℝ) / 2) (((n - m : ℕ) : ℝ) / 2) := by
   let P₀ := stdCoordProj n m hmn.le
   let s : Finset (Fin n) := Finset.univ.filter fun i : Fin n ↦ i.val < m
@@ -320,21 +323,21 @@ theorem map_norm_apply_sq_grassmannianMeasure {n m : ℕ} (hm1 : 1 ≤ m) (hmn :
   have hsc_card : sᶜ.card = n - m := by rw [Finset.card_compl, Fintype.card_fin, hs_card]
   have hact_meas : Measurable (fun Q : Matrix.orthogonalGroup (Fin n) ℝ ↦ orthSphereAct Q u) :=
     ((continuous_orthSphereAct n).comp (continuous_id.prodMk continuous_const)).measurable
-  have hsum_meas : Measurable (fun w : sphere (0 : Euc n) 1 ↦ ∑ i ∈ s, (w.1 i) ^ 2) := by fun_prop
-  rw [grassmannianMeasure_def, Measure.map_map (measurable_norm_proj_sq n m u.1)
+  have hsum_meas : Measurable (fun w : sphere (0 : Euc n) 1 ↦ ∑ i ∈ s, (w.val i) ^ 2) := by fun_prop
+  rw [grassmannianMeasure_def, Measure.map_map (measurable_norm_proj_sq n m u.val)
     (measurable_orthConjProj_left P₀)]
-  have hcomp : (fun P : Grass n m ↦ ‖P.1 u.1‖ ^ 2) ∘ (fun Q ↦ orthConjProj Q P₀) =
-      ((fun w : sphere (0 : Euc n) 1 ↦ ∑ i ∈ s, (w.1 i) ^ 2) ∘
+  have hcomp : (fun P : Grass n m ↦ ‖P.val u.val‖ ^ 2) ∘ (fun Q ↦ orthConjProj Q P₀) =
+      ((fun w : sphere (0 : Euc n) 1 ↦ ∑ i ∈ s, (w.val i) ^ 2) ∘
         (fun Q ↦ orthSphereAct Q u)) ∘ Inv.inv := by
     funext Q; simp only [Function.comp_apply, orthConjProj_apply, LinearIsometryEquiv.norm_map]
-    have hinv : (orthToLinearIsometryEquiv Q).symm u.1 = (orthSphereAct Q⁻¹ u).1 := by
-      change (orthToLinearIsometryEquiv Q).symm u.1 = orthToLinearIsometryEquiv Q⁻¹ u.1
+    have hinv : (orthToLinearIsometryEquiv Q).symm u.val = (orthSphereAct Q⁻¹ u).val := by
+      change (orthToLinearIsometryEquiv Q).symm u.val = orthToLinearIsometryEquiv Q⁻¹ u.val
       rw [map_inv, LinearIsometryEquiv.coe_inv]
     rw [hinv, EuclideanSpace.real_norm_sq_eq]
-    have hterm : ∀ i : Fin n, ((P₀.1 (orthSphereAct Q⁻¹ u).1) i) ^ 2 =
-        if i ∈ s then ((orthSphereAct Q⁻¹ u).1 i) ^ 2 else 0 := fun i ↦ by
-      have hcoord := stdCoordProj_apply_ofLp n m hmn.le (orthSphereAct Q⁻¹ u).1 i
-      change ((P₀.1 (orthSphereAct Q⁻¹ u).1).ofLp i) ^ 2 = _
+    have hterm : ∀ i : Fin n, ((P₀.val (orthSphereAct Q⁻¹ u).val) i) ^ 2 =
+        if i ∈ s then ((orthSphereAct Q⁻¹ u).val i) ^ 2 else 0 := fun i ↦ by
+      have hcoord := stdCoordProj_apply_ofLp n m hmn.le (orthSphereAct Q⁻¹ u).val i
+      change ((P₀.val (orthSphereAct Q⁻¹ u).val).ofLp i) ^ 2 = _
       rw [hcoord]; by_cases hi : i.val < m <;> simp [s, hi]
     simp_rw [hterm]; rw [Finset.sum_ite, Finset.sum_const_zero, add_zero,
       Finset.filter_mem_eq_inter, Finset.univ_inter]
@@ -347,7 +350,7 @@ such that `grassmannianMeasure n m hm {P | ‖P.1 x‖ < δ} ≤ ofReal C * ofRe
 (ofReal (‖x‖ ^ m))⁻¹` for all `x` and `δ > 0`. -/
 theorem grassmannianMeasure_norm_proj_lt_le {n m : ℕ} (hm1 : 1 ≤ m) (hm : m ≤ n) :
     ∃ C : ℝ, 0 < C ∧ ∀ (x : EuclideanSpace ℝ (Fin n)) (δ : ℝ), 0 < δ →
-      grassmannianMeasure n m hm {P | ‖P.1 x‖ < δ} ≤
+      grassmannianMeasure n m hm {P | ‖P.val x‖ < δ} ≤
         ENNReal.ofReal C * ENNReal.ofReal (δ ^ m) * (ENNReal.ofReal (‖x‖ ^ m))⁻¹ := by
   have hm_ne0 : m ≠ 0 := by omega
   rcases eq_or_lt_of_le hm with rfl | hmn
@@ -357,12 +360,12 @@ theorem grassmannianMeasure_norm_proj_lt_le {n m : ℕ} (hm1 : 1 ≤ m) (hm : m 
       exact le_ofReal_mul_ofReal_mul_inv_zero zero_lt_one (pow_pos hδ m) _
     · have hnx : 0 < ‖x‖ := norm_pos_iff.mpr hx
       by_cases hlt : δ ≤ ‖x‖
-      · have hemp : {P : Grass m m | ‖P.1 x‖ < δ} = ∅ := by
+      · have hemp : {P : Grass m m | ‖P.val x‖ < δ} = ∅ := by
           ext P; simp [coe_eq_id_of_projectionGrassmannian_self P, not_lt_of_ge hlt]
         simp [hemp]
       · push Not at hlt
         have hx0 : ENNReal.ofReal (‖x‖ ^ m) ≠ 0 := (ENNReal.ofReal_pos.mpr (pow_pos hnx m)).ne'
-        calc grassmannianMeasure m m le_rfl {P | ‖P.1 x‖ < δ}
+        calc grassmannianMeasure m m le_rfl {P | ‖P.val x‖ < δ}
             ≤ grassmannianMeasure m m le_rfl univ := measure_mono (subset_univ _)
           _ = ENNReal.ofReal (‖x‖ ^ m) * (ENNReal.ofReal (‖x‖ ^ m))⁻¹ := by
               rw [measure_univ, ENNReal.mul_inv_cancel hx0 ENNReal.ofReal_ne_top]
@@ -381,12 +384,12 @@ theorem grassmannianMeasure_norm_proj_lt_le {n m : ℕ} (hm1 : 1 ≤ m) (hm : m 
     · have hnx : 0 < ‖x‖ := norm_pos_iff.mpr hx
       let u := unitSphereOfNeZero hx
       have hq_pos : 0 < δ / ‖x‖ := div_pos hδ hnx
-      have hset : {P : Grass n m | ‖P.1 x‖ < δ} =
-          (fun P ↦ ‖P.1 u.1‖ ^ 2) ⁻¹' Iio ((δ / ‖x‖) ^ 2) := by
+      have hset : {P : Grass n m | ‖P.val x‖ < δ} =
+          (fun P ↦ ‖P.val u.val‖ ^ 2) ⁻¹' Iio ((δ / ‖x‖) ^ 2) := by
         ext P; simp only [mem_ofPred_eq, mem_preimage, mem_Iio, norm_proj_eq_mul_unitSphere hx P]
-        rw [← lt_div_iff₀' hnx, ← abs_of_nonneg (norm_nonneg (P.1 u.1)),
+        rw [← lt_div_iff₀' hnx, ← abs_of_nonneg (norm_nonneg (P.val u.val)),
           ← abs_of_pos hq_pos, ← sq_lt_sq, abs_of_nonneg (norm_nonneg _), abs_of_pos hq_pos]
-      rw [hset, ← Measure.map_apply (measurable_norm_proj_sq n m u.1) measurableSet_Iio,
+      rw [hset, ← Measure.map_apply (measurable_norm_proj_sq n m u.val) measurableSet_Iio,
         map_norm_apply_sq_grassmannianMeasure hm1 hmn u]
       have hrpow : (((δ / ‖x‖) ^ 2) ^ ((m : ℝ) / 2)) = δ ^ m * (‖x‖ ^ m)⁻¹ := by
         rw [← Real.rpow_natCast (δ / ‖x‖) 2, ← Real.rpow_mul hq_pos.le,
@@ -398,13 +401,13 @@ theorem grassmannianMeasure_norm_proj_lt_le {n m : ℕ} (hm1 : 1 ≤ m) (hm : m 
 
 private lemma lintegral_norm_proj_rpow_neg_eq_beta {n m : ℕ} (hm1 : 1 ≤ m) (hmn : m < n)
     {x : Euc n} (hx : x ≠ 0) {s : ℝ} (hs : 0 < s) :
-    ∫⁻ P, ENNReal.ofReal ‖P.1 x‖ ^ (-s) ∂(grassmannianMeasure n m hmn.le) =
+    ∫⁻ P, ENNReal.ofReal ‖P.val x‖ ^ (-s) ∂(grassmannianMeasure n m hmn.le) =
       ENNReal.ofReal ‖x‖ ^ (-s) *
         ∫⁻ t, ENNReal.ofReal t ^ (-s / 2)
           ∂betaMeasure ((m : ℝ) / 2) (((n - m : ℕ) : ℝ) / 2) := by
   let u := unitSphereOfNeZero hx
-  have hpt : ∀ P : Grass n m, ENNReal.ofReal ‖P.1 x‖ ^ (-s) =
-      ENNReal.ofReal ‖x‖ ^ (-s) * ENNReal.ofReal (‖P.1 u.1‖ ^ 2) ^ (-s / 2) := fun P ↦ by
+  have hpt : ∀ P : Grass n m, ENNReal.ofReal ‖P.val x‖ ^ (-s) =
+      ENNReal.ofReal ‖x‖ ^ (-s) * ENNReal.ofReal (‖P.val u.val‖ ^ 2) ^ (-s / 2) := fun P ↦ by
     have hnx : 0 < ‖x‖ := norm_pos_iff.mpr hx
     have ha0 : ENNReal.ofReal ‖x‖ ^ s ≠ 0 :=
       (ENNReal.rpow_pos (ENNReal.ofReal_pos.mpr hnx) ENNReal.ofReal_ne_top).ne'
@@ -413,7 +416,7 @@ private lemma lintegral_norm_proj_rpow_neg_eq_beta {n m : ℕ} (hm1 : 1 ≤ m) (
     rw [norm_proj_eq_mul_unitSphere hx P, ENNReal.ofReal_mul hnx.le, ENNReal.rpow_neg,
       ENNReal.mul_rpow_of_nonneg _ _ hs.le, ENNReal.mul_inv (Or.inl ha0) (Or.inl hatop),
       ← ENNReal.rpow_neg, ← ENNReal.rpow_neg]
-    congr 1; set y := ‖P.1 u.1‖
+    congr 1; set y := ‖P.val u.val‖
     rcases eq_or_lt_of_le (show 0 ≤ y from norm_nonneg _) with hy0 | hy_pos
     · rw [← hy0, zero_pow two_ne_zero, ENNReal.ofReal_zero,
         ENNReal.zero_rpow_of_neg (neg_lt_zero.mpr hs),
@@ -425,9 +428,9 @@ private lemma lintegral_norm_proj_rpow_neg_eq_beta {n m : ℕ} (hm1 : 1 ≤ m) (
   have hg : Measurable g :=
     (ENNReal.continuous_rpow_const (y := -s / 2)).measurable.comp ENNReal.measurable_ofReal
   simp_rw [hpt]
-  rw [lintegral_const_mul (f := fun P : Grass n m ↦ g (‖P.1 u.1‖ ^ 2)) _
-      (hg.comp (measurable_norm_proj_sq n m u.1)),
-    ← lintegral_map hg (measurable_norm_proj_sq n m u.1),
+  rw [lintegral_const_mul (f := fun P : Grass n m ↦ g (‖P.val u.val‖ ^ 2)) _
+      (hg.comp (measurable_norm_proj_sq n m u.val)),
+    ← lintegral_map hg (measurable_norm_proj_sq n m u.val),
     map_norm_apply_sq_grassmannianMeasure hm1 hmn u]
 
 private lemma ae_rpow_betaMeasure_aux (a b q : ℝ) :
@@ -445,7 +448,7 @@ for every `x : EuclideanSpace ℝ (Fin n)`. -/
 theorem lintegral_norm_proj_rpow_neg_le {n m : ℕ} (hm1 : 1 ≤ m) (hm : m ≤ n)
     {s : ℝ} (hs0 : 0 < s) (hsm : s < m) :
     ∃ C : ℝ, 0 < C ∧ ∀ x : EuclideanSpace ℝ (Fin n),
-      ∫⁻ P, ENNReal.ofReal ‖P.1 x‖ ^ (-s) ∂(grassmannianMeasure n m hm) ≤
+      ∫⁻ P, ENNReal.ofReal ‖P.val x‖ ^ (-s) ∂(grassmannianMeasure n m hm) ≤
         ENNReal.ofReal C * ENNReal.ofReal ‖x‖ ^ (-s) := by
   rcases eq_or_lt_of_le hm with rfl | hmn
   · refine ⟨1, zero_lt_one, fun x ↦ ?_⟩; simp_rw [coe_eq_id_of_projectionGrassmannian_self]; simp
@@ -475,7 +478,7 @@ theorem lintegral_norm_proj_rpow_neg_le {n m : ℕ} (hm1 : 1 ≤ m) (hm : m ≤ 
 `∫⁻ P, ENNReal.ofReal ‖P.1 x‖ ^ (-(m : ℝ)) ∂(grassmannianMeasure n m hmn.le) = ⊤`. -/
 theorem lintegral_norm_proj_rpow_neg_eq_top {n m : ℕ} (hm1 : 1 ≤ m) (hmn : m < n)
     (x : EuclideanSpace ℝ (Fin n)) :
-    ∫⁻ P, ENNReal.ofReal ‖P.1 x‖ ^ (-(m : ℝ)) ∂(grassmannianMeasure n m hmn.le) = ⊤ := by
+    ∫⁻ P, ENNReal.ofReal ‖P.val x‖ ^ (-(m : ℝ)) ∂(grassmannianMeasure n m hmn.le) = ⊤ := by
   have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm1
   rcases eq_or_ne x 0 with rfl | hx
   · simp [ENNReal.zero_rpow_of_neg (neg_lt_zero.mpr hm_pos)]
@@ -626,10 +629,10 @@ private lemma exists_compact_frostman_of_lt_dimH {n : ℕ} {A : Set (Euc n)} (hA
 
 private lemma measurable_proj_edist_rpow (n m : ℕ) (s : ℝ) :
     Measurable fun q : (Grass n m × Euc n) × Euc n ↦
-      edist (q.1.1.1 q.1.2) (q.1.1.1 q.2) ^ (-s) := by
-  have hp1 : Continuous fun q : (Grass n m × Euc n) × Euc n ↦ q.1.1.1 q.1.2 :=
+      edist (q.1.1.val q.1.2) (q.1.1.val q.2) ^ (-s) := by
+  have hp1 : Continuous fun q : (Grass n m × Euc n) × Euc n ↦ q.1.1.val q.1.2 :=
     (continuous_eval_proj n m).comp continuous_fst
-  have hp2 : Continuous fun q : (Grass n m × Euc n) × Euc n ↦ q.1.1.1 q.2 :=
+  have hp2 : Continuous fun q : (Grass n m × Euc n) × Euc n ↦ q.1.1.val q.2 :=
     (continuous_eval_proj n m).comp ((continuous_fst.comp continuous_fst).prodMk continuous_snd)
   exact (ENNReal.continuous_rpow_const (y := -s)).measurable.comp
     (Continuous.edist hp1 hp2).measurable
@@ -637,17 +640,17 @@ private lemma measurable_proj_edist_rpow (n m : ℕ) (s : ℝ) :
 private lemma lintegral_proj_edist_rpow_lt_top {n m : ℕ} (hm1 : 1 ≤ m) (hm : m ≤ n)
     {μ : Measure (Euc n)} [IsFiniteMeasure μ] {s : ℝ} (hs0 : 0 < s) (hsm : s < m)
     (hI_fin : ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ < ⊤) :
-    ∫⁻ P, ∫⁻ x, ∫⁻ y, edist (P.1 x) (P.1 y) ^ (-s) ∂μ ∂μ ∂(grassmannianMeasure n m hm) < ⊤ := by
+    ∫⁻ P, ∫⁻ x, ∫⁻ y, edist (P.val x) (P.val y) ^ (-s) ∂μ ∂μ ∂(grassmannianMeasure n m hm) < ⊤ := by
   obtain ⟨C_P, _, hproj⟩ := lintegral_norm_proj_rpow_neg_le hm1 hm hs0 hsm
   let γ := grassmannianMeasure n m hm
-  let Φ : Grass n m → Euc n → Euc n → ℝ≥0∞ := fun P x y ↦ edist (P.1 x) (P.1 y) ^ (-s)
+  let Φ : Grass n m → Euc n → Euc n → ℝ≥0∞ := fun P x y ↦ edist (P.val x) (P.val y) ^ (-s)
   have hker_meas : Measurable (fun p : Euc n × Euc n ↦ edist p.1 p.2 ^ (-s)) :=
     (ENNReal.continuous_rpow_const (y := -s)).measurable.comp measurable_edist
   change ∫⁻ P, ∫⁻ x, ∫⁻ y, Φ P x y ∂μ ∂μ ∂γ < ⊤
   rw [lintegral_triple_rot (F := Φ) (measurable_proj_edist_rpow n m s)]
   have hpt : ∀ x y, ∫⁻ P, Φ P x y ∂γ ≤ ENNReal.ofReal C_P * edist x y ^ (-s) := fun x y ↦ by
-    have hed1 : ∀ P, Φ P x y = ENNReal.ofReal ‖P.1 (x - y)‖ ^ (-s) := fun P ↦ by
-      dsimp only [Φ]; rw [edist_dist, dist_eq_norm, ← P.1.map_sub]
+    have hed1 : ∀ P, Φ P x y = ENNReal.ofReal ‖P.val (x - y)‖ ^ (-s) := fun P ↦ by
+      dsimp only [Φ]; rw [edist_dist, dist_eq_norm, ← P.val.map_sub]
     simp_rw [hed1]; rw [edist_dist, dist_eq_norm]; exact hproj (x - y)
   calc ∫⁻ x, ∫⁻ y, ∫⁻ P, Φ P x y ∂γ ∂μ ∂μ
       ≤ ENNReal.ofReal C_P * ∫⁻ x, ∫⁻ y, edist x y ^ (-s) ∂μ ∂μ :=
@@ -657,7 +660,7 @@ private lemma lintegral_proj_edist_rpow_lt_top {n m : ℕ} (hm1 : 1 ≤ m) (hm :
 private lemma ae_ofReal_le_dimH_image_proj_of_lt {n m : ℕ} (hm1 : 1 ≤ m) (hm : m ≤ n)
     {A : Set (Euc n)} (hA : AnalyticSet A) {s : ℝ} (hs0 : 0 < s) (hsm : s < m)
     (hs_lt : ENNReal.ofReal s < dimH A) :
-    ∀ᵐ P ∂(grassmannianMeasure n m hm), ENNReal.ofReal s ≤ dimH (P.1 '' A) := by
+    ∀ᵐ P ∂(grassmannianMeasure n m hm), ENNReal.ofReal s ≤ dimH (P.val '' A) := by
   -- Step 1: Extract a compact subset K ⊆ A and a t-Frostman measure μ with finite s-energy.
   obtain ⟨t, hst, ht_lt⟩ := exists_btwn_ofReal_lt hs0.le hs_lt
   obtain ⟨K, μ, C_F, hK_comp, hKA, hμ_fin, hμK_pos, hFrost⟩ :=
@@ -670,12 +673,12 @@ private lemma ae_ofReal_le_dimH_image_proj_of_lt {n m : ℕ} (hm1 : 1 ≤ m) (hm
   filter_upwards
     [ae_lt_top (measurable_proj_edist_rpow n m s).lintegral_prod_right'.lintegral_prod_right'
       hint_γ.ne] with P hP_fin
-  let F : Set (Euc n) := P.1 '' K
-  have hF_meas : MeasurableSet F := (hK_comp.image P.1.continuous).measurableSet
-  let ν : Measure (Euc n) := μ.map P.1
+  let F : Set (Euc n) := P.val '' K
+  have hF_meas : MeasurableSet F := (hK_comp.image P.val.continuous).measurableSet
+  let ν : Measure (Euc n) := μ.map P.val
   have hν0 : ν F ≠ 0 := by
-    rw [Measure.map_apply P.1.continuous.measurable hF_meas]
-    exact (hμK_pos.trans_le (measure_mono (subset_preimage_image P.1 K))).ne'
+    rw [Measure.map_apply P.val.continuous.measurable hF_meas]
+    exact (hμK_pos.trans_le (measure_mono (subset_preimage_image P.val K))).ne'
   have hm1_ed : ∀ u : Euc n, Measurable (fun v ↦ edist u v ^ (-s)) := fun _ ↦
     (ENNReal.continuous_rpow_const (y := -s)).measurable.comp
       (measurable_const.edist measurable_id)
@@ -687,9 +690,9 @@ private lemma ae_ofReal_le_dimH_image_proj_of_lt {n m : ℕ} (hm1 : 1 ≤ m) (hm
       ≤ ∫⁻ u, ∫⁻ v, edist u v ^ (-s) ∂ν ∂ν :=
         (setLIntegral_le_lintegral _ _).trans
           (lintegral_mono fun _ ↦ setLIntegral_le_lintegral _ _)
-    _ = ∫⁻ x, ∫⁻ y, edist (P.1 x) (P.1 y) ^ (-s) ∂μ ∂μ := by
-        rw [lintegral_map hm2_ed P.1.continuous.measurable]
-        exact lintegral_congr fun x ↦ lintegral_map (hm1_ed (P.1 x)) P.1.continuous.measurable
+    _ = ∫⁻ x, ∫⁻ y, edist (P.val x) (P.val y) ^ (-s) ∂μ ∂μ := by
+        rw [lintegral_map hm2_ed P.val.continuous.measurable]
+        exact lintegral_congr fun x ↦ lintegral_map (hm1_ed (P.val x)) P.val.continuous.measurable
     _ < ⊤ := hP_fin
   exact (ofReal_le_dimH_of_lintegral_edist_rpow_lt_top hs0.le hF_meas hν0 (measure_ne_top ν F)
     hI_ν).trans (dimH_mono (image_mono hKA))
@@ -699,19 +702,19 @@ private lemma ae_ofReal_le_dimH_image_proj_of_lt {n m : ℕ} (hm1 : 1 ≤ m) (hm
 `grassmannianMeasure n m hm`-almost every `P`. -/
 theorem ae_dimH_image_proj_eq_of_analyticSet {n m : ℕ} (hm : m ≤ n)
     {A : Set (EuclideanSpace ℝ (Fin n))} (hA : AnalyticSet A) (hdim : dimH A ≤ m) :
-    ∀ᵐ P ∂(grassmannianMeasure n m hm), dimH (P.1 '' A) = dimH A := by
-  have hle_all : ∀ P : Grass n m, dimH (P.1 '' A) ≤ dimH A := fun P ↦ by
-    have h1 : ‖P.1‖₊ ≤ (1 : ℝ≥0) := by
+    ∀ᵐ P ∂(grassmannianMeasure n m hm), dimH (P.val '' A) = dimH A := by
+  have hle_all : ∀ P : Grass n m, dimH (P.val '' A) ≤ dimH A := fun P ↦ by
+    have h1 : ‖P.val‖₊ ≤ (1 : ℝ≥0) := by
       rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
-      exact norm_le_one_of_mem_projectionGrassmannian P.2
-    exact (P.1.lipschitzWith.weaken h1).dimH_image_le A
+      exact norm_le_one_of_mem_projectionGrassmannian P.property
+    exact (P.val.lipschitzWith.weaken h1).dimH_image_le A
   rcases Nat.eq_zero_or_pos m with rfl | hm_pos
   · refine Eventually.of_forall fun P ↦ le_antisymm (hle_all P) ?_
     have hA0 : dimH A = 0 := nonpos_iff_eq_zero.mp (by rwa [Nat.cast_zero] at hdim)
     rw [hA0]; exact zero_le
   · have hae_rat : ∀ᵐ P ∂(grassmannianMeasure n m hm),
         ∀ q : ℚ, 0 < (q : ℝ) → ENNReal.ofReal (q : ℝ) < dimH A →
-          ENNReal.ofReal (q : ℝ) ≤ dimH (P.1 '' A) := by
+          ENNReal.ofReal (q : ℝ) ≤ dimH (P.val '' A) := by
       rw [ae_all_iff]; intro q
       by_cases hq : 0 < (q : ℝ) ∧ ENNReal.ofReal (q : ℝ) < dimH A
       · have hqm : (q : ℝ) < m := (ENNReal.ofReal_lt_ofReal_iff (by positivity)).mp
@@ -724,7 +727,7 @@ theorem ae_dimH_image_proj_eq_of_analyticSet {n m : ℕ} (hm : m ≤ n)
     refine le_antisymm (hle_all P) ?_
     by_contra hlt; push Not at hlt
     have hA_top : dimH A ≠ ⊤ := (lt_of_le_of_lt hdim (ENNReal.natCast_lt_top m)).ne
-    have hPA_top : dimH (P.1 '' A) ≠ ⊤ :=
+    have hPA_top : dimH (P.val '' A) ≠ ⊤ :=
       (lt_trans (lt_of_lt_of_le hlt hdim) (ENNReal.natCast_lt_top m)).ne
     obtain ⟨q, hq_lo, hq_hi⟩ := exists_rat_btwn (ENNReal.toReal_strict_mono hA_top hlt)
     have hq_pos : 0 < (q : ℝ) := lt_of_le_of_lt ENNReal.toReal_nonneg hq_lo
@@ -737,7 +740,7 @@ measurable subset of `EuclideanSpace ℝ (Fin n)` with `dimH A ≤ m` (`m ≤ n`
 `dimH (P.1 '' A) = dimH A` for `grassmannianMeasure n m hm`-almost every `P`. -/
 theorem ae_dimH_image_proj_eq {n m : ℕ} (hm : m ≤ n)
     {A : Set (EuclideanSpace ℝ (Fin n))} (hA : MeasurableSet A) (hdim : dimH A ≤ m) :
-    ∀ᵐ P ∂(grassmannianMeasure n m hm), dimH (P.1 '' A) = dimH A :=
+    ∀ᵐ P ∂(grassmannianMeasure n m hm), dimH (P.val '' A) = dimH A :=
   ae_dimH_image_proj_eq_of_analyticSet hm hA.analyticSet hdim
 
 /-! ### 4. Dyadic Ball-Mollified Densities and Marstrand's Theorem (Positive Measure Part) -/
@@ -746,15 +749,15 @@ private def mollifiedPairEnergy {n m : ℕ} (μ : Measure (Euc n)) (k : ℕ)
     (P : Grass n m) : ℝ≥0∞ :=
   let δ : ℝ := (2 : ℝ) ^ (-(k : ℤ))
   ENNReal.ofReal (δ ^ (-(m : ℝ))) *
-    ∫⁻ x₁, ∫⁻ x₂, {z : Euc n | ‖P.1 z‖ < 2 * δ}.indicator 1 (x₁ - x₂) ∂μ ∂μ
+    ∫⁻ x₁, ∫⁻ x₂, {z : Euc n | ‖P.val z‖ < 2 * δ}.indicator 1 (x₁ - x₂) ∂μ ∂μ
 
 private lemma measurable_proj_diff_ind {n m : ℕ} (r : ℝ) :
     Measurable fun q : (Grass n m × Euc n) × Euc n ↦
-      ({z : Euc n | ‖q.1.1.1 z‖ < r}.indicator (1 : Euc n → ℝ≥0∞) (q.1.2 - q.2)) := by
-  have hc : Continuous fun q : (Grass n m × Euc n) × Euc n ↦ ‖q.1.1.1 (q.1.2 - q.2)‖ :=
+      ({z : Euc n | ‖q.1.1.val z‖ < r}.indicator (1 : Euc n → ℝ≥0∞) (q.1.2 - q.2)) := by
+  have hc : Continuous fun q : (Grass n m × Euc n) × Euc n ↦ ‖q.1.1.val (q.1.2 - q.2)‖ :=
     ((continuous_eval_proj n m).comp ((continuous_fst.comp continuous_fst).prodMk
       ((continuous_snd.comp continuous_fst).sub continuous_snd))).norm
-  change Measurable ({q : (Grass n m × Euc n) × Euc n | ‖q.1.1.1 (q.1.2 - q.2)‖ < r}.indicator 1)
+  change Measurable ({q : (Grass n m × Euc n) × Euc n | ‖q.1.1.val (q.1.2 - q.2)‖ < r}.indicator 1)
   exact measurable_const.indicator (isOpen_lt hc continuous_const).measurableSet
 
 private lemma measurable_mollifiedPairEnergy {n m : ℕ} (μ : Measure (Euc n)) [IsFiniteMeasure μ]
@@ -781,15 +784,15 @@ private lemma lintegral_mollifiedPairEnergy_le {n m : ℕ} (hm1 : 1 ≤ m) (hm :
   let δ : ℝ := (2 : ℝ) ^ (-(k : ℤ))
   have hδ : 0 < δ := zpow_pos two_pos _
   let Ψ : Grass n m → Euc n → Euc n → ℝ≥0∞ :=
-    fun P x₁ x₂ ↦ {z : Euc n | ‖P.1 z‖ < 2 * δ}.indicator 1 (x₁ - x₂)
+    fun P x₁ x₂ ↦ {z : Euc n | ‖P.val z‖ < 2 * δ}.indicator 1 (x₁ - x₂)
   have hΨ_meas : Measurable (fun q : (Grass n m × Euc n) × Euc n ↦ Ψ q.1.1 q.1.2 q.2) :=
     measurable_proj_diff_ind (2 * δ)
   have hm_swap : Measurable (fun q : (Euc n × Euc n) × Grass n m ↦ Ψ q.2 q.1.1 q.1.2) := by
-    have hc : Continuous fun q : (Euc n × Euc n) × Grass n m ↦ ‖q.2.1 (q.1.1 - q.1.2)‖ :=
+    have hc : Continuous fun q : (Euc n × Euc n) × Grass n m ↦ ‖q.2.val (q.1.1 - q.1.2)‖ :=
       ((continuous_eval_proj n m).comp (continuous_snd.prodMk
         ((continuous_fst.comp continuous_fst).sub (continuous_snd.comp continuous_fst)))).norm
     change Measurable
-      ({q : (Euc n × Euc n) × Grass n m | ‖q.2.1 (q.1.1 - q.1.2)‖ < 2 * δ}.indicator 1)
+      ({q : (Euc n × Euc n) × Grass n m | ‖q.2.val (q.1.1 - q.1.2)‖ < 2 * δ}.indicator 1)
     exact measurable_const.indicator (isOpen_lt hc continuous_const).measurableSet
   have hm_in : ∀ x₁, Measurable (fun x₂ ↦ ∫⁻ P, Ψ P x₁ x₂ ∂γ) := fun _ ↦
     (hm_swap.comp ((measurable_const.prodMk measurable_fst).prodMk
@@ -802,7 +805,7 @@ private lemma lintegral_mollifiedPairEnergy_le {n m : ℕ} (hm1 : 1 ≤ m) (hm :
   refine lintegral_double_le_of_le C'
     ((ENNReal.continuous_rpow_const (y := -(m : ℝ))).measurable.comp measurable_edist)
     fun x₁ x₂ ↦ ?_
-  have hmeas_P : MeasurableSet {P : Grass n m | ‖P.1 (x₁ - x₂)‖ < 2 * δ} :=
+  have hmeas_P : MeasurableSet {P : Grass n m | ‖P.val (x₁ - x₂)‖ < 2 * δ} :=
     (isOpen_lt (((continuous_eval_proj n m).comp
       (continuous_id.prodMk continuous_const)).norm) continuous_const).measurableSet
   have hcancel : ENNReal.ofReal (δ ^ (-(m : ℝ))) * ENNReal.ofReal ((2 * δ) ^ m) =
@@ -813,9 +816,9 @@ private lemma lintegral_mollifiedPairEnergy_le {n m : ℕ} (hm1 : 1 ≤ m) (hm :
   have hinv_ed : (ENNReal.ofReal (‖x₁ - x₂‖ ^ m))⁻¹ = edist x₁ x₂ ^ (-(m : ℝ)) := by
     rw [edist_dist, dist_eq_norm, ENNReal.rpow_neg, ENNReal.ofReal_pow (norm_nonneg _),
       ENNReal.rpow_natCast]
-  rw [show (∫⁻ P, Ψ P x₁ x₂ ∂γ) = γ {P | ‖P.1 (x₁ - x₂)‖ < 2 * δ} from
+  rw [show (∫⁻ P, Ψ P x₁ x₂ ∂γ) = γ {P | ‖P.val (x₁ - x₂)‖ < 2 * δ} from
     lintegral_indicator_one hmeas_P]
-  calc ENNReal.ofReal (δ ^ (-(m : ℝ))) * γ {P | ‖P.1 (x₁ - x₂)‖ < 2 * δ}
+  calc ENNReal.ofReal (δ ^ (-(m : ℝ))) * γ {P | ‖P.val (x₁ - x₂)‖ < 2 * δ}
       ≤ ENNReal.ofReal (δ ^ (-(m : ℝ))) * (ENNReal.ofReal C * ENNReal.ofReal ((2 * δ) ^ m) *
           (ENNReal.ofReal (‖x₁ - x₂‖ ^ m))⁻¹) :=
         mul_le_mul_right (htail (x₁ - x₂) (2 * δ) (mul_pos two_pos hδ)) _
@@ -978,28 +981,28 @@ private lemma hausdorffMeasure_image_pos_of_liminf_mollifiedPairEnergy_lt_top
     {n m : ℕ} (hm1 : 1 ≤ m) {K : Set (Euc n)} (hK : IsCompact K)
     {μ : Measure (Euc n)} [IsFiniteMeasure μ] (hμK : 0 < μ K) (P : Grass n m)
     (hlim : liminf (fun k ↦ mollifiedPairEnergy μ k P) atTop < ⊤) :
-    0 < μH[(m : ℝ)] (P.1 '' K) := by
-  let W : Submodule ℝ (Euc n) := LinearMap.range P.1.toLinearMap
-  have hfinW : Module.finrank ℝ W = m := finrank_range_of_mem_projectionGrassmannian P.2
-  let projW : Euc n → W := fun x ↦ ⟨P.1 x, LinearMap.mem_range_self _ x⟩
+    0 < μH[(m : ℝ)] (P.val '' K) := by
+  let W : Submodule ℝ (Euc n) := LinearMap.range P.val.toLinearMap
+  have hfinW : Module.finrank ℝ W = m := finrank_range_of_mem_projectionGrassmannian P.property
+  let projW : Euc n → W := fun x ↦ ⟨P.val x, LinearMap.mem_range_self _ x⟩
   have hvol_pos : 0 < (volume : Measure W) (projW '' K) :=
-    volume_image_pos_of_liminf_lt_top hm1 hfinW (P.1.continuous.subtype_mk _) hK hμK
+    volume_image_pos_of_liminf_lt_top hm1 hfinW (P.val.continuous.subtype_mk _) hK hμK
       (fun k ↦ by
         dsimp only [mollifiedPairEnergy]; congr 1
         refine lintegral_congr fun x₁ ↦ lintegral_congr fun x₂ ↦ ?_
-        have hd : dist (projW x₁) (projW x₂) = ‖P.1 (x₁ - x₂)‖ := by
-          rw [Subtype.dist_eq, dist_eq_norm, ← P.1.map_sub]
-        by_cases h : ‖P.1 (x₁ - x₂)‖ < 2 * (2 : ℝ) ^ (-(k : ℤ))
+        have hd : dist (projW x₁) (projW x₂) = ‖P.val (x₁ - x₂)‖ := by
+          rw [Subtype.dist_eq, dist_eq_norm, ← P.val.map_sub]
+        by_cases h : ‖P.val (x₁ - x₂)‖ < 2 * (2 : ℝ) ^ (-(k : ℤ))
         · rw [indicator_of_mem (by change dist _ _ < _; rwa [hd]), indicator_of_mem h]; rfl
         · rw [indicator_of_notMem (by change ¬ dist _ _ < _; rwa [hd]), indicator_of_notMem h])
       hlim
-  have hKW_val : Subtype.val '' (projW '' K) = P.1 '' K := by ext z; simp [projW]
+  have hKW_val : Subtype.val '' (projW '' K) = P.val '' K := by ext z; simp [projW]
   have hiso : Isometry (Subtype.val : W → Euc n) := Isometry.of_dist_eq fun _ _ ↦ rfl
-  have hHE_pos : 0 < μHE[m] (P.1 '' K) := by
+  have hHE_pos : 0 < μHE[m] (P.val '' K) := by
     rwa [← hKW_val, hiso.euclideanHausdorffMeasure_image, ← hfinW,
       InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
   by_contra hH0
-  have hH0' : (μH[(m : ℝ)] : Measure (Euc n)) (P.1 '' K) = 0 :=
+  have hH0' : (μH[(m : ℝ)] : Measure (Euc n)) (P.val '' K) = 0 :=
     nonpos_iff_eq_zero.mp (le_of_not_gt hH0)
   rw [Measure.euclideanHausdorffMeasure_def, smul_apply, hH0', smul_zero] at hHE_pos
   exact lt_irrefl 0 hHE_pos
@@ -1009,14 +1012,14 @@ private lemma hausdorffMeasure_image_pos_of_liminf_mollifiedPairEnergy_lt_top
 `0 < μH[(m : ℝ)] (P.1 '' A)` for `grassmannianMeasure n m hm`-almost every `P`. -/
 theorem ae_hausdorffMeasure_image_proj_pos_of_analyticSet {n m : ℕ} (hm : m ≤ n)
     {A : Set (EuclideanSpace ℝ (Fin n))} (hA : AnalyticSet A) (hdim : (m : ℝ≥0∞) < dimH A) :
-    ∀ᵐ P ∂(grassmannianMeasure n m hm), 0 < μH[(m : ℝ)] (P.1 '' A) := by
+    ∀ᵐ P ∂(grassmannianMeasure n m hm), 0 < μH[(m : ℝ)] (P.val '' A) := by
   rcases Nat.eq_zero_or_pos m with rfl | hm_pos
   · have hAne : A.Nonempty := by
       rcases A.eq_empty_or_nonempty with rfl | hne
       · simp at hdim
       · exact hne
     refine Eventually.of_forall fun P ↦ ?_; rw [Nat.cast_zero]
-    exact zero_lt_one.trans_le (Measure.one_le_hausdorffMeasure_zero_of_nonempty (hAne.image P.1))
+    exact zero_lt_one.trans_le (Measure.one_le_hausdorffMeasure_zero_of_nonempty (hAne.image P.val))
   rcases eq_or_lt_of_le hm with rfl | hmn
   · refine Eventually.of_forall fun P ↦ ?_
     rw [coe_eq_id_of_projectionGrassmannian_self P, ContinuousLinearMap.coe_id', image_id]
@@ -1048,7 +1051,7 @@ measurable subset of `EuclideanSpace ℝ (Fin n)` with `(m : ℝ≥0∞) < dimH 
 `0 < μH[(m : ℝ)] (P.1 '' A)` for `grassmannianMeasure n m hm`-almost every `P`. -/
 theorem ae_hausdorffMeasure_image_proj_pos {n m : ℕ} (hm : m ≤ n)
     {A : Set (EuclideanSpace ℝ (Fin n))} (hA : MeasurableSet A) (hdim : (m : ℝ≥0∞) < dimH A) :
-    ∀ᵐ P ∂(grassmannianMeasure n m hm), 0 < μH[(m : ℝ)] (P.1 '' A) :=
+    ∀ᵐ P ∂(grassmannianMeasure n m hm), 0 < μH[(m : ℝ)] (P.val '' A) :=
   ae_hausdorffMeasure_image_proj_pos_of_analyticSet hm hA.analyticSet hdim
 
 /-! ### 5. Planar Witnesses and Exceptional Projection Directions -/
@@ -1060,7 +1063,7 @@ theorem ae_hausdorffMeasure_image_proj_pos {n m : ℕ} (hm : m ≤ n)
 theorem ae_dimH_image_proj_segment_fin_two :
     let S : Set (EuclideanSpace ℝ (Fin 2)) := {x | x 0 ∈ Icc (0 : ℝ) 1 ∧ x 1 = 0}
     dimH S = 1 ∧
-      (∀ᵐ P ∂(grassmannianMeasure 2 1 (by omega)), dimH (P.1 '' S) = 1) ∧
+      (∀ᵐ P ∂(grassmannianMeasure 2 1 (by omega)), dimH (P.val '' S) = 1) ∧
       dimH (planarVerticalProj '' S) = 0 := by
   intro S
   let f : ℝ → Euc 2 := fun t ↦ EuclideanSpace.single 0 t
@@ -1079,7 +1082,7 @@ theorem ae_dimH_image_proj_segment_fin_two :
       (by simpa using dimH_le_of_hausdorffMeasure_ne_top (d := 1) (by rw [h1_nn]; simp))
       (by simpa using le_dimH_of_hausdorffMeasure_ne_zero (d := 1) (by rw [h1_nn]; simp))
   have hdim_S : dimH S = 1 := by rw [← hf_img, hf_iso.dimH_image, hdim_Icc]
-  have hae : ∀ᵐ P ∂(grassmannianMeasure 2 1 (by omega)), dimH (P.1 '' S) = 1 := by
+  have hae : ∀ᵐ P ∂(grassmannianMeasure 2 1 (by omega)), dimH (P.val '' S) = 1 := by
     filter_upwards [ae_dimH_image_proj_eq (m := 1) (n := 2) (by omega) hS_meas
       (by simp [hdim_S])] with P hP
     exact hP.trans hdim_S
@@ -1097,7 +1100,7 @@ theorem ae_dimH_image_proj_segment_fin_two :
 positive `1`-dimensional Hausdorff measure under almost every line projection. -/
 theorem ae_hausdorffMeasure_image_proj_closedBall_pos_fin_two :
     ∀ᵐ P ∂(grassmannianMeasure 2 1 (by omega)),
-      0 < μH[(1 : ℝ)] (P.1 '' Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
+      0 < μH[(1 : ℝ)] (P.val '' Metric.closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1) := by
   let D : Set (Euc 2) := Metric.closedBall 0 1
   have hpos : μH[((2 : ℝ≥0) : ℝ)] D ≠ 0 := by
     rw [show ((2 : ℝ≥0) : ℝ) = ((2 : ℕ) : ℝ) by norm_num]; intro h0

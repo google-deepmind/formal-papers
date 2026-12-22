@@ -45,6 +45,11 @@ witness under defiance and Manski's nonparametric bounds on the average treatmen
   `ProbabilityTheory.integral_sub_le_manskiUpperBound`,
   `ProbabilityTheory.manskiUpperBound_sub_manskiLowerBound`: Manski's nonparametric lower and upper
   bounds on `∫ ω, (Y₁ ω - Y₀ ω) ∂μ` for bounded outcomes and their exact interval width `b - a`.
+
+## References
+
+* Ang Li, Scott Mueller, Xin Shu, Judea Pearl, *Epsilon-Identifiability of Causal Quantities*,
+  arXiv:2301.12022 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

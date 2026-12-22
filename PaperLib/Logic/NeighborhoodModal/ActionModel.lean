@@ -386,13 +386,13 @@ def prodUpdateRel (R : I → SetRel W W) (V : P → Set W)
     (Q : I → SetRel E E) (pre : E → Formula I P) (i : I) :
     SetRel (ProdUpdateWorld R V pre) (ProdUpdateWorld R V pre) :=
   { q : ProdUpdateWorld R V pre × ProdUpdateWorld R V pre |
-      (q.1.1.1, q.2.1.1) ∈ R i ∧ (q.1.1.2, q.2.1.2) ∈ Q i }
+      (q.1.val.1, q.2.val.1) ∈ R i ∧ (q.1.val.2, q.2.val.2) ∈ Q i }
 
 /-- Atomic valuation $V'(p)$ on the restricted modal product update
 $\mathcal{M} \otimes \mathcal{U}$. -/
 def prodUpdateVal (R : I → SetRel W W) (V : P → Set W) (pre : E → Formula I P) (p : P) :
     Set (ProdUpdateWorld R V pre) :=
-  { x : ProdUpdateWorld R V pre | x.1.1 ∈ V p }
+  { x : ProdUpdateWorld R V pre | x.val.1 ∈ V p }
 
 /-- Bundled Kripke frame of the restricted modal product update $\mathcal{M} \otimes \mathcal{U}$,
 witnessed nonempty at $(w, \alpha)$ when $(R, V), w \models \mathrm{pre}(\alpha)$. -/
@@ -415,13 +415,13 @@ theorem mem_prodUpdateRel_iff {R : I → SetRel W W} {V : P → Set W}
     {Q : I → SetRel E E} {pre : E → Formula I P} {i : I}
     {x y : ProdUpdateWorld R V pre} :
     (x, y) ∈ prodUpdateRel R V Q pre i ↔
-      (x.1.1, y.1.1) ∈ R i ∧ (x.1.2, y.1.2) ∈ Q i :=
+      (x.val.1, y.val.1) ∈ R i ∧ (x.val.2, y.val.2) ∈ Q i :=
   Iff.rfl
 
 @[simp, grind =]
 theorem mem_prodUpdateVal_iff {R : I → SetRel W W} {V : P → Set W}
     {pre : E → Formula I P} {p : P} {x : ProdUpdateWorld R V pre} :
-    x ∈ prodUpdateVal R V pre p ↔ x.1.1 ∈ V p :=
+    x ∈ prodUpdateVal R V pre p ↔ x.val.1 ∈ V p :=
   Iff.rfl
 
 /-- Atomic satisfaction in the product update coincides with atomic satisfaction in the base
@@ -430,7 +430,7 @@ theorem prodUpdate_satisfies_var {R : I → SetRel W W} {V : P → Set W}
     {Q : I → SetRel E E} {pre : E → Formula I P}
     (x : ProdUpdateWorld R V pre) (p : P) :
     (Formula.var p).KripkeSatisfies (prodUpdateRel R V Q pre) (prodUpdateVal R V pre) x ↔
-      (Formula.var p).KripkeSatisfies R V x.1.1 :=
+      (Formula.var p).KripkeSatisfies R V x.val.1 :=
   Iff.rfl
 
 /-- Restricted modal product updates preserve bisimilarity: if $(M_1, w_1) \leftrightarroweq
@@ -456,7 +456,7 @@ theorem prodUpdate_bisimilarBetween
     rw [← hBu.pre_eq hαu]
     exact (hBm.satisfies_iff hwm (pre₁ α₁)).mp hw₁
   refine ⟨hw₂, { q : ProdUpdateWorld R₁ V₁ pre₁ × ProdUpdateWorld R₂ V₂ pre₂ |
-      (q.1.1.1, q.2.1.1) ∈ Bm ∧ (q.1.1.2, q.2.1.2) ∈ Bu }, ?_, ⟨hwm, hαu⟩⟩
+      (q.1.val.1, q.2.val.1) ∈ Bm ∧ (q.1.val.2, q.2.val.2) ∈ Bu }, ?_, ⟨hwm, hαu⟩⟩
   rintro ⟨⟨v₁, β₁⟩, hv₁⟩ ⟨⟨v₂, β₂⟩, hv₂⟩ ⟨hvB, hβB⟩
   refine ⟨fun p ↦ hBm.val_iff hvB p, fun i ⟨⟨u₁, γ₁⟩, hu₁⟩ ⟨hvu₁, hβγ₁⟩ ↦ ?_,
     fun i ⟨⟨u₂, γ₂⟩, hu₂⟩ ⟨hvu₂, hβγ₂⟩ ↦ ?_⟩

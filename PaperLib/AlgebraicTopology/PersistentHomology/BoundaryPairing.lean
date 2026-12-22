@@ -66,6 +66,8 @@ birth--death simplices via degree-homogeneous column reduction under standard Le
   (2006), 119--126, `doi:10.1145/1137856.1137877`.
 * Herbert Edelsbrunner and John Harer, *Computational Topology: An Introduction*, American
   Mathematical Society, 2010.
+* Abigail Hickok, *Computing Persistence Diagram Bundles*, arXiv:2210.06424 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,25 +96,25 @@ theorem ncard_faces_eq_of_equiv_fin (K : PreAbstractSimplicialComplex V) {n : �
 `τ.1 ⊂ σ.1` implies `idx τ < idx σ`. -/
 def IsFaceCompatibleIndexing (K : PreAbstractSimplicialComplex V) {n : ℕ}
     (idx : K.faces ≃ Fin n) : Prop :=
-  ∀ ⦃τ σ : K.faces⦄, τ.1 ⊂ σ.1 → idx τ < idx σ
+  ∀ ⦃τ σ : K.faces⦄, τ.val ⊂ σ.val → idx τ < idx σ
 
 /-- Definitional unfolding of `PreAbstractSimplicialComplex.IsFaceCompatibleIndexing`. -/
 theorem isFaceCompatibleIndexing_def (K : PreAbstractSimplicialComplex V) {n : ℕ}
     (idx : K.faces ≃ Fin n) :
-    K.IsFaceCompatibleIndexing idx = (∀ ⦃τ σ : K.faces⦄, τ.1 ⊂ σ.1 → idx τ < idx σ) := by
+    K.IsFaceCompatibleIndexing idx = (∀ ⦃τ σ : K.faces⦄, τ.val ⊂ σ.val → idx τ < idx σ) := by
   rfl
 
 /-- Logical characterization of `PreAbstractSimplicialComplex.IsFaceCompatibleIndexing`. -/
 @[simp, grind =]
 theorem isFaceCompatibleIndexing_iff {K : PreAbstractSimplicialComplex V} {n : ℕ}
     {idx : K.faces ≃ Fin n} :
-    K.IsFaceCompatibleIndexing idx ↔ ∀ ⦃τ σ : K.faces⦄, τ.1 ⊂ σ.1 → idx τ < idx σ := by
+    K.IsFaceCompatibleIndexing idx ↔ ∀ ⦃τ σ : K.faces⦄, τ.val ⊂ σ.val → idx τ < idx σ := by
   rfl
 
 /-- Under a face-compatible indexing `idx`, proper face inclusion implies strict index order. -/
 theorem IsFaceCompatibleIndexing.lt_of_ssubset {K : PreAbstractSimplicialComplex V} {n : ℕ}
     {idx : K.faces ≃ Fin n} (h : K.IsFaceCompatibleIndexing idx) {τ σ : K.faces}
-    (hτσ : τ.1 ⊂ σ.1) : idx τ < idx σ :=
+    (hτσ : τ.val ⊂ σ.val) : idx τ < idx σ :=
   h hτσ
 
 private lemma exists_equiv_fin_of_injective_linearOrder {α β : Type*} [LinearOrder β] {n : ℕ}
@@ -125,10 +127,10 @@ private lemma exists_equiv_fin_of_injective_linearOrder {α β : Type*} [LinearO
   have hS : S.card = n := by rw [Finset.card_image_of_injective _ hg, Finset.card_univ, hcard]
   let eS : α ≃ S :=
     { toFun := fun x ↦ ⟨g x, Finset.mem_image_of_mem g (Finset.mem_univ x)⟩
-      invFun := fun y ↦ (Finset.mem_image.mp y.2).choose
+      invFun := fun y ↦ (Finset.mem_image.mp y.property).choose
       left_inv := fun x ↦ hg (Finset.mem_image.mp
         (Finset.mem_image_of_mem g (Finset.mem_univ x))).choose_spec.2
-      right_inv := fun y ↦ Subtype.ext (Finset.mem_image.mp y.2).choose_spec.2 }
+      right_inv := fun y ↦ Subtype.ext (Finset.mem_image.mp y.property).choose_spec.2 }
   refine ⟨eS.trans (S.orderIsoOfFin hS).symm.toEquiv, fun x y ↦ ?_⟩
   change (S.orderIsoOfFin hS).symm (eS x) < (S.orderIsoOfFin hS).symm (eS y) ↔ _
   rw [OrderIso.lt_iff_lt]
@@ -144,7 +146,7 @@ theorem exists_isFaceCompatibleIndexing {K : PreAbstractSimplicialComplex V}
     rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
   let α : K.faces ≃ Fin K.faces.ncard := Fintype.equivFinOfCardEq hcard
   obtain ⟨idx, hidx⟩ := exists_equiv_fin_of_injective_linearOrder α
-    (fun σ : K.faces ↦ toLex (σ.1.card, α σ))
+    (fun σ : K.faces ↦ toLex (σ.val.card, α σ))
     (fun _ _ h ↦ α.injective (congrArg (fun x ↦ (ofLex x).2) h))
   exact ⟨idx, fun τ σ hτσ ↦ (hidx τ σ).mpr (Prod.Lex.lt_iff.mpr (Or.inl (Finset.card_lt_card hτσ)))⟩
 
@@ -152,13 +154,13 @@ theorem exists_isFaceCompatibleIndexing {K : PreAbstractSimplicialComplex V}
 `w : Finset V → P` if it is face-compatible and satisfies `w τ.1 < w σ.1 → idx τ < idx σ`. -/
 def IsFiltrationCompatibleIndexing (K : PreAbstractSimplicialComplex V) {P : Type*} [Preorder P]
     (w : Finset V → P) {n : ℕ} (idx : K.faces ≃ Fin n) : Prop :=
-  K.IsFaceCompatibleIndexing idx ∧ ∀ ⦃τ σ : K.faces⦄, w τ.1 < w σ.1 → idx τ < idx σ
+  K.IsFaceCompatibleIndexing idx ∧ ∀ ⦃τ σ : K.faces⦄, w τ.val < w σ.val → idx τ < idx σ
 
 /-- Definitional unfolding of `PreAbstractSimplicialComplex.IsFiltrationCompatibleIndexing`. -/
 theorem isFiltrationCompatibleIndexing_def (K : PreAbstractSimplicialComplex V) {P : Type*}
     [Preorder P] (w : Finset V → P) {n : ℕ} (idx : K.faces ≃ Fin n) :
     K.IsFiltrationCompatibleIndexing w idx =
-      (K.IsFaceCompatibleIndexing idx ∧ ∀ ⦃τ σ : K.faces⦄, w τ.1 < w σ.1 → idx τ < idx σ) := by
+      (K.IsFaceCompatibleIndexing idx ∧ ∀ ⦃τ σ : K.faces⦄, w τ.val < w σ.val → idx τ < idx σ) := by
   rfl
 
 /-- Logical characterization of `PreAbstractSimplicialComplex.IsFiltrationCompatibleIndexing`. -/
@@ -166,7 +168,7 @@ theorem isFiltrationCompatibleIndexing_def (K : PreAbstractSimplicialComplex V) 
 theorem isFiltrationCompatibleIndexing_iff {K : PreAbstractSimplicialComplex V} {P : Type*}
     [Preorder P] {w : Finset V → P} {n : ℕ} {idx : K.faces ≃ Fin n} :
     K.IsFiltrationCompatibleIndexing w idx ↔
-      K.IsFaceCompatibleIndexing idx ∧ ∀ ⦃τ σ : K.faces⦄, w τ.1 < w σ.1 → idx τ < idx σ := by
+      K.IsFaceCompatibleIndexing idx ∧ ∀ ⦃τ σ : K.faces⦄, w τ.val < w σ.val → idx τ < idx σ := by
   rfl
 
 /-- Every filtration-compatible simplex indexing is face-compatible. -/
@@ -179,7 +181,7 @@ theorem IsFiltrationCompatibleIndexing.isFaceCompatibleIndexing
 /-- Under a filtration-compatible indexing, `w τ.1 < w σ.1` implies `idx τ < idx σ`. -/
 theorem IsFiltrationCompatibleIndexing.lt_of_weight_lt {K : PreAbstractSimplicialComplex V}
     {P : Type*} [Preorder P] {w : Finset V → P} {n : ℕ} {idx : K.faces ≃ Fin n}
-    (h : K.IsFiltrationCompatibleIndexing w idx) {τ σ : K.faces} (hw : w τ.1 < w σ.1) :
+    (h : K.IsFiltrationCompatibleIndexing w idx) {τ σ : K.faces} (hw : w τ.val < w σ.val) :
     idx τ < idx σ :=
   h.2 hw
 
@@ -188,7 +190,7 @@ theorem IsFiltrationCompatibleIndexing.lt_of_weight_lt {K : PreAbstractSimplicia
 theorem IsFiltrationCompatibleIndexing.le_of_lt {K : PreAbstractSimplicialComplex V}
     {P : Type*} [LinearOrder P] {w : Finset V → P} {n : ℕ} {idx : K.faces ≃ Fin n}
     (h : K.IsFiltrationCompatibleIndexing w idx) {τ σ : K.faces} (hidx : idx τ < idx σ) :
-    w τ.1 ≤ w σ.1 :=
+    w τ.val ≤ w σ.val :=
   not_lt.mp fun hlt ↦ lt_asymm hidx (h.2 hlt)
 
 /-- Over a linearly ordered parameter type `P`, a filtration-compatible indexing `idx` satisfies
@@ -196,13 +198,13 @@ theorem IsFiltrationCompatibleIndexing.le_of_lt {K : PreAbstractSimplicialComple
 theorem IsFiltrationCompatibleIndexing.le_of_le {K : PreAbstractSimplicialComplex V}
     {P : Type*} [LinearOrder P] {w : Finset V → P} {n : ℕ} {idx : K.faces ≃ Fin n}
     (h : K.IsFiltrationCompatibleIndexing w idx) {τ σ : K.faces} (hidx : idx τ ≤ idx σ) :
-    w τ.1 ≤ w σ.1 := by
+    w τ.val ≤ w σ.val := by
   rcases eq_or_lt_of_le hidx with heq | hlt
   · rw [idx.injective heq]
   · exact h.le_of_lt hlt
 
 private lemma val_le_of_strictMono_fin {n : ℕ} {f : Fin n → Fin n} (hf : StrictMono f) :
-    ∀ (k : ℕ) (hk : k < n), k ≤ (f ⟨k, hk⟩).1 := by
+    ∀ (k : ℕ) (hk : k < n), k ≤ (f ⟨k, hk⟩).val := by
   intro k
   induction k with
   | zero => intro _; exact Nat.zero_le _
@@ -216,9 +218,9 @@ private lemma val_le_of_strictMono_fin {n : ℕ} {f : Fin n → Fin n} (hf : Str
 theorem exists_filtrationIndexing (K : PreAbstractSimplicialComplex V) {n : ℕ}
     (idx₀ : K.faces ≃ Fin n) {P : Type*} [LinearOrder P] (w : Finset V → P) :
     ∃ idx : K.faces ≃ Fin n, ∀ τ σ : K.faces,
-      idx τ < idx σ ↔ w τ.1 < w σ.1 ∨ w τ.1 = w σ.1 ∧ idx₀ τ < idx₀ σ := by
+      idx τ < idx σ ↔ w τ.val < w σ.val ∨ w τ.val = w σ.val ∧ idx₀ τ < idx₀ σ := by
   obtain ⟨idx, hidx⟩ := exists_equiv_fin_of_injective_linearOrder idx₀
-    (fun σ : K.faces ↦ toLex (w σ.1, idx₀ σ))
+    (fun σ : K.faces ↦ toLex (w σ.val, idx₀ σ))
     (fun _ _ h ↦ idx₀.injective (congrArg (fun x ↦ (ofLex x).2) h))
   exact ⟨idx, fun τ σ ↦ (hidx τ σ).trans Prod.Lex.lt_iff⟩
 
@@ -239,14 +241,14 @@ theorem filtrationIndexing_def (K : PreAbstractSimplicialComplex V) {n : ℕ}
 theorem filtrationIndexing_lt_iff (K : PreAbstractSimplicialComplex V) {n : ℕ}
     (idx₀ : K.faces ≃ Fin n) {P : Type*} [LinearOrder P] (w : Finset V → P) {τ σ : K.faces} :
     K.filtrationIndexing idx₀ w τ < K.filtrationIndexing idx₀ w σ ↔
-      w τ.1 < w σ.1 ∨ w τ.1 = w σ.1 ∧ idx₀ τ < idx₀ σ :=
+      w τ.val < w σ.val ∨ w τ.val = w σ.val ∧ idx₀ τ < idx₀ σ :=
   Classical.choose_spec (K.exists_filtrationIndexing idx₀ w) τ σ
 
 /-- **Uniqueness of the induced filtration indexing.** Any bijection `idx : K.faces ≃ Fin n`
 sharing the lexicographic strict-order characterization equals `K.filtrationIndexing idx₀ w`. -/
 theorem eq_filtrationIndexing_of_lt_iff {K : PreAbstractSimplicialComplex V} {n : ℕ}
     {idx₀ idx : K.faces ≃ Fin n} {P : Type*} [LinearOrder P] {w : Finset V → P}
-    (h : ∀ τ σ : K.faces, idx τ < idx σ ↔ w τ.1 < w σ.1 ∨ w τ.1 = w σ.1 ∧ idx₀ τ < idx₀ σ) :
+    (h : ∀ τ σ : K.faces, idx τ < idx σ ↔ w τ.val < w σ.val ∨ w τ.val = w σ.val ∧ idx₀ τ < idx₀ σ) :
     idx = K.filtrationIndexing idx₀ w := by
   let idxW := K.filtrationIndexing idx₀ w
   let e : Fin n ≃ Fin n := idxW.symm.trans idx
@@ -264,8 +266,8 @@ theorem eq_filtrationIndexing_of_lt_iff {K : PreAbstractSimplicialComplex V} {n 
   apply Equiv.ext; intro σ
   have he_id : ∀ i : Fin n, e i = i := fun i ↦ Fin.ext (le_antisymm
     (by simpa only [Fin.eta, Equiv.symm_apply_apply] using
-      val_le_of_strictMono_fin hes_mono (e i).1 (e i).2)
-    (val_le_of_strictMono_fin he_mono i.1 i.2))
+      val_le_of_strictMono_fin hes_mono (e i).val (e i).isLt)
+    (val_le_of_strictMono_fin he_mono i.val i.isLt))
   simpa only [e, Equiv.trans_apply, Equiv.symm_apply_apply] using he_id (idxW σ)
 
 /-- When `idx₀` is face-compatible and `w` is face-monotone on `K`, the induced bijection
@@ -276,7 +278,8 @@ theorem isFiltrationCompatibleIndexing_filtrationIndexing {K : PreAbstractSimpli
     K.IsFiltrationCompatibleIndexing w (K.filtrationIndexing idx₀ w) := by
   refine ⟨fun τ σ hτσ ↦ ?_, fun τ σ hlt ↦ (K.filtrationIndexing_lt_iff idx₀ w).mpr (Or.inl hlt)⟩
   rw [filtrationIndexing_lt_iff]
-  rcases lt_or_eq_of_le (hw σ.2 (K.isRelLowerSet_faces τ.2).1 hτσ.subset) with hlt | heq
+  rcases lt_or_eq_of_le (hw σ.property (K.isRelLowerSet_faces τ.property).1 hτσ.subset) with
+    hlt | heq
   · exact Or.inl hlt
   · exact Or.inr ⟨heq, h₀ hτσ⟩
 
@@ -286,30 +289,32 @@ is strictly less than the number of indices of weight at most `a`. -/
 theorem IsFiltrationCompatibleIndexing.weight_le_iff_val_lt_card
     {K : PreAbstractSimplicialComplex V} {P : Type*} [LinearOrder P] {w : Finset V → P} {n : ℕ}
     {idx : K.faces ≃ Fin n} (hidx : K.IsFiltrationCompatibleIndexing w idx) (a : P) (i : Fin n) :
-    w (idx.symm i).1 ≤ a ↔
-      i.1 < (Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).1 ≤ a).card := by
-  let S : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).1 ≤ a
+    w (idx.symm i).val ≤ a ↔
+      i.val < (Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).val ≤ a).card := by
+  let S : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).val ≤ a
   have hdown : ∀ ⦃j₁ j₂ : Fin n⦄, j₁ ≤ j₂ → j₂ ∈ S → j₁ ∈ S := fun j₁ j₂ hj hj₂ ↦ by
     rw [Finset.mem_filter] at hj₂ ⊢
     exact ⟨Finset.mem_univ j₁, le_trans (hidx.le_of_le (by simpa using hj)) hj₂.2⟩
   constructor
   · intro hi
-    let f : Fin (i.1 + 1) → Fin n := fun k ↦
-      ⟨k.1, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.mp k.2) i.2⟩
+    let f : Fin (i.val + 1) → Fin n := fun k ↦
+      ⟨k.val, Nat.lt_of_le_of_lt (Nat.lt_succ_iff.mp k.isLt) i.isLt⟩
     have hf_inj : Function.Injective f := fun k₁ k₂ h ↦
       Fin.ext (by simpa only [f] using congrArg Fin.val h)
     have hsub : Finset.univ.map ⟨f, hf_inj⟩ ⊆ S := by
       intro j hj
       obtain ⟨k, -, rfl⟩ := Finset.mem_map.mp hj
-      exact hdown (Nat.lt_succ_iff.mp k.2) (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
+      exact hdown (Nat.lt_succ_iff.mp k.isLt) (Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩)
     simpa using Finset.card_le_card hsub
   · intro hlt
     by_contra hi
     have hnot : i ∉ S := fun hmem ↦ hi (Finset.mem_filter.mp hmem).2
-    let toRange : S → Fin i.1 := fun j ↦ ⟨j.1.1, not_le.mp fun hge ↦ hnot (hdown hge j.2)⟩
+    let toRange : S → Fin i.val := fun j ↦
+      ⟨j.val.val, not_le.mp fun hge ↦ hnot (hdown hge j.property)⟩
     have hinj : Function.Injective toRange := fun j₁ j₂ h ↦
       Subtype.ext (Fin.ext (by simpa only [toRange] using congrArg Fin.val h))
-    have hle : Fintype.card S ≤ Fintype.card (Fin i.1) := Fintype.card_le_of_injective toRange hinj
+    have hle : Fintype.card S ≤ Fintype.card (Fin i.val) :=
+      Fintype.card_le_of_injective toRange hinj
     rw [Fintype.card_coe, Fintype.card_fin] at hle
     exact not_le_of_gt hlt hle
 
@@ -318,8 +323,8 @@ filtration-compatible simplex indexing over a linear order `P`. -/
 theorem IsFiltrationCompatibleIndexing.lt_weight_iff_card_le_val
     {K : PreAbstractSimplicialComplex V} {P : Type*} [LinearOrder P] {w : Finset V → P} {n : ℕ}
     {idx : K.faces ≃ Fin n} (hidx : K.IsFiltrationCompatibleIndexing w idx) (a : P) (i : Fin n) :
-    a < w (idx.symm i).1 ↔
-      (Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).1 ≤ a).card ≤ i.1 := by
+    a < w (idx.symm i).val ↔
+      (Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).val ≤ a).card ≤ i.val := by
   rw [← not_le, hidx.weight_le_iff_val_lt_card a i, not_lt]
 
 /-- For a face-monotone weight `w` into a linear order `P` and bijection `idx : K.faces ≃ Fin n`,
@@ -329,16 +334,16 @@ theorem ncard_faces_weightSublevel_eq_card_filter (K : PreAbstractSimplicialComp
     {P : Type*} [LinearOrder P] {w : Finset V → P} (hw : K.IsFaceMonotone w) {n : ℕ}
     (idx : K.faces ≃ Fin n) (a : P) :
     (K.weightSublevel hw a).faces.ncard =
-      (Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).1 ≤ a).card := by
-  let S : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).1 ≤ a
+      (Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).val ≤ a).card := by
+  let S : Finset (Fin n) := Finset.univ.filter fun j : Fin n ↦ w (idx.symm j).val ≤ a
   let e : (K.weightSublevel hw a).faces ≃ S :=
     { toFun := fun σ ↦
-        ⟨idx ⟨σ.1, (mem_weightSublevel_iff.mp σ.2).1⟩, by
+        ⟨idx ⟨σ.val, (mem_weightSublevel_iff.mp σ.property).1⟩, by
           simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Equiv.symm_apply_apply]
-          exact (mem_weightSublevel_iff.mp σ.2).2⟩
+          exact (mem_weightSublevel_iff.mp σ.property).2⟩
       invFun := fun j ↦
-        ⟨(idx.symm j.1).1, mem_weightSublevel_iff.mpr
-          ⟨(idx.symm j.1).2, (Finset.mem_filter.mp j.2).2⟩⟩
+        ⟨(idx.symm j.val).val, mem_weightSublevel_iff.mpr
+          ⟨(idx.symm j.val).property, (Finset.mem_filter.mp j.property).2⟩⟩
       left_inv := fun _ ↦ Subtype.ext (by simp)
       right_inv := fun _ ↦ Subtype.ext (by simp) }
   rw [← Nat.card_coe_set_eq, Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_coe]
@@ -358,7 +363,8 @@ noncomputable def orderedBoundaryMatrix (K : PreAbstractSimplicialComplex V) {n 
     (idx : K.faces ≃ Fin n) : Matrix (Fin n) (Fin n) (ZMod 2) := by
   classical
   exact Matrix.of fun i j ↦
-    if (idx.symm i).1 ⊆ (idx.symm j).1 ∧ (idx.symm j).1.card = (idx.symm i).1.card + 1 then 1
+    if (idx.symm i).val ⊆ (idx.symm j).val ∧
+        (idx.symm j).val.card = (idx.symm i).val.card + 1 then 1
     else 0
 
 /-- Explicit `Matrix.of` presentation of `PreAbstractSimplicialComplex.orderedBoundaryMatrix` under
@@ -366,7 +372,8 @@ a decidable equality on `V`. -/
 theorem orderedBoundaryMatrix_def [DecidableEq V] (K : PreAbstractSimplicialComplex V) {n : ℕ}
     (idx : K.faces ≃ Fin n) :
     K.orderedBoundaryMatrix idx = Matrix.of fun i j ↦
-      if (idx.symm i).1 ⊆ (idx.symm j).1 ∧ (idx.symm j).1.card = (idx.symm i).1.card + 1 then 1
+      if (idx.symm i).val ⊆ (idx.symm j).val ∧
+          (idx.symm j).val.card = (idx.symm i).val.card + 1 then 1
       else 0 := by
   ext i j; rw [orderedBoundaryMatrix]; simp only [Matrix.of_apply]; congr
 
@@ -376,7 +383,8 @@ decidable equality on `V`. -/
 theorem orderedBoundaryMatrix_apply [DecidableEq V] (K : PreAbstractSimplicialComplex V) {n : ℕ}
     (idx : K.faces ≃ Fin n) (i j : Fin n) :
     K.orderedBoundaryMatrix idx i j =
-      if (idx.symm i).1 ⊆ (idx.symm j).1 ∧ (idx.symm j).1.card = (idx.symm i).1.card + 1 then 1
+      if (idx.symm i).val ⊆ (idx.symm j).val ∧
+          (idx.symm j).val.card = (idx.symm i).val.card + 1 then 1
       else 0 := by
   rw [orderedBoundaryMatrix_def, Matrix.of_apply]
 
@@ -384,7 +392,7 @@ theorem orderedBoundaryMatrix_apply [DecidableEq V] (K : PreAbstractSimplicialCo
 theorem orderedBoundaryMatrix_eq_one_iff {K : PreAbstractSimplicialComplex V} {n : ℕ}
     {idx : K.faces ≃ Fin n} {i j : Fin n} :
     K.orderedBoundaryMatrix idx i j = 1 ↔
-      (idx.symm i).1 ⊆ (idx.symm j).1 ∧ (idx.symm j).1.card = (idx.symm i).1.card + 1 := by
+      (idx.symm i).val ⊆ (idx.symm j).val ∧ (idx.symm j).val.card = (idx.symm i).val.card + 1 := by
   classical
   rw [orderedBoundaryMatrix_apply]
   split_ifs with h
@@ -395,7 +403,7 @@ theorem orderedBoundaryMatrix_eq_one_iff {K : PreAbstractSimplicialComplex V} {n
 theorem orderedBoundaryMatrix_ne_zero_iff {K : PreAbstractSimplicialComplex V} {n : ℕ}
     {idx : K.faces ≃ Fin n} {i j : Fin n} :
     K.orderedBoundaryMatrix idx i j ≠ 0 ↔
-      (idx.symm i).1 ⊆ (idx.symm j).1 ∧ (idx.symm j).1.card = (idx.symm i).1.card + 1 := by
+      (idx.symm i).val ⊆ (idx.symm j).val ∧ (idx.symm j).val.card = (idx.symm i).val.card + 1 := by
   classical
   rw [orderedBoundaryMatrix_apply]
   split_ifs with h
@@ -407,11 +415,10 @@ upper-triangular. -/
 theorem isStrictlyUpperTriangular_orderedBoundaryMatrix {K : PreAbstractSimplicialComplex V}
     {n : ℕ} {idx : K.faces ≃ Fin n} (hidx : K.IsFaceCompatibleIndexing idx) :
     (K.orderedBoundaryMatrix idx).IsStrictlyUpperTriangular := by
-  rw [Matrix.isStrictlyUpperTriangular_iff_le]
   intro i j hij
   by_contra hne
   rcases orderedBoundaryMatrix_ne_zero_iff.mp hne with ⟨hsub, hcard⟩
-  have hne_set : (idx.symm i).1 ≠ (idx.symm j).1 := fun heq ↦ by rw [heq] at hcard; omega
+  have hne_set : (idx.symm i).val ≠ (idx.symm j).val := fun heq ↦ by rw [heq] at hcard; omega
   exact not_lt_of_ge hij (by simpa using hidx (Finset.ssubset_iff_subset_ne.mpr ⟨hsub, hne_set⟩))
 
 /-- **Nilpotency of the ordered simplicial boundary matrix ($D^2 = 0$).** For every simplex
@@ -424,13 +431,13 @@ theorem orderedBoundaryMatrix_mul_self (K : PreAbstractSimplicialComplex V) {n :
   classical
   ext i k
   rw [Matrix.mul_apply, Matrix.zero_apply]
-  let σi : Finset V := (idx.symm i).1
-  let σk : Finset V := (idx.symm k).1
+  let σi : Finset V := (idx.symm i).val
+  let σk : Finset V := (idx.symm k).val
   -- Step 1: Rewrite each product term as an indicator over codimension-1 intermediate faces.
   have hterm : ∀ j : Fin n,
       K.orderedBoundaryMatrix idx i j * K.orderedBoundaryMatrix idx j k =
-        if σi ⊆ (idx.symm j).1 ∧ (idx.symm j).1 ⊆ σk ∧
-            (idx.symm j).1.card = σi.card + 1 ∧ σk.card = (idx.symm j).1.card + 1
+        if σi ⊆ (idx.symm j).val ∧ (idx.symm j).val ⊆ σk ∧
+            (idx.symm j).val.card = σi.card + 1 ∧ σk.card = (idx.symm j).val.card + 1
         then (1 : ZMod 2) else 0 := fun j ↦ by
     rw [orderedBoundaryMatrix_apply, orderedBoundaryMatrix_apply]
     split_ifs <;> simp_all [σi, σk]
@@ -444,9 +451,9 @@ theorem orderedBoundaryMatrix_mul_self (K : PreAbstractSimplicialComplex V) {n :
     rcases Finset.mem_sdiff.mp (huv ▸ Finset.mem_insert_self u {v}) with ⟨hu_k, hu_ni⟩
     rcases Finset.mem_sdiff.mp (huv ▸ Finset.mem_insert_of_mem
       (Finset.mem_singleton_self v)) with ⟨hv_k, hv_ni⟩
-    have hτ₁_mem : insert u σi ∈ K := (K.isRelLowerSet_faces (idx.symm k).2).2
+    have hτ₁_mem : insert u σi ∈ K := (K.isRelLowerSet_faces (idx.symm k).property).2
       (Finset.insert_subset_iff.mpr ⟨hu_k, hsub⟩) (Finset.insert_nonempty u σi)
-    have hτ₂_mem : insert v σi ∈ K := (K.isRelLowerSet_faces (idx.symm k).2).2
+    have hτ₂_mem : insert v σi ∈ K := (K.isRelLowerSet_faces (idx.symm k).property).2
       (Finset.insert_subset_iff.mpr ⟨hv_k, hsub⟩) (Finset.insert_nonempty v σi)
     let j₁ : Fin n := idx ⟨insert u σi, hτ₁_mem⟩
     let j₂ : Fin n := idx ⟨insert v σi, hτ₂_mem⟩
@@ -458,21 +465,21 @@ theorem orderedBoundaryMatrix_mul_self (K : PreAbstractSimplicialComplex V) {n :
       · exact huv_ne rfl
       · exact hu_ni hu_σi
     have hset : (Finset.univ.filter fun j : Fin n ↦
-        σi ⊆ (idx.symm j).1 ∧ (idx.symm j).1 ⊆ σk ∧
-          (idx.symm j).1.card = σi.card + 1 ∧ σk.card = (idx.symm j).1.card + 1) =
+        σi ⊆ (idx.symm j).val ∧ (idx.symm j).val ⊆ σk ∧
+          (idx.symm j).val.card = σi.card + 1 ∧ σk.card = (idx.symm j).val.card + 1) =
         {j₁, j₂} := by
       ext j
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
         Finset.mem_singleton]
       constructor
       · rintro ⟨hij, hjk, hcj, -⟩
-        have hdiff1 : ((idx.symm j).1 \ σi).card = 1 := by
+        have hdiff1 : ((idx.symm j).val \ σi).card = 1 := by
           rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hij, hcj]; omega
         obtain ⟨x, hx⟩ := Finset.card_eq_one.mp hdiff1
-        have hx_in : x ∈ (idx.symm j).1 \ σi := hx ▸ Finset.mem_singleton_self x
+        have hx_in : x ∈ (idx.symm j).val \ σi := hx ▸ Finset.mem_singleton_self x
         have hx_uv : x ∈ ({u, v} : Finset V) :=
           huv ▸ Finset.sdiff_subset_sdiff hjk (Finset.Subset.refl σi) hx_in
-        have hj_eq : (idx.symm j).1 = insert x σi := by
+        have hj_eq : (idx.symm j).val = insert x σi := by
           ext y; rw [Finset.mem_insert]
           refine ⟨fun hy ↦ ?_, fun h ↦ h.elim (fun hyx ↦ hyx ▸ (Finset.mem_sdiff.mp hx_in).1)
             (fun hyi ↦ hij hyi)⟩
@@ -595,26 +602,26 @@ theorem weight_le_of_persistencePairing_eq_some {K : PreAbstractSimplicialComple
     {P : Type*} [LinearOrder P] {w : Finset V → P} {n : ℕ} {idx : K.faces ≃ Fin n}
     (hidx : K.IsFiltrationCompatibleIndexing w idx) {i j : Fin n}
     (h : K.persistencePairing idx j = some i) :
-    w (idx.symm i).1 ≤ w (idx.symm j).1 :=
+    w (idx.symm i).val ≤ w (idx.symm j).val :=
   hidx.le_of_lt (by simpa using persistencePairing_lt hidx.isFaceCompatibleIndexing h)
 
 private def IsCodimOneHomogeneous {K : PreAbstractSimplicialComplex V} {n : ℕ}
     (idx : K.faces ≃ Fin n) (B : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=
-  ∀ r c : Fin n, B r c ≠ 0 → (idx.symm c).1.card = (idx.symm r).1.card + 1
+  ∀ r c : Fin n, B r c ≠ 0 → (idx.symm c).val.card = (idx.symm r).val.card + 1
 
 private def IsDegZeroHomogeneous {K : PreAbstractSimplicialComplex V} {n : ℕ}
     (idx : K.faces ≃ Fin n) (W : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=
-  ∀ r c : Fin n, W r c ≠ 0 → (idx.symm r).1.card = (idx.symm c).1.card
+  ∀ r c : Fin n, W r c ≠ 0 → (idx.symm r).val.card = (idx.symm c).val.card
 
 private def IsPrefixReduced {n : ℕ} (R : Matrix (Fin n) (Fin n) (ZMod 2)) (m : ℕ) : Prop :=
-  ∀ ⦃j₁ j₂ i : Fin n⦄, j₁.1 < m → j₂.1 < m → R.colLow j₁ = some i → R.colLow j₂ = some i →
+  ∀ ⦃j₁ j₂ i : Fin n⦄, j₁.val < m → j₂.val < m → R.colLow j₁ = some i → R.colLow j₂ = some i →
     j₁ = j₂
 
 private noncomputable def pivotHeight {n : ℕ} (R : Matrix (Fin n) (Fin n) (ZMod 2))
     (j : Fin n) : ℕ :=
   match R.colLow j with
   | none => 0
-  | some i => i.1 + 1
+  | some i => i.val + 1
 
 private lemma isDegZeroHomogeneous_one {K : PreAbstractSimplicialComplex V} {n : ℕ}
     (idx : K.faces ≃ Fin n) :
@@ -644,8 +651,9 @@ private lemma isDegZeroHomogeneous_inv {K : PreAbstractSimplicialComplex V} {n :
     IsDegZeroHomogeneous idx W⁻¹ := by
   have hWinv_uni : W⁻¹.IsUpperUnitriangular := hW_uni.inv
   have hmul : W * W⁻¹ = 1 := W.mul_nonsing_inv ((Matrix.isUnit_iff_isUnit_det W).mp hW_uni.isUnit)
-  suffices ∀ d : ℕ, ∀ r c : Fin n, c.1 - r.1 = d → W⁻¹ r c ≠ 0 →
-      (idx.symm r).1.card = (idx.symm c).1.card from fun r c hne ↦ this (c.1 - r.1) r c rfl hne
+  suffices ∀ d : ℕ, ∀ r c : Fin n, c.val - r.val = d → W⁻¹ r c ≠ 0 →
+      (idx.symm r).val.card = (idx.symm c).val.card from
+    fun r c hne ↦ this (c.val - r.val) r c rfl hne
   intro d
   induction d using Nat.strong_induction_on with
   | ind d ih =>
@@ -666,11 +674,11 @@ private lemma isDegZeroHomogeneous_inv {K : PreAbstractSimplicialComplex V} {n :
       have hrs_lt : r < s := lt_of_le_of_ne
         (not_lt.mp fun hgt ↦ hWrs (hW_uni.isUpperTriangular hgt)) hsr_ne.symm
       have hsc_le : s ≤ c := not_lt.mp fun hgt ↦ hWinv_sc (hWinv_uni.isUpperTriangular hgt)
-      have hd_lt : c.1 - s.1 < d := by
-        have : r.1 < s.1 := hrs_lt
-        have : s.1 ≤ c.1 := hsc_le
+      have hd_lt : c.val - s.val < d := by
+        have : r.val < s.val := hrs_lt
+        have : s.val ≤ c.val := hsc_le
         omega
-      exact (hW_hom r s hWrs).trans (ih (c.1 - s.1) hd_lt s c rfl hWinv_sc)
+      exact (hW_hom r s hWrs).trans (ih (c.val - s.val) hd_lt s c rfl hWinv_sc)
 
 private lemma single_step_homogeneous_reduce {K : PreAbstractSimplicialComplex V} {n m : ℕ}
     (idx : K.faces ≃ Fin n) (hm : m + 1 ≤ n) :
@@ -695,7 +703,7 @@ private lemma single_step_homogeneous_reduce {K : PreAbstractSimplicialComplex V
         (Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hj₂) (Fin.val_ne_of_ne hj₂_ne)) h₁ h₂
     | some i =>
       classical
-      by_cases hcoll : ∃ s : Fin n, s.1 < m ∧ B.colLow s = some i
+      by_cases hcoll : ∃ s : Fin n, s.val < m ∧ B.colLow s = some i
       · obtain ⟨s, hs_lt, hs_low⟩ := hcoll
         -- Step 1: Form the degree-homogeneous column operation E = 1 + single s colM α.
         have hs_colM : s < colM := hs_lt
@@ -707,7 +715,7 @@ private lemma single_step_homogeneous_reduce {K : PreAbstractSimplicialComplex V
           rw [← Matrix.isStrictlyUpperTriangular_sub_one_iff_isUpperUnitriangular]
           change ((1 + Matrix.single s colM α) - 1).IsStrictlyUpperTriangular
           rw [add_sub_cancel_left]
-          exact Matrix.isStrictlyBlockTriangular_single (b := id) hs_colM α
+          exact Matrix.strictBlockTriangular_single (b := id) hs_colM α
         have hE_hom : IsDegZeroHomogeneous idx E := fun r c hne ↦ by
           change (1 + Matrix.single s colM α : Matrix _ _ _) r c ≠ 0 at hne
           rw [Matrix.add_apply] at hne
@@ -756,12 +764,12 @@ private lemma single_step_homogeneous_reduce {K : PreAbstractSimplicialComplex V
               _ = 0 := by ring
           · rw [(Matrix.colLow_eq_some_iff.mp hlowM).2 r hlt,
               (Matrix.colLow_eq_some_iff.mp hs_low).2 r hlt, zero_mul, add_zero]
-        have hk_eq : k = i.1 + 1 := by
+        have hk_eq : k = i.val + 1 := by
           rw [← hk]; dsimp [pivotHeight]; change B.colLow colM = some i at hlowM; rw [hlowM]
         have hheight_lt : pivotHeight (B * E) colM < k := by
           rw [hk_eq]; dsimp [pivotHeight]
           cases hlow' : (B * E).colLow colM with
-          | none => exact Nat.succ_pos i.1
+          | none => exact Nat.succ_pos i.val
           | some i' =>
             exact Nat.succ_lt_succ (not_le.mp fun hge ↦
               (Matrix.colLow_eq_some_iff.mp hlow').1 (hBE_ge_zero i' hge))
@@ -799,9 +807,9 @@ theorem exists_homogeneous_isRUDecomposition_orderedBoundaryMatrix
     ∃ R U : Matrix (Fin n) (Fin n) (ZMod 2),
       U.IsUpperUnitriangular ∧
       (K.orderedBoundaryMatrix idx).IsRUDecomposition R U ∧
-      (∀ r c : Fin n, R r c ≠ 0 → (idx.symm c).1.card = (idx.symm r).1.card + 1) ∧
-      (∀ r c : Fin n, U r c ≠ 0 → (idx.symm r).1.card = (idx.symm c).1.card) ∧
-      (∀ r c : Fin n, U⁻¹ r c ≠ 0 → (idx.symm r).1.card = (idx.symm c).1.card) := by
+      (∀ r c : Fin n, R r c ≠ 0 → (idx.symm c).val.card = (idx.symm r).val.card + 1) ∧
+      (∀ r c : Fin n, U r c ≠ 0 → (idx.symm r).val.card = (idx.symm c).val.card) ∧
+      (∀ r c : Fin n, U⁻¹ r c ≠ 0 → (idx.symm r).val.card = (idx.symm c).val.card) := by
   let D := K.orderedBoundaryMatrix idx
   have hD_hom : IsCodimOneHomogeneous idx D := fun r c hne ↦
     (orderedBoundaryMatrix_ne_zero_iff.mp hne).2
@@ -812,7 +820,7 @@ theorem exists_homogeneous_isRUDecomposition_orderedBoundaryMatrix
     induction m with
     | zero =>
       exact fun _ ↦ ⟨1, Matrix.isUpperUnitriangular_one, isDegZeroHomogeneous_one idx,
-        fun j₁ _ _ hj₁ ↦ absurd hj₁ (Nat.not_lt_zero j₁.1)⟩
+        fun j₁ _ _ hj₁ ↦ absurd hj₁ (Nat.not_lt_zero j₁.val)⟩
     | succ m ih =>
       intro hm
       obtain ⟨V₀, hV₀_uni, hV₀_hom, hV₀_red⟩ := ih (Nat.le_of_succ_le hm)
@@ -826,7 +834,7 @@ theorem exists_homogeneous_isRUDecomposition_orderedBoundaryMatrix
   let U : Matrix (Fin n) (Fin n) (ZMod 2) := V₀⁻¹
   have hU_uni : U.IsUpperUnitriangular := hV₀_uni.inv
   have hR_red : R.IsLowReduced :=
-    Matrix.isLowReduced_iff.mpr fun j₁ j₂ i h₁ h₂ ↦ hV₀_red j₁.2 j₂.2 h₁ h₂
+    Matrix.isLowReduced_iff.mpr fun j₁ j₂ i h₁ h₂ ↦ hV₀_red j₁.isLt j₂.isLt h₁ h₂
   have hV₀_det : IsUnit V₀.det := (Matrix.isUnit_iff_isUnit_det V₀).mp hV₀_uni.isUnit
   have hRU_eq : D = R * U := by
     dsimp [R, U]; rw [Matrix.mul_assoc, V₀.mul_nonsing_inv hV₀_det, Matrix.mul_one]
@@ -845,7 +853,7 @@ theorem card_eq_card_add_one_of_colLow_eq_some {K : PreAbstractSimplicialComplex
     {idx : K.faces ≃ Fin n} {R U : Matrix (Fin n) (Fin n) (ZMod 2)}
     (hRU : (K.orderedBoundaryMatrix idx).IsRUDecomposition R U) {i j : Fin n}
     (hlow : R.colLow j = some i) :
-    (idx.symm j).1.card = (idx.symm i).1.card + 1 := by
+    (idx.symm j).val.card = (idx.symm i).val.card + 1 := by
   obtain ⟨R₀, U₀, -, hRU₀, hR₀_hom, -, -⟩ :=
     K.exists_homogeneous_isRUDecomposition_orderedBoundaryMatrix idx
   have hlow₀ : R₀.colLow j = some i := by rwa [hRU₀.colLow_eq hRU]
@@ -855,7 +863,7 @@ theorem card_eq_card_add_one_of_colLow_eq_some {K : PreAbstractSimplicialComplex
 `K.persistencePairing idx j = some i`, `(idx.symm j).1.card = (idx.symm i).1.card + 1`. -/
 theorem card_eq_card_add_one_of_persistencePairing_eq_some {K : PreAbstractSimplicialComplex V}
     {n : ℕ} {idx : K.faces ≃ Fin n} {i j : Fin n} (h : K.persistencePairing idx j = some i) :
-    (idx.symm j).1.card = (idx.symm i).1.card + 1 := by
+    (idx.symm j).val.card = (idx.symm i).val.card + 1 := by
   obtain ⟨U₀, -, hRU₀⟩ :=
     Classical.choose_spec (Matrix.exists_isRUDecomposition (K.orderedBoundaryMatrix idx))
   rw [persistencePairing_eq_colLow hRU₀] at h

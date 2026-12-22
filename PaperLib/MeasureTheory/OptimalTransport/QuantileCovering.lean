@@ -69,6 +69,11 @@ supported on a compact interval $[a, b]$:
   `MeasureTheory.WassersteinIcc.cdf_uniform_zero_one`,
   `MeasureTheory.WassersteinIcc.dist_sq_dirac_zero_uniform_zero_one`,
   `MeasureTheory.WassersteinIcc.dist_dirac_zero_uniform_zero_one`.
+
+## References
+
+* Chang Jun Im, Jeong Min Jeon, Byeong U. Park, *A note on a local entropy condition in the
+  Wasserstein space*, arXiv:2609.08403 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -164,7 +169,7 @@ theorem mem_wassersteinIccSet_iff_quantile_Ioc {p : ℝ≥0∞} {a b : ℝ}
       have h1_le : 1 ≤ ProbabilityTheory.cdf ν
           (sInf {u : ℝ | (1 : ℝ) ≤ ProbabilityTheory.cdf ν u}) := by
         have hci := le_ciInf fun r : Set.Ioi (sInf {u : ℝ | (1 : ℝ) ≤ ProbabilityTheory.cdf ν u}) ↦
-          let ⟨_, hy, hyr⟩ := exists_lt_of_csInf_lt hne r.2
+          let ⟨_, hy, hyr⟩ := exists_lt_of_csInf_lt hne r.property
           hy.trans (monotone_cdf ν hyr.le)
         rwa [StieltjesFunction.iInf_Ioi_eq] at hci
       exact le_antisymm (ProbabilityTheory.cdf_le_one ν b) (h1_le.trans (monotone_cdf ν hqb))
@@ -202,7 +207,7 @@ def mk (μ : TauCeti.WassersteinSpace p ℝ) (hμ : μ ∈ wassersteinIccSet p a
 
 /-- Underlying element of `TauCeti.WassersteinSpace p ℝ`. -/
 @[coe]
-def toWassersteinSpace (μ : WassersteinIcc p a b) : TauCeti.WassersteinSpace p ℝ := μ.1
+def toWassersteinSpace (μ : WassersteinIcc p a b) : TauCeti.WassersteinSpace p ℝ := μ.val
 
 /-- Coercion from `MeasureTheory.WassersteinIcc p a b` to `TauCeti.WassersteinSpace p ℝ`. -/
 instance : CoeOut (WassersteinIcc p a b) (TauCeti.WassersteinSpace p ℝ) := ⟨toWassersteinSpace⟩
@@ -223,7 +228,7 @@ theorem coe_mk (μ : TauCeti.WassersteinSpace p ℝ) (hμ : μ ∈ wassersteinIc
 
 /-- Every element of `MeasureTheory.WassersteinIcc p a b` belongs to `wassersteinIccSet p a b`. -/
 theorem mem (μ : WassersteinIcc p a b) :
-    (μ : TauCeti.WassersteinSpace p ℝ) ∈ wassersteinIccSet p a b := μ.2
+    (μ : TauCeti.WassersteinSpace p ℝ) ∈ wassersteinIccSet p a b := μ.property
 
 @[simp]
 theorem mk_coe (μ : WassersteinIcc p a b) : mk (μ : TauCeti.WassersteinSpace p ℝ) μ.mem = μ := rfl
@@ -347,7 +352,7 @@ theorem edist_def (μ ν : WassersteinIcc p a b) :
 /-- The coercion `WassersteinIcc.toWassersteinSpace` is an isometric embedding. -/
 theorem isometry_toWassersteinSpace :
     Isometry (toWassersteinSpace : WassersteinIcc p a b → TauCeti.WassersteinSpace p ℝ) :=
-  isometry_subtype_coe
+  isometry_subtypeVal
 
 end Metric
 
@@ -576,12 +581,12 @@ private lemma stepCdf_grid {a b : ℝ} (hab : a < b) {K : ℕ} (hK : 0 < K)
   have hba : 0 < b - a := sub_pos.mpr hab
   have hKpos : (0 : ℝ) < K := Nat.cast_pos.mpr hK
   have hge : a ≤ a + (j : ℝ) / (K : ℝ) * (b - a) := by
-    linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.1) hKpos.le) hba.le]
+    linarith [mul_nonneg (div_nonneg (Nat.cast_nonneg j.val) hKpos.le) hba.le]
   have hlt : a + (j : ℝ) / (K : ℝ) * (b - a) < b := by
-    have hj : (j : ℝ) / (K : ℝ) < 1 := (div_lt_one hKpos).mpr (by exact_mod_cast j.2)
+    have hj : (j : ℝ) / (K : ℝ) < 1 := (div_lt_one hKpos).mpr (by exact_mod_cast j.isLt)
     nlinarith
   obtain ⟨_, heq⟩ := stepCdf_of_mem_Ico hab hK m hge hlt
-  have hfl : Nat.floor ((a + (j : ℝ) / (K : ℝ) * (b - a) - a) / (b - a) * K) = j.1 := by
+  have hfl : Nat.floor ((a + (j : ℝ) / (K : ℝ) * (b - a) - a) / (b - a) * K) = j.val := by
     rw [show (a + (j : ℝ) / (K : ℝ) * (b - a) - a) / (b - a) * K = (j : ℝ) by
       field_simp [hba.ne', hKpos.ne']; ring, Nat.floor_natCast]
   rw [heq, congrArg m (Fin.ext hfl)]
@@ -666,17 +671,17 @@ private lemma monotone_stepCdfIndex {a b : ℝ} (hab : a < b) (K : ℕ) (μ : Wa
 
 private lemma monotone_count_lt_iff {K : ℕ} {m : Fin K → Fin (K ^ 2 + 1)} (hm : Monotone m)
     (k : ℕ) (j : Fin K) :
-    j.1 < (Finset.univ.filter fun i : Fin K ↦ (m i : ℕ) < k).card ↔ (m j : ℕ) < k := by
+    j.val < (Finset.univ.filter fun i : Fin K ↦ (m i : ℕ) < k).card ↔ (m j : ℕ) < k := by
   constructor
   · intro hlt; by_contra! hge
     have hsub : (Finset.univ.filter fun i : Fin K ↦ (m i : ℕ) < k) ⊆
-        Finset.univ.filter fun i : Fin K ↦ i.1 < j.1 := fun i hi ↦ by
+        Finset.univ.filter fun i : Fin K ↦ i.val < j.val := fun i hi ↦ by
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
       by_contra! hij
       exact absurd (hge.trans (Fin.le_iff_val_le_val.mp (hm (Fin.mk_le_mk.mpr hij))))
         (not_le.mpr hi)
-    have hcard : (Finset.univ.filter fun i : Fin K ↦ i.1 < j.1).card = j.1 := by
-      rw [show (Finset.univ.filter fun i : Fin K ↦ i.1 < j.1) = Finset.Iio j from by
+    have hcard : (Finset.univ.filter fun i : Fin K ↦ i.val < j.val).card = j.val := by
+      rw [show (Finset.univ.filter fun i : Fin K ↦ i.val < j.val) = Finset.Iio j from by
         ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iio]; rfl]
       exact Fin.card_Iio j
     exact absurd ((Finset.card_le_card hsub).trans_eq hcard) (not_le.mpr hlt)

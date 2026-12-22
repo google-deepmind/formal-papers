@@ -46,6 +46,11 @@ proved unconditionally under standard Lean axioms.
 - **Concrete non-vacuity and sharpness witnesses (`Matrix`)**:
   `nonUnitaryConinvolutionTwo`, `isConinvolutory_nonUnitaryConinvolutionTwo`,
   `not_unitary_nonUnitaryConinvolutionTwo`, `not_isProdConinvolutory_two_smul_one_fin_one`.
+
+## References
+
+* Sandipan Dutta, Krishnendu Gongopadhyay, Rahul Mondal, *On the Product of Coninvolutory Affine
+  Transformations*, arXiv:2603.10719 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -149,15 +154,15 @@ theorem IsConinvolutory.map_star {A : Matrix n n ℂ} (hA : A.IsConinvolutory) :
 /-- Consimilarity `K * A * K⁻¹.map star` preserves coninvolutory matrices. -/
 theorem IsConinvolutory.consimilar {A : Matrix n n ℂ} (hA : A.IsConinvolutory)
     (K : GeneralLinearGroup n ℂ) :
-    (K.1 * A * K⁻¹.1.map star).IsConinvolutory := by
+    (K.val * A * K⁻¹.val.map star).IsConinvolutory := by
   rw [isConinvolutory_iff, map_star_mul_eq, map_star_mul_eq, map_star_map_star]
-  have hKK : K⁻¹.1.map star * K.1.map star = 1 := by
+  have hKK : K⁻¹.val.map star * K.val.map star = 1 := by
     rw [← map_star_mul_eq, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_star_one]
-  calc K.1 * A * K⁻¹.1.map star * (K.1.map star * A.map star * K⁻¹.1)
-      = K.1 * A * (K⁻¹.1.map star * K.1.map star) * A.map star * K⁻¹.1 := by
+  calc K.val * A * K⁻¹.val.map star * (K.val.map star * A.map star * K⁻¹.val)
+      = K.val * A * (K⁻¹.val.map star * K.val.map star) * A.map star * K⁻¹.val := by
         simp only [Matrix.mul_assoc]
-    _ = K.1 * A * A.map star * K⁻¹.1 := by rw [hKK, Matrix.mul_one]
-    _ = K.1 * (A * A.map star) * K⁻¹.1 := by simp only [Matrix.mul_assoc]
+    _ = K.val * A * A.map star * K⁻¹.val := by rw [hKK, Matrix.mul_one]
+    _ = K.val * (A * A.map star) * K⁻¹.val := by simp only [Matrix.mul_assoc]
     _ = 1 := by
         rw [hA, Matrix.mul_one, ← Units.val_mul, mul_inv_cancel, Units.val_one]
 
@@ -205,20 +210,20 @@ section HornJohnson
 
 private lemma exp_I_mul_div_injective (n : ℕ) :
     Function.Injective fun k : Fin (n + 1) ↦
-      Complex.exp (Complex.I * ((k.1 : ℂ) / (n + 1 : ℂ))) := by
+      Complex.exp (Complex.I * ((k.val : ℂ) / (n + 1 : ℂ))) := by
   intro k₁ k₂ h
   rw [Complex.exp_eq_exp_iff_exists_int] at h
   rcases h with ⟨m, hm⟩
   have hre := congrArg Complex.im hm
-  have hk₁ : (k₁.1 : ℝ) < (n : ℝ) + 1 := by exact_mod_cast k₁.isLt
-  have hk₂ : (k₂.1 : ℝ) < (n : ℝ) + 1 := by exact_mod_cast k₂.isLt
+  have hk₁ : (k₁.val : ℝ) < (n : ℝ) + 1 := by exact_mod_cast k₁.isLt
+  have hk₂ : (k₂.val : ℝ) < (n : ℝ) + 1 := by exact_mod_cast k₂.isLt
   have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hpi : (2 : ℝ) ≤ Real.pi := Real.two_le_pi
   have h2pi : (2 : ℝ) < 2 * Real.pi := by linarith
-  have him : (k₁.1 : ℝ) / ((n : ℝ) + 1) =
-      (k₂.1 : ℝ) / ((n : ℝ) + 1) + (m : ℝ) * (2 * Real.pi) := by
-    have hre' : ((k₁.1 : ℂ) / ((n : ℂ) + 1)).re =
-        ((k₂.1 : ℂ) / ((n : ℂ) + 1)).re + (m : ℝ) * (2 * Real.pi) := by
+  have him : (k₁.val : ℝ) / ((n : ℝ) + 1) =
+      (k₂.val : ℝ) / ((n : ℝ) + 1) + (m : ℝ) * (2 * Real.pi) := by
+    have hre' : ((k₁.val : ℂ) / ((n : ℂ) + 1)).re =
+        ((k₂.val : ℂ) / ((n : ℂ) + 1)).re + (m : ℝ) * (2 * Real.pi) := by
       simpa [mul_comm] using hre
     have hdiv : ∀ r : ℕ, ((r : ℂ) / ((n : ℂ) + 1)).re = (r : ℝ) / ((n : ℝ) + 1) := by
       intro r
@@ -226,40 +231,40 @@ private lemma exp_I_mul_div_injective (n : ℕ) :
         push_cast
         rfl
       rw [hcast, Complex.ofReal_re]
-    rw [hdiv k₁.1, hdiv k₂.1] at hre'
+    rw [hdiv k₁.val, hdiv k₂.val] at hre'
     linarith
   have hm0 : m = 0 := by
     by_contra hm_ne
     rcases lt_or_gt_of_ne hm_ne with hm_neg | hm_pos
     · have hm_le : (m : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hm_neg
-      have h1 : (k₁.1 : ℝ) / ((n : ℝ) + 1) < 0 := by
-        have : (k₂.1 : ℝ) / ((n : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₂
+      have h1 : (k₁.val : ℝ) / ((n : ℝ) + 1) < 0 := by
+        have : (k₂.val : ℝ) / ((n : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₂
         nlinarith
-      have h0 : (0 : ℝ) ≤ (k₁.1 : ℝ) / ((n : ℝ) + 1) := by positivity
+      have h0 : (0 : ℝ) ≤ (k₁.val : ℝ) / ((n : ℝ) + 1) := by positivity
       linarith
     · have hm_ge : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast Int.add_one_le_iff.mpr hm_pos
-      have h1 : (1 : ℝ) < (k₁.1 : ℝ) / ((n : ℝ) + 1) := by
-        have : (0 : ℝ) ≤ (k₂.1 : ℝ) / ((n : ℝ) + 1) := by positivity
+      have h1 : (1 : ℝ) < (k₁.val : ℝ) / ((n : ℝ) + 1) := by
+        have : (0 : ℝ) ≤ (k₂.val : ℝ) / ((n : ℝ) + 1) := by positivity
         nlinarith
-      have hlt : (k₁.1 : ℝ) / ((n : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₁
+      have hlt : (k₁.val : ℝ) / ((n : ℝ) + 1) < 1 := (div_lt_one hpos).mpr hk₁
       linarith
   subst hm0
   simp only [Int.cast_zero, zero_mul, add_zero] at him
-  have heq : (k₁.1 : ℝ) = (k₂.1 : ℝ) := (div_left_inj₀ hpos.ne').mp him
+  have heq : (k₁.val : ℝ) = (k₂.val : ℝ) := (div_left_inj₀ hpos.ne').mp him
   exact Fin.ext (Nat.cast_injective heq)
 
 /-- **Horn–Johnson Lemma 4.6.9**: a matrix `A : Matrix (Fin n) (Fin n) ℂ` is coninvolutory
-(`A * A.map star = 1`) if and only if `A = S.1 * S⁻¹.1.map star` for some invertible matrix
+(`A * A.map star = 1`) if and only if `A = S.val * S⁻¹.val.map star` for some invertible matrix
 `S : GeneralLinearGroup (Fin n) ℂ`. -/
 theorem isConinvolutory_iff_exists_mul_inv_map_star {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
-    A.IsConinvolutory ↔ ∃ S : GeneralLinearGroup (Fin n) ℂ, A = S.1 * S⁻¹.1.map star := by
+    A.IsConinvolutory ↔ ∃ S : GeneralLinearGroup (Fin n) ℂ, A = S.val * S⁻¹.val.map star := by
   constructor
   · intro hA
     let U : GeneralLinearGroup (Fin n) ℂ := hA.isUnit.unit
-    have hUA : U.1 = A := rfl
-    let p : Polynomial ℂ := (-U⁻¹.1).charpoly
-    have hp_ne : p ≠ 0 := (Matrix.charpoly_monic (-U⁻¹.1)).ne_zero
-    let f : Fin (n + 1) → ℂ := fun k ↦ Complex.exp (Complex.I * ((k.1 : ℂ) / (n + 1 : ℂ)))
+    have hUA : U.val = A := rfl
+    let p : Polynomial ℂ := (-U⁻¹.val).charpoly
+    have hp_ne : p ≠ 0 := (Matrix.charpoly_monic (-U⁻¹.val)).ne_zero
+    let f : Fin (n + 1) → ℂ := fun k ↦ Complex.exp (Complex.I * ((k.val : ℂ) / (n + 1 : ℂ)))
     have hf_inj : Function.Injective f := exp_I_mul_div_injective n
     have hcard_lt : p.roots.toFinset.card < (Finset.univ.image f).card := by
       rw [Finset.card_image_of_injective _ hf_inj, Finset.card_fin]
@@ -271,7 +276,7 @@ theorem isConinvolutory_iff_exists_mul_inv_map_star {n : ℕ} (A : Matrix (Fin n
     rw [Finset.mem_image] at hz_img
     rcases hz_img with ⟨k, _, rfl⟩
     rw [Multiset.mem_toFinset, Polynomial.mem_roots hp_ne] at hz_not_root
-    let θ : ℝ := (k.1 : ℝ) / (2 * (n + 1 : ℝ))
+    let θ : ℝ := (k.val : ℝ) / (2 * (n + 1 : ℝ))
     let c : ℂ := Complex.exp (Complex.I * θ)
     let Smat : Matrix (Fin n) (Fin n) ℂ := c • A + star c • 1
     have hc_star : star c = Complex.exp (-Complex.I * θ) := by
@@ -290,13 +295,13 @@ theorem isConinvolutory_iff_exists_mul_inv_map_star {n : ℕ} (A : Matrix (Fin n
       rw [smul_add, smul_smul, ← hc_sq, ← mul_assoc, mul_comm (star c) c,
         hc_mul_star, one_mul]
     have hdet_fk : (f k • A + 1).det ≠ 0 := by
-      have hprod : A * (f k • 1 + U⁻¹.1) = f k • A + 1 := by
+      have hprod : A * (f k • 1 + U⁻¹.val) = f k • A + 1 := by
         rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, ← hUA, ← Units.val_mul,
           mul_inv_cancel, Units.val_one]
       have hdet_eq : (f k • A + 1).det = A.det * p.eval (f k) := by
         rw [← hprod, Matrix.det_mul]
         congr 1
-        have heval := Matrix.eval_charpoly (-U⁻¹.1) (f k)
+        have heval := Matrix.eval_charpoly (-U⁻¹.val) (f k)
         have hsc : Matrix.scalar (Fin n) (f k) = f k • (1 : Matrix (Fin n) (Fin n) ℂ) := by
           ext i j
           simp only [Matrix.scalar_apply, Matrix.diagonal_apply, Matrix.smul_apply,
@@ -322,20 +327,20 @@ theorem isConinvolutory_iff_exists_mul_inv_map_star {n : ℕ} (A : Matrix (Fin n
         split_ifs <;> simp [add_comm]
       rw [hmap, Matrix.mul_add, Matrix.mul_smul, hA, Matrix.mul_smul, Matrix.mul_one, add_comm]
     refine ⟨S, ?_⟩
-    have hSinv_star : Smat.map star * S⁻¹.1.map star = 1 := by
+    have hSinv_star : Smat.map star * S⁻¹.val.map star = 1 := by
       rw [← map_star_mul_eq]
-      change (S.1 * S⁻¹.1).map star = 1
+      change (S.val * S⁻¹.val).map star = 1
       rw [← Units.val_mul, mul_inv_cancel, Units.val_one, map_star_one]
-    calc A = A * (Smat.map star * S⁻¹.1.map star) := by rw [hSinv_star, Matrix.mul_one]
-      _ = (A * Smat.map star) * S⁻¹.1.map star := by rw [Matrix.mul_assoc]
-      _ = S.1 * S⁻¹.1.map star := by rw [hS_conj]; rfl
+    calc A = A * (Smat.map star * S⁻¹.val.map star) := by rw [hSinv_star, Matrix.mul_one]
+      _ = (A * Smat.map star) * S⁻¹.val.map star := by rw [Matrix.mul_assoc]
+      _ = S.val * S⁻¹.val.map star := by rw [hS_conj]; rfl
   · rintro ⟨S, rfl⟩
     rw [isConinvolutory_iff, map_star_mul_eq, map_star_map_star]
-    have h1 : S⁻¹.1.map star * S.1.map star = 1 := by
+    have h1 : S⁻¹.val.map star * S.val.map star = 1 := by
       rw [← map_star_mul_eq, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_star_one]
-    calc S.1 * S⁻¹.1.map star * (S.1.map star * S⁻¹.1)
-        = S.1 * (S⁻¹.1.map star * S.1.map star) * S⁻¹.1 := by simp only [Matrix.mul_assoc]
-      _ = S.1 * S⁻¹.1 := by rw [h1, Matrix.mul_one]
+    calc S.val * S⁻¹.val.map star * (S.val.map star * S⁻¹.val)
+        = S.val * (S⁻¹.val.map star * S.val.map star) * S⁻¹.val := by simp only [Matrix.mul_assoc]
+      _ = S.val * S⁻¹.val := by rw [h1, Matrix.mul_one]
       _ = 1 := by rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
 
 end HornJohnson
@@ -347,21 +352,21 @@ section CReversible
 variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- A matrix `A : Matrix n n ℂ` is **$c$-reversible** in `GL n ℂ` if `A` is invertible and there
-exists `B : GeneralLinearGroup n ℂ` such that `B.1 * A * B⁻¹.1 = A⁻¹.map star`. -/
+exists `B : GeneralLinearGroup n ℂ` such that `B.val * A * B⁻¹.val = A⁻¹.map star`. -/
 def IsConjReversible (A : Matrix n n ℂ) : Prop :=
-  IsUnit A ∧ ∃ B : GeneralLinearGroup n ℂ, B.1 * A * B⁻¹.1 = A⁻¹.map star
+  IsUnit A ∧ ∃ B : GeneralLinearGroup n ℂ, B.val * A * B⁻¹.val = A⁻¹.map star
 
 /-- Definitional expansion of `Matrix.IsConjReversible`. -/
 theorem isConjReversible_def (A : Matrix n n ℂ) :
     A.IsConjReversible ↔
-      IsUnit A ∧ ∃ B : GeneralLinearGroup n ℂ, B.1 * A * B⁻¹.1 = A⁻¹.map star :=
+      IsUnit A ∧ ∃ B : GeneralLinearGroup n ℂ, B.val * A * B⁻¹.val = A⁻¹.map star :=
   Iff.rfl
 
 /-- Characterization of `Matrix.IsConjReversible`. -/
 @[simp, grind =]
 theorem isConjReversible_iff {A : Matrix n n ℂ} :
     A.IsConjReversible ↔
-      IsUnit A ∧ ∃ B : GeneralLinearGroup n ℂ, B.1 * A * B⁻¹.1 = A⁻¹.map star :=
+      IsUnit A ∧ ∃ B : GeneralLinearGroup n ℂ, B.val * A * B⁻¹.val = A⁻¹.map star :=
   Iff.rfl
 
 /-- Every $c$-reversible matrix is invertible. -/
@@ -370,15 +375,16 @@ theorem IsConjReversible.isUnit {A : Matrix n n ℂ} (hA : A.IsConjReversible) :
 
 /-- A matrix `A : Matrix n n ℂ` is **strongly $c$-reversible** in `GL n ℂ` if `A` is invertible
 and there exists a coninvolutory matrix `B : GeneralLinearGroup n ℂ` such that
-`B.1 * A * B⁻¹.1 = A⁻¹.map star`. -/
+`B.val * A * B⁻¹.val = A⁻¹.map star`. -/
 def IsStronglyConjReversible (A : Matrix n n ℂ) : Prop :=
-  IsUnit A ∧ ∃ B : GeneralLinearGroup n ℂ, B.1 * A * B⁻¹.1 = A⁻¹.map star ∧ B.1.IsConinvolutory
+  IsUnit A ∧
+    ∃ B : GeneralLinearGroup n ℂ, B.val * A * B⁻¹.val = A⁻¹.map star ∧ B.val.IsConinvolutory
 
 /-- Definitional expansion of `Matrix.IsStronglyConjReversible`. -/
 theorem isStronglyConjReversible_def (A : Matrix n n ℂ) :
     A.IsStronglyConjReversible ↔
       IsUnit A ∧
-        ∃ B : GeneralLinearGroup n ℂ, B.1 * A * B⁻¹.1 = A⁻¹.map star ∧ B.1.IsConinvolutory :=
+        ∃ B : GeneralLinearGroup n ℂ, B.val * A * B⁻¹.val = A⁻¹.map star ∧ B.val.IsConinvolutory :=
   Iff.rfl
 
 /-- Characterization of `Matrix.IsStronglyConjReversible`. -/
@@ -386,7 +392,7 @@ theorem isStronglyConjReversible_def (A : Matrix n n ℂ) :
 theorem isStronglyConjReversible_iff {A : Matrix n n ℂ} :
     A.IsStronglyConjReversible ↔
       IsUnit A ∧
-        ∃ B : GeneralLinearGroup n ℂ, B.1 * A * B⁻¹.1 = A⁻¹.map star ∧ B.1.IsConinvolutory :=
+        ∃ B : GeneralLinearGroup n ℂ, B.val * A * B⁻¹.val = A⁻¹.map star ∧ B.val.IsConinvolutory :=
   Iff.rfl
 
 /-- Every strongly $c$-reversible matrix is invertible. -/
@@ -475,91 +481,98 @@ theorem IsProdConinvolutory.isUnit {k : ℕ} {A : Matrix n n ℂ}
   norm_num at hn
 
 private lemma conj_inv_eq (P : GeneralLinearGroup n ℂ) (A : Matrix n n ℂ) :
-    (P.1 * A * P⁻¹.1)⁻¹ = P.1 * A⁻¹ * P⁻¹.1 := by
+    (P.val * A * P⁻¹.val)⁻¹ = P.val * A⁻¹ * P⁻¹.val := by
   by_cases hA : IsUnit A
   · have hdetA : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA
     refine Matrix.inv_eq_right_inv ?_
-    calc P.1 * A * P⁻¹.1 * (P.1 * A⁻¹ * P⁻¹.1)
-        = P.1 * A * (P⁻¹.1 * P.1) * A⁻¹ * P⁻¹.1 := by simp only [Matrix.mul_assoc]
-      _ = P.1 * (A * A⁻¹) * P⁻¹.1 := by
+    calc P.val * A * P⁻¹.val * (P.val * A⁻¹ * P⁻¹.val)
+        = P.val * A * (P⁻¹.val * P.val) * A⁻¹ * P⁻¹.val := by simp only [Matrix.mul_assoc]
+      _ = P.val * (A * A⁻¹) * P⁻¹.val := by
           rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.mul_one]
           simp only [Matrix.mul_assoc]
       _ = 1 := by
           rw [Matrix.mul_nonsing_inv A hdetA, Matrix.mul_one, ← Units.val_mul, mul_inv_cancel,
             Units.val_one]
-  · have hnot : ¬ IsUnit (P.1 * A * P⁻¹.1) := by
+  · have hnot : ¬ IsUnit (P.val * A * P⁻¹.val) := by
       intro hunit
       apply hA
-      have h1 : IsUnit (P⁻¹.1 * (P.1 * A * P⁻¹.1) * P.1) := (P⁻¹.isUnit.mul hunit).mul P.isUnit
+      have h1 : IsUnit (P⁻¹.val * (P.val * A * P⁻¹.val) * P.val) :=
+        (P⁻¹.isUnit.mul hunit).mul P.isUnit
       simpa [Matrix.mul_assoc, ← Units.val_mul] using h1
-    have hdet1 : ¬ IsUnit (P.1 * A * P⁻¹.1).det := fun hd ↦
+    have hdet1 : ¬ IsUnit (P.val * A * P⁻¹.val).det := fun hd ↦
       hnot ((Matrix.isUnit_iff_isUnit_det _).mpr hd)
     have hdet2 : ¬ IsUnit A.det := fun hd ↦ hA ((Matrix.isUnit_iff_isUnit_det _).mpr hd)
     rw [Matrix.nonsing_inv_apply_not_isUnit _ hdet1, Matrix.nonsing_inv_apply_not_isUnit _ hdet2]
     simp
 
 private def conjUnit (Q : GeneralLinearGroup n ℂ) : GeneralLinearGroup n ℂ where
-  val := Q.1.map star
-  inv := Q⁻¹.1.map star
+  val := Q.val.map star
+  inv := Q⁻¹.val.map star
   val_inv := by rw [← map_star_mul_eq, ← Units.val_mul, mul_inv_cancel, Units.val_one, map_star_one]
   inv_val := by rw [← map_star_mul_eq, ← Units.val_mul, inv_mul_cancel, Units.val_one, map_star_one]
 
 /-- Conjugation in `GeneralLinearGroup n ℂ` preserves `Matrix.IsConjReversible`. -/
 theorem isConjReversible_conj_iff (P : GeneralLinearGroup n ℂ) (A : Matrix n n ℂ) :
-    (P.1 * A * P⁻¹.1).IsConjReversible ↔ A.IsConjReversible := by
+    (P.val * A * P⁻¹.val).IsConjReversible ↔ A.IsConjReversible := by
   suffices h : ∀ (Q : GeneralLinearGroup n ℂ) (M : Matrix n n ℂ),
-      M.IsConjReversible → (Q.1 * M * Q⁻¹.1).IsConjReversible from
+      M.IsConjReversible → (Q.val * M * Q⁻¹.val).IsConjReversible from
     ⟨fun hP ↦ by
-      have hback := h P⁻¹ (P.1 * A * P⁻¹.1) hP
+      have hback := h P⁻¹ (P.val * A * P⁻¹.val) hP
       simpa [Matrix.mul_assoc, ← Units.val_mul] using hback, h P A⟩
   intro Q M ⟨hMunit, B, hB⟩
   let Qstar := conjUnit Q
   refine ⟨(Q.isUnit.mul hMunit).mul Q⁻¹.isUnit, Qstar * B * Q⁻¹, ?_⟩
   rw [conj_inv_eq, map_star_mul_eq, map_star_mul_eq]
-  have hQinv : ((Qstar * B * Q⁻¹)⁻¹ : GeneralLinearGroup n ℂ).1 = Q.1 * B⁻¹.1 * Qstar⁻¹.1 := by
+  have hQinv :
+      ((Qstar * B * Q⁻¹)⁻¹ : GeneralLinearGroup n ℂ).val = Q.val * B⁻¹.val * Qstar⁻¹.val := by
     simp [mul_assoc]
   rw [Units.val_mul, Units.val_mul, hQinv]
-  change (Q.1.map star * B.1 * Q⁻¹.1) * (Q.1 * M * Q⁻¹.1) *
-      (Q.1 * B⁻¹.1 * Q⁻¹.1.map star) = Q.1.map star * M⁻¹.map star * Q⁻¹.1.map star
-  calc (Q.1.map star * B.1 * Q⁻¹.1) * (Q.1 * M * Q⁻¹.1) * (Q.1 * B⁻¹.1 * Q⁻¹.1.map star)
-      = Q.1.map star * B.1 * (Q⁻¹.1 * Q.1) * M * (Q⁻¹.1 * Q.1) * B⁻¹.1 * Q⁻¹.1.map star := by
+  change (Q.val.map star * B.val * Q⁻¹.val) * (Q.val * M * Q⁻¹.val) *
+      (Q.val * B⁻¹.val * Q⁻¹.val.map star) = Q.val.map star * M⁻¹.map star * Q⁻¹.val.map star
+  calc (Q.val.map star * B.val * Q⁻¹.val) * (Q.val * M * Q⁻¹.val) *
+        (Q.val * B⁻¹.val * Q⁻¹.val.map star)
+      = Q.val.map star * B.val * (Q⁻¹.val * Q.val) * M *
+          (Q⁻¹.val * Q.val) * B⁻¹.val * Q⁻¹.val.map star := by
         simp only [Matrix.mul_assoc]
-    _ = Q.1.map star * (B.1 * M * B⁻¹.1) * Q⁻¹.1.map star := by
+    _ = Q.val.map star * (B.val * M * B⁻¹.val) * Q⁻¹.val.map star := by
         rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.mul_one, Matrix.mul_one]
         simp only [Matrix.mul_assoc]
-    _ = Q.1.map star * M⁻¹.map star * Q⁻¹.1.map star := by rw [hB]
+    _ = Q.val.map star * M⁻¹.map star * Q⁻¹.val.map star := by rw [hB]
 
 /-- Conjugation in `GeneralLinearGroup n ℂ` preserves `Matrix.IsStronglyConjReversible`. -/
 theorem isStronglyConjReversible_conj_iff (P : GeneralLinearGroup n ℂ) (A : Matrix n n ℂ) :
-    (P.1 * A * P⁻¹.1).IsStronglyConjReversible ↔ A.IsStronglyConjReversible := by
+    (P.val * A * P⁻¹.val).IsStronglyConjReversible ↔ A.IsStronglyConjReversible := by
   suffices h : ∀ (Q : GeneralLinearGroup n ℂ) (M : Matrix n n ℂ),
-      M.IsStronglyConjReversible → (Q.1 * M * Q⁻¹.1).IsStronglyConjReversible from
+      M.IsStronglyConjReversible → (Q.val * M * Q⁻¹.val).IsStronglyConjReversible from
     ⟨fun hP ↦ by
-      have hback := h P⁻¹ (P.1 * A * P⁻¹.1) hP
+      have hback := h P⁻¹ (P.val * A * P⁻¹.val) hP
       simpa [Matrix.mul_assoc, ← Units.val_mul] using hback, h P A⟩
   intro Q M ⟨hMunit, B, hB, hBcon⟩
   let Qstar := conjUnit Q
   refine ⟨(Q.isUnit.mul hMunit).mul Q⁻¹.isUnit, Qstar * B * Q⁻¹, ?_, ?_⟩
   · rw [conj_inv_eq, map_star_mul_eq, map_star_mul_eq]
-    have hQinv : ((Qstar * B * Q⁻¹)⁻¹ : GeneralLinearGroup n ℂ).1 = Q.1 * B⁻¹.1 * Qstar⁻¹.1 := by
+    have hQinv :
+        ((Qstar * B * Q⁻¹)⁻¹ : GeneralLinearGroup n ℂ).val = Q.val * B⁻¹.val * Qstar⁻¹.val := by
       simp [mul_assoc]
     rw [Units.val_mul, Units.val_mul, hQinv]
-    change (Q.1.map star * B.1 * Q⁻¹.1) * (Q.1 * M * Q⁻¹.1) *
-        (Q.1 * B⁻¹.1 * Q⁻¹.1.map star) = Q.1.map star * M⁻¹.map star * Q⁻¹.1.map star
-    calc (Q.1.map star * B.1 * Q⁻¹.1) * (Q.1 * M * Q⁻¹.1) * (Q.1 * B⁻¹.1 * Q⁻¹.1.map star)
-        = Q.1.map star * B.1 * (Q⁻¹.1 * Q.1) * M * (Q⁻¹.1 * Q.1) * B⁻¹.1 * Q⁻¹.1.map star := by
+    change (Q.val.map star * B.val * Q⁻¹.val) * (Q.val * M * Q⁻¹.val) *
+        (Q.val * B⁻¹.val * Q⁻¹.val.map star) = Q.val.map star * M⁻¹.map star * Q⁻¹.val.map star
+    calc (Q.val.map star * B.val * Q⁻¹.val) * (Q.val * M * Q⁻¹.val) *
+          (Q.val * B⁻¹.val * Q⁻¹.val.map star)
+        = Q.val.map star * B.val * (Q⁻¹.val * Q.val) * M *
+            (Q⁻¹.val * Q.val) * B⁻¹.val * Q⁻¹.val.map star := by
           simp only [Matrix.mul_assoc]
-      _ = Q.1.map star * (B.1 * M * B⁻¹.1) * Q⁻¹.1.map star := by
+      _ = Q.val.map star * (B.val * M * B⁻¹.val) * Q⁻¹.val.map star := by
           rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.mul_one, Matrix.mul_one]
           simp only [Matrix.mul_assoc]
-      _ = Q.1.map star * M⁻¹.map star * Q⁻¹.1.map star := by rw [hB]
+      _ = Q.val.map star * M⁻¹.map star * Q⁻¹.val.map star := by rw [hB]
   · have hcon := hBcon.consimilar Qstar
-    have hQstarInv : Qstar⁻¹.1.map star = Q⁻¹.1 := map_star_map_star Q⁻¹.1
+    have hQstarInv : Qstar⁻¹.val.map star = Q⁻¹.val := map_star_map_star Q⁻¹.val
     rw [Units.val_mul, Units.val_mul, ← hQstarInv]
     exact hcon
 
 private lemma gl_coe_inv_eq_inv {U : GeneralLinearGroup n ℂ} :
-    (U⁻¹ : GeneralLinearGroup n ℂ).1 = (U.1)⁻¹ :=
+    (U⁻¹ : GeneralLinearGroup n ℂ).val = (U.val)⁻¹ :=
   (Matrix.inv_eq_right_inv (by rw [← Units.val_mul, mul_inv_cancel, Units.val_one])).symm
 
 /-- A complex square matrix `A : Matrix n n ℂ` is strongly $c$-reversible in `GL n ℂ` if and
@@ -569,15 +582,15 @@ theorem isStronglyConjReversible_iff_isProdConinvolutory_two (A : Matrix n n ℂ
   constructor
   · rintro ⟨hA, B, hB, hBcon⟩
     have hdetA : IsUnit A.det := (Matrix.isUnit_iff_isUnit_det A).mp hA
-    have hBinv : (B⁻¹ : GeneralLinearGroup n ℂ).1 = B.1.map star := by
+    have hBinv : (B⁻¹ : GeneralLinearGroup n ℂ).val = B.val.map star := by
       rw [gl_coe_inv_eq_inv]
       exact hBcon.inv_eq_map_star
-    have hBA : B.1 * A = A⁻¹.map star * B.1 := by
-      calc B.1 * A = B.1 * A * (B⁻¹.1 * B.1) := by
+    have hBA : B.val * A = A⁻¹.map star * B.val := by
+      calc B.val * A = B.val * A * (B⁻¹.val * B.val) := by
             rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.mul_one]
-        _ = (B.1 * A * B⁻¹.1) * B.1 := by simp only [Matrix.mul_assoc]
-        _ = A⁻¹.map star * B.1 := by rw [hB]
-    refine ⟨[B⁻¹.1, A⁻¹.map star * B.1], rfl, ?_, ?_⟩
+        _ = (B.val * A * B⁻¹.val) * B.val := by simp only [Matrix.mul_assoc]
+        _ = A⁻¹.map star * B.val := by rw [hB]
+    refine ⟨[B⁻¹.val, A⁻¹.map star * B.val], rfl, ?_, ?_⟩
     · intro T hT
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hT
       rcases hT with rfl | rfl
@@ -585,11 +598,11 @@ theorem isStronglyConjReversible_iff_isProdConinvolutory_two (A : Matrix n n ℂ
         exact hBcon.map_star
       · rw [isConinvolutory_iff, map_star_mul_eq, map_star_map_star]
         have hAA : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A hdetA
-        calc A⁻¹.map star * B.1 * (A⁻¹ * B.1.map star)
-            = (A⁻¹.map star * B.1) * A⁻¹ * B.1.map star := by simp only [Matrix.mul_assoc]
-          _ = (B.1 * A) * A⁻¹ * B.1.map star := by rw [← hBA]
-          _ = B.1 * (A * A⁻¹) * B.1.map star := by simp only [Matrix.mul_assoc]
-          _ = B.1 * B.1.map star := by rw [hAA, Matrix.mul_one]
+        calc A⁻¹.map star * B.val * (A⁻¹ * B.val.map star)
+            = (A⁻¹.map star * B.val) * A⁻¹ * B.val.map star := by simp only [Matrix.mul_assoc]
+          _ = (B.val * A) * A⁻¹ * B.val.map star := by rw [← hBA]
+          _ = B.val * (A * A⁻¹) * B.val.map star := by simp only [Matrix.mul_assoc]
+          _ = B.val * B.val.map star := by rw [hAA, Matrix.mul_one]
           _ = 1 := hBcon
     · simp only [List.prod_cons, List.prod_nil, Matrix.mul_one, ← hBA, ← Matrix.mul_assoc,
         ← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul]
@@ -601,24 +614,24 @@ theorem isStronglyConjReversible_iff_isProdConinvolutory_two (A : Matrix n n ℂ
     simp only [List.prod_cons, List.prod_nil, Matrix.mul_one]
     let U₁ : GeneralLinearGroup n ℂ := hT₁.isUnit.unit
     let U₂ : GeneralLinearGroup n ℂ := hT₂.isUnit.unit
-    have hT₁_inv : (U₁⁻¹ : GeneralLinearGroup n ℂ).1 = T₁.map star := by
+    have hT₁_inv : (U₁⁻¹ : GeneralLinearGroup n ℂ).val = T₁.map star := by
       rw [gl_coe_inv_eq_inv]
       exact hT₁.inv_eq_map_star
-    have hT₂_inv : (U₂⁻¹ : GeneralLinearGroup n ℂ).1 = T₂.map star := by
+    have hT₂_inv : (U₂⁻¹ : GeneralLinearGroup n ℂ).val = T₂.map star := by
       rw [gl_coe_inv_eq_inv]
       exact hT₂.inv_eq_map_star
     refine ⟨hT₁.isUnit.mul hT₂.isUnit, U₁⁻¹, ?_, ?_⟩
-    · have hprod_inv : (T₁ * T₂)⁻¹ = U₂⁻¹.1 * U₁⁻¹.1 := by
+    · have hprod_inv : (T₁ * T₂)⁻¹ = U₂⁻¹.val * U₁⁻¹.val := by
         refine Matrix.inv_eq_right_inv ?_
-        calc T₁ * T₂ * (U₂⁻¹.1 * U₁⁻¹.1)
-            = T₁ * (T₂ * U₂⁻¹.1) * U₁⁻¹.1 := by simp only [Matrix.mul_assoc]
-          _ = T₁ * U₁⁻¹.1 := by
-              have : T₂ * U₂⁻¹.1 = 1 := by
-                change U₂.1 * U₂⁻¹.1 = 1
+        calc T₁ * T₂ * (U₂⁻¹.val * U₁⁻¹.val)
+            = T₁ * (T₂ * U₂⁻¹.val) * U₁⁻¹.val := by simp only [Matrix.mul_assoc]
+          _ = T₁ * U₁⁻¹.val := by
+              have : T₂ * U₂⁻¹.val = 1 := by
+                change U₂.val * U₂⁻¹.val = 1
                 rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
               rw [this, Matrix.mul_one]
           _ = 1 := by
-              change U₁.1 * U₁⁻¹.1 = 1
+              change U₁.val * U₁⁻¹.val = 1
               rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
       rw [hprod_inv, map_star_mul_eq, hT₁_inv, hT₂_inv, map_star_map_star, map_star_map_star,
         inv_inv]
@@ -636,12 +649,12 @@ section PascalInvolution
 /-- The `m × m` upper-triangular real Pascal involution `B_m` with entries
 `(B_m)_{i,j} = (-1)^j * Nat.choose j i` for `i ≤ j` and `0` for `i > j`. -/
 def pascalInvolution (m : ℕ) : Matrix (Fin m) (Fin m) ℂ :=
-  Matrix.of fun i j ↦ if i.1 ≤ j.1 then (-1 : ℂ) ^ j.1 * (Nat.choose j.1 i.1 : ℂ) else 0
+  Matrix.of fun i j ↦ if i.val ≤ j.val then (-1 : ℂ) ^ j.val * (Nat.choose j.val i.val : ℂ) else 0
 
 /-- Definitional expansion of `Matrix.pascalInvolution`. -/
 theorem pascalInvolution_def (m : ℕ) :
     pascalInvolution m = Matrix.of fun i j ↦
-      if i.1 ≤ j.1 then (-1 : ℂ) ^ j.1 * (Nat.choose j.1 i.1 : ℂ) else 0 := rfl
+      if i.val ≤ j.val then (-1 : ℂ) ^ j.val * (Nat.choose j.val i.val : ℂ) else 0 := rfl
 
 /-- `Matrix.pascalInvolution m` has real entries and is fixed under entrywise conjugation. -/
 theorem pascalInvolution_map_star (m : ℕ) :
@@ -656,36 +669,36 @@ theorem pascalInvolution_mul_self (m : ℕ) :
     pascalInvolution m * pascalInvolution m = 1 := by
   ext i k
   rw [Matrix.mul_apply, Matrix.one_apply]
-  by_cases hik : i.1 ≤ k.1
+  by_cases hik : i.val ≤ k.val
   · have hfilt : ∑ j : Fin m, pascalInvolution m i j * pascalInvolution m j k =
-        ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ i.1 ≤ j.1 ∧ j.1 ≤ k.1),
+        ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ i.val ≤ j.val ∧ j.val ≤ k.val),
           pascalInvolution m i j * pascalInvolution m j k := by
       rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
-        (fun j : Fin m ↦ i.1 ≤ j.1 ∧ j.1 ≤ k.1)]
-      have hzero : ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ (i.1 ≤ j.1 ∧ j.1 ≤ k.1)),
+        (fun j : Fin m ↦ i.val ≤ j.val ∧ j.val ≤ k.val)]
+      have hzero : ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ ¬ (i.val ≤ j.val ∧ j.val ≤ k.val)),
           pascalInvolution m i j * pascalInvolution m j k = 0 := by
         refine Finset.sum_eq_zero fun j hj ↦ ?_
-        have hnot : ¬ (i.1 ≤ j.1 ∧ j.1 ≤ k.1) := (Finset.mem_filter.mp hj).2
+        have hnot : ¬ (i.val ≤ j.val ∧ j.val ≤ k.val) := (Finset.mem_filter.mp hj).2
         simp only [pascalInvolution, Matrix.of_apply]
-        by_cases hij : i.1 ≤ j.1
-        · have hjk : ¬ j.1 ≤ k.1 := fun h ↦ hnot ⟨hij, h⟩
+        by_cases hij : i.val ≤ j.val
+        · have hjk : ¬ j.val ≤ k.val := fun h ↦ hnot ⟨hij, h⟩
           simp [hij, hjk]
         · simp [hij]
       rw [hzero, add_zero]
     rw [hfilt]
-    have hreindex : ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ i.1 ≤ j.1 ∧ j.1 ≤ k.1),
+    have hreindex : ∑ j ∈ Finset.univ.filter (fun j : Fin m ↦ i.val ≤ j.val ∧ j.val ≤ k.val),
         pascalInvolution m i j * pascalInvolution m j k =
-        (-1 : ℂ) ^ k.1 * (Nat.choose k.1 i.1 : ℂ) *
-          ∑ r ∈ Finset.range (k.1 - i.1 + 1),
-            (-1 : ℂ) ^ (i.1 + r) * (Nat.choose (k.1 - i.1) r : ℂ) := by
+        (-1 : ℂ) ^ k.val * (Nat.choose k.val i.val : ℂ) *
+          ∑ r ∈ Finset.range (k.val - i.val + 1),
+            (-1 : ℂ) ^ (i.val + r) * (Nat.choose (k.val - i.val) r : ℂ) := by
       rw [Finset.mul_sum]
-      refine Finset.sum_nbij' (fun j : Fin m ↦ j.1 - i.1)
-        (fun r ↦ ⟨min (i.1 + r) (m - 1), by have := k.isLt; omega⟩) ?_ ?_ ?_ ?_ ?_
+      refine Finset.sum_nbij' (fun j : Fin m ↦ j.val - i.val)
+        (fun r ↦ ⟨min (i.val + r) (m - 1), by have := k.isLt; omega⟩) ?_ ?_ ?_ ?_ ?_
       · intro j hj
         have hbounds := (Finset.mem_filter.mp hj).2
         exact Finset.mem_range.mpr (by omega)
       · intro r hr
-        have hr' : r < k.1 - i.1 + 1 := Finset.mem_range.mp hr
+        have hr' : r < k.val - i.val + 1 := Finset.mem_range.mp hr
         have hk := k.isLt
         have hi := i.isLt
         exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp only; omega, by dsimp only; omega⟩
@@ -694,50 +707,50 @@ theorem pascalInvolution_mul_self (m : ℕ) :
         have hj_lt := j.isLt
         exact Fin.ext (by dsimp only; omega)
       · intro r hr
-        have hr' : r < k.1 - i.1 + 1 := Finset.mem_range.mp hr
+        have hr' : r < k.val - i.val + 1 := Finset.mem_range.mp hr
         have hk := k.isLt
         dsimp only
         omega
       · intro j hj
         have hbounds := (Finset.mem_filter.mp hj).2
         simp only [pascalInvolution, Matrix.of_apply, ite_eq_left hbounds.1, ite_eq_left hbounds.2]
-        have hch : Nat.choose k.1 j.1 * Nat.choose j.1 i.1 =
-            Nat.choose k.1 i.1 * Nat.choose (k.1 - i.1) (j.1 - i.1) :=
-          Nat.choose_mul (n := k.1) hbounds.1
-        have hchC : (Nat.choose k.1 j.1 : ℂ) * (Nat.choose j.1 i.1 : ℂ) =
-            (Nat.choose k.1 i.1 : ℂ) * (Nat.choose (k.1 - i.1) (j.1 - i.1) : ℂ) := by
+        have hch : Nat.choose k.val j.val * Nat.choose j.val i.val =
+            Nat.choose k.val i.val * Nat.choose (k.val - i.val) (j.val - i.val) :=
+          Nat.choose_mul (n := k.val) hbounds.1
+        have hchC : (Nat.choose k.val j.val : ℂ) * (Nat.choose j.val i.val : ℂ) =
+            (Nat.choose k.val i.val : ℂ) * (Nat.choose (k.val - i.val) (j.val - i.val) : ℂ) := by
           exact_mod_cast hch
-        have hexp : i.1 + (j.1 - i.1) = j.1 := by omega
+        have hexp : i.val + (j.val - i.val) = j.val := by omega
         rw [hexp]
-        calc (-1 : ℂ) ^ j.1 * (Nat.choose j.1 i.1 : ℂ) *
-              ((-1 : ℂ) ^ k.1 * (Nat.choose k.1 j.1 : ℂ))
-            = (-1 : ℂ) ^ k.1 * ((-1 : ℂ) ^ j.1 *
-                ((Nat.choose k.1 j.1 : ℂ) * (Nat.choose j.1 i.1 : ℂ))) := by ring
-          _ = (-1 : ℂ) ^ k.1 * (Nat.choose k.1 i.1 : ℂ) *
-                ((-1 : ℂ) ^ j.1 * (Nat.choose (k.1 - i.1) (j.1 - i.1) : ℂ)) := by
+        calc (-1 : ℂ) ^ j.val * (Nat.choose j.val i.val : ℂ) *
+              ((-1 : ℂ) ^ k.val * (Nat.choose k.val j.val : ℂ))
+            = (-1 : ℂ) ^ k.val * ((-1 : ℂ) ^ j.val *
+                ((Nat.choose k.val j.val : ℂ) * (Nat.choose j.val i.val : ℂ))) := by ring
+          _ = (-1 : ℂ) ^ k.val * (Nat.choose k.val i.val : ℂ) *
+                ((-1 : ℂ) ^ j.val * (Nat.choose (k.val - i.val) (j.val - i.val) : ℂ)) := by
               rw [hchC]; ring
     rw [hreindex]
     rcases eq_or_ne i k with rfl | hne
     · simp only [Nat.sub_self, Nat.choose_self, Nat.cast_one, mul_one, zero_add,
         Finset.sum_range_one, add_zero, ite_true]
       rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
-    · have hlt : i.1 < k.1 := lt_of_le_of_ne hik (fun h ↦ hne (Fin.ext h))
-      have halt : ∑ r ∈ Finset.range (k.1 - i.1 + 1),
-          (-1 : ℂ) ^ (i.1 + r) * (Nat.choose (k.1 - i.1) r : ℂ) = 0 := by
-        have hfactor : ∑ r ∈ Finset.range (k.1 - i.1 + 1),
-            (-1 : ℂ) ^ (i.1 + r) * (Nat.choose (k.1 - i.1) r : ℂ) =
-            (-1 : ℂ) ^ i.1 * ∑ r ∈ Finset.range (k.1 - i.1 + 1),
-              (-1 : ℂ) ^ r * (Nat.choose (k.1 - i.1) r : ℂ) := by
+    · have hlt : i.val < k.val := lt_of_le_of_ne hik (fun h ↦ hne (Fin.ext h))
+      have halt : ∑ r ∈ Finset.range (k.val - i.val + 1),
+          (-1 : ℂ) ^ (i.val + r) * (Nat.choose (k.val - i.val) r : ℂ) = 0 := by
+        have hfactor : ∑ r ∈ Finset.range (k.val - i.val + 1),
+            (-1 : ℂ) ^ (i.val + r) * (Nat.choose (k.val - i.val) r : ℂ) =
+            (-1 : ℂ) ^ i.val * ∑ r ∈ Finset.range (k.val - i.val + 1),
+              (-1 : ℂ) ^ r * (Nat.choose (k.val - i.val) r : ℂ) := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun r _ ↦ ?_
           rw [pow_add]
           ring
         rw [hfactor]
-        have hbin : ∑ r ∈ Finset.range (k.1 - i.1 + 1),
-            (-1 : ℤ) ^ r * (Nat.choose (k.1 - i.1) r : ℤ) = 0 :=
+        have hbin : ∑ r ∈ Finset.range (k.val - i.val + 1),
+            (-1 : ℤ) ^ r * (Nat.choose (k.val - i.val) r : ℤ) = 0 :=
           Int.alternating_sum_range_choose_of_ne (by omega)
-        have hbinC : ∑ r ∈ Finset.range (k.1 - i.1 + 1),
-            (-1 : ℂ) ^ r * (Nat.choose (k.1 - i.1) r : ℂ) = 0 := by
+        have hbinC : ∑ r ∈ Finset.range (k.val - i.val + 1),
+            (-1 : ℂ) ^ r * (Nat.choose (k.val - i.val) r : ℂ) = 0 := by
           exact_mod_cast hbin
         rw [hbinC, mul_zero]
       rw [halt, mul_zero, ite_eq_right hne]
@@ -745,8 +758,8 @@ theorem pascalInvolution_mul_self (m : ℕ) :
     rw [ite_eq_right hne]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     simp only [pascalInvolution, Matrix.of_apply]
-    by_cases hij : i.1 ≤ j.1
-    · have hjk : ¬ j.1 ≤ k.1 := by omega
+    by_cases hij : i.val ≤ j.val
+    · have hjk : ¬ j.val ≤ k.val := by omega
       simp [hij, hjk]
     · simp [hij]
 
@@ -756,45 +769,45 @@ theorem isConinvolutory_pascalInvolution (m : ℕ) :
   rw [isConinvolutory_iff, pascalInvolution_map_star, pascalInvolution_mul_self]
 
 private lemma jordanBlock_zero_mul_apply (m : ℕ) (M : Matrix (Fin m) (Fin m) ℂ) (i k : Fin m) :
-    (jordanBlock 0 m * M) i k = if h : i.1 + 1 < m then M ⟨i.1 + 1, h⟩ k else 0 := by
+    (jordanBlock 0 m * M) i k = if h : i.val + 1 < m then M ⟨i.val + 1, h⟩ k else 0 := by
   rw [Matrix.mul_apply]
-  by_cases hi : i.1 + 1 < m
+  by_cases hi : i.val + 1 < m
   · rw [dite_eq_left hi]
-    rw [Finset.sum_eq_single ⟨i.1 + 1, hi⟩]
-    · have hne : i ≠ ⟨i.1 + 1, hi⟩ := fun h ↦ by
+    rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩]
+    · have hne : i ≠ ⟨i.val + 1, hi⟩ := fun h ↦ by
         have := congrArg Fin.val h
         dsimp only at this
         omega
       simp [jordanBlock_apply, hne]
     · intro j _ hj
-      have hne : i.1 + 1 ≠ j.1 := fun h ↦ hj (Fin.ext h.symm)
+      have hne : i.val + 1 ≠ j.val := fun h ↦ hj (Fin.ext h.symm)
       simp [jordanBlock_apply, hne]
     · intro hnot
       exact (hnot (Finset.mem_univ _)).elim
   · rw [dite_eq_right hi]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : i.1 + 1 ≠ j.1 := by have := j.isLt; omega
+    have hne : i.val + 1 ≠ j.val := by have := j.isLt; omega
     simp [jordanBlock_apply, hne]
 
 private lemma mul_jordanBlock_zero_apply (m : ℕ) (M : Matrix (Fin m) (Fin m) ℂ) (i k : Fin m) :
-    (M * jordanBlock 0 m) i k = if h : 0 < k.1 then M i ⟨k.1 - 1, by omega⟩ else 0 := by
+    (M * jordanBlock 0 m) i k = if h : 0 < k.val then M i ⟨k.val - 1, by omega⟩ else 0 := by
   rw [Matrix.mul_apply]
-  by_cases hk : 0 < k.1
+  by_cases hk : 0 < k.val
   · rw [dite_eq_left hk]
-    rw [Finset.sum_eq_single ⟨k.1 - 1, by omega⟩]
-    · have hne : (⟨k.1 - 1, by omega⟩ : Fin m) ≠ k := fun h ↦ by
+    rw [Finset.sum_eq_single ⟨k.val - 1, by omega⟩]
+    · have hne : (⟨k.val - 1, by omega⟩ : Fin m) ≠ k := fun h ↦ by
         have := congrArg Fin.val h
         dsimp only at this
         omega
-      simp [jordanBlock_apply, hne, show k.1 - 1 + 1 = k.1 by omega]
+      simp [jordanBlock_apply, hne, show k.val - 1 + 1 = k.val by omega]
     · intro j _ hj
-      have hne : j.1 + 1 ≠ k.1 := fun h ↦ hj (Fin.ext (by dsimp only; omega))
+      have hne : j.val + 1 ≠ k.val := fun h ↦ hj (Fin.ext (by dsimp only; omega))
       simp [jordanBlock_apply, hne]
     · intro hnot
       exact (hnot (Finset.mem_univ _)).elim
   · rw [dite_eq_right hk]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
-    have hne : j.1 + 1 ≠ k.1 := by omega
+    have hne : j.val + 1 ≠ k.val := by omega
     simp [jordanBlock_apply, hne]
 
 /-- Conjugating `jordanBlock 1 m` by `pascalInvolution m` yields `(jordanBlock 1 m)⁻¹`. -/
@@ -815,48 +828,48 @@ theorem pascalInvolution_mul_jordanBlock_one_mul_self (m : ℕ) :
     rw [Matrix.add_apply, Matrix.add_apply, Matrix.zero_apply,
       mul_jordanBlock_zero_apply m (N * B), jordanBlock_zero_mul_apply,
       mul_jordanBlock_zero_apply]
-    by_cases hk : 0 < k.1
+    by_cases hk : 0 < k.val
     · rw [dite_eq_left hk, dite_eq_left hk, jordanBlock_zero_mul_apply]
-      by_cases hi : i.1 + 1 < m
+      by_cases hi : i.val + 1 < m
       · rw [dite_eq_left hi, dite_eq_left hi]
         simp only [B, pascalInvolution, Matrix.of_apply]
-        by_cases h1 : i.1 + 1 ≤ k.1
+        by_cases h1 : i.val + 1 ≤ k.val
         · have hi_lt := i.isLt
           have hk_lt := k.isLt
-          have h2 : i.1 ≤ k.1 - 1 := by omega
-          have hk_eq : k.1 = (k.1 - 1) + 1 := by omega
-          by_cases h3 : i.1 + 1 ≤ k.1 - 1
+          have h2 : i.val ≤ k.val - 1 := by omega
+          have hk_eq : k.val = (k.val - 1) + 1 := by omega
+          by_cases h3 : i.val + 1 ≤ k.val - 1
           · rw [ite_eq_left h1, ite_eq_left h2, ite_eq_left h3]
-            have hch : Nat.choose k.1 (i.1 + 1) =
-                Nat.choose (k.1 - 1) i.1 + Nat.choose (k.1 - 1) (i.1 + 1) := by
+            have hch : Nat.choose k.val (i.val + 1) =
+                Nat.choose (k.val - 1) i.val + Nat.choose (k.val - 1) (i.val + 1) := by
               conv_lhs => rw [hk_eq]
-              exact Nat.choose_succ_succ (k.1 - 1) i.1
-            have hchC : (Nat.choose k.1 (i.1 + 1) : ℂ) =
-                (Nat.choose (k.1 - 1) i.1 : ℂ) + (Nat.choose (k.1 - 1) (i.1 + 1) : ℂ) := by
+              exact Nat.choose_succ_succ (k.val - 1) i.val
+            have hchC : (Nat.choose k.val (i.val + 1) : ℂ) =
+                (Nat.choose (k.val - 1) i.val : ℂ) + (Nat.choose (k.val - 1) (i.val + 1) : ℂ) := by
               exact_mod_cast hch
             rw [hchC]
             conv_lhs => rw [hk_eq, pow_succ']
             simp only [Nat.add_sub_cancel]
             ring
-          · have heq : k.1 = i.1 + 1 := by omega
+          · have heq : k.val = i.val + 1 := by omega
             rw [ite_eq_left h1, ite_eq_left h2, ite_eq_right h3, heq]
             simp only [Nat.add_sub_cancel, Nat.choose_self, Nat.cast_one, mul_one, add_zero,
               pow_succ']
             ring
-        · have h2 : ¬ i.1 ≤ k.1 - 1 := by omega
-          have h3 : ¬ i.1 + 1 ≤ k.1 - 1 := by omega
+        · have h2 : ¬ i.val ≤ k.val - 1 := by omega
+          have h3 : ¬ i.val + 1 ≤ k.val - 1 := by omega
           simp [h1, h2, h3]
       · rw [dite_eq_right hi, dite_eq_right hi]
         simp only [B, pascalInvolution, Matrix.of_apply, zero_add, add_zero]
         have hi_lt := i.isLt
         have hk_lt := k.isLt
-        have hnot : ¬ i.1 ≤ k.1 - 1 := by omega
+        have hnot : ¬ i.val ≤ k.val - 1 := by omega
         rw [ite_eq_right hnot]
     · rw [dite_eq_right hk, dite_eq_right hk]
-      by_cases hi : i.1 + 1 < m
+      by_cases hi : i.val + 1 < m
       · rw [dite_eq_left hi]
         simp only [B, pascalInvolution, Matrix.of_apply, add_zero]
-        have hnot : ¬ i.1 + 1 ≤ k.1 := by omega
+        have hnot : ¬ i.val + 1 ≤ k.val := by omega
         simp [hnot]
       · simp [hi]
   have hJBJ : jordanBlock 1 m * B * jordanBlock 1 m = B := by
@@ -886,7 +899,7 @@ variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- Being a product of two coninvolutions is invariant under `GL` conjugation. -/
 theorem isProdConinvolutory_two_conj_iff (P : GeneralLinearGroup n ℂ) (A : Matrix n n ℂ) :
-    (P.1 * A * P⁻¹.1).IsProdConinvolutory 2 ↔ A.IsProdConinvolutory 2 := by
+    (P.val * A * P⁻¹.val).IsProdConinvolutory 2 ↔ A.IsProdConinvolutory 2 := by
   rw [← isStronglyConjReversible_iff_isProdConinvolutory_two,
     ← isStronglyConjReversible_iff_isProdConinvolutory_two, isStronglyConjReversible_conj_iff]
 
@@ -913,25 +926,25 @@ theorem isProdConinvolutory_four_iff_exists_mul_two (A : Matrix n n ℂ) :
 
 /-- Being a product of four coninvolutions is invariant under `GL` conjugation. -/
 theorem isProdConinvolutory_four_conj_iff (P : GeneralLinearGroup n ℂ) (A : Matrix n n ℂ) :
-    (P.1 * A * P⁻¹.1).IsProdConinvolutory 4 ↔ A.IsProdConinvolutory 4 := by
+    (P.val * A * P⁻¹.val).IsProdConinvolutory 4 ↔ A.IsProdConinvolutory 4 := by
   rw [isProdConinvolutory_four_iff_exists_mul_two, isProdConinvolutory_four_iff_exists_mul_two]
   constructor
   · rintro ⟨B₁, B₂, h₁, h₂, hEq⟩
-    refine ⟨P⁻¹.1 * B₁ * P.1, P⁻¹.1 * B₂ * P.1, ?_, ?_, ?_⟩
+    refine ⟨P⁻¹.val * B₁ * P.val, P⁻¹.val * B₂ * P.val, ?_, ?_, ?_⟩
     · simpa [inv_inv] using (isProdConinvolutory_two_conj_iff P⁻¹ B₁).mpr h₁
     · simpa [inv_inv] using (isProdConinvolutory_two_conj_iff P⁻¹ B₂).mpr h₂
-    · calc A = (P⁻¹.1 * P.1) * A * (P⁻¹.1 * P.1) := by
+    · calc A = (P⁻¹.val * P.val) * A * (P⁻¹.val * P.val) := by
               rw [← Units.val_mul, inv_mul_cancel, Units.val_one, Matrix.one_mul, Matrix.mul_one]
-        _ = P⁻¹.1 * (P.1 * A * P⁻¹.1) * P.1 := by simp only [Matrix.mul_assoc]
-        _ = P⁻¹.1 * (B₁ * B₂) * P.1 := by rw [hEq]
-        _ = (P⁻¹.1 * B₁ * P.1) * (P⁻¹.1 * B₂ * P.1) := by
-              simp only [Matrix.mul_assoc, ← Matrix.mul_assoc P.1 P⁻¹.1, Units.mul_inv,
+        _ = P⁻¹.val * (P.val * A * P⁻¹.val) * P.val := by simp only [Matrix.mul_assoc]
+        _ = P⁻¹.val * (B₁ * B₂) * P.val := by rw [hEq]
+        _ = (P⁻¹.val * B₁ * P.val) * (P⁻¹.val * B₂ * P.val) := by
+              simp only [Matrix.mul_assoc, ← Matrix.mul_assoc P.val P⁻¹.val, Units.mul_inv,
                 Matrix.one_mul]
   · rintro ⟨A₁, A₂, h₁, h₂, rfl⟩
-    refine ⟨P.1 * A₁ * P⁻¹.1, P.1 * A₂ * P⁻¹.1,
+    refine ⟨P.val * A₁ * P⁻¹.val, P.val * A₂ * P⁻¹.val,
       (isProdConinvolutory_two_conj_iff P A₁).mpr h₁,
       (isProdConinvolutory_two_conj_iff P A₂).mpr h₂, ?_⟩
-    simp only [Matrix.mul_assoc, ← Matrix.mul_assoc P⁻¹.1 P.1, Units.inv_mul, Matrix.one_mul]
+    simp only [Matrix.mul_assoc, ← Matrix.mul_assoc P⁻¹.val P.val, Units.inv_mul, Matrix.one_mul]
 
 omit [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] in
 private lemma reindex_map_star (e : m ≃ n) (A : Matrix m m ℂ) :
@@ -963,18 +976,18 @@ theorem isConjReversible_reindex_iff (e : m ≃ n) (A : Matrix m m ℂ) :
       simpa using h1
     refine ⟨hAunit, φGL.symm B, ?_⟩
     apply φ.injective
-    have hBval : φ (φGL.symm B).1 = B.1 := by
-      change (φGL (φGL.symm B)).1 = B.1
+    have hBval : φ (φGL.symm B).val = B.val := by
+      change (φGL (φGL.symm B)).val = B.val
       rw [MulEquiv.apply_symm_apply]
-    have hBinv : φ (φGL.symm B)⁻¹.1 = B⁻¹.1 := by
-      change (φGL (φGL.symm B)⁻¹).1 = B⁻¹.1
+    have hBinv : φ (φGL.symm B)⁻¹.val = B⁻¹.val := by
+      change (φGL (φGL.symm B)⁻¹).val = B⁻¹.val
       rw [map_inv, MulEquiv.apply_symm_apply]
     rw [map_mul, map_mul, hBval, hBinv]
-    change B.1 * A.reindex e e * B⁻¹.1 = (A⁻¹.map star).reindex e e
+    change B.val * A.reindex e e * B⁻¹.val = (A⁻¹.map star).reindex e e
     rw [hB, reindex_inv_eq, reindex_map_star]
   · rintro ⟨hunit, B, hB⟩
     refine ⟨hunit.map φ, φGL B, ?_⟩
-    change φ B.1 * φ A * φ B⁻¹.1 = (φ A)⁻¹.map star
+    change φ B.val * φ A * φ B⁻¹.val = (φ A)⁻¹.map star
     rw [← map_mul, ← map_mul, hB]
     change (A⁻¹.map star).reindex e e = (A.reindex e e)⁻¹.map star
     rw [reindex_inv_eq, reindex_map_star]
@@ -991,23 +1004,23 @@ theorem isStronglyConjReversible_reindex_iff (e : m ≃ n) (A : Matrix m m ℂ) 
       simpa using h1
     refine ⟨hAunit, φGL.symm B, ?_, ?_⟩
     · apply φ.injective
-      have hBval : φ (φGL.symm B).1 = B.1 := by
-        change (φGL (φGL.symm B)).1 = B.1
+      have hBval : φ (φGL.symm B).val = B.val := by
+        change (φGL (φGL.symm B)).val = B.val
         rw [MulEquiv.apply_symm_apply]
-      have hBinv : φ (φGL.symm B)⁻¹.1 = B⁻¹.1 := by
-        change (φGL (φGL.symm B)⁻¹).1 = B⁻¹.1
+      have hBinv : φ (φGL.symm B)⁻¹.val = B⁻¹.val := by
+        change (φGL (φGL.symm B)⁻¹).val = B⁻¹.val
         rw [map_inv, MulEquiv.apply_symm_apply]
       rw [map_mul, map_mul, hBval, hBinv]
-      change B.1 * A.reindex e e * B⁻¹.1 = (A⁻¹.map star).reindex e e
+      change B.val * A.reindex e e * B⁻¹.val = (A⁻¹.map star).reindex e e
       rw [hB, reindex_inv_eq, reindex_map_star]
-    · have hBval : ((φGL.symm B).1).reindex e e = B.1 := by
-        change (φGL (φGL.symm B)).1 = B.1
+    · have hBval : ((φGL.symm B).val).reindex e e = B.val := by
+        change (φGL (φGL.symm B)).val = B.val
         rw [MulEquiv.apply_symm_apply]
-      have hBcon' : (((φGL.symm B).1).reindex e e).IsConinvolutory := by rwa [hBval]
+      have hBcon' : (((φGL.symm B).val).reindex e e).IsConinvolutory := by rwa [hBval]
       exact (isConinvolutory_reindex_iff e _).mp hBcon'
   · rintro ⟨hunit, B, hB, hBcon⟩
-    refine ⟨hunit.map φ, φGL B, ?_, (isConinvolutory_reindex_iff e B.1).mpr hBcon⟩
-    change φ B.1 * φ A * φ B⁻¹.1 = (φ A)⁻¹.map star
+    refine ⟨hunit.map φ, φGL B, ?_, (isConinvolutory_reindex_iff e B.val).mpr hBcon⟩
+    change φ B.val * φ A * φ B⁻¹.val = (φ A)⁻¹.map star
     rw [← map_mul, ← map_mul, hB]
     change (A⁻¹.map star).reindex e e = (A.reindex e e)⁻¹.map star
     rw [reindex_inv_eq, reindex_map_star]
@@ -1062,8 +1075,8 @@ theorem isStronglyConjReversible_fromBlocks {A : Matrix m m ℂ} {D : Matrix n n
     rw [Matrix.fromBlocks_multiply]
     simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add,
       Matrix.mul_nonsing_inv A hAdet, Matrix.mul_nonsing_inv D hDdet, Matrix.fromBlocks_one]
-  let Bmat := Matrix.fromBlocks B₁.1 0 0 B₂.1
-  let Binv := Matrix.fromBlocks B₁⁻¹.1 0 0 B₂⁻¹.1
+  let Bmat := Matrix.fromBlocks B₁.val 0 0 B₂.val
+  let Binv := Matrix.fromBlocks B₁⁻¹.val 0 0 B₂⁻¹.val
   have hBB : Bmat * Binv = 1 := by
     simp [Bmat, Binv, Matrix.fromBlocks_multiply, Matrix.fromBlocks_one]
   have hBB' : Binv * Bmat = 1 := by
@@ -1124,7 +1137,7 @@ section Witnesses
 /-- An explicit `2 × 2` real involutory (hence coninvolutory) matrix that is not unitary. -/
 def nonUnitaryConinvolutionTwo : Matrix (Fin 2) (Fin 2) ℂ :=
   Matrix.of fun i j ↦
-    match i.1, j.1 with
+    match i.val, j.val with
     | 0, 0 => 2
     | 0, 1 => 3
     | 1, 0 => -1

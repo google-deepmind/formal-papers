@@ -38,6 +38,11 @@ extensionality on decomposable elements, and orthogonal coordinate-subspace exte
 * `exteriorPower.norm_sq_eq_sum_norm_map_starProjection_span`,
   `exteriorPower.norm_sq_eq_sum_norm_map_starProjection_span_complex`: Parseval identity over
   coordinate-subspace projections.
+
+## References
+
+* André L. G. Mandolesi, *Hermitian Geometry of Complex Multivectors, Determinants and
+  Orientations*, arXiv:2403.17022 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public noncomputable section
@@ -93,10 +98,10 @@ private lemma complexInnerForm_ιMulti_ιMulti [FiniteDimensional ℂ E] (u v : 
     simp only [complexInnerForm, map_sum, map_mul, starRingEnd_apply, star_star]
     exact Finset.sum_congr rfl fun s _ ↦ mul_comm _ _
   add_left x y z := by
-    simp only [complexInnerForm, map_add, Finsupp.coe_add, Pi.add_apply, star_add, add_mul,
+    simp only [complexInnerForm, map_add, FunLike.coe_add, Pi.add_apply, star_add, add_mul,
       Finset.sum_add_distrib]
   smul_left x y c := by
-    simp only [complexInnerForm, map_smul, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul,
+    simp only [complexInnerForm, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
       star_mul', mul_assoc, Finset.mul_sum, starRingEnd_apply]
   re_inner_nonneg x := by
     rw [complexInnerForm, map_sum]
@@ -290,8 +295,8 @@ private lemma map_starProjection_span_basis_eq_aux {𝕜 E I : Type*} [RCLike �
     ext t
     rw [basis_repr_apply, map_apply_ιMulti, ιMultiDual_apply_ιMulti, map_smul, Basis.repr_self,
       Finsupp.smul_single, Finsupp.single_apply]
-    by_cases hts : s = t
-    · subst hts
+    by_cases hts : t = s
+    · subst t
       simp only [ite_true, smul_eq_mul, mul_one, basis_repr_apply, ιMultiDual_apply_ιMulti]
       refine congrArg Matrix.det (Matrix.ext fun i j ↦ ?_)
       simp only [Matrix.of_apply, Function.comp_apply]
@@ -311,7 +316,7 @@ private lemma map_starProjection_span_basis_eq_aux {𝕜 E I : Type*} [RCLike �
           Submodule.starProjection_eq_self_iff.mpr hmem]
       exact hproj
     · simp only [hts, ite_false]
-      obtain ⟨idx, hidx_t, hidx_s⟩ := (Set.powersetCard.exists_mem_notMem_iff_ne t s).mp (.symm hts)
+      obtain ⟨idx, hidx_t, hidx_s⟩ := (Set.powersetCard.exists_mem_notMem_iff_ne t s).mp hts
       obtain ⟨j, hj⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem t idx).mpr hidx_t
       refine Matrix.det_eq_zero_of_column_eq_zero j fun i ↦ ?_
       simp only [Matrix.of_apply, Function.comp_apply, hj]
@@ -335,8 +340,8 @@ private lemma map_starProjection_span_basis_eq_aux {𝕜 E I : Type*} [RCLike �
       exact Submodule.inner_left_of_mem_orthogonal
         ((Submodule.span 𝕜 (Set.range e_s)).starProjection_apply_mem (v i)) horth
   | zero => simp
-  | add x y _ _ hx hy => simp only [map_add, Finsupp.add_apply, add_smul, hx, hy]
-  | smul c x _ hx => simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, smul_smul, hx]
+  | add x y _ _ hx hy => simp only [map_add, add_apply, add_smul, hx, hy]
+  | smul c x _ hx => simp only [map_smul, smul_apply, smul_eq_mul, smul_smul, hx]
 
 /-- Orthogonally projecting a real `p`-vector onto a coordinate subspace `[e_s]` extracts the `s`-th
 component of its expansion in `b.exteriorPower p`. -/

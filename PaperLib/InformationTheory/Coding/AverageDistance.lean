@@ -97,6 +97,9 @@ Distance (MAD) codes, and the modular prefix-sum MAD code construction under sta
   North-Holland, ISBN 0-444-85193-3.
 * G. Cohen, I. Honkala, S. Litsyn, and A. Lobstein (1997), *Covering Codes*, North-Holland,
   doi:10.1016/S0924-6509(97)X8001-8.
+* Carlos A. Astudillo, Ekram Hossain, Nelson L. S. da Fonseca, *Random Access Based on Maximum
+  Average Distance Code for Massive MTC in Cellular IoT Networks*, arXiv:2105.12871 (2021)
+  (source licensed under CC0 1.0).
 
 ## Tags
 

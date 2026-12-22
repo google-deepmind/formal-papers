@@ -12,8 +12,10 @@ import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 import TauCeti.RepresentationTheory.Crystal.Highest
 import TauCeti.RepresentationTheory.LSPath.Concatenation
-import TauCeti.RepresentationTheory.LSPath.Lower
-import TauCeti.RepresentationTheory.LSPath.Realization
+import TauCeti.RepresentationTheory.LSPath.Crystal.Normal
+import TauCeti.RepresentationTheory.LSPath.Raise
+import TauCeti.RepresentationTheory.LSPath.Realization.Basic
+import TauCeti.RepresentationTheory.LSPath.Realization.Faithful
 import TauCeti.RepresentationTheory.LSPath.Tensor
 import TauCeti.RepresentationTheory.LSPath.Weight
 
@@ -33,9 +35,8 @@ LS path crystals.
 * `PaperLib.LSPath.ratWeightMap`, `PaperLib.LSPath.ratCorootForm`, `PaperLib.LSPath.toRatPLPath`:
   canonical rational realization of the character lattice, simple coroots, and LS paths in
   `ℚ ⊗[ℤ] X`.
-* `PaperLib.LSPath.longestWeyl`, `PaperLib.LSPath.dualRootIndex`, `PaperLib.LSPath.dualSupportPerm`,
-  `PaperLib.LSPath.dualPath`, `PaperLib.LSPath.dualPathEquiv`: longest Weyl element, opposition
-  involution, and involutive LS-path duality.
+* `PaperLib.LSPath.longestWeyl`, `PaperLib.LSPath.dualPath`, `PaperLib.LSPath.dualPathEquiv`:
+  longest Weyl element and involutive LS-path duality.
 * `PaperLib.LSPath.crystal`, `PaperLib.LSPath.centralTransportIso`: the normal LS path crystal
   and its central-transport strict isomorphism.
 * `PaperLib.LSPath.IsCrystalWeightDominant`, `PaperLib.LSPath.highestWeightTensorEquiv`:
@@ -52,13 +53,9 @@ LS path crystals.
   `PaperLib.LSPath.toRatPLPath_straight`, `PaperLib.LSPath.toRatPLPath_injective`,
   `PaperLib.LSPath.toRatPLPath_inj`, `PaperLib.LSPath.toPLPath_ratWeightMap_injective`:
   injectivity of the canonical rational realization and ray-disjointness of Weyl orbits.
-* `PaperLib.LSPath.isLongest_longestWeyl`,
-  `PaperLib.LSPath.neg_longestWeyl_smul_mem_dominantChamber`,
-  `PaperLib.LSPath.toPLPath_dualPath`,
-  `PaperLib.LSPath.existsUnique_toPLPath_eq_of_raise_eq_some`,
-  `PaperLib.LSPath.exists_toPLPath_ratWeightMap_eq_of_raise_eq_some`,
-  `PaperLib.LSPath.exists_lowerWord_straight_eq_some`: longest-element path duality, raising
-  stability, and straight-path generation.
+* `PaperLib.LSPath.isLongest_longestWeyl`, `PaperLib.LSPath.toPLPath_dualPath`,
+  `PaperLib.LSPath.exists_toPLPath_ratWeightMap_eq_of_raise_eq_some`: longest-element path duality
+  and raising stability.
 * `PaperLib.LSPath.isWeylInvariant_formalCharacter_crystal`,
   `PaperLib.LSPath.forall_crystal_e_eq_none_iff`, `PaperLib.LSPath.isHighestWeight_crystal_iff`,
   `PaperLib.LSPath.crystal_wt_straight`, `PaperLib.LSPath.exists_crystal_fWord_straight_eq_some`,
@@ -92,7 +89,10 @@ LS path crystals.
 public section
 
 open scoped TensorProduct
-open RootPairing TauCeti TauCeti.LSPath
+open RootPairing TauCeti
+open TauCeti.LSPath hiding toRatPLPath toRatPLPath_def toRatPLPath_straight toRatPLPath_injective
+  crystal crystal_e_eq_some_iff crystal_f_eq_some_iff forall_crystal_e_eq_none_iff
+  connected_crystal_graph
 
 namespace PaperLib.LSPath
 
@@ -142,68 +142,38 @@ theorem ratCorootForm_apply_root (P : RootDatum ι X Y) (i : ι) :
     ratCorootForm P i (ratWeightMap P (P.root i)) = 2 := by
   rw [ratCorootForm_apply_ratWeightMap, P.root_coroot'_eq_pairing, P.pairing_same]; norm_num
 
-private noncomputable def ratWeylLinearMap (P : RootDatum ι X Y) (w : P.weylGroup) :
-    (ℚ ⊗[ℤ] X) →ₗ[ℚ] (ℚ ⊗[ℤ] X) := ((Equiv.weightHom P w).toLinearMap).baseChange ℚ
-
-private theorem ratWeylLinearMap_ratWeightMap (P : RootDatum ι X Y) (w : P.weylGroup) (m : X) :
-    ratWeylLinearMap P w (ratWeightMap P m) = ratWeightMap P (w • m) := by
-  change (1 : ℚ) ⊗ₜ[ℤ] ((Equiv.weightHom P w) m) = (1 : ℚ) ⊗ₜ[ℤ] (w • m); rfl
-
 /-- Distinct vectors in a Weyl orbit in `ℚ ⊗[ℤ] X` never lie on the same positive ray. -/
 theorem pairwise_not_sameRay_ratWeightMap_orbit (P : RootDatum ι X Y) [Finite ι] [P.IsReduced]
     (b : P.Base) (lam : X) :
     (Set.range fun w : P.weylGroup ↦ ratWeightMap P (w • lam)).Pairwise
-      fun u v ↦ ¬ SameRay ℚ u v := by
-  have := P.finite_weylGroup_of_base b
-  set S : Set (ℚ ⊗[ℤ] X) := Set.range fun w : P.weylGroup ↦ ratWeightMap P (w • lam)
-  rintro _ ⟨g, rfl⟩ _ ⟨g', rfl⟩ hne hray; dsimp only at hne hray
-  have h0_iff (k : P.weylGroup) : ratWeightMap P (k • lam) = 0 ↔ lam = 0 := by
-    rw [← map_zero (ratWeightMap P), (ratWeightMap_injective P).eq_iff, smul_eq_zero_iff_eq]
-  by_cases h0 : lam = 0
-  · exact hne (((h0_iff g).mpr h0).trans ((h0_iff g').mpr h0).symm)
-  have hg0 : ratWeightMap P (g • lam) ≠ 0 := mt (h0_iff g).mp h0
-  obtain ⟨r, hr, hrz⟩ := hray.exists_pos_left hg0 (mt (h0_iff g').mp h0)
-  have hstep : ratWeylLinearMap P (g' * g⁻¹) (ratWeightMap P (g • lam)) =
-      r • ratWeightMap P (g • lam) := by
-    rw [ratWeylLinearMap_ratWeightMap, mul_smul, inv_smul_smul, hrz]
-  have hpow (n : ℕ) : ratWeightMap P (((g' * g⁻¹) ^ n * g) • lam) =
-      r ^ n • ratWeightMap P (g • lam) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', mul_assoc, mul_smul, ← ratWeylLinearMap_ratWeightMap, ih,
-        map_smul, hstep, smul_smul, ← pow_succ]
-  obtain ⟨m, n, hmn, hrmn⟩ := (Set.finite_range _ : S.Finite).exists_lt_map_eq_of_forall_mem
-    (f := fun n : ℕ ↦ r ^ n • ratWeightMap P (g • lam))
-    (fun n ↦ Set.mem_range.mpr ⟨(g' * g⁻¹) ^ n * g, hpow n⟩)
-  have hr1 : r = 1 := by
-    by_contra hr1; exact hmn.ne (pow_right_injective₀ hr hr1 (smul_left_injective ℚ hg0 hrmn))
-  exact hne (by rw [← hrz, hr1, one_smul])
+      fun u v ↦ ¬ SameRay ℚ u v :=
+  P.pairwise_not_sameRay_image_orbit_of_compatible b
+    (f := ratWeightMap P) (F := fun i ↦ ratCorootForm P i)
+    (fun i m ↦ ratCorootForm_apply_ratWeightMap P i m) lam
 
 /-- The canonical piecewise-linear realization of a Lakshmibai--Seshadri path in the rational
 weight space `ℚ ⊗[ℤ] X`. -/
 noncomputable def toRatPLPath {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base}
     {lam : X} (π : LSPath P b lam) : PLPath ℚ (ℚ ⊗[ℤ] X) :=
-  π.toPLPath ℚ (ratWeightMap P)
+  TauCeti.LSPath.toRatPLPath π
 
 /-- Unfolding equation for `PaperLib.LSPath.toRatPLPath`. -/
 theorem toRatPLPath_def {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base} {lam : X}
-    (π : LSPath P b lam) : toRatPLPath π = π.toPLPath ℚ (ratWeightMap P) := (rfl)
+    (π : LSPath P b lam) : toRatPLPath π = π.toPLPath ℚ (ratWeightMap P) :=
+  TauCeti.LSPath.toRatPLPath_def π
 
 /-- The canonical rational realization of `LSPath.straight` is `PLPath.straight`. -/
 @[simp] theorem toRatPLPath_straight {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base}
     {lam : X} :
     toRatPLPath (straight lam : LSPath P b lam) = PLPath.straight ℚ (ratWeightMap P lam) :=
-  TauCeti.LSPath.toPLPath_straight ℚ (ratWeightMap P)
+  TauCeti.LSPath.toRatPLPath_straight
 
 /-- For a dominant shape `lam`, the canonical rational realization `toRatPLPath` is injective,
 with no finite-rank or root-spanning assumption on `X`. -/
 theorem toRatPLPath_injective {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base}
     {lam : X} (hlam : lam ∈ P.dominantChamber b) :
-    Function.Injective (toRatPLPath : LSPath P b lam → PLPath ℚ (ℚ ⊗[ℤ] X)) := by
-  have := P.flip_isReduced
-  exact toPLPath_injective hlam (ratWeightMap_injective P).injOn
-    (pairwise_not_sameRay_ratWeightMap_orbit P b lam)
+    Function.Injective (toRatPLPath : LSPath P b lam → PLPath ℚ (ℚ ⊗[ℤ] X)) :=
+  TauCeti.LSPath.toRatPLPath_injective hlam
 
 /-- Two Lakshmibai--Seshadri paths of dominant shape have equal canonical rational realizations
 if and only if they are equal. -/
@@ -216,139 +186,20 @@ if and only if they are equal. -/
 theorem toPLPath_ratWeightMap_injective {P : RootDatum ι X Y} [Finite ι] [P.IsReduced]
     {b : P.Base} {lam : X} (hlam : lam ∈ P.dominantChamber b) :
     Function.Injective (fun π : LSPath P b lam ↦ π.toPLPath ℚ (ratWeightMap P)) :=
-  toRatPLPath_injective hlam
+  fun _ _ h ↦ toRatPLPath_injective hlam (by rwa [toRatPLPath_def, toRatPLPath_def])
 
-/-! ### Longest Weyl element, opposition involution, and LS path duality -/
+/-! ### Longest Weyl element and LS path duality -/
 
 section LongestDuality
 variable (P : RootDatum ι X Y) [Finite ι] [P.IsReduced] (b : P.Base)
 
 /-- The unique longest Weyl element `w₀` of a finite reduced root datum with base `b`,
-reusing `TauCeti.RootPairing.longestElement`. -/
+reusing `TauCeti.longestElement`. -/
 noncomputable def longestWeyl : P.weylGroup := longestElement P b
-
-/-- The inversion set of `longestWeyl P b` equals all positive roots `posRoots P b`. -/
-@[simp, grind =] theorem inversions_longestWeyl :
-    inversions P b (longestWeyl P b) = posRoots P b :=
-  inversions_longestElement P b
-
-/-- Characterization of `longestWeyl P b` by `inversions P b w = posRoots P b`. -/
-theorem eq_longestWeyl_iff {w : P.weylGroup} :
-    w = longestWeyl P b ↔ inversions P b w = posRoots P b :=
-  ⟨fun h ↦ h ▸ inversions_longestWeyl P b,
-    fun h ↦ eq_of_inversions_eq_posRoots h (inversions_longestWeyl P b)⟩
-
-/-- `longestWeyl P b` is self-inverse. -/
-@[simp, grind =] theorem longestWeyl_inv : (longestWeyl P b)⁻¹ = longestWeyl P b :=
-  longestElement_inv P b
-
-/-- The square of `longestWeyl P b` is the identity element. -/
-@[simp, grind =] theorem longestWeyl_mul_self : longestWeyl P b * longestWeyl P b = 1 := by
-  nth_rewrite 2 [← longestWeyl_inv P b]; exact mul_inv_cancel _
-
-/-- Acting twice by `longestWeyl P b` on a weight `m : X` is the identity. -/
-@[simp, grind =] theorem longestWeyl_smul_smul (m : X) :
-    longestWeyl P b • (longestWeyl P b • m) = m := by
-  rw [← mul_smul, longestWeyl_mul_self, one_smul]
-
-private theorem weylGroupToPerm_longestWeyl_involutive :
-    Function.Involutive (P.weylGroupToPerm (longestWeyl P b)) := fun i ↦ by
-  rw [← Equiv.Perm.mul_apply, ← map_mul, longestWeyl_mul_self, map_one]; rfl
 
 /-- `longestWeyl P b` is the longest element of `weylCoxeterSystem P b`. -/
 theorem isLongest_longestWeyl : (weylCoxeterSystem P b).IsLongest (longestWeyl P b) :=
   P.isLongest_longestElement b
-
-/-- The opposition involution `i ↦ i*` on root indices induced by `-w₀`. -/
-noncomputable def dualRootIndex (i : ι) : ι :=
-  P.reflectionPerm (P.weylGroupToPerm (longestWeyl P b) i)
-    (P.weylGroupToPerm (longestWeyl P b) i)
-
-/-- Definitional formula for `PaperLib.LSPath.dualRootIndex`. -/
-theorem dualRootIndex_def (i : ι) :
-    dualRootIndex P b i = P.reflectionPerm (P.weylGroupToPerm (longestWeyl P b) i)
-      (P.weylGroupToPerm (longestWeyl P b) i) := (rfl)
-
-/-- The root at the opposed index `dualRootIndex P b i` equals `-(longestWeyl P b • P.root i)`. -/
-@[simp, grind =] theorem root_dualRootIndex (i : ι) :
-    P.root (dualRootIndex P b i) = -(longestWeyl P b • P.root i) := by
-  rw [dualRootIndex, P.root_reflectionPerm, P.reflection_apply_self, P.weylGroup_apply_root]
-
-/-- Pairing with the opposed coroot `i*` negates the `w₀`-twisted pairing at `i`. -/
-theorem coroot'_dualRootIndex (i : ι) (m : X) :
-    P.coroot' (dualRootIndex P b i) m = -P.coroot' i (longestWeyl P b • m) := by
-  rw [dualRootIndex, P.coroot'_reflectionPerm_self, LinearMap.neg_apply, neg_inj]
-  conv_rhs => rw [← weylGroupToPerm_longestWeyl_involutive P b i]
-  exact (P.coroot'_weylGroupToPerm_smul _ _ m).symm
-
-/-- Applying `dualRootIndex P b` twice returns the original root index. -/
-@[simp, grind =] theorem dualRootIndex_dualRootIndex (i : ι) :
-    dualRootIndex P b (dualRootIndex P b i) = i := by
-  let := P.indexNeg
-  rw [dualRootIndex, dualRootIndex, ← P.indexNeg_neg, ← P.indexNeg_neg,
-    P.weylGroupToPerm_neg, neg_neg]
-  exact weylGroupToPerm_longestWeyl_involutive P b i
-
-/-- The opposition map `dualRootIndex P b` on root indices is involutive. -/
-theorem dualRootIndex_involutive : Function.Involutive (dualRootIndex P b) :=
-  dualRootIndex_dualRootIndex P b
-
-private theorem isPos_dualRootIndex {i : ι} (hi : b.IsPos i) : b.IsPos (dualRootIndex P b i) := by
-  let := P.indexNeg
-  rw [dualRootIndex, ← P.indexNeg_neg, Base.IsPos.neg_iff_not, ← mem_negRoots]
-  exact (inversions_eq_posRoots_iff P b _).mp (inversions_longestWeyl P b)
-    ((mem_posRoots P b i).mpr hi)
-
-/-- The opposition involution `dualRootIndex P b` preserves simple root indices `b.support`. -/
-theorem dualRootIndex_mem_support {i : ι} (hi : i ∈ b.support) :
-    dualRootIndex P b i ∈ b.support := by
-  rw [mem_support_iff_isPos_and_forall_ne_add]
-  refine ⟨isPos_dualRootIndex P b (b.isPos_of_mem_support hi), fun j k hj hk hjk ↦
-    root_ne_add_of_mem_support hi (isPos_dualRootIndex P b hj) (isPos_dualRootIndex P b hk) ?_⟩
-  simpa only [dualRootIndex_dualRootIndex] using
-    (by simp only [root_dualRootIndex, hjk, smul_add, neg_add] :
-      P.root (dualRootIndex P b (dualRootIndex P b i)) =
-        P.root (dualRootIndex P b j) + P.root (dualRootIndex P b k))
-
-/-- `dualRootIndex P b i` lies in `b.support` iff `i` lies in `b.support`. -/
-@[simp, grind =] theorem dualRootIndex_mem_support_iff {i : ι} :
-    dualRootIndex P b i ∈ b.support ↔ i ∈ b.support :=
-  ⟨fun h ↦ by simpa using dualRootIndex_mem_support P b h, dualRootIndex_mem_support P b⟩
-
-/-- Opposition `-(w₀ • ·)` preserves the dominant chamber of `P` with respect to `b`. -/
-theorem neg_longestWeyl_smul_mem_dominantChamber {lam : X} (hlam : lam ∈ P.dominantChamber b) :
-    -(longestWeyl P b • lam) ∈ P.dominantChamber b := by
-  rw [mem_dominantChamber]; intro i hi
-  rw [show P.coroot' i (-(longestWeyl P b • lam)) = P.coroot' (dualRootIndex P b i) lam by
-    rw [coroot'_dualRootIndex, map_neg]]
-  exact (mem_dominantChamber P b lam).mp hlam _ (dualRootIndex_mem_support P b hi)
-
-/-- The involutive opposition permutation `i ↦ i*` of `b.support` induced by `-w₀`. -/
-noncomputable def dualSupportPerm : Equiv.Perm b.support :=
-  ((dualRootIndex_involutive P b).toPerm _).subtypePerm fun _ ↦ by
-    rw [Function.Involutive.coe_toPerm]; exact dualRootIndex_mem_support_iff P b
-
-/-- Coercing `dualSupportPerm P b i` to `ι` gives `dualRootIndex P b i`. -/
-@[simp, grind =] theorem coe_dualSupportPerm (i : b.support) :
-    (dualSupportPerm P b i : ι) = dualRootIndex P b i := by simp [dualSupportPerm]
-
-/-- `dualSupportPerm P b` is involutive on `b.support`. -/
-@[simp, grind =] theorem dualSupportPerm_dualSupportPerm (i : b.support) :
-    dualSupportPerm P b (dualSupportPerm P b i) = i := Subtype.ext (by simp)
-
-/-- `dualSupportPerm P b` is self-inverse as a permutation of `b.support`. -/
-@[simp, grind =] theorem dualSupportPerm_symm : (dualSupportPerm P b).symm = dualSupportPerm P b :=
-  Equiv.ext fun i ↦ (Equiv.symm_apply_eq _).mpr (dualSupportPerm_dualSupportPerm P b i).symm
-
-/-- Action of `dualSupportPerm P b` on simple roots: `α_{i*} = -(w₀ • α_i)`. -/
-theorem root_dualSupportPerm (i : b.support) :
-    P.root (dualSupportPerm P b i) = -(longestWeyl P b • P.root i) := by
-  rw [coe_dualSupportPerm, root_dualRootIndex]
-
-/-- Equivariance of simple-coroot pairings under `dualSupportPerm P b` and `-(w₀ • ·)`. -/
-theorem coroot'_dualSupportPerm_neg_smul (i : b.support) (m : X) :
-    P.coroot' (dualSupportPerm P b i) (-(longestWeyl P b • m)) = P.coroot' i m := by
-  rw [coe_dualSupportPerm, coroot'_dualRootIndex, smul_neg, map_neg, neg_neg, longestWeyl_smul_smul]
 
 end LongestDuality
 
@@ -361,11 +212,12 @@ private theorem conj_longestWeyl_mem_parabolic_wallIndices_iff (hlam : lam ∈ P
         (weylCoxeterSystem P b).parabolic (P.wallIndices b (-(longestWeyl P b • lam))) ↔
       p ∈ (weylCoxeterSystem P b).parabolic (P.wallIndices b lam) := by
   have := P.flip_isReduced
+  dsimp only [longestWeyl]
   rw [P.parabolic_wallIndices_eq_stabilizer b hlam,
-    P.parabolic_wallIndices_eq_stabilizer b (neg_longestWeyl_smul_mem_dominantChamber P b hlam),
+    P.parabolic_wallIndices_eq_stabilizer b (neg_smul_mem_dominantChamber_longestElement hlam),
     MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_iff,
-    smul_neg, mul_smul, mul_smul, longestWeyl_smul_smul, neg_inj]
-  exact ⟨fun h ↦ by simpa [longestWeyl_smul_smul] using congrArg (longestWeyl P b • ·) h,
+    smul_neg, mul_smul, mul_smul, smul_smul_longestElement, neg_inj]
+  exact ⟨fun h ↦ by simpa [smul_smul_longestElement] using congrArg (longestElement P b • ·) h,
     fun h ↦ by rw [h]⟩
 
 private theorem mul_longestWeyl_smul_neg_smul (hlam : lam ∈ P.dominantChamber b) (u : P.weylGroup) :
@@ -373,11 +225,12 @@ private theorem mul_longestWeyl_smul_neg_smul (hlam : lam ∈ P.dominantChamber 
         (P.wallIndices b (-(longestWeyl P b • lam))) (u * longestWeyl P b)) •
       (-(longestWeyl P b • lam)) = -(u • lam) := by
   have := P.flip_isReduced
+  dsimp only [longestWeyl]
   have hmem := (weylCoxeterSystem P b).inv_mul_minimalCosetRep_mem
-    (P.wallIndices b (-(longestWeyl P b • lam))) (u * longestWeyl P b)
-  rw [inv_mul_mem_parabolic_wallIndices_iff (neg_longestWeyl_smul_mem_dominantChamber P b hlam)]
+    (P.wallIndices b (-(longestElement P b • lam))) (u * longestElement P b)
+  rw [inv_mul_mem_parabolic_wallIndices_iff (neg_smul_mem_dominantChamber_longestElement hlam)]
     at hmem
-  rw [hmem, smul_neg, mul_smul, longestWeyl_smul_smul]
+  rw [hmem, smul_neg, mul_smul, smul_smul_longestElement]
 
 private theorem reflectionBond_dual_eq (hlam : lam ∈ P.dominantChamber b) {x y : P.weylGroup}
     (hyx : (weylCoxeterSystem P b).MinimalCosetRepCovBy (P.wallIndices b lam) y x) :
@@ -404,7 +257,7 @@ noncomputable def dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b
     LSPath P b (-(longestWeyl P b • lam)) where
   length := π.length
   dir j := ⟨(weylCoxeterSystem P b).minimalCosetRep
-      (P.wallIndices b (-(longestWeyl P b • lam))) ((π.dir j.rev).1 * longestWeyl P b),
+      (P.wallIndices b (-(longestWeyl P b • lam))) ((π.dir j.rev).val * longestWeyl P b),
     (weylCoxeterSystem P b).isMinimalCosetRep_minimalCosetRep _ _⟩
   time k := 1 - π.time k.rev
   time_zero := by simp [Fin.rev_zero, π.time_last]
@@ -414,8 +267,8 @@ noncomputable def dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b
     have hisL := isLongest_longestWeyl P b
     have hJK := conj_longestWeyl_mem_parabolic_wallIndices_iff hlam
     have hval := congrArg Subtype.val h; dsimp only at hval
-    have h1 := hisL.minimalCosetRep_mul_minimalCosetRep_mul hJK (π.dir j.castSucc.rev).2
-    have h2 := hisL.minimalCosetRep_mul_minimalCosetRep_mul hJK (π.dir j.succ.rev).2
+    have h1 := hisL.minimalCosetRep_mul_minimalCosetRep_mul hJK (π.dir j.castSucc.rev).property
+    have h2 := hisL.minimalCosetRep_mul_minimalCosetRep_mul hJK (π.dir j.succ.rev).property
     exact π.dir_succ_ne j.rev <| Subtype.ext <| by
       rw [← Fin.rev_castSucc j, ← Fin.rev_succ j, ← h1, ← hval, h2]
   exists_isAChain j := by
@@ -429,19 +282,19 @@ noncomputable def dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b
                       rw [Fin.rev_succ]), ?_⟩
     rw [isAChain_iff_forall_reflectionBond] at hC ⊢; intro m
     have hClen : (C.reverseMul hisL hJK).length = C.length := C.length_reverseMul hisL hJK
-    set m₀ : Fin C.length := ⟨C.length - 1 - m, by have := m.2; omega⟩
+    set m₀ : Fin C.length := ⟨C.length - 1 - m, by have := m.isLt; omega⟩
     have hidx (a : Fin ((C.reverseMul hisL hJK).length + 1)) (b' : Fin (C.length + 1))
         (hab : C.length - (a : ℕ) = (b' : ℕ)) :
-        ((C.reverseMul hisL hJK) a).1 = (weylCoxeterSystem P b).minimalCosetRep
-          (P.wallIndices b (-(longestWeyl P b • lam))) ((C b').1 * longestWeyl P b) := by
+        ((C.reverseMul hisL hJK) a).val = (weylCoxeterSystem P b).minimalCosetRep
+          (P.wallIndices b (-(longestWeyl P b • lam))) ((C b').val * longestWeyl P b) := by
       rw [CoxeterSystem.MinimalCosetRepChain.reverseMul_apply]
-      exact congrArg (fun x : {w // _} ↦ (weylCoxeterSystem P b).minimalCosetRep _ (x.1 * _))
+      exact congrArg (fun x : {w // _} ↦ (weylCoxeterSystem P b).minimalCosetRep _ (x.val * _))
         (congrArg C (Fin.ext (by simp [Fin.val_rev, hab])))
-    rw [hidx m.castSucc m₀.succ (by have := m.2; simp [m₀]; omega),
-      hidx m.succ m₀.castSucc (by have := m.2; simp [m₀]; omega),
+    rw [hidx m.castSucc m₀.succ (by have := m.isLt; simp [m₀]; omega),
+      hidx m.succ m₀.castSucc (by have := m.isLt; simp [m₀]; omega),
       reflectionBond_dual_eq hlam (C.minimalCosetRepCovBy m₀)]
     obtain ⟨z, hz⟩ := hC m₀
-    exact ⟨P.reflectionBond b ((C m₀.castSucc).1 • lam) ((C m₀.succ).1 • lam) - z, by
+    exact ⟨P.reflectionBond b ((C m₀.castSucc).val • lam) ((C m₀.succ).val • lam) - z, by
       push_cast; rw [← congrArg π.time (Fin.ext (by simp [Fin.val_rev]; omega) :
         j.rev.castSucc.succ = j.castSucc.succ.rev)]; linear_combination -hz⟩
 
@@ -452,9 +305,9 @@ noncomputable def dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b
 /-- Minimal coset direction of `dualPath hlam π` at index `j`. -/
 @[simp] theorem dir_dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b lam)
     (j : Fin ((dualPath hlam π).length + 1)) :
-    ((dualPath hlam π).dir j).1 = (weylCoxeterSystem P b).minimalCosetRep
+    ((dualPath hlam π).dir j).val = (weylCoxeterSystem P b).minimalCosetRep
       (P.wallIndices b (-(longestWeyl P b • lam)))
-      ((π.dir (j.cast (by rw [length_dualPath])).rev).1 * longestWeyl P b) := (rfl)
+      ((π.dir (j.cast (by rw [length_dualPath])).rev).val * longestWeyl P b) := (rfl)
 
 /-- Break time of `dualPath hlam π` at index `k`, equal to `1 - π.time k.rev`. -/
 @[simp] theorem time_dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b lam)
@@ -466,7 +319,7 @@ noncomputable def dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b
     (j : Fin ((dualPath hlam π).length + 1)) :
     (dualPath hlam π).duration j = π.duration (j.cast (by rw [length_dualPath])).rev := by
   have hlen := length_dualPath hlam π
-  have hj : (j : ℕ) < π.length + 1 := by have := j.2; omega
+  have hj : (j : ℕ) < π.length + 1 := by have := j.isLt; omega
   rw [duration_def, time_dualPath, time_dualPath, duration_def,
     show (j.succ.cast (by rw [length_dualPath])).rev =
       (j.cast (by rw [length_dualPath])).rev.castSucc from Fin.ext (by simp [Fin.val_rev]),
@@ -487,9 +340,9 @@ noncomputable def dualPath (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b
   set jr : Fin (π.length + 1) := ⟨π.length - n, by omega⟩
   have hjr : (j.cast (by rw [length_dualPath])).rev = jr := Fin.ext (by simp [j, jr, Fin.val_rev])
   change ((dualPath hlam π).duration j : ℚ) •
-      ratWeightMap P (((dualPath hlam π).dir j).1 • (-(longestWeyl P b • lam))) =
+      ratWeightMap P (((dualPath hlam π).dir j).val • (-(longestWeyl P b • lam))) =
     -((π.duration ⟨π.length + 1 - 1 - n, by omega⟩ : ℚ) •
-      ratWeightMap P ((π.dir ⟨π.length + 1 - 1 - n, by omega⟩).1 • lam))
+      ratWeightMap P ((π.dir ⟨π.length + 1 - 1 - n, by omega⟩).val • lam))
   rw [show (⟨π.length + 1 - 1 - n, by omega⟩ : Fin (π.length + 1)) = jr from
       Fin.ext (by simp [jr]),
     duration_dualPath, dir_dualPath, mul_longestWeyl_smul_neg_smul hlam, hjr, map_neg, smul_neg]
@@ -503,42 +356,24 @@ private theorem toPLPath_castShape {lam lam' : X} (h : lam = lam') (π : LSPath 
 /-- Longest-element path duality as an involutive bijection
 `LSPath P b lam ≃ LSPath P b (-(w₀ • lam))`. -/
 noncomputable def dualPathEquiv (hlam : lam ∈ P.dominantChamber b) :
-    LSPath P b lam ≃ LSPath P b (-(longestWeyl P b • lam)) where
-  toFun := dualPath hlam
-  invFun η := castShape (by rw [smul_neg, neg_neg, longestWeyl_smul_smul])
-    (dualPath (neg_longestWeyl_smul_mem_dominantChamber P b hlam) η)
-  left_inv π := toPLPath_ratWeightMap_injective hlam (by
-    dsimp only; rw [toPLPath_castShape, toPLPath_dualPath, toPLPath_dualPath,
-      PLPath.reverse_reverse])
-  right_inv η := toPLPath_ratWeightMap_injective
-    (neg_longestWeyl_smul_mem_dominantChamber P b hlam) (by
-      dsimp only; rw [toPLPath_dualPath, toPLPath_castShape, toPLPath_dualPath,
+    LSPath P b lam ≃ LSPath P b (-(longestWeyl P b • lam)) :=
+  have := P.flip_isReduced
+  have hdual : -(longestWeyl P b • lam) ∈ P.dominantChamber b :=
+    neg_smul_mem_dominantChamber_longestElement hlam
+  { toFun := dualPath hlam
+    invFun η := castShape (by
+      change -(longestElement P b • -(longestElement P b • lam)) = lam
+      rw [smul_neg, neg_neg, smul_smul_longestElement]) (dualPath hdual η)
+    left_inv π := toPLPath_ratWeightMap_injective hlam (by
+      dsimp only; rw [toPLPath_castShape, toPLPath_dualPath, toPLPath_dualPath,
         PLPath.reverse_reverse])
+    right_inv η := toPLPath_ratWeightMap_injective hdual (by
+      dsimp only; rw [toPLPath_dualPath, toPLPath_castShape, toPLPath_dualPath,
+        PLPath.reverse_reverse]) }
 
 /-- Forward evaluation of `dualPathEquiv hlam` is `dualPath hlam`. -/
 @[simp, grind =] theorem dualPathEquiv_apply (hlam : lam ∈ P.dominantChamber b)
     (π : LSPath P b lam) : dualPathEquiv hlam π = dualPath hlam π := (rfl)
-
-/-- **Littelmann's raising operator preserves Lakshmibai--Seshadri paths**: whenever `PLPath.raise`
-at a simple root `i` is defined on `π.toPLPath`, there is a unique LS path of shape `lam` realizing
-the raised piecewise-linear path. -/
-theorem existsUnique_toPLPath_eq_of_raise_eq_some (hlam : lam ∈ P.dominantChamber b)
-    (π : LSPath P b lam) (i : b.support) {q : PLPath ℚ (ℚ ⊗[ℤ] X)}
-    (hq : PLPath.raise (ratCorootForm P i) (ratWeightMap P (P.root i))
-      (π.toPLPath ℚ (ratWeightMap P)) = some q) :
-    ∃! π' : LSPath P b lam, π'.toPLPath ℚ (ratWeightMap P) = q := by
-  have := P.flip_isReduced
-  rw [PLPath.raise_def, Option.map_eq_some_iff] at hq
-  obtain ⟨r, hr, rfl⟩ := hq; rw [← toPLPath_dualPath hlam π] at hr
-  obtain ⟨η, hη⟩ := (dualPath hlam π).exists_toPLPath_eq_of_lower_eq_some
-    (neg_longestWeyl_smul_mem_dominantChamber P b hlam) (ratWeightMap P) i
-    (ratCorootForm P i) (ratCorootForm_apply_ratWeightMap P i) hr
-  have hsymm : ((dualPathEquiv hlam).symm η).toPLPath ℚ (ratWeightMap P) = r.reverse := by
-    simpa only [dualPathEquiv_apply, toPLPath_dualPath, PLPath.reverse_reverse, hη] using
-      congrArg (fun x ↦ (x.toPLPath ℚ (ratWeightMap P)).reverse)
-        ((dualPathEquiv hlam).apply_symm_apply η)
-  exact ⟨(dualPathEquiv hlam).symm η, hsymm,
-    fun π'' hπ'' ↦ toPLPath_ratWeightMap_injective hlam (hπ''.trans hsymm.symm)⟩
 
 /-- Existence form of Littelmann's raising stability theorem on `LSPath P b lam`. -/
 theorem exists_toPLPath_ratWeightMap_eq_of_raise_eq_some (hlam : lam ∈ P.dominantChamber b)
@@ -546,7 +381,8 @@ theorem exists_toPLPath_ratWeightMap_eq_of_raise_eq_some (hlam : lam ∈ P.domin
     (hq : PLPath.raise (ratCorootForm P i) (ratWeightMap P (P.root i))
       (π.toPLPath ℚ (ratWeightMap P)) = some q) :
     ∃ π' : LSPath P b lam, π'.toPLPath ℚ (ratWeightMap P) = q :=
-  (existsUnique_toPLPath_eq_of_raise_eq_some hlam π i hq).exists
+  π.exists_toPLPath_eq_of_raise_eq_some hlam (ratWeightMap P) i (ratCorootForm P i)
+    (ratCorootForm_apply_ratWeightMap P i) hq
 
 end DualPath
 
@@ -555,110 +391,17 @@ end DualPath
 section Crystal
 variable {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base} {lam : X}
 
-private noncomputable def crystalWt (hlam : lam ∈ P.dominantChamber b) (π : LSPath P b lam) : X :=
-  (π.existsUnique_endpoint_eq (𝕜 := ℚ) hlam (ratWeightMap P) (ratWeightMap_injective P)).choose
-
-private noncomputable def crystalE (hlam : lam ∈ P.dominantChamber b) (i : b.support)
-    (π : LSPath P b lam) : Option (LSPath P b lam) :=
-  (PLPath.raise (ratCorootForm P i) (ratWeightMap P (P.root i))
-    (π.toPLPath ℚ (ratWeightMap P))).pmap
-    (fun _ hq ↦ (exists_toPLPath_ratWeightMap_eq_of_raise_eq_some hlam π i hq).choose)
-    (fun _ hq ↦ hq)
-
-private noncomputable def crystalF (hlam : lam ∈ P.dominantChamber b) (i : b.support)
-    (π : LSPath P b lam) : Option (LSPath P b lam) :=
-  have := P.flip_isReduced
-  (PLPath.lower (ratCorootForm P i) (ratWeightMap P (P.root i))
-    (π.toPLPath ℚ (ratWeightMap P))).pmap
-    (fun _ hq ↦ (π.exists_toPLPath_eq_of_lower_eq_some hlam (ratWeightMap P) i
-      (ratCorootForm P i) (ratCorootForm_apply_ratWeightMap P i) hq).choose) (fun _ hq ↦ hq)
-
-private theorem crystalParams_spec (hlam : lam ∈ P.dominantChamber b) (i : b.support)
-    (π : LSPath P b lam) :
-    ∃ ε φ : ℕ, -(π.toPLPath ℚ (ratWeightMap P)).minHeight (ratCorootForm P i) = ε ∧
-      ratCorootForm P i (π.toPLPath ℚ (ratWeightMap P)).endpoint -
-        (π.toPLPath ℚ (ratWeightMap P)).minHeight (ratCorootForm P i) = φ := by
-  have := P.flip_isReduced
-  exact π.exists_neg_minHeight_eq_natCast_and_apply_endpoint_sub_minHeight_eq_natCast hlam
-    (ratWeightMap P) i (ratCorootForm P i) (ratCorootForm_apply_ratWeightMap P i)
-
-private theorem crystalE_eq_some_iff_aux (hlam : lam ∈ P.dominantChamber b) {i : b.support}
-    {π π' : LSPath P b lam} :
-    crystalE hlam i π = some π' ↔
-      PLPath.raise (ratCorootForm P i) (ratWeightMap P (P.root i))
-        (π.toPLPath ℚ (ratWeightMap P)) = some (π'.toPLPath ℚ (ratWeightMap P)) := by
-  rw [crystalE, Option.pmap_eq_some_iff]
-  refine ⟨?_, fun h ↦ ⟨_, h, h, toPLPath_ratWeightMap_injective hlam
-    (exists_toPLPath_ratWeightMap_eq_of_raise_eq_some hlam π i h).choose_spec.symm⟩⟩
-  rintro ⟨q, hq, _, rfl⟩
-  rwa [(exists_toPLPath_ratWeightMap_eq_of_raise_eq_some hlam π i hq).choose_spec]
-
-private theorem crystalF_eq_some_iff_aux (hlam : lam ∈ P.dominantChamber b) {i : b.support}
-    {π π' : LSPath P b lam} :
-    crystalF hlam i π = some π' ↔
-      PLPath.lower (ratCorootForm P i) (ratWeightMap P (P.root i))
-        (π.toPLPath ℚ (ratWeightMap P)) = some (π'.toPLPath ℚ (ratWeightMap P)) := by
-  have := P.flip_isReduced; rw [crystalF, Option.pmap_eq_some_iff]
-  refine ⟨?_, fun h ↦ ⟨_, h, h, toPLPath_ratWeightMap_injective hlam
-    (π.exists_toPLPath_eq_of_lower_eq_some hlam (ratWeightMap P) i (ratCorootForm P i)
-      (ratCorootForm_apply_ratWeightMap P i) h).choose_spec.symm⟩⟩
-  rintro ⟨q, hq, _, rfl⟩
-  rwa [(π.exists_toPLPath_eq_of_lower_eq_some hlam (ratWeightMap P) i (ratCorootForm P i)
-    (ratCorootForm_apply_ratWeightMap P i) hq).choose_spec]
-
 /-- **The normal crystal of Lakshmibai--Seshadri paths** of dominant shape `lam`. -/
 noncomputable def crystal (hlam : lam ∈ P.dominantChamber b) :
-    NormalCrystal P b (LSPath P b lam) where
-  wt := crystalWt hlam
-  e := crystalE hlam
-  f := crystalF hlam
-  ε i π := (crystalParams_spec hlam i π).choose
-  φ i π := (crystalParams_spec hlam i π).choose_spec.choose
-  f_eq_some_iff := fun {i _ _} ↦ by
-    rw [crystalF_eq_some_iff_aux, crystalE_eq_some_iff_aux,
-      PLPath.lower_eq_some_iff (ratCorootForm_apply_root P i)]
-  wt_of_e_eq_some {_ x y} h := ratWeightMap_injective P <| by
-    simp only [crystalWt, map_add, ← (y.existsUnique_endpoint_eq (𝕜 := ℚ) hlam (ratWeightMap P)
-      (ratWeightMap_injective P)).choose_spec.1, ← (x.existsUnique_endpoint_eq (𝕜 := ℚ) hlam
-      (ratWeightMap P) (ratWeightMap_injective P)).choose_spec.1]
-    exact PLPath.endpoint_of_raise_eq_some ((crystalE_eq_some_iff_aux hlam).mp h)
-  ε_eq_zero_iff := fun {i x} ↦ by
-    rw [crystalE, Option.pmap_eq_none_iff, PLPath.raise_eq_none_iff]
-    have hε := (crystalParams_spec hlam i x).choose_spec.choose_spec.1.symm
-    exact ⟨fun h0 ↦ by rw [h0, Nat.cast_zero] at hε; linarith, fun _ ↦ Nat.lt_one_iff.mp
-      (by exact_mod_cast (by linarith : ((crystalParams_spec hlam i x).choose : ℚ) < 1))⟩
-  ε_of_e_eq_some := fun {i x y} h ↦ by
-    have hm := PLPath.minHeight_of_raise_eq_some (ratCorootForm_apply_root P i)
-      ((crystalE_eq_some_iff_aux hlam).mp h)
-    exact_mod_cast (by push_cast; linarith [(crystalParams_spec hlam i x).choose_spec.choose_spec.1,
-      (crystalParams_spec hlam i y).choose_spec.choose_spec.1] :
-      (((crystalParams_spec hlam i y).choose + 1 : ℕ) : ℚ) =
-        ((crystalParams_spec hlam i x).choose : ℚ))
-  φ_eq_zero_iff := fun {i x} ↦ by
-    rw [crystalF, Option.pmap_eq_none_iff, PLPath.lower_eq_none_iff]
-    have hφ := (crystalParams_spec hlam i x).choose_spec.choose_spec.2.symm
-    exact ⟨fun h0 ↦ by rw [h0, Nat.cast_zero] at hφ; linarith, fun _ ↦ Nat.lt_one_iff.mp
-      (by exact_mod_cast (by linarith :
-        ((crystalParams_spec hlam i x).choose_spec.choose : ℚ) < 1))⟩
-  φ_sub_ε i x := by
-    have hwt : ratCorootForm P i (x.toPLPath ℚ (ratWeightMap P)).endpoint =
-        (P.toLinearMap (crystalWt hlam x) (P.coroot i) : ℚ) := by
-      rw [(x.existsUnique_endpoint_eq (𝕜 := ℚ) hlam (ratWeightMap P)
-        (ratWeightMap_injective P)).choose_spec.1, ratCorootForm_apply_ratWeightMap,
-        LinearMap.flip_apply]; rfl
-    exact_mod_cast (by push_cast; linarith [(crystalParams_spec hlam i x).choose_spec.choose_spec.1,
-      (crystalParams_spec hlam i x).choose_spec.choose_spec.2] :
-      ((((crystalParams_spec hlam i x).choose_spec.choose : ℤ) -
-        (crystalParams_spec hlam i x).choose : ℤ) : ℚ) =
-        (P.toLinearMap (crystalWt hlam x) (P.coroot i) : ℚ))
+    NormalCrystal P b (LSPath P b lam) :=
+  TauCeti.LSPath.crystal hlam
 
 /-- Rational realization of the crystal weight `(crystal hlam).wt π` equals the endpoint of
 `π.toPLPath ℚ (ratWeightMap P)`. -/
 @[simp, grind =] theorem ratWeightMap_crystal_wt (hlam : lam ∈ P.dominantChamber b)
     (π : LSPath P b lam) :
-    ratWeightMap P ((crystal hlam).wt π) = (π.toPLPath ℚ (ratWeightMap P)).endpoint :=
-  (π.existsUnique_endpoint_eq (𝕜 := ℚ) hlam (ratWeightMap P)
-    (ratWeightMap_injective P)).choose_spec.1.symm
+    ratWeightMap P ((crystal hlam).wt π) = (π.toPLPath ℚ (ratWeightMap P)).endpoint := by
+  rw [crystal, crystal_wt, apply_weight ℚ]
 
 /-- Raising `π` to `π'` in `crystal hlam` is equivalent to `PLPath.raise` sending `π.toPLPath` to
 `π'.toPLPath`. -/
@@ -666,7 +409,8 @@ noncomputable def crystal (hlam : lam ∈ P.dominantChamber b) :
     {π π' : LSPath P b lam} : (crystal hlam).e i π = some π' ↔
       PLPath.raise (ratCorootForm P i) (ratWeightMap P (P.root i))
         (π.toPLPath ℚ (ratWeightMap P)) = some (π'.toPLPath ℚ (ratWeightMap P)) :=
-  crystalE_eq_some_iff_aux hlam
+  TauCeti.LSPath.crystal_e_eq_some_iff hlam (toPLPath_ratWeightMap_injective hlam) i
+    (ratCorootForm P i) (ratCorootForm_apply_ratWeightMap P i)
 
 /-- Lowering `π` to `π'` in `crystal hlam` is equivalent to `PLPath.lower` sending `π.toPLPath` to
 `π'.toPLPath`. -/
@@ -674,28 +418,32 @@ noncomputable def crystal (hlam : lam ∈ P.dominantChamber b) :
     {π π' : LSPath P b lam} : (crystal hlam).f i π = some π' ↔
       PLPath.lower (ratCorootForm P i) (ratWeightMap P (P.root i))
         (π.toPLPath ℚ (ratWeightMap P)) = some (π'.toPLPath ℚ (ratWeightMap P)) :=
-  crystalF_eq_some_iff_aux hlam
+  TauCeti.LSPath.crystal_f_eq_some_iff hlam (toPLPath_ratWeightMap_injective hlam) i
+    (ratCorootForm P i) (ratCorootForm_apply_ratWeightMap P i)
 
 /-- Raising vanishes on `π` in `crystal hlam` iff `PLPath.raise` vanishes on `π.toPLPath`. -/
 @[simp] theorem crystal_e_eq_none_iff (hlam : lam ∈ P.dominantChamber b) {i : b.support}
     {π : LSPath P b lam} : (crystal hlam).e i π = none ↔
       PLPath.raise (ratCorootForm P i) (ratWeightMap P (P.root i))
         (π.toPLPath ℚ (ratWeightMap P)) = none := by
-  change crystalE hlam i π = none ↔ _; rw [crystalE, Option.pmap_eq_none_iff]
+  rw [crystal, raise_toPLPath hlam (ratWeightMap P) i (ratCorootForm P i)
+    (ratCorootForm_apply_ratWeightMap P i) π, Option.map_eq_none_iff]
 
 /-- Lowering vanishes on `π` in `crystal hlam` iff `PLPath.lower` vanishes on `π.toPLPath`. -/
 @[simp] theorem crystal_f_eq_none_iff (hlam : lam ∈ P.dominantChamber b) {i : b.support}
     {π : LSPath P b lam} : (crystal hlam).f i π = none ↔
       PLPath.lower (ratCorootForm P i) (ratWeightMap P (P.root i))
         (π.toPLPath ℚ (ratWeightMap P)) = none := by
-  change crystalF hlam i π = none ↔ _; rw [crystalF, Option.pmap_eq_none_iff]
+  rw [crystal, lower_toPLPath hlam (ratWeightMap P) i (ratCorootForm P i)
+    (ratCorootForm_apply_ratWeightMap P i) π, Option.map_eq_none_iff]
 
 /-- Casting `(crystal hlam).ε i π` to `ℚ` yields the negated minimum height of `π.toPLPath` along
 `ratCorootForm P i`. -/
 @[simp, grind =] theorem crystal_ε_cast (hlam : lam ∈ P.dominantChamber b) (i : b.support)
     (π : LSPath P b lam) : ((crystal hlam).ε i π : ℚ) =
-      -(π.toPLPath ℚ (ratWeightMap P)).minHeight (ratCorootForm P i) :=
-  (crystalParams_spec hlam i π).choose_spec.choose_spec.1.symm
+      -(π.toPLPath ℚ (ratWeightMap P)).minHeight (ratCorootForm P i) := by
+  rw [crystal, minHeight_toPLPath_eq_neg_crystal_ε hlam (ratWeightMap P) i (ratCorootForm P i)
+    (ratCorootForm_apply_ratWeightMap P i) π, neg_neg]
 
 /-- Casting `(crystal hlam).φ i π` to `ℚ` yields the endpoint height minus the minimum height of
 `π.toPLPath` along `ratCorootForm P i`. -/
@@ -703,7 +451,8 @@ noncomputable def crystal (hlam : lam ∈ P.dominantChamber b) :
     (π : LSPath P b lam) :
     ((crystal hlam).φ i π : ℚ) = ratCorootForm P i (π.toPLPath ℚ (ratWeightMap P)).endpoint -
       (π.toPLPath ℚ (ratWeightMap P)).minHeight (ratCorootForm P i) :=
-  (crystalParams_spec hlam i π).choose_spec.choose_spec.2.symm
+  (apply_endpoint_sub_minHeight_toPLPath_eq_crystal_φ hlam (ratWeightMap P) i (ratCorootForm P i)
+    (ratCorootForm_apply_ratWeightMap P i) π).symm
 
 /-- The formal character of the LS path crystal is Weyl-invariant. -/
 theorem isWeylInvariant_formalCharacter_crystal (hlam : lam ∈ P.dominantChamber b)
@@ -712,16 +461,13 @@ theorem isWeylInvariant_formalCharacter_crystal (hlam : lam ∈ P.dominantChambe
 
 /-- `LSPath.straight lam` has crystal weight `lam`. -/
 @[simp, grind =] theorem crystal_wt_straight (hlam : lam ∈ P.dominantChamber b) :
-    (crystal hlam).wt (straight lam) = lam :=
-  ratWeightMap_injective P (by rw [ratWeightMap_crystal_wt, toPLPath_straight,
-    PLPath.endpoint_straight])
+    (crystal hlam).wt (straight lam) = lam := by
+  rw [crystal, crystal_wt, weight_straight]
 
 /-- `LSPath.straight lam` is the unique LS path annihilated by all raising operators `e i`. -/
 theorem forall_crystal_e_eq_none_iff (hlam : lam ∈ P.dominantChamber b)
-    (π : LSPath P b lam) : (∀ i, (crystal hlam).e i π = none) ↔ π = straight lam := by
-  have := P.flip_isReduced; simp only [crystal_e_eq_none_iff]
-  exact π.forall_raise_eq_none_iff hlam (ratWeightMap P) (fun i ↦ ratCorootForm P i)
-    (fun i m ↦ ratCorootForm_apply_ratWeightMap P i m)
+    (π : LSPath P b lam) : (∀ i, (crystal hlam).e i π = none) ↔ π = straight lam :=
+  TauCeti.LSPath.forall_crystal_e_eq_none_iff hlam π
 
 /-- An LS path `π` is highest-weight in `crystal hlam` if and only if `π = straight lam`. -/
 @[grind =] theorem isHighestWeight_crystal_iff (hlam : lam ∈ P.dominantChamber b)
@@ -731,70 +477,24 @@ theorem forall_crystal_e_eq_none_iff (hlam : lam ∈ P.dominantChamber b)
 /-- Every LS path of dominant shape `lam` is generated from `straight lam` by a lowering word. -/
 theorem exists_crystal_fWord_straight_eq_some (hlam : lam ∈ P.dominantChamber b)
     (π : LSPath P b lam) :
-    ∃ w : List b.support, (crystal hlam).fWord w (straight lam) = some π := by
-  have := P.flip_isReduced; have := LSPath.finite hlam
-  exact (crystal hlam).exists_fWord_eq_some_of_unique_highest
-    (fun x hx ↦ (forall_crystal_e_eq_none_iff hlam x).mp hx) π
+    ∃ w : List b.support, (crystal hlam).fWord w (straight lam) = some π :=
+  exists_fWord_straight_eq_some hlam π
 
 /-- Word-level compatibility between `(crystal hlam).fWord` and `PLPath.lowerWord`. -/
 theorem map_toPLPath_crystal_fWord (hlam : lam ∈ P.dominantChamber b) :
     ∀ (w : List b.support) (π : LSPath P b lam),
       ((crystal hlam).fWord w π).map (fun η ↦ η.toPLPath ℚ (ratWeightMap P)) =
         PLPath.lowerWord (fun i : b.support ↦ ratCorootForm P i)
-          (fun i : b.support ↦ ratWeightMap P (P.root i)) w (π.toPLPath ℚ (ratWeightMap P))
-  | [], _ => by rw [NormalCrystal.fWord_nil, PLPath.lowerWord_nil, Option.map_some]
-  | i :: w, π => by
-    rw [NormalCrystal.fWord_cons, PLPath.lowerWord_cons]
-    cases hf : (crystal hlam).f i π with
-    | none => rw [(crystal_f_eq_none_iff hlam).mp hf]; rfl
-    | some η => rw [(crystal_f_eq_some_iff hlam).mp hf, Option.bind_some, Option.bind_some,
-        map_toPLPath_crystal_fWord hlam w η]
-
-/-- Every realized LS path of dominant shape `lam` is generated from the straight path by
-Littelmann's piecewise-linear lowering operators. -/
-theorem exists_lowerWord_straight_eq_some (hlam : lam ∈ P.dominantChamber b)
-    (π : LSPath P b lam) :
-    ∃ w : List b.support,
-      PLPath.lowerWord (fun i : b.support ↦ ratCorootForm P i)
-        (fun i : b.support ↦ ratWeightMap P (P.root i)) w
-        ((straight lam : LSPath P b lam).toPLPath ℚ (ratWeightMap P)) =
-      some (π.toPLPath ℚ (ratWeightMap P)) := by
-  obtain ⟨w, hw⟩ := exists_crystal_fWord_straight_eq_some hlam π
-  exact ⟨w, by rw [← map_toPLPath_crystal_fWord hlam, hw, Option.map_some]⟩
+          (fun i : b.support ↦ ratWeightMap P (P.root i)) w (π.toPLPath ℚ (ratWeightMap P)) :=
+  fun w π ↦ (lowerWord_toPLPath hlam (ratWeightMap P) (fun i ↦ ratCorootForm P i) w
+    (fun i _ m ↦ ratCorootForm_apply_ratWeightMap P i m) π).symm
 
 /-- The crystal graph of `crystal hlam` is connected. -/
 theorem connected_crystal_graph (hlam : lam ∈ P.dominantChamber b) :
-    (crystal hlam).graph.Connected := by
-  have haux {v : List b.support} : ∀ {x y : LSPath P b lam},
-      (crystal hlam).fWord v x = some y → (crystal hlam).graph.Reachable x y := by
-    induction v with
-    | nil => intro x y h; rw [NormalCrystal.fWord_nil, Option.some.injEq] at h; exact h ▸ .refl _
-    | cons i v ih =>
-      intro x y h; rw [NormalCrystal.fWord_cons, Option.bind_eq_some_iff] at h
-      obtain ⟨z, hz, hv⟩ := h
-      exact ((crystal hlam).graph_adj_of_f_eq_some hz).reachable.trans (ih hv)
-  have hreach (π : LSPath P b lam) : (crystal hlam).graph.Reachable (straight lam) π := by
-    obtain ⟨w, hw⟩ := exists_crystal_fWord_straight_eq_some hlam π; exact haux hw
-  exact { preconnected := fun x y ↦ (hreach x).symm.trans (hreach y), nonempty := ⟨straight lam⟩ }
+    (crystal hlam).graph.Connected :=
+  TauCeti.LSPath.connected_crystal_graph hlam
 
 end Crystal
-
-section CentralHelpers
-variable {P : RootDatum ι X Y} {b : P.Base} {lam : X}
-
-/-- Adding a central weight killed by all simple coroots preserves dominance. -/
-theorem add_mem_dominantChamber_of_central (hlam : lam ∈ P.dominantChamber b) {χ : X}
-    (hχ : ∀ i : b.support, P.toLinearMap χ (P.coroot i) = 0) : lam + χ ∈ P.dominantChamber b := by
-  rw [mem_dominantChamber] at hlam ⊢; intro i hi
-  rw [map_add, (LinearMap.flip_apply _ _ _).trans (hχ ⟨i, hi⟩), add_zero]; exact hlam i hi
-
-/-- Pointwise simple-coroot vanishing from subtype-indexed pairing vanishing. -/
-theorem coroot'_eq_zero_of_central {χ : X}
-    (hχ : ∀ i : b.support, P.toLinearMap χ (P.coroot i) = 0) :
-    ∀ i ∈ b.support, P.coroot' i χ = 0 :=
-  fun i hi ↦ (LinearMap.flip_apply _ _ _).trans (hχ ⟨i, hi⟩)
-
-end CentralHelpers
 
 section CentralTransport
 variable {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base} {lam : X}
@@ -803,22 +503,22 @@ variable {P : RootDatum ι X Y} [Finite ι] [P.IsReduced] {b : P.Base} {lam : X}
 onto `crystal (lam + χ)` for any central weight `χ` killed by all simple coroots. -/
 noncomputable def centralTransportIso (hlam : lam ∈ P.dominantChamber b) (χ : X)
     (hχ : ∀ i : b.support, P.toLinearMap χ (P.coroot i) = 0)
-    (hlam_add : lam + χ ∈ P.dominantChamber b := add_mem_dominantChamber_of_central hlam hχ) :
+    (hlam_add : lam + χ ∈ P.dominantChamber b :=
+      P.add_mem_dominantChamber_of_forall_toLinearMap_coroot_eq_zero b hlam hχ) :
     NormalCrystal.StrictIso ((crystal hlam).weightTwist χ hχ) (crystal hlam_add) where
-  toEquiv := centralTransport χ (coroot'_eq_zero_of_central hχ)
-  wt_toFun π := ratWeightMap_injective P <| by
-    change ratWeightMap P ((crystal hlam_add).wt
-      (centralTransport χ (coroot'_eq_zero_of_central hχ) π)) =
-      ratWeightMap P (((crystal hlam).weightTwist χ hχ).wt π)
-    rw [NormalCrystal.weightTwist_wt, map_add, ratWeightMap_crystal_wt,
-      endpoint_toPLPath_centralTransport, ratWeightMap_crystal_wt]
+  toEquiv := centralTransport χ
+    ((P.forall_mem_support_coroot'_eq_zero_iff_forall_toLinearMap_coroot_eq_zero b χ).mpr hχ)
+  wt_toFun π := by
+    change (crystal hlam_add).wt (centralTransport χ _ π) =
+      ((crystal hlam).weightTwist χ hχ).wt π
+    rw [NormalCrystal.weightTwist_wt, crystal, crystal, crystal_wt, crystal_wt,
+      weight_centralTransport]
   e_toFun i π := by
     have := P.flip_isReduced
     have hFχ : ratCorootForm P i (ratWeightMap P χ) = 0 := by
       rw [ratCorootForm_apply_ratWeightMap, LinearMap.flip_apply, hχ i, Int.cast_zero]
-    change (crystal hlam_add).e i (centralTransport χ (coroot'_eq_zero_of_central hχ) π) =
-      (((crystal hlam).weightTwist χ hχ).e i π).map
-        (centralTransport χ (coroot'_eq_zero_of_central hχ))
+    change (crystal hlam_add).e i (centralTransport χ _ π) =
+      (((crystal hlam).weightTwist χ hχ).e i π).map (centralTransport χ _)
     rw [NormalCrystal.weightTwist_e]
     cases he : (crystal hlam).e i π with
     | none =>
@@ -854,13 +554,17 @@ noncomputable def centralTransportIso (hlam : lam ∈ P.dominantChamber b) (χ :
 @[simp] theorem centralTransportIso_toEquiv (hlam : lam ∈ P.dominantChamber b) (χ : X)
     (hχ : ∀ i : b.support, P.toLinearMap χ (P.coroot i) = 0) (hlam_add) :
     (centralTransportIso hlam χ hχ hlam_add).toEquiv =
-      centralTransport χ (coroot'_eq_zero_of_central hχ) := (rfl)
+      centralTransport χ
+        ((P.forall_mem_support_coroot'_eq_zero_iff_forall_toLinearMap_coroot_eq_zero b χ).mpr
+          hχ) := (rfl)
 
 /-- Pointwise evaluation of `centralTransportIso` is `LSPath.centralTransport`. -/
 @[simp] theorem centralTransportIso_apply (hlam : lam ∈ P.dominantChamber b) (χ : X)
     (hχ : ∀ i : b.support, P.toLinearMap χ (P.coroot i) = 0) (hlam_add) (π : LSPath P b lam) :
     centralTransportIso hlam χ hχ hlam_add π =
-      centralTransport χ (coroot'_eq_zero_of_central hχ) π := (rfl)
+      centralTransport χ
+        ((P.forall_mem_support_coroot'_eq_zero_iff_forall_toLinearMap_coroot_eq_zero b χ).mpr hχ)
+        π := (rfl)
 
 end CentralTransport
 
@@ -983,14 +687,14 @@ noncomputable def highestWeightTensorEquiv (hlam : lam ∈ P.dominantChamber b)
         (∀ i, ((crystal hlam).tensor (crystal hmu)).e i p = none) ∧
           ((crystal hlam).tensor (crystal hmu)).wt p = ν} ≃
       {ρ : LSPath P b mu // (crystal hmu).wt ρ = ν - lam ∧ IsCrystalWeightDominant lam hmu ρ} where
-  toFun p := ⟨p.1.2, by
-    obtain ⟨hhigh, hwt⟩ := p.2
-    obtain ⟨hπ, hdom⟩ := (forall_tensor_crystal_e_eq_none_iff hlam hmu p.1.1 p.1.2).mp hhigh
+  toFun p := ⟨p.val.2, by
+    obtain ⟨hhigh, hwt⟩ := p.property
+    obtain ⟨hπ, hdom⟩ := (forall_tensor_crystal_e_eq_none_iff hlam hmu p.val.1 p.val.2).mp hhigh
     rw [NormalCrystal.tensor_wt, hπ, crystal_wt_straight] at hwt
     exact ⟨eq_sub_of_add_eq' hwt, hdom⟩⟩
-  invFun ρ := ⟨(straight lam, ρ.1), by
+  invFun ρ := ⟨(straight lam, ρ.val), by
     rw [forall_tensor_crystal_e_eq_none_iff, NormalCrystal.tensor_wt, crystal_wt_straight,
-      ρ.2.1, add_sub_cancel]; exact ⟨⟨rfl, ρ.2.2⟩, rfl⟩⟩
+      ρ.property.1, add_sub_cancel]; exact ⟨⟨rfl, ρ.property.2⟩, rfl⟩⟩
   left_inv := fun ⟨⟨π, ρ⟩, hp⟩ ↦ by
     obtain ⟨rfl, -⟩ := (forall_tensor_crystal_e_eq_none_iff hlam hmu π ρ).mp hp.1; rfl
   right_inv _ := rfl
@@ -999,19 +703,19 @@ noncomputable def highestWeightTensorEquiv (hlam : lam ∈ P.dominantChamber b)
 `p.1.2`. -/
 @[simp] theorem highestWeightTensorEquiv_apply_coe (hlam : lam ∈ P.dominantChamber b)
     (hmu : mu ∈ P.dominantChamber b) (ν : X) (p) :
-    (highestWeightTensorEquiv hlam hmu ν p).1 = p.1.2 := (rfl)
+    (highestWeightTensorEquiv hlam hmu ν p).val = p.val.2 := (rfl)
 
 /-- Underlying pair of `(highestWeightTensorEquiv hlam hmu ν).symm ρ` is `(straight lam, ρ.1)`. -/
 @[simp] theorem highestWeightTensorEquiv_symm_apply_coe (hlam : lam ∈ P.dominantChamber b)
     (hmu : mu ∈ P.dominantChamber b) (ν : X) (ρ) :
-    ((highestWeightTensorEquiv hlam hmu ν).symm ρ).1 = (straight lam, ρ.1) := (rfl)
+    ((highestWeightTensorEquiv hlam hmu ν).symm ρ).val = (straight lam, ρ.val) := (rfl)
 
 /-- Formal character product identity for `(crystal hlam).tensor (crystal hmu)`. -/
 theorem formalCharacter_tensor_crystal (hlam : lam ∈ P.dominantChamber b)
     (hmu : mu ∈ P.dominantChamber b) [Fintype (LSPath P b lam)] [Fintype (LSPath P b mu)] :
     ((crystal hlam).tensor (crystal hmu)).formalCharacter =
       (crystal hlam).formalCharacter * (crystal hmu).formalCharacter :=
-  (crystal hlam).formalCharacter_tensor (crystal hmu)
+  (crystal hlam).formalCharacter_tensor
 
 end Tensor
 
@@ -1079,7 +783,7 @@ private theorem isWeightDominant_witness_typeA1 :
       (crystal typeA1_two_mem_dominantChamber).ε idxA1Zero typeA1HalfPath = 0)
     have hall (i : _) : (crystal typeA1_two_mem_dominantChamber).e i typeA1HalfPath = none := by
       rwa [show i = idxA1Zero from Subtype.ext (Fin.ext (by
-        have := TauCeti.DynkinType.mem_typeASimplyConnectedBase_support.mp i.2
+        have := TauCeti.DynkinType.mem_typeASimplyConnectedBase_support.mp i.property
         simp [idxA1Zero, TauCeti.DynkinType.typeASimpleIndex_val]; omega))]
     have hlen := congrArg LSPath.length
       ((forall_crystal_e_eq_none_iff typeA1_two_mem_dominantChamber _).mp hall)

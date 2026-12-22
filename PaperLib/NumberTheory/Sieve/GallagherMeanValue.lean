@@ -949,7 +949,7 @@ private lemma abs_rieszLogError_le_mulDiff_step {w : ℕ → ℝ} (hw : ∀ n, 0
           hdiv_le_1h.trans (by linarith [Real.add_one_le_exp h])
         have hpow_le : ((Real.exp h - 1) / h) ^ m ≤ Real.exp lam :=
           (pow_le_pow_left₀ (div_nonneg (by linarith [Real.one_le_exp hh_pos.le]) hh_pos.le)
-            hdiv_le_exp m).trans_eq (by rw [← Real.exp_nat_mul, hmh])
+            hdiv_le_exp m).trans_eq (by rw [← Real.exp_natCast_mul, hmh])
         linarith
       rw [rieszLogError_of_nonneg w μ j q a hy0]
       have hmul_ub : (rieszLogSum w j q a y - μ * y) * h ^ m ≤
@@ -1227,24 +1227,24 @@ $Q \subseteq \mathbb{N}_{>0}$. -/
 theorem exists_sum_sup_rieszLogError_zero_le (k : ℕ) :
     ∃ C > 0, ∀ {Q : Finset ℕ} (hQ : ∀ q ∈ Q, 1 ≤ q) {w : ℕ → ℝ}, (∀ m, 0 ≤ w m) →
       ∀ {μ : ℕ → ℝ}, (∀ q ∈ Q, 0 ≤ μ q) → ∀ {x lam : ℝ}, 0 ≤ x → 0 < lam → lam ≤ 1 →
-        (∑ q ∈ Q.attach, ((range q.1).filter (fun a ↦ Nat.Coprime a q.1)).sup'
-          (filter_range_coprime_nonempty (hQ q.1 q.2))
-          (fun a ↦ sSup ((fun y ↦ |rieszLogError w (μ q.1) 0 q.1 a y|) '' Set.Icc 0 x))) ≤
+        (∑ q ∈ Q.attach, ((range q.val).filter (fun a ↦ Nat.Coprime a q.val)).sup'
+          (filter_range_coprime_nonempty (hQ q.val q.property))
+          (fun a ↦ sSup ((fun y ↦ |rieszLogError w (μ q.val) 0 q.val a y|) '' Set.Icc 0 x))) ≤
           C * (lam * x * ∑ q ∈ Q, μ q +
             (lam ^ (k * (k + 1) / 2))⁻¹ *
-              ∑ q ∈ Q.attach, ((range q.1).filter (fun a ↦ Nat.Coprime a q.1)).sup'
-                (filter_range_coprime_nonempty (hQ q.1 q.2))
-                (fun a ↦ sSup ((fun y ↦ |rieszLogError w (μ q.1) k q.1 a y|) ''
+              ∑ q ∈ Q.attach, ((range q.val).filter (fun a ↦ Nat.Coprime a q.val)).sup'
+                (filter_range_coprime_nonempty (hQ q.val q.property))
+                (fun a ↦ sSup ((fun y ↦ |rieszLogError w (μ q.val) k q.val a y|) ''
                   Set.Icc 0 (Real.exp 1 * x)))) := by
   obtain ⟨C, hC_pos, hC⟩ := exists_sum_maxRieszLogError_zero_le k
   refine ⟨C, hC_pos, fun {Q} hQ {w} hw {μ} hμ {x lam} hx hlam_pos hlam_le ↦ ?_⟩
   have hexpx : 0 ≤ Real.exp 1 * x := mul_nonneg (Real.exp_nonneg _) hx
   have hlhs : (∑ q ∈ Q, maxRieszLogError w (μ q) 0 q x) = _ :=
     (sum_attach Q (fun q ↦ maxRieszLogError w (μ q) 0 q x)).symm.trans
-      (sum_congr rfl fun q _ ↦ maxRieszLogError_eq_sup' w (μ q.1) 0 (hQ q.1 q.2) hx)
+      (sum_congr rfl fun q _ ↦ maxRieszLogError_eq_sup' w (μ q.val) 0 (hQ q.val q.property) hx)
   have hrhs : (∑ q ∈ Q, maxRieszLogError w (μ q) k q (Real.exp 1 * x)) = _ :=
     (sum_attach Q (fun q ↦ maxRieszLogError w (μ q) k q (Real.exp 1 * x))).symm.trans
-      (sum_congr rfl fun q _ ↦ maxRieszLogError_eq_sup' w (μ q.1) k (hQ q.1 q.2) hexpx)
+      (sum_congr rfl fun q _ ↦ maxRieszLogError_eq_sup' w (μ q.val) k (hQ q.val q.property) hexpx)
   rw [← hlhs, ← hrhs]; exact hC Q hw hμ hx hlam_pos hlam_le
 
 end RieszLogSmoothing

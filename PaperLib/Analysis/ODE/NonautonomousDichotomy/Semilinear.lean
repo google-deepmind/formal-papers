@@ -34,6 +34,12 @@ Lipschitz extension (`2`-Lipschitz on normed spaces and `1`-Lipschitz on inner-p
   `ODE.norm_radialBallExtend_sub_le`, `ODE.norm_radialBallExtend_sub_le_of_inner`,
   `ODE.norm_radialBallExtend_le_of_zero`: closed-ball radial cutoff extension and its continuity,
   Lipschitz, and boundedness properties.
+
+## References
+
+* Weijie Lu, Manuel Pinto, Y-H Xia, *Higher regularity of homeomorphisms in the Hartman-Grobman
+  theorem and a conjecture on its sharpness*, arXiv:2201.12945 (2022) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -185,8 +191,8 @@ private lemma exists_semilinear_sol_on_Icc [CompleteSpace E]
     (projIcc (a - 1) (b + 1) (ht₀'.1.trans ht₀'.2) s)
     (y (projIcc (a - 1) (b + 1) (ht₀'.1.trans ht₀'.2) s))
   have hg'_cont : Continuous g' :=
-    hy_comp.comp_continuous (continuous_subtype_val.comp continuous_projIcc) fun s ↦
-      (projIcc (a - 1) (b + 1) (ht₀'.1.trans ht₀'.2) s).2
+    hy_comp.comp_continuous (continuous_subtypeVal.comp continuous_projIcc) fun s ↦
+      (projIcc (a - 1) (b + 1) (ht₀'.1.trans ht₀'.2) s).property
   have hy_deriv : ∀ t ∈ Icc (a - 1) (b + 1),
       HasDerivWithinAt y (semilinearVec A f t (y t)) (Icc (a - 1) (b + 1)) t := fun t ht ↦ by
     have hprim : HasDerivAt (fun r ↦ x₀ + ∫ s in t₀..r, g' s) (semilinearVec A f t (y t)) t := by

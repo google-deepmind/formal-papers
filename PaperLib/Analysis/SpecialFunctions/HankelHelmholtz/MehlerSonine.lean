@@ -47,6 +47,12 @@ integral representations of `J_0` and `Y_0`.
   `Complex.hankelH2_zero_one_ne_zero`,
   `Real.integral_mul_besselJ_zero_div_sq_add_sq_one_pos`,
   `Complex.besselK_zero_one_add_I_eq_hankelH2`.
+
+## References
+
+* Matteo E. Masciocchi, Ermanno Citraro, Alexandre Dély, Lyes Rahmouni, Adrien Merlini, et al.,
+  *On some Operator Filtering Strategies Based on Suitably Modified Green's Functions*,
+  arXiv:2307.09276 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -191,7 +197,7 @@ theorem besselK_eq_hankelH1_of_sin_ne_zero {ν : ℝ} (hsin : Real.sin (Real.pi 
   have hm1 : exp (I * Real.pi * -(ν : ℂ) / 2) = e⁻¹ := by
     rw [← exp_neg]; congr 1; ring
   have hm2 : exp (-I * Real.pi * (ν : ℂ)) = e⁻¹ ^ 2 := by
-    rw [← exp_neg, ← exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_neg, ← exp_natCast_mul]; congr 1; push_cast; ring
   rw [hankelH1_eq_of_sin_ne_zero hIx hsinC, besselJ_I_mul_ofReal (-(ν : ℂ)) hx,
     besselJ_I_mul_ofReal (ν : ℂ) hx, besselK_eq_pi_div_two_mul_sin hsin (by simpa using hx),
     hm1, hm2]
@@ -217,7 +223,7 @@ theorem besselK_eq_hankelH2_of_sin_ne_zero {ν : ℝ} (hsin : Real.sin (Real.pi 
   have hm1 : exp (-I * Real.pi * -(ν : ℂ) / 2) = e⁻¹ := by
     rw [← exp_neg]; congr 1; ring
   have hm2 : exp (I * Real.pi * (ν : ℂ)) = e⁻¹ ^ 2 := by
-    rw [← exp_neg, ← exp_nat_mul]; congr 1; push_cast; ring
+    rw [← exp_neg, ← exp_natCast_mul]; congr 1; push_cast; ring
   rw [hankelH2_eq_of_sin_ne_zero hIx hsinC, besselJ_neg_I_mul_ofReal (ν : ℂ) hx,
     besselJ_neg_I_mul_ofReal (-(ν : ℂ)) hx,
     besselK_eq_pi_div_two_mul_sin hsin (by simpa using hx), hm1, hm2]

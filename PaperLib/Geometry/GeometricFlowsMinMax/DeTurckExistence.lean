@@ -204,8 +204,8 @@ private theorem exists_fixedPoint_of_rightInverse
       _ = (C_S * ε) * dX x y := by ring
       _ ≤ (1 / 2 : ℝ) * dX x y := mul_le_mul_of_nonneg_right hCε (hdX_nonneg x y)
   let u : ℕ → {x : X // nX x ≤ 1} :=
-    Nat.rec ⟨x0, hx0_le⟩ fun _ p ↦ ⟨S (N p.1 p.2), hstep p.1 p.2⟩
-  have hstep_dist : ∀ k : ℕ, dX (u (k + 1)).1 (u k).1 ≤ (1 / 2 : ℝ) ^ k := by
+    Nat.rec ⟨x0, hx0_le⟩ fun _ p ↦ ⟨S (N p.val p.property), hstep p.val p.property⟩
+  have hstep_dist : ∀ k : ℕ, dX (u (k + 1)).val (u k).val ≤ (1 / 2 : ℝ) ^ k := by
     intro k
     induction k with
     | zero =>
@@ -213,24 +213,24 @@ private theorem exists_fixedPoint_of_rightInverse
       rw [hdX_zero, pow_zero]
       exact hstep x0 hx0_le
     | succ k ih =>
-      calc dX (u (k + 2)).1 (u (k + 1)).1
-          ≤ (1 / 2 : ℝ) * dX (u (k + 1)).1 (u k).1 := hcontr (u (k + 1)).1 (u k).1 _ _
+      calc dX (u (k + 2)).val (u (k + 1)).val
+          ≤ (1 / 2 : ℝ) * dX (u (k + 1)).val (u k).val := hcontr (u (k + 1)).val (u k).val _ _
         _ ≤ (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ k := mul_le_mul_of_nonneg_left ih (by norm_num)
         _ = (1 / 2 : ℝ) ^ (k + 1) := by rw [pow_succ']
-  have hdist_add : ∀ n k : ℕ, dX (u (n + k)).1 (u n).1 ≤ 2 * (1 / 2 : ℝ) ^ n := by
+  have hdist_add : ∀ n k : ℕ, dX (u (n + k)).val (u n).val ≤ 2 * (1 / 2 : ℝ) ^ n := by
     intro n k
-    have htel : dX (u (n + k)).1 (u n).1 ≤ 2 * ((1 / 2 : ℝ) ^ n - (1 / 2 : ℝ) ^ (n + k)) := by
+    have htel : dX (u (n + k)).val (u n).val ≤ 2 * ((1 / 2 : ℝ) ^ n - (1 / 2 : ℝ) ^ (n + k)) := by
       induction k with
       | zero => rw [add_zero, hdX_self, sub_self, mul_zero]
       | succ k ih =>
-        have htri := hdX_tri (u (n + k + 1)).1 (u (n + k)).1 (u n).1
+        have htri := hdX_tri (u (n + k + 1)).val (u (n + k)).val (u n).val
         have hs := hstep_dist (n + k)
         have hpow : (1 / 2 : ℝ) ^ (n + k + 1) = (1 / 2 : ℝ) ^ (n + k) * (1 / 2) := pow_succ _ _
         rw [← add_assoc]
         linarith
     have hnn : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (n + k) := by positivity
     linarith
-  have hcauchy : ∀ δ > 0, ∃ M, ∀ m ≥ M, ∀ n ≥ M, dX (u m).1 (u n).1 < δ := by
+  have hcauchy : ∀ δ > 0, ∃ M, ∀ m ≥ M, ∀ n ≥ M, dX (u m).val (u n).val < δ := by
     intro δ hδ
     obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one (show (0 : ℝ) < δ / 2 by positivity)
       (show (1 / 2 : ℝ) < 1 by norm_num)
@@ -247,21 +247,21 @@ private theorem exists_fixedPoint_of_rightInverse
       have h1 := hdist_add m k
       have h2 := hpow_anti hm
       linarith
-  obtain ⟨xstar, hxstar_lim⟩ := hcomplete (fun k ↦ (u k).1) hcauchy
+  obtain ⟨xstar, hxstar_lim⟩ := hcomplete (fun k ↦ (u k).val) hcauchy
   have hxstar : nX xstar ≤ 1 := by
     refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
     obtain ⟨M, hM⟩ := hxstar_lim δ hδ
-    have h1 := hdX_tri xstar (u M).1 x0
-    rw [hdX_zero, hdX_zero, hdX_symm xstar (u M).1] at h1
-    linarith [(u M).2, hM M le_rfl]
+    have h1 := hdX_tri xstar (u M).val x0
+    rw [hdX_zero, hdX_zero, hdX_symm xstar (u M).val] at h1
+    linarith [(u M).property, hM M le_rfl]
   have hSx : S (N xstar hxstar) = xstar := by
     refine hdX_eq _ _ (le_antisymm ?_ (hdX_nonneg _ _))
     refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
     obtain ⟨M, hM⟩ := hxstar_lim (δ / 2) (by positivity)
-    have h1 := hdX_tri (S (N xstar hxstar)) (u (M + 1)).1 xstar
-    have h2 : dX (S (N xstar hxstar)) (u (M + 1)).1 ≤ (1 / 2 : ℝ) * dX xstar (u M).1 :=
-      hcontr xstar (u M).1 hxstar (u M).2
-    rw [hdX_symm xstar (u M).1] at h2
+    have h1 := hdX_tri (S (N xstar hxstar)) (u (M + 1)).val xstar
+    have h2 : dX (S (N xstar hxstar)) (u (M + 1)).val ≤ (1 / 2 : ℝ) * dX xstar (u M).val :=
+      hcontr xstar (u M).val hxstar (u M).property
+    rw [hdX_symm xstar (u M).val] at h2
     have hM0 := hM M le_rfl
     have hM1 := hM (M + 1) (Nat.le_succ M)
     linarith
@@ -285,19 +285,19 @@ variable {g₀ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I
 
 omit [FiniteDimensional ℝ E] in
 private theorem norm_tensorX_val {T : ℝ} {hT : 0 < T} (w : A.TensorX hT) :
-    ‖w.1‖ = ‖w‖ := by
+    ‖w.val‖ = ‖w‖ := by
   rw [← dist_zero_right, ← dist_zero_right, Subtype.dist_eq]
   rfl
 
 omit [FiniteDimensional ℝ E] in
 private theorem dist_ambX_zero {T : ℝ} {hT : 0 < T} (w : A.TensorX hT) :
-    dist w.1 0 = ‖w‖ := by
+    dist w.val 0 = ‖w‖ := by
   rw [← A.norm_tensorX_val w, dist_zero_right]
 
 omit [FiniteDimensional ℝ E] in
 private theorem dist_ambX_eq_norm_sub {T : ℝ} {hT : 0 < T} (u v : A.TensorX hT) :
-    dist u.1 v.1 = ‖u - v‖ := by
-  rw [← A.dist_ambX_zero (u - v), Submodule.coe_sub, ← sub_self v.1, dist_sub_right]
+    dist u.val v.val = ‖u - v‖ := by
+  rw [← A.dist_ambX_zero (u - v), Submodule.coe_sub, ← sub_self v.val, dist_sub_right]
 
 omit [FiniteDimensional ℝ E] in
 private theorem opNorm_apply_tensorX {T : ℝ} {hT : 0 < T}
@@ -313,7 +313,7 @@ private theorem tensorX_complete_eps {T : ℝ} {hT : 0 < T}
     (u : ℕ → A.TensorX hT)
     (hu : ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N, ‖u m - u n‖ < ε) :
     ∃ x : A.TensorX hT, ∀ ε > 0, ∃ N, ∀ n ≥ N, ‖u n - x‖ < ε := by
-  have hcauchy : CauchySeq (fun n ↦ (u n).1) := by
+  have hcauchy : CauchySeq (fun n ↦ (u n).val) := by
     rw [Metric.cauchySeq_iff]
     intro ε hε
     obtain ⟨N, hN⟩ := hu ε hε
@@ -322,12 +322,13 @@ private theorem tensorX_complete_eps {T : ℝ} {hT : 0 < T}
     exact hN m hm n hn
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hcauchy
   have hx_mem : x ∈ A.TensorXSub hT :=
-    (A.isClosed_tensorXSub hT).mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦ (u n).2)
+    (A.isClosed_tensorXSub hT).mem_of_tendsto hx (Filter.Eventually.of_forall fun n ↦
+        (u n).property)
   refine ⟨⟨x, hx_mem⟩, fun ε hε ↦ ?_⟩
   rw [Metric.tendsto_atTop] at hx
   obtain ⟨N, hN⟩ := hx ε hε
   refine ⟨N, fun n hn ↦ ?_⟩
-  have hx' : (⟨x, hx_mem⟩ : A.TensorX hT).1 = x := rfl
+  have hx' : (⟨x, hx_mem⟩ : A.TensorX hT).val = x := rfl
   rw [← A.dist_ambX_eq_norm_sub (u n) ⟨x, hx_mem⟩, hx']
   exact hN n hn
 
@@ -379,7 +380,7 @@ theorem exists_fixedPoint_L0_eq_Nop :
     (fun y₁ y₂ ↦ by
       have heq : ‖S y₁ - S y₂‖ = ‖S (y₁ - y₂)‖ := by
         rw [← A.dist_ambX_eq_norm_sub (S y₁) (S y₂), ← A.dist_ambX_zero (S (y₁ - y₂)),
-          S.map_sub y₁ y₂, Submodule.coe_sub, ← sub_self (S y₂).1, dist_sub_right]
+          S.map_sub y₁ y₂, Submodule.coe_sub, ← sub_self (S y₂).val, dist_sub_right]
       rw [heq]
       exact A.opNorm_apply_tensorX S hS_norm (y₁ - y₂))
     (fun y ↦ by
@@ -485,7 +486,7 @@ theorem contDiffOn_Gext_of_L0_eq_Nop {T : ℝ} (hT : 0 < T) (hTd : T ≤ A.tDet)
       simp only [space_slabMk, time_slabMk, slabSpaceMap_slabMk, zero_mul, add_zero]
       have hrec0 : ∑ r : Fin A.N, ∑ a : Fin A.n, ∑ c : Fin A.n,
           A.weight s r a c jk.1 jk.2 x *
-            w.1 r a c (slabMk (A.ΦExt r s x) ⟨0, left_mem_Icc.2 hT.le⟩) = 0 :=
+            w.val r a c (slabMk (A.ΦExt r s x) ⟨0, left_mem_Icc.2 hT.le⟩) = 0 :=
         Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun c _ ↦ by
           rw [DeTurckAtlas.TensorX.val_zero A w r a c (A.ΦExt r s x), mul_zero]
       rw [hrec0, add_zero]
@@ -743,7 +744,7 @@ theorem exists_short_time_smooth_ricciDeTurck
         (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ)
         x (innerD t x)) := by
     let t' : ℝ := (projIcc 0 T hT.le t : ℝ)
-    have ht'_mem : t' ∈ Icc 0 T := (projIcc 0 T hT.le t).2
+    have ht'_mem : t' ∈ Icc 0 T := (projIcc 0 T hT.le t).property
     have hslice : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) ∞
         (fun x : M ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
           (E := fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ)
@@ -782,7 +783,7 @@ theorem exists_short_time_smooth_ricciDeTurck
         A.G0Cut_eq_G₀_of_ζ_eq_one (hpick_ζ x)]
       have hrec0 : ∑ r : Fin A.N, ∑ a : Fin A.n, ∑ c : Fin A.n,
           A.weight s r a c j k (A.φ s x) *
-            w.1 r a c (slabMk (A.ΦExt r s (A.φ s x)) ⟨0, left_mem_Icc.2 hT.le⟩) = 0 :=
+            w.val r a c (slabMk (A.ΦExt r s (A.φ s x)) ⟨0, left_mem_Icc.2 hT.le⟩) = 0 :=
         Finset.sum_eq_zero fun r _ ↦ Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun c _ ↦ by
           rw [DeTurckAtlas.TensorX.val_zero A w r a c (A.ΦExt r s (A.φ s x)), mul_zero]
       rw [hrec0, add_zero]

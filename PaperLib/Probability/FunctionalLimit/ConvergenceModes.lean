@@ -192,12 +192,12 @@ theorem tendstoInDistribution_iff_forall_isOpen_le_liminf {l : Filter ι} [l.IsC
   constructor
   · intro h U hU
     have h1 := ProbabilityMeasure.le_liminf_measure_open_of_tendsto h.tendsto hU
-    simpa only [ProbabilityMeasure.coe_mk, hmap_X U hU.measurableSet,
+    simpa only [Measure.coe_toProbabilityMeasure, hmap_X U hU.measurableSet,
       fun i ↦ hmap_Xn i U hU.measurableSet] using h1
   · intro h
     refine ⟨hXn, hX, ?_⟩
     refine tendsto_of_forall_isOpen_le_liminf' fun U hU ↦ ?_
-    simpa only [ProbabilityMeasure.coe_mk, hmap_X U hU.measurableSet,
+    simpa only [Measure.coe_toProbabilityMeasure, hmap_X U hU.measurableSet,
       fun i ↦ hmap_Xn i U hU.measurableSet] using h U hU
 
 /-- **Portmanteau closed-set characterization** of `TendstoInDistribution`: along any countably
@@ -215,12 +215,12 @@ theorem tendstoInDistribution_iff_forall_isClosed_limsup_le {l : Filter ι} [l.I
   constructor
   · intro h K hK
     have h1 := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h.tendsto hK
-    simpa only [ProbabilityMeasure.coe_mk, hmap_X K hK.measurableSet,
+    simpa only [Measure.coe_toProbabilityMeasure, hmap_X K hK.measurableSet,
       fun i ↦ hmap_Xn i K hK.measurableSet] using h1
   · intro h
     refine ⟨hXn, hX, ?_⟩
     refine tendsto_of_forall_isClosed_limsup_le' fun K hK ↦ ?_
-    simpa only [ProbabilityMeasure.coe_mk, hmap_X K hK.measurableSet,
+    simpa only [Measure.coe_toProbabilityMeasure, hmap_X K hK.measurableSet,
       fun i ↦ hmap_Xn i K hK.measurableSet] using h K hK
 
 /-- When the limit random variable `X` is almost surely constant, convergence in probability is
@@ -286,20 +286,20 @@ theorem exists_subseq_tendstoInDistribution_of_isTightMeasureSet {Xn : ℕ → �
     (hXn : ∀ n, AEMeasurable (Xn n) P) (htight : IsTightMeasureSet (range fun n ↦ P.map (Xn n))) :
     ∃ (φ : ℕ → ℕ) (μ : ProbabilityMeasure R), StrictMono φ ∧
       TendstoInDistribution (fun k ↦ Xn (φ k)) atTop (id : R → R) (fun _ ↦ P) (μ : Measure R) := by
-  let μn : ℕ → ProbabilityMeasure R := fun n ↦
-    ⟨P.map (Xn n), ⟨by rw [Measure.map_apply_of_aemeasurable (hXn n) MeasurableSet.univ]; simp⟩⟩
+  have (n : ℕ) : IsProbabilityMeasure (P.map (Xn n)) :=
+    ⟨by rw [Measure.map_apply_of_aemeasurable (hXn n) MeasurableSet.univ]; simp⟩
+  let μn : ℕ → ProbabilityMeasure R := fun n ↦ (P.map (Xn n)).toProbabilityMeasure
   have h_set_eq : {((μ : ProbabilityMeasure R) : Measure R) | μ ∈ range μn} =
       range (fun n ↦ P.map (Xn n)) := by
     ext ν
-    simp only [mem_ofPred_eq, mem_range, exists_exists_eq_and]
-    rfl
+    simp only [mem_ofPred_eq, mem_range, exists_exists_eq_and, μn, Measure.coe_toProbabilityMeasure]
   have hcomp : IsCompact (closure (range μn)) :=
     isCompact_closure_of_isTightMeasureSet (by rwa [h_set_eq])
   obtain ⟨μlim, _, φ, hφ_mono, hφ_tendsto⟩ :=
     hcomp.isSeqCompact (fun n ↦ subset_closure (mem_range_self n))
   refine ⟨φ, μlim, hφ_mono, fun k ↦ hXn (φ k), aemeasurable_id, ?_⟩
-  have hid : (⟨(μlim : Measure R).map id, inferInstance⟩ : ProbabilityMeasure R) = μlim :=
-    Subtype.ext Measure.map_id
+  have hid : (Measure.map id (μlim : Measure R)).toProbabilityMeasure = μlim :=
+    Subtype.ext (by simp)
   rw [hid]
   exact hφ_tendsto
 
@@ -493,21 +493,22 @@ theorem tendstoInDistribution_of_isTightMeasureSet_of_tendstoVaguely {Xn : ℕ �
       have hweak := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hsub.tendsto)
         f.toBoundedContinuousFunction
       have hcoe : ∀ x : R, f.toBoundedContinuousFunction x = f x := fun _ ↦ rfl
-      simpa only [ProbabilityMeasure.coe_mk, Measure.map_id, hcoe] using hweak
+      simpa only [Measure.coe_toProbabilityMeasure, Measure.map_id, hcoe] using hweak
     exact tendsto_nhds_unique hμ_sub hν_sub
   have : IsFiniteMeasureOnCompacts ν := hvague.1
   have hμν : (μ : Measure R) = ν :=
     Measure.ext_of_integral_eq_on_compactlySupported h_eq_int
   have hν_prob : IsProbabilityMeasure ν := hμν ▸ μ.prop
   refine ⟨hν_prob, μ, hμν, hXn, aemeasurable_id, ?_⟩
-  have hid : (⟨(μ : Measure R).map id, inferInstance⟩ : ProbabilityMeasure R) = μ :=
-    Subtype.ext Measure.map_id
+  have hid : (Measure.map id (μ : Measure R)).toProbabilityMeasure = μ :=
+    Subtype.ext (by simp)
   rw [hid]
-  let μn : ℕ → ProbabilityMeasure R := fun n ↦
-    ⟨P.map (Xn n), ⟨by rw [Measure.map_apply_of_aemeasurable (hXn n) MeasurableSet.univ]; simp⟩⟩
+  have (n : ℕ) : IsProbabilityMeasure (P.map (Xn n)) :=
+    ⟨by rw [Measure.map_apply_of_aemeasurable (hXn n) MeasurableSet.univ]; simp⟩
+  let μn : ℕ → ProbabilityMeasure R := fun n ↦ (P.map (Xn n)).toProbabilityMeasure
   change Tendsto μn atTop (𝓝 μ)
   rw [tendsto_probabilityMeasure_iff_tendstoVaguely]
-  simpa only [μn, ProbabilityMeasure.coe_mk, hμν] using hvague
+  simpa only [μn, Measure.coe_toProbabilityMeasure, hμν] using hvague
 
 /-- Whenever a $\sigma$-compact locally compact metric Borel space `R` is non-compact, tightness
 cannot be dropped from `tendstoInDistribution_of_isTightMeasureSet_of_tendstoVaguely`: there exists

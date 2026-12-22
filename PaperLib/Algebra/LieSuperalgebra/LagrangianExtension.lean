@@ -35,6 +35,12 @@ axioms.
   `LieSuperalgebra.abelianLieSuperalgebra`,
   `LieSuperalgebra.trivialTStar_isStronglyPolarizedOrthosymplectic`,
   `LieSuperalgebra.trivialPiTStar_isStronglyPolarizedPeriplectic`.
+
+## References
+
+* Sofiane Bouarroudj, Ana-Maria Radu, *Lagrangian extensions and left symmetric structures on
+  the four-dimensional real Lie superalgebras*, arXiv:2410.01520 (2024) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -81,7 +87,7 @@ private lemma mkQ_eq_zero_of_mem {R L : Type*} [Ring R] [AddCommGroup L] [Module
 private lemma eq_zero_of_forall_dual_eq_zero {K H : Type*} [Field K] [AddCommGroup H] [Module K H]
     {u : H} (hu : ∀ ξ : Module.Dual K H, ξ u = 0) : u = 0 := by
   let b := Module.Basis.ofVectorSpace K H; apply b.repr.injective; ext i
-  simpa only [Module.Basis.coord_apply, map_zero, Finsupp.zero_apply] using hu (b.coord i)
+  simpa only [Module.Basis.coord_apply, map_zero, zero_apply] using hu (b.coord i)
 
 /-! ### Super `2`-cocycles and cyclic `2`-cocycles -/
 
@@ -198,17 +204,17 @@ private lemma prodDecomp_right_inv {V : Type*} [AddCommGroup V] [Module R V]
       (DirectSum.coeLinearMap 𝒢) = LinearMap.id :=
   DirectSum.linearMap_ext R fun i ↦ LinearMap.ext fun x ↦ by
     simp only [LinearMap.comp_apply, DirectSum.coeLinearMap_lof, LinearMap.add_apply,
-      LinearMap.id_apply]; have hx := (h𝒢 i x.1).mp x.2
+      LinearMap.id_apply]; have hx := (h𝒢 i x.val).mp x.property
     rcases eq_zero_or_eq_one i with rfl | rfl
-    · rw [show p 0 x.1 = x from Subtype.ext (by
+    · rw [show p 0 x.val = x from Subtype.ext (by
             rw [hp, proj_of_mem_same ℋ hx.1, proj_of_mem_same 𝒱 hx.2]),
-        show p 1 x.1 = 0 from Subtype.ext (by
+        show p 1 x.val = 0 from Subtype.ext (by
             rw [hp, proj_of_mem_ne ℋ hx.1 zmod2_zero_ne_one,
               proj_of_mem_ne 𝒱 hx.2 zmod2_zero_ne_one]; rfl), map_zero, add_zero]
-    · rw [show p 0 x.1 = 0 from Subtype.ext (by
+    · rw [show p 0 x.val = 0 from Subtype.ext (by
             rw [hp, proj_of_mem_ne ℋ hx.1 zmod2_one_ne_zero,
               proj_of_mem_ne 𝒱 hx.2 zmod2_one_ne_zero]; rfl),
-        show p 1 x.1 = x from Subtype.ext (by
+        show p 1 x.val = x from Subtype.ext (by
             rw [hp, proj_of_mem_same ℋ hx.1, proj_of_mem_same 𝒱 hx.2]), map_zero, zero_add]
 
 private lemma proj_prod_grading_apply {V : Type*} [AddCommGroup V] [Module R V]
@@ -853,7 +859,7 @@ variable (ℒ : ZMod 2 → Submodule K L) [DirectSum.Decomposition ℒ]
 private noncomputable def polarSection {A N : Submodule K L} (hCompl : IsCompl A N) :
     (L ⧸ A) ≃ₗ[K] ↥N :=
   (LinearEquiv.ofBijective (A.mkQ.comp N.subtype) ⟨(injective_iff_map_eq_zero _).mpr fun n hn ↦ by
-    have hbot : n.1 ∈ A ⊓ N := ⟨(Submodule.Quotient.mk_eq_zero A).mp hn, n.2⟩
+    have hbot : n.val ∈ A ⊓ N := ⟨(Submodule.Quotient.mk_eq_zero A).mp hn, n.property⟩
     rw [hCompl.inf_eq_bot, Submodule.mem_bot] at hbot; exact Subtype.ext hbot, fun u ↦ by
     rcases A.mkQ_surjective u with ⟨x, rfl⟩
     rcases Submodule.mem_sup.mp (show x ∈ A ⊔ N by rw [hCompl.sup_eq_top]; trivial) with
@@ -866,7 +872,7 @@ private noncomputable def polarProjA {A N : Submodule K L} (hCompl : IsCompl A N
   LinearMap.linearProjOfIsCompl N A.subtype A.injective_subtype
     (by simpa [Submodule.range_subtype] using hCompl)
 private lemma polarProjA_apply_A {A N : Submodule K L} (hCompl : IsCompl A N) (a : ↥A) :
-    polarProjA hCompl a.1 = a :=
+    polarProjA hCompl a.val = a :=
   LinearMap.linearProjOfIsCompl_apply_left N A.subtype A.injective_subtype _ a
 private lemma polarProjA_apply_N {A N : Submodule K L} (hCompl : IsCompl A N) {n : L} (hn : n ∈ N) :
     polarProjA hCompl n = 0 :=
@@ -888,8 +894,8 @@ private lemma polarProjA_mem {A N : Submodule K L} (hCompl : IsCompl A N)
     rw [← map_add, polarProjA_add_section hCompl x,
       proj_of_mem_ne ℒ hx (zmod2_add_one_ne_self i).symm]
   have hdisj : proj ℒ (i + 1) (polarProjA hCompl x : L) ∈ A ⊓ N :=
-    ⟨hAgr (i + 1) _ (polarProjA hCompl x).2, eq_neg_of_add_eq_zero_left hsum ▸
-      N.neg_mem (hNgr (i + 1) _ (polarSection hCompl (A.mkQ x)).2)⟩
+    ⟨hAgr (i + 1) _ (polarProjA hCompl x).property, eq_neg_of_add_eq_zero_left hsum ▸
+      N.neg_mem (hNgr (i + 1) _ (polarSection hCompl (A.mkQ x)).property)⟩
   rw [hCompl.inf_eq_bot, Submodule.mem_bot] at hdisj
   rw [show (polarProjA hCompl x : L) = proj ℒ i (polarProjA hCompl x : L) from by
     simpa only [hdisj, add_zero] using (proj_add_proj_add_one ℒ i (polarProjA hCompl x : L)).symm]
@@ -909,11 +915,11 @@ def quotPairing (ω : LinearMap.BilinForm K L) {A : Submodule K L}
     (hA : IsLagrangianSubmodule ω A) : (L ⧸ A) →ₗ[K] Module.Dual K ↥A :=
   A.liftQ (A.subtype.dualMap.comp ω) fun a ha ↦ LinearMap.mem_ker.mpr <| LinearMap.ext fun b ↦ by
     simpa only [LinearMap.comp_apply, LinearMap.dualMap_apply, Submodule.coe_subtype,
-      LinearMap.zero_apply] using hA.apply_eq_zero ha b.2
+      LinearMap.zero_apply] using hA.apply_eq_zero ha b.property
 
 @[grind =] theorem quotPairing_mkQ (ω : LinearMap.BilinForm K L) {A : Submodule K L}
     (hA : IsLagrangianSubmodule ω A) (x : L) (a : ↥A) :
-    quotPairing ω hA (A.mkQ x) a = ω x a.1 := by rfl
+    quotPairing ω hA (A.mkQ x) a = ω x a.val := by rfl
 
 private lemma quotPairing_injective {ω : LinearMap.BilinForm K L} {A : Submodule K L}
     (hA : IsLagrangianSubmodule ω A) : Function.Injective (quotPairing ω hA) := by
@@ -925,8 +931,8 @@ private lemma quotPairing_injective {ω : LinearMap.BilinForm K L} {A : Submodul
 
 private def quotConnRaw (ω : LinearMap.BilinForm K L) {A : Submodule K L} (x y : L) :
     Module.Dual K ↥A where
-  toFun a := -(ω y (bracket ℒ (proj ℒ 0 x) a.1) +
-    ω (parityInvolution ℒ y) (bracket ℒ (proj ℒ 1 x) a.1))
+  toFun a := -(ω y (bracket ℒ (proj ℒ 0 x) a.val) +
+    ω (parityInvolution ℒ y) (bracket ℒ (proj ℒ 1 x) a.val))
   map_add' _ _ := by simp only [Submodule.coe_add, map_add]; abel
   map_smul' _ _ := by simp only [SetLike.val_smul, map_smul, smul_add, smul_neg, RingHom.id_apply]
 private def quotConnRight {ω : LinearMap.BilinForm K L} {A : Submodule K L}
@@ -942,13 +948,14 @@ private def quotConnRight {ω : LinearMap.BilinForm K L} {A : Submodule K L}
       have hid := hA.isGradedIdeal; have hlag := hA.isLagrangianSubmodule
       have hb' : parityInvolution ℒ b ∈ A := parityInvolution_apply ℒ b ▸
         sub_mem (hid.isGradedSubmodule 0 b hb) (hid.isGradedSubmodule 1 b hb)
-      change -(ω b (bracket ℒ (proj ℒ 0 x) a.1) +
-        ω (parityInvolution ℒ b) (bracket ℒ (proj ℒ 1 x) a.1)) = 0
-      rw [hlag.apply_eq_zero hb (hid.bracket_mem_of_mem_right _ a.2),
-        hlag.apply_eq_zero hb' (hid.bracket_mem_of_mem_right _ a.2), add_zero, neg_zero]
+      change -(ω b (bracket ℒ (proj ℒ 0 x) a.val) +
+        ω (parityInvolution ℒ b) (bracket ℒ (proj ℒ 1 x) a.val)) = 0
+      rw [hlag.apply_eq_zero hb (hid.bracket_mem_of_mem_right _ a.property),
+        hlag.apply_eq_zero hb' (hid.bracket_mem_of_mem_right _ a.property), add_zero, neg_zero]
 private lemma quotConnRight_mkQ {ω : LinearMap.BilinForm K L} {A : Submodule K L}
     (hA : IsLagrangianIdeal ℒ ω A) (x y : L) (a : ↥A) : quotConnRight ℒ hA x (A.mkQ y) a =
-      -(ω y (bracket ℒ (proj ℒ 0 x) a.1) + ω (parityInvolution ℒ y) (bracket ℒ (proj ℒ 1 x) a.1)) :=
+      -(ω y (bracket ℒ (proj ℒ 0 x) a.val) +
+        ω (parityInvolution ℒ y) (bracket ℒ (proj ℒ 1 x) a.val)) :=
   rfl
 private def quotConnFunctional {ω : LinearMap.BilinForm K L} (hQF : IsQuasiFrobenius ℒ ω)
     {A : Submodule K L} (hA : IsLagrangianIdeal ℒ ω A) :
@@ -964,8 +971,9 @@ private def quotConnFunctional {ω : LinearMap.BilinForm K L} (hQF : IsQuasiFrob
     fun b hb ↦ LinearMap.mem_ker.mpr <| A.linearMap_qext <| LinearMap.ext fun _ ↦ LinearMap.ext
       fun a ↦ by
         simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply,
-          quotConnRight_mkQ, hab _ (hA.isGradedIdeal.isGradedSubmodule 0 b hb) _ a.2,
-          hab _ (hA.isGradedIdeal.isGradedSubmodule 1 b hb) _ a.2, map_zero, add_zero, neg_zero]
+          quotConnRight_mkQ, hab _ (hA.isGradedIdeal.isGradedSubmodule 0 b hb) _ a.property,
+          hab _ (hA.isGradedIdeal.isGradedSubmodule 1 b hb) _ a.property, map_zero, add_zero,
+          neg_zero]
 
 variable [FiniteDimensional K L]
 
@@ -995,13 +1003,13 @@ theorem quotPairing_quotConnection_mkQ (ω : LinearMap.BilinForm K L) (hQF : IsQ
     {A : Submodule K L} (hA : IsLagrangianIdeal ℒ ω A) {i j : ZMod 2} {x y : L} (a : ↥A)
     (hx : x ∈ ℒ i) (hy : y ∈ ℒ j) :
     quotPairing ω hA.isLagrangianSubmodule (quotConnection ℒ ω hQF hA (A.mkQ x) (A.mkQ y)) a =
-      -(koszulSign i j • ω y (bracket ℒ x a.1)) := by
+      -(koszulSign i j • ω y (bracket ℒ x a.val)) := by
   change (quotPairingEquiv hQF.nondegenerate hA.isLagrangianSubmodule)
     ((quotPairingEquiv hQF.nondegenerate hA.isLagrangianSubmodule).symm
       (quotConnFunctional ℒ hQF hA (A.mkQ x) (A.mkQ y))) a = _
   rw [LinearEquiv.apply_symm_apply]
-  change -(ω y (bracket ℒ (proj ℒ 0 x) a.1) +
-    ω (parityInvolution ℒ y) (bracket ℒ (proj ℒ 1 x) a.1)) = _
+  change -(ω y (bracket ℒ (proj ℒ 0 x) a.val) +
+    ω (parityInvolution ℒ y) (bracket ℒ (proj ℒ 1 x) a.val)) = _
   rcases eq_zero_or_eq_one i with rfl | rfl <;> rcases eq_zero_or_eq_one j with rfl | rfl
   · simp [proj_of_mem_same ℒ hx, proj_of_mem_ne ℒ hx zmod2_zero_ne_one]
   · simp [proj_of_mem_same ℒ hx, proj_of_mem_ne ℒ hx zmod2_zero_ne_one]
@@ -1026,18 +1034,19 @@ theorem isTorsionFreeFlat_quotConnection {γ : ZMod 2} {ω : LinearMap.BilinForm
   let conn := quotConnection ℒ ω hQF hA
   have hqp : ∀ {i j : ZMod 2} {x y : L} (a : ↥A), x ∈ ℒ i → y ∈ ℒ j →
       quotPairing ω hA.isLagrangianSubmodule (conn (A.mkQ x) (A.mkQ y)) a =
-        -(koszulSign i j • ω y (bracket ℒ x a.1)) :=
+        -(koszulSign i j • ω y (bracket ℒ x a.val)) :=
     fun a hx hy ↦ quotPairing_quotConnection_mkQ ℒ ω hQF hA a hx hy
-  have hsplitA : ∀ a : ↥A, a = ⟨proj ℒ 0 a.1, hA.isGradedIdeal.isGradedSubmodule 0 a.1 a.2⟩ +
-      ⟨proj ℒ 1 a.1, hA.isGradedIdeal.isGradedSubmodule 1 a.1 a.2⟩ :=
-    fun a ↦ Subtype.ext (proj_zero_add_proj_one ℒ a.1).symm
+  have hsplitA : ∀ a : ↥A,
+      a = ⟨proj ℒ 0 a.val, hA.isGradedIdeal.isGradedSubmodule 0 a.val a.property⟩ +
+        ⟨proj ℒ 1 a.val, hA.isGradedIdeal.isGradedSubmodule 1 a.val a.property⟩ :=
+    fun a ↦ Subtype.ext (proj_zero_add_proj_one ℒ a.val).symm
   have hconn : IsConnection (quotGrading ℒ A) conn := by
     rw [isConnection_iff]; intro i j u v hu hv
     rcases mem_quotGrading_iff.mp hu with ⟨x, hx, rfl⟩
     rcases mem_quotGrading_iff.mp hv with ⟨y, hy, rfl⟩
     have hproj : proj (quotGrading ℒ A) (i + j + 1) (conn (A.mkQ x) (A.mkQ y)) = 0 := by
       apply hqinj; rw [map_zero]; ext a
-      have ha : ∀ {k : ZMod 2} {b : ↥A}, b.1 ∈ ℒ k → quotPairing ω hA.isLagrangianSubmodule
+      have ha : ∀ {k : ZMod 2} {b : ↥A}, b.val ∈ ℒ k → quotPairing ω hA.isLagrangianSubmodule
             (proj (quotGrading ℒ A) (i + j + 1) (conn (A.mkQ x) (A.mkQ y))) b = 0 := by
         intro k b hb
         rcases mem_quotGrading_iff.mp (proj_mem (quotGrading ℒ A) (i + j + 1) _) with ⟨w1, hw1, h1⟩
@@ -1056,7 +1065,7 @@ theorem isTorsionFreeFlat_quotConnection {γ : ZMod 2} {ω : LinearMap.BilinForm
           rw [hsum, hqp b hx hy, hhom.apply_eq_zero hy (bracket_mem_grading hx hb) (by
             simpa only [show j + (i + k) = (i + j) + k by abel] using hne), smul_zero, neg_zero]
         · rw [← h1, quotPairing_mkQ, hhom.apply_eq_zero hw1 hb hpar]
-      rw [hsplitA a, map_add, ha (proj_mem ℒ 0 a.1), ha (proj_mem ℒ 1 a.1), add_zero]; rfl
+      rw [hsplitA a, map_add, ha (proj_mem ℒ 0 a.val), ha (proj_mem ℒ 1 a.val), add_zero]; rfl
     rw [show conn (A.mkQ x) (A.mkQ y) = proj (quotGrading ℒ A) (i + j) _ from by
       simpa only [hproj, add_zero] using
         (proj_add_proj_add_one (quotGrading ℒ A) (i + j) (conn (A.mkQ x) (A.mkQ y))).symm]
@@ -1067,14 +1076,14 @@ theorem isTorsionFreeFlat_quotConnection {γ : ZMod 2} {ω : LinearMap.BilinForm
     rcases mem_quotGrading_iff.mp hv with ⟨y, hy, rfl⟩
     have hcl := (isClosedSuperForm_iff_bracket_left hQF.isSuperSkew).mp hQF.isClosed
     apply hqinj; ext a
-    have ha : ∀ {k : ZMod 2} {b : ↥A}, b.1 ∈ ℒ k → quotPairing ω hA.isLagrangianSubmodule
+    have ha : ∀ {k : ZMod 2} {b : ↥A}, b.val ∈ ℒ k → quotPairing ω hA.isLagrangianSubmodule
           (conn (A.mkQ x) (A.mkQ y) - koszulSign i j • conn (A.mkQ y) (A.mkQ x)) b =
           quotPairing ω hA.isLagrangianSubmodule
             (bracket (quotGrading ℒ A) (A.mkQ x) (A.mkQ y)) b := fun hb ↦ by
       rw [map_sub, LinearMap.sub_apply, map_units_smul, units_smul_linearMap_apply, hqp _ hx hy,
         hqp _ hy hx, quotLieSuperalgebra_bracket_mkQ, quotPairing_mkQ, hcl hx hy hb, smul_neg,
         smul_smul, koszulSign_comm j i, koszulSign_mul_self, one_smul]; abel
-    rw [hsplitA a, map_add, map_add, ha (proj_mem ℒ 0 a.1), ha (proj_mem ℒ 1 a.1)]
+    rw [hsplitA a, map_add, map_add, ha (proj_mem ℒ 0 a.val), ha (proj_mem ℒ 1 a.val)]
   · rw [isFlat_iff]; intro i j u v w hu hv
     rcases mem_quotGrading_iff.mp hu with ⟨x, hx, rfl⟩
     rcases mem_quotGrading_iff.mp hv with ⟨y, hy, rfl⟩
@@ -1089,11 +1098,13 @@ theorem isTorsionFreeFlat_quotConnection {γ : ZMod 2} {ω : LinearMap.BilinForm
       rw [map_sub, LinearMap.sub_apply, map_units_smul, units_smul_linearMap_apply,
         ← hmk_yz, ← hmk_xz, quotLieSuperalgebra_bracket_mkQ, hqp a hx hyz, hqp a hy hxz,
         hqp a (bracket_mem_grading hx hy) hz,
-        show ω yz (bracket ℒ x a.1) = quotPairing ω hA.isLagrangianSubmodule
-            (conn (A.mkQ y) (A.mkQ z)) ⟨_, hA.isGradedIdeal.bracket_mem_of_mem_right x a.2⟩ from
+        show ω yz (bracket ℒ x a.val) = quotPairing ω hA.isLagrangianSubmodule
+            (conn (A.mkQ y) (A.mkQ z))
+            ⟨_, hA.isGradedIdeal.bracket_mem_of_mem_right x a.property⟩ from
           by rw [← hmk_yz, quotPairing_mkQ],
-        show ω xz (bracket ℒ y a.1) = quotPairing ω hA.isLagrangianSubmodule
-            (conn (A.mkQ x) (A.mkQ z)) ⟨_, hA.isGradedIdeal.bracket_mem_of_mem_right y a.2⟩ from
+        show ω xz (bracket ℒ y a.val) = quotPairing ω hA.isLagrangianSubmodule
+            (conn (A.mkQ x) (A.mkQ z))
+            ⟨_, hA.isGradedIdeal.bracket_mem_of_mem_right y a.property⟩ from
           by rw [← hmk_xz, quotPairing_mkQ], hqp _ hy hz, hqp _ hx hz]
       simp only [smul_neg, neg_neg, smul_smul, koszulSign_add_left, koszulSign_add_right]
       rw [show koszulSign i j * koszulSign i k * koszulSign j k =
@@ -1101,7 +1112,7 @@ theorem isTorsionFreeFlat_quotConnection {γ : ZMod 2} {ω : LinearMap.BilinForm
         show koszulSign i j * (koszulSign j i * koszulSign j k * koszulSign i k) =
             koszulSign i k * koszulSign j k by rw [← mul_assoc, ks_adj_cancel, mul_comm]]
       have hj := congrArg (fun b : L ↦ (koszulSign i k * koszulSign j k) • ω z b)
-        (bracket_jacobi (ℒ := ℒ) a.1 hx hy)
+        (bracket_jacobi (ℒ := ℒ) a.val hx hy)
       simp only [map_add, map_units_smul, smul_add, smul_smul] at hj
       exact sub_eq_zero.mp (by rw [sub_neg_eq_add, hj]; abel)
     change conn (A.mkQ x) (conn (A.mkQ y) w) - koszulSign i j • conn (A.mkQ y) (conn (A.mkQ x) w) =
@@ -1114,13 +1125,14 @@ private noncomputable def dualIsoOfLagrangian {ω : LinearMap.BilinForm K L}
     (hω : ω.Nondegenerate) {A : Submodule K L} (hA : IsLagrangianSubmodule ω A) :
     ↥A ≃ₗ[K] Module.Dual K (L ⧸ A) := by
   let ψ : ↥A →ₗ[K] Module.Dual K (L ⧸ A) :=
-    { toFun := fun a ↦ A.liftQ (ω a.1) fun b hb ↦ LinearMap.mem_ker.mpr (hA.apply_eq_zero a.2 hb)
+    { toFun := fun a ↦ A.liftQ (ω a.val) fun b hb ↦
+        LinearMap.mem_ker.mpr (hA.apply_eq_zero a.property hb)
       map_add' := fun a₁ a₂ ↦ A.linearMap_qext <| LinearMap.ext fun x ↦ by
-        change ω (a₁.1 + a₂.1) x = ω a₁.1 x + ω a₂.1 x; simp
+        change ω (a₁.val + a₂.val) x = ω a₁.val x + ω a₂.val x; simp
       map_smul' := fun r a ↦ A.linearMap_qext <| LinearMap.ext fun x ↦ by
-        change ω (r • a.1) x = r • ω a.1 x; simp }
+        change ω (r • a.val) x = r • ω a.val x; simp }
   have hinj : Function.Injective ψ := (injective_iff_map_eq_zero _).mpr fun a ha ↦
-    Subtype.ext (hω.1 a.1 fun x ↦ congrArg (fun φ : Module.Dual K (L ⧸ A) ↦ φ (A.mkQ x)) ha)
+    Subtype.ext (hω.1 a.val fun x ↦ congrArg (fun φ : Module.Dual K (L ⧸ A) ↦ φ (A.mkQ x)) ha)
   have hfin : Module.finrank K ↥A = Module.finrank K (Module.Dual K (L ⧸ A)) := by
     have hq := Submodule.finrank_quotient_add_finrank A
     have hl := two_mul_finrank_of_isLagrangianSubmodule hω hA
@@ -1139,8 +1151,8 @@ private noncomputable def polarEquiv {ω : LinearMap.BilinForm K L} (hω : ω.No
     simp only [LinearEquiv.symm_apply_apply]; rw [add_comm]; exact polarProjA_add_section hCompl x
   right_inv p := Prod.ext
     (by simp only [map_add, polarSection_mkQ,
-          mkQ_eq_zero_of_mem ((dualIsoOfLagrangian hω hAlag).symm p.2).2, add_zero])
-    (by simp only [map_add, polarProjA_apply_N hCompl (polarSection hCompl p.1).2,
+          mkQ_eq_zero_of_mem ((dualIsoOfLagrangian hω hAlag).symm p.2).property, add_zero])
+    (by simp only [map_add, polarProjA_apply_N hCompl (polarSection hCompl p.1).property,
           polarProjA_apply_A hCompl, zero_add, LinearEquiv.apply_symm_apply])
 
 private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
@@ -1181,16 +1193,16 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
   have htf := isTorsionFreeFlat_quotConnection ℒ hQF hhom hA
   let ψ := dualIsoOfLagrangian hQF.nondegenerate hAlag
   let s := polarSection hCompl; let pA := polarProjA hCompl
-  have hψ_mkQ : ∀ (a : ↥A) (x : L), ψ a (A.mkQ x) = ω a.1 x := fun _ _ ↦ rfl
+  have hψ_mkQ : ∀ (a : ↥A) (x : L), ψ a (A.mkQ x) = ω a.val x := fun _ _ ↦ rfl
   have hs_mkQ : ∀ u : L ⧸ A, A.mkQ (s u : L) = u := polarSection_mkQ hCompl
   have hpA_add : ∀ x : L, (pA x : L) + (s (A.mkQ x) : L) = x := polarProjA_add_section hCompl
   have hpA_mem : ∀ {i : ZMod 2} {x : L}, x ∈ ℒ i → (pA x : L) ∈ ℒ i :=
     polarProjA_mem ℒ hCompl hAgr hNgr
   have hs_mem : ∀ {i : ZMod 2} {u : L ⧸ A}, u ∈ quotGrading ℒ A i → (s u : L) ∈ ℒ i :=
     polarSection_mem ℒ hCompl hAgr hNgr
-  have hpA_A : ∀ a : ↥A, pA a.1 = a := polarProjA_apply_A hCompl
-  have hpA_N : ∀ n : ↥N, pA n.1 = 0 := fun n ↦ polarProjA_apply_N hCompl n.2
-  have hψ_mem : ∀ {i : ZMod 2} {a : ↥A}, a.1 ∈ ℒ i → ψ a ∈ 𝒟 i := by
+  have hpA_A : ∀ a : ↥A, pA a.val = a := polarProjA_apply_A hCompl
+  have hpA_N : ∀ n : ↥N, pA n.val = 0 := fun n ↦ polarProjA_apply_N hCompl n.property
+  have hψ_mem : ∀ {i : ZMod 2} {a : ↥A}, a.val ∈ ℒ i → ψ a ∈ 𝒟 i := by
     intro i a ha; rw [h𝒟 i, isHomogeneousDual_iff]; intro j u hu hne
     rcases mem_quotGrading_iff.mp hu with ⟨x, hx, rfl⟩; rw [hψ_mkQ]
     exact hhom.apply_eq_zero ha hx fun h ↦ hne (by
@@ -1198,20 +1210,21 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
             simp [zmod2_one_add_one]
         _ = i + (i + j) := add_assoc i i j
         _ = i + γ := by rw [h])
-  have hψ_mem_iff : ∀ (i : ZMod 2) (a : ↥A), a.1 ∈ ℒ i ↔ ψ a ∈ 𝒟 i := fun i a ↦
+  have hψ_mem_iff : ∀ (i : ZMod 2) (a : ↥A), a.val ∈ ℒ i ↔ ψ a ∈ 𝒟 i := fun i a ↦
     ⟨hψ_mem, fun hψa ↦ by
-      let a0 : ↥A := ⟨proj ℒ i a.1, hAgr i a.1 a.2⟩
-      let a1 : ↥A := ⟨proj ℒ (i + 1) a.1, hAgr (i + 1) a.1 a.2⟩
-      have hasum : a = a0 + a1 := Subtype.ext (proj_add_proj_add_one ℒ i a.1).symm
+      let a0 : ↥A := ⟨proj ℒ i a.val, hAgr i a.val a.property⟩
+      let a1 : ↥A := ⟨proj ℒ (i + 1) a.val, hAgr (i + 1) a.val a.property⟩
+      have hasum : a = a0 + a1 := Subtype.ext (proj_add_proj_add_one ℒ i a.val).symm
       have ha1 : a1 = 0 := ψ.injective <| (map_zero ψ).symm ▸ eq_zero_of_mem_of_mem_add_one 𝒟
         (by rw [eq_sub_of_add_eq' (by rw [← map_add, ← hasum] : ψ a0 + ψ a1 = ψ a)]
-            exact sub_mem hψa (hψ_mem (proj_mem ℒ i a.1))) (hψ_mem (proj_mem ℒ (i + 1) a.1))
-      rw [show a = a0 by rw [hasum, ha1, add_zero]]; exact proj_mem ℒ i a.1⟩
-  have hψ_bracket : ∀ {i j : ZMod 2} {x : L} {a : ↥A}, x ∈ ℒ i → a.1 ∈ ℒ j →
-      ψ ⟨bracket ℒ x a.1, hA.isGradedIdeal.bracket_mem_of_mem_right x a.2⟩ = ρ (A.mkQ x) (ψ a) := by
+            exact sub_mem hψa (hψ_mem (proj_mem ℒ i a.val))) (hψ_mem (proj_mem ℒ (i + 1) a.val))
+      rw [show a = a0 by rw [hasum, ha1, add_zero]]; exact proj_mem ℒ i a.val⟩
+  have hψ_bracket : ∀ {i j : ZMod 2} {x : L} {a : ↥A}, x ∈ ℒ i → a.val ∈ ℒ j →
+      ψ ⟨bracket ℒ x a.val, hA.isGradedIdeal.bracket_mem_of_mem_right x a.property⟩ =
+        ρ (A.mkQ x) (ψ a) := by
     intro i j x a hx ha; apply LinearMap.ext; intro v; rcases A.mkQ_surjective v with ⟨y, rfl⟩
     have hy : ∀ {k : ZMod 2} {z : L}, z ∈ ℒ k →
-        ψ ⟨bracket ℒ x a.1, hA.isGradedIdeal.bracket_mem_of_mem_right x a.2⟩ (A.mkQ z) =
+        ψ ⟨bracket ℒ x a.val, hA.isGradedIdeal.bracket_mem_of_mem_right x a.property⟩ (A.mkQ z) =
           ρ (A.mkQ x) (ψ a) (A.mkQ z) := by
       intro k z hz
       have hxu : A.mkQ x ∈ quotGrading ℒ A i := mem_quotGrading_iff.mpr ⟨x, hx, rfl⟩
@@ -1219,7 +1232,7 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
       rw [hψ_mkQ, hρ_eval (A.mkQ z) hxu (hψ_mem ha)]
       rcases mem_quotGrading_iff.mp (htf.isConnection.apply_mem hxu hzv) with ⟨w, hw, hmkw⟩
       rw [← hmkw, hψ_mkQ, hQF.isSuperSkew.swap ha hw,
-        show ω w a.1 = quotPairing ω hAlag (quotConnection ℒ ω hQF hA (A.mkQ x) (A.mkQ z)) a from
+        show ω w a.val = quotPairing ω hAlag (quotConnection ℒ ω hQF hA (A.mkQ x) (A.mkQ z)) a from
           by rw [← hmkw, quotPairing_mkQ], quotPairing_quotConnection_mkQ ℒ ω hQF hA a hx hz,
         hQF.isSuperSkew.swap (bracket_mem_grading hx ha) hz]
       simp only [smul_neg, neg_neg, smul_smul, koszulSign_add_left, koszulSign_add_right]
@@ -1250,8 +1263,8 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
           rw [← quotLieSuperalgebra_bracket_mkQ ℒ hA.isGradedIdeal, hs_mkQ, hs_mkQ]]
         exact (hpA_add _).symm
       conv_lhs => rw [hbc, map_add, map_add, map_add]
-      have hm :=
-        hA.isGradedIdeal.bracket_mem_of_mem_right (s a : L) (pA (bracket ℒ (s b : L) (s c : L))).2
+      have hm := hA.isGradedIdeal.bracket_mem_of_mem_right (s a : L)
+        (pA (bracket ℒ (s b : L) (s c : L))).property
       rw [hpA_A ⟨_, hm⟩, hψ_bracket hsa (hpA_mem (bracket_mem_grading hsb hsc)), hs_mkQ,
         bracket_skew hsa (hs_mem (bracket_mem_grading hb hc)), map_neg, map_neg, map_units_smul,
         map_units_smul_equiv, sub_eq_add_neg]; rfl
@@ -1273,7 +1286,8 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
       have hωeq : ω (pA (bracket ℒ (s a : L) (s b : L)) : L) (s c : L) =
           ω (bracket ℒ (s a : L) (s b : L)) (s c : L) := by
         conv_rhs => rw [← hpA_add (bracket ℒ (s a : L) (s b : L))]
-        rw [map_add, LinearMap.add_apply, hNlag.apply_eq_zero (s _).2 (s c).2, add_zero]
+        rw [map_add, LinearMap.add_apply, hNlag.apply_eq_zero (s _).property (s c).property,
+          add_zero]
       rw [hωeq, hQF.isSuperSkew.swap (bracket_mem_grading (hs_mem ha) (hs_mem hb)) (hs_mem hc),
         smul_neg, smul_smul, koszulSign_add_left, ← mul_assoc, koszulSign_mul_self, one_mul,
         koszulSign_comm q r]
@@ -1304,13 +1318,13 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
           bracket ℒ (s (A.mkQ x') : L) (pA y' : L) +
           bracket ℒ (pA x' : L) (s (A.mkQ y') : L) := by
         conv_lhs => rw [← hpA_add x', ← hpA_add y']
-        simp only [map_add, LinearMap.add_apply, hA.isAbelian hQF _ (pA x').2 _ (pA y').2,
-          zero_add]; abel
+        simp only [map_add, LinearMap.add_apply,
+          hA.isAbelian hQF _ (pA x').property _ (pA y').property, zero_add]; abel
       rw [hsplit, map_add, map_add, map_add, map_add]
       have hsx' : (s (A.mkQ x') : L) ∈ ℒ i := hs_mem (mem_quotGrading_iff.mpr ⟨x', hx', rfl⟩)
       have hsy' : (s (A.mkQ y') : L) ∈ ℒ j := hs_mem (mem_quotGrading_iff.mpr ⟨y', hy', rfl⟩)
-      have hm1 := hA.isGradedIdeal.bracket_mem_of_mem_right (s (A.mkQ x') : L) (pA y').2
-      have hm2 := hA.isGradedIdeal.bracket_mem_of_mem_right (s (A.mkQ y') : L) (pA x').2
+      have hm1 := hA.isGradedIdeal.bracket_mem_of_mem_right (s (A.mkQ x') : L) (pA y').property
+      have hm2 := hA.isGradedIdeal.bracket_mem_of_mem_right (s (A.mkQ y') : L) (pA x').property
       rw [← hα_apply, hpA_A ⟨_, hm1⟩, hψ_bracket hsx' (hpA_mem hy'), hs_mkQ,
         bracket_skew (hpA_mem hx') hsy', map_neg, map_neg, map_units_smul, map_units_smul_equiv,
         hpA_A ⟨_, hm2⟩, hψ_bracket hsy' (hpA_mem hx'), hs_mkQ]; abel
@@ -1323,11 +1337,13 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
         x' ∈ ℒ i → y' ∈ ℒ j → ωT (e x') (e y') = ω x' y' := by
       intro i j x' y' hx' hy'
       rw [hωT ((he_mem i x').mp hx') ((he_mem j y').mp hy'), he_apply, he_apply, hψ_mkQ, hψ_mkQ]
-      have h1 : ω (pA x' : L) (pA y' : L) = 0 := hAlag.apply_eq_zero (pA x').2 (pA y').2
-      have h2 : ω (s (A.mkQ x') : L) (s (A.mkQ y') : L) = 0 := hNlag.apply_eq_zero (s _).2 (s _).2
+      have h1 : ω (pA x' : L) (pA y' : L) = 0 :=
+        hAlag.apply_eq_zero (pA x').property (pA y').property
+      have h2 : ω (s (A.mkQ x') : L) (s (A.mkQ y') : L) = 0 :=
+        hNlag.apply_eq_zero (s _).property (s _).property
       have h3 : ω (pA y' : L) x' = ω (pA y' : L) (s (A.mkQ x') : L) := by
         conv_lhs => rw [← hpA_add x']
-        rw [map_add, hAlag.apply_eq_zero (pA y').2 (pA x').2, zero_add]
+        rw [map_add, hAlag.apply_eq_zero (pA y').property (pA x').property, zero_add]
       have h5 : ω (pA x' : L) y' = ω (pA x' : L) (s (A.mkQ y') : L) := by
         conv_lhs => rw [← hpA_add y']; rw [map_add, h1, zero_add]
       have h4 := hQF.isSuperSkew.swap
@@ -1343,13 +1359,14 @@ private lemma converse_core {γ : ZMod 2} {ω : LinearMap.BilinForm K L}
       LinearMap.inr_apply]
     exact ⟨fun ⟨a, ha, hfa⟩ ↦ ⟨ψ ⟨a, ha⟩, by
         rw [← hfa, he_apply, mkQ_eq_zero_of_mem ha, hpA_A ⟨a, ha⟩]⟩,
-      fun ⟨η, hη⟩ ↦ ⟨(ψ.symm η).1, (ψ.symm η).2, by
-        rw [← hη, he_apply, mkQ_eq_zero_of_mem (ψ.symm η).2, hpA_A, LinearEquiv.apply_symm_apply]⟩⟩
+      fun ⟨η, hη⟩ ↦ ⟨(ψ.symm η).val, (ψ.symm η).property, by
+        rw [← hη, he_apply, mkQ_eq_zero_of_mem (ψ.symm η).property, hpA_A,
+          LinearEquiv.apply_symm_apply]⟩⟩
   · ext ⟨u, ξ⟩
     simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearMap.mem_range,
       LinearMap.inl_apply]
     exact ⟨fun ⟨n, hn, hfn⟩ ↦ ⟨A.mkQ n, by rw [← hfn, he_apply, hpA_N ⟨n, hn⟩, map_zero]⟩,
-      fun ⟨v, hv⟩ ↦ ⟨(s v : L), (s v).2, by rw [← hv, he_apply, hs_mkQ, hpA_N, map_zero]⟩⟩
+      fun ⟨v, hv⟩ ↦ ⟨(s v : L), (s v).property, by rw [← hv, he_apply, hs_mkQ, hpA_N, map_zero]⟩⟩
 
 /-- Converse `T*`-extension theorem: every finite-dimensional strongly polarized orthosymplectic
 quasi-Frobenius Lie superalgebra `(L, ℒ, ω, A, N)` over a field `K` is isomorphic (as a strongly

@@ -102,6 +102,11 @@ Thom sign-determination machinery of `TauCeti`:
 - `IsRealClosure.card_ringEquiv_algebraicClosure_rat_real`
 - `IsRealClosure.not_isRealClosure_rat_self`
 - `IsRealClosure.not_isRealClosure_rat_real`
+
+## References
+
+* Labib Haddad, *A propos des nombres de Conway: Lettre à un ami*, arXiv:2101.11790 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -121,10 +126,8 @@ variable {F E : Type*} [Field F] [Field E] [Algebra F E]
 
 /-- The relative algebraic closure of any field `F` inside a semireal extension field `E` is
 semireal. -/
-instance instIsSemireal [IsSemireal E] : IsSemireal (algebraicClosure F E) where
-  one_add_ne_zero {s} hs h1 :=
-    IsSemireal.one_add_ne_zero (hs.map (algebraicClosure F E).val)
-      (by simpa using congrArg (algebraicClosure F E).val h1)
+instance instIsSemireal [IsSemireal E] : IsSemireal (algebraicClosure F E) :=
+  IsSemireal.of_ringHom (algebraicClosure F E).val
 
 /-- The relative algebraic closure of any field `F` inside a real closed extension field `E` is
 real closed. -/
@@ -133,13 +136,13 @@ instance instIsRealClosed [IsRealClosed E] : IsRealClosed (algebraicClosure F E)
     rcases IsRealClosed.isSquare_or_isSquare_neg (x : E) with ⟨r, hr⟩ | ⟨r, hr⟩
     · have hr_mem : r ∈ algebraicClosure F E := by
         rw [mem_algebraicClosure_iff]
-        have hx : IsAlgebraic F (x : E) := mem_algebraicClosure_iff.mp x.2
+        have hx : IsAlgebraic F (x : E) := mem_algebraicClosure_iff.mp x.property
         have hr2 : IsAlgebraic F (r ^ 2) := by simpa only [sq, ← hr] using hx
         exact hr2.of_pow two_pos
       exact .inl ⟨⟨r, hr_mem⟩, Subtype.ext hr⟩
     · have hr_mem : r ∈ algebraicClosure F E := by
         rw [mem_algebraicClosure_iff]
-        have hx : IsAlgebraic F (-(x : E)) := (mem_algebraicClosure_iff.mp x.2).neg
+        have hx : IsAlgebraic F (-(x : E)) := (mem_algebraicClosure_iff.mp x.property).neg
         have hr2 : IsAlgebraic F (r ^ 2) := by simpa only [sq, ← hr] using hx
         exact hr2.of_pow two_pos
       exact .inr ⟨⟨r, hr_mem⟩, Subtype.ext hr⟩
@@ -215,7 +218,8 @@ theorem isRealClosure_iff (K R : Type*) [Field K] [LinearOrder K] [IsStrictOrder
     IsRealClosure K R ↔
       IsRealClosed R ∧ Algebra.IsAlgebraic K R ∧
         ∀ x : K, 0 ≤ x → IsSquare (algebraMap K R x) :=
-  ⟨fun h ↦ ⟨h.1, h.2, fun _ hx ↦ h.3 hx⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun hx ↦ h3 _ hx⟩⟩
+  ⟨fun h ↦ ⟨h.isRealClosed, h.isAlgebraic, fun _ hx ↦ h.isSquare_algebraMap_of_nonneg hx⟩, fun
+      ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, fun hx ↦ h3 _ hx⟩⟩
 
 namespace IsRealClosure
 
@@ -566,8 +570,8 @@ private lemma strictMono_eq_on_finset {α β : Type*} [LinearOrder α] [LinearOr
     {g₁ g₂ : α → β} (hg₁ : StrictMono g₁) (hg₂ : StrictMono g₂) {S : Finset α}
     (himg : S.image g₁ = S.image g₂) {x : α} (hx : x ∈ S) :
     g₁ x = g₂ x := by
-  let f₁ : S → β := fun a ↦ g₁ a.1
-  let f₂ : S → β := fun a ↦ g₂ a.1
+  let f₁ : S → β := fun a ↦ g₁ a.val
+  let f₂ : S → β := fun a ↦ g₂ a.val
   have hf₁ : StrictMono f₁ := fun _ _ hab ↦ hg₁ hab
   have hf₂ : StrictMono f₂ := fun _ _ hab ↦ hg₂ hab
   have hrange : Set.range f₁ = Set.range f₂ := by
@@ -777,19 +781,19 @@ private lemma exists_primitive_aeval_pair (x y : R) :
     ⟨⟨x, subset_adjoin K ({x, y} : Set R) (by simp)⟩, hx_mem⟩
   obtain ⟨qy, -, hqy⟩ := (adjoin.powerBasis hα₀_int).exists_eq_aeval
     ⟨⟨y, subset_adjoin K ({x, y} : Set R) (by simp)⟩, hy_mem⟩
-  refine ⟨α₀.1, qx, qy, ?_, ?_⟩
-  · have h1 := congrArg (fun u : K⟮α₀⟯ ↦ (u : K⟮x, y⟯).1) hqx
+  refine ⟨α₀.val, qx, qy, ?_, ?_⟩
+  · have h1 := congrArg (fun u : K⟮α₀⟯ ↦ (u : K⟮x, y⟯).val) hqx
     have h2 :
-        ((aeval (adjoin.powerBasis hα₀_int).gen qx : K⟮α₀⟯) : K⟮x, y⟯).1 = aeval α₀.1 qx := by
+        ((aeval (adjoin.powerBasis hα₀_int).gen qx : K⟮α₀⟯) : K⟮x, y⟯).val = aeval α₀.val qx := by
       have ha1 := aeval_algebraMap_apply K⟮x, y⟯ (AdjoinSimple.gen K α₀) qx
       have ha2 := aeval_algebraMap_apply R α₀ qx
       have hval := (congrArg Subtype.val ha1).symm.trans ha2.symm
       simp only [IntermediateField.algebraMap_apply] at hval ⊢
       exact hval
     exact h2.symm.trans h1.symm
-  · have h1 := congrArg (fun u : K⟮α₀⟯ ↦ (u : K⟮x, y⟯).1) hqy
+  · have h1 := congrArg (fun u : K⟮α₀⟯ ↦ (u : K⟮x, y⟯).val) hqy
     have h2 :
-        ((aeval (adjoin.powerBasis hα₀_int).gen qy : K⟮α₀⟯) : K⟮x, y⟯).1 = aeval α₀.1 qy := by
+        ((aeval (adjoin.powerBasis hα₀_int).gen qy : K⟮α₀⟯) : K⟮x, y⟯).val = aeval α₀.val qy := by
       have ha1 := aeval_algebraMap_apply K⟮x, y⟯ (AdjoinSimple.gen K α₀) qy
       have ha2 := aeval_algebraMap_apply R α₀ qy
       have hval := (congrArg Subtype.val ha1).symm.trans ha2.symm

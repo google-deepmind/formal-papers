@@ -7,17 +7,17 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Module.StableEquivalent
 public import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
 
-import Mathlib.Algebra.Module.StablyFree.FreeOfInvertible
 import Mathlib.RingTheory.DualNumber
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
+import TauCeti.RingTheory.RegularLocalRing.UniqueFactorization
 
 /-!
 # Auslander–Buchsbaum Unique Factorization for Regular Local Rings
 
-This module proves the general Auslander–Buchsbaum theorem that every regular local ring of
-arbitrary Krull dimension is a unique factorization domain (`UniqueFactorizationMonoid`), extending
-`TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid` from dimension at most two to all dimensions:
+This module develops auxiliary results around the Auslander–Buchsbaum theorem that every regular
+local ring of arbitrary Krull dimension is a unique factorization domain
+(`UniqueFactorizationMonoid`), bridging to `TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid`:
 
 1. **Invertibility of locally principal ideals**: surjectivity of the evaluation pairing
    `contractLeft A Q` implies `Module.Invertible A Q`, and over a Noetherian integral domain any
@@ -70,7 +70,7 @@ theorem Ideal.invertible_of_surjective_contractLeft {A : Type*} [CommRing A] (Q 
     set z := z₁ - z₂
     have hz : contractLeft A Q z = 0 := by rw [map_sub, hz_eq, sub_self]
     have hsymm : ∀ (f : Module.Dual A Q) (x y : Q), f x • y = f y • x := fun f x y ↦ by
-      have hcommQ : (x : A) • y = (y : A) • x := Subtype.ext (mul_comm x.1 y.1)
+      have hcommQ : (x : A) • y = (y : A) • x := Subtype.ext (mul_comm x.val y.val)
       have hfx : (y : A) * f x = (x : A) * f y := by
         calc (y : A) * f x = f ((y : A) • x) := (f.map_smul (y : A) x).symm
           _ = f ((x : A) • y) := by rw [hcommQ]
@@ -162,9 +162,9 @@ theorem Ideal.invertible_of_isPrincipal_localization_maximal {A : Type*} [CommRi
     simp only [ha0, map_zero, Ideal.mem_span_singleton, zero_dvd_iff] at hjq0
     exact hq0_ne (hj_inj (hjq0.trans (map_zero j).symm))
   obtain ⟨F, hF⟩ := (IsNoetherian.noetherian Q : Q.FG)
-  have hF_div : ∀ b : F, ∃ (s : M.primeCompl) (r : A), (s : A) * b.1 = r * a := fun b ↦ by
-    have hbQ : b.1 ∈ Q := hF ▸ Submodule.subset_span b.2
-    have hjb : j b.1 ∈ Ideal.span {j a} := hspan_ja ▸ Ideal.mem_map_of_mem j hbQ
+  have hF_div : ∀ b : F, ∃ (s : M.primeCompl) (r : A), (s : A) * b.val = r * a := fun b ↦ by
+    have hbQ : b.val ∈ Q := hF ▸ Submodule.subset_span b.property
+    have hjb : j b.val ∈ Ideal.span {j a} := hspan_ja ▸ Ideal.mem_map_of_mem j hbQ
     obtain ⟨u, hu⟩ := Ideal.mem_span_singleton.mp hjb
     obtain ⟨r, s, rfl⟩ := IsLocalization.exists_mk'_eq M.primeCompl u
     refine ⟨s, r, hj_inj ?_⟩
@@ -177,7 +177,7 @@ theorem Ideal.invertible_of_isPrincipal_localization_maximal {A : Type*} [CommRi
   choose sF rF hsrF using hF_div
   classical
   let Sprod : M.primeCompl := ∏ b : F, sF b
-  have hS_div : ∀ q : Q, ∃ c : A, (Sprod : A) * q.1 = c * a := by
+  have hS_div : ∀ q : Q, ∃ c : A, (Sprod : A) * q.val = c * a := by
     let J : Ideal A :=
       { carrier := {x : A | ∃ c : A, (Sprod : A) * x = c * a}
         add_mem' := fun ⟨cx, hcx⟩ ⟨cy, hcy⟩ ↦
@@ -196,7 +196,7 @@ theorem Ideal.invertible_of_isPrincipal_localization_maximal {A : Type*} [CommRi
       exact ⟨k * rF b, by
         dsimp [b]
         rw [hk, mul_comm (sF b : A) k, mul_assoc, hsrF b, ← mul_assoc]⟩
-    exact fun q ↦ hQJ q.2
+    exact fun q ↦ hQJ q.property
   choose cFun hcFun using hS_div
   let fDual : Module.Dual A Q :=
     { toFun := cFun
@@ -208,7 +208,7 @@ theorem Ideal.invertible_of_isPrincipal_localization_maximal {A : Type*} [CommRi
   have hf_a : fDual ⟨a, ha_mem⟩ = (Sprod : A) :=
     mul_right_cancel₀ ha_ne (hcFun ⟨a, ha_mem⟩).symm
   have hS_in_M : (Sprod : A) ∈ M := hleM ⟨fDual ⊗ₜ[A] ⟨a, ha_mem⟩, by simp [hf_a]⟩
-  exact Sprod.2 hS_in_M
+  exact Sprod.property hS_in_M
 
 end InvertibleIdeal
 
@@ -342,9 +342,9 @@ theorem Ideal.range_rid_comp_baseChange_subtype {R A : Type*} [CommRing R] [Comm
   · rintro _ ⟨z, rfl⟩
     refine TensorProduct.inductionOn z (fun a y ↦ ?_)
       (fun x y hx hy ↦ by rw [map_add]; exact (I.map (algebraMap R A)).add_mem hx hy)
-    have hμ_tmul : μ (a ⊗ₜ[R] y) = algebraMap R A y.1 * a := by simp [μ, Algebra.smul_def]
+    have hμ_tmul : μ (a ⊗ₜ[R] y) = algebraMap R A y.val * a := by simp [μ, Algebra.smul_def]
     rw [hμ_tmul, mul_comm]
-    exact (I.map (algebraMap R A)).mul_mem_left a (Ideal.mem_map_of_mem _ y.2)
+    exact (I.map (algebraMap R A)).mul_mem_left a (Ideal.mem_map_of_mem _ y.property)
   · rw [Ideal.map, Ideal.span_le]
     rintro _ ⟨r, hr, rfl⟩
     exact ⟨1 ⊗ₜ[R] ⟨r, hr⟩, by simp [Algebra.smul_def]⟩
@@ -381,7 +381,7 @@ theorem Module.Flat.tensorProductIdealLinearEquivMap_def {R A : Type*} [CommRing
 theorem Module.Flat.coe_tensorProductIdealLinearEquivMap_tmul {R A : Type*} [CommRing R]
     [CommRing A] [Algebra R A] [Module.Flat R A] (I : Ideal R) (a : A) (x : I) :
     ((Module.Flat.tensorProductIdealLinearEquivMap (A := A) I (a ⊗ₜ[R] x) :
-      I.map (algebraMap R A)) : A) = a * algebraMap R A x.1 := by
+      I.map (algebraMap R A)) : A) = a * algebraMap R A x.val := by
   simp [Module.Flat.tensorProductIdealLinearEquivMap, Algebra.smul_def, mul_comm]
 
 /-- Over a flat commutative $R$-algebra $A$, `Module.Flat.tensorProductIdealLinearEquivMap` sends a
@@ -390,8 +390,8 @@ pure tensor $a \otimes x$ to $a \cdot x$ inside the extended ideal $I \cdot A$. 
 theorem Module.Flat.tensorProductIdealLinearEquivMap_tmul {R A : Type*} [CommRing R] [CommRing A]
     [Algebra R A] [Module.Flat R A] (I : Ideal R) (a : A) (x : I) :
     Module.Flat.tensorProductIdealLinearEquivMap (A := A) I (a ⊗ₜ[R] x) =
-      ⟨a * algebraMap R A x.1,
-        (I.map (algebraMap R A)).mul_mem_left a (Ideal.mem_map_of_mem _ x.2)⟩ :=
+      ⟨a * algebraMap R A x.val,
+        (I.map (algebraMap R A)).mul_mem_left a (Ideal.mem_map_of_mem _ x.property)⟩ :=
   Subtype.ext (Module.Flat.coe_tensorProductIdealLinearEquivMap_tmul I a x)
 
 /-- Over a flat commutative $R$-algebra $A$, the inverse of
@@ -401,7 +401,7 @@ $1 \otimes x$. -/
 theorem Module.Flat.tensorProductIdealLinearEquivMap_symm_algebraMap {R A : Type*} [CommRing R]
     [CommRing A] [Algebra R A] [Module.Flat R A] (I : Ideal R) (x : I) :
     (Module.Flat.tensorProductIdealLinearEquivMap (A := A) I).symm
-      ⟨algebraMap R A x.1, Ideal.mem_map_of_mem _ x.2⟩ = (1 : A) ⊗ₜ[R] x := by
+      ⟨algebraMap R A x.val, Ideal.mem_map_of_mem _ x.property⟩ = (1 : A) ⊗ₜ[R] x := by
   apply (Module.Flat.tensorProductIdealLinearEquivMap (A := A) I).injective
   simp
 
@@ -424,96 +424,8 @@ theorem IsRegularLocalRing.prime_of_mem_maximalIdeal_notMem_sq {R : Type*} [Comm
 /-- **Auslander–Buchsbaum Theorem**: every regular local ring of arbitrary Krull dimension is a
 unique factorization domain (`UniqueFactorizationMonoid`). -/
 theorem IsRegularLocalRing.uniqueFactorizationMonoid (R : Type u) [CommRing R]
-    [IsRegularLocalRing R] : UniqueFactorizationMonoid R := by
-  generalize hd : (maximalIdeal R).spanFinrank = d
-  revert R
-  induction d using Nat.strong_induction_on with
-  | ind d ih =>
-    intro S _ _ hd
-    by_cases hd0 : d = 0
-    · subst hd0
-      have hm : maximalIdeal S = ⊥ :=
-        (Submodule.spanFinrank_eq_zero_iff_eq_bot (maximalIdeal S).fg_of_isNoetherianRing).mp hd
-      let _ : Field S := (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hm).toField
-      infer_instance
-    have hpos : 0 < ringKrullDim S := by
-      rw [← IsRegularLocalRing.spanFinrank_maximalIdeal, hd]
-      exact_mod_cast Nat.pos_of_ne_zero hd0
-    obtain ⟨x, hx_mem, hx_sq, -⟩ :=
-      TauCeti.IsLocalRing.exists_mem_maximalIdeal_notMem_sq_notMem_minimalPrimes (R := S) hpos
-    have hx_prime : Prime x := IsRegularLocalRing.prime_of_mem_maximalIdeal_notMem_sq hx_mem hx_sq
-    rw [UniqueFactorizationMonoid.iff_localizationAway_of_prime hx_prime]
-    let A := Localization.Away x
-    let T := Submonoid.powers x
-    have : IsDomain A := IsLocalization.isDomain_of_le_nonZeroDivisors A
-      (powers_le_nonZeroDivisors_of_noZeroDivisors hx_prime.ne_zero)
-    have : IsNoetherianRing A := IsLocalization.isNoetherianRing T A inferInstance
-    refine UniqueFactorizationMonoid.of_forall_isPrincipal_of_height_eq_one fun Q _ hQ_ht ↦ ?_
-    have hQ_ne : Q ≠ ⊥ := by
-      rintro rfl
-      simp at hQ_ht
-    have hQ_inv : Module.Invertible A Q := by
-      refine Ideal.invertible_of_isPrincipal_localization_maximal hQ_ne fun M hM ↦ ?_
-      let AM := Localization.AtPrime M
-      let q : Ideal S := M.comap (algebraMap S A)
-      have : q.IsPrime := M.comap_isPrime (algebraMap S A)
-      have hx_not_q : x ∉ q := fun hxq ↦
-        hM.ne_top (M.eq_top_of_isUnit_mem hxq (IsLocalization.Away.algebraMap_isUnit x))
-      have hq_lt : q < maximalIdeal S :=
-        lt_of_le_of_ne (le_maximalIdeal ‹q.IsPrime›.ne_top) fun hq_eq ↦ hx_not_q (hq_eq ▸ hx_mem)
-      have hemb_q_lt : (maximalIdeal (Localization.AtPrime q)).spanFinrank < d := by
-        have h1 : ((maximalIdeal (Localization.AtPrime q)).spanFinrank : WithBot ℕ∞) = q.height :=
-          (IsRegularLocalRing.spanFinrank_maximalIdeal (R := Localization.AtPrime q)).trans
-            (IsLocalization.AtPrime.ringKrullDim_eq_height q (Localization.AtPrime q))
-        have h2 : q.height + 1 ≤ (maximalIdeal S).height :=
-          Ideal.height_add_one_le_of_lt_of_isPrime hq_lt
-        have h3 : ((maximalIdeal S).height : WithBot ℕ∞) = (d : WithBot ℕ∞) := by
-          rw [IsLocalRing.maximalIdeal_height_eq_ringKrullDim,
-            ← IsRegularLocalRing.spanFinrank_maximalIdeal, hd]
-        have h1' : ((maximalIdeal (Localization.AtPrime q)).spanFinrank : ℕ∞) = q.height :=
-          WithBot.coe_inj.mp h1
-        have h3' : (maximalIdeal S).height = (d : ℕ∞) := WithBot.coe_inj.mp h3
-        have hlt_enat :
-            ((maximalIdeal (Localization.AtPrime q)).spanFinrank + 1 : ℕ∞) ≤ (d : ℕ∞) := by
-          rw [h1', ← h3']
-          exact h2
-        exact Nat.lt_of_succ_le (ENat.natCast_le_natCast.mp (by exact_mod_cast hlt_enat))
-      have hufd_q : UniqueFactorizationMonoid (Localization.AtPrime q) :=
-        ih _ hemb_q_lt (Localization.AtPrime q) rfl
-      have : IsLocalization.AtPrime AM q :=
-        IsLocalization.isLocalization_isLocalization_atPrime_isLocalization T AM M
-      let eLoc := IsLocalization.algEquiv q.primeCompl (Localization.AtPrime q) AM
-      have : UniqueFactorizationMonoid AM := eLoc.toMulEquiv.uniqueFactorizationMonoid hufd_q
-      have : IsDomain AM :=
-        IsLocalization.isDomain_of_le_nonZeroDivisors AM M.primeCompl_le_nonZeroDivisors
-      by_cases hdisj : Disjoint (M.primeCompl : Set A) (Q : Set A)
-      · let Q' : Ideal AM := Q.map (algebraMap A AM)
-        have : Q'.IsPrime := IsLocalization.isPrime_of_isPrime_disjoint M.primeCompl AM Q ‹_› hdisj
-        have hQ'_ht : Q'.height = 1 := by
-          rw [← IsLocalization.height_under (R := A) M.primeCompl Q',
-            IsLocalization.under_map_of_isPrime_disjoint M.primeCompl AM ‹Q.IsPrime› hdisj, hQ_ht]
-        exact UniqueFactorizationMonoid.isPrincipal_of_height_eq_one hQ'_ht
-      · rw [Set.not_disjoint_iff] at hdisj
-        obtain ⟨s, hsM, hsQ⟩ := hdisj
-        have htop : Q.map (algebraMap A AM) = ⊤ :=
-          (Q.map (algebraMap A AM)).eq_top_of_isUnit_mem (Ideal.mem_map_of_mem _ hsQ)
-            (IsLocalization.map_units AM ⟨s, hsM⟩)
-        rw [htop]
-        exact ⟨⟨1, by simp⟩⟩
-    let p : Ideal S := Q.comap (algebraMap S A)
-    have hp_map : p.map (algebraMap S A) = Q := IsLocalization.map_under T A Q
-    let eQ : A ⊗[S] p ≃ₗ[A] Q :=
-      (Module.Flat.tensorProductIdealLinearEquivMap (A := A) p).trans (LinearEquiv.ofEq _ _ hp_map)
-    have : Module.Projective A (A ⊗[S] p) := Module.Projective.of_equiv eQ.symm
-    have : HasProjectiveDimensionLE (ModuleCat.of S p) (maximalIdeal S).spanFinrank :=
-      TauCeti.IsRegularLocalRing.hasProjectiveDimensionLE.{u}
-        (IsRegularLocalRing.spanFinrank_maximalIdeal (R := S)).ge (ModuleCat.of S p)
-    have : Module.IsStablyFree A (A ⊗[S] p) :=
-      Module.isStablyFree_tensorProduct_of_hasProjectiveDimensionLE A (maximalIdeal S).spanFinrank
-    have : Module.IsStablyFree A Q := Module.IsStablyFree.equiv eQ
-    have : Module.Free A Q := Module.free_of_isStablyFree_of_invertible A Q
-    obtain ⟨eA⟩ := (Module.Invertible.free_iff_linearEquiv (R := A) (M := Q)).mp inferInstance
-    exact ⟨⟨(eA.symm 1).1, Submodule.eq_span_singleton_of_surjective eA.symm.surjective⟩⟩
+    [IsRegularLocalRing R] : UniqueFactorizationMonoid R :=
+  TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid
 
 /-- In any regular local ring $R$, every height-$1$ prime ideal is principal. -/
 theorem IsRegularLocalRing.isPrincipal_of_height_eq_one {R : Type*} [CommRing R]

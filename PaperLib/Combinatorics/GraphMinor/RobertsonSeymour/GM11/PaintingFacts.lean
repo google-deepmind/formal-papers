@@ -36,7 +36,7 @@ variable {S : Type u} [TopologicalSpace S]
 /-- An `O`-arc is infinite. -/
 theorem infinite_of_isOArc {F : Set S} (hF : IsOArc F) : F.Infinite := by
   obtain ⟨f⟩ := id hF
-  obtain ⟨p, -, -, -, hper, himg, -⟩ := exists_oArc_par hF (f 1).2
+  obtain ⟨p, -, -, -, hper, himg, -⟩ := exists_oArc_par hF (f 1).property
   have hpos : (0 : ℝ) < 2 * Real.pi := Real.two_pi_pos
   have hinj : InjOn p (Ico 0 (2 * Real.pi)) := by
     intro s hs t ht h

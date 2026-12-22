@@ -31,6 +31,11 @@ $\mathbb{R}^n$, via single-crossing exponential comparison on $(0, \infty)$.
   `PaperLib.MeasureTheory.bimodalStepMeasure`,
   `PaperLib.MeasureTheory.bimodalStepMeasure_moments_and_fourth_moment_gt`,
   `PaperLib.MeasureTheory.exists_symmetric_probabilityDensity_pow_four_gt_six_mul_sq`.
+
+## References
+
+* Jakub Onufry Wojtaszczyk, *The square negative correlation property for generalized Orlicz
+  balls*, arXiv:0803.0433 (2008) (source licensed under CC BY 3.0).
 -/
 
 public section
@@ -500,7 +505,8 @@ private lemma exists_even_logConcave_density {μ : Measure ℝ} (hμ : IsLogConc
     (hf_meas.pow_const (1 / 2 : ℝ)).mul ((hf_meas.comp measurable_neg).pow_const (1 / 2 : ℝ))
   have hf_sym_lc : TauCeti.LogConcave f_sym :=
     (logConcave_rpow hf_lc (by norm_num)).mul
-      (logConcave_rpow (hf_lc.comp_linearMap (-LinearMap.id : ℝ →ₗ[ℝ] ℝ)) (by norm_num))
+      (logConcave_rpow (hf_lc.comp_affineMap (-LinearMap.id : ℝ →ₗ[ℝ] ℝ).toAffineMap)
+        (by norm_num))
   have hf_sym_lt_top : ∀ t : ℝ, f_sym t < ⊤ := fun t ↦
     ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by norm_num) (hf_lt_top t).ne)
       (ENNReal.rpow_lt_top_of_nonneg (by norm_num) (hf_lt_top (-t)).ne)

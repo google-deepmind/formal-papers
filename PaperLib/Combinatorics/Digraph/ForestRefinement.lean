@@ -30,6 +30,11 @@ and discrete convexity inequalities for minimal `k`-component entering forests:
      free roots of a `(k + 1)`-component forest disjoint from roots of a `(k - 1)`-component forest.
    - `WeightedDigraph.two_mul_minForestWeight_le_add` and `WeightedDigraph.convexity_ineq`:
      discrete convexity `φ^{k-1} - φ^k ≥ φ^k - φ^{k+1}` for all `1 ≤ k`.
+
+## References
+
+* Vasily Buslov, *When a forest, narrowed to an atom of subset algebra, turns out to be a tree*,
+  arXiv:2501.19068 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

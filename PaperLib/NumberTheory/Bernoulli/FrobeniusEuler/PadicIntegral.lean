@@ -112,7 +112,7 @@ theorem PadicInt.continuous_padicIntAlgebraMap_comp {α : Type*} [TopologicalSpa
     [Fact p.Prime] {K : Type*} [SeminormedRing K] [NormedAlgebra ℚ_[p] K] {g : α → ℤ_[p]}
     (hg : Continuous g) :
     Continuous fun x ↦ TauCeti.padicIntAlgebraMap p K (g x) :=
-  TauCeti.continuous_padicIntAlgebraMap.comp hg
+  (TauCeti.continuous_padicIntAlgebraMap (continuous_algebraMap ℚ_[p] K)).comp hg
 
 /-- Any continuous semilinear map `L : E →SL[σ] F` between complete ultrametric normed spaces
 commutes with `PadicInt.fermionicQIntegral` whenever `σ` maps `q` into the open unit ball around
@@ -225,14 +225,14 @@ noncomputable def doubleFermionicQIntegral (p : ℕ) [Fact p.Prime] (hp2 : p ≠
       map_add' := fun f g ↦ by
         rw [← map_add (fermionicQIntegral p hp2 q₂ hq₂)]
         refine congrArg (fermionicQIntegral p hp2 q₂ hq₂) (ContinuousMap.ext fun x₂ ↦ ?_)
-        simp only [ContinuousMap.coe_mk, ContinuousMap.add_apply]
+        simp only [ContinuousMap.coe_mk, add_apply]
         rw [← map_add (fermionicQIntegral p hp2 q₁ hq₁)]
         exact congrArg (fermionicQIntegral p hp2 q₁ hq₁) (ContinuousMap.ext fun _ ↦ rfl)
       map_smul' := fun c f ↦ by
         dsimp only [_root_.RingHom.id_apply]
         rw [← map_smul (fermionicQIntegral p hp2 q₂ hq₂)]
         refine congrArg (fermionicQIntegral p hp2 q₂ hq₂) (ContinuousMap.ext fun x₂ ↦ ?_)
-        simp only [ContinuousMap.coe_mk, ContinuousMap.smul_apply]
+        simp only [ContinuousMap.coe_mk, smul_apply]
         rw [← map_smul (fermionicQIntegral p hp2 q₁ hq₁)]
         exact congrArg (fermionicQIntegral p hp2 q₁ hq₁) (ContinuousMap.ext fun _ ↦ rfl) }
     1 fun f ↦ by
@@ -391,8 +391,8 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [NormedAlgebra ℚ
 private lemma norm_padicIntAlgebraMap_mul_lt {c : K} {r : ℝ} (hc : ‖c‖ < r) (x : ℤ_[p]) :
     ‖TauCeti.padicIntAlgebraMap p K x * c‖ < r := by
   rw [norm_mul]
-  exact (mul_le_of_le_one_left (norm_nonneg c) (TauCeti.norm_padicIntAlgebraMap_le_one x)).trans_lt
-    hc
+  exact (mul_le_of_le_one_left (norm_nonneg c)
+    (TauCeti.norm_padicIntAlgebraMap_le_one norm_one.le x)).trans_lt hc
 
 private lemma norm_pow_div_factorial_le_div_expRadius (z : K) (n : ℕ) :
     ‖z ^ n / (n.factorial : K)‖ ≤ (‖z‖ / Padic.expRadius p) ^ n := by
@@ -421,7 +421,7 @@ theorem summable_padicExpLinear_term (c : K) (hc : ‖c‖ < Padic.expRadius p) 
       C(ℤ_[p], K))‖ ≤ 1 :=
     (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ by
       rw [ContinuousMap.coe_mk, norm_pow]
-      exact pow_le_one₀ (norm_nonneg _) (TauCeti.norm_padicIntAlgebraMap_le_one x)
+      exact pow_le_one₀ (norm_nonneg _) (TauCeti.norm_padicIntAlgebraMap_le_one norm_one.le x)
   exact (mul_le_of_le_one_right (norm_nonneg _) hpow).trans
     (norm_pow_div_factorial_le_div_expRadius c n)
 
@@ -464,7 +464,7 @@ theorem padicExpLinear_add_left {c₁ c₂ : K} (hc₁ : ‖c₁‖ < Padic.expR
     (hc₂ : ‖c₂‖ < Padic.expRadius p) {hc₁₂ : ‖c₁ + c₂‖ < Padic.expRadius p} :
     padicExpLinear p (c₁ + c₂) hc₁₂ = padicExpLinear p c₁ hc₁ * padicExpLinear p c₂ hc₂ := by
   ext x
-  simp only [padicExpLinear_apply, ContinuousMap.mul_apply, mul_add]
+  simp only [padicExpLinear_apply, mul_apply, mul_add]
   exact Padic.exp_add (norm_padicIntAlgebraMap_mul_lt hc₁ x)
     (norm_padicIntAlgebraMap_mul_lt hc₂ x)
 
@@ -506,7 +506,7 @@ theorem hasSum_padicExpLinear (c : K) (hc : ‖c‖ < Padic.expRadius p) :
   ext x
   have hev : HasSum (fun n : ℕ ↦ (n.factorial : K)⁻¹ * (TauCeti.padicIntAlgebraMap p K x * c) ^ n)
       _ := ((ContinuousMap.evalCLM K x).hasSum hsum).congr_fun fun n ↦ by
-    simp only [ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply, ContinuousMap.coe_mk,
+    simp only [ContinuousMap.evalCLM_apply, smul_apply, ContinuousMap.coe_mk,
       smul_eq_mul, div_eq_mul_inv]
     rw [mul_pow]; ring
   exact hev.unique (Padic.hasSum_exp (norm_padicIntAlgebraMap_mul_lt hc x))
@@ -563,8 +563,8 @@ theorem fermionicQIntegral_padicQPow_mul_padicExpLinear (hp2 : p ≠ 2) {q u c :
   have hshift := fermionicQIntegral_shift_eq hp2 hq f
   have hcomp : f.comp ⟨fun x ↦ x + 1, by fun_prop⟩ = (u * Padic.exp c) • f := by
     ext x
-    simp only [f, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.mul_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, padicQPow_add, padicQPow_one_right,
+    simp only [f, ContinuousMap.comp_apply, ContinuousMap.coe_mk, mul_apply,
+      smul_apply, smul_eq_mul, padicQPow_add, padicQPow_one_right,
       padicExpLinear_add_right, padicExpLinear_one_right]
     ring
   have hf0 : f 0 = 1 := by simp [f]
@@ -688,8 +688,8 @@ theorem fermionicQIntegral_pow (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1) (n
     have hbinom : (P (m + 1)).comp ⟨fun x ↦ x + 1, by fun_prop⟩ =
         P (m + 1) + ∑ k ∈ Finset.range (m + 1), ((m + 1).choose k : K) • P k := by
       ext x
-      simp only [P, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ContinuousMap.add_apply,
-        ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.smul_apply, smul_eq_mul]
+      simp only [P, ContinuousMap.comp_apply, ContinuousMap.coe_mk, add_apply,
+        FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul]
       rw [map_add, map_one, add_pow, Finset.sum_range_succ, Nat.choose_self, Nat.cast_one,
         Nat.sub_self, pow_zero, mul_one, mul_one, add_comm]
       exact congrArg _ (Finset.sum_congr rfl fun k _ ↦ by rw [one_pow, mul_one, mul_comm])
@@ -721,8 +721,8 @@ theorem fermionicQIntegral_add_pow (hp2 : p ≠ 2) {q : K} (hq : ‖q - 1‖ < 1
         ((n.choose l : K) * y ^ (n - l)) •
           ⟨fun x : ℤ_[p] ↦ TauCeti.padicIntAlgebraMap p K x ^ l, by fun_prop⟩ := by
     ext x
-    simp only [ContinuousMap.coe_mk, ContinuousMap.coe_sum, Finset.sum_apply,
-      ContinuousMap.smul_apply, smul_eq_mul, add_pow]
+    simp only [ContinuousMap.coe_mk, FunLike.coe_sum, Finset.sum_apply,
+      smul_apply, smul_eq_mul, add_pow]
     exact Finset.sum_congr rfl fun l _ ↦ by ring
   rw [hexp, map_sum, PaperLib.Polynomial.eval_frobeniusEuler]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
@@ -790,7 +790,7 @@ theorem hasSum_eval_frobeniusEuler_neg_inv_div_factorial (hp2 : p ≠ 2) {q y t 
         rw [ContinuousMap.coe_mk, norm_pow]
         exact pow_le_pow_left₀ (norm_nonneg _)
           ((IsUltrametricDist.norm_add_le_max _ _).trans
-            (max_le_max (TauCeti.norm_padicIntAlgebraMap_le_one x) le_rfl)) n
+            (max_le_max (TauCeti.norm_padicIntAlgebraMap_le_one norm_one.le x) le_rfl)) n
     exact ((mul_le_mul (norm_pow_div_factorial_le_div_expRadius t n) hpow (norm_nonneg _)
       (pow_nonneg (div_nonneg (norm_nonneg t) Padic.expRadius_pos.le) n))).trans_eq
       (by rw [← mul_pow]; congr 1; ring)
@@ -805,7 +805,7 @@ theorem hasSum_eval_frobeniusEuler_neg_inv_div_factorial (hp2 : p ≠ 2) {q y t 
     have hev : HasSum
         (fun n : ℕ ↦ (n.factorial : K)⁻¹ * ((TauCeti.padicIntAlgebraMap p K x + y) * t) ^ n) _ :=
       ((ContinuousMap.evalCLM K x).hasSum hfn_sum.hasSum).congr_fun fun n ↦ by
-        simp only [fn, ContinuousMap.evalCLM_apply, ContinuousMap.smul_apply, ContinuousMap.coe_mk,
+        simp only [fn, ContinuousMap.evalCLM_apply, smul_apply, ContinuousMap.coe_mk,
           smul_eq_mul, div_eq_mul_inv]
         rw [mul_pow]; ring
     rw [← ContinuousMap.evalCLM_apply (R := K), hev.unique (Padic.hasSum_exp hxt), add_mul,

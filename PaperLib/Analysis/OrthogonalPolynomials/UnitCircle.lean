@@ -64,6 +64,11 @@ canonical normalized arc-length, perturbed-density, and Dirac sharpness witnesse
   `Polynomial.opucPhi_circleDensityMeasure_one`,
   `Polynomial.opucPhi_circleDensityMeasure_two_add_re_one`,
   `Polynomial.opucPhi_dirac_one_one`.
+
+## References
+
+* Marcus Vaktnäs, Rostyslav Kozhan, *Szeg\H{o} Recurrence for Multiple Orthogonal Polynomials on
+  the Unit Circle*, arXiv:2404.18666 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -309,15 +314,15 @@ theorem circlePolyInner_self_eq_zero_iff {μ : Measure Circle} [IsFiniteMeasure 
 
 /-- The `n × n` moment Gram matrix of `μ` on `Circle`, with `(i, j)`-entry `⟨X^j, X^i⟩_μ`. -/
 def circleGramMatrix (μ : Measure Circle) (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
-  Matrix.of fun i j ↦ circlePolyInner μ (X ^ j.1) (X ^ i.1)
+  Matrix.of fun i j ↦ circlePolyInner μ (X ^ j.val) (X ^ i.val)
 
 /-- Definitional unfolding of `MeasureTheory.circleGramMatrix`. -/
 theorem circleGramMatrix_def (μ : Measure Circle) (n : ℕ) :
-    circleGramMatrix μ n = Matrix.of fun i j ↦ circlePolyInner μ (X ^ j.1) (X ^ i.1) := rfl
+    circleGramMatrix μ n = Matrix.of fun i j ↦ circlePolyInner μ (X ^ j.val) (X ^ i.val) := rfl
 
 @[simp, grind =]
 theorem circleGramMatrix_apply (μ : Measure Circle) (n : ℕ) (i j : Fin n) :
-    circleGramMatrix μ n i j = circlePolyInner μ (X ^ j.1) (X ^ i.1) := rfl
+    circleGramMatrix μ n i j = circlePolyInner μ (X ^ j.val) (X ^ i.val) := rfl
 
 /-- Every moment Gram matrix `circleGramMatrix μ n` is unconditionally Hermitian. -/
 theorem circleGramMatrix_isHermitian (μ : Measure Circle) (n : ℕ) :
@@ -328,22 +333,22 @@ theorem circleGramMatrix_isHermitian (μ : Measure Circle) (n : ℕ) :
 theorem circleGramMatrix_succ_succ (μ : Measure Circle) (n : ℕ) (i j : Fin n) :
     circleGramMatrix μ (n + 1) i.succ j.succ = circleGramMatrix μ n i j := by
   simp only [circleGramMatrix_apply, Fin.val_succ, pow_succ']
-  exact circlePolyInner_X_mul μ (X ^ j.1) (X ^ i.1)
+  exact circlePolyInner_X_mul μ (X ^ j.val) (X ^ i.val)
 
 /-- Quadratic form identity for `circleGramMatrix`:
 `star x ⬝ᵥ (G_n(μ) *ᵥ x) = ⟨∑ j, C (x j) * X^j, ∑ i, C (x i) * X^i⟩_μ`. -/
 theorem star_dotProduct_circleGramMatrix_mulVec (μ : Measure Circle) [IsFiniteMeasure μ]
     (n : ℕ) (x : Fin n → ℂ) :
     star x ⬝ᵥ (circleGramMatrix μ n *ᵥ x) =
-      circlePolyInner μ (∑ j : Fin n, C (x j) * X ^ j.1)
-        (∑ i : Fin n, C (x i) * X ^ i.1) := by
+      circlePolyInner μ (∑ j : Fin n, C (x j) * X ^ j.val)
+        (∑ i : Fin n, C (x i) * X ^ i.val) := by
   rw [circlePolyInner_sum_left]
   simp_rw [circlePolyInner_sum_right, circlePolyInner_C_mul_left, circlePolyInner_C_mul_right,
     dotProduct, Matrix.mulVec, dotProduct, circleGramMatrix_apply, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-  change starRingEnd ℂ (x i) * (circlePolyInner μ (X ^ j.1) (X ^ i.1) * x j) =
-    x j * (starRingEnd ℂ (x i) * circlePolyInner μ (X ^ j.1) (X ^ i.1))
+  change starRingEnd ℂ (x i) * (circlePolyInner μ (X ^ j.val) (X ^ i.val) * x j) =
+    x j * (starRingEnd ℂ (x i) * circlePolyInner μ (X ^ j.val) (X ^ i.val))
   ring
 
 /-- For every finite measure `μ` on `Circle`, `circleGramMatrix μ n` is positive semidefinite. -/
@@ -360,8 +365,8 @@ theorem circleGramMatrix_posDef {μ : Measure Circle} [IsFiniteMeasure μ]
     (circleGramMatrix μ n).PosDef := by
   refine Matrix.PosDef.of_dotProduct_mulVec_pos (circleGramMatrix_isHermitian μ n) fun x hx ↦ ?_
   rw [star_dotProduct_circleGramMatrix_mulVec]
-  have hp_ne : (∑ j : Fin n, C (x j) * X ^ j.1) ≠ 0 := fun hzero ↦ hx <| funext fun j ↦ by
-    have hj := congrArg (fun q : ℂ[X] ↦ q.coeff j.1) hzero
+  have hp_ne : (∑ j : Fin n, C (x j) * X ^ j.val) ≠ 0 := fun hzero ↦ hx <| funext fun j ↦ by
+    have hj := congrArg (fun q : ℂ[X] ↦ q.coeff j.val) hzero
     simpa [finsetSum_coeff, coeff_C_mul, coeff_X_pow, Fin.val_inj] using hj
   exact circlePolyInner_self_pos_complex hsupp hp_ne
 
@@ -603,9 +608,9 @@ theorem circlePolyInner_circleStar_circleStar (μ : Measure Circle) {n : ℕ} {p
 /-- The `n`-th monic orthogonal polynomial on the unit circle `Φ_n(μ)`, constructed by solving
 the moment system `circleGramMatrix μ n *ᵥ c = b` against `(circleGramMatrix μ n)⁻¹`. -/
 def opucPhi (μ : Measure Circle) (n : ℕ) : ℂ[X] :=
-  let b : Fin n → ℂ := fun i ↦ circlePolyInner μ (X ^ n) (X ^ i.1)
+  let b : Fin n → ℂ := fun i ↦ circlePolyInner μ (X ^ n) (X ^ i.val)
   let c : Fin n → ℂ := (circleGramMatrix μ n)⁻¹ *ᵥ b
-  X ^ n - ∑ i : Fin n, C (c i) * X ^ i.1
+  X ^ n - ∑ i : Fin n, C (c i) * X ^ i.val
 
 /-- The `n`-th reversed orthogonal polynomial `Φ_n^*(μ) = circleStar n (opucPhi μ n)`. -/
 def opucPhiStar (μ : Measure Circle) (n : ℕ) : ℂ[X] :=
@@ -616,7 +621,7 @@ theorem opucPhi_def (μ : Measure Circle) (n : ℕ) :
     opucPhi μ n =
       X ^ n - ∑ i : Fin n,
         C (((circleGramMatrix μ n)⁻¹ *ᵥ
-          fun j : Fin n ↦ circlePolyInner μ (X ^ n) (X ^ j.1)) i) * X ^ i.1 := rfl
+          fun j : Fin n ↦ circlePolyInner μ (X ^ n) (X ^ j.val)) i) * X ^ i.val := rfl
 
 /-- Definitional unfolding of `Polynomial.opucPhiStar`. -/
 theorem opucPhiStar_def (μ : Measure Circle) (n : ℕ) :
@@ -626,13 +631,13 @@ theorem opucPhiStar_def (μ : Measure Circle) (n : ℕ) :
 theorem opucPhi_zero (μ : Measure Circle) : opucPhi μ 0 = 1 := by simp [opucPhi_def]
 
 private lemma degree_sum_fin_C_mul_X_pow_lt (n : ℕ) (c : Fin n → ℂ) :
-    (∑ i : Fin n, C (c i) * X ^ i.1).degree < ((X : ℂ[X]) ^ n).degree := by
+    (∑ i : Fin n, C (c i) * X ^ i.val).degree < ((X : ℂ[X]) ^ n).degree := by
   rw [degree_X_pow]
   refine (degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff (WithBot.bot_lt_coe n)).mpr fun i _ ↦ ?_)
   calc
-    (C (c i) * X ^ i.1).degree ≤ (C (c i)).degree + (X ^ i.1 : ℂ[X]).degree := degree_mul_le _ _
-    _ ≤ 0 + (i.1 : WithBot ℕ) := add_le_add degree_C_le (by rw [degree_X_pow])
-    _ = (i.1 : WithBot ℕ) := zero_add _
+    (C (c i) * X ^ i.val).degree ≤ (C (c i)).degree + (X ^ i.val : ℂ[X]).degree := degree_mul_le _ _
+    _ ≤ 0 + (i.val : WithBot ℕ) := add_le_add degree_C_le (by rw [degree_X_pow])
+    _ = (i.val : WithBot ℕ) := zero_add _
     _ < (n : WithBot ℕ) := WithBot.coe_lt_coe.mpr i.isLt
 
 /-- Every `opucPhi μ n` is monic. -/
@@ -653,7 +658,7 @@ theorem opucPhi_ne_zero (μ : Measure Circle) (n : ℕ) : opucPhi μ n ≠ 0 :=
 theorem opucPhi_orthog_X_pow {μ : Measure Circle} [IsFiniteMeasure μ]
     (hsupp : μ.support.Infinite) (n : ℕ) {k : ℕ} (hk : k < n) :
     circlePolyInner μ (opucPhi μ n) (X ^ k) = 0 := by
-  let b : Fin n → ℂ := fun j ↦ circlePolyInner μ (X ^ n) (X ^ j.1)
+  let b : Fin n → ℂ := fun j ↦ circlePolyInner μ (X ^ n) (X ^ j.val)
   let c : Fin n → ℂ := (circleGramMatrix μ n)⁻¹ *ᵥ b
   let k₀ : Fin n := ⟨k, hk⟩
   have hlin : circlePolyInner μ (opucPhi μ n) (X ^ k) =
@@ -662,8 +667,8 @@ theorem opucPhi_orthog_X_pow {μ : Measure Circle} [IsFiniteMeasure μ]
     congr 1
     simp only [Matrix.mulVec, dotProduct, circleGramMatrix_apply, circlePolyInner_C_mul_left]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    change c i * circlePolyInner μ (X ^ i.1) (X ^ k) =
-      circlePolyInner μ (X ^ i.1) (X ^ k₀.1) * c i
+    change c i * circlePolyInner μ (X ^ i.val) (X ^ k) =
+      circlePolyInner μ (X ^ i.val) (X ^ k₀.val) * c i
     ring
   have hunit : IsUnit (circleGramMatrix μ n).det :=
     (Matrix.isUnit_iff_isUnit_det _).mp (circleGramMatrix_isUnit hsupp n)
@@ -1234,7 +1239,7 @@ theorem not_posDef_circleGramMatrix_dirac_one :
     have hx : x ≠ 0 := fun hx0 ↦ by have h1 := congrFun hx0 1; simp [x] at h1
     have hpos := hpd.dotProduct_mulVec_pos hx
     rw [star_dotProduct_circleGramMatrix_mulVec] at hpos
-    have hsum : (∑ j : Fin 2, C (x j) * X ^ j.1) = X - 1 := by
+    have hsum : (∑ j : Fin 2, C (x j) * X ^ j.val) = X - 1 := by
       rw [Fin.sum_univ_two]; simp [x]; ring
     rw [hsum, hinner0] at hpos
     exact lt_irrefl 0 hpos
@@ -1386,7 +1391,7 @@ theorem opucPhi_dirac_one_one :
   have hG1 : circleGramMatrix μ 1 = 1 := by
     ext i j; fin_cases i; fin_cases j
     simp [μ, circleGramMatrix_apply, circlePolyInner_def]
-  have hb1 : (fun j : Fin 1 ↦ circlePolyInner μ (X ^ 1) (X ^ j.1)) = fun _ ↦ 1 := by
+  have hb1 : (fun j : Fin 1 ↦ circlePolyInner μ (X ^ 1) (X ^ j.val)) = fun _ ↦ 1 := by
     ext j; fin_cases j; simp [μ, circlePolyInner_def]
   have hphi : opucPhi μ 1 = X - 1 := by
     rw [opucPhi_def, hG1, inv_one, hb1, Matrix.one_mulVec, Fin.sum_univ_one]; simp

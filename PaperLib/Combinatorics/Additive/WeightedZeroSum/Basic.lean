@@ -1,6 +1,5 @@
 module
 
-public import CslibFrontier.Foundations.NumberTheory.Primality.Witness
 public import Mathlib.Data.List.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Data.ZMod.Units
@@ -200,9 +199,9 @@ theorem isWeightedZeroSumSeq_iff_fin :
       S ≠ [] ∧ ∃ w : Fin S.length → R, (∀ i, w i ∈ A) ∧ ∑ i : Fin S.length, w i • S[i] = 0 := by
   refine and_congr_right fun _ ↦ ⟨?_, ?_⟩
   · rintro ⟨w, hwlen, hwA, hsum⟩
-    refine ⟨fun i ↦ w[i.1]'(by omega), fun i ↦ hwA _ (List.getElem_mem _), ?_⟩
+    refine ⟨fun i ↦ w[i.val]'(by omega), fun i ↦ hwA _ (List.getElem_mem _), ?_⟩
     have hzip : List.zipWith (· • ·) w S =
-        List.ofFn (fun i : Fin S.length ↦ w[i.1]'(by omega) • S[i]) := by
+        List.ofFn (fun i : Fin S.length ↦ w[i.val]'(by omega) • S[i]) := by
       apply List.ext_getElem <;> simp [hwlen]
     rwa [hzip, Fin.sum_ofFn] at hsum
   · rintro ⟨w, hwA, hsum⟩
@@ -760,7 +759,7 @@ $D_A(R) = 1$ if and only if $0 \in A$. -/
   refine ⟨fun h1 ↦ ?_, fun h0 ↦ ?_⟩
   · have hne : {k : ℕ | 0 < k ∧ ∀ S : List R, S.length = k →
         HasWeightedZeroSumSubseq A S}.Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun he ↦ by simp [weightedDavenportConst_def, he] at h1
+      Set.ne_empty_iff_nonempty.mp fun he ↦ by simp [weightedDavenportConst_def, he] at h1
     have hmem : weightedDavenportConst R A ∈ _ := Nat.sInf_mem hne
     rw [h1] at hmem
     obtain ⟨a, ha, ha0⟩ := hasWeightedZeroSumSubseq_singleton_iff.mp (hmem.2 [(1 : R)] rfl)
@@ -778,7 +777,7 @@ $C_A(R) = 1$ if and only if $0 \in A$. -/
   refine ⟨fun h1 ↦ ?_, fun h0 ↦ ?_⟩
   · have hne : {k : ℕ | 0 < k ∧ ∀ S : List R, S.length = k →
         HasWeightedZeroSumInfix A S}.Nonempty :=
-      Set.nonempty_iff_ne_empty.mpr fun he ↦ by simp [weightedConsecZeroSumConst_def, he] at h1
+      Set.ne_empty_iff_nonempty.mp fun he ↦ by simp [weightedConsecZeroSumConst_def, he] at h1
     have hmem : weightedConsecZeroSumConst R A ∈ _ := Nat.sInf_mem hne
     rw [h1] at hmem
     obtain ⟨a, ha, ha0⟩ := hasWeightedZeroSumInfix_singleton_iff.mp (hmem.2 [(1 : R)] rfl)
@@ -802,7 +801,7 @@ theorem hasWeightedZeroSumInfix_of_card_le (hA : A.Nonempty) (hS : Nat.card M �
     HasWeightedZeroSumInfix A S := by
   obtain ⟨a, ha⟩ := hA
   have : Fintype M := Fintype.ofFinite M
-  let pref : Fin (S.length + 1) → M := fun k ↦ ((S.take k.1).map (a • ·)).sum
+  let pref : Fin (S.length + 1) → M := fun k ↦ ((S.take k.val).map (a • ·)).sum
   have hcard : Fintype.card M < Fintype.card (Fin (S.length + 1)) := by
     rw [← Nat.card_eq_fintype_card, Fintype.card_fin]; omega
   obtain ⟨i, j, hij, hpref⟩ := Fintype.exists_ne_map_eq_of_card_lt pref hcard
@@ -812,15 +811,15 @@ theorem hasWeightedZeroSumInfix_of_card_le (hA : A.Nonempty) (hS : Nat.card M �
     · exact absurd rfl hij
     · exact this j i hgt hpref.symm
   intro u v huv heq
-  let T : List M := (S.drop u.1).take (v.1 - u.1)
-  have hsplit : S.take v.1 = S.take u.1 ++ T := by
-    have hv : v.1 = u.1 + (v.1 - u.1) := by omega
+  let T : List M := (S.drop u.val).take (v.val - u.val)
+  have hsplit : S.take v.val = S.take u.val ++ T := by
+    have hv : v.val = u.val + (v.val - u.val) := by omega
     conv_lhs => rw [hv, List.take_add]
-  have hinf : T <:+: S := ⟨S.take u.1, S.drop v.1, by rw [← hsplit, List.take_append_drop]⟩
+  have hinf : T <:+: S := ⟨S.take u.val, S.drop v.val, by rw [← hsplit, List.take_append_drop]⟩
   have hTne : T ≠ [] := by
     apply List.length_pos_iff.mp
-    have hvle : v.1 ≤ S.length := Nat.lt_succ_iff.mp v.2
-    have hlt : u.1 < v.1 := huv
+    have hvle : v.val ≤ S.length := Nat.lt_succ_iff.mp v.isLt
+    have hlt : u.val < v.val := huv
     simp only [T, List.length_take, List.length_drop]; omega
   have hTsum : (T.map (a • ·)).sum = 0 := by
     dsimp only [pref] at heq
@@ -1102,14 +1101,18 @@ theorem chineseRemainderUnits_def {m₁ m₂ : ℕ} (hcop : m₁.Coprime m₂) :
 @[simp, grind =] theorem fst_chineseRemainderUnits_val {m₁ m₂ : ℕ} (hcop : m₁.Coprime m₂)
     {hm₁ : m₁ ∣ m₁ * m₂} (u : (ZMod (m₁ * m₂))ˣ) :
     ((chineseRemainderUnits hcop u).1 : ZMod m₁) =
-      ZMod.castHom hm₁ (ZMod m₁) (u : ZMod (m₁ * m₂)) :=
-  congrArg Prod.fst (chineseRemainder_apply hcop u)
+      ZMod.castHom hm₁ (ZMod m₁) (u : ZMod (m₁ * m₂)) := by
+  have h := congrArg Prod.fst
+    (crtCongr_apply (n := m₁ * m₂) rfl hcop (hm₁ := hm₁) (hm₂ := dvd_mul_left m₂ m₁) u)
+  simpa [chineseRemainderUnits, MulEquiv.prodUnits] using h
 
 @[simp, grind =] theorem snd_chineseRemainderUnits_val {m₁ m₂ : ℕ} (hcop : m₁.Coprime m₂)
     {hm₂ : m₂ ∣ m₁ * m₂} (u : (ZMod (m₁ * m₂))ˣ) :
     ((chineseRemainderUnits hcop u).2 : ZMod m₂) =
-      ZMod.castHom hm₂ (ZMod m₂) (u : ZMod (m₁ * m₂)) :=
-  congrArg Prod.snd (chineseRemainder_apply hcop u)
+      ZMod.castHom hm₂ (ZMod m₂) (u : ZMod (m₁ * m₂)) := by
+  have h := congrArg Prod.snd
+    (crtCongr_apply (n := m₁ * m₂) rfl hcop (hm₁ := dvd_mul_right m₁ m₂) (hm₂ := hm₂) u)
+  simpa [chineseRemainderUnits, MulEquiv.prodUnits] using h
 
 /-- Unit criterion across coprime factors $n = m_1 m_2$. -/
 theorem isUnit_iff_castHom_and_castHom_of_coprime_mul {n m₁ m₂ : ℕ} (hn : n = m₁ * m₂)
@@ -1144,7 +1147,8 @@ theorem isWeightedZeroSumSeq_of_dvd_of_coprime (hn : n = d * m) (hcop : d.Coprim
   ext
   · simp only [Prod.fst_zero, map_sum, smul_eq_mul, map_mul]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    rw [(natCast_dvd_iff_castHom_eq_zero hd S[i]).mp (hdvd S[i] (List.getElem_mem i.2)), mul_zero]
+    rw [(natCast_dvd_iff_castHom_eq_zero hd S[i]).mp (hdvd S[i] (List.getElem_mem i.isLt)),
+      mul_zero]
   · simp only [Prod.snd_zero, map_sum, smul_eq_mul, map_mul, hw_eq]
     rw [← hsumB, sum_fin_length_map]; exact Finset.sum_congr rfl fun _ _ ↦ by simp [smul_eq_mul]
 

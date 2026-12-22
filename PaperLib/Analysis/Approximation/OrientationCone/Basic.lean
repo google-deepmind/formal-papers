@@ -78,6 +78,11 @@ spaces `EuclideanSpace ℝ (Fin d)`:
   `OrientationCone.isOpen_activeDomain`, `OrientationCone.effectiveResponse_eq_indicator_sum`,
   `OrientationCone.hasFDerivAt_effectiveResponse_off_breaklines`,
   `OrientationCone.not_differentiableAt_relu_breakline`.
+
+## References
+
+* S. Dereich, S. Kassing, *On minimal representations of shallow ReLU networks*,
+  arXiv:2108.05643 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -32,6 +32,11 @@ over a scalar type `R`, modeled canonically as `Hypermatrix r V R := (Fin r → 
   `Hypermatrix.uniformVec`, `Hypermatrix.isCompact_unitSphereNonneg`, `Hypermatrix.continuous_eval`,
   `Hypermatrix.hasDerivAt_eval_add_smul_single`: orthants, compact nonnegative `ℓ_r` unit sphere,
   uniform sphere vector, continuity of `eval`, and exact coordinate directional derivative.
+
+## References
+
+* Pingzhi Yuan, Lihua You, *On the similarity of Tensors*, arXiv:1309.5189 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 @[expose] public section

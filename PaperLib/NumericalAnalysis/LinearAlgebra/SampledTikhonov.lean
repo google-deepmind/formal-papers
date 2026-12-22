@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.LinearAlgebra.Matrix.Vec
 
 import Mathlib.Algebra.Order.Star.Real
 
@@ -50,6 +51,12 @@ windowed limited-memory sampled Tikhonov (`slimTik`), and sampled generalized cr
   `Matrix.sGcvDenom`, `Matrix.sGcvDenom_pos`, `Matrix.sGcvObj`,
   `Matrix.sampledTikNormal_kronecker_one`, `Matrix.sampledTikInvCurvature_kronecker_one`,
   `Matrix.trace_sampledTikInfluence_kronecker_one`.
+
+## References
+
+* Elizabeth Newman, Julianne Chung, Matthias Chung, Lars Ruthotto, *slimTrain -- A Stochastic
+  Approximation Method for Training Separable Deep Neural Networks*, arXiv:2109.14002 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -583,8 +590,8 @@ end BlockStreamStacking
 section BlockStreamHelpers
 
 private def finsetBlockMatrix {k : ℕ} {m : Fin k → Type*} {n : Type*}
-    (A : (i : Fin k) → Matrix (m i) n ℝ) (S : Finset (Fin k)) : Matrix (Σ i : S, m i.1) n ℝ :=
-  Matrix.of fun ir col ↦ A ir.1.1 ir.2 col
+    (A : (i : Fin k) → Matrix (m i) n ℝ) (S : Finset (Fin k)) : Matrix (Σ i : S, m i.val) n ℝ :=
+  Matrix.of fun ir col ↦ A ir.1.val ir.2 col
 
 private lemma transpose_finsetBlockMatrix_mul_self {k : ℕ} {m : Fin k → Type*} {n : Type*}
     [∀ i, Fintype (m i)] (A : (i : Fin k) → Matrix (m i) n ℝ) (S : Finset (Fin k)) :
@@ -789,7 +796,7 @@ theorem sTikTrajectory_last_eq_full_tikhonov [Fintype n] [DecidableEq n]
   have hsucc : idx.succ = ⟨k, Nat.lt_succ_self k⟩ := Fin.ext (Nat.sub_add_cancel hk)
   have huniv : Finset.univ.filter (· ≤ idx) = Finset.univ := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, idx, Fin.le_def]
-    exact iff_true_intro (Nat.le_sub_one_of_lt i.2)
+    exact iff_true_intro (Nat.le_sub_one_of_lt i.isLt)
   rw [← hsucc, sTikTrajectory_succ_eq_inv_mulVec A b Lam w₀ (fun j _ ↦ hpos j), huniv]
 
 /-- Specialization of one-epoch exactness when `0 < Lam i` for all `i : Fin k`. -/

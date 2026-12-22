@@ -61,6 +61,11 @@ First-order primal--dual theory built on `Optimization.saddleGradOp`, Mathlib's
 - **Witnesses**: `Optimization.saddleGradOp_bilinear_witness`,
   `Optimization.saddleGradOp_norm_sharpness_witness`,
   `Optimization.not_existsUnique_isSaddlePoint_without_strongConvexity`.
+
+## References
+
+* Arman Adibi, Aritra Mitra, Hamed Hassani, *Min-Max Optimization under Delays*,
+  arXiv:2307.06886 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

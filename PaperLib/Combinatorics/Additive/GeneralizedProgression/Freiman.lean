@@ -76,6 +76,11 @@ and non-vacuity and `2`-torsion sharpness witnesses.
 - `AddCommGroup.freiman_interval_int_witness`,
   `AddCommGroup.not_exists_freiman_without_torsionFree`: integer-interval witness at `K = 2`
   and `2`-torsion sharpness obstruction at `K = 1`.
+
+## References
+
+* D. Krachun, F. Petrov, *Tight lower bound on $|A+\lambda A|$ for algebraic integer $\lambda$*,
+  arXiv:2311.09399 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -957,11 +962,11 @@ private theorem cp_basis_det_replace_col {ι : Type*} [Fintype ι] [DecidableEq 
     ext r k; rw [Basis.toMatrix_apply]
     by_cases hki : k = i
     · subst hki; rw [Matrix.updateCol_self]; simp only [b, ↓reduceIte]
-      change U.repr y r = _; rw [hy, map_sum, Finset.sum_apply']
+      change U.repr y r = _; rw [hy, map_sum, sum_apply]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [map_smul, Basis.repr_self, Finsupp.smul_apply, smul_eq_mul, Finsupp.single_apply,
+      rw [map_smul, Basis.repr_self, smul_apply, smul_eq_mul, Finsupp.single_apply,
         Matrix.one_apply]
-      by_cases hrj : r = j <;> simp [hrj, Ne.symm]
+      by_cases hrj : r = j <;> simp [hrj]
     · rw [Matrix.updateCol_ne hki, show b k = U k from by simp [b, hki], Basis.repr_self]
       by_cases hrk : r = k <;> simp [Finsupp.single_eq_of_ne, Matrix.one_apply, *]
   rw [Basis.det_apply, hmat, Matrix.det_updateCol_sum, Matrix.det_one, smul_eq_mul, mul_one]
@@ -1085,9 +1090,9 @@ private theorem cp_drop_dim_succ {G : Type*} [AddCommGroup G] [IsAddTorsionFree 
     induction i using Fin.cases <;> induction j using Fin.cases
     · simp [o_E_vec, hu_b_norm]
     · simpa [o_E_vec, (Fin.succ_ne_zero _).symm] using
-        Submodule.mem_orthogonal_singleton_iff_inner_right.mp (o_W _).2
+        Submodule.mem_orthogonal_singleton_iff_inner_right.mp (o_W _).property
     · simpa [o_E_vec, Fin.succ_ne_zero] using
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W _).2
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W _).property
     · simp only [o_E_vec, Fin.cases_succ, Fin.succ_inj]
       exact orthonormal_iff_ite.mp o_W.orthonormal _ _
   have ho_E_span : ⊤ ≤ Submodule.span ℝ (Set.range o_E_vec) := by
@@ -1116,7 +1121,7 @@ private theorem cp_drop_dim_succ {G : Type*} [AddCommGroup G] [IsAddTorsionFree 
         OrthonormalBasis.repr_apply_apply, ho_E_coe, o_E_vec, Fin.cases_succ, B_vec, hbZ0]
       change ⟪(o_W j : E), b'_R⟫ = 0; conv_lhs => rw [hb'_eq_smul]
       rw [real_inner_smul_right,
-        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W j).2, mul_zero]
+        Submodule.mem_orthogonal_singleton_iff_inner_left.mp (o_W j).property, mul_zero]
     have hM_sub : M.submatrix Fin.succ Fin.succ = o_W.toBasis.toMatrix v_W := by
       ext j i; simp only [Matrix.submatrix_apply, M, Basis.toMatrix_apply,
         OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply, ho_E_coe,
@@ -1229,7 +1234,7 @@ private theorem cp_drop_dim_succ {G : Type*} [AddCommGroup G] [IsAddTorsionFree 
   obtain ⟨u, hu⟩ := ZLattice.exists_basis_mem_smul_successiveMin Λ hK0 hKs
   have hlift : ∀ i : Fin dW,
       ∃ z_i : Fin (m + 1) → ℤ, π_W (cpToEuclid (m + 1) z_i) = (u i : W) := fun i ↦ by
-    obtain ⟨α, hα⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (u i).2
+    obtain ⟨α, hα⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp (u i).property
     have hα' : ∑ j : Fin m, α j • bW j = (u i : W) :=
       (Finsupp.sum_fintype α (fun j a ↦ a • bW j) (fun _ ↦ zero_smul _ _)).symm.trans hα
     refine ⟨∑ j : Fin m, α j • bZ j.succ, ?_⟩

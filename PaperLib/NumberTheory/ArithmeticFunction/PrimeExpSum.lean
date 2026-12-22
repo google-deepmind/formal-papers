@@ -30,6 +30,11 @@ axioms:
   series expansion $L(t) = \sum_{j=0}^\infty (j + 1)^{-1} S((j + 1) t)$.
 * `PaperLib.ArithmeticFunction.tendsto_mul_log_inv_mul_primeLogEulerSum`:
   $t \log(t^{-1}) L(t) \to \pi^2 / 6$ as $t \to 0^+$.
+
+## References
+
+* Snehal Shekatkar, Tian An Wong, *Shifts of the prime divisor function of Alladi and
+  Erd\H{o}s*, arXiv:1710.10875 (2017) (source licensed under CC BY 4.0).
 -/
 
 open Filter Topology
@@ -59,7 +64,7 @@ theorem primeLogEulerSum_def (t : ℝ) :
 
 private lemma exp_neg_mul_nat (s : ℝ) (n : ℕ) :
     Real.exp (-s * (n : ℝ)) = Real.exp (-s) ^ n := by
-  rw [← Real.exp_nat_mul, mul_comm]
+  rw [← Real.exp_natCast_mul, mul_comm]
 
 private lemma primeCounting_le_self (m : ℕ) : Nat.primeCounting m ≤ m := by
   rw [Nat.primeCounting_eq_primeCounting'_succ, ← Nat.primesBelow_card_eq_primeCounting']
@@ -826,7 +831,7 @@ theorem primeLogEulerSum_eq_tsum_primeExpSum {t : ℝ} (ht : 0 < t) :
     refine tsum_congr fun n ↦ ?_
     dsimp only [a]
     split_ifs
-    · rw [← Real.exp_nat_mul, div_eq_mul_inv, mul_comm]
+    · rw [← Real.exp_natCast_mul, div_eq_mul_inv, mul_comm]
       congr 2
       push_cast
       ring

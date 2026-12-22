@@ -82,6 +82,8 @@ activations:
   **48** (2019), 787–794, `doi:10.1016/j.acha.2019.06.004`.
 - C. F. Higham and D. J. Higham, *Deep Learning: An Introduction for Applied Mathematicians*,
   SIAM Review (2019), `doi:10.1137/18m1165748`.
+* Ali Vaziri, Huazhen Fang, *Optimal Inferential Control of Convolutional Neural Networks*,
+  arXiv:2410.09663 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -429,9 +431,9 @@ theorem intZeroPad2D_of_outOfBounds (M : Matrix (Fin H) (Fin W) ℝ) {r c : ℤ}
 /-- On valid grid coordinates `(i, j) : Fin H × Fin W`, `intZeroPad2D` recovers `M i j`. -/
 @[simp, grind =]
 theorem intZeroPad2D_natCast (M : Matrix (Fin H) (Fin W) ℝ) (i : Fin H) (j : Fin W) :
-    intZeroPad2D M (i.1 : ℤ) (j.1 : ℤ) = M i j := by
-  simp [intZeroPad2D_of_inBounds M (Int.natCast_nonneg i.1) (Int.ofNat_lt.mpr i.2)
-    (Int.natCast_nonneg j.1) (Int.ofNat_lt.mpr j.2)]
+    intZeroPad2D M (i.val : ℤ) (j.val : ℤ) = M i j := by
+  simp [intZeroPad2D_of_inBounds M (Int.natCast_nonneg i.val) (Int.ofNat_lt.mpr i.isLt)
+    (Int.natCast_nonneg j.val) (Int.ofNat_lt.mpr j.isLt)]
 
 /-- Zero-padding the zero matrix vanishes everywhere on `ℤ × ℤ`. -/
 @[simp, grind =]
@@ -475,15 +477,15 @@ theorem zeroPad2D_feature2DPixelEquiv (padTop padLeft outH outW : ℕ)
     {inH inW ch : ℕ} (x : Fin ch → Matrix (Fin inH) (Fin inW) ℝ)
     (r : Fin outH) (s : Fin outW) (c : Fin ch) :
     zeroPad2D padTop padLeft outH outW (feature2DPixelEquiv ch inH inW x) r s c =
-      intZeroPad2D (x c) ((r.1 : ℤ) - (padTop : ℤ)) ((s.1 : ℤ) - (padLeft : ℤ)) := by
-  by_cases h : padTop ≤ r.1 ∧ r.1 < padTop + inH ∧ padLeft ≤ s.1 ∧ s.1 < padLeft + inW
-  · have hz : 0 ≤ (r.1 : ℤ) - (padTop : ℤ) ∧ (r.1 : ℤ) - (padTop : ℤ) < (inH : ℤ) ∧
-        0 ≤ (s.1 : ℤ) - (padLeft : ℤ) ∧ (s.1 : ℤ) - (padLeft : ℤ) < (inW : ℤ) := by omega
+      intZeroPad2D (x c) ((r.val : ℤ) - (padTop : ℤ)) ((s.val : ℤ) - (padLeft : ℤ)) := by
+  by_cases h : padTop ≤ r.val ∧ r.val < padTop + inH ∧ padLeft ≤ s.val ∧ s.val < padLeft + inW
+  · have hz : 0 ≤ (r.val : ℤ) - (padTop : ℤ) ∧ (r.val : ℤ) - (padTop : ℤ) < (inH : ℤ) ∧
+        0 ≤ (s.val : ℤ) - (padLeft : ℤ) ∧ (s.val : ℤ) - (padLeft : ℤ) < (inW : ℤ) := by omega
     rw [zeroPad2D_apply, dite_eq_left h, feature2DPixelEquiv_apply,
       intZeroPad2D_of_inBounds (x c) hz.1 hz.2.1 hz.2.2.1 hz.2.2.2]
     congr 1 <;> ext <;> dsimp <;> omega
-  · have hz : ¬ (0 ≤ (r.1 : ℤ) - (padTop : ℤ) ∧ (r.1 : ℤ) - (padTop : ℤ) < (inH : ℤ) ∧
-        0 ≤ (s.1 : ℤ) - (padLeft : ℤ) ∧ (s.1 : ℤ) - (padLeft : ℤ) < (inW : ℤ)) := by omega
+  · have hz : ¬ (0 ≤ (r.val : ℤ) - (padTop : ℤ) ∧ (r.val : ℤ) - (padTop : ℤ) < (inH : ℤ) ∧
+        0 ≤ (s.val : ℤ) - (padLeft : ℤ) ∧ (s.val : ℤ) - (padLeft : ℤ) < (inW : ℤ)) := by omega
     rw [zeroPad2D_apply, dite_eq_right h, intZeroPad2D_of_outOfBounds (x c) hz]
 
 /-- Spatial output dimension `(inSize + 2 * pad - kernel) / stride + 1` of a 1D/2D axis of a
@@ -570,17 +572,17 @@ section SpatialFeatureOps
 `(δr, δc) : ℤ × ℤ`. -/
 def shiftFeature2D {C H W : ℕ} (δr δc : ℤ) (x : Fin C → Matrix (Fin H) (Fin W) ℝ) :
     Fin C → Matrix (Fin H) (Fin W) ℝ :=
-  fun c ↦ Matrix.of fun i j ↦ intZeroPad2D (x c) ((i.1 : ℤ) - δr) ((j.1 : ℤ) - δc)
+  fun c ↦ Matrix.of fun i j ↦ intZeroPad2D (x c) ((i.val : ℤ) - δr) ((j.val : ℤ) - δc)
 
 lemma shiftFeature2D_def {C H W : ℕ} (δr δc : ℤ) (x : Fin C → Matrix (Fin H) (Fin W) ℝ) :
     shiftFeature2D δr δc x =
-      fun c ↦ Matrix.of fun i j ↦ intZeroPad2D (x c) ((i.1 : ℤ) - δr) ((j.1 : ℤ) - δc) := by
+      fun c ↦ Matrix.of fun i j ↦ intZeroPad2D (x c) ((i.val : ℤ) - δr) ((j.val : ℤ) - δc) := by
   rfl
 
 @[simp, grind =]
 lemma shiftFeature2D_apply {C H W : ℕ} (δr δc : ℤ) (x : Fin C → Matrix (Fin H) (Fin W) ℝ)
     (c : Fin C) (i : Fin H) (j : Fin W) :
-    shiftFeature2D δr δc x c i j = intZeroPad2D (x c) ((i.1 : ℤ) - δr) ((j.1 : ℤ) - δc) := by
+    shiftFeature2D δr δc x c i j = intZeroPad2D (x c) ((i.val : ℤ) - δr) ((j.val : ℤ) - δc) := by
   rfl
 
 /-- If every nonzero pixel `(i₀, j₀)` of `x` stays inside `[0, H) × [0, W)` upon shifting by
@@ -589,8 +591,8 @@ identically across all of `ℤ × ℤ`. -/
 theorem intZeroPad2D_shiftFeature2D {C H W : ℕ} {δr δc : ℤ}
     {x : Fin C → Matrix (Fin H) (Fin W) ℝ}
     (hsupp : ∀ (c : Fin C) (i₀ : Fin H) (j₀ : Fin W), x c i₀ j₀ ≠ 0 →
-      0 ≤ (i₀.1 : ℤ) + δr ∧ (i₀.1 : ℤ) + δr < (H : ℤ) ∧
-      0 ≤ (j₀.1 : ℤ) + δc ∧ (j₀.1 : ℤ) + δc < (W : ℤ))
+      0 ≤ (i₀.val : ℤ) + δr ∧ (i₀.val : ℤ) + δr < (H : ℤ) ∧
+      0 ≤ (j₀.val : ℤ) + δc ∧ (j₀.val : ℤ) + δc < (W : ℤ))
     (c : Fin C) (r s : ℤ) :
     intZeroPad2D (shiftFeature2D δr δc x c) r s = intZeroPad2D (x c) (r - δr) (s - δc) := by
   by_cases hrs : 0 ≤ r ∧ r < (H : ℤ) ∧ 0 ≤ s ∧ s < (W : ℤ)

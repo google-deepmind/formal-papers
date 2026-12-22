@@ -7,7 +7,8 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 import TauCeti.Data.Sym.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # Multiset Complete Homogeneous Symmetric Functions
@@ -71,6 +72,8 @@ These identities yield:
 
 - I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, Chapter I, §§2, 5.
 - R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, §7.5--7.6.
+* Laura De Carli, Maurizio Laporta, *Novel properties of polynomials*, arXiv:2610.37743 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -322,49 +325,50 @@ variable {R : Type*} [CommSemiring R]
 `n`-tuples `u : Sym σ n` of the product `(u.1.map f).prod`. -/
 theorem hsymm_map_univ_eq_sum_sym {σ : Type*} [Fintype σ] [DecidableEq σ]
     (f : σ → R) (n : ℕ) :
-    hsymm (Finset.univ.val.map f) n = ∑ u : Sym σ n, (u.1.map f).prod := by
+    hsymm (Finset.univ.val.map f) n = ∑ u : Sym σ n, (u.val.map f).prod := by
   rw [← MvPolynomial.eval_hsymm_eq_multiset_hsymm]
   exact TauCeti.eval_hsymm f n
 
 private def symFinEquivMonotone (d k : ℕ) :
     Sym (Fin d) k ≃ { j : Fin k → Fin d // Monotone j } where
   toFun u :=
-    ⟨fun i ↦ (u.1.sort (· ≤ ·)).get (i.cast (by rw [Multiset.length_sort, u.2])), by
+    ⟨fun i ↦ (u.val.sort (· ≤ ·)).get (i.cast (by rw [Multiset.length_sort, u.property])), by
       intro a b hab
-      have hpair : (u.1.sort (· ≤ ·)).Pairwise (· ≤ ·) := Multiset.pairwise_sort u.1 (· ≤ ·)
+      have hpair : (u.val.sort (· ≤ ·)).Pairwise (· ≤ ·) := Multiset.pairwise_sort u.val (· ≤ ·)
       rcases eq_or_lt_of_le hab with rfl | hlt
       · exact le_rfl
       · exact List.pairwise_iff_get.mp hpair _ _ hlt⟩
-  invFun j := Sym.ofFn j.1
+  invFun j := Sym.ofFn j.val
   left_inv u := by
     apply Sym.coe_injective
     rw [Sym.coe_ofFn]
     have hlist : List.ofFn
-        (fun i : Fin k ↦ (u.1.sort (· ≤ ·)).get (i.cast (by rw [Multiset.length_sort, u.2]))) =
-        u.1.sort (· ≤ ·) := by
+        (fun i : Fin k ↦ (u.val.sort (· ≤
+          ·)).get (i.cast (by rw [Multiset.length_sort, u.property]))) =
+        u.val.sort (· ≤ ·) := by
       refine List.ext_get (by simp [Multiset.length_sort]) fun i h1 h2 ↦ ?_
       simp only [List.getElem_ofFn, List.get_eq_getElem, Fin.val_cast]
     rw [hlist, Multiset.sort_eq]
     rfl
   right_inv j := by
     refine Subtype.ext (funext fun i ↦ ?_)
-    have hpair : (List.ofFn j.1).Pairwise (· ≤ ·) := by
+    have hpair : (List.ofFn j.val).Pairwise (· ≤ ·) := by
       rw [List.pairwise_iff_get]
       intro a b hab
       simp only [List.get_eq_getElem, List.getElem_ofFn]
-      exact j.2 (le_of_lt hab)
-    have hsort : ((Sym.ofFn j.1 : Multiset (Fin d)).sort (· ≤ ·)) = List.ofFn j.1 := by
+      exact j.property (le_of_lt hab)
+    have hsort : ((Sym.ofFn j.val : Multiset (Fin d)).sort (· ≤ ·)) = List.ofFn j.val := by
       rw [Sym.coe_ofFn]
       have hperm :
-          ((↑(List.ofFn j.1) : Multiset (Fin d)).sort (· ≤ ·)).Perm (List.ofFn j.1) :=
-        Multiset.coe_eq_coe.mp (Multiset.sort_eq (↑(List.ofFn j.1) : Multiset (Fin d)) (· ≤ ·))
+          ((↑(List.ofFn j.val) : Multiset (Fin d)).sort (· ≤ ·)).Perm (List.ofFn j.val) :=
+        Multiset.coe_eq_coe.mp (Multiset.sort_eq (↑(List.ofFn j.val) : Multiset (Fin d)) (· ≤ ·))
       exact hperm.eq_of_pairwise (fun _ _ _ _ h1 h2 ↦ le_antisymm h1 h2)
         (Multiset.pairwise_sort _ _) hpair
-    have hcard : ((Sym.ofFn j.1 : Multiset (Fin d)).sort (· ≤ ·)).length = k := by
+    have hcard : ((Sym.ofFn j.val : Multiset (Fin d)).sort (· ≤ ·)).length = k := by
       rw [hsort, List.length_ofFn]
     have helem :
-        ((Sym.ofFn j.1 : Multiset (Fin d)).sort (· ≤ ·))[i.1]'(by omega) =
-          (List.ofFn j.1)[i.1]'(by simp) := by
+        ((Sym.ofFn j.val : Multiset (Fin d)).sort (· ≤ ·))[i.val]'(by omega) =
+          (List.ofFn j.val)[i.val]'(by simp) := by
       grind
     simp only [List.get_eq_getElem, Fin.val_cast]
     exact helem.trans (by simp)
@@ -373,10 +377,10 @@ private def symFinEquivMonotone (d k : ℕ) :
 all monotone index tuples `j : Fin k → Fin d`. -/
 theorem hsymm_map_fin_eq_sum_monotone {d : ℕ} (f : Fin d → R) (k : ℕ) :
     hsymm (Finset.univ.val.map f) k =
-      ∑ j : { j : Fin k → Fin d // Monotone j }, ∏ i : Fin k, f (j.1 i) := by
+      ∑ j : { j : Fin k → Fin d // Monotone j }, ∏ i : Fin k, f (j.val i) := by
   rw [hsymm_map_univ_eq_sum_sym]
   refine Fintype.sum_equiv (symFinEquivMonotone d k) _ _ fun u ↦ ?_
-  have hcoe : (Sym.ofFn ((symFinEquivMonotone d k) u).1 : Multiset (Fin d)) = u.1 :=
+  have hcoe : (Sym.ofFn ((symFinEquivMonotone d k) u).val : Multiset (Fin d)) = u.val :=
     congrArg Subtype.val ((symFinEquivMonotone d k).left_inv u)
   rw [← hcoe, Sym.coe_ofFn, Multiset.map_coe, Multiset.prod_coe, ← List.ofFn_comp',
     List.prod_ofFn]
@@ -580,7 +584,7 @@ private theorem hsymm_eq_sum_range_coeff_pow (s : Multiset R) (m : ℕ) :
 private theorem one_sub_mk_neg_one_pow_mul_esymm_eq_sum (s : Multiset R) :
     1 - PowerSeries.mk (fun n ↦ (-1 : R) ^ n * s.esymm n) =
       ∑ j : Fin s.card,
-        PowerSeries.C ((-1 : R) ^ j.1 * s.esymm (j.1 + 1)) * PowerSeries.X ^ (j.1 + 1) := by
+        PowerSeries.C ((-1 : R) ^ j.val * s.esymm (j.val + 1)) * PowerSeries.X ^ (j.val + 1) := by
   ext n
   rw [_root_.map_sub, PowerSeries.coeff_one, PowerSeries.coeff_mk, _root_.map_sum]
   simp_rw [PowerSeries.coeff_C_mul_X_pow]
@@ -601,7 +605,7 @@ private theorem one_sub_mk_neg_one_pow_mul_esymm_eq_sum (s : Multiset R) :
       symm
       refine Finset.sum_eq_zero fun j _ ↦ ?_
       rw [ite_eq_right]
-      have hj := j.2
+      have hj := j.isLt
       omega
 
 private theorem coeff_one_sub_mk_esymm_of_pos (s : Multiset R) {r : ℕ} (hr : 1 ≤ r) :
@@ -631,13 +635,13 @@ theorem hsymm_eq_sum_composition (s : Multiset R) {m : ℕ} (hm : 1 ≤ m) :
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [PowerSeries.coeff_pow, Finset.mul_sum]
   rw [← Finset.sum_filter_of_ne (p := fun l ↦ ∀ i ∈ Finset.range k, 1 ≤ l i ∧ l i ≤ s.card)]
-  · refine Finset.sum_bij (fun l _ j ↦ l j.1) ?_ ?_ ?_ ?_
+  · refine Finset.sum_bij (fun l _ j ↦ l j.val) ?_ ?_ ?_ ?_
     · intro l hl
       rw [Finset.mem_filter] at hl
       rw [Finset.mem_filter, Fintype.mem_piFinset]
       refine ⟨fun j ↦ ?_, ?_⟩
       · rw [Finset.mem_Icc]
-        exact hl.2 j.1 (Finset.mem_range.mpr j.2)
+        exact hl.2 j.val (Finset.mem_range.mpr j.isLt)
       · rw [Fin.sum_univ_eq_sum_range]
         exact (Finset.mem_finsuppAntidiag.mp hl.1).1
     · intro l₁ hl₁ l₂ hl₂ heq
@@ -667,21 +671,21 @@ theorem hsymm_eq_sum_composition (s : Multiset R) {m : ℕ} (hm : 1 ≤ m) :
           rw [hl_apply, dite_eq_left (Finset.mem_range.mp hn)]
           exact Finset.mem_Icc.mp (hc.1 ⟨n, Finset.mem_range.mp hn⟩)
       · funext j
-        rw [hl_apply, dite_eq_left j.2]
+        rw [hl_apply, dite_eq_left j.isLt]
     · intro l hl
       rw [Finset.mem_filter, Finset.mem_finsuppAntidiag] at hl
       rw [← Fin.prod_univ_eq_prod_range]
       rw [Finset.prod_congr rfl fun j _ ↦
-        coeff_one_sub_mk_esymm_of_pos s (hl.2 j.1 (Finset.mem_range.mpr j.2)).1]
+        coeff_one_sub_mk_esymm_of_pos s (hl.2 j.val (Finset.mem_range.mpr j.isLt)).1]
       rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
       congr 2
-      have hsum : (∑ j : Fin k, (l j.1 - 1)) + k = m := by
-        calc (∑ j : Fin k, (l j.1 - 1)) + k
-            = ∑ j : Fin k, (l j.1 - 1) + ∑ _j : Fin k, 1 := by
+      have hsum : (∑ j : Fin k, (l j.val - 1)) + k = m := by
+        calc (∑ j : Fin k, (l j.val - 1)) + k
+            = ∑ j : Fin k, (l j.val - 1) + ∑ _j : Fin k, 1 := by
               rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one]
-          _ = ∑ j : Fin k, (l j.1 - 1 + 1) := by rw [Finset.sum_add_distrib]
-          _ = ∑ j : Fin k, l j.1 := Finset.sum_congr rfl fun j _ ↦
-              Nat.sub_add_cancel (hl.2 j.1 (Finset.mem_range.mpr j.2)).1
+          _ = ∑ j : Fin k, (l j.val - 1 + 1) := by rw [Finset.sum_add_distrib]
+          _ = ∑ j : Fin k, l j.val := Finset.sum_congr rfl fun j _ ↦
+              Nat.sub_add_cancel (hl.2 j.val (Finset.mem_range.mpr j.isLt)).1
           _ = m := by rw [Fin.sum_univ_eq_sum_range]; exact hl.1.1
       omega
   · intro l _ hne i hi
@@ -701,16 +705,16 @@ commutative ring `R`, `hsymm s m` equals the signed multinomial sum over all exp
 theorem hsymm_eq_sum_multinomial (s : Multiset R) (m : ℕ) :
     hsymm s m =
       ∑ α ∈ (Fintype.piFinset fun _ : Fin s.card ↦ Finset.range (m + 1)).filter
-          (fun α ↦ ∑ j : Fin s.card, (j.1 + 1) * α j = m),
+          (fun α ↦ ∑ j : Fin s.card, (j.val + 1) * α j = m),
         (-1 : R) ^ (m - ∑ j, α j) * (Nat.multinomial Finset.univ α : R) *
-          ∏ j : Fin s.card, s.esymm (j.1 + 1) ^ α j := by
+          ∏ j : Fin s.card, s.esymm (j.val + 1) ^ α j := by
   rw [hsymm_eq_sum_range_coeff_pow s m]
   have hpow : ∀ k : ℕ,
       ((1 - PowerSeries.mk (fun n ↦ (-1 : R) ^ n * s.esymm n)) ^ k).coeff m =
         ∑ α ∈ (Finset.piAntidiag (Finset.univ : Finset (Fin s.card)) k).filter
-            (fun α ↦ ∑ j : Fin s.card, (j.1 + 1) * α j = m),
+            (fun α ↦ ∑ j : Fin s.card, (j.val + 1) * α j = m),
           (-1 : R) ^ (m - ∑ j, α j) * (Nat.multinomial Finset.univ α : R) *
-            ∏ j : Fin s.card, s.esymm (j.1 + 1) ^ α j := by
+            ∏ j : Fin s.card, s.esymm (j.val + 1) ^ α j := by
     intro k
     rw [one_sub_mk_neg_one_pow_mul_esymm_eq_sum s, Finset.sum_pow_eq_sum_piAntidiag, _root_.map_sum,
       Finset.sum_filter]
@@ -718,25 +722,25 @@ theorem hsymm_eq_sum_multinomial (s : Multiset R) (m : ℕ) :
     have hprod_term :
         (Nat.multinomial Finset.univ α : PowerSeries R) *
           ∏ j : Fin s.card,
-            (PowerSeries.C ((-1 : R) ^ j.1 * s.esymm (j.1 + 1)) *
-              PowerSeries.X ^ (j.1 + 1)) ^ α j =
+            (PowerSeries.C ((-1 : R) ^ j.val * s.esymm (j.val + 1)) *
+              PowerSeries.X ^ (j.val + 1)) ^ α j =
         PowerSeries.C ((Nat.multinomial Finset.univ α : R) *
-            ((-1 : R) ^ (∑ j : Fin s.card, j.1 * α j) *
-              ∏ j : Fin s.card, s.esymm (j.1 + 1) ^ α j)) *
-          PowerSeries.X ^ (∑ j : Fin s.card, (j.1 + 1) * α j) := by
+            ((-1 : R) ^ (∑ j : Fin s.card, j.val * α j) *
+              ∏ j : Fin s.card, s.esymm (j.val + 1) ^ α j)) *
+          PowerSeries.X ^ (∑ j : Fin s.card, (j.val + 1) * α j) := by
       have hsign :
-          ∏ j : Fin s.card, ((-1 : R) ^ j.1 * s.esymm (j.1 + 1)) ^ α j =
-            (-1 : R) ^ (∑ j : Fin s.card, j.1 * α j) *
-              ∏ j : Fin s.card, s.esymm (j.1 + 1) ^ α j := by
+          ∏ j : Fin s.card, ((-1 : R) ^ j.val * s.esymm (j.val + 1)) ^ α j =
+            (-1 : R) ^ (∑ j : Fin s.card, j.val * α j) *
+              ∏ j : Fin s.card, s.esymm (j.val + 1) ^ α j := by
         simp_rw [mul_pow, Finset.prod_mul_distrib, ← pow_mul, Finset.prod_pow_eq_pow_sum]
       simp_rw [mul_pow, Finset.prod_mul_distrib, ← map_pow, ← map_prod, ← pow_mul,
         Finset.prod_pow_eq_pow_sum]
       rw [hsign, ← map_natCast PowerSeries.C, ← mul_assoc, ← _root_.map_mul]
     rw [hprod_term, PowerSeries.coeff_C_mul_X_pow]
-    by_cases hw : ∑ j : Fin s.card, (j.1 + 1) * α j = m
+    by_cases hw : ∑ j : Fin s.card, (j.val + 1) * α j = m
     · rw [ite_eq_left hw.symm, ite_eq_left hw]
-      have hsub : ∑ j : Fin s.card, j.1 * α j = m - ∑ j : Fin s.card, α j := by
-        have hadd : (∑ j : Fin s.card, j.1 * α j) + ∑ j : Fin s.card, α j = m := by
+      have hsub : ∑ j : Fin s.card, j.val * α j = m - ∑ j : Fin s.card, α j := by
+        have hadd : (∑ j : Fin s.card, j.val * α j) + ∑ j : Fin s.card, α j = m := by
           rw [← Finset.sum_add_distrib, ← hw]
           refine Finset.sum_congr rfl fun j _ ↦ ?_
           ring
@@ -753,16 +757,16 @@ theorem hsymm_eq_sum_multinomial (s : Multiset R) (m : ℕ) :
     constructor
     · rintro ⟨k, _, ⟨_, _⟩, hw⟩
       refine ⟨fun j ↦ ?_, hw⟩
-      have hle : α j ≤ ∑ i : Fin s.card, (i.1 + 1) * α i := by
-        calc α j ≤ (j.1 + 1) * α j := Nat.le_mul_of_pos_left (α j) (Nat.succ_pos j.1)
-          _ ≤ ∑ i : Fin s.card, (i.1 + 1) * α i :=
-              Finset.single_le_sum (f := fun i : Fin s.card ↦ (i.1 + 1) * α i)
+      have hle : α j ≤ ∑ i : Fin s.card, (i.val + 1) * α i := by
+        calc α j ≤ (j.val + 1) * α j := Nat.le_mul_of_pos_left (α j) (Nat.succ_pos j.val)
+          _ ≤ ∑ i : Fin s.card, (i.val + 1) * α i :=
+              Finset.single_le_sum (f := fun i : Fin s.card ↦ (i.val + 1) * α i)
                 (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ j)
       omega
     · rintro ⟨_, hw⟩
       refine ⟨∑ j : Fin s.card, α j, ?_, ⟨rfl, fun _ _ ↦ trivial⟩, hw⟩
-      have hle : ∑ j : Fin s.card, α j ≤ ∑ j : Fin s.card, (j.1 + 1) * α j :=
-        Finset.sum_le_sum fun j _ ↦ Nat.le_mul_of_pos_left (α j) (Nat.succ_pos j.1)
+      have hle : ∑ j : Fin s.card, α j ≤ ∑ j : Fin s.card, (j.val + 1) * α j :=
+        Finset.sum_le_sum fun j _ ↦ Nat.le_mul_of_pos_left (α j) (Nat.succ_pos j.val)
       omega
   · intro k₁ _ k₂ _ hne
     change Disjoint _ _
@@ -780,7 +784,7 @@ theorem hsymm_mem_subring_of_esymm_mem (A : Subring R) {s : Multiset R}
   rw [hsymm_eq_sum_multinomial s m]
   refine A.sum_mem fun α _ ↦ A.mul_mem (A.mul_mem ?_ (natCast_mem A _)) ?_
   · exact A.pow_mem (A.neg_mem A.one_mem) _
-  · exact A.prod_mem fun j _ ↦ A.pow_mem (hs (j.1 + 1) j.2) _
+  · exact A.prod_mem fun j _ ↦ A.pow_mem (hs (j.val + 1) j.isLt) _
 
 /-- Integer integrality for `PaperLib.Multiset.hsymm`: if every elementary symmetric value
 `s.esymm k` (`k ≤ s.card`) is the image of an integer in a commutative ring `R`, then every

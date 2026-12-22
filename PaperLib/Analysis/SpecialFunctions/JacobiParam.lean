@@ -69,6 +69,11 @@ negative-parameter (imaginary-modulus) regime `m < 0`.
   `Real.tendsto_jacobiCnParam_nhdsLT_one`, `Real.tendsto_jacobiDnParam_nhdsLT_one`:
   negative-parameter (`m = -1`), critical-threshold (`m = 1`) sharpness, and hyperbolic
   degeneration (`m → 1⁻`) witnesses.
+
+## References
+
+* Alex Bihlo, James Jackaman, Francis Valiquette, *Invariant Variational Schemes for Ordinary
+  Differential Equations*, arXiv:2107.02741 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -467,7 +472,7 @@ theorem coe_legendreFParamOrderIso {m : ℝ} (hm : m < 1) :
 theorem legendreFParam_add_int_mul_pi {m : ℝ} (hm : m < 1) (φ : ℝ) (n : ℤ) :
     legendreFParam (φ + n * π) m = legendreFParam φ m + 2 * n * legendreKParam m :=
   TauCeti.integral_comp_sin_sq_add_int_mul_pi (fun s ↦ (1 - m * s) ^ (-1 / 2 : ℝ))
-    (continuous_legendreFParam_integrand hm) φ n
+    ((continuous_legendreFParam_integrand hm).intervalIntegrable _ _) φ n
 
 /-- Half-turn quasi-periodicity of `F`: `F(φ + π | m) = F(φ | m) + 2 K(m)` for `m < 1`. -/
 theorem legendreFParam_add_pi {m : ℝ} (hm : m < 1) (φ : ℝ) :
@@ -484,7 +489,7 @@ and `n ∈ ℤ`. -/
 theorem legendreEParam_add_int_mul_pi (φ m : ℝ) (n : ℤ) :
     legendreEParam (φ + n * π) m = legendreEParam φ m + 2 * n * legendreEcParam m :=
   TauCeti.integral_comp_sin_sq_add_int_mul_pi (fun s ↦ (1 - m * s) ^ (1 / 2 : ℝ))
-    (continuous_legendreEParam_integrand m) φ n
+    ((continuous_legendreEParam_integrand m).intervalIntegrable _ _) φ n
 
 /-- Half-turn quasi-periodicity of `E`: `E(φ + π | m) = E(φ | m) + 2 E(m)`. -/
 theorem legendreEParam_add_pi (φ m : ℝ) :

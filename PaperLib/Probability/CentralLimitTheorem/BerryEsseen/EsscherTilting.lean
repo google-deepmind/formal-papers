@@ -423,17 +423,17 @@ theorem measureReal_Ioi_sum_eq_esscher_tilted
   let Ptilde : Measure (ℕ → ℝ) := Measure.infinitePi fun _ : ℕ ↦ μtilde
   let S : (Fin n → ℝ) → ℝ := fun x ↦ ∑ i : Fin n, x i
   have hS : Measurable S := Finset.measurable_sum Finset.univ fun i _ ↦ measurable_pi_apply i
-  have hfbar : P.map (fun ω (i : Fin n) ↦ barξ i.1 ω) = Measure.pi fun _ : Fin n ↦ μbar := by
+  have hfbar : P.map (fun ω (i : Fin n) ↦ barξ i.val ω) = Measure.pi fun _ : Fin n ↦ μbar := by
     rw [(ProbabilityTheory.iIndepFun_iff_map_fun_eq_pi_map
-      (fun i : Fin n ↦ (hident i.1).aemeasurable_fst)).mp (hind.precomp Fin.val_injective)]
-    congr 1; funext i; exact (hident i.1).map_eq
-  have hftilde : Ptilde.map (fun ω (i : Fin n) ↦ ω i.1) = Measure.pi fun _ : Fin n ↦ μtilde := by
-    have hind_t : iIndepFun (fun i : Fin n ↦ fun ω : ℕ → ℝ ↦ ω i.1) Ptilde :=
+      (fun i : Fin n ↦ (hident i.val).aemeasurable_fst)).mp (hind.precomp Fin.val_injective)]
+    congr 1; funext i; exact (hident i.val).map_eq
+  have hftilde : Ptilde.map (fun ω (i : Fin n) ↦ ω i.val) = Measure.pi fun _ : Fin n ↦ μtilde := by
+    have hind_t : iIndepFun (fun i : Fin n ↦ fun ω : ℕ → ℝ ↦ ω i.val) Ptilde :=
       (iIndepFun_infinitePi (P := fun _ : ℕ ↦ μtilde) (X := fun _ (x : ℝ) ↦ x)
         fun _ ↦ measurable_id).precomp Fin.val_injective
     rw [(ProbabilityTheory.iIndepFun_iff_map_fun_eq_pi_map
-      (fun i : Fin n ↦ (measurable_pi_apply i.1).aemeasurable)).mp hind_t]
-    congr 1; funext i; exact (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μtilde) i.1).map_eq
+      (fun i : Fin n ↦ (measurable_pi_apply i.val).aemeasurable)).mp hind_t]
+    congr 1; funext i; exact (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ μtilde) i.val).map_eq
   have hpi_wd : Measure.pi (fun _ : Fin n ↦ μtilde) = (Measure.pi fun _ : Fin n ↦ μbar).withDensity
       (fun x : Fin n → ℝ ↦ ENNReal.ofReal (Real.exp (t * S x) / m₀ ^ n)) := by
     have : ∀ _ : Fin n, SigmaFinite
@@ -451,15 +451,15 @@ theorem measureReal_Ioi_sum_eq_esscher_tilted
       ← Real.exp_sum, ← Finset.mul_sum]
   have hPt_W : Ptilde.map (fun ω ↦ ∑ j ∈ Finset.range n, ω j) =
       (Measure.pi fun _ : Fin n ↦ μtilde).map S := by
-    rw [show (fun ω : ℕ → ℝ ↦ ∑ j ∈ Finset.range n, ω j) = S ∘ (fun ω (i : Fin n) ↦ ω i.1) by
+    rw [show (fun ω : ℕ → ℝ ↦ ∑ j ∈ Finset.range n, ω j) = S ∘ (fun ω (i : Fin n) ↦ ω i.val) by
         ext ω; exact (Fin.sum_univ_eq_sum_range (fun j ↦ ω j) n).symm,
-      ← Measure.map_map hS (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply i.1), hftilde]
+      ← Measure.map_map hS (Measurable.of_eval fun i : Fin n ↦ measurable_pi_apply i.val), hftilde]
   have hbar_W : P.map (fun ω ↦ ∑ j ∈ Finset.range n, barξ j ω) =
       (Measure.pi fun _ : Fin n ↦ μbar).map S := by
-    rw [show (fun ω ↦ ∑ j ∈ Finset.range n, barξ j ω) = S ∘ (fun ω (i : Fin n) ↦ barξ i.1 ω) by
+    rw [show (fun ω ↦ ∑ j ∈ Finset.range n, barξ j ω) = S ∘ (fun ω (i : Fin n) ↦ barξ i.val ω) by
         ext ω; exact (Fin.sum_univ_eq_sum_range (fun j ↦ barξ j ω) n).symm,
       ← AEMeasurable.map_map_of_aemeasurable hS.aemeasurable
-        (AEMeasurable.of_eval fun i : Fin n ↦ (hident i.1).aemeasurable_fst), hfbar]
+        (AEMeasurable.of_eval fun i : Fin n ↦ (hident i.val).aemeasurable_fst), hfbar]
   have hwd_m : Measurable (fun x : Fin n → ℝ ↦ ENNReal.ofReal (Real.exp (t * S x) / m₀ ^ n)) :=
     ENNReal.measurable_ofReal.comp ((Real.continuous_exp.measurable.comp
       (measurable_const.mul hS)).div_const _)
@@ -695,7 +695,7 @@ private lemma esscher_m0_bounds {μbar : Measure ℝ} [IsProbabilityMeasure μba
             gcongr; exact abs_log_one_add_sub_le_sq (by dsimp [u]; linarith)
         _ ≤ 24 * ε := by rw [mul_div_cancel₀ _ hn_pos.ne']; linarith
     rw [show m₀ ^ n * Real.exp (-(t ^ 2 / 2)) = Real.exp ((n : ℝ) * Real.log m₀ - t ^ 2 / 2) by
-      rw [sub_eq_add_neg, Real.exp_add, Real.exp_nat_mul, Real.exp_log hm0_pos]]
+      rw [sub_eq_add_neg, Real.exp_add, exp_natCast_mul, Real.exp_log hm0_pos]]
     exact (Real.abs_exp_sub_one_le (hlog_diff.trans (by linarith))).trans (by linarith)
   have hm0_pow_le : m₀ ^ n ≤ 2 * Real.exp (t ^ 2 / 2) :=
     calc m₀ ^ n = (m₀ ^ n * Real.exp (-(t ^ 2 / 2))) * Real.exp (t ^ 2 / 2) := by

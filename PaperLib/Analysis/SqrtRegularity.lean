@@ -47,6 +47,11 @@ upper bound, and passes to the limit by dominated convergence.
   `K t = (t - 1) ^ 2` on `[0, 2]`.
 - `AbsolutelyContinuousOnInterval.sqrt_deriv_le_sharpness_neg_bound`: sharpness counterexample
   showing `K t = 0 → 0 ≤ g t` cannot be dropped.
+
+## References
+
+* Nicholas Moehle, *Optimal Racing of an Energy-Limited Vehicle*, arXiv:2306.06419 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

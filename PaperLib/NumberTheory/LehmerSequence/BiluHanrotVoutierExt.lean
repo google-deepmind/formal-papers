@@ -37,6 +37,11 @@ parameter-table corollaries from the unified Lehmer-pair megatheorem
   `LucasSequence.IsDeltaRegular.exists_isLucasPrimitiveDivisor_of_gt_thirty`,
   `LucasSequence.IsDeltaRegular.isDefective_iff_tableParam`: `@[megatheorem_corollary]`
   consequences of `LehmerSequence.biluHanrotVoutier_ge_five`.
+
+## References
+
+* Joaquim Cera Da Conceição, *Multinomial Catalan Numbers and Lucas Analogues*, arXiv:2410.04857
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

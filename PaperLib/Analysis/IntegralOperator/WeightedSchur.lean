@@ -60,6 +60,12 @@ integrability, together with concrete positive and negative witnesses on `(ℝ, 
 * `MeasureTheory.not_weightedSchur_const_one`: concrete negative/sharpness witness showing that
   the constant kernel `K = 1` with unit weights `h₁ = h₂ = 1` on `(ℝ, volume)` fails the weighted
   Schur hypotheses and is unbounded from `Lᵖ` to `L^q`.
+
+## References
+
+* Ling-Bing He, Jin-Cheng Jiang, Hung-Wen Kuo, Meng-Hao Liang, *The $L^p$ estimate for the gain
+  term of the Boltzmann collision operator and its application*, arXiv:2404.05517 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -299,7 +305,7 @@ theorem memLp_lintegral_mul_weighted
   have hp'_pos : 0 < p'.toReal := ENNReal.toReal_pos (ENNReal.HolderConjugate.ne_zero p' p) hp'top
   have hq_pos : 0 < q.toReal :=
     ENNReal.toReal_pos (zero_lt_one.trans (hp.trans_le hpq)).ne' hq_top
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans (hp.trans_le hpq))]
   exact (eLpNorm_lintegral_mul_le_weighted hK hp hpq hq_top hδ₁ hδ₂ hδ hh₁ hh₁_pos hh₁_top hh₂
     hrow hcol hg.aestronglyMeasurable.aemeasurable).trans_lt <|
     ENNReal.mul_lt_top
@@ -411,7 +417,7 @@ theorem ae_integrable_integral_mul_weighted
   have hbound := eLpNorm_lintegral_ofReal_mul_le_weighted hK hK_nn hp hpq hq_top hδ₁ hδ₂ hδ
     hh₁ hh₁_pos hh₂ hh₂_nn hC₁ hC₂ hrow_int hrow hcol_int hcol hg.aestronglyMeasurable
   have hmem_dom : MemLp (fun x ↦ ∫⁻ y, ENNReal.ofReal (K x y) * ‖g y‖ₑ ∂ν) q μ := by
-    rw [memLp_iff]
+    rw [memLp_iff_eLpNorm_of_ne_zero hq0]
     exact hbound.trans_lt <| ENNReal.mul_lt_top
       (ENNReal.mul_lt_top
         (ENNReal.rpow_lt_top_of_nonneg (by positivity) ENNReal.ofReal_ne_top)
@@ -488,7 +494,7 @@ theorem memLp_integral_mul_weighted
       C₂ * h₁ y ^ q.toReal)
     {g : β → ℝ} (hg : MemLp g p ν) :
     MemLp (fun x ↦ ∫ y, K x y * g y ∂ν) q μ := by
-  rw [memLp_iff]
+  rw [memLp_iff_eLpNorm_of_pos (zero_lt_one.trans (hp.trans_le hpq))]
   exact (eLpNorm_integral_mul_le_weighted hK hK_nn hp hpq hq_top hδ₁ hδ₂ hδ hh₁ hh₁_pos hh₂
     hh₂_nn hC₁ hC₂ hrow_int hrow hcol_int hcol hg.aestronglyMeasurable).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hg.eLpNorm_lt_top)

@@ -136,7 +136,7 @@ noncomputable def reRexpAppTerm {α : Type*}
       (RealExpansionFunc.mulSym : (realExpansion F).Functions 2) ![a, b] = a * b := rfl
 
 /-- Interpretation of `leSym` on `ℝ`. -/
-@[simp] lemma real_relMap_le (F : Real.FunctionFamily) (a b : ℝ) :
+@[simp, nolint simpNF] lemma real_relMap_le (F : Real.FunctionFamily) (a b : ℝ) :
     Structure.RelMap (L := realExpansion F) (M := ℝ)
       (RealExpansionRel.leSym : (realExpansion F).Relations 2) ![a, b] ↔ a ≤ b := Iff.rfl
 
@@ -944,7 +944,7 @@ lemma eq_nthRootK_of_pow_eq {K : Type*} [(realExpansion rexpFunctionFamily).Stru
   (exists_unique_pos_pow_rc hn hx).unique ⟨hy, hyn⟩ ⟨nthRootK_pos hn hx, nthRootK_pow hn hx⟩
 
 /-- Induced elementary embedding on `RexpCarrier` from an `L_rexp`-elementary embedding. -/
-noncomputable def rexpCarrierEmb {M K : Type*}
+@[expose] noncomputable def rexpCarrierEmb {M K : Type*}
     [(realExpansion rexpFunctionFamily).Structure M]
     [(realExpansion rexpFunctionFamily).Structure K]
     (e : M ↪ₑ[realExpansion rexpFunctionFamily] K) :

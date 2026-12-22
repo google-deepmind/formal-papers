@@ -49,6 +49,11 @@ omitted.
   trivial-tail case `M < t` via symmetry and polarization operator-norm bounds.
 * `ProbabilityTheory.not_mendelsonPajor_without_iIndepFun`: finite two-point
   counterexample refuting the tail bound when mutual independence (`iIndepFun`) is dropped.
+
+## References
+
+* Matthieu Dolbeault, David Krieg, Mario Ullrich, *A sharp upper bound for sampling numbers in
+  $L_{2}$*, arXiv:2204.12621 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1090,7 +1095,7 @@ theorem natFloor_tenThousand_mul_log_props {m : ℝ} (hm : 1 ≤ m) :
     have h1 : Real.exp (-(n : ℝ) / (168 * m)) <
         Real.exp (-((50 : ℕ) : ℝ) * Real.log (m + 1)) := Real.exp_lt_exp.mpr h_exp_arg
     have h2 : Real.exp (-((50 : ℕ) : ℝ) * Real.log (m + 1)) = ((m + 1) ^ 50)⁻¹ := by
-      rw [neg_mul, Real.exp_neg, Real.exp_nat_mul, Real.exp_log hm1_pos]
+      rw [neg_mul, Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hm1_pos]
     exact h2 ▸ h1
   have hlog_le_m : Real.log (m + 1) ≤ m := by
     have h := Real.log_le_sub_one_of_pos hm1_pos
@@ -1414,7 +1419,7 @@ theorem not_mendelsonPajor_without_iIndepFun :
       have h1 : Real.exp (-(((1500 : ℕ) : ℝ) * (1 / 2 : ℝ) ^ 2) / (21 * 2)) ≤
           Real.exp (-((8 : ℕ) : ℝ)) := Real.exp_le_exp.mpr h_arg
       have h2 : Real.exp (-((8 : ℕ) : ℝ)) = (Real.exp (-1)) ^ 8 := by
-        rw [← Real.exp_nat_mul]
+        rw [← Real.exp_natCast_mul]
         norm_num
       have h3 : (Real.exp (-1)) ^ 8 < (0.368 : ℝ) ^ 8 := by
         exact pow_lt_pow_left₀ (lt_trans Real.exp_neg_one_lt_d9 (by norm_num))

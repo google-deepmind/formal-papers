@@ -467,7 +467,7 @@ noncomputable def ofMeasureSubalgebra {Ω : Type*} [MeasurableSpace Ω]
     have hd_set : Disjoint (s : Set Ω) (t : Set Ω) := by
       rw [disjoint_iff] at hd ⊢
       exact congrArg Subtype.val hd
-    exact MeasureTheory.measureReal_union hd_set (hS t.1 t.2)
+    exact MeasureTheory.measureReal_union hd_set (hS t.val t.property)
   map_top' := MeasureTheory.probReal_univ
 
 @[simp, grind =]
@@ -702,9 +702,9 @@ lemma isStrictlyPositive_ofWeights_iff {α : Type*} [Fintype α] (w : α → ℝ
   refine ⟨fun hp x ↦ ?_, fun hpos s hs ↦ ?_⟩
   · refine lt_of_le_of_ne (hw x) fun h0 ↦ ?_
     have h0' : ofWeights w hw hsum {x} = 0 := by rw [ofWeights_singleton, ← h0]
-    exact Set.singleton_ne_empty x (hp h0')
+    exact (Set.singleton_nonempty x).ne_empty (hp h0')
   · by_contra hne
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
     have hle : w x ≤ ofWeights w hw hsum s := by
       have hsub : ({x} : Set α) ≤ s := Set.singleton_subset_iff.mpr hx
       simpa [ofWeights_singleton] using (ofWeights w hw hsum).mono hsub

@@ -39,6 +39,11 @@ J. Differential Geom. 123 (2023), 267–310.
 - Concrete witnesses (`InnerProductSpace`):
   `minHeight_euclideanSpace_basisFun`, `minHeight_repeated_fin_two`,
   `abs_coord_le_norm_div_minHeight_sharp`, `exists_tuple_minHeight_ge_unitSphere`.
+
+## References
+
+* Enrico Le Donne, Luca Nalon, *Euclidean rectifiability of sub-Finsler spheres in free-Carnot
+  groups of step 2*, arXiv:2403.10196 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,14 +138,14 @@ theorem parallelepipedVol_eq_norm_ιMulti [FiniteDimensional ℝ E] {m : ℕ} (a
 `ENNReal.ofReal (parallelepipedVol a)`. -/
 theorem parallelepipedVol_eq_euclideanHausdorffMeasure [MeasurableSpace E] [BorelSpace E]
     {m : ℕ} (a : Fin m → E) :
-    ENNReal.ofReal (parallelepipedVol a) = μHE[m] (parallelepiped a) := by
+    ENNReal.ofReal (parallelepipedVol a) = μHE[m] (parallelepiped ℝ a) := by
   let b : OrthonormalBasis (Fin m) ℝ (EuclideanSpace ℝ (Fin m)) :=
     EuclideanSpace.basisFun (Fin m) ℝ
   let f : EuclideanSpace ℝ (Fin m) →ₗ[ℝ] E := b.toBasis.constr ℝ a
   have hfa : f ∘ b = a := by
     ext i
     simp [f]
-  have himg : f '' parallelepiped b = parallelepiped a := by
+  have himg : f '' parallelepiped ℝ b = parallelepiped ℝ a := by
     rw [image_parallelepiped, hfa]
   have hnorm : f.normDet = parallelepipedVol a := by
     have hgram := f.normDet_sq_eq_det_gram b
@@ -148,7 +153,7 @@ theorem parallelepipedVol_eq_euclideanHausdorffMeasure [MeasurableSpace E] [Bore
       have hcomp : (fun i : Fin m ↦ f (b i)) = a := hfa
       simpa [hcomp] using hgram
     rw [← Real.sqrt_sq f.normDet_nonneg, hsq, ← parallelepipedVol_def]
-  have hm := f.euclideanHausdorffMeasure_image_eq_normDet_mul_volume (parallelepiped b)
+  have hm := f.euclideanHausdorffMeasure_image_eq_normDet_mul_volume (parallelepiped ℝ b)
   rw [finrank_euclideanSpace_fin, himg, hnorm, b.volume_parallelepiped, mul_one] at hm
   exact hm.symm
 
@@ -562,7 +567,7 @@ private lemma exists_submodule_ge_finrank_eq [FiniteDimensional ℝ E]
     rw [Submodule.finrank_map_subtype_eq, finrank_span_eq_card hf, Fintype.card_fin]
   have hRQ : R ≤ Qᗮ := by
     rintro x ⟨y, _, rfl⟩
-    exact y.2
+    exact y.property
   have hdisj : Disjoint Q R := Q.orthogonal_disjoint.mono_right hRQ
   have hsup := Submodule.finrank_sup_add_finrank_inf_eq Q R
   rw [disjoint_iff.mp hdisj, finrank_bot, add_zero, hR] at hsup
@@ -768,7 +773,7 @@ theorem exists_wedge_sum_of_minHeight_ge [FiniteDimensional ℝ E]
     have hidx0_mem : ∀ t : Set.powersetCard (Fin n) 2, b (idx0 t) ∈ W := fun t ↦ by
       have ht_s : idx0 t ∈ s := hidx_lt t
       rw [hb (idx0 t) ht_s, hv₀_apply (idx0 t) (hidx_lt t)]
-      exact (bW ⟨(idx0 t : ℕ), hidx_lt t⟩).2
+      exact (bW ⟨(idx0 t : ℕ), hidx_lt t⟩).property
     let c (t : Set.powersetCard (Fin n) 2) : Fin (n - 1) → ℝ :=
       Classical.choose (abs_coord_le_norm_div_minHeight hxpos (hidx0_mem t)).exists
     have hc_spec (t : Set.powersetCard (Fin n) 2) :

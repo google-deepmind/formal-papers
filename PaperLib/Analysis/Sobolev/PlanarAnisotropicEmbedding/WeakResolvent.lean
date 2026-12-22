@@ -14,7 +14,8 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Bilinear
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
@@ -33,6 +34,12 @@ representation for stationary planar KP-II solutions on `E₂ := EuclideanSpace 
   `PlanarKP.memLp_kpResolventHighPart_div`
 * `FourierMultiplier.realEuclideanLpMultiplierCLM_ae_eq_of_memLp`
 * `PlanarKP.val_ae_eq_kpEmbedSym0_add_of_weak`
+
+## References
+
+* Claudianor O. Alves, Rui Ding, Chao Ji, *Existence and multiplicity of normalized solutions
+  for the generalized Kadomtsev-Petviashvili equation in $\mathbb{R}^2$*, arXiv:2506.04967
+  (2025) (source licensed under CC BY 4.0).
 -/
 public section
 noncomputable section
@@ -116,7 +123,7 @@ private lemma memLp_abs_rpow_sub_one {r : ℝ} (hr2 : 2 < r) (hr6 : r < 6) (u : 
   have hmeas : AEStronglyMeasurable (fun z : E₂ ↦ |u.val z| ^ (r - 1)) volume :=
     (continuous_abs.rpow_const (fun _ ↦ Or.inr hr1_pos.le)).comp_aestronglyMeasurable
       (Lp.aestronglyMeasurable u.val)
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hexp)
+  refine (memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hexp)
     ENNReal.ofReal_ne_top hmeas).2 ?_
   rw [ENNReal.toReal_ofReal hexp.le]
   have heq : (fun z : E₂ ↦ ‖|u.val z| ^ (r - 1)‖ₑ ^ (r / (r - 1))) =
@@ -310,7 +317,7 @@ lemma memLp_kpResolventHighPart_of_le (u : PlanarKPEnergy) {f : ℝ → ℝ} (hf
   have hmeas : AEStronglyMeasurable (kpResolventHighPart f u) volume :=
     (hf.comp_aestronglyMeasurable (Lp.aestronglyMeasurable u.val)).indicator
       (measurableSet_abs_val_le_one u).compl
-  refine (eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hr)
+  refine (memLp_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_ne_zero_iff.2 hr)
     ENNReal.ofReal_ne_top hmeas).2 ?_
   rw [ENNReal.toReal_ofReal hr.le]
   have hint_s : Integrable (fun z : E₂ ↦ (2 * C_f) ^ r * ‖u.val z‖ ^ s) volume :=
@@ -440,7 +447,8 @@ private lemma exists_seq_schwartz_tendsto_two_lp {r₁ r₂ : ℝ}
     have hsub : eLpNorm (⇑((ψ n).toLp (ENNReal.ofReal r) volume) - ⇑(hr.toLp h))
         (ENNReal.ofReal r) volume = eLpNorm ((ψ n : E₂ → ℂ) - h) (ENNReal.ofReal r) volume :=
       eLpNorm_congr_ae <| by
-        filter_upwards [(ψ n).coeFn_toLp (ENNReal.ofReal r) volume, hr.coeFn_toLp] with z h1 h2
+        filter_upwards [(ψ n).coeFn_toLp (p := ENNReal.ofReal r) (zero_lt_one.trans_le Fact.out).ne'
+            volume, hr.coeFn_toLp] with z h1 h2
         dsimp only [Pi.sub_apply]
         rw [h1, h2]
     exact hsub.trans_le (hbd n).le
@@ -487,7 +495,7 @@ lemma realEuclideanLpMultiplierCLM_ae_eq_of_memLp {r₁ s₁ C₁ r₂ s₂ C₂
       (hCr : MemLp hC (ENNReal.ofReal r) volume) :
       Complex.ofRealCLM.compLpL (ENNReal.ofReal r) volume (hr.toLp h) = hCr.toLp hC := Lp.ext <| by
     filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM (hr.toLp h),
-      hr.coeFn_toLp, hCr.coeFn_toLp] with z h1 h2 h3; simp [h1, h2, h3, hC]
+      hr.coeFn_toLp, hCr.coeFn_toLp] with z h1 h2 h3; rw [h1, h2, h3]; rfl
   have hAE := PlanarKP.euclideanLpMultiplierCLM_ae_eq_of_memLp hm₁ hm₂ hC₁ hC₂
   filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM
       (PaperLib.Analysis.Fourier.realEuclideanLpMultiplierCLM hm₁ (h₁.toLp h)),
@@ -671,7 +679,7 @@ private lemma satisfiesLizorkinSymbolBound_kpChi_mul {β B C₁ ε : ℝ} (hC₁
         TauCeti.PDE.complexMultiIndexPartialDeriv_binIdx_insert hU (by decide) hc_cd.contDiffOn hξ,
         TauCeti.PDE.cPartialDeriv_def,
         (Filter.eventuallyEq_iff_exists_mem.2 ⟨_, hU.mem_nhds hξ, h1eq⟩).fderiv_eq]
-      simp only [Fin.isValue, fderiv_fun_const, Pi.zero_apply, zero_apply, norm_zero, mul_zero]
+      simp only [Fin.isValue, fderiv_fun_const, zero_apply, norm_zero, mul_zero]
       positivity
     · have hT : T = {0} := by ext i; fin_cases i <;> simp [h0m, h1m]
       rw [hT, Finset.prod_singleton, show ({0} : Finset (Fin 2)) = insert 0 ∅ from rfl,
@@ -839,12 +847,12 @@ private lemma weak_kp_complex_schwartz {u : PlanarKPEnergy} {lambda_ : ℝ} {f :
       ∫ z : E₂, u.val z * (-Δ φ z + ∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} φ))) z) =
         ∫ z : E₂, ((1 + lambda_) * u.val z + f (u.val z)) * (-∂_{e₀} (∂_{e₀} φ) z) := fun φ ↦ by
     have hW : Integrable (fun z ↦ (-lambda_) * u.val z * ∂_{e₀} (∂_{e₀} φ) z) volume :=
-      (((Lp.memLp u.val).integrable_mul ((∂_{e₀} (∂_{e₀} φ)).memLp 2 volume)).const_mul
+      (((Lp.memLp u.val).integrable_mul ((∂_{e₀} (∂_{e₀} φ)).memLp 2 (by simp) volume)).const_mul
         (-lambda_)).congr (.of_forall fun z ↦ by simp only [Pi.mul_apply]; ring)
     have hH : Integrable (fun z ↦ f (u.val z) * ∂_{e₀} (∂_{e₀} φ) z) volume :=
       integrable_nl_mul u hf hq hqp hp hfb
-        ((∂_{e₀} (∂_{e₀} φ)).memLp (ENNReal.ofReal q) volume)
-        ((∂_{e₀} (∂_{e₀} φ)).memLp (ENNReal.ofReal p) volume)
+        ((∂_{e₀} (∂_{e₀} φ)).memLp (ENNReal.ofReal q) (ENNReal.ofReal_ne_zero_iff.2 (by linarith)))
+        ((∂_{e₀} (∂_{e₀} φ)).memLp (ENNReal.ofReal p) (ENNReal.ofReal_ne_zero_iff.2 (by linarith)))
     rw [integral_sub_laplacian_add_fourth_deriv_of_weak_schwartz hweak' φ hW hH]
     exact integral_congr_ae (.of_forall fun z ↦ by dsimp only; ring)
   let A : 𝓢(E₂, ℂ) := -Δ ψ + ∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} ψ)))
@@ -854,9 +862,9 @@ private lemma weak_kp_complex_schwartz {u : PlanarKPEnergy} {lambda_ : ℝ} {f :
         L (A z)) ∧ (∀ z : E₂, -∂_{e₀} (∂_{e₀} (ψ.postcompCLM L)) z = L (B z)) := by
     have h1 : (-Δ (ψ.postcompCLM L) +
         ∂_{e₀} (∂_{e₀} (∂_{e₀} (∂_{e₀} (ψ.postcompCLM L))))) = A.postcompCLM L := by
-      ext w; simp [A, TauCeti.lineDerivOp_postcompCLM, TauCeti.laplacian_postcompCLM]
+      ext w; simp [A, SchwartzMap.lineDerivOp_postcompCLM, SchwartzMap.laplacian_postcompCLM]
     have h2 : (-∂_{e₀} (∂_{e₀} (ψ.postcompCLM L))) = B.postcompCLM L := by
-      ext w; simp [B, TauCeti.lineDerivOp_postcompCLM]
+      ext w; simp [B, SchwartzMap.lineDerivOp_postcompCLM]
     exact ⟨fun z ↦ by
         simpa [SchwartzMap.postcompCLM_apply] using congrFun (congrArg DFunLike.coe h1) z,
       fun z ↦ by
@@ -866,7 +874,7 @@ private lemma weak_kp_complex_schwartz {u : PlanarKPEnergy} {lambda_ : ℝ} {f :
   simp_rw [(hAB_proj Complex.reCLM).1, (hAB_proj Complex.reCLM).2, Complex.reCLM_apply] at hre
   simp_rw [(hAB_proj Complex.imCLM).1, (hAB_proj Complex.imCLM).2, Complex.imCLM_apply] at him
   have hint_uA : Integrable (fun z : E₂ ↦ (u.val z : ℂ) * A z) volume :=
-    ((Complex.ofRealCLM.comp_memLp' (Lp.memLp u.val)).integrable_mul (A.memLp 2 volume)).congr
+    ((Complex.ofRealCLM.comp_memLp' (Lp.memLp u.val)).integrable_mul (A.memLp 2 (by simp))).congr
       (.of_forall fun _ ↦ rfl)
   have : ENNReal.HolderTriple (ENNReal.ofReal (6 / 5)) (ENNReal.ofReal 6) 1 := ⟨by
     rw [← ENNReal.ofReal_inv_of_pos (by norm_num), ← ENNReal.ofReal_inv_of_pos (by norm_num),
@@ -875,10 +883,10 @@ private lemma weak_kp_complex_schwartz {u : PlanarKPEnergy} {lambda_ : ℝ} {f :
     simpa using memLp_kpResolventLowPart lambda_ u hf hq hqp hC hfb
   have hint_gB : Integrable (fun z : E₂ ↦
       (((1 + lambda_) * u.val z + f (u.val z) : ℝ) : ℂ) * B z) volume :=
-    (((Complex.ofRealCLM.comp_memLp' hg₂).integrable_mul (B.memLp 2 volume)).add
+    (((Complex.ofRealCLM.comp_memLp' hg₂).integrable_mul (B.memLp 2 (by simp))).add
       (memLp_one_iff_integrable.1 ((ContinuousLinearMap.mul ℂ ℂ).memLp_of_bilin 1
         (Complex.ofRealCLM.comp_memLp' (memLp_kpResolventHighPart_six_fifths u hf hqp hp hC hfb))
-        (B.memLp (ENNReal.ofReal 6) volume)))).congr (.of_forall fun z ↦ by
+        (B.memLp (ENNReal.ofReal 6) (by positivity))))).congr (.of_forall fun z ↦ by
       simp only [Function.comp_apply, Complex.ofRealCLM_apply, ContinuousLinearMap.mul_apply',
         Pi.add_apply, Pi.mul_apply]
       rw [← add_mul, ← Complex.ofReal_add, kpResolventLowPart_add_highPart])
@@ -1030,14 +1038,15 @@ private lemma kpCut_B_tendsto (ρ : 𝓢(E₂, ℂ)) {C₁ : ℝ} (hC₁ : 1 ≤
         atTop (𝓝 (𝓕 (ρ.toLp 2 volume))) := by
       simp_rw [SchwartzMap.toLp_fourier_eq]; rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
       refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (m := volume) ENNReal.ofNat_ne_top
-        (Eventually.of_forall fun n ↦ Lp.aestronglyMeasurable _) ((𝓕 ρ).memLp 2 volume)
+        (Eventually.of_forall fun n ↦ Lp.aestronglyMeasurable _) ((𝓕 ρ).memLp 2 (by simp))
         (C := 2) (Eventually.of_forall fun n ↦ ?_) ?_
-      · filter_upwards [(𝓕 (kpCutA ρ n)).coeFn_toLp 2 volume, (𝓕 ρ).coeFn_toLp 2 volume]
-          with ξ h1 h2
+      · filter_upwards [(𝓕 (kpCutA ρ n)).coeFn_toLp (p := 2) (by simp),
+          (𝓕 ρ).coeFn_toLp (p := 2) (by simp)] with ξ h1 h2
         rw [h1, h2, hFA n ξ, ← sub_one_mul, eNorm_mul, ENNReal.coe_ofNat]
         exact mul_le_mul_of_nonneg_right (hchi_sub_le n ξ) zero_le
-      · filter_upwards [hchi_tend, (𝓕 ρ).coeFn_toLp 2 volume,
-          ae_all_iff.2 fun n ↦ (𝓕 (kpCutA ρ n)).coeFn_toLp 2 volume] with ξ hξ hρ hn
+      · filter_upwards [hchi_tend, (𝓕 ρ).coeFn_toLp (p := 2) (by simp),
+          ae_all_iff.2 fun n ↦ (𝓕 (kpCutA ρ n)).coeFn_toLp (p := 2) (by simp) volume]
+          with ξ hξ hρ hn
         simp_rw [hn, hρ, hFA]; simpa using hξ.mul_const (𝓕 ρ ξ)
     simpa only [Function.comp_def, FourierTransform.fourierInv_fourier_eq] using
       (continuous_fourierInv.tendsto _).comp hFA_tend
@@ -1048,11 +1057,11 @@ private lemma kpCut_B_tendsto (ρ : 𝓢(E₂, ℂ)) {C₁ : ℝ} (hC₁ : 1 ≤
       simp_rw [SchwartzMap.toLp_fourier_eq, Lp.fourier_fourierMultiplierCLM]
       rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
       refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (m := volume) ENNReal.ofNat_ne_top
-        (Eventually.of_forall fun n ↦ Lp.aestronglyMeasurable _) ((𝓕 ρ).memLp 2 volume)
+        (Eventually.of_forall fun n ↦ Lp.aestronglyMeasurable _) ((𝓕 ρ).memLp 2 (by simp))
         (C := 2) (Eventually.of_forall fun n ↦ ?_) ?_
-      · filter_upwards [(𝓕 (kpCutB ρ n)).coeFn_toLp 2 volume,
+      · filter_upwards [(𝓕 (kpCutB ρ n)).coeFn_toLp (p := 2) (by simp),
           Lp.coeFn_lpSMul (r := 2) kpEmbedSym0Lp (𝓕 (ρ.toLp 2 volume)),
-          kpEmbedSym0_memLp_top.coeFn_toLp, (𝓕 ρ).coeFn_toLp 2 volume] with ξ h1 h2 hm0 h3
+          kpEmbedSym0_memLp_top.coeFn_toLp, (𝓕 ρ).coeFn_toLp (p := 2) (by simp)] with ξ h1 h2 hm0 h3
         rw [h1, h2, Pi.smul_apply', smul_eq_mul, SchwartzMap.toLp_fourier_eq, h3,
           hFB n ξ, kpEmbedSym0Lp, hm0,
           show (kpChi (kpCutEps n) (ξ 0) : ℂ) * anisotropicEmbedSym0 ξ * 𝓕 ρ ξ -
@@ -1067,33 +1076,32 @@ private lemma kpCut_B_tendsto (ρ : 𝓢(E₂, ℂ)) {C₁ : ℝ} (hC₁ : 1 ≤
               mul_le_mul_of_nonneg_right (mul_le_mul' (hchi_sub_le n ξ) hm_le) zero_le
           _ = 2 * ‖𝓕 ρ ξ‖ₑ := by rw [mul_one]
       · filter_upwards [hchi_tend, Lp.coeFn_lpSMul (r := 2) kpEmbedSym0Lp (𝓕 (ρ.toLp 2 volume)),
-          kpEmbedSym0_memLp_top.coeFn_toLp, (𝓕 ρ).coeFn_toLp 2 volume,
-          ae_all_iff.2 fun n ↦ (𝓕 (kpCutB ρ n)).coeFn_toLp 2 volume]
+          kpEmbedSym0_memLp_top.coeFn_toLp, (𝓕 ρ).coeFn_toLp (p := 2) (by simp),
+          ae_all_iff.2 fun n ↦ (𝓕 (kpCutB ρ n)).coeFn_toLp (p := 2) (by simp) volume]
           with ξ hξ h2 hm0 h3 hn
         rw [h2, Pi.smul_apply', smul_eq_mul, SchwartzMap.toLp_fourier_eq, h3, kpEmbedSym0Lp, hm0]
         simp_rw [hn, hFB, mul_assoc]; simpa using hξ.mul_const (anisotropicEmbedSym0 ξ * 𝓕 ρ ξ)
     simpa only [Function.comp_def, FourierTransform.fourierInv_fourier_eq] using
       (continuous_fourierInv.tendsto _).comp hFB_tend
+  have hρ2 : MemLp (ρ : E₂ → ℂ) (ENNReal.ofReal 2) volume :=
+    ρ.memLp (ENNReal.ofReal 2) (by positivity) volume
+  have hρ_eq : hρ2.toLp (ρ : E₂ → ℂ) = ρ.toLp (ENNReal.ofReal 2) volume :=
+    (ρ.toLp_of_ne_zero (p := ENNReal.ofReal 2) (by positivity)).symm
   have hT₆_eq_T₂ : (T₆ρ : E₂ → ℂ) =ᵐ[volume] T₂ρ := by
     obtain ⟨C₂₂, -, hm₂₂⟩ := exists_isEuclideanLpMultiplier_kpEmbedSym0_of_le (r := 2) (s := 2)
       (by norm_num) (by norm_num) (by norm_num)
-    have h6_2 := euclideanLpMultiplierCLM_ae_eq_of_memLp hm₂₆ hm₂₂
-      (ρ.memLp (ENNReal.ofReal 2) volume) (ρ.memLp (ENNReal.ofReal 2) volume)
-    have hρ_eq : ((ρ.memLp (ENNReal.ofReal 2) volume).toLp (ρ : E₂ → ℂ)) =
-        ρ.toLp (ENNReal.ofReal 2) volume := Lp.ext <| by
-      filter_upwards [(ρ.memLp (ENNReal.ofReal 2) volume).coeFn_toLp,
-        ρ.coeFn_toLp (ENNReal.ofReal 2) volume] with z h1 h2; rw [h1, h2]
+    have h6_2 := euclideanLpMultiplierCLM_ae_eq_of_memLp hm₂₆ hm₂₂ hρ2 hρ2
     have hf_ae : (ρ.toLp (ENNReal.ofReal 2) volume : E₂ → ℂ) =ᵐ[volume] ρ.toLp 2 volume := by
-      filter_upwards [ρ.coeFn_toLp (ENNReal.ofReal 2) volume, ρ.coeFn_toLp 2 volume] with z h1 h2
-      rw [h1, h2]
+      filter_upwards [ρ.coeFn_toLp (p := ENNReal.ofReal 2) (by positivity),
+        ρ.coeFn_toLp (p := 2) (by simp)] with z h1 h2; rw [h1, h2]
     have h2_eq := PaperLib.Analysis.Fourier.euclideanLpMultiplierCLM_eq_fourierMultiplierCLM hm₂₂
       kpEmbedSym0Lp kpEmbedSym0_memLp_top.coeFn_toLp (ρ.toLp (ENNReal.ofReal 2) volume)
       (ρ.toLp 2 volume) hf_ae
     rw [hρ_eq] at h6_2; exact h6_2.trans h2_eq
   have hT₆_eq_T₁₂ : (T₆ρ : E₂ → ℂ) =ᵐ[volume]
-      PaperLib.Analysis.Fourier.euclideanLpMultiplierCLM hm₂₁₂ (ρ.toLp (ENNReal.ofReal 2) volume) :=
-    euclideanLpMultiplierCLM_ae_eq_of_memLp hm₂₆ hm₂₁₂
-      (ρ.memLp (ENNReal.ofReal 2) volume) (ρ.memLp (ENNReal.ofReal 2) volume)
+      PaperLib.Analysis.Fourier.euclideanLpMultiplierCLM hm₂₁₂
+        (ρ.toLp (ENNReal.ofReal 2) volume) := by
+    simpa only [hρ_eq] using euclideanLpMultiplierCLM_ae_eq_of_memLp hm₂₆ hm₂₁₂ hρ2 hρ2
   obtain ⟨C₁₂_base, _, hC₁₂_base⟩ := TauCeti.PDE.lizorkin_fourier_multiplier_proved (d := 2)
     (by norm_num) (q := 2) (s := 12) (by norm_num) (by norm_num) (by norm_num)
   rw [show (1 / 2 - 1 / 12 : ℝ) = 5 / 12 by norm_num] at hC₁₂_base
@@ -1136,7 +1144,7 @@ private lemma kpCut_B_tendsto (ρ : 𝓢(E₂, ℂ)) {C₁ : ℝ} (hC₁ : 1 ≤
         atTop (𝓝 0) := by
       refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hB_tend2).congr fun n ↦
         eLpNorm_congr_ae ?_
-      filter_upwards [(kpCutB ρ n).coeFn_toLp 2 volume, hT₆_eq_T₂] with z hb ht
+      filter_upwards [(kpCutB ρ n).coeFn_toLp (p := 2) (by simp), hT₆_eq_T₂] with z hb ht
       dsimp only [Pi.sub_apply]; rw [hb, ht]
     have hinv_eq : (ENNReal.ofReal 6)⁻¹ =
         ENNReal.ofReal (1 - 4 / 5) * (2 : ℝ≥0∞)⁻¹ + ENNReal.ofReal (4 / 5) * (12 : ℝ≥0∞)⁻¹ := by
@@ -1160,7 +1168,7 @@ private lemma kpCut_B_tendsto (ρ : 𝓢(E₂, ℂ)) {C₁ : ℝ} (hC₁ : 1 ≤
         (ENNReal.ofReal 6) volume =
         eLpNorm ((kpCutB ρ n : E₂ → ℂ) - (T₆ρ : E₂ → ℂ)) (ENNReal.ofReal 6) volume :=
       eLpNorm_congr_ae <| by
-        filter_upwards [(kpCutB ρ n).coeFn_toLp (ENNReal.ofReal 6) volume] with z hb
+        filter_upwards [(kpCutB ρ n).coeFn_toLp (p := ENNReal.ofReal 6) (by positivity)] with z hb
         dsimp only [Pi.sub_apply]; rw [hb]
     rw [hsub_e]
     exact (MeasureTheory.eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow ⟨by norm_num, by norm_num⟩
@@ -1171,9 +1179,8 @@ private lemma kpCut_B_tendsto (ρ : 𝓢(E₂, ℂ)) {C₁ : ℝ} (hC₁ : 1 ≤
 private lemma inner_ofReal_lp_eq (w : Lp ℝ 2 (volume : Measure E₂)) (ρ : 𝓢(E₂, ℂ)) :
     ⟪Complex.ofRealCLM.compLpL 2 volume w, ρ.toLp 2 volume⟫_ℂ = ∫ z : E₂, ρ z * (w z : ℂ) := by
   rw [L2.inner_def]; refine integral_congr_ae ?_
-  filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM w, ρ.coeFn_toLp 2 volume]
-    with z h1 h2
-  simp [h1, h2, RCLike.inner_apply, mul_comm]
+  filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM w,
+    ρ.coeFn_toLp (p := 2) (by simp)] with z h1 h2; rw [RCLike.inner_apply, h1, h2]; simp [mul_comm]
 
 private lemma tendsto_integral_kpLow_mul_B (ρ : 𝓢(E₂, ℂ)) {C₂ : ℝ}
     (hm₂ : TauCeti.PDE.IsEuclideanLpMultiplier 2 2 2 C₂ anisotropicEmbedSym0)
@@ -1191,11 +1198,11 @@ private lemma tendsto_integral_kpLow_mul_B (ρ : 𝓢(E₂, ℂ)) {C₂ : ℝ}
     rw [L2.inner_def]; refine integral_congr_ae ?_
     filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM
         (castLpRealTwo (hg₂.toLp g₂)), coeFn_castLpRealTwo (hg₂.toLp g₂),
-      hg₂.coeFn_toLp, (kpCutB ρ n).coeFn_toLp 2 volume] with z h1 hcast h2 h3
+      hg₂.coeFn_toLp, (kpCutB ρ n).coeFn_toLp (p := 2) (by simp) volume] with z h1 hcast h2 h3
     have h1' : (G₂ : E₂ → ℂ) z = (g₂ z : ℂ) := by
       change (Complex.ofRealCLM.compLpL 2 volume (castLpRealTwo (hg₂.toLp g₂)) : E₂ → ℂ) z = _
       rw [h1, Complex.ofRealCLM_apply, hcast, h2]
-    simp [h1', h3, RCLike.inner_apply, mul_comm]
+    rw [RCLike.inner_apply, h1', h3]; simp [mul_comm]
   have hG₂_T₂ : ⟪G₂, Lp.fourierMultiplierCLM ℂ kpEmbedSym0Lp (ρ.toLp 2 volume)⟫_ℂ =
       ∫ z : E₂, ρ z * (t₂ z : ℂ) := by
     have hadj : ⟪G₂, Lp.fourierMultiplierCLM ℂ kpEmbedSym0Lp (ρ.toLp 2 volume)⟫_ℂ =
@@ -1255,14 +1262,16 @@ private lemma kpHigh_schwartz_pairing_eq (ρ : 𝓢(E₂, ℂ)) {C₂₂ C₂₆
       (ρ.toLp (ENNReal.ofReal 2) volume) : E₂ → ℂ) z = ⟪Hk, T₂ρ⟫_ℂ := by
     rw [L2.inner_def]; refine integral_congr_ae ?_
     filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM (φ.toLp 2 volume),
-      φ.coeFn_toLp 2 volume, hT₆_eq_T₂] with z h1 h2 h3
-    rw [h3]; simp [Hk, h1, h2, RCLike.inner_apply, T₂ρ, mul_comm]
+      φ.coeFn_toLp (p := 2) (by simp) volume, hT₆_eq_T₂] with z h1 h2 h3
+    dsimp only [Hk, T₂ρ]; rw [h3, RCLike.inner_apply, h1, Complex.ofRealCLM_apply, h2]
+    simp [mul_comm]
   have hadj : ⟪Hk, T₂ρ⟫_ℂ = ⟪Lp.fourierMultiplierCLM ℂ kpEmbedSym0Lp Hk, ρ.toLp 2 volume⟫_ℂ := by
     rw [show T₂ρ = Lp.fourierMultiplierCLM ℂ kpEmbedSym0Lp (ρ.toLp 2 volume) from rfl,
       ← ContinuousLinearMap.adjoint_inner_left, Lp.adjoint_fourierMultiplierCLM, star_kpEmbedSym0Lp]
   have hcons := realEuclideanLpMultiplierCLM_ae_eq_of_memLp
-    anisotropicEmbedSym0_neg hm₆₅ hm₂₂ (φ.memLp (ENNReal.ofReal (6 / 5)) volume)
-    (φ.memLp (ENNReal.ofReal 2) volume)
+    anisotropicEmbedSym0_neg hm₆₅ hm₂₂
+    (φ.memLp (ENNReal.ofReal (6 / 5)) (by positivity) volume)
+    (φ.memLp (ENNReal.ofReal 2) (by positivity) volume)
   have hC2 := PaperLib.Analysis.Fourier.ofRealCLM_compLpL_realEuclideanLpMultiplierCLM hm₂₂
     anisotropicEmbedSym0_neg (φ.toLp (ENNReal.ofReal 2) volume)
   have hm22_2 := PaperLib.Analysis.Fourier.euclideanLpMultiplierCLM_eq_fourierMultiplierCLM
@@ -1270,22 +1279,19 @@ private lemma kpHigh_schwartz_pairing_eq (ρ : 𝓢(E₂, ℂ)) {C₂₂ C₂₆
     (Complex.ofRealCLM.compLpL (ENNReal.ofReal 2) volume (φ.toLp (ENNReal.ofReal 2) volume)) Hk
     (by
       filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM
-          (φ.toLp (ENNReal.ofReal 2) volume), φ.coeFn_toLp (ENNReal.ofReal 2) volume,
+          (φ.toLp (ENNReal.ofReal 2) volume),
+        φ.coeFn_toLp (p := ENNReal.ofReal 2) (by positivity) volume,
         ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM (φ.toLp 2 volume),
-        φ.coeFn_toLp 2 volume] with z ha hb hc hd
+        φ.coeFn_toLp (p := 2) (by simp) volume] with z ha hb hc hd
       dsimp only [Hk]; rw [ha, Complex.ofRealCLM_apply, hb, hc, Complex.ofRealCLM_apply, hd])
-  have hφ_eq : ∀ {q : ℝ≥0∞} [Fact (1 ≤ q)], q ≠ ⊤ →
-      (φ.memLp q volume).toLp (φ : E₂ → ℝ) = φ.toLp q volume := by
-    intro q _ _; exact Lp.ext <| by
-      filter_upwards [(φ.memLp q volume).coeFn_toLp, φ.coeFn_toLp q volume] with w hw1 hw2
-      rw [hw1, hw2]
-  rw [hφ_eq ENNReal.ofReal_ne_top, hφ_eq ENNReal.ofReal_ne_top] at hcons
+  rw [← φ.toLp_of_ne_zero (p := ENNReal.ofReal (6 / 5)) (by positivity),
+    ← φ.toLp_of_ne_zero (p := ENNReal.ofReal 2) (by positivity)] at hcons
   rw [hT6_int, hadj, L2.inner_def]; refine integral_congr_ae ?_
   filter_upwards [hm22_2, ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM
       (PaperLib.Analysis.Fourier.realEuclideanLpMultiplierCLM hm₂₂
         (φ.toLp (ENNReal.ofReal 2) volume)),
     hcons, coeFn_castLpRealTwo (PaperLib.Analysis.Fourier.realEuclideanLpMultiplierCLM hm₆₅
-      (φ.toLp (ENNReal.ofReal (6 / 5)) volume)), ρ.coeFn_toLp 2 volume]
+      (φ.toLp (ENNReal.ofReal (6 / 5)) volume)), ρ.coeFn_toLp (p := 2) (by simp) volume]
     with z hz1 hz2 hz3 hcast hz4
   have hL : (Lp.fourierMultiplierCLM ℂ kpEmbedSym0Lp Hk : E₂ → ℂ) z =
       ((PaperLib.Analysis.Fourier.realEuclideanLpMultiplierCLM hm₆₅
@@ -1323,7 +1329,8 @@ private lemma tendsto_integral_kpHigh_mul_B (ρ : 𝓢(E₂, ℂ)) {C₂₆ C₆
       P ((kpCutB ρ n).toLp (ENNReal.ofReal 6) volume) := by
     rw [ContinuousLinearMap.lpPairing_eq_integral]; refine integral_congr_ae ?_
     filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM (hg_high.toLp g_high),
-      hg_high.coeFn_toLp, (kpCutB ρ n).coeFn_toLp (ENNReal.ofReal 6) volume] with z h1 h2 h3
+      hg_high.coeFn_toLp,
+      (kpCutB ρ n).coeFn_toLp (p := ENNReal.ofReal 6) (by positivity) volume] with z h1 h2 h3
     change _ = ((Gh_lp : E₂ → ℂ) z) * ((kpCutB ρ n).toLp (ENNReal.ofReal 6) volume : E₂ → ℂ) z
     rw [h1, Complex.ofRealCLM_apply, h2, h3]
   have hP_lim : P T₆ρ = ∫ z : E₂, ρ z * (t₆₅ z : ℂ) := by
@@ -1349,7 +1356,8 @@ private lemma tendsto_integral_kpHigh_mul_B (ρ : 𝓢(E₂, ℂ)) {C₂₆ C₆
       rw [ContinuousLinearMap.lpPairing_eq_integral]; refine integral_congr_ae ?_
       filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM
           ((hk k).toLp (ENNReal.ofReal (6 / 5)) volume),
-        (hk k).coeFn_toLp (ENNReal.ofReal (6 / 5)) volume] with z h1 h2; simp [h1, h2]
+        (hk k).coeFn_toLp (p := ENNReal.ofReal (6 / 5)) (by positivity) volume] with z h1 h2
+      rw [ContinuousLinearMap.mul_apply', h1, Complex.ofRealCLM_apply, h2]
     have hRHS_k : Tendsto (fun k ↦ ∫ z : E₂, ρ z *
         (castLpRealTwo (PaperLib.Analysis.Fourier.realEuclideanLpMultiplierCLM hm₆₅
           ((hk k).toLp (ENNReal.ofReal (6 / 5)) volume)) z : ℂ)) atTop
@@ -1420,8 +1428,8 @@ theorem val_ae_eq_kpEmbedSym0_add_of_weak {u : PlanarKPEnergy} {lambda_ : ℝ} {
           ⟪U, (kpCutA ρ n).toLp 2 volume⟫_ℂ := by
         rw [L2.inner_def]; refine integral_congr_ae ?_
         filter_upwards [ContinuousLinearMap.coeFn_compLpL Complex.ofRealCLM u.val,
-          (kpCutA ρ n).coeFn_toLp 2 volume] with z h1 h2
-        simp [U, h1, h2, RCLike.inner_apply, mul_comm]
+          (kpCutA ρ n).coeFn_toLp (p := 2) (by simp) volume] with z h1 h2
+        dsimp only [U]; rw [RCLike.inner_apply, h1, Complex.ofRealCLM_apply, h2]; simp [mul_comm]
       simp_rw [hid]
       have hU_in : ⟪U, ρ.toLp 2 volume⟫_ℂ = ∫ z : E₂, ρ z • (U : E₂ → ℂ) z := by
         rw [inner_ofReal_lp_eq u.val ρ]; refine integral_congr_ae ?_
@@ -1442,18 +1450,20 @@ theorem val_ae_eq_kpEmbedSym0_add_of_weak {u : PlanarKPEnergy} {lambda_ : ℝ} {
       dsimp only [g₂, g_high]
       rw [← add_mul, ← Complex.ofReal_add, kpResolventLowPart_add_highPart]
     have hρt2 : Integrable (fun z : E₂ ↦ ρ z * (t₂ z : ℂ)) volume :=
-      (ρ.memLp 2 volume).integrable_mul (Complex.ofRealCLM.comp_memLp' (Lp.memLp t₂))
+      (ρ.memLp 2 (by simp) volume).integrable_mul (Complex.ofRealCLM.comp_memLp' (Lp.memLp t₂))
     have hρt65 : Integrable (fun z : E₂ ↦ ρ z * (t₆₅ z : ℂ)) volume :=
-      (ρ.memLp 2 volume).integrable_mul (Complex.ofRealCLM.comp_memLp' (Lp.memLp t₆₅))
+      (ρ.memLp 2 (by simp) volume).integrable_mul (Complex.ofRealCLM.comp_memLp' (Lp.memLp t₆₅))
     have hRHS_sum : Tendsto (fun n ↦
           ∫ z : E₂, (g₂ z : ℂ) * kpCutB ρ n z + (g_high z : ℂ) * kpCutB ρ n z) atTop
         (𝓝 (∫ z : E₂, ρ z * (t₂ z : ℂ) + ρ z * (t₆₅ z : ℂ))) := by
       have hg₂' : MemLp g₂ 2 volume := by simpa using hg₂
       have hg2_int (n : ℕ) : Integrable (fun z : E₂ ↦ (g₂ z : ℂ) * kpCutB ρ n z) volume :=
-        (Complex.ofRealCLM.comp_memLp' hg₂').integrable_mul ((kpCutB ρ n).memLp 2 volume)
+        (Complex.ofRealCLM.comp_memLp' hg₂').integrable_mul
+          ((kpCutB ρ n).memLp 2 (by simp) volume)
       have hgh_int (n : ℕ) : Integrable (fun z : E₂ ↦ (g_high z : ℂ) * kpCutB ρ n z) volume :=
         memLp_one_iff_integrable.1 ((ContinuousLinearMap.mul ℂ ℂ).memLp_of_bilin 1
-          (Complex.ofRealCLM.comp_memLp' hg_high) ((kpCutB ρ n).memLp (ENNReal.ofReal 6) volume))
+          (Complex.ofRealCLM.comp_memLp' hg_high)
+          ((kpCutB ρ n).memLp (ENNReal.ofReal 6) (by positivity) volume))
       have hadd := hRHS_g2.add hRHS_gh
       change Tendsto (fun n ↦ (∫ z : E₂, (g₂ z : ℂ) * kpCutB ρ n z) +
           ∫ z : E₂, (g_high z : ℂ) * kpCutB ρ n z) atTop

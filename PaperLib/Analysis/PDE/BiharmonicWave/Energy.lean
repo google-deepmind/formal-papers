@@ -44,6 +44,11 @@ plate equation $u_{tt} + \Delta^2 u = 0$:
 * `TauCeti.PDE.eq_zero_of_weakLaplacianCLM_eq_zero`,
   `TauCeti.PDE.exists_nontrivial_plateEnergySolution`,
   `TauCeti.PDE.exists_not_isPlateEnergySolution_const`.
+
+## References
+
+* Ryo Ikehata, *L^{2}-blowup estimates of the plate equation*, arXiv:2112.07142 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -252,7 +257,7 @@ private lemma exists_nonzero_wkp_gaussian_fin_three :
   let g : 𝓢(EuclideanSpace ℝ (Fin 3), ℝ) := SchwartzMap.postcompCLM Complex.reCLM gℂ
   have heq : Complex.ofRealCLM.compLp (g.toLp 2 volume) = gℂ.toLp 2 volume := Lp.ext (by
     filter_upwards [Complex.ofRealCLM.coeFn_compLp (g.toLp 2 volume),
-      g.coeFn_toLp 2 volume, gℂ.coeFn_toLp 2 volume] with x h1 h2 h3
+      g.coeFn_toLp two_ne_zero volume, gℂ.coeFn_toLp two_ne_zero volume] with x h1 h2 h3
     rw [h1, Complex.ofRealCLM_apply, h2, h3]
     simp only [g, gℂ, SchwartzMap.postcompCLM_apply, Complex.reCLM_apply,
       SchwartzMap.gaussian_apply]
@@ -275,7 +280,7 @@ private lemma exists_nonzero_wkp_gaussian_fin_three :
     rw [Filter.EventuallyEq, heq_ae]
     exact Lp.coeFn_zero ℝ 2 _
   have hzero : (g : EuclideanSpace ℝ (Fin 3) → ℝ) =ᵐ[volume] 0 := by
-    filter_upwards [hu₀, g.coeFn_toLp 2 volume, hz_restr] with x h1 h2 h3
+    filter_upwards [hu₀, g.coeFn_toLp two_ne_zero volume, hz_restr] with x h1 h2 h3
     have hv0 : Wkp.value 2 u₀ = 0 := by rw [h0, ← Wkp.valueL_apply, map_zero]
     rw [hv0, h3, Pi.zero_apply] at h1
     rw [← h2, ← h1, Pi.zero_apply]

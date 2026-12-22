@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 import PaperLib.Analysis.Complex.CountableChebyshev
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Complex.RemovableSingularity
@@ -42,6 +43,11 @@ compact set, and the Baker–Graves-Morris polynomial lemniscate capacity formul
 * `Complex.norm_lim_cobounded_le_of_continuous_of_differentiableOn_compl`,
   `Complex.isCompact_lemniscate`, `Complex.nonempty_lemniscate`, `Complex.logCapacity_lemniscate`.
 * `Complex.not_logCapacity_mono_of_not_isBounded`, `Complex.not_norm_lim_cobounded_le_empty`.
+
+## References
+
+* Davide Pradovera, *Interpolatory rational model order reduction of parametric problems lacking
+  uniform inf-sup stability*, arXiv:1905.12954 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

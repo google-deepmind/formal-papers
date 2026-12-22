@@ -13,7 +13,8 @@ import TauCeti.Algebra.Module.ZLattice.Determinant
 import TauCeti.Algebra.Module.ZLattice.RealModel
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
-import TauCeti.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Fourier.Poisson.Lattice
+import Mathlib.Analysis.Fourier.PoissonSummation
 import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Covolume
 import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Gram
@@ -39,6 +40,11 @@ Bringmann–Raum–Richter weight-raising operator.
   `ModularForm.im_div_denom_div_im_smul`: Böcherer–Kohnen Jacobi slash operator,
   Bringmann–Raum–Richter weight-raising operator, and non-holomorphic imaginary-part cocycle
   identity.
+
+## References
+
+* Claudia Alfes-Neumann, Jens Funke, Michael Mertens, Eugenia Rosu, *On Jacobi--Weierstrass mock
+  modular forms*, arXiv:2303.01445 (2023) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -774,7 +780,7 @@ private lemma eq_of_real_eq_pi_fin {g : ℕ} {F₁ F₂ : (Fin g → ℂ) → �
     (hR : ∀ u : Fin g → ℝ, F₁ (fun i ↦ (u i : ℂ)) = F₂ (fun i ↦ (u i : ℂ))) :
     F₁ = F₂ := by
   let P : ℕ → Prop := fun m ↦ ∀ u : Fin g → ℂ,
-    (∀ i : Fin g, m ≤ i.1 → (u i).im = 0) → F₁ u = F₂ u
+    (∀ i : Fin g, m ≤ i.val → (u i).im = 0) → F₁ u = F₂ u
   have hP0 : P 0 := fun u hu ↦ by
     rw [show u = fun i ↦ ((u i).re : ℂ) from funext fun i ↦ Complex.ext rfl (hu i (Nat.zero_le _))]
     exact hR (fun i ↦ (u i).re)

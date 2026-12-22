@@ -61,9 +61,9 @@ standard Lean axioms:
 ## Source correspondence
 
 - Companion exposition:
-  `\label{sec:tls_variational}`, `\label{def:tls_matrix_objectives}`,
-  `\label{thm:tls_fixed_point_equivalence}`, `\label{thm:tls_global_infima}`, and
-  `\label{prop:tls_matrix_witnesses}`.
+
+  and
+.
 
 ## References
 
@@ -75,6 +75,8 @@ standard Lean axioms:
   Analysis*, Frontiers in Applied Mathematics 9, SIAM, 1991 (`doi:10.1137/1.9781611971002`).
 - G. H. Golub and C. F. Van Loan, *Matrix Computations*, 4th ed., Johns Hopkins University Press,
   2013 (`doi:10.56021/9781421407944`).
+* Shiru Li, Yong Xia, *A new Barzilai-Borwein steplength from the viewpoint of total least
+  squares*, arXiv:2107.06687 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

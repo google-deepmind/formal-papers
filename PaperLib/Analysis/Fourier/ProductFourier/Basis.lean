@@ -64,6 +64,8 @@ functions on finite product spaces $\prod_{i \in \iota} \Omega_i$, following Rya
   DOI `10.4007/annals.2010.171.295`.
 * R. Bhatia and C. Davis, *A Better Bound on the Variance*, Amer. Math. Monthly (2000),
   DOI `10.1080/00029890.2000.12005203`.
+* Élisabeth Remy, Paul Ruet, *Average sensitivity of nested canalizing multivalued functions*,
+  arXiv:2211.14649 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -72,7 +74,7 @@ noncomputable section
 
 namespace PaperLib.ProductFourier
 
-/-! ### 1. Uniform Moments and Popoviciu's Inequality (`\label{subsec:pf-moments}`) -/
+/-! ### 1. Uniform Moments and Popoviciu's Inequality -/
 
 section UniformExpect
 variable {S : Type*} [Fintype S]
@@ -376,7 +378,7 @@ theorem uniformVar_bool_ite (M : ℝ) :
     Bool.false_eq_true, ↓reduceIte, Nat.cast_ofNat]
   ring
 
-/-! ### 2. Coordinate Orthonormal Fourier Bases (`\label{subsec:pf-bases}`) -/
+/-! ### 2. Coordinate Orthonormal Fourier Bases -/
 
 /-- A coordinate orthonormal Fourier basis on a finite nonempty type $\Omega$, consisting of
 $|\Omega|$ real-valued functions $\phi_0, \dots, \phi_{|\Omega|-1}$ with $\phi_0 \equiv 1$ and
@@ -463,7 +465,7 @@ theorem nonempty_coordFourierBasis (Ω : Type*) [Fintype Ω] [Nonempty Ω] :
   have hmean_zero : ∀ w : Kᗮ, ∑ x : Ω, (w : EuclideanSpace ℝ Ω).ofLp x = 0 := by
     intro w
     have horth : inner ℝ (w : EuclideanSpace ℝ Ω) u₀ = 0 :=
-      (Submodule.mem_orthogonal' K (w : EuclideanSpace ℝ Ω)).mp w.2 u₀
+      (Submodule.mem_orthogonal' K (w : EuclideanSpace ℝ Ω)).mp w.property u₀
         (Submodule.mem_span_singleton_self u₀)
     rw [PiLp.inner_apply] at horth
     simp only [u₀, RCLike.inner_apply, conj_trivial, ← Finset.mul_sum] at horth
@@ -516,7 +518,7 @@ theorem nonempty_coordFourierBasis (Ω : Type*) [Fintype Ω] [Nonempty Ω] :
 
 /-- Arbitrary canonical choice of a coordinate orthonormal Fourier basis on a finite nonempty type
 $\Omega$. -/
-def coordFourierBasis (Ω : Type*) [Fintype Ω] [Nonempty Ω] : CoordFourierBasis Ω :=
+@[expose] def coordFourierBasis (Ω : Type*) [Fintype Ω] [Nonempty Ω] : CoordFourierBasis Ω :=
   Classical.choice (nonempty_coordFourierBasis Ω)
 
 /-- Inhabited instance for `PaperLib.ProductFourier.CoordFourierBasis`. -/
@@ -566,7 +568,7 @@ theorem exists_ne_coordFourierBasis {Ω : Type*} [Fintype Ω] [Nonempty Ω]
   rw [hzero, uniformInner_zero_left] at h1
   norm_num at h1
 
-/-! ### 3. Product Fourier Bases and Parseval–Plancherel (`\label{def:pf-product-basis}`) -/
+/-! ### 3. Product Fourier Bases and Parseval–Plancherel -/
 
 /-- Frequency multi-index type $\prod_{i \in \iota} \{0, \dots, |\Omega_i| - 1\}$ for product
 Fourier expansions on $\prod_{i \in \iota} \Omega_i$. -/
@@ -594,6 +596,7 @@ structure ProductFourierBasis {ι : Type*} [Fintype ι] (Ω : ι → Type*) [∀
 
 /-- Default product Fourier basis obtained by selecting `coordFourierBasis (Ω i)` on each
 coordinate. -/
+@[expose]
 def defaultProductFourierBasis {ι : Type*} [Fintype ι] (Ω : ι → Type*) [∀ i, Fintype (Ω i)]
     [∀ i, Nonempty (Ω i)] : ProductFourierBasis Ω :=
   ⟨fun i ↦ coordFourierBasis (Ω i)⟩

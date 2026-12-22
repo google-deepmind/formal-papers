@@ -38,6 +38,11 @@ only on standard Lean axioms.
   `QuantumLatinSquareOn.areMutuallyOrthogonal_ofLatinSquare_iff`,
   `QuantumLatinSquareOn.AreMutuallyOrthogonal.isotopicMap`: orthogonality of quantum Latin squares
   and mutually orthogonal families.
+
+## References
+
+* Simeon Ball, Robin Simoens, *Large sets of mutually orthogonal quantum Latin squares*,
+  arXiv:2607.12933 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

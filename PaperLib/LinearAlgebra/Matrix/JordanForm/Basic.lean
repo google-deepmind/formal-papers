@@ -59,6 +59,11 @@ fields:
 - `Matrix.finrank_ker_toLin'_elemJordanBlock_sub_pow`,
   `Matrix.finrank_ker_toLin'_jordanBlockMatrix_sub_pow`: shifted-power kernel-dimension formulas
   over fields.
+
+## References
+
+* Pingzhi Yuan, Lihua You, *On the similarity of Tensors*, arXiv:1309.5189 (2013) (source
+  licensed under CC BY 3.0).
 -/
 
 public section
@@ -561,7 +566,7 @@ theorem finrank_ker_toLin'_elemJordanBlock_sub_pow [DecidableEq K] (k : ℕ) (la
       Matrix.toLin' (elemJordanBlock k lam - μ • (1 : Matrix (Fin k) (Fin k) K)) := by
     ext v i
     simp [Algebra.algebraMap_eq_smul_one]
-  rw [halg, ← Matrix.toLin'_pow]
+  rw [halg, Matrix.toLin'_apply', ← Matrix.mulVecLin_pow]
   by_cases hμ : lam = μ
   · subst hμ
     simp only [↓reduceIte]
@@ -574,9 +579,9 @@ theorem finrank_ker_toLin'_elemJordanBlock_sub_pow [DecidableEq K] (k : ℕ) (la
     rw [hshift]
     set N : Matrix (Fin k) (Fin k) K := TauCeti.superdiagonalShift k
     have hmem_ker (v : Fin k → K) :
-        v ∈ LinearMap.ker (Matrix.toLin' (N ^ d)) ↔ ∀ j : Fin k, d ≤ (j : ℕ) → v j = 0 := by
+        v ∈ LinearMap.ker (N ^ d).mulVecLin ↔ ∀ j : Fin k, d ≤ (j : ℕ) → v j = 0 := by
       rw [LinearMap.mem_ker, funext_iff]
-      simp only [toLin'_apply, Pi.zero_apply, N, superdiagonalShift_pow_mulVec_apply]
+      simp only [Matrix.mulVecLin_apply, Pi.zero_apply, N, superdiagonalShift_pow_mulVec_apply]
       constructor
       · intro hv j hdj
         have hi : (j : ℕ) - d < k := by omega
@@ -591,9 +596,9 @@ theorem finrank_ker_toLin'_elemJordanBlock_sub_pow [DecidableEq K] (k : ℕ) (la
         split_ifs with hlt
         · exact hv ⟨(i : ℕ) + d, hlt⟩ (by dsimp; omega)
         · rfl
-    let eKer : LinearMap.ker (Matrix.toLin' (N ^ d)) ≃ₗ[K] (Fin (min d k) → K) :=
-      { toFun := fun v r ↦ v.1 ⟨r.1, lt_of_lt_of_le r.isLt (Nat.min_le_right d k)⟩
-        invFun := fun u ↦ ⟨fun j ↦ if hj : (j : ℕ) < min d k then u ⟨j.1, hj⟩ else 0,
+    let eKer : LinearMap.ker (N ^ d).mulVecLin ≃ₗ[K] (Fin (min d k) → K) :=
+      { toFun := fun v r ↦ v.val ⟨r.val, lt_of_lt_of_le r.isLt (Nat.min_le_right d k)⟩
+        invFun := fun u ↦ ⟨fun j ↦ if hj : (j : ℕ) < min d k then u ⟨j.val, hj⟩ else 0,
           (hmem_ker _).mpr fun j hdj ↦ dite_eq_right_iff.mpr fun hj ↦ by omega⟩
         left_inv := fun v ↦ by
           ext j
@@ -601,7 +606,7 @@ theorem finrank_ker_toLin'_elemJordanBlock_sub_pow [DecidableEq K] (k : ℕ) (la
           split_ifs with hj
           · rfl
           · symm
-            exact (hmem_ker v.1).mp v.2 j (by have := j.isLt; omega)
+            exact (hmem_ker v.val).mp v.property j (by have := j.isLt; omega)
         right_inv := fun u ↦ by
           ext r
           simp [r.isLt]
@@ -621,9 +626,9 @@ theorem finrank_ker_toLin'_elemJordanBlock_sub_pow [DecidableEq K] (k : ℕ) (la
       simp only [elemJordanBlock_apply_diag, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
         isUnit_iff_ne_zero]
       exact pow_ne_zero d (pow_ne_zero k (sub_ne_zero.mpr hμ))
-    have hinj : Function.Injective (Matrix.toLin' (M ^ d)) :=
+    have hinj : Function.Injective (M ^ d).mulVecLin :=
       Matrix.mulVec_injective_of_isUnit ((Matrix.isUnit_iff_isUnit_det _).mpr hdet)
-    have hker : LinearMap.ker (Matrix.toLin' (M ^ d)) = ⊥ := LinearMap.ker_eq_bot.mpr hinj
+    have hker : LinearMap.ker (M ^ d).mulVecLin = ⊥ := LinearMap.ker_eq_bot.mpr hinj
     rw [hker, finrank_bot]
 
 /-- Over any field `K`, the kernel of `(toLin' (jordanBlockMatrix sizes eigs hsum) - μ)^d` has
@@ -706,14 +711,14 @@ theorem finrank_ker_toLin'_jordanBlockMatrix_sub_pow [DecidableEq K] {k n : ℕ}
     rw [← hpow_conj, LinearEquiv.ker_conj, LinearEquiv.finrank_map_eq]
   rw [hker_eq]
   let eKerProd : LinearMap.ker (gProd ^ d) ≃ₗ[K] ∀ b : Fin k, LinearMap.ker ((gBlock b) ^ d) :=
-    { toFun := fun u b ↦ ⟨u.1 b, by
+    { toFun := fun u b ↦ ⟨u.val b, by
         rw [LinearMap.mem_ker, ← hpow_pi]
-        exact congrFun u.2 b⟩
-      invFun := fun w ↦ ⟨fun b ↦ (w b).1, by
+        exact congrFun u.property b⟩
+      invFun := fun w ↦ ⟨fun b ↦ (w b).val, by
         rw [LinearMap.mem_ker]
         ext b r
-        have hw : ((gBlock b) ^ d) (w b).1 = 0 := (w b).2
-        have hpi := hpow_pi d (fun b' ↦ (w b').1) b
+        have hw : ((gBlock b) ^ d) (w b).val = 0 := (w b).property
+        have hpi := hpow_pi d (fun b' ↦ (w b').val) b
         exact congrFun (hpi.trans hw) r⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl

@@ -53,6 +53,11 @@ and `Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality` (including dual c
   `AddSubgroup.card_mul_card_orthogonalAnnihilator`: subgroup annihilator Lagrange duality.
 * `AddChar.modulatedCosetIndicator`, `AddChar.zmodThreeTwoPoint`: modulated coset Donoho–Stark
   extremizers and strict non-saturation witness on $\mathbb{Z}/3\mathbb{Z}$.
+
+## References
+
+* Tao Zhang, *Fuglede's conjecture holds in $\mathbb{Z}_{p}\times\mathbb{Z}_{p^{n}}$*,
+  arXiv:2109.08400 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

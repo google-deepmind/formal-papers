@@ -8,7 +8,7 @@ public import PaperLib.Optimization.FirstOrder.Smoothness
 public import PaperLib.Optimization.VariationalAnalysis.ProximalCalculus
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Saddle-Point Subdifferentials, Cesàro Averages, and Smooth-Convex Bridges
@@ -50,6 +50,11 @@ Fermat optimality, the smooth-convex three-point inequality, and concrete non-va
   `PaperLib.Optimization.sub_le_inner_add_half_norm_sq_of_convexOn_hasLipschitzGrad`:
   smooth-plus-nonsmooth Fermat optimality and the smooth-convex three-point inequality.
 * `PaperLib.Optimization.zero_mem_saddleSubdiff_iff`: zero-subgradient saddle characterization.
+
+## References
+
+* Haihao Lu, Jinwen Yang, *On a Unified and Simplified Proof for the Ergodic Convergence Rates
+  of PPM, PDHG and ADMM*, arXiv:2305.02165 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

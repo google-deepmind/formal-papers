@@ -3,34 +3,39 @@ module
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-! # Schmidt's $(\alpha, \beta)$-Game on Complete Metric Spaces
-
 Formalization of W. M. Schmidt's $(\alpha, \beta)$-game on arbitrary complete metric spaces
-$(X, d)$, including full-history strategies, Cantor intersection limit points, density,
-monotonicity in $\alpha$, and countable intersection stability.
+$(X, d)$ and on arbitrary subsets $K \subseteq X$, including full-history strategies, Cantor
+intersection limit points, density, monotonicity in $\alpha$, and countable intersection stability.
 For Hausdorff dimension bounds on Ahlfors $s$-regular spaces, see
 `PaperLib.MeasureTheory.Geometric.MetricSchmidtDim`.
-
 ## Main declarations
-
 - `MetricSchmidtGame.ClosedBall`, `MetricSchmidtGame.ClosedBall.toSet`,
-  `MetricSchmidtGame.IsPosBall`, `MetricSchmidtGame.IsLegalMove`.
+`MetricSchmidtGame.IsPosBall`, `MetricSchmidtGame.IsLegalMove`, `MetricSchmidtGame.IsLegalMoveOn`.
 - `MetricSchmidtGame.AliceStrategy`, `MetricSchmidtGame.BobStrategy`,
   `MetricSchmidtGame.playAlice`, `MetricSchmidtGame.prefixAlice`,
   `MetricSchmidtGame.playBob`, `MetricSchmidtGame.prefixBob`,
   `MetricSchmidtGame.playStrategies`, `MetricSchmidtGame.IsLegalBobPrefix`,
   `MetricSchmidtGame.IsLegalAlicePrefix`, `MetricSchmidtGame.IsLegalPlay`,
   `MetricSchmidtGame.IsLegalAliceStrategy`, `MetricSchmidtGame.IsLegalBobStrategy`,
-  `MetricSchmidtGame.isLegalPlay_playStrategies`.
+  `MetricSchmidtGame.isLegalPlay_playStrategies`, and their `On`-variants on $K \subseteq X$.
 - `MetricSchmidtGame.existsUnique_mem_iInter_of_isLegalPlay`,
-  `MetricSchmidtGame.IsLegalPlay.limitPoint`.
+  `MetricSchmidtGame.IsLegalPlay.limitPoint`,
+  `MetricSchmidtGame.existsUnique_mem_iInter_of_isLegalPlayOn`,
+  `MetricSchmidtGame.IsLegalPlayOn.limitPoint`.
 - `MetricSchmidtGame.IsWinningAliceStrategy`, `MetricSchmidtGame.IsSchmidtWinning`,
-  `MetricSchmidtGame.IsAlphaWinning`, `MetricSchmidtGame.IsWinning`, monotonicity in set and
+  `MetricSchmidtGame.IsAlphaWinning`, `MetricSchmidtGame.IsWinning`,
+  `MetricSchmidtGame.IsWinningAliceStrategyOn`, `MetricSchmidtGame.IsSchmidtWinningOn`,
+  `MetricSchmidtGame.IsAlphaWinningOn`, `MetricSchmidtGame.IsWinningOn`, monotonicity in set and
   $\alpha$, `MetricSchmidtGame.IsWinning.dense`, `MetricSchmidtGame.IsAlphaWinning.iInter_nat`,
   `MetricSchmidtGame.IsAlphaWinning.iInter`, `MetricSchmidtGame.IsAlphaWinning.sInter`,
-  `MetricSchmidtGame.IsAlphaWinning.inter`.
--/
+  `MetricSchmidtGame.IsAlphaWinning.inter`, and `IsAlphaWinningOn` intersection stability.
+## References
 
-@[expose] public section
+* David Lambert, David Simmons, Jiajie Zheng, *McMullen's game for equicontinuously-twisted
+  badly approximable points in continued fractions and beta expansions*, arXiv:2512.04236 (2025)
+  (source licensed under CC BY 4.0). -/
+
+public section
 
 open Filter Metric Set
 open scoped Topology
@@ -56,7 +61,7 @@ namespace ClosedBall
 variable {X : Type*} [MetricSpace X] (B : ClosedBall X)
 
 /-- The underlying closed metric ball `Metric.closedBall B.center B.radius` in `X`. -/
-def toSet : Set X := Metric.closedBall B.center B.radius
+@[expose] def toSet : Set X := Metric.closedBall B.center B.radius
 
 theorem toSet_def : B.toSet = Metric.closedBall B.center B.radius := rfl
 
@@ -65,6 +70,10 @@ theorem toSet_def : B.toSet = Metric.closedBall B.center B.radius := rfl
 
 /-- Every `ClosedBall` represents a closed subset of `X`. -/
 theorem isClosed_toSet : IsClosed B.toSet := Metric.isClosed_closedBall
+
+/-- On a proper metric space, every `ClosedBall` represents a compact subset of `X`. -/
+theorem isCompact_toSet [ProperSpace X] : IsCompact B.toSet :=
+  isCompact_closedBall B.center B.radius
 
 @[simp, grind =] theorem nonempty_toSet_iff : B.toSet.Nonempty ↔ 0 ≤ B.radius :=
   Metric.nonempty_closedBall
@@ -81,7 +90,7 @@ theorem toSet_subset_toSet_of_dist_add_le {P Q : ClosedBall X}
 end ClosedBall
 
 /-- Predicate asserting that a closed ball has strictly positive radius. -/
-def IsPosBall {X : Type*} (B : ClosedBall X) : Prop := 0 < B.radius
+@[expose] def IsPosBall {X : Type*} (B : ClosedBall X) : Prop := 0 < B.radius
 
 theorem isPosBall_def {X : Type*} (B : ClosedBall X) : IsPosBall B = (0 < B.radius) := rfl
 
@@ -110,7 +119,7 @@ theorem exists_not_isPosBall (X : Type*) [Nonempty X] : ∃ B : ClosedBall X, ¬
 
 /-- One legal shrinking move in Schmidt's game with ratio `ρ`: `Q` has positive radius,
 `Q.toSet ⊆ P.toSet`, and `Q.radius = ρ * P.radius`. -/
-def IsLegalMove {X : Type*} [MetricSpace X] (ρ : ℝ) (P Q : ClosedBall X) : Prop :=
+@[expose] def IsLegalMove {X : Type*} [MetricSpace X] (ρ : ℝ) (P Q : ClosedBall X) : Prop :=
   IsPosBall Q ∧ Q.toSet ⊆ P.toSet ∧ Q.radius = ρ * P.radius
 
 theorem isLegalMove_def {X : Type*} [MetricSpace X] (ρ : ℝ) (P Q : ClosedBall X) :
@@ -124,6 +133,36 @@ private lemma isLegalMove_concentric {X : Type*} [MetricSpace X] {ρ : ℝ} {P :
     (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hP : IsPosBall P) :
     IsLegalMove ρ P ⟨P.center, ρ * P.radius⟩ :=
   ⟨mul_pos hρ0 hP.radius_pos,
+    Metric.closedBall_subset_closedBall (mul_le_of_le_one_left hP.radius_nonneg hρ1), rfl⟩
+
+/-- One legal shrinking move on `K ⊆ X` with ratio `ρ`: `Q` has positive radius, `Q.center ∈ K`,
+`Q.toSet ⊆ P.toSet`, and `Q.radius = ρ * P.radius`. -/
+@[expose] def IsLegalMoveOn {X : Type*} [MetricSpace X] (K : Set X) (ρ : ℝ)
+    (P Q : ClosedBall X) : Prop :=
+  IsPosBall Q ∧ Q.center ∈ K ∧ Q.toSet ⊆ P.toSet ∧ Q.radius = ρ * P.radius
+
+theorem isLegalMoveOn_def {X : Type*} [MetricSpace X] (K : Set X) (ρ : ℝ)
+    (P Q : ClosedBall X) : IsLegalMoveOn K ρ P Q =
+      (IsPosBall Q ∧ Q.center ∈ K ∧ Q.toSet ⊆ P.toSet ∧ Q.radius = ρ * P.radius) := rfl
+
+@[simp, grind =] theorem isLegalMoveOn_iff {X : Type*} [MetricSpace X] (K : Set X) (ρ : ℝ)
+    (P Q : ClosedBall X) : IsLegalMoveOn K ρ P Q ↔
+      IsPosBall Q ∧ Q.center ∈ K ∧ Q.toSet ⊆ P.toSet ∧ Q.radius = ρ * P.radius := .rfl
+
+/-- On `Set.univ`, `IsLegalMoveOn` is equivalent to `IsLegalMove`. -/
+theorem isLegalMoveOn_univ_iff {X : Type*} [MetricSpace X] (ρ : ℝ) (P Q : ClosedBall X) :
+    IsLegalMoveOn Set.univ ρ P Q ↔ IsLegalMove ρ P Q := by
+  simp only [isLegalMoveOn_iff, isLegalMove_iff, Set.mem_univ, true_and]
+
+/-- Forgetting center membership in `K` turns `IsLegalMoveOn` into `IsLegalMove`. -/
+theorem IsLegalMoveOn.isLegalMove {X : Type*} [MetricSpace X] {K : Set X} {ρ : ℝ}
+    {P Q : ClosedBall X} (h : IsLegalMoveOn K ρ P Q) : IsLegalMove ρ P Q :=
+  ⟨h.1, h.2.2⟩
+
+private lemma isLegalMoveOn_concentric {X : Type*} [MetricSpace X] {K : Set X} {ρ : ℝ}
+    {P : ClosedBall X} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hP : IsPosBall P) (hcK : P.center ∈ K) :
+    IsLegalMoveOn K ρ P ⟨P.center, ρ * P.radius⟩ :=
+  ⟨mul_pos hρ0 hP.radius_pos, hcK,
     Metric.closedBall_subset_closedBall (mul_le_of_le_one_left hP.radius_nonneg hρ1), rfl⟩
 
 /-! ### Full-history strategies, joint plays, and legality predicates -/
@@ -140,7 +179,7 @@ section StrategyOps
 variable {X : Type*} (τ : AliceStrategy X) (σ : BobStrategy X)
 
 /-- Sequence of Alice's responses under `τ` against Bob's sequence `B`. -/
-def playAlice (B : ℕ → ClosedBall X) (n : ℕ) : ClosedBall X :=
+@[expose] def playAlice (B : ℕ → ClosedBall X) (n : ℕ) : ClosedBall X :=
   τ n (fun i : Fin (n + 1) ↦ B i.val)
 
 theorem playAlice_def (B : ℕ → ClosedBall X) :
@@ -150,7 +189,7 @@ theorem playAlice_def (B : ℕ → ClosedBall X) :
     playAlice τ B n = τ n (fun i : Fin (n + 1) ↦ B i.val) := rfl
 
 /-- Finite prefix of Alice's responses under `τ` to Bob's length-`(n + 1)` prefix `B`. -/
-def prefixAlice {n : ℕ} (B : Fin (n + 1) → ClosedBall X) (k : Fin n) : ClosedBall X :=
+@[expose] def prefixAlice {n : ℕ} (B : Fin (n + 1) → ClosedBall X) (k : Fin n) : ClosedBall X :=
   τ k.val (fun i : Fin (k.val + 1) ↦ B ⟨i.val, by omega⟩)
 
 theorem prefixAlice_def {n : ℕ} (B : Fin (n + 1) → ClosedBall X) : prefixAlice τ B =
@@ -160,7 +199,8 @@ theorem prefixAlice_def {n : ℕ} (B : Fin (n + 1) → ClosedBall X) : prefixAli
     prefixAlice τ B k = τ k.val (fun i : Fin (k.val + 1) ↦ B ⟨i.val, by omega⟩) := rfl
 
 /-- Sequence of Bob's moves under `σ` against Alice's sequence `A`. -/
-def playBob (A : ℕ → ClosedBall X) (n : ℕ) : ClosedBall X := σ n (fun i : Fin n ↦ A i.val)
+@[expose] def playBob (A : ℕ → ClosedBall X) (n : ℕ) : ClosedBall X :=
+  σ n (fun i : Fin n ↦ A i.val)
 
 theorem playBob_def (A : ℕ → ClosedBall X) :
     playBob σ A = fun n ↦ σ n (fun i : Fin n ↦ A i.val) := rfl
@@ -169,7 +209,7 @@ theorem playBob_def (A : ℕ → ClosedBall X) :
     playBob σ A n = σ n (fun i : Fin n ↦ A i.val) := rfl
 
 /-- Finite prefix of Bob's moves under `σ` in response to Alice's length-`n` prefix `A`. -/
-def prefixBob {n : ℕ} (A : Fin n → ClosedBall X) (k : Fin n) : ClosedBall X :=
+@[expose] def prefixBob {n : ℕ} (A : Fin n → ClosedBall X) (k : Fin n) : ClosedBall X :=
   σ k.val (fun i : Fin k.val ↦ A ⟨i.val, by omega⟩)
 
 theorem prefixBob_def {n : ℕ} (A : Fin n → ClosedBall X) :
@@ -183,7 +223,7 @@ section JointPlay
 variable {X : Type*} (σ : BobStrategy X) (τ : AliceStrategy X)
 
 /-- Joint infinite play `n ↦ (B n, A n)` produced by Bob's strategy `σ` against Alice's `τ`. -/
-def playStrategies (n : ℕ) : ClosedBall X × ClosedBall X :=
+@[expose] def playStrategies (n : ℕ) : ClosedBall X × ClosedBall X :=
   (Nat.rec (motive := fun m ↦ Fin m → ClosedBall X × ClosedBall X) (fun i ↦ Fin.elim0 i)
     (fun m ih i ↦ if h : i.val < m then ih ⟨i.val, h⟩
       else let bn := σ m fun j : Fin m ↦ (ih j).2
@@ -243,7 +283,8 @@ section LegalityDefs
 variable {X : Type*} [MetricSpace X] (α β : ℝ)
 
 /-- Legality of a finite prefix `(B 0, A 0, ..., A (n - 1), B n)` ending with Bob's move `B n`. -/
-def IsLegalBobPrefix (n : ℕ) (B : Fin (n + 1) → ClosedBall X) (A : Fin n → ClosedBall X) : Prop :=
+@[expose] def IsLegalBobPrefix (n : ℕ) (B : Fin (n + 1) → ClosedBall X)
+    (A : Fin n → ClosedBall X) : Prop :=
   IsPosBall (B 0) ∧ (∀ k : Fin n, IsLegalMove α (B k.castSucc) (A k)) ∧
     (∀ k : Fin n, IsLegalMove β (A k) (B k.succ))
 
@@ -256,7 +297,7 @@ theorem isLegalBobPrefix_def (n : ℕ) (B : Fin (n + 1) → ClosedBall X) (A : F
       (∀ k, IsLegalMove α (B k.castSucc) (A k)) ∧ (∀ k, IsLegalMove β (A k) (B k.succ)) := .rfl
 
 /-- Legality of a finite prefix `(B 0, A 0, ..., B (n - 1), A (n - 1))` ending with Alice. -/
-def IsLegalAlicePrefix (n : ℕ) (B A : Fin n → ClosedBall X) : Prop :=
+@[expose] def IsLegalAlicePrefix (n : ℕ) (B A : Fin n → ClosedBall X) : Prop :=
   (∀ h0 : 0 < n, IsPosBall (B ⟨0, h0⟩)) ∧
     (∀ k : Fin n, IsLegalMove α (B k) (A k)) ∧
     (∀ (k : Fin n) (hk : k.val + 1 < n), IsLegalMove β (A k) (B ⟨k.val + 1, hk⟩))
@@ -272,7 +313,7 @@ theorem isLegalAlicePrefix_def (n : ℕ) (B A : Fin n → ClosedBall X) :
       (∀ (k : Fin n) (hk : k.val + 1 < n), IsLegalMove β (A k) (B ⟨k.val + 1, hk⟩)) := .rfl
 
 /-- Legality of an infinite play `(B, A)` in Schmidt's `(α, β)`-game on `X`. -/
-def IsLegalPlay (B A : ℕ → ClosedBall X) : Prop :=
+@[expose] def IsLegalPlay (B A : ℕ → ClosedBall X) : Prop :=
   IsPosBall (B 0) ∧ (∀ n, IsLegalMove α (B n) (A n)) ∧ (∀ n, IsLegalMove β (A n) (B (n + 1)))
 
 theorem isLegalPlay_def (B A : ℕ → ClosedBall X) :
@@ -284,7 +325,7 @@ theorem isLegalPlay_def (B A : ℕ → ClosedBall X) :
       (∀ n, IsLegalMove β (A n) (B (n + 1))) := .rfl
 
 /-- Alice strategy `τ` is legal for `(α, β)` if it answers every legal Bob prefix legally. -/
-def IsLegalAliceStrategy (τ : AliceStrategy X) : Prop :=
+@[expose] def IsLegalAliceStrategy (τ : AliceStrategy X) : Prop :=
   ∀ (n : ℕ) (B : Fin (n + 1) → ClosedBall X),
     IsLegalBobPrefix α β n B (prefixAlice τ B) → IsLegalMove α (B (Fin.last n)) (τ n B)
 
@@ -298,7 +339,7 @@ theorem isLegalAliceStrategy_def (τ : AliceStrategy X) : IsLegalAliceStrategy �
 
 /-- Bob strategy `σ` is legal for `(α, β)` if its start is a positive ball and every subsequent
 move is a legal `β`-move. -/
-def IsLegalBobStrategy (σ : BobStrategy X) : Prop :=
+@[expose] def IsLegalBobStrategy (σ : BobStrategy X) : Prop :=
   IsPosBall (σ 0 Fin.elim0) ∧
     ∀ (n : ℕ) (A : Fin (n + 1) → ClosedBall X),
       IsLegalAlicePrefix α β (n + 1) (prefixBob σ A) A →
@@ -312,45 +353,182 @@ theorem isLegalBobStrategy_def (σ : BobStrategy X) : IsLegalBobStrategy α β �
     IsLegalBobStrategy α β σ ↔ IsPosBall (σ 0 Fin.elim0) ∧ ∀ n A,
       IsLegalAlicePrefix α β (n + 1) (prefixBob σ A) A →
         IsLegalMove β (A (Fin.last n)) (σ (n + 1) A) := .rfl
+
 end LegalityDefs
 
-/-- The joint play of a legal Bob strategy `σ` and a legal Alice strategy `τ` is a legal play. -/
-theorem isLegalPlay_playStrategies {X : Type*} [MetricSpace X] {α β : ℝ}
+section LegalityOnDefs
+variable {X : Type*} [MetricSpace X] (K : Set X) (α β : ℝ)
+
+/-- Legality of a finite prefix `(B 0, A 0, ..., A (n - 1), B n)` on `K ⊆ X` ending with Bob's
+move `B n`. -/
+@[expose] def IsLegalBobPrefixOn (n : ℕ) (B : Fin (n + 1) → ClosedBall X)
+    (A : Fin n → ClosedBall X) : Prop :=
+  IsPosBall (B 0) ∧ (B 0).center ∈ K ∧ (∀ k : Fin n, IsLegalMoveOn K α (B k.castSucc) (A k)) ∧
+    (∀ k : Fin n, IsLegalMoveOn K β (A k) (B k.succ))
+
+theorem isLegalBobPrefixOn_def (n : ℕ) (B : Fin (n + 1) → ClosedBall X)
+    (A : Fin n → ClosedBall X) : IsLegalBobPrefixOn K α β n B A =
+      (IsPosBall (B 0) ∧ (B 0).center ∈ K ∧
+        (∀ k, IsLegalMoveOn K α (B k.castSucc) (A k)) ∧
+        (∀ k, IsLegalMoveOn K β (A k) (B k.succ))) := rfl
+
+@[simp, grind =] theorem isLegalBobPrefixOn_iff (n : ℕ) (B : Fin (n + 1) → ClosedBall X)
+    (A : Fin n → ClosedBall X) : IsLegalBobPrefixOn K α β n B A ↔
+      IsPosBall (B 0) ∧ (B 0).center ∈ K ∧ (∀ k, IsLegalMoveOn K α (B k.castSucc) (A k)) ∧
+        (∀ k, IsLegalMoveOn K β (A k) (B k.succ)) := .rfl
+
+/-- Legality of a finite prefix `(B 0, A 0, ..., B (n - 1), A (n - 1))` on `K ⊆ X` ending with
+Alice. -/
+@[expose] def IsLegalAlicePrefixOn (n : ℕ) (B A : Fin n → ClosedBall X) : Prop :=
+  (∀ h0 : 0 < n, IsPosBall (B ⟨0, h0⟩) ∧ (B ⟨0, h0⟩).center ∈ K) ∧
+    (∀ k : Fin n, IsLegalMoveOn K α (B k) (A k)) ∧
+    (∀ (k : Fin n) (hk : k.val + 1 < n), IsLegalMoveOn K β (A k) (B ⟨k.val + 1, hk⟩))
+
+theorem isLegalAlicePrefixOn_def (n : ℕ) (B A : Fin n → ClosedBall X) :
+    IsLegalAlicePrefixOn K α β n B A =
+      ((∀ h0 : 0 < n, IsPosBall (B ⟨0, h0⟩) ∧ (B ⟨0, h0⟩).center ∈ K) ∧
+        (∀ k, IsLegalMoveOn K α (B k) (A k)) ∧
+        (∀ (k : Fin n) (hk : k.val + 1 < n), IsLegalMoveOn K β (A k) (B ⟨k.val + 1, hk⟩))) := rfl
+
+@[simp, grind =] theorem isLegalAlicePrefixOn_iff (n : ℕ) (B A : Fin n → ClosedBall X) :
+    IsLegalAlicePrefixOn K α β n B A ↔
+      (∀ h0 : 0 < n, IsPosBall (B ⟨0, h0⟩) ∧ (B ⟨0, h0⟩).center ∈ K) ∧
+        (∀ k, IsLegalMoveOn K α (B k) (A k)) ∧
+        (∀ (k : Fin n) (hk : k.val + 1 < n), IsLegalMoveOn K β (A k) (B ⟨k.val + 1, hk⟩)) := .rfl
+
+/-- Legality of an infinite play `(B, A)` in Schmidt's `(α, β)`-game on `K ⊆ X`. -/
+@[expose] def IsLegalPlayOn (B A : ℕ → ClosedBall X) : Prop :=
+  IsPosBall (B 0) ∧ (B 0).center ∈ K ∧ (∀ n, IsLegalMoveOn K α (B n) (A n)) ∧
+    (∀ n, IsLegalMoveOn K β (A n) (B (n + 1)))
+
+theorem isLegalPlayOn_def (B A : ℕ → ClosedBall X) :
+    IsLegalPlayOn K α β B A = (IsPosBall (B 0) ∧ (B 0).center ∈ K ∧
+      (∀ n, IsLegalMoveOn K α (B n) (A n)) ∧ (∀ n, IsLegalMoveOn K β (A n) (B (n + 1)))) := rfl
+
+@[simp, grind =] theorem isLegalPlayOn_iff (B A : ℕ → ClosedBall X) :
+    IsLegalPlayOn K α β B A ↔ IsPosBall (B 0) ∧ (B 0).center ∈ K ∧
+      (∀ n, IsLegalMoveOn K α (B n) (A n)) ∧ (∀ n, IsLegalMoveOn K β (A n) (B (n + 1))) := .rfl
+
+/-- Alice strategy `τ` is legal for `(K, α, β)` if it answers every legal Bob prefix legally. -/
+@[expose] def IsLegalAliceStrategyOn (τ : AliceStrategy X) : Prop :=
+  ∀ (n : ℕ) (B : Fin (n + 1) → ClosedBall X),
+    IsLegalBobPrefixOn K α β n B (prefixAlice τ B) → IsLegalMoveOn K α (B (Fin.last n)) (τ n B)
+
+theorem isLegalAliceStrategyOn_def (τ : AliceStrategy X) : IsLegalAliceStrategyOn K α β τ =
+    (∀ n B, IsLegalBobPrefixOn K α β n B (prefixAlice τ B) →
+      IsLegalMoveOn K α (B (Fin.last n)) (τ n B)) := rfl
+
+@[simp, grind =] theorem isLegalAliceStrategyOn_iff (τ : AliceStrategy X) :
+    IsLegalAliceStrategyOn K α β τ ↔ ∀ n B, IsLegalBobPrefixOn K α β n B (prefixAlice τ B) →
+      IsLegalMoveOn K α (B (Fin.last n)) (τ n B) := .rfl
+
+/-- Bob strategy `σ` is legal for `(K, α, β)` if its start is a positive ball centered in `K`
+and every subsequent move is a legal `β`-move on `K`. -/
+@[expose] def IsLegalBobStrategyOn (σ : BobStrategy X) : Prop :=
+  IsPosBall (σ 0 Fin.elim0) ∧ (σ 0 Fin.elim0).center ∈ K ∧
+    ∀ (n : ℕ) (A : Fin (n + 1) → ClosedBall X),
+      IsLegalAlicePrefixOn K α β (n + 1) (prefixBob σ A) A →
+        IsLegalMoveOn K β (A (Fin.last n)) (σ (n + 1) A)
+
+theorem isLegalBobStrategyOn_def (σ : BobStrategy X) : IsLegalBobStrategyOn K α β σ =
+    (IsPosBall (σ 0 Fin.elim0) ∧ (σ 0 Fin.elim0).center ∈ K ∧ ∀ n A,
+      IsLegalAlicePrefixOn K α β (n + 1) (prefixBob σ A) A →
+        IsLegalMoveOn K β (A (Fin.last n)) (σ (n + 1) A)) := rfl
+
+@[simp, grind =] theorem isLegalBobStrategyOn_iff (σ : BobStrategy X) :
+    IsLegalBobStrategyOn K α β σ ↔ IsPosBall (σ 0 Fin.elim0) ∧ (σ 0 Fin.elim0).center ∈ K ∧
+      ∀ n A, IsLegalAlicePrefixOn K α β (n + 1) (prefixBob σ A) A →
+        IsLegalMoveOn K β (A (Fin.last n)) (σ (n + 1) A) := .rfl
+
+variable {K α β}
+
+/-- Forgetting center membership in `K` turns `IsLegalPlayOn` into `IsLegalPlay`. -/
+theorem IsLegalPlayOn.isLegalPlay {B A : ℕ → ClosedBall X} (h : IsLegalPlayOn K α β B A) :
+    IsLegalPlay α β B A :=
+  ⟨h.1, fun n ↦ (h.2.2.1 n).isLegalMove, fun n ↦ (h.2.2.2 n).isLegalMove⟩
+
+/-- On `Set.univ`, `IsLegalBobPrefixOn` is equivalent to `IsLegalBobPrefix`. -/
+theorem isLegalBobPrefixOn_univ_iff {n : ℕ} {B : Fin (n + 1) → ClosedBall X}
+    {A : Fin n → ClosedBall X} :
+    IsLegalBobPrefixOn Set.univ α β n B A ↔ IsLegalBobPrefix α β n B A := by
+  simp only [isLegalBobPrefixOn_iff, isLegalBobPrefix_iff, isLegalMoveOn_univ_iff, Set.mem_univ,
+    true_and]
+
+/-- On `Set.univ`, `IsLegalAlicePrefixOn` is equivalent to `IsLegalAlicePrefix`. -/
+theorem isLegalAlicePrefixOn_univ_iff {n : ℕ} {B A : Fin n → ClosedBall X} :
+    IsLegalAlicePrefixOn Set.univ α β n B A ↔ IsLegalAlicePrefix α β n B A := by
+  simp only [isLegalAlicePrefixOn_iff, isLegalAlicePrefix_iff, isLegalMoveOn_univ_iff,
+    Set.mem_univ, and_true]
+
+/-- On `Set.univ`, `IsLegalPlayOn` is equivalent to `IsLegalPlay`. -/
+theorem isLegalPlayOn_univ_iff {B A : ℕ → ClosedBall X} :
+    IsLegalPlayOn Set.univ α β B A ↔ IsLegalPlay α β B A := by
+  simp only [isLegalPlayOn_iff, isLegalPlay_iff, isLegalMoveOn_univ_iff, Set.mem_univ, true_and]
+
+/-- On `Set.univ`, `IsLegalAliceStrategyOn` is equivalent to `IsLegalAliceStrategy`. -/
+theorem isLegalAliceStrategyOn_univ_iff {τ : AliceStrategy X} :
+    IsLegalAliceStrategyOn Set.univ α β τ ↔ IsLegalAliceStrategy α β τ := by
+  simp only [isLegalAliceStrategyOn_iff, isLegalAliceStrategy_iff, isLegalBobPrefixOn_univ_iff,
+    isLegalMoveOn_univ_iff]
+
+/-- On `Set.univ`, `IsLegalBobStrategyOn` is equivalent to `IsLegalBobStrategy`. -/
+theorem isLegalBobStrategyOn_univ_iff {σ : BobStrategy X} :
+    IsLegalBobStrategyOn Set.univ α β σ ↔ IsLegalBobStrategy α β σ := by
+  simp only [isLegalBobStrategyOn_iff, isLegalBobStrategy_iff, isLegalAlicePrefixOn_univ_iff,
+    isLegalMoveOn_univ_iff, Set.mem_univ, true_and]
+
+end LegalityOnDefs
+
+/-- The joint play of a legal Bob strategy `σ` and a legal Alice strategy `τ` on `K` is a legal
+play on `K`. -/
+theorem isLegalPlayOn_playStrategies {X : Type*} [MetricSpace X] {K : Set X} {α β : ℝ}
     {σ : BobStrategy X} {τ : AliceStrategy X}
-    (hσ : IsLegalBobStrategy α β σ) (hτ : IsLegalAliceStrategy α β τ) :
-    IsLegalPlay α β (fun n ↦ (playStrategies σ τ n).1) (fun n ↦ (playStrategies σ τ n).2) := by
+    (hσ : IsLegalBobStrategyOn K α β σ) (hτ : IsLegalAliceStrategyOn K α β τ) :
+    IsLegalPlayOn K α β (fun n ↦ (playStrategies σ τ n).1) (fun n ↦ (playStrategies σ τ n).2) := by
   set B := fun n ↦ (playStrategies σ τ n).1; set A := fun n ↦ (playStrategies σ τ n).2
   have hB0_pos : IsPosBall (B 0) := by dsimp [B]; rw [playStrategies_zero_fst]; exact hσ.1
-  have hstep : ∀ n : ℕ, (∀ k ≤ n, IsLegalMove α (B k) (A k)) ∧
-      (∀ k < n, IsLegalMove β (A k) (B (k + 1))) := fun n ↦ by
+  have hB0_mem : (B 0).center ∈ K := by dsimp [B]; rw [playStrategies_zero_fst]; exact hσ.2.1
+  have hstep : ∀ n : ℕ, (∀ k ≤ n, IsLegalMoveOn K α (B k) (A k)) ∧
+      (∀ k < n, IsLegalMoveOn K β (A k) (B (k + 1))) := fun n ↦ by
     induction n with
     | zero =>
       refine ⟨fun k hk ↦ ?_, fun k hk ↦ absurd hk (Nat.not_lt_zero k)⟩
       obtain rfl : k = 0 := Nat.le_zero.mp hk
       simpa [A, B, playStrategies_snd_eq_playAlice] using hτ 0 (fun i ↦ B i.val)
-        ⟨by simpa only [Fin.val_zero] using hB0_pos, fun j ↦ Fin.elim0 j, fun j ↦ Fin.elim0 j⟩
+        ⟨by simpa only [Fin.val_zero] using hB0_pos, by simpa only [Fin.val_zero] using hB0_mem,
+          fun j ↦ Fin.elim0 j, fun j ↦ Fin.elim0 j⟩
     | succ n ih =>
       have hprefB : prefixBob σ (fun i : Fin (n + 1) ↦ A i.val) = fun i ↦ B i.val :=
         funext fun i ↦ by
           simpa [B, A, prefixBob_apply, playBob_apply] using
             (playStrategies_fst_eq_playBob σ τ i.val).symm
-      have hBn1 : IsLegalMove β (A n) (B (n + 1)) := by
-        simpa [B, A, playStrategies_fst_eq_playBob] using hσ.2 n (fun i ↦ A i.val)
-          (hprefB ▸ ⟨fun _ ↦ hB0_pos, fun k ↦ ih.1 k.val (Nat.lt_succ_iff.mp k.isLt),
+      have hBn1 : IsLegalMoveOn K β (A n) (B (n + 1)) := by
+        simpa [B, A, playStrategies_fst_eq_playBob] using hσ.2.2 n (fun i ↦ A i.val)
+          (hprefB ▸ ⟨fun _ ↦ ⟨hB0_pos, hB0_mem⟩, fun k ↦ ih.1 k.val (Nat.lt_succ_iff.mp k.isLt),
             fun k hk ↦ ih.2 k.val (Nat.lt_of_succ_lt_succ hk)⟩)
-      have hB_lt : ∀ k < n + 1, IsLegalMove β (A k) (B (k + 1)) := fun k hk ↦
+      have hB_lt : ∀ k < n + 1, IsLegalMoveOn K β (A k) (B (k + 1)) := fun k hk ↦
         (Nat.lt_succ_iff_lt_or_eq.mp hk).elim (ih.2 k) (fun h ↦ h ▸ hBn1)
       have hprefA : prefixAlice τ (fun i : Fin (n + 2) ↦ B i.val) = fun i ↦ A i.val :=
         funext fun i ↦ by
           simpa [A, B, prefixAlice_apply, playAlice_apply] using
             (playStrategies_snd_eq_playAlice σ τ i.val).symm
-      have hAn1 : IsLegalMove α (B (n + 1)) (A (n + 1)) := by
+      have hAn1 : IsLegalMoveOn K α (B (n + 1)) (A (n + 1)) := by
         simpa [A, B, playStrategies_snd_eq_playAlice] using hτ (n + 1) (fun i ↦ B i.val)
           (hprefA ▸ ⟨by simpa only [Fin.val_zero] using hB0_pos,
+            by simpa only [Fin.val_zero] using hB0_mem,
             fun k ↦ ih.1 k.val (Nat.lt_succ_iff.mp k.isLt), fun k ↦ hB_lt k.val k.isLt⟩)
       exact ⟨fun k hk ↦ (Nat.eq_or_lt_of_le hk).elim (fun h ↦ h ▸ hAn1)
         (fun h ↦ ih.1 k (Nat.lt_succ_iff.mp h)), hB_lt⟩
-  exact ⟨hB0_pos, fun n ↦ (hstep n).1 n le_rfl, fun n ↦ (hstep (n + 1)).2 n (Nat.lt_succ_self n)⟩
+  exact ⟨hB0_pos, hB0_mem, fun n ↦ (hstep n).1 n le_rfl,
+    fun n ↦ (hstep (n + 1)).2 n (Nat.lt_succ_self n)⟩
+
+/-- The joint play of a legal Bob strategy `σ` and a legal Alice strategy `τ` is a legal play. -/
+theorem isLegalPlay_playStrategies {X : Type*} [MetricSpace X] {α β : ℝ}
+    {σ : BobStrategy X} {τ : AliceStrategy X}
+    (hσ : IsLegalBobStrategy α β σ) (hτ : IsLegalAliceStrategy α β τ) :
+    IsLegalPlay α β (fun n ↦ (playStrategies σ τ n).1) (fun n ↦ (playStrategies σ τ n).2) :=
+  (isLegalPlayOn_playStrategies (isLegalBobStrategyOn_univ_iff.mpr hσ)
+    (isLegalAliceStrategyOn_univ_iff.mpr hτ)).isLegalPlay
 
 /-! ### Properties of legal plays and Cantor intersection in complete metric spaces -/
 
@@ -419,6 +597,15 @@ theorem IsLegalPlay.nonempty_iInter [CompleteSpace X] (hαβ : α * β < 1)
   refine ⟨x, Set.mem_iInter.mpr fun n ↦ (B n).isClosed_toSet.mem_of_tendsto hx ?_⟩
   filter_upwards [Filter.eventually_ge_atTop n] with m hm
   exact h.antitone_bob hm (ClosedBall.center_mem_toSet (h.isPosBall_bob m).radius_nonneg)
+
+/-- On a proper metric space, the intersection of a legal play is nonempty even without
+`α * β < 1`. -/
+theorem IsLegalPlay.nonempty_iInter_of_properSpace [ProperSpace X] (h : IsLegalPlay α β B A) :
+    (⋂ n, (B n).toSet).Nonempty :=
+  IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed (fun n ↦ (B n).toSet)
+    (fun n ↦ (h.2.2 n).2.1.trans (h.2.1 n).2.1)
+    (fun n ↦ (h.isPosBall_bob n).nonempty_toSet)
+    (B 0).isCompact_toSet (fun n ↦ (B n).isClosed_toSet)
 end LegalPlayProps
 
 /-- When `α * β < 1` on a complete metric space, every legal play determines a unique point in
@@ -443,7 +630,7 @@ variable {X : Type*} [MetricSpace X] [CompleteSpace X] {α β : ℝ} {B A : ℕ 
   (hplay : IsLegalPlay α β B A) (hαβ : α * β < 1)
 
 /-- The unique limit point of a legal play when `α * β < 1`. -/
-noncomputable def IsLegalPlay.limitPoint : X :=
+@[expose] noncomputable def IsLegalPlay.limitPoint : X :=
   (existsUnique_mem_iInter_of_isLegalPlay hαβ hplay).choose
 
 theorem IsLegalPlay.limitPoint_def :
@@ -475,6 +662,119 @@ theorem IsLegalPlay.iInter_alice_eq_singleton : (⋂ n, (A n).toSet) = {hplay.li
   rw [hplay.iInter_alice_eq_iInter_bob, hplay.iInter_bob_eq_singleton hαβ]
 end LimitPoint
 
+section LegalPlayOnProps
+variable {X : Type*} [MetricSpace X] {K : Set X} {α β : ℝ} {B A : ℕ → ClosedBall X}
+
+/-- Every Bob ball in a legal play on `K` has positive radius. -/
+theorem IsLegalPlayOn.isPosBall_bob (h : IsLegalPlayOn K α β B A) : ∀ n, IsPosBall (B n) :=
+  h.isLegalPlay.isPosBall_bob
+
+/-- Every Alice ball in a legal play on `K` has positive radius. -/
+theorem IsLegalPlayOn.isPosBall_alice (h : IsLegalPlayOn K α β B A) (n : ℕ) : IsPosBall (A n) :=
+  h.isLegalPlay.isPosBall_alice n
+
+/-- Every Bob ball in a legal play on `K` is centered in `K`. -/
+theorem IsLegalPlayOn.center_bob_mem (h : IsLegalPlayOn K α β B A) : ∀ n, (B n).center ∈ K
+  | 0 => h.2.1 | n + 1 => (h.2.2.2 n).2.1
+
+/-- Every Alice ball in a legal play on `K` is centered in `K`. -/
+theorem IsLegalPlayOn.center_alice_mem (h : IsLegalPlayOn K α β B A) (n : ℕ) :
+    (A n).center ∈ K := (h.2.2.1 n).2.1
+
+/-- Any legal play on `K` forces `0 < α`. -/
+theorem IsLegalPlayOn.alpha_pos (h : IsLegalPlayOn K α β B A) : 0 < α := h.isLegalPlay.alpha_pos
+
+/-- Any legal play on `K` forces `0 < β`. -/
+theorem IsLegalPlayOn.beta_pos (h : IsLegalPlayOn K α β B A) : 0 < β := h.isLegalPlay.beta_pos
+
+/-- Exact geometric formula for the radius of Bob's `n`-th ball in a legal play on `K`. -/
+theorem IsLegalPlayOn.radius_bob (h : IsLegalPlayOn K α β B A) (n : ℕ) :
+    (B n).radius = (α * β) ^ n * (B 0).radius := h.isLegalPlay.radius_bob n
+
+/-- Exact geometric formula for the radius of Alice's `n`-th ball in a legal play on `K`. -/
+theorem IsLegalPlayOn.radius_alice (h : IsLegalPlayOn K α β B A) (n : ℕ) :
+    (A n).radius = α * (α * β) ^ n * (B 0).radius := h.isLegalPlay.radius_alice n
+
+/-- Bob's balls in a legal play on `K` form a decreasing nested sequence. -/
+theorem IsLegalPlayOn.antitone_bob (h : IsLegalPlayOn K α β B A) :
+    Antitone (fun n ↦ (B n).toSet) := h.isLegalPlay.antitone_bob
+
+/-- Alice's balls in a legal play on `K` form a decreasing nested sequence. -/
+theorem IsLegalPlayOn.antitone_alice (h : IsLegalPlayOn K α β B A) :
+    Antitone (fun n ↦ (A n).toSet) := h.isLegalPlay.antitone_alice
+
+/-- Alice's and Bob's balls in a legal play on `K` share the same countable intersection. -/
+theorem IsLegalPlayOn.iInter_alice_eq_iInter_bob (h : IsLegalPlayOn K α β B A) :
+    (⋂ n, (A n).toSet) = ⋂ n, (B n).toSet := h.isLegalPlay.iInter_alice_eq_iInter_bob
+
+/-- In a complete metric space, whenever `α * β < 1`, the intersection of a legal play on `K` is
+nonempty. -/
+theorem IsLegalPlayOn.nonempty_iInter [CompleteSpace X] (hαβ : α * β < 1)
+    (h : IsLegalPlayOn K α β B A) : (⋂ n, (B n).toSet).Nonempty := h.isLegalPlay.nonempty_iInter hαβ
+
+/-- On a proper metric space, the intersection of a legal play on `K` is nonempty. -/
+theorem IsLegalPlayOn.nonempty_iInter_of_properSpace [ProperSpace X]
+    (h : IsLegalPlayOn K α β B A) : (⋂ n, (B n).toSet).Nonempty :=
+  h.isLegalPlay.nonempty_iInter_of_properSpace
+
+end LegalPlayOnProps
+
+/-- When `α * β < 1` on a complete metric space, every legal play on `K` determines a unique
+point in `⋂ n, (B n).toSet`. -/
+theorem existsUnique_mem_iInter_of_isLegalPlayOn {X : Type*} [MetricSpace X] [CompleteSpace X]
+    {K : Set X} {α β : ℝ} {B A : ℕ → ClosedBall X} (hαβ : α * β < 1)
+    (hplay : IsLegalPlayOn K α β B A) : ∃! x : X, x ∈ ⋂ n, (B n).toSet :=
+  existsUnique_mem_iInter_of_isLegalPlay hαβ hplay.isLegalPlay
+
+section LimitPointOn
+variable {X : Type*} [MetricSpace X] [CompleteSpace X] {K : Set X} {α β : ℝ}
+  {B A : ℕ → ClosedBall X} (hplay : IsLegalPlayOn K α β B A) (hαβ : α * β < 1)
+
+/-- The unique limit point of a legal play on `K` when `α * β < 1`. -/
+@[expose] noncomputable def IsLegalPlayOn.limitPoint : X := hplay.isLegalPlay.limitPoint hαβ
+
+theorem IsLegalPlayOn.limitPoint_def :
+    hplay.limitPoint hαβ = (existsUnique_mem_iInter_of_isLegalPlayOn hαβ hplay).choose := rfl
+
+/-- The limit point belongs to `⋂ n, (B n).toSet`. -/
+theorem IsLegalPlayOn.limitPoint_mem_iInter_bob : hplay.limitPoint hαβ ∈ ⋂ n, (B n).toSet :=
+  hplay.isLegalPlay.limitPoint_mem_iInter_bob hαβ
+
+/-- The limit point belongs to every Bob ball `B n`. -/
+theorem IsLegalPlayOn.limitPoint_mem_bob (n : ℕ) : hplay.limitPoint hαβ ∈ (B n).toSet :=
+  hplay.isLegalPlay.limitPoint_mem_bob hαβ n
+
+/-- The limit point belongs to every Alice ball `A n`. -/
+theorem IsLegalPlayOn.limitPoint_mem_alice (n : ℕ) : hplay.limitPoint hαβ ∈ (A n).toSet :=
+  hplay.isLegalPlay.limitPoint_mem_alice hαβ n
+
+/-- Uniqueness of the limit point: any element of `⋂ n, (B n).toSet` equals `limitPoint`. -/
+theorem IsLegalPlayOn.limitPoint_unique {x : X} (hx : x ∈ ⋂ n, (B n).toSet) :
+    x = hplay.limitPoint hαβ := hplay.isLegalPlay.limitPoint_unique hαβ hx
+
+/-- The intersection of Bob's balls equals `{limitPoint}`. -/
+theorem IsLegalPlayOn.iInter_bob_eq_singleton : (⋂ n, (B n).toSet) = {hplay.limitPoint hαβ} :=
+  hplay.isLegalPlay.iInter_bob_eq_singleton hαβ
+
+/-- The intersection of Alice's balls equals `{limitPoint}`. -/
+theorem IsLegalPlayOn.iInter_alice_eq_singleton : (⋂ n, (A n).toSet) = {hplay.limitPoint hαβ} :=
+  hplay.isLegalPlay.iInter_alice_eq_singleton hαβ
+
+/-- When `K` is closed, the limit point of every legal play on `K` lies in `K`. -/
+theorem IsLegalPlayOn.limitPoint_mem_of_isClosed (hK : IsClosed K) :
+    hplay.limitPoint hαβ ∈ K := by
+  have htend_rad : Tendsto (fun n : ℕ ↦ (α * β) ^ n * (B 0).radius) atTop (𝓝 0) := by
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one
+      (mul_nonneg hplay.alpha_pos.le hplay.beta_pos.le) hαβ).mul_const (B 0).radius
+  have htend_dist : Tendsto (fun n ↦ dist (B n).center (hplay.limitPoint hαβ)) atTop (𝓝 0) :=
+    squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ by
+      rw [dist_comm, ← hplay.radius_bob n]
+      exact ClosedBall.mem_toSet_iff.mp (hplay.limitPoint_mem_bob hαβ n)) htend_rad
+  exact hK.mem_of_tendsto (tendsto_iff_dist_tendsto_zero.mpr htend_dist)
+    (Eventually.of_forall hplay.center_bob_mem)
+
+end LimitPointOn
+
 /-! ### Winning predicates, density, and basic closure properties -/
 
 section WinningDefs
@@ -482,7 +782,7 @@ variable {X : Type*} [MetricSpace X]
 
 /-- Alice strategy `τ` is winning for `(α, β, S)` if it is legal and forces every legal play's
 intersection to meet `S`. -/
-def IsWinningAliceStrategy (α β : ℝ) (S : Set X) (τ : AliceStrategy X) : Prop :=
+@[expose] def IsWinningAliceStrategy (α β : ℝ) (S : Set X) (τ : AliceStrategy X) : Prop :=
   IsLegalAliceStrategy α β τ ∧
     ∀ B, IsLegalPlay α β B (playAlice τ B) → ((⋂ n, (B n).toSet) ∩ S).Nonempty
 
@@ -495,7 +795,7 @@ theorem isWinningAliceStrategy_def (α β : ℝ) (S : Set X) (τ : AliceStrategy
       ∀ B, IsLegalPlay α β B (playAlice τ B) → ((⋂ n, (B n).toSet) ∩ S).Nonempty := .rfl
 
 /-- `S` is `(α, β)`-winning in Schmidt's game on `X` if Alice has a winning strategy. -/
-def IsSchmidtWinning (α β : ℝ) (S : Set X) : Prop :=
+@[expose] def IsSchmidtWinning (α β : ℝ) (S : Set X) : Prop :=
   ∃ τ : AliceStrategy X, IsWinningAliceStrategy α β S τ
 
 theorem isSchmidtWinning_def (α β : ℝ) (S : Set X) :
@@ -505,7 +805,7 @@ theorem isSchmidtWinning_def (α β : ℝ) (S : Set X) :
     IsSchmidtWinning α β S ↔ ∃ τ : AliceStrategy X, IsWinningAliceStrategy α β S τ := .rfl
 
 /-- `S` is `α`-winning in Schmidt's game on `X` if it is `(α, β)`-winning for every `β ∈ (0, 1)`. -/
-def IsAlphaWinning (α : ℝ) (S : Set X) : Prop :=
+@[expose] def IsAlphaWinning (α : ℝ) (S : Set X) : Prop :=
   ∀ β : ℝ, 0 < β → β < 1 → IsSchmidtWinning α β S
 
 theorem isAlphaWinning_def (α : ℝ) (S : Set X) :
@@ -515,14 +815,66 @@ theorem isAlphaWinning_def (α : ℝ) (S : Set X) :
     IsAlphaWinning α S ↔ ∀ β : ℝ, 0 < β → β < 1 → IsSchmidtWinning α β S := .rfl
 
 /-- `S` is winning in Schmidt's game on `X` if it is `α`-winning for some `α ∈ (0, 1)`. -/
-def IsWinning (S : Set X) : Prop := ∃ α : ℝ, 0 < α ∧ α < 1 ∧ IsAlphaWinning α S
+@[expose] def IsWinning (S : Set X) : Prop := ∃ α : ℝ, 0 < α ∧ α < 1 ∧ IsAlphaWinning α S
 
 theorem isWinning_def (S : Set X) :
     IsWinning S = ∃ α : ℝ, 0 < α ∧ α < 1 ∧ IsAlphaWinning α S := rfl
 
 @[simp, grind =] theorem isWinning_iff (S : Set X) :
     IsWinning S ↔ ∃ α : ℝ, 0 < α ∧ α < 1 ∧ IsAlphaWinning α S := .rfl
+
 end WinningDefs
+
+section WinningOnDefs
+variable {X : Type*} [MetricSpace X] (K : Set X)
+
+/-- Alice strategy `τ` is winning for `(K, α, β, E)` if it is legal on `K` and forces every legal
+play's intersection into `E`. -/
+@[expose] def IsWinningAliceStrategyOn (α β : ℝ) (E : Set X) (τ : AliceStrategy X) : Prop :=
+  IsLegalAliceStrategyOn K α β τ ∧
+    ∀ B, IsLegalPlayOn K α β B (playAlice τ B) → (⋂ n, (B n).toSet) ⊆ E
+
+theorem isWinningAliceStrategyOn_def (α β : ℝ) (E : Set X) (τ : AliceStrategy X) :
+    IsWinningAliceStrategyOn K α β E τ = (IsLegalAliceStrategyOn K α β τ ∧
+      ∀ B, IsLegalPlayOn K α β B (playAlice τ B) → (⋂ n, (B n).toSet) ⊆ E) := rfl
+
+@[simp, grind =] theorem isWinningAliceStrategyOn_iff (α β : ℝ) (E : Set X)
+    (τ : AliceStrategy X) : IsWinningAliceStrategyOn K α β E τ ↔
+      IsLegalAliceStrategyOn K α β τ ∧
+        ∀ B, IsLegalPlayOn K α β B (playAlice τ B) → (⋂ n, (B n).toSet) ⊆ E := .rfl
+
+/-- `E` is `(α, β)`-winning on `K` if Alice has a winning strategy for `(K, α, β, E)`. -/
+@[expose] def IsSchmidtWinningOn (α β : ℝ) (E : Set X) : Prop :=
+  ∃ τ : AliceStrategy X, IsWinningAliceStrategyOn K α β E τ
+
+theorem isSchmidtWinningOn_def (α β : ℝ) (E : Set X) :
+    IsSchmidtWinningOn K α β E = ∃ τ : AliceStrategy X, IsWinningAliceStrategyOn K α β E τ := rfl
+
+@[simp, grind =] theorem isSchmidtWinningOn_iff (α β : ℝ) (E : Set X) :
+    IsSchmidtWinningOn K α β E ↔
+      ∃ τ : AliceStrategy X, IsWinningAliceStrategyOn K α β E τ := .rfl
+
+/-- `E` is `α`-winning on `K` if it is `(α, β)`-winning on `K` for every `β ∈ (0, 1)`. -/
+@[expose] def IsAlphaWinningOn (α : ℝ) (E : Set X) : Prop :=
+  ∀ β : ℝ, 0 < β → β < 1 → IsSchmidtWinningOn K α β E
+
+theorem isAlphaWinningOn_def (α : ℝ) (E : Set X) :
+    IsAlphaWinningOn K α E = ∀ β : ℝ, 0 < β → β < 1 → IsSchmidtWinningOn K α β E := rfl
+
+@[simp, grind =] theorem isAlphaWinningOn_iff (α : ℝ) (E : Set X) :
+    IsAlphaWinningOn K α E ↔ ∀ β : ℝ, 0 < β → β < 1 → IsSchmidtWinningOn K α β E := .rfl
+
+/-- `E` is winning on `K` if it is `α`-winning on `K` for some `α ∈ (0, 1)`. -/
+@[expose] def IsWinningOn (E : Set X) : Prop :=
+  ∃ α : ℝ, 0 < α ∧ α < 1 ∧ IsAlphaWinningOn K α E
+
+theorem isWinningOn_def (E : Set X) :
+    IsWinningOn K E = ∃ α : ℝ, 0 < α ∧ α < 1 ∧ IsAlphaWinningOn K α E := rfl
+
+@[simp, grind =] theorem isWinningOn_iff (E : Set X) :
+    IsWinningOn K E ↔ ∃ α : ℝ, 0 < α ∧ α < 1 ∧ IsAlphaWinningOn K α E := .rfl
+
+end WinningOnDefs
 
 section BasicWinningProps
 variable {X : Type*} [MetricSpace X] {S T : Set X} {α β : ℝ}
@@ -569,23 +921,31 @@ theorem isAlphaWinning_univ [CompleteSpace X] (hα0 : 0 < α) (hα1 : α ≤ 1) 
 theorem isWinning_univ [CompleteSpace X] : IsWinning (Set.univ : Set X) :=
   ⟨1 / 2, by norm_num, by norm_num, isAlphaWinning_univ (by norm_num) (by norm_num)⟩
 
+private def concentricBob {X : Type*} (x₀ : X) (r₀ β : ℝ) : BobStrategy X
+  | 0, _ => ⟨x₀, r₀⟩
+  | m + 1, A => ⟨(A (Fin.last m)).center, β * (A (Fin.last m)).radius⟩
+
+private lemma isLegalBobStrategy_concentricBob {X : Type*} [MetricSpace X] {α β r₀ : ℝ}
+    (x₀ : X) (hr₀ : 0 < r₀) (hβ0 : 0 < β) (hβ1 : β ≤ 1) :
+    IsLegalBobStrategy α β (concentricBob x₀ r₀ β) :=
+  ⟨hr₀, fun m _ hpre ↦ isLegalMove_concentric hβ0 hβ1 (hpre.2.1 (Fin.last m)).1⟩
+
+private lemma isLegalBobStrategyOn_concentricBob {X : Type*} [MetricSpace X] {K : Set X}
+    {α β r₀ : ℝ} {x₀ : X} (hx₀ : x₀ ∈ K) (hr₀ : 0 < r₀) (hβ0 : 0 < β) (hβ1 : β ≤ 1) :
+    IsLegalBobStrategyOn K α β (concentricBob x₀ r₀ β) :=
+  ⟨hr₀, hx₀, fun m _ hpre ↦
+    isLegalMoveOn_concentric hβ0 hβ1 (hpre.2.1 (Fin.last m)).1 (hpre.2.1 (Fin.last m)).2.1⟩
+
 /-- On any nonempty metric space, `∅` is never `(α, β)`-winning when `0 < β ≤ 1`. -/
 theorem not_isSchmidtWinning_empty [Nonempty X] (hβ0 : 0 < β) (hβ1 : β ≤ 1) :
     ¬ IsSchmidtWinning α β (∅ : Set X) := by
-  rintro ⟨τ, hleg, hwin⟩
-  obtain ⟨x₀⟩ := ‹Nonempty X›
-  let σ : BobStrategy X := fun n ↦ match n with
-    | 0 => fun _ ↦ ⟨x₀, 1⟩
-    | m + 1 => fun A ↦ ⟨(A (Fin.last m)).center, β * (A (Fin.last m)).radius⟩
-  have hσ : IsLegalBobStrategy α β σ :=
-    ⟨by rw [isPosBall_iff]; dsimp [σ]; norm_num, fun m A hpre ↦
-      isLegalMove_concentric hβ0 hβ1 (hpre.2.1 (Fin.last m)).1⟩
-  have hplay := isLegalPlay_playStrategies hσ hleg
-  have hAeq : (fun n ↦ (playStrategies σ τ n).2) =
-      playAlice τ (fun n ↦ (playStrategies σ τ n).1) :=
-    funext fun n ↦ playStrategies_snd_eq_playAlice σ τ n
-  obtain ⟨_, _, hx⟩ := hwin _ (hAeq ▸ hplay)
-  exact hx
+  rintro ⟨τ, hleg, hwin⟩; obtain ⟨x₀⟩ := ‹Nonempty X›
+  have hplay := isLegalPlay_playStrategies (isLegalBobStrategy_concentricBob x₀ one_pos hβ0 hβ1)
+    hleg
+  have hAeq : (fun n ↦ (playStrategies (concentricBob x₀ 1 β) τ n).2) =
+      playAlice τ (fun n ↦ (playStrategies (concentricBob x₀ 1 β) τ n).1) :=
+    funext fun n ↦ playStrategies_snd_eq_playAlice _ τ n
+  obtain ⟨_, _, hx⟩ := hwin _ (hAeq ▸ hplay); exact hx
 
 /-- On any nonempty metric space, `∅` is never `α`-winning. -/
 theorem not_isAlphaWinning_empty [Nonempty X] : ¬ IsAlphaWinning α (∅ : Set X) :=
@@ -600,16 +960,10 @@ theorem not_isWinning_empty [Nonempty X] : ¬ IsWinning (∅ : Set X) :=
 every nonempty open set in `X`, hence `S` is dense in `X`. -/
 theorem IsSchmidtWinning.dense (hβ0 : 0 < β) (hβ1 : β ≤ 1) (hS : IsSchmidtWinning α β S) :
     Dense S := by
-  rw [Metric.dense_iff]
-  intro x r hr
-  obtain ⟨τ, hleg, hwin⟩ := hS
-  let σ : BobStrategy X := fun n ↦ match n with
-    | 0 => fun _ ↦ ⟨x, r / 2⟩
-    | m + 1 => fun A ↦ ⟨(A (Fin.last m)).center, β * (A (Fin.last m)).radius⟩
-  have hσ : IsLegalBobStrategy α β σ :=
-    ⟨by rw [isPosBall_iff]; dsimp [σ]; positivity, fun m A hpre ↦
-      isLegalMove_concentric hβ0 hβ1 (hpre.2.1 (Fin.last m)).1⟩
-  have hplay := isLegalPlay_playStrategies hσ hleg
+  rw [Metric.dense_iff]; intro x r hr; obtain ⟨τ, hleg, hwin⟩ := hS
+  let σ := concentricBob x (r / 2) β
+  have hplay := isLegalPlay_playStrategies
+    (isLegalBobStrategy_concentricBob x (half_pos hr) hβ0 hβ1) hleg
   have hAeq : (fun n ↦ (playStrategies σ τ n).2) =
       playAlice τ (fun n ↦ (playStrategies σ τ n).1) :=
     funext fun n ↦ playStrategies_snd_eq_playAlice σ τ n
@@ -637,48 +991,214 @@ theorem exists_isWinning (X : Type*) [MetricSpace X] [CompleteSpace X] :
 theorem exists_not_isWinning (X : Type*) [MetricSpace X] [Nonempty X] :
     ∃ S : Set X, ¬ IsWinning S := ⟨∅, not_isWinning_empty⟩
 
+section BasicWinningOnProps
+variable {X : Type*} [MetricSpace X] {K E F : Set X} {α β : ℝ}
+
+/-- `(α, β)`-winning on `K` is upward-closed under set inclusion. -/
+theorem IsSchmidtWinningOn.mono_set (hE : IsSchmidtWinningOn K α β E) (hEF : E ⊆ F) :
+    IsSchmidtWinningOn K α β F :=
+  let ⟨τ, hleg, hwin⟩ := hE; ⟨τ, hleg, fun B hplay ↦ (hwin B hplay).trans hEF⟩
+
+/-- `α`-winning on `K` is upward-closed under set inclusion. -/
+theorem IsAlphaWinningOn.mono_set (hE : IsAlphaWinningOn K α E) (hEF : E ⊆ F) :
+    IsAlphaWinningOn K α F := fun β hβ0 hβ1 ↦ (hE β hβ0 hβ1).mono_set hEF
+
+/-- Winning on `K` is upward-closed under set inclusion. -/
+theorem IsWinningOn.mono_set (hE : IsWinningOn K E) (hEF : E ⊆ F) : IsWinningOn K F :=
+  let ⟨α, hα0, hα1, h⟩ := hE; ⟨α, hα0, hα1, h.mono_set hEF⟩
+
+/-- The whole space `Set.univ` is `(α, β)`-winning on any `K` for `0 < α ≤ 1`. -/
+theorem isSchmidtWinningOn_univ (hα0 : 0 < α) (hα1 : α ≤ 1) :
+    IsSchmidtWinningOn K α β (Set.univ : Set X) := by
+  refine ⟨fun n B ↦ ⟨(B (Fin.last n)).center, α * (B (Fin.last n)).radius⟩,
+    fun n B hpre ↦ ?_, fun _ _ ↦ Set.subset_univ _⟩
+  cases n with
+  | zero => exact isLegalMoveOn_concentric hα0 hα1 hpre.1 hpre.2.1
+  | succ m =>
+    simpa only [Fin.succ_last] using isLegalMoveOn_concentric hα0 hα1
+      (hpre.2.2.2 (Fin.last m)).1 (hpre.2.2.2 (Fin.last m)).2.1
+
+/-- The whole space `Set.univ` is `α`-winning on any `K` for `0 < α ≤ 1`. -/
+theorem isAlphaWinningOn_univ (hα0 : 0 < α) (hα1 : α ≤ 1) :
+    IsAlphaWinningOn K α (Set.univ : Set X) := fun _ _ _ ↦ isSchmidtWinningOn_univ hα0 hα1
+
+/-- The whole space `Set.univ` is winning on any `K`. -/
+theorem isWinningOn_univ : IsWinningOn K (Set.univ : Set X) :=
+  ⟨1 / 2, by norm_num, by norm_num, isAlphaWinningOn_univ (by norm_num) (by norm_num)⟩
+
+private lemma empty_not_winningOn_of_nonempty {X : Type*} [MetricSpace X] {K : Set X} {α β : ℝ}
+    (hK : K.Nonempty) (hβ0 : 0 < β) (hβ1 : β ≤ 1)
+    (hwin : IsSchmidtWinningOn K α β (∅ : Set X))
+    (hne : ∀ {B A : ℕ → ClosedBall X}, IsLegalPlayOn K α β B A → (⋂ n, (B n).toSet).Nonempty) :
+    False := by
+  obtain ⟨τ, hleg, hwin_τ⟩ := hwin; obtain ⟨x₀, hx₀⟩ := hK
+  let σ := concentricBob x₀ 1 β
+  have hplay := isLegalPlayOn_playStrategies
+    (isLegalBobStrategyOn_concentricBob hx₀ one_pos hβ0 hβ1) hleg
+  have hAeq : (fun n ↦ (playStrategies σ τ n).2) =
+      playAlice τ (fun n ↦ (playStrategies σ τ n).1) :=
+    funext fun n ↦ playStrategies_snd_eq_playAlice σ τ n
+  obtain ⟨_, hx⟩ := hne hplay; exact hwin_τ _ (hAeq ▸ hplay) hx
+
+/-- On a proper metric space, for any nonempty set `K`, the empty set is never `(α, β)`-winning
+when `0 < β ≤ 1`. -/
+theorem not_isSchmidtWinningOn_empty [ProperSpace X] (hK : K.Nonempty) (hβ0 : 0 < β)
+    (hβ1 : β ≤ 1) : ¬ IsSchmidtWinningOn K α β (∅ : Set X) :=
+  fun hwin ↦ empty_not_winningOn_of_nonempty hK hβ0 hβ1 hwin
+    (fun hplay ↦ hplay.nonempty_iInter_of_properSpace)
+
+/-- On a complete metric space, for any nonempty set `K`, the empty set is never `(α, β)`-winning
+when `0 < β ≤ 1` and `α * β < 1`. -/
+theorem not_isSchmidtWinningOn_empty_of_lt_one [CompleteSpace X] (hK : K.Nonempty) (hβ0 : 0 < β)
+    (hβ1 : β ≤ 1) (hαβ : α * β < 1) : ¬ IsSchmidtWinningOn K α β (∅ : Set X) :=
+  fun hwin ↦ empty_not_winningOn_of_nonempty hK hβ0 hβ1 hwin (fun hplay ↦ hplay.nonempty_iInter hαβ)
+
+/-- On a proper metric space, for any nonempty set `K`, `∅` is never `α`-winning. -/
+theorem not_isAlphaWinningOn_empty [ProperSpace X] (hK : K.Nonempty) :
+    ¬ IsAlphaWinningOn K α (∅ : Set X) :=
+  fun h ↦ not_isSchmidtWinningOn_empty hK (by norm_num) (by norm_num)
+    (h (1 / 2) (by norm_num) (by norm_num))
+
+/-- On a complete metric space, for any nonempty set `K`, `∅` is never `α`-winning. -/
+theorem not_isAlphaWinningOn_empty_of_completeSpace [CompleteSpace X] (hK : K.Nonempty) :
+    ¬ IsAlphaWinningOn K α (∅ : Set X) := fun h ↦ by
+  let β : ℝ := min (1 / 2) (1 / (2 * max α 1))
+  have hmax : (1 : ℝ) ≤ max α 1 := le_max_right _ _
+  have hβ0 : 0 < β := lt_min (by norm_num) (by positivity)
+  have hβ1 : β < 1 := (min_le_left _ _).trans_lt (by norm_num)
+  have hαβ : α * β < 1 := by
+    by_cases hα0 : α ≤ 0
+    · exact (mul_nonpos_of_nonpos_of_nonneg hα0 hβ0.le).trans_lt one_pos
+    · have h1 : α * β ≤ α * (1 / (2 * max α 1)) :=
+        mul_le_mul_of_nonneg_left (min_le_right _ _) (not_le.mp hα0).le
+      have h2 := mul_le_mul_of_nonneg_right (le_max_left α 1)
+        (by positivity : 0 ≤ 1 / (2 * max α 1))
+      have h3 : max α 1 * (1 / (2 * max α 1)) = 1 / 2 := by
+        field_simp [(zero_lt_one.trans_le hmax).ne']
+      linarith [h1.trans h2]
+  exact not_isSchmidtWinningOn_empty_of_lt_one hK hβ0 hβ1.le hαβ (h β hβ0 hβ1)
+
+/-- On a proper metric space, for any nonempty set `K`, `∅` is never winning. -/
+theorem not_isWinningOn_empty [ProperSpace X] (hK : K.Nonempty) : ¬ IsWinningOn K (∅ : Set X) :=
+  fun ⟨_, _, _, h⟩ ↦ not_isAlphaWinningOn_empty hK h
+
+/-- On a complete metric space, for any nonempty set `K`, `∅` is never winning. -/
+theorem not_isWinningOn_empty_of_completeSpace [CompleteSpace X] (hK : K.Nonempty) :
+    ¬ IsWinningOn K (∅ : Set X) :=
+  fun ⟨_, _, _, h⟩ ↦ not_isAlphaWinningOn_empty_of_completeSpace hK h
+
+/-- Positive witness: on any metric space `X`, `Set.univ` is winning on `Set.univ`. -/
+theorem exists_isWinningOn_univ (X : Type*) [MetricSpace X] :
+    ∃ E : Set X, IsWinningOn Set.univ E := ⟨Set.univ, isWinningOn_univ⟩
+
+/-- Negative witness: on any nonempty complete metric space `X`, `∅` is not winning on
+`Set.univ`. -/
+theorem exists_not_isWinningOn_univ (X : Type*) [MetricSpace X] [CompleteSpace X] [Nonempty X] :
+    ∃ E : Set X, ¬ IsWinningOn Set.univ E :=
+  ⟨∅, not_isWinningOn_empty_of_completeSpace Set.univ_nonempty⟩
+
+/-- On a complete metric space, for `α ≤ 1`, `α`-winning coincides with `α`-winning on
+`Set.univ`. -/
+theorem isAlphaWinning_iff_isAlphaWinningOn_univ [CompleteSpace X] {α : ℝ} (hα1 : α ≤ 1)
+    {S : Set X} : IsAlphaWinning α S ↔ IsAlphaWinningOn Set.univ α S := by
+  constructor <;> intro h β hβ0 hβ1 <;> obtain ⟨τ, hleg, hwin⟩ := h β hβ0 hβ1 <;>
+    have hαβ : α * β < 1 := (mul_le_of_le_one_left hβ0.le hα1).trans_lt hβ1
+  · exact ⟨τ, isLegalAliceStrategyOn_univ_iff.mpr hleg, fun B hplay ↦
+      (hplay.isLegalPlay.iInter_inter_nonempty_iff_subset hαβ).mp (hwin B hplay.isLegalPlay)⟩
+  · exact ⟨τ, isLegalAliceStrategyOn_univ_iff.mp hleg, fun B hplay ↦
+      (hplay.iInter_inter_nonempty_iff_subset hαβ).mpr (hwin B (isLegalPlayOn_univ_iff.mpr hplay))⟩
+
+/-- On a complete metric space, `IsWinning S` coincides with `IsWinningOn Set.univ S`. -/
+theorem isWinning_iff_isWinningOn_univ [CompleteSpace X] {S : Set X} :
+    IsWinning S ↔ IsWinningOn Set.univ S := by
+  constructor <;> rintro ⟨α, hα0, hα1, h⟩
+  · exact ⟨α, hα0, hα1, (isAlphaWinning_iff_isAlphaWinningOn_univ hα1.le).mp h⟩
+  · exact ⟨α, hα0, hα1, (isAlphaWinning_iff_isAlphaWinningOn_univ hα1.le).mpr h⟩
+
+end BasicWinningOnProps
+
 /-! ### Monotonicity in $\alpha$ -/
 
 section MonotonicityAlpha
 private def shrinkStrategy {X : Type*} (α' : ℝ) (τ : AliceStrategy X) : AliceStrategy X :=
   fun n B ↦ ⟨(τ n B).center, α' * (B (Fin.last n)).radius⟩
 
-private lemma isPosBall_bob_prefix {X : Type*} [MetricSpace X] {α β : ℝ}
+private lemma isPosBall_bob_prefixOn {X : Type*} [MetricSpace X] {K : Set X} {α β : ℝ}
     {n : ℕ} {B : Fin (n + 1) → ClosedBall X} {A : Fin n → ClosedBall X}
-    (hpre : IsLegalBobPrefix α β n B A) (i : Fin (n + 1)) : IsPosBall (B i) := by
-  cases i using Fin.cases with | zero => exact hpre.1 | succ k => exact (hpre.2.2 k).1
+    (hpre : IsLegalBobPrefixOn K α β n B A) (i : Fin (n + 1)) : IsPosBall (B i) :=
+  Fin.cases hpre.1 (fun k ↦ (hpre.2.2.2 k).1) i
 
-private lemma shrinkStrategy_subset {X : Type*} [MetricSpace X]
+private lemma center_bob_prefixOn_mem {X : Type*} [MetricSpace X] {K : Set X} {α β : ℝ}
+    {n : ℕ} {B : Fin (n + 1) → ClosedBall X} {A : Fin n → ClosedBall X}
+    (hpre : IsLegalBobPrefixOn K α β n B A) (i : Fin (n + 1)) : (B i).center ∈ K :=
+  Fin.cases hpre.2.1 (fun k ↦ (hpre.2.2.2 k).2.1) i
+
+private lemma shrinkStrategy_subset {X : Type*} [MetricSpace X] {K : Set X}
     {α' α : ℝ} (hle : α' ≤ α) {τ : AliceStrategy X} {n : ℕ} {B : Fin (n + 1) → ClosedBall X}
-    (hpos : IsPosBall (B (Fin.last n))) (hm : IsLegalMove α (B (Fin.last n)) (τ n B)) :
+    (hpos : IsPosBall (B (Fin.last n))) (hm : IsLegalMoveOn K α (B (Fin.last n)) (τ n B)) :
     (shrinkStrategy α' τ n B).toSet ⊆ (τ n B).toSet :=
-  Metric.closedBall_subset_closedBall (hm.2.2 ▸ mul_le_mul_of_nonneg_right hle hpos.radius_nonneg)
+  Metric.closedBall_subset_closedBall
+    (hm.2.2.2 ▸ mul_le_mul_of_nonneg_right hle hpos.radius_nonneg)
 
-private lemma isLegalBobPrefix_of_shrinkStrategy {X : Type*} [MetricSpace X]
+private lemma isLegalBobPrefixOn_of_shrinkStrategy {X : Type*} [MetricSpace X] {K : Set X}
     {α' α β' : ℝ} (hα'0 : 0 < α') (hle : α' ≤ α) {τ : AliceStrategy X}
-    (hτ : IsLegalAliceStrategy α ((α' / α) * β') τ) :
+    (hτ : IsLegalAliceStrategyOn K α ((α' / α) * β') τ) :
     ∀ (n : ℕ) (B : Fin (n + 1) → ClosedBall X),
-      IsLegalBobPrefix α' β' n B (prefixAlice (shrinkStrategy α' τ) B) →
-      IsLegalBobPrefix α ((α' / α) * β') n B (prefixAlice τ B) := by
+      IsLegalBobPrefixOn K α' β' n B (prefixAlice (shrinkStrategy α' τ) B) →
+      IsLegalBobPrefixOn K α ((α' / α) * β') n B (prefixAlice τ B) := by
   have hα0 : 0 < α := lt_of_lt_of_le hα'0 hle
   intro n; induction n with
-  | zero => intro B hpre'; exact ⟨hpre'.1, fun k ↦ Fin.elim0 k, fun k ↦ Fin.elim0 k⟩
+  | zero => intro B hpre'; exact ⟨hpre'.1, hpre'.2.1, fun k ↦ Fin.elim0 k, fun k ↦ Fin.elim0 k⟩
   | succ n ih =>
     intro B hpre'; let Binit : Fin (n + 1) → ClosedBall X := fun i ↦ B i.castSucc
-    have hpre'_init : IsLegalBobPrefix α' β' n Binit (prefixAlice (shrinkStrategy α' τ) Binit) :=
-      ⟨hpre'.1, fun k ↦ hpre'.2.1 k.castSucc, fun k ↦ hpre'.2.2 k.castSucc⟩
+    have hpre'_init : IsLegalBobPrefixOn K α' β' n Binit
+        (prefixAlice (shrinkStrategy α' τ) Binit) :=
+      ⟨hpre'.1, hpre'.2.1, fun k ↦ hpre'.2.2.1 k.castSucc, fun k ↦ hpre'.2.2.2 k.castSucc⟩
     have hpre_init := ih Binit hpre'_init
-    have hAn : IsLegalMove α (Binit (Fin.last n)) (τ n Binit) := hτ n Binit hpre_init
-    have hsub_n := shrinkStrategy_subset hle (isPosBall_bob_prefix hpre'_init (Fin.last n)) hAn
-    have hBn1' := hpre'.2.2 (Fin.last n)
-    have hBn1 : IsLegalMove ((α' / α) * β') (τ n Binit) (B (Fin.last n).succ) := by
-      refine ⟨hBn1'.1, hBn1'.2.1.trans hsub_n, ?_⟩
+    have hAn : IsLegalMoveOn K α (Binit (Fin.last n)) (τ n Binit) := hτ n Binit hpre_init
+    have hsub_n := shrinkStrategy_subset hle (isPosBall_bob_prefixOn hpre'_init (Fin.last n)) hAn
+    have hBn1' := hpre'.2.2.2 (Fin.last n)
+    have hBn1 : IsLegalMoveOn K ((α' / α) * β') (τ n Binit) (B (Fin.last n).succ) := by
+      refine ⟨hBn1'.1, hBn1'.2.1, hBn1'.2.2.1.trans hsub_n, ?_⟩
       have hrad_sh : (prefixAlice (shrinkStrategy α' τ) B (Fin.last n)).radius =
           α' * (Binit (Fin.last n)).radius := rfl
-      rw [hBn1'.2.2, hrad_sh, hAn.2.2]; have hαne := hα0.ne'; field_simp [hαne]
-    refine ⟨hpre'.1, fun k ↦ ?_, fun k ↦ ?_⟩
-    · cases k using Fin.lastCases with | last => exact hAn | cast j => exact hpre_init.2.1 j
-    · cases k using Fin.lastCases with | last => exact hBn1 | cast j => exact hpre_init.2.2 j
+      rw [hBn1'.2.2.2, hrad_sh, hAn.2.2.2]; have hαne := hα0.ne'; field_simp [hαne]
+    refine ⟨hpre'.1, hpre'.2.1, fun k ↦ ?_, fun k ↦ ?_⟩
+    · cases k using Fin.lastCases with
+      | last => exact hAn
+      | cast j => exact hpre_init.2.2.1 j
+    · cases k using Fin.lastCases with
+      | last => exact hBn1
+      | cast j => exact hpre_init.2.2.2 j
+
+/-- If $0 < \alpha' \le \alpha$ and $E$ is $(\alpha, (\alpha'/\alpha)\beta')$-winning on `K`,
+then $E$ is $(\alpha', \beta')$-winning on `K`. -/
+theorem IsSchmidtWinningOn.of_le_alpha_mul {X : Type*} [MetricSpace X] {K E : Set X}
+    {α' α β' : ℝ} (hα'0 : 0 < α') (hle : α' ≤ α)
+    (h : IsSchmidtWinningOn K α ((α' / α) * β') E) : IsSchmidtWinningOn K α' β' E := by
+  obtain ⟨τ, hleg, hwin⟩ := h
+  refine ⟨shrinkStrategy α' τ, fun n B hpre' ↦ ?_, fun B hplay' ↦ ?_⟩
+  · have hm := hleg n B (isLegalBobPrefixOn_of_shrinkStrategy hα'0 hle hleg n B hpre')
+    have hpos := isPosBall_bob_prefixOn hpre' (Fin.last n)
+    exact ⟨mul_pos hα'0 hpos.radius_pos, hm.2.1,
+      (shrinkStrategy_subset hle hpos hm).trans hm.2.2.1, rfl⟩
+  · have hpref : ∀ n : ℕ, IsLegalBobPrefixOn K α ((α' / α) * β') n (fun i : Fin (n + 1) ↦ B i.val)
+        (prefixAlice τ (fun i : Fin (n + 1) ↦ B i.val)) := fun n ↦
+      isLegalBobPrefixOn_of_shrinkStrategy hα'0 hle hleg n (fun i ↦ B i.val)
+        ⟨hplay'.1, hplay'.2.1, fun k ↦ hplay'.2.2.1 k.val, fun k ↦ hplay'.2.2.2 k.val⟩
+    exact hwin B ⟨hplay'.1, hplay'.2.1, fun n ↦ (hpref (n + 1)).2.2.1 (Fin.last n),
+      fun n ↦ (hpref (n + 1)).2.2.2 (Fin.last n)⟩
+
+/-- **Monotonicity in $\alpha$**: if $0 < \alpha' \le \alpha$ and $E$ is $\alpha$-winning on `K`,
+then $E$ is $\alpha'$-winning on `K`. -/
+theorem IsAlphaWinningOn.mono_alpha {X : Type*} [MetricSpace X] {K E : Set X}
+    {α' α : ℝ} (hα'0 : 0 < α') (hle : α' ≤ α) (h : IsAlphaWinningOn K α E) :
+    IsAlphaWinningOn K α' E := by
+  have hα0 : 0 < α := lt_of_lt_of_le hα'0 hle
+  intro β' hβ'0 hβ'1
+  exact (h ((α' / α) * β') (mul_pos (div_pos hα'0 hα0) hβ'0)
+    ((mul_le_of_le_one_left hβ'0.le ((div_le_one hα0).mpr hle)).trans_lt hβ'1)).of_le_alpha_mul
+    hα'0 hle
 
 /-- If $0 < \alpha' \le \alpha$ and $S$ is $(\alpha, (\alpha'/\alpha)\beta')$-winning,
 then $S$ is $(\alpha', \beta')$-winning. -/
@@ -686,16 +1206,21 @@ theorem IsSchmidtWinning.of_le_alpha_mul {X : Type*} [MetricSpace X] {S : Set X}
     {α' α β' : ℝ} (hα'0 : 0 < α') (hle : α' ≤ α)
     (h : IsSchmidtWinning α ((α' / α) * β') S) : IsSchmidtWinning α' β' S := by
   obtain ⟨τ, hleg, hwin⟩ := h
+  have hleg' := isLegalAliceStrategyOn_univ_iff.mpr hleg
   refine ⟨shrinkStrategy α' τ, fun n B hpre' ↦ ?_, fun B hplay' ↦ ?_⟩
-  · have hm := hleg n B (isLegalBobPrefix_of_shrinkStrategy hα'0 hle hleg n B hpre')
-    have hpos := isPosBall_bob_prefix hpre' (Fin.last n)
-    exact ⟨mul_pos hα'0 hpos.radius_pos, (shrinkStrategy_subset hle hpos hm).trans hm.2.1, rfl⟩
-  · have hpref : ∀ n : ℕ, IsLegalBobPrefix α ((α' / α) * β') n (fun i : Fin (n + 1) ↦ B i.val)
+  · have hm := hleg' n B (isLegalBobPrefixOn_of_shrinkStrategy hα'0 hle hleg' n B
+      (isLegalBobPrefixOn_univ_iff.mpr hpre'))
+    have hpos := isPosBall_bob_prefixOn (isLegalBobPrefixOn_univ_iff.mpr hpre') (Fin.last n)
+    exact ⟨mul_pos hα'0 hpos.radius_pos,
+      (shrinkStrategy_subset hle hpos hm).trans hm.2.2.1, rfl⟩
+  · have hpref : ∀ n : ℕ, IsLegalBobPrefixOn Set.univ α ((α' / α) * β') n
+        (fun i : Fin (n + 1) ↦ B i.val)
         (prefixAlice τ (fun i : Fin (n + 1) ↦ B i.val)) := fun n ↦
-      isLegalBobPrefix_of_shrinkStrategy hα'0 hle hleg n (fun i ↦ B i.val)
-        ⟨hplay'.1, fun k ↦ hplay'.2.1 k.val, fun k ↦ hplay'.2.2 k.val⟩
-    exact hwin B ⟨hplay'.1, fun n ↦ (hpref (n + 1)).2.1 (Fin.last n),
-      fun n ↦ (hpref (n + 1)).2.2 (Fin.last n)⟩
+      isLegalBobPrefixOn_of_shrinkStrategy hα'0 hle hleg' n (fun i ↦ B i.val)
+        ⟨hplay'.1, Set.mem_univ _, fun k ↦ (isLegalMoveOn_univ_iff _ _ _).mpr (hplay'.2.1 k.val),
+          fun k ↦ (isLegalMoveOn_univ_iff _ _ _).mpr (hplay'.2.2 k.val)⟩
+    exact hwin B (IsLegalPlayOn.isLegalPlay ⟨hplay'.1, Set.mem_univ _,
+      fun n ↦ (hpref (n + 1)).2.2.1 (Fin.last n), fun n ↦ (hpref (n + 1)).2.2.2 (Fin.last n)⟩)
 
 /-- **Monotonicity in $\alpha$**: if $0 < \alpha' \le \alpha$ and $S$ is $\alpha$-winning,
 then $S$ is $\alpha'$-winning. -/
@@ -712,30 +1237,30 @@ end MonotonicityAlpha
 /-! ### Countable intersection of $\alpha$-winning sets -/
 
 section CountableIntersection
-private lemma radius_bob_prefix {X : Type*} [MetricSpace X] {α β : ℝ}
+private lemma radius_bob_prefixOn {X : Type*} [MetricSpace X] {K : Set X} {α β : ℝ}
     {n : ℕ} {B : Fin (n + 1) → ClosedBall X} {A : Fin n → ClosedBall X}
-    (hpre : IsLegalBobPrefix α β n B A) (i : Fin (n + 1)) :
+    (hpre : IsLegalBobPrefixOn K α β n B A) (i : Fin (n + 1)) :
     (B i).radius = (α * β) ^ i.val * (B 0).radius := by
   rcases i with ⟨v, hv⟩; induction v with
   | zero => simp
   | succ j ih =>
     have hj : j < n := Nat.lt_of_succ_lt_succ hv
-    have hmA := hpre.2.1 ⟨j, hj⟩; have hmB := hpre.2.2 ⟨j, hj⟩
+    have hmA := hpre.2.2.1 ⟨j, hj⟩; have hmB := hpre.2.2.2 ⟨j, hj⟩
     have ihj := ih (lt_trans (Nat.lt_succ_self j) hv)
     have hsucc : (⟨j, hj⟩ : Fin n).succ = ⟨j + 1, hv⟩ := rfl
     have hcast : (⟨j, hj⟩ : Fin n).castSucc = ⟨j, lt_trans (Nat.lt_succ_self j) hv⟩ := rfl
-    rw [hsucc] at hmB; rw [hcast] at hmA; rw [hmB.2.2, hmA.2.2, ihj, pow_succ]; ring
+    rw [hsucc] at hmB; rw [hcast] at hmA; rw [hmB.2.2.2, hmA.2.2.2, ihj, pow_succ]; ring
 
-private lemma bob_subset_of_le_prefix {X : Type*} [MetricSpace X] {α β : ℝ}
+private lemma bob_subset_of_le_prefixOn {X : Type*} [MetricSpace X] {K : Set X} {α β : ℝ}
     {n : ℕ} {B : Fin (n + 1) → ClosedBall X} {A : Fin n → ClosedBall X}
-    (hpre : IsLegalBobPrefix α β n B A) {i j : Fin (n + 1)} (hij : i.val ≤ j.val) :
+    (hpre : IsLegalBobPrefixOn K α β n B A) {i j : Fin (n + 1)} (hij : i.val ≤ j.val) :
     (B j).toSet ⊆ (B i).toSet := by
   rcases i with ⟨u, hu⟩; rcases j with ⟨v, hv⟩; dsimp only at hij
   induction v, hij using Nat.le_induction with
   | base => exact Set.Subset.rfl
   | succ m hm ih =>
     have hm' : m < n := Nat.lt_of_succ_lt_succ hv
-    exact ((hpre.2.2 ⟨m, hm'⟩).2.1.trans (hpre.2.1 ⟨m, hm'⟩).2.1).trans
+    exact ((hpre.2.2.2 ⟨m, hm'⟩).2.2.1.trans (hpre.2.2.1 ⟨m, hm'⟩).2.2.1).trans
       (ih (lt_trans (Nat.lt_succ_self m) hv))
 
 private def scheduleIdx (k m : ℕ) : ℕ := 2 ^ k * (2 * m + 1) - 1
@@ -774,17 +1299,16 @@ private lemma twoAdicSplit_spec (N : ℕ) (hN : 0 < N) :
 
 private lemma twoAdicSplit_mul_odd (k m : ℕ) : twoAdicSplit (2 ^ k * (2 * m + 1)) = (k, m) := by
   induction k with
-  | zero =>
-    rw [pow_zero, one_mul, twoAdicSplit]
-    simp only [show (2 * m + 1) % 2 ≠ 0 by omega, ↓reduceIte]; ext <;> simp
+  | zero => simp [twoAdicSplit]
   | succ k ih =>
     have hpos : 0 < 2 ^ (k + 1) * (2 * m + 1) := Nat.mul_pos (Nat.two_pow_pos _) (Nat.succ_pos _)
     have hev : (2 ^ (k + 1) * (2 * m + 1)) % 2 = 0 := by rw [pow_succ', mul_assoc]; omega
     have hdiv : 2 ^ (k + 1) * (2 * m + 1) / 2 = 2 ^ k * (2 * m + 1) := by
       rw [pow_succ', mul_assoc]; exact Nat.mul_div_cancel_left _ (by decide)
     obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' hpos
-    have hn' : 2 ^ (k + 1) * (2 * m + 1) = n + 1 := by omega
-    rw [hn', twoAdicSplit, ← hn']; simp only [hev, ↓reduceIte, hdiv, ih]
+    rw [show 2 ^ (k + 1) * (2 * m + 1) = n + 1 by omega, twoAdicSplit,
+      show n + 1 = 2 ^ (k + 1) * (2 * m + 1) by omega]
+    simp only [hev, ↓reduceIte, hdiv, ih]
 
 private def sched (n : ℕ) : ℕ × ℕ := twoAdicSplit (n + 1)
 
@@ -800,8 +1324,7 @@ private noncomputable def effBeta (α β : ℝ) (k : ℕ) : ℝ := β * (α * β
 private lemma effBeta_mul_alpha (α β : ℝ) (k : ℕ) :
     effBeta α β k * α = (α * β) ^ (2 ^ (k + 1)) := by
   dsimp [effBeta]
-  calc β * (α * β) ^ (2 ^ (k + 1) - 1) * α = (α * β) * (α * β) ^ (2 ^ (k + 1) - 1) := by ring
-    _ = (α * β) ^ (2 ^ (k + 1) - 1 + 1) := by rw [← pow_succ']
+  calc β * (α * β) ^ (2 ^ (k + 1) - 1) * α = (α * β) ^ (2 ^ (k + 1) - 1 + 1) := by ring
     _ = (α * β) ^ (2 ^ (k + 1)) := by rw [Nat.sub_add_cancel Nat.one_le_two_pow]
 
 private def interleaveStrategy {X : Type*} (τ : ℕ → AliceStrategy X) : AliceStrategy X :=
@@ -821,17 +1344,16 @@ private lemma interleaveStrategy_at_scheduleIdx {X : Type*} (τ : ℕ → AliceS
     interleaveStrategy τ (scheduleIdx k m) B =
       τ k m (fun i : Fin (m + 1) ↦ B ⟨scheduleIdx k i.val,
         Nat.lt_succ_of_le ((scheduleIdx_strictMono k).monotone (Nat.lt_succ_iff.mp i.isLt))⟩) := by
-  dsimp only [interleaveStrategy]
-  have hs := sched_scheduleIdx k m
+  dsimp only [interleaveStrategy]; have hs := sched_scheduleIdx k m
   have hk : (sched (scheduleIdx k m)).1 = k := congrArg Prod.fst hs
   exact aliceStrategy_eval_eq τ hk (congrArg Prod.snd hs) fun i _ _ ↦ by
     congr 1; ext; dsimp only; rw [hk]
 
-private lemma isLegalBobPrefix_subgame {X : Type*} [MetricSpace X]
+private lemma isLegalBobPrefixOn_subgame {X : Type*} [MetricSpace X] {K : Set X}
     {α β : ℝ} {τ : ℕ → AliceStrategy X} {n : ℕ} {B : Fin (n + 1) → ClosedBall X}
-    (hpre : IsLegalBobPrefix α β n B (prefixAlice (interleaveStrategy τ) B))
+    (hpre : IsLegalBobPrefixOn K α β n B (prefixAlice (interleaveStrategy τ) B))
     {k m : ℕ} (hkm : scheduleIdx k m = n) :
-    IsLegalBobPrefix α (effBeta α β k) m
+    IsLegalBobPrefixOn K α (effBeta α β k) m
       (fun i : Fin (m + 1) ↦ B ⟨scheduleIdx k i.val,
         Nat.lt_succ_of_le (((scheduleIdx_strictMono k).monotone
           (Nat.lt_succ_iff.mp i.isLt)).trans_eq hkm)⟩)
@@ -847,111 +1369,130 @@ private lemma isLegalBobPrefix_subgame {X : Type*} [MetricSpace X]
     rw [prefixAlice_apply, prefixAlice_apply]
     exact (interleaveStrategy_at_scheduleIdx τ k j.val fun i ↦
       B ⟨i.val, lt_trans i.isLt (Nat.succ_lt_succ (hjlt j))⟩).symm
-  refine ⟨isPosBall_bob_prefix hpre _, fun j ↦ ?_, fun j ↦ ?_⟩
-  · rw [hAeq j]; exact hpre.2.1 ⟨scheduleIdx k j.val, hjlt j⟩
+  refine ⟨isPosBall_bob_prefixOn hpre _, center_bob_prefixOn_mem hpre _, fun j ↦ ?_, fun j ↦ ?_⟩
+  · rw [hAeq j]; exact hpre.2.2.1 ⟨scheduleIdx k j.val, hjlt j⟩
   · rw [hAeq j]
     have hsub_le : scheduleIdx k j.val + 1 ≤ scheduleIdx k (j.val + 1) := by
       rw [scheduleIdx_succ]; exact Nat.add_le_add_left Nat.one_le_two_pow _
-    have hmA := hpre.2.1 ⟨scheduleIdx k j.val, hjlt j⟩
-    have hrad1 := radius_bob_prefix hpre (⟨scheduleIdx k j.val, hjlt j⟩ : Fin n).castSucc
-    have hrad2 := radius_bob_prefix hpre ⟨scheduleIdx k (j.val + 1),
+    have hmA := hpre.2.2.1 ⟨scheduleIdx k j.val, hjlt j⟩
+    have hrad1 := radius_bob_prefixOn hpre (⟨scheduleIdx k j.val, hjlt j⟩ : Fin n).castSucc
+    have hrad2 := radius_bob_prefixOn hpre ⟨scheduleIdx k (j.val + 1),
       Nat.lt_succ_of_le (((scheduleIdx_strictMono k).monotone j.isLt).trans_eq hkm)⟩
-    refine ⟨isPosBall_bob_prefix hpre _,
-      (bob_subset_of_le_prefix hpre (i := (⟨scheduleIdx k j.val, hjlt j⟩ : Fin n).succ)
+    refine ⟨isPosBall_bob_prefixOn hpre _, center_bob_prefixOn_mem hpre _,
+      (bob_subset_of_le_prefixOn hpre (i := (⟨scheduleIdx k j.val, hjlt j⟩ : Fin n).succ)
         (j := ⟨scheduleIdx k (j.val + 1),
           Nat.lt_succ_of_le (((scheduleIdx_strictMono k).monotone j.isLt).trans_eq hkm)⟩)
-        hsub_le).trans (hpre.2.2 ⟨scheduleIdx k j.val, hjlt j⟩).2.1, ?_⟩
+        hsub_le).trans (hpre.2.2.2 ⟨scheduleIdx k j.val, hjlt j⟩).2.2.1, ?_⟩
     dsimp only [Bsub, Fin.val_succ] at hrad2 ⊢
-    rw [hrad2, hmA.2.2, hrad1, Fin.val_castSucc, scheduleIdx_succ, pow_add, ← effBeta_mul_alpha]
+    rw [hrad2, hmA.2.2.2, hrad1, Fin.val_castSucc, scheduleIdx_succ, pow_add, ← effBeta_mul_alpha]
     ring
 
-private lemma isLegalPlay_subgame {X : Type*} [MetricSpace X]
+private lemma isLegalPlayOn_subgame {X : Type*} [MetricSpace X] {K : Set X}
     {α β : ℝ} {τ : ℕ → AliceStrategy X} {B : ℕ → ClosedBall X}
-    (hplay : IsLegalPlay α β B (playAlice (interleaveStrategy τ) B)) (k : ℕ) :
-    IsLegalPlay α (effBeta α β k) (fun m ↦ B (scheduleIdx k m))
+    (hplay : IsLegalPlayOn K α β B (playAlice (interleaveStrategy τ) B)) (k : ℕ) :
+    IsLegalPlayOn K α (effBeta α β k) (fun m ↦ B (scheduleIdx k m))
       (playAlice (τ k) (fun m ↦ B (scheduleIdx k m))) := by
   have hpa : ∀ m, playAlice (interleaveStrategy τ) B (scheduleIdx k m) =
       playAlice (τ k) (fun j ↦ B (scheduleIdx k j)) m := fun m ↦ by
     rw [playAlice_apply, playAlice_apply, interleaveStrategy_at_scheduleIdx]
-  refine ⟨hplay.isPosBall_bob (scheduleIdx k 0), fun m ↦ ?_, fun m ↦ ?_⟩
-  · rw [← hpa m]; exact hplay.2.1 (scheduleIdx k m)
+  refine ⟨hplay.isPosBall_bob (scheduleIdx k 0), hplay.center_bob_mem (scheduleIdx k 0),
+    fun m ↦ ?_, fun m ↦ ?_⟩
+  · rw [← hpa m]; exact hplay.2.2.1 (scheduleIdx k m)
   · rw [← hpa m]
-    have hmA := hplay.2.1 (scheduleIdx k m); have hmB := hplay.2.2 (scheduleIdx k m)
+    have hmA := hplay.2.2.1 (scheduleIdx k m); have hmB := hplay.2.2.2 (scheduleIdx k m)
     have hle : scheduleIdx k m + 1 ≤ scheduleIdx k (m + 1) := by
       rw [scheduleIdx_succ]; exact Nat.add_le_add_left Nat.one_le_two_pow _
     refine ⟨hplay.isPosBall_bob (scheduleIdx k (m + 1)),
-      (hplay.antitone_bob hle).trans hmB.2.1, ?_⟩
-    rw [hplay.radius_bob (scheduleIdx k (m + 1)), hmA.2.2, hplay.radius_bob (scheduleIdx k m),
+      hplay.center_bob_mem (scheduleIdx k (m + 1)), (hplay.antitone_bob hle).trans hmB.2.2.1, ?_⟩
+    rw [hplay.radius_bob (scheduleIdx k (m + 1)), hmA.2.2.2, hplay.radius_bob (scheduleIdx k m),
       scheduleIdx_succ, pow_add, ← effBeta_mul_alpha]; ring
 
-/-- **Countable intersection (`ℕ`-indexed)**: on a complete metric space, for
-$0 < \alpha \le 1$, the countable intersection of $\alpha$-winning sets is $\alpha$-winning. -/
-theorem IsAlphaWinning.iInter_nat {X : Type*} [MetricSpace X] [CompleteSpace X] {α : ℝ}
-    {E : ℕ → Set X} (hα0 : 0 < α) (hα1 : α ≤ 1) (hE : ∀ n : ℕ, IsAlphaWinning α (E n)) :
-    IsAlphaWinning α (⋂ n, E n) := by
+/-- **Countable intersection (`ℕ`-indexed) on `K`**: for $0 < \alpha \le 1$, the countable
+intersection of $\alpha$-winning sets on `K` is $\alpha$-winning on `K`. -/
+theorem IsAlphaWinningOn.iInter_nat {X : Type*} [MetricSpace X] {K : Set X} {α : ℝ}
+    {E : ℕ → Set X} (hα0 : 0 < α) (hα1 : α ≤ 1) (hE : ∀ n : ℕ, IsAlphaWinningOn K α (E n)) :
+    IsAlphaWinningOn K α (⋂ n, E n) := by
   intro β hβ0 hβ1
   have hwin_k : ∀ k : ℕ, ∃ σ : AliceStrategy X,
-      IsWinningAliceStrategy α (effBeta α β k) (E k) σ := fun k ↦
+      IsWinningAliceStrategyOn K α (effBeta α β k) (E k) σ := fun k ↦
     hE k (effBeta α β k) (mul_pos hβ0 (pow_pos (mul_pos hα0 hβ0) _))
       ((mul_le_of_le_one_right hβ0.le (pow_le_one₀ (mul_nonneg hα0.le hβ0.le)
         ((mul_le_of_le_one_left hβ0.le hα1).trans hβ1.le))).trans_lt hβ1)
   let τ : ℕ → AliceStrategy X := fun k ↦ (hwin_k k).choose
-  have hτ : ∀ k, IsWinningAliceStrategy α (effBeta α β k) (E k) (τ k) :=
+  have hτ : ∀ k, IsWinningAliceStrategyOn K α (effBeta α β k) (E k) (τ k) :=
     fun k ↦ (hwin_k k).choose_spec
-  refine ⟨interleaveStrategy τ, fun n B hpre ↦ ?_, fun B hplay ↦ ?_⟩
+  refine ⟨interleaveStrategy τ, fun n B hpre ↦ ?_, fun B hplay x hx ↦ ?_⟩
   · have hres := (hτ (sched n).1).1 (sched n).2 _
-      (isLegalBobPrefix_subgame hpre (scheduleIdx_sched n))
+      (isLegalBobPrefixOn_subgame hpre (scheduleIdx_sched n))
     have hlast : (⟨scheduleIdx (sched n).1 (Fin.last (sched n).2).val,
         Nat.lt_succ_of_le (((scheduleIdx_strictMono (sched n).1).monotone
           (Nat.lt_succ_iff.mp (Fin.last (sched n).2).isLt)).trans_eq (scheduleIdx_sched n))⟩ :
         Fin (n + 1)) = Fin.last n := by ext; exact scheduleIdx_sched n
     simpa only [interleaveStrategy, hlast] using hres
-  · have hαβ : α * β < 1 := (mul_le_of_le_one_left hβ0.le hα1).trans_lt hβ1
-    refine ⟨hplay.limitPoint hαβ, hplay.limitPoint_mem_iInter_bob hαβ,
-      Set.mem_iInter.mpr fun k ↦ ?_⟩
-    have hsub := isLegalPlay_subgame hplay k
-    have hαβ_k : α * effBeta α β k < 1 := by
-      have hpos : 0 ≤ effBeta α β k := mul_nonneg hβ0.le (pow_nonneg (mul_nonneg hα0.le hβ0.le) _)
-      have hle1 : effBeta α β k < 1 :=
-        (mul_le_of_le_one_right hβ0.le (pow_le_one₀ (mul_nonneg hα0.le hβ0.le) hαβ.le)).trans_lt hβ1
-      exact (mul_le_of_le_one_left hpos hα1).trans_lt hle1
-    obtain ⟨x, hxB, hxE⟩ := (hτ k).2 _ hsub
-    have hlim_sub : hplay.limitPoint hαβ ∈ ⋂ m, (B (scheduleIdx k m)).toSet :=
-      Set.mem_iInter.mpr fun m ↦ hplay.limitPoint_mem_bob hαβ (scheduleIdx k m)
-    have hxeq : x = hplay.limitPoint hαβ := (hsub.limitPoint_unique hαβ_k hxB).trans
-      (hsub.limitPoint_unique hαβ_k hlim_sub).symm
-    exact hxeq ▸ hxE
+  · exact Set.mem_iInter.mpr fun k ↦ (hτ k).2 _ (isLegalPlayOn_subgame hplay k)
+      (Set.mem_iInter.mpr fun m ↦ Set.mem_iInter.mp hx (scheduleIdx k m))
+
+/-- **Countable intersection on `K`**: for $0 < \alpha \le 1$ and any countable index type `ι`,
+`⋂ i, E i` is $\alpha$-winning on `K` whenever each `E i` is. -/
+theorem IsAlphaWinningOn.iInter {X : Type*} [MetricSpace X] {ι : Sort*} [Countable ι]
+    {K : Set X} {α : ℝ} {E : ι → Set X} (hα0 : 0 < α) (hα1 : α ≤ 1)
+    (hE : ∀ i, IsAlphaWinningOn K α (E i)) : IsAlphaWinningOn K α (⋂ i, E i) := by
+  rcases isEmpty_or_nonempty ι with h | h
+  · rw [Set.iInter_of_empty]; exact isAlphaWinningOn_univ hα0 hα1
+  · have : Nonempty (PLift ι) := h.map PLift.up
+    obtain ⟨f, hf⟩ := exists_surjective_nat (PLift ι)
+    refine (IsAlphaWinningOn.iInter_nat hα0 hα1 fun n ↦ hE (f n).down).mono_set fun x hx ↦ ?_
+    refine Set.mem_iInter.mpr fun i ↦ ?_; obtain ⟨n, hn⟩ := hf (PLift.up i)
+    have hi : (f n).down = i := congrArg PLift.down hn
+    exact hi ▸ Set.mem_iInter.mp hx n
+
+/-- For $0 < \alpha \le 1$, the intersection `⋂₀ S` of a countable family `S` of $\alpha$-winning
+sets on `K` is $\alpha$-winning on `K`. -/
+theorem IsAlphaWinningOn.sInter {X : Type*} [MetricSpace X] {K : Set X} {α : ℝ}
+    {S : Set (Set X)} (hα0 : 0 < α) (hα1 : α ≤ 1) (hSc : S.Countable)
+    (hS : ∀ E ∈ S, IsAlphaWinningOn K α E) : IsAlphaWinningOn K α (⋂₀ S) := by
+  rw [Set.sInter_eq_iInter]; have := hSc.to_subtype
+  exact IsAlphaWinningOn.iInter hα0 hα1 fun s ↦ hS s.val s.property
+
+/-- For $0 < \alpha \le 1$, the binary intersection of two $\alpha$-winning sets on `K` is
+$\alpha$-winning on `K`. -/
+theorem IsAlphaWinningOn.inter {X : Type*} [MetricSpace X] {K E F : Set X} {α : ℝ}
+    (hα0 : 0 < α) (hα1 : α ≤ 1) (hE : IsAlphaWinningOn K α E) (hF : IsAlphaWinningOn K α F) :
+    IsAlphaWinningOn K α (E ∩ F) := by
+  have heq : E ∩ F = ⋂ b : Bool, cond b E F := by ext x; simp [Bool.forall_bool, and_comm]
+  rw [heq]; exact IsAlphaWinningOn.iInter hα0 hα1 fun b ↦ by cases b <;> assumption
+
+/-- **Countable intersection (`ℕ`-indexed)**: on a complete metric space, for
+$0 < \alpha \le 1$, the countable intersection of $\alpha$-winning sets is $\alpha$-winning. -/
+theorem IsAlphaWinning.iInter_nat {X : Type*} [MetricSpace X] [CompleteSpace X] {α : ℝ}
+    {E : ℕ → Set X} (hα0 : 0 < α) (hα1 : α ≤ 1) (hE : ∀ n : ℕ, IsAlphaWinning α (E n)) :
+    IsAlphaWinning α (⋂ n, E n) := (isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mpr
+  (IsAlphaWinningOn.iInter_nat hα0 hα1
+    fun n ↦ (isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mp (hE n))
 
 /-- **Countable intersection**: on a complete metric space, for $0 < \alpha \le 1$
 and any countable index type `ι`, `⋂ i, E i` is $\alpha$-winning whenever each `E i` is. -/
 theorem IsAlphaWinning.iInter {X : Type*} [MetricSpace X] [CompleteSpace X] {ι : Sort*}
     [Countable ι] {α : ℝ} {E : ι → Set X} (hα0 : 0 < α) (hα1 : α ≤ 1)
-    (hE : ∀ i, IsAlphaWinning α (E i)) : IsAlphaWinning α (⋂ i, E i) := by
-  rcases isEmpty_or_nonempty ι with h | h
-  · rw [Set.iInter_of_empty]; exact isAlphaWinning_univ hα0 hα1
-  · have : Nonempty (PLift ι) := h.map PLift.up
-    obtain ⟨f, hf⟩ := exists_surjective_nat (PLift ι)
-    refine (IsAlphaWinning.iInter_nat hα0 hα1 fun n ↦ hE (f n).down).mono_set fun x hx ↦ ?_
-    refine Set.mem_iInter.mpr fun i ↦ ?_
-    obtain ⟨n, hn⟩ := hf (PLift.up i)
-    have hi : (f n).down = i := congrArg PLift.down hn
-    exact hi ▸ Set.mem_iInter.mp hx n
+    (hE : ∀ i, IsAlphaWinning α (E i)) : IsAlphaWinning α (⋂ i, E i) :=
+  (isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mpr (IsAlphaWinningOn.iInter hα0 hα1 fun i ↦
+    (isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mp (hE i))
 
 /-- For $0 < \alpha \le 1$, the intersection `⋂₀ S` of a countable family `S` of $\alpha$-winning
 sets is $\alpha$-winning. -/
 theorem IsAlphaWinning.sInter {X : Type*} [MetricSpace X] [CompleteSpace X] {α : ℝ}
     {S : Set (Set X)} (hα0 : 0 < α) (hα1 : α ≤ 1) (hSc : S.Countable)
-    (hS : ∀ E ∈ S, IsAlphaWinning α E) : IsAlphaWinning α (⋂₀ S) := by
-  rw [Set.sInter_eq_iInter]; have := hSc.to_subtype
-  exact IsAlphaWinning.iInter hα0 hα1 fun s ↦ hS s.1 s.2
+    (hS : ∀ E ∈ S, IsAlphaWinning α E) : IsAlphaWinning α (⋂₀ S) :=
+  (isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mpr (IsAlphaWinningOn.sInter hα0 hα1 hSc
+    fun E hE ↦ (isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mp (hS E hE))
 
 /-- For $0 < \alpha \le 1$, the binary intersection of two $\alpha$-winning sets is
 $\alpha$-winning. -/
 theorem IsAlphaWinning.inter {X : Type*} [MetricSpace X] [CompleteSpace X] {E F : Set X} {α : ℝ}
     (hα0 : 0 < α) (hα1 : α ≤ 1) (hE : IsAlphaWinning α E) (hF : IsAlphaWinning α F) :
-    IsAlphaWinning α (E ∩ F) := by
-  have heq : E ∩ F = ⋂ b : Bool, cond b E F := by ext x; simp [Bool.forall_bool, and_comm]
-  rw [heq]; exact IsAlphaWinning.iInter hα0 hα1 fun b ↦ by cases b <;> assumption
+    IsAlphaWinning α (E ∩ F) := (isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mpr
+  (IsAlphaWinningOn.inter hα0 hα1 ((isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mp hE)
+    ((isAlphaWinning_iff_isAlphaWinningOn_univ hα1).mp hF))
 end CountableIntersection
 
 end MetricSchmidtGame

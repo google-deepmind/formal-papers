@@ -26,6 +26,12 @@ and global reach in real inner product spaces (`Metric` namespace).
   derivative on $\mathrm{Unp}(S)$ and $\frac{R}{R - r}$-Lipschitz regularity of $\pi_S$.
 - `Metric.planarCornerSet`: non-convex planar corner witnessing zero reach and non-bilateral
   tangency at the origin.
+
+## References
+
+* Yang Lyu, Tan Minh Nguyen, Yuchun Qian, Xin T. Tong, *Resolving Memorization in Empirical
+  Diffusion Model for Manifold Data in High-Dimensional Spaces*, arXiv:2505.02508 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -192,11 +198,11 @@ theorem sub_mem_federerNormalCone_of_mem_metricProjSet {S : Set V} {x p : V}
     filter_upwards [hds] with n hn
     have hq := hproj (p + d n) hn
     rw [add_sub_cancel_left] at hq
-    have hcn : ‖(c n : ℝ)‖ = (c n : ℝ) := Real.norm_of_nonneg (c n).2
+    have hcn : ‖(c n : ℝ)‖ = (c n : ℝ) := Real.norm_of_nonneg (c n).val_nonneg
     rw [real_inner_smul_right, show 2 * ((c n : ℝ) * ⟪x - p, d n⟫) =
       (c n : ℝ) * (2 * ⟪x - p, d n⟫) by ring,
       show ‖(c n : ℝ) • d n‖ * ‖d n‖ = (c n : ℝ) * ‖d n‖ ^ 2 by rw [norm_smul, hcn]; ring]
-    exact mul_le_mul_of_nonneg_left hq (c n).2
+    exact mul_le_mul_of_nonneg_left hq (c n).val_nonneg
   linarith [le_of_tendsto_of_tendsto hlhs hrhs hle_ev]
 
 end PolarAndNormalCones
@@ -708,7 +714,7 @@ theorem isBilateralTangentSubspace_sphere {c p : V} {r : ℝ} (hr : 0 < r) (hp :
       have hprod : Tendsto (fun n ↦ -(‖(κ n : ℝ) • d n‖ * ‖d n‖)) l (𝓝 0) := by
         simpa using (hc_real.norm.mul (tendsto_zero_iff_norm_tendsto_zero.mp hd₀)).neg
       refine hprod.congr' <| Eventually.of_forall fun n ↦ ?_
-      have hκn : ‖(κ n : ℝ)‖ = (κ n : ℝ) := Real.norm_of_nonneg (κ n).2
+      have hκn : ‖(κ n : ℝ)‖ = (κ n : ℝ) := Real.norm_of_nonneg (κ n).val_nonneg
       rw [norm_smul, hκn]; ring
     have heq : (fun n ↦ 2 * ⟪p - c, (κ n : ℝ) • d n⟫) =ᶠ[l]
         fun n ↦ -((κ n : ℝ) * ‖d n‖ ^ 2) := by
@@ -946,7 +952,7 @@ theorem exists_not_isBilateralTangentSubspace_euclideanSpace_fin_two :
     simp only [zero_add] at hn
     have hd0 : 0 ≤ d n 0 := by rcases hn with ⟨h0, _⟩ | ⟨h0, _⟩; exacts [h0, h0.ge]
     simp only [NNReal.smul_def, PiLp.smul_apply, smul_eq_mul]
-    exact mul_nonneg (c n).2 hd0
+    exact mul_nonneg (c n).val_nonneg hd0
   linarith [ge_of_tendsto hcoord hnonneg, show (-e₀) 0 = -1 by simp [e₀]]
 
 end PlanarCornerAndWitnesses

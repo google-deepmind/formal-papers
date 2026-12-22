@@ -39,6 +39,11 @@ over arbitrary finite index sets.
   `ProbabilityTheory.rayleighProduct_craigIntegral_le_chernoff`: Taricco–Biglieri and Chernoff
   upper bounds for $\pi^{-1} \int_0^\infty (t^2 + 1)^{-1} \prod_{i \in s}
   (1 + \gamma_i (t^2 + 1))^{-1}\,dt$.
+
+## References
+
+* Qu Luo, Zilong Liu, Gaojie Chen, Pei Xiao, *Enhancing Signal Space Diversity for SCMA Over
+  Rayleigh Fading Channels*, arXiv:2308.13330 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -52,6 +52,11 @@ weak-tiling product equivalence on `EuclideanSpace ℝ (Fin d)`:
   `MeasureTheory.productSpectralityConjecture_zero_right`
 * `MeasureTheory.WeaklyTilesComplement.prodEuclideanSet`,
   `MeasureTheory.weaklyTilesComplement_prodEuclideanSet_iff`
+
+## References
+
+* Aditya Ramabadran, Johannes van Vliet, *Spectrality of Product Sets with a Perturbed Interval
+  Factor*, arXiv:2508.15159 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -388,8 +393,8 @@ theorem IsSpectralPair.prodEuclideanSet {m n : ℕ}
   intro ζ
   let ξ := ((prodEuclideanEquiv m n).symm ζ).1
   let η := ((prodEuclideanEquiv m n).symm ζ).2
-  let f : U → ℝ := fun u ↦ ‖fourierMeasure μ (ξ + u.1)‖ ^ 2
-  let g : V → ℝ := fun v ↦ ‖fourierMeasure ν (η + v.1)‖ ^ 2
+  let f : U → ℝ := fun u ↦ ‖fourierMeasure μ (ξ + u.val)‖ ^ 2
+  let g : V → ℝ := fun v ↦ ‖fourierMeasure ν (η + v.val)‖ ^ 2
   have hf_sum : Summable f := summable_of_spectralSum_eq_one (hQU ξ)
   have hg_sum : Summable g := summable_of_spectralSum_eq_one (hQV η)
   have hf_norm : Summable (fun u ↦ ‖f u‖) := by
@@ -405,15 +410,15 @@ theorem IsSpectralPair.prodEuclideanSet {m n : ℕ}
       (Equiv.Set.image (prodEuclideanEquiv m n) (U ×ˢ V) (prodEuclideanEquiv m n).injective)
   rw [spectralSum_def, ← e.tsum_eq]
   have htsum : (∑' p : ↑U × ↑V,
-      ‖fourierMeasure ((μ.prod ν).map (prodEuclideanEquiv m n)) (ζ + (e p).1)‖ ^ 2) =
+      ‖fourierMeasure ((μ.prod ν).map (prodEuclideanEquiv m n)) (ζ + (e p).val)‖ ^ 2) =
       ∑' p : ↑U × ↑V, f p.1 * g p.2 := by
     refine tsum_congr fun ⟨u, v⟩ ↦ ?_
-    have he_val : (e (u, v)).1 = prodEuclideanEquiv m n (u.1, v.1) := rfl
+    have he_val : (e (u, v)).val = prodEuclideanEquiv m n (u.val, v.val) := rfl
     rw [he_val, fourierMeasure_prod_map]
-    have hfst : ((prodEuclideanEquiv m n).symm (ζ + prodEuclideanEquiv m n (u.1, v.1))).1 =
-        ξ + u.1 := by simp [ξ]
-    have hsnd : ((prodEuclideanEquiv m n).symm (ζ + prodEuclideanEquiv m n (u.1, v.1))).2 =
-        η + v.1 := by simp [η]
+    have hfst : ((prodEuclideanEquiv m n).symm (ζ + prodEuclideanEquiv m n (u.val, v.val))).1 =
+        ξ + u.val := by simp [ξ]
+    have hsnd : ((prodEuclideanEquiv m n).symm (ζ + prodEuclideanEquiv m n (u.val, v.val))).2 =
+        η + v.val := by simp [η]
     rw [hfst, hsnd, norm_mul, mul_pow]
   rw [htsum, ← hprod_sum, h1, h2, one_mul]
 
@@ -447,18 +452,18 @@ private lemma isSpectralPair_map_linearIsometryEquiv {d₁ d₂ : ℕ}
   let e : Λ ≃ ↥(T '' Λ) := Equiv.Set.image T Λ T.injective
   rw [spectralSum_def, ← e.tsum_eq]
   have hterm : ∀ l : Λ,
-      ‖fourierMeasure (μ.map T) (ζ + (e l).1)‖ ^ 2 =
-        ‖fourierMeasure μ (T.symm ζ + l.1)‖ ^ 2 := fun l ↦ by
+      ‖fourierMeasure (μ.map T) (ζ + (e l).val)‖ ^ 2 =
+        ‖fourierMeasure μ (T.symm ζ + l.val)‖ ^ 2 := fun l ↦ by
     congr 1
     rw [fourierMeasure_def, fourierMeasure_def,
       integral_map T.continuous.measurable.aemeasurable (measurable_expChar _).aestronglyMeasurable]
     congr 1
     refine integral_congr_ae (ae_of_all μ fun x ↦ ?_)
-    have he_val : (e l).1 = T l.1 := rfl
+    have he_val : (e l).val = T l.val := rfl
     dsimp only
     rw [he_val, expChar_def, expChar_def]
     congr 2
-    rw [← T.inner_map_map (T.symm ζ + l.1) x, map_add, T.apply_symm_apply]
+    rw [← T.inner_map_map (T.symm ζ + l.val) x, map_add, T.apply_symm_apply]
   simp_rw [hterm]
   exact ((isSpectralPair_iff_isProbabilityMeasure_and_spectralSum_eq_one μ Λ).mp h).2 (T.symm ζ)
 

@@ -561,7 +561,7 @@ theorem martingale_weightedCondMartingale (hs : ∀ n, MeasurableSet[ℱ n] (s n
   have hadp := stronglyAdapted_weightedCondMartingale (ℱ := ℱ) (μ := μ) hs
   have hint : ∀ n, Integrable (weightedCondMartingale ℱ μ s n) μ :=
     fun n ↦ (memLp_two_weightedCondMartingale hs n).integrable one_le_two
-  refine ⟨hadp, fun i j hij ↦ ?_⟩
+  refine ⟨hadp, fun {i j} hij ↦ ?_⟩
   induction j, hij using Nat.le_induction with
   | base => exact (condExp_of_stronglyMeasurable (ℱ.le i) (hadp i) (hint i)).eventuallyEq
   | succ k hik ih =>

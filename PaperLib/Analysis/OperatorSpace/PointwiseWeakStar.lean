@@ -32,6 +32,11 @@ import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 `completeContractionsSubsemigroup`, `isClosed_range_le_of_isClosed_ultraweak`,
 `subspaceCompleteContractions`, `isCompact_subspaceCompleteContractions`,
 `isClosed_ultraweak_vonNeumannAlgebra`, `isClosed_fixingSet`, `isClosed_completelyPositive`.
+
+## References
+
+* Thomas Sinclair, *A short proof of the existence of the injective envelope of an operator
+  space*, arXiv:2507.10931 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -172,7 +177,7 @@ theorem isInducing_toWeakDualPi : IsInducing (toWeakDualPi 𝕜 Y) := by
     exact ((continuous_apply (x, y)).tendsto (inducingFn 𝕜 Y T)).comp tendsto_comap
   · rw [← tendsto_iff_comap, tendsto_pi_nhds]; rintro ⟨x, y⟩
     have hc : Continuous fun F : StrongDual 𝕜 Y → WeakDual 𝕜 Y ↦ F x y :=
-      (WeakBilin.eval_continuous (topDualPairing 𝕜 Y) y).comp (continuous_apply x)
+      WeakDual.continuous_eval (continuous_apply x) y
     exact (hc.tendsto (toWeakDualPi 𝕜 Y T)).comp tendsto_comap
 
 /-- `toWeakDualPi 𝕜 Y` is an embedding into `StrongDual 𝕜 Y → WeakDual 𝕜 Y`. -/
@@ -306,7 +311,7 @@ theorem isCompact_dualContractions :
     (⋂ (c : 𝕜) (x : StrongDual 𝕜 Y) (y : Y), {F | F (c • x) y = c * F x y})
   have heval : ∀ (x : StrongDual 𝕜 Y) (y : Y),
       Continuous fun F : StrongDual 𝕜 Y → WeakDual 𝕜 Y ↦ F x y := fun x y ↦
-    (WeakBilin.eval_continuous (topDualPairing 𝕜 Y) y).comp (continuous_apply x)
+    WeakDual.continuous_eval (continuous_apply x) y
   have hL : IsClosed L := IsClosed.inter
     (isClosed_iInter fun x₁ ↦ isClosed_iInter fun x₂ ↦ isClosed_iInter fun y ↦
       isClosed_eq (heval (x₁ + x₂) y) ((heval x₁ y).add (heval x₂ y)))
@@ -320,7 +325,7 @@ theorem isCompact_dualContractions :
       · simpa [φ, Metric.mem_closedBall, dist_zero_right] using
           (T.toCLM.le_opNorm x).trans (mul_le_of_le_one_left (norm_nonneg x) hT)
       · simp only [Set.mem_iInter, Set.mem_ofPred_eq]; intro x₁ x₂ y; simp [φ]; rfl
-      · simp only [Set.mem_iInter, Set.mem_ofPred_eq]; intro c x y; simp [φ]; rfl
+      · simp only [Set.mem_iInter, Set.mem_ofPred_eq]; intro c x y; simp [φ]
     · rintro ⟨hFB, hFadd, hFsmul⟩; simp only [Set.mem_iInter, Set.mem_ofPred_eq] at hFadd hFsmul
       let f : StrongDual 𝕜 Y →ₗ[𝕜] StrongDual 𝕜 Y :=
         { toFun := fun x ↦ WeakDual.toStrongDual (F x)
@@ -371,7 +376,7 @@ theorem isCompact_ultraweak_closedBall (H : Type*) [NormedAddCommGroup H]
   have huniv : IsCompact (Set.univ : Set U) := by
     rw [hind.isCompact_iff, Set.image_univ, hrange]
     exact ContinuousLinearMapWOT.isCompact_image_ofCLM_closedBall 0 r
-  simpa using huniv.image continuous_subtype_val
+  simpa using huniv.image continuous_subtypeVal
 
 /-- Type copy of `E →L[ℂ] (H →L[ℂ] H)` endowed with the pointwise-ultraweak topology. -/
 @[ext] structure ContinuousLinearMapPointwiseUltraweak (E H : Type*) [NormedAddCommGroup E]
@@ -711,7 +716,7 @@ def completeContractionsSubsemigroup :
     Subsemigroup (ContinuousLinearMapPointwiseUltraweak (H →L[ℂ] H) H) where
   carrier := completeContractionsSet (H →L[ℂ] H) H
   mul_mem' {Φ Ψ} hΦ hΨ :=
-    (ContinuousLinearMap.ecbNorm_comp_le Φ.toCLM Ψ.toCLM).trans (mul_le_one' hΦ hΨ)
+    (ContinuousLinearMap.ecbNorm_comp_le Φ.toCLM Ψ.toCLM).trans (mul_le_one hΦ hΨ)
 variable {H}
 theorem completeContractionsSubsemigroup_def : (completeContractionsSubsemigroup H :
     Set (ContinuousLinearMapPointwiseUltraweak (H →L[ℂ] H) H)) =
@@ -805,7 +810,7 @@ theorem subspaceCompleteContractions_def (X : Submodule ℂ (H →L[ℂ] H)) :
 /-- `ofCLM X.subtypeL` belongs to `subspaceCompleteContractions X`. -/
 theorem subtypeL_mem_subspaceCompleteContractions (X : Submodule ℂ (H →L[ℂ] H)) :
     ContinuousLinearMapPointwiseUltraweak.ofCLM X.subtypeL ∈ subspaceCompleteContractions X := by
-  refine ⟨?_, fun x ↦ x.2⟩
+  refine ⟨?_, fun x ↦ x.property⟩
   rw [ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le]
   intro m n M; rw [Submodule.matrixNorm_apply]; rfl
 
@@ -837,16 +842,17 @@ theorem isCompact_subspaceCompleteContractions [CompleteSpace H]
 /-- `subspaceCompleteContractions X` forms a monoid under internal composition. -/
 instance instMonoidSubspaceCompleteContractions (X : Submodule ℂ (H →L[ℂ] H)) :
     Monoid (subspaceCompleteContractions X) where
-  mul Φ Ψ := ⟨.ofCLM (Φ.1.toCLM.comp (Ψ.1.toCLM.codRestrict X Ψ.2.2)), ⟨by
-    have hΨ_cc : (Ψ.1.toCLM.codRestrict X Ψ.2.2).IsCompleteContraction ℂ := by
+  mul Φ Ψ := ⟨.ofCLM (Φ.val.toCLM.comp (Ψ.val.toCLM.codRestrict X Ψ.property.2)), ⟨by
+    have hΨ_cc : (Ψ.val.toCLM.codRestrict X Ψ.property.2).IsCompleteContraction ℂ := by
       rw [ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le]
       intro m n M; rw [Submodule.matrixNorm_apply]
-      have hM : (M.map (Ψ.1.toCLM.codRestrict X Ψ.2.2)).map X.subtype = M.map Ψ.1.toCLM := by
+      have hM : (M.map (Ψ.val.toCLM.codRestrict X Ψ.property.2)).map X.subtype =
+          M.map Ψ.val.toCLM := by
         ext i j; rfl
       rw [hM]; exact (ContinuousLinearMap.isCompleteContraction_iff_forall_matrixNorm_le _).1
-        Ψ.2.1 m n M
-    exact (ContinuousLinearMap.ecbNorm_comp_le _ _).trans (mul_le_one' Φ.2.1 hΨ_cc),
-    fun x ↦ Φ.2.2 ⟨Ψ.1.toCLM x, Ψ.2.2 x⟩⟩⟩
+        Ψ.property.1 m n M
+    exact (ContinuousLinearMap.ecbNorm_comp_le _ _).trans (mul_le_one Φ.property.1 hΨ_cc),
+    fun x ↦ Φ.property.2 ⟨Ψ.val.toCLM x, Ψ.property.2 x⟩⟩⟩
   mul_assoc _ _ _ := by ext x v; rfl
   one := ⟨.ofCLM X.subtypeL, subtypeL_mem_subspaceCompleteContractions X⟩
   one_mul _ := by ext x v; rfl
@@ -854,10 +860,10 @@ instance instMonoidSubspaceCompleteContractions (X : Submodule ℂ (H →L[ℂ] 
 
 @[simp] theorem subspaceCompleteContractions_mul_apply
     {Φ Ψ : subspaceCompleteContractions X} (x : X) :
-    (Φ * Ψ).1.toCLM x = Φ.1.toCLM ⟨Ψ.1.toCLM x, Ψ.2.2 x⟩ := rfl
+    (Φ * Ψ).val.toCLM x = Φ.val.toCLM ⟨Ψ.val.toCLM x, Ψ.property.2 x⟩ := rfl
 
 @[simp] theorem subspaceCompleteContractions_one_apply (x : X) :
-    ((1 : subspaceCompleteContractions X).1.toCLM x) = (x : H →L[ℂ] H) := rfl
+    ((1 : subspaceCompleteContractions X).val.toCLM x) = (x : H →L[ℂ] H) := rfl
 
 /-- `subspaceCompleteContractions X` is a right topological semigroup. -/
 instance instIsRightTopologicalSemigroupSubspaceCompleteContractions
@@ -866,26 +872,30 @@ instance instIsRightTopologicalSemigroupSubspaceCompleteContractions
   continuous_mul_right Ψ := Topology.IsInducing.subtypeVal.continuous_iff.2 <|
     ContinuousLinearMapPointwiseUltraweak.continuous_of_continuous_eval_ultraweak fun x ↦
       ((ContinuousLinearMapPointwiseUltraweak.continuous_eval_ultraweak (E := X)
-        ⟨Ψ.1.toCLM x, Ψ.2.2 x⟩).comp continuous_subtype_val).congr fun _ ↦ rfl
+        ⟨Ψ.val.toCLM x, Ψ.property.2 x⟩).comp continuous_subtypeVal).congr fun _ ↦ rfl
 
 /-- Right multiplication on `subspaceCompleteContractions X` is affine in the left factor. -/
 theorem subspaceCompleteContractions_mul_affine_left
     {Φ₁ Φ₂ Ψ : subspaceCompleteContractions X} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) :
-    (⟨a • Φ₁.1 + b • Φ₂.1, convex_subspaceCompleteContractions X Φ₁.2 Φ₂.2 ha hb hab⟩ * Ψ).1 =
-      a • (Φ₁ * Ψ).1 + b • (Φ₂ * Ψ).1 := by ext x v; rfl
+    (⟨a • Φ₁.val +
+        b • Φ₂.val, convex_subspaceCompleteContractions X Φ₁.property Φ₂.property ha hb hab⟩ *
+            Ψ).val =
+      a • (Φ₁ * Ψ).val + b • (Φ₂ * Ψ).val := by ext x v; rfl
 
 /-- Left multiplication on `subspaceCompleteContractions X` is affine in the right factor. -/
 theorem subspaceCompleteContractions_mul_affine_right
     {Φ Ψ₁ Ψ₂ : subspaceCompleteContractions X} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a + b = 1) :
-    (Φ * ⟨a • Ψ₁.1 + b • Ψ₂.1, convex_subspaceCompleteContractions X Ψ₁.2 Ψ₂.2 ha hb hab⟩).1 =
-      a • (Φ * Ψ₁).1 + b • (Φ * Ψ₂).1 := by
+    (Φ * ⟨a • Ψ₁.val +
+        b • Ψ₂.val, convex_subspaceCompleteContractions X Ψ₁.property Ψ₂.property ha hb hab⟩).val =
+      a • (Φ * Ψ₁).val + b • (Φ * Ψ₂).val := by
   ext x v; rw [subspaceCompleteContractions_mul_apply]
-  have hx : (⟨(a • Ψ₁.1 + b • Ψ₂.1).toCLM x,
-      (convex_subspaceCompleteContractions X Ψ₁.2 Ψ₂.2 ha hb hab).2 x⟩ : X) =
-      (a : ℂ) • ⟨Ψ₁.1.toCLM x, Ψ₁.2.2 x⟩ + (b : ℂ) • ⟨Ψ₂.1.toCLM x, Ψ₂.2.2 x⟩ := by
-    ext w; change (a • Ψ₁.1.toCLM x + b • Ψ₂.1.toCLM x) w = _; simp [Complex.coe_smul]
+  have hx : (⟨(a • Ψ₁.val + b • Ψ₂.val).toCLM x,
+      (convex_subspaceCompleteContractions X Ψ₁.property Ψ₂.property ha hb hab).2 x⟩ : X) =
+      (a : ℂ) • ⟨Ψ₁.val.toCLM x, Ψ₁.property.2 x⟩ +
+          (b : ℂ) • ⟨Ψ₂.val.toCLM x, Ψ₂.property.2 x⟩ := by
+    ext w; change (a • Ψ₁.val.toCLM x + b • Ψ₂.val.toCLM x) w = _; simp [Complex.coe_smul]
   rw [hx, map_add, map_smul, map_smul]; rfl
 end SubspaceCC
 /-- Canonical concrete `OperatorSpace ℂ` structure on `M : VonNeumannAlgebra H` induced by its
@@ -982,11 +992,11 @@ theorem isClosed_completelyPositive {A H : Type*} [NonUnitalCStarAlgebra A]
       ⋂ (k : ℕ) (M : {M : CStarMatrix (Fin k) (Fin k) A // 0 ≤ M}) (ξ : PiLp 2 (fun _ : Fin k ↦ H)),
         {Φ : ContinuousLinearMapPointwiseUltraweak A H |
           (Complex.re ⟪ContinuousLinearMap.blockCLM
-            ((CStarMatrix.ofMatrix.symm M.1).map Φ.toCLM) ξ, ξ⟫_ℂ : ℂ) =
+            ((CStarMatrix.ofMatrix.symm M.val).map Φ.toCLM) ξ, ξ⟫_ℂ : ℂ) =
               ⟪ContinuousLinearMap.blockCLM
-                ((CStarMatrix.ofMatrix.symm M.1).map Φ.toCLM) ξ, ξ⟫_ℂ ∧
+                ((CStarMatrix.ofMatrix.symm M.val).map Φ.toCLM) ξ, ξ⟫_ℂ ∧
           0 ≤ Complex.re ⟪ContinuousLinearMap.blockCLM
-            ((CStarMatrix.ofMatrix.symm M.1).map Φ.toCLM) ξ, ξ⟫_ℂ} := by
+            ((CStarMatrix.ofMatrix.symm M.val).map Φ.toCLM) ξ, ξ⟫_ℂ} := by
     ext Φ; simp only [Set.mem_ofPred_eq, Set.mem_iInter, Subtype.forall]
     refine forall₃_congr fun k M _ ↦ ?_
     have hord : 0 ≤ M.map Φ.toCLM.toLinearMap ↔
@@ -997,17 +1007,17 @@ theorem isClosed_completelyPositive {A H : Type*} [NonUnitalCStarAlgebra A]
     rfl
   rw [heq]; refine isClosed_iInter fun k ↦ isClosed_iInter fun M ↦ isClosed_iInter fun ξ ↦ ?_
   have hinner : Continuous fun Φ : ContinuousLinearMapPointwiseUltraweak A H ↦
-      ⟪ContinuousLinearMap.blockCLM ((CStarMatrix.ofMatrix.symm M.1).map Φ.toCLM) ξ, ξ⟫_ℂ := by
+      ⟪ContinuousLinearMap.blockCLM ((CStarMatrix.ofMatrix.symm M.val).map Φ.toCLM) ξ, ξ⟫_ℂ := by
     have hconj : Continuous fun Φ : ContinuousLinearMapPointwiseUltraweak A H ↦
         star ⟪ξ, ContinuousLinearMap.blockCLM
-          ((CStarMatrix.ofMatrix.symm M.1).map Φ.toCLM) ξ⟫_ℂ := by
+          ((CStarMatrix.ofMatrix.symm M.val).map Φ.toCLM) ξ⟫_ℂ := by
       refine continuous_star.comp ?_; simp_rw [inner_blockCLM_eq_sum]
       exact continuous_finsetSum Finset.univ fun i _ ↦ continuous_finsetSum Finset.univ fun j _ ↦
-        ContinuousLinearMapPointwiseUltraweak.continuous_eval_inner (M.1 i j) (ξ j) (ξ i)
+        ContinuousLinearMapPointwiseUltraweak.continuous_eval_inner (M.val i j) (ξ j) (ξ i)
     exact hconj.congr fun Φ ↦ inner_conj_symm _ _
   have hre : Continuous fun Φ : ContinuousLinearMapPointwiseUltraweak A H ↦
       Complex.re ⟪ContinuousLinearMap.blockCLM
-        ((CStarMatrix.ofMatrix.symm M.1).map Φ.toCLM) ξ, ξ⟫_ℂ := Complex.continuous_re.comp hinner
+        ((CStarMatrix.ofMatrix.symm M.val).map Φ.toCLM) ξ, ξ⟫_ℂ := Complex.continuous_re.comp hinner
   exact (isClosed_eq (Complex.continuous_ofReal.comp hre) hinner).inter
     (isClosed_le continuous_const hre)
 end SubspaceAndConstraints

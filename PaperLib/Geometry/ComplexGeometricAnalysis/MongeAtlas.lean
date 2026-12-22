@@ -52,18 +52,18 @@ def holderSpaceOfHolderOnWith {X : Type*} [MetricSpace X] {α : ℝ≥0} {K : Se
     (hKc : IsCompact K) {f : X → Y} (hcont : ContinuousOn f K) {C : ℝ≥0}
     (hhol : HolderOnWith C α f K) : HolderSpace α K Y :=
   let _ : CompactSpace K := isCompact_iff_compactSpace.mp hKc
-  have hhw : HolderWith C α (fun x : K ↦ f x.1) :=
+  have hhw : HolderWith C α (fun x : K ↦ f x.val) :=
     holderOnWith_univ.mp <| holderOnWith_iff_dist_le.mpr fun x _ y _ ↦
-      (holderOnWith_iff_dist_le.mp hhol) x.1 x.2 y.1 y.2
+      (holderOnWith_iff_dist_le.mp hhol) x.val x.property y.val y.property
   HolderSpace.ofBoundedContinuousFunction
-    (BoundedContinuousFunction.mkOfCompact ⟨fun x : K ↦ f x.1, hcont.domRestrict⟩)
+    (BoundedContinuousFunction.mkOfCompact ⟨fun x : K ↦ f x.val, hcont.domRestrict⟩)
     hhw.memHolder
 
 @[simp]
 theorem holderSpaceOfHolderOnWith_apply {X : Type*} [MetricSpace X] {α : ℝ≥0} {K : Set X}
     (hKc : IsCompact K) {f : X → Y} (hcont : ContinuousOn f K) {C : ℝ≥0}
     (hhol : HolderOnWith C α f K) (x : K) :
-    holderSpaceOfHolderOnWith hKc hcont hhol x = f x.1 :=
+    holderSpaceOfHolderOnWith hKc hcont hhol x = f x.val :=
   HolderSpace.ofBoundedContinuousFunction_apply _ _ x
 
 theorem norm_holderSpaceOfHolderOnWith_le {X : Type*} [MetricSpace X] {α : ℝ≥0} {K : Set X}
@@ -71,10 +71,10 @@ theorem norm_holderSpaceOfHolderOnWith_le {X : Type*} [MetricSpace X] {α : ℝ�
     (hhol : HolderOnWith C α f K) {M : ℝ} (hM0 : 0 ≤ M) (hM : ∀ x ∈ K, ‖f x‖ ≤ M) :
     ‖holderSpaceOfHolderOnWith hKc hcont hhol‖ ≤ M + C := by
   refine HolderSpace.norm_le_of_norm_le_of_holderWith hM0 (fun x ↦ ?_) ?_
-  · rw [holderSpaceOfHolderOnWith_apply]; exact hM x.1 x.2
+  · rw [holderSpaceOfHolderOnWith_apply]; exact hM x.val x.property
   · refine holderOnWith_univ.mp <| holderOnWith_iff_dist_le.mpr fun x _ y _ ↦ ?_
     rw [holderSpaceOfHolderOnWith_apply, holderSpaceOfHolderOnWith_apply]
-    exact (holderOnWith_iff_dist_le.mp hhol) x.1 x.2 y.1 y.2
+    exact (holderOnWith_iff_dist_le.mp hhol) x.val x.property y.val y.property
 
 /-- A `C¹` function on an open neighborhood of a compact convex closed ball `closedBall x₀ R`
 is `α`-Hölder on `closedBall x₀ R` for every `α ≤ 1`. -/
@@ -128,7 +128,7 @@ def radialRetract {R : ℝ} (hR : 0 < R) (x : E₀) : closedBall (0 : E₀) R :=
 
 theorem radialRetract_of_mem {R : ℝ} (hR : 0 < R) {x : E₀}
     (hx : x ∈ closedBall (0 : E₀) R) :
-    (radialRetract hR x).1 = x := by
+    (radialRetract hR x).val = x := by
   have hx' : ‖x‖ ≤ R := by simpa [Metric.mem_closedBall, dist_zero_right] using hx
   simp [radialRetract, max_eq_right hx', div_self hR.ne']
 
@@ -142,15 +142,15 @@ theorem continuous_radialRetract {R : ℝ} (hR : 0 < R) :
 /-- Clamped affine point on the segment from `x` to `y` in `closedBall 0 R`. -/
 def segPt {R : ℝ} (x y : closedBall (0 : E₀) R) (t : ℝ) : closedBall (0 : E₀) R :=
   let s : ℝ := max 0 (min 1 t)
-  ⟨(1 - s) • x.1 + s • y.1,
-    (convex_closedBall (0 : E₀) R) x.2 y.2
+  ⟨(1 - s) • x.val + s • y.val,
+    (convex_closedBall (0 : E₀) R) x.property y.property
       (sub_nonneg.mpr (max_le zero_le_one (min_le_left 1 t)))
       (le_max_left 0 (min 1 t))
       (sub_add_cancel 1 s)⟩
 
 theorem segPt_val_of_mem_Icc {R : ℝ} (x y : closedBall (0 : E₀) R) {t : ℝ}
     (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    (segPt x y t).1 = (1 - t) • x.1 + t • y.1 := by
+    (segPt x y t).val = (1 - t) • x.val + t • y.val := by
   have hs : max (0 : ℝ) (min 1 t) = t := by
     rw [min_eq_right ht.2, max_eq_right ht.1]
   simp [segPt, hs]
@@ -167,12 +167,12 @@ def segmentIntegralCLM {α : ℝ≥0} {R : ℝ}
     (x y : closedBall (0 : E₀) R) :
     HolderSpace α (closedBall (0 : E₀) R) (E₀ →L[ℝ] Y) →L[ℝ] Y :=
   LinearMap.mkContinuous
-    { toFun := fun g ↦ ∫ t in (0 : ℝ)..1, g (segPt x y t) (y.1 - x.1)
+    { toFun := fun g ↦ ∫ t in (0 : ℝ)..1, g (segPt x y t) (y.val - x.val)
       map_add' := fun g₁ g₂ ↦ by
         have hint (g : HolderSpace α (closedBall (0 : E₀) R) (E₀ →L[ℝ] Y)) :
-            IntervalIntegrable (fun t : ℝ ↦ g (segPt x y t) (y.1 - x.1)) volume 0 1 := by
-          have hc : Continuous (fun t : ℝ ↦ g (segPt x y t) (y.1 - x.1)) :=
-            (ContinuousLinearMap.apply ℝ Y (y.1 - x.1)).continuous.comp
+            IntervalIntegrable (fun t : ℝ ↦ g (segPt x y t) (y.val - x.val)) volume 0 1 := by
+          have hc : Continuous (fun t : ℝ ↦ g (segPt x y t) (y.val - x.val)) :=
+            (ContinuousLinearMap.apply ℝ Y (y.val - x.val)).continuous.comp
               (g.continuous.comp (continuous_segPt x y))
           exact hc.intervalIntegrable 0 1
         simp only [HolderSpace.add_apply, add_apply]
@@ -180,9 +180,9 @@ def segmentIntegralCLM {α : ℝ≥0} {R : ℝ}
       map_smul' := fun c g ↦ by
         simp only [HolderSpace.smul_apply, smul_apply, RingHom.id_apply]
         exact intervalIntegral.integral_smul c _ }
-    ‖y.1 - x.1‖ fun g ↦ by
+    ‖y.val - x.val‖ fun g ↦ by
       have hbound : ∀ t ∈ Set.uIoc (0 : ℝ) 1,
-          ‖g (segPt x y t) (y.1 - x.1)‖ ≤ ‖g‖ * ‖y.1 - x.1‖ := fun t _ ↦
+          ‖g (segPt x y t) (y.val - x.val)‖ ≤ ‖g‖ * ‖y.val - x.val‖ := fun t _ ↦
         (ContinuousLinearMap.le_opNorm _ _).trans
           (mul_le_mul_of_nonneg_right (g.norm_apply_le _) (norm_nonneg _))
       have h := intervalIntegral.norm_integral_le_of_norm_le_const hbound
@@ -192,7 +192,7 @@ def segmentIntegralCLM {α : ℝ≥0} {R : ℝ}
 theorem segmentIntegralCLM_apply {α : ℝ≥0} {R : ℝ}
     (x y : closedBall (0 : E₀) R)
     (g : HolderSpace α (closedBall (0 : E₀) R) (E₀ →L[ℝ] Y)) :
-    segmentIntegralCLM x y g = ∫ t in (0 : ℝ)..1, g (segPt x y t) (y.1 - x.1) := by
+    segmentIntegralCLM x y g = ∫ t in (0 : ℝ)..1, g (segPt x y t) (y.val - x.val) := by
   simp [segmentIntegralCLM]
 
 /-- FTC along segments in `closedBall 0 R` for a function with continuous derivative. -/
@@ -201,35 +201,36 @@ theorem segment_integral_of_hasFDerivAt [CompleteSpace Y] {R : ℝ}
     (hfd : ∀ z ∈ closedBall (0 : E₀) R, HasFDerivAt f (g z) z)
     (hg : ContinuousOn g (closedBall (0 : E₀) R))
     (x y : closedBall (0 : E₀) R) :
-    f y.1 - f x.1 = ∫ t in (0 : ℝ)..1, g (segPt x y t).1 (y.1 - x.1) := by
-  let γ : ℝ → E₀ := fun t ↦ (1 - t) • x.1 + t • y.1
+    f y.val - f x.val = ∫ t in (0 : ℝ)..1, g (segPt x y t).val (y.val - x.val) := by
+  let γ : ℝ → E₀ := fun t ↦ (1 - t) • x.val + t • y.val
   have hγ_mem : ∀ t ∈ Set.uIcc (0 : ℝ) 1, γ t ∈ closedBall (0 : E₀) R := by
     intro t ht
     rw [Set.uIcc_of_le zero_le_one] at ht
-    exact (convex_closedBall (0 : E₀) R) x.2 y.2 (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel 1 t)
-  have hder : ∀ t ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt (f ∘ γ) (g (γ t) (y.1 - x.1)) t := by
+    exact (convex_closedBall (0 : E₀) R) x.property y.property (sub_nonneg.mpr ht.2) ht.1
+        (sub_add_cancel 1 t)
+  have hder : ∀ t ∈ Set.uIcc (0 : ℝ) 1, HasDerivAt (f ∘ γ) (g (γ t) (y.val - x.val)) t := by
     intro t ht
-    have hγ_d : HasDerivAt γ (y.1 - x.1) t := by
-      have h1 : HasDerivAt (fun s : ℝ ↦ (1 - s) • x.1) ((-1 : ℝ) • x.1) t := by
+    have hγ_d : HasDerivAt γ (y.val - x.val) t := by
+      have h1 : HasDerivAt (fun s : ℝ ↦ (1 - s) • x.val) ((-1 : ℝ) • x.val) t := by
         have h1' : HasDerivAt (fun s : ℝ ↦ 1 - s) (-1 : ℝ) t := by
           simpa using (hasDerivAt_const t (1 : ℝ)).fun_sub (hasDerivAt_id t)
-        exact h1'.smul_const x.1
-      have h2 : HasDerivAt (fun s : ℝ ↦ s • y.1) ((1 : ℝ) • y.1) t :=
-        (hasDerivAt_id t).smul_const y.1
+        exact h1'.smul_const x.val
+      have h2 : HasDerivAt (fun s : ℝ ↦ s • y.val) ((1 : ℝ) • y.val) t :=
+        (hasDerivAt_id t).smul_const y.val
       convert h1.fun_add h2 using 1
       simp [sub_eq_add_neg, add_comm]
     exact (hfd (γ t) (hγ_mem t ht)).comp_hasDerivAt t hγ_d
-  have hint : IntervalIntegrable (fun t : ℝ ↦ g (γ t) (y.1 - x.1)) volume 0 1 := by
+  have hint : IntervalIntegrable (fun t : ℝ ↦ g (γ t) (y.val - x.val)) volume 0 1 := by
     have hγ_cont : Continuous γ :=
       ((continuous_const.sub continuous_id).smul continuous_const).add
         (continuous_id.smul continuous_const)
-    have hc : ContinuousOn (fun t : ℝ ↦ g (γ t) (y.1 - x.1)) (Set.uIcc 0 1) :=
-      (ContinuousLinearMap.apply ℝ Y (y.1 - x.1)).continuous.comp_continuousOn
+    have hc : ContinuousOn (fun t : ℝ ↦ g (γ t) (y.val - x.val)) (Set.uIcc 0 1) :=
+      (ContinuousLinearMap.apply ℝ Y (y.val - x.val)).continuous.comp_continuousOn
         (hg.comp hγ_cont.continuousOn hγ_mem)
     exact hc.intervalIntegrable (μ := volume)
   have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hder hint
-  have hγ1 : γ 1 = y.1 := by simp [γ]
-  have hγ0 : γ 0 = x.1 := by simp [γ]
+  have hγ1 : γ 1 = y.val := by simp [γ]
+  have hγ0 : γ 0 = x.val := by simp [γ]
   rw [Function.comp_apply, Function.comp_apply, hγ1, hγ0] at hftc
   rw [← hftc]
   refine intervalIntegral.integral_congr fun t ht ↦ ?_
@@ -242,7 +243,7 @@ theorem hasFDerivAt_of_segment_integral [CompleteSpace Y] {R : ℝ}
     {f : E₀ → Y} {g : E₀ → E₀ →L[ℝ] Y}
     (hg : ContinuousOn g (closedBall (0 : E₀) R))
     (hseg : ∀ x y : closedBall (0 : E₀) R,
-      f y.1 - f x.1 = ∫ t in (0 : ℝ)..1, g (segPt x y t).1 (y.1 - x.1))
+      f y.val - f x.val = ∫ t in (0 : ℝ)..1, g (segPt x y t).val (y.val - x.val))
     {x : E₀} (hx : x ∈ ball (0 : E₀) R) :
     HasFDerivAt f (g x) x := by
   rw [hasFDerivAt_iff_isLittleO_nhds_zero, Asymptotics.isLittleO_iff]
@@ -265,37 +266,37 @@ theorem hasFDerivAt_of_segment_integral [CompleteSpace Y] {R : ℝ}
   let xp : closedBall (0 : E₀) R := ⟨x, hx_cl⟩
   let yp : closedBall (0 : E₀) R := ⟨x + h, hxh_cl⟩
   have h1 := hseg xp yp
-  have hsub : yp.1 - xp.1 = h := add_sub_cancel_left x h
+  have hsub : yp.val - xp.val = h := add_sub_cancel_left x h
   rw [hsub] at h1
   have h2 : g x h = ∫ _t in (0 : ℝ)..1, g x h := by simp
-  have hint_g : IntervalIntegrable (fun t : ℝ ↦ g (segPt xp yp t).1 h) volume 0 1 := by
-    have hc : Continuous (fun t : ℝ ↦ g (segPt xp yp t).1 h) :=
+  have hint_g : IntervalIntegrable (fun t : ℝ ↦ g (segPt xp yp t).val h) volume 0 1 := by
+    have hc : Continuous (fun t : ℝ ↦ g (segPt xp yp t).val h) :=
       (ContinuousLinearMap.apply ℝ Y h).continuous.comp
-        (hg.comp_continuous (continuous_subtype_val.comp (continuous_segPt xp yp))
-          fun t ↦ (segPt xp yp t).2)
+        (hg.comp_continuous (continuous_subtypeVal.comp (continuous_segPt xp yp))
+          fun t ↦ (segPt xp yp t).property)
     exact hc.intervalIntegrable 0 1
   have hdiff : f (x + h) - f x - g x h =
-      ∫ t in (0 : ℝ)..1, (g (segPt xp yp t).1 - g x) h := by
-    rw [show f (x + h) - f x = f yp.1 - f xp.1 from rfl, h1, h2,
+      ∫ t in (0 : ℝ)..1, (g (segPt xp yp t).val - g x) h := by
+    rw [show f (x + h) - f x = f yp.val - f xp.val from rfl, h1, h2,
       ← intervalIntegral.integral_sub hint_g intervalIntegrable_const]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     simp [sub_apply]
   change ‖f (x + h) - f x - g x h‖ ≤ ε * ‖h‖
   rw [hdiff]
   have hbound : ∀ t ∈ Set.uIoc (0 : ℝ) 1,
-      ‖(g (segPt xp yp t).1 - g x) h‖ ≤ ε * ‖h‖ := by
+      ‖(g (segPt xp yp t).val - g x) h‖ ≤ ε * ‖h‖ := by
     intro t ht
     rw [Set.uIoc_of_le zero_le_one] at ht
     have hst := segPt_val_of_mem_Icc xp yp ⟨ht.1.le, ht.2⟩
-    have hdist : dist (segPt xp yp t).1 x < δ₂ := by
-      rw [hst, show yp.1 = x + h from rfl, show xp.1 = x from rfl]
+    have hdist : dist (segPt xp yp t).val x < δ₂ := by
+      rw [hst, show yp.val = x + h from rfl, show xp.val = x from rfl]
       have hsimp : (1 - t) • x + t • (x + h) - x = t • h := by
         rw [sub_smul, one_smul, smul_add]; abel
       rw [dist_eq_norm, hsimp, norm_smul, Real.norm_of_nonneg ht.1.le]
       calc t * ‖h‖ ≤ 1 * ‖h‖ := mul_le_mul_of_nonneg_right ht.2 (norm_nonneg _)
         _ = ‖h‖ := one_mul _
         _ < δ₂ := hh.trans_le (min_le_right _ _)
-    have hgn : ‖g (segPt xp yp t).1 - g x‖ ≤ ε := by
+    have hgn : ‖g (segPt xp yp t).val - g x‖ ≤ ε := by
       simpa [dist_eq_norm] using (hcont_δ hdist).le
     exact (ContinuousLinearMap.le_opNorm _ _).trans
       (mul_le_mul_of_nonneg_right hgn (norm_nonneg _))
@@ -315,7 +316,7 @@ atlas. -/
 def atlasHolder0Submodule {n : ℕ} (A : AyHolAtlas E M n) (α : ℝ≥0) :
     Submodule ℝ (∀ a : Fin A.N, HolderSpace α (chartBall A a) ℝ) where
   carrier := {f | ∀ (a₁ a₂ : Fin A.N) (x₁ : chartBall A a₁) (x₂ : chartBall A a₂),
-    chartMap A a₁ x₁.1 = chartMap A a₂ x₂.1 → f a₁ x₁ = f a₂ x₂}
+    chartMap A a₁ x₁.val = chartMap A a₂ x₂.val → f a₁ x₁ = f a₂ x₂}
   zero_mem' := fun _ _ _ _ _ ↦ rfl
   add_mem' := fun hf hg a₁ a₂ x₁ x₂ h ↦ by
     rw [Pi.add_apply, HolderSpace.add_apply, Pi.add_apply, HolderSpace.add_apply,
@@ -329,7 +330,7 @@ theorem mem_atlasHolder0Submodule_iff {n : ℕ} (A : AyHolAtlas E M n) (α : ℝ
     (f : ∀ a : Fin A.N, HolderSpace α (chartBall A a) ℝ) :
     f ∈ atlasHolder0Submodule A α ↔
       ∀ (a₁ a₂ : Fin A.N) (x₁ : chartBall A a₁) (x₂ : chartBall A a₂),
-        chartMap A a₁ x₁.1 = chartMap A a₂ x₂.1 → f a₁ x₁ = f a₂ x₂ :=
+        chartMap A a₁ x₁.val = chartMap A a₂ x₂.val → f a₁ x₁ = f a₂ x₂ :=
   Iff.rfl
 
 theorem isClosed_atlasHolder0Submodule {n : ℕ} (A : AyHolAtlas E M n) (α : ℝ≥0) :
@@ -338,7 +339,7 @@ theorem isClosed_atlasHolder0Submodule {n : ℕ} (A : AyHolAtlas E M n) (α : �
   have hset : (atlasHolder0Submodule A α :
         Set (∀ a : Fin A.N, HolderSpace α (chartBall A a) ℝ)) =
       ⋂ (a₁ : Fin A.N) (a₂ : Fin A.N) (x₁ : chartBall A a₁) (x₂ : chartBall A a₂)
-        (_ : chartMap A a₁ x₁.1 = chartMap A a₂ x₂.1),
+        (_ : chartMap A a₁ x₁.val = chartMap A a₂ x₂.val),
         (fun f : ∀ a : Fin A.N, HolderSpace α (chartBall A a) ℝ ↦
           f a₁ x₁ - f a₂ x₂) ⁻¹' {0} := by
     ext f
@@ -369,13 +370,13 @@ def evalM0 {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
   let hy : y ∈ chartBall A a :=
     ball_subset_closedBall (ball_subset_ball (by linarith [A.hr a])
       (A.hcov q).choose_spec.choose_spec.1)
-  f.1 a ⟨y, hy⟩
+  f.val a ⟨y, hy⟩
 
 theorem evalM0_chartMap {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
     (f : AtlasHolder0 A α) (a : Fin A.N) (x : chartBall A a) :
-    evalM0 f (chartMap A a x.1) = f.1 a x := by
+    evalM0 f (chartMap A a x.val) = f.val a x := by
   dsimp only [evalM0]
-  exact f.2 _ a _ x (A.hcov (chartMap A a x.1)).choose_spec.choose_spec.2
+  exact f.property _ a _ x (A.hcov (chartMap A a x.val)).choose_spec.choose_spec.2
 
 theorem abs_evalM0_le {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
     (f : AtlasHolder0 A α) (q : M) :
@@ -384,9 +385,9 @@ theorem abs_evalM0_le {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
   have hy' : y ∈ chartBall A a :=
     ball_subset_closedBall (ball_subset_ball (by linarith [A.hr a]) hy)
   rw [evalM0_chartMap f a ⟨y, hy'⟩]
-  calc |f.1 a ⟨y, hy'⟩| = ‖f.1 a ⟨y, hy'⟩‖ := (Real.norm_eq_abs _).symm
-    _ ≤ ‖f.1 a‖ := (f.1 a).norm_apply_le _
-    _ ≤ ‖f.1‖ := norm_le_pi_norm f.1 a
+  calc |f.val a ⟨y, hy'⟩| = ‖f.val a ⟨y, hy'⟩‖ := (Real.norm_eq_abs _).symm
+    _ ≤ ‖f.val a‖ := (f.val a).norm_apply_le _
+    _ ≤ ‖f.val‖ := norm_le_pi_norm f.val a
     _ = ‖f‖ := Submodule.norm_coe f
 
 theorem ext_evalM0 {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
@@ -422,7 +423,7 @@ def ofSmooth0 [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
 theorem ofSmooth0_apply [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
     (A : AyHolAtlas E M n) {α : ℝ≥0} (hα1 : α ≤ 1)
     (f : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (a : Fin A.N) (x : chartBall A a) :
-    (ofSmooth0 A hα1 f).1 a x = f (chartMap A a x.1) := by
+    (ofSmooth0 A hα1 f).val a x = f (chartMap A a x.val) := by
   simp [ofSmooth0]
 
 @[simp]
@@ -449,7 +450,7 @@ def atlasHolder2Submodule {n : ℕ} (A : AyHolAtlas E M n) (α : ℝ≥0) :
     Submodule ℝ (∀ a : Fin A.N, ChartJet A α a) where
   carrier := {J |
     (∀ (a₁ a₂ : Fin A.N) (x₁ : chartBall A a₁) (x₂ : chartBall A a₂),
-      chartMap A a₁ x₁.1 = chartMap A a₂ x₂.1 → (J a₁).1 x₁ = (J a₂).1 x₂) ∧
+      chartMap A a₁ x₁.val = chartMap A a₂ x₂.val → (J a₁).1 x₁ = (J a₂).1 x₂) ∧
     (∀ (a : Fin A.N) (x y : chartBall A a),
       (J a).1 y - (J a).1 x = segmentIntegralCLM x y (J a).2.1) ∧
     (∀ (a : Fin A.N) (x y : chartBall A a),
@@ -484,7 +485,7 @@ theorem mem_atlasHolder2Submodule_iff {n : ℕ} (A : AyHolAtlas E M n) (α : ℝ
     (J : ∀ a : Fin A.N, ChartJet A α a) :
     J ∈ atlasHolder2Submodule A α ↔
       (∀ (a₁ a₂ : Fin A.N) (x₁ : chartBall A a₁) (x₂ : chartBall A a₂),
-        chartMap A a₁ x₁.1 = chartMap A a₂ x₂.1 → (J a₁).1 x₁ = (J a₂).1 x₂) ∧
+        chartMap A a₁ x₁.val = chartMap A a₂ x₂.val → (J a₁).1 x₁ = (J a₂).1 x₂) ∧
       (∀ (a : Fin A.N) (x y : chartBall A a),
         (J a).1 y - (J a).1 x = segmentIntegralCLM x y (J a).2.1) ∧
       (∀ (a : Fin A.N) (x y : chartBall A a),
@@ -510,7 +511,7 @@ theorem isClosed_atlasHolder2Submodule {n : ℕ} (A : AyHolAtlas E M n) (α : �
       ((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.proj (R := ℝ) a))
   let S₁ : Set (∀ a : Fin A.N, ChartJet A α a) :=
     ⋂ (a₁ : Fin A.N) (a₂ : Fin A.N) (x₁ : chartBall A a₁) (x₂ : chartBall A a₂)
-      (_ : chartMap A a₁ x₁.1 = chartMap A a₂ x₂.1),
+      (_ : chartMap A a₁ x₁.val = chartMap A a₂ x₂.val),
       (fun J : ∀ a : Fin A.N, ChartJet A α a ↦ (J a₁).1 x₁ - (J a₂).1 x₂) ⁻¹' {0}
   let S₂ : Set (∀ a : Fin A.N, ChartJet A α a) :=
     ⋂ (a : Fin A.N) (x : chartBall A a) (y : chartBall A a),
@@ -553,12 +554,12 @@ def toAtlasHolder0 {n : ℕ} (A : AyHolAtlas E M n) (α : ℝ≥0) :
   ((ContinuousLinearMap.pi fun a : Fin A.N ↦
     (ContinuousLinearMap.fst ℝ _ _).comp (ContinuousLinearMap.proj (R := ℝ) a)).comp
       (atlasHolder2Submodule A α).subtypeL).codRestrict
-    (atlasHolder0Submodule A α) fun u ↦ u.2.1
+    (atlasHolder0Submodule A α) fun u ↦ u.property.1
 
 @[simp]
 theorem toAtlasHolder0_apply {n : ℕ} (A : AyHolAtlas E M n) (α : ℝ≥0)
     (u : AtlasHolder2 A α) (a : Fin A.N) :
-    (toAtlasHolder0 A α u).1 a = (u.1 a).1 := by
+    (toAtlasHolder0 A α u).val a = (u.val a).1 := by
   dsimp only [toAtlasHolder0]
   rfl
 
@@ -569,7 +570,7 @@ def evalM2 {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
 
 theorem evalM2_chartMap {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
     (u : AtlasHolder2 A α) (a : Fin A.N) (x : chartBall A a) :
-    evalM2 u (chartMap A a x.1) = (u.1 a).1 x :=
+    evalM2 u (chartMap A a x.val) = (u.val a).1 x :=
   evalM0_chartMap (toAtlasHolder0 A α u) a x
 
 theorem abs_evalM2_le {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
@@ -579,49 +580,49 @@ theorem abs_evalM2_le {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
   have hy' : y ∈ chartBall A a :=
     ball_subset_closedBall (ball_subset_ball (by linarith [A.hr a]) hy)
   rw [evalM2_chartMap u a ⟨y, hy'⟩]
-  exact ((u.1 a).1.norm_apply_le ⟨y, hy'⟩).trans
-    ((norm_fst_le (u.1 a)).trans ((norm_le_pi_norm u.1 a).trans (Submodule.norm_coe u).le))
+  exact ((u.val a).1.norm_apply_le ⟨y, hy'⟩).trans
+    ((norm_fst_le (u.val a)).trans ((norm_le_pi_norm u.val a).trans (Submodule.norm_coe u).le))
 
 /-- Chartwise `C²` regularity of `evalM2 u ∘ chartMap A a` on `chartOpenBall A a`, together with
 exact derivative formulas. -/
 theorem contDiffOn_openBall_evalM2 {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0}
     (u : AtlasHolder2 A α) (a : Fin A.N) :
     ContDiffOn ℝ 2 (evalM2 u ∘ chartMap A a) (chartOpenBall A a) ∧
-    (∀ x : chartBall A a, x.1 ∈ chartOpenBall A a →
-      fderiv ℝ (evalM2 u ∘ chartMap A a) x.1 = (u.1 a).2.1 x) ∧
-    (∀ x : chartBall A a, x.1 ∈ chartOpenBall A a →
-      fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.1 = (u.1 a).2.2 x) := by
+    (∀ x : chartBall A a, x.val ∈ chartOpenBall A a →
+      fderiv ℝ (evalM2 u ∘ chartMap A a) x.val = (u.val a).2.1 x) ∧
+    (∀ x : chartBall A a, x.val ∈ chartOpenBall A a →
+      fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.val = (u.val a).2.2 x) := by
   have hRa : 0 < (9 / 8) * A.r a := by linarith [A.hr a]
-  let extVal : EuclideanSpace ℝ (Fin (2 * n)) → ℝ := fun x ↦ (u.1 a).1 (radialRetract hRa x)
+  let extVal : EuclideanSpace ℝ (Fin (2 * n)) → ℝ := fun x ↦ (u.val a).1 (radialRetract hRa x)
   let extDer : EuclideanSpace ℝ (Fin (2 * n)) →
       (EuclideanSpace ℝ (Fin (2 * n)) →L[ℝ] ℝ) :=
-    fun x ↦ (u.1 a).2.1 (radialRetract hRa x)
+    fun x ↦ (u.val a).2.1 (radialRetract hRa x)
   let extHes : EuclideanSpace ℝ (Fin (2 * n)) →
       (EuclideanSpace ℝ (Fin (2 * n)) →L[ℝ] EuclideanSpace ℝ (Fin (2 * n)) →L[ℝ] ℝ) :=
-    fun x ↦ (u.1 a).2.2 (radialRetract hRa x)
+    fun x ↦ (u.val a).2.2 (radialRetract hRa x)
   have hcont_der : ContinuousOn extDer (chartBall A a) :=
-    ((u.1 a).2.1.continuous.comp (continuous_radialRetract hRa)).continuousOn
+    ((u.val a).2.1.continuous.comp (continuous_radialRetract hRa)).continuousOn
   have hcont_hes : ContinuousOn extHes (chartBall A a) :=
-    ((u.1 a).2.2.continuous.comp (continuous_radialRetract hRa)).continuousOn
-  have hret_eq (p : chartBall A a) : radialRetract hRa p.1 = p :=
-    Subtype.ext (radialRetract_of_mem hRa p.2)
-  have hfd1 (x : chartBall A a) (hx : x.1 ∈ chartOpenBall A a) :
-      HasFDerivAt extVal ((u.1 a).2.1 x) x.1 := by
+    ((u.val a).2.2.continuous.comp (continuous_radialRetract hRa)).continuousOn
+  have hret_eq (p : chartBall A a) : radialRetract hRa p.val = p :=
+    Subtype.ext (radialRetract_of_mem hRa p.property)
+  have hfd1 (x : chartBall A a) (hx : x.val ∈ chartOpenBall A a) :
+      HasFDerivAt extVal ((u.val a).2.1 x) x.val := by
     have h := hasFDerivAt_of_segment_integral (f := extVal) (g := extDer) hcont_der
       (fun p q ↦ by
         simp only [extVal, extDer, hret_eq p, hret_eq q]
-        have hseg := u.2.2.1 a p q
+        have hseg := u.property.2.1 a p q
         rw [segmentIntegralCLM_apply] at hseg
         rw [hseg]
         refine intervalIntegral.integral_congr fun t _ ↦ ?_
         rw [hret_eq (segPt p q t)]) hx
     simpa [extDer, hret_eq x] using h
-  have hfd2 (x : chartBall A a) (hx : x.1 ∈ chartOpenBall A a) :
-      HasFDerivAt extDer ((u.1 a).2.2 x) x.1 := by
+  have hfd2 (x : chartBall A a) (hx : x.val ∈ chartOpenBall A a) :
+      HasFDerivAt extDer ((u.val a).2.2 x) x.val := by
     have h := hasFDerivAt_of_segment_integral (f := extDer) (g := extHes) hcont_hes
       (fun p q ↦ by
         simp only [extDer, extHes, hret_eq p, hret_eq q]
-        have hseg := u.2.2.2 a p q
+        have hseg := u.property.2.2 a p q
         rw [segmentIntegralCLM_apply] at hseg
         rw [hseg]
         refine intervalIntegral.integral_congr fun t _ ↦ ?_
@@ -632,15 +633,15 @@ theorem contDiffOn_openBall_evalM2 {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥
     have hy' : y ∈ chartBall A a := ball_subset_closedBall hy
     simp only [Function.comp_apply, extVal, hret_eq ⟨y, hy'⟩]
     exact evalM2_chartMap u a ⟨y, hy'⟩
-  have hder_eq (x : chartBall A a) (hx : x.1 ∈ chartOpenBall A a) :
-      fderiv ℝ (evalM2 u ∘ chartMap A a) x.1 = (u.1 a).2.1 x := by
-    have hev : (evalM2 u ∘ chartMap A a) =ᶠ[𝓝 x.1] extVal :=
+  have hder_eq (x : chartBall A a) (hx : x.val ∈ chartOpenBall A a) :
+      fderiv ℝ (evalM2 u ∘ chartMap A a) x.val = (u.val a).2.1 x := by
+    have hev : (evalM2 u ∘ chartMap A a) =ᶠ[𝓝 x.val] extVal :=
       Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hx) heq_open
     rw [hev.fderiv_eq]
     exact (hfd1 x hx).fderiv
-  have hhes_eq (x : chartBall A a) (hx : x.1 ∈ chartOpenBall A a) :
-      fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.1 = (u.1 a).2.2 x := by
-    have hev : fderiv ℝ (evalM2 u ∘ chartMap A a) =ᶠ[𝓝 x.1] extDer := by
+  have hhes_eq (x : chartBall A a) (hx : x.val ∈ chartOpenBall A a) :
+      fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.val = (u.val a).2.2 x := by
+    have hev : fderiv ℝ (evalM2 u ∘ chartMap A a) =ᶠ[𝓝 x.val] extDer := by
       refine Filter.eventuallyEq_of_mem (isOpen_ball.mem_nhds hx) fun y hy ↦ ?_
       have hy' : y ∈ chartBall A a := ball_subset_closedBall hy
       simp only [extDer, hret_eq ⟨y, hy'⟩]
@@ -707,8 +708,8 @@ theorem contDiffOn_bigBall_evalM2 [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ
 theorem deriv_and_hess_eq_on_chartBall [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) ∞ M]
     {n : ℕ} {A : AyHolAtlas E M n} {α : ℝ≥0} (u : AtlasHolder2 A α) (a : Fin A.N)
     (x : chartBall A a) :
-    (u.1 a).2.1 x = fderiv ℝ (evalM2 u ∘ chartMap A a) x.1 ∧
-    (u.1 a).2.2 x = fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.1 := by
+    (u.val a).2.1 x = fderiv ℝ (evalM2 u ∘ chartMap A a) x.val ∧
+    (u.val a).2.2 x = fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.val := by
   let s : ℕ → ℝ := fun k ↦ 1 - 1 / ((k : ℝ) + 2)
   have hs_pos (k : ℕ) : 0 < s k := by
     dsimp only [s]
@@ -718,15 +719,15 @@ theorem deriv_and_hess_eq_on_chartBall [FiniteDimensional ℂ E] [IsManifold �
     dsimp only [s]
     have h1 : (0 : ℝ) < 1 / ((k : ℝ) + 2) := by positivity
     linarith
-  have hxk_open (k : ℕ) : s k • x.1 ∈ chartOpenBall A a := by
+  have hxk_open (k : ℕ) : s k • x.val ∈ chartOpenBall A a := by
     rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_of_nonneg (hs_pos k).le]
-    have hx_norm : ‖x.1‖ ≤ (9 / 8) * A.r a := by
-      simpa [dist_zero_right] using mem_closedBall.mp x.2
-    calc s k * ‖x.1‖ ≤ s k * ((9 / 8) * A.r a) :=
+    have hx_norm : ‖x.val‖ ≤ (9 / 8) * A.r a := by
+      simpa [dist_zero_right] using mem_closedBall.mp x.property
+    calc s k * ‖x.val‖ ≤ s k * ((9 / 8) * A.r a) :=
           mul_le_mul_of_nonneg_left hx_norm (hs_pos k).le
       _ < 1 * ((9 / 8) * A.r a) := mul_lt_mul_of_pos_right (hs_lt k) (by linarith [A.hr a])
       _ = (9 / 8) * A.r a := one_mul _
-  let xk : ℕ → chartBall A a := fun k ↦ ⟨s k • x.1, ball_subset_closedBall (hxk_open k)⟩
+  let xk : ℕ → chartBall A a := fun k ↦ ⟨s k • x.val, ball_subset_closedBall (hxk_open k)⟩
   have hs_tend : Tendsto s atTop (𝓝 (1 : ℝ)) := by
     have h0 : Tendsto (fun k : ℕ ↦ (1 : ℝ) / ((k : ℝ) + 2)) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop
@@ -734,34 +735,34 @@ theorem deriv_and_hess_eq_on_chartBall [FiniteDimensional ℂ E] [IsManifold �
     simpa [s] using tendsto_const_nhds.sub h0
   have hxk_tend : Tendsto xk atTop (𝓝 x) := by
     rw [tendsto_subtype_rng]
-    simpa [xk] using hs_tend.smul (tendsto_const_nhds (x := x.1))
-  have hxk_val_tend : Tendsto (fun k ↦ (xk k).1) atTop (𝓝 x.1) :=
+    simpa [xk] using hs_tend.smul (tendsto_const_nhds (x := x.val))
+  have hxk_val_tend : Tendsto (fun k ↦ (xk k).val) atTop (𝓝 x.val) :=
     tendsto_subtype_rng.mp hxk_tend
   have hcd_big := contDiffOn_bigBall_evalM2 u a
-  have hx_big : x.1 ∈ chartBigBall A a := chartBall_subset_bigBall A a x.2
+  have hx_big : x.val ∈ chartBigBall A a := chartBall_subset_bigBall A a x.property
   have hopen_info := contDiffOn_openBall_evalM2 u a
   constructor
-  · have hL : Tendsto (fun k ↦ (u.1 a).2.1 (xk k)) atTop (𝓝 ((u.1 a).2.1 x)) :=
-      ((u.1 a).2.1.continuous.tendsto x).comp hxk_tend
-    have hR : Tendsto (fun k ↦ fderiv ℝ (evalM2 u ∘ chartMap A a) (xk k).1) atTop
-        (𝓝 (fderiv ℝ (evalM2 u ∘ chartMap A a) x.1)) :=
+  · have hL : Tendsto (fun k ↦ (u.val a).2.1 (xk k)) atTop (𝓝 ((u.val a).2.1 x)) :=
+      ((u.val a).2.1.continuous.tendsto x).comp hxk_tend
+    have hR : Tendsto (fun k ↦ fderiv ℝ (evalM2 u ∘ chartMap A a) (xk k).val) atTop
+        (𝓝 (fderiv ℝ (evalM2 u ∘ chartMap A a) x.val)) :=
       ((hcd_big.continuousOn_fderiv_of_isOpen isOpen_ball (by norm_num)).continuousAt
         (isOpen_ball.mem_nhds hx_big)).tendsto.comp hxk_val_tend
-    have heq : (fun k ↦ (u.1 a).2.1 (xk k)) =
-        fun k ↦ fderiv ℝ (evalM2 u ∘ chartMap A a) (xk k).1 :=
+    have heq : (fun k ↦ (u.val a).2.1 (xk k)) =
+        fun k ↦ fderiv ℝ (evalM2 u ∘ chartMap A a) (xk k).val :=
       funext fun k ↦ (hopen_info.2.1 (xk k) (hxk_open k)).symm
     rw [heq] at hL
     exact tendsto_nhds_unique hL hR
-  · have hL : Tendsto (fun k ↦ (u.1 a).2.2 (xk k)) atTop (𝓝 ((u.1 a).2.2 x)) :=
-      ((u.1 a).2.2.continuous.tendsto x).comp hxk_tend
+  · have hL : Tendsto (fun k ↦ (u.val a).2.2 (xk k)) atTop (𝓝 ((u.val a).2.2 x)) :=
+      ((u.val a).2.2.continuous.tendsto x).comp hxk_tend
     have hcd1 : ContDiffOn ℝ 1 (fderiv ℝ (evalM2 u ∘ chartMap A a)) (chartBigBall A a) :=
       hcd_big.fderiv_of_isOpen isOpen_ball (by norm_num)
-    have hR : Tendsto (fun k ↦ fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) (xk k).1) atTop
-        (𝓝 (fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.1)) :=
+    have hR : Tendsto (fun k ↦ fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) (xk k).val) atTop
+        (𝓝 (fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) x.val)) :=
       ((hcd1.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).continuousAt
         (isOpen_ball.mem_nhds hx_big)).tendsto.comp hxk_val_tend
-    have heq : (fun k ↦ (u.1 a).2.2 (xk k)) =
-        fun k ↦ fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) (xk k).1 :=
+    have heq : (fun k ↦ (u.val a).2.2 (xk k)) =
+        fun k ↦ fderiv ℝ (fderiv ℝ (evalM2 u ∘ chartMap A a)) (xk k).val :=
       funext fun k ↦ (hopen_info.2.2 (xk k) (hxk_open k)).symm
     rw [heq] at hL
     exact tendsto_nhds_unique hL hR
@@ -802,13 +803,13 @@ theorem leviEntryCLM_apply [FiniteDimensional ℂ E] [IsManifold 𝓘(ℂ, E) �
     {A : AyHolAtlas E M n} {α : ℝ≥0} (u : AtlasHolder2 A α)
     (a : Fin A.N) (p q : Fin n) (x : chartBall A a) :
     leviEntryCLM A α a p q u x =
-      realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.1 p q := by
-  have h1 : leviEntryCLM A α a p q u x = leviEntryMap p q ((u.1 a).2.2 x) := by
+      realifyLeviMatrix (evalM2 u ∘ chartMap A a) x.val p q := by
+  have h1 : leviEntryCLM A α a p q u x = leviEntryMap p q ((u.val a).2.2 x) := by
     simp [leviEntryCLM]
   rw [h1, (deriv_and_hess_eq_on_chartBall u a x).2]
   exact leviEntryMap_fderiv_fderiv
     ((contDiffOn_bigBall_evalM2 u a).contDiffAt
-      (isOpen_ball.mem_nhds (chartBall_subset_bigBall A a x.2)))
+      (isOpen_ball.mem_nhds (chartBall_subset_bigBall A a x.property)))
     p q
 
 /-- Embed a smooth real function on `M` into `AtlasHolder2 A α` (for `α ≤ 1`). -/
@@ -869,7 +870,7 @@ def ofSmooth2 [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
 theorem ofSmooth2_apply_fst [IsManifold 𝓘(ℂ, E) ∞ M] {n : ℕ}
     (A : AyHolAtlas E M n) {α : ℝ≥0} (hα1 : α ≤ 1)
     (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) (a : Fin A.N) (x : chartBall A a) :
-    ((ofSmooth2 A hα1 φ).1 a).1 x = φ (chartMap A a x.1) := by
+    ((ofSmooth2 A hα1 φ).val a).1 x = φ (chartMap A a x.val) := by
   simp only [ofSmooth2, holderSpaceOfHolderOnWith_apply, Function.comp_apply]
 
 @[simp]
@@ -961,9 +962,9 @@ theorem exists_holderOnWith_chartMap_evalM0 [FiniteDimensional ℂ E]
     have hyρ : y ∈ ball x ρ := ball_subset_ball (by linarith) hy
     exact ⟨(hρ_sub hyρ).1.1, ball_subset_closedBall (hρ_sub hyρ).1.2⟩
   choose δ a₃ L hδ_pos hδ_map hδ_lip using
-    fun x : closedBall (0 : EuclideanSpace ℝ (Fin (2 * n))) R ↦ hloc x.1 x.2
+    fun x : closedBall (0 : EuclideanSpace ℝ (Fin (2 * n))) R ↦ hloc x.val x.property
   obtain ⟨s, hs⟩ := hK_comp.elim_finite_subcover
-    (fun x : closedBall (0 : EuclideanSpace ℝ (Fin (2 * n))) R ↦ ball x.1 (δ x))
+    (fun x : closedBall (0 : EuclideanSpace ℝ (Fin (2 * n))) R ↦ ball x.val (δ x))
     (fun _ ↦ isOpen_ball)
     (fun x hx ↦ mem_iUnion.mpr ⟨⟨x, hx⟩, Metric.mem_ball_self (hδ_pos ⟨x, hx⟩)⟩)
   have hs_ne : s.Nonempty := by
@@ -988,34 +989,34 @@ theorem exists_holderOnWith_chartMap_evalM0 [FiniteDimensional ℂ E]
     simp only [Set.mem_iUnion, exists_prop] at hx_cov
     obtain ⟨xc, hxc_mem, hx_ball⟩ := hx_cov
     have hδ_le : δmin ≤ δ xc := Finset.inf'_le (fun z ↦ δ z) hxc_mem
-    have hx2 : x ∈ ball xc.1 (2 * δ xc) := ball_subset_ball (by linarith [hδ_pos xc]) hx_ball
-    have hy2 : y ∈ ball xc.1 (2 * δ xc) := by
+    have hx2 : x ∈ ball xc.val (2 * δ xc) := ball_subset_ball (by linarith [hδ_pos xc]) hx_ball
+    have hy2 : y ∈ ball xc.val (2 * δ xc) := by
       rw [Metric.mem_ball] at hx_ball ⊢
-      calc dist y xc.1 ≤ dist y x + dist x xc.1 := dist_triangle _ _ _
-        _ = dist x y + dist x xc.1 := by rw [dist_comm]
+      calc dist y xc.val ≤ dist y x + dist x xc.val := dist_triangle _ _ _
+        _ = dist x y + dist x xc.val := by rw [dist_comm]
         _ < δmin + δ xc := add_lt_add hxy hx_ball
         _ ≤ 2 * δ xc := by linarith
     have hmap_x := hδ_map xc x hx2
     have hmap_y := hδ_map xc y hy2
     have heq_x : evalM0 f (chartMap A a x) =
-        f.1 (a₃ xc) ⟨chartTrans A a (a₃ xc) x, hmap_x.2⟩ := by
+        f.val (a₃ xc) ⟨chartTrans A a (a₃ xc) x, hmap_x.2⟩ := by
       rw [← evalM0_chartMap f (a₃ xc) ⟨chartTrans A a (a₃ xc) x, hmap_x.2⟩,
         chartMap_chartInv A (a₃ xc) hmap_x.1]
     have heq_y : evalM0 f (chartMap A a y) =
-        f.1 (a₃ xc) ⟨chartTrans A a (a₃ xc) y, hmap_y.2⟩ := by
+        f.val (a₃ xc) ⟨chartTrans A a (a₃ xc) y, hmap_y.2⟩ := by
       rw [← evalM0_chartMap f (a₃ xc) ⟨chartTrans A a (a₃ xc) y, hmap_y.2⟩,
         chartMap_chartInv A (a₃ xc) hmap_y.1]
     dsimp only [Function.comp_apply]
     rw [heq_x, heq_y]
-    have hf_hol := (f.1 (a₃ xc)).holderWith_nnnorm.dist_le
+    have hf_hol := (f.val (a₃ xc)).holderWith_nnnorm.dist_le
       ⟨chartTrans A a (a₃ xc) x, hmap_x.2⟩ ⟨chartTrans A a (a₃ xc) y, hmap_y.2⟩
-    have hnorm_le : ‖f.1 (a₃ xc)‖ ≤ ‖f‖ :=
-      (norm_le_pi_norm f.1 (a₃ xc)).trans (Submodule.norm_coe f).le
+    have hnorm_le : ‖f.val (a₃ xc)‖ ≤ ‖f‖ :=
+      (norm_le_pi_norm f.val (a₃ xc)).trans (Submodule.norm_coe f).le
     have hlip_xy := (hδ_lip xc).dist_le_mul x hx2 y hy2
     have hL_le : (L xc : ℝ) ≤ Lmax := Finset.le_sup' (f := fun z ↦ L z) hxc_mem
-    calc dist (f.1 (a₃ xc) ⟨chartTrans A a (a₃ xc) x, hmap_x.2⟩)
-            (f.1 (a₃ xc) ⟨chartTrans A a (a₃ xc) y, hmap_y.2⟩)
-        ≤ ‖f.1 (a₃ xc)‖ *
+    calc dist (f.val (a₃ xc) ⟨chartTrans A a (a₃ xc) x, hmap_x.2⟩)
+            (f.val (a₃ xc) ⟨chartTrans A a (a₃ xc) y, hmap_y.2⟩)
+        ≤ ‖f.val (a₃ xc)‖ *
             dist (chartTrans A a (a₃ xc) x) (chartTrans A a (a₃ xc) y) ^ (α : ℝ) := by
             simpa [Subtype.dist_eq] using hf_hol
       _ ≤ ‖f‖ * ((L xc : ℝ) * dist x y) ^ (α : ℝ) := by gcongr
@@ -1212,7 +1213,7 @@ theorem exists_holderOnWith_iteratedFDeriv_two_bigBall
       (fun y hy ↦ ((hg_cd3.contDiffAt (isOpen_ball.mem_nhds (hK₀_sub hy))).differentiableAt
         (by norm_num)))
       (fun y hy ↦ by rw [← NNReal.coe_le_coe, coe_nnNorm]; exact hMd y hy)
-  let Mh : ℝ≥0 := ‖(u.1 a₃).2.2‖₊
+  let Mh : ℝ≥0 := ‖(u.val a₃).2.2‖₊
   have hH₃_hol : HolderOnWith (Mh * Md ^ (α : ℝ)) α
       (fun z ↦ fderiv ℝ (fderiv ℝ v₃) (g z)) K₀ := by
     rw [holderOnWith_iff_dist_le]
@@ -1221,11 +1222,11 @@ theorem exists_holderOnWith_iteratedFDeriv_two_bigBall
     have hgy : g y ∈ chartOpenBall A a₃ := hg_tgt (hK₀_sub hy)
     rw [(contDiffOn_openBall_evalM2 u a₃).2.2 ⟨g x, ball_subset_closedBall hgx⟩ hgx,
       (contDiffOn_openBall_evalM2 u a₃).2.2 ⟨g y, ball_subset_closedBall hgy⟩ hgy]
-    have hdist_u := (u.1 a₃).2.2.holderWith_nnnorm.dist_le
+    have hdist_u := (u.val a₃).2.2.holderWith_nnnorm.dist_le
       ⟨g x, ball_subset_closedBall hgx⟩ ⟨g y, ball_subset_closedBall hgy⟩
     have hlip_xy := hg_lip.dist_le_mul x hx y hy
-    calc dist ((u.1 a₃).2.2 ⟨g x, ball_subset_closedBall hgx⟩)
-            ((u.1 a₃).2.2 ⟨g y, ball_subset_closedBall hgy⟩)
+    calc dist ((u.val a₃).2.2 ⟨g x, ball_subset_closedBall hgx⟩)
+            ((u.val a₃).2.2 ⟨g y, ball_subset_closedBall hgy⟩)
         ≤ (Mh : ℝ) * dist (g x) (g y) ^ (α : ℝ) := by
             simpa [Mh, Subtype.dist_eq] using hdist_u
       _ ≤ (Mh : ℝ) * ((Md : ℝ) * dist x y) ^ (α : ℝ) := by gcongr
@@ -1234,7 +1235,7 @@ theorem exists_holderOnWith_iteratedFDeriv_two_bigBall
   have hH₃_bd : ∀ y ∈ K₀, ‖fderiv ℝ (fderiv ℝ v₃) (g y)‖ ≤ Mh := fun y hy ↦ by
     have hgy : g y ∈ chartOpenBall A a₃ := hg_tgt (hK₀_sub hy)
     rw [(contDiffOn_openBall_evalM2 u a₃).2.2 ⟨g y, ball_subset_closedBall hgy⟩ hgy]
-    exact (u.1 a₃).2.2.norm_apply_le _
+    exact (u.val a₃).2.2.norm_apply_le _
   let L₁ := compL ℝ V₀ V₀ ℝ
   let L₂ := (compL ℝ V₀ V₀ ℝ).flip
   have hTerm1 := holderOnWith_clm_comp

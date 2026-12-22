@@ -2,7 +2,22 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Balance
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CircleOfConvergence
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Contiguous
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.CubeArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.LargeParameter
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.ProductZeroOne
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Saalschutz
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Terminating
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.UnitArgumentThreeTerm
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.WellPoisedSums
 
 /-!
 # Generalized Hypergeometric Function `₁F₂` and Power-Kernel Volterra ODE
@@ -47,6 +62,11 @@ the singular power-weighted kernel
   `Real.hypergeometricPowerSubOne_ode`, `Real.tendsto_hypergeometricPowerSubOne_zero`,
   `Real.tendsto_deriv_hypergeometricPowerSubOne_zero`,
   `Real.hypergeometricPowerSubOne_eq_volterra_integral`.
+
+## References
+
+* Baruch Meerson, Pavel V. Sasorov, *Fractional Brownian Motion with Negative Hurst Exponent*,
+  arXiv:2507.05977 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

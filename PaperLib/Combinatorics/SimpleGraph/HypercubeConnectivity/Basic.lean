@@ -24,6 +24,11 @@ vertex-isoperimetric properties of the $n$-dimensional hypercube graph
    `SimpleGraph.hypercubeGraph_card_sdiff_add_le`.
 4. **Non-vacuity and sharpness witnesses** for common neighbors, vertex connectivity, and
    vertex isoperimetry on `Q_2` and `Q_3`.
+
+## References
+
+* Shu-Li Zhao, Rong-Xia Hao, Eddie Cheng, *Two kinds of generalized connectivity of dual cubes*,
+  arXiv:1803.10414 (2018) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -171,20 +176,21 @@ private lemma preconnected_induce_slice_compl {n : ℕ} (ih : (hypercubeGraph n)
 private lemma reachable_induce_of_slice_preconnected {n : ℕ} {s : Set (Fin (n + 1) → Bool)}
     {b : Bool} (hpre : (((hypercubeGraph (n + 1)).induce {x | x 0 = b}).induce
       ((Subtype.val : {x : Fin (n + 1) → Bool | x 0 = b} → _) ⁻¹' s)ᶜ).Preconnected)
-    {u v : ↥sᶜ} (hu : u.1 0 = b) (hv : v.1 0 = b) :
+    {u v : ↥sᶜ} (hu : u.val 0 = b) (hv : v.val 0 = b) :
     ((hypercubeGraph (n + 1)).induce sᶜ).Reachable u v :=
-  (hpre ⟨⟨u.1, hu⟩, u.2⟩ ⟨⟨v.1, hv⟩, v.2⟩).map
-    (⟨fun x ↦ ⟨x.1.1, x.2⟩, fun h ↦ h⟩ : _ →g (hypercubeGraph (n + 1)).induce sᶜ)
+  (hpre ⟨⟨u.val, hu⟩, u.property⟩ ⟨⟨v.val, hv⟩, v.property⟩).map
+    (⟨fun x ↦ ⟨x.val.val, x.property⟩, fun h ↦ h⟩ : _ →g (hypercubeGraph (n + 1)).induce sᶜ)
 
 private lemma reachable_in_intact_slice {n : ℕ} {s : Set (Fin (n + 1) → Bool)} {b : Bool}
-    (hb : s ∩ {x | x 0 = b} = ∅) {u v : ↥sᶜ} (hu : u.1 0 = b) (hv : v.1 0 = b) :
+    (hb : s ∩ {x | x 0 = b} = ∅) {u v : ↥sᶜ} (hu : u.val 0 = b) (hv : v.val 0 = b) :
     ((hypercubeGraph (n + 1)).induce sᶜ).Reachable u v := by
   let P : Set (Fin (n + 1) → Bool) := {x | x 0 = b}
-  have hreach : ((hypercubeGraph (n + 1)).induce P).Reachable ⟨u.1, hu⟩ ⟨v.1, hv⟩ :=
+  have hreach : ((hypercubeGraph (n + 1)).induce P).Reachable ⟨u.val, hu⟩ ⟨v.val, hv⟩ :=
     (PaperLib.Subcube.hypercubeSliceGraphIso (0 : Fin (n + 1)) b).connected_iff.mpr
-      (connected_hypercubeGraph n) ⟨u.1, hu⟩ ⟨v.1, hv⟩
+      (connected_hypercubeGraph n) ⟨u.val, hu⟩ ⟨v.val, hv⟩
   let incl : (hypercubeGraph (n + 1)).induce P →g (hypercubeGraph (n + 1)).induce sᶜ :=
-    ⟨fun x ↦ ⟨x.1, fun hxs ↦ by have hx : x.1 ∈ s ∩ P := ⟨hxs, x.2⟩; rw [hb] at hx; exact hx⟩,
+    ⟨fun x ↦ ⟨x.val, fun hxs ↦ by
+        have hx : x.val ∈ s ∩ P := ⟨hxs, x.property⟩; rw [hb] at hx; exact hx⟩,
       fun h ↦ h⟩
   exact hreach.map incl
 
@@ -205,17 +211,17 @@ private lemma encard_left_eq_zero_of_add_eq {α : Type*} {A B S : Set α} {n : �
 private lemma preconnected_of_intact_slice {n : ℕ} {s : Set (Fin (n + 1) → Bool)} (b : Bool)
     (hb : s ∩ {x | x 0 = b} = ∅) :
     ((hypercubeGraph (n + 1)).induce sᶜ).Preconnected := by
-  have hstep (u : ↥sᶜ) : ∃ w : ↥sᶜ, w.1 0 = b ∧
+  have hstep (u : ↥sᶜ) : ∃ w : ↥sᶜ, w.val 0 = b ∧
       ((hypercubeGraph (n + 1)).induce sᶜ).Reachable u w := by
-    by_cases hu0 : u.1 0 = b
+    by_cases hu0 : u.val 0 = b
     · exact ⟨u, hu0, .rfl⟩
-    · let w := Function.update u.1 0 b
+    · let w := Function.update u.val 0 b
       have hw0 : w 0 = b := by simp [w]
       have hws : w ∉ s := fun h ↦ by
         have hx : w ∈ s ∩ {x | x 0 = b} := ⟨h, hw0⟩; rw [hb] at hx; exact hx
       exact ⟨⟨w, hws⟩, hw0, Adj.reachable
         (show ((hypercubeGraph (n + 1)).induce sᶜ).Adj u ⟨w, hws⟩ from
-          adj_hypercubeGraph_update u.1 0 (Ne.symm hu0))⟩
+          adj_hypercubeGraph_update u.val 0 (Ne.symm hu0))⟩
   intro u v; obtain ⟨wu, hwu, hru⟩ := hstep u; obtain ⟨wv, hwv, hrv⟩ := hstep v
   exact hru.trans ((reachable_in_intact_slice hb hwu hwv).trans hrv.symm)
 
@@ -266,7 +272,7 @@ theorem isVertexConnected_hypercubeGraph (n : ℕ) : (hypercubeGraph n).IsVertex
             refine ⟨0, by simp [x0, x1], fun j hj ↦ ?_⟩
             rcases Fin.eq_zero_or_eq_succ j with rfl | ⟨_, rfl⟩ <;> [exact absurd rfl hj; rfl]
           have hjoin (u : ↥sᶜ) : ((hypercubeGraph (n + 1)).induce sᶜ).Reachable u ⟨x0, hx0s⟩ := by
-            cases hu0 : u.1 0
+            cases hu0 : u.val 0
             · exact reachable_induce_of_slice_preconnected hpre0 hu0 rfl
             · exact (reachable_induce_of_slice_preconnected hpre1 hu0 rfl).trans hadj.reachable.symm
           exact fun u v ↦ (hjoin u).trans (hjoin v).symm

@@ -65,6 +65,12 @@ and Alexanderian–Saibaba subadditivity inequalities for the regularized log-de
   `Matrix.not_log_det_one_add_sub_nonneg_of_not_le_fin_two`,
   `Matrix.not_log_det_one_add_sub_le_of_not_le_fin_two`,
   `Matrix.not_log_det_one_add_sub_le_of_not_posSemidef_fin_two`.
+
+## References
+
+* Keyi Wu, Peng Chen, Omar Ghattas, *An efficient method for goal-oriented linear Bayesian
+  optimal experimental design: Application to optimal sensor placement*, arXiv:2102.06627 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

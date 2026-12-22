@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Analysis.Sobolev.Wkp.Extension
+import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 
 /-!
 # Local Chart Pullback and Half-Space Difference-Quotient Helpers for Neumann Regularity
@@ -82,38 +83,6 @@ private lemma value_pullUpperHalfSpace_ae {d : ℕ} (hn : 0 < d)
       (DirichletW2p.splitFirstEquiv hn).symm.toAffineIsometryEquiv
       (preimage_upperHalfSpace_splitFirstEquiv_symm hn) u
 
-private lemma norm_value_pullUpperHalfSpace {d : ℕ} (hn : 0 < d)
-    (u : W1p volume (DirichletW2p.upperHalfSpace hn) 2) :
-    ‖W1p.value (pullUpperHalfSpace hn u)‖ = ‖W1p.value u‖ := by
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (value_pullUpperHalfSpace_ae hn u)]
-  exact congrArg ENNReal.toReal (eLpNorm_comp_measurePreserving
-    (Lp.aestronglyMeasurable (W1p.value u)) (measurePreserving_splitFirstEquiv_symm hn))
-
-private lemma norm_gradient_pullUpperHalfSpace {d : ℕ} (hn : 0 < d)
-    (u : W1p volume (DirichletW2p.upperHalfSpace hn) 2) :
-    ‖W1p.gradient (pullUpperHalfSpace hn u)‖ = ‖W1p.gradient u‖ := by
-  let e := DirichletW2p.splitFirstEquiv hn
-  have hmp := measurePreserving_splitFirstEquiv_symm hn
-  have hga := W1p.gradient_compAffineIsometryEquivL_ae e.symm.toAffineIsometryEquiv
-    (preimage_upperHalfSpace_splitFirstEquiv_symm hn) u
-  have hga' : (W1p.gradient (pullUpperHalfSpace hn u) : _ → _) =ᵐ[volume.restrict
-      (normalHalfSpace (E := EuclideanSpace ℝ (Fin (d - 1))) 0 : Set _)]
-      fun x ↦ e (W1p.gradient u (e.symm x)) :=
-    hga.mono fun x hx ↦ hx
-  rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hga']
-  have h1 : eLpNorm (fun x ↦ e (W1p.gradient u (e.symm x))) 2
-      (volume.restrict (normalHalfSpace (E := EuclideanSpace ℝ (Fin (d - 1))) 0 : Set _)) =
-      eLpNorm (fun x ↦ W1p.gradient u (e.symm x)) 2
-        (volume.restrict (normalHalfSpace (E := EuclideanSpace ℝ (Fin (d - 1))) 0 : Set _)) :=
-    eLpNorm_congr_norm_ae
-      (e.continuous.comp_aestronglyMeasurable
-        ((Lp.aestronglyMeasurable (W1p.gradient u)).comp_measurePreserving hmp))
-      ((Lp.aestronglyMeasurable (W1p.gradient u)).comp_measurePreserving hmp)
-      (.of_forall fun x ↦ e.norm_map _)
-  rw [h1]
-  exact congrArg ENNReal.toReal
-    (eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable (W1p.gradient u)) hmp)
-
 private lemma norm_value_restrictL_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
     {Ω₁ Ω₂ : Opens E} (h : Ω₁ ≤ Ω₂) (u : W1p volume Ω₂ 2) :
@@ -178,7 +147,7 @@ lemma norm_value_differenceQuotient_upperHalfSpace_le {d : ℕ} (hn : 0 < d)
     rw [h1, h3, h4, h5, h6, h2, h7, h8, hx]
   calc ‖W1p.value (W1p.differenceQuotient le_rfl w t hmaps u)‖
       = ‖W1p.value (pullUpperHalfSpace hn (W1p.differenceQuotient le_rfl w t hmaps u))‖ :=
-        (norm_value_pullUpperHalfSpace hn _).symm
+        (W1p.norm_value_compAffineIsometryEquivL _ _ _).symm
     _ = ‖W1p.value (W1p.restrictL
           (le_top (a := normalHalfSpace (E := EuclideanSpace ℝ (Fin (d - 1))) 0))
           (W1p.differenceQuotient le_rfl v t htop U))‖ := by rw [hpull_dq]
@@ -190,7 +159,8 @@ lemma norm_value_differenceQuotient_upperHalfSpace_le {d : ℕ} (hn : 0 < d)
         rw [hv_norm]
         exact mul_le_mul_of_nonneg_left (norm_gradient_extendByReflectionL_le u₀) (norm_nonneg w)
     _ = 2 * ‖w‖ * ‖W1p.gradient u‖ := by
-        rw [norm_gradient_pullUpperHalfSpace hn u]; ring
+        rw [show ‖W1p.gradient u₀‖ = ‖W1p.gradient u‖ from
+          W1p.norm_gradient_compAffineIsometryEquivL _ _ u]; ring
 
 /-- Extend a `W^{1,2}(Ω₁)` function vanishing a.e. outside a closed set `K` (`Ω₂ ∩ K ⊆ Ω₁`) by zero
 to `W^{1,2}(Ω₂)`. -/
@@ -235,26 +205,6 @@ lemma neumannChartMatrix_bilinear {d : ℕ} {hn : 0 < d}
     DirichletW2p.pushedMatrix_bilinear ch (fun _ ↦ 1) y η ξ, matrixBilinearForm_apply]
   simp [Matrix.one_mulVec, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
-private lemma contDiff_clm_det {d : ℕ} :
-    ContDiff ℝ 1 (fun T : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d) ↦ T.det) := by
-  let b := EuclideanSpace.basisFun (Fin d) ℝ
-  have hdet : (fun T : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d) ↦ T.det) =
-      fun T ↦ ∑ σ : Equiv.Perm (Fin d),
-        (Equiv.Perm.sign σ : ℝ) * ∏ i : Fin d, ⟪T (b i), b (σ i)⟫_ℝ := by
-    funext T
-    rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix b.toBasis, Matrix.det_apply]
-    refine Finset.sum_congr rfl fun σ _ ↦ ?_
-    rw [Units.smul_def, zsmul_eq_mul]
-    congr 1
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    change (LinearMap.toMatrix b.toBasis b.toBasis T.toLinearMap) (σ i) i = ⟪T (b i), b (σ i)⟫_ℝ
-    rw [LinearMap.toMatrix_apply, b.coe_toBasis_repr_apply, b.repr_apply_apply, real_inner_comm]
-    rfl
-  rw [hdet]
-  refine ContDiff.sum fun σ _ ↦ contDiff_const.mul (contDiff_prod fun i _ ↦ ?_)
-  exact ContDiff.inner ℝ
-    (ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin d)) (b i)).contDiff contDiff_const
-
 private lemma exists_det_bound_and_lipschitz_on_ball {d : ℕ} (R : ℝ) :
     ∃ (M_det : ℝ) (K_det : ℝ≥0), 0 < M_det ∧
       (∀ T : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d), ‖T‖ ≤ R → |T.det| ≤ M_det) ∧
@@ -262,7 +212,7 @@ private lemma exists_det_bound_and_lipschitz_on_ball {d : ℕ} (R : ℝ) :
         (fun T : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d) ↦ |T.det|)
         (closedBall 0 R) := by
   have hcd : ContDiff ℝ 1 (fun T : EuclideanSpace ℝ (Fin d) →L[ℝ] EuclideanSpace ℝ (Fin d) ↦
-      T.det) := contDiff_clm_det
+      T.det) := ContinuousLinearMap.contDiff_det
   obtain ⟨M0, hM0⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin d) →L[ℝ]
     EuclideanSpace ℝ (Fin d)) R).exists_bound_of_continuousOn
       (continuous_abs.comp hcd.continuous).continuousOn
@@ -496,10 +446,11 @@ lemma chart_weak_neumann_eq {d : ℕ} {hn : 0 < d}
       (Lp.memLp f).sub ((Lp.memLp (W1p.value u₁)).const_mul lam)
     have hcomp_m : MemLp (fun y ↦ f (ch.Ψ y) - lam * W1p.value u₁ (ch.Ψ y)) 2
         (volume.restrict (ch.flatSlice : Set _)) :=
-      lt_of_le_of_lt (eLpNorm_comp_le_of_map_le_smul (g := fun x ↦ f x - lam * W1p.value u₁ x)
-        hΨ_aem hmapΨ_Ω 2)
-        (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-          (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 ch.c_pos).ne')) hsub_m.eLpNorm_lt_top)
+      (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 <|
+        lt_of_le_of_lt (eLpNorm_comp_le_of_map_le_smul (g := fun x ↦ f x - lam * W1p.value u₁ x)
+          hΨ_aem hmapΨ_Ω 2)
+          (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+            (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 ch.c_pos).ne')) hsub_m.eLpNorm_lt_top)
     exact hdet_m.mul hcomp_m
   refine ⟨hf_mem.toLp _, fun K hK hKV φ hφ_supp ↦ ?_⟩
   let φ_dom : W1p volume ch.domainSlice 2 :=

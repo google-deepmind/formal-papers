@@ -56,6 +56,12 @@ This module develops the foundational ingredients for the Krein–Rutman theorem
     `IsStronglyPositiveOp.mapsTo`
   - `nonnegCone_continuousMap_isSolidCone`, `not_isTotalCone_singleton_zero`,
     `not_isSolidCone_singleton_zero`
+
+## References
+
+* Jianfeng Lu, Yulong Lu, *A Priori Generalization Error Analysis of Two-Layer Neural Networks
+  for Solving High Dimensional Schr\"odinger Eigenvalue Problems*, arXiv:2105.01228 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

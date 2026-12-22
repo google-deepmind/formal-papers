@@ -43,6 +43,11 @@ parametrizations and subset-lattice sieves:
   `Finset.inclusionExclusionCoeff`, `Finset.sum_filter_eq_sum_supersetSum`,
   `Finset.sum_filter_eq_supersetSum_empty_add`: upward subset Möbius inversion and main-term
   extraction
+
+## References
+
+* Quan-Hui Yang, Lilu Zhao, *Products of Two Integers Avoiding Perfect Powers*, arXiv:2608.11921
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -264,17 +269,18 @@ theorem existsUnique_dvd_of_isAdmissibleSquarefreeTuple [Fintype ι] {v : ι →
 index $i \in \iota$ such that $p \mid v(i)$. -/
 noncomputable def admissibleTupleToPrimeAssign [Fintype ι] {v : ι → ℕ} {m : ℕ}
     (hv : IsAdmissibleSquarefreeTuple P v) (hprod : ∏ i, v i = m)
-    (p : m.primeFactors) : {i : ι // P i p.1} :=
-  let huniq := (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.2).exists
-  ⟨huniq.choose, hv.prime_dvd_imp (Nat.prime_of_mem_primeFactors p.2) huniq.choose_spec⟩
+    (p : m.primeFactors) : {i : ι // P i p.val} :=
+  let huniq := (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.property).exists
+  ⟨huniq.choose, hv.prime_dvd_imp (Nat.prime_of_mem_primeFactors p.property) huniq.choose_spec⟩
 
 /-- Explicit definition of `Nat.admissibleTupleToPrimeAssign`. -/
 theorem admissibleTupleToPrimeAssign_def [Fintype ι] {v : ι → ℕ} {m : ℕ}
     (hv : IsAdmissibleSquarefreeTuple P v) (hprod : ∏ i, v i = m)
     (p : m.primeFactors) :
     admissibleTupleToPrimeAssign hv hprod p =
-      let huniq := (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.2).exists
-      ⟨huniq.choose, hv.prime_dvd_imp (Nat.prime_of_mem_primeFactors p.2) huniq.choose_spec⟩ := by
+      let huniq := (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.property).exists
+      ⟨huniq.choose,
+        hv.prime_dvd_imp (Nat.prime_of_mem_primeFactors p.property) huniq.choose_spec⟩ := by
   rfl
 
 /-- Characterization of the underlying index assigned by `Nat.admissibleTupleToPrimeAssign` via
@@ -283,33 +289,35 @@ divisibility $p \mid v(i)$. -/
 theorem admissibleTupleToPrimeAssign_val_eq_iff [Fintype ι] {v : ι → ℕ} {m : ℕ}
     (hv : IsAdmissibleSquarefreeTuple P v) (hprod : ∏ i, v i = m)
     (p : m.primeFactors) (i : ι) :
-    (admissibleTupleToPrimeAssign hv hprod p).1 = i ↔ p.1 ∣ v i :=
-  let hspec : p.1 ∣ v (admissibleTupleToPrimeAssign hv hprod p).1 :=
-    (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.2).exists.choose_spec
+    (admissibleTupleToPrimeAssign hv hprod p).val = i ↔ p.val ∣ v i :=
+  let hspec : p.val ∣ v (admissibleTupleToPrimeAssign hv hprod p).val :=
+    (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.property).exists.choose_spec
   ⟨fun h ↦ h ▸ hspec,
-    fun hdvd ↦ (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.2).unique hspec hdvd⟩
+    fun hdvd ↦
+      (existsUnique_dvd_of_isAdmissibleSquarefreeTuple hv hprod p.property).unique hspec hdvd⟩
 
 /-- Backward tuple-reconstruction map $\Psi_m(\sigma)$ assigning to $i \in \iota$ the product of all
 $p \in m.\mathrm{primeFactors}$ with $\sigma(p) = i$. -/
 def primeAssignToTuple [DecidableEq ι] {m : ℕ}
-    (idx : ∀ p : m.primeFactors, {i : ι // P i p.1}) (i : ι) : ℕ :=
-  ∏ p ∈ Finset.univ.filter (fun p : m.primeFactors ↦ (idx p).1 = i), p.1
+    (idx : ∀ p : m.primeFactors, {i : ι // P i p.val}) (i : ι) : ℕ :=
+  ∏ p ∈ Finset.univ.filter (fun p : m.primeFactors ↦ (idx p).val = i), p.val
 
 /-- Explicit definition of `Nat.primeAssignToTuple`. -/
 theorem primeAssignToTuple_def [DecidableEq ι] {m : ℕ}
-    (idx : ∀ p : m.primeFactors, {i : ι // P i p.1}) (i : ι) :
+    (idx : ∀ p : m.primeFactors, {i : ι // P i p.val}) (i : ι) :
     primeAssignToTuple idx i =
-      ∏ p ∈ Finset.univ.filter (fun p : m.primeFactors ↦ (idx p).1 = i), p.1 := rfl
+      ∏ p ∈ Finset.univ.filter (fun p : m.primeFactors ↦ (idx p).val = i), p.val := rfl
 
 /-- Prime divisibility into `Nat.primeAssignToTuple idx i` is equivalent to `(idx p).1 = i`. -/
 @[simp]
 theorem dvd_primeAssignToTuple_iff [DecidableEq ι] {m : ℕ}
-    (idx : ∀ p : m.primeFactors, {i : ι // P i p.1}) (p : m.primeFactors) (i : ι) :
-    p.1 ∣ primeAssignToTuple idx i ↔ (idx p).1 = i := by
-  refine ⟨fun hdvd ↦ ?_, fun hi ↦ Finset.dvd_prod_of_mem (fun q : m.primeFactors ↦ q.1)
+    (idx : ∀ p : m.primeFactors, {i : ι // P i p.val}) (p : m.primeFactors) (i : ι) :
+    p.val ∣ primeAssignToTuple idx i ↔ (idx p).val = i := by
+  refine ⟨fun hdvd ↦ ?_, fun hi ↦ Finset.dvd_prod_of_mem (fun q : m.primeFactors ↦ q.val)
     (Finset.mem_filter.mpr ⟨Finset.mem_univ p, hi⟩)⟩
   obtain ⟨q, hq, hpq⟩ := exists_eq_of_prime_dvd_prod_primes
-    (fun q _ ↦ Nat.prime_of_mem_primeFactors q.2) (Nat.prime_of_mem_primeFactors p.2) hdvd
+    (fun q _ ↦ Nat.prime_of_mem_primeFactors q.property)
+      (Nat.prime_of_mem_primeFactors p.property) hdvd
   exact Subtype.ext hpq ▸ (Finset.mem_filter.mp hq).2
 
 variable (P) in
@@ -319,27 +327,27 @@ P(i, p)\}$. -/
 noncomputable def admissibleTupleFiberEquiv [Fintype ι] [DecidableEq ι] {m : ℕ}
     (hm : Squarefree m) :
     {v : ι → ℕ // IsAdmissibleSquarefreeTuple P v ∧ ∏ i, v i = m} ≃
-      ∀ p : m.primeFactors, {i : ι // P i p.1} where
-  toFun v := admissibleTupleToPrimeAssign v.2.1 v.2.2
+      ∀ p : m.primeFactors, {i : ι // P i p.val} where
+  toFun v := admissibleTupleToPrimeAssign v.property.1 v.property.2
   invFun idx := ⟨primeAssignToTuple idx, by
-    refine ⟨fun i ↦ squarefree_prod_primes (fun p _ ↦ Nat.prime_of_mem_primeFactors p.2)
+    refine ⟨fun i ↦ squarefree_prod_primes (fun p _ ↦ Nat.prime_of_mem_primeFactors p.property)
       (fun _ _ _ _ h ↦ Subtype.ext h), fun i j hij ↦ Nat.coprime_of_dvd fun p hp hpi hpj ↦ hij ?_,
       fun i p hp hdvd ↦ ?_⟩
     · obtain ⟨q, hq, rfl⟩ := exists_eq_of_prime_dvd_prod_primes
-        (fun q _ ↦ Nat.prime_of_mem_primeFactors q.2) hp hpi
+        (fun q _ ↦ Nat.prime_of_mem_primeFactors q.property) hp hpi
       exact ((Finset.mem_filter.mp hq).2).symm.trans ((dvd_primeAssignToTuple_iff idx q j).mp hpj)
     · obtain ⟨q, hq, rfl⟩ := exists_eq_of_prime_dvd_prod_primes
-        (fun q _ ↦ Nat.prime_of_mem_primeFactors q.2) hp hdvd
-      exact (Finset.mem_filter.mp hq).2 ▸ (idx q).2, by
+        (fun q _ ↦ Nat.prime_of_mem_primeFactors q.property) hp hdvd
+      exact (Finset.mem_filter.mp hq).2 ▸ (idx q).property, by
     simp only [primeAssignToTuple_def]
-    rw [Finset.prod_fiberwise Finset.univ (fun p : m.primeFactors ↦ (idx p).1)
-      (fun p : m.primeFactors ↦ p.1), Finset.prod_coe_sort m.primeFactors (fun p ↦ (p : ℕ))]
+    rw [Finset.prod_fiberwise Finset.univ (fun p : m.primeFactors ↦ (idx p).val)
+      (fun p : m.primeFactors ↦ p.val), Finset.prod_coe_sort m.primeFactors (fun p ↦ (p : ℕ))]
     exact Nat.prod_primeFactors_of_squarefree hm⟩
   left_inv := by
     rintro ⟨v, hv, hprod⟩; ext i; dsimp only
     rw [← Nat.prod_primeFactors_of_squarefree (hv.squarefree i), primeAssignToTuple_def]
-    refine Finset.prod_bij (fun (p : m.primeFactors) _ ↦ p.1)
-      (fun p hp ↦ Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors p.2,
+    refine Finset.prod_bij (fun (p : m.primeFactors) _ ↦ p.val)
+      (fun p hp ↦ Nat.mem_primeFactors.mpr ⟨Nat.prime_of_mem_primeFactors p.property,
         (admissibleTupleToPrimeAssign_val_eq_iff hv hprod p i).mp (Finset.mem_filter.mp hp).2,
         hv.ne_zero i⟩)
       (fun _ _ _ _ h ↦ Subtype.ext h) (fun p hp ↦ ?_) (fun _ _ ↦ rfl)
@@ -359,14 +367,15 @@ variable (P) in
 theorem admissibleTupleFiberEquiv_apply [Fintype ι] [DecidableEq ι] {m : ℕ}
     (hm : Squarefree m) (v : {v : ι → ℕ // IsAdmissibleSquarefreeTuple P v ∧ ∏ i, v i = m})
     (p : m.primeFactors) :
-    admissibleTupleFiberEquiv P hm v p = admissibleTupleToPrimeAssign v.2.1 v.2.2 p := rfl
+    admissibleTupleFiberEquiv P hm v p = admissibleTupleToPrimeAssign v.property.1 v.property.2 p :=
+      rfl
 
 variable (P) in
 /-- Inverse evaluation of `Nat.admissibleTupleFiberEquiv`. -/
 @[simp, grind =]
 theorem admissibleTupleFiberEquiv_symm_apply [Fintype ι] [DecidableEq ι] {m : ℕ}
-    (hm : Squarefree m) (idx : ∀ p : m.primeFactors, {i : ι // P i p.1}) (i : ι) :
-    ((admissibleTupleFiberEquiv P hm).symm idx).1 i = primeAssignToTuple idx i := rfl
+    (hm : Squarefree m) (idx : ∀ p : m.primeFactors, {i : ι // P i p.val}) (i : ι) :
+    ((admissibleTupleFiberEquiv P hm).symm idx).val i = primeAssignToTuple idx i := rfl
 
 variable (P) in
 /-- Exact fiber-counting formula: for every $m \in \mathbb{N}$ (squarefree or not), the cardinality
@@ -379,7 +388,7 @@ theorem card_admissibleTupleFiber [Fintype ι] [∀ i p, Decidable (P i p)] (m :
   by_cases hm : Squarefree m
   · rw [Nat.card_congr (admissibleTupleFiberEquiv P hm), Nat.card_eq_fintype_card,
       Fintype.card_pi, tupleCountArith_of_squarefree P hm, ← Finset.prod_coe_sort m.primeFactors]
-    exact Finset.prod_congr rfl fun p _ ↦ Fintype.card_subtype (fun i ↦ P i p.1)
+    exact Finset.prod_congr rfl fun p _ ↦ Fintype.card_subtype (fun i ↦ P i p.val)
   · have : IsEmpty {v : ι → ℕ // IsAdmissibleSquarefreeTuple P v ∧ ∏ i, v i = m} :=
       ⟨fun ⟨_, hv, hprod⟩ ↦ hm (hprod ▸ hv.squarefree_prod)⟩
     rw [tupleCountArith_of_not_squarefree P hm, Nat.card_of_isEmpty]

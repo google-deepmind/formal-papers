@@ -35,6 +35,12 @@ witnesses, proved under standard Lean axioms.
   `Dynamics.isClosed_forwardReachableSet_of_isClosed`.
 - **Sec. 4**: `Dynamics.exists_optimalControl_mayer_scalar_witness`,
   `Dynamics.not_isClosed_backwardReachableSet_without_convexity`.
+
+## References
+
+* Vincent Liu, Chris Manzie, Peter M. Dower, *A Hamilton-Jacobi-Bellman Approach to Ellipsoidal
+  Approximations of Reachable Sets for Linear Time-Varying Systems*, arXiv:2401.06352 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -54,13 +60,13 @@ private lemma continuous_sInf_dist_velocity {E U₀ : Type*} [NormedAddCommGroup
     (hK_comp : IsCompact K) (hK_ne : K.Nonempty) (hKU : K ⊆ U) :
     Continuous (fun z : ℝ × E ↦ sInf ((fun u ↦ ‖g z.1 u - z.2‖) '' K)) := by
   let ψ : ℝ × E → ℝ := fun z ↦ sInf ((fun u ↦ ‖g z.1 u - z.2‖) '' K)
-  let Φ : (ℝ × E) × K → ℝ := fun p ↦ ‖g p.1.1 p.2.1 - p.1.2‖
+  let Φ : (ℝ × E) × K → ℝ := fun p ↦ ‖g p.1.1 p.2.val - p.1.2‖
   have hΦ_cont : Continuous Φ := by
-    have hmap : MapsTo (fun p : (ℝ × E) × K ↦ (p.1.1, p.2.1)) Set.univ (Set.univ ×ˢ U) :=
-      fun p _ ↦ ⟨mem_univ _, hKU p.2.2⟩
-    have hg' : Continuous (fun p : (ℝ × E) × K ↦ g p.1.1 p.2.1) :=
+    have hmap : MapsTo (fun p : (ℝ × E) × K ↦ (p.1.1, p.2.val)) Set.univ (Set.univ ×ˢ U) :=
+      fun p _ ↦ ⟨mem_univ _, hKU p.2.property⟩
+    have hg' : Continuous (fun p : (ℝ × E) × K ↦ g p.1.1 p.2.val) :=
       hg_cont.comp_continuous
-        ((continuous_fst.comp continuous_fst).prodMk (continuous_subtype_val.comp continuous_snd))
+        ((continuous_fst.comp continuous_fst).prodMk (continuous_subtypeVal.comp continuous_snd))
         (fun p ↦ hmap (mem_univ p))
     exact (hg'.sub (continuous_snd.comp continuous_fst)).norm
   rw [continuous_iff_continuousAt]
@@ -308,8 +314,8 @@ theorem exists_admissibleControl_of_mem_velocity
   let : PseudoMetricSpace U₀ := TopologicalSpace.pseudoMetrizableSpacePseudoMetric U₀
   have hab : a ≤ b := hf.le
   let p : ℝ → ℝ := fun s ↦ (Set.projIcc a b hab s : ℝ)
-  have hp_cont : Continuous p := continuous_subtype_val.comp continuous_projIcc
-  have hp_mem : ∀ s, p s ∈ Icc a b := fun s ↦ (Set.projIcc a b hab s).2
+  have hp_cont : Continuous p := continuous_subtypeVal.comp continuous_projIcc
+  have hp_mem : ∀ s, p s ∈ Icc a b := fun s ↦ (Set.projIcc a b hab s).property
   have hp_eq : ∀ s ∈ Icc a b, p s = s :=
     fun s hs ↦ congrArg Subtype.val (Set.projIcc_of_mem hab hs)
   let g : ℝ → U₀ → E := fun s u ↦ f (p s) (y (p s)) u
@@ -406,21 +412,22 @@ theorem exists_admissibleControl_of_mem_velocity
       refine ⟨q1, q2, q3, q4, fun x hx y hy ↦ ?_, q6, q7, q8⟩
       calc dist x y ≤ 2 * (1 / 2 : ℝ) ^ (k + 2) := q5 x hx y hy
         _ = (1 / 2 : ℝ) ^ (k + 1) := by ring
-    let fref : {p // p ∈ L} → List (Set U₀ × U₀ × Set ℝ) := fun p ↦ (hrefine p.1 p.2).choose
+    let fref : {p // p ∈ L} → List (Set U₀ × U₀ × Set ℝ) :=
+        fun p ↦ (hrefine p.val p.property).choose
     have hfref_spec : ∀ p : {p // p ∈ L},
         (fref p).Pairwise (fun q₁ q₂ ↦ Disjoint q₁.2.2 q₂.2.2) ∧
-        (⋃ q ∈ fref p, q.2.2) = p.1.2.2 ∧
+        (⋃ q ∈ fref p, q.2.2) = p.val.2.2 ∧
         ∀ q ∈ fref p,
-          IsCompact q.1 ∧ q.1.Nonempty ∧ q.1 ⊆ p.1.1 ∧ q.2.1 ∈ q.1 ∧
+          IsCompact q.1 ∧ q.1.Nonempty ∧ q.1 ⊆ p.val.1 ∧ q.2.1 ∈ q.1 ∧
           (∀ x ∈ q.1, ∀ y ∈ q.1, dist x y ≤ (1 / 2 : ℝ) ^ (k + 1)) ∧
-          MeasurableSet q.2.2 ∧ q.2.2 ⊆ p.1.2.2 ∧
-          (∀ s ∈ q.2.2, ∃ u ∈ q.1, g s u = v₀ s) := fun p ↦ (hrefine p.1 p.2).choose_spec
+          MeasurableSet q.2.2 ∧ q.2.2 ⊆ p.val.2.2 ∧
+          (∀ s ∈ q.2.2, ∃ u ∈ q.1, g s u = v₀ s) := fun p ↦ (hrefine p.val p.property).choose_spec
     let L' : List (Set U₀ × U₀ × Set ℝ) := L.attach.flatMap fref
     refine ⟨L', ?_, ?_⟩
     · refine ⟨?_, ?_, ?_⟩
       · rw [List.pairwise_flatMap]
         refine ⟨fun p _ ↦ (hfref_spec p).1, ?_⟩
-        refine List.Pairwise.imp_of_mem (R := fun p₁ p₂ ↦ Disjoint p₁.1.2.2 p₂.1.2.2) ?_ ?_
+        refine List.Pairwise.imp_of_mem (R := fun p₁ p₂ ↦ Disjoint p₁.val.2.2 p₂.val.2.2) ?_ ?_
         · intro p₁ p₂ _ _ hdisj q₁ hq₁ q₂ hq₂
           have h1 := ((hfref_spec p₁).2.2 q₁ hq₁).2.2.2.2.2.2.1
           have h2 := ((hfref_spec p₂).2.2 q₂ hq₂).2.2.2.2.2.2.1
@@ -460,32 +467,33 @@ theorem exists_admissibleControl_of_mem_velocity
   let base : {L : List (Set U₀ × U₀ × Set ℝ) // Good 0 L} := ⟨hL0.choose, hL0.choose_spec⟩
   let next : ∀ k : ℕ, {L : List (Set U₀ × U₀ × Set ℝ) // Good k L} →
       {L' : List (Set U₀ × U₀ × Set ℝ) // Good (k + 1) L'} :=
-    fun k prev ↦ ⟨(hstep k prev.1 prev.2).choose, (hstep k prev.1 prev.2).choose_spec.1⟩
+    fun k prev ↦ ⟨(hstep k prev.val prev.property).choose,
+        (hstep k prev.val prev.property).choose_spec.1⟩
   let seq : ∀ k : ℕ, {L : List (Set U₀ × U₀ × Set ℝ) // Good k L} := fun k ↦ Nat.rec base next k
-  let u_seq : ℕ → ℝ → U₀ := fun k ↦ evalControlList u₀ (seq k).1
+  let u_seq : ℕ → ℝ → U₀ := fun k ↦ evalControlList u₀ (seq k).val
   have hu_sm : ∀ k, StronglyMeasurable (u_seq k) := fun k ↦
-    evalControlList_stronglyMeasurable u₀ fun p hp ↦ ((seq k).2.2.2 p hp).2.2.2.2.2.1
+    evalControlList_stronglyMeasurable u₀ fun p hp ↦ ((seq k).property.2.2 p hp).2.2.2.2.2.1
   have hu_mem : ∀ k s, u_seq k s ∈ U := fun k s ↦
     evalControlList_mem u₀ hu₀ (fun p hp ↦
-      ⟨((seq k).2.2.2 p hp).2.2.2.1, ((seq k).2.2.2 p hp).2.2.1⟩) s
+      ⟨((seq k).property.2.2 p hp).2.2.2.1, ((seq k).property.2.2 p hp).2.2.1⟩) s
   have hu_step_dist : ∀ k s, dist (u_seq (k + 1) s) (u_seq k s) ≤ (1 / 2 : ℝ) ^ k := by
     intro k s
     by_cases hs : s ∈ S₀
-    · have hs_cov : s ∈ ⋃ p ∈ (seq k).1, p.2.2 := by rw [(seq k).2.2.1]; exact hs
+    · have hs_cov : s ∈ ⋃ p ∈ (seq k).val, p.2.2 := by rw [(seq k).property.2.1]; exact hs
       simp only [mem_iUnion, exists_prop] at hs_cov
       rcases hs_cov with ⟨p, hp, hsp⟩
-      obtain ⟨q, hq, hsq, hqp⟩ := (hstep k (seq k).1 (seq k).2).choose_spec.2 s hs p hp hsp
-      have heq_k : u_seq k s = p.2.1 := evalControlList_eq_of_mem u₀ (seq k).2.1 hp hsp
+      obtain ⟨q, hq, hsq, hqp⟩ := (hstep k (seq k).val (seq k).property).choose_spec.2 s hs p hp hsp
+      have heq_k : u_seq k s = p.2.1 := evalControlList_eq_of_mem u₀ (seq k).property.1 hp hsp
       have heq_k1 : u_seq (k + 1) s = q.2.1 :=
-        evalControlList_eq_of_mem u₀ (seq (k + 1)).2.1 hq hsq
+        evalControlList_eq_of_mem u₀ (seq (k + 1)).property.1 hq hsq
       rw [heq_k1, heq_k]
-      have hc_p : p.2.1 ∈ p.1 := ((seq k).2.2.2 p hp).2.2.2.1
-      have hc_q : q.2.1 ∈ p.1 := hqp ((seq (k + 1)).2.2.2 q hq).2.2.2.1
-      exact ((seq k).2.2.2 p hp).2.2.2.2.1 q.2.1 hc_q p.2.1 hc_p
-    · have hnot_k : ∀ p ∈ (seq k).1, s ∉ p.2.2 := fun p hp hsp ↦
-        hs (((seq k).2.2.2 p hp).2.2.2.2.2.2.1 hsp)
-      have hnot_k1 : ∀ p ∈ (seq (k + 1)).1, s ∉ p.2.2 := fun p hp hsp ↦
-        hs (((seq (k + 1)).2.2.2 p hp).2.2.2.2.2.2.1 hsp)
+      have hc_p : p.2.1 ∈ p.1 := ((seq k).property.2.2 p hp).2.2.2.1
+      have hc_q : q.2.1 ∈ p.1 := hqp ((seq (k + 1)).property.2.2 q hq).2.2.2.1
+      exact ((seq k).property.2.2 p hp).2.2.2.2.1 q.2.1 hc_q p.2.1 hc_p
+    · have hnot_k : ∀ p ∈ (seq k).val, s ∉ p.2.2 := fun p hp hsp ↦
+        hs (((seq k).property.2.2 p hp).2.2.2.2.2.2.1 hsp)
+      have hnot_k1 : ∀ p ∈ (seq (k + 1)).val, s ∉ p.2.2 := fun p hp hsp ↦
+        hs (((seq (k + 1)).property.2.2 p hp).2.2.2.2.2.2.1 hsp)
       dsimp only [u_seq]
       rw [evalControlList_eq_base u₀ hnot_k1, evalControlList_eq_base u₀ hnot_k, dist_self]
       positivity
@@ -508,12 +516,12 @@ theorem exists_admissibleControl_of_mem_velocity
   filter_upwards [ae_restrict_mem measurableSet_Icc, hS₀_ae, hv₀_ae] with s hs hsS₀ heqv
   have hw_ex : ∀ k : ℕ, ∃ w_k ∈ U, g s w_k = v₀ s ∧ dist w_k (u_seq k s) ≤ (1 / 2 : ℝ) ^ k := by
     intro k
-    have hs_cov : s ∈ ⋃ p ∈ (seq k).1, p.2.2 := by rw [(seq k).2.2.1]; exact hsS₀
+    have hs_cov : s ∈ ⋃ p ∈ (seq k).val, p.2.2 := by rw [(seq k).property.2.1]; exact hsS₀
     simp only [mem_iUnion, exists_prop] at hs_cov
     rcases hs_cov with ⟨p, hp, hsp⟩
-    have hp_props := (seq k).2.2.2 p hp
+    have hp_props := (seq k).property.2.2 p hp
     rcases hp_props.2.2.2.2.2.2.2 s hsp with ⟨w_k, hw_k, hgw⟩
-    have heq_k : u_seq k s = p.2.1 := evalControlList_eq_of_mem u₀ (seq k).2.1 hp hsp
+    have heq_k : u_seq k s = p.2.1 := evalControlList_eq_of_mem u₀ (seq k).property.1 hp hsp
     refine ⟨w_k, hp_props.2.2.1 hw_k, hgw, ?_⟩
     rw [heq_k]
     exact hp_props.2.2.2.2.1 w_k hw_k p.2.1 hp_props.2.2.2.1
@@ -568,13 +576,13 @@ private lemma exists_subseq_tendstoUniformlyOn_of_lipschitz_Icc
       exact hy_lip j s hs t ht).continuousOn
   let Y (j : ℕ) : BoundedContinuousFunction (Icc a b) E :=
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun t : Icc a b ↦ y j t.1, (hy_cont j).comp_continuous continuous_subtype_val Subtype.prop⟩
+      ⟨fun t : Icc a b ↦ y j t.val, (hy_cont j).comp_continuous continuous_subtypeVal Subtype.prop⟩
   have hY_compact : IsCompact (closure (range Y)) := by
     refine BoundedContinuousFunction.arzela_ascoli (Metric.closedBall (0 : E) R)
       (isCompact_closedBall 0 R) (range Y) ?_ ?_
     · rintro _ t ⟨j, rfl⟩
       rw [Metric.mem_closedBall, dist_zero_right]
-      exact hy_bdd j t.1 t.2
+      exact hy_bdd j t.val t.property
     · rw [Equicontinuous]
       intro t₀
       rw [Metric.equicontinuousAt_iff_pair]
@@ -582,18 +590,18 @@ private lemma exists_subseq_tendstoUniformlyOn_of_lipschitz_Icc
       set δ : ℝ := ε / (2 * (L + 1))
       refine ⟨Metric.ball t₀ δ, Metric.ball_mem_nhds t₀ (div_pos hε (by positivity)),
         fun t₁ ht₁ t₂ ht₂ ⟨_, j, rfl⟩ ↦ ?_⟩
-      change dist (y j t₁.1) (y j t₂.1) < ε
+      change dist (y j t₁.val) (y j t₂.val) < ε
       rw [dist_eq_norm]
-      have h1 : |t₁.1 - t₀.1| < δ := by
+      have h1 : |t₁.val - t₀.val| < δ := by
         simpa [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] using ht₁
-      have h2 : |t₂.1 - t₀.1| < δ := by
+      have h2 : |t₂.val - t₀.val| < δ := by
         simpa [Metric.mem_ball, Subtype.dist_eq, Real.dist_eq] using ht₂
-      have htri : |t₁.1 - t₂.1| ≤ |t₁.1 - t₀.1| + |t₂.1 - t₀.1| := by
-        simpa only [sub_sub_sub_cancel_right] using abs_sub (t₁.1 - t₀.1) (t₂.1 - t₀.1)
-      have hdist : |t₁.1 - t₂.1| < 2 * δ := by linarith
-      calc ‖y j t₁.1 - y j t₂.1‖
-        _ ≤ L * |t₁.1 - t₂.1| := hy_lip j t₂.1 t₂.2 t₁.1 t₁.2
-        _ ≤ (L + 1) * |t₁.1 - t₂.1| := by nlinarith [abs_nonneg (t₁.1 - t₂.1)]
+      have htri : |t₁.val - t₂.val| ≤ |t₁.val - t₀.val| + |t₂.val - t₀.val| := by
+        simpa only [sub_sub_sub_cancel_right] using abs_sub (t₁.val - t₀.val) (t₂.val - t₀.val)
+      have hdist : |t₁.val - t₂.val| < 2 * δ := by linarith
+      calc ‖y j t₁.val - y j t₂.val‖
+        _ ≤ L * |t₁.val - t₂.val| := hy_lip j t₂.val t₂.property t₁.val t₁.property
+        _ ≤ (L + 1) * |t₁.val - t₂.val| := by nlinarith [abs_nonneg (t₁.val - t₂.val)]
         _ < (L + 1) * (2 * δ) := mul_lt_mul_of_pos_left hdist (by positivity)
         _ = ε := by dsimp only [δ]; field_simp
   obtain ⟨Y_lim, _, φ, hψ_mono, hψ_lim⟩ := hY_compact.isSeqCompact fun j ↦
@@ -618,21 +626,22 @@ private lemma tube_uniform_velocity_near_point {E U₀ : Type*} [NormedAddCommGr
   have hF_cont : ContinuousOn F ((Icc a b ×ˢ Set.univ) ×ˢ U) := hf.continuousOn
   have hsub : ∀ u : U, ∃ δu > 0, ∃ W ∈ 𝓝 u,
       ∀ τ ∈ Icc a b, |τ - s| < δu → ∀ x' : E, ‖x' - y₀‖ < δu → ∀ u' : U, u' ∈ W →
-        ‖F ((τ, x'), u'.1) - F ((s, y₀), u.1)‖ < ε / 2 := by
+        ‖F ((τ, x'), u'.val) - F ((s, y₀), u.val)‖ < ε / 2 := by
     intro u
-    have hmem_dom : ((s, y₀), u.1) ∈ (Icc a b ×ˢ Set.univ) ×ˢ U :=
-      ⟨⟨hs, mem_univ _⟩, u.2⟩
-    have hcont_at : ContinuousWithinAt F ((Icc a b ×ˢ Set.univ) ×ˢ U) ((s, y₀), u.1) :=
-      hF_cont ((s, y₀), u.1) hmem_dom
+    have hmem_dom : ((s, y₀), u.val) ∈ (Icc a b ×ˢ Set.univ) ×ˢ U :=
+      ⟨⟨hs, mem_univ _⟩, u.property⟩
+    have hcont_at : ContinuousWithinAt F ((Icc a b ×ˢ Set.univ) ×ˢ U) ((s, y₀), u.val) :=
+      hF_cont ((s, y₀), u.val) hmem_dom
     have hcont_sub : ContinuousAt
-        (fun p : ((Icc a b × E) × U) ↦ F ((p.1.1.1, p.1.2), p.2.1))
+        (fun p : ((Icc a b × E) × U) ↦ F ((p.1.1.val, p.1.2), p.2.val))
         ((⟨s, hs⟩, y₀), u) := by
-      have hmap : MapsTo (fun p : ((Icc a b × E) × U) ↦ ((p.1.1.1, p.1.2), p.2.1))
-          Set.univ ((Icc a b ×ˢ Set.univ) ×ˢ U) := fun p _ ↦ ⟨⟨p.1.1.2, mem_univ _⟩, p.2.2⟩
-      have hp_cont : Continuous (fun p : ((Icc a b × E) × U) ↦ ((p.1.1.1, p.1.2), p.2.1)) :=
-        (((continuous_subtype_val.comp continuous_fst).comp continuous_fst).prodMk
+      have hmap : MapsTo (fun p : ((Icc a b × E) × U) ↦ ((p.1.1.val, p.1.2), p.2.val))
+          Set.univ ((Icc a b ×ˢ Set.univ) ×ˢ U) :=
+              fun p _ ↦ ⟨⟨p.1.1.property, mem_univ _⟩, p.2.property⟩
+      have hp_cont : Continuous (fun p : ((Icc a b × E) × U) ↦ ((p.1.1.val, p.1.2), p.2.val)) :=
+        (((continuous_subtypeVal.comp continuous_fst).comp continuous_fst).prodMk
           (continuous_snd.comp continuous_fst)).prodMk
-            (continuous_subtype_val.comp continuous_snd)
+            (continuous_subtypeVal.comp continuous_snd)
       exact (hF_cont.comp_continuous hp_cont (fun p ↦ hmap (mem_univ p))).continuousAt
     rw [Metric.continuousAt_iff'] at hcont_sub
     have hnb := hcont_sub (ε / 2) (by linarith)
@@ -680,9 +689,9 @@ private lemma tube_uniform_velocity_near_point {E U₀ : Type*} [NormedAddCommGr
   have h2 := hsub_bd u s hs (by simpa only [sub_self, abs_zero] using hδu u) y₀
     (by simpa only [sub_self, norm_zero] using hδu u) ⟨u', hu'U⟩ (interior_subset hu'W)
   calc ‖f τ x' u' - f s y₀ u'‖
-    _ = ‖(F ((τ, x'), u') - F ((s, y₀), u.1)) - (F ((s, y₀), u') - F ((s, y₀), u.1))‖ := by
+    _ = ‖(F ((τ, x'), u') - F ((s, y₀), u.val)) - (F ((s, y₀), u') - F ((s, y₀), u.val))‖ := by
         dsimp only [F]; abel_nf
-    _ ≤ ‖F ((τ, x'), u') - F ((s, y₀), u.1)‖ + ‖F ((s, y₀), u') - F ((s, y₀), u.1)‖ :=
+    _ ≤ ‖F ((τ, x'), u') - F ((s, y₀), u.val)‖ + ‖F ((s, y₀), u') - F ((s, y₀), u.val)‖ :=
         norm_sub_le _ _
     _ < ε / 2 + ε / 2 := add_lt_add h1 h2
     _ = ε := add_halves ε

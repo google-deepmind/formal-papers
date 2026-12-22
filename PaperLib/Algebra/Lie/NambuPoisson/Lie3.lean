@@ -49,6 +49,9 @@ spanning.
   A: Math. Theor. **43** (2010), no. 29, 293001. DOI: `10.1088/1751-8113/43/29/293001`.
 * C. Laurent-Gengoux, A. Pichereau, and P. Vanhaecke, *Poisson Structures*, Springer Berlin
   Heidelberg, 2013. ISBN `978-3-642-31089-8`, DOI: `10.1007/978-3-642-31090-4`.
+* P. Ye. Minaiev, O. O. Pypka, I. V. Shyshenko, *On some relationships between the center and
+  the derived subalgebra in Poisson (2-3)-algebras*, arXiv:2404.17741 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -416,7 +419,7 @@ theorem lie3_mem (S : Lie3Subalgebra R L) {a b c : L} (ha : a ∈ S) (hb : b ∈
 
 /-- Induced ternary bracket on a `Lie3Subalgebra`. -/
 instance instTernaryBracket (S : Lie3Subalgebra R L) : TernaryBracket S where
-  lie3 a b c := ⟨⁅a.1, b.1, c.1⁆, S.lie3_mem a.2 b.2 c.2⟩
+  lie3 a b c := ⟨⁅a.val, b.val, c.val⁆, S.lie3_mem a.property b.property c.property⟩
 
 @[simp, norm_cast, grind =] theorem coe_lie3 (S : Lie3Subalgebra R L) (a b c : S) :
     (↑⁅a, b, c⁆ : L) = ⁅(a : L), (b : L), (c : L)⁆ := rfl
@@ -503,20 +506,20 @@ instance instAddSubgroupClass : AddSubgroupClass (Lie3Subalgebra R L) L where
 /-- A `Lie3Subalgebra` of a Filippov $3$-Lie ring over a commutative ring is itself a Filippov
 $3$-Lie ring. -/
 instance instIsLie3Ring [IsLie3Ring L] (S : Lie3Subalgebra R L) : IsLie3Ring S where
-  add_lie3 a₁ a₂ b c := Subtype.ext (add_lie3 a₁.1 a₂.1 b.1 c.1)
-  lie3_add_mid a b₁ b₂ c := Subtype.ext (lie3_add_mid a.1 b₁.1 b₂.1 c.1)
-  lie3_add a b c₁ c₂ := Subtype.ext (lie3_add a.1 b.1 c₁.1 c₂.1)
-  lie3_self_left_mid a c := Subtype.ext (lie3_self_left_mid a.1 c.1)
-  lie3_self_left_right a b := Subtype.ext (lie3_self_left_right a.1 b.1)
-  lie3_self_mid_right a b := Subtype.ext (lie3_self_mid_right a.1 b.1)
-  filippov_lie3 a₁ a₂ a₃ b c := Subtype.ext (filippov_lie3 a₁.1 a₂.1 a₃.1 b.1 c.1)
+  add_lie3 a₁ a₂ b c := Subtype.ext (add_lie3 a₁.val a₂.val b.val c.val)
+  lie3_add_mid a b₁ b₂ c := Subtype.ext (lie3_add_mid a.val b₁.val b₂.val c.val)
+  lie3_add a b c₁ c₂ := Subtype.ext (lie3_add a.val b.val c₁.val c₂.val)
+  lie3_self_left_mid a c := Subtype.ext (lie3_self_left_mid a.val c.val)
+  lie3_self_left_right a b := Subtype.ext (lie3_self_left_right a.val b.val)
+  lie3_self_mid_right a b := Subtype.ext (lie3_self_mid_right a.val b.val)
+  filippov_lie3 a₁ a₂ a₃ b c := Subtype.ext (filippov_lie3 a₁.val a₂.val a₃.val b.val c.val)
 
 /-- A `Lie3Subalgebra` of a Filippov $3$-Lie algebra over a commutative ring `R` is itself a
 Filippov $3$-Lie algebra over `R`. -/
 instance instIsLie3Algebra [IsLie3Algebra R L] (S : Lie3Subalgebra R L) : IsLie3Algebra R S where
-  smul_lie3 r a b c := Subtype.ext (smul_lie3 r a.1 b.1 c.1)
-  lie3_smul_mid r a b c := Subtype.ext (lie3_smul_mid r a.1 b.1 c.1)
-  lie3_smul r a b c := Subtype.ext (lie3_smul r a.1 b.1 c.1)
+  smul_lie3 r a b c := Subtype.ext (smul_lie3 r a.val b.val c.val)
+  lie3_smul_mid r a b c := Subtype.ext (lie3_smul_mid r a.val b.val c.val)
+  lie3_smul r a b c := Subtype.ext (lie3_smul r a.val b.val c.val)
 
 end Ring
 
@@ -608,7 +611,7 @@ instance instCoeToLie3Subalgebra : Coe (Lie3Ideal R L) (Lie3Subalgebra R L) :=
 
 /-- Induced ternary bracket on a `Lie3Ideal`. -/
 instance instTernaryBracket (I : Lie3Ideal R L) : TernaryBracket I where
-  lie3 a b c := ⟨⁅a.1, b.1, c.1⁆, I.lie3_mem_left a.2 b.1 c.1⟩
+  lie3 a b c := ⟨⁅a.val, b.val, c.val⁆, I.lie3_mem_left a.property b.val c.val⟩
 
 @[simp, norm_cast, grind =] theorem coe_lie3 (I : Lie3Ideal R L) (a b c : I) :
     (↑⁅a, b, c⁆ : L) = ⁅(a : L), (b : L), (c : L)⁆ := rfl
@@ -1008,14 +1011,14 @@ instance instTernaryBracket (I : Lie3Ideal R L) : TernaryBracket (L ⧸ I) where
             exact I.lie3_mem_right
               ((Submodule.Quotient.eq I.toSubmodule).mp (Quotient.sound' hc)) a b)
         fun b₁ b₂ hb ↦ by
-          induction z using Quotient.inductionOn' with | _ c =>
+          induction z using Quotient.inductionOn with | _ c =>
           exact (Submodule.Quotient.eq I.toSubmodule).mpr <| by
             rw [← lie3_sub_mid]
             exact I.lie3_mem_mid
               ((Submodule.Quotient.eq I.toSubmodule).mp (Quotient.sound' hb)) a c)
       fun a₁ a₂ ha ↦ by
-        induction y using Quotient.inductionOn' with | _ b =>
-        induction z using Quotient.inductionOn' with | _ c =>
+        induction y using Quotient.inductionOn with | _ b =>
+        induction z using Quotient.inductionOn with | _ c =>
         exact (Submodule.Quotient.eq I.toSubmodule).mpr <| by
           rw [← sub_lie3]
           exact I.lie3_mem_left
@@ -1046,16 +1049,16 @@ theorem mk_surjective (I : Lie3Ideal R L) : Function.Surjective (mk I) :=
 
 /-- Filippov $3$-Lie ring structure on the quotient `L ⧸ I`. -/
 instance instIsLie3Ring (I : Lie3Ideal R L) : IsLie3Ring (L ⧸ I) where
-  add_lie3 := Quotient.ind₂' fun a₁ a₂ ↦ Quotient.ind₂' fun b c ↦
+  add_lie3 := Quotient.ind₂ fun a₁ a₂ ↦ Quotient.ind₂ fun b c ↦
     congrArg (mk I) (add_lie3 a₁ a₂ b c)
-  lie3_add_mid := Quotient.ind₂' fun a b₁ ↦ Quotient.ind₂' fun b₂ c ↦
+  lie3_add_mid := Quotient.ind₂ fun a b₁ ↦ Quotient.ind₂ fun b₂ c ↦
     congrArg (mk I) (lie3_add_mid a b₁ b₂ c)
-  lie3_add := Quotient.ind₂' fun a b ↦ Quotient.ind₂' fun c₁ c₂ ↦
+  lie3_add := Quotient.ind₂ fun a b ↦ Quotient.ind₂ fun c₁ c₂ ↦
     congrArg (mk I) (lie3_add a b c₁ c₂)
-  lie3_self_left_mid := Quotient.ind₂' fun a c ↦ congrArg (mk I) (lie3_self_left_mid a c)
-  lie3_self_left_right := Quotient.ind₂' fun a b ↦ congrArg (mk I) (lie3_self_left_right a b)
-  lie3_self_mid_right := Quotient.ind₂' fun a b ↦ congrArg (mk I) (lie3_self_mid_right a b)
-  filippov_lie3 := Quotient.ind₂' fun a₁ a₂ ↦ Quotient.ind₂' fun a₃ b ↦ Quotient.ind' fun c ↦
+  lie3_self_left_mid := Quotient.ind₂ fun a c ↦ congrArg (mk I) (lie3_self_left_mid a c)
+  lie3_self_left_right := Quotient.ind₂ fun a b ↦ congrArg (mk I) (lie3_self_left_right a b)
+  lie3_self_mid_right := Quotient.ind₂ fun a b ↦ congrArg (mk I) (lie3_self_mid_right a b)
+  filippov_lie3 := Quotient.ind₂ fun a₁ a₂ ↦ Quotient.ind₂ fun a₃ b ↦ Quotient.ind fun c ↦
     congrArg (mk I) (filippov_lie3 a₁ a₂ a₃ b c)
 
 @[simp] theorem ker_mk (I : Lie3Ideal R L) : (mk I).ker = I :=
@@ -1069,7 +1072,7 @@ variable {L₂ : Type*} [AddCommGroup L₂] [Module R L₂] [TernaryBracket L₂
 @[expose] def lift (I : Lie3Ideal R L) (f : Lie3Hom R L L₂) (hf : ∀ a ∈ I, f a = 0) :
     Lie3Hom R (L ⧸ I) L₂ where
   toLinearMap := I.toSubmodule.liftQ f.toLinearMap fun a ha ↦ hf a ha
-  map_lie3' := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦ f.map_lie3 a b c
+  map_lie3' := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦ f.map_lie3 a b c
 
 @[simp, grind =] theorem lift_mk (I : Lie3Ideal R L) (f : Lie3Hom R L L₂)
     (hf : ∀ a ∈ I, f a = 0) (x : L) : lift I f hf (mk I x) = f x := rfl
@@ -1081,7 +1084,7 @@ variable {L₂ : Type*} [AddCommGroup L₂] [Module R L₂] [TernaryBracket L₂
 /-- Two `Lie3Hom`s out of `L ⧸ I` agreeing on `mk I x` for all `x : L` are equal. -/
 theorem hom_ext {I : Lie3Ideal R L} {g₁ g₂ : Lie3Hom R (L ⧸ I) L₂}
     (h : ∀ x : L, g₁ (mk I x) = g₂ (mk I x)) : g₁ = g₂ :=
-  Lie3Hom.ext (Quotient.ind' h)
+  Lie3Hom.ext (Quotient.ind h)
 
 /-- Uniqueness of the descended homomorphism `Lie3Ideal.Quotient.lift`. -/
 theorem lift_unique {I : Lie3Ideal R L} {f : Lie3Hom R L L₂} {hf : ∀ a ∈ I, f a = 0}
@@ -1099,11 +1102,11 @@ variable {R L : Type*} [CommRing R] [AddCommGroup L] [Module R L]
 
 /-- Filippov $3$-Lie algebra structure over `R` on the quotient `L ⧸ I`. -/
 instance instIsLie3Algebra (I : Lie3Ideal R L) : IsLie3Algebra R (L ⧸ I) where
-  smul_lie3 r := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦
+  smul_lie3 r := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦
     congrArg (mk I) (smul_lie3 r a b c)
-  lie3_smul_mid r := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦
+  lie3_smul_mid r := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦
     congrArg (mk I) (lie3_smul_mid r a b c)
-  lie3_smul r := Quotient.ind₂' fun a b ↦ Quotient.ind' fun c ↦
+  lie3_smul r := Quotient.ind₂ fun a b ↦ Quotient.ind fun c ↦
     congrArg (mk I) (lie3_smul r a b c)
 
 end Lie3AlgebraStructure

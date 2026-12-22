@@ -43,6 +43,8 @@ neighborhood inductive bound, and the canonical open Dau–Milenkovic–Puleo co
   problems*, Discrete Math. 343 (2020), 111773, DOI: 10.1016/j.disc.2019.111773.
 * B. Bollobás, *Modern Graph Theory*, Graduate Texts in Mathematics 184, Springer, 1998,
   DOI: 10.1007/978-1-4612-0619-4.
+* Yihan Chen, Jialin He, Tianying Xie, *On the $4$-clique cover number of graphs*,
+  arXiv:2506.10478 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -264,7 +266,7 @@ theorem nCliqueCoverNum_succ_le_induce_erase_add [Finite V] (G : SimpleGraph V) 
         · rw [Finset.coe_map, Function.Embedding.coe_subtype]
           exact isClique_induce_iff.mp (hcov₂.isClique hC)
         · obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp hw
-          exact u.2
+          exact u.property
     · by_cases hvK : v ∈ K
       · let K₀ : Finset V := K.erase v
         have hK₀ : G.IsNClique t K₀ := hK.erase_of_mem hvK

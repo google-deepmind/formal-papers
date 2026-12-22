@@ -51,6 +51,11 @@ canonical open conjecture predicates on `SimpleGraph`:
   `SimpleGraph.tToneChromaticNumber_pathGraph_three_two`
 - `SimpleGraph.TTonePlanarSqrtBoundConjecture`, `SimpleGraph.TTonePlanarSharpConjecture`,
   `SimpleGraph.TTonePlanarGirthFiveConjecture`, `SimpleGraph.TToneCyclePathEventuallyEqConjecture`
+
+## References
+
+* Daniel W. Cranston, Hudson LaFayette, *The $t$-Tone Chromatic Number of Classes of Sparse
+  Graphs*, arXiv:2212.00610 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

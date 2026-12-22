@@ -21,6 +21,11 @@ upper half-plane operator norm bound on the one-step evolution operator `U(k) = 
 - `MetricGraph.lengthDiag`, `MetricGraph.diagProp`, `MetricGraph.expProp`, `MetricGraph.stepOp`,
   `MetricGraph.expProp_add`, `MetricGraph.expProp_zero`, `MetricGraph.expProp_mem_unitaryGroup`,
   `MetricGraph.l2_opNorm_scatteringMatrix_le`, `MetricGraph.l2_opNorm_stepOp_le`
+
+## References
+
+* Corentin Léna, Andrea Serio, *Concrete method for recovering the Euler characteristic of
+  quantum graphs*, arXiv:2002.02911 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section

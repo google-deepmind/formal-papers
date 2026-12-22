@@ -8,7 +8,10 @@ import PaperLib.Combinatorics.SimpleGraph.GraphBurning
 import PaperLib.Combinatorics.VertexSpan.Metric
 import Mathlib.Data.Nat.Log
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
-import TauCeti.Combinatorics.SimpleGraph.PathGraph
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
 # Edge Metric and Mixed Metric Dimension Classifications
@@ -50,6 +53,12 @@ For maximal-neighbor graphs and the classification `G.mixedMetricDim = Fintype.c
 * `SimpleGraph.mixedMetricDim_pathGraph`, `SimpleGraph.Connected.mixedMetricDim_eq_two_iff`.
 * `SimpleGraph.mixedMetricDim_completeBipartiteGraph`,
   `SimpleGraph.mixedMetricDim_completeBipartiteGraph_fin`.
+
+## References
+
+* Jozef Kratica, Vera Kovačević-Vujčić, Mirjana Čangalović, *A new lower bound for doubly metric
+  dimension and related extremal differences*, arXiv:2310.06071 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section
@@ -71,17 +80,17 @@ theorem Connected.clog_maxDegree_le_edgeMetricDim {G : SimpleGraph V} [Fintype V
   obtain ⟨v, hv⟩ := G.exists_maximal_degree_vertex
   obtain ⟨S, hcard, hS⟩ := G.exists_finset_card_eq_edgeMetricDim
   rw [← hcard, Nat.clog_le_iff_le_pow (by decide), hv, ← G.card_neighborFinset_eq_degree]
-  let f : G.neighborFinset v → (S → Bool) := fun u w ↦ decide (G.dist w.1 u.1 < G.dist w.1 v)
+  let f : G.neighborFinset v → (S → Bool) := fun u w ↦ decide (G.dist w.val u.val < G.dist w.val v)
   have hf : Function.Injective f := by
     intro u₁ u₂ hfeq
     by_contra hne
-    have hne_val : u₁.1 ≠ u₂.1 := fun h ↦ hne (Subtype.ext h)
-    have hadj₁ : G.Adj v u₁.1 := (G.mem_neighborFinset v u₁.1).mp u₁.2
-    have hadj₂ : G.Adj v u₂.1 := (G.mem_neighborFinset v u₂.1).mp u₂.2
-    let e₁ : G.edgeSet := ⟨s(v, u₁.1), hadj₁⟩
-    let e₂ : G.edgeSet := ⟨s(v, u₂.1), hadj₂⟩
+    have hne_val : u₁.val ≠ u₂.val := fun h ↦ hne (Subtype.ext h)
+    have hadj₁ : G.Adj v u₁.val := (G.mem_neighborFinset v u₁.val).mp u₁.property
+    have hadj₂ : G.Adj v u₂.val := (G.mem_neighborFinset v u₂.val).mp u₂.property
+    let e₁ : G.edgeSet := ⟨s(v, u₁.val), hadj₁⟩
+    let e₂ : G.edgeSet := ⟨s(v, u₂.val), hadj₂⟩
     have hee : e₁ ≠ e₂ := fun h ↦ by
-      have hsym : s(v, u₁.1) = s(v, u₂.1) := congrArg Subtype.val h
+      have hsym : s(v, u₁.val) = s(v, u₂.val) := congrArg Subtype.val h
       rcases Sym2.eq_iff.mp hsym with ⟨_, h2⟩ | ⟨_, h2⟩
       · exact hne_val h2
       · exact hadj₁.ne h2.symm
@@ -199,7 +208,7 @@ theorem Connected.edgeMetricDim_eq_one_iff {V : Type*} {G : SimpleGraph V} [Fint
     rw [hdim] at hcard
     obtain ⟨w, rfl⟩ := Finset.card_eq_one.mp hcard
     rw [Finset.coe_singleton, hconn.isEdgeMetricGenerator_iff_dist] at hS
-    have hinj : ∀ e₁ e₂ : G.edgeSet, G.edgeDist w e₁.1 = G.edgeDist w e₂.1 → e₁ = e₂ := by
+    have hinj : ∀ e₁ e₂ : G.edgeSet, G.edgeDist w e₁.val = G.edgeDist w e₂.val → e₁ = e₂ := by
       intro e₁ e₂ heq
       by_contra hne
       obtain ⟨z, hz, hdiff⟩ := hS hne
@@ -271,10 +280,10 @@ theorem Connected.edgeMetricDim_eq_one_iff {V : Type*} {G : SimpleGraph V} [Fint
 
 private lemma isEdgeMetricGenerator_cycleGraph_zero_one {n : ℕ} [NeZero n] (hn : 3 ≤ n) :
     (cycleGraph n).IsEdgeMetricGenerator (({0, 1} : Finset (Fin n)) : Set (Fin n)) := by
-  rw [(connected_cycleGraph (by omega)).isEdgeMetricGenerator_iff_dist]
+  rw [connected_cycleGraph.isEdgeMetricGenerator_iff_dist]
   intro e₁ e₂ hee
   have hrepr : ∀ e : (cycleGraph n).edgeSet,
-      ∃ i : Fin n, e.1 = s(i, i + 1) := by
+      ∃ i : Fin n, e.val = s(i, i + 1) := by
     rintro ⟨s, hs⟩
     induction s using Sym2.ind with
     | _ u v =>
@@ -374,7 +383,7 @@ private lemma isEdgeMetricGenerator_cycleGraph_zero_one {n : ℕ} [NeZero n] (hn
       have := one_le_edgeMetricDim_of_nontrivial_edgeSet (cycleGraph n)
       omega
     · have h1 : (cycleGraph n).edgeMetricDim = 1 := by omega
-      obtain ⟨_, ⟨f⟩⟩ := (connected_cycleGraph (by omega)).edgeMetricDim_eq_one_iff.mp h1
+      obtain ⟨_, ⟨f⟩⟩ := (connected_cycleGraph (n := n)).edgeMetricDim_eq_one_iff.mp h1
       obtain ⟨v, hv⟩ := exists_mem_degree_one_of_iso_pathGraph
         (by omega : 2 ≤ Fintype.card (Fin n)) f
       have hd2 : (cycleGraph n).degree v = 2 := cycleGraph_degree_eq_two hn v
@@ -776,7 +785,7 @@ private lemma isMixedMetricGenerator_completeBipartiteGraph_compl_pair
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hb'
     exact ⟨b', hb'.1, hb'.2⟩
   have edge_repr : ∀ e : (completeBipartiteGraph α β).edgeSet,
-      ∃ a : α, ∃ b : β, e.1 = s(.inl a, .inr b) := by
+      ∃ a : α, ∃ b : β, e.val = s(.inl a, .inr b) := by
     rintro ⟨s, hs⟩
     induction s using Sym2.ind with
     | _ u v =>
@@ -787,7 +796,7 @@ private lemma isMixedMetricGenerator_completeBipartiteGraph_compl_pair
       · simp at hs
   have v_sep_e : ∀ (u : α ⊕ β) (e : (completeBipartiteGraph α β).edgeSet),
       ∃ w ∈ S, (completeBipartiteGraph α β).dist w u ≠
-        (completeBipartiteGraph α β).edgeDist w e.1 := by
+        (completeBipartiteGraph α β).edgeDist w e.val := by
     intro u e
     obtain ⟨a, b, he⟩ := edge_repr e
     rcases u with u | u
@@ -901,7 +910,7 @@ private lemma isMixedMetricGenerator_completeBipartiteGraph_compl_singleton
     obtain ⟨b', -, hb'⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
     exact ⟨b', by simpa using hb'⟩
   have edge_repr : ∀ e : (completeBipartiteGraph α β).edgeSet,
-      ∃ a : α, ∃ b : β, e.1 = s(.inl a, .inr b) := by
+      ∃ a : α, ∃ b : β, e.val = s(.inl a, .inr b) := by
     rintro ⟨s, hs⟩
     induction s using Sym2.ind with
     | _ u v =>
@@ -912,7 +921,7 @@ private lemma isMixedMetricGenerator_completeBipartiteGraph_compl_singleton
       · simp at hs
   have v_sep_e : ∀ (u : α ⊕ β) (e : (completeBipartiteGraph α β).edgeSet),
       ∃ w ∈ S, (completeBipartiteGraph α β).dist w u ≠
-        (completeBipartiteGraph α β).edgeDist w e.1 := by
+        (completeBipartiteGraph α β).edgeDist w e.val := by
     intro u e
     obtain ⟨a, b, he⟩ := edge_repr e
     rcases u with u | u

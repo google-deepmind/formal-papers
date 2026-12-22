@@ -40,6 +40,8 @@ unconditionally under standard Lean axioms (`propext`, `Classical.choice`, `Quot
 * H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I: Classical Theory* (2007),
   Cambridge Stud. Adv. Math. **97**, Cambridge Univ. Press, Cambridge, ISBN 978-0-521-84903-6,
   Chapter 3 (Sieve Methods).
+* Seth Hardy, *Bounds for Exponential Sums With Random Multiplicative Coefficients*,
+  arXiv:2401.16256 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

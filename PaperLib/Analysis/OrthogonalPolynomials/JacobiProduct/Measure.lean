@@ -29,6 +29,11 @@ Constructs the `(0, β)` Jacobi product probability-measure kernel on `[-1, 1]` 
   `Polynomial.integral_jacobiWeight_mul_integral_jacobiProductProbMeasure`.
 * `Polynomial.not_integrableOn_jacobiProductWeight_neg_half`,
   `Polynomial.not_integrableOn_jacobiProductWeight_diag`.
+
+## References
+
+* K. Castillo, P.-C. Hang, *Equal-Phase Monotonicity for Weighted Jacobi-Radau Functions and
+  Jacobi Lebesgue Constants*, arXiv:2609.13030 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

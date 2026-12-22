@@ -31,6 +31,11 @@ hyperplane $\sum_{i=0}^2 x_i = d$ has IDP.
 - `LatticePolytope.hasIntegerDecomposition_dilatedUnitSimplex_two`,
   `LatticePolytope.not_isEmptyLatticePolytope_dilatedUnitSimplex_two`,
   `LatticePolytope.hasIntegerDecomposition_standardTriangle_fin_three`: examples.
+
+## References
+
+* Su Ji Hong, George D. Nasr, *IDP for 2-Partition Maximal Symmetric Polytopes*,
+  arXiv:2501.04191 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

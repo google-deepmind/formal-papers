@@ -96,6 +96,9 @@ for bivariate real-valued objectives `L : E₁ → E₂ → ℝ` on real normed 
   Applications to Iteratively Reweighted Least Squares and Decomposition Schemes*,
   SIAM Journal on Optimization **25** (2015), no. 1, 185--209, `doi:10.1137/13094829x`.
 - A. Beck, *First-Order Methods in Optimization*, SIAM, 2017, `doi:10.1137/1.9781611974997`.
+* Simon Welker, Lorenz Kuger, Tim Roith, Berthy Feng, Martin Burger, et al., *Position-Blind
+  Ptychography: Viability of image reconstruction via data-driven variational inference*,
+  arXiv:2509.25269 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

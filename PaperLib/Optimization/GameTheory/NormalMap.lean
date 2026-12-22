@@ -80,6 +80,12 @@ unique solvability, and cost-minimization Nash and quasi-Nash equilibria:
   `GameTheory.exists_nontrivial_isQuasiNashEquilibriumOn`,
   `GameTheory.exists_nontrivial_not_isQuasiNashEquilibriumOn`: nontrivial positive and negative
   separation witnesses.
+
+## References
+
+* Oliver Kolossoski, Luís Felipe Bueno, Gabriel Haeser, *A Jacobi-type Newton method for Nash
+  equilibrium problems with descent guarantees*, arXiv:2209.11571 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section

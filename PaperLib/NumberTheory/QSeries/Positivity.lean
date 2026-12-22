@@ -75,6 +75,11 @@ arithmetic coprime-pair pigeonhole lemmas for $q$-series dissections and partiti
 * `PowerSeries.restrictedPartitionSeries_witness`,
   `PowerSeries.distinctPartitionSeries_witness`,
   `PowerSeries.distinctSignedPartitionSeries_witness`.
+
+## References
+
+* Taylor Daniels, Timothy Huber, James McLaughlin, Dongxi Ye, *The $p$-Dissection of a Product
+  of Quintuple Products*, arXiv:2603.04666 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -1044,12 +1049,12 @@ theorem invQPochInfSeries_eq_restrictedPartitionSeries {a p : ℕ} (ha : 0 < a) 
   have h₂ := hasProd_restrictedPartitionSeries (fun m ↦ a ≤ m ∧ p ∣ m - a)
   symm
   rw [← h₁.tprod_eq, ← h₂.tprod_eq]
-  refine tprod_eq_tprod_of_ne_one_bij (fun k ↦ a + p * k.1 - 1) ?_ ?_ ?_
+  refine tprod_eq_tprod_of_ne_one_bij (fun k ↦ a + p * k.val - 1) ?_ ?_ ?_
   · intro i j hij
     dsimp only at hij
-    have hi : 1 ≤ a + p * i.1 := by omega
-    have hj : 1 ≤ a + p * j.1 := by omega
-    have hEq : a + p * i.1 = a + p * j.1 := by omega
+    have hi : 1 ≤ a + p * i.val := by omega
+    have hj : 1 ≤ a + p * j.val := by omega
+    have hEq : a + p * i.val = a + p * j.val := by omega
     exact Subtype.ext (mul_left_cancel₀ (Nat.ne_of_gt hp) (Nat.add_left_cancel hEq))
   · intro m hm
     simp only [Function.mem_mulSupport, ne_eq, ite_eq_right_iff, not_forall] at hm
@@ -1061,8 +1066,8 @@ theorem invQPochInfSeries_eq_restrictedPartitionSeries {a p : ℕ} (ha : 0 < a) 
     dsimp only
     omega
   · intro k
-    have h1 : a + p * k.1 - 1 + 1 = a + p * k.1 := by omega
-    have hcond : a ≤ a + p * k.1 ∧ p ∣ a + p * k.1 - a := ⟨by omega, by simp⟩
+    have h1 : a + p * k.val - 1 + 1 = a + p * k.val := by omega
+    have hcond : a ≤ a + p * k.val ∧ p ∣ a + p * k.val - a := ⟨by omega, by simp⟩
     simp [h1, hcond]
 
 /-- For $a > 0$ and $p > 0$, `invQPochInfSeries a p` is inverse to

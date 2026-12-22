@@ -10,7 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 # Persistence Theory, Weak Repulsion, and Excursion Recovery
 
 Persistence and extinction theory for continuous-time dynamical semigroups and subset semiflows
-$(S_t, X)$ relative to a persistence functional $\rho : E \to \mathbb{R}$:
+$(S_t, X)$ relative to a persistence functional $\rho: E \to \mathbb{R}$:
 1. Persistence/extinction subsets `positivePersistenceSet` ($X_+$) and `extinctionSet` ($X_0$),
    partitions for $\rho \ge 0$, and `_root_.IsForwardInvariant` / `restrictSemigroup` bridges.
 2. Guarded trajectory extrema `trajLimsup` and `trajLiminf` (explicitly guarded against totalized
@@ -37,15 +37,15 @@ $(S_t, X)$ relative to a persistence functional $\rho : E \to \mathbb{R}$:
 
 ## Source correspondence
 
-- `\label{def:persistence_and_extinction_sets}` (`Semigroup.tex`): `positivePersistenceSet`,
+-: `positivePersistenceSet`,
   `positivePersistenceSet_def`, `mem_positivePersistenceSet_iff`, `positivePersistenceSet_subset`,
   `extinctionSet`, `extinctionSet_def`, `mem_extinctionSet_iff`, `extinctionSet_subset`.
-- `\label{prop:persistence_extinction_partition_and_invariance}` (`Semigroup.tex`):
+-:
   `disjoint_extinctionSet_positivePersistenceSet`, `extinctionSet_union_positivePersistenceSet`,
   `extinctionSet_eq_diff_positivePersistenceSet`,
   `IsForwardInvariant.positivePersistenceSet_of_pos`, `IsForwardInvariant.extinctionSet_of_zero`,
   `isContinuousSemigroup_restrictSemigroup_positivePersistenceSet`.
-- `\label{def:traj_extrema_and_persistence_predicates}` (`Semigroup.tex`): `trajLimsup`,
+-: `trajLimsup`,
   `trajLimsup_def`, `trajLiminf`, `trajLiminf_def`, `trajLimsup_congr`, `trajLiminf_congr`,
   `trajLiminf_le_trajLimsup`, `le_trajLiminf_of_eventually_le`, `trajLiminf_le_of_eventually_le`,
   `le_trajLimsup_of_frequently_le`, `lt_trajLimsup_of_frequently_lt`,
@@ -54,21 +54,21 @@ $(S_t, X)$ relative to a persistence functional $\rho : E \to \mathbb{R}$:
   `isUniformlyWeaklyPersistentOn_iff`, `IsUniformlyPersistentOn`, `isUniformlyPersistentOn_iff`,
   `IsWeaklyRhoRepellingPoint`, `isWeaklyRhoRepellingPoint_iff`, `IsWeaklyRhoRepellingSet`,
   `isWeaklyRhoRepellingSet_iff`.
-- `\label{prop:persistence_and_weak_repulsion_bridges}` (`Semigroup.tex`):
+-:
   `IsUniformlyPersistentOn.isUniformlyWeaklyPersistentOn`,
   `isUniformlyWeaklyPersistentOn_of_cofinal_gt`, `isUniformlyPersistentOn_of_eventually_ge`,
   `IsUniformlyWeaklyPersistentOn.exists_ge_gt`, `isWeaklyRhoRepellingSet_singleton_iff`,
   `isWeaklyRhoRepellingPoint_of_notMem_omegaLimit`,
   `IsUniformlyWeaklyPersistentOn.isWeaklyRhoRepellingSet`,
   `IsUniformlyWeaklyPersistentOn.isWeaklyRhoRepellingPoint`.
-- `\label{lem:scalar_differential_comparisons}` (`Semigroup.tex`):
+-:
   `antitoneOn_Ici_of_hasDerivWithinAt_nonpos`, `le_mul_exp_neg_of_hasDerivWithinAt_le`,
   `mul_exp_neg_le_of_hasDerivWithinAt_ge`, `scalar_linear_lower_bound_of_hasDerivWithinAt`,
   `one_sub_div_le_trajLiminf_of_eventually_deriv_ge`,
   `tendsto_one_of_hasDerivWithinAt_linear_perturbed`.
-- `\label{thm:excursion_recovery_persistence}` (`Semigroup.tex`):
+-:
   `ge_mul_exp_neg_of_excursion_recovery`, `isUniformlyPersistentOn_of_excursion_recovery`.
-- `\label{prop:concrete_persistence_witnesses}` (`Semigroup.tex`):
+-:
   `positivePersistenceSet_Ici_zero_id`, `extinctionSet_Ici_zero_id`,
   `isForwardInvariant_positivePersistenceSet_expContractionFlow`,
   `isForwardInvariant_extinctionSet_expContractionFlow`,

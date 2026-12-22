@@ -40,6 +40,12 @@ All public declarations live in `namespace PaperLib.ProbabilityTheory`:
   `tendsto_mean_smcPredictiveEmpirical`, `tendsto_l2_measureEval_smcUpdatedEmpirical`,
   `tendsto_inProbability_measureEval_smcUpdatedEmpirical`, `tendsto_mean_smcUpdatedEmpirical`.
 - Concrete counterexample: `unbounded_potential_not_integrable_counterexample`.
+
+## References
+
+* Xun Su, Jianming Huang, Yang Yusen, Zhongxi Fang, Hiroyuki Kasai, *Navigating the
+  Exploration-Exploitation Tradeoff in Inference-Time Scaling of Diffusion Models*,
+  arXiv:2508.12361 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +162,7 @@ theorem measurable_smcNormalizedWeights {X : Type*} [MeasurableSpace X] {G : X â
       ((hG.comp (measurable_pi_apply i)).div
         (Finset.measurable_sum _ fun j _ â†¦ hG.comp (measurable_pi_apply j)))
       measurable_const
-  exact hcoord.subtype_mk
+  exact hcoord.nnreal_mk
 
 /-- Predictive empirical measure $\eta^N(x) = \frac{1}{n+1} \sum_{i=0}^n \delta_{x_i}$ associated
 with a particle tuple $x : \mathrm{Fin}\,(n + 1) \to X$. -/

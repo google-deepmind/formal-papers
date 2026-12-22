@@ -146,7 +146,7 @@ lemma dworkTheta_pow_p_eq {y : ℂ_[p]} (hy : ‖y‖ ≤ 1) :
             rw [norm_dworkGamma, ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le]
             congr 1; ring
     rw [← eval_artinHasseSeries_eq_padicExp hxp]
-    refine tsum_eq_tsum_of_ne_zero_bij (fun r => p * r.1) ?_ ?_ ?_
+    refine tsum_eq_tsum_of_ne_zero_bij (fun r => p * r.val) ?_ ?_ ?_
     · intro r₁ r₂ h
       exact Subtype.ext (Nat.eq_of_mul_eq_mul_left hp.pos h)
     · intro k hk

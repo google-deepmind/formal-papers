@@ -706,7 +706,7 @@ private lemma subsingleton_homCocycleQuotient_of_isExtOneSplit
   have hp_ker : K ≤ LinearMap.ker p_raw := by
     rintro _ ⟨x, rfl⟩
     rw [LinearMap.mem_ker]
-    simp [p_raw, (Submodule.Quotient.mk_eq_zero _).mpr x.2]
+    simp [p_raw, (Submodule.Quotient.mk_eq_zero _).mpr x.property]
   let p : E ⟶ ModuleCat.of Λ (P₀ ⧸ LinearMap.range f) := ModuleCat.ofHom (K.liftQ p_raw hp_ker)
   have hip : i ≫ p = 0 := by
     apply ModuleCat.hom_ext
@@ -719,7 +719,7 @@ private lemma subsingleton_homCocycleQuotient_of_isExtOneSplit
     intro y hy
     have hmem : (y, (0 : P₀)) ∈ K := (Submodule.Quotient.mk_eq_zero K).mp hy
     obtain ⟨x, hx⟩ := hmem
-    have hx2 : -x.1 = 0 := by simpa using congrArg Prod.snd hx
+    have hx2 : -x.val = 0 := by simpa using congrArg Prod.snd hx
     have hx0 : x = 0 := Subtype.ext (neg_eq_zero.mp hx2)
     have hx1 : h x = y := by simpa using congrArg Prod.fst hx
     rw [hx0, map_zero] at hx1
@@ -752,13 +752,13 @@ private lemma subsingleton_homCocycleQuotient_of_isExtOneSplit
   obtain ⟨hExt, hhExt⟩ := hS.exact.lift' diff hdiffp
   refine ⟨hExt.hom, ?_⟩
   ext x
-  have h1 : i.hom (hExt.hom x.1) = diff.hom x.1 := ConcreteCategory.congr_hom hhExt x.1
-  have hmk0 : (LinearMap.range f).mkQ x.1 = 0 := (Submodule.Quotient.mk_eq_zero _).mpr x.2
-  have h2 : diff.hom x.1 = Submodule.Quotient.mk ((0 : Y), x.1) := by
-    change Submodule.Quotient.mk ((0 : Y), x.1) - s.hom ((LinearMap.range f).mkQ x.1) = _
+  have h1 : i.hom (hExt.hom x.val) = diff.hom x.val := ConcreteCategory.congr_hom hhExt x.val
+  have hmk0 : (LinearMap.range f).mkQ x.val = 0 := (Submodule.Quotient.mk_eq_zero _).mpr x.property
+  have h2 : diff.hom x.val = Submodule.Quotient.mk ((0 : Y), x.val) := by
+    change Submodule.Quotient.mk ((0 : Y), x.val) - s.hom ((LinearMap.range f).mkQ x.val) = _
     rw [hmk0, map_zero, sub_zero]
-  have h3 : Submodule.Quotient.mk ((0 : Y), x.1) = i.hom (h x) := by
-    change Submodule.Quotient.mk ((0 : Y), x.1) = Submodule.Quotient.mk (h x, (0 : P₀))
+  have h3 : Submodule.Quotient.mk ((0 : Y), x.val) = i.hom (h x) := by
+    change Submodule.Quotient.mk ((0 : Y), x.val) = Submodule.Quotient.mk (h x, (0 : P₀))
     rw [Submodule.Quotient.eq]
     refine ⟨-x, ?_⟩
     ext <;> simp
@@ -913,7 +913,7 @@ private lemma exists_essential_injective_hull {I : ModuleCat.{u} Λ} [FiniteDime
     rw [injective_iff_map_eq_zero]
     intro e he
     have heC : (e : I) ∈ C := (Submodule.Quotient.mk_eq_zero C).mp he
-    have heEC : (e : I) ∈ E ⊓ C := ⟨e.2, heC⟩
+    have heEC : (e : I) ∈ E ⊓ C := ⟨e.property, heC⟩
     rw [hEC] at heEC
     exact Subtype.ext heEC
   have hq_ess : ∀ L : Submodule Λ (I ⧸ C), L ⊓ LinearMap.range q = ⊥ → L = ⊥ := by
@@ -968,7 +968,7 @@ private lemma exists_essential_injective_hull {I : ModuleCat.{u} Λ} [FiniteDime
       have heN : (e : I) ∈ N := by
         have h1 := hφ e
         simpa [L, h1] using hyL
-      have he0 : (e : I) ∈ E ⊓ N := ⟨e.2, heN⟩
+      have he0 : (e : I) ∈ E ⊓ N := ⟨e.property, heN⟩
       rw [inf_comm, hNE] at he0
       have hsub : e = 0 := Subtype.ext he0
       rw [hsub, map_zero]
@@ -1008,8 +1008,8 @@ private lemma subsingleton_of_injective_retract_translate
     [AddCommGroup P₁] [Module Λ P₁] [Module.Finite Λ P₁] [Module.Projective Λ P₁]
     {p : P₁ →ₗ[Λ] P₀} (hsup : IsSuperfluous (LinearMap.ker p))
     (E : ModuleCat.{u} Λ) [FiniteDimensional k E] [Module.Injective Λ E]
-    (i : E →ₗ[Λ] AuslanderReitenTranslate k p)
-    (r : AuslanderReitenTranslate k p →ₗ[Λ] E)
+    (i : E →ₗ[Λ] AuslanderReitenTranslate k k p)
+    (r : AuslanderReitenTranslate k k p →ₗ[Λ] E)
     (hri : r.comp i = LinearMap.id) : Subsingleton E := by
   let Q : ModuleCat.{u} Λᵐᵒᵖ := finDimDual k E
   have hQfin : FiniteDimensional k Q := inferInstance
@@ -1022,67 +1022,56 @@ private lemma subsingleton_of_injective_retract_translate
       simp)).mp inferInstance
   let Tr : Type u := AuslanderReitenTranspose p
   have hTrfin : FiniteDimensional k Tr := Module.Finite.trans Λᵐᵒᵖ Tr
-  have hi_k : ∀ (c : k) (x : E), i (c • x) = c • i x := fun c x ↦ by
-    ext t
-    have h1 := i.map_smul (algebraMap k Λ c) x
-    rw [algebraMap_smul] at h1
-    have h2 := LinearMap.congr_fun h1 t
-    rw [AuslanderReitenTranslate.smul_apply] at h2
-    have h3 : MulOpposite.op (algebraMap k Λ c) = algebraMap k Λᵐᵒᵖ c := rfl
-    rw [h3, algebraMap_smul, (i x).map_smul] at h2
-    exact h2
-  have hr_k : ∀ (c : k) (φ : AuslanderReitenTranslate k p), r (c • φ) = c • r φ := fun c φ ↦ by
-    have h1 := r.map_smul (algebraMap k Λ c) φ
-    have h2 : (algebraMap k Λ c) • φ = c • φ := by
-      ext t
-      rw [AuslanderReitenTranslate.smul_apply]
-      have h3 : MulOpposite.op (algebraMap k Λ c) = algebraMap k Λᵐᵒᵖ c := rfl
-      rw [h3, algebraMap_smul, φ.map_smul]
-      rfl
-    rw [h2, algebraMap_smul] at h1
-    exact h1
+  have hi_k : ∀ (c : k) (x : E), i (c • x) = c • i x := fun c x ↦ MatlisDual.ext fun t ↦ by
+    have h1 : i (c • x) = (algebraMap k Λ c) • i x := by rw [← algebraMap_smul Λ c x, i.map_smul]
+    rw [h1, MatlisDual.smul_apply, show MulOpposite.op (algebraMap k Λ c) = algebraMap k Λᵐᵒᵖ c
+      from rfl, algebraMap_smul, map_smul, LinearEquiv.map_smul]; rfl
+  have hr_k : ∀ (c : k) (φ : AuslanderReitenTranslate k k p), r (c • φ) = c • r φ := fun c φ ↦ by
+    have h2 : (algebraMap k Λ c) • φ = c • φ := MatlisDual.ext fun t ↦ by
+      rw [MatlisDual.smul_apply, show MulOpposite.op (algebraMap k Λ c) = algebraMap k Λᵐᵒᵖ c
+        from rfl, algebraMap_smul, map_smul, LinearEquiv.map_smul]; rfl
+    rw [← h2, r.map_smul, algebraMap_smul]
   let rQ : Tr →ₗ[Λᵐᵒᵖ] Q :=
     { toFun := fun t ↦ (finDimDualEquiv k E).symm
-        { toFun := fun x ↦ i x t
-          map_add' := fun x y ↦ by rw [map_add]; rfl
-          map_smul' := fun c x ↦ by rw [hi_k]; rfl }
+        { toFun := fun x ↦ MatlisDual.equivLinearMap k k Tr (i x) t
+          map_add' := fun x y ↦ by rw [map_add, map_add]; rfl
+          map_smul' := fun c x ↦ by rw [hi_k, map_smul]; rfl }
       map_add' := fun t₁ t₂ ↦ (finDimDualEquiv k E).injective <| by
-        ext x; exact map_add (i x) t₁ t₂
+        ext x; exact map_add (MatlisDual.equivLinearMap k k Tr (i x)) t₁ t₂
       map_smul' := fun a t ↦ (finDimDualEquiv k E).injective <| by
         ext x
-        change i x (a • t) = i (a.unop • x) t
-        rw [i.map_smul, AuslanderReitenTranslate.smul_apply, MulOpposite.op_unop] }
+        change MatlisDual.equivLinearMap k k Tr (i x) (a • t) =
+          MatlisDual.equivLinearMap k k Tr (i (a.unop • x)) t
+        rw [i.map_smul, MatlisDual.smul_apply, MulOpposite.op_unop] }
   let mkDual : Q → Module.Dual k (Module.Dual k Tr) := fun φ ↦
-    { toFun := fun ψ ↦ finDimDualEquiv k E φ (r ψ)
-      map_add' := fun ψ₁ ψ₂ ↦ by rw [map_add, map_add]
-      map_smul' := fun c ψ ↦ by rw [hr_k, map_smul]; rfl }
+    { toFun := fun ψ ↦ finDimDualEquiv k E φ (r ((MatlisDual.equivLinearMap k k Tr).symm ψ))
+      map_add' := fun ψ₁ ψ₂ ↦ by rw [map_add, map_add, map_add]
+      map_smul' := fun c ψ ↦ by rw [map_smul, hr_k, map_smul]; rfl }
+  let eTr := MatlisDual.equivLinearMap k k Tr
   let sQ : Q →ₗ[Λᵐᵒᵖ] Tr :=
     { toFun := fun φ ↦ (Module.evalEquiv k Tr).symm (mkDual φ)
-      map_add' := fun φ₁ φ₂ ↦ (Module.evalEquiv k Tr).injective <| by
-        ext ψ
-        simp only [map_add, LinearEquiv.apply_symm_apply, mkDual, LinearMap.coe_mk, AddHom.coe_mk,
-          LinearMap.add_apply]
+      map_add' := fun φ₁ φ₂ ↦ (Module.evalEquiv k Tr).injective <| by ext ψ; simp [mkDual]
       map_smul' := fun a φ ↦ (Module.evalEquiv k Tr).injective <| by
         ext ψ
         have h1 : (Module.evalEquiv k Tr) (a • (Module.evalEquiv k Tr).symm (mkDual φ)) ψ =
-            finDimDualEquiv k E φ (r (a.unop • ψ)) := by
-          change ψ (a • _) = _
-          have h2 : (a.unop • ψ) ((Module.evalEquiv k Tr).symm (mkDual φ)) =
-              finDimDualEquiv k E φ (r (a.unop • ψ)) :=
-            LinearMap.congr_fun ((Module.evalEquiv k Tr).apply_symm_apply (mkDual φ)) (a.unop • ψ)
-          rw [AuslanderReitenTranslate.smul_apply, MulOpposite.op_unop] at h2
-          exact h2
+            finDimDualEquiv k E φ (r (a.unop • eTr.symm ψ)) := by
+          have h2 := LinearMap.congr_fun ((Module.evalEquiv k Tr).apply_symm_apply (mkDual φ))
+            (eTr (a.unop • eTr.symm ψ))
+          rw [Module.evalEquiv_apply, Module.Dual.eval_apply, MatlisDual.smul_apply,
+            MulOpposite.op_unop, LinearEquiv.apply_symm_apply] at h2
+          change ψ (a • (Module.evalEquiv k Tr).symm (mkDual φ)) =
+            finDimDualEquiv k E φ (r (eTr.symm (eTr (a.unop • eTr.symm ψ)))) at h2
+          rwa [LinearEquiv.symm_apply_apply] at h2
         rw [LinearEquiv.apply_symm_apply, RingHom.id_apply]
-        change finDimDualEquiv k E (a • φ) (r ψ) = _
+        change finDimDualEquiv k E (a • φ) (r (eTr.symm ψ)) = _
         rw [h1, finDimDualEquiv_smul, r.map_smul] }
   have hrQsQ : rQ.comp sQ = LinearMap.id := by
-    ext φ
-    apply (finDimDualEquiv k E).injective
-    ext x
-    change (Module.evalEquiv k Tr) ((Module.evalEquiv k Tr).symm (mkDual φ)) (i x) =
-      finDimDualEquiv k E φ x
-    rw [LinearEquiv.apply_symm_apply]
-    exact congrArg (finDimDualEquiv k E φ) (LinearMap.congr_fun hri x)
+    ext φ; apply (finDimDualEquiv k E).injective; ext x
+    have h1 := LinearMap.congr_fun ((Module.evalEquiv k Tr).apply_symm_apply (mkDual φ))
+      (eTr (i x))
+    change (eTr (i x)) ((Module.evalEquiv k Tr).symm (mkDual φ)) =
+      finDimDualEquiv k E φ (r (eTr.symm (eTr (i x)))) at h1
+    rwa [LinearEquiv.symm_apply_apply, show r (i x) = x from LinearMap.congr_fun hri x] at h1
   have hQsub : Subsingleton Q := hsup.subsingleton_of_retract_auslanderReitenTranspose rQ sQ hrQsQ
   have hDsub : Subsingleton (Module.Dual k E) :=
     (finDimDualEquiv k E).toEquiv.subsingleton_congr.mp hQsub
@@ -1100,7 +1089,7 @@ theorem subsingleton_hom_translate_iff_isExtOneSplit_fac
     [AddCommGroup P₁] [Module Λ P₁] [Module.Finite Λ P₁] [Module.Projective Λ P₁]
     {p : P₁ →ₗ[Λ] P₀} (hsup : IsSuperfluous (LinearMap.ker p))
     (N : ModuleCat.{u} Λ) [FiniteDimensional k N] :
-    Subsingleton (N ⟶ ModuleCat.of Λ (AuslanderReitenTranslate k p)) ↔
+    Subsingleton (N ⟶ ModuleCat.of Λ (AuslanderReitenTranslate k k p)) ↔
       ∀ Y : ModuleCat.{u} Λ,
         (ObjectProperty.isFinitelyGeneratedByObj N ⊓ finDimProp k Λ) Y →
         IsExtOneSplit (ModuleCat.of Λ (P₀ ⧸ LinearMap.range p)) Y := by
@@ -1109,7 +1098,7 @@ theorem subsingleton_hom_translate_iff_isExtOneSplit_fac
     have hsurj : Function.Surjective (p.lcomp k N) := by
       have hdual : Subsingleton (Module.Dual k ((P₁ →ₗ[Λ] N) ⧸ LinearMap.range (p.lcomp k N))) := by
         let e1 := LinearMap.auslanderReitenHomCokernelDualEquiv (k := k) (N := N) (E := k) p
-        have hsub2 : Subsingleton (N →ₗ[Λ] AuslanderReitenTranslate k p) :=
+        have hsub2 : Subsingleton (N →ₗ[Λ] AuslanderReitenTranslate k k p) :=
           ⟨fun f g ↦ congrArg ModuleCat.Hom.hom
             (Subsingleton.elim (ModuleCat.ofHom f) (ModuleCat.ofHom g))⟩
         exact e1.toEquiv.subsingleton_congr.mpr hsub2
@@ -1121,9 +1110,9 @@ theorem subsingleton_hom_translate_iff_isExtOneSplit_fac
     exact isExtOneSplit_cokernel_of_surjective_lcomp (k := k) p N hsurj hYfac
   · intro hsplit
     refine ⟨fun f g ↦ ?_⟩
-    suffices hzero : ∀ φ : N ⟶ ModuleCat.of Λ (AuslanderReitenTranslate k p), φ = 0 by
+    suffices hzero : ∀ φ : N ⟶ ModuleCat.of Λ (AuslanderReitenTranslate k k p), φ = 0 by
       rw [hzero f, hzero g]
-    let T : ModuleCat.{u} Λ := ModuleCat.of Λ (AuslanderReitenTranslate k p)
+    let T : ModuleCat.{u} Λ := ModuleCat.of Λ (AuslanderReitenTranslate k k p)
     have h_step : ∀ (Y : ModuleCat.{u} Λ) (qY : N ⟶ Y) (j : Y ⟶ T),
         Epi qY → Mono j → j ≠ 0 → False := fun Y qY j hqY_epi hj_mono hj_ne ↦ by
       have hYfinProp : finDimProp k Λ Y :=
@@ -1156,7 +1145,7 @@ theorem subsingleton_hom_translate_iff_isExtOneSplit_fac
         (Module.injective_iff_injective_object Λ I₀).mpr hI₀injObj
       obtain ⟨u, hu⟩ := Module.Injective.out (R := Λ) (Q := J) ι₀.hom
         ((ModuleCat.mono_iff_injective ι₀).mp hι₀mono) a.hom
-      let b' : I₀ →ₗ[Λ] AuslanderReitenTranslate k p := b.hom.comp u
+      let b' : I₀ →ₗ[Λ] AuslanderReitenTranslate k k p := b.hom.comp u
       have hb'ι : b'.comp ι₀.hom = j.hom := by
         apply LinearMap.ext
         intro y
@@ -1236,18 +1225,18 @@ section TauRigidDef
 /-- A finite-dimensional left `Λ`-module `M` is **$\tau$-rigid** if `Hom_Λ(M, τ M) = 0`. -/
 @[expose] def IsTauRigid (k : Type u) {Λ : Type u} [Field k] [Ring Λ] [Algebra k Λ]
     [FiniteDimensional k Λ] (M : ModuleCat.{u} Λ) [Module.Finite Λ M] : Prop :=
-  Subsingleton (M ⟶ arTranslate k M)
+  Subsingleton (M ⟶ arTranslate k k M)
 
 /-- Definitional formula for `IsTauRigid`. -/
 lemma isTauRigid_def (k : Type u) {Λ : Type u} [Field k] [Ring Λ] [Algebra k Λ]
     [FiniteDimensional k Λ] (M : ModuleCat.{u} Λ) [Module.Finite Λ M] :
-    IsTauRigid k M = Subsingleton (M ⟶ arTranslate k M) := rfl
+    IsTauRigid k M = Subsingleton (M ⟶ arTranslate k k M) := rfl
 
 /-- Characterization of `IsTauRigid`. -/
 @[simp, grind =]
 lemma isTauRigid_iff (k : Type u) {Λ : Type u} [Field k] [Ring Λ] [Algebra k Λ]
     [FiniteDimensional k Λ] (M : ModuleCat.{u} Λ) [Module.Finite Λ M] :
-    IsTauRigid k M ↔ Subsingleton (M ⟶ arTranslate k M) := Iff.rfl
+    IsTauRigid k M ↔ Subsingleton (M ⟶ arTranslate k k M) := Iff.rfl
 
 end TauRigidDef
 
@@ -1261,18 +1250,19 @@ variable {k Λ : Type u} [Field k] [Ring Λ] [Algebra k Λ] [FiniteDimensional k
 theorem subsingleton_hom_arTranslate_iff_isExtOneSplit_fac (M N : ModuleCat.{u} Λ)
     [FiniteDimensional k M] [FiniteDimensional k N] :
     let : Module.Finite Λ M := Module.Finite.of_restrictScalars_finite k Λ M
-    Subsingleton (N ⟶ arTranslate k M) ↔
+    Subsingleton (N ⟶ arTranslate k k M) ↔
       ∀ Y : ModuleCat.{u} Λ,
         (ObjectProperty.isFinitelyGeneratedByObj N ⊓ finDimProp k Λ) Y → IsExtOneSplit M Y := by
   dsimp only
   let : Module.Finite Λ M := Module.Finite.of_restrictScalars_finite k Λ M
   have : IsArtinianRing Λ := IsArtinianRing.of_finite k Λ
+  have : Module.FinitePresentation Λ M := Module.finitePresentation_of_finite Λ M
   obtain ⟨P, hP⟩ := FiniteProjectivePresentation.exists_isMinimal (M := M)
-  obtain ⟨eT⟩ := nonempty_iso_arTranslate k M P hP
+  obtain ⟨eT⟩ := nonempty_iso_arTranslate k k M P hP
   let eM : ModuleCat.of Λ (P.P₀ ⧸ LinearMap.range P.p) ≅ M :=
     (P.exact.linearEquivOfSurjective P.surjective).toModuleIso
-  have h1 : Subsingleton (N ⟶ arTranslate k M) ↔
-      Subsingleton (N ⟶ ModuleCat.of Λ (AuslanderReitenTranslate k P.p)) :=
+  have h1 : Subsingleton (N ⟶ arTranslate k k M) ↔
+      Subsingleton (N ⟶ ModuleCat.of Λ (AuslanderReitenTranslate k k P.p)) :=
     ⟨fun h ↦ ⟨fun f g ↦ by
         have := Subsingleton.elim (f ≫ eT.inv) (g ≫ eT.inv)
         simpa [Category.assoc] using this =≫ eT.hom⟩,
@@ -1356,8 +1346,8 @@ theorem isFinDimTorsionClass_fac_of_isExtOneSplit (M : ModuleCat.{u} Λ)
       apply biproduct.hom_ext'; intro j; rw [← Category.assoc, biproduct.ι_desc, hu j]
     let pB : biproduct (fun _ : Fin (r + s) ↦ M) ⟶ S.X₂ :=
       biproduct.desc fun i ↦
-        if h : i.1 < r then biproduct.ι (fun _ : Fin r ↦ M) ⟨i.1, h⟩ ≫ pA ≫ S.f
-        else biproduct.ι (fun _ : Fin s ↦ M) ⟨i.1 - r, by omega⟩ ≫ uC
+        if h : i.val < r then biproduct.ι (fun _ : Fin r ↦ M) ⟨i.val, h⟩ ≫ pA ≫ S.f
+        else biproduct.ι (fun _ : Fin s ↦ M) ⟨i.val - r, by omega⟩ ≫ uC
     refine ⟨r + s, pB, (ModuleCat.epi_iff_surjective pB).mpr fun y ↦ ?_⟩
     obtain ⟨c, hc⟩ := (ModuleCat.epi_iff_surjective pC).mp hpC (S.g.hom y)
     have hdiff : S.g.hom (y - uC.hom c) = 0 := by
@@ -1366,13 +1356,13 @@ theorem isFinDimTorsionClass_fac_of_isExtOneSplit (M : ModuleCat.{u} Λ)
     obtain ⟨a, ha⟩ := (ShortComplex.moduleCat_exact_iff S).mp hS.exact _ hdiff
     obtain ⟨b, hb⟩ := (ModuleCat.epi_iff_surjective pA).mp hpA a
     let e : biproduct (fun _ : Fin r ↦ M) ⟶ biproduct (fun _ : Fin (r + s) ↦ M) :=
-      biproduct.desc fun i ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨i.1, by omega⟩
+      biproduct.desc fun i ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨i.val, by omega⟩
     let e' : biproduct (fun _ : Fin s ↦ M) ⟶ biproduct (fun _ : Fin (r + s) ↦ M) :=
-      biproduct.desc fun j ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨r + j.1, by omega⟩
-    have he : e ≫ pB = pA ≫ S.f := by apply biproduct.hom_ext'; intro i; simp [e, pB, i.2]
+      biproduct.desc fun j ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨r + j.val, by omega⟩
+    have he : e ≫ pB = pA ≫ S.f := by apply biproduct.hom_ext'; intro i; simp [e, pB, i.isLt]
     have he' : e' ≫ pB = uC := by
       apply biproduct.hom_ext'; intro j
-      have hnot : ¬ (r + j.1 < r) := by omega
+      have hnot : ¬ (r + j.val < r) := by omega
       simp [e', pB, hnot]
     refine ⟨e.hom b + e'.hom c, ?_⟩
     have h1 : pB.hom (e.hom b) = S.f.hom a := by
@@ -1383,18 +1373,18 @@ theorem isFinDimTorsionClass_fac_of_isExtOneSplit (M : ModuleCat.{u} Λ)
     obtain ⟨s, pY, hpY⟩ := hY1
     let pXY : biproduct (fun _ : Fin (r + s) ↦ M) ⟶ X ⊞ Y :=
       biproduct.desc fun i ↦
-        if h : i.1 < r then biproduct.ι (fun _ : Fin r ↦ M) ⟨i.1, h⟩ ≫ pX ≫ biprod.inl
-        else biproduct.ι (fun _ : Fin s ↦ M) ⟨i.1 - r, by omega⟩ ≫ pY ≫ biprod.inr
+        if h : i.val < r then biproduct.ι (fun _ : Fin r ↦ M) ⟨i.val, h⟩ ≫ pX ≫ biprod.inl
+        else biproduct.ι (fun _ : Fin s ↦ M) ⟨i.val - r, by omega⟩ ≫ pY ≫ biprod.inr
     refine ⟨r + s, pXY, ?_⟩
     let e : biproduct (fun _ : Fin r ↦ M) ⟶ biproduct (fun _ : Fin (r + s) ↦ M) :=
-      biproduct.desc fun i ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨i.1, by omega⟩
+      biproduct.desc fun i ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨i.val, by omega⟩
     let e' : biproduct (fun _ : Fin s ↦ M) ⟶ biproduct (fun _ : Fin (r + s) ↦ M) :=
-      biproduct.desc fun j ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨r + j.1, by omega⟩
+      biproduct.desc fun j ↦ biproduct.ι (fun _ : Fin (r + s) ↦ M) ⟨r + j.val, by omega⟩
     have he : e ≫ pXY = pX ≫ biprod.inl := by
-      apply biproduct.hom_ext'; intro i; simp [e, pXY, i.2]
+      apply biproduct.hom_ext'; intro i; simp [e, pXY, i.isLt]
     have he' : e' ≫ pXY = pY ≫ biprod.inr := by
       apply biproduct.hom_ext'; intro j
-      have hnot : ¬ (r + j.1 < r) := by omega
+      have hnot : ¬ (r + j.val < r) := by omega
       simp [e', pXY, hnot]
     rw [ModuleCat.epi_iff_surjective]
     intro z
@@ -1431,7 +1421,13 @@ theorem isTauRigid_of_projective (P : ModuleCat.{u} Λ) [FiniteDimensional k P]
   dsimp only
   let : Module.Finite Λ P := Module.Finite.of_restrictScalars_finite k Λ P
   rw [isTauRigid_iff]
-  have hzero : IsZero (arTranslate k P) := (isZero_arTranslate_iff k P).mpr inferInstance
+  have hE : ∀ 𝔪 : Ideal k, 𝔪.IsMaximal → Nontrivial (k ⧸ 𝔪 →ₗ[k] k) := fun 𝔪 h𝔪 ↦ by
+    have hbot : 𝔪 = ⊥ := (Ideal.eq_bot_or_top 𝔪).resolve_right h𝔪.ne_top
+    rw [hbot]
+    exact ⟨⟨(Submodule.quotEquivOfEqBot ⊥ rfl).toLinearMap, 0, fun h ↦
+      by simpa using LinearMap.congr_fun h (Submodule.Quotient.mk 1)⟩⟩
+  have hzero : IsZero (arTranslate k k P) :=
+    (isZero_arTranslate_iff (A := Λ) (E := k) hE P).mpr inferInstance
   exact ⟨fun f g ↦ hzero.eq_of_tgt f g⟩
 
 end AuslanderSmaloTauRigid

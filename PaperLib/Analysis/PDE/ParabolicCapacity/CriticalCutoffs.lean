@@ -27,6 +27,11 @@ $p = N / (N - 2)$.
   `TauCeti.PDE.spaceProfileCapK2_criticalLogRadialCutoff_lt_top`: logarithmic decay
   estimates and finiteness for $K_2(\bar{\theta}_R)$ when $N \ge 3$, $p = N / (N - 2)$, and
   $k > N$.
+
+## References
+
+* Mohamed Jleli, Bessem Samet, *On the Zero-Mass Problem of Bandle, Levine, and Zhang*,
+  arXiv:2609.22458 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

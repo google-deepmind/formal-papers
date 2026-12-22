@@ -52,6 +52,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.2140/pjm.1965.15.561`.
 * D. S. Passman, *The Algebraic Structure of Group Rings*, Wiley-Interscience, 1977.
 * S. K. Sehgal, *Units in Integral Group Rings*, Longman Scientific & Technical, 1993.
+* Czesław Bagiński, Kamil Zabielski, *The Modular Isomorphism Problem – the alternative
+  perspective on counterexamples*, arXiv:2406.01810 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -185,12 +187,12 @@ private lemma natCard_nsmulSubgroup_eq_agemo {K : Type*} [CommGroup K] (p k : �
     Nat.card ↥(AddCommGroup.nsmulSubgroup (Additive K) (p ^ k)) =
       Nat.card ↥((⊤ : Subgroup K).agemo p k) :=
   Nat.card_congr
-    { toFun := fun a ↦ ⟨Additive.toMul a.1, Subgroup.mem_top_agemo_iff_exists_pow.mpr <| by
-        obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp a.2
+    { toFun := fun a ↦ ⟨Additive.toMul a.val, Subgroup.mem_top_agemo_iff_exists_pow.mpr <| by
+        obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp a.property
         exact ⟨Additive.toMul y, by simpa using congrArg Additive.toMul hy⟩⟩
-      invFun := fun x ↦ ⟨Additive.ofMul x.1,
+      invFun := fun x ↦ ⟨Additive.ofMul x.val,
         AddCommGroup.mem_nsmulSubgroup_iff.mpr <| by
-          obtain ⟨y, hy⟩ := Subgroup.mem_top_agemo_iff_exists_pow.mp x.2
+          obtain ⟨y, hy⟩ := Subgroup.mem_top_agemo_iff_exists_pow.mp x.property
           exact ⟨Additive.ofMul y, by simpa using congrArg Additive.ofMul hy⟩⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -205,35 +207,35 @@ private lemma natCard_nsmulSubgroup_mul_ulmSubgroup {K : Type*} [CommGroup K] [F
   have heq1 : Nat.card ↥(AddCommGroup.nsmulSubgroup A p) =
       Nat.card ↥(AddCommGroup.nsmulSubgroup (Additive K) (p ^ (k + 1))) :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, by
-          obtain ⟨a, ha⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp x.2
-          obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp a.2
+      { toFun := fun x ↦ ⟨x.val.val, by
+          obtain ⟨a, ha⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp x.property
+          obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp a.property
           refine AddCommGroup.mem_nsmulSubgroup_iff.mpr ⟨y, ?_⟩
           have ha' := congrArg Subtype.val ha
-          change p • a.1 = x.1.1 at ha'
+          change p • a.val = x.val.val at ha'
           rw [← ha', ← hy, ← mul_nsmul', mul_comm, ← pow_succ]⟩
-        invFun := fun x ↦ ⟨⟨x.1, AddCommGroup.mem_nsmulSubgroup_iff.mpr
-            (by obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp x.2
+        invFun := fun x ↦ ⟨⟨x.val, AddCommGroup.mem_nsmulSubgroup_iff.mpr
+            (by obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp x.property
                 exact ⟨p • y, by
                   rw [← hy, pow_succ', mul_nsmul', ← mul_nsmul', mul_comm, mul_nsmul']⟩)⟩,
           AddCommGroup.mem_nsmulSubgroup_iff.mpr (by
-            obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp x.2
+            obtain ⟨y, hy⟩ := AddCommGroup.mem_nsmulSubgroup_iff.mp x.property
             refine ⟨⟨p ^ k • y, AddCommGroup.nsmul_mem_nsmulSubgroup (p ^ k) y⟩, ?_⟩
-            ext; change p • (p ^ k • y) = x.1
+            ext; change p • (p ^ k • y) = x.val
             rw [← mul_nsmul', mul_comm, ← pow_succ, hy])⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   have heq2 : Nat.card ↥(AddSubgroup.torsionBy A (p : ℤ)) =
       Nat.card ↥(AddCommGroup.ulmSubgroup (Additive K) p k) :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1.1, AddCommGroup.mem_ulmSubgroup_iff.mpr
-          ⟨AddCommGroup.mem_nsmulSubgroup_iff.mp x.1.2,
+      { toFun := fun x ↦ ⟨x.val.val, AddCommGroup.mem_ulmSubgroup_iff.mpr
+          ⟨AddCommGroup.mem_nsmulSubgroup_iff.mp x.val.property,
             by simpa [Subtype.ext_iff] using
-              AddSubgroup.torsionBy.nsmul_iff.mp x.2⟩⟩
-        invFun := fun x ↦ ⟨⟨x.1, AddCommGroup.mem_nsmulSubgroup_iff.mpr
-            (AddCommGroup.mem_ulmSubgroup_iff.mp x.2).1⟩,
+              AddSubgroup.torsionBy.nsmul_iff.mp x.property⟩⟩
+        invFun := fun x ↦ ⟨⟨x.val, AddCommGroup.mem_nsmulSubgroup_iff.mpr
+            (AddCommGroup.mem_ulmSubgroup_iff.mp x.property).1⟩,
           AddSubgroup.torsionBy.nsmul_iff.mpr <| Subtype.ext <|
-            (AddCommGroup.mem_ulmSubgroup_iff.mp x.2).2⟩
+            (AddCommGroup.mem_ulmSubgroup_iff.mp x.property).2⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   rwa [heq1, heq2] at hcard_mul
@@ -417,7 +419,7 @@ private lemma finrank_ker_pow_quotient_eq_coeff_zmod_two {G : Type*} [Group G]
     have : Subsingleton (((RingHom.ker (MonoidAlgebra.augmentation (ZMod 2) G)) ^
         i).restrictScalars (ZMod 2) ⧸ (((RingHom.ker (MonoidAlgebra.augmentation
         (ZMod 2) G)) ^ (i + 1)).restrictScalars (ZMod 2)).submoduleOf _) :=
-      ⟨fun a b ↦ Quotient.inductionOn₂' a b fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ by
+      ⟨fun a b ↦ Quotient.inductionOn₂ a b fun ⟨a, ha⟩ ⟨b, hb⟩ ↦ by
         have ha0 : a = 0 := by rw [← Ideal.mem_bot, ← hbot]; exact ha
         have hb0 : b = 0 := by rw [← Ideal.mem_bot, ← hbot]; exact hb
         subst ha0 hb0; rfl⟩

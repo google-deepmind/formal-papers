@@ -29,6 +29,11 @@ $\pi_{p,q} = \top$ in $\mathrm{EReal}$ and $\sin_{p,q}$ maps $\mathbb{R}$ onto $
 * `GeneralizedTrig.sinPQ`, `GeneralizedTrig.cosPQ`, `GeneralizedTrig.eq_sinPQ_of_halfLinearODE`,
   `GeneralizedTrig.sinPQ_self_eq_sinP`, `GeneralizedTrig.sinPQ_two_two`,
   `GeneralizedTrig.sinPQ_one_two`: generalized sine/cosine, IVP uniqueness, and specializations.
+
+## References
+
+* Hiroki Miyakawa, Shingo Takeuchi, *Applications of a duality between generalized trigonometric
+  and hyperbolic functions*, arXiv:2011.06834 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -776,19 +781,20 @@ private lemma continuousOn_invFunOn_arcsinPQ_Icc {p q : ℝ} (hp : 1 < p) (hq : 
     ContinuousOn (Function.invFunOn (arcsinPQ p q) (Icc (-1) 1))
       (Icc (-(piPQFinite p q / 2)) (piPQFinite p q / 2)) := by
   let iso : Icc (-1 : ℝ) 1 ≃o Icc (-(piPQFinite p q / 2)) (piPQFinite p q / 2) :=
-    { toFun := fun y ↦ ⟨arcsinPQ p q y.1, (bijOn_arcsinPQ_Icc hp hq).mapsTo y.2⟩
-      invFun := fun u ↦ ⟨Function.invFunOn (arcsinPQ p q) (Icc (-1) 1) u.1,
-        Function.invFunOn_mem ((bijOn_arcsinPQ_Icc hp hq).surjOn u.2)⟩
+    { toFun := fun y ↦ ⟨arcsinPQ p q y.val, (bijOn_arcsinPQ_Icc hp hq).mapsTo y.property⟩
+      invFun := fun u ↦ ⟨Function.invFunOn (arcsinPQ p q) (Icc (-1) 1) u.val,
+        Function.invFunOn_mem ((bijOn_arcsinPQ_Icc hp hq).surjOn u.property)⟩
       left_inv := fun y ↦ Subtype.ext <| (bijOn_arcsinPQ_Icc hp hq).injOn
         (Function.invFunOn_mem ((bijOn_arcsinPQ_Icc hp hq).surjOn
-          ((bijOn_arcsinPQ_Icc hp hq).mapsTo y.2))) y.2
+          ((bijOn_arcsinPQ_Icc hp hq).mapsTo y.property))) y.property
         (Function.invFunOn_eq ((bijOn_arcsinPQ_Icc hp hq).surjOn
-          ((bijOn_arcsinPQ_Icc hp hq).mapsTo y.2)))
+          ((bijOn_arcsinPQ_Icc hp hq).mapsTo y.property)))
       right_inv := fun u ↦ Subtype.ext <|
-        Function.invFunOn_eq ((bijOn_arcsinPQ_Icc hp hq).surjOn u.2)
-      map_rel_iff' := fun {y₁ y₂} ↦ (strictMonoOn_arcsinPQ_Icc hp hq).le_iff_le y₁.2 y₂.2 }
+        Function.invFunOn_eq ((bijOn_arcsinPQ_Icc hp hq).surjOn u.property)
+      map_rel_iff' :=
+          fun {y₁ y₂} ↦ (strictMonoOn_arcsinPQ_Icc hp hq).le_iff_le y₁.property y₂.property }
   rw [continuousOn_iff_continuous_domRestrict]
-  exact continuous_subtype_val.comp iso.toHomeomorph.symm.continuous
+  exact continuous_subtypeVal.comp iso.toHomeomorph.symm.continuous
 
 /-- Global continuity of `sinPQ p q` on `ℝ` for `1 < p` and `0 < q`. -/
 theorem continuous_sinPQ {p q : ℝ} (hp : 1 < p) (hq : 0 < q) : Continuous (sinPQ p q) := by
@@ -806,14 +812,15 @@ theorem continuousOn_sinPQ_abs_lt {p q : ℝ} (hp : 0 < p) (hq : 0 < q) :
     ContinuousOn (sinPQ p q) {x : ℝ | ((|x| : ℝ) : EReal) < piPQ p q / 2} := by
   by_cases hp1 : 1 < p; · exact (continuous_sinPQ hp1 hq).continuousOn
   let iso : Ioo (-1 : ℝ) 1 ≃o ℝ :=
-    { toFun := fun y ↦ arcsinPQ p q y.1
+    { toFun := fun y ↦ arcsinPQ p q y.val
       invFun := fun x ↦ ⟨sinPQ p q x, (sinPQ_mem_Ioo_and_arcsinPQ hp hq
         (coe_lt_piPQ_div_two_iff.mpr fun h ↦ absurd h hp1)).1⟩
-      left_inv := fun y ↦ Subtype.ext (sinPQ_arcsinPQ_of_abs_lt hp hq y.2)
+      left_inv := fun y ↦ Subtype.ext (sinPQ_arcsinPQ_of_abs_lt hp hq y.property)
       right_inv := fun x ↦ arcsinPQ_sinPQ_of_abs_lt hp hq
         (coe_lt_piPQ_div_two_iff.mpr fun h ↦ absurd h hp1)
-      map_rel_iff' := fun {y₁ y₂} ↦ (strictMonoOn_arcsinPQ_Ioo p hq).le_iff_le y₁.2 y₂.2 }
-  exact (continuous_subtype_val.comp iso.toHomeomorph.symm.continuous).continuousOn
+      map_rel_iff' :=
+          fun {y₁ y₂} ↦ (strictMonoOn_arcsinPQ_Ioo p hq).le_iff_le y₁.property y₂.property }
+  exact (continuous_subtypeVal.comp iso.toHomeomorph.symm.continuous).continuousOn
 
 private lemma isOpen_halfPeriod (p q : ℝ) :
     IsOpen {x : ℝ | ((|x| : ℝ) : EReal) < piPQ p q / 2} := by

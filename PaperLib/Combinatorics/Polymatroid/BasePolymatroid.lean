@@ -49,6 +49,12 @@ Coordinate slices, upper truncations, deletion/contraction minors, and bridges f
   `BasePolymatroid.ofBaseSet`, `BasePolymatroid.exists_basePolymatroid_iff_isBasePolymatroidSet`.
 * `BasePolymatroid.translate`, `BasePolymatroid.instNeg`, `BasePolymatroid.instInvolutiveNeg`,
   `BasePolymatroid.mapEquiv`.
+
+## References
+
+* Xiaxia Guan, Xian'an Jin, Tamás Kálmán, *A deletion-contraction formula and monotonicity
+  properties for the polymatroid Tutte polynomial*, arXiv:2309.13639 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -385,7 +391,7 @@ noncomputable def basesFinset (P : BasePolymatroid α) : Finset (α → ℤ) :=
   have hext_inj : Function.Injective extFun := fun g₁ g₂ h ↦ by
     ext ⟨e, he⟩; have heq := congrFun h e; dsimp only [extFun] at heq; split_ifs at heq; exact heq
   let box : Finset (P.E → ℤ) := @Fintype.piFinset P.E (Classical.decEq P.E) _
-    (fun _ ↦ ℤ) (fun e ↦ P.coordRange e.1)
+    (fun _ ↦ ℤ) (fun e ↦ P.coordRange e.val)
   @Finset.filter (α → ℤ) P.IsBase (Classical.decPred _) (box.map ⟨extFun, hext_inj⟩)
 
 /-- Definitional unfolding of `basesFinset`. -/
@@ -393,7 +399,7 @@ theorem basesFinset_def (P : BasePolymatroid α) : P.basesFinset =
     let extFun : (P.E → ℤ) → α → ℤ := fun g e ↦
       @dite _ (e ∈ P.E) (Classical.dec _) (fun he ↦ g ⟨e, he⟩) (fun _ ↦ 0)
     let box : Finset (P.E → ℤ) := @Fintype.piFinset P.E (Classical.decEq P.E) _
-      (fun _ ↦ ℤ) (fun e ↦ P.coordRange e.1)
+      (fun _ ↦ ℤ) (fun e ↦ P.coordRange e.val)
     @Finset.filter (α → ℤ) P.IsBase (Classical.decPred _)
       (box.map ⟨extFun, fun g₁ g₂ h ↦ by
         ext ⟨e, he⟩; have heq := congrFun h e; dsimp only [extFun] at heq; split_ifs at heq
@@ -403,9 +409,9 @@ theorem basesFinset_def (P : BasePolymatroid α) : P.basesFinset =
 @[simp, grind =] theorem mem_basesFinset_iff {P : BasePolymatroid α} {a : α → ℤ} :
     a ∈ P.basesFinset ↔ P.IsBase a := by
   rw [basesFinset_def, @Finset.mem_filter _ _ (Classical.decPred _)]
-  refine ⟨fun h ↦ h.2, fun ha ↦ ⟨Finset.mem_map.mpr ⟨fun e ↦ a e.1, ?_, ?_⟩, ha⟩⟩
+  refine ⟨fun h ↦ h.2, fun ha ↦ ⟨Finset.mem_map.mpr ⟨fun e ↦ a e.val, ?_, ?_⟩, ha⟩⟩
   · rw [@Fintype.mem_piFinset P.E (Classical.decEq P.E)]
-    exact fun e ↦ ha.mem_coordRange e.2
+    exact fun e ↦ ha.mem_coordRange e.property
   · ext e
     change @dite _ (e ∈ P.E) (Classical.dec _) (fun _ ↦ a e) (fun _ ↦ 0) = a e
     split_ifs with he <;> [rfl; exact (ha.apply_eq_zero_of_notMem he).symm]
@@ -497,11 +503,11 @@ theorem exists_isBase_isTight_chain (P : BasePolymatroid α) {I J : Finset α}
     change P.rk ((S ∪ T).map emb) + P.rk ((S ∩ T).map emb) ≤ P.rk (S.map emb) + P.rk (T.map emb)
     rw [Finset.map_union, Finset.map_inter, add_comm]
     exact P.rk_submod _ _
-  let w : ↥P.E → ℤ := fun x ↦ (if x.1 ∈ I then 1 else 0) + (if x.1 ∈ J then 1 else 0)
+  let w : ↥P.E → ℤ := fun x ↦ (if x.val ∈ I then 1 else 0) + (if x.val ∈ J then 1 else 0)
   obtain ⟨σ, hwσ⟩ := exists_equiv_antitone w
   let g := greedyVec f' σ
   have hgB : g ∈ basePolyhedron f' := greedyVec_mem_basePolyhedron hf'0 hf'sub σ
-  let toSub : Finset α → Finset ↥P.E := fun S ↦ Finset.univ.filter (fun x : ↥P.E ↦ x.1 ∈ S)
+  let toSub : Finset α → Finset ↥P.E := fun S ↦ Finset.univ.filter (fun x : ↥P.E ↦ x.val ∈ S)
   have hmap : ∀ {S : Finset α}, S ⊆ P.E → (toSub S).map emb = S := fun {S} hSE ↦ by
     ext e
     simp only [toSub, Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, emb,
@@ -511,7 +517,7 @@ theorem exists_isBase_isTight_chain (P : BasePolymatroid α) {I J : Finset α}
   have hsum_eq : ∀ {S : Finset α}, S ⊆ P.E → ∑ e ∈ S, a e = ∑ x ∈ toSub S, g x := by
     intro S hSE
     conv_lhs => rw [← hmap hSE, Finset.sum_map]
-    exact Finset.sum_congr rfl fun x _ ↦ by simp [a, emb, x.2]
+    exact Finset.sum_congr rfl fun x _ ↦ by simp [a, emb, x.property]
   have haBase : P.IsBase a := by
     refine ⟨fun e he ↦ by simp [a, he], fun S hSE ↦ ?_, ?_⟩
     · rw [hsum_eq hSE]
@@ -522,12 +528,12 @@ theorem exists_isBase_isTight_chain (P : BasePolymatroid α) {I J : Finset α}
       simp [f', ← huniv, hmap (Finset.Subset.refl P.E)]
   obtain ⟨hkI, hpreI⟩ := chainPrefix_eq_of_gt σ w hwσ (toSub I) fun x hx y hy ↦ by
     simp only [toSub, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
-    have hxJ : x.1 ∈ J := hIJ hx
-    by_cases hyJ : y.1 ∈ J <;> simp [w, hx, hxJ, hy, hyJ]
+    have hxJ : x.val ∈ J := hIJ hx
+    by_cases hyJ : y.val ∈ J <;> simp [w, hx, hxJ, hy, hyJ]
   obtain ⟨hkJ, hpreJ⟩ := chainPrefix_eq_of_gt σ w hwσ (toSub J) fun x hx y hy ↦ by
     simp only [toSub, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
-    have hyI : y.1 ∉ I := fun h ↦ hy (hIJ h)
-    by_cases hxI : x.1 ∈ I <;> simp [w, hx, hxI, hy, hyI]
+    have hyI : y.val ∉ I := fun h ↦ hy (hIJ h)
+    by_cases hxI : x.val ∈ I <;> simp [w, hx, hxI, hy, hyI]
   have htI : P.IsTight a I := by
     refine ⟨hIJ.trans hJE, ?_⟩
     have h1 := isTightSet_iff.mp (isTightSet_greedyVec_chainPrefix hf'0 σ ⟨(toSub I).card, hkI⟩)
@@ -716,10 +722,11 @@ theorem exists_elemStep_of_not_isTight [DecidableEq α] {P : BasePolymatroid α}
         ⟨Finset.mem_powerset.mpr hT.1, hT, hjT⟩
       exact hkT ((mem_inf'_finset ⟨P.E, hPE⟩ id).mp hkS T hTmem)
   choose S hStight hjS hSI using hex
-  have hU : P.IsTight a (I.attach.biUnion fun j ↦ S j.1 j.2) :=
-    isTight_biUnion ha I.attach (fun j ↦ S j.1 j.2) fun j _ ↦ hStight j.1 j.2
-  have hUI : (I.attach.biUnion fun j ↦ S j.1 j.2) = I := by
-    refine Finset.Subset.antisymm (Finset.biUnion_subset.mpr fun j _ ↦ hSI j.1 j.2) fun j hjI ↦ ?_
+  have hU : P.IsTight a (I.attach.biUnion fun j ↦ S j.val j.property) :=
+    isTight_biUnion ha I.attach (fun j ↦ S j.val j.property) fun j _ ↦ hStight j.val j.property
+  have hUI : (I.attach.biUnion fun j ↦ S j.val j.property) = I := by
+    refine Finset.Subset.antisymm
+        (Finset.biUnion_subset.mpr fun j _ ↦ hSI j.val j.property) fun j hjI ↦ ?_
     exact Finset.mem_biUnion.mpr ⟨⟨j, hjI⟩, Finset.mem_attach _ _, hjS j hjI⟩
   exact hnt (hUI ▸ hU)
 
@@ -1322,7 +1329,7 @@ instance instNontrivial [Nontrivial α] : Nontrivial (BasePolymatroid α) := by
   obtain ⟨x, _⟩ := exists_pair_ne α
   refine ⟨⟨empty α, uniformTop {x} 1 zero_le_one, fun h ↦ ?_⟩⟩
   have hE : (empty α).E = (uniformTop {x} 1 zero_le_one).E := congrArg E h
-  simp at hE
+  exact (Finset.singleton_nonempty x).ne_empty hE.symm
 
 /-- Positive witness on `[Nontrivial α]` of a signed base polymatroid with strictly negative rank
 and non-monotone rank function (`translate (uniformTop {x} 0) (-2)` on `{x}`). -/

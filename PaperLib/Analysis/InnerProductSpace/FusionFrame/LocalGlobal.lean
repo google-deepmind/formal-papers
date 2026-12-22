@@ -51,6 +51,8 @@ axioms.
 * G. Kutyniok, A. Pezeshki, R. Calderbank, and T. Liu, *Robust dimension reduction, fusion frames,
   and Grassmannian packings*, Appl. Comput. Harmon. Anal. **26** (2009), 64–76,
   `doi:10.1016/j.acha.2008.03.001`.
+* Lukas Köhldorfer, Peter Balazs, *On the relation of the frame-related operators of fusion
+  frame systems*, arXiv:2303.15129 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -146,7 +148,7 @@ theorem inner_globalFrame_eq (i : ι) (j : J i) (f : H) :
   rw [globalFrame_apply, inner_smul_left, RCLike.conj_ofReal]
   congr 1
   have horth : ⟪(φ i j : H), f - (V i).starProjection f⟫_𝕜 = 0 :=
-    inner_eq_zero_symm.mp ((V i).starProjection_inner_eq_zero f (φ i j : H) (φ i j).2)
+    inner_eq_zero_symm.mp ((V i).starProjection_inner_eq_zero f (φ i j : H) (φ i j).property)
   rw [inner_sub_right, sub_eq_zero] at horth
   dsimp only
   rw [← Submodule.coe_orthogonalProjectionOnto_apply] at horth
@@ -507,7 +509,7 @@ theorem exists_fusionFrameSystemWithBounds_euclideanFinTwo :
     intro i
     have hi_tight : IsHilbertFrame ℂ (φ i) (i.val + 1 : ℝ) (i.val + 1 : ℝ) := by
       refine isHilbertFrame_iff.mpr ⟨by positivity, le_rfl, fun x ↦ ?_⟩
-      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.2
+      obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp x.property
       have hx_norm : ‖x‖ ^ 2 = ‖c‖ ^ 2 := by
         change ‖(x : EuclideanSpace ℂ (Fin 2))‖ ^ 2 = ‖c‖ ^ 2
         rw [← hc, norm_smul, e.orthonormal.1 i, mul_one]

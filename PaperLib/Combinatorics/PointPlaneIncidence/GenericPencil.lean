@@ -144,9 +144,9 @@ theorem planeRestrict_eq_zero_iff_X_dvd {R : Type*} [CommRing R] (f : MvPolynomi
               apply hus
               ext i
               fin_cases i
-              · simpa [t] using DFunLike.congr_fun htu 0
-              · simpa [t] using DFunLike.congr_fun htu 1
-              · simpa [t] using DFunLike.congr_fun htu 2
+              · simpa [t] using DFunLike.congr_fun htu.symm 0
+              · simpa [t] using DFunLike.congr_fun htu.symm 1
+              · simpa [t] using DFunLike.congr_fun htu.symm 2
               · dsimp only; exact hu3.trans hs3.symm
             · rfl
         · have hus : u ≠ s := fun h ↦ hu3 (h ▸ hs3)
@@ -513,7 +513,7 @@ theorem exists_generic_coord_change {K : Type*} [Field K] [Infinite K]
           Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Pi.zero_apply]
         simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hj
         linear_combination hj
-  choose Dfn hD_ne hD_spec using fun (w : {w // w ∈ V_bad}) ↦ hDw w.1 w.2
+  choose Dfn hD_ne hD_spec using fun (w : {w // w ∈ V_bad}) ↦ hDw w.val w.property
   let bigPoly : R := gU * gV * res * detUV * ∏ w : {w // w ∈ V_bad}, Dfn w
   have hbig_ne : bigPoly ≠ 0 := by
     refine mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero hgU_ne hgV_ne) hres_ne) hdetUV_ne) ?_
@@ -813,7 +813,7 @@ private lemma degreeOf_homLam_le {N d : ℕ} {A : MvPolynomial (Fin 3) (Polynomi
     have hmap0 : (Finsupp.mapDomain Fin.castSucc s) (0 : Fin 4) = s 0 := by
       conv_lhs => rw [hs_eq]
       simp [Finsupp.mapDomain_add, Finsupp.mapDomain_single]
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, Fin.reduceEq, ↓reduceIte,
       zero_add, hmap0] at hm0
     have hdeg : s.degree = d := by
       have hne : A.coeff s ≠ 0 := MvPolynomial.mem_support_iff.mp hs
@@ -991,7 +991,7 @@ private lemma homPoly_ne_zero {N : ℕ} {p : Polynomial K} (hp : p.natDegree ≤
       · subst hik; rfl
       · exfalso
         have h3 : i = k := by
-          have := DFunLike.congr_fun hs_eq 3
+          have := DFunLike.congr_fun hs_eq.symm 3
           simpa [s] using this
         exact hik h3
       · exfalso; subst hik; exact hs_eq rfl
@@ -1055,10 +1055,11 @@ private lemma homLam_ne_zero {N : ℕ} {A : MvPolynomial (Fin 3) (Polynomial K)}
         split_ifs with h1 h2 h2
         · rcases h2 with ⟨rfl, rfl⟩; rfl
         · exfalso
-          have e0 : t 0 = s 0 := by simpa [u] using DFunLike.congr_fun h1 0
-          have e1 : t 1 = s 1 := by simpa [u] using DFunLike.congr_fun h1 1
-          have e2 : t 2 + (N - i) = s 2 + (N - k) := by simpa [u] using DFunLike.congr_fun h1 2
-          have e3 : i = k := by simpa [u] using DFunLike.congr_fun h1 3
+          have e0 : t 0 = s 0 := by simpa [u] using DFunLike.congr_fun h1.symm 0
+          have e1 : t 1 = s 1 := by simpa [u] using DFunLike.congr_fun h1.symm 1
+          have e2 : t 2 + (N - i) = s 2 + (N - k) := by
+            simpa [u] using DFunLike.congr_fun h1.symm 2
+          have e3 : i = k := by simpa [u] using DFunLike.congr_fun h1.symm 3
           apply h2
           refine ⟨?_, e3⟩
           ext j; fin_cases j

@@ -58,6 +58,11 @@ geometrically integral admit a countable sequence of representatives indexed by 
   `AlgebraicGeometry.exists_nat_dominating_of_countable`: base-case, primitive-element
   `AdjoinRoot` model, countable representative sequence, and countable sequence domination theorem
   proved under standard Lean axioms.
+
+## References
+
+* Sara Checcoli, Arno Fehm, *On Widmer's criteria for the Northcott property*, arXiv:2401.03730
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ theorem IsGaloisCover.of_isIso (f : X ⟶ Y) [IsIso f] : f.IsGaloisCover := by
   let e : Y.toScheme.functionField ≃+* X.toScheme.functionField :=
     (functionFieldAlgEquivOfIso (asIso f)).toRingEquiv
   let e_alg : Y.toScheme.functionField ≃ₐ[Y.toScheme.functionField] X.toScheme.functionField :=
-    { e with commutes' := fun _ ↦ rfl }
+    AlgEquiv.ofCommutes e fun _ ↦ rfl
   have hnorm : Normal Y.toScheme.functionField X.toScheme.functionField :=
     Normal.of_algEquiv e_alg
   exact ⟨⟩
@@ -219,11 +224,10 @@ theorem IsGaloisCover.of_comp_iso {X' : RegularProperCurveCat k} (e : X' ≅ X) 
   rw [isGaloisCover_iff]
   have := hf.normal
   let φ : X.toScheme.functionField ≃ₐ[Y.toScheme.functionField] X'.toScheme.functionField :=
-    { (functionFieldAlgEquivOfIso e).toRingEquiv with
-      commutes' := fun z ↦ by
-        change (e.hom.hom.functionFieldAlgHom k) ((f.hom.functionFieldAlgHom k) z) =
-          ((e.hom ≫ f).hom.functionFieldAlgHom k) z
-        rw [PaperLib.AlgebraicGeometry.Curves.Hom.functionFieldAlgHom_comp, AlgHom.comp_apply] }
+    AlgEquiv.ofCommutes (functionFieldAlgEquivOfIso e).toRingEquiv fun z ↦ by
+      change (e.hom.hom.functionFieldAlgHom k) ((f.hom.functionFieldAlgHom k) z) =
+        ((e.hom ≫ f).hom.functionFieldAlgHom k) z
+      rw [PaperLib.AlgebraicGeometry.Curves.Hom.functionFieldAlgHom_comp, AlgHom.comp_apply]
   have hsep : Algebra.IsSeparable Y.toScheme.functionField X'.toScheme.functionField :=
     ((PaperLib.AlgebraicGeometry.Curves.Hom.IsSeparable.of_isIso e.hom).comp
       hf.isSeparable).algebra_isSeparable
@@ -424,11 +428,10 @@ private lemma exists_galoisCover_projectiveLine_of_functionField
   let e_alg :
       M ≃ₐ[(PaperLib.AlgebraicGeometry.Curves.projectiveLineCurve K).toScheme.functionField]
         C'.toScheme.functionField :=
-    { eM.symm.toRingEquiv with
-      commutes' := fun w ↦ by
-        change eM.symm (ψ_M w) = algebraMap _ _ w
-        rw [PaperLib.AlgebraicGeometry.Curves.Hom.algebraMap_functionFieldAlgebra_apply, hfun_π]
-        rfl }
+    AlgEquiv.ofCommutes eM.symm.toRingEquiv fun w ↦ by
+      change eM.symm (ψ_M w) = algebraMap _ _ w
+      rw [PaperLib.AlgebraicGeometry.Curves.Hom.algebraMap_functionFieldAlgebra_apply, hfun_π]
+      rfl
   have hGal : π.IsGaloisCover := by
     rw [Hom.isGaloisCover_iff]
     exact IsGalois.of_algEquiv e_alg
@@ -585,7 +588,7 @@ theorem exists_ratFunc_adjoinRoot_algEquiv_of_isSeparable
 private lemma countable_polynomial {R : Type*} [Semiring R] [Countable R] :
     Countable (Polynomial R) := by
   let encode : Polynomial R → List R :=
-    fun p ↦ List.ofFn fun i : Fin (p.natDegree + 1) ↦ p.coeff i.1
+    fun p ↦ List.ofFn fun i : Fin (p.natDegree + 1) ↦ p.coeff i.val
   refine Function.Injective.countable (f := encode) fun p q hpq ↦ ?_
   have hd : p.natDegree = q.natDegree := by
     have hlen := congrArg List.length hpq

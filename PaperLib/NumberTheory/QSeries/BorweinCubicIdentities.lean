@@ -442,7 +442,7 @@ private lemma laurent_coeff_finset_sum_i {ι R : Type*} [Semiring R] (s : Finset
   | empty => simp
   | insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha, AddMonoidAlgebra.coeff_add,
-      Finsupp.add_apply, ih]
+      add_apply, ih]
 
 private noncomputable def laurentDeriv {R : Type*} [CommRing R] (p : LaurentPolynomial R) :
     LaurentPolynomial R :=
@@ -455,12 +455,12 @@ private lemma coeff_laurentDeriv {R : Type*} [CommRing R] (p : LaurentPolynomial
   · rw [Finset.sum_eq_single m]
     · rw [LaurentPolynomial.coeff_C_mul, LaurentPolynomial.T_apply, ite_eq_left rfl, mul_one]
     · intro r _ hrm
-      rw [LaurentPolynomial.coeff_C_mul, LaurentPolynomial.T_apply, ite_eq_right hrm, mul_zero]
+      rw [LaurentPolynomial.coeff_C_mul, LaurentPolynomial.T_apply, ite_eq_right hrm.symm, mul_zero]
     · intro h; exact False.elim (h hm)
   · have h0 : p.coeff m = 0 := Finsupp.notMem_support_iff.mp hm
     rw [h0, mul_zero]
     refine Finset.sum_eq_zero fun r hr ↦ ?_
-    have hne : r ≠ m := fun heq ↦ hm (heq ▸ hr)
+    have hne : m ≠ r := fun heq ↦ hm (heq ▸ hr)
     rw [LaurentPolynomial.coeff_C_mul, LaurentPolynomial.T_apply, ite_eq_right hne, mul_zero]
 
 private lemma support_laurentDeriv_subset {R : Type*} [CommRing R] (p : LaurentPolynomial R) :
@@ -497,7 +497,7 @@ private lemma laurentDeriv_C_mul {R : Type*} [CommRing R] (c : R) (p : LaurentPo
 private lemma laurentDeriv_mul {R : Type*} [CommRing R] (p q : LaurentPolynomial R) :
     laurentDeriv (p * q) = laurentDeriv p * q + p * laurentDeriv q := by
   apply LaurentPolynomial.ext; intro m
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, coeff_laurentDeriv]
+  rw [AddMonoidAlgebra.coeff_add, add_apply, coeff_laurentDeriv]
   simp_rw [AddMonoidAlgebra.coeff_mul, Finsupp.sum]
   have hL : (∑ a ∈ (laurentDeriv p).coeff.support, ∑ b ∈ q.coeff.support,
       if a + b = m then (laurentDeriv p).coeff a * q.coeff b else 0) =

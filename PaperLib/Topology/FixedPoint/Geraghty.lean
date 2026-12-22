@@ -25,6 +25,12 @@ complete metric spaces.
 - `IsGeraghtyFunctionPos.existsUnique_fixedPt`, `IsGeraghtyFunctionPos.fixedPoint`,
   `IsGeraghtyFunctionPos.tendsto_iterate`, `IsGeraghtyFunction.existsUnique_fixedPt`: Geraghty's
   fixed-point theorem and global Picard convergence.
+
+## References
+
+* Abdullah Eqal Al-Mazrooei, Azhar Hussain, Muhammad Ishfaq, Jamshaid Ahmad, *Simulative
+  Suzuki-Gerghaty type contraction with $\mathcal{C}$-class functions and applications*,
+  arXiv:1810.09969 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

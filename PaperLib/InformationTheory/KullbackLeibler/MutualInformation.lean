@@ -57,6 +57,12 @@ measurable spaces without topological or standard-Borel disintegration hypothese
   `InformationTheory.multiInfo_diagonalTripleBoolMeasure`,
   `InformationTheory.exists_multiInfo_pos_and_zero`: domain-authentic non-vacuity witnesses on
   `Bool × Bool` and `Fin 3 → Bool`.
+
+## References
+
+* Pouya Agheli, Mohammad Javad Emadi, Hamzeh Beyranvand, *Designing Cost- and Energy-Efficient
+  Cell-Free Massive MIMO Network with Fiber and FSO Fronthaul Links*, arXiv:2011.08511 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

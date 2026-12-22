@@ -29,7 +29,7 @@ of Klartag–Ohta balanced needle decompositions on forward-complete smooth Fins
 - S. Ohta, *Comparison Finsler Geometry*, Springer Monographs in Mathematics, Springer, 2021,
   Chapter 15, DOI `10.1007/978-3-030-80650-7`.
 -
-  (`\label{sec:finsler-needle-bakry-ledoux}`).
+.
 
 Proved entirely under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
 -/

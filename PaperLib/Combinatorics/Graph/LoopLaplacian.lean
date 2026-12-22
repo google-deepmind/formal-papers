@@ -8,12 +8,12 @@ public import PaperLib.Combinatorics.Graph.CycleBasis
 public import PaperLib.Combinatorics.Graph.Symanzik
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
-import PaperLib.Analysis.CalculusOfVariations.RankOneConvex
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.Combinatorics.Graph.Connectivity.Isomorphism
+import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
 /-!
 # Loop Laplacians, Symanzik Determinant Identities, and 2-Forest Adjugate Cofactors
@@ -38,6 +38,11 @@ identity.
   identity relating the loop Laplacian Schur complement to `G.secondSymanzikPoly`.
 - `Graph.exists_loopLaplacian_posDef_and_schur_banana`: concrete example on the two-edge banana
   multigraph with positive edge weights and nonzero conserved external momenta.
+
+## References
+
+* Michael Borinsky, Mathijs Fraaije, *Tropical sampling from Feynman measures*, arXiv:2504.09613
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -81,16 +86,17 @@ theorem loopLaplacian_isSymm [Fintype E(G)] [DecidableEq β] [CommRing R]
   exact Finset.sum_congr rfl fun _ _ ↦ by ring
 
 private lemma prod_edgeSet_eq_finprod [Fintype E(G)] {M : Type*} [CommMonoid M]
-    (x : β → M) : (∏ e : E(G), x e.1) = ∏ᶠ e ∈ E(G), x e := by
+    (x : β → M) : (∏ e : E(G), x e.val) = ∏ᶠ e ∈ E(G), x e := by
   rw [finprod_mem_eq_finite_toFinset_prod _ (Set.toFinite E(G))]
-  exact Finset.prod_bij (fun e _ ↦ e.1) (fun e _ ↦ (Set.toFinite E(G)).mem_toFinset.mpr e.2)
+  exact Finset.prod_bij (fun e _ ↦ e.val)
+    (fun e _ ↦ (Set.toFinite E(G)).mem_toFinset.mpr e.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, (Set.toFinite E(G)).mem_toFinset.mp hb⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
 
 private lemma finprod_inv_mul_prod_edgeSet [Fintype E(G)] {x : β → ℝ}
     (hx : ∀ e ∈ E(G), x e ≠ 0) {S : Set β} (hS : S ⊆ E(G)) :
-    (∏ᶠ e ∈ S, (x e)⁻¹) * (∏ e : E(G), x e.1) = ∏ᶠ e ∈ E(G) \ S, x e := by
+    (∏ᶠ e ∈ S, (x e)⁻¹) * (∏ e : E(G), x e.val) = ∏ᶠ e ∈ E(G) \ S, x e := by
   have hSfin := (Set.toFinite E(G)).subset hS
   conv_lhs => rw [prod_edgeSet_eq_finprod, ← Set.union_sdiff_cancel hS,
     finprod_mem_union disjoint_sdiff_self_right hSfin (Set.toFinite E(G)).sdiff, ← mul_assoc]
@@ -102,7 +108,7 @@ private lemma finprod_inv_mul_prod_edgeSet [Fintype E(G)] {x : β → ℝ}
 
 private lemma det_reducedLaplacian_inv_mul_prod [Fintype V(G)] [Fintype E(G)] [DecidableEq α]
     {x : β → ℝ} (hx : ∀ e ∈ E(G), x e ≠ 0) (v₀ : V(G)) :
-    (G.reducedLaplacian (fun e ↦ (x e)⁻¹) v₀).det * (∏ e : E(G), x e.1) =
+    (G.reducedLaplacian (fun e ↦ (x e)⁻¹) v₀).det * (∏ e : E(G), x e.val) =
       G.firstSymanzikPoly x := by
   rw [G.det_reducedLaplacian_eq_finsum_finprod, firstSymanzikPoly_def,
     finsum_mem_eq_finite_toFinset_sum _ G.finite_spanningTreeSets,
@@ -120,7 +126,7 @@ private lemma det_reducedLaplacian_inv_pos [Fintype V(G)] [Finite E(G)] [Decidab
   let _ : Fintype E(G) := Fintype.ofFinite E(G)
   exact pos_of_mul_pos_left
     ((det_reducedLaplacian_inv_mul_prod (fun e he ↦ (hx e he).ne') v₀) ▸
-      firstSymanzikPoly_pos hG hx) (Finset.prod_pos fun e _ ↦ hx e.1 e.2).le
+      firstSymanzikPoly_pos hG hx) (Finset.prod_pos fun e _ ↦ hx e.val e.property).le
 
 private lemma det_reducedIncidence_mul_transpose_pos [Fintype V(G)] [Fintype E(G)]
     [DecidableEq α] (hG : G.Connected) (o : G.Orientation) (v₀ : V(G)) :
@@ -133,9 +139,10 @@ private lemma det_reducedIncidence_mul_transpose_pos [Fintype V(G)] [Fintype E(G
 
 private lemma diag_mul_diag_inv [Fintype E(G)] [DecidableEq β] {x : β → ℝ}
     (hx : ∀ e ∈ E(G), 0 < x e) :
-    Matrix.diagonal (fun e : E(G) ↦ x e.1) * Matrix.diagonal (fun e : E(G) ↦ (x e.1)⁻¹) = 1 := by
+    Matrix.diagonal (fun e : E(G) ↦ x e.val) * Matrix.diagonal (fun e : E(G) ↦ (x e.val)⁻¹) =
+      1 := by
   rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
-  exact congr_arg Matrix.diagonal (funext fun e ↦ mul_inv_cancel₀ (hx e.1 e.2).ne')
+  exact congr_arg Matrix.diagonal (funext fun e ↦ mul_inv_cancel₀ (hx e.val e.property).ne')
 
 private lemma det_transpose_mul_self_eq [Fintype V(G)] [Fintype E(G)] [Fintype ι]
     [DecidableEq α] [DecidableEq ι] (hG : G.Connected) {o : G.Orientation} {v₀ : V(G)}
@@ -159,10 +166,10 @@ private lemma det_loopLaplacian_eq_firstSymanzikPoly_of_pos [Fintype V(G)] [Fint
     [Fintype ι] [DecidableEq α] [DecidableEq β] [DecidableEq ι]
     (hG : G.Connected) {o : G.Orientation} {v₀ : V(G)} {M : Matrix E(G) ι ℝ}
     (hM : o.IsUnimodularCycleBasis v₀ M) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
-    (loopLaplacian M (fun e ↦ x e.1)).det = G.firstSymanzikPoly x := by
+    (loopLaplacian M (fun e ↦ x e.val)).det = G.firstSymanzikPoly x := by
   let A := o.reducedIncidenceMatrix v₀ ℝ
-  let X : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ x e.1
-  let XInv : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ (x e.1)⁻¹
+  let X : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ x e.val
+  let XInv : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ (x e.val)⁻¹
   have hXXInv : X * XInv = 1 := diag_mul_diag_inv hx
   let L_inv := G.reducedLaplacian (fun e ↦ (x e)⁻¹) v₀
   have hLinv_eq : A * XInv * Aᵀ = L_inv :=
@@ -182,22 +189,22 @@ private lemma det_loopLaplacian_eq_firstSymanzikPoly_of_pos [Fintype V(G)] [Fint
       rw [← mul_pow, ← Matrix.det_mul, hBQ, Matrix.det_fromBlocks_zero₁₂]
     rw [heqv, hMM, mul_pow, mul_comm (L_inv.det ^ 2)] at h1
     exact mul_left_cancel₀ (pow_ne_zero 2 hKpos.ne') h1
-  have hP_eq : P = Qᵀ * Matrix.diagonal (fun k ↦ x (eqv k).1) := by
+  have hP_eq : P = Qᵀ * Matrix.diagonal (fun k ↦ x (eqv k).val) := by
     ext r k; rcases r with v | ℓ
     · simp only [P, Q, Matrix.submatrix_apply, Matrix.fromRows_apply_inl, Matrix.mul_diagonal,
         Matrix.transpose_apply, Matrix.fromCols_apply_inl, Matrix.diagonal_mul, XInv, id_eq]
-      rw [mul_right_comm, inv_mul_cancel₀ (hx _ (eqv k).2).ne', one_mul]
+      rw [mul_right_comm, inv_mul_cancel₀ (hx _ (eqv k).property).ne', one_mul]
     · simp [P, Q, X, Matrix.mul_diagonal]
-  have hPQ : P * Q = Matrix.fromBlocks L_inv 0 (Mᵀ * Aᵀ) (loopLaplacian M fun e ↦ x e.1) := by
+  have hPQ : P * Q = Matrix.fromBlocks L_inv 0 (Mᵀ * Aᵀ) (loopLaplacian M fun e ↦ x e.val) := by
     rw [Matrix.submatrix_mul_equiv _ _ id eqv id, Matrix.submatrix_id_id,
       Matrix.fromRows_mul_fromCols, ← Matrix.mul_assoc, hLinv_eq, hAM,
       ← Matrix.mul_assoc (Mᵀ * X) XInv Aᵀ, Matrix.mul_assoc Mᵀ X XInv, hXXInv, Matrix.mul_one,
       ← loopLaplacian_def]
-  have h1 : L_inv.det * (loopLaplacian M fun e ↦ x e.1).det = (P * Q).det := by
+  have h1 : L_inv.det * (loopLaplacian M fun e ↦ x e.val).det = (P * Q).det := by
     rw [hPQ, Matrix.det_fromBlocks_zero₁₂]
   rw [Matrix.det_mul, hP_eq, Matrix.det_mul, Matrix.det_transpose, Matrix.det_diagonal,
-    Equiv.prod_comp eqv (fun e ↦ x e.1), mul_right_comm, ← sq, hQ_sq] at h1
-  have hLdet : (loopLaplacian M fun e ↦ x e.1).det = L_inv.det * ∏ e : E(G), x e.1 :=
+    Equiv.prod_comp eqv (fun e ↦ x e.val), mul_right_comm, ← sq, hQ_sq] at h1
+  have hLdet : (loopLaplacian M fun e ↦ x e.val).det = L_inv.det * ∏ e : E(G), x e.val :=
     mul_left_cancel₀ hLinv_pos.ne' (by rw [h1, sq, mul_assoc])
   rw [hLdet]; exact det_reducedLaplacian_inv_mul_prod (fun e he ↦ (hx e he).ne') v₀
 
@@ -208,10 +215,10 @@ theorem det_loopLaplacian_eq_firstSymanzikPoly [Fintype V(G)] [Fintype E(G)] [Fi
     [DecidableEq α] [DecidableEq β] [DecidableEq ι]
     (hG : G.Connected) {o : G.Orientation} {v₀ : V(G)} {M : Matrix E(G) ι ℝ}
     (hM : o.IsUnimodularCycleBasis v₀ M) (x : β → ℝ) :
-    (loopLaplacian M (fun e ↦ x e.1)).det = G.firstSymanzikPoly x := by
+    (loopLaplacian M (fun e ↦ x e.val)).det = G.firstSymanzikPoly x := by
   let P₁ : MvPolynomial β ℝ := ((M.map MvPolynomial.C)ᵀ *
-    Matrix.diagonal (fun e : E(G) ↦ MvPolynomial.X e.1) * M.map MvPolynomial.C).det
-  have heval : ∀ y : β → ℝ, MvPolynomial.eval y P₁ = (loopLaplacian M fun e ↦ y e.1).det :=
+    Matrix.diagonal (fun e : E(G) ↦ MvPolynomial.X e.val) * M.map MvPolynomial.C).det
+  have heval : ∀ y : β → ℝ, MvPolynomial.eval y P₁ = (loopLaplacian M fun e ↦ y e.val).det :=
     fun y ↦ by
       rw [RingHom.map_det]; congr 1; ext i j; simp [Matrix.mul_apply, Matrix.diagonal_apply]
   have hfun : P₁ = G.firstSymanzikMvPoly :=
@@ -226,7 +233,7 @@ theorem posDef_loopLaplacian [Fintype V(G)] [Fintype E(G)] [Fintype ι]
     [DecidableEq α] [DecidableEq β] [DecidableEq ι]
     (hG : G.Connected) {o : G.Orientation} {v₀ : V(G)} {M : Matrix E(G) ι ℝ}
     (hM : o.IsUnimodularCycleBasis v₀ M) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
-    (loopLaplacian M fun e ↦ x e.1).PosDef := by
+    (loopLaplacian M fun e ↦ x e.val).PosDef := by
   have hMM_unit : IsUnit (Mᵀ * M) := (Matrix.isUnit_iff_isUnit_det _).mpr <| by
     rw [det_transpose_mul_self_eq hG hM]
     exact (det_reducedIncidence_mul_transpose_pos hG o v₀).ne'.isUnit
@@ -241,14 +248,14 @@ theorem posDef_loopLaplacian [Fintype V(G)] [Fintype E(G)] [Fintype ι]
   · rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial]
     exact loopLaplacian_isSymm M _
   obtain ⟨e₀, he₀⟩ := Function.ne_iff.mp fun h ↦ hz (hinj (by simpa [Matrix.mulVec_zero] using h))
-  rw [show star z ⬝ᵥ (loopLaplacian M (fun e ↦ x e.1) *ᵥ z) =
-      ∑ e : E(G), x e.1 * ((M *ᵥ z) e) ^ 2 from by
+  rw [show star z ⬝ᵥ (loopLaplacian M (fun e ↦ x e.val) *ᵥ z) =
+      ∑ e : E(G), x e.val * ((M *ᵥ z) e) ^ 2 from by
     rw [star_trivial, loopLaplacian_def, Matrix.mul_assoc, ← Matrix.mulVec_mulVec,
       Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, dotProduct]
     refine Finset.sum_congr rfl fun e _ ↦ ?_
     rw [← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal]; ring]
-  exact Finset.sum_pos' (fun e _ ↦ mul_nonneg (hx e.1 e.2).le (sq_nonneg _))
-    ⟨e₀, Finset.mem_univ _, mul_pos (hx e₀.1 e₀.2) (sq_pos_of_ne_zero he₀)⟩
+  exact Finset.sum_pos' (fun e _ ↦ mul_nonneg (hx e.val e.property).le (sq_nonneg _))
+    ⟨e₀, Finset.mem_univ _, mul_pos (hx e₀.val e₀.property) (sq_pos_of_ne_zero he₀)⟩
 
 private abbrev addOptionEdge (G : Graph α β) {u w : α} (hu : u ∈ V(G)) (hw : w ∈ V(G)) :
     Graph α (Option β) where
@@ -299,10 +306,10 @@ private lemma addOptionEdge_reducedLaplacian [Finite E(G)] [DecidableEq α] [Com
     (addOptionEdge G hu hw).reducedLaplacian (fun e ↦ Option.elim e 1 c) v₀ =
       G.reducedLaplacian c v₀ +
         Matrix.vecMulVec
-          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = u then (1 : R) else 0) -
-            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = w then (1 : R) else 0))
-          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = u then (1 : R) else 0) -
-            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = w then (1 : R) else 0)) := by
+          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = u then (1 : R) else 0) -
+            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = w then (1 : R) else 0))
+          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = u then (1 : R) else 0) -
+            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = w then (1 : R) else 0)) := by
   classical
   let G' := addOptionEdge G hu hw; let c' : Option β → R := fun e ↦ Option.elim e 1 c
   have hEfin := (Set.toFinite E(G)).image some
@@ -310,42 +317,43 @@ private lemma addOptionEdge_reducedLaplacian [Finite E(G)] [DecidableEq α] [Com
     Matrix.vecMulVec_apply]; dsimp only [Pi.sub_apply]
   by_cases hab : a = b
   · subst hab; rw [weightedLaplacian_apply_self, weightedLaplacian_apply_self]
-    change (∑ᶠ e ∈ insert none (some '' E(G)), if G'.IsNonloopAt e a.1.1 then c' e else 0) = _
+    change (∑ᶠ e ∈ insert none (some '' E(G)), if G'.IsNonloopAt e a.val.val then c' e else 0) = _
     rw [finsum_mem_insert _ (by simp) hEfin, finsum_mem_image (Option.some_injective β).injOn]
     simp only [G', c', Option.elim_none, Option.elim_some, addOptionEdge_isNonloopAt_none,
       addOptionEdge_isNonloopAt_some]; rw [add_comm]; congr 1
     by_cases huw : u = w
     · subst huw; simp
-    · by_cases hau : a.1.1 = u <;> by_cases haw : a.1.1 = w <;> simp_all
-  · have hab' : a.1 ≠ b.1 := fun h ↦ hab (Subtype.ext h)
-    rw [weightedLaplacian_apply_of_ne G' c' (show (a.1 : V(G')) ≠ b.1 from hab'),
+    · by_cases hau : a.val.val = u <;> by_cases haw : a.val.val = w <;> simp_all
+  · have hab' : a.val ≠ b.val := fun h ↦ hab (Subtype.ext h)
+    rw [weightedLaplacian_apply_of_ne G' c' (show (a.val : V(G')) ≠ b.val from hab'),
       weightedLaplacian_apply_of_ne G c hab']
-    change -(∑ᶠ e ∈ insert none (some '' E(G)), if G'.IsLink e a.1.1 b.1.1 then c' e else 0) = _
+    change -(∑ᶠ e ∈ insert none (some '' E(G)),
+      if G'.IsLink e a.val.val b.val.val then c' e else 0) = _
     rw [finsum_mem_insert _ (by simp) hEfin, finsum_mem_image (Option.some_injective β).injOn]
     simp only [G', c', Option.elim_none, Option.elim_some, neg_add]; rw [add_comm]; congr 1
-    have hne : a.1.1 ≠ b.1.1 := fun h ↦ hab' (Subtype.ext h)
-    by_cases hau : a.1.1 = u <;> by_cases haw : a.1.1 = w <;>
-      by_cases hbu : b.1.1 = u <;> by_cases hbw : b.1.1 = w <;> simp_all
+    have hne : a.val.val ≠ b.val.val := fun h ↦ hab' (Subtype.ext h)
+    by_cases hau : a.val.val = u <;> by_cases haw : a.val.val = w <;>
+      by_cases hbu : b.val.val = u <;> by_cases hbw : b.val.val = w <;> simp_all
 
 private noncomputable def addOptionEdge_restrict_iso {G : Graph α β} {u w : α}
     (hu : u ∈ V(G)) (hw : w ∈ V(G)) {F : Set β} (hF : F ⊆ E(G)) :
     Graph.Iso (G.restrict F) ((addOptionEdge G hu hw).restrict (some '' F)) where
   vertexEquiv := Equiv.refl _
   edgeEquiv :=
-    { toFun := fun e ↦ ⟨some e.1, by
-        have he : e.1 ∈ E(G) ∧ e.1 ∈ F := by simpa [edgeSet_restrict] using e.2
+    { toFun := fun e ↦ ⟨some e.val, by
+        have he : e.val ∈ E(G) ∧ e.val ∈ F := by simpa [edgeSet_restrict] using e.property
         rw [edgeSet_restrict]
         exact ⟨mem_insert_of_mem none (mem_image_of_mem some he.1), mem_image_of_mem some he.2⟩⟩
       invFun := fun e ↦
-        have hex : ∃ x ∈ F, some x = e.1 := by simpa [edgeSet_restrict] using e.2.2
+        have hex : ∃ x ∈ F, some x = e.val := by simpa [edgeSet_restrict] using e.property.2
         ⟨hex.choose, by rw [edgeSet_restrict]; exact ⟨hF hex.choose_spec.1, hex.choose_spec.1⟩⟩
       left_inv := fun e ↦ Subtype.ext <|
-        Option.some.inj (⟨e.1, (by simpa [edgeSet_restrict] using e.2 : _ ∧ _).2, rfl⟩ :
-          ∃ x ∈ F, some x = some e.1).choose_spec.2
+        Option.some.inj (⟨e.val, (by simpa [edgeSet_restrict] using e.property : _ ∧ _).2, rfl⟩ :
+          ∃ x ∈ F, some x = some e.val).choose_spec.2
       right_inv := fun e ↦ Subtype.ext <|
-        (by simpa [edgeSet_restrict] using e.2.2 : ∃ x ∈ F, some x = e.1).choose_spec.2 }
+        (by simpa [edgeSet_restrict] using e.property.2 : ∃ x ∈ F, some x = e.val).choose_spec.2 }
   map_isLink_iff e x y := by
-    have heF : e.1 ∈ F := by simpa [edgeSet_restrict] using e.2.2
+    have heF : e.val ∈ F := by simpa [edgeSet_restrict] using e.property.2
     simp [restrict_isLink, heF]; rfl
 
 private lemma addOptionEdge_restrict_reachable_iff {G : Graph α β} {u w : α} (hu : u ∈ V(G))
@@ -362,10 +370,10 @@ private lemma det_reducedLaplacian_add_vecMulVec [Fintype V(G)] [Finite E(G)] [D
     [CommRing R] {u w : α} (hu : u ∈ V(G)) (hw : w ∈ V(G)) (c : β → R) (v₀ : V(G)) :
     (G.reducedLaplacian c v₀ +
         Matrix.vecMulVec
-          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = u then (1 : R) else 0) -
-            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = w then (1 : R) else 0))
-          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = u then (1 : R) else 0) -
-            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.1.1 = w then (1 : R) else 0))).det =
+          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = u then (1 : R) else 0) -
+            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = w then (1 : R) else 0))
+          ((fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = u then (1 : R) else 0) -
+            (fun v : {v : V(G) // v ≠ v₀} ↦ if v.val.val = w then (1 : R) else 0))).det =
       (G.reducedLaplacian c v₀).det +
         ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable u w}, ∏ᶠ e ∈ F, c e := by
   classical
@@ -473,28 +481,28 @@ private lemma finsum_sep_twoForest [Finite E(G)] {M : Type*} [AddCommMonoid M]
 private lemma twoForest_reachable_iff_iff {F : Set β} (hF : F ∈ G.twoForestSets) (v₀ : V(G))
     {x y : α} (hx : x ∈ V(G)) (hy : y ∈ V(G)) :
     (G.restrict F).Reachable x y ↔
-      ((G.restrict F).Reachable v₀.1 x ↔ (G.restrict F).Reachable v₀.1 y) := by
+      ((G.restrict F).Reachable v₀.val x ↔ (G.restrict F).Reachable v₀.val y) := by
   refine ⟨fun hr ↦ ⟨fun h ↦ h.trans hr, fun h ↦ h.trans hr.symm⟩, fun hiff ↦ ?_⟩
-  by_cases hrx : (G.restrict F).Reachable v₀.1 x
+  by_cases hrx : (G.restrict F).Reachable v₀.val x
   · exact hrx.symm.trans (hiff.mp hrx)
-  · have hry : ¬ (G.restrict F).Reachable v₀.1 y := fun h ↦ hrx (hiff.mpr h)
+  · have hry : ¬ (G.restrict F).Reachable v₀.val y := fun h ↦ hrx (hiff.mpr h)
     obtain ⟨C₁, C₂, hunion, _, _, _, hr₁, hr₂, _⟩ :=
       exists_two_components_of_mem_twoForestSets hF
-    have hv₀ : v₀.1 ∈ C₁ ∪ C₂ := by rw [hunion]; exact v₀.2
+    have hv₀ : v₀.val ∈ C₁ ∪ C₂ := by rw [hunion]; exact v₀.property
     have hx' : x ∈ C₁ ∪ C₂ := by rw [hunion]; exact hx
     have hy' : y ∈ C₁ ∪ C₂ := by rw [hunion]; exact hy
     rcases hv₀ with hv₁ | hv₂
-    · exact hr₂ x (hx'.resolve_left fun h ↦ hrx (hr₁ v₀.1 hv₁ x h))
-        y (hy'.resolve_left fun h ↦ hry (hr₁ v₀.1 hv₁ y h))
-    · exact hr₁ x (hx'.resolve_right fun h ↦ hrx (hr₂ v₀.1 hv₂ x h))
-        y (hy'.resolve_right fun h ↦ hry (hr₂ v₀.1 hv₂ y h))
+    · exact hr₂ x (hx'.resolve_left fun h ↦ hrx (hr₁ v₀.val hv₁ x h))
+        y (hy'.resolve_left fun h ↦ hry (hr₁ v₀.val hv₁ y h))
+    · exact hr₁ x (hx'.resolve_right fun h ↦ hrx (hr₂ v₀.val hv₂ x h))
+        y (hy'.resolve_right fun h ↦ hry (hr₂ v₀.val hv₂ y h))
 
 private lemma adjugate_reducedLaplacian_apply_mvPoly [Fintype V(G)] [Finite E(G)] [DecidableEq α]
     (v₀ : V(G)) (a b : {v : V(G) // v ≠ v₀}) :
     let cX : β → MvPolynomial β ℤ := MvPolynomial.X
     (G.reducedLaplacian cX v₀).adjugate a b = ∑ᶠ F ∈ G.twoForestSets,
       @ite (MvPolynomial β ℤ)
-        (a.1.1 ∈ G.twoForestOtherVerts F v₀ ∧ b.1.1 ∈ G.twoForestOtherVerts F v₀)
+        (a.val.val ∈ G.twoForestOtherVerts F v₀ ∧ b.val.val ∈ G.twoForestOtherVerts F v₀)
         (Classical.propDecidable _) (∏ᶠ e ∈ F, cX e) 0 := by
   classical
   let cX : β → MvPolynomial β ℤ := MvPolynomial.X; let L := G.reducedLaplacian cX v₀
@@ -504,36 +512,39 @@ private lemma adjugate_reducedLaplacian_apply_mvPoly [Fintype V(G)] [Finite E(G)
         reducedLaplacian_apply, weightedLaplacian_symm]
     exact congr_fun (congr_fun
       (by rw [Matrix.adjugate_transpose, hL_symm] : L.adjugateᵀ = L.adjugate) a) b
-  let ind : α → {v : V(G) // v ≠ v₀} → MvPolynomial β ℤ := fun z v ↦ if v.1.1 = z then 1 else 0
-  have hind_v₀ : ind v₀.1 = 0 := funext fun v ↦ by
-    simp only [ind, Pi.zero_apply]; split_ifs with h <;> [exact absurd (Subtype.ext h) v.2; rfl]
+  let ind : α → {v : V(G) // v ≠ v₀} → MvPolynomial β ℤ := fun z v ↦ if v.val.val = z then 1 else 0
+  have hind_v₀ : ind v₀.val = 0 := funext fun v ↦ by
+    simp only [ind, Pi.zero_apply]
+    split_ifs with h <;> [exact absurd (Subtype.ext h) v.property; rfl]
   have hsum_ind : ∀ (f : {v : V(G) // v ≠ v₀} → MvPolynomial β ℤ) (x : {v : V(G) // v ≠ v₀}),
-      (∑ j, f j * ind x.1.1 j) = f x := fun f x ↦ by
+      (∑ j, f j * ind x.val.val j) = f x := fun f x ↦ by
     simp only [ind, ← Subtype.ext_iff, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte]
+  have hdot_ind : ∀ x y : {v : V(G) // v ≠ v₀},
+      ind x.val.val ⬝ᵥ (L.adjugate *ᵥ ind y.val.val) = L.adjugate x y := fun x y ↦ by
+    simp only [dotProduct, Matrix.mulVec, hsum_ind, mul_comm (ind x.val.val _)]
   have hpair : ∀ {u w : α}, u ∈ V(G) → w ∈ V(G) →
       (L + Matrix.vecMulVec (ind u - ind w) (ind u - ind w)).det = L.det +
         ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable u w}, ∏ᶠ e ∈ F, cX e :=
     fun hu hw ↦ det_reducedLaplacian_add_vecMulVec hu hw cX v₀
   have hdiag : ∀ x : {v : V(G) // v ≠ v₀}, L.adjugate x x =
-      ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable v₀.1 x.1.1},
+      ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable v₀.val x.val.val},
         ∏ᶠ e ∈ F, cX e := fun x ↦ by
-    have hvx := hpair v₀.2 x.1.2
-    rw [Matrix.det_add_vecMulVec_adjugate_sum, hind_v₀, zero_sub] at hvx
-    rw [show ∑ i, ∑ j, L.adjugate j i * (-ind x.1.1) i * (-ind x.1.1) j = L.adjugate x x from by
-      simp_rw [Pi.neg_apply, mul_neg, neg_mul, Finset.sum_neg_distrib, neg_neg, hsum_ind]] at hvx
+    have hvx := hpair v₀.property x.val.property
+    rw [Matrix.det_add_vecMulVec, hind_v₀, zero_sub, Matrix.mulVec_neg, neg_dotProduct,
+      dotProduct_neg, neg_neg, hdot_ind] at hvx
     exact add_left_cancel hvx
   have hab : L.adjugate a a + L.adjugate b b - 2 * L.adjugate a b =
-      ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable a.1.1 b.1.1},
+      ∑ᶠ F ∈ {F ∈ G.twoForestSets | ¬ (G.restrict F).Reachable a.val.val b.val.val},
         ∏ᶠ e ∈ F, cX e := by
-    have h_ab := hpair a.1.2 b.1.2; rw [Matrix.det_add_vecMulVec_adjugate_sum] at h_ab
-    rw [show ∑ i, ∑ j, L.adjugate j i * (ind a.1.1 - ind b.1.1) i * (ind a.1.1 - ind b.1.1) j =
-        L.adjugate a a + L.adjugate b b - 2 * L.adjugate a b from by
-      simp_rw [Pi.sub_apply, mul_sub, Finset.sum_sub_distrib, hsum_ind, Finset.sum_sub_distrib,
-        hsum_ind]; rw [hL_adj_symm]; ring] at h_ab
+    have h_ab := hpair a.val.property b.val.property
+    rw [Matrix.det_add_vecMulVec, Matrix.mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub,
+      hdot_ind, hdot_ind, hdot_ind, hdot_ind, hL_adj_symm] at h_ab
+    rw [show L.adjugate a a - L.adjugate a b - (L.adjugate a b - L.adjugate b b) =
+        L.adjugate a a + L.adjugate b b - 2 * L.adjugate a b by ring] at h_ab
     exact add_left_cancel h_ab
   have h2 : (2 : MvPolynomial β ℤ) * L.adjugate a b = 2 * ∑ᶠ F ∈ G.twoForestSets,
-      if a.1.1 ∈ G.twoForestOtherVerts F v₀ ∧ b.1.1 ∈ G.twoForestOtherVerts F v₀ then
+      if a.val.val ∈ G.twoForestOtherVerts F v₀ ∧ b.val.val ∈ G.twoForestOtherVerts F v₀ then
         ∏ᶠ e ∈ F, cX e else 0 := by
     rw [show 2 * L.adjugate a b = L.adjugate a a + L.adjugate b b -
         (L.adjugate a a + L.adjugate b b - 2 * L.adjugate a b) from by ring,
@@ -542,10 +553,10 @@ private lemma adjugate_reducedLaplacian_apply_mvPoly [Fintype V(G)] [Finite E(G)
       ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun F hF ↦ ?_
     rw [twoForest_reachable_iff_iff (G.finite_twoForestSets.mem_toFinset.mp hF) v₀
-      a.1.2 b.1.2, mem_twoForestOtherVerts_iff, mem_twoForestOtherVerts_iff]
-    simp only [a.1.2, b.1.2, true_and]
-    by_cases ha : (G.restrict F).Reachable v₀.1 a.1.1 <;>
-      by_cases hb : (G.restrict F).Reachable v₀.1 b.1.1 <;> simp [ha, hb]; ring
+      a.val.property b.val.property, mem_twoForestOtherVerts_iff, mem_twoForestOtherVerts_iff]
+    simp only [a.val.property, b.val.property, true_and]
+    by_cases ha : (G.restrict F).Reachable v₀.val a.val.val <;>
+      by_cases hb : (G.restrict F).Reachable v₀.val b.val.val <;> simp [ha, hb]; ring
   have h2ne : (2 : MvPolynomial β ℤ) ≠ 0 := fun h ↦ by
     have hev := congr_arg (MvPolynomial.eval (0 : β → ℤ)) h
     rw [map_ofNat] at hev; norm_num at hev
@@ -559,7 +570,7 @@ theorem adjugate_reducedLaplacian_apply [Fintype V(G)] [Finite E(G)] [DecidableE
     [CommRing R] (c : β → R) (v₀ : V(G)) (a b : {v : V(G) // v ≠ v₀}) :
     (G.reducedLaplacian c v₀).adjugate a b =
       ∑ᶠ F ∈ G.twoForestSets,
-        @ite R (a.1.1 ∈ G.twoForestOtherVerts F v₀ ∧ b.1.1 ∈ G.twoForestOtherVerts F v₀)
+        @ite R (a.val.val ∈ G.twoForestOtherVerts F v₀ ∧ b.val.val ∈ G.twoForestOtherVerts F v₀)
           (Classical.propDecidable _) (∏ᶠ e ∈ F, c e) 0 := by
   classical
   let φ : MvPolynomial β ℤ →+* R := MvPolynomial.eval₂Hom (Int.castRingHom R) c
@@ -571,14 +582,14 @@ theorem adjugate_reducedLaplacian_apply [Fintype V(G)] [Finite E(G)] [DecidableE
         finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G)),
         finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G)), map_sum]
       exact Finset.sum_congr rfl fun e _ ↦ by split_ifs <;> simp [φ]
-    · have hxy' : x.1 ≠ y.1 := fun h ↦ hxy (Subtype.ext h)
+    · have hxy' : x.val ≠ y.val := fun h ↦ hxy (Subtype.ext h)
       rw [weightedLaplacian_apply_of_ne _ _ hxy', weightedLaplacian_apply_of_ne _ _ hxy',
         map_neg, finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G)),
         finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G)), map_sum]
       exact congr_arg Neg.neg (Finset.sum_congr rfl fun e _ ↦ by split_ifs <;> simp [φ])
   rw [show (G.reducedLaplacian c v₀).adjugate a b = φ (∑ᶠ F ∈ G.twoForestSets,
       @ite (MvPolynomial β ℤ)
-        (a.1.1 ∈ G.twoForestOtherVerts F v₀ ∧ b.1.1 ∈ G.twoForestOtherVerts F v₀)
+        (a.val.val ∈ G.twoForestOtherVerts F v₀ ∧ b.val.val ∈ G.twoForestOtherVerts F v₀)
         (Classical.propDecidable _) (∏ᶠ e ∈ F, MvPolynomial.X e) 0) from by
       rw [← hmapL, ← RingHom.map_adjugate, RingHom.mapMatrix_apply, Matrix.map_apply,
         adjugate_reducedLaplacian_apply_mvPoly],
@@ -593,24 +604,26 @@ theorem adjugate_reducedLaplacian_apply [Fintype V(G)] [Finite E(G)] [DecidableE
 private lemma sum_twoForestOtherVerts_eq_subtype [Fintype V(G)] [DecidableEq α]
     {M : Type*} [AddCommMonoid M] (F : Set β) (v₀ : V(G)) (f : α → M) :
     (∑ a : {v : V(G) // v ≠ v₀},
-        @ite M (a.1.1 ∈ G.twoForestOtherVerts F v₀) (Classical.propDecidable _) (f a.1.1) 0) =
+        @ite M (a.val.val ∈ G.twoForestOtherVerts F v₀)
+          (Classical.propDecidable _) (f a.val.val) 0) =
       ∑ᶠ v ∈ G.twoForestOtherVerts F v₀, f v := by
   classical
   have hfin := (Set.toFinite V(G)).subset
     (fun _ hv ↦ (mem_twoForestOtherVerts_iff.mp hv).1 : G.twoForestOtherVerts F v₀ ⊆ V(G))
   rw [finsum_mem_eq_finite_toFinset_sum _ hfin, ← Finset.sum_filter]
-  refine Finset.sum_bij (fun a _ ↦ a.1.1)
+  refine Finset.sum_bij (fun a _ ↦ a.val.val)
     (fun a ha ↦ hfin.mem_toFinset.mpr (Finset.mem_filter.mp ha).2)
     (fun _ _ _ _ h ↦ Subtype.ext (Subtype.ext h)) (fun v hv ↦ ?_) (fun _ _ ↦ rfl)
   have hv' := mem_twoForestOtherVerts_iff.mp (hfin.mem_toFinset.mp hv)
   refine ⟨⟨⟨v, hv'.1⟩, fun heq ↦ hv'.2 ?_⟩,
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, mem_twoForestOtherVerts_iff.mpr hv'⟩, rfl⟩
-  have hv0 : v = v₀.1 := congrArg Subtype.val heq; rw [hv0]; exact Reachable.refl (by simp)
+  have hv0 : v = v₀.val := congrArg Subtype.val heq; rw [hv0]; exact Reachable.refl (by simp)
 
 private lemma sum_edgeSet_eq_finsum [Fintype E(G)] {M : Type*} [AddCommMonoid M] (f : β → M) :
-    (∑ e : E(G), f e.1) = ∑ᶠ e ∈ E(G), f e := by
+    (∑ e : E(G), f e.val) = ∑ᶠ e ∈ E(G), f e := by
   rw [finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite E(G))]
-  exact Finset.sum_bij (fun e _ ↦ e.1) (fun e _ ↦ (Set.toFinite E(G)).mem_toFinset.mpr e.2)
+  exact Finset.sum_bij (fun e _ ↦ e.val)
+    (fun e _ ↦ (Set.toFinite E(G)).mem_toFinset.mpr e.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun b hb ↦ ⟨⟨b, (Set.toFinite E(G)).mem_toFinset.mp hb⟩, Finset.mem_univ _, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -628,14 +641,14 @@ private lemma schur_reducedIncidence_eq [Fintype V(G)] [Fintype E(G)] [Fintype �
     {v₀ : V(G)} {M : Matrix E(G) ι ℝ} (hM : o.IsUnimodularCycleBasis v₀ M) {x : β → ℝ}
     (hx : ∀ e ∈ E(G), 0 < x e) (q : E(G) → ℝ) (P_red : {v : V(G) // v ≠ v₀} → ℝ)
     (hq : o.reducedIncidenceMatrix v₀ ℝ *ᵥ q = P_red) :
-    let X : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ x e.1
-    let L := loopLaplacian M fun e ↦ x e.1
+    let X : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ x e.val
+    let L := loopLaplacian M fun e ↦ x e.val
     let L_inv := G.reducedLaplacian (fun e ↦ (x e)⁻¹) v₀
     (q ⬝ᵥ (X *ᵥ q)) - (Mᵀ *ᵥ (X *ᵥ q)) ⬝ᵥ (L⁻¹ *ᵥ (Mᵀ *ᵥ (X *ᵥ q))) =
       P_red ⬝ᵥ (L_inv⁻¹ *ᵥ P_red) := by
   classical
   intro X L L_inv; let A := o.reducedIncidenceMatrix v₀ ℝ
-  let XInv : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ (x e.1)⁻¹
+  let XInv : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ (x e.val)⁻¹
   have hXXInv : X * XInv = 1 := diag_mul_diag_inv hx
   have hLinv_eq : A * XInv * Aᵀ = L_inv :=
     o.reducedIncidenceMatrix_mul_diagonal_transpose_eq_reducedLaplacian v₀ (fun e ↦ (x e)⁻¹)
@@ -714,26 +727,27 @@ theorem firstSymanzikPoly_mul_schur_eq_secondSymanzikPoly [Fintype V(G)] [Fintyp
     (hG : G.Connected) {o : G.Orientation} {v₀ : V(G)} {M : Matrix E(G) ι ℝ}
     (hM : o.IsUnimodularCycleBasis v₀ M) {D : ℕ} {P : α → EuclideanSpace ℝ (Fin D)}
     (hP : ∑ᶠ v ∈ V(G), P v = 0) {p : E(G) → EuclideanSpace ℝ (Fin D)}
-    (hp : ∀ v : V(G), ∑ e : E(G), (o.incidenceMatrix ℝ v e : ℝ) • p e = P v.1)
+    (hp : ∀ v : V(G), ∑ e : E(G), (o.incidenceMatrix ℝ v e : ℝ) • p e = P v.val)
     (mSq : β → ℝ) {x : β → ℝ} (hx : ∀ e ∈ E(G), 0 < x e) :
-    let L := loopLaplacian M fun e ↦ x e.1
-    let u : ι → EuclideanSpace ℝ (Fin D) := fun ℓ ↦ ∑ e : E(G), (x e.1 * M e ℓ) • p e
+    let L := loopLaplacian M fun e ↦ x e.val
+    let u : ι → EuclideanSpace ℝ (Fin D) := fun ℓ ↦ ∑ e : E(G), (x e.val * M e ℓ) • p e
     G.firstSymanzikPoly x *
-        (∑ e : E(G), x e.1 * (‖p e‖ ^ 2 + mSq e.1) -
+        (∑ e : E(G), x e.val * (‖p e‖ ^ 2 + mSq e.val) -
           ∑ ℓ : ι, ∑ ℓ' : ι, ⟪u ℓ, u ℓ'⟫_ℝ * L⁻¹ ℓ ℓ') =
       G.secondSymanzikPoly D P mSq x := by
   classical
   intro L u; let A := o.reducedIncidenceMatrix v₀ ℝ
-  let X : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ x e.1
+  let X : Matrix E(G) E(G) ℝ := Matrix.diagonal fun e : E(G) ↦ x e.val
   let L_inv := G.reducedLaplacian (fun e ↦ (x e)⁻¹) v₀
   have hLinv_pos := det_reducedLaplacian_inv_pos hG hx v₀
-  have hsum_d : (∑ e : E(G), x e.1 * (‖p e‖ ^ 2 + mSq e.1) -
+  have hsum_d : (∑ e : E(G), x e.val * (‖p e‖ ^ 2 + mSq e.val) -
       ∑ ℓ : ι, ∑ ℓ' : ι, ⟪u ℓ, u ℓ'⟫_ℝ * L⁻¹ ℓ ℓ') =
-      (∑ d : Fin D, (fun v ↦ (P v.1.1).ofLp d) ⬝ᵥ (L_inv⁻¹ *ᵥ fun v ↦ (P v.1.1).ofLp d)) +
-        ∑ e : E(G), x e.1 * mSq e.1 := by
-    have hnorm : ∑ e : E(G), x e.1 * (‖p e‖ ^ 2 + mSq e.1) =
+      (∑ d : Fin D,
+          (fun v ↦ (P v.val.val).ofLp d) ⬝ᵥ (L_inv⁻¹ *ᵥ fun v ↦ (P v.val.val).ofLp d)) +
+        ∑ e : E(G), x e.val * mSq e.val := by
+    have hnorm : ∑ e : E(G), x e.val * (‖p e‖ ^ 2 + mSq e.val) =
         (∑ d : Fin D, (fun e ↦ (p e).ofLp d) ⬝ᵥ (X *ᵥ fun e ↦ (p e).ofLp d)) +
-          ∑ e : E(G), x e.1 * mSq e.1 := by
+          ∑ e : E(G), x e.val * mSq e.val := by
       simp_rw [mul_add, Finset.sum_add_distrib, EuclideanSpace.norm_sq_eq, Real.norm_eq_abs,
         sq_abs, Finset.mul_sum]
       rw [Finset.sum_comm]; refine congrArg (· + _) (Finset.sum_congr rfl fun d _ ↦ ?_)
@@ -755,31 +769,33 @@ theorem firstSymanzikPoly_mul_schur_eq_secondSymanzikPoly [Fintype V(G)] [Fintyp
         funext fun ℓ ↦ hu_comp ℓ d]
       simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
-    have hAq : ∀ d : Fin D, A *ᵥ (fun e ↦ (p e).ofLp d) = fun v ↦ (P v.1.1).ofLp d := fun d ↦ by
+    have hAq :
+        ∀ d : Fin D, A *ᵥ (fun e ↦ (p e).ofLp d) = fun v ↦ (P v.val.val).ofLp d := fun d ↦ by
       ext v; simpa [A, o.reducedIncidenceMatrix_apply, Matrix.mulVec, dotProduct, WithLp.ofLp_sum,
         WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul] using
-        congr_arg (fun vec : EuclideanSpace ℝ (Fin D) ↦ vec.ofLp d) (hp v.1)
+        congr_arg (fun vec : EuclideanSpace ℝ (Fin D) ↦ vec.ofLp d) (hp v.val)
     rw [hnorm, hquad_u, add_sub_right_comm, ← Finset.sum_sub_distrib]
     exact congrArg (· + _) (Finset.sum_congr rfl fun d _ ↦
       schur_reducedIncidence_eq hG hM hx _ _ (hAq d))
   rw [hsum_d, mul_add, secondSymanzikPoly_def]; congr 1
   · have hdet_inv : L_inv.det • L_inv⁻¹ = L_inv.adjugate := by
       rw [Matrix.inv_def, smul_smul, Ring.inverse_eq_inv, mul_inv_cancel₀ hLinv_pos.ne', one_smul]
-    have hterm : ∑ d : Fin D, L_inv.det * (∏ e : E(G), x e.1) *
-          ((fun v ↦ (P v.1.1).ofLp d) ⬝ᵥ (L_inv⁻¹ *ᵥ fun v ↦ (P v.1.1).ofLp d)) =
-        (∏ e : E(G), x e.1) * ∑ d : Fin D, ∑ a : {v : V(G) // v ≠ v₀},
+    have hterm : ∑ d : Fin D, L_inv.det * (∏ e : E(G), x e.val) *
+          ((fun v ↦ (P v.val.val).ofLp d) ⬝ᵥ (L_inv⁻¹ *ᵥ fun v ↦ (P v.val.val).ofLp d)) =
+        (∏ e : E(G), x e.val) * ∑ d : Fin D, ∑ a : {v : V(G) // v ≠ v₀},
           ∑ b : {v : V(G) // v ≠ v₀},
-            (P a.1.1).ofLp d * (P b.1.1).ofLp d * L_inv.adjugate a b := by
+            (P a.val.val).ofLp d * (P b.val.val).ofLp d * L_inv.adjugate a b := by
       rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun d _ ↦ ?_
-      rw [show L_inv.det * (∏ e : E(G), x e.1) * ((fun v ↦ (P v.1.1).ofLp d) ⬝ᵥ
-            (L_inv⁻¹ *ᵥ fun v ↦ (P v.1.1).ofLp d)) = (∏ e : E(G), x e.1) *
-          ((fun v ↦ (P v.1.1).ofLp d) ⬝ᵥ (L_inv.adjugate *ᵥ fun v ↦ (P v.1.1).ofLp d)) from by
+      rw [show L_inv.det * (∏ e : E(G), x e.val) * ((fun v ↦ (P v.val.val).ofLp d) ⬝ᵥ
+            (L_inv⁻¹ *ᵥ fun v ↦ (P v.val.val).ofLp d)) = (∏ e : E(G), x e.val) *
+          ((fun v ↦ (P v.val.val).ofLp d) ⬝ᵥ
+            (L_inv.adjugate *ᵥ fun v ↦ (P v.val.val).ofLp d)) from by
         rw [← hdet_inv, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]; ring]
       congr 1; simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
       exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
     have hsplit : ∀ d : Fin D, (∑ a : {v : V(G) // v ≠ v₀}, ∑ b : {v : V(G) // v ≠ v₀},
-        (P a.1.1).ofLp d * (P b.1.1).ofLp d * ∑ᶠ F ∈ G.twoForestSets,
-          @ite ℝ (a.1.1 ∈ G.twoForestOtherVerts F v₀ ∧ b.1.1 ∈ G.twoForestOtherVerts F v₀)
+        (P a.val.val).ofLp d * (P b.val.val).ofLp d * ∑ᶠ F ∈ G.twoForestSets,
+          @ite ℝ (a.val.val ∈ G.twoForestOtherVerts F v₀ ∧ b.val.val ∈ G.twoForestOtherVerts F v₀)
             (Classical.propDecidable _) (∏ᶠ e ∈ F, (x e)⁻¹) 0) =
         ∑ F ∈ G.finite_twoForestSets.toFinset,
           ((∑ᶠ v ∈ G.twoForestOtherVerts F v₀, (P v).ofLp d) ^ 2) *
@@ -787,14 +803,14 @@ theorem firstSymanzikPoly_mul_schur_eq_secondSymanzikPoly [Fintype V(G)] [Fintyp
       simp_rw [finsum_mem_eq_finite_toFinset_sum _ G.finite_twoForestSets, Finset.mul_sum]
       rw [Finset.sum_congr rfl (fun _ _ ↦ Finset.sum_comm), Finset.sum_comm]
       refine Finset.sum_congr rfl fun F _ ↦ ?_
-      simp_rw [show ∀ a b : {v : V(G) // v ≠ v₀}, (P a.1.1).ofLp d * (P b.1.1).ofLp d *
-          (@ite ℝ (a.1.1 ∈ G.twoForestOtherVerts F v₀ ∧ b.1.1 ∈ G.twoForestOtherVerts F v₀)
+      simp_rw [show ∀ a b : {v : V(G) // v ≠ v₀}, (P a.val.val).ofLp d * (P b.val.val).ofLp d *
+          (@ite ℝ (a.val.val ∈ G.twoForestOtherVerts F v₀ ∧ b.val.val ∈ G.twoForestOtherVerts F v₀)
             (Classical.propDecidable _) (∏ᶠ e ∈ F, (x e)⁻¹) 0) =
-          ((@ite ℝ (a.1.1 ∈ G.twoForestOtherVerts F v₀) (Classical.propDecidable _)
-              ((P a.1.1).ofLp d) 0) * (@ite ℝ (b.1.1 ∈ G.twoForestOtherVerts F v₀)
-              (Classical.propDecidable _) ((P b.1.1).ofLp d) 0)) * ∏ᶠ e ∈ F, (x e)⁻¹ from
-        fun a b ↦ by by_cases ha : a.1.1 ∈ G.twoForestOtherVerts F v₀ <;>
-          by_cases hb : b.1.1 ∈ G.twoForestOtherVerts F v₀ <;> simp [ha, hb],
+          ((@ite ℝ (a.val.val ∈ G.twoForestOtherVerts F v₀) (Classical.propDecidable _)
+              ((P a.val.val).ofLp d) 0) * (@ite ℝ (b.val.val ∈ G.twoForestOtherVerts F v₀)
+              (Classical.propDecidable _) ((P b.val.val).ofLp d) 0)) * ∏ᶠ e ∈ F, (x e)⁻¹ from
+        fun a b ↦ by by_cases ha : a.val.val ∈ G.twoForestOtherVerts F v₀ <;>
+          by_cases hb : b.val.val ∈ G.twoForestOtherVerts F v₀ <;> simp [ha, hb],
         ← Finset.sum_mul, ← Finset.sum_mul_sum]
       rw [← sq]; congr 2; exact sum_twoForestOtherVerts_eq_subtype F v₀ (fun v ↦ (P v).ofLp d)
     rw [← det_reducedLaplacian_inv_mul_prod (fun e he ↦ (hx e he).ne') v₀, Finset.mul_sum, hterm]
@@ -810,7 +826,7 @@ theorem firstSymanzikPoly_mul_schur_eq_secondSymanzikPoly [Fintype V(G)] [Fintyp
       rw [EuclideanSpace.norm_sq_eq]; refine Finset.sum_congr rfl fun d _ ↦ ?_
       rw [Real.norm_eq_abs, sq_abs, finsum_mem_eq_finite_toFinset_sum P hFfin,
         finsum_mem_eq_finite_toFinset_sum (fun v ↦ (P v).ofLp d) hFfin, euclideanSpace_sum_ofLp]
-    rw [← Finset.sum_mul, mul_comm (∏ e : E(G), x e.1), mul_assoc,
+    rw [← Finset.sum_mul, mul_comm (∏ e : E(G), x e.val), mul_assoc,
       finprod_inv_mul_prod_edgeSet (fun e he ↦ (hx e he).ne')
         (mem_twoForestSets_iff.mp hFmem).1,
       hnorm_sq, norm_twoForestCutFlow_sq_eq_twoForestOtherVerts hFmem hP v₀]
@@ -851,15 +867,15 @@ theorem exists_loopLaplacian_posDef_and_schur_banana :
       (mSq x : Bool → ℝ),
       G.Connected ∧ o.IsUnimodularCycleBasis v₀ M ∧
         (∀ e ∈ E(G), 0 < x e) ∧ P ≠ 0 ∧ (∑ᶠ v ∈ V(G), P v = 0) ∧
-        (∀ v : V(G), ∑ e : E(G), (o.incidenceMatrix ℝ v e : ℝ) • p e = P v.1) ∧
-        (loopLaplacian M fun e ↦ x e.1).det = G.firstSymanzikPoly x ∧
-        (loopLaplacian M fun e ↦ x e.1).PosDef ∧
+        (∀ v : V(G), ∑ e : E(G), (o.incidenceMatrix ℝ v e : ℝ) • p e = P v.val) ∧
+        (loopLaplacian M fun e ↦ x e.val).det = G.firstSymanzikPoly x ∧
+        (loopLaplacian M fun e ↦ x e.val).PosDef ∧
         G.firstSymanzikPoly x *
-            (∑ e : E(G), x e.1 * (‖p e‖ ^ 2 + mSq e.1) -
+            (∑ e : E(G), x e.val * (‖p e‖ ^ 2 + mSq e.val) -
               ∑ ℓ : ι, ∑ ℓ' : ι,
-                ⟪∑ e : E(G), (x e.1 * M e ℓ) • p e,
-                  ∑ e : E(G), (x e.1 * M e ℓ') • p e⟫_ℝ *
-                (loopLaplacian M fun e ↦ x e.1)⁻¹ ℓ ℓ') =
+                ⟪∑ e : E(G), (x e.val * M e ℓ) • p e,
+                  ∑ e : E(G), (x e.val * M e ℓ') • p e⟫_ℝ *
+                (loopLaplacian M fun e ↦ x e.val)⁻¹ ℓ ℓ') =
           G.secondSymanzikPoly 1 P mSq x := by
   classical
   intro G
@@ -875,14 +891,14 @@ theorem exists_loopLaplacian_posDef_and_schur_banana :
   let T₀ : Set Bool := {false}
   have hT₀ : T₀ ∈ G.spanningTreeSets := by
     rw [spanningTreeSets_banana_univ_fin2]; simp [T₀]
-  let ι := {e : E(G) // e.1 ∉ T₀}
+  let ι := {e : E(G) // e.val ∉ T₀}
   let _ : Fintype ι := Fintype.ofFinite ι
   let M : Matrix E(G) ι ℝ := (o.fundamentalCycleMatrix hT₀).map (Int.castRingHom ℝ)
   have hM : o.IsUnimodularCycleBasis v₀ M :=
     o.isUnimodularCycleBasis_map_fundamentalCycleMatrix v₀ hT₀ ℝ
   let q₀ : EuclideanSpace ℝ (Fin 1) := (WithLp.equiv 2 (Fin 1 → ℝ)).symm (fun _ ↦ (1 : ℝ))
   let P : Fin 2 → EuclideanSpace ℝ (Fin 1) := fun v ↦ if v = 0 then q₀ else -q₀
-  let p : E(G) → EuclideanSpace ℝ (Fin 1) := fun e ↦ if e.1 = false then q₀ else 0
+  let p : E(G) → EuclideanSpace ℝ (Fin 1) := fun e ↦ if e.val = false then q₀ else 0
   let mSq : Bool → ℝ := fun _ ↦ 1
   let x : Bool → ℝ := fun b ↦ if b then 3 else 2
   have hx : ∀ e ∈ E(G), 0 < x e := fun e _ ↦ by cases e <;> norm_num [x]
@@ -893,7 +909,7 @@ theorem exists_loopLaplacian_posDef_and_schur_banana :
   have hPsum : ∑ᶠ v ∈ V(G), P v = 0 := by
     rw [hV, finsum_mem_pair (by decide : (0 : Fin 2) ≠ 1)]
     simp [P]
-  have hp : ∀ v : V(G), ∑ e : E(G), (o.incidenceMatrix ℝ v e : ℝ) • p e = P v.1 := by
+  have hp : ∀ v : V(G), ∑ e : E(G), (o.incidenceMatrix ℝ v e : ℝ) • p e = P v.val := by
     intro ⟨v, hv⟩
     have hE : E(G) = ({false, true} : Set Bool) := by ext b; cases b <;> simp [G]
     let g : Bool → EuclideanSpace ℝ (Fin 1) :=

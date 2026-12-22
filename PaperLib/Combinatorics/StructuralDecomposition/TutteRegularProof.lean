@@ -95,7 +95,7 @@ private noncomputable def vectorMatroid_iso_of_equiv_linearMap {K : Type*} [Divi
     [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
     {v : α → V} {w : β → W} {E : Set α} {F : Set β}
     (e : E ≃ F) (T : V →ₗ[K] W) (hT : Injective T)
-    (hcomp : ∀ x : E, w (e x).1 = T (v x.1)) :
+    (hcomp : ∀ x : E, w (e x).val = T (v x.val)) :
     (vectorMatroid K v E).Iso (vectorMatroid K w F) := by
   let e' : (vectorMatroid K v E).E ≃ (vectorMatroid K w F).E := e
   refine Iso.ofForallIndep e' fun I ↦ ?_
@@ -103,24 +103,28 @@ private noncomputable def vectorMatroid_iso_of_equiv_linearMap {K : Type*} [Divi
   have hJF : ((↑) '' (e' '' I) : Set β) ⊆ F := by rintro b ⟨⟨b, hb⟩, _, rfl⟩; exact hb
   rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hJF]
   let g : ↑((↑) '' I : Set α) ≃ ↑((↑) '' (e' '' I) : Set β) :=
-    { toFun := fun x ↦ ⟨(e' ⟨x.1, hIE x.2⟩).1, by
-        obtain ⟨a, haI, ha_eq⟩ := x.2
-        exact ⟨e' ⟨x.1, hIE x.2⟩, ⟨⟨x.1, hIE x.2⟩, (Subtype.ext ha_eq : a = ⟨x.1, hIE x.2⟩) ▸ haI,
+    { toFun := fun x ↦ ⟨(e' ⟨x.val, hIE x.property⟩).val, by
+        obtain ⟨a, haI, ha_eq⟩ := x.property
+        exact ⟨e' ⟨x.val, hIE x.property⟩, ⟨⟨x.val, hIE x.property⟩, (Subtype.ext ha_eq : a =
+            ⟨x.val, hIE x.property⟩) ▸ haI,
           rfl⟩, rfl⟩⟩
-      invFun := fun y ↦ ⟨(e'.symm ⟨y.1, hJF y.2⟩).1, by
-        obtain ⟨b, ⟨a, haI, hab⟩, hb_eq⟩ := y.2
-        have hb' : b = ⟨y.1, hJF y.2⟩ := Subtype.ext hb_eq
-        have ha' : a = e'.symm ⟨y.1, hJF y.2⟩ := by rw [← hb', ← hab, Equiv.symm_apply_apply]
-        exact ⟨e'.symm ⟨y.1, hJF y.2⟩, ha' ▸ haI, rfl⟩⟩
+      invFun := fun y ↦ ⟨(e'.symm ⟨y.val, hJF y.property⟩).val, by
+        obtain ⟨b, ⟨a, haI, hab⟩, hb_eq⟩ := y.property
+        have hb' : b = ⟨y.val, hJF y.property⟩ := Subtype.ext hb_eq
+        have ha' : a = e'.symm ⟨y.val, hJF y.property⟩ := by
+            rw [← hb', ← hab, Equiv.symm_apply_apply]
+        exact ⟨e'.symm ⟨y.val, hJF y.property⟩, ha' ▸ haI, rfl⟩⟩
       left_inv := fun x ↦ by
-        apply Subtype.ext; simpa using congrArg Subtype.val (e'.symm_apply_apply ⟨x.1, hIE x.2⟩)
+        apply Subtype.ext; simpa using congrArg Subtype.val
+            (e'.symm_apply_apply ⟨x.val, hIE x.property⟩)
       right_inv := fun y ↦ by
-        apply Subtype.ext; simpa using congrArg Subtype.val (e'.apply_symm_apply ⟨y.1, hJF y.2⟩) }
-  have hfn : (fun y : ↑((↑) '' (e' '' I) : Set β) ↦ w y.1) ∘ g =
-      T ∘ (fun x : ↑((↑) '' I : Set α) ↦ v x.1) := by
-    ext x; exact hcomp ⟨x.1, hIE x.2⟩
-  change LinearIndependent K (fun x : ↑((↑) '' I : Set α) ↦ v x.1) ↔
-    LinearIndependent K (fun y : ↑((↑) '' (e' '' I) : Set β) ↦ w y.1)
+        apply Subtype.ext; simpa using congrArg Subtype.val
+            (e'.apply_symm_apply ⟨y.val, hJF y.property⟩) }
+  have hfn : (fun y : ↑((↑) '' (e' '' I) : Set β) ↦ w y.val) ∘ g =
+      T ∘ (fun x : ↑((↑) '' I : Set α) ↦ v x.val) := by
+    ext x; exact hcomp ⟨x.val, hIE x.property⟩
+  change LinearIndependent K (fun x : ↑((↑) '' I : Set α) ↦ v x.val) ↔
+    LinearIndependent K (fun y : ↑((↑) '' (e' '' I) : Set β) ↦ w y.val)
   rw [← linearIndependent_equiv g, hfn,
     LinearMap.linearIndependent_iff T (LinearMap.ker_eq_bot.mpr hT)]
 
@@ -160,9 +164,9 @@ private lemma exists_isIso_standardBinaryMatroid {α : Type u} {M : Matroid α} 
   let eC : Fin n ≃ ↑(M.E \ B) := (Fintype.equivFin ↑(M.E \ B)).symm
   let S : Submodule (ZMod 2) (M.E →₀ ZMod 2) := Submodule.span (ZMod 2) (v '' B)
   let bvec : Fin m → S := fun i ↦
-    ⟨v (eB i).1, Submodule.subset_span (Set.mem_image_of_mem v (eB i).2)⟩
+    ⟨v (eB i).val, Submodule.subset_span (Set.mem_image_of_mem v (eB i).property)⟩
   have hbvec_li : LinearIndependent (ZMod 2) bvec := by
-    have h1 : LinearIndependent (ZMod 2) (fun i : Fin m ↦ v (eB i).1) :=
+    have h1 : LinearIndependent (ZMod 2) (fun i : Fin m ↦ v (eB i).val) :=
       hliB.comp (fun i ↦ eB i) eB.injective
     exact LinearIndependent.of_comp S.subtype h1
   have hbvec_span : ⊤ ≤ Submodule.span (ZMod 2) (Set.range bvec) := by
@@ -171,7 +175,7 @@ private lemma exists_isIso_standardBinaryMatroid {α : Type u} {M : Matroid α} 
       rw [LinearMap.map_span, ← Set.image_univ, ← Set.image_comp]
       congr 1; ext z; simp only [Set.mem_image, Set.mem_univ, true_and, Function.comp_apply,
         Submodule.coe_subtype, bvec]
-      exact ⟨fun ⟨i, hi⟩ ↦ ⟨(eB i).1, (eB i).2, hi⟩,
+      exact ⟨fun ⟨i, hi⟩ ↦ ⟨(eB i).val, (eB i).property, hi⟩,
         fun ⟨a, ha, hza⟩ ↦ ⟨eB.symm ⟨a, ha⟩, by simp [hza]⟩⟩
     have hu' : u ∈ Submodule.map S.subtype (Submodule.span (ZMod 2) (Set.range bvec)) :=
       hmap.symm ▸ hu
@@ -186,23 +190,23 @@ private lemma exists_isIso_standardBinaryMatroid {α : Type u} {M : Matroid α} 
       show bvec i = bS i from (Module.Basis.mk_apply hbvec_li hbvec_span i).symm,
       Module.Basis.repr_self, Finsupp.single_apply, Pi.single_apply, eq_comm]
   let A : Matrix (Fin m) (Fin n) (ZMod 2) :=
-    fun i j ↦ φ ⟨v (eC j).1, hspan_mem (eC j).1 (eC j).2.1⟩ i
+    fun i j ↦ φ ⟨v (eC j).val, hspan_mem (eC j).val (eC j).property.1⟩ i
   refine ⟨m, n, A, ?_⟩
   let e : M.E ≃ (Set.univ : Set (Fin m ⊕ Fin n)) :=
     { toFun := fun x ↦
-        ⟨if hxB : x.1 ∈ B then .inl (eB.symm ⟨x.1, hxB⟩)
-          else .inr (eC.symm ⟨x.1, x.2, hxB⟩), Set.mem_univ _⟩
+        ⟨if hxB : x.val ∈ B then .inl (eB.symm ⟨x.val, hxB⟩)
+          else .inr (eC.symm ⟨x.val, x.property, hxB⟩), Set.mem_univ _⟩
       invFun := fun y ↦
-        match y.1 with
-        | .inl i => ⟨(eB i).1, hBE (eB i).2⟩
-        | .inr j => ⟨(eC j).1, (eC j).2.1⟩
+        match y.val with
+        | .inl i => ⟨(eB i).val, hBE (eB i).property⟩
+        | .inr j => ⟨(eC j).val, (eC j).property.1⟩
       left_inv := fun x ↦ by
-        by_cases hxB : x.1 ∈ B <;> simp [hxB]
+        by_cases hxB : x.val ∈ B <;> simp [hxB]
       right_inv := fun y ↦ by
         rcases y with ⟨i | j, hy⟩
-        · simp [(eB i).2]
+        · simp [(eB i).property]
         · apply Subtype.ext
-          simp only [(eC j).2.2, ↓reduceDIte]
+          simp only [(eC j).property.2, ↓reduceDIte]
           exact congrArg Sum.inr (eC.symm_apply_apply j) }
   let vS : α → S := fun x ↦ if hx : x ∈ M.E then ⟨v x, hspan_mem x hx⟩ else 0
   have hM_vS : M = vectorMatroid (ZMod 2) vS M.E := by
@@ -210,26 +214,26 @@ private lemma exists_isIso_standardBinaryMatroid {α : Type u} {M : Matroid α} 
       refine ext_indep rfl fun I hIE ↦ ?_
       rw [vectorMatroid_ground] at hIE
       rw [vectorMatroid_indep_iff, vectorMatroid_indep_iff, and_iff_right hIE, and_iff_right hIE]
-      have hcomp : (fun x : I ↦ v x.1) = S.subtype ∘ (fun x : I ↦ vS x.1) := by
-        ext x; simp [vS, hIE x.2]
-      change LinearIndependent (ZMod 2) (fun x : I ↦ v x.1) ↔
-        LinearIndependent (ZMod 2) (fun x : I ↦ vS x.1)
+      have hcomp : (fun x : I ↦ v x.val) = S.subtype ∘ (fun x : I ↦ vS x.val) := by
+        ext x; simp [vS, hIE x.property]
+      change LinearIndependent (ZMod 2) (fun x : I ↦ v x.val) ↔
+        LinearIndependent (ZMod 2) (fun x : I ↦ vS x.val)
       rw [hcomp, LinearMap.linearIndependent_iff S.subtype S.ker_subtype]
     exact hv.trans hvE
   suffices h : (vectorMatroid (ZMod 2) vS M.E).IsIso (standardBinaryMatroid A) by
     rwa [← hM_vS] at h
   refine ⟨vectorMatroid_iso_of_equiv_linearMap e φ.toLinearMap φ.injective fun x ↦ ?_⟩
-  by_cases hxB : x.1 ∈ B
-  · have h1 : (e x).1 = .inl (eB.symm ⟨x.1, hxB⟩) := by simp [e, hxB]
+  by_cases hxB : x.val ∈ B
+  · have h1 : (e x).val = .inl (eB.symm ⟨x.val, hxB⟩) := by simp [e, hxB]
     rw [h1]
-    have hx_eq : vS x.1 = bvec (eB.symm ⟨x.1, hxB⟩) := by
-      apply Subtype.ext; simp [vS, x.2, bvec]
+    have hx_eq : vS x.val = bvec (eB.symm ⟨x.val, hxB⟩) := by
+      apply Subtype.ext; simp [vS, x.property, bvec]
     rw [hx_eq]
-    simpa [standardBinaryVec] using (hφ_bvec (eB.symm ⟨x.1, hxB⟩)).symm
-  · have h1 : (e x).1 = .inr (eC.symm ⟨x.1, x.2, hxB⟩) := by simp [e, hxB]
+    simpa [standardBinaryVec] using (hφ_bvec (eB.symm ⟨x.val, hxB⟩)).symm
+  · have h1 : (e x).val = .inr (eC.symm ⟨x.val, x.property, hxB⟩) := by simp [e, hxB]
     rw [h1]
     ext i
-    simp [standardBinaryVec, A, vS, x.2]
+    simp [standardBinaryVec, A, vS, x.property]
 
 end StandardBinary
 
@@ -287,13 +291,13 @@ private lemma standardBinaryMatroid_iso_pivot {m n : ℕ}
   · by_cases hkp : k = p
     · subst hkp
       ext i
-      have hsw : (e ⟨.inl k, Set.mem_univ _⟩).1 = .inr q := by simp [e, sw]
+      have hsw : (e ⟨.inl k, Set.mem_univ _⟩).val = .inr q := by simp [e, sw]
       rw [hsw]
       by_cases hik : i = k
       · subst hik; simp [standardBinaryVec, T, hpq]
       · simp [standardBinaryVec, T, hik]
     · ext i
-      have hsw : (e ⟨.inl k, Set.mem_univ _⟩).1 = .inl k := by
+      have hsw : (e ⟨.inl k, Set.mem_univ _⟩).val = .inl k := by
         simp [e, sw, Equiv.swap_apply_of_ne_of_ne (fun h ↦ hkp (Sum.inl.inj h)) Sum.inl_ne_inr]
       rw [hsw]
       by_cases hik : i = p
@@ -302,7 +306,7 @@ private lemma standardBinaryMatroid_iso_pivot {m n : ℕ}
   · by_cases hjq : j = q
     · subst hjq
       ext i
-      have hsw : (e ⟨.inr j, Set.mem_univ _⟩).1 = .inl p := by simp [e, sw]
+      have hsw : (e ⟨.inr j, Set.mem_univ _⟩).val = .inl p := by simp [e, sw]
       rw [hsw]
       by_cases hip : i = p
       · subst hip; simp [standardBinaryVec, T, binPivot_apply_self, hpq]
@@ -311,7 +315,7 @@ private lemma standardBinaryMatroid_iso_pivot {m n : ℕ}
           Pi.single_eq_of_ne hip, hpq, mul_one]
         exact (zmod2_add_self (A i j)).symm
     · ext i
-      have hsw : (e ⟨.inr j, Set.mem_univ _⟩).1 = .inr j := by
+      have hsw : (e ⟨.inr j, Set.mem_univ _⟩).val = .inr j := by
         simp [e, sw, Equiv.swap_apply_of_ne_of_ne Sum.inr_ne_inl (fun h ↦ hjq (Sum.inr.inj h))]
       rw [hsw]
       by_cases hip : i = p
@@ -371,7 +375,7 @@ private lemma dual_standard_base_imp {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZM
     omega
   have hliB : LinearIndepOn (ZMod 2) v B := (vectorMatroid_indep_iff.mp hB.indep).2
   let T : (Fin n → ZMod 2) →ₗ[ZMod 2] (↑Bᶜ → ZMod 2) :=
-    { toFun := fun y e ↦ dotProduct (u e.1) y
+    { toFun := fun y e ↦ dotProduct (u e.val) y
       map_add' := fun y₁ y₂ ↦ by ext e; simp [dotProduct_add]
       map_smul' := fun c y ↦ by ext e; simp [dotProduct_smul] }
   have hT_inj : Injective T := by
@@ -395,17 +399,17 @@ private lemma dual_standard_base_imp {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZM
         simp only [Pi.smul_apply, smul_eq_mul, hdot_j, v, standardBinaryVec, Sum.elim_inr,
           mul_comm]
       rw [hL, hR, zmod2_add_self]; rfl
-    have hsum_B : ∑ e : B, dotProduct (u e.1) y • v e.1 = 0 := by
+    have hsum_B : ∑ e : B, dotProduct (u e.val) y • v e.val = 0 := by
       rw [← hsum_all]
       rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter (· ∈ B))) (fun e _ he ↦ by
         have heBc : e ∈ Bᶜ := by simpa using he
         rw [hzero_Bc e heBc, zero_smul])]
-      exact Finset.sum_bij (fun (x : B) _ ↦ x.1) (fun x _ ↦ by simp [x.2])
+      exact Finset.sum_bij (fun (x : B) _ ↦ x.val) (fun x _ ↦ by simp [x.property])
         (fun a _ b _ h ↦ Subtype.ext h)
         (fun z hz ↦ ⟨⟨z, by simpa using hz⟩, Finset.mem_univ _, rfl⟩)
         (fun _ _ ↦ rfl)
-    have hzero_B : ∀ e : B, dotProduct (u e.1) y = 0 := fun e ↦
-      (Fintype.linearIndependent_iff.mp hliB) (fun x : B ↦ dotProduct (u x.1) y) hsum_B e
+    have hzero_B : ∀ e : B, dotProduct (u e.val) y = 0 := fun e ↦
+      (Fintype.linearIndependent_iff.mp hliB) (fun x : B ↦ dotProduct (u x.val) y) hsum_B e
     ext j
     have hdot_j : dotProduct (u (.inr j)) y = y j := by
       simp [u, dotProduct, Pi.single_apply]
@@ -422,12 +426,12 @@ private lemma dual_standard_base_imp {m n : ℕ} (A : Matrix (Fin m) (Fin n) (ZM
     rw [LinearIndepOn, Fintype.linearIndependent_iff]
     intro c hc e₀
     obtain ⟨y, hy⟩ := hT_surj (Pi.single e₀ 1)
-    have hcalc : ∑ e : ↑Bᶜ, c e * dotProduct (u e.1) y = 0 := by
-      have hdot0 : dotProduct (∑ e : ↑Bᶜ, c e • u e.1) y = 0 := by rw [hc, zero_dotProduct]
+    have hcalc : ∑ e : ↑Bᶜ, c e * dotProduct (u e.val) y = 0 := by
+      have hdot0 : dotProduct (∑ e : ↑Bᶜ, c e • u e.val) y = 0 := by rw [hc, zero_dotProduct]
       rw [← hdot0, sum_dotProduct]
       refine Finset.sum_congr rfl fun e _ ↦ ?_
       rw [smul_dotProduct, smul_eq_mul]
-    have heval : ∀ e : ↑Bᶜ, dotProduct (u e.1) y =
+    have heval : ∀ e : ↑Bᶜ, dotProduct (u e.val) y =
         (Pi.single e₀ (1 : ZMod 2) : ↑Bᶜ → ZMod 2) e := fun e ↦ by
       simpa [T] using congrFun hy e
     simp only [heval, Pi.single_apply, mul_ite, mul_one, mul_zero,
@@ -478,8 +482,8 @@ private lemma standardBinaryMatroid_iso_transpose {m n : ℕ}
           ((Equiv.Set.univ _).trans (sw.trans (Equiv.Set.univ _).symm))
           LinearMap.id injective_id fun x ↦ by
             rcases x with ⟨j | i, _⟩ <;> ext k <;> simp [sw, u', standardBinaryVec]
-      have h1 : ∀ z, (hsw_iso.toEquiv z).1 = sw z.1 := fun _ ↦ rfl
-      have h2 : ∀ z, (hsw_iso2.toEquiv z).1 = sw z.1 := fun _ ↦ rfl
+      have h1 : ∀ z, (hsw_iso.toEquiv z).val = sw z.val := fun _ ↦ rfl
+      have h2 : ∀ z, (hsw_iso2.toEquiv z).val = sw z.val := fun _ ↦ rfl
       have himg_eq : hsw_iso2.image (hsw_iso.symm.image B)ᶜ = Bᶜ := by
         ext x
         constructor
@@ -494,7 +498,7 @@ private lemma standardBinaryMatroid_iso_transpose {m n : ℕ}
           refine ⟨⟨x, Set.mem_univ _⟩, ⟨⟨sw.symm x, Set.mem_univ _⟩, ?_, ?_⟩, rfl⟩
           · rintro ⟨⟨y, _⟩, ⟨⟨b, _⟩, hbB, hby⟩, hy_eq⟩
             have hbx : b = x := by
-              have hval := congrArg (fun t ↦ (hsw_iso.toEquiv t).1) hby
+              have hval := congrArg (fun t ↦ (hsw_iso.toEquiv t).val) hby
               simp only [Iso.symm_toEquiv, Equiv.apply_symm_apply, h1] at hval
               have hy' : y = sw.symm x := hy_eq
               rw [hval, hy', Equiv.apply_symm_apply]
@@ -551,17 +555,17 @@ private lemma standardBinaryMatroid_hasIsoMinor_submatrix {m₁ n₁ m₂ n₂ :
     LinearMap.ker_eq_bot.mp (Submodule.ker_liftQ_eq_bot' W π hker)
   let e : ((Set.univ \ C) \ D : Set (Fin m₂ ⊕ Fin n₂)) ≃ (Set.univ : Set (Fin m₁ ⊕ Fin n₁)) :=
     { toFun := fun x ↦
-        match hx : x.1 with
+        match hx : x.val with
         | .inl i =>
           have hi : i ∈ Set.range f := by
-            by_contra hni; exact x.2.1.2 ⟨i, hx, hni⟩
+            by_contra hni; exact x.property.1.2 ⟨i, hx, hni⟩
           ⟨.inl hi.choose, Set.mem_univ _⟩
         | .inr j =>
           have hj : j ∈ Set.range g := by
-            by_contra hnj; exact x.2.2 ⟨j, hx, hnj⟩
+            by_contra hnj; exact x.property.2 ⟨j, hx, hnj⟩
           ⟨.inr hj.choose, Set.mem_univ _⟩
       invFun := fun y ↦
-        match y.1 with
+        match y.val with
         | .inl a => ⟨.inl (f a), ⟨Set.mem_univ _, fun ⟨i, h, hni⟩ ↦
             hni ⟨a, Sum.inl.inj h⟩⟩, fun ⟨_, h, _⟩ ↦ Sum.inl_ne_inr h⟩
         | .inr b => ⟨.inr (g b), ⟨Set.mem_univ _, fun ⟨_, h, _⟩ ↦ Sum.inr_ne_inl h⟩,
@@ -592,7 +596,7 @@ private lemma standardBinaryMatroid_hasIsoMinor_submatrix {m₁ n₁ m₂ n₂ :
   rcases x with ⟨i | j, hx⟩
   · have hi : i ∈ Set.range f := by
       by_contra hni; exact hx.1.2 ⟨i, rfl, hni⟩
-    have heq : (e ⟨.inl i, hx⟩).1 = .inl hi.choose := rfl
+    have heq : (e ⟨.inl i, hx⟩).val = .inl hi.choose := rfl
     rw [heq]
     ext a
     change (Pi.single hi.choose (1 : ZMod 2) : Fin m₁ → ZMod 2) a =
@@ -607,7 +611,7 @@ private lemma standardBinaryMatroid_hasIsoMinor_submatrix {m₁ n₁ m₂ n₂ :
       simp [ha, hne]
   · have hj : j ∈ Set.range g := by
       by_contra hnj; exact hx.2 ⟨j, rfl, hnj⟩
-    have heq : (e ⟨.inr j, hx⟩).1 = .inr hj.choose := rfl
+    have heq : (e ⟨.inr j, hx⟩).val = .inr hj.choose := rfl
     rw [heq]
     ext a
     change (A.submatrix f g) a hj.choose =
@@ -723,16 +727,16 @@ public theorem exists_isTotallyUnimodular_of_isBinary_not_fano {α : Type u} {M 
   have hC0_TU : C0.IsTotallyUnimodular :=
     (Matrix.fromCols_replicateCol0_isTotallyUnimodular_iff C).mpr hCTU
   let colMap : α → (Fin m ⊕ Fin n) ⊕ Unit := fun x ↦
-    if hx : x ∈ M.E then .inl (e.toEquiv ⟨x, hx⟩).1 else .inr ()
+    if hx : x ∈ M.E then .inl (e.toEquiv ⟨x, hx⟩).val else .inr ()
   let A_Z : Matrix (Fin m) α ℤ := C0.submatrix id colMap
   have hAZ_TU : A_Z.IsTotallyUnimodular := hC0_TU.submatrix id colMap
   have hcast : ∀ (x : α) (hx : x ∈ M.E),
-      (fun i ↦ (A_Z i x : ZMod 2)) = standardBinaryVec A (e.toEquiv ⟨x, hx⟩).1 := by
+      (fun i ↦ (A_Z i x : ZMod 2)) = standardBinaryVec A (e.toEquiv ⟨x, hx⟩).val := by
     intro x hx
     ext i
     simp only [A_Z, submatrix_apply, id_eq, colMap, hx, ↓reduceDIte, C0, Matrix.fromCols_apply_inl,
       C]
-    cases h : (e.toEquiv ⟨x, hx⟩).1 with
+    cases h : (e.toEquiv ⟨x, hx⟩).val with
     | inl k =>
       simp only [Matrix.fromCols_apply_inl, Matrix.one_apply, standardBinaryVec, Sum.elim_inl,
         Pi.single_apply]
@@ -748,29 +752,30 @@ public theorem exists_isTotallyUnimodular_of_isBinary_not_fano {α : Type u} {M 
     change (vectorMatroid (ZMod 2) (standardBinaryVec A) Set.univ).Indep (e.image I) ↔ _
     rw [vectorMatroid_indep_iff, and_iff_right (Set.subset_univ _)]
     let g : I ≃ ↑(e.image I) :=
-      { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.1, hIE x.2⟩).1, by
+      { toFun := fun x ↦ ⟨(e.toEquiv ⟨x.val, hIE x.property⟩).val, by
           rw [Iso.image_def]
-          exact ⟨e.toEquiv ⟨x.1, hIE x.2⟩, ⟨⟨x.1, hIE x.2⟩, x.2, rfl⟩, rfl⟩⟩
-        invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.1, Set.mem_univ _⟩).1, by
-          obtain ⟨_, ⟨⟨a, haM⟩, haI, rfl⟩, hval⟩ := y.2
-          have hsub : (⟨y.1, Set.mem_univ _⟩ : (standardBinaryMatroid A).E) =
+          exact ⟨e.toEquiv ⟨x.val, hIE x.property⟩, ⟨⟨x.val, hIE x.property⟩, x.property, rfl⟩,
+              rfl⟩⟩
+        invFun := fun y ↦ ⟨(e.toEquiv.symm ⟨y.val, Set.mem_univ _⟩).val, by
+          obtain ⟨_, ⟨⟨a, haM⟩, haI, rfl⟩, hval⟩ := y.property
+          have hsub : (⟨y.val, Set.mem_univ _⟩ : (standardBinaryMatroid A).E) =
               e.toEquiv ⟨a, haM⟩ := Subtype.ext hval.symm
-          have ha_eq : (e.toEquiv.symm ⟨y.1, Set.mem_univ _⟩).1 = a := by
+          have ha_eq : (e.toEquiv.symm ⟨y.val, Set.mem_univ _⟩).val = a := by
             rw [hsub, Equiv.symm_apply_apply]
           exact ha_eq ▸ haI⟩
         left_inv := fun x ↦ by
           apply Subtype.ext
           dsimp only
-          have h : (⟨(e.toEquiv ⟨x.1, hIE x.2⟩).1, Set.mem_univ _⟩ :
-              (standardBinaryMatroid A).E) = e.toEquiv ⟨x.1, hIE x.2⟩ := rfl
+          have h : (⟨(e.toEquiv ⟨x.val, hIE x.property⟩).val, Set.mem_univ _⟩ :
+              (standardBinaryMatroid A).E) = e.toEquiv ⟨x.val, hIE x.property⟩ := rfl
           rw [h, Equiv.symm_apply_apply]
         right_inv := fun y ↦ by apply Subtype.ext; simp }
-    have hfn : (fun x : I ↦ (fun i ↦ (A_Z i x.1 : ZMod 2))) =
-        (fun y : ↑(e.image I) ↦ standardBinaryVec A y.1) ∘ g := by
+    have hfn : (fun x : I ↦ (fun i ↦ (A_Z i x.val : ZMod 2))) =
+        (fun y : ↑(e.image I) ↦ standardBinaryVec A y.val) ∘ g := by
       ext x i
-      exact congrFun (hcast x.1 (hIE x.2)) i
-    change LinearIndependent (ZMod 2) (fun y : ↑(e.image I) ↦ standardBinaryVec A y.1) ↔
-      LinearIndependent (ZMod 2) (fun x : I ↦ (fun i ↦ (A_Z i x.1 : ZMod 2)))
+      exact congrFun (hcast x.val (hIE x.property)) i
+    change LinearIndependent (ZMod 2) (fun y : ↑(e.image I) ↦ standardBinaryVec A y.val) ↔
+      LinearIndependent (ZMod 2) (fun x : I ↦ (fun i ↦ (A_Z i x.val : ZMod 2)))
     rw [hfn, linearIndependent_equiv g]
   refine ⟨m, A_Z, hAZ_TU, ?_⟩
   exact hM_mod2.trans (vectorMatroid_int_eq_of_isTotallyUnimodular hAZ_TU M.E (ZMod 2)).symm

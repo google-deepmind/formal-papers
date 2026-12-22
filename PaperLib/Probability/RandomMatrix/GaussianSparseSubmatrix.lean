@@ -22,6 +22,12 @@ This module defines the `s`-sparse column-submatrix Euclidean operator norm
 `Matrix.sparseSubmatrixOpNorm`, proves its deterministic norm, submatrix, diagonal-mask, and
 `1`-Lipschitz Frobenius properties, establishes Sudakov–Fernique Gaussian expectation bounds via
 cutoff tail integration, and derives Gaussian Lipschitz concentration tails.
+
+## References
+
+* Dave Van Veen, Ajil Jalal, Mahdi Soltanolkotabi, Eric Price, Sriram Vishwanath, et al.,
+  *Compressed Sensing with Deep Image Prior and Learned Regularization*, arXiv:1806.06438 (2018)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -43,31 +49,31 @@ def sparseSubmatrixOpNorm {m d : Type*} [Fintype m] [Fintype d] [DecidableEq d]
     (V : Matrix m d ℝ) (s : ℕ) : ℝ :=
   (Finset.univ.filter fun S : Finset d ↦ S.card ≤ s).sup'
     ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
-    fun S ↦ ‖(V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖
+    fun S ↦ ‖(V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖
 
 /-- Definitional unfolding of `Matrix.sparseSubmatrixOpNorm`. -/
 theorem sparseSubmatrixOpNorm_def {m d : Type*} [Fintype m] [Fintype d] [DecidableEq d]
     (V : Matrix m d ℝ) (s : ℕ) :
     sparseSubmatrixOpNorm V s = (Finset.univ.filter fun S : Finset d ↦ S.card ≤ s).sup'
       ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
-      fun S ↦ ‖(V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖ := by
+      fun S ↦ ‖(V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖ := by
   rfl
 
 /-- Every sparse submatrix operator norm is nonnegative. -/
 theorem sparseSubmatrixOpNorm_nonneg {m d : Type*} [Fintype m] [Fintype d] [DecidableEq d]
     (V : Matrix m d ℝ) (s : ℕ) : 0 ≤ sparseSubmatrixOpNorm V s := by
   rw [sparseSubmatrixOpNorm_def]; exact (norm_nonneg _).trans (Finset.le_sup' (f := fun S :
-    Finset d ↦ ‖(V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖)
+    Finset d ↦ ‖(V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖)
     (Finset.mem_filter.mpr ⟨Finset.mem_univ ∅, by simp⟩))
 
 /-- Any column submatrix of cardinality at most `s` has Euclidean operator norm at most
 `Matrix.sparseSubmatrixOpNorm V s`. -/
 theorem opNorm_submatrix_le_sparseSubmatrixOpNorm {m d : Type*} [Fintype m] [Fintype d]
     [DecidableEq d] (V : Matrix m d ℝ) {s : ℕ} {S : Finset d} (hS : S.card ≤ s) :
-    ‖(V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖ ≤
+    ‖(V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖ ≤
       sparseSubmatrixOpNorm V s := by
   rw [sparseSubmatrixOpNorm_def]; exact Finset.le_sup' (f := fun T : Finset d ↦
-    ‖(V.submatrix id (fun j : T ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖)
+    ‖(V.submatrix id (fun j : T ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖)
     (Finset.mem_filter.mpr ⟨Finset.mem_univ S, hS⟩)
 
 /-- For `s = 0`, the sparse submatrix operator norm vanishes identically. -/
@@ -78,7 +84,7 @@ theorem opNorm_submatrix_le_sparseSubmatrixOpNorm {m d : Type*} [Fintype m] [Fin
   have hSe : S = ∅ :=
     Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero (Finset.mem_filter.mp hS).2)
   subst hSe
-  rw [show (V.submatrix id (fun j : (∅ : Finset d) ↦ j.1)).toEuclideanLin.toContinuousLinearMap =
+  rw [show (V.submatrix id (fun j : (∅ : Finset d) ↦ j.val)).toEuclideanLin.toContinuousLinearMap =
     0 by ext v i; rw [Subsingleton.elim v 0, map_zero, zero_apply], norm_zero]
 
 /-- The sparse submatrix operator norm of the zero matrix vanishes. -/
@@ -86,14 +92,14 @@ theorem opNorm_submatrix_le_sparseSubmatrixOpNorm {m d : Type*} [Fintype m] [Fin
     [DecidableEq d] (s : ℕ) : sparseSubmatrixOpNorm (0 : Matrix m d ℝ) s = 0 := by
   refine le_antisymm ?_ (sparseSubmatrixOpNorm_nonneg 0 s)
   rw [sparseSubmatrixOpNorm_def]; refine Finset.sup'_le _ _ fun S _ ↦ ?_
-  rw [show (0 : Matrix m d ℝ).submatrix id (fun j : S ↦ j.1) = 0 from rfl,
+  rw [show (0 : Matrix m d ℝ).submatrix id (fun j : S ↦ j.val) = 0 from rfl,
     map_zero, map_zero, norm_zero]
 
 /-- Negating a matrix leaves its sparse submatrix operator norm unchanged. -/
 @[simp] theorem sparseSubmatrixOpNorm_neg {m d : Type*} [Fintype m] [Fintype d] [DecidableEq d]
     (V : Matrix m d ℝ) (s : ℕ) : sparseSubmatrixOpNorm (-V) s = sparseSubmatrixOpNorm V s := by
   simp only [sparseSubmatrixOpNorm_def]; congr 1; funext S
-  rw [show (-V).submatrix id (fun j : S ↦ j.1) = -(V.submatrix id (fun j : S ↦ j.1)) from rfl,
+  rw [show (-V).submatrix id (fun j : S ↦ j.val) = -(V.submatrix id (fun j : S ↦ j.val)) from rfl,
     map_neg, map_neg, norm_neg]
 
 /-- Scaling a matrix by `c : ℝ` scales its sparse submatrix operator norm by `|c|`. -/
@@ -103,26 +109,26 @@ theorem opNorm_submatrix_le_sparseSubmatrixOpNorm {m d : Type*} [Fintype m] [Fin
   let ℱ := Finset.univ.filter fun S : Finset d ↦ S.card ≤ s
   have hℱ : ℱ.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simp⟩⟩
   have hn (S : Finset d) : ‖((c • V).submatrix id
-      (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖ =
-      |c| * ‖(V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖ := by
-    rw [show (c • V).submatrix id (fun j : S ↦ j.1) = c • V.submatrix id (fun j : S ↦ j.1)
+      (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖ =
+      |c| * ‖(V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖ := by
+    rw [show (c • V).submatrix id (fun j : S ↦ j.val) = c • V.submatrix id (fun j : S ↦ j.val)
       from rfl, map_smul, map_smul, norm_smul, Real.norm_eq_abs]
   simp only [sparseSubmatrixOpNorm_def, hn]
   obtain ⟨S, hS, heq⟩ := Finset.exists_mem_eq_sup' hℱ fun T : Finset d ↦
-    ‖(V.submatrix id (fun j : T ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖
+    ‖(V.submatrix id (fun j : T ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖
   refine le_antisymm (Finset.sup'_le hℱ _ fun T hT ↦ mul_le_mul_of_nonneg_left (Finset.le_sup'
     (f := fun U : Finset d ↦ ‖(V.submatrix id
-      (fun j : U ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖) hT) (abs_nonneg c)) ?_
+      (fun j : U ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖) hT) (abs_nonneg c)) ?_
   rw [heq]; exact Finset.le_sup' (f := fun U : Finset d ↦
-    |c| * ‖(V.submatrix id (fun j : U ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖) hS
+    |c| * ‖(V.submatrix id (fun j : U ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖) hS
 
 /-- Triangle inequality for the sparse submatrix operator norm. -/
 theorem sparseSubmatrixOpNorm_add_le {m d : Type*} [Fintype m] [Fintype d] [DecidableEq d]
     (V W : Matrix m d ℝ) (s : ℕ) :
     sparseSubmatrixOpNorm (V + W) s ≤ sparseSubmatrixOpNorm V s + sparseSubmatrixOpNorm W s := by
   rw [sparseSubmatrixOpNorm_def]; refine Finset.sup'_le _ _ fun S hS ↦ ?_
-  rw [show (V + W).submatrix id (fun j : S ↦ j.1) = V.submatrix id (fun j : S ↦ j.1) +
-    W.submatrix id (fun j : S ↦ j.1) from rfl, map_add, map_add]
+  rw [show (V + W).submatrix id (fun j : S ↦ j.val) = V.submatrix id (fun j : S ↦ j.val) +
+    W.submatrix id (fun j : S ↦ j.val) from rfl, map_add, map_add]
   exact (norm_add_le _ _).trans (add_le_add (opNorm_submatrix_le_sparseSubmatrixOpNorm V
     (Finset.mem_filter.mp hS).2) (opNorm_submatrix_le_sparseSubmatrixOpNorm W
     (Finset.mem_filter.mp hS).2))
@@ -161,16 +167,16 @@ theorem opNorm_submatrix_of_injective_le_sparseSubmatrixOpNorm {m d ι : Type*} 
   have hS : S.card ≤ s := by rwa [Finset.card_image_of_injective _ hf, Finset.card_univ]
   let e : ι ≃ S :=
     { toFun := fun i ↦ ⟨f i, Finset.mem_image_of_mem f (Finset.mem_univ i)⟩
-      invFun := fun j ↦ Classical.choose (Finset.mem_image.mp j.2)
+      invFun := fun j ↦ Classical.choose (Finset.mem_image.mp j.property)
       left_inv := fun i ↦ hf (Classical.choose_spec (Finset.mem_image.mp
         (Finset.mem_image_of_mem f (Finset.mem_univ i)))).2
-      right_inv := fun j ↦ Subtype.ext (Classical.choose_spec (Finset.mem_image.mp j.2)).2 }
-  exact (opNorm_submatrix_le_of_equiv V f (fun j : S ↦ j.1) e fun _ ↦ rfl).trans
+      right_inv := fun j ↦ Subtype.ext (Classical.choose_spec (Finset.mem_image.mp j.property)).2 }
+  exact (opNorm_submatrix_le_of_equiv V f (fun j : S ↦ j.val) e fun _ ↦ rfl).trans
     (opNorm_submatrix_le_sparseSubmatrixOpNorm V hS)
 
 private lemma opNorm_submatrix_le_opNorm {m d : Type*} [Fintype m] [Fintype d] [DecidableEq d]
     (V : Matrix m d ℝ) (S : Finset d) :
-    ‖(V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap‖ ≤
+    ‖(V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap‖ ≤
       ‖V.toEuclideanLin.toContinuousLinearMap‖ := by
   refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun w ↦ ?_
   let v : EuclideanSpace ℝ d := WithLp.toLp 2 fun j ↦ if hj : j ∈ S then w.ofLp ⟨j, hj⟩ else 0
@@ -178,13 +184,13 @@ private lemma opNorm_submatrix_le_opNorm {m d : Type*} [Fintype m] [Fintype d] [
     rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq,
       EuclideanSpace.real_norm_sq_eq, ← Finset.sum_subset (Finset.subset_univ S)
         fun j _ hj ↦ by simp [v, hj], ← Finset.sum_coe_sort S fun j ↦ v.ofLp j ^ 2]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp [v, j.2]
-  have hvec : (V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin w = V.toEuclideanLin v := by
+    exact Finset.sum_congr rfl fun j _ ↦ by simp [v, j.property]
+  have hvec : (V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin w = V.toEuclideanLin v := by
     ext i; simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.submatrix_apply,
       id_eq]; rw [← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ by simp [v, hj],
       ← Finset.sum_coe_sort S fun j ↦ V i j * v.ofLp j]
-    exact Finset.sum_congr rfl fun j _ ↦ by simp [v, j.2]
-  change ‖(V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin w‖ ≤ _; rw [hvec, ← hv]
+    exact Finset.sum_congr rfl fun j _ ↦ by simp [v, j.property]
+  change ‖(V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin w‖ ≤ _; rw [hvec, ← hv]
   exact V.toEuclideanLin.toContinuousLinearMap.le_opNorm v
 
 /-- The sparse submatrix operator norm is always at most the full Euclidean operator norm. -/
@@ -200,8 +206,8 @@ theorem sparseSubmatrixOpNorm_eq_opNorm_of_card_le {m d : Type*} [Fintype m] [Fi
     sparseSubmatrixOpNorm V s = ‖V.toEuclideanLin.toContinuousLinearMap‖ := by
   refine le_antisymm (sparseSubmatrixOpNorm_le_opNorm V s) ?_
   let e : d ≃ (Finset.univ : Finset d) :=
-    ⟨fun j ↦ ⟨j, Finset.mem_univ j⟩, fun j ↦ j.1, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  exact (opNorm_submatrix_le_of_equiv V id (fun j : (Finset.univ : Finset d) ↦ j.1) e
+    ⟨fun j ↦ ⟨j, Finset.mem_univ j⟩, fun j ↦ j.val, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  exact (opNorm_submatrix_le_of_equiv V id (fun j : (Finset.univ : Finset d) ↦ j.val) e
     fun _ ↦ rfl).trans (opNorm_submatrix_le_sparseSubmatrixOpNorm V (S := Finset.univ)
       (by simpa [Finset.card_univ] using hds))
 
@@ -217,18 +223,18 @@ theorem opNorm_mul_diagonal_le_sparseSubmatrixOpNorm {m d : Type*} [Fintype m] [
   let S : Finset d := (Set.toFinite {j | mask j ≠ 0}).toFinset
   have hS : S.card ≤ s := by simpa [S, Set.ncard_eq_toFinset_card'] using hsupp
   refine ContinuousLinearMap.opNorm_le_bound _ (sparseSubmatrixOpNorm_nonneg V s) fun v ↦ ?_
-  let w : EuclideanSpace ℝ S := WithLp.toLp 2 fun j : S ↦ mask j.1 * v.ofLp j.1
+  let w : EuclideanSpace ℝ S := WithLp.toLp 2 fun j : S ↦ mask j.val * v.ofLp j.val
   have hw : ‖w‖ ≤ ‖v‖ := by
     rw [← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), EuclideanSpace.real_norm_sq_eq,
       EuclideanSpace.real_norm_sq_eq]
-    calc ∑ j : S, w.ofLp j ^ 2 ≤ ∑ j : S, v.ofLp j.1 ^ 2 := Finset.sum_le_sum fun j _ ↦ by
-          have h1 : mask j.1 ^ 2 ≤ 1 := by nlinarith [abs_le.mp (hmask j.1)]
-          dsimp [w]; nlinarith [sq_nonneg (v.ofLp j.1)]
+    calc ∑ j : S, w.ofLp j ^ 2 ≤ ∑ j : S, v.ofLp j.val ^ 2 := Finset.sum_le_sum fun j _ ↦ by
+          have h1 : mask j.val ^ 2 ≤ 1 := by nlinarith [abs_le.mp (hmask j.val)]
+          dsimp [w]; nlinarith [sq_nonneg (v.ofLp j.val)]
       _ = ∑ j ∈ S, v.ofLp j ^ 2 := Finset.sum_coe_sort S fun j ↦ v.ofLp j ^ 2
       _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ S)
           fun _ _ _ ↦ sq_nonneg _
   have hvec : (V * Matrix.diagonal mask).toEuclideanLin v =
-      (V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin w := by
+      (V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin w := by
     ext i; simp only [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, Matrix.mul_diagonal,
       Matrix.submatrix_apply, id_eq, w]
     rw [← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ by
@@ -236,7 +242,7 @@ theorem opNorm_mul_diagonal_le_sparseSubmatrixOpNorm {m d : Type*} [Fintype m] [
         simp [hj0], ← Finset.sum_coe_sort S fun j ↦ V i j * mask j * v.ofLp j]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   change ‖(V * Matrix.diagonal mask).toEuclideanLin v‖ ≤ _; rw [hvec]
-  exact ((V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap.le_opNorm
+  exact ((V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap.le_opNorm
     w).trans (mul_le_mul (opNorm_submatrix_le_sparseSubmatrixOpNorm V hS) hw (norm_nonneg w)
     (sparseSubmatrixOpNorm_nonneg V s))
 
@@ -547,7 +553,7 @@ theorem integral_sparseSubmatrixOpNorm_le_cutoff {n d s : ℕ} (hs : 1 ≤ s) (h
     have hz (V : Matrix (Fin 0) (Fin d) ℝ) : Matrix.sparseSubmatrixOpNorm V s = 0 := by
       refine le_antisymm ?_ (Matrix.sparseSubmatrixOpNorm_nonneg V s)
       rw [Matrix.sparseSubmatrixOpNorm_def]; refine Finset.sup'_le _ _ fun S _ ↦ ?_
-      rw [show (V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin.toContinuousLinearMap = 0 by
+      rw [show (V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin.toContinuousLinearMap = 0 by
         ext v i; exact Fin.elim0 i, norm_zero]
     simp_rw [hz, integral_zero]; exact hRHS_nn
   have hn_pos : 0 < n := Nat.pos_of_ne_zero hn
@@ -606,19 +612,19 @@ theorem integral_sparseSubmatrixOpNorm_le_cutoff {n d s : ℕ} (hs : 1 ≤ s) (h
     have hSW_ne : SW.Nonempty := ⟨⟨hℱ_ne.choose, hW₀.2.2.choose⟩,
       Finset.mem_sigma.mpr ⟨hℱ_ne.choose_spec, hW₀.2.2.choose_spec⟩⟩
     let I := ↥(U ×ˢ SW); have : Nonempty I := (hU_ne.product hSW_ne).coe_sort
-    let xVec : I → Fin n → ℝ := fun p ↦ p.1.1.ofLp
-    let yVec : I → Fin d → ℝ := fun p j ↦ if hj : j ∈ p.1.2.1 then p.1.2.2.ofLp ⟨j, hj⟩ else 0
+    let xVec : I → Fin n → ℝ := fun p ↦ p.val.1.ofLp
+    let yVec : I → Fin d → ℝ := fun p j ↦ if hj : j ∈ p.val.2.1 then p.val.2.2.ofLp ⟨j, hj⟩ else 0
     have hnx (p : I) : ‖WithLp.toLp 2 (xVec p)‖ = 1 :=
-      mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.2).1)
+      mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.property).1)
     have hny (p : I) : ‖WithLp.toLp 2 (yVec p)‖ = 1 := by
-      have hpSW := Finset.mem_sigma.mp (Finset.mem_product.mp p.2).2
-      have hw1 : ‖p.1.2.2‖ = 1 :=
+      have hpSW := Finset.mem_sigma.mp (Finset.mem_product.mp p.property).2
+      have hw1 : ‖p.val.2.2‖ = 1 :=
         mem_sphere_zero_iff_norm.mp ((hW_prop _ (Finset.mem_filter.mp hpSW.1).2.1).1 hpSW.2)
       rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, one_pow, EuclideanSpace.real_norm_sq_eq,
-        ← Finset.sum_subset (Finset.subset_univ p.1.2.1) fun j _ hj ↦ by simp [yVec, hj],
-        ← Finset.sum_coe_sort p.1.2.1 fun j ↦ yVec p j ^ 2]
-      calc ∑ j : p.1.2.1, yVec p j.1 ^ 2 = ∑ j : p.1.2.1, p.1.2.2.ofLp j ^ 2 :=
-            Finset.sum_congr rfl fun j _ ↦ by simp [yVec, j.2]
+        ← Finset.sum_subset (Finset.subset_univ p.val.2.1) fun j _ hj ↦ by simp [yVec, hj],
+        ← Finset.sum_coe_sort p.val.2.1 fun j ↦ yVec p j ^ 2]
+      calc ∑ j : p.val.2.1, yVec p j.val ^ 2 = ∑ j : p.val.2.1, p.val.2.2.ofLp j ^ 2 :=
+            Finset.sum_congr rfl fun j _ ↦ by simp [yVec, j.property]
         _ = 1 := by rw [← EuclideanSpace.real_norm_sq_eq, hw1, one_pow]
     let A : I → Fin n × Fin d → ℝ := fun p q ↦ xVec p q.1 * yVec p q.2
     let B : I → Fin n ⊕ Fin d → ℝ := fun p r ↦ Sum.elim (xVec p) (yVec p) r
@@ -626,7 +632,7 @@ theorem integral_sparseSubmatrixOpNorm_le_cutoff {n d s : ℕ} (hs : 1 ≤ s) (h
         Finset.univ_nonempty fun p : I ↦ ∑ q : Fin n × Fin d, A p q * V q.1 q.2 := by
       set M : ℝ := Finset.univ.sup' Finset.univ_nonempty
         fun p : I ↦ ∑ q : Fin n × Fin d, A p q * V q.1 q.2
-      let Vsub (S : Finset (Fin d)) := (V.submatrix id (fun j : S ↦ j.1)).toEuclideanLin
+      let Vsub (S : Finset (Fin d)) := (V.submatrix id (fun j : S ↦ j.val)).toEuclideanLin
       have hinner_eq (u : EuclideanSpace ℝ (Fin n)) (hu : u ∈ U) (S : Finset (Fin d))
           (hS : S ∈ ℱ) (w : EuclideanSpace ℝ S) (hw : w ∈ W S) :
           ⟪u, Vsub S w⟫ = ∑ q : Fin n × Fin d,
@@ -638,7 +644,7 @@ theorem integral_sparseSubmatrixOpNorm_le_cutoff {n d s : ℕ} (hs : 1 ≤ s) (h
         rw [← Finset.sum_subset (Finset.subset_univ S) fun j _ hj ↦ by simp [hj],
           ← Finset.sum_coe_sort S fun j ↦ u.ofLp i * (if hj : j ∈ S then w.ofLp ⟨j, hj⟩ else 0)
             * V i j, Finset.sum_mul]
-        exact Finset.sum_congr rfl fun j _ ↦ by simp [j.2]; ring
+        exact Finset.sum_congr rfl fun j _ ↦ by simp [j.property]; ring
       have hM_abs (S : Finset (Fin d)) (hS : S ∈ ℱ) : ∀ w ∈ (W S : Set _), ∀ u ∈ (U : Set _),
           |⟪u, (Vsub S).toContinuousLinearMap w⟫| ≤ M := fun w hw u hu ↦ abs_le.mpr ⟨by
           change -M ≤ ⟪u, Vsub S w⟫
@@ -680,24 +686,25 @@ theorem integral_sparseSubmatrixOpNorm_le_cutoff {n d s : ℕ} (hs : 1 ≤ s) (h
         (Finset.univ.sup' Finset.univ_nonempty fun p : I ↦ ∑ r : Fin n ⊕ Fin d, B p r * z r) ≤
           ‖WithLp.toLp 2 (gOf z)‖ + Real.sqrt (supSq (hOf z)) := by
       refine Finset.sup'_le Finset.univ_nonempty _ fun p _ ↦ ?_
-      have hpSW := Finset.mem_sigma.mp (Finset.mem_product.mp p.2).2
-      have hu : ‖p.1.1‖ = 1 := mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.2).1)
-      have hw1 : ‖p.1.2.2‖ = 1 :=
+      have hpSW := Finset.mem_sigma.mp (Finset.mem_product.mp p.property).2
+      have hu : ‖p.val.1‖ = 1 :=
+        mem_sphere_zero_iff_norm.mp (hU_sub (Finset.mem_product.mp p.property).1)
+      have hw1 : ‖p.val.2.2‖ = 1 :=
         mem_sphere_zero_iff_norm.mp ((hW_prop _ (Finset.mem_filter.mp hpSW.1).2.1).1 hpSW.2)
       rw [Fintype.sum_sum_type]; simp only [B, Sum.elim_inl, Sum.elim_inr]
       refine add_le_add ?_ ?_
-      · rw [show ∑ a : Fin n, xVec p a * gOf z a = ⟪p.1.1, WithLp.toLp 2 (gOf z)⟫ by
+      · rw [show ∑ a : Fin n, xVec p a * gOf z a = ⟪p.val.1, WithLp.toLp 2 (gOf z)⟫ by
           rw [PiLp.inner_apply]; exact Finset.sum_congr rfl fun a _ ↦ by simp [xVec, mul_comm]]
         exact (real_inner_le_norm _ _).trans_eq (by rw [hu, one_mul])
-      · let hS_vec : EuclideanSpace ℝ p.1.2.1 := WithLp.toLp 2 fun j : p.1.2.1 ↦ hOf z j.1
-        rw [show ∑ b : Fin d, yVec p b * hOf z b = ⟪p.1.2.2, hS_vec⟫ by
-          rw [← Finset.sum_subset (Finset.subset_univ p.1.2.1) fun b _ hb ↦ by simp [yVec, hb],
-            ← Finset.sum_coe_sort p.1.2.1 fun b ↦ yVec p b * hOf z b, PiLp.inner_apply]
-          exact Finset.sum_congr rfl fun j _ ↦ by simp [yVec, j.2, hS_vec, mul_comm]]
+      · let hS_vec : EuclideanSpace ℝ p.val.2.1 := WithLp.toLp 2 fun j : p.val.2.1 ↦ hOf z j.val
+        rw [show ∑ b : Fin d, yVec p b * hOf z b = ⟪p.val.2.2, hS_vec⟫ by
+          rw [← Finset.sum_subset (Finset.subset_univ p.val.2.1) fun b _ hb ↦ by simp [yVec, hb],
+            ← Finset.sum_coe_sort p.val.2.1 fun b ↦ yVec p b * hOf z b, PiLp.inner_apply]
+          exact Finset.sum_congr rfl fun j _ ↦ by simp [yVec, j.property, hS_vec, mul_comm]]
         refine ((real_inner_le_norm _ _).trans_eq (by rw [hw1, one_mul])).trans ?_
         rw [EuclideanSpace.norm_eq]; refine Real.sqrt_le_sqrt ?_
-        rw [show ∑ j : p.1.2.1, ‖hS_vec.ofLp j‖ ^ 2 = ∑ b ∈ p.1.2.1, hOf z b ^ 2 by
-          rw [← Finset.sum_coe_sort p.1.2.1 fun b ↦ hOf z b ^ 2]
+        rw [show ∑ j : p.val.2.1, ‖hS_vec.ofLp j‖ ^ 2 = ∑ b ∈ p.val.2.1, hOf z b ^ 2 by
+          rw [← Finset.sum_coe_sort p.val.2.1 fun b ↦ hOf z b ^ 2]
           exact Finset.sum_congr rfl fun j _ ↦ by simp [hS_vec, Real.norm_eq_abs, sq_abs]]
         exact Finset.le_sup' (f := fun S : Finset (Fin d) ↦ ∑ b ∈ S, hOf z b ^ 2)
           (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hpSW.1).2.2⟩)
@@ -937,7 +944,7 @@ theorem sparseSubmatrixOpNorm_tail_witness_one_four_two :
           Matrix.sparseSubmatrixOpNorm V 2} ≤ Real.exp (-1 / 2) ∧
       Real.exp (-1 / 2) < (1 : ℝ) := by
   have hexp : Real.exp (1 / 2) * (2 : ℝ) ≤ (4 : ℝ) := by
-    have hsq : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by rw [← Real.exp_nat_mul]; norm_num
+    have hsq : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by rw [← Real.exp_natCast_mul]; norm_num
     nlinarith [Real.exp_one_lt_d9, Real.exp_pos (1 / 2)]
   let C : ℝ := 2 * Real.sqrt 1 + Real.sqrt (2 * (2 : ℝ) * Real.log ((4 : ℝ) / (2 : ℝ)) +
     Real.sqrt (8 / Real.pi) * (2 : ℝ) * Real.sqrt (Real.log ((4 : ℝ) / (2 : ℝ))))
@@ -948,12 +955,12 @@ theorem sparseSubmatrixOpNorm_tail_witness_one_four_two :
   have hsub_ev : {V : Matrix (Fin 1) (Fin 4) ℝ | C < V 0 0} ⊆
       {V | C < Matrix.sparseSubmatrixOpNorm V 2} := fun V hV ↦ by
     simp only [Set.mem_ofPred_eq] at hV ⊢
-    have h1 : V 0 0 ≤ ‖(V.submatrix id (fun j : S₀ ↦ j.1)).toEuclideanLin w‖ :=
+    have h1 : V 0 0 ≤ ‖(V.submatrix id (fun j : S₀ ↦ j.val)).toEuclideanLin w‖ :=
       (le_abs_self _).trans <| by
         simpa [Matrix.toLpLin_apply, Matrix.mulVec, dotProduct, S₀, w, Real.norm_eq_abs] using
-          PiLp.norm_apply_le ((V.submatrix id (fun j : S₀ ↦ j.1)).toEuclideanLin w) 0
+          PiLp.norm_apply_le ((V.submatrix id (fun j : S₀ ↦ j.val)).toEuclideanLin w) 0
     linarith [h1.trans ((((V.submatrix id
-      (fun j : S₀ ↦ j.1)).toEuclideanLin.toContinuousLinearMap.le_opNorm w).trans_eq
+      (fun j : S₀ ↦ j.val)).toEuclideanLin.toContinuousLinearMap.le_opNorm w).trans_eq
       (by rw [hw, mul_one])).trans
       (Matrix.opNorm_submatrix_le_sparseSubmatrixOpNorm V (by decide : S₀.card ≤ 2)))]
   have hmap : (TauCeti.Probability.stdGaussianMatrix 1 4).map
@@ -1035,7 +1042,7 @@ theorem not_measureReal_sparseSubmatrixOpNorm_gt_naive_le :
       linarith [Real.exp_one_gt_d9])
   have hexp2 : Real.exp (-1 / 2 : ℝ) < 5 / 8 := by
     have hsq : (8 / 5 : ℝ) ^ 2 < Real.exp (1 / 2) ^ 2 := by
-      rw [← Real.exp_nat_mul]; norm_num; linarith [Real.exp_one_gt_d9]
+      rw [← Real.exp_natCast_mul]; norm_num; linarith [Real.exp_one_gt_d9]
     rw [show (-1 / 2 : ℝ) = -(1 / 2) by ring, Real.exp_neg]
     linarith [inv_strictAnti₀ (by norm_num : (0 : ℝ) < 8 / 5)
       (by nlinarith [Real.exp_pos (1 / 2 : ℝ)] : (8 / 5 : ℝ) < Real.exp (1 / 2))]

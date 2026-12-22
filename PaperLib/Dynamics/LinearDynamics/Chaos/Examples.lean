@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Dynamics.LinearDynamics.Chaos.GodefroyShapiro
 public import PaperLib.Dynamics.LinearDynamics.Chaos.Universality
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
@@ -12,6 +13,8 @@ import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.SpecificLimits.FloorPow
+import Mathlib.Topology.Algebra.InfiniteSum.ContinuousEval
+import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.ContinuousMap.SecondCountableSpace
@@ -28,8 +31,8 @@ and Birkhoff's translation operator on entire functions.
 
 ## Main declarations
 
-- `Dynamics.lpBackwardShift`, `Dynamics.norm_lpBackwardShift`, `Dynamics.rolewiczOp`,
-  `Dynamics.norm_rolewiczOp`, `Dynamics.satisfiesGethnerShapiroCriterion_rolewiczOp`,
+- `Dynamics.rolewiczOp`, `Dynamics.norm_rolewiczOp`,
+  `Dynamics.satisfiesGethnerShapiroCriterion_rolewiczOp`,
   `Dynamics.satisfiesHypercyclicityCriterion_rolewiczOp`, `Dynamics.isHypercyclic_rolewiczOp`,
   `Dynamics.isHypercyclic_rolewiczOp_two`, `Dynamics.isHypercyclic_rolewiczOp_iff`.
 - `Dynamics.entireDiskSeminorm`, `Dynamics.withSeminorms_entireDiskSeminorm`,
@@ -42,9 +45,14 @@ and Birkhoff's translation operator on entire functions.
   `Dynamics.satisfiesHypercyclicityCriterion_birkhoffTranslationOp`,
   `Dynamics.isHypercyclic_birkhoffTranslationOp`,
   `Dynamics.isHypercyclic_birkhoffTranslationOp_iff`.
+
+## References
+
+* Vincent Béhani, *A study of Bishop operators from the point of view of linear dynamics*,
+  arXiv:2207.11419 (2022) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology TopologicalSpace
 open scoped ENNReal
@@ -53,71 +61,10 @@ namespace Dynamics
 
 section RolewiczOperator
 
-/-- The unweighted backward shift $B((x_n)_{n \in \mathbb{N}}) = (x_{n+1})_{n \in \mathbb{N}}$ on
-$\ell^p(\mathbb{N}, \mathbb{K})$ for $1 \le p \le \infty$. -/
-noncomputable def lpBackwardShift (𝕜 : Type*) [NontriviallyNormedField 𝕜] (p : ℝ≥0∞)
-    [Fact (1 ≤ p)] : lp (fun _ : ℕ ↦ 𝕜) p →L[𝕜] lp (fun _ : ℕ ↦ 𝕜) p :=
-  LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨fun n ↦ x (n + 1), by
-        have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-        rcases eq_or_ne p ⊤ with rfl | hp_top
-        · exact memℓp_infty ⟨‖x‖, by rintro _ ⟨n, rfl⟩; exact lp.norm_apply_le_norm hp0 x (n + 1)⟩
-        · have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-          refine memℓp_gen' (C := ‖x‖ ^ p.toReal) fun s ↦ ?_
-          let emb : ℕ ↪ ℕ := ⟨(· + 1), add_left_injective 1⟩
-          simpa [Finset.sum_map, emb] using lp.sum_rpow_le_norm_rpow hpr x (s.map emb)⟩
-      map_add' := fun _ _ ↦ by ext; rfl
-      map_smul' := fun _ _ ↦ by ext; rfl }
-    1 (fun x ↦ by
-      rw [one_mul]
-      have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
-      rcases eq_or_ne p ⊤ with rfl | hp_top
-      · exact lp.norm_le_of_forall_le (norm_nonneg x) fun n ↦ lp.norm_apply_le_norm hp0 x (n + 1)
-      · have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-        refine lp.norm_le_of_forall_sum_le hpr (norm_nonneg x) fun s ↦ ?_
-        let emb : ℕ ↪ ℕ := ⟨(· + 1), add_left_injective 1⟩
-        simpa [Finset.sum_map, emb] using lp.sum_rpow_le_norm_rpow hpr x (s.map emb))
-
-lemma lpBackwardShift_def (𝕜 : Type*) [NontriviallyNormedField 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (x : lp (fun _ : ℕ ↦ 𝕜) p) : ⇑(lpBackwardShift 𝕜 p x) = fun n ↦ x (n + 1) := rfl
-
-@[simp, grind =]
-lemma lpBackwardShift_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (x : lp (fun _ : ℕ ↦ 𝕜) p) (n : ℕ) : lpBackwardShift 𝕜 p x n = x (n + 1) := rfl
-
-/-- Coordinate evaluation of iterates of `Dynamics.lpBackwardShift`. -/
-lemma lpBackwardShift_pow_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (k : ℕ) (x : lp (fun _ : ℕ ↦ 𝕜) p) (n : ℕ) :
-    ((lpBackwardShift 𝕜 p ^ k) x) n = x (n + k) := by
-  induction k generalizing x n with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ', mul_apply_eq_comp, lpBackwardShift_apply, ih, Nat.add_right_comm, Nat.add_assoc]
-
-/-- The unweighted backward shift on $\ell^p(\mathbb{N}, \mathbb{K})$ has operator norm $1$. -/
-@[simp]
-theorem norm_lpBackwardShift (𝕜 : Type*) [NontriviallyNormedField 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)] :
-    ‖lpBackwardShift 𝕜 p‖ = 1 := by
-  have hpp : 0 < p := zero_lt_one.trans_le Fact.out
-  refine le_antisymm (LinearMap.mkContinuous_norm_le _ zero_le_one _) ?_
-  let v : lp (fun _ : ℕ ↦ 𝕜) p := lp.single p 1 (1 : 𝕜)
-  have hv_norm : ‖v‖ = 1 := by
-    dsimp only [v]; rw [lp.norm_single (E := fun _ : ℕ ↦ 𝕜) hpp 1 (1 : 𝕜), norm_one]
-  have hBv : lpBackwardShift 𝕜 p v = lp.single p 0 (1 : 𝕜) := by
-    ext n; rw [lpBackwardShift_apply]
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp [v]
-    · rw [lp.single_apply_ne (E := fun _ : ℕ ↦ 𝕜) p 0 (1 : 𝕜) hn]
-      exact lp.single_apply_ne (E := fun _ : ℕ ↦ 𝕜) p 1 (1 : 𝕜) (by omega)
-  have hBv_norm : ‖lpBackwardShift 𝕜 p v‖ = 1 := by
-    rw [hBv, lp.norm_single (E := fun _ : ℕ ↦ 𝕜) hpp 0 (1 : 𝕜), norm_one]
-  calc (1 : ℝ) = ‖lpBackwardShift 𝕜 p v‖ := hBv_norm.symm
-    _ ≤ ‖lpBackwardShift 𝕜 p‖ * ‖v‖ := (lpBackwardShift 𝕜 p).le_opNorm v
-    _ = ‖lpBackwardShift 𝕜 p‖ := by rw [hv_norm, mul_one]
-
 /-- Rolewicz's scaled backward shift operator $c B$ on $\ell^p(\mathbb{N}, \mathbb{K})$. -/
-noncomputable def rolewiczOp {𝕜 : Type*} [NontriviallyNormedField 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)]
-    (c : 𝕜) : lp (fun _ : ℕ ↦ 𝕜) p →L[𝕜] lp (fun _ : ℕ ↦ 𝕜) p := c • lpBackwardShift 𝕜 p
+@[expose] noncomputable def rolewiczOp {𝕜 : Type*} [NontriviallyNormedField 𝕜] (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] (c : 𝕜) : lp (fun _ : ℕ ↦ 𝕜) p →L[𝕜] lp (fun _ : ℕ ↦ 𝕜) p :=
+  c • lpBackwardShift 𝕜 p
 
 lemma rolewiczOp_def {𝕜 : Type*} [NontriviallyNormedField 𝕜] (p : ℝ≥0∞) [Fact (1 ≤ p)] (c : 𝕜) :
     rolewiczOp p c = c • lpBackwardShift 𝕜 p := rfl
@@ -187,7 +134,7 @@ private lemma lp_sum_apply {α : Type*} (s : Finset α) (f : α → lp (fun _ : 
   induction s using Finset.induction_on with
   | empty => simp
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, lp.coeFn_add, Pi.add_apply, ih]
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, FunLike.coe_add, Pi.add_apply, ih]
 
 /-- For $1 \le p < \infty$ and $\|c\| > 1$, `Dynamics.rolewiczOp p c` satisfies
 `Dynamics.SatisfiesGethnerShapiroCriterion`. -/
@@ -217,7 +164,7 @@ theorem satisfiesGethnerShapiroCriterion_rolewiczOp (hp : p ≠ ⊤) {c : 𝕜} 
     ⟨X₀, Y₀, id, S, hX₀, dense_univ, strictMono_id, ?_, ?_, ?_⟩
   · rintro x ⟨N, hN⟩
     refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨N, fun k hk ↦ ?_⟩)
-    ext n; simp only [id_eq, lp.coeFn_zero, Pi.zero_apply, rolewiczOp_pow_apply]
+    ext n; simp only [id_eq, FunLike.coe_zero, Pi.zero_apply, rolewiczOp_pow_apply]
     rw [hN (n + k) (by omega), mul_zero]
   · intro y
     have hpow_le : ∀ k : ℕ, ‖(S^[id k] y).val‖ ≤ ‖R‖ ^ k * ‖y.val‖ := fun k ↦ by
@@ -303,13 +250,14 @@ private lemma bddAbove_norm_extend_closedBall (n : ℕ) (f : holomorphicFunction
     (continuous_norm.comp (differentiable_extend_top f).continuous)).bddAbove
 
 /-- The supremum seminorm $p_n(f) = \sup_{|z| \le n} |f(z)|$ on entire functions. -/
-noncomputable def entireDiskSeminorm (n : ℕ) : Seminorm ℂ (holomorphicFunctions (⊤ : Opens ℂ)) where
+@[expose] noncomputable def entireDiskSeminorm (n : ℕ) :
+    Seminorm ℂ (holomorphicFunctions (⊤ : Opens ℂ)) where
   toFun f := sSup ((fun z : ℂ ↦ ‖extend f z‖) '' Metric.closedBall 0 (n : ℝ))
   map_zero' := by
     have h0 : ((fun z : ℂ ↦ ‖extend (0 : holomorphicFunctions (⊤ : Opens ℂ)) z‖) ''
         Metric.closedBall 0 (n : ℝ)) = {0} := by
       ext r; simp only [mem_image, mem_singleton_iff, extend_top_eq_coe, ZeroMemClass.coe_zero,
-        ContinuousMap.zero_apply, norm_zero]
+        zero_apply, norm_zero]
       exact ⟨fun ⟨_, _, hr⟩ ↦ hr.symm,
         fun hr ↦ ⟨0, Metric.mem_closedBall_self (Nat.cast_nonneg n), hr.symm⟩⟩
     rw [h0, csSup_singleton]
@@ -382,7 +330,7 @@ theorem withSeminorms_entireDiskSeminorm : WithSeminorms entireDiskSeminorm := b
     exact Metric.nhds_basis_ball.nhds_continuousMapConst.comap Subtype.val
   refine p.withSeminorms_of_hasBasis (Filter.HasBasis.to_hasBasis hbasis_H ?_ ?_)
   · rintro ⟨K, r⟩ ⟨hK, hr⟩
-    obtain ⟨R, hR⟩ := (hK.image continuous_subtype_val).isBounded.subset_closedBall (0 : ℂ)
+    obtain ⟨R, hR⟩ := (hK.image continuous_subtypeVal).isBounded.subset_closedBall (0 : ℂ)
     obtain ⟨n, hn⟩ := exists_nat_ge R
     refine ⟨(p n).ball 0 r, p.basisSets_singleton_mem n hr, fun f hf x hxK ↦ ?_⟩
     dsimp only [id_eq] at hf; rw [Seminorm.mem_ball_zero] at hf
@@ -404,19 +352,19 @@ theorem withSeminorms_entireDiskSeminorm : WithSeminorms entireDiskSeminorm := b
     linarith
 
 /-- MacLane's differentiation operator $D : f \mapsto f'$ on entire functions. -/
-noncomputable def macLaneOp :
+@[expose] noncomputable def macLaneOp :
     holomorphicFunctions (⊤ : Opens ℂ) →L[ℂ] holomorphicFunctions (⊤ : Opens ℂ) where
   toFun f := of (⊤ : Opens ℂ) (deriv (extend f))
     ((differentiableOn_extend f).deriv (⊤ : Opens ℂ).isOpen)
   map_add' f g := by
     apply Subtype.ext; ext z
     have heq : extend (f + g) = extend f + extend g := by ext w; simp [extend_top_eq_coe]
-    simp only [of_apply, Subalgebra.coe_add, ContinuousMap.add_apply, heq]
+    simp only [of_apply, Subalgebra.coe_add, add_apply, heq]
     exact deriv_add (differentiable_extend_top f z) (differentiable_extend_top g z)
   map_smul' c f := by
     apply Subtype.ext; ext z
     have heq : extend (c • f) = c • extend f := by ext w; simp [extend_top_eq_coe]
-    simp only [of_apply, RingHom.id_apply, SetLike.val_smul, ContinuousMap.smul_apply, heq]
+    simp only [of_apply, RingHom.id_apply, SetLike.val_smul, smul_apply, heq]
     exact deriv_const_smul c (differentiable_extend_top f z)
   cont := by
     rw [continuous_iff_continuousAt]; intro f₀
@@ -468,9 +416,9 @@ private lemma dense_range_polyToEntire : Dense (range polyToEntire) := by
   have hg : Differentiable ℂ (extend f) := differentiable_extend_top f
   let a : ℕ → ℂ := fun m ↦ (m.factorial : ℂ)⁻¹ * iteratedDeriv m (extend f) 0
   let F : ℕ → C((⊤ : Opens ℂ), ℂ) := fun m ↦
-    ⟨fun z ↦ a m * (z : ℂ) ^ m, continuous_const.mul (continuous_subtype_val.pow m)⟩
+    ⟨fun z ↦ a m * (z : ℂ) ^ m, continuous_const.mul (continuous_subtypeVal.pow m)⟩
   have hF_summable : Summable F := ContinuousMap.summable_of_locally_summable_norm fun K ↦ by
-    obtain ⟨R, hR⟩ := (K.isCompact.image continuous_subtype_val).isBounded.subset_closedBall (0 : ℂ)
+    obtain ⟨R, hR⟩ := (K.isCompact.image continuous_subtypeVal).isBounded.subset_closedBall (0 : ℂ)
     let R' : ℝ := max R 0
     have hR'_nonneg : 0 ≤ R' := le_max_right R 0
     have hR'_pos : 0 < R' + 1 := by positivity
@@ -493,12 +441,13 @@ private lemma dense_range_polyToEntire : Dense (range polyToEntire) := by
     rw [Nat.cofinite_eq_atTop]; filter_upwards [hev_le] with m hm
     rw [Real.norm_of_nonneg (norm_nonneg _)]
     refine ((ContinuousMap.norm_le _ (by positivity)).mpr fun x ↦ ?_).trans hm
-    have hxR : ‖(x.1 : ℂ)‖ ≤ R' :=
-      (mem_closedBall_zero_iff.mp (hR (mem_image_of_mem Subtype.val x.2))).trans (le_max_left R 0)
-    change ‖a m * (x.1 : ℂ) ^ m‖ ≤ ‖a m‖ * R' ^ m; rw [norm_mul, norm_pow]
+    have hxR : ‖(x.val : ℂ)‖ ≤ R' :=
+      (mem_closedBall_zero_iff.mp (hR (mem_image_of_mem Subtype.val x.property))).trans
+        (le_max_left R 0)
+    change ‖a m * (x.val : ℂ) ^ m‖ ≤ ‖a m‖ * R' ^ m; rw [norm_mul, norm_pow]
     exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hxR m) (norm_nonneg _)
   have htsum_eq : ∑' m : ℕ, F m = f.val := by
-    ext z; rw [← ContinuousMap.tsum_apply hF_summable z, ← extend_apply]
+    ext z; rw [tsum_apply hF_summable z, ← extend_apply]
     simpa only [F, ContinuousMap.coe_mk, a, sub_zero] using
       Complex.taylorSeries_eq_of_entire' 0 (z : ℂ) hg
   let P_seq : ℕ → Polynomial ℂ := fun N ↦
@@ -507,7 +456,7 @@ private lemma dense_range_polyToEntire : Dense (range polyToEntire) := by
     refine tendsto_subtype_rng.mpr
       ((htsum_eq ▸ hF_summable.hasSum).tendsto_sum_nat.congr fun N ↦ ?_)
     ext z; change (∑ m ∈ Finset.range N, F m) z = (polyToEntire (P_seq N)).val z
-    rw [ContinuousMap.coe_sum, Finset.sum_apply, ← extend_apply, extend_polyToEntire]
+    rw [FunLike.coe_sum, Finset.sum_apply, ← extend_apply, extend_polyToEntire]
     simp [P_seq, F, Polynomial.eval_finsetSum]
   exact mem_closure_of_tendsto hlim_sub (Eventually.of_forall fun N ↦ ⟨P_seq N, rfl⟩)
 
@@ -624,10 +573,10 @@ theorem isHypercyclic_macLaneOp : IsHypercyclic macLaneOp :=
   satisfiesGethnerShapiroCriterion_macLaneOp.isHypercyclic
 
 private def entireTranslateMap (a : ℂ) : C((⊤ : Opens ℂ), (⊤ : Opens ℂ)) :=
-  ⟨fun z ↦ ⟨(z : ℂ) + a, trivial⟩, (continuous_subtype_val.add continuous_const).subtype_mk _⟩
+  ⟨fun z ↦ ⟨(z : ℂ) + a, trivial⟩, (continuous_subtypeVal.add continuous_const).subtype_mk _⟩
 
 /-- Birkhoff's translation operator $T_a(f)(z) = f(z + a)$ on entire functions. -/
-noncomputable def birkhoffTranslationOp (a : ℂ) :
+@[expose] noncomputable def birkhoffTranslationOp (a : ℂ) :
     holomorphicFunctions (⊤ : Opens ℂ) →L[ℂ] holomorphicFunctions (⊤ : Opens ℂ) where
   toFun f := of (⊤ : Opens ℂ) (fun z ↦ extend f (z + a))
     (((differentiableOn_univ.mp (differentiableOn_extend f)).comp
@@ -636,7 +585,7 @@ noncomputable def birkhoffTranslationOp (a : ℂ) :
   map_smul' _ _ := by apply Subtype.ext; ext; simp [extend_top_eq_coe]
   cont := by
     have hcont := (ContinuousMap.compRightAlgHom_continuous ℂ ℂ (entireTranslateMap a)).comp
-      (continuous_subtype_val (p := (· ∈ holomorphicFunctions (⊤ : Opens ℂ))))
+      (continuous_subtypeVal (p := (· ∈ holomorphicFunctions (⊤ : Opens ℂ))))
     refine Continuous.subtype_mk (hcont.congr fun f ↦ ?_) _
     ext z; simp [entireTranslateMap, extend_top_eq_coe]
 
@@ -694,7 +643,7 @@ private lemma birkhoffTranslationOp_entireExp (a w : ℂ) :
     rw [coe_birkhoffTranslationOp_apply, entireExp, extend_entireMonomialExp, pow_zero, one_mul]
   have h2 : (Complex.exp (w * a) • entireExp w).val z =
       Complex.exp (w * a) * Complex.exp (w * (z : ℂ)) := by
-    simp only [SetLike.val_smul, ContinuousMap.smul_apply, smul_eq_mul, ← extend_apply, entireExp,
+    simp only [SetLike.val_smul, smul_apply, smul_eq_mul, ← extend_apply, entireExp,
       extend_entireMonomialExp, pow_zero, one_mul]
   rw [h1, h2, mul_add, Complex.exp_add, mul_comm (Complex.exp (w * (z : ℂ)))]
 
@@ -733,8 +682,8 @@ private lemma hasDerivAt_dual_entireMonomialExp
           h⁻¹ * (z ^ m * Complex.exp ((w₀ + h) * z) - z ^ m * Complex.exp (w₀ * z)) -
             z ^ (m + 1) * Complex.exp (w₀ * z) := by
         rw [extend_top_eq_coe]
-        simp only [Subalgebra.coe_sub, SetLike.val_smul, ContinuousMap.sub_apply,
-          ContinuousMap.smul_apply, smul_eq_mul, ← extend_top_eq_coe, extend_entireMonomialExp]
+        simp only [Subalgebra.coe_sub, SetLike.val_smul, sub_apply,
+          smul_apply, smul_eq_mul, ← extend_top_eq_coe, extend_entireMonomialExp]
       rw [hlhs, extend_entireMonomialExp, pow_succ, add_mul, Complex.exp_add]; field_simp [hh0]
     rw [hval, norm_mul, norm_mul, norm_inv]
     have hexp_est : ‖h‖⁻¹ * ‖Complex.exp (h * z) - 1 - h * z‖ ≤ (n : ℝ) ^ 2 * ‖h‖ := by
@@ -791,7 +740,7 @@ private lemma dense_span_entireExp_of_isOpen {Ω : Set ℂ} (hΩ_open : IsOpen �
       have h1 : (polyToEntire (Polynomial.monomial m c)).val z = c * (z : ℂ) ^ m := by
         rw [← extend_apply, extend_polyToEntire, Polynomial.eval_monomial]
       have h2 : (c • entireMonomialExp m 0).val z = c * (z : ℂ) ^ m := by
-        simp only [SetLike.val_smul, ContinuousMap.smul_apply, smul_eq_mul, ← extend_apply,
+        simp only [SetLike.val_smul, smul_apply, smul_eq_mul, ← extend_apply,
           extend_entireMonomialExp, zero_mul, Complex.exp_zero, mul_one]
       rw [h1, h2]
     rw [hmon, map_smul, ← hF_iter m 0, hF_eq0, iteratedDeriv_const_zero, smul_zero]

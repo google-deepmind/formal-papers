@@ -53,6 +53,12 @@ witnessed for `2 ≤ Fintype.card l` by off-diagonal elementary transvections `1
   `Matrix.not_isSymm_one_add_single_of_ne`, `Matrix.exists_isUnit_not_isSymm_of_two_le_card`,
   `Matrix.forall_isSymm_iff_card_le_one`: sharp dimension threshold `Fintype.card l ≤ 1` and
   optimality of two symmetric factors.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -377,10 +383,10 @@ theorem exists_isSymm_isUnit_transpose_mul_eq {l K : Type*} [Fintype l] [Decidab
   refine ⟨G, LinearMap.BilinForm.isSymm_toMatrix'_iff_isSymm.mpr hBV_symm, ?_, ?_⟩
   · rw [isUnit_iff_isUnit_det, isUnit_iff_ne_zero, ← nondegenerate_iff_det_ne_zero]
     exact LinearMap.BilinForm.nondegenerate_toMatrix'_iff.mpr hBV_nondeg
-  · have hcomp : BV.compLeft A.toLin' = BV.compRight A.toLin' :=
+  · have hcomp : BV.compLeft A.mulVecLin = BV.compRight A.mulVecLin :=
       LinearMap.BilinForm.ext fun v w ↦ hBV_A v w
     simpa [G, LinearMap.BilinForm.toMatrix'_compLeft, LinearMap.BilinForm.toMatrix'_compRight,
-      LinearMap.toMatrix'_toLin'] using congrArg LinearMap.BilinForm.toMatrix' hcomp
+      Matrix.toMatrix'_mulVecLin] using congrArg LinearMap.BilinForm.toMatrix' hcomp
 
 /-- Dual form of `Matrix.exists_isSymm_isUnit_transpose_mul_eq`: over any field `K` and finite
 index type `l`, every matrix `A : Matrix l l K` admits an invertible symmetric matrix `H`

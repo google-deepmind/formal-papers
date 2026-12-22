@@ -59,6 +59,8 @@ characterization of semisimple hemisemidirect products, under standard Lean axio
   no. 2, 184–185, doi:10.1017/S0004972711002954.
 - J.-L. Loday, *Une version non commutative des algèbres de Lie: les algèbres de Leibniz*,
   Enseign. Math. (2) **39** (1993), no. 3–4, 269–293.
+* Ivan Kaygorodov, Karimbergen Kudaybergenov, Inomjon Yuldashev, *Local derivations of
+  semisimple Leibniz algebras*, arXiv:2202.00305 (2022) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -461,15 +463,16 @@ def leibnizKernelLieRingModule (S : RightLeibnizSubalgebra R A)
       (S.toLieRingOfDisjoint hdisj) _ :=
   let _ : LieRing ↥S := S.toLieRingOfDisjoint hdisj
   { bracket := fun s u ↦
-      ⟨-⁅u.1, s.1⁆, neg_mem (RightLeibnizAlgebra.lie_mem_leibnizKernel_of_mem_left u.2 s.1)⟩
+      ⟨-⁅u.val, s.val⁆, neg_mem
+          (RightLeibnizAlgebra.lie_mem_leibnizKernel_of_mem_left u.property s.val)⟩
     add_lie := fun s₁ s₂ u ↦ Subtype.ext <| by
-      change -⁅u.1, s₁.1 + s₂.1⁆ = -⁅u.1, s₁.1⁆ + -⁅u.1, s₂.1⁆
+      change -⁅u.val, s₁.val + s₂.val⁆ = -⁅u.val, s₁.val⁆ + -⁅u.val, s₂.val⁆
       rw [RightLeibnizRing.lie_add]; abel
     lie_add := fun s u₁ u₂ ↦ Subtype.ext <| by
-      change -⁅u₁.1 + u₂.1, s.1⁆ = -⁅u₁.1, s.1⁆ + -⁅u₂.1, s.1⁆
+      change -⁅u₁.val + u₂.val, s.val⁆ = -⁅u₁.val, s.val⁆ + -⁅u₂.val, s.val⁆
       rw [RightLeibnizRing.add_lie]; abel
     leibniz_lie := fun s₁ s₂ u ↦ Subtype.ext <| by
-      change -⁅-⁅u.1, s₂.1⁆, s₁.1⁆ = -⁅u.1, ⁅s₁.1, s₂.1⁆⁆ + -⁅-⁅u.1, s₁.1⁆, s₂.1⁆
+      change -⁅-⁅u.val, s₂.val⁆, s₁.val⁆ = -⁅u.val, ⁅s₁.val, s₂.val⁆⁆ + -⁅-⁅u.val, s₁.val⁆, s₂.val⁆
       simp only [RightLeibnizRing.neg_lie, neg_neg, RightLeibnizRing.lie_leibniz]
       abel }
 
@@ -484,9 +487,11 @@ theorem leibnizKernelLieModule (S : RightLeibnizSubalgebra R A)
   let _ : LieRingModule ↥S (RightLeibnizAlgebra.leibnizKernel R A) :=
     S.leibnizKernelLieRingModule hdisj
   { smul_lie := fun r s u ↦ Subtype.ext <| by
-      change -⁅u.1, r • s.1⁆ = r • (-⁅u.1, s.1⁆); rw [RightLeibnizAlgebra.lie_smul, smul_neg]
+      change -⁅u.val, r • s.val⁆ =
+          r • (-⁅u.val, s.val⁆); rw [RightLeibnizAlgebra.lie_smul, smul_neg]
     lie_smul := fun r s u ↦ Subtype.ext <| by
-      change -⁅r • u.1, s.1⁆ = r • (-⁅u.1, s.1⁆); rw [RightLeibnizAlgebra.smul_lie, smul_neg] }
+      change -⁅r • u.val, s.val⁆ =
+          r • (-⁅u.val, s.val⁆); rw [RightLeibnizAlgebra.smul_lie, smul_neg] }
 
 end KernelAction
 
@@ -577,7 +582,7 @@ theorem exists_isCompl_subalgebra_of_isKilling {K : Type u} {A : Type v} [Field 
   have hK : leibnizKernel K A = (AsLiezationModule.leibnizKernelLieSubmodule K A).toSubmodule.map
       (AsLiezationModule.linearEquiv K A).toLinearMap := by
     ext x; simp only [Submodule.mem_map, LieSubmodule.mem_toSubmodule,
-      AsLiezationModule.mem_leibnizKernelLieSubmodule, LinearEquiv.coe_coe,
+      AsLiezationModule.mem_leibnizKernelLieSubmodule, LinearEquiv.coe_toLinearMap,
       AsLiezationModule.linearEquiv_apply]
     exact ⟨fun hx ↦ ⟨⟨x⟩, hx, rfl⟩, fun ⟨_, hy, rfl⟩ ↦ hy⟩
   exact ⟨S, hK ▸ (OrderIso.isCompl_iff (Submodule.orderIsoMapComap
@@ -631,8 +636,8 @@ noncomputable def semiDirectEquivOfIsCompl {R : Type u} {A : Type v} [CommRing R
           sub_eq_sub_iff_add_eq_add.mpr (by
             change (x.fst : A) + x.snd = y.fst + y.snd at hxy; rw [hxy, add_comm])
         have h0 : (x.fst : A) - (y.fst : A) = 0 :=
-          Submodule.disjoint_def.mp h.disjoint _ (hs ▸ sub_mem y.snd.2 x.snd.2)
-            (sub_mem x.fst.2 y.fst.2)
+          Submodule.disjoint_def.mp h.disjoint _ (hs ▸ sub_mem y.snd.property x.snd.property)
+            (sub_mem x.fst.property y.fst.property)
         exact SemiDirect.ext (Subtype.ext (sub_eq_zero.mp h0))
           (Subtype.ext (sub_eq_zero.mp (hs ▸ h0)).symm),
        fun a ↦ by
@@ -643,8 +648,8 @@ noncomputable def semiDirectEquivOfIsCompl {R : Type u} {A : Type v} [CommRing R
     map_lie' := fun x y ↦ by
       change ((⁅x.fst, y.fst⁆ : ↥S) : A) + ((-⁅y.fst, x.snd⁆ : leibnizKernel R A) : A) =
         ⁅(x.fst : A) + (x.snd : A), (y.fst : A) + (y.snd : A)⁆
-      have h1 : ⁅(x.fst : A), (y.snd : A)⁆ = 0 := lie_eq_zero_of_mem_leibnizKernel y.snd.2 _
-      have h2 : ⁅(x.snd : A), (y.snd : A)⁆ = 0 := lie_eq_zero_of_mem_leibnizKernel y.snd.2 _
+      have h1 : ⁅(x.fst : A), (y.snd : A)⁆ = 0 := lie_eq_zero_of_mem_leibnizKernel y.snd.property _
+      have h2 : ⁅(x.snd : A), (y.snd : A)⁆ = 0 := lie_eq_zero_of_mem_leibnizKernel y.snd.property _
       have hneg : ((-⁅y.fst, x.snd⁆ : leibnizKernel R A) : A) = ⁅(x.snd : A), (y.fst : A)⁆ := by
         change -(-⁅(x.snd : A), (y.fst : A)⁆) = _; rw [neg_neg]
       rw [RightLeibnizRing.add_lie, RightLeibnizRing.lie_add, RightLeibnizRing.lie_add, h1, h2,
@@ -716,7 +721,7 @@ theorem barnes_levi_decomposition {K : Type u} {A : Type v} [Field K] [CharZero 
   let _instLR : LieRing (A₀ ⧸ J₀) := RightLeibnizIdeal.Quotient.toLieRingOfQuotient hle
   let _instLA : LieAlgebra K (A₀ ⧸ J₀) := RightLeibnizIdeal.Quotient.toLieAlgebraOfQuotient hle
   let φ₀ : A₀ →ₗ[K] ↥Sbar :=
-    { toFun := fun x ↦ ⟨mkLiezation K A x.1, x.2⟩
+    { toFun := fun x ↦ ⟨mkLiezation K A x.val, x.property⟩
       map_add' := fun _ _ ↦ Subtype.ext (map_add (mkLiezation K A) _ _)
       map_smul' := fun r _ ↦ Subtype.ext (map_smul (mkLiezation K A) r _) }
   have hker₀ : J₀.toSubmodule ≤ LinearMap.ker φ₀ := fun x hx ↦ by
@@ -726,7 +731,7 @@ theorem barnes_levi_decomposition {K : Type u} {A : Type v} [Field K] [CharZero 
       map_lie' := fun {x y} ↦ by
         induction x using Submodule.Quotient.induction_on with | _ a =>
         induction y using Submodule.Quotient.induction_on with | _ b =>
-        ext; exact (mkLiezation K A).map_lie a.1 b.1 }
+        ext; exact (mkLiezation K A).map_lie a.val b.val }
   have hψ_bij : Function.Bijective ψ :=
     ⟨by
       rw [← LieHom.ker_eq_bot, LieSubmodule.eq_bot_iff]; intro q hq
@@ -766,12 +771,12 @@ theorem barnes_levi_decomposition {K : Type u} {A : Type v} [Field K] [CharZero 
       obtain ⟨j, hj, s₀, hs₀, hjs⟩ :=
         Submodule.mem_sup.mp (hS₀.codisjoint.eq_top ▸ Submodule.mem_top
           (x := (⟨a, hsbar⟩ : A₀) + (⟨x - (r + a), hu₀⟩ : A₀)))
-      have hrj : r + j.1 ∈ (radical K A).toSubmodule :=
+      have hrj : r + j.val ∈ (radical K A).toSubmodule :=
         Submodule.add_mem _ hrbar (leibnizKernel_le_radical hj)
       have hsS : (s₀ : A) ∈ S.toSubmodule :=
         (RightLeibnizSubalgebra.mem_map A₀.incl S₀).mpr ⟨s₀, hs₀, rfl⟩
-      have hx_eq : r + j.1 + s₀.1 = x := by
-        have hval : j.1 + s₀.1 = a + (x - (r + a)) := congrArg Subtype.val hjs
+      have hx_eq : r + j.val + s₀.val = x := by
+        have hval : j.val + s₀.val = a + (x - (r + a)) := congrArg Subtype.val hjs
         rw [add_assoc, hval]; abel
       exact hx_eq ▸ Submodule.add_mem_sup hrj hsS
   -- Step 4: Transfer Killingness and semisimplicity along `S ≃ S₀ ≃ A₀ ⧸ J₀`.
@@ -784,20 +789,22 @@ theorem barnes_levi_decomposition {K : Type u} {A : Type v} [Field K] [CharZero 
   let _ : LieRing ↥S₀ := S₀.toLieRingOfDisjoint hdisjS₀
   let _ : LieAlgebra K ↥S₀ := S₀.toLieAlgebraOfDisjoint hdisjS₀
   let fS₀S : ↥S₀ →ₗ⁅K⁆ ↥S :=
-    { toFun := fun x ↦ ⟨x.1.1, (RightLeibnizSubalgebra.mem_map A₀.incl S₀).mpr ⟨x.1, x.2, rfl⟩⟩
+    { toFun := fun x ↦ ⟨x.val.val,
+        (RightLeibnizSubalgebra.mem_map A₀.incl S₀).mpr ⟨x.val, x.property, rfl⟩⟩
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, map_lie' := rfl }
   let eS₀S : ↥S₀ ≃ₗ⁅K⁆ ↥S := LieEquiv.ofBijective fS₀S
     ⟨fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg (Subtype.val : ↥S → A) h)),
      fun ⟨_, hy⟩ ↦ let ⟨a, ha, hya⟩ := (RightLeibnizSubalgebra.mem_map A₀.incl S₀).mp hy
        ⟨⟨a, ha⟩, Subtype.ext hya⟩⟩
   let fS₀Quot : ↥S₀ →ₗ⁅K⁆ (A₀ ⧸ J₀) :=
-    { toFun := fun x ↦ J₀.mkQ x.1
+    { toFun := fun x ↦ J₀.mkQ x.val
       map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl, map_lie' := rfl }
   let eS₀Quot : ↥S₀ ≃ₗ⁅K⁆ (A₀ ⧸ J₀) := LieEquiv.ofBijective fS₀Quot
     ⟨fun x y hxy ↦ Subtype.ext <| by
-      have hsub : x.1 - y.1 ∈ J₀ := by
+      have hsub : x.val - y.val ∈ J₀ := by
         rw [← RightLeibnizIdeal.mkQ_eq_zero_iff, map_sub]; exact sub_eq_zero.mpr hxy
-      exact sub_eq_zero.mp (Submodule.disjoint_def.mp hS₀.disjoint _ hsub (sub_mem x.2 y.2)),
+      exact sub_eq_zero.mp (Submodule.disjoint_def.mp hS₀.disjoint _ hsub
+          (sub_mem x.property y.property)),
      fun q ↦ by
       obtain ⟨a, rfl⟩ := J₀.mkQ_surjective q
       obtain ⟨j, hj, s₀, hs₀, hjs⟩ :=

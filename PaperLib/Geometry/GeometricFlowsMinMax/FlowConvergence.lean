@@ -436,7 +436,8 @@ theorem exists_scalarCurvature_ge_three_halves_sub [Nonempty M]
           have hfun : (fun y ↦ metricScalarCurvature (g t) y) =
               (leviCivitaConnection I M).scalarCurvature :=
             funext fun y ↦ metricScalarCurvature_eq_scalarCurvature (g t) (fun _ _ _ ↦ rfl) y
-          rw [hfun]; exact ((leviCivitaConnection I M).contMDiff_scalarCurvature).of_le (by simp))
+          rw [hfun]
+          exact ((leviCivitaConnection I M).contMDiff_scalarCurvature (n := ⊤)).of_le (by simp))
         (fun t ht y ↦ by
           let _ : RiemannianBundle (fun z : M ↦ TangentSpace I z) := ⟨(g t).toRiemannianMetric⟩
           exact ((hg.mono Ioo_subset_Ico_self).hasDerivAt_scalarCurvature isOpen_Ioo
@@ -1163,7 +1164,7 @@ theorem hamilton_ricci_flow_converges_to_einstein_three [PreconnectedSpace M] [N
     have hR_sq : (metricScalarCurvature (g_tilde τ) x - 3 / 2) ^ 2 ≤
         C_R ^ 2 * Real.exp (-(δ / 2) * τ) := by
       have h1 := pow_le_pow_left₀ (abs_nonneg _) hR_bd 2
-      rw [sq_abs, mul_pow, ← Real.exp_nat_mul] at h1
+      rw [sq_abs, mul_pow, ← Real.exp_natCast_mul] at h1
       have harg : (2 : ℕ) * (-(δ / 4) * τ) = -(δ / 2) * τ := by push_cast; ring
       rwa [harg] at h1
     have hexp_δ : Real.exp (-δ * τ) ≤

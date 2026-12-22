@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Pow
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.Analysis.Fourier.Hardy.DiskFunction
@@ -143,36 +144,38 @@ end MobiusInvolution
 /-! ### 2. Radial Hardy $H^2$ Norm and Parseval Bridge to `TauCeti.HardySpace` -/
 section HardyTwoNorm
 private lemma ofReal_mul_fourier_mem_ball {r : ℝ} (hr : r ∈ Set.Ico (0 : ℝ) 1)
-    (θ : AddCircle (1 : ℝ)) : (r : ℂ) * fourier (1 : ℤ) θ ∈ ball (0 : ℂ) 1 := by
+    (θ : AddCircle (1 : ℝ)) : (r : ℂ) * AddCircle.fourier (1 : ℤ) θ ∈ ball (0 : ℂ) 1 := by
   rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1,
-    fourier_apply, one_zsmul, Circle.norm_coe, mul_one]; exact hr.2
+    AddCircle.fourier_apply, one_zsmul, Circle.norm_coe, mul_one]; exact hr.2
 /-- The radial $L^2$ mean square of `h : ℂ → ℂ` at radius `r` on the unit circle. -/
 def radialL2MeanSq (h : ℂ → ℂ) (r : ℝ) : ℝ :=
-  ∫ θ : AddCircle (1 : ℝ), ‖h ((r : ℂ) * fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle
+  ∫ θ : AddCircle (1 : ℝ), ‖h ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle
 /-- Definitional unfolding of `radialL2MeanSq`. -/
 theorem radialL2MeanSq_def (h : ℂ → ℂ) (r : ℝ) :
     radialL2MeanSq h r =
-      ∫ θ : AddCircle (1 : ℝ), ‖h ((r : ℂ) * fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle := rfl
+      ∫ θ : AddCircle (1 : ℝ),
+        ‖h ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle := rfl
 /-- Nonnegativity of `radialL2MeanSq`. -/
 theorem radialL2MeanSq_nonneg (h : ℂ → ℂ) (r : ℝ) : 0 ≤ radialL2MeanSq h r :=
   integral_nonneg fun _ ↦ sq_nonneg _
 @[simp] theorem radialL2MeanSq_zero_radius (h : ℂ → ℂ) : radialL2MeanSq h 0 = ‖h 0‖ ^ 2 := by
   simp [radialL2MeanSq_def]
 /-- The Hardy $H^2(\mathbb{D})$ norm of a function `h : ℂ → ℂ` on the open unit disk. -/
-def hardyTwoNorm (h : ℂ → ℂ) : ℝ := (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1) ^ (1 / 2 : ℝ)
+def hardyTwoNorm (h : ℂ → ℂ) : ℝ := (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val) ^ (1 / 2 : ℝ)
 /-- Definitional unfolding of `hardyTwoNorm`. -/
 theorem hardyTwoNorm_def (h : ℂ → ℂ) :
     hardyTwoNorm h = (⨆ r : Set.Ico (0 : ℝ) 1, ∫ θ : AddCircle (1 : ℝ),
-      ‖h ((r.1 : ℂ) * fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle) ^ (1 / 2 : ℝ) := rfl
+      ‖h ((r.val : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle) ^ (1 / 2 : ℝ) :=
+        rfl
 
 /-- Agreement of `hardyTwoNorm` with the nested `⨆ r ∈ Set.Ico (0 : ℝ) 1` form. -/
 theorem hardyTwoNorm_eq_ciSup_mem (h : ℂ → ℂ) :
     hardyTwoNorm h = (⨆ r ∈ Set.Ico (0 : ℝ) 1, ∫ θ : AddCircle (1 : ℝ),
-      ‖h ((r : ℂ) * fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle) ^ (1 / 2 : ℝ) := by
-  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1) ^ (1 / 2 : ℝ) =
+      ‖h ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖ ^ 2 ∂AddCircle.haarAddCircle) ^ (1 / 2 : ℝ) := by
+  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val) ^ (1 / 2 : ℝ) =
     (⨆ r : ℝ, ⨆ (_ : r ∈ Set.Ico (0 : ℝ) 1), radialL2MeanSq h r) ^ (1 / 2 : ℝ)
   congr 1
-  by_cases hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1)
+  by_cases hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val)
   · obtain ⟨M, hM⟩ := hbdd
     have hbdd' : BddAbove
         (range fun r : ℝ ↦ ⨆ (_ : r ∈ Set.Ico (0 : ℝ) 1), radialL2MeanSq h r) :=
@@ -180,12 +183,12 @@ theorem hardyTwoNorm_eq_ciSup_mem (h : ℂ → ℂ) :
         rintro _ ⟨r, rfl⟩; dsimp only; by_cases hr : r ∈ Set.Ico (0 : ℝ) 1
         · rw [ciSup_pos hr]; exact (hM ⟨⟨r, hr⟩, rfl⟩).trans (le_max_left _ _)
         · rw [ciSup_neg hr, Real.sSup_empty]; exact le_max_right _ _⟩
-    refine le_antisymm (ciSup_le fun r ↦ by simpa [ciSup_pos r.2] using le_ciSup hbdd' r.1)
+    refine le_antisymm (ciSup_le fun r ↦ by simpa [ciSup_pos r.property] using le_ciSup hbdd' r.val)
       (ciSup_le fun r ↦ ?_)
     by_cases hr : r ∈ Set.Ico (0 : ℝ) 1
     · rw [ciSup_pos hr]; exact le_ciSup ⟨M, hM⟩ ⟨r, hr⟩
     · rw [ciSup_neg hr, Real.sSup_empty]
-      exact Real.iSup_nonneg fun s : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq_nonneg h s.1
+      exact Real.iSup_nonneg fun s : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq_nonneg h s.val
   · have hbdd' : ¬ BddAbove
         (range fun r : ℝ ↦ ⨆ (_ : r ∈ Set.Ico (0 : ℝ) 1), radialL2MeanSq h r) := fun ⟨M, hM⟩ ↦
       hbdd ⟨M, by rintro _ ⟨⟨r, hr⟩, rfl⟩; simpa only [ciSup_pos hr] using hM ⟨r, rfl⟩⟩
@@ -193,14 +196,14 @@ theorem hardyTwoNorm_eq_ciSup_mem (h : ℂ → ℂ) :
 
 /-- Nonnegativity of `hardyTwoNorm`. -/
 theorem hardyTwoNorm_nonneg (h : ℂ → ℂ) : 0 ≤ hardyTwoNorm h :=
-  Real.rpow_nonneg (Real.iSup_nonneg fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq_nonneg h r.1) _
+  Real.rpow_nonneg (Real.iSup_nonneg fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq_nonneg h r.val) _
 
 /-- Squared formula for `hardyTwoNorm`. -/
 theorem hardyTwoNorm_sq (h : ℂ → ℂ) :
-    hardyTwoNorm h ^ 2 = ⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1 := by
-  have hnn : 0 ≤ ⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1 :=
-    Real.iSup_nonneg fun r ↦ radialL2MeanSq_nonneg h r.1
-  change ((⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1) ^ (1 / 2 : ℝ)) ^ 2 = _
+    hardyTwoNorm h ^ 2 = ⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val := by
+  have hnn : 0 ≤ ⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val :=
+    Real.iSup_nonneg fun r ↦ radialL2MeanSq_nonneg h r.val
+  change ((⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val) ^ (1 / 2 : ℝ)) ^ 2 = _
   rw [← Real.rpow_natCast, ← Real.rpow_mul hnn]; norm_num
 
 /-- Congruence of `hardyTwoNorm` on `ball 0 1`. -/
@@ -208,7 +211,7 @@ theorem hardyTwoNorm_congr_ball {h₁ h₂ : ℂ → ℂ} (heq : EqOn h₁ h₂ 
     hardyTwoNorm h₁ = hardyTwoNorm h₂ := by
   rw [hardyTwoNorm_def, hardyTwoNorm_def]; congr 1
   exact iSup_congr fun r ↦ integral_congr_ae (Eventually.of_forall fun θ ↦ by
-    dsimp only; rw [heq (ofReal_mul_fourier_mem_ball r.2 θ)])
+    dsimp only; rw [heq (ofReal_mul_fourier_mem_ball r.property θ)])
 
 private lemma hasFPowerSeriesOnBall_apply_eq_taylor {h : ℂ → ℂ} {p : FormalMultilinearSeries ℂ ℂ ℂ}
     {R : ℝ≥0∞} (hfp : HasFPowerSeriesOnBall h p 0 R) (n : ℕ) (z : ℂ) :
@@ -263,16 +266,16 @@ theorem radialL2MeanSq_eq_tsum_taylor {h : ℂ → ℂ} (hh : DifferentiableOn �
     (summable_norm_sq_taylorCoeff_mul_pow hh hr0 hr1).congr fun n ↦ by
       simp only [c, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0, mul_pow,
         ← pow_mul, mul_comm n 2]
-  let g : ℕ → C(AddCircle (1 : ℝ), ℂ) := fun n ↦ c n • fourier (n : ℤ)
+  let g : ℕ → C(AddCircle (1 : ℝ), ℂ) := fun n ↦ c n • AddCircle.fourier (n : ℤ)
   have hg_sum : Summable g :=
-    Summable.of_norm_bounded hc_sum fun n ↦ by rw [norm_smul, fourier_norm, mul_one]
+    Summable.of_norm_bounded hc_sum fun n ↦ by rw [norm_smul, AddCircle.fourier_norm, mul_one]
   let F : C(AddCircle (1 : ℝ), ℂ) := ∑' n : ℕ, g n
   let seq : lp (fun _ : ℕ ↦ ℂ) 2 :=
     ⟨c, memℓp_gen (by simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hc_sq)⟩
   let x : TauCeti.HardySpace := TauCeti.hardyBasis.repr.symm seq
   have hx_eq : (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ F := by
-    have hs2 : HasSum (fun n : ℕ ↦ c n • fourierBasis (T := 1) (n : ℤ))
+    have hs2 : HasSum (fun n : ℕ ↦ c n • AddCircle.fourierBasis (T := 1) (n : ℤ))
         (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) := by
       have hs1 : HasSum (fun n : ℕ ↦ c n • TauCeti.hardyBasis n) x := by
         simpa [x, seq] using TauCeti.hardyBasis.hasSum_repr x
@@ -281,13 +284,14 @@ theorem radialL2MeanSq_eq_tsum_taylor {h : ℂ → ℂ} (hh : DifferentiableOn �
         hs1.map TauCeti.hardySubmodule.subtype TauCeti.hardySubmodule.subtypeₗᵢ.continuous
     change _ = ContinuousMap.toLp 2 (AddCircle.haarAddCircle (T := 1)) ℂ (∑' n, g n)
     rw [ContinuousLinearMap.map_tsum _ hg_sum, ← hs2.tsum_eq]
-    exact tsum_congr fun n ↦ by simp [g, coe_fourierBasis]
-  have hF_apply : ∀ θ : AddCircle (1 : ℝ), F θ = h ((r : ℂ) * fourier (1 : ℤ) θ) := fun θ ↦ by
-    rw [(ContinuousMap.tsum_apply hg_sum θ).symm,
+    exact tsum_congr fun n ↦ by simp [g]
+  have hF_apply : ∀ θ : AddCircle (1 : ℝ), F θ = h ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ) :=
+    fun θ ↦ by
+    rw [tsum_apply hg_sum θ,
       ← (Complex.hasSum_taylorSeries_on_ball hh (ofReal_mul_fourier_mem_ball ⟨hr0, hr1⟩ θ)).tsum_eq]
     exact tsum_congr fun n ↦ by
-      simp only [g, c, ContinuousMap.smul_apply, smul_eq_mul, sub_zero, mul_pow, fourier_apply,
-        one_zsmul, natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow, div_eq_inv_mul]; ring
+      simp only [g, c, smul_apply, smul_eq_mul, sub_zero, mul_pow, AddCircle.fourier_apply,
+        one_zsmul, AddCircle.toCircle_zsmul, zpow_natCast, Circle.coe_pow, div_eq_inv_mul]; ring
   have hnorm_sq : radialL2MeanSq h r = ‖x‖ ^ 2 := by
     rw [radialL2MeanSq_def, ← Submodule.norm_coe x, ← Lp.integral_norm_sq_eq_norm_sq _, hx_eq]
     refine integral_congr_ae ?_
@@ -297,7 +301,7 @@ theorem radialL2MeanSq_eq_tsum_taylor {h : ℂ → ℂ} (hh : DifferentiableOn �
   rw [hnorm_sq, ← TauCeti.hardyBasis.repr.norm_map x,
     show TauCeti.hardyBasis.repr x = seq by simp [x]]
   have hlp := lp.norm_rpow_eq_tsum (p := 2) (by norm_num) seq
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, seq] at hlp
+  simp only [ENNReal.toReal_ofNat, Real.rpow_two, seq, lp.coe_mk] at hlp
   rw [hlp]; exact tsum_congr fun n ↦ by
     simp only [c, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr0, mul_pow,
       ← pow_mul, mul_comm n 2]
@@ -332,7 +336,7 @@ private lemma sum_taylor_le_of_radial_le {h : ℂ → ℂ} (hh : DifferentiableO
 /-- Boundedness of radial $L^2$ means characterizes $\ell^2$ summability of Taylor coefficients. -/
 theorem bddAbove_radialL2MeanSq_iff_summable_taylor {h : ℂ → ℂ}
     (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1)) :
-    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1) ↔
+    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val) ↔
       Summable (fun n : ℕ ↦ ‖iteratedDeriv n h 0 / (n.factorial : ℂ)‖ ^ 2) := by
   constructor
   · rintro ⟨M, hM⟩
@@ -351,7 +355,7 @@ theorem hardyTwoNorm_eq_sqrt_tsum_taylor {h : ℂ → ℂ} (hh : DifferentiableO
     (hsum : Summable (fun n : ℕ ↦ ‖iteratedDeriv n h 0 / (n.factorial : ℂ)‖ ^ 2)) :
     hardyTwoNorm h =
       (∑' n : ℕ, ‖iteratedDeriv n h 0 / (n.factorial : ℂ)‖ ^ 2) ^ (1 / 2 : ℝ) := by
-  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1) ^ (1 / 2 : ℝ) = _
+  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val) ^ (1 / 2 : ℝ) = _
   congr 1
   have hbdd := (bddAbove_radialL2MeanSq_iff_summable_taylor hh).mpr hsum
   refine le_antisymm (ciSup_le fun ⟨r, hr⟩ ↦ ?_)
@@ -364,7 +368,7 @@ theorem hardyTwoNorm_eq_sqrt_tsum_taylor {h : ℂ → ℂ} (hh : DifferentiableO
 /-- Realization of any holomorphic function with bounded radial $L^2$ means as a
 `TauCeti.HardySpace` disk function of identical norm. -/
 theorem exists_hardySpace_diskFunction_eq {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1))
-    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1)) :
+    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val)) :
     ∃ x : TauCeti.HardySpace,
       (∀ z ∈ ball (0 : ℂ) 1, x.diskFunction z = h z) ∧ ‖x‖ = hardyTwoNorm h := by
   have hsum := (bddAbove_radialL2MeanSq_iff_summable_taylor hh).mp hbdd
@@ -376,15 +380,16 @@ theorem exists_hardySpace_diskFunction_eq {h : ℂ → ℂ} (hh : Differentiable
   · rw [TauCeti.HardySpace.diskFunction_def]
     simp_rw [← TauCeti.hardyBasis_repr, show TauCeti.hardyBasis.repr x = seq by simp [x]]
     rw [← (Complex.hasSum_taylorSeries_on_ball hh hz).tsum_eq]
-    exact tsum_congr fun n ↦ by simp only [seq, sub_zero, smul_eq_mul, div_eq_inv_mul]; ring
+    exact tsum_congr fun n ↦ by
+      simp only [seq, lp.coe_mk, sub_zero, smul_eq_mul, div_eq_inv_mul]; ring
   · rw [hardyTwoNorm_eq_sqrt_tsum_taylor hh hsum, ← TauCeti.hardyBasis.repr.norm_map x,
       show TauCeti.hardyBasis.repr x = seq by simp [x],
       lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two, one_div, seq]
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two, one_div, seq, lp.coe_mk]
 
 private lemma hardySpace_taylorCoeff_eq (x : TauCeti.HardySpace) (n : ℕ) :
     iteratedDeriv n x.diskFunction 0 / (n.factorial : ℂ) =
-      fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n := by
+      AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n := by
   simpa [FormalMultilinearSeries.ofScalars_apply_eq] using
     (hasFPowerSeriesOnBall_apply_eq_taylor x.hasFPowerSeriesOnBall_diskFunction n 1).symm
 
@@ -406,7 +411,7 @@ theorem hardyTwoNorm_diskFunction_eq_norm (x : TauCeti.HardySpace) :
 
 /-- Radial $L^2$ means of `x.diskFunction` are bounded above for `x : TauCeti.HardySpace`. -/
 theorem bddAbove_radialL2MeanSq_diskFunction (x : TauCeti.HardySpace) :
-    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq x.diskFunction r.1) :=
+    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq x.diskFunction r.val) :=
   (bddAbove_radialL2MeanSq_iff_summable_taylor x.differentiableOn_diskFunction).mpr
     (hardySpace_summable_taylor x)
 
@@ -419,7 +424,7 @@ private lemma hardyTwoNorm_sq_eq_tsum_taylor {h : ℂ → ℂ}
 
 /-- Taylor coefficients are bounded by `hardyTwoNorm h`. -/
 theorem norm_taylorCoeff_le_hardyTwoNorm {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1))
-    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1)) (n : ℕ) :
+    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val)) (n : ℕ) :
     ‖iteratedDeriv n h 0 / (n.factorial : ℂ)‖ ≤ hardyTwoNorm h := by
   have hsum := (bddAbove_radialL2MeanSq_iff_summable_taylor hh).mp hbdd
   have hsq : ‖iteratedDeriv n h 0 / (n.factorial : ℂ)‖ ^ 2 ≤ hardyTwoNorm h ^ 2 := by
@@ -428,14 +433,14 @@ theorem norm_taylorCoeff_le_hardyTwoNorm {h : ℂ → ℂ} (hh : DifferentiableO
 
 /-- First-derivative bound `‖deriv h 0‖ ≤ hardyTwoNorm h`. -/
 theorem norm_deriv_zero_le_hardyTwoNorm {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1))
-    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1)) :
+    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val)) :
     ‖deriv h 0‖ ≤ hardyTwoNorm h := by
   simpa [iteratedDeriv_one] using norm_taylorCoeff_le_hardyTwoNorm hh hbdd 1
 
 /-- Pointwise growth bound `‖h z‖ ≤ hardyTwoNorm h / √(1 - ‖z‖²)` on `ball 0 1`. -/
 theorem norm_apply_le_hardyTwoNorm_div_sqrt {h : ℂ → ℂ}
     (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1))
-    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1))
+    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val))
     {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) : ‖h z‖ ≤ hardyTwoNorm h / √(1 - ‖z‖ ^ 2) := by
   obtain ⟨x, hx_eq, hx_norm⟩ := exists_hardySpace_diskFunction_eq hh hbdd
   rw [← hx_eq z hz, ← hx_norm]; exact x.norm_diskFunction_le (mem_ball_zero_iff.mp hz)
@@ -444,8 +449,8 @@ theorem norm_apply_le_hardyTwoNorm_div_sqrt {h : ℂ → ℂ}
 theorem hardyTwoNorm_add_le {h₁ h₂ : ℂ → ℂ}
     (hh₁ : DifferentiableOn ℂ h₁ (ball (0 : ℂ) 1))
     (hh₂ : DifferentiableOn ℂ h₂ (ball (0 : ℂ) 1))
-    (hb₁ : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h₁ r.1))
-    (hb₂ : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h₂ r.1)) :
+    (hb₁ : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h₁ r.val))
+    (hb₂ : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h₂ r.val)) :
     hardyTwoNorm (h₁ + h₂) ≤ hardyTwoNorm h₁ + hardyTwoNorm h₂ := by
   obtain ⟨x₁, hx₁, hn₁⟩ := exists_hardySpace_diskFunction_eq hh₁ hb₁
   obtain ⟨x₂, hx₂, hn₂⟩ := exists_hardySpace_diskFunction_eq hh₂ hb₂
@@ -458,12 +463,12 @@ theorem hardyTwoNorm_add_le {h₁ h₂ : ℂ → ℂ}
 /-- Positive homogeneity of `hardyTwoNorm`. -/
 theorem hardyTwoNorm_const_mul (c : ℂ) (h : ℂ → ℂ) :
     hardyTwoNorm (fun z ↦ c * h z) = ‖c‖ * hardyTwoNorm h := by
-  have hnn : 0 ≤ ⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1 :=
-    Real.iSup_nonneg fun r ↦ radialL2MeanSq_nonneg h r.1
-  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq (fun z ↦ c * h z) r.1) ^ (1 / 2 : ℝ) =
-    ‖c‖ * (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1) ^ (1 / 2 : ℝ)
-  have hrad : (fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq (fun z ↦ c * h z) r.1) =
-      fun r : Set.Ico (0 : ℝ) 1 ↦ ‖c‖ ^ 2 * radialL2MeanSq h r.1 :=
+  have hnn : 0 ≤ ⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val :=
+    Real.iSup_nonneg fun r ↦ radialL2MeanSq_nonneg h r.val
+  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq (fun z ↦ c * h z) r.val) ^ (1 / 2 : ℝ) =
+    ‖c‖ * (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val) ^ (1 / 2 : ℝ)
+  have hrad : (fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq (fun z ↦ c * h z) r.val) =
+      fun r : Set.Ico (0 : ℝ) 1 ↦ ‖c‖ ^ 2 * radialL2MeanSq h r.val :=
     funext fun r ↦ by simp only [radialL2MeanSq_def, norm_mul, mul_pow, integral_const_mul]
   rw [hrad, ← Real.mul_iSup_of_nonneg (sq_nonneg ‖c‖), Real.mul_rpow (sq_nonneg ‖c‖) hnn]
   congr 1; rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg c)]; norm_num
@@ -473,12 +478,13 @@ theorem radialL2MeanSq_comp_neg (h : ℂ → ℂ) (r : ℝ) :
     radialL2MeanSq (fun z ↦ h (-z)) r = radialL2MeanSq h r := by
   rw [radialL2MeanSq_def, radialL2MeanSq_def,
     ← integral_add_right_eq_self (μ := AddCircle.haarAddCircle (T := 1))
-      (fun θ : AddCircle (1 : ℝ) ↦ ‖h ((r : ℂ) * fourier (1 : ℤ) θ)‖ ^ 2)
+      (fun θ : AddCircle (1 : ℝ) ↦ ‖h ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖ ^ 2)
       ((1 / 2 : ℝ) : AddCircle (1 : ℝ))]
   refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
-  have hhalf : fourier (1 : ℤ) (θ + ((1 / 2 : ℝ) : AddCircle (1 : ℝ))) = -fourier (1 : ℤ) θ := by
-    rw [fourier_apply, one_zsmul, AddCircle.toCircle_add, Circle.coe_mul,
-      AddCircle.toCircle_apply_mk, div_one, Circle.coe_exp, fourier_apply, one_zsmul,
+  have hhalf : AddCircle.fourier (1 : ℤ) (θ + ((1 / 2 : ℝ) : AddCircle (1 : ℝ))) =
+    -AddCircle.fourier (1 : ℤ) θ := by
+    rw [AddCircle.fourier_apply, one_zsmul, AddCircle.toCircle_add, Circle.coe_mul,
+      AddCircle.toCircle_apply_mk, div_one, Circle.coe_exp, AddCircle.fourier_apply, one_zsmul,
       show ((2 * π * (1 / 2 : ℝ) : ℝ) : ℂ) * I = π * I by push_cast; ring,
       Complex.exp_pi_mul_I, mul_neg_one]
   dsimp only; rw [hhalf, mul_neg]
@@ -490,8 +496,9 @@ theorem radialL2MeanSq_add_le_two_mul {h₁ h₂ : ℂ → ℂ}
     {r : ℝ} (hr : r ∈ Set.Ico (0 : ℝ) 1) :
     radialL2MeanSq (fun z ↦ h₁ z + h₂ z) r ≤ 2 * radialL2MeanSq h₁ r + 2 * radialL2MeanSq h₂ r := by
   have hint : ∀ {g : ℂ → ℂ}, ContinuousOn g (ball (0 : ℂ) 1) → Integrable
-      (fun θ : AddCircle (1 : ℝ) ↦ ‖g ((r : ℂ) * fourier (1 : ℤ) θ)‖ ^ 2) AddCircle.haarAddCircle :=
-    fun hg ↦ ((hg.comp_continuous (continuous_const.mul (fourier (1 : ℤ)).continuous)
+      (fun θ : AddCircle (1 : ℝ) ↦
+        ‖g ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖ ^ 2) AddCircle.haarAddCircle :=
+    fun hg ↦ ((hg.comp_continuous (continuous_const.mul (AddCircle.fourier (1 : ℤ)).continuous)
       (fun θ ↦ ofReal_mul_fourier_mem_ball hr θ)).norm.pow 2).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
   rw [radialL2MeanSq_def, radialL2MeanSq_def, radialL2MeanSq_def, ← integral_const_mul,
@@ -499,20 +506,23 @@ theorem radialL2MeanSq_add_le_two_mul {h₁ h₂ : ℂ → ℂ}
   refine integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
     (((hint hc₁).const_mul 2).add ((hint hc₂).const_mul 2)) (Eventually.of_forall fun θ ↦ ?_)
   dsimp only
-  have htri := norm_add_le (h₁ ((r : ℂ) * fourier (1 : ℤ) θ)) (h₂ ((r : ℂ) * fourier (1 : ℤ) θ))
-  nlinarith [sq_nonneg (‖h₁ ((r : ℂ) * fourier (1 : ℤ) θ)‖ - ‖h₂ ((r : ℂ) * fourier (1 : ℤ) θ)‖),
-    norm_nonneg (h₁ ((r : ℂ) * fourier (1 : ℤ) θ) + h₂ ((r : ℂ) * fourier (1 : ℤ) θ))]
+  have htri := norm_add_le (h₁ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ))
+    (h₂ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ))
+  nlinarith [sq_nonneg (‖h₁ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖ -
+    ‖h₂ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)‖),
+    norm_nonneg (h₁ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ) +
+      h₂ ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ))]
 
 /-- Invariance of `hardyTwoNorm` under reflection `z ↦ -z`. -/
 theorem hardyTwoNorm_comp_neg (h : ℂ → ℂ) :
     hardyTwoNorm (fun z ↦ h (-z)) = hardyTwoNorm h := by
-  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq (fun z ↦ h (-z)) r.1) ^ (1 / 2 : ℝ) =
-    (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.1) ^ (1 / 2 : ℝ)
+  change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq (fun z ↦ h (-z)) r.val) ^ (1 / 2 : ℝ) =
+    (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq h r.val) ^ (1 / 2 : ℝ)
   simp_rw [radialL2MeanSq_comp_neg]
 
 /-- Pythagorean identity `‖h - h(0)‖_{H²}² + |h(0)|² = ‖h‖_{H²}²`. -/
 theorem hardyTwoNorm_sub_zero_sq_add {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1))
-    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1)) :
+    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val)) :
     hardyTwoNorm (fun z ↦ h z - h 0) ^ 2 + ‖h 0‖ ^ 2 = hardyTwoNorm h ^ 2 := by
   have hsum := (bddAbove_radialL2MeanSq_iff_summable_taylor hh).mp hbdd
   have hh' : DifferentiableOn ℂ (fun z ↦ h z - h 0) (ball (0 : ℂ) 1) :=
@@ -535,7 +545,7 @@ theorem hardyTwoNorm_sub_zero_sq_add {h : ℂ → ℂ} (hh : DifferentiableOn �
 
 /-- Subtracting `h 0` does not increase `hardyTwoNorm`. -/
 theorem hardyTwoNorm_sub_zero_le {h : ℂ → ℂ} (hh : DifferentiableOn ℂ h (ball (0 : ℂ) 1))
-    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.1)) :
+    (hbdd : BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq h r.val)) :
     hardyTwoNorm (fun z ↦ h z - h 0) ≤ hardyTwoNorm h := by
   have hpy := hardyTwoNorm_sub_zero_sq_add hh hbdd
   nlinarith [hardyTwoNorm_nonneg (fun z ↦ h z - h 0), hardyTwoNorm_nonneg h, sq_nonneg ‖h 0‖]
@@ -571,9 +581,9 @@ theorem satisfiesBMOABound_iff (f : ℂ → ℂ) :
       DifferentiableOn ℂ f (ball (0 : ℂ) 1) ∧
       (∀ a ∈ ball (0 : ℂ) 1,
         BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦
-          radialL2MeanSq (fun z ↦ f (mobiusInvolution a z) - f a) r.1)) ∧
+          radialL2MeanSq (fun z ↦ f (mobiusInvolution a z) - f a) r.val)) ∧
       BddAbove (range fun a : ball (0 : ℂ) 1 ↦
-        hardyTwoNorm (fun z ↦ f (mobiusInvolution a.1 z) - f a.1)) := by
+        hardyTwoNorm (fun z ↦ f (mobiusInvolution a.val z) - f a.val)) := by
   constructor
   · rintro ⟨hf, C, hC, hbound⟩
     refine ⟨hf, fun a ha ↦ ⟨C ^ 2, by rintro _ ⟨⟨r, hr⟩, rfl⟩; exact hbound a ha r hr⟩, C, ?_⟩
@@ -658,23 +668,23 @@ def mkOfDifferentiableOn (f : ℂ → ℂ) (hf : SatisfiesBMOABound f) : DiskBMO
 /-- Boundedness of radial $L^2$ means after Möbius pullback at `a ∈ ball 0 1`. -/
 theorem bddAbove_radial_mobius (f : DiskBMOASpace) {a : ℂ} (ha : a ∈ ball (0 : ℂ) 1) :
     BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦
-      radialL2MeanSq (fun z ↦ f (mobiusInvolution a z) - f a) r.1) :=
+      radialL2MeanSq (fun z ↦ f (mobiusInvolution a z) - f a) r.val) :=
   ((satisfiesBMOABound_iff f).mp f.satisfiesBMOABound).2.1 a ha
 
 /-- Uniform boundedness of Möbius-pullback $H^2$ norms over `a ∈ ball 0 1`. -/
 theorem bddAbove_mobius (f : DiskBMOASpace) :
     BddAbove (range fun a : ball (0 : ℂ) 1 ↦
-      hardyTwoNorm (fun z ↦ f (mobiusInvolution a.1 z) - f a.1)) :=
+      hardyTwoNorm (fun z ↦ f (mobiusInvolution a.val z) - f a.val)) :=
   ((satisfiesBMOABound_iff f).mp f.satisfiesBMOABound).2.2
 
 /-- The Möbius-invariant BMOA seminorm. -/
 def bmoaSeminorm (f : DiskBMOASpace) : ℝ :=
-  ⨆ a : ball (0 : ℂ) 1, hardyTwoNorm (fun z ↦ f (mobiusInvolution a.1 z) - f a.1)
+  ⨆ a : ball (0 : ℂ) 1, hardyTwoNorm (fun z ↦ f (mobiusInvolution a.val z) - f a.val)
 
 /-- Definitional unfolding of `bmoaSeminorm`. -/
 theorem bmoaSeminorm_def (f : DiskBMOASpace) :
     f.bmoaSeminorm =
-      ⨆ a : ball (0 : ℂ) 1, hardyTwoNorm (fun z ↦ f (mobiusInvolution a.1 z) - f a.1) := rfl
+      ⨆ a : ball (0 : ℂ) 1, hardyTwoNorm (fun z ↦ f (mobiusInvolution a.val z) - f a.val) := rfl
 /-- Nonnegativity of `bmoaSeminorm`. -/
 theorem bmoaSeminorm_nonneg (f : DiskBMOASpace) : 0 ≤ f.bmoaSeminorm :=
   Real.iSup_nonneg fun _ ↦ hardyTwoNorm_nonneg _
@@ -703,7 +713,7 @@ instance : Norm DiskBMOASpace where norm f := ‖f 0‖ + f.bmoaSeminorm
 /-- Definitional unfolding of `‖f‖` on `DiskBMOASpace`. -/
 theorem norm_def (f : DiskBMOASpace) :
     ‖f‖ = ‖f 0‖ + ⨆ a : ball (0 : ℂ) 1,
-      hardyTwoNorm (fun z ↦ f (mobiusInvolution a.1 z) - f a.1) := rfl
+      hardyTwoNorm (fun z ↦ f (mobiusInvolution a.val z) - f a.val) := rfl
 /-- Expansion `‖f‖ = ‖f 0‖ + f.bmoaSeminorm`. -/
 theorem norm_eq_norm_zero_add_bmoaSeminorm (f : DiskBMOASpace) :
     ‖f‖ = ‖f 0‖ + f.bmoaSeminorm := rfl
@@ -716,7 +726,7 @@ theorem bmoaSeminorm_le_norm (f : DiskBMOASpace) : f.bmoaSeminorm ≤ ‖f‖ :=
 
 /-- Boundedness of the radial $L^2$ means of `f : DiskBMOASpace`. -/
 theorem bddAbove_radial (f : DiskBMOASpace) :
-    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq f r.1) := by
+    BddAbove (range fun r : Set.Ico (0 : ℝ) 1 ↦ radialL2MeanSq f r.val) := by
   rcases f.satisfiesBMOABound with ⟨_, C, _, hb⟩
   refine ⟨2 * C ^ 2 + 2 * ‖f 0‖ ^ 2, ?_⟩
   rintro _ ⟨⟨r, hr⟩, rfl⟩
@@ -857,8 +867,9 @@ instance : Neg DiskBMOASpace where
         radialL2MeanSq (fun z ↦ f (mobiusInvolution a z) - f a) r from
       integral_congr_ae (Eventually.of_forall fun θ ↦ by
         dsimp only [Pi.neg_apply]
-        rw [show -f (mobiusInvolution a ((r : ℂ) * fourier (1 : ℤ) θ)) - -f a =
-            -(f (mobiusInvolution a ((r : ℂ) * fourier (1 : ℤ) θ)) - f a) by ring, norm_neg])]
+        rw [show -f (mobiusInvolution a ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)) - -f a =
+            -(f (mobiusInvolution a ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)) -
+              f a) by ring, norm_neg])]
     exact hb a ha r hr, fun z hz ↦ by simp [f.apply_eq_zero_of_notMem hz]⟩
 @[simp, grind =] theorem neg_apply (f : DiskBMOASpace) (z : ℂ) : (-f) z = -(f z) := rfl
 
@@ -941,9 +952,10 @@ theorem bmoaSeminorm_add_le (f g : DiskBMOASpace) :
 theorem bmoaSeminorm_smul (c : ℂ) (f : DiskBMOASpace) :
     (c • f).bmoaSeminorm = ‖c‖ * f.bmoaSeminorm := by
   rw [bmoaSeminorm_def, bmoaSeminorm_def,
-    show (fun a : ball (0 : ℂ) 1 ↦ hardyTwoNorm (fun z ↦ (c • f) (mobiusInvolution a.1 z) -
-        (c • f) a.1)) = fun a : ball (0 : ℂ) 1 ↦
-        ‖c‖ * hardyTwoNorm (fun z ↦ f (mobiusInvolution a.1 z) - f a.1) from funext fun ⟨a, _⟩ ↦ by
+    show (fun a : ball (0 : ℂ) 1 ↦ hardyTwoNorm (fun z ↦ (c • f) (mobiusInvolution a.val z) -
+        (c • f) a.val)) = fun a : ball (0 : ℂ) 1 ↦
+        ‖c‖ * hardyTwoNorm (fun z ↦ f (mobiusInvolution a.val z) -
+          f a.val) from funext fun ⟨a, _⟩ ↦ by
       rw [show (fun z ↦ (c • f) (mobiusInvolution a z) - (c • f) a) =
           fun z ↦ c * (f (mobiusInvolution a z) - f a) from
         funext fun z ↦ by simp only [smul_apply]; ring, hardyTwoNorm_const_mul],
@@ -1012,21 +1024,22 @@ private lemma tendsto_radialL2MeanSq_of_locallyUniform {g : ℕ → ℂ → ℂ}
   have hK_unif :=
     (tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_ball).mp hloc K hK_sub hK_comp
   have hmap_cont : Continuous (fun θ : AddCircle (1 : ℝ) ↦
-      mobiusInvolution a ((r : ℂ) * fourier (1 : ℤ) θ)) :=
+      mobiusInvolution a ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)) :=
     (continuousOn_mobiusInvolution_closedBall ha1).comp_continuous
-      (continuous_const.mul (fourier (1 : ℤ)).continuous) fun θ ↦
+      (continuous_const.mul (AddCircle.fourier (1 : ℤ)).continuous) fun θ ↦
         ball_subset_closedBall (ofReal_mul_fourier_mem_ball hr θ)
-  have hθ_mem : ∀ θ : AddCircle (1 : ℝ), mobiusInvolution a ((r : ℂ) * fourier (1 : ℤ) θ) ∈ K :=
-    fun θ ↦ ⟨(r : ℂ) * fourier (1 : ℤ) θ, by
+  have hθ_mem : ∀ θ : AddCircle (1 : ℝ),
+    mobiusInvolution a ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ) ∈ K :=
+    fun θ ↦ ⟨(r : ℂ) * AddCircle.fourier (1 : ℤ) θ, by
       rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr.1,
-        fourier_apply, one_zsmul, Circle.norm_coe, mul_one], rfl⟩
+        AddCircle.fourier_apply, one_zsmul, Circle.norm_coe, mul_one], rfl⟩
   obtain ⟨B, hB⟩ := hK_comp.exists_bound_of_continuousOn (hglim_cont.mono hK_sub)
   have hev : ∀ᶠ m in atTop, ∀ θ : AddCircle (1 : ℝ),
-      ‖g m (mobiusInvolution a ((r : ℂ) * fourier (1 : ℤ) θ)) - g m a‖ ^ 2 ≤
+      ‖g m (mobiusInvolution a ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)) - g m a‖ ^ 2 ≤
         (B + ‖glim a‖ + 2) ^ 2 := by
     filter_upwards [(Metric.tendstoUniformlyOn_iff.mp hK_unif) 1 zero_lt_one,
       (hloc.tendsto_at ha).eventually (Metric.ball_mem_nhds (glim a) zero_lt_one)] with m hmK hma θ
-    set w := mobiusInvolution a ((r : ℂ) * fourier (1 : ℤ) θ)
+    set w := mobiusInvolution a ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)
     have h1 : ‖g m w - glim w‖ < 1 := by simpa [dist_eq_norm, norm_sub_rev] using hmK w (hθ_mem θ)
     have h2 : ‖g m a - glim a‖ < 1 := by simpa [dist_eq_norm] using hma
     exact pow_le_pow_left₀ (norm_nonneg _) (by
@@ -1056,7 +1069,8 @@ instance : CompleteSpace DiskBMOASpace := by
     have hlt : ‖u m - u n‖ < ε * √(1 - ‖z‖ ^ 2) := by simpa [dist_eq_norm] using hN m hm n hn
     exact ((u m - u n).norm_apply_le_div_sqrt hz).trans_lt
       ((div_lt_div_of_pos_right hlt hpos).trans_eq (mul_div_cancel_right₀ ε hpos.ne'))
-  choose g hg using fun z : ball (0 : ℂ) 1 ↦ cauchySeq_tendsto_of_complete (hpt_cauchy z.1 z.2)
+  choose g hg using fun z : ball (0 : ℂ) 1 ↦
+    cauchySeq_tendsto_of_complete (hpt_cauchy z.val z.property)
   let f : ℂ → ℂ := fun z ↦ by classical exact if hz : z ∈ ball (0 : ℂ) 1 then g ⟨z, hz⟩ else 0
   have hf_tend : ∀ z ∈ ball (0 : ℂ) 1, Tendsto (fun n ↦ u n z) atTop (𝓝 (f z)) := fun z hz ↦ by
     classical simpa only [f, hz, ↓reduceDIte] using hg ⟨z, hz⟩
@@ -1133,7 +1147,7 @@ theorem radialL2MeanSq_mobius_sub_le_of_bounded {f : ℂ → ℂ} {M : ℝ}
   rw [radialL2MeanSq_def]
   refine (integral_mono_of_nonneg (Eventually.of_forall fun _ ↦ sq_nonneg _)
     (integrable_const ((2 * M) ^ 2)) (Eventually.of_forall fun θ ↦ ?_)).trans_eq (by simp)
-  have htri := norm_sub_le (f (mobiusInvolution a ((r : ℂ) * fourier (1 : ℤ) θ))) (f a)
+  have htri := norm_sub_le (f (mobiusInvolution a ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ))) (f a)
   exact pow_le_pow_left₀ (norm_nonneg _)
     (by linarith [hb _ (mapsTo_mobiusInvolution_ball ha
       (ofReal_mul_fourier_mem_ball hr θ)), hb a ha]) 2
@@ -1169,14 +1183,15 @@ theorem norm_ofBounded_le {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball (
 
 /-- The `n`-th holomorphic monomial `z ↦ z ^ n` in `DiskBMOASpace`. -/
 def monomial (n : ℕ) : DiskBMOASpace :=
-  ofBounded (f := fun z : ℂ ↦ z ^ n) (differentiableOn_id.pow n) zero_le_one fun z hz ↦ by
-    rw [norm_pow]; exact pow_le_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz).le
+  ofBounded (f := fun z : ℂ ↦ z ^ n) (differentiable_pow n).differentiableOn zero_le_one
+    fun z hz ↦ by
+      rw [norm_pow]; exact pow_le_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz).le
 @[simp, grind =] theorem monomial_apply_of_mem (n : ℕ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     monomial n z = z ^ n := ofBounded_apply_of_mem _ _ _ hz
 /-- Norm bound `‖monomial n‖ ≤ 3` in `DiskBMOASpace`. -/
 theorem norm_monomial_le (n : ℕ) : ‖monomial n‖ ≤ 3 := by
-  simpa [monomial] using norm_ofBounded_le (f := fun z : ℂ ↦ z ^ n) (differentiableOn_id.pow n)
-    zero_le_one (fun z hz ↦ by
+  simpa [monomial] using norm_ofBounded_le (f := fun z : ℂ ↦ z ^ n)
+    (differentiable_pow n).differentiableOn zero_le_one (fun z hz ↦ by
       rw [norm_pow]; exact pow_le_one₀ (norm_nonneg z) (mem_ball_zero_iff.mp hz).le)
 
 /-- Nontriviality of `DiskBMOASpace`. -/
@@ -1187,13 +1202,13 @@ instance : Nontrivial DiskBMOASpace :=
 /-- Continuous point evaluation at `z ∈ Metric.ball (0 : ℂ) 1` on `DiskBMOASpace`. -/
 def evalCLM (z : ball (0 : ℂ) 1) : DiskBMOASpace →L[ℂ] ℂ :=
   LinearMap.mkContinuous
-    ({ toFun := fun f : DiskBMOASpace ↦ f z.1
+    ({ toFun := fun f : DiskBMOASpace ↦ f z.val
        map_add' := fun _ _ ↦ rfl
        map_smul' := fun _ _ ↦ rfl } : DiskBMOASpace →ₗ[ℂ] ℂ)
-    (1 / √(1 - ‖z.1‖ ^ 2))
-    fun f ↦ by simpa [one_div, div_eq_inv_mul, mul_comm] using f.norm_apply_le_div_sqrt z.2
+    (1 / √(1 - ‖z.val‖ ^ 2))
+    fun f ↦ by simpa [one_div, div_eq_inv_mul, mul_comm] using f.norm_apply_le_div_sqrt z.property
 @[simp, grind =] theorem evalCLM_apply (z : ball (0 : ℂ) 1) (f : DiskBMOASpace) :
-    evalCLM z f = f z.1 := rfl
+    evalCLM z f = f z.val := rfl
 /-- Continuous `n`-th Taylor coefficient functional on `DiskBMOASpace`. -/
 def taylorCoeffCLM (n : ℕ) : DiskBMOASpace →L[ℂ] ℂ :=
   LinearMap.mkContinuous
@@ -1247,7 +1262,7 @@ theorem ext_of_taylorCoeffCLM_eq {f g : DiskBMOASpace}
 private lemma exists_hardySpace_conj (f : DiskBMOASpace) :
     ∃ x : TauCeti.HardySpace,
       (∀ z ∈ ball (0 : ℂ) 1, x.diskFunction z = star (f (star z))) ∧
-      ∀ n : ℕ, fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n =
+      ∀ n : ℕ, AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n =
         star (taylorCoeffCLM n f) := by
   have hsum : Summable (fun n : ℕ ↦ ‖star (taylorCoeffCLM n f)‖ ^ 2) := by
     simp_rw [norm_star, taylorCoeffCLM_apply]
@@ -1256,7 +1271,7 @@ private lemma exists_hardySpace_conj (f : DiskBMOASpace) :
     ⟨fun n ↦ star (taylorCoeffCLM n f),
       memℓp_gen (by simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using hsum)⟩
   refine ⟨TauCeti.hardyBasis.repr.symm seq, fun z hz ↦ ?_, fun n ↦ by
-    simp [← TauCeti.hardyBasis_repr, seq]⟩
+    rw [← TauCeti.hardyBasis_repr]; simp [seq]⟩
   rw [TauCeti.HardySpace.diskFunction_def]
   simp_rw [← TauCeti.hardyBasis_repr, LinearIsometryEquiv.apply_symm_apply]
   exact (((f.hasSum_taylorCoeffCLM_mul_pow (by simpa [mem_ball_zero_iff] using hz)).map
@@ -1270,10 +1285,12 @@ private lemma radialL2MeanSq_conj_mobius {f : ℂ → ℂ} {a : ℂ} {r : ℝ} :
     Measure.measurePreserving_neg AddCircle.haarAddCircle
   rw [radialL2MeanSq_def, radialL2MeanSq_def, ← hmp.integral_comp'
     (g := fun θ : AddCircle (1 : ℝ) ↦
-      ‖f (mobiusInvolution (star a) ((r : ℂ) * fourier (1 : ℤ) θ)) - f (star a)‖ ^ 2)]
+      ‖f (mobiusInvolution (star a) ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ)) - f (star a)‖ ^ 2)]
   refine integral_congr_ae (Eventually.of_forall fun θ ↦ ?_)
-  have hfour : star ((r : ℂ) * fourier (1 : ℤ) θ) = (r : ℂ) * fourier (1 : ℤ) (-θ) := by
-    rw [star_mul', Complex.star_def, Complex.conj_ofReal, fourier_apply, fourier_apply,
+  have hfour : star ((r : ℂ) * AddCircle.fourier (1 : ℤ) θ) =
+    (r : ℂ) * AddCircle.fourier (1 : ℤ) (-θ) := by
+    rw [star_mul', Complex.star_def, Complex.conj_ofReal, AddCircle.fourier_apply,
+        AddCircle.fourier_apply,
       one_zsmul, one_zsmul, AddCircle.toCircle_neg, Circle.coe_inv_eq_conj, mul_comm]
   simp only [MeasurableEquiv.neg_apply, ← star_sub, norm_star, star_mobiusInvolution, hfour]
 
@@ -1320,7 +1337,7 @@ def conjInvolution (f : DiskBMOASpace) : DiskBMOASpace :=
         star (g (star a))) (fun z hz ↦ by
           rw [conjInvolution_apply_of_mem g (mapsTo_mobiusInvolution_ball ha hz),
             conjInvolution_apply_of_mem g ha])]
-      change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq _ r.1) ^ (1 / 2 : ℝ) = _
+      change (⨆ r : Set.Ico (0 : ℝ) 1, radialL2MeanSq _ r.val) ^ (1 / 2 : ℝ) = _
       simp_rw [radialL2MeanSq_conj_mobius]; rfl
     rw [heq]
     exact g.hardyTwoNorm_mobius_sub_le_bmoaSeminorm (by simpa [mem_ball_zero_iff] using ha)
@@ -1362,10 +1379,10 @@ private lemma exists_hardySpace_log_one_add {c : ℂ} (hc : ‖c‖ ≤ 1) :
     have hcz : ‖c * z‖ < 1 := by
       rw [norm_mul]; nlinarith [norm_nonneg c, norm_nonneg z, mem_ball_zero_iff.mp hz]
     exact ((Complex.hasSum_taylorSeries_log hcz).congr_fun fun n ↦ by
-      simp only [seq, a, mul_pow]; ring).tsum_eq
+      simp only [seq, lp.coe_mk, a, mul_pow]; ring).tsum_eq
   · rw [← TauCeti.hardyBasis.repr.norm_map x, show TauCeti.hardyBasis.repr x = seq by simp [x],
       lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-    simp only [ENNReal.toReal_ofNat, Real.rpow_two, one_div, seq]
+    simp only [ENNReal.toReal_ofNat, Real.rpow_two, one_div, seq, lp.coe_mk]
     exact Real.rpow_le_rpow (tsum_nonneg fun _ ↦ sq_nonneg _)
       (hsum.tsum_le_tsum ha_le hsum_inv) (by positivity)
 
@@ -1457,7 +1474,7 @@ def negLogOneSub : DiskBMOASpace :=
 
 /-- `negLogOneSub` is unbounded on `Metric.ball (0 : ℂ) 1`, witnessing `H^∞(𝔻) ⊊ BMOA(𝔻)`. -/
 theorem not_bddAbove_norm_negLogOneSub :
-    ¬ BddAbove (range fun z : ball (0 : ℂ) 1 ↦ ‖negLogOneSub z.1‖) := by
+    ¬ BddAbove (range fun z : ball (0 : ℂ) 1 ↦ ‖negLogOneSub z.val‖) := by
   rintro ⟨M, hM⟩
   let r : ℝ := 1 - Real.exp (-(max M 0 + 1))
   have hexp_pos : 0 < Real.exp (-(max M 0 + 1)) := Real.exp_pos _

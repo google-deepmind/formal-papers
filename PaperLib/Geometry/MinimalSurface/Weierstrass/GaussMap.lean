@@ -45,6 +45,11 @@ together with the stereographic Gauss normal map and its differential calculus:
   `WeierstrassMinimalSurface.norm_fderiv_weierstrassNormal`,
   `WeierstrassMinimalSurface.fderiv_weierstrassNormal_one`,
   `WeierstrassMinimalSurface.fderiv_weierstrassNormal_I`.
+
+## References
+
+* Ande M. Sonnet, Epifanio G. Virga, *Neutral Deformation Modes of Minimal Surfaces*,
+  arXiv:2510.12987 (2025) (source licensed under CC BY 4.0).
 -/
 
 open Function Matrix WithLp

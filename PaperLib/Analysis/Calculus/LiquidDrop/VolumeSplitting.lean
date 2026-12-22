@@ -26,6 +26,11 @@ liquid-drop functional on `EuclideanSpace ℝ (Fin 3)`:
 - `PaperLib.LiquidDrop.abs_coulombEnergyReal_sub_le`
 - `PaperLib.LiquidDrop.exists_coordinateCut_liquidDropEnergy_lt`
 - `PaperLib.LiquidDrop.exists_volume_le_specificEnergy_le`
+
+## References
+
+* Otis Chodosh, Ian Ruohoniemi, *On minimizers in the liquid drop model*, arXiv:2401.04822
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

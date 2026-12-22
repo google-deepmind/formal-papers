@@ -1,7 +1,6 @@
 module
 
 public import PaperLib.Analysis.SequenceSpace.MaddoxSequence.Duals
-public import PaperLib.Analysis.SequenceSpace.MatrixClass
 
 import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.Baire.Lemmas
@@ -34,6 +33,8 @@ transformations from Maddox's variable-exponent bounded sequence space `ℓ_∞(
   doi:10.1016/s0304-0208(08)x7133-6.
 * J. Boos and P. Cass, *Classical and Modern Methods in Summability*,
   Oxford University Press (2000), doi:10.1093/oso/9780198501657.001.0001.
+* D. Jena, S. Dutta, *Fractional ordered Euler Riesz sequence space*, arXiv:2301.05828 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,21 +199,21 @@ private lemma baire_closedBall_complete {E : Type*} [NormedAddCommGroup E] [Norm
   have hB₁_closed : IsClosed B₁ := Metric.isClosed_closedBall
   have : CompleteSpace B₁ := hB₁_closed.completeSpace_coe
   have : Nonempty B₁ := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
-  let F : ℕ → Set B₁ := fun m ↦ {z | ∀ n : ℕ, ‖f n z.1‖ ^ q n ≤ (m + 1 : ℝ)}
+  let F : ℕ → Set B₁ := fun m ↦ {z | ∀ n : ℕ, ‖f n z.val‖ ^ q n ≤ (m + 1 : ℝ)}
   have hF_closed (m : ℕ) : IsClosed (F m) := by
-    have heq : F m = ⋂ n : ℕ, {z : B₁ | ‖f n z.1‖ ^ q n ≤ (m + 1 : ℝ)} := by
+    have heq : F m = ⋂ n : ℕ, {z : B₁ | ‖f n z.val‖ ^ q n ≤ (m + 1 : ℝ)} := by
       ext z; simp [F]
     rw [heq]
     exact isClosed_iInter fun n ↦ isClosed_le
-      (((hf_cont n).comp continuous_subtype_val).norm.rpow_const (fun _ ↦ Or.inr (hq_pos n).le))
+      (((hf_cont n).comp continuous_subtypeVal).norm.rpow_const (fun _ ↦ Or.inr (hq_pos n).le))
       continuous_const
   have hF_cover : (⋃ m : ℕ, F m) = Set.univ := by
     ext z
-    have hz : ‖z.1‖ ≤ 1 := by
-      have hz' : dist z.1 0 ≤ 1 := Metric.mem_closedBall.1 z.2
+    have hz : ‖z.val‖ ≤ 1 := by
+      have hz' : dist z.val 0 ≤ 1 := Metric.mem_closedBall.1 z.property
       rwa [dist_zero_right] at hz'
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    obtain ⟨B, hB⟩ := hbdd z.1 hz
+    obtain ⟨B, hB⟩ := hbdd z.val hz
     obtain ⟨m, hm⟩ := exists_nat_gt B
     refine ⟨m, fun n ↦ (hB ⟨n, rfl⟩).trans ?_⟩
     exact hm.le.trans (by linarith)
@@ -307,10 +308,10 @@ private lemma cont_row_lp_infty {𝕜 : Type*} [RCLike 𝕜] {b : ℕ → 𝕜} 
             rw [norm_mul]
             exact mul_le_mul_of_nonneg_left
               (lp.norm_apply_le_norm ENNReal.top_ne_zero y k) (norm_nonneg _)
-        simp_rw [lp.coeFn_add, Pi.add_apply, mul_add]
+        simp_rw [FunLike.coe_add, Pi.add_apply, mul_add]
         exact hx.tsum_add hy
       map_smul' c x := by
-        simp only [RingHom.id_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul,
+        simp only [RingHom.id_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
           mul_left_comm _ c, tsum_mul_left] }
   refine (L.mkContinuous (∑' k, ‖b k‖) fun z ↦ ?_).continuous
   have hz : Summable fun k ↦ ‖b k * z k‖ :=
@@ -339,23 +340,20 @@ private lemma exists_row_l1_rpow_bound_of_lp_bound {𝕜 : Type*} [RCLike 𝕜] 
         (norm_nonneg _)
   obtain ⟨L₀, _, hL₀⟩ := baire_closedBall_complete
     (fun n z₁ z₂ ↦ by
-      dsimp only [f]
-      simp_rw [lp.coeFn_add, Pi.add_apply, mul_add]
+      simp_rw [FunLike.coe_add, Pi.add_apply, mul_add]
       exact (hf_sum n z₁).tsum_add (hf_sum n z₂))
     (fun n z₁ z₂ ↦ by
-      dsimp only [f]
-      simp_rw [lp.coeFn_sub, Pi.sub_apply, mul_sub]
+      simp_rw [FunLike.coe_sub, Pi.sub_apply, mul_sub]
       exact (hf_sum n z₁).tsum_sub (hf_sum n z₂))
     (fun n c z ↦ by
-      dsimp only [f]
-      simp_rw [lp.coeFn_smul, Pi.smul_apply, RCLike.real_smul_eq_coe_mul, ← mul_assoc,
+      simp_rw [FunLike.coe_smul, Pi.smul_apply, RCLike.real_smul_eq_coe_mul, ← mul_assoc,
         mul_comm _ (c : 𝕜), mul_assoc, tsum_mul_left])
     (fun n ↦ cont_row_lp_infty (hB_sum n))
     q hq_pos hq_le hbdd
   refine ⟨L₀, Set.forall_mem_range.2 fun n ↦ ?_⟩
   have hfin (m : ℕ) : (∑ k ∈ Finset.range m, ‖B n k‖) ^ q n ≤ L₀ := by
     let u_seq : ℕ → 𝕜 := fun k ↦ if k < m then conj (B n k) / (‖B n k‖ : 𝕜) else 0
-    have hu_mem : u_seq ∈ lp (fun _ : ℕ ↦ 𝕜) ∞ :=
+    have hu_mem : Memℓp u_seq ∞ :=
       memℓp_infty_iff.2 ⟨1, Set.forall_mem_range.2 fun k ↦ by
         dsimp only [u_seq]; split_ifs
         · exact norm_phase_le_one _
@@ -404,10 +402,10 @@ private lemma exists_finset_col_rpow_bound_of_lp_sum_bound {𝕜 : Type*} [RCLik
   have hB₁_closed : IsClosed B₁ := Metric.isClosed_closedBall
   have : CompleteSpace B₁ := hB₁_closed.completeSpace_coe
   have : Nonempty B₁ := ⟨⟨0, Metric.mem_closedBall_self zero_le_one⟩⟩
-  let F : ℕ → Set B₁ := fun m ↦ {z | ∀ J : Finset ℕ, ∑ n ∈ J, ‖f n z.1‖ ^ q n ≤ (m + 1 : ℝ)}
+  let F : ℕ → Set B₁ := fun m ↦ {z | ∀ J : Finset ℕ, ∑ n ∈ J, ‖f n z.val‖ ^ q n ≤ (m + 1 : ℝ)}
   have hF_closed (m : ℕ) : IsClosed (F m) := by
     have heq : F m = ⋂ J : Finset ℕ,
-        {z : B₁ | ∑ n ∈ J, ‖f n z.1‖ ^ q n ≤ (m + 1 : ℝ)} := by ext z; simp [F]
+        {z : B₁ | ∑ n ∈ J, ‖f n z.val‖ ^ q n ≤ (m + 1 : ℝ)} := by ext z; simp [F]
     rw [heq]
     refine isClosed_iInter fun J ↦ isClosed_le ?_ continuous_const
     classical
@@ -415,16 +413,16 @@ private lemma exists_finset_col_rpow_bound_of_lp_sum_bound {𝕜 : Type*} [RCLik
     | empty => simpa using continuous_const
     | insert n J hnJ ih =>
       simp_rw [Finset.sum_insert hnJ]
-      exact (((cont_row_lp_infty (hB_sum n)).comp continuous_subtype_val).norm.rpow_const
+      exact (((cont_row_lp_infty (hB_sum n)).comp continuous_subtypeVal).norm.rpow_const
         fun _ ↦ Or.inr (hq_pos n).le).add ih
   have hF_cover : (⋃ m : ℕ, F m) = Set.univ := by
     ext z
-    have hz : ‖z.1‖ ≤ 1 := by
-      have hz' : dist z.1 0 ≤ 1 := Metric.mem_closedBall.1 z.2
+    have hz : ‖z.val‖ ≤ 1 := by
+      have hz' : dist z.val 0 ≤ 1 := Metric.mem_closedBall.1 z.property
       rwa [dist_zero_right] at hz'
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    have hsum_z := hbdd z.1 hz
-    obtain ⟨m, hm⟩ := exists_nat_gt (∑' n, ‖f n z.1‖ ^ q n)
+    have hsum_z := hbdd z.val hz
+    obtain ⟨m, hm⟩ := exists_nat_gt (∑' n, ‖f n z.val‖ ^ q n)
     refine ⟨m, fun J ↦ ?_⟩
     exact (hsum_z.sum_le_tsum J fun _ _ ↦ Real.rpow_nonneg (norm_nonneg _) _).trans
       (hm.le.trans (by linarith))
@@ -452,7 +450,7 @@ private lemma exists_finset_col_rpow_bound_of_lp_sum_bound {𝕜 : Type*} [RCLik
         ∑' n, ‖∑ k ∈ K, B n k‖ ^ q n ≤ δ⁻¹ ^ Q * (m₀ + 1 : ℝ) := by
     classical
     let w_seq : ℕ → 𝕜 := fun k ↦ if k ∈ K then 1 else 0
-    have hw_mem : w_seq ∈ lp (fun _ : ℕ ↦ 𝕜) ∞ :=
+    have hw_mem : Memℓp w_seq ∞ :=
       memℓp_infty_iff.2 ⟨1, Set.forall_mem_range.2 fun k ↦ by
         dsimp only [w_seq]; split_ifs <;> simp⟩
     let w : lp (fun _ : ℕ ↦ 𝕜) ∞ := ⟨w_seq, hw_mem⟩
@@ -496,11 +494,11 @@ private lemma exists_finset_col_rpow_bound_of_lp_sum_bound {𝕜 : Type*} [RCLik
         have hlin : f n (δ • w) = (1 / 2 : ℝ) • (f n (z₁ + δ • w) - f n (z₁ - δ • w)) := by
           have h1 : f n (z₁ + δ • w) = f n z₁ + f n (δ • w) := by
             dsimp only [f]
-            simp_rw [lp.coeFn_add, Pi.add_apply, mul_add]
+            simp_rw [FunLike.coe_add, Pi.add_apply, mul_add]
             exact (hf_sum n z₁).tsum_add (hf_sum n (δ • w))
           have h2 : f n (z₁ - δ • w) = f n z₁ - f n (δ • w) := by
             dsimp only [f]
-            simp_rw [lp.coeFn_sub, Pi.sub_apply, mul_sub]
+            simp_rw [FunLike.coe_sub, Pi.sub_apply, mul_sub]
             exact (hf_sum n z₁).tsum_sub (hf_sum n (δ • w))
           rw [h1, h2]
           simp only [RCLike.real_smul_eq_coe_mul, RCLike.ofReal_div, RCLike.ofReal_one,
@@ -508,7 +506,7 @@ private lemma exists_finset_col_rpow_bound_of_lp_sum_bound {𝕜 : Type*} [RCLik
           ring
         have hfw_smul : f n (δ • w) = (δ : 𝕜) * f n w := by
           dsimp only [f]
-          simp_rw [lp.coeFn_smul, Pi.smul_apply, RCLike.real_smul_eq_coe_mul,
+          simp_rw [FunLike.coe_smul, Pi.smul_apply, RCLike.real_smul_eq_coe_mul,
             ← mul_assoc, mul_comm _ (δ : 𝕜), mul_assoc, tsum_mul_left]
         have hnorm_le : δ * ‖f n w‖ ≤
             (1 / 2 : ℝ) * ‖f n (z₁ + δ • w)‖ + (1 / 2 : ℝ) * ‖f n (z₁ - δ • w)‖ := by
@@ -870,12 +868,231 @@ theorem memMatrixClass_maddoxLInfty_maddoxC0_iff {p q : ℕ → ℝ} (hp : ∀ k
     exact Real.rpow_le_rpow (norm_nonneg _)
       (norm_matrixTransform_le_tsum_rpow_inv hsum hxN n) (hq_pos n).le
 
+private lemma exists_colLim_tsum_tendsto_zero_of_lInfty_c {B : ℕ → ℕ → 𝕜}
+    (hB_sum : ∀ n, Summable fun k ↦ ‖B n k‖)
+    (hB_conv : ∀ z : ℕ → 𝕜, MemLInftySeq z → MemConvergentSeq (matrixTransform B z)) :
+    ∃ β : ℕ → 𝕜, Summable (fun k ↦ ‖β k‖) ∧
+      Tendsto (fun n ↦ ∑' k, ‖B n k - β k‖) atTop (𝓝 0) := by
+  have hcol_ex (k : ℕ) : ∃ l : 𝕜, Tendsto (fun n ↦ B n k) atTop (𝓝 l) := by
+    let e : ℕ → 𝕜 := fun j ↦ if j = k then 1 else 0
+    have he : MemLInftySeq e := (memLInftySeq_def _).2
+      ⟨1, Set.forall_mem_range.2 fun j ↦ by dsimp only [e]; split_ifs <;> simp⟩
+    obtain ⟨l, hl⟩ := (memConvergentSeq_def _).1 (hB_conv e he)
+    refine ⟨l, hl.congr fun n ↦ ?_⟩
+    rw [matrixTransform_apply, seriesLim_eq_tsum_of_summable (summable_of_ne_finset_zero
+      (s := {k}) fun j hj ↦ by simp [e, Finset.mem_singleton.not.1 hj]),
+      tsum_eq_single k (fun j hj ↦ by simp [e, hj])]
+    simp [e]
+  choose β hβ_lim using hcol_ex
+  have hB_bdd : BddAbove (Set.range fun n ↦ (∑' k, ‖B n k‖) ^ (1 : ℝ)) :=
+    exists_row_l1_rpow_bound_of_lp_bound hB_sum (fun _ ↦ zero_lt_one) (Q := 1) (fun _ ↦ le_rfl)
+      fun z hz ↦ by
+        have hz_mem : MemLInftySeq fun k ↦ z k := (memLInftySeq_def _).2
+          ⟨1, Set.forall_mem_range.2 fun k ↦
+            (lp.norm_apply_le_norm ENNReal.top_ne_zero z k).trans hz⟩
+        obtain ⟨M, hM⟩ := (memLInftySeq_def _).1 (hB_conv _ hz_mem).memLInftySeq
+        refine ⟨M, Set.forall_mem_range.2 fun n ↦ ?_⟩
+        have hrow : Summable fun k ↦ B n k * z k :=
+          Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ by
+            rw [norm_mul]
+            exact mul_le_of_le_one_right (norm_nonneg _)
+              ((lp.norm_apply_le_norm ENNReal.top_ne_zero z k).trans hz)) (hB_sum n))
+        have hmt : matrixTransform B (fun k ↦ z k) n = ∑' k, B n k * z k := by
+          rw [matrixTransform_apply, seriesLim_eq_tsum_of_summable hrow]
+        simpa only [Real.rpow_one, ← hmt] using hM ⟨n, rfl⟩
+  obtain ⟨M, hM⟩ := hB_bdd
+  have hβ_sum : Summable fun k ↦ ‖β k‖ := by
+    refine summable_of_sum_le (c := M) (fun _ ↦ norm_nonneg _) fun s ↦ ?_
+    refine le_of_tendsto (tendsto_finsetSum s fun k _ ↦ (hβ_lim k).norm)
+      (Eventually.of_forall fun n ↦ ?_)
+    have hMn : ∑' k, ‖B n k‖ ≤ M := by simpa only [Real.rpow_one] using hM ⟨n, rfl⟩
+    exact ((hB_sum n).sum_le_tsum s fun _ _ ↦ norm_nonneg _).trans hMn
+  refine ⟨β, hβ_sum, ?_⟩
+  let D : ℕ → ℕ → 𝕜 := fun n k ↦ B n k - β k
+  have hD_sum (n : ℕ) : Summable fun k ↦ ‖D n k‖ :=
+    Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ norm_sub_le _ _)
+      ((hB_sum n).add hβ_sum)
+  have hD_pref (K : ℕ) : Tendsto (fun n ↦ ∑ k ∈ Finset.range K, ‖D n k‖) atTop (𝓝 0) := by
+    simpa using tendsto_finsetSum (Finset.range K) fun k _ ↦
+      tendsto_zero_iff_norm_tendsto_zero.1 (tendsto_sub_nhds_zero_iff.2 (hβ_lim k))
+  have hD_conv (z : ℕ → 𝕜) (hz : MemLInftySeq z) : MemConvergentSeq (matrixTransform D z) := by
+    obtain ⟨C, hC⟩ := (memLInftySeq_def z).1 hz
+    let C' : ℝ := max 0 C
+    have hBz (n : ℕ) : Summable fun k ↦ B n k * z k :=
+      Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ by
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left ((hC ⟨k, rfl⟩).trans (le_max_right 0 C)) (norm_nonneg _))
+        ((hB_sum n).mul_right C'))
+    have hβz : Summable fun k ↦ β k * z k :=
+      Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ by
+        rw [norm_mul]
+        exact mul_le_mul_of_nonneg_left ((hC ⟨k, rfl⟩).trans (le_max_right 0 C)) (norm_nonneg _))
+        (hβ_sum.mul_right C'))
+    obtain ⟨l, hl⟩ := (memConvergentSeq_def _).1 (hB_conv z hz)
+    refine (memConvergentSeq_def _).2 ⟨l - ∑' k, β k * z k, (hl.sub tendsto_const_nhds).congr
+      fun n ↦ ?_⟩
+    have hDz : Summable fun k ↦ D n k * z k :=
+      ((hBz n).sub hβz).congr fun k ↦ by dsimp only [D]; ring
+    rw [matrixTransform_apply, matrixTransform_apply,
+      seriesLim_eq_tsum_of_summable (hBz n), seriesLim_eq_tsum_of_summable hDz,
+      ← (hBz n).tsum_sub hβz]
+    exact tsum_congr fun k ↦ by dsimp only [D]; ring
+  rw [Metric.tendsto_atTop]
+  by_contra! hnot
+  obtain ⟨ε, hε_pos, hnot⟩ := hnot
+  have hinf : ∀ m : ℕ, ∃ n ≥ m, ε ≤ ∑' k, ‖D n k‖ := fun m ↦ by
+    obtain ⟨n, hnm, hnge⟩ := hnot m
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg (tsum_nonneg fun _ ↦ norm_nonneg _)] at hnge
+    exact ⟨n, hnm, hnge⟩
+  have hstep : ∀ p_pair : ℕ × ℕ,
+      ∃ next : ℕ × ℕ, p_pair.1 < next.1 ∧ p_pair.2 < next.2 ∧
+        ε ≤ ∑' k, ‖D next.1 k‖ ∧
+        ∑ k ∈ Finset.range p_pair.2, ‖D next.1 k‖ < (1 / 5 : ℝ) * ε ∧
+        ∑' k, ‖D next.1 (k + next.2)‖ < (1 / 5 : ℝ) * ε := by
+    rintro ⟨n_prev, K_prev⟩
+    have hsmall_pos : 0 < (1 / 5 : ℝ) * ε := by positivity
+    obtain ⟨M₁, hM₁⟩ := Filter.eventually_atTop.1
+      ((hD_pref K_prev).eventually (gt_mem_nhds hsmall_pos))
+    obtain ⟨n, hn_ge, hε_n⟩ := hinf (max (n_prev + 1) M₁)
+    have hn_gt : n_prev < n := lt_of_lt_of_le (Nat.lt_succ_self _) ((le_max_left _ _).trans hn_ge)
+    have hpref_small : ∑ k ∈ Finset.range K_prev, ‖D n k‖ < (1 / 5 : ℝ) * ε :=
+      hM₁ n ((le_max_right _ _).trans hn_ge)
+    obtain ⟨K_raw, hK_raw⟩ := ((tendsto_sum_nat_add fun k ↦ ‖D n k‖).eventually
+      (gt_mem_nhds hsmall_pos)).exists
+    let K : ℕ := max (K_prev + 1) K_raw
+    have hK_gt : K_prev < K := lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_left _ _)
+    have htail_le : ∑' k, ‖D n (k + K)‖ ≤ ∑' k, ‖D n (k + K_raw)‖ := by
+      have h1 := (hD_sum n).sum_add_tsum_nat_add K
+      have h2 := (hD_sum n).sum_add_tsum_nat_add K_raw
+      have hpref_mono : ∑ k ∈ Finset.range K_raw, ‖D n k‖ ≤ ∑ k ∈ Finset.range K, ‖D n k‖ :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono (le_max_right _ _))
+          fun _ _ _ ↦ norm_nonneg _
+      linarith
+    exact ⟨(n, K), hn_gt, hK_gt, hε_n, hpref_small, htail_le.trans_lt hK_raw⟩
+  choose next hnext using hstep
+  let seq : ℕ → ℕ × ℕ := Nat.rec (0, 0) fun _ p_prev ↦ next p_prev
+  have hseq_step (j : ℕ) :
+      (seq j).1 < (seq (j + 1)).1 ∧ (seq j).2 < (seq (j + 1)).2 ∧
+      ε ≤ ∑' k, ‖D (seq (j + 1)).1 k‖ ∧
+      ∑ k ∈ Finset.range (seq j).2, ‖D (seq (j + 1)).1 k‖ < (1 / 5 : ℝ) * ε ∧
+      ∑' k, ‖D (seq (j + 1)).1 (k + (seq (j + 1)).2)‖ < (1 / 5 : ℝ) * ε :=
+    hnext (seq j)
+  have hK_mono : StrictMono (fun j ↦ (seq j).2) :=
+    strictMono_nat_of_lt_succ fun j ↦ (hseq_step j).2.1
+  have hn_mono : StrictMono (fun j ↦ (seq j).1) :=
+    strictMono_nat_of_lt_succ fun j ↦ (hseq_step j).1
+  classical
+  let z : ℕ → 𝕜 := fun k ↦
+    if h : ∃ j : ℕ, (seq j).2 ≤ k ∧ k < (seq (j + 1)).2 then
+      let j := Classical.choose h
+      let n := (seq (j + 1)).1
+      (((-1 : ℝ) ^ j : ℝ) : 𝕜) * (conj (D n k) / (‖D n k‖ : 𝕜))
+    else 0
+  have hz_norm (k : ℕ) : ‖z k‖ ≤ 1 := by
+    dsimp only [z]; split_ifs
+    · rw [norm_mul, RCLike.norm_ofReal, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+      exact norm_phase_le_one _
+    · simp
+  have hz_mem : MemLInftySeq z := (memLInftySeq_def z).2 ⟨1, Set.forall_mem_range.2 hz_norm⟩
+  obtain ⟨l, hl⟩ := (memConvergentSeq_def _).1 (hD_conv z hz_mem)
+  have hre_bound (j : ℕ) :
+      |RCLike.re (matrixTransform D z (seq (j + 1)).1) -
+        (-1 : ℝ) ^ j * ∑ k ∈ Finset.Ico (seq j).2 (seq (j + 1)).2, ‖D (seq (j + 1)).1 k‖| <
+          (2 / 5 : ℝ) * ε := by
+    let n := (seq (j + 1)).1
+    let K₁ := (seq j).2
+    let K₂ := (seq (j + 1)).2
+    have hK12 : K₁ ≤ K₂ := (hseq_step j).2.1.le
+    have hDz_sum : Summable fun k ↦ D n k * z k :=
+      Summable.of_norm (Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun k ↦ by
+        rw [norm_mul]; exact mul_le_of_le_one_right (norm_nonneg _) (hz_norm k)) (hD_sum n))
+    have hsplit : matrixTransform D z n =
+        (∑ k ∈ Finset.range K₁, D n k * z k) +
+          (∑ k ∈ Finset.Ico K₁ K₂, D n k * z k) +
+          ∑' k, D n (k + K₂) * z (k + K₂) := by
+      rw [matrixTransform_apply, seriesLim_eq_tsum_of_summable hDz_sum,
+        ← hDz_sum.sum_add_tsum_nat_add K₂, ← Finset.sum_range_add_sum_Ico _ hK12]
+    have hmid_eq : ∑ k ∈ Finset.Ico K₁ K₂, D n k * z k =
+        (((-1 : ℝ) ^ j * ∑ k ∈ Finset.Ico K₁ K₂, ‖D n k‖ : ℝ) : 𝕜) := by
+      rw [RCLike.ofReal_mul, RCLike.ofReal_sum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun k hk ↦ ?_
+      rw [Finset.mem_Ico] at hk
+      have hex : ∃ j', (seq j').2 ≤ k ∧ k < (seq (j' + 1)).2 := ⟨j, hk.1, hk.2⟩
+      have hj'_eq : Classical.choose hex = j := by
+        have hspec := Classical.choose_spec hex
+        by_contra hne
+        rcases lt_or_gt_of_ne hne with hlt | hgt
+        · have hle := hK_mono.monotone (Nat.succ_le_of_lt hlt)
+          linarith [hspec.2]
+        · have hle := hK_mono.monotone (Nat.succ_le_of_lt hgt)
+          linarith [hspec.1]
+      have hzk : z k = (((-1 : ℝ) ^ j : ℝ) : 𝕜) * (conj (D n k) / (‖D n k‖ : 𝕜)) := by
+        dsimp only [z]; rw [dite_eq_left hex]; simp only [hj'_eq, n]
+      calc D n k * z k = (((-1 : ℝ) ^ j : ℝ) : 𝕜) * (D n k * (conj (D n k) / (‖D n k‖ : 𝕜))) := by
+            rw [hzk]; ring
+        _ = (((-1 : ℝ) ^ j : ℝ) : 𝕜) * (‖D n k‖ : 𝕜) := by rw [mul_phase_eq_norm]
+    have hhead_le : ‖∑ k ∈ Finset.range K₁, D n k * z k‖ ≤ ∑ k ∈ Finset.range K₁, ‖D n k‖ :=
+      (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ by
+        rw [norm_mul]; exact mul_le_of_le_one_right (norm_nonneg _) (hz_norm k))
+    have htail_le : ‖∑' k, D n (k + K₂) * z (k + K₂)‖ ≤ ∑' k, ‖D n (k + K₂)‖ :=
+      (norm_tsum_le_tsum_norm (hDz_sum.norm.comp_injective (add_left_injective K₂))).trans
+        (((hDz_sum.norm).comp_injective (add_left_injective K₂)).tsum_le_tsum (fun k ↦ by
+          rw [norm_mul]; exact mul_le_of_le_one_right (norm_nonneg _) (hz_norm (k + K₂)))
+          ((hD_sum n).comp_injective (add_left_injective K₂)))
+    have hdiff : matrixTransform D z n -
+        (((-1 : ℝ) ^ j * ∑ k ∈ Finset.Ico K₁ K₂, ‖D n k‖ : ℝ) : 𝕜) =
+        (∑ k ∈ Finset.range K₁, D n k * z k) + ∑' k, D n (k + K₂) * z (k + K₂) := by
+      rw [hsplit, hmid_eq]; ring
+    have hnorm_lt : ‖matrixTransform D z n -
+        (((-1 : ℝ) ^ j * ∑ k ∈ Finset.Ico K₁ K₂, ‖D n k‖ : ℝ) : 𝕜)‖ < (2 / 5 : ℝ) * ε := by
+      rw [hdiff]
+      have htri := norm_add_le (∑ k ∈ Finset.range K₁, D n k * z k)
+        (∑' k, D n (k + K₂) * z (k + K₂))
+      linarith [(hseq_step j).2.2.2.1, (hseq_step j).2.2.2.2]
+    have hre_eq : RCLike.re (matrixTransform D z n -
+        (((-1 : ℝ) ^ j * ∑ k ∈ Finset.Ico K₁ K₂, ‖D n k‖ : ℝ) : 𝕜)) =
+        RCLike.re (matrixTransform D z n) -
+          (-1 : ℝ) ^ j * ∑ k ∈ Finset.Ico K₁ K₂, ‖D n k‖ := by
+      rw [map_sub, RCLike.ofReal_re]
+    rw [← hre_eq]
+    exact (RCLike.abs_re_le_norm _).trans_lt hnorm_lt
+  have hmid_gt (j : ℕ) :
+      (3 / 5 : ℝ) * ε < ∑ k ∈ Finset.Ico (seq j).2 (seq (j + 1)).2, ‖D (seq (j + 1)).1 k‖ := by
+    have htot := (hD_sum (seq (j + 1)).1).sum_add_tsum_nat_add (seq (j + 1)).2
+    rw [← Finset.sum_range_add_sum_Ico _ (hseq_step j).2.1.le] at htot
+    linarith [(hseq_step j).2.2.1, (hseq_step j).2.2.2.1, (hseq_step j).2.2.2.2]
+  have heven_mono : StrictMono (fun m : ℕ ↦ (seq (2 * m + 1)).1) :=
+    strictMono_nat_of_lt_succ fun m ↦ hn_mono (show 2 * m + 1 < 2 * (m + 1) + 1 by omega)
+  have hodd_mono : StrictMono (fun m : ℕ ↦ (seq (2 * m + 2)).1) :=
+    strictMono_nat_of_lt_succ fun m ↦ hn_mono (show 2 * m + 2 < 2 * (m + 1) + 2 by omega)
+  have hre_tend : Tendsto (fun n ↦ RCLike.re (matrixTransform D z n)) atTop (𝓝 (RCLike.re l)) :=
+    (RCLike.reCLM.continuous.tendsto l).comp hl
+  have hle_even : (1 / 5 : ℝ) * ε ≤ RCLike.re l :=
+    ge_of_tendsto (hre_tend.comp heven_mono.tendsto_atTop) (Eventually.of_forall fun m ↦ by
+      dsimp only [Function.comp_apply]
+      have hb := (abs_lt.1 (hre_bound (2 * m))).1
+      have hm := hmid_gt (2 * m)
+      have hpow : (-1 : ℝ) ^ (2 * m) = 1 := by simp [pow_mul]
+      rw [hpow, one_mul] at hb
+      linarith)
+  have hle_odd : RCLike.re l ≤ -(1 / 5 : ℝ) * ε :=
+    le_of_tendsto (hre_tend.comp hodd_mono.tendsto_atTop) (Eventually.of_forall fun m ↦ by
+      dsimp only [Function.comp_apply]
+      have hb := (abs_lt.1 (hre_bound (2 * m + 1))).2
+      have hm := hmid_gt (2 * m + 1)
+      have hpow : (-1 : ℝ) ^ (2 * m + 1) = -1 := by simp [pow_succ, pow_mul]
+      rw [hpow, neg_one_mul] at hb
+      linarith)
+  linarith
+
 private lemma memMatrixClass_scaled_lInfty_c {p q : ℕ → ℝ} (hp : ∀ k, 0 < p k)
     (hq_pos : ∀ n, 0 < q n) (hq_bdd : BddAbove (Set.range q)) {A : ℕ → ℕ → 𝕜}
     (hA : MemMatrixClass A {x | MemMaddoxLInfty p x} {y | MemMaddoxC q y})
     {N : ℕ} (hN : 2 ≤ N) :
-    MemMatrixClass (fun n k ↦ A n k * (((N : ℝ) ^ (1 / p k) : ℝ) : 𝕜))
-      {z | MemLInftySeq z} {z | MemConvergentSeq z} := by
+    (∀ n, Summable fun k ↦ ‖A n k * (((N : ℝ) ^ (1 / p k) : ℝ) : 𝕜)‖) ∧
+      ∀ z : ℕ → 𝕜, MemLInftySeq z →
+        MemConvergentSeq
+          (matrixTransform (fun n k ↦ A n k * (((N : ℝ) ^ (1 / p k) : ℝ) : 𝕜)) z) := by
   have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
   have hA' := memMatrixClass_iff.1 hA
   have hsum (n : ℕ) : Summable fun k ↦ ‖A n k‖ * (N : ℝ) ^ (1 / p k) :=
@@ -886,7 +1103,7 @@ private lemma memMatrixClass_scaled_lInfty_c {p q : ℕ → ℝ} (hp : ∀ k, 0 
   have hrow_norm (n : ℕ) : Summable fun k ↦ ‖A n k * cN k‖ := by
     refine (hsum n).congr fun k ↦ ?_
     rw [norm_mul, hcN_norm]
-  refine memMatrixClass_iff.2 ⟨fun n ↦ (mem_betaDual_lInfty_iff _).2 (hrow_norm n), fun z hz ↦ ?_⟩
+  refine ⟨hrow_norm, fun z hz ↦ ?_⟩
   obtain ⟨C, hC⟩ := (memLInftySeq_def z).1 hz
   let C' : ℝ := max 1 C
   have hC'_pos : 0 < C' := zero_lt_one.trans_le (le_max_left 1 C)
@@ -925,7 +1142,7 @@ private lemma memMatrixClass_scaled_lInfty_c {p q : ℕ → ℝ} (hp : ∀ k, 0 
     calc (A n k * cN k) * z k = (A n k * cN k) * (1 * z k) := by ring
       _ = (A n k * cN k) * ((C' : 𝕜) * ((C'⁻¹ : ℝ) : 𝕜) * z k) := by rw [hC_cancel]
       _ = (C' : 𝕜) * (A n k * (cN k * (((C'⁻¹ : ℝ) : 𝕜) * z k))) := by ring
-  rw [Set.mem_ofPred_eq, hB_eq, memConvergentSeq_def]
+  rw [hB_eq, memConvergentSeq_def]
   exact ⟨(C' : 𝕜) * l, hl.const_mul (C' : 𝕜)⟩
 
 /-- **Grosse-Erdmann characterization of `(ℓ_∞(p), c(q))`**: for `p_k > 0` and
@@ -945,8 +1162,9 @@ theorem memMatrixClass_maddoxLInfty_maddoxC_iff {p q : ℕ → ℝ} (hp : ∀ k,
     have hA' := memMatrixClass_iff.1 hA
     have hsum (N : ℕ) (hN : 2 ≤ N) (n : ℕ) : Summable fun k ↦ ‖A n k‖ * (N : ℝ) ^ (1 / p k) :=
       (mem_maddoxDualInfty_iff.1 (betaDual_maddoxLInfty (𝕜 := 𝕜) hp ▸ hA'.1 n)) N hN
-    obtain ⟨_, β₂, hβ₂_sum, hβ₂_tend⟩ := (memMatrixClass_lInfty_c_iff _).1
-      (memMatrixClass_scaled_lInfty_c hp hq_pos ⟨Q, hQ⟩ hA le_rfl)
+    have hsc₂ := memMatrixClass_scaled_lInfty_c hp hq_pos ⟨Q, hQ⟩ hA le_rfl
+    obtain ⟨β₂, hβ₂_sum, hβ₂_tend⟩ :=
+      exists_colLim_tsum_tendsto_zero_of_lInfty_c hsc₂.1 hsc₂.2
     let α : ℕ → 𝕜 := fun k ↦ (((2 : ℝ) ^ (-(1 / p k)) : ℝ) : 𝕜) * β₂ k
     have hα_lim (k : ℕ) : Tendsto (fun n ↦ A n k) atTop (𝓝 (α k)) := by
       have hcol : Tendsto (fun n ↦ A n k * (((2 : ℝ) ^ (1 / p k) : ℝ) : 𝕜) - β₂ k) atTop (𝓝 0) :=
@@ -1003,8 +1221,9 @@ theorem memMatrixClass_maddoxLInfty_maddoxC_iff {p q : ℕ → ℝ} (hp : ∀ k,
       obtain ⟨N, hN, hxN⟩ := (mem_maddoxLInfty_rpow_iff hp x).1 hx
       have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
       let cN : ℕ → 𝕜 := fun k ↦ (((N : ℝ) ^ (1 / p k) : ℝ) : 𝕜)
-      obtain ⟨_, β_N, hβN_sum, hβN_tend⟩ := (memMatrixClass_lInfty_c_iff _).1
-        (memMatrixClass_scaled_lInfty_c hp hq_pos ⟨Q, hQ⟩ hA hN)
+      have hscN := memMatrixClass_scaled_lInfty_c hp hq_pos ⟨Q, hQ⟩ hA hN
+      obtain ⟨β_N, hβN_sum, hβN_tend⟩ :=
+        exists_colLim_tsum_tendsto_zero_of_lInfty_c hscN.1 hscN.2
       have hβN_eq (k : ℕ) : β_N k = α k * cN k := by
         have hcol : Tendsto (fun n ↦ A n k * cN k - β_N k) atTop (𝓝 0) :=
           tendsto_zero_iff_norm_tendsto_zero.2 <| squeeze_zero (fun _ ↦ norm_nonneg _)

@@ -33,6 +33,9 @@ $$\|u\|_{X^{\tau_2}(G)} \le c \, \|u\|_{X^{\tau_1}(G)}^{(\tau_3 - \tau_2)/(\tau_
   TU Berlin, 1995.
 * M. Haase, *The Functional Calculus for Sectorial Operators*, Operator Theory: Advances and
   Applications, Vol. 169, Birkhäuser, Basel, 2006.
+* Bernd Hofmann, Chantal Klinkhammer, Robert Plato, *New results for variational regularization
+  with oversmoothing penalty term in Banach spaces*, arXiv:2305.00232 (2023) (source licensed
+  under CC BY 4.0).
 
 ## Main declarations
 

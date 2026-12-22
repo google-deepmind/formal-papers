@@ -126,13 +126,13 @@ theorem finite_tutteSepSet_between (h2 : G.IsVertexConnected 2) (x y : V) :
   · obtain ⟨p₀⟩ := ((isVertexConnected_def.mp h2).2 x y).reachable (by decide)
     let M : Set V := {z : V | z ∈ p₀.support ∧ z ≠ x ∧ z ≠ y}
     have hMfin : M.Finite := (List.finite_toSet p₀.support).subset fun _ h ↦ h.1
-    have hq_ex : ∀ z : M, ∃ q : G.Walk x y, z.1 ∉ q.support := by
+    have hq_ex : ∀ z : M, ∃ q : G.Walk x y, z.val ∉ q.support := by
       intro z
-      have hlt : ({z.1} : Set V).encard < 2 := by rw [Set.encard_singleton]; decide
+      have hlt : ({z.val} : Set V).encard < 2 := by rw [Set.encard_singleton]; decide
       obtain ⟨q, hq⟩ := isVertexReachable_iff_exists_walk.mp ((isVertexConnected_def.mp h2).2 x y)
-        hlt (fun h ↦ z.2.2.1 (Set.mem_singleton_iff.mp h).symm)
-        (fun h ↦ z.2.2.2 (Set.mem_singleton_iff.mp h).symm)
-      exact ⟨q, fun hm ↦ hq z.1 hm (Set.mem_singleton z.1)⟩
+        hlt (fun h ↦ z.property.2.1 (Set.mem_singleton_iff.mp h).symm)
+        (fun h ↦ z.property.2.2 (Set.mem_singleton_iff.mp h).symm)
+      exact ⟨q, fun hm ↦ hq z.val hm (Set.mem_singleton z.val)⟩
     choose qOf hqOf using hq_ex
     let F : Set V := {v : V | v ∈ p₀.support} ∪ ⋃ z : M, {v : V | v ∈ (qOf z).support}
     have : Finite M := hMfin.to_subtype
@@ -173,7 +173,7 @@ theorem finite_tutteSepSet_between (h2 : G.IsVertexConnected 2) (x y : V) :
       intro v hv
       have hm := ComponentCompl.mem_supp_iff.mp hv
       let φ : G.induce Sᶜ →g G.induce (s.2 ∩ s.1)ᶜ :=
-        { toFun := fun z ↦ ⟨z.1, Set.inter_comm s.1 s.2 ▸ z.2⟩, map_rel' := id }
+        { toFun := fun z ↦ ⟨z.val, Set.inter_comm s.1 s.2 ▸ z.property⟩, map_rel' := id }
       obtain ⟨p⟩ := ConnectedComponent.exact hm.2
       exact hsub (ComponentCompl.mem_supp_iff.mpr
         ⟨Set.inter_comm s.1 s.2 ▸ hm.1, ConnectedComponent.sound ⟨p.map φ⟩⟩)
@@ -336,42 +336,44 @@ def IsTutteNode (G : SimpleGraph V) (O : Set (Set V × Set V)) : Prop :=
 abbrev TutteNode (G : SimpleGraph V) := {O : Set (Set V × Set V) // IsTutteNode G O}
 
 /-- Inclusion between two Tutte nodes forces equality. -/
-theorem TutteNode.eq_of_subset {O₁ O₂ : TutteNode G} (h : O₁.1 ⊆ O₂.1) : O₁ = O₂ := by
+theorem TutteNode.eq_of_subset {O₁ O₂ : TutteNode G} (h : O₁.val ⊆ O₂.val) : O₁ = O₂ := by
   refine Subtype.ext (Set.Subset.antisymm h fun s hs ↦ ?_)
-  have hsT : s ∈ tutteSepSet G := O₂.2.1 hs
+  have hsT : s ∈ tutteSepSet G := O₂.property.1 hs
   by_contra hnot
-  have hswap1 : s.swap ∈ O₁.1 := (O₁.2.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hnot)
-  exact (O₂.2.2.1 s hsT).mp hs (h hswap1)
+  have hswap1 : s.swap ∈ O₁.val :=
+      (O₁.property.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hnot)
+  exact (O₂.property.2.1 s hsT).mp hs (h hswap1)
 
 /-- The canonical Tutte tree on `TutteNode G`: two nodes are adjacent iff they differ by reversing
 a single oriented separation. -/
 def tutteTree (G : SimpleGraph V) : SimpleGraph (TutteNode G) where
-  Adj O₁ O₂ := ∃ s ∈ O₁.1, s.swap ∈ O₂.1 ∧ O₁.1 \ {s} = O₂.1 \ {s.swap}
+  Adj O₁ O₂ := ∃ s ∈ O₁.val, s.swap ∈ O₂.val ∧ O₁.val \ {s} = O₂.val \ {s.swap}
   symm := ⟨fun _ _ ⟨s, hs1, hs2, heq⟩ ↦ ⟨s.swap, hs2, by simpa using hs1, by simpa using heq.symm⟩⟩
-  loopless := ⟨fun O ⟨s, hs1, hs2, _⟩ ↦ (O.2.2.1 s (O.2.1 hs1)).mp hs1 hs2⟩
+  loopless := ⟨fun O ⟨s, hs1, hs2, _⟩ ↦ (O.property.2.1 s (O.property.1 hs1)).mp hs1 hs2⟩
 
 /-- Unfolding lemma for adjacency in `SimpleGraph.tutteTree`. -/
 @[simp] lemma tutteTree_adj {O₁ O₂ : TutteNode G} :
     (tutteTree G).Adj O₁ O₂ ↔
-      ∃ s ∈ O₁.1, s.swap ∈ O₂.1 ∧ O₁.1 \ {s} = O₂.1 \ {s.swap} := Iff.rfl
+      ∃ s ∈ O₁.val, s.swap ∈ O₂.val ∧ O₁.val \ {s} = O₂.val \ {s.swap} := Iff.rfl
 
 /-- The bag at a Tutte node `O`: vertices on the `s.2`-side of every separation `s ∈ O`. -/
 def tutteBag (G : SimpleGraph V) (O : TutteNode G) : Set V :=
-  {v : V | ∀ s ∈ O.1, v ∈ s.2}
+  {v : V | ∀ s ∈ O.val, v ∈ s.2}
 
 /-- Unfolding lemma for membership in `SimpleGraph.tutteBag`. -/
 @[simp] lemma mem_tutteBag_iff {O : TutteNode G} {v : V} :
-    v ∈ tutteBag G O ↔ ∀ s ∈ O.1, v ∈ s.2 := Iff.rfl
+    v ∈ tutteBag G O ↔ ∀ s ∈ O.val, v ∈ s.2 := Iff.rfl
 
 /-- Helper for flipping a separation `m ∈ O.1` to obtain an adjacent Tutte node. -/
-private lemma isTutteNode_flip {O : TutteNode G} {m : Set V × Set V} (hmO : m ∈ O.1)
-    (hdown_swap : ∀ s ∈ tutteSepSet G, SepLE s m.swap → s ∈ insert m.swap (O.1 \ {m}))
-    (hdown_rest : ∀ s ∈ tutteSepSet G, ∀ t ∈ O.1 \ {m}, SepLE s t → s ≠ m) :
-    IsTutteNode G (insert m.swap (O.1 \ {m})) ∧
-      O.1 \ {m} = (insert m.swap (O.1 \ {m})) \ {m.swap} := by
-  have hmT : m ∈ tutteSepSet G := O.2.1 hmO
+private lemma isTutteNode_flip {O : TutteNode G} {m : Set V × Set V} (hmO : m ∈ O.val)
+    (hdown_swap : ∀ s ∈ tutteSepSet G, SepLE s m.swap → s ∈ insert m.swap (O.val \ {m}))
+    (hdown_rest : ∀ s ∈ tutteSepSet G, ∀ t ∈ O.val \ {m}, SepLE s t → s ≠ m) :
+    IsTutteNode G (insert m.swap (O.val \ {m})) ∧
+      O.val \ {m} = (insert m.swap (O.val \ {m})) \ {m.swap} := by
+  have hmT : m ∈ tutteSepSet G := O.property.1 hmO
   have hm_ne : m ≠ m.swap := tutteSepSet_ne_swap hmT
-  refine ⟨⟨Set.insert_subset (tutteSepSet_swap hmT) (Set.sdiff_subset.trans O.2.1), ?_, ?_, ?_⟩, ?_⟩
+  refine ⟨⟨Set.insert_subset (tutteSepSet_swap hmT)
+      (Set.sdiff_subset.trans O.property.1), ?_, ?_, ?_⟩, ?_⟩
   · intro s hsT
     by_cases hsm : s = m
     · subst hsm
@@ -386,73 +388,75 @@ private lemma isTutteNode_flip {O : TutteNode G} {m : Set V × Set V} (hmO : m �
         have hss_ne' : s.swap ≠ m.swap := fun h ↦ hsm (by simpa using congrArg Prod.swap h)
         simp only [Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff,
           hsms, hsm, hss_ne, hss_ne', not_false_eq_true, and_true, false_or]
-        exact O.2.2.1 s hsT
+        exact O.property.2.1 s hsT
   · intro s hsT t htO' hle
     rcases htO' with rfl | htO
     · exact hdown_swap s hsT hle
-    · exact Or.inr ⟨O.2.2.2.1 s hsT t htO.1 hle, hdown_rest s hsT t htO hle⟩
+    · exact Or.inr ⟨O.property.2.2.1 s hsT t htO.1 hle, hdown_rest s hsT t htO hle⟩
   · intro v
-    exact ((O.2.2.2.2 v).insert m.swap).subset fun s ⟨hsO', hv⟩ ↦ by
+    exact ((O.property.2.2.2 v).insert m.swap).subset fun s ⟨hsO', hv⟩ ↦ by
       rcases hsO' with rfl | ⟨hsO, _⟩
       · exact Or.inl rfl
       · exact Or.inr ⟨hsO, hv⟩
   · ext s
     simp only [Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]
-    exact ⟨fun ⟨hsO, hsm⟩ ↦ ⟨Or.inr ⟨hsO, hsm⟩, fun h ↦ (O.2.2.1 m hmT).mp hmO (h ▸ hsO)⟩,
+    exact ⟨fun ⟨hsO, hsm⟩ ↦ ⟨Or.inr ⟨hsO, hsm⟩, fun h ↦ (O.property.2.1 m hmT).mp hmO (h ▸ hsO)⟩,
       fun ⟨hs, hne⟩ ↦ hs.resolve_left hne⟩
 
 /-- Any separation in the intersection `O₁ ∩ O₂` across a flipped edge `s ∈ O₁, s.swap ∈ O₂`
 lies below `s` or below `s.swap`. -/
 private theorem sepLE_or_sepLE_swap_of_mem_inter {O₁ O₂ : TutteNode G}
-    {s t : Set V × Set V} (hs1 : s ∈ O₁.1) (hs2 : s.swap ∈ O₂.1)
-    (ht1 : t ∈ O₁.1) (ht2 : t ∈ O₂.1) :
+    {s t : Set V × Set V} (hs1 : s ∈ O₁.val) (hs2 : s.swap ∈ O₂.val)
+    (ht1 : t ∈ O₁.val) (ht2 : t ∈ O₂.val) :
     SepLE t s ∨ SepLE t s.swap := by
-  have hsT : s ∈ tutteSepSet G := O₁.2.1 hs1
-  have htT : t ∈ tutteSepSet G := O₁.2.1 ht1
+  have hsT : s ∈ tutteSepSet G := O₁.property.1 hs1
+  have htT : t ∈ tutteSepSet G := O₁.property.1 ht1
   rcases htT.2 s.1 s.2 hsT.1 with h | h | h | h
   · exact Or.inl h
   · exact Or.inr h
-  · exact ((O₁.2.2.1 t htT).mp ht1 (O₁.2.2.2.1 t.swap (tutteSepSet_swap htT) s hs1 h)).elim
-  · exact ((O₂.2.2.1 t htT).mp ht2 (O₂.2.2.2.1 t.swap (tutteSepSet_swap htT) s.swap hs2 h)).elim
+  · exact ((O₁.property.2.1 t htT).mp ht1 (O₁.property.2.2.1 t.swap
+      (tutteSepSet_swap htT) s hs1 h)).elim
+  · exact ((O₂.property.2.1 t htT).mp ht2 (O₂.property.2.2.1 t.swap
+      (tutteSepSet_swap htT) s.swap hs2 h)).elim
 
 /-- Flipping a separation `s` uniquely determines both endpoints of the corresponding tree edge. -/
 theorem tutteTree_unique_flip {O₁ O₂ O₃ O₄ : TutteNode G} {s : Set V × Set V}
-    (hs1 : s ∈ O₁.1) (hs2 : s.swap ∈ O₂.1) (heq12 : O₁.1 \ {s} = O₂.1 \ {s.swap})
-    (hs3 : s ∈ O₃.1) (hs4 : s.swap ∈ O₄.1) (heq34 : O₃.1 \ {s} = O₄.1 \ {s.swap}) :
+    (hs1 : s ∈ O₁.val) (hs2 : s.swap ∈ O₂.val) (heq12 : O₁.val \ {s} = O₂.val \ {s.swap})
+    (hs3 : s ∈ O₃.val) (hs4 : s.swap ∈ O₄.val) (heq34 : O₃.val \ {s} = O₄.val \ {s.swap}) :
     O₁ = O₃ ∧ O₂ = O₄ := by
   have h13 : O₁ = O₃ := TutteNode.eq_of_subset fun t ht1 ↦ by
     by_cases hts : t = s
     · exact hts ▸ hs3
-    · have ht2 : t ∈ O₂.1 := (heq12.subset ⟨ht1, hts⟩).1
-      have htT : t ∈ tutteSepSet G := O₁.2.1 ht1
+    · have ht2 : t ∈ O₂.val := (heq12.subset ⟨ht1, hts⟩).1
+      have htT : t ∈ tutteSepSet G := O₁.property.1 ht1
       rcases sepLE_or_sepLE_swap_of_mem_inter hs1 hs2 ht1 ht2 with hle | hle
-      · exact O₃.2.2.2.1 t htT s hs3 hle
-      · have ht4 : t ∈ O₄.1 := O₄.2.2.2.1 t htT s.swap hs4 hle
-        have ht_ne : t ≠ s.swap := fun h ↦ (O₁.2.2.1 s (O₁.2.1 hs1)).mp hs1 (h ▸ ht1)
+      · exact O₃.property.2.2.1 t htT s hs3 hle
+      · have ht4 : t ∈ O₄.val := O₄.property.2.2.1 t htT s.swap hs4 hle
+        have ht_ne : t ≠ s.swap := fun h ↦ (O₁.property.2.1 s (O₁.property.1 hs1)).mp hs1 (h ▸ ht1)
         exact (heq34.symm.subset ⟨ht4, ht_ne⟩).1
   refine ⟨h13, TutteNode.eq_of_subset fun t ht2 ↦ ?_⟩
   by_cases hts : t = s.swap
   · exact hts ▸ hs4
-  · have ht1 : t ∈ O₁.1 \ {s} := heq12.symm.subset ⟨ht2, hts⟩
+  · have ht1 : t ∈ O₁.val \ {s} := heq12.symm.subset ⟨ht2, hts⟩
     rw [h13] at ht1
     exact (heq34.subset ht1).1
 
 /-- Every vertex in the separator of a flipped edge lies in both endpoint bags. -/
 theorem inter_subset_tutteBag_of_flip {O₁ O₂ : TutteNode G} {s : Set V × Set V}
-    (hs1 : s ∈ O₁.1) (hs2 : s.swap ∈ O₂.1) (heq : O₁.1 \ {s} = O₂.1 \ {s.swap}) :
+    (hs1 : s ∈ O₁.val) (hs2 : s.swap ∈ O₂.val) (heq : O₁.val \ {s} = O₂.val \ {s.swap}) :
     s.1 ∩ s.2 ⊆ tutteBag G O₁ ∩ tutteBag G O₂ := by
   have hleft : ∀ {A B : TutteNode G} {r : Set V × Set V},
-      r ∈ A.1 → r.swap ∈ B.1 → A.1 \ {r} = B.1 \ {r.swap} →
+      r ∈ A.val → r.swap ∈ B.val → A.val \ {r} = B.val \ {r.swap} →
       r.1 ∩ r.2 ⊆ tutteBag G A := by
     intro A B r hrA hrB hAB v hv t htA
     by_cases htr : t = r
     · exact htr ▸ hv.2
-    · have htB : t ∈ B.1 := (hAB.subset ⟨htA, htr⟩).1
+    · have htB : t ∈ B.val := (hAB.subset ⟨htA, htr⟩).1
       rcases sepLE_or_sepLE_swap_of_mem_inter hrA hrB htA htB with hle | hle
       · exact hle.2 hv.2
       · exact hle.2 hv.1
-  have hs1' : s.swap.swap ∈ O₁.1 := by simpa using hs1
-  have heq' : O₂.1 \ {s.swap} = O₁.1 \ {s.swap.swap} := by simpa using heq.symm
+  have hs1' : s.swap.swap ∈ O₁.val := by simpa using hs1
+  have heq' : O₂.val \ {s.swap} = O₁.val \ {s.swap.swap} := by simpa using heq.symm
   refine Set.subset_inter (hleft hs1 hs2 heq) ?_
   simpa [Set.inter_comm] using hleft hs2 hs1' heq'
 
@@ -498,7 +502,7 @@ theorem exists_tutteNode_subset_bag_of_clique [G.LocallyFinite] (h2 : G.IsVertex
       have hRfin : R.Finite := hSKfin.subset hRSK
       by_cases hRemp : R = ∅
       · refine ⟨O, hOT, fun s hs ↦ htot s ⟨hs, hRemp ▸ Set.notMem_empty s⟩, hdown, hKsub, hOsub⟩
-      · obtain ⟨m, hmR, hmin⟩ := exists_minimal_sepLE hRfin (Set.nonempty_iff_ne_empty.mpr hRemp)
+      · obtain ⟨m, hmR, hmin⟩ := exists_minimal_sepLE hRfin (Set.ne_empty_iff_nonempty.mp hRemp)
         have hmT : m ∈ tutteSepSet G := (hRSK hmR).1
         have hmswapR : m.swap ∈ R := hRswap m hmR
         have hm_ne : m ≠ m.swap := tutteSepSet_ne_swap hmT
@@ -600,18 +604,19 @@ theorem tutteTree_connected [G.LocallyFinite] (h2 : G.IsVertexConnected 2) :
   classical
   obtain ⟨v₀⟩ := h2.nonempty
   obtain ⟨O₀, -⟩ := exists_tutteNode_mem_bag h2 v₀
-  have hdiffFin : ∀ O₁ O₂ : TutteNode G, (O₁.1 \ O₂.1).Finite := by
+  have hdiffFin : ∀ O₁ O₂ : TutteNode G, (O₁.val \ O₂.val).Finite := by
     intro O₁ O₂
     let U : Set (Set V × Set V) :=
-      {s ∈ O₁.1 | v₀ ∈ s.1 \ s.2} ∪
-      (Prod.swap '' {s ∈ O₂.1 | v₀ ∈ s.1 \ s.2}) ∪
+      {s ∈ O₁.val | v₀ ∈ s.1 \ s.2} ∪
+      (Prod.swap '' {s ∈ O₂.val | v₀ ∈ s.1 \ s.2}) ∪
       {s ∈ tutteSepSet G | v₀ ∈ s.1 ∩ s.2}
     have hUfin : U.Finite :=
-      ((O₁.2.2.2.2 v₀).union ((O₂.2.2.2.2 v₀).image Prod.swap)).union
+      ((O₁.property.2.2.2 v₀).union ((O₂.property.2.2.2 v₀).image Prod.swap)).union
         (finite_tutteSepSet_mem_inter h2 v₀)
     refine hUfin.subset fun s ⟨hs1, hs2⟩ ↦ ?_
-    have hsT : s ∈ tutteSepSet G := O₁.2.1 hs1
-    have hss2 : s.swap ∈ O₂.1 := (O₂.2.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs2)
+    have hsT : s ∈ tutteSepSet G := O₁.property.1 hs1
+    have hss2 : s.swap ∈ O₂.val :=
+        (O₂.property.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs2)
     by_cases hv1 : v₀ ∈ s.1
     · by_cases hv2 : v₀ ∈ s.2
       · exact Or.inr ⟨hsT, hv1, hv2⟩
@@ -620,48 +625,50 @@ theorem tutteTree_connected [G.LocallyFinite] (h2 : G.IsVertexConnected 2) :
         (Set.mem_union _ _ _ |>.mp (hsT.1.1.1.symm ▸ Set.mem_univ v₀)).resolve_left hv1
       exact Or.inl (Or.inr ⟨s.swap, ⟨hss2, hv2, hv1⟩, Prod.swap_swap s⟩)
   have hreach : ∀ (n : ℕ) (O₁ O₂ : TutteNode G),
-      (O₁.1 \ O₂.1).ncard = n → (tutteTree G).Reachable O₁ O₂ := by
+      (O₁.val \ O₂.val).ncard = n → (tutteTree G).Reachable O₁ O₂ := by
     intro n
     induction n with
     | zero =>
       intro O₁ O₂ h0
-      have hsub : O₁.1 ⊆ O₂.1 := Set.sdiff_eq_empty.mp ((Set.ncard_eq_zero (hdiffFin O₁ O₂)).mp h0)
+      have hsub : O₁.val ⊆ O₂.val :=
+          Set.sdiff_eq_empty.mp ((Set.ncard_eq_zero (hdiffFin O₁ O₂)).mp h0)
       rw [TutteNode.eq_of_subset hsub]
     | succ n ih =>
       intro O₁ O₂ hn
-      have hne : (O₁.1 \ O₂.1).Nonempty := Set.nonempty_of_ncard_ne_zero (by omega)
+      have hne : (O₁.val \ O₂.val).Nonempty := Set.nonempty_of_ncard_ne_zero (by omega)
       obtain ⟨m, hmD, hmax⟩ := exists_maximal_sepLE (hdiffFin O₁ O₂) hne
-      have hm1 : m ∈ O₁.1 := hmD.1
-      have hm2 : m ∉ O₂.1 := hmD.2
-      have hmT : m ∈ tutteSepSet G := O₁.2.1 hm1
-      have hms2 : m.swap ∈ O₂.1 := (O₂.2.2.1 m.swap (tutteSepSet_swap hmT)).mpr (by simpa using hm2)
+      have hm1 : m ∈ O₁.val := hmD.1
+      have hm2 : m ∉ O₂.val := hmD.2
+      have hmT : m ∈ tutteSepSet G := O₁.property.1 hm1
+      have hms2 : m.swap ∈ O₂.val :=
+          (O₂.property.2.1 m.swap (tutteSepSet_swap hmT)).mpr (by simpa using hm2)
       obtain ⟨hO', hflipeq⟩ := isTutteNode_flip hm1
         (fun s hsT hle ↦ by
-          have hs2 : s ∈ O₂.1 := O₂.2.2.2.1 s hsT m.swap hms2 hle
+          have hs2 : s ∈ O₂.val := O₂.property.2.2.1 s hsT m.swap hms2 hle
           by_cases hsms : s = m.swap
           · exact Or.inl hsms
           · refine Or.inr ⟨?_, fun h ↦ hm2 (h ▸ hs2)⟩
             by_contra hs1
-            have hss1 : s.swap ∈ O₁.1 :=
-              (O₁.2.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs1)
-            have hss2 : s.swap ∉ O₂.1 := (O₂.2.2.1 s hsT).mp hs2
+            have hss1 : s.swap ∈ O₁.val :=
+              (O₁.property.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs1)
+            have hss2 : s.swap ∉ O₂.val := (O₂.property.2.1 s hsT).mp hs2
             have hms_le : SepLE m s.swap := by simpa using hle.swap
             exact hsms (by simpa using congrArg Prod.swap (hmax s.swap ⟨hss1, hss2⟩ hms_le)))
         (fun s hsT t ⟨ht1, htm⟩ hle hsm ↦ by
           subst hsm
-          by_cases ht2 : t ∈ O₂.1
-          · exact hm2 (O₂.2.2.2.1 s hsT t ht2 hle)
+          by_cases ht2 : t ∈ O₂.val
+          · exact hm2 (O₂.property.2.2.1 s hsT t ht2 hle)
           · exact htm (hmax t ⟨ht1, ht2⟩ hle))
-      let O' : TutteNode G := ⟨insert m.swap (O₁.1 \ {m}), hO'⟩
+      let O' : TutteNode G := ⟨insert m.swap (O₁.val \ {m}), hO'⟩
       have hadj : (tutteTree G).Adj O₁ O' := ⟨m, hm1, Or.inl rfl, hflipeq⟩
-      have hdiff_eq : O'.1 \ O₂.1 = (O₁.1 \ O₂.1) \ {m} := by
+      have hdiff_eq : O'.val \ O₂.val = (O₁.val \ O₂.val) \ {m} := by
         ext s
         simp only [O', Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]
         refine ⟨fun ⟨hs, hs2⟩ ↦ ?_, fun ⟨⟨hs1, hs2⟩, hsm⟩ ↦ ⟨Or.inr ⟨hs1, hsm⟩, hs2⟩⟩
         rcases hs with rfl | ⟨hs1, hsm⟩
         · exact (hs2 hms2).elim
         · exact ⟨⟨hs1, hs2⟩, hsm⟩
-      have hcard' : (O'.1 \ O₂.1).ncard = n := by
+      have hcard' : (O'.val \ O₂.val).ncard = n := by
         have h1 := Set.ncard_sdiff_singleton_add_one hmD (hdiffFin O₁ O₂)
         rw [hdiff_eq]; omega
       exact hadj.reachable.trans (ih O' O₂ hcard')
@@ -670,9 +677,9 @@ theorem tutteTree_connected [G.LocallyFinite] (h2 : G.IsVertexConnected 2) :
 /-- Along any walk in `tutteTree G` avoiding the edge `{O₁, O₂}`, membership of the flipped
 separation `s` is preserved. -/
 private theorem mem_of_walk_deleteEdges_tutteTree {O₁ O₂ : TutteNode G} {s : Set V × Set V}
-    (hs1 : s ∈ O₁.1) (hs2 : s.swap ∈ O₂.1) (heq : O₁.1 \ {s} = O₂.1 \ {s.swap})
+    (hs1 : s ∈ O₁.val) (hs2 : s.swap ∈ O₂.val) (heq : O₁.val \ {s} = O₂.val \ {s.swap})
     {A B : TutteNode G} (p : ((tutteTree G).deleteEdges {s(O₁, O₂)}).Walk A B)
-    (hsA : s ∈ A.1) : s ∈ B.1 := by
+    (hsA : s ∈ A.val) : s ∈ B.val := by
   induction p with
   | nil => exact hsA
   | @cons X Y Z hXY q ih =>
@@ -693,8 +700,8 @@ theorem tutteTree_isAcyclic : (tutteTree G).IsAcyclic := by
     have hnot : s(O, O₂) ∉ q.edges := (List.nodup_cons.mp hc.edges_nodup).1
     have hnot_rev : s(O, O₂) ∉ q.reverse.edges := by simpa [Walk.edges_reverse] using hnot
     obtain ⟨w⟩ := reachable_deleteEdges_iff_exists_walk.mpr ⟨q.reverse, hnot_rev⟩
-    have hsO₂ : s ∈ O₂.1 := mem_of_walk_deleteEdges_tutteTree hs1 hs2 heq w hs1
-    exact (O₂.2.2.1 s (O.2.1 hs1)).mp hsO₂ hs2
+    have hsO₂ : s ∈ O₂.val := mem_of_walk_deleteEdges_tutteTree hs1 hs2 heq w hs1
+    exact (O₂.property.2.1 s (O.property.1 hs1)).mp hsO₂ hs2
 
 /-- The canonical Tutte tree is a tree. -/
 theorem tutteTree_isTree [G.LocallyFinite] (h2 : G.IsVertexConnected 2) :
@@ -705,9 +712,9 @@ theorem tutteTree_isTree [G.LocallyFinite] (h2 : G.IsVertexConnected 2) :
 tree edge `(O₁, O₂)` with flip `s` iff `s ∈ O.1`. -/
 theorem mem_treeSide_tutteTree_iff [G.LocallyFinite] (h2 : G.IsVertexConnected 2)
     {O₁ O₂ : TutteNode G} {s : Set V × Set V}
-    (hs1 : s ∈ O₁.1) (hs2 : s.swap ∈ O₂.1) (heq : O₁.1 \ {s} = O₂.1 \ {s.swap})
+    (hs1 : s ∈ O₁.val) (hs2 : s.swap ∈ O₂.val) (heq : O₁.val \ {s} = O₂.val \ {s.swap})
     (O : TutteNode G) :
-    O ∈ treeSide (tutteTree G) O₁ O₂ ↔ s ∈ O.1 := by
+    O ∈ treeSide (tutteTree G) O₁ O₂ ↔ s ∈ O.val := by
   constructor
   · intro hmem
     obtain ⟨p⟩ := mem_treeSide_iff.mp hmem
@@ -718,47 +725,47 @@ theorem mem_treeSide_tutteTree_iff [G.LocallyFinite] (h2 : G.IsVertexConnected 2
     rcases Set.mem_union _ _ _ |>.mp (hunion.symm ▸ Set.mem_univ O) with h1 | h2'
     · exact h1
     · obtain ⟨p⟩ := mem_treeSide_iff.mp h2'
-      have hs1' : s.swap.swap ∈ O₁.1 := by simpa using hs1
-      have heq' : O₂.1 \ {s.swap} = O₁.1 \ {s.swap.swap} := by simpa using heq.symm
-      have hssO : s.swap ∈ O.1 := mem_of_walk_deleteEdges_tutteTree hs2 hs1' heq' p hs2
-      exact ((O.2.2.1 s (O₁.2.1 hs1)).mp hsO hssO).elim
+      have hs1' : s.swap.swap ∈ O₁.val := by simpa using hs1
+      have heq' : O₂.val \ {s.swap} = O₁.val \ {s.swap.swap} := by simpa using heq.symm
+      have hssO : s.swap ∈ O.val := mem_of_walk_deleteEdges_tutteTree hs2 hs1' heq' p hs2
+      exact ((O.property.2.1 s (O₁.property.1 hs1)).mp hsO hssO).elim
 
 /-- Every element `s₀ ∈ O.1` of a Tutte node is dominated by a `SepLE`-maximal element `m ∈ O.1`,
 which corresponds to an adjacent Tutte node `O'` obtained by flipping `m`. -/
-theorem exists_maximal_flip_of_mem {O : TutteNode G} {s₀ : Set V × Set V} (hs₀ : s₀ ∈ O.1) :
+theorem exists_maximal_flip_of_mem {O : TutteNode G} {s₀ : Set V × Set V} (hs₀ : s₀ ∈ O.val) :
     ∃ (m : Set V × Set V) (O' : TutteNode G),
-      m ∈ O.1 ∧ SepLE s₀ m ∧ m.swap ∈ O'.1 ∧ O.1 \ {m} = O'.1 \ {m.swap} := by
+      m ∈ O.val ∧ SepLE s₀ m ∧ m.swap ∈ O'.val ∧ O.val \ {m} = O'.val \ {m.swap} := by
   classical
-  have hs₀T : s₀ ∈ tutteSepSet G := O.2.1 hs₀
+  have hs₀T : s₀ ∈ tutteSepSet G := O.property.1 hs₀
   obtain ⟨v₀, hv₀⟩ := hs₀T.1.2.2.1
-  let D : Set (Set V × Set V) := {t ∈ O.1 | SepLE s₀ t}
-  have hDfin : D.Finite := (O.2.2.2.2 v₀).subset fun t ⟨htO, hle⟩ ↦
+  let D : Set (Set V × Set V) := {t ∈ O.val | SepLE s₀ t}
+  have hDfin : D.Finite := (O.property.2.2.2 v₀).subset fun t ⟨htO, hle⟩ ↦
     ⟨htO, hle.1 hv₀.1, fun h ↦ hv₀.2 (hle.2 h)⟩
   obtain ⟨m, ⟨hmO, hs₀m⟩, hmaxD⟩ := exists_maximal_sepLE hDfin ⟨s₀, hs₀, SepLE.refl s₀⟩
-  have hmax : ∀ t ∈ O.1, SepLE m t → t = m := fun t htO hmt ↦
+  have hmax : ∀ t ∈ O.val, SepLE m t → t = m := fun t htO hmt ↦
     hmaxD t ⟨htO, hs₀m.trans hmt⟩ hmt
-  have hmT : m ∈ tutteSepSet G := O.2.1 hmO
+  have hmT : m ∈ tutteSepSet G := O.property.1 hmO
   obtain ⟨hO', hflipeq⟩ := isTutteNode_flip hmO
     (fun s hsT hle ↦ by
       by_cases hsms : s = m.swap
       · exact Or.inl hsms
       · refine Or.inr ⟨?_, fun hsm ↦ hmT.1.not_sepLE_swap (hsm ▸ hle)⟩
         by_contra hsnotO
-        have hssO : s.swap ∈ O.1 :=
-          (O.2.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hsnotO)
+        have hssO : s.swap ∈ O.val :=
+          (O.property.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hsnotO)
         have hms : SepLE m s.swap := by simpa using hle.swap
         exact hsms (by simpa using congrArg Prod.swap (hmax s.swap hssO hms)))
     (fun s _ t ⟨htO, htm⟩ hle hsm ↦ htm (hmax t htO (hsm ▸ hle)))
-  exact ⟨m, ⟨insert m.swap (O.1 \ {m}), hO'⟩, hmO, hs₀m, Or.inl rfl, hflipeq⟩
+  exact ⟨m, ⟨insert m.swap (O.val \ {m}), hO'⟩, hmO, hs₀m, Or.inl rfl, hflipeq⟩
 
 /-- Exact formula for the edge-separation of an edge `(O₁, O₂)` with flip `s` in `tutteTree G`:
 `edgeSep (tutteTree G) (tutteBag G) O₁ O₂ = (s.2, s.1)`. -/
 theorem edgeSep_tutteTree_eq [G.LocallyFinite] (h2 : G.IsVertexConnected 2)
     {O₁ O₂ : TutteNode G} {s : Set V × Set V}
-    (hs1 : s ∈ O₁.1) (hs2 : s.swap ∈ O₂.1) (heq : O₁.1 \ {s} = O₂.1 \ {s.swap}) :
+    (hs1 : s ∈ O₁.val) (hs2 : s.swap ∈ O₂.val) (heq : O₁.val \ {s} = O₂.val \ {s.swap}) :
     edgeSep (tutteTree G) (tutteBag G) O₁ O₂ = (s.2, s.1) := by
   have hside : ∀ {A B : TutteNode G} {r : Set V × Set V},
-      r ∈ A.1 → r.swap ∈ B.1 → A.1 \ {r} = B.1 \ {r.swap} →
+      r ∈ A.val → r.swap ∈ B.val → A.val \ {r} = B.val \ {r.swap} →
       (⋃ O ∈ treeSide (tutteTree G) A B, tutteBag G O) = r.2 := by
     intro A B r hrA hrB hAB
     ext v
@@ -771,22 +778,22 @@ theorem edgeSep_tutteTree_eq [G.LocallyFinite] (h2 : G.IsVertexConnected 2)
       · exact ⟨A, self_mem_treeSide _ _ _,
           (inter_subset_tutteBag_of_flip hrA hrB hAB ⟨hvr1, hvr2⟩).1⟩
       · obtain ⟨Ov, hvBag⟩ := exists_tutteNode_mem_bag h2 v
-        have hrOv : r ∈ Ov.1 :=
-          (Ov.2.2.1 r (A.2.1 hrA)).mpr fun hrswap ↦ hvr1 (hvBag r.swap hrswap)
+        have hrOv : r ∈ Ov.val :=
+          (Ov.property.2.1 r (A.property.1 hrA)).mpr fun hrswap ↦ hvr1 (hvBag r.swap hrswap)
         exact ⟨Ov, (mem_treeSide_tutteTree_iff h2 hrA hrB hAB Ov).mpr hrOv, hvBag⟩
-  have hs1' : s.swap.swap ∈ O₁.1 := by simpa using hs1
-  have heq' : O₂.1 \ {s.swap} = O₁.1 \ {s.swap.swap} := by simpa using heq.symm
+  have hs1' : s.swap.swap ∈ O₁.val := by simpa using hs1
+  have heq' : O₂.val \ {s.swap} = O₁.val \ {s.swap.swap} := by simpa using heq.symm
   exact Prod.ext (hside hs1 hs2 heq) (hside hs2 hs1' heq')
 
 /-- Every bag of `tutteTree G` is nonempty. -/
 theorem tutteBag_nonempty (h2 : G.IsVertexConnected 2) (O : TutteNode G) :
     (tutteBag G O).Nonempty := by
-  by_cases hemp : O.1 = ∅
+  by_cases hemp : O.val = ∅
   · obtain ⟨v₀⟩ := h2.nonempty
     exact ⟨v₀, fun s hs ↦ (hemp ▸ hs).elim⟩
-  · obtain ⟨s₀, hs₀⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+  · obtain ⟨s₀, hs₀⟩ := Set.ne_empty_iff_nonempty.mp hemp
     obtain ⟨m, O', hmO, -, hmO', heq⟩ := exists_maximal_flip_of_mem hs₀
-    obtain ⟨u, _, -, hmu⟩ := (O.2.1 hmO).1.exists_pair_inter
+    obtain ⟨u, _, -, hmu⟩ := (O.property.1 hmO).1.exists_pair_inter
     exact ⟨u, (inter_subset_tutteBag_of_flip hmO hmO' heq (hmu ▸ Set.mem_insert u _)).1⟩
 
 /-- `(tutteTree G, tutteBag G)` is a tree decomposition of `G`. -/
@@ -813,32 +820,32 @@ theorem isTreeDecomposition_tutteTree [G.LocallyFinite] (h2 : G.IsVertexConnecte
     rw [htree.preconnected_induce_iff_forall_isPath_subset]
     intro O₁ O₂ hv₁ hv₂ p hp O hO
     have hex_edge : ∀ {A B : TutteNode G} (q : (tutteTree G).Walk A B) {s : Set V × Set V},
-        s.swap ∈ A.1 → s ∈ B.1 →
+        s.swap ∈ A.val → s ∈ B.val →
         ∃ (X Y : TutteNode G), s(X, Y) ∈ q.edges ∧
-          s.swap ∈ X.1 ∧ s ∈ Y.1 ∧ X.1 \ {s.swap} = Y.1 \ {s} := by
+          s.swap ∈ X.val ∧ s ∈ Y.val ∧ X.val \ {s.swap} = Y.val \ {s} := by
       intro A B q s
       induction q with
-      | @nil A => intro h1 h2'; exact ((A.2.2.1 s (A.2.1 h2')).mp h2' h1).elim
+      | @nil A => intro h1 h2'; exact ((A.property.2.1 s (A.property.1 h2')).mp h2' h1).elim
       | @cons X Y Z hXY q' ih =>
         intro hsX hsZ
         obtain ⟨t, htX, htY, hXYeq⟩ := tutteTree_adj.mp hXY
         by_cases hts : t = s.swap
         · subst hts
           exact ⟨X, Y, List.mem_cons_self, htX, by simpa using htY, by simpa using hXYeq⟩
-        · have hsY : s.swap ∈ Y.1 := (hXYeq.subset ⟨hsX, Ne.symm hts⟩).1
+        · have hsY : s.swap ∈ Y.val := (hXYeq.subset ⟨hsX, Ne.symm hts⟩).1
           obtain ⟨A', B', hm, h1, h2', h3⟩ := ih hsY hsZ
           exact ⟨A', B', List.mem_cons_of_mem _ hm, h1, h2', h3⟩
     intro s hsO
-    by_cases hs1 : s ∈ O₁.1
+    by_cases hs1 : s ∈ O₁.val
     · exact hv₁ s hs1
-    · by_cases hs2 : s ∈ O₂.1
+    · by_cases hs2 : s ∈ O₂.val
       · exact hv₂ s hs2
       · exfalso
-        have hsT : s ∈ tutteSepSet G := O.2.1 hsO
-        have hss1 : s.swap ∈ O₁.1 :=
-          (O₁.2.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs1)
-        have hss2 : s.swap ∈ O₂.1 :=
-          (O₂.2.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs2)
+        have hsT : s ∈ tutteSepSet G := O.property.1 hsO
+        have hss1 : s.swap ∈ O₁.val :=
+          (O₁.property.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs1)
+        have hss2 : s.swap ∈ O₂.val :=
+          (O₂.property.2.1 s.swap (tutteSepSet_swap hsT)).mpr (by simpa using hs2)
         let p₁ := p.takeUntil O hO
         let p₂ := p.dropUntil O hO
         obtain ⟨X₁, Y₁, he₁, h1a, h1b, h1eq⟩ := hex_edge p₁ hss1 hsO
@@ -857,12 +864,12 @@ theorem hasTightEdgeSeparations_tutteTree [G.LocallyFinite] (h2 : G.IsVertexConn
   intro O₁ O₂ h12
   obtain ⟨s, hs1, hs2, heq⟩ := tutteTree_adj.mp h12
   rw [edgeSep_tutteTree_eq h2 hs1 hs2 heq]
-  exact h2.isTightSeparation_of_isProperTwoSep (O₁.2.1 hs1).1.symm
+  exact h2.isTightSeparation_of_isProperTwoSep (O₁.property.1 hs1).1.symm
 
 /-- Every adhesion of `(tutteTree G, tutteBag G)` equals the separator of the flipped separation. -/
 theorem adhesion_tutteTree_eq [G.LocallyFinite] (h2 : G.IsVertexConnected 2)
     {O₁ O₂ : TutteNode G} {s : Set V × Set V}
-    (hs1 : s ∈ O₁.1) (hs2 : s.swap ∈ O₂.1) (heq : O₁.1 \ {s} = O₂.1 \ {s.swap}) :
+    (hs1 : s ∈ O₁.val) (hs2 : s.swap ∈ O₂.val) (heq : O₁.val \ {s} = O₂.val \ {s.swap}) :
     tutteBag G O₁ ∩ tutteBag G O₂ = s.1 ∩ s.2 := by
   have hTD := isTreeDecomposition_tutteTree h2
   have hadj : (tutteTree G).Adj O₁ O₂ := ⟨s, hs1, hs2, heq⟩
@@ -874,7 +881,7 @@ theorem hasAdhesionLe_two_tutteTree [G.LocallyFinite] (h2 : G.IsVertexConnected 
   intro O₁ O₂ h12
   obtain ⟨s, hs1, hs2, heq⟩ := tutteTree_adj.mp h12
   rw [adhesion_tutteTree_eq h2 hs1 hs2 heq]
-  have hs := (O₁.2.1 hs1).1
+  have hs := (O₁.property.1 hs1).1
   refine ⟨hs.inter_finite, ?_⟩
   rw [← ENat.natCast_le_natCast, hs.inter_finite.cast_ncard_eq, hs.2.1]
   rfl
@@ -882,33 +889,33 @@ theorem hasAdhesionLe_two_tutteTree [G.LocallyFinite] (h2 : G.IsVertexConnected 
 /-- Natural action of `Aut(G)` on `TutteNode G` by pushing oriented separations forward. -/
 @[instance_reducible]
 def tutteMulAction (G : SimpleGraph V) : MulAction (G ≃g G) (TutteNode G) where
-  smul g O := ⟨tutteSepMap g '' O.1, by
+  smul g O := ⟨tutteSepMap g '' O.val, by
     refine ⟨?_, ?_, ?_, ?_⟩
-    · rintro _ ⟨s, hs, rfl⟩; exact g.tutteSepMap_mem (O.2.1 hs)
+    · rintro _ ⟨s, hs, rfl⟩; exact g.tutteSepMap_mem (O.property.1 hs)
     · intro s hsT
-      have hiff : ∀ r : Set V × Set V, r ∈ tutteSepMap g '' O.1 ↔ tutteSepMap g.symm r ∈ O.1 :=
+      have hiff : ∀ r : Set V × Set V, r ∈ tutteSepMap g '' O.val ↔ tutteSepMap g.symm r ∈ O.val :=
         fun r ↦ ⟨by rintro ⟨t, ht, rfl⟩; rwa [tutteSepMap_symm_apply],
           fun h ↦ ⟨tutteSepMap g.symm r, h, tutteSepMap_apply_symm g r⟩⟩
       rw [hiff s, hiff s.swap, tutteSepMap_swap]
-      exact O.2.2.1 (tutteSepMap g.symm s) (g.symm.tutteSepMap_mem hsT)
+      exact O.property.2.1 (tutteSepMap g.symm s) (g.symm.tutteSepMap_mem hsT)
     · intro s hsT t ht hle
       obtain ⟨t', ht', rfl⟩ := ht
       have hle' : SepLE (tutteSepMap g.symm s) t' := by
         have h := sepLE_tutteSepMap (f := g.symm) hle
         rwa [tutteSepMap_symm_apply] at h
-      exact ⟨tutteSepMap g.symm s, O.2.2.2.1 _ (g.symm.tutteSepMap_mem hsT) t' ht' hle',
+      exact ⟨tutteSepMap g.symm s, O.property.2.2.1 _ (g.symm.tutteSepMap_mem hsT) t' ht' hle',
         tutteSepMap_apply_symm g s⟩
     · intro v
-      refine ((O.2.2.2.2 (g.symm v)).image (tutteSepMap g)).subset ?_
+      refine ((O.property.2.2.2 (g.symm v)).image (tutteSepMap g)).subset ?_
       rintro _ ⟨⟨s, hs, rfl⟩, ⟨u, hu, huv⟩, hv2⟩
       have hueq : u = g.symm v := by rw [← huv, g.symm_apply_apply]
       exact ⟨s, ⟨hs, hueq ▸ hu, fun h ↦ hv2 ⟨g.symm v, h, g.apply_symm_apply v⟩⟩, rfl⟩⟩
   one_smul O := Subtype.ext (by
-    change tutteSepMap (1 : G ≃g G) '' O.1 = O.1
+    change tutteSepMap (1 : G ≃g G) '' O.val = O.val
     ext s; simp only [tutteSepMap, Set.mem_image]
     exact ⟨by rintro ⟨t, ht, rfl⟩; simpa using ht, fun hs ↦ ⟨s, hs, by simp⟩⟩)
   mul_smul g₁ g₂ O := Subtype.ext (by
-    change tutteSepMap (g₁ * g₂) '' O.1 = tutteSepMap g₁ '' (tutteSepMap g₂ '' O.1)
+    change tutteSepMap (g₁ * g₂) '' O.val = tutteSepMap g₁ '' (tutteSepMap g₂ '' O.val)
     ext s; simp only [tutteSepMap, Set.mem_image, RelIso.coe_mul, Function.comp_apply]
     constructor
     · rintro ⟨t, ht, rfl⟩
@@ -931,15 +938,15 @@ theorem isCanonicalTreeDecomposition_tutteTree [G.LocallyFinite] (h2 : G.IsVerte
       have hteq : t' = s'.swap := hinj (hts.trans (tutteSepMap_swap g s').symm)
       subst hteq
       refine ⟨s', hs'1, ht'2, ?_⟩
-      change tutteSepMap g '' O₁.1 \ {tutteSepMap g s'} =
-        tutteSepMap g '' O₂.1 \ {tutteSepMap g s'.swap} at heq
+      change tutteSepMap g '' O₁.val \ {tutteSepMap g s'} =
+        tutteSepMap g '' O₂.val \ {tutteSepMap g s'.swap} at heq
       rw [← Set.image_singleton, ← Set.image_sdiff hinj,
         ← Set.image_singleton, ← Set.image_sdiff hinj] at heq
       exact (Set.image_eq_image hinj).mp heq
     · rintro ⟨s, hs1, hs2, heq⟩
       refine ⟨tutteSepMap g s, ⟨s, hs1, rfl⟩, ⟨s.swap, hs2, rfl⟩, ?_⟩
-      change tutteSepMap g '' O₁.1 \ {tutteSepMap g s} =
-        tutteSepMap g '' O₂.1 \ {tutteSepMap g s.swap}
+      change tutteSepMap g '' O₁.val \ {tutteSepMap g s} =
+        tutteSepMap g '' O₂.val \ {tutteSepMap g s.swap}
       rw [← Set.image_singleton, ← Set.image_sdiff hinj,
         ← Set.image_singleton, ← Set.image_sdiff hinj, heq]
   · intro g O
@@ -971,10 +978,10 @@ theorem isVertexConnected_two_adhesionTorso_tutteTree [G.LocallyFinite]
   intro S hS huS hvS
   let SG : Set V := Subtype.val '' S
   have hSG : SG.encard < 2 := by rwa [Subtype.val_injective.injOn.encard_image]
-  have huSG : u.1 ∉ SG := fun ⟨x, hxS, hxu⟩ ↦ huS (Subtype.ext hxu ▸ hxS)
-  have hvSG : v.1 ∉ SG := fun ⟨x, hxS, hxv⟩ ↦ hvS (Subtype.ext hxv ▸ hxS)
+  have huSG : u.val ∉ SG := fun ⟨x, hxS, hxu⟩ ↦ huS (Subtype.ext hxu ▸ hxS)
+  have hvSG : v.val ∉ SG := fun ⟨x, hxS, hxv⟩ ↦ hvS (Subtype.ext hxv ▸ hxS)
   obtain ⟨p₀, hp₀⟩ := isVertexReachable_iff_exists_walk.mp
-    ((isVertexConnected_def.mp h2).2 u.1 v.1) hSG huSG hvSG
+    ((isVertexConnected_def.mp h2).2 u.val v.val) hSG huSG hvSG
   have hstep : ∀ (n : ℕ) {x y : V} (hx : x ∈ tutteBag G O) (hy : y ∈ tutteBag G O)
       (p : G.Walk x y), p.length ≤ n → (∀ z ∈ p.support, z ∉ SG) →
       ∃ q : H.Walk ⟨x, hx⟩ ⟨y, hy⟩, ∀ z ∈ q.support, z ∉ S := by
@@ -1002,7 +1009,7 @@ theorem isVertexConnected_two_adhesionTorso_tutteTree [G.LocallyFinite]
         · rw [mem_tutteBag_iff] at hwB; push Not at hwB
           obtain ⟨s₀, hs₀O, hw2⟩ := hwB
           obtain ⟨m, O', hmO, hs₀m, hmO', heq⟩ := exists_maximal_flip_of_mem hs₀O
-          have hmsep := (O.2.1 hmO).1.1
+          have hmsep := (O.property.1 hmO).1.1
           have hwm2 : w ∉ m.2 := fun h ↦ hw2 (hs₀m.2 h)
           have hwm1 : w ∈ m.1 :=
             (Set.mem_union _ _ _ |>.mp (hmsep.1.symm ▸ Set.mem_univ w)).resolve_right hwm2
@@ -1030,7 +1037,7 @@ theorem isVertexConnected_two_adhesionTorso_tutteTree [G.LocallyFinite]
             rcases List.mem_cons.mp ht with rfl | ht'
             · exact hxS
             · exact hq' t ht'
-  exact hstep p₀.length u.2 v.2 p₀ le_rfl hp₀
+  exact hstep p₀.length u.property v.property p₀ le_rfl hp₀
 
 /-- Lifting a proper 2-separation `(A', B')` of the adhesion torso at `O` to a proper
 2-separation `(A_G, B_G)` of `G` with the same separator and exact trace on `tutteBag G O`. -/
@@ -1047,11 +1054,12 @@ private theorem lift_properTwoSep_tutteTorso [G.LocallyFinite] (h2 : G.IsVertexC
   let A₀ : Set V := Subtype.val '' A'
   let B₀ : Set V := Subtype.val '' B'
   have hTD := isTreeDecomposition_tutteTree h2
-  have hA₀B : A₀ ⊆ B := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
-  have hB₀B : B₀ ⊆ B := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.2
+  have hA₀B : A₀ ⊆ B := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
+  have hB₀B : B₀ ⊆ B := fun _ ⟨x, _, hx⟩ ↦ hx ▸ x.property
   have hA₀B₀_union : A₀ ∪ B₀ = B := by
     ext v; simp only [A₀, B₀, Set.mem_union, Set.mem_image]
-    refine ⟨fun h ↦ h.elim (fun ⟨x, _, hx⟩ ↦ hx ▸ x.2) (fun ⟨x, _, hx⟩ ↦ hx ▸ x.2), fun hv ↦ ?_⟩
+    refine ⟨fun h ↦ h.elim (fun ⟨x, _, hx⟩ ↦ hx ▸ x.property)
+        (fun ⟨x, _, hx⟩ ↦ hx ▸ x.property), fun hv ↦ ?_⟩
     have hm : (⟨v, hv⟩ : B) ∈ A' ∪ B' := hAB.1.1.symm ▸ Set.mem_univ _
     exact hm.elim (fun h ↦ Or.inl ⟨⟨v, hv⟩, h, rfl⟩) (fun h ↦ Or.inr ⟨⟨v, hv⟩, h, rfl⟩)
   have hA₀B₀_inter : A₀ ∩ B₀ = Subtype.val '' (A' ∩ B') :=
@@ -1124,7 +1132,8 @@ private theorem lift_properTwoSep_tutteTorso [G.LocallyFinite] (h2 : G.IsVertexC
       obtain ⟨m, O', hmO, hs₀m, hmO', heq⟩ := exists_maximal_flip_of_mem hs₀O
       have hvm2 : v ∉ m.2 := fun h ↦ hv2 (hs₀m.2 h)
       have hvm1 : v ∈ m.1 :=
-        (Set.mem_union _ _ _ |>.mp ((O.2.1 hmO).1.1.1.symm ▸ Set.mem_univ v)).resolve_right hvm2
+        (Set.mem_union _ _ _ |>.mp
+            ((O.property.1 hmO).1.1.1.symm ▸ Set.mem_univ v)).resolve_right hvm2
       have hOO' : (tutteTree G).Adj O O' := ⟨m, hmO, hmO', heq⟩
       have hvR : v ∈ R O' := by
         rw [hR_eq_diff hOO', edgeSep_tutteTree_eq h2 hmO hmO' heq]; exact ⟨hvm1, hvm2⟩
@@ -1173,11 +1182,11 @@ private theorem lift_properTwoSep_tutteTorso [G.LocallyFinite] (h2 : G.IsVertexC
     hAB_G_inter.trans hA₀B₀_inter⟩
   · rw [hAB_G_inter, hA₀B₀_inter, Subtype.val_injective.injOn.encard_image]; exact hAB.2.1
   · obtain ⟨a, haA, haB⟩ := hAB.2.2.1
-    exact ⟨a.1, Or.inl ⟨a, haA, rfl⟩, fun h ↦ haB (by
-      obtain ⟨b, hbB, hba⟩ := hBG_B.subset ⟨h, a.2⟩; exact Subtype.ext hba ▸ hbB)⟩
+    exact ⟨a.val, Or.inl ⟨a, haA, rfl⟩, fun h ↦ haB (by
+      obtain ⟨b, hbB, hba⟩ := hBG_B.subset ⟨h, a.property⟩; exact Subtype.ext hba ▸ hbB)⟩
   · obtain ⟨b, hbB, hbA⟩ := hAB.2.2.2
-    exact ⟨b.1, Or.inl ⟨b, hbB, rfl⟩, fun h ↦ hbA (by
-      obtain ⟨a, haA, hab⟩ := hAG_B.subset ⟨h, b.2⟩; exact Subtype.ext hab ▸ haA)⟩
+    exact ⟨b.val, Or.inl ⟨b, hbB, rfl⟩, fun h ↦ hbA (by
+      obtain ⟨a, haA, hab⟩ := hAG_B.subset ⟨h, b.property⟩; exact Subtype.ext hab ▸ haA)⟩
 
 /-- Every infinite bag of `tutteTree G` has a 3-vertex-connected adhesion torso. -/
 theorem isVertexConnected_three_adhesionTorso_of_infinite [G.LocallyFinite]
@@ -1199,14 +1208,14 @@ theorem isVertexConnected_three_adhesionTorso_of_infinite [G.LocallyFinite]
       obtain ⟨A_G, B_G, hABG, hAGB, hBGB, hABG_inter⟩ := lift_properTwoSep_tutteTorso h2 O hAB
       have hnotTot : (A_G, B_G) ∉ tutteSepSet G := by
         intro hmem
-        by_cases hO : (A_G, B_G) ∈ O.1
+        by_cases hO : (A_G, B_G) ∈ O.val
         · obtain ⟨a, haA, haB⟩ := hAB.2.2.1
-          obtain ⟨b, hbB', hba⟩ := hBGB.subset ⟨a.2 (A_G, B_G) hO, a.2⟩
+          obtain ⟨b, hbB', hba⟩ := hBGB.subset ⟨a.property (A_G, B_G) hO, a.property⟩
           exact haB (Subtype.ext hba ▸ hbB')
-        · have hO' : (B_G, A_G) ∈ O.1 :=
-            (O.2.2.1 (B_G, A_G) (tutteSepSet_swap hmem)).mpr hO
+        · have hO' : (B_G, A_G) ∈ O.val :=
+            (O.property.2.1 (B_G, A_G) (tutteSepSet_swap hmem)).mpr hO
           obtain ⟨b, hbB, hbA⟩ := hAB.2.2.2
-          obtain ⟨a, haA', hab⟩ := hAGB.subset ⟨b.2 (B_G, A_G) hO', b.2⟩
+          obtain ⟨a, haA', hab⟩ := hAGB.subset ⟨b.property (B_G, A_G) hO', b.property⟩
           exact hbA (Subtype.ext hab ▸ haA')
       have hcr_ex : ∃ C D : Set V, G.IsProperTwoSep C D ∧ ¬ SepNested (A_G, B_G) (C, D) := by
         by_contra h; push Not at h; exact hnotTot ⟨hABG, h⟩
@@ -1231,7 +1240,7 @@ theorem isVertexConnected_three_adhesionTorso_of_infinite [G.LocallyFinite]
               hCD.1.exists_mem_inter_of_walk hx₁C.1 hx₂D.1 ((p.map ι).copy rfl rfl)
             rw [Walk.support_copy, Walk.support_map] at hz
             obtain ⟨z', -, rfl⟩ := List.mem_map.mp hz
-            exact z'.2 (heq.symm.subset hzT)
+            exact z'.property (heq.symm.subset hzT)
           have hK₁₃ : K₁ ≠ K₃ := fun h ↦ by
             have hx₃K : x₃ ∈ K₁.supp := by rw [h]; exact G.componentComplMk_mem hx₃S
             exact hx₃B.2 (hABG.1.componentCompl_subset_diff_left hx₁A hx₃K).1
@@ -1243,31 +1252,33 @@ theorem isVertexConnected_three_adhesionTorso_of_infinite [G.LocallyFinite]
             h2.component_sep_totally_nested hABG.2.1 hK₁₂ hK₁₃ hK₂₃ K
           obtain ⟨a, haA, haB⟩ := hAB.2.2.1
           obtain ⟨b, hbB, hbA⟩ := hAB.2.2.2
-          have haAG : a.1 ∈ A_G \ B_G :=
+          have haAG : a.val ∈ A_G \ B_G :=
             ⟨(hAGB.symm.subset ⟨a, haA, rfl⟩).1, fun h ↦ by
-              obtain ⟨x, hxB, hxa⟩ := hBGB.subset ⟨h, a.2⟩; exact haB (Subtype.ext hxa ▸ hxB)⟩
-          have hbBG : b.1 ∈ B_G \ A_G :=
+              obtain ⟨x, hxB, hxa⟩ :=
+                  hBGB.subset ⟨h, a.property⟩; exact haB (Subtype.ext hxa ▸ hxB)⟩
+          have hbBG : b.val ∈ B_G \ A_G :=
             ⟨(hBGB.symm.subset ⟨b, hbB, rfl⟩).1, fun h ↦ by
-              obtain ⟨x, hxA, hxb⟩ := hAGB.subset ⟨h, b.2⟩; exact hbA (Subtype.ext hxb ▸ hxA)⟩
-          have haS : a.1 ∉ A_G ∩ B_G := fun hm ↦ haAG.2 hm.2
+              obtain ⟨x, hxA, hxb⟩ :=
+                  hAGB.subset ⟨h, b.property⟩; exact hbA (Subtype.ext hxb ▸ hxA)⟩
+          have haS : a.val ∉ A_G ∩ B_G := fun hm ↦ haAG.2 hm.2
           let Ka := G.componentComplMk haS
-          by_cases hKaO : (Ka.supp ∪ (A_G ∩ B_G), Ka.suppᶜ) ∈ O.1
-          · exact (a.2 _ hKaO) (G.componentComplMk_mem haS)
-          · have hKaSwap : (Ka.suppᶜ, Ka.supp ∪ (A_G ∩ B_G)) ∈ O.1 :=
-              (O.2.2.1 _ (tutteSepSet_swap (hKtot Ka))).mpr hKaO
-            have hbIn : b.1 ∈ Ka.supp ∪ (A_G ∩ B_G) := b.2 _ hKaSwap
+          by_cases hKaO : (Ka.supp ∪ (A_G ∩ B_G), Ka.suppᶜ) ∈ O.val
+          · exact (a.property _ hKaO) (G.componentComplMk_mem haS)
+          · have hKaSwap : (Ka.suppᶜ, Ka.supp ∪ (A_G ∩ B_G)) ∈ O.val :=
+              (O.property.2.1 _ (tutteSepSet_swap (hKtot Ka))).mpr hKaO
+            have hbIn : b.val ∈ Ka.supp ∪ (A_G ∩ B_G) := b.property _ hKaSwap
             rcases hbIn with hbKa | hbS
             · exact hbBG.2 (hABG.1.componentCompl_subset_diff_left haAG hbKa).1
             · exact hbBG.2 hbS.1
       obtain ⟨⟨u, v, w, y, hSeq, hTeq, huCD, hvDC, hwAG, hyBG, -, -⟩, -⟩ :=
         h2.crossing_disjoint_sep_structure hABG hCD hcr hdisj
       have hSsubB : A_G ∩ B_G ⊆ B := by
-        rw [hABG_inter]; rintro _ ⟨x, _, rfl⟩; exact x.2
+        rw [hABG_inter]; rintro _ ⟨x, _, rfl⟩; exact x.property
       have huB : u ∈ B := hSsubB (hSeq ▸ Set.mem_insert u {v})
       have hvB : v ∈ B := hSsubB (hSeq ▸ Set.mem_insert_of_mem u (Set.mem_singleton v))
-      have hm_CD : ∀ m ∈ O.1, (m.1 ∩ m.2 ⊆ C ∨ m.1 ∩ m.2 ⊆ D) ∧ C ∩ D ⊆ m.2 := by
+      have hm_CD : ∀ m ∈ O.val, (m.1 ∩ m.2 ⊆ C ∨ m.1 ∩ m.2 ⊆ D) ∧ C ∩ D ⊆ m.2 := by
         intro m hmO
-        rcases (O.2.1 hmO).2 C D hCD with hle | hle | hle | hle
+        rcases (O.property.1 hmO).2 C D hCD with hle | hle | hle | hle
         · exact ⟨Or.inl (Set.inter_subset_left.trans hle.1), Set.inter_subset_right.trans hle.2⟩
         · exact ⟨Or.inr (Set.inter_subset_left.trans hle.1), Set.inter_subset_left.trans hle.2⟩
         · exact (hvDC.2 (hle.1 (hvB m hmO))).elim
@@ -1275,18 +1286,19 @@ theorem isVertexConnected_three_adhesionTorso_of_infinite [G.LocallyFinite]
       have hTsubB : C ∩ D ⊆ B := fun z hz m hmO ↦ (hm_CD m hmO).2 hz
       have hwB : w ∈ B := hTsubB (hTeq ▸ Set.mem_insert w {y})
       have hyB : y ∈ B := hTsubB (hTeq ▸ Set.mem_insert_of_mem w (Set.mem_singleton y))
-      let C' : Set B := {x : B | x.1 ∈ C}
-      let D' : Set B := {x : B | x.1 ∈ D}
+      let C' : Set B := {x : B | x.val ∈ C}
+      let D' : Set B := {x : B | x.val ∈ D}
       have hCD'prop : H.IsProperTwoSep C' D' := by
         refine ⟨⟨?_, ?_⟩, ?_, ⟨⟨u, huB⟩, huCD⟩, ⟨⟨v, hvB⟩, hvDC⟩⟩
         · ext x; simp only [C', D', Set.mem_union, Set.mem_univ, iff_true]
-          change x.1 ∈ C ∨ x.1 ∈ D
-          exact Set.mem_union _ _ _ |>.mp (hCD.1.1.symm ▸ Set.mem_univ x.1)
+          change x.val ∈ C ∨ x.val ∈ D
+          exact Set.mem_union _ _ _ |>.mp (hCD.1.1.symm ▸ Set.mem_univ x.val)
         · intro x hx y' hy' hadj
           rw [adhesionTorso_adj] at hadj
           rcases hadj with hG | ⟨_, a, c, hac, hxac, hyac⟩
           · exact hCD.1.2 hx hy' hG
-          · obtain ⟨O', hOO', hxO', hyO'⟩ := hTD.exists_neighbor_adhesion hac x.2 y'.2 hxac hyac
+          · obtain ⟨O', hOO', hxO', hyO'⟩ :=
+              hTD.exists_neighbor_adhesion hac x.property y'.property hxac hyac
             obtain ⟨m, hmO, hmO', heq⟩ := tutteTree_adj.mp hOO'
             have hadh_eq := adhesion_tutteTree_eq h2 hmO hmO' heq
             rcases (hm_CD m hmO).1 with hsubC | hsubD
@@ -1298,7 +1310,7 @@ theorem isVertexConnected_three_adhesionTorso_of_infinite [G.LocallyFinite]
           have hinter_eq : C' ∩ D' = {⟨w, hwB⟩, ⟨y, hyB⟩} := by
             ext x; simp only [C', D', Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_insert_iff,
               Set.mem_singleton_iff, Subtype.ext_iff]
-            have h1 : x.1 ∈ C ∩ D ↔ x.1 = w ∨ x.1 = y := by rw [hTeq]; rfl
+            have h1 : x.val ∈ C ∩ D ↔ x.val = w ∨ x.val = y := by rw [hTeq]; rfl
             exact h1
           rw [hinter_eq, Set.encard_pair hne_wy]
       have huAB' : (⟨u, huB⟩ : B) ∈ A' ∩ B' := by
@@ -1336,7 +1348,7 @@ theorem isVertexConnected_three_adhesionTorso_of_infinite [G.LocallyFinite]
       refine hnowalk ⟨(p.reverse.map ι).copy rfl rfl, fun z hz hzS ↦ ?_⟩
       rw [Walk.support_copy, Walk.support_map] at hz
       obtain ⟨z', -, rfl⟩ := List.mem_map.mp hz
-      exact z'.2 hzS
+      exact z'.property hzS
     have hKdisj : Disjoint K.supp S :=
       Set.disjoint_left.mpr fun x hxK hxS ↦ (ComponentCompl.mem_supp_iff.mp hxK).1 hxS
     have hinter : (K.supp ∪ S) ∩ K.suppᶜ = S := by

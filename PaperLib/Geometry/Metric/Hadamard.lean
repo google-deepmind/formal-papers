@@ -13,8 +13,6 @@ This module develops foundational metric geometry of $\mathrm{CAT}(0)$ and Hadam
   circumradii (`Metric.circumradius`), circumcenters (`Metric.IsCircumcenter`), $1$-Lipschitz
   continuity of the circumradius functional, and nontrivial positive and negative separation
   witnesses on $\mathbb{R}$.
-- Reshetnyak's quadruple inequality (`TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le`) for arbitrary
-  quadruples in a $\mathrm{CAT}(0)$ pseudometric space.
 - Equivalence of the Bruhat–Tits midpoint condition and the full segment comparison inequality on
   geodesic spaces (`TauCeti.isCATZeroSpace_iff_dist_sq_le`), joint convexity of distance between
   constant-speed minimizing geodesic segments (`TauCeti.IsGeodesicSegment.dist_le_add`,
@@ -37,7 +35,6 @@ This module develops foundational metric geometry of $\mathrm{CAT}(0)$ and Hadam
 
 - `Metric.IsGeodesicallyConvex`, `Metric.circumradius`, `Metric.IsCircumcenter`: geodesic convexity,
   circumradius, and circumcenters in pseudometric spaces.
-- `TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le`: Reshetnyak's quadruple inequality.
 - `TauCeti.isCATZeroSpace_iff_dist_sq_le`, `TauCeti.IsGeodesicSegment.dist_le_add`,
   `TauCeti.IsGeodesicSegment.convexOn_dist`, `TauCeti.IsGeodesicSegment.eqOn`: segment
   characterization, distance convexity, and uniqueness of geodesics.
@@ -314,82 +311,6 @@ section PseudoMetricSpace
 
 variable {X : Type*} [PseudoMetricSpace X]
 
-/-- Reshetnyak's quadruple inequality: in a $\mathrm{CAT}(0)$ pseudometric space, every quadruple
-$x, y, p, q \in X$ satisfies
-$d(y, p)^2 + d(x, q)^2 \le d(p, q)^2 + d(x, y)^2 + 2\, d(x, p)\, d(y, q)$. -/
-theorem IsCATZeroSpace.dist_sq_add_dist_sq_le [IsCATZeroSpace X] (x y p q : X) :
-    dist y p ^ 2 + dist x q ^ 2 ≤
-      dist p q ^ 2 + dist x y ^ 2 + 2 * dist x p * dist y q := by
-  rcases (dist_nonneg (x := x) (y := p)).eq_or_lt with hxp | hxp
-  · have h1 : dist y p ≤ dist x y := by linarith [dist_triangle_left y p x]
-    have h2 : dist x q ≤ dist p q := by linarith [dist_triangle x p q]
-    have h1_sq : dist y p ^ 2 ≤ dist x y ^ 2 := by nlinarith [dist_nonneg (x := y) (y := p)]
-    have h2_sq : dist x q ^ 2 ≤ dist p q ^ 2 := by nlinarith [dist_nonneg (x := x) (y := q)]
-    rw [← hxp]
-    linarith
-  rcases (dist_nonneg (x := y) (y := q)).eq_or_lt with hyq | hyq
-  · have h1 : dist y p ≤ dist p q := by
-      have ht := dist_triangle y q p
-      rw [dist_comm q p] at ht
-      linarith
-    have h2 : dist x q ≤ dist x y := by linarith [dist_triangle x y q]
-    have h1_sq : dist y p ^ 2 ≤ dist p q ^ 2 := by nlinarith [dist_nonneg (x := y) (y := p)]
-    have h2_sq : dist x q ^ 2 ≤ dist x y ^ 2 := by nlinarith [dist_nonneg (x := x) (y := q)]
-    rw [← hyq]
-    linarith
-  obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x q
-  set a := dist x p
-  set b := dist y q
-  set s := a + b
-  have hs : 0 < s := add_pos hxp hyq
-  set t := a / s
-  have ht0 : 0 ≤ t := div_nonneg hxp.le hs.le
-  have ht1 : t ≤ 1 := (div_le_one hs).2 (le_add_of_nonneg_right hyq.le)
-  have ht : t ∈ Icc (0 : ℝ) 1 := ⟨ht0, ht1⟩
-  have hp := hγ.dist_sq_le p ht
-  have hy := hγ.dist_sq_le y ht
-  rw [dist_comm p x] at hp
-  rw [dist_comm y x] at hy
-  set A := dist p (γ t)
-  set B := dist y (γ t)
-  have htri : dist y p ≤ A + B := by
-    simpa only [add_comm, dist_comm A] using dist_triangle_right y p (γ t)
-  have htri_sq : dist y p ^ 2 ≤ (A + B) ^ 2 := by
-    nlinarith [dist_nonneg (x := y) (y := p)]
-  have hcs : a * b * (A + B) ^ 2 ≤ b * s * A ^ 2 + a * s * B ^ 2 := by
-    have hsq : 0 ≤ (b * A - a * B) ^ 2 := sq_nonneg _
-    have hid : b * s * A ^ 2 + a * s * B ^ 2 - a * b * (A + B) ^ 2 = (b * A - a * B) ^ 2 := by
-      simp only [s]
-      ring
-    linarith
-  have hp_mul : b * s * A ^ 2 ≤
-      b ^ 2 * a ^ 2 + a * b * dist p q ^ 2 - a * b * (1 - t) * dist x q ^ 2 := by
-    calc b * s * A ^ 2
-        ≤ b * s * ((1 - t) * a ^ 2 + t * dist p q ^ 2 - t * (1 - t) * dist x q ^ 2) :=
-          mul_le_mul_of_nonneg_left hp (by positivity)
-      _ = b ^ 2 * a ^ 2 + a * b * dist p q ^ 2 - a * b * (1 - t) * dist x q ^ 2 := by
-          have hs_ne : a + b ≠ 0 := hs.ne'
-          simp only [t, s]
-          field_simp
-          ring
-  have hy_mul : a * s * B ^ 2 ≤
-      a * b * dist x y ^ 2 + a ^ 2 * b ^ 2 - a * b * t * dist x q ^ 2 := by
-    calc a * s * B ^ 2
-        ≤ a * s * ((1 - t) * dist x y ^ 2 + t * b ^ 2 - t * (1 - t) * dist x q ^ 2) :=
-          mul_le_mul_of_nonneg_left hy (by positivity)
-      _ = a * b * dist x y ^ 2 + a ^ 2 * b ^ 2 - a * b * t * dist x q ^ 2 := by
-          have hs_ne : a + b ≠ 0 := hs.ne'
-          simp only [t, s]
-          field_simp
-          ring
-  have hab : 0 < a * b := mul_pos hxp hyq
-  have hcomb : a * b * (dist y p ^ 2 + dist x q ^ 2) ≤
-      a * b * (dist p q ^ 2 + dist x y ^ 2 + 2 * a * b) := by
-    have h1 : a * b * dist y p ^ 2 ≤ a * b * (A + B) ^ 2 :=
-      mul_le_mul_of_nonneg_left htri_sq hab.le
-    linarith
-  exact le_of_mul_le_mul_left hcomb hab
-
 /-- A geodesic pseudometric space is $\mathrm{CAT}(0)$ if and only if every constant-speed
 minimizing geodesic segment satisfies the quadratic comparison inequality
 $d(z, \gamma(t))^2 \le (1 - t)\, d(z, x)^2 + t\, d(z, y)^2 - t(1 - t)\, d(x, y)^2$. -/
@@ -560,7 +481,7 @@ theorem catZeroGeodesic_one (x y : X) : catZeroGeodesic x y 1 = y :=
 @[simp, grind =]
 theorem catZeroGeodesic_self (x : X) (t : ℝ) : catZeroGeodesic x x t = x := by
   have hu : (projIcc (0 : ℝ) 1 zero_le_one t : ℝ) ∈ Icc (0 : ℝ) 1 :=
-    (projIcc (0 : ℝ) 1 zero_le_one t).2
+    (projIcc (0 : ℝ) 1 zero_le_one t).property
   exact (IsGeodesicSpace.exists_isGeodesicSegment x x).choose_spec.eqOn
     (isGeodesicSegment_const x) hu
 
@@ -582,8 +503,8 @@ theorem continuous_catZeroGeodesic :
   dsimp only at hxx' hyy' hts ⊢
   set u : ℝ := (projIcc (0 : ℝ) 1 zero_le_one t : ℝ)
   set v : ℝ := (projIcc (0 : ℝ) 1 zero_le_one s : ℝ)
-  have hu : u ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one t).2
-  have hv : v ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one s).2
+  have hu : u ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one t).property
+  have hv : v ∈ Icc (0 : ℝ) 1 := (projIcc (0 : ℝ) 1 zero_le_one s).property
   have huv : |u - v| ≤ |s - t| := by
     simp only [u, v, coe_projIcc]
     rw [max_comm 0 (min 1 t), max_comm 0 (min 1 s), min_comm 1 t, min_comm 1 s]
@@ -594,7 +515,8 @@ theorem continuous_catZeroGeodesic :
       linarith [abs_nonneg (s - t), le_abs_self (s - t), neg_le_abs (s - t)]
   have hcat (a b : X) (r : ℝ) :
       catZeroGeodesic a b r = catZeroGeodesic a b (projIcc (0 : ℝ) 1 zero_le_one r : ℝ) := by
-    simp only [catZeroGeodesic, projIcc_of_mem zero_le_one (projIcc (0 : ℝ) 1 zero_le_one r).2]
+    simp only [catZeroGeodesic,
+      projIcc_of_mem zero_le_one (projIcc (0 : ℝ) 1 zero_le_one r).property]
   rw [hcat x' y' s, hcat x y t, dist_comm]
   have h1 : dist (catZeroGeodesic x y u) (catZeroGeodesic x' y' u) ≤
       (1 - u) * dist x x' + u * dist y y' :=
@@ -633,7 +555,7 @@ theorem continuous_catZeroGeodesic_unitInterval :
     Continuous (fun p : (X × X) × unitInterval ↦ catZeroGeodesic p.1.1 p.1.2 (p.2 : ℝ)) :=
   continuous_catZeroGeodesic.comp <|
     continuous_fst.fst.prodMk <|
-      continuous_fst.snd.prodMk (continuous_subtype_val.comp continuous_snd)
+      continuous_fst.snd.prodMk (continuous_subtypeVal.comp continuous_snd)
 
 /-- Every nonempty $\mathrm{CAT}(0)$ metric space is contractible via radial geodesic contraction
 to any basepoint. -/
@@ -644,7 +566,7 @@ theorem IsCATZeroSpace.contractibleSpace [Nonempty X] : ContractibleSpace X := b
     toFun := fun p : unitInterval × X ↦ catZeroGeodesic p.2 x₀ (p.1 : ℝ)
     continuous_toFun := continuous_catZeroGeodesic.comp <|
       continuous_snd.prodMk <| continuous_const.prodMk <|
-        continuous_subtype_val.comp continuous_fst
+        continuous_subtypeVal.comp continuous_fst
     map_zero_left := fun x ↦ by simp
     map_one_left := fun x ↦ by simp }⟩⟩
 
@@ -790,7 +712,8 @@ theorem dist_catZeroProj_sq_add_sub_sq_le (hC_ne : C.Nonempty) (hC_comp : IsComp
   have h2 := dist_catZeroProj_sq_add_dist_sq_le hC_ne hC_comp hC_conv y
     (catZeroProj_mem hC_ne hC_comp hC_conv x)
   rw [dist_comm q p] at h2
-  have h3 := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le x y p q
+  have h3 := TauCeti.IsCATZeroSpace.dist_sq_add_dist_sq_le x p q y
+  rw [dist_comm p y, dist_comm y x, dist_comm q y] at h3
   linarith
 
 /-- The nearest-point projection onto a nonempty complete geodesically convex subset of a

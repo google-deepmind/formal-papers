@@ -20,6 +20,8 @@ Knopp's explicit multiplier $\nu_\eta$ under $S = \begin{pmatrix} 0 & -1 \\ 1 & 
 ## References
 
 - M. I. Knopp, *Modular Functions in Analytic Number Theory*, Markham, 1970, Chapter 3.
+* Kazuhide Matsuda, *Analogue of the theta group $Γ_θ$*, arXiv:2602.22471 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

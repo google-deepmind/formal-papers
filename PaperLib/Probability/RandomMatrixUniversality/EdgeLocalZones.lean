@@ -123,7 +123,7 @@ private lemma l2_opNorm_inv_sub_smul_one_le_two_div_re {n : Type*} [Fintype n] [
       _ ≤ (z.re / 2) * ‖x‖ := mul_le_mul_of_nonneg_right hAnorm (norm_nonneg _)
   have hdiff : Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) (A - z • 1) x =
       Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A x - z • x := by
-    ext i; simp [Matrix.ofLp_toEuclideanCLM]
+    ext i; simp
   have hz_ge : z.re ≤ ‖z‖ := (le_abs_self _).trans (Complex.abs_re_le_norm z)
   have htri : ‖z • x‖ - ‖Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A x‖ ≤ ‖y‖ := by
     have h1 := norm_sub_norm_le (z • x) (Matrix.toEuclideanCLM (n := n) (𝕜 := ℂ) A x)
@@ -274,7 +274,8 @@ private lemma blockResolvent_diag_eq_of_notMem_blockVerts {N : ℕ} {c₁ c₂ c
   have hsub := blockResolvent_submatrix_eq (E.isHermitian_blockTotal g) {i} hB_blk hz
   have hzero : (E.blockTotal g).submatrix f f = 0 := by
     ext x y
-    simp only [f, Matrix.submatrix_apply, Matrix.zero_apply, Finset.mem_singleton.mp x.2, hrow0]
+    simp only [f, Matrix.submatrix_apply, Matrix.zero_apply, Finset.mem_singleton.mp x.property,
+        hrow0]
   change (blockResolvent (E.blockTotal g) z).submatrix f f =
     blockResolvent ((E.blockTotal g).submatrix f f) z at hsub
   rw [hzero, blockResolvent_def (B := (0 : Matrix _ _ ℂ)), zero_sub] at hsub
@@ -362,29 +363,29 @@ theorem zone2_step_deterministic {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : 
         (Subtype.val : {x // x ∈ C} → Fin N)
       have hres_blk : GC - MC = -(MC * ((GC⁻¹ - MC⁻¹) * GC)) := block_res_sub_eq E g hz a
       have hinv_pt (c d : {x // x ∈ C}) : ‖(GC⁻¹ - MC⁻¹) c d‖ ≤ (11 / 10) * (Λ / z.re) + ε_R := by
-        have hs_sum : ∑ k : Fin N, E.s c.1 k ≤ 11 / 10 := by
-          have h1 := E.hs_row c.1; linarith [(le_abs_self _).trans h1]
-        have hdiag : ‖if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * (E.res g z k k - M k k)
+        have hs_sum : ∑ k : Fin N, E.s c.val k ≤ 11 / 10 := by
+          have h1 := E.hs_row c.val; linarith [(le_abs_self _).trans h1]
+        have hdiag : ‖if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * (E.res g z k k - M k k)
             else 0‖ ≤ (11 / 10) * (Λ / z.re) := by
           split_ifs
-          · calc ‖∑ k : Fin N, (E.s c.1 k : ℂ) * (E.res g z k k - M k k)‖
-                ≤ ∑ k : Fin N, E.s c.1 k * (Λ / z.re) :=
+          · calc ‖∑ k : Fin N, (E.s c.val k : ℂ) * (E.res g z k k - M k k)‖
+                ≤ ∑ k : Fin N, E.s c.val k * (Λ / z.re) :=
                   (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ by
                     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (E.hs_nonneg _ _)]
                     exact mul_le_mul_of_nonneg_left ((le_div_iff₀ hzre_pos).mpr (by
                       linarith [hΛ_le k k])) (E.hs_nonneg _ _))
-              _ = (∑ k : Fin N, E.s c.1 k) * (Λ / z.re) := (Finset.sum_mul _ _ _).symm
+              _ = (∑ k : Fin N, E.s c.val k) * (Λ / z.re) := (Finset.sum_mul _ _ _).symm
               _ ≤ (11 / 10) * (Λ / z.re) := mul_le_mul_of_nonneg_right hs_sum (by positivity)
           · rw [norm_zero]; positivity
         have htri := norm_sub_le ((GC⁻¹ - MC⁻¹) c d +
-          (if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * (E.res g z k k - M k k) else 0))
-          (if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * (E.res g z k k - M k k) else 0)
+          (if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * (E.res g z k k - M k k) else 0))
+          (if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * (E.res g z k k - M k k) else 0)
         rw [add_sub_cancel_right] at htri
         exact htri.trans ((add_le_add (hschur c d) hdiag).trans_eq (add_comm _ _))
       have hcardC : (Fintype.card {x // x ∈ C} : ℝ) ≤ 3 := by
         rw [Fintype.card_coe]; exact_mod_cast card_comp_le_three_of_goodGraph E.hT a
       have hMC_pt (c d : {x // x ∈ C}) : ‖MC c d‖ ≤ 3 / z.re :=
-        (Matrix.norm_apply_le_l2_opNorm M c.1 d.1).trans hM_op
+        (Matrix.norm_apply_le_l2_opNorm M c.val d.val).trans hM_op
       have hGC_pt (c d : {x // x ∈ C}) : ‖GC c d‖ ≤ 4 / z.re :=
         (Matrix.norm_apply_le_l2_opNorm GC c d).trans hGC_op
       have hpt : ‖E.res g z a b - M a b‖ ≤
@@ -461,7 +462,7 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
         (Subtype.val : {x // x ∈ C} → Fin N) (Subtype.val : {x // x ∈ C} → Fin N)
       ∀ a b : {x // x ∈ C},
         ‖(GC⁻¹ - MC⁻¹) a b +
-          (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+          (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
             (E.res g z k k - blockResolvent (E.blockTotal g) z k k) else 0)‖ ≤ ε_R) :
     let c₀ := min c₁ (1 / 2)
     let M := blockResolvent (E.blockTotal g) z
@@ -475,9 +476,9 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
           56 * (N : ℝ) ^ (-(1 : ℝ) / 3 - min ε 1 / 8) ∧
       ∀ i : Fin N, let C := comp E.T i
         ∀ a b : {x // x ∈ C},
-          ‖(E.res g z a.1 b.1 - M a.1 b.1) -
-            ∑ c : {x // x ∈ C}, M a.1 c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-              E.res g z c.1 b.1‖ ≤ 24 * ε_R := by
+          ‖(E.res g z a.val b.val - M a.val b.val) -
+            ∑ c : {x // x ∈ C}, M a.val c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+              E.res g z c.val b.val‖ ≤ 24 * ε_R := by
   intro c₀ M m v vbar
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.mpr E.hN
   have hc₀_pos : 0 < c₀ := lt_min E.hc₁ (by norm_num)
@@ -557,9 +558,9 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
   have hblk_exp (i : Fin N) :
       let C := comp E.T i
       ∀ a b : {x // x ∈ C},
-        ‖(E.res g z a.1 b.1 - M a.1 b.1) -
-          ∑ c : {x // x ∈ C}, M a.1 c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-            E.res g z c.1 b.1‖ ≤ 24 * ε_R := by
+        ‖(E.res g z a.val b.val - M a.val b.val) -
+          ∑ c : {x // x ∈ C}, M a.val c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+            E.res g z c.val b.val‖ ≤ 24 * ε_R := by
     intro C a b
     let GC := (E.res g z).submatrix (Subtype.val : {x // x ∈ C} → Fin N)
       (Subtype.val : {x // x ∈ C} → Fin N)
@@ -570,13 +571,15 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     have hcardC : (Fintype.card {x // x ∈ C} : ℝ) ≤ 3 := by
       rw [Fintype.card_coe]; exact_mod_cast card_comp_le_three_of_goodGraph E.hT i
     let RC (c d : {x // x ∈ C}) : ℂ :=
-      (GC⁻¹ - MC⁻¹) c d + if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * v k else 0
-    have hdiff : (E.res g z a.1 b.1 - M a.1 b.1) -
-        ∑ c : {x // x ∈ C}, M a.1 c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b.1 =
-        - ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C}, M a.1 c.1 * RC c d * E.res g z d.1 b.1 := by
-      have h1 : E.res g z a.1 b.1 - M a.1 b.1 =
+      (GC⁻¹ - MC⁻¹) c d + if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * v k else 0
+    have hdiff : (E.res g z a.val b.val - M a.val b.val) -
+        ∑ c : {x // x ∈ C}, M a.val c.val * (∑ k : Fin N,
+            (E.s c.val k : ℂ) * v k) * E.res g z c.val b.val =
+        - ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C},
+            M a.val c.val * RC c d * E.res g z d.val b.val := by
+      have h1 : E.res g z a.val b.val - M a.val b.val =
           - ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C},
-              M a.1 c.1 * (GC⁻¹ - MC⁻¹) c d * E.res g z d.1 b.1 := by
+              M a.val c.val * (GC⁻¹ - MC⁻¹) c d * E.res g z d.val b.val := by
         have h' := hres_blk
         simp only [Matrix.sub_apply, Matrix.submatrix_apply, Matrix.neg_apply,
           Matrix.mul_apply, Finset.mul_sum] at h'
@@ -584,29 +587,29 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
         exact Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ by
           rw [Matrix.sub_apply]; dsimp only [GC, MC, M]; ring
       have h2 : ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C},
-            M a.1 c.1 * (if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * v k else 0) *
-              E.res g z d.1 b.1 =
-          ∑ c : {x // x ∈ C}, M a.1 c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-            E.res g z c.1 b.1 := by
+            M a.val c.val * (if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * v k else 0) *
+              E.res g z d.val b.val =
+          ∑ c : {x // x ∈ C}, M a.val c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+            E.res g z c.val b.val := by
         refine Finset.sum_congr rfl fun c _ ↦ ?_
         rw [Finset.sum_eq_single c (fun d _ hdc ↦ by simp [hdc.symm])
           (fun h ↦ (h (Finset.mem_univ _)).elim)]
         simp
       rw [h1, ← h2]
       have hcomb : ∀ c d : {x // x ∈ C},
-          M a.1 c.1 * RC c d * E.res g z d.1 b.1 =
-          M a.1 c.1 * (GC⁻¹ - MC⁻¹) c d * E.res g z d.1 b.1 +
-          M a.1 c.1 * (if c = d then ∑ k : Fin N, (E.s c.1 k : ℂ) * v k else 0) *
-            E.res g z d.1 b.1 := fun c d ↦ by dsimp only [RC]; ring
+          M a.val c.val * RC c d * E.res g z d.val b.val =
+          M a.val c.val * (GC⁻¹ - MC⁻¹) c d * E.res g z d.val b.val +
+          M a.val c.val * (if c = d then ∑ k : Fin N, (E.s c.val k : ℂ) * v k else 0) *
+            E.res g z d.val b.val := fun c d ↦ by dsimp only [RC]; ring
       simp_rw [hcomb, Finset.sum_add_distrib]; ring
     rw [hdiff, norm_neg]
-    calc ‖∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C}, M a.1 c.1 * RC c d * E.res g z d.1 b.1‖
+    calc ‖∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C}, M a.val c.val * RC c d * E.res g z d.val b.val‖
         ≤ ∑ c : {x // x ∈ C}, ∑ d : {x // x ∈ C}, (4 / 3) * ε_R * 2 :=
           (norm_sum_le _ _).trans (Finset.sum_le_sum fun c _ ↦
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun d _ ↦ by
               rw [norm_mul, norm_mul]
-              exact mul_le_mul (mul_le_mul (hM_pt a.1 c.1) (hschur c d) (norm_nonneg _)
-                (by positivity)) (hG_pt d.1 b.1) (norm_nonneg _) (by positivity)))
+              exact mul_le_mul (mul_le_mul (hM_pt a.val c.val) (hschur c d) (norm_nonneg _)
+                (by positivity)) (hG_pt d.val b.val) (norm_nonneg _) (by positivity)))
       _ = (Fintype.card {x // x ∈ C} : ℝ) ^ 2 * ((4 / 3) * ε_R * 2) := by
           simp [Finset.sum_const, nsmul_eq_mul]; ring
       _ ≤ 3 ^ 2 * ((4 / 3) * ε_R * 2) :=
@@ -649,17 +652,18 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
       exact ⟨Finset.mem_univ _, heq_rel.refl i⟩
     set di := ∑ k : Fin N, (E.s i k : ℂ) * v k
     have h1 := hblk_exp i ⟨i, hiC⟩ ⟨i, hiC⟩
-    have hsplit_sum : ∑ c : {x // x ∈ C}, M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-          E.res g z c.1 i =
+    have hsplit_sum : ∑ c : {x // x ∈ C}, M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+          E.res g z c.val i =
         M i i * di * E.res g z i i +
         ∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-          M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i := by
+          M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i := by
       dsimp only [di]
       exact (Finset.add_sum_erase Finset.univ
-        (fun c : {x // x ∈ C} ↦ M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i)
+        (fun c : {x // x ∈ C} ↦ M i c.val * (∑ k : Fin N,
+            (E.s c.val k : ℂ) * v k) * E.res g z c.val i)
         (Finset.mem_univ ⟨i, hiC⟩)).symm
     have hoff_sum : ‖∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-        M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i‖ ≤
+        M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i‖ ≤
         16 * B_op * (‖vbar‖ + U) := by
       have hcard_er : ((Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C})).card : ℝ) ≤ 2 := by
         have h1 : (Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C})).card = C.card - 1 := by
@@ -667,15 +671,15 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
         have h2 : C.card ≤ 3 := card_comp_le_three_of_goodGraph E.hT i
         rw [h1]; exact_mod_cast (show C.card - 1 ≤ 2 by omega)
       calc ‖∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-              M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i‖
+              M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i‖
           ≤ ∑ _c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
               (2 * B_op) * (2 * (‖vbar‖ + U)) * 2 :=
             (norm_sum_le _ _).trans (Finset.sum_le_sum fun c hc ↦ by
-              have hne : i ≠ c.1 := fun heq ↦ (Finset.ne_of_mem_erase hc) (Subtype.ext heq.symm)
-              have hMic : ‖M i c.1‖ ≤ 2 * B_op := by simpa [hne] using hM_pt_sub i c.1
+              have hne : i ≠ c.val := fun heq ↦ (Finset.ne_of_mem_erase hc) (Subtype.ext heq.symm)
+              have hMic : ‖M i c.val‖ ≤ 2 * B_op := by simpa [hne] using hM_pt_sub i c.val
               rw [norm_mul, norm_mul]
-              exact mul_le_mul (mul_le_mul hMic (hd_norm c.1) (norm_nonneg _) (by positivity))
-                (hG_pt c.1 i) (norm_nonneg _) (by positivity))
+              exact mul_le_mul (mul_le_mul hMic (hd_norm c.val) (norm_nonneg _) (by positivity))
+                (hG_pt c.val i) (norm_nonneg _) (by positivity))
         _ = ((Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C})).card : ℝ) *
               ((2 * B_op) * (2 * (‖vbar‖ + U)) * 2) := by simp [Finset.sum_const, nsmul_eq_mul]
         _ ≤ 2 * ((2 * B_op) * (2 * (‖vbar‖ + U)) * 2) :=
@@ -705,11 +709,12 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
           _ = 4 * B_op * (‖vbar‖ + U) := by ring
       exact ((norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
         (add_le_add hterm1 hterm2)) (hr'_core i))).trans (by linarith)
-    have hrew : r' i = (v i - ∑ c : {x // x ∈ C}, M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-          E.res g z c.1 i) +
+    have hrew : r' i =
+        (v i - ∑ c : {x // x ∈ C}, M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+          E.res g z c.val i) +
         (M i i * di * E.res g z i i - m ^ 2 * di - m * vbar ^ 2) +
         ∑ c ∈ Finset.univ.erase (⟨i, hiC⟩ : {x // x ∈ C}),
-          M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 i := by
+          M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val i := by
       dsimp only [r']; rw [hsplit_sum]; ring
     rw [hrew]
     exact ((norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans
@@ -721,11 +726,11 @@ private lemma zone1_dobrushin_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 
     have hiC : i ∈ C := by rw [hcomp]; exact Finset.mem_singleton_self i
     have hMii : M i i = m := blockResolvent_diag_eq_of_notMem_blockVerts E g hz hi
     have h1 := hblk_exp i ⟨i, hiC⟩ ⟨i, hiC⟩
-    have hsum1 : ∑ c : {x // x ∈ C}, M i c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-          E.res g z c.1 i =
+    have hsum1 : ∑ c : {x // x ∈ C}, M i c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+          E.res g z c.val i =
         m * (∑ k : Fin N, (E.s i k : ℂ) * v k) * (m + v i) := by
       rw [Finset.sum_eq_single (⟨i, hiC⟩ : {x // x ∈ C})
-        (fun c _ hc ↦ (hc (Subtype.ext (Finset.mem_singleton.mp (hcomp ▸ c.2)))).elim)
+        (fun c _ hc ↦ (hc (Subtype.ext (Finset.mem_singleton.mp (hcomp ▸ c.property)))).elim)
         (fun h ↦ (h (Finset.mem_univ _)).elim), hMii]
       have hG : E.res g z i i = m + v i := by dsimp only [v]; rw [hMii]; ring
       rw [hG]
@@ -912,9 +917,9 @@ private lemma zone1_step_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
         (Subtype.val : {x // x ∈ C} → Fin N) (Subtype.val : {x // x ∈ C} → Fin N)
       (∀ a b : {x // x ∈ C},
         ‖(GC⁻¹ - MC⁻¹) a b +
-          (if a = b then ∑ k : Fin N, (E.s a.1 k : ℂ) *
+          (if a = b then ∑ k : Fin N, (E.s a.val k : ℂ) *
             (E.res g z k k - blockResolvent (E.blockTotal g) z k k) else 0)‖ ≤ ε_R) ∧
-      (∀ (a : {x // x ∈ C}) (j : {j // j ∉ C}), ‖E.res g z a.1 j.1‖ ≤ ε_O)) :
+      (∀ (a : {x // x ∈ C}) (j : {j // j ∉ C}), ‖E.res g z a.val j.val‖ ≤ ε_O)) :
     let c₀ := min c₁ (1 / 2)
     let M := blockResolvent (E.blockTotal g) z
     let vbar : ℂ := (N : ℂ)⁻¹ * ∑ k : Fin N, (E.res g z k k - M k k)
@@ -1023,13 +1028,13 @@ private lemma zone1_step_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
           linarith only [norm_nonneg vbar, hU_le_tight, hεR_nn, hεO_nn, h768]
   · by_cases hbC : b ∈ C
     · have h1 := hblk_exp a ⟨a, haC⟩ ⟨b, hbC⟩
-      have hsum_le : ‖∑ c : {x // x ∈ C}, M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) *
-          E.res g z c.1 b‖ ≤ (‖vbar‖ + U) / 2 := by
+      have hsum_le : ‖∑ c : {x // x ∈ C}, M a c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) *
+          E.res g z c.val b‖ ≤ (‖vbar‖ + U) / 2 := by
         have hterm (c : {x // x ∈ C}) :
-            ‖M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b‖ ≤
+            ‖M a c.val * (∑ k : Fin N, (E.s c.val k : ℂ) * v k) * E.res g z c.val b‖ ≤
               (‖vbar‖ + U) / 6 := by
           rw [norm_mul, norm_mul]
-          by_cases hca : a = c.1
+          by_cases hca : a = c.val
           · rw [← hca]
             have hGab : ‖E.res g z a b‖ ≤ 2 * B_op + c₀ / 10000 := by
               have hMab : ‖M a b‖ ≤ 2 * B_op := by simpa [hab] using hM_pt_sub a b
@@ -1044,18 +1049,19 @@ private lemma zone1_step_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
               _ = ((4 / 3) * 2 * (2 * B_op + c₀ / 10000)) * (‖vbar‖ + U) := by ring
               _ ≤ (1 / 6) * (‖vbar‖ + U) := mul_le_mul_of_nonneg_right hfac (by positivity)
               _ = (‖vbar‖ + U) / 6 := by ring
-          · have hMac : ‖M a c.1‖ ≤ 2 * B_op := by simpa [hca] using hM_pt_sub a c.1
+          · have hMac : ‖M a c.val‖ ≤ 2 * B_op := by simpa [hca] using hM_pt_sub a c.val
             have hfac : 2 * B_op * 2 * 2 ≤ 1 / 6 := by linarith only [hB_lec, hc₀_le]
-            calc ‖M a c.1‖ * ‖∑ k : Fin N, (E.s c.1 k : ℂ) * v k‖ * ‖E.res g z c.1 b‖
+            calc ‖M a c.val‖ * ‖∑ k : Fin N, (E.s c.val k : ℂ) * v k‖ * ‖E.res g z c.val b‖
                 ≤ (2 * B_op) * (2 * (‖vbar‖ + U)) * 2 :=
-                  mul_le_mul (mul_le_mul hMac (hd_norm c.1) (norm_nonneg _) (by positivity))
-                    (hG_pt c.1 b) (norm_nonneg _) (by positivity)
+                  mul_le_mul (mul_le_mul hMac (hd_norm c.val) (norm_nonneg _) (by positivity))
+                    (hG_pt c.val b) (norm_nonneg _) (by positivity)
               _ = (2 * B_op * 2 * 2) * (‖vbar‖ + U) := by ring
               _ ≤ (1 / 6) * (‖vbar‖ + U) := mul_le_mul_of_nonneg_right hfac (by positivity)
               _ = (‖vbar‖ + U) / 6 := by ring
         have hcardC : (Fintype.card {x // x ∈ C} : ℝ) ≤ 3 := by
           rw [Fintype.card_coe]; exact_mod_cast card_comp_le_three_of_goodGraph E.hT a
-        calc ‖∑ c : {x // x ∈ C}, M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b‖
+        calc ‖∑ c : {x // x ∈ C}, M a c.val * (∑ k : Fin N,
+            (E.s c.val k : ℂ) * v k) * E.res g z c.val b‖
             ≤ ∑ _c : {x // x ∈ C}, ((‖vbar‖ + U) / 6) :=
               (norm_sum_le _ _).trans (Finset.sum_le_sum fun c _ ↦ hterm c)
           _ = (Fintype.card {x // x ∈ C} : ℝ) * ((‖vbar‖ + U) / 6) := by
@@ -1063,8 +1069,10 @@ private lemma zone1_step_core {N : ℕ} {c₁ c₂ c₃ ε C_B C_M C_v C_4 : ℝ
           _ ≤ 3 * ((‖vbar‖ + U) / 6) := mul_le_mul_of_nonneg_right hcardC (by positivity)
           _ = (‖vbar‖ + U) / 2 := by ring
       have htri := norm_add_le ((E.res g z a b - M a b) -
-          ∑ c : {x // x ∈ C}, M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b)
-          (∑ c : {x // x ∈ C}, M a c.1 * (∑ k : Fin N, (E.s c.1 k : ℂ) * v k) * E.res g z c.1 b)
+          ∑ c : {x // x ∈ C}, M a c.val * (∑ k : Fin N,
+              (E.s c.val k : ℂ) * v k) * E.res g z c.val b)
+          (∑ c : {x // x ∈ C}, M a c.val * (∑ k : Fin N,
+              (E.s c.val k : ℂ) * v k) * E.res g z c.val b)
       rw [sub_add_cancel] at htri
       have h768 : (768 / c₀ + 24) * ε_R = (768 / c₀) * ε_R + 24 * ε_R := by ring
       linarith only [norm_nonneg vbar, hU_le_tight, htri, h1, hsum_le, hεR_nn, hεO_nn, h768,

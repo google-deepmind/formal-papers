@@ -211,7 +211,7 @@ theorem theorem_7_7_proof
   have hseg_i_sub_V : ∀ i : Fin k, segregationVertices (S_seg i) ⊆ V((D i).soc_star.G) := by
     intro i v hv
     rcases mem_iUnion₂.mp hv with ⟨B, hB, hvB⟩
-    exact ((hType_i i).1.le B hB).vertexSet_mono (B.bar_subset hvB)
+    exact ((hType_i i).isSegregation.le B hB).vertexSet_mono (B.bar_subset hvB)
   -- Define `S'`, `S_seg' i`, and `S_final`.
   let S' : Set (Society α β) := {A ∈ S₀ | ∀ i : Fin k, ¬ α₀_disc A ⊆ (D i).Δ}
   let S_seg' : Fin k → Set (Society α β) := fun i =>
@@ -224,23 +224,24 @@ theorem theorem_7_7_proof
     refine Set.disjoint_left.mpr fun B hBi hBj => ?_
     obtain ⟨v, hv⟩ := hBi.2.1
     exact Set.disjoint_left.mp (hDisj_star hij)
-      (((hType_i i).1.le B hBi.1).vertexSet_mono hv)
-      (((hType_i j).1.le B hBj.1).vertexSet_mono hv)
+      (((hType_i i).isSegregation.le B hBi.1).vertexSet_mono hv)
+      (((hType_i j).isSegregation.le B hBj.1).vertexSet_mono hv)
   -- Claim (2): `S_final` is a graph segregation of `G`.
   have hFin_final : S_final.Finite :=
     (hThree.1.finite.subset fun _ (h : _ ∈ S') => h.1).union
-      (finite_iUnion fun i => (hType_i i).1.finite.subset fun _ (h : _ ∈ S_seg' i) => h.1)
+      (finite_iUnion fun i => (hType_i i).isSegregation.finite.subset fun _
+          (h : _ ∈ S_seg' i) => h.1)
   have hLe_final : ∀ B ∈ S_final, B.G ≤ G := by
     rintro B (hB_S' | hB_i)
     · exact (hThree.1.le B hB_S'.1).trans hG₀_le
     · obtain ⟨i, hBi⟩ := mem_iUnion.mp hB_i
-      exact ((hType_i i).1.le B hBi.1).trans (hstar_le i)
+      exact ((hType_i i).isSegregation.le B hBi.1).trans (hstar_le i)
   have hCover_star_V : ∀ (i : Fin k) {v : α}, v ∈ V((D i).soc_star.G) →
       ∃ B ∈ S_final, v ∈ V(B.G) := by
     intro i v hv
     have hv_u : v ∈ V(subgraphSUnion (D i).soc_star.G ((fun B : Society α β => B.G) '' S_seg i)) :=
         by
-      rw [(hType_i i).1.union_eq]; exact hv
+      rw [(hType_i i).isSegregation.union_eq]; exact hv
     rw [vertexSet_subgraphSUnion] at hv_u
     obtain ⟨_, ⟨B, hB, rfl⟩, hvB⟩ := mem_iUnion₂.mp hv_u
     by_cases hB_S' : B ∈ S'
@@ -251,8 +252,9 @@ theorem theorem_7_7_proof
     intro i e he
     have he_u : e ∈ E(subgraphSUnion (D i).soc_star.G ((fun B : Society α β => B.G) '' S_seg i)) :=
         by
-      rw [(hType_i i).1.union_eq]; exact he
-    rw [edgeSet_subgraphSUnion (by rintro _ ⟨B, hB, rfl⟩; exact (hType_i i).1.le B hB)] at he_u
+      rw [(hType_i i).isSegregation.union_eq]; exact he
+    rw [edgeSet_subgraphSUnion (by rintro _ ⟨B, hB, rfl⟩; exact
+        (hType_i i).isSegregation.le B hB)] at he_u
     obtain ⟨_, ⟨B, hB, rfl⟩, heB⟩ := mem_iUnion₂.mp he_u
     obtain ⟨x, _, hxy⟩ := B.G.exists_isLink_of_mem_edgeSet heB
     by_cases hB_S' : B ∈ S'
@@ -355,7 +357,8 @@ theorem theorem_7_7_proof
     · have hV_inter_S'_seg : ∀ (i : Fin k) {A B : Society α β},
           A ∈ S' → B ∈ S_seg i → V(A.G) ∩ V(B.G) ⊆ A.Ω.bar ∩ B.Ω.bar := by
         intro i A B hA_S' hB_i v ⟨hvA, hvB⟩
-        have hv_star : v ∈ V((D i).soc_star.G) := ((hType_i i).1.le B hB_i).vertexSet_mono hvB
+        have hv_star : v ∈ V((D i).soc_star.G) :=
+            ((hType_i i).isSegregation.le B hB_i).vertexSet_mono hvB
         have hv_bar_star : v ∈ (D i).soc_star.Ω.bar :=
           (theorem_7_7_claim_1 hS (D i) hη₀_v hThree hArr₀ hCompat₀ hA_S'.1 (hA_S'.2 i)).2
             ⟨hv_star, hvA⟩
@@ -370,7 +373,8 @@ theorem theorem_7_7_proof
           obtain ⟨B', hB', hvB'⟩ := mem_iUnion₂.mp hv_seg_i
           by_cases hBB' : B = B'
           · subst hBB'; exact hvB'
-          · exact ((hType_i i).1.vertex_inter_subset B hB_i B' hB' hBB' ⟨hvB, B'.bar_subset hvB'⟩).1
+          · exact ((hType_i i).isSegregation.vertex_inter_subset B hB_i B' hB' hBB' ⟨hvB,
+              B'.bar_subset hvB'⟩).1
         exact ⟨hv_barA, hv_barB⟩
       rintro B₁ (hB₁_S' | hB₁_i) B₂ (hB₂_S' | hB₂_j) hne
       · exact hThree.1.vertex_inter_subset B₁ hB₁_S'.1 B₂ hB₂_S'.1 hne
@@ -384,34 +388,34 @@ theorem theorem_7_7_proof
         obtain ⟨j, hB₂_j⟩ := mem_iUnion.mp hB₂_j
         by_cases hij : i = j
         · subst hij
-          exact (hType_i i).1.vertex_inter_subset B₁ hB₁_i.1 B₂ hB₂_j.1 hne
+          exact (hType_i i).isSegregation.vertex_inter_subset B₁ hB₁_i.1 B₂ hB₂_j.1 hne
         · intro v ⟨hv1, hv2⟩
           exact False.elim (Set.disjoint_left.mp (hDisj_star hij)
-            (((hType_i i).1.le B₁ hB₁_i.1).vertexSet_mono hv1)
-            (((hType_i j).1.le B₂ hB₂_j.1).vertexSet_mono hv2))
+            (((hType_i i).isSegregation.le B₁ hB₁_i.1).vertexSet_mono hv1)
+            (((hType_i j).isSegregation.le B₂ hB₂_j.1).vertexSet_mono hv2))
     · rintro B₁ (hB₁_S' | hB₁_i) B₂ (hB₂_S' | hB₂_j) hne
       · exact hThree.1.edge_disjoint B₁ hB₁_S'.1 B₂ hB₂_S'.1 hne
       · obtain ⟨j, hB₂_j⟩ := mem_iUnion.mp hB₂_j
         have hdisj :=
           (theorem_7_7_claim_1 hS (D j) hη₀_v hThree hArr₀ hCompat₀ hB₁_S'.1 (hB₁_S'.2 j)).1
-        exact hdisj.symm.mono_right ((hType_i j).1.le B₂ hB₂_j.1).edgeSet_mono
+        exact hdisj.symm.mono_right ((hType_i j).isSegregation.le B₂ hB₂_j.1).edgeSet_mono
       · obtain ⟨i, hB₁_i⟩ := mem_iUnion.mp hB₁_i
         have hdisj :=
           (theorem_7_7_claim_1 hS (D i) hη₀_v hThree hArr₀ hCompat₀ hB₂_S'.1 (hB₂_S'.2 i)).1
-        exact hdisj.mono_left ((hType_i i).1.le B₁ hB₁_i.1).edgeSet_mono
+        exact hdisj.mono_left ((hType_i i).isSegregation.le B₁ hB₁_i.1).edgeSet_mono
       · obtain ⟨i, hB₁_i⟩ := mem_iUnion.mp hB₁_i
         obtain ⟨j, hB₂_j⟩ := mem_iUnion.mp hB₂_j
         by_cases hij : i = j
         · subst hij
-          exact (hType_i i).1.edge_disjoint B₁ hB₁_i.1 B₂ hB₂_j.1 hne
+          exact (hType_i i).isSegregation.edge_disjoint B₁ hB₁_i.1 B₂ hB₂_j.1 hne
         · refine Set.disjoint_left.mpr fun e he1 he2 => ?_
           obtain ⟨x, _, hxy₁⟩ := B₁.G.exists_isLink_of_mem_edgeSet he1
           have hxy₂ : B₂.G.IsLink e x _ :=
-            (((hType_i j).1.le B₂ hB₂_j.1).trans (hstar_le j)).isLink_iff he2 |>.mpr
-              (hxy₁.mono (((hType_i i).1.le B₁ hB₁_i.1).trans (hstar_le i)))
+            (((hType_i j).isSegregation.le B₂ hB₂_j.1).trans (hstar_le j)).isLink_iff he2 |>.mpr
+              (hxy₁.mono (((hType_i i).isSegregation.le B₁ hB₁_i.1).trans (hstar_le i)))
           exact Set.disjoint_left.mp (hDisj_star hij)
-            (((hType_i i).1.le B₁ hB₁_i.1).vertexSet_mono hxy₁.left_mem)
-            (((hType_i j).1.le B₂ hB₂_j.1).vertexSet_mono hxy₂.left_mem)
+            (((hType_i i).isSegregation.le B₁ hB₁_i.1).vertexSet_mono hxy₁.left_mem)
+            (((hType_i j).isSegregation.le B₂ hB₂_j.1).vertexSet_mono hxy₂.left_mem)
   -- Claim (3): `S_final` is of type `(3 * π + 9, k)`.
   have hClaim3 : IsSegregationOfType G (3 * π + 9) k S_final := by
     refine ⟨hClaim2, ?_, ?_⟩
@@ -422,7 +426,7 @@ theorem theorem_7_7_proof
         · obtain ⟨i, hBi⟩ := mem_iUnion.mp hB_i
           exact mem_iUnion.mpr ⟨i, hBi.1, hgt⟩
       have hfin_u : (⋃ i : Fin k, F i).Finite :=
-        finite_iUnion fun i => (hType_i i).1.finite.subset fun _ h => h.1
+        finite_iUnion fun i => (hType_i i).isSegregation.finite.subset fun _ h => h.1
       exact (ncard_le_ncard hsub hfin_u).trans
         (ncard_iUnion_le_of_ncard_le_one k F (fun i => (hType_i i).vortex_count_le))
     · rintro B (hB_S' | hB_i) hgt
@@ -472,7 +476,7 @@ theorem theorem_7_7_proof
           exact he.imp_right fun h => hB_sub_AH_E h
       exact hFlat.isSpan.isControlling.isTangle_H.axiom2 hAB_star_T hAH_T hAH_T hcov
     · obtain ⟨i, hAi⟩ := mem_iUnion.mp hA_i
-      have hAi_le_star : A_soc.G ≤ (D i).soc_star.G := (hType_i i).1.le A_soc hAi.1
+      have hAi_le_star : A_soc.G ≤ (D i).soc_star.G := (hType_i i).isSegregation.le A_soc hAi.1
       have hB_sub_star_E : B_star.edgeSet ⊆ E((D i).soc_star.G) :=
         hB_sub_E.trans hAi_le_star.edgeSet_mono
       have hE_ne : H.E.Nonempty :=
@@ -780,7 +784,7 @@ theorem isListedInOrderOn_of_isClockwiseSeq
   classical
   obtain ⟨_, φ, _, hAgree3⟩ := hNat
   have hpi : 0 < 2 * Real.pi := by positivity
-  let pt : ℝ → S := fun t => (φ (Circle.exp t)).1
+  let pt : ℝ → S := fun t => (φ (Circle.exp t)).val
   have hpt_eq_iff : ∀ t₁ t₂ : ℝ, pt t₁ = pt t₂ ↔ ∃ m : ℤ, t₁ = t₂ + m * (2 * Real.pi) := by
     intro t₁ t₂
     constructor
@@ -1142,12 +1146,12 @@ theorem theorem_7_10_proof : GM15Theorem710Statement.{u, v, w} := by
     rw [← hCardτ₁, ← hP_range, Set.ncard_range_of_injective hP_inj, Nat.card_fin]
   subst p
   let v_α : Fin (2 * τ₁) → α := fun m =>
-    if hm1 : m.1 < τ₁ then a_idx ⟨τ₁ - 1 - m.1, by omega⟩
-    else if hm2 : m.1 < 2 * τ₁ - 1 then b_idx ⟨m.1 - τ₁ + 1, by omega⟩
+    if hm1 : m.val < τ₁ then a_idx ⟨τ₁ - 1 - m.val, by omega⟩
+    else if hm2 : m.val < 2 * τ₁ - 1 then b_idx ⟨m.val - τ₁ + 1, by omega⟩
     else b_idx ⟨0, by omega⟩
   have hofFn_v_α : List.ofFn v_α =
       (List.ofFn a_idx).reverse ++
-        List.ofFn (fun j : Fin (τ₁ - 1) => b_idx ⟨j.1 + 1, by omega⟩) ++
+        List.ofFn (fun j : Fin (τ₁ - 1) => b_idx ⟨j.val + 1, by omega⟩) ++
         [b_idx ⟨0, by omega⟩] := by
     apply List.ext_getElem (by simp; omega)
     intro m hm1 hm2
@@ -1176,9 +1180,9 @@ theorem theorem_7_10_proof : GM15Theorem710Statement.{u, v, w} := by
     intro m
     dsimp only [v_α]
     split_ifs with h1 h2
-    · let idx : Fin τ₁ := ⟨τ₁ - 1 - m.1, by omega⟩
+    · let idx : Fin τ₁ := ⟨τ₁ - 1 - m.val, by omega⟩
       exact ⟨P_idx idx, hP_range ▸ mem_range_self idx, b_idx idx, (hEnds_idx idx).2.2⟩
-    · let idx : Fin τ₁ := ⟨m.1 - τ₁ + 1, by omega⟩
+    · let idx : Fin τ₁ := ⟨m.val - τ₁ + 1, by omega⟩
       have hP_idx := (hEnds_idx idx).2.2
       exact ⟨P_idx idx, hP_range ▸ mem_range_self idx, a_idx idx,
         ⟨hP_idx.1.symm, hP_idx.2.1.symm, hP_idx.2.2.2, hP_idx.2.2.1⟩⟩
@@ -1204,22 +1208,22 @@ theorem theorem_7_10_proof : GM15Theorem710Statement.{u, v, w} := by
     refine hFreeX.subset D_i.isCleared.hasMetric.1.2.1 ?_
     rintro _ ⟨m, rfl⟩
     exact (hinv_mem_X (v_α m) (hv_α_ends m)).1
-  let P_sub : Fin (τ₁ - 1) → Graph α β := fun j => P_idx ⟨τ₁ - 1 - j.1, by omega⟩
+  let P_sub : Fin (τ₁ - 1) → Graph α β := fun j => P_idx ⟨τ₁ - 1 - j.val, by omega⟩
   have hP_sub_paths : ∀ j : Fin (τ₁ - 1), ∃ i₁ i₂ : Fin (2 * τ₁),
-      i₁.1 = j.1 ∧ i₂.1 = 2 * τ₁ - 2 - j.1 ∧
+      i₁.val = j.val ∧ i₂.val = 2 * τ₁ - 2 - j.val ∧
       IsHPathWithEnds G D_i.η_Λ.imageGraph (P_sub j)
         (D_i.η_Λ.vMap (v_S i₁)) (D_i.η_Λ.vMap (v_S i₂)) := by
     intro j
-    let i₁ : Fin (2 * τ₁) := ⟨j.1, by omega⟩
-    let i₂ : Fin (2 * τ₁) := ⟨2 * τ₁ - 2 - j.1, by omega⟩
+    let i₁ : Fin (2 * τ₁) := ⟨j.val, by omega⟩
+    let i₂ : Fin (2 * τ₁) := ⟨2 * τ₁ - 2 - j.val, by omega⟩
     refine ⟨i₁, i₂, rfl, rfl, ?_⟩
     rw [show D_i.η_Λ.vMap (v_S i₁) = v_α i₁ from (hinv_mem_X (v_α i₁) (hv_α_ends i₁)).2,
       show D_i.η_Λ.vMap (v_S i₂) = v_α i₂ from (hinv_mem_X (v_α i₂) (hv_α_ends i₂)).2]
-    have hi₁_eq : v_α i₁ = a_idx ⟨τ₁ - 1 - j.1, by omega⟩ := by
+    have hi₁_eq : v_α i₁ = a_idx ⟨τ₁ - 1 - j.val, by omega⟩ := by
       dsimp only [v_α, i₁]
       split_ifs with h1 h2 <;> try omega
       rfl
-    have hi₂_eq : v_α i₂ = b_idx ⟨τ₁ - 1 - j.1, by omega⟩ := by
+    have hi₂_eq : v_α i₂ = b_idx ⟨τ₁ - 1 - j.val, by omega⟩ := by
       dsimp only [v_α, i₂]
       split_ifs with h1 h2 <;> try omega
       congr 1; ext; dsimp; omega
@@ -1388,21 +1392,21 @@ theorem isListedInOrderOn_of_strictMono
   rcases hOrder with ⟨φ, t, ht_mono, ht_lt, ht_eq⟩
   have hpi : 0 < 2 * Real.pi := by positivity
   let t' : ℕ → ℝ := fun i =>
-    if hi : i < m then t (f ⟨i, hi⟩).1 else t 0 + 2 * Real.pi + i
-  have ht'0 : t' 0 = t (f ⟨0, hm⟩).1 := by dsimp only [t']; split_ifs; rfl
-  have ht0_le : t 0 ≤ t (f ⟨0, hm⟩).1 := ht_mono.monotone (Nat.zero_le _)
+    if hi : i < m then t (f ⟨i, hi⟩).val else t 0 + 2 * Real.pi + i
+  have ht'0 : t' 0 = t (f ⟨0, hm⟩).val := by dsimp only [t']; split_ifs; rfl
+  have ht0_le : t 0 ≤ t (f ⟨0, hm⟩).val := ht_mono.monotone (Nat.zero_le _)
   refine ⟨φ, t', ?_, ?_, ?_⟩
   · intro i j hij
     by_cases hj : j < m
     · have hi : i < m := hij.trans hj
-      have hi_eq : t' i = t (f ⟨i, hi⟩).1 := by dsimp only [t']; split_ifs; rfl
-      have hj_eq : t' j = t (f ⟨j, hj⟩).1 := by dsimp only [t']; split_ifs; rfl
+      have hi_eq : t' i = t (f ⟨i, hi⟩).val := by dsimp only [t']; split_ifs; rfl
+      have hj_eq : t' j = t (f ⟨j, hj⟩).val := by dsimp only [t']; split_ifs; rfl
       rw [hi_eq, hj_eq]
       exact ht_mono (hf hij)
     · by_cases hi : i < m
-      · have hi_eq : t' i = t (f ⟨i, hi⟩).1 := by dsimp only [t']; split_ifs; rfl
+      · have hi_eq : t' i = t (f ⟨i, hi⟩).val := by dsimp only [t']; split_ifs; rfl
         have hj_eq : t' j = t 0 + 2 * Real.pi + j := by dsimp only [t']; split_ifs; rfl
-        have hlt := ht_lt (f ⟨i, hi⟩).1 (by simp)
+        have hlt := ht_lt (f ⟨i, hi⟩).val (by simp)
         have hj_nn : (0 : ℝ) ≤ j := Nat.cast_nonneg j
         linarith
       · have hi_eq : t' i = t 0 + 2 * Real.pi + i := by dsimp only [t']; split_ifs; rfl
@@ -1411,14 +1415,14 @@ theorem isListedInOrderOn_of_strictMono
         linarith
   · intro i hi
     rw [List.length_ofFn] at hi
-    have hi_eq : t' i = t (f ⟨i, hi⟩).1 := by dsimp only [t']; split_ifs; rfl
-    have hlt := ht_lt (f ⟨i, hi⟩).1 (by simp)
+    have hi_eq : t' i = t (f ⟨i, hi⟩).val := by dsimp only [t']; split_ifs; rfl
+    have hlt := ht_lt (f ⟨i, hi⟩).val (by simp)
     linarith
   · intro i hi
     have hi' : i < m := by simpa using hi
-    have hi_eq : t' i = t (f ⟨i, hi'⟩).1 := by dsimp only [t']; split_ifs; rfl
+    have hi_eq : t' i = t (f ⟨i, hi'⟩).val := by dsimp only [t']; split_ifs; rfl
     rw [hi_eq]
-    have h := ht_eq (f ⟨i, hi'⟩).1 (by simp)
+    have h := ht_eq (f ⟨i, hi'⟩).val (by simp)
     simpa using h
 
 end PaperLib.GraphMinor.GM15

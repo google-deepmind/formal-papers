@@ -35,6 +35,12 @@ functions along `frontier Ω`.
 
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Springer-Verlag, Berlin, 1983, Chapters 4 and 6.
+
+## References
+
+* Riccardo Molinarolo, *Existence of solutions for a singularly perturbed nonlinear
+  non-autonomous transmission problem*, arXiv:2211.12533 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -85,9 +91,9 @@ private def joinVerticalCLM {n : ℕ} (hn : 0 < n) :
   LinearMap.mkContinuous
     { toFun := fun r ↦ @euclideanSplitJoin n 0 r
       map_add' := fun a b ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
       map_smul' := fun c a ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
     1 (fun r ↦ by
       change ‖@euclideanSplitJoin n 0 r‖ ≤ 1 * ‖r‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_euclideanSplitJoin hn,
@@ -101,9 +107,9 @@ private def joinTangentialCLM {n : ℕ} (hn : 0 < n) :
   LinearMap.mkContinuous
     { toFun := fun y' ↦ @euclideanSplitJoin n y' 0
       map_add' := fun y₁' y₂' ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
       map_smul' := fun c y' ↦ by
-        ext i; by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
+        ext i; by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi] }
     1 (fun y' ↦ by
       change ‖@euclideanSplitJoin n y' 0‖ ≤ 1 * ‖y'‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_euclideanSplitJoin hn,
@@ -117,7 +123,7 @@ private lemma euclideanSplitJoin_eq_add {n : ℕ} (hn : 0 < n)
     (y' : EuclideanSpace ℝ (Fin (n - 1))) (r : ℝ) :
     @euclideanSplitJoin n y' r = joinTangentialCLM hn y' + joinVerticalCLM hn r := by
   ext i
-  by_cases hi : i.1 < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
+  by_cases hi : i.val < n - 1 <;> simp [euclideanSplitJoin_apply, hi]
 
 private def putHeadCLM {n : ℕ} (hn : 0 < n) :
     ℝ →L[ℝ] EuclideanSpace ℝ (Fin n) :=
@@ -138,44 +144,45 @@ private def putTailCLM {n : ℕ} (hn : 0 < n) :
     EuclideanSpace ℝ (Fin (n - 1)) →L[ℝ] EuclideanSpace ℝ (Fin n) :=
   LinearMap.mkContinuous
     { toFun := fun y' ↦ WithLp.toLp 2 fun i : Fin n ↦
-        if hi : i.1 = 0 then 0 else y' ⟨i.1 - 1, by omega⟩
+        if hi : i.val = 0 then 0 else y' ⟨i.val - 1, by omega⟩
       map_add' := fun a b ↦ by
-        ext i; by_cases hi : i.1 = 0 <;> simp [hi]
+        ext i; by_cases hi : i.val = 0 <;> simp [hi]
       map_smul' := fun c a ↦ by
-        ext i; by_cases hi : i.1 = 0 <;> simp [hi] }
+        ext i; by_cases hi : i.val = 0 <;> simp [hi] }
     1 (fun y' ↦ by
       change ‖WithLp.toLp 2 fun i : Fin n ↦
-        if hi : i.1 = 0 then 0 else y' ⟨i.1 - 1, by omega⟩‖ ≤ 1 * ‖y'‖
+        if hi : i.val = 0 then 0 else y' ⟨i.val - 1, by omega⟩‖ ≤ 1 * ‖y'‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), PiLp.norm_sq_eq_of_L2,
         PiLp.norm_sq_eq_of_L2]
       simp only [Real.norm_eq_abs, sq_abs]
-      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.1 + 1, by omega⟩
+      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.val + 1, by omega⟩
       have hf_inj : Function.Injective f := fun a b h ↦
         Fin.ext (Nat.add_right_cancel (congrArg Fin.val h))
-      have hsum : (∑ i : Fin n, (if hi : i.1 = 0 then (0 : ℝ) else y' ⟨i.1 - 1, by omega⟩) ^ 2) =
+      have hsum : (∑ i : Fin n, (if hi : i.val =
+          0 then (0 : ℝ) else y' ⟨i.val - 1, by omega⟩) ^ 2) =
           ∑ k : Fin (n - 1), (y' k) ^ 2 := by
         calc
           _ = ∑ i ∈ (Finset.univ.image f),
-                (if hi : i.1 = 0 then (0 : ℝ) else y' ⟨i.1 - 1, by omega⟩) ^ 2 := by
+                (if hi : i.val = 0 then (0 : ℝ) else y' ⟨i.val - 1, by omega⟩) ^ 2 := by
               refine (Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ ?_).symm
-              by_cases h0 : i.1 = 0
+              by_cases h0 : i.val = 0
               · simp [h0]
               · exfalso; apply hi
-                refine Finset.mem_image.mpr ⟨⟨i.1 - 1, by omega⟩, Finset.mem_univ _, ?_⟩
+                refine Finset.mem_image.mpr ⟨⟨i.val - 1, by omega⟩, Finset.mem_univ _, ?_⟩
                 ext; dsimp [f]; omega
           _ = ∑ k : Fin (n - 1),
-                (if hi : (f k).1 = 0 then (0 : ℝ) else y' ⟨(f k).1 - 1, by omega⟩) ^ 2 :=
+                (if hi : (f k).val = 0 then (0 : ℝ) else y' ⟨(f k).val - 1, by omega⟩) ^ 2 :=
               Finset.sum_image fun a _ b _ h ↦ hf_inj h
           _ = ∑ k : Fin (n - 1), (y' k) ^ 2 := by
               refine Finset.sum_congr rfl fun k _ ↦ ?_
-              have hne : (f k).1 ≠ 0 := Nat.succ_ne_zero k.1
-              have hidx : (⟨(f k).1 - 1, by omega⟩ : Fin (n - 1)) = k := Fin.ext rfl
+              have hne : (f k).val ≠ 0 := Nat.succ_ne_zero k.val
+              have hidx : (⟨(f k).val - 1, by omega⟩ : Fin (n - 1)) = k := Fin.ext rfl
               rw [dite_eq_right hne, hidx]
       rw [hsum])
 
 @[simp] private theorem putTailCLM_apply {n : ℕ} (hn : 0 < n)
     (y' : EuclideanSpace ℝ (Fin (n - 1))) (i : Fin n) :
-    putTailCLM hn y' i = if hi : i.1 = 0 then 0 else y' ⟨i.1 - 1, by omega⟩ := rfl
+    putTailCLM hn y' i = if hi : i.val = 0 then 0 else y' ⟨i.val - 1, by omega⟩ := rfl
 
 private def getHeadCLM {n : ℕ} (hn : 0 < n) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ :=
@@ -194,15 +201,15 @@ private def getHeadCLM {n : ℕ} (hn : 0 < n) :
 private def getTailCLM {n : ℕ} (hn : 0 < n) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin (n - 1)) :=
   LinearMap.mkContinuous
-    { toFun := fun y ↦ WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.1 + 1, by omega⟩
+    { toFun := fun y ↦ WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.val + 1, by omega⟩
       map_add' := fun a b ↦ by ext k; rfl
       map_smul' := fun c a ↦ by ext k; rfl }
     1 (fun y ↦ by
-      change ‖WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.1 + 1, by omega⟩‖ ≤ 1 * ‖y‖
+      change ‖WithLp.toLp 2 fun k : Fin (n - 1) ↦ y ⟨k.val + 1, by omega⟩‖ ≤ 1 * ‖y‖
       rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _), PiLp.norm_sq_eq_of_L2,
         PiLp.norm_sq_eq_of_L2]
       simp only [Real.norm_eq_abs, sq_abs]
-      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.1 + 1, by omega⟩
+      let f : Fin (n - 1) → Fin n := fun k ↦ ⟨k.val + 1, by omega⟩
       have hf_inj : Function.Injective f := fun a b h ↦
         Fin.ext (Nat.add_right_cancel (congrArg Fin.val h))
       calc
@@ -215,7 +222,7 @@ private def getTailCLM {n : ℕ} (hn : 0 < n) :
 
 @[simp] private theorem getTailCLM_apply {n : ℕ} (hn : 0 < n) (y : EuclideanSpace ℝ (Fin n))
     (k : Fin (n - 1)) :
-    getTailCLM hn y k = y ⟨k.1 + 1, by omega⟩ := rfl
+    getTailCLM hn y k = y ⟨k.val + 1, by omega⟩ := rfl
 
 private def chartPhi {n : ℕ} (hn : 0 < n) (C : BoundaryGraphChart n)
     (x : EuclideanSpace ℝ (Fin n)) : EuclideanSpace ℝ (Fin n) :=
@@ -241,10 +248,11 @@ private lemma chartPsi_chartPhi {n : ℕ} (hn : 0 < n) (C : BoundaryGraphChart n
   have htail : getTailCLM hn (chartPhi hn C x) = tangentialCoord (C.toCoord x) := by
     ext k
     rw [getTailCLM_apply]
-    have hne : (⟨k.1 + 1, by omega⟩ : Fin n) ≠ ⟨0, hn⟩ :=
-      Fin.ne_of_val_ne (Nat.succ_ne_zero k.1)
-    have hnz : (⟨k.1 + 1, by omega⟩ : Fin n).1 ≠ 0 := Nat.succ_ne_zero k.1
-    have hidx : (⟨(⟨k.1 + 1, by omega⟩ : Fin n).1 - 1, by omega⟩ : Fin (n - 1)) = k := Fin.ext rfl
+    have hne : (⟨k.val + 1, by omega⟩ : Fin n) ≠ ⟨0, hn⟩ :=
+      Fin.ne_of_val_ne (Nat.succ_ne_zero k.val)
+    have hnz : (⟨k.val + 1, by omega⟩ : Fin n).val ≠ 0 := Nat.succ_ne_zero k.val
+    have hidx : (⟨(⟨k.val + 1, by omega⟩ : Fin n).val - 1, by omega⟩ : Fin (n - 1)) = k :=
+        Fin.ext rfl
     simp only [chartPhi, PiLp.add_apply, putHeadCLM_apply, PiLp.single_apply, hne, ↓reduceIte,
       zero_add, putTailCLM_apply, dite_eq_right hnz, hidx]
   rw [chartPsi, hhead, htail, sub_add_cancel, ← euclideanSplitJoin_eq_add hn,
@@ -261,7 +269,7 @@ private lemma chartPhi_chartPsi {n : ℕ} (hn : 0 < n) (C : BoundaryGraphChart n
       getHeadCLM hn y + C.profile (getTailCLM hn y) := by
     rw [hto, verticalCoord_euclideanSplitJoin hn]
   ext i
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · have hi0 : i = ⟨0, hn⟩ := Fin.ext hi
     subst hi0
     rw [chartPhi_apply_zero, htan, hvert, add_sub_cancel_right, getHeadCLM_apply]
@@ -363,7 +371,7 @@ private lemma one_le_norm_grad_chartPhi_zero {n : ℕ} (hn : 0 < n) {C : Boundar
   have hinner : ⟪∇ (fun x ↦ chartPhi hn C x ⟨0, hn⟩) w, v⟫_ℝ = 1 := by
     rw [inner_gradient_left, hfd.fderiv]
     simp only [ContinuousLinearMap.comp_apply, sub_apply, LinearMap.coe_toContinuousLinearMap',
-      LinearEquiv.coe_coe, LinearIsometryEquiv.coe_toLinearEquiv, v,
+      LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, v,
       LinearIsometryEquiv.apply_symm_apply, verticalCoordCLM_apply, tangentialCoordCLM_apply,
       eLast, verticalCoord_euclideanSplitJoin hn, tangentialCoord_euclideanSplitJoin, map_zero,
       sub_zero]
@@ -585,21 +593,22 @@ def c1OutwardNormalHolder {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ
   let hC1 := isC1Domain_of_isBoundedCkHolderDomain hΩ
   let bcf : BoundedContinuousFunction (frontier Ω) (EuclideanSpace ℝ (Fin n)) :=
     BoundedContinuousFunction.mkOfBound
-      ⟨fun x : frontier Ω ↦ TauCeti.PDE.c1OutwardNormal hn Ω x.1,
+      ⟨fun x : frontier Ω ↦ TauCeti.PDE.c1OutwardNormal hn Ω x.val,
         (TauCeti.PDE.continuousOn_c1OutwardNormal hC1).comp_continuous
-          continuous_subtype_val fun x ↦ x.2⟩
+          continuous_subtypeVal fun x ↦ x.property⟩
       2 fun x y ↦ by
-        change dist (TauCeti.PDE.c1OutwardNormal hn Ω x.1)
-          (TauCeti.PDE.c1OutwardNormal hn Ω y.1) ≤ 2
+        change dist (TauCeti.PDE.c1OutwardNormal hn Ω x.val)
+          (TauCeti.PDE.c1OutwardNormal hn Ω y.val) ≤ 2
         rw [dist_eq_norm]
         exact (norm_sub_le _ _).trans (by
-          rw [TauCeti.PDE.norm_c1OutwardNormal hC1 x.2, TauCeti.PDE.norm_c1OutwardNormal hC1 y.2]
+          rw [TauCeti.PDE.norm_c1OutwardNormal hC1 x.property, TauCeti.PDE.norm_c1OutwardNormal
+              hC1 y.property]
           norm_num)
   have hmem : MemHolder α (bcf : frontier Ω → EuclideanSpace ℝ (Fin n)) := by
     obtain ⟨K, hK⟩ := holderOnWith_c1OutwardNormal_of_isBoundedCkHolderDomain hα hΩ
     have hK' : HolderWith K α (bcf : frontier Ω → EuclideanSpace ℝ (Fin n)) := by
       refine holderOnWith_univ.mp (HolderOnWith.of_dist_le fun x _ y _ ↦ ?_)
-      exact (holderOnWith_iff_dist_le.mp hK) x.1 x.2 y.1 y.2
+      exact (holderOnWith_iff_dist_le.mp hK) x.val x.property y.val y.property
     exact hK'.memHolder
   TauCeti.HolderSpace.ofBoundedContinuousFunction bcf hmem
 
@@ -607,7 +616,7 @@ def c1OutwardNormalHolder {n : ℕ} {α : ℝ≥0} {Ω : Set (EuclideanSpace ℝ
     {Ω : Set (EuclideanSpace ℝ (Fin n))} (hα : (α : ℝ) ≤ 1)
     (hΩ : TauCeti.PDE.IsBoundedCkHolderDomain 1 (α : ℝ) Ω) (x : frontier Ω) :
     c1OutwardNormalHolder hα hΩ x =
-      TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.1 :=
+      TauCeti.PDE.c1OutwardNormal (lt_of_lt_of_le Nat.zero_lt_two hΩ.two_le_dim) Ω x.val :=
   TauCeti.HolderSpace.ofBoundedContinuousFunction_apply _ _ x
 
 /-- The zero function has Fréchet derivative `innerSL ℝ (c1OutwardNormal hn Ω x)` within

@@ -4,11 +4,13 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
+public import PaperLib.Analysis.AnalyticOMinimality.DenefDriesTheory
 public import PaperLib.Analysis.AnalyticOMinimality.PowerField.Bridge
 public import PaperLib.Analysis.AnalyticOMinimality.PowerField.Puiseux
 public import PaperLib.Analysis.AnalyticOMinimality.RealExpansion
 public import PaperLib.Analysis.AnalyticOMinimality.RestrictedAnalytic
 
+import PaperLib.Analysis.AnalyticOMinimality.AnalyticFamily
 import Mathlib.Analysis.Analytic.Composition
 import Mathlib.Analysis.Analytic.Constructions
 import Mathlib.Analysis.Analytic.Linear
@@ -27,14 +29,13 @@ quantifier-free sets along Puiseux curves and immediate one-dimensional o-minima
 
 ## Main declarations
 
-* `Real.restrictedDiv`, `Real.pfRestrictedDivF`, `Real.restrictedDivFamily`,
-  `Real.restrictedAnalyticDivFamily`.
+* `Real.restrictedDiv`, `Real.pfRestrictedDivF`, `Real.restrictedAnalyticDivFamily`.
 * `Real.IsPuiseuxAtZero.comp_isTermFun_anDiv`,
   `Real.eventually_mem_or_notMem_of_isQFDefinableIn_anDiv`,
   `Real.isFiniteUnionOfPointsAndIntervals_of_isQFDefinableIn_anDiv`.
 -/
 
-@[expose] public section
+public section
 
 open Filter FirstOrder FirstOrder.Language Set Topology
 
@@ -43,48 +44,39 @@ namespace Real
 /-! ### 1. Restricted Division and Term / QF Combinators -/
 
 /-- Restricted division on `ℝ`: returns `x / y` when `|x| ≤ |y|` and `y ≠ 0`, and `0`
-otherwise. -/
-noncomputable def restrictedDiv (x y : ℝ) : ℝ :=
-  if |x| ≤ |y| ∧ y ≠ 0 then x / y else 0
+otherwise. Factored onto canonical `Real.restrictedDivFun`. -/
+@[expose] noncomputable def restrictedDiv (x y : ℝ) : ℝ :=
+  restrictedDivFun ![x, y]
 
 lemma restrictedDiv_def (x y : ℝ) :
     restrictedDiv x y = if |x| ≤ |y| ∧ y ≠ 0 then x / y else 0 := rfl
 
 lemma restrictedDiv_of_abs_le {x y : ℝ} (hxy : |x| ≤ |y|) (hy : y ≠ 0) :
-    restrictedDiv x y = x / y := by
-  simp [restrictedDiv, hxy, hy]
+    restrictedDiv x y = x / y :=
+  restrictedDivFun_of_le_of_ne_zero hxy hy
 
 lemma restrictedDiv_of_not {x y : ℝ} (h : ¬ (|x| ≤ |y| ∧ y ≠ 0)) :
-    restrictedDiv x y = 0 := by
-  simp [restrictedDiv, h]
+    restrictedDiv x y = 0 :=
+  restrictedDivFun_of_not h
 
-lemma abs_restrictedDiv_le_one (x y : ℝ) : |restrictedDiv x y| ≤ 1 := by
-  by_cases h : |x| ≤ |y| ∧ y ≠ 0
-  · rw [restrictedDiv_of_abs_le h.1 h.2, abs_div, div_le_one (abs_pos.mpr h.2)]
-    exact h.1
-  · rw [restrictedDiv_of_not h, abs_zero]
-    exact zero_le_one
+lemma abs_restrictedDiv_le_one (x y : ℝ) : |restrictedDiv x y| ≤ 1 :=
+  abs_restrictedDivFun_le_one ![x, y]
 
-@[simp] lemma restrictedDiv_zero_right (x : ℝ) : restrictedDiv x 0 = 0 := by
-  simp [restrictedDiv]
+@[simp] lemma restrictedDiv_zero_right (x : ℝ) : restrictedDiv x 0 = 0 :=
+  restrictedDivFun_zero_right x
 
 /-- Binary restricted division function `(v₀, v₁) ↦ restrictedDiv v₀ v₁` on
-`Fin 2 → ℝ`. -/
-noncomputable def pfRestrictedDivF (v : Fin 2 → ℝ) : ℝ :=
-  restrictedDiv (v 0) (v 1)
+`Fin 2 → ℝ`. Compatibility alias for `Real.restrictedDivFun`. -/
+@[expose] noncomputable def pfRestrictedDivF : (Fin 2 → ℝ) → ℝ :=
+  restrictedDivFun
 
 @[simp] lemma pfRestrictedDivF_apply (v : Fin 2 → ℝ) :
     pfRestrictedDivF v = restrictedDiv (v 0) (v 1) := rfl
 
-/-- The arity-graded function family consisting solely of binary restricted division. -/
-noncomputable def restrictedDivFamily : Real.FunctionFamily
-  | 2 => {pfRestrictedDivF}
-  | _ => ∅
-
 /-- Denef–van den Dries function family $\mathcal{F}_{\mathrm{an}, D}$: restricted real-analytic
-functions together with binary restricted division. -/
-noncomputable def restrictedAnalyticDivFamily : Real.FunctionFamily :=
-  restrictedAnalyticFamily.union restrictedDivFamily
+functions together with binary restricted division. Factored onto `Real.anDivFamily`. -/
+@[expose] noncomputable def restrictedAnalyticDivFamily : Real.FunctionFamily :=
+  anDivFamily
 
 lemma restrictedDivFun_mem_restrictedAnalyticDivFamily :
     pfRestrictedDivF ∈ restrictedAnalyticDivFamily 2 :=
@@ -97,25 +89,16 @@ lemma restrictedAnalyticFamily_subset_anDiv (n : ℕ) :
 /-- Composition of a term function with a tuple of term functions is a term function. -/
 lemma isTermFun_comp {F : Real.FunctionFamily} {n k : ℕ} {f : (Fin k → ℝ) → ℝ}
     (hf : IsTermFun F f) {g : Fin k → (Fin n → ℝ) → ℝ} (hg : ∀ j, IsTermFun F (g j)) :
-    IsTermFun F (fun x : Fin n → ℝ ↦ f (fun j ↦ g j x)) := by
-  induction hf with
-  | proj j => exact hg j
-  | const r => exact IsTermFun.const r
-  | add _ _ ih₁ ih₂ => exact ih₁.add ih₂
-  | mul _ _ ih₁ ih₂ => exact ih₁.mul ih₂
-  | apply h hh _ _ ih => exact IsTermFun.apply h hh _ ih
+    IsTermFun F (fun x : Fin n → ℝ ↦ f (fun j ↦ g j x)) :=
+  hf.comp g hg
 
 lemma isTermFun_neg {F : Real.FunctionFamily} {n : ℕ} {f : (Fin n → ℝ) → ℝ}
-    (hf : IsTermFun F f) : IsTermFun F (fun x ↦ -f x) := by
-  have heq : (fun x ↦ -f x) = fun x ↦ (-1 : ℝ) * f x := funext fun x ↦ by ring
-  rw [heq]
-  exact (IsTermFun.const (-1)).mul hf
+    (hf : IsTermFun F f) : IsTermFun F (fun x ↦ -f x) :=
+  hf.neg
 
 lemma isTermFun_sub {F : Real.FunctionFamily} {n : ℕ} {f g : (Fin n → ℝ) → ℝ}
-    (hf : IsTermFun F f) (hg : IsTermFun F g) : IsTermFun F (fun x ↦ f x - g x) := by
-  have heq : (fun x ↦ f x - g x) = fun x ↦ f x + -g x := funext fun x ↦ sub_eq_add_neg _ _
-  rw [heq]
-  exact hf.add (isTermFun_neg hg)
+    (hf : IsTermFun F f) (hg : IsTermFun F g) : IsTermFun F (fun x ↦ f x - g x) :=
+  hf.sub hg
 
 lemma isTermFun_restrictedDiv {n : ℕ} {f g : (Fin n → ℝ) → ℝ}
     (hf : IsTermFun restrictedAnalyticDivFamily f)
@@ -137,38 +120,23 @@ lemma isTermFun_restrictedAnalytic {n m : ℕ} {g : (Fin m → ℝ) → ℝ}
 lemma isQFDefinableIn_preimage_isTermFun {F : Real.FunctionFamily} {n k : ℕ}
     {S : Set (Fin k → ℝ)} (hS : IsQFDefinableIn F S)
     {g : Fin k → (Fin n → ℝ) → ℝ} (hg : ∀ j, IsTermFun F (g j)) :
-    IsQFDefinableIn F {x : Fin n → ℝ | (fun j ↦ g j x) ∈ S} := by
-  induction hS with
-  | sublevel hf₁ hf₂ =>
-    exact IsQFDefinableIn.sublevel (isTermFun_comp hf₁ hg) (isTermFun_comp hf₂ hg)
-  | empty => exact IsQFDefinableIn.empty.of_eq (by ext; simp)
-  | univ => exact IsQFDefinableIn.univ.of_eq (by ext; simp)
-  | compl _ ih => exact ih.compl.of_eq (by ext; simp)
-  | union _ _ ih₁ ih₂ => exact (ih₁.union ih₂).of_eq (by ext; simp)
-  | inter _ _ ih₁ ih₂ => exact (ih₁.inter ih₂).of_eq (by ext; simp)
+    IsQFDefinableIn F {x : Fin n → ℝ | (fun j ↦ g j x) ∈ S} :=
+  hS.comp g hg
 
 lemma isQFDefinableIn_biUnion {F : Real.FunctionFamily} {n : ℕ} {ι : Type*}
     (s : Finset ι) {A : ι → Set (Fin n → ℝ)} (hA : ∀ i ∈ s, IsQFDefinableIn F (A i)) :
-    IsQFDefinableIn F (⋃ i ∈ s, A i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact IsQFDefinableIn.empty.of_eq (by ext; simp)
-  | @insert a s ha ih =>
-    have h1 := hA a (Finset.mem_insert_self a s)
-    have h2 := ih fun i hi ↦ hA i (Finset.mem_insert_of_mem hi)
-    exact (h1.union h2).of_eq (by ext x; simp)
+    IsQFDefinableIn F (⋃ i ∈ s, A i) :=
+  IsQFDefinableIn.biUnion s A hA
 
 lemma isQFDefinableIn_iUnion {F : Real.FunctionFamily} {n : ℕ} {ι : Type*} [Finite ι]
     {A : ι → Set (Fin n → ℝ)} (hA : ∀ i, IsQFDefinableIn F (A i)) :
-    IsQFDefinableIn F (⋃ i, A i) := by
-  cases nonempty_fintype ι
-  exact (isQFDefinableIn_biUnion Finset.univ fun i _ ↦ hA i).of_eq (by ext; simp)
+    IsQFDefinableIn F (⋃ i, A i) :=
+  IsQFDefinableIn.iUnion A hA
 
 lemma isQFDefinableIn_iInter {F : Real.FunctionFamily} {n : ℕ} {ι : Type*} [Finite ι]
     {A : ι → Set (Fin n → ℝ)} (hA : ∀ i, IsQFDefinableIn F (A i)) :
-    IsQFDefinableIn F (⋂ i, A i) := by
-  have hcompl : IsQFDefinableIn F (⋃ i, (A i)ᶜ) := isQFDefinableIn_iUnion fun i ↦ (hA i).compl
-  exact hcompl.compl.of_eq (by ext; simp)
+    IsQFDefinableIn F (⋂ i, A i) :=
+  IsQFDefinableIn.iInter A hA
 
 lemma isQFDefinableIn_of_isSemialgebraic (F : Real.FunctionFamily) {n : ℕ}
     {S : Set (Fin n → ℝ)} (hS : TauCeti.IsSemialgebraic S) :
@@ -682,6 +650,5 @@ theorem isFiniteUnionOfPointsAndIntervals_of_isQFDefinableIn_anDiv {S : Set ℝ}
   by_contra hynF
   have hne : y ≠ x := fun h ↦ hynF (h ▸ hxF)
   exact hdisj x y hyI hne hy
-
 
 end Real

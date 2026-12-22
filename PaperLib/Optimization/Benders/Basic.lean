@@ -98,6 +98,8 @@ Reusable optimization infrastructure over `ℝ` under standard Lean axioms:
   `doi:10.1515/9781400873173`.
 - J. R. Birge and F. Louveaux, *Introduction to Stochastic Programming*, 2nd ed., Springer (2011),
   `doi:10.1007/978-1-4614-0237-4`.
+* Dongwei Zhao, Hao Wang, Jianwei Huang, Xiaojun Lin, *Virtual Energy Storage Sharing and
+  Capacity Allocation*, arXiv:1907.02005 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

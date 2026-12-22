@@ -214,7 +214,8 @@ theorem isUnitDDNetworkFlow_iff [Fintype A] {C : CapacitatedDD N A V K k}
       (∀ n, n ≠ C.root → n ≠ C.terminal → (∑ a ∈ C.toArcLayeredDD.outArcs n, v a) -
         (∑ a ∈ C.toArcLayeredDD.inArcs n, v a) = 0) ∧
       (∀ a ∈ C.capArcs, ∀ q ∈ C.reqSet a, v a ≤ y q) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4, h.5⟩, fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
+  ⟨fun h ↦ ⟨h.nonneg, h.root_balance, h.terminal_balance, h.mid_balance, h.arc_cap⟩,
+    fun ⟨h1, h2, h3, h4, h5⟩ ↦ ⟨h1, h2, h3, h4, h5⟩⟩
 
 /-- Linear objective cost `∑ a, c a * v a` of an arc flow `v : A → ℝ` under arc costs `c : A → ℝ`.
 -/
@@ -400,7 +401,7 @@ theorem isDualDDNetworkFlow_iff {C : CapacitatedDD N A V K k} {c : A → ℝ} {�
       (∀ a q, ψ a q ≤ 0) ∧
       (∀ a ∈ C.capArcs, π (C.arcOut a) - π (C.arcIn a) + (∑ q ∈ C.reqSet a, ψ a q) ≤ c a) ∧
       (∀ a, a ∉ C.capArcs → π (C.arcOut a) - π (C.arcIn a) ≤ c a) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
+  ⟨fun h ↦ ⟨h.psi_nonpos, h.cap_dual, h.uncap_dual⟩, fun ⟨h1, h2, h3⟩ ↦ ⟨h1, h2, h3⟩⟩
 
 /-- Dual network flow LP objective at first-stage vector `y : K → ℝ`. -/
 def dualDDNetworkFlowObj (C : CapacitatedDD N A V K k) (y : K → ℝ) (π : N → ℝ)
@@ -640,7 +641,8 @@ theorem isPathDisjointArcPartition_iff {C : CapacitatedDD N A V K k} {Γ : D_idx
       (∀ d, Γ d ⊆ C.capArcs) ∧ (∀ d₁ d₂, d₁ ≠ d₂ → Disjoint (Γ d₁) (Γ d₂)) ∧
       (∀ a ∈ C.capArcs, ∃ d, a ∈ Γ d) ∧ (∀ p, C.toArcLayeredDD.IsRootTerminalPath p → ∀ d,
         (@Finset.filter A (fun a ↦ a ∈ p) (Classical.decPred _) (Γ d)).card ≤ 1) :=
-  ⟨fun h ↦ ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
+  ⟨fun h ↦ ⟨h.subset_cap, h.pairwise_disjoint, h.cover_cap, h.path_at_most_one⟩,
+    fun ⟨h1, h2, h3, h4⟩ ↦ ⟨h1, h2, h3, h4⟩⟩
 
 /-- Canonical outgoing-layer slice `d : Fin k` of `C.capArcs`. -/
 noncomputable def CapacitatedDD.outLayerCapArcs (C : CapacitatedDD N A V K k) (d : Fin k) :
@@ -1047,7 +1049,8 @@ theorem strategy2EpigraphCutLHS_le_pathCost [Fintype K] [Fintype D_idx]
     (hdual : IsDualDDNetworkFlow C c π ψ)
     (hl : ∀ a ∈ p, a ∈ C.capArcs → (C.reqSet a).Nonempty → l a ≤ pathCost c p) :
     strategy2EpigraphCutLHS C Γ π ψ l y ≤ pathCost c p :=
-  strategy2EpigraphCutLHS_le_pathCost_of_nonneg (fun q ↦ (hy q).nonneg) hp hpart hdual hl
+  strategy2EpigraphCutLHS_le_pathCost_of_nonneg (fun q ↦ (isBinaryVec_iff.mp hy q).nonneg)
+    hp hpart hdual hl
 
 /-- **Epigraph Validity of Strategy 1** (`y ≥ 0`). -/
 theorem strategy1EpigraphCutLHS_le_pathCost_of_nonneg [Fintype K] [Fintype D_idx]
@@ -1066,7 +1069,8 @@ theorem strategy1EpigraphCutLHS_le_pathCost [Fintype K] [Fintype D_idx]
     (hp : C.IsCapCompatiblePath y p) (hpart : IsPathDisjointArcPartition C Γ)
     (hdual : IsDualDDNetworkFlow C c π ψ) :
     strategy1EpigraphCutLHS C Γ π ψ y ≤ pathCost c p :=
-  strategy1EpigraphCutLHS_le_pathCost_of_nonneg (fun q ↦ (hy q).nonneg) hp hpart hdual
+  strategy1EpigraphCutLHS_le_pathCost_of_nonneg (fun q ↦ (isBinaryVec_iff.mp hy q).nonneg)
+    hp hpart hdual
 
 /-- **Epigraph Validity of the Basic Benders Cut** (`y ≥ 0`). -/
 theorem basicEpigraphCutLHS_le_pathCost_of_nonneg {C : CapacitatedDD N A V K k}
@@ -1083,7 +1087,7 @@ theorem basicEpigraphCutLHS_le_pathCost {C : CapacitatedDD N A V K k}
     (hy : IsBinaryVec y) {p : List A} (hp : C.IsCapCompatiblePath y p)
     (hdual : IsDualDDNetworkFlow C c π ψ) :
     basicEpigraphCutLHS C π ψ y ≤ pathCost c p :=
-  basicEpigraphCutLHS_le_pathCost_of_nonneg (fun q ↦ (hy q).nonneg) hp hdual
+  basicEpigraphCutLHS_le_pathCost_of_nonneg (fun q ↦ (isBinaryVec_iff.mp hy q).nonneg) hp hdual
 
 /-- **Unified Three-Level Dominance and Epigraph Validity Chain** (`y ≥ 0`):
 `basicEpigraphCutLHS ≤ strategy1EpigraphCutLHS ≤ strategy2EpigraphCutLHS ≤ pathCost c p`. -/
@@ -1111,7 +1115,8 @@ theorem epigraphCut_dominance_and_validity [Fintype K] [Fintype D_idx]
     basicEpigraphCutLHS C π ψ y ≤ strategy1EpigraphCutLHS C Γ π ψ y ∧
       strategy1EpigraphCutLHS C Γ π ψ y ≤ strategy2EpigraphCutLHS C Γ π ψ l y ∧
       strategy2EpigraphCutLHS C Γ π ψ l y ≤ pathCost c p :=
-  epigraphCut_dominance_and_validity_of_nonneg (fun q ↦ (hy q).nonneg) hp hpart hdual hl
+  epigraphCut_dominance_and_validity_of_nonneg (fun q ↦ (isBinaryVec_iff.mp hy q).nonneg)
+    hp hpart hdual hl
 
 end BendersCutHierarchy
 

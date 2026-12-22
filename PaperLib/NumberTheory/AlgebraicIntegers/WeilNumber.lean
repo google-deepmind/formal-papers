@@ -867,10 +867,10 @@ theorem IsOrdinaryPolygon.card_filter_eq_zero {g : ℕ} {s : Fin (2 * g) → ℚ
       Finset.univ.filter fun i : Fin (2 * g) ↦ (i : ℕ) < g := by ext i; simp
   rw [hsub]
   let emb : Fin g ↪ Fin (2 * g) :=
-    ⟨fun j ↦ ⟨j.1, by omega⟩, fun a b h ↦ by simpa [Fin.ext_iff] using h⟩
+    ⟨fun j ↦ ⟨j.val, by omega⟩, fun a b h ↦ by simpa [Fin.ext_iff] using h⟩
   have hmap : (Finset.univ.filter fun i : Fin (2 * g) ↦ (i : ℕ) < g) = Finset.univ.map emb := by
     ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, emb]
-    exact ⟨fun hi ↦ ⟨⟨i.1, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
+    exact ⟨fun hi ↦ ⟨⟨i.val, hi⟩, rfl⟩, fun ⟨j, hj⟩ ↦ hj ▸ j.isLt⟩
   rw [hmap, Finset.card_map, Finset.card_fin]
 
 /-- Every ordinary Newton polygon of dimension $g$ has exactly $g$ slopes equal to $1$. -/

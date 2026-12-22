@@ -692,7 +692,7 @@ private theorem decompose_contractLeft {R M' : Type*} [CommRing R] [AddCommGroup
           (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (q + 1) : ExteriorAlgebra R M') ∈
           ⋀[R]^q M' :=
         ExteriorAlgebra.contractLeft_mem_exteriorPower φ
-          (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (q + 1)).2
+          (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (q + 1)).property
       exact Subtype.ext (by
         rw [DirectSum.decompose_of_mem_same (fun n : ℕ ↦ ⋀[R]^n M') hmem,
           coe_koszulDifferential_apply])
@@ -704,7 +704,7 @@ private theorem decompose_contractLeft {R M' : Type*} [CommRing R] [AddCommGroup
             (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (n + 1) : ExteriorAlgebra R M') ∈
             ⋀[R]^n M' :=
           ExteriorAlgebra.contractLeft_mem_exteriorPower φ
-            (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (n + 1)).2
+            (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (n + 1)).property
         exact Subtype.ext (by
           rw [DirectSum.decompose_of_mem_ne (fun n : ℕ ↦ ⋀[R]^n M') hmem (by omega)]; rfl)
     · intro h; exact absurd hq h
@@ -720,7 +720,7 @@ private theorem decompose_contractLeft {R M' : Type*} [CommRing R] [AddCommGroup
           (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (n + 1) : ExteriorAlgebra R M') ∈
           ⋀[R]^n M' :=
         ExteriorAlgebra.contractLeft_mem_exteriorPower φ
-          (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (n + 1)).2
+          (DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n M') u (n + 1)).property
       exact Subtype.ext (by
         rw [DirectSum.decompose_of_mem_ne (fun n : ℕ ↦ ⋀[R]^n M') hmem (by omega)]; rfl)
 
@@ -846,7 +846,7 @@ private theorem ker_polyToBaseCohom :
     rw [hW] at h0
     have hmem0 : (algebraMap R (ExteriorAlgebra R (Fin M.r → R)) r) ∈ ⋀[R]^0 (Fin M.r → R) := by
       rw [← coe_zeroEquiv_symm]
-      exact ((exteriorPower.zeroEquiv R (Fin M.r → R)).symm r).2
+      exact ((exteriorPower.zeroEquiv R (Fin M.r → R)).symm r).property
     have hdec0 : DirectSum.decompose (fun n : ℕ ↦ ⋀[R]^n (Fin M.r → R))
         (algebraMap R (ExteriorAlgebra R (Fin M.r → R)) r) 0 =
         (exteriorPower.zeroEquiv R (Fin M.r → R)).symm r :=
@@ -874,13 +874,17 @@ private theorem ker_polyToBaseCohom :
 noncomputable def baseCohomologyEquivQuotient :
     (MvPolynomial (Fin M.p) K ⧸ Ideal.ofList (List.ofFn M.g)) ≃ₐ[K]
       M.isDGAlgebra_base.Cohomology :=
-  (Ideal.quotientEquivAlgOfEq K M.ker_polyToBaseCohom.symm).trans
+  let hker : Ideal.ofList (List.ofFn M.g) =
+      RingHom.ker (RingHomClass.toRingHom M.polyToBaseCohom) := by
+    rw [← AlgHom.toRingHom_eq_coe]
+    exact M.ker_polyToBaseCohom.symm
+  (Ideal.quotientEquivAlgOfEq K hker).trans
     (Ideal.quotientKerAlgEquivOfSurjective M.polyToBaseCohom_surjective)
 
 private theorem baseCohomologyEquivQuotient_mk (f : MvPolynomial (Fin M.p) K) :
     M.baseCohomologyEquivQuotient (Ideal.Quotient.mk (Ideal.ofList (List.ofFn M.g)) f) =
       M.polyToBaseCohom f := by
-  rfl
+  simp [baseCohomologyEquivQuotient]
 
 private theorem polyToBaseCohom_mem_cohomologyGrading {n : ℕ} {f : MvPolynomial (Fin M.p) K}
     (hf : f ∈ MvPolynomial.weightedHomogeneousSubmodule K (fun i ↦ 2 * M.a i) n) :
@@ -1085,7 +1089,7 @@ private theorem finrank_finsupp_grading_piece {n : ℕ} (d : Fin n → ℕ) (m :
           · have hdi : d i = m := (Finset.mem_filter.1 hmem).2
             exact_mod_cast hdi
           · exact absurd (by simp [hmem]) hi⟩
-      invFun := fun v i ↦ v.1 i.1
+      invFun := fun v i ↦ v.val i.val
       map_add' := fun f g ↦ by
         apply Subtype.ext; ext i; by_cases h : i ∈ S <;> simp [h]
       map_smul' := fun r f ↦ by
@@ -1227,11 +1231,13 @@ noncomputable def prodPieceLinearEquiv {V W : Type*} [AddCommGroup V] [Module K 
     (G : InternalGrading K V ℤ) (H : InternalGrading K W ℤ) (q : ℤ) :
     (G.prod H).piece q ≃ₗ[K] G.piece q × H.piece q where
   toFun z :=
-    (⟨z.1.1, (Submodule.mem_prod.1 (by simpa only [InternalGrading.prod_piece] using z.2)).1⟩,
-      ⟨z.1.2, (Submodule.mem_prod.1 (by simpa only [InternalGrading.prod_piece] using z.2)).2⟩)
-  invFun z := ⟨(z.1.1, z.2.1), by
+    (⟨z.val.1, (Submodule.mem_prod.1
+        (by simpa only [InternalGrading.prod_piece] using z.property)).1⟩,
+      ⟨z.val.2, (Submodule.mem_prod.1
+          (by simpa only [InternalGrading.prod_piece] using z.property)).2⟩)
+  invFun z := ⟨(z.1.val, z.2.val), by
     rw [InternalGrading.prod_piece, Submodule.mem_prod]
-    exact ⟨z.1.2, z.2.2⟩⟩
+    exact ⟨z.1.property, z.2.property⟩⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl

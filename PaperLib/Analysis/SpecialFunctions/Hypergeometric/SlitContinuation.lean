@@ -42,6 +42,12 @@ Constructs the single-valued analytic continuation `Hypergeometric.generalizedSl
   `generalizedSlit_terminating`, `generalizedSlit_comp_perm_upper`,
   `generalizedSlit_comp_perm_lower`, `generalizedSlit_one_two_two_neg_three`,
   `one_notMem_cutPlane`, `neg_one_mem_cutPlane`.
+
+## References
+
+* Michael A. Baeder, Howard S. Cohl, Hans Volkmer, *Generalizations of generating functions for
+  higher continuous hypergeometric orthogonal polynomials in the Askey scheme*, arXiv:1405.1918
+  (2014) (source licensed under CC-PDDC).
 -/
 
 public section
@@ -1324,7 +1330,7 @@ private lemma ordinaryHypergeometric_pfaff_small (a b : ℂ) {c z : ℂ}
     rw [← Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd.tsum_eq F,
       show (∑' c : (n : ℕ) × Finset.antidiagonal n,
           F (Finset.HasAntidiagonal.sigmaAntidiagonalEquivProd c)) =
-          ∑' n : ℕ, ∑' c : Finset.antidiagonal n, F c.1 from
+          ∑' n : ℕ, ∑' c : Finset.antidiagonal n, F c.val from
         hS_ant.tsum_sigma' fun n ↦ (hasSum_fintype _).summable]
     refine tsum_congr fun n ↦ ?_
     rw [tsum_fintype, Finset.sum_coe_sort,

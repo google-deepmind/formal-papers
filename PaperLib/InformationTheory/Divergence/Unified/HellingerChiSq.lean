@@ -829,7 +829,7 @@ private theorem ac_count_of_singleton {X : Type*} [MeasurableSpace X]
   intro s hs
   have hs_empty : s = ∅ := by
     by_contra hne
-    obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨x, hx⟩ := Set.ne_empty_iff_nonempty.mp hne
     have h1 : (1 : ℝ≥0∞) ≤ Measure.count s :=
       (by simp : (1 : ℝ≥0∞) = Measure.count ({x} : Set X)).trans_le
         (measure_mono (Set.singleton_subset_iff.mpr hx))
@@ -1250,7 +1250,7 @@ theorem chiSqDivMeasure_gaussianReal (m₁ m₂ : ℝ) {v₁ v₂ : ℝ≥0}
           E + -b * (x - c) ^ 2 := by
       simp only [b, c, E, d]
       field_simp [ne_of_gt hv1_pos, ne_of_gt hv2_pos, ne_of_gt hd_pos]; ring
-    rw [mul_pow, hsq1, ← Real.exp_nat_mul]
+    rw [mul_pow, hsq1, ← Real.exp_natCast_mul]
     push_cast
     rw [mul_div_mul_comm, ← Real.exp_sub, hexp_alg, Real.exp_add]
     simp only [A]; field_simp [ne_of_gt hv1_pos, ne_of_gt hpi_pos]
@@ -1325,7 +1325,7 @@ theorem chiSqDivMeasure_gaussianReal_eq_top_of_ge (m₁ m₂ : ℝ) {v₁ v₂ :
         2 * (-(x - m₁) ^ 2 / (2 * (v₁ : ℝ))) - -(x - m₂) ^ 2 / (2 * (v₂ : ℝ)) =
           Q * x ^ 2 + L * x + K := by
       simp only [Q, L, K]; field_simp [ne_of_gt hv1_pos, ne_of_gt hv2_pos]; ring
-    rw [mul_pow, hsq1, ← Real.exp_nat_mul]
+    rw [mul_pow, hsq1, ← Real.exp_natCast_mul]
     push_cast
     rw [mul_div_mul_comm, ← Real.exp_sub, hexp_alg]
     simp only [A]; field_simp [ne_of_gt hv1_pos, ne_of_gt hpi_pos]

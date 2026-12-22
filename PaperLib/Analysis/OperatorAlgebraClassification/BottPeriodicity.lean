@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.OperatorAlgebraClassification.ToeplitzEquivalence
 public import PaperLib.Analysis.OperatorAlgebraClassification.KTheorySuspension
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import TauCeti.Topology.Circle.Loop
 import PaperLib.Analysis.CStarAlgebra.PureState
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.CStarAlgebra.Quotient
@@ -34,8 +35,8 @@ trivial Toeplitz extension `0 → K(H) ⊗ A → 𝒯(A, id) → A ⋊_id ℤ �
 
 ## Main declarations
 
-* `CStarAlgebra.unitToCircle`, `CStarAlgebra.circleOfLoop`: quotient map $[0, 1] \to \mathbb{T}$
-  and loop descent to `C(Circle, X)`.
+* `CStarAlgebra.unitToCircle_eq_iff`, `CStarAlgebra.isQuotientMap_unitToCircle`: fiber
+  characterization and quotient-map property of `TauCeti.unitToCircle : [0, 1] → Circle`.
 * `CStarAlgebra.crossedIdToCircle`, `CStarAlgebra.crossedIdToCircle_injective`,
   `CStarAlgebra.crossedIdToCircle_surjective`: $\ast$-isomorphism
   $A \rtimes_{\mathrm{id}} \mathbb{Z} \simeq C(\mathbb{T}, A)$.
@@ -63,117 +64,21 @@ namespace CStarAlgebra
 
 section CircleQuotient
 
-/-- Canonical surjection $[0, 1] \to \mathbb{T}$, $t \mapsto e^{2\pi i t}$. -/
-noncomputable def unitToCircle : C(unitInterval, Circle) :=
-  ⟨fun t ↦ Circle.exp (2 * Real.pi * (t : ℝ)),
-    Circle.exp.continuous.comp (continuous_const.mul continuous_subtype_val)⟩
-
-/-- Evaluation formula for `unitToCircle`: $t \mapsto e^{2\pi i t}$. -/
-lemma unitToCircle_apply (t : unitInterval) :
-    unitToCircle t = Circle.exp (2 * Real.pi * (t : ℝ)) := rfl
-
-/-- The circle quotient map `unitToCircle` sends `0` to `1`. -/
-lemma unitToCircle_zero : unitToCircle 0 = 1 := by
-  rw [unitToCircle_apply, Set.Icc.coe_zero, mul_zero, Circle.exp_zero]
-
-/-- The circle quotient map `unitToCircle` sends `1` to `1`. -/
-lemma unitToCircle_one : unitToCircle 1 = 1 := by
-  rw [unitToCircle_apply, Set.Icc.coe_one, mul_one, ← Circle.exp_zero, Circle.exp_eq_exp]
-  exact ⟨1, by simp⟩
-
-/-- The canonical map `unitToCircle : [0, 1] → Circle` is surjective. -/
-lemma unitToCircle_surjective : Function.Surjective unitToCircle := by
-  intro z
-  have hpi : (0 : ℝ) < 2 * Real.pi := by positivity
-  by_cases h : 0 ≤ Complex.arg (z : ℂ)
-  · have hle : Complex.arg (z : ℂ) / (2 * Real.pi) ≤ 1 :=
-      (div_le_one hpi).mpr (le_trans (Complex.arg_le_pi _) (by linarith [Real.pi_pos]))
-    refine ⟨⟨Complex.arg (z : ℂ) / (2 * Real.pi), div_nonneg h hpi.le, hle⟩, ?_⟩
-    rw [unitToCircle_apply]
-    change Circle.exp (2 * Real.pi * (Complex.arg (z : ℂ) / (2 * Real.pi))) = z
-    rw [mul_div_cancel₀ _ hpi.ne', Circle.exp_arg]
-  · have hlt : Complex.arg (z : ℂ) < 0 := lt_of_not_ge h
-    have hgt : -Real.pi < Complex.arg (z : ℂ) := Complex.neg_pi_lt_arg _
-    have hnn : 0 ≤ (Complex.arg (z : ℂ) + 2 * Real.pi) / (2 * Real.pi) :=
-      div_nonneg (by linarith [Real.pi_pos]) hpi.le
-    have hle : (Complex.arg (z : ℂ) + 2 * Real.pi) / (2 * Real.pi) ≤ 1 :=
-      (div_le_one hpi).mpr (by linarith)
-    refine ⟨⟨(Complex.arg (z : ℂ) + 2 * Real.pi) / (2 * Real.pi), hnn, hle⟩, ?_⟩
-    rw [unitToCircle_apply]
-    change Circle.exp (2 * Real.pi * ((Complex.arg (z : ℂ) + 2 * Real.pi) / (2 * Real.pi))) = z
-    rw [mul_div_cancel₀ _ hpi.ne', ← Circle.exp_arg z, Circle.exp_eq_exp]
-    exact ⟨1, by simp⟩
-
-/-- Two points in `[0, 1]` have the same image under `unitToCircle` iff they are equal or are the
-endpoints `0` and `1`. -/
+/-- Two points in `[0, 1]` have the same image under `TauCeti.unitToCircle` iff they are equal or
+are the endpoints `0` and `1`. -/
 lemma unitToCircle_eq_iff (t₁ t₂ : unitInterval) :
-    unitToCircle t₁ = unitToCircle t₂ ↔
+    TauCeti.unitToCircle t₁ = TauCeti.unitToCircle t₂ ↔
       t₁ = t₂ ∨ (t₁ = 0 ∧ t₂ = 1) ∨ (t₁ = 1 ∧ t₂ = 0) := by
-  constructor
-  · intro h
-    rw [unitToCircle_apply, unitToCircle_apply, Circle.exp_eq_exp] at h
-    rcases h with ⟨m, hm⟩
-    have hpi : (2 * Real.pi : ℝ) ≠ 0 := (by positivity : (0 : ℝ) < 2 * Real.pi).ne'
-    have hdiff : (t₁ : ℝ) - (t₂ : ℝ) = (m : ℝ) := by
-      have : (2 * Real.pi) * ((t₁ : ℝ) - (t₂ : ℝ)) = (2 * Real.pi) * (m : ℝ) := by linarith
-      exact mul_left_cancel₀ hpi this
-    have hlo : (-1 : ℝ) ≤ (m : ℝ) := by linarith [t₁.2.1, t₂.2.2]
-    have hhi : (m : ℝ) ≤ 1 := by linarith [t₁.2.2, t₂.2.1]
-    have hm_lo : -1 ≤ m := by exact_mod_cast hlo
-    have hm_hi : m ≤ 1 := by exact_mod_cast hhi
-    have hcases : m = -1 ∨ m = 0 ∨ m = 1 := by omega
-    rcases hcases with rfl | rfl | rfl
-    · right; left
-      simp only [Int.cast_neg, Int.cast_one] at hdiff
-      exact ⟨Subtype.ext (by change (t₁ : ℝ) = 0; linarith [t₁.2.1, t₂.2.2]),
-        Subtype.ext (by change (t₂ : ℝ) = 1; linarith [t₁.2.1, t₂.2.2])⟩
-    · left
-      simp only [Int.cast_zero] at hdiff
-      exact Subtype.ext (by linarith)
-    · right; right
-      simp only [Int.cast_one] at hdiff
-      exact ⟨Subtype.ext (by change (t₁ : ℝ) = 1; linarith [t₁.2.2, t₂.2.1]),
-        Subtype.ext (by change (t₂ : ℝ) = 0; linarith [t₁.2.2, t₂.2.1])⟩
-  · rintro (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-    · rfl
-    · rw [unitToCircle_zero, unitToCircle_one]
-    · rw [unitToCircle_one, unitToCircle_zero]
+  refine ⟨TauCeti.eq_or_of_unitToCircle_eq, ?_⟩
+  rintro (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+  · rfl
+  · rw [TauCeti.unitToCircle_zero, TauCeti.unitToCircle_one]
+  · rw [TauCeti.unitToCircle_one, TauCeti.unitToCircle_zero]
 
-/-- The surjection `unitToCircle : [0, 1] → Circle` is a topological quotient map. -/
-lemma isQuotientMap_unitToCircle : Topology.IsQuotientMap unitToCircle :=
-  unitToCircle.continuous.isClosedMap.isQuotientMap unitToCircle.continuous unitToCircle_surjective
-
-/-- Descend a continuous loop `g : C(unitInterval, X)` with `g 0 = g 1` to `C(Circle, X)`. -/
-noncomputable def circleOfLoop {X : Type*} [TopologicalSpace X]
-    (g : C(unitInterval, X)) (hg : g 0 = g 1) : C(Circle, X) :=
-  ⟨fun z ↦ g (unitToCircle_surjective z).choose, by
-    rw [isQuotientMap_unitToCircle.continuous_iff]
-    have hcomp : (fun z ↦ g (unitToCircle_surjective z).choose) ∘ unitToCircle = g := by
-      funext t
-      change g (unitToCircle_surjective (unitToCircle t)).choose = g t
-      rcases (unitToCircle_eq_iff _ _).mp (unitToCircle_surjective (unitToCircle t)).choose_spec
-        with h | ⟨h0, h1⟩ | ⟨h1, h0⟩
-      · rw [h]
-      · rw [h0, h1, hg]
-      · rw [h1, h0, hg]
-    rw [hcomp]; exact g.continuous⟩
-
-/-- Evaluating `circleOfLoop g hg` at `unitToCircle t` recovers `g t`. -/
-lemma circleOfLoop_unitToCircle {X : Type*} [TopologicalSpace X]
-    (g : C(unitInterval, X)) (hg : g 0 = g 1) (t : unitInterval) :
-    circleOfLoop g hg (unitToCircle t) = g t := by
-  change g (unitToCircle_surjective (unitToCircle t)).choose = g t
-  rcases (unitToCircle_eq_iff _ _).mp (unitToCircle_surjective (unitToCircle t)).choose_spec
-    with h | ⟨h0, h1⟩ | ⟨h1, h0⟩
-  · rw [h]
-  · rw [h0, h1, hg]
-  · rw [h1, h0, hg]
-
-/-- Evaluating `circleOfLoop g hg` at `1 : Circle` recovers `g 0`. -/
-lemma circleOfLoop_one {X : Type*} [TopologicalSpace X]
-    (g : C(unitInterval, X)) (hg : g 0 = g 1) :
-    circleOfLoop g hg 1 = g 0 := by
-  rw [← unitToCircle_zero, circleOfLoop_unitToCircle]
+/-- The surjection `TauCeti.unitToCircle : [0, 1] → Circle` is a topological quotient map. -/
+lemma isQuotientMap_unitToCircle : Topology.IsQuotientMap TauCeti.unitToCircle :=
+  TauCeti.unitToCircle.continuous.isClosedMap.isQuotientMap
+    TauCeti.unitToCircle.continuous TauCeti.unitToCircle_surjective
 
 end CircleQuotient
 
@@ -197,7 +102,7 @@ noncomputable def circleConstHom (A : Type u) [CStarAlgebra A] : A →⋆ₐ[ℂ
 
 /-- Generating unitary $z \mapsto z \cdot 1_A$ in $C(\mathbb{T}, A)$. -/
 def circleGenUnitary (A : Type u) [CStarAlgebra A] : C(Circle, A) :=
-  ⟨fun z ↦ (z : ℂ) • (1 : A), continuous_subtype_val.smul continuous_const⟩
+  ⟨fun z ↦ (z : ℂ) • (1 : A), continuous_subtypeVal.smul continuous_const⟩
 
 /-- Pointwise evaluation of the generating unitary `circleGenUnitary`. -/
 @[simp] lemma circleGenUnitary_apply {A : Type u} [CStarAlgebra A] (z : Circle) :
@@ -241,29 +146,13 @@ noncomputable def crossedIdToCircle (A : Type u) [CStarAlgebra A] :
       circleGenUnitary A :=
   IntCrossedProduct.lift_unitaryU _ _ _ _ _
 
-/-- Postcomposition $C(\mathbb{T}, A) \to C(\mathbb{T}, B)$ induced by $f : A \to⋆ₐ[ℂ] B$. -/
-def circleMap {A : Type*} {B : Type*} [CStarAlgebra A] [CStarAlgebra B] (f : A →⋆ₐ[ℂ] B) :
-    C(Circle, A) →⋆ₐ[ℂ] C(Circle, B) where
-  toFun g := ⟨fun z ↦ f (g z), (map_continuous f).comp g.continuous⟩
-  map_one' := ContinuousMap.ext fun _ ↦ map_one f
-  map_mul' _ _ := ContinuousMap.ext fun _ ↦ map_mul f _ _
-  map_zero' := ContinuousMap.ext fun _ ↦ map_zero f
-  map_add' _ _ := ContinuousMap.ext fun _ ↦ map_add f _ _
-  commutes' c := ContinuousMap.ext fun _ ↦ f.commutes c
-  map_star' _ := ContinuousMap.ext fun _ ↦ map_star f _
-
-/-- Pointwise evaluation of postcomposition `circleMap f`. -/
-@[simp] lemma circleMap_apply {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
-    (f : A →⋆ₐ[ℂ] B) (g : C(Circle, A)) (z : Circle) :
-    circleMap f g z = f (g z) := rfl
-
 private lemma starAlgEquiv_refl_comm {A B : Type*} [CStarAlgebra A] [CStarAlgebra B]
     (f : A →⋆ₐ[ℂ] B) (a : A) :
     f ((StarAlgEquiv.refl ℂ A) a) = (StarAlgEquiv.refl ℂ B) (f a) := rfl
 
 private lemma circleMap_comp_crossedIdToCircle {A : Type*} {B : Type*} [CStarAlgebra A]
     [CStarAlgebra B] (f : A →⋆ₐ[ℂ] B) :
-    (circleMap f).comp (crossedIdToCircle A) =
+    (ContinuousMap.compStarAlgHom Circle f (map_continuous f)).comp (crossedIdToCircle A) =
       (crossedIdToCircle B).comp
         (IntCrossedProduct.map (α := StarAlgEquiv.refl ℂ A) (β := StarAlgEquiv.refl ℂ B)
           f (starAlgEquiv_refl_comm f)) := by
@@ -439,10 +328,10 @@ theorem crossedIdToCircle_surjective (A : Type u) [CStarAlgebra A] :
   refine StarAlgHom.surjective_of_denseRange ?_
   rw [Metric.denseRange_iff]
   intro f ε hε
-  let g : C(unitInterval, A) := f.comp unitToCircle
+  let g : C(unitInterval, A) := f.comp TauCeti.unitToCircle
   have hg01 : g 0 = g 1 := by
-    change f (unitToCircle 0) = f (unitToCircle 1)
-    rw [unitToCircle_zero, unitToCircle_one]
+    change f (TauCeti.unitToCircle 0) = f (TauCeti.unitToCircle 1)
+    rw [TauCeti.unitToCircle_zero, TauCeti.unitToCircle_one]
   have huc : UniformContinuous g := CompactSpace.uniformContinuous_of_continuous g.continuous
   obtain ⟨δ, hδpos, hδ⟩ := Metric.uniformContinuous_iff.mp huc (ε / 4) (by linarith)
   obtain ⟨N, hN⟩ := exists_nat_gt (1 / δ)
@@ -458,15 +347,15 @@ theorem crossedIdToCircle_surjective (A : Type u) [CStarAlgebra A] :
     linarith
   let gridPt : Fin (N + 1) → unitInterval := fun k ↦
     ⟨(k : ℝ) / (N : ℝ), div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),
-      (div_le_one hNposR).mpr (by exact_mod_cast Nat.le_of_lt_succ k.2)⟩
+      (div_le_one hNposR).mpr (by exact_mod_cast Nat.le_of_lt_succ k.isLt)⟩
   let hLoop : Fin N → C(unitInterval, ℂ) := fun k ↦
-    if k.1 = 0 then
+    if k.val = 0 then
       ⟨fun t ↦ ((tentFun N ⟨0, by omega⟩ t + tentFun N ⟨N, by omega⟩ t : ℝ) : ℂ),
         Complex.continuous_ofReal.comp
           ((continuous_tentFun N ⟨0, by omega⟩).add (continuous_tentFun N ⟨N, by omega⟩))⟩
     else
-      ⟨fun t ↦ ((tentFun N ⟨k.1, by omega⟩ t : ℝ) : ℂ),
-        Complex.continuous_ofReal.comp (continuous_tentFun N ⟨k.1, by omega⟩)⟩
+      ⟨fun t ↦ ((tentFun N ⟨k.val, by omega⟩ t : ℝ) : ℂ),
+        Complex.continuous_ofReal.comp (continuous_tentFun N ⟨k.val, by omega⟩)⟩
   have hhLoop01 : ∀ k : Fin N, hLoop k 0 = hLoop k 1 := fun k ↦ by
     dsimp only [hLoop]
     split_ifs with hk0
@@ -487,15 +376,16 @@ theorem crossedIdToCircle_surjective (A : Type u) [CStarAlgebra A] :
         · exact hsum
         · intro j _ hj
           exact tentFun_one_of_lt hNpos j
-            (lt_of_le_of_ne (Nat.lt_succ_iff.mp j.2) fun h ↦ hj (Fin.ext h))
+            (lt_of_le_of_ne (Nat.lt_succ_iff.mp j.isLt) fun h ↦ hj (Fin.ext h))
         · intro h; exact absurd (Finset.mem_univ _) h
       rw [h00, hN0, h01, hN1, add_zero, zero_add]
-    · change ((tentFun N ⟨k.1, by omega⟩ 0 : ℝ) : ℂ) =
-        ((tentFun N ⟨k.1, by omega⟩ 1 : ℝ) : ℂ)
-      rw [tentFun_zero_of_pos hNpos ⟨k.1, by omega⟩ (Nat.pos_of_ne_zero hk0),
-        tentFun_one_of_lt hNpos ⟨k.1, by omega⟩ k.2]
-  let ψ : Fin N → C(Circle, ℂ) := fun k ↦ circleOfLoop (hLoop k) (hhLoop01 k)
-  let coeff : Fin N → A := fun k ↦ g (gridPt ⟨k.1, by omega⟩)
+    · change ((tentFun N ⟨k.val, by omega⟩ 0 : ℝ) : ℂ) =
+        ((tentFun N ⟨k.val, by omega⟩ 1 : ℝ) : ℂ)
+      rw [tentFun_zero_of_pos hNpos ⟨k.val, by omega⟩ (Nat.pos_of_ne_zero hk0),
+        tentFun_one_of_lt hNpos ⟨k.val, by omega⟩ k.isLt]
+  let ψ : Fin N → C(Circle, ℂ) := fun k ↦
+    Path.toCircle (⟨hLoop k, rfl, (hhLoop01 k).symm⟩ : Path (hLoop k 0) (hLoop k 0))
+  let coeff : Fin N → A := fun k ↦ g (gridPt ⟨k.val, by omega⟩)
   let ι : ℂ →⋆ₐ[ℂ] A :=
     { toFun := fun c ↦ c • (1 : A)
       map_one' := one_smul ℂ (1 : A)
@@ -519,22 +409,22 @@ theorem crossedIdToCircle_surjective (A : Type u) [CStarAlgebra A] :
   rw [dist_comm, dist_eq_norm]
   refine lt_of_le_of_lt ((ContinuousMap.norm_le _ (by linarith)).mpr fun z ↦ ?_)
     (by linarith : ε / 2 < ε)
-  obtain ⟨t, rfl⟩ := unitToCircle_surjective z
-  have hval : crossedIdToCircle A x (unitToCircle t) =
-      ∑ k : Fin N, (crossedIdToCircle ℂ (p k) (unitToCircle t)) • coeff k := by
-    simp only [x, map_sum, ContinuousMap.coe_sum, Finset.sum_apply, map_mul,
-      ContinuousMap.mul_apply, crossedIdToCircle_ofA, circleConstHom_apply]
+  obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
+  have hval : crossedIdToCircle A x (TauCeti.unitToCircle t) =
+      ∑ k : Fin N, (crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t)) • coeff k := by
+    simp only [x, map_sum, FunLike.coe_sum, Finset.sum_apply, map_mul,
+      mul_apply, crossedIdToCircle_ofA, circleConstHom_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hnat := DFunLike.congr_fun (circleMap_comp_crossedIdToCircle ι) (p k)
     simp only [StarAlgHom.comp_apply] at hnat
-    have hpt := congrArg (fun h : C(Circle, A) ↦ h (unitToCircle t)) hnat
+    have hpt := congrArg (fun h : C(Circle, A) ↦ h (TauCeti.unitToCircle t)) hnat
     rw [← hpt]
-    change (crossedIdToCircle ℂ (p k) (unitToCircle t) • (1 : A)) * coeff k = _
+    change (crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t) • (1 : A)) * coeff k = _
     rw [smul_mul_assoc, one_mul]
-  have hsum_approx : ∑ k : Fin N, ψ k (unitToCircle t) • coeff k =
+  have hsum_approx : ∑ k : Fin N, ψ k (TauCeti.unitToCircle t) • coeff k =
       ∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g (gridPt k) := by
     have hsplit : ∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g (gridPt k) =
-        (∑ k : Fin N, ((tentFun N ⟨k.1, by omega⟩ t : ℝ) : ℂ) • g (gridPt ⟨k.1, by omega⟩)) +
+        (∑ k : Fin N, ((tentFun N ⟨k.val, by omega⟩ t : ℝ) : ℂ) • g (gridPt ⟨k.val, by omega⟩)) +
         ((tentFun N ⟨N, by omega⟩ t : ℝ) : ℂ) • g (gridPt ⟨N, by omega⟩) :=
       Fin.sum_univ_castSucc (fun k : Fin (N + 1) ↦ ((tentFun N k t : ℝ) : ℂ) • g (gridPt k))
     rw [hsplit]
@@ -546,41 +436,46 @@ theorem crossedIdToCircle_surjective (A : Type u) [CStarAlgebra A] :
     let k0 : Fin N := ⟨0, hNpos⟩
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k0),
       ← Finset.add_sum_erase _ _ (Finset.mem_univ k0)]
-    have hrest : ∑ k ∈ Finset.univ.erase k0, ψ k (unitToCircle t) • coeff k =
+    have hrest : ∑ k ∈ Finset.univ.erase k0, ψ k (TauCeti.unitToCircle t) • coeff k =
         ∑ k ∈ Finset.univ.erase k0,
-          ((tentFun N ⟨k.1, by omega⟩ t : ℝ) : ℂ) • g (gridPt ⟨k.1, by omega⟩) := by
+          ((tentFun N ⟨k.val, by omega⟩ t : ℝ) : ℂ) • g (gridPt ⟨k.val, by omega⟩) := by
       refine Finset.sum_congr rfl fun k hk ↦ ?_
-      have hkne : k.1 ≠ 0 := fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h)
-      simp only [ψ, circleOfLoop_unitToCircle, hLoop, hkne, ↓reduceIte, coeff]
-      rfl
+      have hkne : k.val ≠ 0 := fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h)
+      simp only [ψ, Path.toCircle_unitToCircle, Path.coe_mk_mk, hLoop, hkne, ↓reduceIte, coeff]
     rw [hrest]
-    have hhead : ψ k0 (unitToCircle t) • coeff k0 =
+    have hhead : ψ k0 (TauCeti.unitToCircle t) • coeff k0 =
         ((tentFun N ⟨0, by omega⟩ t : ℝ) : ℂ) • g (gridPt ⟨0, by omega⟩) +
         ((tentFun N ⟨N, by omega⟩ t : ℝ) : ℂ) • g (gridPt ⟨0, by omega⟩) := by
-      simp only [ψ, circleOfLoop_unitToCircle, hLoop, k0, ↓reduceIte, coeff]
+      simp only [ψ, Path.toCircle_unitToCircle, Path.coe_mk_mk, hLoop, k0, ↓reduceIte, coeff]
       change ((tentFun N ⟨0, by omega⟩ t + tentFun N ⟨N, by omega⟩ t : ℝ) : ℂ) •
         g (gridPt ⟨0, by omega⟩) = _
       rw [Complex.ofReal_add, add_smul]
     rw [hhead]; abel
-  have h1 : ‖crossedIdToCircle A x (unitToCircle t) -
-      ∑ k : Fin N, ψ k (unitToCircle t) • coeff k‖ ≤ ε / 4 := by
+  have h1 : ‖crossedIdToCircle A x (TauCeti.unitToCircle t) -
+      ∑ k : Fin N, ψ k (TauCeti.unitToCircle t) • coeff k‖ ≤ ε / 4 := by
     rw [hval, ← Finset.sum_sub_distrib]
-    calc ‖∑ k : Fin N, (crossedIdToCircle ℂ (p k) (unitToCircle t) • coeff k -
-            ψ k (unitToCircle t) • coeff k)‖
-        ≤ ∑ k : Fin N, ‖(crossedIdToCircle ℂ (p k) (unitToCircle t) -
-            ψ k (unitToCircle t)) • coeff k‖ := by
+    calc ‖∑ k : Fin N, (crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t) • coeff k -
+            ψ k (TauCeti.unitToCircle t) • coeff k)‖
+        ≤ ∑ k : Fin N, ‖(crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t) -
+            ψ k (TauCeti.unitToCircle t)) • coeff k‖ := by
           simpa [sub_smul] using norm_sum_le Finset.univ
-            (fun k : Fin N ↦ (crossedIdToCircle ℂ (p k) (unitToCircle t) -
-              ψ k (unitToCircle t)) • coeff k)
+            (fun k : Fin N ↦ (crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t) -
+              ψ k (TauCeti.unitToCircle t)) • coeff k)
       _ ≤ ∑ k : Fin N, (ε / 4) / (N : ℝ) := by
           refine Finset.sum_le_sum fun k _ ↦ ?_
           rw [norm_smul]
-          have hpt : ‖crossedIdToCircle ℂ (p k) (unitToCircle t) - ψ k (unitToCircle t)‖ ≤
-              ‖crossedIdToCircle ℂ (p k) - ψ k‖ :=
-            ContinuousMap.norm_coe_le_norm (crossedIdToCircle ℂ (p k) - ψ k) (unitToCircle t)
-          have hlt : ‖crossedIdToCircle ℂ (p k) (unitToCircle t) - ψ k (unitToCircle t)‖ ≤
-              (ε / 4) / ((N : ℝ) * (‖coeff k‖ + 1)) := le_trans hpt (le_of_lt (hp k))
-          calc ‖crossedIdToCircle ℂ (p k) (unitToCircle t) - ψ k (unitToCircle t)‖ * ‖coeff k‖
+          have hpt :
+              ‖crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t) -
+                  ψ k (TauCeti.unitToCircle t)‖ ≤
+                ‖crossedIdToCircle ℂ (p k) - ψ k‖ :=
+            ContinuousMap.norm_coe_le_norm (crossedIdToCircle ℂ (p k) - ψ k)
+              (TauCeti.unitToCircle t)
+          have hlt :
+              ‖crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t) -
+                  ψ k (TauCeti.unitToCircle t)‖ ≤
+                (ε / 4) / ((N : ℝ) * (‖coeff k‖ + 1)) := le_trans hpt (le_of_lt (hp k))
+          calc ‖crossedIdToCircle ℂ (p k) (TauCeti.unitToCircle t) -
+                  ψ k (TauCeti.unitToCircle t)‖ * ‖coeff k‖
               ≤ (ε / 4) / ((N : ℝ) * (‖coeff k‖ + 1)) * ‖coeff k‖ :=
                 mul_le_mul_of_nonneg_right hlt (norm_nonneg _)
             _ ≤ (ε / 4) / ((N : ℝ) * (‖coeff k‖ + 1)) * (‖coeff k‖ + 1) :=
@@ -591,7 +486,9 @@ theorem crossedIdToCircle_surjective (A : Type u) [CStarAlgebra A] :
       _ = ε / 4 := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
             mul_div_cancel₀ _ hNposR.ne']
-  have h2 : ‖(∑ k : Fin N, ψ k (unitToCircle t) • coeff k) - f (unitToCircle t)‖ ≤ ε / 4 := by
+  have h2 :
+      ‖(∑ k : Fin N, ψ k (TauCeti.unitToCircle t) • coeff k) -
+          f (TauCeti.unitToCircle t)‖ ≤ ε / 4 := by
     rw [hsum_approx]
     change ‖(∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g (gridPt k)) - g t‖ ≤ ε / 4
     have hgt : g t = ∑ k : Fin (N + 1), ((tentFun N k t : ℝ) : ℂ) • g t := by
@@ -621,15 +518,16 @@ theorem crossedIdToCircle_surjective (A : Type u) [CStarAlgebra A] :
               le_antisymm (not_lt.mp hpos) (tentFun_nonneg N k t)
             rw [h0, zero_mul, zero_mul]
       _ = ε / 4 := by rw [← Finset.sum_mul, sum_tentFun hNpos t, one_mul]
-  change ‖crossedIdToCircle A x (unitToCircle t) - f (unitToCircle t)‖ ≤ ε / 2
-  calc ‖crossedIdToCircle A x (unitToCircle t) - f (unitToCircle t)‖
-      = ‖(crossedIdToCircle A x (unitToCircle t) -
-            ∑ k : Fin N, ψ k (unitToCircle t) • coeff k) +
-          ((∑ k : Fin N, ψ k (unitToCircle t) • coeff k) - f (unitToCircle t))‖ := by
+  change ‖crossedIdToCircle A x (TauCeti.unitToCircle t) - f (TauCeti.unitToCircle t)‖ ≤ ε / 2
+  calc ‖crossedIdToCircle A x (TauCeti.unitToCircle t) - f (TauCeti.unitToCircle t)‖
+      = ‖(crossedIdToCircle A x (TauCeti.unitToCircle t) -
+            ∑ k : Fin N, ψ k (TauCeti.unitToCircle t) • coeff k) +
+          ((∑ k : Fin N, ψ k (TauCeti.unitToCircle t) • coeff k) -
+            f (TauCeti.unitToCircle t))‖ := by
         congr 1; abel
-    _ ≤ ‖crossedIdToCircle A x (unitToCircle t) -
-            ∑ k : Fin N, ψ k (unitToCircle t) • coeff k‖ +
-        ‖(∑ k : Fin N, ψ k (unitToCircle t) • coeff k) - f (unitToCircle t)‖ :=
+    _ ≤ ‖crossedIdToCircle A x (TauCeti.unitToCircle t) -
+            ∑ k : Fin N, ψ k (TauCeti.unitToCircle t) • coeff k‖ +
+        ‖(∑ k : Fin N, ψ k (TauCeti.unitToCircle t) • coeff k) - f (TauCeti.unitToCircle t)‖ :=
         norm_add_le _ _
     _ ≤ ε / 4 + ε / 4 := add_le_add h1 h2
     _ = ε / 2 := by ring
@@ -712,7 +610,7 @@ abbrev ToeplitzKernel (A : Type u) [CStarAlgebra A] : Type u :=
 /-- Inclusion $\mathcal{T}_0(A) \hookrightarrow \mathcal{T}(A, \mathrm{id})$. -/
 noncomputable def toeplitzKernelIncl (A : Type u) [CStarAlgebra A] :
     ToeplitzKernel A →⋆ₙₐ[ℂ] ToeplitzExt A (StarAlgEquiv.refl ℂ A) where
-  toFun x := x.1
+  toFun x := x.val
   map_add' _ _ := rfl
   map_zero' := rfl
   map_mul' _ _ := rfl
@@ -732,7 +630,7 @@ lemma toeplitzKernel_split_exact (A : Type u) [CStarAlgebra A]
     (x : ToeplitzExt A (StarAlgEquiv.refl ℂ A)) :
     (toeplitzIdEvalOne A).toNonUnitalStarAlgHom x = 0 ↔
       x ∈ Set.range (toeplitzKernelIncl A) :=
-  ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.2⟩
+  ⟨fun hx ↦ ⟨⟨x, hx⟩, rfl⟩, fun ⟨y, hy⟩ ↦ hy ▸ y.property⟩
 
 /-- $K_0(\mathcal{T}_0(A)) = 0$ via `NonUnitalK0.map_toeplitzOfA_bijective` and split exactness. -/
 theorem NonUnitalK0.toeplitzKernel_eq_zero (A : Type u) [CStarAlgebra A]
@@ -833,60 +731,67 @@ lemma compactToToeplitzKernel_injective (A : Type u) [CStarAlgebra A] :
   ToeplitzExt.compactEmbedding_injective A (StarAlgEquiv.refl ℂ A) (congrArg Subtype.val h)
 
 /-- Surjection $\mathcal{T}_0(A) \to SA$ sending $x \mapsto \Phi_A(\pi(x)) \circ e^{2\pi i(\cdot)}$
-via `unitToCircle`. -/
+via `TauCeti.unitToCircle`. -/
 noncomputable def toeplitzKernelToSusp (A : Type u) [CStarAlgebra A] :
     ToeplitzKernel A →⋆ₙₐ[ℂ] SuspCStar A where
   toFun x :=
-    ⟨(crossedIdToCircle A (ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) x.1)).comp
-        unitToCircle,
+    ⟨(crossedIdToCircle A (ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) x.val)).comp
+        TauCeti.unitToCircle,
       ⟨by
-        change crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.1) (unitToCircle 0) = 0
-        rw [unitToCircle_zero]
-        have h := DFunLike.congr_fun (toeplitzIdEvalOne_eq_eval_quotient A) x.1
+        change crossedIdToCircle A
+          (ToeplitzExt.quotientMap A _ x.val) (TauCeti.unitToCircle 0) = 0
+        rw [TauCeti.unitToCircle_zero]
+        have h := DFunLike.congr_fun (toeplitzIdEvalOne_eq_eval_quotient A) x.val
         simp only [StarAlgHom.comp_apply, circleEval_apply] at h
-        rw [← h]; exact x.2,
+        rw [← h]; exact x.property,
        by
-        change crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.1) (unitToCircle 1) = 0
-        rw [unitToCircle_one]
-        have h := DFunLike.congr_fun (toeplitzIdEvalOne_eq_eval_quotient A) x.1
+        change crossedIdToCircle A
+          (ToeplitzExt.quotientMap A _ x.val) (TauCeti.unitToCircle 1) = 0
+        rw [TauCeti.unitToCircle_one]
+        have h := DFunLike.congr_fun (toeplitzIdEvalOne_eq_eval_quotient A) x.val
         simp only [StarAlgHom.comp_apply, circleEval_apply] at h
-        rw [← h]; exact x.2⟩⟩
+        rw [← h]; exact x.property⟩⟩
   map_add' x y := Subtype.ext (ContinuousMap.ext fun t ↦ by
-    change crossedIdToCircle A (ToeplitzExt.quotientMap A _ (x.1 + y.1)) (unitToCircle t) =
-      crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.1) (unitToCircle t) +
-      crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.1) (unitToCircle t)
-    simp only [map_add, ContinuousMap.add_apply])
+    change crossedIdToCircle A
+        (ToeplitzExt.quotientMap A _ (x.val + y.val)) (TauCeti.unitToCircle t) =
+      crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.val) (TauCeti.unitToCircle t) +
+      crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.val) (TauCeti.unitToCircle t)
+    simp only [map_add, add_apply])
   map_zero' := Subtype.ext (ContinuousMap.ext fun t ↦ by
-    change crossedIdToCircle A (ToeplitzExt.quotientMap A _ 0) (unitToCircle t) = 0
-    simp only [map_zero, ContinuousMap.zero_apply])
+    change crossedIdToCircle A (ToeplitzExt.quotientMap A _ 0) (TauCeti.unitToCircle t) = 0
+    simp only [map_zero, zero_apply])
   map_mul' x y := Subtype.ext (ContinuousMap.ext fun t ↦ by
-    change crossedIdToCircle A (ToeplitzExt.quotientMap A _ (x.1 * y.1)) (unitToCircle t) =
-      crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.1) (unitToCircle t) *
-      crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.1) (unitToCircle t)
-    simp only [map_mul, ContinuousMap.mul_apply])
+    change crossedIdToCircle A
+        (ToeplitzExt.quotientMap A _ (x.val * y.val)) (TauCeti.unitToCircle t) =
+      crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.val) (TauCeti.unitToCircle t) *
+      crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.val) (TauCeti.unitToCircle t)
+    simp only [map_mul, mul_apply])
   map_smul' c x := Subtype.ext (ContinuousMap.ext fun t ↦ by
-    change crossedIdToCircle A (ToeplitzExt.quotientMap A _ (c • x.1)) (unitToCircle t) =
-      c • crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.1) (unitToCircle t)
-    simp only [map_smul, ContinuousMap.smul_apply])
+    change crossedIdToCircle A
+        (ToeplitzExt.quotientMap A _ (c • x.val)) (TauCeti.unitToCircle t) =
+      c • crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.val) (TauCeti.unitToCircle t)
+    simp only [map_smul, smul_apply])
   map_star' x := Subtype.ext (ContinuousMap.ext fun t ↦ by
-    change crossedIdToCircle A (ToeplitzExt.quotientMap A _ (star x.1)) (unitToCircle t) =
-      star (crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.1) (unitToCircle t))
+    change crossedIdToCircle A
+        (ToeplitzExt.quotientMap A _ (star x.val)) (TauCeti.unitToCircle t) =
+      star (crossedIdToCircle A (ToeplitzExt.quotientMap A _ x.val) (TauCeti.unitToCircle t))
     simp only [map_star, ContinuousMap.star_apply])
 
 /-- The canonical homomorphism `toeplitzKernelToSusp A : 𝒯₀(A) → SA` is surjective. -/
 lemma toeplitzKernelToSusp_surjective (A : Type u) [CStarAlgebra A] :
     Function.Surjective (toeplitzKernelToSusp A) := by
   intro g
-  have hg01 : g.1 0 = g.1 1 := by rw [g.2.1, g.2.2]
-  obtain ⟨y, hy⟩ := crossedIdToCircle_surjective A (circleOfLoop g.1 hg01)
+  let γ : Path (0 : A) 0 := ⟨g.val, g.property.1, g.property.2⟩
+  obtain ⟨y, hy⟩ := crossedIdToCircle_surjective A γ.toCircle
   obtain ⟨x, hx⟩ := ToeplitzExt.quotientMap_surjective A (StarAlgEquiv.refl ℂ A) y
   have hx0 : toeplitzIdEvalOne A x = 0 := by
     rw [toeplitzIdEvalOne_eq_eval_quotient]
     change crossedIdToCircle A (ToeplitzExt.quotientMap A _ x) 1 = 0
-    rw [hx, hy, circleOfLoop_one, g.2.1]
+    rw [hx, hy, Path.toCircle_one]
   refine ⟨⟨x, hx0⟩, Subtype.ext (ContinuousMap.ext fun t ↦ ?_)⟩
-  change crossedIdToCircle A (ToeplitzExt.quotientMap A _ x) (unitToCircle t) = g.1 t
-  rw [hx, hy, circleOfLoop_unitToCircle]
+  change crossedIdToCircle A (ToeplitzExt.quotientMap A _ x) (TauCeti.unitToCircle t) = g.val t
+  rw [hx, hy, Path.toCircle_unitToCircle]
+  rfl
 
 /-- Exactness of $0 \to \mathcal{K} \otimes A \to \mathcal{T}_0(A) \to SA \to 0$ at
 $\mathcal{T}_0(A)$: the kernel of `toeplitzKernelToSusp A` equals the range of
@@ -896,19 +801,20 @@ lemma toeplitzKernel_exact (A : Type u) [CStarAlgebra A] (x : ToeplitzKernel A) 
   constructor
   · intro hx
     have hphi : crossedIdToCircle A
-        (ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) x.1) = 0 := by
+        (ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) x.val) = 0 := by
       refine ContinuousMap.ext fun z ↦ ?_
-      obtain ⟨t, rfl⟩ := unitToCircle_surjective z
+      obtain ⟨t, rfl⟩ := TauCeti.unitToCircle_surjective z
       exact congrFun (congrArg DFunLike.coe (congrArg Subtype.val hx)) t
-    have hq0 : ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) x.1 = 0 :=
+    have hq0 : ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) x.val = 0 :=
       crossedIdToCircle_injective A (by rw [hphi, map_zero])
     obtain ⟨k, hk⟩ :=
-      (ToeplitzExt.ker_quotientMap_eq_range_compactEmbedding A (StarAlgEquiv.refl ℂ A) x.1).mp hq0
+      (ToeplitzExt.ker_quotientMap_eq_range_compactEmbedding A (StarAlgEquiv.refl ℂ A) x.val).mp hq0
     exact ⟨k, Subtype.ext hk⟩
   · rintro ⟨k, rfl⟩
     refine Subtype.ext (ContinuousMap.ext fun t ↦ ?_)
     change crossedIdToCircle A
-      (ToeplitzExt.quotientMap A _ (ToeplitzExt.compactEmbedding A _ k)) (unitToCircle t) = 0
+      (ToeplitzExt.quotientMap A _ (ToeplitzExt.compactEmbedding A _ k))
+      (TauCeti.unitToCircle t) = 0
     have hq : ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A)
         (ToeplitzExt.compactEmbedding A (StarAlgEquiv.refl ℂ A) k) = 0 :=
       DFunLike.congr_fun
@@ -920,14 +826,14 @@ private noncomputable def toeplitzKernelMap {A B : Type u} [CStarAlgebra A] [CSt
     (f : A →⋆ₐ[ℂ] B) : ToeplitzKernel A →⋆ₙₐ[ℂ] ToeplitzKernel B where
   toFun x :=
     ⟨ToeplitzExt.map (α := StarAlgEquiv.refl ℂ A) (β := StarAlgEquiv.refl ℂ B)
-        f (starAlgEquiv_refl_comm f) x.1,
+        f (starAlgEquiv_refl_comm f) x.val,
       by
         change toeplitzIdEvalOne B
           (ToeplitzExt.map (α := StarAlgEquiv.refl ℂ A) (β := StarAlgEquiv.refl ℂ B)
-            f (starAlgEquiv_refl_comm f) x.1) = 0
-        have h := DFunLike.congr_fun (toeplitzIdEvalOne_natural f) x.1
+            f (starAlgEquiv_refl_comm f) x.val) = 0
+        have h := DFunLike.congr_fun (toeplitzIdEvalOne_natural f) x.val
         simp only [StarAlgHom.comp_apply] at h
-        rw [h, x.2, map_zero]⟩
+        rw [h, x.property, map_zero]⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_zero' := Subtype.ext (map_zero _)
   map_mul' _ _ := Subtype.ext (map_mul _ _ _)
@@ -1003,23 +909,24 @@ theorem bottEquivUnital_natural {A B : Type u} [CStarAlgebra A] [CStarAlgebra B]
       (ToeplitzExt.map_comp_compactEmbedding (α := StarAlgEquiv.refl ℂ A)
         (β := StarAlgEquiv.refl ℂ B) f (starAlgEquiv_refl_comm f)) k))
     (fun y ↦ Subtype.ext (ContinuousMap.ext fun t ↦ ?_)) x
-  change f (crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.1) (unitToCircle t)) =
+  change f (crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.val) (TauCeti.unitToCircle t)) =
     crossedIdToCircle B
       (ToeplitzExt.quotientMap B _
         (ToeplitzExt.map (α := StarAlgEquiv.refl ℂ A) (β := StarAlgEquiv.refl ℂ B)
-          f (starAlgEquiv_refl_comm f) y.1)) (unitToCircle t)
+          f (starAlgEquiv_refl_comm f) y.val)) (TauCeti.unitToCircle t)
   have h1 := DFunLike.congr_fun
     (ToeplitzExt.quotientMap_comp_map (α := StarAlgEquiv.refl ℂ A)
-      (β := StarAlgEquiv.refl ℂ B) f (starAlgEquiv_refl_comm f)) y.1
+      (β := StarAlgEquiv.refl ℂ B) f (starAlgEquiv_refl_comm f)) y.val
   have h2 := DFunLike.congr_fun (circleMap_comp_crossedIdToCircle f)
-    (ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) y.1)
-  have h3 := congrArg (fun g : C(Circle, B) ↦ g (unitToCircle t)) h2
-  change f (crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.1) (unitToCircle t)) =
+    (ToeplitzExt.quotientMap A (StarAlgEquiv.refl ℂ A) y.val)
+  have h3 := congrArg (fun g : C(Circle, B) ↦ g (TauCeti.unitToCircle t)) h2
+  change f (crossedIdToCircle A (ToeplitzExt.quotientMap A _ y.val) (TauCeti.unitToCircle t)) =
     crossedIdToCircle B
       (IntCrossedProduct.map (α := StarAlgEquiv.refl ℂ A) (β := StarAlgEquiv.refl ℂ B)
-        f (starAlgEquiv_refl_comm f) (ToeplitzExt.quotientMap A _ y.1)) (unitToCircle t) at h3
+        f (starAlgEquiv_refl_comm f) (ToeplitzExt.quotientMap A _ y.val))
+      (TauCeti.unitToCircle t) at h3
   rw [h3]
-  exact congrArg (fun u ↦ crossedIdToCircle B u (unitToCircle t)) h1.symm
+  exact congrArg (fun u ↦ crossedIdToCircle B u (TauCeti.unitToCircle t)) h1.symm
 
 end UnitalBott
 
@@ -1030,22 +937,6 @@ section NonUnitalBott
 /-- Universe-`u` copy of `ℂ` as `PUnit.{u + 1} →ᵇ ℂ`, keeping all algebras in the split
 unitization sequence in the same universe `u`. -/
 abbrev ScalarCStar : Type u := BoundedContinuousFunction PUnit.{u + 1} ℂ
-
-/-- Non-unital inclusion $A \hookrightarrow \widetilde{A}$. -/
-def unitizationInr (A : Type u) [NonUnitalCStarAlgebra A] :
-    A →⋆ₙₐ[ℂ] Unitization ℂ A where
-  toFun a := (a : Unitization ℂ A)
-  map_add' := Unitization.inr_add ℂ
-  map_zero' := Unitization.inr_zero ℂ
-  map_mul' := Unitization.inr_mul ℂ
-  map_smul' := Unitization.inr_smul ℂ
-  map_star' := Unitization.inr_star
-
-/-- The canonical non-unital inclusion `unitizationInr A : A →⋆ₙₐ[ℂ] Unitization ℂ A` is
-injective. -/
-lemma unitizationInr_injective (A : Type u) [NonUnitalCStarAlgebra A] :
-    Function.Injective (unitizationInr A) :=
-  Unitization.inr_injective (R := ℂ)
 
 /-- Unital scalar projection $\widetilde{A} \to \mathbb{C}_u$. -/
 noncomputable def unitFstLift (A : Type u) [NonUnitalCStarAlgebra A] :
@@ -1095,7 +986,8 @@ lemma unitFstLift_unitInlLift (A : Type u) [NonUnitalCStarAlgebra A] (f : Scalar
 /-- Exactness of the split unitization sequence
 $0 \to A \to \widetilde{A} \to \mathbb{C}_u \to 0$ at $\widetilde{A}$. -/
 lemma unitFstLift_exact (A : Type u) [NonUnitalCStarAlgebra A] (x : Unitization ℂ A) :
-    (unitFstLift A).toNonUnitalStarAlgHom x = 0 ↔ x ∈ Set.range (unitizationInr A) := by
+    (unitFstLift A).toNonUnitalStarAlgHom x = 0 ↔
+      x ∈ Set.range (Unitization.inrNonUnitalStarAlgHom ℂ A) := by
   constructor
   · intro hx
     have hfst : x.fst = 0 := congrArg (fun f : ScalarCStar.{u} ↦ f PUnit.unit) hx
@@ -1116,24 +1008,25 @@ lemma unitFstLift_comp_starMap {A B : Type u} [NonUnitalCStarAlgebra A]
   change (Unitization.starMap φ (a : Unitization ℂ A)).fst = ((a : Unitization ℂ A)).fst
   rw [Unitization.starMap_inr, Unitization.fst_inr, Unitization.fst_inr]
 
-/-- Naturality of the inclusion `unitizationInr` under `Unitization.starMap`. -/
+/-- Naturality of the inclusion `Unitization.inrNonUnitalStarAlgHom` under `Unitization.starMap`. -/
 lemma starMap_comp_unitizationInr {A B : Type u} [NonUnitalCStarAlgebra A]
     [NonUnitalCStarAlgebra B] (φ : A →⋆ₙₐ[ℂ] B) :
-    (Unitization.starMap φ).toNonUnitalStarAlgHom.comp (unitizationInr A) =
-      (unitizationInr B).comp φ :=
+    (Unitization.starMap φ).toNonUnitalStarAlgHom.comp (Unitization.inrNonUnitalStarAlgHom ℂ A) =
+      (Unitization.inrNonUnitalStarAlgHom ℂ B).comp φ :=
   NonUnitalStarAlgHom.ext fun a ↦ Unitization.starMap_inr φ a
 
 /-- The unital Bott map on `Unitization ℂ A` sends the image of `K₁(SA)` into the image of
-`K₀(A)` under `unitizationInr A`. -/
+`K₀(A)` under `Unitization.inrNonUnitalStarAlgHom ℂ A`. -/
 lemma bottEquivUnital_maps_suspInr_into_range (A : Type u) [NonUnitalCStarAlgebra A]
     (x : NonUnitalK1 (SuspCStar A)) :
-    bottEquivUnital (Unitization ℂ A) (NonUnitalK1.map (SuspCStar.map (unitizationInr A)) x) ∈
-      Set.range (NonUnitalK0.map (unitizationInr A)) := by
-  let jA := unitizationInr A
+    bottEquivUnital (Unitization ℂ A)
+        (NonUnitalK1.map (SuspCStar.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) x) ∈
+      Set.range (NonUnitalK0.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) := by
+  let jA := Unitization.inrNonUnitalStarAlgHom ℂ A
   let qA := (unitFstLift A).toNonUnitalStarAlgHom
   let sA := (unitInlLift A).toNonUnitalStarAlgHom
   rw [← NonUnitalK0.splitExact_ker_eq_range (j := jA) (q := qA) (s := sA)
-    (unitizationInr_injective A) (unitFstLift_unitInlLift A) (unitFstLift_exact A)]
+    (Unitization.inr_injective (R := ℂ)) (unitFstLift_unitInlLift A) (unitFstLift_exact A)]
   rw [bottEquivUnital_natural (unitFstLift A)]
   have hcomp : (SuspCStar.map qA).comp (SuspCStar.map jA) = 0 := by
     rw [← SuspCStar.map_comp]
@@ -1141,37 +1034,31 @@ lemma bottEquivUnital_maps_suspInr_into_range (A : Type u) [NonUnitalCStarAlgebr
       NonUnitalStarAlgHom.ext fun a ↦ (unitFstLift_exact A _).mpr ⟨a, rfl⟩
     rw [h0]
     exact NonUnitalStarAlgHom.ext fun _ ↦ Subtype.ext (ContinuousMap.ext fun _ ↦ rfl)
-  rw [← AddMonoidHom.comp_apply, ← NonUnitalK1.map_comp, hcomp]
-  have hmap0 : NonUnitalK1.map (0 : SuspCStar A →⋆ₙₐ[ℂ] SuspCStar ScalarCStar.{u}) x = 0 := by
-    let _ : PartialOrder (Unitization ℂ (SuspCStar A)) := CStarAlgebra.spectralOrder _
-    let _ : StarOrderedRing (Unitization ℂ (SuspCStar A)) := CStarAlgebra.spectralOrderedRing _
-    let y : K1Group (Unitization ℂ (SuspCStar A)) := x
-    change K1Group.map (Unitization.starMap (0 : SuspCStar A →⋆ₙₐ[ℂ] SuspCStar ScalarCStar.{u}))
-      y = 0
-    rw [starMap_zero_eq, K1Group.map_comp, AddMonoidHom.comp_apply,
-      NonUnitalK1.k1Group_complex_eq_zero (K1Group.map (unitizationFst (SuspCStar A)) y), map_zero]
-  rw [hmap0, map_zero]
+  rw [← AddMonoidHom.comp_apply, ← NonUnitalK1.map_comp, hcomp, NonUnitalK1.map_zero_hom,
+    AddMonoidHom.zero_apply, map_zero]
 
 /-- The inverse unital Bott map on `Unitization ℂ A` sends the image of `K₀(A)` into the image of
-`K₁(SA)` under `SuspCStar.map (unitizationInr A)`. -/
+`K₁(SA)` under `SuspCStar.map (Unitization.inrNonUnitalStarAlgHom ℂ A)`. -/
 lemma bottEquivUnital_symm_maps_inr_into_range (A : Type u) [NonUnitalCStarAlgebra A]
     (y : NonUnitalK0 A) :
-    (bottEquivUnital (Unitization ℂ A)).symm (NonUnitalK0.map (unitizationInr A) y) ∈
-      Set.range (NonUnitalK1.map (SuspCStar.map (unitizationInr A))) := by
-  let jA := unitizationInr A
+    (bottEquivUnital (Unitization ℂ A)).symm
+        (NonUnitalK0.map (Unitization.inrNonUnitalStarAlgHom ℂ A) y) ∈
+      Set.range (NonUnitalK1.map (SuspCStar.map (Unitization.inrNonUnitalStarAlgHom ℂ A))) := by
+  let jA := Unitization.inrNonUnitalStarAlgHom ℂ A
   let qA := (unitFstLift A).toNonUnitalStarAlgHom
   let sA := (unitInlLift A).toNonUnitalStarAlgHom
   have hsecS : ∀ g : SuspCStar ScalarCStar.{u},
       SuspCStar.map qA (SuspCStar.map sA g) = g := fun g ↦
-    Subtype.ext (ContinuousMap.ext fun t ↦ unitFstLift_unitInlLift A (g.1 t))
+    Subtype.ext (ContinuousMap.ext fun t ↦ unitFstLift_unitInlLift A (g.val t))
   rw [← NonUnitalK1.splitExact_ker_eq_range
     (j := SuspCStar.map jA) (q := SuspCStar.map qA) (s := SuspCStar.map sA)
-    (SuspCStar.map_injective (unitizationInr_injective A))
-    hsecS (SuspCStar.exact (unitizationInr_injective A) (unitFstLift_exact A))]
+    (SuspCStar.map_injective (Unitization.inr_injective (R := ℂ)))
+    hsecS (SuspCStar.exact (Unitization.inr_injective (R := ℂ)) (unitFstLift_exact A))]
   apply (bottEquivUnital ScalarCStar.{u}).injective
   rw [map_zero, ← bottEquivUnital_natural (unitFstLift A), AddEquiv.apply_symm_apply]
   exact (NonUnitalK0.splitExact_ker_eq_range (j := jA) (q := qA) (s := sA)
-    (unitizationInr_injective A) (unitFstLift_unitInlLift A) (unitFstLift_exact A) _).mpr ⟨y, rfl⟩
+    (Unitization.inr_injective (R := ℂ)) (unitFstLift_unitInlLift A)
+    (unitFstLift_exact A) _).mpr ⟨y, rfl⟩
 
 /-- Underlying function of the general Bott periodicity isomorphism `bottEquiv`. -/
 noncomputable def bottEquivFun (A : Type u) [NonUnitalCStarAlgebra A]
@@ -1179,24 +1066,24 @@ noncomputable def bottEquivFun (A : Type u) [NonUnitalCStarAlgebra A]
   Classical.choose (bottEquivUnital_maps_suspInr_into_range A x)
 
 /-- Compatibility of `bottEquivFun A` with `bottEquivUnital (Unitization ℂ A)` along
-`unitizationInr A`. -/
+`Unitization.inrNonUnitalStarAlgHom ℂ A`. -/
 lemma unitizationInr_bottEquivFun (A : Type u) [NonUnitalCStarAlgebra A]
     (x : NonUnitalK1 (SuspCStar A)) :
-    NonUnitalK0.map (unitizationInr A) (bottEquivFun A x) =
+    NonUnitalK0.map (Unitization.inrNonUnitalStarAlgHom ℂ A) (bottEquivFun A x) =
       bottEquivUnital (Unitization ℂ A)
-        (NonUnitalK1.map (SuspCStar.map (unitizationInr A)) x) :=
+        (NonUnitalK1.map (SuspCStar.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) x) :=
   Classical.choose_spec (bottEquivUnital_maps_suspInr_into_range A x)
 
 /-- **General Bott periodicity isomorphism** $\beta_A : K_1(SA) \simeq_+ K_0(A)$ for every
 (possibly non-unital) complex $C^*$-algebra `A`. -/
 noncomputable def bottEquiv (A : Type u) [NonUnitalCStarAlgebra A] :
     NonUnitalK1 (SuspCStar A) ≃+ NonUnitalK0 A := by
-  let jA := unitizationInr A
+  let jA := Unitization.inrNonUnitalStarAlgHom ℂ A
   let qA := (unitFstLift A).toNonUnitalStarAlgHom
   let sA := (unitInlLift A).toNonUnitalStarAlgHom
   have hinj0 : Function.Injective (NonUnitalK0.map jA) :=
     NonUnitalK0.splitExact_injective (j := jA) (q := qA) (s := sA)
-      (unitizationInr_injective A) (unitFstLift_unitInlLift A) (unitFstLift_exact A)
+      (Unitization.inr_injective (R := ℂ)) (unitFstLift_unitInlLift A) (unitFstLift_exact A)
   let toFun : NonUnitalK1 (SuspCStar A) →+ NonUnitalK0 A :=
     { toFun := bottEquivFun A
       map_zero' := hinj0 (by rw [unitizationInr_bottEquivFun, map_zero, map_zero, map_zero])
@@ -1205,12 +1092,12 @@ noncomputable def bottEquiv (A : Type u) [NonUnitalCStarAlgebra A] :
           unitizationInr_bottEquivFun, map_add, map_add]) }
   have hsecS : ∀ g : SuspCStar ScalarCStar.{u},
       SuspCStar.map qA (SuspCStar.map sA g) = g := fun g ↦
-    Subtype.ext (ContinuousMap.ext fun t ↦ unitFstLift_unitInlLift A (g.1 t))
+    Subtype.ext (ContinuousMap.ext fun t ↦ unitFstLift_unitInlLift A (g.val t))
   have hinj1 : Function.Injective (NonUnitalK1.map (SuspCStar.map jA)) :=
     NonUnitalK1.splitExact_injective
       (j := SuspCStar.map jA) (q := SuspCStar.map qA) (s := SuspCStar.map sA)
-      (SuspCStar.map_injective (unitizationInr_injective A)) hsecS
-      (SuspCStar.exact (unitizationInr_injective A) (unitFstLift_exact A))
+      (SuspCStar.map_injective (Unitization.inr_injective (R := ℂ))) hsecS
+      (SuspCStar.exact (Unitization.inr_injective (R := ℂ)) (unitFstLift_exact A))
   have hbij : Function.Bijective toFun := by
     constructor
     · refine (injective_iff_map_eq_zero toFun).mpr fun x hx ↦ ?_
@@ -1230,12 +1117,12 @@ noncomputable def bottEquiv (A : Type u) [NonUnitalCStarAlgebra A] :
   exact AddEquiv.ofBijective toFun hbij
 
 /-- Compatibility of the general Bott isomorphism `bottEquiv A` with
-`bottEquivUnital (Unitization ℂ A)` along `unitizationInr A`. -/
+`bottEquivUnital (Unitization ℂ A)` along `Unitization.inrNonUnitalStarAlgHom ℂ A`. -/
 lemma unitizationInr_bottEquiv (A : Type u) [NonUnitalCStarAlgebra A]
     (x : NonUnitalK1 (SuspCStar A)) :
-    NonUnitalK0.map (unitizationInr A) (bottEquiv A x) =
+    NonUnitalK0.map (Unitization.inrNonUnitalStarAlgHom ℂ A) (bottEquiv A x) =
       bottEquivUnital (Unitization ℂ A)
-        (NonUnitalK1.map (SuspCStar.map (unitizationInr A)) x) :=
+        (NonUnitalK1.map (SuspCStar.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) x) :=
   unitizationInr_bottEquivFun A x
 
 /-- **Naturality of Bott periodicity**: $K_0(\varphi) \circ \beta_A = \beta_B \circ K_1(S\varphi)$
@@ -1244,18 +1131,18 @@ theorem bottEquiv_natural {A B : Type u} [NonUnitalCStarAlgebra A] [NonUnitalCSt
     (φ : A →⋆ₙₐ[ℂ] B) (x : NonUnitalK1 (SuspCStar A)) :
     NonUnitalK0.map φ (bottEquiv A x) =
       bottEquiv B (NonUnitalK1.map (SuspCStar.map φ) x) := by
-  let jB := unitizationInr B
+  let jB := Unitization.inrNonUnitalStarAlgHom ℂ B
   let qB := (unitFstLift B).toNonUnitalStarAlgHom
   let sB := (unitInlLift B).toNonUnitalStarAlgHom
   apply NonUnitalK0.splitExact_injective (j := jB) (q := qB) (s := sB)
-    (unitizationInr_injective B) (unitFstLift_unitInlLift B) (unitFstLift_exact B)
+    (Unitization.inr_injective (R := ℂ)) (unitFstLift_unitInlLift B) (unitFstLift_exact B)
   rw [unitizationInr_bottEquiv, ← AddMonoidHom.comp_apply, ← NonUnitalK0.map_comp,
     ← starMap_comp_unitizationInr φ, NonUnitalK0.map_comp, AddMonoidHom.comp_apply,
     unitizationInr_bottEquiv, bottEquivUnital_natural (Unitization.starMap φ)]
   congr 1
   have hS : (SuspCStar.map (Unitization.starMap φ).toNonUnitalStarAlgHom).comp
-      (SuspCStar.map (unitizationInr A)) =
-      (SuspCStar.map (unitizationInr B)).comp (SuspCStar.map φ) := by
+      (SuspCStar.map (Unitization.inrNonUnitalStarAlgHom ℂ A)) =
+      (SuspCStar.map (Unitization.inrNonUnitalStarAlgHom ℂ B)).comp (SuspCStar.map φ) := by
     rw [← SuspCStar.map_comp, ← SuspCStar.map_comp, starMap_comp_unitizationInr φ]
   rw [← AddMonoidHom.comp_apply, ← AddMonoidHom.comp_apply,
     ← NonUnitalK1.map_comp, ← NonUnitalK1.map_comp, hS]

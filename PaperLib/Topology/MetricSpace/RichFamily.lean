@@ -49,6 +49,11 @@ theorems are proved under standard Lean axioms.
   `Submodule.exists_mem_qSpanSet_norm_sub_lt`, `Submodule.closure_qSpanSet`,
   `Submodule.isSeparable_topologicalClosure_span`: countable rational linear combinations and
   density in the topological closure of the real linear span.
+
+## References
+
+* M. Fabian, A. Ioffe, J. P. Revalski, *A general scheme for separably reducible properties*,
+  arXiv:2205.01599 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -70,16 +75,16 @@ private lemma exists_monotone_nat_mem_unpair {α ι : Type*} [Preorder α] {P : 
   classical
   let step : ∀ n : ℕ, { a : α // a ∈ ℛ (e n.unpair.1) } →
       { a : α // a ∈ ℛ (e (n + 1).unpair.1) } := fun n prev ↦
-    let h := hex (e (n + 1).unpair.1) (hP (e n.unpair.1) prev.2)
+    let h := hex (e (n + 1).unpair.1) (hP (e n.unpair.1) prev.property)
     ⟨h.choose, h.choose_spec.1⟩
   have hstep_le : ∀ (n : ℕ) (prev : { a : α // a ∈ ℛ (e n.unpair.1) }),
-      prev.1 ≤ (step n prev).1 := fun n prev ↦
-    (hex (e (n + 1).unpair.1) (hP (e n.unpair.1) prev.2)).choose_spec.2
+      prev.val ≤ (step n prev).val := fun n prev ↦
+    (hex (e (n + 1).unpair.1) (hP (e n.unpair.1) prev.property)).choose_spec.2
   let h0 := hex (e (0 : ℕ).unpair.1) ha₀
   let seq : ∀ n : ℕ, { a : α // a ∈ ℛ (e n.unpair.1) } :=
     Nat.rec ⟨h0.choose, h0.choose_spec.1⟩ step
-  refine ⟨fun n ↦ (seq n).1, monotone_nat_of_le_succ fun n ↦ hstep_le n (seq n),
-    h0.choose_spec.2, fun n ↦ (seq n).2⟩
+  refine ⟨fun n ↦ (seq n).val, monotone_nat_of_le_succ fun n ↦ hstep_le n (seq n),
+    h0.choose_spec.2, fun n ↦ (seq n).property⟩
 
 end DiagonalHelpers
 
@@ -385,11 +390,11 @@ theorem IsRichSubspaceFamily.inter {ℛ₁ ℛ₂ : Set (Submodule ℝ E)} (h₁
 /-- The set of all finite `ℚ`-linear combinations of elements of a subset `B` of a real seminormed
 space `E`. -/
 def qSpanSet (B : Set E) : Set E :=
-  Set.range fun f : B →₀ ℚ ↦ f.sum fun x q ↦ (q : ℝ) • x.1
+  Set.range fun f : B →₀ ℚ ↦ f.sum fun x q ↦ (q : ℝ) • x.val
 
 /-- Definitional equality for `qSpanSet`. -/
 lemma qSpanSet_def (B : Set E) :
-    qSpanSet B = Set.range fun f : B →₀ ℚ ↦ f.sum fun x q ↦ (q : ℝ) • x.1 :=
+    qSpanSet B = Set.range fun f : B →₀ ℚ ↦ f.sum fun x q ↦ (q : ℝ) • x.val :=
   Eq.refl _
 
 /-- If `B` is countable, then the set `qSpanSet B` of finite `ℚ`-linear combinations over `B` is
@@ -408,7 +413,7 @@ lemma qSpanSet_mono {B₁ B₂ : Set E} (h : B₁ ⊆ B₂) : qSpanSet B₁ ⊆ 
 /-- Every finite `ℚ`-linear combination of elements of `B` belongs to `Submodule.span ℝ B`. -/
 lemma qSpanSet_subset_span (B : Set E) : qSpanSet B ⊆ (Submodule.span ℝ B : Set E) := by
   rintro _ ⟨f, rfl⟩
-  exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span x.2)
+  exact Submodule.sum_mem _ fun x _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span x.property)
 
 /-- Every vector in the topological closure of `Submodule.span ℝ B` can be approximated arbitrarily
 closely in seminorm by elements of `qSpanSet B`. -/
@@ -422,30 +427,30 @@ theorem exists_mem_qSpanSet_norm_sub_lt {B : Set E} {x : E}
   obtain ⟨c, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hu_span
   let η : ℝ := (ε / 2) / ((c.support.card : ℝ) + 1)
   have hη : 0 < η := div_pos (half_pos hε) (by positivity)
-  choose q hq using fun i : B ↦ show ∃ q : ℚ, |((q : ℝ) - c i)| * ‖i.1‖ < η by
-    by_cases hi : ‖i.1‖ = 0
+  choose q hq using fun i : B ↦ show ∃ q : ℚ, |((q : ℝ) - c i)| * ‖i.val‖ < η by
+    by_cases hi : ‖i.val‖ = 0
     · exact ⟨0, by simp [hi, hη]⟩
-    · have hpos : 0 < ‖i.1‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hi)
+    · have hpos : 0 < ‖i.val‖ := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hi)
       obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (sub_lt_self (c i) (div_pos hη hpos))
       exact ⟨q, (lt_div_iff₀ hpos).mp (abs_lt.mpr ⟨by linarith, by linarith⟩)⟩
   let qf : B →₀ ℚ := Finsupp.onFinset c.support (fun i ↦ if i ∈ c.support then q i else 0)
     fun i hi ↦ by by_contra h; simp [h] at hi
-  refine ⟨qf.sum fun i r ↦ (r : ℝ) • i.1, ⟨qf, rfl⟩, ?_⟩
+  refine ⟨qf.sum fun i r ↦ (r : ℝ) • i.val, ⟨qf, rfl⟩, ?_⟩
   rw [← dist_eq_norm]
-  refine (dist_triangle x (c.sum fun i r ↦ r • i.1) _).trans_lt ?_
-  have hsub : (qf.sum fun i r ↦ (r : ℝ) • i.1) - (c.sum fun i r ↦ r • i.1) =
-      ∑ i ∈ c.support, (((q i : ℝ) - c i) • i.1) := by
+  refine (dist_triangle x (c.sum fun i r ↦ r • i.val) _).trans_lt ?_
+  have hsub : (qf.sum fun i r ↦ (r : ℝ) • i.val) - (c.sum fun i r ↦ r • i.val) =
+      ∑ i ∈ c.support, (((q i : ℝ) - c i) • i.val) := by
     rw [Finsupp.sum_of_support_subset _ Finsupp.support_onFinset_subset _ (by simp),
       Finsupp.sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i hi ↦ by
       simp only [Finsupp.onFinset_apply, hi, ↓reduceIte, sub_smul]
-  have hdiff : dist (c.sum fun i r ↦ r • i.1) (qf.sum fun i r ↦ (r : ℝ) • i.1) < ε / 2 := by
+  have hdiff : dist (c.sum fun i r ↦ r • i.val) (qf.sum fun i r ↦ (r : ℝ) • i.val) < ε / 2 := by
     rw [dist_comm, dist_eq_norm, hsub]
-    have h1 : ‖∑ i ∈ c.support, ((q i : ℝ) - c i) • i.1‖ ≤
-        ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.1‖ :=
-      (norm_sum_le c.support fun i ↦ ((q i : ℝ) - c i) • i.1).trans_eq
+    have h1 : ‖∑ i ∈ c.support, ((q i : ℝ) - c i) • i.val‖ ≤
+        ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.val‖ :=
+      (norm_sum_le c.support fun i ↦ ((q i : ℝ) - c i) • i.val).trans_eq
         (by simp [norm_smul, Real.norm_eq_abs])
-    have h2 : ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.1‖ ≤ (c.support.card : ℝ) * η := by
+    have h2 : ∑ i ∈ c.support, |(q i : ℝ) - c i| * ‖i.val‖ ≤ (c.support.card : ℝ) * η := by
       simpa using Finset.sum_le_sum fun i (_ : i ∈ c.support) ↦ (hq i).le
     have hlt : (c.support.card : ℝ) * η < ((c.support.card : ℝ) + 1) * η := by nlinarith
     exact (h1.trans h2).trans_lt (hlt.trans_eq (by dsimp [η]; field_simp))

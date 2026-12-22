@@ -70,6 +70,8 @@ All results are proved under standard Lean axioms.
   Proc. Sympos. Pure Math. XV, Amer. Math. Soc. (1970), 45–94.
 * R. S. Palais, *On the homotopy type of certain groups of operators*, Topology 3 (1965), 271–279.
 * K. K. Mukherjea, *Cohomology theory for Banach manifolds*, J. Math. Mech. 19 (1970), 731–744.
+* Ahmad Reza Haj Saeedi Sadegh, Jody Trout, *Fredholm $Δ$-Filtrations of Fredholm Groups*,
+  arXiv:2608.15823 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,13 +122,13 @@ private lemma isBoundedBilinearMap_compLeftL (P : NormedPerturbationClass 𝕜 E
     intro A x
     have h := P.exists_bilateral_le.choose_spec.2 A (1 : E →L[𝕜] E) x.toSub
     have hsub : (P.compLeftL A x).toSub =
-        ⟨(A.comp x.toSub.1).comp 1, P.comp_right_mem 1 (P.comp_left_mem A x.toSub.2)⟩ := by
+        ⟨(A.comp x.toSub.val).comp 1, P.comp_right_mem 1 (P.comp_left_mem A x.toSub.property)⟩ := by
       ext v
       simp [Carrier.toSub_coe, toCLM_compLeftL]
     have hnorm : ‖P.compLeftL A x‖ ≤
         P.exists_bilateral_le.choose * ‖A‖ * ‖(1 : E →L[𝕜] E)‖ * ‖x‖ := by
       rw [Carrier.norm_def, Carrier.norm_def, hsub]
-      calc P.classNorm ⟨(A.comp x.toSub.1).comp 1, _⟩
+      calc P.classNorm ⟨(A.comp x.toSub.val).comp 1, _⟩
           ≤ P.exists_bilateral_le.choose * ‖A‖ * P.classNorm x.toSub *
               ‖(1 : E →L[𝕜] E)‖ := h
         _ = P.exists_bilateral_le.choose * ‖A‖ * ‖(1 : E →L[𝕜] E)‖ * P.classNorm x.toSub := by
@@ -441,7 +443,7 @@ private lemma exists_isUnit_add_finiteRange_of_weyl {A : E →L[𝕜] E}
     pkg.decCodom.X₀.subtypeL ∘L (e₀ : pkg.decDom.X₀ →L[𝕜] pkg.decCodom.X₀) ∘L π₀
   have hR₀ : LinearMap.range R₀.toLinearMap ≤ pkg.decCodom.X₀ := by
     rintro _ ⟨x, rfl⟩
-    exact (e₀ (π₀ x)).2
+    exact (e₀ (π₀ x)).property
   have : FiniteDimensional 𝕜 (LinearMap.range (-R₀).toLinearMap) := by
     rw [toLinearMap_neg, LinearMap.range_neg]
     exact Submodule.finiteDimensional_of_le hR₀
@@ -498,17 +500,17 @@ private def subbundleProj [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E)
     (V : Submodule 𝕜 (P.Carrier ⧸ finiteRankClosure P)) :
     TopCat.of {T : P.FredholmGroup | quotientMkL P T.toOffset ∈ V} ⟶ TopCat.of V :=
   TopCat.ofHom
-    ⟨fun T ↦ ⟨quotientMkL P T.1.toOffset, T.2⟩,
+    ⟨fun T ↦ ⟨quotientMkL P T.val.toOffset, T.property⟩,
       (((quotientMkL P).continuous.comp
-        (FredholmGroup.continuous_toOffset P)).comp continuous_subtype_val).subtype_mk _⟩
+        (FredholmGroup.continuous_toOffset P)).comp continuous_subtypeVal).subtype_mk _⟩
 
 private lemma exists_quotientLinearSection (P : NormedPerturbationClass 𝕜 E)
     (V : Submodule 𝕜 (P.Carrier ⧸ finiteRankClosure P)) [FiniteDimensional 𝕜 V] :
-    ∃ L : V →L[𝕜] P.Carrier, ∀ v : V, quotientMkL P (L v) = v.1 := by
+    ∃ L : V →L[𝕜] P.Carrier, ∀ v : V, quotientMkL P (L v) = v.val := by
   have : IsClosed (finiteRankClosure P : Set P.Carrier) := isClosed_finiteRankClosure P
   let b := Module.finBasis 𝕜 V
   let lift : Fin (Module.finrank 𝕜 V) → P.Carrier :=
-    fun i ↦ Classical.choose (quotientMkL_surjective P (b i).1)
+    fun i ↦ Classical.choose (quotientMkL_surjective P (b i).val)
   let L : V →L[𝕜] P.Carrier := b.constrL lift
   refine ⟨L, fun v ↦ ?_⟩
   have hlin : (quotientMkL P).toLinearMap.comp L.toLinearMap = V.subtype := by
@@ -516,7 +518,7 @@ private lemma exists_quotientLinearSection (P : NormedPerturbationClass 𝕜 E)
     intro i
     simp only [LinearMap.comp_apply, coe_coe, Submodule.subtype_apply, L,
       Module.Basis.constrL_basis]
-    exact Classical.choose_spec (quotientMkL_surjective P (b i).1)
+    exact Classical.choose_spec (quotientMkL_surjective P (b i).val)
   exact congrArg (fun f : V →ₗ[𝕜] (P.Carrier ⧸ finiteRankClosure P) ↦ f v) hlin
 
 private lemma ball_add_mem_openUnitOffset (P : NormedPerturbationClass 𝕜 E)
@@ -573,14 +575,14 @@ private lemma localSection_eq_one_of_notMem (P : NormedPerturbationClass 𝕜 E)
 
 private lemma quotientMkL_localSection_of_mem (P : NormedPerturbationClass 𝕜 E)
     (V : Submodule 𝕜 (P.Carrier ⧸ finiteRankClosure P))
-    (L : V →L[𝕜] P.Carrier) (hL : ∀ v : V, quotientMkL P (L v) = v.1)
-    (v₀ : V) (T₀ : P.FredholmGroup) (hT₀ : quotientMkL P T₀.toOffset = v₀.1) (δ : ℝ)
+    (L : V →L[𝕜] P.Carrier) (hL : ∀ v : V, quotientMkL P (L v) = v.val)
+    (v₀ : V) (T₀ : P.FredholmGroup) (hT₀ : quotientMkL P T₀.toOffset = v₀.val) (δ : ℝ)
     (hball : Metric.ball T₀.toOffset δ ⊆ P.openUnitOffset) {v : V}
     (hv : let _ : IsClosed (finiteRankClosure P : Set P.Carrier) := isClosed_finiteRankClosure P
       v ∈ Metric.ball v₀ (δ / (‖L‖ + 1))) :
-    quotientMkL P (localSection P V L v₀ T₀ δ hball v).toOffset = v.1 := by
+    quotientMkL P (localSection P V L v₀ T₀ δ hball v).toOffset = v.val := by
   rw [localSection_toOffset_of_mem P V L v₀ T₀ δ hball hv, map_add, hT₀, hL (v - v₀)]
-  change v₀.1 + (v.1 - v₀.1) = v.1
+  change v₀.val + (v.val - v₀.val) = v.val
   abel
 
 private lemma continuousOn_localSection [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E)
@@ -599,36 +601,38 @@ private lemma continuousOn_localSection [CompleteSpace E] (P : NormedPerturbatio
 
 private lemma localSection_mul_mem_V (P : NormedPerturbationClass 𝕜 E)
     (V : Submodule 𝕜 (P.Carrier ⧸ finiteRankClosure P))
-    (L : V →L[𝕜] P.Carrier) (hL : ∀ v : V, quotientMkL P (L v) = v.1)
-    (v₀ : V) (T₀ : P.FredholmGroup) (hT₀ : quotientMkL P T₀.toOffset = v₀.1) (δ : ℝ)
+    (L : V →L[𝕜] P.Carrier) (hL : ∀ v : V, quotientMkL P (L v) = v.val)
+    (v₀ : V) (T₀ : P.FredholmGroup) (hT₀ : quotientMkL P T₀.toOffset = v₀.val) (δ : ℝ)
     (hball : Metric.ball T₀.toOffset δ ⊆ P.openUnitOffset)
     (v : V) (n : finiteRankNormalSubgroup P) :
-    quotientMkL P (localSection P V L v₀ T₀ δ hball v * n.1).toOffset ∈ V := by
+    quotientMkL P (localSection P V L v₀ T₀ δ hball v * n.val).toOffset ∈ V := by
   have : IsClosed (finiteRankClosure P : Set P.Carrier) := isClosed_finiteRankClosure P
-  have hn : n.1.toOffset ∈ finiteRankClosure P := (mem_finiteRankNormalSubgroup_iff P).1 n.2
-  have hmul : (localSection P V L v₀ T₀ δ hball v).toOffset * n.1.toOffset ∈
+  have hn : n.val.toOffset ∈ finiteRankClosure P :=
+      (mem_finiteRankNormalSubgroup_iff P).1 n.property
+  have hmul : (localSection P V L v₀ T₀ δ hball v).toOffset * n.val.toOffset ∈
       finiteRankClosure P :=
     mul_mem_finiteRankClosure_left P _ hn
   rw [FredholmGroup.toOffset_mul, map_add, map_add,
     (quotientMkL_eq_zero_iff P).2 hn, (quotientMkL_eq_zero_iff P).2 hmul, add_zero, add_zero]
   by_cases hv : v ∈ Metric.ball v₀ (δ / (‖L‖ + 1))
   · rw [quotientMkL_localSection_of_mem P V L hL v₀ T₀ hT₀ δ hball hv]
-    exact v.2
+    exact v.property
   · rw [localSection_eq_one_of_notMem P V L v₀ T₀ δ hball hv, FredholmGroup.toOffset_one, map_zero]
     exact V.zero_mem
 
 private lemma quotientMkL_localSection_mul_of_mem
     (P : NormedPerturbationClass 𝕜 E)
     (V : Submodule 𝕜 (P.Carrier ⧸ finiteRankClosure P))
-    (L : V →L[𝕜] P.Carrier) (hL : ∀ v : V, quotientMkL P (L v) = v.1)
-    (v₀ : V) (T₀ : P.FredholmGroup) (hT₀ : quotientMkL P T₀.toOffset = v₀.1) (δ : ℝ)
+    (L : V →L[𝕜] P.Carrier) (hL : ∀ v : V, quotientMkL P (L v) = v.val)
+    (v₀ : V) (T₀ : P.FredholmGroup) (hT₀ : quotientMkL P T₀.toOffset = v₀.val) (δ : ℝ)
     (hball : Metric.ball T₀.toOffset δ ⊆ P.openUnitOffset)
     {v : V} (n : finiteRankNormalSubgroup P)
     (hv : let _ : IsClosed (finiteRankClosure P : Set P.Carrier) := isClosed_finiteRankClosure P
       v ∈ Metric.ball v₀ (δ / (‖L‖ + 1))) :
-    quotientMkL P (localSection P V L v₀ T₀ δ hball v * n.1).toOffset = v.1 := by
-  have hn : n.1.toOffset ∈ finiteRankClosure P := (mem_finiteRankNormalSubgroup_iff P).1 n.2
-  have hmul : (localSection P V L v₀ T₀ δ hball v).toOffset * n.1.toOffset ∈
+    quotientMkL P (localSection P V L v₀ T₀ δ hball v * n.val).toOffset = v.val := by
+  have hn : n.val.toOffset ∈ finiteRankClosure P :=
+      (mem_finiteRankNormalSubgroup_iff P).1 n.property
+  have hmul : (localSection P V L v₀ T₀ δ hball v).toOffset * n.val.toOffset ∈
       finiteRankClosure P :=
     mul_mem_finiteRankClosure_left P _ hn
   rw [FredholmGroup.toOffset_mul, map_add, map_add,
@@ -643,9 +647,9 @@ private lemma exists_local_trivialization [CompleteSpace E] (P : NormedPerturbat
   classical
   have : IsClosed (finiteRankClosure P : Set P.Carrier) := isClosed_finiteRankClosure P
   obtain ⟨L, hL⟩ := exists_quotientLinearSection P V
-  obtain ⟨K₀, hK₀, hq₀⟩ := exists_mem_openUnitOffset_quotientMkL_eq P v₀.1
+  obtain ⟨K₀, hK₀, hq₀⟩ := exists_mem_openUnitOffset_quotientMkL_eq P v₀.val
   let T₀ : P.FredholmGroup := FredholmGroup.ofOffset ⟨K₀, hK₀⟩
-  have hT₀_q : quotientMkL P T₀.toOffset = v₀.1 := by
+  have hT₀_q : quotientMkL P T₀.toOffset = v₀.val := by
     rw [FredholmGroup.toOffset_ofOffset, hq₀]
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 P.isOpen_openUnitOffset T₀.toOffset
     (T₀.toOffset_mem_openUnitOffset)
@@ -658,17 +662,17 @@ private lemma exists_local_trivialization [CompleteSpace E] (P : NormedPerturbat
   let p := subbundleProj P V
   have hp_cont : Continuous p := (subbundleProj P V).hom.continuous
   have hcoset_mem : ∀ {T : {T : P.FredholmGroup | quotientMkL P T.toOffset ∈ V}},
-      p T ∈ U → (s (p T))⁻¹ * T.1 ∈ finiteRankNormalSubgroup P := by
+      p T ∈ U → (s (p T))⁻¹ * T.val ∈ finiteRankNormalSubgroup P := by
     intro T hT
     rw [inv_mul_mem_finiteRankNormalSubgroup_iff P, ← quotientMkL_eq_iff P,
       quotientMkL_localSection_of_mem P V L hL v₀ T₀ hT₀_q δ hball hT]
     rfl
   let toFun : {T : P.FredholmGroup | quotientMkL P T.toOffset ∈ V} →
       V × finiteRankNormalSubgroup P := fun T ↦
-    (p T, if hT : p T ∈ U then ⟨(s (p T))⁻¹ * T.1, hcoset_mem hT⟩ else 1)
+    (p T, if hT : p T ∈ U then ⟨(s (p T))⁻¹ * T.val, hcoset_mem hT⟩ else 1)
   let invFun : V × finiteRankNormalSubgroup P →
       {T : P.FredholmGroup | quotientMkL P T.toOffset ∈ V} := fun y ↦
-    ⟨s y.1 * y.2.1, localSection_mul_mem_V P V L hL v₀ T₀ hT₀_q δ hball y.1 y.2⟩
+    ⟨s y.1 * y.2.val, localSection_mul_mem_V P V L hL v₀ T₀ hT₀_q δ hball y.1 y.2⟩
   refine ⟨{
     toFun := toFun
     invFun := invFun
@@ -683,10 +687,10 @@ private lemma exists_local_trivialization [CompleteSpace E] (P : NormedPerturbat
       exact hy.1
     left_inv' := fun T hT ↦ by
       have hpT : p T ∈ U := hT
-      have hto : toFun T = (p T, ⟨(s (p T))⁻¹ * T.1, hcoset_mem hpT⟩) := by
+      have hto : toFun T = (p T, ⟨(s (p T))⁻¹ * T.val, hcoset_mem hpT⟩) := by
         simp only [toFun, dite_eq_left hpT]
       rw [hto]
-      exact Subtype.ext (mul_inv_cancel_left (s (p T)) T.1)
+      exact Subtype.ext (mul_inv_cancel_left (s (p T)) T.val)
     right_inv' := fun ⟨v, n⟩ hy ↦ by
       have hp_eq : p (invFun (v, n)) = v := Subtype.ext
         (quotientMkL_localSection_mul_of_mem P V L hL v₀ T₀ hT₀_q δ hball n hy.1)
@@ -694,12 +698,12 @@ private lemma exists_local_trivialization [CompleteSpace E] (P : NormedPerturbat
         rw [hp_eq]
         exact hy.1
       have hto : toFun (invFun (v, n)) =
-          (p (invFun (v, n)), ⟨(s (p (invFun (v, n))))⁻¹ * (invFun (v, n)).1,
+          (p (invFun (v, n)), ⟨(s (p (invFun (v, n))))⁻¹ * (invFun (v, n)).val,
             hcoset_mem hp_mem⟩) := by
         simp only [toFun, dite_eq_left hp_mem]
       rw [hto]
       refine Prod.ext hp_eq (Subtype.ext ?_)
-      change (s (p (invFun (v, n))))⁻¹ * (s v * n.1) = n.1
+      change (s (p (invFun (v, n))))⁻¹ * (s v * n.val) = n.val
       rw [hp_eq, inv_mul_cancel_left]
     open_source := hU_open.preimage hp_cont
     open_target := hU_open.prod isOpen_univ
@@ -708,17 +712,17 @@ private lemma exists_local_trivialization [CompleteSpace E] (P : NormedPerturbat
       rw [Topology.IsEmbedding.subtypeVal.isInducing.continuousOn_iff]
       have hs_p : ContinuousOn (fun T ↦ s (p T)) (p ⁻¹' U) :=
         hs_cont.comp hp_cont.continuousOn (fun _ hT ↦ hT)
-      refine (hs_p.inv.mul continuous_subtype_val.continuousOn).congr ?_
+      refine (hs_p.inv.mul continuous_subtypeVal.continuousOn).congr ?_
       intro T hT
       have hpT : p T ∈ U := hT
-      change ((toFun T).2 : P.FredholmGroup) = (s (p T))⁻¹ * T.1
+      change ((toFun T).2 : P.FredholmGroup) = (s (p T))⁻¹ * T.val
       simp only [toFun, dite_eq_left hpT]
     continuousOn_invFun := by
       rw [Topology.IsEmbedding.subtypeVal.isInducing.continuousOn_iff]
       have hmaps : Set.MapsTo Prod.fst (U ×ˢ (univ : Set (finiteRankNormalSubgroup P))) U :=
         fun _ hy ↦ (Set.mem_prod.1 hy).1
       exact (hs_cont.comp continuousOn_fst hmaps).mul
-        (continuous_subtype_val.comp continuous_snd).continuousOn
+        (continuous_subtypeVal.comp continuous_snd).continuousOn
     baseSet := U
     open_baseSet := hU_open
     source_eq := rfl
@@ -744,8 +748,8 @@ theorem quotientLift_cube [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E)
       (exists_local_trivialization P V)
   let E_V := {T : P.FredholmGroup | quotientMkL P T.toOffset ∈ V}
   let f_cyl : C(TauCeti.cylinderExtensionDomain (Cube.boundary (Fin n)), E_V) :=
-    ⟨fun x ↦ ⟨f x.1.2, hfV x.1.2⟩,
-      (f.continuous.comp (continuous_snd.comp continuous_subtype_val)).subtype_mk _⟩
+    ⟨fun x ↦ ⟨f x.val.2, hfV x.val.2⟩,
+      (f.continuous.comp (continuous_snd.comp continuous_subtypeVal)).subtype_mk _⟩
   let q_map : C(Fin n → I, V) :=
     ⟨fun t ↦ ⟨quotientMkL P (f t).toOffset, hfV t⟩,
       (((quotientMkL P).continuous.comp
@@ -756,7 +760,7 @@ theorem quotientLift_cube [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E)
         (f := fun x : I × (Fin n → I) ↦ ((1 - (x.1 : ℝ) : ℝ) : 𝕜))
         (g := fun x : I × (Fin n → I) ↦ q_map x.2) ?_ (q_map.continuous.comp continuous_snd)
       exact RCLike.continuous_ofReal.comp
-        (continuous_const.sub (continuous_subtype_val.comp continuous_fst))⟩
+        (continuous_const.sub (continuous_subtypeVal.comp continuous_fst))⟩
   have hfH : ∀ x : TauCeti.cylinderExtensionDomain (Cube.boundary (Fin n)),
       p (f_cyl x) = H x := by
     rintro ⟨⟨s, t⟩, hx⟩
@@ -770,11 +774,11 @@ theorem quotientLift_cube [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E)
   obtain ⟨G, hpG, hGf⟩ :=
     TauCeti.TopCat.exists_lift_openBox_of_mem_serreFibrations hp_serre (Fin n) f_cyl H hfH
   let g : C(Fin n → I, P.FredholmGroup) :=
-    ⟨fun t ↦ (G (1, t)).1,
-      continuous_subtype_val.comp (G.continuous.comp (continuous_const.prodMk continuous_id))⟩
+    ⟨fun t ↦ (G (1, t)).val,
+      continuous_subtypeVal.comp (G.continuous.comp (continuous_const.prodMk continuous_id))⟩
   have hhom : f.HomotopicRel g (Cube.boundary (Fin n)) := ⟨{
-    toFun := fun x ↦ (G x).1
-    continuous_toFun := continuous_subtype_val.comp G.continuous
+    toFun := fun x ↦ (G x).val
+    continuous_toFun := continuous_subtypeVal.comp G.continuous
     map_zero_left := fun t ↦
       congrArg Subtype.val (hGf ⟨(0, t), TauCeti.zero_mem_cylinderExtensionDomain t⟩)
     map_one_left := fun _ ↦ rfl
@@ -785,7 +789,7 @@ theorem quotientLift_cube [CompleteSpace E] (P : NormedPerturbationClass 𝕜 E)
   have h1 : p (G (1, t)) = H (1, t) := congrFun hpG (1, t)
   have hq1 : quotientMkL P (g t).toOffset = 0 := by
     have hval := congrArg Subtype.val h1
-    change quotientMkL P (g t).toOffset = (((1 - ((1 : I) : ℝ) : ℝ) : 𝕜) • q_map t).1 at hval
+    change quotientMkL P (g t).toOffset = (((1 - ((1 : I) : ℝ) : ℝ) : 𝕜) • q_map t).val at hval
     simpa only [Icc.coe_one, sub_self, RCLike.ofReal_zero, zero_smul, ZeroMemClass.coe_zero]
       using hval
   exact (quotientMkL_eq_zero_iff P).1 hq1
@@ -856,14 +860,13 @@ private theorem quotientMkL_finiteRankNormedPerturbationClass_eq_zero_witness :
     have hR0 : R₀ = 0 := congrArg Carrier.toCLM h0
     let e₀ : E₀ := lp.single 2 0 (1 : ℝ)
     have hev := congrArg (fun f : E₀ →L[ℝ] E₀ ↦ (f e₀) 0) hR0
-    have hS1 : S e₀ = 1 := by
-      change e₀ 0 = 1
-      simp [e₀, lp.single_apply]
+    have hS1 : S e₀ = 1 :=
+      lp.single_apply_self (E := fun _ : ℕ ↦ ℝ) 2 0 (1 : ℝ)
     have hval : (R₀ e₀) 0 = 1 / 2 := by
       have hRx : R₀ e₀ = (1 / 2 : ℝ) • lp.single 2 0 (S e₀) := by
         dsimp only [R₀]
         rw [smul_apply, _root_.ContinuousLinearMap.comp_apply, lp.singleContinuousLinearMap_apply]
-      rw [hRx, hS1, lp.coeFn_smul, Pi.smul_apply, lp.single_apply]
+      rw [hRx, hS1, FunLike.coe_smul, Pi.smul_apply, lp.single_apply]
       norm_num
     have hzero : ((0 : E₀ →L[ℝ] E₀) e₀) 0 = 0 := by simp
     rw [hval, hzero] at hev

@@ -26,6 +26,11 @@ space-and-step-guarded multi-stack simulator (`guardTM`) under standard Lean axi
 
 - `Computability.IsPSPACEHard.isUniversalPSPACEHard_of_boolList`
 - `Computability.isUniversalPSPACEHard_iff_isPSPACEHard_boolList`
+
+## References
+
+* Kuize Zhang, *A remark on diagnosability verification*, arXiv:2606.07701 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +113,7 @@ private def clearOneStmt (tm : FinTM2) (P : ℕ) (k : GuardK tm) (lSelf lNext : 
     TM2.Stmt (GuardΓ tm) (GuardΛ tm) (Guardσ tm P) :=
   .pop k (fun s o ↦ (s.1, s.2.1, s.2.2.1,
       ⟨if o.isSome then 1 else 0, by split_ifs <;> omega⟩, none))
-    (.branch (fun s ↦ decide (s.2.2.2.1.1 = 1))
+    (.branch (fun s ↦ decide (s.2.2.2.1.val = 1))
       (.load (fun s ↦ (s.1, s.2.1, s.2.2.1, ⟨0, by omega⟩, none)) (.goto fun _ ↦ lSelf))
       (.load (fun s ↦ (s.1, s.2.1, s.2.2.1, ⟨0, by omega⟩, none)) (.goto fun _ ↦ lNext)))
 
@@ -182,7 +187,7 @@ private noncomputable def guardProg (tm : FinTM2) (x₀ : tm.Γ tm.k₀)
       ⟨match o with | some true => 1 | _ => 0,
         by cases o with | none => simp | some b => cases b <;> simp⟩, none))
       (.branch (fun s ↦ s.2.2.1)
-        (.branch (fun s ↦ decide (s.2.2.2.1.1 = 1))
+        (.branch (fun s ↦ decide (s.2.2.2.1.val = 1))
           (.push (.inr 4) (fun _ ↦ false)
             (.load (fun s ↦ (s.1, s.2.1, false, zP, none)) (.goto fun _ ↦ .inr (.inl 3))))
           (.push (.inr 4) (fun _ ↦ true)
@@ -193,8 +198,8 @@ private noncomputable def guardProg (tm : FinTM2) (x₀ : tm.Γ tm.k₀)
       (fun s ↦ (s.1, s.2.1, false, zP, none))
       (fun s ↦ match s.1 with | some l => .inl l | none => .inr (.inl 5))
   | .inr (.inl 4) =>
-    .branch (fun s ↦ decide (0 < s.2.2.2.1.1))
-      (.pop (.inr 2) (fun s o ↦ (s.1, s.2.1, o.isSome, ⟨s.2.2.2.1.1 - 1, by omega⟩, none))
+    .branch (fun s ↦ decide (0 < s.2.2.2.1.val))
+      (.pop (.inr 2) (fun s o ↦ (s.1, s.2.1, o.isSome, ⟨s.2.2.2.1.val - 1, by omega⟩, none))
         (.branch (fun s ↦ s.2.2.1)
           (.load (fun s ↦ (s.1, s.2.1, false, s.2.2.2.1, none)) (.goto fun _ ↦ .inr (.inl 4)))
           (.load failLoad (.goto fun _ ↦ cleanupLbl tm 1 0))))
@@ -213,8 +218,8 @@ private noncomputable def guardProg (tm : FinTM2) (x₀ : tm.Γ tm.k₀)
       (.push (.inr 4) (fun _ ↦ false) (.load (fun _ ↦ v₀) .halt))
   | .inr (.inr (b, i)) =>
     if b = 0 ∧ eqGK i = .inr 4 then
-      .load (fun s ↦ (s.1, s.2.1, s.2.2.1, zP, none)) (.goto fun _ ↦ cleanupLbl tm b (i.1 + 1))
-    else clearOneStmt tm P (eqGK i) (.inr (.inr (b, i))) (cleanupLbl tm b (i.1 + 1))
+      .load (fun s ↦ (s.1, s.2.1, s.2.2.1, zP, none)) (.goto fun _ ↦ cleanupLbl tm b (i.val + 1))
+    else clearOneStmt tm P (eqGK i) (.inr (.inr (b, i))) (cleanupLbl tm b (i.val + 1))
 
 private def guardCfg (tm : FinTM2) (P : ℕ) (l : Option (GuardΛ tm))
     (curL : Option tm.Λ) (curV : tm.σ) (ok : Bool) (cnt : Fin (P + 2))
@@ -454,7 +459,7 @@ private lemma guard_cleanup_reaches (tm : FinTM2) (x₀ : tm.Γ tm.k₀)
   have hloop : ∀ (rem i : ℕ) (hrem : i + rem = GK)
       (cur : ∀ k : GuardK tm, List (GuardΓ tm k)),
       (∑ k, (cur k).length) ≤ B →
-      (∀ j : Fin GK, j.1 < i → cur (eqGK j) = cleanupTarget tm ok s4 (eqGK j)) →
+      (∀ j : Fin GK, j.val < i → cur (eqGK j) = cleanupTarget tm ok s4 (eqGK j)) →
       (ok = true → cur (.inr 4) = s4) →
       ReachesInSpace prog
         ⟨some (cleanupLbl tm bTag i), (none, tm.initialState, ok, ⟨0, by omega⟩, none), cur⟩
@@ -466,7 +471,7 @@ private lemma guard_cleanup_reaches (tm : FinTM2) (x₀ : tm.Γ tm.k₀)
       have hlbl : cleanupLbl tm bTag i = .inr (.inl 8) := by
         dsimp only [cleanupLbl]; rw [dite_eq_right_of_eq_false (eq_false (by omega))]
       have hcur : ∀ k : GuardK tm, cur k = cleanupTarget tm ok s4 k := fun k ↦ by
-        have hj := hinv (eqGK.symm k) (by have := (eqGK.symm k).2; omega)
+        have hj := hinv (eqGK.symm k) (by have := (eqGK.symm k).isLt; omega)
         rw [Equiv.apply_symm_apply] at hj; exact hj
       have hsp8 : (⟨some (.inr (.inl 8)), (none, tm.initialState, ok, ⟨0, by omega⟩, none),
           cur⟩ : TM2.Cfg (GuardΓ tm) (GuardΛ tm) (Guardσ tm P)).totalSpace ≤ B := by
@@ -515,7 +520,7 @@ private lemma guard_cleanup_reaches (tm : FinTM2) (x₀ : tm.Γ tm.k₀)
           simp only [h4]; rfl
         · by_cases hji : j = idx
           · subst hji; rw [hok4.2]; simp [cleanupTarget, hok, hs4 hok]
-          · apply hinv j; have : j.1 ≠ i := fun h ↦ hji (Fin.ext h); omega
+          · apply hinv j; have : j.val ≠ i := fun h ↦ hji (Fin.ext h); omega
       · have h4 : ¬(bTag = 0 ∧ (Fintype.equivFin (GuardK tm)).symm idx = .inr 4) := hok4
         have hc := reachesInSpace_clearOne tm P prog (eqGK idx) (.inr (.inr (bTag, idx)))
           (cleanupLbl tm bTag (i + 1)) none tm.initialState ok
@@ -537,7 +542,7 @@ private lemma guard_cleanup_reaches (tm : FinTM2) (x₀ : tm.Γ tm.k₀)
                   cases ok with | false => rfl | true => exact absurd ⟨rfl, hgk⟩ hok4
                 simp [cleanupTarget, hokf]
           · rw [Function.update_of_ne (fun h ↦ hji (eqGK.injective h))]
-            apply hinv j; have : j.1 ≠ i := fun h ↦ hji (Fin.ext h); omega
+            apply hinv j; have : j.val ≠ i := fun h ↦ hji (Fin.ext h); omega
         · have hne4 : (.inr 4 : GuardK tm) ≠ eqGK idx := fun h ↦
             hok4 ⟨by simp [bTag, hok], h.symm⟩
           rw [Function.update_of_ne hne4]; exact hs4 hok

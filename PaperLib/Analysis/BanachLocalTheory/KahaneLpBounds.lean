@@ -60,6 +60,12 @@ and contraction foundations for Rademacher averages:
   `BanachLocalTheory.rademacherMoment_le_rademacherMoment_of_smul_le_one`,
   `BanachLocalTheory.rademacherMoment_complex_smul_le_two_mul`,
   `BanachLocalTheory.not_rademacherMoment_half_contraction`
+
+## References
+
+* Nicolás Caro-Montoya, Daniel Núñez-Alarcón, Diana Serrano-Rodríguez, *The sharp constants in
+  the real anisotropic Littlewood's $\boldsymbol{4 / 3}$ inequality and applications*,
+  arXiv:2407.06804 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -130,7 +136,7 @@ theorem exists_piLp_top_embedding_of_finiteDimensional (E : Type*)
   set N : ℕ := F.card
   let e : Fin N ≃ F := F.equivFin.symm
   have hdual : ∀ j : Fin N, ∃ f : StrongDual ℝ E, ‖f‖ = 1 ∧ f (e j : E) = 1 := fun j ↦ by
-    have he_norm : ‖(e j : E)‖ = 1 := mem_sphere_zero_iff_norm.1 (hF_sub (e j).2)
+    have he_norm : ‖(e j : E)‖ = 1 := mem_sphere_zero_iff_norm.1 (hF_sub (e j).property)
     obtain ⟨f, hf_norm, hf_val⟩ :=
       exists_dual_vector ℝ (e j : E) (by rw [he_norm]; exact one_ne_zero)
     exact ⟨f, hf_norm, by rwa [he_norm] at hf_val⟩

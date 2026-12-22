@@ -48,6 +48,11 @@ normalization, and Northcott's finiteness property, proves the **integral Liouvi
 * `RatFunc.adelicCurve`, `RatFunc.isProper_adelicCurve`, `RatFunc.archSet_adelicCurve_eq_empty`,
   `RatFunc.logHeight_adelicCurve_eq`, `RatFunc.isNormalized_adelicCurve`,
   `RatFunc.not_hasNorthcott_adelicCurve_rat`: canonical function-field adelic curve on `RatFunc k`.
+
+## References
+
+* Paolo Dolce, *A note on some Diophantine inequalities over adelic curves*, arXiv:2308.02998
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -451,7 +456,7 @@ theorem mulHeight_mul_le (X : AdelicCurve K Ω) (x y : K) :
 /-- Power homogeneity of the multiplicative height. -/
 theorem mulHeight_pow (X : AdelicCurve K Ω) (x : K) (n : ℕ) :
     X.mulHeight (x ^ n) = X.mulHeight x ^ n := by
-  rw [mulHeight_def, mulHeight_def, logHeight_pow, ← Real.exp_nat_mul]
+  rw [mulHeight_def, mulHeight_def, logHeight_pow, ← Real.exp_natCast_mul]
 
 /-- Taking the logarithm of `X.mulHeight x` recovers `X.logHeight x`. -/
 @[simp]

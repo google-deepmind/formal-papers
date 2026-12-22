@@ -137,25 +137,26 @@ theorem iIndepFun_finset_sum {κ : Type*} (hZ : iIndepFun Z μ)
       have hφ_meas : Measurable φ :=
         Finset.measurable_sum Finset.univ fun (i : A a) _ ↦ measurable_pi_apply i
       let ψ : ∀ q ∈ S, (B → M) → M := fun q hq y ↦
-        ∑ i : A q, y ⟨i.1, Finset.subset_biUnion_of_mem A hq i.2⟩
+        ∑ i : A q, y ⟨i.val, Finset.subset_biUnion_of_mem A hq i.property⟩
       have hψ_meas (q : κ) (hq : q ∈ S) : Measurable (ψ q hq) :=
         Finset.measurable_sum Finset.univ fun (i : A q) _ ↦ measurable_pi_apply _
       have hleft_eq : Y a ⁻¹' sets a =
-          (fun ω (i : A a) ↦ Z' i.1 ω) ⁻¹' (φ ⁻¹' sets a) := by
+          (fun ω (i : A a) ↦ Z' i.val ω) ⁻¹' (φ ⁻¹' sets a) := by
         ext ω
         simp only [Set.mem_preimage, Y, φ]
         rw [Finset.sum_coe_sort (A a) (fun i ↦ Z' i ω)]
       have hright_eq : (⋂ q ∈ S, Y q ⁻¹' sets q) =
-          (fun ω (j : B) ↦ Z' j.1 ω) ⁻¹' (⋂ (q : S), ψ q.1 q.2 ⁻¹' sets q.1) := by
+          (fun ω (j : B) ↦ Z' j.val ω) ⁻¹' (⋂ (q : S), ψ q.val q.property ⁻¹' sets q.val) := by
         ext ω
         simp only [Set.mem_iInter, Set.mem_preimage, Subtype.forall, Y, ψ]
         exact forall₂_congr fun q _ ↦ by rw [Finset.sum_coe_sort (A q) (fun i ↦ Z' i ω)]
       rw [hleft_eq, hright_eq]
       exact htuple.measure_inter_preimage_eq_mul _ _
         (hφ_meas (hsets a (Finset.mem_insert_self a S)))
-        (MeasurableSet.iInter fun q ↦ hψ_meas q.1 q.2 (hsets q.1 (Finset.mem_insert_of_mem q.2)))
+        (MeasurableSet.iInter fun q ↦
+          hψ_meas q.val q.property (hsets q.val (Finset.mem_insert_of_mem q.property)))
   refine hY_indep.congr fun q ↦ ?_
-  filter_upwards [ae_all_iff.mpr fun i : A q ↦ (hZ_meas i.1).ae_eq_mk.symm] with ω hω
+  filter_upwards [ae_all_iff.mpr fun i : A q ↦ (hZ_meas i.val).ae_eq_mk.symm] with ω hω
   exact Finset.sum_congr rfl fun i hi ↦ hω ⟨i, hi⟩
 
 /-- For a mutually independent family `Z : ι → Ω → M` of almost-everywhere measurable random
@@ -256,14 +257,14 @@ theorem integrable_word_prod {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure 
     (hZ_int1 : ∀ i ∈ s, Integrable (Z i) μ)
     (hZ_int2m : ∀ i ∈ s, Integrable (fun ω ↦ (Z i ω) ^ (2 * m)) μ)
     (w : Fin (2 * m) → s) :
-    Integrable (fun ω ↦ ∏ u : Fin (2 * m), Z (w u).1 ω) μ := by
+    Integrable (fun ω ↦ ∏ u : Fin (2 * m), Z (w u).val ω) μ := by
   refine (integrable_finsetSum Finset.univ
-    (fun u _ ↦ hZ_int2m (w u).1 (w u).2)).mono'
+    (fun u _ ↦ hZ_int2m (w u).val (w u).property)).mono'
     (Finset.aestronglyMeasurable_fun_prod Finset.univ
-      (fun u _ ↦ (hZ_int1 (w u).1 (w u).2).aestronglyMeasurable)) ?_
+      (fun u _ ↦ (hZ_int1 (w u).val (w u).property).aestronglyMeasurable)) ?_
   filter_upwards with ω
   rw [Real.norm_eq_abs]
-  exact abs_prod_le_sum_pow_two_mul hm (fun u ↦ Z (w u).1 ω)
+  exact abs_prod_le_sum_pow_two_mul hm (fun u ↦ Z (w u).val ω)
 
 /-- For a mutually independent family `Z : ι → Ω → ℝ` on a probability space `(Ω, μ)`, finite index
 set `s : Finset ι` such that `Z i` and `fun ω ↦ (Z i ω) ^ (2 * m)` are `μ`-integrable for all
@@ -277,8 +278,8 @@ theorem integral_word_prod_eq_zero_of_ncard_fiber_eq_one {Ω ι : Type*}
     (hZ_int2m : ∀ i ∈ s, Integrable (fun ω ↦ (Z i ω) ^ (2 * m)) μ)
     (w : Fin (2 * m) → s) {i₀ : s}
     (hcard : {u : Fin (2 * m) | w u = i₀}.ncard = 1)
-    (hZ_zero : ∫ ω, Z i₀.1 ω ∂μ = 0) :
-    ∫ ω, (∏ u : Fin (2 * m), Z (w u).1 ω) ∂μ = 0 := by
+    (hZ_zero : ∫ ω, Z i₀.val ω ∂μ = 0) :
+    ∫ ω, (∏ u : Fin (2 * m), Z (w u).val ω) ∂μ = 0 := by
   classical
   have hcard' : (Finset.univ.filter fun u : Fin (2 * m) ↦ w u = i₀).card = 1 := by
     simpa only [← Set.ncard_coe_finset, Finset.coe_filter, Finset.mem_univ, true_and] using hcard
@@ -290,49 +291,50 @@ theorem integral_word_prod_eq_zero_of_ncard_fiber_eq_one {Ω ι : Type*}
   have hw_ne (u : Fin (2 * m)) (hu : u ∈ E) : w u ≠ i₀ := fun h_eq ↦
     (Finset.mem_erase.mp hu).1 <| Finset.mem_singleton.mp <|
       hu₀ ▸ Finset.mem_filter.mpr ⟨Finset.mem_univ u, h_eq⟩
-  let Y : Ω → ℝ := fun ω ↦ ∏ u ∈ E, Z (w u).1 ω
-  have h_split (ω : Ω) : ∏ u : Fin (2 * m), Z (w u).1 ω = Z i₀.1 ω * Y ω := by
-    rw [← Finset.mul_prod_erase Finset.univ (fun u ↦ Z (w u).1 ω) (Finset.mem_univ u₀), hw_u₀]
+  let Y : Ω → ℝ := fun ω ↦ ∏ u ∈ E, Z (w u).val ω
+  have h_split (ω : Ω) : ∏ u : Fin (2 * m), Z (w u).val ω = Z i₀.val ω * Y ω := by
+    rw [← Finset.mul_prod_erase Finset.univ (fun u ↦ Z (w u).val ω) (Finset.mem_univ u₀), hw_u₀]
   let R : Finset s := Finset.univ.erase i₀
   have htuple := (hZ_indep.precomp (g := Subtype.val) Subtype.val_injective).indepFun_finset₀
     ({i₀} : Finset s) R
     (Finset.disjoint_singleton_left.mpr (Finset.notMem_erase i₀ Finset.univ))
-    (fun i ↦ (hZ_int1 i.1 i.2).aemeasurable)
+    (fun i ↦ (hZ_int1 i.val i.property).aemeasurable)
   let ψ : (R → ℝ) → ℝ := fun y ↦
-    ∏ u : E, y ⟨w u.1, Finset.mem_erase.mpr ⟨hw_ne u.1 u.2, Finset.mem_univ _⟩⟩
+    ∏ u : E, y ⟨w u.val, Finset.mem_erase.mpr ⟨hw_ne u.val u.property, Finset.mem_univ _⟩⟩
   have hψ_meas : Measurable ψ :=
     Finset.measurable_prod Finset.univ fun (u : E) _ ↦ measurable_pi_apply _
-  have hY_eq : (fun ω ↦ ∏ u : E, Z (w u.1).1 ω) = Y := by
-    ext ω; exact Finset.prod_coe_sort E (fun u ↦ Z (w u).1 ω)
-  have hXY_indep : IndepFun (Z i₀.1) Y μ := by
+  have hY_eq : (fun ω ↦ ∏ u : E, Z (w u.val).val ω) = Y := by
+    ext ω; exact Finset.prod_coe_sort E (fun u ↦ Z (w u).val ω)
+  have hXY_indep : IndepFun (Z i₀.val) Y μ := by
     simpa only [Function.comp_def, ψ, hY_eq] using htuple.comp
       (measurable_pi_apply (⟨i₀, Finset.mem_singleton_self i₀⟩ : ({i₀} : Finset s))) hψ_meas
   have hY_int : Integrable Y μ := by
     refine ((integrable_const (1 : ℝ)).add
-      (integrable_finsetSum Finset.univ fun u _ ↦ hZ_int2m (w u).1 (w u).2)).mono'
+      (integrable_finsetSum Finset.univ fun u _ ↦ hZ_int2m (w u).val (w u).property)).mono'
       (Finset.aestronglyMeasurable_fun_prod E
-        fun u _ ↦ (hZ_int1 (w u).1 (w u).2).aestronglyMeasurable) ?_
+        fun u _ ↦ (hZ_int1 (w u).val (w u).property).aestronglyMeasurable) ?_
     filter_upwards with ω
     rw [Real.norm_eq_abs, Pi.add_apply]
-    have hsum_nn : 0 ≤ ∑ u : Fin (2 * m), (Z (w u).1 ω) ^ (2 * m) :=
+    have hsum_nn : 0 ≤ ∑ u : Fin (2 * m), (Z (w u).val ω) ^ (2 * m) :=
       Finset.sum_nonneg fun u _ ↦ pow_two_mul_nonneg m _
     by_cases hE : E.Nonempty
-    · obtain ⟨u₁, _, hu₁_max⟩ := Finset.exists_max_image E (fun u ↦ |Z (w u).1 ω|) hE
+    · obtain ⟨u₁, _, hu₁_max⟩ := Finset.exists_max_image E (fun u ↦ |Z (w u).val ω|) hE
       have hcard_le : E.card ≤ 2 * m :=
         (Finset.card_le_card (Finset.subset_univ E)).trans_eq (by simp)
       calc
-        |Y ω| = ∏ u ∈ E, |Z (w u).1 ω| := by simp_rw [Y, ← Real.norm_eq_abs, norm_prod]
-        _ ≤ ∏ _u ∈ E, |Z (w u₁).1 ω| := finset_prod_le_prod E (fun u _ ↦ abs_nonneg _) hu₁_max
-        _ = |Z (w u₁).1 ω| ^ E.card := by simp
-        _ ≤ 1 + (Z (w u₁).1 ω) ^ (2 * m) := abs_pow_le_one_add_pow_two_mul hcard_le (Z (w u₁).1 ω)
-        _ ≤ 1 + ∑ u : Fin (2 * m), (Z (w u).1 ω) ^ (2 * m) := by
-            linarith [Finset.single_le_sum (fun u _ ↦ pow_two_mul_nonneg m (Z (w u).1 ω))
+        |Y ω| = ∏ u ∈ E, |Z (w u).val ω| := by simp_rw [Y, ← Real.norm_eq_abs, norm_prod]
+        _ ≤ ∏ _u ∈ E, |Z (w u₁).val ω| := finset_prod_le_prod E (fun u _ ↦ abs_nonneg _) hu₁_max
+        _ = |Z (w u₁).val ω| ^ E.card := by simp
+        _ ≤ 1 + (Z (w u₁).val ω) ^ (2 * m) :=
+          abs_pow_le_one_add_pow_two_mul hcard_le (Z (w u₁).val ω)
+        _ ≤ 1 + ∑ u : Fin (2 * m), (Z (w u).val ω) ^ (2 * m) := by
+            linarith [Finset.single_le_sum (fun u _ ↦ pow_two_mul_nonneg m (Z (w u).val ω))
               (Finset.mem_univ u₁)]
     · simp only [Y, Finset.not_nonempty_iff_eq_empty.mp hE, Finset.prod_empty, abs_one]
       linarith
   simp_rw [h_split]
   simpa only [ContinuousLinearMap.mul_apply', hZ_zero, zero_mul] using
-    hXY_indep.integral_bilin (hZ_int1 i₀.1 i₀.2) hY_int (ContinuousLinearMap.mul ℝ ℝ)
+    hXY_indep.integral_bilin (hZ_int1 i₀.val i₀.property) hY_int (ContinuousLinearMap.mul ℝ ℝ)
 
 private lemma ae_eq_zero_of_integral_pow_eq_zero {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {f : Ω → ℝ} {n : ℕ} (hn : n ≠ 0) (h_nonneg : ∀ ω, 0 ≤ (f ω) ^ n)
@@ -653,37 +655,37 @@ private lemma sum_good_quot_prod_le {α : Type*} [Fintype α] {m : ℕ} (f : α 
       ∑ j : Fin r, c j = 2 * m → (∀ j : Fin r, 2 ≤ c j) →
       ∏ j : Fin r, (∑ a : α, f a (c j)) ≤ B) :
     ∑ r : ↥(Finset.Icc 1 m),
-      ∑ q : ↥(Finset.univ.filter fun q : Fin (2 * m) → Fin r.1 ↦
-          ∀ j : Fin r.1, 2 ≤ (Finset.univ.filter (fun u ↦ q u = j)).card),
-        ∑ v : Fin r.1 → α,
-          (∏ j : Fin r.1, f (v j) (Finset.univ.filter (fun u ↦ q.1 u = j)).card) ≤
+      ∑ q : ↥(Finset.univ.filter fun q : Fin (2 * m) → Fin r.val ↦
+          ∀ j : Fin r.val, 2 ≤ (Finset.univ.filter (fun u ↦ q u = j)).card),
+        ∑ v : Fin r.val → α,
+          (∏ j : Fin r.val, f (v j) (Finset.univ.filter (fun u ↦ q.val u = j)).card) ≤
       (∑ r ∈ Finset.Icc 1 m, (r : ℝ) ^ (2 * m)) * B := by
   rw [← Finset.sum_coe_sort (Finset.Icc 1 m), Finset.sum_mul]
   refine Finset.sum_le_sum fun r _ ↦ ?_
-  let GoodQ : Finset (Fin (2 * m) → Fin r.1) :=
-    Finset.univ.filter (fun q ↦ ∀ j : Fin r.1, 2 ≤ (Finset.univ.filter (fun u ↦ q u = j)).card)
-  have hr1 : 1 ≤ r.1 := (Finset.mem_Icc.mp r.2).1
-  have hrm : r.1 ≤ m := (Finset.mem_Icc.mp r.2).2
+  let GoodQ : Finset (Fin (2 * m) → Fin r.val) :=
+    Finset.univ.filter (fun q ↦ ∀ j : Fin r.val, 2 ≤ (Finset.univ.filter (fun u ↦ q u = j)).card)
+  have hr1 : 1 ≤ r.val := (Finset.mem_Icc.mp r.property).1
+  have hrm : r.val ≤ m := (Finset.mem_Icc.mp r.property).2
   have h_inner (q : ↥GoodQ) :
-      ∑ v : Fin r.1 → α,
-        (∏ j : Fin r.1, f (v j) (Finset.univ.filter (fun u ↦ q.1 u = j)).card) ≤ B := by
-    rw [← Fintype.prod_sum (fun (j : Fin r.1) (a : α) ↦
-      f a (Finset.univ.filter (fun u ↦ q.1 u = j)).card)]
-    have hc_sum : ∑ j : Fin r.1, (Finset.univ.filter (fun u ↦ q.1 u = j)).card = 2 * m := by
+      ∑ v : Fin r.val → α,
+        (∏ j : Fin r.val, f (v j) (Finset.univ.filter (fun u ↦ q.val u = j)).card) ≤ B := by
+    rw [← Fintype.prod_sum (fun (j : Fin r.val) (a : α) ↦
+      f a (Finset.univ.filter (fun u ↦ q.val u = j)).card)]
+    have hc_sum : ∑ j : Fin r.val, (Finset.univ.filter (fun u ↦ q.val u = j)).card = 2 * m := by
       simpa using (Finset.card_eq_sum_card_fiberwise
-        (f := q.1) (s := Finset.univ) (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)).symm
-    exact h_prod_le r.1 hr1 hrm (fun j ↦ (Finset.univ.filter (fun u ↦ q.1 u = j)).card)
-      hc_sum ((Finset.mem_filter.mp q.2).2)
+        (f := q.val) (s := Finset.univ) (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _)).symm
+    exact h_prod_le r.val hr1 hrm (fun j ↦ (Finset.univ.filter (fun u ↦ q.val u = j)).card)
+      hc_sum ((Finset.mem_filter.mp q.property).2)
   calc
-    ∑ q : ↥GoodQ, ∑ v : Fin r.1 → α,
-        (∏ j : Fin r.1, f (v j) (Finset.univ.filter (fun u ↦ q.1 u = j)).card)
+    ∑ q : ↥GoodQ, ∑ v : Fin r.val → α,
+        (∏ j : Fin r.val, f (v j) (Finset.univ.filter (fun u ↦ q.val u = j)).card)
       ≤ ∑ _ : ↥GoodQ, B := Finset.sum_le_sum fun q _ ↦ h_inner q
     _ = (GoodQ.card : ℝ) * B := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul]
-    _ ≤ ((r.1 ^ (2 * m) : ℕ) : ℝ) * B :=
+    _ ≤ ((r.val ^ (2 * m) : ℕ) : ℝ) * B :=
         mul_le_mul_of_nonneg_right
           (by exact_mod_cast (Finset.card_le_univ GoodQ).trans_eq (by simp)) hB_nn
-    _ = (r.1 : ℝ) ^ (2 * m) * B := by rw [Nat.cast_pow]
+    _ = (r.val : ℝ) ^ (2 * m) * B := by rw [Nat.cast_pow]
 
 private lemma sum_no_singleton_word_le {α : Type*} [Fintype α] [DecidableEq α]
     {m : ℕ} (hm : 1 ≤ m) (f : α → ℕ → ℝ) (hf_nn : ∀ a k, 0 ≤ f a k) (hf0 : ∀ a, f a 0 = 1)
@@ -717,36 +719,37 @@ private lemma sum_no_singleton_word_le {α : Type*} [Fintype α] [DecidableEq α
     (firstSet w).orderIsoOfFin rfl
   let firstQuot (w : Fin (2 * m) → α) (u : Fin (2 * m)) : Fin (firstCard w) :=
     (firstIso w).symm ⟨firstPos w u, Finset.mem_image_of_mem _ (Finset.mem_univ u)⟩
-  let firstVal (w : Fin (2 * m) → α) (j : Fin (firstCard w)) : α := w (firstIso w j).1
+  let firstVal (w : Fin (2 * m) → α) (j : Fin (firstCard w)) : α := w (firstIso w j).val
   have h_factor (w : Fin (2 * m) → α) (u : Fin (2 * m)) : firstVal w (firstQuot w u) = w u := by
     dsimp [firstVal, firstQuot]; rw [(firstIso w).apply_symm_apply]; exact h_w_firstPos w u
   have h_firstVal_inj (w : Fin (2 * m) → α) : Function.Injective (firstVal w) := fun j₁ j₂ hj ↦ by
     have hfp := (h_firstPos_eq_iff w _ _).mpr hj
-    rw [h_firstPos_idem w (firstIso w j₁).2, h_firstPos_idem w (firstIso w j₂).2] at hfp
+    rw [h_firstPos_idem w (firstIso w j₁).property,
+      h_firstPos_idem w (firstIso w j₂).property] at hfp
     exact (firstIso w).injective (Subtype.ext hfp)
   have h_image_firstVal (w : Fin (2 * m) → α) :
       Finset.univ.image (firstVal w) = Finset.univ.image w := by
     ext a
     simp only [Finset.mem_image, Finset.mem_univ, true_and]
-    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(firstIso w j).1, hj⟩, fun ⟨u, hu⟩ ↦ ⟨firstQuot w u, hu ▸ h_factor w u⟩⟩
+    exact ⟨fun ⟨j, hj⟩ ↦ ⟨(firstIso w j).val, hj⟩, fun ⟨u, hu⟩ ↦ ⟨firstQuot w u, hu ▸ h_factor w u⟩⟩
   have h_fiber_quot (w : Fin (2 * m) → α) (j : Fin (firstCard w)) :
       Finset.univ.filter (fun u ↦ firstQuot w u = j) = fiber w (firstVal w j) := by
     ext u
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, fiber, firstQuot,
       (firstIso w).symm_apply_eq, Subtype.ext_iff]
-    rw [← h_firstPos_eq_iff w u (firstIso w j).1, h_firstPos_idem w (firstIso w j).2]
+    rw [← h_firstPos_eq_iff w u (firstIso w j).val, h_firstPos_idem w (firstIso w j).property]
   let GoodQ (r : ℕ) : Finset (Fin (2 * m) → Fin r) :=
     Finset.univ.filter (fun q ↦ ∀ j : Fin r, 2 ≤ (Finset.univ.filter (fun u ↦ q u = j)).card)
-  let Idx := Σ r : ↥(Finset.Icc 1 m), ↥(GoodQ r.1) × (Fin r.1 → α)
+  let Idx := Σ r : ↥(Finset.Icc 1 m), ↥(GoodQ r.val) × (Fin r.val → α)
   let weight (idx : Idx) : ℝ :=
-    ∏ j : Fin idx.1.1, f (idx.2.2 j) (Finset.univ.filter (fun u ↦ idx.2.1.1 u = j)).card
+    ∏ j : Fin idx.1.val, f (idx.2.2 j) (Finset.univ.filter (fun u ↦ idx.2.1.val u = j)).card
   have h_good_quot {w : Fin (2 * m) → α} (hw : w ∈ W₀) : firstQuot w ∈ GoodQ (firstCard w) := by
     simp only [GoodQ, Finset.mem_filter, Finset.mem_univ, true_and]
     intro j
     rw [h_fiber_quot w j]
     change 2 ≤ mult w (firstVal w j)
     have h1 : 1 ≤ mult w (firstVal w j) :=
-      Finset.card_pos.mpr ⟨(firstIso w j).1, by simp [fiber, firstVal]⟩
+      Finset.card_pos.mpr ⟨(firstIso w j).val, by simp [fiber, firstVal]⟩
     have hne1 : mult w (firstVal w j) ≠ 1 := (Finset.mem_filter.mp hw).2 (firstVal w j)
     omega
   have h_card_mem {w : Fin (2 * m) → α} (hw : w ∈ W₀) : firstCard w ∈ Finset.Icc 1 m := by
@@ -763,22 +766,23 @@ private lemma sum_no_singleton_word_le {α : Type*} [Fintype α] [DecidableEq α
       _ = 2 * m := by simp
     exact Finset.mem_Icc.mpr ⟨h1, by omega⟩
   let Φ (w' : ↥W₀) : Idx :=
-    ⟨⟨firstCard w'.1, h_card_mem w'.2⟩, ⟨⟨firstQuot w'.1, h_good_quot w'.2⟩, firstVal w'.1⟩⟩
-  have hΦ_leftInv (w' : ↥W₀) : (fun u ↦ (Φ w').2.2 ((Φ w').2.1.1 u)) = w'.1 :=
-    funext (h_factor w'.1)
+    ⟨⟨firstCard w'.val, h_card_mem w'.property⟩, ⟨⟨firstQuot w'.val, h_good_quot w'.property⟩,
+      firstVal w'.val⟩⟩
+  have hΦ_leftInv (w' : ↥W₀) : (fun u ↦ (Φ w').2.2 ((Φ w').2.1.val u)) = w'.val :=
+    funext (h_factor w'.val)
   have hΦ_inj : Function.Injective Φ :=
     fun w₁ w₂ h ↦ Subtype.ext (by rw [← hΦ_leftInv w₁, h, hΦ_leftInv w₂])
-  have hΦ_weight (w' : ↥W₀) : ∏ a : α, f a (mult w'.1 a) = weight (Φ w') := by
+  have hΦ_weight (w' : ↥W₀) : ∏ a : α, f a (mult w'.val a) = weight (Φ w') := by
     have h_sub :
-        ∏ a ∈ Finset.univ.image w'.1, f a (mult w'.1 a) = ∏ a : α, f a (mult w'.1 a) := by
+        ∏ a ∈ Finset.univ.image w'.val, f a (mult w'.val a) = ∏ a : α, f a (mult w'.val a) := by
       refine Finset.prod_subset (Finset.subset_univ _) fun a _ ha_not ↦ ?_
-      have h_m0 : mult w'.1 a = 0 := Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr
+      have h_m0 : mult w'.val a = 0 := Finset.card_eq_zero.mpr (Finset.filter_eq_empty_iff.mpr
         fun u _ hu ↦ ha_not (Finset.mem_image.mpr ⟨u, Finset.mem_univ u, hu⟩))
       rw [h_m0, hf0]
-    rw [← h_sub, ← h_image_firstVal w'.1,
-      Finset.prod_image (fun j₁ _ j₂ _ hj ↦ h_firstVal_inj w'.1 hj)]
+    rw [← h_sub, ← h_image_firstVal w'.val,
+      Finset.prod_image (fun j₁ _ j₂ _ hj ↦ h_firstVal_inj w'.val hj)]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    dsimp [weight, Φ]; rw [h_fiber_quot w'.1 j]
+    dsimp [weight, Φ]; rw [h_fiber_quot w'.val j]
   have h_le_Idx : ∑ w ∈ W₀, ∏ a : α, f a (mult w a) ≤ ∑ idx : Idx, weight idx := by
     rw [← Finset.sum_coe_sort W₀]
     simp_rw [hΦ_weight]
@@ -812,24 +816,24 @@ theorem integral_sum_pow_two_mul_le {Ω ι : Type*} [MeasurableSpace Ω]
     Finset.univ.filter (fun u ↦ w u = i)
   let mult (w : Fin (2 * m) → s) (i : s) : ℕ := (fiber w i).card
   have h_expand_pt (ω : Ω) :
-      (∑ i ∈ s, Z i ω) ^ (2 * m) = ∑ w : Fin (2 * m) → s, ∏ u : Fin (2 * m), Z (w u).1 ω := by
+      (∑ i ∈ s, Z i ω) ^ (2 * m) = ∑ w : Fin (2 * m) → s, ∏ u : Fin (2 * m), Z (w u).val ω := by
     rw [← Finset.sum_coe_sort s (fun i ↦ Z i ω), Fintype.sum_pow]
   have h_word_group (w : Fin (2 * m) → s) (ω : Ω) :
-      ∏ u : Fin (2 * m), Z (w u).1 ω = ∏ i : s, (Z i.1 ω) ^ (mult w i) := by
+      ∏ u : Fin (2 * m), Z (w u).val ω = ∏ i : s, (Z i.val ω) ^ (mult w i) := by
     rw [← Finset.prod_fiberwise_of_maps_to (g := w) (fun _ _ ↦ Finset.mem_univ _)]
     refine Finset.prod_congr rfl fun i _ ↦ ?_
     calc
-      ∏ u ∈ fiber w i, Z (w u).1 ω
-        = ∏ _ ∈ fiber w i, Z i.1 ω :=
+      ∏ u ∈ fiber w i, Z (w u).val ω
+        = ∏ _ ∈ fiber w i, Z i.val ω :=
           Finset.prod_congr rfl fun u hu ↦ by rw [(Finset.mem_filter.mp hu).2]
-      _ = (Z i.1 ω) ^ (mult w i) := Finset.prod_const _
-  have hZ_sub_indep : iIndepFun (fun i : s ↦ Z i.1) μ :=
+      _ = (Z i.val ω) ^ (mult w i) := Finset.prod_const _
+  have hZ_sub_indep : iIndepFun (fun i : s ↦ Z i.val) μ :=
     hZ_indep.precomp Subtype.val_injective
-  have hZ_sub_meas (i : s) : AEMeasurable (Z i.1) μ :=
-    (hZ_int1 i.1 i.2).aemeasurable
+  have hZ_sub_meas (i : s) : AEMeasurable (Z i.val) μ :=
+    (hZ_int1 i.val i.property).aemeasurable
   have h_word_int_eq (w : Fin (2 * m) → s) :
-      ∫ ω, (∏ u : Fin (2 * m), Z (w u).1 ω) ∂μ =
-        ∏ i : s, ∫ ω, (Z i.1 ω) ^ (mult w i) ∂μ := by
+      ∫ ω, (∏ u : Fin (2 * m), Z (w u).val ω) ∂μ =
+        ∏ i : s, ∫ ω, (Z i.val ω) ^ (mult w i) ∂μ := by
     simp_rw [h_word_group w]
     exact hZ_sub_indep.integral_fun_prod_comp hZ_sub_meas
       (fun i ↦ (measurable_id.pow_const (mult w i)).aestronglyMeasurable)
@@ -837,35 +841,35 @@ theorem integral_sum_pow_two_mul_le {Ω ι : Type*} [MeasurableSpace Ω]
     Finset.univ.filter (fun w ↦ ∀ i : s, mult w i ≠ 1)
   have h_sum_W₀ :
       ∫ ω, (∑ i ∈ s, Z i ω) ^ (2 * m) ∂μ ≤
-        ∑ w ∈ W₀, ∏ i : s, |∫ ω, (Z i.1 ω) ^ (mult w i) ∂μ| := by
+        ∑ w ∈ W₀, ∏ i : s, |∫ ω, (Z i.val ω) ^ (mult w i) ∂μ| := by
     simp_rw [h_expand_pt]
     rw [integral_finsetSum Finset.univ (fun w _ ↦ integrable_word_prod hm hZ_int1 hZ_int2m w)]
     simp_rw [h_word_int_eq]
     have h_vanish :
-        ∑ w : Fin (2 * m) → s, (∏ i : s, ∫ ω, (Z i.1 ω) ^ (mult w i) ∂μ) =
-          ∑ w ∈ W₀, (∏ i : s, ∫ ω, (Z i.1 ω) ^ (mult w i) ∂μ) := by
+        ∑ w : Fin (2 * m) → s, (∏ i : s, ∫ ω, (Z i.val ω) ^ (mult w i) ∂μ) =
+          ∑ w ∈ W₀, (∏ i : s, ∫ ω, (Z i.val ω) ^ (mult w i) ∂μ) := by
       refine (Finset.sum_subset (Finset.subset_univ W₀) fun w _ hw_not ↦ ?_).symm
       simp only [W₀, Finset.mem_filter, Finset.mem_univ, true_and] at hw_not
       push Not at hw_not
       obtain ⟨i, hi1⟩ := hw_not
       refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
-      simpa [hi1] using hZ_zero i.1 i.2
+      simpa [hi1] using hZ_zero i.val i.property
     rw [h_vanish]
     refine Finset.sum_le_sum fun w _ ↦ ?_
     calc
-      ∏ i : s, ∫ ω, (Z i.1 ω) ^ (mult w i) ∂μ
-        ≤ |∏ i : s, ∫ ω, (Z i.1 ω) ^ (mult w i) ∂μ| := le_abs_self _
-      _ = ∏ i : s, |∫ ω, (Z i.1 ω) ^ (mult w i) ∂μ| := by
+      ∏ i : s, ∫ ω, (Z i.val ω) ^ (mult w i) ∂μ
+        ≤ |∏ i : s, ∫ ω, (Z i.val ω) ^ (mult w i) ∂μ| := le_abs_self _
+      _ = ∏ i : s, |∫ ω, (Z i.val ω) ^ (mult w i) ∂μ| := by
           simp_rw [← Real.norm_eq_abs, norm_prod]
   refine h_sum_W₀.trans (sum_no_singleton_word_le hm
-    (fun (i : s) k ↦ |∫ ω, (Z i.1 ω) ^ k ∂μ|)
+    (fun (i : s) k ↦ |∫ ω, (Z i.val ω) ^ k ∂μ|)
     (fun _ _ ↦ abs_nonneg _)
     (fun _ ↦ by simp)
     (add_nonneg (pow_nonneg (Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _) m)
       (Finset.sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ pow_two_mul_nonneg m _))
     fun r hr1 hrm c hc_sum hc_ge ↦ ?_)
   have h_coe_eq (j : Fin r) :
-      ∑ i : s, |∫ ω, (Z i.1 ω) ^ (c j) ∂μ| = ∑ i ∈ s, |∫ ω, (Z i ω) ^ (c j) ∂μ| :=
+      ∑ i : s, |∫ ω, (Z i.val ω) ^ (c j) ∂μ| = ∑ i ∈ s, |∫ ω, (Z i ω) ^ (c j) ∂μ| :=
     Finset.sum_coe_sort s (fun i ↦ |∫ ω, (Z i ω) ^ (c j) ∂μ|)
   simp_rw [h_coe_eq]
   exact prod_sum_abs_integral_pow_le hm hr1 hrm s hZ_int1 hZ_int2m c hc_sum hc_ge

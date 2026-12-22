@@ -495,12 +495,12 @@ private lemma measurable_measure_open_section {E : Type*} [TopologicalSpace E]
   have hA_open (q : B × B) : IsOpen (A q) := by
     dsimp [A]
     split_ifs
-    · exact TopologicalSpace.isOpen_of_mem_countableBasis q.1.2
+    · exact TopologicalSpace.isOpen_of_mem_countableBasis q.1.property
     · exact isOpen_empty
   have hC_open (q : B × B) : IsOpen (C q) := by
     dsimp [C]
     split_ifs
-    · exact TopologicalSpace.isOpen_of_mem_countableBasis q.2.2
+    · exact TopologicalSpace.isOpen_of_mem_countableBasis q.2.property
     · exact isOpen_empty
   have hO_eq : O = ⋃ q : B × B, A q ×ˢ C q := by
     ext ⟨x, y⟩
@@ -602,12 +602,12 @@ private lemma measurable_measure_open_section {E : Type*} [TopologicalSpace E]
     have hmono : Monotone (fun k ↦ W k y) := by
       intro k₁ k₂ hk x hx
       obtain ⟨i, hi⟩ := mem_iUnion.mp hx
-      exact mem_iUnion.mpr ⟨⟨i.1, i.2.trans_le hk⟩, hi⟩
+      exact mem_iUnion.mpr ⟨⟨i.val, i.isLt.trans_le hk⟩, hi⟩
     have hunion : (⋃ k : ℕ, W k y) = {x | (x, y) ∈ O} := by
       rw [hsec_eq y]
       ext x
       simp only [mem_iUnion, W]
-      exact ⟨fun ⟨k, i, hi⟩ ↦ ⟨i.1, hi⟩, fun ⟨m, hm⟩ ↦ ⟨m + 1, ⟨m, Nat.lt_succ_self m⟩, hm⟩⟩
+      exact ⟨fun ⟨k, i, hi⟩ ↦ ⟨i.val, hi⟩, fun ⟨m, hm⟩ ↦ ⟨m + 1, ⟨m, Nat.lt_succ_self m⟩, hm⟩⟩
     rw [← hunion]
     exact tendsto_nhds_unique (tendsto_measure_iUnion_atTop hmono)
       (tendsto_atTop_iSup fun k₁ k₂ hk ↦ measure_mono (hmono hk))

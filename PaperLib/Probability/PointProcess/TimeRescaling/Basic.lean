@@ -44,6 +44,12 @@ non-explosion bounds, orderliness, and `IsStochasticIntensity` on the full-measu
   `ProbabilityTheory.integrable_invRescaleMeasure_real_Ioc`,
   `ProbabilityTheory.isOrderlyCountingMeasure_invRescale`,
   `ProbabilityTheory.ae_rescaledInterarrival_invRescaleMeasure_eq`
+
+## References
+
+* Kotaro Sakuraba, Wataru Kurebayashi, Masato Hisakado, Shintaro Mori, *Self-exciting negative
+  binomial distribution process and critical properties of intensity distribution*,
+  arXiv:2301.06726 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -232,7 +238,7 @@ theorem invRescalePrefix_castSucc (Λ : (n : ℕ) → ℝ → (Fin n → ℝ≥0
 
 theorem invRescalePrefix_eq_invRescaleTime (Λ : (n : ℕ) → ℝ → (Fin n → ℝ≥0∞) → ℝ)
     (e : ℕ → ℝ≥0) (n : ℕ) (j : Fin n) :
-    invRescalePrefix Λ e n j = invRescaleTime Λ e j.1 := by
+    invRescalePrefix Λ e n j = invRescaleTime Λ e j.val := by
   induction n with
   | zero => exact Fin.elim0 j
   | succ n ih =>
@@ -244,8 +250,8 @@ theorem invRescaleTime_zero (Λ : (n : ℕ) → ℝ → (Fin n → ℝ≥0∞) �
 
 theorem invRescaleTime_succ (Λ : (n : ℕ) → ℝ → (Fin n → ℝ≥0∞) → ℝ) (e : ℕ → ℝ≥0) (n : ℕ) :
     invRescaleTime Λ e (n + 1) = invRescaleStep Λ (invRescaleTime Λ e n) (n + 1)
-      (fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.1) (e (n + 1)) := by
-  have hprev : invRescalePrefix Λ e (n + 1) = fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.1 :=
+      (fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.val) (e (n + 1)) := by
+  have hprev : invRescalePrefix Λ e (n + 1) = fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.val :=
     funext (invRescalePrefix_eq_invRescaleTime Λ e (n + 1))
   have hlast : invRescaleTime Λ e (n + 1) =
       invRescaleStep Λ (invRescalePrefix Λ e (n + 1) (Fin.last n)) (n + 1)
@@ -448,10 +454,10 @@ theorem integral_invRescaleTime_zero (e : ℕ → ℝ≥0) :
 /-- Exact cumulative-intensity equation at `n + 1`. -/
 theorem integral_invRescaleTime_succ (e : ℕ → ℝ≥0) (n : ℕ) :
     ∫ u in Ioc (invRescaleTime Λ e n).toReal (invRescaleTime Λ e (n + 1)).toReal,
-      Λ (n + 1) u (fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.1) = (e (n + 1) : ℝ) := by
+      Λ (n + 1) u (fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.val) = (e (n + 1) : ℝ) := by
   simpa [invRescaleTime_succ] using
     (invRescaleStep_spec hΛ_pos hΛ_loc hΛ_div (invRescaleTime_ne_top hΛ_pos hΛ_loc hΛ_div e n)
-      (n + 1) (fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.1) (e (n + 1))).2.2.2
+      (n + 1) (fun j : Fin (n + 1) ↦ invRescaleTime Λ e j.val) (e (n + 1))).2.2.2
 
 theorem invRescaleTime_le_real_iff (e : ℕ → ℝ≥0) (n : ℕ) {c : ℝ} (hc : 0 ≤ c)
     (hprev : (if n = 0 then 0 else (invRescaleTime Λ e (n - 1)).toReal) ≤ c) :
@@ -473,7 +479,7 @@ theorem invRescaleTime_le_real_iff (e : ℕ → ℝ≥0) (n : ℕ) {c : ℝ} (hc
       rw [← ENNReal.ofReal_coe_nnreal, hc_nn,
         ← ENNReal.ofReal_toReal (invRescaleTime_ne_top hΛ_pos hΛ_loc hΛ_div e m)]
       exact ENNReal.ofReal_le_ofReal (by simpa using hprev)
-    have hpref : invRescalePrefix Λ e (m + 1) = fun j : Fin (m + 1) ↦ invRescaleTime Λ e j.1 :=
+    have hpref : invRescalePrefix Λ e (m + 1) = fun j : Fin (m + 1) ↦ invRescaleTime Λ e j.val :=
       funext (invRescalePrefix_eq_invRescaleTime Λ e (m + 1))
     rw [invRescaleTime_succ, invRescaleStep_le_coe_iff hΛ_pos hΛ_loc hΛ_div]
     simp [hm_le, hc_nn, hpref]
@@ -679,7 +685,7 @@ private lemma invRescale_sum_div_le_of_le {T A B : ℝ} (hT : 0 ≤ T) (hA : 0 <
       simpa [a, b, integral_invRescaleTime_zero hΛ_pos hΛ_loc hΛ_div e, mul_comm] using hi_le
     | succ m =>
       have hab := ENNReal.toReal_mono (hτ_fin (m + 1)) (hτ_mono (Nat.le_succ m))
-      let v : Fin (m + 1) → ℝ≥0∞ := fun j ↦ invRescaleTime Λ e j.1
+      let v : Fin (m + 1) → ℝ≥0∞ := fun j ↦ invRescaleTime Λ e j.val
       have hi_le := setIntegral_mono_on
         ((hΛ_loc (m + 1) v (b (m + 1)) ENNReal.toReal_nonneg).mono_set
           (Ioc_subset_Ioc_left (ENNReal.toReal_nonneg (a := invRescaleTime Λ e m))))
@@ -742,12 +748,13 @@ theorem chernoff_invRescaleTime_le {T A B θ : ℝ} (hT : 0 ≤ T) (hA : 0 < A) 
   have hprod_eval : ∫ e, ∏ k ∈ Finset.range (n + 1), X k e ∂P_exp =
       ∏ k ∈ Finset.range (n + 1), (1 + c k)⁻¹ := by
     have h1 := (hX_indep.precomp Fin.val_injective).integral_fun_prod_eq_prod_integral
-      fun i : Fin (n + 1) ↦ (hX_meas i.1).aestronglyMeasurable
+      fun i : Fin (n + 1) ↦ (hX_meas i.val).aestronglyMeasurable
     rw [show (fun e ↦ ∏ k ∈ Finset.range (n + 1), X k e) =
-        fun e ↦ ∏ i : Fin (n + 1), X i.1 e from
+        fun e ↦ ∏ i : Fin (n + 1), X i.val e from
         funext fun e ↦ (Fin.prod_univ_eq_prod_range (fun k ↦ X k e) _).symm,
       h1, ← Fin.prod_univ_eq_prod_range (fun k ↦ (1 + c k)⁻¹) (n + 1)]
-    exact Finset.prod_congr rfl fun i _ ↦ integral_exp_neg_mul_eval_expMeasure_one (hc_pos i.1) i.1
+    exact Finset.prod_congr rfl fun i _ ↦ integral_exp_neg_mul_eval_expMeasure_one
+        (hc_pos i.val) i.val
   rw [hprod_eval] at hmarkov
   calc P_exp.real S
       = Real.exp (θ * T) * (Real.exp (-(θ * T)) * P_exp.real S) := by
@@ -873,7 +880,7 @@ theorem nonexplosivePosSeq_prob_data :
       measurable_const (measurable_invRescaleTime hΛ_meas hΛ_pos hΛ_loc hΛ_div n).ennreal_toReal
   have hS : MeasurableSet (nonexplosivePosSeq Λ) := h1.inter h2
   have hEmb : MeasurableEmbedding (Subtype.val : ↥(nonexplosivePosSeq Λ) → ℕ → ℝ≥0) :=
-    MeasurableEmbedding.subtype_coe hS
+    MeasurableEmbedding.subtypeVal hS
   have hae := ae_mem_nonexplosivePosSeq hΛ_meas hΛ_pos hΛ_loc hΛ_div hΛ_lin
   have hnull_compl : P_exp (nonexplosivePosSeq Λ)ᶜ = 0 := ae_iff.mp hae
   have hS_meas_eq : P_exp (nonexplosivePosSeq Λ) = 1 := by
@@ -942,7 +949,7 @@ theorem ae_rescaledInterarrival_invRescaleMeasure_eq :
   have hint_eq {a b : ℝ} {m : ℕ}
       (hu_cnt : ∀ u ∈ Ioo a b, (invRescaleMeasure Λ e).real (Ioc 0 u) = m) :
       ∫ u in Ioc a b, invRescaleIntensity Λ u e =
-        ∫ u in Ioc a b, Λ m u (fun j ↦ invRescaleTime Λ e j.1) := by
+        ∫ u in Ioc a b, Λ m u (fun j ↦ invRescaleTime Λ e j.val) := by
     rw [← setIntegral_congr_set Ioo_ae_eq_Ioc, ← setIntegral_congr_set Ioo_ae_eq_Ioc]
     exact setIntegral_congr_fun measurableSet_Ioo fun u hu ↦ by
       rw [invRescaleIntensity_def, hu_cnt u hu, Nat.floor_natCast]; simp [hjump]
@@ -959,7 +966,7 @@ theorem ae_rescaledInterarrival_invRescaleMeasure_eq :
       simpa using le_antisymm hle0 measureReal_nonneg
     rw [rescaledInterarrival_zero, ite_eq_right_iff.mpr fun h ↦ absurd (hjump 0 ▸ h) (hτ_fin 0),
       hjump 0, hint_eq h0_cnt,
-      Subsingleton.elim (fun j : Fin 0 ↦ invRescaleTime Λ e j.1) Fin.elim0,
+      Subsingleton.elim (fun j : Fin 0 ↦ invRescaleTime Λ e j.val) Fin.elim0,
       integral_invRescaleTime_zero hΛ_pos hΛ_loc hΛ_div e, Real.toNNReal_coe]
   | succ m =>
     have hlt_m := (ENNReal.toReal_lt_toReal (hτ_fin m) (hτ_fin (m + 1))).mpr
@@ -969,7 +976,7 @@ theorem ae_rescaledInterarrival_invRescaleMeasure_eq :
         (invRescaleMeasure Λ e).real (Ioc 0 u) = (m + 1 : ℕ) := by
       refine (orderly_count_eq_iff hint hfin (m + 1) (ENNReal.toReal_nonneg.trans hu.1.le)).mpr
         ⟨fun j ↦ ?_, ?_⟩
-      · rw [hjump j.1, ← ENNReal.ofReal_toReal (hτ_fin j.1)]
+      · rw [hjump j.val, ← ENNReal.ofReal_toReal (hτ_fin j.val)]
         exact ENNReal.ofReal_le_ofReal ((ENNReal.toReal_mono (hτ_fin m)
           (monotone_invRescaleTime hΛ_pos hΛ_loc hΛ_div e (Nat.le_of_lt_succ j.isLt))).trans
           hu.1.le)

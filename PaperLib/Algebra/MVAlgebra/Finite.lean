@@ -7,6 +7,7 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Data.Nat.Prime.Basic
 
 /-!
@@ -41,6 +42,11 @@ This module develops the finite structure theory of Chang MV-algebras (`MVAlgebr
 - `MVAlgebra.Ideal.chineseRemainderMVEquiv`, `MVAlgebra.Ideal.IsPrime.inf_le_iff`,
   `MVAlgebra.maximalQuotientMVEquiv`, `MVAlgebra.exists_finite_prod_lukasiewiczChain`,
   `MVAlgebra.isMVChain_of_prime_card`.
+
+## References
+
+* Cristina Flaut, Radu Vasile, *Wajsberg algebras arising from binary block codes*,
+  arXiv:1904.07169 (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -106,7 +112,7 @@ theorem coe_mvOne (n : ℕ) : ((mvOne : LukasiewiczChain n) : ℤ) = n :=
     exact (inf_eq_left.mpr (Int.natCast_nonneg n)).symm
   | succ k ih =>
     rw [mvNSMul_succ, coe_mvAdd, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul]
-    have hx : (0 : ℤ) ≤ x := x.2.1
+    have hx : (0 : ℤ) ≤ x := x.property.1
     have hn : (0 : ℤ) ≤ n := Int.natCast_nonneg n
     omega
 
@@ -151,33 +157,33 @@ theorem isPartialNSMulDefined_atom (n : ℕ) [NeZero n] : IsPartialNSMulDefined 
 
 /-- Every element `x` of `LukasiewiczChain n` (`n ≠ 0`) equals `x.toNat • atom n`. -/
 theorem eq_mvNSMul_atom {n : ℕ} [NeZero n] (x : LukasiewiczChain n) :
-    mvNSMul x.1.toNat (atom n) = x := by
+    mvNSMul x.val.toNat (atom n) = x := by
   refine Subtype.ext ?_
-  have hx0 := x.2.1
-  have hxn := x.2.2
+  have hx0 := x.property.1
+  have hxn := x.property.2
   rw [mvNSMul_atom (by omega), Int.toNat_of_nonneg hx0]
 
 end LukasiewiczChain
 
 /-- Canonical equivalence `LukasiewiczChain n ≃ Fin (n + 1)` given by `k ↦ k.toNat`. -/
 def lukasiewiczChainEquivFin (n : ℕ) : LukasiewiczChain n ≃ Fin (n + 1) where
-  toFun x := ⟨x.1.toNat, by have := x.2.1; have := x.2.2; omega⟩
-  invFun k := ⟨(k.1 : ℤ), Int.natCast_nonneg k.1, by omega⟩
-  left_inv x := Subtype.ext (Int.toNat_of_nonneg x.2.1)
-  right_inv k := Fin.ext (Int.toNat_natCast k.1)
+  toFun x := ⟨x.val.toNat, by have := x.property.1; have := x.property.2; omega⟩
+  invFun k := ⟨(k.val : ℤ), Int.natCast_nonneg k.val, by omega⟩
+  left_inv x := Subtype.ext (Int.toNat_of_nonneg x.property.1)
+  right_inv k := Fin.ext (Int.toNat_natCast k.val)
 
 theorem lukasiewiczChainEquivFin_apply (n : ℕ) (x : LukasiewiczChain n) :
-    (lukasiewiczChainEquivFin n x : ℕ) = x.1.toNat := rfl
+    (lukasiewiczChainEquivFin n x : ℕ) = x.val.toNat := rfl
 
 @[simp, grind =] theorem coe_lukasiewiczChainEquivFin_symm (n : ℕ) (k : Fin (n + 1)) :
-    ((lukasiewiczChainEquivFin n).symm k : ℤ) = k.1 := rfl
+    ((lukasiewiczChainEquivFin n).symm k : ℤ) = k.val := rfl
 
 /-- Canonical order isomorphism `LukasiewiczChain n ≃o Fin (n + 1)`. -/
 def lukasiewiczChainOrderIsoFin (n : ℕ) : LukasiewiczChain n ≃o Fin (n + 1) where
   toEquiv := lukasiewiczChainEquivFin n
   map_rel_iff' {x y} := by
-    have hx := x.2.1; have hy := y.2.1
-    change x.1.toNat ≤ y.1.toNat ↔ x.1 ≤ y.1
+    have hx := x.property.1; have hy := y.property.1
+    change x.val.toNat ≤ y.val.toNat ↔ x.val ≤ y.val
     omega
 
 /-- `LukasiewiczChain n` is nontrivial if and only if `0 < n`. -/
@@ -186,7 +192,8 @@ theorem nontrivial_lukasiewiczChain_iff (n : ℕ) :
   refine ⟨fun hnt ↦ Nat.pos_of_ne_zero fun hn ↦ ?_, fun hpos ↦ ?_⟩
   · subst hn
     obtain ⟨x, y, hxy⟩ := hnt
-    have hx0 := x.2.1; have hx1 := x.2.2; have hy0 := y.2.1; have hy1 := y.2.2
+    have hx0 := x.property.1; have hx1 := x.property.2; have hy0 := y.property.1; have hy1 :=
+        y.property.2
     simp only [Nat.cast_zero] at hx1 hy1
     exact hxy (Subtype.ext (by omega))
   · have : NeZero n := ⟨hpos.ne'⟩
@@ -195,7 +202,8 @@ theorem nontrivial_lukasiewiczChain_iff (n : ℕ) :
 /-- `LukasiewiczChain 0` is a subsingleton. -/
 theorem subsingleton_lukasiewiczChain_zero : Subsingleton (LukasiewiczChain 0) :=
   ⟨fun x y ↦ Subtype.ext (by
-    have hx0 := x.2.1; have hx1 := x.2.2; have hy0 := y.2.1; have hy1 := y.2.2
+    have hx0 := x.property.1; have hx1 := x.property.2; have hy0 := y.property.1; have hy1 :=
+        y.property.2
     simp only [Nat.cast_zero] at hx1 hy1
     omega)⟩
 
@@ -237,7 +245,7 @@ theorem isArchimedeanMV_lukasiewiczChain (n : ℕ) : IsArchimedeanMV (Lukasiewic
     LukasiewiczChain.coe_mvNeg] at hn
   ext
   change (x : ℤ) = 0
-  have hx0 := x.2.1; have hxn := x.2.2
+  have hx0 := x.property.1; have hxn := x.property.2
   by_contra hxne
   have hx1 : (1 : ℤ) ≤ x := by omega
   have hnx : (n : ℤ) ≤ (n : ℤ) * x := le_mul_of_one_le_right (Int.natCast_nonneg n) hx1
@@ -262,8 +270,8 @@ namespace LukasiewiczChain
 noncomputable def toUnitIntervalHom (n : ℕ) [NeZero n] :
     MVHom (LukasiewiczChain n) unitInterval where
   toFun k := ⟨(k : ℝ) / (n : ℝ),
-    div_nonneg (by exact_mod_cast k.2.1) (Nat.cast_nonneg n),
-    div_le_one_of_le₀ (by exact_mod_cast k.2.2) (Nat.cast_nonneg n)⟩
+    div_nonneg (by exact_mod_cast k.property.1) (Nat.cast_nonneg n),
+    div_le_one_of_le₀ (by exact_mod_cast k.property.2) (Nat.cast_nonneg n)⟩
   map_mvZero' := Subtype.ext <| by
     change ((mvZero : LukasiewiczChain n) : ℝ) / (n : ℝ) = ((mvZero : unitInterval) : ℝ)
     rw [coe_mvZero, coe_mvZero_icc, Int.cast_zero, zero_div]
@@ -316,7 +324,7 @@ private lemma mul_coe_map_atom_eq_mvNSMul {m n : ℕ} [NeZero m]
 `k ↦ (n / m) * k`, and is injective and unique. -/
 theorem dvd_and_eq_mul_of_mvHom {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
     (f : MVHom (LukasiewiczChain m) (LukasiewiczChain n)) :
-    m ∣ n ∧ (∀ x : LukasiewiczChain m, (f x : ℤ) = ((n / m : ℕ) : ℤ) * x.1) ∧
+    m ∣ n ∧ (∀ x : LukasiewiczChain m, (f x : ℤ) = ((n / m : ℕ) : ℤ) * x.val) ∧
       Function.Injective f := by
   have : NeZero m := ⟨hm.ne'⟩
   have hfull := mul_coe_map_atom_eq_mvNSMul f m le_rfl
@@ -330,10 +338,10 @@ theorem dvd_and_eq_mul_of_mvHom {m n : ℕ} (hm : 0 < m) (hn : 0 < n)
       mul_left_cancel₀ (Int.natCast_ne_zero.mpr hm.ne') hdz
     have hdiv : n / m = d := by rw [hd, Nat.mul_div_cancel_left d hm]
     rw [hdiv, heq]
-  have hformula : ∀ x : LukasiewiczChain m, (f x : ℤ) = ((n / m : ℕ) : ℤ) * x.1 := by
+  have hformula : ∀ x : LukasiewiczChain m, (f x : ℤ) = ((n / m : ℕ) : ℤ) * x.val := by
     intro x
-    have hx0 := x.2.1; have hxm := x.2.2
-    have hm1 := mul_coe_map_atom_eq_mvNSMul f x.1.toNat (by omega)
+    have hx0 := x.property.1; have hxm := x.property.2
+    have hm1 := mul_coe_map_atom_eq_mvNSMul f x.val.toNat (by omega)
     rw [eq_mvNSMul_atom x, ha_eq, Int.toNat_of_nonneg hx0, mul_comm] at hm1
     exact hm1
   have hinj : Function.Injective f := fun x y hxy ↦ by
@@ -352,13 +360,13 @@ theorem nonempty_mvHom_iff_dvd {m n : ℕ} (hm : 0 < m) (hn : 0 < n) :
   have hnd : (n : ℤ) = (d : ℤ) * m := by exact_mod_cast hd.trans (mul_comm m d)
   have hd0 : (0 : ℤ) ≤ d := Int.natCast_nonneg d
   refine ⟨{
-    toFun x := ⟨(d : ℤ) * x.1, mul_nonneg hd0 x.2.1, by
-      have := x.2.2; nlinarith⟩
+    toFun x := ⟨(d : ℤ) * x.val, mul_nonneg hd0 x.property.1, by
+      have := x.property.2; nlinarith⟩
     map_mvZero' := Subtype.ext <| by
       change (d : ℤ) * ((mvZero : LukasiewiczChain m) : ℤ) = ((mvZero : LukasiewiczChain n) : ℤ)
       rw [coe_mvZero, coe_mvZero, mul_zero]
     map_mvNeg' x := Subtype.ext <| by
-      change (d : ℤ) * ((m : ℤ) - x.1) = (n : ℤ) - (d : ℤ) * x.1
+      change (d : ℤ) * ((m : ℤ) - x.val) = (n : ℤ) - (d : ℤ) * x.val
       rw [hnd]; ring
     map_mvAdd' x y := Subtype.ext <| by
       change (d : ℤ) * (((x : ℤ) + y) ⊓ m) = ((d : ℤ) * x + (d : ℤ) * y) ⊓ n
@@ -578,53 +586,55 @@ theorem IsMVChain.exists_mvEquiv_lukasiewiczChain_of_finite {A : Type*} [MVAlgeb
       have hnn := congrArg mvNeg hneg0
       rwa [mvNeg_neg, ← mvOne_def] at hnn
   let fwd : MVHom (LukasiewiczChain n) A :=
-    { toFun k := mvNSMul k.1.toNat e
+    { toFun k := mvNSMul k.val.toNat e
       map_mvZero' := by rw [LukasiewiczChain.coe_mvZero]; rfl
       map_mvNeg' k := by
-        have hk0 := k.2.1; have hkn := k.2.2
-        have hsum : k.1.toNat + (n - k.1.toNat) = n := Nat.add_sub_of_le (by omega)
+        have hk0 := k.property.1; have hkn := k.property.2
+        have hsum : k.val.toNat + (n - k.val.toNat) = n := Nat.add_sub_of_le (by omega)
         have hpart := hn_partial.isPartialAddDefined_mvNSMul hsum.le
-        have hadd1 : mvAdd (mvNSMul k.1.toNat e) (mvNSMul (n - k.1.toNat) e) = mvOne := by
+        have hadd1 : mvAdd (mvNSMul k.val.toNat e) (mvNSMul (n - k.val.toNat) e) = mvOne := by
           rw [← mvNSMul_add, hsum, hn_spec]
-        have hle1 : mvLe (mvNeg (mvNSMul k.1.toNat e)) (mvNSMul (n - k.1.toNat) e) := by
+        have hle1 : mvLe (mvNeg (mvNSMul k.val.toNat e)) (mvNSMul (n - k.val.toNat) e) := by
           rwa [mvLe_def, mvNeg_neg]
-        have hle2 : mvLe (mvNSMul (n - k.1.toNat) e) (mvNeg (mvNSMul k.1.toNat e)) :=
+        have hle2 : mvLe (mvNSMul (n - k.val.toNat) e) (mvNeg (mvNSMul k.val.toNat e)) :=
           isPartialAddDefined_iff_mvLe_mvNeg.mp hpart.symm
-        have heq_sub : ((mvNeg k : LukasiewiczChain n) : ℤ).toNat = n - k.1.toNat := by
+        have heq_sub : ((mvNeg k : LukasiewiczChain n) : ℤ).toNat = n - k.val.toNat := by
           rw [LukasiewiczChain.coe_mvNeg]; omega
         rw [heq_sub]
         exact (mvLe_antisymm hle1 hle2).symm
       map_mvAdd' j k := by
-        have hj0 := j.2.1; have hjn := j.2.2
-        have hk0 := k.2.1; have hkn := k.2.2
+        have hj0 := j.property.1; have hjn := j.property.2
+        have hk0 := k.property.1; have hkn := k.property.2
         rw [LukasiewiczChain.coe_mvAdd, ← mvNSMul_add]
         rcases le_total ((j : ℤ) + k) n with h | h
-        · rw [inf_eq_left.mpr h, show ((j : ℤ) + k).toNat = j.1.toNat + k.1.toNat by omega]
+        · rw [inf_eq_left.mpr h, show ((j : ℤ) + k).toNat = j.val.toNat + k.val.toNat by omega]
         · rw [inf_eq_right.mpr h, Int.toNat_natCast, hn_spec]
-          have hle_sum : n ≤ j.1.toNat + k.1.toNat := by
+          have hle_sum : n ≤ j.val.toNat + k.val.toNat := by
             have := Int.toNat_of_nonneg hj0; have := Int.toNat_of_nonneg hk0; omega
           exact mvLe_antisymm (hn_spec ▸ mvNSMul_mono_nat_fin e hle_sum) (mvLe_one _) }
   have hfwd_inj : Function.Injective fwd := by
-    have hinj_lt : ∀ a b : LukasiewiczChain n, a.1.toNat < b.1.toNat → fwd a = fwd b → False := by
+    have hinj_lt : ∀ a b : LukasiewiczChain n, a.val.toNat < b.val.toNat → fwd a = fwd b →
+        False := by
       intro a b hlt hab
-      have hbn : b.1.toNat ≤ n := by have := b.2.2; omega
-      have hsum : a.1.toNat + (b.1.toNat - a.1.toNat) = b.1.toNat := Nat.add_sub_of_le hlt.le
+      have hbn : b.val.toNat ≤ n := by have := b.property.2; omega
+      have hsum : a.val.toNat + (b.val.toNat - a.val.toNat) = b.val.toNat :=
+          Nat.add_sub_of_le hlt.le
       have hpart := hn_partial.isPartialAddDefined_mvNSMul (hsum.le.trans hbn)
-      have hadd : mvAdd (mvNSMul a.1.toNat e) mvZero =
-          mvAdd (mvNSMul a.1.toNat e) (mvNSMul (b.1.toNat - a.1.toNat) e) := by
+      have hadd : mvAdd (mvNSMul a.val.toNat e) mvZero =
+          mvAdd (mvNSMul a.val.toNat e) (mvNSMul (b.val.toNat - a.val.toNat) e) := by
         rw [mvAdd_zero, ← mvNSMul_add, hsum]; exact hab
       have hcancel := IsPartialAddDefined.cancel_left
-        (isPartialAddDefined_zero_right (mvNSMul a.1.toNat e)) hpart hadd
-      have hle : mvLe e (mvNSMul (b.1.toNat - a.1.toNat) e) := by
-        have h1 : mvLe (mvNSMul 1 e) (mvNSMul (b.1.toNat - a.1.toNat) e) :=
+        (isPartialAddDefined_zero_right (mvNSMul a.val.toNat e)) hpart hadd
+      have hle : mvLe e (mvNSMul (b.val.toNat - a.val.toNat) e) := by
+        have h1 : mvLe (mvNSMul 1 e) (mvNSMul (b.val.toNat - a.val.toNat) e) :=
           mvNSMul_mono_nat_fin e (Nat.sub_pos_of_lt hlt)
         rwa [mvNSMul_one] at h1
       rw [← hcancel, mvLe_zero_iff] at hle
       exact he_ne hle
     intro a b hab
-    rcases lt_trichotomy a.1.toNat b.1.toNat with hlt | heq | hlt
+    rcases lt_trichotomy a.val.toNat b.val.toNat with hlt | heq | hlt
     · exact False.elim (hinj_lt a b hlt hab)
-    · exact Subtype.ext (by have := a.2.1; have := b.2.1; omega)
+    · exact Subtype.ext (by have := a.property.1; have := b.property.1; omega)
     · exact False.elim (hinj_lt b a hlt hab.symm)
   have hfwd_surj : Function.Surjective fwd := by
     intro a
@@ -734,23 +744,24 @@ private lemma exists_mem_le_of_finset_inf_le_isPrime {A ι : Type*} [MVAlgebra A
 private lemma sup_finset_inf_isMaximal_eq_top {A : Type*} [MVAlgebra A]
     (s : Finset {M : Ideal A // M.IsMaximal}) {M₀ : {M : Ideal A // M.IsMaximal}}
     (hM₀ : M₀ ∉ s) :
-    M₀.1 ⊔ s.inf (fun M ↦ M.1) = ⊤ := by
+    M₀.val ⊔ s.inf (fun M ↦ M.val) = ⊤ := by
   rcases s.eq_empty_or_nonempty with rfl | hsne
   · simp
-  · rcases M₀.2.eq_or_eq_top (le_sup_left : M₀.1 ≤ M₀.1 ⊔ s.inf (fun M ↦ M.1)) with h | h
+  · rcases M₀.property.eq_or_eq_top (le_sup_left : M₀.val ≤
+      M₀.val ⊔ s.inf (fun M ↦ M.val)) with h | h
     · exfalso
-      have hle : s.inf (fun M ↦ M.1) ≤ M₀.1 := h ▸ le_sup_right
-      obtain ⟨M, hM, hMM₀⟩ := exists_mem_le_of_finset_inf_le_isPrime s hsne (fun M ↦ M.1)
-        M₀.2.isPrime hle
-      rcases M.2.eq_or_eq_top hMM₀ with hEq | htop
+      have hle : s.inf (fun M ↦ M.val) ≤ M₀.val := h ▸ le_sup_right
+      obtain ⟨M, hM, hMM₀⟩ := exists_mem_le_of_finset_inf_le_isPrime s hsne (fun M ↦ M.val)
+        M₀.property.isPrime hle
+      rcases M.property.eq_or_eq_top hMM₀ with hEq | htop
       · exact hM₀ (Subtype.ext hEq ▸ hM)
-      · exact M₀.2.ne_top htop
+      · exact M₀.property.ne_top htop
     · exact h
 
 private def evalMaximalSubset {A : Type*} [MVAlgebra A]
     (s : Finset {M : Ideal A // M.IsMaximal}) :
-    MVHom A (∀ M : s, M.1.1.Quotient) where
-  toFun x M := M.1.1.quotientMk x
+    MVHom A (∀ M : s, M.val.val.Quotient) where
+  toFun x M := M.val.val.quotientMk x
   map_mvZero' := funext fun _ ↦ rfl
   map_mvNeg' _ := funext fun _ ↦ rfl
   map_mvAdd' _ _ := funext fun _ ↦ rfl
@@ -762,39 +773,39 @@ private lemma surjective_evalMaximalSubset {A : Type*} [MVAlgebra A]
   induction s using Finset.induction with
   | empty =>
     intro g
-    exact ⟨mvZero, funext fun M ↦ False.elim (Finset.notMem_empty M.1 M.2)⟩
+    exact ⟨mvZero, funext fun M ↦ False.elim (Finset.notMem_empty M.val M.property)⟩
   | @insert M₀ s hM₀ ih =>
     intro g
-    obtain ⟨a, ha⟩ := ih (fun M ↦ g ⟨M.1, Finset.mem_insert_of_mem M.2⟩)
-    obtain ⟨b, hb⟩ := M₀.1.quotientMk_surjective (g ⟨M₀, Finset.mem_insert_self M₀ s⟩)
-    let J := s.inf (fun M ↦ M.1)
-    have hIJ : M₀.1 ⊔ J = ⊤ := sup_finset_inf_isMaximal_eq_top s hM₀
+    obtain ⟨a, ha⟩ := ih (fun M ↦ g ⟨M.val, Finset.mem_insert_of_mem M.property⟩)
+    obtain ⟨b, hb⟩ := M₀.val.quotientMk_surjective (g ⟨M₀, Finset.mem_insert_self M₀ s⟩)
+    let J := s.inf (fun M ↦ M.val)
+    have hIJ : M₀.val ⊔ J = ⊤ := sup_finset_inf_isMaximal_eq_top s hM₀
     obtain ⟨q, hq⟩ := (Ideal.chineseRemainderEquiv hIJ).surjective
-      (M₀.1.quotientMk b, J.quotientMk a)
-    obtain ⟨c, rfl⟩ := (M₀.1 ⊓ J).quotientMk_surjective q
+      (M₀.val.quotientMk b, J.quotientMk a)
+    obtain ⟨c, rfl⟩ := (M₀.val ⊓ J).quotientMk_surjective q
     rw [Ideal.chineseRemainderEquiv_quotientMk, Prod.ext_iff] at hq
     refine ⟨c, funext fun M ↦ ?_⟩
-    rcases Finset.mem_insert.mp M.2 with hMeq | hMs
+    rcases Finset.mem_insert.mp M.property with hMeq | hMs
     · have hMsub : M = ⟨M₀, Finset.mem_insert_self M₀ s⟩ := Subtype.ext hMeq
       rw [hMsub]
       exact hq.1.trans hb
     · have hcJ : mvDist c a ∈ J := (J.quotientMk_eq_iff).mp hq.2
-      have hcM : M.1.1.quotientMk c = M.1.1.quotientMk a :=
-        (M.1.1.quotientMk_eq_iff).mpr ((mem_finset_inf_ideal s (fun N ↦ N.1) (mvDist c a)).mp
-          hcJ M.1 hMs)
-      exact hcM.trans (congrFun ha ⟨M.1, hMs⟩)
+      have hcM : M.val.val.quotientMk c = M.val.val.quotientMk a :=
+        (M.val.val.quotientMk_eq_iff).mpr ((mem_finset_inf_ideal s (fun N ↦ N.val) (mvDist c a)).mp
+          hcJ M.val hMs)
+      exact hcM.trans (congrFun ha ⟨M.val, hMs⟩)
 
 /-- Canonical evaluation MV-homomorphism `A → ∏ M, M.1.Quotient` over all maximal ideals of `A`. -/
 def maximalQuotientMVHom (A : Type*) [MVAlgebra A] :
-    MVHom A (∀ M : {M : Ideal A // M.IsMaximal}, M.1.Quotient) where
-  toFun x M := M.1.quotientMk x
+    MVHom A (∀ M : {M : Ideal A // M.IsMaximal}, M.val.Quotient) where
+  toFun x M := M.val.quotientMk x
   map_mvZero' := funext fun _ ↦ rfl
   map_mvNeg' _ := funext fun _ ↦ rfl
   map_mvAdd' _ _ := funext fun _ ↦ rfl
 
 @[simp, grind =] theorem maximalQuotientMVHom_apply {A : Type*} [MVAlgebra A]
     (x : A) (M : {M : Ideal A // M.IsMaximal}) :
-    maximalQuotientMVHom A x M = M.1.quotientMk x := rfl
+    maximalQuotientMVHom A x M = M.val.quotientMk x := rfl
 
 /-- For any finite MV-algebra `A`, `maximalQuotientMVHom A` is bijective. -/
 theorem maximalQuotientMVHom_bijective (A : Type*) [MVAlgebra A] [Finite A] :
@@ -802,7 +813,7 @@ theorem maximalQuotientMVHom_bijective (A : Type*) [MVAlgebra A] [Finite A] :
   classical
   have _ : Fintype {M : Ideal A // M.IsMaximal} := Fintype.ofFinite _
   have hsurj : Function.Surjective (maximalQuotientMVHom A) := fun g ↦ by
-    obtain ⟨x, hx⟩ := surjective_evalMaximalSubset Finset.univ (fun M ↦ g M.1)
+    obtain ⟨x, hx⟩ := surjective_evalMaximalSubset Finset.univ (fun M ↦ g M.val)
     exact ⟨x, funext fun M ↦ congrFun hx ⟨M, Finset.mem_univ M⟩⟩
   have hker : Ideal.ker (maximalQuotientMVHom A) = ⊥ := by
     have hrad : Ideal.ker (maximalQuotientMVHom A) = radical A := by
@@ -810,7 +821,7 @@ theorem maximalQuotientMVHom_bijective (A : Type*) [MVAlgebra A] [Finite A] :
       rw [Ideal.mem_ker, mem_radical]
       refine ⟨fun h M hM ↦ ?_, fun h ↦ funext fun M ↦ ?_⟩
       · exact M.quotientMk_eq_zero_iff.mp (congrFun h ⟨M, hM⟩)
-      · exact M.1.quotientMk_eq_zero_iff.mpr (h M.1 M.2)
+      · exact M.val.quotientMk_eq_zero_iff.mpr (h M.val M.property)
     rw [hrad, ← isSemisimple_iff]
     exact isSemisimple_of_finite A
   exact ⟨(Ideal.ker_eq_bot_iff_injective (maximalQuotientMVHom A)).mp hker, hsurj⟩
@@ -818,12 +829,12 @@ theorem maximalQuotientMVHom_bijective (A : Type*) [MVAlgebra A] [Finite A] :
 /-- For any finite MV-algebra `A`, the canonical evaluation map into the product of quotients
 over all maximal ideals is an `MVEquiv`. -/
 noncomputable def maximalQuotientMVEquiv (A : Type*) [MVAlgebra A] [Finite A] :
-    MVEquiv A (∀ M : {M : Ideal A // M.IsMaximal}, M.1.Quotient) :=
+    MVEquiv A (∀ M : {M : Ideal A // M.IsMaximal}, M.val.Quotient) :=
   MVEquiv.ofBijective (maximalQuotientMVHom A) (maximalQuotientMVHom_bijective A)
 
 @[simp, grind =] theorem maximalQuotientMVEquiv_apply {A : Type*} [MVAlgebra A] [Finite A]
     (x : A) (M : {M : Ideal A // M.IsMaximal}) :
-    maximalQuotientMVEquiv A x M = M.1.quotientMk x := rfl
+    maximalQuotientMVEquiv A x M = M.val.quotientMk x := rfl
 
 /-- Coordinatewise `MVEquiv` on indexed products `∀ i, F i → ∀ i, G i`. -/
 def piMVEquiv {ι : Type*} {F G : ι → Type*} [∀ i, MVAlgebra (F i)] [∀ i, MVAlgebra (G i)]
@@ -841,17 +852,17 @@ with matching ranks `∀ i, m i = n (e i)`. -/
 def piLukasiewiczChainEquiv {ι κ : Type*} {m : ι → ℕ} {n : κ → ℕ} (e : ι ≃ κ)
     (h : ∀ i, m i = n (e i)) :
     MVEquiv (∀ i, LukasiewiczChain (m i)) (∀ j, LukasiewiczChain (n j)) where
-  toFun f j := ⟨(f (e.symm j)).1, (Set.mem_Icc.mp (f (e.symm j)).2).1, by
-    have h2 := (Set.mem_Icc.mp (f (e.symm j)).2).2
+  toFun f j := ⟨(f (e.symm j)).val, (Set.mem_Icc.mp (f (e.symm j)).property).1, by
+    have h2 := (Set.mem_Icc.mp (f (e.symm j)).property).2
     have heq := h (e.symm j)
     rw [e.apply_symm_apply] at heq
     omega⟩
-  invFun g i := ⟨(g (e i)).1, (Set.mem_Icc.mp (g (e i)).2).1, by
-    have h2 := (Set.mem_Icc.mp (g (e i)).2).2
+  invFun g i := ⟨(g (e i)).val, (Set.mem_Icc.mp (g (e i)).property).1, by
+    have h2 := (Set.mem_Icc.mp (g (e i)).property).2
     have heq := h i
     omega⟩
-  left_inv f := funext fun i ↦ Subtype.ext (congrArg (fun k ↦ (f k).1) (e.symm_apply_apply i))
-  right_inv g := funext fun j ↦ Subtype.ext (congrArg (fun k ↦ (g k).1) (e.apply_symm_apply j))
+  left_inv f := funext fun i ↦ Subtype.ext (congrArg (fun k ↦ (f k).val) (e.symm_apply_apply i))
+  right_inv g := funext fun j ↦ Subtype.ext (congrArg (fun k ↦ (g k).val) (e.apply_symm_apply j))
   map_mvZero' := funext fun j ↦ Subtype.ext (by simp)
   map_mvNeg' f := funext fun j ↦ Subtype.ext <| by
     have heq := h (e.symm j)
@@ -874,16 +885,16 @@ theorem exists_finite_prod_lukasiewiczChain (A : Type*) [MVAlgebra A] [Finite A]
   let t := Fintype.card {M : Ideal A // M.IsMaximal}
   let idxEquiv : {M : Ideal A // M.IsMaximal} ≃ Fin t := Fintype.equivFin _
   have hex : ∀ M : {M : Ideal A // M.IsMaximal},
-      ∃ n : ℕ, 0 < n ∧ Nonempty (MVEquiv M.1.Quotient (LukasiewiczChain n)) := fun M ↦ by
-    have hsimple : IsSimple M.1.Quotient := (M.1.isSimple_quotient_iff_isMaximal).mpr M.2
-    have hchain : IsMVChain M.1.Quotient :=
-      ((isSimple_iff_isArchimedean_and_isChain M.1.Quotient).mp hsimple).2
+      ∃ n : ℕ, 0 < n ∧ Nonempty (MVEquiv M.val.Quotient (LukasiewiczChain n)) := fun M ↦ by
+    have hsimple : IsSimple M.val.Quotient := (M.val.isSimple_quotient_iff_isMaximal).mpr M.property
+    have hchain : IsMVChain M.val.Quotient :=
+      ((isSimple_iff_isArchimedean_and_isChain M.val.Quotient).mp hsimple).2
     obtain ⟨n, hn, _, he⟩ := hchain.exists_mvEquiv_lukasiewiczChain_of_finite
     exact ⟨n, hn, he⟩
   choose m hm he using hex
   let q : Fin t → ℕ := fun i ↦ m (idxEquiv.symm i)
   have hq : ∀ i : Fin t, 0 < q i := fun i ↦ hm (idxEquiv.symm i)
-  have e₁ : MVEquiv (∀ M : {M : Ideal A // M.IsMaximal}, M.1.Quotient)
+  have e₁ : MVEquiv (∀ M : {M : Ideal A // M.IsMaximal}, M.val.Quotient)
       (∀ M : {M : Ideal A // M.IsMaximal}, LukasiewiczChain (m M)) :=
     piMVEquiv fun M ↦ Classical.choice (he M)
   have e₂ : MVEquiv (∀ M : {M : Ideal A // M.IsMaximal}, LukasiewiczChain (m M))

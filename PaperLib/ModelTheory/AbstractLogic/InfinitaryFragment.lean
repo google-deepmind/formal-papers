@@ -2,7 +2,7 @@ module
 
 public import PaperLib.ModelTheory.AbstractLogic.Regular.Defs
 public import Mathlib.SetTheory.Cardinal.Regular
-public import TauCeti.ModelTheory.Infinitary.SubstBounds
+public import TauCeti.ModelTheory.Infinitary.Subst.Bounds
 public import TauCeti.ModelTheory.Infinitary.Theory
 public import TauCeti.ModelTheory.LanguageMap
 
@@ -30,6 +30,11 @@ logic `AbstractLogic.infFragment` for $\mathcal{L}_{\mu\omega}$, and the abstrac
 - `FirstOrder.Language.AbstractLogic.diagTheory`: the complete `ℒ`-diagram
   $\mathrm{Diag}_{\mathcal{L}}(M)$ over `L[[M]]`, with `mem_diagTheory_iff` and
   `modelsTheory_diagTheory_self`.
+
+## References
+
+* Edgar A. Valenzuela Nuncio, *Compactness via Consistency Properties*, arXiv:2609.26509 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,12 +371,12 @@ section InfFragment
 def infFragment.{u₁, v₁, w₁, uμ₁, uι₁} (μ : Cardinal.{uμ₁}) (ι : Type uι₁) :
     AbstractLogic.{u₁, v₁, w₁, max u₁ v₁ uι₁} where
   Sentence L := {φ : L.SentenceInf ι // BoundedFormulaInf.IsInfFormula μ φ}
-  onSentence g φ := ⟨g.onBoundedFormulaInf φ.1, φ.2.onBoundedFormulaInf g⟩
-  onSentence_id φ := Subtype.ext (LHom.id_onBoundedFormulaInf φ.1)
-  onSentence_comp h g φ := Subtype.ext (LHom.comp_onBoundedFormulaInf h g φ.1)
-  Realize M := fun φ ↦ SentenceInf.Realize φ.1 M
-  realize_onSentence := fun g _ _ _ _ φ ↦ LHom.realize_sentenceInf_onBoundedFormulaInf g φ.1
-  realize_equiv := fun ⟨e⟩ φ ↦ StrongHomClass.realize_sentenceInf e φ.1
+  onSentence g φ := ⟨g.onBoundedFormulaInf φ.val, φ.property.onBoundedFormulaInf g⟩
+  onSentence_id φ := Subtype.ext (LHom.id_onBoundedFormulaInf φ.val)
+  onSentence_comp h g φ := Subtype.ext (LHom.comp_onBoundedFormulaInf h g φ.val)
+  Realize M := fun φ ↦ SentenceInf.Realize φ.val M
+  realize_onSentence := fun g _ _ _ _ φ ↦ LHom.realize_sentenceInf_onBoundedFormulaInf g φ.val
+  realize_equiv := fun ⟨e⟩ φ ↦ StrongHomClass.realize_sentenceInf e φ.val
 
 variable {μ : Cardinal.{uμ}} {ι : Type uι} {L L' : Language.{u, v}}
 
@@ -384,14 +389,14 @@ theorem infFragment_sentence (μ : Cardinal.{uμ}) (ι : Type uι) (L : Language
 @[simp, grind =]
 theorem infFragment_onSentence_coe (g : L →ᴸ L')
     (φ : (AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).Sentence L) :
-    ((AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).onSentence g φ).1 =
-      g.onBoundedFormulaInf φ.1 :=
+    ((AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).onSentence g φ).val =
+      g.onBoundedFormulaInf φ.val :=
   rfl
 
 @[simp, grind =]
 theorem infFragment_realize (M : Type w) [L.Structure M]
     (φ : (AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).Sentence L) :
-    (AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).Realize M φ ↔ SentenceInf.Realize φ.1 M :=
+    (AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).Realize M φ ↔ SentenceInf.Realize φ.val M :=
   Iff.rfl
 
 /-- `AbstractLogic.infFragment μ ι` is negation-closed for every `μ` and `ι`. -/
@@ -399,7 +404,8 @@ instance instIsNegationClosedInfFragment (μ : Cardinal.{uμ}) (ι : Type uι) :
     (AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).IsNegationClosed where
   exists_neg {L} φ :=
     let φ' : {ψ : L.SentenceInf ι // BoundedFormulaInf.IsInfFormula μ ψ} := φ
-    let ψ : (AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).Sentence L := ⟨φ'.1.not, φ'.2.not⟩
+    let ψ : (AbstractLogic.infFragment.{u, v, w, uμ, uι} μ ι).Sentence L :=
+        ⟨φ'.val.not, φ'.property.not⟩
     ⟨ψ, fun M _ ↦ by
       rw [infFragment_realize M ψ, infFragment_realize M φ, SentenceInf.realize_not]⟩
 

@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Fourier.IdempotentMeasure.Basic
 import Mathlib.Analysis.Normed.Module.WeakDual
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
 # Helson–Amemiya–Ito Structure Theory for Integer-Fourier Measures
@@ -265,7 +266,8 @@ theorem exists_weakDual_nhds_norm_sub_lt (σ : StrongDual ℂ C(X, ℂ)) {ε : �
     exact hnorm ▸ hy_dist
   let U : Set (WeakDual ℂ C(X, ℂ)) := {ψ | ‖ψ f - σ f‖ < δ}
   have hU_open : IsOpen U :=
-    isOpen_lt ((WeakDual.eval_continuous f).sub continuous_const).norm continuous_const
+    isOpen_lt ((WeakDual.continuous_eval continuous_id f).sub continuous_const).norm
+      continuous_const
   exact ⟨U, hU_open, by simp [U, hδ], fun τ hτ_var hτU ↦
     norm_sub_lt_of_phase_approx hτ_var hε hρ_pos le_rfl hf_int hτU⟩
 
@@ -342,7 +344,7 @@ theorem isClosed_isIntFourierMeasure :
     rfl
   rw [heq]
   exact isClosed_iInter fun γ ↦
-    isClosed_range_intCast_complex.preimage (WeakDual.eval_continuous _)
+    isClosed_range_intCast_complex.preimage (WeakDual.continuous_eval continuous_id _)
 
 section Compact
 
@@ -421,7 +423,7 @@ theorem one_le_norm_fourierStieltjes_one_of_mem_charMulHull {μ : StrongDual ℂ
     1 ≤ ‖fourierStieltjes (WeakDual.toStrongDual ν) 1‖ := by
   have hclosed : IsClosed {σ : WeakDual ℂ C(G, ℂ) |
       (1 : ℝ) ≤ ‖σ (PontryaginDual.toContinuousMapℂ (1 : PontryaginDual G)⁻¹)‖} :=
-    isClosed_le continuous_const (WeakDual.eval_continuous _).norm
+    isClosed_le continuous_const (WeakDual.continuous_eval continuous_id _).norm
   refine closure_minimal ?_ hclosed hν
   rintro _ ⟨γ, hγ, rfl⟩
   change (1 : ℝ) ≤ ‖fourierStieltjes (charMul γ⁻¹ μ) 1‖
@@ -454,7 +456,8 @@ theorem charMul_inv_mem_charMulHull {μ : StrongDual ℂ C(G, ℂ)} (hμ : IsInt
     {σ | ‖σ (PontryaginDual.toContinuousMapℂ γ⁻¹) -
       ν (PontryaginDual.toContinuousMapℂ γ⁻¹)‖ < 1 / 2}
   have hW_open : IsOpen W :=
-    isOpen_lt ((WeakDual.eval_continuous _).sub continuous_const).norm continuous_const
+    isOpen_lt ((WeakDual.continuous_eval continuous_id _).sub continuous_const).norm
+      continuous_const
   have hνW : ν ∈ W := by simp [W]
   let S₀ : Set (WeakDual ℂ C(G, ℂ)) :=
     {σ | ∃ η : PontryaginDual G, fourierStieltjes μ η ≠ 0 ∧
@@ -605,24 +608,24 @@ private lemma finite_quotient_periodSubgroup_of_min_norm {μ ν₀ : StrongDual 
   have hT_inf : T.Infinite := hinf
   let _ : Infinite T := hT_inf.to_subtype
   obtain ⟨𝒰, h𝒰⟩ := Ultrafilter.exists_le (Filter.cofinite : Filter T)
-  let Φ : T → WeakDual ℂ C(G, ℂ) := fun q ↦ StrongDual.toWeakDual (charMul q.1.out⁻¹ ν₀)
+  let Φ : T → WeakDual ℂ C(G, ℂ) := fun q ↦ StrongDual.toWeakDual (charMul q.val.out⁻¹ ν₀)
   have hΦ_mem : ∀ q : T, Φ q ∈ charMulHull μ := fun q ↦ by
-    obtain ⟨γ, hγ, hq⟩ := q.2
-    have hq' : (QuotientGroup.mk q.1.out : PontryaginDual G ⧸ Λ) = QuotientGroup.mk γ := by
+    obtain ⟨γ, hγ, hq⟩ := q.property
+    have hq' : (QuotientGroup.mk q.val.out : PontryaginDual G ⧸ Λ) = QuotientGroup.mk γ := by
       rw [QuotientGroup.out_eq', hq]
-    have hne : fourierStieltjes ν₀ q.1.out ≠ 0 := by
+    have hne : fourierStieltjes ν₀ q.val.out ≠ 0 := by
       rwa [fourierStieltjes_eq_of_quotient_eq hq']
     exact charMul_inv_mem_charMulHull hμ hν₀K hne
   have hΦ_inj : Function.Injective Φ := fun q₁ q₂ heq ↦ by
-    have heq' : charMul q₁.1.out⁻¹ ν₀ = charMul q₂.1.out⁻¹ ν₀ :=
+    have heq' : charMul q₁.val.out⁻¹ ν₀ = charMul q₂.val.out⁻¹ ν₀ :=
       DFunLike.ext _ _ fun f ↦ DFunLike.congr_fun heq f
-    have hmem : q₁.1.out⁻¹ * q₂.1.out ∈ Λ := by
+    have hmem : q₁.val.out⁻¹ * q₂.val.out ∈ Λ := by
       rw [mem_periodSubgroup_iff, mul_inv_rev, inv_inv]
-      have h2 := congrArg (charMul q₁.1.out) heq'.symm
+      have h2 := congrArg (charMul q₁.val.out) heq'.symm
       rw [← charMul_mul, ← charMul_mul, mul_inv_cancel, charMul_one, mul_comm] at h2
       exact h2
-    have hq_eq : (QuotientGroup.mk q₁.1.out : PontryaginDual G ⧸ Λ) =
-        QuotientGroup.mk q₂.1.out := QuotientGroup.eq.mpr hmem
+    have hq_eq : (QuotientGroup.mk q₁.val.out : PontryaginDual G ⧸ Λ) =
+        QuotientGroup.mk q₂.val.out := QuotientGroup.eq.mpr hmem
     rw [QuotientGroup.out_eq', QuotientGroup.out_eq'] at hq_eq
     exact Subtype.ext hq_eq
   have hle : (𝒰.map Φ : Filter (WeakDual ℂ C(G, ℂ))) ≤ 𝓟 (charMulHull μ) :=
@@ -633,7 +636,7 @@ private lemma finite_quotient_periodSubgroup_of_min_norm {μ ν₀ : StrongDual 
     mem_closure_of_tendsto hσ_tend (Eventually.of_forall fun q ↦ ⟨q, rfl⟩)
   have hvar_le : ComplexRadon.totalVariationMeasure σ₀ ≤ ComplexRadon.totalVariationMeasure ν₀ :=
     ComplexRadon.totalVariationMeasure_le_of_mem_closure (ComplexRadon.totalVariationMeasure ν₀)
-      (fun _ hσ ↦ by obtain ⟨q, rfl⟩ := hσ; exact (totalVariationMeasure_charMul q.1.out⁻¹ ν₀).le)
+      (fun _ hσ ↦ by obtain ⟨q, rfl⟩ := hσ; exact (totalVariationMeasure_charMul q.val.out⁻¹ ν₀).le)
       hσ_mem_clos
   have hnorm_le : ‖σ₀‖ ≤ ‖ν₀‖ := by
     rw [← ComplexRadon.real_totalVariationMeasure_univ,
@@ -651,12 +654,12 @@ private lemma finite_quotient_periodSubgroup_of_min_norm {μ ν₀ : StrongDual 
       h𝒰 (Filter.mem_cofinite.mpr (by simpa using hfin))
     simpa using Filter.inter_mem hU_ev hc)
   obtain ⟨q₁, hq₁U, q₂, hq₂U, hq_ne⟩ := hU_inf.nontrivial
-  have h12 : ‖charMul q₁.1.out⁻¹ ν₀ - charMul q₂.1.out⁻¹ ν₀‖ < 1 := by
+  have h12 : ‖charMul q₁.val.out⁻¹ ν₀ - charMul q₂.val.out⁻¹ ν₀‖ < 1 := by
     have h1 := hU_norm _ ((totalVariationMeasure_charMul _ _).trans hvar_eq.symm) hq₁U
     have h2 := hU_norm _ ((totalVariationMeasure_charMul _ _).trans hvar_eq.symm) hq₂U
-    calc ‖charMul q₁.1.out⁻¹ ν₀ - charMul q₂.1.out⁻¹ ν₀‖
-        = ‖(charMul q₁.1.out⁻¹ ν₀ - σ₀) - (charMul q₂.1.out⁻¹ ν₀ - σ₀)‖ := by abel_nf
-      _ ≤ ‖charMul q₁.1.out⁻¹ ν₀ - σ₀‖ + ‖charMul q₂.1.out⁻¹ ν₀ - σ₀‖ := norm_sub_le _ _
+    calc ‖charMul q₁.val.out⁻¹ ν₀ - charMul q₂.val.out⁻¹ ν₀‖
+        = ‖(charMul q₁.val.out⁻¹ ν₀ - σ₀) - (charMul q₂.val.out⁻¹ ν₀ - σ₀)‖ := by abel_nf
+      _ ≤ ‖charMul q₁.val.out⁻¹ ν₀ - σ₀‖ + ‖charMul q₂.val.out⁻¹ ν₀ - σ₀‖ := norm_sub_le _ _
       _ < 1 / 2 + 1 / 2 := add_lt_add h1 h2
       _ = 1 := by norm_num
   have hν₀_int : IsIntFourierMeasure ν₀ := isIntFourierMeasure_of_mem_charMulHull hμ hν₀K
@@ -770,7 +773,7 @@ private lemma finsetSum_subgroupHaar_totalVariation_ac {H : Subgroup G}
   let g : G → ℂ := fun x ↦ ∑ γ ∈ s, (c γ : ℂ) * (γ x : ℂ)
   have hg_int : Integrable g (subgroupHaarMeasure hH) :=
     (ContinuousMap.mk g (continuous_finsetSum _ fun γ _ ↦ continuous_const.mul
-      (continuous_subtype_val.comp (ContinuousMapClass.map_continuous γ)))).integrable _
+      (continuous_subtypeVal.comp (ContinuousMapClass.map_continuous γ)))).integrable _
   have heq : (∑ γ ∈ s, (c γ : ℂ) • charMul γ (subgroupHaarFunctional hH)) =
       ComplexRadon.ofDensity (subgroupHaarMeasure hH) g hg_int := by
     ext f
@@ -778,20 +781,23 @@ private lemma finsetSum_subgroupHaar_totalVariation_ac {H : Subgroup G}
     simp only [smul_apply, smul_eq_mul, charMul_apply, subgroupHaarFunctional_apply]
     have hint : ∀ γ ∈ s, Integrable (fun x ↦ f x * ((c γ : ℂ) * (γ x : ℂ)))
         (subgroupHaarMeasure hH) := fun γ _ ↦ (ContinuousMap.mk _ (f.continuous.mul
-      (continuous_const.mul (continuous_subtype_val.comp
+      (continuous_const.mul (continuous_subtypeVal.comp
         (ContinuousMapClass.map_continuous γ))))).integrable _
     rw [show (fun x ↦ f x * g x) = fun x ↦ ∑ γ ∈ s, f x * ((c γ : ℂ) * (γ x : ℂ)) from by
       ext x; simp [g, Finset.mul_sum], integral_finsetSum s hint]
     refine Finset.sum_congr rfl fun γ _ ↦ ?_
     rw [show (fun x ↦ f x * ((c γ : ℂ) * (γ x : ℂ))) = fun x ↦ (c γ : ℂ) *
-        (PontryaginDual.toContinuousMapℂ γ * f) x from by ext x; dsimp; ring, integral_const_mul]
+        (PontryaginDual.toContinuousMapℂ γ * f) x from by
+      ext x
+      change f x * ((c γ : ℂ) * (γ x : ℂ)) = (c γ : ℂ) * ((γ x : ℂ) * f x)
+      ring, integral_const_mul]
   rw [heq, ComplexRadon.totalVariationMeasure_ofDensity_eq]
   exact withDensity_absolutelyContinuous _ _
 
 private lemma charMul_acPart_eq_of_comp_eq {H : Subgroup G} (hH : IsClosed (H : Set G))
     (μ : StrongDual ℂ C(G, ℂ)) {γ₁ γ₂ : PontryaginDual G}
-    (hcomp : γ₁.comp ⟨H.subtype, continuous_subtype_val⟩ =
-      γ₂.comp ⟨H.subtype, continuous_subtype_val⟩) :
+    (hcomp : γ₁.comp ⟨H.subtype, continuous_subtypeVal⟩ =
+      γ₂.comp ⟨H.subtype, continuous_subtypeVal⟩) :
     charMul γ₁⁻¹ (ComplexRadon.acPart μ (subgroupHaarMeasure hH)) =
       charMul γ₂⁻¹ (ComplexRadon.acPart μ (subgroupHaarMeasure hH)) := by
   have : CompactSpace H := isCompact_iff_compactSpace.mp hH.isCompact
@@ -807,15 +813,15 @@ private lemma charMul_acPart_eq_of_comp_eq {H : Subgroup G} (hH : IsClosed (H : 
   have hint1 := hint γ₁; have hint2 := hint γ₂
   have hmH : subgroupHaarMeasure hH = (TauCeti.haarProb H).map Subtype.val := rfl
   rw [hmH] at hint1 hint2 ⊢
-  rw [integral_map continuous_subtype_val.aemeasurable hint1.aestronglyMeasurable,
-    integral_map continuous_subtype_val.aemeasurable hint2.aestronglyMeasurable]
+  rw [integral_map continuous_subtypeVal.aemeasurable hint1.aestronglyMeasurable,
+    integral_map continuous_subtypeVal.aemeasurable hint2.aestronglyMeasurable]
   congr 1; ext x
-  have hinv : ((γ₁⁻¹ x.1 : Circle) : ℂ) = ((γ₂⁻¹ x.1 : Circle) : ℂ) := by
-    have hx : γ₁ x.1 = γ₂ x.1 := DFunLike.congr_fun hcomp x
-    change (((γ₁ x.1)⁻¹ : Circle) : ℂ) = (((γ₂ x.1)⁻¹ : Circle) : ℂ)
+  have hinv : ((γ₁⁻¹ x.val : Circle) : ℂ) = ((γ₂⁻¹ x.val : Circle) : ℂ) := by
+    have hx : γ₁ x.val = γ₂ x.val := DFunLike.congr_fun hcomp x
+    change (((γ₁ x.val)⁻¹ : Circle) : ℂ) = (((γ₂ x.val)⁻¹ : Circle) : ℂ)
     rw [hx]
-  change ((γ₁⁻¹ x.1 : Circle) : ℂ) * f x.1 * ComplexRadon.acDensity μ _ x.1 =
-    ((γ₂⁻¹ x.1 : Circle) : ℂ) * f x.1 * ComplexRadon.acDensity μ _ x.1
+  change ((γ₁⁻¹ x.val : Circle) : ℂ) * f x.val * ComplexRadon.acDensity μ _ x.val =
+    ((γ₂⁻¹ x.val : Circle) : ℂ) * f x.val * ComplexRadon.acDensity μ _ x.val
   rw [hinv]
 
 private lemma tendsto_acPart_of_tendsto_charMul {μ ν₀ : StrongDual ℂ C(G, ℂ)}
@@ -900,7 +906,7 @@ theorem exists_acPart_eq_finsetSum_subgroupHaar {μ : StrongDual ℂ C(G, ℂ)}
   let mH := subgroupHaarMeasure hH
   let μac := ComplexRadon.acPart μ mH
   let Sμ := {γ : PontryaginDual G | fourierStieltjes μ γ ≠ 0}
-  let Ψ : Sμ → WeakDual ℂ C(G, ℂ) := fun γ ↦ StrongDual.toWeakDual (charMul γ.1⁻¹ μ)
+  let Ψ : Sμ → WeakDual ℂ C(G, ℂ) := fun γ ↦ StrongDual.toWeakDual (charMul γ.val⁻¹ μ)
   have hmem_clos : StrongDual.toWeakDual ν₀ ∈ closure (Set.range Ψ) := by
     have hsub : {ν : WeakDual ℂ C(G, ℂ) | ∃ γ : PontryaginDual G, fourierStieltjes μ γ ≠ 0 ∧
         ν = StrongDual.toWeakDual (charMul γ⁻¹ μ)} = Set.range Ψ := by
@@ -912,29 +918,29 @@ theorem exists_acPart_eq_finsetSum_subgroupHaar {μ : StrongDual ℂ C(G, ℂ)}
       obtain ⟨_, hmem, γ, rfl⟩ := mem_closure_iff_nhds.mp hmem_clos s hs; exact ⟨γ, hmem⟩
   obtain ⟨𝒰, h𝒰⟩ := Ultrafilter.exists_le (Filter.comap Ψ (𝓝 (StrongDual.toWeakDual ν₀)))
   have hσac_tend' := tendsto_acPart_of_tendsto_charMul hH
-    (hν₀_eq ▸ finsetSum_subgroupHaar_totalVariation_ac hH s₀ c₀) 𝒰 (fun γ ↦ γ.1)
+    (hν₀_eq ▸ finsetSum_subgroupHaar_totalVariation_ac hH s₀ c₀) 𝒰 (fun γ ↦ γ.val)
     (tendsto_comap.mono_left h𝒰)
-  have hfs_tend : Tendsto (fun γ : Sμ ↦ fourierStieltjes μac γ.1) (𝒰 : Filter Sμ)
+  have hfs_tend : Tendsto (fun γ : Sμ ↦ fourierStieltjes μac γ.val) (𝒰 : Filter Sμ)
       (𝓝 (fourierStieltjes ν₀ 1)) := by
-    have hev0 : Tendsto (fun γ : Sμ ↦ (charMul γ.1⁻¹ μac) 1) (𝒰 : Filter Sμ) (𝓝 (ν₀ 1)) :=
-      (WeakDual.eval_continuous (1 : C(G, ℂ))).continuousAt.tendsto.comp hσac_tend'
-    have hev : Tendsto (fun γ : Sμ ↦ (charMul γ.1⁻¹ μac) 1)
+    have hev0 : Tendsto (fun γ : Sμ ↦ (charMul γ.val⁻¹ μac) 1) (𝒰 : Filter Sμ) (𝓝 (ν₀ 1)) :=
+      (WeakDual.continuous_eval continuous_id (1 : C(G, ℂ))).continuousAt.tendsto.comp hσac_tend'
+    have hev : Tendsto (fun γ : Sμ ↦ (charMul γ.val⁻¹ μac) 1)
         (𝒰 : Filter Sμ) (𝓝 (fourierStieltjes ν₀ 1)) := by
       simpa only [fourierStieltjes_apply, PontryaginDual.toContinuousMapℂ_one, inv_one] using hev0
     exact hev.congr fun γ ↦ by rw [fourierStieltjes_apply, charMul_apply, mul_one]
   have h1_le : 1 ≤ ‖fourierStieltjes ν₀ 1‖ :=
     one_le_norm_fourierStieltjes_one_of_mem_charMulHull hμ hν₀K
-  have hhalf_ev : ∀ᶠ γ : Sμ in (𝒰 : Filter Sμ), (1 / 2 : ℝ) ≤ ‖fourierStieltjes μac γ.1‖ := by
+  have hhalf_ev : ∀ᶠ γ : Sμ in (𝒰 : Filter Sμ), (1 / 2 : ℝ) ≤ ‖fourierStieltjes μac γ.val‖ := by
     have hopen : IsOpen {z : ℂ | (1 / 2 : ℝ) < ‖z‖} :=
       isOpen_lt continuous_const continuous_norm
     exact Filter.Eventually.mono
       (hfs_tend (hopen.mem_nhds (by change (1 / 2 : ℝ) < _; linarith))) fun _ h ↦ h.le
-  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtype_val⟩
-  let d : H → ℂ := fun x ↦ ComplexRadon.acDensity μ mH x.1
+  let ι : H →ₜ* G := ⟨H.subtype, continuous_subtypeVal⟩
+  let d : H → ℂ := fun x ↦ ComplexRadon.acDensity μ mH x.val
   have hmH_eq : mH = (TauCeti.haarProb H).map Subtype.val := rfl
   have hd_int : Integrable d (TauCeti.haarProb H) :=
     (integrable_map_measure (ComplexRadon.integrable_acDensity μ mH).1
-      continuous_subtype_val.aemeasurable).mp (ComplexRadon.integrable_acDensity μ mH)
+      continuous_subtypeVal.aemeasurable).mp (ComplexRadon.integrable_acDensity μ mH)
   have hfin_H := PontryaginDual.finite_le_norm_l1FourierTransform (G := H) hd_int
     (by norm_num : (0 : ℝ) < 1 / 2)
   have hfs_eq_H : ∀ γ : PontryaginDual G,
@@ -946,39 +952,39 @@ theorem exists_acPart_eq_finsetSum_subgroupHaar {μ : StrongDual ℂ C(G, ℂ)}
       (PontryaginDual.toContinuousMapℂ γ⁻¹).continuous.aestronglyMeasurable
       (ae_of_all _ (PontryaginDual.toContinuousMapℂ γ⁻¹).norm_coe_le_norm)
     rw [hmH_eq] at hint ⊢
-    rw [integral_map continuous_subtype_val.aemeasurable hint.aestronglyMeasurable]
+    rw [integral_map continuous_subtypeVal.aemeasurable hint.aestronglyMeasurable]
     congr 1; ext x
-    change ((γ⁻¹ x.1 : Circle) : ℂ) * d x = d x * star (γ.comp ι x : ℂ)
-    rw [show ((γ⁻¹ x.1 : Circle) : ℂ) = (((γ x.1)⁻¹ : Circle) : ℂ) from rfl,
+    change ((γ⁻¹ x.val : Circle) : ℂ) * d x = d x * star (γ.comp ι x : ℂ)
+    rw [show ((γ⁻¹ x.val : Circle) : ℂ) = (((γ x.val)⁻¹ : Circle) : ℂ) from rfl,
       Circle.coe_inv_eq_conj, mul_comm]; rfl
   let F_H : Finset (PontryaginDual H) := hfin_H.toFinset
   have hmem_F_ev : ∀ᶠ γ : Sμ in (𝒰 : Filter Sμ), ∃ ψ ∈ (F_H : Set (PontryaginDual H)),
-      γ.1.comp ι = ψ := Filter.Eventually.mono hhalf_ev fun γ hγ ↦ by
-    refine ⟨γ.1.comp ι, hfin_H.mem_toFinset.mpr ?_, rfl⟩
-    change 1 / 2 ≤ ‖∫ x : H, d x * star (γ.1.comp ι x : ℂ) ∂(TauCeti.haarProb H)‖
-    rw [← hfs_eq_H γ.1]; exact hγ
+      γ.val.comp ι = ψ := Filter.Eventually.mono hhalf_ev fun γ hγ ↦ by
+    refine ⟨γ.val.comp ι, hfin_H.mem_toFinset.mpr ?_, rfl⟩
+    change 1 / 2 ≤ ‖∫ x : H, d x * star (γ.val.comp ι x : ℂ) ∂(TauCeti.haarProb H)‖
+    rw [← hfs_eq_H γ.val]; exact hγ
   obtain ⟨ψ₀, _, hψ₀_ev⟩ := (𝒰.eventually_exists_mem_iff F_H.finite_toSet).mp hmem_F_ev
   obtain ⟨γ₀, hγ₀_eq⟩ := hψ₀_ev.exists
-  have hν₀_ac_eq : ν₀ = charMul γ₀.1⁻¹ μac := by
-    have hconst_tend : Tendsto (fun γ : Sμ ↦ StrongDual.toWeakDual (charMul γ.1⁻¹ μac))
-        (𝒰 : Filter Sμ) (𝓝 (StrongDual.toWeakDual (charMul γ₀.1⁻¹ μac))) :=
+  have hν₀_ac_eq : ν₀ = charMul γ₀.val⁻¹ μac := by
+    have hconst_tend : Tendsto (fun γ : Sμ ↦ StrongDual.toWeakDual (charMul γ.val⁻¹ μac))
+        (𝒰 : Filter Sμ) (𝓝 (StrongDual.toWeakDual (charMul γ₀.val⁻¹ μac))) :=
       tendsto_const_nhds.congr' (Filter.Eventually.mono hψ₀_ev fun γ hγ ↦ by
         dsimp only [μac, mH]; rw [charMul_acPart_eq_of_comp_eq hH μ (hγ₀_eq.trans hγ.symm)])
     exact ContinuousLinearMap.ext fun f ↦
       DFunLike.congr_fun (tendsto_nhds_unique hσac_tend' hconst_tend) f
-  have hμac_eq : μac = charMul γ₀.1 ν₀ := by
+  have hμac_eq : μac = charMul γ₀.val ν₀ := by
     rw [hν₀_ac_eq, ← charMul_mul, mul_inv_cancel, charMul_one]
-  refine ⟨H, hH, s₀.image (γ₀.1 * ·), fun χ ↦ c₀ (γ₀.1⁻¹ * χ), ?_, ?_, ?_, ?_⟩
+  refine ⟨H, hH, s₀.image (γ₀.val * ·), fun χ ↦ c₀ (γ₀.val⁻¹ * χ), ?_, ?_, ?_, ?_⟩
   · intro χ hχ; obtain ⟨γ, hγ, rfl⟩ := Finset.mem_image.mp hχ; simpa using hc₀_ne γ hγ
   · intro χ₁ hχ₁ χ₂ hχ₂ hne_χ hmem
     obtain ⟨γ₁, hγ₁, rfl⟩ := Finset.mem_image.mp hχ₁
     obtain ⟨γ₂, hγ₂, rfl⟩ := Finset.mem_image.mp hχ₂
-    apply hdist₀ γ₁ hγ₁ γ₂ hγ₂ (fun h ↦ hne_χ (congrArg (γ₀.1 * ·) h))
-    rwa [show γ₁⁻¹ * γ₂ = (γ₀.1 * γ₁)⁻¹ * (γ₀.1 * γ₂) from by group]
+    apply hdist₀ γ₁ hγ₁ γ₂ hγ₂ (fun h ↦ hne_χ (congrArg (γ₀.val * ·) h))
+    rwa [show γ₁⁻¹ * γ₂ = (γ₀.val * γ₁)⁻¹ * (γ₀.val * γ₂) from by group]
   · change μac = _; rw [hμac_eq, hν₀_eq]
     have hmap : ∀ t : Finset (PontryaginDual G),
-        charMul γ₀.1 (∑ γ ∈ t, (c₀ γ : ℂ) • charMul γ (subgroupHaarFunctional hH)) =
-          ∑ γ ∈ t, (c₀ γ : ℂ) • charMul (γ₀.1 * γ) (subgroupHaarFunctional hH) := fun t ↦ by
+        charMul γ₀.val (∑ γ ∈ t, (c₀ γ : ℂ) • charMul γ (subgroupHaarFunctional hH)) =
+          ∑ γ ∈ t, (c₀ γ : ℂ) • charMul (γ₀.val * γ) (subgroupHaarFunctional hH) := fun t ↦ by
       induction t using Finset.induction_on with
       | empty => ext f; simp
       | insert a s ha ih =>

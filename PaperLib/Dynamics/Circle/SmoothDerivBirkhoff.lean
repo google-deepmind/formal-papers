@@ -12,6 +12,7 @@ import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.DivergenceTheorem
+import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
 # Smooth-Derivative Birkhoff Bounds for Circle Rotations
@@ -64,6 +65,8 @@ bounded variation on $[0, 1)$. All results are proved unconditionally under stan
   Cambridge University Press, 1995, DOI `10.1017/cbo9780511809187`.
 - Welington de Melo and Sebastian van Strien, *One-Dimensional Dynamics*, Springer, 1993,
   DOI `10.1007/978-3-642-78043-1`.
+* Lorenz Frühwirth, Manuel Hauke, *On the metric upper density of Birkhoff sums for irrational
+  rotations*, arXiv:2303.15992 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -72,7 +75,7 @@ circle rotation, Birkhoff sum, bounded variation, Fourier decay, Diophantine app
 
 public section
 
-open AddCircle Finset Filter Function MeasureTheory Set
+open Finset Filter Function MeasureTheory Set
 open scoped ENNReal NNReal Topology
 
 namespace Dynamics
@@ -82,9 +85,9 @@ section SmoothDerivBirkhoff
 /-! ### Helper Lemmas: Fourier Decay of Periodic BV Derivatives -/
 
 private lemma fourier_neg_add_half_inv_natAbs {m : ℤ} (hm : m ≠ 0) (x : ℝ) :
-    fourier (-m) (((x + 1 / (2 * (m.natAbs : ℝ)) : ℝ)) : UnitAddCircle) =
-      -fourier (-m) (x : UnitAddCircle) := by
-  rw [fourier_coe_apply, fourier_coe_apply]
+    AddCircle.fourier (-m) (((x + 1 / (2 * (m.natAbs : ℝ)) : ℝ)) : UnitAddCircle) =
+      -AddCircle.fourier (-m) (x : UnitAddCircle) := by
+  rw [AddCircle.fourier_coe_apply, AddCircle.fourier_coe_apply]
   simp only [Complex.ofReal_one, div_one, Int.cast_neg]
   have hkC : (m.natAbs : ℂ) ≠ 0 := by exact_mod_cast Int.natAbs_ne_zero.mpr hm
   rcases Int.natAbs_eq m with hm_eq | hm_eq
@@ -125,7 +128,7 @@ private lemma intervalIntegrable_of_periodic_bv {g : ℝ → ℝ} (hg_per : Func
       have hstep : eVariationOn g (Set.Icc (a + (n : ℝ)) (a + ((n + 1 : ℕ) : ℝ))) =
           eVariationOn g (Set.Icc (0 : ℝ) 1) := by
         rw [show a + ((n + 1 : ℕ) : ℝ) = (a + (n : ℝ)) + 1 by push_cast; ring]
-        exact eVariationOn_Icc_add_one_eq_of_periodic hg_per (a + (n : ℝ))
+        exact hg_per.eVariationOn_Icc_add (a + (n : ℝ))
       rw [BoundedVariationOn, ← hsplit, hstep]
       exact ENNReal.add_ne_top.mpr ⟨ihn, hg_bv⟩
   exact hbvN.intervalIntegrable hsub
@@ -178,13 +181,13 @@ private lemma sum_abs_diff_shift_le_eVariationOn {g : ℝ → ℝ} (hg_per : Fun
       (∑ j ∈ Finset.range (2 * k), |g (u + (j : ℝ) * δ) - g (u + ((j + 1 : ℕ) : ℝ) * δ)|) ≤
       eVariationOn g (Set.Icc (0 : ℝ) 1) := by
     rw [ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ abs_nonneg _, Finset.sum_congr rfl hterm,
-      ← eVariationOn_Icc_add_one_eq_of_periodic hg_per u]
+      ← hg_per.eVariationOn_Icc_add u]
     exact eVariationOn.sum_le hv_mono hv_mem
   exact (ENNReal.ofReal_le_iff_le_toReal hg_bv).mp hof
 
 private lemma norm_fourier_integral_le_of_periodic_bv {g : ℝ → ℝ} (hg_per : Function.Periodic g 1)
     (hg_bv : BoundedVariationOn g (Set.Icc (0 : ℝ) 1)) {m : ℤ} (hm : m ≠ 0) :
-    ‖∫ x in (0 : ℝ)..1, fourier (-m) (x : UnitAddCircle) * (g x : ℂ)‖ ≤
+    ‖∫ x in (0 : ℝ)..1, AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ)‖ ≤
       (eVariationOn g (Set.Icc (0 : ℝ) 1)).toReal / (4 * (m.natAbs : ℝ)) := by
   -- Step 1: cancel the character sign via the half-period shift `δ = 1 / (2 |m|)`.
   let k : ℕ := m.natAbs
@@ -194,43 +197,47 @@ private lemma norm_fourier_integral_le_of_periodic_bv {g : ℝ → ℝ} (hg_per 
   have hδ_pos : 0 < δ := by positivity
   have hg_loc := intervalIntegrable_of_periodic_bv hg_per hg_bv
   have hgC_loc := intervalIntegrable_ofReal_of_periodic_bv hg_per hg_bv
-  let F : ℝ → ℂ := fun x ↦ fourier (-m) (x : UnitAddCircle) * (g x : ℂ)
-  have hcont_four : Continuous fun x : ℝ ↦ fourier (-m) (x : UnitAddCircle) :=
-    (map_continuous (fourier (-m))).comp (AddCircle.continuous_mk' 1)
+  let F : ℝ → ℂ := fun x ↦ AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ)
+  have hcont_four : Continuous fun x : ℝ ↦ AddCircle.fourier (-m) (x : UnitAddCircle) :=
+    (map_continuous (AddCircle.fourier (-m))).comp (AddCircle.continuous_mk' 1)
   have hF_per : Function.Periodic F 1 := fun x ↦ by
     dsimp only [F]
     rw [show (((x + 1 : ℝ)) : UnitAddCircle) = (x : UnitAddCircle) by simp, hg_per x]
   have hshift : ∫ x in (0 : ℝ)..1, F x =
-      -∫ x in (0 : ℝ)..1, fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ) := by
+      -∫ x in (0 : ℝ)..1, AddCircle.fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ) := by
     have hp := hF_per.intervalIntegral_add_eq 0 δ
     simp only [zero_add] at hp
     rw [hp, show (∫ x in δ..δ + 1, F x) = ∫ x in 0 + δ..1 + δ, F x by
       rw [zero_add, add_comm 1 δ], ← intervalIntegral.integral_comp_add_right F δ]
     have hcongr : (fun x : ℝ ↦ F (x + δ)) =
-        fun x : ℝ ↦ -(fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ)) := by
+        fun x : ℝ ↦ -(AddCircle.fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ)) := by
       ext x; dsimp only [F]; rw [fourier_neg_add_half_inv_natAbs hm x, neg_mul]
     rw [hcongr, intervalIntegral.integral_neg]
   have hF01 : IntervalIntegrable F volume 0 1 :=
     (hgC_loc 0 1).continuousOn_mul hcont_four.continuousOn
   have hFδ : IntervalIntegrable
-      (fun x : ℝ ↦ fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ)) volume 0 1 := by
+      (fun x : ℝ ↦ AddCircle.fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ)) volume 0 1 := by
     have hsh : IntervalIntegrable (fun x : ℝ ↦ (g (x + δ) : ℂ)) volume 0 1 := by
       simpa [add_sub_cancel_right] using (hgC_loc (0 + δ) (1 + δ)).comp_add_right δ
     exact hsh.continuousOn_mul hcont_four.continuousOn
   have htwo : (2 : ℂ) * (∫ x in (0 : ℝ)..1, F x) =
-      ∫ x in (0 : ℝ)..1, fourier (-m) (x : UnitAddCircle) * ((g x - g (x + δ) : ℝ) : ℂ) := by
-    have hsub_eq : (fun x : ℝ ↦ fourier (-m) (x : UnitAddCircle) * ((g x - g (x + δ) : ℝ) : ℂ)) =
-        fun x : ℝ ↦ F x - fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ) := by
+      ∫ x in (0 : ℝ)..1,
+        AddCircle.fourier (-m) (x : UnitAddCircle) * ((g x - g (x + δ) : ℝ) : ℂ) := by
+    have hsub_eq :
+        (fun x : ℝ ↦ AddCircle.fourier (-m) (x : UnitAddCircle) * ((g x - g (x + δ) : ℝ) : ℂ)) =
+        fun x : ℝ ↦ F x - AddCircle.fourier (-m) (x : UnitAddCircle) * (g (x + δ) : ℂ) := by
       ext x; dsimp only [F]; push_cast; ring
     rw [hsub_eq, intervalIntegral.integral_sub hF01 hFδ, hshift]; ring
   have hnorm_two : 2 * ‖∫ x in (0 : ℝ)..1, F x‖ ≤ ∫ x in (0 : ℝ)..1, |g x - g (x + δ)| := by
     have hdoub : 2 * ‖∫ x in (0 : ℝ)..1, F x‖ =
-        ‖∫ x in (0 : ℝ)..1, fourier (-m) (x : UnitAddCircle) * ((g x - g (x + δ) : ℝ) : ℂ)‖ := by
+        ‖∫ x in (0 : ℝ)..1,
+          AddCircle.fourier (-m) (x : UnitAddCircle) * ((g x - g (x + δ) : ℝ) : ℂ)‖ := by
       rw [← htwo, norm_mul, Complex.norm_ofNat]
     rw [hdoub, ← setIntegral_Ico_eq_intervalIntegral_C _ 0 1 zero_le_one]
     refine (MeasureTheory.norm_integral_le_integral_norm _).trans_eq ?_
     rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ico fun x _ ↦ by
-      rw [norm_mul, fourier_apply, Circle.norm_coe, one_mul, Complex.norm_real, Real.norm_eq_abs],
+        rw [norm_mul, AddCircle.fourier_apply, Circle.norm_coe, one_mul, Complex.norm_real,
+          Real.norm_eq_abs],
       intervalIntegral.integral_of_le zero_le_one,
       MeasureTheory.setIntegral_congr_set Ico_ae_eq_Ioc]
   -- Step 2: partition `[0, 1]` into `2 |m|` intervals of length `δ` and bound by `Var(g)`.
@@ -314,8 +321,8 @@ private lemma fourierCoeff_mul_eq_integral_deriv {ψ : ℝ → ℝ} (hψ_per : F
     (hderiv : ∀ x ∈ Set.Ico (0 : ℝ) 1 \ (S : Set ℝ), DifferentiableAt ℝ ψ x ∧ deriv ψ x = h x)
     (m : ℤ) :
     (2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) *
-        fourierCoeff (liftPeriodicCont hψ_per hψ_cont) m =
-      ∫ x in (0 : ℝ)..1, fourier (-m) (x : UnitAddCircle) * (h (Int.fract x) : ℂ) := by
+        AddCircle.fourierCoeff (liftPeriodicCont hψ_per hψ_cont) m =
+      ∫ x in (0 : ℝ)..1, AddCircle.fourier (-m) (x : UnitAddCircle) * (h (Int.fract x) : ℂ) := by
   let Ψ := liftPeriodicCont hψ_per hψ_cont
   let g : ℝ → ℝ := fun x ↦ h (Int.fract x)
   have hg_per : Function.Periodic g 1 := fun x ↦ by simp [g]
@@ -324,12 +331,13 @@ private lemma fourierCoeff_mul_eq_integral_deriv {ψ : ℝ → ℝ} (hψ_per : F
   have hg_bv_Ico : BoundedVariationOn g (Set.Ico (0 : ℝ) 1) := by
     rwa [BoundedVariationOn, eVariationOn.congr hg_eq]
   have hg_bv_Icc := (boundedVariationOn_Icc_iff_Ico_of_periodic hg_per).mpr hg_bv_Ico
-  let Φ : ℝ → ℂ := fun x ↦ fourier (-m) (x : UnitAddCircle) * (ψ x : ℂ)
+  let Φ : ℝ → ℂ := fun x ↦ AddCircle.fourier (-m) (x : UnitAddCircle) * (ψ x : ℂ)
   let Φ' : ℝ → ℂ := fun x ↦
-    (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * fourier (-m) (x : UnitAddCircle) * (ψ x : ℂ) +
-      fourier (-m) (x : UnitAddCircle) * (g x : ℂ)
+    (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) *
+        AddCircle.fourier (-m) (x : UnitAddCircle) * (ψ x : ℂ) +
+      AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ)
   have hΦ_cont : Continuous Φ :=
-    ((map_continuous (fourier (-m))).comp (AddCircle.continuous_mk' 1)).mul
+    ((map_continuous (AddCircle.fourier (-m))).comp (AddCircle.continuous_mk' 1)).mul
       (Complex.continuous_ofReal.comp hψ_cont)
   have hΦ_deriv : ∀ x ∈ Set.Ioo (0 : ℝ) 1 \ (S : Set ℝ), HasDerivAt Φ (Φ' x) x := fun x hx ↦ by
     have hx_Ico : x ∈ Set.Ico (0 : ℝ) 1 \ (S : Set ℝ) := ⟨⟨hx.1.1.le, hx.1.2⟩, hx.2⟩
@@ -337,11 +345,13 @@ private lemma fourierCoeff_mul_eq_integral_deriv {ψ : ℝ → ℝ} (hψ_per : F
     have hd_ψC : HasDerivAt (fun y : ℝ ↦ (ψ y : ℂ)) (g x : ℂ) x := by
       rw [hg_eq hx_Ico.1, ← hd_eq]
       exact hd_at.hasDerivAt.ofReal_comp
-    have hd_four : HasDerivAt (fun y : ℝ ↦ fourier (-m) (y : UnitAddCircle))
-        ((-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * fourier (-m) (x : UnitAddCircle)) x := by
-      simpa [div_one] using hasDerivAt_fourier_neg (1 : ℝ) m x
-    have hder_eq : (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * fourier (-m) (x : UnitAddCircle) *
-        (ψ x : ℂ) + fourier (-m) (x : UnitAddCircle) * (g x : ℂ) = Φ' x := rfl
+    have hd_four : HasDerivAt (fun y : ℝ ↦ AddCircle.fourier (-m) (y : UnitAddCircle))
+        ((-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) *
+          AddCircle.fourier (-m) (x : UnitAddCircle)) x := by
+      simpa [div_one] using AddCircle.hasDerivAt_fourier_neg (1 : ℝ) m x
+    have hder_eq : (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) *
+        AddCircle.fourier (-m) (x : UnitAddCircle) * (ψ x : ℂ) +
+        AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ) = Φ' x := rfl
     rw [← hder_eq]
     convert hd_four.mul hd_ψC using 1
   have hgC_int : IntervalIntegrable (fun x : ℝ ↦ (g x : ℂ)) volume 0 1 :=
@@ -351,10 +361,10 @@ private lemma fourierCoeff_mul_eq_integral_deriv {ψ : ℝ → ℝ} (hψ_per : F
     have hmul_int : IntervalIntegrable
         (fun x : ℝ ↦ (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * Φ x) volume 0 1 :=
       Continuous.intervalIntegrable (continuous_const.mul hΦ_cont) 0 1
-    have hfg_int : IntervalIntegrable (fun x : ℝ ↦ fourier (-m) (x : UnitAddCircle) * (g x : ℂ))
-        volume 0 1 :=
+    have hfg_int : IntervalIntegrable
+        (fun x : ℝ ↦ AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ)) volume 0 1 :=
       hgC_int.continuousOn_mul
-        ((map_continuous (fourier (-m))).comp (AddCircle.continuous_mk' 1)).continuousOn
+        ((map_continuous (AddCircle.fourier (-m))).comp (AddCircle.continuous_mk' 1)).continuousOn
     exact (hmul_int.add hfg_int).congr fun x _ ↦ by dsimp only [Φ, Φ']; ring
   have hftc := MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le Φ Φ' zero_le_one
     S.countable_toSet hΦ_cont.continuousOn hΦ_deriv hΦ'_int
@@ -368,28 +378,28 @@ private lemma fourierCoeff_mul_eq_integral_deriv {ψ : ℝ → ℝ} (hψ_per : F
       (continuous_const.mul hΦ_cont :
         Continuous fun x ↦ (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * Φ x) 0 1)
     (hgC_int.continuousOn_mul
-      ((map_continuous (fourier (-m))).comp (AddCircle.continuous_mk' 1)).continuousOn)
+      ((map_continuous (AddCircle.fourier (-m))).comp (AddCircle.continuous_mk' 1)).continuousOn)
   have hΦ'_eq : ∫ x in (0 : ℝ)..1, Φ' x =
       ∫ x in (0 : ℝ)..1, ((-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * Φ x +
-        fourier (-m) (x : UnitAddCircle) * (g x : ℂ)) :=
+        AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ)) :=
     intervalIntegral.integral_congr fun x _ ↦ by dsimp only [Φ, Φ']; ring
   rw [hΦ'_eq] at hftc
   change (∫ x in (0 : ℝ)..1, (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * Φ x +
-      fourier (-m) (x : UnitAddCircle) * (g x : ℂ)) = _ at hsplit
+      AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ)) = _ at hsplit
   rw [hsplit] at hftc
-  have hcoeff : fourierCoeff Ψ m = ∫ x in (0 : ℝ)..1, Φ x := by
-    rw [fourierCoeff_eq_intervalIntegral Ψ m 0, zero_add, div_one, one_smul]
+  have hcoeff : AddCircle.fourierCoeff Ψ m = ∫ x in (0 : ℝ)..1, Φ x := by
+    rw [AddCircle.fourierCoeff_eq_intervalIntegral Ψ m 0, zero_add, div_one, one_smul]
     exact intervalIntegral.integral_congr fun x _ ↦ by
       simp [Ψ, Φ, liftPeriodicCont_coe hψ_per hψ_cont x]
   have hcmul : (∫ x in (0 : ℝ)..1,
       ((fun _ : ℝ ↦ (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ))) * Φ) x) =
-      (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * fourierCoeff Ψ m := by
+      (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * AddCircle.fourierCoeff Ψ m := by
     rw [show (fun x ↦ ((fun _ : ℝ ↦ (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ))) * Φ) x) =
         fun x ↦ (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * Φ x from rfl,
       intervalIntegral.integral_const_mul, ← hcoeff]
   rw [hcmul] at hftc
-  change (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * fourierCoeff Ψ m +
-      ∫ x in (0 : ℝ)..1, fourier (-m) (x : UnitAddCircle) * (g x : ℂ) = 0 at hftc
+  change (-2 * (Real.pi : ℂ) * Complex.I * (m : ℂ)) * AddCircle.fourierCoeff Ψ m +
+      ∫ x in (0 : ℝ)..1, AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ) = 0 at hftc
   linear_combination -hftc
 
 private lemma norm_fourierCoeff_le_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per : Function.Periodic ψ 1)
@@ -397,7 +407,7 @@ private lemma norm_fourierCoeff_le_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per :
     (hh_bv : BoundedVariationOn h (Set.Ico (0 : ℝ) 1))
     (hderiv : ∀ x ∈ Set.Ico (0 : ℝ) 1 \ (S : Set ℝ), DifferentiableAt ℝ ψ x ∧ deriv ψ x = h x)
     {m : ℤ} (hm : m ≠ 0) :
-    ‖fourierCoeff (liftPeriodicCont hψ_per hψ_cont) m‖ ≤
+    ‖AddCircle.fourierCoeff (liftPeriodicCont hψ_per hψ_cont) m‖ ≤
       (eVariationOn h (Set.Ico (0 : ℝ) 1)).toReal / (4 * Real.pi * (m : ℝ) ^ 2) := by
   let Ψ := liftPeriodicCont hψ_per hψ_cont
   let g : ℝ → ℝ := fun x ↦ h (Int.fract x)
@@ -412,14 +422,14 @@ private lemma norm_fourierCoeff_le_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per :
   have hrel := fourierCoeff_mul_eq_integral_deriv hψ_per hψ_cont hh_bv hderiv m
   have habs : |(m : ℝ)| = (m.natAbs : ℝ) := by
     rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-  have hnorm_rel : (2 * Real.pi * (m.natAbs : ℝ)) * ‖fourierCoeff Ψ m‖ =
-      ‖∫ x in (0 : ℝ)..1, fourier (-m) (x : UnitAddCircle) * (g x : ℂ)‖ := by
+  have hnorm_rel : (2 * Real.pi * (m.natAbs : ℝ)) * ‖AddCircle.fourierCoeff Ψ m‖ =
+      ‖∫ x in (0 : ℝ)..1, AddCircle.fourier (-m) (x : UnitAddCircle) * (g x : ℂ)‖ := by
     rw [← hrel, norm_mul, norm_mul, norm_mul, norm_mul, Complex.norm_ofNat, Complex.norm_real,
       Real.norm_of_nonneg Real.pi_pos.le, Complex.norm_I, mul_one, Complex.norm_intCast, habs]
   have hk_pos : (0 : ℝ) < (m.natAbs : ℝ) := by exact_mod_cast Int.natAbs_pos.mpr hm
   have hpi_pos : 0 < 2 * Real.pi * (m.natAbs : ℝ) := by positivity
   have hsq : (m.natAbs : ℝ) ^ 2 = (m : ℝ) ^ 2 := by rw [← habs, sq_abs]
-  have hmul_le : (2 * Real.pi * (m.natAbs : ℝ)) * ‖fourierCoeff Ψ m‖ ≤
+  have hmul_le : (2 * Real.pi * (m.natAbs : ℝ)) * ‖AddCircle.fourierCoeff Ψ m‖ ≤
       (2 * (eVariationOn h (Set.Ico (0 : ℝ) 1)).toReal) / (4 * (m.natAbs : ℝ)) := by
     rw [hnorm_rel]
     have hg_toReal : (eVariationOn g (Set.Icc (0 : ℝ) 1)).toReal ≤
@@ -427,7 +437,7 @@ private lemma norm_fourierCoeff_le_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per :
       rw [← hg_var_Ico]; exact toReal_eVariationOn_Icc_le_two_mul_Ico_of_periodic hg_per hg_bv_Ico
     exact (norm_fourier_integral_le_of_periodic_bv hg_per hg_bv_Icc hm).trans
       (div_le_div_of_nonneg_right hg_toReal (by positivity))
-  calc ‖fourierCoeff Ψ m‖
+  calc ‖AddCircle.fourierCoeff Ψ m‖
       ≤ ((2 * (eVariationOn h (Set.Ico (0 : ℝ) 1)).toReal) / (4 * (m.natAbs : ℝ))) /
           (2 * Real.pi * (m.natAbs : ℝ)) := (le_div_iff₀' hpi_pos).mpr hmul_le
     _ = (eVariationOn h (Set.Ico (0 : ℝ) 1)).toReal / (4 * Real.pi * (m.natAbs : ℝ) ^ 2) := by
@@ -493,7 +503,7 @@ private lemma norm_exp_two_pi_I_sub_one (x : ℝ) :
 
 private lemma norm_sum_fourier_orbit_le {α : ℝ} (hα : Irrational α) {m : ℤ} (hm : m ≠ 0)
     (q : ℝ) (N : ℕ) :
-    ‖∑ n ∈ Finset.Icc 1 N, fourier m ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)‖ ≤
+    ‖∑ n ∈ Finset.Icc 1 N, AddCircle.fourier m ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)‖ ≤
       1 / (2 * Real.distInt ((m.natAbs : ℝ) * α)) := by
   let z : ℂ := Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * (α : ℂ))
   let w : ℂ := Complex.exp (2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * ((α + q : ℝ) : ℂ))
@@ -507,7 +517,8 @@ private lemma norm_sum_fourier_orbit_le {α : ℝ} (hα : Irrational α) {m : �
     rw [show 2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * (α : ℂ) =
       (((2 * Real.pi * (m : ℝ) * α : ℝ)) : ℂ) * Complex.I by push_cast; ring]
     exact Complex.norm_exp_ofReal_mul_I _
-  have hgeom_eq : (∑ n ∈ Finset.Icc 1 N, fourier m ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)) =
+  have hgeom_eq :
+      (∑ n ∈ Finset.Icc 1 N, AddCircle.fourier m ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)) =
       w * ∑ j ∈ Finset.range N, z ^ j := by
     rw [Finset.mul_sum]
     refine Finset.sum_bij (fun n _ ↦ n - 1)
@@ -517,7 +528,7 @@ private lemma norm_sum_fourier_orbit_le {α : ℝ} (hα : Irrational α) {m : �
       (fun j hj ↦ ⟨j + 1, Finset.mem_Icc.mpr ⟨by omega, by have := Finset.mem_range.mp hj; omega⟩,
         by omega⟩) (fun n hn ↦ ?_)
     have hn1 : (n - 1) + 1 = n := Nat.sub_add_cancel (Finset.mem_Icc.mp hn).1
-    rw [fourier_coe_apply, Complex.ofReal_one, div_one, ← Complex.exp_nat_mul]
+    rw [AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one, ← Complex.exp_natCast_mul]
     dsimp only [w, z]; rw [← Complex.exp_add]; congr 1
     have hnR : ((n - 1 : ℕ) : ℂ) + 1 = (n : ℂ) := by exact_mod_cast hn1
     push_cast; linear_combination 2 * (Real.pi : ℂ) * Complex.I * (m : ℂ) * (α : ℂ) * hnR.symm
@@ -556,16 +567,16 @@ private lemma norm_sum_fourier_orbit_le {α : ℝ} (hα : Irrational α) {m : �
     _ = 1 / (2 * Real.distInt ((m.natAbs : ℝ) * α)) := by field_simp [hdist_pos.ne']; ring
 
 private def intNeZeroEquivBoolNat : {m : ℤ // m ≠ 0} ≃ Bool × ℕ where
-  toFun m := (decide (0 < m.1), m.1.natAbs - 1)
+  toFun m := (decide (0 < m.val), m.val.natAbs - 1)
   invFun p :=
     if p.1 then ⟨((p.2 + 1 : ℕ) : ℤ), by omega⟩ else ⟨-((p.2 + 1 : ℕ) : ℤ), by omega⟩
   left_inv m := by
     apply Subtype.ext
-    have hpos_abs : 1 ≤ m.1.natAbs := Int.natAbs_pos.mpr m.2
-    rcases Int.natAbs_eq m.1 with hm_eq | hm_eq
-    · have hpos : 0 < m.1 := by omega
+    have hpos_abs : 1 ≤ m.val.natAbs := Int.natAbs_pos.mpr m.property
+    rcases Int.natAbs_eq m.val with hm_eq | hm_eq
+    · have hpos : 0 < m.val := by omega
       simp only [hpos, decide_true, ↓reduceIte, ← hm_eq, Nat.sub_add_cancel hpos_abs]
-    · have hnneg : ¬ (0 < m.1) := by omega
+    · have hnneg : ¬ (0 < m.val) := by omega
       simp only [hnneg, decide_false, Bool.false_eq_true, ↓reduceIte,
         Nat.sub_add_cancel hpos_abs, ← hm_eq]
   right_inv p := by
@@ -582,11 +593,12 @@ private lemma summable_fourierCoeff_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per 
     (hψ_cont : Continuous ψ) {S : Finset ℝ} {h : ℝ → ℝ}
     (hh_bv : BoundedVariationOn h (Set.Ico (0 : ℝ) 1))
     (hderiv : ∀ x ∈ Set.Ico (0 : ℝ) 1 \ (S : Set ℝ), DifferentiableAt ℝ ψ x ∧ deriv ψ x = h x) :
-    Summable (fourierCoeff (liftPeriodicCont hψ_per hψ_cont)) := by
+    Summable (AddCircle.fourierCoeff (liftPeriodicCont hψ_per hψ_cont)) := by
   let Ψ := liftPeriodicCont hψ_per hψ_cont
   let V : ℝ := (eVariationOn h (Set.Ico (0 : ℝ) 1)).toReal
   refine Summable.of_norm_bounded (g := fun m : ℤ ↦
-    if m = 0 then ‖fourierCoeff Ψ 0‖ else V / (4 * Real.pi) * (1 / |(m : ℝ)| ^ (2 : ℝ))) ?_ ?_
+    if m = 0 then ‖AddCircle.fourierCoeff Ψ 0‖
+    else V / (4 * Real.pi) * (1 / |(m : ℝ)| ^ (2 : ℝ))) ?_ ?_
   · have hp : Summable (fun m : ℤ ↦ 1 / |(m : ℝ) + (0 : ℝ)| ^ (2 : ℝ)) :=
       (Real.summable_one_div_int_add_rpow 0 2).mpr one_lt_two
     have hp' : Summable (fun m : ℤ ↦ V / (4 * Real.pi) * (1 / |(m : ℝ)| ^ (2 : ℝ))) := by
@@ -594,7 +606,8 @@ private lemma summable_fourierCoeff_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per 
     refine hp'.congr_cofinite ?_
     change Filter.Eventually (fun m : ℤ ↦
         V / (4 * Real.pi) * (1 / |(m : ℝ)| ^ (2 : ℝ)) =
-          if m = 0 then ‖fourierCoeff Ψ 0‖ else V / (4 * Real.pi) * (1 / |(m : ℝ)| ^ (2 : ℝ)))
+          if m = 0 then ‖AddCircle.fourierCoeff Ψ 0‖
+          else V / (4 * Real.pi) * (1 / |(m : ℝ)| ^ (2 : ℝ)))
       Filter.cofinite
     rw [Filter.eventually_cofinite]
     refine (Set.finite_singleton (0 : ℤ)).subset fun m hm ↦ ?_
@@ -629,52 +642,56 @@ theorem abs_periodicBirkhoffSum_le_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per :
   -- Step 1: expand `ψ` in its absolutely convergent Fourier series and subtract the `m = 0` mean.
   let Ψ := liftPeriodicCont hψ_per hψ_cont
   let V : ℝ := (eVariationOn h (Set.Ico (0 : ℝ) 1)).toReal
-  have hcoeff_sum : Summable (fourierCoeff Ψ) :=
+  have hcoeff_sum : Summable (AddCircle.fourierCoeff Ψ) :=
     summable_fourierCoeff_of_bv_deriv_Ico hψ_per hψ_cont hh_bv hderiv
-  have hpt : ∀ x : ℝ, HasSum (fun m : ℤ ↦ fourierCoeff Ψ m * fourier m (x : UnitAddCircle))
-      (ψ x : ℂ) := fun x ↦ by
-    have hs := has_pointwise_sum_fourier_series_of_summable hcoeff_sum (x : UnitAddCircle)
+  have hpt : ∀ x : ℝ,
+      HasSum (fun m : ℤ ↦ AddCircle.fourierCoeff Ψ m * AddCircle.fourier m (x : UnitAddCircle))
+        (ψ x : ℂ) := fun x ↦ by
+    have hs := AddCircle.hasSum_fourier_series_apply_of_summable hcoeff_sum (x : UnitAddCircle)
     rw [liftPeriodicCont_coe hψ_per hψ_cont x] at hs; simpa [smul_eq_mul] using hs
-  let term : ℤ → ℂ := fun m ↦
-    fourierCoeff Ψ m * ∑ n ∈ Finset.Icc 1 N, fourier m ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)
+  let term : ℤ → ℂ := fun m ↦ AddCircle.fourierCoeff Ψ m *
+    ∑ n ∈ Finset.Icc 1 N, AddCircle.fourier m ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)
   have hsum_orbit : HasSum term (∑ n ∈ Finset.Icc 1 N, (ψ ((n : ℝ) * α + q) : ℂ)) := by
     have hs := hasSum_sum (s := Finset.Icc 1 N) fun n _ ↦ hpt ((n : ℝ) * α + q)
     exact hs.congr_fun fun m ↦ by simp [term, Finset.mul_sum]
   have hterm0 : term 0 = ((N : ℝ) * ∫ x in Set.Ico (0 : ℝ) 1, ψ x : ℂ) := by
     dsimp only [term]
-    have hf0 : fourierCoeff Ψ 0 = (∫ x in Set.Ico (0 : ℝ) 1, ψ x : ℂ) := by
-      rw [fourierCoeff_eq_intervalIntegral Ψ 0 0, zero_add, div_one, one_smul]
-      have hcongr : (∫ x in (0 : ℝ)..1, fourier (-0) (x : UnitAddCircle) • Ψ (x : UnitAddCircle)) =
+    have hf0 : AddCircle.fourierCoeff Ψ 0 = (∫ x in Set.Ico (0 : ℝ) 1, ψ x : ℂ) := by
+      rw [AddCircle.fourierCoeff_eq_intervalIntegral Ψ 0 0, zero_add, div_one, one_smul]
+      have hcongr : (∫ x in (0 : ℝ)..1,
+            AddCircle.fourier (-0) (x : UnitAddCircle) • Ψ (x : UnitAddCircle)) =
           ∫ x in (0 : ℝ)..1, (ψ x : ℂ) := intervalIntegral.integral_congr fun x _ ↦ by
         simp [Ψ, liftPeriodicCont_coe hψ_per hψ_cont x]
       rw [hcongr, intervalIntegral.integral_of_le zero_le_one,
         ← MeasureTheory.setIntegral_congr_set Ico_ae_eq_Ioc, integral_complex_ofReal]
-    have hsum1 : (∑ n ∈ Finset.Icc 1 N, fourier 0 ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)) =
-        (N : ℂ) := by simp [Nat.card_Icc]
+    have hsum1 : (∑ n ∈ Finset.Icc 1 N,
+        AddCircle.fourier 0 ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)) = (N : ℂ) := by
+      simp [Nat.card_Icc]
     rw [hf0, hsum1, mul_comm]; norm_cast
   -- Step 2: majorize each `m ≠ 0` Fourier-sum term by `(V / (8π)) / (|m|^2 * ‖|m| α‖)` and sum.
   let maj : {m : ℤ // m ≠ 0} → ℝ := fun m ↦
     (V / (8 * Real.pi)) *
-      (1 / (((m.1.natAbs : ℝ)) ^ 2 * Real.distInt ((m.1.natAbs : ℝ) * α)))
-  have hterm_le : ∀ m : {m : ℤ // m ≠ 0}, ‖term m.1‖ ≤ maj m := fun m ↦ by
+      (1 / (((m.val.natAbs : ℝ)) ^ 2 * Real.distInt ((m.val.natAbs : ℝ) * α)))
+  have hterm_le : ∀ m : {m : ℤ // m ≠ 0}, ‖term m.val‖ ≤ maj m := fun m ↦ by
     dsimp only [term, maj]; rw [norm_mul]
-    have hfc := norm_fourierCoeff_le_of_bv_deriv_Ico hψ_per hψ_cont hh_bv hderiv m.2
-    have horb := norm_sum_fourier_orbit_le hα m.2 q N
-    have hsq : (m.1 : ℝ) ^ 2 = (m.1.natAbs : ℝ) ^ 2 := by
-      have : |(m.1 : ℝ)| = (m.1.natAbs : ℝ) := by
+    have hfc := norm_fourierCoeff_le_of_bv_deriv_Ico hψ_per hψ_cont hh_bv hderiv m.property
+    have horb := norm_sum_fourier_orbit_le hα m.property q N
+    have hsq : (m.val : ℝ) ^ 2 = (m.val.natAbs : ℝ) ^ 2 := by
+      have : |(m.val : ℝ)| = (m.val.natAbs : ℝ) := by
         rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
       rw [← sq_abs, this]
-    have hk_pos : (0 : ℝ) < (m.1.natAbs : ℝ) := by exact_mod_cast Int.natAbs_pos.mpr m.2
-    have hd_pos : 0 < Real.distInt ((m.1.natAbs : ℝ) * α) :=
+    have hk_pos : (0 : ℝ) < (m.val.natAbs : ℝ) := by exact_mod_cast Int.natAbs_pos.mpr m.property
+    have hd_pos : 0 < Real.distInt ((m.val.natAbs : ℝ) * α) :=
       PaperLib.Irrational.distInt_pos
-        (hα.ratCast_mul (Nat.cast_ne_zero.mpr (Int.natAbs_ne_zero.mpr m.2)))
-    calc ‖fourierCoeff Ψ m.1‖ *
-            ‖∑ n ∈ Finset.Icc 1 N, fourier m.1 ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)‖
-        ≤ (V / (4 * Real.pi * (m.1 : ℝ) ^ 2)) *
-            (1 / (2 * Real.distInt ((m.1.natAbs : ℝ) * α))) :=
+        (hα.ratCast_mul (Nat.cast_ne_zero.mpr (Int.natAbs_ne_zero.mpr m.property)))
+    calc ‖AddCircle.fourierCoeff Ψ m.val‖ *
+            ‖∑ n ∈ Finset.Icc 1 N,
+              AddCircle.fourier m.val ((((n : ℝ) * α + q : ℝ)) : UnitAddCircle)‖
+        ≤ (V / (4 * Real.pi * (m.val : ℝ) ^ 2)) *
+            (1 / (2 * Real.distInt ((m.val.natAbs : ℝ) * α))) :=
           mul_le_mul hfc horb (norm_nonneg _) (by positivity)
       _ = (V / (8 * Real.pi)) *
-            (1 / ((m.1.natAbs : ℝ) ^ 2 * Real.distInt ((m.1.natAbs : ℝ) * α))) := by
+            (1 / ((m.val.natAbs : ℝ) ^ 2 * Real.distInt ((m.val.natAbs : ℝ) * α))) := by
           rw [hsq]; field_simp [Real.pi_pos.ne', hk_pos.ne', hd_pos.ne']; ring
   let majBool : Bool × ℕ → ℝ := fun p ↦
     (V / (8 * Real.pi)) *
@@ -691,18 +708,19 @@ theorem abs_periodicBirkhoffSum_le_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per :
         (mul_nonneg (sq_nonneg _) (Real.distInt_nonneg _)))]
     exact ⟨fun _ ↦ hsum.mul_left _, (hasSum_fintype _).summable⟩
   have hmaj_sum : Summable maj := hmaj_comp ▸ intNeZeroEquivBoolNat.summable_iff.mpr hmajBool_sum
-  have hsub_norm : Summable (fun m : {m : ℤ // m ≠ 0} ↦ ‖term m.1‖) :=
+  have hsub_norm : Summable (fun m : {m : ℤ // m ≠ 0} ↦ ‖term m.val‖) :=
     Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm_le hmaj_sum
-  have hsplit_zero : (∑' m : ℤ, term m) = term 0 + ∑' m : {m : ℤ // m ≠ 0}, term m.1 := by
+  have hsplit_zero : (∑' m : ℤ, term m) = term 0 + ∑' m : {m : ℤ // m ≠ 0}, term m.val := by
     refine (hsum_orbit.summable.tsum_eq_add_tsum_ite 0).trans ?_
     congr 1
-    rw [← Equiv.tsum_eq (Equiv.refl {m : ℤ // m ≠ 0}) (fun m : {m : ℤ // m ≠ 0} ↦ term m.1)]
-    change (∑' m : ℤ, if m = 0 then 0 else term m) = ∑' m : {m : ℤ | m ≠ 0}, term m.1
+    rw [← Equiv.tsum_eq (Equiv.refl {m : ℤ // m ≠ 0}) (fun m : {m : ℤ // m ≠ 0} ↦ term m.val)]
+    change (∑' m : ℤ, if m = 0 then 0 else term m) = ∑' m : {m : ℤ | m ≠ 0}, term m.val
     rw [tsum_subtype {m : ℤ | m ≠ 0} term]
     refine tsum_congr fun m ↦ ?_
     by_cases hm0 : m = 0 <;> simp [hm0]
-  have hbirk_eq : (periodicBirkhoffSum ψ α q N : ℂ) = ∑' m : {m : ℤ // m ≠ 0}, term m.1 := by
-    rw [periodicBirkhoffSum_def, Complex.ofReal_sub, Complex.ofReal_sum]
+  have hbirk_eq :
+      ((periodicBirkhoffSum ψ α q N : ℝ) : ℂ) = ∑' m : {m : ℤ // m ≠ 0}, term m.val := by
+    rw [periodicBirkhoffSum_def, smul_eq_mul, Complex.ofReal_sub, Complex.ofReal_sum]
     have hterm0' : (((N : ℝ) * ∫ x in Set.Ico (0 : ℝ) 1, ψ x : ℝ) : ℂ) = term 0 := by
       rw [hterm0, Complex.ofReal_mul]
     rw [hterm0', ← hsum_orbit.tsum_eq, hsplit_zero, add_sub_cancel_left]
@@ -716,9 +734,9 @@ theorem abs_periodicBirkhoffSum_le_of_bv_deriv_Ico {ψ : ℝ → ℝ} (hψ_per :
     simp only [Fintype.univ_bool, Finset.mem_singleton, Bool.true_eq_false, not_false_eq_true,
       Finset.sum_insert, Finset.sum_singleton, majBool, tsum_mul_left]; ring
   calc |periodicBirkhoffSum ψ α q N|
-      = ‖(periodicBirkhoffSum ψ α q N : ℂ)‖ := (Complex.norm_real _).symm
-    _ = ‖∑' m : {m : ℤ // m ≠ 0}, term m.1‖ := by rw [hbirk_eq]
-    _ ≤ ∑' m : {m : ℤ // m ≠ 0}, ‖term m.1‖ := norm_tsum_le_tsum_norm hsub_norm
+      = ‖((periodicBirkhoffSum ψ α q N : ℝ) : ℂ)‖ := (Complex.norm_real _).symm
+    _ = ‖∑' m : {m : ℤ // m ≠ 0}, term m.val‖ := by rw [hbirk_eq]
+    _ ≤ ∑' m : {m : ℤ // m ≠ 0}, ‖term m.val‖ := norm_tsum_le_tsum_norm hsub_norm
     _ ≤ ∑' m : {m : ℤ // m ≠ 0}, maj m := hsub_norm.tsum_le_tsum hterm_le hmaj_sum
     _ = (V / (4 * Real.pi)) *
           ∑' m : ℕ, 1 / (((m + 1 : ℕ) : ℝ) ^ 2 * Real.distInt (((m + 1 : ℕ) : ℝ) * α)) :=

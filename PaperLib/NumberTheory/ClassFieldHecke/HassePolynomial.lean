@@ -166,10 +166,10 @@ private lemma pointCount_cast_eq_one_sub_coeff {K : Type*} [Field K] [Fintype K]
     obtain ⟨d, -, hd⟩ := FiniteField.card K p
     rw [show q = p ^ (d : ℕ) from hd, Nat.cast_pow, CharP.cast_eq_zero K p,
       zero_pow (PNat.ne_zero d)]
-  have hcard_aff : Nat.card {P : K × K // W.toAffine.Equation P.1 P.2} =
+  have hcard_aff : Nat.card {P : K × K // W.toAffine.Equation P.fst P.snd} =
       ∑ x : K, (Finset.univ.filter (fun y : K ↦ y ^ 2 = f.eval x)).card := by
     rw [Nat.card_eq_fintype_card]
-    have heq : Fintype.card {P : K × K // W.toAffine.Equation P.1 P.2} =
+    have heq : Fintype.card {P : K × K // W.toAffine.Equation P.fst P.snd} =
         Fintype.card (Σ x : K, {y : K // y ^ 2 = f.eval x}) := by
       refine Fintype.card_congr
         { toFun := fun ⟨⟨x, y⟩, h⟩ ↦ ⟨x, ⟨y, ?_⟩⟩
@@ -273,23 +273,23 @@ private lemma coeff_mul_expand_of_natDegree_lt {K : Type*} [CommRing K] {p : ℕ
   · rw [coeff_expand_mul' hp.pos]
   · intro x hx hne
     rw [Finset.mem_antidiagonal] at hx
-    by_cases hdvd : p ∣ x.2
+    by_cases hdvd : p ∣ x.snd
     · obtain ⟨j, hj⟩ := hdvd
-      by_cases h1 : x.1 ≤ A.natDegree
-      · have hx1 : x.1 = p - 1 := by
-          have hmod : (x.1 + p * j) % p = (p * k + (p - 1)) % p := by rw [← hj, hx]
+      by_cases h1 : x.fst ≤ A.natDegree
+      · have hx1 : x.fst = p - 1 := by
+          have hmod : (x.fst + p * j) % p = (p * k + (p - 1)) % p := by rw [← hj, hx]
           have hltp : p - 1 < p := by have := hp.two_le; omega
           rw [Nat.add_mul_mod_self_left, Nat.mul_add_mod_self_left, Nat.mod_eq_of_lt hltp] at hmod
-          have hlt : x.1 < 2 * p - 1 := lt_of_le_of_lt h1 hA
-          have hdiv := Nat.div_add_mod x.1 p
-          have hq0 : x.1 / p = 0 := by
+          have hlt : x.fst < 2 * p - 1 := lt_of_le_of_lt h1 hA
+          have hdiv := Nat.div_add_mod x.fst p
+          have hq0 : x.fst / p = 0 := by
             by_contra hne0
-            have h1q : 1 ≤ x.1 / p := Nat.pos_of_ne_zero hne0
-            have : p ≤ p * (x.1 / p) := Nat.le_mul_of_pos_right p h1q
+            have h1q : 1 ≤ x.fst / p := Nat.pos_of_ne_zero hne0
+            have : p ≤ p * (x.fst / p) := Nat.le_mul_of_pos_right p h1q
             omega
           rw [hq0, mul_zero, zero_add, hmod] at hdiv
           exact hdiv.symm
-        have hx2 : x.2 = p * k := by omega
+        have hx2 : x.snd = p * k := by omega
         exact absurd (Prod.ext hx1 hx2) hne
       · rw [coeff_eq_zero_of_natDegree_lt (not_le.mp h1), zero_mul]
     · rw [coeff_expand hp.pos]; simp [hdvd]
@@ -662,8 +662,8 @@ private theorem isSupersingular_freyCurve_iff_hassePoly_eval {F : Type*} [Field 
     have h' := congrArg (algebraMap L (AlgebraicClosure F)) h
     simpa [map_ofNat] using h')
   have hEllL : (freyCurve 1 (-lL)).IsElliptic := by
-    rw [isElliptic_freyCurve_one_neg_iff]
-    exact (mul_ne_zero (mul_ne_zero h2L hlL0) (sub_ne_zero.mpr hlL1)).isUnit
+    rw [isElliptic_freyCurve_iff_ne_zero h2L]
+    exact ⟨one_ne_zero, neg_ne_zero.mpr hlL0, fun h ↦ hlL1 (by linear_combination -h)⟩
   have hmap : (freyCurve 1 (-lL)).baseChange (AlgebraicClosure F) = freyCurve 1 (-l) := by
     ext
     · simp [freyCurve_a₁]
@@ -684,8 +684,8 @@ private theorem isSupersingular_freyCurve_iff_hassePoly_eval {F : Type*} [Field 
     ring
   rw [hf_eq, mul_pow, mul_pow, mul_assoc, ← h2m, two_mul, coeff_X_pow_mul, coeff_mul]
   have hcoeff_eq :
-      ∑ x ∈ Finset.antidiagonal m, ((X - 1 : L[X]) ^ m).coeff x.1 *
-        ((X - C lL : L[X]) ^ m).coeff x.2 = (-1 : L) ^ m * (hassePoly L p).eval lL := by
+      ∑ x ∈ Finset.antidiagonal m, ((X - 1 : L[X]) ^ m).coeff x.fst *
+        ((X - C lL : L[X]) ^ m).coeff x.snd = (-1 : L) ^ m * (hassePoly L p).eval lL := by
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun a b ↦ ((X - 1 : L[X]) ^ m).coeff a * ((X - C lL : L[X]) ^ m).coeff b)]
     have hev : (hassePoly L p).eval lL = ∑ i ∈ Finset.range (m + 1),
@@ -792,7 +792,7 @@ private lemma card_roots_jFiberPoly {Kbar : Type*} [Field Kbar] [IsAlgClosed Kba
     rw [this]; exact mul_ne_zero (pow_ne_zero 6 h2) (pow_ne_zero 3 h3)
   have hPne : jFiberPoly j₀ ≠ 0 := by
     intro h0
-    have := (jFiberPoly_natDegree hp hp5 j₀).2
+    have := (jFiberPoly_natDegree hp hp5 j₀).right
     rw [h0, leadingCoeff_zero] at this
     exact h256 this.symm
   by_cases hj0 : j₀ = 0
@@ -945,13 +945,13 @@ private lemma card_roots_jFiberPoly {Kbar : Type*} [Field Kbar] [IsAlgClosed Kba
             exact hj1728 (sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_left h4))
       rw [Multiset.toFinset_card_of_nodup hnodup,
         IsAlgClosed.card_roots_eq_natDegree,
-        (jFiberPoly_natDegree hp hp5 j₀).1]
+        (jFiberPoly_natDegree hp hp5 j₀).left]
 
 /-- For prime `p ≥ 5`, `j = 0` is supersingular iff `p % 3 = 2`, equivalently
 `jacobiSym (-3) p = -1`. -/
 private lemma isSupersingular_zero_iff_jacobiSym {F : Type*} [Field F] [Finite F]
     {p : ℕ} (hp : p.Prime) [CharP F p] (hp5 : 5 ≤ p) :
-    (∃ W : EllipticCurveF F, (let _ := W.2; W.1.j = 0 ∧ W.1.IsSupersingular p)) ↔
+    (∃ W : EllipticCurveF F, (let _ := W.property; W.val.j = 0 ∧ W.val.IsSupersingular p)) ↔
       jacobiSym (-3) p = -1 := by
   have hp2 : p ≠ 2 := by omega
   have hp3 : p ≠ 3 := by omega
@@ -977,11 +977,12 @@ private lemma isSupersingular_zero_iff_jacobiSym {F : Type*} [Field F] [Finite F
   have hj0 : W₀.j = 0 := by
     simp [W₀, WeierstrassCurve.j, WeierstrassCurve.c₄, WeierstrassCurve.b₂,
       WeierstrassCurve.b₄]
-  have hiff1 : (∃ W : EllipticCurveF F, (let _ := W.2; W.1.j = 0 ∧ W.1.IsSupersingular p)) ↔
+  have hiff1 : (∃ W : EllipticCurveF F, (let _ :=
+      W.property; W.val.j = 0 ∧ W.val.IsSupersingular p)) ↔
       W₀.IsSupersingular p := by
     constructor
     · rintro ⟨W, hWj, hWss⟩
-      let _ := W.2
+      let _ := W.property
       exact (isSupersingular_iff_of_j_eq (hWj.trans hj0.symm)).mp hWss
     · intro hss
       exact ⟨⟨W₀, hEll⟩, hj0, hss⟩
@@ -1060,7 +1061,7 @@ private lemma isSupersingular_zero_iff_jacobiSym {F : Type*} [Field F] [Finite F
 `jacobiSym (-4) p = -1`. -/
 private lemma isSupersingular_1728_iff_jacobiSym {F : Type*} [Field F] [Finite F]
     {p : ℕ} (hp : p.Prime) [CharP F p] (hp5 : 5 ≤ p) :
-    (∃ W : EllipticCurveF F, (let _ := W.2; W.1.j = 1728 ∧ W.1.IsSupersingular p)) ↔
+    (∃ W : EllipticCurveF F, (let _ := W.property; W.val.j = 1728 ∧ W.val.IsSupersingular p)) ↔
       jacobiSym (-4) p = -1 := by
   have hp2 : p ≠ 2 := by omega
   have h2F : (2 : F) ≠ 0 := by
@@ -1087,11 +1088,11 @@ private lemma isSupersingular_1728_iff_jacobiSym {F : Type*} [Field F] [Finite F
     field_simp [h64]
     norm_num
   have hiff1 :
-      (∃ W : EllipticCurveF F, (let _ := W.2; W.1.j = 1728 ∧ W.1.IsSupersingular p)) ↔
+      (∃ W : EllipticCurveF F, (let _ := W.property; W.val.j = 1728 ∧ W.val.IsSupersingular p)) ↔
       W₁.IsSupersingular p := by
     constructor
     · rintro ⟨W, hWj, hWss⟩
-      let _ := W.2
+      let _ := W.property
       exact (isSupersingular_iff_of_j_eq (hWj.trans hj1728.symm)).mp hWss
     · intro hss
       exact ⟨⟨W₁, hEll⟩, hj1728, hss⟩
@@ -1186,7 +1187,7 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
     exact mul_ne_zero (pow_ne_zero 6 h2A) (pow_ne_zero 3 h3A) h0'
   -- Supersingular `j`-invariants in `F`.
   let S_ss : Finset F := Finset.univ.filter fun j₀ : F ↦
-    ∃ W : EllipticCurveF F, (let _ := W.2; W.1.j = j₀ ∧ W.1.IsSupersingular p)
+    ∃ W : EllipticCurveF F, (let _ := W.property; W.val.j = j₀ ∧ W.val.IsSupersingular p)
   -- Express supersingular mass as `2 * S_ss.card`.
   have hss_mass :
       ∑ c ∈ (Finset.univ : Finset (IsoClass F)).filter (fun c ↦ c.IsSupersingular p),
@@ -1202,20 +1203,20 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
         ext c
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, S_ss]
         refine Quotient.inductionOn c fun E ↦ ?_
-        let _ := E.2
+        let _ := E.property
         simp only [IsoClass.isSupersingular_mk, IsoClass.j_mk]
         constructor
         · intro hss
-          exact ⟨E.1.j, ⟨E, rfl, hss⟩, rfl⟩
+          exact ⟨E.val.j, ⟨E, rfl, hss⟩, rfl⟩
         · rintro ⟨j₀, ⟨W, hWj, hWss⟩, hEj⟩
-          let _ := W.2
+          let _ := W.property
           exact (isSupersingular_iff_of_j_eq (hEj.trans hWj.symm)).mpr hWss
       · intro j₁ _ j₂ _ hne
         dsimp only [Function.onFun]
         rw [Finset.disjoint_left]
         intro c h1 h2
         simp only [Finset.mem_filter] at h1 h2
-        exact hne (h1.2.symm.trans h2.2)
+        exact hne (h1.right.symm.trans h2.right)
     rw [hfib]
     have hconst : ∀ j₀ ∈ S_ss,
         ∑ c ∈ (Finset.univ : Finset (IsoClass F)).filter (fun c ↦ c.j = j₀),
@@ -1284,8 +1285,8 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
       have hl0 : l ≠ 0 := fun h ↦ by simp [h, hassePoly_eval_zero] at hl
       have hl1 : l ≠ 1 := fun h ↦ hassePoly_eval_one_ne_zero hp hp2 (by simpa [h] using hl)
       have hEll : (freyCurve 1 (-l)).IsElliptic := by
-        rw [isElliptic_freyCurve_one_neg_iff]
-        exact (mul_ne_zero (mul_ne_zero h2A hl0) (sub_ne_zero.mpr hl1)).isUnit
+        rw [isElliptic_freyCurve_iff_ne_zero h2A]
+        exact ⟨one_ne_zero, neg_ne_zero.mpr hl0, fun h ↦ hl1 (by linear_combination -h)⟩
       have hss : (freyCurve 1 (-l)).IsSupersingular p :=
         (isSupersingular_freyCurve_iff_hassePoly_eval hp hp2 hl0 hl1).mpr hl
       have hjpow : (freyCurve 1 (-l)).j ^ (p ^ 2) = (freyCurve 1 (-l)).j := by
@@ -1304,7 +1305,7 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
       refine ⟨j₀, hj₀_mem, ?_⟩
       have hPne : jFiberPoly (algebraMap F Kbar j₀) ≠ 0 := by
         intro h0
-        have := (jFiberPoly_natDegree hp hp5 (algebraMap F Kbar j₀)).2
+        have := (jFiberPoly_natDegree hp hp5 (algebraMap F Kbar j₀)).right
         rw [h0, leadingCoeff_zero] at this
         have h256 : (256 : Kbar) ≠ 0 := by
           have : (256 : Kbar) = (2 : Kbar) ^ 8 := by norm_num
@@ -1328,7 +1329,7 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
     · rintro ⟨j₀, hj₀_mem, hlP⟩
       have hPne : jFiberPoly (algebraMap F Kbar j₀) ≠ 0 := by
         intro h0
-        have := (jFiberPoly_natDegree hp hp5 (algebraMap F Kbar j₀)).2
+        have := (jFiberPoly_natDegree hp hp5 (algebraMap F Kbar j₀)).right
         rw [h0, leadingCoeff_zero] at this
         have h256 : (256 : Kbar) ≠ 0 := by
           have : (256 : Kbar) = (2 : Kbar) ^ 8 := by norm_num
@@ -1341,8 +1342,8 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
       have hl0 : l ≠ 0 := fun h ↦ h256 (by simpa [h, jFiberPoly_eval_zero] using hlP)
       have hl1 : l ≠ 1 := fun h ↦ h256 (by simpa [h, jFiberPoly_eval_one] using hlP)
       have hEll : (freyCurve 1 (-l)).IsElliptic := by
-        rw [isElliptic_freyCurve_one_neg_iff]
-        exact (mul_ne_zero (mul_ne_zero h2A hl0) (sub_ne_zero.mpr hl1)).isUnit
+        rw [isElliptic_freyCurve_iff_ne_zero h2A]
+        exact ⟨one_ne_zero, neg_ne_zero.mpr hl0, fun h ↦ hl1 (by linear_combination -h)⟩
       have hj_eq : (freyCurve 1 (-l)).j = algebraMap F Kbar j₀ := by
         rw [freyCurve_j]
         have hdenom : l ^ 2 * (l - 1) ^ 2 ≠ 0 :=
@@ -1358,13 +1359,13 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
         linear_combination hmul
       simp only [S_ss, Finset.mem_filter, Finset.mem_univ, true_and] at hj₀_mem
       obtain ⟨W, hWj, hWss⟩ := hj₀_mem
-      let _ := W.2
+      let _ := W.property
       have hssA : (freyCurve 1 (-l)).IsSupersingular p := by
-        have hEqj : (freyCurve 1 (-l)).j = (W.1.baseChange Kbar).j := by
-          change _ = (W.1.map (algebraMap F Kbar)).j
+        have hEqj : (freyCurve 1 (-l)).j = (W.val.baseChange Kbar).j := by
+          change _ = (W.val.map (algebraMap F Kbar)).j
           rw [WeierstrassCurve.map_j, hWj, hj_eq]
         exact (isSupersingular_iff_of_j_eq hEqj).mpr
-          ((W.1.isSupersingular_baseChange_iff Kbar).mpr hWss)
+          ((W.val.isSupersingular_baseChange_iff Kbar).mpr hWss)
       rw [mem_roots hHne, IsRoot.def]
       exact (isSupersingular_freyCurve_iff_hassePoly_eval hp hp2 hl0 hl1).mp hssA
   have hdisj : Set.PairwiseDisjoint (S_ss : Set F)
@@ -1377,7 +1378,7 @@ public theorem sum_two_div_autCard_ordinary_eq_of_even {F : Type*} [Field F] [Fi
       have : (256 : Kbar) = (2 : Kbar) ^ 8 := by norm_num
       rw [this]; exact pow_ne_zero 8 h2A
     have hPne : ∀ a : Kbar, jFiberPoly a ≠ 0 := fun a h0 ↦ by
-      have := (jFiberPoly_natDegree hp hp5 a).2
+      have := (jFiberPoly_natDegree hp hp5 a).right
       rw [h0, leadingCoeff_zero] at this; exact h256 this.symm
     rw [Multiset.mem_toFinset, mem_roots (hPne _), IsRoot.def] at h1 h2
     have hl0 : l ≠ 0 := fun h ↦ h256 (by simpa [h, jFiberPoly_eval_zero] using h1)

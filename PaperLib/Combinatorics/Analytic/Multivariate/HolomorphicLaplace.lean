@@ -54,6 +54,12 @@ integrals, and holomorphic contour deformation on real coordinate cubes.
 ## Formalization notes
 
 None.
+
+## References
+
+* Emma Caizergues, François Durand, Marc Noy, Élie de Panafieu, Vlady Ravelomanana, *Probability
+  of a Condorcet Winner for Large Electorates: An Analytic Combinatorics Approach*,
+  arXiv:2505.06028 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -255,19 +261,19 @@ theorem continuousOn_principalEigSqrtProd (d : ℕ) :
   have hemb : Topology.IsOpenEmbedding (Sym.map ι : Sym ↥Complex.slitPlane d → Sym ℂ d) :=
     Sym.isOpenEmbedding_map Complex.isOpen_slitPlane.isOpenEmbedding_subtypeVal
   have hmem_range : ∀ H : S,
-      rMap H.1 ∈ Set.range (Sym.map ι : Sym ↥Complex.slitPlane d → Sym ℂ d) :=
+      rMap H.val ∈ Set.range (Sym.map ι : Sym ↥Complex.slitPlane d → Sym ℂ d) :=
     fun H ↦ (Sym.mem_range_map ι).mpr fun z hz ↦ by
-      have hz' : z ∈ H.1.charpoly.roots := by
-        rw [← hrMap_coe H.1]; exact hz
-      exact ⟨⟨z, H.2 z hz'⟩, rfl⟩
+      have hz' : z ∈ H.val.charpoly.roots := by
+        rw [← hrMap_coe H.val]; exact hz
+      exact ⟨⟨z, H.property z hz'⟩, rfl⟩
   let lift : S → Sym ↥Complex.slitPlane d := fun H ↦ (hmem_range H).choose
-  have hlift_spec : ∀ H : S, Sym.map ι (lift H) = rMap H.1 :=
+  have hlift_spec : ∀ H : S, Sym.map ι (lift H) = rMap H.val :=
     fun H ↦ (hmem_range H).choose_spec
   have hlift_cont : Continuous lift := by
     rw [hemb.isInducing.continuous_iff]
     have hcomp : (Sym.map ι ∘ lift) = rMap ∘ Subtype.val := funext hlift_spec
     rw [hcomp]
-    exact hrMap_cont.comp continuous_subtype_val
+    exact hrMap_cont.comp continuous_subtypeVal
   let σ : ↥Complex.slitPlane → ℂ := fun w ↦ (w : ℂ) ^ (1 / 2 : ℂ)
   have hσ_cont : Continuous σ :=
     continuousOn_iff_continuous_domRestrict.mp
@@ -277,7 +283,7 @@ theorem continuousOn_principalEigSqrtProd (d : ℕ) :
   rw [continuousOn_iff_continuous_domRestrict]
   refine hcomp_cont.congr fun H ↦ ?_
   have hmap_eq : ((Sym.map σ (lift H) : Sym ℂ d) : Multiset ℂ) =
-      H.1.charpoly.roots.map (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) := by
+      H.val.charpoly.roots.map (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) := by
     calc ((Sym.map σ (lift H) : Sym ℂ d) : Multiset ℂ)
         = ((lift H : Sym ↥Complex.slitPlane d) : Multiset ↥Complex.slitPlane).map σ := rfl
       _ = (((lift H : Sym ↥Complex.slitPlane d) : Multiset ↥Complex.slitPlane).map ι).map
@@ -285,8 +291,8 @@ theorem continuousOn_principalEigSqrtProd (d : ℕ) :
           (Multiset.map_map (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) ι
             (lift H : Sym ↥Complex.slitPlane d)).symm
       _ = ((Sym.map ι (lift H) : Sym ℂ d) : Multiset ℂ).map (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) := rfl
-      _ = H.1.charpoly.roots.map (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) := by
-            rw [hlift_spec H, hrMap_coe H.1]
+      _ = H.val.charpoly.roots.map (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) := by
+            rw [hlift_spec H, hrMap_coe H.val]
   simp only [Set.domRestrict_apply, principalEigSqrtProd_def, hmap_eq]
 
 /-! ### Homotopy Evaluation of Complex Symmetric Gaussian Integrals -/

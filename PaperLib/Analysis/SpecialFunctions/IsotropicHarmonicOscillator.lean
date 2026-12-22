@@ -33,6 +33,12 @@ $-\frac{1}{2m} \Delta \psi(x) + \frac{1}{2} m \omega^2 \|x\|^2 \psi(x)$ on
   `Real.laplacian_piLp_prod`, `Real.decoupledHarmonicOscillatorOp_eigenfun`,
   `Real.exists_decoupledHarmonicOscillatorEigenfun`: $K$ decoupled $D$-dimensional oscillators.
 * Ground-state non-vacuity witnesses for $D = 1$, $D = 3$, and $K = 2$.
+
+## References
+
+* Cintia T. Willemyns, Claude Semay, *Some specific solutions to the translation-invariant
+  $N$-body harmonic oscillator Hamiltonian*, arXiv:2108.05171 (2021) (source licensed under CC
+  BY 4.0).
 -/
 
 public section

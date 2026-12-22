@@ -365,7 +365,7 @@ theorem one_sub_pow_le_exp_neg_mul {p : ℝ} (hp : p ≤ 1) (n : ℕ) :
     linarith
   calc
     (1 - p) ^ n ≤ (exp (-p)) ^ n := pow_le_pow_left₀ hbase h1 n
-    _ = exp ((n : ℝ) * (-p)) := by rw [← exp_nat_mul]
+    _ = exp ((n : ℝ) * (-p)) := by rw [← exp_natCast_mul]
     _ = exp (-(n : ℝ) * p) := by
       congr 1
       ring
@@ -380,7 +380,7 @@ theorem one_sub_pow_lt_exp_neg_mul {p : ℝ} (hp0 : 0 < p) (hp1 : p ≤ 1) {n : 
     linarith
   calc
     (1 - p) ^ n < (exp (-p)) ^ n := pow_lt_pow_left₀ h1 hbase (Nat.pos_of_ne_zero (by omega)).ne'
-    _ = exp ((n : ℝ) * (-p)) := by rw [← exp_nat_mul]
+    _ = exp ((n : ℝ) * (-p)) := by rw [← exp_natCast_mul]
     _ = exp (-(n : ℝ) * p) := by
       congr 1
       ring

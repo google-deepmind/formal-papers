@@ -76,6 +76,11 @@ Real spectral theory of the combinatorial Laplacian `Graph.lapMatrix` on finite 
   `Graph.thetaSeries_banana_fin_two`, `Graph.not_isospectral_ofSimpleGraph_top_fin_two_banana`,
   `Graph.algebraicConnectivity_ofSimpleGraph_boxProd_top_fin_two`,
   `Graph.thetaSeries_ofSimpleGraph_boxProd_top_fin_two`.
+
+## References
+
+* A. D. Mednykh, I. A. Mednykh, G. K. Sokolova, *One can hear a discrete rectangular torus*,
+  arXiv:2411.18120 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,24 +135,24 @@ private lemma finsum_edge_indicator_ite_one (G : Graph α β) (P : β → Prop) 
 /-- Each diagonal entry `G.lapMatrix x x` equals the number of nonloop edges incident with `x`. -/
 @[simp, grind =]
 theorem lapMatrix_apply_self (G : Graph α β) (x : V(G)) :
-    G.lapMatrix x x = (G.nonloopIncidenceCount x.1 : ℝ) := by
+    G.lapMatrix x x = (G.nonloopIncidenceCount x.val : ℝ) := by
   rw [lapMatrix_def, G.weightedLaplacian_apply_self, finsum_mem_def, finsum_edge_indicator_ite_one]
-  have hset : {e ∈ E(G) | G.IsNonloopAt e x.1} = G.incidenceSet x.1 \ G.loopSet x.1 := by
+  have hset : {e ∈ E(G) | G.IsNonloopAt e x.val} = G.incidenceSet x.val \ G.loopSet x.val := by
     ext e; simp only [Set.mem_ofPred_eq, Set.mem_sdiff, mem_incidenceSet, mem_loopSet]
     refine ⟨fun ⟨_, y, hyx, h⟩ ↦ ⟨h.inc_left, fun hl ↦ hyx (h.right_unique hl)⟩, ?_⟩
     rintro ⟨⟨y, h⟩, hnl⟩; exact ⟨h.edge_mem, y, fun hyx ↦ hnl (hyx ▸ h), h⟩
-  rw [hset, ← G.nonloopIncidenceCount_def x.1]
+  rw [hset, ← G.nonloopIncidenceCount_def x.val]
 
 /-- On a loopless multigraph, each diagonal entry `G.lapMatrix x x` equals `G.incidenceCount x.1`.
 -/
 theorem lapMatrix_apply_self_of_loopless (G : Graph α β) [G.Loopless] (x : V(G)) :
-    G.lapMatrix x x = (G.incidenceCount x.1 : ℝ) := by
+    G.lapMatrix x x = (G.incidenceCount x.val : ℝ) := by
   rw [lapMatrix_apply_self, nonloopIncidenceCount_eq_incidenceCount]
 
 /-- Each off-diagonal entry `G.lapMatrix x y` (`x ≠ y`) equals minus the number of edges linking
 `x` and `y`. -/
 theorem lapMatrix_apply_of_ne (G : Graph α β) {x y : V(G)} (hxy : x ≠ y) :
-    G.lapMatrix x y = -({e | G.IsLink e x.1 y.1}.ncard : ℝ) := by
+    G.lapMatrix x y = -({e | G.IsLink e x.val y.val}.ncard : ℝ) := by
   rw [lapMatrix_def, G.weightedLaplacian_apply_of_ne _ hxy, finsum_mem_def,
     finsum_edge_indicator_ite_one]
   congr 3; exact Set.ext fun _ ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨h.edge_mem, h⟩⟩
@@ -157,7 +162,7 @@ theorem lapMatrix_apply_of_ne (G : Graph α β) {x y : V(G)} (hxy : x ≠ y) :
 theorem lapMatrix_mulVec_apply (G : Graph α β) [Fintype V(G)] [Finite E(G)]
     (x : V(G) → ℝ) (v : V(G)) :
     (G.lapMatrix *ᵥ x) v =
-      ∑ u : V(G), ({e | G.IsLink e v.1 u.1}.ncard : ℝ) * (x v - x u) := by
+      ∑ u : V(G), ({e | G.IsLink e v.val u.val}.ncard : ℝ) * (x v - x u) := by
   rw [lapMatrix_def, ← G.resistorNetwork_netCurrent_eq_mulVec_weightedLaplacian _
       (fun _ _ ↦ zero_le_one) x v, ElectricalNetwork.ResistorNetwork.netCurrent_apply]
   refine Finset.sum_congr rfl fun u _ ↦ ?_
@@ -173,8 +178,8 @@ theorem dotProduct_lapMatrix_mulVec_eq_sum_pairs (G : Graph α β) [Fintype V(G)
     (x : V(G) → ℝ) :
     x ⬝ᵥ (G.lapMatrix *ᵥ x) =
       (1 / 2 : ℝ) *
-        ∑ u : V(G), ∑ v : V(G), ({e | G.IsLink e u.1 v.1}.ncard : ℝ) * (x u - x v) ^ 2 := by
-  let m : V(G) → V(G) → ℝ := fun u v ↦ ({e | G.IsLink e u.1 v.1}.ncard : ℝ)
+        ∑ u : V(G), ∑ v : V(G), ({e | G.IsLink e u.val v.val}.ncard : ℝ) * (x u - x v) ^ 2 := by
+  let m : V(G) → V(G) → ℝ := fun u v ↦ ({e | G.IsLink e u.val v.val}.ncard : ℝ)
   have hm_symm : ∀ u v : V(G), m u v = m v u := fun u v ↦ by
     dsimp [m]; congr 2; ext e; exact G.isLink_comm
   have h1 : x ⬝ᵥ (G.lapMatrix *ᵥ x) = ∑ u : V(G), ∑ v : V(G), m u v * (x u ^ 2 - x u * x v) := by
@@ -205,43 +210,45 @@ theorem dotProduct_lapMatrix_mulVec_eq (G : Graph α β) [Fintype V(G)] [Finite 
   let f : E(G) → ℝ := fun e ↦
     (G.edgeEnds e).lift ⟨fun u v : V(G) ↦ (x u - x v) ^ 2, fun u v ↦ by ring⟩
   rw [finsum_eq_sum_of_fintype, G.dotProduct_lapMatrix_mulVec_eq_sum_pairs]
-  have hcard : ∀ u v : V(G), ({e | G.IsLink e u.1 v.1}.ncard : ℝ) * (x u - x v) ^ 2 =
-      ∑ e : E(G), if G.IsLink e.1 u.1 v.1 then f e else 0 := fun u v ↦ by
-    have hterm : ∀ e : E(G), (if G.IsLink e.1 u.1 v.1 then f e else 0) =
-        (if G.IsLink e.1 u.1 v.1 then (1 : ℝ) else 0) * (x u - x v) ^ 2 := fun e ↦ by
-      by_cases hlk : G.IsLink e.1 u.1 v.1
+  have hcard : ∀ u v : V(G), ({e | G.IsLink e u.val v.val}.ncard : ℝ) * (x u - x v) ^ 2 =
+      ∑ e : E(G), if G.IsLink e.val u.val v.val then f e else 0 := fun u v ↦ by
+    have hterm : ∀ e : E(G), (if G.IsLink e.val u.val v.val then f e else 0) =
+        (if G.IsLink e.val u.val v.val then (1 : ℝ) else 0) * (x u - x v) ^ 2 := fun e ↦ by
+      by_cases hlk : G.IsLink e.val u.val v.val
       · simp [f, hlk, (G.edgeEnds_eq_iff_isLink e u v).2 hlk]
       · simp [hlk]
     simp_rw [hterm, ← Finset.sum_mul, Finset.sum_boole]; congr 2
-    let S : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.IsLink e.1 u.1 v.1
-    change {e | G.IsLink e u.1 v.1}.ncard = (S.card : ℕ); rw [← Set.ncard_coe_finset S]
+    let S : Finset E(G) := Finset.univ.filter fun e : E(G) ↦ G.IsLink e.val u.val v.val
+    change {e | G.IsLink e u.val v.val}.ncard = (S.card : ℕ); rw [← Set.ncard_coe_finset S]
     exact Set.ncard_congr (fun e he ↦ ⟨e, he.edge_mem⟩)
       (fun e he ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, he⟩)
       (fun _ _ _ _ h ↦ Subtype.ext_iff.mp h)
-      (fun e he ↦ ⟨e.1, (Finset.mem_filter.mp he).2, Subtype.eta e e.2⟩)
+      (fun e he ↦ ⟨e.val, (Finset.mem_filter.mp he).2, Subtype.eta e e.property⟩)
   have hswap : ∀ e : E(G),
-      (∑ u : V(G), ∑ v : V(G), if G.IsLink e.1 u.1 v.1 then f e else 0) = 2 * f e := fun e ↦ by
+      (∑ u : V(G), ∑ v : V(G), if G.IsLink e.val u.val v.val then f e else 0) = 2 * f e :=
+          fun e ↦ by
     induction h : G.edgeEnds e using Sym2.ind with
     | _ a b =>
-      have hab : G.IsLink e.1 a.1 b.1 := (G.edgeEnds_eq_iff_isLink e a b).1 h
+      have hab : G.IsLink e.val a.val b.val := (G.edgeEnds_eq_iff_isLink e a b).1 h
       have hfe : f e = (x a - x b) ^ 2 := by simp [f, h]
       by_cases hloop : a = b
       · subst hloop; simp [hfe]
-      · have hiff : ∀ u v : V(G), G.IsLink e.1 u.1 v.1 ↔ (u = a ∧ v = b) ∨ (u = b ∧ v = a) := by
+      · have hiff : ∀ u v : V(G), G.IsLink e.val u.val v.val ↔
+          (u = a ∧ v = b) ∨ (u = b ∧ v = a) := by
           intro u v; simp only [Subtype.ext_iff]
           exact ⟨fun hl ↦ hl.eq_and_eq_or_eq_and_eq hab,
             by rintro (⟨h1, h2⟩ | ⟨h1, h2⟩) <;> rw [h1, h2] <;> [exact hab; exact hab.symm]⟩
         rw [(Fintype.sum_prod_type fun p : V(G) × V(G) ↦
-          if G.IsLink e.1 p.1.1 p.2.1 then f e else 0).symm]
+          if G.IsLink e.val p.1.val p.2.val then f e else 0).symm]
         let P : Finset (V(G) × V(G)) :=
-          Finset.univ.filter fun p : V(G) × V(G) ↦ G.IsLink e.1 p.1.1 p.2.1
+          Finset.univ.filter fun p : V(G) × V(G) ↦ G.IsLink e.val p.1.val p.2.val
         have hP : P = {(a, b), (b, a)} := by ext ⟨u, v⟩; simp [P, hiff]
-        rw [show (∑ p : V(G) × V(G), if G.IsLink e.1 p.1.1 p.2.1 then f e else 0) =
+        rw [show (∑ p : V(G) × V(G), if G.IsLink e.val p.1.val p.2.val then f e else 0) =
           ∑ _p ∈ P, f e from (Finset.sum_filter _ _).symm, hP,
           Finset.sum_pair (fun h ↦ hloop (congrArg Prod.fst h))]; ring
   have hcomm1 :
-      (∑ u : V(G), ∑ v : V(G), ∑ e : E(G), if G.IsLink e.1 u.1 v.1 then f e else 0) =
-        ∑ u : V(G), ∑ e : E(G), ∑ v : V(G), if G.IsLink e.1 u.1 v.1 then f e else 0 :=
+      (∑ u : V(G), ∑ v : V(G), ∑ e : E(G), if G.IsLink e.val u.val v.val then f e else 0) =
+        ∑ u : V(G), ∑ e : E(G), ∑ v : V(G), if G.IsLink e.val u.val v.val then f e else 0 :=
     Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
   simp_rw [hcard]; rw [hcomm1, Finset.sum_comm]; simp_rw [hswap, ← Finset.mul_sum]; ring
 
@@ -294,33 +301,33 @@ theorem Iso.lapMatrix_apply {α₁ : Type u₁} {β₁ : Type v₁} {α₂ : Typ
     rw [lapMatrix_apply_self, lapMatrix_apply_self, nonloopIncidenceCount_def,
       nonloopIncidenceCount_def]; congr 1
     refine Set.ncard_congr
-      (fun e (he : e ∈ G₂.incidenceSet (φ.vertexEquiv x).1 \ G₂.loopSet (φ.vertexEquiv x).1) ↦
-        (φ.edgeEquiv.symm ⟨e, he.1.edge_mem⟩).1)
+      (fun e (he : e ∈ G₂.incidenceSet (φ.vertexEquiv x).val \ G₂.loopSet (φ.vertexEquiv x).val) ↦
+        (φ.edgeEquiv.symm ⟨e, he.1.edge_mem⟩).val)
       (fun e ⟨⟨z, hz⟩, hnloop⟩ ↦ ?_)
       (fun _ _ _ _ h ↦ Subtype.ext_iff.mp (φ.edgeEquiv.symm.injective (Subtype.ext h)))
       (fun e ⟨⟨z, hz⟩, hnloop⟩ ↦ ?_)
-    · have hz' : G₁.IsLink (φ.edgeEquiv.symm ⟨e, hz.edge_mem⟩).1 x.1
-          (φ.vertexEquiv.symm ⟨z, hz.right_mem⟩).1 := by
+    · have hz' : G₁.IsLink (φ.edgeEquiv.symm ⟨e, hz.edge_mem⟩).val x.val
+          (φ.vertexEquiv.symm ⟨z, hz.right_mem⟩).val := by
         simpa using (φ.symm.map_isLink_iff ⟨e, hz.edge_mem⟩ (φ.vertexEquiv x)
           ⟨z, hz.right_mem⟩).2 hz
       refine ⟨hz'.inc_left, fun hloop ↦ hnloop ?_⟩
-      change G₂.IsLink e (φ.vertexEquiv x).1 (φ.vertexEquiv x).1
+      change G₂.IsLink e (φ.vertexEquiv x).val (φ.vertexEquiv x).val
       simpa using (φ.map_isLink_iff (φ.edgeEquiv.symm ⟨e, hz.edge_mem⟩) x x).2 hloop
-    · have hz' : G₂.IsLink (φ.edgeEquiv ⟨e, hz.edge_mem⟩).1 (φ.vertexEquiv x).1
-          (φ.vertexEquiv ⟨z, hz.right_mem⟩).1 :=
+    · have hz' : G₂.IsLink (φ.edgeEquiv ⟨e, hz.edge_mem⟩).val (φ.vertexEquiv x).val
+          (φ.vertexEquiv ⟨z, hz.right_mem⟩).val :=
         (φ.map_isLink_iff ⟨e, hz.edge_mem⟩ x ⟨z, hz.right_mem⟩).2 hz
-      refine ⟨(φ.edgeEquiv ⟨e, hz.edge_mem⟩).1, ⟨hz'.inc_left, fun hloop ↦ hnloop ?_⟩, by simp⟩
-      change G₁.IsLink e x.1 x.1; exact (φ.map_isLink_iff ⟨e, hz.edge_mem⟩ x x).1 hloop
+      refine ⟨(φ.edgeEquiv ⟨e, hz.edge_mem⟩).val, ⟨hz'.inc_left, fun hloop ↦ hnloop ?_⟩, by simp⟩
+      change G₁.IsLink e x.val x.val; exact (φ.map_isLink_iff ⟨e, hz.edge_mem⟩ x x).1 hloop
   · have hxy' : φ.vertexEquiv x ≠ φ.vertexEquiv y := φ.vertexEquiv.injective.ne hxy
     rw [lapMatrix_apply_of_ne G₂ hxy', lapMatrix_apply_of_ne G₁ hxy]; congr 2
     refine Set.ncard_congr
-      (fun e (he : e ∈ {e | G₂.IsLink e (φ.vertexEquiv x).1 (φ.vertexEquiv y).1}) ↦
-        (φ.edgeEquiv.symm ⟨e, he.edge_mem⟩).1)
+      (fun e (he : e ∈ {e | G₂.IsLink e (φ.vertexEquiv x).val (φ.vertexEquiv y).val}) ↦
+        (φ.edgeEquiv.symm ⟨e, he.edge_mem⟩).val)
       (fun e he ↦ by
         simpa using (φ.symm.map_isLink_iff ⟨e, he.edge_mem⟩ (φ.vertexEquiv x)
           (φ.vertexEquiv y)).2 he)
       (fun _ _ _ _ h ↦ Subtype.ext_iff.mp (φ.edgeEquiv.symm.injective (Subtype.ext h)))
-      (fun e he ↦ ⟨(φ.edgeEquiv ⟨e, he.edge_mem⟩).1,
+      (fun e he ↦ ⟨(φ.edgeEquiv ⟨e, he.edge_mem⟩).val,
         (φ.map_isLink_iff ⟨e, he.edge_mem⟩ x y).2 he, by simp⟩)
 
 /-- Conjugating `G₁.lapMatrix` by the vertex equivalence of `φ : G₁.Iso G₂` yields `G₂.lapMatrix`.
@@ -1201,35 +1208,35 @@ theorem algebraicConnectivity_eq_min_of_kronSum
 scoped instance instFintypeVertexSetOfSimpleGraph {V : Type*} [Fintype V]
     (H : SimpleGraph V) : Fintype V(Graph.ofSimpleGraph H) :=
   Fintype.ofEquiv V
-    { toFun := fun v ↦ ⟨v, Set.mem_univ v⟩, invFun := fun v ↦ v.1,
+    { toFun := fun v ↦ ⟨v, Set.mem_univ v⟩, invFun := fun v ↦ v.val,
       left_inv := fun _ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
 
 /-- Scoped vertex `Fintype` instance for `Graph.banana a b F` from `[DecidableEq V]`. -/
 scoped instance instFintypeVertexSetBanana {V E : Type*} [DecidableEq V] (a b : V) (F : Set E) :
     Fintype V(Graph.banana a b F) :=
   Fintype.ofEquiv ({a, b} : Set V)
-    { toFun := fun x ↦ ⟨x.1, x.2⟩, invFun := fun x ↦ ⟨x.1, x.2⟩,
+    { toFun := fun x ↦ ⟨x.val, x.property⟩, invFun := fun x ↦ ⟨x.val, x.property⟩,
       left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun ⟨_, _⟩ ↦ rfl }
 
 private lemma ofSimpleGraph_lapMatrix_mulVec_apply {W : Type*} [Fintype W]
     (H : SimpleGraph W) (x : V(Graph.ofSimpleGraph H) → ℝ) (v : V(Graph.ofSimpleGraph H)) :
     ((Graph.ofSimpleGraph H).lapMatrix *ᵥ x) v =
-      ∑ y : W, @ite ℝ (H.Adj v.1 y) (Classical.propDecidable _) 1 0 *
+      ∑ y : W, @ite ℝ (H.Adj v.val y) (Classical.propDecidable _) 1 0 *
         (x v - x ⟨y, Set.mem_univ _⟩) := by
   classical
   rw [(Graph.ofSimpleGraph H).lapMatrix_mulVec_apply]
   let eW : V(Graph.ofSimpleGraph H) ≃ W :=
-    { toFun := fun z ↦ z.1, invFun := fun y ↦ ⟨y, Set.mem_univ _⟩,
+    { toFun := fun z ↦ z.val, invFun := fun y ↦ ⟨y, Set.mem_univ _⟩,
       left_inv := fun ⟨_, _⟩ ↦ rfl, right_inv := fun _ ↦ rfl }
   rw [← Equiv.sum_comp eW.symm]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  by_cases hadj : H.Adj v.1 y
-  · have hset : {s : Sym2 W | (Graph.ofSimpleGraph H).IsLink s v.1 (eW.symm y).1} =
-        {s(v.1, y)} := by
+  by_cases hadj : H.Adj v.val y
+  · have hset : {s : Sym2 W | (Graph.ofSimpleGraph H).IsLink s v.val (eW.symm y).val} =
+        {s(v.val, y)} := by
       ext s; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, eW, ofSimpleGraph_isLink]
       refine ⟨fun h ↦ h.1, ?_⟩; rintro rfl; exact ⟨rfl, by simpa using hadj⟩
     rw [hset, Set.ncard_singleton, Nat.cast_one]; simp [eW, hadj]
-  · have hset : {s : Sym2 W | (Graph.ofSimpleGraph H).IsLink s v.1 (eW.symm y).1} = ∅ := by
+  · have hset : {s : Sym2 W | (Graph.ofSimpleGraph H).IsLink s v.val (eW.symm y).val} = ∅ := by
       ext s
       simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, eW, ofSimpleGraph_isLink]
       rintro ⟨rfl, hs⟩; exact hadj (by simpa using hs)
@@ -1239,8 +1246,8 @@ private def boxProdVertexEquiv {V₁ V₂ : Type*}
     (H₁ : SimpleGraph V₁) (H₂ : SimpleGraph V₂) :
     V(Graph.ofSimpleGraph (H₁ □ H₂)) ≃
       V(Graph.ofSimpleGraph H₁) × V(Graph.ofSimpleGraph H₂) where
-  toFun v := (⟨v.1.1, Set.mem_univ _⟩, ⟨v.1.2, Set.mem_univ _⟩)
-  invFun p := ⟨(p.1.1, p.2.1), Set.mem_univ _⟩
+  toFun v := (⟨v.val.1, Set.mem_univ _⟩, ⟨v.val.2, Set.mem_univ _⟩)
+  invFun p := ⟨(p.1.val, p.2.val), Set.mem_univ _⟩
   left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
   right_inv := fun ⟨⟨_, _⟩, ⟨_, _⟩⟩ ↦ rfl
 
@@ -1261,30 +1268,30 @@ private lemma ofSimpleGraph_boxProd_kronSum
     fun y₁ y₂ ↦ u x₁ * w x₂ - u ⟨y₁, Set.mem_univ _⟩ * w ⟨y₂, Set.mem_univ _⟩
   have hsplit :
       (∑ y₁ : V₁, ∑ y₂ : V₂,
-          (if (H₁ □ H₂).Adj (x₁.1, x₂.1) (y₁, y₂) then (1 : ℝ) else 0) * d y₁ y₂) =
+          (if (H₁ □ H₂).Adj (x₁.val, x₂.val) (y₁, y₂) then (1 : ℝ) else 0) * d y₁ y₂) =
         (∑ y₁ : V₁, ∑ y₂ : V₂,
-          (if H₁.Adj x₁.1 y₁ ∧ x₂.1 = y₂ then (1 : ℝ) else 0) * d y₁ y₂) +
+          (if H₁.Adj x₁.val y₁ ∧ x₂.val = y₂ then (1 : ℝ) else 0) * d y₁ y₂) +
         (∑ y₁ : V₁, ∑ y₂ : V₂,
-          (if x₁.1 = y₁ ∧ H₂.Adj x₂.1 y₂ then (1 : ℝ) else 0) * d y₁ y₂) := by
+          (if x₁.val = y₁ ∧ H₂.Adj x₂.val y₂ then (1 : ℝ) else 0) * d y₁ y₂) := by
     simp_rw [← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun y₁ _ ↦ Finset.sum_congr rfl fun y₂ _ ↦ ?_
     rw [SimpleGraph.boxProd_adj]
-    by_cases hA : H₁.Adj x₁.1 y₁ ∧ x₂.1 = y₂ <;> by_cases hB : x₁.1 = y₁ ∧ H₂.Adj x₂.1 y₂
+    by_cases hA : H₁.Adj x₁.val y₁ ∧ x₂.val = y₂ <;> by_cases hB : x₁.val = y₁ ∧ H₂.Adj x₂.val y₂
     · exact False.elim (H₁.ne_of_adj hA.1 hB.1)
     · simp [hA]
     · simp [hB]
     · rw [ite_eq_right (by tauto), ite_eq_right hA, ite_eq_right hB]; ring
   change (∑ y₁ : V₁, ∑ y₂ : V₂,
-      (if (H₁ □ H₂).Adj (x₁.1, x₂.1) (y₁, y₂) then (1 : ℝ) else 0) * d y₁ y₂) = _
+      (if (H₁ □ H₂).Adj (x₁.val, x₂.val) (y₁, y₂) then (1 : ℝ) else 0) * d y₁ y₂) = _
   rw [hsplit]; congr 1
   · rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun y₁ _ ↦ ?_
-    rw [Finset.sum_eq_single x₂.1 (fun y₂ _ hy₂ ↦ by simp [hy₂.symm]) (by simp)]
-    by_cases hA : H₁.Adj x₁.1 y₁
+    rw [Finset.sum_eq_single x₂.val (fun y₂ _ hy₂ ↦ by simp [hy₂.symm]) (by simp)]
+    by_cases hA : H₁.Adj x₁.val y₁
     · simp only [hA, true_and, ↓reduceIte, d]; ring
     · simp [hA]
   · rw [Finset.sum_comm, Finset.mul_sum]; refine Finset.sum_congr rfl fun y₂ _ ↦ ?_
-    rw [Finset.sum_eq_single x₁.1 (fun y₁ _ hy₁ ↦ by simp [hy₁.symm]) (by simp)]
-    by_cases hB : H₂.Adj x₂.1 y₂
+    rw [Finset.sum_eq_single x₁.val (fun y₁ _ hy₁ ↦ by simp [hy₁.symm]) (by simp)]
+    by_cases hB : H₂.Adj x₂.val y₂
     · simp only [hB, true_and, ↓reduceIte, d]; ring
     · simp [hB]
 
@@ -1435,7 +1442,7 @@ private lemma banana_fin_two_spec :
     norm_num
   have h01 : C₂.lapMatrix v₀ v₁ = -2 := by
     rw [lapMatrix_apply_of_ne C₂ hne,
-      show {e : Bool | C₂.IsLink e v₀.1 v₁.1} = Set.univ from by
+      show {e : Bool | C₂.IsLink e v₀.val v₁.val} = Set.univ from by
         ext e; simp [C₂, v₀, v₁, banana_isLink]]
     norm_num
   have h10 : C₂.lapMatrix v₁ v₀ = -2 :=

@@ -3,7 +3,8 @@ module
 public import PaperLib.Algebra.Polynomial.SelfReciprocal
 public import Mathlib.RingTheory.PowerSeries.Basic
 
-import TauCeti.RingTheory.PowerSeries.Geometric
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Subst
 
 /-!
 # Fixed-Degree Reciprocal Polynomials, Graded Reciprocity, and Nilpotent Perturbation Series

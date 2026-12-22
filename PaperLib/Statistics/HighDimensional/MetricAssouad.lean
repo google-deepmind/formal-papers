@@ -41,6 +41,11 @@ specializations.
 - `ProbabilityTheory.assouad_witness_pos_fin_two`,
   `ProbabilityTheory.assouad_witness_noiseless_eq_zero`,
   `ProbabilityTheory.assouad_witness_s_neg_counterexample`: non-vacuity and sharpness witnesses.
+
+## References
+
+* Zehao Dou, Zhou Fan, Harrison Zhou, *Rates of estimation for high-dimensional multi-reference
+  alignment*, arXiv:2205.01847 (2022) (source licensed under CC0 1.0).
 -/
 
 public section

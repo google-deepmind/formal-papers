@@ -253,10 +253,10 @@ theorem Ring.map_linearCombination_eq_top_of_maximal_inf_ker_eq_bot
     rw [Submodule.eq_bot_iff]
     rintro x ⟨hx_ker, hx_sup⟩
     rcases Submodule.mem_sup.mp hx_sup with ⟨n, hn, _, ⟨s, rfl⟩, rfl⟩
-    have hπgs : π (g s) = s.1 := DFunLike.congr_fun hg s
-    have hs_mem : s.1 ∈ N.map π ⊓ C := by
-      refine ⟨⟨-n, N.neg_mem hn, ?_⟩, hSC s.2⟩
-      have h0 : π n + s.1 = 0 := by simpa [map_add, hπgs] using LinearMap.mem_ker.mp hx_ker
+    have hπgs : π (g s) = s.val := DFunLike.congr_fun hg s
+    have hs_mem : s.val ∈ N.map π ⊓ C := by
+      refine ⟨⟨-n, N.neg_mem hn, ?_⟩, hSC s.property⟩
+      have h0 : π n + s.val = 0 := by simpa [map_add, hπgs] using LinearMap.mem_ker.mp hx_ker
       rw [map_neg, neg_eq_iff_add_eq_zero]
       exact h0
     have hs0 : s = 0 := Subtype.ext ((Submodule.mem_bot R).mp (hNC.inf_eq_bot ▸ hs_mem))
@@ -282,8 +282,8 @@ theorem Module.exists_rightInverse_linearCombination_of_isSemisimpleModule
     Ring.map_linearCombination_eq_top_of_maximal_inf_ker_eq_bot hS hN
   have hinj : Function.Injective (π.comp N.subtype) := by
     intro x y hxy
-    have hsub : (x - y).1 ∈ LinearMap.ker π ⊓ N := by
-      refine ⟨LinearMap.mem_ker.mpr ?_, (x - y).2⟩
+    have hsub : (x - y).val ∈ LinearMap.ker π ⊓ N := by
+      refine ⟨LinearMap.mem_ker.mpr ?_, (x - y).property⟩
       rw [Submodule.coe_sub, map_sub, sub_eq_zero]
       exact hxy
     exact sub_eq_zero.mp (Subtype.ext ((Submodule.mem_bot R).mp (hN.prop ▸ hsub)))

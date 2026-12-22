@@ -24,6 +24,11 @@ double sums restricted to trees with one or at least two marked leaves under sta
   `setIntegral_markedLeafDepthSum_two_le_markedLeafCount`
 - `tsum_two_le_mul_tsum_depth_markedBinaryGWMarkedLeafMeasure`,
   `tsum_depth_mul_tsum_two_le_markedBinaryGWMarkedLeafMeasure`.
+
+## References
+
+* Céline Bonnet, Hélène Leman, *Site frequency spectrum of a rescued population under rare
+  resistant mutations*, arXiv:2303.04069 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

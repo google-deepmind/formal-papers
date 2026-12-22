@@ -61,6 +61,11 @@ Building on `PaperLib.Probability.Percolation.PivotalRusso` and
   `ProbabilityTheory.transitive_sharp_threshold_le`,
   `ProbabilityTheory.exists_transitive_sharp_threshold_witness`:
   derivative and integrated transitive sharp threshold bounds with a concrete witness.
+
+## References
+
+* Henry D. Pfister, Oscar Sprumont, Gilles Zémor, *From Bit to Block: Decoding on Erasure
+  Channels*, arXiv:2501.05748 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

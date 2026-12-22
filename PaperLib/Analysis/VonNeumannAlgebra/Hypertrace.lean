@@ -30,9 +30,8 @@ Lean axioms.
 
 ## Main declarations
 
-* `VonNeumannAlgebra.state_map_one`, `VonNeumannAlgebra.state_star_mul_self_nonneg`,
-  `VonNeumannAlgebra.state_map_star`, `VonNeumannAlgebra.state_cauchy_schwarz`,
-  `VonNeumannAlgebra.state_norm_mul_le_sqrt`,
+* `VonNeumannAlgebra.state_star_mul_self_nonneg`, `VonNeumannAlgebra.state_map_star`,
+  `VonNeumannAlgebra.state_cauchy_schwarz`, `VonNeumannAlgebra.state_norm_mul_le_sqrt`,
   `VonNeumannAlgebra.state_re_star_mul_self_le_sq_norm`,
   `VonNeumannAlgebra.state_sqrt_star_mul_self_le_norm`,
   `VonNeumannAlgebra.state_mul_right_of_mem_multDomain`,
@@ -58,6 +57,11 @@ Lean axioms.
   `VonNeumannAlgebra.isAmenableTracial_subgroupVonNeumannAlgebra_of_amenable`,
   `VonNeumannAlgebra.isAmenableTracial_groupVonNeumannAlgebra_int`,
   `VonNeumannAlgebra.not_isAmenableTracial_groupVonNeumannAlgebra_freeGroup_two`.
+
+## References
+
+* Tattwamasi Amrutam, Yair Hartman, Hanna Oppelmayer, *On the amenable subalgebras of group von
+  Neumann algebras*, arXiv:2309.10494 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,18 +78,6 @@ section StateMultiplicativeDomain
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 variable {φ : WeakDual ℂ (H →L[ℂ] H)}
 
-private noncomputable def statePosMap (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ] H)) :
-    (H →L[ℂ] H) →ₚ[ℂ] ℂ :=
-  PositiveLinearMap.mk₀ (WeakDual.toStrongDual φ).toLinearMap fun _ ha ↦
-    TauCeti.map_nonneg_of_mem_stateSpace hφ ha
-
-private lemma statePosMap_apply (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ] H)) (T : H →L[ℂ] H) :
-    statePosMap hφ T = φ T := rfl
-
-/-- Every state in `TauCeti.stateSpace (H →L[ℂ] H)` maps `1` to `1`. -/
-theorem state_map_one (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ] H)) : φ 1 = 1 :=
-  TauCeti.map_one_of_mem_stateSpace hφ
-
 /-- For every state `φ` on $\mathcal{B}(H)$ and $x \in \mathcal{B}(H)$, `0 ≤ (φ (x* x)).re`. -/
 theorem state_star_mul_self_nonneg (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ] H)) (x : H →L[ℂ] H) :
     0 ≤ (φ (star x * x)).re :=
@@ -93,17 +85,20 @@ theorem state_star_mul_self_nonneg (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ]
 
 /-- Every state on $\mathcal{B}(H)$ is star-preserving: `φ (star x) = star (φ x)`. -/
 theorem state_map_star (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ] H)) (x : H →L[ℂ] H) :
-    φ (star x) = star (φ x) := map_star (statePosMap hφ) x
+    φ (star x) = star (φ x) := by
+  simpa only [TauCeti.StateSpace.toPositiveLinearMap_apply] using
+    map_star (TauCeti.StateSpace.toPositiveLinearMap ⟨φ, hφ⟩) x
 
 /-- **Cauchy–Schwarz inequality** for states on $\mathcal{B}(H)$. -/
 theorem state_cauchy_schwarz (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ] H)) (x y : H →L[ℂ] H) :
     ‖φ (star x * y)‖ ^ 2 ≤ (φ (star x * x)).re * (φ (star y * y)).re := by
-  have h := PositiveLinearMap.norm_map_star_mul_sq_le (statePosMap hφ) x y
+  have h := PositiveLinearMap.norm_map_star_mul_sq_le
+    (TauCeti.StateSpace.toPositiveLinearMap ⟨φ, hφ⟩) x y
   have hre (z : H →L[ℂ] H) : ‖φ (star z * z)‖ = (φ (star z * z)).re := by
     have hnn := TauCeti.map_nonneg_of_mem_stateSpace hφ (star_mul_self_nonneg z)
     exact Complex.ofReal_injective
       ((Complex.eq_coe_norm_of_nonneg hnn).symm.trans (Complex.conj_eq_iff_re.mp hnn.star_eq).symm)
-  simpa only [statePosMap_apply, hre] using h
+  simpa only [TauCeti.StateSpace.toPositiveLinearMap_apply, hre] using h
 
 /-- Square-root Cauchy–Schwarz inequality for states on $\mathcal{B}(H)$. -/
 theorem state_norm_mul_le_sqrt (hφ : φ ∈ TauCeti.stateSpace (H →L[ℂ] H)) (x y : H →L[ℂ] H) :
@@ -141,8 +136,8 @@ theorem state_mul_right_of_mem_multDomain (hφ : φ ∈ TauCeti.stateSpace (H �
         (star (φ b) * φ b) • (1 : H →L[ℂ] H) := by
       simp only [y, star_sub, star_smul, star_one, sub_mul, mul_sub, mul_smul_comm,
         smul_mul_assoc, one_mul, mul_one, smul_sub, smul_smul, mul_comm (φ b)]; abel
-    rw [hexp, map_add, map_sub, map_sub, map_smul, map_smul, map_smul, state_map_one hφ,
-      state_map_star hφ b, hb]
+    rw [hexp, map_add, map_sub, map_sub, map_smul, map_smul, map_smul,
+      TauCeti.map_one_of_mem_stateSpace hφ, state_map_star hφ b, hb]
     simp only [smul_eq_mul, mul_one]; ring
   have hcs := state_cauchy_schwarz hφ (star T) y
   rw [star_star, hy0, Complex.zero_re, mul_zero] at hcs
@@ -209,17 +204,17 @@ noncomputable def restrictTrace {M N : VonNeumannAlgebra H} (hNM : N ≤ M) (τ 
 def hypertraceSet (N : VonNeumannAlgebra H) (τ : N →ₚ[ℂ] ℂ) :
     Set (WeakDual ℂ (H →L[ℂ] H)) :=
   {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) |
-    (∀ a : N, φ a.1 = τ a) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))}
+    (∀ a : N, φ a.val = τ a) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))}
 
 /-- Definitional unfolding of `hypertraceSet`. -/
 theorem hypertraceSet_def (N : VonNeumannAlgebra H) (τ : N →ₚ[ℂ] ℂ) :
     hypertraceSet N τ = {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) |
-      (∀ a : N, φ a.1 = τ a) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))} := by rfl
+      (∀ a : N, φ a.val = τ a) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))} := by rfl
 
 /-- Membership characterization for `hypertraceSet`. -/
 @[simp, grind =] theorem mem_hypertraceSet_iff {N : VonNeumannAlgebra H} {τ : N →ₚ[ℂ] ℂ}
     {φ : WeakDual ℂ (H →L[ℂ] H)} :
-    φ ∈ hypertraceSet N τ ↔ φ ∈ TauCeti.stateSpace (H →L[ℂ] H) ∧ (∀ a : N, φ a.1 = τ a) ∧
+    φ ∈ hypertraceSet N τ ↔ φ ∈ TauCeti.stateSpace (H →L[ℂ] H) ∧ (∀ a : N, φ a.val = τ a) ∧
       (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a)) := by rfl
 
 /-- A tracial von Neumann algebra `(N, τ)` is **tracially amenable** if `hypertraceSet N τ` is
@@ -239,32 +234,35 @@ theorem isAmenableTracial_def (N : VonNeumannAlgebra H) (τ : N →ₚ[ℂ] ℂ)
 def extHypertraceSet (M N : VonNeumannAlgebra H) (τ : M →ₚ[ℂ] ℂ) :
     Set (WeakDual ℂ (H →L[ℂ] H)) :=
   {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) |
-    (∀ x : M, φ x.1 = τ x) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))}
+    (∀ x : M, φ x.val = τ x) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))}
 
 /-- Definitional unfolding of `extHypertraceSet`. -/
 theorem extHypertraceSet_def (M N : VonNeumannAlgebra H) (τ : M →ₚ[ℂ] ℂ) :
     extHypertraceSet M N τ = {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) |
-      (∀ x : M, φ x.1 = τ x) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))} := by rfl
+      (∀ x : M, φ x.val = τ x) ∧ (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a))} := by rfl
 
 /-- Membership characterization for `extHypertraceSet`. -/
 @[simp, grind =] theorem mem_extHypertraceSet_iff {M N : VonNeumannAlgebra H} {τ : M →ₚ[ℂ] ℂ}
     {φ : WeakDual ℂ (H →L[ℂ] H)} :
-    φ ∈ extHypertraceSet M N τ ↔ φ ∈ TauCeti.stateSpace (H →L[ℂ] H) ∧ (∀ x : M, φ x.1 = τ x) ∧
+    φ ∈ extHypertraceSet M N τ ↔ φ ∈ TauCeti.stateSpace (H →L[ℂ] H) ∧ (∀ x : M, φ x.val = τ x) ∧
       (∀ a ∈ N, ∀ T : H →L[ℂ] H, φ (a * T) = φ (T * a)) := by rfl
 
 /-- `extHypertraceSet M N τ` is weak-$*$ closed. -/
 theorem isClosed_extHypertraceSet (M N : VonNeumannAlgebra H) (τ : M →ₚ[ℂ] ℂ) :
     IsClosed (extHypertraceSet M N τ) := by
   have heq : extHypertraceSet M N τ = TauCeti.stateSpace (H →L[ℂ] H) ∩
-      ((⋂ x : M, {φ : WeakDual ℂ (H →L[ℂ] H) | φ x.1 = τ x}) ∩
-       (⋂ a : N, ⋂ T : H →L[ℂ] H, {φ : WeakDual ℂ (H →L[ℂ] H) | φ (a.1 * T) = φ (T * a.1)})) := by
+      ((⋂ x : M, {φ : WeakDual ℂ (H →L[ℂ] H) | φ x.val = τ x}) ∩
+       (⋂ a : N, ⋂ T : H →L[ℂ] H, {φ : WeakDual ℂ (H →L[ℂ] H) | φ (a.val * T) =
+           φ (T * a.val)})) := by
     ext φ; simp only [mem_extHypertraceSet_iff, Set.mem_inter_iff, Set.mem_iInter,
       Set.mem_ofPred_eq, Subtype.forall]
   rw [heq]
   exact TauCeti.isClosed_stateSpace.inter
-    ((isClosed_iInter fun x : M ↦ isClosed_eq (WeakDual.eval_continuous x.1) continuous_const).inter
+    ((isClosed_iInter fun x : M ↦ isClosed_eq
+        (WeakDual.continuous_eval continuous_id x.val) continuous_const).inter
       (isClosed_iInter fun a : N ↦ isClosed_iInter fun T : H →L[ℂ] H ↦
-        isClosed_eq (WeakDual.eval_continuous (a.1 * T)) (WeakDual.eval_continuous (T * a.1))))
+        isClosed_eq (WeakDual.continuous_eval continuous_id (a.val * T))
+          (WeakDual.continuous_eval continuous_id (T * a.val))))
 
 /-- `extHypertraceSet M N τ` is weak-$*$ compact. -/
 theorem isCompact_extHypertraceSet (M N : VonNeumannAlgebra H) (τ : M →ₚ[ℂ] ℂ) :
@@ -355,50 +353,50 @@ private lemma starProjection_comm_of_inv {K : Submodule ℂ H} [K.HasOrthogonalP
 
 private lemma hypertrace_sesquilinear_bound (hNM : N ≤ M) {φ : WeakDual ℂ (H →L[ℂ] H)}
     (hφ : φ ∈ hypertraceSet N (restrictTrace hNM (vectorTrace M Ω)))
-    (T : H →L[ℂ] H) (a b : N) : ‖φ (star a.1 * T * b.1)‖ ≤ 4 * ‖T‖ * ‖a.1 Ω‖ * ‖b.1 Ω‖ := by
+    (T : H →L[ℂ] H) (a b : N) : ‖φ (star a.val * T * b.val)‖ ≤ 4 * ‖T‖ * ‖a.val Ω‖ * ‖b.val Ω‖ := by
   rw [mem_hypertraceSet_iff] at hφ
   have hpos_bound {S : H →L[ℂ] H} (hS : 0 ≤ S) :
-      ‖φ (star a.1 * S * b.1)‖ ≤ ‖S‖ * ‖a.1 Ω‖ * ‖b.1 Ω‖ := by
+      ‖φ (star a.val * S * b.val)‖ ≤ ‖S‖ * ‖a.val Ω‖ * ‖b.val Ω‖ := by
     obtain ⟨R, hR_sa, hR_sq, -⟩ := exists_sqrt_of_nonneg hS
-    have hfac (u v : N) : star u.1 * S * v.1 = star (R * u.1) * (R * v.1) := by
+    have hfac (u v : N) : star u.val * S * v.val = star (R * u.val) * (R * v.val) := by
       rw [← hR_sq, star_mul, hR_sa]; simp only [mul_assoc]
-    have hR_le (u : N) : (φ (star (R * u.1) * (R * u.1))).re ≤ ‖S‖ * ‖u.1 Ω‖ ^ 2 := by
+    have hR_le (u : N) : (φ (star (R * u.val) * (R * u.val))).re ≤ ‖S‖ * ‖u.val Ω‖ ^ 2 := by
       rw [← hfac u u]
       have hS_le : S ≤ (‖S‖ : ℂ) • (1 : H →L[ℂ] H) := by
         have h := hS.isSelfAdjoint.le_algebraMap_norm_self
         rwa [Algebra.algebraMap_eq_smul_one, ← Complex.coe_smul] at h
-      have h0 : 0 ≤ (φ (star u.1 * ((‖S‖ : ℂ) • (1 : H →L[ℂ] H) - S) * u.1)).re :=
+      have h0 : 0 ≤ (φ (star u.val * ((‖S‖ : ℂ) • (1 : H →L[ℂ] H) - S) * u.val)).re :=
         (Complex.le_def.mp (TauCeti.map_nonneg_of_mem_stateSpace hφ.1
           (star_mul_mul_nonneg_op (sub_nonneg.mpr hS_le)))).1
-      have htr : (φ (star u.1 * u.1)).re = ‖u.1 Ω‖ ^ 2 := by
+      have htr : (φ (star u.val * u.val)).re = ‖u.val Ω‖ ^ 2 := by
         have hv := hφ.2.1 (star u * u)
         rw [restrictTrace_apply, vectorTrace_apply] at hv
-        change φ (star u.1 * u.1) = ⟪Ω, (star u.1 * u.1) Ω⟫_ℂ at hv
+        change φ (star u.val * u.val) = ⟪Ω, (star u.val * u.val) Ω⟫_ℂ at hv
         rw [hv, inner_star_mul_apply, ← norm_sq_coe_eq_inner, Complex.ofReal_re]
-      have hexp : φ (star u.1 * ((‖S‖ : ℂ) • (1 : H →L[ℂ] H) - S) * u.1) =
-          (‖S‖ : ℂ) * φ (star u.1 * u.1) - φ (star u.1 * S * u.1) := by
+      have hexp : φ (star u.val * ((‖S‖ : ℂ) • (1 : H →L[ℂ] H) - S) * u.val) =
+          (‖S‖ : ℂ) * φ (star u.val * u.val) - φ (star u.val * S * u.val) := by
         rw [mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, map_sub, map_smul,
           smul_eq_mul]
       rw [hexp, Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
         zero_mul, sub_zero, htr] at h0
       linarith
-    have hcs := state_cauchy_schwarz hφ.1 (R * a.1) (R * b.1); rw [← hfac a b] at hcs
+    have hcs := state_cauchy_schwarz hφ.1 (R * a.val) (R * b.val); rw [← hfac a b] at hcs
     exact le_of_sq_le_sq (hcs.trans <| (mul_le_mul (hR_le a) (hR_le b)
       (state_star_mul_self_nonneg hφ.1 _) (by positivity)).trans_eq (by ring)) (by positivity)
   obtain ⟨x, hx_nn, hx_norm, hTeq⟩ := CStarAlgebra.exists_sum_four_nonneg T
-  have hexp : φ (star a.1 * T * b.1) =
-      ∑ i : Fin 4, Complex.I ^ (i : ℕ) * φ (star a.1 * x i * b.1) := by
+  have hexp : φ (star a.val * T * b.val) =
+      ∑ i : Fin 4, Complex.I ^ (i : ℕ) * φ (star a.val * x i * b.val) := by
     conv_lhs => rw [hTeq]
     simp only [Finset.mul_sum, Finset.sum_mul, mul_smul_comm, smul_mul_assoc, map_sum, map_smul,
       smul_eq_mul]
   rw [hexp]
-  calc ‖∑ i : Fin 4, Complex.I ^ (i : ℕ) * φ (star a.1 * x i * b.1)‖
-      ≤ ∑ i : Fin 4, ‖Complex.I ^ (i : ℕ) * φ (star a.1 * x i * b.1)‖ := norm_sum_le _ _
-    _ ≤ ∑ _i : Fin 4, ‖T‖ * ‖a.1 Ω‖ * ‖b.1 Ω‖ := Finset.sum_le_sum fun i _ ↦ by
+  calc ‖∑ i : Fin 4, Complex.I ^ (i : ℕ) * φ (star a.val * x i * b.val)‖
+      ≤ ∑ i : Fin 4, ‖Complex.I ^ (i : ℕ) * φ (star a.val * x i * b.val)‖ := norm_sum_le _ _
+    _ ≤ ∑ _i : Fin 4, ‖T‖ * ‖a.val Ω‖ * ‖b.val Ω‖ := Finset.sum_le_sum fun i _ ↦ by
         rw [norm_mul, norm_pow, Complex.norm_I, one_pow, one_mul]
         exact (hpos_bound (hx_nn i)).trans <| mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_right (hx_norm i) (norm_nonneg _)) (norm_nonneg _)
-    _ = 4 * ‖T‖ * ‖a.1 Ω‖ * ‖b.1 Ω‖ := by simp [mul_assoc]
+    _ = 4 * ‖T‖ * ‖a.val Ω‖ * ‖b.val Ω‖ := by simp [mul_assoc]
 
 /-- **Hypertrace implies injectivity:** if $(M, \Omega)$ has a tracial cyclic vector and
 $N \le M$ admits a hypertrace on $\mathcal{B}(H)$ extending $\tau_\Omega|_N$, then $N$ is
@@ -411,34 +409,35 @@ theorem isInjective_of_isAmenableTracial (hΩ : IsTracialCyclicVector M Ω) (hNM
     { toFun := fun a ↦ cyclicLeftMul Ω a (tracialCyclicVec N Ω)
       map_add' := fun a b ↦ Subtype.ext <| by
         simp only [cyclicLeftMul_apply_coe, tracialCyclicVec_coe, Submodule.coe_add]
-        exact add_apply a.1 b.1 Ω
+        exact add_apply a.val b.val Ω
       map_smul' := fun c a ↦ Subtype.ext <| by
         simp only [cyclicLeftMul_apply_coe, tracialCyclicVec_coe, RingHom.id_apply,
           SetLike.val_smul]
         rfl }
-  have heN_coe (a : N) : (eN a : H) = a.1 Ω := by
+  have heN_coe (a : N) : (eN a : H) = a.val Ω := by
     simp only [eN, LinearMap.coe_mk, AddHom.coe_mk, cyclicLeftMul_apply_coe, tracialCyclicVec_coe]
   have hdenseN : DenseRange eN := denseRange_cyclicLeftMul_orbit N Ω
   have hex_y (T : H →L[ℂ] H) : ∃ y : N,
-      (∀ a b : N, ⟪a.1 Ω, y.1 (b.1 Ω)⟫_ℂ = φ (star a.1 * T * b.1)) ∧ (0 ≤ T → 0 ≤ y.1) := by
+      (∀ a b : N, ⟪a.val Ω, y.val (b.val Ω)⟫_ℂ = φ (star a.val * T * b.val)) ∧ (0 ≤ T →
+          0 ≤ y.val) := by
     let flin (b : N) : N →ₗ[ℂ] ℂ :=
-      { toFun := fun a ↦ φ (star b.1 * star T * a.1)
+      { toFun := fun a ↦ φ (star b.val * star T * a.val)
         map_add' := fun a₁ a₂ ↦ by
-          change φ (star b.1 * star T * (a₁.1 + a₂.1)) = _; rw [mul_add, map_add]
+          change φ (star b.val * star T * (a₁.val + a₂.val)) = _; rw [mul_add, map_add]
         map_smul' := fun c a ↦ by
-          change φ (star b.1 * star T * (c • a.1)) = c * _
+          change φ (star b.val * star T * (c • a.val)) = c * _
           rw [mul_smul_comm, map_smul, smul_eq_mul] }
     have hfb (b x : N) : ‖flin b x‖ ≤ (4 * ‖T‖ * ‖eN b‖) * ‖eN x‖ := by
       have h := hypertrace_sesquilinear_bound hNM hφ (star T) b x; rw [norm_star] at h
-      have hnb : ‖eN b‖ = ‖b.1 Ω‖ := (congrArg norm (heN_coe b)).symm ▸ rfl
-      have hnx : ‖eN x‖ = ‖x.1 Ω‖ := (congrArg norm (heN_coe x)).symm ▸ rfl
+      have hnb : ‖eN b‖ = ‖b.val Ω‖ := (congrArg norm (heN_coe b)).symm ▸ rfl
+      have hnx : ‖eN x‖ = ‖x.val Ω‖ := (congrArg norm (heN_coe x)).symm ▸ rfl
       rw [hnb, hnx]
       exact h
     let vec (b : N) : N.cyclicSubspace Ω :=
       (InnerProductSpace.toDual ℂ (N.cyclicSubspace Ω)).symm ((flin b).extendOfNorm eN)
-    have hvec_symm (a b : N) : ⟪eN a, vec b⟫_ℂ = φ (star a.1 * T * b.1) := by
+    have hvec_symm (a b : N) : ⟪eN a, vec b⟫_ℂ = φ (star a.val * T * b.val) := by
       rw [← inner_conj_symm]
-      have h1 : ⟪vec b, eN a⟫_ℂ = φ (star b.1 * star T * a.1) := by
+      have h1 : ⟪vec b, eN a⟫_ℂ = φ (star b.val * star T * a.val) := by
         rw [InnerProductSpace.toDual_symm_apply]
         exact LinearMap.extendOfNorm_eq hdenseN ⟨_, hfb b⟩ a
       rw [h1, ← Complex.star_def, ← state_map_star hφ_mem.1]; simp [star_mul, mul_assoc]
@@ -447,18 +446,18 @@ theorem isInjective_of_isAmenableTracial (hΩ : IsTracialCyclicVector M Ω) (hNM
         map_add' := fun b₁ b₂ ↦ eq_of_inner_cyclicSubspace_orbit fun a ↦ by
           change ⟪eN a, vec (b₁ + b₂)⟫_ℂ = ⟪eN a, vec b₁ + vec b₂⟫_ℂ
           rw [inner_add_right, hvec_symm, hvec_symm, hvec_symm]
-          change φ (star a.1 * T * (b₁.1 + b₂.1)) = _; rw [mul_add, map_add]
+          change φ (star a.val * T * (b₁.val + b₂.val)) = _; rw [mul_add, map_add]
         map_smul' := fun c b ↦ eq_of_inner_cyclicSubspace_orbit fun a ↦ by
           change ⟪eN a, vec (c • b)⟫_ℂ = ⟪eN a, c • vec b⟫_ℂ
           rw [inner_smul_right, hvec_symm, hvec_symm]
-          change φ (star a.1 * T * (c • b.1)) = c * _
+          change φ (star a.val * T * (c • b.val)) = c * _
           rw [mul_smul_comm, map_smul, smul_eq_mul] }
     have hv_norm (b : N) : ‖v_lin b‖ ≤ (4 * ‖T‖) * ‖eN b‖ := by
       change ‖(InnerProductSpace.toDual ℂ (N.cyclicSubspace Ω)).symm ((flin b).extendOfNorm eN)‖ ≤ _
       rw [LinearIsometryEquiv.norm_map]
       exact LinearMap.opNorm_extendOfNorm_le hdenseN (by positivity) (hfb b)
     let S : N.cyclicSubspace Ω →L[ℂ] N.cyclicSubspace Ω := v_lin.extendOfNorm eN
-    have hS (a b : N) : ⟪eN a, S (eN b)⟫_ℂ = φ (star a.1 * T * b.1) := by
+    have hS (a b : N) : ⟪eN a, S (eN b)⟫_ℂ = φ (star a.val * T * b.val) := by
       rw [LinearMap.extendOfNorm_eq hdenseN ⟨4 * ‖T‖, hv_norm⟩ b]; exact hvec_symm a b
     have hS_comm (c : N) : S * cyclicRightMul hΩ hNM c = cyclicRightMul hΩ hNM c * S :=
       clm_eq_of_cyclicSubspace_orbit fun b ↦ eq_of_inner_cyclicSubspace_orbit fun a ↦ by
@@ -470,13 +469,14 @@ theorem isInjective_of_isAmenableTracial (hΩ : IsTracialCyclicVector M Ω) (hNM
           cyclicRightMul_apply_orbit hΩ hNM (star c) a
         rw [hrb, hS a (b * c), ← ContinuousLinearMap.adjoint_inner_left,
           ← ContinuousLinearMap.star_eq_adjoint, cyclicRightMul_star, hra, hS (a * star c) b]
-        change φ (star a.1 * T * (b.1 * c.1)) = φ (star (a.1 * star c.1) * T * b.1)
-        rw [star_mul, star_star, ← mul_assoc, ← hφ_mem.2.2 c.1 c.2 (star a.1 * T * b.1)]
+        change φ (star a.val * T * (b.val * c.val)) = φ (star (a.val * star c.val) * T * b.val)
+        rw [star_mul, star_star, ← mul_assoc, ← hφ_mem.2.2 c.val c.property
+            (star a.val * T * b.val)]
         simp only [mul_assoc]
     obtain ⟨y, -, hy_sub, hy_pos⟩ := exists_lift_of_comm_cyclicRightMul hΩ hNM S hS_comm
     refine ⟨y, fun a b ↦ by
       have h0 := hS a b
-      have heq_y : (S (eN b) : H) = y.1 (b.1 Ω) := by
+      have heq_y : (S (eN b) : H) = y.val (b.val Ω) := by
         rw [← hy_sub (eN b), heN_coe]
       change ⟪(eN a : H), (S (eN b) : H)⟫_ℂ = _ at h0
       rwa [heN_coe, heq_y] at h0,
@@ -498,49 +498,57 @@ theorem isInjective_of_isAmenableTracial (hΩ : IsTracialCyclicVector M Ω) (hNM
       refine closure_minimal (t := {w : N.cyclicSubspace Ω | 0 ≤ ⟪S w, w⟫_ℂ}) ?_ hcl (hdenseN u)
       rintro _ ⟨a, rfl⟩; change 0 ≤ ⟪S (eN a), eN a⟫_ℂ; rw [← inner_conj_symm, hS a a]
       have h0 := TauCeti.map_nonneg_of_mem_stateSpace hφ_mem.1
-        (star_mul_mul_nonneg_op (a := a.1) hT)
+        (star_mul_mul_nonneg_op (a := a.val) hT)
       rw [Complex.conj_eq_iff_im.mpr (Complex.le_def.mp h0).2.symm]; exact h0
   let Efun (T : H →L[ℂ] H) : N := (hex_y T).choose
   have hEi (T : H →L[ℂ] H) := (hex_y T).choose_spec.1
-  have hEu {y₁ y₂ : N} (h : ∀ a b : N, ⟪a.1 Ω, y₁.1 (b.1 Ω)⟫_ℂ = ⟪a.1 Ω, y₂.1 (b.1 Ω)⟫_ℂ) :
-      y₁ = y₂ := Subtype.ext <| sub_eq_zero.mp <| hΩ.isSeparatingVector (hNM (sub_mem y₁.2 y₂.2)) <|
+  have hEu {y₁ y₂ : N} (h : ∀ a b : N, ⟪a.val Ω, y₁.val (b.val Ω)⟫_ℂ =
+      ⟪a.val Ω, y₂.val (b.val Ω)⟫_ℂ) :
+      y₁ = y₂ := Subtype.ext <| sub_eq_zero.mp <| hΩ.isSeparatingVector (hNM
+          (sub_mem y₁.property y₂.property)) <|
     (inner_self_eq_zero (𝕜 := ℂ)).mp <| by
       have h1 := h (y₁ - y₂) 1
-      change ⟪(y₁.1 - y₂.1) Ω, y₁.1 Ω⟫_ℂ = ⟪(y₁.1 - y₂.1) Ω, y₂.1 Ω⟫_ℂ at h1
+      change ⟪(y₁.val - y₂.val) Ω, y₁.val Ω⟫_ℂ = ⟪(y₁.val - y₂.val) Ω, y₂.val Ω⟫_ℂ at h1
       rw [sub_apply] at h1
       rw [sub_apply, inner_sub_right, h1, sub_self]
   let E : (H →L[ℂ] H) →ₗ[ℂ] N :=
     { toFun := Efun
       map_add' := fun T₁ T₂ ↦ hEu fun a b ↦ by
         rw [hEi]
-        change φ (star a.1 * (T₁ + T₂) * b.1) = ⟪a.1 Ω, ((Efun T₁).1 + (Efun T₂).1) (b.1 Ω)⟫_ℂ
+        change φ (star a.val * (T₁ + T₂) * b.val) =
+            ⟪a.val Ω, ((Efun T₁).val + (Efun T₂).val) (b.val Ω)⟫_ℂ
         rw [mul_add, add_mul, map_add, add_apply, inner_add_right]
         exact congrArg₂ (· + ·) (hEi T₁ a b).symm (hEi T₂ a b).symm
       map_smul' := fun c T ↦ hEu fun a b ↦ by
-        rw [hEi]; change φ (star a.1 * (c • T) * b.1) = ⟪a.1 Ω, (c • (Efun T).1) (b.1 Ω)⟫_ℂ
+        rw [hEi]; change φ (star a.val * (c • T) * b.val) =
+            ⟪a.val Ω, (c • (Efun T).val) (b.val Ω)⟫_ℂ
         rw [mul_smul_comm, smul_mul_assoc, map_smul, smul_eq_mul, smul_apply, inner_smul_right,
           hEi T a b] }
   refine isInjective_iff_nonempty_subtype.mpr ⟨{
     toPositiveLinearMap := PositiveLinearMap.mk₀ E fun _ hT ↦ (hex_y _).choose_spec.2 hT
     map_one' := hEu fun a b ↦ by
-      change ⟪a.1 Ω, (Efun 1).1 (b.1 Ω)⟫_ℂ = ⟪a.1 Ω, (1 : N).1 (b.1 Ω)⟫_ℂ
+      change ⟪a.val Ω, (Efun 1).val (b.val Ω)⟫_ℂ = ⟪a.val Ω, (1 : N).val (b.val Ω)⟫_ℂ
       rw [hEi 1 a b, mul_one]
       have hval := hφ_mem.2.1 (star a * b)
       rw [restrictTrace_apply, vectorTrace_apply] at hval
-      change φ (star a.1 * b.1) = ⟪Ω, (star a.1 * b.1) Ω⟫_ℂ at hval
+      change φ (star a.val * b.val) = ⟪Ω, (star a.val * b.val) Ω⟫_ℂ at hval
       rw [hval, inner_star_mul_apply]; rfl
     map_mul_left' := fun d T ↦ hEu fun a b ↦ by
-      change ⟪a.1 Ω, (Efun (d.1 * T)).1 (b.1 Ω)⟫_ℂ = ⟪a.1 Ω, (d.1 * (Efun T).1) (b.1 Ω)⟫_ℂ
+      change ⟪a.val Ω, (Efun (d.val * T)).val (b.val Ω)⟫_ℂ =
+          ⟪a.val Ω, (d.val * (Efun T).val) (b.val Ω)⟫_ℂ
       rw [hEi, mul_apply_eq_comp, ← ContinuousLinearMap.adjoint_inner_left,
-        ← ContinuousLinearMap.star_eq_adjoint d.1, ← mul_apply_eq_comp]
+        ← ContinuousLinearMap.star_eq_adjoint d.val, ← mul_apply_eq_comp]
       have h2 := hEi T (star d * a) b
-      change ⟪(star d.1 * a.1) Ω, (Efun T).1 (b.1 Ω)⟫_ℂ = φ (star (star d.1 * a.1) * T * b.1) at h2
+      change ⟪(star d.val * a.val) Ω, (Efun T).val (b.val Ω)⟫_ℂ =
+          φ (star (star d.val * a.val) * T * b.val) at h2
       rw [h2, star_mul, star_star]; simp only [mul_assoc]
     map_mul_right' := fun T d ↦ hEu fun a b ↦ by
-      change ⟪a.1 Ω, (Efun (T * d.1)).1 (b.1 Ω)⟫_ℂ = ⟪a.1 Ω, ((Efun T).1 * d.1) (b.1 Ω)⟫_ℂ
-      rw [hEi, mul_apply_eq_comp, ← mul_apply_eq_comp d.1 b.1]
+      change ⟪a.val Ω, (Efun (T * d.val)).val (b.val Ω)⟫_ℂ =
+          ⟪a.val Ω, ((Efun T).val * d.val) (b.val Ω)⟫_ℂ
+      rw [hEi, mul_apply_eq_comp, ← mul_apply_eq_comp d.val b.val]
       have h2 := hEi T a (d * b)
-      change ⟪a.1 Ω, (Efun T).1 ((d.1 * b.1) Ω)⟫_ℂ = φ (star a.1 * T * (d.1 * b.1)) at h2
+      change ⟪a.val Ω, (Efun T).val ((d.val * b.val) Ω)⟫_ℂ =
+          φ (star a.val * T * (d.val * b.val)) at h2
       rw [h2]; simp only [mul_assoc] }⟩
 
 /-! #### Converse: Injectivity Implies Existence of an Extended Hypertrace -/
@@ -550,12 +558,12 @@ private lemma exists_nonzero_equiv_partialIso (hΩ : IsTracialCyclicVector M Ω)
     (hK_inv : ∀ a ∈ N, ∀ ξ ∈ K, a ξ ∈ K) (hK_ne : K ≠ ⊥) :
     ∃ u : H →L[ℂ] N.cyclicSubspace Ω,
       u ≠ 0 ∧ u.IsPartialIsometry ∧
-      (∀ a : N, ∀ ξ, u (a.1 ξ) = cyclicLeftMul Ω a (u ξ)) ∧
+      (∀ a : N, ∀ ξ, u (a.val ξ) = cyclicLeftMul Ω a (u ξ)) ∧
       (∀ η : N.cyclicSubspace Ω, u.adjoint η ∈ K) := by
   let _ : CompleteSpace K := hK_closed.completeSpace_coe
   have hPK_comm (a : H →L[ℂ] H) (ha : a ∈ N) : K.starProjection * a = a * K.starProjection :=
     starProjection_comm_of_inv (hK_inv a ha) (hK_inv (star a) (star_mem ha))
-  have hex : ∃ x : M, K.starProjection (x.1 Ω) ≠ 0 := by
+  have hex : ∃ x : M, K.starProjection (x.val Ω) ≠ 0 := by
     by_contra hall; push Not at hall
     have hK0 (ξ : H) : K.starProjection ξ = 0 :=
       closure_minimal (by rintro _ ⟨x, rfl⟩; exact hall x)
@@ -568,17 +576,17 @@ private lemma exists_nonzero_equiv_partialIso (hΩ : IsTracialCyclicVector M Ω)
     (K.starProjection.comp (tracialRightMul hΩ x)).comp (N.cyclicSubspace Ω).subtypeL
   have hT_ne : T ≠ 0 := fun h0 ↦ hx_ne <| by
     have h1 := DFunLike.congr_fun h0 (tracialCyclicVec N Ω)
-    have h2 : tracialRightMul hΩ x Ω = x.1 Ω := by
+    have h2 : tracialRightMul hΩ x Ω = x.val Ω := by
       simpa using tracialRightMul_apply_orbit hΩ x (1 : M)
     change K.starProjection (tracialRightMul hΩ x (tracialCyclicVec N Ω : H)) = 0 at h1
     rwa [tracialCyclicVec_coe, h2] at h1
-  have hT_equiv (a : N) (ζ : N.cyclicSubspace Ω) : T (cyclicLeftMul Ω a ζ) = a.1 (T ζ) := by
+  have hT_equiv (a : N) (ζ : N.cyclicSubspace Ω) : T (cyclicLeftMul Ω a ζ) = a.val (T ζ) := by
     change K.starProjection (tracialRightMul hΩ x (cyclicLeftMul Ω a ζ : H)) =
-      a.1 (K.starProjection (tracialRightMul hΩ x ζ.1))
+      a.val (K.starProjection (tracialRightMul hΩ x ζ.val))
     rw [cyclicLeftMul_apply_coe]
     have hR := DFunLike.congr_fun
-      (mem_commutant_iff.mp (tracialRightMul_mem_commutant hΩ x) a.1 (hNM a.2)) ζ.1
-    have hP := DFunLike.congr_fun (hPK_comm a.1 a.2) (tracialRightMul hΩ x ζ.1)
+      (mem_commutant_iff.mp (tracialRightMul_mem_commutant hΩ x) a.val (hNM a.property)) ζ.val
+    have hP := DFunLike.congr_fun (hPK_comm a.val a.property) (tracialRightMul hΩ x ζ.val)
     simp only [mul_apply_eq_comp] at hR hP; rw [← hR, hP]
   have hW_ne : T.polarFactor ≠ 0 := fun h0 ↦ hT_ne <| by
     rw [← T.polarFactor_comp_modulus, h0, ContinuousLinearMap.zero_comp]
@@ -586,11 +594,11 @@ private lemma exists_nonzero_equiv_partialIso (hΩ : IsTracialCyclicVector M Ω)
     have hA_comm : Commute (T.adjoint.comp T) (cyclicLeftMul Ω a) := by
       rw [commute_iff_eq]; ext1 u; apply ext_inner_left ℂ; intro v
       calc ⟪v, ((T.adjoint.comp T) * cyclicLeftMul Ω a) u⟫_ℂ
-          = ⟪T v, a.1 (T u)⟫_ℂ := by
+          = ⟪T v, a.val (T u)⟫_ℂ := by
               rw [mul_apply_eq_comp, ContinuousLinearMap.comp_apply,
                 ContinuousLinearMap.adjoint_inner_right, hT_equiv]
-        _ = ⟪(star a).1 (T v), T u⟫_ℂ := by
-              rw [← ContinuousLinearMap.adjoint_inner_left a.1,
+        _ = ⟪(star a).val (T v), T u⟫_ℂ := by
+              rw [← ContinuousLinearMap.adjoint_inner_left a.val,
                 ← ContinuousLinearMap.star_eq_adjoint]; rfl
         _ = ⟪T (cyclicLeftMul Ω (star a) v), T u⟫_ℂ := by rw [← hT_equiv (star a) v]
         _ = ⟪(cyclicLeftMul Ω a).adjoint v, (T.adjoint.comp T) u⟫_ℂ := by
@@ -602,7 +610,7 @@ private lemma exists_nonzero_equiv_partialIso (hΩ : IsTracialCyclicVector M Ω)
               ContinuousLinearMap.adjoint_inner_left (cyclicLeftMul Ω a) _ v
     exact (T.commute_modulus_of_commute hA_comm.symm).symm
   have hW_equiv (a : N) (ζ : N.cyclicSubspace Ω) :
-      T.polarFactor (cyclicLeftMul Ω a ζ) = a.1 (T.polarFactor ζ) := by
+      T.polarFactor (cyclicLeftMul Ω a ζ) = a.val (T.polarFactor ζ) := by
     have hdecomp : ζ = T.kerᗮ.starProjection ζ + T.ker.starProjection ζ := by
       rw [add_comm]
       exact (Submodule.starProjection_add_starProjection_orthogonal (K := T.ker) ζ).symm
@@ -613,11 +621,11 @@ private lemma exists_nonzero_equiv_partialIso (hΩ : IsTracialCyclicVector M Ω)
         exact Submodule.starProjection_apply_mem _ ζ
       refine closure_minimal ?_
         (isClosed_eq (T.polarFactor.continuous.comp (cyclicLeftMul Ω a).continuous)
-          (a.1.continuous.comp T.polarFactor.continuous)) hmem
+          (a.val.continuous.comp T.polarFactor.continuous)) hmem
       rintro _ ⟨η, rfl⟩
       have hc := DFunLike.congr_fun (hT_mod_comm a).eq η
       change T.modulus (cyclicLeftMul Ω a η) = cyclicLeftMul Ω a (T.modulus η) at hc
-      change T.polarFactor (cyclicLeftMul Ω a (T.modulus η)) = a.1 (T.polarFactor (T.modulus η))
+      change T.polarFactor (cyclicLeftMul Ω a (T.modulus η)) = a.val (T.polarFactor (T.modulus η))
       rw [← hc, T.polarFactor_modulus_apply, T.polarFactor_modulus_apply, hT_equiv a η]
     · have hmk : T.ker.starProjection ζ ∈ T.ker := Submodule.starProjection_apply_mem _ ζ
       have hker_inv : cyclicLeftMul Ω a (T.ker.starProjection ζ) ∈ T.ker := by
@@ -628,10 +636,10 @@ private lemma exists_nonzero_equiv_partialIso (hΩ : IsTracialCyclicVector M Ω)
     fun h0 ↦ hW_ne (by rw [← ContinuousLinearMap.adjoint_adjoint T.polarFactor, h0, map_zero]),
     ContinuousLinearMap.isPartialIsometry_adjoint_iff.mpr T.isPartialIsometry_polarFactor,
     fun a ξ ↦ ext_inner_left ℂ fun η ↦ ?_, fun η ↦ ?_⟩
-  · calc ⟪η, T.polarFactor.adjoint (a.1 ξ)⟫_ℂ
-        = ⟪T.polarFactor η, a.1 ξ⟫_ℂ := ContinuousLinearMap.adjoint_inner_right _ _ _
-      _ = ⟪(star a).1 (T.polarFactor η), ξ⟫_ℂ := by
-            rw [← ContinuousLinearMap.adjoint_inner_left a.1,
+  · calc ⟪η, T.polarFactor.adjoint (a.val ξ)⟫_ℂ
+        = ⟪T.polarFactor η, a.val ξ⟫_ℂ := ContinuousLinearMap.adjoint_inner_right _ _ _
+      _ = ⟪(star a).val (T.polarFactor η), ξ⟫_ℂ := by
+            rw [← ContinuousLinearMap.adjoint_inner_left a.val,
               ← ContinuousLinearMap.star_eq_adjoint]; rfl
       _ = ⟪T.polarFactor (cyclicLeftMul Ω (star a) η), ξ⟫_ℂ := by rw [← hW_equiv (star a) η]
       _ = ⟪(cyclicLeftMul Ω a).adjoint η, T.polarFactor.adjoint ξ⟫_ℂ := by
@@ -649,10 +657,10 @@ private lemma exists_equiv_isometry_to_lp_cyc (hΩ : IsTracialCyclicVector M Ω)
     ∃ (F : Set (H →L[ℂ] N.cyclicSubspace Ω))
       (V : H →L[ℂ] lp (fun _ : F ↦ N.cyclicSubspace Ω) 2),
       V.adjoint.comp V = 1 ∧
-      ∀ (a : N) (ξ : H), V (a.1 ξ) = lp.ampliation F 2 (cyclicLeftMul Ω a) (V ξ) := by
+      ∀ (a : N) (ξ : H), V (a.val ξ) = lp.ampliation F 2 (cyclicLeftMul Ω a) (V ξ) := by
   let S_fam : Set (Set (H →L[ℂ] N.cyclicSubspace Ω)) :=
     {F | (∀ u ∈ F, u ≠ 0 ∧ u.IsPartialIsometry ∧
-            ∀ a : N, ∀ ξ, u (a.1 ξ) = cyclicLeftMul Ω a (u ξ)) ∧
+            ∀ a : N, ∀ ξ, u (a.val ξ) = cyclicLeftMul Ω a (u ξ)) ∧
          ∀ u ∈ F, ∀ v ∈ F, u ≠ v → u.comp v.adjoint = 0}
   obtain ⟨F, hF_mem, hF_max⟩ := zorn_subset S_fam fun c hcS hch ↦
     ⟨⋃₀ c, ⟨fun u ⟨s, hs, hus⟩ ↦ (hcS hs).1 u hus,
@@ -660,18 +668,18 @@ private lemma exists_equiv_isometry_to_lp_cyc (hΩ : IsTracialCyclicVector M Ω)
         (hch.total hs₁ hs₂).elim (fun h12 ↦ (hcS hs₂).2 u (h12 hu₁) v hv₂ huv)
           (fun h21 ↦ (hcS hs₁).2 u hu₁ v (h21 hv₂) huv)⟩,
       fun _ hs ↦ Set.subset_sUnion_of_mem hs⟩
-  let K : Submodule ℂ H := ⨅ u : F, u.1.ker
+  let K : Submodule ℂ H := ⨅ u : F, u.val.ker
   have hK_closed : IsClosed (K : Set H) := by
-    rw [show (K : Set H) = ⋂ u : F, (u.1 ⁻¹' {0}) by ext ξ; simp [K]]
-    exact isClosed_iInter fun u ↦ isClosed_singleton.preimage u.1.continuous
+    rw [show (K : Set H) = ⋂ u : F, (u.val ⁻¹' {0}) by ext ξ; simp [K]]
+    exact isClosed_iInter fun u ↦ isClosed_singleton.preimage u.val.continuous
   have hK_bot : K = ⊥ := by
     by_contra hKne
     obtain ⟨w, hw_ne, hw_pi, hw_equiv, hw_range⟩ :=
       exists_nonzero_equiv_partialIso hΩ hNM hK_closed (fun a ha ξ hξ ↦
         (Submodule.mem_iInf _).mpr fun u ↦ by
-          change u.1 (a ξ) = 0
-          rw [(hF_mem.1 u.1 u.2).2.2 ⟨a, ha⟩ ξ,
-            show u.1 ξ = 0 from (Submodule.mem_iInf _).mp hξ u, map_zero]) hKne
+          change u.val (a ξ) = 0
+          rw [(hF_mem.1 u.val u.property).2.2 ⟨a, ha⟩ ξ,
+            show u.val ξ = 0 from (Submodule.mem_iInf _).mp hξ u, map_zero]) hKne
     have hw_not : w ∉ F := fun hmem ↦ hw_ne <| ContinuousLinearMap.ext fun ξ ↦
       (hw_pi.apply_adjoint_apply ξ).symm.trans
         ((Submodule.mem_iInf _).mp (hw_range (w ξ)) ⟨w, hmem⟩)
@@ -686,15 +694,17 @@ private lemma exists_equiv_isometry_to_lp_cyc (hΩ : IsTracialCyclicVector M Ω)
       · exact ContinuousLinearMap.ext fun η ↦ (Submodule.mem_iInf _).mp (hw_range η) ⟨u, hu⟩
       · exact hF_mem.2 u hu v hv huv⟩
     exact hw_not (hF_max hF'_mem (Set.subset_insert w F) (Set.mem_insert w F))
-  let Hu : F → Submodule ℂ H := fun u ↦ u.1.kerᗮ
-  have hu_proj (u : F) (x : Hu u) : u.1.adjoint (u.1 x.1) = x.1 := by
-    have h1 := DFunLike.congr_fun (hF_mem.1 u.1 u.2).2.1.adjoint_comp_self_eq_starProjection x.1
-    simpa [Submodule.starProjection_eq_self_iff.mpr x.2] using h1
+  let Hu : F → Submodule ℂ H := fun u ↦ u.val.kerᗮ
+  have hu_proj (u : F) (x : Hu u) : u.val.adjoint (u.val x.val) = x.val := by
+    have h1 := DFunLike.congr_fun
+        (hF_mem.1 u.val u.property).2.1.adjoint_comp_self_eq_starProjection x.val
+    simpa [Submodule.starProjection_eq_self_iff.mpr x.property] using h1
   have hOrtho : OrthogonalFamily ℂ (fun u : F ↦ Hu u) (fun u : F ↦ (Hu u).subtypeₗᵢ) :=
     fun u v huv x y ↦ by
-      change ⟪x.1, y.1⟫_ℂ = 0
-      have h0 : u.1 (v.1.adjoint (v.1 y.1)) = 0 :=
-        DFunLike.congr_fun (hF_mem.2 u.1 u.2 v.1 v.2 (fun h ↦ huv (Subtype.ext h))) (v.1 y.1)
+      change ⟪x.val, y.val⟫_ℂ = 0
+      have h0 : u.val (v.val.adjoint (v.val y.val)) = 0 :=
+        DFunLike.congr_fun (hF_mem.2 u.val u.property v.val v.property (fun h ↦ huv
+            (Subtype.ext h))) (v.val y.val)
       rw [← hu_proj u x, ← hu_proj v y, ContinuousLinearMap.adjoint_inner_left, h0,
         inner_zero_right]
   have hRange_top : LinearMap.range hOrtho.linearIsometry.toLinearMap = ⊤ := by
@@ -705,7 +715,7 @@ private lemma exists_equiv_isometry_to_lp_cyc (hΩ : IsTracialCyclicVector M Ω)
       ext ξ; simp only [Submodule.mem_orthogonal, Submodule.mem_iInf, K]
       refine ⟨fun h u ↦ ?_, fun h v hv ↦ ?_⟩
       · have hmem : ξ ∈ (Hu u)ᗮ := fun w hw ↦ h w (Submodule.mem_iSup_of_mem u hw)
-        let _ : CompleteSpace u.1.ker := u.1.isClosed_ker.completeSpace_coe
+        let _ : CompleteSpace u.val.ker := u.val.isClosed_ker.completeSpace_coe
         rwa [Submodule.orthogonal_orthogonal] at hmem
       · have hle : (⨆ u : F, Hu u) ≤ Kᗮ :=
           iSup_le fun u w hw k hk ↦ hw k ((Submodule.mem_iInf _).mp hk u)
@@ -713,9 +723,9 @@ private lemma exists_equiv_isometry_to_lp_cyc (hΩ : IsTracialCyclicVector M Ω)
     rw [hsup, hK_eq, hK_bot, Submodule.bot_orthogonal_eq_top]
   let U : lp (fun u : F ↦ Hu u) 2 ≃ₗᵢ[ℂ] H :=
     LinearIsometryEquiv.ofSurjective hOrtho.linearIsometry (LinearMap.range_eq_top.mp hRange_top)
-  let ui (u : F) : Hu u →L[ℂ] N.cyclicSubspace Ω := u.1.comp (Hu u).subtypeL
+  let ui (u : F) : Hu u →L[ℂ] N.cyclicSubspace Ω := u.val.comp (Hu u).subtypeL
   have hui_iso (u : F) (x y : Hu u) : ⟪ui u x, ui u y⟫_ℂ = ⟪x, y⟫_ℂ := by
-    change ⟪u.1 x.1, u.1 y.1⟫_ℂ = ⟪x.1, y.1⟫_ℂ
+    change ⟪u.val x.val, u.val y.val⟫_ℂ = ⟪x.val, y.val⟫_ℂ
     rw [← ContinuousLinearMap.adjoint_inner_right, hu_proj u y]
   have hui_norm (u : F) : ‖ui u‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
@@ -724,25 +734,26 @@ private lemma exists_equiv_isometry_to_lp_cyc (hΩ : IsTracialCyclicVector M Ω)
         (by rw [norm_sq_coe_eq_inner, norm_sq_coe_eq_inner, hui_iso])).le
   let V : H →L[ℂ] lp (fun _ : F ↦ N.cyclicSubspace Ω) 2 :=
     (lp.mapCLM 2 ui zero_le_one hui_norm).comp U.symm.toLinearIsometry.toContinuousLinearMap
-  have hV_coord (ξ : H) (u : F) : V ξ u = u.1 ξ := by
-    have hsum : HasSum (fun v : F ↦ u.1 (U.symm ξ v).1) (u.1 ξ) := by
-      have h := (hOrtho.hasSum_linearIsometry (U.symm ξ)).map u.1.toLinearMap u.1.continuous
+  have hV_coord (ξ : H) (u : F) : V ξ u = u.val ξ := by
+    have hsum : HasSum (fun v : F ↦ u.val (U.symm ξ v).val) (u.val ξ) := by
+      have h := (hOrtho.hasSum_linearIsometry (U.symm ξ)).map u.val.toLinearMap u.val.continuous
       have hUeq : hOrtho.linearIsometry (U.symm ξ) = ξ := U.apply_symm_apply ξ
       simpa [Function.comp_def, hUeq] using h
-    have hsingle : HasSum (fun v : F ↦ u.1 (U.symm ξ v).1) (u.1 (U.symm ξ u).1) :=
+    have hsingle : HasSum (fun v : F ↦ u.val (U.symm ξ v).val) (u.val (U.symm ξ u).val) :=
       hasSum_single u fun v hv ↦ by
         rw [← hu_proj v (U.symm ξ v)]
         exact DFunLike.congr_fun
-          (hF_mem.2 u.1 u.2 v.1 v.2 (fun h ↦ hv (Subtype.ext h.symm))) (v.1 (U.symm ξ v).1)
+          (hF_mem.2 u.val u.property v.val v.property (fun h ↦ hv (Subtype.ext h.symm))) (v.val
+              (U.symm ξ v).val)
     exact hsingle.unique hsum
   refine ⟨F, V, ContinuousLinearMap.ext fun ξ ↦ ext_inner_left ℂ fun η ↦ ?_,
-    fun a ξ ↦ Subtype.ext (funext fun u ↦ ?_)⟩
+    fun a ξ ↦ lp.ext (funext fun u ↦ ?_)⟩
   · rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.adjoint_inner_right, one_apply_eq_self,
       lp.inner_eq_tsum, ← U.symm.inner_map_map η ξ, lp.inner_eq_tsum]
     congr 1; funext u
     change ⟪ui u (U.symm η u), ui u (U.symm ξ u)⟫_ℂ = ⟪U.symm η u, U.symm ξ u⟫_ℂ
     exact hui_iso u _ _
-  · rw [hV_coord, lp.ampliation_apply_apply, hV_coord]; exact (hF_mem.1 u.1 u.2).2.2 a ξ
+  · rw [hV_coord, lp.ampliation_apply_apply, hV_coord]; exact (hF_mem.1 u.val u.property).2.2 a ξ
 
 private noncomputable def liftAmpliation {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     [CompleteSpace K] (F : Set (H →L[ℂ] K)) (V : H →L[ℂ] lp (fun _ : F ↦ K) 2) :
@@ -824,12 +835,12 @@ theorem extHypertraceSet_nonempty_of_isInjective (hΩ : IsTracialCyclicVector M 
     liftAmpliation_nonneg F V hS
   have hlift_one : liftD 1 = 1 := liftAmpliation_one F hV_adj_V
   have hlift_l (a : N) (S : N.cyclicSubspace Ω →L[ℂ] N.cyclicSubspace Ω) :
-      liftD (cyclicLeftMul Ω a * S) = a.1 * liftD S :=
-    liftAmpliation_mul_left F V (cyclicLeftMul Ω a) a.1
+      liftD (cyclicLeftMul Ω a * S) = a.val * liftD S :=
+    liftAmpliation_mul_left F V (cyclicLeftMul Ω a) a.val
       (fun η ↦ by rw [cyclicLeftMul_star]; exact hV_equiv (star a) η) S
   have hlift_r (S : N.cyclicSubspace Ω →L[ℂ] N.cyclicSubspace Ω) (a : N) :
-      liftD (S * cyclicLeftMul Ω a) = liftD S * a.1 :=
-    liftAmpliation_mul_right F V (cyclicLeftMul Ω a) a.1 (hV_equiv a) S
+      liftD (S * cyclicLeftMul Ω a) = liftD S * a.val :=
+    liftAmpliation_mul_right F V (cyclicLeftMul Ω a) a.val (hV_equiv a) S
   let compLM : (H →L[ℂ] H) →ₗ[ℂ] (N.cyclicSubspace Ω →L[ℂ] N.cyclicSubspace Ω) :=
     { toFun := cyclicCompression N Ω
       map_add' := cyclicCompression_add N Ω
@@ -849,12 +860,12 @@ theorem extHypertraceSet_nonempty_of_isInjective (hΩ : IsTracialCyclicVector M 
   refine ⟨stateOfPosLinear hΦ_pos, mem_extHypertraceSet_iff.mpr
     ⟨TauCeti.mem_stateSpace_iff_map_one.mpr ⟨hΦ_pos, hΦ_one⟩, fun x ↦ ?_, fun a ha T ↦ ?_⟩⟩
   · rw [stateOfPosLinear_apply]
-    change vectorTrace M Ω (inclusion hNM (E (liftD (cyclicCompression N Ω x.1)))) =
+    change vectorTrace M Ω (inclusion hNM (E (liftD (cyclicCompression N Ω x.val)))) =
       vectorTrace M Ω x
-    have hcomp : cyclicCompression N Ω x.1 = cyclicLeftMul Ω (tracialCondExp hΩ hNM x) :=
+    have hcomp : cyclicCompression N Ω x.val = cyclicLeftMul Ω (tracialCondExp hΩ hNM x) :=
       ContinuousLinearMap.ext fun ξ ↦ Subtype.ext <| by
         rw [cyclicCompression_apply_coe, cyclicLeftMul_apply_coe]
-        exact (tracialCondExp_apply_cyclicSubspace hΩ hNM x ξ.2).symm
+        exact (tracialCondExp_apply_cyclicSubspace hΩ hNM x ξ.property).symm
     rw [hcomp, show cyclicLeftMul Ω (tracialCondExp hΩ hNM x) =
       cyclicLeftMul Ω (tracialCondExp hΩ hNM x) * 1 by rw [mul_one],
       hlift_l, hlift_one, mul_one]
@@ -908,14 +919,15 @@ theorem isAmenableTracial_of_le {N₁ N₂ : VonNeumannAlgebra H}
 /-! #### Amenability of Abelian Subalgebras via Markov–Kakutani -/
 
 private lemma traceExtSet_nonempty_compact_convex (hΩ : IsTracialCyclicVector M Ω) :
-    let K := {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.1 = vectorTrace M Ω x}
+    let K := {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.val = vectorTrace M Ω x}
     K.Nonempty ∧ IsCompact K ∧ Convex ℝ K := by
-  let K := {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.1 = vectorTrace M Ω x}
+  let K := {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.val = vectorTrace M Ω x}
   have hKclosed : IsClosed K := by
     rw [show K = TauCeti.stateSpace (H →L[ℂ] H) ∩
-        ⋂ x : M, {φ : WeakDual ℂ (H →L[ℂ] H) | φ x.1 = vectorTrace M Ω x} by ext φ; simp [K]]
+        ⋂ x : M, {φ : WeakDual ℂ (H →L[ℂ] H) | φ x.val = vectorTrace M Ω x} by ext φ; simp [K]]
     exact TauCeti.isClosed_stateSpace.inter
-      (isClosed_iInter fun x : M ↦ isClosed_eq (WeakDual.eval_continuous x.1) continuous_const)
+      (isClosed_iInter fun x : M ↦
+        isClosed_eq (WeakDual.continuous_eval continuous_id x.val) continuous_const)
   let ω₀ : (H →L[ℂ] H) →ₗ[ℂ] ℂ :=
     { toFun := fun T ↦ ⟪Ω, T Ω⟫_ℂ
       map_add' := fun _ _ ↦ by rw [add_apply, inner_add_right]
@@ -940,26 +952,27 @@ private noncomputable def unitaryConjWeakDual (u : unitary (H →L[ℂ] H)) :
   map_smul' _ _ := DFunLike.ext _ _ fun T ↦ by
     simp [StrongDual.toWeakDual_apply, ContinuousLinearMap.mulLeftRight_apply]
   cont := WeakDual.continuous_of_continuous_eval fun T ↦
-    WeakDual.eval_continuous (star (u : H →L[ℂ] H) * T * (u : H →L[ℂ] H))
+    WeakDual.continuous_eval continuous_id (star (u : H →L[ℂ] H) * T * (u : H →L[ℂ] H))
 
 private lemma unitaryConjWeakDual_mapsTo_vectorTrace (hΩ : IsTracialCyclicVector M Ω)
     {u : unitary (H →L[ℂ] H)} (huM : (u : H →L[ℂ] H) ∈ M) :
     Set.MapsTo (unitaryConjWeakDual u)
-      {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.1 = vectorTrace M Ω x}
-      {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.1 = vectorTrace M Ω x} := by
+      {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.val = vectorTrace M Ω x}
+      {φ ∈ TauCeti.stateSpace (H →L[ℂ] H) | ∀ x : M, φ x.val = vectorTrace M Ω x} := by
   rintro φ ⟨hφS, hφM⟩
   refine ⟨TauCeti.mem_stateSpace_iff_map_one.mpr ⟨fun T hT ↦
       TauCeti.map_nonneg_of_mem_stateSpace hφS (star_mul_mul_nonneg_op hT), by
     change φ (star (u : H →L[ℂ] H) * 1 * (u : H →L[ℂ] H)) = 1
-    rw [mul_one, Unitary.coe_star_mul_self, state_map_one hφS]⟩, fun x ↦ ?_⟩
-  change φ (star (u : H →L[ℂ] H) * x.1 * (u : H →L[ℂ] H)) = vectorTrace M Ω x
-  rw [hφM ⟨star (u : H →L[ℂ] H) * x.1 * (u : H →L[ℂ] H), mul_mem (mul_mem (star_mem huM) x.2) huM⟩]
+    rw [mul_one, Unitary.coe_star_mul_self, TauCeti.map_one_of_mem_stateSpace hφS]⟩, fun x ↦ ?_⟩
+  change φ (star (u : H →L[ℂ] H) * x.val * (u : H →L[ℂ] H)) = vectorTrace M Ω x
+  rw [hφM ⟨star (u : H →L[ℂ] H) * x.val * (u : H →L[ℂ] H), mul_mem (mul_mem
+      (star_mem huM) x.property) huM⟩]
   have htr := hΩ.isTracialState_vectorTrace.map_mul_comm
     (⟨star (u : H →L[ℂ] H), star_mem huM⟩ * x) ⟨(u : H →L[ℂ] H), huM⟩
   change vectorTrace M Ω ((⟨star (u : H →L[ℂ] H), star_mem huM⟩ * x) * ⟨(u : H →L[ℂ] H), huM⟩) = _
   rw [htr]; congr 1; apply Subtype.ext
-  change (u : H →L[ℂ] H) * (star (u : H →L[ℂ] H) * x.1) = x.1
-  rw [← mul_assoc, (Unitary.mem_iff.mp u.2).2, one_mul]
+  change (u : H →L[ℂ] H) * (star (u : H →L[ℂ] H) * x.val) = x.val
+  rw [← mul_assoc, (Unitary.mem_iff.mp u.property).2, one_mul]
 
 /-- **Abelian subalgebras are amenable:** if `N ≤ M` is abelian and `(M, Ω)` has a tracial cyclic
 vector, then `extHypertraceSet M N (vectorTrace M Ω)` is nonempty. -/
@@ -968,21 +981,25 @@ theorem extHypertraceSet_nonempty_of_abelian (hΩ : IsTracialCyclicVector M Ω) 
     (extHypertraceSet M N (vectorTrace M Ω)).Nonempty := by
   obtain ⟨hKne, hKcomp, hKconv⟩ := traceExtSet_nonempty_compact_convex hΩ
   let toU (u : unitary N.toStarSubalgebra) : unitary (H →L[ℂ] H) :=
-    ⟨u.1.1, Unitary.mem_iff.mpr ⟨congrArg Subtype.val (Unitary.coe_star_mul_self u),
+    ⟨u.val.val, Unitary.mem_iff.mpr ⟨congrArg Subtype.val (Unitary.coe_star_mul_self u),
       congrArg Subtype.val (Unitary.coe_mul_star_self u)⟩⟩
   let A (u : unitary N.toStarSubalgebra) := (unitaryConjWeakDual (toU u)).toContinuousAffineMap
   have hAcomm (u v : unitary N.toStarSubalgebra) : (A u).comp (A v) = (A v).comp (A u) :=
     ContinuousAffineMap.ext fun φ ↦ DFunLike.ext _ _ fun T ↦ by
-      change φ (star v.1.1 * (star u.1.1 * T * u.1.1) * v.1.1) =
-        φ (star u.1.1 * (star v.1.1 * T * v.1.1) * u.1.1)
+      change φ (star v.val.val * (star u.val.val * T * u.val.val) * v.val.val) =
+        φ (star u.val.val * (star v.val.val * T * v.val.val) * u.val.val)
       congr 1
-      calc star v.1.1 * (star u.1.1 * T * u.1.1) * v.1.1
-          = (star v.1.1 * star u.1.1) * T * (u.1.1 * v.1.1) := by simp only [mul_assoc]
-        _ = (star u.1.1 * star v.1.1) * T * (v.1.1 * u.1.1) := by
-              rw [hcomm _ (star_mem v.1.2) _ (star_mem u.1.2), hcomm _ u.1.2 _ v.1.2]
-        _ = star u.1.1 * (star v.1.1 * T * v.1.1) * u.1.1 := by simp only [mul_assoc]
+      calc star v.val.val * (star u.val.val * T * u.val.val) * v.val.val
+          = (star v.val.val * star u.val.val) * T * (u.val.val * v.val.val) := by
+              simp only [mul_assoc]
+        _ = (star u.val.val * star v.val.val) * T * (v.val.val * u.val.val) := by
+              rw [hcomm _ (star_mem v.val.property) _
+                  (star_mem u.val.property), hcomm _ u.val.property _ v.val.property]
+        _ = star u.val.val * (star v.val.val * T * v.val.val) * u.val.val := by
+            simp only [mul_assoc]
   obtain ⟨φ, ⟨hφS, hφM⟩, hfix⟩ := exists_common_fixedPoint_commuting_continuousAffineMap
-    hKne hKcomp hKconv A (fun u ↦ unitaryConjWeakDual_mapsTo_vectorTrace hΩ (hNM u.1.2)) hAcomm
+    hKne hKcomp hKconv A (fun u ↦ unitaryConjWeakDual_mapsTo_vectorTrace hΩ
+        (hNM u.val.property)) hAcomm
   refine ⟨φ, mem_extHypertraceSet_iff.mpr ⟨hφS, hφM, fun a ha T ↦ ?_⟩⟩
   obtain ⟨u, c, ha_eq, -⟩ := CStarAlgebra.exists_sum_four_unitary (⟨a, ha⟩ : N.toStarSubalgebra)
   have ha_val : a = ∑ i : Fin 4, c i • ((u i : N.toStarSubalgebra) : H →L[ℂ] H) := by
@@ -1051,34 +1068,37 @@ theorem extHypertraceSet_subgroupVonNeumannAlgebra_nonempty_of_amenable
   have hΩ := isTracialCyclicVector_groupDelta_one G
   obtain ⟨hKne, hKcomp, hKconv⟩ := traceExtSet_nonempty_compact_convex hΩ
   let K := {φ ∈ TauCeti.stateSpace (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) |
-    ∀ x : groupVonNeumannAlgebra G, φ x.1 = vectorTrace (groupVonNeumannAlgebra G)
+    ∀ x : groupVonNeumannAlgebra G, φ x.val = vectorTrace (groupVonNeumannAlgebra G)
       (groupDelta (1 : G)) x}
   let toU (h : H) : unitary (lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) :=
-    ⟨leftRegularCLM G h.1, leftRegularCLM_mem_unitary h.1⟩
+    ⟨leftRegularCLM G h.val, leftRegularCLM_mem_unitary h.val⟩
   let A (h : H) := (unitaryConjWeakDual (toU h)).toContinuousAffineMap
   have hA_act : ContinuousAffineMap.IsContinuousAffineAction A :=
     ContinuousAffineMap.isContinuousAffineAction_iff.mpr
       ⟨ContinuousAffineMap.ext fun φ ↦ DFunLike.ext _ _ fun T ↦ by
           change φ (star (leftRegularCLM G 1) * T * leftRegularCLM G 1) = φ T; simp,
        fun h₁ h₂ ↦ ContinuousAffineMap.ext fun φ ↦ DFunLike.ext _ _ fun T ↦ by
-          change φ (star (leftRegularCLM G (h₁.1 * h₂.1)) * T * leftRegularCLM G (h₁.1 * h₂.1)) =
-            φ (star (leftRegularCLM G h₂.1) *
-              (star (leftRegularCLM G h₁.1) * T * leftRegularCLM G h₁.1) * leftRegularCLM G h₂.1)
+          change φ (star (leftRegularCLM G (h₁.val * h₂.val)) * T * leftRegularCLM G
+              (h₁.val * h₂.val)) =
+            φ (star (leftRegularCLM G h₂.val) *
+              (star (leftRegularCLM G h₁.val) * T * leftRegularCLM G h₁.val) * leftRegularCLM G
+                  h₂.val)
           rw [star_leftRegularCLM, mul_inv_rev, leftRegularCLM_mul, leftRegularCLM_mul,
             star_leftRegularCLM, star_leftRegularCLM]; simp only [mul_assoc]⟩
   have hAK (h : H) : Set.MapsTo (A h) K K :=
-    unitaryConjWeakDual_mapsTo_vectorTrace hΩ (leftRegularCLM_mem_groupVonNeumannAlgebra h.1)
-  have hAcont : Continuous (fun p : H × K ↦ (⟨A p.1 p.2.1, hAK p.1 p.2.2⟩ : K)) :=
+    unitaryConjWeakDual_mapsTo_vectorTrace hΩ (leftRegularCLM_mem_groupVonNeumannAlgebra h.val)
+  have hAcont : Continuous (fun p : H × K ↦ (⟨A p.1 p.2.val, hAK p.1 p.2.property⟩ : K)) :=
     continuous_induced_rng.mpr <| continuous_prod_of_discrete_left.mpr fun h ↦
-      (A h).continuous.comp continuous_subtype_val
+      (A h).continuous.comp continuous_subtypeVal
   obtain ⟨φ, ⟨hφS, hφG⟩, hfix⟩ :=
     TauCeti.Amenable.exists_fixedPoint_continuousAffineMap hKne hKcomp hKconv A hA_act hAK hAcont
   have hfix_elem (h : H) (T : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2) :
-      φ (leftRegularCLM G h.1 * T) = φ (T * leftRegularCLM G h.1) := by
-    have hf := DFunLike.congr_fun (hfix h) (leftRegularCLM G h.1 * T)
-    change φ (star (leftRegularCLM G h.1) * (leftRegularCLM G h.1 * T) * leftRegularCLM G h.1) =
-      φ (leftRegularCLM G h.1 * T) at hf
-    rw [← mul_assoc, (Unitary.mem_iff.mp (leftRegularCLM_mem_unitary h.1)).1, one_mul] at hf
+      φ (leftRegularCLM G h.val * T) = φ (T * leftRegularCLM G h.val) := by
+    have hf := DFunLike.congr_fun (hfix h) (leftRegularCLM G h.val * T)
+    change φ (star (leftRegularCLM G h.val) *
+        (leftRegularCLM G h.val * T) * leftRegularCLM G h.val) =
+      φ (leftRegularCLM G h.val * T) at hf
+    rw [← mul_assoc, (Unitary.mem_iff.mp (leftRegularCLM_mem_unitary h.val)).1, one_mul] at hf
     exact hf.symm
   have hfix_alg : ∀ t ∈ StarAlgebra.adjoin ℂ (leftRegularCLM G '' (H : Set G)),
       ∀ T : lp (fun _ : G ↦ ℂ) 2 →L[ℂ] lp (fun _ : G ↦ ℂ) 2, φ (t * T) = φ (T * t) := by
@@ -1113,33 +1133,34 @@ theorem extHypertraceSet_subgroupVonNeumannAlgebra_nonempty_of_amenable
   let d : groupVonNeumannAlgebra G :=
     ⟨a - t, sub_mem (subgroupVonNeumannAlgebra_le_groupVonNeumannAlgebra H
       (subgroupVonNeumannAlgebra_def G H ▸ ha)) htG⟩
-  have hd_lt : ‖d.1 (groupDelta (1 : G))‖ < δ := by simpa [d, sub_apply] using hlt ()
-  have hd_re : (φ (star d.1 * d.1)).re = ‖d.1 (groupDelta (1 : G))‖ ^ 2 ∧
-      (φ (d.1 * star d.1)).re = ‖d.1 (groupDelta (1 : G))‖ ^ 2 := by
-    have h1 : (φ (star d.1 * d.1)).re = ‖d.1 (groupDelta (1 : G))‖ ^ 2 := by
+  have hd_lt : ‖d.val (groupDelta (1 : G))‖ < δ := by simpa [d, sub_apply] using hlt ()
+  have hd_re : (φ (star d.val * d.val)).re = ‖d.val (groupDelta (1 : G))‖ ^ 2 ∧
+      (φ (d.val * star d.val)).re = ‖d.val (groupDelta (1 : G))‖ ^ 2 := by
+    have h1 : (φ (star d.val * d.val)).re = ‖d.val (groupDelta (1 : G))‖ ^ 2 := by
       have hv := hφG (star d * d)
       rw [vectorTrace_apply] at hv
-      change φ (star d.1 * d.1) = ⟪groupDelta (1 : G), (star d.1 * d.1) (groupDelta (1 : G))⟫_ℂ
+      change φ (star d.val * d.val) =
+          ⟪groupDelta (1 : G), (star d.val * d.val) (groupDelta (1 : G))⟫_ℂ
         at hv
       rw [hv, inner_star_mul_apply, ← norm_sq_coe_eq_inner, Complex.ofReal_re]
-    have h2 : φ (d.1 * star d.1) = φ (star d.1 * d.1) := by
+    have h2 : φ (d.val * star d.val) = φ (star d.val * d.val) := by
       have hv1 := hφG (d * star d); have hv2 := hφG (star d * d)
       rw [vectorTrace_groupDelta_one, (isTracialState_groupTrace G).map_mul_comm] at hv1
       rw [vectorTrace_groupDelta_one] at hv2
       exact hv1.trans hv2.symm
     exact ⟨h1, h2 ▸ h1⟩
-  have hb1 : ‖φ (d.1 * T)‖ ≤ δ * ‖T‖ := (state_norm_mul_le_sqrt hφS d.1 T).trans <| by
+  have hb1 : ‖φ (d.val * T)‖ ≤ δ * ‖T‖ := (state_norm_mul_le_sqrt hφS d.val T).trans <| by
     rw [hd_re.2, Real.sqrt_sq (norm_nonneg _)]
     exact mul_le_mul hd_lt.le (state_sqrt_star_mul_self_le_norm hφS T) (Real.sqrt_nonneg _) hδ.le
-  have hb2 : ‖φ (T * d.1)‖ ≤ ‖T‖ * δ := (state_norm_mul_le_sqrt hφS T d.1).trans <| by
+  have hb2 : ‖φ (T * d.val)‖ ≤ ‖T‖ * δ := (state_norm_mul_le_sqrt hφS T d.val).trans <| by
     have hT : Real.sqrt (φ (T * star T)).re ≤ ‖T‖ := by
       simpa [star_star, norm_star] using state_sqrt_star_mul_self_le_norm hφS (star T)
     rw [hd_re.1, Real.sqrt_sq (norm_nonneg _)]
     exact mul_le_mul hT hd_lt.le (norm_nonneg _) (norm_nonneg T)
-  rw [dist_eq_norm, show φ (a * T) - φ (T * a) = φ (d.1 * T) - φ (T * d.1) by
+  rw [dist_eq_norm, show φ (a * T) - φ (T * a) = φ (d.val * T) - φ (T * d.val) by
     simp only [d, sub_mul, mul_sub, map_sub, hfix_alg t ht T]; ring]
-  calc ‖φ (d.1 * T) - φ (T * d.1)‖
-      ≤ ‖φ (d.1 * T)‖ + ‖φ (T * d.1)‖ := norm_sub_le _ _
+  calc ‖φ (d.val * T) - φ (T * d.val)‖
+      ≤ ‖φ (d.val * T)‖ + ‖φ (T * d.val)‖ := norm_sub_le _ _
     _ ≤ δ * ‖T‖ + ‖T‖ * δ := add_le_add hb1 hb2
     _ ≤ 2 * (‖T‖ + 1) * δ := by nlinarith [hδ]
     _ = ε := by dsimp [δ]; field_simp [(by positivity : (‖T‖ + 1 : ℝ) ≠ 0)]

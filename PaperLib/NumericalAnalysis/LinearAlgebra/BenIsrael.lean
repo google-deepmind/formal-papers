@@ -51,6 +51,11 @@ rectangular matrix `A : Matrix m n 𝕜` over `𝕜 ∈ {ℝ, ℂ}` (`[RCLike �
 - `Matrix.benIsraelIter_fin_two_proj_witness`, `Matrix.benIsraelIter_one_two_succ`,
   `Matrix.not_tendsto_benIsraelIter_one_two`, `Matrix.not_tendsto_benIsraelIter_one_three`:
   positive `Fin 2 × Fin 2` witness and boundary/divergence sharpness witnesses.
+
+## References
+
+* Salman Ahmadi-Asl, Abbas Moradi, Yang Zhang, *Split Quaternion Toolbox: A MATLAB
+  Implementation*, arXiv:2610.39904 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

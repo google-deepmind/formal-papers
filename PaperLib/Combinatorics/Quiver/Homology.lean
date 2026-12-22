@@ -34,6 +34,12 @@ acyclicity), the bridge `TauCeti.Quiver.isAcyclic_iff_not_hasCycle`, and `[Nontr
 * `Quiver.TwoVertexArrowQuiver`, `Quiver.TwoCycleQuiver`, `Quiver.TriangleQuiver`,
   `Quiver.TripleArrowQuiver`, `Prefunctor.twoVertexToTriangle`,
   `Prefunctor.tripleToTwoVertexArrow`.
+
+## References
+
+* Jaiung Jun, Alex Sistko, *Coefficient Quivers, $\mathbb{F}_1$-Representations, and Euler
+  Characteristics of Quiver Grassmannians*, arXiv:2112.06291 (2021) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -162,12 +168,12 @@ theorem mapChain_mem_cycleSpace (F : V ⥤q W) {z : Quiver.Total V →₀ ℤ}
 /-- The `ℤ`-linear map on integral cycle spaces induced by a prefunctor `F : V ⥤q W`. -/
 noncomputable def mapCycleSpace (F : V ⥤q W) : Quiver.cycleSpace V →ₗ[ℤ] Quiver.cycleSpace W :=
   (F.mapChain.domRestrict (Quiver.cycleSpace V)).codRestrict (Quiver.cycleSpace W)
-    fun z ↦ F.mapChain_mem_cycleSpace z.2
+    fun z ↦ F.mapChain_mem_cycleSpace z.property
 
 /-- Defining equation for `Prefunctor.mapCycleSpace`. -/
 lemma mapCycleSpace_def (F : V ⥤q W) : F.mapCycleSpace =
     (F.mapChain.domRestrict (Quiver.cycleSpace V)).codRestrict (Quiver.cycleSpace W)
-      fun z ↦ F.mapChain_mem_cycleSpace z.2 := rfl
+      fun z ↦ F.mapChain_mem_cycleSpace z.property := rfl
 
 /-- Underlying `1`-chain of `F.mapCycleSpace z`. -/
 @[simp, grind =] theorem coe_mapCycleSpace (F : V ⥤q W) (z : Quiver.cycleSpace V) :
@@ -508,10 +514,10 @@ theorem cycleSpace_eq_bot_of_subsingleton_sum
     ((hgraph.anti H_le).induce (W : Set V)).isTree_connectedComponent C
   have : Nontrivial C := ⟨⟨⟨u₀, rfl⟩,
     ⟨⟨e₀.right, he₀_r⟩, SimpleGraph.ConnectedComponent.sound he₀_adj.symm.reachable⟩,
-    fun h ↦ hnoloop e₀ he₀ (congrArg (fun x : C ↦ (x.1 : V)) h)⟩⟩
+    fun h ↦ hnoloop e₀ he₀ (congrArg (fun x : C ↦ (x.val : V)) h)⟩⟩
   obtain ⟨vc, hdeg⟩ := htree.exists_vert_degree_one_of_nontrivial
   obtain ⟨wc, hwc_adj, hwc_uniq⟩ := SimpleGraph.degree_eq_one_iff_existsUnique_adj.mp hdeg
-  let v : V := vc.1.1; let w : V := wc.1.1
+  let v : V := vc.val.val; let w : V := wc.val.val
   have hvw_adj : H.Adj v w := hwc_adj
   obtain ⟨ewit, hewit, hewit_ends⟩ :
       ∃ e ∈ z.support, (e.left = v ∧ e.right = w) ∨ (e.left = w ∧ e.right = v) := by
@@ -528,13 +534,13 @@ theorem cycleSpace_eq_bot_of_subsingleton_sum
         rcases hx with ⟨_, rfl⟩ | ⟨rfl, _⟩
         exacts [Finset.mem_union_right _ (Finset.mem_image_of_mem _ he),
           Finset.mem_union_left _ (Finset.mem_image_of_mem _ he)]
-      have hvx' : (H.induce (W : Set V)).Adj vc.1 ⟨x, hxW⟩ := hvx
-      exact congrArg (fun c : C ↦ (c.1 : V)) (hwc_uniq ⟨⟨x, hxW⟩,
-        (SimpleGraph.ConnectedComponent.sound hvx'.symm.reachable).trans vc.2⟩ hvx')
+      have hvx' : (H.induce (W : Set V)).Adj vc.val ⟨x, hxW⟩ := hvx
+      exact congrArg (fun c : C ↦ (c.val : V)) (hwc_uniq ⟨⟨x, hxW⟩,
+        (SimpleGraph.ConnectedComponent.sound hvx'.symm.reachable).trans vc.property⟩ hvx')
     refine eq_of_subsingleton_hom_sum hsub ?_ hewit_ends; rcases hinc with hev | hev
     exacts [Or.inl ⟨hev, hadj_other (Or.inl ⟨hev, rfl⟩)⟩,
       Or.inr ⟨hadj_other (Or.inr ⟨rfl, hev⟩), hev⟩]
-  have hbv : boundaryMap V z v = 0 := by rw [mem_cycleSpace_iff.mp hz, Finsupp.zero_apply]
+  have hbv : boundaryMap V z v = 0 := by rw [mem_cycleSpace_iff.mp hz, zero_apply]
   rw [boundaryMap_apply_vertex, Finsupp.sum, Finset.sum_eq_single ewit] at hbv
   · rcases hewit_ends with ⟨hl, hr⟩ | ⟨hl, hr⟩
     · simp only [hl, hr, hvw_adj.ne.symm, ↓reduceIte, zero_sub, neg_eq_zero] at hbv
@@ -610,13 +616,13 @@ private lemma coeff_symmPathOfWalk_eq_zero_of_notMem {u : V} :
     classical
     rw [SimpleGraph.Walk.edges_cons, List.mem_cons, not_or] at hnot
     change symmPathChain ((symmStepOfAdj hadj).toPath.comp (symmPathOfWalk w)) e = 0
-    rw [symmPathChain_comp, symmPathChain_toPath, Finsupp.add_apply,
+    rw [symmPathChain_comp, symmPathChain_toPath, add_apply,
       coeff_symmPathOfWalk_eq_zero_of_notMem w e hnot.2, add_zero]
     rcases symmStepOfAdj_cases hadj with ⟨f, hstep⟩ | ⟨f, hstep⟩
     · rw [hstep, symmHomChain_inl, Finsupp.single_apply]
       split_ifs with heq; · subst heq; exact absurd rfl hnot.1
       · rfl
-    · rw [hstep, symmHomChain_inr, Finsupp.neg_apply, Finsupp.single_apply]
+    · rw [hstep, symmHomChain_inr, neg_apply, Finsupp.single_apply]
       split_ifs with heq; · subst heq; exact absurd Sym2.eq_swap hnot.1
       · rfl
 
@@ -636,14 +642,14 @@ theorem isAcyclic_underlyingGraph_of_cycleSpace_eq_bot (h : cycleSpace V = ⊥) 
       rw [symmPathChain_comp, symmPathChain_toPath]
     rcases symmStepOfAdj_cases hadj with ⟨f, hstep⟩ | ⟨f, hstep⟩
     · have hcoeff := congrArg (fun t : Total V →₀ ℤ ↦ t ⟨v, u, f⟩) hp_mem
-      rw [hp_eq, hstep, Finsupp.add_apply, symmHomChain_inl, Finsupp.single_eq_same,
+      rw [hp_eq, hstep, add_apply, symmHomChain_inl, Finsupp.single_eq_same,
         coeff_symmPathOfWalk_eq_zero_of_notMem w ⟨v, u, f⟩ hnodup, add_zero,
-        Finsupp.zero_apply] at hcoeff
+        zero_apply] at hcoeff
       exact one_ne_zero hcoeff
     · have hcoeff := congrArg (fun t : Total V →₀ ℤ ↦ t ⟨u, v, f⟩) hp_mem
-      rw [hp_eq, hstep, Finsupp.add_apply, symmHomChain_inr, Finsupp.neg_apply,
+      rw [hp_eq, hstep, add_apply, symmHomChain_inr, neg_apply,
         Finsupp.single_eq_same, coeff_symmPathOfWalk_eq_zero_of_notMem w ⟨u, v, f⟩
-          (by simpa [Sym2.eq_swap] using hnodup), add_zero, Finsupp.zero_apply] at hcoeff
+          (by simpa [Sym2.eq_swap] using hnodup), add_zero, zero_apply] at hcoeff
       exact neg_ne_zero.mpr one_ne_zero hcoeff
 
 /-- **Vanishing characterization (hom-sum form)**: `Quiver.cycleSpace V = ⊥` iff
@@ -816,7 +822,7 @@ theorem twoCycleQuiver_properties :
     have hv1 := congrArg (fun t : TwoCycleQuiver →₀ ℤ ↦ t .v1) (mem_cycleSpace_iff.mp hz)
     have hsupp : z.support ⊆ {e₁, e₂} := fun ⟨a, b, ⟨hab⟩⟩ _ ↦ by
       cases a <;> cases b <;> first | exact absurd rfl hab | simp [e₁, e₂]
-    rw [boundaryMap_apply_vertex, Finsupp.zero_apply, Finsupp.sum_of_support_subset _ hsupp
+    rw [boundaryMap_apply_vertex, zero_apply, Finsupp.sum_of_support_subset _ hsupp
       _ (fun _ _ ↦ by simp), Finset.sum_pair he12] at hv1
     have heq : z e₁ = z e₂ := add_neg_eq_zero.mp (by simpa [e₁, e₂] using hv1)
     ext ⟨a, b, ⟨hab⟩⟩; cases a <;> cases b <;> first | exact absurd rfl hab | simp [z₀, e₁, e₂, heq]
@@ -877,7 +883,7 @@ theorem triangleQuiver_properties :
       cases a <;> cases b <;> first | exact absurd hab (by decide) | simp [e₀, e₁, e₂]
     have hv1 := congrArg (fun t : TriangleQuiver →₀ ℤ ↦ t .v1) hbd
     have hv2 := congrArg (fun t : TriangleQuiver →₀ ℤ ↦ t .v2) hbd
-    rw [boundaryMap_apply_vertex, Finsupp.zero_apply, Finsupp.sum_of_support_subset _ hsupp
+    rw [boundaryMap_apply_vertex, zero_apply, Finsupp.sum_of_support_subset _ hsupp
       _ (fun _ _ ↦ by simp), Finset.sum_insert (by simp [he01, he02]),
       Finset.sum_pair he12] at hv1 hv2
     have h01 : z e₀ = z e₁ := add_neg_eq_zero.mp (by simpa [e₀, e₁, e₂] using hv1)
@@ -932,9 +938,9 @@ theorem tripleArrowQuiver_not_isPseudotree :
     have h0 := congrArg (fun t : Total TripleArrowQuiver →₀ ℤ ↦ t e₁) (congrArg Subtype.val hc)
     have h1 := congrArg (fun t : Total TripleArrowQuiver →₀ ℤ ↦ t e₂) (congrArg Subtype.val hc)
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one, Submodule.coe_add, Submodule.coe_smul, Finsupp.add_apply,
-      Finsupp.smul_apply, smul_eq_mul, Finsupp.sub_apply, ZeroMemClass.coe_zero,
-      Finsupp.zero_apply] at h0 h1
+      Matrix.cons_val_fin_one, Submodule.coe_add, Submodule.coe_smul, add_apply,
+      smul_apply, smul_eq_mul, sub_apply, ZeroMemClass.coe_zero,
+      zero_apply] at h0 h1
     rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne he01.symm,
       Finsupp.single_eq_of_ne he12] at h0
     rw [Finsupp.single_eq_of_ne he12.symm, Finsupp.single_eq_of_ne he02.symm,

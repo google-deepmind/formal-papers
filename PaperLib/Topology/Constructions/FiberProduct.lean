@@ -242,8 +242,8 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Z]
 on `Y` nor continuity of `f` and `g`. -/
 @[expose]
 def swapHomeomorph (f : X → Y) (g : Z → Y) : f.Pullback g ≃ₜ g.Pullback f where
-  toFun p := ⟨(p.snd, p.fst), p.2.symm⟩
-  invFun q := ⟨(q.snd, q.fst), q.2.symm⟩
+  toFun p := ⟨(p.snd, p.fst), p.property.symm⟩
+  invFun q := ⟨(q.snd, q.fst), q.property.symm⟩
   left_inv _ := Pullback.ext rfl rfl
   right_inv _ := Pullback.ext rfl rfl
   continuous_toFun := continuous_iff.mpr ⟨continuous_snd, continuous_fst⟩
@@ -252,8 +252,8 @@ def swapHomeomorph (f : X → Y) (g : Z → Y) : f.Pullback g ≃ₜ g.Pullback 
 /-- Explicit construction of `PaperLib.Function.Pullback.swapHomeomorph`. -/
 theorem swapHomeomorph_def (f : X → Y) (g : Z → Y) :
     swapHomeomorph f g =
-      { toFun := fun p ↦ ⟨(p.snd, p.fst), p.2.symm⟩
-        invFun := fun q ↦ ⟨(q.snd, q.fst), q.2.symm⟩
+      { toFun := fun p ↦ ⟨(p.snd, p.fst), p.property.symm⟩
+        invFun := fun q ↦ ⟨(q.snd, q.fst), q.property.symm⟩
         left_inv := fun _ ↦ Pullback.ext rfl rfl
         right_inv := fun _ ↦ Pullback.ext rfl rfl
         continuous_toFun := continuous_iff.mpr ⟨continuous_snd, continuous_fst⟩
@@ -296,13 +296,13 @@ def congrHomeomorph {X' Y' Z' : Type*} [TopologicalSpace X'] [TopologicalSpace Z
     f.Pullback g ≃ₜ f'.Pullback g' where
   toFun p :=
     ⟨(eX p.fst, eZ p.snd),
-      (congrFun hf p.fst).trans ((congrArg eY p.2).trans (congrFun hg p.snd).symm)⟩
+      (congrFun hf p.fst).trans ((congrArg eY p.property).trans (congrFun hg p.snd).symm)⟩
   invFun q :=
     ⟨(eX.symm q.fst, eZ.symm q.snd),
       heY <|
         (congrFun hf (eX.symm q.fst)).symm.trans <|
           (congrArg f' (eX.apply_symm_apply q.fst)).trans <|
-            q.2.trans <|
+            q.property.trans <|
               (congrArg g' (eZ.apply_symm_apply q.snd)).symm.trans <|
                 congrFun hg (eZ.symm q.snd)⟩
   left_inv p := Pullback.ext (eX.symm_apply_apply p.fst) (eZ.symm_apply_apply p.snd)
@@ -321,13 +321,13 @@ theorem congrHomeomorph_def {X' Y' Z' : Type*} [TopologicalSpace X'] [Topologica
     congrHomeomorph eX eZ eY heY hf hg =
       { toFun := fun p ↦
           ⟨(eX p.fst, eZ p.snd),
-            (congrFun hf p.fst).trans ((congrArg eY p.2).trans (congrFun hg p.snd).symm)⟩
+            (congrFun hf p.fst).trans ((congrArg eY p.property).trans (congrFun hg p.snd).symm)⟩
         invFun := fun q ↦
           ⟨(eX.symm q.fst, eZ.symm q.snd),
             heY <|
               (congrFun hf (eX.symm q.fst)).symm.trans <|
                 (congrArg f' (eX.apply_symm_apply q.fst)).trans <|
-                  q.2.trans <|
+                  q.property.trans <|
                     (congrArg g' (eZ.apply_symm_apply q.snd)).symm.trans <|
                       congrFun hg (eZ.symm q.snd)⟩
         left_inv := fun p ↦ Pullback.ext (eX.symm_apply_apply p.fst) (eZ.symm_apply_apply p.snd)
@@ -397,8 +397,8 @@ def fiberHomeomorph {f : X → Y} {g : Z → Y} (x : X) :
   continuous_toFun := IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr <|
     (funext (fstPreimageEquiv_apply_coe x) :
       (Subtype.val : g ⁻¹' {f x} → Z) ∘ fstPreimageEquiv (f := f) (g := g) x =
-        fun y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ↦ y.1.snd) ▸
-      (continuous_snd.comp continuous_subtype_val)
+        fun y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ↦ y.val.snd) ▸
+      (continuous_snd.comp continuous_subtypeVal)
   continuous_invFun := IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr <|
     continuous_iff.mpr
       ⟨(funext (fst_fstPreimageEquiv_symm_apply x) :
@@ -410,7 +410,7 @@ def fiberHomeomorph {f : X → Y} {g : Z → Y} (x : X) :
           Pullback.snd ∘
               (Subtype.val : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} → f.Pullback g) ∘
               (fstPreimageEquiv (f := f) (g := g) x).symm =
-            (Subtype.val : g ⁻¹' {f x} → Z)) ▸ continuous_subtype_val⟩
+            (Subtype.val : g ⁻¹' {f x} → Z)) ▸ continuous_subtypeVal⟩
 
 /-- Explicit construction of `PaperLib.Function.Pullback.fiberHomeomorph`. -/
 theorem fiberHomeomorph_def {f : X → Y} {g : Z → Y} (x : X) :
@@ -419,8 +419,8 @@ theorem fiberHomeomorph_def {f : X → Y} {g : Z → Y} (x : X) :
         continuous_toFun := IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr <|
           (funext (fstPreimageEquiv_apply_coe x) :
             (Subtype.val : g ⁻¹' {f x} → Z) ∘ fstPreimageEquiv (f := f) (g := g) x =
-              fun y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ↦ y.1.snd) ▸
-            (continuous_snd.comp continuous_subtype_val)
+              fun y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ↦ y.val.snd) ▸
+            (continuous_snd.comp continuous_subtypeVal)
         continuous_invFun := IsEmbedding.subtypeVal.isInducing.continuous_iff.mpr <|
           continuous_iff.mpr
             ⟨(funext (fst_fstPreimageEquiv_symm_apply x) :
@@ -432,7 +432,7 @@ theorem fiberHomeomorph_def {f : X → Y} {g : Z → Y} (x : X) :
                 Pullback.snd ∘
                     (Subtype.val : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} → f.Pullback g) ∘
                     (fstPreimageEquiv (f := f) (g := g) x).symm =
-                  (Subtype.val : g ⁻¹' {f x} → Z)) ▸ continuous_subtype_val⟩ } := by
+                  (Subtype.val : g ⁻¹' {f x} → Z)) ▸ continuous_subtypeVal⟩ } := by
   rfl
 
 /-- Underlying equivalence of `PaperLib.Function.Pullback.fiberHomeomorph x`. -/
@@ -445,7 +445,7 @@ theorem fiberHomeomorph_toEquiv {f : X → Y} {g : Z → Y} (x : X) :
 @[simp, grind =]
 theorem coe_fiberHomeomorph_apply {f : X → Y} {g : Z → Y} (x : X)
     (y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x}) :
-    (fiberHomeomorph x y : Z) = y.1.snd :=
+    (fiberHomeomorph x y : Z) = y.val.snd :=
   fstPreimageEquiv_apply_coe x y
 
 /-- First coordinate of `(PaperLib.Function.Pullback.fiberHomeomorph x).symm z` is `x`. -/
@@ -480,7 +480,7 @@ noncomputable def fstHomeomorphOfIsHomeomorph (hf : Continuous f) (hg : IsHomeom
         (IsHomeomorph.homeomorph_apply g hg _)⟩
   left_inv p := Pullback.ext rfl <|
     (Homeomorph.symm_apply_eq (IsHomeomorph.homeomorph g hg)).mpr
-      (p.2.trans (IsHomeomorph.homeomorph_apply g hg p.snd).symm)
+      (p.property.trans (IsHomeomorph.homeomorph_apply g hg p.snd).symm)
   right_inv _ := rfl
   continuous_toFun := continuous_fst
   continuous_invFun :=
@@ -496,7 +496,7 @@ theorem fstHomeomorphOfIsHomeomorph_def (hf : Continuous f) (hg : IsHomeomorph g
               (IsHomeomorph.homeomorph_apply g hg _)⟩
         left_inv := fun p ↦ Pullback.ext rfl <|
           (Homeomorph.symm_apply_eq (IsHomeomorph.homeomorph g hg)).mpr
-            (p.2.trans (IsHomeomorph.homeomorph_apply g hg p.snd).symm)
+            (p.property.trans (IsHomeomorph.homeomorph_apply g hg p.snd).symm)
         right_inv := fun _ ↦ rfl
         continuous_toFun := continuous_fst
         continuous_invFun :=
@@ -551,7 +551,7 @@ noncomputable def sndHomeomorphOfIsHomeomorph (hf : IsHomeomorph f) (hg : Contin
         ((IsHomeomorph.homeomorph f hf).apply_symm_apply (g z))⟩
   left_inv p := Pullback.ext
     ((Homeomorph.symm_apply_eq (IsHomeomorph.homeomorph f hf)).mpr
-      (p.2.symm.trans (IsHomeomorph.homeomorph_apply f hf p.fst).symm)) rfl
+      (p.property.symm.trans (IsHomeomorph.homeomorph_apply f hf p.fst).symm)) rfl
   right_inv _ := rfl
   continuous_toFun := continuous_snd
   continuous_invFun :=
@@ -567,7 +567,7 @@ theorem sndHomeomorphOfIsHomeomorph_def (hf : IsHomeomorph f) (hg : Continuous g
               ((IsHomeomorph.homeomorph f hf).apply_symm_apply (g z))⟩
         left_inv := fun p ↦ Pullback.ext
           ((Homeomorph.symm_apply_eq (IsHomeomorph.homeomorph f hf)).mpr
-            (p.2.symm.trans (IsHomeomorph.homeomorph_apply f hf p.fst).symm)) rfl
+            (p.property.symm.trans (IsHomeomorph.homeomorph_apply f hf p.fst).symm)) rfl
         right_inv := fun _ ↦ rfl
         continuous_toFun := continuous_snd
         continuous_invFun :=
@@ -624,7 +624,7 @@ theorem range_fst (f : X → Y) (g : Z → Y) :
   ext x
   constructor
   · rintro ⟨p, rfl⟩
-    exact ⟨p.snd, p.2.symm⟩
+    exact ⟨p.snd, p.property.symm⟩
   · rintro ⟨z, hz⟩
     exact ⟨⟨(x, z), hz.symm⟩, rfl⟩
 
@@ -635,7 +635,7 @@ theorem range_snd (f : X → Y) (g : Z → Y) :
   ext z
   constructor
   · rintro ⟨p, rfl⟩
-    exact ⟨p.fst, p.2⟩
+    exact ⟨p.fst, p.property⟩
   · rintro ⟨x, hx⟩
     exact ⟨⟨(x, z), hx⟩, rfl⟩
 
@@ -659,13 +659,13 @@ theorem surjective_snd {f : X → Y} {g : Z → Y} (hf : Function.Surjective f) 
 injective. -/
 theorem injective_fst {f : X → Y} {g : Z → Y} (hg : Function.Injective g) :
     Function.Injective (Pullback.fst : f.Pullback g → X) :=
-  fun p q hpq ↦ Pullback.ext hpq (hg (p.2.symm.trans ((congrArg f hpq).trans q.2)))
+  fun p q hpq ↦ Pullback.ext hpq (hg (p.property.symm.trans ((congrArg f hpq).trans q.property)))
 
 /-- Base change of injectivity along `Pullback.snd`: if `f` is injective, then `Pullback.snd` is
 injective. -/
 theorem injective_snd {f : X → Y} {g : Z → Y} (hf : Function.Injective f) :
     Function.Injective (Pullback.snd : f.Pullback g → Z) :=
-  fun p q hpq ↦ Pullback.ext (hf (p.2.trans ((congrArg g hpq).trans q.2.symm))) hpq
+  fun p q hpq ↦ Pullback.ext (hf (p.property.trans ((congrArg g hpq).trans q.property.symm))) hpq
 
 end SetBaseChange
 
@@ -850,7 +850,7 @@ theorem continuous_mapPullback {mapX : X₁ → X₂} {mapY : Y₁ → Y₂} {ma
   refine (IsEmbedding.subtypeVal :
     IsEmbedding (Subtype.val : Pullback f₂ g₂ → X₂ × Z₂)).isInducing.continuous_iff.mpr ?_
   change Continuous (Prod.map mapX mapZ ∘ (Subtype.val : Pullback f₁ g₁ → X₁ × Z₁))
-  exact (hX.prodMap hZ).comp continuous_subtype_val
+  exact (hX.prodMap hZ).comp continuous_subtypeVal
 
 /-- Preservation of `IsInducing` by `_root_.Function.mapPullback`: if `mapX` and `mapZ` are
 inducing, then `_root_.Function.mapPullback mapX mapY mapZ commX commZ` is inducing. -/
@@ -859,7 +859,7 @@ theorem isInducing_mapPullback {mapX : X₁ → X₂} {mapY : Y₁ → Y₂} {ma
     (commX : f₂ ∘ mapX = mapY ∘ f₁) (commZ : g₂ ∘ mapZ = mapY ∘ g₁) :
     IsInducing (_root_.Function.mapPullback mapX mapY mapZ commX commZ) :=
   IsInducing.of_comp (continuous_mapPullback hX.continuous hZ.continuous commX commZ)
-    continuous_subtype_val
+    continuous_subtypeVal
     ((hX.prodMap hZ).comp
       (IsEmbedding.subtypeVal : IsEmbedding (Subtype.val : Pullback f₁ g₁ → X₁ × Z₁)).isInducing)
 
@@ -882,7 +882,7 @@ theorem isClosedEmbedding_mapPullback {mapX : X₁ → X₂} {mapY : Y₁ → Y�
     IsClosedEmbedding (_root_.Function.mapPullback mapX mapY mapZ commX commZ) :=
   ⟨isEmbedding_mapPullback hX.isEmbedding hZ.isEmbedding commX commZ, by
     rw [range_mapPullback_of_injective hY commX commZ]
-    exact (hX.prodMap hZ).isClosed_range.preimage continuous_subtype_val⟩
+    exact (hX.prodMap hZ).isClosed_range.preimage continuous_subtypeVal⟩
 
 /-- Three-corner open-embedding theorem for fiber products: if `mapX` and `mapZ` are open
 embeddings and `mapY` is injective, then `_root_.Function.mapPullback mapX mapY mapZ commX commZ`
@@ -893,7 +893,7 @@ theorem isOpenEmbedding_mapPullback {mapX : X₁ → X₂} {mapY : Y₁ → Y₂
     IsOpenEmbedding (_root_.Function.mapPullback mapX mapY mapZ commX commZ) :=
   ⟨isEmbedding_mapPullback hX.isEmbedding hZ.isEmbedding commX commZ, by
     rw [range_mapPullback_of_injective hY commX commZ]
-    exact (hX.prodMap hZ).isOpen_range.preimage continuous_subtype_val⟩
+    exact (hX.prodMap hZ).isOpen_range.preimage continuous_subtypeVal⟩
 
 end Topological
 
@@ -990,7 +990,7 @@ theorem exists_isClosedEmbedding_subtypeVal_nontrivial :
     inferInstance, inferInstance, fun x ↦ x ^ 2, fun z ↦ z ^ 2, continuous_pow 2,
     continuous_pow 2, ?_, isClosedEmbedding_subtypeVal_sq_real⟩
   refine ⟨⟨(0, 0), rfl⟩, ⟨(1, 1), rfl⟩, fun h ↦ zero_ne_one (α := ℝ) ?_⟩
-  exact congrArg (fun p ↦ p.1.1) h
+  exact congrArg (fun p ↦ p.val.1) h
 
 /-- Nontrivial sharpness witness: without `T2Space Y`, there exist nontrivial spaces `X`, `Y`, `Z`
 and continuous maps `f : X → Y`, `g : Z → Y` whose fiber-product locus `{p : X × Z | f p.1 = g p.2}`

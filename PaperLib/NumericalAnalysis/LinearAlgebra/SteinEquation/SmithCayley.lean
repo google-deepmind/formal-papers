@@ -43,6 +43,11 @@ Stein matrix equations `X - A * X * B = C` and continuous-time Sylvester equatio
   `Matrix.sylvester_iff_steinSubMap_cayley`, `Matrix.PosDef.isUnit_smul_one_add`,
   `Matrix.PosDef.isSchurStable_cayleyLeft`, `Matrix.PosDef.isSchurStable_cayleyRight`,
   `Matrix.PosDef.existsUnique_sylvester_via_cayley`.
+
+## References
+
+* Sebastian Esche, Martin Stoll, *Low-rank computation of the posterior mean in Multi-Output
+  Gaussian Processes*, arXiv:2504.21527 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

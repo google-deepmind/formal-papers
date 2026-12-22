@@ -8,6 +8,8 @@ public import Mathlib.Algebra.Group.TypeTags.Finite
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.GroupTheory.GroupAction.Defs
 
+import Mathlib.Data.List.OfFn
+
 /-!
 # Buchstaber's Coset Group Construction
 
@@ -58,6 +60,8 @@ criteria, equivariant functoriality, and nontrivial finite and infinite coset gr
   Transform. Groups **2** (1997), 325–349, DOI `10.1007/bf01234539`.
 * V. M. Buchstaber, *n-valued groups: theory and applications*, Moscow Math. J. **6** (2006),
   57–84, DOI `10.17323/1609-4514-2006-6-1-57-84`.
+* Mikhail Kornev, *$n$-valued Coset Groups and Dynamics*, arXiv:2401.12718 (2024) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

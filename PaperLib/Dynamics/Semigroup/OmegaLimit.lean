@@ -48,6 +48,12 @@ semigroups on sets, topological spaces, pseudometric spaces, and real normed spa
   `Dynamics.Semigroup.exists_mem_not_mem_omegaLimit_closedBall_expContractionFlow`: concrete
   $\omega$-limit evaluation and `[Nontrivial]` separation witnesses for
   `PaperLib.Dynamics.Semigroup.expContractionFlow`.
+
+## References
+
+* Dirk Hennig, Nikos I. Karachalios, *Dynamics of nonlocal and local discrete Ginzburg-Landau
+  equations: global attractors and their congruence*, arXiv:2104.00338 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -539,7 +539,7 @@ theorem curvatureOperator_mulInvariantVectorField_eq_metricCurvature
         mulInvariantVectorField (LieAlgebra.metricLeviCivita u v) :=
     funext (hcov.apply_mulInvariantVectorField_eq_metricLeviCivita hL u v)
   ext g
-  rw [curvatureOperator_apply, happ b c, happ a c, ← mulInvariantVector_mlieBracket,
+  rw [curvatureOperator_apply, happ b c, happ a c, ← mulInvariantVectorField_mlieBracket,
     ← GroupLieAlgebra.bracket_def,
     hcov.apply_mulInvariantVectorField_eq_metricLeviCivita hL,
     hcov.apply_mulInvariantVectorField_eq_metricLeviCivita hL,

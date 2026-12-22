@@ -1,10 +1,14 @@
 module
 
+public import PaperLib.Dynamics.Flow.AutonomousIntegrability.Defs
 public import PaperLib.Dynamics.Flow.DarbouxIntegrability.Algebraic
 public import Mathlib.Analysis.Calculus.VectorField
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 
 import Mathlib.Algebra.MvPolynomial.Funext
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.Analysis.ODE.ExistUnique
@@ -57,9 +61,16 @@ bracket persistence, and Darboux rational first integrals from dependent cofacto
   `PaperLib.Dynamics.isAnalyticFirstIntegralOn_iff_fderiv_eq_zero`,
   `PaperLib.Dynamics.IsAnalyticFirstIntegralOn.of_fderiv_eq_zero`,
   `PaperLib.Dynamics.IsAnalyticFirstIntegralOn.fderiv_eq_zero`,
+  `PaperLib.Dynamics.IsFirstIntegralOn.isAnalyticFirstIntegralOn`,
+  `PaperLib.Dynamics.IsAnalyticFirstIntegralOn.isFirstIntegralOn`,
+  `PaperLib.Dynamics.isAnalyticFirstIntegralOn_iff_isFirstIntegralOn`,
+  `PaperLib.Dynamics.IsCompletelyIntegrableOn.isCompletelyIntegrable`,
+  `PaperLib.Dynamics.IsCompletelyIntegrableOn.isCompletelyIntegrable_univ`,
+  `PaperLib.Dynamics.IsCompletelyIntegrable.exists_isCompletelyIntegrableOn`,
   `PaperLib.MvPolynomial.isAnalyticFirstIntegralOn_realPolyVecField_iff`: orbital-derivative
-  characterization of constancy along integral curves and of analytic first integrals via local
-  Picard–Lindelöf existence and the mean value theorem.
+  characterization of constancy along integral curves, bridges to
+  `PaperLib.Dynamics.IsFirstIntegralOn` and `PaperLib.Dynamics.IsCompletelyIntegrableOn`, and
+  analytic first integrals via local Picard–Lindelöf existence and the mean value theorem.
 * `PaperLib.Dynamics.differentiableOn_fderiv_apply`,
   `PaperLib.Dynamics.schwarz_commutator_lieBracket`,
   `PaperLib.Dynamics.IsAnalyticFirstIntegralOn.lieBracket`,
@@ -72,6 +83,8 @@ bracket persistence, and Darboux rational first integrals from dependent cofacto
   `PaperLib.MvPolynomial.fderiv_ratEval_apply_realPolyVecField`,
   `PaperLib.MvPolynomial.IsRationalFirstIntegral`,
   `PaperLib.MvPolynomial.isRationalFirstIntegral_iff`,
+  `PaperLib.MvPolynomial.IsRationalFirstIntegral.isFirstIntegralOn`,
+  `PaperLib.MvPolynomial.isRationalFirstIntegral_iff_isFirstIntegralOn`,
   `PaperLib.MvPolynomial.mkDerivation_pow_mul_sub_eq_zero_of_dependent_hasCofactor`,
   `PaperLib.MvPolynomial.isRationalFirstIntegral_pow_of_dependent_hasCofactor`,
   `PaperLib.MvPolynomial.isRationalFirstIntegral_pow_of_dependent_hasCofactor_not_const`,
@@ -80,6 +93,7 @@ bracket persistence, and Darboux rational first integrals from dependent cofacto
   algebraic criterion for rational first integrals, and the Darboux dependent-cofactor rational
   first integral theorem.
 * `PaperLib.MvPolynomial.axialRotationalField`,
+  `PaperLib.MvPolynomial.isCompletelyIntegrableOn_axialRotationalField`,
   `PaperLib.MvPolynomial.isCompletelyIntegrable_axialRotationalField`,
   `PaperLib.MvPolynomial.isRationalFirstIntegral_planarWeightedNode`,
   `PaperLib.MvPolynomial.isAnalyticFirstIntegralOn_so3_polyLieBracket`: general 3D axial-rotational
@@ -94,6 +108,8 @@ bracket persistence, and Darboux rational first integrals from dependent cofacto
   (1992), `doi:10.1090/s0002-9947-1992-1062869-x`.
 * X. Zhang, *Integrability of Dynamical Systems: Algebra and Analysis*, Developments in
   Mathematics, Springer (2017), `doi:10.1007/978-981-10-4226-3`.
+* Supriyo Jana, *Characterization and dynamics of certain classes of polynomial vector fields on
+  the torus*, arXiv:2401.07843 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -711,6 +727,95 @@ theorem IsAnalyticFirstIntegralOn.fderiv_eq_zero
     fderiv ℝ H x (v x) = 0 :=
   ((isAnalyticFirstIntegralOn_iff_fderiv_eq_zero hU hv).mp h).2.2 x hx
 
+/-- Every `C^ω` (`k = ⊤`) first integral in the sense of `IsFirstIntegralOn` on a nonempty open
+set `U` is an analytic first integral in the sense of `IsAnalyticFirstIntegralOn`. -/
+theorem IsFirstIntegralOn.isAnalyticFirstIntegralOn
+    {v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {U : Set (EuclideanSpace ℝ (Fin n))} {H : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hU : IsOpen U) (hUne : U.Nonempty) (h : IsFirstIntegralOn ⊤ v H U) :
+    IsAnalyticFirstIntegralOn v U H :=
+  IsAnalyticFirstIntegralOn.of_fderiv_eq_zero hU (h.analyticOnNhd hU)
+    (h.not_const hU hUne) fun _ hx ↦ h.fderiv_eq_zero hx
+
+/-- On a preconnected open set `U` for a `C^1` vector field `v`, every analytic first integral in
+the sense of `IsAnalyticFirstIntegralOn` is a `C^ω` first integral in the sense of
+`IsFirstIntegralOn ⊤`. -/
+theorem IsAnalyticFirstIntegralOn.isFirstIntegralOn
+    {v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {U : Set (EuclideanSpace ℝ (Fin n))} {H : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hv : ContDiffOn ℝ 1 v U)
+    (h : IsAnalyticFirstIntegralOn v U H) :
+    IsFirstIntegralOn ⊤ v H U := by
+  refine ⟨le_top, h.analyticOnNhd.contDiffOn_of_completeSpace, ?_,
+    fun _ hx ↦ h.fderiv_eq_zero hU hv hx⟩
+  intro V hVU hVo ⟨z₀, hz₀⟩
+  by_contra! hconst
+  have hev : H =ᶠ[𝓝 z₀] fun _ ↦ H z₀ :=
+    Filter.eventuallyEq_of_mem (hVo.mem_nhds hz₀) fun y hy ↦ hconst y hy z₀ hz₀
+  have heq : Set.EqOn H (fun _ ↦ H z₀) U :=
+    h.analyticOnNhd.eqOn_of_preconnected_of_eventuallyEq analyticOnNhd_const hUc (hVU hz₀) hev
+  exact h.not_const ⟨H z₀, fun x hx ↦ heq hx⟩
+
+/-- On a nonempty preconnected open set `U` for a `C^1` vector field `v`,
+`IsAnalyticFirstIntegralOn v U H` coincides with `IsFirstIntegralOn ⊤ v H U`. -/
+theorem isAnalyticFirstIntegralOn_iff_isFirstIntegralOn
+    {v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {U : Set (EuclideanSpace ℝ (Fin n))} {H : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hUne : U.Nonempty) (hv : ContDiffOn ℝ 1 v U) :
+    IsAnalyticFirstIntegralOn v U H ↔ IsFirstIntegralOn ⊤ v H U :=
+  ⟨fun h ↦ h.isFirstIntegralOn hU hUc hv, fun h ↦ h.isAnalyticFirstIntegralOn hU hUne⟩
+
+/-- Every `C^ω` completely integrable system in the sense of `IsCompletelyIntegrableOn ⊤` on a
+dense open set `U ⊆ EuclideanSpace ℝ (Fin n)` with `1 ≤ n` is completely integrable in the sense
+of `IsCompletelyIntegrable`. -/
+theorem IsCompletelyIntegrableOn.isCompletelyIntegrable
+    {v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {U : Set (EuclideanSpace ℝ (Fin n))}
+    (hn : 1 ≤ n) (hU : IsOpen U) (hU_dense : Dense U)
+    (h : IsCompletelyIntegrableOn ⊤ v U) :
+    IsCompletelyIntegrable v := by
+  obtain ⟨H, hfi, hind⟩ := h
+  obtain ⟨W, hWo, hWU, hWclosure, hWli⟩ := hind.isDenselyIndependentOn hU
+  have hW_dense : Dense W := by
+    rw [dense_iff_closure_eq]
+    exact Set.eq_univ_of_univ_subset <|
+      hU_dense.closure_eq.symm.subset.trans ((closure_mono hWclosure).trans closure_closure.subset)
+  have hW_ne : W.Nonempty := hW_dense.nonempty
+  let e : Fin (n - 1) ≃ Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) - 1) :=
+    finCongr (by rw [finrank_euclideanSpace_fin])
+  refine ⟨hn, W, hWo, hW_dense, fun k ↦ H (e k), ?_, ?_⟩
+  · intro k
+    exact ((hfi (e k)).mono hWU).isAnalyticFirstIntegralOn hWo hW_ne
+  · intro x hx
+    exact (hWli x hx).comp e e.injective
+
+/-- Every globally `C^ω` completely integrable system on `EuclideanSpace ℝ (Fin n)` (`1 ≤ n`) is
+completely integrable in the sense of `IsCompletelyIntegrable`. -/
+theorem IsCompletelyIntegrableOn.isCompletelyIntegrable_univ
+    {v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    (hn : 1 ≤ n) (h : IsCompletelyIntegrableOn ⊤ v Set.univ) :
+    IsCompletelyIntegrable v :=
+  h.isCompletelyIntegrable hn isOpen_univ dense_univ
+
+/-- For a globally `C^1` vector field `v` on `EuclideanSpace ℝ (Fin n)`, analytic complete
+integrability `IsCompletelyIntegrable v` implies `IsCompletelyIntegrableOn ⊤ v U` on some dense
+open set `U`. -/
+theorem IsCompletelyIntegrable.exists_isCompletelyIntegrableOn
+    {v : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    (hv : ContDiffOn ℝ 1 v Set.univ) (h : IsCompletelyIntegrable v) :
+    ∃ U : Set (EuclideanSpace ℝ (Fin n)),
+      IsOpen U ∧ Dense U ∧ IsCompletelyIntegrableOn ⊤ v U := by
+  obtain ⟨_, U, hUo, hUdense, H, hfi, hli⟩ := h
+  refine ⟨U, hUo, hUdense, ?_⟩
+  let e : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) - 1) ≃ Fin (n - 1) :=
+    finCongr (by rw [finrank_euclideanSpace_fin])
+  refine ⟨fun j ↦ H (e j), fun j ↦ ?_, U, isFullMeasureOpenOn_self hUo, fun x hx ↦
+    (hli x hx).comp e e.injective⟩
+  exact ⟨le_top, (hfi (e j)).analyticOnNhd.contDiffOn_of_completeSpace,
+    isLocallyNonconstantOn_of_fderiv_ne_zero_dense subset_closure
+      fun x hx ↦ (hli x hx).ne_zero (e j),
+    fun _ hx ↦ (hfi (e j)).fderiv_eq_zero hUo (hv.mono (Set.subset_univ _)) hx⟩
+
 end OrbitalDerivative
 
 end PaperLib.Dynamics
@@ -1050,6 +1155,43 @@ theorem isRationalFirstIntegral_iff {χ : Fin n → MvPolynomial (Fin n) ℝ}
   rw [hderiv_iff]
   exact ⟨fun ⟨_, _, hnc, hP⟩ ↦ ⟨hP, hnc⟩, fun ⟨hP, hnc⟩ ↦ ⟨hD, han, hnc, hP⟩⟩
 
+/-- Every rational first integral `N / D` defines a `C^ω` first integral in the sense of
+`PaperLib.Dynamics.IsFirstIntegralOn ⊤` on `nonvanishingLocus D`. -/
+theorem IsRationalFirstIntegral.isFirstIntegralOn {χ : Fin n → MvPolynomial (Fin n) ℝ}
+    {N D : MvPolynomial (Fin n) ℝ} (h : IsRationalFirstIntegral χ N D) :
+    PaperLib.Dynamics.IsFirstIntegralOn ⊤ (realPolyVecField χ) (ratEval N D)
+      (nonvanishingLocus D) := by
+  refine ⟨le_top, (analyticOnNhd_ratEval N D).contDiffOn_of_completeSpace, ?_,
+    fun _ hx ↦ h.isAnalyticFirstIntegralOn.fderiv_eq_zero (isOpen_nonvanishingLocus D)
+      (contDiff_realPolyVecField χ).contDiffOn hx⟩
+  intro V hVU hVo ⟨z₀, hz₀⟩
+  by_contra! hconst
+  have hN_eq : N = C (ratEval N D z₀) * D := by
+    have hev : evalEuclidean (N - C (ratEval N D z₀) * D) =ᶠ[𝓝 z₀] fun _ ↦ (0 : ℝ) := by
+      refine Filter.eventuallyEq_of_mem (hVo.mem_nhds hz₀) fun y hy ↦ ?_
+      have hyD : evalEuclidean D y ≠ 0 := hVU hy
+      have hyval : ratEval N D y = ratEval N D z₀ := hconst y hy z₀ hz₀
+      have hmul : evalEuclidean N y = ratEval N D z₀ * evalEuclidean D y :=
+        (div_eq_iff hyD).mp hyval
+      simp [hmul]
+    have heq : Set.EqOn (evalEuclidean (N - C (ratEval N D z₀) * D)) (fun _ ↦ (0 : ℝ))
+        Set.univ :=
+      (analyticOnNhd_evalEuclidean _).eqOn_of_preconnected_of_eventuallyEq
+        analyticOnNhd_const isPreconnected_univ (Set.mem_univ z₀) hev
+    exact sub_eq_zero.mp (evalEuclidean_eq_zero_iff.mp fun x ↦ heq (Set.mem_univ x))
+  exact ((isRationalFirstIntegral_iff h.ne_zero).mp h).2 ⟨ratEval N D z₀, hN_eq⟩
+
+/-- Equivalence between `IsRationalFirstIntegral χ N D` and `D ≠ 0` paired with
+`PaperLib.Dynamics.IsFirstIntegralOn ⊤` on `nonvanishingLocus D`. -/
+theorem isRationalFirstIntegral_iff_isFirstIntegralOn {χ : Fin n → MvPolynomial (Fin n) ℝ}
+    {N D : MvPolynomial (Fin n) ℝ} :
+    IsRationalFirstIntegral χ N D ↔
+      D ≠ 0 ∧ PaperLib.Dynamics.IsFirstIntegralOn ⊤ (realPolyVecField χ) (ratEval N D)
+        (nonvanishingLocus D) :=
+  ⟨fun h ↦ ⟨h.ne_zero, h.isFirstIntegralOn⟩, fun ⟨hD, hfi⟩ ↦
+    ⟨hD, hfi.isAnalyticFirstIntegralOn (isOpen_nonvanishingLocus D)
+      (dense_nonvanishingLocus hD).nonempty⟩⟩
+
 end RationalFirstIntegrals
 
 /-! ### 7. Darboux Rational First Integral from Dependent Cofactors -/
@@ -1145,49 +1287,24 @@ private lemma cylRadiusSq_ne_zero :
   norm_num at hev
 
 /-- For every polynomial `A : MvPolynomial (Fin 3) ℝ`, the spatial axial-rotational vector field
-`realPolyVecField ![A * X 1, -A * X 0, 0]` on `EuclideanSpace ℝ (Fin 3)` is completely integrable,
-witnessed by the analytic first integrals `x₀² + x₁²` and `x₂` on the dense open complement
-`nonvanishingLocus (X 0 ^ 2 + X 1 ^ 2)` of the `x₂`-axis. -/
-theorem isCompletelyIntegrable_axialRotationalField (A : MvPolynomial (Fin 3) ℝ) :
-    PaperLib.Dynamics.IsCompletelyIntegrable (realPolyVecField ![A * X 1, -A * X 0, 0]) := by
+`realPolyVecField ![A * X 1, -A * X 0, 0]` on `EuclideanSpace ℝ (Fin 3)` is `C^ω` completely
+integrable in the sense of `PaperLib.Dynamics.IsCompletelyIntegrableOn ⊤` on
+`nonvanishingLocus (X 0 ^ 2 + X 1 ^ 2)`. -/
+theorem isCompletelyIntegrableOn_axialRotationalField (A : MvPolynomial (Fin 3) ℝ) :
+    PaperLib.Dynamics.IsCompletelyIntegrableOn ⊤
+      (realPolyVecField ![A * X 1, -A * X 0, 0])
+      (nonvanishingLocus (X 0 ^ 2 + X 1 ^ 2)) := by
   let D : MvPolynomial (Fin 3) ℝ := X 0 ^ 2 + X 1 ^ 2
   let U : Set (EuclideanSpace ℝ (Fin 3)) := nonvanishingLocus D
   have hU_open : IsOpen U := isOpen_nonvanishingLocus D
-  have hU_dense : Dense U := dense_nonvanishingLocus cylRadiusSq_ne_zero
-  let H : Fin 2 → EuclideanSpace ℝ (Fin 3) → ℝ :=
-    ![evalEuclidean D, evalEuclidean (X 2)]
-  refine ⟨by decide, U, hU_open, hU_dense, H, ?_, ?_⟩
-  · intro k
-    fin_cases k
-    · change PaperLib.Dynamics.IsAnalyticFirstIntegralOn
-          (realPolyVecField ![A * X 1, -A * X 0, 0]) U (evalEuclidean D)
-      rw [isAnalyticFirstIntegralOn_realPolyVecField_iff hU_open]
-      refine ⟨(analyticOnNhd_evalEuclidean D).mono (Set.subset_univ _), ?_, ?_⟩
-      · rw [PaperLib.Dynamics.not_exists_forall_mem_eq_iff]
-        let p₁ : EuclideanSpace ℝ (Fin 3) := !₂[(1 : ℝ), 0, 0]
-        let p₂ : EuclideanSpace ℝ (Fin 3) := !₂[(2 : ℝ), 0, 0]
-        refine ⟨p₁, by simp [U, D, p₁], p₂, by simp [U, D, p₂], ?_⟩
-        simp [D, p₁, p₂]
-        norm_num
-      · intro x _
-        rw [fderiv_evalEuclidean_apply_realPolyVecField]
-        have hder : mkDerivation ℝ ![A * X 1, -A * X 0, 0] D = 0 := by
-          simp only [D, pow_two, map_add, Derivation.leibniz, smul_eq_mul, mkDerivation_X,
-            Matrix.cons_val_zero, Matrix.cons_val_one]
-          ring
-        rw [hder, evalEuclidean_zero]
-    · change PaperLib.Dynamics.IsAnalyticFirstIntegralOn
-          (realPolyVecField ![A * X 1, -A * X 0, 0]) U (evalEuclidean (X 2))
-      rw [isAnalyticFirstIntegralOn_realPolyVecField_iff hU_open]
-      refine ⟨(analyticOnNhd_evalEuclidean (X 2)).mono (Set.subset_univ _), ?_, ?_⟩
-      · rw [PaperLib.Dynamics.not_exists_forall_mem_eq_iff]
-        let q₁ : EuclideanSpace ℝ (Fin 3) := !₂[(1 : ℝ), 0, 0]
-        let q₂ : EuclideanSpace ℝ (Fin 3) := !₂[(1 : ℝ), 0, 1]
-        exact ⟨q₁, by simp [U, D, q₁], q₂, by simp [U, D, q₂], by simp [q₁, q₂]⟩
-      · intro x _
-        rw [fderiv_evalEuclidean_apply_realPolyVecField]
-        simp
-  · intro x hx
+  let e : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) - 1) ≃ Fin 2 :=
+    finCongr (by rw [finrank_euclideanSpace_fin])
+  let H : Fin (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) - 1) →
+      EuclideanSpace ℝ (Fin 3) → ℝ :=
+    fun j ↦ (![evalEuclidean D, evalEuclidean (X 2)] : Fin 2 → _) (e j)
+  have hli : ∀ x ∈ U, LinearIndependent ℝ fun k : Fin 2 ↦
+      fderiv ℝ ((![evalEuclidean D, evalEuclidean (X 2)] : Fin 2 → _) k) x := by
+    intro x hx
     rw [Fintype.linearIndependent_iff]
     intro c hc
     have h_e2 := DFunLike.congr_fun hc (!₂[(0 : ℝ), 0, 1])
@@ -1199,7 +1316,7 @@ theorem isCompletelyIntegrable_axialRotationalField (A : MvPolynomial (Fin 3) �
       rw [fderiv_evalEuclidean_apply, Fin.sum_univ_three]
       simp [pderiv_X]
     have hc1 : c 1 = 0 := by
-      simpa [H, Fin.sum_univ_two, hH0_e2, hH1_e2] using h_e2
+      simpa [Fin.sum_univ_two, hH0_e2, hH1_e2] using h_e2
     have h_rad := DFunLike.congr_fun hc (!₂[x 0, x 1, 0])
     have hH0_rad : fderiv ℝ (evalEuclidean D) x (!₂[x 0, x 1, 0]) =
         2 * (x 0 ^ 2 + x 1 ^ 2) := by
@@ -1229,12 +1346,45 @@ theorem isCompletelyIntegrable_axialRotationalField (A : MvPolynomial (Fin 3) �
     have hx_ne : x 0 ^ 2 + x 1 ^ 2 ≠ 0 := by simpa [U, D] using hx
     have hc0 : c 0 = 0 := by
       have hmul : c 0 * (2 * (x 0 ^ 2 + x 1 ^ 2)) = 0 := by
-        simpa [H, Fin.sum_univ_two, hc1, hH0_rad, hH1_rad] using h_rad
+        simpa [Fin.sum_univ_two, hc1, hH0_rad, hH1_rad] using h_rad
       exact (mul_eq_zero.mp hmul).resolve_right (mul_ne_zero two_ne_zero hx_ne)
     intro k
     fin_cases k
     · exact hc0
     · exact hc1
+  refine ⟨H, fun j ↦ ?_, U, PaperLib.Dynamics.isFullMeasureOpenOn_self hU_open, fun x hx ↦
+    (hli x hx).comp e e.injective⟩
+  have hfi : ∀ k : Fin 2, PaperLib.Dynamics.IsFirstIntegralOn ⊤
+      (realPolyVecField ![A * X 1, -A * X 0, 0])
+      ((![evalEuclidean D, evalEuclidean (X 2)] : Fin 2 → _) k) U := by
+    intro k
+    refine ⟨le_top, ?_, ?_, ?_⟩
+    · fin_cases k <;>
+        exact ((analyticOnNhd_evalEuclidean _).contDiffOn_of_completeSpace).mono (Set.subset_univ _)
+    · exact PaperLib.Dynamics.isLocallyNonconstantOn_of_fderiv_ne_zero_dense subset_closure
+        fun x hx ↦ (hli x hx).ne_zero k
+    · intro x _
+      fin_cases k
+      · dsimp
+        rw [fderiv_evalEuclidean_apply_realPolyVecField]
+        have hder : mkDerivation ℝ ![A * X 1, -A * X 0, 0] D = 0 := by
+          simp only [D, pow_two, map_add, Derivation.leibniz, smul_eq_mul, mkDerivation_X,
+            Matrix.cons_val_zero, Matrix.cons_val_one]
+          ring
+        rw [hder, evalEuclidean_zero]
+      · dsimp
+        rw [fderiv_evalEuclidean_apply_realPolyVecField]
+        simp
+  exact hfi (e j)
+
+/-- For every polynomial `A : MvPolynomial (Fin 3) ℝ`, the spatial axial-rotational vector field
+`realPolyVecField ![A * X 1, -A * X 0, 0]` on `EuclideanSpace ℝ (Fin 3)` is completely integrable,
+witnessed by the analytic first integrals `x₀² + x₁²` and `x₂` on the dense open complement
+`nonvanishingLocus (X 0 ^ 2 + X 1 ^ 2)` of the `x₂`-axis. -/
+theorem isCompletelyIntegrable_axialRotationalField (A : MvPolynomial (Fin 3) ℝ) :
+    PaperLib.Dynamics.IsCompletelyIntegrable (realPolyVecField ![A * X 1, -A * X 0, 0]) :=
+  (isCompletelyIntegrableOn_axialRotationalField A).isCompletelyIntegrable (by decide)
+    (isOpen_nonvanishingLocus _) (dense_nonvanishingLocus cylRadiusSq_ne_zero)
 
 /-- Concrete Darboux rational first integral witness: for the planar weighted node
 `![X 0, (2 : ℝ) • X 1]`, the rational function `X 0 ^ 2 / X 1` is a rational first integral on the

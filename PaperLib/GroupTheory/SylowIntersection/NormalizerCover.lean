@@ -44,6 +44,11 @@ hypotheses:
 - `Subgroup.exists_isIrredundantLeftCosetCover_one_kleinFour_sharp`,
   `Subgroup.permFinThree_coset_inter_witness`,
   `Subgroup.permFinThree_natCard_mul_div_witness`: `[Nontrivial]` sharpness and concrete witnesses.
+
+## References
+
+* Francesca Lisi, Luca Sabatini, *Sylow subgroups for distinct primes and intersection of
+  nilpotent subgroups*, arXiv:2505.21222 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -125,18 +130,18 @@ theorem inter_leftCoset_eq_leftCoset_inf {H K : Subgroup G} {g h : G}
 private lemma natCard_mul_singleton (S : Set G) (g : G) :
     Nat.card (S * ({g} : Set G) : Set G) = Nat.card S :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨x.1 * g⁻¹, (mem_mul_singleton_iff S g x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨y.1 * g, (mem_mul_singleton_iff S g (y.1 * g)).mpr (by simp)⟩
-      left_inv := fun x ↦ Subtype.ext (inv_mul_cancel_right x.1 g)
-      right_inv := fun y ↦ Subtype.ext (mul_inv_cancel_right y.1 g) }
+    { toFun := fun x ↦ ⟨x.val * g⁻¹, (mem_mul_singleton_iff S g x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨y.val * g, (mem_mul_singleton_iff S g (y.val * g)).mpr (by simp)⟩
+      left_inv := fun x ↦ Subtype.ext (inv_mul_cancel_right x.val g)
+      right_inv := fun y ↦ Subtype.ext (mul_inv_cancel_right y.val g) }
 
 private lemma natCard_singleton_mul (S : Set G) (g : G) :
     Nat.card (({g} : Set G) * S : Set G) = Nat.card S :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨g⁻¹ * x.1, (mem_singleton_mul_iff S g x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨g * y.1, (mem_singleton_mul_iff S g (g * y.1)).mpr (by simp)⟩
-      left_inv := fun x ↦ Subtype.ext (mul_inv_cancel_left g x.1)
-      right_inv := fun y ↦ Subtype.ext (inv_mul_cancel_left g y.1) }
+    { toFun := fun x ↦ ⟨g⁻¹ * x.val, (mem_singleton_mul_iff S g x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨g * y.val, (mem_singleton_mul_iff S g (g * y.val)).mpr (by simp)⟩
+      left_inv := fun x ↦ Subtype.ext (mul_inv_cancel_left g x.val)
+      right_inv := fun y ↦ Subtype.ext (inv_mul_cancel_left g y.val) }
 
 /-- Whenever `(H : Set G) ∩ ((K : Set G) * {g})` is nonempty, its cardinality equals
 `Nat.card ↥(H ⊓ K)`. -/
@@ -210,30 +215,31 @@ theorem natCard_mul_div_eq_natCard_rightCosets_inter_nonempty [Finite G] (H K : 
   have hinv_card : Nat.card (((H : Set G) * (K : Set G)) : Set G) =
       Nat.card (((K : Set G) * (H : Set G)) : Set G) :=
     Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1⁻¹, by
-          rcases Set.mem_mul.mp x.2 with ⟨a, ha, b, hb, hx⟩
+      { toFun := fun x ↦ ⟨x.val⁻¹, by
+          rcases Set.mem_mul.mp x.property with ⟨a, ha, b, hb, hx⟩
           exact hx ▸ mul_inv_rev a b ▸ Set.mem_mul.mpr ⟨b⁻¹, K.inv_mem hb, a⁻¹, H.inv_mem ha, rfl⟩⟩
-        invFun := fun y ↦ ⟨y.1⁻¹, by
-          rcases Set.mem_mul.mp y.2 with ⟨b, hb, a, ha, hy⟩
+        invFun := fun y ↦ ⟨y.val⁻¹, by
+          rcases Set.mem_mul.mp y.property with ⟨b, hb, a, ha, hy⟩
           exact hy ▸ mul_inv_rev b a ▸ Set.mem_mul.mpr ⟨a⁻¹, H.inv_mem ha, b⁻¹, K.inv_mem hb, rfl⟩⟩
-        left_inv := fun x ↦ Subtype.ext (inv_inv x.1)
-        right_inv := fun y ↦ Subtype.ext (inv_inv y.1) }
+        left_inv := fun x ↦ Subtype.ext (inv_inv x.val)
+        right_inv := fun y ↦ Subtype.ext (inv_inv y.val) }
   rw [hset, hinv_card, Subgroup.card_mul_eq_card_subgroup_mul_card_quotient H (K : Set G),
     Nat.mul_div_cancel_left _ Nat.card_pos]
   have hbi : Function.Bijective (fun q : ((↑) : G → G ⧸ H) '' (K : Set G) ↦
-      (⟨(H : Set G) * {q.1.out⁻¹}, by
-        rcases q.2 with ⟨k, hk, hkq⟩
-        have hrel : k⁻¹ * q.1.out ∈ H := by rw [← QuotientGroup.eq, hkq, QuotientGroup.out_eq']
+      (⟨(H : Set G) * {q.val.out⁻¹}, by
+        rcases q.property with ⟨k, hk, hkq⟩
+        have hrel : k⁻¹ * q.val.out ∈ H := by rw [← QuotientGroup.eq, hkq, QuotientGroup.out_eq']
         refine ⟨k⁻¹, K.inv_mem hk, (rightCoset_eq_of_mem ?_).symm⟩
         rw [mem_mul_singleton_iff, inv_inv]; exact hrel⟩ :
         ↥((fun k : G ↦ (H : Set G) * {k}) '' (K : Set G)))) := by
     refine ⟨fun q₁ q₂ heq ↦ ?_, fun ⟨_, ⟨k, hk, rfl⟩⟩ ↦ ?_⟩
-    · have hset_eq : (H : Set G) * {q₁.1.out⁻¹} = (H : Set G) * {q₂.1.out⁻¹} :=
+    · have hset_eq : (H : Set G) * {q₁.val.out⁻¹} = (H : Set G) * {q₂.val.out⁻¹} :=
         congrArg Subtype.val heq
-      have hmem : q₁.1.out⁻¹ ∈ (H : Set G) * {q₂.1.out⁻¹} := by
+      have hmem : q₁.val.out⁻¹ ∈ (H : Set G) * {q₂.val.out⁻¹} := by
         rw [← hset_eq, mem_mul_singleton_iff]; simp
       rw [mem_mul_singleton_iff, inv_inv] at hmem; refine Subtype.ext ?_
-      rw [← QuotientGroup.out_eq' q₁.1, ← QuotientGroup.out_eq' q₂.1, QuotientGroup.eq]; exact hmem
+      rw [← QuotientGroup.out_eq' q₁.val, ← QuotientGroup.out_eq' q₂.val, QuotientGroup.eq]; exact
+          hmem
     · refine ⟨⟨((k⁻¹ : G) : G ⧸ H), ⟨k⁻¹, K.inv_mem hk, rfl⟩⟩, Subtype.ext ?_⟩
       have hrel : k * (((k⁻¹ : G) : G ⧸ H)).out ∈ H := by
         simpa [inv_inv] using QuotientGroup.eq.mp (QuotientGroup.out_eq' ((k⁻¹ : G) : G ⧸ H)).symm
@@ -258,18 +264,18 @@ theorem natCard_mul_div_eq_natCard_leftCosets_inter_nonempty [Finite G] (H K : S
   rw [hset, Subgroup.card_mul_eq_card_subgroup_mul_card_quotient H (K : Set G),
     Nat.mul_div_cancel_left _ Nat.card_pos]
   have hbi : Function.Bijective (fun q : ((↑) : G → G ⧸ H) '' (K : Set G) ↦
-      (⟨{q.1.out} * (H : Set G), by
-        rcases q.2 with ⟨k, hk, hkq⟩
-        have hrel : k⁻¹ * q.1.out ∈ H := by rw [← QuotientGroup.eq, hkq, QuotientGroup.out_eq']
+      (⟨{q.val.out} * (H : Set G), by
+        rcases q.property with ⟨k, hk, hkq⟩
+        have hrel : k⁻¹ * q.val.out ∈ H := by rw [← QuotientGroup.eq, hkq, QuotientGroup.out_eq']
         refine ⟨k, hk, leftCoset_eq_of_mem ?_⟩; rw [mem_singleton_mul_iff]; exact hrel⟩ :
         ↥((fun k : G ↦ {k} * (H : Set G)) '' (K : Set G)))) := by
     refine ⟨fun q₁ q₂ heq ↦ ?_, fun ⟨_, ⟨k, hk, rfl⟩⟩ ↦ ?_⟩
-    · have hset_eq : ({q₁.1.out} : Set G) * (H : Set G) = {q₂.1.out} * (H : Set G) :=
+    · have hset_eq : ({q₁.val.out} : Set G) * (H : Set G) = {q₂.val.out} * (H : Set G) :=
         congrArg Subtype.val heq
-      have hmem : q₁.1.out ∈ ({q₂.1.out} : Set G) * (H : Set G) := by
+      have hmem : q₁.val.out ∈ ({q₂.val.out} : Set G) * (H : Set G) := by
         rw [← hset_eq, mem_singleton_mul_iff]; simp
       rw [mem_singleton_mul_iff] at hmem; refine Subtype.ext ?_
-      rw [← QuotientGroup.out_eq' q₁.1, ← QuotientGroup.out_eq' q₂.1, QuotientGroup.eq]
+      rw [← QuotientGroup.out_eq' q₁.val, ← QuotientGroup.out_eq' q₂.val, QuotientGroup.eq]
       simpa using H.inv_mem hmem
     · refine ⟨⟨(k : G ⧸ H), ⟨k, hk, rfl⟩⟩, Subtype.ext ?_⟩
       have hrel : k⁻¹ * ((k : G ⧸ H)).out ∈ H := by rw [← QuotientGroup.eq, QuotientGroup.out_eq']
@@ -361,7 +367,7 @@ theorem mem_biInf_of_isIrredundantLeftCosetCover_one {s : Finset ι} {H : ι →
               rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card, hcard_inf_eq]⟩
         have hX_le : X ≤ H i := fun z hz ↦ by
           obtain ⟨w, hw⟩ := hbij.2 ⟨z, hz⟩
-          have hwz : (w : G) = z := congrArg Subtype.val hw; exact hwz ▸ w.2.1
+          have hwz : (w : G) = z := congrArg Subtype.val hw; exact hwz ▸ w.property.1
         exact (Finset.mem_filter.mp hi).2 hX_le
       exact Nat.pow_le_pow_right hp.pos (Nat.le_sub_one_of_lt hr_lt)
   have hcoset_ncard : (({g} : Set G) * (X : Set G)).ncard = p ^ m := by

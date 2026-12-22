@@ -55,6 +55,11 @@ Analytic and probabilistic infrastructure for centered unit-rate Poisson random 
   `ProbabilityTheory.excursionSuffixHitProb_le_janson`,
   `ProbabilityTheory.map_pi_eq_poissonPiMeasure`,
   `ProbabilityTheory.prob_cond_excursion_centeredPoissonWalk_eq`.
+
+## References
+
+* Etienne Bellin, *Asymptotic behaviour of the first positions of uniform parking functions*,
+  arXiv:2108.08661 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -275,7 +280,7 @@ private lemma poissonMeasure_real_singleton_self_le_inv_sqrt_two_pi {r : ℕ} (h
           mul_le_mul_of_nonneg_left hexp_ge hmain_pos.le
       _ ≤ (r.factorial : ℝ) := hrob.le
   have hpow_eq : Real.exp (-(r : ℝ)) * (r : ℝ) ^ r = ((r : ℝ) / Real.exp 1) ^ r := by
-    rw [div_pow, ← Real.exp_nat_mul, mul_one, Real.exp_neg, div_eq_inv_mul]
+    rw [div_pow, ← Real.exp_natCast_mul, mul_one, Real.exp_neg, div_eq_inv_mul]
   rw [hpow_eq, div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos r)),
     inv_mul_eq_div, le_div_iff₀' (Real.sqrt_pos.mpr (by positivity))]
   exact hfac_ge
@@ -503,8 +508,7 @@ theorem integral_sub_pow_four_poissonMeasure_le {r : ℕ} (hr : 1 ≤ r) :
   let μ := poissonMeasure (r : ℝ≥0)
   have hint_pow : ∀ m : ℕ, Integrable (fun k : ℕ ↦ (k : ℝ) ^ m) μ := fun m ↦ by
     simpa [Real.rpow_natCast] using
-      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (r : ℝ≥0) (p := (m : ℝ))
-        (Nat.cast_nonneg m)
+      TauCeti.Probability.integrable_natCast_rpow_poissonMeasure (r : ℝ≥0) (m : ℝ)
   have hint_desc : ∀ m : ℕ, Integrable (fun k : ℕ ↦ (k.descFactorial m : ℝ)) μ := fun m ↦ by
     refine (hint_pow m).mono' (Measurable.of_discrete.aestronglyMeasurable) ?_
     filter_upwards with k
@@ -605,20 +609,20 @@ theorem measurable_centeredPoissonWalk {Ω : Type*} [MeasurableSpace Ω] {n : �
 
 private lemma walkPrefixSum_nat_sub_one_eq {m : ℕ} (c : Fin m → ℕ) {k : ℕ} (hk : k ≤ m) :
     walkPrefixSum (fun r : Fin m ↦ (c r : ℤ) - 1) k =
-      ((∑ r : Fin m with r.1 < k, c r : ℕ) : ℤ) - (k : ℤ) := by
+      ((∑ r : Fin m with r.val < k, c r : ℕ) : ℤ) - (k : ℤ) := by
   rw [walkPrefixSum_def]
-  have hsum1 : (∑ r : Fin m, if r.1 < k then ((c r : ℤ) - 1) else 0) =
-      (∑ r : Fin m, if r.1 < k then (c r : ℤ) else 0) -
-        (∑ r : Fin m, if r.1 < k then (1 : ℤ) else 0) := by
+  have hsum1 : (∑ r : Fin m, if r.val < k then ((c r : ℤ) - 1) else 0) =
+      (∑ r : Fin m, if r.val < k then (c r : ℤ) else 0) -
+        (∑ r : Fin m, if r.val < k then (1 : ℤ) else 0) := by
     rw [sub_eq_add_neg, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
     split_ifs <;> ring
-  have hsum2 : (∑ r : Fin m, if r.1 < k then (c r : ℤ) else 0) =
-      ((∑ r : Fin m with r.1 < k, c r : ℕ) : ℤ) := by
+  have hsum2 : (∑ r : Fin m, if r.val < k then (c r : ℤ) else 0) =
+      ((∑ r : Fin m with r.val < k, c r : ℕ) : ℤ) := by
     rw [Nat.cast_sum, ← Finset.sum_filter]
-  have hsum3 : (∑ r : Fin m, if r.1 < k then (1 : ℤ) else 0) = (k : ℤ) := by
+  have hsum3 : (∑ r : Fin m, if r.val < k then (1 : ℤ) else 0) = (k : ℤ) := by
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
-    have hfilt : (Finset.univ.filter fun r : Fin m ↦ r.1 < k) =
+    have hfilt : (Finset.univ.filter fun r : Fin m ↦ r.val < k) =
         (Finset.range k).attachFin fun j hj ↦ lt_of_lt_of_le (Finset.mem_range.mp hj) hk := by
       ext r; simp [Finset.mem_range]
     rw [hfilt, Finset.card_attachFin, Finset.card_range]
@@ -634,9 +638,9 @@ private lemma excursionEvent_iff_isFirstHitNeg_one {Ω : Type*} {n : ℕ}
     refine ⟨fun k hk1 hkn ↦ ?_, ?_⟩
     · have hk1' : k - 1 < n := by omega
       have hb := hbal ⟨k - 1, hk1'⟩
-      have hidx : (⟨k - 1, hk1'⟩ : Fin n).1 + 1 = k := by simp; omega
+      have hidx : (⟨k - 1, hk1'⟩ : Fin n).val + 1 = k := by simp; omega
       rw [hidx] at hb
-      have hfilt_eq : (Finset.univ.filter fun r : Fin (n + 1) ↦ r.1 < k) =
+      have hfilt_eq : (Finset.univ.filter fun r : Fin (n + 1) ↦ r.val < k) =
           Finset.univ.filter (· ≤ (⟨k - 1, hk1'⟩ : Fin n).castSucc) := by
         ext i
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, Fin.val_castSucc]
@@ -660,15 +664,15 @@ private lemma excursionEvent_iff_isFirstHitNeg_one {Ω : Type*} {n : ℕ}
       push_cast at htot
       linarith
     refine ⟨fun k ↦ ?_, by exact_mod_cast hsumZ⟩
-    have hkn1 : k.1 + 1 ≤ n + 1 := Nat.add_le_add_right k.isLt.le 1
-    have hp := hpre (k.1 + 1) (Nat.succ_pos k.1) (Nat.add_lt_add_right k.isLt 1)
-    have hfilt_eq : (Finset.univ.filter fun r : Fin (n + 1) ↦ r.1 < k.1 + 1) =
+    have hkn1 : k.val + 1 ≤ n + 1 := Nat.add_le_add_right k.isLt.le 1
+    have hp := hpre (k.val + 1) (Nat.succ_pos k.val) (Nat.add_lt_add_right k.isLt 1)
+    have hfilt_eq : (Finset.univ.filter fun r : Fin (n + 1) ↦ r.val < k.val + 1) =
         Finset.univ.filter (· ≤ k.castSucc) := by
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.le_def, Fin.val_castSucc]
       omega
     rw [walkPrefixSum_nat_sub_one_eq (fun r ↦ X r ω) hkn1, hfilt_eq] at hp
-    exact_mod_cast (show ((k.1 + 1 : ℕ) : ℤ) ≤
+    exact_mod_cast (show ((k.val + 1 : ℕ) : ℤ) ≤
       ((∑ i ∈ Finset.univ.filter (· ≤ k.castSucc), X i ω : ℕ) : ℤ) by linarith)
 
 /-- On `Combinatorics.excursionEvent X`, `0 ≤ centeredPoissonWalk X k ω` for all `k ≤ n`. -/
@@ -686,10 +690,10 @@ theorem centeredPoissonWalk_add_le_of_mem_excursionEvent {Ω : Type*} {n : ℕ}
     {X : Fin (n + 1) → Ω → ℕ} {ω : Ω} (hω : ω ∈ Combinatorics.excursionEvent X)
     {k : ℕ} (hk : k ≤ n) : centeredPoissonWalk X k ω + (k : ℤ) ≤ (n : ℤ) := by
   rw [centeredPoissonWalk_def, walkPrefixSum_nat_sub_one_eq _ (hk.trans (Nat.le_succ n))]
-  have hle_sum : ∑ i : Fin (n + 1) with i.1 < k, X i ω ≤ ∑ i : Fin (n + 1), X i ω :=
+  have hle_sum : ∑ i : Fin (n + 1) with i.val < k, X i ω ≤ ∑ i : Fin (n + 1), X i ω :=
     Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ ↦ Nat.zero_le _
   have htot : ∑ i : Fin (n + 1), X i ω = n := (Combinatorics.mem_excursionEvent.mp hω).2
-  have hleZ : ((∑ i : Fin (n + 1) with i.1 < k, X i ω : ℕ) : ℤ) ≤ (n : ℤ) := by
+  have hleZ : ((∑ i : Fin (n + 1) with i.val < k, X i ω : ℕ) : ℤ) ≤ (n : ℤ) := by
     exact_mod_cast hle_sum.trans_eq htot
   linarith
 
@@ -732,7 +736,7 @@ theorem poissonPiMeasure_real_singleton (m : ℕ) (c : Fin m → ℕ) :
       Real.exp (-1) / ((c i).factorial : ℝ) := fun i ↦ by
     rw [poissonMeasure_singleton, ENNReal.toReal_ofReal (by positivity)]; simp
   simp_rw [hterm, Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    ← Real.exp_nat_mul]
+    ← Real.exp_natCast_mul]
   congr 2
   ring
 
@@ -943,8 +947,8 @@ theorem nonnegPoissonBridgeProb_zero_eq (m : ℕ) :
           simpa using (Finset.mem_filter.mp hr).2⟩)
         (fun _ _ _ _ h ↦ Sum.inl.inj (finSumFinEquiv.injective h))
         (fun i hi ↦ by
-          have hilt : i.1 < m := lt_of_lt_of_le (Finset.mem_filter.mp hi).2 hj
-          refine ⟨⟨i.1, hilt⟩,
+          have hilt : i.val < m := lt_of_lt_of_le (Finset.mem_filter.mp hi).2 hj
+          refine ⟨⟨i.val, hilt⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩, ?_⟩
           ext; simp)
         (fun _ _ ↦ rfl)).symm
@@ -1179,12 +1183,12 @@ private lemma prob_excursion_and_walk_eq_pi {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k
       congr 2
       exact_mod_cast (Finset.sum_bij (fun r _ ↦ (e (finSumFinEquiv (Sum.inl r)) : Fin (n + 1)))
         (fun r hr ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-          have hval : (e (finSumFinEquiv (Sum.inl r)) : Fin (n + 1)).1 = r.1 := by simp [e]
+          have hval : (e (finSumFinEquiv (Sum.inl r)) : Fin (n + 1)).val = r.val := by simp [e]
           rw [hval]; exact (Finset.mem_filter.mp hr).2⟩)
         (fun _ _ _ _ h ↦ Sum.inl.inj (finSumFinEquiv.injective (e.injective h)))
         (fun i hi ↦ by
-          have hilt : i.1 < k := lt_of_lt_of_le (Finset.mem_filter.mp hi).2 hj
-          refine ⟨⟨i.1, hilt⟩,
+          have hilt : i.val < k := lt_of_lt_of_le (Finset.mem_filter.mp hi).2 hj
+          refine ⟨⟨i.val, hilt⟩,
             Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2⟩, ?_⟩
           ext; simp [e])
         (fun _ _ ↦ rfl)).symm
@@ -1198,35 +1202,36 @@ private lemma prob_excursion_and_walk_eq_pi {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k
         walkPrefixSum_nat_sub_one_eq _ (by omega),
         walkPrefixSum_nat_sub_one_eq _ (by omega),
         walkPrefixSum_nat_sub_one_eq _ ht]
-      have hsum_split : (∑ r : Fin (n + 1) with r.1 < k + t, c r) =
-          (∑ r : Fin (n + 1) with r.1 < k, c r) +
-            ∑ j : Fin (a + 1) with j.1 < t, c (e (finSumFinEquiv (Sum.inr j))) := by
-        have hdisj : Disjoint (Finset.univ.filter fun r : Fin (n + 1) ↦ r.1 < k)
-            (Finset.univ.filter fun r : Fin (n + 1) ↦ k ≤ r.1 ∧ r.1 < k + t) :=
+      have hsum_split : (∑ r : Fin (n + 1) with r.val < k + t, c r) =
+          (∑ r : Fin (n + 1) with r.val < k, c r) +
+            ∑ j : Fin (a + 1) with j.val < t, c (e (finSumFinEquiv (Sum.inr j))) := by
+        have hdisj : Disjoint (Finset.univ.filter fun r : Fin (n + 1) ↦ r.val < k)
+            (Finset.univ.filter fun r : Fin (n + 1) ↦ k ≤ r.val ∧ r.val < k + t) :=
           Finset.disjoint_filter.mpr fun _ _ h1 h2 ↦ by omega
-        have hunion : (Finset.univ.filter fun r : Fin (n + 1) ↦ r.1 < k + t) =
-            (Finset.univ.filter fun r : Fin (n + 1) ↦ r.1 < k) ∪
-              (Finset.univ.filter fun r : Fin (n + 1) ↦ k ≤ r.1 ∧ r.1 < k + t) := by
+        have hunion : (Finset.univ.filter fun r : Fin (n + 1) ↦ r.val < k + t) =
+            (Finset.univ.filter fun r : Fin (n + 1) ↦ r.val < k) ∪
+              (Finset.univ.filter fun r : Fin (n + 1) ↦ k ≤ r.val ∧ r.val < k + t) := by
           ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
         rw [hunion, Finset.sum_union hdisj]
         congr 1
         symm
         refine Finset.sum_bij (fun j _ ↦ (e (finSumFinEquiv (Sum.inr j)) : Fin (n + 1)))
           (fun j hj ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            have hval : (e (finSumFinEquiv (Sum.inr j)) : Fin (n + 1)).1 = k + j.1 := by simp [e]
-            have hjt : j.1 < t := (Finset.mem_filter.mp hj).2
+            have hval : (e (finSumFinEquiv (Sum.inr j)) : Fin (n + 1)).val = k + j.val := by
+                simp [e]
+            have hjt : j.val < t := (Finset.mem_filter.mp hj).2
             omega⟩)
           (fun _ _ _ _ h ↦ Sum.inr.inj (finSumFinEquiv.injective (e.injective h)))
           (fun r hr ↦ by
             have hbounds := (Finset.mem_filter.mp hr).2
-            have hjlt : r.1 - k < a + 1 := by omega
-            refine ⟨⟨r.1 - k, hjlt⟩,
+            have hjlt : r.val - k < a + 1 := by omega
+            refine ⟨⟨r.val - k, hjlt⟩,
               Finset.mem_filter.mpr ⟨Finset.mem_univ _, by dsimp; omega⟩, ?_⟩
             ext; simp [e]; omega)
           (fun _ _ ↦ rfl)
-      have hsum_splitZ : ((∑ r : Fin (n + 1) with r.1 < k + t, c r : ℕ) : ℤ) =
-          ((∑ r : Fin (n + 1) with r.1 < k, c r : ℕ) : ℤ) +
-            ((∑ j : Fin (a + 1) with j.1 < t, c (e (finSumFinEquiv (Sum.inr j))) : ℕ) : ℤ) := by
+      have hsum_splitZ : ((∑ r : Fin (n + 1) with r.val < k + t, c r : ℕ) : ℤ) =
+          ((∑ r : Fin (n + 1) with r.val < k, c r : ℕ) : ℤ) +
+            ((∑ j : Fin (a + 1) with j.val < t, c (e (finSumFinEquiv (Sum.inr j))) : ℕ) : ℤ) := by
         exact_mod_cast hsum_split
       push_cast [hsum_splitZ]
       ring

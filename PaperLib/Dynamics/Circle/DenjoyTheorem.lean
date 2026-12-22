@@ -67,6 +67,11 @@ theorem on `UnitAddCircle` ($\mathbb{S} = \mathbb{R}/\mathbb{Z}$):
   Cambridge University Press, 1995, Theorems 11.2.9 and 12.1.1.
 - M.-R. Herman, *Sur la conjugaison différentiable des difféomorphismes du cercle à des
   rotations*, Publ. Math. IHÉS 49 (1979), Ch. VI.
+
+## References
+
+* Philipp Kunde, *There is no complete numerical invariant for smooth conjugacy of circle
+  diffeomorphisms*, arXiv:2209.02137 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -898,7 +903,7 @@ private lemma wandering_arc_pairwiseDisjoint {F_homeo : ℝ ≃ₜ ℝ}
       AddCircle.coe_add, coe_intCast_eq_zero_local, add_zero]
   have hiter_zpow : ∀ m : ℕ, (⇑φ)^[m] = ⇑(φ ^ (m : ℤ)) := fun m ↦ by
     induction m with
-    | zero => ext q; simp [Homeomorph.one_apply]
+    | zero => ext q; simp
     | succ k ih =>
       ext q; rw [iterate_succ_apply', ih, Nat.cast_add, Nat.cast_one, add_comm (k : ℤ) 1,
         zpow_one_add, Homeomorph.mul_apply]
@@ -921,7 +926,7 @@ private lemma wandering_arc_pairwiseDisjoint {F_homeo : ℝ ≃ₜ ℝ}
             (φ ^ (m : ℤ)) ((φ ^ (-(m : ℤ))) (a : UnitAddCircle)) := by rw [hneg_a]
         _ = (φ ^ ((m : ℤ) + -(m : ℤ))) (a : UnitAddCircle) := by
           rw [zpow_add, Homeomorph.mul_apply]
-        _ = (a : UnitAddCircle) := by simp [Homeomorph.one_apply]
+        _ = (a : UnitAddCircle) := by simp
     have hp : IsPeriodicPt φ m (a : UnitAddCircle) := by
       rw [IsPeriodicPt, IsFixedPt, hiter_zpow m]
       exact hpos_a
@@ -1019,7 +1024,7 @@ theorem strictMono_poincareSemiconjLift_of_contDiff_two {F : ℝ → ℝ}
     let q : ℕ := convDen F_lift.translationNumber (2 * k)
     have hhom_iter : ∀ e : ℝ ≃ₜ ℝ, ∀ m : ℕ, ⇑(e ^ (m : ℤ)) = (⇑e)^[m] := fun e m ↦ by
       induction m with
-      | zero => ext z; simp [Homeomorph.one_apply]
+      | zero => ext z; simp
       | succ r ih =>
         ext z; rw [Nat.cast_add, Nat.cast_one, add_comm (r : ℤ) 1, zpow_one_add,
           Homeomorph.mul_apply, iterate_succ_apply', ih]

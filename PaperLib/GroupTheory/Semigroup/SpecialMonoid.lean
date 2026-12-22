@@ -45,6 +45,11 @@ invertible generators, and the convergent overlap-free one-relator base case).
   `SpecialMonoid.adjanCounterexample_not_isUnit_zero_and_one`,
   `SpecialMonoid.adjanCounterexample_not_isMinimalInvertible_cdd`,
   `SpecialMonoid.isConvergentSystem_singleton_of_isOverlapFree`.
+
+## References
+
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -847,15 +852,15 @@ bijective whenever `C` is a prefix code. -/
 theorem bijective_lift_of_isPrefixCode {C : Set (FreeMonoid α)} (hC : IsPrefixCode C) :
     Function.Bijective
       (FreeMonoid.lift fun c : C ↦
-        (⟨c.1, Submonoid.subset_closure c.2⟩ : Submonoid.closure C)) := by
+        (⟨c.val, Submonoid.subset_closure c.property⟩ : Submonoid.closure C)) := by
   let φ : FreeMonoid C →* Submonoid.closure C :=
-    FreeMonoid.lift fun c : C ↦ ⟨c.1, Submonoid.subset_closure c.2⟩
+    FreeMonoid.lift fun c : C ↦ ⟨c.val, Submonoid.subset_closure c.property⟩
   constructor
   · intro x y hxy
-    have hval : (FreeMonoid.lift (fun c : C ↦ c.1) x : FreeMonoid α) =
-        FreeMonoid.lift (fun c : C ↦ c.1) y := by
+    have hval : (FreeMonoid.lift (fun c : C ↦ c.val) x : FreeMonoid α) =
+        FreeMonoid.lift (fun c : C ↦ c.val) y := by
       have h1 : (Submonoid.subtype (Submonoid.closure C)).comp φ =
-          FreeMonoid.lift (fun c : C ↦ c.1) := by ext c; rfl
+          FreeMonoid.lift (fun c : C ↦ c.val) := by ext c; rfl
       have h2 := congrArg (Submonoid.subtype (Submonoid.closure C)) hxy
       change ((Submonoid.subtype (Submonoid.closure C)).comp φ) x =
         ((Submonoid.subtype (Submonoid.closure C)).comp φ) y at h2
@@ -863,7 +868,7 @@ theorem bijective_lift_of_isPrefixCode {C : Set (FreeMonoid α)} (hC : IsPrefixC
     suffices ∀ L₁ L₂ : List C,
         (L₁.map Subtype.val).prod = (L₂.map Subtype.val).prod → L₁ = L₂ by
       have hlift : ∀ z : FreeMonoid C,
-          FreeMonoid.lift (fun c : C ↦ c.1) z = (z.toList.map Subtype.val).prod := by
+          FreeMonoid.lift (fun c : C ↦ c.val) z = (z.toList.map Subtype.val).prod := by
         intro z; induction z with
         | one => simp
         | of c => simp
@@ -876,15 +881,15 @@ theorem bijective_lift_of_isPrefixCode {C : Set (FreeMonoid α)} (hC : IsPrefixC
       | nil => rfl
       | cons c cs =>
         simp only [List.map_nil, List.prod_nil, List.map_cons, List.prod_cons] at hprod
-        exact False.elim (hC.1 ((eq_one_of_mul_eq_one hprod.symm).1 ▸ c.2))
+        exact False.elim (hC.1 ((eq_one_of_mul_eq_one hprod.symm).1 ▸ c.property))
     | cons c₁ cs₁ ih =>
       intro L₂ hprod; cases L₂ with
       | nil =>
         simp only [List.map_nil, List.prod_nil, List.map_cons, List.prod_cons] at hprod
-        exact False.elim (hC.1 ((eq_one_of_mul_eq_one hprod).1 ▸ c₁.2))
+        exact False.elim (hC.1 ((eq_one_of_mul_eq_one hprod).1 ▸ c₁.property))
       | cons c₂ cs₂ =>
         simp only [List.map_cons, List.prod_cons] at hprod
-        have hc : c₁ = c₂ := Subtype.ext (eq_of_isPrefixCode_mul hC c₁.2 c₂.2 hprod)
+        have hc : c₁ = c₂ := Subtype.ext (eq_of_isPrefixCode_mul hC c₁.property c₂.property hprod)
         subst hc; congr 1
         exact ih cs₂ (mul_left_cancel hprod)
   · rintro ⟨w, hw⟩
@@ -900,13 +905,13 @@ homomorphism `FreeMonoid C →* Submonoid.closure C` is a monoid isomorphism. -/
 noncomputable def freeMonoidEquivOfIsPrefixCode {C : Set (FreeMonoid α)}
     (hC : IsPrefixCode C) : FreeMonoid C ≃* Submonoid.closure C :=
   MulEquiv.ofBijective
-    (FreeMonoid.lift fun c : C ↦ ⟨c.1, Submonoid.subset_closure c.2⟩)
+    (FreeMonoid.lift fun c : C ↦ ⟨c.val, Submonoid.subset_closure c.property⟩)
     (bijective_lift_of_isPrefixCode hC)
 
 @[simp, grind =]
 theorem freeMonoidEquivOfIsPrefixCode_of {C : Set (FreeMonoid α)}
     (hC : IsPrefixCode C) (c : C) :
-    (freeMonoidEquivOfIsPrefixCode hC (FreeMonoid.of c) : FreeMonoid α) = c.1 := rfl
+    (freeMonoidEquivOfIsPrefixCode hC (FreeMonoid.of c) : FreeMonoid α) = c.val := rfl
 
 /-- **Adjan's biprefix code** $B(R)$: the irreducible generating set of `adjanClosure R`. -/
 def adjanCode (R : Set (FreeMonoid α)) : Set (FreeMonoid α) := irreducibleBase (adjanClosure R)
@@ -933,7 +938,7 @@ noncomputable def freeMonoidEquivAdjanClosure (R : Set (FreeMonoid α)) :
 
 @[simp, grind =]
 theorem freeMonoidEquivAdjanClosure_of (R : Set (FreeMonoid α)) (c : adjanCode R) :
-    (freeMonoidEquivAdjanClosure R (FreeMonoid.of c) : FreeMonoid α) = c.1 := rfl
+    (freeMonoidEquivAdjanClosure R (FreeMonoid.of c) : FreeMonoid α) = c.val := rfl
 
 private lemma mem_closure_iff_exists_list {W : Set (FreeMonoid α)} {w : FreeMonoid α} :
     w ∈ Submonoid.closure W ↔ ∃ L : List (FreeMonoid α), (∀ u ∈ L, u ∈ W) ∧ L.prod = w := by

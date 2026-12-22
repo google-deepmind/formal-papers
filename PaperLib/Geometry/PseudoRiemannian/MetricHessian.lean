@@ -49,6 +49,12 @@ infrastructure for a smooth nondegenerate symmetric metric
   `PseudoRiemannian.minkowskiMetric3_metricLaplacian_witnesses`,
   `PseudoRiemannian.minkowskiMetric3_hamiltonJacobi_witnesses`, and
   `PseudoRiemannian.minkowski4_isR2FieldEq_witnesses`.
+
+## References
+
+* Konstantin Osetrin, Altair Filippov, Evgeny Osetrin, *Exact models of pure radiation in R^2
+  gravity for spatially homogeneous Shapovalov spacetimes type II*, arXiv:2012.08470 (2020)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -495,7 +501,7 @@ theorem isPseudoGeodesicCurveOn_of_isMIntegralCurveOn_lorentzGrad_on
     (hf : ContMDiffOn I 𝓘(ℝ) 2 f u) {c : ℝ} (hconst : ∀ y ∈ u, g.eikonalNorm f y = c)
     {γ : ℝ → M} {s : Set ℝ} (hs : IsOpen s) (hγu : ∀ r ∈ s, γ r ∈ u)
     (hγ : IsMIntegralCurveOn γ (lorentzGrad g f) s) :
-    g.IsPseudoGeodesicCurveOn γ s ∧
+    g.leviCivitaConnection.IsGeodesicOn γ s ∧
       ∀ r ∈ s, g (γ r) (curveVelocityWithin I γ s r) (curveVelocityWithin I γ s r) = c := by
   have hsu : UniqueDiffOn ℝ s := hs.uniqueDiffOn
   have hgrad_at : ∀ r ∈ s,
@@ -504,7 +510,7 @@ theorem isPseudoGeodesicCurveOn_of_isMIntegralCurveOn_lorentzGrad_on
     fun r hr ↦ g.contMDiffAt_lorentzGrad (n := 1) (by simp)
       (by simpa only [one_add_one_eq_two] using hf.contMDiffAt (hu.mem_nhds (hγu r hr)))
   have hγ2 : ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s :=
-    contMDiffOn_two_of_isMIntegralCurveOn hsu hγ hgrad_at
+    contMDiffOn_two_of_isMIntegralCurveOn hγ hgrad_at
   have hvel : ∀ r ∈ s, curveVelocityWithin I γ s r = lorentzGrad g f (γ r) := fun r hr ↦
     curveVelocityWithin_eq_of_hasMFDerivWithinAt (hγ r hr) (hsu r hr)
   refine ⟨⟨hsu, hγ2, fun r hr ↦ ?_⟩, fun r hr ↦ ?_⟩
@@ -526,7 +532,7 @@ theorem isPseudoGeodesicCurveOn_of_isMIntegralCurveOn_lorentzGrad
     [BoundarylessManifold I M] {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) {c : ℝ}
     (hconst : ∀ y, g.eikonalNorm f y = c) {γ : ℝ → M} {s : Set ℝ} (hs : IsOpen s)
     (hγ : IsMIntegralCurveOn γ (lorentzGrad g f) s) :
-    g.IsPseudoGeodesicCurveOn γ s ∧
+    g.leviCivitaConnection.IsGeodesicOn γ s ∧
       ∀ r ∈ s, g (γ r) (curveVelocityWithin I γ s r) (curveVelocityWithin I γ s r) = c :=
   g.isPseudoGeodesicCurveOn_of_isMIntegralCurveOn_lorentzGrad_on isOpen_univ hf.contMDiffOn
     (fun y _ ↦ hconst y) hs (fun _ _ ↦ mem_univ _) hγ
@@ -964,7 +970,7 @@ theorem minkowskiMetric3_metricLaplacian_witnesses (x : EuclideanSpace ℝ (Fin 
 theorem minkowskiMetric3_hamiltonJacobi_witnesses (p : EuclideanSpace ℝ (Fin 3)) :
     let e₀ : EuclideanSpace ℝ (Fin 3) := EuclideanSpace.basisFun (Fin 3) ℝ 0
     (∀ y, minkowskiMetric3.eikonalNorm (fun x ↦ x 0) y = 1) ∧
-      minkowskiMetric3.IsPseudoGeodesicCurveOn (fun t : ℝ ↦ p + t • e₀) univ ∧
+      minkowskiMetric3.leviCivitaConnection.IsGeodesicOn (fun t : ℝ ↦ p + t • e₀) univ ∧
       (∀ r : ℝ, minkowskiMetric3 (p + r • e₀)
         (curveVelocityWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) (fun t : ℝ ↦ p + t • e₀) univ r)
         (curveVelocityWithin 𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) (fun t : ℝ ↦ p + t • e₀) univ r) =

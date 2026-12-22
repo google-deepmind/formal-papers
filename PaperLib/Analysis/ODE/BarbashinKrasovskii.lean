@@ -43,6 +43,11 @@ invariance for locally Lipschitz autonomous ordinary differential equations $\do
   `ODE.isGloballyAsymptoticallyStable_planarCubicDamping`,
   `ODE.not_isCompact_sublevel_neg_id`, `ODE.isLyapunovStable_and_not_gas_zero`,
   `ODE.not_isPositivelyInvariant_nonnegOrthant_constantDrift`.
+
+## References
+
+* Manh Tuan Hoang, *Nonstandard finite difference methods preserving general quadratic Lyapunov
+  functions*, arXiv:2312.01471 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -36,6 +36,11 @@ $k_n / n \to 0$:
   step count $n - k_n - r$ and target $k_n - s$.
 - `ProbabilityTheory.binaryOffspringMeasure_sublinear_witness`: non-vacuity witness on the binary
   offspring law with $k_n = \lfloor \sqrt{n} \rfloor$.
+
+## References
+
+* Vanessa Dan, *On the degree distribution of large tentacular Bienaymé-Galton-Watson trees*,
+  arXiv:2607.14792 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -366,7 +371,7 @@ private lemma eventually_tilt_ratio_bounds (η : Measure ℕ) [IsProbabilityMeas
               pow_le_pow_left₀ (by positivity)
                 (by linarith [Real.add_one_le_exp (C_G * (k n : ℝ) / (n : ℝ) ^ 2)]) _
           _ = Real.exp (((n - k n - r : ℕ) : ℝ) * (C_G * (k n : ℝ) / (n : ℝ) ^ 2)) := by
-              rw [← Real.exp_nat_mul]
+              rw [← Real.exp_natCast_mul]
           _ ≤ Real.exp (C_G * ((k n : ℝ) / (n : ℝ))) := Real.exp_le_exp.mpr hprod
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo_lim hhi_lim
       (h_gen_bounds.mono fun _ h ↦ h.1) (h_gen_bounds.mono fun _ h ↦ h.2)
@@ -422,7 +427,7 @@ private lemma eventually_tilt_ratio_bounds (η : Measure ℕ) [IsProbabilityMeas
       calc q ^ m_exp ≤ (1 + 2 * u) ^ m_exp := pow_le_pow_left₀ hq0 hq_le m_exp
         _ ≤ Real.exp (2 * u) ^ m_exp :=
             pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp (2 * u)]) m_exp
-        _ = Real.exp ((m_exp : ℝ) * (2 * u)) := by rw [← Real.exp_nat_mul]
+        _ = Real.exp ((m_exp : ℝ) * (2 * u)) := by rw [← Real.exp_natCast_mul]
         _ ≤ Real.exp ((2 * C₁) * (((k n : ℝ) + (s_abs : ℝ)) / (n : ℝ))) := by
             rw [Real.exp_le_exp, ← h2u]
             have hm_cast : (m_exp : ℝ) ≤ (k n : ℝ) + (s_abs : ℝ) := by exact_mod_cast hm_le
@@ -444,7 +449,7 @@ private lemma eventually_tilt_ratio_bounds (η : Measure ℕ) [IsProbabilityMeas
     calc Real.exp ((-4 * C₁) * (((k n : ℝ) + (s_abs : ℝ)) / (n : ℝ)))
         = Real.exp (((k n + s_abs : ℕ) : ℝ) * (-4 * u)) := by
             congr 1; dsimp [u]; push_cast; ring
-      _ = Real.exp (-4 * u) ^ (k n + s_abs) := by rw [Real.exp_nat_mul]
+      _ = Real.exp (-4 * u) ^ (k n + s_abs) := by rw [Real.exp_natCast_mul]
       _ ≤ (1 - 2 * u) ^ (k n + s_abs) := pow_le_pow_left₀ (Real.exp_nonneg _) hexp_le_sub _
       _ ≤ (b n / b_r n) ^ (k n + s_abs) := pow_le_pow_left₀ (by linarith) hinv_lo _
   exact ⟨h_gen_asymp, hev_b.mono fun _ h ↦ h.1,

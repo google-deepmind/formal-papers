@@ -47,6 +47,11 @@ Lazarovich double-coset Euler-characteristic criterion for multi-ended splitting
   `TauCeti.GTree.isFiniteIndexRigid_of_eulerChar_ne_zero`,
   `Group.HasMultiEndedHyperbolicRigidity`, `Group.hasMultiEndedHyperbolicRigidity_def`,
   `Group.hasMultiEndedHyperbolicRigidity_iff`, `Group.isFiniteIndexRigid_of_oneEnded_case`.
+
+## References
+
+* Nir Lazarovich, *Finite index rigidity of hyperbolic groups*, arXiv:2302.04484 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -129,8 +134,8 @@ theorem not_isFiniteIndexRigid_multiplicative_int : ¬ IsFiniteIndexRigid (Multi
           rw [toAdd_mul, toAdd_inv, toAdd_ofAdd]; omega)⟩
     exact Nat.card_pos.ne'
   let e : (⊤ : Subgroup (Multiplicative ℤ)) ≃* H :=
-    { toFun := fun x ↦ ⟨Multiplicative.ofAdd (2 * Multiplicative.toAdd x.1), ⟨_, rfl⟩⟩
-      invFun := fun y ↦ ⟨Multiplicative.ofAdd (Multiplicative.toAdd y.1 / 2), trivial⟩
+    { toFun := fun x ↦ ⟨Multiplicative.ofAdd (2 * Multiplicative.toAdd x.val), ⟨_, rfl⟩⟩
+      invFun := fun y ↦ ⟨Multiplicative.ofAdd (Multiplicative.toAdd y.val / 2), trivial⟩
       left_inv := fun ⟨_, _⟩ ↦ Subtype.ext (Multiplicative.toAdd.injective (by simp))
       right_inv := fun ⟨_, ⟨k, hk⟩⟩ ↦ Subtype.ext (Multiplicative.toAdd.injective (by simp [hk]))
       map_mul' := fun ⟨_, _⟩ ⟨_, _⟩ ↦ Subtype.ext (Multiplicative.toAdd.injective (by simp; ring)) }
@@ -193,7 +198,7 @@ private lemma bootSeqA_one {G : Type*} [Group G] (A B : Subgroup G) (φ : A ≃*
 private lemma bootSeqB_one {G : Type*} [Group G] (A B : Subgroup G) (φ : A ≃* B) :
     bootSeqB A B φ 1 = B := SetLike.ext fun g ↦ by
   simp only [bootSeqB, Subgroup.mem_map, Subgroup.mem_subgroupOf, Subgroup.mem_top, true_and]
-  exact ⟨fun ⟨y, _, h⟩ ↦ h ▸ y.2, fun h ↦ ⟨⟨g, h⟩, ⟨φ.symm ⟨g, h⟩, by simp⟩, rfl⟩⟩
+  exact ⟨fun ⟨y, _, h⟩ ↦ h ▸ y.property, fun h ↦ ⟨⟨g, h⟩, ⟨φ.symm ⟨g, h⟩, by simp⟩, rfl⟩⟩
 
 private lemma bootSeqA_antitone_step {G : Type*} [Group G] (A B : Subgroup G) (φ : A ≃* B) :
     ∀ n : ℕ, bootSeqA A B φ (n + 1) ≤ bootSeqA A B φ n
@@ -243,14 +248,15 @@ private lemma bootSeq_mem_iff {G : Type*} [Group G] (A B : Subgroup G) (φ : A �
 private noncomputable def bootGridEquiv {G : Type*} [Group G] (A B : Subgroup G) (φ : A ≃* B)
     (i j : ℕ) : ↥(bootSeqA A B φ (i + 1) ⊓ bootSeqB A B φ j) ≃*
       ↥(bootSeqA A B φ i ⊓ bootSeqB A B φ (j + 1)) where
-  toFun x := ⟨(φ ⟨x.1, Subgroup.map_subtype_le _ x.2.1⟩ : G),
-    (bootSeq_mem_iff A B φ i j ⟨x.1, Subgroup.map_subtype_le _ x.2.1⟩).mp x.2⟩
-  invFun y := ⟨(φ.symm ⟨y.1, Subgroup.map_subtype_le _ y.2.2⟩ : G),
-    (bootSeq_mem_iff A B φ i j (φ.symm ⟨y.1, Subgroup.map_subtype_le _ y.2.2⟩)).mpr (by simp)⟩
+  toFun x := ⟨(φ ⟨x.val, Subgroup.map_subtype_le _ x.property.1⟩ : G),
+    (bootSeq_mem_iff A B φ i j ⟨x.val, Subgroup.map_subtype_le _ x.property.1⟩).mp x.property⟩
+  invFun y := ⟨(φ.symm ⟨y.val, Subgroup.map_subtype_le _ y.property.2⟩ : G),
+    (bootSeq_mem_iff A B φ i j (φ.symm ⟨y.val, Subgroup.map_subtype_le _ y.property.2⟩)).mpr
+        (by simp)⟩
   left_inv _ := Subtype.ext (by simp); right_inv _ := Subtype.ext (by simp)
   map_mul' x₁ x₂ := Subtype.ext (by
-    change (φ (⟨x₁.1, Subgroup.map_subtype_le _ x₁.2.1⟩ *
-      ⟨x₂.1, Subgroup.map_subtype_le _ x₂.2.1⟩) : G) = _; rw [map_mul]; rfl)
+    change (φ (⟨x₁.val, Subgroup.map_subtype_le _ x₁.property.1⟩ *
+      ⟨x₂.val, Subgroup.map_subtype_le _ x₂.property.1⟩) : G) = _; rw [map_mul]; rfl)
 
 private lemma relIndex_eq_of_mulEquiv_subgroups {G : Type*} [Group G] {K₁ K₂ L₁ L₂ : Subgroup G}
     (e : K₁ ≃* L₁) (he : ∀ x : K₁, (x : G) ∈ K₂ ↔ (e x : G) ∈ L₂) :
@@ -281,7 +287,7 @@ private lemma exists_mulEquiv_index_gt_mul_of_lt {G : Type*} [Group G] {A B : Su
     | zero => intro j; rw [bootSeqA_one, bootSeqA, top_inf_eq, zero_add]
     | succ i ih =>
       intro j; rw [relIndex_eq_of_mulEquiv_subgroups (bootGridEquiv A B φ i j) fun x ↦
-        bootSeq_mem_iff A B φ (i + 1) j ⟨x.1, Subgroup.map_subtype_le _ x.2.1⟩, ih (j + 1)]
+        bootSeq_mem_iff A B φ (i + 1) j ⟨x.val, Subgroup.map_subtype_le _ x.property.1⟩, ih (j + 1)]
       congr 1; omega
   have hb_eq : ∀ i j, (bootSeqA A B φ i ⊓ bootSeqB A B φ (j + 1)).relIndex
       (bootSeqA A B φ i ⊓ bootSeqB A B φ j) = b (i + j) := fun i ↦ by
@@ -289,7 +295,7 @@ private lemma exists_mulEquiv_index_gt_mul_of_lt {G : Type*} [Group G] {A B : Su
     | zero => intro j; simp [b, bootSeqA]
     | succ i ih =>
       intro j; rw [relIndex_eq_of_mulEquiv_subgroups (bootGridEquiv A B φ i j) fun x ↦
-        bootSeq_mem_iff A B φ i (j + 1) ⟨x.1, Subgroup.map_subtype_le _ x.2.1⟩, ih (j + 1)]
+        bootSeq_mem_iff A B φ i (j + 1) ⟨x.val, Subgroup.map_subtype_le _ x.property.1⟩, ih (j + 1)]
       congr 1; omega
   have hA_fi := bootSeqA_finiteIndex hA φ; have hB_fi := bootSeqB_finiteIndex hB φ
   have hfiA : ∀ k, A.IsFiniteRelIndex (bootSeqB A B φ k) := fun _ ↦
@@ -384,27 +390,28 @@ def FiniteIndexSubgroup (G : Type u) [Group G] : Type u := {H : Subgroup G // H.
 namespace FiniteIndexSubgroup
 variable {G : Type u} [Group G]
 /-- Extensionality for `Group.FiniteIndexSubgroup`. -/
-@[ext] theorem ext {H₁ H₂ : FiniteIndexSubgroup G} (h : H₁.1 = H₂.1) : H₁ = H₂ := Subtype.ext h
+@[ext] theorem ext {H₁ H₂ : FiniteIndexSubgroup G} (h : H₁.val = H₂.val) : H₁ = H₂ := Subtype.ext h
 
 instance instPartialOrder : PartialOrder (FiniteIndexSubgroup G) := Subtype.partialOrder _
 
 /-- Order characterization for `Group.FiniteIndexSubgroup`. -/
-@[simp, grind =] theorem le_iff {H₁ H₂ : FiniteIndexSubgroup G} : H₁ ≤ H₂ ↔ H₁.1 ≤ H₂.1 := Iff.rfl
+@[simp, grind =] theorem le_iff {H₁ H₂ : FiniteIndexSubgroup G} : H₁ ≤ H₂ ↔ H₁.val ≤ H₂.val :=
+    Iff.rfl
 
 instance instSemilatticeInf : SemilatticeInf (FiniteIndexSubgroup G) where
-  inf H₁ H₂ := ⟨H₁.1 ⊓ H₂.1, let _ := H₁.2; let _ := H₂.2; inferInstance⟩
-  inf_le_left H₁ H₂ := inf_le_left (α := Subgroup G) (a := H₁.1) (b := H₂.1)
-  inf_le_right H₁ H₂ := inf_le_right (α := Subgroup G) (a := H₁.1) (b := H₂.1)
+  inf H₁ H₂ := ⟨H₁.val ⊓ H₂.val, let _ := H₁.property; let _ := H₂.property; inferInstance⟩
+  inf_le_left H₁ H₂ := inf_le_left (α := Subgroup G) (a := H₁.val) (b := H₂.val)
+  inf_le_right H₁ H₂ := inf_le_right (α := Subgroup G) (a := H₁.val) (b := H₂.val)
   le_inf _ _ _ h₁ h₂ := le_inf (α := Subgroup G) h₁ h₂
 
 /-- The underlying subgroup of `H₁ ⊓ H₂` in `Group.FiniteIndexSubgroup G`. -/
-@[simp] theorem coe_inf (H₁ H₂ : FiniteIndexSubgroup G) : (H₁ ⊓ H₂).1 = H₁.1 ⊓ H₂.1 := rfl
+@[simp] theorem coe_inf (H₁ H₂ : FiniteIndexSubgroup G) : (H₁ ⊓ H₂).val = H₁.val ⊓ H₂.val := rfl
 
 instance instOrderTop : OrderTop (FiniteIndexSubgroup G) where
-  top := ⟨⊤, inferInstance⟩; le_top H := le_top (a := H.1)
+  top := ⟨⊤, inferInstance⟩; le_top H := le_top (a := H.val)
 
 /-- The underlying subgroup of `⊤` in `Group.FiniteIndexSubgroup G`. -/
-@[simp] theorem coe_top : (⊤ : FiniteIndexSubgroup G).1 = ⊤ := rfl
+@[simp] theorem coe_top : (⊤ : FiniteIndexSubgroup G).val = ⊤ := rfl
 
 instance instNonempty : Nonempty (FiniteIndexSubgroup G) := ⟨⊤⟩
 end FiniteIndexSubgroup
@@ -415,12 +422,12 @@ $\underline{c}(G) := \liminf_{H \le G,\, [G : H] < \infty} c(H) / [G : H]$ over
 noncomputable def reznikovLiminf (c : ∀ (Q : Type u) [Group Q], ℝ≥0∞)
     (G : Type u) [Group G] : ℝ≥0∞ :=
   Filter.liminf (fun H : (FiniteIndexSubgroup G)ᵒᵈ ↦
-    c (OrderDual.ofDual H).1 / ((OrderDual.ofDual H).1.index : ℝ≥0∞)) Filter.atTop
+    c (OrderDual.ofDual H).val / ((OrderDual.ofDual H).val.index : ℝ≥0∞)) Filter.atTop
 
 /-- Definitional unfolding of `Group.reznikovLiminf`. -/
 theorem reznikovLiminf_def (c : ∀ (Q : Type u) [Group Q], ℝ≥0∞) (G : Type u) [Group G] :
     reznikovLiminf c G = Filter.liminf (fun H : (FiniteIndexSubgroup G)ᵒᵈ ↦
-      c (OrderDual.ofDual H).1 / ((OrderDual.ofDual H).1.index : ℝ≥0∞)) Filter.atTop := rfl
+      c (OrderDual.ofDual H).val / ((OrderDual.ofDual H).val.index : ℝ≥0∞)) Filter.atTop := rfl
 
 private lemma reznikovLiminf_congr {c : ∀ (Q : Type u) [Group Q], ℝ≥0∞}
     (hc : ∀ {Q₁ Q₂ : Type u} [Group Q₁] [Group Q₂], (Q₁ ≃* Q₂) → c Q₁ = c Q₂)
@@ -428,8 +435,8 @@ private lemma reznikovLiminf_congr {c : ∀ (Q : Type u) [Group Q], ℝ≥0∞}
     reznikovLiminf c G = reznikovLiminf c G' := by
   let iso : FiniteIndexSubgroup G ≃o FiniteIndexSubgroup G' :=
     { toFun := fun H ↦
-        ⟨H.1.map e.toMonoidHom, ⟨by rw [index_map_mulEquiv]; exact H.2.index_ne_zero⟩⟩
-      invFun := fun K ↦ ⟨K.1.comap e.toMonoidHom, let _ := K.2; inferInstance⟩
+        ⟨H.val.map e.toMonoidHom, ⟨by rw [index_map_mulEquiv]; exact H.property.index_ne_zero⟩⟩
+      invFun := fun K ↦ ⟨K.val.comap e.toMonoidHom, let _ := K.property; inferInstance⟩
       left_inv := fun _ ↦
         FiniteIndexSubgroup.ext (Subgroup.comap_map_eq_self_of_injective e.injective _)
       right_inv := fun _ ↦
@@ -440,7 +447,7 @@ private lemma reznikovLiminf_congr {c : ∀ (Q : Type u) [Group Q], ℝ≥0∞}
   rw [reznikovLiminf_def, reznikovLiminf_def]
   conv_rhs => rw [← iso.dual.map_atTop, Filter.liminf, Filter.map_map]
   change Filter.liminf _ Filter.atTop = Filter.liminf _ Filter.atTop; congr 1; ext H
-  let H' : Subgroup G := (OrderDual.ofDual H).1
+  let H' : Subgroup G := (OrderDual.ofDual H).val
   have hcoe : H'.map (e : G →* G') = H'.map e.toMonoidHom := by ext x; simp
   have hmap_eq := hc (e.subgroupMap H'); rw [hcoe] at hmap_eq
   change c H' / (H'.index : ℝ≥0∞) = c (H'.map e.toMonoidHom) / ((H'.map e.toMonoidHom).index : ℝ≥0∞)
@@ -468,23 +475,23 @@ theorem reznikovLiminf_subgroup {c : ∀ (Q : Type u) [Group Q], ℝ≥0∞}
       rw [Subgroup.comap_map_eq_self_of_injective H.subtype_injective]
     rw [← Subgroup.relIndex_mul_index (Subgroup.map_subtype_le _), hrel]
   let ι : (FiniteIndexSubgroup H)ᵒᵈ → (FiniteIndexSubgroup G)ᵒᵈ := fun L ↦
-    let hL : (OrderDual.ofDual L).1.FiniteIndex := (OrderDual.ofDual L).2
-    OrderDual.toDual ⟨(OrderDual.ofDual L).1.map H.subtype,
+    let hL : (OrderDual.ofDual L).val.FiniteIndex := (OrderDual.ofDual L).property
+    OrderDual.toDual ⟨(OrderDual.ofDual L).val.map H.subtype,
       ⟨by rw [idxMap]; exact mul_ne_zero hL.index_ne_zero Subgroup.FiniteIndex.index_ne_zero⟩⟩
   have hmap : Filter.map ι Filter.atTop = Filter.atTop := by
     refine le_antisymm ?_ ?_
     · change Filter.Tendsto ι Filter.atTop Filter.atTop; rw [Filter.tendsto_atTop]; intro K₀
-      let _ := (OrderDual.ofDual K₀).2
+      let _ := (OrderDual.ofDual K₀).property
       refine Filter.eventually_atTop.mpr
-        ⟨OrderDual.toDual ⟨(OrderDual.ofDual K₀).1.subgroupOf H, inferInstance⟩, fun L hL ↦ ?_⟩
-      change (OrderDual.ofDual (ι L)).1 ≤ (OrderDual.ofDual K₀).1
+        ⟨OrderDual.toDual ⟨(OrderDual.ofDual K₀).val.subgroupOf H, inferInstance⟩, fun L hL ↦ ?_⟩
+      change (OrderDual.ofDual (ι L)).val ≤ (OrderDual.ofDual K₀).val
       exact (Subgroup.map_mono hL).trans
         ((Subgroup.subgroupOf_map_subtype _ H).le.trans inf_le_left)
     · intro S hS; obtain ⟨L₀, hL₀⟩ := Filter.mem_atTop_sets.mp (Filter.mem_map.mp hS)
       refine Filter.mem_atTop_sets.mpr ⟨ι L₀, fun K hK ↦ ?_⟩
-      let _ := (OrderDual.ofDual K).2
-      let L' : FiniteIndexSubgroup H := ⟨(OrderDual.ofDual K).1.subgroupOf H, inferInstance⟩
-      have hK_le : (OrderDual.ofDual K).1 ≤ (OrderDual.ofDual L₀).1.map H.subtype := hK
+      let _ := (OrderDual.ofDual K).property
+      let L' : FiniteIndexSubgroup H := ⟨(OrderDual.ofDual K).val.subgroupOf H, inferInstance⟩
+      have hK_le : (OrderDual.ofDual K).val ≤ (OrderDual.ofDual L₀).val.map H.subtype := hK
       have hL₀L' : L₀ ≤ OrderDual.toDual L' := fun x hx ↦
         let ⟨y, hy, hyx⟩ := Subgroup.mem_map.mp (hK_le hx); Subtype.ext hyx ▸ hy
       have hι : ι (OrderDual.toDual L') = K := OrderDual.ofDual.injective <|
@@ -494,14 +501,14 @@ theorem reznikovLiminf_subgroup {c : ∀ (Q : Type u) [Group Q], ℝ≥0∞}
   have hH0 : (H.index : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.FiniteIndex.index_ne_zero
   have hHt : (H.index : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top H.index
   have hRHS : (H.index : ℝ≥0∞) * Filter.liminf (fun K : (FiniteIndexSubgroup G)ᵒᵈ ↦
-        c (OrderDual.ofDual K).1 / ((OrderDual.ofDual K).1.index : ℝ≥0∞)) Filter.atTop =
+        c (OrderDual.ofDual K).val / ((OrderDual.ofDual K).val.index : ℝ≥0∞)) Filter.atTop =
       Filter.liminf (fun L : (FiniteIndexSubgroup H)ᵒᵈ ↦ (H.index : ℝ≥0∞) *
-        (c (OrderDual.ofDual (ι L)).1 / ((OrderDual.ofDual (ι L)).1.index : ℝ≥0∞)))
+        (c (OrderDual.ofDual (ι L)).val / ((OrderDual.ofDual (ι L)).val.index : ℝ≥0∞)))
         Filter.atTop := by
     rw [← hmap, Filter.liminf, Filter.map_map]
     exact (ENNReal.liminf_const_mul_of_ne_zero_of_ne_top hH0 hHt).symm
   rw [reznikovLiminf_def, reznikovLiminf_def, hRHS]
-  congr 1; ext L; let L' : Subgroup H := (OrderDual.ofDual L).1
+  congr 1; ext L; let L' : Subgroup H := (OrderDual.ofDual L).val
   change c L' / (L'.index : ℝ≥0∞) =
     (H.index : ℝ≥0∞) * (c (L'.map H.subtype) / ((L'.map H.subtype).index : ℝ≥0∞))
   rw [hc (L'.equivMapOfInjective H.subtype H.subtype_injective).symm, idxMap L', Nat.cast_mul,
@@ -516,9 +523,9 @@ theorem reznikovLiminf_sandwich (c : ∀ (Q : Type u) [Group Q], ℝ≥0∞)
       α * (H.index : ℝ≥0∞) ≤ c H ∧ c H ≤ β * (H.index : ℝ≥0∞)) :
     α ≤ reznikovLiminf c G ∧ reznikovLiminf c G ≤ β := by
   have hpt : ∀ H : (FiniteIndexSubgroup G)ᵒᵈ,
-      α ≤ c (OrderDual.ofDual H).1 / ((OrderDual.ofDual H).1.index : ℝ≥0∞) ∧
-        c (OrderDual.ofDual H).1 / ((OrderDual.ofDual H).1.index : ℝ≥0∞) ≤ β := fun H ↦
-    let K : Subgroup G := (OrderDual.ofDual H).1; have hK := (OrderDual.ofDual H).2
+      α ≤ c (OrderDual.ofDual H).val / ((OrderDual.ofDual H).val.index : ℝ≥0∞) ∧
+        c (OrderDual.ofDual H).val / ((OrderDual.ofDual H).val.index : ℝ≥0∞) ≤ β := fun H ↦
+    let K : Subgroup G := (OrderDual.ofDual H).val; have hK := (OrderDual.ofDual H).property
     let ⟨hlo, hhi⟩ := hbounds K
     ⟨(ENNReal.le_div_iff_mul_le (Or.inl (Nat.cast_ne_zero.mpr hK.index_ne_zero))
         (Or.inl (ENNReal.natCast_ne_top K.index))).mpr hlo, ENNReal.div_le_of_le_mul hhi⟩
@@ -964,7 +971,7 @@ theorem isNonElementaryWordHyperbolic_subgroup_iff {G : Type*} [Group G]
         have htT : t_el ∈ Tfin := Finset.mem_image.mpr
           ⟨(rep a, s, rep (a * s)), Finset.mem_product.mpr ⟨hrep_Rfin a, Finset.mem_product.mpr
             ⟨hS.finite.mem_toFinset.mpr hs, hrep_Rfin (a * s)⟩⟩,
-            by simp only [htc ▸ t_el.2, ↓reduceDIte]; exact Subtype.ext htc.symm⟩
+            by simp only [htc ▸ t_el.property, ↓reduceDIte]; exact Subtype.ext htc.symm⟩
         have htl : cayleyWordLength S_H t_el ≤ M₂ :=
           (Finset.le_sup (f := fun t : H ↦ cayleyWordLength S_H t) htT).trans (Nat.le_succ _)
         calc cayleyWordLength S_H hg_el = cayleyWordLength S_H (ha_el * t_el) := by simp [t_el]
@@ -979,7 +986,7 @@ theorem isNonElementaryWordHyperbolic_subgroup_iff {G : Type*} [Group G]
         hS.wordMetricSpace.toPseudoMetricSpace L (C₀ : ℝ) H.subtype := by
       refine ⟨⟨hL1, Nat.cast_nonneg C₀, fun h₁ h₂ ↦ ⟨?_, ?_⟩⟩, fun g ↦ ?_⟩
       · have hd := hdown _ _ (hS.mem_cayleyBall_cayleyWordLength ((h₁ : G)⁻¹ * h₂))
-        have hm : (h₁ : G)⁻¹ * (h₂ : G) ∈ H := (h₁⁻¹ * h₂).2
+        have hm : (h₁ : G)⁻¹ * (h₂ : G) ∈ H := (h₁⁻¹ * h₂).property
         rw [show (⟨((h₁ : G)⁻¹ * h₂) * (rep ((h₁ : G)⁻¹ * h₂))⁻¹, hrep_mem _⟩ : H) = h₁⁻¹ * h₂
           from Subtype.ext (by simp [rep, hm])] at hd
         have hdr : (cayleyWordDist S_H h₁ h₂ : ℝ) ≤
@@ -1034,9 +1041,9 @@ private def orbitLiftSubgroup {G X : Type*} [Group G] [MulAction G X] (H : Subgr
 
 private lemma orbitLift_rel {G X : Type*} [Group G] [MulAction G X] (H : Subgroup G) (x₀ : X)
     (o : {o : MulAction.orbitRel.Quotient H X // orbitLiftSubgroup H o = Quotient.mk'' x₀}) :
-    ∃ g : G, g • x₀ = o.1.out :=
+    ∃ g : G, g • x₀ = o.val.out :=
   MulAction.orbitRel_apply.mp
-    (Quotient.exact' (by have h := o.2; rwa [← Quotient.out_eq' o.1] at h))
+    (Quotient.exact' (by have h := o.property; rwa [← Quotient.out_eq' o.val] at h))
 
 private noncomputable def doubleCosetEquivOrbitFiber {G X : Type*} [Group G] [MulAction G X]
     (H : Subgroup G) (x₀ : X) :
@@ -1050,19 +1057,20 @@ private noncomputable def doubleCosetEquivOrbitFiber {G X : Type*} [Group G] [Mu
       change (h⁻¹ : G) • (b • x₀) = a • x₀; rw [hEq, mul_smul, mul_smul, hk', inv_smul_smul]
   invFun o := DoubleCoset.mk H (MulAction.stabilizer G x₀) (orbitLift_rel H x₀ o).choose
   left_inv q := by
-    induction q using Quotient.inductionOn' with | h g =>
+    induction q using Quotient.inductionOn with | h g =>
     let o : {o : MulAction.orbitRel.Quotient H X // orbitLiftSubgroup H o = Quotient.mk'' x₀} :=
       ⟨Quotient.mk'' (g • x₀), Quotient.sound' ⟨g, rfl⟩⟩
-    obtain ⟨h, hh⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' (Quotient.out_eq' o.1))
+    obtain ⟨h, hh⟩ := MulAction.orbitRel_apply.mp (Quotient.exact' (Quotient.out_eq' o.val))
     let g₁ := (orbitLift_rel H x₀ o).choose
-    have hg₁ : g₁ • x₀ = o.1.out := (orbitLift_rel H x₀ o).choose_spec
-    have hh' : (h : G) • (g • x₀) = o.1.out := hh
-    refine Quotient.sound' (DoubleCoset.rel_iff.mpr ⟨h.1⁻¹, H.inv_mem h.2, g₁⁻¹ * h.1 * g, ?_,
-      by change g = h.1⁻¹ * g₁ * (g₁⁻¹ * h.1 * g); group⟩)
+    have hg₁ : g₁ • x₀ = o.val.out := (orbitLift_rel H x₀ o).choose_spec
+    have hh' : (h : G) • (g • x₀) = o.val.out := hh
+    refine Quotient.sound'
+        (DoubleCoset.rel_iff.mpr ⟨h.val⁻¹, H.inv_mem h.property, g₁⁻¹ * h.val * g, ?_,
+      by change g = h.val⁻¹ * g₁ * (g₁⁻¹ * h.val * g); group⟩)
     rw [MulAction.mem_stabilizer_iff, mul_smul, mul_smul, hh', ← hg₁, inv_smul_smul]
   right_inv o := Subtype.ext <| by
     change (Quotient.mk'' ((orbitLift_rel H x₀ o).choose • x₀) : MulAction.orbitRel.Quotient H X)
-      = o.1
+      = o.val
     rw [(orbitLift_rel H x₀ o).choose_spec, Quotient.out_eq']
 
 private lemma sum_inv_card_stabilizer_doubleCoset_uncond {G X : Type*} [Group G] [MulAction G X]
@@ -1149,7 +1157,7 @@ theorem finsum_inv_cardStabilizerOnOrbit_subgroup {G X : Type*} [Group G] [MulAc
   let _ : Fintype (MulAction.orbitRel.Quotient H X) := Fintype.ofFinite _
   rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, Finset.mul_sum,
     ← Fintype.sum_equiv (Equiv.sigmaFiberEquiv (orbitLiftSubgroup H))
-      (fun s ↦ (TauCeti.cardStabilizerOnOrbit s.2.1 : ℚ)⁻¹) _ (fun _ ↦ rfl), Fintype.sum_sigma]
+      (fun s ↦ (TauCeti.cardStabilizerOnOrbit s.2.val : ℚ)⁻¹) _ (fun _ ↦ rfl), Fintype.sum_sigma]
   refine Finset.sum_congr rfl fun o₀ _ ↦ ?_
   obtain ⟨x₀, rfl⟩ := Quotient.mk''_surjective o₀; let e := doubleCosetEquivOrbitFiber H x₀
   let _ : Fintype (DoubleCoset.Quotient (H : Set G) (MulAction.stabilizer G x₀)) :=

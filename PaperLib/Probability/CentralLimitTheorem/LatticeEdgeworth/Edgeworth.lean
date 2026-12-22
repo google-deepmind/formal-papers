@@ -78,6 +78,11 @@ Reusable algebraic and analytic core for Edgeworth expansions:
   `ProbabilityTheory.norm_expDerivPoly_sub_le`,
   `ProbabilityTheory.norm_iteratedDeriv_comp_exp_sub_le`,
   `ProbabilityTheory.exists_edgeworthPoly_nontrivial_and_hermite_fourier`.
+
+## References
+
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -512,7 +517,8 @@ theorem edgeworthCharPoly_eq_sum_partition (γ : ℕ → ℝ) (ℓ : ℕ) :
       (Finset.mem_filter.mp hx).2⟩) (fun _ _ ↦ Finset.mem_univ _) ?_ ?_ ?_
   · intro x₁ _ x₂ _ heq
     have hval : (x₁.2 : Multiset ℕ) = (x₂.2 : Multiset ℕ) := congrArg Nat.Partition.parts heq
-    have hcard : x₁.1 = x₂.1 := by rw [← x₁.2.2, ← x₂.2.2]; exact congrArg Multiset.card hval
+    have hcard : x₁.1 = x₂.1 := by
+      rw [← x₁.2.property, ← x₂.2.property]; exact congrArg Multiset.card hval
     cases x₁; cases x₂; dsimp only at hcard hval; subst hcard; congr 1; exact Sym.ext hval
   · intro p _
     have hcard_le := (multiset_card_le_sum_of_pos fun r hr ↦ p.parts_pos hr).trans_eq p.parts_sum
@@ -530,7 +536,7 @@ theorem edgeworthCharPoly_eq_sum_partition (γ : ℕ → ℝ) (ℓ : ℕ) :
     have hcf : ((x.1).factorial : ℝ)⁻¹ * ((x.2 : Multiset ℕ).countPerms : ℝ) =
         ∏ r ∈ Finset.Icc 1 ℓ, (((x.2 : Multiset ℕ).count r).factorial : ℝ)⁻¹ := by
       have hc := inv_factorial_mul_countPerms (Finset.Icc 1 ℓ) (x.2 : Multiset ℕ) hxm
-      simpa [x.2.2] using hc
+      simpa [x.2.property] using hc
     have hprod_c : ((x.2 : Multiset ℕ).map c).prod =
         ∏ r ∈ Finset.Icc 1 ℓ, c r ^ (x.2 : Multiset ℕ).count r := by
       rw [Finset.prod_multiset_map_count]
@@ -1222,9 +1228,9 @@ def expDerivMvPoly : ℕ → MvPolynomial ℕ ℂ
   | 0 => 1
   | m + 1 =>
     (Finset.range (m + 1)).attach.sum fun k ↦
-      ((m.choose k.1 : ℕ) : MvPolynomial ℕ ℂ) * MvPolynomial.X k.1 * expDerivMvPoly (m - k.1)
+      ((m.choose k.val : ℕ) : MvPolynomial ℕ ℂ) * MvPolynomial.X k.val * expDerivMvPoly (m - k.val)
 termination_by m => m
-decreasing_by have hk := Finset.mem_range.mp k.2; omega
+decreasing_by have hk := Finset.mem_range.mp k.property; omega
 
 /-- Base case `expDerivMvPoly 0 = 1`. -/
 @[simp, grind =] theorem expDerivMvPoly_zero : expDerivMvPoly 0 = 1 := by rw [expDerivMvPoly]

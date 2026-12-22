@@ -35,6 +35,11 @@ three-dimensional hyperbolic (rotated second-order cone) inequalities `x ^ 2 ≤
   `PaperLib.Optimization.one_le_mul_pow_iff_hyperbolicPowerRep`.
 - **Private concrete witnesses**: positive and negative witnesses for `α = 1 / 2`, `α = 1 / 3`,
   and `α = 2`.
+
+## References
+
+* Víctor Blanco, Ricardo Gázquez, *Fairness in Maximal Covering Location Problems*,
+  arXiv:2204.06446 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

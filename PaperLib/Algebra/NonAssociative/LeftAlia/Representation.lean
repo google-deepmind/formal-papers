@@ -63,6 +63,12 @@ This module develops the representation theory, matched pairs, and semi-direct p
   `PaperLib.LeftAlia.isRepresentation_coadjoint_witnessBracketRat`,
   `PaperLib.LeftAlia.not_isRepresentation_leftMul_zero_witnessRat`,
   `PaperLib.LeftAlia.isMatchedPair_witnessRat`, `PaperLib.LeftAlia.not_isMatchedPair_incompatRat`.
+
+## References
+
+* Kang Chuangchuang, Liu Guilai, Wang Zhuo, Yu Shizhuo, *Manin triples and bialgebras of
+  Left-Alia algebras associated to invariant theory*, arXiv:2403.05339 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

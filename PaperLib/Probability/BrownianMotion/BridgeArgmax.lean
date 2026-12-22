@@ -10,7 +10,8 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Probability.Distributions.Gaussian.Cdf
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Brownian Bridge Argmax: Unique Maximizer and Non-Independence from the Supremum
@@ -63,6 +64,11 @@ standard Brownian bridge measure `stdBrownianBridgeMeasure`, and establishes tha
   `ProbabilityTheory.ae_unique_maximizer_stdBrownianBridgeMeasure`.
 * `ProbabilityTheory.not_indepFun_argmaxAbs_norm_stdBrownianBridgeMeasure`,
   `ProbabilityTheory.exists_stdBrownianBridgeMeasure_argmax_witness`.
+
+## References
+
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -218,14 +224,15 @@ private lemma isClosed_continuousArgmax_coe_le (x : ℝ) :
     IsClosed {γ : C(unitInterval, ℝ) | (continuousArgmax γ : ℝ) ≤ x} := by
   rcases lt_or_ge x 0 with hx0 | hx0
   · have hempty : {γ : C(unitInterval, ℝ) | (continuousArgmax γ : ℝ) ≤ x} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun γ hγ ↦ not_le.mpr (hx0.trans_le (continuousArgmax γ).2.1) hγ
+      Set.eq_empty_of_forall_notMem fun γ hγ ↦ not_le.mpr (hx0.trans_le
+          (continuousArgmax γ).property.1) hγ
     rw [hempty]
     exact isClosed_empty
   · rcases le_or_gt 1 x with hx1 | hx1
     · have huniv : {γ : C(unitInterval, ℝ) | (continuousArgmax γ : ℝ) ≤ x} = Set.univ := by
         ext γ
         simp only [mem_ofPred_eq, mem_univ, iff_true]
-        exact (continuousArgmax γ).2.2.trans hx1
+        exact (continuousArgmax γ).property.2.trans hx1
       rw [huniv]
       exact isClosed_univ
     · let a : unitInterval := ⟨x, hx0, hx1.le⟩
@@ -297,9 +304,10 @@ private lemma map_gluedBridgeMap :
   rfl
 
 private lemma gluedBridgeMap_apply (ω : ℕ → C(unitInterval, ℝ)) (t : unitInterval) :
-    gluedBridgeMap ω t = brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω := by
-  have ht_le : (⟨t.1, t.2.1⟩ : ℝ≥0) ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
-  have h1 : (⟨(1 : unitInterval).1, (1 : unitInterval).2.1⟩ : ℝ≥0) = 1 := by ext; simp
+    gluedBridgeMap ω t = brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩ ω := by
+  have ht_le : (⟨t.val, t.property.1⟩ : ℝ≥0) ≤ 1 :=
+      NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
+  have h1 : (⟨(1 : unitInterval).val, (1 : unitInterval).property.1⟩ : ℝ≥0) = 1 := by ext; simp
   simp only [gluedBridgeMap, Function.comp_apply, bridgeProjCLM_apply, unitIntervalRestrict_apply]
   rw [brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le, h1]
   simp; rfl
@@ -310,24 +318,24 @@ theorem ae_eval_endpoints_stdBrownianBridgeMeasure :
   have h0 : ∀ᵐ γ ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)), γ 0 = 0 := by
     have hlaw := hasLaw_eval_stdBrownianBridgeMeasure 0
     have hdir : gaussianReal 0 ⟨((0 : unitInterval) : ℝ) * (1 - ((0 : unitInterval) : ℝ)),
-        mul_nonneg (0 : unitInterval).2.1 (sub_nonneg.mpr (0 : unitInterval).2.2)⟩ =
+        mul_nonneg (0 : unitInterval).property.1 (sub_nonneg.mpr (0 : unitInterval).property.2)⟩ =
         Measure.dirac 0 := by
       calc gaussianReal 0 ⟨((0 : unitInterval) : ℝ) * (1 - ((0 : unitInterval) : ℝ)),
-            mul_nonneg (0 : unitInterval).2.1 (sub_nonneg.mpr (0 : unitInterval).2.2)⟩
+            mul_nonneg (0 : unitInterval).property.1 (sub_nonneg.mpr (0 : unitInterval).property.2)⟩
           = gaussianReal 0 0 := by
-            congr 1; apply Subtype.ext; exact (by norm_num : (0 : ℝ) * (1 - 0) = 0)
+            congr 1; apply NNReal.coe_injective; exact (by norm_num : (0 : ℝ) * (1 - 0) = 0)
         _ = Measure.dirac 0 := gaussianReal_zero_var 0
     rw [hdir] at hlaw
     exact hlaw.ae_eq_of_dirac
   have h1 : ∀ᵐ γ ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)), γ 1 = 0 := by
     have hlaw := hasLaw_eval_stdBrownianBridgeMeasure 1
     have hdir : gaussianReal 0 ⟨((1 : unitInterval) : ℝ) * (1 - ((1 : unitInterval) : ℝ)),
-        mul_nonneg (1 : unitInterval).2.1 (sub_nonneg.mpr (1 : unitInterval).2.2)⟩ =
+        mul_nonneg (1 : unitInterval).property.1 (sub_nonneg.mpr (1 : unitInterval).property.2)⟩ =
         Measure.dirac 0 := by
       calc gaussianReal 0 ⟨((1 : unitInterval) : ℝ) * (1 - ((1 : unitInterval) : ℝ)),
-            mul_nonneg (1 : unitInterval).2.1 (sub_nonneg.mpr (1 : unitInterval).2.2)⟩
+            mul_nonneg (1 : unitInterval).property.1 (sub_nonneg.mpr (1 : unitInterval).property.2)⟩
           = gaussianReal 0 0 := by
-            congr 1; apply Subtype.ext; exact (by norm_num : (1 : ℝ) * (1 - 1) = 0)
+            congr 1; apply NNReal.coe_injective; exact (by norm_num : (1 : ℝ) * (1 - 1) = 0)
         _ = Measure.dirac 0 := gaussianReal_zero_var 0
     rw [hdir] at hlaw
     exact hlaw.ae_eq_of_dirac
@@ -371,12 +379,12 @@ private lemma exists_dyadicPt_mem_ball {t : unitInterval} {ε : ℝ} (hε : 0 < 
   let k : ℕ := ⌊(t : ℝ) * ((2 ^ n : ℕ) : ℝ)⌋₊
   have hk_le : k ≤ 2 ^ n := by
     have hmul : (t : ℝ) * ((2 ^ n : ℕ) : ℝ) ≤ ((2 ^ n : ℕ) : ℝ) :=
-      mul_le_of_le_one_left hpow_pos.le t.2.2
+      mul_le_of_le_one_left hpow_pos.le t.property.2
     exact (Nat.floor_mono hmul).trans_eq (Nat.floor_natCast (2 ^ n))
   refine ⟨n, k, hk_le, ?_⟩
   have hmin : min k (2 ^ n) = k := min_eq_left hk_le
   have hlo : (k : ℝ) ≤ (t : ℝ) * ((2 ^ n : ℕ) : ℝ) :=
-    Nat.floor_le (mul_nonneg t.2.1 hpow_pos.le)
+    Nat.floor_le (mul_nonneg t.property.1 hpow_pos.le)
   have hhi : (t : ℝ) * ((2 ^ n : ℕ) : ℝ) < (k : ℝ) + 1 := Nat.lt_floor_add_one _
   have hdist : |(dyadicPt n k : ℝ) - (t : ℝ)| < 1 / ((2 ^ n : ℕ) : ℝ) := by
     simp only [dyadicPt, hmin]
@@ -395,9 +403,11 @@ theorem ae_sup_pos_stdBrownianBridgeMeasure :
   let E_bridge : ℕ → Set C(unitInterval, ℝ) :=
     fun n ↦ {γ : C(unitInterval, ℝ) | ∃ t ∈ dyadicGrid n, 0 < γ t}
   let E_br : ℕ → Set (ℕ → C(unitInterval, ℝ)) :=
-    fun n ↦ {ω | ∃ t ∈ dyadicGrid n, 0 < brownianBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω}
+    fun n ↦ {ω | ∃ t ∈ dyadicGrid n, 0 < brownianBridge 1 gluedWienerProcess ⟨t.val, t.property.1⟩
+        ω}
   let E_proj : ℕ → Set (ℕ → C(unitInterval, ℝ)) :=
-    fun n ↦ {ω | ∃ t ∈ dyadicGrid n, 0 < projectiveBridge 1 gluedWienerProcess ⟨t.1, t.2.1⟩ ω}
+    fun n ↦ {ω | ∃ t ∈ dyadicGrid n, 0 < projectiveBridge 1 gluedWienerProcess ⟨t.val,
+        t.property.1⟩ ω}
   have hE_bridge_meas (n : ℕ) : MeasurableSet (E_bridge n) := by
     have heq : E_bridge n = ⋃ t ∈ dyadicGrid n, {γ : C(unitInterval, ℝ) | 0 < γ t} := by
       ext γ; simp [E_bridge]
@@ -472,7 +482,7 @@ theorem ae_sup_pos_stdBrownianBridgeMeasure :
       ⟨(u : ℝ) / (1 + (u : ℝ)), div_nonneg hu_pos.le (by positivity),
         div_le_one_of_le₀ (by linarith) (by positivity)⟩
     have ht₀_lt_real : (t₀ : ℝ) < 1 := (div_lt_one (by positivity)).mpr (by linarith)
-    have ht₀_lt : (⟨t₀.1, t₀.2.1⟩ : ℝ≥0) < 1 := NNReal.coe_lt_coe.mp ht₀_lt_real
+    have ht₀_lt : (⟨t₀.val, t₀.property.1⟩ : ℝ≥0) < 1 := NNReal.coe_lt_coe.mp ht₀_lt_real
     have ht₀_lt_I : t₀ < 1 := Subtype.coe_lt_coe.mp ht₀_lt_real
     have harg_t₀ : (1 : ℝ) * (t₀ : ℝ) / ((1 : ℝ) - (t₀ : ℝ)) = (u : ℝ) := by
       have hsub : (1 : ℝ) - (t₀ : ℝ) = 1 / (1 + (u : ℝ)) := by
@@ -480,32 +490,32 @@ theorem ae_sup_pos_stdBrownianBridgeMeasure :
       rw [hsub]; dsimp only [t₀]; field_simp
     let g : unitInterval → ℝ := fun s ↦
       (1 - (s : ℝ)) * gluedWienerProcess (Real.toNNReal ((s : ℝ) / (1 - (s : ℝ)))) ω
-    have h_proj_g (s : unitInterval) (hs : (⟨s.1, s.2.1⟩ : ℝ≥0) < 1) :
-        projectiveBridge 1 gluedWienerProcess ⟨s.1, s.2.1⟩ ω = g s := by
-      let s_nn : ℝ≥0 := ⟨s.1, s.2.1⟩
+    have h_proj_g (s : unitInterval) (hs : (⟨s.val, s.property.1⟩ : ℝ≥0) < 1) :
+        projectiveBridge 1 gluedWienerProcess ⟨s.val, s.property.1⟩ ω = g s := by
+      let s_nn : ℝ≥0 := ⟨s.val, s.property.1⟩
       have hs' : s_nn < 1 := hs
       rw [projectiveBridge_of_lt hs']
       have harg_nn : (⟨(1 : ℝ) * (s_nn : ℝ) / ((1 : ℝ) - (s_nn : ℝ)),
-          div_nonneg (mul_nonneg zero_le_one s_nn.2)
+          div_nonneg (mul_nonneg zero_le_one s_nn.val_nonneg)
             (sub_nonneg.mpr (NNReal.coe_le_coe.mpr hs'.le))⟩ : ℝ≥0) =
           Real.toNNReal ((s : ℝ) / (1 - (s : ℝ))) := by
         apply NNReal.coe_injective
-        rw [Real.coe_toNNReal _ (div_nonneg s.2.1 (sub_nonneg.mpr s.2.2))]
+        rw [Real.coe_toNNReal _ (div_nonneg s.property.1 (sub_nonneg.mpr s.property.2))]
         exact (by ring : (1 : ℝ) * (s : ℝ) / (1 - (s : ℝ)) = (s : ℝ) / (1 - (s : ℝ)))
       dsimp only [g]
       simp only [NNReal.coe_one, div_one]
       congr 2
     have hg_at : ContinuousAt g t₀ := by
-      refine ContinuousAt.mul (continuous_const.sub continuous_subtype_val).continuousAt ?_
+      refine ContinuousAt.mul (continuous_const.sub continuous_subtypeVal).continuousAt ?_
       refine (continuous_gluedWienerProcess ω).continuousAt.comp
         (continuous_real_toNNReal.continuousAt.comp ?_)
-      exact continuous_subtype_val.continuousAt.div
-        (continuous_const.sub continuous_subtype_val).continuousAt
+      exact continuous_subtypeVal.continuousAt.div
+        (continuous_const.sub continuous_subtypeVal).continuousAt
         (sub_ne_zero.mpr (ne_of_gt ht₀_lt_real))
     have hgt₀_pos : 0 < g t₀ := by
       have hnn : Real.toNNReal ((t₀ : ℝ) / (1 - (t₀ : ℝ))) = u := by
         apply NNReal.coe_injective
-        rw [Real.coe_toNNReal _ (div_nonneg t₀.2.1 (sub_nonneg.mpr t₀.2.2))]
+        rw [Real.coe_toNNReal _ (div_nonneg t₀.property.1 (sub_nonneg.mpr t₀.property.2))]
         simpa only [one_mul] using harg_t₀
       dsimp only [g]
       rw [hnn, hu_eq, mul_one, sub_pos]
@@ -518,7 +528,7 @@ theorem ae_sup_pos_stdBrownianBridgeMeasure :
     have hmem_grid : dyadicPt n k ∈ dyadicGrid n :=
       Finset.mem_image.mpr ⟨k, Finset.mem_range.mpr (Nat.lt_succ_of_le hk_le), rfl⟩
     obtain ⟨hs_lt, hs_pos⟩ := hball (Metric.mem_ball.mpr hdist)
-    have hs_lt' : (⟨(dyadicPt n k).1, (dyadicPt n k).2.1⟩ : ℝ≥0) < 1 :=
+    have hs_lt' : (⟨(dyadicPt n k).val, (dyadicPt n k).property.1⟩ : ℝ≥0) < 1 :=
       NNReal.coe_lt_coe.mp (Subtype.coe_lt_coe.mpr hs_lt)
     exact mem_iUnion.mpr ⟨n, dyadicPt n k, hmem_grid, (h_proj_g (dyadicPt n k) hs_lt') ▸ hs_pos⟩
   have hunion_proj : stdWienerInfinitePi (⋃ n, E_proj n) = 1 :=
@@ -554,9 +564,9 @@ private lemma exists_bridge_orthog_decomp {a b c d : unitInterval}
   let ψ : C(unitInterval, ℝ) :=
     ⟨fun t ↦ min (t : ℝ) (a : ℝ) / (a : ℝ) +
         (min (t : ℝ) (b : ℝ) - min (t : ℝ) (c : ℝ)) / ((c : ℝ) - (b : ℝ)),
-      ((continuous_subtype_val.min continuous_const).div_const _).add
-        (((continuous_subtype_val.min continuous_const).sub
-          (continuous_subtype_val.min continuous_const)).div_const _)⟩
+      ((continuous_subtypeVal.min continuous_const).div_const _).add
+        (((continuous_subtypeVal.min continuous_const).sub
+          (continuous_subtypeVal.min continuous_const)).div_const _)⟩
   have hψ_ab : ∀ t ∈ Set.Icc a b, ψ t = 1 := fun t ht ↦ by
     have hat : (a : ℝ) ≤ (t : ℝ) := Subtype.coe_le_coe.mpr ht.1
     have htb : (t : ℝ) ≤ (b : ℝ) := Subtype.coe_le_coe.mpr ht.2
@@ -634,7 +644,7 @@ private lemma exists_bridge_orthog_decomp {a b c d : unitInterval}
           map_smul' r x := by simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
       exact ⟨K, L, fun γ ↦ by
         simp only [Sum.elim_inl, X, R, U, ξ, ξ1, ξ2, Pi.add_apply, L, ContinuousLinearMap.coe_mk',
-          LinearMap.coe_mk, AddHom.coe_mk, ContinuousMap.sub_apply, ContinuousMap.smul_apply,
+          LinearMap.coe_mk, AddHom.coe_mk, sub_apply, smul_apply,
           smul_eq_mul]
         dsimp only [Finset.restrict]
         ring⟩
@@ -689,7 +699,7 @@ private lemma exists_bridge_orthog_decomp {a b c d : unitInterval}
   have hU_law : HasLaw U (gaussianReal 0 v) P := by
     refine ⟨hU_cont.measurable.aemeasurable, ?_⟩
     rw [hU_gauss.map_eq_gaussianReal, hU_mean, hvar_U]
-    congr 1; exact Subtype.ext (Real.coe_toNNReal _ (inv_pos.mpr hσ2_pos).le)
+    congr 1; exact NNReal.coe_injective (Real.coe_toNNReal _ (inv_pos.mpr hσ2_pos).le)
   refine ⟨R, U, v, hv_ne, hR_cont.measurable, hU_cont.measurable, hind_RU, hU_law, ?_, ?_⟩
   · intro γ t ht; simp [R, hψ_ab t ht]
   · intro γ t ht; simp [R, hψ_cd t ht]
@@ -839,15 +849,15 @@ private abbrev RatQuad : Type :=
 
 private def ratQuadPts (q : RatQuad) :
     unitInterval × unitInterval × unitInterval × unitInterval :=
-  have h1 : (0 : ℝ) < (q.1.1 : ℝ) := by exact_mod_cast q.2.1
-  have h2 : (q.1.1 : ℝ) < (q.1.2.1 : ℝ) := by exact_mod_cast q.2.2.1
-  have h3 : (q.1.2.1 : ℝ) < (q.1.2.2.1 : ℝ) := by exact_mod_cast q.2.2.2.1
-  have h4 : (q.1.2.2.1 : ℝ) < (q.1.2.2.2 : ℝ) := by exact_mod_cast q.2.2.2.2.1
-  have h5 : (q.1.2.2.2 : ℝ) < 1 := by exact_mod_cast q.2.2.2.2.2
-  (⟨q.1.1, h1.le, (h2.trans (h3.trans (h4.trans h5))).le⟩,
-   ⟨q.1.2.1, (h1.trans h2).le, (h3.trans (h4.trans h5)).le⟩,
-   ⟨q.1.2.2.1, (h1.trans (h2.trans h3)).le, (h4.trans h5).le⟩,
-   ⟨q.1.2.2.2, (h1.trans (h2.trans (h3.trans h4))).le, h5.le⟩)
+  have h1 : (0 : ℝ) < (q.val.1 : ℝ) := by exact_mod_cast q.property.1
+  have h2 : (q.val.1 : ℝ) < (q.val.2.1 : ℝ) := by exact_mod_cast q.property.2.1
+  have h3 : (q.val.2.1 : ℝ) < (q.val.2.2.1 : ℝ) := by exact_mod_cast q.property.2.2.1
+  have h4 : (q.val.2.2.1 : ℝ) < (q.val.2.2.2 : ℝ) := by exact_mod_cast q.property.2.2.2.1
+  have h5 : (q.val.2.2.2 : ℝ) < 1 := by exact_mod_cast q.property.2.2.2.2
+  (⟨q.val.1, h1.le, (h2.trans (h3.trans (h4.trans h5))).le⟩,
+   ⟨q.val.2.1, (h1.trans h2).le, (h3.trans (h4.trans h5)).le⟩,
+   ⟨q.val.2.2.1, (h1.trans (h2.trans h3)).le, (h4.trans h5).le⟩,
+   ⟨q.val.2.2.2, (h1.trans (h2.trans (h3.trans h4))).le, h5.le⟩)
 
 private lemma exists_ratQuad_mem_Icc_of_lt {t1 t2 : unitInterval}
     (ht1 : (0 : ℝ) < t1) (hlt : t1 < t2) (ht2 : (t2 : ℝ) < 1) :
@@ -868,8 +878,9 @@ private lemma ratQuadPts_ineqs (q : RatQuad) :
     0 < (pts.1 : ℝ) ∧ (pts.1 : ℝ) < (pts.2.1 : ℝ) ∧ (pts.2.1 : ℝ) < (pts.2.2.1 : ℝ) ∧
       (pts.2.2.1 : ℝ) < (pts.2.2.2 : ℝ) ∧ (pts.2.2.2 : ℝ) < 1 := by
   dsimp only [ratQuadPts]
-  exact ⟨by exact_mod_cast q.2.1, by exact_mod_cast q.2.2.1, by exact_mod_cast q.2.2.2.1,
-    by exact_mod_cast q.2.2.2.2.1, by exact_mod_cast q.2.2.2.2.2⟩
+  exact ⟨by exact_mod_cast q.property.1, by exact_mod_cast q.property.2.1, by exact_mod_cast
+      q.property.2.2.1,
+    by exact_mod_cast q.property.2.2.2.1, by exact_mod_cast q.property.2.2.2.2⟩
 
 /-- **Almost-sure uniqueness of the absolute maximizer** under `stdBrownianBridgeMeasure`:
 for `stdBrownianBridgeMeasure`-almost every `γ`, there is a unique `t : unitInterval` with
@@ -896,10 +907,10 @@ theorem ae_unique_maximizer_abs_stdBrownianBridgeMeasure :
     · exact ⟨t, continuousArgmaxAbs γ, hlt, ht, continuousArgmaxAbs_spec γ⟩
     · exact ⟨continuousArgmaxAbs γ, t, hgt, continuousArgmaxAbs_spec γ, ht⟩
   obtain ⟨t1, t2, hlt, ht1, ht2⟩ := hpair
-  have ht1_pos : (0 : ℝ) < t1 := lt_of_le_of_ne t1.2.1 fun heq ↦ by
+  have ht1_pos : (0 : ℝ) < t1 := lt_of_le_of_ne t1.property.1 fun heq ↦ by
     have ht1z : t1 = 0 := Subtype.ext heq.symm
     rw [ht1z, h0, abs_zero] at ht1; linarith
-  have ht2_lt1 : (t2 : ℝ) < 1 := lt_of_le_of_ne t2.2.2 fun heq ↦ by
+  have ht2_lt1 : (t2 : ℝ) < 1 := lt_of_le_of_ne t2.property.2 fun heq ↦ by
     have ht2o : t2 = 1 := Subtype.ext heq
     rw [ht2o, h1, abs_zero] at ht2; linarith
   obtain ⟨q, hm1, hm2⟩ := exists_ratQuad_mem_Icc_of_lt ht1_pos hlt ht2_lt1
@@ -936,10 +947,10 @@ theorem ae_unique_maximizer_stdBrownianBridgeMeasure :
     · exact ⟨t, continuousArgmax γ, hlt, ht, continuousArgmax_spec γ⟩
     · exact ⟨continuousArgmax γ, t, hgt, continuousArgmax_spec γ, ht⟩
   obtain ⟨t1, t2, hlt, ht1, ht2⟩ := hpair
-  have ht1_pos : (0 : ℝ) < t1 := lt_of_le_of_ne t1.2.1 fun heq ↦ by
+  have ht1_pos : (0 : ℝ) < t1 := lt_of_le_of_ne t1.property.1 fun heq ↦ by
     have ht1z : t1 = 0 := Subtype.ext heq.symm
     rw [ht1z, h0] at ht1; linarith
-  have ht2_lt1 : (t2 : ℝ) < 1 := lt_of_le_of_ne t2.2.2 fun heq ↦ by
+  have ht2_lt1 : (t2 : ℝ) < 1 := lt_of_le_of_ne t2.property.2 fun heq ↦ by
     have ht2o : t2 = 1 := Subtype.ext heq
     rw [ht2o, h1] at ht2; linarith
   obtain ⟨q, hm1, hm2⟩ := exists_ratQuad_mem_Icc_of_lt ht1_pos hlt ht2_lt1
@@ -972,7 +983,7 @@ private lemma measureReal_argmaxAbs_lt_delta_pos :
     {ω | W δ ω - W δ2 ω ∈ Set.Icc (-(26 / 10)) (-(24 / 10))}
   let E3 : Set (ℕ → C(unitInterval, ℝ)) := {ω | ∀ s : ℝ≥0, s ≤ 1 - δ → |Wsh s ω| ≤ 19 / 100}
   let E3_rat : Set (ℕ → C(unitInterval, ℝ)) :=
-    ⋂ s : ratGridIcc 0 (1 - δ), {ω | |Wsh s.1 ω| ≤ 19 / 100}
+    ⋂ s : ratGridIcc 0 (1 - δ), {ω | |Wsh s.val ω| ≤ 19 / 100}
   have hδ2_le : δ2 ≤ δ := by rw [← NNReal.coe_le_coe]; norm_num [δ, δ2]
   have hWsh_bro : IsBrownianReal Wsh P0 := isBrownianReal_gluedWienerProcess.shift δ
   have hE3_ae : E3 =ᵐ[P0] E3_rat := hWsh_bro.ae_eq_rat_stay_Icc (1 - δ) (19 / 100)
@@ -990,12 +1001,12 @@ private lemma measureReal_argmaxAbs_lt_delta_pos :
   have hE123_mul : P0.real ((E1 ∩ E2) ∩ E3) = P0.real (E1 ∩ E2) * P0.real E3 := by
     have : Countable (ratGridIcc 0 (1 - δ)) := (countable_ratGridIcc 0 (1 - δ)).to_subtype
     have hind := isPreBrownianReal_gluedWienerProcess.indepFun_shift δ
-    let S_sh : Set (ℝ≥0 → ℝ) := ⋂ s : ratGridIcc 0 (1 - δ), {f | |f s.1| ≤ 19 / 100}
+    let S_sh : Set (ℝ≥0 → ℝ) := ⋂ s : ratGridIcc 0 (1 - δ), {f | |f s.val| ≤ 19 / 100}
     let S_past : Set (Set.Iic δ → ℝ) :=
       (fun g ↦ g ⟨δ2, hδ2_le⟩) ⁻¹' Set.Icc (24 / 10) (26 / 10) ∩
         (fun g ↦ g ⟨δ, le_rfl⟩ - g ⟨δ2, hδ2_le⟩) ⁻¹' Set.Icc (-(26 / 10)) (-(24 / 10))
     have hS_sh_meas : MeasurableSet S_sh := MeasurableSet.iInter fun s ↦
-      measurableSet_le (continuous_abs.measurable.comp (measurable_pi_apply s.1)) measurable_const
+      measurableSet_le (continuous_abs.measurable.comp (measurable_pi_apply s.val)) measurable_const
     have hS_past_meas : MeasurableSet S_past := by
       have hm1 : Measurable fun g : Set.Iic δ → ℝ ↦ g ⟨δ2, hδ2_le⟩ := measurable_pi_apply _
       have hm2 : Measurable fun g : Set.Iic δ → ℝ ↦ g ⟨δ, le_rfl⟩ - g ⟨δ2, hδ2_le⟩ :=
@@ -1057,9 +1068,9 @@ private lemma measureReal_argmaxAbs_lt_delta_pos :
         _ = 39 / 100 := by norm_num
     have hγ_half : (23 / 10 : ℝ) < |γ δ2_I| := by
       have hpt : γ δ2_I = W δ2 ω - (1 / 200 : ℝ) * W 1 ω := by
-        have hle : (⟨δ2_I.1, δ2_I.2.1⟩ : ℝ≥0) ≤ 1 :=
+        have hle : (⟨δ2_I.val, δ2_I.property.1⟩ : ℝ≥0) ≤ 1 :=
           NNReal.coe_le_coe.mp (by change (δ2_I : ℝ) ≤ 1; norm_num [δ2_I])
-        have hcoe : (⟨δ2_I.1, δ2_I.2.1⟩ : ℝ≥0) = δ2 := by ext; norm_num [δ2_I, δ2]
+        have hcoe : (⟨δ2_I.val, δ2_I.property.1⟩ : ℝ≥0) = δ2 := by ext; norm_num [δ2_I, δ2]
         rw [gluedBridgeMap_apply, brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) hle, hcoe]
         simp [W, δ2]
       have hW1_bound : (1 / 200 : ℝ) * W 1 ω ≤ (1 / 200 : ℝ) * (39 / 100) :=
@@ -1068,10 +1079,10 @@ private lemma measureReal_argmaxAbs_lt_delta_pos :
     have hnorm_gt : (23 / 10 : ℝ) < ‖γ‖ := hγ_half.trans_le (γ.norm_coe_le_norm δ2_I)
     have h_tail : ∀ t : unitInterval, 1 / 100 ≤ (t : ℝ) → |γ t| < ‖γ‖ := by
       intro t ht
-      let t_nn : ℝ≥0 := ⟨t.1, t.2.1⟩
+      let t_nn : ℝ≥0 := ⟨t.val, t.property.1⟩
       have ht_ge : δ ≤ t_nn :=
         NNReal.coe_le_coe.mp (by change (1 / 100 : ℝ) ≤ (t : ℝ); exact ht)
-      have ht_le1 : t_nn ≤ 1 := NNReal.coe_le_coe.mp (show t.1 ≤ 1 from t.2.2)
+      have ht_le1 : t_nn ≤ 1 := NNReal.coe_le_coe.mp (show t.val ≤ 1 from t.property.2)
       have hWs : |W t_nn ω - W δ ω| ≤ 19 / 100 := by
         simpa only [Wsh, add_tsub_cancel_of_le ht_ge] using
           h3 (t_nn - δ) (tsub_le_tsub_right ht_le1 δ)
@@ -1087,15 +1098,15 @@ private lemma measureReal_argmaxAbs_lt_delta_pos :
         rw [hpt]
         calc |W t_nn ω - (t : ℝ) * W 1 ω|
             ≤ |W t_nn ω| + |(t : ℝ) * W 1 ω| := abs_sub _ _
-          _ = |W t_nn ω| + (t : ℝ) * |W 1 ω| := by rw [abs_mul, abs_of_nonneg t.2.1]
+          _ = |W t_nn ω| + (t : ℝ) * |W 1 ω| := by rw [abs_mul, abs_of_nonneg t.property.1]
           _ ≤ 39 / 100 + 1 * (39 / 100) :=
-              add_le_add hWt_abs (mul_le_mul t.2.2 hW1_abs (abs_nonneg _) zero_le_one)
+              add_le_add hWt_abs (mul_le_mul t.property.2 hW1_abs (abs_nonneg _) zero_le_one)
           _ = 78 / 100 := by norm_num
       linarith
     by_contra hle
     exact (h_tail (continuousArgmaxAbs γ) (not_lt.mp hle)).ne (continuousArgmaxAbs_spec γ)
   have hev_meas : MeasurableSet {γ : C(unitInterval, ℝ) | (continuousArgmaxAbs γ : ℝ) < 1 / 100} :=
-    measurableSet_lt (continuous_subtype_val.measurable.comp measurable_continuousArgmaxAbs)
+    measurableSet_lt (continuous_subtypeVal.measurable.comp measurable_continuousArgmaxAbs)
       measurable_const
   refine hpos_inter.trans_le ?_
   have hle : P0.real ((E1 ∩ E2) ∩ E3) ≤
@@ -1116,7 +1127,7 @@ private lemma measureReal_argmaxAbs_lt_delta_and_lt_norm_le {C : ℝ} (hC : 0 < 
   let W := gluedWienerProcess
   have hmeas_ev : MeasurableSet
       {γ : C(unitInterval, ℝ) | (continuousArgmaxAbs γ : ℝ) < 1 / 100 ∧ C < ‖γ‖} :=
-    (measurableSet_lt (continuous_subtype_val.measurable.comp measurable_continuousArgmaxAbs)
+    (measurableSet_lt (continuous_subtypeVal.measurable.comp measurable_continuousArgmaxAbs)
       measurable_const).inter (measurableSet_lt measurable_const continuous_norm.measurable)
   rw [measureReal_def, ← map_gluedBridgeMap, Measure.map_apply measurable_gluedBridgeMap hmeas_ev,
     ← measureReal_def]
@@ -1129,7 +1140,7 @@ private lemma measureReal_argmaxAbs_lt_delta_and_lt_norm_le {C : ℝ} (hC : 0 < 
     let γ := gluedBridgeMap ω
     let t := continuousArgmaxAbs γ
     have ht_spec : |γ t| = ‖γ‖ := continuousArgmaxAbs_spec γ
-    let t_nn : ℝ≥0 := ⟨t.1, t.2.1⟩
+    let t_nn : ℝ≥0 := ⟨t.val, t.property.1⟩
     have ht_le_δ : t_nn ≤ δ := NNReal.coe_le_coe.mp (le_of_lt harg)
     have hδ_pos : 0 < δ := by rw [← NNReal.coe_pos]; norm_num [δ]
     have hδ_le1 : δ ≤ 1 := by rw [← NNReal.coe_le_coe]; norm_num [δ]
@@ -1140,7 +1151,7 @@ private lemma measureReal_argmaxAbs_lt_delta_and_lt_norm_le {C : ℝ} (hC : 0 < 
         rw [gluedBridgeMap_apply, brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) ht_le1]
         simp only [W, t_nn, NNReal.coe_one, div_one]; rfl
       have hγδ : γ δ_I = W δ ω - (1 / 100 : ℝ) * W 1 ω := by
-        have hcoe : (⟨δ_I.1, δ_I.2.1⟩ : ℝ≥0) = δ := by ext; norm_num [δ_I, δ]
+        have hcoe : (⟨δ_I.val, δ_I.property.1⟩ : ℝ≥0) = δ := by ext; norm_num [δ_I, δ]
         rw [gluedBridgeMap_apply, hcoe, brownianBridge_of_le (zero_lt_one : (0 : ℝ≥0) < 1) hδ_le1]
         simp [W, δ]
       rw [hγt, hγδ]
@@ -1151,7 +1162,7 @@ private lemma measureReal_argmaxAbs_lt_delta_and_lt_norm_le {C : ℝ} (hC : 0 < 
     have hle_max : |brownianBridge δ W t_nn ω| ≤ bridgeRunningMaxAbs δ W ω :=
       le_bridgeRunningMaxAbs_of_mem_Icc (continuous_gluedWienerProcess ω) ⟨bot_le, ht_le_δ⟩
     have hfrac_le : |(t : ℝ) / (1 / 100 : ℝ)| ≤ 1 := by
-      rw [abs_of_nonneg (div_nonneg t.2.1 (by norm_num))]
+      rw [abs_of_nonneg (div_nonneg t.property.1 (by norm_num))]
       linarith [show (t : ℝ) < 1 / 100 from harg]
     have hC_le : C < bridgeRunningMaxAbs δ W ω + |γ δ_I| := by
       calc C < |γ t| := ht_spec.symm ▸ hnorm
@@ -1176,7 +1187,8 @@ private lemma measureReal_argmaxAbs_lt_delta_and_lt_norm_le {C : ℝ} (hC : 0 < 
       rw [hδ_coe]; ring
     simpa only [E_br, hexp] using htail
   have h2 : P0.real E_pt ≤ 2 * Real.exp (-3.125 * C ^ 2) := by
-    let v : ℝ≥0 := ⟨(δ_I : ℝ) * (1 - (δ_I : ℝ)), mul_nonneg δ_I.2.1 (sub_nonneg.mpr δ_I.2.2)⟩
+    let v : ℝ≥0 := ⟨(δ_I : ℝ) * (1 -
+        (δ_I : ℝ)), mul_nonneg δ_I.property.1 (sub_nonneg.mpr δ_I.property.2)⟩
     have hv_val : (v : ℝ) = 99 / 10000 := by
       change (δ_I : ℝ) * (1 - (δ_I : ℝ)) = 99 / 10000; norm_num [δ_I]
     have hv_ne : v ≠ 0 := by rw [← NNReal.coe_ne_zero, hv_val]; norm_num
@@ -1242,7 +1254,8 @@ private lemma gaussianQ_two_mul_le_measureReal_lt_norm (C : ℝ) :
     gaussianQ (2 * C) ≤
       (stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)).real {γ | C < ‖γ‖} := by
   let thalf : unitInterval := ⟨1 / 2, by norm_num⟩
-  let v : ℝ≥0 := ⟨(thalf : ℝ) * (1 - (thalf : ℝ)), mul_nonneg thalf.2.1 (sub_nonneg.mpr thalf.2.2)⟩
+  let v : ℝ≥0 := ⟨(thalf : ℝ) * (1 -
+      (thalf : ℝ)), mul_nonneg thalf.property.1 (sub_nonneg.mpr thalf.property.2)⟩
   have hv_val : (v : ℝ) = 1 / 4 := by
     change (thalf : ℝ) * (1 - (thalf : ℝ)) = 1 / 4; norm_num [thalf]
   have hv_ne : v ≠ 0 := by rw [← NNReal.coe_ne_zero, hv_val]; norm_num
@@ -1357,7 +1370,7 @@ surely, `{continuousArgmaxAbs γ < 1 / 100}` has positive measure, and `continuo
 independent of `‖·‖`. -/
 theorem exists_stdBrownianBridgeMeasure_argmax_witness :
     Nontrivial C(unitInterval, ℝ) ∧
-      continuousArgmax ⟨fun t : unitInterval ↦ (t : ℝ), continuous_subtype_val⟩ = 1 ∧
+      continuousArgmax ⟨fun t : unitInterval ↦ (t : ℝ), continuous_subtypeVal⟩ = 1 ∧
       (∀ᵐ γ : C(unitInterval, ℝ) ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)),
         ∃! t : unitInterval, |γ t| = ‖γ‖) ∧
       (∀ᵐ γ : C(unitInterval, ℝ) ∂(stdBrownianBridgeMeasure : Measure C(unitInterval, ℝ)),
@@ -1369,11 +1382,11 @@ theorem exists_stdBrownianBridgeMeasure_argmax_witness :
   have hnt : Nontrivial C(unitInterval, ℝ) := ⟨⟨0, 1, fun h ↦ by
     have h0 := congrArg (fun f : C(unitInterval, ℝ) ↦ f 0) h; norm_num at h0⟩⟩
   have hid_argmax :
-      continuousArgmax ⟨fun t : unitInterval ↦ (t : ℝ), continuous_subtype_val⟩ = 1 := by
-    let ι : C(unitInterval, ℝ) := ⟨fun t ↦ (t : ℝ), continuous_subtype_val⟩
+      continuousArgmax ⟨fun t : unitInterval ↦ (t : ℝ), continuous_subtypeVal⟩ = 1 := by
+    let ι : C(unitInterval, ℝ) := ⟨fun t ↦ (t : ℝ), continuous_subtypeVal⟩
     have hsup : sSup (Set.range ι) = 1 := by
       refine le_antisymm (csSup_le (Set.range_nonempty ι) ?_) ?_
-      · rintro _ ⟨t, rfl⟩; exact t.2.2
+      · rintro _ ⟨t, rfl⟩; exact t.property.2
       · exact le_csSup (isCompact_range ι.continuous).bddAbove ⟨1, rfl⟩
     have hspec := continuousArgmax_spec ι
     rw [hsup] at hspec

@@ -37,6 +37,11 @@ relational and matrix Jordan schemes:
 * `AssociationScheme.isRegularRelRainbow_of_trivialRelRainbow`,
   `AssociationScheme.bipartition_finTwoNonregularRainbow`: concrete symmetric and nonregular
   witnesses.
+
+## References
+
+* Mikhail Muzychuk, Christian Pech, Andrew Woldar, *Classification of thin Jordan schemes*,
+  arXiv:2509.04068 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -189,12 +194,12 @@ private lemma degDiffInt_eq_zero_iff_isRegularRel [Fintype X] [Nonempty X] {S : 
       rw [relOutDeg, card_filter_eq_ncard_relNbhd, hn u]
     have hsum1 : ∑ u : X, relInDeg s u = Fintype.card X * n := by
       rw [← sum_relOutDeg_eq_sum_relInDeg]
-      simp [hout, Finset.sum_const, smul_eq_mul]
+      simp [hout, Finset.sum_const]
     have hsum2 : ∑ u : X, (relOutDeg s u + relInDeg s u) =
         Fintype.card X * jordanIntersectionNumber s (relTranspose s) (fullDiagRel X) := by
       simp_rw [relOutDeg_add_relInDeg hS hs, Finset.sum_const, Finset.card_univ, smul_eq_mul]
     rw [Finset.sum_add_distrib, show ∑ u : X, relOutDeg s u = Fintype.card X * n from by
-      simp [hout, Finset.sum_const, smul_eq_mul], hsum1] at hsum2
+      simp [hout, Finset.sum_const], hsum1] at hsum2
     have hcard : 0 < Fintype.card X := Fintype.card_pos
     have hkn : 2 * n = jordanIntersectionNumber s (relTranspose s) (fullDiagRel X) := by nlinarith
     have hsumx := relOutDeg_add_relInDeg hS hs x

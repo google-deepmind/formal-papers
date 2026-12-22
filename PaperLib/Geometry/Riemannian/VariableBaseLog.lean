@@ -93,6 +93,8 @@ radius `TauCeti.Manifold.injectivityRadiusAt`, and the canonical Riemannian ball
 * J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176, 2018, Ch. 6 & 10.
 * H. Karcher, *Riemannian center of mass and mollifier smoothing*, Comm. Pure Appl. Math. 30
   (1977), 509–541.
+* Meshal Abuqrais, Davide Pigoli, *A Riemannian covariance for manifold-valued data*,
+  arXiv:2410.06164 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -120,8 +122,8 @@ tangent bundle to `M × M` is a `C^∞` local diffeomorphism at every `(p, v₀)
 theorem isLocalDiffeomorphAt_prodMk_proj_riemannianExp
     {p : M} {v₀ : TangentSpace I p} (hv₀ : v₀ ∈ injectivityBall I M p) :
     IsLocalDiffeomorphAt I.tangent (I.prod I) ∞
-      (fun z : TangentBundle I M ↦ (z.proj, riemannianExp I M z.proj z.2)) ⟨p, v₀⟩ := by
-  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.2)
+      (fun z : TangentBundle I M ↦ (z.proj, riemannianExp I M z.proj z.snd)) ⟨p, v₀⟩ := by
+  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.snd)
   set e := trivializationAt E (TangentSpace I) p
   have hp_base : p ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) p
   have hp_src : (⟨p, v₀⟩ : TangentBundle I M) ∈ e.source := e.mem_source.2 hp_base
@@ -136,7 +138,7 @@ theorem isLocalDiffeomorphAt_prodMk_proj_riemannianExp
     e.isLocalDiffeomorphAt_symm hz₀_tgt
   rw [← he_symm_z₀, ← hsymm.comp_iff_right]
   set G : M × E → M × M := F ∘ e.toOpenPartialHomeomorph.symm
-  set U_exp : Set (TangentBundle I M) := {z | z.2 ∈ expDomain I M z.proj}
+  set U_exp : Set (TangentBundle I M) := {z | z.snd ∈ expDomain I M z.proj}
   set W : Set (M × E) := e.target ∩ e.toOpenPartialHomeomorph.symm ⁻¹' U_exp
   have hW_open : IsOpen W :=
     e.toOpenPartialHomeomorph.continuousOn_symm.isOpen_inter_preimage
@@ -174,7 +176,7 @@ theorem isLocalDiffeomorphAt_prodMk_proj_riemannianExp
     funext w
     have hmem : (p, w) ∈ e.target := e.mem_target.2 hp_base
     change riemannianExp I M (e.toOpenPartialHomeomorph.symm (p, w)).proj
-      (e.toOpenPartialHomeomorph.symm (p, w)).2 = riemannianExp I M p (L_fib w)
+      (e.toOpenPartialHomeomorph.symm (p, w)).snd = riemannianExp I M p (L_fib w)
     rw [← e.mk_symm hp_base w, hL_apply w]
   have hexp_loc : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) I ∞
       (riemannianExp I M p) (L_fib w₀) := by
@@ -313,9 +315,9 @@ theorem exists_mem_nhds_forall_isNormalDomain_ball_of_lt
   have hrs₁ : r < s₁ := by dsimp [s₁]; linarith
   have hs₁R : s₁ < R := by dsimp [s₁]; linarith
   have hs₁_pos : 0 < s₁ := hr.trans hrs₁
-  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.2)
+  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.snd)
   set O : Set (TangentBundle I M) :=
-    {z | IsLocalDiffeomorphAt I.tangent (I.prod I) ∞ F z} ∩ {z | z.2 ∈ expDomain I M z.proj}
+    {z | IsLocalDiffeomorphAt I.tangent (I.prod I) ∞ F z} ∩ {z | z.snd ∈ expDomain I M z.proj}
   have hO_open : IsOpen O :=
     (isOpen_iff_mem_nhds.mpr fun _ (hz : IsLocalDiffeomorphAt I.tangent (I.prod I) ∞ F _) ↦
       hz.eventually).inter isOpen_setOfPred_mem_expDomain
@@ -349,7 +351,7 @@ theorem exists_mem_nhds_forall_isNormalDomain_ball_of_lt
   obtain ⟨W_inj, hW_open, hKp_sub, hW_inj, -⟩ :=
     hKp_inj.exists_isOpen_superset_isLocalDiffeomorphOn hKp_compact hKp_loc
   obtain ⟨K₀, hK₀_compact, hK₀_nhds⟩ := exists_compact_nhds_manifold (I := I) p
-  set C₁ : Set (TangentBundle I M) := {z : TangentBundle I M | z.proj ∈ K₀ ∧ ‖z.2‖ ≤ s₁}
+  set C₁ : Set (TangentBundle I M) := {z : TangentBundle I M | z.proj ∈ K₀ ∧ ‖z.snd‖ ≤ s₁}
   have hC₁_compact : IsCompact C₁ := hK₀_compact.norm_le_bundle s₁
   set bad : Set M := TotalSpace.proj '' (C₁ \ (O ∩ W_inj))
   have hbad_closed : IsClosed bad :=
@@ -484,7 +486,7 @@ theorem exists_isOpen_nhds_contMDiffOn_riemannianBallLog
     ⟨(hU₀ x hx.1).1, (hU₀ x hx.1).2,
       ball_subset_eball_injectivityRadiusAt_of_le (hU₀ x hx.1).2 hx.2⟩
   refine ⟨s₁, hrs₁, U, hU_open, hpU, hU_prop, ?_⟩
-  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.2)
+  set F : TangentBundle I M → M × M := fun z ↦ (z.proj, riemannianExp I M z.proj z.snd)
   rintro ⟨x₀, y₀⟩ ⟨hx₀, hy₀⟩
   have hy₀_eball : y₀ ∈ Metric.eball x₀ (injectivityRadiusAt I M x₀) :=
     (hU_prop x₀ hx₀).2.2 hy₀
@@ -516,11 +518,11 @@ theorem exists_isOpen_nhds_contMDiffOn_riemannianBallLog
     have hmem : F ⟨x₀, v₀⟩ = (x₀, y₀) :=
       Prod.ext rfl (riemannianExp_riemannianBallLog hy₀_eball)
     simpa only [hmem] using hF_loc.contMDiffAt_localInverse
-  have hφ_norm : ∀ᶠ z in 𝓝 (x₀, y₀), ‖(φ z).2‖ < s₁ := by
-    have hcont : ContinuousAt (fun z : M × M ↦ ‖(φ z).2‖) (x₀, y₀) :=
+  have hφ_norm : ∀ᶠ z in 𝓝 (x₀, y₀), ‖(φ z).snd‖ < s₁ := by
+    have hcont : ContinuousAt (fun z : M × M ↦ ‖(φ z).snd‖) (x₀, y₀) :=
       (TauCeti.continuous_norm_bundle E (TangentSpace I)).continuousAt.comp
         hφ_smooth.continuousAt
-    have hval : ‖(φ (x₀, y₀)).2‖ < s₁ := by
+    have hval : ‖(φ (x₀, y₀)).snd‖ < s₁ := by
       have hF_eq : F ⟨x₀, v₀⟩ = (x₀, y₀) :=
         Prod.ext rfl (riemannianExp_riemannianBallLog hy₀_eball)
       have hleft : φ (x₀, y₀) = ⟨x₀, v₀⟩ := by

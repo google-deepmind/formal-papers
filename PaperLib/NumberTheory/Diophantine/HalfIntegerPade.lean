@@ -51,6 +51,11 @@ bounds for `[3m / m]` approximants at `|y| = 2^{b - 2}` (`b ≥ 8`).
   `HalfIntegerPade.nine_mul_sq_eval_padeQ_three_mul_lt`,
   `HalfIntegerPade.natAbs_eval_padeP_three_mul_lt`: `2`-adic elimination, dyadic valuation
   invariance, and uniform archimedean `[3m / m]` bounds.
+
+## References
+
+* Xuda Ye, *Classification of the Orbits of Three Quadratic Collatz-type Maps*, arXiv:2610.10660
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -760,7 +765,7 @@ private lemma int_dvd_of_pow_two_dvd_sq {k : ℕ} {x : ℤ} (hx : (2 : ℤ) ^ (2
       Int.natCast_dvd_natCast.mp (by push_cast; rwa [sq_abs])
     have hp := (Nat.prime_two.pow_dvd_iff_le_factorization
       (pow_ne_zero 2 (Int.natAbs_ne_zero.mpr hx0))).mp hnat
-    rw [Nat.factorization_pow, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at hp
+    rw [Nat.factorization_pow, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at hp
     exact Int.natCast_dvd.mpr
       ((Nat.prime_two.pow_dvd_iff_le_factorization (Int.natAbs_ne_zero.mpr hx0)).mpr (by omega))
 
@@ -846,7 +851,7 @@ theorem trinomial_sq_elim_of_pade_bounds {a b z v0 : ℕ} {δ P0 Q0 : ℤ}
     exact_mod_cast (by rw [heq]; rcases hδ with rfl | rfl <;> linarith :
       8 * (z : ℤ) ^ 2 ≤ 9 * (2 : ℤ) ^ a)
   have hzQ_lt : z * Q0.natAbs < 2 ^ (a + v0 - 2) := by
-    refine lt_of_pow_lt_pow_left' 2 (Nat.lt_of_mul_lt_mul_left (a := 8) ?_)
+    refine lt_of_pow_lt_pow_left 2 (Nat.lt_of_mul_lt_mul_left (a := 8) ?_)
     calc 8 * (z * Q0.natAbs) ^ 2
         ≤ (9 * 2 ^ a) * Q0.natAbs ^ 2 := by
           rw [mul_pow, ← mul_assoc]; exact Nat.mul_le_mul_right _ h8z2
@@ -884,11 +889,11 @@ private lemma factorization_two_factorial_two_mul :
       have hp1 : (2 * n + 1).factorization 2 = 0 :=
         Nat.factorization_eq_zero_of_not_dvd (by omega)
       rw [hfac, Nat.factorization_mul (by positivity) (Nat.factorial_ne_zero _),
-        Finsupp.add_apply, Nat.factorization_mul (by positivity) (by omega), Finsupp.add_apply,
-        hp1, add_zero, Nat.factorization_mul (by norm_num) (by omega), Finsupp.add_apply,
+        add_apply, Nat.factorization_mul (by positivity) (by omega), add_apply,
+        hp1, add_zero, Nat.factorization_mul (by norm_num) (by omega), add_apply,
         Nat.prime_two.factorization_self, factorization_two_factorial_two_mul n,
         Nat.factorial_succ, Nat.factorization_mul (by omega) (Nat.factorial_ne_zero n),
-        Finsupp.add_apply]; omega
+        add_apply]; omega
 
 private lemma factorization_two_choose_two_mul {n k : ℕ} (hk : k ≤ n) :
     (Nat.choose (2 * n) (2 * k)).factorization 2 = (Nat.choose n k).factorization 2 := by
@@ -897,15 +902,15 @@ private lemma factorization_two_choose_two_mul {n k : ℕ} (hk : k ≤ n) :
   have hp2 := congrArg (fun x ↦ Nat.factorization x 2) (Nat.choose_mul_factorial_mul_factorial hk)
   have hne1 : Nat.choose (2 * n) (2 * k) * (2 * k).factorial ≠ 0 :=
     mul_ne_zero (Nat.choose_pos (by omega)).ne' (Nat.factorial_ne_zero _)
-  rw [Nat.factorization_mul hne1 (Nat.factorial_ne_zero _), Finsupp.add_apply,
+  rw [Nat.factorization_mul hne1 (Nat.factorial_ne_zero _), add_apply,
     Nat.factorization_mul (Nat.choose_pos (by omega)).ne' (Nat.factorial_ne_zero _),
-    Finsupp.add_apply, show 2 * n - 2 * k = 2 * (n - k) by omega,
+    add_apply, show 2 * n - 2 * k = 2 * (n - k) by omega,
     factorization_two_factorial_two_mul, factorization_two_factorial_two_mul,
     factorization_two_factorial_two_mul] at hp1
   rw [Nat.factorization_mul (mul_ne_zero (Nat.choose_pos hk).ne' (Nat.factorial_ne_zero _))
-      (Nat.factorial_ne_zero _), Finsupp.add_apply,
+      (Nat.factorial_ne_zero _), add_apply,
     Nat.factorization_mul (Nat.choose_pos hk).ne' (Nat.factorial_ne_zero _),
-    Finsupp.add_apply] at hp2; omega
+    add_apply] at hp2; omega
 
 /-- Dyadic `2`-adic valuation invariance of binomial coefficients: multiplying both arguments of
 `Nat.choose` by `2^r` preserves the `2`-adic valuation. -/
@@ -1329,6 +1334,6 @@ theorem natAbs_eval_padeP_three_mul_lt {m b : ℕ} (hm : 1 ≤ m) (hb : 8 ≤ b)
   refine hsum_le.trans_lt (Nat.lt_of_mul_lt_mul_left (a := 3 * m + 1) ?_)
   rw [Finset.mul_sum]
   exact (Finset.sum_lt_sum_of_nonempty (Finset.nonempty_range_iff.mpr (by omega)) hterm).trans_eq
-    (by simp [Finset.sum_const, smul_eq_mul])
+    (by simp [Finset.sum_const])
 
 end HalfIntegerPade

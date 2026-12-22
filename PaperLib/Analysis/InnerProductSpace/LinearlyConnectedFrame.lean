@@ -68,6 +68,11 @@ concrete single-component and two-component frame witnesses on `EuclideanSpace �
   `FiniteFrame.splitFrameFinThree`, `FiniteFrame.isFrame_splitFrameFinThree`,
   `FiniteFrame.not_isLinearlyConnected_splitFrameFinThree`,
   `FiniteFrame.splitFrameFinThreeDecomp`.
+
+## References
+
+* Shankhadeep Mondal, Deguang Han, R. N. Mohapatra, *Optimal K dual frames and pairs in the
+  presence of erasures*, arXiv:2508.01964 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +99,7 @@ theorem exists_inner_eq {v : κ → E} (hv : LinearIndependent 𝕜 v) (α : κ 
   let b : Module.Basis κ 𝕜 W := Module.Basis.span hv
   let φ : W →ₗ[𝕜] 𝕜 := b.constr 𝕜 fun i ↦ star (α i)
   let y : W := (InnerProductSpace.toDual 𝕜 W).symm φ.toContinuousLinearMap
-  refine ⟨(y : E), y.2, fun i ↦ ?_⟩
+  refine ⟨(y : E), y.property, fun i ↦ ?_⟩
   have hyb : ⟪(y : E), v i⟫_𝕜 = star (α i) := by
     have h1 : ⟪y, b i⟫_𝕜 = φ.toContinuousLinearMap (b i) := by
       have happ := DFunLike.congr_fun
@@ -142,7 +147,7 @@ theorem exists_inner_eq_zero_and_inner_eq {F : ι → E} {S : Finset ι} {x : E}
   let p : E := W.starProjection x
   have hp_mem : p ∈ W := by
     rw [show p = W.starProjection x from rfl, Submodule.starProjection_apply]
-    exact (W.orthogonalProjectionOnto x).2
+    exact (W.orthogonalProjectionOnto x).property
   let u : E := x - p
   have hu_orth : u ∈ Wᗮ := W.sub_starProjection_mem_orthogonal x
   have hu_ne : u ≠ 0 := fun hu0 ↦ hx (sub_eq_zero.mp hu0 ▸ hp_mem)
@@ -198,20 +203,20 @@ variable {𝕜 E ι : Type*} [RCLike 𝕜] [AddCommGroup E] [Module 𝕜 E]
 variable (𝕜) in
 /-- A finite subset `C : Finset ι` is a circuit (minimal linearly dependent index set) of `F`. -/
 private def IsCircuit (F : ι → E) (C : Finset ι) : Prop :=
-  ¬ LinearIndependent 𝕜 (fun r : ↥C ↦ F r.1) ∧
-    ∀ D : Finset ι, D ⊂ C → LinearIndependent 𝕜 (fun r : ↥D ↦ F r.1)
+  ¬ LinearIndependent 𝕜 (fun r : ↥C ↦ F r.val) ∧
+    ∀ D : Finset ι, D ⊂ C → LinearIndependent 𝕜 (fun r : ↥D ↦ F r.val)
 
 private lemma linearIndependent_subset_finset {F : ι → E} {A B : Finset ι} (hAB : A ⊆ B)
-    (hB : LinearIndependent 𝕜 (fun r : ↥B ↦ F r.1)) :
-    LinearIndependent 𝕜 (fun r : ↥A ↦ F r.1) :=
-  hB.comp (fun r : ↥A ↦ ⟨r.1, hAB r.2⟩) fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
+    (hB : LinearIndependent 𝕜 (fun r : ↥B ↦ F r.val)) :
+    LinearIndependent 𝕜 (fun r : ↥A ↦ F r.val) :=
+  hB.comp (fun r : ↥A ↦ ⟨r.val, hAB r.property⟩) fun _ _ h ↦ Subtype.ext (Subtype.mk.inj h)
 
 private lemma exists_isCircuit_subset {F : ι → E} {D : Finset ι}
-    (hD : ¬ LinearIndependent 𝕜 (fun r : ↥D ↦ F r.1)) :
+    (hD : ¬ LinearIndependent 𝕜 (fun r : ↥D ↦ F r.val)) :
     ∃ C ⊆ D, IsCircuit 𝕜 F C := by
   induction hcard : D.card using Nat.strong_induction_on generalizing D with
   | _ n ih =>
-    by_cases hmin : ∀ D' : Finset ι, D' ⊂ D → LinearIndependent 𝕜 (fun r : ↥D' ↦ F r.1)
+    by_cases hmin : ∀ D' : Finset ι, D' ⊂ D → LinearIndependent 𝕜 (fun r : ↥D' ↦ F r.val)
     · exact ⟨D, Finset.Subset.refl D, hD, hmin⟩
     · push Not at hmin
       obtain ⟨D', hD'sub, hD'dep⟩ := hmin
@@ -232,28 +237,28 @@ private lemma IsCircuit.exists_relation {F : ι → E} {C : Finset ι} (hC : IsC
     rw [Finset.univ_eq_attach] at hg_sum
     rw [← hg_sum]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have hwr : w r.1 = g r := dite_eq_left r.2
+    have hwr : w r.val = g r := dite_eq_left r.property
     rw [hwr]
   refine ⟨w, fun x hx ↦ ?_, hw_out, hw_sum⟩
   intro hwx
   let D : Finset ι := C.erase x
-  have hD_li : LinearIndependent 𝕜 (fun r : ↥D ↦ F r.1) := hC.2 D (Finset.erase_ssubset hx)
-  have hD_sum : ∑ r : ↥D, w r.1 • F r.1 = 0 := by
+  have hD_li : LinearIndependent 𝕜 (fun r : ↥D ↦ F r.val) := hC.2 D (Finset.erase_ssubset hx)
+  have hD_sum : ∑ r : ↥D, w r.val • F r.val = 0 := by
     rw [Finset.univ_eq_attach, Finset.sum_attach D (fun l ↦ w l • F l)]
     have hsplit := Finset.add_sum_erase C (fun l ↦ w l • F l) hx
     rw [hwx, zero_smul, zero_add, hw_sum] at hsplit
     exact hsplit
-  have hD_zero := Fintype.linearIndependent_iff.mp hD_li (fun r ↦ w r.1) hD_sum
-  have hwr₀ : w r₀.1 = g r₀ := dite_eq_left r₀.2
-  by_cases hr₀ : r₀.1 = x
+  have hD_zero := Fintype.linearIndependent_iff.mp hD_li (fun r ↦ w r.val) hD_sum
+  have hwr₀ : w r₀.val = g r₀ := dite_eq_left r₀.property
+  by_cases hr₀ : r₀.val = x
   · exact hgr₀ (hwr₀.symm.trans (hr₀ ▸ hwx))
-  · have hmem : r₀.1 ∈ D := Finset.mem_erase.mpr ⟨hr₀, r₀.2⟩
-    exact hgr₀ (hwr₀.symm.trans (hD_zero ⟨r₀.1, hmem⟩))
+  · have hmem : r₀.val ∈ D := Finset.mem_erase.mpr ⟨hr₀, r₀.property⟩
+    exact hgr₀ (hwr₀.symm.trans (hD_zero ⟨r₀.val, hmem⟩))
 
 private lemma exists_linIndep_repr_of_mem_span {F : ι → E} {P : Finset ι} {y : E}
     (hy : y ∈ Submodule.span 𝕜 (F '' (P : Set ι))) :
     ∃ (T : Finset ι) (α : ι → 𝕜),
-      T ⊆ P ∧ LinearIndependent 𝕜 (fun r : ↥T ↦ F r.1) ∧
+      T ⊆ P ∧ LinearIndependent 𝕜 (fun r : ↥T ↦ F r.val) ∧
       (∀ l ∈ T, α l ≠ 0) ∧ y = ∑ l ∈ T, α l • F l := by
   classical
   have hex : ∃ (T : Finset ι) (α : ι → 𝕜), T ⊆ P ∧ y = ∑ l ∈ T, α l • F l := by
@@ -287,13 +292,13 @@ private lemma exists_linIndep_repr_of_mem_span {F : ι → E} {P : Finset ι} {y
       exact ih (T₀.erase m).card (hcard ▸ Finset.card_erase_lt_of_mem hm) (T₀.erase m) α₀
         ((Finset.erase_subset m T₀).trans hT₀) hy' rfl
     · push Not at hzero
-      by_cases hli : LinearIndependent 𝕜 (fun r : ↥T₀ ↦ F r.1)
+      by_cases hli : LinearIndependent 𝕜 (fun r : ↥T₀ ↦ F r.val)
       · exact ⟨T₀, α₀, hT₀, hli, hzero, hy₀⟩
       · rw [Fintype.linearIndependent_iff] at hli
         push Not at hli
         obtain ⟨g, hg_sum, r₀, hgr₀⟩ := hli
-        let m : ι := r₀.1
-        have hm : m ∈ T₀ := r₀.2
+        let m : ι := r₀.val
+        have hm : m ∈ T₀ := r₀.property
         let β : ι → 𝕜 := fun l ↦ if hl : l ∈ T₀ then g ⟨l, hl⟩ else 0
         have hβm : β m ≠ 0 := by
           have : β m = g r₀ := dite_eq_left hm
@@ -303,7 +308,7 @@ private lemma exists_linIndep_repr_of_mem_span {F : ι → E} {P : Finset ι} {y
           rw [Finset.univ_eq_attach] at hg_sum
           rw [← hg_sum]
           refine Finset.sum_congr rfl fun r _ ↦ ?_
-          have hβr : β r.1 = g r := dite_eq_left r.2
+          have hβr : β r.val = g r := dite_eq_left r.property
           rw [hβr]
         let α' : ι → 𝕜 := fun l ↦ α₀ l - (α₀ m / β m) * β l
         have hα'm : α' m = 0 := by simp [α', div_mul_cancel₀ (α₀ m) hβm]
@@ -335,7 +340,7 @@ independent over `𝕜` and `F i = c • F j + ∑ l ∈ S, coeff l • F l`. -/
 def IsLinearlyConnectedPair (F : ι → E) (i j : ι) : Prop :=
   ∃ (S : Finset ι) (c : 𝕜) (coeff : ι → 𝕜),
     i ∉ S ∧ j ∉ S ∧ c ≠ 0 ∧ (∀ l ∈ S, coeff l ≠ 0) ∧
-    LinearIndependent 𝕜 (fun r : ↥(insert j S) ↦ F r.1) ∧
+    LinearIndependent 𝕜 (fun r : ↥(insert j S) ↦ F r.val) ∧
     F i = c • F j + ∑ l ∈ S, coeff l • F l
 
 variable (𝕜) in
@@ -344,7 +349,7 @@ theorem isLinearlyConnectedPair_def (F : ι → E) (i j : ι) :
     IsLinearlyConnectedPair 𝕜 F i j =
       (∃ (S : Finset ι) (c : 𝕜) (coeff : ι → 𝕜),
         i ∉ S ∧ j ∉ S ∧ c ≠ 0 ∧ (∀ l ∈ S, coeff l ≠ 0) ∧
-        LinearIndependent 𝕜 (fun r : ↥(insert j S) ↦ F r.1) ∧
+        LinearIndependent 𝕜 (fun r : ↥(insert j S) ↦ F r.val) ∧
         F i = c • F j + ∑ l ∈ S, coeff l • F l) := rfl
 
 /-- Characterization of `FiniteFrame.IsLinearlyConnectedPair`. -/
@@ -353,7 +358,7 @@ theorem isLinearlyConnectedPair_iff {F : ι → E} {i j : ι} :
     IsLinearlyConnectedPair 𝕜 F i j ↔
       ∃ (S : Finset ι) (c : 𝕜) (coeff : ι → 𝕜),
         i ∉ S ∧ j ∉ S ∧ c ≠ 0 ∧ (∀ l ∈ S, coeff l ≠ 0) ∧
-        LinearIndependent 𝕜 (fun r : ↥(insert j S) ↦ F r.1) ∧
+        LinearIndependent 𝕜 (fun r : ↥(insert j S) ↦ F r.val) ∧
         F i = c • F j + ∑ l ∈ S, coeff l • F l := Iff.rfl
 
 /-- If `(i, j)` is a linearly connected pair for `F`, then `F j ≠ 0`. -/
@@ -367,8 +372,8 @@ theorem IsLinearlyConnectedPair.ne_zero_left {F : ι → E} {i j : ι}
     (h : IsLinearlyConnectedPair 𝕜 F i j) : F i ≠ 0 := by
   obtain ⟨S, c, coeff, _, hjS, hc, _, hli, hFi⟩ := h
   intro hFi0
-  let g : ↥(insert j S) → 𝕜 := fun r ↦ if r.1 = j then c else coeff r.1
-  have hsum : ∑ r : ↥(insert j S), g r • F r.1 = 0 := by
+  let g : ↥(insert j S) → 𝕜 := fun r ↦ if r.val = j then c else coeff r.val
+  have hsum : ∑ r : ↥(insert j S), g r • F r.val = 0 := by
     rw [Finset.univ_eq_attach, Finset.sum_attach (insert j S)
       (fun l ↦ (if l = j then c else coeff l) • F l), Finset.sum_insert hjS, ite_eq_left rfl]
     have hS : ∑ l ∈ S, (if l = j then c else coeff l) • F l = ∑ l ∈ S, coeff l • F l :=
@@ -387,7 +392,7 @@ theorem isLinearlyConnectedPair_self_iff {F : ι → E} {i : ι} :
   refine ⟨∅, 1, 0, Finset.notMem_empty i, Finset.notMem_empty i, one_ne_zero, by simp, ?_, by simp⟩
   let u : Unique ↥(insert i (∅ : Finset ι)) :=
     { default := ⟨i, Finset.mem_insert_self i ∅⟩
-      uniq := fun r ↦ Subtype.ext (by simpa using r.2) }
+      uniq := fun r ↦ Subtype.ext (by simpa using r.property) }
   exact @linearIndependent_unique_iff _ _ _ _ _ _ _ _ _ u |>.mpr hFi
 
 private lemma isLinearlyConnectedPair_iff_exists_isCircuit {F : ι → E} {i j : ι} (hij : i ≠ j) :
@@ -398,10 +403,10 @@ private lemma isLinearlyConnectedPair_iff_exists_isCircuit {F : ι → E} {i j :
     have hiC : i ∈ C := Finset.mem_insert_self i _
     have hjC : j ∈ C := Finset.mem_insert_of_mem (Finset.mem_insert_self j S)
     have hijS : i ∉ insert j S := by simp [hij, hiS]
-    have hC_dep : ¬ LinearIndependent 𝕜 (fun r : ↥C ↦ F r.1) := by
+    have hC_dep : ¬ LinearIndependent 𝕜 (fun r : ↥C ↦ F r.val) := by
       intro hC_li
       let w : ι → 𝕜 := fun l ↦ if l = i then -1 else if l = j then c else coeff l
-      have hw_sum : ∑ r : ↥C, w r.1 • F r.1 = 0 := by
+      have hw_sum : ∑ r : ↥C, w r.val • F r.val = 0 := by
         rw [Finset.univ_eq_attach, Finset.sum_attach C (fun l ↦ w l • F l),
           Finset.sum_insert hijS, Finset.sum_insert hjS]
         have hwi : w i = -1 := ite_eq_left rfl
@@ -412,7 +417,7 @@ private lemma isLinearlyConnectedPair_iff_exists_isCircuit {F : ι → E} {i j :
             have hlj' : l ≠ j := fun h ↦ hjS (h ▸ hl)
             simp [w, hli', hlj']
         rw [hwi, hwj, hwS, neg_one_smul, ← hFi, neg_add_cancel]
-      have hwi0 := Fintype.linearIndependent_iff.mp hC_li (fun r ↦ w r.1) hw_sum ⟨i, hiC⟩
+      have hwi0 := Fintype.linearIndependent_iff.mp hC_li (fun r ↦ w r.val) hw_sum ⟨i, hiC⟩
       simp [w] at hwi0
     refine ⟨C, ⟨hC_dep, fun D hDC ↦ ?_⟩, hiC, hjC⟩
     by_contra hD_dep
@@ -455,10 +460,10 @@ private lemma isLinearlyConnectedPair_iff_exists_isCircuit {F : ι → E} {i j :
           rw [show g₂ l = -(u i)⁻¹ * u l from ite_eq_left hl]
       · intro l _ hl_not
         rw [show g₂ l = 0 from ite_eq_right hl_not, zero_smul]
-    have hdiff : ∑ r : ↥(insert j S), (g₁ r.1 - g₂ r.1) • F r.1 = 0 := by
+    have hdiff : ∑ r : ↥(insert j S), (g₁ r.val - g₂ r.val) • F r.val = 0 := by
       rw [Finset.univ_eq_attach, Finset.sum_attach (insert j S) (fun l ↦ (g₁ l - g₂ l) • F l)]
       simp_rw [sub_smul, Finset.sum_sub_distrib, ← hg₁, ← hg₂, sub_self]
-    have hall_eq := Fintype.linearIndependent_iff.mp hli (fun r ↦ g₁ r.1 - g₂ r.1) hdiff
+    have hall_eq := Fintype.linearIndependent_iff.mp hli (fun r ↦ g₁ r.val - g₂ r.val) hdiff
     have hsupp : insert j S ⊆ C'.erase i := fun l hl ↦ by
       by_contra hl_not
       have heq : g₁ l - g₂ l = 0 := hall_eq ⟨l, hl⟩
@@ -515,7 +520,7 @@ private lemma strong_circuit_elimination {F : ι → E} {C₁ C₂ : Finset ι}
     let U : Finset ι := (C₁ ∪ C₂).erase e
     have hef : f ≠ e := fun h ↦ hf₂ (h ▸ he₂)
     have hfU : f ∈ U := Finset.mem_erase.mpr ⟨hef, Finset.mem_union_left C₂ hf₁⟩
-    have hU_dep : ¬ LinearIndependent 𝕜 (fun r : ↥U ↦ F r.1) := by
+    have hU_dep : ¬ LinearIndependent 𝕜 (fun r : ↥U ↦ F r.val) := by
       intro hU_li
       let w : ι → 𝕜 := fun l ↦ w₂ e * w₁ l - w₁ e * w₂ l
       have hw₁_U : ∑ l ∈ C₁ ∪ C₂, w₁ l • F l = 0 := by
@@ -525,7 +530,7 @@ private lemma strong_circuit_elimination {F : ι → E} {C₁ C₂ : Finset ι}
         rw [← Finset.sum_subset Finset.subset_union_right
           (fun l _ hl ↦ by rw [hw₂_out l hl, zero_smul]), hw₂_sum]
       have hwe : w e = 0 := by simp [w, mul_comm]
-      have hw_sum : ∑ r : ↥U, w r.1 • F r.1 = 0 := by
+      have hw_sum : ∑ r : ↥U, w r.val • F r.val = 0 := by
         rw [Finset.univ_eq_attach, Finset.sum_attach U (fun l ↦ w l • F l)]
         change ∑ l ∈ (C₁ ∪ C₂).erase e, w l • F l = 0
         have hsplit := Finset.add_sum_erase (C₁ ∪ C₂) (fun l ↦ w l • F l)
@@ -534,7 +539,7 @@ private lemma strong_circuit_elimination {F : ι → E} {C₁ C₂ : Finset ι}
         rw [hsplit]
         simp_rw [w, sub_smul, Finset.sum_sub_distrib, mul_smul, ← Finset.smul_sum, hw₁_U, hw₂_U,
           smul_zero, sub_self]
-      have hwf0 := Fintype.linearIndependent_iff.mp hU_li (fun r ↦ w r.1) hw_sum ⟨f, hfU⟩
+      have hwf0 := Fintype.linearIndependent_iff.mp hU_li (fun r ↦ w r.val) hw_sum ⟨f, hfU⟩
       have hwf_ne : w f ≠ 0 := by
         simp only [w, hw₂_out f hf₂, mul_zero, sub_zero]
         exact mul_ne_zero (hw₂_ne e he₂) (hw₁_ne f hf₁)
@@ -678,20 +683,20 @@ private lemma IsLinearlyConnectedPair.of_comp_equiv (σ : ι' ≃ ι) {F : ι �
     have : σ.symm l = r := by simpa using congrArg σ.symm hrl.symm
     simpa [this] using hcoeff r hr
   · let e : ↥(insert (σ j) S') ≃ ↥(insert j S) :=
-      { toFun := fun r ↦ ⟨σ.symm r.1, by
-          rcases Finset.mem_insert.mp r.2 with hr | hr
+      { toFun := fun r ↦ ⟨σ.symm r.val, by
+          rcases Finset.mem_insert.mp r.property with hr | hr
           · exact Finset.mem_insert.mpr (Or.inl (by simp [hr]))
           · obtain ⟨a, ha, ha_eq⟩ := Finset.mem_map.mp hr
-            have : σ.symm r.1 = a := by simpa using congrArg σ.symm ha_eq.symm
+            have : σ.symm r.val = a := by simpa using congrArg σ.symm ha_eq.symm
             exact Finset.mem_insert.mpr (Or.inr (this ▸ ha))⟩
-        invFun := fun r ↦ ⟨σ r.1, by
-          rcases Finset.mem_insert.mp r.2 with hr | hr
+        invFun := fun r ↦ ⟨σ r.val, by
+          rcases Finset.mem_insert.mp r.property with hr | hr
           · exact Finset.mem_insert.mpr (Or.inl (congrArg σ hr))
           · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_map_of_mem σ.toEmbedding hr))⟩
-        left_inv := fun r ↦ Subtype.ext (σ.apply_symm_apply r.1)
-        right_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.1) }
-    have hcomp : (fun r : ↥(insert (σ j) S') ↦ F r.1) =
-        (fun r : ↥(insert j S) ↦ (F ∘ σ) r.1) ∘ e := by
+        left_inv := fun r ↦ Subtype.ext (σ.apply_symm_apply r.val)
+        right_inv := fun r ↦ Subtype.ext (σ.symm_apply_apply r.val) }
+    have hcomp : (fun r : ↥(insert (σ j) S') ↦ F r.val) =
+        (fun r : ↥(insert j S) ↦ (F ∘ σ) r.val) ∘ e := by
       ext r; simp [e]
     rw [hcomp]
     exact hli.comp e e.injective
@@ -812,7 +817,7 @@ structure LinearlyConnectedDecomp (𝕜 : Type*) (κ : Type*) [RCLike 𝕜]
   /-- The parts cover `Finset.univ : Finset ι`. -/
   biUnion_part : Finset.univ.biUnion part = Finset.univ
   /-- Each restricted sub-family is linearly connected. -/
-  isLinearlyConnected_part : ∀ j : κ, IsLinearlyConnected 𝕜 (fun i : ↥(part j) ↦ F i.1)
+  isLinearlyConnected_part : ∀ j : κ, IsLinearlyConnected 𝕜 (fun i : ↥(part j) ↦ F i.val)
   /-- The component subspaces `span (F '' part j)` form an internal direct sum of `E`. -/
   isInternal : DirectSum.IsInternal (fun j : κ ↦ Submodule.span 𝕜 (F '' (part j : Set ι)))
 
@@ -874,7 +879,7 @@ theorem sum_eq_sum_part {M : Type*} [AddCommMonoid M]
 /-- Splitting a finite sum over `ι` into subtype sums over `D.part j`. -/
 theorem sum_eq_sum_part_coe {M : Type*} [AddCommMonoid M]
     (D : LinearlyConnectedDecomp 𝕜 κ F) (g : ι → M) :
-    (∑ i : ι, g i) = ∑ j : κ, ∑ i : ↥(D.part j), g i.1 := by
+    (∑ i : ι, g i) = ∑ j : κ, ∑ i : ↥(D.part j), g i.val := by
   rw [D.sum_eq_sum_part]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [Finset.univ_eq_attach, Finset.sum_attach (D.part j) g]
@@ -976,67 +981,67 @@ theorem exists_linearlyConnectedDecomp_of_span_eq_top {𝕜 E ι : Type*} [RCLik
     ext i
     simp only [Finset.mem_biUnion, Finset.mem_univ, true_and, iff_true]
     exact ⟨e.symm (Quotient.mk s i), hmem_part.mpr (e.apply_symm_apply _).symm⟩
-  have hconn : ∀ j : Fin J, IsLinearlyConnected 𝕜 (fun i : ↥(part j) ↦ F i.1) := fun j a b ↦ by
+  have hconn : ∀ j : Fin J, IsLinearlyConnected 𝕜 (fun i : ↥(part j) ↦ F i.val) := fun j a b ↦ by
     rcases eq_or_ne a b with rfl | hab_ne
-    · exact isLinearlyConnectedPair_self_iff.mpr (hne a.1)
-    have ha_eq : Quotient.mk s a.1 = e j := hmem_part.mp a.2
-    have hb_eq : Quotient.mk s b.1 = e j := hmem_part.mp b.2
-    have hab : IsLinearlyConnectedPair 𝕜 F a.1 b.1 := Quotient.exact (ha_eq.trans hb_eq.symm)
-    have hab_val : a.1 ≠ b.1 := fun h ↦ hab_ne (Subtype.ext h)
+    · exact isLinearlyConnectedPair_self_iff.mpr (hne a.val)
+    have ha_eq : Quotient.mk s a.val = e j := hmem_part.mp a.property
+    have hb_eq : Quotient.mk s b.val = e j := hmem_part.mp b.property
+    have hab : IsLinearlyConnectedPair 𝕜 F a.val b.val := Quotient.exact (ha_eq.trans hb_eq.symm)
+    have hab_val : a.val ≠ b.val := fun h ↦ hab_ne (Subtype.ext h)
     obtain ⟨S, c, coeff, haS, hbS, hc, hcoeff, hli, hFa⟩ := hab
     have hS_part : ∀ l ∈ S, l ∈ part j := fun l hl ↦ by
-      have hli_sub : IsLinearlyConnectedPair 𝕜 F a.1 l := by
-        let S₀ : Finset ι := insert b.1 (S.erase l)
-        have haS₀ : a.1 ∉ S₀ := by
+      have hli_sub : IsLinearlyConnectedPair 𝕜 F a.val l := by
+        let S₀ : Finset ι := insert b.val (S.erase l)
+        have haS₀ : a.val ∉ S₀ := by
           simp only [S₀, Finset.mem_insert, Finset.mem_erase, not_or, not_and]
           exact ⟨hab_val, fun _ h ↦ haS h⟩
         have hlS₀ : l ∉ S₀ := by
           simp only [S₀, Finset.mem_insert, Finset.mem_erase, not_or, not_and]
           exact ⟨fun h ↦ hbS (h ▸ hl), fun h _ ↦ h rfl⟩
-        have hins_eq : insert l S₀ = insert b.1 S := by
+        have hins_eq : insert l S₀ = insert b.val S := by
           ext x
           simp only [S₀, Finset.mem_insert, Finset.mem_erase]
           by_cases hxl : x = l
           · subst hxl; simp [hl]
           · simp [hxl]
-        refine ⟨S₀, coeff l, fun x ↦ if x = b.1 then c else coeff x, haS₀, hlS₀,
+        refine ⟨S₀, coeff l, fun x ↦ if x = b.val then c else coeff x, haS₀, hlS₀,
           hcoeff l hl, ?_, ?_, ?_⟩
         · intro x hx
           rcases Finset.mem_insert.mp hx with rfl | hx'
           · simp [hc]
           · obtain ⟨_, hxS⟩ := Finset.mem_erase.mp hx'
-            have hxb : x ≠ b.1 := fun h ↦ hbS (h ▸ hxS)
+            have hxb : x ≠ b.val := fun h ↦ hbS (h ▸ hxS)
             simp [hxb, hcoeff x hxS]
         · exact linearIndependent_subset_finset hins_eq.subset hli
-        · have hb_not_er : b.1 ∉ S.erase l := fun h ↦ hbS (Finset.erase_subset l S h)
+        · have hb_not_er : b.val ∉ S.erase l := fun h ↦ hbS (Finset.erase_subset l S h)
           rw [Finset.sum_insert hb_not_er]
           dsimp only
           rw [ite_eq_left rfl]
-          have hsum_er : ∑ x ∈ S.erase l, (if x = b.1 then c else coeff x) • F x =
+          have hsum_er : ∑ x ∈ S.erase l, (if x = b.val then c else coeff x) • F x =
               ∑ x ∈ S.erase l, coeff x • F x :=
             Finset.sum_congr rfl fun x hx ↦ by
-              have hxb : x ≠ b.1 := fun h ↦ hbS (h ▸ Finset.erase_subset l S hx)
+              have hxb : x ≠ b.val := fun h ↦ hbS (h ▸ Finset.erase_subset l S hx)
               rw [ite_eq_right hxb]
           rw [hsum_er, hFa]
           have hsplit := Finset.add_sum_erase S (fun x ↦ coeff x • F x) hl
           rw [← hsplit]
           abel
-      have hal : Quotient.mk s a.1 = Quotient.mk s l := Quotient.sound hli_sub
+      have hal : Quotient.mk s a.val = Quotient.mk s l := Quotient.sound hli_sub
       exact hmem_part.mpr (hal.symm.trans ha_eq)
-    let S' : Finset ↥(part j) := (part j).attach.filter fun r ↦ r.1 ∈ S
-    have hmem_S' : ∀ r : ↥(part j), r ∈ S' ↔ r.1 ∈ S := by simp [S']
-    refine ⟨S', c, fun r ↦ coeff r.1, mt (hmem_S' a).mp haS, mt (hmem_S' b).mp hbS,
-      hc, fun r hr ↦ hcoeff r.1 ((hmem_S' r).mp hr), ?_, ?_⟩
-    · refine hli.comp (fun r : ↥(insert b S') ↦ ⟨r.1.1, ?_⟩)
+    let S' : Finset ↥(part j) := (part j).attach.filter fun r ↦ r.val ∈ S
+    have hmem_S' : ∀ r : ↥(part j), r ∈ S' ↔ r.val ∈ S := by simp [S']
+    refine ⟨S', c, fun r ↦ coeff r.val, mt (hmem_S' a).mp haS, mt (hmem_S' b).mp hbS,
+      hc, fun r hr ↦ hcoeff r.val ((hmem_S' r).mp hr), ?_, ?_⟩
+    · refine hli.comp (fun r : ↥(insert b S') ↦ ⟨r.val.val, ?_⟩)
         (fun r₁ r₂ h ↦ Subtype.ext (Subtype.ext (Subtype.mk.inj h)))
-      rcases Finset.mem_insert.mp r.2 with hrb | hr
+      rcases Finset.mem_insert.mp r.property with hrb | hr
       · rw [hrb]
-        exact Finset.mem_insert_self b.1 S
-      · exact Finset.mem_insert_of_mem ((hmem_S' r.1).mp hr)
-    · change F a.1 = c • F b.1 + ∑ r ∈ S', coeff r.1 • F r.1
+        exact Finset.mem_insert_self b.val S
+      · exact Finset.mem_insert_of_mem ((hmem_S' r.val).mp hr)
+    · change F a.val = c • F b.val + ∑ r ∈ S', coeff r.val • F r.val
       rw [hFa]
       congr 1
-      refine (Finset.sum_bij (fun (r : ↥(part j)) _ ↦ r.1)
+      refine (Finset.sum_bij (fun (r : ↥(part j)) _ ↦ r.val)
         (fun r hr ↦ (hmem_S' r).mp hr)
         (fun _ _ _ _ h ↦ Subtype.ext h)
         (fun l hl ↦ ⟨⟨l, hS_part l hl⟩, (hmem_S' ⟨l, hS_part l hl⟩).mpr hl, rfl⟩)
@@ -1052,7 +1057,7 @@ theorem exists_linearlyConnectedDecomp_of_span_eq_top {𝕜 E ι : Type*} [RCLik
     intro v hv hsum j₀
     by_contra hvj₀
     have hexT : ∀ j : Fin J, ∃ (T : Finset ι) (α : ι → 𝕜),
-        T ⊆ part j ∧ LinearIndependent 𝕜 (fun r : ↥T ↦ F r.1) ∧
+        T ⊆ part j ∧ LinearIndependent 𝕜 (fun r : ↥T ↦ F r.val) ∧
         (∀ l ∈ T, α l ≠ 0) ∧ v j = ∑ l ∈ T, α l • F l :=
       fun j ↦ exists_linIndep_repr_of_mem_span (hv j)
     choose T α hT_sub hT_li hα_ne hv_eq using hexT
@@ -1068,9 +1073,9 @@ theorem exists_linearlyConnectedDecomp_of_span_eq_top {𝕜 E ι : Type*} [RCLik
     have hidx : ∀ {j : Fin J} {i : ι}, i ∈ part j → idx i = j := fun {j i} hi ↦ by
       simp [idx, hmem_part.mp hi]
     let γ : ι → 𝕜 := fun i ↦ α (idx i) i
-    have hU_dep : ¬ LinearIndependent 𝕜 (fun r : ↥U ↦ F r.1) := by
+    have hU_dep : ¬ LinearIndependent 𝕜 (fun r : ↥U ↦ F r.val) := by
       intro hU_li
-      have hγ_sum : ∑ r : ↥U, γ r.1 • F r.1 = 0 := by
+      have hγ_sum : ∑ r : ↥U, γ r.val • F r.val = 0 := by
         rw [Finset.univ_eq_attach, Finset.sum_attach U (fun i ↦ γ i • F i),
           Finset.sum_biUnion (fun j₁ _ j₂ _ hne_j ↦
             hT_disj (Set.mem_univ j₁) (Set.mem_univ j₂) hne_j)]
@@ -1081,7 +1086,7 @@ theorem exists_linearlyConnectedDecomp_of_span_eq_top {𝕜 E ι : Type*} [RCLik
           rw [show γ i = α j i from congrFun (congrArg α (hidx (hT_sub j hi))) i]
         rw [h1, hsum]
       have hi₀U : i₀ ∈ U := Finset.mem_biUnion.mpr ⟨j₀, Finset.mem_univ j₀, hi₀⟩
-      have hγ0 := Fintype.linearIndependent_iff.mp hU_li (fun r ↦ γ r.1) hγ_sum ⟨i₀, hi₀U⟩
+      have hγ0 := Fintype.linearIndependent_iff.mp hU_li (fun r ↦ γ r.val) hγ_sum ⟨i₀, hi₀U⟩
       have hγ_eq : γ i₀ = α j₀ i₀ := congrFun (congrArg α (hidx (hT_sub j₀ hi₀))) i₀
       exact hα_ne j₀ i₀ hi₀ (hγ_eq ▸ hγ0)
     obtain ⟨C, hCU, hC⟩ := exists_isCircuit_subset hU_dep
@@ -1221,7 +1226,7 @@ theorem isLinearlyConnected_connectedFrameFinThree :
       let r1 : ↥p := ⟨1, by decide⟩
       let r2 : ↥p := ⟨2, by decide⟩
       have huniv : (Finset.univ : Finset ↥p) = {r1, r2} := by decide
-      change ∑ i : ↥p, g i • connectedFrameFinThree i.1 = 0 at hg
+      change ∑ i : ↥p, g i • connectedFrameFinThree i.val = 0 at hg
       rw [huniv, Finset.sum_pair (by decide)] at hg
       have eq0 : g r2 = 0 := by
         have h0 := congrFun (congrArg WithLp.ofLp hg) 0
@@ -1246,7 +1251,7 @@ theorem isLinearlyConnected_connectedFrameFinThree :
       let r2 : ↥p := ⟨2, by decide⟩
       let r0 : ↥p := ⟨0, by decide⟩
       have huniv : (Finset.univ : Finset ↥p) = {r2, r0} := by decide
-      change ∑ i : ↥p, g i • connectedFrameFinThree i.1 = 0 at hg
+      change ∑ i : ↥p, g i • connectedFrameFinThree i.val = 0 at hg
       rw [huniv, Finset.sum_pair (by decide)] at hg
       have eq2 : g r2 = 0 := by
         have h1 := congrFun (congrArg WithLp.ofLp hg) 1
@@ -1297,7 +1302,7 @@ theorem not_isLinearlyConnected_splitFrameFinThree :
     intro h1
     let r0 : ↥(insert (0 : Fin 3) S) := ⟨0, Finset.mem_insert_self 0 S⟩
     let r1 : ↥(insert (0 : Fin 3) S) := ⟨1, Finset.mem_insert_of_mem h1⟩
-    have heq : splitFrameFinThree r0.1 = splitFrameFinThree r1.1 := rfl
+    have heq : splitFrameFinThree r0.val = splitFrameFinThree r1.val := rfl
     have hinj : r0 = r1 := hli.injective heq
     have hval : (0 : Fin 3) = 1 := congrArg Subtype.val hinj
     exact absurd hval (by decide)
@@ -1326,30 +1331,30 @@ def splitFrameFinThreeDecomp : LinearlyConnectedDecomp ℝ (Fin 2) splitFrameFin
   biUnion_part := by decide
   isLinearlyConnected_part j := by
     fin_cases j
-    · change IsLinearlyConnected ℝ (fun i : ↥({0, 1} : Finset (Fin 3)) ↦ splitFrameFinThree i.1)
+    · change IsLinearlyConnected ℝ (fun i : ↥({0, 1} : Finset (Fin 3)) ↦ splitFrameFinThree i.val)
       intro a b
-      have ha0 : splitFrameFinThree a.1 = WithLp.toLp 2 ![1, 0] := by
-        rcases Finset.mem_insert.mp a.2 with ha0 | ha1
+      have ha0 : splitFrameFinThree a.val = WithLp.toLp 2 ![1, 0] := by
+        rcases Finset.mem_insert.mp a.property with ha0 | ha1
         · rw [ha0]; rfl
         · rw [Finset.mem_singleton.mp ha1]; rfl
-      have hb0 : splitFrameFinThree b.1 = WithLp.toLp 2 ![1, 0] := by
-        rcases Finset.mem_insert.mp b.2 with hb0 | hb1
+      have hb0 : splitFrameFinThree b.val = WithLp.toLp 2 ![1, 0] := by
+        rcases Finset.mem_insert.mp b.property with hb0 | hb1
         · rw [hb0]; rfl
         · rw [Finset.mem_singleton.mp hb1]; rfl
-      have hne_b : splitFrameFinThree b.1 ≠ 0 := by
+      have hne_b : splitFrameFinThree b.val ≠ 0 := by
         intro h
         have h0 := congrFun (congrArg WithLp.ofLp (hb0.symm.trans h)) 0
         norm_num at h0
       refine ⟨∅, 1, 0, Finset.notMem_empty a, Finset.notMem_empty b, one_ne_zero, by simp, ?_, ?_⟩
       · let u : Unique ↥(insert b (∅ : Finset ↥({0, 1} : Finset (Fin 3)))) :=
           { default := ⟨b, Finset.mem_insert_self b ∅⟩
-            uniq := fun r ↦ Subtype.ext (by simpa using r.2) }
+            uniq := fun r ↦ Subtype.ext (by simpa using r.property) }
         exact @linearIndependent_unique_iff _ _ _ _ _ _ _ _ _ u |>.mpr hne_b
       · simp [ha0, hb0]
-    · change IsLinearlyConnected ℝ (fun i : ↥({2} : Finset (Fin 3)) ↦ splitFrameFinThree i.1)
+    · change IsLinearlyConnected ℝ (fun i : ↥({2} : Finset (Fin 3)) ↦ splitFrameFinThree i.val)
       intro a b
-      have ha2 : a.1 = 2 := Finset.mem_singleton.mp a.2
-      have hb2 : b.1 = 2 := Finset.mem_singleton.mp b.2
+      have ha2 : a.val = 2 := Finset.mem_singleton.mp a.property
+      have hb2 : b.val = 2 := Finset.mem_singleton.mp b.property
       have hab : a = b := Subtype.ext (ha2.trans hb2.symm)
       subst hab
       refine isLinearlyConnectedPair_self_iff.mpr ?_

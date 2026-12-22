@@ -66,6 +66,12 @@ convexity of functions `X → WithTop ℝ`, proved under standard Lean axioms.
   `Metric.isGeodesicallyConvexOn_ofReal_iff`, `Metric.isStronglyGeodesicallyConvexOn_ofReal_iff`,
   `Metric.IsPUniformlyConvexMetricSpace.isStronglyGeodesicallyConvexOn_dist_rpow`,
   `Metric.IsGeodesicallyConvexOn.lowerLevelSet_isGeodesicallyConvex`.
+
+## References
+
+* D. Russell Luke, Titus Pinta, Qinyu Yan, *First-Order Analysis of Optimization in Uniformly
+  Convex Metric Spaces: Directional Subderivatives and Basic Descent*, arXiv:2607.20677 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

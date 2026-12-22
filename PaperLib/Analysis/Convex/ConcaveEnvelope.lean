@@ -73,6 +73,12 @@ on two-dimensional boxes `[Lx, Ux] × [Ly, Uy]`:
   `Convex.not_isConvexEnvelopeOn_mul_self_unitSquare`,
   `Convex.not_isConcaveEnvelopeOn_mul_self_unitSquare`,
   `Convex.mccormickConvexEnv_lt_mul_half`, `Convex.mul_lt_mccormickConcaveEnv_half`.
+
+## References
+
+* Javiera Barrera, Eduardo Moreno, Gonzalo Muñoz, Pablo Romero, *Exact reliability optimization
+  for series-parallel graphs using convex envelopes*, arXiv:2107.13333 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

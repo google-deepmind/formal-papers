@@ -17,6 +17,11 @@ maps used to prove topological invariance under merging two faces across a stric
   `(C.mergeFacePair h).Realization → C.Realization`.
 - `TauCeti.PolygonalComplex.mergeFacesBwdSkel`, `TauCeti.PolygonalComplex.mergeFacesBwdFace`:
   `1`-skeleton and `2`-cell lifts for the inverse realization map.
+
+## References
+
+* Natalia S. Dergacheva, Anton A. Klyachko, *Forester's lattices and small non-Leighton
+  complexes*, arXiv:2407.06680 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -62,14 +67,14 @@ def mergeArc₂ (n₂ : ℕ) (hn₂ : 2 ≤ n₂) : Circle ≃ₜ Circle :=
   circleBreakEquiv (1 / 2) (1 / (n₂ : ℝ)) (by norm_num) (by norm_num) h1 h2
 
 /-- Value of `mergeArc₁` on the lower half `[0, 1/2]` of the circle parameter. -/
-lemma mergeArc₁_apply_le (n₁ : ℕ) (hn₁ : 2 ≤ n₁) (t : I) (ht : t.1 ≤ 1 / 2) :
+lemma mergeArc₁_apply_le (n₁ : ℕ) (hn₁ : 2 ≤ n₁) (t : I) (ht : t.val ≤ 1 / 2) :
     mergeArc₁ n₁ hn₁ (TauCeti.unitToCircle t) =
-      TauCeti.unitToCircle ⟨(1 + 2 * ((n₁ : ℝ) - 1) * t.1) / (n₁ : ℝ), by
+      TauCeti.unitToCircle ⟨(1 + 2 * ((n₁ : ℝ) - 1) * t.val) / (n₁ : ℝ), by
         have hn : (2 : ℝ) ≤ (n₁ : ℝ) := by exact_mod_cast hn₁
-        exact div_nonneg (by nlinarith [t.2.1]) (by linarith),
+        exact div_nonneg (by nlinarith [t.property.1]) (by linarith),
         (div_le_one (by positivity)).mpr (by
           have hn : (2 : ℝ) ≤ (n₁ : ℝ) := by exact_mod_cast hn₁
-          nlinarith [t.2.2])⟩ := by
+          nlinarith [t.property.2])⟩ := by
   have hn_pos : (0 : ℝ) < (n₁ : ℝ) := by positivity
   have h1 : (0 : ℝ) < 1 - 1 / (n₁ : ℝ) := by
     have : (1 : ℝ) < (n₁ : ℝ) := by exact_mod_cast (by omega : 1 < n₁)
@@ -86,14 +91,14 @@ lemma mergeArc₁_apply_le (n₁ : ℕ) (hn₁ : 2 ≤ n₁) (t : I) (ht : t.1 �
   field_simp [hn_pos.ne']
 
 /-- Value of `mergeArc₁` on the upper half `[1/2, 1]` of the circle parameter. -/
-lemma mergeArc₁_apply_ge (n₁ : ℕ) (hn₁ : 2 ≤ n₁) (t : I) (ht : 1 / 2 ≤ t.1) :
+lemma mergeArc₁_apply_ge (n₁ : ℕ) (hn₁ : 2 ≤ n₁) (t : I) (ht : 1 / 2 ≤ t.val) :
     mergeArc₁ n₁ hn₁ (TauCeti.unitToCircle t) =
-      TauCeti.unitToCircle ⟨(2 * t.1 - 1) / (n₁ : ℝ), by
+      TauCeti.unitToCircle ⟨(2 * t.val - 1) / (n₁ : ℝ), by
         have hn : (2 : ℝ) ≤ (n₁ : ℝ) := by exact_mod_cast hn₁
         exact div_nonneg (by linarith) (by linarith),
         (div_le_one (by positivity)).mpr (by
           have hn : (2 : ℝ) ≤ (n₁ : ℝ) := by exact_mod_cast hn₁
-          nlinarith [t.2.2])⟩ := by
+          nlinarith [t.property.2])⟩ := by
   have hn_pos : (0 : ℝ) < (n₁ : ℝ) := by positivity
   have h1 : (0 : ℝ) < 1 - 1 / (n₁ : ℝ) := by
     have : (1 : ℝ) < (n₁ : ℝ) := by exact_mod_cast (by omega : 1 < n₁)
@@ -113,13 +118,13 @@ lemma mergeArc₁_apply_ge (n₁ : ℕ) (hn₁ : 2 ≤ n₁) (t : I) (ht : 1 / 2
   ring
 
 /-- Value of `mergeArc₂` on the lower half `[0, 1/2]` of the circle parameter. -/
-lemma mergeArc₂_apply_le (n₂ : ℕ) (hn₂ : 2 ≤ n₂) (t : I) (ht : t.1 ≤ 1 / 2) :
+lemma mergeArc₂_apply_le (n₂ : ℕ) (hn₂ : 2 ≤ n₂) (t : I) (ht : t.val ≤ 1 / 2) :
     mergeArc₂ n₂ hn₂ (TauCeti.unitToCircle t) =
-      TauCeti.unitToCircle ⟨2 * t.1 / (n₂ : ℝ),
-        div_nonneg (mul_nonneg (by norm_num) t.2.1) (Nat.cast_nonneg _),
+      TauCeti.unitToCircle ⟨2 * t.val / (n₂ : ℝ),
+        div_nonneg (mul_nonneg (by norm_num) t.property.1) (Nat.cast_nonneg _),
         (div_le_one (by positivity)).mpr (by
           have : (2 : ℝ) ≤ (n₂ : ℝ) := by exact_mod_cast hn₂
-          nlinarith [t.2.1])⟩ := by
+          nlinarith [t.property.1])⟩ := by
   have hn_pos : (0 : ℝ) < (n₂ : ℝ) := by positivity
   have h1 : (0 : ℝ) < 1 / (n₂ : ℝ) := by positivity
   have h2 : 1 / (n₂ : ℝ) < 1 := by
@@ -132,14 +137,14 @@ lemma mergeArc₂_apply_le (n₂ : ℕ) (hn₂ : 2 ≤ n₂) (t : I) (ht : t.1 �
   field_simp [hn_pos.ne']
 
 /-- Value of `mergeArc₂` on the upper half `[1/2, 1]` of the circle parameter. -/
-lemma mergeArc₂_apply_ge (n₂ : ℕ) (hn₂ : 2 ≤ n₂) (t : I) (ht : 1 / 2 ≤ t.1) :
+lemma mergeArc₂_apply_ge (n₂ : ℕ) (hn₂ : 2 ≤ n₂) (t : I) (ht : 1 / 2 ≤ t.val) :
     mergeArc₂ n₂ hn₂ (TauCeti.unitToCircle t) =
-      TauCeti.unitToCircle ⟨(1 + ((n₂ : ℝ) - 1) * (2 * t.1 - 1)) / (n₂ : ℝ), by
+      TauCeti.unitToCircle ⟨(1 + ((n₂ : ℝ) - 1) * (2 * t.val - 1)) / (n₂ : ℝ), by
         have hn : (2 : ℝ) ≤ (n₂ : ℝ) := by exact_mod_cast hn₂
-        exact div_nonneg (by nlinarith [t.2.1]) (by linarith),
+        exact div_nonneg (by nlinarith [t.property.1]) (by linarith),
         (div_le_one (by positivity)).mpr (by
           have hn : (2 : ℝ) ≤ (n₂ : ℝ) := by exact_mod_cast hn₂
-          nlinarith [t.2.2])⟩ := by
+          nlinarith [t.property.2])⟩ := by
   have hn_pos : (0 : ℝ) < (n₂ : ℝ) := by positivity
   have h1 : (0 : ℝ) < 1 / (n₂ : ℝ) := by positivity
   have h2 : 1 / (n₂ : ℝ) < 1 := by
@@ -155,12 +160,12 @@ private lemma merge_faceBoundary_match_upper (C : PolygonalComplex.{0, 0, 0})
     {f₁ f₂ : C.Face} (h : IsMergeableFacePair C f₁ f₂)
     (incl : C((C.mergeFacePair h).OneSkeleton, C.OneSkeleton))
     (hincl : ∀ (d : (C.mergeFacePair h).graph.E) (t : I),
-      incl ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.1 t)
-    (t : I) (ht : t.1 ≤ (C.sides f₁ - 1 : ℕ) / (((C.sides f₁ - 1) + (C.sides f₂ - 1) : ℕ) : ℝ)) :
+      incl ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.val t)
+    (t : I) (ht : t.val ≤ (C.sides f₁ - 1 : ℕ) / (((C.sides f₁ - 1) + (C.sides f₂ - 1) : ℕ) : ℝ)) :
     incl ((C.mergeFacePair h).faceBoundaryPath none t) =
       C.faceBoundaryPath f₁
-        ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.1) / (C.sides f₁ : ℝ),
-          div_nonneg (add_nonneg zero_le_one (mul_nonneg (Nat.cast_nonneg _) t.2.1))
+        ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.val) / (C.sides f₁ : ℝ),
+          div_nonneg (add_nonneg zero_le_one (mul_nonneg (Nat.cast_nonneg _) t.property.1))
             (Nat.cast_nonneg _),
           (div_le_one (by have := h.two_le_sides₁; positivity)).mpr (by
             have hN : (0 : ℝ) < ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) :=
@@ -176,45 +181,45 @@ private lemma merge_faceBoundary_match_upper (C : PolygonalComplex.{0, 0, 0})
   have hk_pos : 0 < k := by have := h.two_le_sides₂; omega
   have hN_pos : 0 < N := by omega
   have hN_real : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN_pos
-  have ht_mul : t.1 * (N : ℝ) ≤ (m : ℝ) := by
+  have ht_mul : t.val * (N : ℝ) ≤ (m : ℝ) := by
     have := (le_div_iff₀ hN_real).mp ht; linarith
-  let j : ℕ := min (Nat.floor (t.1 * (N : ℝ))) (m - 1)
+  let j : ℕ := min (Nat.floor (t.val * (N : ℝ))) (m - 1)
   have hj_lt : j < m := by omega
-  have hlo : j = 0 ∨ (j : ℝ) ≤ t.1 * (N : ℝ) := by
+  have hlo : j = 0 ∨ (j : ℝ) ≤ t.val * (N : ℝ) := by
     by_cases hj0 : j = 0
     · exact Or.inl hj0
     · right; exact le_trans (Nat.cast_le.mpr (min_le_left _ _))
-        (Nat.floor_le (mul_nonneg t.2.1 hN_real.le))
-  have hhi : t.1 * (N : ℝ) ≤ (j : ℝ) + 1 := by
-    by_cases hmin : Nat.floor (t.1 * (N : ℝ)) ≤ m - 1
-    · rw [show j = Nat.floor (t.1 * (N : ℝ)) from min_eq_left hmin]
+        (Nat.floor_le (mul_nonneg t.property.1 hN_real.le))
+  have hhi : t.val * (N : ℝ) ≤ (j : ℝ) + 1 := by
+    by_cases hmin : Nat.floor (t.val * (N : ℝ)) ≤ m - 1
+    · rw [show j = Nat.floor (t.val * (N : ℝ)) from min_eq_left hmin]
       exact (Nat.lt_floor_add_one _).le
     · rw [show j = m - 1 from min_eq_right (le_of_not_ge hmin),
         show ((m - 1 : ℕ) : ℝ) + 1 = (m : ℝ) by exact_mod_cast (by omega : m - 1 + 1 = m)]
       exact ht_mul
   have hL := (C.mergeFacePair h).faceBoundaryPath_subinterval_eq none j
     (by rw [mergeFaces_sides_none]; omega) t hlo hhi
-  let t₁ : I := ⟨(1 + (N : ℝ) * t.1) / (C.sides f₁ : ℝ),
-    div_nonneg (add_nonneg zero_le_one (mul_nonneg hN_real.le t.2.1))
+  let t₁ : I := ⟨(1 + (N : ℝ) * t.val) / (C.sides f₁ : ℝ),
+    div_nonneg (add_nonneg zero_le_one (mul_nonneg hN_real.le t.property.1))
       (Nat.cast_nonneg _), by
     rw [div_le_one (by have := h.two_le_sides₁; positivity)]
     have hm1 : (m : ℝ) + 1 = (C.sides f₁ : ℝ) := by
       exact_mod_cast (by have := h.two_le_sides₁; omega : m + 1 = C.sides f₁)
     linarith⟩
-  have ht₁_mul : t₁.1 * (C.sides f₁ : ℝ) = 1 + (N : ℝ) * t.1 := by
+  have ht₁_mul : t₁.val * (C.sides f₁ : ℝ) = 1 + (N : ℝ) * t.val := by
     dsimp only [t₁]; exact div_mul_cancel₀ _ (by have := h.two_le_sides₁; positivity)
-  have hlo₁ : j + 1 = 0 ∨ ((j + 1 : ℕ) : ℝ) ≤ t₁.1 * (C.sides f₁ : ℝ) := by
+  have hlo₁ : j + 1 = 0 ∨ ((j + 1 : ℕ) : ℝ) ≤ t₁.val * (C.sides f₁ : ℝ) := by
     right; rw [ht₁_mul]; push_cast
     rcases hlo with hj0 | hle
     · rw [hj0]; simp only [CharP.cast_eq_zero, zero_add, le_add_iff_nonneg_right]
-      exact mul_nonneg hN_real.le t.2.1
+      exact mul_nonneg hN_real.le t.property.1
     · linarith
-  have hhi₁ : t₁.1 * (C.sides f₁ : ℝ) ≤ ((j + 1 : ℕ) : ℝ) + 1 := by
+  have hhi₁ : t₁.val * (C.sides f₁ : ℝ) ≤ ((j + 1 : ℕ) : ℝ) + 1 := by
     rw [ht₁_mul]; push_cast; linarith
   have hR := C.faceBoundaryPath_subinterval_eq f₁ (j + 1)
     (by have := h.two_le_sides₁; omega) t₁ hlo₁ hhi₁
   rw [hL, hincl, hR]
-  have hside : ((C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩).1 =
+  have hside : ((C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩).val =
       C.side f₁ ⟨j + 1, by have := h.two_le_sides₁; omega⟩ := by
     rw [show (C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩ =
       ⟨C.side f₁ ⟨j + 1, by have := h.two_le_sides₁; omega⟩,
@@ -222,7 +227,7 @@ private lemma merge_faceBoundary_match_upper (C : PolygonalComplex.{0, 0, 0})
       dite_eq_left hj_lt]
   have hparam : (t : ℝ) * ((C.mergeFacePair h).sides none : ℝ) - (j : ℝ) =
       (t₁ : ℝ) * (C.sides f₁ : ℝ) - ((j + 1 : ℕ) : ℝ) := by
-    change t.1 * (N : ℝ) - (j : ℝ) = t₁.1 * (C.sides f₁ : ℝ) - ((j + 1 : ℕ) : ℝ)
+    change t.val * (N : ℝ) - (j : ℝ) = t₁.val * (C.sides f₁ : ℝ) - ((j + 1 : ℕ) : ℝ)
     rw [ht₁_mul]; push_cast; ring
   rw [hside, hparam]
 
@@ -230,11 +235,11 @@ private lemma merge_faceBoundary_match_lower (C : PolygonalComplex.{0, 0, 0})
     {f₁ f₂ : C.Face} (h : IsMergeableFacePair C f₁ f₂)
     (incl : C((C.mergeFacePair h).OneSkeleton, C.OneSkeleton))
     (hincl : ∀ (d : (C.mergeFacePair h).graph.E) (t : I),
-      incl ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.1 t)
-    (t : I) (ht : (C.sides f₁ - 1 : ℕ) / (((C.sides f₁ - 1) + (C.sides f₂ - 1) : ℕ) : ℝ) ≤ t.1) :
+      incl ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.val t)
+    (t : I) (ht : (C.sides f₁ - 1 : ℕ) / (((C.sides f₁ - 1) + (C.sides f₂ - 1) : ℕ) : ℝ) ≤ t.val) :
     incl ((C.mergeFacePair h).faceBoundaryPath none t) =
       C.faceBoundaryPath f₂
-        ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.1 -
+        ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.val -
             ((C.sides f₁ - 1 : ℕ) : ℝ)) / (C.sides f₂ : ℝ), by
           have := h.two_le_sides₂
           have hN : (0 : ℝ) < ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) :=
@@ -246,7 +251,7 @@ private lemma merge_faceBoundary_match_lower (C : PolygonalComplex.{0, 0, 0})
                 ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) := by push_cast; rfl
             have hk : ((C.sides f₂ - 1 : ℕ) : ℝ) + 1 = (C.sides f₂ : ℝ) := by
               exact_mod_cast (by have := h.two_le_sides₂; omega : C.sides f₂ - 1 + 1 = C.sides f₂)
-            nlinarith [t.2.2])⟩ := by
+            nlinarith [t.property.2])⟩ := by
   let m := C.sides f₁ - 1
   let k := C.sides f₂ - 1
   let N := m + k
@@ -254,46 +259,46 @@ private lemma merge_faceBoundary_match_lower (C : PolygonalComplex.{0, 0, 0})
   have hk_pos : 0 < k := by have := h.two_le_sides₂; omega
   have hN_pos : 0 < N := by omega
   have hN_real : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN_pos
-  have ht_mul : (m : ℝ) ≤ t.1 * (N : ℝ) := by
+  have ht_mul : (m : ℝ) ≤ t.val * (N : ℝ) := by
     have := (div_le_iff₀ hN_real).mp ht; linarith
-  have ht_mul_le : t.1 * (N : ℝ) ≤ (m : ℝ) + (k : ℝ) := by
+  have ht_mul_le : t.val * (N : ℝ) ≤ (m : ℝ) + (k : ℝ) := by
     have hmk : (m : ℝ) + (k : ℝ) = (N : ℝ) := by exact_mod_cast rfl
-    nlinarith [t.2.2]
-  let r : ℕ := min (Nat.floor (t.1 * (N : ℝ) - (m : ℝ))) (k - 1)
+    nlinarith [t.property.2]
+  let r : ℕ := min (Nat.floor (t.val * (N : ℝ) - (m : ℝ))) (k - 1)
   have hr_lt : r < k := by omega
   let j : ℕ := m + r
   have hj_lt : j < N := by omega
-  have hlo_r : (r : ℝ) ≤ t.1 * (N : ℝ) - (m : ℝ) :=
+  have hlo_r : (r : ℝ) ≤ t.val * (N : ℝ) - (m : ℝ) :=
     le_trans (Nat.cast_le.mpr (min_le_left _ _)) (Nat.floor_le (sub_nonneg.mpr ht_mul))
-  have hhi_r : t.1 * (N : ℝ) - (m : ℝ) ≤ (r : ℝ) + 1 := by
-    by_cases hmin : Nat.floor (t.1 * (N : ℝ) - (m : ℝ)) ≤ k - 1
-    · rw [show r = Nat.floor (t.1 * (N : ℝ) - (m : ℝ)) from min_eq_left hmin]
+  have hhi_r : t.val * (N : ℝ) - (m : ℝ) ≤ (r : ℝ) + 1 := by
+    by_cases hmin : Nat.floor (t.val * (N : ℝ) - (m : ℝ)) ≤ k - 1
+    · rw [show r = Nat.floor (t.val * (N : ℝ) - (m : ℝ)) from min_eq_left hmin]
       exact (Nat.lt_floor_add_one _).le
     · rw [show r = k - 1 from min_eq_right (le_of_not_ge hmin),
         show ((k - 1 : ℕ) : ℝ) + 1 = (k : ℝ) by exact_mod_cast (by omega : k - 1 + 1 = k)]
       linarith
-  have hlo : j = 0 ∨ (j : ℝ) ≤ t.1 * (N : ℝ) := by
+  have hlo : j = 0 ∨ (j : ℝ) ≤ t.val * (N : ℝ) := by
     right; rw [show (j : ℝ) = (m : ℝ) + (r : ℝ) by exact_mod_cast rfl]; linarith
-  have hhi : t.1 * (N : ℝ) ≤ (j : ℝ) + 1 := by
+  have hhi : t.val * (N : ℝ) ≤ (j : ℝ) + 1 := by
     rw [show (j : ℝ) = (m : ℝ) + (r : ℝ) by exact_mod_cast rfl]; linarith
   have hL := (C.mergeFacePair h).faceBoundaryPath_subinterval_eq none j
     (by rw [mergeFaces_sides_none]; omega) t hlo hhi
-  let t₂ : I := ⟨(1 + (N : ℝ) * t.1 - (m : ℝ)) / (C.sides f₂ : ℝ),
+  let t₂ : I := ⟨(1 + (N : ℝ) * t.val - (m : ℝ)) / (C.sides f₂ : ℝ),
     div_nonneg (by linarith) (by have := h.two_le_sides₂; positivity),
     (div_le_one (by have := h.two_le_sides₂; positivity)).mpr (by
       have hk1 : (k : ℝ) + 1 = (C.sides f₂ : ℝ) := by
         exact_mod_cast (by have := h.two_le_sides₂; omega : k + 1 = C.sides f₂)
       linarith)⟩
-  have ht₂_mul : t₂.1 * (C.sides f₂ : ℝ) = 1 + (N : ℝ) * t.1 - (m : ℝ) := by
+  have ht₂_mul : t₂.val * (C.sides f₂ : ℝ) = 1 + (N : ℝ) * t.val - (m : ℝ) := by
     dsimp only [t₂]; exact div_mul_cancel₀ _ (by have := h.two_le_sides₂; positivity)
-  have hlo₂ : r + 1 = 0 ∨ ((r + 1 : ℕ) : ℝ) ≤ t₂.1 * (C.sides f₂ : ℝ) := by
+  have hlo₂ : r + 1 = 0 ∨ ((r + 1 : ℕ) : ℝ) ≤ t₂.val * (C.sides f₂ : ℝ) := by
     right; rw [ht₂_mul]; push_cast; linarith
-  have hhi₂ : t₂.1 * (C.sides f₂ : ℝ) ≤ ((r + 1 : ℕ) : ℝ) + 1 := by
+  have hhi₂ : t₂.val * (C.sides f₂ : ℝ) ≤ ((r + 1 : ℕ) : ℝ) + 1 := by
     rw [ht₂_mul]; push_cast; linarith
   have hR := C.faceBoundaryPath_subinterval_eq f₂ (r + 1)
     (by have := h.two_le_sides₂; omega) t₂ hlo₂ hhi₂
   rw [hL, hincl, hR]
-  have hside : ((C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩).1 =
+  have hside : ((C.mergeFacePair h).side none ⟨j, by rw [mergeFaces_sides_none]; omega⟩).val =
       C.side f₂ ⟨r + 1, by have := h.two_le_sides₂; omega⟩ := by
     have hj_lt_f₂ : j - m + 1 < C.sides f₂ := by
       have := h.two_le_sides₂; dsimp only [j, r, k] at *; omega
@@ -304,7 +309,7 @@ private lemma merge_faceBoundary_match_lower (C : PolygonalComplex.{0, 0, 0})
     exact congrArg (C.side f₂) (Fin.ext (by dsimp only [j]; omega))
   have hparam : (t : ℝ) * ((C.mergeFacePair h).sides none : ℝ) - (j : ℝ) =
       (t₂ : ℝ) * (C.sides f₂ : ℝ) - ((r + 1 : ℕ) : ℝ) := by
-    change t.1 * (N : ℝ) - (j : ℝ) = t₂.1 * (C.sides f₂ : ℝ) - ((r + 1 : ℕ) : ℝ)
+    change t.val * (N : ℝ) - (j : ℝ) = t₂.val * (C.sides f₂ : ℝ) - ((r + 1 : ℕ) : ℝ)
     rw [ht₂_mul, show (j : ℝ) = (m : ℝ) + (r : ℝ) by exact_mod_cast rfl]
     push_cast; ring
   rw [hside, hparam]
@@ -313,78 +318,84 @@ private lemma merge_fold_diameter_left (C : PolygonalComplex.{0, 0, 0})
     {f₁ f₂ : C.Face} (h : IsMergeableFacePair C f₁ f₂)
     (s : I) (w0 : Metric.closedBall (0 : ℂ) 1)
     (hup : upperUnfold w0 =
-      ⟨(TauCeti.unitToCircle ⟨(1 + s.1) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩ : ℂ),
+      ⟨(TauCeti.unitToCircle ⟨(1 +
+          s.val) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩ : ℂ),
         mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩) :
     C.realizationFace f₁ (radialHomeomorph (mergeArc₁ (C.sides f₁) h.two_le_sides₁)
       (diskTwoHomeomorphComplexClosedBall.symm (upperUnfold w0))) =
       C.realizationIncl (C.dartPathTop (C.side f₁ ⟨0, C.sides_pos f₁⟩) s) := by
   have hsymm_up : diskTwoHomeomorphComplexClosedBall.symm (upperUnfold w0) =
       TopCat.diskBoundaryInclusion.{0} 2 (diskBoundaryTwoHomeomorphCircle.symm
-        (TauCeti.unitToCircle ⟨(1 + s.1) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩)) := by
+        (TauCeti.unitToCircle ⟨(1 +
+            s.val) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩)) := by
     apply diskTwoHomeomorphComplexClosedBall.injective; apply Subtype.ext
     rw [Homeomorph.apply_symm_apply, hup, diskTwoHomeomorphComplexClosedBall_boundary,
       Homeomorph.apply_symm_apply]
-  let p₁ : I := ⟨s.1 / (C.sides f₁ : ℝ),
-    div_nonneg s.2.1 (Nat.cast_nonneg _),
+  let p₁ : I := ⟨s.val / (C.sides f₁ : ℝ),
+    div_nonneg s.property.1 (Nat.cast_nonneg _),
     (div_le_one (by have := h.two_le_sides₁; positivity)).mpr (by
       have : (2 : ℝ) ≤ (C.sides f₁ : ℝ) := by exact_mod_cast h.two_le_sides₁
-      linarith [s.2.2])⟩
+      linarith [s.property.2])⟩
   have harc : mergeArc₁ (C.sides f₁) h.two_le_sides₁
-      (TauCeti.unitToCircle ⟨(1 + s.1) / 2, by linarith [s.2.1], by linarith [s.2.2]⟩) =
+      (TauCeti.unitToCircle ⟨(1 +
+          s.val) / 2, by linarith [s.property.1], by linarith [s.property.2]⟩) =
       TauCeti.unitToCircle p₁ :=
-    (mergeArc₁_apply_ge (C.sides f₁) h.two_le_sides₁ _ (by linarith [s.2.1])).trans
+    (mergeArc₁_apply_ge (C.sides f₁) h.two_le_sides₁ _ (by linarith [s.property.1])).trans
       (congrArg TauCeti.unitToCircle (Subtype.ext (by dsimp only [p₁]; ring)))
   rw [hsymm_up, radialHomeomorph_boundary, Homeomorph.apply_symm_apply,
     C.realizationFace_boundary, Homeomorph.apply_symm_apply, harc, Path.toCircle_unitToCircle]
   have h1 := C.faceBoundaryPath_subinterval_eq f₁ 0 (C.sides_pos f₁) p₁ (Or.inl rfl) (by
     dsimp only [p₁]
-    rw [div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (C.sides_pos f₁).ne')]; linarith [s.2.2])
+    rw [div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (C.sides_pos f₁).ne')]; linarith [s.property.2])
   rw [h1]
-  have hproj1 : Set.projIcc 0 1 zero_le_one (p₁.1 * (C.sides f₁ : ℝ) - (0 : ℕ)) = s := by
+  have hproj1 : Set.projIcc 0 1 zero_le_one (p₁.val * (C.sides f₁ : ℝ) - (0 : ℕ)) = s := by
     apply Subtype.ext
     dsimp only [p₁]
     rw [div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (C.sides_pos f₁).ne'), Nat.cast_zero, sub_zero]
-    exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one s.2)
+    exact congrArg Subtype.val (Set.projIcc_of_mem zero_le_one s.property)
   rw [hproj1]
 
 private lemma merge_fold_diameter_right (C : PolygonalComplex.{0, 0, 0})
     {f₁ f₂ : C.Face} (h : IsMergeableFacePair C f₁ f₂)
     (s : I) (w0 : Metric.closedBall (0 : ℂ) 1)
     (hlo : lowerUnfold w0 =
-      ⟨(TauCeti.unitToCircle ⟨(1 - s.1) / 2, by linarith [s.2.2], by linarith [s.2.1]⟩ : ℂ),
+      ⟨(TauCeti.unitToCircle ⟨(1 -
+          s.val) / 2, by linarith [s.property.2], by linarith [s.property.1]⟩ : ℂ),
         mem_closedBall_zero_iff.mpr (Circle.norm_coe _).le⟩) :
     C.realizationFace f₂ (radialHomeomorph (mergeArc₂ (C.sides f₂) h.two_le_sides₂)
       (diskTwoHomeomorphComplexClosedBall.symm (lowerUnfold w0))) =
       C.realizationIncl (C.dartPathTop (C.side f₂ ⟨0, C.sides_pos f₂⟩) (unitInterval.symm s)) := by
   have hsymm_lo : diskTwoHomeomorphComplexClosedBall.symm (lowerUnfold w0) =
       TopCat.diskBoundaryInclusion.{0} 2 (diskBoundaryTwoHomeomorphCircle.symm
-        (TauCeti.unitToCircle ⟨(1 - s.1) / 2, by linarith [s.2.2], by linarith [s.2.1]⟩)) := by
+        (TauCeti.unitToCircle ⟨(1 -
+            s.val) / 2, by linarith [s.property.2], by linarith [s.property.1]⟩)) := by
     apply diskTwoHomeomorphComplexClosedBall.injective; apply Subtype.ext
     rw [Homeomorph.apply_symm_apply, hlo, diskTwoHomeomorphComplexClosedBall_boundary,
       Homeomorph.apply_symm_apply]
-  let p₂ : I := ⟨(1 - s.1) / (C.sides f₂ : ℝ),
-    div_nonneg (by linarith [s.2.2]) (Nat.cast_nonneg _),
+  let p₂ : I := ⟨(1 - s.val) / (C.sides f₂ : ℝ),
+    div_nonneg (by linarith [s.property.2]) (Nat.cast_nonneg _),
     (div_le_one (by have := h.two_le_sides₂; positivity)).mpr (by
       have : (2 : ℝ) ≤ (C.sides f₂ : ℝ) := by exact_mod_cast h.two_le_sides₂
-      linarith [s.2.1])⟩
+      linarith [s.property.1])⟩
   have harc : mergeArc₂ (C.sides f₂) h.two_le_sides₂
-      (TauCeti.unitToCircle ⟨(1 - s.1) / 2, by linarith [s.2.2], by linarith [s.2.1]⟩) =
+      (TauCeti.unitToCircle ⟨(1 -
+          s.val) / 2, by linarith [s.property.2], by linarith [s.property.1]⟩) =
       TauCeti.unitToCircle p₂ :=
-    (mergeArc₂_apply_le (C.sides f₂) h.two_le_sides₂ _ (by linarith [s.2.1])).trans
+    (mergeArc₂_apply_le (C.sides f₂) h.two_le_sides₂ _ (by linarith [s.property.1])).trans
       (congrArg TauCeti.unitToCircle (Subtype.ext (by dsimp only [p₂]; ring)))
   rw [hsymm_lo, radialHomeomorph_boundary, Homeomorph.apply_symm_apply,
     C.realizationFace_boundary, Homeomorph.apply_symm_apply, harc, Path.toCircle_unitToCircle]
   have h2 := C.faceBoundaryPath_subinterval_eq f₂ 0 (C.sides_pos f₂) p₂ (Or.inl rfl) (by
     dsimp only [p₂]
-    rw [div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (C.sides_pos f₂).ne')]; linarith [s.2.1])
+    rw [div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (C.sides_pos f₂).ne')]; linarith [s.property.1])
   rw [h2]
-  have hproj2 : Set.projIcc 0 1 zero_le_one (p₂.1 * (C.sides f₂ : ℝ) - (0 : ℕ)) =
+  have hproj2 : Set.projIcc 0 1 zero_le_one (p₂.val * (C.sides f₂ : ℝ) - (0 : ℕ)) =
       unitInterval.symm s := by
     apply Subtype.ext
     dsimp only [p₂]
     rw [div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr (C.sides_pos f₂).ne'), Nat.cast_zero, sub_zero]
     exact congrArg Subtype.val
-      (Set.projIcc_of_mem zero_le_one ⟨by linarith [s.2.2], by linarith [s.2.1]⟩)
+      (Set.projIcc_of_mem zero_le_one ⟨by linarith [s.property.2], by linarith [s.property.1]⟩)
   rw [hproj2]
 
 private lemma merge_fold_diameter_glue (C : PolygonalComplex.{0, 0, 0})
@@ -396,7 +407,7 @@ private lemma merge_fold_diameter_glue (C : PolygonalComplex.{0, 0, 0})
         (diskTwoHomeomorphComplexClosedBall.symm (lowerUnfold w))) := by
   let e₀ : C.graph.E := C.side f₁ ⟨0, C.sides_pos f₁⟩
   have hx_mem : -1 ≤ (w : ℂ).re ∧ (w : ℂ).re ≤ 1 := by
-    have hsq := normSq_le_one_of_mem_closedBall w.2
+    have hsq := normSq_le_one_of_mem_closedBall w.property
     rw [him0] at hsq
     exact ⟨by nlinarith, by nlinarith⟩
   have hneg : -1 ≤ -(w : ℂ).re ∧ -(w : ℂ).re ≤ 1 :=
@@ -404,7 +415,7 @@ private lemma merge_fold_diameter_glue (C : PolygonalComplex.{0, 0, 0})
   let s : I := ⟨Real.arccos (-(w : ℂ).re) / Real.pi,
     div_nonneg (Real.arccos_nonneg _) Real.pi_pos.le,
     (div_le_one Real.pi_pos).mpr (Real.arccos_le_pi _)⟩
-  have hs : (w : ℂ).re = -Real.cos (Real.pi * s.1) := by
+  have hs : (w : ℂ).re = -Real.cos (Real.pi * s.val) := by
     dsimp only [s]
     rw [mul_div_cancel₀ _ Real.pi_pos.ne', Real.cos_arccos hneg.1 hneg.2, neg_neg]
   let w0 : Metric.closedBall (0 : ℂ) 1 := ⟨((w : ℂ).re : ℂ),
@@ -438,8 +449,8 @@ def mergeFacesInclSkel (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) : C((C.mergeFacePair h).OneSkeleton, C.OneSkeleton) :=
   (C.mergeFacePair h).oneSkeletonLift
     (fun v ↦ C.oneSkeletonVert v)
-    (fun d ↦ C.dartPathTop d.1)
-    (fun d t ↦ congrFun (congrArg DFunLike.coe (C.dartPathTop_rev d.1)) t)
+    (fun d ↦ C.dartPathTop d.val)
+    (fun d t ↦ congrFun (congrArg DFunLike.coe (C.dartPathTop_rev d.val)) t)
 
 /-- Folding map sending the upper and lower half-disks of the merged cell onto `f₁` and `f₂`. -/
 def mergeFacesFoldMap (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
@@ -452,7 +463,7 @@ def mergeFacesFoldMap (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
       C.realizationFace f₁ (disk₁ (diskTwoHomeomorphComplexClosedBall.symm (upperUnfold w)))
     else
       C.realizationFace f₂ (disk₂ (diskTwoHomeomorphComplexClosedBall.symm (lowerUnfold w))),
-    continuous_if_le continuous_const (Complex.continuous_im.comp continuous_subtype_val)
+    continuous_if_le continuous_const (Complex.continuous_im.comp continuous_subtypeVal)
       ((C.realizationFace f₁).continuous.comp (disk₁.continuous.comp
         (diskTwoHomeomorphComplexClosedBall.symm.continuous.comp
           continuous_upperUnfold))).continuousOn
@@ -490,7 +501,7 @@ def mergeFacesFwdFace (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
       ⟨fun z ↦ diskTwoHomeomorphComplexClosedBall (radialHomeomorph (mergeFacesSplitC C h) z),
         diskTwoHomeomorphComplexClosedBall.continuous.comp
           (radialHomeomorph (mergeFacesSplitC C h)).continuous⟩)
-  | some g => TopCat.ofHom (C.realizationFace g.1)
+  | some g => TopCat.ofHom (C.realizationFace g.val)
 
 /-- Forward continuous quotient map `(C.mergeFacePair h).Realization → C.Realization`. -/
 def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
@@ -513,7 +524,7 @@ def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
   let disk₂ : TopCat.disk.{0} 2 ≃ₜ TopCat.disk.{0} 2 := radialHomeomorph arc₂
   let inclSkel := mergeFacesInclSkel C h
   have hincl_dart : ∀ (d : (C.mergeFacePair h).graph.E) (t : I),
-      inclSkel ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.1 t := fun d t ↦
+      inclSkel ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.val t := fun d t ↦
     (C.mergeFacePair h).oneSkeletonLift_dartPathTop _ _ _ d t
   let noneFace : (C.mergeFacePair h).Face := none
   let mergedFace (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂}) : (C.mergeFacePair h).Face := some g
@@ -526,13 +537,13 @@ def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
         ((C.mergeFacePair h).faceBoundaryPath (mergedFace g)).toCircle
           (diskBoundaryTwoHomeomorphCircle s) :=
       (C.mergeFacePair h).faceAttachingMap_apply (mergedFace g) s
-    change C.realizationFace g.1 (TopCat.diskBoundaryInclusion.{0} 2 s) =
+    change C.realizationFace g.val (TopCat.diskBoundaryInclusion.{0} 2 s) =
       C.realizationIncl (inclSkel ((C.mergeFacePair h).faceAttachingMap (mergedFace g) s))
-    rw [C.realizationFace_boundary g.1 s, hfa]
+    rw [C.realizationFace_boundary g.val s, hfa]
     obtain ⟨t, ht⟩ := TauCeti.unitToCircle_surjective (diskBoundaryTwoHomeomorphCircle s)
     rw [← ht, Path.toCircle_unitToCircle, Path.toCircle_unitToCircle]
     congr 1
-    exact (map_faceBoundaryPath_eq inclSkel (mergedFace g) g.1 rfl
+    exact (map_faceBoundaryPath_eq inclSkel (mergedFace g) g.val rfl
       (fun k r ↦ by rw [hincl_dart]; rfl) t).symm
   | none =>
     obtain ⟨t, ht⟩ := TauCeti.unitToCircle_surjective (diskBoundaryTwoHomeomorphCircle s)
@@ -555,14 +566,14 @@ def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
       apply Subtype.ext
       rw [diskTwoHomeomorphComplexClosedBall_boundary, Homeomorph.apply_symm_apply]
     rw [hbd]
-    by_cases htu : t.1 ≤ u
-    · have ht'le : t'.1 ≤ 1 / 2 := by
+    by_cases htu : t.val ≤ u
+    · have ht'le : t'.val ≤ 1 / 2 := by
         rw [plIntervalFun_le hu0 (by norm_num) (by norm_num) htu]
         rw [div_le_iff₀ hu0]; nlinarith
       have him : 0 ≤ (TauCeti.unitToCircle t' : ℂ).im := by
         rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
         exact Real.sin_nonneg_of_nonneg_of_le_pi
-          (mul_nonneg (by positivity) t'.2.1) (by nlinarith [Real.pi_pos])
+          (mul_nonneg (by positivity) t'.property.1) (by nlinarith [Real.pi_pos])
       rw [mergeFacesFoldMap_im_ge C h _ him]
       have huf : upperFold ⟨(TauCeti.unitToCircle t' : ℂ), _⟩ =
           ⟨(TauCeti.unitToCircle t' : ℂ), _⟩ := upperFold_mem_sphere_of_im_nonneg t' ht'le
@@ -586,10 +597,10 @@ def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
         C.realizationFace_boundary, Homeomorph.apply_symm_apply,
         mergeArc₁_apply_le (C.sides f₁) h.two_le_sides₁ t' ht'le,
         Path.toCircle_unitToCircle]
-      have ht'_eq : t'.1 = t.1 * (1 / 2) / u :=
+      have ht'_eq : t'.val = t.val * (1 / 2) / u :=
         plIntervalFun_le hu0 (by norm_num) (by norm_num) htu
-      have hparam : (1 + 2 * ((C.sides f₁ : ℝ) - 1) * t'.1) / (C.sides f₁ : ℝ) =
-          (1 + (N : ℝ) * t.1) / (C.sides f₁ : ℝ) := by
+      have hparam : (1 + 2 * ((C.sides f₁ : ℝ) - 1) * t'.val) / (C.sides f₁ : ℝ) =
+          (1 + (N : ℝ) * t.val) / (C.sides f₁ : ℝ) := by
         rw [ht'_eq]
         dsimp only [u]
         have hm_cast : (C.sides f₁ : ℝ) - 1 = (m : ℝ) := by
@@ -600,26 +611,27 @@ def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
       dsimp only [noneFace]
       calc
         (C.faceBoundaryPath f₁)
-            ⟨(1 + 2 * ((C.sides f₁ : ℝ) - 1) * t'.1) / (C.sides f₁ : ℝ), _⟩
+            ⟨(1 + 2 * ((C.sides f₁ : ℝ) - 1) * t'.val) / (C.sides f₁ : ℝ), _⟩
           = (C.faceBoundaryPath f₁)
-              ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.1) /
+              ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.val) /
                 (C.sides f₁ : ℝ), _⟩ := by
               congr 2
         _ = inclSkel (((C.mergeFacePair h).faceBoundaryPath none) t) :=
               (merge_faceBoundary_match_upper C h inclSkel hincl_dart t htu).symm
-    · have htu' : u ≤ t.1 := (not_le.mp htu).le
-      have ht'ge : 1 / 2 ≤ t'.1 := by
+    · have htu' : u ≤ t.val := (not_le.mp htu).le
+      have ht'ge : 1 / 2 ≤ t'.val := by
         rw [plIntervalFun_ge hu0 hu1 (by norm_num) (by norm_num) htu']
         have h1u : 0 < 1 - u := sub_pos.mpr hu1
-        have : 0 ≤ (t.1 - u) * (1 - 1 / 2) / (1 - u) :=
+        have : 0 ≤ (t.val - u) * (1 - 1 / 2) / (1 - u) :=
           div_nonneg (mul_nonneg (sub_nonneg.mpr htu') (by norm_num)) h1u.le
         linarith
       have him : (TauCeti.unitToCircle t' : ℂ).im ≤ 0 := by
         rw [TauCeti.unitToCircle_apply, Circle.coe_exp, Complex.exp_ofReal_mul_I_im]
-        have harg : 2 * Real.pi * t'.1 - Real.pi ∈ Set.Icc 0 Real.pi := by
-          constructor <;> nlinarith [Real.pi_pos, t'.2.2]
-        have hsin : Real.sin (2 * Real.pi * t'.1) = -Real.sin (2 * Real.pi * t'.1 - Real.pi) := by
-          have h1 := Real.sin_add (2 * Real.pi * t'.1 - Real.pi) Real.pi
+        have harg : 2 * Real.pi * t'.val - Real.pi ∈ Set.Icc 0 Real.pi := by
+          constructor <;> nlinarith [Real.pi_pos, t'.property.2]
+        have hsin : Real.sin (2 * Real.pi * t'.val) =
+            -Real.sin (2 * Real.pi * t'.val - Real.pi) := by
+          have h1 := Real.sin_add (2 * Real.pi * t'.val - Real.pi) Real.pi
           rw [sub_add_cancel, Real.sin_pi, Real.cos_pi] at h1
           linarith
         rw [hsin]; linarith [Real.sin_nonneg_of_nonneg_of_le_pi harg.1 harg.2]
@@ -646,10 +658,10 @@ def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
         C.realizationFace_boundary, Homeomorph.apply_symm_apply,
         mergeArc₂_apply_ge (C.sides f₂) h.two_le_sides₂ t' ht'ge,
         Path.toCircle_unitToCircle]
-      have ht'_eq : t'.1 = 1 / 2 + (t.1 - u) * (1 - 1 / 2) / (1 - u) :=
+      have ht'_eq : t'.val = 1 / 2 + (t.val - u) * (1 - 1 / 2) / (1 - u) :=
         plIntervalFun_ge hu0 hu1 (by norm_num) (by norm_num) htu'
-      have hparam : (1 + ((C.sides f₂ : ℝ) - 1) * (2 * t'.1 - 1)) / (C.sides f₂ : ℝ) =
-          (1 + (N : ℝ) * t.1 - (m : ℝ)) / (C.sides f₂ : ℝ) := by
+      have hparam : (1 + ((C.sides f₂ : ℝ) - 1) * (2 * t'.val - 1)) / (C.sides f₂ : ℝ) =
+          (1 + (N : ℝ) * t.val - (m : ℝ)) / (C.sides f₂ : ℝ) := by
         rw [ht'_eq]; dsimp only [u]
         have hk_cast : (C.sides f₂ : ℝ) - 1 = (k : ℝ) := by
           rw [← Nat.cast_one, ← Nat.cast_sub (by have := h.two_le_sides₂; omega)]
@@ -661,9 +673,9 @@ def mergeFacesFwd (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
       dsimp only [noneFace]
       calc
         (C.faceBoundaryPath f₂)
-            ⟨(1 + ((C.sides f₂ : ℝ) - 1) * (2 * t'.1 - 1)) / (C.sides f₂ : ℝ), _⟩
+            ⟨(1 + ((C.sides f₂ : ℝ) - 1) * (2 * t'.val - 1)) / (C.sides f₂ : ℝ), _⟩
           = (C.faceBoundaryPath f₂)
-              ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.1 -
+              ⟨(1 + ((C.sides f₁ - 1 + (C.sides f₂ - 1) : ℕ) : ℝ) * t.val -
                 ((C.sides f₁ - 1 : ℕ) : ℝ)) / (C.sides f₂ : ℝ), _⟩ := by
               congr 2
         _ = inclSkel (((C.mergeFacePair h).faceBoundaryPath none) t) :=
@@ -693,22 +705,22 @@ def mergeFacesChordPath (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
   refine
     { toFun := fun t ↦ (C.mergeFacePair h).realizationFace noneFace
         (splitD.symm (diskTwoHomeomorphComplexClosedBall.symm
-          ⟨((-Real.cos (Real.pi * t.1) : ℝ) : ℂ), mem_closedBall_zero_iff.mpr (by
+          ⟨((-Real.cos (Real.pi * t.val) : ℝ) : ℂ), mem_closedBall_zero_iff.mpr (by
             rw [Complex.norm_real, Real.norm_eq_abs, abs_neg]
-            exact Real.abs_cos_le_one (Real.pi * t.1))⟩))
+            exact Real.abs_cos_le_one (Real.pi * t.val))⟩))
       continuous_toFun := ((C.mergeFacePair h).realizationFace noneFace).continuous.comp
         (splitD.symm.continuous.comp (diskTwoHomeomorphComplexClosedBall.symm.continuous.comp
           (Continuous.subtype_mk (Complex.continuous_ofReal.comp
-            (Real.continuous_cos.comp (continuous_const.mul continuous_subtype_val)).neg) _)))
+            (Real.continuous_cos.comp (continuous_const.mul continuous_subtypeVal)).neg) _)))
       source' := by
-        have h0 : ((-Real.cos (Real.pi * (0 : I).1) : ℝ) : ℂ) =
+        have h0 : ((-Real.cos (Real.pi * (0 : I).val) : ℝ) : ℂ) =
             (TauCeti.unitToCircle ⟨1 / 2, by norm_num, by norm_num⟩ : ℂ) := by
           rw [TauCeti.unitToCircle_apply, Circle.coe_exp]
           have hexp : (2 * Real.pi * ((1 / 2 : ℝ)) : ℝ) = Real.pi := by ring
           rw [hexp, Complex.exp_pi_mul_I]
           simp
         rw [show diskTwoHomeomorphComplexClosedBall.symm
-            ⟨((-Real.cos (Real.pi * (0 : I).1) : ℝ) : ℂ), _⟩ =
+            ⟨((-Real.cos (Real.pi * (0 : I).val) : ℝ) : ℂ), _⟩ =
             TopCat.diskBoundaryInclusion.{0} 2 (diskBoundaryTwoHomeomorphCircle.symm
               (TauCeti.unitToCircle ⟨1 / 2, by norm_num, by norm_num⟩)) from by
           apply diskTwoHomeomorphComplexClosedBall.injective; apply Subtype.ext
@@ -740,11 +752,11 @@ def mergeFacesChordPath (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
               exact_mod_cast (by omega : m ≤ m - 1 + 1))
         rw [hfb]
         have hproj1 : Set.projIcc 0 1 zero_le_one
-            ((⟨u, hu0.le, hu1.le⟩ : I).1 * ((C.mergeFacePair h).sides noneFace : ℝ) -
+            ((⟨u, hu0.le, hu1.le⟩ : I).val * ((C.mergeFacePair h).sides noneFace : ℝ) -
               ((m - 1 : ℕ) : ℝ)) = 1 := Subtype.ext <| by
           have hsides : ((C.mergeFacePair h).sides noneFace : ℝ) = (m : ℝ) + (k : ℝ) := by
             change ((m + k : ℕ) : ℝ) = (m : ℝ) + (k : ℝ); push_cast; rfl
-          have hu_val : (⟨u, hu0.le, hu1.le⟩ : I).1 = (m : ℝ) / ((m : ℝ) + (k : ℝ)) := by
+          have hu_val : (⟨u, hu0.le, hu1.le⟩ : I).val = (m : ℝ) / ((m : ℝ) + (k : ℝ)) := by
             change u = (m : ℝ) / ((m : ℝ) + (k : ℝ)); dsimp only [u, N]; push_cast; rfl
           rw [hsides, hu_val, div_mul_cancel₀ _ (by positivity)]
           rw [show (m : ℝ) - ((m - 1 : ℕ) : ℝ) = 1 by
@@ -754,7 +766,7 @@ def mergeFacesChordPath (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
         rw [hproj1, Path.target]
         congr 2
         have hside_m :
-            ((C.mergeFacePair h).side noneFace ⟨m - 1, by change m - 1 < m + k; omega⟩).1 =
+            ((C.mergeFacePair h).side noneFace ⟨m - 1, by change m - 1 < m + k; omega⟩).val =
             C.side f₁ ⟨m, by have := h.two_le_sides₁; omega⟩ := by
           rw [show (C.mergeFacePair h).side noneFace ⟨m - 1, by change m - 1 < m + k; omega⟩ =
             ⟨C.side f₁ ⟨m - 1 + 1, by have := h.two_le_sides₁; omega⟩,
@@ -762,7 +774,7 @@ def mergeFacesChordPath (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
                 (by have := h.two_le_sides₁; omega)⟩ from
             dite_eq_left (by dsimp only [m]; have := hm_pos; omega)]
           exact congrArg (C.side f₁) (Fin.ext (by dsimp only [m]; have := hm_pos; omega))
-        change C.graph.tgt ((C.mergeFacePair h).side noneFace ⟨m - 1, _⟩).1 = C.graph.src e₀
+        change C.graph.tgt ((C.mergeFacePair h).side noneFace ⟨m - 1, _⟩).val = C.graph.src e₀
         rw [hside_m]
         have hadj := C.tgt_side f₁ ⟨m, by have := h.two_le_sides₁; omega⟩
         have hfin : finRotate (C.sides f₁) ⟨m, by have := h.two_le_sides₁; omega⟩ =
@@ -776,10 +788,10 @@ def mergeFacesChordPath (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
           exact finRotate_last (C.sides f₁) h.two_le_sides₁
         rwa [hfin] at hadj
       target' := by
-        have h1 : ((-Real.cos (Real.pi * (1 : I).1) : ℝ) : ℂ) = (TauCeti.unitToCircle 0 : ℂ) := by
+        have h1 : ((-Real.cos (Real.pi * (1 : I).val) : ℝ) : ℂ) = (TauCeti.unitToCircle 0 : ℂ) := by
           apply Complex.ext <;> simp [TauCeti.unitToCircle_apply]
         rw [show diskTwoHomeomorphComplexClosedBall.symm
-            ⟨((-Real.cos (Real.pi * (1 : I).1) : ℝ) : ℂ), _⟩ =
+            ⟨((-Real.cos (Real.pi * (1 : I).val) : ℝ) : ℂ), _⟩ =
             TopCat.diskBoundaryInclusion.{0} 2 (diskBoundaryTwoHomeomorphCircle.symm
               (TauCeti.unitToCircle 0)) from by
           apply diskTwoHomeomorphComplexClosedBall.injective; apply Subtype.ext
@@ -799,18 +811,18 @@ def mergeFacesChordPath (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
           ((C.mergeFacePair h).sides_pos noneFace) 0 (Or.inl rfl) (by simp)
         rw [hfb]
         have hproj0 : Set.projIcc 0 1 zero_le_one
-            ((0 : I).1 * ((C.mergeFacePair h).sides noneFace : ℝ) - (0 : ℕ)) = 0 :=
+            ((0 : I).val * ((C.mergeFacePair h).sides noneFace : ℝ) - (0 : ℕ)) = 0 :=
           Subtype.ext <| by simp
         rw [hproj0, Path.source]
         congr 2
         have hside_0 :
-            ((C.mergeFacePair h).side noneFace ⟨0, (C.mergeFacePair h).sides_pos noneFace⟩).1 =
+            ((C.mergeFacePair h).side noneFace ⟨0, (C.mergeFacePair h).sides_pos noneFace⟩).val =
             C.side f₁ ⟨1, by have := h.two_le_sides₁; omega⟩ := by
           rw [show (C.mergeFacePair h).side noneFace ⟨0, (C.mergeFacePair h).sides_pos noneFace⟩ =
             ⟨C.side f₁ ⟨0 + 1, by have := h.two_le_sides₁; omega⟩,
               merge_side_ne₁ h (0 + 1) (by omega) (by have := h.two_le_sides₁; omega)⟩ from
             dite_eq_left hm_pos]
-        change C.graph.src ((C.mergeFacePair h).side noneFace ⟨0, _⟩).1 = C.graph.tgt e₀
+        change C.graph.src ((C.mergeFacePair h).side noneFace ⟨0, _⟩).val = C.graph.tgt e₀
         rw [hside_0]
         have hadj := C.tgt_side f₁ ⟨0, by have := h.two_le_sides₁; omega⟩
         have hfin : finRotate (C.sides f₁) ⟨0, by have := h.two_le_sides₁; omega⟩ =
@@ -899,7 +911,7 @@ def mergeFacesBwdFace (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
 /-- Evaluation of `mergeFacesInclSkel` on a dart path of `C.mergeFacePair h`. -/
 lemma mergeFacesInclSkel_dartPathTop (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) (d : (C.mergeFacePair h).graph.E) (t : I) :
-    mergeFacesInclSkel C h ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.1 t :=
+    mergeFacesInclSkel C h ((C.mergeFacePair h).dartPathTop d t) = C.dartPathTop d.val t :=
   (C.mergeFacePair h).oneSkeletonLift_dartPathTop _ _ _ d t
 
 /-- Evaluation of `mergeFacesFwd` on the `1`-skeleton of `C.mergeFacePair h`. -/
@@ -922,7 +934,7 @@ lemma mergeFacesFwd_realizationFace (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ 
 lemma mergeFacesFwdFace_some (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
     (h : IsMergeableFacePair C f₁ f₂) (g : {f : C.Face // f ≠ f₁ ∧ f ≠ f₂})
     (z : TopCat.disk.{0} 2) :
-    (mergeFacesFwdFace C h (some g)) z = C.realizationFace g.1 z := by rfl
+    (mergeFacesFwdFace C h (some g)) z = C.realizationFace g.val z := by rfl
 
 /-- Evaluation of `mergeFacesFwdFace` on the merged face `none`. -/
 lemma mergeFacesFwdFace_none (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.Face}
@@ -937,9 +949,9 @@ lemma mergeFacesChordPath_apply (C : PolygonalComplex.{0, 0, 0}) {f₁ f₂ : C.
     ((C.mergeFacePair h).realizationFace none)
       ((radialHomeomorph (mergeFacesSplitC C h)).symm
         (diskTwoHomeomorphComplexClosedBall.symm
-          ⟨((-Real.cos (Real.pi * t.1) : ℝ) : ℂ), mem_closedBall_zero_iff.mpr (by
+          ⟨((-Real.cos (Real.pi * t.val) : ℝ) : ℂ), mem_closedBall_zero_iff.mpr (by
             rw [Complex.norm_real, Real.norm_eq_abs, abs_neg]
-            exact Real.abs_cos_le_one (Real.pi * t.1))⟩)) =
+            exact Real.abs_cos_le_one (Real.pi * t.val))⟩)) =
       mergeFacesChordPath C h t := by rfl
 
 /-- Value of `mergeFacesBwdFace` on the first merged face `f₁`. -/

@@ -70,22 +70,6 @@ private lemma integrable_mul_holder {α : Type*} [MeasurableSpace α] {ν : Meas
   exact @integrable_mul_of_holderTriple α _ ν (ENNReal.ofReal q) (ENNReal.ofReal p) htriple
     f g hf hg
 
-/-- Construct `MemLp` from `AEStronglyMeasurable` and integrability of `‖g‖^q` (`0 < q`). -/
-private lemma memLp_of_integrable_norm_rpow {α F : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup F] {ν : Measure α} {q : ℝ} (hq : 0 < q) {g : α → F}
-    (hg : AEStronglyMeasurable g ν) (hint : Integrable (fun x ↦ ‖g x‖ ^ q) ν) :
-    MemLp g (ENNReal.ofReal q) ν := by
-  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
-    (ENNReal.ofReal_pos.mpr hq).ne' ENNReal.ofReal_ne_top hg, ENNReal.toReal_ofReal hq.le]
-  have heq : ∫⁻ x, ‖g x‖ₑ ^ q ∂ν = ∫⁻ x, ENNReal.ofReal (‖g x‖ ^ q) ∂ν :=
-    lintegral_congr fun x ↦ by
-      rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hq.le]
-  rw [heq]
-  have hlt := hint.2
-  rw [hasFiniteIntegral_iff_ofReal
-    (Eventually.of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)] at hlt
-  exact hlt
-
 /-- `toReal` of `eLpNorm` equals `(∫ ‖f‖^q)^(1/q)` for `0 < q < ∞`. -/
 private lemma toReal_eLpNorm_eq_integral_rpow {α F : Type*} [MeasurableSpace α]
     [NormedAddCommGroup F] {ν : Measure α} {q : ℝ} (hq : 0 < q) {f : α → F}
@@ -133,7 +117,8 @@ private lemma memLp_conj_of_norm_le_rpow {α : Type*} [MeasurableSpace α] {ν :
           Real.mul_rpow hC (Real.rpow_nonneg (norm_nonneg _) _)
       _ = C ^ (p / (p - 1)) * ‖v x‖ ^ p := by
           rw [← Real.rpow_mul (norm_nonneg _), mul_div_cancel₀ p hp1.ne']
-  exact memLp_of_integrable_norm_rpow hq0 hg hgq_int
+  exact (integrable_norm_rpow_iff hg (ENNReal.ofReal_pos.mpr hq0).ne' ENNReal.ofReal_ne_top).mp
+    (by simpa only [ENNReal.toReal_ofReal hq0.le] using hgq_int)
 
 /-- Continuity of `w ↦ ∫ ⟪g x, w x⟫` on `Lp F p ν` for `g ∈ L^q(ν)`. -/
 private lemma continuous_integral_inner_lp {α : Type*} [MeasurableSpace α] {ν : Measure α}
@@ -203,13 +188,12 @@ theorem integral_eq_of_mem_w1p0Submodule_bounded {p M_f : ℝ} [Fact (1 ≤ ENNR
     MemLp.of_bound hf_meas M_f (hf_bd.mono fun x hx ↦ by simpa only [Real.norm_eq_abs] using hx)
   have hcont_l : Continuous (fun w : W1p mu Ω (ENNReal.ofReal p) ↦
       ∫ x in Ω, ⟪g x, W1p.gradient w x⟫_ℝ ∂mu) :=
-    ((continuous_integral_inner_lp hp hg).comp
-      (W1p.gradientL (mu := mu) (Omega := Ω)).continuous).congr fun w ↦ by
-      dsimp only [Function.comp_apply]; rw [W1p.gradientL_apply]
+    (continuous_integral_inner_lp hp hg).comp
+      (W1p.gradient (mu := mu) (Omega := Ω)).continuous
   have hcont_r : Continuous (fun w : W1p mu Ω (ENNReal.ofReal p) ↦
       ∫ x in Ω, f x * W1p.value w x ∂mu) := by
     have h := (continuous_integral_inner_lp hp hf_lp).comp
-      (W1p.valueL (mu := mu) (Omega := Ω)).continuous
+      (W1p.value (mu := mu) (Omega := Ω)).continuous
     refine h.congr fun w ↦ integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
     simp [mul_comm]
   refine w1p0Submodule_subset_of_isClosed (isClosed_eq hcont_l hcont_r) (fun φ ↦ ?_) hv
@@ -279,10 +263,8 @@ theorem integral_norm_sqrt_grad_le_of_metricPHarmonic {p : ℝ} [Fact (1 ≤ ENN
         W1p.gradient (h - u) x⟫_ℝ) =ᵐ[mu.restrict Ω]
       fun x ↦ ‖R (W1p.gradient h x)‖ ^ p -
         ⟪pLaplaceVec p (R (W1p.gradient h x)), R (W1p.gradient u x)⟫_ℝ := by
-    have hgsub : W1p.gradient (h - u) = W1p.gradient h - W1p.gradient u := by
-      rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
-    filter_upwards [Lp.coeFn_sub (W1p.gradient h) (W1p.gradient u)] with x hx
-    rw [hgsub, hx, Pi.sub_apply, hR_flux, map_sub, inner_sub_right, inner_pLaplaceVec_self hp]
+    filter_upwards [W1p.gradient_sub_ae h u] with x hx
+    rw [hx, Pi.sub_apply, hR_flux, map_sub, inner_sub_right, inner_pLaplaceVec_self hp]
   rw [integral_congr_ae hae_sub, integral_sub hRhp_int hint_hu, sub_eq_zero] at htest0
   set Ih := ∫ x in Ω, ‖R (W1p.gradient h x)‖ ^ p ∂mu
   set Iu := ∫ x in Ω, ‖R (W1p.gradient u x)‖ ^ p ∂mu
@@ -580,20 +562,26 @@ private lemma comparison_subquadratic_integral
     exact h1.congr (Eventually.of_forall fun x ↦ by
       dsimp only; rw [Real.norm_eq_abs, abs_of_nonneg (hS_nn x)])
   have hg_lp : MemLp (fun x ↦ g_mon x ^ (p / 2)) (ENNReal.ofReal (2 / p)) (mu.restrict B) :=
-    memLp_of_integrable_norm_rpow (div_pos two_pos hp0)
+    (integrable_norm_rpow_iff
       ((Real.continuous_rpow_const (half_pos hp0).le).comp_aestronglyMeasurable
-        hI_int.aestronglyMeasurable) (hI_int.congr (Eventually.of_forall fun x ↦ by
-      dsimp only; rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (hg_nn x) _),
-        ← Real.rpow_mul (hg_nn x), show p / 2 * (2 / p) = 1 by field_simp [hp0.ne'],
-        Real.rpow_one]))
+        hI_int.aestronglyMeasurable)
+      (ENNReal.ofReal_pos.mpr (div_pos two_pos hp0)).ne' ENNReal.ofReal_ne_top).mp (by
+      rw [ENNReal.toReal_ofReal (div_pos two_pos hp0).le]
+      exact hI_int.congr (Eventually.of_forall fun x ↦ by
+        dsimp only; rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (hg_nn x) _),
+          ← Real.rpow_mul (hg_nn x), show p / 2 * (2 / p) = 1 by field_simp [hp0.ne'],
+          Real.rpow_one]))
   have hS_lp : MemLp (fun x ↦ S_sum x ^ (p * (2 - p) / 2))
       (ENNReal.ofReal (2 / (2 - p))) (mu.restrict B) :=
-    memLp_of_integrable_norm_rpow (div_pos two_pos h2mp)
+    (integrable_norm_rpow_iff
       ((Real.continuous_rpow_const (by positivity)).comp_aestronglyMeasurable
-        hS_lp_p.aestronglyMeasurable) (hS_int_p.congr (Eventually.of_forall fun x ↦ by
-      dsimp only; rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (hS_nn x) _),
-        ← Real.rpow_mul (hS_nn x),
-        show p * (2 - p) / 2 * (2 / (2 - p)) = p by field_simp [h2mp.ne']]))
+        hS_lp_p.aestronglyMeasurable)
+      (ENNReal.ofReal_pos.mpr (div_pos two_pos h2mp)).ne' ENNReal.ofReal_ne_top).mp (by
+      rw [ENNReal.toReal_ofReal (div_pos two_pos h2mp).le]
+      exact hS_int_p.congr (Eventually.of_forall fun x ↦ by
+        dsimp only; rw [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (hS_nn x) _),
+          ← Real.rpow_mul (hS_nn x),
+          show p * (2 - p) / 2 * (2 / (2 - p)) = p by field_simp [h2mp.ne']]))
   have hsub_pt : ∀ x,
       ((p - 1) * m_G ^ (p / 2)) * ‖W1p.gradient u x - W1p.gradient h x‖ ^ p ≤
       g_mon x ^ (p / 2) * S_sum x ^ (p * (2 - p) / 2) := fun x ↦ by
@@ -797,11 +785,8 @@ theorem exists_comparison_grad_sub_rpow_le
     integral_eq_of_mem_w1p0Submodule_bounded hp hB_fin hflux_lp hf_meas hf_bd hu_sol hv_mem
   have hh_v := hh_harm ⟨u - h, hv_mem⟩
   have hgv : (W1p.gradient (u - h) : E → E) =ᵐ[mu.restrict B]
-      fun x ↦ W1p.gradient u x - W1p.gradient h x := by
-    have hsub : W1p.gradient (u - h) = W1p.gradient u - W1p.gradient h := by
-      rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
-    filter_upwards [Lp.coeFn_sub (W1p.gradient u) (W1p.gradient h)] with x hx
-    rw [hsub, hx, Pi.sub_apply]
+      fun x ↦ W1p.gradient u x - W1p.gradient h x :=
+    W1p.gradient_sub_ae u h
   have hint_pair : ∀ {g : E → E}, MemLp g (ENNReal.ofReal q) (mu.restrict B) →
       IntegrableOn (fun x ↦ ⟪g x, W1p.gradient (u - h) x⟫_ℝ) (ball z r) mu := fun {g} hg ↦
     (integrable_mul_holder hconj hg.norm (Lp.memLp (W1p.gradient (u - h))).norm).mono'

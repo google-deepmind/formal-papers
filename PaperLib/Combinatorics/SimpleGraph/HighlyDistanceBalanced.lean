@@ -72,6 +72,11 @@ theorem that every connected Cayley graph of an abelian group is highly distance
   `SimpleGraph.mulCayleyMulEquivIso`, `SimpleGraph.mulCayleyCommSwapIso`,
   `SimpleGraph.mulCayley_areDistanceBalanced_of_commGroup`,
   `SimpleGraph.mulCayley_isHighlyDistanceBalanced_of_commGroup`.
+
+## References
+
+* Gang Ma, Jianfeng Wang, Guang Li, Sandi Klavžar, *On $\ell$-distance-balancedness of cubic
+  Cayley graphs of dihedral groups*, arXiv:2412.18893 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -206,7 +211,7 @@ theorem isHighlyDistanceBalanced_pathGraph_iff {n : ℕ} :
     · refine ⟨connected_pathGraph.mpr (by decide), fun ℓ h1 hℓ ↦ ?_⟩
       have hed : (pathGraph 1).ediam = 0 := ediam_eq_zero_of_subsingleton
       rw [hed] at hℓ
-      have hℓ0 : ℓ = 0 := by exact_mod_cast le_zero_iff.mp hℓ
+      have hℓ0 : ℓ = 0 := by exact_mod_cast nonpos_iff_eq_zero.mp hℓ
       omega
     · refine ⟨connected_pathGraph.mpr (by decide), fun ℓ h1 hℓ ↦ ?_⟩
       have hconn2 : (pathGraph 2).Connected := connected_pathGraph.mpr (by decide)
@@ -304,7 +309,7 @@ theorem IsVertexTransitive.isDistanceBalanced [Finite V] [Nontrivial V] {G : Sim
   let _ := Fintype.ofFinite V
   rw [isDistanceBalanced_iff_sum_dist_eq hconn]
   intro u v
-  obtain ⟨φ, huv⟩ := hvt u v
+  obtain ⟨φ, huv⟩ := isVertexTransitive_iff.mp hvt u v
   rw [← huv]
   refine Fintype.sum_equiv φ.toEquiv _ _ fun w ↦ ?_
   exact (φ.dist_eq u w).symm

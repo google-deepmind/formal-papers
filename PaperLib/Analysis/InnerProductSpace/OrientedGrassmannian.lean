@@ -37,6 +37,11 @@ the orthogonal complement, and prove density of rational simple $k$-vectors in `
 * `exteriorPower.hodgeStar_ιMulti_orthogonal`, `exteriorPower.IsSimple.hodgeStar`,
   `exteriorPower.associatedSpace_hodgeStar_ιMulti`: Hodge star on orthogonal and simple vectors.
 * `exteriorPower.dense_rat_ιMulti_isSimple`: closure of rational simple $k$-vectors.
+
+## References
+
+* Maciej Lesniak, *On Polyconvexity and Almgren Uniform Ellipticity With Respect to Polyhedral
+  Test Pairs*, arXiv:2501.12472 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -214,16 +219,20 @@ theorem isSimple_iff_finrank_associatedSpace_eq {ξ : ⋀[ℝ]^k E} (hξ : ξ �
     have hs' : LinearIndepOn ℝ id s := linearIndependent_subtype_iff.mp hs
     let e := Basis.extend hs'
     let : LinearOrder (hs'.extend (Set.subset_univ s)) := linearOrderOfSTO WellOrderingRel
+    have : Finite s := hs.finite
+    have _ : Fintype s := Fintype.ofFinite s
+    have : Finite {x : hs'.extend (Set.subset_univ s) | (x : E) ∈ s} :=
+      Finite.of_injective (fun x ↦ (⟨x.val.val, x.property⟩ : s))
+        (fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg Subtype.val h : _ = _)))
+    have _ : Fintype {x : hs'.extend (Set.subset_univ s) | (x : E) ∈ s} := Fintype.ofFinite _
     have hcard_s_eq : {x : hs'.extend (Set.subset_univ s) | (x : E) ∈ s}.toFinset.card =
         Module.finrank ℝ (associatedSpace ξ) := by
-      have : Finite s := hs.finite
-      have _ : Fintype s := Fintype.ofFinite s
       rw [Set.toFinset_card, ← Nat.card_eq_fintype_card,
         show Module.finrank ℝ (associatedSpace ξ) = Nat.card s by
           rw [Nat.card_eq_fintype_card, ← s.toFinset_card, ← finrank_span_set_eq_card hs, hspan,
             Submodule.span_coe_eq_restrictScalars, Submodule.restrictScalars_self]]
       exact Nat.card_congr
-        ⟨fun ⟨x, hx⟩ ↦ ⟨x.1, hx⟩, fun ⟨y, hy⟩ ↦ ⟨⟨y, hs'.subset_extend _ hy⟩, hy⟩,
+        ⟨fun ⟨x, hx⟩ ↦ ⟨x.val, hx⟩, fun ⟨y, hy⟩ ↦ ⟨⟨y, hs'.subset_extend _ hy⟩, hy⟩,
          fun ⟨⟨_, _⟩, _⟩ ↦ rfl, fun ⟨_, _⟩ ↦ rfl⟩
     have hsub_t (t : Set.powersetCard (hs'.extend (Set.subset_univ s)) (r + 1))
         (ht : (e.exteriorPower (r + 1)).repr ξ t ≠ 0) :
@@ -231,16 +240,16 @@ theorem isSimple_iff_finrank_associatedSpace_eq {ξ : ⋀[ℝ]^k E} (hξ : ξ �
       by_contra hxt; refine ht (basis_repr_eq_zero_of_mul_ι_eq_zero e ξ ?_ hxt)
       have hAx : e x ∈ associatedSpace ξ := by
         rw [Basis.extend_apply_self hs' x]; exact hsA (by simpa using hx)
-      rw [mem_associatedSpace_iff, ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul ξ.2,
+      rw [mem_associatedSpace_iff, ExteriorAlgebra.ι_mul_eq_neg_one_pow_smul_mul ξ.property,
         smul_eq_zero] at hAx
       exact hAx.resolve_left (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
     refine (isSimple_iff_mem_range_ιMulti (Nat.succ_pos r) ξ).mpr
       (mem_range_ιMulti_of_subsingleton_support_repr e ξ fun t ht t' ht' ↦ ?_)
     rw [Finset.mem_coe, Finsupp.mem_support_iff] at ht ht'
     exact Subtype.ext ((Finset.eq_of_subset_of_card_le (hsub_t t ht)
-      (by rw [hcard_s_eq, hdim, Set.powersetCard.mem_iff.mp t.2])).symm.trans
+      (by rw [hcard_s_eq, hdim, Set.powersetCard.mem_iff.mp t.property])).symm.trans
       (Finset.eq_of_subset_of_card_le (hsub_t t' ht')
-        (by rw [hcard_s_eq, hdim, Set.powersetCard.mem_iff.mp t'.2])))
+        (by rw [hcard_s_eq, hdim, Set.powersetCard.mem_iff.mp t'.property])))
 
 /-! ### The oriented Grassmannian -/
 
@@ -295,7 +304,7 @@ theorem nonempty_orientedGrassmannian_iff :
     have hnorm := hξ.2; rw [eq_zero_of_finrank_lt k hlt ξ, norm_zero] at hnorm
     exact zero_ne_one hnorm
   · let b := stdOrthonormalBasis ℝ E
-    let v : Fin k → E := fun i ↦ b ⟨i.1, Nat.lt_of_lt_of_le i.2 hk⟩
+    let v : Fin k → E := fun i ↦ b ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩
     exact ⟨ιMulti ℝ k v, isSimple_ιMulti v,
       norm_ιMulti_of_orthonormal (b.orthonormal.comp _ fun i j hij ↦ Fin.ext (Fin.mk.inj hij))⟩
 
@@ -420,16 +429,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 `(-1) ^ (k * l) * o.volumeForm b` times the wedge of the first `k` basis vectors. -/
 private theorem hodgeStar_ιMulti_orthonormalBasis {k l : ℕ} (hlk : l + k = Module.finrank ℝ E)
     (b : OrthonormalBasis (Fin n) ℝ E) :
-    o.hodgeStar hlk (ιMulti ℝ l fun j ↦ b ⟨k + j.1, by have := _i.out; omega⟩) =
+    o.hodgeStar hlk (ιMulti ℝ l fun j ↦ b ⟨k + j.val, by have := _i.out; omega⟩) =
       ((-1 : ℝ) ^ (k * l) * o.volumeForm b) •
-        ιMulti ℝ k fun i ↦ b ⟨i.1, by have := _i.out; omega⟩ := by
+        ιMulti ℝ k fun i ↦ b ⟨i.val, by have := _i.out; omega⟩ := by
   have hfn : Module.finrank ℝ E = n := _i.out
   have hkl : k + l = n := by omega
-  let u : Fin k → E := fun i ↦ b ⟨i.1, by omega⟩
-  let w : Fin l → E := fun j ↦ b ⟨k + j.1, by omega⟩
+  let u : Fin k → E := fun i ↦ b ⟨i.val, by omega⟩
+  let w : Fin l → E := fun j ↦ b ⟨k + j.val, by omega⟩
   let s₀ : Set.powersetCard (Fin n) k :=
     Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ n))
-  have hs₀_emb : ⇑(Set.powersetCard.ofFinEmbEquiv.symm s₀) = fun i : Fin k ↦ ⟨i.1, by omega⟩ := by
+  have hs₀_emb : ⇑(Set.powersetCard.ofFinEmbEquiv.symm s₀) = fun i : Fin k ↦ ⟨i.val, by omega⟩ := by
     rw [Equiv.symm_apply_apply]; rfl
   have hb_s₀ : b.toBasis.exteriorPower k s₀ = ιMulti ℝ k u := by
     simp only [coe_basis, OrthonormalBasis.coe_toBasis, ιMulti_family, hs₀_emb]; rfl
@@ -448,9 +457,9 @@ private theorem hodgeStar_ιMulti_orthonormalBasis {k l : ℕ} (hlk : l + k = Mo
       congr 1; rw [ExteriorAlgebra.ιMulti_mul_ιMulti, ιMulti_apply_coe,
         ← TauCeti.ExteriorAlgebra.ιMulti_comp_cast (by omega : k + l = Module.finrank ℝ E)]
       congr 1; ext i
-      rcases lt_or_ge i.1 k with hik | hki
-      · rw [show i = Fin.castAdd l ⟨i.1, hik⟩ from Fin.ext rfl, Fin.append_left]; rfl
-      · rw [show i = Fin.natAdd k ⟨i.1 - k, by omega⟩ from Fin.ext (by simp; omega),
+      rcases lt_or_ge i.val k with hik | hki
+      · rw [show i = Fin.castAdd l ⟨i.val, hik⟩ from Fin.ext rfl, Fin.append_left]; rfl
+      · rw [show i = Fin.natAdd k ⟨i.val - k, by omega⟩ from Fin.ext (by simp; omega),
           Fin.append_right]
         exact congrArg b (Fin.ext (by simp))
     rw [wedgePairing_apply_eq_of_coe_mul_eq o.volumeEquiv hlk _ _
@@ -462,20 +471,20 @@ private theorem hodgeStar_ιMulti_orthonormalBasis {k l : ℕ} (hlk : l + k = Mo
       rw [← hb_s₀, real_inner_smul_left, OrthonormalBasis.inner_toBasis_exteriorPower]
       simp [Ne.symm ht]]
     let f_t := Set.powersetCard.ofFinEmbEquiv.symm t
-    have hex : ∃ p : Fin k, k ≤ (f_t p).1 := by
+    have hex : ∃ p : Fin k, k ≤ (f_t p).val := by
       by_contra hno; push Not at hno
       refine ht (Subtype.ext (Finset.eq_of_subset_of_card_le (fun a ha ↦ ?_)
-        (by rw [Set.powersetCard.mem_iff.mp t.2, Set.powersetCard.mem_iff.mp s₀.2])))
+        (by rw [Set.powersetCard.mem_iff.mp t.property, Set.powersetCard.mem_iff.mp s₀.property])))
       obtain ⟨p, rfl⟩ := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem t a).mpr ha
       exact (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s₀ _).mp
-        ⟨⟨(f_t p).1, hno p⟩, by rw [hs₀_emb]⟩
+        ⟨⟨(f_t p).val, hno p⟩, by rw [hs₀_emb]⟩
     obtain ⟨p, hp⟩ := hex
     rw [show b.toBasis.exteriorPower k t = ιMulti ℝ k (b ∘ f_t) by
       simp [coe_basis, OrthonormalBasis.coe_toBasis, ιMulti_family, f_t]]
     have hmul0 : (ιMulti ℝ l w : ExteriorAlgebra ℝ E) *
         (ιMulti ℝ k (b ∘ f_t) : ExteriorAlgebra ℝ E) = 0 := by
       rw [ιMulti_apply_coe, ιMulti_apply_coe, ExteriorAlgebra.ιMulti_mul_ιMulti]
-      let j₀ : Fin l := ⟨(f_t p).1 - k, by have := (f_t p).2; omega⟩
+      let j₀ : Fin l := ⟨(f_t p).val - k, by have := (f_t p).isLt; omega⟩
       exact (ExteriorAlgebra.ιMulti ℝ (l + k)).map_eq_zero_of_eq _
         (i := Fin.castAdd k j₀) (j := Fin.natAdd l p)
         (by simp only [Fin.append_left, Fin.append_right, Function.comp_apply, w]
@@ -488,9 +497,9 @@ private theorem hodgeStar_ιMulti_orthonormalBasis {k l : ℕ} (hlk : l + k = Mo
 private lemma exists_orthonormalBasis_iotaMulti_last {p m : ℕ} {w : Fin m → E}
     (hpm : p + m = Module.finrank ℝ E) (hw : LinearIndependent ℝ w) :
     ∃ (b : OrthonormalBasis (Fin n) ℝ E) (d : ℝ), d ≠ 0 ∧
-      Submodule.span ℝ (Set.range fun i : Fin p ↦ b ⟨i.1, by have := _i.out; omega⟩) =
+      Submodule.span ℝ (Set.range fun i : Fin p ↦ b ⟨i.val, by have := _i.out; omega⟩) =
         (Submodule.span ℝ (Set.range w))ᗮ ∧
-      ιMulti ℝ m w = d • ιMulti ℝ m fun j : Fin m ↦ b ⟨p + j.1, by have := _i.out; omega⟩ := by
+      ιMulti ℝ m w = d • ιMulti ℝ m fun j : Fin m ↦ b ⟨p + j.val, by have := _i.out; omega⟩ := by
   have hfn : Module.finrank ℝ E = n := _i.out
   let W := Submodule.span ℝ (Set.range w)
   have hm : Module.finrank ℝ W = m := by rw [finrank_span_eq_card hw, Fintype.card_fin]
@@ -498,14 +507,15 @@ private lemma exists_orthonormalBasis_iotaMulti_last {p m : ℕ} {w : Fin m → 
   let bP : OrthonormalBasis (Fin p) ℝ Wᗮ := (stdOrthonormalBasis ℝ Wᗮ).reindex (finCongr hp)
   let bW : OrthonormalBasis (Fin m) ℝ W := (stdOrthonormalBasis ℝ W).reindex (finCongr hm)
   let bFun : Fin n → E := fun a ↦
-    if ha : a.1 < p then (bP ⟨a.1, ha⟩ : E) else (bW ⟨a.1 - p, by omega⟩ : E)
+    if ha : a.val < p then (bP ⟨a.val, ha⟩ : E) else (bW ⟨a.val - p, by omega⟩ : E)
   have hb_ortho : Orthonormal ℝ bFun :=
     ⟨fun a ↦ by dsimp only [bFun]; split_ifs with ha <;> simp [Submodule.norm_coe],
      fun a a' haa' ↦ by
        dsimp only [bFun]; split_ifs with ha ha'
        · exact bP.orthonormal.2 fun h ↦ haa' (Fin.ext (Fin.mk.inj h))
-       · rw [real_inner_comm]; exact Submodule.inner_right_of_mem_orthogonal (bW _).2 (bP _).2
-       · exact Submodule.inner_right_of_mem_orthogonal (bW _).2 (bP _).2
+       · rw [real_inner_comm]; exact Submodule.inner_right_of_mem_orthogonal (bW _).property
+           (bP _).property
+       · exact Submodule.inner_right_of_mem_orthogonal (bW _).property (bP _).property
        · exact bW.orthonormal.2 fun h ↦ haa' (Fin.ext (by have := Fin.mk.inj h; omega))⟩
   let b : OrthonormalBasis (Fin n) ℝ E :=
     (basisOfLinearIndependentOfCardEqFinrank' bFun hb_ortho.linearIndependent
@@ -513,21 +523,21 @@ private lemma exists_orthonormalBasis_iotaMulti_last {p m : ℕ} {w : Fin m → 
       (by simpa [coe_basisOfLinearIndependentOfCardEqFinrank'] using hb_ortho)
   have hb_apply (a : Fin n) : b a = bFun a := by
     simp [b, coe_basisOfLinearIndependentOfCardEqFinrank']
-  have hbP_span : Submodule.span ℝ (Set.range fun i : Fin p ↦ b ⟨i.1, by omega⟩) = Wᗮ := by
-    rw [show (Set.range fun i : Fin p ↦ b ⟨i.1, by omega⟩) =
+  have hbP_span : Submodule.span ℝ (Set.range fun i : Fin p ↦ b ⟨i.val, by omega⟩) = Wᗮ := by
+    rw [show (Set.range fun i : Fin p ↦ b ⟨i.val, by omega⟩) =
         Wᗮ.subtype '' Set.range bP.toBasis by
       ext x; simp only [Set.mem_range, Set.mem_image, Submodule.coe_subtype,
         OrthonormalBasis.coe_toBasis]
-      exact ⟨fun ⟨i, hi⟩ ↦ ⟨bP i, ⟨i, rfl⟩, by simpa [hb_apply, bFun, i.2] using hi⟩,
-        fun ⟨_, ⟨i, rfl⟩, hi⟩ ↦ ⟨i, by simpa [hb_apply, bFun, i.2] using hi⟩⟩,
+      exact ⟨fun ⟨i, hi⟩ ↦ ⟨bP i, ⟨i, rfl⟩, by simpa [hb_apply, bFun, i.isLt] using hi⟩,
+        fun ⟨_, ⟨i, rfl⟩, hi⟩ ↦ ⟨i, by simpa [hb_apply, bFun, i.isLt] using hi⟩⟩,
       ← Submodule.map_span, bP.toBasis.span_eq, Submodule.map_top, Submodule.range_subtype]
   let wW : Fin m → W := fun j ↦ ⟨w j, Submodule.subset_span (Set.mem_range_self j)⟩
   have hι : ιMulti ℝ m w = bW.toBasis.det wW •
-      ιMulti ℝ m fun j : Fin m ↦ b ⟨p + j.1, by omega⟩ := by
+      ιMulti ℝ m fun j : Fin m ↦ b ⟨p + j.val, by omega⟩ := by
     rw [show ιMulti ℝ m w = exteriorPower.map m W.subtype (ιMulti ℝ m wW) by
         rw [map_apply_ιMulti]; rfl,
       bW.toBasis.exteriorPower_ιMulti_eq_det_smul wW, map_smul, map_apply_ιMulti]
-    congr 2; ext j; have hnot : ¬ (p + j.1 < p) := by omega
+    congr 2; ext j; have hnot : ¬ (p + j.val < p) := by omega
     simp [hb_apply, bFun, hnot]
   exact ⟨b, bW.toBasis.det wW,
     fun h0 ↦ (ιMulti_ne_zero_iff w).mpr hw (by rw [hι, h0, zero_smul]), hbP_span, hι⟩
@@ -541,11 +551,11 @@ theorem hodgeStar_ιMulti_orthogonal {k l : ℕ} (hlk : l + k = Module.finrank �
     {s : ℝ}
     (hs : ιMulti ℝ n y =
       s • LinearEquiv.ofEq _ _ (congrArg (⋀[ℝ]^· E) _i.out) (o.volumeEquiv.symm 1)) :
-    o.hodgeStar hlk (ιMulti ℝ l fun j ↦ y ⟨k + j.1, by have := _i.out; omega⟩) =
+    o.hodgeStar hlk (ιMulti ℝ l fun j ↦ y ⟨k + j.val, by have := _i.out; omega⟩) =
       ((-1 : ℝ) ^ (k * l) * Real.sign s *
-        ((∏ j : Fin l, ‖y ⟨k + j.1, by have := _i.out; omega⟩‖) /
-          ∏ i : Fin k, ‖y ⟨i.1, by have := _i.out; omega⟩‖)) •
-        ιMulti ℝ k fun i ↦ y ⟨i.1, by have := _i.out; omega⟩ := by
+        ((∏ j : Fin l, ‖y ⟨k + j.val, by have := _i.out; omega⟩‖) /
+          ∏ i : Fin k, ‖y ⟨i.val, by have := _i.out; omega⟩‖)) •
+        ιMulti ℝ k fun i ↦ y ⟨i.val, by have := _i.out; omega⟩ := by
   have hfn : Module.finrank ℝ E = n := _i.out
   have hsvol : o.volumeForm y = s := by
     let eEq : ⋀[ℝ]^(Module.finrank ℝ E) E ≃ₗ[ℝ] ⋀[ℝ]^n E :=
@@ -581,17 +591,17 @@ theorem hodgeStar_ιMulti_orthogonal {k l : ℕ} (hlk : l + k = Module.finrank �
       h1 | h1
     · rw [hvol, h1, mul_one, Real.sign_of_pos hprod_pos]
     · rw [hvol, h1, mul_neg_one, Real.sign_of_neg (neg_lt_zero.mpr hprod_pos)]
-  have hι_l : (ιMulti ℝ l fun j ↦ y ⟨k + j.1, by omega⟩) =
-      (∏ j : Fin l, ‖y ⟨k + j.1, by omega⟩‖) • ιMulti ℝ l fun j ↦ b ⟨k + j.1, by omega⟩ := by
-    rw [show (fun j : Fin l ↦ y ⟨k + j.1, by omega⟩) =
-      fun j ↦ ‖y ⟨k + j.1, by omega⟩‖ • b ⟨k + j.1, by omega⟩ from funext fun _ ↦ hy_eq _]
+  have hι_l : (ιMulti ℝ l fun j ↦ y ⟨k + j.val, by omega⟩) =
+      (∏ j : Fin l, ‖y ⟨k + j.val, by omega⟩‖) • ιMulti ℝ l fun j ↦ b ⟨k + j.val, by omega⟩ := by
+    rw [show (fun j : Fin l ↦ y ⟨k + j.val, by omega⟩) =
+      fun j ↦ ‖y ⟨k + j.val, by omega⟩‖ • b ⟨k + j.val, by omega⟩ from funext fun _ ↦ hy_eq _]
     exact (ιMulti ℝ l).toMultilinearMap.map_smul_univ _ _
-  have hι_k : (ιMulti ℝ k fun i ↦ y ⟨i.1, by omega⟩) =
-      (∏ i : Fin k, ‖y ⟨i.1, by omega⟩‖) • ιMulti ℝ k fun i ↦ b ⟨i.1, by omega⟩ := by
-    rw [show (fun i : Fin k ↦ y ⟨i.1, by omega⟩) =
-      fun i ↦ ‖y ⟨i.1, by omega⟩‖ • b ⟨i.1, by omega⟩ from funext fun _ ↦ hy_eq _]
+  have hι_k : (ιMulti ℝ k fun i ↦ y ⟨i.val, by omega⟩) =
+      (∏ i : Fin k, ‖y ⟨i.val, by omega⟩‖) • ιMulti ℝ k fun i ↦ b ⟨i.val, by omega⟩ := by
+    rw [show (fun i : Fin k ↦ y ⟨i.val, by omega⟩) =
+      fun i ↦ ‖y ⟨i.val, by omega⟩‖ • b ⟨i.val, by omega⟩ from funext fun _ ↦ hy_eq _]
     exact (ιMulti ℝ k).toMultilinearMap.map_smul_univ _ _
-  have hpk_ne : (∏ i : Fin k, ‖y ⟨i.1, by omega⟩‖) ≠ 0 :=
+  have hpk_ne : (∏ i : Fin k, ‖y ⟨i.val, by omega⟩‖) ≠ 0 :=
     Finset.prod_ne_zero_iff.mpr fun _ _ ↦ norm_ne_zero_iff.mpr (hy_ne _)
   rw [hι_l, map_smul, hodgeStar_ιMulti_orthonormalBasis o hlk b, hι_k,
     smul_smul, smul_smul, hsign]
@@ -621,7 +631,7 @@ theorem associatedSpace_hodgeStar_ιMulti {k l : ℕ} (hlk : l + k = Module.finr
     rw [h0, abs_zero] at this; exact zero_ne_one this
   have hc_ne : d * ((-1 : ℝ) ^ (k * l) * o.volumeForm b) ≠ 0 :=
     mul_ne_zero hd_ne (mul_ne_zero (pow_ne_zero _ (by norm_num)) hvol_ne)
-  have hu_li : LinearIndependent ℝ (fun i : Fin k ↦ b ⟨i.1, by have := _i.out; omega⟩) :=
+  have hu_li : LinearIndependent ℝ (fun i : Fin k ↦ b ⟨i.val, by have := _i.out; omega⟩) :=
     b.toBasis.linearIndependent.comp _ fun i j hij ↦ Fin.ext (Fin.mk.inj hij)
   rw [hι, map_smul, hodgeStar_ιMulti_orthonormalBasis o hlk b, smul_smul,
     associatedSpace_smul hc_ne, associatedSpace_ιMulti_of_linearIndependent hu_li, hbP]
@@ -640,10 +650,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 theorem norm_ιMulti_sub_ιMulti_le {v w : Fin k → E} {R : ℝ}
     (hv : ∀ i, ‖v i‖ ≤ R) (hw : ∀ i, ‖w i‖ ≤ R) :
     ‖ιMulti ℝ k w - ιMulti ℝ k v‖ ≤ (∑ i : Fin k, ‖w i - v i‖) * R ^ (k - 1) := by
-  let u : ℕ → Fin k → E := fun m i ↦ if i.1 < m then w i else v i
+  let u : ℕ → Fin k → E := fun m i ↦ if i.val < m then w i else v i
   have hind (m : ℕ) (hm : m ≤ k) :
       ‖ιMulti ℝ k (u m) - ιMulti ℝ k v‖ ≤
-        (∑ i : Fin k, if i.1 < m then ‖w i - v i‖ else 0) * R ^ (k - 1) := by
+        (∑ i : Fin k, if i.val < m then ‖w i - v i‖ else 0) * R ^ (k - 1) := by
     induction m with
     | zero => simp [show u 0 = v by ext i; simp [u]]
     | succ m ih =>
@@ -651,8 +661,8 @@ theorem norm_ιMulti_sub_ιMulti_le {v w : Fin k → E} {R : ℝ}
       have hupdate : u (m + 1) = Function.update (u m) m₀ (w m₀) := by
         ext i; rcases eq_or_ne i m₀ with rfl | hi
         · simp [u, m₀]
-        · have hne : i.1 ≠ m := fun h ↦ hi (Fin.ext h)
-          simp [u, Function.update_of_ne hi, show i.1 < m + 1 ↔ i.1 < m by omega]
+        · have hne : i.val ≠ m := fun h ↦ hi (Fin.ext h)
+          simp [u, Function.update_of_ne hi, show i.val < m + 1 ↔ i.val < m by omega]
       have hstep : ‖ιMulti ℝ k (u (m + 1)) - ιMulti ℝ k (u m)‖ ≤
           ‖w m₀ - v m₀‖ * R ^ (k - 1) := by
         rw [hupdate, show ιMulti ℝ k (Function.update (u m) m₀ (w m₀)) - ιMulti ℝ k (u m) =
@@ -670,24 +680,24 @@ theorem norm_ιMulti_sub_ιMulti_le {v w : Fin k → E} {R : ℝ}
             · exact hw i
             · exact hv i
         simpa [Finset.card_erase_of_mem (Finset.mem_univ m₀)] using hprod
-      have hsum_step : (∑ i : Fin k, if i.1 < m + 1 then ‖w i - v i‖ else 0) =
-          (∑ i : Fin k, if i.1 < m then ‖w i - v i‖ else 0) + ‖w m₀ - v m₀‖ := by
+      have hsum_step : (∑ i : Fin k, if i.val < m + 1 then ‖w i - v i‖ else 0) =
+          (∑ i : Fin k, if i.val < m then ‖w i - v i‖ else 0) + ‖w m₀ - v m₀‖ := by
         rw [← Finset.sum_erase_add _ _ (Finset.mem_univ m₀),
           ← Finset.sum_erase_add _ _ (Finset.mem_univ m₀)]
-        simp only [show m₀.1 < m + 1 by simp [m₀], ↓reduceIte, show ¬ m₀.1 < m by simp [m₀],
+        simp only [show m₀.val < m + 1 by simp [m₀], ↓reduceIte, show ¬ m₀.val < m by simp [m₀],
           add_zero]
         congr 1; refine Finset.sum_congr rfl fun i hi ↦ ?_
-        have hne : i.1 ≠ m := fun h ↦ Finset.ne_of_mem_erase hi (Fin.ext h)
-        simp [show i.1 < m + 1 ↔ i.1 < m by omega]
+        have hne : i.val ≠ m := fun h ↦ Finset.ne_of_mem_erase hi (Fin.ext h)
+        simp [show i.val < m + 1 ↔ i.val < m by omega]
       calc ‖ιMulti ℝ k (u (m + 1)) - ιMulti ℝ k v‖
           ≤ ‖ιMulti ℝ k (u m) - ιMulti ℝ k v‖ + ‖ιMulti ℝ k (u (m + 1)) - ιMulti ℝ k (u m)‖ := by
             rw [← sub_add_sub_cancel (ιMulti ℝ k (u (m + 1))) (ιMulti ℝ k (u m)) (ιMulti ℝ k v)]
             exact (norm_add_le _ _).trans_eq (add_comm _ _)
-        _ ≤ (∑ i : Fin k, if i.1 < m then ‖w i - v i‖ else 0) * R ^ (k - 1) +
+        _ ≤ (∑ i : Fin k, if i.val < m then ‖w i - v i‖ else 0) * R ^ (k - 1) +
               ‖w m₀ - v m₀‖ * R ^ (k - 1) := add_le_add (ih (Nat.le_of_succ_le hm)) hstep
-        _ = (∑ i : Fin k, if i.1 < m + 1 then ‖w i - v i‖ else 0) * R ^ (k - 1) := by
+        _ = (∑ i : Fin k, if i.val < m + 1 then ‖w i - v i‖ else 0) * R ^ (k - 1) := by
             rw [hsum_step, add_mul]
-  simpa [show u k = w by ext i; simp [u, i.2]] using hind k le_rfl
+  simpa [show u k = w by ext i; simp [u, i.isLt]] using hind k le_rfl
 
 /-- In positive degree `0 < k`, the closure of the set of simple $k$-vectors built from vectors
 with rational coordinates in `EuclideanSpace ℝ (Fin n)` is the set of all simple $k$-vectors. -/

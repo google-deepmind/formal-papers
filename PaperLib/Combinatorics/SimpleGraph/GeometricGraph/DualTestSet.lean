@@ -22,6 +22,11 @@ coordinate-swapped dual frames.
   `PaperLib.EuclideanGeometry.dualTestSetConst_def`,
   `PaperLib.EuclideanGeometry.exists_dual_testLines`: dual test-set lemma producing $O(s^2)$ test
   lines and an $O(1)$-size witnessing subset outside a bad set of size at most $|P| / s$.
+
+## References
+
+* Tim Gehrunger, *Linear crossing families via dual levels*, arXiv:2609.29449 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -846,8 +851,8 @@ theorem exists_dual_testLines (P : Finset (EuclideanSpace ℝ (Fin 2)))
           (Convex.interBands (dualBox R) B₂).filter fun B ↦ B.openSet.Nonempty, 4 =
           (C.biUnion fun B₂ ↦
             (Convex.interBands (dualBox R) B₂).filter fun B ↦ B.openSet.Nonempty).card * 4 := by
-        simp [smul_eq_mul]
-      have h4' : ∑ _B₂ ∈ C, 3 = C.card * 3 := by simp [smul_eq_mul]
+        simp
+      have h4' : ∑ _B₂ ∈ C, 3 = C.card * 3 := by simp
       omega
     exact_mod_cast hnat
   have hT₁_le : (T₁.card : ℝ) ≤ 12 * ((Convex.cuttingConst : ℝ) * (s : ℝ) ^ 2) :=

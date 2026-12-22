@@ -37,6 +37,11 @@ Proudfoot–Wakefield–Young $Z$-pairing in polynomial incidence algebras of lo
 - `PaperLib.IncidenceAlgebra.exists_hasStrictHalfRankDegree_and_not_finTwo`,
   `PaperLib.IncidenceAlgebra.exists_isPKernel_and_not_isPKernel_finTwo`: nontrivial
   positive/negative separation witnesses on `Fin 2` over any nontrivial semiring $R$.
+
+## References
+
+* Piotr Krylov, Askar Tuganbaev, *Incidence Coalgebras: Automorphisms and Derivations*,
+  arXiv:2312.05504 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -51,7 +56,7 @@ scoped instance instGradeMinOrderNat (n : ℕ) : GradeMinOrder ℕ (Fin n) := Gr
 
 /-- The `ℤ`-grade of `i : Fin n` equals `(i.1 : ℤ)`. -/
 @[simp]
-theorem grade_int_eq (n : ℕ) (i : Fin n) : grade ℤ i = (i.1 : ℤ) := rfl
+theorem grade_int_eq (n : ℕ) (i : Fin n) : grade ℤ i = (i.val : ℤ) := rfl
 
 end PaperLib.Fin
 
@@ -64,7 +69,7 @@ open _root_.IncidenceAlgebra (zeta mu zeta_of_le zeta_mul_mu mu_eq_neg_sum_Ico_o
 /-- On `Fin n`, `PaperLib.IncidenceAlgebra.relRank i j` equals `j.1 - i.1`. -/
 @[simp]
 theorem relRank_fin {n : ℕ} (i j : Fin n) :
-    relRank i j = j.1 - i.1 := by
+    relRank i j = j.val - i.val := by
   rw [relRank_def, PaperLib.Fin.grade_int_eq, PaperLib.Fin.grade_int_eq]; omega
 
 /-! ### Part 1: $P$-Kernels, Characteristic Kernel, KLS Functions, and $Z$-Pairing -/

@@ -20,6 +20,12 @@ uniform convergence on compact subsets of `E × E` to the parabolic-obstacle rel
 as `t → 0⁺`, and all subsolution and supersolution viscosity inequalities for the constrained
 nonlocal kinetic Hamilton–Jacobi system $(\mathcal{P}^0)$ on finite-dimensional real inner product
 spaces.
+
+## References
+
+* Hélène Hivert, Tino Laidin, *Numerical analysis of the large deviation regime of a kinetic
+  equation with a nonlocal Hamilton-Jacobi limit*, arXiv:2509.10323 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

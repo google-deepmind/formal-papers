@@ -51,6 +51,8 @@ specializations, as well as concrete base-case and hypothesis-sharpness witnesse
   no. 1–3, 227–239, doi:10.1016/s0012-365x(03)00253-x.
 * P. G. Casazza and J. C. Tremain, *The Kadison–Singer problem in mathematics and engineering*,
   Proc. Natl. Acad. Sci. USA **103** (2006), no. 7, 2032–2039, doi:10.1073/pnas.0507888103.
+* K. Mahesh Krishna, *Localized Bounded Below Approximate Schauder Frames are Finite Unions of
+  Approximate Riesz Sequences*, arXiv:2301.03365 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -94,7 +96,7 @@ theorem exists_riesz_partition_of_finset_partitions {𝕜 H ι : Type*} [RCLike 
     have hpi := hpa i hi
     simpa [hs hi] using hpi
   have hC_closed (J : Finset ι) : IsClosed (C J) := by
-    let resJ : (ι → Fin N) → (J → Fin N) := fun π x ↦ π x.1
+    let resJ : (ι → Fin N) → (J → Fin N) := fun π x ↦ π x.val
     let G : Set (J → Fin N) :=
       {π₀ | ∀ (a : Fin N) (s : Finset ι) (hs : s ⊆ J),
         (∀ i (hi : i ∈ s), π₀ ⟨i, hs hi⟩ = a) → ∀ c : ι → 𝕜,
@@ -102,7 +104,7 @@ theorem exists_riesz_partition_of_finset_partitions {𝕜 H ι : Type*} [RCLike 
             ‖∑ i ∈ s, c i • v i‖ ^ 2 ≤ β * (∑ i ∈ s, ‖c i‖ ^ 2)}
     have heq : C J = resJ ⁻¹' G := by ext π; rfl
     rw [heq]
-    exact (isClosed_discrete G).preimage (continuous_pi fun x ↦ continuous_apply x.1)
+    exact (isClosed_discrete G).preimage (continuous_pi fun x ↦ continuous_apply x.val)
   obtain ⟨π₀, hπ₀⟩ := Set.nonempty_iInter.mp
     (IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed C hC_dir hC_ne
       (fun J ↦ (hC_closed J).isCompact) hC_closed)
@@ -118,14 +120,14 @@ theorem exists_riesz_partition_of_finset_partitions {𝕜 H ι : Type*} [RCLike 
     let c' : ι → 𝕜 := fun i ↦ if hi : i ∈ Q a then c ⟨i, hi⟩ else 0
     have hs'_part (i : ι) (hi : i ∈ s') : π₀ i = a := by
       rcases Finset.mem_map.mp hi with ⟨x, -, rfl⟩
-      exact x.2
+      exact x.property
     have hbounds := hπ₀ s' a s' Finset.Subset.rfl hs'_part c'
     have hsum_c : ∑ i ∈ s', ‖c' i‖ ^ 2 = ∑ x ∈ s, ‖c x‖ ^ 2 := by
       rw [Finset.sum_map]
-      exact Finset.sum_congr rfl fun x _ ↦ by simp [c', emb, x.2]
-    have hsum_v : ∑ i ∈ s', c' i • v i = ∑ x ∈ s, c x • v x.1 := by
+      exact Finset.sum_congr rfl fun x _ ↦ by simp [c', emb, x.property]
+    have hsum_v : ∑ i ∈ s', c' i • v i = ∑ x ∈ s, c x • v x.val := by
       rw [Finset.sum_map]
-      exact Finset.sum_congr rfl fun x _ ↦ by simp [c', emb, x.2]
+      exact Finset.sum_congr rfl fun x _ ↦ by simp [c', emb, x.property]
     rwa [hsum_c, hsum_v] at hbounds
 
 private noncomputable def rclikeToComplex {𝕜 : Type*} [RCLike 𝕜] : 𝕜 →+* ℂ where
@@ -341,14 +343,14 @@ private lemma exists_finset_riesz_partition_unit_bessel {𝕜 H ι : Type*} [RCL
   have hb' : IsBesselFamily 𝕜 u M' := hb.mono (le_max_left M 2)
   obtain ⟨hr1, hα_half, hquarter⟩ := gamma_bound_quarter hM'2
   refine ⟨hr1, fun J ↦ ?_⟩
-  let G_C : Matrix J J ℂ := Matrix.of fun s t ↦ rclikeToComplex ⟪u s.1, u t.1⟫_𝕜
+  let G_C : Matrix J J ℂ := Matrix.of fun s t ↦ rclikeToComplex ⟪u s.val, u t.val⟫_𝕜
   have hG_herm : G_C.IsHermitian := by
     ext s t
     simp only [G_C, Matrix.conjTranspose_apply, Matrix.of_apply, ← rclikeToComplex_star,
       RCLike.star_def, inner_conj_symm]
-  have hJ_bessel (x : H) : ∑ s : J, ‖⟪u s.1, x⟫_𝕜‖ ^ 2 ≤ M' * ‖x‖ ^ 2 := by
+  have hJ_bessel (x : H) : ∑ s : J, ‖⟪u s.val, x⟫_𝕜‖ ^ 2 ≤ M' * ‖x‖ ^ 2 := by
     rw [Finset.univ_eq_attach,
-      show ∑ s ∈ J.attach, ‖⟪u s.1, x⟫_𝕜‖ ^ 2 = ∑ i ∈ J, ‖⟪u i, x⟫_𝕜‖ ^ 2 from
+      show ∑ s ∈ J.attach, ‖⟪u s.val, x⟫_𝕜‖ ^ 2 = ∑ i ∈ J, ‖⟪u i, x⟫_𝕜‖ ^ 2 from
         Finset.sum_attach J fun i ↦ ‖⟪u i, x⟫_𝕜‖ ^ 2]
     exact ((hb'.summable x).sum_le_tsum J fun _ _ ↦ sq_nonneg _).trans (hb'.tsum_le x)
   let T : Matrix J J ℂ := 1 - M'⁻¹ • G_C
@@ -357,7 +359,7 @@ private lemma exists_finset_riesz_partition_unit_bessel {𝕜 H ι : Type*} [RCL
   have hT_psd : T.PosSemidef := by
     rw [posSemidef_complex_iff_re']
     refine ⟨hT_herm, fun z ↦ ?_⟩
-    obtain ⟨_, hhi⟩ := gram_complex_quad_bounds (fun s : J ↦ u s.1) hM'_pos.le hJ_bessel z
+    obtain ⟨_, hhi⟩ := gram_complex_quad_bounds (fun s : J ↦ u s.val) hM'_pos.le hJ_bessel z
     simp only [T, Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec, dotProduct_sub,
       dotProduct_smul, Complex.real_smul, Complex.sub_re, Complex.re_ofReal_mul,
       re_star_dotProduct_self_eq_sum_norm_sq', sub_nonneg]
@@ -365,13 +367,13 @@ private lemma exists_finset_riesz_partition_unit_bessel {𝕜 H ι : Type*} [RCL
   have hT_le : T ≤ (1 : Matrix J J ℂ) := by
     rw [matrix_complex_le_iff_re' hT_herm Matrix.isHermitian_one]
     intro z
-    obtain ⟨hlo, _⟩ := gram_complex_quad_bounds (fun s : J ↦ u s.1) hM'_pos.le hJ_bessel z
+    obtain ⟨hlo, _⟩ := gram_complex_quad_bounds (fun s : J ↦ u s.val) hM'_pos.le hJ_bessel z
     simp only [T, Matrix.sub_mulVec, Matrix.one_mulVec, Matrix.smul_mulVec, dotProduct_sub,
       dotProduct_smul, Complex.real_smul, Complex.sub_re, Complex.re_ofReal_mul]
     linarith [mul_nonneg (inv_nonneg.mpr hM'_pos.le) hlo]
   have hT_diag (s : J) : (T s s).re ≤ 1 - M'⁻¹ := by
-    have hss : ⟪u s.1, u s.1⟫_𝕜 = 1 := by simp [inner_self_eq_norm_sq_to_K, hu_norm s.1]
-    have hTss : T s s = (1 : ℂ) - M'⁻¹ • rclikeToComplex ⟪u s.1, u s.1⟫_𝕜 := by
+    have hss : ⟪u s.val, u s.val⟫_𝕜 = 1 := by simp [inner_self_eq_norm_sq_to_K, hu_norm s.val]
+    have hTss : T s s = (1 : ℂ) - M'⁻¹ • rclikeToComplex ⟪u s.val, u s.val⟫_𝕜 := by
       simp [T, G_C]
     rw [hTss, hss, map_one, Complex.real_smul, mul_one, Complex.sub_re, Complex.one_re,
       Complex.ofReal_re]
@@ -379,17 +381,17 @@ private lemma exists_finset_riesz_partition_unit_bessel {𝕜 H ι : Type*} [RCL
     PaperLib.Matrix.exists_partition_quadForm_le_of_posSemidef_le_one hT_psd hT_le
       hα_half hT_diag N hr1
   refine ⟨partJ, fun a s hs hpart_s c ↦ ?_⟩
-  let z : J → ℂ := fun j ↦ if j.1 ∈ s then rclikeToComplex (c j.1) else 0
+  let z : J → ℂ := fun j ↦ if j.val ∈ s then rclikeToComplex (c j.val) else 0
   have hz_supp (j : J) (hj : partJ j ≠ a) : z j = 0 := by
-    by_cases hjs : j.1 ∈ s
-    · exact (hj (hpart_s j.1 hjs)).elim
+    by_cases hjs : j.val ∈ s
+    · exact (hj (hpart_s j.val hjs)).elim
     · simp [z, hjs]
   have hz_norm : ∑ j : J, ‖z j‖ ^ 2 = ∑ i ∈ s, ‖c i‖ ^ 2 := by
     rw [Finset.univ_eq_attach]
     have hsub : (∑ j ∈ J.attach, ‖z j‖ ^ 2) = ∑ i ∈ J, if i ∈ s then ‖c i‖ ^ 2 else 0 := by
       refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans
         (Finset.sum_attach J fun i ↦ if i ∈ s then ‖c i‖ ^ 2 else 0)
-      by_cases hjs : j.1 ∈ s
+      by_cases hjs : j.val ∈ s
       · simp [z, hjs, norm_rclikeToComplex_sq]
       · simp [z, hjs]
     rw [hsub, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hs]
@@ -409,21 +411,21 @@ private lemma exists_finset_riesz_partition_unit_bessel {𝕜 H ι : Type*} [RCL
     congr 1
     simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, G_C, Matrix.of_apply, Pi.star_apply]
     have hrow (j : J) :
-        (∑ k : J, star (z j) * (rclikeToComplex ⟪u j.1, u k.1⟫_𝕜 * z k)) =
-          if j.1 ∈ s then
-            ∑ m ∈ s, star (rclikeToComplex (c j.1)) * rclikeToComplex (c m) *
-              rclikeToComplex ⟪u j.1, u m⟫_𝕜
+        (∑ k : J, star (z j) * (rclikeToComplex ⟪u j.val, u k.val⟫_𝕜 * z k)) =
+          if j.val ∈ s then
+            ∑ m ∈ s, star (rclikeToComplex (c j.val)) * rclikeToComplex (c m) *
+              rclikeToComplex ⟪u j.val, u m⟫_𝕜
           else 0 := by
-      by_cases hjs : j.1 ∈ s
+      by_cases hjs : j.val ∈ s
       · simp only [z, hjs, ↓reduceIte]
         rw [Finset.univ_eq_attach]
-        have h1 : (∑ k ∈ J.attach, star (rclikeToComplex (c j.1)) *
-            (rclikeToComplex ⟪u j.1, u k.1⟫_𝕜 *
-              if k.1 ∈ s then rclikeToComplex (c k.1) else 0)) =
-            ∑ m ∈ J, if m ∈ s then star (rclikeToComplex (c j.1)) * rclikeToComplex (c m) *
-              rclikeToComplex ⟪u j.1, u m⟫_𝕜 else 0 := by
+        have h1 : (∑ k ∈ J.attach, star (rclikeToComplex (c j.val)) *
+            (rclikeToComplex ⟪u j.val, u k.val⟫_𝕜 *
+              if k.val ∈ s then rclikeToComplex (c k.val) else 0)) =
+            ∑ m ∈ J, if m ∈ s then star (rclikeToComplex (c j.val)) * rclikeToComplex (c m) *
+              rclikeToComplex ⟪u j.val, u m⟫_𝕜 else 0 := by
           refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans (Finset.sum_attach J _)
-          by_cases hks : k.1 ∈ s
+          by_cases hks : k.val ∈ s
           · simp [hks]; ring
           · simp [hks]
         rw [h1, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.inter_eq_right.mpr hs]
@@ -449,7 +451,7 @@ private lemma exists_finset_riesz_partition_unit_bessel {𝕜 H ι : Type*} [RCL
         _ = (M' * M'⁻¹) * ‖∑ i ∈ s, c i • u i‖ ^ 2 := by ring
         _ = ‖∑ i ∈ s, c i • u i‖ ^ 2 := by rw [mul_inv_cancel₀ hM'_pos.ne', one_mul]
     exact (mul_le_mul_of_nonneg_right hquarter (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)).trans h2
-  obtain ⟨_, hhi⟩ := gram_complex_quad_bounds (fun j : J ↦ u j.1) hM'_pos.le hJ_bessel z
+  obtain ⟨_, hhi⟩ := gram_complex_quad_bounds (fun j : J ↦ u j.val) hM'_pos.le hJ_bessel z
   rw [hz_gram, hz_norm] at hhi
   exact ⟨hlo, hhi⟩
 
@@ -502,32 +504,32 @@ private lemma isFiniteUnionOfRieszSequences_of_isBesselFamily_of_pos_le
     exact h1.trans (le_max_right _ _)
   refine ⟨A_u * c ^ 2, max B₀ (B_u * B₀),
     isRieszSequence_iff_finset.mpr ⟨mul_pos hAu_pos (sq_pos_of_pos hc), hAc_le, fun s d ↦ ?_⟩⟩
-  let d' : Q j → 𝕜 := fun x ↦ ((‖v x.1‖ : ℝ) : 𝕜) * d x
-  have hd'_vec : ∑ x ∈ s, d' x • u x.1 = ∑ x ∈ s, d x • v x.1 :=
+  let d' : Q j → 𝕜 := fun x ↦ ((‖v x.val‖ : ℝ) : 𝕜) * d x
+  have hd'_vec : ∑ x ∈ s, d' x • u x.val = ∑ x ∈ s, d x • v x.val :=
     Finset.sum_congr rfl fun x _ ↦ by
-      have hne : ((‖v x.1‖ : ℝ) : 𝕜) ≠ 0 := by exact_mod_cast (hv_pos x.1).ne'
-      have hinv : (((‖v x.1‖⁻¹ : ℝ) : 𝕜)) = (((‖v x.1‖ : ℝ) : 𝕜))⁻¹ := by simp
+      have hne : ((‖v x.val‖ : ℝ) : 𝕜) ≠ 0 := by exact_mod_cast (hv_pos x.val).ne'
+      have hinv : (((‖v x.val‖⁻¹ : ℝ) : 𝕜)) = (((‖v x.val‖ : ℝ) : 𝕜))⁻¹ := by simp
       dsimp [d', u]
       rw [smul_smul, hinv, mul_comm _ (d x), mul_assoc, mul_inv_cancel₀ hne, mul_one]
   have hd'_lo : c ^ 2 * (∑ x ∈ s, ‖d x‖ ^ 2) ≤ ∑ x ∈ s, ‖d' x‖ ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun x _ ↦ ?_
-    rw [norm_mul, RCLike.norm_ofReal, abs_of_pos (hv_pos x.1), mul_pow]
-    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hc.le (hle x.1) 2) (sq_nonneg _)
+    rw [norm_mul, RCLike.norm_ofReal, abs_of_pos (hv_pos x.val), mul_pow]
+    exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hc.le (hle x.val) 2) (sq_nonneg _)
   have hd'_hi : ∑ x ∈ s, ‖d' x‖ ^ 2 ≤ B₀ * ∑ x ∈ s, ‖d x‖ ^ 2 := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun x _ ↦ ?_
-    rw [norm_mul, RCLike.norm_ofReal, abs_of_pos (hv_pos x.1), mul_pow]
-    exact mul_le_mul_of_nonneg_right (IsBesselFamily.norm_sq_le hb₀ x.1) (sq_nonneg _)
+    rw [norm_mul, RCLike.norm_ofReal, abs_of_pos (hv_pos x.val), mul_pow]
+    exact mul_le_mul_of_nonneg_right (IsBesselFamily.norm_sq_le hb₀ x.val) (sq_nonneg _)
   refine ⟨?_, ?_⟩
   · calc A_u * c ^ 2 * (∑ x ∈ s, ‖d x‖ ^ 2)
         = A_u * (c ^ 2 * ∑ x ∈ s, ‖d x‖ ^ 2) := by ring
       _ ≤ A_u * ∑ x ∈ s, ‖d' x‖ ^ 2 := mul_le_mul_of_nonneg_left hd'_lo hAu_pos.le
-      _ ≤ ‖∑ x ∈ s, d' x • u x.1‖ ^ 2 := hr_u.le_norm_sum_sq s d'
-      _ = ‖∑ x ∈ s, d x • v x.1‖ ^ 2 := by rw [hd'_vec]
+      _ ≤ ‖∑ x ∈ s, d' x • u x.val‖ ^ 2 := hr_u.le_norm_sum_sq s d'
+      _ = ‖∑ x ∈ s, d x • v x.val‖ ^ 2 := by rw [hd'_vec]
   · have hBu_nn : 0 ≤ B_u := hAu_pos.le.trans (isRieszSequence_iff.mp hr_u).2.1
-    calc ‖∑ x ∈ s, d x • v x.1‖ ^ 2
-        = ‖∑ x ∈ s, d' x • u x.1‖ ^ 2 := by rw [hd'_vec]
+    calc ‖∑ x ∈ s, d x • v x.val‖ ^ 2
+        = ‖∑ x ∈ s, d' x • u x.val‖ ^ 2 := by rw [hd'_vec]
       _ ≤ B_u * ∑ x ∈ s, ‖d' x‖ ^ 2 := hr_u.norm_sum_sq_le s d'
       _ ≤ B_u * (B₀ * ∑ x ∈ s, ‖d x‖ ^ 2) := mul_le_mul_of_nonneg_left hd'_hi hBu_nn
       _ = (B_u * B₀) * ∑ x ∈ s, ‖d x‖ ^ 2 := by ring
@@ -767,17 +769,17 @@ theorem isFiniteUnionOfRieszSequences_double_lp_two (𝕜 : Type*) [RCLike 𝕜]
     simp only [↓reduceIte, h01.symm, norm_one, norm_neg, one_pow] at hle
     linarith [(isRieszSequence_iff.mp hr).1]
   · refine isFiniteUnionOfRieszSequences_iff.mpr
-      ⟨2, fun j : Fin 2 ↦ {n : ℕ | n % 2 = j.1}, by norm_num, fun j₁ j₂ hne ↦ ?_, ?_, fun j ↦ ?_⟩
+      ⟨2, fun j : Fin 2 ↦ {n : ℕ | n % 2 = j.val}, by norm_num, fun j₁ j₂ hne ↦ ?_, ?_, fun j ↦ ?_⟩
     · exact Set.disjoint_left.mpr fun n hn₁ hn₂ ↦
         hne (Fin.ext (hn₁.symm.trans hn₂))
     · ext n
       simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
       exact ⟨⟨n % 2, Nat.mod_lt n two_pos⟩, rfl⟩
-    · refine ⟨1, 1, Orthonormal.isRieszSequence ⟨fun i ↦ hnorm i.1, fun i₁ i₂ hne ↦ ?_⟩⟩
-      have hdiv_ne : i₁.1 / 2 ≠ i₂.1 / 2 := by
-        have hm₁ : i₁.1 % 2 = j.1 := i₁.2
-        have hm₂ : i₂.1 % 2 = j.1 := i₂.2
-        have hval_ne : i₁.1 ≠ i₂.1 := fun h ↦ hne (Subtype.ext h)
+    · refine ⟨1, 1, Orthonormal.isRieszSequence ⟨fun i ↦ hnorm i.val, fun i₁ i₂ hne ↦ ?_⟩⟩
+      have hdiv_ne : i₁.val / 2 ≠ i₂.val / 2 := by
+        have hm₁ : i₁.val % 2 = j.val := i₁.property
+        have hm₂ : i₂.val % 2 = j.val := i₂.property
+        have hval_ne : i₁.val ≠ i₂.val := fun h ↦ hne (Subtype.ext h)
         omega
       dsimp only [v]
       rw [lp.inner_single_left, lp.single_apply, Pi.single_eq_of_ne hdiv_ne]

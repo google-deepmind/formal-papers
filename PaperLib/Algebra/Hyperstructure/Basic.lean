@@ -35,6 +35,11 @@ zero:
 - `exists_canonicalHypergroup`, `exists_polygroup_not_comm`: nontrivial witnesses for canonical
   hypergroups (`DiscreteHyper ℤ`) and non-commutative polygroups
   (`DiscreteHyper (Additive (Equiv.Perm (Option Bool)))`).
+
+## References
+
+* Bijan Davvaz, Akbar Dehghan-Nezhad, *Chemical Examples in Hypergroups*, arXiv:1008.2438 (2010)
+  (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section

@@ -34,6 +34,12 @@ principles for lumped-mass diffusion systems `M u' = -K u`.
   `Matrix.gershgorinSafeStep_twoNodeLaplacian`,
   `Matrix.isLumpedEulerContractive_twoNodeLaplacian_one`,
   `Matrix.not_isLumpedEulerContractive_twoNodeLaplacian_two`.
+
+## References
+
+* Konstantinos A Mountris, Esther Pueyo, *A dual adaptive explicit time integration algorithm
+  for efficiently solving the cardiac monodomain equation*, arXiv:2011.04747 (2020) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -399,11 +405,11 @@ theorem abs_le_lumpedGershgorinMaxRate_of_mulVec_eq_smul {m : ι → ℝ} (hm : 
     |μ| ≤ lumpedGershgorinMaxRate m K := by
   have heig' : lumpedInvStiffness m K *ᵥ v = μ • v :=
     (mulVec_eq_smul_diagonal_iff (fun i ↦ (hm i).ne') K v μ).mp heig
-  have hHasEig : Module.End.HasEigenvalue (Matrix.toLin' (lumpedInvStiffness m K)) μ := by
+  have hHasEig : Module.End.HasEigenvalue (Matrix.mulVecLin (lumpedInvStiffness m K)) μ := by
     rw [Module.End.hasEigenvalue_iff]
     intro hbot
-    have hmem : v ∈ Module.End.eigenspace (Matrix.toLin' (lumpedInvStiffness m K)) μ :=
-      Module.End.mem_eigenspace_iff.mpr (by simpa [Matrix.toLin'_apply] using heig')
+    have hmem : v ∈ Module.End.eigenspace (Matrix.mulVecLin (lumpedInvStiffness m K)) μ :=
+      Module.End.mem_eigenspace_iff.mpr (by simpa [Matrix.mulVecLin_apply] using heig')
     rw [hbot, Submodule.mem_bot] at hmem; exact hv hmem
   obtain ⟨k, hk⟩ := eigenvalue_mem_ball hHasEig
   rw [Metric.mem_closedBall, dist_eq_norm, Real.norm_eq_abs, ← Matrix.offDiagRowSum_def] at hk

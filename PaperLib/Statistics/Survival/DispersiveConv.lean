@@ -8,6 +8,7 @@ public import TauCeti.Probability.Distributions.Beta.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Lebesgue.PartialSums
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -48,6 +49,11 @@ Rényi's (1953) joint law of consecutive exponential order-statistic spacings.
   `ProbabilityTheory.integral_consecutiveSpacings_pi_expMeasure`,
   `ProbabilityTheory.variance_consecutiveSpacings_pi_expMeasure`: Rényi's joint product law,
   independence, marginals, means, and variances for exponential spacings.
+
+## References
+
+* Suchandan Kayal, *Failure extropy, dynamic failure extropy and their weighted versions*,
+  arXiv:2104.13705 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -104,9 +110,9 @@ private theorem isLogConcavePDF_of_eq_withDensity {μ : Measure ℝ} [IsProbabil
     {f : ℝ → ℝ} (hμ : μ = volume.withDensity fun x ↦ ENNReal.ofReal (f x)) (hmeas : Measurable f)
     (hnn : ∀ x, 0 ≤ f x) (hlc : TauCeti.LogConcave fun x ↦ ENNReal.ofReal (f x)) :
     IsLogConcavePDF f := by
-  have hint := TauCeti.Probability.integrable_of_eq_withDensity hμ hmeas.aemeasurable
+  have hint := TauCeti.MeasureTheory.integrable_of_eq_withDensity hμ hmeas.aemeasurable
     (ae_of_all _ hnn)
-  have hm := TauCeti.Probability.measureReal_withDensity_ofReal (μ := volume) (s := Set.univ)
+  have hm := TauCeti.MeasureTheory.measureReal_withDensity_ofReal (μ := volume) (s := Set.univ)
     (ae_of_all _ hnn) MeasurableSet.univ hmeas.aemeasurable.restrict
   rw [Measure.restrict_univ, ← hμ, probReal_univ] at hm; exact ⟨hnn, hint, hm.symm, hlc⟩
 
@@ -1148,13 +1154,13 @@ theorem integral_sub_integral_eq_diCrescenzo_of_integrableOn {μ ν : Measure �
     · rw [diCrescenzoPDF_of_pos μ ν hv, Set.indicator_of_mem hv]; ring
     · rw [diCrescenzoPDF_of_nonpos μ ν hv, Set.indicator_of_notMem (not_lt.mpr hv), zero_mul]
   have hdi_int : Integrable R' (diCrescenzoMeasure μ ν) := by
-    rw [diCrescenzoMeasure_def, TauCeti.Probability.integrable_withDensity_ofReal_iff
+    rw [diCrescenzoMeasure_def, TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff
       (measurable_diCrescenzoPDF μ ν).aemeasurable (ae_of_all _ hnn),
       hprod_eq, integrable_indicator_iff measurableSet_Ioi]
     exact (hν_int.sub hμ_int).div_const _
   have hdi_val : (∫ v, R' v ∂(diCrescenzoMeasure μ ν)) * (∫ x, x ∂ν - ∫ x, x ∂μ) =
       ∫ x, R x ∂ν - ∫ x, R x ∂μ := by
-    rw [diCrescenzoMeasure_def, TauCeti.Probability.integral_withDensity_ofReal
+    rw [diCrescenzoMeasure_def, TauCeti.MeasureTheory.integral_withDensity_ofReal
       (measurable_diCrescenzoPDF μ ν).aemeasurable (ae_of_all _ hnn),
       hprod_eq, integral_indicator measurableSet_Ioi, integral_div,
       div_mul_cancel₀ _ hΔ, integral_sub hν_int hμ_int, ← heq_ν, ← heq_μ]; ring

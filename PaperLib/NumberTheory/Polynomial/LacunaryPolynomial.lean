@@ -74,6 +74,8 @@ fields of characteristic zero:
 * M. Hindry and J. H. Silverman, *Diophantine Geometry: An Introduction*, Grad. Texts in Math.
   **201**, Springer, New York, 2000, ISBN `0-387-98981-1`,
   `doi:10.1007/978-1-4612-1210-2`.
+* Richard Mandel, Alexander Ushakov, *The Diophantine problem for systems of algebraic equations
+  with exponents*, arXiv:2210.00086 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -221,7 +223,7 @@ theorem lacunaryHigh_zero (r : ℕ) : lacunaryHigh r (0 : ℤ[X]) = 0 := by simp
 theorem coeff_lacunaryLow (r : ℕ) (P : ℤ[X]) (i : ℕ) :
     (lacunaryLow r P).coeff i = if i < r then P.coeff i else 0 := by
   rw [lacunaryLow_def, finsetSum_coeff]
-  simp only [coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_filter,
+  simp only [coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_filter,
     _root_.Polynomial.mem_support_iff]
   split_ifs <;> simp_all
 
@@ -235,13 +237,13 @@ theorem coeff_lacunaryHigh (r : ℕ) (P : ℤ[X]) (i : ℕ) :
   · refine (Finset.sum_eq_single (i + r) ?_ ?_).trans (by simp)
     · intro j hj hne
       have hjr : r ≤ j := (Finset.mem_filter.mp hj).2
-      simp [show j - r ≠ i by omega]
+      simp [show i ≠ j - r by omega]
     · exact fun hmem ↦ absurd (Finset.mem_filter.mpr ⟨hi, Nat.le_add_left r i⟩) hmem
   · rw [notMem_support_iff.mp hi]
     refine Finset.sum_eq_zero fun j hj ↦ ?_
     have hj_mem : j ∈ P.support := (Finset.mem_filter.mp hj).1
     have hjr : r ≤ j := (Finset.mem_filter.mp hj).2
-    simp [show j - r ≠ i from fun hsub ↦ hi (by rwa [← hsub, Nat.sub_add_cancel hjr])]
+    simp [show i ≠ j - r from fun hsub ↦ hi (by rwa [hsub, Nat.sub_add_cancel hjr])]
 
 /-- Canonical decomposition `lacunaryLow r P + X ^ r * lacunaryHigh r P = P`. -/
 theorem lacunaryLow_add_X_pow_mul_lacunaryHigh (r : ℕ) (P : ℤ[X]) :
@@ -941,7 +943,7 @@ theorem voutierSimpleLowerBound_nonneg (d : ℕ) : 0 ≤ voutierSimpleLowerBound
 private lemma seven_div_four_lt_log_six : (7 / 4 : ℝ) < Real.log 6 := by
   have hlog := Real.log_lt_log (Real.exp_pos 7) (by
     have hexp : Real.exp 1 < (2.72 : ℝ) := by linarith [Real.exp_one_lt_d9]
-    rw [show (7 : ℝ) = (7 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (7 : ℝ) = (7 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
     calc (Real.exp 1) ^ 7 < (2.72 : ℝ) ^ 7 := by gcongr
       _ < (6 : ℝ) ^ 4 := by norm_num : Real.exp (7 : ℝ) < (6 : ℝ) ^ 4)
   rw [Real.log_exp, Real.log_pow] at hlog; norm_num at hlog; linarith
@@ -984,7 +986,7 @@ theorem voutier_cor2_log_mahlerMeasure_gt_of_natDegree_eq_two
   have h11 : (11 : ℝ) < Real.goldenRatio ^ 5 := by rw [goldenRatio_pow_five_eq]; linarith
   have hexp2 : Real.exp (2 : ℝ) < Real.goldenRatio ^ 5 := by
     have h1 : Real.exp 1 < (2.72 : ℝ) := by linarith [Real.exp_one_lt_d9]
-    rw [show (2 : ℝ) = (2 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (2 : ℝ) = (2 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
     calc (Real.exp 1) ^ 2 < (2.72 : ℝ) ^ 2 := by gcongr
       _ < 11 := by norm_num
       _ < Real.goldenRatio ^ 5 := h11
@@ -1112,7 +1114,7 @@ theorem log_mahlerMeasure_two_lt_voutier_cor2 :
     exact hlog
   have hlog := Real.log_lt_log (by positivity) (by
     have h1 : (2.7 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    rw [show (5 : ℝ) = (5 : ℕ) * 1 by norm_num, Real.exp_nat_mul]
+    rw [show (5 : ℝ) = (5 : ℕ) * 1 by norm_num, Real.exp_natCast_mul]
     calc (3 : ℝ) ^ 4 < (2.7 : ℝ) ^ 5 := by norm_num
       _ < (Real.exp 1) ^ 5 := by gcongr : (3 : ℝ) ^ 4 < Real.exp (5 : ℝ))
   rw [Real.log_pow, Real.log_exp] at hlog

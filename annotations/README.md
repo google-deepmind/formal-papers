@@ -11,6 +11,7 @@ This directory stores bibliographic citations and provenance for **PaperLib** in
 ## Validation
 
 ```bash
-PYTHONPATH=scripts/third_party python3 -m literature_links scan annotations --root annotations
+# Requires `literature-links` (https://github.com/mathlib-initiative/literature-links, v1.0.2)
+literature-links scan annotations --root annotations
 python3 scripts/check_annotations.py --annotations-dir annotations
 ```

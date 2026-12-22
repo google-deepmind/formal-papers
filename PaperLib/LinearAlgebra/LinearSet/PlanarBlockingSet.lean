@@ -40,6 +40,11 @@ cardinality at most `2q`.
 * `Projectivization.exists_isSmallPlanarBlockingSet_and_isMinimalBlockingSet_fin_three_zmod_two`,
   `Projectivization.exists_not_isMinimalBlockingSet_and_essentialPoints_eq_fin_three_zmod_two`:
   concrete non-vacuity and separation witnesses in `ℙ (ZMod 2) (Fin 3 → ZMod 2)`.
+
+## References
+
+* Sam Adriaensen, Peter Sziklai, Zsuzsa Weiner, *A note on short minimal codes from
+  subgeometries*, arXiv:2511.15372 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -581,8 +586,9 @@ private lemma exists_line_equiv_infinityLine {K V : Type*} [Field K] [AddCommGro
     have heq_neg : c 0 • (bL 0 : V) + c 1 • (bL 1 : V) = -(c 2 • (bW 0 : V)) :=
       eq_neg_of_add_eq_zero_left hsum
     have hLW : c 0 • (bL 0 : V) + c 1 • (bL 1 : V) ∈ L.submodule ⊓ W :=
-      ⟨L.submodule.add_mem (L.submodule.smul_mem _ (bL 0).2) (L.submodule.smul_mem _ (bL 1).2),
-        heq_neg ▸ W.neg_mem (W.smul_mem _ (bW 0).2)⟩
+      ⟨L.submodule.add_mem (L.submodule.smul_mem _ (bL 0).property) (L.submodule.smul_mem _
+          (bL 1).property),
+        heq_neg ▸ W.neg_mem (W.smul_mem _ (bW 0).property)⟩
     rw [hW.inf_eq_bot, Submodule.mem_bot] at hLW
     have hc2_vec : c 2 • (bW 0 : V) = 0 := neg_eq_zero.mp (heq_neg ▸ hLW)
     have hc2 : c 2 = 0 := (smul_eq_zero.mp hc2_vec).resolve_right

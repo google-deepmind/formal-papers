@@ -58,6 +58,12 @@ characterizations:
   `Optimization.ComparativeStatics.monotone_smallestArgmax_mul_Icc_witness`,
   `Optimization.ComparativeStatics.not_monotone_smallestArgmax_sub_mul_Icc_witness`,
   `Optimization.ComparativeStatics.sInf_threshold_sub_mul_Icc_witness`.
+
+## References
+
+* Pedro Cesar Lopes Gerum, Jiong Liu, Ellen Bernal Cavalheiro, Luiz Felipe Martins, Matteo
+  Giaretti, *Dynamic Driver Allocation Under Latent Demand Regimes: Indexability of a Partially
+  Observed Markov Decision Process*, arXiv:2607.06816 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

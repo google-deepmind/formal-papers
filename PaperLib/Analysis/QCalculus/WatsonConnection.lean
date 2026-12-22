@@ -39,6 +39,11 @@ building on `QCalculus.qThetaSeries`, `QCalculus.basicHypergeom`, and `TauCeti.q
 * `QCalculus.watson_connection_witness_zero`
 * `QCalculus.watson_connection_witness_one`
 * `QCalculus.watson_connection_witness_confluent`
+
+## References
+
+* G. Shibukawa, S. Tsuchimi, *A generalization of Zwegers' multivariable $μ$-function*,
+  arXiv:2503.11955 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -172,12 +177,12 @@ private lemma wExp_ne_zero (u : ℂ) : wExp u ≠ 0 := Complex.exp_ne_zero _
 
 private lemma wExp_add_int (u : ℂ) (k : ℤ) : wExp (u + (k : ℂ)) = wExp u := by
   simp only [wExp, mul_add, Complex.exp_add, show 2 * π * I * (k : ℂ) = (k : ℂ) * (2 * π * I)
-    by ring, Complex.exp_int_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
+    by ring, exp_intCast_mul, Complex.exp_two_pi_mul_I, one_zpow, mul_one]
 
 private lemma wExp_add_zsmul {q τ : ℂ} (hqτ : cexp (2 * π * I * τ) = q) (u : ℂ) (k : ℤ) :
     wExp (u + (k : ℂ) * τ) = wExp u * q ^ k := by
   simp only [wExp, mul_add, Complex.exp_add, show 2 * π * I * ((k : ℂ) * τ) =
-    (k : ℂ) * (2 * π * I * τ) by ring, Complex.exp_int_mul, hqτ]
+    (k : ℂ) * (2 * π * I * τ) by ring, exp_intCast_mul, hqτ]
 
 private lemma wExp_eq_wExp_iff (u v : ℂ) : wExp u = wExp v ↔ ∃ k : ℤ, u = v + k := by
   simp only [wExp]
@@ -1335,8 +1340,8 @@ private lemma basicHypergeom_pos_ne_zero {N : ℕ} (a : Fin (N + 1) → ℝ) (b 
       (termR n : ℂ) := fun n ↦ by
     rw [basicHypergeomTerm_def, show ((1 : ℤ) + (N : ℤ) - ((N + 1 : ℕ) : ℤ)) = 0 by omega,
       zpow_zero, mul_one]; simp only [termR, TauCeti.qPochhammer_def]; push_cast; rfl
-  have hqP_pos : ∀ c : ℝ, 0 ≤ c → c < 1 → ∀ n, 0 ≤ TauCeti.qPochhammer c q n := fun _ _ _ _ ↦
-    Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr (by nlinarith [pow_le_one₀ (n := j) hq0 hq1.le])
+  have hqP_pos : ∀ c : ℝ, 0 ≤ c → c < 1 → ∀ n, 0 ≤ TauCeti.qPochhammer c q n :=
+    fun _ _ hc1 n ↦ (TauCeti.qPochhammer_pos hc1 hq0 hq1.le n).le
   have ht_nonneg : ∀ n, 0 ≤ termR n := fun n ↦ mul_nonneg (div_nonneg
     (Finset.prod_nonneg fun r _ ↦ hqP_pos _ (ha r).1 (ha r).2 n)
     (mul_nonneg (hqP_pos q hq0 hq1 n)

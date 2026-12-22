@@ -50,6 +50,8 @@ standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   `doi:10.1017/cbo9781139020411`, ISBN `978-0-521-54823-6`.
 * R. A. Brualdi and H. J. Ryser, *Combinatorial Matrix Theory*, Cambridge University Press, 1991,
   `doi:10.1017/cbo9781107325708`.
+* Kate Howell, Rongwei Yang, *The Characteristic Polynomial of Projections*, arXiv:2306.12613
+  (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -92,7 +94,7 @@ theorem principalMinor_diagonal_sign_conj [Fintype ι] [DecidableEq ι] (A : Mat
   refine principalMinor_eq_of_diagonal_intertwining S (d := ε)
     (fun i ↦ IsUnit.isRegular ⟨⟨ε i, ε i, by rw [← sq, hε i], by rw [← sq, hε i]⟩, rfl⟩)
     (fun i j ↦ ?_)
-  rw [diagonal_sign_conj_apply, mul_assoc, mul_assoc, ← sq, hε j.1, mul_one]
+  rw [diagonal_sign_conj_apply, mul_assoc, mul_assoc, ← sq, hε j.val, mul_one]
 
 /-- Conjugating a square matrix `A` by a `{1, -1}`-valued diagonal matrix preserves every principal
 minor over any commutative ring. -/
@@ -119,10 +121,10 @@ theorem IsSymm.sq_apply_eq_of_principalMinor_eq [DecidableEq ι] {A B : Matrix �
   · have hji : j ≠ i := hij.symm
     let e : Fin 2 ≃ ({i, j} : Finset ι) :=
       { toFun := fun k ↦ if k = 0 then ⟨i, by simp⟩ else ⟨j, by simp⟩
-        invFun := fun x ↦ if x.1 = i then 0 else 1
+        invFun := fun x ↦ if x.val = i then 0 else 1
         left_inv := fun k ↦ by fin_cases k <;> simp [hji]
         right_inv := fun x ↦ by
-          rcases Finset.mem_insert.mp x.2 with hx | hx
+          rcases Finset.mem_insert.mp x.property with hx | hx
           · ext; simp [hx]
           · rw [Finset.mem_singleton] at hx
             ext; simp [hx, hji] }
@@ -148,7 +150,7 @@ end SignInvariance
 
 section InducedCycle
 
-private lemma finRotate_val_eq_mod {L : ℕ} (r : Fin L) : (finRotate L r).1 = (r.1 + 1) % L := by
+private lemma finRotate_val_eq_mod {L : ℕ} (r : Fin L) : (finRotate L r).val = (r.val + 1) % L := by
   cases L with
   | zero => exact Fin.elim0 r
   | succ n =>
@@ -158,7 +160,7 @@ private lemma finRotate_val_eq_mod {L : ℕ} (r : Fin L) : (finRotate L r).1 = (
         Nat.mod_eq_of_lt (by have := Fin.val_lt_last hlast; omega)]
 
 private lemma finRotate_pow_val_eq_mod {L : ℕ} (m : ℕ) (r : Fin L) :
-    (((finRotate L ^ m) r) : ℕ) = (r.1 + m) % L := by
+    (((finRotate L ^ m) r) : ℕ) = (r.val + m) % L := by
   induction m with
   | zero => simp [Nat.mod_eq_of_lt r.isLt]
   | succ m ih =>
@@ -166,17 +168,17 @@ private lemma finRotate_pow_val_eq_mod {L : ℕ} (m : ℕ) (r : Fin L) :
 
 private lemma finRotate_ne_self {L : ℕ} (hL : 2 ≤ L) (r : Fin L) : finRotate L r ≠ r := by
   intro h; have hv := congrArg Fin.val h; rw [finRotate_val_eq_mod] at hv
-  by_cases hlt : r.1 + 1 < L
+  by_cases hlt : r.val + 1 < L
   · rw [Nat.mod_eq_of_lt hlt] at hv; omega
-  · rw [show r.1 + 1 = L by omega, Nat.mod_self] at hv; omega
+  · rw [show r.val + 1 = L by omega, Nat.mod_self] at hv; omega
 
 private lemma finRotate_apply_finRotate_ne_self {L : ℕ} (hL : 3 ≤ L) (r : Fin L) :
     finRotate L (finRotate L r) ≠ r := by
   intro h
-  have hv : (((finRotate L ^ 2) r) : ℕ) = r.1 := by
+  have hv : (((finRotate L ^ 2) r) : ℕ) = r.val := by
     simpa [sq, Equiv.Perm.mul_apply] using congrArg Fin.val h
   rw [finRotate_pow_val_eq_mod] at hv
-  by_cases hlt : r.1 + 2 < L
+  by_cases hlt : r.val + 2 < L
   · rw [Nat.mod_eq_of_lt hlt] at hv; omega
   · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)] at hv; omega
 
@@ -189,8 +191,9 @@ private lemma finRotate_ne_symm {L : ℕ} (hL : 3 ≤ L) : finRotate L ≠ (finR
 
 private lemma exists_finRotate_pow_eq {L : ℕ} (x y : Fin L) :
     ∃ m : ℕ, (finRotate L ^ m) x = y := by
-  refine ⟨(y.1 + L - x.1) % L, Fin.ext ?_⟩
-  rw [finRotate_pow_val_eq_mod, Nat.add_mod_mod, show x.1 + (y.1 + L - x.1) = y.1 + L by omega,
+  refine ⟨(y.val + L - x.val) % L, Fin.ext ?_⟩
+  rw [finRotate_pow_val_eq_mod, Nat.add_mod_mod, show x.val + (y.val + L - x.val) =
+    y.val + L by omega,
     Nat.add_mod_right, Nat.mod_eq_of_lt y.isLt]
 
 private lemma perm_eq_of_step_non_involution {α : Type*} {π σ : Equiv.Perm α}
@@ -460,19 +463,19 @@ private lemma finRotate_pow_comm_apply {L : ℕ} (s : ℕ) (r : Fin L) :
 
 private lemma prod_fin_split {L k : ℕ} {R : Type*} [CommRing R] (hk : k ≤ L) (f : Fin L → R) :
     (∏ r : Fin L, f r) =
-      (∏ t : Fin k, f ⟨t.1, by omega⟩) * ∏ t : Fin (L - k), f ⟨k + t.1, by omega⟩ := by
+      (∏ t : Fin k, f ⟨t.val, by omega⟩) * ∏ t : Fin (L - k), f ⟨k + t.val, by omega⟩ := by
   let g : ℕ → R := fun i ↦ if hi : i < L then f ⟨i, hi⟩ else 1
   have hfull : (∏ i ∈ Finset.range L, g i) = ∏ r : Fin L, f r := by
     rw [← Fin.prod_univ_eq_prod_range g L]
     exact Finset.prod_congr rfl fun r _ ↦ by simp [g, r.isLt]
-  have h1 : (∏ i ∈ Finset.range k, g i) = ∏ t : Fin k, f ⟨t.1, by omega⟩ := by
+  have h1 : (∏ i ∈ Finset.range k, g i) = ∏ t : Fin k, f ⟨t.val, by omega⟩ := by
     rw [← Fin.prod_univ_eq_prod_range g k]
     exact Finset.prod_congr rfl fun t _ ↦ by simp [g, lt_of_lt_of_le t.isLt hk]
   have h2 : (∏ i ∈ Finset.range (L - k), g (k + i)) =
-      ∏ t : Fin (L - k), f ⟨k + t.1, by omega⟩ := by
+      ∏ t : Fin (L - k), f ⟨k + t.val, by omega⟩ := by
     rw [← Fin.prod_univ_eq_prod_range (fun i ↦ g (k + i)) (L - k)]
     exact Finset.prod_congr rfl fun t _ ↦ by
-      have ht : k + t.1 < L := by omega
+      have ht : k + t.val < L := by omega
       simp [g, ht]
   rw [← hfull, ← h1, ← h2, ← Finset.prod_range_add, Nat.add_sub_of_le hk]
 
@@ -492,14 +495,14 @@ private lemma rotWalk_prod {ι R : Type*} [CommRing R] {η : ι → ι → R} {L
   exact Equiv.prod_comp (finRotate L ^ m) (fun r ↦ η (v r) (v (finRotate L r)))
 
 private lemma finRotate_pow_zero_mk {L : ℕ} (hL : 0 < L) (r : Fin L) :
-    (finRotate L ^ r.1) ⟨0, hL⟩ = r := by
+    (finRotate L ^ r.val) ⟨0, hL⟩ = r := by
   apply Fin.ext; rw [finRotate_pow_val_eq_mod]; dsimp only
   rw [zero_add, Nat.mod_eq_of_lt r.isLt]
 
 private lemma finRotate_pow_sub_mod_mk {L : ℕ} (hL : 0 < L) (r s : Fin L) :
-    (finRotate L ^ r.1) ⟨(s.1 + L - r.1) % L, Nat.mod_lt _ hL⟩ = s := by
+    (finRotate L ^ r.val) ⟨(s.val + L - r.val) % L, Nat.mod_lt _ hL⟩ = s := by
   apply Fin.ext; rw [finRotate_pow_val_eq_mod]; dsimp only
-  rw [Nat.mod_add_mod, show s.1 + L - r.1 + r.1 = s.1 + L by omega,
+  rw [Nat.mod_add_mod, show s.val + L - r.val + r.val = s.val + L by omega,
     Nat.add_mod_right, Nat.mod_eq_of_lt s.isLt]
 
 private lemma min_neg_walk_injective {ι R : Type*} [CommRing R] (h1_ne : (1 : R) ≠ -1)
@@ -514,64 +517,65 @@ private lemma min_neg_walk_injective {ι R : Type*} [CommRing R] (h1_ne : (1 : R
   intro i j hij
   by_contra hne
   -- Step 1: Locate a repeat distance `1 ≤ k < L` and rotate `v` so `w 0 = w k`.
-  let k : ℕ := (j.1 + L - i.1) % L
+  let k : ℕ := (j.val + L - i.val) % L
   have hk_lt : k < L := Nat.mod_lt _ (by omega)
   have hk_pos : 1 ≤ k := by
     by_contra hk0
-    have hdiv : (j.1 + L - i.1) % L = 0 := by omega
-    by_cases hji : i.1 ≤ j.1
-    · by_cases hij_eq : i.1 = j.1
+    have hdiv : (j.val + L - i.val) % L = 0 := by omega
+    by_cases hji : i.val ≤ j.val
+    · by_cases hij_eq : i.val = j.val
       · exact hne (Fin.ext hij_eq)
-      · rw [show j.1 + L - i.1 = (j.1 - i.1) + L by omega, Nat.add_mod_right,
+      · rw [show j.val + L - i.val = (j.val - i.val) + L by omega, Nat.add_mod_right,
           Nat.mod_eq_of_lt (by omega)] at hdiv
         omega
     · rw [Nat.mod_eq_of_lt (by omega)] at hdiv; omega
-  let w := rotWalk v i.1
+  let w := rotWalk v i.val
   have hw0k : w ⟨0, by omega⟩ = w ⟨k, hk_lt⟩ := by
     dsimp only [w, rotWalk]
     rw [finRotate_pow_zero_mk (by omega) i, finRotate_pow_sub_mod_mk (by omega) i j, hij]
   -- Step 2: Split `w` into closed subwalks `w₁` (length `k`) and `w₂` (length `L - k`) and
   -- contradict `-1 = 1 * 1` via minimality of `L`.
-  let w₁ : Fin k → ι := fun t ↦ w ⟨t.1, by omega⟩
-  let w₂ : Fin (L - k) → ι := fun t ↦ w ⟨k + t.1, by omega⟩
-  have hw₁_step : ∀ t : Fin k, w₁ (finRotate k t) = w (finRotate L ⟨t.1, by omega⟩) := by
+  let w₁ : Fin k → ι := fun t ↦ w ⟨t.val, by omega⟩
+  let w₂ : Fin (L - k) → ι := fun t ↦ w ⟨k + t.val, by omega⟩
+  have hw₁_step : ∀ t : Fin k, w₁ (finRotate k t) = w (finRotate L ⟨t.val, by omega⟩) := by
     intro t; dsimp only [w₁]
-    by_cases htop : t.1 + 1 < k
+    by_cases htop : t.val + 1 < k
     · congr 1; apply Fin.ext
       rw [finRotate_val_eq_mod, finRotate_val_eq_mod]; dsimp only
       rw [Nat.mod_eq_of_lt htop, Nat.mod_eq_of_lt (by omega)]
-    · have hteq : t.1 + 1 = k := by omega
-      have hl : (⟨(finRotate k t).1, by omega⟩ : Fin L) = ⟨0, by omega⟩ := by
+    · have hteq : t.val + 1 = k := by omega
+      have hl : (⟨(finRotate k t).val, by omega⟩ : Fin L) = ⟨0, by omega⟩ := by
         apply Fin.ext; dsimp only; rw [finRotate_val_eq_mod, hteq, Nat.mod_self]
-      have hr : finRotate L ⟨t.1, by omega⟩ = ⟨k, hk_lt⟩ := by
+      have hr : finRotate L ⟨t.val, by omega⟩ = ⟨k, hk_lt⟩ := by
         apply Fin.ext; rw [finRotate_val_eq_mod]; dsimp only; rw [hteq, Nat.mod_eq_of_lt hk_lt]
       rw [hl, hr, hw0k]
   have hw₂_step : ∀ t : Fin (L - k),
-      w₂ (finRotate (L - k) t) = w (finRotate L ⟨k + t.1, by omega⟩) := by
+      w₂ (finRotate (L - k) t) = w (finRotate L ⟨k + t.val, by omega⟩) := by
     intro t; dsimp only [w₂]
-    by_cases htop : t.1 + 1 < L - k
+    by_cases htop : t.val + 1 < L - k
     · congr 1; apply Fin.ext; dsimp only
       rw [finRotate_val_eq_mod, finRotate_val_eq_mod]; dsimp only
       rw [Nat.mod_eq_of_lt htop, Nat.mod_eq_of_lt (by omega)]; omega
-    · have hteq : k + t.1 + 1 = L := by omega
-      have hl : (⟨k + (finRotate (L - k) t).1, by omega⟩ : Fin L) = ⟨k, hk_lt⟩ := by
+    · have hteq : k + t.val + 1 = L := by omega
+      have hl : (⟨k + (finRotate (L - k) t).val, by omega⟩ : Fin L) = ⟨k, hk_lt⟩ := by
         apply Fin.ext; dsimp only
-        rw [finRotate_val_eq_mod, show t.1 + 1 = L - k by omega, Nat.mod_self, add_zero]
-      have hr : finRotate L ⟨k + t.1, by omega⟩ = ⟨0, by omega⟩ := by
+        rw [finRotate_val_eq_mod, show t.val + 1 = L - k by omega, Nat.mod_self, add_zero]
+      have hr : finRotate L ⟨k + t.val, by omega⟩ = ⟨0, by omega⟩ := by
         apply Fin.ext; rw [finRotate_val_eq_mod]; dsimp only; rw [hteq, Nat.mod_self]
       rw [hl, hr, hw0k]
   have hp₁ : (∏ t : Fin k, η (w₁ t) (w₁ (finRotate k t))) = 1 :=
     hshort k hk_pos hk_lt w₁
-      (fun t ↦ by rw [hw₁_step]; exact rotWalk_adj hv_adj i.1 ⟨t.1, by omega⟩)
+      (fun t ↦ by rw [hw₁_step]; exact rotWalk_adj hv_adj i.val ⟨t.val, by omega⟩)
   have hp₂ : (∏ t : Fin (L - k), η (w₂ t) (w₂ (finRotate (L - k) t))) = 1 :=
     hshort (L - k) (by omega) (by omega) w₂
-      (fun t ↦ by rw [hw₂_step]; exact rotWalk_adj hv_adj i.1 ⟨k + t.1, by omega⟩)
+      (fun t ↦ by rw [hw₂_step]; exact rotWalk_adj hv_adj i.val ⟨k + t.val, by omega⟩)
   have hmul := prod_fin_split (le_of_lt hk_lt) (fun r ↦ η (w r) (w (finRotate L r)))
-  have hc₁ : (∏ t : Fin k, η (w ⟨t.1, by omega⟩) (w (finRotate L ⟨t.1, by omega⟩))) = 1 :=
+  have hc₁ : (∏ t : Fin k, η (w ⟨t.val, by omega⟩) (w (finRotate L ⟨t.val, by omega⟩))) = 1 :=
     (Finset.prod_congr rfl fun t _ ↦ by rw [← hw₁_step]).trans hp₁
-  have hc₂ : (∏ t : Fin (L - k), η (w ⟨k + t.1, by omega⟩) (w (finRotate L ⟨k + t.1, by omega⟩))) =
+  have hc₂ : (∏ t : Fin (L - k), η (w ⟨k + t.val, by omega⟩) (w (finRotate L ⟨k +
+    t.val, by omega⟩))) =
       1 := (Finset.prod_congr rfl fun t _ ↦ by rw [← hw₂_step]).trans hp₂
-  rw [rotWalk_prod v i.1, hv_prod, hc₁, hc₂, mul_one] at hmul
+  rw [rotWalk_prod v i.val, hv_prod, hc₁, hc₂, mul_one] at hmul
   exact h1_ne hmul.symm
 
 private lemma min_neg_walk_chordless {ι R : Type*} [CommRing R] (h1_ne : (1 : R) ≠ -1)
@@ -588,20 +592,20 @@ private lemma min_neg_walk_chordless {ι R : Type*} [CommRing R] (h1_ne : (1 : R
     ¬ adj (v r) (v s) := by
   intro hadj_rs
   -- Step 1: Rotate `v` so vertex `r` sits at `0` and chord endpoint `s` sits at `2 ≤ k ≤ L - 2`.
-  let k : ℕ := (s.1 + L - r.1) % L
+  let k : ℕ := (s.val + L - r.val) % L
   have hk_lt : k < L := Nat.mod_lt _ (by omega)
-  let w := rotWalk v r.1
-  have hrs_k : (finRotate L ^ r.1) ⟨k, hk_lt⟩ = s := finRotate_pow_sub_mod_mk (by omega) r s
-  have hrs_0 : (finRotate L ^ r.1) ⟨0, by omega⟩ = r := finRotate_pow_zero_mk (by omega) r
+  let w := rotWalk v r.val
+  have hrs_k : (finRotate L ^ r.val) ⟨k, hk_lt⟩ = s := finRotate_pow_sub_mod_mk (by omega) r s
+  have hrs_0 : (finRotate L ^ r.val) ⟨0, by omega⟩ = r := finRotate_pow_zero_mk (by omega) r
   have hk_ne0 : k ≠ 0 := fun hk0 ↦ hne0 <|
-    hrs_k.symm.trans ((congrArg (finRotate L ^ r.1) (Fin.ext hk0)).trans hrs_0)
+    hrs_k.symm.trans ((congrArg (finRotate L ^ r.val) (Fin.ext hk0)).trans hrs_0)
   have hk_ne1 : k ≠ 1 := fun hk1 ↦ hne1 <| by
-    have h1 : (finRotate L ^ r.1) ⟨1, by omega⟩ = finRotate L r := by
+    have h1 : (finRotate L ^ r.val) ⟨1, by omega⟩ = finRotate L r := by
       have hstep : (⟨1, by omega⟩ : Fin L) = finRotate L ⟨0, by omega⟩ := by
         apply Fin.ext; rw [finRotate_val_eq_mod]; dsimp only
         rw [zero_add, Nat.mod_eq_of_lt (by omega)]
       rw [hstep, finRotate_pow_comm_apply, hrs_0]
-    exact hrs_k.symm.trans ((congrArg (finRotate L ^ r.1) (Fin.ext hk1)).trans h1)
+    exact hrs_k.symm.trans ((congrArg (finRotate L ^ r.val) (Fin.ext hk1)).trans h1)
   have hk_ne_last : k ≠ L - 1 := fun hkl ↦ hne_pred <| by
     have hlast_rot : finRotate L ⟨k, hk_lt⟩ = ⟨0, by omega⟩ := by
       apply Fin.ext; rw [finRotate_val_eq_mod]; dsimp only
@@ -615,14 +619,14 @@ private lemma min_neg_walk_chordless {ι R : Type*} [CommRing R] (h1_ne : (1 : R
     dsimp only [w, rotWalk]; rwa [hrs_0, hrs_k]
   -- Step 2: Form the two shorter closed walks `u₁` (length `k + 1`) and `u₂` (length `L - k + 1`)
   -- sharing the chord `(w 0, w k)`.
-  let u₁ : Fin (k + 1) → ι := fun t ↦ w ⟨t.1, by omega⟩
-  let u₂ : Fin ((L - k) + 1) → ι := Fin.snoc (fun t : Fin (L - k) ↦ w ⟨k + t.1, by omega⟩)
+  let u₁ : Fin (k + 1) → ι := fun t ↦ w ⟨t.val, by omega⟩
+  let u₂ : Fin ((L - k) + 1) → ι := Fin.snoc (fun t : Fin (L - k) ↦ w ⟨k + t.val, by omega⟩)
     (w ⟨0, by omega⟩)
   have hu₁_cast : ∀ t : Fin k,
-      u₁ (finRotate (k + 1) t.castSucc) = w (finRotate L ⟨t.1, by omega⟩) := by
+      u₁ (finRotate (k + 1) t.castSucc) = w (finRotate L ⟨t.val, by omega⟩) := by
     intro t
     have hne_l : t.castSucc ≠ Fin.last k := (Fin.castSucc_lt_last t).ne
-    have hrot : (finRotate (k + 1) t.castSucc).1 = t.1 + 1 := by
+    have hrot : (finRotate (k + 1) t.castSucc).val = t.val + 1 := by
       rw [coe_finRotate_of_ne_last hne_l, Fin.val_castSucc]
     dsimp only [u₁]; congr 1; apply Fin.ext
     rw [hrot, finRotate_val_eq_mod]; dsimp only; rw [Nat.mod_eq_of_lt (by omega)]
@@ -630,16 +634,16 @@ private lemma min_neg_walk_chordless {ι R : Type*} [CommRing R] (h1_ne : (1 : R
     rw [finRotate_last]; rfl
   have hu₁_adj : ∀ t : Fin (k + 1), adj (u₁ t) (u₁ (finRotate (k + 1) t)) :=
     Fin.lastCases (by rw [hu₁_last]; exact hadj_symm hadj_0k)
-      (fun t ↦ by rw [hu₁_cast t]; exact rotWalk_adj hv_adj r.1 ⟨t.1, by omega⟩)
+      (fun t ↦ by rw [hu₁_cast t]; exact rotWalk_adj hv_adj r.val ⟨t.val, by omega⟩)
   have hu₂_cast : ∀ t : Fin (L - k),
-      u₂ (finRotate ((L - k) + 1) t.castSucc) = w (finRotate L ⟨k + t.1, by omega⟩) := by
+      u₂ (finRotate ((L - k) + 1) t.castSucc) = w (finRotate L ⟨k + t.val, by omega⟩) := by
     intro t
     have hne_l : t.castSucc ≠ Fin.last (L - k) := (Fin.castSucc_lt_last t).ne
     have hstep : finRotate ((L - k) + 1) t.castSucc = t.succ := by
       apply Fin.ext; rw [coe_finRotate_of_ne_last hne_l, Fin.val_castSucc, Fin.val_succ]
     rw [hstep]
-    by_cases hlt : t.1 + 1 < L - k
-    · have hsucc : t.succ = (⟨t.1 + 1, hlt⟩ : Fin (L - k)).castSucc := by
+    by_cases hlt : t.val + 1 < L - k
+    · have hsucc : t.succ = (⟨t.val + 1, hlt⟩ : Fin (L - k)).castSucc := by
         apply Fin.ext; simp
       rw [hsucc]; dsimp only [u₂]; rw [Fin.snoc_castSucc]
       congr 1; apply Fin.ext; dsimp only
@@ -649,7 +653,7 @@ private lemma min_neg_walk_chordless {ι R : Type*} [CommRing R] (h1_ne : (1 : R
       rw [hlast]; dsimp only [u₂]; rw [Fin.snoc_last]
       congr 1; apply Fin.ext
       rw [finRotate_val_eq_mod]; dsimp only
-      rw [show k + t.1 + 1 = L by omega, Nat.mod_self]
+      rw [show k + t.val + 1 = L by omega, Nat.mod_self]
   have hu₂_last_src : u₂ (Fin.last (L - k)) = w ⟨0, by omega⟩ := Fin.snoc_last _ _
   have hu₂_last_dst : u₂ (finRotate ((L - k) + 1) (Fin.last (L - k))) = w ⟨k, hk_lt⟩ := by
     rw [finRotate_last]
@@ -660,15 +664,15 @@ private lemma min_neg_walk_chordless {ι R : Type*} [CommRing R] (h1_ne : (1 : R
     Fin.lastCases (by rw [hu₂_last_src, hu₂_last_dst]; exact hadj_0k)
       (fun t ↦ by
         rw [hu₂_cast t]
-        have hsrc : u₂ t.castSucc = w ⟨k + t.1, by omega⟩ := Fin.snoc_castSucc _ _ _
-        rw [hsrc]; exact rotWalk_adj hv_adj r.1 ⟨k + t.1, by omega⟩)
+        have hsrc : u₂ t.castSucc = w ⟨k + t.val, by omega⟩ := Fin.snoc_castSucc _ _ _
+        rw [hsrc]; exact rotWalk_adj hv_adj r.val ⟨k + t.val, by omega⟩)
   -- Step 3: Multiply the two minimal-length identities `1 * 1 = 1` against `η(w 0, w k)^2 * (-1)`.
   have hp₁ : (∏ t : Fin (k + 1), η (u₁ t) (u₁ (finRotate (k + 1) t))) = 1 :=
     hshort (k + 1) (by omega) (by omega) u₁ hu₁_adj
   have hp₂ : (∏ t : Fin ((L - k) + 1), η (u₂ t) (u₂ (finRotate ((L - k) + 1) t))) = 1 :=
     hshort ((L - k) + 1) (by omega) (by omega) u₂ hu₂_adj
   rw [Fin.prod_univ_castSucc, hu₁_last] at hp₁
-  have hp₁' : (∏ t : Fin k, η (w ⟨t.1, by omega⟩) (w (finRotate L ⟨t.1, by omega⟩))) *
+  have hp₁' : (∏ t : Fin k, η (w ⟨t.val, by omega⟩) (w (finRotate L ⟨t.val, by omega⟩))) *
       η (w ⟨k, hk_lt⟩) (w ⟨0, by omega⟩) = 1 := by
     have hlast1 : u₁ (Fin.last k) = w ⟨k, hk_lt⟩ := rfl
     rw [hlast1] at hp₁
@@ -676,14 +680,15 @@ private lemma min_neg_walk_chordless {ι R : Type*} [CommRing R] (h1_ne : (1 : R
     exact Finset.prod_congr rfl fun t _ ↦ by rw [hu₁_cast t]; rfl
   rw [Fin.prod_univ_castSucc, hu₂_last_src, hu₂_last_dst] at hp₂
   have hp₂' : (∏ t : Fin (L - k),
-      η (w ⟨k + t.1, by omega⟩) (w (finRotate L ⟨k + t.1, by omega⟩))) *
+      η (w ⟨k + t.val, by omega⟩) (w (finRotate L ⟨k + t.val, by omega⟩))) *
       η (w ⟨0, by omega⟩) (w ⟨k, hk_lt⟩) = 1 := by
     convert hp₂ using 2
     refine Finset.prod_congr rfl fun t _ ↦ ?_
-    have hsrc : u₂ t.castSucc = w ⟨k + t.1, by omega⟩ := Fin.snoc_castSucc _ _ _
+    have hsrc : u₂ t.castSucc = w ⟨k + t.val, by omega⟩ := Fin.snoc_castSucc _ _ _
     rw [hu₂_cast t, hsrc]
   have hsplit := prod_fin_split (le_of_lt hk_lt) (fun x ↦ η (w x) (w (finRotate L x)))
-  rw [rotWalk_prod v r.1, hv_prod] at hsplit; rw [hη_symm (w ⟨k, hk_lt⟩) (w ⟨0, by omega⟩)] at hp₁'
+  rw [rotWalk_prod v r.val, hv_prod] at hsplit; rw [hη_symm (w ⟨k, hk_lt⟩) (w ⟨0,
+    by omega⟩)] at hp₁'
   have he_sq := hη_sq (w ⟨0, by omega⟩) (w ⟨k, hk_lt⟩); have hm12 := congrArg₂ (· * ·) hp₁' hp₂'
   exact h1_ne (by
     linear_combination -hm12 - (η (w ⟨0, by omega⟩) (w ⟨k, hk_lt⟩) ^ 2) * hsplit - he_sq)
@@ -815,15 +820,15 @@ theorem IsSymm.exists_diagonal_sign_conj_of_principalMinor_eq
         | nil => rfl
         | cons _ _ => simp [AdjWalk.length] at hlen
       · have hpos : 1 ≤ p.length := Nat.pos_of_ne_zero hlen
-        let v : Fin p.length → ι := fun r ↦ p.getVert r.1
-        have hv_rot : ∀ r : Fin p.length, v (finRotate p.length r) = p.getVert (r.1 + 1) := by
+        let v : Fin p.length → ι := fun r ↦ p.getVert r.val
+        have hv_rot : ∀ r : Fin p.length, v (finRotate p.length r) = p.getVert (r.val + 1) := by
           intro r; dsimp only [v]
-          by_cases hlt : r.1 + 1 < p.length
+          by_cases hlt : r.val + 1 < p.length
           · rw [finRotate_val_eq_mod, Nat.mod_eq_of_lt hlt]
-          · have heq : r.1 + 1 = p.length := by omega
+          · have heq : r.val + 1 = p.length := by omega
             rw [finRotate_val_eq_mod, heq, Nat.mod_self, p.getVert_length, p.getVert_zero]
         have hv_adj : ∀ r : Fin p.length, adj (v r) (v (finRotate p.length r)) := fun r ↦ by
-          rw [hv_rot]; exact p.adj_getVert r.1 r.isLt
+          rw [hv_rot]; exact p.adj_getVert r.val r.isLt
         have h1 := closed_fin_walk_prod_eq_one h2 hA hB hPM hη_mem hη_symm hB_eq
           p.length hpos v hv_adj
         simp_rw [hv_rot] at h1

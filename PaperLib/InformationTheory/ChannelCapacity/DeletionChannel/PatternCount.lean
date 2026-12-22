@@ -97,6 +97,8 @@ infrastructure for deletion channels over an alphabet $\alpha$:
   zbMATH `0149.15905`.
 * Michael Mitzenmacher, "A survey of results for deletion channels and related synchronization
   channels", *Probability Surveys*, 2009, `doi:10.1214/08-ps141`.
+* Hassan Tavakoli, Thinh Nguyen, Bella Bose, *Combinatorial Capacity Bounds for the $q$-ary
+  Deletion Channel*, arXiv:2607.19559 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -131,7 +133,7 @@ instance instDecidableEq {α : Type*} [DecidableEq α] (n : ℕ) :
 /-- Canonical graded bijection between `BoundedWord α n` and
 `Σ k : Fin (n + 1), (Fin k.1 → α)`. -/
 def equivSigma (α : Type*) (n : ℕ) :
-    BoundedWord α n ≃ Σ k : Fin (n + 1), (Fin k.1 → α) where
+    BoundedWord α n ≃ Σ k : Fin (n + 1), (Fin k.val → α) where
   toFun w := ⟨⟨w.val.length, Nat.lt_succ_of_le w.length_le⟩, fun i ↦ w.val[i]⟩
   invFun p := ⟨List.ofFn p.2, (List.length_ofFn).trans_le (Nat.le_of_lt_succ p.1.isLt)⟩
   left_inv w := by
@@ -158,7 +160,7 @@ theorem equivSigma_apply (α : Type*) (n : ℕ) (w : BoundedWord α n) :
 /-- Inverse application formula for `BoundedWord.equivSigma`. -/
 @[simp, grind =]
 theorem equivSigma_symm_apply (α : Type*) (n : ℕ)
-    (p : Σ k : Fin (n + 1), (Fin k.1 → α)) :
+    (p : Σ k : Fin (n + 1), (Fin k.val → α)) :
     (equivSigma α n).symm p =
       ⟨List.ofFn p.2, (List.length_ofFn).trans_le (Nat.le_of_lt_succ p.1.isLt)⟩ := by
   rfl
@@ -170,11 +172,11 @@ instance instFintype {α : Type*} [Fintype α] (n : ℕ) : Fintype (BoundedWord 
 /-- Bijection between lists of length `k` over `α` and tuples `Fin k → α`. -/
 def wordsOfLengthEquiv (α : Type*) (k : ℕ) :
     {y : List α // y.length = k} ≃ (Fin k → α) where
-  toFun y := fun i ↦ y.1[Fin.cast y.2.symm i]
+  toFun y := fun i ↦ y.val[Fin.cast y.property.symm i]
   invFun f := ⟨List.ofFn f, List.length_ofFn⟩
   left_inv y := by
     ext1
-    refine List.ext_getElem (by simp [y.2]) fun i hi₁ hi₂ ↦ ?_
+    refine List.ext_getElem (by simp [y.property]) fun i hi₁ hi₂ ↦ ?_
     simp
   right_inv f := by
     ext i
@@ -184,7 +186,7 @@ def wordsOfLengthEquiv (α : Type*) (k : ℕ) :
 @[simp, grind =]
 theorem wordsOfLengthEquiv_apply (α : Type*) (k : ℕ) (y : {y : List α // y.length = k})
     (i : Fin k) :
-    wordsOfLengthEquiv α k y i = y.1[Fin.cast y.2.symm i] := by
+    wordsOfLengthEquiv α k y i = y.val[Fin.cast y.property.symm i] := by
   rfl
 
 /-- Inverse application formula for `BoundedWord.wordsOfLengthEquiv`. -/
@@ -196,12 +198,12 @@ theorem wordsOfLengthEquiv_symm_apply (α : Type*) (k : ℕ) (f : Fin k → α) 
 /-- Bijection between bounded words of exact length `k ≤ n` and tuples `Fin k → α`. -/
 def ofLengthEquiv {α : Type*} {k n : ℕ} (hk : k ≤ n) :
     {y : BoundedWord α n // y.val.length = k} ≃ (Fin k → α) where
-  toFun y := fun i ↦ y.1.val[Fin.cast y.2.symm i]
+  toFun y := fun i ↦ y.val.val[Fin.cast y.property.symm i]
   invFun f := ⟨⟨List.ofFn f, (List.length_ofFn).trans_le hk⟩, List.length_ofFn⟩
   left_inv y := by
     ext1
     ext1
-    refine List.ext_getElem (by simp [y.2]) fun i hi₁ hi₂ ↦ ?_
+    refine List.ext_getElem (by simp [y.property]) fun i hi₁ hi₂ ↦ ?_
     simp
   right_inv f := by
     ext i
@@ -211,7 +213,7 @@ def ofLengthEquiv {α : Type*} {k n : ℕ} (hk : k ≤ n) :
 @[simp, grind =]
 theorem ofLengthEquiv_apply {α : Type*} {k n : ℕ} (hk : k ≤ n)
     (y : {y : BoundedWord α n // y.val.length = k}) (i : Fin k) :
-    ofLengthEquiv hk y i = y.1.val[Fin.cast y.2.symm i] := by
+    ofLengthEquiv hk y i = y.val.val[Fin.cast y.property.symm i] := by
   rfl
 
 /-- Inverse application formula for `BoundedWord.ofLengthEquiv`. -/
@@ -669,17 +671,17 @@ theorem sum_boundedWord_deletionPatternCount_row {α : Type*} [Fintype α] [Deci
   rw [← Finset.sum_coe_sort (Finset.univ.filter fun y : BoundedWord α n ↦ y.val.length = k)]
   have hsub :
       (∑ y : {y : BoundedWord α n // y ∈ Finset.univ.filter fun y : BoundedWord α n ↦
-          y.val.length = k}, deletionPatternCount x y.1.val) =
-        ∑ y : {y : BoundedWord α n // y.val.length = k}, deletionPatternCount x y.1.val := by
+          y.val.length = k}, deletionPatternCount x y.val.val) =
+        ∑ y : {y : BoundedWord α n // y.val.length = k}, deletionPatternCount x y.val.val := by
     refine Fintype.sum_equiv
       (Equiv.subtypeEquivRight fun y ↦ by simp) _ _ fun _ ↦ rfl
   rw [hsub]
   have heq :
-      (∑ y : {y : BoundedWord α n // y.val.length = k}, deletionPatternCount x y.1.val) =
+      (∑ y : {y : BoundedWord α n // y.val.length = k}, deletionPatternCount x y.val.val) =
         ∑ y : Fin k → α, deletionPatternCount x (List.ofFn y) := by
     refine Fintype.sum_equiv (BoundedWord.ofLengthEquiv hk) _ _ fun y ↦ ?_
     congr 1
-    refine List.ext_getElem (by simp [y.2]) fun i hi₁ hi₂ ↦ ?_
+    refine List.ext_getElem (by simp [y.property]) fun i hi₁ hi₂ ↦ ?_
     simp
   rw [heq, sum_deletionPatternCount_row hk x]
 
@@ -743,12 +745,13 @@ theorem sum_deletionPatternCount_col {α : Type*} [Fintype α] [DecidableEq α] 
 /-- The finset of length-`n` words over `α` whose adjacent coordinates are pairwise distinct. -/
 def adjacentDistinctWords (α : Type*) [Fintype α] [DecidableEq α] (n : ℕ) :
     Finset (Fin n → α) :=
-  Finset.univ.filter fun x ↦ ∀ i : Fin (n - 1), x ⟨i.1, by omega⟩ ≠ x ⟨i.1 + 1, by omega⟩
+  Finset.univ.filter fun x ↦ ∀ i : Fin (n - 1), x ⟨i.val, by omega⟩ ≠ x ⟨i.val + 1, by omega⟩
 
 /-- Definitional unfolding of `adjacentDistinctWords`. -/
 theorem adjacentDistinctWords_def (α : Type*) [Fintype α] [DecidableEq α] (n : ℕ) :
     adjacentDistinctWords α n =
-      Finset.univ.filter fun x ↦ ∀ i : Fin (n - 1), x ⟨i.1, by omega⟩ ≠ x ⟨i.1 + 1, by omega⟩ := by
+      Finset.univ.filter fun x ↦ ∀ i : Fin (n - 1), x ⟨i.val, by omega⟩ ≠
+        x ⟨i.val + 1, by omega⟩ := by
   rfl
 
 /-- Membership characterization for `adjacentDistinctWords`. -/
@@ -756,7 +759,7 @@ theorem adjacentDistinctWords_def (α : Type*) [Fintype α] [DecidableEq α] (n 
 theorem mem_adjacentDistinctWords {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
     {x : Fin n → α} :
     x ∈ adjacentDistinctWords α n ↔
-      ∀ i : Fin (n - 1), x ⟨i.1, by omega⟩ ≠ x ⟨i.1 + 1, by omega⟩ := by
+      ∀ i : Fin (n - 1), x ⟨i.val, by omega⟩ ≠ x ⟨i.val + 1, by omega⟩ := by
   simp [adjacentDistinctWords]
 
 private theorem mem_adjacentDistinctWords_cons_iff {α : Type*} [Fintype α] [DecidableEq α]
@@ -771,8 +774,8 @@ private theorem mem_adjacentDistinctWords_cons_iff {α : Type*} [Fintype α] [De
   constructor
   · intro h
     refine ⟨fun i ↦ ?_, ?_⟩
-    · have him : i.1 < m := by omega
-      have hi := h ⟨i.1 + 1, by omega⟩
+    · have him : i.val < m := by omega
+      have hi := h ⟨i.val + 1, by omega⟩
       simp only [hsucc, Fin.cons_succ] at hi
       exact hi
     · have h0 := h ⟨0, by omega⟩
@@ -802,7 +805,7 @@ private theorem card_adjacentDistinctWords_succ (α : Type*) [Fintype α] [Decid
     let e :
         {x : Fin (m + 2) → α // x ∈ adjacentDistinctWords α (m + 2)} ≃
           Σ x' : {x' : Fin (m + 1) → α // x' ∈ adjacentDistinctWords α (m + 1)},
-            {a : α // a ≠ x'.1 0} :=
+            {a : α // a ≠ x'.val 0} :=
       { toFun := fun ⟨x, hx⟩ ↦
           let p := (Fin.consEquiv fun _ ↦ α).symm x
           have hcons : Fin.cons p.1 p.2 ∈ adjacentDistinctWords α (m + 2) := by
@@ -825,11 +828,11 @@ private theorem card_adjacentDistinctWords_succ (α : Type*) [Fintype α] [Decid
             (Fintype.card_coe (adjacentDistinctWords α (m + 2))).symm
       _ = Fintype.card
             (Σ x' : {x' : Fin (m + 1) → α // x' ∈ adjacentDistinctWords α (m + 1)},
-              {a : α // a ≠ x'.1 0}) := Fintype.card_congr e
+              {a : α // a ≠ x'.val 0}) := Fintype.card_congr e
       _ = ∑ x' : {x' : Fin (m + 1) → α // x' ∈ adjacentDistinctWords α (m + 1)},
-            Fintype.card {a : α // a ≠ x'.1 0} := Fintype.card_sigma
+            Fintype.card {a : α // a ≠ x'.val 0} := Fintype.card_sigma
       _ = ∑ _x' : {x' : Fin (m + 1) → α // x' ∈ adjacentDistinctWords α (m + 1)},
-            (Fintype.card α - 1) := Finset.sum_congr rfl fun x' _ ↦ hcard_ne (x'.1 0)
+            (Fintype.card α - 1) := Finset.sum_congr rfl fun x' _ ↦ hcard_ne (x'.val 0)
       _ = (adjacentDistinctWords α (m + 1)).card * (Fintype.card α - 1) := by
             simp
       _ = Fintype.card α * (Fintype.card α - 1) ^ (m + 1) := by

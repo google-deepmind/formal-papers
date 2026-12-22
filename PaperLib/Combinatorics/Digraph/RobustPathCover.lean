@@ -54,8 +54,8 @@ section SdiffDeletion
 private def induceSdiffIso {V : Type*} [Fintype V] [DecidableEq V] (D : Digraph V) (S : Finset V) :
     (D.induce ((univ \ S : Finset V) : Set V)).Iso (D.induce (S : Set V)ᶜ) where
   toEquiv :=
-    { toFun := fun x ↦ ⟨x.1, (mem_sdiff.mp (mem_coe.mp x.2)).2⟩
-      invFun := fun x ↦ ⟨x.1, mem_coe.mpr (mem_sdiff.mpr ⟨mem_univ _, x.2⟩)⟩
+    { toFun := fun x ↦ ⟨x.val, (mem_sdiff.mp (mem_coe.mp x.property)).2⟩
+      invFun := fun x ↦ ⟨x.val, mem_coe.mpr (mem_sdiff.mpr ⟨mem_univ _, x.property⟩)⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
   map_rel_iff' := by simp
@@ -976,9 +976,9 @@ theorem exists_almostSpanning_orientedPath_between_avoiding_of_isRobustOutExpand
     (v := ⟨v, mem_sdiff.mpr ⟨mem_univ v, hv⟩⟩)
     (fun h ↦ huv (congrArg Subtype.val h)) hL_lo hL_hi dirs
   refine ⟨(Copy.induce D ((univ \ F : Finset V) : Set V)).comp f', ?_, ?_, ?_⟩
-  · change (f' 0).1 = u; rw [hf'0]
-  · change (f' (Fin.last L)).1 = v; rw [hf'last]
-  · intro i; exact (mem_sdiff.mp (f' i).2).2
+  · change (f' 0).val = u; rw [hf'0]
+  · change (f' (Fin.last L)).val = v; rw [hf'last]
+  · intro i; exact (mem_sdiff.mp (f' i).property).2
 
 end MainPathCover
 

@@ -50,6 +50,12 @@ scaling composition and evaluation bridges over normed and nontrivially normed f
   `QCalculus.phi20Poly_reflect_eq_phi21Poly`, `QCalculus.eval_phi20Poly_eq_phi21Poly`.
 * `QCalculus.polyQDeriv_witness_pos`, `QCalculus.eval_phi20Poly_eq_phi21Poly_witness_pos`,
   `QCalculus.eval_phi20Poly_ne_wrong_prefactor_witness_neg`.
+
+## References
+
+* Andrei Martinez-Finkelshtein, Rafael Morales, Daniel Perales, *Zeros of orthogonal little
+  q-Jacobi polynomials: interlacing and monotonicity*, arXiv:2506.05492 (2025) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -244,7 +250,7 @@ for $k \le n$ and `0` for $n < k$. -/
 theorem coeff_qHypergeomPoly {r s : ℕ} (n : ℕ) (a : Fin r → K) (b : Fin s → K) (q : K) (k : ℕ) :
     (qHypergeomPoly n a b q).coeff k = if k ≤ n then qHypergeomPolyCoeff n a b q k else 0 := by
   rw [qHypergeomPoly_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq', Finset.mem_range, Nat.lt_succ_iff]
+  simp only [Polynomial.coeff_monomial_apply, Finset.sum_ite_eq, Finset.mem_range, Nat.lt_succ_iff]
 
 /-- Coefficient formula for `QCalculus.phi10Poly`. -/
 @[simp, grind =]
@@ -365,7 +371,7 @@ theorem phi10Poly_eq_prod {q : K} (hq : q ≠ 0) {n : ℕ} (hn : TauCeti.qPochha
         have hqq_m1 : TauCeti.qPochhammer q q (m + 1) ≠ 0 := qPochhammer_ne_zero_of_le hmn hn
         have hstep1 : TauCeti.qPochhammer ((q ^ (n + 1))⁻¹) q (m + 1) =
             (1 - (q ^ (n + 1))⁻¹) * TauCeti.qPochhammer ((q ^ n)⁻¹) q m := by
-          rw [TauCeti.qPochhammer_succ_left]
+          rw [TauCeti.qPochhammer_succ']
           congr 2
           rw [pow_succ, mul_inv, mul_assoc, inv_mul_cancel₀ hq, mul_one]
         have hden : TauCeti.qPochhammer q q (m + 1) =
@@ -450,17 +456,17 @@ theorem polyQDeriv_qHypergeomPoly {r s : ℕ} {q : K} (hq0 : q ≠ 0) (hq1 : q �
       rw [pow_succ, mul_inv, mul_assoc, inv_mul_cancel₀ hq0, mul_one]
     have hqn_step : TauCeti.qPochhammer ((q ^ (n + 1))⁻¹) q (k + 1) =
         (1 - (q ^ (n + 1))⁻¹) * TauCeti.qPochhammer ((q ^ n)⁻¹) q k := by
-      rw [TauCeti.qPochhammer_succ_left, hq_inv]
+      rw [TauCeti.qPochhammer_succ', hq_inv]
     have ha_prod : (∏ j : Fin r, TauCeti.qPochhammer (a j) q (k + 1)) =
         (∏ j : Fin r, (1 - a j)) * (∏ j : Fin r, TauCeti.qPochhammer (q * a j) q k) := by
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      rw [TauCeti.qPochhammer_succ_left, mul_comm (a j) q]
+      rw [TauCeti.qPochhammer_succ', mul_comm (a j) q]
     have hb_prod : (∏ j : Fin s, TauCeti.qPochhammer (b j) q (k + 1)) =
         (∏ j : Fin s, (1 - b j)) * (∏ j : Fin s, TauCeti.qPochhammer (q * b j) q k) := by
       rw [← Finset.prod_mul_distrib]
       refine Finset.prod_congr rfl fun j _ ↦ ?_
-      rw [TauCeti.qPochhammer_succ_left, mul_comm (b j) q]
+      rw [TauCeti.qPochhammer_succ', mul_comm (b j) q]
     have hqq : TauCeti.qPochhammer q q (k + 1) =
         TauCeti.qPochhammer q q k * (1 - q ^ (k + 1)) := by
       rw [TauCeti.qPochhammer_succ, ← pow_succ']

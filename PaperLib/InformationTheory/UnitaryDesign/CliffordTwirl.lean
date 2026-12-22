@@ -23,6 +23,12 @@ Superoperator trace `Matrix.superopTrace`, finite-ensemble channel twirling
 * `Matrix.channelTwirl_cliffordFinset`, `Matrix.channelTwirl_cnotDihedralFinset`,
   `Matrix.channelTwirl_localCliffordFinset`,
   `Matrix.channelTwirl_cliffordFinset_computationalDephasing`: exact channel-twirl formulas.
+
+## References
+
+* E. Onorati, J. Kitzinger, J. Helsen, M. Ioannou, A. H. Werner, et al., *Noise-mitigated
+  randomized measurements and self-calibrating shadow estimation*, arXiv:2403.04751 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -209,31 +215,32 @@ theorem isQuantumChannel_channelTwirl {S : Finset (Matrix d d ℂ)} (hS : S.None
 theorem channelTwirl_subgroupFinset_conj {G : Subgroup (unitaryGroup d ℂ)}
     (hG : (G : Set (unitaryGroup d ℂ)).Finite) (Φ : Matrix d d ℂ →ₗ[ℂ] Matrix d d ℂ)
     {V : unitaryGroup d ℂ} (hV : V ∈ G) (X : Matrix d d ℂ) :
-    V.1ᴴ * channelTwirl (subgroupFinset G hG) Φ (V.1 * X * V.1ᴴ) * V.1 =
+    V.valᴴ * channelTwirl (subgroupFinset G hG) Φ (V.val * X * V.valᴴ) * V.val =
       channelTwirl (subgroupFinset G hG) Φ X := by
   simp only [channelTwirl_apply, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_sum, Matrix.sum_mul]
-  congr 1; refine Finset.sum_bij (fun U _ ↦ U * V.1) ?_ ?_ ?_ (fun U _ ↦ by
+  congr 1; refine Finset.sum_bij (fun U _ ↦ U * V.val) ?_ ?_ ?_ (fun U _ ↦ by
     simp only [conjTranspose_mul, Matrix.mul_assoc])
   · intro U hU; obtain ⟨W, hWG, rfl⟩ := (mem_subgroupFinset G hG U).mp hU
     exact (mem_subgroupFinset G hG _).mpr ⟨W * V, mul_mem hWG hV, rfl⟩
   · intro U₁ _ U₂ _ heq
-    have := congrArg (· * V.1ᴴ) heq
-    simpa only [Matrix.mul_assoc, unitary_mul_conjTranspose V.2, Matrix.mul_one] using this
+    have := congrArg (· * V.valᴴ) heq
+    simpa only [Matrix.mul_assoc, unitary_mul_conjTranspose V.property, Matrix.mul_one] using this
   · intro U hU; obtain ⟨W, hWG, rfl⟩ := (mem_subgroupFinset G hG U).mp hU
-    refine ⟨(W * V⁻¹).1,
+    refine ⟨(W * V⁻¹).val,
       (mem_subgroupFinset G hG _).mpr ⟨W * V⁻¹, mul_mem hWG (inv_mem hV), rfl⟩, ?_⟩
-    change W.1 * (V⁻¹).1 * V.1 = W.1
-    rw [Matrix.mul_assoc, coe_unitaryGroup_inv, unitary_conjTranspose_mul V.2, Matrix.mul_one]
+    change W.val * (V⁻¹).val * V.val = W.val
+    rw [Matrix.mul_assoc, coe_unitaryGroup_inv, unitary_conjTranspose_mul V.property,
+        Matrix.mul_one]
 
 /-- Subgroup twirling commutes with conjugation by any element of the subgroup. -/
 theorem channelTwirl_subgroupFinset_comm {G : Subgroup (unitaryGroup d ℂ)}
     (hG : (G : Set (unitaryGroup d ℂ)).Finite) (Φ : Matrix d d ℂ →ₗ[ℂ] Matrix d d ℂ)
     {V : unitaryGroup d ℂ} (hV : V ∈ G) (X : Matrix d d ℂ) :
-    V.1 * channelTwirl (subgroupFinset G hG) Φ X * V.1ᴴ =
-      channelTwirl (subgroupFinset G hG) Φ (V.1 * X * V.1ᴴ) := by
+    V.val * channelTwirl (subgroupFinset G hG) Φ X * V.valᴴ =
+      channelTwirl (subgroupFinset G hG) Φ (V.val * X * V.valᴴ) := by
   rw [← channelTwirl_subgroupFinset_conj hG Φ hV X]
-  simp only [← Matrix.mul_assoc, unitary_mul_conjTranspose V.2, Matrix.one_mul]
-  rw [Matrix.mul_assoc, unitary_mul_conjTranspose V.2, Matrix.mul_one]
+  simp only [← Matrix.mul_assoc, unitary_mul_conjTranspose V.property, Matrix.one_mul]
+  rw [Matrix.mul_assoc, unitary_mul_conjTranspose V.property, Matrix.mul_one]
 
 end ChannelTwirl
 
@@ -918,7 +925,7 @@ private lemma channelTwirl_diag_pauliHermOp {G : Subgroup (unitaryGroup (ι → 
 private def PauliOrbitRel (G : Subgroup (unitaryGroup (ι → ZMod 2) ℂ))
     (p q : (ι → ZMod 2) × (ι → ZMod 2)) : Prop :=
   ∃ U : unitaryGroup (ι → ZMod 2) ℂ, U ∈ G ∧
-    ∃ s : ℂ, s ^ 2 = 1 ∧ U.1 * pauliHermOp p.1 p.2 * U.1ᴴ = s • pauliHermOp q.1 q.2
+    ∃ s : ℂ, s ^ 2 = 1 ∧ U.val * pauliHermOp p.1 p.2 * U.valᴴ = s • pauliHermOp q.1 q.2
 
 private lemma pauliOrbitRel_refl (G : Subgroup (unitaryGroup (ι → ZMod 2) ℂ))
     (p : (ι → ZMod 2) × (ι → ZMod 2)) : PauliOrbitRel G p p :=
@@ -929,8 +936,8 @@ private lemma pauliOrbitRel_trans {G : Subgroup (unitaryGroup (ι → ZMod 2) �
     (h1 : PauliOrbitRel G p q) (h2 : PauliOrbitRel G q r) : PauliOrbitRel G p r := by
   obtain ⟨U₁, hU₁, s₁, hs₁, hc₁⟩ := h1; obtain ⟨U₂, hU₂, s₂, hs₂, hc₂⟩ := h2
   refine ⟨U₂ * U₁, mul_mem hU₂ hU₁, s₁ * s₂, by rw [mul_pow, hs₁, hs₂, one_mul], ?_⟩
-  have hmul : (U₂ * U₁).1 * pauliHermOp p.1 p.2 * (U₂ * U₁).1ᴴ =
-      U₂.1 * (U₁.1 * pauliHermOp p.1 p.2 * U₁.1ᴴ) * U₂.1ᴴ := by
+  have hmul : (U₂ * U₁).val * pauliHermOp p.1 p.2 * (U₂ * U₁).valᴴ =
+      U₂.val * (U₁.val * pauliHermOp p.1 p.2 * U₁.valᴴ) * U₂.valᴴ := by
     simp only [Submonoid.coe_mul, conjTranspose_mul, Matrix.mul_assoc]
   rw [hmul, hc₁, Matrix.mul_smul, Matrix.smul_mul, hc₂, smul_smul]
 
@@ -949,23 +956,24 @@ private lemma channelTwirl_eigenvalue_eq_of_orbit {G : Subgroup (unitaryGroup (�
   have hss : s * s = 1 := by rw [← sq]; exact hs
   have h1 := congrArg (s • ·) hconj; rw [smul_smul, hss, one_smul] at h1
   have hmul : pauliHermOp a' b' * T (pauliHermOp a' b') =
-      U.1 * (pauliHermOp a b * T (pauliHermOp a b)) * U.1ᴴ := by
+      U.val * (pauliHermOp a b * T (pauliHermOp a b)) * U.valᴴ := by
     rw [← h1, map_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hss, one_smul, ← hcomm]
     simp only [Matrix.mul_assoc]
-    rw [← Matrix.mul_assoc U.1ᴴ, unitary_conjTranspose_mul U.2, Matrix.one_mul]
-  rw [hmul, trace_mul_cycle, unitary_conjTranspose_mul U.2, Matrix.one_mul]
+    rw [← Matrix.mul_assoc U.valᴴ, unitary_conjTranspose_mul U.property, Matrix.one_mul]
+  rw [hmul, trace_mul_cycle, unitary_conjTranspose_mul U.property, Matrix.one_mul]
 
 private lemma unitaryChannel_comp_conjTranspose (V : unitaryGroup (ι → ZMod 2) ℂ) :
-    unitaryChannel V.1 ∘ₗ unitaryChannel V.1ᴴ = LinearMap.id := by
+    unitaryChannel V.val ∘ₗ unitaryChannel V.valᴴ = LinearMap.id := by
   apply LinearMap.ext; intro X
   simp only [LinearMap.comp_apply, unitaryChannel_apply, LinearMap.id_apply,
-    conjTranspose_conjTranspose, ← Matrix.mul_assoc, unitary_mul_conjTranspose V.2, Matrix.one_mul]
-  rw [Matrix.mul_assoc, unitary_mul_conjTranspose V.2, Matrix.mul_one]
+    conjTranspose_conjTranspose, ← Matrix.mul_assoc, unitary_mul_conjTranspose V.property,
+        Matrix.one_mul]
+  rw [Matrix.mul_assoc, unitary_mul_conjTranspose V.property, Matrix.mul_one]
 
 private lemma superopTrace_proj_comp_channelTwirl {G : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (hG : (G : Set (unitaryGroup (ι → ZMod 2) ℂ)).Finite)
     (P Φ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ →ₗ[ℂ] Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
-    (hcomm : ∀ U ∈ G, P ∘ₗ unitaryChannel U.1ᴴ = unitaryChannel U.1ᴴ ∘ₗ P) :
+    (hcomm : ∀ U ∈ G, P ∘ₗ unitaryChannel U.valᴴ = unitaryChannel U.valᴴ ∘ₗ P) :
     superopTrace (P ∘ₗ channelTwirl (subgroupFinset G hG) Φ) = superopTrace (P ∘ₗ Φ) := by
   have hcomp_sum : P ∘ₗ channelTwirl (subgroupFinset G hG) Φ =
       ((subgroupFinset G hG).card : ℂ)⁻¹ • ∑ U ∈ subgroupFinset G hG,
@@ -977,10 +985,10 @@ private lemma superopTrace_proj_comp_channelTwirl {G : Subgroup (unitaryGroup (�
       LinearMap.trace ℂ _ (P ∘ₗ ((unitaryChannel Uᴴ).comp (Φ.comp (unitaryChannel U)))) =
         superopTrace (P ∘ₗ Φ) := fun U hU ↦ by
     obtain ⟨V, hVG, rfl⟩ := (mem_subgroupFinset G hG U).mp hU
-    change superopTrace (P ∘ₗ ((unitaryChannel V.1ᴴ).comp (Φ.comp (unitaryChannel V.1)))) = _
+    change superopTrace (P ∘ₗ ((unitaryChannel V.valᴴ).comp (Φ.comp (unitaryChannel V.val)))) = _
     rw [← LinearMap.comp_assoc, hcomm V hVG, LinearMap.comp_assoc, superopTrace_comp_comm,
-      show (P ∘ₗ (Φ ∘ₗ unitaryChannel V.1)) ∘ₗ unitaryChannel V.1ᴴ =
-        (P ∘ₗ Φ) ∘ₗ (unitaryChannel V.1 ∘ₗ unitaryChannel V.1ᴴ) from rfl,
+      show (P ∘ₗ (Φ ∘ₗ unitaryChannel V.val)) ∘ₗ unitaryChannel V.valᴴ =
+        (P ∘ₗ Φ) ∘ₗ (unitaryChannel V.val ∘ₗ unitaryChannel V.valᴴ) from rfl,
       unitaryChannel_comp_conjTranspose V, LinearMap.comp_id]
   rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul, ← mul_assoc,
     inv_mul_cancel₀ (Nat.cast_ne_zero.mpr (subgroupFinset_nonempty G hG).card_pos.ne'), one_mul]
@@ -988,63 +996,67 @@ private lemma superopTrace_proj_comp_channelTwirl {G : Subgroup (unitaryGroup (�
 private lemma superopTrace_coeff_eq {G : Subgroup (unitaryGroup (ι → ZMod 2) ℂ)}
     (hG : (G : Set (unitaryGroup (ι → ZMod 2) ℂ)).Finite)
     (P Φ : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ →ₗ[ℂ] Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ)
-    (c : ℂ) (hcomm : ∀ U ∈ G, P ∘ₗ unitaryChannel U.1ᴴ = unitaryChannel U.1ᴴ ∘ₗ P)
+    (c : ℂ) (hcomm : ∀ U ∈ G, P ∘ₗ unitaryChannel U.valᴴ = unitaryChannel U.valᴴ ∘ₗ P)
     (hPT : P ∘ₗ channelTwirl (subgroupFinset G hG) Φ = c • P) (hP : superopTrace P ≠ 0) :
     superopTrace (P ∘ₗ Φ) / superopTrace P = c := by
   rw [← superopTrace_proj_comp_channelTwirl hG P Φ hcomm, hPT, superopTrace_smul,
     mul_div_cancel_right₀ c hP]
 
 private lemma trivProj_comm_unitary (U : unitaryGroup (ι → ZMod 2) ℂ) :
-    trivProj (ι → ZMod 2) ∘ₗ unitaryChannel U.1ᴴ =
-      unitaryChannel U.1ᴴ ∘ₗ trivProj (ι → ZMod 2) := by
+    trivProj (ι → ZMod 2) ∘ₗ unitaryChannel U.valᴴ =
+      unitaryChannel U.valᴴ ∘ₗ trivProj (ι → ZMod 2) := by
   apply LinearMap.ext; intro X
   simp only [LinearMap.comp_apply, trivProj_apply, unitaryChannel_apply,
     conjTranspose_conjTranspose, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-    unitary_conjTranspose_mul U.2, trace_mul_cycle, unitary_mul_conjTranspose U.2, Matrix.one_mul]
+    unitary_conjTranspose_mul U.property, trace_mul_cycle, unitary_mul_conjTranspose U.property,
+        Matrix.one_mul]
 
 private lemma adjProj_comm_unitary (U : unitaryGroup (ι → ZMod 2) ℂ) :
-    adjProj (ι → ZMod 2) ∘ₗ unitaryChannel U.1ᴴ =
-      unitaryChannel U.1ᴴ ∘ₗ adjProj (ι → ZMod 2) := by
+    adjProj (ι → ZMod 2) ∘ₗ unitaryChannel U.valᴴ =
+      unitaryChannel U.valᴴ ∘ₗ adjProj (ι → ZMod 2) := by
   rw [adjProj_def, LinearMap.sub_comp, LinearMap.comp_sub, LinearMap.id_comp, LinearMap.comp_id,
     trivProj_comm_unitary]
 
 private lemma comm_subgroup_le (P : Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ →ₗ[ℂ]
     Matrix (ι → ZMod 2) (ι → ZMod 2) ℂ) :
     ∃ H : Subgroup (unitaryGroup (ι → ZMod 2) ℂ),
-      ∀ U, U ∈ H ↔ P ∘ₗ unitaryChannel U.1 = unitaryChannel U.1 ∘ₗ P := by
+      ∀ U, U ∈ H ↔ P ∘ₗ unitaryChannel U.val = unitaryChannel U.val ∘ₗ P := by
   refine ⟨{
-    carrier := {U | P ∘ₗ unitaryChannel U.1 = unitaryChannel U.1 ∘ₗ P}
+    carrier := {U | P ∘ₗ unitaryChannel U.val = unitaryChannel U.val ∘ₗ P}
     one_mem' := by ext X i j; simp [unitaryChannel_apply]
     mul_mem' := fun {U₁ U₂} h₁ h₂ ↦ by
-      have hmul : unitaryChannel (U₁ * U₂).1 = unitaryChannel U₁.1 ∘ₗ unitaryChannel U₂.1 := by
+      have hmul : unitaryChannel (U₁ * U₂).val =
+          unitaryChannel U₁.val ∘ₗ unitaryChannel U₂.val := by
         apply LinearMap.ext; intro X
         simp [unitaryChannel_apply, conjTranspose_mul, Matrix.mul_assoc]
-      change P ∘ₗ unitaryChannel (U₁ * U₂).1 = unitaryChannel (U₁ * U₂).1 ∘ₗ P
+      change P ∘ₗ unitaryChannel (U₁ * U₂).val = unitaryChannel (U₁ * U₂).val ∘ₗ P
       rw [hmul, ← LinearMap.comp_assoc, h₁, LinearMap.comp_assoc, h₂, ← LinearMap.comp_assoc]
     inv_mem' := fun {U} hU ↦ by
-      have hlr : unitaryChannel U.1 ∘ₗ unitaryChannel (U⁻¹).1 = LinearMap.id := by
+      have hlr : unitaryChannel U.val ∘ₗ unitaryChannel (U⁻¹).val = LinearMap.id := by
         rw [coe_unitaryGroup_inv]; exact unitaryChannel_comp_conjTranspose U
-      have hrl : unitaryChannel (U⁻¹).1 ∘ₗ unitaryChannel U.1 = LinearMap.id := by
+      have hrl : unitaryChannel (U⁻¹).val ∘ₗ unitaryChannel U.val = LinearMap.id := by
         apply LinearMap.ext; intro X
         simp only [LinearMap.comp_apply, unitaryChannel_apply, LinearMap.id_apply,
           coe_unitaryGroup_inv, conjTranspose_conjTranspose, ← Matrix.mul_assoc,
-          unitary_conjTranspose_mul U.2, Matrix.one_mul]
-        rw [Matrix.mul_assoc, unitary_conjTranspose_mul U.2, Matrix.mul_one]
-      have hstep : unitaryChannel U.1 ∘ₗ (P ∘ₗ unitaryChannel (U⁻¹).1) = P := by
-        rw [show unitaryChannel U.1 ∘ₗ (P ∘ₗ unitaryChannel (U⁻¹).1) =
-            (unitaryChannel U.1 ∘ₗ P) ∘ₗ unitaryChannel (U⁻¹).1 from rfl, ← hU,
-          show (P ∘ₗ unitaryChannel U.1) ∘ₗ unitaryChannel (U⁻¹).1 =
-            P ∘ₗ (unitaryChannel U.1 ∘ₗ unitaryChannel (U⁻¹).1) from rfl, hlr, LinearMap.comp_id]
-      change P ∘ₗ unitaryChannel (U⁻¹).1 = unitaryChannel (U⁻¹).1 ∘ₗ P
+          unitary_conjTranspose_mul U.property, Matrix.one_mul]
+        rw [Matrix.mul_assoc, unitary_conjTranspose_mul U.property, Matrix.mul_one]
+      have hstep : unitaryChannel U.val ∘ₗ (P ∘ₗ unitaryChannel (U⁻¹).val) = P := by
+        rw [show unitaryChannel U.val ∘ₗ (P ∘ₗ unitaryChannel (U⁻¹).val) =
+            (unitaryChannel U.val ∘ₗ P) ∘ₗ unitaryChannel (U⁻¹).val from rfl, ← hU,
+          show (P ∘ₗ unitaryChannel U.val) ∘ₗ unitaryChannel (U⁻¹).val =
+            P ∘ₗ (unitaryChannel U.val ∘ₗ unitaryChannel
+                (U⁻¹).val) from rfl, hlr, LinearMap.comp_id]
+      change P ∘ₗ unitaryChannel (U⁻¹).val = unitaryChannel (U⁻¹).val ∘ₗ P
       rw [← LinearMap.id_comp (P ∘ₗ _), ← hrl,
-        show (unitaryChannel (U⁻¹).1 ∘ₗ unitaryChannel U.1) ∘ₗ (P ∘ₗ unitaryChannel (U⁻¹).1) =
-          unitaryChannel (U⁻¹).1 ∘ₗ (unitaryChannel U.1 ∘ₗ (P ∘ₗ unitaryChannel (U⁻¹).1)) from rfl,
+        show (unitaryChannel (U⁻¹).val ∘ₗ unitaryChannel U.val) ∘ₗ (P ∘ₗ unitaryChannel (U⁻¹).val) =
+          unitaryChannel (U⁻¹).val ∘ₗ (unitaryChannel U.val ∘ₗ (P ∘ₗ unitaryChannel
+              (U⁻¹).val)) from rfl,
         hstep] }, fun _ ↦ Iff.rfl⟩
 
 private lemma computationalDephasing_comm_cnotDihedral :
     ∀ U ∈ cnotDihedralGroup ι,
-      computationalDephasing (ι → ZMod 2) ∘ₗ unitaryChannel U.1ᴴ =
-        unitaryChannel U.1ᴴ ∘ₗ computationalDephasing (ι → ZMod 2) := by
+      computationalDephasing (ι → ZMod 2) ∘ₗ unitaryChannel U.valᴴ =
+        unitaryChannel U.valᴴ ∘ₗ computationalDephasing (ι → ZMod 2) := by
   obtain ⟨H, hH⟩ := comm_subgroup_le (computationalDephasing (ι → ZMod 2))
   have hle : cnotDihedralGroup ι ≤ H := by
     rw [cnotDihedralGroup_def, Subgroup.closure_le]
@@ -1076,8 +1088,8 @@ private lemma computationalDephasing_comm_cnotDihedral :
 
 private lemma localCliffordProj_comm_localClifford (w : ι → Bool) :
     ∀ U ∈ localCliffordGroup ι,
-      localCliffordProj w ∘ₗ unitaryChannel U.1ᴴ =
-        unitaryChannel U.1ᴴ ∘ₗ localCliffordProj w := by
+      localCliffordProj w ∘ₗ unitaryChannel U.valᴴ =
+        unitaryChannel U.valᴴ ∘ₗ localCliffordProj w := by
   obtain ⟨H, hH⟩ := comm_subgroup_le (localCliffordProj w)
   have hle : localCliffordGroup ι ≤ H := by
     rw [localCliffordGroup_def, Subgroup.closure_le]

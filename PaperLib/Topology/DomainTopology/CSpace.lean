@@ -32,6 +32,11 @@ equivalence with complete distributivity of the open-set lattice `TopologicalSpa
   `X`, `X` is a $c$-space iff its open-set lattice is completely distributive).
 - `TopologicalSpace.instIsCSpaceOfAlexandrovDiscrete`, `TopologicalSpace.isCSpace_bool`,
   `TopologicalSpace.not_isCSpace_real`: positive and negative `[Nontrivial]` witnesses.
+
+## References
+
+* Zhiwei Zou, Qingguo Li, Weng Kin Ho, *Domains via approximation operators*, arXiv:1607.01164
+  (2016) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -161,16 +166,16 @@ theorem isCSpace_of_iInf_iSup_eq_opens
   refine isCSpace_iff.mpr fun x U hU hxU ↦ ?_
   let Uo : Opens X := ⟨U, hU⟩
   let Cover : Type u := {S : Set (Opens X) // Uo ≤ sSup S}
-  let κ : Cover → Type u := fun S ↦ S.1
-  let f : ∀ S : Cover, κ S → Opens X := fun _ V ↦ V.1
+  let κ : Cover → Type u := fun S ↦ S.val
+  let f : ∀ S : Cover, κ S → Opens X := fun _ V ↦ V.val
   have hle : Uo ≤ ⨅ S : Cover, ⨆ V : κ S, f S V := by
     refine le_iInf fun S ↦ ?_
-    have hsup : (⨆ V : κ S, f S V) = sSup S.1 := by
+    have hsup : (⨆ V : κ S, f S V) = sSup S.val := by
       apply le_antisymm
-      · exact iSup_le fun V ↦ le_sSup V.2
+      · exact iSup_le fun V ↦ le_sSup V.property
       · exact sSup_le fun V hV ↦ le_iSup (f S) ⟨V, hV⟩
     rw [hsup]
-    exact S.2
+    exact S.property
   rw [hcd f] at hle
   have hx_rhs : x ∈ ((⨆ g : ∀ S : Cover, κ S, ⨅ S : Cover, f S (g S) : Opens X) : Set X) :=
     hle hxU
@@ -194,7 +199,7 @@ theorem isCSpace_of_iInf_iSup_eq_opens
       have hyV : y ∈ V ⟨y, hyU⟩ := hVy ⟨y, hyU⟩
       exact (le_sSup (mem_range_self (⟨y, hyU⟩ : U)) : V ⟨y, hyU⟩ ≤ sSup S₀) hyV
     let c₀ : Cover := ⟨S₀, hS₀⟩
-    have hgmem : (g c₀).1 ∈ S₀ := (g c₀).2
+    have hgmem : (g c₀).val ∈ S₀ := (g c₀).property
     obtain ⟨y₀, hy₀⟩ := hgmem
     have hWle : W ≤ f c₀ (g c₀) := iInf_le (fun S ↦ f S (g S)) c₀
     have hWsub : (W : Set X) ⊆ (V y₀ : Set X) := by

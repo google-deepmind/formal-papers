@@ -5,7 +5,6 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PaperLib.Analysis.Matrix.Interlacing
-public import PaperLib.Combinatorics.SpectralGraph.InducedInterlacing
 public import PaperLib.Combinatorics.SpectralGraph.OddCycleMoments
 public import PaperLib.Combinatorics.SpectralGraph.SpectralRadius
 
@@ -33,9 +32,9 @@ Bollobás–Nikiforov spectral Turán conjecture on finite simple graphs.
   `SimpleGraph.sum_erase_zero_adjSpectralRadius_add_adjEigenvalues_mul_sq_nonneg`,
   `SimpleGraph.two_mul_adjSpectralRadius_sq_sub_card_edgeFinset_mul_le_six_mul_triangleCount`,
   `SimpleGraph.one_third_mul_adjSpectralRadius_sq_sub_card_edgeFinset_mul_le_triangleCount`.
-- **Induced subgraph eigenvalue interlacing** (re-exporting
+- **Induced subgraph eigenvalue interlacing** (using
   `SimpleGraph.Embedding.adjEigenvalues_le` and `SimpleGraph.Embedding.le_adjEigenvalues` from
-  `InducedInterlacing`):
+  `TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues`):
   `SimpleGraph.Embedding.card_le`,
   `SimpleGraph.Embedding.interlaces_adjMatrix`,
   `SimpleGraph.interlaces_induce_adjMatrix`,
@@ -56,6 +55,11 @@ Bollobás–Nikiforov spectral Turán conjecture on finite simple graphs.
   `SimpleGraph.ningZhai_completeGraph_fin_three`,
   `SimpleGraph.ningZhai_cycleGraph_five`,
   `SimpleGraph.adjEigenvalues_one_cycleGraph_five_bounds`.
+
+## References
+
+* Yongtao Li, Lihua Feng, Yuejian Peng, *A Spectral Extremal Problem on Non-Bipartite
+  Triangle-Free Graphs*, arXiv:2304.00716 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -250,7 +254,7 @@ theorem induce_adjEigenvalues_le {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (s : Set V) [Fintype s]
     [DecidableRel (G.induce s).Adj] (i : Fin (Fintype.card s)) :
     (G.induce s).adjEigenvalues i ≤
-      G.adjEigenvalues ⟨i.1, lt_of_lt_of_le i.2 (Embedding.induce (G := G) s).card_le⟩ :=
+      G.adjEigenvalues ⟨i.val, lt_of_lt_of_le i.isLt (Embedding.induce (G := G) s).card_le⟩ :=
   (Embedding.induce (G := G) s).adjEigenvalues_le i
 
 /-- Lower Cauchy interlacing inequality for the induced subgraph `G.induce s`:
@@ -259,14 +263,14 @@ theorem le_induce_adjEigenvalues {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (s : Set V) [Fintype s]
     [DecidableRel (G.induce s).Adj] (i : Fin (Fintype.card s)) :
     G.adjEigenvalues
-        ⟨Fintype.card V - Fintype.card s + i.1, by
+        ⟨Fintype.card V - Fintype.card s + i.val, by
           have := (Embedding.induce (G := G) s).card_le; omega⟩ ≤
       (G.induce s).adjEigenvalues i := by
   have h := (Embedding.induce (G := G) s).le_adjEigenvalues i
   have hidx : Fin.cast (Nat.add_sub_of_le (Fintype.card_le_of_injective _
       (Embedding.induce (G := G) s).injective))
       (i.addNat (Fintype.card V - Fintype.card s)) =
-      ⟨Fintype.card V - Fintype.card s + i.1, by
+      ⟨Fintype.card V - Fintype.card s + i.val, by
         have := (Embedding.induce (G := G) s).card_le; omega⟩ := by
     ext; simp [Nat.add_comm]
   rwa [hidx] at h
@@ -451,7 +455,7 @@ private lemma le_eigenvalues₀_of_int_diag_dominant {V : Type*} [Fintype V] [De
           hA.rayleighQuotient_le_eigenvaluesInc_last hz0
   set idx : Fin (Fintype.card V) := ⟨r - 1, by omega⟩
   have hcf := hA.eigenvaluesInc_eq_maxMinFunctional idx.rev
-  have hdim : Fintype.card V - idx.rev.1 = r := by
+  have hdim : Fintype.card V - idx.rev.val = r := by
     simp only [Fin.val_rev, idx]
     omega
   rw [Matrix.IsHermitian.eigenvaluesInc_rev_eq_eigenvalues₀, hdim] at hcf
@@ -767,7 +771,7 @@ theorem adjEigenvalues_one_cycleGraph_five_bounds :
       (cycleGraph 5).adjEigenvalues ⟨1, by simp⟩ ≤ (2 : ℝ) / 3 := by
   refine ⟨?_, ?_⟩
   · let Wlo : Matrix (Fin 5) (Fin 2) ℤ := Matrix.of fun i j ↦
-      match i.1, j.1 with
+      match i.val, j.val with
       | 0, 0 => 1 | 0, 1 => 4
       | 1, 0 => 1 | 1, 1 => 1
       | 2, 0 => 1 | 2, 1 => -3
@@ -776,7 +780,7 @@ theorem adjEigenvalues_one_cycleGraph_five_bounds :
     simpa using le_adjEigenvalues_of_int_diag_dominant (cycleGraph 5) (r := 2) (by decide)
       (by simp) (scale := 5) (by decide) 3 Wlo (by decide)
   · let Whi : Matrix (Fin 5) (Fin 4) ℤ := Matrix.of fun i j ↦
-      match i.1, j.1 with
+      match i.val, j.val with
       | 0, 0 => 24 | 0, 1 => 0  | 0, 2 => 8  | 0, _ => 0
       | 1, 0 => 6  | 1, 1 => 9  | 1, 2 => -7 | 1, _ => 2
       | 2, 0 => -18 | 2, 1 => 6 | 2, 2 => 3  | 2, _ => -3

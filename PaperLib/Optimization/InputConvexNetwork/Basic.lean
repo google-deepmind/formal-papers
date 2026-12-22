@@ -50,6 +50,11 @@ exact mixed-integer Big-$M$ reformulations of multilayer ReLU perceptrons (bridg
   `Optimization.not_isReluBigMNeuron_fractional_witness`,
   `Optimization.exists_isMlpBigMFeasible_fin2`,
   `Optimization.not_isMlpBigMFeasible_fractional_fin2`.
+
+## References
+
+* Thiago Serra, Christian Tjandraatmadja, Srikumar Ramalingam, *Bounding and Counting Linear
+  Regions of Deep Neural Networks*, arXiv:1711.02114 (2018) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

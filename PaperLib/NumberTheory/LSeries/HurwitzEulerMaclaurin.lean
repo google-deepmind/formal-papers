@@ -6,6 +6,7 @@ public import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 public import Mathlib.NumberTheory.ZetaValues
 
 import PaperLib.NumberTheory.BernoulliPolynomial.EulerPolynomial
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
@@ -43,6 +44,11 @@ $(k+1)$-st $x$-derivative of $\partial_s \zeta(s, x)\big|_{s = 1 - k}$ for integ
   `HurwitzZeta.iteratedDeriv_deriv_hurwitzZetaPos_one_sub`,
   `HurwitzZeta.hasSum_hurwitzZetaPos_two`: reality, $C^\infty$ / real-analytic regularity on
   $(0, \infty)$, $(k+1)$-st derivative identity in $x$, and series representation at $s = 2$.
+
+## References
+
+* Joshua W. E. Farrell, *Wallis-type products with polynomial exponents and the Dirichlet beta
+  function at negative integers*, arXiv:2608.29741 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

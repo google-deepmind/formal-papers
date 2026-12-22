@@ -57,6 +57,8 @@ countable model on `ℕ × ℕ` whose unbiasedness and Bayes operators have non-
 
 - E. L. Lehmann and G. Casella, *Theory of Point Estimation*, Springer, 1998.
 - A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998.
+* Siamak Noorbaloochi, Glen Meeden, *Unbiasedness and Bayes Estimation*, arXiv:1512.03508 (2015)
+  (source licensed under CC0 1.0).
 -/
 
 public section

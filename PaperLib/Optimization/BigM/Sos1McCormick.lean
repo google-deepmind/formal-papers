@@ -1,5 +1,6 @@
 module
 
+public import PaperLib.Optimization.BigM.BilinearProduct
 public import PaperLib.Optimization.BigM.IntervalIndicator
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fin.VecNotation
@@ -21,7 +22,8 @@ selectors and McCormick bilinear product linearizations over a finite nonempty i
 
 - **SOS1 selectors and McCormick bilinearization**: `Optimization.IsSos1`,
   `Optimization.isSos1_iff`, `Optimization.IsSos1.existsUnique_eq_one`,
-  `Optimization.IsMcCormickBound`, `Optimization.isMcCormickBound_iff`,
+  `Optimization.IsMcCormickBound` (factored onto `Optimization.IsGloverBigM` via
+  `Optimization.isMcCormickBound_iff_isGloverBigM`), `Optimization.isMcCormickBound_iff`,
   `Optimization.IsMcCormickBound.eq_mul_of_isBinary`,
   `Optimization.IsMcCormickBound.sum_eq_sum_mul`.
 - **Feasible sets and optimality predicates**: `Optimization.IsMinMinSolution`,
@@ -32,12 +34,17 @@ selectors and McCormick bilinear product linearizations over a finite nonempty i
   `Optimization.isSos1BilinearSolution_iff_exists_isMcCormickMinSolution`,
   `Optimization.isMinMinSolution_iff_exists_isMcCormickMinSolution`,
   `Optimization.isMinMinSolution_iff_exists_isMcCormickMinSolution_eq_mul`.
-- **Non-vacuity and sharpness witnesses**: concrete `Fin 2` witnesses for exact reformulation
-  equivalence, LP relaxation gap when dropping binary integrality, and failure of exactness when
-  the upper bound `f k x ≤ u k` is violated.
+- **Sharpness results**: LP relaxation gap when dropping binary integrality and failure of
+  exactness when the upper bound `f k x ≤ u k` is violated.
+
+## References
+
+* Jan Pablo Burgard, Maria Eduarda Pinheiro, Martin Schmidt, *Mixed-Integer Linear Optimization
+  for Semi-Supervised Optimal Classification Trees*, arXiv:2401.09848 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open scoped BigOperators
 
@@ -51,6 +58,7 @@ variable {ι : Type*} [Fintype ι]
 
 /-- A real vector $\alpha : \iota \to \mathbb{R}$ is an SOS1 binary selector if every entry is
 binary ($\alpha_k \in \{0, 1\}$) and $\sum_{k \in \iota} \alpha_k = 1$. -/
+@[expose]
 def IsSos1 (α : ι → ℝ) : Prop :=
   (∀ k, IsBinary (α k)) ∧ ∑ k, α k = 1
 
@@ -74,32 +82,17 @@ lemma IsSos1.le_one {α : ι → ℝ} (hα : IsSos1 α) (k : ι) : α k ≤ 1 :=
 /-- An SOS1 selector vanishes everywhere except at a unique index $k_0$ where $\alpha_{k_0} = 1$. -/
 theorem IsSos1.existsUnique_eq_one {α : ι → ℝ} (hα : IsSos1 α) :
     ∃! k₀ : ι, α k₀ = 1 := by
-  classical
-  have hex : ∃ k₀ : ι, α k₀ = 1 := by
-    by_contra hnone
-    push Not at hnone
-    have hzero : ∀ k, α k = 0 := fun k ↦ (hα.1 k).eq_zero_of_ne_one (hnone k)
-    have hsum : ∑ k, α k = 0 := Finset.sum_eq_zero fun k _ ↦ hzero k
-    linarith [hα.2]
-  obtain ⟨k₀, hk₀⟩ := hex
-  refine ⟨k₀, hk₀, ?_⟩
-  intro k hk
-  by_contra hne
-  have hle : α k₀ + α k ≤ ∑ j, α j := by
-    have hpair : ({k₀, k} : Finset ι) ⊆ Finset.univ := Finset.subset_univ _
-    have hsum_le : ∑ j ∈ ({k₀, k} : Finset ι), α j ≤ ∑ j, α j :=
-      Finset.sum_le_univ_sum_of_nonneg fun j ↦ hα.nonneg j
-    simpa [Finset.sum_pair (Ne.symm hne)] using hsum_le
-  linarith [hα.2]
+  obtain ⟨k₀, ⟨_, hk₀⟩, huniq⟩ :=
+    (sum_eq_one_iff_existsUnique_of_isBinary (s := Finset.univ)
+      (fun k _ ↦ hα.1 k) hα.2.le).mp hα.2
+  exact ⟨k₀, hk₀, fun k hk ↦ huniq k ⟨Finset.mem_univ k, hk⟩⟩
 
 /-- If $\alpha$ is an SOS1 selector with $\alpha_{k_0} = 1$, then $\alpha_k = 0$ for all
 $k \ne k_0$. -/
 theorem IsSos1.eq_zero_of_ne {α : ι → ℝ} (hα : IsSos1 α) {k₀ k : ι}
-    (hk₀ : α k₀ = 1) (hne : k ≠ k₀) : α k = 0 := by
-  obtain ⟨j, _, hj⟩ := hα.existsUnique_eq_one
-  have hjk₀ : k₀ = j := hj k₀ hk₀
-  refine (hα.1 k).eq_zero_of_ne_one fun hk ↦ hne ?_
-  exact (hj k hk).trans hjk₀.symm
+    (hk₀ : α k₀ = 1) (hne : k ≠ k₀) : α k = 0 :=
+  eq_zero_of_ne_of_sum_le_one (fun i _ ↦ hα.1 i) hα.2.le
+    (Finset.mem_univ k₀) (Finset.mem_univ k) hne.symm hk₀
 
 /-- The indicator vector $e_{k_0}$ of a single index $k_0 \in \iota$ is an SOS1 binary selector. -/
 theorem isSos1_single [DecidableEq ι] (k₀ : ι) :
@@ -128,45 +121,42 @@ theorem IsSos1.inf'_le_sum_mul [Nonempty ι] {α : ι → ℝ} (hα : IsSos1 α)
   exact Finset.inf'_le v (Finset.mem_univ k₀)
 
 /-- McCormick linearization constraints for the bilinear product $\beta = \alpha \cdot y$ given an
-upper bound $u$ on $y \in [0, u]$: $0 \le \beta \le u\alpha$ and
-$y - u(1 - \alpha) \le \beta \le y$. -/
+upper bound $u$ on $y \in [0, u]$, factored onto `IsGloverBigM y u α β`:
+$0 \le \beta \le u\alpha$ and $y - u(1 - \alpha) \le \beta \le y$. -/
+@[expose]
 def IsMcCormickBound (u y α β : ℝ) : Prop :=
-  β ≤ u * α ∧ β ≤ y ∧ y - u * (1 - α) ≤ β ∧ 0 ≤ β
+  IsGloverBigM y u α β
 
-/-- Definitional equality for `IsMcCormickBound`. -/
-lemma isMcCormickBound_def (u y α β : ℝ) :
-    IsMcCormickBound u y α β = (β ≤ u * α ∧ β ≤ y ∧ y - u * (1 - α) ≤ β ∧ 0 ≤ β) := rfl
+/-- Direct identification with the canonical nonnegative Glover Big-$M$ product linearization
+`IsGloverBigM y u α β`. -/
+theorem isMcCormickBound_iff_isGloverBigM (u y α β : ℝ) :
+    IsMcCormickBound u y α β ↔ IsGloverBigM y u α β := Iff.rfl
 
 /-- Characterization of `IsMcCormickBound`. -/
 @[simp, grind =]
 lemma isMcCormickBound_iff (u y α β : ℝ) :
-    IsMcCormickBound u y α β ↔ β ≤ u * α ∧ β ≤ y ∧ y - u * (1 - α) ≤ β ∧ 0 ≤ β := Iff.rfl
+    IsMcCormickBound u y α β ↔ β ≤ u * α ∧ β ≤ y ∧ y - u * (1 - α) ≤ β ∧ 0 ≤ β := by
+  rw [IsMcCormickBound, isGloverBigM_iff]
+  exact ⟨fun ⟨h0, hy, hu, hl⟩ ↦ ⟨hu, hy, hl, h0⟩, fun ⟨hu, hy, hl, h0⟩ ↦ ⟨h0, hy, hu, hl⟩⟩
+
+/-- Definitional equality for `IsMcCormickBound`. -/
+lemma isMcCormickBound_def (u y α β : ℝ) :
+    IsMcCormickBound u y α β = (β ≤ u * α ∧ β ≤ y ∧ y - u * (1 - α) ≤ β ∧ 0 ≤ β) :=
+  propext (isMcCormickBound_iff u y α β)
 
 /-- Exactness of the McCormick inequalities for a binary variable $\alpha \in \{0, 1\}$:
 if $0 \le y \le u$, then `IsMcCormickBound u y α β` holds if and only if $\beta = \alpha y$. -/
 theorem isMcCormickBound_iff_eq_mul_of_isBinary {u y α β : ℝ}
     (hy0 : 0 ≤ y) (hyu : y ≤ u) (hα : IsBinary α) :
     IsMcCormickBound u y α β ↔ β = α * y := by
-  rw [isMcCormickBound_iff]
-  rcases hα with rfl | rfl
-  · constructor
-    · intro ⟨h1, _, _, h4⟩
-      linarith
-    · rintro rfl
-      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-  · constructor
-    · intro ⟨_, h2, h3, _⟩
-      linarith
-    · rintro rfl
-      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  rw [IsMcCormickBound, isGloverBigM_iff_eq_mul hy0 hyu hα, mul_comm]
 
 /-- Soundness direction of the McCormick inequalities: for any binary $\alpha \in \{0, 1\}$,
 `IsMcCormickBound u y α β` implies $\beta = \alpha y$ even without knowing $0 \le y \le u$. -/
 theorem IsMcCormickBound.eq_mul_of_isBinary {u y α β : ℝ}
     (h : IsMcCormickBound u y α β) (hα : IsBinary α) : β = α * y := by
-  rcases hα with rfl | rfl
-  · linarith [h.1, h.2.2.2]
-  · linarith [h.2.1, h.2.2.1]
+  rw [mul_comm]
+  exact IsGloverBigM.eq_mul hα h
 
 /-- For an SOS1 selector $\alpha$ and coordinatewise McCormick-bounded vector $\beta$, the sum
 $\sum_{k \in \iota} \beta_k$ equals $\sum_{k \in \iota} \alpha_k y_k$. -/
@@ -185,6 +175,7 @@ variable {X ι : Type*} [Fintype ι]
 
 /-- Feasibility predicate for the intermediate SOS1 bilinear problem
 $\min_{x \in \Omega, \alpha \in \mathrm{SOS1}} \sum_{k \in \iota} \alpha_k f_k(x)$. -/
+@[expose]
 def IsSos1BilinearFeasible (Ω : Set X) (x : X) (α : ι → ℝ) : Prop :=
   x ∈ Ω ∧ IsSos1 α
 
@@ -199,6 +190,7 @@ lemma isSos1BilinearFeasible_iff (Ω : Set X) (x : X) (α : ι → ℝ) :
 
 /-- Global optimality predicate for the intermediate SOS1 bilinear problem
 $\min_{x \in \Omega, \alpha \in \mathrm{SOS1}} \sum_{k \in \iota} \alpha_k f_k(x)$. -/
+@[expose]
 def IsSos1BilinearSolution (Ω : Set X) (f : ι → X → ℝ) (xStar : X) (αStar : ι → ℝ) : Prop :=
   IsSos1BilinearFeasible Ω xStar αStar ∧
     ∀ x α, IsSos1BilinearFeasible Ω x α →
@@ -221,6 +213,7 @@ lemma isSos1BilinearSolution_iff (Ω : Set X) (f : ι → X → ℝ) (xStar : X)
 
 /-- Feasibility predicate for the McCormick linearized mixed-integer reformulation of
 $\min_{x \in \Omega} \min_{k \in \iota} f_k(x)$ with upper bounds $u_k$. -/
+@[expose]
 def IsMcCormickMinFeasible (Ω : Set X) (f : ι → X → ℝ) (u : ι → ℝ)
     (x : X) (α β : ι → ℝ) : Prop :=
   x ∈ Ω ∧ IsSos1 α ∧ ∀ k, IsMcCormickBound (u k) (f k x) (α k) (β k)
@@ -240,6 +233,7 @@ lemma isMcCormickMinFeasible_iff (Ω : Set X) (f : ι → X → ℝ) (u : ι →
 
 /-- Global optimality predicate for the McCormick linearized reformulation
 $\min_{x, \alpha, \beta} \sum_{k \in \iota} \beta_k$. -/
+@[expose]
 def IsMcCormickMinSolution (Ω : Set X) (f : ι → X → ℝ) (u : ι → ℝ)
     (xStar : X) (αStar βStar : ι → ℝ) : Prop :=
   IsMcCormickMinFeasible Ω f u xStar αStar βStar ∧
@@ -298,6 +292,7 @@ variable {X ι : Type*} [Fintype ι] [Nonempty ι]
 
 /-- Global optimality predicate for the nested finite minimization problem
 $\min_{x \in \Omega} \min_{k \in \iota} f_k(x)$. -/
+@[expose]
 def IsMinMinSolution (Ω : Set X) (f : ι → X → ℝ) (xStar : X) : Prop :=
   xStar ∈ Ω ∧
     ∀ x ∈ Ω, Finset.univ.inf' Finset.univ_nonempty (fun k ↦ f k xStar) ≤
@@ -399,7 +394,7 @@ section Witnesses
 $f_1(x) = 2 - x$, and $u_0 = u_1 = 2$, $x^* = 0$ is an optimal solution of
 $\min_{x \in \Omega} \min_{k \in \{0, 1\}} f_k(x)$ and lifts to the McCormick-optimal solution
 $(0, (1, 0), (0, 0))$. -/
-theorem sos1_mccormick_fin2_witness :
+private theorem sos1_mccormick_fin2_witness :
     let Ω : Set ℝ := Set.Icc 0 2
     let f : Fin 2 → ℝ → ℝ := ![fun x ↦ x, fun x ↦ 2 - x]
     let u : Fin 2 → ℝ := ![2, 2]
@@ -429,7 +424,7 @@ theorem sos1_mccormick_fin2_witness :
   refine ⟨hmin, ⟨⟨le_rfl, by norm_num⟩, hα, hβ⟩, ?_⟩
   intro x α β ⟨_, _, hβx⟩
   have hsum_nonneg : 0 ≤ ∑ k : Fin 2, β k :=
-    Finset.sum_nonneg fun k _ ↦ (hβx k).2.2.2
+    Finset.sum_nonneg fun k _ ↦ (hβx k).1
   simpa [Fin.sum_univ_two] using hsum_nonneg
 
 /-- Sharpness of the upper bound $f_k(x) \le u_k$: if $u_0 = 1 < 2 = f_0(x)$ on $\Omega = \{2\}$
@@ -437,9 +432,8 @@ with $f_0(2) = 2$, $f_1(2) = 3$, $u_1 = 3$, then no $(\alpha, \beta)$ with $\alp
 McCormick-feasible at $x = 2$, and the unique McCormick-feasible point $(2, (0, 1), (0, 3))$ fails
 to attain $\min_k f_k(2) = 2$. -/
 theorem not_isMcCormickBound_of_upper_bound_violated :
-    ∀ β : ℝ, ¬ IsMcCormickBound 1 2 1 β := by
-  intro β h
-  linarith [h.1, h.2.2.1]
+    ∀ β : ℝ, ¬ IsMcCormickBound 1 2 1 β := fun β h ↦
+  not_exists_isGloverBigM_of_lt isBinary_one (by norm_num : (1 : ℝ) < 2) ⟨β, h⟩
 
 /-- LP relaxation gap: relaxing $\alpha_k \in \{0, 1\}$ to $\alpha_k \in [0, 1]$ with
 $\sum_k \alpha_k = 1$ allows $\alpha = (1/2, 1/2)$ and $\beta = (0, 0)$ to satisfy all linear

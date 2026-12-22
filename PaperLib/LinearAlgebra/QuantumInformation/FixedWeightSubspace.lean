@@ -44,6 +44,11 @@ $W$-states, and Dicke states on `QubitSpace n` (`EuclideanSpace ℂ (Fin n → B
   `QuantumInformation.uniformOneHotState_eq_qubitDickeState`,
   `QuantumInformation.witness_qubitDickeState_fin_four_two`:
   uniform one-hot $W$-states, Dicke states, and concrete $4$-qubit Dicke state witness.
+
+## References
+
+* Chinonso Onah, Stuart Hadfield, Kristel Michielsen, *Separating Geometry From Interference in
+  Constrained Quantum Optimization*, arXiv:2607.13630 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -125,13 +130,13 @@ theorem card_qubitBitWeight_eq (n k : ℕ) :
     Fintype.card {x : Fin n → Bool // qubitBitWeight x = k} = Nat.choose n k := by
   let e : {x : Fin n → Bool // qubitBitWeight x = k} ≃
       Finset.powersetCard k (Finset.univ : Finset (Fin n)) :=
-    { toFun := fun x ↦ ⟨Finset.univ.filter fun i ↦ x.1 i = true,
-        Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, x.2⟩⟩
-      invFun := fun s ↦ ⟨fun i ↦ decide (i ∈ s.1), by
-        have hfilt : (Finset.univ.filter fun i : Fin n ↦ decide (i ∈ s.1) = true) = s.1 := by
+    { toFun := fun x ↦ ⟨Finset.univ.filter fun i ↦ x.val i = true,
+        Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, x.property⟩⟩
+      invFun := fun s ↦ ⟨fun i ↦ decide (i ∈ s.val), by
+        have hfilt : (Finset.univ.filter fun i : Fin n ↦ decide (i ∈ s.val) = true) = s.val := by
           ext i; simp
         rw [qubitBitWeight_def, hfilt]
-        exact (Finset.mem_powersetCard.mp s.2).2⟩
+        exact (Finset.mem_powersetCard.mp s.property).2⟩
       left_inv := fun x ↦ by ext i; simp
       right_inv := fun s ↦ by ext i; simp }
   rw [Fintype.card_congr e, Fintype.card_coe, Finset.card_powersetCard, Finset.card_fin]
@@ -143,24 +148,24 @@ section FixedWeightSubspace
 /-- The fixed-Hamming-weight subspace of `QubitSpace n` spanned by all computational basis
 states $|x\rangle$ with `qubitBitWeight x = k`. -/
 noncomputable def fixedWeightSubspace (n k : ℕ) : Submodule ℂ (QubitSpace n) :=
-  Submodule.span ℂ (Set.range fun x : {x : Fin n → Bool // qubitBitWeight x = k} ↦ ket x.1)
+  Submodule.span ℂ (Set.range fun x : {x : Fin n → Bool // qubitBitWeight x = k} ↦ ket x.val)
 
 /-- Definitional expansion of `fixedWeightSubspace`. -/
 lemma fixedWeightSubspace_def (n k : ℕ) :
     fixedWeightSubspace n k =
       Submodule.span ℂ (Set.range fun x : {x : Fin n →
-        Bool // qubitBitWeight x = k} ↦ ket x.1) := by
+        Bool // qubitBitWeight x = k} ↦ ket x.val) := by
   rfl
 
 private lemma eq_sum_ket_of_forall_qubitBitWeight_ne {n k : ℕ} {ψ : QubitSpace n}
     (hψ : ∀ x, qubitBitWeight x ≠ k → ψ.ofLp x = 0) :
-    ψ = ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ψ.ofLp x.1 • ket x.1 := by
+    ψ = ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ψ.ofLp x.val • ket x.val := by
   ext y
   have hsum := Fintype.sum_subtype_add_sum_subtype
     (fun x : Fin n → Bool ↦ qubitBitWeight x = k) (fun x ↦ ψ.ofLp x * (ket x).ofLp y)
   have hzero :
-      (∑ x : {x : Fin n → Bool // ¬ qubitBitWeight x = k}, ψ.ofLp x.1 * (ket x.1).ofLp y) = 0 :=
-    Finset.sum_eq_zero fun x _ ↦ by rw [hψ x.1 x.2, zero_mul]
+      (∑ x : {x : Fin n → Bool // ¬ qubitBitWeight x = k}, ψ.ofLp x.val * (ket x.val).ofLp y) = 0 :=
+    Finset.sum_eq_zero fun x _ ↦ by rw [hψ x.val x.property, zero_mul]
   have hfull : (∑ x : Fin n → Bool, ψ.ofLp x * (ket x).ofLp y) = ψ.ofLp y := by simp
   rw [hzero, add_zero, hfull] at hsum
   simpa using hsum.symm
@@ -187,7 +192,7 @@ theorem mem_fixedWeightSubspace_iff (n k : ℕ) (ψ : QubitSpace n) :
 kets. -/
 lemma eq_sum_ket_of_mem_fixedWeightSubspace {n k : ℕ} {ψ : QubitSpace n}
     (hψ : ψ ∈ fixedWeightSubspace n k) :
-    ψ = ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ψ.ofLp x.1 • ket x.1 :=
+    ψ = ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ψ.ofLp x.val • ket x.val :=
   eq_sum_ket_of_forall_qubitBitWeight_ne ((mem_fixedWeightSubspace_iff n k ψ).mp hψ)
 
 /-- A computational basis ket $|x\rangle$ belongs to `fixedWeightSubspace n k` if and only if
@@ -351,22 +356,22 @@ lemma eq_sum_qubitOneHotKet_of_mem {n : ℕ} {ψ : QubitSpace n}
 `fixedWeightSubspace n 1` and `EuclideanSpace ℂ (Fin n)`. -/
 noncomputable def oneHotSubspaceEquiv (n : ℕ) :
     fixedWeightSubspace n 1 ≃ₗᵢ[ℂ] EuclideanSpace ℂ (Fin n) where
-  toFun ψ := WithLp.toLp 2 fun r : Fin n ↦ ψ.1.ofLp (oneHotBits n r)
+  toFun ψ := WithLp.toLp 2 fun r : Fin n ↦ ψ.val.ofLp (oneHotBits n r)
   invFun v := ⟨∑ r : Fin n, v.ofLp r • qubitOneHotKet r,
     Submodule.sum_mem _ fun r _ ↦
       Submodule.smul_mem _ _ (qubitOneHotKet_mem_fixedWeightSubspace r)⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  left_inv ψ := Subtype.ext (eq_sum_qubitOneHotKet_of_mem ψ.2).symm
+  left_inv ψ := Subtype.ext (eq_sum_qubitOneHotKet_of_mem ψ.property).symm
   right_inv v := by ext s; simp [WithLp.ofLp_sum, Finset.sum_apply]
   norm_map' ψ := by
     have hnormSq :
-        ‖(WithLp.toLp 2 fun r : Fin n ↦ ψ.1.ofLp (oneHotBits n r) :
+        ‖(WithLp.toLp 2 fun r : Fin n ↦ ψ.val.ofLp (oneHotBits n r) :
           EuclideanSpace ℂ (Fin n))‖ ^ 2 = ‖ψ‖ ^ 2 := by
-      have hleft := eq_sum_qubitOneHotKet_of_mem ψ.2
+      have hleft := eq_sum_qubitOneHotKet_of_mem ψ.property
       rw [EuclideanSpace.norm_sq_eq]
-      have hψnorm : ‖ψ‖ ^ 2 = (⟪ψ.1, ψ.1⟫_ℂ).re := by
-        change ‖ψ.1‖ ^ 2 = (⟪ψ.1, ψ.1⟫_ℂ).re
+      have hψnorm : ‖ψ‖ ^ 2 = (⟪ψ.val, ψ.val⟫_ℂ).re := by
+        change ‖ψ.val‖ ^ 2 = (⟪ψ.val, ψ.val⟫_ℂ).re
         rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), Real.sq_sqrt inner_self_nonneg]
         rfl
       rw [hψnorm]
@@ -381,24 +386,24 @@ noncomputable def oneHotSubspaceEquiv (n : ℕ) :
 /-- Coordinate evaluation of `oneHotSubspaceEquiv`. -/
 @[simp, grind =]
 lemma oneHotSubspaceEquiv_apply (n : ℕ) (ψ : fixedWeightSubspace n 1) (r : Fin n) :
-    (oneHotSubspaceEquiv n ψ).ofLp r = ψ.1.ofLp (oneHotBits n r) := by
+    (oneHotSubspaceEquiv n ψ).ofLp r = ψ.val.ofLp (oneHotBits n r) := by
   rfl
 
 /-- Definitional expansion of `oneHotSubspaceEquiv`. -/
 lemma oneHotSubspaceEquiv_def (n : ℕ) :
     oneHotSubspaceEquiv n =
-      { toFun := fun ψ ↦ WithLp.toLp 2 fun r : Fin n ↦ ψ.1.ofLp (oneHotBits n r)
+      { toFun := fun ψ ↦ WithLp.toLp 2 fun r : Fin n ↦ ψ.val.ofLp (oneHotBits n r)
         invFun := fun v ↦ ⟨∑ r : Fin n, v.ofLp r • qubitOneHotKet r,
           Submodule.sum_mem _ fun r _ ↦
             Submodule.smul_mem _ _ (qubitOneHotKet_mem_fixedWeightSubspace r)⟩
         map_add' := fun _ _ ↦ rfl
         map_smul' := fun _ _ ↦ rfl
-        left_inv := fun ψ ↦ Subtype.ext (eq_sum_qubitOneHotKet_of_mem ψ.2).symm
+        left_inv := fun ψ ↦ Subtype.ext (eq_sum_qubitOneHotKet_of_mem ψ.property).symm
         right_inv := fun v ↦ by ext s; simp [WithLp.ofLp_sum, Finset.sum_apply]
         norm_map' := fun ψ ↦ by
-          change ‖(WithLp.toLp 2 fun r : Fin n ↦ ψ.1.ofLp (oneHotBits n r) :
+          change ‖(WithLp.toLp 2 fun r : Fin n ↦ ψ.val.ofLp (oneHotBits n r) :
               EuclideanSpace ℂ (Fin n))‖ = ‖ψ‖
-          have heq : (WithLp.toLp 2 fun r : Fin n ↦ ψ.1.ofLp (oneHotBits n r) :
+          have heq : (WithLp.toLp 2 fun r : Fin n ↦ ψ.val.ofLp (oneHotBits n r) :
               EuclideanSpace ℂ (Fin n)) = oneHotSubspaceEquiv n ψ := by
             ext r; simp
           rw [heq]
@@ -503,13 +508,13 @@ $|D_n^k\rangle = \frac{1}{\sqrt{\binom{n}{k}}} \sum_{\mathrm{wt}(x) = k} |x\rang
 \mathrm{QubitSpace}(n)$. -/
 noncomputable def qubitDickeState (n k : ℕ) : QubitSpace n :=
   ((1 / Real.sqrt (Nat.choose n k) : ℝ) : ℂ) •
-    ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ket x.1
+    ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ket x.val
 
 /-- Definitional expansion of `qubitDickeState`. -/
 lemma qubitDickeState_def (n k : ℕ) :
     qubitDickeState n k =
       ((1 / Real.sqrt (Nat.choose n k) : ℝ) : ℂ) •
-        ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ket x.1 := by
+        ∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ket x.val := by
   rfl
 
 /-- Coordinate evaluation of `qubitDickeState`. -/
@@ -521,17 +526,17 @@ lemma qubitDickeState_apply (n k : ℕ) (x : Fin n → Bool) :
   simp only [PiLp.smul_apply, WithLp.ofLp_sum, Finset.sum_apply, smul_eq_mul, ket_apply]
   split_ifs with hx
   · have hsum : (∑ y : {y : Fin n → Bool // qubitBitWeight y = k},
-        if x = y.1 then (1 : ℂ) else 0) = 1 := by
+        if x = y.val then (1 : ℂ) else 0) = 1 := by
       rw [Finset.sum_eq_single (⟨x, hx⟩ : {y : Fin n → Bool // qubitBitWeight y = k})]
       · simp
       · intro y _ hy
-        have hne : x ≠ y.1 := fun h ↦ hy (Subtype.ext h.symm)
+        have hne : x ≠ y.val := fun h ↦ hy (Subtype.ext h.symm)
         simp [hne]
       · intro hmem
         exact absurd (Finset.mem_univ (⟨x, hx⟩ : {y : Fin n → Bool // qubitBitWeight y = k})) hmem
     rw [hsum, mul_one]
   · refine mul_eq_zero_of_right _ (Finset.sum_eq_zero fun y _ ↦ ?_)
-    have hne : x ≠ y.1 := fun h ↦ hx (h ▸ y.2)
+    have hne : x ≠ y.val := fun h ↦ hx (h ▸ y.property)
     simp [hne]
 
 /-- The Dicke state `qubitDickeState n k` lies in `fixedWeightSubspace n k`. -/
@@ -555,10 +560,10 @@ theorem isNormalizedState_qubitDickeState {n k : ℕ} (hk : k ≤ n) :
     nth_rw 1 [qubitDickeState_def]
     rw [inner_smul_left, sum_inner]
     have hsum :
-        (∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ⟪ket x.1, qubitDickeState n k⟫_ℂ) =
+        (∑ x : {x : Fin n → Bool // qubitBitWeight x = k}, ⟪ket x.val, qubitDickeState n k⟫_ℂ) =
           ∑ _x : {x : Fin n → Bool // qubitBitWeight x = k},
             ((1 / Real.sqrt (Nat.choose n k) : ℝ) : ℂ) :=
-      Finset.sum_congr rfl fun x _ ↦ inner_ket_qubitDickeState x.2
+      Finset.sum_congr rfl fun x _ ↦ inner_ket_qubitDickeState x.property
     rw [hsum]
     simp only [Finset.sum_const, Finset.card_univ, card_qubitBitWeight_eq, nsmul_eq_mul,
       Complex.conj_ofReal]

@@ -82,11 +82,11 @@ private theorem Iso.hasAtMostOneEnd_of_iso {G : SimpleGraph V} {H : SimpleGraph 
   let S' : Set V := f ⁻¹' S
   have hS' : S'.Finite := hS.preimage f.injective.injOn
   let e' : G.induce S'ᶜ ≃g H.induce Sᶜ :=
-    { toFun := fun x ↦ ⟨f x.1, x.2⟩
-      invFun := fun y ↦ ⟨f.symm y.1, by
-        intro hmem; exact y.2 (by simpa [S'] using hmem)⟩
-      left_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨f x.val, x.property⟩
+      invFun := fun y ↦ ⟨f.symm y.val, by
+        intro hmem; exact y.property (by simpa [S'] using hmem)⟩
+      left_inv := fun x ↦ Subtype.ext (f.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (f.apply_symm_apply y.val)
       map_rel_iff' := fun {x y} ↦ f.map_rel_iff }
   let C₁' : (G.induce S'ᶜ).ConnectedComponent := C₁.map e'.symm.toHom
   let C₂' : (G.induce S'ᶜ).ConnectedComponent := C₂.map e'.symm.toHom
@@ -445,15 +445,15 @@ theorem generatesClosedWalks_of_simpleCycles {G : SimpleGraph V} {𝒲 : Set (Li
     · let L₀ : List V := u :: v :: w :: tail
       by_cases hnd : L₀.Nodup
       · exact hcyc L₀ hcl hnd (by simp [L₀])
-      · have hnotinj : ¬ Function.Injective (fun idx : Fin L₀.length ↦ L₀[idx.1]) := by
+      · have hnotinj : ¬ Function.Injective (fun idx : Fin L₀.length ↦ L₀[idx.val]) := by
           intro hinj
           exact hnd (List.nodup_iff_injective_getElem.mpr hinj)
         obtain ⟨a, b, hab_eq, hab_ne⟩ := Function.not_injective_iff.mp hnotinj
-        rcases lt_trichotomy a.1 b.1 with hlt | heq | hgt
-        · exact closedWalkGenerated_of_split_repeat hcl hlt b.2 hab_eq
+        rcases lt_trichotomy a.val b.val with hlt | heq | hgt
+        · exact closedWalkGenerated_of_split_repeat hcl hlt b.isLt hab_eq
             (fun M hM hMcl ↦ ih M.length (hn ▸ hM) M rfl hMcl)
         · exact (hab_ne (Fin.ext heq)).elim
-        · exact closedWalkGenerated_of_split_repeat hcl hgt a.2 hab_eq.symm
+        · exact closedWalkGenerated_of_split_repeat hcl hgt a.isLt hab_eq.symm
             (fun M hM hMcl ↦ ih M.length (hn ▸ hM) M rfl hMcl)
 
 /-- Any finite graph has a bounded-length closed-walk generator (bound `Nat.card V + 1`, proved via
@@ -465,7 +465,7 @@ theorem hasBoundedClosedWalkGenerator_of_finite [Finite V] (G : SimpleGraph V) :
     exact .base ⟨isClosedSeqWalk_singleton G v, by simp⟩ (isClosedSeqWalk_singleton G v)
   · intro L hcl hnd _
     have hle : L.length ≤ Nat.card V := by
-      have hinj : Function.Injective (fun i : Fin L.length ↦ L[i.1]) :=
+      have hinj : Function.Injective (fun i : Fin L.length ↦ L[i.val]) :=
         List.nodup_iff_injective_getElem.mp hnd
       simpa using Nat.card_le_card_of_injective _ hinj
     exact .base ⟨hcl, by omega⟩ hcl
@@ -474,7 +474,7 @@ theorem hasBoundedClosedWalkGenerator_of_finite [Finite V] (G : SimpleGraph V) :
 theorem ClosedWalkGenerated.map_induce {G : SimpleGraph V} {S : Set V}
     {𝒲 : Set (List S)} {L : List S} (h : (G.induce S).ClosedWalkGenerated 𝒲 L) :
     G.ClosedWalkGenerated ((List.map Subtype.val) '' 𝒲) (L.map Subtype.val) := by
-  have hstep : ∀ {a b : S}, (G.induce S).WalkStep a b → G.WalkStep a.1 b.1 :=
+  have hstep : ∀ {a b : S}, (G.induce S).WalkStep a b → G.WalkStep a.val b.val :=
     fun hs ↦ hs.elim (fun heq ↦ Or.inl (congrArg Subtype.val heq)) Or.inr
   have hclMap : ∀ {M : List S}, (G.induce S).IsClosedSeqWalk M →
       G.IsClosedSeqWalk (M.map Subtype.val) := by
@@ -487,16 +487,16 @@ theorem ClosedWalkGenerated.map_induce {G : SimpleGraph V} {S : Set V}
   | rotate _ ih => rw [← rotateSeqWalk_map]; exact ih.rotate
   | reflect _ ih => rw [List.map_reverse]; exact ih.reflect
   | addRep A v B _ ih =>
-    simpa using ClosedWalkGenerated.addRep (A.map Subtype.val) v.1 (B.map Subtype.val)
+    simpa using ClosedWalkGenerated.addRep (A.map Subtype.val) v.val (B.map Subtype.val)
       (by simpa using ih)
   | delRep A v B _ ih =>
-    simpa using ClosedWalkGenerated.delRep (A.map Subtype.val) v.1 (B.map Subtype.val)
+    simpa using ClosedWalkGenerated.delRep (A.map Subtype.val) v.val (B.map Subtype.val)
       (by simpa using ih)
   | addSpur A B hadj _ ih =>
     simpa using ClosedWalkGenerated.addSpur (A.map Subtype.val) (B.map Subtype.val) hadj
       (by simpa using ih)
   | delSpur A v w B _ ih =>
-    simpa using ClosedWalkGenerated.delSpur (A.map Subtype.val) v.1 w.1 (B.map Subtype.val)
+    simpa using ClosedWalkGenerated.delSpur (A.map Subtype.val) v.val w.val (B.map Subtype.val)
       (by simpa using ih)
   | @sum W₁ W₂ h₁ h₂ hb₁ hb₂ hglue _ _ ih₁ ih₂ =>
     rw [map_sumSeqWalk]
@@ -938,7 +938,7 @@ theorem mem_connectedComponent_of_isClosedSeqWalk {G : SimpleGraph V} {L : List 
 noncomputable def locallyFiniteInduce (G : SimpleGraph V) [G.LocallyFinite] (S : Set V) :
     (G.induce S).LocallyFinite := fun v ↦ by
   have : Finite ((G.induce S).neighborSet v) :=
-    Finite.of_injective (fun w ↦ (⟨w.1.1, w.2⟩ : G.neighborSet v.1))
+    Finite.of_injective (fun w ↦ (⟨w.val.val, w.property⟩ : G.neighborSet v.val))
       (fun _ _ h ↦ Subtype.ext (Subtype.ext (by simpa using congrArg Subtype.val h)))
   exact Fintype.ofFinite _
 
@@ -947,40 +947,41 @@ theorem isQuasiTransitive_induce_connectedComponent {G : SimpleGraph V}
     (hqt : G.IsQuasiTransitive) (C : G.ConnectedComponent) :
     (G.induce C.supp).IsQuasiTransitive := by
   rw [isQuasiTransitive_iff] at hqt ⊢
-  let φ : {q : MulAction.orbitRel.Quotient (G ≃g G) V // ∃ x : C.supp, (⟦x.1⟧ : _) = q} →
+  let φ : {q : MulAction.orbitRel.Quotient (G ≃g G) V // ∃ x : C.supp, (⟦x.val⟧ : _) = q} →
       MulAction.orbitRel.Quotient (G.induce C.supp ≃g G.induce C.supp) C.supp :=
-    fun q ↦ ⟦Classical.choose q.2⟧
+    fun q ↦ ⟦Classical.choose q.property⟧
   have hsurj : Function.Surjective φ := by
     intro c
     rcases Quotient.exists_rep c with ⟨y, rfl⟩
-    let q : MulAction.orbitRel.Quotient (G ≃g G) V := ⟦y.1⟧
-    have hq : ∃ x : C.supp, (⟦x.1⟧ : MulAction.orbitRel.Quotient (G ≃g G) V) = q := ⟨y, rfl⟩
+    let q : MulAction.orbitRel.Quotient (G ≃g G) V := ⟦y.val⟧
+    have hq : ∃ x : C.supp, (⟦x.val⟧ : MulAction.orbitRel.Quotient (G ≃g G) V) = q := ⟨y, rfl⟩
     refine ⟨⟨q, hq⟩, Quotient.sound ?_⟩
     set x : C.supp := Classical.choose hq
-    have hx : (⟦x.1⟧ : MulAction.orbitRel.Quotient (G ≃g G) V) = ⟦y.1⟧ := Classical.choose_spec hq
+    have hx : (⟦x.val⟧ : MulAction.orbitRel.Quotient (G ≃g G) V) = ⟦y.val⟧ :=
+        Classical.choose_spec hq
     obtain ⟨g, hg⟩ := Quotient.exact hx
     have hgx : ∀ z : V, z ∈ C.supp ↔ g z ∈ C.supp := by
       intro z
       change G.connectedComponentMk z = C ↔ G.connectedComponentMk (g z) = C
-      have hyC : G.connectedComponentMk y.1 = C := y.2
-      have hxC : G.connectedComponentMk x.1 = C := x.2
-      have hgy : g y.1 = x.1 := hg
+      have hyC : G.connectedComponentMk y.val = C := y.property
+      have hxC : G.connectedComponentMk x.val = C := x.property
+      have hgy : g y.val = x.val := hg
       constructor
       · intro hz
-        have hzy : G.Reachable z y.1 := ConnectedComponent.exact (hz.trans hyC.symm)
-        have hgz : G.Reachable (g z) (g y.1) := hzy.map g.toHom
+        have hzy : G.Reachable z y.val := ConnectedComponent.exact (hz.trans hyC.symm)
+        have hgz : G.Reachable (g z) (g y.val) := hzy.map g.toHom
         rw [hgy] at hgz
         exact (ConnectedComponent.sound hgz).trans hxC
       · intro hgz
-        have hgzx : G.Reachable (g z) x.1 := ConnectedComponent.exact (hgz.trans hxC.symm)
+        have hgzx : G.Reachable (g z) x.val := ConnectedComponent.exact (hgz.trans hxC.symm)
         rw [← hgy] at hgzx
-        have hzy : G.Reachable z y.1 := by simpa using hgzx.map g.symm.toHom
+        have hzy : G.Reachable z y.val := by simpa using hgzx.map g.symm.toHom
         exact (ConnectedComponent.sound hzy).trans hyC
     let e : G.induce C.supp ≃g G.induce C.supp :=
-      { toFun := fun z ↦ ⟨g z.1, (hgx z.1).mp z.2⟩
-        invFun := fun z ↦ ⟨g.symm z.1, (hgx (g.symm z.1)).mpr (by simp [z.2])⟩
-        left_inv := fun z ↦ Subtype.ext (g.symm_apply_apply z.1)
-        right_inv := fun z ↦ Subtype.ext (g.apply_symm_apply z.1)
+      { toFun := fun z ↦ ⟨g z.val, (hgx z.val).mp z.property⟩
+        invFun := fun z ↦ ⟨g.symm z.val, (hgx (g.symm z.val)).mpr (by simp [z.property])⟩
+        left_inv := fun z ↦ Subtype.ext (g.symm_apply_apply z.val)
+        right_inv := fun z ↦ Subtype.ext (g.apply_symm_apply z.val)
         map_rel_iff' := fun {a b} ↦ g.map_rel_iff }
     exact ⟨e, Subtype.ext hg⟩
   exact Finite.of_surjective φ hsurj
@@ -1002,7 +1003,7 @@ theorem hasBoundedClosedWalkGenerator_of_connectedComponents {G : SimpleGraph V}
     fun r _ ↦ hcomp (G.connectedComponentMk r)
   choose N_of hN_of using hbound
   let finN : Finset ℕ :=
-    hrepsFin.toFinset.attach.image (fun r ↦ N_of r.1 (hrepsFin.mem_toFinset.mp r.2))
+    hrepsFin.toFinset.attach.image (fun r ↦ N_of r.val (hrepsFin.mem_toFinset.mp r.property))
   let N : ℕ := finN.sup id
   refine ⟨N, fun L hL ↦ ?_⟩
   let v₀ : V := L.head hL.1
@@ -1026,10 +1027,10 @@ theorem hasBoundedClosedWalkGenerator_of_connectedComponents {G : SimpleGraph V}
       simpa using ConnectedComponent.sound this
   let eg : G.induce (G.connectedComponentMk r).supp ≃g
       G.induce (G.connectedComponentMk v₀).supp :=
-    { toFun := fun x ↦ ⟨g x.1, (hsupp_eq x.1).mp x.2⟩
-      invFun := fun y ↦ ⟨g.symm y.1, (hsupp_eq (g.symm y.1)).mpr (by simp [y.2])⟩
-      left_inv := fun x ↦ Subtype.ext (g.symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext (g.apply_symm_apply y.1)
+    { toFun := fun x ↦ ⟨g x.val, (hsupp_eq x.val).mp x.property⟩
+      invFun := fun y ↦ ⟨g.symm y.val, (hsupp_eq (g.symm y.val)).mpr (by simp [y.property])⟩
+      left_inv := fun x ↦ Subtype.ext (g.symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext (g.apply_symm_apply y.val)
       map_rel_iff' := fun {x y} ↦ g.map_rel_iff }
   have hN_le : N_of r hr_mem ≤ N :=
     Finset.le_sup (f := id) (Finset.mem_image.mpr
@@ -1046,11 +1047,11 @@ theorem hasBoundedClosedWalkGenerator_of_connectedComponents {G : SimpleGraph V}
     · have hch' : (L'.map Subtype.val).IsChain G.WalkStep := hL'_map.symm ▸ hch
       rw [List.isChain_map] at hch'
       exact hch'.imp fun a b hs ↦ hs.elim (fun h ↦ Or.inl (Subtype.ext h)) Or.inr
-    · have hh : (L'.head hne').1 = L.head hne := by
+    · have hh : (L'.head hne').val = L.head hne := by
         have := congrArg (fun M ↦ M.head?) hL'_map
         rw [List.head?_map, List.head?_eq_some_head hne', List.head?_eq_some_head hne] at this
         simpa using this
-      have hl : (L'.getLast hne').1 = L.getLast hne := by
+      have hl : (L'.getLast hne').val = L.getLast hne := by
         have := congrArg (fun M ↦ M.getLast?) hL'_map
         rw [List.getLast?_map, List.getLast?_eq_some_getLast hne',
           List.getLast?_eq_some_getLast hne] at this

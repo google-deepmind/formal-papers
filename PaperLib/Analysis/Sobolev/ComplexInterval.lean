@@ -9,6 +9,7 @@ import PaperLib.Analysis.Sobolev.OneDimensionalHigher
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.W1p.Interval.Basic
 import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -55,6 +56,12 @@ by parts, compactness and `H²` / Neumann / Dirichlet density, weak-to-strong `H
   `TauCeti.W12Complex.sinPiUnit`, `TauCeti.W12Complex.cosPiUnit`,
   `TauCeti.W12Complex.const_one_not_mem_w12ZeroSubmodule`,
   `TauCeti.W12Complex.const_one_not_mem_zeroMeanW12Submodule`.
+
+## References
+
+* Jun Zhou, Jiamin He, *Well-posedness and Stability of Thermoelastic Suspension Bridges with
+  Cattaneo Heat Conduction: The Role of Viscoelastic Memory*, arXiv:2606.12786 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -166,16 +173,14 @@ def derivL : W12Complex mu Omega →L[ℂ] Lp ℂ 2 (mu.restrict Omega) where
     rw [← derivRealL_apply_eq (c • u), RingHom.id_apply, ← derivRealL_apply_eq u]; apply Lp.ext
     have hre1 : W1p.gradient (c • u).re =ᵐ[mu.restrict Omega]
         fun x ↦ c.re * W1p.gradient u.re x - c.im * W1p.gradient u.im x := by
-      rw [re_smul, W1p.gradient_sub, ← W1p.gradientL_apply, ← W1p.gradientL_apply,
-        map_smul, map_smul, W1p.gradientL_apply, W1p.gradientL_apply]
+      rw [re_smul, map_sub, map_smul, map_smul]
       filter_upwards [Lp.coeFn_sub (c.re • W1p.gradient u.re) (c.im • W1p.gradient u.im),
         Lp.coeFn_smul c.re (W1p.gradient u.re), Lp.coeFn_smul c.im (W1p.gradient u.im)]
         with x hsub hs1 hs2
       rw [hsub, Pi.sub_apply, hs1, hs2, Pi.smul_apply, Pi.smul_apply, smul_eq_mul, smul_eq_mul]
     have him1 : W1p.gradient (c • u).im =ᵐ[mu.restrict Omega]
         fun x ↦ c.im * W1p.gradient u.re x + c.re * W1p.gradient u.im x := by
-      rw [im_smul, W1p.gradient_add, ← W1p.gradientL_apply, ← W1p.gradientL_apply,
-        map_smul, map_smul, W1p.gradientL_apply, W1p.gradientL_apply]
+      rw [im_smul, map_add, map_smul, map_smul]
       filter_upwards [Lp.coeFn_add (c.im • W1p.gradient u.re) (c.re • W1p.gradient u.im),
         Lp.coeFn_smul c.im (W1p.gradient u.re), Lp.coeFn_smul c.re (W1p.gradient u.im)]
         with x hadd hs3 hs4
@@ -420,9 +425,9 @@ def intervalOpenRepresentativeL (hab : a < b) :
         Complex.I * (W1p.intervalRepresentativeL hab u.im t : ℂ), by fun_prop⟩
       map_add' := fun u v ↦ by ext t; simp [map_add]; ring
       map_smul' := fun c u ↦ by
-        ext t; simp only [ContinuousMap.coe_mk, RingHom.id_apply, ContinuousMap.smul_apply,
-          smul_eq_mul, re_smul, im_smul, map_sub, map_add, map_smul, ContinuousMap.sub_apply,
-          ContinuousMap.add_apply]
+        ext t; simp only [ContinuousMap.coe_mk, RingHom.id_apply, smul_apply,
+          smul_eq_mul, re_smul, im_smul, map_sub, map_add, map_smul, sub_apply,
+          add_apply]
         exact complex_smul_expand c (W1p.intervalRepresentativeL hab u.re t)
           (W1p.intervalRepresentativeL hab u.im t) }
     C₀ fun u ↦ (ContinuousMap.norm_le _ (mul_nonneg (by positivity) (norm_nonneg u))).2 fun t ↦ by
@@ -492,7 +497,7 @@ private lemma intervalRepresentativeL_eq_of_ae_on (hab : a < b) {f : ℝ → ℂ
     (hf : ContinuousOn f (Icc a b)) {u : W12Complex volume (intervalOpen a b)}
     (hu : value u =ᵐ[volume.restrict (Ioo a b)] f) (t : Icc a b) :
     intervalOpenRepresentativeL hab u t = f t := by
-  let w : C(Icc a b, ℂ) := ⟨fun s ↦ f s.1, hf.domRestrict⟩
+  let w : C(Icc a b, ℂ) := ⟨fun s ↦ f s.val, hf.domRestrict⟩
   have hw : intervalOpenRepresentativeL hab u = w := (intervalRepresentativeL_eq_iff hab u w).2 (by
     filter_upwards [hu, ae_restrict_mem measurableSet_Ioo] with s hs hmem
     rw [hs, projIcc_of_mem hab.le (Ioo_subset_Icc_self hmem)]; rfl)
@@ -892,12 +897,13 @@ theorem inner_deriv_value_add_inner_value_deriv {a b : ℝ} (hab : a < b)
           intervalOpenRepresentativeL hab v ⟨a, left_mem_Icc.2 hab.le⟩ := by
   have hre_vd : (⟪value u, deriv v⟫_ℂ).re =
       ⟪W1p.value u.re, W1p.gradient v.re⟫_ℝ + ⟪W1p.value u.im, W1p.gradient v.im⟫_ℝ := by
-    rw [← inner_conj_symm (value u) (deriv v), Complex.conj_re]
-    simpa [real_inner_comm] using re_inner_deriv_value v u
+    rw [← inner_conj_symm (value u) (deriv v), Complex.conj_re, re_inner_deriv_value v u,
+      real_inner_comm (W1p.gradient v.re), real_inner_comm (W1p.gradient v.im)]
   have him_vd : (⟪value u, deriv v⟫_ℂ).im =
       ⟪W1p.value u.re, W1p.gradient v.im⟫_ℝ - ⟪W1p.value u.im, W1p.gradient v.re⟫_ℝ := by
-    rw [← inner_conj_symm (value u) (deriv v), Complex.conj_im, im_inner_deriv_value v u]
-    simp only [real_inner_comm]; ring
+    rw [← inner_conj_symm (value u) (deriv v), Complex.conj_im, im_inner_deriv_value v u,
+      real_inner_comm (W1p.gradient v.im), real_inner_comm (W1p.gradient v.re)]
+    ring
   apply Complex.ext
   · rw [Complex.add_re, re_inner_deriv_value, hre_vd]
     have h1 := real_inner_gradient_value_add_value_gradient hab u.re v.re
@@ -971,10 +977,14 @@ private lemma norm_le_add_one_mul_norm_deriv {a b : ℝ} (hab : a < b)
     mul_nonneg (by linarith : 0 ≤ b - a + 1) (norm_nonneg (W12Complex.deriv w))]
 /-- **Rellich–Kondrachov compactness on `(a, b)` for `W^{1,2}(intervalOpen a b; ℂ)`**:
 the value embedding `W12Complex.valueL : W^{1,2}(a, b; ℂ) → L²(a, b; ℂ)` is a compact operator. -/
-theorem TauCeti.W12Complex.isCompactOperator_valueL_intervalOpen {a b : ℝ} (hab : a < b) :
+theorem TauCeti.W12Complex.isCompactOperator_valueL_intervalOpen {a b : ℝ} (_hab : a < b) :
     IsCompactOperator (W12Complex.valueL (mu := volume) (Omega := intervalOpen a b)) := by
-  have h1d : IsCompactOperator (W1p.valueL (mu := volume) (Omega := intervalOpen a b) (p := 2)) :=
-    W1p.isCompactOperator_valueL_interval (p := 2) (by simp) hab
+  have h1d : IsCompactOperator (W1p.value (mu := volume) (Omega := intervalOpen a b) (p := 2)) := by
+    have hball : intervalOpen a b =
+        ⟨Metric.ball ((a + b) / 2) ((b - a) / 2), Metric.isOpen_ball⟩ :=
+      Opens.ext (show Ioo a b = Metric.ball ((a + b) / 2) ((b - a) / 2) by
+        rw [Real.ball_eq_Ioo]; ring_nf)
+    exact hball ▸ W1p.isCompactOperator_value_ball ((a + b) / 2) ((b - a) / 2)
   have hre := (h1d.clm_comp (W12Complex.ofRealLpCLM volume (intervalOpen a b))).comp_clm
     (W12Complex.reL (mu := volume) (Omega := intervalOpen a b))
   have him := (h1d.clm_comp (W12Complex.iMulOfRealLpCLM volume (intervalOpen a b))).comp_clm
@@ -982,10 +992,10 @@ theorem TauCeti.W12Complex.isCompactOperator_valueL_intervalOpen {a b : ℝ} (ha
   have hsplit : (W12Complex.valueL (mu := volume) (Omega := intervalOpen a b) :
       W12Complex volume (intervalOpen a b) → Lp ℂ 2 (volume.restrict (Ioo a b))) =
       ((W12Complex.ofRealLpCLM volume (intervalOpen a b)).comp
-        (W1p.valueL (mu := volume) (Omega := intervalOpen a b) (p := 2))).comp
+        (W1p.value (mu := volume) (Omega := intervalOpen a b) (p := 2))).comp
           (W12Complex.reL (mu := volume) (Omega := intervalOpen a b)) +
       ((W12Complex.iMulOfRealLpCLM volume (intervalOpen a b)).comp
-        (W1p.valueL (mu := volume) (Omega := intervalOpen a b) (p := 2))).comp
+        (W1p.value (mu := volume) (Omega := intervalOpen a b) (p := 2))).comp
           (W12Complex.imL (mu := volume) (Omega := intervalOpen a b)) := by
     funext u; apply Lp.ext
     filter_upwards [W12Complex.value_apply_ae u,
@@ -994,7 +1004,7 @@ theorem TauCeti.W12Complex.isCompactOperator_valueL_intervalOpen {a b : ℝ} (ha
       coeFn_ofRealLpCLM (W1p.value u.re), coeFn_iMulOfRealLpCLM (W1p.value u.im)]
       with x hv hadd hr hi
     simp only [Pi.add_apply, ContinuousLinearMap.comp_apply, W12Complex.reL_apply,
-      W12Complex.imL_apply, W1p.valueL_apply, W12Complex.valueL_apply] at *
+      W12Complex.imL_apply, W12Complex.valueL_apply] at *
     rw [hv, hadd, hr, hi]
   rw [hsplit]; exact hre.add him
 /-- Density of `zeroMeanW12Submodule a b` inside `zeroMeanL2Submodule a b`. -/
@@ -1166,8 +1176,7 @@ section WeakToStrongH2
 private lemma value_ofTestFunction_ae {a b : ℝ} (ψ : 𝓓(intervalOpen a b, ℝ)) :
     (value (W12Complex.mk (W1p.ofTestFunctionₗ volume (intervalOpen a b) 2 ψ) 0) : ℝ → ℂ)
       =ᵐ[volume.restrict (Ioo a b)] fun x ↦ (ψ x : ℂ) := by
-  have h0 : W1p.value (0 : W1p volume (intervalOpen a b) 2) = 0 := by
-    rw [← W1p.valueL_apply, map_zero]
+  have h0 : W1p.value (0 : W1p volume (intervalOpen a b) 2) = 0 := map_zero _
   filter_upwards [value_apply_ae
       (W12Complex.mk (W1p.ofTestFunctionₗ volume (intervalOpen a b) 2 ψ) 0),
     W1p.value_ofTestFunctionₗ_ae (mu := volume) (Omega := intervalOpen a b) (p := 2) ψ,
@@ -1176,8 +1185,7 @@ private lemma value_ofTestFunction_ae {a b : ℝ} (ψ : 𝓓(intervalOpen a b, �
 private lemma deriv_ofTestFunction_ae {a b : ℝ} (ψ : 𝓓(intervalOpen a b, ℝ)) :
     (deriv (W12Complex.mk (W1p.ofTestFunctionₗ volume (intervalOpen a b) 2 ψ) 0) : ℝ → ℂ)
       =ᵐ[volume.restrict (Ioo a b)] fun x ↦ ((_root_.deriv (ψ : ℝ → ℝ) x : ℝ) : ℂ) := by
-  have h0 : W1p.gradient (0 : W1p volume (intervalOpen a b) 2) = 0 := by
-    rw [← W1p.gradientL_apply, map_zero]
+  have h0 : W1p.gradient (0 : W1p volume (intervalOpen a b) 2) = 0 := map_zero _
   filter_upwards [deriv_apply_ae
       (W12Complex.mk (W1p.ofTestFunctionₗ volume (intervalOpen a b) 2 ψ) 0),
     gradientTestFunctionLp_apply_ae (mu := volume) (Omega := intervalOpen a b) 2 ψ,

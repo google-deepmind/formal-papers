@@ -28,6 +28,11 @@ upper half-plane $\mathbb{H}$ (Shimura 1973, pp. 442–447).
   `AddCommGroup`, `Module ℂ`, Fourier coefficients `coeff`, width-$8N$ cusp $q$-expansions
   (`exists_cusp_qExpansion`), and Petersson / mean-square / Hecke bounds
   (`exists_uniform_bound`, `exists_sum_sq_coeff_bound`, `exists_coeff_bound`).
+
+## References
+
+* Shaul Zemel, *Integral Bases and Invariant Vectors for Weil Representations*, arXiv:2106.03247
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -317,7 +322,7 @@ noncomputable instance instMul : Mul MetaplecticElem where
             ((ξ₁.mat.val.det : ℝ) : ℂ) ^ (-(1 / 2 : ℂ)) *
               ((ξ₂.mat.val.det : ℝ) : ℂ) ^ (-(1 / 2 : ℂ)) by
             rw [Matrix.GeneralLinearGroup.coe_mul, Matrix.det_mul, Complex.ofReal_mul,
-              Complex.mul_cpow_ofReal_nonneg ξ₁.det_pos.le ξ₂.det_pos.le]]; ring }
+              Complex.ofReal_mul_cpow ξ₁.det_pos.le]]; ring }
 
 @[simp, grind =] lemma mul_mat (ξ₁ ξ₂ : MetaplecticElem) : (ξ₁ * ξ₂).mat = ξ₁.mat * ξ₂.mat := rfl
 
@@ -911,7 +916,7 @@ theorem exists_cusp_qExpansion {N k : ℕ} (hN : 1 ≤ N) (f : HalfIntegralCuspF
     hg_per hg_hol hg_bdd hb0 hA hg_bound
   refine ⟨b, fun z ↦ ?_, hb0, ⟨C, hC, ((k : ℝ) + 1 / 2) / 2, hcoeff⟩, fun hfne ↦ ?_⟩
   · refine (UpperHalfPlane.hasSum_qExpansion hh hg_per hg_hol hg_bdd z).congr_fun fun n ↦ ?_
-    rw [smul_eq_mul, Function.Periodic.qParam, ← Complex.exp_nat_mul]; congr 2; simp only [h]
+    rw [smul_eq_mul, Function.Periodic.qParam, ← exp_natCast_mul]; congr 2; simp only [h]
     push_cast; ring
   · have hex : ∃ c ≥ 1, b c ≠ 0 := by
       by_contra hnone; push Not at hnone

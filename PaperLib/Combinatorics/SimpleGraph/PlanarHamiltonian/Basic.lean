@@ -78,6 +78,11 @@ graph theory on canonical `SimpleGraph` carriers (`namespace SimpleGraph`):
   `SimpleGraph.not_isHamiltonian_completeBipartiteGraph_fin2_fin4`,
   `SimpleGraph.not_isHamiltonian_walk_completeBipartiteGraph_fin2_fin4`: sharpness witnesses under
   standard Lean axioms.
+
+## References
+
+* Renzo Gómez, Juan Gutiérrez, *Path eccentricity of graphs*, arXiv:2202.02599 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -344,10 +349,10 @@ theorem cliqueFree_four_antipodalOctahedronGraph : antipodalOctahedronGraph.Cliq
   intro t ht
   have hinj : Set.InjOn c (t : Set (Fin 6)) := fun x hx y hy heq ↦ by
     by_contra hne
-    exact c.valid (ht.1 hx hy hne) heq
+    exact c.valid (ht.isClique hx hy hne) heq
   have hcard : t.card ≤ Fintype.card (Fin 3) :=
     (Finset.card_image_of_injOn hinj).symm.trans_le (Finset.card_le_univ _)
-  rw [ht.2, Fintype.card_fin] at hcard
+  rw [ht.card_eq, Fintype.card_fin] at hcard
   omega
 
 private lemma exists_four_singletons_of_five_disjoint_fin6
@@ -380,8 +385,8 @@ private lemma exists_four_singletons_of_five_disjoint_fin6
     omega
   obtain ⟨T, hTS1, hTcard⟩ := Finset.exists_subset_card_eq hcard_S1
   let e : Fin 4 ≃ T := (Fintype.equivFinOfCardEq (by simp [hTcard])).symm
-  refine ⟨⟨fun a ↦ (e a).1, fun a b hab ↦ e.injective (Subtype.ext hab)⟩, fun a ↦ ?_⟩
-  have hmem : (e a).1 ∈ S1 := hTS1 (e a).2
+  refine ⟨⟨fun a ↦ (e a).val, fun a b hab ↦ e.injective (Subtype.ext hab)⟩, fun a ↦ ?_⟩
+  have hmem : (e a).val ∈ S1 := hTS1 (e a).property
   simp only [S1, Finset.mem_filter, Finset.mem_univ, true_and] at hmem
   exact Finset.card_eq_one.mp hmem
 

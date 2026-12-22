@@ -27,6 +27,11 @@ together with a regular pentagon example and a non-regular unit rhombus showing 
   `Polygon.stepChordConcaveSumWithBot_eq_iff_four_two`.
 * `Polygon.stepChordSqSum_unitRegular_five_two`,
   `Polygon.planarUnitRhombus_eq_stepChordSqSum_four_two_and_not_isRegular`.
+
+## References
+
+* Shiu-Yuen Cheng, Zhongzi Wang, *Distributions of points on non-extensible closed curves in ℝ³
+  realizing maximum energies*, arXiv:2306.10488 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section

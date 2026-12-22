@@ -39,6 +39,11 @@ whole-line piecewise linear interpolation `IntervalSubdivision.piecewiseLinear`,
   to `TauCeti.polygonalInterp`, `TauCeti.IsPiecewiseAffineOn`, and `TauCeti.IsPLOn`, global
   continuity on `ℝ`, linearity, convex invariance, and bridges to `TauCeti.IsPolygonalOnInterval`
   and `AbsolutelyContinuousOnInterval`.
+
+## References
+
+* Alexander Fominyh, *A method for finding a solution to the nonsmooth differential inclusion of
+  a special structure*, arXiv:2305.01781 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -428,7 +433,7 @@ theorem range_piecewiseLinear_subset_of_convex (P : IntervalSubdivision a b) {γ
     (hU : Convex ℝ U) (hγ : MapsTo γ (Icc a b) U) : range (P.piecewiseLinear γ) ⊆ U := by
   rintro _ ⟨t, rfl⟩
   rw [← P.piecewiseLinear_projIcc]
-  obtain ⟨i, hi⟩ := P.exists_mem_Icc (projIcc a b P.hab t).2
+  obtain ⟨i, hi⟩ := P.exists_mem_Icc (projIcc a b P.hab t).property
   rw [P.piecewiseLinear_eq_lineMap γ i hi]
   exact hU.lineMap_mem (hγ (P.pts_mem_Icc i.castSucc)) (hγ (P.pts_mem_Icc i.succ))
     (P.subintervalRatio_mem_Icc i hi)

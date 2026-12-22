@@ -50,6 +50,9 @@ and `ConeSpace.dir`. All results are proved unconditionally under standard Lean 
 * S. Kondratyev, L. Monsaingeon, and D. Vorotnikov, *A new optimal transport distance on the space
   of finite Radon measures*, Adv. Differential Equations **21** (2016), 1117–1164,
   `doi:10.57262/ade/1476369298`.
+* Mary Chriselda Antony Oliver, Emmanuel Hartman, Tom Needham, *Conic Formulations of Transport
+  Metrics for Unbalanced Measure Networks and Hypernetworks*, arXiv:2508.10888 (2026) (source
+  licensed under CC0 1.0).
 -/
 
 public section

@@ -31,6 +31,22 @@ of intuitionistic propositional logic (`IntProvable.iff_forall_finite_forest_pos
   `IntProvable.iff_forall_finite_forest_poset_kripkeValidOn_univ`,
   `IntProvable.iff_forall_finite_forest_poset_kripkeValidOn`: finite forest-poset countermodels
   and finite forest-poset completeness for intuitionistic propositional logic.
+
+## References
+
+* Chagrov, A. & Zakharyaschev, M. (1997), Modal Logic, Oxford University Press — standard
+  textbook reference for Here-and-There logic (HT/G3), Hosoi-Jankov maximality, and tree
+  unraveling / finite tree-poset completeness of IPC.
+* Hosoi, T. (1967), On intermediate logics I, J. Fac. Sci. Univ. Tokyo 14:293-312 & Jankov, V.
+  A. (1968), The calculus of the weak law of excluded middle, Izv. Akad. Nauk SSSR — classical
+  sources for maximality of HT below CPC.
+* Smetanich, Ya. S. (1960), On completeness of a propositional calculus with an additional
+  operation of one argument, Trudy Moskov. Mat. Obshch. 9 (note: HereThere.lean spells the name
+  'Smetanov' while annotations spell 'Smetanich')
+* Kripke, S. A. (1965), Semantical analysis of intuitionistic logic I, in Formal Systems and
+  Recursive Functions — classical source for Kripke frame semantics and tree models of IPC.
+* Takahiro Yamada, *Wright's Strict Finitistic Logic in the Classical Metatheory: The
+  Propositional Case*, arXiv:2301.12070 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -52,16 +68,16 @@ section PreorderBase
 variable {W : Type v} [Preorder W] {r₀ : W}
 
 /-- Every path in `TreeUnravel W r₀` is nonempty. -/
-lemma ne_nil (p : TreeUnravel W r₀) : p.1 ≠ [] := p.2.1
+lemma ne_nil (p : TreeUnravel W r₀) : p.val ≠ [] := p.property.1
 
 /-- Every path in `TreeUnravel W r₀` has `r₀` as `head?`. -/
-lemma head?_eq (p : TreeUnravel W r₀) : p.1.head? = some r₀ := p.2.2.1
+lemma head?_eq (p : TreeUnravel W r₀) : p.val.head? = some r₀ := p.property.2.1
 
 /-- Every path in `TreeUnravel W r₀` is a strict chain under `· < ·`. -/
-lemma isChain (p : TreeUnravel W r₀) : p.1.IsChain (· < ·) := p.2.2.2
+lemma isChain (p : TreeUnravel W r₀) : p.val.IsChain (· < ·) := p.property.2.2
 
 /-- Extensionality for `Order.TreeUnravel W r₀`. -/
-@[ext] theorem ext {p q : TreeUnravel W r₀} (h : p.1 = q.1) : p = q := Subtype.ext h
+@[ext] theorem ext {p q : TreeUnravel W r₀} (h : p.val = q.val) : p = q := Subtype.ext h
 
 /-- The root singleton path `[r₀]` in `Order.TreeUnravel W r₀`. -/
 def root : TreeUnravel W r₀ :=
@@ -72,17 +88,17 @@ lemma root_def : (root : TreeUnravel W r₀) =
     ⟨[r₀], List.cons_ne_nil _ _, rfl, List.isChain_singleton _⟩ := rfl
 
 /-- Underlying list of `Order.TreeUnravel.root` is `[r₀]`. -/
-@[simp, grind =] lemma val_root : (root : TreeUnravel W r₀).1 = [r₀] := rfl
+@[simp, grind =] lemma val_root : (root : TreeUnravel W r₀).val = [r₀] := rfl
 
 /-- Prefix partial order `p ≤ q ↔ p.1 <+: q.1` on `Order.TreeUnravel W r₀`. -/
 instance instPartialOrder : PartialOrder (TreeUnravel W r₀) where
-  le p q := p.1 <+: q.1
+  le p q := p.val <+: q.val
   le_refl p := List.prefix_rfl
   le_trans _ _ _ h₁ h₂ := h₁.trans h₂
   le_antisymm _ _ h₁ h₂ := ext (h₁.eq_of_length (h₁.length_le.antisymm h₂.length_le))
 
 /-- Order comparison on `Order.TreeUnravel W r₀` coincides with list prefix `<+:`. -/
-@[simp, grind =] lemma le_iff {p q : TreeUnravel W r₀} : p ≤ q ↔ p.1 <+: q.1 := Iff.rfl
+@[simp, grind =] lemma le_iff {p q : TreeUnravel W r₀} : p ≤ q ↔ p.val <+: q.val := Iff.rfl
 
 /-- `Order.TreeUnravel.root` is the least element of `Order.TreeUnravel W r₀`. -/
 instance instOrderBot : OrderBot (TreeUnravel W r₀) where
@@ -108,7 +124,7 @@ theorem isForestPoset : IsForestPoset (TreeUnravel W r₀) := by
   · exact Or.inr ⟨c, h.symm⟩
 
 /-- Every path `p : Order.TreeUnravel W r₀` is duplicate-free (`p.1.Nodup`). -/
-theorem nodup (p : TreeUnravel W r₀) : p.1.Nodup :=
+theorem nodup (p : TreeUnravel W r₀) : p.val.Nodup :=
   (List.isChain_iff_pairwise.mp p.isChain).imp (fun {_ _} ↦ ne_of_lt)
 
 /-- Whenever `W` is finite, `Order.TreeUnravel W r₀` is finite. -/
@@ -116,27 +132,27 @@ instance instFinite [Finite W] : Finite (TreeUnravel W r₀) := by
   classical
   have := Fintype.ofFinite W
   let f : TreeUnravel W r₀ → Fin (Fintype.card W + 1) × (Fin (Fintype.card W + 1) → W) :=
-    fun p ↦ (⟨p.1.length, Nat.lt_succ_of_le p.nodup.length_le_card⟩,
-      fun i ↦ if h : i.1 < p.1.length then p.1[i.1] else r₀)
+    fun p ↦ (⟨p.val.length, Nat.lt_succ_of_le p.nodup.length_le_card⟩,
+      fun i ↦ if h : i.val < p.val.length then p.val[i.val] else r₀)
   refine Finite.of_injective f fun p q hpq ↦ ext ?_
-  have hlen : p.1.length = q.1.length := congrArg (fun x ↦ x.1.1) hpq
+  have hlen : p.val.length = q.val.length := congrArg (fun x ↦ x.1.val) hpq
   refine List.ext_getElem hlen fun i hi₁ hi₂ ↦ ?_
   have hfn := congrFun (congrArg Prod.snd hpq) ⟨i, hi₁.trans_le (p.nodup.length_le_card.trans
     (Nat.le_succ _))⟩
   simpa [f, hi₁, hi₂] using hfn
 
 /-- Last world visited by a path `p : Order.TreeUnravel W r₀`. -/
-def last (p : TreeUnravel W r₀) : W := p.1.getLast p.ne_nil
+def last (p : TreeUnravel W r₀) : W := p.val.getLast p.ne_nil
 
 /-- Definitional unfolding of `Order.TreeUnravel.last`. -/
-lemma last_def (p : TreeUnravel W r₀) : p.last = p.1.getLast p.ne_nil := rfl
+lemma last_def (p : TreeUnravel W r₀) : p.last = p.val.getLast p.ne_nil := rfl
 
 /-- The last world of `Order.TreeUnravel.root` is `r₀`. -/
 @[simp, grind =] lemma last_root : (root : TreeUnravel W r₀).last = r₀ := rfl
 
 /-- Append a strictly greater world `u` (`p.last < u`) to a path `p : Order.TreeUnravel W r₀`. -/
 def snoc (p : TreeUnravel W r₀) {u : W} (hpu : p.last < u) : TreeUnravel W r₀ :=
-  ⟨p.1 ++ [u], List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _),
+  ⟨p.val ++ [u], List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _),
     by simp [p.head?_eq],
     p.isChain.append (List.isChain_singleton u) fun x hx y hy ↦ by
       rw [List.getLast?_eq_some_getLast p.ne_nil, Option.mem_some_iff] at hx
@@ -146,11 +162,11 @@ def snoc (p : TreeUnravel W r₀) {u : W} (hpu : p.last < u) : TreeUnravel W r�
 
 /-- Underlying list of `p.snoc hpu` is `p.1 ++ [u]`. -/
 @[simp, grind =] lemma val_snoc (p : TreeUnravel W r₀) {u : W} (hpu : p.last < u) :
-    (p.snoc hpu).1 = p.1 ++ [u] := rfl
+    (p.snoc hpu).val = p.val ++ [u] := rfl
 
 /-- Extending `p` by `snoc` yields a path `p ≤ p.snoc hpu`. -/
 theorem le_snoc (p : TreeUnravel W r₀) {u : W} (hpu : p.last < u) : p ≤ p.snoc hpu :=
-  List.prefix_append p.1 [u]
+  List.prefix_append p.val [u]
 
 /-- The last world of `p.snoc hpu` is `u`. -/
 @[simp, grind =] theorem last_snoc (p : TreeUnravel W r₀) {u : W} (hpu : p.last < u) :
@@ -175,7 +191,7 @@ theorem last_mono : Monotone (last (W := W) (r₀ := r₀)) := by
     subst hpq
     exact le_rfl
   | cons b t' =>
-    have hch : (p.1 ++ b :: t').IsChain (· < ·) := ht ▸ q.isChain
+    have hch : (p.val ++ b :: t').IsChain (· < ·) := ht ▸ q.isChain
     have hlast_b : p.last < b :=
       hch.rel_getLast_head_of_append p.ne_nil (List.cons_ne_nil _ _)
     have hbt : (b :: t').IsChain (· < ·) := hch.right_of_append
@@ -220,7 +236,7 @@ surjective. -/
 theorem lastPseudoEpimorphism_surjective (r₀ : W) :
     Function.Surjective (lastPseudoEpimorphism r₀) := fun u ↦ by
   obtain ⟨q, _, hq⟩ := exists_map_eq_of_map_le (lastPseudoEpimorphism r₀)
-    (show lastPseudoEpimorphism r₀ root ≤ u from u.2)
+    (show lastPseudoEpimorphism r₀ root ≤ u from u.property)
   exact ⟨q, hq⟩
 
 end PartialOrderBase
@@ -260,7 +276,7 @@ if and only if `q.last` forces `φ` under `V`. -/
   rw [← Order.TreeUnravel.coe_lastIci q, ← forces_subtype_Ici_iff V r₀ q.lastIci φ,
     ← Order.TreeUnravel.lastPseudoEpimorphism_apply r₀ q,
     ← forces_comap_iff (Order.TreeUnravel.lastPseudoEpimorphism r₀)
-      (fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p)) q φ]
+      (fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p)) q φ]
   rfl
 
 /-- At the root `[r₀]` of `Order.TreeUnravel W r₀`, forcing under `unravelValuation V r₀`
@@ -279,7 +295,7 @@ theorem KripkeValidOn.of_treeUnravel {φ : IntFormula P}
       (Order.TreeUnravel.lastPseudoEpimorphism r₀)
       (Order.TreeUnravel.lastPseudoEpimorphism_surjective r₀) (h r₀)
   exact (forces_subtype_Ici_iff V r₀ ⟨r₀, le_rfl⟩ φ).mp
-    (hici (fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.mono_coe _⟩ (V p)) ⟨r₀, le_rfl⟩)
+    (hici (fun p ↦ UpperSet.comap ⟨Subtype.val, Subtype.val_monotone _⟩ (V p)) ⟨r₀, le_rfl⟩)
 
 end TreeUnravelPartialOrder
 

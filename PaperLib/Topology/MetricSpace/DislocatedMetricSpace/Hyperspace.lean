@@ -72,6 +72,9 @@ All declarations reside in `namespace PaperLib.DislocatedMetric`:
   partial metric spaces*, Topology Appl. 159 (2012), 3234–3242, doi:10.1016/j.topol.2012.06.012.
 * E. Karapınar and P. Salimi, *Dislocated metric space to metric spaces with some fixed point
   theorems*, Fixed Point Theory Appl. 2013 (2013), 222, doi:10.1186/1687-1812-2013-222.
+* Talat Nazir, Sergei Silvestrov, *Generalized Iterated Function System and Common Attractors of
+  Generalized Hutchinson Operators in Dislocated Metric Spaces*, arXiv:2306.00729 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -470,7 +473,7 @@ theorem IsDislocatedMetric.ptSetDist_mono_right {δ : X → X → ℝ} (hd : IsD
 theorem ptSetDist_dist_eq_infDist [MetricSpace X] (x : X) {A : Set X} (hA : A.Nonempty) :
     ptSetDist (dist : X → X → ℝ) x A = Metric.infDist x A := by
   rw [ptSetDist_def]
-  exact (Metric.isGLB_infDist (x := x) hA).csInf_eq (hA.image _)
+  exact (Metric.isGLB_infDist (x := x) hA).sInf_eq
 
 /-- Directional excess $\sigma_\delta(A, B) = \sup_{a \in A} \delta(a, B)$ in $(X, \delta)$. -/
 @[expose]

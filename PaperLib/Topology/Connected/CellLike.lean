@@ -3,6 +3,8 @@ module
 public import PaperLib.Topology.Connected.Continuum
 public import PaperLib.Topology.InfiniteDimensionalManifolds.AbsoluteRetract
 public import Mathlib.Analysis.Convex.Contractible
+public import Mathlib.Topology.TietzeExtension
+public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.JordanCurve.Basic
 
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
@@ -11,23 +13,23 @@ import TauCeti.Topology.Circle.Arc
 /-!
 # Absolute Neighborhood Retracts for Normal Spaces and Cell-Like Spaces and Maps
 
-This module develops absolute retracts and absolute neighborhood retracts for normal spaces
-(`TopologicalSpace.IsAbsoluteRetractForNormal`, `TopologicalSpace.IsANRForNormal`), cell-like
-compact metrizable spaces, subsets, and maps (`TopologicalSpace.IsCellLikeSpace`,
+This module develops absolute neighborhood retracts for normal spaces
+(`TopologicalSpace.IsANRForNormal`, extending Mathlib's `TietzeExtension`), cell-like compact
+metrizable spaces, subsets, and maps (`TopologicalSpace.IsCellLikeSpace`,
 `TopologicalSpace.IsCellLikeSet`, `TopologicalSpace.IsCellLikeMap`) via neighborhood nullhomotopy
-in `TopologicalSpace.HilbertCube`, ANR embedding independence, contractibility and connectedness
-properties, non-cell-likeness of `Circle` and `UnitAddCircle` (reusing
-`Circle.not_contractibleSpace` from
+using `ContinuousMap.codRestrict` into `TopologicalSpace.HilbertCube`, ANR embedding independence,
+contractibility and connectedness properties, non-cell-likeness of `Circle` and `UnitAddCircle`
+(reusing `Circle.not_contractibleSpace` from
 `TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected`), and cell-likeness of closed
 connected proper subsets of `Circle` and of Jordan curves (`TauCeti.IsJordanCurve`).
 
 ## Main declarations
 
-- `IsAbsoluteRetractForNormal`, `IsANRForNormal`, `isAbsoluteRetractForNormal_iff_tietzeExtension`,
-  `IsAbsoluteRetractForNormal.isANRForNormal`, `IsANRForNormal.of_isOpen`,
-  `IsANRForNormal.of_retract`, `IsANRForNormal.prod`: AR/ANR theory for normal spaces.
-- `codRestrictContinuousMap`, `IsCellLikeSpace`, `IsCellLikeSet`, `IsCellLikeMap`: corestricted
-  continuous maps and cell-like spaces, subsets, and maps.
+- `IsANRForNormal`, `IsANRForNormal.of_tietzeExtension`, `IsANRForNormal.of_isOpen`,
+  `IsANRForNormal.of_retract`, `IsANRForNormal.prod`, `not_tietzeExtension_bool`: ANR theory for
+  normal spaces and bridge from `TietzeExtension`.
+- `IsCellLikeSpace`, `IsCellLikeSet`, `IsCellLikeMap`: cell-like spaces, subsets, and maps via
+  `ContinuousMap.codRestrict`.
 - `forall_open_nullhomotopic_of_isClosedEmbedding_anr`, `isCellLikeSpace_iff_of_isEmbedding_anr`,
   `isCellLikeSpace_iff_contractibleSpace_of_anr`, `IsCellLikeSpace.connectedSpace`,
   `IsCellLikeMap.isMonotoneSurjection`: ANR embedding independence, contractibility equivalence on
@@ -49,44 +51,21 @@ universe u
 
 section ANRForNormal
 
-/-- A topological space `M` in universe `u` is an *absolute retract for normal spaces* if every
-continuous map `f : C(A, M)` on a closed subset `A` of a normal space `Z` in `Type u` extends to a
-continuous map `F : C(Z, M)`. -/
-def IsAbsoluteRetractForNormal (M : Type u) [TopologicalSpace M] : Prop :=
-  ∀ (Z : Type u) [TopologicalSpace Z] [NormalSpace Z] (A : Set Z),
-    IsClosed A → ∀ f : C(A, M), ∃ F : C(Z, M), F.restrict A = f
-
-lemma isAbsoluteRetractForNormal_def (M : Type u) [TopologicalSpace M] :
-    IsAbsoluteRetractForNormal M =
-      (∀ (Z : Type u) [TopologicalSpace Z] [NormalSpace Z] (A : Set Z),
-        IsClosed A → ∀ f : C(A, M), ∃ F : C(Z, M), F.restrict A = f) := rfl
-
-@[simp, grind =]
-lemma isAbsoluteRetractForNormal_iff {M : Type u} [TopologicalSpace M] :
-    IsAbsoluteRetractForNormal M ↔
-      ∀ (Z : Type u) [TopologicalSpace Z] [NormalSpace Z] (A : Set Z),
-        IsClosed A → ∀ f : C(A, M), ∃ F : C(Z, M), F.restrict A = f := Iff.rfl
-
-/-- `IsAbsoluteRetractForNormal M` is equivalent to `TietzeExtension.{u, u} M`. -/
-theorem isAbsoluteRetractForNormal_iff_tietzeExtension {M : Type u} [TopologicalSpace M] :
-    IsAbsoluteRetractForNormal M ↔ TietzeExtension.{u, u} M :=
-  ⟨fun h ↦ ⟨fun s hs f ↦ h _ s hs f⟩,
-    fun h Z _ _ A hA f ↦ @ContinuousMap.exists_restrict_eq Z _ _ A M _ h hA f⟩
-
 /-- A topological space `M` in universe `u` is an *absolute neighborhood retract for normal spaces*
 if every continuous map `f : C(A, M)` on a closed subset `A` of a normal space `Z` in `Type u`
 extends to `F : C(U, M)` on some open neighborhood `U ⊇ A` in `Z`. -/
 def IsANRForNormal (M : Type u) [TopologicalSpace M] : Prop :=
   ∀ (Z : Type u) [TopologicalSpace Z] [NormalSpace Z] (A : Set Z),
     IsClosed A → ∀ f : C(A, M),
-      ∃ U : Set Z, IsOpen U ∧ ∃ (hAU : A ⊆ U) (F : C(U, M)), ∀ a : A, F ⟨a.1, hAU a.2⟩ = f a
+      ∃ U : Set Z, IsOpen U ∧
+          ∃ (hAU : A ⊆ U) (F : C(U, M)), ∀ a : A, F ⟨a.val, hAU a.property⟩ = f a
 
 lemma isANRForNormal_def (M : Type u) [TopologicalSpace M] :
     IsANRForNormal M =
       (∀ (Z : Type u) [TopologicalSpace Z] [NormalSpace Z] (A : Set Z),
         IsClosed A → ∀ f : C(A, M),
           ∃ U : Set Z, IsOpen U ∧ ∃ (hAU : A ⊆ U) (F : C(U, M)),
-            ∀ a : A, F ⟨a.1, hAU a.2⟩ = f a) := rfl
+            ∀ a : A, F ⟨a.val, hAU a.property⟩ = f a) := rfl
 
 @[simp, grind =]
 lemma isANRForNormal_iff {M : Type u} [TopologicalSpace M] :
@@ -94,14 +73,14 @@ lemma isANRForNormal_iff {M : Type u} [TopologicalSpace M] :
       ∀ (Z : Type u) [TopologicalSpace Z] [NormalSpace Z] (A : Set Z),
         IsClosed A → ∀ f : C(A, M),
           ∃ U : Set Z, IsOpen U ∧ ∃ (hAU : A ⊆ U) (F : C(U, M)),
-            ∀ a : A, F ⟨a.1, hAU a.2⟩ = f a := Iff.rfl
+            ∀ a : A, F ⟨a.val, hAU a.property⟩ = f a := Iff.rfl
 
-/-- Every absolute retract for normal spaces is an absolute neighborhood retract for normal spaces.
--/
-theorem IsAbsoluteRetractForNormal.isANRForNormal {M : Type u} [TopologicalSpace M]
-    (hM : IsAbsoluteRetractForNormal M) : IsANRForNormal M := by
+/-- Every space satisfying `TietzeExtension` (an absolute retract for normal spaces) is an absolute
+neighborhood retract for normal spaces. -/
+theorem IsANRForNormal.of_tietzeExtension {M : Type u} [TopologicalSpace M]
+    [TietzeExtension.{u, u} M] : IsANRForNormal M := by
   intro Z _ _ A hA f
-  obtain ⟨F, hF⟩ := hM Z A hA f
+  obtain ⟨F, hF⟩ := TietzeExtension.exists_restrict_eq' A hA f
   exact ⟨univ, isOpen_univ, subset_univ A, F.restrict univ, fun a ↦ congr($(hF) a)⟩
 
 /-- Open subspaces of absolute neighborhood retracts for normal spaces are absolute neighborhood
@@ -109,7 +88,7 @@ retracts for normal spaces. -/
 theorem IsANRForNormal.of_isOpen {M : Type u} [TopologicalSpace M] (hM : IsANRForNormal M)
     {W : Set M} (hW : IsOpen W) : IsANRForNormal W := by
   intro Z _ _ A hA f
-  let incl : C(W, M) := ⟨Subtype.val, continuous_subtype_val⟩
+  let incl : C(W, M) := ⟨Subtype.val, continuous_subtypeVal⟩
   obtain ⟨U₀, hU₀_open, hAU₀, F₀, hF₀⟩ := hM Z A hA (incl.comp f)
   obtain ⟨W', hW'_open, hW'_eq⟩ := isOpen_induced_iff.mp (hW.preimage F₀.continuous)
   have hmem_W : ∀ {z : Z} (hz₀ : z ∈ U₀), z ∈ W' ↔ F₀ ⟨z, hz₀⟩ ∈ W := fun {z} hz₀ ↦ by
@@ -118,10 +97,11 @@ theorem IsANRForNormal.of_isOpen {M : Type u} [TopologicalSpace M] (hM : IsANRFo
   have hAU : A ⊆ U := fun z hz ↦
     ⟨hAU₀ hz, (hmem_W (hAU₀ hz)).mpr <| by
       have hval := hF₀ ⟨z, hz⟩
-      simpa using hval.symm ▸ (f ⟨z, hz⟩).2⟩
+      simpa using hval.symm ▸ (f ⟨z, hz⟩).property⟩
   refine ⟨U, hU₀_open.inter hW'_open, hAU,
-    ⟨fun u ↦ ⟨F₀ ⟨u.1, u.2.1⟩, (hmem_W u.2.1).mp u.2.2⟩,
-      (F₀.continuous.comp (continuous_subtype_val.subtype_mk fun u : U ↦ u.2.1)).subtype_mk _⟩,
+    ⟨fun u ↦ ⟨F₀ ⟨u.val, u.property.1⟩, (hmem_W u.property.1).mp u.property.2⟩,
+      (F₀.continuous.comp (continuous_subtypeVal.subtype_mk fun u : U ↦ u.property.1)).subtype_mk
+          _⟩,
     fun a ↦ Subtype.ext (hF₀ a)⟩
 
 /-- Retracts (in the same universe) of absolute neighborhood retracts for normal spaces are
@@ -142,53 +122,45 @@ theorem IsANRForNormal.prod {M₁ M₂ : Type u} [TopologicalSpace M₁] [Topolo
   obtain ⟨U₁, hU₁_open, hAU₁, F₁, hF₁⟩ := h₁ Z A hA (ContinuousMap.fst.comp f)
   obtain ⟨U₂, hU₂_open, hAU₂, F₂, hF₂⟩ := h₂ Z A hA (ContinuousMap.snd.comp f)
   let U : Set Z := U₁ ∩ U₂
-  let j₁ : C(U, U₁) := ⟨fun u ↦ ⟨u.1, u.2.1⟩, continuous_subtype_val.subtype_mk _⟩
-  let j₂ : C(U, U₂) := ⟨fun u ↦ ⟨u.1, u.2.2⟩, continuous_subtype_val.subtype_mk _⟩
+  let j₁ : C(U, U₁) := ⟨fun u ↦ ⟨u.val, u.property.1⟩, continuous_subtypeVal.subtype_mk _⟩
+  let j₂ : C(U, U₂) := ⟨fun u ↦ ⟨u.val, u.property.2⟩, continuous_subtypeVal.subtype_mk _⟩
   exact ⟨U, hU₁_open.inter hU₂_open, subset_inter hAU₁ hAU₂, (F₁.comp j₁).prodMk (F₂.comp j₂),
     fun a ↦ Prod.ext (hF₁ a) (hF₂ a)⟩
 
-/-- `ℝ` is an absolute retract for normal spaces. -/
-theorem isAbsoluteRetractForNormal_real : IsAbsoluteRetractForNormal ℝ :=
-  isAbsoluteRetractForNormal_iff_tietzeExtension.mpr inferInstance
-
 /-- `ℝ` is an absolute neighborhood retract for normal spaces. -/
 theorem isANRForNormal_real : IsANRForNormal ℝ :=
-  isAbsoluteRetractForNormal_real.isANRForNormal
-
-/-- `HilbertCube` is an absolute retract for normal spaces. -/
-theorem isAbsoluteRetractForNormal_hilbertCube : IsAbsoluteRetractForNormal HilbertCube := by
-  have : TietzeExtension.{0, 0} HilbertCube := tietzeExtension_hilbertCube
-  exact isAbsoluteRetractForNormal_iff_tietzeExtension.mpr inferInstance
+  IsANRForNormal.of_tietzeExtension
 
 /-- `HilbertCube` is an absolute neighborhood retract for normal spaces. -/
-theorem isANRForNormal_hilbertCube : IsANRForNormal HilbertCube :=
-  isAbsoluteRetractForNormal_hilbertCube.isANRForNormal
+theorem isANRForNormal_hilbertCube : IsANRForNormal HilbertCube := by
+  have : TietzeExtension.{0, 0} HilbertCube := tietzeExtension_hilbertCube
+  exact IsANRForNormal.of_tietzeExtension
 
 /-- The complex unit circle `Circle` is an absolute neighborhood retract for normal spaces. -/
 theorem isANRForNormal_circle : IsANRForNormal Circle := by
   let eP : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
   let e_nz : {z : ℂ // z ≠ 0} ≃ₜ ({(0 : ℝ × ℝ)}ᶜ : Set (ℝ × ℝ)) :=
-    { toFun := fun z ↦ ⟨eP z.1, fun h ↦ z.2 (eP.map_eq_zero_iff.mp h)⟩
-      invFun := fun p ↦ ⟨eP.symm p.1, fun h ↦ p.2 (eP.symm.map_eq_zero_iff.mp h)⟩
-      left_inv := fun z ↦ Subtype.ext (eP.symm_apply_apply z.1)
-      right_inv := fun p ↦ Subtype.ext (eP.apply_symm_apply p.1)
-      continuous_toFun := (eP.continuous.comp continuous_subtype_val).subtype_mk _
-      continuous_invFun := (eP.symm.continuous.comp continuous_subtype_val).subtype_mk _ }
+    { toFun := fun z ↦ ⟨eP z.val, fun h ↦ z.property (eP.map_eq_zero_iff.mp h)⟩
+      invFun := fun p ↦ ⟨eP.symm p.val, fun h ↦ p.property (eP.symm.map_eq_zero_iff.mp h)⟩
+      left_inv := fun z ↦ Subtype.ext (eP.symm_apply_apply z.val)
+      right_inv := fun p ↦ Subtype.ext (eP.apply_symm_apply p.val)
+      continuous_toFun := (eP.continuous.comp continuous_subtypeVal).subtype_mk _
+      continuous_invFun := (eP.symm.continuous.comp continuous_subtypeVal).subtype_mk _ }
   have hanr_compl : IsANRForNormal {z : ℂ // z ≠ 0} :=
     ((isANRForNormal_real.prod isANRForNormal_real).of_isOpen
       isClosed_singleton.isOpen_compl).of_retract (IsRetract.of_homeomorph e_nz)
-  have hmem_sphere : ∀ z : {z : ℂ // z ≠ 0}, z.1 / ‖z.1‖ ∈ Submonoid.unitSphere ℂ := fun z ↦ by
-    change z.1 / ‖z.1‖ ∈ Metric.sphere (0 : ℂ) 1
+  have hmem_sphere : ∀ z : {z : ℂ // z ≠ 0}, z.val / ‖z.val‖ ∈ Submonoid.unitSphere ℂ := fun z ↦ by
+    change z.val / ‖z.val‖ ∈ Metric.sphere (0 : ℂ) 1
     rw [mem_sphere_zero_iff_norm, norm_div, Complex.norm_real,
-      Real.norm_of_nonneg (norm_nonneg _), div_self (norm_ne_zero_iff.mpr z.2)]
-  have hcont_div : Continuous (fun z : {z : ℂ // z ≠ 0} ↦ z.1 / (‖z.1‖ : ℂ)) :=
-    continuous_subtype_val.div
-      (Complex.continuous_ofReal.comp (continuous_norm.comp continuous_subtype_val))
-      fun z ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr z.2)
-  let rC : C({z : ℂ // z ≠ 0}, Circle) := ⟨fun z ↦ ⟨z.1 / ‖z.1‖, hmem_sphere z⟩,
+      Real.norm_of_nonneg (norm_nonneg _), div_self (norm_ne_zero_iff.mpr z.property)]
+  have hcont_div : Continuous (fun z : {z : ℂ // z ≠ 0} ↦ z.val / (‖z.val‖ : ℂ)) :=
+    continuous_subtypeVal.div
+      (Complex.continuous_ofReal.comp (continuous_norm.comp continuous_subtypeVal))
+      fun z ↦ Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr z.property)
+  let rC : C({z : ℂ // z ≠ 0}, Circle) := ⟨fun z ↦ ⟨z.val / ‖z.val‖, hmem_sphere z⟩,
     hcont_div.subtype_mk hmem_sphere⟩
   let iC : C(Circle, {z : ℂ // z ≠ 0}) :=
-    ⟨fun z ↦ ⟨z.1, z.coe_ne_zero⟩, continuous_subtype_val.subtype_mk _⟩
+    ⟨fun z ↦ ⟨z.val, z.coe_ne_zero⟩, continuous_subtypeVal.subtype_mk _⟩
   refine hanr_compl.of_retract ⟨iC, rC, ContinuousMap.ext fun z ↦ Subtype.ext ?_⟩
   change (z : ℂ) / ‖(z : ℂ)‖ = z
   rw [z.norm_coe, Complex.ofReal_one, div_one]
@@ -199,8 +171,9 @@ theorem isANRForNormal_unitAddCircle : IsANRForNormal UnitAddCircle :=
   isANRForNormal_circle.of_retract
     (IsRetract.of_homeomorph (AddCircle.homeomorphCircle one_ne_zero))
 
-/-- Discrete `Bool` is not an absolute retract for normal spaces. -/
-theorem not_isAbsoluteRetractForNormal_bool : ¬ IsAbsoluteRetractForNormal Bool := by
+/-- Discrete `Bool` does not satisfy `TietzeExtension` (is not an absolute retract for normal
+spaces). -/
+theorem not_tietzeExtension_bool : ¬ TietzeExtension.{0, 0} Bool := by
   intro h
   let A : Set unitInterval := {0, 1}
   have hA : IsClosed A := isClosed_singleton.union isClosed_singleton
@@ -213,30 +186,20 @@ theorem not_isAbsoluteRetractForNormal_bool : ¬ IsAbsoluteRetractForNormal Bool
       exact hS ▸ isOpen_univ
     · have hS : S = Subtype.val ⁻¹' Iio (1 : unitInterval) := by
         ext ⟨x, hx⟩; rcases hx with rfl | rfl <;> simp [h0, h1, zero_lt_one]
-      exact hS ▸ isOpen_Iio.preimage continuous_subtype_val
+      exact hS ▸ isOpen_Iio.preimage continuous_subtypeVal
     · have hS : S = Subtype.val ⁻¹' Ioi (0 : unitInterval) := by
         ext ⟨x, hx⟩; rcases hx with rfl | rfl <;> simp [h0, h1, zero_lt_one]
-      exact hS ▸ isOpen_Ioi.preimage continuous_subtype_val
+      exact hS ▸ isOpen_Ioi.preimage continuous_subtypeVal
     · have hS : S = ∅ := by
         ext ⟨x, hx⟩; rcases hx with rfl | rfl <;> simp [h0, h1]
       exact hS ▸ isOpen_empty
   let f : C(A, Bool) := ⟨fun a ↦ decide ((a : unitInterval) = 1), continuous_of_discreteTopology⟩
-  obtain ⟨F, hF⟩ := h unitInterval A hA f
+  obtain ⟨F, hF⟩ := TietzeExtension.exists_restrict_eq' A hA f
   have h01 : F 0 = F 1 :=
     TotallyDisconnectedSpace.eq_of_continuous F F.continuous 0 1
   have hf0 : F 0 = false := congr($(hF) ⟨0, Or.inl rfl⟩).trans (by simp [f])
   have hf1 : F 1 = true := congr($(hF) ⟨1, Or.inr rfl⟩).trans (by simp [f])
   exact Bool.false_ne_true (hf0.symm.trans (h01.trans hf1))
-
-/-- Non-vacuity witness for `IsAbsoluteRetractForNormal` on a `[Nontrivial]` space. -/
-theorem exists_nontrivial_isAbsoluteRetractForNormal :
-    ∃ (M : Type) (_ : TopologicalSpace M) (_ : Nontrivial M), IsAbsoluteRetractForNormal M :=
-  ⟨ℝ, inferInstance, inferInstance, isAbsoluteRetractForNormal_real⟩
-
-/-- Non-tautology witness for `IsAbsoluteRetractForNormal` on a `[Nontrivial]` space. -/
-theorem exists_nontrivial_not_isAbsoluteRetractForNormal :
-    ∃ (M : Type) (_ : TopologicalSpace M) (_ : Nontrivial M), ¬ IsAbsoluteRetractForNormal M :=
-  ⟨Bool, inferInstance, inferInstance, not_isAbsoluteRetractForNormal_bool⟩
 
 /-- The compact harmonic sequence `insert 0 {1 / (n + 1) | n : ℕ} ⊆ ℝ` is not an absolute
 neighborhood retract for normal spaces. -/
@@ -258,9 +221,9 @@ theorem not_isANRForNormal_harmonicSeq :
   have hIcc_U : Icc x₁ x₂ ⊆ U := fun t ht ↦ hball <| by
     rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos (hx₁_pos.trans_le ht.1)]
     exact ht.2.trans_lt hn
-  let g : Icc x₁ x₂ → ℝ := fun t ↦ (F ⟨t.1, hIcc_U t.2⟩ : ℝ)
+  let g : Icc x₁ x₂ → ℝ := fun t ↦ (F ⟨t.val, hIcc_U t.property⟩ : ℝ)
   have hg_cont : Continuous g :=
-    continuous_subtype_val.comp (F.continuous.comp (continuous_subtype_val.subtype_mk _))
+    continuous_subtypeVal.comp (F.continuous.comp (continuous_subtypeVal.subtype_mk _))
   have : ConnectedSpace (Icc x₁ x₂) := isConnected_iff_connectedSpace.mp (isConnected_Icc hx₁₂.le)
   have hg_conn : IsConnected (range g) := isConnected_range hg_cont
   have hx₁_mem : x₁ ∈ range g :=
@@ -269,7 +232,7 @@ theorem not_isANRForNormal_harmonicSeq :
     ⟨⟨x₂, right_mem_Icc.mpr hx₁₂.le⟩, congrArg Subtype.val (hF ⟨x₂, hx₂H⟩)⟩
   have hmid_Icc : (x₁ + x₂) / 2 ∈ Icc x₁ x₂ := ⟨by linarith, by linarith⟩
   obtain ⟨t₀, ht₀⟩ := hg_conn.isPreconnected.Icc_subset hx₁_mem hx₂_mem hmid_Icc
-  have hmid_H : (x₁ + x₂) / 2 ∈ H := ht₀ ▸ (F ⟨t₀.1, hIcc_U t₀.2⟩).2
+  have hmid_H : (x₁ + x₂) / 2 ∈ H := ht₀ ▸ (F ⟨t₀.val, hIcc_U t₀.property⟩).property
   rcases hmid_H with hzero | ⟨k, hk⟩
   · linarith
   · have hlt₁ : x₁ < 1 / ((k : ℝ) + 1) := by linarith
@@ -297,50 +260,29 @@ end ANRForNormal
 
 section CellLike
 
-/-- Bundled continuous corestriction `C(X, U)` of `j : X → M` when `Set.range j ⊆ U`. -/
-def codRestrictContinuousMap {X M : Type*} [TopologicalSpace X] [TopologicalSpace M]
-    (j : X → M) (hj : Continuous j) (U : Set M) (hU : range j ⊆ U) : C(X, U) :=
-  ⟨fun x ↦ ⟨j x, hU (mem_range_self x)⟩, hj.subtype_mk fun x ↦ hU (mem_range_self x)⟩
-
-lemma codRestrictContinuousMap_def {X M : Type*} [TopologicalSpace X] [TopologicalSpace M]
-    (j : X → M) (hj : Continuous j) (U : Set M) (hU : range j ⊆ U) :
-    codRestrictContinuousMap j hj U hU =
-      ⟨fun x ↦ ⟨j x, hU (mem_range_self x)⟩, hj.subtype_mk fun x ↦ hU (mem_range_self x)⟩ := rfl
-
-/-- Pointwise evaluation of `codRestrictContinuousMap j hj U hU` at `x : X`. -/
-@[grind =]
-lemma codRestrictContinuousMap_apply {X M : Type*} [TopologicalSpace X] [TopologicalSpace M]
-    (j : X → M) (hj : Continuous j) (U : Set M) (hU : range j ⊆ U) (x : X) :
-    codRestrictContinuousMap j hj U hU x = ⟨j x, hU (mem_range_self x)⟩ := rfl
-
-@[simp, grind =]
-lemma coe_codRestrictContinuousMap_apply {X M : Type*} [TopologicalSpace X] [TopologicalSpace M]
-    (j : X → M) (hj : Continuous j) (U : Set M) (hU : range j ⊆ U) (x : X) :
-    ((codRestrictContinuousMap j hj U hU x : U) : M) = j x := rfl
-
 /-- A topological space `X` is *cell-like* if `X` is nonempty, compact, and metrizable, and admits
-a topological embedding `j : X → HilbertCube` that is nullhomotopic in every open neighborhood
-`U ⊇ range j` in `HilbertCube`. -/
+a topological embedding `j : C(X, HilbertCube)` that is nullhomotopic in every open neighborhood
+`U` containing `range j` in `HilbertCube`. -/
 def IsCellLikeSpace (X : Type*) [TopologicalSpace X] : Prop :=
   Nonempty X ∧ CompactSpace X ∧ MetrizableSpace X ∧
-    ∃ (j : X → HilbertCube) (hj : IsEmbedding j),
-      ∀ (U : Set HilbertCube), IsOpen U → ∀ (hU : range j ⊆ U),
-        (codRestrictContinuousMap j hj.continuous U hU).Nullhomotopic
+    ∃ (j : C(X, HilbertCube)), IsEmbedding j ∧
+      ∀ (U : Set HilbertCube), IsOpen U → ∀ (hU : ∀ x, j x ∈ U),
+        (j.codRestrict U hU).Nullhomotopic
 
 lemma isCellLikeSpace_def (X : Type*) [TopologicalSpace X] :
     IsCellLikeSpace X =
       (Nonempty X ∧ CompactSpace X ∧ MetrizableSpace X ∧
-        ∃ (j : X → HilbertCube) (hj : IsEmbedding j),
-          ∀ (U : Set HilbertCube), IsOpen U → ∀ (hU : range j ⊆ U),
-            (codRestrictContinuousMap j hj.continuous U hU).Nullhomotopic) := rfl
+        ∃ (j : C(X, HilbertCube)), IsEmbedding j ∧
+          ∀ (U : Set HilbertCube), IsOpen U → ∀ (hU : ∀ x, j x ∈ U),
+            (j.codRestrict U hU).Nullhomotopic) := rfl
 
 @[simp, grind =]
 lemma isCellLikeSpace_iff {X : Type*} [TopologicalSpace X] :
     IsCellLikeSpace X ↔
       Nonempty X ∧ CompactSpace X ∧ MetrizableSpace X ∧
-        ∃ (j : X → HilbertCube) (hj : IsEmbedding j),
-          ∀ (U : Set HilbertCube), IsOpen U → ∀ (hU : range j ⊆ U),
-            (codRestrictContinuousMap j hj.continuous U hU).Nullhomotopic := Iff.rfl
+        ∃ (j : C(X, HilbertCube)), IsEmbedding j ∧
+          ∀ (U : Set HilbertCube), IsOpen U → ∀ (hU : ∀ x, j x ∈ U),
+            (j.codRestrict U hU).Nullhomotopic := Iff.rfl
 
 /-- A subset `K ⊆ X` is a *cell-like subset* if the subspace `K` is a cell-like space. -/
 def IsCellLikeSet {X : Type*} [TopologicalSpace X] (K : Set X) : Prop := IsCellLikeSpace K
@@ -370,51 +312,56 @@ lemma isCellLikeMap_iff {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y] 
 continuous map into an absolute neighborhood retract `M₂` for normal spaces in the same universe. -/
 theorem forall_open_nullhomotopic_of_isClosedEmbedding_anr {X : Type*} {M₁ M₂ : Type u}
     [TopologicalSpace X] [TopologicalSpace M₁] [TopologicalSpace M₂] [NormalSpace M₁]
-    (hM₂ : IsANRForNormal M₂) {j₁ : X → M₁} (hj₁ : IsClosedEmbedding j₁)
-    {j₂ : X → M₂} (hj₂ : Continuous j₂)
-    (h₁ : ∀ (U₁ : Set M₁), IsOpen U₁ → ∀ (hU₁ : range j₁ ⊆ U₁),
-      (codRestrictContinuousMap j₁ hj₁.continuous U₁ hU₁).Nullhomotopic)
-    (U₂ : Set M₂) (hU₂_open : IsOpen U₂) (hU₂ : range j₂ ⊆ U₂) :
-    (codRestrictContinuousMap j₂ hj₂ U₂ hU₂).Nullhomotopic := by
+    (hM₂ : IsANRForNormal M₂) {j₁ : C(X, M₁)} (hj₁ : IsClosedEmbedding j₁)
+    (j₂ : C(X, M₂))
+    (h₁ : ∀ (U₁ : Set M₁), IsOpen U₁ → ∀ (hU₁ : ∀ x, j₁ x ∈ U₁),
+      (j₁.codRestrict U₁ hU₁).Nullhomotopic)
+    (U₂ : Set M₂) (hU₂_open : IsOpen U₂) (hU₂ : ∀ x, j₂ x ∈ U₂) :
+    (j₂.codRestrict U₂ hU₂).Nullhomotopic := by
   let e₁ : X ≃ₜ range j₁ := hj₁.isEmbedding.toHomeomorph
-  let f₀ : C(range j₁, U₂) := (codRestrictContinuousMap j₂ hj₂ U₂ hU₂).comp e₁.symm
+  let f₀ : C(range j₁, U₂) := (j₂.codRestrict U₂ hU₂).comp e₁.symm.toContinuousMap
   obtain ⟨U₁, hU₁_open, hrange₁_sub, F, hF_rest⟩ :=
     (hM₂.of_isOpen hU₂_open) M₁ (range j₁) hj₁.isClosed_range f₀
-  obtain ⟨c, hc⟩ := h₁ U₁ hU₁_open hrange₁_sub
+  have hU₁ : ∀ x, j₁ x ∈ U₁ := fun x ↦ hrange₁_sub (mem_range_self x)
+  obtain ⟨c, hc⟩ := h₁ U₁ hU₁_open hU₁
   refine ⟨F c, ?_⟩
   have hcomp := (ContinuousMap.Homotopic.refl F).comp hc
   rw [ContinuousMap.comp_const] at hcomp
   refine ContinuousMap.Homotopic.trans ?_ hcomp
-  suffices heq : codRestrictContinuousMap j₂ hj₂ U₂ hU₂ =
-      F.comp (codRestrictContinuousMap j₁ hj₁.continuous U₁ hrange₁_sub) by rw [heq]
+  suffices heq : j₂.codRestrict U₂ hU₂ = F.comp (j₁.codRestrict U₁ hU₁) by rw [heq]
   ext1 x
-  have hF_x : F (codRestrictContinuousMap j₁ hj₁.continuous U₁ hrange₁_sub x) =
-      f₀ ⟨j₁ x, mem_range_self x⟩ := hF_rest ⟨j₁ x, mem_range_self x⟩
+  have hF_x : F (j₁.codRestrict U₁ hU₁ x) =
+      f₀ ⟨j₁ x, mem_range_self x⟩ := by
+    have hpt : j₁.codRestrict U₁ hU₁ x = ⟨j₁ x, hrange₁_sub (mem_range_self x)⟩ :=
+      Subtype.ext (ContinuousMap.coe_codRestrict_apply j₁ U₁ hU₁ x)
+    rw [hpt]
+    exact hF_rest ⟨j₁ x, mem_range_self x⟩
   rw [ContinuousMap.comp_apply, hF_x]
   apply Subtype.ext
-  simp only [f₀, ContinuousMap.comp_apply, coe_codRestrictContinuousMap_apply,
-    ContinuousMap.coe_ofClass]
+  simp only [f₀, ContinuousMap.comp_apply, ContinuousMap.coe_codRestrict_apply,
+    Homeomorph.coe_toContinuousMap]
   exact congrArg j₂ (e₁.symm_apply_apply x).symm
 
 /-- **ANR Embedding Independence of Cell-Like Spaces**: for any nonempty compact metrizable `X` in
-`Type` and any embedding `j : X → M` into a normal Hausdorff `IsANRForNormal M` in `Type`, `X` is
+`Type` and any embedding `j : C(X, M)` into a normal Hausdorff `IsANRForNormal M` in `Type`, `X` is
 cell-like if and only if `j` is nullhomotopic in every open neighborhood of `range j` in `M`. -/
 theorem isCellLikeSpace_iff_of_isEmbedding_anr {X M : Type} [TopologicalSpace X]
     [TopologicalSpace M] [NormalSpace M] [T2Space M]
     [Nonempty X] [CompactSpace X] [MetrizableSpace X]
-    (hM : IsANRForNormal M) {j : X → M} (hj : IsEmbedding j) :
+    (hM : IsANRForNormal M) {j : C(X, M)} (hj : IsEmbedding j) :
     IsCellLikeSpace X ↔
-      ∀ (U : Set M), IsOpen U → ∀ (hU : range j ⊆ U),
-        (codRestrictContinuousMap j hj.continuous U hU).Nullhomotopic := by
+      ∀ (U : Set M), IsOpen U → ∀ (hU : ∀ x, j x ∈ U),
+        (j.codRestrict U hU).Nullhomotopic := by
   let : MetricSpace X := metrizableSpaceMetric X
-  have hj_closed : IsClosedEmbedding j := hj.continuous.isClosedEmbedding hj.injective
+  have hj_closed : IsClosedEmbedding j := j.continuous.isClosedEmbedding hj.injective
   refine ⟨fun ⟨_, _, _, jQ, hjQ, hQ⟩ U hU_open hU ↦ ?_, fun h ↦ ?_⟩
   · exact forall_open_nullhomotopic_of_isClosedEmbedding_anr hM
-      (hjQ.continuous.isClosedEmbedding hjQ.injective) hj.continuous hQ U hU_open hU
+      (jQ.continuous.isClosedEmbedding hjQ.injective) j hQ U hU_open hU
   · obtain ⟨jQ, hjQ⟩ := exists_isEmbedding_hilbertCube X
-    exact ⟨inferInstance, inferInstance, ‹MetrizableSpace X›, jQ, hjQ, fun U hU_open hU ↦
+    let jQc : C(X, HilbertCube) := ⟨jQ, hjQ.continuous⟩
+    exact ⟨inferInstance, inferInstance, ‹MetrizableSpace X›, jQc, hjQ, fun U hU_open hU ↦
       forall_open_nullhomotopic_of_isClosedEmbedding_anr isANRForNormal_hilbertCube
-        hj_closed hjQ.continuous h U hU_open hU⟩
+        hj_closed jQc h U hU_open hU⟩
 
 /-- Every cell-like topological space is nonempty. -/
 theorem IsCellLikeSpace.nonempty {X : Type*} [TopologicalSpace X] (h : IsCellLikeSpace X) :
@@ -444,13 +391,17 @@ private lemma isCellLikeSpace_imp_of_homeomorph {A B : Type*} [TopologicalSpace 
   have : MetrizableSpace A := hmet
   have : Nonempty B := Nonempty.map h inferInstance
   have : CompactSpace B := h.compactSpace
-  refine ⟨inferInstance, inferInstance, h.symm.isEmbedding.metrizableSpace, j ∘ h.symm,
-    hj.comp h.symm.isEmbedding, fun U hU_open hU ↦ ?_⟩
-  have hrange : range j ⊆ U := by rwa [range_comp, h.symm.surjective.range_eq, image_univ] at hU
+  refine ⟨inferInstance, inferInstance, h.symm.isEmbedding.metrizableSpace,
+    j.comp h.symm.toContinuousMap, hj.comp h.symm.isEmbedding, fun U hU_open hU ↦ ?_⟩
+  have hrange : ∀ a, j a ∈ U := fun a ↦ by simpa using hU (h a)
   obtain ⟨c, hc⟩ := hnull U hU_open hrange
-  have hcomp_hom := hc.comp (ContinuousMap.Homotopic.refl (h.symm : C(B, A)))
+  have hcomp_hom := hc.comp (ContinuousMap.Homotopic.refl h.symm.toContinuousMap)
   rw [ContinuousMap.const_comp] at hcomp_hom
-  exact ⟨c, hcomp_hom⟩
+  have heq : (j.comp h.symm.toContinuousMap).codRestrict U hU =
+      (j.codRestrict U hrange).comp h.symm.toContinuousMap := by
+    ext x
+    simp
+  exact ⟨c, heq ▸ hcomp_hom⟩
 
 /-- Homeomorphism invariance of `TopologicalSpace.IsCellLikeSpace`. -/
 theorem _root_.Homeomorph.isCellLikeSpace_iff {X Y : Type*} [TopologicalSpace X]
@@ -462,9 +413,9 @@ theorem IsCellLikeSpace.of_contractibleSpace {X : Type*} [TopologicalSpace X]
     [CompactSpace X] [MetrizableSpace X] [ContractibleSpace X] : IsCellLikeSpace X := by
   let : MetricSpace X := metrizableSpaceMetric X
   obtain ⟨j, hj⟩ := exists_isEmbedding_hilbertCube X
-  refine ⟨inferInstance, inferInstance, ‹MetrizableSpace X›, j, hj, fun U _ hU ↦ ?_⟩
-  simpa only [ContinuousMap.comp_id] using
-    (id_nullhomotopic X).comp_right (codRestrictContinuousMap j hj.continuous U hU)
+  let jc : C(X, HilbertCube) := ⟨j, hj.continuous⟩
+  refine ⟨inferInstance, inferInstance, ‹MetrizableSpace X›, jc, hj, fun U _ hU ↦ ?_⟩
+  simpa only [ContinuousMap.comp_id] using (id_nullhomotopic X).comp_right (jc.codRestrict U hU)
 
 /-- A compact metrizable absolute neighborhood retract `X` in `Type` is cell-like if and only if
 `X` is contractible. -/
@@ -473,14 +424,16 @@ theorem isCellLikeSpace_iff_contractibleSpace_of_anr {X : Type} [TopologicalSpac
     IsCellLikeSpace X ↔ ContractibleSpace X := by
   refine ⟨fun h ↦ ?_, fun _ ↦ IsCellLikeSpace.of_contractibleSpace⟩
   have : Nonempty X := h.nonempty
-  let : MetricSpace X := metrizableSpaceMetric X
+  have : NormalSpace X := letI := metrizableSpaceMetric X; inferInstance
+  have : T2Space X := letI := metrizableSpaceMetric X; inferInstance
   obtain ⟨c, hc⟩ :=
-    (isCellLikeSpace_iff_of_isEmbedding_anr hX IsEmbedding.id).mp h univ isOpen_univ (subset_univ _)
+    (isCellLikeSpace_iff_of_isEmbedding_anr hX (j := ContinuousMap.id X) IsEmbedding.id).mp
+      h univ isOpen_univ (fun _ ↦ trivial)
   rw [contractible_iff_id_nullhomotopic]
-  let e_univ : (univ : Set X) ≃ₜ X := Homeomorph.Set.univ X
-  have hcomp := (ContinuousMap.Homotopic.refl (e_univ : C(univ, X))).comp hc
-  rw [ContinuousMap.comp_const] at hcomp
-  exact ⟨c.1, hcomp⟩
+  have hcomp := (ContinuousMap.Homotopic.refl (ContinuousMap.subtypeVal univ)).comp hc
+  rw [ContinuousMap.subtypeVal_comp_codRestrict (ContinuousMap.id X) univ (fun _ ↦ trivial),
+    ContinuousMap.comp_const] at hcomp
+  exact ⟨c.val, hcomp⟩
 
 /-- Every cell-like space is connected (`ConnectedSpace`). -/
 theorem IsCellLikeSpace.connectedSpace {X : Type*} [TopologicalSpace X] (h : IsCellLikeSpace X) :
@@ -494,24 +447,23 @@ theorem IsCellLikeSpace.connectedSpace {X : Type*} [TopologicalSpace X] (h : IsC
   by_contra! h_nontriv
   rcases h_nontriv with ⟨⟨a, ha⟩, hne_univ⟩
   obtain ⟨b, hb⟩ : Aᶜ.Nonempty := nonempty_compl.mpr hne_univ
-  have hj_closed : IsClosedEmbedding j := hj.continuous.isClosedEmbedding hj.injective
+  have hj_closed : IsClosedEmbedding j := j.continuous.isClosedEmbedding hj.injective
   obtain ⟨U₁, U₂, hU₁_open, hU₂_open, hAU₁, hBU₂, hU_disj⟩ := normal_separation
     (hj_closed.isClosedMap A hA.isClosed) (hj_closed.isClosedMap Aᶜ hA.compl.isClosed)
     (disjoint_image_of_injective hj.injective disjoint_compl_right)
   let U : Set HilbertCube := U₁ ∪ U₂
-  have hrange_U : range j ⊆ U := by
-    rintro _ ⟨x, rfl⟩
+  have hrange_U : ∀ x, j x ∈ U := fun x ↦ by
     by_cases hx : x ∈ A
     · exact Or.inl (hAU₁ (mem_image_of_mem j hx))
     · exact Or.inr (hBU₂ (mem_image_of_mem j hx))
   obtain ⟨c, ⟨H⟩⟩ := hnull U (hU₁_open.union hU₂_open) hrange_U
-  let ind : U → Bool := fun u ↦ (Classical.propDecidable (u.1 ∈ U₁)).decide
+  let ind : U → Bool := fun u ↦ (Classical.propDecidable (u.val ∈ U₁)).decide
   have hclopen_U₁ : IsClopen (Subtype.val ⁻¹' U₁ : Set U) := by
-    refine ⟨?_, hU₁_open.preimage continuous_subtype_val⟩
+    refine ⟨?_, hU₁_open.preimage continuous_subtypeVal⟩
     have heq : (Subtype.val ⁻¹' U₁ : Set U) = (Subtype.val ⁻¹' U₂ : Set U)ᶜ := by
       ext u
-      exact ⟨fun hu₁ hu₂ ↦ disjoint_left.mp hU_disj hu₁ hu₂, fun hu₂ ↦ u.2.resolve_right hu₂⟩
-    exact heq ▸ (hU₂_open.preimage continuous_subtype_val).isClosed_compl
+      exact ⟨fun hu₁ hu₂ ↦ disjoint_left.mp hU_disj hu₁ hu₂, fun hu₂ ↦ u.property.resolve_right hu₂⟩
+    exact heq ▸ (hU₂_open.preimage continuous_subtypeVal).isClosed_compl
   have hind_cont : Continuous ind := by
     rw [continuous_def]; intro S _
     have hpre_t : ind ⁻¹' {true} = Subtype.val ⁻¹' U₁ := by ext u; simp [ind]
@@ -585,11 +537,11 @@ theorem not_isCellLikeMap_snd_circle_prod_real :
   intro h
   let e : Circle ≃ₜ ((Prod.snd : Circle × ℝ → ℝ) ⁻¹' {0}) :=
     { toFun := fun z ↦ ⟨(z, 0), rfl⟩
-      invFun := fun p ↦ p.1.1
+      invFun := fun p ↦ p.val.1
       left_inv := fun _ ↦ rfl
       right_inv := fun ⟨⟨_, _⟩, hy⟩ ↦ Subtype.ext (Prod.ext rfl hy.symm)
       continuous_toFun := (continuous_id.prodMk continuous_const).subtype_mk _
-      continuous_invFun := continuous_fst.comp continuous_subtype_val }
+      continuous_invFun := continuous_fst.comp continuous_subtypeVal }
   exact not_isCellLikeSpace_circle (e.isCellLikeSpace_iff.mpr (h.2.2 0))
 
 /-- Every closed connected proper subset `K ⊂ Circle` is cell-like (`IsCellLikeSet K`). -/
@@ -604,7 +556,7 @@ theorem isCellLikeSet_of_isConnected_isClosed_subset_circle {K : Set Circle}
   have : CompactSpace (Icc a b) := isCompact_iff_compactSpace.mp isCompact_Icc
   let e : Icc a b ≃ₜ Circle.exp '' Icc a b :=
     Continuous.homeoOfEquivCompactToT2 (f := Equiv.Set.imageOfInjOn Circle.exp (Icc a b) hinj)
-      ((Circle.exp.continuous.comp continuous_subtype_val).subtype_mk _)
+      ((Circle.exp.continuous.comp continuous_subtypeVal).subtype_mk _)
   have : ContractibleSpace (Icc a b) :=
     (convex_Icc a b).contractibleSpace ⟨a, left_mem_Icc.mpr hab⟩
   exact isCellLikeSet_iff.mpr (e.isCellLikeSpace_iff.mp IsCellLikeSpace.of_contractibleSpace)
@@ -616,20 +568,20 @@ theorem isCellLikeSet_of_isConnected_isClosed_ssubset_jordanCurve {X : Type*}
     (hC_cl : IsClosed C) (hC_conn : IsConnected C) (hC_ssub : C ⊂ Γ) :
     IsCellLikeSet C := by
   let K : Set Circle := (Subtype.val ∘ e) ⁻¹' C
-  have hK_cl : IsClosed K := hC_cl.preimage (continuous_subtype_val.comp e.continuous)
+  have hK_cl : IsClosed K := hC_cl.preimage (continuous_subtypeVal.comp e.continuous)
   have hC_sub : C ⊆ Γ := hC_ssub.subset
-  let finv : C → K := fun x ↦ ⟨e.symm ⟨x.1, hC_sub x.2⟩, by
-    change (Subtype.val ∘ e) (e.symm ⟨x.1, hC_sub x.2⟩) ∈ C; simp [x.2]⟩
+  let finv : C → K := fun x ↦ ⟨e.symm ⟨x.val, hC_sub x.property⟩, by
+    change (Subtype.val ∘ e) (e.symm ⟨x.val, hC_sub x.property⟩) ∈ C; simp [x.property]⟩
   let eKC : K ≃ₜ C :=
-    { toFun := fun z ↦ ⟨e z.1, z.2⟩
+    { toFun := fun z ↦ ⟨e z.val, z.property⟩
       invFun := finv
-      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.1)
+      left_inv := fun z ↦ Subtype.ext (e.symm_apply_apply z.val)
       right_inv := fun x ↦ Subtype.ext <| by
-        change ((e (e.symm ⟨x.1, hC_sub x.2⟩) : Γ) : X) = x.1; rw [e.apply_symm_apply]
+        change ((e (e.symm ⟨x.val, hC_sub x.property⟩) : Γ) : X) = x.val; rw [e.apply_symm_apply]
       continuous_toFun := Continuous.subtype_mk
-        (continuous_subtype_val.comp (e.continuous.comp continuous_subtype_val)) _
+        (continuous_subtypeVal.comp (e.continuous.comp continuous_subtypeVal)) _
       continuous_invFun := Continuous.subtype_mk
-        (e.symm.continuous.comp (Continuous.subtype_mk continuous_subtype_val _)) _ }
+        (e.symm.continuous.comp (Continuous.subtype_mk continuous_subtypeVal _)) _ }
   have : ConnectedSpace C := isConnected_iff_connectedSpace.mp hC_conn
   have hK_conn : IsConnected K :=
     isConnected_iff_connectedSpace.mpr (eKC.symm.surjective.connectedSpace eKC.symm.continuous)

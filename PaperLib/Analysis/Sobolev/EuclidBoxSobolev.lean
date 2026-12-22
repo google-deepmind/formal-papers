@@ -36,6 +36,12 @@ piecewise-linear kink obstruction.
 * `MeasureTheory.memSobolevBall_of_contDiff`, `MeasureTheory.memSobolevBall_of_contDiffOn`,
   `MeasureTheory.memSobolevBall_const`, `MeasureTheory.memSobolevBall_zero`
 * `MeasureTheory.not_memSobolevBall_two_max_sub`
+
+## References
+
+* Ruofan Wu, Jiawei Qiao, Mingzhe Wu, Wen Yu, Ming Zheng, et al., *Neural Frailty Machine:
+  Beyond proportional hazard assumption in neural survival regressions*, arXiv:2303.10358 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -541,7 +547,7 @@ private lemma integrable_mul_of_hasCompactSupport {d : ℕ} {U : Set (EuclideanS
     {f φ : EuclideanSpace ℝ (Fin d) → ℝ} (hf : LocallyIntegrableOn f U volume)
     (hφ_cs : HasCompactSupport φ) (hφ_cont : Continuous φ) (hφ_sub : tsupport φ ⊆ U) :
     Integrable (fun x ↦ f x * φ x) volume :=
-  hf.integrable_smul_right_of_hasCompactSupport hφ_cont hφ_cs hφ_sub
+  hf.integrable_smul_right_of_hasCompactSupport hφ_cont.continuousOn hφ_cs hφ_sub
 
 /-- Almost-everywhere uniqueness of multi-index weak derivatives on open sets. -/
 theorem HasMultiIndexWeakDerivOn.ae_eq {d : ℕ} {U : Set (EuclideanSpace ℝ (Fin d))}

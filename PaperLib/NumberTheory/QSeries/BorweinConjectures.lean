@@ -44,6 +44,11 @@ modulo-`7` conjecture at `n = 2`.
   disproving the unrestricted modulo-`7` conjecture (`coeff_borweinPoly_two_seven_43`,
   `coeff_borweinPoly_two_seven_41`, `not_modSevenSignPatternAt_two`,
   `not_modSevenBorweinConjectureUnrestricted`).
+
+## References
+
+* Alexander Berkovich, Aritram Dhar, *New Borwein-type conjectures*, arXiv:2407.13788 (2024)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

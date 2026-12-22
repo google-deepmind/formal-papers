@@ -77,6 +77,12 @@ This module develops the continuous-time foundations of SISO second-order model-
   `Dynamics.hasDerivAt_ipdLyapunovEnergy`, `Dynamics.ipdLyapunovEnergy_le_exp`,
   `Dynamics.tendsto_zero_of_secondOrder_ipd`,
   `Dynamics.exists_secondOrder_ipd_witness_and_sharpness`.
+
+## References
+
+* Loïck Degorre, Emmanuel Delaleau, Cédric Join, Michel Fliess, *Guidance and Control of
+  Unmanned Surface Vehicles via HEOL*, arXiv:2505.00168 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section

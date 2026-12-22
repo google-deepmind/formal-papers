@@ -26,6 +26,11 @@ This module provides the permutation and boundary-cycle foundations for combinat
      the boundary belongs to the unique boundary cycle of `psi M D.faces`.
    - `Disk.exists_bdyCycleList`: enumerates `bdyDarts M D.faces` as a simple directed cycle whose
      head-to-tail adjacency matches `D`'s boundary walk.
+
+## References
+
+* Sergey Pupyrev, *A Gap in the 42-Queue Layout Algorithm for Planar Graphs*, arXiv:2608.05508
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -526,7 +531,7 @@ theorem isPlanarMap_facePerm_dartSymm {M : PlanarMap T} (h2 : T.IsVertexConnecte
       obtain ⟨k, hk⟩ := M.sameCycle_of_fst_eq a e ha
       obtain ⟨g₂, hg₂⟩ := ih e.symm b rfl hb
       refine ⟨g₂ * ⟨T.dartSymmPerm, hsymm⟩ * ⟨M.rot ^ k, G.zpow_mem hrot k⟩, ?_⟩
-      change g₂.1 (T.dartSymmPerm ((M.rot ^ k) a)) = b
+      change g₂.val (T.dartSymmPerm ((M.rot ^ k) a)) = b
       rw [hk, T.dartSymmPerm_apply]
       exact hg₂
   have hne : Nonempty T.Dart := by
@@ -626,8 +631,8 @@ theorem isPlanarMap_faceOn_intSwap {M : PlanarMap T} (h2 : T.IsVertexConnected 2
     by_cases h1 : faceOf M d ∈ K <;> by_cases h2' : faceOf M d.symm ∈ K <;> simp [h1, h2']
   have hres := hPM'.restrict {d : T.Dart | faceOf M d ∈ K} hρ_inv hα_inv
   let e : {d : T.Dart // d ∈ {d : T.Dart | faceOf M d ∈ K}} ≃ DartIn M K :=
-    { toFun := fun a ↦ ⟨a.1, a.2⟩
-      invFun := fun a ↦ ⟨a.1, a.2⟩
+    { toFun := fun a ↦ ⟨a.val, a.property⟩
+      invFun := fun a ↦ ⟨a.val, a.property⟩
       left_inv := fun ⟨_, _⟩ ↦ rfl
       right_inv := fun ⟨_, _⟩ ↦ rfl }
   have hres' := hres.permCongr e
@@ -638,11 +643,11 @@ theorem isPlanarMap_faceOn_intSwap {M : PlanarMap T} (h2 : T.IsVertexConnected 2
   have hα_eq : e.permCongr (α'.subtypePerm hα_inv) = intSwap M K := by
     ext a
     apply Subtype.ext
-    change α' a.1 = (intSwap M K a).1
+    change α' a.val = (intSwap M K a).val
     rw [hα'_apply]
-    by_cases h : faceOf M a.1.symm ∈ K
-    · simp [h, a.2, intSwap_apply_of_int M K a h]
-    · simp [h, a.2, intSwap_apply_of_bdy M K a h]
+    by_cases h : faceOf M a.val.symm ∈ K
+    · simp [h, a.property, intSwap_apply_of_int M K a h]
+    · simp [h, a.property, intSwap_apply_of_bdy M K a h]
   rwa [hρ_eq, hα_eq] at hres'
 
 end SubmapPlanarity
@@ -656,25 +661,25 @@ variable {V : Type u} [Finite V] {T : SimpleGraph V}
 /-- Every dart in `DartIn M D.faces` whose tail is a boundary vertex lies in the unique boundary
 cycle of `psi M D.faces`. -/
 theorem Disk.psi_sameCycle_bdy_of_fst_bdyVerts {M : PlanarMap T} (D : Disk M)
-    {a : DartIn M D.faces} (ha : a.1.fst ∈ bdyVerts M D.faces)
-    {b : DartIn M D.faces} (hb : b.1 ∈ bdyDarts M D.faces) :
+    {a : DartIn M D.faces} (ha : a.val.fst ∈ bdyVerts M D.faces)
+    {b : DartIn M D.faces} (hb : b.val ∈ bdyDarts M D.faces) :
     (psi M D.faces).SameCycle a b := by
-  obtain ⟨db, hdb_bdy, hdb_fst⟩ := (mem_bdyVerts_iff M D.faces a.1.fst).mp ha
-  have hsc : M.rot.SameCycle a.1 db := M.sameCycle_of_fst_eq a.1 db hdb_fst.symm
+  obtain ⟨db, hdb_bdy, hdb_fst⟩ := (mem_bdyVerts_iff M D.faces a.val.fst).mp ha
+  have hsc : M.rot.SameCycle a.val db := M.sameCycle_of_fst_eq a.val db hdb_fst.symm
   obtain ⟨n, hn⟩ := hsc.exists_nat_pow_eq
-  have hex : ∃ k : ℕ, ((psi M D.faces ^ k) a).1 ∈ bdyDarts M D.faces := by
+  have hex : ∃ k : ℕ, ((psi M D.faces ^ k) a).val ∈ bdyDarts M D.faces := by
     by_contra hno
     push Not at hno
-    have hpow : ∀ k : ℕ, ((psi M D.faces ^ k) a).1 = (M.rot ^ k) a.1 := by
+    have hpow : ∀ k : ℕ, ((psi M D.faces ^ k) a).val = (M.rot ^ k) a.val := by
       intro k
       induction k with
       | zero => simp
       | succ k ih =>
         rw [pow_succ', Perm.mul_apply, pow_succ', Perm.mul_apply]
         have hnb := hno k
-        have hint : faceOf M ((psi M D.faces ^ k) a).1.symm ∈ D.faces := by
+        have hint : faceOf M ((psi M D.faces ^ k) a).val.symm ∈ D.faces := by
           by_contra hns
-          exact hnb ((mem_bdyDarts_iff M D.faces _).mpr ⟨((psi M D.faces ^ k) a).2, hns⟩)
+          exact hnb ((mem_bdyDarts_iff M D.faces _).mpr ⟨((psi M D.faces ^ k) a).property, hns⟩)
         rw [psi_apply_of_int M D.faces _ hint, ih]
     have := hno n
     rw [hpow n, hn] at this
@@ -692,27 +697,27 @@ theorem Disk.bdy_snd_mem_bdyVerts {M : PlanarMap T} (D : Disk M)
   have hd_out : faceOf M d.symm ∉ D.faces := ((mem_bdyDarts_iff M D.faces d).mp hd).2
   set a : DartIn M D.faces := ⟨d, hd_mem⟩
   set a₁ : DartIn M D.faces := psi M D.faces a
-  have ha₁_fst : a₁.1.fst = d.snd := by
-    have : a₁.1 = M.facePerm d := psi_apply_of_bdy M D.faces a hd_out
+  have ha₁_fst : a₁.val.fst = d.snd := by
+    have : a₁.val = M.facePerm d := psi_apply_of_bdy M D.faces a hd_out
     rw [this, M.facePerm_fst]
   have hsc_a : (psi M D.faces).SameCycle a a₁ := ⟨1, by simp [a₁]⟩
-  have hret : ∃ k : ℕ, ((psi M D.faces ^ k) a₁).1 ∈ bdyDarts M D.faces := by
+  have hret : ∃ k : ℕ, ((psi M D.faces ^ k) a₁).val ∈ bdyDarts M D.faces := by
     obtain ⟨m, hm⟩ := hsc_a.symm.exists_nat_pow_eq
     exact ⟨m, hm ▸ hd⟩
   classical
   set k := Nat.find hret
-  have hk_bdy : ((psi M D.faces ^ k) a₁).1 ∈ bdyDarts M D.faces := Nat.find_spec hret
-  have hfst : ∀ j ≤ k, ((psi M D.faces ^ j) a₁).1.fst = d.snd := by
+  have hk_bdy : ((psi M D.faces ^ k) a₁).val ∈ bdyDarts M D.faces := Nat.find_spec hret
+  have hfst : ∀ j ≤ k, ((psi M D.faces ^ j) a₁).val.fst = d.snd := by
     intro j hj
     induction j with
     | zero => simpa using ha₁_fst
     | succ j ih =>
-      have hnb : ((psi M D.faces ^ j) a₁).1 ∉ bdyDarts M D.faces := Nat.find_min hret (by omega)
-      have hint : faceOf M ((psi M D.faces ^ j) a₁).1.symm ∈ D.faces := by
+      have hnb : ((psi M D.faces ^ j) a₁).val ∉ bdyDarts M D.faces := Nat.find_min hret (by omega)
+      have hint : faceOf M ((psi M D.faces ^ j) a₁).val.symm ∈ D.faces := by
         by_contra hns
-        exact hnb ((mem_bdyDarts_iff M D.faces _).mpr ⟨((psi M D.faces ^ j) a₁).2, hns⟩)
+        exact hnb ((mem_bdyDarts_iff M D.faces _).mpr ⟨((psi M D.faces ^ j) a₁).property, hns⟩)
       rw [pow_succ', Perm.mul_apply, psi_apply_of_int M D.faces _ hint, M.rot_fst, ih (by omega)]
-  exact (mem_bdyVerts_iff M D.faces d.snd).mpr ⟨((psi M D.faces ^ k) a₁).1, hk_bdy, hfst k le_rfl⟩
+  exact (mem_bdyVerts_iff M D.faces d.snd).mpr ⟨((psi M D.faces ^ k) a₁).val, hk_bdy, hfst k le_rfl⟩
 
 /-- Helper: first element of `l.filter p` equals `l[m]` when `m` is the smallest index
 satisfying `p l[m]`. -/
@@ -750,7 +755,7 @@ theorem Disk.exists_bdyCycleList {M : PlanarMap T} (D : Disk M) :
   obtain ⟨b₀, hb₀⟩ := D.bdy_nonempty
   set a₀ : DartIn M D.faces := ⟨b₀, ((mem_bdyDarts_iff M D.faces b₀).mp hb₀).1⟩
   obtain ⟨C, hC, ha₀C⟩ := exists_isCycleList (psi M D.faces) a₀
-  let dartVal : DartIn M D.faces → T.Dart := fun x ↦ x.1
+  let dartVal : DartIn M D.faces → T.Dart := fun x ↦ x.val
   let L : List T.Dart := (C.map dartVal).filter (fun d ↦ d ∈ bdyDarts M D.faces)
   have hmemL : ∀ d, d ∈ L ↔ d ∈ bdyDarts M D.faces := by
     intro d
@@ -778,9 +783,9 @@ theorem Disk.exists_bdyCycleList {M : PlanarMap T} (D : Disk M) :
     obtain ⟨pa, hpa, hCpa⟩ := List.getElem_of_mem haC
     have hgap : ∀ (k : ℕ), 0 < k →
         (∀ j, 0 < j → j < k →
-          (C[(pa + j) % C.length]'(Nat.mod_lt _ (by omega))).1 ∉ bdyDarts M D.faces) →
-        (C[(pa + k) % C.length]'(Nat.mod_lt _ (by omega))).1 ∈ bdyDarts M D.faces →
-        (C[(pa + k) % C.length]'(Nat.mod_lt _ (by omega))).1 = d' := by
+          (C[(pa + j) % C.length]'(Nat.mod_lt _ (by omega))).val ∉ bdyDarts M D.faces) →
+        (C[(pa + k) % C.length]'(Nat.mod_lt _ (by omega))).val ∈ bdyDarts M D.faces →
+        (C[(pa + k) % C.length]'(Nat.mod_lt _ (by omega))).val = d' := by
       intro k hk_pos hmid hk_bdy
       have hsplit : C = C.take pa ++ [a] ++ C.drop (pa + 1) := by
         have h1 := List.take_append_drop pa C
@@ -863,7 +868,7 @@ theorem Disk.exists_bdyCycleList {M : PlanarMap T} (D : Disk M) :
         push Not at hgt
         have hmod : (pa + C.length) % C.length = pa := by
           rw [Nat.add_mod_right, Nat.mod_eq_of_lt hpa]
-        have hC_bdy : (C[(pa + C.length) % C.length]'(Nat.mod_lt _ (by omega))).1 ∈
+        have hC_bdy : (C[(pa + C.length) % C.length]'(Nat.mod_lt _ (by omega))).val ∈
             bdyDarts M D.faces := by
           simp only [hmod, hCpa]; exact hd_bdy
         exact hmid C.length (by omega) hgt hC_bdy
@@ -893,7 +898,7 @@ theorem Disk.exists_bdyCycleList {M : PlanarMap T} (D : Disk M) :
         simp only [hfilt_eq]
       rw [hd'_eq, ← hhd_eq, hres, List.getElem_map, hMget k hk_pos hk_le]
     have hex_k : ∃ k : ℕ, 0 < k ∧
-        (C[(pa + k) % C.length]'(Nat.mod_lt _ (by omega))).1 ∈ bdyDarts M D.faces := by
+        (C[(pa + k) % C.length]'(Nat.mod_lt _ (by omega))).val ∈ bdyDarts M D.faces := by
       refine ⟨C.length, by omega, ?_⟩
       have hmod : (pa + C.length) % C.length = pa := by
         rw [Nat.add_mod_right, Nat.mod_eq_of_lt hpa]
@@ -902,11 +907,11 @@ theorem Disk.exists_bdyCycleList {M : PlanarMap T} (D : Disk M) :
     set k := Nat.find hex_k
     have hk_spec := Nat.find_spec hex_k
     have hmid : ∀ j, 0 < j → j < k →
-        (C[(pa + j) % C.length]'(Nat.mod_lt _ (by omega))).1 ∉ bdyDarts M D.faces :=
+        (C[(pa + j) % C.length]'(Nat.mod_lt _ (by omega))).val ∉ bdyDarts M D.faces :=
       fun j hj1 hj2 hb ↦ Nat.find_min hex_k hj2 ⟨hj1, hb⟩
     have hd'_val := hgap k hk_spec.1 hmid hk_spec.2
     have hfst : ∀ j, 1 ≤ j → j ≤ k →
-        (C[(pa + j) % C.length]'(Nat.mod_lt _ (by omega))).1.fst = d.snd := by
+        (C[(pa + j) % C.length]'(Nat.mod_lt _ (by omega))).val.fst = d.snd := by
       intro j hj1 hj2
       induction j with
       | zero => omega
@@ -926,9 +931,9 @@ theorem Disk.exists_bdyCycleList {M : PlanarMap T} (D : Disk M) :
           have hstep' : psi M D.faces aj =
               C[(pa + (j + 1)) % C.length]'(Nat.mod_lt _ (by omega)) := by
             simpa [aj, hidx_eq'] using hstep
-          have hint : faceOf M aj.1.symm ∈ D.faces := by
+          have hint : faceOf M aj.val.symm ∈ D.faces := by
             by_contra hns
-            exact hnb ((mem_bdyDarts_iff M D.faces aj.1).mpr ⟨aj.2, hns⟩)
+            exact hnb ((mem_bdyDarts_iff M D.faces aj.val).mpr ⟨aj.property, hns⟩)
           rw [← hstep', psi_apply_of_int M D.faces aj hint, M.rot_fst]
           exact ih (by omega) (by omega)
     rw [← hd'_val]

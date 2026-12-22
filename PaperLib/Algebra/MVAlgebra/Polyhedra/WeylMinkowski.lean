@@ -46,6 +46,11 @@ and negative unit-interval witnesses.
   `McNaughton.not_isRationalPolytopeCube_two_points`,
   `McNaughton.exists_singleton_not_isRationalPolyhedronCube`,
   `McNaughton.not_isRationalPolyhedronCube_open_half`: positive and negative witnesses.
+
+## References
+
+* Tommaso Flaminio, Sara Ugolini, *Encoding de Finetti's coherence within Lukasiewicz logic and
+  MV-algebras*, arXiv:2303.06963 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -77,12 +82,12 @@ theorem ratCubePoint_mem_unitCube_iff {n : ℕ} {q : Fin n → ℚ} :
 /-- Unit-interval point associated via `unitCubeEquiv` to `q : Fin n → Set.Icc (0 : ℚ) 1`. -/
 def ratUnitCubePoint {n : ℕ} (q : Fin n → Set.Icc (0 : ℚ) 1) : Fin n → unitInterval :=
   unitCubeEquiv.symm ⟨ratCubePoint fun i ↦ (q i : ℚ),
-    ratCubePoint_mem_unitCube_iff.mpr fun i ↦ (q i).2⟩
+    ratCubePoint_mem_unitCube_iff.mpr fun i ↦ (q i).property⟩
 
 /-- Definitional unfolding of `McNaughton.ratUnitCubePoint`. -/
 theorem ratUnitCubePoint_def {n : ℕ} (q : Fin n → Set.Icc (0 : ℚ) 1) :
     ratUnitCubePoint q = unitCubeEquiv.symm ⟨ratCubePoint fun i ↦ (q i : ℚ),
-      ratCubePoint_mem_unitCube_iff.mpr fun i ↦ (q i).2⟩ := rfl
+      ratCubePoint_mem_unitCube_iff.mpr fun i ↦ (q i).property⟩ := rfl
 
 @[simp, grind =] theorem coe_ratUnitCubePoint_apply {n : ℕ} (q : Fin n → Set.Icc (0 : ℚ) 1)
     (i : Fin n) : ((ratUnitCubePoint q i : unitInterval) : ℝ) = ((q i : ℚ) : ℝ) := rfl
@@ -195,7 +200,7 @@ private lemma evalDualReal_nonneg_of_mem_hull {n : ℕ}
         Finset.mul_sum]
       exact congrArg₂ (· + ·) rfl (Finset.sum_congr rfl fun _ _ ↦ by ring)
     change 0 ≤ evalDualReal ((c : ℚ) • φ) x; rw [hsm]
-    exact mul_nonneg (Rat.cast_nonneg.mpr c.2) hφ
+    exact mul_nonneg (Rat.cast_nonneg.mpr c.val_nonneg) hφ
 
 private lemma mem_hull_of_forall_dual_nonneg {W : Type*} [AddCommGroup W] [Module ℚ W]
     [Module.Finite ℚ W] (E : Finset (Module.Dual ℚ W)) (ℓ : Module.Dual ℚ W)
@@ -219,7 +224,7 @@ private lemma dual_nonneg_of_hull_finset {W : Type*} [AddCommGroup W] [Module �
   | add _ _ _ _ h1 h2 => rw [map_add]; exact add_nonneg h1 h2
   | smul c _ _ h1 =>
     change 0 ≤ ℓ ((c : ℚ) • _); rw [map_smul, smul_eq_mul]
-    exact mul_nonneg (Rat.cast_nonneg.mpr c.2) h1
+    exact mul_nonneg (Rat.cast_nonneg.mpr c.val_nonneg) h1
 
 private lemma exists_rat_separating_of_notMem_convexHull {n : ℕ}
     {V : Finset (Fin n → ℚ)} (hV : V.Nonempty) (hV_cube : ∀ v ∈ V, ratCubePoint v ∈ unitCube n)
@@ -495,7 +500,7 @@ theorem isRationalPolyhedron_iff_exists_finset_polyhedronOfForms {n : ℕ} {P : 
   · rintro ⟨hP_cube, F, rfl⟩
     choose S_of hS_of using fun V : {V // V ∈ F} ↦
       exists_polyhedronOfForms_of_isRationalPolytope
-        ⟨fun x hx ↦ hP_cube (Set.mem_biUnion V.2 hx), V.1, rfl⟩
+        ⟨fun x hx ↦ hP_cube (Set.mem_biUnion V.property hx), V.val, rfl⟩
     refine ⟨F.attach.image S_of, ?_⟩
     ext x; simp only [Set.mem_iUnion, Finset.mem_image, Finset.mem_attach, true_and,
       Subtype.exists]
@@ -662,7 +667,7 @@ theorem isRationalPolyhedronCube_iff {n : ℕ} {P : Set (Fin n → unitInterval)
 
 private lemma image_cubeRealMap_univ (n : ℕ) :
     (fun x : Fin n → unitInterval ↦ (unitCubeEquiv x : Fin n → ℝ)) '' Set.univ = unitCube n := by
-  ext y; refine ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ (unitCubeEquiv x).2, fun hy ↦ ?_⟩
+  ext y; refine ⟨fun ⟨x, _, hx⟩ ↦ hx ▸ (unitCubeEquiv x).property, fun hy ↦ ?_⟩
   exact ⟨unitCubeEquiv.symm ⟨y, hy⟩, trivial, rfl⟩
 
 /-- A subset `P ⊆ [0, 1]^n` is a rational polytope iff it is cut out by a finite set of integer
@@ -678,10 +683,10 @@ theorem isRationalPolytopeCube_iff_exists_polyhedronOfForms {n : ℕ}
     have hx : (unitCubeEquiv x : Fin n → ℝ) ∈
         (fun y : Fin n → unitInterval ↦ (unitCubeEquiv y : Fin n → ℝ)) '' P ↔ x ∈ P :=
       (cubeRealMap_injective n).mem_set_image
-    rw [← hx, hS, mem_polyhedronOfForms_iff, and_iff_right (unitCubeEquiv x).2]; rfl
+    rw [← hx, hS, mem_polyhedronOfForms_iff, and_iff_right (unitCubeEquiv x).property]; rfl
   · rintro ⟨S, rfl⟩; refine ⟨S, ?_⟩; ext y
     simp only [Set.mem_image, Set.mem_ofPred_eq, mem_polyhedronOfForms_iff, coe_unitCubeEquiv_apply]
-    exact ⟨fun ⟨x, hx, h⟩ ↦ h ▸ ⟨fun i ↦ (x i).2, hx⟩,
+    exact ⟨fun ⟨x, hx, h⟩ ↦ h ▸ ⟨fun i ↦ (x i).property, hx⟩,
       fun ⟨hy, hS⟩ ↦ ⟨fun i ↦ ⟨y i, hy i⟩, hS, rfl⟩⟩
 
 /-- A subset `P ⊆ [0, 1]^n` is a rational polyhedron iff it is a finite union of cells cut out by
@@ -701,11 +706,11 @@ theorem isRationalPolyhedronCube_iff_exists_finset_polyhedronOfForms {n : ℕ}
     rw [← hx, hC]
     simp only [Set.mem_iUnion, mem_polyhedronOfForms_iff, Set.mem_ofPred_eq,
       coe_unitCubeEquiv_apply]
-    exact exists_congr fun S ↦ exists_congr fun _ ↦ and_iff_right (unitCubeEquiv x).2
+    exact exists_congr fun S ↦ exists_congr fun _ ↦ and_iff_right (unitCubeEquiv x).property
   · rintro ⟨C, rfl⟩; refine ⟨C, ?_⟩; ext y
     simp only [Set.mem_image, Set.mem_iUnion, Set.mem_ofPred_eq, mem_polyhedronOfForms_iff,
       coe_unitCubeEquiv_apply]
-    exact ⟨fun ⟨x, ⟨S, hS, hx⟩, h⟩ ↦ h ▸ ⟨S, hS, fun i ↦ (x i).2, hx⟩,
+    exact ⟨fun ⟨x, ⟨S, hS, hx⟩, h⟩ ↦ h ▸ ⟨S, hS, fun i ↦ (x i).property, hx⟩,
       fun ⟨S, hS, hy, hSy⟩ ↦ ⟨fun i ↦ ⟨y i, hy i⟩, ⟨S, hS, hSy⟩, rfl⟩⟩
 
 @[simp] theorem isRationalPolytopeCube_empty (n : ℕ) :
@@ -739,7 +744,7 @@ theorem IsRationalPolyhedronCube.isClosed {n : ℕ} {P : Set (Fin n → unitInte
     (hP : IsRationalPolyhedronCube n P) : IsClosed P := by
   rw [← Set.preimage_image_eq P (cubeRealMap_injective n)]
   exact (IsRationalPolyhedron.isClosed hP).preimage
-    (continuous_subtype_val.comp unitCubeHomeomorph.continuous)
+    (continuous_subtypeVal.comp unitCubeHomeomorph.continuous)
 
 /-- Every rational polyhedron in `Fin n → unitInterval` is compact. -/
 theorem IsRationalPolyhedronCube.isCompact {n : ℕ} {P : Set (Fin n → unitInterval)}
@@ -837,9 +842,10 @@ theorem isRationalPolyhedronCube_two_points :
     · left; exact le_rfl
     · right; norm_num
   · rintro (h0 | h1)
-    · have hx0 : x 0 = 0 := Subtype.ext (le_antisymm h0 (x 0).2.1)
+    · have hx0 : x 0 = 0 := Subtype.ext (le_antisymm h0 (x 0).property.1)
       left; exact funext fun i ↦ by rw [Fin.fin_one_eq_zero i]; exact hx0
-    · have hx1 : x 0 = 1 := Subtype.ext (le_antisymm (x 0).2.2 (by rw [Set.Icc.coe_one]; linarith))
+    · have hx1 : x 0 = 1 := Subtype.ext
+        (le_antisymm (x 0).property.2 (by rw [Set.Icc.coe_one]; linarith))
       right; exact funext fun i ↦ by rw [Fin.fin_one_eq_zero i]; exact hx1
 
 /-- Negative witness: `{0, 1}` in `Fin 1 → unitInterval` is NOT a rational polytope. -/

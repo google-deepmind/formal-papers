@@ -3,7 +3,9 @@ module
 public import PaperLib.AlgebraicGeometry.Scheme.Group.Separated
 public import PaperLib.AlgebraicGeometry.Scheme.GroupAction.ActionGraph
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Scheme
-public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Family
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
 
 import Mathlib.Algebra.Field.ZMod
 import TauCeti.Algebra.MonoidAlgebra.Etale
@@ -934,8 +936,8 @@ theorem not_isReduced_rootsOfUnity_two_zmod2 :
       ULift.{0} (Multiplicative (ZMod 2))) ≠ 1 :=
     fun h ↦ one_ne_zero (ofAdd_eq_one.mp (congrArg ULift.down h))
   have hgp : (ULift.up (Multiplicative.ofAdd (1 : ZMod 2)) :
-      ULift.{0} (Multiplicative (ZMod 2))) ^ 2 = 1 := by
-    ext1; exact RootsOfUnityGroup.generator_pow_eq_one 2
+      ULift.{0} (Multiplicative (ZMod 2))) ^ 2 ^ 1 = 1 := by
+    rw [pow_one]; ext1; exact RootsOfUnityGroup.generator_pow_eq_one 2
   exact TauCeti.not_isReduced_monoidAlgebra (R := ZMod 2) 2 hg hgp hring
 
 /-- Over `ZMod 2`, `μ₂` is not étale over `Spec (.of (ZMod 2))`. -/

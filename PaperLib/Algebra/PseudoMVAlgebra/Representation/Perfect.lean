@@ -37,6 +37,10 @@ unital $\ell$-groups `(H, u)`.
   `PseudoMVAlgebra.TwistChang.not_isStronglyPerfect_int_one`,
   `PseudoMVAlgebra.ThreeChain.not_isPerfect_int_one`,
   `PseudoMVAlgebra.ThreeChain.not_isStronglyPerfect_int_one`.
+
+## References
+
+* Jean B. Nganou, *MV-frames*, arXiv:2405.03604 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,8 +64,8 @@ theorem inf_mem_ker (f : LatticeAddMonoidHom K H) {a b : K}
 /-- Restricted sublattice structure on `(f : K →+ H).ker` for a `LatticeAddMonoidHom`. -/
 instance instLatticeKer (f : LatticeAddMonoidHom K H) : Lattice (f : K →+ H).ker :=
   { Subtype.partialOrder _ with
-    sup := fun a b ↦ ⟨a.1 ⊔ b.1, f.sup_mem_ker a.2 b.2⟩
-    inf := fun a b ↦ ⟨a.1 ⊓ b.1, f.inf_mem_ker a.2 b.2⟩
+    sup := fun a b ↦ ⟨a.val ⊔ b.val, f.sup_mem_ker a.property b.property⟩
+    inf := fun a b ↦ ⟨a.val ⊓ b.val, f.inf_mem_ker a.property b.property⟩
     le_sup_left := fun _ _ ↦ le_sup_left, le_sup_right := fun _ _ ↦ le_sup_right
     sup_le := fun _ _ _ ↦ sup_le, inf_le_left := fun _ _ ↦ inf_le_left
     inf_le_right := fun _ _ ↦ inf_le_right, le_inf := fun _ _ _ ↦ le_inf }
@@ -835,7 +839,7 @@ theorem isStronglyPerfect_iff_exists_lexLatticeProd_equiv {M : Type u} [PseudoMV
       rw [map_add, map_neg, hπc, neg_add_cancel]⟩⟩
   have hleft : ∀ p : LexLatticeProd H G, invFn (fwdFn p) = p := fun p ↦ by
     have hfst : πHat (cHat p.fst + (p.snd : K)) = p.fst := by
-      have hg0 : πHat (p.snd : K) = 0 := p.snd.2; rw [map_add, hπc, hg0, add_zero]
+      have hg0 : πHat (p.snd : K) = 0 := p.snd.property; rw [map_add, hπc, hg0, add_zero]
     refine LexLatticeProd.ext hfst (Subtype.ext ?_)
     dsimp only [invFn, fwdFn]; rw [hfst, neg_add_cancel_left]
   have hright : ∀ k : K, fwdFn (invFn k) = k := fun k ↦ add_neg_cancel_left (cHat (πHat k)) k
@@ -850,7 +854,7 @@ theorem isStronglyPerfect_iff_exists_lexLatticeProd_equiv {M : Type u} [PseudoMV
     rcases lt_trichotomy 0 r.fst with hpos | heq | hneg
     · refine ⟨fun _ ↦ LexLatticeProd.le_iff.mpr (Or.inl hpos), fun _ ↦ ?_⟩
       have habs_le : |(r.snd : K)| ≤ cHat r.fst := ker_nonneg_le_lift_section hu hv πK cK hsec
-        hle_sep hpos (AddSubgroup.IsConvexLatticeSubgroup.abs_mem r.snd.2) (abs_nonneg _)
+        hle_sep hpos (AddSubgroup.IsConvexLatticeSubgroup.abs_mem r.snd.property) (abs_nonneg _)
       simpa [fwdFn, neg_add_cancel] using
         add_le_add_left ((neg_le_abs _).trans habs_le) (r.snd : K)
     · rw [LexLatticeProd.le_iff]
@@ -859,7 +863,7 @@ theorem isStronglyPerfect_iff_exists_lexLatticeProd_equiv {M : Type u} [PseudoMV
       exact ⟨fun h ↦ Or.inr ⟨rfl, h⟩,
         fun | Or.inl hlt => absurd hlt (lt_irrefl 0) | Or.inr ⟨_, hg⟩ => hg⟩
     · refine ⟨fun h0 ↦ ?_, fun h0 ↦ ?_⟩
-      · have hm := OrderHomClass.mono πHat h0; have hg0 : πHat (r.snd : K) = 0 := r.snd.2
+      · have hm := OrderHomClass.mono πHat h0; have hg0 : πHat (r.snd : K) = 0 := r.snd.property
         rw [map_zero, map_add, hπc, hg0, add_zero] at hm; exact absurd hm (not_le_of_gt hneg)
       · exact (LexLatticeProd.le_iff.mp h0).elim (fun hlt ↦ absurd hlt (not_lt_of_gt hneg))
           fun ⟨he0, _⟩ ↦ absurd he0.symm hneg.ne

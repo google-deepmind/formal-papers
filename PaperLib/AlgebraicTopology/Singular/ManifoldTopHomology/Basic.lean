@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Topology.Homotopy.Equiv
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Homological
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Orientation.Basic
@@ -16,14 +17,9 @@ import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Category.ModuleCat.Products
 import Mathlib.Algebra.Category.ModuleCat.Ulift
 import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
-import TauCeti.AlgebraicTopology.Singular.DirectedUnion
-import TauCeti.AlgebraicTopology.Singular.Empty
 import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Compact
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.FundamentalClass
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
-import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Basic
-import TauCeti.AlgebraicTopology.Singular.Reduced
 import TauCeti.Geometry.Manifold.Instances.MappingTorus.Orientation
 import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 import TauCeti.Geometry.Manifold.Orientation.LinearEquiv
@@ -36,7 +32,8 @@ import TauCeti.Geometry.Sphere.Connected
 
 This module characterizes compactness and orientability of connected Hausdorff boundaryless
 manifolds via their top-dimensional singular homology, completing the homological classification
-beyond the compact oriented fundamental-class theory in `TauCeti`.
+beyond the compact oriented fundamental-class theory and noncompact vanishing theorems in
+`TauCeti` (`TauCeti.AlgebraicTopology.Singular.LocalHomology.Noncompact`).
 
 ## Main definitions
 
@@ -51,17 +48,6 @@ beyond the compact oriented fundamental-class theory in `TauCeti`.
 
 ## Main results
 
-* `PaperLib.AlgebraicTopology.Singular.ManifoldTopHomology.isZero_singularHomology_of_gt`:
-  singular homology `Hₖ(M; N)` of a Hausdorff topological `n`-manifold vanishes for all `k > n`,
-  without compactness or connectedness hypotheses.
-* `PaperLib.AlgebraicTopology.Singular.ManifoldTopHomology.`
-  `isZero_singularHomology_of_not_compactSpace`:
-  top singular homology `Hₙ(M; N)` of a connected noncompact Hausdorff topological `n`-manifold
-  vanishes for any module of coefficients.
-* `PaperLib.AlgebraicTopology.Singular.ManifoldTopHomology.`
-  `compactSpace_of_not_isZero_singularHomology`:
-  a connected Hausdorff topological `n`-manifold with nonvanishing top singular homology is
-  compact.
 * `PaperLib.AlgebraicTopology.Singular.ManifoldTopHomology.`
   `nonempty_homologicalOrientation_of_not_isZero_singularHomology`:
   a compact connected Hausdorff topological `n`-manifold with `Hₙ(M; ℤ) ≠ 0` admits a homological
@@ -104,284 +90,6 @@ namespace PaperLib.AlgebraicTopology.Singular.ManifoldTopHomology
 
 open TauCeti
 
-section NoncompactVanishing
-
-variable {Λ : Type w} [Ring Λ] (N : ModuleCat.{w} Λ)
-
-/-- Singular homology of an empty topological space vanishes in every degree. -/
-private lemma isZero_singularHomology_of_isEmpty {C : Type*} [Category C] [HasCoproducts.{w} C]
-    [Abelian C] (R : C) (X : TopCat.{w}) [IsEmpty X] (k : ℕ) :
-    IsZero (((AlgebraicTopology.singularHomologyFunctor C k).obj R).obj X) := by
-  cases k with
-  | zero => exact isZero_singularHomologyFunctor_zero_of_isEmpty R X
-  | succ k =>
-    exact AlgebraicTopology.isZero_singularHomologyFunctor_of_totallyDisconnectedSpace C (k + 1) R X
-      k.succ_ne_zero
-
-/-- Every singular homology class of a topological space with module coefficients is pushed forward
-from some compact subspace. -/
-private lemma exists_isCompact_singularHomology_mem_range {M : Type w} [TopologicalSpace M]
-    (k : ℕ) (γ : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-      (TopCat.of M))) :
-    ∃ (K : Set M), IsCompact K ∧
-      ∃ γK : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-        (TopCat.of K)),
-        (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).map
-          (TopCat.ofHom (ContinuousMap.subtypeVal K))) γK = γ := by
-  have : IsDirected {K : Set M // IsCompact K} (· ≤ ·) :=
-    ⟨fun K₁ K₂ ↦ ⟨⟨K₁.1 ∪ K₂.1, K₁.2.union K₂.2⟩, subset_union_left, subset_union_right⟩⟩
-  have : Nonempty {K : Set M // IsCompact K} := ⟨⟨∅, isCompact_empty⟩⟩
-  let F : {K : Set M // IsCompact K} ⥤ TopCat.{w} :=
-    { obj K := TopCat.of K.1
-      map {K₁ K₂} f := TopCat.ofHom (ContinuousMap.inclusion (show K₁.1 ⊆ K₂.1 from f.le)) }
-  let c : Cocone F :=
-    { pt := TopCat.of M
-      ι := { app K := TopCat.ofHom (ContinuousMap.subtypeVal K.1) } }
-  have hc : ∀ K : {K : Set M // IsCompact K}, IsEmbedding (c.ι.app K) :=
-    fun _ ↦ IsEmbedding.subtypeVal
-  have hK : ∀ K : Set c.pt, IsCompact K →
-      ∃ j : {K : Set M // IsCompact K}, K ⊆ range (c.ι.app j) :=
-    fun K hKc ↦ ⟨⟨K, hKc⟩, fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩
-  have hcol := isColimitMapCoconeSingularHomology N k c hc hK
-  obtain ⟨K, γK, hγK⟩ := Concrete.isColimit_exists_rep _ hcol γ
-  exact ⟨K.1, K.2, γK, hγK⟩
-
-/-- Unified vanishing step: on a Hausdorff topological `n`-manifold `M`, a class `γ ∈ Hₖ(M; N)`
-in degree `k ≥ n` vanishes if, whenever `γ` is supported on a compact set `K` contained in an open
-set `U` with compact closure `A = closure U`, the image of `γ` in `Hₖ(M, M ∖ A; N)` vanishes. -/
-private lemma eq_zero_of_compact_closure_localHomology_eq_zero {M E : Type w} [TopologicalSpace M]
-    [T2Space M] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [ChartedSpace E M] {n k : ℕ} (hn : finrank ℝ E = n) (hk : n ≤ k)
-    (γ : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-      (TopCat.of M)))
-    (hvanish : ∀ (K U : Set M), IsCompact K → IsOpen U → K ⊆ U → IsCompact (closure U) →
-      (∃ γK : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-          (TopCat.of K)),
-        (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).map
-          (TopCat.ofHom (ContinuousMap.subtypeVal K))) γK = γ) →
-      ((TopPair.ofSubset ((closure U)ᶜ : Set (TopCat.of M))).singularHomologyπ N k).hom γ = 0) :
-    γ = 0 := by
-  have := ChartedSpace.locallyCompactSpace E M
-  obtain ⟨K, hKc, γK, rfl⟩ := exists_isCompact_singularHomology_mem_range N k γ
-  obtain ⟨L, hLc, hKL⟩ := exists_compact_superset hKc
-  set U : Set M := interior L
-  have hUo : IsOpen U := isOpen_interior
-  have hKU : K ⊆ U := hKL
-  set A : Set M := closure U
-  have hAL : A ⊆ L := closure_minimal interior_subset hLc.isClosed
-  have hAc : IsCompact A := hLc.of_isClosed_subset isClosed_closure hAL
-  set F : Set M := A \ U
-  have hFc : IsCompact F := hAc.inter_right hUo.isClosed_compl
-  set γ : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-      (TopCat.of M)) :=
-    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).map
-      (TopCat.ofHom (ContinuousMap.subtypeVal K))) γK
-  have hγA : ((TopPair.ofSubset (Aᶜ : Set (TopCat.of M))).singularHomologyπ N k).hom γ = 0 :=
-    hvanish K U hKc hUo hKU hAc ⟨γK, rfl⟩
-  -- Step 1: By exactness of the pair `(M, M \ A)`, `γ` lifts to `γ' ∈ Hₖ(M \ A; N)`.
-  have hexA := (TopPair.ofSubset (Aᶜ : Set (TopCat.of M))).singularHomology_exact_space N k
-  rw [ShortComplex.moduleCat_exact_iff] at hexA
-  obtain ⟨γ', hγ'⟩ := hexA γ hγA
-  -- Step 2: `γ` also lifts to `γU ∈ Hₖ(U; N)` via `K ⊆ U`.
-  let γU : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-      (TopCat.of U)) :=
-    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).map
-      (TopCat.ofHom (ContinuousMap.inclusion hKU))) γK
-  -- Step 3: Push both `γU` and `γ'` into `Hₖ(M \ F; N)` using `U ⊆ M \ F` and `Aᶜ ⊆ M \ F`.
-  have hUF : U ⊆ Fᶜ := fun x hx hxF ↦ hxF.2 hx
-  have hAF : Aᶜ ⊆ Fᶜ := fun x hx hxF ↦ hx hxF.1
-  let P_F := TopPair.ofSubset (Fᶜ : Set (TopCat.of M))
-  have hFzero : IsZero (localHomology N F (k + 1)) :=
-    isZero_localHomology_of_isCompact N hn hFc (by lia)
-  have hmonoF : Mono (SSet.homologyMap (TopCat.toSSet.map P_F.map) N k) :=
-    P_F.mono_homologyMap_map_of_isZero N hFzero
-  -- Open cover of `M \ F` by the disjoint open subsets corresponding to `U` and `M \ A`.
-  let U' : Set (Fᶜ : Set M) := Subtype.val ⁻¹' U
-  let V' : Set (Fᶜ : Set M) := Subtype.val ⁻¹' Aᶜ
-  have hU'o : IsOpen U' := hUo.preimage continuous_subtype_val
-  have hV'o : IsOpen V' := isClosed_closure.isOpen_compl.preimage continuous_subtype_val
-  have hU'V' : U' ∪ V' = univ :=
-    eq_univ_iff_forall.2 fun ⟨x, hx⟩ ↦ by
-      by_cases hxA : x ∈ A
-      · left
-        by_contra hxU
-        exact hx ⟨hxA, hxU⟩
-      · exact Or.inr hxA
-  have hdisj : IsEmpty ↥(U' ∩ V') := ⟨fun y ↦ y.2.2 (subset_closure y.2.1)⟩
-  -- Pull `γU` and `γ'` to `Hₖ(U')` and `Hₖ(V')`.
-  let iU' : TopCat.of U ⟶ TopCat.of ↥U' :=
-    TopCat.ofHom ⟨fun x ↦ ⟨⟨x.1, hUF x.2⟩, x.2⟩, by fun_prop⟩
-  let iV' : TopCat.of ↥(Aᶜ : Set M) ⟶ TopCat.of ↥V' :=
-    TopCat.ofHom ⟨fun x ↦ ⟨⟨x.1, hAF x.2⟩, x.2⟩, by fun_prop⟩
-  let aU' : ((TopCat.toSSet.obj (TopCat.of ↥U')).homology N k : ModuleCat.{w} Λ) :=
-    SSet.homologyMap (TopCat.toSSet.map iU') N k γU
-  let aV' : ((TopCat.toSSet.obj (TopCat.of ↥V')).homology N k : ModuleCat.{w} Λ) :=
-    SSet.homologyMap (TopCat.toSSet.map iV') N k γ'
-  -- Check that the images of `aU'` and `aV'` in `Hₖ(M \ F)` map to `γ` in `Hₖ(M)`.
-  have hU'map :
-      SSet.homologyMap (TopCat.toSSet.map P_F.map) N k
-        (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U'))) N k
-          aU') = γ := by
-    have hcomp :
-        (TopCat.ofHom (ContinuousMap.inclusion hKU) ≫ iU' ≫
-          TopCat.ofHom (ContinuousMap.subtypeVal U') ≫
-          TopCat.ofHom (ContinuousMap.subtypeVal Fᶜ) : TopCat.of K ⟶ TopCat.of M) =
-          TopCat.ofHom (ContinuousMap.subtypeVal K) := by
-      ext x
-      rfl
-    have h1 := ConcreteCategory.congr_hom
-      (show SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.inclusion hKU))) N k ≫
-          SSet.homologyMap (TopCat.toSSet.map iU') N k ≫
-          SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U'))) N k ≫
-          SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal Fᶜ))) N k =
-          SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal K))) N k by
-        simp only [← SSet.homologyMap_comp, ← Functor.map_comp, hcomp]) γK
-    exact h1
-  have hV'map :
-      SSet.homologyMap (TopCat.toSSet.map P_F.map) N k
-        (SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal V'))) N k
-          aV') = γ := by
-    have hcomp :
-        (iV' ≫ TopCat.ofHom (ContinuousMap.subtypeVal V') ≫
-          TopCat.ofHom (ContinuousMap.subtypeVal Fᶜ) :
-          TopCat.of ↥(Aᶜ : Set M) ⟶ TopCat.of M) =
-          TopCat.ofHom (ContinuousMap.subtypeVal Aᶜ) := by
-      ext x
-      rfl
-    have h1 := ConcreteCategory.congr_hom
-      (show SSet.homologyMap (TopCat.toSSet.map iV') N k ≫
-          SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal V'))) N k ≫
-          SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal Fᶜ))) N k =
-          SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal Aᶜ))) N k by
-        simp only [← SSet.homologyMap_comp, ← Functor.map_comp, hcomp]) γ'
-    exact h1.trans hγ'
-  -- Step 4: By injectivity of `Hₖ(M \ F) ⟶ Hₖ(M)`, the two classes agree in `Hₖ(M \ F)`.
-  have heqF :
-      SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U'))) N k aU' =
-        SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal V'))) N k aV' :=
-    (ModuleCat.mono_iff_injective _).1 hmonoF (hU'map.trans hV'map.symm)
-  -- Step 5: Mayer–Vietoris for the disjoint open cover `U' ∪ V' = M \ F` gives `aU' = 0`.
-  have hexMV := TopCat.mayerVietoris_exact₂ (X := TopCat.of ↥(Fᶜ : Set M)) N hU'o hV'o hU'V' k
-  have hzeroInter : IsZero ((TopCat.toSSet.obj (TopCat.of ↥(U' ∩ V'))).homology N k) :=
-    isZero_singularHomology_of_isEmpty N (TopCat.of ↥(U' ∩ V')) k
-  have hmonoMV : Mono (SSet.mayerVietorisFromBiprod N
-      (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U')))
-      (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal V'))) k) :=
-    hexMV.mono_g (hzeroInter.eq_of_src _ _)
-  let HU' := (TopCat.toSSet.obj (TopCat.of ↥U')).homology N k
-  let HV' := (TopCat.toSSet.obj (TopCat.of ↥V')).homology N k
-  let w : (HU' ⊞ HV' : ModuleCat.{w} Λ) :=
-    (biprod.inl : HU' ⟶ HU' ⊞ HV') aU' - (biprod.inr : HV' ⟶ HU' ⊞ HV') aV'
-  have hw0 :
-      SSet.mayerVietorisFromBiprod N
-        (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal U')))
-        (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal V'))) k w = 0 := by
-    simp only [w, HU', HV', map_sub, ← ConcreteCategory.comp_apply,
-      SSet.inl_mayerVietorisFromBiprod, SSet.inr_mayerVietorisFromBiprod, heqF, sub_self]
-  have hw : w = 0 := (ModuleCat.mono_iff_injective _).1 hmonoMV (hw0.trans (map_zero _).symm)
-  have haU' : aU' = 0 := by
-    have hfst := congrArg (biprod.fst : HU' ⊞ HV' ⟶ HU') hw
-    simpa [w, HU', HV', ← ConcreteCategory.comp_apply] using hfst
-  rw [← hU'map, haU', map_zero]
-  exact map_zero (SSet.homologyMap (TopCat.toSSet.map P_F.map) N k).hom
-
-/-- **Singular homology of a topological manifold vanishes above its dimension.**
-For any Hausdorff space `M` modelled on a real normed space `E` of finite dimension `n`
-(not necessarily compact or connected) and any coefficient module `N`, `Hₖ(M; N) = 0` for
-every `k > n`. -/
-theorem isZero_singularHomology_of_gt {M E : Type w} [TopologicalSpace M] [T2Space M]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M]
-    {n k : ℕ} (hn : finrank ℝ E = n) (hk : n < k) :
-    IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-      (TopCat.of M)) := by
-  rw [ModuleCat.isZero_iff_subsingleton]
-  refine ⟨fun α β ↦ ?_⟩
-  have hsub : ∀ γ : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) k).obj N).obj
-      (TopCat.of M)), γ = 0 := fun γ ↦
-    eq_zero_of_compact_closure_localHomology_eq_zero N hn hk.le γ fun _ _ _ _ _ hAc _ ↦
-      (ModuleCat.subsingleton_of_isZero (isZero_localHomology_of_isCompact N hn hAc hk)).elim _ _
-  exact (hsub α).trans (hsub β).symm
-
-/-- **Top singular homology vanishes on connected noncompact topological manifolds.**
-For any connected noncompact Hausdorff space `M` modelled on a real normed space `E` of finite
-dimension `n`, and any coefficient module `N`, `Hₙ(M; N) = 0`. -/
-theorem isZero_singularHomology_of_not_compactSpace {M E : Type w} [TopologicalSpace M]
-    [T2Space M] [ConnectedSpace M] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ} (hn : finrank ℝ E = n)
-    (hM : ¬ CompactSpace M) :
-    IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) n).obj N).obj
-      (TopCat.of M)) := by
-  have := ChartedSpace.locallyPathConnectedSpace E M
-  have := PathConnectedSpace.of_locallyPathConnectedSpace (X := M)
-  rw [ModuleCat.isZero_iff_subsingleton]
-  refine ⟨fun α β ↦ ?_⟩
-  have hsub : ∀ γ : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) n).obj N).obj
-      (TopCat.of M)), γ = 0 := fun γ ↦ by
-    refine eq_zero_of_compact_closure_localHomology_eq_zero N hn le_rfl γ
-      fun K U _ _ hKU hAc ⟨γK, hγK⟩ ↦ ?_
-    set A : Set M := closure U
-    -- Since `M` is not compact and `A` is compact, there is a point `x₀ ∉ A`.
-    have hAne : A ≠ univ := fun h ↦ hM (isCompact_univ_iff.1 (h ▸ hAc))
-    obtain ⟨x₀, hx₀⟩ : ∃ x₀ : M, x₀ ∉ A := by
-      by_contra hall
-      push Not at hall
-      exact hAne (eq_univ_of_forall hall)
-    -- Since `K ⊆ U ⊆ A ⊆ {x₀}ᶜ`, the class `γ` maps to `0` in `Hₙ(M, M ∖ {x₀}; N)`.
-    have hKx₀ : K ⊆ ({x₀}ᶜ : Set M) := fun x hx hxeq ↦
-      hx₀ (subset_closure (hKU (hxeq ▸ hx)))
-    have hγx₀ :
-        ((TopPair.ofSubset ({x₀}ᶜ : Set (TopCat.of M))).singularHomologyπ N n).hom γ = 0 := by
-      let P₀ := TopPair.ofSubset ({x₀}ᶜ : Set (TopCat.of M))
-      let iKx₀ : TopCat.of K ⟶ P₀.snd := TopCat.ofHom (ContinuousMap.inclusion hKx₀)
-      have hfac : (TopCat.ofHom (ContinuousMap.subtypeVal K) : TopCat.of K ⟶ P₀.fst) =
-          iKx₀ ≫ P₀.map := by
-        ext x
-        rfl
-      have hγ' : SSet.homologyMap (TopCat.toSSet.map P₀.map) N n
-          (SSet.homologyMap (TopCat.toSSet.map iKx₀) N n γK) = γ := by
-        have h1 := ConcreteCategory.congr_hom
-          (show SSet.homologyMap (TopCat.toSSet.map iKx₀) N n ≫
-              SSet.homologyMap (TopCat.toSSet.map P₀.map) N n =
-              SSet.homologyMap (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal K) :
-                TopCat.of K ⟶ P₀.fst)) N n by
-            simp only [← SSet.homologyMap_comp, ← Functor.map_comp, hfac]; rfl) γK
-        exact h1.trans hγK
-      rw [← hγ']
-      exact (ConcreteCategory.comp_apply _ _ _).symm.trans
-        (ConcreteCategory.congr_hom (P₀.homologyMap_comp_singularHomologyπ N n) _)
-    -- Relate restrictions to `{x}` through the global class `γuniv ∈ Hₙ(M, M ∖ M; N)`.
-    let γuniv : (localHomology N (univ : Set M) n : ModuleCat.{w} Λ) :=
-      ((TopPair.ofSubset ((univ : Set (TopCat.of M))ᶜ)).singularHomologyπ N n).hom γ
-    have hrest (S : Set M) :
-        localHomologyRestriction N (subset_univ S) n γuniv =
-          ((TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ N n).hom γ := by
-      have h := TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id N
-        (X := TopCat.of M) (S := Sᶜ) (S' := (univ : Set M)ᶜ)
-        (compl_subset_compl.2 (subset_univ S)) n
-      rw [← localHomologyRestriction_def N (subset_univ S) n] at h
-      exact (ConcreteCategory.comp_apply _ _ _).symm.trans (ConcreteCategory.congr_hom h γ)
-    -- By local homology detection on compact `A`, it suffices to check restriction to each `x ∈ A`.
-    refine eq_zero_of_forall_localHomologyRestriction_eq_zero N hn hAc _ fun x hx ↦ ?_
-    rw [← hrest A, localHomologyRestriction_comp_apply]
-    let p : FundamentalGroupoid.mk x₀ ⟶ FundamentalGroupoid.mk x :=
-      Path.Homotopic.Quotient.mk (PathConnectedSpace.somePath x₀ x)
-    have ht := localHomologyRestriction_univ_comp_localHomologyTransport N (E := E) n p
-    rw [← ConcreteCategory.congr_hom ht γuniv, ConcreteCategory.comp_apply, hrest {x₀}, hγx₀,
-      map_zero]
-  exact (hsub α).trans (hsub β).symm
-
-/-- A connected Hausdorff topological `n`-manifold with nonvanishing top singular homology is
-compact. -/
-theorem compactSpace_of_not_isZero_singularHomology {M E : Type w} [TopologicalSpace M]
-    [T2Space M] [ConnectedSpace M] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [ChartedSpace E M] {n : ℕ} (hn : finrank ℝ E = n)
-    (hH : ¬ IsZero (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} Λ) n).obj N).obj
-      (TopCat.of M))) :
-    CompactSpace M := by
-  by_contra hM
-  exact hH (isZero_singularHomology_of_not_compactSpace N hn hM)
-
-end NoncompactVanishing
 
 section HomologicalOrientability
 
@@ -759,16 +467,16 @@ def Manifold.Orientation.ofHomologicalOrientation {M E : Type w}
   let ω : _root_.Orientation ℝ E (Fin (d + 1)) := (Module.finBasisOfFinrankEq ℝ E hn).orientation
   let sign (α : M) (x : (chartAt E α).source) : ℤˣ := by
     classical
-    exact if o x.1 = (chartAt E α).localOrientationOfOrientedChart x.2 ω hn then 1 else -1
+    exact if o x.val = (chartAt E α).localOrientationOfOrientedChart x.property ω hn then 1 else -1
   have hcoe (α : M) (x : (chartAt E α).source) :
-      (o x.1).val = (sign α x : ℤ) •
-        ((chartAt E α).localOrientationOfOrientedChart x.2 ω hn).val := by
-    set z := (chartAt E α).localOrientationOfOrientedChart x.2 ω hn
-    by_cases h : o x.1 = z
+      (o x.val).val = (sign α x : ℤ) •
+        ((chartAt E α).localOrientationOfOrientedChart x.property ω hn).val := by
+    set z := (chartAt E α).localOrientationOfOrientedChart x.property ω hn
+    by_cases h : o x.val = z
     · simp [sign, h, z]
     · have hchart := singularHomologyComplSingletonIsoOfOrientation
-        (ModuleCat.of ℤ (ULift.{w} ℤ)) (chartAt E α) x.2 ω hn
-      rcases IsLocalOrientation.eq_or_eq_neg hchart z.property (o x.1).property with h' | h'
+        (ModuleCat.of ℤ (ULift.{w} ℤ)) (chartAt E α) x.property ω hn
+      rcases IsLocalOrientation.eq_or_eq_neg hchart z.property (o x.val).property with h' | h'
       · exact (h (Subtype.ext h')).elim
       · simp [sign, h, z, h']
   refine TauCeti.Manifold.Orientation.mk
@@ -779,35 +487,35 @@ def Manifold.Orientation.ofHomologicalOrientation {M E : Type w}
         intro s
         refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
         let φ := chartAt E α
-        obtain ⟨ε, hε, hεt⟩ := Metric.isOpen_iff.1 φ.open_target (φ x.1) (φ.map_source x.2)
-        have hKφ : closedBall (φ x.1) (ε / 2) ⊆ φ.target :=
+        obtain ⟨ε, hε, hεt⟩ := Metric.isOpen_iff.1 φ.open_target (φ x.val) (φ.map_source x.property)
+        have hKφ : closedBall (φ x.val) (ε / 2) ⊆ φ.target :=
           (closedBall_subset_ball (half_lt_self hε)).trans hεt
-        let W : Set φ.source := {y | φ y.1 ∈ ball (φ x.1) (ε / 2)}
+        let W : Set φ.source := {y | φ y.val ∈ ball (φ x.val) (ε / 2)}
         have hWo : IsOpen W := isOpen_ball.preimage φ.continuousOn.domRestrict
         have hxW : x ∈ W := mem_ball_self (half_pos hε)
         refine Filter.mem_of_superset (hWo.mem_nhds hxW) fun y hy ↦ ?_
         have hseg : ∀ t : unitInterval,
-            AffineMap.lineMap (φ x.1) (φ y.1) (t : ℝ) ∈ closedBall (φ x.1) (ε / 2) := fun t ↦
-          (convex_closedBall (φ x.1) (ε / 2)).lineMap_mem (mem_closedBall_self (half_pos hε).le)
-            (ball_subset_closedBall hy) ⟨t.2.1, t.2.2⟩
-        let γ : Path x.1 y.1 :=
-          { toFun t := φ.symm (AffineMap.lineMap (φ x.1) (φ y.1) (t : ℝ))
+            AffineMap.lineMap (φ x.val) (φ y.val) (t : ℝ) ∈ closedBall (φ x.val) (ε / 2) := fun t ↦
+          (convex_closedBall (φ x.val) (ε / 2)).lineMap_mem (mem_closedBall_self (half_pos hε).le)
+            (ball_subset_closedBall hy) ⟨t.property.1, t.property.2⟩
+        let γ : Path x.val y.val :=
+          { toFun t := φ.symm (AffineMap.lineMap (φ x.val) (φ y.val) (t : ℝ))
             continuous_toFun := φ.symm.continuousOn.comp_continuous (by fun_prop)
               fun t ↦ hKφ (hseg t)
-            source' := by simp [AffineMap.lineMap_apply_zero, φ.left_inv x.2]
-            target' := by simp [AffineMap.lineMap_apply_one, φ.left_inv y.2] }
-        let f : FundamentalGroupoid.mk x.1 ⟶ FundamentalGroupoid.mk y.1 :=
+            source' := by simp [AffineMap.lineMap_apply_zero, φ.left_inv x.property]
+            target' := by simp [AffineMap.lineMap_apply_one, φ.left_inv y.property] }
+        let f : FundamentalGroupoid.mk x.val ⟶ FundamentalGroupoid.mk y.val :=
           Path.Homotopic.Quotient.mk γ
-        have h1 : localOrientationTransport M E (d + 1) f (o x.1) = o y.1 :=
+        have h1 : localOrientationTransport M E (d + 1) f (o x.val) = o y.val :=
           o.localOrientationTransport_apply f
         have h2 : localOrientationTransport M E (d + 1) f
-            (φ.localOrientationOfOrientedChart x.2 ω hn) =
-              φ.localOrientationOfOrientedChart y.2 ω hn :=
+            (φ.localOrientationOfOrientedChart x.property ω hn) =
+              φ.localOrientationOfOrientedChart y.property ω hn :=
           φ.localOrientationTransport_localOrientationOfOrientedChart ω hn
             (convex_closedBall _ _) (isCompact_closedBall _ _) hKφ γ
-            (fun t ↦ ⟨_, hseg t, rfl⟩) x.2 y.2
-        have hiff : o y.1 = φ.localOrientationOfOrientedChart y.2 ω hn ↔
-            o x.1 = φ.localOrientationOfOrientedChart x.2 ω hn := by
+            (fun t ↦ ⟨_, hseg t, rfl⟩) x.property y.property
+        have hiff : o y.val = φ.localOrientationOfOrientedChart y.property ω hn ↔
+            o x.val = φ.localOrientationOfOrientedChart x.property ω hn := by
           rw [← h1, ← h2]
           exact (localOrientationTransport M E (d + 1) f).apply_eq_iff_eq
         have heq : sign α y = sign α x := by
@@ -1083,7 +791,8 @@ private theorem compactSpace_and_orientable_of_not_isZero_singularHomology
     hnotZero0 (hz.of_iso
       (hHomeo.toHomotopyEquiv.singularHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) n))
   have hC' : CompactSpace M' :=
-    compactSpace_of_not_isZero_singularHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) hfin hnotZero0'
+    TauCeti.compactSpace_of_not_isZero_singularHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) hfin le_rfl
+      hnotZero0'
   have hHO : Nonempty (HomologicalOrientation M' (EuclideanSpace ℝ (Fin n)) n) :=
     nonempty_homologicalOrientation_of_not_isZero_singularHomology hfin hnotZero0'
   have hO' : Orientable 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M' :=

@@ -6,6 +6,7 @@ Authors: The PaperLib contributors
 module
 
 public import PaperLib.Analysis.PseudodifferentialHyperbolic.KatoMajdaMollifier
+public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicSymbol
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -452,19 +453,8 @@ theorem continuous_kmGradBound {s : ℝ} (hs1 : Module.finrank ℝ E < 2 * (s - 
 theorem toZeroAtInftyCLM_toBesselPotentialSpaceCLM_apply {r : ℝ}
     (hr : Module.finrank ℝ E < 2 * r) (f : 𝓢(E, ℂ)) (x : E) :
     toZeroAtInftyCLM hr (SchwartzMap.toBesselPotentialSpaceCLM r 2 f) x = f x := by
-  have hr0 : 0 ≤ r := by linarith [Nat.cast_nonneg (α := ℝ) (Module.finrank ℝ E)]
-  have heq : (toZeroAtInftyCLM hr (SchwartzMap.toBesselPotentialSpaceCLM r 2 f) : E → ℂ) = f := by
-    refine (Continuous.ae_eq_iff_eq (volume : Measure E)
-      (toZeroAtInftyCLM hr (SchwartzMap.toBesselPotentialSpaceCLM r 2 f)).continuous
-      f.continuous).mp ?_
-    filter_upwards [ae_eq_toZeroAtInftyCLM hr (SchwartzMap.toBesselPotentialSpaceCLM r 2 f),
-      show ((inclusion hr0 (SchwartzMap.toBesselPotentialSpaceCLM r 2 f)).toLp : E → ℂ) =ᵐ[volume]
-        f from by
-          rw [inclusion_toBesselPotentialSpaceCLM hr0 f,
-            SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero]
-          exact f.coeFn_toLp 2 volume] with y h1 h2
-    exact h1.symm.trans h2
-  exact congrFun heq x
+  rw [toZeroAtInftyCLM_toBesselPotentialSpaceCLM hr f]
+  rfl
 
 /-- On Schwartz functions `f : 𝓢(E, ℂ)`, `‖f x‖ ≤ ‖toZeroAtInftyCLM hr (toBessel f)‖`. -/
 theorem norm_schwartz_le_norm_toZeroAtInftyCLM {r : ℝ} (hr : Module.finrank ℝ E < 2 * r)
@@ -520,16 +510,28 @@ theorem exists_integral_norm_mul_norm_fourierInv_one_add_norm_sq_rpow_mul_le (s 
   set e := stdOrthonormalBasis ℝ E
   obtain ⟨C₀, hC₀0, hC₀⟩ :=
     SchwartzMap.exists_integral_norm_fourierInv_le_of_support_subset (H := ℂ) e hN
-  obtain ⟨K, hK, hKχ⟩ := exists_norm_iteratedFDeriv_cutoff_smul_le
-    (contDiff_one_add_norm_sq_rpow (E := E) (s / 2) (n := N + 1)) (m := s)
-    (fun i _ ↦ (exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_le (E := E) (s / 2) i).imp
-      fun C hC ξ ↦ (hC ξ).trans_eq (by rw [sub_div])) (b := b) ha B
+  choose Cw hCw using fun i ↦
+    exists_norm_iteratedFDeriv_one_add_norm_sq_rpow_le (E := E) (s / 2) i
+  set W : ℝ := ∑ i ∈ Finset.range (N + 2), max (Cw i) 0
+  have hW0 : 0 ≤ W := Finset.sum_nonneg fun _ _ ↦ le_max_right _ _
+  have hW : ∀ i ≤ N + 1, ∀ ξ : E,
+      ‖iteratedFDeriv ℝ i (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (s / 2)) ξ‖ ≤
+        W * (1 + ‖ξ‖ ^ 2) ^ ((s - (i : ℝ)) / 2) := fun i hi ξ ↦ by
+    refine (hCw i ξ).trans ?_
+    rw [sub_div]
+    refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (by positivity) _)
+    exact (le_max_left _ _).trans
+      (Finset.single_le_sum (fun j _ ↦ le_max_right (Cw j) 0) (Finset.mem_range.mpr (by omega)))
+  obtain ⟨K₀, hK₀, hKχ⟩ := exists_norm_iteratedFDeriv_cutoff_smul_le
+    (E := E) (G := ℝ) (N + 1) s (b := b) ha B
+  obtain ⟨K, hK, hK_eq⟩ : ∃ K : ℝ, 0 ≤ K ∧ K = K₀ * W := ⟨K₀ * W, mul_nonneg hK₀ hW0, rfl⟩
   refine ⟨(Module.finrank ℝ E : ℝ) * (2 * Real.pi)⁻¹ * (C₀ * (K * (Real.sqrt b + 1) ^ N)),
     by positivity, fun R χ hR hχ hsupp hB ↦ ?_⟩
   have hKχ : ∀ k ≤ N + 1, ∀ ξ, ‖iteratedFDeriv ℝ k
       (fun ξ ↦ (1 + ‖ξ‖ ^ 2) ^ (s / 2) * χ ξ) ξ‖ ≤ K * R ^ s / R ^ k := fun k hk ξ ↦ by
-    simpa only [smul_eq_mul, mul_comm (χ _)] using
-      hKχ R χ hR (hχ.of_le (by exact_mod_cast le_top)) hsupp hB k hk ξ
+    simpa only [hK_eq, smul_eq_mul, mul_comm (χ _)] using
+      hKχ (fun x : E ↦ (1 + ‖x‖ ^ 2) ^ (s / 2)) W (contDiff_one_add_norm_sq_rpow (E := E) (s / 2))
+        hW R χ hR (hχ.of_le (by exact_mod_cast le_top)) hsupp hB k hk ξ
   set g : E → ℝ := fun ξ ↦ (1 + ‖ξ‖ ^ 2) ^ (s / 2) * χ ξ
   have hg : ContDiff ℝ ∞ g :=
     ((contDiff_const.add (contDiff_norm_sq ℝ)).rpow_const_of_ne fun ξ ↦ by positivity).mul hχ
@@ -773,19 +775,29 @@ theorem exists_integral_norm_fourierInv_kmEnlargedMoll_le (s : ℝ) :
   obtain ⟨B, hB⟩ := exists_norm_iteratedFDeriv_kmEnlargedMoll_le (E := E)
   let N : ℕ := Module.finrank ℝ E + 1
   have hN : Module.finrank ℝ E < 2 * N := by omega
+  choose Cg hCg using fun i ↦
+    exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le (E := E) s i
+  set W : ℝ := ∑ i ∈ Finset.range (N + 1), max (Cg i) 0
+  have hW : ∀ i ≤ N, ∀ ξ : E,
+      ‖iteratedFDeriv ℝ i (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) ξ‖ ≤
+        W * (1 + ‖ξ‖ ^ 2) ^ ((s - (i : ℝ)) / 2) := fun i hi ξ ↦ by
+    refine (hCg i ξ).trans ?_
+    refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_nonneg (by positivity) _)
+    exact (le_max_left _ _).trans
+      (Finset.single_le_sum (fun j _ ↦ le_max_right (Cg j) 0) (Finset.mem_range.mpr (by omega)))
   obtain ⟨C, hC⟩ := exists_integral_norm_fourierInv_cutoff_smul_le
-    (contDiff_ofReal_one_add_norm_sq_rpow (E := E) (s / 2)) hN
-    (fun i _ ↦ exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le s i)
-    (b := b) ha B
-  refine ⟨max C 0, le_max_right _ _, fun ε hε j ↦ ?_⟩
+    (E := E) (H := ℂ) s hN (b := b) ha B
+  refine ⟨max (C * W) 0, le_max_right _ _, fun ε hε j ↦ ?_⟩
   have hrew : (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) * kmEnlargedMoll ε j ξ : ℝ) : ℂ)) =
       fun ξ ↦ kmEnlargedMoll ε j ξ • (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) := by
     ext ξ; simp [Complex.real_smul, mul_comm]
   rw [hrew]
-  refine (hC ((2 : ℝ) ^ j) (kmEnlargedMoll ε j) (by positivity) (contDiff_kmEnlargedMoll ε j)
+  refine (hC (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) W
+    (contDiff_ofReal_one_add_norm_sq_rpow (E := E) (s / 2)) hW
+    ((2 : ℝ) ^ j) (kmEnlargedMoll ε j) (by positivity) (contDiff_kmEnlargedMoll ε j)
     (fun ξ hξ ↦ hab j ξ (tsupport_kmEnlargedMoll_subset ε j hξ))
     (fun k _ ξ ↦ hB k ε hε j ξ)).trans ?_
-  exact mul_le_mul_of_nonneg_right (le_max_left C 0) (Real.rpow_nonneg (by positivity) _)
+  exact mul_le_mul_of_nonneg_right (le_max_left (C * W) 0) (Real.rpow_nonneg (by positivity) _)
 
 /-- Uniform first-moment kernel bound for `⟨·⟩^s · kmEnlargedMoll ε j` across `j ∈ ℕ` and
 `ε ∈ [0, 1]`. -/

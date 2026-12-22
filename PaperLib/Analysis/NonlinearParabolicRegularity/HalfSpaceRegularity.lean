@@ -6,9 +6,11 @@ public import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.Sobolev.DifferenceQuotient
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.Analysis.Sobolev.Wkp.BoundedMultiplication
 
 /-!
 # All-Order Elliptic Regularity on the Upper Half-Space
@@ -71,8 +73,7 @@ theorem isHalfSpaceDivSol_zero {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
   refine ⟨fun _ ↦ zero_mem _, fun v _ ↦ ?_⟩
   have hL : energyFormH1 a 0 0 (0 : W1p volume H 2) v = 0 := by
     rw [energyFormH1_zero_zero_eq_setIntegral]
-    have hgrad0 : W1p.gradient (0 : W1p volume H 2) = 0 := by
-      rw [← W1p.gradientL_apply, map_zero]
+    have hgrad0 : W1p.gradient (0 : W1p volume H 2) = 0 := map_zero _
     rw [hgrad0]
     refine integral_eq_zero_of_ae ?_
     filter_upwards [Lp.coeFn_zero (EuclideanSpace ℝ (Fin n)) 2
@@ -94,8 +95,7 @@ theorem isHalfSpaceDivSol_zero {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
   have hF0 : ∀ j : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
       W1p.value (0 : W1p volume H 2) x *
         ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ j⟫_ℝ = 0 := fun j ↦ by
-    have hv0 : W1p.value (0 : W1p volume H 2) = 0 := by
-      rw [← W1p.valueL_apply, map_zero]
+    have hv0 : W1p.value (0 : W1p volume H 2) = 0 := map_zero _
     rw [hv0]
     refine integral_eq_zero_of_ae ?_
     filter_upwards [Lp.coeFn_zero ℝ 2
@@ -110,16 +110,6 @@ theorem isHalfSpaceDivSol_zero {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
       W1p.value (0 : W1p volume H 2) x * ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ j⟫_ℝ
   rw [hL, hf0, zero_add]
   exact (Finset.sum_eq_zero fun j _ ↦ hF0 j).symm
-
-private theorem tendsto_finset_sum' {ι α : Type*} {l : Filter α} (s : Finset ι)
-    {f : ι → α → ℝ} {a : ι → ℝ} (hf : ∀ i ∈ s, Tendsto (f i) l (𝓝 (a i))) :
-    Tendsto (fun x ↦ ∑ i ∈ s, f i x) l (𝓝 (∑ i ∈ s, a i)) := by
-  induction s using Finset.cons_induction with
-  | empty => simpa using tendsto_const_nhds
-  | cons i s hi ih =>
-    simp only [Finset.sum_cons]
-    exact (hf i (Finset.mem_cons_self i s)).add
-      (ih fun j hj ↦ hf j (Finset.mem_cons_of_mem hj))
 
 /-- Divergence-RHS difference-quotient bound on `halfSpaceN hn` via discrete tangential IBP. -/
 private theorem abs_setIntegral_mul_inner_diffQuot_halfSpaceN_le {n : ℕ} (hn : 2 ≤ n)
@@ -235,7 +225,7 @@ private theorem norm_gradient_diffQuot_halfSpaceN_le {n : ℕ} (hn : 2 ≤ n) (i
         rw [L2.inner_def]
         exact integral_congr_ae (Eventually.of_forall fun x ↦ by simp [RCLike.inner_apply])
       rw [← h1]
-      simpa [mul_comm] using abs_real_inner_le_norm (W1p.value v) f
+      exact (abs_real_inner_le_norm (W1p.value v) f).trans_eq (mul_comm _ _)
     exact hcs.trans (mul_le_mul_of_nonneg_left
       (norm_value_differenceQuotient_halfSpaceN_le hn hτ (-s) g) (norm_nonneg _))
   have hsum_F : |∑ j : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
@@ -450,6 +440,397 @@ private theorem exists_wkp2_of_isHalfSpaceDivSol {n : ℕ} (hn : 2 ≤ n) (isDir
       simpa [ν, b, hi] using horth
     exact htan (b j) (b i) hτ
 
+private theorem integrable_diffQuot_coeff_halfSpaceN {n : ℕ} (hn : 2 ≤ n)
+    {a : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ} {lam Lam : ℝ}
+    (ha : IsSmoothEllipticCoeff a lam Lam)
+    {τ : EuclideanSpace ℝ (Fin n)} (hτ : coord0 hn τ = 0) (t : ℝ)
+    (u v : W1p volume (halfSpaceN hn) 2) (i j : Fin n) :
+    Integrable (fun x ↦
+      (t⁻¹ * (a (x + t • τ) i j - a x i j)) *
+        ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ i⟫_ℝ *
+        ⟪W1p.gradient u (x + t • τ), EuclideanSpace.basisFun (Fin n) ℝ j⟫_ℝ)
+      (volume.restrict (halfSpaceN hn : Set (EuclideanSpace ℝ (Fin n)))) := by
+  let H := halfSpaceN hn
+  let b := EuclideanSpace.basisFun (Fin n) ℝ
+  obtain ⟨hcd, hbdd⟩ := (mem_smoothBoundedDerivatives _ _ _).mp (ha.entry_bounded i j)
+  obtain ⟨M0, hM0⟩ := hbdd 0
+  have htop : MemLp (fun x ↦ t⁻¹ * (a (x + t • τ) i j - a x i j)) ⊤
+      (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := by
+    refine memLp_top_of_bound
+      ((continuous_const.mul ((hcd.continuous.comp (continuous_id.add continuous_const)).sub
+        hcd.continuous)).aestronglyMeasurable)
+      (|t|⁻¹ * (2 * M0)) (Eventually.of_forall fun x ↦ ?_)
+    rw [Real.norm_eq_abs, abs_mul, abs_inv]
+    gcongr
+    calc |a (x + t • τ) i j - a x i j| ≤ |a (x + t • τ) i j| + |a x i j| := abs_sub _ _
+      _ ≤ M0 + M0 := add_le_add (by simpa [norm_iteratedFDeriv_zero] using hM0 _)
+          (by simpa [norm_iteratedFDeriv_zero] using hM0 _)
+      _ = 2 * M0 := by ring
+  have hmv : MemLp (fun x ↦ ⟪W1p.gradient v x, b i⟫_ℝ) 2
+      (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+    (Lp.memLp (W1p.gradient v)).inner_const (b i)
+  have hmu : MemLp (fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ) 2
+      (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+    (Lp.memLp (W1p.gradient u)).inner_const (b j)
+  have hprod : MemLp _ 2 _ := htop.mul hmv
+  exact hprod.integrable_mul
+    (hmu.comp_measurePreserving (measurePreserving_add_smul_halfSpaceN hn hτ t))
+
+private theorem tendsto_setIntegral_diffQuot_coeff_halfSpaceN {n : ℕ} (hn : 2 ≤ n)
+    {a : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ} {lam Lam : ℝ}
+    (ha : IsSmoothEllipticCoeff a lam Lam)
+    {τ : EuclideanSpace ℝ (Fin n)} (hτ : coord0 hn τ = 0)
+    (U : Wkp volume (halfSpaceN hn) 2 2)
+    (v : W1p volume (halfSpaceN hn) 2) (i j : Fin n) :
+    Tendsto (fun t : ℝ ↦
+        ∫ x in (halfSpaceN hn : Set (EuclideanSpace ℝ (Fin n))),
+          (t⁻¹ * (a (x + t • τ) i j - a x i j)) *
+            ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ i⟫_ℝ *
+            ⟪W1p.gradient (Wkp.lowerOrder 1 U) (x + t • τ), EuclideanSpace.basisFun (Fin n) ℝ j⟫_ℝ)
+      (𝓝[≠] 0)
+      (𝓝 (∫ x in (halfSpaceN hn : Set (EuclideanSpace ℝ (Fin n))),
+        fderiv ℝ (fun y ↦ a y i j) x τ *
+          ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ i⟫_ℝ *
+          ⟪W1p.gradient (Wkp.lowerOrder 1 U) x, EuclideanSpace.basisFun (Fin n) ℝ j⟫_ℝ)) := by
+  let H := halfSpaceN hn
+  let b := EuclideanSpace.basisFun (Fin n) ℝ
+  let u : W1p volume H 2 := Wkp.lowerOrder 1 U
+  have hda := fderiv_apply_mem_smoothBoundedDerivatives (ha.entry_bounded i j) τ
+  obtain ⟨Ca, hCa0, hCa⟩ :=
+    exists_diffQuot_sub_fderiv_le_of_mem_smoothBoundedDerivatives (ha.entry_bounded i j) τ
+  obtain ⟨Ma', hMa'⟩ := ((mem_smoothBoundedDerivatives _ _ _).mp hda).2 0
+  let Ma : ℝ := max Ma' 0
+  have hMa0 : 0 ≤ Ma := le_max_right _ _
+  have hMa : ∀ x, |fderiv ℝ (fun y ↦ a y i j) x τ| ≤ Ma := fun x ↦
+    le_trans (by simpa [norm_iteratedFDeriv_zero] using hMa' x) (le_max_left _ _)
+  obtain ⟨Dj, hDj, -⟩ :=
+    Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq U (b j)
+  have hDj_ae : W1p.value Dj =ᵐ[volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))]
+      fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ := by
+    have h1 := (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (b j)
+    have h2 : HasWeakLineDerivOn volume H (W1p.value u) (W1p.value Dj) (b j) := by
+      simpa only [u, Wkp.value_lowerOrder_one] using hDj
+    exact (h2.ae_eq h1).mono fun x hx ↦ by simpa only [innerSL_apply_apply] using hx
+  have hdiff_le : ∀ t : ℝ, t ≠ 0 →
+      |(∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+          (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
+            ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ) -
+        (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+          fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
+            ⟪W1p.gradient u x, b j⟫_ℝ)| ≤
+      (Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
+        Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) * |t| := fun t ht ↦ by
+    have hmp := measurePreserving_add_smul_halfSpaceN hn hτ t
+    let vi : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      (innerSL ℝ (b i)).compLp (W1p.gradient v)
+    let uj : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      (innerSL ℝ (b j)).compLp (W1p.gradient u)
+    have hvi_le : ‖vi‖ ≤ ‖W1p.gradient v‖ :=
+      norm_innerSL_basisFun_compLp_le i (W1p.gradient v)
+    have huj_le : ‖uj‖ ≤ ‖W1p.gradient u‖ :=
+      norm_innerSL_basisFun_compLp_le j (W1p.gradient u)
+    have hda_top : MemLp (fun x ↦ fderiv ℝ (fun y ↦ a y i j) x τ) ⊤
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      memLp_top_of_mem_smoothBoundedDerivatives hda _
+    have hmem_v : MemLp (fun x ↦ ⟪W1p.gradient v x, b i⟫_ℝ) 2
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      (Lp.memLp (W1p.gradient v)).inner_const (b i)
+    have hmem_u : MemLp (fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ) 2
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      (Lp.memLp (W1p.gradient u)).inner_const (b j)
+    have hmem_ut : MemLp (fun x ↦ ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ) 2
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      hmem_u.comp_measurePreserving hmp
+    have hint1 : Integrable (fun x ↦
+        (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
+          ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ)
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      integrable_diffQuot_coeff_halfSpaceN hn ha hτ t u v i j
+    have hmem2 : MemLp _ 2 _ := hda_top.mul hmem_v
+    have hint2 : Integrable (fun x ↦
+        fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
+          ⟪W1p.gradient u x, b j⟫_ℝ)
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      hmem2.integrable_mul hmem_u
+    -- Bound by two `L²` Cauchy-Schwarz pieces
+    let w1 : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := hmem_ut.toLp _
+    have hw1_norm : ‖w1‖ = ‖uj‖ := by
+      have heq : w1 = Lp.compMeasurePreserving (· + t • τ) hmp uj := by
+        refine Lp.ext ?_
+        filter_upwards [hmem_ut.coeFn_toLp, Lp.coeFn_compMeasurePreserving uj hmp,
+          hmp.quasiMeasurePreserving.ae_eq_comp
+            ((innerSL ℝ (b j)).coeFn_compLp (W1p.gradient u))] with x h1 h2 h3
+        simp only [Function.comp_apply] at h2 h3
+        rw [h1, h2, h3, innerSL_apply_apply, real_inner_comm]
+      rw [heq, Lp.norm_compMeasurePreserving]
+    let qDj : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      W1p.value (W1p.differenceQuotient le_rfl τ t
+        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) Dj)
+    have hdiff_ae : ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin n))),
+        |(t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
+            ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ -
+          fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
+            ⟪W1p.gradient u x, b j⟫_ℝ| ≤
+        Ca * |t| * (|vi x| * |w1 x|) + Ma * |t| * (|vi x| * |qDj x|) := by
+      filter_upwards [(innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v),
+        hmem_ut.coeFn_toLp, hDj_ae, hmp.quasiMeasurePreserving.ae_eq_comp hDj_ae,
+        W1p.value_differenceQuotient_ae le_rfl τ t
+          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) Dj] with x hvi hw1 hD1 hD2 hqD
+      simp only [Function.comp_apply] at hD2
+      have hvi' : vi x = ⟪W1p.gradient v x, b i⟫_ℝ := by
+        rw [hvi, innerSL_apply_apply, real_inner_comm]
+      have hqD' : ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ - ⟪W1p.gradient u x, b j⟫_ℝ =
+          t * qDj x := by
+        rw [hqD, hD1, hD2]
+        field_simp [ht]
+      have hsplit : (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
+            ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ -
+          fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
+            ⟪W1p.gradient u x, b j⟫_ℝ =
+          (t⁻¹ * (a (x + t • τ) i j - a x i j) - fderiv ℝ (fun y ↦ a y i j) x τ) *
+            vi x * w1 x +
+          fderiv ℝ (fun y ↦ a y i j) x τ * vi x * (t * qDj x) := by
+        rw [hvi', hw1, ← hqD']
+        ring
+      rw [hsplit]
+      refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
+      · rw [abs_mul, abs_mul]
+        calc |t⁻¹ * (a (x + t • τ) i j - a x i j) - fderiv ℝ (fun y ↦ a y i j) x τ| *
+              |vi x| * |w1 x|
+            ≤ (Ca * |t|) * |vi x| * |w1 x| := by gcongr; exact hCa t ht x
+          _ = Ca * |t| * (|vi x| * |w1 x|) := by ring
+      · rw [abs_mul, abs_mul, abs_mul]
+        calc |fderiv ℝ (fun y ↦ a y i j) x τ| * |vi x| * (|t| * |qDj x|)
+            ≤ Ma * |vi x| * (|t| * |qDj x|) := by gcongr; exact hMa x
+          _ = Ma * |t| * (|vi x| * |qDj x|) := by ring
+    have hint_b1 : Integrable (fun x ↦ |vi x| * |w1 x|)
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      (Lp.memLp vi).norm.integrable_mul (Lp.memLp w1).norm
+    have hint_b2 : Integrable (fun x ↦ |vi x| * |qDj x|)
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      (Lp.memLp vi).norm.integrable_mul (Lp.memLp qDj).norm
+    have hcs_abs : ∀ p q : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))),
+        ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |p x| * |q x| ≤ ‖p‖ * ‖q‖ := fun p q ↦ by
+      let ap := (Lp.memLp p).norm.toLp _
+      let aq := (Lp.memLp q).norm.toLp _
+      have hnorm : ∀ z : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))),
+          ‖(Lp.memLp z).norm.toLp _‖ = ‖z‖ := fun z ↦ by
+        simp only [Lp.norm_def]
+        congr 1
+        rw [eLpNorm_congr_ae (Lp.memLp z).norm.coeFn_toLp, eLpNorm_norm]
+        exact Lp.aestronglyMeasurable z
+      have hinner : ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |p x| * |q x| =
+          ⟪aq, ap⟫_ℝ := by
+        rw [L2.inner_def]
+        refine integral_congr_ae ?_
+        filter_upwards [(Lp.memLp p).norm.coeFn_toLp,
+          (Lp.memLp q).norm.coeFn_toLp] with x hp hq
+        rw [hp, hq, RCLike.inner_apply, conj_trivial, Real.norm_eq_abs, Real.norm_eq_abs]
+      rw [hinner]
+      calc ⟪aq, ap⟫_ℝ ≤ ‖aq‖ * ‖ap‖ := real_inner_le_norm aq ap
+        _ = ‖p‖ * ‖q‖ := by rw [hnorm p, hnorm q, mul_comm]
+    rw [← integral_sub hint1 hint2, ← Real.norm_eq_abs]
+    calc ‖∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+            ((t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
+              ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ -
+            fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
+              ⟪W1p.gradient u x, b j⟫_ℝ)‖
+        ≤ ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+            (Ca * |t| * (|vi x| * |w1 x|) + Ma * |t| * (|vi x| * |qDj x|)) :=
+          norm_integral_le_of_norm_le ((hint_b1.const_mul _).add (hint_b2.const_mul _))
+            (hdiff_ae.mono fun x hx ↦ by simpa only [Real.norm_eq_abs] using hx)
+      _ = Ca * |t| * (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |vi x| * |w1 x|) +
+          Ma * |t| * (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |vi x| * |qDj x|) := by
+          rw [integral_add (hint_b1.const_mul _) (hint_b2.const_mul _),
+            integral_const_mul, integral_const_mul]
+      _ ≤ Ca * |t| * (‖vi‖ * ‖w1‖) + Ma * |t| * (‖vi‖ * ‖qDj‖) :=
+          add_le_add (mul_le_mul_of_nonneg_left (hcs_abs vi w1) (by positivity))
+            (mul_le_mul_of_nonneg_left (hcs_abs vi qDj) (by positivity))
+      _ ≤ Ca * |t| * (‖W1p.gradient v‖ * ‖W1p.gradient u‖) +
+          Ma * |t| * (‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) := by
+          rw [hw1_norm]
+          refine add_le_add ?_ ?_
+          · exact mul_le_mul_of_nonneg_left
+              (mul_le_mul hvi_le huj_le (norm_nonneg _) (norm_nonneg _)) (by positivity)
+          · exact mul_le_mul_of_nonneg_left
+              (mul_le_mul hvi_le (norm_value_differenceQuotient_halfSpaceN_le hn hτ t Dj)
+                (norm_nonneg _) (norm_nonneg _)) (by positivity)
+      _ = (Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
+          Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) * |t| := by ring
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  let K_c : ℝ := Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
+    Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖) + 1
+  have hKc : 0 < K_c := by positivity
+  have hnhds : Metric.ball (0 : ℝ) (ε / K_c) ∈ 𝓝 (0 : ℝ) :=
+    Metric.ball_mem_nhds 0 (div_pos hε hKc)
+  filter_upwards [nhdsWithin_le_nhds hnhds, self_mem_nhdsWithin] with t ht ht0
+  rw [Real.dist_eq]
+  have h1 := hdiff_le t ht0
+  have h2 : |t| < ε / K_c := by simpa only [Metric.mem_ball, Real.dist_eq, sub_zero] using ht
+  have h3 : (Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
+      Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) * |t| ≤ K_c * |t| := by
+    have hle : Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
+        Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖) ≤ K_c :=
+      le_add_of_nonneg_right zero_le_one
+    exact mul_le_mul_of_nonneg_right hle (abs_nonneg t)
+  have h4 : K_c * |t| < ε := by
+    calc K_c * |t| < K_c * (ε / K_c) := mul_lt_mul_of_pos_left h2 hKc
+      _ = ε := mul_div_cancel₀ ε hKc.ne'
+  linarith
+
+/-- Discrete tangential difference-quotient identity for `IsHalfSpaceDivSol`. -/
+private theorem energyFormH1_diffQuot_halfSpaceN_eq {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
+    {a : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ} {lam Lam : ℝ}
+    (ha : IsSmoothEllipticCoeff a lam Lam)
+    {τ : EuclideanSpace ℝ (Fin n)} (hτ : coord0 hn τ = 0)
+    {f : W1p volume (halfSpaceN hn) 2}
+    {F : Fin n → W1p volume (halfSpaceN hn) 2}
+    {u : W1p volume (halfSpaceN hn) 2}
+    (hu : IsHalfSpaceDivSol hn isDir a (W1p.value f) F u)
+    {v : W1p volume (halfSpaceN hn) 2}
+    (hv : isDir = true → v ∈ w1p0Submodule volume (halfSpaceN hn) 2) (t : ℝ) :
+    energyFormH1 a 0 0
+        (W1p.differenceQuotient le_rfl τ t (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) u) v =
+      (∫ x in (halfSpaceN hn : Set (EuclideanSpace ℝ (Fin n))),
+          W1p.value (W1p.differenceQuotient le_rfl τ t
+            (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) f) x * W1p.value v x) +
+      (∑ i : Fin n, ∫ x in (halfSpaceN hn : Set (EuclideanSpace ℝ (Fin n))),
+          W1p.value (W1p.differenceQuotient le_rfl τ t
+            (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (F i)) x *
+          ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ i⟫_ℝ) -
+      ∫ x in (halfSpaceN hn : Set (EuclideanSpace ℝ (Fin n))), ∑ i : Fin n, ∑ j : Fin n,
+          (t⁻¹ * (a (x + t • τ) i j - a x i j)) *
+            ⟪W1p.gradient v x, EuclideanSpace.basisFun (Fin n) ℝ i⟫_ℝ *
+            ⟪W1p.gradient u (x + t • τ), EuclideanSpace.basisFun (Fin n) ℝ j⟫_ℝ := by
+  let H := halfSpaceN hn
+  let b := EuclideanSpace.basisFun (Fin n) ℝ
+  have hcoeff := ha.memLp_energyIntegrand H
+  have hrev : ∀ s : ℝ, ∀ x, x + s • τ ∈ H → x ∈ H := fun s x hx ↦ by
+    have h := (mem_halfSpaceN_iff hn).mp (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-s) hx)
+    refine (mem_halfSpaceN_iff hn).mpr ?_
+    simpa [neg_smul, add_assoc] using h
+  let Dt_u := W1p.differenceQuotient le_rfl τ t (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) u
+  let Dnt_v := W1p.differenceQuotient le_rfl τ (-t)
+    (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v
+  have hDnt_adm : isDir = true → Dnt_v ∈ w1p0Submodule volume H 2 := fun hdir ↦
+    W1p.differenceQuotient_mem_w1p0Submodule
+      (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) (hrev (-t)) (hv hdir)
+  have hsol := hu.2 Dnt_v hDnt_adm
+  have hmp_p := measurePreserving_add_smul_halfSpaceN hn hτ t
+  have hmp_m := measurePreserving_add_smul_halfSpaceN hn hτ (-t)
+  -- Commutator identity: `a(D^t u, v) + a(u, D^{-t} v) = -∫ (D^t a) ⟨∇v, ∇u(· + t τ)⟩`
+  have hcomm : energyFormH1 a 0 0 Dt_u v + energyFormH1 a 0 0 u Dnt_v =
+      -∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), ∑ i : Fin n, ∑ j : Fin n,
+        (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
+          ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ := by
+    have hk : t • τ + (-t) • τ = 0 := by rw [← add_smul, add_neg_cancel, zero_smul]
+    dsimp only [Dt_u, Dnt_v]
+    rw [energyFormH1_differenceQuotient_left (b := 0) (c := 0) hcoeff,
+      energyFormH1_differenceQuotient_right (b := 0) (c := 0) hcoeff,
+      energyFormH1_translate a hk (preimage_halfSpaceN_of_coord0_eq_zero hn hτ t)
+        (hh := mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t)
+        (hkOmega := mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t))]
+    rw [show ∀ X Y Z : ℝ, t⁻¹ * (X - Y) + (-t)⁻¹ * (Z - Y) = t⁻¹ * (X - Z) by
+      intro X Y Z; rw [inv_neg]; ring]
+    let tv := W1p.translate (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v
+    have hcoeff_m : MemLp (fun x ↦ energyIntegrand (a (x + (-t) • τ)) 0 0) ⊤
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      memLp_energyIntegrand_comp_add_right hcoeff ((-t) • τ)
+        (preimage_halfSpaceN_of_coord0_eq_zero hn hτ (-t))
+    rw [energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral]
+    have hsub_int : (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+            matrixBilinearForm (a (x + (-t) • τ)) (W1p.gradient tv x) (W1p.gradient u x)) -
+          (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+            matrixBilinearForm (a x) (W1p.gradient tv x) (W1p.gradient u x)) =
+        ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+          (matrixBilinearForm (a (x + (-t) • τ)) (W1p.gradient v (x + (-t) • τ))
+              (W1p.gradient u x) -
+            matrixBilinearForm (a x) (W1p.gradient v (x + (-t) • τ)) (W1p.gradient u x)) := by
+      rw [← integral_sub
+        (by simpa [energyFormH1_def] using integrable_energyIntegrand_jetField hcoeff_m u tv)
+        (by simpa [energyFormH1_def] using integrable_energyIntegrand_jetField hcoeff u tv)]
+      refine integral_congr_ae ?_
+      filter_upwards [W1p.gradient_translate_ae
+        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v] with x htv
+      rw [htv]
+    rw [hsub_int]
+    -- Substitute `y = x + (-t) • τ`, i.e. `x = y + t • τ`
+    have hsub_var := hmp_p.integral_comp (Homeomorph.addRight (t • τ)).measurableEmbedding
+      (fun x ↦ matrixBilinearForm (a (x + (-t) • τ)) (W1p.gradient v (x + (-t) • τ))
+          (W1p.gradient u x) -
+        matrixBilinearForm (a x) (W1p.gradient v (x + (-t) • τ)) (W1p.gradient u x))
+    have hc : ∀ y : EuclideanSpace ℝ (Fin n), y + t • τ + (-t) • τ = y := fun y ↦ by
+      rw [add_assoc, ← add_smul, add_neg_cancel, zero_smul, add_zero]
+    simp only [hc] at hsub_var
+    rw [← hsub_var, ← integral_const_mul, ← integral_neg]
+    refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
+    have hB : ∀ (A : Matrix (Fin n) (Fin n) ℝ) (η ξ : EuclideanSpace ℝ (Fin n)),
+        matrixBilinearForm A η ξ =
+          ∑ i : Fin n, ∑ j : Fin n, A i j * ⟪η, b i⟫_ℝ * ⟪ξ, b j⟫_ℝ := fun A η ξ ↦ by
+      simp only [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, b,
+        EuclideanSpace.inner_basisFun_real, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+    dsimp only
+    rw [hB, hB, ← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_neg_distrib]
+    refine Finset.sum_congr rfl fun j _ ↦ by ring
+  -- Discrete IBP for `f` and `F i`
+  have hf_ibp : -∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+        W1p.value f x * W1p.value Dnt_v x =
+      ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value (W1p.differenceQuotient le_rfl τ t
+        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) f) x * W1p.value v x := by
+    have h1 : ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value f x * W1p.value Dnt_v x =
+        ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+          W1p.value f x * ((-t)⁻¹ * (W1p.value v (x + (-t) • τ) - W1p.value v x)) := by
+      refine integral_congr_ae ?_
+      filter_upwards [W1p.value_differenceQuotient_ae le_rfl τ (-t)
+        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v] with x hx
+      rw [hx]
+    rw [h1, setIntegral_mul_diffQuot_neg_halfSpaceN hn hτ t (W1p.value f) (W1p.value v), neg_neg]
+    refine integral_congr_ae ?_
+    filter_upwards [W1p.value_differenceQuotient_ae le_rfl τ t
+      (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) f] with x hx
+    rw [hx]
+  have hF_ibp : ∀ i : Fin n,
+      -∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+        W1p.value (F i) x * ⟪W1p.gradient Dnt_v x, b i⟫_ℝ =
+      ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value (W1p.differenceQuotient le_rfl τ t
+        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (F i)) x *
+          ⟪W1p.gradient v x, b i⟫_ℝ := fun i ↦ by
+    let vi : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      (innerSL ℝ (b i)).compLp (W1p.gradient v)
+    have h1 : ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+          W1p.value (F i) x * ⟪W1p.gradient Dnt_v x, b i⟫_ℝ =
+        ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value (F i) x *
+          ((-t)⁻¹ * (vi (x + (-t) • τ) - vi x)) := by
+      refine integral_congr_ae ?_
+      filter_upwards [W1p.gradient_differenceQuotient_ae le_rfl τ (-t)
+          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v,
+        (innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v),
+        hmp_m.quasiMeasurePreserving.ae_eq_comp
+          ((innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v))] with x hvx hvi1 hvi2
+      simp only [Function.comp_apply] at hvi2
+      rw [hvx, hvi1, hvi2, innerSL_apply_apply, innerSL_apply_apply, inner_smul_left,
+        inner_sub_left, real_inner_comm (b i), real_inner_comm (b i)]
+      simp
+    rw [h1, setIntegral_mul_diffQuot_neg_halfSpaceN hn hτ t (W1p.value (F i)) vi, neg_neg]
+    refine integral_congr_ae ?_
+    filter_upwards [W1p.value_differenceQuotient_ae le_rfl τ t
+        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (F i),
+      (innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v)] with x hFi hvi
+    rw [hFi, hvi, innerSL_apply_apply, real_inner_comm]
+  have hsum_ibp : -(∑ i : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+      W1p.value (F i) x * ⟪W1p.gradient Dnt_v x, b i⟫_ℝ) =
+      ∑ i : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
+        W1p.value (W1p.differenceQuotient le_rfl τ t
+          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (F i)) x *
+          ⟪W1p.gradient v x, b i⟫_ℝ := by
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i _ ↦ hF_ibp i
+  linarith [hcomm, hsol, hf_ibp, hsum_ibp]
+
 /-- Differentiating `IsHalfSpaceDivSol` in a tangential direction `τ` preserves the divergence-form
 weak equation (and zero boundary values when `isDir = true`). -/
 private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
@@ -477,160 +858,9 @@ private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isD
   let H := halfSpaceN hn
   let b := EuclideanSpace.basisFun (Fin n) ℝ
   let u : W1p volume H 2 := Wkp.lowerOrder 1 U
-  have hcoeff := ha.memLp_energyIntegrand H
-  have hrev : ∀ s : ℝ, ∀ x, x + s • τ ∈ H → x ∈ H := fun s x hx ↦ by
-    have h := (mem_halfSpaceN_iff hn).mp (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-s) hx)
-    refine (mem_halfSpaceN_iff hn).mpr ?_
-    simpa [neg_smul, add_assoc] using h
   refine ⟨fun hdir ↦ mem_w1p0Submodule_of_hasWeakLineDerivOn_tangential hn hτ U (hU.1 hdir) hd,
     fun v hv ↦ ?_⟩
-  -- For each `t ≠ 0`, expand `a(D^t u, v)` using discrete IBP and the weak equation for `u`
-  have hident : ∀ t : ℝ, t ≠ 0 →
-      energyFormH1 a 0 0
-        (W1p.differenceQuotient le_rfl τ t (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) u) v =
-      (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value (W1p.differenceQuotient le_rfl τ t
-          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) f) x * W1p.value v x) +
-      (∑ i : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-          W1p.value (W1p.differenceQuotient le_rfl τ t
-            (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (Wkp.lowerOrder 1 (F i))) x *
-          ⟪W1p.gradient v x, b i⟫_ℝ) -
-      ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), ∑ i : Fin n, ∑ j : Fin n,
-          (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-            ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ := fun t ht ↦ by
-    let Dt_u := W1p.differenceQuotient le_rfl τ t (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) u
-    let Dnt_v := W1p.differenceQuotient le_rfl τ (-t)
-      (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v
-    have hDnt_adm : isDir = true → Dnt_v ∈ w1p0Submodule volume H 2 := fun hdir ↦
-      W1p.differenceQuotient_mem_w1p0Submodule
-        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) (hrev (-t)) (hv hdir)
-    have hsol := hU.2 Dnt_v hDnt_adm
-    have hmp_p : MeasurePreserving (· + t • τ)
-        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n))))
-        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := by
-      have hpre := preimage_halfSpaceN_of_coord0_eq_zero hn hτ t
-      have hm := (measurePreserving_add_right volume (t • τ)).restrict_preimage
-        H.isOpen.measurableSet
-      rwa [← hpre] at hm
-    have hmp_m : MeasurePreserving (· + (-t) • τ)
-        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n))))
-        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := by
-      have hpre := preimage_halfSpaceN_of_coord0_eq_zero hn hτ (-t)
-      have hm := (measurePreserving_add_right volume ((-t) • τ)).restrict_preimage
-        H.isOpen.measurableSet
-      rwa [← hpre] at hm
-    -- Commutator identity: `a(D^t u, v) + a(u, D^{-t} v) = -∫ (D^t a) ⟨∇v, ∇u(· + t τ)⟩`
-    have hcomm : energyFormH1 a 0 0 Dt_u v + energyFormH1 a 0 0 u Dnt_v =
-        -∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), ∑ i : Fin n, ∑ j : Fin n,
-          (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-            ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ := by
-      have hk : t • τ + (-t) • τ = 0 := by rw [← add_smul, add_neg_cancel, zero_smul]
-      dsimp only [Dt_u, Dnt_v]
-      rw [energyFormH1_differenceQuotient_left (b := 0) (c := 0) hcoeff,
-        energyFormH1_differenceQuotient_right (b := 0) (c := 0) hcoeff,
-        energyFormH1_translate a hk (preimage_halfSpaceN_of_coord0_eq_zero hn hτ t)
-          (hh := mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t)
-          (hkOmega := mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t))]
-      rw [show ∀ X Y Z : ℝ, t⁻¹ * (X - Y) + (-t)⁻¹ * (Z - Y) = t⁻¹ * (X - Z) by
-        intro X Y Z; rw [inv_neg]; ring]
-      let tv := W1p.translate (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v
-      have hcoeff_m : MemLp (fun x ↦ energyIntegrand (a (x + (-t) • τ)) 0 0) ⊤
-          (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-        memLp_energyIntegrand_comp_add_right hcoeff ((-t) • τ)
-          (preimage_halfSpaceN_of_coord0_eq_zero hn hτ (-t))
-      rw [energyFormH1_zero_zero_eq_setIntegral, energyFormH1_zero_zero_eq_setIntegral]
-      have hsub_int : (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-              matrixBilinearForm (a (x + (-t) • τ)) (W1p.gradient tv x) (W1p.gradient u x)) -
-            (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-              matrixBilinearForm (a x) (W1p.gradient tv x) (W1p.gradient u x)) =
-          ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-            (matrixBilinearForm (a (x + (-t) • τ)) (W1p.gradient v (x + (-t) • τ))
-                (W1p.gradient u x) -
-              matrixBilinearForm (a x) (W1p.gradient v (x + (-t) • τ)) (W1p.gradient u x)) := by
-        rw [← integral_sub
-          (by simpa [energyFormH1_def] using integrable_energyIntegrand_jetField hcoeff_m u tv)
-          (by simpa [energyFormH1_def] using integrable_energyIntegrand_jetField hcoeff u tv)]
-        refine integral_congr_ae ?_
-        filter_upwards [W1p.gradient_translate_ae
-          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v] with x htv
-        rw [htv]
-      rw [hsub_int]
-      -- Substitute `y = x + (-t) • τ`, i.e. `x = y + t • τ`
-      have hsub_var := hmp_p.integral_comp (Homeomorph.addRight (t • τ)).measurableEmbedding
-        (fun x ↦ matrixBilinearForm (a (x + (-t) • τ)) (W1p.gradient v (x + (-t) • τ))
-            (W1p.gradient u x) -
-          matrixBilinearForm (a x) (W1p.gradient v (x + (-t) • τ)) (W1p.gradient u x))
-      have hc : ∀ y : EuclideanSpace ℝ (Fin n), y + t • τ + (-t) • τ = y := fun y ↦ by
-        rw [add_assoc, ← add_smul, add_neg_cancel, zero_smul, add_zero]
-      simp only [hc] at hsub_var
-      rw [← hsub_var, ← integral_const_mul, ← integral_neg]
-      refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-      have hB : ∀ (A : Matrix (Fin n) (Fin n) ℝ) (η ξ : EuclideanSpace ℝ (Fin n)),
-          matrixBilinearForm A η ξ =
-            ∑ i : Fin n, ∑ j : Fin n, A i j * ⟪η, b i⟫_ℝ * ⟪ξ, b j⟫_ℝ := fun A η ξ ↦ by
-        simp only [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, b,
-          EuclideanSpace.inner_basisFun_real, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-      dsimp only
-      rw [hB, hB, ← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ by ring
-    -- Discrete IBP for `f` and `F i`
-    have hf_ibp : -∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-          W1p.value f x * W1p.value Dnt_v x =
-        ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value (W1p.differenceQuotient le_rfl τ t
-          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) f) x * W1p.value v x := by
-      have h1 : ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value f x * W1p.value Dnt_v x =
-          ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-            W1p.value f x * ((-t)⁻¹ * (W1p.value v (x + (-t) • τ) - W1p.value v x)) := by
-        refine integral_congr_ae ?_
-        filter_upwards [W1p.value_differenceQuotient_ae le_rfl τ (-t)
-          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v] with x hx
-        rw [hx]
-      rw [h1, setIntegral_mul_diffQuot_neg_halfSpaceN hn hτ t (W1p.value f) (W1p.value v), neg_neg]
-      refine integral_congr_ae ?_
-      filter_upwards [W1p.value_differenceQuotient_ae le_rfl τ t
-        (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) f] with x hx
-      rw [hx]
-    have hF_ibp : ∀ i : Fin n,
-        -∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-          W1p.value (Wkp.lowerOrder 1 (F i)) x * ⟪W1p.gradient Dnt_v x, b i⟫_ℝ =
-        ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value (W1p.differenceQuotient le_rfl τ t
-          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (Wkp.lowerOrder 1 (F i))) x *
-            ⟪W1p.gradient v x, b i⟫_ℝ := fun i ↦ by
-      let vi : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-        (innerSL ℝ (b i)).compLp (W1p.gradient v)
-      have h1 : ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-            W1p.value (Wkp.lowerOrder 1 (F i)) x * ⟪W1p.gradient Dnt_v x, b i⟫_ℝ =
-          ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), W1p.value (Wkp.lowerOrder 1 (F i)) x *
-            ((-t)⁻¹ * (vi (x + (-t) • τ) - vi x)) := by
-        refine integral_congr_ae ?_
-        filter_upwards [W1p.gradient_differenceQuotient_ae le_rfl τ (-t)
-            (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ (-t)) v,
-          (innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v),
-          hmp_m.quasiMeasurePreserving.ae_eq_comp
-            ((innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v))] with x hvx hvi1 hvi2
-        simp only [Function.comp_apply] at hvi2
-        rw [hvx, hvi1, hvi2, innerSL_apply_apply, innerSL_apply_apply, inner_smul_left,
-          inner_sub_left, real_inner_comm (b i), real_inner_comm (b i)]
-        simp
-      rw [h1, setIntegral_mul_diffQuot_neg_halfSpaceN hn hτ t
-        (W1p.value (Wkp.lowerOrder 1 (F i))) vi, neg_neg]
-      refine integral_congr_ae ?_
-      filter_upwards [W1p.value_differenceQuotient_ae le_rfl τ t
-          (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (Wkp.lowerOrder 1 (F i)),
-        (innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v)] with x hFi hvi
-      rw [hFi, hvi, innerSL_apply_apply, real_inner_comm]
-    have hsum_ibp : -(∑ i : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-        W1p.value (Wkp.lowerOrder 1 (F i)) x * ⟪W1p.gradient Dnt_v x, b i⟫_ℝ) =
-        ∑ i : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-          W1p.value (W1p.differenceQuotient le_rfl τ t
-            (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) (Wkp.lowerOrder 1 (F i))) x *
-            ⟪W1p.gradient v x, b i⟫_ℝ := by
-      rw [← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun i _ ↦ hF_ibp i
-    linarith [hcomm, hsol, hf_ibp, hsum_ibp]
-  -- Now pass to the limit `t → 0` (`t ≠ 0`) in every term
+  -- Pass to the limit `t → 0` (`t ≠ 0`) in every term of `energyFormH1_diffQuot_halfSpaceN_eq`
   -- Limit of LHS: `a(D^t u, v) → a(d, v)`
   have hlim_L : Tendsto (fun t : ℝ ↦ energyFormH1 a 0 0
       (W1p.differenceQuotient le_rfl τ t (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) u) v)
@@ -652,7 +882,8 @@ private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isD
       have hsc : MemLp (fun x ↦ ∑ i : Fin n, a x i j * ⟪W1p.gradient v x, b i⟫_ℝ) 2
           (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
         memLp_finsetSum Finset.univ fun i _ ↦
-          ((ha.entry_bounded i j).memLp_top _).mul ((Lp.memLp (W1p.gradient v)).inner_const (b i))
+          (memLp_top_of_mem_smoothBoundedDerivatives (ha.entry_bounded i j) _).mul
+            ((Lp.memLp (W1p.gradient v)).inner_const (b i))
       exact ((ContinuousLinearMap.id ℝ ℝ).smulRight (b j)).comp_memLp' hsc
     let aTv : Lp (EuclideanSpace ℝ (Fin n)) 2
         (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := haT_mem.toLp _
@@ -688,7 +919,7 @@ private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isD
         ⟪W1p.gradient v x, b i⟫_ℝ)
       (𝓝[≠] 0) (𝓝 (∑ i : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
         W1p.value (F_τ i) x * ⟪W1p.gradient v x, b i⟫_ℝ)) := by
-    refine tendsto_finset_sum' Finset.univ fun i _ ↦ ?_
+    refine tendsto_finsetSum Finset.univ fun i _ ↦ ?_
     let vi : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
       (innerSL ℝ (b i)).compLp (W1p.gradient v)
     have hrew : ∀ p : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))),
@@ -722,7 +953,8 @@ private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isD
           (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := fun j ↦ by
         have hm1 : MemLp (fun x ↦ fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ) 2
             (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          (((ha.entry_bounded i j).fderiv_apply τ).memLp_top _).mul
+          (memLp_top_of_mem_smoothBoundedDerivatives
+            (fderiv_apply_mem_smoothBoundedDerivatives (ha.entry_bounded i j) τ) _).mul
             ((Lp.memLp (W1p.gradient v)).inner_const (b i))
         have hm2 : MemLp (fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ) 2
             (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
@@ -734,250 +966,16 @@ private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isD
       rw [hx, Finset.sum_mul]
       refine Finset.sum_congr rfl fun j _ ↦ by ring
     rw [htarget]
-    -- Show each `(i, j)` term converges strongly in `L¹(H)` as `t → 0`, `t ≠ 0`
-    have hterm : ∀ i j : Fin n, Tendsto (fun t : ℝ ↦
-        ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-          (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-            ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ)
-        (𝓝[≠] 0)
-        (𝓝 (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-          fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
-            ⟪W1p.gradient u x, b j⟫_ℝ)) := fun i j ↦ by
-      obtain ⟨Ca, hCa0, hCa⟩ := (ha.entry_bounded i j).exists_diffQuot_sub_fderiv_le τ
-      obtain ⟨Ma, hMa0, hMa⟩ := ((ha.entry_bounded i j).fderiv_apply τ).bound_zero
-      obtain ⟨Dj, hDj, -⟩ :=
-        Wkp.exists_hasWeakLineDerivOn_value_and_inner_gradient_ae_eq U (b j)
-      have hDj_ae : W1p.value Dj =ᵐ[volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))]
-          fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ := by
-        have h1 := (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (b j)
-        have h2 : HasWeakLineDerivOn volume H (W1p.value u) (W1p.value Dj) (b j) := by
-          simpa [u, Wkp.value_lowerOrder_one] using hDj
-        exact (h2.ae_eq h1).mono fun x hx ↦ by simpa [innerSL_apply_apply] using hx
-      have hdiff_le : ∀ t : ℝ, t ≠ 0 →
-          |(∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-              (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-                ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ) -
-            (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-              fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
-                ⟪W1p.gradient u x, b j⟫_ℝ)| ≤
-          (Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
-            Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) * |t| := fun t ht ↦ by
-        have hmp := measurePreserving_add_smul_halfSpaceN hn hτ t
-        let vi : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          (innerSL ℝ (b i)).compLp (W1p.gradient v)
-        let uj : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          (innerSL ℝ (b j)).compLp (W1p.gradient u)
-        have hvi_le : ‖vi‖ ≤ ‖W1p.gradient v‖ :=
-          norm_innerSL_basisFun_compLp_le i (W1p.gradient v)
-        have huj_le : ‖uj‖ ≤ ‖W1p.gradient u‖ :=
-          norm_innerSL_basisFun_compLp_le j (W1p.gradient u)
-        have hda_top : MemLp (fun x ↦ fderiv ℝ (fun y ↦ a y i j) x τ) ⊤
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          ((ha.entry_bounded i j).fderiv_apply τ).memLp_top _
-        have hdqa_top : MemLp (fun x ↦ t⁻¹ * (a (x + t • τ) i j - a x i j)) ⊤
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := by
-          obtain ⟨M0, _, hM0⟩ := (ha.entry_bounded i j).bound_zero
-          refine memLp_top_of_bound
-            ((continuous_const.mul (((ha.entry_bounded i j).contDiff.continuous.comp
-              (continuous_id.add continuous_const)).sub
-              (ha.entry_bounded i j).contDiff.continuous)).aestronglyMeasurable)
-            (|t|⁻¹ * (2 * M0)) (Eventually.of_forall fun x ↦ ?_)
-          rw [Real.norm_eq_abs, abs_mul, abs_inv]
-          gcongr
-          calc |a (x + t • τ) i j - a x i j| ≤ |a (x + t • τ) i j| + |a x i j| := abs_sub _ _
-            _ ≤ M0 + M0 := add_le_add (hM0 _) (hM0 _)
-            _ = 2 * M0 := by ring
-        have hmem_v : MemLp (fun x ↦ ⟪W1p.gradient v x, b i⟫_ℝ) 2
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          (Lp.memLp (W1p.gradient v)).inner_const (b i)
-        have hmem_u : MemLp (fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ) 2
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          (Lp.memLp (W1p.gradient u)).inner_const (b j)
-        have hmem_ut : MemLp (fun x ↦ ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ) 2
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          hmem_u.comp_measurePreserving hmp
-        have hmem1 : MemLp (fun x ↦
-            (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ) 2
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          hdqa_top.mul hmem_v
-        have hmem2 : MemLp (fun x ↦
-            fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ) 2
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          hda_top.mul hmem_v
-        have hint1 : Integrable (fun x ↦
-            (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-              ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ)
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          hmem1.integrable_mul hmem_ut
-        have hint2 : Integrable (fun x ↦
-            fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
-              ⟪W1p.gradient u x, b j⟫_ℝ)
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          hmem2.integrable_mul hmem_u
-        -- Bound by two `L²` Cauchy-Schwarz pieces
-        let w1 : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := hmem_ut.toLp _
-        have hw1_norm : ‖w1‖ = ‖uj‖ := by
-          have heq : w1 = Lp.compMeasurePreserving (· + t • τ) hmp uj := by
-            refine Lp.ext ?_
-            filter_upwards [hmem_ut.coeFn_toLp, Lp.coeFn_compMeasurePreserving uj hmp,
-              hmp.quasiMeasurePreserving.ae_eq_comp
-                ((innerSL ℝ (b j)).coeFn_compLp (W1p.gradient u))] with x h1 h2 h3
-            simp only [Function.comp_apply] at h2 h3
-            rw [h1, h2, h3, innerSL_apply_apply, real_inner_comm]
-          rw [heq, Lp.norm_compMeasurePreserving]
-        let qDj : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          W1p.value (W1p.differenceQuotient le_rfl τ t
-            (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) Dj)
-        have hdiff_ae : ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin n))),
-            |(t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-                ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ -
-              fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
-                ⟪W1p.gradient u x, b j⟫_ℝ| ≤
-            Ca * |t| * (|vi x| * |w1 x|) + Ma * |t| * (|vi x| * |qDj x|) := by
-          filter_upwards [(innerSL ℝ (b i)).coeFn_compLp (W1p.gradient v),
-            hmem_ut.coeFn_toLp, hDj_ae, hmp.quasiMeasurePreserving.ae_eq_comp hDj_ae,
-            W1p.value_differenceQuotient_ae le_rfl τ t
-              (mapsTo_halfSpaceN_of_coord0_eq_zero hn hτ t) Dj] with x hvi hw1 hD1 hD2 hqD
-          simp only [Function.comp_apply] at hD2
-          have hvi' : vi x = ⟪W1p.gradient v x, b i⟫_ℝ := by
-            rw [hvi, innerSL_apply_apply, real_inner_comm]
-          have hqD' : ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ - ⟪W1p.gradient u x, b j⟫_ℝ =
-              t * qDj x := by
-            rw [hqD, hD1, hD2]
-            field_simp [ht]
-          have hsplit : (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-                ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ -
-              fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
-                ⟪W1p.gradient u x, b j⟫_ℝ =
-              (t⁻¹ * (a (x + t • τ) i j - a x i j) - fderiv ℝ (fun y ↦ a y i j) x τ) *
-                vi x * w1 x +
-              fderiv ℝ (fun y ↦ a y i j) x τ * vi x * (t * qDj x) := by
-            rw [hvi', hw1, ← hqD']
-            ring
-          rw [hsplit]
-          refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-          · rw [abs_mul, abs_mul]
-            calc |t⁻¹ * (a (x + t • τ) i j - a x i j) - fderiv ℝ (fun y ↦ a y i j) x τ| *
-                  |vi x| * |w1 x|
-                ≤ (Ca * |t|) * |vi x| * |w1 x| := by gcongr; exact hCa t ht x
-              _ = Ca * |t| * (|vi x| * |w1 x|) := by ring
-          · rw [abs_mul, abs_mul, abs_mul]
-            calc |fderiv ℝ (fun y ↦ a y i j) x τ| * |vi x| * (|t| * |qDj x|)
-                ≤ Ma * |vi x| * (|t| * |qDj x|) := by gcongr; exact hMa x
-              _ = Ma * |t| * (|vi x| * |qDj x|) := by ring
-        have hint_b1 : Integrable (fun x ↦ |vi x| * |w1 x|)
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          (Lp.memLp vi).norm.integrable_mul (Lp.memLp w1).norm
-        have hint_b2 : Integrable (fun x ↦ |vi x| * |qDj x|)
-            (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-          (Lp.memLp vi).norm.integrable_mul (Lp.memLp qDj).norm
-        have hcs_abs : ∀ p q : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))),
-            ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |p x| * |q x| ≤ ‖p‖ * ‖q‖ := fun p q ↦ by
-          let ap := (Lp.memLp p).norm.toLp _
-          let aq := (Lp.memLp q).norm.toLp _
-          have hnorm : ∀ z : Lp ℝ 2 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))),
-              ‖(Lp.memLp z).norm.toLp _‖ = ‖z‖ := fun z ↦ by
-            simp only [Lp.norm_def]
-            congr 1
-            rw [eLpNorm_congr_ae (Lp.memLp z).norm.coeFn_toLp, eLpNorm_norm]
-            exact Lp.aestronglyMeasurable z
-          have hinner : ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |p x| * |q x| =
-              ⟪aq, ap⟫_ℝ := by
-            rw [L2.inner_def]
-            refine integral_congr_ae ?_
-            filter_upwards [(Lp.memLp p).norm.coeFn_toLp,
-              (Lp.memLp q).norm.coeFn_toLp] with x hp hq
-            rw [hp, hq, RCLike.inner_apply, conj_trivial, Real.norm_eq_abs, Real.norm_eq_abs]
-          rw [hinner]
-          calc ⟪aq, ap⟫_ℝ ≤ ‖aq‖ * ‖ap‖ := real_inner_le_norm aq ap
-            _ = ‖p‖ * ‖q‖ := by rw [hnorm p, hnorm q, mul_comm]
-        rw [← integral_sub hint1 hint2, ← Real.norm_eq_abs]
-        calc ‖∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-                ((t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
-                  ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ -
-                fderiv ℝ (fun y ↦ a y i j) x τ * ⟪W1p.gradient v x, b i⟫_ℝ *
-                  ⟪W1p.gradient u x, b j⟫_ℝ)‖
-            ≤ ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
-                (Ca * |t| * (|vi x| * |w1 x|) + Ma * |t| * (|vi x| * |qDj x|)) :=
-              norm_integral_le_of_norm_le ((hint_b1.const_mul _).add (hint_b2.const_mul _))
-                (hdiff_ae.mono fun x hx ↦ by simpa [Real.norm_eq_abs] using hx)
-          _ = Ca * |t| * (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |vi x| * |w1 x|) +
-              Ma * |t| * (∫ x in (H : Set (EuclideanSpace ℝ (Fin n))), |vi x| * |qDj x|) := by
-              rw [integral_add (hint_b1.const_mul _) (hint_b2.const_mul _),
-                integral_const_mul, integral_const_mul]
-          _ ≤ Ca * |t| * (‖vi‖ * ‖w1‖) + Ma * |t| * (‖vi‖ * ‖qDj‖) :=
-              add_le_add (mul_le_mul_of_nonneg_left (hcs_abs vi w1) (by positivity))
-                (mul_le_mul_of_nonneg_left (hcs_abs vi qDj) (by positivity))
-          _ ≤ Ca * |t| * (‖W1p.gradient v‖ * ‖W1p.gradient u‖) +
-              Ma * |t| * (‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) := by
-              rw [hw1_norm]
-              refine add_le_add ?_ ?_
-              · exact mul_le_mul_of_nonneg_left
-                  (mul_le_mul hvi_le huj_le (norm_nonneg _) (norm_nonneg _)) (by positivity)
-              · exact mul_le_mul_of_nonneg_left
-                  (mul_le_mul hvi_le (norm_value_differenceQuotient_halfSpaceN_le hn hτ t Dj)
-                    (norm_nonneg _) (norm_nonneg _)) (by positivity)
-          _ = (Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
-              Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) * |t| := by ring
-      rw [Metric.tendsto_nhds]
-      intro ε hε
-      let K_c : ℝ := Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
-        Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖) + 1
-      have hKc : 0 < K_c := by positivity
-      have hnhds : Metric.ball (0 : ℝ) (ε / K_c) ∈ 𝓝 (0 : ℝ) :=
-        Metric.ball_mem_nhds 0 (div_pos hε hKc)
-      filter_upwards [nhdsWithin_le_nhds hnhds, self_mem_nhdsWithin] with t ht ht0
-      rw [Real.dist_eq]
-      have h1 := hdiff_le t ht0
-      have h2 : |t| < ε / K_c := by simpa [Metric.mem_ball, Real.dist_eq] using ht
-      have h3 : (Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
-          Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖)) * |t| ≤ K_c * |t| := by
-        have hle : Ca * ‖W1p.gradient v‖ * ‖W1p.gradient u‖ +
-            Ma * ‖W1p.gradient v‖ * (‖τ‖ * ‖W1p.gradient Dj‖) ≤ K_c := by simp [K_c]
-        exact mul_le_mul_of_nonneg_right hle (abs_nonneg t)
-      have h4 : K_c * |t| < ε := by
-        calc K_c * |t| < K_c * (ε / K_c) := mul_lt_mul_of_pos_left h2 hKc
-          _ = ε := mul_div_cancel₀ ε hKc.ne'
-      linarith
-    have hsum_lim := tendsto_finset_sum' Finset.univ fun i _ ↦
-      tendsto_finset_sum' Finset.univ fun j _ ↦ hterm i j
+    have hsum_lim := tendsto_finsetSum Finset.univ fun i _ ↦
+      tendsto_finsetSum Finset.univ fun j _ ↦
+        tendsto_setIntegral_diffQuot_coeff_halfSpaceN hn ha hτ U v i j
     refine hsum_lim.congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t _
-    have hmp : MeasurePreserving (· + t • τ)
-        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n))))
-        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := by
-      have hpre := preimage_halfSpaceN_of_coord0_eq_zero hn hτ t
-      have hm := (measurePreserving_add_right volume (t • τ)).restrict_preimage
-        H.isOpen.measurableSet
-      rwa [← hpre] at hm
     have hint_ij : ∀ i j : Fin n, Integrable (fun x ↦
         (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ *
           ⟪W1p.gradient u (x + t • τ), b j⟫_ℝ)
-        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := fun i j ↦ by
-      obtain ⟨M0, _, hM0⟩ := (ha.entry_bounded i j).bound_zero
-      have htop : MemLp (fun x ↦ t⁻¹ * (a (x + t • τ) i j - a x i j)) ⊤
-          (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) := by
-        refine memLp_top_of_bound
-          ((continuous_const.mul (((ha.entry_bounded i j).contDiff.continuous.comp
-            (continuous_id.add continuous_const)).sub
-            (ha.entry_bounded i j).contDiff.continuous)).aestronglyMeasurable)
-          (|t|⁻¹ * (2 * M0)) (Eventually.of_forall fun x ↦ ?_)
-        rw [Real.norm_eq_abs, abs_mul, abs_inv]
-        gcongr
-        calc |a (x + t • τ) i j - a x i j| ≤ |a (x + t • τ) i j| + |a x i j| := abs_sub _ _
-          _ ≤ M0 + M0 := add_le_add (hM0 _) (hM0 _)
-          _ = 2 * M0 := by ring
-      have hmv : MemLp (fun x ↦ ⟪W1p.gradient v x, b i⟫_ℝ) 2
-          (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-        (Lp.memLp (W1p.gradient v)).inner_const (b i)
-      have hmu : MemLp (fun x ↦ ⟪W1p.gradient u x, b j⟫_ℝ) 2
-          (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-        (Lp.memLp (W1p.gradient u)).inner_const (b j)
-      have hprod : MemLp (fun x ↦
-          (t⁻¹ * (a (x + t • τ) i j - a x i j)) * ⟪W1p.gradient v x, b i⟫_ℝ) 2
-          (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-        htop.mul hmv
-      exact hprod.integrable_mul (hmu.comp_measurePreserving hmp)
+        (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
+      fun i j ↦ integrable_diffQuot_coeff_halfSpaceN hn ha hτ t u v i j
     rw [integral_finsetSum Finset.univ fun i _ ↦
       integrable_finsetSum Finset.univ fun j _ ↦ hint_ij i j]
     exact Finset.sum_congr rfl fun i _ ↦
@@ -990,8 +988,8 @@ private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isD
       ∑ i : Fin n, ∫ x in (H : Set (EuclideanSpace ℝ (Fin n))),
         W1p.value (G_comm i) x * ⟪W1p.gradient v x, b i⟫_ℝ :=
     tendsto_nhds_unique (hlim_L.congr' (by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      exact hident t ht)) hlim_R
+      filter_upwards [self_mem_nhdsWithin] with t _
+      exact energyFormH1_diffQuot_halfSpaceN_eq hn isDir ha hτ hU hv t)) hlim_R
   rw [heq_lim, add_sub_assoc]
   congr 1
   rw [← Finset.sum_sub_distrib]
@@ -1004,8 +1002,8 @@ private theorem isHalfSpaceDivSol_tangential_deriv {n : ℕ} (hn : 2 ≤ n) (isD
     (Lp.memLp (W1p.value (G_comm i))).integrable_mul ((Lp.memLp (W1p.gradient v)).inner_const (b i))
   rw [← integral_sub hint1 hint2]
   refine integral_congr_ae ?_
-  have hsub : W1p.value (F_τ i - G_comm i) = W1p.value (F_τ i) - W1p.value (G_comm i) := by
-    rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+  have hsub : W1p.value (F_τ i - G_comm i) = W1p.value (F_τ i) - W1p.value (G_comm i) :=
+    map_sub _ _ _
   rw [hsub]
   filter_upwards [Lp.coeFn_sub (W1p.value (F_τ i)) (W1p.value (G_comm i))] with x hx
   rw [hx, Pi.sub_apply, sub_mul]
@@ -1057,6 +1055,10 @@ theorem exists_wkp_of_isHalfSpaceDivSol {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
       rw [← Wkp.firstOrder_one, hF2 j]
     have hF2_val : ∀ j, Wkp.value 2 (F2 j) = Wkp.value (k + 2) (F j) := fun j ↦ by
       rw [← Wkp.value_lowerOrder_one, hF2_lo j, Wkp.value_firstOrder]
+    let hmul {g} (hg : g ∈ smoothBoundedDerivatives ℝ (EuclideanSpace ℝ (Fin n)) ℝ)
+        (w : Wkp volume H 2 (k + 1)) :=
+      Wkp.exists_value_ae_eq_mul_of_bddDerivOn
+        (bddDerivOn_of_mem_smoothBoundedDerivatives hg (k + 1) H) w
     -- Step 2: Tangential upgrade: for every `i ≠ e0`, upgrade `D i` to `W^{k+2,2}(H)`
     have htan_up : ∀ i : Fin n, i ≠ e0 →
         ∃ Di_hi : Wkp volume H 2 (k + 2), Wkp.value (k + 2) Di_hi = Wkp.value (k + 1) (D i) := by
@@ -1068,7 +1070,7 @@ theorem exists_wkp_of_isHalfSpaceDivSol {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
       obtain ⟨fi, hfi⟩ := Wkp.exists_hasWeakLineDerivOn_value k f (b i)
       choose Fi hFi using fun r : Fin n ↦ Wkp.exists_hasWeakLineDerivOn_value (k + 1) (F r) (b i)
       choose Mij hMij using fun r j : Fin n ↦
-        exists_wkp_mul_of_hasBoundedDerivs ((ha.entry_bounded r j).fderiv_apply (b i)) (k + 1) (D j)
+        hmul (fderiv_apply_mem_smoothBoundedDerivatives (ha.entry_bounded r j) (b i)) (D j)
       let Gi : Fin n → Wkp volume H 2 (k + 1) := fun r ↦ ∑ j : Fin n, Mij r j
       have hGi_ae : ∀ r : Fin n,
           W1p.value (Wkp.firstOrder k (Gi r)) =ᵐ[
@@ -1152,16 +1154,13 @@ theorem exists_wkp_of_isHalfSpaceDivSol {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
         choose W_off hW_off using hW_off_ex
         choose dF hdF using fun j : Fin n ↦ Wkp.exists_hasWeakLineDerivOn_value (k + 1) (F j) (b j)
         choose T1 hT1 using fun p q : Fin n ↦
-          exists_wkp_mul_of_hasBoundedDerivs ((ha.entry_bounded p q).fderiv_apply (b p))
-            (k + 1) (D q)
-        choose T2 hT2 using fun p q : Fin n ↦
-          exists_wkp_mul_of_hasBoundedDerivs (ha.entry_bounded p q) (k + 1) (W_off p q)
+          hmul (fderiv_apply_mem_smoothBoundedDerivatives (ha.entry_bounded p q) (b p)) (D q)
+        choose T2 hT2 using fun p q : Fin n ↦ hmul (ha.entry_bounded p q) (W_off p q)
         let RHS : Wkp volume H 2 (k + 1) :=
           -(f - ∑ j : Fin n, dF j) -
           (∑ p : Fin n, ∑ q : Fin n, T1 p q) -
           (∑ p : Fin n, ∑ q : Fin n, if p = e0 ∧ q = e0 then 0 else T2 p q)
-        obtain ⟨W00, hW00⟩ := exists_wkp_mul_of_hasBoundedDerivs
-          (ha.hasBoundedDerivs_inv_diag e0) (k + 1) RHS
+        obtain ⟨W00, hW00⟩ := hmul (ha.inv_diag_mem_smoothBoundedDerivatives e0) RHS
         -- Verify `val W00 =ᵐ val W00_low` via the interior PDE against all `φ ∈ 𝓓(H, ℝ)`
         have hpde_ae :
             (fun x ↦ a x e0 e0 * Wkp.value k W00_low x) =ᵐ[
@@ -1177,7 +1176,10 @@ theorem exists_wkp_of_isHalfSpaceDivSol {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
                 (W1p.value (Wkp.firstOrder k (D j))) (b j) := fun j ↦ by
               simpa only [← hU, Wkp.value_firstOrder] using hD j
             have hLHS := energyFormH1_ofTestFunctionₗ_eq_neg_setIntegral_of_hasWeakLineDerivOn
-              (fun i j ↦ (ha.entry_bounded i j).contDiff.contDiffOn) hD1 φ
+              (fun i j ↦
+                ((mem_smoothBoundedDerivatives _ _ _).mp (ha.entry_bounded i j)).1.contDiffOn.of_le
+                  (by simp))
+              hD1 φ
             -- Express each `⟪∇(firstOrder k (D q)), b p⟫` a.e. via `W_off` or `W00_low`
             have hgrad_D : ∀ p q : Fin n,
                 (fun x ↦ ⟪W1p.gradient (Wkp.firstOrder k (D q)) x, b p⟫_ℝ) =ᵐ[
@@ -1383,12 +1385,13 @@ theorem exists_wkp_of_isHalfSpaceDivSol {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
               have h1 : MemLp (fun x ↦
                   fderiv ℝ (fun y ↦ a y p q) x (b p) * ⟪W1p.gradient u x, b q⟫_ℝ) 2
                   (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-                (((ha.entry_bounded p q).fderiv_apply (b p)).memLp_top _).mul
+                (memLp_top_of_mem_smoothBoundedDerivatives
+                  (fderiv_apply_mem_smoothBoundedDerivatives (ha.entry_bounded p q) (b p)) _).mul
                   ((Lp.memLp (W1p.gradient u)).inner_const (b q))
               have h2 : MemLp (fun x ↦
                   a x p q * ⟪W1p.gradient (Wkp.firstOrder k (D q)) x, b p⟫_ℝ) 2
                   (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-                ((ha.entry_bounded p q).memLp_top _).mul
+                (memLp_top_of_mem_smoothBoundedDerivatives (ha.entry_bounded p q) _).mul
                   ((Lp.memLp (W1p.gradient (Wkp.firstOrder k (D q)))).inner_const (b p))
               exact (h1.integrable_mul hφ_mem).add (h2.integrable_mul hφ_mem)
             have hint_R : Integrable (fun x ↦
@@ -1444,7 +1447,8 @@ theorem exists_wkp_of_isHalfSpaceDivSol {n : ℕ} (hn : 2 ≤ n) (isDir : Bool)
               (fun x ↦ a x e0 e0 * Wkp.value k W00_low x - Wkp.value (k + 1) RHS x) H volume := by
             have hm1 : MemLp (fun x ↦ a x e0 e0 * Wkp.value k W00_low x) 2
                 (volume.restrict (H : Set (EuclideanSpace ℝ (Fin n)))) :=
-              ((ha.entry_bounded e0 e0).memLp_top _).mul (Lp.memLp (Wkp.value k W00_low))
+              (memLp_top_of_mem_smoothBoundedDerivatives (ha.entry_bounded e0 e0) _).mul
+                (Lp.memLp (Wkp.value k W00_low))
             have hm := hm1.sub (Lp.memLp (Wkp.value (k + 1) RHS))
             exact (Lp.locallyIntegrableOn (hm.toLp _) (by norm_num)).congr hm.coeFn_toLp
           have hzero := H.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero hloc

@@ -63,6 +63,11 @@ and `PaperLib.Combinatorics.Digraph.Tournament`:
 - `Digraph.exists_fin_four_bipartite_no_source_two_isQKing_four`,
   `Digraph.exists_fin_four_unique_source_one_isQKing_four`,
   `Digraph.exists_fin_four_two_sources_no_isQKing_four`
+
+## References
+
+* Jiangdong Ai, Stefanie Gerke, Gregory Gutin, *Kings in Multipartite Hypertournaments*,
+  arXiv:2011.05878 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

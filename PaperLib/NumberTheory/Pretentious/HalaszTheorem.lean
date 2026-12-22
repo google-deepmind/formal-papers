@@ -675,7 +675,7 @@ private lemma hmt_shell_bound {f : ArithmeticFunction ℂ} (hf_cm : f.IsComplete
         (3 * Real.sqrt 2 * C_0 * V * Real.sqrt V * Real.exp (-Mv)) ^ 2 := by
       have hV3 : V ^ 3 = V ^ 2 * (Real.sqrt V) ^ 2 := by rw [Real.sq_sqrt hV_pos.le]; ring
       have hexp2 : Real.exp (-2 * Mv) = (Real.exp (-Mv)) ^ 2 := by
-        rw [← Real.exp_nat_mul]; congr 1; ring
+        rw [← Real.exp_natCast_mul]; congr 1; ring
       rw [hV3, hexp2]; field_simp; ring_nf; rw [Real.sq_sqrt (by norm_num)]; ring
     have hB : 2048 / U / (2 * Real.pi) ≤ (32 * Real.sqrt 2 / Real.sqrt U) ^ 2 := by
       rw [div_pow, mul_pow, Real.sq_sqrt (by norm_num), Real.sq_sqrt hU_pos.le,

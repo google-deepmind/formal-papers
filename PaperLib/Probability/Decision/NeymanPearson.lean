@@ -64,6 +64,11 @@ $(1 - \alpha)$-confidence regions:
 - `ProbabilityTheory.dualConfidenceRegion`, `ProbabilityTheory.dualAcceptanceFamily`,
   `ProbabilityTheory.isConfidenceRegion_dualConfidenceRegion_iff`: Lehmann–Romano confidence-region
   duality.
+
+## References
+
+* Weizhen Wang, *A Unified Approach for Constructing Confidence Intervals and Hypothesis Tests
+  Using h-function*, arXiv:2108.11578 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

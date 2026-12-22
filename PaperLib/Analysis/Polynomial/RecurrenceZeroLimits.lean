@@ -25,6 +25,11 @@ root-limit theorem (1978) strictly under standard Lean axioms (`propext`, `Class
   `Polynomial.not_beraha_kahane_weiss_recurrence_without_nondeg`,
   `Polynomial.not_beraha_kahane_weiss_recurrence_k_one`: unconditional base case ($P_n = 1 + X^n$)
   and hypothesis-sharpness counterexamples.
+
+## References
+
+* Marilena Jianu, Leonard Daus, Vlad-Florin Dragoi, Valeriu Beiu, *Consecutive k-out-of-n:F
+  Systems Have Unbounded Roots*, arXiv:2208.14173 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

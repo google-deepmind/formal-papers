@@ -6,6 +6,7 @@ public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Fourier.Kronecker
 
 /-!
 # Periodic Distributions, Littlewood–Paley Blocks, and Besov–Hölder Spaces on $\mathbb{T}^d$
@@ -44,6 +45,11 @@ nontrivial positive and negative witnesses.
   `ProbabilityTheory.torusMollify`, `ProbabilityTheory.pamWickConstant`.
 * `ProbabilityTheory.exists_memLittleTorusBesovHolder_nontrivial`,
   `ProbabilityTheory.not_memTorusBesovHolder_dirac_zero`.
+
+## References
+
+* Yanghai Yu, Jinlu Li, Xing Wu, *Ill-posedness and inviscid limit of the basic equations of
+  fluid dynamics in Besov spaces*, arXiv:2507.02247 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -123,25 +129,14 @@ theorem torusDistOfFourierSeq_val_of_temperate {wHat : (Fin d → ℤ) → ℂ}
   dsimp only [torusDistOfFourierSeq]; split_ifs; rfl
 private lemma norm_mFourier_apply (k : Fin d → ℤ) (x : UnitAddTorus (Fin d)) :
     ‖mFourier k x‖ = 1 := by
-  simp only [mFourier, ContinuousMap.coe_mk, norm_prod, fourier_apply, Circle.norm_coe,
+  simp only [mFourier, ContinuousMap.coe_mk, norm_prod, AddCircle.fourier_apply, Circle.norm_coe,
     Finset.prod_const_one]
 private lemma integral_mFourier_neg_mul (k m : Fin d → ℤ) :
     ∫ x : UnitAddTorus (Fin d), mFourier (-k) x * mFourier m x = if k = m then 1 else 0 := by
-  rw [TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle]
-  let g : Fin d → AddCircle (1 : ℝ) → ℂ := fun i t ↦ fourier (-(k i)) t * fourier (m i) t
-  rw [show (fun x : UnitAddTorus (Fin d) ↦ mFourier (-k) x * mFourier m x) =
-      fun x ↦ ∏ i : Fin d, g i (x i) from funext fun x ↦ by
-        simp [mFourier, g, ← Finset.prod_mul_distrib],
-    MeasureTheory.integral_fintype_prod_eq_prod g]
-  have h1 : ∀ i : Fin d, (∫ t : AddCircle (1 : ℝ), g i t ∂AddCircle.haarAddCircle) =
-      if k i = m i then 1 else 0 := fun i ↦ by
-    have : Fact ((0 : ℝ) < 1) := ⟨zero_lt_one⟩
-    simpa [g, fourierCoeff, smul_eq_mul, Pi.single_apply, eq_comm] using
-      congr_fun (fourierCoeff_fourier (T := (1 : ℝ)) (m i)) (k i)
-  simp_rw [h1]; by_cases hkm : k = m
-  · subst hkm; simp
-  · obtain ⟨i, hi⟩ := Function.ne_iff.mp hkm
-    simp only [hkm, ↓reduceIte]; exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+  simp_rw [← mFourier_add]
+  rw [TauCeti.UnitAddTorus.integral_mFourier (-k + m)]
+  congr 1
+  exact propext (neg_add_eq_zero)
 
 /-- Temperateness of the Haar Fourier coefficients `UnitAddTorus.mFourierCoeff f`. -/
 theorem isTemperateFourierSeq_mFourierCoeff (f : UnitAddTorus (Fin d) → ℂ) :
@@ -202,7 +197,7 @@ noncomputable def ofRealConst (c : ℝ) : TorusDistribution d := (c : ℂ) • s
 theorem ofRealConst_eq_ofRealFun (c : ℝ) : ofRealConst (d := d) c = ofRealFun (fun _ ↦ c) := by
   ext k; rw [ofRealConst_val, ofRealFun_val, TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume]
   have h := integral_mFourier_neg_mul k 0
-  simp only [mFourier_zero, ContinuousMap.one_apply, mul_one] at h
+  simp only [mFourier_zero, one_apply, mul_one] at h
   simp only [smul_eq_mul, integral_mul_const, h]; split_ifs <;> simp
 
 /-- Periodic Dirac mass $\delta_{x_0} \in \mathcal{S}'(\mathbb{T}^d)$ at $x_0 \in \mathbb{T}^d$. -/
@@ -233,7 +228,7 @@ def IsSmoothTorusDist (u : TorusDistribution d) : Prop :=
 /-- Every periodic distribution with bounded Fourier support belongs to $C^\infty(\mathbb{T}^d)$. -/
 theorem isSmoothTorusDist_of_bounded_freq {u : TorusDistribution d} (R : ℝ) (hR : 0 ≤ R)
     (hu : ∀ k : Fin d → ℤ, R < ‖torusFreqVec k‖ → u.val k = 0) : IsSmoothTorusDist u := fun M ↦ by
-  obtain ⟨M₀, C₀, hC₀, hb₀⟩ := u.2
+  obtain ⟨M₀, C₀, hC₀, hb₀⟩ := u.property
   refine ⟨C₀ * (1 + R) ^ (M + M₀), by positivity, fun k ↦ ?_⟩
   by_cases hk : R < ‖torusFreqVec k‖
   · rw [hu k hk, norm_zero, mul_zero]; positivity
@@ -967,7 +962,7 @@ theorem torusBlockMulHat_eq_mFourierCoeff {χ ϱ : EuclideanSpace ℝ (Fin d) �
   have hadd : ∀ (k₁ k₂ : Fin d → ℤ) (x : UnitAddTorus (Fin d)),
       mFourier (k₁ + k₂) x = mFourier k₁ x * mFourier k₂ x := fun k₁ k₂ x ↦ by
     simp only [mFourier, ContinuousMap.coe_mk, Pi.add_apply, ← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun m _ ↦ by rw [fourier_add]
+    exact Finset.prod_congr rfl fun m _ ↦ by rw [AddCircle.fourier_add]
   let term : (Fin d → ℤ) → (Fin d → ℤ) → UnitAddTorus (Fin d) → ℂ := fun k₁ k₂ x ↦
     ((lpSymbol χ ϱ i (torusFreqVec k₁) : ℂ) * u.val k₁ *
       (lpSymbol χ ϱ j (torusFreqVec k₂) : ℂ) * v.val k₂) * (mFourier (-k) x * mFourier (k₁ + k₂) x)
@@ -1093,7 +1088,7 @@ theorem HasTorusResonantProduct.eq_torusResonant {χ ϱ : EuclideanSpace ℝ (Fi
   have hseq : (fun k : Fin d → ℤ ↦ ∑' j : ℕ,
       ∑ i ∈ Finset.Icc (max (-1 : ℤ) ((j : ℤ) - 2)) (j : ℤ),
         torusBlockMulHat χ ϱ i ((j : ℤ) - 1) u v k) = w.val := funext fun k ↦ (h k).tsum_eq
-  exact Subtype.ext (by rw [torusResonant, hseq, torusDistOfFourierSeq_val_of_temperate w.2])
+  exact Subtype.ext (by rw [torusResonant, hseq, torusDistOfFourierSeq_val_of_temperate w.property])
 @[simp] theorem torusResonant_zero_left (v : TorusDistribution d) :
     torusResonant χ ϱ 0 v = 0 := by
   simpa [torusResonant, Pi.zero_def] using torusDistOfFourierSeq_zero (d := d)
@@ -1134,7 +1129,8 @@ theorem HasTorusCommutator.eq_torusCommutator {χ ϱ : EuclideanSpace ℝ (Fin d
     w = torusCommutator χ ϱ f g h := by
   have hseq : (fun k : Fin d → ℤ ↦ ∑' j : ℕ, (torusCommutatorShell χ ϱ j f g h).val k) = w.val :=
     funext fun k ↦ (hw k).tsum_eq
-  exact Subtype.ext (by rw [torusCommutator, hseq, torusDistOfFourierSeq_val_of_temperate w.2])
+  exact Subtype.ext (by rw [torusCommutator, hseq,
+    torusDistOfFourierSeq_val_of_temperate w.property])
 @[simp] theorem torusCommutator_zero_left (g h : TorusDistribution d) :
     torusCommutator χ ϱ 0 g h = 0 := by
   have hs : ∀ j : ℕ, torusCommutatorShell χ ϱ j 0 g h = 0 := fun j ↦ by simp [torusCommutatorShell]
@@ -1206,7 +1202,7 @@ theorem torusResonant_ofRealConst {χ ϱ : EuclideanSpace ℝ (Fin d) → ℝ}
       (fun h ↦ absurd (Finset.mem_Icc.mpr (by omega)) h)]
     by_cases hk : k = 0 <;> simp [hk]
   exact Subtype.ext (by rw [torusResonant, hseq,
-    torusDistOfFourierSeq_val_of_temperate (TorusDistribution.ofRealConst (c₁ * c₂)).2])
+    torusDistOfFourierSeq_val_of_temperate (TorusDistribution.ofRealConst (c₁ * c₂)).property])
 /-- Smooth constant-mode consistency: `torusProduct χ ϱ (ofRealConst c₁) (ofRealConst c₂) =
 ofRealConst (c₁ * c₂)`. -/
 theorem torusProduct_ofRealConst {χ ϱ : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -1234,7 +1230,7 @@ noncomputable def torusLaplacian (u : TorusDistribution d) : TorusDistribution d
             -(4 * Real.pi ^ 2 * ‖torusFreqVec k‖ ^ 2) by ring,
           Complex.norm_real, norm_neg, Real.norm_of_nonneg (by positivity)]
         exact mul_le_mul_of_nonneg_left (by nlinarith [norm_nonneg (torusFreqVec k)])
-          (by positivity)⟩ u.2⟩
+          (by positivity)⟩ u.property⟩
 @[simp, grind =] theorem torusLaplacian_val (u : TorusDistribution d) (k : Fin d → ℤ) :
     (torusLaplacian u).val k = ((-4 * Real.pi ^ 2 * ‖torusFreqVec k‖ ^ 2 : ℝ) : ℂ) * u.val k := rfl
 @[simp] theorem torusLaplacian_zero : torusLaplacian (0 : TorusDistribution d) = 0 := by ext k; simp
@@ -1244,7 +1240,7 @@ noncomputable def torusBesselInv (u : TorusDistribution d) : TorusDistribution d
     isTemperateFourierSeq_mul
       (isTemperateFourierSeq_of_bounded zero_le_one fun k ↦ by
         rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-        exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (by positivity))) u.2⟩
+        exact inv_le_one_of_one_le₀ (le_add_of_nonneg_right (by positivity))) u.property⟩
 @[simp, grind =] theorem torusBesselInv_val (u : TorusDistribution d) (k : Fin d → ℤ) :
     (torusBesselInv u).val k =
       (((1 + 4 * Real.pi ^ 2 * ‖torusFreqVec k‖ ^ 2)⁻¹ : ℝ) : ℂ) * u.val k := rfl
@@ -1265,7 +1261,7 @@ noncomputable def torusHeatSemigroup (t : ℝ) (u : TorusDistribution d) : Torus
       (isTemperateFourierSeq_of_bounded zero_le_one fun k ↦ by
         rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
         exact Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg
-          (by nlinarith [Real.pi_pos, sq_nonneg ‖torusFreqVec k‖]) (le_max_right t 0))) u.2⟩
+          (by nlinarith [Real.pi_pos, sq_nonneg ‖torusFreqVec k‖]) (le_max_right t 0))) u.property⟩
 @[simp, grind =] theorem torusHeatSemigroup_val (t : ℝ) (u : TorusDistribution d) (k : Fin d → ℤ) :
     (torusHeatSemigroup t u).val k =
       (Real.exp (-4 * Real.pi ^ 2 * ‖torusFreqVec k‖ ^ 2 * max t 0) : ℂ) * u.val k := rfl
@@ -1361,7 +1357,7 @@ noncomputable def torusMollify (φ : EuclideanSpace ℝ (Fin d) → ℝ) (ε : �
           rw [show -2 * Real.pi * Complex.I * (@inner ℝ _ _ (ε • torusFreqVec k) x : ℂ) =
             ((-2 * Real.pi * @inner ℝ _ _ (ε • torusFreqVec k) x : ℝ) : ℂ) * Complex.I by
               push_cast; ring,
-            norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real]))) u.2⟩
+            norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul, Complex.norm_real]))) u.property⟩
 @[simp, grind =] theorem torusMollify_val (φ : EuclideanSpace ℝ (Fin d) → ℝ) (ε : ℝ)
     (u : TorusDistribution d) (k : Fin d → ℤ) :
     (torusMollify φ ε u).val k = mollifierFourierTransform φ (ε • torusFreqVec k) * u.val k := rfl

@@ -37,6 +37,11 @@ the bilinear configuration bound $\mathcal{B}(A, B)$.
   horizontal slice kernel convolutions, the bilinear Mockenhaupt--Tao inequality, the linear
   rectangle bound, the off-diagonal bilinear trapezoid and $\mathcal{B}(G_z, G_{z'})$ bounds, and
   the reduced bilinear restriction inequality.
+
+## References
+
+* Mark Lewko, *A bilinear approach to the finite field restriction problem, II*,
+  arXiv:2606.22882 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

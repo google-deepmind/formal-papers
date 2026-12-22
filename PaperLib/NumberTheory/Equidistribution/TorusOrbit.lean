@@ -132,6 +132,11 @@ Lean axioms:
   `TorusEquidistribution.periodic_deriv_circleAngularProfile`,
   `TorusEquidistribution.fourierCoeff_angularDerivOnCircle_zero`,
   `TorusEquidistribution.summable_norm_fourierCoeff_angularDerivOnCircle`.
+
+## References
+
+* Piyush Kumar Jha, R. Thangadurai, *On Lehmer's Problem*, arXiv:2610.33631 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -235,7 +240,7 @@ theorem injective_eval_adjoin_range (ξ : ι → ℂ) :
     rintro _ ⟨i, rfl⟩
     exact ⟨IntermediateField.subset_adjoin ℚ _ (Set.mem_range_self i), congr_fun h i⟩
   ext x
-  obtain ⟨hx, heq⟩ := hle x.2
+  obtain ⟨hx, heq⟩ := hle x.property
   have hx' : (⟨(x : ℂ), hx⟩ : K) = x := Subtype.ext rfl
   rwa [hx'] at heq
 
@@ -638,59 +643,60 @@ section TorusEmbedAndMeasures
 unit polycircle $(S^1)^\iota \subseteq \mathbb{C}^\iota$ via
 $e(\theta_i) = \exp(2\pi i \theta_i)$. -/
 noncomputable def torusEmbed (ι : Type*) (θ : UnitAddTorus ι) : ι → ℂ :=
-  fun i ↦ (fourier 1 (θ i) : ℂ)
+  fun i ↦ (AddCircle.fourier 1 (θ i) : ℂ)
 
 /-- Definitional formula for `TorusEquidistribution.torusEmbed`. -/
 theorem torusEmbed_def (ι : Type*) (θ : UnitAddTorus ι) :
-    torusEmbed ι θ = fun i ↦ (fourier 1 (θ i) : ℂ) :=
+    torusEmbed ι θ = fun i ↦ (AddCircle.fourier 1 (θ i) : ℂ) :=
   (rfl)
 
 @[simp, grind =]
 theorem torusEmbed_apply {ι : Type*} (θ : UnitAddTorus ι) (i : ι) :
-    torusEmbed ι θ i = fourier 1 (θ i) :=
+    torusEmbed ι θ i = AddCircle.fourier 1 (θ i) :=
   (rfl)
 
 /-- Every coordinate of `torusEmbed ι θ` has unit modulus. -/
 @[grind =]
 theorem norm_torusEmbed_apply {ι : Type*} (θ : UnitAddTorus ι) (i : ι) :
     ‖torusEmbed ι θ i‖ = 1 := by
-  rw [torusEmbed_apply, fourier_apply]
+  rw [torusEmbed_apply, AddCircle.fourier_apply]
   exact Circle.norm_coe _
 
 /-- Every coordinate of `torusEmbed ι θ` is nonzero. -/
 theorem torusEmbed_apply_ne_zero {ι : Type*} (θ : UnitAddTorus ι) (i : ι) :
     torusEmbed ι θ i ≠ 0 := by
-  rw [torusEmbed_apply, fourier_apply]
+  rw [torusEmbed_apply, AddCircle.fourier_apply]
   exact Circle.coe_ne_zero _
 
 @[simp]
 theorem torusEmbed_zero (ι : Type*) : torusEmbed ι 0 = 1 := by
   ext i
-  simp [torusEmbed_apply, fourier_apply]
+  simp [torusEmbed_apply, AddCircle.fourier_apply]
 
 /-- Additivity-to-multiplicativity identity for `torusEmbed`. -/
 theorem torusEmbed_add {ι : Type*} (θ₁ θ₂ : UnitAddTorus ι) :
     torusEmbed ι (θ₁ + θ₂) = torusEmbed ι θ₁ * torusEmbed ι θ₂ := by
   ext i
-  simp only [torusEmbed_apply, Pi.add_apply, Pi.mul_apply, fourier_apply, one_smul,
+  simp only [torusEmbed_apply, Pi.add_apply, Pi.mul_apply, AddCircle.fourier_apply, one_smul,
     AddCircle.toCircle_add, Circle.coe_mul]
 
 /-- Integer powers of coordinates of `torusEmbed` evaluate the corresponding Fourier
 characters. -/
 theorem torusEmbed_apply_zpow {ι : Type*} (θ : UnitAddTorus ι) (i : ι) (n : ℤ) :
-    (torusEmbed ι θ i) ^ n = fourier n (θ i) := by
-  simp only [torusEmbed_apply, fourier_apply, one_smul, ← Circle.coe_zpow,
+    (torusEmbed ι θ i) ^ n = AddCircle.fourier n (θ i) := by
+  simp only [torusEmbed_apply, AddCircle.fourier_apply, one_smul, ← Circle.coe_zpow,
     AddCircle.toCircle_zsmul]
 
 /-- Continuity of `torusEmbed ι : UnitAddTorus ι → (ι → ℂ)`. -/
 @[fun_prop]
 theorem continuous_torusEmbed (ι : Type*) : Continuous (torusEmbed ι) :=
-  continuous_pi fun i ↦ (fourier 1).continuous.comp (continuous_apply i)
+  continuous_pi fun i ↦ (AddCircle.fourier 1).continuous.comp (continuous_apply i)
 
 /-- Measurability of `torusEmbed ι : UnitAddTorus ι → (ι → ℂ)`. -/
 @[fun_prop]
 theorem measurable_torusEmbed (ι : Type*) : Measurable (torusEmbed ι) :=
-  Measurable.of_eval fun i ↦ (fourier 1).continuous.measurable.comp (measurable_pi_apply i)
+  Measurable.of_eval fun i ↦ (AddCircle.fourier 1).continuous.measurable.comp
+      (measurable_pi_apply i)
 
 /-- Pushforward of the Haar probability measure on `UnitAddTorus ι` to $\iota \to \mathbb{C}$
 along `torusEmbed ι`. -/
@@ -728,8 +734,8 @@ theorem integral_torusEmbed_monomial (a : ι → ℤ) :
     obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp ha
     set t₀ : ℝ := (2 * (a i₀ : ℝ))⁻¹
     set η : UnitAddTorus ι := Pi.single i₀ (t₀ : UnitAddCircle)
-    have hη_i₀ : fourier (a i₀) (η i₀) = -1 := by
-      simp only [η, Pi.single_eq_same, fourier_coe_apply, Complex.ofReal_one, div_one]
+    have hη_i₀ : AddCircle.fourier (a i₀) (η i₀) = -1 := by
+      simp only [η, Pi.single_eq_same, AddCircle.fourier_coe_apply, Complex.ofReal_one, div_one]
       have ha_ne : (a i₀ : ℂ) ≠ 0 := Int.cast_ne_zero.mpr hi₀
       have hexp : 2 * (Real.pi : ℂ) * Complex.I * (a i₀ : ℂ) * (t₀ : ℂ) =
           (Real.pi : ℂ) * Complex.I := by
@@ -1099,7 +1105,7 @@ theorem logPolarDist_exp (u v θ φ : ℝ) :
     push_cast
     ring
   have harg : Complex.arg ((Real.exp (u - v) : ℂ) * ζ) = Complex.arg ζ :=
-    Complex.arg_real_mul ζ (Real.exp_pos _)
+    Complex.arg_ofReal_mul (Real.exp_pos _) ζ
   have hζ_norm : ‖ζ‖ = 1 := Complex.norm_exp_ofReal_mul_I _
   have hexp_eq : Complex.exp ((Complex.arg ζ : ℂ) * Complex.I) = ζ := by
     have h := Complex.norm_mul_exp_arg_mul_I ζ
@@ -1292,7 +1298,7 @@ theorem circleAngularProfile_apply (F : ℂ → ℝ) (t : ℝ) :
 `circleAngularProfile F`. -/
 theorem circleAngularProfile_eq_eval_torusEmbed (F : ℂ → ℝ) (t : ℝ) :
     circleAngularProfile F t = F (torusEmbed (Fin 1) (fun _ ↦ (t : UnitAddCircle)) 0) := by
-  simp only [circleAngularProfile_apply, torusEmbed_apply, fourier_coe_apply]
+  simp only [circleAngularProfile_apply, torusEmbed_apply, AddCircle.fourier_coe_apply]
   congr 2
   push_cast
   ring
@@ -1338,11 +1344,11 @@ theorem angularDerivOnCircle_coe (F : ℂ → ℝ) (t : ℝ) :
 /-- Fourier $\ell^1$ seminorm $\sum_{n \in \mathbb{Z}} \|\widehat{g}(n)\|$ of the angular
 derivative `angularDerivOnCircle F` on `UnitAddCircle`. -/
 noncomputable def angularDerivFourierL1 (F : ℂ → ℝ) : ℝ :=
-  ∑' n : ℤ, ‖fourierCoeff (angularDerivOnCircle F) n‖
+  ∑' n : ℤ, ‖AddCircle.fourierCoeff (angularDerivOnCircle F) n‖
 
 /-- Definitional formula for `TorusEquidistribution.angularDerivFourierL1`. -/
 theorem angularDerivFourierL1_def (F : ℂ → ℝ) :
-    angularDerivFourierL1 F = ∑' n : ℤ, ‖fourierCoeff (angularDerivOnCircle F) n‖ :=
+    angularDerivFourierL1 F = ∑' n : ℤ, ‖AddCircle.fourierCoeff (angularDerivOnCircle F) n‖ :=
   (rfl)
 
 /-- Nonnegativity of `angularDerivFourierL1 F`. -/
@@ -1353,7 +1359,7 @@ theorem angularDerivFourierL1_nonneg (F : ℂ → ℝ) : 0 ≤ angularDerivFouri
 `circleAngularProfile F` is $C^1$. -/
 theorem fourierCoeff_angularDerivOnCircle_zero {F : ℂ → ℝ}
     (hC1 : ContDiff ℝ 1 (circleAngularProfile F)) :
-    fourierCoeff (angularDerivOnCircle F) 0 = 0 := by
+    AddCircle.fourierCoeff (angularDerivOnCircle F) 0 = 0 := by
   let g : ℝ → ℂ := fun t ↦ (circleAngularProfile F t : ℂ)
   have hg : ContDiff ℝ 1 g := Complex.ofRealCLM.contDiff.comp hC1
   have hg_per : Function.Periodic g 1 :=
@@ -1371,7 +1377,7 @@ $C^2$ on $\mathbb{R}$, then the Fourier coefficients of `angularDerivOnCircle F`
 summable over $\mathbb{Z}$. -/
 theorem summable_norm_fourierCoeff_angularDerivOnCircle {F : ℂ → ℝ}
     (hC2 : ContDiff ℝ 2 (circleAngularProfile F)) :
-    Summable (fun n : ℤ ↦ ‖fourierCoeff (angularDerivOnCircle F) n‖) := by
+    Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeff (angularDerivOnCircle F) n‖) := by
   let g : ℝ → ℂ := fun t ↦ (circleAngularProfile F t : ℂ)
   have hg : ContDiff ℝ 2 g := Complex.ofRealCLM.contDiff.comp hC2
   have hg_per : Function.Periodic g 1 :=
@@ -1385,8 +1391,8 @@ theorem summable_norm_fourierCoeff_angularDerivOnCircle {F : ℂ → ℝ}
   have hg2_L2 : MemLp (iteratedDeriv 2 g) 2 (volume.restrict (Set.Ioc 0 (0 + 1))) :=
     (hg2_cont.continuousOn.memLp_top_restrict_of_subset_isCompact isCompact_Icc
       measurableSet_Ioc Set.Ioc_subset_Icc_self).mono_exponent le_top
-  have hsum_g2 : Summable (fun n : ℤ ↦ ‖fourierCoeffOn hab (iteratedDeriv 2 g) n‖ ^ 2) :=
-    (hasSum_sq_fourierCoeffOn hab hg2_L2).summable
+  have hsum_g2 : Summable (fun n : ℤ ↦ ‖AddCircle.fourierCoeffOn hab (iteratedDeriv 2 g) n‖ ^ 2) :=
+    (AddCircle.hasSum_sq_fourierCoeffOn hab hg2_L2).summable
   have hsum_inv : Summable (fun n : ℤ ↦ ((n : ℝ) ^ 2)⁻¹) := by
     simpa [one_div] using Real.summable_one_div_int_pow.mpr one_lt_two
   refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
@@ -1396,11 +1402,12 @@ theorem summable_norm_fourierCoeff_angularDerivOnCircle {F : ℂ → ℝ}
     positivity
   · have h1 := TauCeti.fourierCoeffOn_iteratedDeriv hg hg_per 0 n (j := 1) (by norm_num)
     have h2 := TauCeti.fourierCoeffOn_iteratedDeriv hg hg_per 0 n (j := 2) le_rfl
-    have hcoeff_eq : fourierCoeff (angularDerivOnCircle F) n =
-        fourierCoeffOn hab (iteratedDeriv 1 g) n := by
+    have hcoeff_eq : AddCircle.fourierCoeff (angularDerivOnCircle F) n =
+        AddCircle.fourierCoeffOn hab (iteratedDeriv 1 g) n := by
       rw [TauCeti.fourierCoeff_eq_fourierCoeffOn 0 (angularDerivOnCircle F) n, funext hd]
-    have hmul : (2 * (Real.pi : ℂ) * Complex.I * n) * fourierCoeff (angularDerivOnCircle F) n =
-        fourierCoeffOn hab (iteratedDeriv 2 g) n := by
+    have hmul : (2 * (Real.pi : ℂ) * Complex.I * n) * AddCircle.fourierCoeff
+        (angularDerivOnCircle F) n =
+        AddCircle.fourierCoeffOn hab (iteratedDeriv 2 g) n := by
       rw [hcoeff_eq, h1, h2]
       simp only [Complex.ofReal_one, div_one, pow_one]
       ring
@@ -1409,21 +1416,22 @@ theorem summable_norm_fourierCoeff_angularDerivOnCircle {F : ℂ → ℝ}
     have hnorm_factor : ‖(2 * (Real.pi : ℂ) * Complex.I * n)‖ = 2 * Real.pi * |(n : ℝ)| := by
       rw [norm_mul, norm_mul, norm_mul, Complex.norm_ofNat,
         Complex.norm_of_nonneg Real.pi_pos.le, Complex.norm_I, mul_one, Complex.norm_intCast]
-    have hnorm_prod : (2 * Real.pi * |(n : ℝ)|) * ‖fourierCoeff (angularDerivOnCircle F) n‖ =
-        ‖fourierCoeffOn hab (iteratedDeriv 2 g) n‖ := by
+    have hnorm_prod : (2 * Real.pi * |(n : ℝ)|) * ‖AddCircle.fourierCoeff
+        (angularDerivOnCircle F) n‖ =
+        ‖AddCircle.fourierCoeffOn hab (iteratedDeriv 2 g) n‖ := by
       rw [← hnorm_factor, ← norm_mul, hmul]
-    have hle_prod : ‖fourierCoeff (angularDerivOnCircle F) n‖ ≤
-        ‖fourierCoeffOn hab (iteratedDeriv 2 g) n‖ * |(n : ℝ)|⁻¹ := by
+    have hle_prod : ‖AddCircle.fourierCoeff (angularDerivOnCircle F) n‖ ≤
+        ‖AddCircle.fourierCoeffOn hab (iteratedDeriv 2 g) n‖ * |(n : ℝ)|⁻¹ := by
       have hpos : (0 : ℝ) < 2 * Real.pi * |(n : ℝ)| := by positivity
-      have hdiv : ‖fourierCoeff (angularDerivOnCircle F) n‖ =
-          ‖fourierCoeffOn hab (iteratedDeriv 2 g) n‖ * (2 * Real.pi * |(n : ℝ)|)⁻¹ := by
+      have hdiv : ‖AddCircle.fourierCoeff (angularDerivOnCircle F) n‖ =
+          ‖AddCircle.fourierCoeffOn hab (iteratedDeriv 2 g) n‖ * (2 * Real.pi * |(n : ℝ)|)⁻¹ := by
         rw [← div_eq_mul_inv]
         exact eq_div_of_mul_eq hpos.ne' (by linarith [hnorm_prod])
       rw [hdiv]
       refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
       exact inv_anti₀ hn_abs_pos (by nlinarith)
-    have hamgm : 2 * ‖fourierCoeffOn hab (iteratedDeriv 2 g) n‖ * |(n : ℝ)|⁻¹ ≤
-        ‖fourierCoeffOn hab (iteratedDeriv 2 g) n‖ ^ 2 + (|(n : ℝ)|⁻¹) ^ 2 :=
+    have hamgm : 2 * ‖AddCircle.fourierCoeffOn hab (iteratedDeriv 2 g) n‖ * |(n : ℝ)|⁻¹ ≤
+        ‖AddCircle.fourierCoeffOn hab (iteratedDeriv 2 g) n‖ ^ 2 + (|(n : ℝ)|⁻¹) ^ 2 :=
       two_mul_le_add_sq _ _
     have hinv_sq : (|(n : ℝ)|⁻¹) ^ 2 = ((n : ℝ) ^ 2)⁻¹ := by
       rw [inv_pow, sq_abs]

@@ -21,6 +21,11 @@ bases on `Matrix (ZMod p) (ZMod p) ℂ`.
   `Matrix.weylHeisenberg_conjTranspose_ne_neg_phase_three`,
   `Matrix.weylHeisenberg_mul`, `Matrix.weylHeisenberg_mul_comm`,
   `Matrix.trace_conjTranspose_weylHeisenberg_mul`.
+
+## References
+
+* Keiya Ichikawa, Kenji Yasunaga, *Lower Bounds on Pauli Manipulation Detection Codes*,
+  arXiv:2504.00357 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

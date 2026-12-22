@@ -31,6 +31,12 @@ Hilbert space $H$:
   `MeasureTheory.le_re_inner_self_pastHistoryPrimitive`
 - `MeasureTheory.inner_pastHistoryConstCLM_pastHistoryPrimitive_right`,
   `MeasureTheory.norm_inner_pastHistoryConstCLM_le_pastHistoryPrimitive`
+
+## References
+
+* Jun Zhou, Jiamin He, *Well-posedness and Stability of Thermoelastic Suspension Bridges with
+  Cattaneo Heat Conduction: The Role of Viscoelastic Memory*, arXiv:2606.12786 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

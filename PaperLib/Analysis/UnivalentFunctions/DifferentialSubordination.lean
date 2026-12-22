@@ -36,6 +36,11 @@ This module develops foundational tools in geometric function theory on `Metric.
   `Complex.cayleyCaratheodoryKernel_mapsTo_rightHalfPlane`,
   `Complex.cayleyCaratheodoryKernel_image_ball`, `Complex.isSubordinate_mul_div_one_sub_iff`:
   Cayley–Carathéodory conformal bijection and right-half-plane subordination criterion.
+
+## References
+
+* Rahim Kargar, Hesam Mahzoon, *Notes on the starlike log--harmonic mappings of order alpha*,
+  arXiv:1711.00896 (2017) (source licensed under CC BY 4.0).
 -/
 
 public section

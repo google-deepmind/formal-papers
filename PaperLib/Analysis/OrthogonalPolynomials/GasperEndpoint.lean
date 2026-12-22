@@ -32,6 +32,8 @@ Lean axioms.
   (1977), no. 3, 423–447.
 * T. Koornwinder, *Jacobi polynomials, III. An analytic proof of the addition formula*, SIAM J.
   Math. Anal. 6 (1975), no. 3, 533–543.
+* Yuan Xu, *Fourier orthogonal series on a paraboloid*, arXiv:2108.00247 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 open Finset MeasureTheory Set Polynomial
@@ -589,8 +591,7 @@ theorem sum_div_ascPochhammer_nonneg_of_half
         (fun t : ℝ ↦ t ^ (α' + (r : ℝ)) * (1 - t) ^ β') volume 0 1 := by
       have hi := TauCeti.intervalIntegrable_rpow_mul_one_sub_rpow
         (a := α' + (r : ℝ) + 1) (b := β' + 1)
-        (by linarith [Nat.cast_nonneg (α := ℝ) r]) (by linarith)
-        (Set.left_mem_Icc.mpr zero_le_one) (Set.right_mem_Icc.mpr zero_le_one)
+        (by linarith [Nat.cast_nonneg (α := ℝ) r]) (by linarith) (u := 0) (v := 1)
       simpa only [add_sub_cancel_right] using hi
     refine (hbase.const_mul (a r / (ascPochhammer ℝ r).eval (1 / 2 : ℝ) * y ^ r)).congr_ae ?_
     filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht

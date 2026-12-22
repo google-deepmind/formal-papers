@@ -3,17 +3,14 @@ module
 public import PaperLib.Probability.Malliavin.IsonormalChaos.WienerChaos
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 
-import PaperLib.Probability.LogSobolev.Hypercontractivity
-import PaperLib.Probability.Malliavin.IsonormalChaos.Basic
+import PaperLib.Probability.Malliavin.IsonormalChaos.PolynomialHypercontractivity
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
-import TauCeti.Probability.Distributions.Gaussian.Mehler
-import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Inhomogeneous Wiener–Itô Chaos and Nelson–Bonami Hypercontractivity
@@ -24,8 +21,8 @@ $\mathcal{C}^q(P)$, and Nelson–Bonami chaos hypercontractivity:
 
 1. **Product Gaussian chaos on $(\mathbb{R}^\iota, \gamma^\iota)$**:
    `ProbabilityTheory.inhomogWienerChaosSubmodule`, `MvPolynomial` embedding into
-   `inhomogWienerChaosSubmodule`, homogeneous chaos hypercontractivity via Mehler's eigenfunction
-   identity and `ProbabilityTheory.hypercontractivity_stdGaussian_mvPolynomial`, and inhomogeneous
+   `inhomogWienerChaosSubmodule`, homogeneous chaos hypercontractivity via
+   `ProbabilityTheory.pi_gaussianReal_hypercontractivity_of_totalDegree_le`, and inhomogeneous
    chaos / multivariate polynomial hypercontractivity
    $\lVert Z \rVert_{L^p(\gamma^\iota)} \le (q + 1)(p - 1)^{q/2}
    \lVert Z \rVert_{L^2(\gamma^\iota)}$.
@@ -64,9 +61,15 @@ $\mathcal{C}^q(P)$, and Nelson–Bonami chaos hypercontractivity:
   `InWienerChaos.mono`, `InWienerChaos.congr_ae`, `InWienerChaos.of_tendsto_eLpNorm_two`.
 * `exists_inProcessWienerChaos_degree_two_not_one`, `exists_memLp_two_not_inWienerChaos`,
   `norm_l4_prod_coord_pi_gaussianReal`.
+
+## References
+
+* Zhongmin Qian, Xingcheng Xu, *Lévy Area Analysis and Parameter Estimation for fOU Processes
+  via Non-Geometric Rough Path Theory*, arXiv:1803.11039 (2018) (source licensed under CC BY
+  4.0).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -86,7 +89,7 @@ variable {ι : Type*} [Fintype ι]
 variable (ι) in
 /-- The `q`-th **inhomogeneous Wiener–Itô chaos subspace** `⨆ k ∈ range (q + 1), H_k` on
 `(ι → ℝ, γ^ι)`. -/
-def inhomogWienerChaosSubmodule (q : ℕ) : Submodule ℝ (Lp ℝ 2 γ[ι]) :=
+@[expose] def inhomogWienerChaosSubmodule (q : ℕ) : Submodule ℝ (Lp ℝ 2 γ[ι]) :=
   ⨆ k ∈ Finset.range (q + 1), wienerChaosSubmodule ι k
 
 /-- Definitional expansion of `inhomogWienerChaosSubmodule ι q`. -/
@@ -105,125 +108,16 @@ theorem inhomogWienerChaosSubmodule_mono {q₁ q₂ : ℕ} (hq : q₁ ≤ q₂) 
   iSup₂_le fun _ hk ↦ wienerChaosSubmodule_le_inhomogWienerChaosSubmodule
     (by have := Finset.mem_range.mp hk; omega)
 
-private lemma memLp_eval_pow_pi_gaussianReal (i : ι) (n : ℕ) {r : ℝ≥0∞} (hr : r ≠ ∞) :
-    MemLp (fun x : ι → ℝ ↦ x i ^ n) r γ[ι] := by
-  rcases eq_or_ne n 0 with rfl | hn; · simpa using memLp_const (1 : ℝ)
-  have h1d : MemLp (fun y : ℝ ↦ y ^ n) r (gaussianReal 0 1) := by
-    rcases eq_or_ne r 0 with rfl | hr0
-    · exact memLp_zero_iff_aestronglyMeasurable.mpr (by fun_prop)
-    have hdiv := (memLp_id_gaussianReal' (μ := (0 : ℝ)) (v := (1 : ℝ≥0)) ((n : ℝ≥0∞) * r)
-      (ENNReal.mul_ne_top (ENNReal.natCast_ne_top n) hr)).norm_rpow_div (n : ℝ≥0∞)
-    have hexp : ((n : ℝ≥0∞) * r) / (n : ℝ≥0∞) = r := by
-      rw [mul_comm, mul_div_assoc, ENNReal.div_self (Nat.cast_ne_zero.mpr hn)
-        (ENNReal.natCast_ne_top n), mul_one]
-    rw [hexp, ENNReal.toReal_natCast] at hdiv
-    exact hdiv.congr_norm (by fun_prop) (Eventually.of_forall fun y ↦ by simp [Real.norm_eq_abs])
-  exact h1d.comp_measurePreserving (measurePreserving_eval (fun _ ↦ gaussianReal 0 1) i)
-
 /-- Every multivariate polynomial evaluation `x ↦ MvPolynomial.eval x P` belongs to `L^r(γ^ι)`
 for every finite exponent `r ≠ ∞`. -/
 theorem eval_mvPolynomial_memLp_pi_gaussianReal (P : MvPolynomial ι ℝ) {r : ℝ≥0∞} (hr : r ≠ ∞) :
     MemLp (fun x : ι → ℝ ↦ eval x P) r γ[ι] := by
-  induction P using MvPolynomial.induction_on' with
-  | monomial s c =>
-    rw [show (fun x : ι → ℝ ↦ eval x (monomial s c)) =
-        fun x ↦ c * ∏ i ∈ s.support, x i ^ s i by ext x; rw [eval_monomial, Finsupp.prod]]
-    rcases eq_or_ne s.support.card 0 with hcard | hcard
-    · simp [Finset.card_eq_zero.mp hcard, memLp_const]
-    · have hmem := MeasureTheory.MemLp.fun_prod (s := s.support)
-        (f := fun i (x : ι → ℝ) ↦ x i ^ s i) (p := fun _ ↦ (s.support.card : ℝ≥0∞) * r)
-        fun i _ ↦ memLp_eval_pow_pi_gaussianReal i (s i)
-          (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) hr)
-      have hexp : (∑ _i ∈ s.support, ((s.support.card : ℝ≥0∞) * r)⁻¹)⁻¹ = r := by
-        have hinner : (s.support.card : ℝ≥0∞) * ((s.support.card : ℝ≥0∞) * r)⁻¹ = r⁻¹ := by
-          rw [ENNReal.mul_inv (Or.inl (Nat.cast_ne_zero.mpr hcard))
-            (Or.inl (ENNReal.natCast_ne_top _)), ← mul_assoc,
-            ENNReal.mul_inv_cancel (Nat.cast_ne_zero.mpr hcard) (ENNReal.natCast_ne_top _), one_mul]
-        rw [Finset.sum_const, nsmul_eq_mul, hinner, inv_inv]
-      exact (hexp ▸ hmem).const_mul c
-  | add P Q hP hQ =>
-    have hsum : (fun x : ι → ℝ ↦ eval x (P + Q)) = (fun x ↦ eval x P) + fun x ↦ eval x Q := by
-      ext x; simp
-    rw [hsum]; exact hP.add hQ
-
-private lemma monomial_mem_span_hermite_real (m : ℕ) :
-    Polynomial.X ^ m ∈ Submodule.span ℝ (TauCeti.hermiteℝ '' Set.Iic m) := by
-  induction m using Nat.strong_induction_on with
-  | ind m ih =>
-    have hdeg : (TauCeti.hermiteℝ m).degree = (m : WithBot ℕ) := TauCeti.degree_hermiteℝ m
-    have hnat : (TauCeti.hermiteℝ m).natDegree = m :=
-      Polynomial.natDegree_eq_of_degree_eq_some hdeg
-    have hpoly : TauCeti.hermiteℝ m = (Polynomial.hermite m).map (Int.castRingHom ℝ) :=
-      Polynomial.funext fun x ↦ by rw [TauCeti.eval_hermiteℝ, Polynomial.eval_map]; rfl
-    have hcoeff_m : (TauCeti.hermiteℝ m).coeff m = 1 := by
-      have hm : ((Polynomial.hermite m).map (Int.castRingHom ℝ)).Monic :=
-        (Polynomial.hermite_monic m).map (Int.castRingHom ℝ)
-      have hlead : ((Polynomial.hermite m).map (Int.castRingHom ℝ)).leadingCoeff = 1 :=
-        hm.leadingCoeff
-      rw [Polynomial.leadingCoeff, ← hpoly, hnat] at hlead; exact hlead
-    let tail : Polynomial ℝ := Polynomial.X ^ m - TauCeti.hermiteℝ m
-    rw [show Polynomial.X ^ m = TauCeti.hermiteℝ m + tail by simp [tail]]
-    refine add_mem (Submodule.subset_span ⟨m, Set.mem_Iic.mpr le_rfl, rfl⟩) ?_
-    have htail_deg : tail.degree < (m : WithBot ℕ) := by
-      have hle : tail.degree ≤ (m : WithBot ℕ) :=
-        Polynomial.degree_sub_le _ _ |>.trans (max_le (Polynomial.degree_X_pow_le m) hdeg.le)
-      have hcm : tail.coeff m = 0 := by simp [tail, Polynomial.coeff_X_pow, hcoeff_m]
-      rcases eq_or_ne tail 0 with h0 | hne
-      · by_cases hm0 : m = 0; · subst hm0; simp [h0]
-        · rw [h0, Polynomial.degree_zero]; exact WithBot.bot_lt_coe m
-      · refine lt_of_le_of_ne hle fun heq ↦ ?_
-        have hnat_t : tail.natDegree = m := Polynomial.natDegree_eq_of_degree_eq_some heq
-        exact (by rw [← hnat_t]
-                  exact Polynomial.leadingCoeff_ne_zero.mpr hne : tail.coeff m ≠ 0) hcm
-    rcases eq_or_ne tail 0 with h0 | hne; · simp [h0]
-    have hlt : tail.natDegree < m := WithBot.coe_lt_coe.mp (by
-      have hdeg_coe : (tail.natDegree : WithBot ℕ) < (m : WithBot ℕ) := by
-        rw [← Polynomial.degree_eq_natDegree hne]; exact htail_deg
-      exact hdeg_coe)
-    rw [Polynomial.as_sum_range' tail m hlt]
-    refine Submodule.sum_mem _ fun k hk ↦ ?_; rw [← Polynomial.smul_X_eq_monomial]
-    exact Submodule.smul_mem _ _ (Submodule.span_mono
-      (Set.image_mono (Set.Iic_subset_Iic.mpr (Finset.mem_range.mp hk).le))
-      (ih k (Finset.mem_range.mp hk)))
-
-private lemma hermiteℝ_eval_eq (k : ℕ) (z : ℝ) :
-    Polynomial.aeval z (TauCeti.hermiteℝ k) = Polynomial.aeval z (Polynomial.hermite k) := by
-  rw [← TauCeti.eval_hermiteℝ, Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map]; simp
-
-private lemma prod_hermiteℝ_eval_mem_wienerChaos (a : ι → ℕ) :
-    (eval_mvPolynomial_memLp_pi_gaussianReal
-        (∏ i : ι, Polynomial.aeval (MvPolynomial.X i) (TauCeti.hermiteℝ (a i)))
-        (by simp : (2 : ℝ≥0∞) ≠ ∞)).toLp
-      (fun x : ι → ℝ ↦ eval x
-        (∏ i : ι, Polynomial.aeval (MvPolynomial.X i) (TauCeti.hermiteℝ (a i)))) ∈
-      wienerChaosSubmodule ι (∑ i : ι, a i) := by
-  let c : ℝ := ∏ i : ι, Real.sqrt ((a i).factorial : ℝ)
-  have heq : (eval_mvPolynomial_memLp_pi_gaussianReal
-        (∏ i : ι, Polynomial.aeval (MvPolynomial.X i) (TauCeti.hermiteℝ (a i)))
-        (by simp : (2 : ℝ≥0∞) ≠ ∞)).toLp
-      (fun x : ι → ℝ ↦
-        eval x (∏ i : ι, Polynomial.aeval (MvPolynomial.X i) (TauCeti.hermiteℝ (a i)))) =
-      c • TauCeti.gaussianHermitePiBasis ℝ ι a := by
-    apply Lp.ext
-    filter_upwards [MemLp.coeFn_toLp (eval_mvPolynomial_memLp_pi_gaussianReal
-        (∏ i : ι, Polynomial.aeval (MvPolynomial.X i) (TauCeti.hermiteℝ (a i)))
-        (by simp : (2 : ℝ≥0∞) ≠ ∞)),
-      Lp.coeFn_smul c (TauCeti.gaussianHermitePiBasis ℝ ι a),
-      TauCeti.coeFn_gaussianHermitePiBasis ℝ ι a] with x h1 h2 h3
-    rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul]
-    simp only [Algebra.algebraMap_self, RingHom.id_apply]
-    have hc_ne : c ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ ↦
-      (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (a i).factorial_pos)).ne'
-    have hprod_eval :
-        eval x (∏ i : ι, Polynomial.aeval (MvPolynomial.X i) (TauCeti.hermiteℝ (a i))) =
-        ∏ i : ι, Polynomial.aeval (x i) (Polynomial.hermite (a i)) := by
-      rw [map_prod]; refine Finset.prod_congr rfl fun i _ ↦ ?_; rw [← hermiteℝ_eval_eq]
-      induction TauCeti.hermiteℝ (a i) using Polynomial.induction_on' with
-      | add _ _ hp hq => simp [hp, hq]
-      | monomial _ _ => simp
-    rw [hprod_eval, Finset.prod_div_distrib]
-    exact (mul_div_cancel₀ _ hc_ne).symm
-  rw [heq]; exact Submodule.smul_mem _ c (gaussianHermitePiBasis_mem_wienerChaosSubmodule (by simp))
+  have hcont : Continuous (fun x : EuclideanSpace ℝ ι ↦ eval x.ofLp P) :=
+    (MvPolynomial.continuous_eval P).comp (PiLp.continuous_ofLp 2 _)
+  have hmem := eval_mvPolynomial_memLp_stdGaussian P hr
+  rw [← map_pi_eq_stdGaussian (ι := ι)] at hmem
+  exact (memLp_map_measure_iff hcont.aestronglyMeasurable
+    (PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable.aemeasurable).mp hmem
 
 private def mvPolynomialToL2 : MvPolynomial ι ℝ →ₗ[ℝ] Lp ℝ 2 γ[ι] where
   toFun P := (eval_mvPolynomial_memLp_pi_gaussianReal P
@@ -251,55 +145,24 @@ private def mvPolynomialToL2 : MvPolynomial ι ℝ →ₗ[ℝ] Lp ℝ 2 γ[ι] w
     simp only [RingHom.id_apply] at *
     rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul, smul_eq_C_mul, map_mul, eval_C]
 
-private lemma monomial_toLp_mem_inhomogWienerChaosSubmodule {q : ℕ} (s : ι →₀ ℕ) (c : ℝ)
-    (hs : s.sum (fun _ e ↦ e) ≤ q) :
-    mvPolynomialToL2 (monomial s c) ∈ inhomogWienerChaosSubmodule ι q := by
-  classical
-  have hmon : monomial s c = c • ∏ i : ι, MvPolynomial.X i ^ s i := by
-    rw [monomial_eq, Algebra.smul_def, algebraMap_eq,
-      Finsupp.prod_of_support_subset _ (Finset.subset_univ _) _ (fun i _ ↦ by simp)]
-  rw [hmon, map_smul]; refine Submodule.smul_mem _ c ?_
-  have hpow (i : ι) : MvPolynomial.X i ^ s i ∈
-      Submodule.span ℝ ((fun k : ℕ ↦
-        Polynomial.aeval (MvPolynomial.X i : MvPolynomial ι ℝ) (TauCeti.hermiteℝ k)) ''
-          Set.Iic (s i)) := by
-    have hmap := Submodule.mem_map_of_mem
-      (f := (Polynomial.aeval (MvPolynomial.X i : MvPolynomial ι ℝ)).toLinearMap)
-      (monomial_mem_span_hermite_real (s i))
-    simpa [Submodule.map_span, Set.image_image] using hmap
-  have hsub (t : Finset ι) : (∏ i ∈ t, MvPolynomial.X i ^ s i) ∈
-      Submodule.span ℝ ((fun a : ι → ℕ ↦
-        ∏ i ∈ t, Polynomial.aeval (MvPolynomial.X i : MvPolynomial ι ℝ)
-          (TauCeti.hermiteℝ (a i))) '' {a : ι → ℕ | ∀ i ∈ t, a i ≤ s i}) := by
-    induction t using Finset.induction_on with
-    | empty => exact Submodule.subset_span ⟨0, by simp, by simp⟩
-    | @insert i t hit ih =>
-      rw [Finset.prod_insert hit]
-      refine Submodule.span_induction (p := fun u _ ↦ MvPolynomial.X i ^ s i * u ∈ _)
-        ?_ (by simp) (fun _ _ _ _ h1 h2 ↦ by rw [mul_add]; exact add_mem h1 h2)
-        (fun r _ _ h1 ↦ by rw [mul_smul_comm]; exact Submodule.smul_mem _ r h1) ih
-      rintro u ⟨b, hb, rfl⟩
-      refine Submodule.span_induction (p := fun v _ ↦
-          v * ∏ j ∈ t, Polynomial.aeval (MvPolynomial.X j) (TauCeti.hermiteℝ (b j)) ∈ _)
-        ?_ (by simp) (fun _ _ _ _ h1 h2 ↦ by rw [add_mul]; exact add_mem h1 h2)
-        (fun r _ _ h1 ↦ by rw [smul_mul_assoc]; exact Submodule.smul_mem _ r h1) (hpow i)
-      rintro v ⟨k, hk, rfl⟩
-      refine Submodule.subset_span ⟨Function.update b i k, fun j hj ↦ ?_, ?_⟩
-      · rcases Finset.mem_insert.mp hj with rfl | hjt
-        · simpa using hk
-        · rw [Function.update_of_ne (ne_of_mem_of_not_mem hjt hit)]; exact hb j hjt
-      · dsimp only; rw [Finset.prod_insert hit, Function.update_self]
-        congr 1; refine Finset.prod_congr rfl fun j hj ↦ ?_
-        rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hit)]
-  have hprod := hsub Finset.univ; simp only [Finset.mem_univ, forall_true_left] at hprod
-  have hmap := Submodule.mem_map_of_mem (f := mvPolynomialToL2) hprod
-  rw [Submodule.map_span] at hmap
-  refine Submodule.span_le.mpr ?_ hmap
-  rintro _ ⟨_, ⟨a, ha, rfl⟩, rfl⟩
-  have hsum_le : ∑ i : ι, a i ≤ q := (Finset.sum_le_sum fun i _ ↦ ha i).trans
-    ((Finsupp.sum_fintype _ _ (fun _ ↦ rfl)).symm.le.trans hs)
-  exact wienerChaosSubmodule_le_inhomogWienerChaosSubmodule hsum_le
-    (prod_hermiteℝ_eval_mem_wienerChaos a)
+private lemma mvHermite_toLp_mem_wienerChaos (a : ι → ℕ) :
+    mvPolynomialToL2 (mvHermite a) ∈ wienerChaosSubmodule ι (∑ i : ι, a i) := by
+  let c : ℝ := ∏ i : ι, Real.sqrt ((a i).factorial : ℝ)
+  have heq : mvPolynomialToL2 (mvHermite a) = c • TauCeti.gaussianHermitePiBasis ℝ ι a := by
+    apply Lp.ext
+    filter_upwards [MemLp.coeFn_toLp
+        (eval_mvPolynomial_memLp_pi_gaussianReal (mvHermite a) (by simp : (2 : ℝ≥0∞) ≠ ∞)),
+      Lp.coeFn_smul c (TauCeti.gaussianHermitePiBasis ℝ ι a),
+      TauCeti.coeFn_gaussianHermitePiBasis ℝ ι a] with x h1 h2 h3
+    dsimp only [mvPolynomialToL2, LinearMap.coe_mk, AddHom.coe_mk]
+    rw [h1, h2, Pi.smul_apply, h3, smul_eq_mul]
+    simp only [Algebra.algebraMap_self, RingHom.id_apply]
+    have hc_ne : c ≠ 0 := Finset.prod_ne_zero_iff.mpr fun i _ ↦
+      (Real.sqrt_pos.mpr (Nat.cast_pos.mpr (a i).factorial_pos)).ne'
+    rw [eval_mvHermite, Finset.prod_div_distrib]
+    exact (mul_div_cancel₀ _ hc_ne).symm
+  rw [heq]
+  exact Submodule.smul_mem _ c (gaussianHermitePiBasis_mem_wienerChaosSubmodule (by simp))
 
 /-- Every multivariate polynomial `P : MvPolynomial ι ℝ` of `P.totalDegree ≤ q` embeds into the
 `q`-th inhomogeneous Wiener chaos subspace `inhomogWienerChaosSubmodule ι q`. -/
@@ -307,233 +170,14 @@ theorem toLp_eval_mvPolynomial_mem_inhomogWienerChaosSubmodule {q : ℕ} (P : Mv
     (hP : P.totalDegree ≤ q) :
     (eval_mvPolynomial_memLp_pi_gaussianReal P (by simp : (2 : ℝ≥0∞) ≠ ∞)).toLp
         (fun x : ι → ℝ ↦ eval x P) ∈ inhomogWienerChaosSubmodule ι q := by
+  obtain ⟨S, c, hS_deg, hP_eq⟩ := exists_mvHermite_expansion P
   change mvPolynomialToL2 P ∈ inhomogWienerChaosSubmodule ι q
-  rw [P.as_sum, map_sum]
-  exact Submodule.sum_mem _ fun s hs ↦
-    monomial_toLp_mem_inhomogWienerChaosSubmodule s (P.coeff s) ((le_totalDegree hs).trans hP)
-
-private lemma mehler_aeval_hermite (n : ℕ) {t : ℝ} (ht : 0 ≤ t) (x : ℝ) :
-    TauCeti.Probability.mehler t (fun y ↦ Polynomial.aeval y (Polynomial.hermite n)) x =
-      Real.exp (-(n : ℝ) * t) * Polynomial.aeval x (Polynomial.hermite n) := by
-  induction n using Nat.strong_induction_on generalizing x with
-  | ind n ih =>
-    rcases n with _ | _ | k
-    · simp
-    · rw [show (fun y : ℝ ↦ Polynomial.aeval y (Polynomial.hermite 1)) = id from
-          funext fun y ↦ by simp, TauCeti.Probability.mehler_id]
-      simp
-    · set a : ℝ := Real.exp (-t); set b : ℝ := Real.sqrt (1 - Real.exp (-2 * t))
-      have ht1 : 0 ≤ 1 - Real.exp (-2 * t) := by
-        linarith [Real.exp_le_one_iff.mpr (by linarith : -2 * t ≤ 0)]
-      have hab : a ^ 2 + b ^ 2 = 1 := by
-        have ha2 : a ^ 2 = Real.exp (-2 * t) := by
-          dsimp only [a]; rw [sq, ← Real.exp_add]; congr 1; ring
-        linarith [Real.sq_sqrt ht1]
-      let P_aff (m : ℕ) : Polynomial ℝ :=
-        (TauCeti.hermiteℝ m).comp (Polynomial.C (a * x) + Polynomial.C b * Polynomial.X)
-      have hq_int (m : ℕ) : Integrable
-          (fun y ↦ Polynomial.aeval (a * x + b * y) (Polynomial.hermite m)) (gaussianReal 0 1) :=
-        (TauCeti.integrable_eval_of_forall_integrable_pow
-          (fun j ↦ TauCeti.integrable_pow_gaussianReal 0 1 j) (P_aff m)).congr
-          (Eventually.of_forall fun y ↦ by simp [P_aff, TauCeti.eval_hermiteℝ])
-      let q : ℝ → ℝ := fun y ↦ Polynomial.aeval (a * x + b * y) (Polynomial.hermite (k + 1))
-      have hyq_int : Integrable (fun y ↦ y * q y) (gaussianReal 0 1) :=
-        (TauCeti.integrable_eval_of_forall_integrable_pow
-          (fun j ↦ TauCeti.integrable_pow_gaussianReal 0 1 j)
-          (Polynomial.X * P_aff (k + 1))).congr
-          (Eventually.of_forall fun y ↦ by simp [P_aff, q, TauCeti.eval_hermiteℝ])
-      have hq_deriv (y : ℝ) : HasDerivAt q (((k + 1 : ℕ) : ℝ) * b *
-          Polynomial.aeval (a * x + b * y) (Polynomial.hermite k)) y := by
-        have haff : HasDerivAt (fun y : ℝ ↦ a * x + b * y) b y := by
-          simpa using ((hasDerivAt_id y).const_mul b).const_add (a * x)
-        refine (((Polynomial.hermite (k + 1)).hasDerivAt_aeval
-          (a * x + b * y)).comp y haff).congr_deriv ?_
-        rw [Polynomial.derivative_hermite_succ]
-        simp only [nsmul_eq_mul, Nat.cast_add, Nat.cast_one, map_add, map_mul, map_natCast, map_one]
-        ring
-      have hderiv_eq : deriv q = fun y ↦
-          ((k + 1 : ℕ) : ℝ) * b * Polynomial.aeval (a * x + b * y) (Polynomial.hermite k) :=
-        funext fun y ↦ (hq_deriv y).deriv
-      have hibp : ∫ y, y * q y ∂(gaussianReal 0 1) = ((k + 1 : ℕ) : ℝ) * b *
-          TauCeti.Probability.mehler t (fun z ↦ Polynomial.aeval z (Polynomial.hermite k)) x := by
-        rw [TauCeti.Probability.integral_mul_eq_integral_deriv_gaussianReal q
-          (fun y ↦ (hq_deriv y).differentiableAt) hyq_int
-          (by rw [hderiv_eq]; exact (hq_int k).const_mul _),
-          hderiv_eq, integral_const_mul, TauCeti.Probability.mehler_def]
-      have hrec_fn : (fun y ↦ Polynomial.aeval (a * x + b * y) (Polynomial.hermite (k + 2))) =
-          fun y ↦ (a * x) * q y + b * (y * q y) -
-            ((k + 1 : ℕ) : ℝ) * Polynomial.aeval (a * x + b * y) (Polynomial.hermite k) :=
-        funext fun y ↦ by
-          rw [Polynomial.hermite_add_two]
-          simp only [q, map_sub, map_mul, Polynomial.aeval_X, map_nsmul, Nat.cast_add,
-            Nat.cast_one]; ring
-      have h12 : Integrable (fun y ↦ (a * x) * q y + b * (y * q y)) (gaussianReal 0 1) :=
-        ((hq_int (k + 1)).const_mul (a * x)).add (hyq_int.const_mul b)
-      rw [TauCeti.Probability.mehler_def, hrec_fn, integral_sub h12 ((hq_int k).const_mul _),
-        integral_add ((hq_int (k + 1)).const_mul (a * x)) (hyq_int.const_mul b),
-        integral_const_mul, integral_const_mul, integral_const_mul, hibp,
-        show ∫ y, q y ∂(gaussianReal 0 1) = TauCeti.Probability.mehler t
-          (fun z ↦ Polynomial.aeval z (Polynomial.hermite (k + 1))) x by
-          dsimp only [q, a, b]; rw [TauCeti.Probability.mehler_def],
-        show ∫ y, Polynomial.aeval (a * x + b * y) (Polynomial.hermite k) ∂(gaussianReal 0 1) =
-          TauCeti.Probability.mehler t (fun z ↦ Polynomial.aeval z (Polynomial.hermite k)) x by
-          dsimp only [a, b]; rw [TauCeti.Probability.mehler_def],
-        ih (k + 1) (by omega) x, ih k (by omega) x]
-      have hexp1 : Real.exp (-((k + 2 : ℕ) : ℝ) * t) =
-          a * Real.exp (-((k + 1 : ℕ) : ℝ) * t) := by
-        dsimp only [a]; rw [← Real.exp_add]; congr 1; push_cast; ring
-      have hexp2 : Real.exp (-((k + 2 : ℕ) : ℝ) * t) = a ^ 2 * Real.exp (-(k : ℝ) * t) := by
-        dsimp only [a]; rw [sq, ← Real.exp_add, ← Real.exp_add]; congr 1; push_cast; ring
-      have hx_rec : Polynomial.aeval x (Polynomial.hermite (k + 2)) =
-          x * Polynomial.aeval x (Polynomial.hermite (k + 1)) -
-            ((k + 1 : ℕ) : ℝ) * Polynomial.aeval x (Polynomial.hermite k) := by
-        rw [Polynomial.hermite_add_two]
-        simp only [map_sub, map_mul, Polynomial.aeval_X, map_nsmul, Nat.cast_add, Nat.cast_one]
-        ring
-      rw [hx_rec]
-      linear_combination (x * Polynomial.aeval x (Polynomial.hermite (k + 1))) * hexp1.symm +
-        ((k + 1 : ℕ) : ℝ) * Polynomial.aeval x (Polynomial.hermite k) *
-          Real.exp (-(k : ℝ) * t) * hab +
-        ((k + 1 : ℕ) : ℝ) * Polynomial.aeval x (Polynomial.hermite k) * hexp2
-
-private lemma stdGaussianMehler_eval_prod_hermite {k : ℕ} {a : ι → ℕ} (ha : ∑ i, a i = k)
-    {t : ℝ} (ht : 0 ≤ t) (x : EuclideanSpace ℝ ι) :
-    stdGaussianMehler t (fun z : EuclideanSpace ℝ ι ↦
-        ∏ i : ι, Polynomial.aeval (z.ofLp i) (Polynomial.hermite (a i)) /
-          Real.sqrt ((a i).factorial : ℝ)) x =
-      Real.exp (-(k : ℝ) * t) *
-        (∏ i : ι, Polynomial.aeval (x.ofLp i) (Polynomial.hermite (a i)) /
-          Real.sqrt ((a i).factorial : ℝ)) := by
-  classical
-  rw [stdGaussianMehler_def]
-  have hmap : stdGaussian (EuclideanSpace ℝ ι) =
-      γ[ι].map (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) := map_pi_eq_stdGaussian.symm
-  have hmeas_toLp : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) :=
-    (PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable
-  have hcont_prod : Continuous (fun z : EuclideanSpace ℝ ι ↦
-      ∏ i : ι, Polynomial.aeval (z.ofLp i) (Polynomial.hermite (a i)) /
-        Real.sqrt ((a i).factorial : ℝ)) := by
-    have hprod : Continuous (∏ i : ι, fun z : EuclideanSpace ℝ ι ↦
-        Polynomial.aeval (z.ofLp i) (Polynomial.hermite (a i)) /
-          Real.sqrt ((a i).factorial : ℝ)) :=
-      Finset.prod_induction _ Continuous (fun _ _ hf hg ↦ hf.mul hg) continuous_const
-        fun i _ ↦ Continuous.div_const (by
-          simp_rw [← TauCeti.eval_hermiteℝ]
-          exact (TauCeti.hermiteℝ (a i)).continuous.comp (PiLp.continuous_apply 2 _ i)) _
-    exact hprod.congr fun z ↦ Finset.prod_apply z Finset.univ _
-  have hmeas_arg : AEStronglyMeasurable
-      (fun y : EuclideanSpace ℝ ι ↦
-        ∏ i : ι,
-          Polynomial.aeval
-              ((Real.exp (-t) • x + Real.sqrt (1 - Real.exp (-2 * t)) • y).ofLp i)
-              (Polynomial.hermite (a i)) / Real.sqrt ((a i).factorial : ℝ))
-      (γ[ι].map (WithLp.toLp 2)) :=
-    (hcont_prod.comp (by fun_prop : Continuous fun y : EuclideanSpace ℝ ι ↦
-      Real.exp (-t) • x + Real.sqrt (1 - Real.exp (-2 * t)) • y)).aestronglyMeasurable
-  rw [hmap, integral_map hmeas_toLp.aemeasurable hmeas_arg]
-  simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
-  rw [integral_fintype_prod_eq_prod (f := fun i (yi : ℝ) ↦
-    Polynomial.aeval (Real.exp (-t) * x.ofLp i + Real.sqrt (1 - Real.exp (-2 * t)) * yi)
-      (Polynomial.hermite (a i)) / Real.sqrt ((a i).factorial : ℝ))]
-  have hfac (i : ι) :
-      ∫ yi : ℝ,
-        Polynomial.aeval (Real.exp (-t) * x.ofLp i + Real.sqrt (1 - Real.exp (-2 * t)) * yi)
-          (Polynomial.hermite (a i)) / Real.sqrt ((a i).factorial : ℝ) ∂(gaussianReal 0 1) =
-      Real.exp (-(a i : ℝ) * t) *
-        (Polynomial.aeval (x.ofLp i) (Polynomial.hermite (a i)) /
-          Real.sqrt ((a i).factorial : ℝ)) := by
-    simp_rw [div_eq_mul_inv]; rw [integral_mul_const]
-    have hm := mehler_aeval_hermite (a i) ht (x.ofLp i)
-    rw [TauCeti.Probability.mehler_def] at hm; rw [hm, mul_assoc]
-  simp_rw [hfac, Finset.prod_mul_distrib]
-  congr 1; rw [← Real.exp_sum, ← Finset.sum_mul, Finset.sum_neg_distrib, ← Nat.cast_sum, ha]
-
-private def multiIndexPoly (a : ι → ℕ) : MvPolynomial ι ℝ :=
-  ∏ i : ι, Polynomial.aeval (MvPolynomial.X i) (TauCeti.hermiteℝ (a i)) *
-    C (Real.sqrt ((a i).factorial : ℝ))⁻¹
-
-private lemma eval_multiIndexPoly (a : ι → ℕ) (z : ι → ℝ) :
-    eval z (multiIndexPoly a) =
-      ∏ i : ι, Polynomial.aeval (z i) (Polynomial.hermite (a i)) /
-        Real.sqrt ((a i).factorial : ℝ) := by
-  dsimp [multiIndexPoly]; rw [map_prod]; refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [map_mul, eval_C, div_eq_mul_inv]; congr 1; rw [← hermiteℝ_eval_eq]
-  induction TauCeti.hermiteℝ (a i) using Polynomial.induction_on' with
-  | add _ _ hp hq => simp [hp, hq]
-  | monomial _ _ => simp
-
-private lemma mem_wienerChaosSubmodule_exists_mvPolynomial {k : ℕ} {Z : Lp ℝ 2 γ[ι]}
-    (hZ : Z ∈ wienerChaosSubmodule ι k) :
-    ∃ P : MvPolynomial ι ℝ,
-      (∀ (t : ℝ), 0 ≤ t → ∀ x : EuclideanSpace ℝ ι,
-        stdGaussianMehler t (fun z : EuclideanSpace ℝ ι ↦ eval z.ofLp P) x =
-          Real.exp (-(k : ℝ) * t) * eval x.ofLp P) ∧
-      (⇑Z =ᵐ[γ[ι]] fun z : ι → ℝ ↦ eval z P) := by
-  classical
-  have hrepr : Z = ∑ a ∈ multiIndexFiber ι k,
-      inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z •
-        TauCeti.gaussianHermitePiBasis ℝ ι a := by
-    have h := wienerChaosProj_apply_eq_sum (ι := ι) k Z
-    rwa [wienerChaosProj_eq_self_of_mem hZ] at h
-  let P : MvPolynomial ι ℝ := ∑ a ∈ multiIndexFiber ι k,
-    C (inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z) * multiIndexPoly a
-  refine ⟨P, fun t ht x ↦ ?_, ?_⟩
-  · have hP_eval (z : EuclideanSpace ℝ ι) :
-        eval z.ofLp P = ∑ a ∈ multiIndexFiber ι k,
-          inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z * eval z.ofLp (multiIndexPoly a) := by
-      dsimp [P]; rw [map_sum]
-      refine Finset.sum_congr rfl fun a _ ↦ ?_; rw [map_mul, eval_C]
-    simp_rw [hP_eval]
-    have hadd_int : ∀ a ∈ multiIndexFiber ι k,
-        Integrable (fun y : EuclideanSpace ℝ ι ↦
-          inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z *
-            eval (Real.exp (-t) • x + Real.sqrt (1 - Real.exp (-2 * t)) • y).ofLp
-              (multiIndexPoly a))
-          (stdGaussian (EuclideanSpace ℝ ι)) := fun a _ ↦ by
-      have hint_poly : Integrable (fun y : EuclideanSpace ℝ ι ↦
-          eval (Real.exp (-t) • x + Real.sqrt (1 - Real.exp (-2 * t)) • y).ofLp
-            (multiIndexPoly a)) (stdGaussian (EuclideanSpace ℝ ι)) := by
-        let Q : MvPolynomial ι ℝ := MvPolynomial.aeval (fun i ↦
-            C (Real.exp (-t) * x.ofLp i) + C (Real.sqrt (1 - Real.exp (-2 * t))) * X i)
-            (multiIndexPoly a)
-        have hQ_eval : (fun y : EuclideanSpace ℝ ι ↦
-            eval (Real.exp (-t) • x + Real.sqrt (1 - Real.exp (-2 * t)) • y).ofLp
-              (multiIndexPoly a)) = fun y : EuclideanSpace ℝ ι ↦ eval y.ofLp Q := by
-          ext y; dsimp [Q]
-          rw [aeval_eq_eval₂Hom, coe_eval₂Hom, ← eval₂_id, eval₂_comp_left (eval y.ofLp)]
-          congr 1
-          · ext r; simp
-          · ext i; simp [mul_comm]
-        rw [hQ_eval]
-        have hmp : MeasurePreserving (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι)
-            γ[ι] (stdGaussian (EuclideanSpace ℝ ι)) :=
-          ⟨(PiLp.continuous_toLp 2 (fun _ : ι ↦ ℝ)).measurable, map_pi_eq_stdGaussian⟩
-        exact (hmp.integrable_comp_emb (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding).mp
-          (by simpa [Function.comp_def] using
-            (eval_mvPolynomial_memLp_pi_gaussianReal (ι := ι) Q (by simp)).integrable one_le_two)
-      exact hint_poly.const_mul _
-    rw [stdGaussianMehler_def, integral_finsetSum _ hadd_int, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun a ha ↦ ?_
-    rw [integral_const_mul]
-    have hm := stdGaussianMehler_eval_prod_hermite (by simpa using ha) ht x
-    simp_rw [← eval_multiIndexPoly] at hm
-    rw [stdGaussianMehler_def] at hm; rw [hm]; ring
-  · have hae_terms (a : ι → ℕ) :
-        ⇑(inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z •
-            TauCeti.gaussianHermitePiBasis ℝ ι a) =ᵐ[γ[ι]]
-          fun z : ι → ℝ ↦
-            inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z * eval z (multiIndexPoly a) := by
-      filter_upwards [Lp.coeFn_smul (inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z)
-          (TauCeti.gaussianHermitePiBasis ℝ ι a),
-        TauCeti.coeFn_gaussianHermitePiBasis ℝ ι a] with z h1 h2
-      rw [h1, Pi.smul_apply, h2, smul_eq_mul]; simp [eval_multiIndexPoly]
-    have hsum_ae := Lp.coeFn_finsetSum (multiIndexFiber ι k) (fun a ↦
-      inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z •
-        TauCeti.gaussianHermitePiBasis ℝ ι a)
-    conv_lhs => rw [hrepr]
-    filter_upwards [hsum_ae, ae_all_iff.mpr fun a : ι → ℕ ↦ hae_terms a] with z hz1 hz2
-    rw [hz1, Finset.sum_apply]; dsimp [P]; rw [map_sum]
-    exact Finset.sum_congr rfl fun a _ ↦ by rw [hz2 a, map_mul, eval_C]
+  rw [hP_eq, map_sum]
+  refine Submodule.sum_mem _ fun a ha ↦ ?_
+  rw [map_smul]
+  exact Submodule.smul_mem _ (c a)
+    (wienerChaosSubmodule_le_inhomogWienerChaosSubmodule ((hS_deg a ha).trans hP)
+      (mvHermite_toLp_mem_wienerChaos a))
 
 /-- **Nelson–Bonami hypercontractivity on homogeneous Wiener chaos** `H_k(γ^ι)`:
 for `2 ≤ p` and `Z ∈ wienerChaosSubmodule ι k`, `Z ∈ L^p(γ^ι)` and
@@ -542,56 +186,56 @@ theorem rpow_integral_abs_rpow_le_of_mem_wienerChaosSubmodule {k : ℕ} {Z : Lp 
     (hZ : Z ∈ wienerChaosSubmodule ι k) {p : ℝ} (hp : 2 ≤ p) :
     MemLp Z (ENNReal.ofReal p) γ[ι] ∧
       (∫ x, |Z x| ^ p ∂γ[ι]) ^ (1 / p) ≤ (p - 1) ^ ((k : ℝ) / 2) * ‖Z‖ := by
-  obtain ⟨P, hP_eig, hZ_ae⟩ := mem_wienerChaosSubmodule_exists_mvPolynomial hZ
-  have hp_pos : 0 < p := two_pos.trans_le hp
+  classical
+  have hrepr : Z = ∑ a ∈ multiIndexFiber ι k,
+      inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z •
+        TauCeti.gaussianHermitePiBasis ℝ ι a := by
+    have h := wienerChaosProj_apply_eq_sum (ι := ι) k Z
+    rwa [wienerChaosProj_eq_self_of_mem hZ] at h
+  let P : MvPolynomial ι ℝ := ∑ a ∈ multiIndexFiber ι k,
+    C (inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z *
+        (∏ i, Real.sqrt ((a i).factorial : ℝ))⁻¹) * mvHermite a
+  have hP_deg : P.totalDegree ≤ k := by
+    refine totalDegree_finsetSum_le fun a ha ↦ ?_
+    refine (totalDegree_mul _ _).trans ?_
+    rw [totalDegree_C, zero_add]
+    exact (totalDegree_mvHermite_le a).trans (le_of_eq (by simpa using ha))
+  have hZ_ae : ⇑Z =ᵐ[γ[ι]] fun z : ι → ℝ ↦ eval z P := by
+    have hae_terms (a : ι → ℕ) :
+        ⇑(inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z •
+            TauCeti.gaussianHermitePiBasis ℝ ι a) =ᵐ[γ[ι]]
+          fun z : ι → ℝ ↦
+            inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z *
+              (∏ i, Real.sqrt ((a i).factorial : ℝ))⁻¹ * eval z (mvHermite a) := by
+      filter_upwards [Lp.coeFn_smul (inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z)
+          (TauCeti.gaussianHermitePiBasis ℝ ι a),
+        TauCeti.coeFn_gaussianHermitePiBasis ℝ ι a] with z h1 h2
+      rw [h1, Pi.smul_apply, h2, smul_eq_mul]
+      simp only [Algebra.algebraMap_self, RingHom.id_apply, eval_mvHermite,
+        div_eq_mul_inv, Finset.prod_mul_distrib, Finset.prod_inv_distrib]
+      ring
+    have hsum_ae := Lp.coeFn_finsetSum (multiIndexFiber ι k) (fun a ↦
+      inner ℝ (TauCeti.gaussianHermitePiBasis ℝ ι a) Z •
+        TauCeti.gaussianHermitePiBasis ℝ ι a)
+    conv_lhs => rw [hrepr]
+    filter_upwards [hsum_ae, ae_all_iff.mpr fun a : ι → ℕ ↦ hae_terms a] with z hz1 hz2
+    rw [hz1, Finset.sum_apply]
+    dsimp [P]
+    rw [map_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ by rw [hz2 a, map_mul, eval_C]
   have hZ_memLp : MemLp (⇑Z) (ENNReal.ofReal p) γ[ι] :=
     (eval_mvPolynomial_memLp_pi_gaussianReal P ENNReal.ofReal_ne_top).ae_eq hZ_ae.symm
   refine ⟨hZ_memLp, ?_⟩
   have hnorm_eq : (∫ x, |Z x| ^ p ∂γ[ι]) ^ (1 / p) =
       (∫ x, |eval x P| ^ p ∂γ[ι]) ^ (1 / p) := by
     congr 1; exact integral_congr_ae (hZ_ae.mono fun x hx ↦ by dsimp only; rw [hx])
-  have hL2_eq : ‖Z‖ = (∫ x, |eval x P| ^ (2 : ℝ) ∂γ[ι]) ^ ((1 : ℝ) / 2) := by
-    have hsq : ‖Z‖ ^ 2 = ∫ x, |eval x P| ^ (2 : ℝ) ∂γ[ι] := by
+  have hL2_eq : ‖Z‖ = (∫ x, |eval x P| ^ 2 ∂γ[ι]) ^ (1 / 2 : ℝ) := by
+    have hsq : ‖Z‖ ^ 2 = ∫ x, |eval x P| ^ 2 ∂γ[ι] := by
       rw [← Lp.integral_norm_sq_eq_norm_sq]
       exact integral_congr_ae (hZ_ae.mono fun x hx ↦ by simp [hx, sq_abs])
     rw [← Real.sqrt_eq_rpow, ← hsq, Real.sqrt_sq (norm_nonneg Z)]
   rw [hnorm_eq, hL2_eq]
-  rcases hp.eq_or_lt with rfl | hp2
-  · norm_num
-  have hpm1_pos : 0 < p - 1 := by linarith
-  let t : ℝ := (1 / 2 : ℝ) * Real.log (p - 1)
-  have ht : 0 ≤ t := mul_nonneg (by positivity) (Real.log_nonneg (by linarith : 1 ≤ p - 1))
-  have hexp_cond : Real.exp (-t) = Real.sqrt ((2 - 1) / (p - 1)) := by
-    rw [show (2 : ℝ) - 1 = 1 by norm_num, one_div, Real.sqrt_eq_rpow,
-      Real.inv_rpow hpm1_pos.le, ← Real.rpow_neg hpm1_pos.le,
-      ← Real.exp_log (Real.rpow_pos_of_pos hpm1_pos _), Real.log_rpow hpm1_pos]
-    congr 1; dsimp [t]; ring
-  have hnelson := hypercontractivity_stdGaussian_mvPolynomial (σ := ι) (p := 2) (q := p) (t := t)
-    one_lt_two hp2.le ht hexp_cond.le P
-  have hmp : MeasurePreserving (MeasurableEquiv.toLp 2 (ι → ℝ))
-      γ[ι] (stdGaussian (EuclideanSpace ℝ ι)) :=
-    ⟨(MeasurableEquiv.toLp 2 (ι → ℝ)).measurable, map_pi_eq_stdGaussian⟩
-  have hP_euc (s : ℝ) : ∫ x : EuclideanSpace ℝ ι, |eval x.ofLp P| ^ s
-      ∂stdGaussian (EuclideanSpace ℝ ι) = ∫ x : ι → ℝ, |eval x P| ^ s ∂γ[ι] :=
-    (hmp.integral_comp' (g := fun x : EuclideanSpace ℝ ι ↦ |eval x.ofLp P| ^ s)).symm
-  have heig : (fun x : EuclideanSpace ℝ ι ↦
-        |stdGaussianMehler t (fun z ↦ eval z.ofLp P) x| ^ p) =
-      fun x ↦ ((p - 1) ^ (-(k : ℝ) / 2)) ^ p * |eval x.ofLp P| ^ p := by
-    ext x; rw [hP_eig t ht x, abs_mul, abs_of_pos (Real.exp_pos _),
-      Real.mul_rpow (Real.exp_pos _).le (abs_nonneg _)]
-    congr 2; rw [← Real.exp_log (Real.rpow_pos_of_pos hpm1_pos _), Real.log_rpow hpm1_pos]
-    congr 1; dsimp [t]; ring
-  rw [heig, integral_const_mul,
-    Real.mul_rpow (Real.rpow_nonneg (Real.rpow_nonneg hpm1_pos.le _) p)
-      (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) p),
-    ← Real.rpow_mul (Real.rpow_nonneg hpm1_pos.le _), mul_one_div_cancel hp_pos.ne',
-    Real.rpow_one, hP_euc p, hP_euc 2] at hnelson
-  have hmul := mul_le_mul_of_nonneg_left hnelson (Real.rpow_nonneg hpm1_pos.le ((k : ℝ) / 2))
-  have hcancel : (p - 1) ^ ((k : ℝ) / 2) * ((p - 1) ^ (-(k : ℝ) / 2) *
-      (∫ x, |eval x P| ^ p ∂γ[ι]) ^ (1 / p)) = (∫ x, |eval x P| ^ p ∂γ[ι]) ^ (1 / p) := by
-    rw [← mul_assoc, ← Real.rpow_add hpm1_pos, show (k : ℝ) / 2 + -(k : ℝ) / 2 = 0 by ring,
-      Real.rpow_zero, one_mul]
-  rwa [hcancel] at hmul
+  exact pi_gaussianReal_hypercontractivity_of_totalDegree_le hP_deg hp
 
 /-- **Nelson–Bonami hypercontractivity on inhomogeneous Wiener chaos** `C^q(γ^ι)`:
 for `2 ≤ p` and `Z ∈ inhomogWienerChaosSubmodule ι q`, `Z ∈ L^p(γ^ι)` and
@@ -734,8 +378,7 @@ private lemma hasLaw_affine_pi_gaussianReal_of_hasGaussianLaw {Ω : Type*} [Meas
     · ext x y
       rw [TauCeti.covarianceBilin_eq_covMatrix (P.map G_euc) IsGaussian.memLp_two_id x y,
         covarianceBilin_multivariateGaussian hS]
-      simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, Matrix.toLin'_apply,
-        dotProduct_comm, S]
+      simp [EuclideanSpace.inner_eq_star_dotProduct, Matrix.ofLp_toLpLin, dotProduct_comm, S]
   let A : Matrix (Fin m) (Fin m) ℝ := CFC.sqrt S
   refine ⟨m₀.ofLp, A, ⟨hG.aemeasurable, ?_⟩⟩
   have hG_eq : G = WithLp.ofLp ∘ G_euc := rfl
@@ -793,7 +436,7 @@ variable {Ω : Type*} [MeasurableSpace Ω]
 `W` is a real-valued Gaussian process under `P`, `Z ∈ L²(P)`, and `Z` lies in the `L²(P)`-closure
 of real multivariate polynomials of total degree at most `q` evaluated on finite coordinate tuples
 of `W`. -/
-def InProcessWienerChaos {ι : Type*} (W : ι → Ω → ℝ) (P : Measure Ω) (q : ℕ)
+@[expose] def InProcessWienerChaos {ι : Type*} (W : ι → Ω → ℝ) (P : Measure Ω) (q : ℕ)
     (Z : Ω → ℝ) : Prop :=
   IsGaussianProcess W P ∧ MemLp Z 2 P ∧
     ∀ ε > 0, ∃ (m : ℕ) (idx : Fin m → ι) (Q : MvPolynomial (Fin m) ℝ),
@@ -819,7 +462,7 @@ lemma inProcessWienerChaos_iff {ι : Type*} {W : ι → Ω → ℝ} {P : Measure
 `P` is a probability measure, `Z ∈ L²(P)`, and `Z` lies in the `L²(P)`-closure of real
 multivariate polynomials of total degree at most `q` evaluated on jointly Gaussian finite tuples
 `G : Ω → Fin m → ℝ`. -/
-def InWienerChaos (P : Measure Ω) (q : ℕ) (Z : Ω → ℝ) : Prop :=
+@[expose] def InWienerChaos (P : Measure Ω) (q : ℕ) (Z : Ω → ℝ) : Prop :=
   IsProbabilityMeasure P ∧ MemLp Z 2 P ∧
     ∀ ε > 0, ∃ (m : ℕ) (G : Ω → Fin m → ℝ) (Q : MvPolynomial (Fin m) ℝ),
       HasGaussianLaw G P ∧ Q.totalDegree ≤ q ∧
@@ -949,7 +592,9 @@ private lemma inWienerChaos_hypercontractivity_core {q : ℕ} {Z : Ω → ℝ}
           tendsto_one_div_add_atTop_nhds_zero_nat)
     simpa only [add_zero] using ge_of_tendsto htend (Eventually.of_forall fun k ↦
       hdelta (1 / ((k : ℝ) + 1)) (by positivity))
-  have hZ_memLp : MemLp Z (ENNReal.ofReal p) P := hZ_eLp_le.trans_lt ENNReal.ofReal_lt_top
+  have hZ_memLp : MemLp Z (ENNReal.ofReal p) P :=
+    (memLp_iff_eLpNorm_of_pos (ENNReal.ofReal_pos.mpr hp_pos)).mpr
+      (hZ_eLp_le.trans_lt ENNReal.ofReal_lt_top)
   refine ⟨hZ_memLp, ?_⟩
   rw [← eLpNorm_real_toReal_eq hp_pos hZ_memLp, ← hZ2_real]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) hZ_eLp_le
@@ -1216,7 +861,8 @@ theorem InProcessWienerChaos.of_tendsto_eLpNorm_two {ι α : Type*} {l : Filter 
   obtain ⟨a₀, ha₀_mem, ha₀_lt⟩ := (hZseq.and ((tendsto_order.1 htend).2 1 zero_lt_one)).exists
   have hZ2 : MemLp Z 2 P := by
     rw [show Z = Zseq a₀ - (Zseq a₀ - Z) by ext ω; simp]
-    exact ha₀_mem.2.1.sub (ha₀_lt.trans_le le_top)
+    exact ha₀_mem.2.1.sub
+      ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (ha₀_lt.trans_le le_top))
   refine ⟨ha₀_mem.1, hZ2, fun ε hε ↦ ?_⟩
   obtain ⟨a, ha_mem, ha_lt⟩ :=
     (hZseq.and ((tendsto_order.1 htend).2 _ (ENNReal.ofReal_pos.mpr (half_pos hε)))).exists
@@ -1240,7 +886,8 @@ theorem InWienerChaos.of_tendsto_eLpNorm_two {α : Type*} {l : Filter α} [NeBot
   obtain ⟨a₀, ha₀_mem, ha₀_lt⟩ := (hZseq.and ((tendsto_order.1 htend).2 1 zero_lt_one)).exists
   have hZ2 : MemLp Z 2 P := by
     rw [show Z = Zseq a₀ - (Zseq a₀ - Z) by ext ω; simp]
-    exact ha₀_mem.2.1.sub (ha₀_lt.trans_le le_top)
+    exact ha₀_mem.2.1.sub
+      ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr (ha₀_lt.trans_le le_top))
   refine ⟨ha₀_mem.1, hZ2, fun ε hε ↦ ?_⟩
   obtain ⟨a, ha_mem, ha_lt⟩ :=
     (hZseq.and ((tendsto_order.1 htend).2 _ (ENNReal.ofReal_pos.mpr (half_pos hε)))).exists
@@ -1314,22 +961,25 @@ theorem exists_inProcessWienerChaos_degree_two_not_one :
     have hp_eq : (fun x : ℝ ↦ x ^ 2 - (c₀ + c₁ * x)) =
         fun x ↦ (Polynomial.X ^ 2 - (Polynomial.C c₀ + Polynomial.C c₁ * Polynomial.X)).eval x :=
       by ext x; simp
-    rw [hp_eq]; exact TauCeti.memLp_two_eval_gaussianReal 0 1 _
+    rw [hp_eq]; exact TauCeti.memLp_eval_gaussianReal 0 1 _ ENNReal.ofNat_ne_top
   have hsq_ge : (2 : ℝ) ≤ ∫ x : ℝ, (x ^ 2 - (c₀ + c₁ * x)) ^ 2 ∂(gaussianReal 0 1) := by
     have hid : (fun x : ℝ ↦ (x ^ 2 - (c₀ + c₁ * x)) ^ 2) =
         fun x ↦ ((x ^ 2 - 1) ^ 2 + 2 * (x ^ 2 - 1) * (1 - c₀ - c₁ * x)) +
           (1 - c₀ - c₁ * x) ^ 2 := by ext x; ring
     have hi1 : Integrable (fun x : ℝ ↦ (x ^ 2 - 1) ^ 2) (gaussianReal 0 1) :=
-      ((TauCeti.memLp_two_eval_gaussianReal 0 1 (Polynomial.X ^ 2 - 1)).integrable_sq).congr
+      ((TauCeti.memLp_eval_gaussianReal 0 1 (Polynomial.X ^ 2 - 1)
+          ENNReal.ofNat_ne_top).integrable_sq).congr
         (Eventually.of_forall fun x ↦ by simp)
     have hi2 : Integrable (fun x : ℝ ↦ 2 * (x ^ 2 - 1) * (1 - c₀ - c₁ * x)) (gaussianReal 0 1) :=
-      ((TauCeti.memLp_two_eval_gaussianReal 0 1
+      ((TauCeti.memLp_eval_gaussianReal 0 1
         (2 * (Polynomial.X ^ 2 - 1) *
-          (Polynomial.C (1 - c₀) - Polynomial.C c₁ * Polynomial.X))).integrable
+          (Polynomial.C (1 - c₀) - Polynomial.C c₁ * Polynomial.X))
+        ENNReal.ofNat_ne_top).integrable
         one_le_two).congr (Eventually.of_forall fun x ↦ by simp [sub_sub])
     have hi3 : Integrable (fun x : ℝ ↦ (1 - c₀ - c₁ * x) ^ 2) (gaussianReal 0 1) :=
-      ((TauCeti.memLp_two_eval_gaussianReal 0 1
-        (Polynomial.C (1 - c₀) - Polynomial.C c₁ * Polynomial.X)).integrable_sq).congr
+      ((TauCeti.memLp_eval_gaussianReal 0 1
+        (Polynomial.C (1 - c₀) - Polynomial.C c₁ * Polynomial.X)
+        ENNReal.ofNat_ne_top).integrable_sq).congr
         (Eventually.of_forall fun x ↦ by simp [sub_sub])
     have horth : ∫ x : ℝ, 2 * (x ^ 2 - 1) * (1 - c₀ - c₁ * x) ∂(gaussianReal 0 1) = 0 := by
       have hpt : (fun x : ℝ ↦ 2 * (x ^ 2 - 1) * (1 - c₀ - c₁ * x)) =
@@ -1340,13 +990,17 @@ theorem exists_inProcessWienerChaos_degree_two_not_one :
         ext x; simp [Polynomial.hermite_succ]; ring
       have h02 : Integrable (fun x : ℝ ↦ Polynomial.aeval x (Polynomial.hermite 0) *
           Polynomial.aeval x (Polynomial.hermite 2)) (gaussianReal 0 1) :=
-        ((TauCeti.memLp_two_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 0)).integrable_mul
-          (TauCeti.memLp_two_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 2))).congr
+        ((TauCeti.memLp_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 0) (p := 2)
+            ENNReal.ofNat_ne_top).integrable_mul
+          (TauCeti.memLp_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 2) (p := 2)
+            ENNReal.ofNat_ne_top)).congr
           (Eventually.of_forall fun x ↦ by simp [TauCeti.eval_hermiteℝ])
       have h12 : Integrable (fun x : ℝ ↦ Polynomial.aeval x (Polynomial.hermite 1) *
           Polynomial.aeval x (Polynomial.hermite 2)) (gaussianReal 0 1) :=
-        ((TauCeti.memLp_two_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 1)).integrable_mul
-          (TauCeti.memLp_two_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 2))).congr
+        ((TauCeti.memLp_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 1) (p := 2)
+            ENNReal.ofNat_ne_top).integrable_mul
+          (TauCeti.memLp_eval_gaussianReal 0 1 (TauCeti.hermiteℝ 2) (p := 2)
+            ENNReal.ofNat_ne_top)).congr
           (Eventually.of_forall fun x ↦ by simp [TauCeti.eval_hermiteℝ])
       rw [hpt, integral_sub (h02.const_mul _) (h12.const_mul _), integral_const_mul,
         integral_const_mul, TauCeti.integral_hermite_mul_hermite_gaussianReal 0 2,
@@ -1395,7 +1049,7 @@ theorem exists_memLp_two_not_inWienerChaos :
     have hpt : (fun x : ℝ ↦ gaussianPDFReal 0 1 x • Real.exp (x ^ 2 / 6) ^ 2) =
         fun x : ℝ ↦ (Real.sqrt (2 * Real.pi))⁻¹ * Real.exp (-(1 / 6 : ℝ) * x ^ 2) := by
       ext x
-      rw [smul_eq_mul, TauCeti.Probability.gaussianPDFReal_zero_one, ← Real.exp_nat_mul,
+      rw [smul_eq_mul, TauCeti.Probability.gaussianPDFReal_zero_one, ← Real.exp_natCast_mul,
         Nat.cast_ofNat, mul_assoc, ← Real.exp_add]
       congr 2; ring
     rw [hpt]; exact (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 6)).const_mul _

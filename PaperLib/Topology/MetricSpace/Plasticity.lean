@@ -38,6 +38,11 @@ All results in this module are proved under standard Lean axioms.
 - `Metric.isECPlasticSpace_closedBall_of_innerProductSpace`, `Metric.not_isECPlasticSpace_real`:
   expand-contract plasticity of every closed ball in a real inner product space, contrasted with
   non-plasticity of `ℝ`.
+
+## References
+
+* Vladimir Kadets, Olesia Zavarzina, *Plastic pairs of metric spaces*, arXiv:2301.06589 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -831,12 +836,12 @@ private lemma isECPlasticSpace_unitBall :
     rwa [hFG a, hFG b, Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm] at h
   have hmem_neg : ∀ x : closedBall (0 : E) 1, -(x : E) ∈ closedBall (0 : E) 1 := by
     intro x
-    simpa [mem_closedBall_zero_iff] using (mem_closedBall_zero_iff.mp x.2)
+    simpa [mem_closedBall_zero_iff] using (mem_closedBall_zero_iff.mp x.property)
   have hmem_smul : ∀ {t : ℝ}, 0 ≤ t → t ≤ 1 → ∀ x : closedBall (0 : E) 1,
       t • (x : E) ∈ closedBall (0 : E) 1 := by
     intro t ht0 ht1 x
     rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg ht0]
-    nlinarith [norm_nonneg (x : E), mem_closedBall_zero_iff.mp x.2]
+    nlinarith [norm_nonneg (x : E), mem_closedBall_zero_iff.mp x.property]
   have hSphere : ∀ u : closedBall (0 : E) 1, ‖(u : E)‖ = 1 →
       ‖(F u : E)‖ = 1 ∧ (F ⟨-(u : E), hmem_neg u⟩ : E) = -(F u : E) := by
     intro u hu
@@ -848,8 +853,8 @@ private lemma isECPlasticSpace_unitBall :
     have hdf : 2 ≤ ‖(F u : E) - (F mu : E)‖ := by
       have h := hFnc u mu
       rwa [Subtype.dist_eq, Subtype.dist_eq, dist_eq_norm, dist_eq_norm, hdu] at h
-    have hfu : ‖(F u : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp (F u).2
-    have hfmu : ‖(F mu : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp (F mu).2
+    have hfu : ‖(F u : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp (F u).property
+    have hfmu : ‖(F mu : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp (F mu).property
     have hfu2 : ‖(F u : E)‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg (F u : E)]
     have hfmu2 : ‖(F mu : E)‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg (F mu : E)]
     have hdf2 : 4 ≤ ‖(F u : E) - (F mu : E)‖ ^ 2 := by nlinarith
@@ -953,7 +958,7 @@ private lemma isECPlasticSpace_unitBall :
       · have hx0 : x = ⟨0, by simp⟩ := Subtype.ext hx
         simp [hx0, hZero]
       · have hx_pos : 0 < ‖(x : E)‖ := norm_pos_iff.mpr hx
-        have hx_le : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp x.2
+        have hx_le : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp x.property
         let ux_val : E := ‖(x : E)‖⁻¹ • (x : E)
         have hux_norm : ‖ux_val‖ = 1 := by
           rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hx_pos.le),
@@ -974,8 +979,8 @@ private lemma isECPlasticSpace_unitBall :
           simp [hy0, hZero]
         · have hx_pos : 0 < ‖(x : E)‖ := norm_pos_iff.mpr hx
           have hy_pos : 0 < ‖(y : E)‖ := norm_pos_iff.mpr hy
-          have hx_le : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp x.2
-          have hy_le : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp y.2
+          have hx_le : ‖(x : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp x.property
+          have hy_le : ‖(y : E)‖ ≤ 1 := mem_closedBall_zero_iff.mp y.property
           let ux : closedBall (0 : E) 1 := ⟨‖(x : E)‖⁻¹ • (x : E), by
             rw [mem_closedBall_zero_iff, norm_smul,
               Real.norm_of_nonneg (inv_nonneg.mpr hx_pos.le), inv_mul_cancel₀ hx_pos.ne']⟩
@@ -1017,13 +1022,13 @@ plastic. -/
 theorem isECPlasticSpace_closedBall_of_innerProductSpace (c : E) (r : ℝ) :
     IsECPlasticSpace (closedBall c r) := by
   rcases lt_trichotomy r 0 with hr | rfl | hr
-  · have : IsEmpty (closedBall c r) := ⟨fun x ↦ (mem_closedBall.mp x.2).not_gt
+  · have : IsEmpty (closedBall c r) := ⟨fun x ↦ (mem_closedBall.mp x.property).not_gt
       (hr.trans_le dist_nonneg)⟩
     exact isECPlasticSpace_of_subsingleton
   · have : Subsingleton (closedBall c 0) :=
       ⟨fun x y ↦ Subtype.ext (by
-        have hx : (x : E) = c := dist_le_zero.mp (mem_closedBall.mp x.2)
-        have hy : (y : E) = c := dist_le_zero.mp (mem_closedBall.mp y.2)
+        have hx : (x : E) = c := dist_le_zero.mp (mem_closedBall.mp x.property)
+        have hy : (y : E) = c := dist_le_zero.mp (mem_closedBall.mp y.property)
         exact hx.trans hy.symm)⟩
     exact isECPlasticSpace_of_subsingleton
   · intro f hfbij hfnc
@@ -1031,11 +1036,11 @@ theorem isECPlasticSpace_closedBall_of_innerProductSpace (c : E) (r : ℝ) :
       intro u
       rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
         Real.norm_of_nonneg hr.le]
-      exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.mp u.2)
+      exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.mp u.property)
     have hfrom : ∀ x : closedBall c r, r⁻¹ • ((x : E) - c) ∈ closedBall (0 : E) 1 := by
       intro x
       rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr.le)]
-      have hx : ‖(x : E) - c‖ ≤ r := by rw [← dist_eq_norm, ← mem_closedBall]; exact x.2
+      have hx : ‖(x : E) - c‖ ≤ r := by rw [← dist_eq_norm, ← mem_closedBall]; exact x.property
       exact (inv_mul_le_iff₀ hr).mpr (by linarith)
     let φ : closedBall (0 : E) 1 ≃ closedBall c r :=
       { toFun := fun u ↦ ⟨c + r • (u : E), hto u⟩

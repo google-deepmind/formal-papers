@@ -54,6 +54,11 @@ spaces `LoebSpace n N` (`n m → ∞`):
 * `UniformHypergraphon.isPiSystem_lowerGen`
 * `UniformHypergraphon.generateFrom_lowerGen_eq_loebLower`
 * `UniformHypergraphon.lowerGen_mem_pullFinset`
+
+## References
+
+* Oleg Pikhurko, *On the Limit of the Positive $\ell$-Degree Turán Problem*, arXiv:2302.08123
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -99,12 +104,12 @@ abbrev FullTuple (N s : ℕ) : Type := FullIdx s → Fin N
 /-- Right action of `σ : Equiv.Perm (Fin s)` on `FullTuple N s` by coordinate permutation. -/
 def permFullTuple {N s : ℕ} (σ : Equiv.Perm (Fin s)) (u : FullTuple N s) :
     FullTuple N s :=
-  fun i ↦ u ⟨σ i.1, Finset.mem_univ _⟩
+  fun i ↦ u ⟨σ i.val, Finset.mem_univ _⟩
 
 @[simp]
 lemma permFullTuple_apply {N s : ℕ} (σ : Equiv.Perm (Fin s)) (u : FullTuple N s)
     (i : FullIdx s) :
-    permFullTuple σ u i = u ⟨σ i.1, Finset.mem_univ _⟩ := rfl
+    permFullTuple σ u i = u ⟨σ i.val, Finset.mem_univ _⟩ := rfl
 
 /-- Permutation-invariance predicate for a sequence of finite-level `s`-tuple sets. -/
 def IsSymmTupleSet {n : ℕ → ℕ} {s : ℕ} (C : ∀ m, Finset (FullTuple (n m) s)) : Prop :=
@@ -191,10 +196,10 @@ private lemma card_perm_inter_injFin {N s : ℕ} (A B : Finset (FullTuple N s))
     · simp only [big, monoFin, Finset.mem_filter, Finset.mem_univ, true_and,
         Finset.mem_inter] at hp₁ hp₂
       have hrel : permFullTuple (p₁.1 * p₂.1⁻¹) p₁.2 = p₂.2 := by
-        funext i; have h' := congrFun hEq ⟨p₂.1⁻¹ i.1, Finset.mem_univ _⟩
+        funext i; have h' := congrFun hEq ⟨p₂.1⁻¹ i.val, Finset.mem_univ _⟩
         dsimp only [permFullTuple, Equiv.Perm.coe_mul, Function.comp_apply] at h' ⊢
-        have hidx : (⟨p₂.1 (p₂.1⁻¹ i.1), Finset.mem_univ _⟩ : FullIdx s) = i :=
-          Subtype.ext (p₂.1.apply_symm_apply i.1)
+        have hidx : (⟨p₂.1 (p₂.1⁻¹ i.val), Finset.mem_univ _⟩ : FullIdx s) = i :=
+          Subtype.ext (p₂.1.apply_symm_apply i.val)
         rwa [hidx] at h'
       have hperm_str :
           StrictMono ((fun i : Fin s ↦ p₁.2 ⟨i, Finset.mem_univ i⟩) ∘ (p₁.1 * p₂.1⁻¹)) := by
@@ -210,19 +215,20 @@ private lemma card_perm_inter_injFin {N s : ℕ} (A B : Finset (FullTuple N s))
         img.orderIsoOfFin (by simp [img, Finset.card_image_of_injective _ hu.2])
       let eRange : FullIdx s ≃ img :=
         { toFun := fun i ↦ ⟨u i, Finset.mem_image_of_mem u (Finset.mem_univ i)⟩
-          invFun := fun y ↦ Classical.choose (Finset.mem_image.mp y.2)
+          invFun := fun y ↦ Classical.choose (Finset.mem_image.mp y.property)
           left_inv := fun i ↦ hu.2 (Classical.choose_spec
             (Finset.mem_image.mp (Finset.mem_image_of_mem u (Finset.mem_univ i)))).2
-          right_inv := fun y ↦ Subtype.ext (Classical.choose_spec (Finset.mem_image.mp y.2)).2 }
+          right_inv := fun y ↦ Subtype.ext (Classical.choose_spec
+              (Finset.mem_image.mp y.property)).2 }
       let eFin : Fin s ≃ FullIdx s :=
-        { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩, invFun := fun i ↦ i.1,
+        { toFun := fun i ↦ ⟨i, Finset.mem_univ i⟩, invFun := fun i ↦ i.val,
           left_inv := fun _ ↦ rfl, right_inv := fun _ ↦ rfl }
       let τ : Equiv.Perm (Fin s) := eOrd.toEquiv.trans (eFin.trans eRange).symm
       let v : FullTuple N s := permFullTuple τ u
       have hv_mono : v ∈ monoFin N s := by
         simp only [monoFin, Finset.mem_filter, Finset.mem_univ, true_and]
         intro a b hab
-        have hval : ∀ i : Fin s, v (eFin i) = (eOrd i).1 := fun i ↦
+        have hval : ∀ i : Fin s, v (eFin i) = (eOrd i).val := fun i ↦
           congrArg Subtype.val ((eFin.trans eRange).apply_symm_apply (eOrd i))
         change v (eFin a) < v (eFin b); rw [hval a, hval b]; exact eOrd.strictMono hab
       have hv_back : permFullTuple τ⁻¹ v = u := by funext i; simp [v, permFullTuple]
@@ -332,14 +338,14 @@ section PullbacksAndBitFamilies
 noncomputable def pullFinset {M N s : ℕ} {B : Finset (Fin N)} (hB : #B = s)
     (A : Finset (FullTuple M s)) : Finset (B → Fin M) :=
   let φ : Fin s ≃ B := (Fintype.equivFinOfCardEq ((Fintype.card_coe B).trans hB)).symm
-  Finset.univ.filter fun v : B → Fin M ↦ (fun i : FullIdx s ↦ v (φ i.1)) ∈ A
+  Finset.univ.filter fun v : B → Fin M ↦ (fun i : FullIdx s ↦ v (φ i.val)) ∈ A
 
 @[simp]
 lemma mem_pullFinset_iff {M N s : ℕ} {B : Finset (Fin N)} (hB : #B = s)
     (A : Finset (FullTuple M s)) (v : B → Fin M) :
     v ∈ pullFinset hB A ↔
       (fun i : FullIdx s ↦
-        v ((Fintype.equivFinOfCardEq ((Fintype.card_coe B).trans hB)).symm i.1)) ∈ A := by
+        v ((Fintype.equivFinOfCardEq ((Fintype.card_coe B).trans hB)).symm i.val)) ∈ A := by
   simp [pullFinset]
 
 private lemma card_pullFinset {M N s : ℕ} {B : Finset (Fin N)} (hB : #B = s)
@@ -347,7 +353,7 @@ private lemma card_pullFinset {M N s : ℕ} {B : Finset (Fin N)} (hB : #B = s)
   classical
   let φ : Fin s ≃ B := (Fintype.equivFinOfCardEq ((Fintype.card_coe B).trans hB)).symm
   dsimp only [pullFinset]
-  refine Finset.card_bij (fun (v : B → Fin M) _ (i : FullIdx s) ↦ v (φ i.1))
+  refine Finset.card_bij (fun (v : B → Fin M) _ (i : FullIdx s) ↦ v (φ i.val))
     (fun v hv ↦ (Finset.mem_filter.mp hv).2)
     (fun _ _ _ _ hEq ↦ funext fun b ↦ by simpa using congrFun hEq ⟨φ.symm b, Finset.mem_univ _⟩)
     (fun u hu ↦ ⟨fun b ↦ u ⟨φ.symm b, Finset.mem_univ _⟩,
@@ -360,11 +366,11 @@ lemma pullFinset_symm_eq_of_equiv {n : ℕ → ℕ} {N s : ℕ} {B : Finset (Fin
     (hB : #B = s) {C : ∀ m, Finset (FullTuple (n m) s)} (hC : IsSymmTupleSet C)
     (ψ : Fin s ≃ B) (m : ℕ) :
     pullFinset hB (C m) =
-      Finset.univ.filter fun v : B → Fin (n m) ↦ (fun i : FullIdx s ↦ v (ψ i.1)) ∈ C m := by
+      Finset.univ.filter fun v : B → Fin (n m) ↦ (fun i : FullIdx s ↦ v (ψ i.val)) ∈ C m := by
   let φ : Fin s ≃ B := (Fintype.equivFinOfCardEq ((Fintype.card_coe B).trans hB)).symm
   ext v; simp only [pullFinset, Finset.mem_filter, Finset.mem_univ, true_and]
-  have heq : (fun i : FullIdx s ↦ v (ψ i.1)) =
-      permFullTuple (ψ.trans φ.symm) (fun i : FullIdx s ↦ v (φ i.1)) := by
+  have heq : (fun i : FullIdx s ↦ v (ψ i.val)) =
+      permFullTuple (ψ.trans φ.symm) (fun i : FullIdx s ↦ v (φ i.val)) := by
     ext i; simp [permFullTuple]
   rw [heq, hC m (ψ.trans φ.symm)]
 
@@ -469,16 +475,16 @@ lemma SymmBitFamily.toRV_mem_Icc {n : ℕ → ℕ} {s : ℕ} (β : SymmBitFamily
 
 /-- Generating cylinder family for the lower σ-algebra `loebLower n k S`. -/
 def lowerGen (n : ℕ → ℕ) (k : ℕ) (S : Finset (Fin k)) : Set (Set (LoebSpace n k)) :=
-  {E | ∃ B : ∀ T : S.ssubsets, ∀ m, Finset (T.1 → Fin (n m)),
-    E = ⋂ T : S.ssubsets, internalSet T.1 (B T)}
+  {E | ∃ B : ∀ T : S.ssubsets, ∀ m, Finset (T.val → Fin (n m)),
+    E = ⋂ T : S.ssubsets, internalSet T.val (B T)}
 
 /-- `lowerGen n k S` is a π-system. -/
 lemma isPiSystem_lowerGen (n : ℕ → ℕ) (k : ℕ) (S : Finset (Fin k)) :
     IsPiSystem (lowerGen n k S) := by
   rintro _ ⟨B₁, rfl⟩ _ ⟨B₂, rfl⟩ _
   refine ⟨fun T m ↦ B₁ T m ∩ B₂ T m, ?_⟩
-  simp_rw [show ∀ T : S.ssubsets, internalSet T.1 (fun m ↦ B₁ T m ∩ B₂ T m) =
-    internalSet T.1 (B₁ T) ∩ internalSet T.1 (B₂ T) from fun T ↦ (internalSet_inter _ _ _).symm]
+  simp_rw [show ∀ T : S.ssubsets, internalSet T.val (fun m ↦ B₁ T m ∩ B₂ T m) =
+    internalSet T.val (B₁ T) ∩ internalSet T.val (B₂ T) from fun T ↦ (internalSet_inter _ _ _).symm]
   ext x; simp only [Set.mem_inter_iff, Set.mem_iInter]
   exact ⟨fun ⟨h1, h2⟩ T ↦ ⟨h1 T, h2 T⟩, fun h ↦ ⟨fun T ↦ (h T).1, fun T ↦ (h T).2⟩⟩
 
@@ -489,16 +495,17 @@ lemma generateFrom_lowerGen_eq_loebLower (n : ℕ → ℕ) (k : ℕ) (S : Finset
   refine le_antisymm (MeasurableSpace.generateFrom_le ?_) ?_
   · rintro _ ⟨B, rfl⟩
     exact MeasurableSet.iInter fun T ↦
-      loebSub_le_loebLower (Finset.mem_ssubsets.mp T.2) _ (measurableSet_loebSub_internalSet _ _)
+      loebSub_le_loebLower (Finset.mem_ssubsets.mp T.property) _
+          (measurableSet_loebSub_internalSet _ _)
   · rw [loebLower_eq]; refine iSup₂_le fun T₀ hT₀ ↦ ?_
     rw [loebSub_eq]; refine MeasurableSpace.generateFrom_le fun E hE ↦ ?_
     rcases mem_internalAlgebra_iff.mp hE with ⟨C₀, rfl⟩
-    let B : ∀ T : S.ssubsets, ∀ m, Finset (T.1 → Fin (n m)) := fun T ↦
-      if h : T.1 = T₀ then h ▸ C₀ else fun _ ↦ Finset.univ
+    let B : ∀ T : S.ssubsets, ∀ m, Finset (T.val → Fin (n m)) := fun T ↦
+      if h : T.val = T₀ then h ▸ C₀ else fun _ ↦ Finset.univ
     refine MeasurableSpace.measurableSet_generateFrom ⟨B, ?_⟩
     ext x; simp only [Set.mem_iInter, B]
     refine ⟨fun hx T ↦ ?_, fun h ↦ by simpa using h ⟨T₀, hT₀⟩⟩
-    by_cases h : T.1 = T₀
+    by_cases h : T.val = T₀
     · subst h; simpa using hx
     · simp [h]
 
@@ -515,28 +522,28 @@ lemma lowerGen_mem_pullFinset {n : ℕ → ℕ} {N s : ℕ} {B : Finset (Fin N)}
   classical
   rcases hE with ⟨D, rfl⟩
   let φ : Fin s ≃ B := (Fintype.equivFinOfCardEq ((Fintype.card_coe B).trans hB)).symm
-  have hSub : ∀ T : B.ssubsets, T.1 ⊆ B := fun T ↦ (Finset.mem_ssubsets.mp T.2).subset
+  have hSub : ∀ T : B.ssubsets, T.val ⊆ B := fun T ↦ (Finset.mem_ssubsets.mp T.property).subset
   obtain ⟨C_B, hCB_eq, hCB_mem⟩ :=
     biInter_internalSet_eq_sub (Finset.univ : Finset B.ssubsets) B
-      (fun T : B.ssubsets ↦ T.1) (fun T _ ↦ hSub T) D
+      (fun T : B.ssubsets ↦ T.val) (fun T _ ↦ hSub T) D
   let mapT : B.ssubsets → Finset (Fin s) := fun T ↦
-    T.1.attach.image fun i : T.1 ↦ φ.symm ⟨i.1, hSub T i.2⟩
+    T.val.attach.image fun i : T.val ↦ φ.symm ⟨i.val, hSub T i.property⟩
   have hmapT_lt : ∀ T : B.ssubsets, #(mapT T) < s := fun T ↦ by
-    have h1 : #(mapT T) ≤ #T.1 :=
-      (Finset.card_image_le (f := fun i : T.1 ↦ φ.symm ⟨i.1, hSub T i.2⟩)).trans_eq
-        (Finset.card_attach (s := T.1))
-    have h2 : #T.1 < s := hB ▸ Finset.card_lt_card (Finset.mem_ssubsets.mp T.2)
+    have h1 : #(mapT T) ≤ #T.val :=
+      (Finset.card_image_le (f := fun i : T.val ↦ φ.symm ⟨i.val, hSub T i.property⟩)).trans_eq
+        (Finset.card_attach (s := T.val))
+    have h2 : #T.val < s := hB ▸ Finset.card_lt_card (Finset.mem_ssubsets.mp T.property)
     omega
   let D' : ∀ T : B.ssubsets, ∀ m, Finset (mapT T → Fin (n m)) := fun T m ↦
     Finset.univ.filter fun w : mapT T → Fin (n m) ↦
-      (fun i : T.1 ↦ w ⟨φ.symm ⟨i.1, hSub T i.2⟩,
-        Finset.mem_image.mpr ⟨⟨i.1, i.2⟩, Finset.mem_attach _ _, rfl⟩⟩) ∈ D T m
+      (fun i : T.val ↦ w ⟨φ.symm ⟨i.val, hSub T i.property⟩,
+        Finset.mem_image.mpr ⟨⟨i.val, i.property⟩, Finset.mem_attach _ _, rfl⟩⟩) ∈ D T m
   let C : ∀ m, Finset (FullTuple (n m) s) := fun m ↦
     Finset.univ.filter fun u : FullTuple (n m) s ↦
-      ∀ T : B.ssubsets, (fun j : mapT T ↦ u ⟨j.1, Finset.mem_univ _⟩) ∈ D' T m
+      ∀ T : B.ssubsets, (fun j : mapT T ↦ u ⟨j.val, Finset.mem_univ _⟩) ∈ D' T m
   refine ⟨C, ?_, fun σ ↦ ?_⟩
-  · have hEq_inter : (⋂ T : B.ssubsets, internalSet T.1 (D T)) =
-        ⋂ T ∈ (Finset.univ : Finset B.ssubsets), internalSet T.1 (D T) := by ext x; simp
+  · have hEq_inter : (⋂ T : B.ssubsets, internalSet T.val (D T)) =
+        ⋂ T ∈ (Finset.univ : Finset B.ssubsets), internalSet T.val (D T) := by ext x; simp
     rw [hEq_inter, hCB_eq]; congr 1; funext m; ext v; rw [hCB_mem m v]
     simp only [pullFinset, C, D', Finset.mem_filter, Finset.mem_univ, true_and, true_implies]
     refine forall_congr' fun T ↦ iff_of_eq (congrArg (· ∈ D T m) (funext fun i ↦ ?_))
@@ -551,7 +558,7 @@ lemma lowerGen_mem_pullFinset {n : ℕ → ℕ} {N s : ℕ} {B : Finset (Fin N)}
       have h3 := hmapT_lt T; omega
     let Dσ : ∀ T : B.ssubsets, ∀ m, Finset (permIdx T → Fin (n m)) := fun T m ↦
       Finset.univ.filter fun w : permIdx T → Fin (n m) ↦
-        (fun j : mapT T ↦ w ⟨σ j.1, Finset.mem_image_of_mem _ j.2⟩) ∈ D' T m
+        (fun j : mapT T ↦ w ⟨σ j.val, Finset.mem_image_of_mem _ j.property⟩) ∈ D' T m
     obtain ⟨Cσ, hCσ_eq, hCσ_mem⟩ := biInter_internalSet_eq_sub Finset.univ (FullIdx s)
       (fun T : B.ssubsets ↦ permIdx T) (fun T _ ↦ Finset.subset_univ _) Dσ
     have hC_eq : (fun m ↦ Finset.univ.filter fun v ↦ permFullTuple σ v ∈ C m) = Cσ := by
@@ -584,8 +591,8 @@ lemma loebReal_inter_singleton {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ}
   have hcardD : ∀ m, #(D m) = #(A m) * #(B m) := fun m ↦ by
     rw [← Finset.card_product]
     refine Finset.card_bij
-      (fun u _ ↦ ((fun i : ({a} : Finset (Fin k)) ↦ u ⟨i.1, haS i.2⟩),
-                  (fun j : ({b} : Finset (Fin k)) ↦ u ⟨j.1, hbS j.2⟩)))
+      (fun u _ ↦ ((fun i : ({a} : Finset (Fin k)) ↦ u ⟨i.val, haS i.property⟩),
+                  (fun j : ({b} : Finset (Fin k)) ↦ u ⟨j.val, hbS j.property⟩)))
       (fun u hu ↦ by
         simp only [D, Finset.mem_inter, mem_liftFinset, Finset.mem_product] at hu ⊢
         exact hu)
@@ -597,7 +604,7 @@ lemma loebReal_inter_singleton {n : ℕ → ℕ} (hn : ∀ m, 0 < n m) {k : ℕ}
           subst hv'; exact congrFun (congrArg Prod.snd hEq) ⟨v, Finset.mem_singleton_self v⟩)
       (fun p hp ↦ by
         simp only [Finset.mem_product] at hp
-        refine ⟨fun v ↦ if hv : v.1 = a then p.1 ⟨a, Finset.mem_singleton_self a⟩
+        refine ⟨fun v ↦ if hv : v.val = a then p.1 ⟨a, Finset.mem_singleton_self a⟩
           else p.2 ⟨b, Finset.mem_singleton_self b⟩, ?_, ?_⟩
         · simp only [D, Finset.mem_inter, mem_liftFinset]
           refine ⟨?_, ?_⟩

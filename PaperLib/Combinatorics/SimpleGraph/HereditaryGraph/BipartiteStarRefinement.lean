@@ -86,7 +86,7 @@ private lemma finCases_sdiff_spec {α : Type*} {m : ℕ} {S₁ Rem : Set α} (hS
         rcases Set.mem_iUnion.mp (h_union'.symm ▸ hx_next) with ⟨j, hj⟩; exact ⟨j.succ, hj⟩
 
 private lemma biUnion_finCases_pos {α : Type*} {m : ℕ} (S₁ : Set α) (part' : Fin m → Set α) :
-    (⋃ (h : Fin (m + 1)) (_ : 0 < h.1), Fin.cases (motive := fun _ ↦ Set α) S₁ part' h) =
+    (⋃ (h : Fin (m + 1)) (_ : 0 < h.val), Fin.cases (motive := fun _ ↦ Set α) S₁ part' h) =
       ⋃ j : Fin m, part' j := by
   ext x; simp only [Set.mem_iUnion, exists_prop]
   refine ⟨fun ⟨h, hh, hx⟩ ↦ ?_, fun ⟨j, hx⟩ ↦ ⟨j.succ, Nat.succ_pos _, hx⟩⟩
@@ -96,9 +96,9 @@ private lemma biUnion_finCases_pos {α : Type*} {m : ℕ} (S₁ : Set α) (part'
 
 private lemma biUnion_finCases_succ_lt {α : Type*} {m : ℕ} (S₁ : Set α) (part' : Fin m → Set α)
     (j : Fin m) :
-    (⋃ (h : Fin (m + 1)) (_ : (j.succ).1 < h.1),
+    (⋃ (h : Fin (m + 1)) (_ : (j.succ).val < h.val),
         Fin.cases (motive := fun _ ↦ Set α) S₁ part' h) =
-      ⋃ (h' : Fin m) (_ : j.1 < h'.1), part' h' := by
+      ⋃ (h' : Fin m) (_ : j.val < h'.val), part' h' := by
   ext x; simp only [Set.mem_iUnion, exists_prop]
   refine ⟨fun ⟨h, hh, hx⟩ ↦ ?_, fun ⟨h', hh', hx⟩ ↦ ⟨h'.succ, Nat.succ_lt_succ hh', hx⟩⟩
   induction h using Fin.cases with
@@ -106,7 +106,7 @@ private lemma biUnion_finCases_succ_lt {α : Type*} {m : ℕ} (S₁ : Set α) (p
   | succ h' => exact ⟨h', Nat.lt_of_succ_lt_succ hh, hx⟩
 
 private def padPartition {α : Type*} {m₁ m₂ : ℕ} (P : Fin m₁ → Set α) (i : Fin m₂) : Set α :=
-  if hi : i.1 < m₁ then P ⟨i.1, hi⟩ else ∅
+  if hi : i.val < m₁ then P ⟨i.val, hi⟩ else ∅
 
 private lemma padPartition_spec {α : Type*} {m₁ m₂ : ℕ} (hm : m₁ ≤ m₂) {P : Fin m₁ → Set α}
     (hP_d : Pairwise (fun i j ↦ Disjoint (P i) (P j))) (hP_u : (⋃ i, P i) = Set.univ) :
@@ -120,10 +120,10 @@ private lemma padPartition_spec {α : Type*} {m₁ m₂ : ℕ} (hm : m₁ ≤ m�
     · exact disjoint_bot_left
   · ext x; simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
     rcases Set.mem_iUnion.mp (hP_u.symm ▸ Set.mem_univ x) with ⟨j, hj⟩
-    exact ⟨Fin.castLE hm j, by simpa [padPartition, j.2] using hj⟩
+    exact ⟨Fin.castLE hm j, by simpa [padPartition, j.isLt] using hj⟩
 
 private def constPartition {α : Type*} (X : Set α) (m : ℕ) (i : Fin m) : Set α :=
-  if i.1 = 0 then X else ∅
+  if i.val = 0 then X else ∅
 
 private lemma constPartition_spec {α : Type*} (X : Set α) {m : ℕ} (hm : 1 ≤ m) :
     Pairwise (fun i j : Fin m ↦ Disjoint (constPartition X m i) (constPartition X m j)) ∧
@@ -142,10 +142,10 @@ private lemma constPartition_spec {α : Type*} (X : Set α) {m : ℕ} (hm : 1 �
 private def subtypeImageEquiv {α : Type*} {U : Set α} (U' : Set ↑U) :
     ↑(Subtype.val '' U') ≃ ↑U' where
   toFun a :=
-    ⟨⟨a.1, let ⟨x, _, hx⟩ := a.2; hx ▸ x.2⟩, by
-      rcases a.2 with ⟨x, hxU, hx⟩
-      simpa only [show (⟨a.1, hx ▸ x.2⟩ : ↑U) = x from Subtype.ext hx.symm] using hxU⟩
-  invFun a := ⟨a.1.1, ⟨a.1, a.2, rfl⟩⟩
+    ⟨⟨a.val, let ⟨x, _, hx⟩ := a.property; hx ▸ x.property⟩, by
+      rcases a.property with ⟨x, hxU, hx⟩
+      simpa only [show (⟨a.val, hx ▸ x.property⟩ : ↑U) = x from Subtype.ext hx.symm] using hxU⟩
+  invFun a := ⟨a.val.val, ⟨a.val, a.property, rfl⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -270,14 +270,14 @@ theorem exists_starOrAnd_single_step [Finite A] [Finite B]
     have hG_cf : G.compl.IsInducedSubgraphFree (nLambda n k) := by
       rwa [← isInducedSubgraphFree_compl_iff, compl_compl]
     have hH_bot : ∀ y : ↑B_next, (H.botNeighborSet y).ncard ≤ s := fun y ↦ by
-      have h_eq : Subtype.val '' H.botNeighborSet y = A_plus \ G.botNeighborSet y.1 := by
+      have h_eq : Subtype.val '' H.botNeighborSet y = A_plus \ G.botNeighborSet y.val := by
         ext a; simp only [Set.mem_image, Subtype.exists, exists_and_right, exists_eq_right,
           exists_prop, Set.mem_sdiff, mem_botNeighborSet, H, induce_adj, compl_adj]
       rw [← Set.ncard_image_of_injective _ Subtype.val_injective, h_eq]
       exact ncard_sdiff_le_of_isInducedSubgraphFree_nUpsilon_two_of_ncard_le hG_ups
-        (fun h ↦ y.2.2 h.symm) (hmin y.1 y.2.1)
+        (fun h ↦ y.property.2 h.symm) (hmin y.val y.property.1)
     have h_top_card : ∀ a : ↑A_plus,
-        (H.topNeighborSet a).ncard = (B_next \ G.topNeighborSet a.1).ncard := fun a ↦ by
+        (H.topNeighborSet a).ncard = (B_next \ G.topNeighborSet a.val).ncard := fun a ↦ by
       rw [← Set.ncard_image_of_injective _ Subtype.val_injective]; congr 1; ext y
       simp only [Set.mem_image, Subtype.exists, exists_and_right, exists_eq_right,
         exists_prop, Set.mem_sdiff, mem_topNeighborSet, H, induce_adj, compl_adj]
@@ -305,9 +305,9 @@ private lemma exists_starOrAnd_bag_partition_aux [Finite A] [Finite B]
         Pairwise (fun i j ↦ Disjoint (partB i) (partB j)) ∧ (⋃ i, partB i) = B_rem ∧
         (∀ (i : Fin (m + 1)) (a : A) (b : B), a ∈ partA i → b ∈ partB i → G.Adj a b) ∧
         (∀ (i : Fin (m + 1)) (a : A), a ∈ partA i →
-          ((⋃ (h : Fin (m + 1)) (_ : i.1 < h.1), partB h) \ G.topNeighborSet a).ncard ≤ k - 1) ∧
+          ((⋃ (h : Fin (m + 1)) (_ : i.val < h.val), partB h) \ G.topNeighborSet a).ncard ≤ k - 1) ∧
         (∀ (i : Fin (m + 1)) (b : B), b ∈ partB i →
-          (G.botNeighborSet b ∩ ⋃ (h : Fin (m + 1)) (_ : i.1 < h.1), partA h).ncard ≤
+          (G.botNeighborSet b ∩ ⋃ (h : Fin (m + 1)) (_ : i.val < h.val), partA h).ncard ≤
             n * k * s ^ 2) := by
   intro m; induction m with
   | zero =>
@@ -336,7 +336,7 @@ private lemma exists_starOrAnd_bag_partition_aux [Finite A] [Finite B]
     · intro i a ha
       induction i using Fin.cases with
       | zero =>
-        change ((⋃ (h : Fin (m + 2)) (_ : 0 < h.1),
+        change ((⋃ (h : Fin (m + 2)) (_ : 0 < h.val),
           Fin.cases (motive := fun _ ↦ Set B) {b₀} partB' h) \ G.topNeighborSet a).ncard ≤ k - 1
         rw [biUnion_finCases_pos, hB'_u]; exact hA₁_codeg a ha
       | succ j => rw [biUnion_finCases_succ_lt]; exact hP1' j a ha
@@ -344,7 +344,7 @@ private lemma exists_starOrAnd_bag_partition_aux [Finite A] [Finite B]
       induction i using Fin.cases with
       | zero =>
         dsimp at hb; rw [Set.mem_singleton_iff] at hb; subst hb
-        change (G.botNeighborSet b ∩ ⋃ (h : Fin (m + 2)) (_ : 0 < h.1),
+        change (G.botNeighborSet b ∩ ⋃ (h : Fin (m + 2)) (_ : 0 < h.val),
           Fin.cases (motive := fun _ ↦ Set A) A₁ partA' h).ncard ≤ n * k * s ^ 2
         rw [biUnion_finCases_pos, hA'_u]; exact hb₀_deg
       | succ j => rw [biUnion_finCases_succ_lt]; exact hP2' j b hb
@@ -365,9 +365,9 @@ theorem exists_starOrAnd_bag_partition [Finite A] [Finite B]
       Pairwise (fun i j ↦ Disjoint (partB i) (partB j)) ∧ (⋃ i : Fin z, partB i) = Set.univ ∧
       (∀ (i : Fin z) (a : A) (b : B), a ∈ partA i → b ∈ partB i → G.Adj a b) ∧
       (∀ (i : Fin z) (a : A), a ∈ partA i →
-        ((⋃ (h : Fin z) (_ : i.1 < h.1), partB h) \ G.topNeighborSet a).ncard ≤ k - 1) ∧
+        ((⋃ (h : Fin z) (_ : i.val < h.val), partB h) \ G.topNeighborSet a).ncard ≤ k - 1) ∧
       (∀ (i : Fin z) (b : B), b ∈ partB i →
-        (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : i.1 < h.1), partA h).ncard ≤ n * k * s ^ 2) :=
+        (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : i.val < h.val), partA h).ncard ≤ n * k * s ^ 2) :=
   ⟨(Set.univ : Set B).ncard + 1,
     exists_starOrAnd_bag_partition_aux hk hG_ups hG_compl_lam (Set.univ : Set B).ncard
       Set.univ Set.univ rfl⟩
@@ -385,10 +385,10 @@ theorem isInducedSubgraphFree_nLambda_unmarked_of_starOrAnd_bags [Finite B]
     (hB_union : (⋃ i : Fin z, partB i) = Set.univ)
     (h_join : ∀ (i : Fin z) (a : A) (b : B), a ∈ partA i → b ∈ partB i → G.Adj a b)
     (hP1 : ∀ (i : Fin z) (a : A), a ∈ partA i →
-      ((⋃ (h : Fin z) (_ : i.1 < h.1), partB h) \ G.topNeighborSet a).ncard ≤ k - 1) :
-    let prefB : ℕ → Set B := fun l ↦ ⋃ (h : Fin z) (_ : h.1 < l), partB h
+      ((⋃ (h : Fin z) (_ : i.val < h.val), partB h) \ G.topNeighborSet a).ncard ≤ k - 1) :
+    let prefB : ℕ → Set B := fun l ↦ ⋃ (h : Fin z) (_ : h.val < l), partB h
     let M : Set A :=
-      ⋃ i : Fin z, {a ∈ partA i | k - 1 < (G.topNeighborSet a ∩ prefB i.1).ncard}
+      ⋃ i : Fin z, {a ∈ partA i | k - 1 < (G.topNeighborSet a ∩ prefB i.val).ncard}
     (G.induce Mᶜ Set.univ).IsInducedSubgraphFree (nLambda 2 (2 * k - 1)) := by
   intro prefB M
   rw [isInducedSubgraphFree_nLambda_two_iff (by omega)]
@@ -396,23 +396,23 @@ theorem isInducedSubgraphFree_nLambda_unmarked_of_starOrAnd_bags [Finite B]
   have h_card : ∀ x y : ↑Mᶜ,
       ((G.induce Mᶜ Set.univ).topNeighborSet x \
         (G.induce Mᶜ Set.univ).topNeighborSet y).ncard =
-      (G.topNeighborSet x.1 \ G.topNeighborSet y.1).ncard := fun x y ↦ by
+      (G.topNeighborSet x.val \ G.topNeighborSet y.val).ncard := fun x y ↦ by
     rw [← Set.ncard_image_of_injective _ Subtype.val_injective]; congr 1; ext b
     simp only [Set.mem_image, Set.mem_sdiff, mem_topNeighborSet, induce_adj, Subtype.exists,
       Set.mem_univ, exists_true_left, exists_eq_right]
   have h_step : ∀ (x y : A) (i j : Fin z),
-      x ∈ partA i → y ∈ partA j → y ∈ Mᶜ → i.1 ≤ j.1 →
+      x ∈ partA i → y ∈ partA j → y ∈ Mᶜ → i.val ≤ j.val →
       (G.topNeighborSet y \ G.topNeighborSet x).ncard < 2 * k - 1 := fun x y i j hxi hyj hy hij ↦ by
-    have hy_deg : (G.topNeighborSet y ∩ prefB j.1).ncard ≤ k - 1 := by
+    have hy_deg : (G.topNeighborSet y ∩ prefB j.val).ncard ≤ k - 1 := by
       by_contra! hgt; exact hy (Set.mem_iUnion.mpr ⟨j, hyj, hgt⟩)
     have h_sub : G.topNeighborSet y \ G.topNeighborSet x ⊆
-        (G.topNeighborSet y ∩ prefB j.1) ∪
-          ((⋃ (h : Fin z) (_ : i.1 < h.1), partB h) \ G.topNeighborSet x) := by
+        (G.topNeighborSet y ∩ prefB j.val) ∪
+          ((⋃ (h : Fin z) (_ : i.val < h.val), partB h) \ G.topNeighborSet x) := by
       intro b ⟨hby, hbx⟩
       rcases Set.mem_iUnion.mp (hB_union.symm ▸ Set.mem_univ b) with ⟨h, hbh⟩
-      by_cases hlt : h.1 < j.1
+      by_cases hlt : h.val < j.val
       · exact Set.mem_union_left _ ⟨hby, Set.mem_iUnion₂.mpr ⟨h, hlt, hbh⟩⟩
-      · by_cases hgt : i.1 < h.1
+      · by_cases hgt : i.val < h.val
         · exact Set.mem_union_right _ ⟨Set.mem_iUnion₂.mpr ⟨h, hgt, hbh⟩, hbx⟩
         · have heq : h = i := Fin.ext (by omega); subst heq
           exact False.elim (hbx (h_join h x b hxi hbh))
@@ -421,11 +421,11 @@ theorem isInducedSubgraphFree_nLambda_unmarked_of_starOrAnd_bags [Finite B]
         ((Set.ncard_union_le _ _).trans (Nat.add_le_add hy_deg (hP1 i x hxi)))
     omega
   rw [h_card u v, h_card v u]
-  rcases Set.mem_iUnion.mp (hA_union.symm ▸ Set.mem_univ u.1) with ⟨i, hui⟩
-  rcases Set.mem_iUnion.mp (hA_union.symm ▸ Set.mem_univ v.1) with ⟨j, hvj⟩
-  rcases le_total i.1 j.1 with hij | hji
-  · exact Or.inr (h_step u.1 v.1 i j hui hvj v.2 hij)
-  · exact Or.inl (h_step v.1 u.1 j i hvj hui u.2 hji)
+  rcases Set.mem_iUnion.mp (hA_union.symm ▸ Set.mem_univ u.val) with ⟨i, hui⟩
+  rcases Set.mem_iUnion.mp (hA_union.symm ▸ Set.mem_univ v.val) with ⟨j, hvj⟩
+  rcases le_total i.val j.val with hij | hji
+  · exact Or.inr (h_step u.val v.val i j hui hvj v.property hij)
+  · exact Or.inl (h_step v.val u.val j i hvj hui u.property hji)
 
 /-- For any finite $(2\varUpsilon_s, n\Lambda_k, \overline{n\Lambda_k}^{\mathrm{bip}})$-free
 bipartite graph $G = (A, B, \mathcal{E})$ (with $k > 0$), the top part $A$ admits a pairwise
@@ -443,20 +443,20 @@ theorem exists_top_partition_starOrAndBound [Finite A] [Finite B]
   rw [starOrAndBound_def]
   obtain ⟨z, partA, partB, hA_disj, hA_union, _, hB_union, h_join, hP1, hP2⟩ :=
     exists_starOrAnd_bag_partition hk hG_ups hG_compl_lam
-  let prefB : ℕ → Set B := fun l ↦ ⋃ (h : Fin z) (_ : h.1 < l), partB h
+  let prefB : ℕ → Set B := fun l ↦ ⋃ (h : Fin z) (_ : h.val < l), partB h
   have hpref_mono : Monotone prefB := fun _ _ hle _ hb ↦ by
     rcases Set.mem_iUnion₂.mp hb with ⟨h, hlt, hbh⟩
     exact Set.mem_iUnion₂.mpr ⟨h, lt_of_lt_of_le hlt hle, hbh⟩
   have hfwd : ∀ (i : Fin z) (a : A), a ∈ partA i →
-      ((prefB (i.1 + 2))ᶜ \ G.topNeighborSet a).ncard ≤ k - 1 := fun i a ha ↦ by
+      ((prefB (i.val + 2))ᶜ \ G.topNeighborSet a).ncard ≤ k - 1 := fun i a ha ↦ by
     refine (Set.ncard_le_ncard ?_).trans (hP1 i a ha)
     intro b ⟨hb_np, hb_na⟩
     rcases Set.mem_iUnion.mp (hB_union.symm ▸ Set.mem_univ b) with ⟨h, hbh⟩
-    have hge : i.1 + 2 ≤ h.1 := by
+    have hge : i.val + 2 ≤ h.val := by
       by_contra hlt; exact hb_np (Set.mem_iUnion₂.mpr ⟨h, Nat.lt_of_not_ge hlt, hbh⟩)
     exact ⟨Set.mem_iUnion₂.mpr ⟨h, by omega, hbh⟩, hb_na⟩
   have hbwd : ∀ (l : ℕ) (b : B), b ∈ prefB l →
-      (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : l ≤ h.1), partA h).ncard ≤ n * k * s ^ 2 :=
+      (G.botNeighborSet b ∩ ⋃ (h : Fin z) (_ : l ≤ h.val), partA h).ncard ≤ n * k * s ^ 2 :=
     fun l b hb ↦ by
       rcases Set.mem_iUnion₂.mp hb with ⟨h₀, hh₀, hbh₀⟩
       refine (Set.ncard_le_ncard (Set.inter_subset_inter_right _ fun _ ha ↦ ?_)).trans
@@ -464,7 +464,7 @@ theorem exists_top_partition_starOrAndBound [Finite A] [Finite B]
       rcases Set.mem_iUnion₂.mp ha with ⟨h, hle, hah⟩
       exact Set.mem_iUnion₂.mpr ⟨h, lt_of_lt_of_le hh₀ hle, hah⟩
   let M_set : Set A :=
-    ⋃ i : Fin z, {a ∈ partA i | k - 1 < (G.topNeighborSet a ∩ prefB i.1).ncard}
+    ⋃ i : Fin z, {a ∈ partA i | k - 1 < (G.topNeighborSet a ∩ prefB i.val).ncard}
   obtain ⟨partM, hM_disj, hM_union, hM_free⟩ :=
     exists_marked_partition_of_monotone_prefix hk (by omega : k ≤ (k - 1) + 1)
       hG_lam partA hA_disj prefB hpref_mono hfwd hbwd
@@ -532,18 +532,18 @@ theorem exists_top_partition_starOrAnd_unrestricted [Finite A] [Finite B]
       dsimp [padPartition, P₀]; split_ifs
       exacts [Set.subsingleton_singleton, Set.subsingleton_empty]
     have heq : f.topEmbedding (0, ()) = f.topEmbedding (1, ()) :=
-      Subtype.ext (hsub (f.topEmbedding (0, ())).2 (f.topEmbedding (1, ())).2)
+      Subtype.ext (hsub (f.topEmbedding (0, ())).property (f.topEmbedding (1, ())).property)
     exact absurd (congrArg Prod.fst (f.topEmbedding.injective heq)) (by decide)
   · obtain ⟨M₀, hM₀_d, hM₀_u, hM₀_free⟩ :=
       exists_top_partition_starOrAndBound hk hG_ups hG_lam hG_compl_lam
     obtain ⟨hM_d, hM_u⟩ :=
       padPartition_spec (m₂ := max (starOrAndBound n k s) n) (le_max_left _ _) hM₀_d hM₀_u
     refine ⟨padPartition M₀, hM_d, hM_u, fun i ↦ ⟨hG_ups.induce _ Set.univ, ?_⟩⟩
-    by_cases hi : i.1 < starOrAndBound n k s
-    · rw [show padPartition M₀ i = M₀ ⟨i.1, hi⟩ by simp [padPartition, hi]]
-      exact (hM₀_free ⟨i.1, hi⟩).2
+    by_cases hi : i.val < starOrAndBound n k s
+    · rw [show padPartition M₀ i = M₀ ⟨i.val, hi⟩ by simp [padPartition, hi]]
+      exact (hM₀_free ⟨i.val, hi⟩).2
     · rw [show padPartition M₀ i = ∅ by simp [padPartition, hi]]
-      rintro ⟨f⟩; exact False.elim (f.topEmbedding (0, ())).2
+      rintro ⟨f⟩; exact False.elim (f.topEmbedding (0, ())).property
 
 /-- Unrestricted transpose of
 `PaperLib.BipartiteGraph.exists_top_partition_starOrAnd_unrestricted` valid for all

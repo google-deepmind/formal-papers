@@ -33,6 +33,11 @@ for $\mathrm{FI}_{d,o}$-modules.
   `FIOrderedModule.not_ker_isGeneratedInDegreeLE_of_ker_stepInsertQuotMap_ne_bot`,
   `FIOrderedModule.not_isFinitelyPresented_of_frequently_ker_stepInsertQuotMap_ne_bot`:
   two-step exactness on free $\mathrm{FI}_{d,o}$-modules and the snake-lemma presentation bridge.
+
+## References
+
+* Nicholas Wawrykow, *Homology Generators and Relations for the Ordered Configuration Space of a
+  Star Graph*, arXiv:2401.13821 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -204,7 +209,7 @@ private lemma exists_surj_freeOnFinset (W : FBModule.{u, v} R) (hW : W.IsFinitel
   choose G hG using fun n : ℕ ↦ (hWfin n).fg_top
   let S : Finset (Σ n, W.obj n) :=
     (Finset.range (N + 1)).biUnion fun n ↦ (G n).image fun w ↦ ⟨n, w⟩
-  refine ⟨S, FBModule.freeOnFinset.lift S W fun p ↦ p.1.2, fun n ↦ ?_⟩
+  refine ⟨S, FBModule.freeOnFinset.lift S W fun p ↦ p.val.2, fun n ↦ ?_⟩
   by_cases hn : n ≤ N
   · rw [← LinearMap.range_eq_top]
     refine top_unique ((hG n).symm.le.trans (Submodule.span_le.mpr fun w hw ↦ ?_))
@@ -212,7 +217,7 @@ private lemma exists_surj_freeOnFinset (W : FBModule.{u, v} R) (hW : W.IsFinitel
       Finset.mem_biUnion.mpr ⟨n, Finset.mem_range.mpr (Nat.lt_succ_of_le hn),
         Finset.mem_image.mpr ⟨w, hw, rfl⟩⟩
     exact ⟨FBModule.freeOnFinset.basisElem S ⟨⟨n, w⟩, hmem⟩,
-      FBModule.freeOnFinset_lift_basisElem S W (fun p ↦ p.1.2) ⟨⟨n, w⟩, hmem⟩⟩
+      FBModule.freeOnFinset_lift_basisElem S W (fun p ↦ p.val.2) ⟨⟨n, w⟩, hmem⟩⟩
   · intro w; exact ⟨0, by rw [map_zero]; exact (hWN.eq_zero (Nat.lt_of_not_ge hn) w).symm⟩
 
 private lemma exists_lift_freeOnFinset {α : ℕ → Type v} (S : Finset (Σ n, α n))
@@ -221,9 +226,9 @@ private lemma exists_lift_freeOnFinset {α : ℕ → Type v} (S : Finset (Σ n, 
     (φ : Hom (freeModOfFB R d (FBModule.freeOnFinset (R := R) S)) B) :
     ∃ ψ : Hom (freeModOfFB R d (FBModule.freeOnFinset (R := R) S)) A, π.comp ψ = φ := by
   let F := FBModule.freeOnFinset (R := R) S
-  let gB : ∀ p : S, B.obj p.1.1 := fun p ↦
-    (freeModOfFBHomEquiv F B φ).app p.1.1 (FBModule.freeOnFinset.basisElem S p)
-  choose gA hgA using fun p : S ↦ hπ p.1.1 (gB p)
+  let gB : ∀ p : S, B.obj p.val.1 := fun p ↦
+    (freeModOfFBHomEquiv F B φ).app p.val.1 (FBModule.freeOnFinset.basisElem S p)
+  choose gA hgA using fun p : S ↦ hπ p.val.1 (gB p)
   let ψFB := FBModule.freeOnFinset.lift S A.toFBModule gA
   refine ⟨(freeModOfFBHomEquiv F A).symm ψFB, (freeModOfFBHomEquiv F B).injective ?_⟩
   ext k (f : F.obj k)
@@ -234,38 +239,42 @@ private lemma exists_lift_freeOnFinset {α : ℕ → Type v} (S : Finset (Σ n, 
     rw [freeModOfFBHomEquiv_symm_ofSingle]
     exact congrArg (π.app k) (A.map_id k (ψFB.app k f))
   rw [hlhs]
-  have hf : f = ∑ q : { p : S // p.1.1 = k },
-      (f q).sum fun τ r ↦ r • (τ • (q.2 ▸ FBModule.freeOnFinset.basisElem S q.1 : F.obj k)) := by
+  have hf : f = ∑ q : { p : S // p.val.1 = k },
+      (f q).sum fun τ r ↦ r • (τ •
+          (q.property ▸ FBModule.freeOnFinset.basisElem S q.val : F.obj k)) := by
     classical
-    let evalQ (q₀ : { p : S // p.1.1 = k }) : F.obj k →+ (Equiv.Perm (Fin k) →₀ R) :=
+    let evalQ (q₀ : { p : S // p.val.1 = k }) : F.obj k →+ (Equiv.Perm (Fin k) →₀ R) :=
       { toFun := fun g ↦ g q₀, map_zero' := rfl, map_add' := fun _ _ ↦ rfl }
     funext q₀
-    change evalQ q₀ f = evalQ q₀ (∑ q : { p : S // p.1.1 = k },
-      (f q).sum fun τ r ↦ r • (τ • (q.2 ▸ FBModule.freeOnFinset.basisElem S q.1 : F.obj k)))
+    change evalQ q₀ f = evalQ q₀ (∑ q : { p : S // p.val.1 = k },
+      (f q).sum fun τ r ↦ r • (τ •
+          (q.property ▸ FBModule.freeOnFinset.basisElem S q.val : F.obj k)))
     rw [map_sum, Finset.sum_eq_single q₀]
     · simp only [Finsupp.sum, map_sum]
-      have hbase : (q₀.2 ▸ FBModule.freeOnFinset.basisElem S q₀.1 : F.obj k) q₀ =
+      have hbase : (q₀.property ▸ FBModule.freeOnFinset.basisElem S q₀.val : F.obj k) q₀ =
           Finsupp.single 1 1 := by
         rcases q₀ with ⟨p, rfl⟩; exact FBModule.freeOnFinset_basisElem_self S p
       have hterm : ∀ τ : Equiv.Perm (Fin k),
-          evalQ q₀ (f q₀ τ • (τ • (q₀.2 ▸ FBModule.freeOnFinset.basisElem S q₀.1 : F.obj k))) =
+          evalQ q₀ (f q₀ τ • (τ •
+              (q₀.property ▸ FBModule.freeOnFinset.basisElem S q₀.val : F.obj k))) =
             Finsupp.single τ (f q₀ τ) := fun τ ↦ by
-        change f q₀ τ • ((q₀.2 ▸ FBModule.freeOnFinset.basisElem S q₀.1 : F.obj k) q₀).mapDomain
+        change f q₀ τ • ((q₀.property ▸ FBModule.freeOnFinset.basisElem S q₀.val : F.obj k)
+            q₀).mapDomain
             (fun ρ ↦ τ * ρ) = Finsupp.single τ (f q₀ τ)
         rw [hbase, Finsupp.mapDomain_single, mul_one, Finsupp.smul_single, smul_eq_mul, mul_one]
       simp_rw [hterm]; exact (Finsupp.sum_single (f q₀)).symm
     · intro q _ hne
       simp only [Finsupp.sum, map_sum]
       refine Finset.sum_eq_zero fun τ _ ↦ ?_
-      have hzero : (q.2 ▸ FBModule.freeOnFinset.basisElem S q.1 : F.obj k) q₀ = 0 := by
+      have hzero : (q.property ▸ FBModule.freeOnFinset.basisElem S q.val : F.obj k) q₀ = 0 := by
         rcases q with ⟨p, rfl⟩
         exact FBModule.freeOnFinset_basisElem_ne S p q₀ (fun h ↦ hne (Subtype.ext h.symm))
-      change f q τ • ((q.2 ▸ FBModule.freeOnFinset.basisElem S q.1 : F.obj k) q₀).mapDomain
+      change f q τ • ((q.property ▸ FBModule.freeOnFinset.basisElem S q.val : F.obj k) q₀).mapDomain
           (fun ρ ↦ τ * ρ) = 0
       rw [hzero, Finsupp.mapDomain_zero, smul_zero]
     · intro h; exact (h (Finset.mem_univ _)).elim
   have hphi : (freeModOfFBHomEquiv F B φ).app k f =
-      ∑ q : { p : S // p.1.1 = k }, (f q).sum fun τ r ↦ r • (τ • (q.2 ▸ gB q.1)) := by
+      ∑ q : { p : S // p.val.1 = k }, (f q).sum fun τ r ↦ r • (τ • (q.property ▸ gB q.val)) := by
     conv_lhs => rw [hf]
     rw [map_sum]
     refine Finset.sum_congr rfl fun q _ ↦ ?_
@@ -274,13 +283,14 @@ private lemma exists_lift_freeOnFinset {α : ℕ → Type v} (S : Finset (Σ n, 
     rw [(freeModOfFBHomEquiv F B φ).map_smul']
     congr 2; rcases q with ⟨p, rfl⟩; rfl
   rw [hphi]
-  change π.app k (∑ q : { p : S // p.1.1 = k }, (f q).sum fun τ r ↦ r • (τ • (q.2 ▸ gA q.1))) = _
+  change π.app k (∑ q : { p : S // p.val.1 =
+      k }, (f q).sum fun τ r ↦ r • (τ • (q.property ▸ gA q.val))) = _
   rw [map_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   simp only [Finsupp.sum, map_sum, map_smul]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
-  change (f q) τ • π.app k (A.map (FIOrderedHom.ofPerm d τ) (q.2 ▸ gA q.1)) =
-    (f q) τ • B.map (FIOrderedHom.ofPerm d τ) (q.2 ▸ gB q.1)
+  change (f q) τ • π.app k (A.map (FIOrderedHom.ofPerm d τ) (q.property ▸ gA q.val)) =
+    (f q) τ • B.map (FIOrderedHom.ofPerm d τ) (q.property ▸ gB q.val)
   rw [π.naturality]
   congr 2; rcases q with ⟨p, rfl⟩; exact hgA p
 
@@ -341,19 +351,20 @@ private lemma ker_freeModOfFB_mapHom_isFinitelyGenerated [IsNoetherianRing R]
   classical
   obtain ⟨⟨N, hVN⟩, hVfin⟩ := hV
   let actK (k : ℕ) : DistribMulAction (Equiv.Perm (Fin k)) (LinearMap.ker (f.app k)) :=
-    { smul := fun σ x ↦ ⟨σ • x.1, by
-        rw [LinearMap.mem_ker, f.map_smul', LinearMap.mem_ker.mp x.2, smul_zero]⟩
-      one_smul := fun x ↦ Subtype.ext (one_smul _ x.1)
-      mul_smul := fun σ τ x ↦ Subtype.ext (mul_smul σ τ x.1)
+    { smul := fun σ x ↦ ⟨σ • x.val, by
+        rw [LinearMap.mem_ker, f.map_smul', LinearMap.mem_ker.mp x.property, smul_zero]⟩
+      one_smul := fun x ↦ Subtype.ext (one_smul _ x.val)
+      mul_smul := fun σ τ x ↦ Subtype.ext (mul_smul σ τ x.val)
       smul_zero := fun σ ↦ Subtype.ext (smul_zero σ)
-      smul_add := fun σ x y ↦ Subtype.ext (smul_add σ x.1 y.1) }
+      smul_add := fun σ x y ↦ Subtype.ext (smul_add σ x.val y.val) }
   let K : FBModule.{u, v} R :=
     { obj := fun k ↦ LinearMap.ker (f.app k)
       instDistribMulAction := actK
       instSMulCommClass := fun k ↦ let _ := actK k
-        { smul_comm := fun σ r x ↦ Subtype.ext (smul_comm σ r x.1) } }
+        { smul_comm := fun σ r x ↦ Subtype.ext (smul_comm σ r x.val) } }
   have hKfg : K.IsFinitelyGenerated :=
-    ⟨⟨N, fun k hk ↦ ⟨fun a b ↦ Subtype.ext ((hVN.eq_zero hk a.1).trans (hVN.eq_zero hk b.1).symm)⟩⟩,
+    ⟨⟨N, fun k hk ↦ ⟨fun a b ↦ Subtype.ext ((hVN.eq_zero hk a.val).trans
+        (hVN.eq_zero hk b.val).symm)⟩⟩,
       fun k ↦ let _ := hVfin k; inferInstance⟩
   let ιK : FBModule.Hom K V :=
     { app := fun k ↦ (LinearMap.ker (f.app k)).subtype, map_smul' := fun _ _ _ ↦ rfl }
@@ -363,7 +374,7 @@ private lemma ker_freeModOfFB_mapHom_isFinitelyGenerated [IsNoetherianRing R]
           ((freeModOfFB.mapHom (d := d) ιK).app m y) = 0) K (by simp)
           (fun _ _ h₁ h₂ ↦ by rw [map_add, map_add, h₁, h₂, add_zero]) (fun k e v ↦ ?_) x
         rw [freeModOfFB_mapHom_ofSingle, freeModOfFB_mapHom_ofSingle]
-        have hv0 : f.app k (ιK.app k v) = 0 := v.2
+        have hv0 : f.app k (ιK.app k v) = 0 := v.property
         rw [hv0, freeModOfFB.ofSingle_zero]
       naturality := fun h x ↦ Subtype.ext ((freeModOfFB.mapHom (d := d) ιK).naturality h x) }
   refine isFinitelyGenerated_of_surjective gK (fun m ⟨x, hx⟩ ↦ ?_)
@@ -475,31 +486,31 @@ theorem ker_isFinitelyGenerated_of_isFinitelyPresented [IsNoetherianRing R]
   have hkerφ₁_fg : φ₁.ker.toFIOrderedModule.IsFinitelyGenerated := by
     let ι₁ : Hom pW.ker.toFIOrderedModule φ₁.ker.toFIOrderedModule :=
       { app := fun n ↦ (pW.ker.carrier n).subtype.codRestrict (φ₁.ker.carrier n) fun x ↦ by
-          change φ.app n (pW.app n x.1) = 0; rw [x.2, map_zero]
+          change φ.app n (pW.app n x.val) = 0; rw [x.property, map_zero]
         naturality := fun _ _ ↦ rfl }
     let π₁ : Hom φ₁.ker.toFIOrderedModule φ.ker.toFIOrderedModule :=
       { app := fun n ↦ ((pW.app n).comp (φ₁.ker.carrier n).subtype).codRestrict
-          (φ.ker.carrier n) fun x ↦ x.2
-        naturality := fun f x ↦ Subtype.ext (pW.naturality f x.1) }
+          (φ.ker.carrier n) fun x ↦ x.property
+        naturality := fun f x ↦ Subtype.ext (pW.naturality f x.val) }
     refine isFinitelyGenerated_of_shortExact ι₁ π₁ (fun n ⟨y, hy⟩ ↦ ?_) (fun n ↦ ?_)
       hkerpW_fg hkerφ_fg
     · obtain ⟨x, rfl⟩ := hpW n y; exact ⟨⟨x, hy⟩, Subtype.ext rfl⟩
     · ext x
       refine ⟨fun ⟨a, heq⟩ ↦ ?_, fun hpx ↦ ?_⟩
       · change π₁.app n x = 0; apply Subtype.ext
-        change pW.app n x.1 = 0
-        have hax : a.1 = x.1 := congrArg Subtype.val heq
-        rw [← hax]; exact a.2
-      · have hpx' : pW.app n x.1 = 0 := congrArg Subtype.val hpx
-        exact ⟨⟨x.1, hpx'⟩, Subtype.ext rfl⟩
+        change pW.app n x.val = 0
+        have hax : a.val = x.val := congrArg Subtype.val heq
+        rw [← hax]; exact a.property
+      · have hpx' : pW.app n x.val = 0 := congrArg Subtype.val hpx
+        exact ⟨⟨x.val, hpx'⟩, Subtype.ext rfl⟩
   obtain ⟨f, hf⟩ := exists_lift_freeOnFinset S φ' hφ' φ₁
   let fK : Hom φ₁.ker.toFIOrderedModule φ'.ker.toFIOrderedModule :=
     { app := fun n ↦ ((f.app n).comp (φ₁.ker.carrier n).subtype).codRestrict
         (φ'.ker.carrier n) fun x ↦ by
-          change φ'.app n (f.app n x.1) = 0
-          have := congrArg (fun h ↦ h.app n x.1) hf
-          simpa using this.trans x.2
-      naturality := fun g x ↦ Subtype.ext (f.naturality g x.1) }
+          change φ'.app n (f.app n x.val) = 0
+          have := congrArg (fun h ↦ h.app n x.val) hf
+          simpa using this.trans x.property
+      naturality := fun g x ↦ Subtype.ext (f.naturality g x.val) }
   have hcoker_fg : f.range.quotient.IsFinitelyGenerated :=
     isFinitelyGenerated_of_surjective f.range.quotientMkHom
       (fun _ ↦ Submodule.Quotient.mk_surjective _)
@@ -521,16 +532,16 @@ theorem ker_isFinitelyGenerated_of_isFinitelyPresented [IsNoetherianRing R]
     rw [this]; exact Submodule.neg_mem _ ⟨a, rfl⟩
   · ext x
     refine ⟨fun ⟨a, heq⟩ ↦ ?_, fun hq ↦ ?_⟩
-    · change Submodule.Quotient.mk x.1 = (0 : (freeModOfFB R d W').obj n ⧸ f.range.carrier n)
-      rw [Submodule.Quotient.mk_eq_zero]; exact ⟨a.1, congrArg Subtype.val heq⟩
-    · have hq' : Submodule.Quotient.mk x.1 =
+    · change Submodule.Quotient.mk x.val = (0 : (freeModOfFB R d W').obj n ⧸ f.range.carrier n)
+      rw [Submodule.Quotient.mk_eq_zero]; exact ⟨a.val, congrArg Subtype.val heq⟩
+    · have hq' : Submodule.Quotient.mk x.val =
           (0 : (freeModOfFB R d W').obj n ⧸ f.range.carrier n) := hq
       rw [Submodule.Quotient.mk_eq_zero] at hq'
       obtain ⟨a, ha⟩ := hq'
       have ha_ker : a ∈ φ₁.ker.carrier n := by
         rw [Hom.ker_carrier, LinearMap.mem_ker]
         have hfa : φ'.app n (f.app n a) = φ₁.app n a := congrArg (fun h ↦ h.app n a) hf
-        rw [← hfa, ha]; exact x.2
+        rw [← hfa, ha]; exact x.property
       exact ⟨⟨a, ha_ker⟩, Subtype.ext ha⟩
 
 /-- Monotonicity of `IsPresentedInDegreeLE` in the degree bound. -/
@@ -552,7 +563,7 @@ theorem exists_finitePresentation_of_isFinitelyPresented [IsNoetherianRing R]
   obtain ⟨V', ψK, hV', hψK⟩ := ker_isFinitelyGenerated_of_isFinitelyPresented hU hW' φ' hφ'
   refine ⟨V', φ'.ker.inclusionHom.comp ψK, hV', fun n ↦ ?_⟩
   ext x; simp only [LinearMap.mem_range, LinearMap.mem_ker, Hom.comp_app]
-  exact ⟨fun ⟨v, hv⟩ ↦ hv ▸ (ψK.app n v).2,
+  exact ⟨fun ⟨v, hv⟩ ↦ hv ▸ (ψK.app n v).property,
     fun hx ↦ let ⟨v, hv⟩ := hψK n ⟨x, hx⟩; ⟨v, congrArg Subtype.val hv⟩⟩
 
 end Presentation
@@ -571,19 +582,20 @@ $\bigoplus_{i_1 \ne i_2,\, j_1 \ne j_2} U_n \to \bigoplus_{(i, j)} U_{n+1}$. -/
 @[expose] noncomputable def twoStepRelMap (U : FIOrderedModule.{u, v} R d) (n : ℕ) :
     (TwoStepIdx d n →₀ U.obj n) →ₗ[R] (Fin (n + 2) × Fin d →₀ U.obj (n + 1)) :=
   Finsupp.lsum R fun idx : TwoStepIdx d n ↦
-    (Finsupp.lsingle (idx.1.1.2, idx.1.2.2)).comp
-      (U.map (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1) idx.1.2.1)) -
-    (Finsupp.lsingle (idx.1.1.1, idx.1.2.1)).comp
-      (U.map (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1.symm) idx.1.2.2))
+    (Finsupp.lsingle (idx.val.1.2, idx.val.2.2)).comp
+      (U.map (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.property.1) idx.val.2.1)) -
+    (Finsupp.lsingle (idx.val.1.1, idx.val.2.1)).comp
+      (U.map (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.property.1.symm) idx.val.2.2))
 
 @[simp, grind =] lemma twoStepRelMap_single (U : FIOrderedModule.{u, v} R d) (n : ℕ)
     (idx : TwoStepIdx d n) (x : U.obj n) :
     twoStepRelMap U n (Finsupp.single idx x) =
-      Finsupp.single (idx.1.1.2, idx.1.2.2)
-          (U.map (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1) idx.1.2.1) x) -
-      Finsupp.single (idx.1.1.1, idx.1.2.1)
-          (U.map (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1.symm)
-            idx.1.2.2) x) := by
+      Finsupp.single (idx.val.1.2, idx.val.2.2)
+          (U.map (FIOrderedHom.insertAt n
+              (FIOrderedHom.succAbovePre idx.property.1) idx.val.2.1) x) -
+      Finsupp.single (idx.val.1.1, idx.val.2.1)
+          (U.map (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.property.1.symm)
+            idx.val.2.2) x) := by
   simp [twoStepRelMap]
 
 /-- The two-step relations always lie in the kernel of `stepInsertMap U (n + 1)`. -/
@@ -592,7 +604,7 @@ theorem stepInsertMap_comp_twoStepRelMap (U : FIOrderedModule.{u, v} R d) (n : �
   ext idx x
   simp only [LinearMap.comp_apply, LinearMap.zero_apply, Finsupp.lsingle_apply,
     twoStepRelMap_single, map_sub, stepInsertMap_single, ← U.map_comp]
-  rw [FIOrderedHom.insertAt_comp_insertAt_comm idx.2.1 idx.2.2, sub_self]
+  rw [FIOrderedHom.insertAt_comp_insertAt_comm idx.property.1 idx.property.2, sub_self]
 
 /-- Functoriality of the domain of `stepInsertMap`. -/
 @[expose] noncomputable def stepDomMap {U : FIOrderedModule.{u, v} R d}
@@ -637,7 +649,7 @@ theorem surjective_stepInsertMap_freeModOfFB (W : FBModule.{u, v} R) (n : ℕ)
   · have hkn : k ≤ n := Nat.le_of_lt_succ (lt_of_le_of_ne f.val.le_of_hom hk)
     obtain ⟨i, j, g₀, hg₀⟩ := FIOrderedHom.exists_insertAt_comp f.val hkn
     have hmono_g₀ : StrictMono g₀.emb := fun a b hab ↦ by
-      have hlt := f.2 hab; rw [hg₀] at hlt
+      have hlt := f.property hab; rw [hg₀] at hlt
       simpa [FIOrderedHom.comp_emb, FIOrderedHom.insertAt_emb] using
         (Fin.succAbove_lt_succAbove_iff (p := i)).mp hlt
     let g : FIOrderedHom.MonoFIOrderedHom d k n := ⟨g₀, hmono_g₀⟩
@@ -653,7 +665,7 @@ private lemma strictMono_insertAt_comp {k m : ℕ} (i : Fin (m + 1)) (j : Fin d)
     (g : FIOrderedHom.MonoFIOrderedHom d k m) :
     StrictMono ((FIOrderedHom.insertAt m i j).comp g.val).emb := fun _ _ hab ↦ by
   simpa [FIOrderedHom.comp_emb, FIOrderedHom.insertAt_emb] using
-    (Fin.succAbove_lt_succAbove_iff (p := i)).mpr (g.2 hab)
+    (Fin.succAbove_lt_succAbove_iff (p := i)).mpr (g.property hab)
 
 /-- **Two-step exactness on free $\mathrm{FI}_{d,o}$-modules**: for every $\mathrm{FB}$-module $W$
 and every $n \in \mathbb{N}$, `ker (stepInsertMap (freeModOfFB R d W) (n + 1))` equals
@@ -671,7 +683,7 @@ theorem ker_stepInsertMap_freeModOfFB_eq_range_twoStepRelMap (W : FBModule.{u, v
       have hj₀ : f.val.colList j₀ ≠ [] := (f.val.exists_colList_ne_nil hk).choose_spec
       let i₀ := (f.val.colList j₀).getLast hj₀
       have hmono₀ : StrictMono (f.val.peelLast j₀ hj₀).emb := fun a b hab ↦ by
-        have hlt := f.2 hab; rw [← f.val.insertAt_comp_peelLast j₀ hj₀] at hlt
+        have hlt := f.property hab; rw [← f.val.insertAt_comp_peelLast j₀ hj₀] at hlt
         simpa [FIOrderedHom.comp_emb, FIOrderedHom.insertAt_emb] using
           (Fin.succAbove_lt_succAbove_iff (p := i₀)).mp hlt
       Finsupp.single (i, j) (freeModOfFB.ofSingle W g w) -
@@ -685,7 +697,7 @@ theorem ker_stepInsertMap_freeModOfFB_eq_range_twoStepRelMap (W : FBModule.{u, v
       rw [heq.1, heq.2, sub_self]; exact Submodule.zero_mem _
     · obtain ⟨hii, h₀, hg_eq, hf₀_eq⟩ := FIOrderedHom.peelLast_peelLast_comm f.val hjj hj₀ hj
       have hmono_h : StrictMono h₀.emb := fun a b hab ↦ by
-        have hlt := g.2 hab; rw [hg, hg_eq] at hlt
+        have hlt := g.property hab; rw [hg, hg_eq] at hlt
         simpa [FIOrderedHom.comp_emb, FIOrderedHom.insertAt_emb] using
           (Fin.succAbove_lt_succAbove_iff (p := FIOrderedHom.succAbovePre hii)).mp hlt
       let h : FIOrderedHom.MonoFIOrderedHom d k n := ⟨h₀, hmono_h⟩
@@ -693,27 +705,30 @@ theorem ker_stepInsertMap_freeModOfFB_eq_range_twoStepRelMap (W : FBModule.{u, v
       refine ⟨Finsupp.single idx (freeModOfFB.ofSingle W h w), ?_⟩
       rw [twoStepRelMap_single, freeModOfFB_map_ofSingle, freeModOfFB_map_ofSingle]
       have hfac1 : FIOrderedHom.factorMonoRight
-          ((FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1) j₀).comp h.val) =
+          ((FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.property.1) j₀).comp h.val) =
           (g, 1) := by
-        have hcomp : (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1) j₀).comp h.val =
+        have hcomp : (FIOrderedHom.insertAt n
+            (FIOrderedHom.succAbovePre idx.property.1) j₀).comp h.val =
             g.val.comp (FIOrderedHom.ofPerm d 1) := by
           rw [FIOrderedHom.ofPerm_one, FIOrderedHom.comp_id, hg]
-          have heq_pre : FIOrderedHom.succAbovePre idx.2.1 = FIOrderedHom.succAbovePre hii := by
-            apply Fin.succAbove_right_injective (p := idx.1.1.2)
-            rw [FIOrderedHom.succAbove_succAbovePre, show idx.1.1.2 = (f.val.colList j).getLast hj
+          have heq_pre : FIOrderedHom.succAbovePre idx.property.1 =
+              FIOrderedHom.succAbovePre hii := by
+            apply Fin.succAbove_right_injective (p := idx.val.1.2)
+            rw [FIOrderedHom.succAbove_succAbovePre, show idx.val.1.2 = (f.val.colList j).getLast hj
               from hi, FIOrderedHom.succAbove_succAbovePre]
           rw [heq_pre, ← hg_eq]
         rw [hcomp]; exact FIOrderedHom.factorMonoRight_comp_ofPerm g 1
       let g₀ : FIOrderedHom.MonoFIOrderedHom d k (n + 1) := ⟨f.val.peelLast j₀ hj₀, hmono₀⟩
       have hfac2 : FIOrderedHom.factorMonoRight
-          ((FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1.symm) j).comp h.val) =
+          ((FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.property.1.symm) j).comp h.val) =
           (g₀, 1) := by
         have hcomp :
-            (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.2.1.symm) j).comp h.val =
+            (FIOrderedHom.insertAt n (FIOrderedHom.succAbovePre idx.property.1.symm) j).comp h.val =
               g₀.val.comp (FIOrderedHom.ofPerm d 1) := by
           rw [FIOrderedHom.ofPerm_one, FIOrderedHom.comp_id]
           have heq_pre :
-              FIOrderedHom.succAbovePre idx.2.1.symm = FIOrderedHom.succAbovePre hii.symm := by
+              FIOrderedHom.succAbovePre idx.property.1.symm =
+                  FIOrderedHom.succAbovePre hii.symm := by
             apply Fin.succAbove_right_injective (p := i₀)
             rw [FIOrderedHom.succAbove_succAbovePre, FIOrderedHom.succAbove_succAbovePre]
             exact hi
@@ -727,7 +742,7 @@ theorem ker_stepInsertMap_freeModOfFB_eq_range_twoStepRelMap (W : FBModule.{u, v
       have hj₀ : f.val.colList j₀ ≠ [] := (f.val.exists_colList_ne_nil hk).choose_spec
       let i₀ := (f.val.colList j₀).getLast hj₀
       have hmono₀ : StrictMono (f.val.peelLast j₀ hj₀).emb := fun a b hab ↦ by
-        have hlt := f.2 hab; rw [← f.val.insertAt_comp_peelLast j₀ hj₀] at hlt
+        have hlt := f.property hab; rw [← f.val.insertAt_comp_peelLast j₀ hj₀] at hlt
         simpa [FIOrderedHom.comp_emb, FIOrderedHom.insertAt_emb] using
           (Fin.succAbove_lt_succAbove_iff (p := i₀)).mp hlt
       let emb1 : W.obj k →ₗ[R] (freeModOfFB R d W).obj (n + 1) :=
@@ -780,7 +795,7 @@ theorem ker_stepInsertMap_freeModOfFB_eq_range_twoStepRelMap (W : FBModule.{u, v
           have hj₀ : f.val.colList j₀ ≠ [] := (f.val.exists_colList_ne_nil hk).choose_spec
           let i₀ := (f.val.colList j₀).getLast hj₀
           have hmono₀ : StrictMono (f.val.peelLast j₀ hj₀).emb := fun a b hab ↦ by
-            have hlt := f.2 hab; rw [← f.val.insertAt_comp_peelLast j₀ hj₀] at hlt
+            have hlt := f.property hab; rw [← f.val.insertAt_comp_peelLast j₀ hj₀] at hlt
             simpa [FIOrderedHom.comp_emb, FIOrderedHom.insertAt_emb] using
               (Fin.succAbove_lt_succAbove_iff (p := i₀)).mp hlt
           Finsupp.single (i₀, j₀) (freeModOfFB.ofSingle W ⟨f.val.peelLast j₀ hj₀, hmono₀⟩ w) := by
@@ -851,14 +866,14 @@ noncomputable def kerStepInsertQuotMapEquiv {W : FBModule.{u, w} R}
       rw [LinearMap.mem_ker, map_sub, h, sub_self]
     rw [hF_exact] at hker; obtain ⟨t, ht⟩ := hker
     rw [← ht, twoStepRelMap_naturality]; exact ⟨_, rfl⟩
-  let liftF (k : K.obj (n + 2)) : Fin (n + 2) × Fin d →₀ F.obj (n + 1) := (hF_surj k.1).choose
-  have hliftF : ∀ k : K.obj (n + 2), stepInsertMap F (n + 1) (liftF k) = k.1 :=
-    fun k ↦ (hF_surj k.1).choose_spec
+  let liftF (k : K.obj (n + 2)) : Fin (n + 2) × Fin d →₀ F.obj (n + 1) := (hF_surj k.val).choose
+  have hliftF : ∀ k : K.obj (n + 2), stepInsertMap F (n + 1) (liftF k) = k.val :=
+    fun k ↦ (hF_surj k.val).choose_spec
   let δ₀ : K.obj (n + 2) →ₗ[R] LinearMap.ker (stepInsertQuotMap U n) :=
     { toFun := fun k ↦
         ⟨Submodule.Quotient.mk (stepDomMap φ (n + 1) (liftF k)), by
           rw [LinearMap.mem_ker, stepInsertQuotMap_mk, ← stepInsertMap_naturality, hliftF k]
-          exact k.2⟩
+          exact k.property⟩
       map_add' := fun k₁ k₂ ↦ Subtype.ext <| by
         change Submodule.Quotient.mk (stepDomMap φ (n + 1) (liftF (k₁ + k₂))) =
           Submodule.Quotient.mk (stepDomMap φ (n + 1) (liftF k₁)) +
@@ -877,15 +892,15 @@ noncomputable def kerStepInsertQuotMapEquiv {W : FBModule.{u, w} R}
     | add _ _ h₁ h₂ => rw [map_add, map_add, h₁, h₂, add_zero]
     | single p x =>
       simp only [stepDomMap, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single]
-      have hx0 : φ.app (n + 1) x.1 = 0 := x.2
-      change Finsupp.single p (φ.app (n + 1) x.1) = 0
+      have hx0 : φ.app (n + 1) x.val = 0 := x.property
+      change Finsupp.single p (φ.app (n + 1) x.val) = 0
       rw [hx0, Finsupp.single_zero]
   have hδ₀_ker : LinearMap.range (stepInsertMap K (n + 1)) ≤ LinearMap.ker δ₀ := by
     rintro k ⟨z, rfl⟩
     rw [LinearMap.mem_ker]; apply Subtype.ext
     change Submodule.Quotient.mk (stepDomMap φ (n + 1) (liftF (stepInsertMap K (n + 1) z))) = 0
     have hzF_ins : stepInsertMap F (n + 1) (stepDomMap φ.ker.inclusionHom (n + 1) z) =
-        (stepInsertMap K (n + 1) z).1 :=
+        (stepInsertMap K (n + 1) z).val :=
       (stepInsertMap_naturality φ.ker.inclusionHom (n + 1) z).symm
     rw [hwell (liftF (stepInsertMap K (n + 1) z)) (stepDomMap φ.ker.inclusionHom (n + 1) z)
       (by rw [hliftF, hzF_ins]), hinc_comp z, Submodule.Quotient.mk_zero]
@@ -914,7 +929,7 @@ noncomputable def kerStepInsertQuotMapEquiv {W : FBModule.{u, w} R}
       let x' := liftF k - twoStepRelMap F n tF
       have hx'_φ : stepDomMap φ (n + 1) x' = 0 := by
         rw [map_sub, twoStepRelMap_naturality, ht, sub_self]
-      have hx'_ins : stepInsertMap F (n + 1) x' = k.1 := by
+      have hx'_ins : stepInsertMap F (n + 1) x' = k.val := by
         rw [map_sub, hliftF]
         have h0 : stepInsertMap F (n + 1) (twoStepRelMap F n tF) = 0 :=
           congrArg (fun L ↦ L tF) (stepInsertMap_comp_twoStepRelMap F n)
@@ -1010,7 +1025,7 @@ theorem isPresentedInDegreeLE_of_ker_stepInsertQuotMap_eq_bot [IsNoetherianRing 
     hsurj, fun m ↦ ?_⟩
   ext x; simp only [LinearMap.mem_range, LinearMap.mem_ker, ψ, Hom.comp_app]
   refine ⟨fun ⟨v, hv⟩ ↦ ?_, fun hx ↦ ?_⟩
-  · rw [← hv]; exact (ψK.app m v).2
+  · rw [← hv]; exact (ψK.app m v).property
   · obtain ⟨v, hv⟩ := hψK_surj m ⟨x, hx⟩; exact ⟨v, congrArg Subtype.val hv⟩
 
 /-- **Obstruction to Bounded Kernel Generation**: if `φ : freeModOfFB R d W ↠ U` is degreewise

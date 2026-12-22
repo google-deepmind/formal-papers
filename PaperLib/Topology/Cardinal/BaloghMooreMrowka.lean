@@ -64,6 +64,12 @@ of countable compactness in the $\omega_1$-sequence theorem on universe-lifted d
   `TopologicalSpace.exists_t2_isCountablyTight_not_compactSpace_not_sequentialSpace`,
   `TopologicalSpace.exists_t1_freeClosedFilter_not_countablyCompact_no_omegaOneSeq`: unmarked base
   case and hypothesis-sharpness counterexamples under standard Lean axioms.
+
+## References
+
+* Gonzalo Martínez-Cervantes, Alejandro Poveda, *On the property (C) of Corson and other
+  sequential properties of Banach Spaces*, arXiv:2303.02122 (2023) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -193,16 +199,17 @@ theorem balogh_exists_increasingOmegaOneSeq_of_pfa
     obtain ⟨r₁, hr₁r₀, t, hr₁t⟩ := hE_dense α r₀
     have hr₁_sup : Forcing.toRegularOpen r₁ ≤
         sSup ((fun V : {V : Set Ω // IsOpen V} ↦
-          sInf ((fun γ : Ω ↦ sSup ((e γ) '' relSlice R t)) '' V.1)) '' {V | α ∈ V.1}) :=
+          sInf ((fun γ : Ω ↦ sSup ((e γ) '' relSlice R t)) '' V.val)) '' {V | α ∈ V.val}) :=
       (hr₁t.trans (le_sSup (Set.mem_image_of_mem (e α) (mem_relSlice_iff.mpr (hR_refl t))))).trans
         (hcont (relSlice R t) (hR_open t) α)
-    have hex_V : ∃ V : {V : Set Ω // IsOpen V}, α ∈ V.1 ∧
+    have hex_V : ∃ V : {V : Set Ω // IsOpen V}, α ∈ V.val ∧
         Forcing.toRegularOpen r₁ ⊓
-          sInf ((fun γ : Ω ↦ sSup ((e γ) '' relSlice R t)) '' V.1) ≠ ⊥ := by
+          sInf ((fun γ : Ω ↦ sSup ((e γ) '' relSlice R t)) '' V.val) ≠ ⊥ := by
       by_contra! hall
       have hbot : Forcing.toRegularOpen r₁ ⊓
           sSup ((fun V : {V : Set Ω // IsOpen V} ↦
-            sInf ((fun γ : Ω ↦ sSup ((e γ) '' relSlice R t)) '' V.1)) '' {V | α ∈ V.1}) = ⊥ := by
+            sInf ((fun γ : Ω ↦ sSup ((e γ) '' relSlice R t)) '' V.val)) '' {V | α ∈ V.val}) =
+                ⊥ := by
         rw [sSup_image, inf_iSup_eq, iSup_eq_bot]
         intro V
         rw [inf_iSup_eq, iSup_eq_bot]
@@ -215,10 +222,10 @@ theorem balogh_exists_increasingOmegaOneSeq_of_pfa
       Forcing.compat_iff.mp (Forcing.toRegularOpen_le_iff.mp (hq.trans inf_le_left) q le_rfl)
     have hrt : Forcing.toRegularOpen r ≤ e α t :=
       (Forcing.toRegularOpen.monotone hrr₁).trans hr₁t
-    have hrV : ∀ γ ∈ V.1, Forcing.toRegularOpen r ≤ sSup ((e γ) '' relSlice R t) := fun γ hγV ↦
+    have hrV : ∀ γ ∈ V.val, Forcing.toRegularOpen r ≤ sSup ((e γ) '' relSlice R t) := fun γ hγV ↦
       ((Forcing.toRegularOpen.monotone hrq).trans (hq.trans inf_le_right)).trans
         (sInf_le ⟨γ, hγV, rfl⟩)
-    rcases PaperLib.Topology.Cardinal.mem_open_omegaOne_cases V.2 hαV with
+    rcases PaperLib.Topology.Cardinal.mem_open_omegaOne_cases V.property hαV with
       hmin | ⟨β, hβα, hIoc⟩
     · exact ⟨r, hrr₁.trans hr₁r₀, t, hrt, Or.inl hmin⟩
     · exact ⟨r, hrr₁.trans hr₁r₀, t, hrt,
@@ -467,7 +474,7 @@ private lemma not_exists_separated_omegaOneSeq_of_isCountablyTight {K : Type u}
       · exact closure_mono (image_mono (Ici_subset_Ici.mpr (le_max_left δ₁ δ₂)))
       · exact closure_mono (image_mono (Ici_subset_Ici.mpr (le_max_right δ₁ δ₂)))
   have hne : (⋂₀ ℬK).Nonempty := by
-    refine nonempty_iff_ne_empty.mpr fun hemp ↦ ?_
+    refine ne_empty_iff_nonempty.mp fun hemp ↦ ?_
     exact not_isFreeClosedFilter_of_compactSpace (closedFilterOfBase ℬK)
       (hℬK.isFreeClosedFilter_closedFilterOfBase hemp)
   obtain ⟨z, hz⟩ := hne
@@ -475,14 +482,14 @@ private lemma not_exists_separated_omegaOneSeq_of_isCountablyTight {K : Type u}
     closure_mono (image_subset_range y _) (hz (F δ₀) ⟨δ₀, rfl⟩)
   obtain ⟨B, hBy, hBcnt, hzB⟩ := htight.exists_countable_subset_closure hz_range
   classical
-  choose idx hidx using fun b : B ↦ hBy b.2
+  choose idx hidx using fun b : B ↦ hBy b.property
   have : Countable B := hBcnt.to_subtype
   obtain ⟨β, hβ⟩ := exists_upperBound_omega_one_of_countable (countable_range idx)
   have hB_sub : B ⊆ y '' Set.Iic β := fun b hb ↦
     ⟨idx ⟨b, hb⟩, hβ _ (mem_range_self (⟨b, hb⟩ : ↥B)), hidx ⟨b, hb⟩⟩
   have hzU : z ∈ U β := h_init β (closure_mono hB_sub hzB)
   let β_succ : Set.Iio (Ordinal.omega 1 : Ordinal.{u}) :=
-    ⟨Order.succ β.1, succ_lt_omega_one β⟩
+    ⟨Order.succ β.val, succ_lt_omega_one β⟩
   have hz_tail : z ∈ F β_succ := hz (F β_succ) ⟨β_succ, rfl⟩
   have htail_sub : F β_succ ⊆ (U β)ᶜ := by
     refine closure_minimal ?_ (hU_open β).isClosed_compl
@@ -508,7 +515,7 @@ theorem isClosed_of_isCountablyCompact_of_isCountablyTight_of_pfa
     hpS ((isCompact_iff_compactSpace.mpr hcomp).isClosed.closure_subset hp_cl)
   classical
   choose W U V hW_open hU_open hV_closed hV_nhds htW hclW hdisjUV using fun t : ↥S ↦
-    exists_nested_open_disjoint_closed_nhds (p := p) (x := t.1) fun heq ↦ hpS (heq ▸ t.2)
+    exists_nested_open_disjoint_closed_nhds (p := p) (x := t.val) fun heq ↦ hpS (heq ▸ t.property)
   let ℬ : Set (Set ↥S) :=
     {B : Set ↥S | ∃ M : Set K, IsClosed M ∧ M ∈ 𝓝 p ∧ B = Subtype.val ⁻¹' M}
   have hℬ : IsClosedFilterBase ℬ := by
@@ -520,17 +527,17 @@ theorem isClosed_of_isCountablyCompact_of_isCountablyTight_of_pfa
       rw [← hemp] at hmem
       exact hmem
     · rintro _ ⟨M, hM_cl, -, rfl⟩
-      exact hM_cl.preimage continuous_subtype_val
+      exact hM_cl.preimage continuous_subtypeVal
     · rintro _ ⟨M₁, hM₁_cl, hM₁_nhds, rfl⟩ _ ⟨M₂, hM₂_cl, hM₂_nhds, rfl⟩
       exact ⟨Subtype.val ⁻¹' (M₁ ∩ M₂),
         ⟨M₁ ∩ M₂, hM₁_cl.inter hM₂_cl, Filter.inter_mem hM₁_nhds hM₂_nhds, rfl⟩, Subset.rfl⟩
   have hfree : ⋂₀ ℬ = ∅ := by
     refine eq_empty_iff_forall_notMem.mpr fun t ht ↦ ?_
-    have htU : t.1 ∈ closure (U t) := subset_closure (hclW t (subset_closure (htW t)))
-    have htV : t.1 ∈ V t := ht (Subtype.val ⁻¹' V t) ⟨V t, hV_closed t, hV_nhds t, rfl⟩
+    have htU : t.val ∈ closure (U t) := subset_closure (hclW t (subset_closure (htW t)))
+    have htV : t.val ∈ V t := ht (Subtype.val ⁻¹' V t) ⟨V t, hV_closed t, hV_nhds t, rfl⟩
     exact Set.disjoint_left.mp (hdisjUV t) htU htV
-  let L : Set (↥S × ↥S) := {q | q.2.1 ∈ closure (U q.1)}
-  let R : Set (↥S × ↥S) := {q | q.2.1 ∈ W q.1}
+  let L : Set (↥S × ↥S) := {q | q.2.val ∈ closure (U q.1)}
+  let R : Set (↥S × ↥S) := {q | q.2.val ∈ W q.1}
   have hcl_base : ∀ B ∈ ℬ, IsClosed B := (isClosedFilterBase_iff.mp hℬ).2.2.1
   have hL_small : IsFilterSmallValued (closedFilterOfBase ℬ) L := by
     refine isFilterSmallValued_iff.mpr fun t ↦
@@ -545,9 +552,9 @@ theorem isClosed_of_isCountablyCompact_of_isCountablyTight_of_pfa
       (fun t ↦ subset_closure (hclW t (subset_closure (htW t))))
       (fun t ↦ htW t) hL_small
       (fun t ↦
-        (relSlice_def L t).symm ▸ (isClosed_closure (s := U t)).preimage continuous_subtype_val)
-      (fun t ↦ (relSlice_def R t).symm ▸ (hW_open t).preimage continuous_subtype_val)
-  refine not_exists_separated_omegaOneSeq_of_isCountablyTight htight (fun α ↦ (x α).1)
+        (relSlice_def L t).symm ▸ (isClosed_closure (s := U t)).preimage continuous_subtypeVal)
+      (fun t ↦ (relSlice_def R t).symm ▸ (hW_open t).preimage continuous_subtypeVal)
+  refine not_exists_separated_omegaOneSeq_of_isCountablyTight htight (fun α ↦ (x α).val)
     (fun β ↦ U (x β)) (fun β ↦ hU_open (x β)) (fun β ↦ ?_) (fun β γ hβγ hyU ↦ ?_)
   · refine Subset.trans (closure_mono ?_) (hclW (x β))
     rintro _ ⟨α, hαβ, rfl⟩
@@ -800,7 +807,7 @@ private noncomputable def cantorTree {R : Type u} [TopologicalSpace R]
       let pair := splitClosedGDelta hno (rec β hβα f)
       if f β then pair.2 else pair.1
     else
-      ⋂ β : Set.Iio α, rec β.1 β.2 f
+      ⋂ β : Set.Iio α, rec β.val β.property f
 
 private lemma cantorTree_eq_min {R : Type u} [TopologicalSpace R]
     [CompactSpace R] [T2Space R] (hno : ∀ x : R, ¬ (𝓝 x).IsCountablyGenerated)
@@ -831,7 +838,7 @@ private lemma cantorTree_eq_limit {R : Type u} [TopologicalSpace R]
     {α : (Ordinal.omega 1 : Ordinal.{u}).ToType}
     (hnmin : ¬ ∀ β, ¬ β < α) (hnsucc : ¬ ∃ β, α = Ordinal.omegaOneSucc β)
     (f : (Ordinal.omega 1 : Ordinal.{u}).ToType → Bool) :
-    cantorTree hno α f = ⋂ β : Set.Iio α, cantorTree hno β.1 f := by
+    cantorTree hno α f = ⋂ β : Set.Iio α, cantorTree hno β.val f := by
   rw [cantorTree, WellFounded.fix_eq]
   simp only [ite_eq_right hnmin, dite_eq_right hnsucc]
 
@@ -851,7 +858,7 @@ private lemma cantorTree_congr {R : Type u} [TopologicalSpace R]
         have hβlt : β < Ordinal.omegaOneSucc β := Ordinal.lt_omegaOneSucc β
         rw [h β hβlt, ih β hβlt fun γ hγ ↦ h γ (hγ.trans hβlt)]
       · rw [cantorTree_eq_limit hno hmin hsucc, cantorTree_eq_limit hno hmin hsucc]
-        refine Set.iInter_congr fun β ↦ ih β.1 β.2 fun γ hγ ↦ h γ (hγ.trans β.2)
+        refine Set.iInter_congr fun β ↦ ih β.val β.property fun γ hγ ↦ h γ (hγ.trans β.property)
 
 private lemma cantorTree_props {R : Type u} [TopologicalSpace R]
     [CompactSpace R] [T2Space R] [Nonempty R]
@@ -884,37 +891,38 @@ private lemma cantorTree_props {R : Type u} [TopologicalSpace R]
         · exact hstep_sub.trans (hβ_sub γ (Ordinal.lt_omegaOneSucc_iff.mp hlt))
         · rw [cantorTree_eq_succ]
       · rw [cantorTree_eq_limit hno hmin hsucc]
-        have hsub : ∀ γ, γ ≤ α → (⋂ β : Set.Iio α, cantorTree hno β.1 f) ⊆ cantorTree hno γ f := by
+        have hsub : ∀ γ, γ ≤ α →
+            (⋂ β : Set.Iio α, cantorTree hno β.val f) ⊆ cantorTree hno γ f := by
           intro γ hγα
           rcases lt_or_eq_of_le hγα with hlt | rfl
-          · exact Set.iInter_subset (fun β : Set.Iio α ↦ cantorTree hno β.1 f) ⟨γ, hlt⟩
+          · exact Set.iInter_subset (fun β : Set.Iio α ↦ cantorTree hno β.val f) ⟨γ, hlt⟩
           · rw [cantorTree_eq_limit hno hmin hsucc]
         have hne_Iio : Nonempty (Set.Iio α) := by
           push Not at hmin
           obtain ⟨β, hβ⟩ := hmin
           exact ⟨⟨β, hβ⟩⟩
-        have hdir : Directed (· ⊇ ·) (fun β : Set.Iio α ↦ cantorTree hno β.1 f) := by
+        have hdir : Directed (· ⊇ ·) (fun β : Set.Iio α ↦ cantorTree hno β.val f) := by
           intro β₁ β₂
-          have hmax : max β₁.1 β₂.1 < α := max_lt β₁.2 β₂.2
-          refine ⟨⟨max β₁.1 β₂.1, Set.mem_Iio.mpr hmax⟩, ?_, ?_⟩
-          · exact (ih (max β₁.1 β₂.1) hmax).2 β₁.1 (le_max_left _ _)
-          · exact (ih (max β₁.1 β₂.1) hmax).2 β₂.1 (le_max_right _ _)
-        have hne_inter : (⋂ β : Set.Iio α, cantorTree hno β.1 f).Nonempty :=
+          have hmax : max β₁.val β₂.val < α := max_lt β₁.property β₂.property
+          refine ⟨⟨max β₁.val β₂.val, Set.mem_Iio.mpr hmax⟩, ?_, ?_⟩
+          · exact (ih (max β₁.val β₂.val) hmax).2 β₁.val (le_max_left _ _)
+          · exact (ih (max β₁.val β₂.val) hmax).2 β₂.val (le_max_right _ _)
+        have hne_inter : (⋂ β : Set.Iio α, cantorTree hno β.val f).Nonempty :=
           IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed _ hdir
-            (fun β ↦ (ih β.1 β.2).1.2.1)
-            (fun β ↦ (ih β.1 β.2).1.1.isCompact)
-            (fun β ↦ (ih β.1 β.2).1.1)
-        have hcl_inter : IsClosed (⋂ β : Set.Iio α, cantorTree hno β.1 f) :=
-          isClosed_iInter fun β ↦ (ih β.1 β.2).1.1
+            (fun β ↦ (ih β.val β.property).1.2.1)
+            (fun β ↦ (ih β.val β.property).1.1.isCompact)
+            (fun β ↦ (ih β.val β.property).1.1)
+        have hcl_inter : IsClosed (⋂ β : Set.Iio α, cantorTree hno β.val f) :=
+          isClosed_iInter fun β ↦ (ih β.val β.property).1.1
         have hU_exists : ∀ β : Set.Iio α, ∃ U : ℕ → Set R,
-            (∀ n, IsOpen (U n)) ∧ cantorTree hno β.1 f = ⋂ n, U n :=
-          fun β ↦ (ih β.1 β.2).1.2.2
+            (∀ n, IsOpen (U n)) ∧ cantorTree hno β.val f = ⋂ n, U n :=
+          fun β ↦ (ih β.val β.property).1.2.2
         choose U hUo hUeq using hU_exists
         have _ : Countable (Set.Iio α) := (Ordinal.countable_Iio_omegaOneToType α).to_subtype
         obtain ⟨e, he⟩ := exists_surjective_nat (Set.Iio α × ℕ)
         have hgdelta : ∃ W : ℕ → Set R,
             (∀ k, IsOpen (W k)) ∧
-              (⋂ β : Set.Iio α, cantorTree hno β.1 f) = ⋂ k, W k := by
+              (⋂ β : Set.Iio α, cantorTree hno β.val f) = ⋂ k, W k := by
           refine ⟨fun k ↦ U (e k).1 (e k).2, fun k ↦ hUo (e k).1 (e k).2, ?_⟩
           ext y
           simp only [Set.mem_iInter]
@@ -1088,8 +1096,8 @@ theorem seqCompactSpace_of_isCountablyTight_of_pfa
   have _ : Nonempty ↥L := hL_ne.to_subtype
   obtain ⟨q₀, hq₀_cg⟩ := exists_isCountablyGenerated_nhds_of_isCountablyTight_of_pfa
     hpfa ↥L (isCountablyTight_subtype htight L)
-  let q : K := q₀.1
-  have hqL : q ∈ L := q₀.2
+  let q : K := q₀.val
+  have hqL : q ∈ L := q₀.property
   obtain ⟨U, hUo, hUeq⟩ :=
     isCountablyGenerated_nhds_iff_exists_isOpen_iInter_eq_singleton.mp hq₀_cg
   have hV_ex : ∀ n : ℕ, ∃ V : Set K, IsOpen V ∧ (Subtype.val : ↥L → K) ⁻¹' V = U n :=
@@ -1141,8 +1149,8 @@ theorem seqCompactSpace_of_isCountablyTight_of_pfa
     constructor
     · intro hy
       apply Subtype.ext
-      rcases hY_sub y.2 with hyL | ⟨k, hak⟩
-      · have hyU : (⟨y.1, hyL⟩ : ↥L) ∈ ⋂ n, U n := by
+      rcases hY_sub y.property with hyL | ⟨k, hak⟩
+      · have hyU : (⟨y.val, hyL⟩ : ↥L) ∈ ⋂ n, U n := by
           refine Set.mem_iInter.mpr fun n ↦ ?_
           rw [← hVeq n]
           have h2n := hy (2 * n)
@@ -1166,7 +1174,7 @@ theorem seqCompactSpace_of_isCountablyTight_of_pfa
   have hqY_cg : (𝓝 qY).IsCountablyGenerated :=
     isCountablyGenerated_nhds_iff_exists_isOpen_iInter_eq_singleton.mpr
       ⟨fun m ↦ (Subtype.val : ↥Y → K) ⁻¹' (W m),
-        fun m ↦ (hWo m).preimage continuous_subtype_val, hWqY⟩
+        fun m ↦ (hWo m).preimage continuous_subtypeVal, hWqY⟩
   obtain ⟨B, hB⟩ := Filter.exists_antitone_basis (𝓝 qY)
   have hstep : ∀ k N : ℕ, ∃ n : ℕ, N ≤ n ∧
       (⟨a n, subset_closure (Set.mem_range_self n)⟩ : ↥Y) ∈ B k := fun k N ↦ by
@@ -1196,7 +1204,7 @@ theorem seqCompactSpace_of_isCountablyTight_of_pfa
     intro k _
     exact Filter.eventually_atTop.mpr ⟨k, fun j hkj ↦ hB.antitone hkj (hψ_mem j)⟩
   exact ⟨q, Set.mem_univ q, ψ, hψ_strict,
-    continuous_subtype_val.continuousAt.tendsto.comp htendY⟩
+    continuous_subtypeVal.continuousAt.tendsto.comp htendY⟩
 
 /-- **Balogh's Resolution of the Moore–Mrówka Problem under $\mathrm{PFA}$** (Z. T. Balogh,
 *On compact Hausdorff spaces of countable tightness*, Proc. AMS 105 (1989), no. 3, 755–764

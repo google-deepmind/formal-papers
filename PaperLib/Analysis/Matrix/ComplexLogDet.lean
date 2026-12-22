@@ -50,6 +50,12 @@ formulas, and exact scalar gain optimization for sequential rank-one covariance 
   `Matrix.antitone_sblRankOneGain_opt_one`.
 - **Witnesses (`ComplexLogDetWitnesses`)**:
   `Matrix.complexLogDet_tangent_finTwo_witness`, `Matrix.schur_fromBlocks_finTwo_witness`.
+
+## References
+
+* Rohan R. Pote, Bhaskar D. Rao, *Maximum Likelihood-based Gridless DoA Estimation Using
+  Structured Covariance Matrix Recovery and SBL with Grid Refinement*, arXiv:2210.03266 (2022)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -4,6 +4,7 @@ public import PaperLib.Probability.Concentration.Bennett
 public import PaperLib.Probability.Concentration.BoundedDifferences
 public import PaperLib.Probability.LogSobolev.Entropy
 
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -22,10 +23,10 @@ inequality without rational integration.
    coordinatewise infimum `sInf (f '' {y | ∀ j, j ≠ i → y j = x j})` for nonnegative
    `1`-bounded-differences `r`-lower-certifiable functions, and the exponential entropy bound
    `(Measure.pi μ).entropy (fun x ↦ exp (-λ * f x)) ≤ r * bennettPhi λ * ∫ x, f x * exp (-λ * f x)`.
-3. **Analytic Bennett upper bound and McDiarmid–Reed ODE integration**:
-   three-fold derivative bound `bennettPhi u ≤ u ^ 2 / (2 * (1 - u / 3))` on `[0, 3)`, and
+3. **McDiarmid–Reed ODE integration**:
    exponential-moment bound `log ∫ exp (λ * (∫ f - f)) ≤ r * (∫ f) * λ ^ 2 / (2 * (1 - λ / 3))`
-   via monotonicity of `s ↦ log (-(log ∫ exp (-s * f)) / s) + C * s`.
+   via `Real.exp_le_one_add_add_sq_div_of_le` and monotonicity of
+   `s ↦ log (-(log ∫ exp (-s * f)) / s) + C * s`.
 4. **McDiarmid–Reed lower-tail Bernstein inequalities**:
    general `Measure.pi μ` lower-tail bounds (covering `t = 0`, `∫ f < t`, and `r = 0`),
    automatic `[∀ i, Countable (α i)]` product bounds, `iIndepFun` random-variable versions for
@@ -46,7 +47,6 @@ inequality without rational integration.
   `ProbabilityTheory.IsLowerCertifiable.comp_measurableEquiv_piCongrLeft`,
   `ProbabilityTheory.IsLowerCertifiable.of_update`
 * `ProbabilityTheory.IsLowerCertifiable.entropy_exp_neg_mul_le`,
-  `ProbabilityTheory.bennettPhi_le_sq_div_two_mul_one_sub_div_three`,
   `ProbabilityTheory.IsLowerCertifiable.log_integral_exp_mul_integral_sub_le`
 * `ProbabilityTheory.IsLowerCertifiable.measureReal_le_integral_sub_le`,
   `ProbabilityTheory.IsLowerCertifiable.measureReal_lt_integral_sub_le`,
@@ -354,18 +354,18 @@ theorem IsLowerCertifiable.entropy_exp_neg_mul_le
       rw [Real.norm_of_nonneg (mul_nonneg (Real.exp_nonneg _) (hΔ_nn i x))]
       exact (mul_le_mul (hg_le_one x) (hΔ_le i x) (hΔ_nn i x) zero_le_one).trans_eq (one_mul 1))
   have hslice_le : ∀ i,
-      ∫ x, (μ i).entropy (fun y ↦ g (Function.update x i y)) ∂P ≤
+      ∫ x, TauCeti.entropyAlong μ g i x ∂P ≤
         bennettPhi lam * ∫ x, g x * Δ i x ∂P := by
     intro i
     let H : (∀ j, α j) × α i → ℝ :=
       fun p ↦ g (Function.update p.1 i p.2) * Δ i (Function.update p.1 i p.2)
     have hmp := TauCeti.measurePreserving_update_prod_pi μ i
     have hH_int : Integrable H (P.prod (μ i)) := hmp.integrable_comp_of_integrable (hterm_int i)
-    have hlhs_int := Measure.integrable_entropy_update_pi μ
-      (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int i
-    have hpt : ∀ x, (μ i).entropy (fun y ↦ g (Function.update x i y)) ≤
+    have hlhs_int := TauCeti.integrable_entropyAlong μ hg_meas.aestronglyMeasurable hglog_int i
+    have hpt : ∀ x, TauCeti.entropyAlong μ g i x ≤
         bennettPhi lam * ∫ y, H (x, y) ∂μ i := by
       intro x
+      rw [TauCeti.entropyAlong_def]
       obtain ⟨hgy_int, hgylog_int⟩ := integrable_exp_neg_and_mul_log_selfBounding (μ i) hlam
         (hf_meas.comp (measurable_update x))
         (fun y ↦ hf_nn (Function.update x i y))
@@ -406,7 +406,7 @@ theorem IsLowerCertifiable.entropy_exp_neg_mul_le
       rw [← integral_prod _ hH_int]
       exact hmp.hasLaw.integral_comp (hterm_int i).aestronglyMeasurable
     calc
-      ∫ x, (μ i).entropy (fun y ↦ g (Function.update x i y)) ∂P
+      ∫ x, TauCeti.entropyAlong μ g i x ∂P
         ≤ ∫ x, bennettPhi lam * (∫ y, H (x, y) ∂μ i) ∂P :=
             integral_mono hlhs_int (hH_int.integral_prod_left.const_mul _) hpt
       _ = bennettPhi lam * ∫ x, g x * Δ i x ∂P := by
@@ -421,8 +421,9 @@ theorem IsLowerCertifiable.entropy_exp_neg_mul_le
     integrable_finsetSum _ fun i _ ↦ hterm_int i
   calc
     P.entropy g
-      ≤ ∑ i : ι, ∫ x, (μ i).entropy (fun y ↦ g (Function.update x i y)) ∂P :=
-          Measure.entropy_pi_le μ (fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int
+      ≤ ∑ i : ι, ∫ x, TauCeti.entropyAlong μ g i x ∂P :=
+          TauCeti.entropy_pi_le_sum_integral μ (ae_of_all _ fun _ ↦ (Real.exp_pos _).le)
+            hg_meas.aestronglyMeasurable hglog_int
     _ ≤ ∑ i : ι, bennettPhi lam * ∫ x, g x * Δ i x ∂P :=
           Finset.sum_le_sum fun i _ ↦ hslice_le i
     _ = bennettPhi lam * ∫ x, ∑ i : ι, g x * Δ i x ∂P := by
@@ -442,94 +443,9 @@ theorem IsLowerCertifiable.entropy_exp_neg_mul_le
 
 end SelfBoundingEntropy
 
-/-! ### 3. Analytic Bennett Upper Bound and McDiarmid–Reed ODE Integration -/
+/-! ### 3. McDiarmid–Reed ODE Integration -/
 
 section BennettBoundAndODE
-
-/-- Rational upper bound on `bennettPhi` on `[0, 3)`: for `0 ≤ u < 3`,
-`bennettPhi u ≤ u ^ 2 / (2 * (1 - u / 3))`. -/
-theorem bennettPhi_le_sq_div_two_mul_one_sub_div_three {u : ℝ} (hu0 : 0 ≤ u) (hu3 : u < 3) :
-    bennettPhi u ≤ u ^ 2 / (2 * (1 - u / 3)) := by
-  let h : ℝ → ℝ := fun x ↦ x ^ 2 / 2 - (1 - x / 3) * bennettPhi x
-  let h1 : ℝ → ℝ := fun x ↦ (1 / 3 : ℝ) * x + 2 / 3 - (2 / 3 - x / 3) * Real.exp x
-  let h2 : ℝ → ℝ := fun x ↦ (1 / 3 : ℝ) - (1 / 3 - x / 3) * Real.exp x
-  let h3 : ℝ → ℝ := fun x ↦ (1 / 3 : ℝ) * x * Real.exp x
-  have hphi_d : ∀ x : ℝ, HasDerivAt bennettPhi (Real.exp x - 1) x := by
-    intro x
-    have hfn : bennettPhi = fun t : ℝ ↦ Real.exp t - 1 - t := funext bennettPhi_def
-    rw [hfn]
-    exact (((Real.hasDerivAt_exp x).sub_const 1).fun_sub (hasDerivAt_id x))
-  have hh_d : ∀ x : ℝ, HasDerivAt h (h1 x) x := by
-    intro x
-    have hsq : HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2) x x := by
-      simpa using (((hasDerivAt_id x).pow 2).div_const 2)
-    have hlin : HasDerivAt (fun t : ℝ ↦ 1 - t / 3) (-(1 / 3 : ℝ)) x := by
-      simpa using ((hasDerivAt_id x).div_const 3).const_sub (1 : ℝ)
-    have hprod := hlin.mul (hphi_d x)
-    have hsub := hsq.fun_sub hprod
-    refine hsub.congr_deriv ?_
-    rw [bennettPhi_def]
-    dsimp only [h1]
-    ring
-  have hh1_d : ∀ x : ℝ, HasDerivAt h1 (h2 x) x := by
-    intro x
-    have ha : HasDerivAt (fun t : ℝ ↦ (1 / 3 : ℝ) * t + 2 / 3) (1 / 3) x := by
-      simpa using (((hasDerivAt_id x).const_mul (1 / 3 : ℝ)).add_const (2 / 3 : ℝ))
-    have hb1 : HasDerivAt (fun t : ℝ ↦ (2 / 3 : ℝ) - t / 3) (-(1 / 3 : ℝ)) x := by
-      simpa using ((hasDerivAt_id x).div_const 3).const_sub (2 / 3 : ℝ)
-    have hprod := hb1.mul (Real.hasDerivAt_exp x)
-    refine (ha.fun_sub hprod).congr_deriv ?_
-    dsimp only [h2]
-    ring
-  have hh2_d : ∀ x : ℝ, HasDerivAt h2 (h3 x) x := by
-    intro x
-    have hc1 : HasDerivAt (fun t : ℝ ↦ (1 / 3 : ℝ) - t / 3) (-(1 / 3 : ℝ)) x := by
-      simpa using ((hasDerivAt_id x).div_const 3).const_sub (1 / 3 : ℝ)
-    have hprod := hc1.mul (Real.hasDerivAt_exp x)
-    exact (hprod.const_sub (1 / 3 : ℝ)).congr_deriv (by dsimp only [h3]; ring)
-  have hh2_mono : MonotoneOn h2 (Ici 0) :=
-    monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (fun x _ ↦ (hh2_d x).continuousAt.continuousWithinAt)
-      (fun x _ ↦ (hh2_d x).differentiableAt.differentiableWithinAt)
-      fun x hx ↦ by
-        rw [(hh2_d x).deriv]
-        have hx0 : 0 ≤ x := (interior_subset hx : 0 ≤ x)
-        dsimp only [h3]
-        positivity
-  have hh1_mono : MonotoneOn h1 (Ici 0) :=
-    monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (fun x _ ↦ (hh1_d x).continuousAt.continuousWithinAt)
-      (fun x _ ↦ (hh1_d x).differentiableAt.differentiableWithinAt)
-      fun x hx ↦ by
-        rw [(hh1_d x).deriv]
-        have hx0 : 0 ≤ x := (interior_subset hx : 0 ≤ x)
-        have h0 := hh2_mono (le_rfl : (0 : ℝ) ∈ Ici 0) hx0 hx0
-        have hz : (0 : ℝ) ≤ h2 0 := by
-          dsimp only [h2]
-          norm_num
-        exact hz.trans h0
-  have hh_mono : MonotoneOn h (Ici 0) :=
-    monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      (fun x _ ↦ (hh_d x).continuousAt.continuousWithinAt)
-      (fun x _ ↦ (hh_d x).differentiableAt.differentiableWithinAt)
-      fun x hx ↦ by
-        rw [(hh_d x).deriv]
-        have hx0 : 0 ≤ x := (interior_subset hx : 0 ≤ x)
-        have h0 := hh1_mono (le_rfl : (0 : ℝ) ∈ Ici 0) hx0 hx0
-        have hz : h1 0 = 0 := by
-          dsimp only [h1]
-          norm_num
-        rwa [hz] at h0
-  have hhu : 0 ≤ h u := by
-    have h0 := hh_mono (le_rfl : (0 : ℝ) ∈ Ici 0) hu0 hu0
-    have hz : h 0 = 0 := by
-      dsimp only [h]
-      simp
-    rwa [hz] at h0
-  have hden : 0 < 2 * (1 - u / 3) := by linarith
-  rw [le_div_iff₀ hden]
-  dsimp only [h] at hhu
-  linarith
 
 private lemma integral_exp_neg_pos_lt_one {Ω : Type*} [MeasurableSpace Ω]
     (P : Measure Ω) [IsProbabilityMeasure P] {f : Ω → ℝ} {M : ℝ}
@@ -651,7 +567,7 @@ private lemma neg_log_integral_exp_neg_div_props {Ω : Type*} [MeasurableSpace �
     obtain ⟨hg_int, hglog_int⟩ :=
       integrable_exp_neg_and_mul_log_selfBounding P hs0.le hf_meas hf_nn hf_le
     have hent_nn : 0 ≤ P.entropy (fun x ↦ Real.exp (-s * f x)) :=
-      Measure.entropy_nonneg (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int
+      P.entropy_nonneg (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) hg_int hglog_int
     rw [entropy_exp_neg_eq_sub P f s] at hent_nn
     set I : ℝ := ∫ x, f x * Real.exp (-s * f x) ∂P
     have hneg : s * I ≤ -(φ s * Real.log (φ s)) := by linarith
@@ -697,13 +613,12 @@ private lemma log_integral_exp_mul_integral_sub_le_of_mean_pos
     intro s hs
     rw [(hk_d s hs).deriv]
     have hs0 : 0 < s := hs.1
-    have hs3 : s < 3 := hs.2.trans_lt hlam3
     have hφs : 0 < φ s := hφ_pos_all s
     have hgs : 0 < g s := hg_pos hs0
     have hent_le := hcert.entropy_exp_neg_mul_le μ hf_meas hf_nn hbd hinf_meas hs0.le
-    have hphi_le : bennettPhi s ≤ s ^ 2 / (2 * (1 - lam / 3)) :=
-      (bennettPhi_le_sq_div_two_mul_one_sub_div_three hs0.le hs3).trans
-        (div_le_div_of_nonneg_left (sq_nonneg s) (by linarith) (by linarith [hs.2]))
+    have hphi_le : bennettPhi s ≤ s ^ 2 / (2 * (1 - lam / 3)) := by
+      rw [bennettPhi_def]
+      linarith [Real.exp_le_one_add_add_sq_div_of_le hs.2 hlam0.le hlam3]
     have hent_le2 : P.entropy (fun x ↦ Real.exp (-s * f x)) ≤ C * (s ^ 2 * φ s * g s) := by
       calc
         P.entropy (fun x ↦ Real.exp (-s * f x))

@@ -80,6 +80,11 @@ expansions and quantitative lattice local central limit theorems:
   `ProbabilityTheory.clog_charFun_sub_sum_isLittleO`.
 * `ProbabilityTheory.isMaximalLatticeSpan_rademacherMeasure`,
   `ProbabilityTheory.rademacherMeasure_lattice_witness`.
+
+## References
+
+* Zhen Fu, Jiange Li, *Central limit theorem in Rényi divergence for lattice random variables*,
+  arXiv:2608.16144 (2026) (source licensed under CC0 1.0).
 -/
 
 public section
@@ -736,9 +741,9 @@ noncomputable def measureMomentCumulant (μ : Measure ℝ) : ℕ → ℝ
   | n + 1 =>
     moment id (n + 1) μ -
       ∑ k ∈ (Finset.range n).attach,
-        (n.choose k.1 : ℝ) * moment id (n - k.1) μ * measureMomentCumulant μ (k.1 + 1)
+        (n.choose k.val : ℝ) * moment id (n - k.val) μ * measureMomentCumulant μ (k.val + 1)
 termination_by n => n
-decreasing_by exact Nat.succ_lt_succ (Finset.mem_range.mp k.2)
+decreasing_by exact Nat.succ_lt_succ (Finset.mem_range.mp k.property)
 
 /-- The zeroth moment cumulant vanishes identically. -/
 @[simp]

@@ -211,19 +211,19 @@ theorem isDiagTwoForm_kahler_of_unitary (hσ : σ.IsKahlerForm E) {n : ℕ}
       let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
       OrthonormalBasis (Fin n) ℂ (TangentSpace 𝓘(ℝ, E) x)) :
     let _ := kahlerRiemannianBundle hσ
-    IsDiagTwoForm (realOrthonormalBasisOfUnitary hσ hn x e) (σ.1 x) (fun _ ↦ 1) := by
+    IsDiagTwoForm (realOrthonormalBasisOfUnitary hσ hn x e) (σ.val x) (fun _ ↦ 1) := by
   let _ := kahlerRiemannianBundle hσ
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
   set b := realOrthonormalBasisOfUnitary hσ hn x e
   have hb0 (i : Fin n) : b (i, 0) = e i := realOrthonormalBasisOfUnitary_zero hσ hn x e i
   have hb1 (i : Fin n) : b (i, 1) = J x (e i) := realOrthonormalBasisOfUnitary_one hσ hn x e i
-  have hinner (u v : TangentSpace 𝓘(ℝ, E) x) : σ.1 x ![u, J x v] = inner ℝ u v := by
+  have hinner (u v : TangentSpace 𝓘(ℝ, E) x) : σ.val x ![u, J x v] = inner ℝ u v := by
     rw [← SmoothBundleForm.eval₂_apply]
     exact (hσ.toContMDiffRiemannianMetric_inner x u v).symm
   have horth := orthonormal_iff_ite.mp b.orthonormal
-  have h00 (i j : Fin n) : σ.1 x ![b (i, 0), b (j, 0)] = 0 := by
+  have h00 (i j : Fin n) : σ.val x ![b (i, 0), b (j, 0)] = 0 := by
     have hJ : -(J x (b (j, 1))) = b (j, 0) := by rw [hb1, hb0, J.apply_apply, neg_neg]
-    have h1 : σ.1 x ![b (i, 0), b (j, 0)] = -σ.1 x ![b (i, 0), J x (b (j, 1))] := by
+    have h1 : σ.val x ![b (i, 0), b (j, 0)] = -σ.val x ![b (i, 0), J x (b (j, 1))] := by
       rw [← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply, ← hJ]
       exact SmoothBundleForm.eval₂_neg_right σ x _ _
     rw [h1, hinner, horth (i, 0) (j, 1)]; simp
@@ -257,7 +257,7 @@ theorem orientation_interleave_of_unitary (hσ : σ.IsKahlerForm E) {n : ℕ}
     rw [OrthonormalBasis.coe_toBasis]; exact coe_reindex_interleave b
   rw [← hσ.tames.volumeOrientation_eq_complexManifoldOrientation hn,
     hσ.isNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff hnR bInt.toBasis, hcoe,
-    SmoothTwoForm.volumeForm_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+    SmoothTwoForm.volumeForm_apply, smul_apply, smul_eq_mul,
     wedgePow_apply_interleave_of_isDiag b (isDiagTwoForm_kahler_of_unitary hσ hn x e)]
   have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   simp [hfac]
@@ -268,7 +268,7 @@ theorem kahler_volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahlerForm E) {n :
     (hn : Module.finrank ℂ E = n) :
     let _ := kahlerRiemannianBundle hσ
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
-    (σ.volumeForm n).1 =
+    (σ.volumeForm n).val =
       riemannianVolumeForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))) := by
   let _ := kahlerRiemannianBundle hσ
@@ -284,14 +284,14 @@ theorem kahler_volumeForm_eq_riemannianVolumeForm (hσ : σ.IsKahlerForm E) {n :
   set bInt := b.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2)))
   have hor : bInt.toBasis.orientation = o.orientationAt x :=
     orientation_interleave_of_unitary hσ hn x e
-  have hval : (σ.volumeForm n).1 x bInt = riemannianVolumeForm o x bInt := by
+  have hval : (σ.volumeForm n).val x bInt = riemannianVolumeForm o x bInt := by
     rw [riemannianVolumeForm_apply_orthonormal o x bInt hor, coe_reindex_interleave b,
-      SmoothTwoForm.volumeForm_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+      SmoothTwoForm.volumeForm_apply, smul_apply, smul_eq_mul,
       wedgePow_apply_interleave_of_isDiag b (isDiagTwoForm_kahler_of_unitary hσ hn x e)]
     have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
     simp [hfac]
-  have h0 : ((σ.volumeForm n).1 x - riemannianVolumeForm o x) bInt.toBasis = 0 := by
-    simp only [ContinuousAlternatingMap.sub_apply, OrthonormalBasis.coe_toBasis, hval, sub_self]
+  have h0 : ((σ.volumeForm n).val x - riemannianVolumeForm o x) bInt.toBasis = 0 := by
+    simp only [sub_apply, OrthonormalBasis.coe_toBasis, hval, sub_self]
   exact sub_eq_zero.mp ((ContinuousAlternatingMap.map_basis_eq_zero_iff _ bInt.toBasis).mp h0)
 
 /-- Integrating `f • (σ^n / n!)` as a top form on a compact Kähler manifold equals the Bochner
@@ -306,7 +306,7 @@ theorem integralTopForm_funSMul_volumeForm_eq_integral [CompactSpace M]
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ f (σ.volumeForm n)).1 =
+        (SmoothForm.funSMulₗ f (σ.volumeForm n)).val =
       ∫ x, f x ∂riemannianVolume 𝓘(ℝ, E) M := by
   let _ := kahlerRiemannianBundle hσ
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -318,14 +318,15 @@ theorem integralTopForm_funSMul_volumeForm_eq_integral [CompactSpace M]
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have : IsManifold 𝓘(ℝ, E) 1 M := IsManifold.of_le (m := 1) (n := ∞) (by simp)
   set o := (complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn))
-  have hfun : (SmoothForm.funSMulₗ f (σ.volumeForm n)).1 =
+  have hfun : (SmoothForm.funSMulₗ f (σ.volumeForm n)).val =
       fun x ↦ f x • riemannianVolumeForm o x := by
     funext x
     rw [SmoothForm.coe_funSMulₗ]
-    change f x • (σ.volumeForm n).1 x = f x • riemannianVolumeForm o x
+    change f x • (σ.volumeForm n).val x = f x • riemannianVolumeForm o x
     rw [kahler_volumeForm_eq_riemannianVolumeForm hσ hn]
   rw [hfun]
-  exact integralTopForm_smul_riemannianVolumeForm_eq_integral o f.contMDiff.continuous
+  exact integralTopForm_smul_riemannianVolumeForm o f.contMDiff.continuous
+    (HasCompactSupport.of_compactSpace _)
 
 /-- Integrating `f • σ^n` as a top form on a compact Kähler manifold equals `n! * ∫ f dVol_g`. -/
 theorem integralTopForm_funSMul_wedgePow_eq_factorial_mul_integral [CompactSpace M]
@@ -338,7 +339,7 @@ theorem integralTopForm_funSMul_wedgePow_eq_factorial_mul_integral [CompactSpace
       IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     integralTopForm ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (SmoothForm.funSMulₗ f (σ.wedgePow n)).1 =
+        (SmoothForm.funSMulₗ f (σ.wedgePow n)).val =
       (n.factorial : ℝ) * ∫ x, f x ∂riemannianVolume 𝓘(ℝ, E) M := by
   let _ := kahlerRiemannianBundle hσ
   let _ : IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x) :=
@@ -347,13 +348,13 @@ theorem integralTopForm_funSMul_wedgePow_eq_factorial_mul_integral [CompactSpace
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, E)) (n := ∞)
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have hfac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have heq : (SmoothForm.funSMulₗ f (σ.wedgePow n)).1 =
-      (n.factorial : ℝ) • (SmoothForm.funSMulₗ f (σ.volumeForm n)).1 := by
+  have heq : (SmoothForm.funSMulₗ f (σ.wedgePow n)).val =
+      (n.factorial : ℝ) • (SmoothForm.funSMulₗ f (σ.volumeForm n)).val := by
     funext x
     simp only [SmoothForm.coe_funSMulₗ, Pi.smul_apply, SmoothTwoForm.volumeForm_apply,
       SmoothForm.wedgePow_apply]
-    change f x • (σ.1 x).wedgePow n =
-      (n.factorial : ℝ) • (f x • (n.factorial : ℝ)⁻¹ • (σ.1 x).wedgePow n)
+    change f x • (σ.val x).wedgePow n =
+      (n.factorial : ℝ) • (f x • (n.factorial : ℝ)⁻¹ • (σ.val x).wedgePow n)
     rw [smul_smul, smul_smul, mul_comm (n.factorial : ℝ), mul_assoc, mul_inv_cancel₀ hfac, mul_one]
   rw [heq, integralTopForm_smul, integralTopForm_funSMul_volumeForm_eq_integral hσ hn f]
 
@@ -376,8 +377,8 @@ theorem exists_unitaryBasis_isDiag (hσ : σ.IsKahlerForm E) {n : ℕ}
     let _ := kahlerRiemannianBundle hσ
     ∃ (b : OrthonormalBasis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)) (lam : Fin n → ℝ),
       (∀ i, b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0))) ∧
-      IsDiagTwoForm b.toBasis (σ.1 x) (fun _ ↦ 1) ∧
-      IsDiagTwoForm b.toBasis (α.1 x) lam ∧
+      IsDiagTwoForm b.toBasis (σ.val x) (fun _ ↦ 1) ∧
+      IsDiagTwoForm b.toBasis (α.val x) lam ∧
       (b.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2)))).toBasis.orientation =
         ((complexManifoldOrientation E M).reindex
           (finCongr (congrArg (2 * ·) hn))).orientationAt x := by
@@ -468,7 +469,7 @@ theorem exists_unitaryBasis_isDiag (hσ : σ.IsKahlerForm E) {n : ℕ}
   have hb0 (i : Fin n) : b (i, 0) = e i := realOrthonormalBasisOfUnitary_zero hσ hn x e i
   have hb1 (i : Fin n) : b (i, 1) = J x (e i) := realOrthonormalBasisOfUnitary_one hσ hn x e i
   have horth := orthonormal_iff_ite.mp b.orthonormal
-  have hα00 (i j : Fin n) : α.1 x ![b (i, 0), b (j, 0)] = 0 := by
+  have hα00 (i j : Fin n) : α.val x ![b (i, 0), b (j, 0)] = 0 := by
     have hJ : -(J x (b (j, 1))) = b (j, 0) := by rw [hb1, hb0, J.apply_apply, neg_neg]
     rw [← SmoothBundleForm.eval₂_apply, ← hJ, SmoothBundleForm.eval₂_neg_right, ← hT_inner,
       hb0 i, heig i, real_inner_smul_left, ← hb0 i, horth (i, 0) (j, 1)]
@@ -529,7 +530,7 @@ def kahlerTrace (hσ : σ.IsKahlerForm E) (α : SmoothTwoForm 𝓘(ℝ, E) M) (x
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
   have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, E) x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace 𝓘(ℝ, E)) x
-  (2⁻¹ : ℝ) * bilinFormTrace (twoFormJBiLinear α x)
+  (2⁻¹ : ℝ) * LinearMap.BilinMap.metricTrace (twoFormJBiLinear α x)
 
 @[simp]
 theorem kahlerTrace_zero (hσ : σ.IsKahlerForm E) (x : M) :
@@ -596,7 +597,8 @@ theorem kahlerTrace_eq_sum_unitary (hσ : σ.IsKahlerForm E) {n : ℕ}
   have : FiniteDimensional ℝ (TangentSpace 𝓘(ℝ, E) x) :=
     VectorBundle.finiteDimensional ℝ E (TangentSpace 𝓘(ℝ, E)) x
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
-  rw [kahlerTrace, bilinFormTrace_eq_sum (twoFormJBiLinear α x) b, Fintype.sum_prod_type]
+  simp only [kahlerTrace]
+  rw [LinearMap.BilinMap.metricTrace_eq_sum (twoFormJBiLinear α x) b, Fintype.sum_prod_type]
   have hpair (i : Fin n) :
       ∑ a : Fin 2, twoFormJBiLinear α x (b (i, a)) (b (i, a)) =
         2 * α.eval₂ x (b (i, 0)) (b (i, 1)) := by
@@ -679,10 +681,11 @@ theorem contMDiff_kahlerTrace (hσ : σ.IsKahlerForm E) (α : SmoothTwoForm 𝓘
     rw [TauCeti.Manifold.basisAt_apply, Riemannian.Tensor.chartLocalFrame_eq_symmL]
   have hgram : Matrix.gram ℝ by_ = Riemannian.Tensor.chartGramMatrix (I := 𝓘(ℝ, E)) x₀ y := by
     ext i j; simp [Matrix.gram_apply, Riemannian.Tensor.chartGramMatrix_apply, hby]
-  rw [kahlerTrace, bilinFormTrace_eq_sum_inv_gram (twoFormJBiLinear α y) by_, hgram]
+  simp only [kahlerTrace]
+  rw [LinearMap.BilinMap.metricTrace_eq_sum_inv_gram (twoFormJBiLinear α y) by_, hgram]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← Riemannian.Tensor.chartInvGramMatrix_def, twoFormJBiLinear_apply, hby, hby]
+  rw [smul_eq_mul, ← Riemannian.Tensor.chartInvGramMatrix_def, twoFormJBiLinear_apply, hby, hby]
 
 /-- Pointwise top-form ratio of `α ∧ σ^m` against the Kähler Riemannian volume form in complex
 dimension `m + 1`: `topFormRatio o (α ∧ σ^m) x = m! * kahlerTrace hσ α x`. -/
@@ -693,7 +696,7 @@ theorem topFormRatio_wedge_wedgePow_eq (hσ : σ.IsKahlerForm E) {m : ℕ}
     have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
     topFormRatio ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hm)))
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-          (by omega : 2 + 2 * m = 2 * (m + 1)) (SmoothForm.wedge α (σ.wedgePow m))).1 x =
+          (by omega : 2 + 2 * m = 2 * (m + 1)) (SmoothForm.wedge α (σ.wedgePow m))).val x =
       (m.factorial : ℝ) * kahlerTrace hσ α x := by
   let _ := kahlerRiemannianBundle hσ
   have : FiniteDimensional ℝ E := FiniteDimensional.trans ℝ ℂ E
@@ -706,7 +709,7 @@ theorem topFormRatio_wedge_wedgePow_eq (hσ : σ.IsKahlerForm E) {m : ℕ}
   rw [topFormRatio_eq_apply_of_orthonormal o _ x bInt hor, coe_reindex_interleave b,
     SmoothForm.cast_apply, SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
     SmoothForm.wedgePow_apply, ← OrthonormalBasis.coe_toBasis,
-    pairedWedge_wedgePow_apply_interleave_of_isDiag b.toBasis (α.1 x) hσdiag,
+    pairedWedge_wedgePow_apply_interleave_of_isDiag b.toBasis (α.val x) hσdiag,
     kahlerTrace_eq_sum_unitary hσ hα x b hbJ]
   simp only [Finset.prod_const_one, mul_one, OrthonormalBasis.coe_toBasis,
     SmoothBundleForm.eval₂_apply]
@@ -759,18 +762,18 @@ theorem realIDelDelBar_eval₂_J (hσ : σ.IsKahlerForm E) (φ : C^∞⟮𝓘(�
     exact sub_eq_zero.mp h0
   have hφ2 : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x := (φ.contMDiff.of_le (by simp)).contMDiffAt
   have h_ext : (realIDelDelBar E φ).eval₂ x (U x) (JV x) =
-      mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).1 y ![JV y]) x (U x) -
-        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).1 y ![U y]) x (JV x) -
-        (realHalfDC E φ).1 x ![VectorField.mlieBracket 𝓘(ℝ, E) U JV x] := by
+      mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).val y ![JV y]) x (U x) -
+        mvfderiv 𝓘(ℝ, E) (fun y ↦ (realHalfDC E φ).val y ![U y]) x (JV x) -
+        (realHalfDC E φ).val x ![VectorField.mlieBracket 𝓘(ℝ, E) U JV x] := by
     rw [SmoothBundleForm.eval₂_apply, coe_realIDelDelBar]
     exact SmoothForm.mextDeriv_apply_one hU hJV
-  have h1_fun : (fun y ↦ (realHalfDC E φ).1 y ![JV y]) =
+  have h1_fun : (fun y ↦ (realHalfDC E φ).val y ![JV y]) =
       (2⁻¹ : ℝ) • fun y ↦ mvfderiv 𝓘(ℝ, E) φ y (V y) := by
     funext y
     rw [realHalfDC_apply, Pi.smul_apply, smul_eq_mul]
     change -(2⁻¹ : ℝ) * mvfderiv 𝓘(ℝ, E) φ y (J y (J y (V y))) = _
     rw [J.apply_apply, map_neg]; ring
-  have h2_fun : (fun y ↦ (realHalfDC E φ).1 y ![U y]) =
+  have h2_fun : (fun y ↦ (realHalfDC E φ).val y ![U y]) =
       (-(2⁻¹ : ℝ)) • fun y ↦ mvfderiv 𝓘(ℝ, E) φ y (JU y) := by
     funext y; rw [realHalfDC_apply, Pi.smul_apply, smul_eq_mul]
   have htors := (leviCivitaConnection 𝓘(ℝ, E) M).torsion_apply hU hJV
@@ -790,7 +793,7 @@ theorem realIDelDelBar_eval₂_J (hσ : σ.IsKahlerForm E) (φ : C^∞⟮𝓘(�
     change J x (leviCivitaConnection 𝓘(ℝ, E) M JV x (U x)) -
       J x (leviCivitaConnection 𝓘(ℝ, E) M U x (JV x)) = _
     rw [hlevJ hV (U x), J.apply_apply, ← hlevJ hU (JV x)]
-  have h3 : (realHalfDC E φ).1 x ![VectorField.mlieBracket 𝓘(ℝ, E) U JV x] =
+  have h3 : (realHalfDC E φ).val x ![VectorField.mlieBracket 𝓘(ℝ, E) U JV x] =
       (2⁻¹ : ℝ) * (mvfderiv 𝓘(ℝ, E) φ x (leviCivitaConnection 𝓘(ℝ, E) M V x (U x)) +
         mvfderiv 𝓘(ℝ, E) φ x (leviCivitaConnection 𝓘(ℝ, E) M JU x (JV x))) := by
     rw [realHalfDC_apply, hJbrack, map_sub, map_neg]; ring
@@ -857,7 +860,7 @@ variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensi
 private lemma integralTopForm_eq_zero_of_exact_succ [CompactSpace M] [T2Space M] {k : ℕ}
     (o : Manifold.Orientation 𝓘(ℝ, E) M (Fin (k + 1))) {α : SmoothForm 𝓘(ℝ, E) M ℝ (k + 1)}
     (hα : α ∈ exactForms 𝓘(ℝ, E) M (k + 1)) :
-    integralTopForm o α.1 = 0 := by
+    integralTopForm o α.val = 0 := by
   rw [exactForms_succ, LinearMap.mem_range] at hα
   obtain ⟨θ, rfl⟩ := hα
   rw [mextDerivₗ_apply]
@@ -867,7 +870,7 @@ private lemma integralTopForm_eq_zero_of_exact_succ [CompactSpace M] [T2Space M]
 omit [FiniteDimensional ℂ E] in
 private lemma eval₂_eq_zero_of_isDiag_zero {n : ℕ} {β : SmoothTwoForm 𝓘(ℝ, E) M} {x : M}
     {b : Module.Basis (Fin n × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x)} {lam : Fin n → ℝ}
-    (hβ : IsDiagTwoForm b (β.1 x) lam) (hlam : ∀ i, lam i = 0)
+    (hβ : IsDiagTwoForm b (β.val x) lam) (hlam : ∀ i, lam i = 0)
     (v w : TangentSpace 𝓘(ℝ, E) x) : β.eval₂ x v w = 0 := by
   have hB : ∀ p q : Fin n × Fin 2, β.eval₂ x (b p) (b q) = 0 := by
     rintro ⟨i, a⟩ ⟨j, c⟩
@@ -922,7 +925,7 @@ theorem exists_realIDelDelBar_eq_of_mem_exactForms [T2Space M] [CompactSpace M] 
           ((mem_closedForms 𝓘(ℝ, E) σ).mpr (σ.isClosed_def.mp hσ.isClosed)) m))
     have hint_zero : integralTopForm o
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-          (by omega : 2 + 2 * m = 2 * (m + 1)) (SmoothForm.wedge α (σ.wedgePow m))).1 = 0 :=
+          (by omega : 2 + 2 * m = 2 * (m + 1)) (SmoothForm.wedge α (σ.wedgePow m))).val = 0 :=
       integralTopForm_eq_zero_of_exact_succ (k := 2 * m + 1) o htop_exact
     rw [integralTopForm_eq_integral_topFormRatio o
       ((LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
@@ -930,7 +933,7 @@ theorem exists_realIDelDelBar_eq_of_mem_exactForms [T2Space M] [CompactSpace M] 
         (SmoothForm.wedge α (σ.wedgePow m))).isSmoothForm.of_le bot_le)] at hint_zero
     have htr_pt (x : M) : topFormRatio o
         (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-          (by omega : 2 + 2 * m = 2 * (m + 1)) (SmoothForm.wedge α (σ.wedgePow m))).1 x =
+          (by omega : 2 + 2 * m = 2 * (m + 1)) (SmoothForm.wedge α (σ.wedgePow m))).val x =
         (m.factorial : ℝ) * kahlerTrace hσ α x :=
       topFormRatio_wedge_wedgePow_eq hσ hm hα_inv x
     simp_rw [htr_pt] at hint_zero
@@ -984,18 +987,18 @@ theorem exists_realIDelDelBar_eq_of_mem_exactForms [T2Space M] [CompactSpace M] 
       have hΩ_exact : Ω ∈ exactForms 𝓘(ℝ, E) M (2 * (d + 2)) :=
         cast_mem_exactForms _ (SmoothForm.wedge_mem_exactForms_of_left_mem hβ_exact
           (SmoothForm.wedge_mem_closedForms hβ_closed hσd_closed))
-      have hintΩ : integralTopForm o Ω.1 = 0 :=
+      have hintΩ : integralTopForm o Ω.val = 0 :=
         integralTopForm_eq_zero_of_exact_succ (k := 2 * (d + 1) + 1) o hΩ_exact
       rw [integralTopForm_eq_integral_topFormRatio o (Ω.isSmoothForm.of_le bot_le)] at hintΩ
       have hdiag_val (x : M)
           (b : OrthonormalBasis (Fin (d + 2) × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x))
           (lam : Fin (d + 2) → ℝ)
           (hbJ : ∀ i, b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0)))
-          (hσd : IsDiagTwoForm b.toBasis (σ.1 x) (fun _ ↦ 1))
-          (hβd : IsDiagTwoForm b.toBasis (β.1 x) lam)
+          (hσd : IsDiagTwoForm b.toBasis (σ.val x) (fun _ ↦ 1))
+          (hβd : IsDiagTwoForm b.toBasis (β.val x) lam)
           (hor : (b.reindex (finProdFinEquiv.trans
             (finCongr (Nat.mul_comm (d + 2) 2)))).toBasis.orientation = o.orientationAt x) :
-          topFormRatio o Ω.1 x = -(d.factorial : ℝ) * ∑ i : Fin (d + 2), lam i ^ 2 := by
+          topFormRatio o Ω.val x = -(d.factorial : ℝ) * ∑ i : Fin (d + 2), lam i ^ 2 := by
         set bInt := b.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm (d + 2) 2)))
         have hsum0 : ∑ i : Fin (d + 2), lam i = 0 := by
           have ht := hβ_tr x
@@ -1005,23 +1008,23 @@ theorem exists_realIDelDelBar_eq_of_mem_exactForms [T2Space M] [CompactSpace M] 
             have h := hβd.2.2 i i
             simp only [↓reduceIte, OrthonormalBasis.coe_toBasis] at h; exact h
           simpa only [hlam_i] using ht
-        rw [topFormRatio_eq_apply_of_orthonormal o Ω.1 x bInt hor, coe_reindex_interleave b]
+        rw [topFormRatio_eq_apply_of_orthonormal o Ω.val x bInt hor, coe_reindex_interleave b]
         simp only [Ω, SmoothForm.cast_apply, SmoothForm.coe_wedge, RoughForm.wedge_def,
           RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply]
         rw [← OrthonormalBasis.coe_toBasis,
           pairedWedge_self_wedgePow_apply_interleave_of_isDiag b.toBasis hβd hσd, hsum0]
         ring
-      have hratio_neg (x : M) : 0 ≤ -topFormRatio o Ω.1 x := by
+      have hratio_neg (x : M) : 0 ≤ -topFormRatio o Ω.val x := by
         obtain ⟨b, lam, hbJ, hσd, hβd, hor⟩ := exists_unitaryBasis_isDiag hσ hm hβ_inv x
         rw [hdiag_val x b lam hbJ hσd hβd hor, neg_mul, neg_neg]
         exact mul_nonneg (Nat.cast_nonneg _) (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)
-      have hcont : Continuous (fun x ↦ -topFormRatio o Ω.1 x) :=
+      have hcont : Continuous (fun x ↦ -topFormRatio o Ω.val x) :=
         (continuous_topFormRatio o (Ω.isSmoothForm.of_le bot_le)).neg
-      have hint_neg : ∫ x, (-topFormRatio o Ω.1 x) ∂riemannianVolume 𝓘(ℝ, E) M = 0 := by
+      have hint_neg : ∫ x, (-topFormRatio o Ω.val x) ∂riemannianVolume 𝓘(ℝ, E) M = 0 := by
         rw [integral_neg, hintΩ, neg_zero]
       have hae := (integral_eq_zero_iff_of_nonneg hratio_neg
         (hcont.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).mp hint_neg
-      have hall : ∀ x : M, topFormRatio o Ω.1 x = 0 := fun x ↦
+      have hall : ∀ x : M, topFormRatio o Ω.val x = 0 := fun x ↦
         neg_eq_zero.mp (congrFun ((hcont.ae_eq_iff_eq _ continuous_zero).mp hae) x)
       refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
       obtain ⟨b, lam, hbJ, hσd, hβd, hor⟩ := exists_unitaryBasis_isDiag hσ hm hβ_inv x
@@ -1052,7 +1055,7 @@ theorem exists_sub_eq_realIDelDelBar_of_deRhamCohomology_eq [T2Space M] [Compact
       ⟨α₁, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp h₁_closed)⟩
     let c₂ : closedForms 𝓘(ℝ, E) M 2 :=
       ⟨α₂, (mem_closedForms 𝓘(ℝ, E) _).mpr ((SmoothForm.isClosed_def _).mp h₂_closed)⟩
-    change (c₁ - c₂).1 ∈ exactForms 𝓘(ℝ, E) M 2
+    change (c₁ - c₂).val ∈ exactForms 𝓘(ℝ, E) M 2
     rw [← deRhamCohomology.mk_eq_zero_iff (I := 𝓘(ℝ, E)) (k := 2) (c₁ - c₂)]
     rw [map_sub, hclass, sub_self]
   exact exists_realIDelDelBar_eq_of_mem_exactForms hσ hexact (h₁_inv.add h₂_inv.neg)
@@ -1071,16 +1074,16 @@ omit [FiniteDimensional ℂ E] in
 private lemma wedge_cast_left_apply {a a' b : ℕ} (h : a = a')
     (α : SmoothForm 𝓘(ℝ, E) M ℝ a) (β : SmoothForm 𝓘(ℝ, E) M ℝ b) (x : M)
     (v : Fin (a' + b) → TangentSpace 𝓘(ℝ, E) x) :
-    (SmoothForm.wedge (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h α) β).1 x v =
-      (SmoothForm.wedge α β).1 x (v ∘ Fin.cast (congrArg (· + b) h)) := by
+    (SmoothForm.wedge (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h α) β).val x v =
+      (SmoothForm.wedge α β).val x (v ∘ Fin.cast (congrArg (· + b) h)) := by
   subst h; rfl
 
 omit [FiniteDimensional ℂ E] in
 private lemma wedge_cast_right_apply {a b b' : ℕ} (h : b = b')
     (α : SmoothForm 𝓘(ℝ, E) M ℝ a) (β : SmoothForm 𝓘(ℝ, E) M ℝ b) (x : M)
     (v : Fin (a + b') → TangentSpace 𝓘(ℝ, E) x) :
-    (SmoothForm.wedge α (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h β)).1 x v =
-      (SmoothForm.wedge α β).1 x (v ∘ Fin.cast (congrArg (a + ·) h)) := by
+    (SmoothForm.wedge α (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ) h β)).val x v =
+      (SmoothForm.wedge α β).val x (v ∘ Fin.cast (congrArg (a + ·) h)) := by
   subst h; rfl
 
 omit [FiniteDimensional ℂ E] in
@@ -1105,16 +1108,16 @@ private lemma mvfderiv_eq_zero_of_beta_sum_eq_zero
     (b : OrthonormalBasis (Fin (m + 1) × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x))
     (hbJ : ∀ i, b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0)))
     (hβ_pair : ∀ u : TangentSpace 𝓘(ℝ, E) x,
-      β.1 x ![u, SmoothAlmostComplexStructure.ofComplexManifold E M x u] =
+      β.val x ![u, SmoothAlmostComplexStructure.ofComplexManifold E M x u] =
         (2⁻¹ : ℝ) * (mvfderiv 𝓘(ℝ, E) φ x u ^ 2 +
           mvfderiv 𝓘(ℝ, E) φ x
             (SmoothAlmostComplexStructure.ofComplexManifold E M x u) ^ 2))
-    (hsum_zero : ∑ i : Fin (m + 1), β.1 x ![b (i, 0), b (i, 1)] = 0) :
+    (hsum_zero : ∑ i : Fin (m + 1), β.val x ![b (i, 0), b (i, 1)] = 0) :
     ∀ u : TangentSpace 𝓘(ℝ, E) x, mvfderiv 𝓘(ℝ, E) φ x u = 0 := by
   let J := SmoothAlmostComplexStructure.ofComplexManifold E M
   have hb_vanish (p : Fin (m + 1) × Fin 2) : mvfderiv 𝓘(ℝ, E) φ x (b p) = 0 := by
     rcases p with ⟨i, a⟩
-    have hbi : β.1 x ![b (i, 0), b (i, 1)] = 0 :=
+    have hbi : β.val x ![b (i, 0), b (i, 1)] = 0 :=
       (Finset.sum_eq_zero_iff_of_nonneg (fun j _ ↦ by
         rw [hbJ j, hβ_pair]; positivity)).mp hsum_zero i (Finset.mem_univ i)
     rw [hbJ i, hβ_pair] at hbi
@@ -1141,33 +1144,33 @@ private lemma wedgePow_sub_eq_sum_wedge {τ₁ τ₀ : SmoothTwoForm 𝓘(ℝ, E
     τ₁.wedgePow (m + 1) - τ₀.wedgePow (m + 1) =
       ∑ k : Fin (m + 1),
         LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-          (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1))
+          (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1))
           (SmoothForm.wedge (τ₁ - τ₀)
-            (SmoothForm.wedge (τ₁.wedgePow k.1) (τ₀.wedgePow (m - k.1)))) := by
+            (SmoothForm.wedge (τ₁.wedgePow k.val) (τ₀.wedgePow (m - k.val)))) := by
   induction m with
   | zero =>
     rw [Fin.sum_univ_one]
     ext x v
     simp only [SmoothForm.cast_apply, Submodule.coe_sub, Pi.sub_apply, SmoothForm.coe_wedge,
       RoughForm.wedge_def, RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply]
-    have h1 : (τ₁.1 x).wedgePow 1 = τ₁.1 x := by
-      have h := congrArg (fun f : SmoothTwoForm 𝓘(ℝ, E) M ↦ f.1 x) τ₁.wedgePow_one_twoForm
+    have h1 : (τ₁.val x).wedgePow 1 = τ₁.val x := by
+      have h := congrArg (fun f : SmoothTwoForm 𝓘(ℝ, E) M ↦ f.val x) τ₁.wedgePow_one_twoForm
       simpa only [SmoothForm.wedgePow_apply] using h
-    have h0 : (τ₀.1 x).wedgePow 1 = τ₀.1 x := by
-      have h := congrArg (fun f : SmoothTwoForm 𝓘(ℝ, E) M ↦ f.1 x) τ₀.wedgePow_one_twoForm
+    have h0 : (τ₀.val x).wedgePow 1 = τ₀.val x := by
+      have h := congrArg (fun f : SmoothTwoForm 𝓘(ℝ, E) M ↦ f.val x) τ₀.wedgePow_one_twoForm
       simpa only [SmoothForm.wedgePow_apply] using h
     have : IsEmpty (Fin (2 * 0 + 2 * 0)) := Fin.isEmpty
     have hw0 : ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ₁.1 x).wedgePow 0) ((τ₀.1 x).wedgePow 0) =
+        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ₁.val x).wedgePow 0) ((τ₀.val x).wedgePow 0) =
         ContinuousAlternatingMap.constOfIsEmpty ℝ (TangentSpace 𝓘(ℝ, E) x)
           (ι := Fin (2 * 0 + 2 * 0)) (1 : ℝ) := by
       ext w; rw [ContinuousAlternatingMap.pairedWedge_apply_zero_left]; simp
     rw [h1, h0]
-    change (τ₁.1 x - τ₀.1 x) v =
+    change (τ₁.val x - τ₀.val x) v =
       ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (τ₁.1 x - τ₀.1 x)
+        (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (τ₁.val x - τ₀.val x)
         (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ₁.1 x).wedgePow 0) ((τ₀.1 x).wedgePow 0))
+          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ₁.val x).wedgePow 0) ((τ₀.val x).wedgePow 0))
         (v ∘ Fin.cast (by omega : 2 + (2 * 0 + 2 * 0) = 2 * (0 + 1)))
     rw [hw0, ContinuousAlternatingMap.pairedWedge_apply_zero_right]; simp
   | succ m ih =>
@@ -1182,17 +1185,17 @@ private lemma wedgePow_sub_eq_sum_wedge {τ₁ τ₀ : SmoothTwoForm 𝓘(ℝ, E
     · refine Finset.sum_congr rfl fun k _ ↦ ?_
       ext x v
       rw [SmoothForm.cast_apply, wedge_cast_left_apply, SmoothForm.wedge_assoc_apply]
-      have hpow : τ₀.wedgePow (m + 1 - k.1) =
+      have hpow : τ₀.wedgePow (m + 1 - k.val) =
           LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-            (by omega : 2 * (m - k.1) + 2 = 2 * (m + 1 - k.1))
-            (SmoothForm.wedge (τ₀.wedgePow (m - k.1)) τ₀) := by
-        rw [wedgePow_cast (by omega : (m - k.1) + 1 = m + 1 - k.1) τ₀,
-          τ₀.wedgePow_succ (m - k.1)]
-      have hinner : SmoothForm.wedge (SmoothForm.wedge (τ₁.wedgePow k.1)
-          (τ₀.wedgePow (m - k.1))) τ₀ =
+            (by omega : 2 * (m - k.val) + 2 = 2 * (m + 1 - k.val))
+            (SmoothForm.wedge (τ₀.wedgePow (m - k.val)) τ₀) := by
+        rw [wedgePow_cast (by omega : (m - k.val) + 1 = m + 1 - k.val) τ₀,
+          τ₀.wedgePow_succ (m - k.val)]
+      have hinner : SmoothForm.wedge (SmoothForm.wedge (τ₁.wedgePow k.val)
+          (τ₀.wedgePow (m - k.val))) τ₀ =
           LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-            (by omega : 2 * k.1 + 2 * (m + 1 - k.1) = 2 * k.1 + 2 * (m - k.1) + 2)
-            (SmoothForm.wedge (τ₁.wedgePow k.1) (τ₀.wedgePow (m + 1 - k.1))) := by
+            (by omega : 2 * k.val + 2 * (m + 1 - k.val) = 2 * k.val + 2 * (m - k.val) + 2)
+            (SmoothForm.wedge (τ₁.wedgePow k.val) (τ₀.wedgePow (m + 1 - k.val))) := by
         ext y w
         rw [SmoothForm.wedge_assoc_apply, SmoothForm.cast_apply, hpow, wedge_cast_right_apply]
         congr 1
@@ -1257,21 +1260,21 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
     set τ := σ.perturbedForm φ
     let β : SmoothTwoForm 𝓘(ℝ, E) M :=
       SmoothForm.wedge (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction φ)) (realHalfDC E φ)
-    let Θ (k : Fin (m + 1)) : SmoothForm 𝓘(ℝ, E) M ℝ (2 * k.1 + 2 * (m - k.1)) :=
-      SmoothForm.wedge (τ.wedgePow k.1) (σ.wedgePow (m - k.1))
+    let Θ (k : Fin (m + 1)) : SmoothForm 𝓘(ℝ, E) M ℝ (2 * k.val + 2 * (m - k.val)) :=
+      SmoothForm.wedge (τ.wedgePow k.val) (σ.wedgePow (m - k.val))
     let term (k : Fin (m + 1)) : SmoothForm 𝓘(ℝ, E) M ℝ (2 * (m + 1)) :=
       LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-        (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1))
+        (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1))
         (SmoothForm.wedge β (Θ k))
-    have hΘ_closed (k : Fin (m + 1)) : Θ k ∈ closedForms 𝓘(ℝ, E) M (2 * k.1 + 2 * (m - k.1)) :=
+    have hΘ_closed (k : Fin (m + 1)) : Θ k ∈ closedForms 𝓘(ℝ, E) M (2 * k.val + 2 * (m - k.val)) :=
       SmoothForm.wedge_mem_closedForms
         (SmoothForm.wedgePow_mem_closedForms
-          ((mem_closedForms 𝓘(ℝ, E) τ).mpr (τ.isClosed_def.mp hτ.isClosed)) k.1)
+          ((mem_closedForms 𝓘(ℝ, E) τ).mpr (τ.isClosed_def.mp hτ.isClosed)) k.val)
         (SmoothForm.wedgePow_mem_closedForms
-          ((mem_closedForms 𝓘(ℝ, E) σ).mpr (σ.isClosed_def.mp hσ.isClosed)) (m - k.1))
+          ((mem_closedForms 𝓘(ℝ, E) σ).mpr (σ.isClosed_def.mp hσ.isClosed)) (m - k.val))
     have hstokes (k : Fin (m + 1)) :
         term k + LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-            (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1))
+            (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1))
             (SmoothForm.wedge (SmoothForm.funSMulₗ φ (τ - σ)) (Θ k)) ∈
           exactForms 𝓘(ℝ, E) M (2 * (m + 1)) := by
       rw [← map_add, ← LinearMap.add_apply, ← map_add]
@@ -1282,36 +1285,36 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
     have hsum_exact : ∑ k : Fin (m + 1), term k ∈ exactForms 𝓘(ℝ, E) M (2 * (m + 1)) := by
       have hsum_all : ∑ k : Fin (m + 1),
           (term k + LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-            (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1))
+            (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1))
             (SmoothForm.wedge (SmoothForm.funSMulₗ φ (τ - σ)) (Θ k))) ∈
           exactForms 𝓘(ℝ, E) M (2 * (m + 1)) :=
         Submodule.sum_mem _ fun k _ ↦ hstokes k
       have hrest : ∑ k : Fin (m + 1),
           LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-            (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1))
+            (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1))
             (SmoothForm.wedge (SmoothForm.funSMulₗ φ (τ - σ)) (Θ k)) = 0 := by
         have hpull (k : Fin (m + 1)) :
             LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-              (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1))
+              (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1))
               (SmoothForm.wedge (SmoothForm.funSMulₗ φ (τ - σ)) (Θ k)) =
             SmoothForm.funSMulₗ φ (LinearEquiv.cast (R := ℝ) (M := SmoothForm 𝓘(ℝ, E) M ℝ)
-              (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1))
+              (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1))
               (SmoothForm.wedge (τ - σ) (Θ k))) := by
           ext x v
           simp only [SmoothForm.cast_apply, SmoothForm.coe_wedge, SmoothForm.coe_funSMulₗ,
             RoughForm.wedge_def, RoughForm.wedgeWith_apply',
-            ContinuousAlternatingMap.pairedWedge_smul_left, ContinuousAlternatingMap.smul_apply]
+            ContinuousAlternatingMap.pairedWedge_smul_left, smul_apply]
         simp_rw [hpull]
         rw [← map_sum, ← wedgePow_sub_eq_sum_wedge m, heq, sub_self, map_zero]
       rw [Finset.sum_add_distrib, hrest, add_zero] at hsum_all
       exact hsum_all
-    have hsum_int : ∫ x, ∑ k : Fin (m + 1), topFormRatio o (term k).1 x
+    have hsum_int : ∫ x, ∑ k : Fin (m + 1), topFormRatio o (term k).val x
         ∂riemannianVolume 𝓘(ℝ, E) M = 0 := by
       have h0 := integralTopForm_eq_zero_of_exact_succ (k := 2 * m + 1) o hsum_exact
       rw [integralTopForm_eq_integral_topFormRatio o
         ((∑ k : Fin (m + 1), term k).isSmoothForm.of_le bot_le)] at h0
-      have hlin (x : M) : topFormRatio o (∑ k : Fin (m + 1), term k).1 x =
-          ∑ k : Fin (m + 1), topFormRatio o (term k).1 x := by
+      have hlin (x : M) : topFormRatio o (∑ k : Fin (m + 1), term k).val x =
+          ∑ k : Fin (m + 1), topFormRatio o (term k).val x := by
         let _ : InnerProductSpace ℂ (TangentSpace 𝓘(ℝ, E) x) := kahlerTangentInnerProductSpace hσ x
         let _ : FiniteDimensional ℂ (TangentSpace 𝓘(ℝ, E) x) :=
           kahlerTangent_finiteDimensional hσ x
@@ -1326,19 +1329,19 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
         simp [Finset.sum_apply]
       simpa only [hlin] using h0
     have hβ_pair (x : M) (u : TangentSpace 𝓘(ℝ, E) x) :
-        β.1 x ![u, SmoothAlmostComplexStructure.ofComplexManifold E M x u] =
+        β.val x ![u, SmoothAlmostComplexStructure.ofComplexManifold E M x u] =
           (2⁻¹ : ℝ) * (mvfderiv 𝓘(ℝ, E) φ x u ^ 2 +
             mvfderiv 𝓘(ℝ, E) φ x
               (SmoothAlmostComplexStructure.ofComplexManifold E M x u) ^ 2) := by
       let J := SmoothAlmostComplexStructure.ofComplexManifold E M
       change (SmoothForm.wedge (mextDerivₗ 𝓘(ℝ, E) 0 (SmoothForm.ofFunction φ))
-        (realHalfDC E φ)).1 x ![u, J x u] = _
+        (realHalfDC E φ)).val x ![u, J x u] = _
       rw [SmoothForm.coe_wedge, RoughForm.wedge_apply_one_one, mextDerivₗ_apply,
         SmoothForm.coe_ofFunction, mextDeriv_ofFunction,
         realHalfDC_apply, realHalfDC_apply, J.apply_apply, map_neg]
       simp only [ContinuousAlternatingMap.ofSubsingleton_apply_apply, Matrix.cons_val_zero]
       ring
-    have hterm_nonneg (k : Fin (m + 1)) (x : M) : 0 ≤ topFormRatio o (term k).1 x := by
+    have hterm_nonneg (k : Fin (m + 1)) (x : M) : 0 ≤ topFormRatio o (term k).val x := by
       obtain ⟨b, lam, hbJ, hσdiag, hτdiag, hor⟩ := exists_unitaryBasis_isDiag hσ hn hτ.invariant x
       set bInt := b.reindex (finProdFinEquiv.trans (finCongr (Nat.mul_comm (m + 1) 2)))
       have hlam_nonneg (i : Fin (m + 1)) : 0 ≤ lam i := by
@@ -1347,32 +1350,32 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
         simp only [↓reduceIte, OrthonormalBasis.coe_toBasis] at h
         rw [← hbJ i, SmoothBundleForm.eval₂_apply] at hpos_i
         linarith
-      have hβ_nonneg (i : Fin (m + 1)) : 0 ≤ β.1 x ![b (i, 0), b (i, 1)] := by
+      have hβ_nonneg (i : Fin (m + 1)) : 0 ≤ β.val x ![b (i, 0), b (i, 1)] := by
         rw [hbJ i, hβ_pair]; positivity
-      let e : Fin (k.1 + (m - k.1) + 1) ≃ Fin (m + 1) := finCongr (by omega)
-      let b' : Module.Basis (Fin (k.1 + (m - k.1) + 1) × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x) :=
+      let e : Fin (k.val + (m - k.val) + 1) ≃ Fin (m + 1) := finCongr (by omega)
+      let b' : Module.Basis (Fin (k.val + (m - k.val) + 1) × Fin 2) ℝ (TangentSpace 𝓘(ℝ, E) x) :=
         b.toBasis.reindex (Equiv.prodCongr e.symm (Equiv.refl (Fin 2)))
-      have hβ' (i : Fin (k.1 + (m - k.1) + 1)) : 0 ≤ β.1 x ![b' (i, 0), b' (i, 1)] := by
+      have hβ' (i : Fin (k.val + (m - k.val) + 1)) : 0 ≤ β.val x ![b' (i, 0), b' (i, 1)] := by
         simpa [b', e] using hβ_nonneg (e i)
-      have hτ' : IsDiagTwoForm b' (τ.1 x) (fun i ↦ lam (e i)) := by
+      have hτ' : IsDiagTwoForm b' (τ.val x) (fun i ↦ lam (e i)) := by
         refine ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩
         · simpa [b', e] using hτdiag.1 (e i) (e j)
         · simpa [b', e] using hτdiag.2.1 (e i) (e j)
         · have hinj : e i = e j ↔ i = j := e.apply_eq_iff_eq
           simpa [b', e, hinj] using hτdiag.2.2 (e i) (e j)
-      have hσ' : IsDiagTwoForm b' (σ.1 x) (fun _ ↦ 1) := by
+      have hσ' : IsDiagTwoForm b' (σ.val x) (fun _ ↦ 1) := by
         refine ⟨fun i j ↦ ?_, fun i j ↦ ?_, fun i j ↦ ?_⟩
         · simpa [b', e] using hσdiag.1 (e i) (e j)
         · simpa [b', e] using hσdiag.2.1 (e i) (e j)
         · have hinj : e i = e j ↔ i = j := e.apply_eq_iff_eq
           simpa [b', e, hinj] using hσdiag.2.2 (e i) (e j)
-      rw [topFormRatio_eq_apply_of_orthonormal o (term k).1 x bInt hor, coe_reindex_interleave b]
+      rw [topFormRatio_eq_apply_of_orthonormal o (term k).val x bInt hor, coe_reindex_interleave b]
       simp only [term, Θ, SmoothForm.cast_apply, SmoothForm.coe_wedge, RoughForm.wedge_def,
         RoughForm.wedgeWith_apply', SmoothForm.wedgePow_apply]
       have hcast_eq :
-          interleave b ∘ Fin.cast (by omega : 2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (m + 1)) =
+          interleave b ∘ Fin.cast (by omega : 2 + (2 * k.val + 2 * (m - k.val)) = 2 * (m + 1)) =
           interleave b' ∘ Fin.cast (by omega :
-            2 + (2 * k.1 + 2 * (m - k.1)) = 2 * (k.1 + (m - k.1) + 1)) := by
+            2 + (2 * k.val + 2 * (m - k.val)) = 2 * (k.val + (m - k.val) + 1)) := by
         funext r
         simp only [Function.comp_apply, interleave_apply, b', e, Module.Basis.reindex_apply,
           Equiv.prodCongr_symm, Equiv.prodCongr_apply, Equiv.symm_symm, Equiv.refl_symm,
@@ -1381,9 +1384,9 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
       rw [hcast_eq]
       exact pairedWedge_wedgePow_wedgePow_nonneg_of_isDiag b' hβ' hτ'
         (fun i ↦ hlam_nonneg (e i)) hσ' (fun _ ↦ zero_le_one)
-    have hcont_sum : Continuous (fun x ↦ ∑ k : Fin (m + 1), topFormRatio o (term k).1 x) := by
+    have hcont_sum : Continuous (fun x ↦ ∑ k : Fin (m + 1), topFormRatio o (term k).val x) := by
       have hfin : ∀ s : Finset (Fin (m + 1)),
-          Continuous (fun x ↦ ∑ k ∈ s, topFormRatio o (term k).1 x) := by
+          Continuous (fun x ↦ ∑ k ∈ s, topFormRatio o (term k).val x) := by
         intro s
         induction s using Finset.cons_induction with
         | empty => simpa using continuous_const
@@ -1395,7 +1398,7 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
       (fun x ↦ Finset.sum_nonneg fun k _ ↦ hterm_nonneg k x)
       (hcont_sum.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).mp hsum_int
     have hall := congrFun ((hcont_sum.ae_eq_iff_eq _ continuous_zero).mp hae)
-    have hterm0 (x : M) : topFormRatio o (term 0).1 x = 0 :=
+    have hterm0 (x : M) : topFormRatio o (term 0).val x = 0 :=
       (Finset.sum_eq_zero_iff_of_nonneg (fun k _ ↦ hterm_nonneg k x)).mp (hall x) 0
         (Finset.mem_univ 0)
     ext x v
@@ -1411,37 +1414,37 @@ theorem eq_const_of_perturbedForm_wedgePow_eq [T2Space M] [CompactSpace M] [Conn
           b (i, 1) = SmoothAlmostComplexStructure.ofComplexManifold E M x (b (i, 0)) := by
         rw [realOrthonormalBasisOfUnitary_zero, realOrthonormalBasisOfUnitary_one]
       have ht0 := hterm0 x
-      rw [topFormRatio_eq_apply_of_orthonormal o (term 0).1 x bInt
+      rw [topFormRatio_eq_apply_of_orthonormal o (term 0).val x bInt
         (orientation_interleave_of_unitary hσ hn x e), coe_reindex_interleave b] at ht0
       dsimp only [term] at ht0
       rw [SmoothForm.cast_apply, SmoothForm.coe_wedge, RoughForm.wedge_def,
         RoughForm.wedgeWith_apply'] at ht0
-      have hΘ0 : (Θ 0).1 x = ContinuousAlternatingMap.pairedWedge
+      have hΘ0 : (Θ 0).val x = ContinuousAlternatingMap.pairedWedge
           (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂
-          ((τ.1 x).wedgePow 0) ((σ.1 x).wedgePow m) := by
+          ((τ.val x).wedgePow 0) ((σ.val x).wedgePow m) := by
         dsimp only [Θ]
         rw [SmoothForm.coe_wedge, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
           SmoothForm.wedgePow_apply, SmoothForm.wedgePow_apply]
         rfl
       rw [hΘ0] at ht0
       have h0left : ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ.1 x).wedgePow 0) ((σ.1 x).wedgePow m) =
-          castAlt (by omega : 2 * m = 2 * 0 + 2 * m) ((σ.1 x).wedgePow m) := by
+          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ.val x).wedgePow 0) ((σ.val x).wedgePow m) =
+          castAlt (by omega : 2 * m = 2 * 0 + 2 * m) ((σ.val x).wedgePow m) := by
         ext w; rw [ContinuousAlternatingMap.pairedWedge_apply_zero_left]; simp
       change ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (β.1 x)
+          (ContinuousLinearMap.mul ℝ ℝ).continuous₂ (β.val x)
           (ContinuousAlternatingMap.pairedWedge (ContinuousLinearMap.mul ℝ ℝ)
-            (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ.1 x).wedgePow 0) ((σ.1 x).wedgePow m))
+            (ContinuousLinearMap.mul ℝ ℝ).continuous₂ ((τ.val x).wedgePow 0) ((σ.val x).wedgePow m))
           (interleave b ∘ Fin.cast (by omega : 2 + (2 * 0 + 2 * m) = 2 * (m + 1))) = 0 at ht0
       rw [h0left, pairedWedge_castAlt_right (by omega : 2 * m = 2 * 0 + 2 * m)
         (by omega : 2 + (2 * 0 + 2 * m) = 2 * (m + 1))
         (by omega : 2 + 2 * m = 2 * (m + 1))] at ht0
       rw [← OrthonormalBasis.coe_toBasis,
-        pairedWedge_wedgePow_apply_interleave_of_isDiag b.toBasis (β.1 x)
+        pairedWedge_wedgePow_apply_interleave_of_isDiag b.toBasis (β.val x)
           (isDiagTwoForm_kahler_of_unitary hσ hn x e)] at ht0
       simp only [Finset.prod_const_one, mul_one, OrthonormalBasis.coe_toBasis] at ht0
       have hfac_ne : (m.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
-      have hsum_zero : ∑ i : Fin (m + 1), β.1 x ![b (i, 0), b (i, 1)] = 0 :=
+      have hsum_zero : ∑ i : Fin (m + 1), β.val x ![b (i, 0), b (i, 1)] = 0 :=
         (mul_eq_zero.mp ht0).resolve_left hfac_ne
       exact mvfderiv_eq_zero_of_beta_sum_eq_zero b hbJ (hβ_pair x) hsum_zero
     rw [SmoothForm.coe_ofFunction, mextDeriv_ofFunction,

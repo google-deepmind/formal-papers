@@ -185,13 +185,13 @@ theorem inducedAverageDegree_nonneg (G : SimpleGraph V) [DecidableRel G.Adj] (S 
 
 private lemma card_filter_adj_eq_degree_induce (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) (v : (S : Set V)) :
-    #(S.filter (G.Adj v.1)) = (G.induce (S : Set V)).degree v := by
+    #(S.filter (G.Adj v.val)) = (G.induce (S : Set V)).degree v := by
   rw [← card_neighborFinset_eq_degree]
   refine Finset.card_bij (fun w hw ↦ ⟨w, (Finset.mem_filter.mp hw).1⟩)
     (fun _ hw ↦ ((G.induce (S : Set V)).mem_neighborFinset v _).mpr (Finset.mem_filter.mp hw).2)
     (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun w hw ↦ ⟨w.1, Finset.mem_filter.mpr
-      ⟨w.2, ((G.induce (S : Set V)).mem_neighborFinset v w).mp hw⟩, Subtype.ext rfl⟩)
+    (fun w hw ↦ ⟨w.val, Finset.mem_filter.mpr
+      ⟨w.property, ((G.induce (S : Set V)).mem_neighborFinset v w).mp hw⟩, Subtype.ext rfl⟩)
 
 /-- The induced average degree of `G` on `S` equals the average degree of `G.induce (S : Set V)`. -/
 theorem inducedAverageDegree_eq_averageDegree_induce (G : SimpleGraph V) [DecidableRel G.Adj]

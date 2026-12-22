@@ -45,6 +45,10 @@ semidefinite rate `lyapunovDeriv V f ≤ Vstar ≤ 0`, and definite nonvanishing
 * `ODE.smoothBurstInvPhase`, `ODE.smoothBurstPhase`, `ODE.smoothBurstRate`,
   `ODE.unboundedMatrosovField`, `ODE.unboundedMatrosovField_not_uas_spec`,
   `ODE.exists_unbounded_continuous_matrosov_not_uas`: sharpness of uniform boundedness `‖f‖ ≤ X`.
+
+## References
+
+* Majid Akbarian, *Beyond the stability*, arXiv:2507.04718 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

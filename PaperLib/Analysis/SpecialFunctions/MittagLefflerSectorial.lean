@@ -11,7 +11,7 @@ import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import TauCeti.Analysis.Complex.SectorBounds
+import TauCeti.Analysis.Complex.Sector.Bounds
 
 /-!
 # Sectorial Decay and Hankel Contour Representations of Mittag-Leffler Functions
@@ -57,6 +57,12 @@ with its real negative-axis specializations and explicit witnesses.
 - `Real.abs_mittagLeffler_one_one_neg_le`, `Real.abs_mittagLeffler_one_two_neg_le`,
   `Real.not_exists_abs_mittagLeffler_two_one_neg_le_div_one_add`: explicit $\alpha = 1$ witnesses
   and sharpness of the upper threshold $\alpha < 2$.
+
+## References
+
+* Anjali Jaiswal, D. Bahuguna, *Study of fractional evolution equations involving Hilfer
+  fractional derivative of order $1<\gamma<2$ and type $0 \leq \delta \leq 1$*, arXiv:1907.11470
+  (2019) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -720,8 +726,8 @@ private lemma cos_sub_le_cos_of_abs_ge_of_abs_le {ψ r γ θ : ℝ}
     rw [← Real.cos_two_pi_sub |γ - θ|]
     exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) (by linarith) (by linarith)
 
-private lemma mul_add_le_norm_exp_mul_I_sub {ψ r t θ : ℝ} {z : ℂ}
-    (hψr : ψ < r) (hr : r ≤ π) (ht : 0 ≤ t) (hθ : |θ| ≤ ψ) (hz : r ≤ |z.arg|) :
+private lemma mul_add_le_norm_exp_mul_I_sub {ψ r θ : ℝ} {z : ℂ} (t : ℝ)
+    (hψr : ψ < r) (hr : r ≤ π) (hθ : |θ| ≤ ψ) (hz : r ≤ |z.arg|) :
     ((1 - Real.cos (r - ψ)) / 2) * (‖z‖ + t) ≤ ‖(t : ℂ) * Complex.exp ((θ : ℂ) * I) - z‖ := by
   let c : ℝ := (1 - Real.cos (r - ψ)) / 2
   let s : ℂ := -z * Complex.exp (-(θ : ℂ) * I)
@@ -756,7 +762,7 @@ private lemma mul_add_le_norm_exp_mul_I_sub {ψ r t θ : ℝ} {z : ℂ}
   rw [hnorm_eq, ← hnorm_s]
   exact Complex.mul_norm_add_le_norm_add_ofReal
     (by linarith [Real.cos_le_one (r - ψ)])
-    (by linarith [Real.neg_one_le_cos (r - ψ)]) ht hs_re
+    (by linarith [Real.neg_one_le_cos (r - ψ)]) hs_re
 
 private lemma abs_arg_gt_iff_re_lt_cos_mul_norm {ψ : ℝ} (hψ₀ : 0 < ψ) (hψπ : ψ < π) (z : ℂ) :
     ψ < |z.arg| ↔ z.re < Real.cos ψ * ‖z‖ := by
@@ -813,7 +819,7 @@ private lemma norm_exp_alpha_sub_ge {α φ r : ℝ} {z : ℂ}
   rw [hexp]
   have hθ : |α * w.im| ≤ α * φ := by
     rw [abs_mul, abs_of_pos hα]; exact mul_le_mul_of_nonneg_left hw_im hα.le
-  have hbd := mul_add_le_norm_exp_mul_I_sub hαφ_r hr (Real.exp_pos (α * w.re)).le hθ hz
+  have hbd := mul_add_le_norm_exp_mul_I_sub (Real.exp (α * w.re)) hαφ_r hr hθ hz
   have hexp_ge : 1 ≤ Real.exp (α * w.re) := Real.one_le_exp (mul_nonneg hα.le hw_re)
   have hc_nn : 0 ≤ (1 - Real.cos (r - α * φ)) / 2 := by linarith [Real.cos_le_one (r - α * φ)]
   calc ((1 - Real.cos (r - α * φ)) / 2) * (1 + ‖z‖)
@@ -960,7 +966,7 @@ private lemma ml_term_tsum_eq {α : ℝ} (hα : 0 < α) (β z w : ℂ)
       z ^ n * Complex.exp (Complex.exp w + (1 - ((α : ℂ) * n + β)) * w) =
         Complex.exp (Complex.exp w + (1 - β) * w) * q ^ n := by
     intro n; dsimp only [q]
-    rw [mul_pow, ← Complex.exp_nat_mul]
+    rw [mul_pow, ← exp_natCast_mul]
     have hr : Complex.exp (Complex.exp w + (1 - β) * w) *
         (z ^ n * Complex.exp (n * -((α : ℂ) * w))) =
         z ^ n * (Complex.exp (Complex.exp w + (1 - β) * w) *

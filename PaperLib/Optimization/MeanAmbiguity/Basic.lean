@@ -35,6 +35,12 @@ formulations, unconditional strong moment duality and dual attainment on symmetr
   `Optimization.sInf_Icc_meanDualObj_eq_sSup_integral_symBox`.
 - `Optimization.symBox_abs_witness`, `Optimization.boundary_mean_sqrt_nonattainment_witness`,
   `Optimization.boundary_mean_indicator_gap_witness`.
+
+## References
+
+* Xinyi Zhao, Lei Fan, Fei Ding, Weijia Liu, Chaoyue Zhao, *A Distributionally Robust
+  Optimization Framework for Stochastic Assessment of Power System Flexibility in Economic
+  Dispatch*, arXiv:2407.14947 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -356,7 +362,7 @@ private def meanSepSet (dBar r : ι → ℝ) (φ : (ι → ℝ) → ℝ) (pStar 
   {z | ∃ (μ : Measure (ι → ℝ)) (ε : ℝ),
     (IsFiniteMeasure μ ∧ μ (symBox dBar r)ᶜ = 0 ∧ Integrable φ μ) ∧ 0 < ε ∧
       z = meanSepPack (μ.real Set.univ - 1)
-        (fun j : {i : ι // 0 < r i} ↦ ∫ ξ, ξ j.1 ∂μ - dBar j.1)
+        (fun j : {i : ι // 0 < r i} ↦ ∫ ξ, ξ j.val ∂μ - dBar j.val)
         (pStar - ∫ ξ, φ ξ ∂μ + ε)}
 
 private lemma convex_meanSepSet (dBar r : ι → ℝ) (φ : (ι → ℝ) → ℝ) (pStar : ℝ) :
@@ -388,11 +394,11 @@ private lemma convex_meanSepSet (dBar r : ι → ℝ) (φ : (ι → ℝ) → ℝ
       measureReal_ennreal_smul_apply, measureReal_ennreal_smul_apply,
       ENNReal.toReal_ofReal hu, ENNReal.toReal_ofReal hv]
     linarith
-  · change u * (∫ ξ, ξ j.1 ∂μ₁ - dBar j.1) + v * (∫ ξ, ξ j.1 ∂μ₂ - dBar j.1) =
-      ∫ ξ, ξ j.1 ∂μ - dBar j.1
-    rw [hint_comb (integrable_coord_of_symBox_null hsupp₁ j.1)
-      (integrable_coord_of_symBox_null hsupp₂ j.1)]
-    linear_combination -(dBar j.1) * huv
+  · change u * (∫ ξ, ξ j.val ∂μ₁ - dBar j.val) + v * (∫ ξ, ξ j.val ∂μ₂ - dBar j.val) =
+      ∫ ξ, ξ j.val ∂μ - dBar j.val
+    rw [hint_comb (integrable_coord_of_symBox_null hsupp₁ j.val)
+      (integrable_coord_of_symBox_null hsupp₂ j.val)]
+    linear_combination -(dBar j.val) * huv
   · change u * (pStar - ∫ ξ, φ ξ ∂μ₁ + ε₁) + v * (pStar - ∫ ξ, φ ξ ∂μ₂ + ε₂) =
       pStar - ∫ ξ, φ ξ ∂μ + (u * ε₁ + v * ε₂)
     rw [hint_comb hφ₁ hφ₂]
@@ -427,7 +433,7 @@ theorem exists_meanDualObj_eq_sSup_integral_symBox [Fintype ι] {dBar r : ι →
   have h0_not_mem : (0 : MeanSepSpace J) ∉ meanSepSet dBar r φ pStar := by
     rintro ⟨μ, ε, ⟨hfin, hsupp, hφμ⟩, hε, heq⟩
     have h1 : μ.real Set.univ - 1 = 0 := congrArg (fun z : MeanSepSpace J ↦ z.fst) heq.symm
-    have h2 : ∀ j : J, ∫ ξ, ξ j.1 ∂μ - dBar j.1 = 0 := fun j ↦
+    have h2 : ∀ j : J, ∫ ξ, ξ j.val ∂μ - dBar j.val = 0 := fun j ↦
       congrFun (congrArg (fun z : MeanSepSpace J ↦ (z.snd.fst : J → ℝ)) heq.symm) j
     have h3 : pStar - ∫ ξ, φ ξ ∂μ + ε = 0 := congrArg (fun z : MeanSepSpace J ↦ z.snd.snd) heq.symm
     have hprob : IsProbabilityMeasure μ := ⟨by
@@ -447,7 +453,7 @@ theorem exists_meanDualObj_eq_sSup_integral_symBox [Fintype ι] {dBar r : ι →
   have hv_eq : v = meanSepPack α ψ₀ τ := (WithLp.equiv 2 _).injective
     (Prod.ext rfl ((WithLp.equiv 2 _).injective (Prod.ext rfl rfl)))
   have hsep {μ : Measure (ι → ℝ)} (hAdm : Adm μ) {ε : ℝ} (hε : 0 < ε) :
-      0 ≤ α * (μ.real Set.univ - 1) + (∑ j : J, ψ₀ j * (∫ ξ, ξ j.1 ∂μ - dBar j.1)) +
+      0 ≤ α * (μ.real Set.univ - 1) + (∑ j : J, ψ₀ j * (∫ ξ, ξ j.val ∂μ - dBar j.val)) +
         τ * (pStar - ∫ ξ, φ ξ ∂μ + ε) := by
     have hle := hvW _ ⟨μ, ε, hAdm, hε, rfl⟩
     rwa [hv_eq, meanSepPack_inner] at hle
@@ -457,12 +463,12 @@ theorem exists_meanDualObj_eq_sSup_integral_symBox [Fintype ι] {dBar r : ι →
       integrable_dirac (by simp)⟩
   have hτ_nonneg : 0 ≤ τ := by
     by_contra hτ; push Not at hτ
-    let A : ℝ := α * (P₀.real Set.univ - 1) + (∑ j : J, ψ₀ j * (∫ ξ, ξ j.1 ∂P₀ - dBar j.1)) +
+    let A : ℝ := α * (P₀.real Set.univ - 1) + (∑ j : J, ψ₀ j * (∫ ξ, ξ j.val ∂P₀ - dBar j.val)) +
       τ * (pStar - ∫ ξ, φ ξ ∂P₀)
     let ε : ℝ := (|A| + 1) / (-τ)
     have hle := hsep hAdm₀ (show 0 < ε from div_pos (by positivity) (neg_pos.mpr hτ))
     have hcancel : τ * ε = -(|A| + 1) := by have := hτ.ne; dsimp [ε]; field_simp
-    have hsplit : α * (P₀.real Set.univ - 1) + (∑ j : J, ψ₀ j * (∫ ξ, ξ j.1 ∂P₀ - dBar j.1)) +
+    have hsplit : α * (P₀.real Set.univ - 1) + (∑ j : J, ψ₀ j * (∫ ξ, ξ j.val ∂P₀ - dBar j.val)) +
         τ * (pStar - ∫ ξ, φ ξ ∂P₀ + ε) = A + τ * ε := by dsimp [A]; ring
     linarith [le_abs_self A]
   have hτ_pos : 0 < τ := by
@@ -470,24 +476,24 @@ theorem exists_meanDualObj_eq_sSup_integral_symBox [Fintype ι] {dBar r : ι →
     have hτ0 : τ = 0 := h0.symm
     have hψ₀_zero : ψ₀ = 0 := by
       ext j
-      have hplus := hsep (hAdm_dirac (update_mem_symBox hd_mem j.1
-        ⟨by linarith [hr j.1], le_rfl⟩)) zero_lt_one
-      have hminus := hsep (hAdm_dirac (update_mem_symBox hd_mem j.1
-        ⟨le_rfl, by linarith [hr j.1]⟩)) zero_lt_one
+      have hplus := hsep (hAdm_dirac (update_mem_symBox hd_mem j.val
+        ⟨by linarith [hr j.val], le_rfl⟩)) zero_lt_one
+      have hminus := hsep (hAdm_dirac (update_mem_symBox hd_mem j.val
+        ⟨le_rfl, by linarith [hr j.val]⟩)) zero_lt_one
       have hdirac_one (ξ : ι → ℝ) : (Measure.dirac ξ).real Set.univ = 1 := by simp [Measure.real]
       simp only [hdirac_one, sub_self, mul_zero, zero_add, hτ0, zero_mul, add_zero,
         integral_dirac] at hplus hminus
-      have hsum (δ : ℝ) : ∑ k : J, ψ₀ k * (Function.update dBar j.1 (dBar j.1 + δ) k.1 -
-          dBar k.1) = ψ₀ j * δ := by
+      have hsum (δ : ℝ) : ∑ k : J, ψ₀ k * (Function.update dBar j.val (dBar j.val + δ) k.val -
+          dBar k.val) = ψ₀ j * δ := by
         rw [Finset.sum_eq_single j]
         · simp
         · intro k _ hkj
-          simp [Function.update_of_ne (show k.1 ≠ j.1 from fun hEq ↦ hkj (Subtype.ext hEq))]
+          simp [Function.update_of_ne (show k.val ≠ j.val from fun hEq ↦ hkj (Subtype.ext hEq))]
         · intro hj; exact (hj (Finset.mem_univ j)).elim
-      rw [hsum (r j.1)] at hplus
-      rw [show dBar j.1 - r j.1 = dBar j.1 + (-r j.1) by ring, hsum (-r j.1)] at hminus
-      exact le_antisymm (nonpos_of_mul_nonpos_left (by linarith) j.2)
-        (nonneg_of_mul_nonneg_left hplus j.2)
+      rw [hsum (r j.val)] at hplus
+      rw [show dBar j.val - r j.val = dBar j.val + (-r j.val) by ring, hsum (-r j.val)] at hminus
+      exact le_antisymm (nonpos_of_mul_nonpos_left (by linarith) j.property)
+        (nonneg_of_mul_nonneg_left hplus j.property)
     have hα_nonpos : α ≤ 0 := by
       have hle := hsep ⟨inferInstance, by simp, integrable_zero_measure⟩ zero_lt_one
       simp only [measureReal_zero_apply, zero_sub, mul_neg, mul_one, hψ₀_zero, WithLp.ofLp_zero,
@@ -509,33 +515,33 @@ theorem exists_meanDualObj_eq_sSup_integral_symBox [Fintype ι] {dBar r : ι →
   have hbound : ∀ ξ ∈ S, φ ξ - ξ ⬝ᵥ γ ≤ pStar - dBar ⬝ᵥ γ := by
     intro ξ hξ
     have hineq : ∀ ε : ℝ, 0 < ε →
-        0 ≤ (∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.1 - dBar j.1)) + (pStar - φ ξ) + ε := by
+        0 ≤ (∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.val - dBar j.val)) + (pStar - φ ξ) + ε := by
       intro ε hε
       have hle := mul_nonneg (inv_nonneg.mpr hτ_pos.le) (hsep (hAdm_dirac hξ) hε)
       have hdirac_one : (Measure.dirac ξ).real Set.univ = 1 := by simp [Measure.real]
       simp only [hdirac_one, sub_self, mul_zero, zero_add, integral_dirac] at hle
-      have hrew : τ⁻¹ * ((∑ j : J, ψ₀ j * (ξ j.1 - dBar j.1)) + τ * (pStar - φ ξ + ε)) =
-          (∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.1 - dBar j.1)) + (pStar - φ ξ) + ε := by
+      have hrew : τ⁻¹ * ((∑ j : J, ψ₀ j * (ξ j.val - dBar j.val)) + τ * (pStar - φ ξ + ε)) =
+          (∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.val - dBar j.val)) + (pStar - φ ξ) + ε := by
         rw [mul_add, Finset.mul_sum]
-        simp_rw [show ∀ j : J, τ⁻¹ * (ψ₀ j * (ξ j.1 - dBar j.1)) =
-          (τ⁻¹ * ψ₀ j) * (ξ j.1 - dBar j.1) from fun _ ↦ by ring]
+        simp_rw [show ∀ j : J, τ⁻¹ * (ψ₀ j * (ξ j.val - dBar j.val)) =
+          (τ⁻¹ * ψ₀ j) * (ξ j.val - dBar j.val) from fun _ ↦ by ring]
         have := hτ_pos.ne'; field_simp; ring
       rwa [hrew] at hle
-    have hnonneg : 0 ≤ (∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.1 - dBar j.1)) + (pStar - φ ξ) := by
+    have hnonneg : 0 ≤ (∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.val - dBar j.val)) + (pStar - φ ξ) := by
       have hle := le_of_forall_pos_le_add
-        (a := -((∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.1 - dBar j.1)) + (pStar - φ ξ))) (b := 0)
+        (a := -((∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.val - dBar j.val)) + (pStar - φ ξ))) (b := 0)
         fun ε hε ↦ by linarith [hineq ε hε]
       linarith
-    have hsum_eq : ∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.1 - dBar j.1) = ξ ⬝ᵥ γ - dBar ⬝ᵥ γ := by
+    have hsum_eq : ∑ j : J, (τ⁻¹ * ψ₀ j) * (ξ j.val - dBar j.val) = ξ ⬝ᵥ γ - dBar ⬝ᵥ γ := by
       have hdot : ξ ⬝ᵥ γ - dBar ⬝ᵥ γ = ∑ i : ι, γ i * (ξ i - dBar i) := by
         simp only [dotProduct, ← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun _ _ ↦ by ring
       rw [hdot, ← Fintype.sum_subtype_add_sum_subtype (fun i : ι ↦ 0 < r i)
         (fun i ↦ γ i * (ξ i - dBar i))]
-      have hzero : ∑ j : {i : ι // ¬ 0 < r i}, γ j.1 * (ξ j.1 - dBar j.1) = 0 :=
-        Finset.sum_eq_zero fun j _ ↦ by simp [γ, j.2]
+      have hzero : ∑ j : {i : ι // ¬ 0 < r i}, γ j.val * (ξ j.val - dBar j.val) = 0 :=
+        Finset.sum_eq_zero fun j _ ↦ by simp [γ, j.property]
       rw [hzero, add_zero]
-      exact Finset.sum_congr rfl fun j _ ↦ by simp [γ, j.2]
+      exact Finset.sum_congr rfl fun j _ ↦ by simp [γ, j.property]
     linarith [hsum_eq]
   have hdual_le : meanDualObj S dBar φ γ ≤ pStar := by
     rw [meanDualObj_apply]

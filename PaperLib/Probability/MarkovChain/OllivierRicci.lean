@@ -64,6 +64,11 @@ global curvature `ollivierRicci G P : WithTop ℝ`.
   `ProbabilityTheory.Kernel.doubleStar6_degree_pos`,
   `ProbabilityTheory.Kernel.exists_neg_ollivierRicci_finSix`: simple random walk bridge and
   nontrivial positive (`κ = 1 / 2`) and negative (`κ ≤ -2 / 3`) curvature examples.
+
+## References
+
+* Isabel Detherage, *Curvature of basis exchange walks*, arXiv:2509.18510 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -726,8 +731,8 @@ theorem exists_isCoupling_wassersteinGraphEDist_eq [Fintype V] [MeasurableSingle
     have hsing : π {(SimpleGraph.toGraphMetric G u, SimpleGraph.toGraphMetric G v)} =
         ENNReal.ofReal (W u v) := by
       dsimp only [π]
-      rw [MeasureTheory.discreteCouplingMeasure_def, sum_apply,
-        Finset.sum_congr rfl fun u' _ ↦ sum_apply _ _ _]
+      rw [MeasureTheory.discreteCouplingMeasure_def]
+      simp_rw [sum_apply]
       have hinner : ∀ u' v' : V,
           (ENNReal.ofReal (W u' v') •
             Measure.dirac (SimpleGraph.toGraphMetric G u', SimpleGraph.toGraphMetric G v'))

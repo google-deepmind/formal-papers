@@ -35,6 +35,11 @@ via moving orbit averages for Lind's continuous Rokhlin tower theorem.
   `MeasureTheory.isAperiodicVAdd_torusLinear_one_sqrt_two`,
   `MeasureTheory.not_isAperiodicVAdd_addCircle_one`.
 - `MeasureTheory.exists_crossSection_tube_of_pos_invariant`.
+
+## References
+
+* Sovanlal Mondal, *Grid method for divergence of averages*, arXiv:2207.09032 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -73,10 +73,10 @@ private lemma boxAvg_prod_subset_mix_sub_one_le {N k : ℕ} [NeZero N] (hk : 2 �
   classical
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (NeZero.pos N)
   let w0 : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} → ℝ := fun p ↦
-    if p.1.2 = (fun _ ↦ false) then w p.1.1 else 0
+    if p.val.2 = (fun _ ↦ false) then w p.val.1 else 0
   have hw0 : ∀ p, 0 ≤ w0 p ∧ w0 p ≤ 1 := fun p ↦ by
     dsimp only [w0]; split_ifs
-    · exact hw p.1.1
+    · exact hw p.val.1
     · exact ⟨le_rfl, zero_le_one⟩
   have hbd := abs_cube_prod_mix_sub_one_le hk hν w0 hw0
   let eSplit : (Fin k → Bool → ZMod N) ≃ (Fin k → ZMod N) × (Fin k → ZMod N) :=
@@ -87,28 +87,28 @@ private lemma boxAvg_prod_subset_mix_sub_one_le {N k : ℕ} [NeZero N] (hk : 2 �
   have havg_eq :
       (∑ x : Fin k → Bool → ZMod N,
         ∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-          (w0 p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w0 p))) /
+          (w0 p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w0 p))) /
         ((N : ℝ) ^ (2 * k)) =
       boxAvg (fun x : Fin k → ZMod N ↦
         ∏ j : Fin k, (w j * ν (apForm j x) + (1 - w j))) := by
     have hpt : ∀ x : Fin k → Bool → ZMod N,
         (∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-          (w0 p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w0 p))) =
+          (w0 p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w0 p))) =
         ∏ j : Fin k, (w j * ν (apForm j (fun i ↦ x i false)) + (1 - w j)) := by
       intro x
       rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
         (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦
-          p.1.2 = (fun _ ↦ false))]
+          p.val.2 = (fun _ ↦ false))]
       have hnot : (∏ p ∈ Finset.univ.filter
           (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦
-            p.1.2 ≠ (fun _ ↦ false)),
-          (w0 p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w0 p))) = 1 :=
+            p.val.2 ≠ (fun _ ↦ false)),
+          (w0 p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w0 p))) = 1 :=
         Finset.prod_eq_one fun p hp ↦ by
           have hne := (Finset.mem_filter.mp hp).2
           simp [w0, hne]
       rw [hnot, mul_one]
       refine Finset.prod_bij
-        (fun p _ ↦ p.1.1)
+        (fun p _ ↦ p.val.1)
         (fun _ _ ↦ Finset.mem_univ _)
         (fun p₁ hp₁ p₂ hp₂ h12 ↦ by
           apply Subtype.ext
@@ -169,16 +169,16 @@ private lemma boxAvg_sq_sub_one_avgCoord_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k
   -- Second moment: `|boxAvg (M ^ 2) - 1| ≤ η`.
   have hM2 : |boxAvg (fun x ↦ (M x) ^ 2) - 1| ≤ η := by
     let w2 : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} → ℝ := fun p ↦
-      if p.1.1 ≠ m ∧ p.1.2 ∈ cfzCubes m p.1.1 0 then w p.1.1 else 0
+      if p.val.1 ≠ m ∧ p.val.2 ∈ cfzCubes m p.val.1 0 then w p.val.1 else 0
     have hw2 : ∀ p, 0 ≤ w2 p ∧ w2 p ≤ 1 := fun p ↦ by
       dsimp only [w2]; split_ifs
-      · exact hw p.1.1
+      · exact hw p.val.1
       · exact ⟨le_rfl, zero_le_one⟩
     have hbd := abs_cube_prod_mix_sub_one_le hk hν w2 hw2
     let e0 : (Fin k → Bool → ZMod N) ≃
         (({i : Fin k // i ≠ m} → ZMod N) × ({i : Fin k // i ≠ m} → ZMod N)) ×
           (ZMod N × ZMod N) :=
-      { toFun := fun x ↦ ((fun i ↦ x i.1 false, fun i ↦ x i.1 true), (x m false, x m true))
+      { toFun := fun x ↦ ((fun i ↦ x i.val false, fun i ↦ x i.val true), (x m false, x m true))
         invFun := fun ⟨⟨rf, rt⟩, ⟨vf, vt⟩⟩ i b ↦
           if h : i = m then (if b then vt else vf) else (if b then rt ⟨i, h⟩ else rf ⟨i, h⟩)
         left_inv := fun x ↦ by
@@ -188,8 +188,8 @@ private lemma boxAvg_sq_sub_one_avgCoord_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k
           · cases b <;> simp [h]
         right_inv := fun ⟨⟨rf, rt⟩, ⟨vf, vt⟩⟩ ↦ by
           refine Prod.ext (Prod.ext ?_ ?_) (Prod.ext (by simp) (by simp))
-          · ext i; simp [i.2]
-          · ext i; simp [i.2] }
+          · ext i; simp [i.property]
+          · ext i; simp [i.property] }
     have hcard_sub : Fintype.card {i : Fin k // i ≠ m} = k - 1 := by
       rw [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_unique]
     have hlhs :
@@ -197,7 +197,8 @@ private lemma boxAvg_sq_sub_one_avgCoord_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k
         (∑ rest : {i : Fin k // i ≠ m} → ZMod N,
           (∑ v : ZMod N,
             ∏ t : Fin (k - 1),
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v)))) ^
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val ((splitCoordEquiv m).symm
+                  (rest, v)))) ^
             2) / ((N : ℝ) ^ (k + 1)) := by
       simp only [boxAvg_def]
       rw [← Equiv.sum_comp (splitCoordEquiv m).symm, Fintype.sum_prod_type]
@@ -205,15 +206,16 @@ private lemma boxAvg_sq_sub_one_avgCoord_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k
           (∑ u0 : ZMod N, (M ((splitCoordEquiv m).symm (rest, u0))) ^ 2) =
           (N : ℝ) * ((∑ v : ZMod N,
             ∏ t : Fin (k - 1),
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v)))) /
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val ((splitCoordEquiv m).symm
+                  (rest, v)))) /
               (N : ℝ)) ^ 2 := by
         intro rest
         have hconst : ∀ u0 : ZMod N,
             (M ((splitCoordEquiv m).symm (rest, u0))) ^ 2 =
             ((∑ v : ZMod N,
               ∏ t : Fin (k - 1),
-                W (dropEquiv m t).1
-                  (apForm (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v)))) /
+                W (dropEquiv m t).val
+                  (apForm (dropEquiv m t).val ((splitCoordEquiv m).symm (rest, v)))) /
                 (N : ℝ)) ^ 2 := by
           intro u0
           congr 1
@@ -241,27 +243,28 @@ private lemma boxAvg_sq_sub_one_avgCoord_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k
     have hrhs :
         (∑ x : Fin k → Bool → ZMod N,
           ∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-            (w2 p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w2 p))) /
+            (w2 p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w2 p))) /
           ((N : ℝ) ^ (2 * k)) =
         (∑ rest : {i : Fin k // i ≠ m} → ZMod N,
           (∑ v : ZMod N,
             ∏ t : Fin (k - 1),
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 ((splitCoordEquiv m).symm (rest, v)))) ^
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val ((splitCoordEquiv m).symm
+                  (rest, v)))) ^
             2) / ((N : ℝ) ^ (k + 1)) := by
       have hpt : ∀ x : Fin k → Bool → ZMod N,
           (∏ p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false},
-            (w2 p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w2 p))) =
+            (w2 p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w2 p))) =
           ∏ t : Fin (k - 1),
-            ∏ ω ∈ cfzCubes m (dropEquiv m t).1 0,
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 (evalCube x ω)) := by
+            ∏ ω ∈ cfzCubes m (dropEquiv m t).val 0,
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val (evalCube x ω)) := by
         intro x
         rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ
           (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦
-            p.1.1 ≠ m ∧ p.1.2 ∈ cfzCubes m p.1.1 0)]
+            p.val.1 ≠ m ∧ p.val.2 ∈ cfzCubes m p.val.1 0)]
         have hnot : (∏ p ∈ Finset.univ.filter
             (fun p : {p : Fin k × (Fin k → Bool) // p.2 p.1 = false} ↦
-              ¬ (p.1.1 ≠ m ∧ p.1.2 ∈ cfzCubes m p.1.1 0)),
-            (w2 p * ν (apForm p.1.1 (evalCube x p.1.2)) + (1 - w2 p))) = 1 :=
+              ¬ (p.val.1 ≠ m ∧ p.val.2 ∈ cfzCubes m p.val.1 0)),
+            (w2 p * ν (apForm p.val.1 (evalCube x p.val.2)) + (1 - w2 p))) = 1 :=
           Finset.prod_eq_one fun p hp ↦ by
             have hnp := (Finset.mem_filter.mp hp).2
             simp [w2, hnp]
@@ -269,52 +272,54 @@ private lemma boxAvg_sq_sub_one_avgCoord_le {N k : ℕ} [NeZero N] (hk : 2 ≤ k
         symm
         refine Finset.prod_bij
           (fun q hq ↦
-            ⟨((dropEquiv m q.1).1, q.2),
+            ⟨((dropEquiv m q.1).val, q.2),
               (Finset.mem_filter.mp (Finset.mem_sigma.mp hq).2).2.1⟩)
           (fun q hq ↦ Finset.mem_filter.mpr
-            ⟨Finset.mem_univ _, (dropEquiv m q.1).2, (Finset.mem_sigma.mp hq).2⟩)
+            ⟨Finset.mem_univ _, (dropEquiv m q.1).property, (Finset.mem_sigma.mp hq).2⟩)
           (fun q₁ _ q₂ _ h ↦ by
             have h1 : q₁.1 = q₂.1 :=
-              (dropEquiv m).injective (Subtype.ext (congrArg (fun p ↦ p.1.1) h))
-            have h2 : q₁.2 = q₂.2 := congrArg (fun p ↦ p.1.2) h
+              (dropEquiv m).injective (Subtype.ext (congrArg (fun p ↦ p.val.1) h))
+            have h2 : q₁.2 = q₂.2 := congrArg (fun p ↦ p.val.2) h
             exact Sigma.ext h1 (heq_of_eq h2))
           (fun p hp ↦ by
             have hcond := (Finset.mem_filter.mp hp).2
-            refine ⟨⟨(dropEquiv m).symm ⟨p.1.1, hcond.1⟩, p.1.2⟩, ?_, ?_⟩
+            refine ⟨⟨(dropEquiv m).symm ⟨p.val.1, hcond.1⟩, p.val.2⟩, ?_, ?_⟩
             · refine Finset.mem_sigma.mpr ⟨Finset.mem_univ _, ?_⟩
               simpa using hcond.2
             · apply Subtype.ext; refine Prod.ext ?_ rfl; simp)
           (fun q hq ↦ by
-            have hmem : q.2 ∈ cfzCubes m (dropEquiv m q.1).1 0 := (Finset.mem_sigma.mp hq).2
-            simp [w2, W, (dropEquiv m q.1).2, hmem])
+            have hmem : q.2 ∈ cfzCubes m (dropEquiv m q.1).val 0 := (Finset.mem_sigma.mp hq).2
+            simp [w2, W, (dropEquiv m q.1).property, hmem])
       simp_rw [hpt]
       rw [← Equiv.sum_comp e0.symm, Fintype.sum_prod_type, Fintype.sum_prod_type]
       have hbody : ∀ rf rt : {i : Fin k // i ≠ m} → ZMod N,
           (∑ p : ZMod N × ZMod N,
             ∏ t : Fin (k - 1),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 0,
-                W (dropEquiv m t).1
-                  (apForm (dropEquiv m t).1 (evalCube (e0.symm ((rf, rt), p)) ω))) =
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val 0,
+                W (dropEquiv m t).val
+                  (apForm (dropEquiv m t).val (evalCube (e0.symm ((rf, rt), p)) ω))) =
           (∑ v : ZMod N,
             ∏ t : Fin (k - 1),
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 ((splitCoordEquiv m).symm (rf, v)))) ^
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val ((splitCoordEquiv m).symm
+                  (rf, v)))) ^
             2 := by
         intro rf rt
         rw [Fintype.sum_prod_type]
         have hpair : ∀ vf vt : ZMod N,
             (∏ t : Fin (k - 1),
-              ∏ ω ∈ cfzCubes m (dropEquiv m t).1 0,
-                W (dropEquiv m t).1
-                  (apForm (dropEquiv m t).1 (evalCube (e0.symm ((rf, rt), (vf, vt))) ω))) =
+              ∏ ω ∈ cfzCubes m (dropEquiv m t).val 0,
+                W (dropEquiv m t).val
+                  (apForm (dropEquiv m t).val (evalCube (e0.symm ((rf, rt), (vf, vt))) ω))) =
             (∏ t : Fin (k - 1),
-              W (dropEquiv m t).1 (apForm (dropEquiv m t).1 ((splitCoordEquiv m).symm (rf, vf)))) *
+              W (dropEquiv m t).val (apForm (dropEquiv m t).val ((splitCoordEquiv m).symm
+                  (rf, vf)))) *
             (∏ t : Fin (k - 1),
-              W (dropEquiv m t).1
-                (apForm (dropEquiv m t).1 ((splitCoordEquiv m).symm (rf, vt)))) := by
+              W (dropEquiv m t).val
+                (apForm (dropEquiv m t).val ((splitCoordEquiv m).symm (rf, vt)))) := by
           intro vf vt
           rw [← Finset.prod_mul_distrib]
           refine Finset.prod_congr rfl fun t _ ↦ ?_
-          rw [cfzCubes_zero_ne (dropEquiv m t).2]
+          rw [cfzCubes_zero_ne (dropEquiv m t).property]
           have hne_upd :
               (fun _ : Fin k ↦ false) ≠ Function.update (fun _ : Fin k ↦ false) m true := by
             intro h; have := congrFun h m; simp at this
@@ -373,19 +378,19 @@ private lemma cfz_counting_base {N k : ℕ} [NeZero N] (hk : 3 ≤ k)
   have hNpos : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr (NeZero.pos N)
   let eIns : (ZMod N × (Fin (k - 1) → ZMod N)) ≃ (Fin k → ZMod N) :=
     { toFun := fun p i ↦ if h : i = r then p.1 else p.2 ((dropEquiv r).symm ⟨i, h⟩)
-      invFun := fun x ↦ (x r, fun t ↦ x (dropEquiv r t).1)
+      invFun := fun x ↦ (x r, fun t ↦ x (dropEquiv r t).val)
       left_inv := fun ⟨xr, y⟩ ↦ by
         refine Prod.ext (by simp) ?_
-        ext t; simp [(dropEquiv r t).2]
+        ext t; simp [(dropEquiv r t).property]
       right_inv := fun x ↦ by
         ext i
         by_cases h : i = r
         · subst h; simp
         · simp [h] }
   let a : Fin (k - 1) → ZMod N := fun t ↦
-    (((dropEquiv r t).1.val : ℤ) - (r.val : ℤ) : ZMod N)
+    (((dropEquiv r t).val.val : ℤ) - (r.val : ℤ) : ZMod N)
   have ha_unit : ∀ t, IsUnit (a t) := fun t ↦
-    isUnit_sub_natCast_of_coprime_factorial hcop (dropEquiv r t).2
+    isUnit_sub_natCast_of_coprime_factorial hcop (dropEquiv r t).property
   have hap_eq : ∀ (xr : ZMod N) (y : Fin (k - 1) → ZMod N),
       apForm r (eIns (xr, y)) = ∑ t : Fin (k - 1), a t * y t := by
     intro xr y
@@ -396,27 +401,27 @@ private lemma cfz_counting_base {N k : ℕ} [NeZero N] (hk : 3 ≤ k)
       (fun i ↦ by simp)]
     rw [← Equiv.sum_comp (dropEquiv r)]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
-    simp [a, eIns, (dropEquiv r t).2]
+    simp [a, eIns, (dropEquiv r t).property]
   have hslice : ∀ xr : ZMod N,
       |boxAvg (fun y : Fin (k - 1) → ZMod N ↦
         ∏ j : Fin k, u j (eIns (xr, y)))| ≤ ε / 2 := by
     intro xr
     let v : Fin (k - 1) → (Fin (k - 1) → ZMod N) → ℝ := fun t y ↦
-      u (dropEquiv r t).1 (eIns (xr, y))
+      u (dropEquiv r t).val (eIns (xr, y))
     have hφ_mem : (fun y ↦ ∏ t : Fin (k - 1), v t y) ∈ prodTestSet N (k - 1) := by
       refine ⟨v, ?_, ?_, fun _ ↦ rfl⟩
       · intro t y₁ y₂ h12
-        refine homit (dropEquiv r t).1 _ _ fun i hi ↦ ?_
+        refine homit (dropEquiv r t).val _ _ fun i hi ↦ ?_
         by_cases hir : i = r
         · subst hir; simp [eIns]
         · have htne : (dropEquiv r).symm ⟨i, hir⟩ ≠ t := by
             intro heq
             apply hi
-            have := congrArg (fun s ↦ (dropEquiv r s).1) heq
+            have := congrArg (fun s ↦ (dropEquiv r s).val) heq
             simpa using this
           simp [eIns, hir, h12 _ htne]
       · intro t y
-        exact hbd1 (dropEquiv r t).1 (dropEquiv r t).2 _
+        exact hbd1 (dropEquiv r t).val (dropEquiv r t).property _
     have hpt : ∀ y : Fin (k - 1) → ZMod N,
         (∏ j : Fin k, u j (eIns (xr, y))) =
         ((f (∑ t : Fin (k - 1), a t * y t) - g (∑ t : Fin (k - 1), a t * y t)) *
@@ -513,7 +518,7 @@ private lemma cfz_counting_ind (k : ℕ) (hk : 3 ≤ k) (s : ℕ) :
               2 * τ := fun a ha φ hφ ↦ (happrox a ha φ hφ).trans (min_le_right _ _)
       have hbase := cfz_counting_base hk hcop happrox2 r u hur homit hbd1'
       linarith
-    · obtain ⟨m, hmU⟩ := Finset.nonempty_iff_ne_empty.mpr hUempty
+    · obtain ⟨m, hmU⟩ := Finset.ne_empty_iff_nonempty.mp hUempty
       have hmr : m ≠ r := fun h ↦ hrU (h ▸ hmU)
       have hwm : w m = 1 := hwU m hmU
       have hum_bd : ∀ x, |u m x| ≤ ν (apForm m x) := fun x ↦ by

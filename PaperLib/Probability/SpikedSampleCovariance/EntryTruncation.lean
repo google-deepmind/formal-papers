@@ -695,7 +695,7 @@ theorem ae_eventually_l2_opNorm_stdTruncMatrix_le {Ω : Type*} [MeasurableSpace 
       ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg (n k))]
   have hnorm_sq : ‖Y‖ ^ 2 = ‖Y * Yᵀ‖ := by
     have hT : ‖Yᵀ‖ = ‖Y‖ := by
-      simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using Matrix.l2_opNorm_conjTranspose Y
+      simp
     have hsq := Matrix.l2_opNorm_conjTranspose_mul_self Yᵀ
     rw [sq]
     simpa [Matrix.conjTranspose_eq_transpose_of_trivial, hT] using hsq.symm
@@ -970,9 +970,9 @@ theorem ae_eventually_row_col_sparse_tail {Ω : Type*} [MeasurableSpace Ω]
       rw [hexp, Real.rpow_natCast]
     have hsub : E k ⊆
         (⋃ i : Fin (p k), ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
-          {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.1.val)|}) ∪
+          {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.val.val)|}) ∪
         (⋃ j : Fin (n k), ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
-          {ω | ∀ i : T, truncLevel (n k) < |X ω (i.1.val, j.val)|}) := by
+          {ω | ∀ i : T, truncLevel (n k) < |X ω (i.val.val, j.val)|}) := by
       intro ω hω
       simp only [E, Set.mem_ofPred_eq, not_and_or, not_forall, not_le] at hω
       rcases hω with ⟨i, hi⟩ | ⟨j, hj⟩
@@ -980,30 +980,30 @@ theorem ae_eventually_row_col_sparse_tail {Ω : Type*} [MeasurableSpace Ω]
         obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq (Nat.succ_le_of_lt hi)
         refine Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨T, Set.mem_iUnion.mpr
           ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hTcard⟩, fun x ↦ ?_⟩⟩⟩
-        exact (Finset.mem_filter.mp (hTsub x.2)).2
+        exact (Finset.mem_filter.mp (hTsub x.property)).2
       · right
         obtain ⟨T, hTsub, hTcard⟩ := Finset.exists_subset_card_eq (Nat.succ_le_of_lt hj)
         refine Set.mem_iUnion.mpr ⟨j, Set.mem_iUnion.mpr ⟨T, Set.mem_iUnion.mpr
           ⟨Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, hTcard⟩, fun x ↦ ?_⟩⟩⟩
-        exact (Finset.mem_filter.mp (hTsub x.2)).2
+        exact (Finset.mem_filter.mp (hTsub x.property)).2
     have hrow : P (⋃ i : Fin (p k),
         ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
-          {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.1.val)|}) ≤
+          {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.val.val)|}) ≤
         ENNReal.ofReal ((K : ℝ) * M₄ ^ 30 * ((n k : ℝ) ^ 2)⁻¹) := by
       refine (measure_iUnion_fintype_le P _).trans ?_
       have hper_i : ∀ i : Fin (p k),
           P (⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
-            {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.1.val)|}) ≤
+            {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.val.val)|}) ≤
           ENNReal.ofReal ((n k : ℝ) ^ 30 * (M₄ / (truncLevel (n k)) ^ 4) ^ 30) := fun i ↦ by
         refine (measure_biUnion_finset_le _ _).trans ?_
         calc ∑ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
-              P {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.1.val)|}
+              P {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.val.val)|}
             ≤ ∑ _T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
                 ENNReal.ofReal ((M₄ / (truncLevel (n k)) ^ 4) ^ 30) := by
               refine Finset.sum_le_sum fun T hT ↦ ?_
               have hTcard : Fintype.card T = 30 := by
                 rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp hT).2
-              simpa [hTcard] using hprod_bound k (fun j : T ↦ (i.val, j.1.val))
+              simpa [hTcard] using hprod_bound k (fun j : T ↦ (i.val, j.val.val))
                 (fun a b hab ↦ Subtype.ext (Fin.ext (Prod.mk.inj hab).2))
           _ = (((Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k)))).card : ℕ) : ℝ≥0∞) *
                 ENNReal.ofReal ((M₄ / (truncLevel (n k)) ^ 4) ^ 30) := by
@@ -1018,7 +1018,7 @@ theorem ae_eventually_row_col_sparse_tail {Ω : Type*} [MeasurableSpace Ω]
               (ENNReal.ofReal_mul (by positivity)).symm
       calc ∑ i : Fin (p k),
             P (⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
-              {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.1.val)|})
+              {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.val.val)|})
           ≤ ∑ _i : Fin (p k),
               ENNReal.ofReal ((n k : ℝ) ^ 30 * (M₄ / (truncLevel (n k)) ^ 4) ^ 30) :=
             Finset.sum_le_sum fun i _ ↦ hper_i i
@@ -1039,22 +1039,22 @@ theorem ae_eventually_row_col_sparse_tail {Ω : Type*} [MeasurableSpace Ω]
             exact mul_le_mul_of_nonneg_right hp_le (by positivity)
     have hcol : P (⋃ j : Fin (n k),
         ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
-          {ω | ∀ i : T, truncLevel (n k) < |X ω (i.1.val, j.val)|}) ≤
+          {ω | ∀ i : T, truncLevel (n k) < |X ω (i.val.val, j.val)|}) ≤
         ENNReal.ofReal ((K : ℝ) ^ 30 * M₄ ^ 30 * ((n k : ℝ) ^ 2)⁻¹) := by
       refine (measure_iUnion_fintype_le P _).trans ?_
       have hper_j : ∀ j : Fin (n k),
           P (⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
-            {ω | ∀ i : T, truncLevel (n k) < |X ω (i.1.val, j.val)|}) ≤
+            {ω | ∀ i : T, truncLevel (n k) < |X ω (i.val.val, j.val)|}) ≤
           ENNReal.ofReal ((p k : ℝ) ^ 30 * (M₄ / (truncLevel (n k)) ^ 4) ^ 30) := fun j ↦ by
         refine (measure_biUnion_finset_le _ _).trans ?_
         calc ∑ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
-              P {ω | ∀ i : T, truncLevel (n k) < |X ω (i.1.val, j.val)|}
+              P {ω | ∀ i : T, truncLevel (n k) < |X ω (i.val.val, j.val)|}
             ≤ ∑ _T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
                 ENNReal.ofReal ((M₄ / (truncLevel (n k)) ^ 4) ^ 30) := by
               refine Finset.sum_le_sum fun T hT ↦ ?_
               have hTcard : Fintype.card T = 30 := by
                 rw [Fintype.card_coe]; exact (Finset.mem_powersetCard.mp hT).2
-              simpa [hTcard] using hprod_bound k (fun i : T ↦ (i.1.val, j.val))
+              simpa [hTcard] using hprod_bound k (fun i : T ↦ (i.val.val, j.val))
                 (fun a b hab ↦ Subtype.ext (Fin.ext (Prod.mk.inj hab).1))
           _ = (((Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k)))).card : ℕ) : ℝ≥0∞) *
                 ENNReal.ofReal ((M₄ / (truncLevel (n k)) ^ 4) ^ 30) := by
@@ -1069,7 +1069,7 @@ theorem ae_eventually_row_col_sparse_tail {Ω : Type*} [MeasurableSpace Ω]
               (ENNReal.ofReal_mul (by positivity)).symm
       calc ∑ j : Fin (n k),
             P (⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
-              {ω | ∀ i : T, truncLevel (n k) < |X ω (i.1.val, j.val)|})
+              {ω | ∀ i : T, truncLevel (n k) < |X ω (i.val.val, j.val)|})
           ≤ ∑ _j : Fin (n k),
               ENNReal.ofReal ((p k : ℝ) ^ 30 * (M₄ / (truncLevel (n k)) ^ 4) ^ 30) :=
             Finset.sum_le_sum fun j _ ↦ hper_j j
@@ -1093,13 +1093,13 @@ theorem ae_eventually_row_col_sparse_tail {Ω : Type*} [MeasurableSpace Ω]
               (mul_le_mul_of_nonneg_right hp_le (by positivity)) hN_pos.le
     calc P (E k)
         ≤ P ((⋃ i : Fin (p k), ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
-              {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.1.val)|}) ∪
+              {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.val.val)|}) ∪
             (⋃ j : Fin (n k), ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
-              {ω | ∀ i : T, truncLevel (n k) < |X ω (i.1.val, j.val)|})) := measure_mono hsub
+              {ω | ∀ i : T, truncLevel (n k) < |X ω (i.val.val, j.val)|})) := measure_mono hsub
       _ ≤ P (⋃ i : Fin (p k), ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (n k))),
-              {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.1.val)|}) +
+              {ω | ∀ j : T, truncLevel (n k) < |X ω (i.val, j.val.val)|}) +
           P (⋃ j : Fin (n k), ⋃ T ∈ Finset.powersetCard 30 (Finset.univ : Finset (Fin (p k))),
-              {ω | ∀ i : T, truncLevel (n k) < |X ω (i.1.val, j.val)|}) := measure_union_le _ _
+              {ω | ∀ i : T, truncLevel (n k) < |X ω (i.val.val, j.val)|}) := measure_union_le _ _
       _ ≤ ENNReal.ofReal ((K : ℝ) * M₄ ^ 30 * ((n k : ℝ) ^ 2)⁻¹) +
           ENNReal.ofReal ((K : ℝ) ^ 30 * M₄ ^ 30 * ((n k : ℝ) ^ 2)⁻¹) := add_le_add hrow hcol
       _ = ENNReal.ofReal (((K : ℝ) + (K : ℝ) ^ 30) * M₄ ^ 30 * ((n k : ℝ) ^ 2)⁻¹) := by

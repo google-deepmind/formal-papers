@@ -5,8 +5,12 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 public import Mathlib.Topology.Algebra.PontryaginDual
-public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreservingEquiv
-public import TauCeti.MeasureTheory.Function.Lp.Multiplication
+public import TauCeti.Analysis.Normed.Lp.LeftTranslation
+public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
+public import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Commutant
+public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Eigenspace
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.PontryaginDual
 
@@ -14,7 +18,7 @@ import Mathlib.Algebra.Module.CharacterModule
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 import TauCeti.Analysis.Fourier.Pontryagin.DualEval
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 
 /-!
 # Discrete Pontryagin Plancherel Theorem and Unitary Group Zak Transform
@@ -38,14 +42,15 @@ isomorphism `ℓ²(Γ; H) ≃ₗᵢ[ℂ] L²(PontryaginDual Γ; H)`, and Iverson
    `L¹(PontryaginDual Γ)`.
 3. **Vector-valued Plancherel isomorphism (`PontryaginDual.discreteFourierVecEquiv`)**:
    summing vector Fourier modes `PontryaginDual.fourierModeₗᵢ H γ` identifies `ℓ²(Γ; H)` unitarily
-   with `L²(PontryaginDual Γ; H)` and intertwines `PontryaginDual.lpShiftLeft γ₀` with
+   with `L²(PontryaginDual Γ; H)` and intertwines `lp.leftTranslation 2 ℂ γ₀` with
    `Lp.multiplicationOperator (dualEvalLp γ₀)`.
 4. **Coset `L²` Fubini decomposition and unitary group Zak transform
-   (`MeasureTheory.l2CosetDecompEquiv`, `MeasureTheory.leftTranslateLp`,
-   `MeasureTheory.groupZakTransform`, `MeasureTheory.groupZakTransform_leftTranslateLp`)**:
+   (`MeasureTheory.l2CosetDecompEquiv`, `MeasureTheory.groupZakTransform`,
+   `MeasureTheory.groupZakTransform_leftTranslation`)**:
    composing Mackey's measure-preserving right-coset decomposition `G ≃ᵐ Γ × (Γ \ G)` with
    `discreteFourierVecEquiv` produces `groupZakTransform Γ μG : L²(G) ≃ₗᵢ[ℂ] L²(Γ̂; L²(Γ \ G))`
-   intertwining `leftTranslateLp μG (γ : G)` with `Lp.multiplicationOperator (dualEvalLp γ)`.
+   intertwining `Lp.leftTranslation μG 2 ℂ (γ : G)` with
+   `Lp.multiplicationOperator (dualEvalLp γ)`.
 5. **Non-degenerate Euclidean lattice witness
    (`MeasureTheory.groupZakTransform_indicator_multiplicativeReal_witness`)**:
    unit-norm and shift-orthogonality witness for `ℤ ≤ Multiplicative ℝ`.
@@ -60,15 +65,20 @@ isomorphism `ℓ²(Γ; H) ≃ₗᵢ[ℂ] L²(PontryaginDual Γ; H)`, and Iverson
   `PontryaginDual.tsum_enorm_integral_mul_star_dualEvalLp_sq`,
   `PontryaginDual.lintegral_count_enorm_integral_mul_star_dualEvalLp_sq`.
 * `PontryaginDual.fourierModeₗᵢ`, `PontryaginDual.discreteFourierVecEquiv`,
-  `PontryaginDual.hasSum_discreteFourierVecEquiv`, `PontryaginDual.lpShiftLeft`,
-  `PontryaginDual.discreteFourierVecEquiv_lpShiftLeft`.
+  `PontryaginDual.hasSum_discreteFourierVecEquiv`,
+  `PontryaginDual.discreteFourierVecEquiv_leftTranslation`.
 * `MeasureTheory.instCountablyGeneratedRightCosetQuotient`, `MeasureTheory.l2CosetDecompEquiv`,
-  `MeasureTheory.coeFn_l2CosetDecompEquiv_apply`, `MeasureTheory.leftTranslateLp`,
-  `MeasureTheory.coeFn_leftTranslateLp`, `MeasureTheory.l2CosetDecompEquiv_leftTranslateLp`,
+  `MeasureTheory.coeFn_l2CosetDecompEquiv_apply`,
+  `MeasureTheory.l2CosetDecompEquiv_leftTranslation`,
   `MeasureTheory.groupZakTransform`, `MeasureTheory.hasSum_groupZakTransform`,
-  `MeasureTheory.groupZakTransform_leftTranslateLp`,
+  `MeasureTheory.groupZakTransform_leftTranslation`,
   `MeasureTheory.groupZakTransform_symm_multiplicationOperator`.
 * `MeasureTheory.groupZakTransform_indicator_multiplicativeReal_witness`.
+
+## References
+
+* Sudipta Sarkar, Niraj K. Shukla, *A characterization of MG Dual frames using infimum cosine
+  angle*, arXiv:2301.07448 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -147,7 +157,7 @@ theorem dualEvalChar_one : dualEvalChar (1 : Γ) = 1 := by
 theorem dualEvalChar_mul (γ₁ γ₂ : Γ) :
     dualEvalChar (γ₁ * γ₂) = dualEvalChar γ₁ * dualEvalChar γ₂ := by
   ext α
-  simp only [ContinuousMap.mul_apply, dualEvalChar_apply, MulHomClass.map_mul, Circle.coe_mul,
+  simp only [_root_.mul_apply, dualEvalChar_apply, MulHomClass.map_mul, Circle.coe_mul,
     star_mul, mul_comm]
 
 @[simp, grind =]
@@ -287,13 +297,13 @@ private lemma ae_eq_zero_of_forall_integral_dualEvalChar_eq_zero {Γ : Type*} [G
     | mem _ hx => obtain ⟨γ, rfl⟩ := hx; exact hzero γ
     | zero => simp
     | add p₁ p₂ _ _ hp₁ hp₂ =>
-      simp_rw [ContinuousMap.add_apply, add_mul]
+      simp_rw [add_apply, add_mul]
       rw [integral_add (hh.bdd_mul p₁.continuous.aestronglyMeasurable
           (Eventually.of_forall fun x ↦ ContinuousMap.norm_coe_le_norm p₁ x))
         (hh.bdd_mul p₂.continuous.aestronglyMeasurable
           (Eventually.of_forall fun x ↦ ContinuousMap.norm_coe_le_norm p₂ x)), hp₁, hp₂, add_zero]
     | smul c _ _ hp₁ =>
-      simp_rw [ContinuousMap.smul_apply, smul_eq_mul, mul_assoc]
+      simp_rw [smul_apply, smul_eq_mul, mul_assoc]
       rw [integral_const_mul, hp₁, mul_zero]
   have hcont : ∀ φ : C(PontryaginDual Γ, ℂ), ∫ α, φ α * h α ∂μ = 0 := by
     intro φ
@@ -452,7 +462,7 @@ theorem tsum_enorm_integral_mul_star_dualEvalLp_sq {f : PontryaginDual Γ → �
       (Lp.memLp F₂).integrable one_le_two
     have hF₂_coeff : ∀ γ : Γ, ∫ α, star (dualEvalChar γ α) * F₂ α ∂μ = c γ := fun γ ↦ by
       have hinner : ⟪dualEvalHilbertBasis Γ γ, F₂⟫_ℂ = c γ := by
-        rw [← HilbertBasis.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply]
+        rw [← HilbertBasis.repr_apply_apply, LinearIsometryEquiv.apply_symm_apply, lp.coe_mk]
       rw [← hinner, L2.inner_def]
       refine integral_congr_ae ?_
       filter_upwards [coeFn_dualEvalHilbertBasis γ] with α hα
@@ -486,7 +496,7 @@ theorem tsum_enorm_integral_mul_star_dualEvalLp_sq {f : PontryaginDual Γ → �
         eLpNorm'_eq_lintegral_eNorm]
       simp only [ENNReal.toReal_ofNat, one_div]
       exact ENNReal.rpow_lt_top_of_nonneg (by positivity) (by simpa using hL2)
-    have hf_mem : MemLp f 2 μ := heLp_lt
+    have hf_mem : MemLp f 2 μ := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr heLp_lt
     let F : Lp ℂ 2 μ := hf_mem.toLp f
     have hc_inner : ∀ γ : Γ, c γ = ⟪dualEvalHilbertBasis Γ γ, F⟫_ℂ := fun γ ↦ by
       rw [hc_eq γ, L2.inner_def]
@@ -601,37 +611,6 @@ theorem fourierModeₗᵢ_mul {Γ : Type*} [Group Γ] [TopologicalSpace Γ] [Dis
   rw [fourierModeₗᵢ_apply, fourierModeₗᵢ_apply, dualEvalLp_mul,
     ← Lp.multiplicationOperator_comp_multiplicationOperator, ContinuousLinearMap.comp_apply]
 
-private lemma memℓp_shiftLeft {Γ : Type*} [Group Γ] {H : Type*} [NormedAddCommGroup H]
-    (c : lp (fun _ : Γ ↦ H) 2) (g : Γ) :
-    Memℓp (fun γ : Γ ↦ c (g⁻¹ * γ)) 2 := by
-  rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-  exact (Equiv.mulLeft g⁻¹).summable_iff.mpr
-    ((memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp c.2)
-
-/-- Left-shift unitary operator on `ℓ²(Γ; H)` sending `c` to `γ ↦ c (γ₀⁻¹ * γ)`. -/
-def lpShiftLeft {Γ : Type*} [Group Γ] {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
-    (γ₀ : Γ) : lp (fun _ : Γ ↦ H) 2 ≃ₗᵢ[ℂ] lp (fun _ : Γ ↦ H) 2 where
-  toLinearEquiv :=
-    { toFun := fun c ↦ ⟨fun γ ↦ c (γ₀⁻¹ * γ), memℓp_shiftLeft c γ₀⟩
-      map_add' := fun _ _ ↦ by ext; rfl
-      map_smul' := fun _ _ ↦ by ext; rfl
-      invFun := fun c ↦
-        ⟨fun γ ↦ c (γ₀ * γ), show Memℓp (fun γ : Γ ↦ c (γ₀ * γ)) 2 by
-          simpa using memℓp_shiftLeft c γ₀⁻¹⟩
-      left_inv := fun c ↦ by ext γ; simp
-      right_inv := fun c ↦ by ext γ; simp }
-  norm_map' c := by
-    change ‖(⟨fun γ ↦ c (γ₀⁻¹ * γ), memℓp_shiftLeft c γ₀⟩ : lp (fun _ : Γ ↦ H) 2)‖ = ‖c‖
-    rw [lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal),
-      lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-    congr 1
-    exact (Equiv.mulLeft γ₀⁻¹).tsum_eq fun γ ↦ ‖c γ‖ ^ (2 : ℝ≥0∞).toReal
-
-@[simp, grind =]
-theorem lpShiftLeft_apply {Γ : Type*} [Group Γ] {H : Type*} [NormedAddCommGroup H]
-    [NormedSpace ℂ H] (γ₀ : Γ) (c : lp (fun _ : Γ ↦ H) 2) (γ : Γ) :
-    lpShiftLeft γ₀ c γ = c (γ₀⁻¹ * γ) := by rfl
-
 variable {Γ : Type*} [Group Γ] [IsMulCommutative Γ] [TopologicalSpace Γ] [DiscreteTopology Γ]
   [MeasurableSpace (PontryaginDual Γ)] [BorelSpace (PontryaginDual Γ)]
   {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -711,19 +690,19 @@ theorem discreteFourierVecEquiv_single [CompleteSpace H] [DecidableEq Γ] (γ : 
     discreteFourierVecEquiv Γ H (lp.single 2 γ v) = fourierModeₗᵢ H γ v :=
   (orthogonalFamily_fourierModeₗᵢ (Γ := Γ) (H := H)).linearIsometry_apply_single v
 
-/-- Left-shifting `c ∈ ℓ²(Γ; H)` by `γ₀` intertwines under `discreteFourierVecEquiv` with
+/-- Left-translating `c ∈ ℓ²(Γ; H)` by `γ₀` intertwines under `discreteFourierVecEquiv` with
 multiplication by `dualEvalLp γ₀`. -/
-theorem discreteFourierVecEquiv_lpShiftLeft [CompleteSpace H] (γ₀ : Γ)
+theorem discreteFourierVecEquiv_leftTranslation [CompleteSpace H] (γ₀ : Γ)
     (c : lp (fun _ : Γ ↦ H) 2) :
-    discreteFourierVecEquiv Γ H (lpShiftLeft γ₀ c) =
+    discreteFourierVecEquiv Γ H (lp.leftTranslation 2 ℂ γ₀ c) =
       Lp.multiplicationOperator (dualEvalLp (μ := TauCeti.haarProb (PontryaginDual Γ)) γ₀)
         (discreteFourierVecEquiv Γ H c) := by
   set μ := TauCeti.haarProb (PontryaginDual Γ)
   have h1 : HasSum (fun γ : Γ ↦ fourierModeₗᵢ H (γ₀ * γ) (c γ))
-      (discreteFourierVecEquiv Γ H (lpShiftLeft γ₀ c)) := by
-    refine ((Equiv.mulLeft γ₀).hasSum_iff.mpr (hasSum_discreteFourierVecEquiv (lpShiftLeft γ₀ c))
-      ).congr_fun fun γ ↦ ?_
-    simp
+      (discreteFourierVecEquiv Γ H (lp.leftTranslation 2 ℂ γ₀ c)) := by
+    refine ((Equiv.mulLeft γ₀).hasSum_iff.mpr
+      (hasSum_discreteFourierVecEquiv (lp.leftTranslation 2 ℂ γ₀ c))).congr_fun fun γ ↦ ?_
+    simp [lp.leftTranslation_apply]
   have h2 : HasSum (fun γ : Γ ↦ fourierModeₗᵢ H (γ₀ * γ) (c γ))
       (Lp.multiplicationOperator (dualEvalLp (μ := μ) γ₀) (discreteFourierVecEquiv Γ H c)) :=
     ((Lp.multiplicationOperator (dualEvalLp (μ := μ) γ₀)).hasSum
@@ -786,7 +765,7 @@ private lemma slice_memLp {I Q : Type*} [Countable I] [MeasurableSpace I]
     MemLp (fun q ↦ (F : I × Q → ℂ) (i, q)) 2 ν := by
   have haesm : AEStronglyMeasurable (fun q ↦ (F : I × Q → ℂ) (i, q)) ν :=
     (Lp.aestronglyMeasurable F).comp_quasiMeasurePreserving (quasiMeasurePreserving_prodMk_left ν i)
-  change eLpNorm (fun q ↦ (F : I × Q → ℂ) (i, q)) 2 ν < ∞
+  rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
   rw [eLpNorm_eq_eLpNorm' two_ne_zero ENNReal.ofNat_ne_top haesm, eLpNorm'_eq_lintegral_eNorm]
   simp only [ENNReal.toReal_ofNat, one_div]
   have hlt : ∫⁻ q, ‖(F : I × Q → ℂ) (i, q)‖ₑ ^ (2 : ℝ) ∂ν < ∞ :=
@@ -872,7 +851,7 @@ private def lpCountProdEquiv {I Q : Type*} [Countable I] [MeasurableSpace I]
           rwa [ENNReal.toReal_ofReal (tsum_nonneg fun _ ↦ sq_nonneg _),
             ENNReal.toReal_ofReal (sq_nonneg _)] at h
         rw [lp.norm_eq_tsum_rpow (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)]
-        simp only [ENNReal.toReal_ofNat, one_div]
+        simp only [lp.coe_mk, ENNReal.toReal_ofNat, one_div]
         have hconv : (∑' i : I, ‖s i‖ ^ (2 : ℝ)) = ‖F‖ ^ 2 := by
           simpa using hsq
         rw [hconv, ← Real.rpow_natCast ‖F‖ 2, Nat.cast_ofNat, ← Real.rpow_mul (norm_nonneg _),
@@ -889,7 +868,7 @@ private def lpCountProdEquiv {I Q : Type*} [Countable I] [MeasurableSpace I]
     rw [hpre]
     exact MeasurableSet.iUnion fun i ↦ MeasurableSet.of_discrete.prod (hg_meas i hs)
   have hsum_c : Summable fun i : I ↦ ‖c i‖ ^ 2 := by
-    have hs := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp c.2
+    have hs := (memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ℝ≥0∞).toReal)).mp c.memℓp
     convert hs with i
     rw [ENNReal.toReal_ofNat, Real.rpow_ofNat]
   have hG_lt : eLpNorm G 2 π < ∞ := by
@@ -904,7 +883,7 @@ private def lpCountProdEquiv {I Q : Type*} [Countable I] [MeasurableSpace I]
     simp_rw [hterm]
     rw [← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ sq_nonneg _) hsum_c]
     exact ENNReal.ofReal_ne_top
-  have hG_mem : MemLp G 2 π := hG_lt
+  have hG_mem : MemLp G 2 π := (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).mpr hG_lt
   refine ⟨hG_mem.toLp G, lp.ext (funext fun i ↦ Lp.ext ?_)⟩
   filter_upwards [(slice_memLp ν (hG_mem.toLp G) i).coeFn_toLp,
     (ae_count_prod_iff ν).mp hG_mem.coeFn_toLp i, hg_ae i] with q h₁ h₂ h₃
@@ -916,55 +895,6 @@ private lemma coeFn_lpCountProdEquiv_apply {I Q : Type*} [Countable I] [Measurab
     ((lpCountProdEquiv ν F i : Lp ℂ 2 ν) : Q → ℂ) =ᵐ[ν]
       fun q ↦ (F : I × Q → ℂ) (i, q) :=
   (slice_memLp ν F i).coeFn_toLp
-
-section LeftTranslate
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [MeasurableSpace G] [BorelSpace G]
-
-/-- Left-translation unitary operator `L_η` on `L²(G, μG)` sending `f` to `x ↦ f (η⁻¹ * x)`. -/
-def leftTranslateLp (μG : Measure G) [μG.IsMulLeftInvariant] (η : G) :
-    Lp ℂ 2 μG ≃ₗᵢ[ℂ] Lp ℂ 2 μG :=
-  Lp.compMeasurePreservingₗᵢEquiv ℂ
-    (measurePreserving_mul_left μG η⁻¹) (measurePreserving_mul_left μG η)
-    (Eventually.of_forall (inv_mul_cancel_left η))
-
-/-- Almost-everywhere evaluation of `leftTranslateLp μG η f`: `(L_η f)(x) = f(η⁻¹ * x)`. -/
-theorem coeFn_leftTranslateLp (μG : Measure G) [μG.IsMulLeftInvariant] (η : G)
-    (f : Lp ℂ 2 μG) :
-    (leftTranslateLp μG η f : G → ℂ) =ᵐ[μG] fun x ↦ (f : G → ℂ) (η⁻¹ * x) :=
-  Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ
-    (measurePreserving_mul_left μG η⁻¹) (measurePreserving_mul_left μG η)
-    (Eventually.of_forall (inv_mul_cancel_left η)) f
-
-@[simp, grind =]
-theorem leftTranslateLp_one (μG : Measure G) [μG.IsMulLeftInvariant] (f : Lp ℂ 2 μG) :
-    leftTranslateLp μG (1 : G) f = f := by
-  apply Lp.ext
-  filter_upwards [coeFn_leftTranslateLp μG 1 f] with x hx
-  simp [hx]
-
-@[simp, grind =]
-theorem leftTranslateLp_mul (μG : Measure G) [μG.IsMulLeftInvariant] (η₁ η₂ : G)
-    (f : Lp ℂ 2 μG) :
-    leftTranslateLp μG (η₁ * η₂) f = leftTranslateLp μG η₁ (leftTranslateLp μG η₂ f) := by
-  apply Lp.ext
-  filter_upwards [coeFn_leftTranslateLp μG (η₁ * η₂) f,
-    coeFn_leftTranslateLp μG η₁ (leftTranslateLp μG η₂ f),
-    (measurePreserving_mul_left μG η₁⁻¹).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_leftTranslateLp μG η₂ f)] with x h₁ h₂ h₃
-  rw [h₁, h₂]
-  simpa [Function.comp_def, mul_inv_rev, mul_assoc] using h₃.symm
-
-@[simp, grind =]
-theorem leftTranslateLp_symm (μG : Measure G) [μG.IsMulLeftInvariant] (η : G) :
-    (leftTranslateLp μG η).symm = leftTranslateLp μG η⁻¹ := by
-  ext f : 1
-  apply (leftTranslateLp μG η).injective
-  rw [LinearIsometryEquiv.apply_symm_apply, ← leftTranslateLp_mul, mul_inv_cancel,
-    leftTranslateLp_one]
-
-end LeftTranslate
 
 private lemma countable_discrete_subgroup {G : Type*} [Group G] [TopologicalSpace G]
     [SecondCountableTopology G] (Γ : Subgroup G) [DiscreteTopology Γ] :
@@ -1047,29 +977,31 @@ theorem coeFn_l2CosetDecompEquiv_apply (Γ : Subgroup G) [DiscreteTopology Γ] (
   simp only [Function.comp_apply, borelRightCosetMeasurableEquiv_symm_apply] at h₂
   exact h₁.trans h₂
 
-/-- Intertwining of `l2CosetDecompEquiv` with `leftTranslateLp`: left-translating `f` by `γ₀ ∈ Γ`
-shifts its coset slice sequence by `PontryaginDual.lpShiftLeft γ₀`. -/
-theorem l2CosetDecompEquiv_leftTranslateLp (Γ : Subgroup G) [DiscreteTopology Γ] (μG : Measure G)
+/-- Intertwining of `l2CosetDecompEquiv` with `Lp.leftTranslation`: left-translating `f` by
+`γ₀ ∈ Γ` shifts its coset slice sequence by `lp.leftTranslation 2 ℂ γ₀`. -/
+theorem l2CosetDecompEquiv_leftTranslation (Γ : Subgroup G) [DiscreteTopology Γ] (μG : Measure G)
     [SigmaFinite μG] [μG.IsMulLeftInvariant] (γ₀ : Γ) (f : Lp ℂ 2 μG) :
     let _ : SMulInvariantMeasure Γ G μG := ⟨fun γ s _ ↦ measure_preimage_mul μG (γ : G) s⟩
-    l2CosetDecompEquiv Γ μG (leftTranslateLp μG (γ₀ : G) f) =
-      PontryaginDual.lpShiftLeft γ₀ (l2CosetDecompEquiv Γ μG f) := by
+    l2CosetDecompEquiv Γ μG (Lp.leftTranslation μG 2 ℂ (γ₀ : G) f) =
+      lp.leftTranslation 2 ℂ γ₀ (l2CosetDecompEquiv Γ μG f) := by
   let _ : SMulInvariantMeasure Γ G μG := ⟨fun γ s _ ↦ measure_preimage_mul μG (γ : G) s⟩
   let _ : Countable Γ := countable_discrete_subgroup Γ
   let _ : DiscreteMeasurableSpace Γ := discreteMeasurableSpace_discrete_subgroup Γ
   set ν := rightCosetMeasure Γ μG
   have hpull :
-      (leftTranslateLp μG (γ₀ : G) f : G → ℂ) ∘ (borelRightCosetMeasurableEquiv Γ).symm =ᵐ[
+      (Lp.leftTranslation μG 2 ℂ (γ₀ : G) f : G → ℂ) ∘ (borelRightCosetMeasurableEquiv Γ).symm =ᵐ[
         (Measure.count : Measure Γ).prod ν]
       (fun x ↦ (f : G → ℂ) ((γ₀ : G)⁻¹ * x)) ∘ (borelRightCosetMeasurableEquiv Γ).symm :=
     (measurePreserving_borelRightCosetMeasurableEquiv_symm Γ μG).quasiMeasurePreserving.ae_eq_comp
-      (coeFn_leftTranslateLp μG (γ₀ : G) f)
+      (Lp.coeFn_leftTranslation (μ := μG) (p := 2) (𝕜 := ℂ) (γ₀ : G) f)
   refine lp.ext (funext fun γ ↦ Lp.ext ?_)
-  filter_upwards [coeFn_l2CosetDecompEquiv_apply Γ μG (leftTranslateLp μG (γ₀ : G) f) γ,
+  filter_upwards
+    [coeFn_l2CosetDecompEquiv_apply Γ μG (Lp.leftTranslation μG 2 ℂ (γ₀ : G) f) γ,
     (ae_count_prod_iff ν).mp hpull γ,
     coeFn_l2CosetDecompEquiv_apply Γ μG f (γ₀⁻¹ * γ)] with q h₁ h₂ h₃
   simp only [Function.comp_apply, borelRightCosetMeasurableEquiv_symm_apply] at h₂
-  rw [PontryaginDual.lpShiftLeft_apply, h₁, h₂, ← mul_assoc, ← Subgroup.coe_inv, ← Subgroup.coe_mul]
+  rw [lp.leftTranslation_apply, smul_eq_mul, h₁, h₂, ← mul_assoc, ← Subgroup.coe_inv,
+    ← Subgroup.coe_mul]
   exact h₃.symm
 
 /-- **Unitary group Zak transform** `𝒵 : L²(G, μG) ≃ₗᵢ[ℂ] L²(PontryaginDual Γ; L²(Γ \ G))` for a
@@ -1111,16 +1043,16 @@ theorem hasSum_groupZakTransform (Γ : Subgroup G) [DiscreteTopology Γ] [IsMulC
 Zak transform converts left translation `L_γ f` into multiplication by the evaluation character
 `PontryaginDual.dualEvalLp γ`. -/
 @[simp, grind =]
-theorem groupZakTransform_leftTranslateLp (Γ : Subgroup G) [DiscreteTopology Γ] [IsMulCommutative Γ]
-    [MeasurableSpace (PontryaginDual Γ)] [BorelSpace (PontryaginDual Γ)]
+theorem groupZakTransform_leftTranslation (Γ : Subgroup G) [DiscreteTopology Γ]
+    [IsMulCommutative Γ] [MeasurableSpace (PontryaginDual Γ)] [BorelSpace (PontryaginDual Γ)]
     (μG : Measure G) [SigmaFinite μG] [μG.IsMulLeftInvariant] (γ : Γ) (f : Lp ℂ 2 μG) :
-    groupZakTransform Γ μG (leftTranslateLp μG (γ : G) f) =
+    groupZakTransform Γ μG (Lp.leftTranslation μG 2 ℂ (γ : G) f) =
       Lp.multiplicationOperator
         (PontryaginDual.dualEvalLp (μ := TauCeti.haarProb (PontryaginDual Γ)) γ)
         (groupZakTransform Γ μG f) := by
   let _ : SMulInvariantMeasure Γ G μG := ⟨fun γ s _ ↦ measure_preimage_mul μG (γ : G) s⟩
-  rw [groupZakTransform_apply, l2CosetDecompEquiv_leftTranslateLp,
-    PontryaginDual.discreteFourierVecEquiv_lpShiftLeft, ← groupZakTransform_apply]
+  rw [groupZakTransform_apply, l2CosetDecompEquiv_leftTranslation,
+    PontryaginDual.discreteFourierVecEquiv_leftTranslation, ← groupZakTransform_apply]
 
 /-- Inverse intertwining formula for `(groupZakTransform Γ μG).symm` and multiplication by
 `PontryaginDual.dualEvalLp γ`. -/
@@ -1132,9 +1064,9 @@ theorem groupZakTransform_symm_multiplicationOperator (Γ : Subgroup G) [Discret
     (groupZakTransform Γ μG).symm
         (Lp.multiplicationOperator
           (PontryaginDual.dualEvalLp (μ := TauCeti.haarProb (PontryaginDual Γ)) γ) F) =
-      leftTranslateLp μG (γ : G) ((groupZakTransform Γ μG).symm F) := by
+      Lp.leftTranslation μG 2 ℂ (γ : G) ((groupZakTransform Γ μG).symm F) := by
   apply (groupZakTransform Γ μG).injective
-  rw [LinearIsometryEquiv.apply_symm_apply, groupZakTransform_leftTranslateLp,
+  rw [LinearIsometryEquiv.apply_symm_apply, groupZakTransform_leftTranslation,
     LinearIsometryEquiv.apply_symm_apply]
 
 end AmbientGroup
@@ -1202,10 +1134,12 @@ theorem groupZakTransform_indicator_multiplicativeReal_witness :
           (PontryaginDual.dualEvalLp (μ := TauCeti.haarProb (PontryaginDual Γ)) γ₁)
           (groupZakTransform Γ μG f),
         groupZakTransform Γ μG f⟫_ℂ = 0 := by
-    rw [← groupZakTransform_leftTranslateLp, LinearIsometryEquiv.inner_map_map, L2.inner_def]
-    have hae : (fun x ↦ ⟪(leftTranslateLp μG (γ₁ : Multiplicative ℝ) f : Multiplicative ℝ → ℂ) x,
-        (f : Multiplicative ℝ → ℂ) x⟫_ℂ) =ᵐ[μG] 0 := by
-      filter_upwards [coeFn_leftTranslateLp μG (γ₁ : Multiplicative ℝ) f,
+    rw [← groupZakTransform_leftTranslation, LinearIsometryEquiv.inner_map_map, L2.inner_def]
+    have hae : (fun x ↦
+        ⟪(Lp.leftTranslation μG 2 ℂ (γ₁ : Multiplicative ℝ) f : Multiplicative ℝ → ℂ) x,
+          (f : Multiplicative ℝ → ℂ) x⟫_ℂ) =ᵐ[μG] 0 := by
+      filter_upwards
+        [Lp.coeFn_leftTranslation (μ := μG) (p := 2) (𝕜 := ℂ) (γ₁ : Multiplicative ℝ) f,
         indicatorConstLp_coeFn (p := 2) (μ := μG) (hs := hs) (hμs := hμs) (c := (1 : ℂ)),
         (measurePreserving_mul_left μG (γ₁ : Multiplicative ℝ)⁻¹).quasiMeasurePreserving.ae_eq_comp
           (indicatorConstLp_coeFn (p := 2) (μ := μG) (hs := hs) (hμs := hμs) (c := (1 : ℂ)))]

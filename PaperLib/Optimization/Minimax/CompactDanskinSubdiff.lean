@@ -10,7 +10,7 @@ import PaperLib.Analysis.Convex.FenchelRockafellar
 import PaperLib.Analysis.Convex.MaxAffineEnvelope
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Caratheodory
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Compact Danskin Subdifferential, Weighted-Sum Calculus, and Constrained Convex Optimality
@@ -30,8 +30,9 @@ Moreau–Rockafellar sum rules:
    for worst-case finite-scenario expectations `g x + sup_{p ∈ P} ∑ ω, p ω * Q ω x`.
 5. **Parametric partial-minimization convexity**: convexity preservation under `IsLeast` and
    compact `sInf` partial minimization.
-6. **Witnesses and sharpness**: a compact-interval kink witness on `EuclideanSpace ℝ (Fin 2)` and a
-   noncompact parameter-set counterexample showing compactness of `P` is indispensable.
+6. **Witnesses and sharpness (internal)**: a compact-interval kink witness on
+   `EuclideanSpace ℝ (Fin 2)` and a noncompact parameter-set counterexample showing compactness of
+   `P` is indispensable.
 
 ## Main declarations
 
@@ -59,11 +60,15 @@ Moreau–Rockafellar sum rules:
   `Optimization.isMinOn_add_supEnvelope_sum_mul_iff`.
 * `Optimization.convexOn_of_isLeast_partialMin`, `Optimization.isLeast_sInf_partialMin`,
   `Optimization.convexOn_sInf_partialMin`.
-* `Optimization.supEnvelope_kink_witness_fin2`,
-  `Optimization.activeSupSet_noncompact_empty_witness`.
+
+## References
+
+* Hamed Rahimian, Guzin Bayraksan, Tito Homem-de-Mello, *Effective Scenarios in Multistage
+  Distributionally Robust Optimization with a Focus on Total Variation Distance*,
+  arXiv:2109.06791 (2021) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Filter Set Topology
 open scoped BigOperators Pointwise RealInnerProductSpace
@@ -73,11 +78,6 @@ namespace Optimization
 /-! ### Private epigraph, filter, and separation helpers -/
 
 section PrivateHelpers
-
-private lemma convex_epigraph_coe {E : Type*} [AddCommMonoid E] [Module ℝ E] {f : E → ℝ}
-    (hf : ConvexOn ℝ Set.univ f) : Convex ℝ {p : E × ℝ | (f p.1 : EReal) ≤ p.2} := by
-  classical
-  simpa using (TauCeti.convexOn_iff_convex_epigraph_ite (Ω := Set.univ) (u := f)).1 hf
 
 private lemma convex_epigraph_erealIndicator {E : Type*} [AddCommMonoid E] [Module ℝ E]
     {X : Set E} (hX : Convex ℝ X) : Convex ℝ {p : E × ℝ | erealIndicator X p.1 ≤ p.2} := by
@@ -106,7 +106,7 @@ private lemma subdifferential_innerₗ_add_coe {H : Type*} [NormedAddCommGroup H
   have hsum : (fun x ↦ ((f x + g x : ℝ) : EReal)) =
       (fun x ↦ (f x : EReal)) + (fun x ↦ (g x : EReal)) := funext fun x ↦ EReal.coe_add (f x) (g x)
   rw [hsum]
-  exact TauCeti.subdifferential_innerₗ_add_eq (convex_epigraph_coe hf) (convex_epigraph_coe hg)
+  exact TauCeti.subdifferential_innerₗ_add_eq hf.convex_epigraph_coe hg.convex_epigraph_coe
     (fun _ ↦ EReal.coe_ne_bot _) (fun _ ↦ EReal.coe_ne_bot _)
     (qualification_of_continuousAt_coe (g := fun x ↦ (f x : EReal)) (EReal.coe_ne_top _) hg_cont) x₀
 
@@ -210,7 +210,7 @@ theorem isMinOn_iff_zero_mem_subdifferential_add_normalCone [CompleteSpace H] {X
       (erealIndicator X) + (fun x ↦ (f x : EReal)) := funext fun x ↦ add_comm _ _
   have hqual := qualification_of_continuousAt_coe (g := erealIndicator X) (by simp [hx₀]) hcont
   have hmr := TauCeti.subdifferential_innerₗ_add_eq (convex_epigraph_erealIndicator hX)
-    (convex_epigraph_coe hf) (erealIndicator_ne_bot X) (fun z ↦ EReal.coe_ne_bot (f z)) hqual x₀
+    hf.convex_epigraph_coe (erealIndicator_ne_bot X) (fun z ↦ EReal.coe_ne_bot (f z)) hqual x₀
   rw [hsum, hmr, ← erealSubdifferential_def, erealSubdifferential_erealIndicator_eq_normalCone,
     add_comm]
 
@@ -433,6 +433,7 @@ end WeightedSums
 section CompactDanskin
 
 /-- Pointwise supremum envelope `x ↦ sSup ((fun p ↦ Φ p x) '' P)` over a parameter set `P`. -/
+@[expose]
 noncomputable def supEnvelope {α H : Type*} (P : Set α) (Φ : α → H → ℝ) (x : H) : ℝ :=
   sSup ((fun p ↦ Φ p x) '' P)
 
@@ -443,6 +444,7 @@ theorem supEnvelope_def {α H : Type*} (P : Set α) (Φ : α → H → ℝ) (x :
     supEnvelope {p} Φ x = Φ p x := by rw [supEnvelope_def, Set.image_singleton, csSup_singleton]
 
 /-- Active parameter set `{p ∈ P | Φ p x = supEnvelope P Φ x}` attaining the supremum at `x`. -/
+@[expose]
 def activeSupSet {α H : Type*} (P : Set α) (Φ : α → H → ℝ) (x : H) : Set α :=
   {p ∈ P | Φ p x = supEnvelope P Φ x}
 
@@ -490,13 +492,13 @@ theorem nonempty_activeSupSet {P : Set α} (hP_ne : P.Nonempty) (hP_comp : IsCom
 theorem isCompact_activeSupSet {P : Set α} (hP_comp : IsCompact P) {Φ : α → H → ℝ} {x : H}
     (hcont : ContinuousOn (fun p ↦ Φ p x) P) : IsCompact (activeSupSet P Φ x) := by
   have : CompactSpace P := isCompact_iff_compactSpace.1 hP_comp
-  have hcl : IsClosed {p : P | Φ p.1 x = supEnvelope P Φ x} :=
+  have hcl : IsClosed {p : P | Φ p.val x = supEnvelope P Φ x} :=
     isClosed_singleton.preimage hcont.domRestrict
-  have himg : Subtype.val '' {p : P | Φ p.1 x = supEnvelope P Φ x} = activeSupSet P Φ x := by
+  have himg : Subtype.val '' {p : P | Φ p.val x = supEnvelope P Φ x} = activeSupSet P Φ x := by
     ext p
     simp only [Set.mem_image, Set.mem_ofPred_eq, Subtype.exists, exists_and_right,
       exists_eq_right, exists_prop, mem_activeSupSet_iff]
-  exact himg ▸ hcl.isCompact.image continuous_subtype_val
+  exact himg ▸ hcl.isCompact.image continuous_subtypeVal
 
 /-- Membership in `activeSupSet P Φ x` is equivalent to being a maximizer of `Φ · x` on `P`. -/
 theorem mem_activeSupSet_iff_isMaxOn {P : Set α} (hP_ne : P.Nonempty) (hP_comp : IsCompact P)
@@ -567,14 +569,14 @@ private lemma isClosed_biUnion_active_subdifferential {α H : Type*} [Topologica
       (Filter.inter_mem ht (Filter.mem_inf_of_right (Filter.mem_principal_self U)))
     exact ⟨⟨w, hwU⟩, hwt⟩
   have hsel_ex : ∀ u : U, ∃ p ∈ A,
-      u.1 ∈ TauCeti.subdifferential (innerₗ H) (fun x ↦ (Φ p x : EReal)) x₀ := fun u ↦
-    let ⟨p, hp, hsub⟩ := Set.mem_iUnion₂.1 u.2; ⟨p, hp, hsub⟩
+      u.val ∈ TauCeti.subdifferential (innerₗ H) (fun x ↦ (Φ p x : EReal)) x₀ := fun u ↦
+    let ⟨p, hp, hsub⟩ := Set.mem_iUnion₂.1 u.property; ⟨p, hp, hsub⟩
   choose sel hselA hselSub using hsel_ex
   obtain ⟨pstar, hpstarA, hcl⟩ := isCompact_activeSupSet hP_comp (hcont x₀) (f := Filter.map sel 𝓕')
     (Filter.tendsto_principal.2 (Filter.Eventually.of_forall hselA))
   let 𝓖 : Filter U := 𝓕' ⊓ Filter.comap sel (𝓝 pstar)
   have hG_ne : 𝓖.NeBot := neBot_inf_comap_of_clusterPt hcl
-  have htend_val : Tendsto (fun u : U ↦ u.1) 𝓖 (𝓝 g) :=
+  have htend_val : Tendsto (fun u : U ↦ u.val) 𝓖 (𝓝 g) :=
     (Filter.tendsto_comap.mono_right inf_le_left).mono_left inf_le_left
   have htend_selP : Tendsto sel 𝓖 (𝓝[P] pstar) :=
     tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within sel
@@ -584,7 +586,7 @@ private lemma isClosed_biUnion_active_subdifferential {α H : Type*} [Topologica
     ((hcont y pstar hpstarA.1).tendsto).comp htend_selP
   refine Set.mem_iUnion₂.2 ⟨pstar, hpstarA, (TauCeti.mem_subdifferential_coe_iff (innerₗ H) _).2
     fun y ↦ ?_⟩
-  have hle : ∀ u : U, Φ (sel u) x₀ + ⟪y - x₀, u.1⟫ ≤ Φ (sel u) y := fun u ↦ by
+  have hle : ∀ u : U, Φ (sel u) x₀ + ⟪y - x₀, u.val⟫ ≤ Φ (sel u) y := fun u ↦ by
     simpa only [innerₗ_apply_apply] using
       (TauCeti.mem_subdifferential_coe_iff (innerₗ H) (Φ (sel u))).1 (hselSub u) y
   simpa only [innerₗ_apply_apply] using le_of_tendsto_of_tendsto
@@ -815,7 +817,7 @@ section Witnesses
 `Φ p x = p * x 0 + x 1`, `supEnvelope P Φ x = |x 0| + x 1`, the active set at `0` is all of
 `[-1, 1]`, and the subdifferential at the kink `0` contains two distinct vectors `(-1, 1)` and
 `(1, 1)` together with their midpoint `(0, 1)`. -/
-theorem supEnvelope_kink_witness_fin2 :
+private theorem supEnvelope_kink_witness_fin2 :
     let P : Set ℝ := Set.Icc (-1) 1
     let Φ : ℝ → EuclideanSpace ℝ (Fin 2) → ℝ := fun p x ↦ p * x 0 + x 1
     let g₁ : EuclideanSpace ℝ (Fin 2) := WithLp.toLp 2 ![-1, 1]
@@ -874,7 +876,7 @@ theorem supEnvelope_kink_witness_fin2 :
 bounded noncompact interval `P = (0, 1)` and `Φ p x = p`, every `Φ p` is globally convex and every
 `p ↦ Φ p x` is continuous on `P`, yet `activeSupSet P Φ x₀ = ∅` while `0 ∈ ∂(supEnvelope P Φ)(x₀)`,
 so the compact Danskin identity fails without compactness of `P`. -/
-theorem activeSupSet_noncompact_empty_witness {H : Type*} [NormedAddCommGroup H]
+private theorem activeSupSet_noncompact_empty_witness {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] (x₀ : H) :
     let P : Set ℝ := Set.Ioo 0 1
     let Φ : ℝ → H → ℝ := fun p _ ↦ p

@@ -36,6 +36,8 @@ random multiplicative functions, proved completely under standard Lean axioms:
 - A. J. Harper, *Moments of random multiplicative functions, I: Low moments, better than squareroot
   cancellation, and critical multiplicative chaos*, Forum of Mathematics, Pi **8** (2020), e1,
   DOI: `10.1017/fmp.2019.7`.
+* William Verreault, *Almost sure upper bound for sums of random multiplicative functions and
+  critical chaos*, arXiv:2608.21354 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -208,16 +210,17 @@ def primeTiltMeasure {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) (f : �
 
 private lemma prod_primeSubtype_image_eq {M : Type*} [CommMonoid M]
     (T : Finset ℕ) (hT : ∀ q ∈ T, q.Prime) (h : ℕ → M) :
-    (∏ q : (T.attach.image fun q ↦ (⟨q.1, hT q.1 q.2⟩ : {q : ℕ // q.Prime})), h q.1.1) =
+    (∏ q : (T.attach.image fun q ↦
+        (⟨q.val, hT q.val q.property⟩ : {q : ℕ // q.Prime})), h q.val.val) =
       ∏ q ∈ T, h q := by
   classical
-  let T' : Finset {q : ℕ // q.Prime} := T.attach.image fun q ↦ ⟨q.1, hT q.1 q.2⟩
-  rw [Finset.prod_coe_sort T' (fun q ↦ h q.1)]
-  refine Finset.prod_nbij (fun q : {q : ℕ // q.Prime} ↦ q.1)
+  let T' : Finset {q : ℕ // q.Prime} := T.attach.image fun q ↦ ⟨q.val, hT q.val q.property⟩
+  rw [Finset.prod_coe_sort T' (fun q ↦ h q.val)]
+  refine Finset.prod_nbij (fun q : {q : ℕ // q.Prime} ↦ q.val)
     (fun q hq ↦ by
       obtain ⟨r, _, hr⟩ := Finset.mem_image.mp hq
-      have : r.1 = q.1 := congrArg Subtype.val hr
-      exact this ▸ r.2)
+      have : r.val = q.val := congrArg Subtype.val hr
+      exact this ▸ r.property)
     (fun _ _ _ _ h ↦ Subtype.ext h)
     (fun q hq ↦ ⟨⟨q, hT q hq⟩, Finset.mem_image.mpr ⟨⟨q, hq⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩)
     (fun _ _ ↦ rfl)
@@ -225,7 +228,7 @@ private lemma prod_primeSubtype_image_eq {M : Type*} [CommMonoid M]
 /-- Expectation of a finite product of bounded functions of independent prime coordinates. -/
 theorem integral_prod_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) {g : ℕ → ℂ → ℝ}
     (hg_meas : ∀ p ∈ S, Measurable (g p))
     (hg_bd : ∀ p ∈ S, ∃ M : ℝ, 0 ≤ M ∧ ∀ ω, |g p (f p ω)| ≤ M) :
@@ -240,30 +243,30 @@ theorem integral_prod_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω] {μ : Measu
     have hT_bd : ∀ q ∈ T, ∃ M : ℝ, 0 ≤ M ∧ ∀ ω, |g q (f q ω)| ≤ M := fun q hq ↦
       hg_bd q (Finset.mem_insert_of_mem hq)
     let p' : {q : ℕ // q.Prime} := ⟨p, hp_prime⟩
-    let T' : Finset {q : ℕ // q.Prime} := T.attach.image fun q ↦ ⟨q.1, hT_prime q.1 q.2⟩
+    let T' : Finset {q : ℕ // q.Prime} := T.attach.image fun q ↦ ⟨q.val, hT_prime q.val q.property⟩
     have hp'_not : p' ∉ T' := by
       simp only [T', Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, not_exists]
       intro q hq heq
       have : q = p := congrArg Subtype.val heq
       exact hpT (this ▸ hq)
     have hind_set := hf_ind.indepFun_finset {p'} T' (Finset.disjoint_singleton_left.mpr hp'_not)
-      (fun q ↦ hf_meas q.1)
+      (fun q ↦ hf_meas q.val)
     let φ₁ : (({p'} : Finset {q : ℕ // q.Prime}) → ℂ) → ℝ := fun x ↦
       g p (x ⟨p', Finset.mem_singleton_self p'⟩)
-    let φ₂ : (T' → ℂ) → ℝ := fun x ↦ ∏ q : T', g q.1.1 (x q)
+    let φ₂ : (T' → ℂ) → ℝ := fun x ↦ ∏ q : T', g q.val.val (x q)
     have hφ₁_meas : Measurable φ₁ :=
       (hg_meas p (Finset.mem_insert_self p T)).comp
         (measurable_pi_apply (X := fun _ : ({p'} : Finset {q : ℕ // q.Prime}) ↦ ℂ)
           ⟨p', Finset.mem_singleton_self p'⟩)
     have hφ₂_meas : Measurable φ₂ :=
       Finset.measurable_prod _ fun q _ ↦
-        have hqT : q.1.1 ∈ T := by
-          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp q.2
-          have : r.1 = q.1.1 := congrArg Subtype.val hr
-          exact this ▸ r.2
-        (hT_meas q.1.1 hqT).comp (measurable_pi_apply q)
+        have hqT : q.val.val ∈ T := by
+          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp q.property
+          have : r.val = q.val.val := congrArg Subtype.val hr
+          exact this ▸ r.property
+        (hT_meas q.val.val hqT).comp (measurable_pi_apply q)
     have hcomp := hind_set.comp hφ₁_meas hφ₂_meas
-    have hT'_prod : ∀ ω, (∏ q : T', g q.1.1 (f q.1.1 ω)) = ∏ q ∈ T, g q (f q ω) := fun ω ↦
+    have hT'_prod : ∀ ω, (∏ q : T', g q.val.val (f q.val.val ω)) = ∏ q ∈ T, g q (f q ω) := fun ω ↦
       prod_primeSubtype_image_eq T hT_prime (fun q ↦ g q (f q ω))
     have hind_gp : IndepFun (fun ω ↦ g p (f p ω)) (fun ω ↦ ∏ q ∈ T, g q (f q ω)) μ :=
       hcomp.congr (Eventually.of_forall fun _ ↦ rfl) (Eventually.of_forall hT'_prod)
@@ -283,7 +286,7 @@ theorem integral_prod_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω] {μ : Measu
 coordinates. -/
 theorem integral_prod_complex_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) {g : ℕ → ℂ → ℂ}
     (hg_meas : ∀ p ∈ S, Measurable (g p))
     (hg_bd : ∀ p ∈ S, ∃ M : ℝ, 0 ≤ M ∧ ∀ ω, ‖g p (f p ω)‖ ≤ M) :
@@ -298,30 +301,30 @@ theorem integral_prod_complex_of_iIndepFun {Ω : Type*} [MeasurableSpace Ω] {μ
     have hT_bd : ∀ q ∈ T, ∃ M : ℝ, 0 ≤ M ∧ ∀ ω, ‖g q (f q ω)‖ ≤ M := fun q hq ↦
       hg_bd q (Finset.mem_insert_of_mem hq)
     let p' : {q : ℕ // q.Prime} := ⟨p, hp_prime⟩
-    let T' : Finset {q : ℕ // q.Prime} := T.attach.image fun q ↦ ⟨q.1, hT_prime q.1 q.2⟩
+    let T' : Finset {q : ℕ // q.Prime} := T.attach.image fun q ↦ ⟨q.val, hT_prime q.val q.property⟩
     have hp'_not : p' ∉ T' := by
       simp only [T', Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, not_exists]
       intro q hq heq
       have : q = p := congrArg Subtype.val heq
       exact hpT (this ▸ hq)
     have hind_set := hf_ind.indepFun_finset {p'} T' (Finset.disjoint_singleton_left.mpr hp'_not)
-      (fun q ↦ hf_meas q.1)
+      (fun q ↦ hf_meas q.val)
     let φ₁ : (({p'} : Finset {q : ℕ // q.Prime}) → ℂ) → ℂ := fun x ↦
       g p (x ⟨p', Finset.mem_singleton_self p'⟩)
-    let φ₂ : (T' → ℂ) → ℂ := fun x ↦ ∏ q : T', g q.1.1 (x q)
+    let φ₂ : (T' → ℂ) → ℂ := fun x ↦ ∏ q : T', g q.val.val (x q)
     have hφ₁_meas : Measurable φ₁ :=
       (hg_meas p (Finset.mem_insert_self p T)).comp
         (measurable_pi_apply (X := fun _ : ({p'} : Finset {q : ℕ // q.Prime}) ↦ ℂ)
           ⟨p', Finset.mem_singleton_self p'⟩)
     have hφ₂_meas : Measurable φ₂ :=
       Finset.measurable_prod _ fun q _ ↦
-        have hqT : q.1.1 ∈ T := by
-          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp q.2
-          have : r.1 = q.1.1 := congrArg Subtype.val hr
-          exact this ▸ r.2
-        (hT_meas q.1.1 hqT).comp (measurable_pi_apply q)
+        have hqT : q.val.val ∈ T := by
+          obtain ⟨r, _, hr⟩ := Finset.mem_image.mp q.property
+          have : r.val = q.val.val := congrArg Subtype.val hr
+          exact this ▸ r.property
+        (hT_meas q.val.val hqT).comp (measurable_pi_apply q)
     have hcomp := hind_set.comp hφ₁_meas hφ₂_meas
-    have hT'_prod : ∀ ω, (∏ q : T', g q.1.1 (f q.1.1 ω)) = ∏ q ∈ T, g q (f q ω) := fun ω ↦
+    have hT'_prod : ∀ ω, (∏ q : T', g q.val.val (f q.val.val ω)) = ∏ q ∈ T, g q (f q ω) := fun ω ↦
       prod_primeSubtype_image_eq T hT_prime (fun q ↦ g q (f q ω))
     have hind_gp : IndepFun (fun ω ↦ g p (f p ω)) (fun ω ↦ ∏ q ∈ T, g q (f q ω)) μ :=
       hcomp.congr (Eventually.of_forall fun _ ↦ rfl) (Eventually.of_forall hT'_prod)
@@ -345,15 +348,16 @@ private lemma integrable_prod_of_bd {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
   choose M hM_nn hM_bd using hg_bd
   refine Integrable.of_bound
     (Finset.measurable_prod S fun p hp ↦ (hg_meas p hp).comp (hf_meas p)).aestronglyMeasurable
-    (∏ p ∈ S.attach, M p.1 p.2) (Eventually.of_forall fun ω ↦ ?_)
+    (∏ p ∈ S.attach, M p.val p.property) (Eventually.of_forall fun ω ↦ ?_)
   rw [Real.norm_eq_abs, Finset.abs_prod, ← Finset.prod_attach S (fun p ↦ |g p (f p ω)|)]
-  exact Finset.prod_le_prod₀ (fun p _ ↦ abs_nonneg (g p.1 (f p.1 ω))) fun p _ ↦ hM_bd p.1 p.2 ω
+  exact Finset.prod_le_prod₀ (fun p _ ↦ abs_nonneg (g p.val
+      (f p.val ω))) fun p _ ↦ hM_bd p.val p.property ω
 
 /-- The product-tilted measure `primeTiltMeasure` is a probability measure whenever each prime
 weight $w_p(f(p))$ is nonnegative, bounded, and has expectation $1$. -/
 theorem isProbabilityMeasure_primeTiltMeasure {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) {w : ℕ → ℂ → ℝ}
     (hw_meas : ∀ p ∈ S, Measurable (w p))
     (hw_nn : ∀ p ∈ S, ∀ ω, 0 ≤ w p (f p ω))
@@ -410,7 +414,7 @@ theorem primeTiltMeasure_real_apply_eq {Ω : Type*} [MeasurableSpace Ω] {μ : M
 expectation. -/
 theorem integral_prime_primeTiltMeasure_eq {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) {w : ℕ → ℂ → ℝ}
     (hw_meas : ∀ p ∈ S, Measurable (w p))
     (hw_nn : ∀ p ∈ S, ∀ ω, 0 ≤ w p (f p ω))
@@ -467,22 +471,22 @@ theorem integral_prime_primeTiltMeasure_eq {Ω : Type*} [MeasurableSpace Ω] {μ
 `primeTiltMeasure`. -/
 theorem iIndepFun_primeTiltMeasure {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {f : ℕ → Ω → ℂ} (hf_meas : ∀ n, Measurable (f n))
-    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.1) μ)
+    (hf_ind : iIndepFun (fun p : {p : ℕ // p.Prime} ↦ f p.val) μ)
     {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) {w : ℕ → ℂ → ℝ}
     (hw_meas : ∀ p ∈ S, Measurable (w p))
     (hw_nn : ∀ p ∈ S, ∀ ω, 0 ≤ w p (f p ω))
     (hw_bd : ∀ p ∈ S, ∃ M : ℝ, 0 ≤ M ∧ ∀ ω, w p (f p ω) ≤ M)
     (hw_mean : ∀ p ∈ S, ∫ ω, w p (f p ω) ∂μ = 1) :
-    iIndepFun (fun p : S ↦ f p.1) (primeTiltMeasure μ f S w) := by
+    iIndepFun (fun p : S ↦ f p.val) (primeTiltMeasure μ f S w) := by
   classical
   rw [iIndepFun_iff_measure_inter_preimage_eq_mul]
   intro T sets hsets
   have h_eval : ∀ (U : Finset S), U ⊆ T →
-      (primeTiltMeasure μ f S w) (⋂ p ∈ U, f p.1 ⁻¹' sets p) =
-        ENNReal.ofReal (∏ p ∈ U, ∫ ω, w p.1 (f p.1 ω) *
-          (sets p).indicator (fun _ ↦ (1 : ℝ)) (f p.1 ω) ∂μ) := fun U hUT ↦ by
-    have hU_meas : MeasurableSet (⋂ p ∈ U, f p.1 ⁻¹' sets p) :=
-      Finset.measurableSet_biInter U fun p hp ↦ (hf_meas p.1) (hsets p (hUT hp))
+      (primeTiltMeasure μ f S w) (⋂ p ∈ U, f p.val ⁻¹' sets p) =
+        ENNReal.ofReal (∏ p ∈ U, ∫ ω, w p.val (f p.val ω) *
+          (sets p).indicator (fun _ ↦ (1 : ℝ)) (f p.val ω) ∂μ) := fun U hUT ↦ by
+    have hU_meas : MeasurableSet (⋂ p ∈ U, f p.val ⁻¹' sets p) :=
+      Finset.measurableSet_biInter U fun p hp ↦ (hf_meas p.val) (hsets p (hUT hp))
     let g : ℕ → ℂ → ℝ := fun p z ↦
       if hpS : p ∈ S then
         if hpU : (⟨p, hpS⟩ : S) ∈ U then
@@ -515,9 +519,9 @@ theorem iIndepFun_primeTiltMeasure {Ω : Type*} [MeasurableSpace Ω] {μ : Measu
         exact (mul_le_mul_of_nonneg_left hind1 (hw_nn p hpS ω)).trans (by simpa using hbdw ω)
       · simp only [g, hpS, hpU, ↓reduceDIte]
         exact hbdw ω
-    have hprod_eq : ∀ ω, (⋂ p ∈ U, f p.1 ⁻¹' sets p).indicator
+    have hprod_eq : ∀ ω, (⋂ p ∈ U, f p.val ⁻¹' sets p).indicator
         (fun ω ↦ ∏ p ∈ S, w p (f p ω)) ω = ∏ p ∈ S, g p (f p ω) := fun ω ↦ by
-      by_cases hω : ω ∈ ⋂ p ∈ U, f p.1 ⁻¹' sets p
+      by_cases hω : ω ∈ ⋂ p ∈ U, f p.val ⁻¹' sets p
       · rw [Set.indicator_of_mem hω]
         refine Finset.prod_congr rfl fun p hpS ↦ ?_
         by_cases hpU : (⟨p, hpS⟩ : S) ∈ U
@@ -528,8 +532,8 @@ theorem iIndepFun_primeTiltMeasure {Ω : Type*} [MeasurableSpace Ω] {μ : Measu
         simp only [Set.mem_iInter, Set.mem_preimage, not_forall] at hω
         obtain ⟨q, hqU, hqnot⟩ := hω
         symm
-        refine Finset.prod_eq_zero q.2 ?_
-        simp only [g, q.2, hqU, ↓reduceDIte, Set.indicator_of_notMem hqnot, mul_zero]
+        refine Finset.prod_eq_zero q.property ?_
+        simp only [g, q.property, hqU, ↓reduceDIte, Set.indicator_of_notMem hqnot, mul_zero]
     have hw_abs : ∀ p ∈ S, ∃ M : ℝ, 0 ≤ M ∧ ∀ ω, |w p (f p ω)| ≤ M := fun p hp ↦ by
       obtain ⟨M, hM, hbd⟩ := hw_bd p hp
       exact ⟨M, hM, fun ω ↦ by rw [abs_of_nonneg (hw_nn p hp ω)]; exact hbd ω⟩
@@ -543,36 +547,37 @@ theorem iIndepFun_primeTiltMeasure {Ω : Type*} [MeasurableSpace Ω] {μ : Measu
     rw [integral_prod_of_iIndepFun hf_meas hf_ind hS hg_meas hg_bd]
     congr 1
     rw [← Finset.prod_attach S]
-    have hsplit : (∏ p ∈ S.attach, ∫ ω, g p.1 (f p.1 ω) ∂μ) =
-        (∏ p ∈ U, ∫ ω, g p.1 (f p.1 ω) ∂μ) *
-          (∏ p ∈ S.attach \ U, ∫ ω, g p.1 (f p.1 ω) ∂μ) := by
+    have hsplit : (∏ p ∈ S.attach, ∫ ω, g p.val (f p.val ω) ∂μ) =
+        (∏ p ∈ U, ∫ ω, g p.val (f p.val ω) ∂μ) *
+          (∏ p ∈ S.attach \ U, ∫ ω, g p.val (f p.val ω) ∂μ) := by
       have hunion : S.attach = U ∪ (S.attach \ U) :=
         (Finset.union_sdiff_of_subset (fun p _ ↦ Finset.mem_attach S p)).symm
       conv_lhs => rw [hunion]
       exact Finset.prod_union Finset.disjoint_sdiff
     rw [hsplit]
-    have h1 : ∏ p ∈ S.attach \ U, ∫ ω, g p.1 (f p.1 ω) ∂μ = 1 :=
+    have h1 : ∏ p ∈ S.attach \ U, ∫ ω, g p.val (f p.val ω) ∂μ = 1 :=
       Finset.prod_eq_one fun p hp ↦ by
         have hnotU : p ∉ U := (Finset.mem_sdiff.mp hp).2
-        have hcongr : (fun ω ↦ g p.1 (f p.1 ω)) = fun ω ↦ w p.1 (f p.1 ω) := funext fun ω ↦ by
-          simp only [g, p.2, hnotU, ↓reduceDIte]
-        rw [hcongr, hw_mean p.1 p.2]
+        have hcongr : (fun ω ↦ g p.val (f p.val ω)) = fun ω ↦ w p.val (f p.val ω) :=
+            funext fun ω ↦ by
+          simp only [g, p.property, hnotU, ↓reduceDIte]
+        rw [hcongr, hw_mean p.val p.property]
     rw [h1, mul_one]
     refine Finset.prod_congr rfl fun p hpU ↦ ?_
-    have hcongr : (fun ω ↦ g p.1 (f p.1 ω)) =
-        fun ω ↦ w p.1 (f p.1 ω) * (sets p).indicator (fun _ ↦ (1 : ℝ)) (f p.1 ω) :=
-      funext fun ω ↦ by simp only [g, p.2, hpU, ↓reduceDIte]
+    have hcongr : (fun ω ↦ g p.val (f p.val ω)) =
+        fun ω ↦ w p.val (f p.val ω) * (sets p).indicator (fun _ ↦ (1 : ℝ)) (f p.val ω) :=
+      funext fun ω ↦ by simp only [g, p.property, hpU, ↓reduceDIte]
     rw [hcongr]
   rw [h_eval T Finset.Subset.rfl]
-  have hsingle : ∀ p ∈ T, (primeTiltMeasure μ f S w) (f p.1 ⁻¹' sets p) =
-      ENNReal.ofReal (∫ ω, w p.1 (f p.1 ω) *
-        (sets p).indicator (fun _ ↦ (1 : ℝ)) (f p.1 ω) ∂μ) := fun p hpT ↦ by
+  have hsingle : ∀ p ∈ T, (primeTiltMeasure μ f S w) (f p.val ⁻¹' sets p) =
+      ENNReal.ofReal (∫ ω, w p.val (f p.val ω) *
+        (sets p).indicator (fun _ ↦ (1 : ℝ)) (f p.val ω) ∂μ) := fun p hpT ↦ by
     have h := h_eval {p} (Finset.singleton_subset_iff.mpr hpT)
     simpa only [Finset.mem_singleton, Set.iInter_iInter_eq_left, Finset.prod_singleton] using h
   rw [Finset.prod_congr rfl hsingle, ← ENNReal.ofReal_prod_of_nonneg]
   intro p hpT
   exact integral_nonneg fun ω ↦
-    mul_nonneg (hw_nn p.1 p.2 ω) (Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _)
+    mul_nonneg (hw_nn p.val p.property ω) (Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _)
 
 /-! ### 3. Finite-Prime-Set Euler Products, Derivatives, and Second Moments -/
 
@@ -863,7 +868,7 @@ theorem IsSteinhausRandomMult.integral_inv_norm_sq_prime {Ω : Type*} [Measurabl
   rw [hprimes_ins, Finset.prod_insert hp_not] at h1
   -- Independence of f(p) and eulerProd f (p - 1)
   let S₀ : Finset {q : ℕ // q.Prime} := (Nat.primesLE (p - 1)).attach.image
-    fun q ↦ ⟨q.1, (Nat.mem_primesLE.mp q.2).2⟩
+    fun q ↦ ⟨q.val, (Nat.mem_primesLE.mp q.property).2⟩
   let p' : {q : ℕ // q.Prime} := ⟨p, hp⟩
   have hp'_not : p' ∉ S₀ := by
     simp only [S₀, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists, not_exists]
@@ -871,12 +876,12 @@ theorem IsSteinhausRandomMult.integral_inv_norm_sq_prime {Ω : Type*} [Measurabl
     have : q = p := congrArg Subtype.val heq
     exact hp_not (this ▸ hq)
   have hind_set := hf.iIndepFun_prime.indepFun_finset {p'} S₀
-    (Finset.disjoint_singleton_left.mpr hp'_not) (fun q ↦ hf.measurable q.1)
+    (Finset.disjoint_singleton_left.mpr hp'_not) (fun q ↦ hf.measurable q.val)
   let φ₁ : (({p'} : Finset {q : ℕ // q.Prime}) → ℂ) → ℝ := fun x ↦
     ‖(1 - x ⟨p', Finset.mem_singleton_self p'⟩ *
       (p : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2
   let φ₂ : (S₀ → ℂ) → ℝ := fun x ↦
-    ‖∏ q : S₀, (1 - x q * (q.1.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2
+    ‖∏ q : S₀, (1 - x q * (q.val.val : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2
   have hφ₁_meas : Measurable φ₁ :=
     (((measurable_const.sub ((measurable_pi_apply
       (X := fun _ : ({p'} : Finset {q : ℕ // q.Prime}) ↦ ℂ)
@@ -886,7 +891,8 @@ theorem IsSteinhausRandomMult.integral_inv_norm_sq_prime {Ω : Type*} [Measurabl
       (measurable_const.sub ((measurable_pi_apply q).mul_const _)).inv).norm).pow_const 2
   have hcomp := hind_set.comp hφ₁_meas hφ₂_meas
   have hprod_prev : ∀ ω,
-      (‖∏ q : S₀, (1 - f q.1.1 ω * (q.1.1 : ℂ) ^ (-((1 / 2 : ℝ) + (t : ℂ) * Complex.I)))⁻¹‖ ^ 2) =
+      (‖∏ q : S₀, (1 - f q.val.val ω * (q.val.val : ℂ) ^ (-((1 / 2 : ℝ) +
+          (t : ℂ) * Complex.I)))⁻¹‖ ^ 2) =
       ‖eulerProd f ((p - 1 : ℕ) : ℝ) ((1 / 2 : ℝ) + (t : ℂ) * Complex.I) ω‖ ^ 2 := fun ω ↦ by
     rw [hf.eulerProd_eq_prod hy0 (s := (1 / 2 : ℝ) + (t : ℂ) * Complex.I) (by simp) ω, hfloor_pm1]
     congr 2

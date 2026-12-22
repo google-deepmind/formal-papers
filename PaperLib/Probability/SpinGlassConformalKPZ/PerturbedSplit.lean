@@ -10,7 +10,12 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import TauCeti.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Integral.Prod.Lp
+import TauCeti.MeasureTheory.Integral.Prod.MulLog
+import TauCeti.MeasureTheory.Integral.Prod.Support
+import TauCeti.MeasureTheory.Integral.Prod.Swap
+import TauCeti.MeasureTheory.Integral.Prod.WeightedSeries
 import TauCeti.Probability.Distributions.Gaussian.Affine
 
 /-!

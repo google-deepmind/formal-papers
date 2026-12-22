@@ -38,6 +38,11 @@ exponential upper bound on spherical codes with maximum inner product `c₀ = 5 
   `EuclideanGeometry.kabatyanskii_levenshtein_ncard_le_of_root_bounds`,
   `EuclideanGeometry.exists_spherical_code_ncard_le_five_elevenths`,
   `EuclideanGeometry.eventually_spherical_code_ncard_le_five_elevenths`.
+
+## References
+
+* Nikolay Dolbilin, Alexey Garber, Egon Schulte, Marjorie Senechal, *Bounds for the Regularity
+  Radius of Delone Sets*, arXiv:2306.11127 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -421,7 +426,7 @@ private lemma exists_interlacing_roots_sphericalGegenbauer {n : ℕ} (hn : 2 ≤
       (∀ i : Fin j, u i ∈ Set.Ioo (-1 : ℝ) 1) ∧
       (∀ i : Fin j, (sphericalGegenbauerPoly ℝ n j).eval (u i) = 0) ∧
       (∀ m : ℕ, j = m + 1 → ∀ i : Fin j,
-        0 < (-1 : ℝ) ^ (m - i.1) * (sphericalGegenbauerPoly ℝ n m).eval (u i)) := by
+        0 < (-1 : ℝ) ^ (m - i.val) * (sphericalGegenbauerPoly ℝ n m).eval (u i)) := by
   intro j; induction j with
   | zero =>
     exact ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0,
@@ -435,17 +440,17 @@ private lemma exists_interlacing_roots_sphericalGegenbauer {n : ℕ} (hn : 2 ≤
     · obtain ⟨u, hu_mono, hu_Ioo, hu_root, hu_sign⟩ := ih
       have hsign_prev := hu_sign m rfl
       let g : Fin (m + 3) → ℝ := fun r ↦
-        if h0 : r.1 = 0 then -1 else if hlast : r.1 = m + 2 then 1 else u ⟨r.1 - 1, by omega⟩
+        if h0 : r.val = 0 then -1 else if hlast : r.val = m + 2 then 1 else u ⟨r.val - 1, by omega⟩
       have hg_mono : StrictMono g := by
-        intro a b hab; change a.1 < b.1 at hab; dsimp only [g]
+        intro a b hab; change a.val < b.val at hab; dsimp only [g]
         split_ifs with ha0 hal hb0 hbl hbl2 <;> try omega
         · norm_num
         · exact (hu_Ioo _).1
         · exact (hu_Ioo _).2
-        · exact hu_mono (show (⟨a.1 - 1, _⟩ : Fin (m + 1)) < ⟨b.1 - 1, _⟩ by
-            change a.1 - 1 < b.1 - 1; omega)
+        · exact hu_mono (show (⟨a.val - 1, _⟩ : Fin (m + 1)) < ⟨b.val - 1, _⟩ by
+            change a.val - 1 < b.val - 1; omega)
       have hg_sign : ∀ r : Fin (m + 3),
-          0 < (-1 : ℝ) ^ (m + 2 - r.1) * (sphericalGegenbauerPoly ℝ n (m + 2)).eval (g r) := by
+          0 < (-1 : ℝ) ^ (m + 2 - r.val) * (sphericalGegenbauerPoly ℝ n (m + 2)).eval (g r) := by
         intro r; dsimp only [g]; split_ifs with hr0 hrl
         · rw [hr0, Nat.sub_zero, show (-1 : ℝ) = -(1 : ℝ) by ring,
             sphericalGegenbauerPoly_eval_neg, eval_one_sphericalGegenbauerPoly ℝ hn, mul_one,
@@ -453,31 +458,32 @@ private lemma exists_interlacing_roots_sphericalGegenbauer {n : ℕ} (hn : 2 ≤
           exact zero_lt_one
         · rw [hrl, Nat.sub_self, pow_zero, one_mul, eval_one_sphericalGegenbauerPoly ℝ hn]
           exact zero_lt_one
-        · set idx : Fin (m + 1) := ⟨r.1 - 1, by omega⟩
+        · set idx : Fin (m + 1) := ⟨r.val - 1, by omega⟩
           have hrec := congrArg (eval (u idx)) (sphericalGegenbauerPoly_add_two ℝ n m)
           simp only [eval_sub, eval_mul, eval_C, eval_X, hu_root idx, mul_zero, zero_sub] at hrec
           have hc_pos : 0 < ((m : ℝ) + 1) / ((m : ℝ) + (n : ℝ) - 1) :=
             div_pos (by positivity) (by
               have : (2 : ℝ) ≤ n := by exact_mod_cast hn
               linarith [Nat.cast_nonneg (α := ℝ) m])
-          rw [hrec, show m + 2 - r.1 = (m - idx.1) + 1 by dsimp [idx]; omega, pow_succ]
-          have hrew : (-1 : ℝ) ^ (m - idx.1) * -1 *
+          rw [hrec, show m + 2 - r.val = (m - idx.val) + 1 by dsimp [idx]; omega, pow_succ]
+          have hrew : (-1 : ℝ) ^ (m - idx.val) * -1 *
               -(((m : ℝ) + 1) / ((m : ℝ) + (n : ℝ) - 1) *
                 (sphericalGegenbauerPoly ℝ n m).eval (u idx)) =
               (((m : ℝ) + 1) / ((m : ℝ) + (n : ℝ) - 1)) *
-                ((-1 : ℝ) ^ (m - idx.1) * (sphericalGegenbauerPoly ℝ n m).eval (u idx)) := by ring
+                ((-1 : ℝ) ^ (m - idx.val) * (sphericalGegenbauerPoly ℝ n m).eval (u idx)) := by ring
           rw [hrew]; exact mul_pos hc_pos (hsign_prev idx)
       have hv_ex : ∀ k : Fin (m + 2), ∃ x ∈ Set.Ioo (g k.castSucc) (g k.succ),
           (sphericalGegenbauerPoly ℝ n (m + 2)).eval x = 0 := fun k ↦ by
         set P₂ := sphericalGegenbauerPoly ℝ n (m + 2)
         have hlt : g k.castSucc < g k.succ :=
-          hg_mono (show k.castSucc < k.succ by change k.1 < k.1 + 1; omega)
+          hg_mono (show k.castSucc < k.succ by change k.val < k.val + 1; omega)
         have hs1 := hg_sign k.castSucc; have hs2 := hg_sign k.succ
-        rw [Fin.val_castSucc, show m + 2 - k.1 = (m + 2 - (k.1 + 1)) + 1 by omega, pow_succ] at hs1
+        rw [Fin.val_castSucc, show m + 2 - k.val =
+            (m + 2 - (k.val + 1)) + 1 by omega, pow_succ] at hs1
         rw [Fin.val_succ] at hs2
         have hprod_neg : P₂.eval (g k.castSucc) * P₂.eval (g k.succ) < 0 := by
           have hm := mul_pos hs1 hs2
-          have hsq : ((-1 : ℝ) ^ (m + 2 - (k.1 + 1))) ^ 2 = 1 := by
+          have hsq : ((-1 : ℝ) ^ (m + 2 - (k.val + 1))) ^ 2 = 1 := by
             rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
           nlinarith
         rcases lt_or_gt_of_ne (fun h : P₂.eval (g k.castSucc) = 0 ↦ by
@@ -490,9 +496,9 @@ private lemma exists_interlacing_roots_sphericalGegenbauer {n : ℕ} (hn : 2 ≤
         hv_root, ?_⟩
       · intro k
         have hlo := hg_mono.monotone (show (⟨0, by omega⟩ : Fin (m + 3)) ≤ k.castSucc by
-          change 0 ≤ k.1; omega)
+          change 0 ≤ k.val; omega)
         have hhi := hg_mono.monotone (show k.succ ≤ ⟨m + 2, by omega⟩ by
-          change k.1 + 1 ≤ m + 2; omega)
+          change k.val + 1 ≤ m + 2; omega)
         have hg0 : g ⟨0, by omega⟩ = -1 := by simp [g]
         have hgl : g ⟨m + 2, by omega⟩ = 1 := by simp [g]
         exact ⟨hg0 ▸ lt_of_le_of_lt hlo (hv_mem k).1, hgl ▸ lt_of_lt_of_le (hv_mem k).2 hhi⟩
@@ -503,48 +509,49 @@ private lemma exists_interlacing_roots_sphericalGegenbauer {n : ℕ} (hn : 2 ≤
         have hlc_pos := leadingCoeff_sphericalGegenbauerPoly_pos hn hu_mono hu_Ioo hu_root
         rw [hfac, eval_mul, eval_C, eval_prod]
         have hprod_pos : 0 < ∏ i : Fin (m + 1),
-            ((if i.1 < k.1 then (1 : ℝ) else -1) * (v k - u i)) :=
+            ((if i.val < k.val then (1 : ℝ) else -1) * (v k - u i)) :=
           prod_pos fun i _ ↦ by
-            have hui_eq : u i = g ⟨i.1 + 1, by omega⟩ := by
-              have hne2 : i.1 + 1 ≠ m + 2 := by omega
+            have hui_eq : u i = g ⟨i.val + 1, by omega⟩ := by
+              have hne2 : i.val + 1 ≠ m + 2 := by omega
               simp only [g, Nat.succ_ne_zero, hne2, ↓reduceDIte, Nat.add_sub_cancel]
             split_ifs with hik
-            · have hle := hg_mono.monotone (show (⟨i.1 + 1, by omega⟩ : Fin (m + 3)) ≤ k.castSucc by
-                change i.1 + 1 ≤ k.1; omega)
+            · have hle := hg_mono.monotone (show (⟨i.val + 1, by omega⟩ : Fin (m + 3)) ≤
+                k.castSucc by
+                change i.val + 1 ≤ k.val; omega)
               linarith [(hv_mem k).1, hui_eq]
-            · have hle := hg_mono.monotone (show k.succ ≤ ⟨i.1 + 1, by omega⟩ by
-                change k.1 + 1 ≤ i.1 + 1; omega)
+            · have hle := hg_mono.monotone (show k.succ ≤ ⟨i.val + 1, by omega⟩ by
+                change k.val + 1 ≤ i.val + 1; omega)
               linarith [(hv_mem k).2, hui_eq]
         rw [prod_mul_distrib] at hprod_pos
-        have hsigns : (∏ i : Fin (m + 1), (if i.1 < k.1 then (1 : ℝ) else -1)) =
-            (-1 : ℝ) ^ (m + 1 - k.1) := by
-          rw [← prod_filter_mul_prod_filter_not univ (fun i : Fin (m + 1) ↦ i.1 < k.1)]
-          have hp1 : ∏ x ∈ univ.filter (fun i : Fin (m + 1) ↦ i.1 < k.1),
-              (if x.1 < k.1 then (1 : ℝ) else -1) = 1 :=
+        have hsigns : (∏ i : Fin (m + 1), (if i.val < k.val then (1 : ℝ) else -1)) =
+            (-1 : ℝ) ^ (m + 1 - k.val) := by
+          rw [← prod_filter_mul_prod_filter_not univ (fun i : Fin (m + 1) ↦ i.val < k.val)]
+          have hp1 : ∏ x ∈ univ.filter (fun i : Fin (m + 1) ↦ i.val < k.val),
+              (if x.val < k.val then (1 : ℝ) else -1) = 1 :=
             prod_eq_one fun x hx ↦ by simp [(mem_filter.mp hx).2]
-          have hp2 : ∏ x ∈ univ.filter (fun i : Fin (m + 1) ↦ ¬ i.1 < k.1),
-              (if x.1 < k.1 then (1 : ℝ) else -1) =
-              (-1 : ℝ) ^ (univ.filter (fun i : Fin (m + 1) ↦ ¬ i.1 < k.1)).card := by
+          have hp2 : ∏ x ∈ univ.filter (fun i : Fin (m + 1) ↦ ¬ i.val < k.val),
+              (if x.val < k.val then (1 : ℝ) else -1) =
+              (-1 : ℝ) ^ (univ.filter (fun i : Fin (m + 1) ↦ ¬ i.val < k.val)).card := by
             rw [prod_congr (g := fun _ ↦ (-1 : ℝ)) rfl fun x hx ↦ by simp [(mem_filter.mp hx).2],
               prod_const]
-          have hcard_lt : (univ.filter (fun i : Fin (m + 1) ↦ i.1 < k.1)).card = k.1 := by
-            have hbij : (univ.filter (fun i : Fin (m + 1) ↦ i.1 < k.1)).image Fin.val =
-                range k.1 := by
+          have hcard_lt : (univ.filter (fun i : Fin (m + 1) ↦ i.val < k.val)).card = k.val := by
+            have hbij : (univ.filter (fun i : Fin (m + 1) ↦ i.val < k.val)).image Fin.val =
+                range k.val := by
               ext a; simp only [mem_image, mem_filter, mem_univ, true_and, mem_range]
               exact ⟨fun ⟨x, hx, hxa⟩ ↦ hxa ▸ hx, fun ha ↦ ⟨⟨a, by omega⟩, ha, rfl⟩⟩
             rw [← card_image_of_injective _ Fin.val_injective, hbij, card_range]
           have htot := card_filter_add_card_filter_not
-            (s := (univ : Finset (Fin (m + 1)))) (fun i : Fin (m + 1) ↦ i.1 < k.1)
+            (s := (univ : Finset (Fin (m + 1)))) (fun i : Fin (m + 1) ↦ i.val < k.val)
           rw [hcard_lt, card_fin] at htot
-          rw [hp1, one_mul, hp2, show (univ.filter _).card = m + 1 - k.1 by omega]
+          rw [hp1, one_mul, hp2, show (univ.filter _).card = m + 1 - k.val by omega]
         have heval_prod : (∏ x : Fin (m + 1), (X - C (u x)).eval (v k)) =
             ∏ x : Fin (m + 1), (v k - u x) := prod_congr rfl fun _ _ ↦ by simp
         rw [hsigns] at hprod_pos
-        rw [heval_prod, show (-1 : ℝ) ^ (m + 1 - k.1) *
+        rw [heval_prod, show (-1 : ℝ) ^ (m + 1 - k.val) *
             ((sphericalGegenbauerPoly ℝ n (m + 1)).leadingCoeff *
               ∏ x : Fin (m + 1), (v k - u x)) =
             (sphericalGegenbauerPoly ℝ n (m + 1)).leadingCoeff *
-              ((-1 : ℝ) ^ (m + 1 - k.1) * ∏ x : Fin (m + 1), (v k - u x)) by ring]
+              ((-1 : ℝ) ^ (m + 1 - k.val) * ∏ x : Fin (m + 1), (v k - u x)) by ring]
         exact mul_pos hlc_pos hprod_pos
 
 /-- Canonical largest root of `sphericalGegenbauerPoly ℝ n j` in `[-1, 1]` for `j ≥ 1`,
@@ -578,7 +585,7 @@ private lemma eq_largest_of_interlacing_roots {n : ℕ} (hn : 2 ≤ n) {j : ℕ}
   have hlc := leadingCoeff_sphericalGegenbauerPoly_pos hn hu hIoo hroot
   obtain ⟨i, -, hi0⟩ := prod_eq_zero_iff.mp ((mul_eq_zero.mp ht0).resolve_left hlc.ne')
   simp only [eval_sub, eval_X, eval_C, sub_eq_zero] at hi0; subst hi0
-  exact hu.monotone (show i ≤ ⟨j - 1, by omega⟩ by change i.1 ≤ j - 1; omega)
+  exact hu.monotone (show i ≤ ⟨j - 1, by omega⟩ by change i.val ≤ j - 1; omega)
 
 /-- Explicit degree-one value `sphericalGegenbauerLargestRoot n 1 = 0` for `2 ≤ n`. -/
 @[simp]
@@ -615,7 +622,7 @@ theorem eval_sphericalGegenbauerPoly_pos_of_gt_largestRoot {n : ℕ} (hn : 2 ≤
     refine mul_pos (leadingCoeff_sphericalGegenbauerPoly_pos hn hu hIoo hroot)
       (prod_pos fun i _ ↦ ?_)
     simp only [eval_sub, eval_X, eval_C]
-    linarith [hu.monotone (show i ≤ ⟨j - 1, by omega⟩ by change i.1 ≤ j - 1; omega)]
+    linarith [hu.monotone (show i ≤ ⟨j - 1, by omega⟩ by change i.val ≤ j - 1; omega)]
 
 private lemma eval_succ_neg_at_largestRoot {n : ℕ} (hn : 2 ≤ n) {k : ℕ} (hk : 1 ≤ k) :
     (sphericalGegenbauerPoly ℝ n (k + 1)).eval (sphericalGegenbauerLargestRoot n k) < 0 := by
@@ -652,8 +659,8 @@ theorem strictMono_sphericalGegenbauerLargestRoot {n : ℕ} (hn : 2 ≤ n) :
 private def jacobiLinearMap (n k : ℕ) :
     EuclideanSpace ℝ (Fin k) →ₗ[ℝ] EuclideanSpace ℝ (Fin k) where
   toFun v := (WithLp.equiv 2 (Fin k → ℝ)).symm fun i ↦
-    (if h1 : i.1 + 1 < k then sphericalGegenbauerRecB n (i.1 + 1) * v ⟨i.1 + 1, h1⟩ else 0) +
-    (if h0 : 0 < i.1 then sphericalGegenbauerRecB n i.1 * v ⟨i.1 - 1, by omega⟩ else 0)
+    (if h1 : i.val + 1 < k then sphericalGegenbauerRecB n (i.val + 1) * v ⟨i.val + 1, h1⟩ else 0) +
+    (if h0 : 0 < i.val then sphericalGegenbauerRecB n i.val * v ⟨i.val - 1, by omega⟩ else 0)
   map_add' x y := by ext i; simp only [PiLp.add_apply, WithLp.equiv_symm_apply]; split_ifs <;> ring
   map_smul' c x := by
     ext i; simp only [PiLp.smul_apply, smul_eq_mul, RingHom.id_apply, WithLp.equiv_symm_apply]
@@ -662,34 +669,35 @@ private def jacobiLinearMap (n k : ℕ) :
 private lemma inner_jacobiLinearMap_self (n k : ℕ) (v : EuclideanSpace ℝ (Fin k)) :
     ⟪v, jacobiLinearMap n k v⟫ =
       2 * ∑ j : Fin (k - 1),
-        sphericalGegenbauerRecB n (j.1 + 1) * v ⟨j.1, by omega⟩ * v ⟨j.1 + 1, by omega⟩ := by
+        sphericalGegenbauerRecB n (j.val + 1) * v ⟨j.val, by omega⟩ * v ⟨j.val + 1, by omega⟩ := by
   rw [PiLp.inner_apply]
   simp only [jacobiLinearMap, LinearMap.coe_mk, AddHom.coe_mk, WithLp.equiv_symm_apply,
     RCLike.inner_apply, conj_trivial]
-  have hsplit : (∑ i : Fin k, ((if h1 : i.1 + 1 < k then
-        sphericalGegenbauerRecB n (i.1 + 1) * v ⟨i.1 + 1, h1⟩ else 0) +
-      (if h0 : 0 < i.1 then sphericalGegenbauerRecB n i.1 * v ⟨i.1 - 1, by omega⟩ else 0)) * v i) =
-      (∑ i : Fin k, if h1 : i.1 + 1 < k then
-        sphericalGegenbauerRecB n (i.1 + 1) * v i * v ⟨i.1 + 1, h1⟩ else 0) +
-      (∑ i : Fin k, if h0 : 0 < i.1 then
-        sphericalGegenbauerRecB n i.1 * v ⟨i.1 - 1, by omega⟩ * v i else 0) := by
+  have hsplit : (∑ i : Fin k, ((if h1 : i.val + 1 < k then
+        sphericalGegenbauerRecB n (i.val + 1) * v ⟨i.val + 1, h1⟩ else 0) +
+      (if h0 : 0 < i.val then sphericalGegenbauerRecB n i.val * v ⟨i.val -
+          1, by omega⟩ else 0)) * v i) =
+      (∑ i : Fin k, if h1 : i.val + 1 < k then
+        sphericalGegenbauerRecB n (i.val + 1) * v i * v ⟨i.val + 1, h1⟩ else 0) +
+      (∑ i : Fin k, if h0 : 0 < i.val then
+        sphericalGegenbauerRecB n i.val * v ⟨i.val - 1, by omega⟩ * v i else 0) := by
     rw [← sum_add_distrib]; refine sum_congr rfl fun i _ ↦ ?_; split_ifs <;> ring
   rw [hsplit]
   rcases k with _ | m
   · simp
-  · have h1 : (∑ i : Fin (m + 1), if h1 : i.1 + 1 < m + 1 then
-          sphericalGegenbauerRecB n (i.1 + 1) * v i * v ⟨i.1 + 1, h1⟩ else 0) =
-        ∑ j : Fin (m + 1 - 1), sphericalGegenbauerRecB n (j.1 + 1) * v ⟨j.1, by omega⟩ *
-          v ⟨j.1 + 1, by omega⟩ := by
+  · have h1 : (∑ i : Fin (m + 1), if h1 : i.val + 1 < m + 1 then
+          sphericalGegenbauerRecB n (i.val + 1) * v i * v ⟨i.val + 1, h1⟩ else 0) =
+        ∑ j : Fin (m + 1 - 1), sphericalGegenbauerRecB n (j.val + 1) * v ⟨j.val, by omega⟩ *
+          v ⟨j.val + 1, by omega⟩ := by
       rw [Fin.sum_univ_castSucc]
       simp only [Fin.val_last, lt_self_iff_false, ↓reduceDIte, add_zero]
       refine sum_congr rfl fun j _ ↦ ?_
-      have hjm : j.1 + 1 < m + 1 := by omega
+      have hjm : j.val + 1 < m + 1 := by omega
       simp only [Fin.val_castSucc, hjm, ↓reduceDIte]; rfl
-    have h2 : (∑ i : Fin (m + 1), if h0 : 0 < i.1 then
-          sphericalGegenbauerRecB n i.1 * v ⟨i.1 - 1, by omega⟩ * v i else 0) =
-        ∑ j : Fin (m + 1 - 1), sphericalGegenbauerRecB n (j.1 + 1) * v ⟨j.1, by omega⟩ *
-          v ⟨j.1 + 1, by omega⟩ := by
+    have h2 : (∑ i : Fin (m + 1), if h0 : 0 < i.val then
+          sphericalGegenbauerRecB n i.val * v ⟨i.val - 1, by omega⟩ * v i else 0) =
+        ∑ j : Fin (m + 1 - 1), sphericalGegenbauerRecB n (j.val + 1) * v ⟨j.val, by omega⟩ *
+          v ⟨j.val + 1, by omega⟩ := by
       rw [Fin.sum_univ_succ]
       simp only [Fin.val_zero, lt_self_iff_false, ↓reduceDIte, zero_add]
       refine sum_congr rfl fun j _ ↦ ?_
@@ -699,15 +707,15 @@ private lemma inner_jacobiLinearMap_self (n k : ℕ) (v : EuclideanSpace ℝ (Fi
 private lemma jacobiLinearMap_eigenvector {n : ℕ} (hn : 3 ≤ n) {k : ℕ} (hk : 1 ≤ k) {t : ℝ}
     (ht : (sphericalGegenbauerPoly ℝ n k).eval t = 0) :
     jacobiLinearMap n k ((WithLp.equiv 2 (Fin k → ℝ)).symm
-      fun i ↦ (orthonormalSphericalGegenbauer n i.1).eval t) =
+      fun i ↦ (orthonormalSphericalGegenbauer n i.val).eval t) =
       t • ((WithLp.equiv 2 (Fin k → ℝ)).symm
-        fun i ↦ (orthonormalSphericalGegenbauer n i.1).eval t) := by
+        fun i ↦ (orthonormalSphericalGegenbauer n i.val).eval t) := by
   have hqk0 : (orthonormalSphericalGegenbauer n k).eval t = 0 := by
     rw [eval_orthonormalSphericalGegenbauer, ht, mul_zero]
   ext i
   simp only [jacobiLinearMap, LinearMap.coe_mk, AddHom.coe_mk, WithLp.equiv_symm_apply,
     PiLp.smul_apply, smul_eq_mul]
-  rcases eq_or_ne i.1 0 with hi0 | hi0
+  rcases eq_or_ne i.val 0 with hi0 | hi0
   · have hrec0 := congrArg (eval t) (X_mul_orthonormalSphericalGegenbauer_zero hn)
     simp only [eval_mul, eval_X, eval_C] at hrec0
     rw [hi0]; simp only [zero_add, lt_self_iff_false, ↓reduceDIte, add_zero]
@@ -715,7 +723,7 @@ private lemma jacobiLinearMap_eigenvector {n : ℕ} (hn : 3 ≤ n) {k : ℕ} (hk
     · exact hrec0.symm
     · obtain rfl : k = 1 := by omega
       rw [hqk0, mul_zero] at hrec0; exact hrec0.symm
-  · obtain ⟨m, hm⟩ : ∃ m : ℕ, i.1 = m + 1 := ⟨i.1 - 1, by omega⟩
+  · obtain ⟨m, hm⟩ : ∃ m : ℕ, i.val = m + 1 := ⟨i.val - 1, by omega⟩
     have hrec := congrArg (eval t) (X_mul_orthonormalSphericalGegenbauer_succ hn m)
     simp only [eval_mul, eval_X, eval_add, eval_C] at hrec
     simp only [hm, Nat.succ_pos, ↓reduceDIte, Nat.add_sub_cancel]
@@ -729,13 +737,13 @@ above by `sphericalGegenbauerLargestRoot n k`. -/
 theorem rayleigh_le_sphericalGegenbauerLargestRoot {n : ℕ} (hn : 3 ≤ n) {k : ℕ} (hk : 1 ≤ k)
     (v : Fin k → ℝ) (hv : 0 < ∑ i : Fin k, v i ^ 2) :
     (2 * ∑ j : Fin (k - 1),
-        sphericalGegenbauerRecB n (j.1 + 1) * v ⟨j.1, by omega⟩ * v ⟨j.1 + 1, by omega⟩) /
+        sphericalGegenbauerRecB n (j.val + 1) * v ⟨j.val, by omega⟩ * v ⟨j.val + 1, by omega⟩) /
       (∑ i : Fin k, v i ^ 2) ≤ sphericalGegenbauerLargestRoot n k := by
   obtain ⟨u, hu, hIoo, hroot, -⟩ :=
     exists_interlacing_roots_sphericalGegenbauer (by omega : 2 ≤ n) k
   have hmax := eq_largest_of_interlacing_roots (by omega) hk hu hIoo hroot
   let w : Fin k → EuclideanSpace ℝ (Fin k) := fun r ↦
-    (WithLp.equiv 2 (Fin k → ℝ)).symm fun i ↦ (orthonormalSphericalGegenbauer n i.1).eval (u r)
+    (WithLp.equiv 2 (Fin k → ℝ)).symm fun i ↦ (orthonormalSphericalGegenbauer n i.val).eval (u r)
   have hw_pos : ∀ r : Fin k, 0 < ‖w r‖ := fun r ↦ norm_pos_iff.mpr fun h0 ↦ by
     have h00 := congrArg (fun x : EuclideanSpace ℝ (Fin k) ↦ x ⟨0, hk⟩) h0; simp [w] at h00
   have hw_orth : ∀ r₁ r₂ : Fin k, r₁ ≠ r₂ → ⟪w r₁, w r₂⟫ = 0 := fun r₁ r₂ hne ↦ by
@@ -785,10 +793,10 @@ theorem rayleigh_le_sphericalGegenbauerLargestRoot {n : ℕ} (hn : 3 ≤ n) {k :
     · intro h; exact (h (mem_univ r₁)).elim
   rw [div_le_iff₀ hv]
   change 2 * ∑ j : Fin (k - 1),
-      sphericalGegenbauerRecB n (j.1 + 1) * vE ⟨j.1, by omega⟩ * vE ⟨j.1 + 1, by omega⟩ ≤ _
+      sphericalGegenbauerRecB n (j.val + 1) * vE ⟨j.val, by omega⟩ * vE ⟨j.val + 1, by omega⟩ ≤ _
   rw [← inner_jacobiLinearMap_self n k vE, ← hvE_norm, hquad, hnorm_sq, hmax, mul_sum]
   exact sum_le_sum fun r _ ↦ mul_le_mul_of_nonneg_right
-    (hu.monotone (show r ≤ ⟨k - 1, _⟩ by change r.1 ≤ k - 1; omega)) (sq_nonneg _)
+    (hu.monotone (show r ≤ ⟨k - 1, _⟩ by change r.val ≤ k - 1; omega)) (sq_nonneg _)
 
 /-- **Jacobi Matrix Upper Spectral Bound**: if `0 ≤ M` and `sphericalGegenbauerRecB n j ≤ M` for
 every `1 ≤ j < k` (`3 ≤ n`, `1 ≤ k`), then `sphericalGegenbauerLargestRoot n k ≤ 2 * M`. -/
@@ -797,7 +805,7 @@ theorem sphericalGegenbauerLargestRoot_le_two_mul_max {n : ℕ} (hn : 3 ≤ n) {
     sphericalGegenbauerLargestRoot n k ≤ 2 * M := by
   set u := sphericalGegenbauerLargestRoot n k
   let w : EuclideanSpace ℝ (Fin k) := (WithLp.equiv 2 (Fin k → ℝ)).symm
-    fun i ↦ (orthonormalSphericalGegenbauer n i.1).eval u
+    fun i ↦ (orthonormalSphericalGegenbauer n i.val).eval u
   have hw_eig := jacobiLinearMap_eigenvector hn hk
     (eval_sphericalGegenbauerLargestRoot (by omega) hk)
   have hw_norm_pos : 0 < ‖w‖ ^ 2 := by
@@ -808,20 +816,20 @@ theorem sphericalGegenbauerLargestRoot_le_two_mul_max {n : ℕ} (hn : 3 ≤ n) {
     rw [hw_eig, inner_smul_right, real_inner_self_eq_norm_sq]
   rw [inner_jacobiLinearMap_self] at heq
   have hbd : 2 * ∑ j : Fin (k - 1),
-        sphericalGegenbauerRecB n (j.1 + 1) * w ⟨j.1, by omega⟩ * w ⟨j.1 + 1, by omega⟩ ≤
-      M * ∑ j : Fin (k - 1), (w ⟨j.1, by omega⟩ ^ 2 + w ⟨j.1 + 1, by omega⟩ ^ 2) := by
+        sphericalGegenbauerRecB n (j.val + 1) * w ⟨j.val, by omega⟩ * w ⟨j.val + 1, by omega⟩ ≤
+      M * ∑ j : Fin (k - 1), (w ⟨j.val, by omega⟩ ^ 2 + w ⟨j.val + 1, by omega⟩ ^ 2) := by
     rw [mul_sum, mul_sum]; refine sum_le_sum fun j _ ↦ ?_
-    have hb_pos := (sphericalGegenbauerRecB_pos hn (j := j.1 + 1) (by omega)).le
-    have hb_le := hM (j.1 + 1) (by omega) (by omega)
-    have ham : 2 * (w ⟨j.1, by omega⟩ * w ⟨j.1 + 1, by omega⟩) ≤
-        w ⟨j.1, by omega⟩ ^ 2 + w ⟨j.1 + 1, by omega⟩ ^ 2 := by
-      nlinarith [sq_nonneg (w ⟨j.1, by omega⟩ - w ⟨j.1 + 1, by omega⟩)]
-    exact (show 2 * (sphericalGegenbauerRecB n (j.1 + 1) * w ⟨j.1, by omega⟩ *
-        w ⟨j.1 + 1, by omega⟩) = sphericalGegenbauerRecB n (j.1 + 1) *
-          (2 * (w ⟨j.1, by omega⟩ * w ⟨j.1 + 1, by omega⟩)) by ring).trans_le
+    have hb_pos := (sphericalGegenbauerRecB_pos hn (j := j.val + 1) (by omega)).le
+    have hb_le := hM (j.val + 1) (by omega) (by omega)
+    have ham : 2 * (w ⟨j.val, by omega⟩ * w ⟨j.val + 1, by omega⟩) ≤
+        w ⟨j.val, by omega⟩ ^ 2 + w ⟨j.val + 1, by omega⟩ ^ 2 := by
+      nlinarith [sq_nonneg (w ⟨j.val, by omega⟩ - w ⟨j.val + 1, by omega⟩)]
+    exact (show 2 * (sphericalGegenbauerRecB n (j.val + 1) * w ⟨j.val, by omega⟩ *
+        w ⟨j.val + 1, by omega⟩) = sphericalGegenbauerRecB n (j.val + 1) *
+          (2 * (w ⟨j.val, by omega⟩ * w ⟨j.val + 1, by omega⟩)) by ring).trans_le
       ((mul_le_mul_of_nonneg_left ham hb_pos).trans
         (mul_le_mul_of_nonneg_right hb_le (by positivity)))
-  have hsum_sq : ∑ j : Fin (k - 1), (w ⟨j.1, by omega⟩ ^ 2 + w ⟨j.1 + 1, by omega⟩ ^ 2) ≤
+  have hsum_sq : ∑ j : Fin (k - 1), (w ⟨j.val, by omega⟩ ^ 2 + w ⟨j.val + 1, by omega⟩ ^ 2) ≤
       2 * ‖w‖ ^ 2 := by
     have hnorm : ‖w‖ ^ 2 = ∑ i : Fin k, w i ^ 2 := by
       rw [← real_inner_self_eq_norm_sq, PiLp.inner_apply]; simp [sq]
@@ -829,11 +837,11 @@ theorem sphericalGegenbauerLargestRoot_le_two_mul_max {n : ℕ} (hn : 3 ≤ n) {
     · omega
     · rw [sum_add_distrib, hnorm, two_mul]; apply add_le_add
       · rw [Fin.sum_univ_castSucc (n := m)]
-        have heq1 : (∑ j : Fin (m + 1 - 1), w ⟨j.1, by omega⟩ ^ 2) =
+        have heq1 : (∑ j : Fin (m + 1 - 1), w ⟨j.val, by omega⟩ ^ 2) =
             ∑ i : Fin m, w i.castSucc ^ 2 := sum_congr rfl fun _ _ ↦ rfl
         rw [heq1]; linarith [sq_nonneg (w (Fin.last m))]
       · rw [Fin.sum_univ_succ (n := m)]
-        have heq2 : (∑ j : Fin (m + 1 - 1), w ⟨j.1 + 1, by omega⟩ ^ 2) =
+        have heq2 : (∑ j : Fin (m + 1 - 1), w ⟨j.val + 1, by omega⟩ ^ 2) =
             ∑ i : Fin m, w i.succ ^ 2 := sum_congr rfl fun _ _ ↦ rfl
         rw [heq2]; linarith [sq_nonneg (w 0)]
   exact le_of_mul_le_mul_right (by nlinarith [mul_le_mul_of_nonneg_left hsum_sq hM0]) hw_norm_pos
@@ -901,17 +909,17 @@ theorem sum_orthonormalSphericalGegenbauer_mul_nonneg {n : ℕ} (hn : 2 ≤ n) (
         ((orthonormalSphericalGegenbauer n m).eval ⟪x, y⟫ *
           (orthonormalSphericalGegenbauer n j).eval ⟪x, y⟫) =
       (∑ a, Ym a x * Ym a y) * (∑ b, Yj b x * Yj b y) := fun x hx y hy ↦ by
-    have hxy : ⟪x, y⟫ = ⟪(us x).1, (us y).1⟫ := by simp [us, hx, hy]
+    have hxy : ⟪x, y⟫ = ⟪(us x).val, (us y).val⟫ := by simp [us, hx, hy]
     have hZm := zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly hn m (us y) (us x)
     rw [MvPolynomial.zonalHarmonic_apply_eq_sum_orthonormalBasis m bm (us y) (us x)] at hZm
     have hZj := zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly hn j (us y) (us x)
     rw [MvPolynomial.zonalHarmonic_apply_eq_sum_orthonormalBasis j bj (us y) (us x)] at hZj
     rw [eval_orthonormalSphericalGegenbauer, eval_orthonormalSphericalGegenbauer, hxy]
     calc (Real.sqrt dm * Real.sqrt dj) *
-            (Real.sqrt dm * (sphericalGegenbauerPoly ℝ n m).eval ⟪(us x).1, (us y).1⟫ *
-              (Real.sqrt dj * (sphericalGegenbauerPoly ℝ n j).eval ⟪(us x).1, (us y).1⟫))
-        = (Real.sqrt dm ^ 2 * (sphericalGegenbauerPoly ℝ n m).eval ⟪(us x).1, (us y).1⟫) *
-            (Real.sqrt dj ^ 2 * (sphericalGegenbauerPoly ℝ n j).eval ⟪(us x).1, (us y).1⟫) := by
+            (Real.sqrt dm * (sphericalGegenbauerPoly ℝ n m).eval ⟪(us x).val, (us y).val⟫ *
+              (Real.sqrt dj * (sphericalGegenbauerPoly ℝ n j).eval ⟪(us x).val, (us y).val⟫))
+        = (Real.sqrt dm ^ 2 * (sphericalGegenbauerPoly ℝ n m).eval ⟪(us x).val, (us y).val⟫) *
+            (Real.sqrt dj ^ 2 * (sphericalGegenbauerPoly ℝ n j).eval ⟪(us x).val, (us y).val⟫) := by
             ring
       _ = _ := by rw [Real.sq_sqrt hdm.le, Real.sq_sqrt hdj.le, ← hZm, ← hZj]
   rw [mul_sum]; simp_rw [mul_sum]
@@ -941,13 +949,13 @@ theorem card_sq_le_sum_orthonormalSphericalGegenbauer_sq {n : ℕ} (hn : 2 ≤ n
   have hterm : ∀ x ∈ s, ∀ y ∈ s,
       ((orthonormalSphericalGegenbauer n k).eval ⟪x, y⟫) ^ 2 * dk =
         (∑ a, Y a x * Y a y) * (∑ b, Y b x * Y b y) := fun x hx y hy ↦ by
-    have hxy : ⟪x, y⟫ = ⟪(us x).1, (us y).1⟫ := by simp [us, hx, hy]
+    have hxy : ⟪x, y⟫ = ⟪(us x).val, (us y).val⟫ := by simp [us, hx, hy]
     have hZk := zonalHarmonic_apply_eq_finrank_mul_sphericalGegenbauerPoly hn k (us y) (us x)
     rw [MvPolynomial.zonalHarmonic_apply_eq_sum_orthonormalBasis k bk (us y) (us x)] at hZk
     rw [eval_orthonormalSphericalGegenbauer, hxy, mul_pow, Real.sq_sqrt hdk.le]
-    calc dk * (sphericalGegenbauerPoly ℝ n k).eval ⟪(us x).1, (us y).1⟫ ^ 2 * dk
-        = (dk * (sphericalGegenbauerPoly ℝ n k).eval ⟪(us x).1, (us y).1⟫) *
-            (dk * (sphericalGegenbauerPoly ℝ n k).eval ⟪(us x).1, (us y).1⟫) := by ring
+    calc dk * (sphericalGegenbauerPoly ℝ n k).eval ⟪(us x).val, (us y).val⟫ ^ 2 * dk
+        = (dk * (sphericalGegenbauerPoly ℝ n k).eval ⟪(us x).val, (us y).val⟫) *
+            (dk * (sphericalGegenbauerPoly ℝ n k).eval ⟪(us x).val, (us y).val⟫) := by ring
       _ = _ := by rw [← hZk]
   have hrew : (∑ x ∈ s, ∑ y ∈ s, ((orthonormalSphericalGegenbauer n k).eval ⟪x, y⟫) ^ 2) * dk =
       ∑ a, ∑ b, (∑ x ∈ s, Y a x * Y b x) ^ 2 := by
@@ -1293,15 +1301,15 @@ private lemma five_elevenths_lt_largestRoot_of_large {n : ℕ} (hn : 3 * 10 ^ 10
   set k : ℕ := (10 * n) / 163; set m : ℕ := 50000
   have hkm : m + 2 ≤ k := by dsimp [k, m]; omega
   have hk1 : 1 ≤ k := by omega
-  let v : Fin k → ℝ := fun i ↦ if k - m ≤ i.1 then 1 else 0
+  let v : Fin k → ℝ := fun i ↦ if k - m ≤ i.val then 1 else 0
   have hv_sq : ∑ i : Fin k, v i ^ 2 = (m : ℝ) := by
-    have hsq : ∀ i : Fin k, v i ^ 2 = if k - m ≤ i.1 then 1 else 0 := fun i ↦ by
+    have hsq : ∀ i : Fin k, v i ^ 2 = if k - m ≤ i.val then 1 else 0 := fun i ↦ by
       dsimp [v]; split_ifs <;> norm_num
     simp_rw [hsq]; rw [sum_ite, sum_const, sum_const_zero, add_zero, nsmul_eq_mul, mul_one]
-    have hbij : (univ.filter (fun i : Fin k ↦ k - m ≤ i.1)).image Fin.val =
+    have hbij : (univ.filter (fun i : Fin k ↦ k - m ≤ i.val)).image Fin.val =
         Finset.Ico (k - m) k := by
       ext a; simp only [mem_image, mem_filter, mem_univ, true_and, Finset.mem_Ico]
-      exact ⟨fun ⟨x, hx, hxa⟩ ↦ ⟨hxa ▸ hx, hxa ▸ x.2⟩, fun ha ↦ ⟨⟨a, ha.2⟩, ha.1, rfl⟩⟩
+      exact ⟨fun ⟨x, hx, hxa⟩ ↦ ⟨hxa ▸ hx, hxa ▸ x.isLt⟩, fun ha ↦ ⟨⟨a, ha.2⟩, ha.1, rfl⟩⟩
     rw [← card_image_of_injective _ Fin.val_injective, hbij, Nat.card_Ico,
       show k - (k - m) = m by omega]
   have hb_lo : ∀ j : ℕ, k - m ≤ j → j < k - 1 →
@@ -1341,29 +1349,29 @@ private lemma five_elevenths_lt_largestRoot_of_large {n : ℕ} (hn : 3 * 10 ^ 10
       (810867264981673579124960111 / 518925781250 : ℝ) by positivity]
   have hnum_lo : 2 * ((m - 1 : ℕ) : ℝ) * (22728 / 100000 : ℝ) ≤
       2 * ∑ j : Fin (k - 1),
-        sphericalGegenbauerRecB n (j.1 + 1) * v ⟨j.1, by omega⟩ * v ⟨j.1 + 1, by omega⟩ := by
-    let S := univ.filter (fun j : Fin (k - 1) ↦ k - m ≤ j.1)
+        sphericalGegenbauerRecB n (j.val + 1) * v ⟨j.val, by omega⟩ * v ⟨j.val + 1, by omega⟩ := by
+    let S := univ.filter (fun j : Fin (k - 1) ↦ k - m ≤ j.val)
     have hnonneg : ∀ j ∈ univ, j ∉ S →
-        0 ≤ sphericalGegenbauerRecB n (j.1 + 1) * v ⟨j.1, by omega⟩ * v ⟨j.1 + 1, by omega⟩ :=
+        0 ≤ sphericalGegenbauerRecB n (j.val + 1) * v ⟨j.val, by omega⟩ * v ⟨j.val + 1, by omega⟩ :=
       fun j _ _ ↦ by
-        have hb := (sphericalGegenbauerRecB_pos (by omega : 3 ≤ n) (j := j.1 + 1) (by omega)).le
-        have hv1 : 0 ≤ v ⟨j.1, by omega⟩ := by dsimp [v]; split_ifs <;> norm_num
-        have hv2 : 0 ≤ v ⟨j.1 + 1, by omega⟩ := by dsimp [v]; split_ifs <;> norm_num
+        have hb := (sphericalGegenbauerRecB_pos (by omega : 3 ≤ n) (j := j.val + 1) (by omega)).le
+        have hv1 : 0 ≤ v ⟨j.val, by omega⟩ := by dsimp [v]; split_ifs <;> norm_num
+        have hv2 : 0 ≤ v ⟨j.val + 1, by omega⟩ := by dsimp [v]; split_ifs <;> norm_num
         positivity
     have hcard_S : S.card = m - 1 := by
       have hbij : S.image Fin.val = Finset.Ico (k - m) (k - 1) := by
         ext a; simp only [S, mem_image, mem_filter, mem_univ, true_and, Finset.mem_Ico]
-        exact ⟨fun ⟨x, hx, hxa⟩ ↦ ⟨hxa ▸ hx, hxa ▸ x.2⟩, fun ha ↦ ⟨⟨a, ha.2⟩, ha.1, rfl⟩⟩
+        exact ⟨fun ⟨x, hx, hxa⟩ ↦ ⟨hxa ▸ hx, hxa ▸ x.isLt⟩, fun ha ↦ ⟨⟨a, ha.2⟩, ha.1, rfl⟩⟩
       rw [← card_image_of_injective _ Fin.val_injective, hbij, Nat.card_Ico]; omega
     have hS : ((m - 1 : ℕ) : ℝ) * (22728 / 100000 : ℝ) ≤
-        ∑ j ∈ S, sphericalGegenbauerRecB n (j.1 + 1) * v ⟨j.1, by omega⟩ *
-          v ⟨j.1 + 1, by omega⟩ := by
+        ∑ j ∈ S, sphericalGegenbauerRecB n (j.val + 1) * v ⟨j.val, by omega⟩ *
+          v ⟨j.val + 1, by omega⟩ := by
       rw [← hcard_S, ← nsmul_eq_mul, ← sum_const]; refine sum_le_sum fun j hj ↦ ?_
-      have hj1 : k - m ≤ j.1 := (mem_filter.mp hj).2
-      have hj2 : k - m ≤ j.1 + 1 := by omega
-      have hvj : v ⟨j.1, by omega⟩ = 1 := by dsimp only [v]; split_ifs; rfl
-      have hvj1 : v ⟨j.1 + 1, by omega⟩ = 1 := by dsimp only [v]; split_ifs; rfl
-      rw [hvj, hvj1, mul_one, mul_one]; exact hb_lo j.1 hj1 j.2
+      have hj1 : k - m ≤ j.val := (mem_filter.mp hj).2
+      have hj2 : k - m ≤ j.val + 1 := by omega
+      have hvj : v ⟨j.val, by omega⟩ = 1 := by dsimp only [v]; split_ifs; rfl
+      have hvj1 : v ⟨j.val + 1, by omega⟩ = 1 := by dsimp only [v]; split_ifs; rfl
+      rw [hvj, hvj1, mul_one, mul_one]; exact hb_lo j.val hj1 j.isLt
     linarith [sum_le_sum_of_subset_of_nonneg (subset_univ S) hnonneg]
   have hray := rayleigh_le_sphericalGegenbauerLargestRoot (by omega : 3 ≤ n) hk1 v
     (by rw [hv_sq]; dsimp [m]; norm_num)

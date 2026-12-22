@@ -72,6 +72,11 @@ of bounded variation or absolutely continuous functions with bounded-variation d
   `intervalIntegral.integral_cos_mul_cos_two_pi`,
   `intervalIntegral.not_tendsto_integral_cos_sq`: concrete witnesses and high-frequency sharpness
   counterexample.
+
+## References
+
+* Mirza Karamehmedović, Faouzi Triki, *Localization and the landscape function for regular
+  Sturm-Liouville operators*, arXiv:2306.16137 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

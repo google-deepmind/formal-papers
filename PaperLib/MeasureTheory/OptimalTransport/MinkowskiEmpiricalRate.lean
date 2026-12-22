@@ -37,6 +37,11 @@ Polish spaces, built on `Metric.upperBoxDim`, `TauCeti.wassersteinEDist`,
    `exists_const_integral_wassersteinEDist_empiricalMeasureOfFintype_le`):
    `𝔼[W_p(μ, μ^N)] ≤ C * D * N ^ (-(1 / s))` whenever `1 ≤ p`, `2 * p < s`, and
    `measureMinkowskiDim μ < s`.
+
+## References
+
+* Tobias Wolf, Jalal Fadili, Jin Guo, Roy Y. He, *Physics Matters in PnP: Recovery Guarantees
+  with the MMSE and NN Denoisers*, arXiv:2607.29525 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -924,16 +929,16 @@ private lemma wassersteinEDist_map_subtype_le {X : Type*} [PseudoMetricSpace X] 
       TauCeti.wassersteinEDist p α β := by
   refine TauCeti.le_wassersteinEDist fun π hπ ↦ ?_
   have hf_emb : MeasurableEmbedding (Prod.map (Subtype.val : S → X) Subtype.val) :=
-    (MeasurableEmbedding.subtype_coe hS).prodMap (MeasurableEmbedding.subtype_coe hS)
+    (MeasurableEmbedding.subtypeVal hS).prodMap (MeasurableEmbedding.subtypeVal hS)
   have hπ'_coup : TauCeti.IsCoupling (π.map (Prod.map Subtype.val Subtype.val))
       (α.map Subtype.val) (β.map Subtype.val) := ⟨by
     dsimp only [Measure.fst]
     rw [Measure.map_map measurable_fst hf_emb.measurable]
-    exact (Measure.map_map measurable_subtype_coe measurable_fst).symm.trans
+    exact (Measure.map_map measurable_subtypeVal measurable_fst).symm.trans
       (congrArg (Measure.map Subtype.val) hπ.fst_eq), by
     dsimp only [Measure.snd]
     rw [Measure.map_map measurable_snd hf_emb.measurable]
-    exact (Measure.map_map measurable_subtype_coe measurable_snd).symm.trans
+    exact (Measure.map_map measurable_subtypeVal measurable_snd).symm.trans
       (congrArg (Measure.map Subtype.val) hπ.snd_eq)⟩
   refine (TauCeti.wassersteinEDist_le hπ'_coup p).trans ?_
   rw [eLpNorm_map_measure hd.aestronglyMeasurable hf_emb.measurable.aemeasurable]; rfl
@@ -993,7 +998,7 @@ private lemma exists_multiscalePartition_of_covering {Y : Type*} [PseudoMetricSp
       obtain ⟨F, _, hF_fin, hF_cov, hF_card⟩ := Metric.exists_set_encard_eq_coveringNumber hne_top
       let n : ℕ := hF_fin.toFinset.card
       let e : Fin n ≃ hF_fin.toFinset := (Fintype.equivFinOfCardEq (Fintype.card_coe _)).symm
-      let c : Fin n → Y := fun i ↦ (e i).1
+      let c : Fin n → Y := fun i ↦ (e i).val
       have hn_le : (n : ℝ) ≤ A * ε ^ (-s) := by
         have hF_enc : (n : ℝ≥0∞) ≤ ENNReal.ofReal (A * ε ^ (-s)) := by
           rw [← ENat.toENNReal_coe, hF_fin.encard_eq_coe_toFinset_card.symm, hF_card]; exact hcov_k
@@ -1025,7 +1030,7 @@ private lemma exists_multiscalePartition_of_covering {Y : Type*} [PseudoMetricSp
   have hV_cover : (⋃ i : Fin (m L), V i) = Set.univ := by
     ext y; refine ⟨fun _ ↦ Set.mem_univ y, fun _ ↦ ?_⟩
     have hex : ∃ n : ℕ, ∃ h : n < m L, y ∈ B ⟨n, h⟩ := by
-      obtain ⟨i, hi⟩ := hc_cov L y; refine ⟨i.1, i.2, ?_⟩
+      obtain ⟨i, hi⟩ := hc_cov L y; refine ⟨i.val, i.isLt, ?_⟩
       dsimp only [B]; split_ifs with hL0
       · exact Set.mem_univ y
       · rcases hi with hdist | ⟨h0, _⟩
@@ -1034,7 +1039,7 @@ private lemma exists_multiscalePartition_of_covering {Y : Type*} [PseudoMetricSp
     obtain ⟨hn₀, hyB⟩ := Nat.find_spec hex
     refine Set.mem_iUnion.mpr ⟨⟨Nat.find hex, hn₀⟩, hyB, fun hmem ↦ ?_⟩
     rcases Set.mem_iUnion₂.mp hmem with ⟨j, hj_lt, hyBj⟩
-    exact Nat.find_min hex hj_lt ⟨j.2, hyBj⟩
+    exact Nat.find_min hex hj_lt ⟨j.isLt, hyBj⟩
   have hpar : ∀ k : ℕ, ∃ p : Fin (m (k + 1)) → Fin (m k), ∀ i : Fin (m (k + 1)),
       dist (c (k + 1) i) (c k (p i)) ≤ (D / 2) * (1 / 2 : ℝ) ^ k ∨
         (k = 0 ∧ dist (c (k + 1) i) (c k (p i)) ≤ D) := fun k ↦ by
@@ -1179,7 +1184,7 @@ theorem exists_const_integral_wassersteinEDist_rpow_empiricalMeasureOfFintype_le
     simp [hC₁_empty, measure_univ] at hC₁_null
   let μY : Measure Y := μ.comap Subtype.val
   have hval_emb : MeasurableEmbedding (Subtype.val : Y → X) :=
-    MeasurableEmbedding.subtype_coe hC₁_meas
+    MeasurableEmbedding.subtypeVal hC₁_meas
   have hμY_prob : IsProbabilityMeasure μY := ⟨by
     rw [Measure.comap_apply Subtype.val Subtype.val_injective
       (fun _ hs ↦ hval_emb.measurableSet_image.mpr hs) _ MeasurableSet.univ,
@@ -1198,7 +1203,7 @@ theorem exists_const_integral_wassersteinEDist_rpow_empiricalMeasureOfFintype_le
       (Metric.coveringNumber (ε / 2).toNNReal (Set.univ : Set Y) : ℝ≥0∞) ≤
         ENNReal.ofReal (A₁ * ε ^ (-s)) := fun ε hε ↦ by
     have hisom := Isometry.coveringNumber_image' (ε := (ε / 2).toNNReal)
-      (A := (Set.univ : Set Y)) isometry_subtype_coe Subtype.val_injective.injOn
+      (A := (Set.univ : Set Y)) isometry_subtypeVal Subtype.val_injective.injOn
     rw [← hisom, show Subtype.val '' (Set.univ : Set Y) = C₁ by simp]; exact hC₁_cov ε hε
   let r : ℝ := (2 : ℝ) ^ (s / 2 - p)
   have hr_gt_one : 1 < r := Real.one_lt_rpow one_lt_two (by linarith)
@@ -1224,8 +1229,8 @@ theorem exists_const_integral_wassersteinEDist_rpow_empiricalMeasureOfFintype_le
     rw [div_mul_cancel₀ _ hslog2.ne'] at hmul
     rw [Real.rpow_def_of_pos two_pos, ← Real.exp_log hN_pos, Real.exp_lt_exp]; linarith
   obtain ⟨m, Q, hP, hm_le⟩ := exists_multiscalePartition_of_covering hD hA₁_pos
-    (fun y₁ y₂ ↦ hC₁_diam y₁.1 y₁.2 y₂.1 y₂.2) hY_cov L
-  let Φ : (Fin N → Y) → (Fin N → X) := fun y j ↦ (y j).1
+    (fun y₁ y₂ ↦ hC₁_diam y₁.val y₁.property y₂.val y₂.property) hY_cov L
+  let Φ : (Fin N → Y) → (Fin N → X) := fun y j ↦ (y j).val
   have hΦ_meas : Measurable Φ :=
     measurable_pi_iff.mpr fun j ↦ hval_emb.measurable.comp (measurable_pi_apply j)
   have hpi_map : (Measure.pi fun _ : Fin N ↦ μY).map Φ = Measure.pi fun _ : Fin N ↦ μ := by

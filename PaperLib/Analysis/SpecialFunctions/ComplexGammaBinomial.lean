@@ -54,6 +54,11 @@ identities reuse `Real.Gamma_nat_add_half_eq_factorial` and Legendre's duplicati
   `Complex.gammaChoose_neg_one_one`, `Complex.gammaChoose_neg_half_neg_one_half`,
   `Complex.not_hasDerivAt_Gamma_zero`, `Complex.not_hasDerivAt_inv_Gamma_zero`:
   concrete complex evaluations and pole-sharpness witnesses.
+
+## References
+
+* Kunle Adegoke, Robert Frontczak, *Some notes on an identity of Frisch*, arXiv:2405.10978
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -61,6 +61,12 @@ Riemann–Itô approximation infrastructure for
   `ProbabilityTheory.tendstoInMeasure_of_increasing_events`,
   `ProbabilityTheory.hasPathwiseQuadVarAlong_of_clipped_covariationSum`,
   `ProbabilityTheory.exists_strictMono_ae_hasPathwiseQuadVarAlong_of_tendstoInMeasure`.
+
+## References
+
+* Chiara Amorino, Jacek Malecki, Radomyra Shevchenko, *Drift parameter estimation for
+  interacting particle systems with singular repulsion*, arXiv:2610.20090 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -543,7 +549,7 @@ theorem setIntegral_densityStieltjes_eq {g : ℝ≥0 → ℝ} (hg_nn : ∀ s, 0 
   have hlim1 := tendsto_leftItoSum_stieltjes (V := V) hh
   let Y : ℝ≥0 → Unit → ℝ := fun s _ ↦ h (s : ℝ)
   let A : ℝ≥0 → Unit → ℝ := fun s _ ↦ ∫ u in Ioc 0 s, g u ∂nnvolume
-  have hA_eq (s : ℝ≥0) : V (s : ℝ) = A s () := by simp [V, densityStieltjes, A]
+  have hA_eq (s : ℝ≥0) : V (s : ℝ) = A s () := by simp [V, A]
   have hm : MonotoneOn (fun s ↦ A s ()) (Icc 0 T) := fun _ _ u₂ _ hu ↦
     setIntegral_mono_set (hg_int u₂) (.of_forall hg_nn) (.of_forall (Ioc_subset_Ioc_right hu))
   have hlim2 := tendsto_leftItoSum_stieltjesProcessIntegral (Y := Y) (A := A) (ω := ())
@@ -691,9 +697,10 @@ theorem mul_continuous_predictable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : 
   refine ⟨hpred, ?_⟩
   filter_upwards [hg_cont, hσ.ae_memLp] with ω hcont hmem T
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) hcont.continuousOn
-  rw [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def]
+  rw [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def]
   have hmem' : MemLp (fun s ↦ σ s ω) 2 (nnvolume.restrict (Ioc 0 T)) := by
-    simpa only [NNReal.comap_volume_restrict_Ioc, ← nnvolume_def] using hmem T
+    simpa only [← NNReal.coe_zero, Measure.comap_coe_nnreal_restrict_Ioc, ← nnvolume_def] using
+      hmem T
   refine (hmem'.const_mul C).mono (((hpred.mono ℱ.predictable_le_prod).measurable.comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
     ((ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦ ?_)
@@ -831,9 +838,9 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.itoIntegral_indicator_Ioc_
       (by simpa [mul_zero] using
         ENNReal.Tendsto.const_mul (herr₀ T) (Or.inr (ENNReal.ofReal_ne_top (r := K))))
       (fun _ ↦ zero_le) fun m ↦ (eLpNorm_mono_ae (by
-        simpa only [NNReal.comap_volume_restrict_Ioc, ← timeMeasure_def, Pi.sub_def,
-          Function.uncurry_def] using (((brownianIntegrable_simpleHolding (hc₁ m)
-            (hc₁₂ m)).memLp T).sub (hG_bi.memLp T)).aestronglyMeasurable)
+        simpa only [Pi.sub_def, Function.uncurry_def] using
+          (((brownianIntegrable_simpleHolding (hc₁ m) (hc₁₂ m)).memLp_timeMeasure T).sub
+            (hG_bi.memLp_timeMeasure T)).aestronglyMeasurable)
         (g := K • fun p : ℝ≥0 × Ω ↦ simpleHolding (τ₀ m) (n₀ m) (c₀ m) p.1 p.2 - σ p.1 p.2)
         (.of_forall fun p ↦ by
           simp only [Pi.smul_apply, smul_eq_mul, hhold₁ m p.1 p.2, G, Real.norm_eq_abs, abs_mul,
@@ -1017,20 +1024,23 @@ theorem ProbabilityTheory.exists_strictMono_ae_forall_countable {Ω α : Type*} 
   have hstep (k : ℕ) (ψ : ℕ → ℕ) (hψ : StrictMono ψ) :=
     ((h (e k)).comp hψ.tendsto_atTop).exists_seq_tendsto_ae
   let Ψ : ℕ → {ψ : ℕ → ℕ // StrictMono ψ} := Nat.rec ⟨id, strictMono_id⟩ fun k prev ↦
-    ⟨prev.1 ∘ (hstep k prev.1 prev.2).choose, prev.2.comp (hstep k prev.1 prev.2).choose_spec.1⟩
-  let φ : ℕ → ℕ := fun m ↦ (Ψ m).1 m
+    ⟨prev.val ∘ (hstep k prev.val prev.property).choose,
+      prev.property.comp (hstep k prev.val prev.property).choose_spec.1⟩
+  let φ : ℕ → ℕ := fun m ↦ (Ψ m).val m
   have hφ : StrictMono φ := strictMono_nat_of_lt_succ fun m ↦
-    (Ψ m).2 ((Nat.lt_succ_self m).trans_le ((hstep m (Ψ m).1 (Ψ m).2).choose_spec.1.id_le (m + 1)))
-  have hfactor : ∀ ⦃j m : ℕ⦄, j ≤ m → ∀ x : ℕ, ∃ r ≥ x, (Ψ m).1 x = (Ψ j).1 r := by
+    (Ψ m).property ((Nat.lt_succ_self m).trans_le
+      ((hstep m (Ψ m).val (Ψ m).property).choose_spec.1.id_le (m + 1)))
+  have hfactor : ∀ ⦃j m : ℕ⦄, j ≤ m → ∀ x : ℕ, ∃ r ≥ x, (Ψ m).val x = (Ψ j).val r := by
     intro j m hjm; induction hjm with
     | refl => exact fun x ↦ ⟨x, le_rfl, rfl⟩
     | @step m _ ih =>
-      intro x; obtain ⟨r, hr, heq⟩ := ih ((hstep m (Ψ m).1 (Ψ m).2).choose x)
-      exact ⟨r, ((hstep m (Ψ m).1 (Ψ m).2).choose_spec.1.id_le x).trans hr, heq⟩
+      intro x; obtain ⟨r, hr, heq⟩ := ih ((hstep m (Ψ m).val (Ψ m).property).choose x)
+      exact ⟨r, ((hstep m (Ψ m).val (Ψ m).property).choose_spec.1.id_le x).trans hr, heq⟩
   refine ⟨φ, hφ, ?_⟩
-  filter_upwards [ae_all_iff.mpr fun k ↦ (hstep k (Ψ k).1 (Ψ k).2).choose_spec.2] with ω hω q
+  filter_upwards [ae_all_iff.mpr fun k ↦ (hstep k (Ψ k).val (Ψ k).property).choose_spec.2]
+    with ω hω q
   obtain ⟨k, rfl⟩ := he q
-  have hex (m : ℕ) : ∃ r : ℕ, k + 1 ≤ m → m ≤ r ∧ φ m = (Ψ (k + 1)).1 r := by
+  have hex (m : ℕ) : ∃ r : ℕ, k + 1 ≤ m → m ≤ r ∧ φ m = (Ψ (k + 1)).val r := by
     by_cases hkm : k + 1 ≤ m
     · obtain ⟨r, hr, heq⟩ := hfactor hkm m; exact ⟨r, fun _ ↦ ⟨hr, heq⟩⟩
     · exact ⟨0, fun hc ↦ absurd hc hkm⟩
@@ -1229,14 +1239,15 @@ theorem ProbabilityTheory.exists_strictMono_ae_hasPathwiseQuadVarAlong_of_tendst
   let f : Unit ⊕ Q_rat → ℕ → Ω → ℝ
     | Sum.inl (), m, ω => covariationSum (fun s ↦ M s ω) (fun s ↦ M s ω) (fun i ↦ min (grid m i) T)
     | Sum.inr q, m, ω =>
-        covariationSum (fun s ↦ M s ω) (fun s ↦ M s ω) (fun i ↦ min (grid m i) ⟨q.1, q.2.1⟩)
+        covariationSum (fun s ↦ M s ω) (fun s ↦ M s ω)
+          (fun i ↦ min (grid m i) ⟨q.val, q.property.1⟩)
   let lim : Unit ⊕ Q_rat → Ω → ℝ
     | Sum.inl (), ω => ∫ s in Ioc 0 T, g s ω ∂nnvolume
-    | Sum.inr q, ω => ∫ s in Ioc 0 ⟨q.1, q.2.1⟩, g s ω ∂nnvolume
+    | Sum.inr q, ω => ∫ s in Ioc 0 ⟨q.val, q.property.1⟩, g s ω ∂nnvolume
   obtain ⟨φ, hφ, hae⟩ := exists_strictMono_ae_forall_countable (f := f) (g := lim) fun a ↦ by
     cases a with
     | inl _ => exact hclip_prob T le_rfl
-    | inr q => exact hclip_prob ⟨q.1, q.2.1⟩ (NNReal.coe_le_coe.mp q.2.2)
+    | inr q => exact hclip_prob ⟨q.val, q.property.1⟩ (NNReal.coe_le_coe.mp q.property.2)
   refine ⟨φ, hφ, ?_⟩
   filter_upwards [hM_cont, hg_int, hae] with ω hcM hgω hω
   refine ⟨hgω, hasPathwiseQuadVarAlong_of_clipped_covariationSum hcM
@@ -1256,21 +1267,19 @@ section SharedHelpers
 /-- Passing to a finer filtration preserves `ℱ.predictable`. -/
 theorem ProbabilityTheory.predictable_mono {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {ℱ 𝒢 : Filtration ℝ≥0 mΩ} (hle : ℱ ≤ 𝒢) : ℱ.predictable ≤ 𝒢.predictable :=
-  measurableSpace_le_predictable_of_measurableSet
-    (fun _ hA ↦ measurableSet_predictable_singleton_bot_prod (hle 0 _ hA))
-    (fun _ _ hA ↦ measurableSet_predictable_Ioi_prod (hle _ _ hA))
+  Filtration.predictable_mono hle
 
 /-- Passing to a finer filtration preserves `BrownianIntegrable`. -/
 theorem ProbabilityTheory.brownianIntegrable_mono {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {ℱ 𝒢 : Filtration ℝ≥0 mΩ} (hle : ℱ ≤ 𝒢) {H : ℝ≥0 → Ω → ℝ}
     (hH : BrownianIntegrable ℱ P H) : BrownianIntegrable 𝒢 P H :=
-  ⟨hH.isStronglyPredictable.mono (predictable_mono hle), hH.memLp⟩
+  ⟨hH.isStronglyPredictable.mono (Filtration.predictable_mono hle), hH.memLp⟩
 
 /-- Passing to a finer filtration preserves `LocallyBrownianIntegrable`. -/
 theorem ProbabilityTheory.locallyBrownianIntegrable_mono {Ω : Type*} {mΩ : MeasurableSpace Ω}
     {P : Measure Ω} {ℱ 𝒢 : Filtration ℝ≥0 mΩ} (hle : ℱ ≤ 𝒢) {H : ℝ≥0 → Ω → ℝ}
     (hH : LocallyBrownianIntegrable ℱ P H) : LocallyBrownianIntegrable 𝒢 P H :=
-  ⟨hH.isStronglyPredictable.mono (predictable_mono hle), hH.ae_memLp⟩
+  ⟨hH.isStronglyPredictable.mono (Filtration.predictable_mono hle), hH.ae_memLp⟩
 
 /-- Passing to `ℱ.ambientNullAugmentation P` leaves `itoIntegral` unchanged up to
 `P`-indistinguishability. -/
@@ -1281,7 +1290,9 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.itoIntegral_ambientNullAug
     hW.ambientNullAugmentation.itoIntegral H ≡ᵐ[P] hW.itoIntegral H := by
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
   let hW' := hW.ambientNullAugmentation
-  have hH' := brownianIntegrable_mono (ℱ.le_ambientNullAugmentation P) hH
+  have hle : ℱ ≤ Filtration.ambientNullAugmentation P ℱ :=
+    (Filtration.ambientNullAugmentation P).le_closure ℱ
+  have hH' := brownianIntegrable_mono hle hH
   rw [indist_iff_forall_ae_eq (hW'.ae_continuous_itoIntegral hc hH')
     (hW.ae_continuous_itoIntegral hc hH)]; intro t
   obtain ⟨n, τ, a, C, -, hτ, ha, hb, herr⟩ := hH.exists_seq_simpleHolding_tendsto_eLpNorm
@@ -1291,7 +1302,7 @@ theorem TauCeti.Probability.IsFilteredPreBrownianReal.itoIntegral_ambientNullAug
     (fun m ↦ hW.memLp_simpleGains (hτ m).monotoneOn (ha m) (ha₂ m) t)
     (hW'.memLp_itoIntegral hc hH' t) (hW.memLp_itoIntegral hc hH t)
     ((hW'.isBrownianItoIntegral_itoIntegral hc hH').tendsto_simpleGains t n τ a
-      (fun m ↦ (hτ m).monotoneOn) (fun m j hj ↦ (ha m j hj).mono (ℱ.le_ambientNullAugmentation P _))
+      (fun m ↦ (hτ m).monotoneOn) (fun m j hj ↦ (ha m j hj).mono (hle _))
       ha₂ (herr t))
     ((hW.isBrownianItoIntegral_itoIntegral hc hH).tendsto_simpleGains t
       n τ a (fun m ↦ (hτ m).monotoneOn) ha ha₂ (herr t))
@@ -1306,7 +1317,9 @@ theorem
     hW.ambientNullAugmentation.localItoIntegral H ≡ᵐ[P] hW.localItoIntegral H := by
   classical
   have := (hW.hasLaw_eval 0).isProbabilityMeasure
-  let hW' := hW.ambientNullAugmentation; have hle := ℱ.le_ambientNullAugmentation P
+  let hW' := hW.ambientNullAugmentation
+  have hle : ℱ ≤ Filtration.ambientNullAugmentation P ℱ :=
+    (Filtration.ambientNullAugmentation P).le_closure ℱ
   have hH' := locallyBrownianIntegrable_mono hle hH
   rw [indist_iff_forall_ae_eq (hW'.ae_continuous_localItoIntegral hc hH')
     (hW.ae_continuous_localItoIntegral hc hH)]; intro t
@@ -1336,7 +1349,7 @@ theorem ProbabilityTheory.exists_continuous_adapted_ambientNullAugmentation
   obtain ⟨N, hN_sub, hN_meas, hN_null⟩ := exists_measurable_superset_of_null hX_cont
   refine ⟨fun t ω ↦ Nᶜ.indicator (X t) ω, fun t ↦ by
     let : MeasurableSpace Ω := ℱ.ambientNullAugmentation P t
-    exact ((hX_ad t).mono (ℱ.le_ambientNullAugmentation P t) le_rfl).indicator
+    exact ((hX_ad t).mono ((Filtration.ambientNullAugmentation P).le_closure ℱ t) le_rfl).indicator
       (ℱ.measurableSet_ambientNullAugmentation_of_null P t hN_meas hN_null).compl, fun ω ↦ ?_,
     Filter.Eventually.mono (compl_mem_ae_iff.mpr hN_null) fun ω hω t ↦ indicator_of_mem hω _⟩
   by_cases hω : ω ∈ Nᶜ
@@ -1429,21 +1442,22 @@ theorem ProbabilityTheory.ae_forall_Iic_of_rat_and_T {Ω : Type*} [MeasurableSpa
     (hrat : ∀ (q : ℚ) (hq : (q : ℝ) ∈ Icc 0 (T : ℝ)), L ⟨q, hq.1⟩ =ᵐ[P] R ⟨q, hq.1⟩) :
     ∀ᵐ ω ∂P, ∀ t ≤ T, L t ω = R t ω := by
   let Q := {q : ℚ // (q : ℝ) ∈ Icc 0 (T : ℝ)}
-  filter_upwards [hLc, hRc, hT, h0, ae_all_iff.mpr fun q : Q ↦ hrat q.1 q.2]
+  filter_upwards [hLc, hRc, hT, h0, ae_all_iff.mpr fun q : Q ↦ hrat q.val q.property]
     with ω hLω hRω hTω h0ω hqω t ht
   rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ t) with rfl | ht0; · exact h0ω
   rcases eq_or_lt_of_le ht with rfl | htT; · exact hTω
-  have hseq (n : ℕ) : ∃ q : Q, (t : ℝ) - 1 / ((n : ℝ) + 1) < (q.1 : ℝ) ∧ (q.1 : ℝ) < (t : ℝ) := by
+  have hseq (n : ℕ) :
+      ∃ q : Q, (t : ℝ) - 1 / ((n : ℝ) + 1) < (q.val : ℝ) ∧ (q.val : ℝ) < (t : ℝ) := by
     obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (max_lt (NNReal.coe_pos.mpr ht0)
       (sub_lt_self (t : ℝ) (by positivity : (0 : ℝ) < 1 / ((n : ℝ) + 1))))
     exact ⟨⟨q, (le_max_left _ _).trans hq1.le, hq2.le.trans (NNReal.coe_le_coe.mpr ht)⟩,
       (le_max_right _ _).trans_lt hq1, hq2⟩
   choose q hq using hseq
-  have hnhds : Tendsto (fun n ↦ (⟨(q n).1, (q n).2.1⟩ : ℝ≥0)) atTop (𝓝[Icc 0 T] t) :=
+  have hnhds : Tendsto (fun n ↦ (⟨(q n).val, (q n).property.1⟩ : ℝ≥0)) atTop (𝓝[Icc 0 T] t) :=
     tendsto_nhdsWithin_iff.mpr ⟨NNReal.tendsto_coe.mp (tendsto_of_tendsto_of_tendsto_of_le_of_le
       (by simpa using tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)))
       tendsto_const_nhds (fun n ↦ (hq n).1.le) fun n ↦ (hq n).2.le),
-      .of_forall fun n ↦ ⟨zero_le, NNReal.coe_le_coe.mp (q n).2.2⟩⟩
+      .of_forall fun n ↦ ⟨zero_le, NNReal.coe_le_coe.mp (q n).property.2⟩⟩
   exact tendsto_nhds_unique ((hLω t ⟨zero_le, ht⟩).tendsto.comp hnhds)
     (((hRω t ⟨zero_le, ht⟩).tendsto.comp hnhds).congr fun n ↦ (hqω (q n)).symm)
 

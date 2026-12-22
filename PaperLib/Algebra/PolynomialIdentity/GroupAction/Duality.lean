@@ -82,6 +82,11 @@ associative-Lie $G$-pairs:
   `Algebra.mem_charGrading_z2MatrixActionRat_sign_iff`,
   `Algebra.z2MatrixActionRat_not_homogeneous_of_some_eigenvector`,
   `Algebra.z2MatrixActionRat_duality_weakIdentity_witness`.
+
+## References
+
+* Ramon Códamo, Plamen Koshlukov, *WEAK $G$-IDENTITIES FOR THE PAIR $(M_2( \mathbb{C}),sl_2(
+  \mathbb{C}))$*, arXiv:2402.13986 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -443,7 +448,7 @@ theorem charAction_apply_of_mem {g : G} {a : A} (ha : a ∈ 𝒜 (Additive.ofMul
 @[simp, grind =]
 theorem charAction_coe (i : Additive G) (x : 𝒜 i) (χ : G →* Kˣ) :
     charAction K 𝒜 χ (x : A) = (χ i.toMul : K) • (x : A) :=
-  charActionAlgHom_of_mem K 𝒜 x.2
+  charActionAlgHom_of_mem K 𝒜 x.property
 
 /-- Homogeneous decomposition intertwines `GradedAlgebra.charAction K 𝒜 χ` with componentwise
 multiplication by `(χ i.toMul : K)`. -/
@@ -843,15 +848,15 @@ theorem weakGradedTIdeal_eq_weakGradedTIdealSpan_of_span_quotient
     {S B : Set (FreeAlgebra R (X × H))}
     (hS : S ⊆ (weakGradedTIdeal R X 𝒜 L : Set (FreeAlgebra R (X × H))))
     (hspan : ∀ f : FreeAlgebra R (X × H), ∃ c : B →₀ R,
-      f - ∑ b ∈ c.support, c b • b.1 ∈ FreeAlgebra.weakGradedTIdealSpan R S)
+      f - ∑ b ∈ c.support, c b • b.val ∈ FreeAlgebra.weakGradedTIdealSpan R S)
     (hindep : ∀ c : B →₀ R,
-      (∑ b ∈ c.support, c b • b.1) ∈ weakGradedTIdeal R X 𝒜 L → c = 0) :
+      (∑ b ∈ c.support, c b • b.val) ∈ weakGradedTIdeal R X 𝒜 L → c = 0) :
     weakGradedTIdeal R X 𝒜 L = FreeAlgebra.weakGradedTIdealSpan R S := by
   have hle : FreeAlgebra.weakGradedTIdealSpan R S ≤ weakGradedTIdeal R X 𝒜 L :=
     (FreeAlgebra.weakGradedTIdealSpan_le_iff (isWeakGradedTIdeal_weakGradedTIdeal 𝒜 L)).mpr hS
   refine le_antisymm (fun f hf ↦ ?_) hle
   obtain ⟨c, hc⟩ := hspan f
-  have hsum_mem : ∑ b ∈ c.support, c b • b.1 ∈ weakGradedTIdeal R X 𝒜 L := by
+  have hsum_mem : ∑ b ∈ c.support, c b • b.val ∈ weakGradedTIdeal R X 𝒜 L := by
     simpa [sub_sub_cancel] using (weakGradedTIdeal R X 𝒜 L).sub_mem hf (hle hc)
   simpa [hindep c hsum_mem] using hc
 
@@ -864,19 +869,19 @@ theorem weakGradedTIdeal_eq_weakGradedTIdealSpan_of_submodule_span
     (hspan : Submodule.span R
       ((Ideal.Quotient.mkₐ R (FreeAlgebra.weakGradedTIdealSpan R S).asIdeal) '' B) = ⊤)
     (hindep : ∀ c : B →₀ R,
-      (∑ b ∈ c.support, c b • b.1) ∈ weakGradedTIdeal R X 𝒜 L → c = 0) :
+      (∑ b ∈ c.support, c b • b.val) ∈ weakGradedTIdeal R X 𝒜 L → c = 0) :
     weakGradedTIdeal R X 𝒜 L = FreeAlgebra.weakGradedTIdealSpan R S := by
   refine weakGradedTIdeal_eq_weakGradedTIdealSpan_of_span_quotient hS (fun f ↦ ?_) hindep
   let mk := Ideal.Quotient.mkₐ R (FreeAlgebra.weakGradedTIdealSpan R S).asIdeal
-  have hrange : mk '' B = Set.range (fun b : B ↦ mk b.1) := by ext q; simp
-  have hmem : mk f ∈ Submodule.span R (Set.range fun b : B ↦ mk b.1) := by
+  have hrange : mk '' B = Set.range (fun b : B ↦ mk b.val) := by ext q; simp
+  have hmem : mk f ∈ Submodule.span R (Set.range fun b : B ↦ mk b.val) := by
     rw [← hrange, hspan]; exact Submodule.mem_top
   rw [← Set.image_univ, Finsupp.mem_span_image_iff_linearCombination] at hmem
   rcases hmem with ⟨c, _, hc⟩
   refine ⟨c, ?_⟩
-  have hsum : mk (∑ b ∈ c.support, c b • b.1) = mk f := by
+  have hsum : mk (∑ b ∈ c.support, c b • b.val) = mk f := by
     rw [map_sum]; simpa [Finsupp.linearCombination_apply, Finsupp.sum] using hc
-  have h0 : mk (f - ∑ b ∈ c.support, c b • b.1) = 0 := by rw [map_sub, hsum, sub_self]
+  have h0 : mk (f - ∑ b ∈ c.support, c b • b.val) = 0 := by rw [map_sub, hsum, sub_self]
   rwa [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, TwoSidedIdeal.mem_asIdeal] at h0
 
 end WeakGradedBasisCriterion

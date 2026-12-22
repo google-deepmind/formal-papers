@@ -44,6 +44,11 @@ polyhedral–quadratic programs (Luo–Tseng 1992; Li–Pong 2018):
   `isSubdiffKLFun_charIndicator_biUnion_polyhedron_add_selfAdjointQuad`.
 - `exists_nonconvex_biUnion_polyhedron_concave_quad_lojasiewicz_half`,
   `not_hasSubdiffLojasiewiczAt_charIndicator_Icc_add_pow_four_half`.
+
+## References
+
+* Kazuhiro Sato, Akiko Takeda, *Controllability maximization of large-scale systems using
+  projected gradient method*, arXiv:2002.04262 (2020) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -114,7 +119,7 @@ theorem exists_mem_erealFinsetInf_eq {I : Finset ι} (hI : I.Nonempty) (Φ : ι 
 /-- If `erealFinsetInf I Φ x ≠ ⊤`, then `I` is nonempty. -/
 theorem nonempty_of_erealFinsetInf_ne_top {I : Finset ι} {Φ : ι → E → EReal} {x : E}
     (h : erealFinsetInf I Φ x ≠ ⊤) : I.Nonempty :=
-  Finset.nonempty_iff_ne_empty.2 fun h0 ↦ h (by simp [h0])
+  Finset.ne_empty_iff_nonempty.1 fun h0 ↦ h (by simp [h0])
 
 /-- If `Φ i x ≠ ⊥` for every `i ∈ I`, then `erealFinsetInf I Φ x ≠ ⊥`. -/
 theorem erealFinsetInf_ne_bot {I : Finset ι} {Φ : ι → E → EReal} {x : E}
@@ -265,22 +270,23 @@ theorem hasSubdiffLojasiewiczAt_erealFinsetInf {ι E : Type*}
   obtain ⟨i₀, hi₀_act⟩ := nonempty_erealActiveMinSet (nonempty_of_erealFinsetInf_ne_top htop) Φ xBar
   have hθ := (hasSubdiffLojasiewiczAt_iff_exists_rpow_le_norm.1 (hactive i₀ hi₀_act)).1
   have hexA : ∀ ia : A, ∃ U ∈ 𝓝 xBar, ∃ η > (0 : ℝ), ∃ c > (0 : ℝ),
-      ∀ y ∈ U, Φ ia.1 y ≠ ⊥ → Φ ia.1 y ≠ ⊤ → (Φ ia.1 y).toReal ∈ Set.Ioo vBar (vBar + η) →
-        ∀ ξ ∈ limitingSubdiff (Φ ia.1) y, c * ((Φ ia.1 y).toReal - vBar) ^ θ ≤ ‖ξ‖ := fun ia ↦ by
-    have hact := (hmemA_iff ia.1).1 ia.2
+      ∀ y ∈ U, Φ ia.val y ≠ ⊥ → Φ ia.val y ≠ ⊤ → (Φ ia.val y).toReal ∈ Set.Ioo vBar (vBar + η) →
+        ∀ ξ ∈ limitingSubdiff (Φ ia.val) y, c * ((Φ ia.val y).toReal - vBar) ^ θ ≤ ‖ξ‖ :=
+            fun ia ↦ by
+    have hact := (hmemA_iff ia.val).1 ia.property
     obtain ⟨_, _, _, U, hU, η, hη, c, hc, hkl⟩ :=
-      hasSubdiffLojasiewiczAt_iff_exists_rpow_le_norm.1 (hactive ia.1 hact)
+      hasSubdiffLojasiewiczAt_iff_exists_rpow_le_norm.1 (hactive ia.val hact)
     rw [hact.2] at hkl; exact ⟨U, hU, η, hη, c, hc, hkl⟩
   choose UA hUA ηA hηA_pos cA hcA_pos hklA using hexA
   have hexB : ∀ jb : B, ∃ d > (0 : ℝ), ∃ V ∈ 𝓝 xBar,
-      ∀ y ∈ V, ((vBar + d : ℝ) : EReal) < Φ jb.1 y := fun jb ↦ by
-    have hjb := Finset.mem_sdiff.1 jb.2
-    have hne : Φ jb.1 xBar ≠ erealFinsetInf I Φ xBar := fun heq ↦
+      ∀ y ∈ V, ((vBar + d : ℝ) : EReal) < Φ jb.val y := fun jb ↦ by
+    have hjb := Finset.mem_sdiff.1 jb.property
+    have hne : Φ jb.val xBar ≠ erealFinsetInf I Φ xBar := fun heq ↦
       hjb.2 (Finset.mem_filter.2 ⟨hjb.1, heq⟩)
     obtain ⟨d, hd_pos, hd_lt⟩ := exists_add_pos_coe_lt_of_coe_lt
       (hvBar_coe.symm ▸ lt_of_le_of_ne (erealFinsetInf_le_of_mem hjb.1 xBar) hne.symm)
-    exact ⟨d, hd_pos, {y : E | ((vBar + d : ℝ) : EReal) < Φ jb.1 y},
-      (hlsc jb.1 hjb.1).lowerSemicontinuousAt xBar _ hd_lt, fun _ hy ↦ hy⟩
+    exact ⟨d, hd_pos, {y : E | ((vBar + d : ℝ) : EReal) < Φ jb.val y},
+      (hlsc jb.val hjb.1).lowerSemicontinuousAt xBar _ hd_lt, fun _ hy ↦ hy⟩
   choose dB hdB_pos VB hVB hsepB using hexB
   let i₀A : A := ⟨i₀, (hmemA_iff i₀).2 hi₀_act⟩
   obtain ⟨c₀, hc₀_pos, _, hc₀_le⟩ := exists_pos_le_finset .univ (hcA_pos i₀A) fun ia _ ↦ hcA_pos ia
@@ -301,7 +307,7 @@ theorem hasSubdiffLojasiewiczAt_erealFinsetInf {ι E : Type*}
     conv_rhs at hlow => rw [← EReal.coe_toReal hytop hybot]
     linarith [EReal.coe_lt_coe_iff.1 hlow, hyval.2, hη₀_le_B jb (Finset.mem_univ jb)]
   let ia : A := ⟨i, hiA⟩
-  have hyval_i : (Φ ia.1 y).toReal ∈ Set.Ioo vBar (vBar + ηA ia) := by
+  have hyval_i : (Φ ia.val y).toReal ∈ Set.Ioo vBar (vBar + ηA ia) := by
     change (Φ i y).toReal ∈ Set.Ioo vBar (vBar + ηA ia); rw [hi_act.2]
     exact ⟨hyval.1, by linarith [hyval.2, hη₀_le_η₁, hη₁_le ia (Finset.mem_univ ia)]⟩
   have hkl_i := hklA ia y (Set.mem_iInter.1 hyU₀.1 ia) (hi_act.2 ▸ hybot) (hi_act.2 ▸ hytop)
@@ -394,17 +400,17 @@ variable {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 /-- Active-face multiplier polyhedron `P_J ⊆ WithLp 2 (E × EuclideanSpace ℝ J)`. -/
 def polyhedralActiveSlice (a : ι → E) (b : ι → ℝ) (J : Finset ι) :
     Set (WithLp 2 (E × EuclideanSpace ℝ J)) :=
-  {p | (∀ i, ⟪a i, p.fst⟫_ℝ ≤ b i) ∧ (∀ j : J, ⟪a j.1, p.fst⟫_ℝ = b j.1) ∧ ∀ j : J, 0 ≤ p.snd j}
+  {p | (∀ i, ⟪a i, p.fst⟫_ℝ ≤ b i) ∧ (∀ j : J, ⟪a j.val, p.fst⟫_ℝ = b j.val) ∧ ∀ j : J, 0 ≤ p.snd j}
 
 /-- Definitional unfolding of `VariationalAnalysis.polyhedralActiveSlice`. -/
 theorem polyhedralActiveSlice_def (a : ι → E) (b : ι → ℝ) (J : Finset ι) :
     polyhedralActiveSlice a b J = {p | (∀ i, ⟪a i, p.fst⟫_ℝ ≤ b i) ∧
-      (∀ j : J, ⟪a j.1, p.fst⟫_ℝ = b j.1) ∧ ∀ j : J, 0 ≤ p.snd j} := rfl
+      (∀ j : J, ⟪a j.val, p.fst⟫_ℝ = b j.val) ∧ ∀ j : J, 0 ≤ p.snd j} := rfl
 
 @[simp, grind =] theorem mem_polyhedralActiveSlice_iff {a : ι → E} {b : ι → ℝ} {J : Finset ι}
     {p : WithLp 2 (E × EuclideanSpace ℝ J)} :
     p ∈ polyhedralActiveSlice a b J ↔ (∀ i, ⟪a i, p.fst⟫_ℝ ≤ b i) ∧
-      (∀ j : J, ⟪a j.1, p.fst⟫_ℝ = b j.1) ∧ ∀ j : J, 0 ≤ p.snd j := Iff.rfl
+      (∀ j : J, ⟪a j.val, p.fst⟫_ℝ = b j.val) ∧ ∀ j : J, 0 ≤ p.snd j := Iff.rfl
 
 /-- Whenever `ι` is finite, `polyhedralActiveSlice a b J` is a convex polyhedron. -/
 theorem isConvexPolyhedron_polyhedralActiveSlice [Finite ι] (a : ι → E) (b : ι → ℝ)
@@ -413,7 +419,8 @@ theorem isConvexPolyhedron_polyhedralActiveSlice [Finite ι] (a : ι → E) (b :
   let sndL := WithLp.sndL 2 ℝ E (EuclideanSpace ℝ J)
   have h₁ := (TauCeti.isConvexPolyhedron_halfspaceInter a b).preimage fstL.toContinuousAffineMap
   let g₂ : J → (WithLp 2 (E × EuclideanSpace ℝ J) →ᴬ[ℝ] ℝ) := fun j ↦
-    ContinuousAffineMap.const ℝ _ (b j.1) - ((innerSL ℝ (a j.1)).comp fstL).toContinuousAffineMap
+    ContinuousAffineMap.const ℝ _ (b j.val) -
+        ((innerSL ℝ (a j.val)).comp fstL).toContinuousAffineMap
   let g₃ : J → (WithLp 2 (E × EuclideanSpace ℝ J) →ᴬ[ℝ] ℝ) := fun j ↦
     -((EuclideanSpace.proj j).comp sndL).toContinuousAffineMap
   convert (h₁.inter (TauCeti.isConvexPolyhedron_setOf_forall g₂)).inter
@@ -421,25 +428,25 @@ theorem isConvexPolyhedron_polyhedralActiveSlice [Finite ι] (a : ι → E) (b :
   ext p; simp only [mem_polyhedralActiveSlice_iff, Set.mem_inter_iff, Set.mem_ofPred_eq]
   refine ⟨fun ⟨hf, ha, hn⟩ ↦ ⟨⟨hf, fun j ↦ ?_⟩, fun j ↦ ?_⟩,
     fun ⟨⟨hf, hge⟩, hn⟩ ↦ ⟨hf, fun j ↦ ?_, fun j ↦ ?_⟩⟩
-  · change b j.1 - ⟪a j.1, p.fst⟫_ℝ ≤ 0; linarith [ha j]
+  · change b j.val - ⟪a j.val, p.fst⟫_ℝ ≤ 0; linarith [ha j]
   · change -p.snd j ≤ 0; linarith [hn j]
-  · have hj : b j.1 - ⟪a j.1, p.fst⟫_ℝ ≤ 0 := hge j; exact le_antisymm (hf j.1) (by linarith)
+  · have hj : b j.val - ⟪a j.val, p.fst⟫_ℝ ≤ 0 := hge j; exact le_antisymm (hf j.val) (by linarith)
   · have hj : -p.snd j ≤ 0 := hn j; linarith
 
 /-- KKT stationary slice `K_J ⊆ polyhedralActiveSlice a b J`. -/
 def polyhedralKKTSlice (Q : E →L[ℝ] E) (q₁ : E) (a : ι → E) (b : ι → ℝ) (J : Finset ι) :
     Set (WithLp 2 (E × EuclideanSpace ℝ J)) :=
-  {p ∈ polyhedralActiveSlice a b J | Q p.fst + ∑ j : J, p.snd j • a j.1 = -q₁}
+  {p ∈ polyhedralActiveSlice a b J | Q p.fst + ∑ j : J, p.snd j • a j.val = -q₁}
 
 /-- Definitional unfolding of `VariationalAnalysis.polyhedralKKTSlice`. -/
 theorem polyhedralKKTSlice_def (Q : E →L[ℝ] E) (q₁ : E) (a : ι → E) (b : ι → ℝ) (J : Finset ι) :
     polyhedralKKTSlice Q q₁ a b J =
-      {p ∈ polyhedralActiveSlice a b J | Q p.fst + ∑ j : J, p.snd j • a j.1 = -q₁} := rfl
+      {p ∈ polyhedralActiveSlice a b J | Q p.fst + ∑ j : J, p.snd j • a j.val = -q₁} := rfl
 
 @[simp, grind =] theorem mem_polyhedralKKTSlice_iff {Q : E →L[ℝ] E} {q₁ : E} {a : ι → E}
     {b : ι → ℝ} {J : Finset ι} {p : WithLp 2 (E × EuclideanSpace ℝ J)} :
     p ∈ polyhedralKKTSlice Q q₁ a b J ↔
-      p ∈ polyhedralActiveSlice a b J ∧ Q p.fst + ∑ j : J, p.snd j • a j.1 = -q₁ := Iff.rfl
+      p ∈ polyhedralActiveSlice a b J ∧ Q p.fst + ∑ j : J, p.snd j • a j.val = -q₁ := Iff.rfl
 
 /-- **Carathéodory subgradient decomposition** for `charIndicator P + selfAdjointQuad Q q₁ q₀`. -/
 theorem exists_linearIndependent_kkt_of_mem_limitingSubdiff_halfspace
@@ -449,9 +456,9 @@ theorem exists_linearIndependent_kkt_of_mem_limitingSubdiff_halfspace
     (hξ : ξ ∈ limitingSubdiff (fun x ↦ charIndicator {x : E | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} x +
       (selfAdjointQuad Q q₁ q₀ x : EReal)) y) :
     ∃ (J : Finset ι) (w : EuclideanSpace ℝ J),
-      LinearIndependent ℝ (fun j : J ↦ a j.1) ∧ (∀ j : J, 0 ≤ w j) ∧
-        (∀ j : J, ⟪a j.1, y⟫_ℝ = b j.1) ∧
-        Q y + q₁ + ∑ j : J, w j • a j.1 = (InnerProductSpace.toDual ℝ E).symm ξ := by
+      LinearIndependent ℝ (fun j : J ↦ a j.val) ∧ (∀ j : J, 0 ≤ w j) ∧
+        (∀ j : J, ⟪a j.val, y⟫_ℝ = b j.val) ∧
+        Q y + q₁ + ∑ j : J, w j • a j.val = (InnerProductSpace.toDual ℝ E).symm ξ := by
   classical
   let _ : Fintype ι := Fintype.ofFinite ι
   have hsub := (mem_limitingSubdiff_add_coe_iff_of_hasFDerivAt (hasFDerivAt_selfAdjointQuad hQ y)
@@ -470,28 +477,28 @@ theorem exists_linearIndependent_kkt_of_mem_limitingSubdiff_halfspace
   obtain ⟨J₀, μ, hJ₀_li, hμ_nonneg, _, hμ_supp, hμ_sum⟩ :=
     TauCeti.exists_linearIndependent_nonneg_sum_eq hc_nonneg hc_sum
   let J : Finset ι := J₀.filter fun i ↦ μ i ≠ 0
-  have hJ_li : LinearIndependent ℝ (fun j : J ↦ a j.1) :=
-    hJ₀_li.comp (fun j : J ↦ ⟨j.1, (Finset.mem_filter.1 j.2).1⟩) fun _ _ h ↦
+  have hJ_li : LinearIndependent ℝ (fun j : J ↦ a j.val) :=
+    hJ₀_li.comp (fun j : J ↦ ⟨j.val, (Finset.mem_filter.1 j.property).1⟩) fun _ _ h ↦
       Subtype.ext (Subtype.mk.inj h)
-  have hJ_act : ∀ j : J, ⟪a j.1, y⟫_ℝ = b j.1 := fun j ↦
-    le_antisymm (hy j.1) (not_lt.1 fun hlt ↦
-      (Finset.mem_filter.1 j.2).2 (hμ_supp j.1 (hc_inact j.1 hlt)))
-  let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.1
-  have hw_sum : ∑ j : J, w j • a j.1 = g - (Q y + q₁) := by
-    change ∑ i : J, μ i.1 • a i.1 = g - (Q y + q₁)
+  have hJ_act : ∀ j : J, ⟪a j.val, y⟫_ℝ = b j.val := fun j ↦
+    le_antisymm (hy j.val) (not_lt.1 fun hlt ↦
+      (Finset.mem_filter.1 j.property).2 (hμ_supp j.val (hc_inact j.val hlt)))
+  let w : EuclideanSpace ℝ J := (WithLp.equiv 2 (J → ℝ)).symm fun j : J ↦ μ j.val
+  have hw_sum : ∑ j : J, w j • a j.val = g - (Q y + q₁) := by
+    change ∑ i : J, μ i.val • a i.val = g - (Q y + q₁)
     rw [Finset.sum_coe_sort J fun i ↦ μ i • a i, hμ_sum]
     exact Finset.sum_subset (Finset.filter_subset _ J₀) fun i hiJ₀ hiJ ↦ by
       simp [show μ i = 0 from by_contra fun hne ↦ hiJ (Finset.mem_filter.2 ⟨hiJ₀, hne⟩)]
-  exact ⟨J, w, hJ_li, fun j ↦ hμ_nonneg j.1, hJ_act, by rw [hw_sum, add_sub_cancel]⟩
+  exact ⟨J, w, hJ_li, fun j ↦ hμ_nonneg j.val, hJ_act, by rw [hw_sum, add_sub_cancel]⟩
 
 private lemma inner_grad_sub_eq_zero_of_kkt {Q : E →L[ℝ] E} {q₁ : E} {a : ι → E} {b : ι → ℝ}
     {J : Finset ι} {p pStar : WithLp 2 (E × EuclideanSpace ℝ J)}
     (hp : p ∈ polyhedralActiveSlice a b J) (hpStar : pStar ∈ polyhedralKKTSlice Q q₁ a b J) :
     ⟪Q pStar.fst + q₁, p.fst - pStar.fst⟫_ℝ = 0 := by
-  have hkkt : Q pStar.fst + q₁ = -∑ j : J, pStar.snd j • a j.1 := eq_neg_of_add_eq_zero_left <| by
-    rw [show (Q pStar.fst + q₁) + ∑ j : J, pStar.snd j • a j.1 =
-      (Q pStar.fst + ∑ j : J, pStar.snd j • a j.1) + q₁ by abel, hpStar.2, neg_add_cancel]
-  have northog : ∀ j : J, ⟪a j.1, p.fst - pStar.fst⟫_ℝ = 0 := fun j ↦ by
+  have hkkt : Q pStar.fst + q₁ = -∑ j : J, pStar.snd j • a j.val := eq_neg_of_add_eq_zero_left <| by
+    rw [show (Q pStar.fst + q₁) + ∑ j : J, pStar.snd j • a j.val =
+      (Q pStar.fst + ∑ j : J, pStar.snd j • a j.val) + q₁ by abel, hpStar.2, neg_add_cancel]
+  have northog : ∀ j : J, ⟪a j.val, p.fst - pStar.fst⟫_ℝ = 0 := fun j ↦ by
     rw [inner_sub_right, hp.2.1 j, hpStar.1.2.1 j, sub_self]
   rw [hkkt, inner_neg_left, sum_inner]; simp [inner_smul_left, northog]
 
@@ -569,16 +576,16 @@ private lemma tendsto_of_norm_sub_lt_one_div {α : Type*} [SeminormedAddCommGrou
 private def kktLinearMap (Q : E →L[ℝ] E) (a : ι → E) (J : Finset ι) :
     WithLp 2 (E × EuclideanSpace ℝ J) →L[ℝ] E :=
   Q.comp (WithLp.fstL 2 ℝ E _) +
-    ∑ j : J, ((EuclideanSpace.proj j).comp (WithLp.sndL 2 ℝ E _)).smulRight (a j.1)
+    ∑ j : J, ((EuclideanSpace.proj j).comp (WithLp.sndL 2 ℝ E _)).smulRight (a j.val)
 
 private lemma kktLinearMap_apply (Q : E →L[ℝ] E) (a : ι → E) (J : Finset ι)
     (p : WithLp 2 (E × EuclideanSpace ℝ J)) :
-    kktLinearMap Q a J p = Q p.fst + ∑ j : J, p.snd j • a j.1 := by simp [kktLinearMap]
+    kktLinearMap Q a J p = Q p.fst + ∑ j : J, p.snd j • a j.val := by simp [kktLinearMap]
 
 private lemma exists_local_kkt_lojasiewicz_bound [FiniteDimensional ℝ E] [Finite ι]
     (Q : E →L[ℝ] E) (q₁ : E) (q₀ : ℝ) (hQ : ∀ x y : E, ⟪Q x, y⟫_ℝ = ⟪x, Q y⟫_ℝ)
     (a : ι → E) (b : ι → ℝ) {xBar : E} (hxBar : ∀ i, ⟪a i, xBar⟫_ℝ ≤ b i)
-    {J : Finset ι} (hJli : LinearIndependent ℝ (fun j : J ↦ a j.1)) :
+    {J : Finset ι} (hJli : LinearIndependent ℝ (fun j : J ↦ a j.val)) :
     ∃ rJ > (0 : ℝ), ∃ cJ > (0 : ℝ), ∀ p ∈ polyhedralActiveSlice a b J, ‖p.fst - xBar‖ < rJ →
       selfAdjointQuad Q q₁ q₀ p.fst - selfAdjointQuad Q q₁ q₀ xBar ∈ Set.Ioo 0 1 →
       cJ * (selfAdjointQuad Q q₁ q₀ p.fst - selfAdjointQuad Q q₁ q₀ xBar) ^ (1 / 2 : ℝ) ≤
@@ -630,7 +637,7 @@ private lemma exists_local_kkt_lojasiewicz_bound [FiniteDimensional ℝ E] [Fini
       have hy_lim := tendsto_of_norm_sub_lt_one_div hp_dist
       have hres_lim : Tendsto (fun n ↦ kktLinearMap Q a J (p n) + q₁) atTop (𝓝 (0 : E)) :=
         tendsto_of_norm_sub_lt_one_div fun n ↦ by simpa using hp_res n
-      let T : EuclideanSpace ℝ J →L[ℝ] E := ∑ j : J, (EuclideanSpace.proj j).smulRight (a j.1)
+      let T : EuclideanSpace ℝ J →L[ℝ] E := ∑ j : J, (EuclideanSpace.proj j).smulRight (a j.val)
       have hT_ker : LinearMap.ker T.toLinearMap = ⊥ := LinearMap.ker_eq_bot.2 fun w₁ w₂ hw ↦ by
         ext j; exact sub_eq_zero.1 ((Fintype.linearIndependent_iff.1 hJli) (fun k ↦ w₁ k - w₂ k)
           (by simpa [T, sub_smul, Finset.sum_sub_distrib, sub_eq_zero] using hw) j)
@@ -653,7 +660,7 @@ private lemma exists_local_kkt_lojasiewicz_bound [FiniteDimensional ℝ E] [Fini
           ((((kktLinearMap Q a J).continuous.tendsto _).comp hp_lim).add tendsto_const_nhds)
           hres_lim
       exact hex ⟨wBar, ⟨hxBar, fun j ↦ tendsto_nhds_unique
-        (((innerSL ℝ (a j.1)).continuous.tendsto xBar).comp hy_lim)
+        (((innerSL ℝ (a j.val)).continuous.tendsto xBar).comp hy_lim)
         (tendsto_const_nhds.congr fun n ↦ ((hp_mem n).2.1 j).symm), fun j ↦ ge_of_tendsto
         (((EuclideanSpace.proj j).continuous.tendsto wBar).comp hw_lim)
         (Eventually.of_forall fun n ↦ (hp_mem n).2.2 j)⟩, by simpa [kktLinearMap_apply] using hL_eq⟩
@@ -681,9 +688,9 @@ theorem hasSubdiffLojasiewiczAt_charIndicator_polyhedron_add_selfAdjointQuad
   let S : Set E := {x : E | ∀ i : Fin m, ⟪a i, x⟫_ℝ ≤ b i}
   let q : E → ℝ := selfAdjointQuad Q q₁ q₀
   let L : Finset (Finset (Fin m)) :=
-    Finset.univ.filter fun J ↦ LinearIndependent ℝ (fun j : J ↦ a j.1)
+    Finset.univ.filter fun J ↦ LinearIndependent ℝ (fun j : J ↦ a j.val)
   choose rJ hrJ_pos cJ hcJ_pos hJ_bound using fun J : L ↦
-    exists_local_kkt_lojasiewicz_bound Q q₁ q₀ hQ a b hxBar (Finset.mem_filter.1 J.2).2
+    exists_local_kkt_lojasiewicz_bound Q q₁ q₀ hQ a b hxBar (Finset.mem_filter.1 J.property).2
   obtain ⟨r₀, hr₀_pos, _, hr₀_le⟩ := exists_pos_le_finset .univ zero_lt_one fun J _ ↦ hrJ_pos J
   obtain ⟨c₀, hc₀_pos, _, hc₀_le⟩ := exists_pos_le_finset .univ zero_lt_one fun J _ ↦ hcJ_pos J
   rw [hasSubdiffLojasiewiczAt_iff_exists_rpow_le_norm]

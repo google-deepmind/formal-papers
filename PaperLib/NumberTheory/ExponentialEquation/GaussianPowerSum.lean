@@ -51,6 +51,11 @@ quintic power sums. All declarations in this module are proved in Lean with stan
 * `Nat.fib_odd_eq_two_mul_sq_iff`, `Nat.fib_odd_ne_ten_mul_sq`: Cohn's odd-index Fibonacci
   classifications for $2 v^2$ and $10 u^2$.
 * `Nat.sq_add_prime_even_pow_ne_two_mul_pow_five`: unconditional $n = 5$ case of Zhu–Le–Togbé.
+
+## References
+
+* Refik Keskin, Zafer Şiar, *A Note on Terai's Conjecture Concerning the Exponential Diophantine
+  Equation x^{2}+b^{y}=c^{z}*, arXiv:2105.14814 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

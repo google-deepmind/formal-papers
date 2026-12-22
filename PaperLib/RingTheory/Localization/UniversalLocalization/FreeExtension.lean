@@ -46,6 +46,8 @@ To avoid universe inflation when adjoining a `Type 0` or `Type u` variable set t
 * A. H. Schofield, *Representations of Rings over Skew Fields*, Cambridge University Press, 1985,
   `doi:10.1017/cbo9780511661914`.
 * N. Bourbaki, *Algebra I. Chapters 1--3*, Springer-Verlag, 1998, ISBN `3-540-64243-9`.
+* Masood Aryapoor, *Noncommutative Henselizations*, arXiv:2101.08098 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -248,7 +250,7 @@ theorem induction_on {motive : FreeExtension A X → Prop} (z : FreeExtension A 
     · simp [g]
     · simp [g]
   have hz : S.subtype (g z) = z := DFunLike.congr_fun hg z
-  exact hz ▸ (g z).2
+  exact hz ▸ (g z).property
 
 end Universal
 

@@ -7,6 +7,7 @@ module
 public import PaperLib.NumericalAnalysis.TimeIntegration.ModulationAveraging
 
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Analysis.ODE.Gronwall.Integrable
 
 /-!
 # Grönwall Stability and $O(\varepsilon\eta)$ Averaging Error Estimates
@@ -44,6 +45,8 @@ averaged modulation equations $z'(t) = \varepsilon N_\eta(t, z(t))$ on Banach sp
 - E. Hairer, C. Lubich, and G. Wanner, *Geometric Numerical Integration: Structure-Preserving
   Algorithms for Ordinary Differential Equations*, Springer Series in Computational Mathematics,
   vol. 31, Springer-Verlag, Berlin, 2002, doi:10.1007/978-3-662-05018-7.
+* Juliane Rosemeier, Terry Haut, Beth Wingate, *Multi-level Parareal algorithm with Averaging
+  for Oscillatory Problems*, arXiv:2211.17239 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -519,7 +522,9 @@ theorem norm_sub_averaged_le_of_hasDerivAt {N : ℝ → E → E} {S : Set E} {T 
             (ε * K) * ∫ τ in (0 : ℝ)..t, ‖y τ - z τ‖ := by ring
   -- Step 3: Conclude by integral Grönwall's inequality.
   intro t ht
-  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hphi_cont (mul_nonneg hε hK) hgron t ht
+  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hphi_cont.integrableOn_Icc
+    (mul_nonneg hε hK) ((ae_restrict_mem measurableSet_Icc).mono fun _ hs ↦ hgron _ hs)
+    ht (hgron t ht)
   simpa only [sub_zero] using hres
 
 /-- Two-orbit shifted integral defect bound between `(N - N_η)` evaluated along `z₁` vs `z₂` on
@@ -838,7 +843,9 @@ theorem norm_sub_averaged_diff_le_of_hasDerivAt {N : ℝ → E → E} {DN : ℝ 
       _ = C₀ + (ε * K₁) * ∫ τ in (0 : ℝ)..t, φ τ := by dsimp only [C₀]; ring
   -- Step 4: Conclude by integral Grönwall's inequality.
   intro t ht
-  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hphi_cont (mul_nonneg hε hK₁) hgron t ht
+  have hres := TauCeti.le_mul_exp_of_le_add_mul_integral hphi_cont.integrableOn_Icc
+    (mul_nonneg hε hK₁) ((ae_restrict_mem measurableSet_Icc).mono fun _ hs ↦ hgron _ hs)
+    ht (hgron t ht)
   simpa only [φ, C₀, D, sub_zero, mul_assoc] using hres
 
 /-- Direct `TauCeti.timeDependentFlow` specialization of single-orbit `O(ε η)` averaging error. -/

@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Convex.MongeAmpere.Basic
 
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
 
 /-!
@@ -73,6 +73,11 @@ functions:
   `TauCeti.ae_eq_zero_euclideanSpace_of_forall_integral_comp_orthoProjPerp_mul_eq_zero`.
 * `TauCeti.cylindricalPotential_witness_fin2`,
   `TauCeti.exists_integrable_not_ae_zero_forall_integral_orthoProjPerp_mul_eq_zero`.
+
+## References
+
+* Gunther Uhlmann, Philipp Zimmermann, *Recovery of Rough Sources in the Inverse Monge-Ampère
+  Problem*, arXiv:2610.17519 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -340,7 +345,7 @@ theorem xrayTransform_add_smul (g : E → ℝ) {ω : E} (hω : ‖ω‖ = 1) (x 
 /-- On `(ℝ ∙ ω)ᗮ`, `xrayTransform g ω y` simplifies to `∫ s : ℝ, g ((y : E) + s • ω)`. -/
 theorem xrayTransform_coe_orthogonal (g : E → ℝ) (ω : E) (y : (ℝ ∙ ω)ᗮ) :
     xrayTransform g ω (y : E) = ∫ s : ℝ, g ((y : E) + s • ω) := by
-  have hy : ⟪(y : E), ω⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+  have hy : ⟪(y : E), ω⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
   rw [xrayTransform_apply, orthoProjPerp_eq_self_of_inner_eq_zero hy]
 
 section FiniteDimensional
@@ -380,7 +385,7 @@ theorem integral_comp_orthoProjPerp_mul_eq {g : E → ℝ} (hg : Integrable g vo
         ψ (orthoProjPerp ω (orthogonalLineEquiv ω hω p)) * g (orthogonalLineEquiv ω hω p)) =
       fun p : (ℝ ∙ ω)ᗮ × ℝ ↦ ψ (p.1 : E) * g (orthogonalLineEquiv ω hω p) := by
     ext ⟨y, s⟩
-    have hy : ⟪(y : E), ω⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.2
+    have hy : ⟪(y : E), ω⟫_ℝ = 0 := Submodule.mem_orthogonal_singleton_iff_inner_left.mp y.property
     rw [orthogonalLineEquiv_apply, orthoProjPerp_add_smul hω,
       orthoProjPerp_eq_self_of_inner_eq_zero hy]
   rw [hcongr, ← integral_mul_integral_line_eq hg ω hω hψ hC]
@@ -396,7 +401,7 @@ theorem integral_compactlySupported_comp_orthoProjPerp_mul_eq {g : E → ℝ}
       ∫ y : (ℝ ∙ ω)ᗮ, ψ (y : E) * xrayTransform g ω (y : E) := by
   let ψb := ψ.toBoundedContinuousFunction
   refine integral_comp_orthoProjPerp_mul_eq hg hω
-    (ψ.continuous.comp continuous_subtype_val).aestronglyMeasurable
+    (ψ.continuous.comp continuous_subtypeVal).aestronglyMeasurable
     (C := ‖ψb‖) (fun y ↦ ψb.norm_coe_le_norm (y : E))
 
 /-- **Fourier-slice identity for `xrayTransform`.** For `g ∈ L¹(E)`, a unit vector `ω`, and any
@@ -487,7 +492,8 @@ private lemma exists_unit_inner_eq_zero_of_two_le_finrank [FiniteDimensional ℝ
   obtain ⟨w, hw⟩ := exists_ne (0 : (ℝ ∙ ξ)ᗮ)
   have hwE : (w : E) ≠ 0 := by simpa using hw
   refine ⟨‖(w : E)‖⁻¹ • (w : E), norm_smul_inv_norm hwE, ?_⟩
-  exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp ((ℝ ∙ ξ)ᗮ.smul_mem ‖(w : E)‖⁻¹ w.2)
+  exact Submodule.mem_orthogonal_singleton_iff_inner_right.mp
+      ((ℝ ∙ ξ)ᗮ.smul_mem ‖(w : E)‖⁻¹ w.property)
 
 end Helpers
 

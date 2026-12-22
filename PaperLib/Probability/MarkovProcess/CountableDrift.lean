@@ -71,6 +71,12 @@ All declarations in this module hold under standard Lean axioms.
 * Literature: P. W. Glynn and A. Zeevi, *IMS Collections* 4 (2008), 63–72; B. Hajek,
   *Adv. in Appl. Probab.* 14 (1982), 502–525; S. P. Meyn and R. L. Tweedie,
   *Markov Chains and Stochastic Stability*, Springer (1993).
+
+## References
+
+* Isaac Grosof, Yige Hong, Mor Harchol-Balter, *Analysis of Markovian Arrivals and Service with
+  Applications to Intermittent Overload*, arXiv:2405.04102 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section

@@ -82,6 +82,11 @@ eight categorical relations (`CatI`, `CatE`, `CatO`, `CatA`, `CatOumlaut`, `CatA
   DOI `10.2307/2369442`.
 - D. D. Merrill, *Augustus De Morgan and the Logic of Relations*, Springer, 1990,
   DOI `10.1007/978-94-009-2047-7`.
+* Antonielly Garcia Rodrigues and Eduardo Mario Dias (2023), Proofs of valid categorical
+  syllogisms in one diagrammatic and two symbolic axiomatic systems, arXiv:2308.12973
+  (CC-BY-4.0) — originating paper whose terminology ('conjointness', 'exhaustion'), variable
+  convention (b, c), and compilation of De Morgan's eight categorical relations directly
+  template this module.
 -/
 
 public section
@@ -520,12 +525,12 @@ variable {α : Type*}
 only if `s ∩ t` is nonempty. -/
 theorem conjoint_iff_inter_nonempty {s t : Set α} :
     BooleanAlgebra.Conjoint s t ↔ (s ∩ t).Nonempty :=
-  _root_.Set.nonempty_iff_ne_empty.symm
+  _root_.Set.ne_empty_iff_nonempty
 
 /-- In the power-set Boolean algebra `Set α`, `PaperLib.TermLogic.CatI s t` holds if and only if
 `s ∩ t` is nonempty. -/
 theorem catI_iff {s t : Set α} : TermLogic.CatI s t ↔ (s ∩ t).Nonempty :=
-  _root_.Set.nonempty_iff_ne_empty.symm
+  _root_.Set.ne_empty_iff_nonempty
 
 /-- In the power-set Boolean algebra `Set α`, `PaperLib.TermLogic.CatE s t` holds if and only if
 `s ∩ t = ∅`. -/
@@ -545,7 +550,7 @@ theorem catO_iff {s t : Set α} : TermLogic.CatO s t ↔ ¬ s ⊆ t :=
 /-- In the power-set Boolean algebra `Set α`, `PaperLib.TermLogic.CatO s t` holds if and only if
 `s \ t` is nonempty. -/
 theorem catO_iff_diff_nonempty {s t : Set α} : TermLogic.CatO s t ↔ (s \ t).Nonempty :=
-  _root_.Set.nonempty_iff_ne_empty.symm
+  _root_.Set.ne_empty_iff_nonempty
 
 /-- In the power-set Boolean algebra `Set α`, `PaperLib.TermLogic.CatA s t` holds if and only if
 `s ⊆ t`. -/

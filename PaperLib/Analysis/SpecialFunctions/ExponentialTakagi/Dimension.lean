@@ -62,6 +62,11 @@ across the full parameter range $0 \le r < 1$:
   `Real.dimH_expTakagiGraph_of_abs_lt_half`, `Real.dimH_expTakagiGraph_half`,
   `Real.dimH_expTakagiGraph_of_le_half`: Hausdorff dimension projection lower bound, box-counting
   upper comparison, and exact Hausdorff dimension $1$ across $|r| \le 1/2$.
+
+## References
+
+* Javier Rodríguez-Cuadrado, Jesús San Martín, *The Takagi Curve and the $\beta$-Cantor Function
+  from Mechanical Laws*, arXiv:2012.01005 (2020) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

@@ -43,14 +43,14 @@ private lemma range_subset_closure_image_Ioo {a b : ℂ} (f : _root_.Path a b) :
     have hδ_lt : δ < ε := lt_of_le_of_lt (min_le_left _ _) (half_lt_self hε)
     have hδ_le : δ ≤ 1 / 2 := min_le_right _ _
     by_cases ht : (t : ℝ) ≤ 1 / 2
-    · refine ⟨⟨(t : ℝ) + δ / 2, by constructor <;> linarith [t.2.1, t.2.2]⟩,
-        ⟨show (0 : ℝ) < (t : ℝ) + δ / 2 by linarith [t.2.1],
+    · refine ⟨⟨(t : ℝ) + δ / 2, by constructor <;> linarith [t.property.1, t.property.2]⟩,
+        ⟨show (0 : ℝ) < (t : ℝ) + δ / 2 by linarith [t.property.1],
          show (t : ℝ) + δ / 2 < 1 by linarith⟩, ?_⟩
       change dist (t : ℝ) ((t : ℝ) + δ / 2) < ε
       rw [Real.dist_eq, abs_of_neg (by linarith)]; linarith
-    · refine ⟨⟨(t : ℝ) - δ / 2, by constructor <;> linarith [t.2.1, t.2.2]⟩,
+    · refine ⟨⟨(t : ℝ) - δ / 2, by constructor <;> linarith [t.property.1, t.property.2]⟩,
         ⟨show (0 : ℝ) < (t : ℝ) - δ / 2 by linarith,
-         show (t : ℝ) - δ / 2 < 1 by linarith [t.2.2]⟩, ?_⟩
+         show (t : ℝ) - δ / 2 < 1 by linarith [t.property.2]⟩, ?_⟩
       change dist (t : ℝ) ((t : ℝ) - δ / 2) < ε
       rw [Real.dist_eq, abs_of_pos (by linarith)]; linarith
   calc range f = f '' univ := (image_univ).symm
@@ -72,7 +72,7 @@ theorem emptyTriangleReduce_circuit [Finite V] {G : SimpleGraph V} {ν : V → �
     ∃ (C' : List ({w : V | w ≠ v} : Set V))
       (γ' : ∀ ⦃x y : ({w : V | w ≠ v} : Set V)⦄,
         (addEdge (G.induce ({w : V | w ≠ v} : Set V))
-          ⟨u, hvu.ne.symm⟩ ⟨z, hvz.ne.symm⟩).Adj x y → _root_.Path (ν x.1) (ν y.1)),
+          ⟨u, hvu.ne.symm⟩ ⟨z, hvz.ne.symm⟩).Adj x y → _root_.Path (ν x.val) (ν y.val)),
       IsCircuitGraph (addEdge (G.induce ({w : V | w ≠ v} : Set V))
         ⟨u, hvu.ne.symm⟩ ⟨z, hvz.ne.symm⟩) (ν ∘ Subtype.val) γ' C' ∧
       s((⟨u, hvu.ne.symm⟩ : ({w : V | w ≠ v} : Set V)),
@@ -602,8 +602,8 @@ theorem emptyTriangleReduce_circuit [Finite V] {G : SimpleGraph V} {ν : V → �
     simp only [comap_adj, Function.Embedding.coe_subtype, hG0_adj, and_iff_left_iff_imp]
     intro _ hEq
     rcases Sym2.eq_iff.mp hEq with ⟨-, h2⟩ | ⟨h1, -⟩
-    · exact y.2 h2
-    · exact x.2 h1
+    · exact y.property h2
+    · exact x.property h1
   rw [← hInd_eq]
   exact ⟨C', γ', hcirc', huz_mem⟩
 
@@ -635,9 +635,9 @@ theorem starBlock_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
     (hP : P.IsPath) (hP_len : 3 ≤ P.support.length)
     (hCH_edges : ∀ e : Sym2 L, e ∈ cycleEdgeSet C_H ↔
       e ∈ P.edges ∨ e = s((⟨a, haL⟩ : L), ⟨v, hvL⟩))
-    (hS_sub : ∀ x : L, (∃ y : V, y ∉ B ∧ G.Adj x.1 y) → x ∈ P.support) :
+    (hS_sub : ∀ x : L, (∃ y : V, y ∉ B ∧ G.Adj x.val y) → x ∈ P.support) :
     let H : SimpleGraph L := addEdge (G.induce L) ⟨a, haL⟩ ⟨v, hvL⟩
-    let S : Set L := {x : L | x = ⟨a, haL⟩ ∨ x = ⟨v, hvL⟩ ∨ ∃ y : V, y ∉ B ∧ G.Adj x.1 y}
+    let S : Set L := {x : L | x = ⟨a, haL⟩ ∨ x = ⟨v, hvL⟩ ∨ ∃ y : V, y ∉ B ∧ G.Adj x.val y}
     let Va : Set (Option L) := {w : Option L | w ≠ some ⟨v, hvL⟩}
     let Hstar : SimpleGraph Va := (starVertexGraph H S).induce Va
     ∃ (νs : Va → ℂ) (γs : ∀ ⦃x y : Va⦄, Hstar.Adj x y → _root_.Path (νs x) (νs y))
@@ -803,11 +803,11 @@ theorem starBlock_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
         | none =>
           exact ⟨none, by rw [hCp_tri]; simp, by simp, by simp, Walk.nil, by simp, by simp⟩
         | some z0 =>
-          obtain ⟨c0, hc0C, -, -, q, hqx, hqy⟩ := hG.noInnerTwoCut x0.1 y0.1 z0.1
+          obtain ⟨c0, hc0C, -, -, q, hqx, hqy⟩ := hG.noInnerTwoCut x0.val y0.val z0.val
             (fun hEq ↦ hzx (congrArg some (Subtype.ext hEq)))
             (fun hEq ↦ hzy (congrArg some (Subtype.ext hEq)))
           have haux : ∀ {u1 u2 : V} (r : G.Walk u1 u2) (hu1 : u1 ∈ L), u2 ∈ C →
-              x0.1 ∉ r.support → y0.1 ∉ r.support →
+              x0.val ∉ r.support → y0.val ∉ r.support →
               ∃ c ∈ Cp, c ≠ some x0 ∧ c ≠ some y0 ∧
                 ∃ t : (starVertexGraph H S).Walk (some ⟨u1, hu1⟩) c,
                   some x0 ∉ t.support ∧ some y0 ∉ t.support := by
@@ -871,7 +871,7 @@ theorem starBlock_circuit [Finite V] {G : SimpleGraph V} {ν : V → ℂ}
                     rcases hm with h1 | h2
                     · exact hw1y h1.symm
                     · cases h2
-          exact haux q z0.2 hc0C hqx hqy
+          exact haux q z0.property hc0C hqx hqy
   have hHp_circ : IsCircuitGraph (starVertexGraph H S) νp γp Cp :=
     ⟨hOCD_p, hHp_conn2, hHp_no2⟩
   have hHp_rot : IsCircuitGraph (starVertexGraph H S) νp γp [some v', none, some a'] := by

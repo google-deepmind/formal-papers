@@ -5,8 +5,10 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.DeRham.Wedge
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.Riemannian.Scaling
 import TauCeti.Geometry.Manifold.Riemannian.Section
 import TauCeti.Geometry.Symplectic.Manifold.Flat
@@ -51,6 +53,11 @@ complex normed space `E`, together with `[Nontrivial]` positive and negative wit
   `TauCeti.complexTwoSpaceNonKahlerHermitianForm`,
   `TauCeti.isHermitian_and_not_isKahler_complexTwoSpaceNonKahlerHermitianForm`,
   `TauCeti.exists_nontrivial_hermitian_and_gauduchon_witnesses`.
+
+## References
+
+* Quang-Tuan Dang, Lei Zhang, Bin Zhou, *Uniform estimates for complex Monge-Ampère equations
+  II: Hermitian manifolds*, arXiv:2610.39259 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -123,7 +130,7 @@ theorem IsRealOneOne.sub (h₁ : σ₁.IsRealOneOne E) (h₂ : σ₂.IsRealOneOn
     (σ₁ - σ₂).IsRealOneOne E := by rw [sub_eq_add_neg]; exact h₁.add h₂.neg
 
 theorem IsRealOneOne.smul (c : ℝ) (h : σ.IsRealOneOne E) : (c • σ).IsRealOneOne E :=
-  Invariant.smul c h
+  Invariant.smul h c
 
 /-- For every smooth real function `φ`, `realIDelDelBar E φ` is a real `(1, 1)`-form. -/
 theorem isRealOneOne_realIDelDelBar (φ : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℝ), ℝ⟯) :
@@ -259,7 +266,7 @@ theorem isKahler_iff_isClosed_and_isHermitian [FiniteDimensional ℂ E] :
 theorem IsHermitian.isRealOneOne (hσ : σ.IsHermitian E) : σ.IsRealOneOne E := hσ.invariant
 
 theorem IsHermitian.tames (hσ : σ.IsHermitian E) :
-    σ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E M) := hσ.2
+    σ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E M) := Compatible.tames hσ
 
 theorem IsHermitian.isNondegenerate (hσ : σ.IsHermitian E) : σ.IsNondegenerate :=
   Compatible.isNondegenerate hσ
@@ -425,10 +432,10 @@ theorem IsHermitian.mongeAmpereVolume_pos [CompactSpace M] [Nonempty M]
     (hσ : σ.IsHermitian E) {n : ℕ} (hn : Module.finrank ℂ E = n) (hn1 : 1 ≤ n) :
     0 < integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.volumeForm n).1 ∧
+        (σ.volumeForm n).val ∧
       0 < integralTopForm
         ((complexManifoldOrientation E M).reindex (finCongr (congrArg (2 * ·) hn)))
-        (σ.wedgePow n).1 := by
+        (σ.wedgePow n).val := by
   have hnR : Module.finrank ℝ E = 2 * n :=
     (_root_.finrank_real_of_complex E).trans (congrArg (2 * ·) hn)
   have : NeZero (2 * n) := ⟨by omega⟩
@@ -436,20 +443,20 @@ theorem IsHermitian.mongeAmpereVolume_pos [CompactSpace M] [Nonempty M]
   have ho : hσ.isNondegenerate.volumeOrientation hnR = o :=
     hσ.tames.volumeOrientation_eq_complexManifoldOrientation hn
   have hpos_basis (x : M) (b : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x))
-      (hb : b.orientation = o.orientationAt x) : 0 < (σ.volumeForm n).1 x b := by
+      (hb : b.orientation = o.orientationAt x) : 0 < (σ.volumeForm n).val x b := by
     rw [← ho] at hb
     exact (hσ.isNondegenerate.orientation_eq_orientationAt_volumeOrientation_iff hnR b).mp hb
   obtain ⟨x₀⟩ := ‹Nonempty M›
   let bE : Module.Basis (Fin (2 * n)) ℝ E := Module.finBasisOfFinrankEq ℝ E hnR
   let b₀ : Module.Basis (Fin (2 * n)) ℝ (TangentSpace 𝓘(ℝ, E) x₀) :=
     bE.adjustToOrientation (o.orientationAt x₀)
-  have hvol : 0 < integralTopForm o (σ.volumeForm n).1 :=
+  have hvol : 0 < integralTopForm o (σ.volumeForm n).val :=
     integralTopForm_pos o ((σ.volumeForm n).isSmoothForm.of_le bot_le)
       (isClosed_tsupport _).isCompact (fun x b hb ↦ (hpos_basis x b hb).le)
       ⟨x₀, b₀, bE.orientation_adjustToOrientation _,
         hpos_basis x₀ b₀ (bE.orientation_adjustToOrientation _)⟩
   have hfac : 0 < (n.factorial : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos n)
-  have heq : (σ.wedgePow n).1 = (n.factorial : ℝ) • (σ.volumeForm n).1 := by
+  have heq : (σ.wedgePow n).val = (n.factorial : ℝ) • (σ.volumeForm n).val := by
     funext x
     rw [Pi.smul_apply, volumeForm_apply, SmoothForm.wedgePow_apply, smul_smul,
       mul_inv_cancel₀ hfac.ne', one_smul]
@@ -567,9 +574,9 @@ theorem IsHermitian.exists_pos_smul_formLE [CompactSpace M] (hσ : σ.IsHermitia
     have hK : IsCompact K := (isCompact_closedBall z₀ (r / 2)).prod (isCompact_sphere (0 : E) 1)
     let L : E →L[ℝ] E := Complex.I • ContinuousLinearMap.id ℝ E
     have hcont_eval (η : SmoothTwoForm 𝓘(ℝ, E) M) :
-        ContinuousOn (fun p : E × E ↦ RoughForm.inChartAt η.1 x p.1 ![p.2, L p.2]) K := by
+        ContinuousOn (fun p : E × E ↦ RoughForm.inChartAt η.val x p.1 ![p.2, L p.2]) K := by
       intro p hp
-      have hc1 : ContinuousWithinAt (fun q : E × E ↦ RoughForm.inChartAt η.1 x q.1) K p :=
+      have hc1 : ContinuousWithinAt (fun q : E × E ↦ RoughForm.inChartAt η.val x q.1) K p :=
         ((η.isSmoothForm.continuousOn_inChartAt x).continuousWithinAt (hcb_sub hp.1)).comp
           continuous_fst.continuousWithinAt fun q hq ↦ hcb_sub hq.1
       have hc2 : ContinuousWithinAt (fun q : E × E ↦ (![q.2, L q.2] : Fin 2 → E)) K p := by
@@ -579,24 +586,28 @@ theorem IsHermitian.exists_pos_smul_formLE [CompactSpace M] (hσ : σ.IsHermitia
       exact hc1.eval hc2
     have hchart_src (η : SmoothTwoForm 𝓘(ℝ, E) M) {y : M}
         (hy : y ∈ (extChartAt 𝓘(ℝ, E) x).source) (u : E) :
-        RoughForm.inChartAt η.1 x (extChartAt 𝓘(ℝ, E) x y) ![u, L u] =
+        RoughForm.inChartAt η.val x (extChartAt 𝓘(ℝ, E) x y) ![u, L u] =
           η.eval₂ y ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm (tangentCoordChange 𝓘(ℝ, E) x y y u))
             (J y ((tangentSpaceCastModel 𝓘(ℝ, E) y).symm
               (tangentCoordChange 𝓘(ℝ, E) x y y u))) := by
       have hy_chart : y ∈ (chartAt E x).source := by simpa only [extChartAt_source] using hy
-      rw [RoughForm.inChartAt_chart_apply η.1 x hy, SmoothBundleForm.eval₂_apply]
+      rw [RoughForm.inChartAt_chart_apply η.val x hy, SmoothBundleForm.eval₂_apply]
       congr 1; ext i; fin_cases i
       · rfl
       · change tangentCoordChange 𝓘(ℝ, E) x y y (Complex.I • u) =
             SmoothAlmostComplexStructure.ofComplexManifold E M y
               (tangentCoordChange 𝓘(ℝ, E) x y y u)
-        rw [tangentCoordChange_smul ℝ (𝕜' := ℂ) ⟨hy_chart, mem_chart_source E y⟩ Complex.I u,
+        rw [tangentCoordChange_modelWithCornersSelf_restrictScalars_apply ℝ (𝕜' := ℂ)
+            ⟨hy_chart, mem_chart_source E y⟩,
+          map_smul,
+          ← tangentCoordChange_modelWithCornersSelf_restrictScalars_apply ℝ (𝕜' := ℂ)
+            ⟨hy_chart, mem_chart_source E y⟩,
           SmoothAlmostComplexStructure.ofComplexManifold_apply]
     by_cases hE : Nontrivial E
     · have hKne : K.Nonempty := (Metric.nonempty_closedBall.mpr (half_pos hr_pos).le).prod
         (NormedSpace.sphere_nonempty.mpr zero_le_one)
       obtain ⟨p₀, hp₀, hp₀_min⟩ := hK.exists_isMinOn hKne (hcont_eval σ)
-      have hp₀_pos : 0 < RoughForm.inChartAt σ.1 x p₀.1 ![p₀.2, L p₀.2] := by
+      have hp₀_pos : 0 < RoughForm.inChartAt σ.val x p₀.1 ![p₀.2, L p₀.2] := by
         have hzt : p₀.1 ∈ (extChartAt 𝓘(ℝ, E) x).target := hcb_sub hp₀.1
         set y₀ : M := (extChartAt 𝓘(ℝ, E) x).symm p₀.1
         have hy₀ : y₀ ∈ (extChartAt 𝓘(ℝ, E) x).source := (extChartAt 𝓘(ℝ, E) x).map_target hzt
@@ -611,7 +622,7 @@ theorem IsHermitian.exists_pos_smul_formLE [CompactSpace M] (hσ : σ.IsHermitia
               tangentCoordChange_self hy₀]
           rw [← hinv, h0', map_zero]
       obtain ⟨Mτ, hMτ⟩ := hK.exists_bound_of_continuousOn (hcont_eval τ)
-      set c₀ := RoughForm.inChartAt σ.1 x p₀.1 ![p₀.2, L p₀.2]
+      set c₀ := RoughForm.inChartAt σ.val x p₀.1 ![p₀.2, L p₀.2]
       set A := max 1 (|Mτ| / c₀ + 1)
       have hA_pos : 0 < A := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
       refine ⟨(extChartAt 𝓘(ℝ, E) x).source ∩ (extChartAt 𝓘(ℝ, E) x) ⁻¹' Metric.ball z₀ (r / 2),
@@ -634,28 +645,29 @@ theorem IsHermitian.exists_pos_smul_formLE [CompactSpace M] (hσ : σ.IsHermitia
         set u : E := ‖w‖⁻¹ • w
         have hpK : (z, u) ∈ K := ⟨Metric.ball_subset_closedBall hy.2, by simp [u, norm_smul, hnw]⟩
         have hscale (η : SmoothTwoForm 𝓘(ℝ, E) M) :
-            η.eval₂ y v (J y v) = ‖w‖ ^ 2 * RoughForm.inChartAt η.1 x z ![u, L u] := by
+            η.eval₂ y v (J y v) = ‖w‖ ^ 2 * RoughForm.inChartAt η.val x z ![u, L u] := by
           have hw_eq : w = ‖w‖ • u := by rw [smul_smul, mul_inv_cancel₀ hnw, one_smul]
           have hvec : ![w, L w] = fun i ↦ ‖w‖ • ![u, L u] i := by
             ext i; fin_cases i
             · exact hw_eq
             · change L w = ‖w‖ • L u; rw [← map_smul, ← hw_eq]
           have h1 := hchart_src η hy.1 w; rw [hsymm_w] at h1
-          rw [← h1, hvec, (RoughForm.inChartAt η.1 x z).map_smul_univ, smul_eq_mul, Fin.prod_const]
+          rw [← h1, hvec, (RoughForm.inChartAt η.val x z).map_smul_univ, smul_eq_mul,
+              Fin.prod_const]
         rw [hscale τ, hscale σ, abs_mul, abs_of_nonneg (sq_nonneg ‖w‖)]
-        have hτ_le : |RoughForm.inChartAt τ.1 x z ![u, L u]| ≤ |Mτ| :=
+        have hτ_le : |RoughForm.inChartAt τ.val x z ![u, L u]| ≤ |Mτ| :=
           (Real.norm_eq_abs _ ▸ hMτ (z, u) hpK).trans (le_abs_self Mτ)
-        have hmul : |Mτ| ≤ A * RoughForm.inChartAt σ.1 x z ![u, L u] :=
+        have hmul : |Mτ| ≤ A * RoughForm.inChartAt σ.val x z ![u, L u] :=
           calc |Mτ| = (|Mτ| / c₀) * c₀ := (div_mul_cancel₀ _ hp₀_pos.ne').symm
             _ ≤ A * c₀ := mul_le_mul_of_nonneg_right
                 ((le_add_of_nonneg_right zero_le_one).trans (le_max_right _ _)) hp₀_pos.le
-            _ ≤ A * RoughForm.inChartAt σ.1 x z ![u, L u] :=
+            _ ≤ A * RoughForm.inChartAt σ.val x z ![u, L u] :=
                 mul_le_mul_of_nonneg_left (hp₀_min hpK) hA_pos.le
-        calc ‖w‖ ^ 2 * |RoughForm.inChartAt τ.1 x z ![u, L u]|
+        calc ‖w‖ ^ 2 * |RoughForm.inChartAt τ.val x z ![u, L u]|
             ≤ ‖w‖ ^ 2 * |Mτ| := mul_le_mul_of_nonneg_left hτ_le (sq_nonneg _)
-          _ ≤ ‖w‖ ^ 2 * (A * RoughForm.inChartAt σ.1 x z ![u, L u]) :=
+          _ ≤ ‖w‖ ^ 2 * (A * RoughForm.inChartAt σ.val x z ![u, L u]) :=
               mul_le_mul_of_nonneg_left hmul (sq_nonneg _)
-          _ = A * (‖w‖ ^ 2 * RoughForm.inChartAt σ.1 x z ![u, L u]) := by ring
+          _ = A * (‖w‖ ^ 2 * RoughForm.inChartAt σ.val x z ![u, L u]) := by ring
     · rw [not_nontrivial_iff_subsingleton] at hE
       refine ⟨Set.univ, isOpen_univ, mem_univ x, 1, zero_lt_one, fun y _ v ↦ ?_⟩
       have hv0 : v = 0 := (tangentSpaceCastModel 𝓘(ℝ, E) y).injective (Subsingleton.elim _ _)
@@ -881,11 +893,11 @@ theorem isHermitian_and_not_isKahler_complexTwoSpaceNonKahlerHermitianForm :
   refine ⟨⟨SmoothTwoForm.invariant_iff.mpr fun p v w ↦ ?_,
       SmoothTwoForm.tames_iff.mpr fun p v hv ↦ ?_⟩, fun hkah ↦ ?_⟩
   · simp only [complexTwoSpaceNonKahlerHermitianForm, SmoothBundleForm.eval₂_apply,
-      SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      SmoothForm.coe_funSMulₗ, smul_apply, smul_eq_mul]
     rw [← SmoothBundleForm.eval₂_apply, ← SmoothBundleForm.eval₂_apply,
       SmoothTwoForm.invariant_iff.mp hstd_inv p v w]
   · simp only [complexTwoSpaceNonKahlerHermitianForm, SmoothBundleForm.eval₂_apply,
-      SmoothForm.coe_funSMulₗ, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+      SmoothForm.coe_funSMulₗ, smul_apply, smul_eq_mul]
     rw [← SmoothBundleForm.eval₂_apply, complexTwoSpaceStdKahlerForm, SmoothBundleForm.eval₂_add,
       hfst_eval, hsnd_eval, hJ_prod]
     set u : ℂ × ℂ := NormedSpace.fromTangentSpace p v
@@ -901,13 +913,13 @@ theorem isHermitian_and_not_isKahler_complexTwoSpaceNonKahlerHermitianForm :
     exact mul_pos (hw_pos p) (by linarith)
   · let p₀ : ℂ × ℂ := (1, 0); let e₁ : ℂ × ℂ := (1, 0)
     let e₂ : ℂ × ℂ := (0, 1); let e₃ : ℂ × ℂ := (0, Complex.I)
-    let Ω : (ℂ × ℂ) → (ℂ × ℂ) [⋀^Fin 2]→L[ℝ] ℝ := complexTwoSpaceNonKahlerHermitianForm.1
+    let Ω : (ℂ × ℂ) → (ℂ × ℂ) [⋀^Fin 2]→L[ℝ] ℝ := complexTwoSpaceNonKahlerHermitianForm.val
     have hdΩ : Differentiable ℝ Ω :=
       (isSmoothForm_modelSpace_iff.1
         complexTwoSpaceNonKahlerHermitianForm.isSmoothForm).differentiable (by simp)
     have hd0 : extDeriv Ω p₀ ![e₁, e₂, e₃] = 0 := by
       have h0 := (SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero _).mp hkah.isClosed p₀
-      rw [← mextDeriv_eq_extDeriv complexTwoSpaceNonKahlerHermitianForm.1 p₀, h0]; rfl
+      rw [← mextDeriv_eq_extDeriv complexTwoSpaceNonKahlerHermitianForm.val p₀, h0]; rfl
     have hd_eq := extDeriv_apply (hdΩ p₀) ![e₁, e₂, e₃]
     rw [hd0, Fin.sum_univ_three] at hd_eq
     have h₀ : Fin.removeNth 0 ![e₁, e₂, e₃] = ![e₂, e₃] := by funext i; fin_cases i <;> rfl
@@ -925,9 +937,9 @@ theorem isHermitian_and_not_isKahler_complexTwoSpaceNonKahlerHermitianForm :
         ext i; fin_cases i
         · exact (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) q a).symm
         · exact (NormedSpace.fromTangentSpace_symm_apply (𝕜 := ℝ) q b).symm
-      change (SmoothForm.funSMulₗ complexTwoSpaceWeight complexTwoSpaceStdKahlerForm).1 q
+      change (SmoothForm.funSMulₗ complexTwoSpaceWeight complexTwoSpaceStdKahlerForm).val q
         (![a, b] : Fin 2 → TangentSpace 𝓘(ℝ, ℂ × ℂ) q) = _
-      rw [SmoothForm.coe_funSMulₗ, hvec, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+      rw [SmoothForm.coe_funSMulₗ, hvec, smul_apply, smul_eq_mul,
         ← SmoothBundleForm.eval₂_apply, complexTwoSpaceStdKahlerForm, SmoothBundleForm.eval₂_add,
         hfst_eval, hsnd_eval, (NormedSpace.fromTangentSpace (𝕜 := ℝ) q).apply_symm_apply,
         (NormedSpace.fromTangentSpace (𝕜 := ℝ) q).apply_symm_apply]

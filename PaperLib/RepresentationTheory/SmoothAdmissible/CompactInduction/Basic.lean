@@ -77,7 +77,8 @@ theorem mem_smoothIndSubmodule_iff {H : Subgroup G} {σ : Representation k H W} 
 /-- Left `H`-equivariance of an element of `smoothIndSubmodule H σ`. -/
 theorem smoothIndSubmodule_apply_mul_left {H : Subgroup G} {σ : Representation k H W}
     (f : smoothIndSubmodule H σ) (h : H) (g : G) :
-    (f : G → W) ((h : G) * g) = σ h ((f : G → W) g) := (mem_smoothIndSubmodule_iff.mp f.2).1 h g
+    (f : G → W) ((h : G) * g) = σ h ((f : G → W) g) :=
+        (mem_smoothIndSubmodule_iff.mp f.property).1 h g
 
 /-- The `k`-submodule of `G → W` underlying the compactly smoothly induced representation
 `c-Ind_H^G(σ)`, consisting of all `f ∈ smoothIndSubmodule H σ` whose support is contained in
@@ -114,7 +115,8 @@ theorem compactSmoothIndSubmodule_le_smoothIndSubmodule (H : Subgroup G)
 theorem compactSmoothIndSubmodule_apply_mul_left {H : Subgroup G} {σ : Representation k H W}
     (f : compactSmoothIndSubmodule H σ) (h : H) (g : G) :
     (f : G → W) ((h : G) * g) = σ h ((f : G → W) g) :=
-  (mem_smoothIndSubmodule_iff.mp (compactSmoothIndSubmodule_le_smoothIndSubmodule H σ f.2)).1 h g
+  (mem_smoothIndSubmodule_iff.mp
+      (compactSmoothIndSubmodule_le_smoothIndSubmodule H σ f.property)).1 h g
 
 /-- Postcomposition with an `H`-equivariant linear map `φ : W → W'` preserves
 `smoothIndSubmodule`. -/
@@ -160,7 +162,8 @@ by right translation `(x • f) g = f (g * x)`. -/
 @[expose] def smoothInd (H : Subgroup G) (σ : Representation k H W) :
     Representation k G (smoothIndSubmodule H σ) where
   toFun x :=
-    { toFun f := ⟨fun g ↦ (f : G → W) (g * x), rightTranslate_mem_smoothIndSubmodule H σ x f.2⟩
+    { toFun f := ⟨fun g ↦ (f : G →
+        W) (g * x), rightTranslate_mem_smoothIndSubmodule H σ x f.property⟩
       map_add' _ _ := Subtype.ext rfl
       map_smul' _ _ := Subtype.ext rfl }
   map_one' := by ext f g; exact congrArg (f : G → W) (mul_one g)
@@ -194,7 +197,7 @@ theorem rightTranslate_mem_compactSmoothIndSubmodule (H : Subgroup G) (σ : Repr
     Representation k G (compactSmoothIndSubmodule H σ) where
   toFun x :=
     { toFun f := ⟨fun g ↦ (f : G → W) (g * x),
-        rightTranslate_mem_compactSmoothIndSubmodule H σ x f.2⟩
+        rightTranslate_mem_compactSmoothIndSubmodule H σ x f.property⟩
       map_add' _ _ := Subtype.ext rfl
       map_smul' _ _ := Subtype.ext rfl }
   map_one' := by ext f g; exact congrArg (f : G → W) (mul_one g)
@@ -235,9 +238,10 @@ theorem compactSmoothIndInclusion_injective (H : Subgroup G) (σ : Representatio
 
 /-- For every subgroup `H` and `H`-representation `σ`, `smoothInd H σ` is smooth. -/
 theorem isSmooth_smoothInd (H : Subgroup G) (σ : Representation k H W) :
-    (smoothInd H σ).IsSmooth := isSmooth_iff.mpr fun f ↦
-  let ⟨_, U, hR⟩ := mem_smoothIndSubmodule_iff.mp f.2
-  ⟨U, fun u hu ↦ Subtype.ext (funext (hR u hu))⟩
+    (smoothInd H σ).IsSmooth :=
+  isSmooth_iff_exists_openSubgroup.mpr fun f ↦
+    let ⟨_, U, hR⟩ := mem_smoothIndSubmodule_iff.mp f.property
+    ⟨U, fun u hu ↦ mem_stabilizer.mpr (Subtype.ext (funext (hR u hu)))⟩
 
 /-- For every subgroup `H` and `H`-representation `σ`, `compactSmoothInd H σ` is smooth. -/
 theorem isSmooth_compactSmoothInd (H : Subgroup G) (σ : Representation k H W) :
@@ -250,7 +254,7 @@ theorem isSmooth_compactSmoothInd (H : Subgroup G) (σ : Representation k H W) :
     {σ' : Representation k H W'} (φ : IntertwiningMap σ σ') :
     IntertwiningMap (smoothInd H σ) (smoothInd H σ') where
   toLinearMap :=
-    { toFun f := ⟨fun g ↦ φ ((f : G → W) g), comp_mem_smoothIndSubmodule φ f.2⟩
+    { toFun f := ⟨fun g ↦ φ ((f : G → W) g), comp_mem_smoothIndSubmodule φ f.property⟩
       map_add' f₁ f₂ := Subtype.ext (funext fun g ↦ map_add φ ((f₁ : G → W) g) ((f₂ : G → W) g))
       map_smul' c f := Subtype.ext (funext fun g ↦ map_smul φ c ((f : G → W) g)) }
   isIntertwining' _ := by ext _ _; rfl
@@ -284,7 +288,7 @@ theorem IntertwiningMap.smoothIndMap_comp {H : Subgroup G} {σ : Representation 
     {σ' : Representation k H W'} (φ : IntertwiningMap σ σ') :
     IntertwiningMap (compactSmoothInd H σ) (compactSmoothInd H σ') where
   toLinearMap :=
-    { toFun f := ⟨fun g ↦ φ ((f : G → W) g), comp_mem_compactSmoothIndSubmodule φ f.2⟩
+    { toFun f := ⟨fun g ↦ φ ((f : G → W) g), comp_mem_compactSmoothIndSubmodule φ f.property⟩
       map_add' f₁ f₂ := Subtype.ext (funext fun g ↦ map_add φ ((f₁ : G → W) g) ((f₂ : G → W) g))
       map_smul' c f := Subtype.ext (funext fun g ↦ map_smul φ c ((f : G → W) g)) }
   isIntertwining' _ := by ext _ _; rfl
@@ -414,12 +418,12 @@ evaluation at `1 : G` defines a `k`-linear isomorphism between `G`-equivariant m
   let bwd : IntertwiningMap (ρ.comp H.subtype) σ → IntertwiningMap ρ (smoothInd H σ) := fun ψ ↦
     { toLinearMap :=
         { toFun v := ⟨fun g ↦ ψ (ρ g v), by
-            obtain ⟨U, hU⟩ := isSmooth_iff.mp hρ v
-            refine ⟨fun h g ↦ ?_, U, fun u hu g ↦ ?_⟩
+            refine ⟨fun h g ↦ ?_, ⟨ρ.stabilizer v, hρ.isOpen_stabilizer v⟩, fun u hu g ↦ ?_⟩
             · change ψ (ρ ((h : G) * g) v) = σ h (ψ (ρ g v))
               rw [map_mul, mul_apply_eq_comp]
               exact IntertwiningMap.isIntertwining (ρ.comp H.subtype) σ ψ h (ρ g v)
-            · change ψ (ρ (g * u) v) = ψ (ρ g v); rw [map_mul, mul_apply_eq_comp, hU u hu]⟩
+            · change ψ (ρ (g * u) v) = ψ (ρ g v)
+              rw [map_mul, mul_apply_eq_comp, mem_stabilizer.mp hu]⟩
           map_add' v₁ v₂ := Subtype.ext (funext fun g ↦ by
             change ψ (ρ g (v₁ + v₂)) = ψ (ρ g v₁) + ψ (ρ g v₂); rw [map_add, map_add])
           map_smul' c v := Subtype.ext (funext fun g ↦ by

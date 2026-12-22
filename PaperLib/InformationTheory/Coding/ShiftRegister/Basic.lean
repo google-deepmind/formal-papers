@@ -56,6 +56,8 @@ complexity growth bound.
   doi:10.1017/CBO9780511842672.
 * H. Xiong, L. Qu, and C. Li, *A new method to compute the 2-adic complexity of binary sequences*,
   IEEE Trans. Inform. Theory **60** (2014), 2399–2406, doi:10.1109/TIT.2014.2304451.
+* Z. Chen, A. Winterhof, *Probabilistic results on the $2$-adic complexity*, arXiv:2501.16785
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

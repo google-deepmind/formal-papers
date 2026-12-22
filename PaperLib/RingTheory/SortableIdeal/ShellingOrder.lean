@@ -15,6 +15,11 @@ intersection property (`Finsupp.IsSortableExpFinset.exists_shelling_maximal_cliq
 ## Main declarations
 
 - `Finsupp.IsSortableExpFinset.exists_shelling_maximal_cliques`
+
+## References
+
+* Guangjun Zhu, Yakun Zhao, Yijun Cui, *Freiman $t$-spread principal Borel ideals*,
+  arXiv:2107.05435 (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -46,37 +51,37 @@ private def spanRat (B : Finset (Fin n →₀ ℕ)) : Submodule ℚ (Fin n → �
   Submodule.span ℚ (expRat '' (B : Set (Fin n →₀ ℕ)))
 
 private def vecSpan {B : Finset (Fin n →₀ ℕ)} (u : ↥B) : ↥(spanRat B) :=
-  ⟨expRat u.1, Submodule.subset_span ⟨u.1, u.2, rfl⟩⟩
+  ⟨expRat u.val, Submodule.subset_span ⟨u.val, u.property, rfl⟩⟩
 
 private lemma sum_support_smul_eq_univ {B : Finset (Fin n →₀ ℕ)} (a : ↥B →₀ ℕ) :
-    (∑ b ∈ a.support, a b • b.1) = ∑ b : ↥B, a b • b.1 :=
+    (∑ b ∈ a.support, a b • b.val) = ∑ b : ↥B, a b • b.val :=
   Finset.sum_subset (Finset.subset_univ _) fun b _ hb ↦ by
     rw [Finsupp.notMem_support_iff.mp hb, zero_smul]
 
 private lemma sum_support_weight_eq_univ (d : ℕ) {B : Finset (Fin n →₀ ℕ)} (a : ↥B →₀ ℕ) :
-    (∑ b ∈ a.support, a b * sortQuadWeight n d b.1) = ∑ b : ↥B, a b * sortQuadWeight n d b.1 :=
+    (∑ b ∈ a.support, a b * sortQuadWeight n d b.val) = ∑ b : ↥B, a b * sortQuadWeight n d b.val :=
   Finset.sum_subset (Finset.subset_univ _) fun b _ hb ↦ by
     rw [Finsupp.notMem_support_iff.mp hb, zero_mul]
 
 private lemma linearIndependent_vecSpan_of_isClique (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F : Finset ↥B}
     (hF : (sortedExpGraph B).IsClique (F : Set ↥B)) :
-    LinearIndependent ℚ (fun u : ↥F ↦ vecSpan u.1) :=
+    LinearIndependent ℚ (fun u : ↥F ↦ vecSpan u.val) :=
   LinearIndependent.of_comp (spanRat B).subtype (linearIndependent_coe_rat_of_isClique
     (pos_of_isSortableExpFinset_nonempty hd hB hBne) hd hB.1 hF)
 
 private lemma span_vecSpan_eq_top_of_maximal_isClique (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) {F : Finset ↥B}
     (hF : Maximal (sortedExpGraph B).IsClique (F : Set ↥B)) :
-    ⊤ ≤ Submodule.span ℚ (Set.range fun u : ↥F ↦ vecSpan u.1) := by
+    ⊤ ≤ Submodule.span ℚ (Set.range fun u : ↥F ↦ vecSpan u.val) := by
   rw [top_le_iff, eq_top_iff]; rintro ⟨v, hv⟩ _
-  have hspan_eq : Submodule.span ℚ ((fun u : ↥B ↦ expRat u.1) '' (F : Set ↥B)) = spanRat B :=
+  have hspan_eq : Submodule.span ℚ ((fun u : ↥B ↦ expRat u.val) '' (F : Set ↥B)) = spanRat B :=
     hB.span_coe_rat_eq_of_maximal_isClique hd hF
-  have hvC : v ∈ Submodule.span ℚ ((fun u : ↥B ↦ expRat u.1) '' (F : Set ↥B)) :=
+  have hvC : v ∈ Submodule.span ℚ ((fun u : ↥B ↦ expRat u.val) '' (F : Set ↥B)) :=
     hspan_eq.symm ▸ hv
-  suffices ∀ z (hz : z ∈ Submodule.span ℚ ((fun u : ↥B ↦ expRat u.1) '' (F : Set ↥B))),
+  suffices ∀ z (hz : z ∈ Submodule.span ℚ ((fun u : ↥B ↦ expRat u.val) '' (F : Set ↥B))),
       (⟨z, hspan_eq.le hz⟩ : ↥(spanRat B)) ∈
-        Submodule.span ℚ (Set.range fun u : ↥F ↦ vecSpan u.1) from this v hvC
+        Submodule.span ℚ (Set.range fun u : ↥F ↦ vecSpan u.val) from this v hvC
   intro z hz; induction hz using Submodule.span_induction with
   | mem _ hw => obtain ⟨u, huF, rfl⟩ := hw; exact Submodule.subset_span ⟨⟨u, huF⟩, rfl⟩
   | zero => exact Submodule.zero_mem _
@@ -92,7 +97,7 @@ private noncomputable def maxCliqueBasis (hd : 1 ≤ d) {B : Finset (Fin n →�
 private lemma maxCliqueBasis_apply (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F : Finset ↥B}
     (hF : Maximal (sortedExpGraph B).IsClique (F : Set ↥B)) (u : ↥F) :
-    maxCliqueBasis hd hB hBne hF u = vecSpan u.1 := Module.Basis.mk_apply _ _ u
+    maxCliqueBasis hd hB hBne hF u = vecSpan u.val := Module.Basis.mk_apply _ _ u
 
 private lemma maxCliqueBasis_coord_congr (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F₁ F₂ : Finset ↥B}
@@ -100,24 +105,24 @@ private lemma maxCliqueBasis_coord_congr (hd : 1 ≤ d) {B : Finset (Fin n →�
     (hF₂ : Maximal (sortedExpGraph B).IsClique (F₂ : Set ↥B)) (heq : F₁ = F₂) (u : ↥F₁)
     (z : ↥(spanRat B)) :
     (maxCliqueBasis hd hB hBne hF₁).coord u z =
-      (maxCliqueBasis hd hB hBne hF₂).coord ⟨u.1, heq ▸ u.2⟩ z := by subst heq; rfl
+      (maxCliqueBasis hd hB hBne hF₂).coord ⟨u.val, heq ▸ u.property⟩ z := by subst heq; rfl
 
 private noncomputable def heightMap (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F : Finset ↥B}
     (hF : Maximal (sortedExpGraph B).IsClique (F : Set ↥B)) : ↥(spanRat B) →ₗ[ℚ] ℚ :=
-  ∑ u : ↥F, (sortQuadWeight n d u.1.1 : ℚ) • (maxCliqueBasis hd hB hBne hF).coord u
+  ∑ u : ↥F, (sortQuadWeight n d u.val.val : ℚ) • (maxCliqueBasis hd hB hBne hF).coord u
 
 private lemma heightMap_apply (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F : Finset ↥B}
     (hF : Maximal (sortedExpGraph B).IsClique (F : Set ↥B)) (z : ↥(spanRat B)) :
     heightMap hd hB hBne hF z =
-      ∑ u : ↥F, (sortQuadWeight n d u.1.1 : ℚ) * (maxCliqueBasis hd hB hBne hF).coord u z := by
+      ∑ u : ↥F, (sortQuadWeight n d u.val.val : ℚ) * (maxCliqueBasis hd hB hBne hF).coord u z := by
   simp [heightMap, LinearMap.sum_apply]
 
 private lemma heightMap_vecSpan_mem (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F : Finset ↥B}
     (hF : Maximal (sortedExpGraph B).IsClique (F : Set ↥B)) (u : ↥F) :
-    heightMap hd hB hBne hF (vecSpan u.1) = (sortQuadWeight n d u.1.1 : ℚ) := by
+    heightMap hd hB hBne hF (vecSpan u.val) = (sortQuadWeight n d u.val.val : ℚ) := by
   rw [heightMap_apply, ← maxCliqueBasis_apply hd hB hBne hF u]
   rw [Finset.sum_eq_single u (fun _ _ hvu ↦ by simp [Module.Basis.coord_apply, hvu.symm])
     (fun hnot ↦ absurd (Finset.mem_univ u) hnot)]
@@ -137,20 +142,20 @@ private lemma rat_clear_denom {ι : Type*} [Finite ι] (c : ι → ℚ) :
 
 private lemma sum_single_expRat_eq {B : Finset (Fin n →₀ ℕ)} {ι : Type*} [Fintype ι]
     (f : ι → ↥B) (g : ι → ℕ) :
-    ∑ b : ↥B, expRat ((∑ i : ι, Finsupp.single (f i) (g i)) b • b.1) =
-      ∑ i : ι, (g i : ℚ) • expRat (f i).1 := by
+    ∑ b : ↥B, expRat ((∑ i : ι, Finsupp.single (f i) (g i)) b • b.val) =
+      ∑ i : ι, (g i : ℚ) • expRat (f i).val := by
   classical
-  simp_rw [expRat_nsmul, Finset.sum_apply', Nat.cast_sum, Finset.sum_smul]
+  simp_rw [expRat_nsmul, sum_apply, Nat.cast_sum, Finset.sum_smul]
   rw [Finset.sum_comm]; refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Fintype.sum_eq_single (f i) (fun _ hb ↦ by simp [hb.symm])]; simp
 
 private lemma heightMap_lt_of_notMem (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F : Finset ↥B}
     (hF : Maximal (sortedExpGraph B).IsClique (F : Set ↥B)) {β : ↥B} (hβ : β ∉ F) :
-    heightMap hd hB hBne hF (vecSpan β) < (sortQuadWeight n d β.1 : ℚ) := by
+    heightMap hd hB hBne hF (vecSpan β) < (sortQuadWeight n d β.val : ℚ) := by
   classical
   let c : ↥F → ℚ := fun u ↦ (maxCliqueBasis hd hB hBne hF).coord u (vecSpan β)
-  have hrepr : vecSpan β = ∑ u : ↥F, c u • vecSpan u.1 := by
+  have hrepr : vecSpan β = ∑ u : ↥F, c u • vecSpan u.val := by
     simpa [c, maxCliqueBasis_apply] using ((maxCliqueBasis hd hB hBne hF).sum_repr (vecSpan β)).symm
   obtain ⟨D, z, hD_pos, hz⟩ := rat_clear_denom c
   let L : ℕ := (∑ u : ↥F, (z u).natAbs) + 1
@@ -167,64 +172,66 @@ private lemma heightMap_lt_of_notMem (hd : 1 ≤ d) {B : Finset (Fin n →₀ �
     exact (by exact_mod_cast Int.toNat_of_nonneg hzu_ge : (m u : ℚ) = (L : ℚ) + z u).trans
       (by rw [hz u])
   let abad : ↥B →₀ ℕ := Finsupp.single β D + ∑ u ∈ F, Finsupp.single u L
-  let agood : ↥B →₀ ℕ := ∑ u : ↥F, Finsupp.single u.1 (m u)
+  let agood : ↥B →₀ ℕ := ∑ u : ↥F, Finsupp.single u.val (m u)
   have hnot_cl : ¬ (sortedExpGraph B).IsClique (abad.support : Set ↥B) := fun hcl ↦ by
     have hF_sub : (F : Set ↥B) ⊆ (abad.support : Set ↥B) := fun u hu ↦ by
       rw [Finset.mem_coe, Finsupp.mem_support_iff]
-      simp only [abad, Finsupp.add_apply, Finset.sum_apply', Finsupp.single_apply]
-      rw [Finset.sum_eq_single u (fun _ _ hyu ↦ ite_eq_right hyu) (fun h ↦ absurd hu h),
+      simp only [abad, add_apply, sum_apply, Finsupp.single_apply]
+      rw [Finset.sum_eq_single u (fun _ _ hyu ↦ ite_eq_right hyu.symm) (fun h ↦ absurd hu h),
         ite_eq_left rfl]; omega
     exact hβ (hF.2 hcl hF_sub (by rw [Finset.mem_coe, Finsupp.mem_support_iff]; simp [abad]; omega))
   have hgood_cl : (sortedExpGraph B).IsClique (agood.support : Set ↥B) := hF.1.subset fun x hx ↦ by
     rw [Finset.mem_coe, Finsupp.mem_support_iff] at hx; by_contra hxF; apply hx
-    simp only [agood, Finset.sum_apply', Finsupp.single_apply]
-    exact Finset.sum_eq_zero fun u _ ↦ ite_eq_right fun (hux : u.1 = x) ↦ hxF (hux ▸ u.2)
-  have hsum_eq : (∑ b ∈ agood.support, agood b • b.1) = ∑ b ∈ abad.support, abad b • b.1 := by
+    simp only [agood, sum_apply, Finsupp.single_apply]
+    exact Finset.sum_eq_zero fun u _ ↦
+      ite_eq_right fun (hxu : x = u.val) ↦ hxF (hxu.symm ▸ u.property)
+  have hsum_eq : (∑ b ∈ agood.support, agood b • b.val) = ∑ b ∈ abad.support, abad b • b.val := by
     rw [sum_support_smul_eq_univ, sum_support_smul_eq_univ]; apply expRat_injective
     rw [expRat_sum, expRat_sum]
-    have hgood_rat := sum_single_expRat_eq (B := B) (fun u : ↥F ↦ u.1) m
-    have hbad_rat : ∑ b : ↥B, expRat (abad b • b.1) =
-        (D : ℚ) • expRat β.1 + ∑ u : ↥F, (L : ℚ) • expRat u.1.1 := by
-      simp_rw [expRat_nsmul, abad, Finsupp.add_apply, Nat.cast_add, add_smul,
+    have hgood_rat := sum_single_expRat_eq (B := B) (fun u : ↥F ↦ u.val) m
+    have hbad_rat : ∑ b : ↥B, expRat (abad b • b.val) =
+        (D : ℚ) • expRat β.val + ∑ u : ↥F, (L : ℚ) • expRat u.val.val := by
+      simp_rw [expRat_nsmul, abad, add_apply, Nat.cast_add, add_smul,
         Finset.sum_add_distrib]
       congr 1
       · rw [Fintype.sum_eq_single β (fun _ hb ↦ by simp [hb.symm])]; simp
-      · simp_rw [Finset.sum_apply', Nat.cast_sum, Finset.sum_smul]
+      · simp_rw [sum_apply, Nat.cast_sum, Finset.sum_smul]
         rw [Finset.sum_comm, ← Finset.sum_attach F]
         exact Finset.sum_congr rfl fun u _ ↦ by
-          rw [Fintype.sum_eq_single u.1 (fun _ hbu ↦ by simp [hbu.symm])]; simp
+          rw [Fintype.sum_eq_single u.val (fun _ hbu ↦ by simp [hbu.symm])]; simp
     rw [hgood_rat, hbad_rat]; simp_rw [hm_cast, add_smul, Finset.sum_add_distrib]; rw [add_comm]
     congr 1; simp_rw [mul_smul, ← Finset.smul_sum]
     simpa [Submodule.coe_sum, Submodule.coe_smul, vecSpan] using
       congrArg ((D : ℚ) • ·) (congrArg Subtype.val hrepr).symm
   have hagood_eq := eq_of_isClique_of_sum_smul_eq hd hB.1 hgood_cl
     (hB.isClique_support_cliqueSort abad) (hsum_eq.trans (sum_smul_cliqueSort d abad).symm)
-  have hw_lt : ((∑ b : ↥B, agood b * sortQuadWeight n d b.1 : ℕ) : ℚ) <
-      ((∑ b : ↥B, abad b * sortQuadWeight n d b.1 : ℕ) : ℚ) := by
+  have hw_lt : ((∑ b : ↥B, agood b * sortQuadWeight n d b.val : ℕ) : ℚ) <
+      ((∑ b : ↥B, abad b * sortQuadWeight n d b.val : ℕ) : ℚ) := by
     exact_mod_cast (by
       rw [← sum_support_weight_eq_univ, ← sum_support_weight_eq_univ, hagood_eq]
       exact hB.sum_sortQuadWeight_cliqueSort_lt_of_not_isClique hnot_cl)
-  have hgood_w : ((∑ b : ↥B, agood b * sortQuadWeight n d b.1 : ℕ) : ℚ) =
-      (∑ u : ↥F, (L : ℚ) * (sortQuadWeight n d u.1.1 : ℚ)) +
+  have hgood_w : ((∑ b : ↥B, agood b * sortQuadWeight n d b.val : ℕ) : ℚ) =
+      (∑ u : ↥F, (L : ℚ) * (sortQuadWeight n d u.val.val : ℚ)) +
         (D : ℚ) * heightMap hd hB hBne hF (vecSpan β) := by
-    push_cast; simp_rw [agood, Finset.sum_apply', Nat.cast_sum, Finset.sum_mul]
+    push_cast; simp_rw [agood, sum_apply, Nat.cast_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
-    have h1 : (∑ x : ↥F, ∑ y : ↥B, ((Finsupp.single x.1 (m x)) y : ℚ) *
-        (sortQuadWeight n d y.1 : ℚ)) = ∑ u : ↥F, (m u : ℚ) * (sortQuadWeight n d u.1.1 : ℚ) :=
+    have h1 : (∑ x : ↥F, ∑ y : ↥B, ((Finsupp.single x.val (m x)) y : ℚ) *
+        (sortQuadWeight n d y.val : ℚ)) =
+            ∑ u : ↥F, (m u : ℚ) * (sortQuadWeight n d u.val.val : ℚ) :=
       Finset.sum_congr rfl fun u _ ↦ by
-        rw [Fintype.sum_eq_single u.1 (fun _ hbu ↦ by simp [hbu.symm])]; simp
+        rw [Fintype.sum_eq_single u.val (fun _ hbu ↦ by simp [hbu.symm])]; simp
     rw [h1]; simp_rw [hm_cast, add_mul, Finset.sum_add_distrib, heightMap_apply, Finset.mul_sum]
     congr 1; exact Finset.sum_congr rfl fun u _ ↦ by dsimp [c]; ring
-  have hbad_w : ((∑ b : ↥B, abad b * sortQuadWeight n d b.1 : ℕ) : ℚ) =
-      (D : ℚ) * (sortQuadWeight n d β.1 : ℚ) +
-        ∑ u : ↥F, (L : ℚ) * (sortQuadWeight n d u.1.1 : ℚ) := by
-    push_cast; simp_rw [abad, Finsupp.add_apply, Nat.cast_add, add_mul, Finset.sum_add_distrib]
+  have hbad_w : ((∑ b : ↥B, abad b * sortQuadWeight n d b.val : ℕ) : ℚ) =
+      (D : ℚ) * (sortQuadWeight n d β.val : ℚ) +
+        ∑ u : ↥F, (L : ℚ) * (sortQuadWeight n d u.val.val : ℚ) := by
+    push_cast; simp_rw [abad, add_apply, Nat.cast_add, add_mul, Finset.sum_add_distrib]
     congr 1
     · rw [Fintype.sum_eq_single β (fun _ hb ↦ by simp [hb.symm])]; simp
-    · simp_rw [Finset.sum_apply', Nat.cast_sum, Finset.sum_mul]
+    · simp_rw [sum_apply, Nat.cast_sum, Finset.sum_mul]
       rw [Finset.sum_comm, ← Finset.sum_attach F]
       exact Finset.sum_congr rfl fun u _ ↦ by
-        rw [Fintype.sum_eq_single u.1 (fun _ hbu ↦ by simp [hbu.symm])]; simp
+        rw [Fintype.sum_eq_single u.val (fun _ hbu ↦ by simp [hbu.symm])]; simp
   rw [hgood_w, hbad_w] at hw_lt
   have hD_rat : (0 : ℚ) < D := by exact_mod_cast hD_pos
   nlinarith
@@ -232,7 +239,7 @@ private lemma heightMap_lt_of_notMem (hd : 1 ≤ d) {B : Finset (Fin n →₀ �
 private lemma heightMap_le (hd : 1 ≤ d) {B : Finset (Fin n →₀ ℕ)}
     (hB : IsSortableExpFinset d B) (hBne : B.Nonempty) {F : Finset ↥B}
     (hF : Maximal (sortedExpGraph B).IsClique (F : Set ↥B)) (β : ↥B) :
-    heightMap hd hB hBne hF (vecSpan β) ≤ (sortQuadWeight n d β.1 : ℚ) := by
+    heightMap hd hB hBne hF (vecSpan β) ≤ (sortQuadWeight n d β.val : ℚ) := by
   by_cases hβ : β ∈ F
   · exact (heightMap_vecSpan_mem hd hB hBne hF ⟨β, hβ⟩).le
   · exact (heightMap_lt_of_notMem hd hB hBne hF hβ).le
@@ -256,34 +263,34 @@ private lemma exists_maximal_isClique_nonneg_coord (hd : 1 ≤ d) {B : Finset (F
   refine ⟨F, hF, fun u ↦ ?_⟩
   have hsum := sum_smul_cliqueSort d a; rw [sum_support_smul_eq_univ a] at hsum
   have hrat := congrArg expRat hsum; rw [expRat_sum, expRat_sum] at hrat
-  have ha_rat : ∑ b : ↥B, expRat (a b • b.1) = ∑ b : ↥B, ((D : ℚ) * v b) • expRat b.1 :=
+  have ha_rat : ∑ b : ↥B, expRat (a b • b.val) = ∑ b : ↥B, ((D : ℚ) * v b) • expRat b.val :=
     Finset.sum_congr rfl fun b _ ↦ by
       rw [expRat_nsmul, ← hk_cast b]; congr 2
-      simp only [a, Finset.sum_apply', Finsupp.single_apply]
-      rw [Fintype.sum_eq_single b (fun _ hcb ↦ ite_eq_right hcb), ite_eq_left rfl]
-  have haStar_rat : ∑ b ∈ aStar.support, expRat (aStar b • b.1) =
-      ∑ w : ↥F, (aStar w.1 : ℚ) • expRat w.1.1 := by
+      simp only [a, sum_apply, Finsupp.single_apply]
+      rw [Fintype.sum_eq_single b (fun _ hcb ↦ ite_eq_right hcb.symm), ite_eq_left rfl]
+  have haStar_rat : ∑ b ∈ aStar.support, expRat (aStar b • b.val) =
+      ∑ w : ↥F, (aStar w.val : ℚ) • expRat w.val.val := by
     simp_rw [expRat_nsmul]
-    rw [Finset.univ_eq_attach, Finset.sum_attach F (fun b ↦ (aStar b : ℚ) • expRat b.1)]
+    rw [Finset.univ_eq_attach, Finset.sum_attach F (fun b ↦ (aStar b : ℚ) • expRat b.val)]
     refine Finset.sum_subset (fun b hb ↦ hsubF hb) fun b _ hbnot ↦ by
       rw [Finsupp.notMem_support_iff.mp hbnot, Nat.cast_zero, zero_smul]
   rw [ha_rat, haStar_rat] at hrat
   have hspan_eq : ∑ b : ↥B, v b • vecSpan b =
-      ∑ w : ↥F, ((aStar w.1 : ℚ) / (D : ℚ)) • maxCliqueBasis hd hB hBne hF w := by
+      ∑ w : ↥F, ((aStar w.val : ℚ) / (D : ℚ)) • maxCliqueBasis hd hB hBne hF w := by
     ext i
     simp only [maxCliqueBasis_apply, Submodule.coe_sum, Submodule.coe_smul, vecSpan,
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, div_eq_mul_inv]
     have hi := congrFun hrat i; simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] at hi
     have hD_ne : (D : ℚ) ≠ 0 := hD_rat.ne'
-    calc ∑ x : ↥B, v x * expRat x.1 i
-        = (D : ℚ)⁻¹ * ∑ x : ↥B, ((D : ℚ) * v x) * expRat x.1 i := by
+    calc ∑ x : ↥B, v x * expRat x.val i
+        = (D : ℚ)⁻¹ * ∑ x : ↥B, ((D : ℚ) * v x) * expRat x.val i := by
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun x _ ↦ by
             symm
-            calc (D : ℚ)⁻¹ * (((D : ℚ) * v x) * expRat x.1 i)
-                = ((D : ℚ)⁻¹ * (D : ℚ)) * (v x * expRat x.1 i) := by ring
-              _ = v x * expRat x.1 i := by rw [inv_mul_cancel₀ hD_ne, one_mul]
-      _ = (D : ℚ)⁻¹ * ∑ w : ↥F, (aStar w.1 : ℚ) * expRat w.1.1 i := by rw [hi]
-      _ = ∑ w : ↥F, (aStar w.1 : ℚ) * (D : ℚ)⁻¹ * expRat w.1.1 i := by
+            calc (D : ℚ)⁻¹ * (((D : ℚ) * v x) * expRat x.val i)
+                = ((D : ℚ)⁻¹ * (D : ℚ)) * (v x * expRat x.val i) := by ring
+              _ = v x * expRat x.val i := by rw [inv_mul_cancel₀ hD_ne, one_mul]
+      _ = (D : ℚ)⁻¹ * ∑ w : ↥F, (aStar w.val : ℚ) * expRat w.val.val i := by rw [hi]
+      _ = ∑ w : ↥F, (aStar w.val : ℚ) * (D : ℚ)⁻¹ * expRat w.val.val i := by
           rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun w _ ↦ by ring
   rw [hspan_eq, map_sum, Finset.sum_eq_single u
     (fun _ _ hwu ↦ by simp [Module.Basis.coord_apply, hwu.symm])
@@ -297,8 +304,8 @@ private lemma subset_of_isClique_rat_nonneg_repr (hd : 1 ≤ d) {B : Finset (Fin
     (hF₁ : (sortedExpGraph B).IsClique (F₁ : Set ↥B))
     (hF₂ : (sortedExpGraph B).IsClique (F₂ : Set ↥B))
     (c₁ : ↥F₁ → ℚ) (c₂ : ↥F₂ → ℚ) (hc₁ : ∀ u, 0 ≤ c₁ u) (hc₂ : ∀ w, 0 ≤ c₂ w)
-    (hsum : ∑ u : ↥F₁, c₁ u • vecSpan u.1 = ∑ w : ↥F₂, c₂ w • vecSpan w.1) :
-    ∀ u : ↥F₁, 0 < c₁ u → u.1 ∈ F₂ := by
+    (hsum : ∑ u : ↥F₁, c₁ u • vecSpan u.val = ∑ w : ↥F₂, c₂ w • vecSpan w.val) :
+    ∀ u : ↥F₁, 0 < c₁ u → u.val ∈ F₂ := by
   classical
   let both : ↥F₁ ⊕ ↥F₂ → ℚ := Sum.elim c₁ c₂
   obtain ⟨D, z, hD_pos, hz⟩ := rat_clear_denom both
@@ -317,34 +324,36 @@ private lemma subset_of_isClique_rat_nonneg_repr (hd : 1 ≤ d) {B : Finset (Fin
       exact_mod_cast this
     exact (by exact_mod_cast Int.toNat_of_nonneg hnn : (k₂ w : ℚ) = z (.inr w)).trans
       (hz (.inr w)).symm
-  let a₁ : ↥B →₀ ℕ := ∑ u : ↥F₁, Finsupp.single u.1 (k₁ u)
-  let a₂ : ↥B →₀ ℕ := ∑ w : ↥F₂, Finsupp.single w.1 (k₂ w)
+  let a₁ : ↥B →₀ ℕ := ∑ u : ↥F₁, Finsupp.single u.val (k₁ u)
+  let a₂ : ↥B →₀ ℕ := ∑ w : ↥F₂, Finsupp.single w.val (k₂ w)
   have ha₁_sub : a₁.support ⊆ F₁ := fun x hx ↦ by
     rw [Finsupp.mem_support_iff] at hx; by_contra hxF; apply hx
-    simp only [a₁, Finset.sum_apply', Finsupp.single_apply]
-    exact Finset.sum_eq_zero fun u _ ↦ ite_eq_right fun (hux : u.1 = x) ↦ hxF (hux ▸ u.2)
+    simp only [a₁, sum_apply, Finsupp.single_apply]
+    exact Finset.sum_eq_zero fun u _ ↦
+      ite_eq_right fun (hxu : x = u.val) ↦ hxF (hxu.symm ▸ u.property)
   have ha₂_sub : a₂.support ⊆ F₂ := fun x hx ↦ by
     rw [Finsupp.mem_support_iff] at hx; by_contra hxF; apply hx
-    simp only [a₂, Finset.sum_apply', Finsupp.single_apply]
-    exact Finset.sum_eq_zero fun w _ ↦ ite_eq_right fun (hwx : w.1 = x) ↦ hxF (hwx ▸ w.2)
+    simp only [a₂, sum_apply, Finsupp.single_apply]
+    exact Finset.sum_eq_zero fun w _ ↦
+      ite_eq_right fun (hxw : x = w.val) ↦ hxF (hxw.symm ▸ w.property)
   have ha_eq : a₁ = a₂ := eq_of_isClique_of_sum_smul_eq hd hB.1
     (hF₁.subset (Finset.coe_subset.mpr ha₁_sub)) (hF₂.subset (Finset.coe_subset.mpr ha₂_sub)) <| by
     rw [sum_support_smul_eq_univ, sum_support_smul_eq_univ]; apply expRat_injective
-    rw [expRat_sum, expRat_sum, sum_single_expRat_eq (fun u : ↥F₁ ↦ u.1) k₁,
-      sum_single_expRat_eq (fun w : ↥F₂ ↦ w.1) k₂]
+    rw [expRat_sum, expRat_sum, sum_single_expRat_eq (fun u : ↥F₁ ↦ u.val) k₁,
+      sum_single_expRat_eq (fun w : ↥F₂ ↦ w.val) k₂]
     simp_rw [hk₁, hk₂, mul_smul, ← Finset.smul_sum]
-    have hval := congrArg (fun z : ↥(spanRat B) ↦ (D : ℚ) • z.1) hsum
+    have hval := congrArg (fun z : ↥(spanRat B) ↦ (D : ℚ) • z.val) hsum
     simpa [Submodule.coe_sum, Submodule.coe_smul, vecSpan] using hval
   intro u hu_pos
-  have ha₁_pos : a₁ u.1 ≠ 0 := by
+  have ha₁_pos : a₁ u.val ≠ 0 := by
     have hk_pos : (0 : ℚ) < k₁ u := by rw [hk₁]; exact mul_pos hD_rat hu_pos
     have hge : 1 ≤ k₁ u := by
       have h1 : (0 : ℚ) < (k₁ u : ℚ) := hk_pos
       have h2 : 0 < k₁ u := by exact_mod_cast h1
       omega
-    have hne : a₁ u.1 = k₁ u := by
-      simp only [a₁, Finset.sum_apply', Finsupp.single_apply]
-      rw [Fintype.sum_eq_single u (fun _ hvu ↦ ite_eq_right fun h ↦ hvu (Subtype.ext h)),
+    have hne : a₁ u.val = k₁ u := by
+      simp only [a₁, sum_apply, Finsupp.single_apply]
+      rw [Fintype.sum_eq_single u (fun _ hvu ↦ ite_eq_right fun h ↦ hvu (Subtype.ext h.symm)),
         ite_eq_left rfl]
     omega
   exact ha₂_sub (Finsupp.mem_support_iff.mpr (ha_eq ▸ ha₁_pos))
@@ -355,7 +364,7 @@ private lemma exists_maximal_isClique_inter_eq_erase (hd : 1 ≤ d) {B : Finset 
     (w : ↥B → ℚ) (hw : ∀ b : ↥B, 0 ≤ w b)
     (hy₀_neg : (maxCliqueBasis hd hB hBne hF).coord y₀ (∑ b : ↥B, w b • vecSpan b) < 0) :
     ∃ F' : Finset ↥B, ∃ hF' : Maximal (sortedExpGraph B).IsClique (F' : Set ↥B),
-      F' ∩ F = F.erase y₀.1 ∧
+      F' ∩ F = F.erase y₀.val ∧
         heightMap hd hB hBne hF (∑ b : ↥B, w b • vecSpan b) <
           heightMap hd hB hBne hF' (∑ b : ↥B, w b • vecSpan b) := by
   classical
@@ -383,13 +392,13 @@ private lemma exists_maximal_isClique_inter_eq_erase (hd : 1 ≤ d) {B : Finset 
     have hM_cast : (M : ℚ) = (∑ v : ↥F, ((τStar * BF.coord v q).num.natAbs : ℚ)) + 2 := by
       dsimp [M]; push_cast; rfl
     linarith
-  let basePt : ↥(spanRat B) := vecSpan y₀.1 + ∑ u ∈ F.erase y₀.1, (M : ℚ) • vecSpan u
+  let basePt : ↥(spanRat B) := vecSpan y₀.val + ∑ u ∈ F.erase y₀.val, (M : ℚ) • vecSpan u
   let ray : ℚ → ↥(spanRat B) := fun τ ↦ basePt + τ • q
   have hcoord_base_y₀ : BF.coord y₀ basePt = 1 := by
     simp only [basePt, map_add, map_sum, map_smul, smul_eq_mul]
-    have h1 : BF.coord y₀ (vecSpan y₀.1) = 1 := by
+    have h1 : BF.coord y₀ (vecSpan y₀.val) = 1 := by
       rw [← maxCliqueBasis_apply hd hB hBne hF y₀]; simp [BF, Module.Basis.coord_apply]
-    have h2 : ∑ u ∈ F.erase y₀.1, (M : ℚ) * BF.coord y₀ (vecSpan u) = 0 :=
+    have h2 : ∑ u ∈ F.erase y₀.val, (M : ℚ) * BF.coord y₀ (vecSpan u) = 0 :=
       Finset.sum_eq_zero fun u hu ↦ by
         obtain ⟨huy, huF⟩ := Finset.mem_erase.mp hu
         have hne : (⟨u, huF⟩ : ↥F) ≠ y₀ := fun h ↦ huy (congrArg Subtype.val h)
@@ -398,10 +407,11 @@ private lemma exists_maximal_isClique_inter_eq_erase (hd : 1 ≤ d) {B : Finset 
     rw [h1, h2, add_zero]
   have hcoord_base_other {u : ↥F} (huy : u ≠ y₀) : BF.coord u basePt = M := by
     simp only [basePt, map_add, map_sum, map_smul, smul_eq_mul]
-    have h1 : BF.coord u (vecSpan y₀.1) = 0 := by
+    have h1 : BF.coord u (vecSpan y₀.val) = 0 := by
       rw [← maxCliqueBasis_apply hd hB hBne hF y₀]; simp [BF, Module.Basis.coord_apply, huy]
-    have hu_er : u.1 ∈ F.erase y₀.1 := Finset.mem_erase.mpr ⟨fun h ↦ huy (Subtype.ext h), u.2⟩
-    rw [h1, zero_add, Finset.sum_eq_single u.1 (fun x hx hxu ↦ ?_) (fun h ↦ absurd hu_er h)]
+    have hu_er : u.val ∈ F.erase y₀.val :=
+        Finset.mem_erase.mpr ⟨fun h ↦ huy (Subtype.ext h), u.property⟩
+    rw [h1, zero_add, Finset.sum_eq_single u.val (fun x hx hxu ↦ ?_) (fun h ↦ absurd hu_er h)]
     · rw [← maxCliqueBasis_apply hd hB hBne hF u]; simp [BF, Module.Basis.coord_apply]
     · obtain ⟨_, hxF⟩ := Finset.mem_erase.mp hx
       have hne : (⟨x, hxF⟩ : ↥F) ≠ u := fun h ↦ hxu (congrArg Subtype.val h)
@@ -413,15 +423,15 @@ private lemma exists_maximal_isClique_inter_eq_erase (hd : 1 ≤ d) {B : Finset 
       (u : ↥K), 0 ≤ (maxCliqueBasis hd hB hBne hK).coord u (ray (τStar + 1 / ((m : ℚ) + 1))) := by
     set τm := τStar + 1 / ((m : ℚ) + 1); have hτm_pos : 0 < τm := add_pos hτ_pos (by positivity)
     let vm : ↥B → ℚ := fun b ↦
-      (if b = y₀.1 then 1 else 0) + (if b ∈ F.erase y₀.1 then (M : ℚ) else 0) + τm * w b
+      (if b = y₀.val then 1 else 0) + (if b ∈ F.erase y₀.val then (M : ℚ) else 0) + τm * w b
     have hvm_nonneg (b : ↥B) : 0 ≤ vm b := add_nonneg (add_nonneg
       (by split_ifs <;> norm_num) (by split_ifs; exacts [Nat.cast_nonneg M, le_rfl]))
       (mul_nonneg hτm_pos.le (hw b))
     have hvm_sum : ∑ b : ↥B, vm b • vecSpan b = ray τm := by
       simp_rw [vm, add_smul, Finset.sum_add_distrib]; dsimp only [ray, basePt, q]; congr 1
       · congr 1
-        · rw [Fintype.sum_eq_single y₀.1 (fun b hb ↦ by simp [hb])]; simp
-        · rw [← Finset.sum_subset (Finset.subset_univ (F.erase y₀.1)) (fun _ _ hb ↦ by simp [hb])]
+        · rw [Fintype.sum_eq_single y₀.val (fun b hb ↦ by simp [hb])]; simp
+        · rw [← Finset.sum_subset (Finset.subset_univ (F.erase y₀.val)) (fun _ _ hb ↦ by simp [hb])]
           exact Finset.sum_congr rfl fun _ hb ↦ by simp [hb]
       · rw [Finset.smul_sum]; refine Finset.sum_congr rfl fun _ _ ↦ by rw [mul_smul]
     obtain ⟨K, hK, hcoord⟩ := exists_maximal_isClique_nonneg_coord hd hB hBne vm hvm_nonneg
@@ -429,7 +439,7 @@ private lemma exists_maximal_isClique_inter_eq_erase (hd : 1 ≤ d) {B : Finset 
     exact ⟨K, Finset.mem_filter.mpr ⟨Finset.mem_univ K, hK⟩, fun _ u ↦ hcoord u⟩
   choose Fm hFm_mem hFm_coord using hex_seq
   have hpig : ∃ F' ∈ 𝓜, ∀ N : ℕ, ∃ m ≥ N, Fm m = F' := by
-    by_contra! hfin; choose N_fn hN_fn using fun K : ↥𝓜 ↦ hfin K.1 K.2
+    by_contra! hfin; choose N_fn hN_fn using fun K : ↥𝓜 ↦ hfin K.val K.property
     let Mbig : ℕ := ∑ K : ↥𝓜, N_fn K; let K₀ : ↥𝓜 := ⟨Fm Mbig, hFm_mem Mbig⟩
     exact hN_fn K₀ Mbig (Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ K₀)) rfl
   obtain ⟨F', hF'_mem, hF'_inf⟩ := hpig
@@ -437,11 +447,11 @@ private lemma exists_maximal_isClique_inter_eq_erase (hd : 1 ≤ d) {B : Finset 
   have hFm_F' {m : ℕ} (hm_eq : Fm m = F') (u : ↥F') :
       0 ≤ (maxCliqueBasis hd hB hBne hF').coord u (ray (τStar + 1 / ((m : ℚ) + 1))) := by
     have hK := (Finset.mem_filter.mp (hFm_mem m)).2
-    have hc := hFm_coord m hK ⟨u.1, hm_eq.symm ▸ u.2⟩
+    have hc := hFm_coord m hK ⟨u.val, hm_eq.symm ▸ u.property⟩
     rwa [maxCliqueBasis_coord_congr hd hB hBne hK hF' hm_eq] at hc
   have hF'_ne_F : F' ≠ F := fun heq ↦ by
     obtain ⟨m, -, hm_eq⟩ := hF'_inf 0
-    have hnonneg := hFm_F' hm_eq ⟨y₀.1, heq ▸ y₀.2⟩
+    have hnonneg := hFm_F' hm_eq ⟨y₀.val, heq ▸ y₀.property⟩
     rw [maxCliqueBasis_coord_congr hd hB hBne hF' hF heq] at hnonneg
     have heval : BF.coord y₀ (ray (τStar + 1 / ((m : ℚ) + 1))) < 0 := by
       simp only [ray, map_add, map_smul, smul_eq_mul, hcoord_base_y₀]
@@ -489,37 +499,37 @@ private lemma exists_maximal_isClique_inter_eq_erase (hd : 1 ≤ d) {B : Finset 
   have hcF_nn (u : ↥F) : 0 ≤ cF u := by
     by_cases hu : u = y₀; · rw [hu, hcF_y₀]
     · linarith [hcF_pos hu]
-  have hsum_ray : ∑ u : ↥F, cF u • vecSpan u.1 = ∑ w' : ↥F', cF' w' • vecSpan w'.1 := by
-    have h1 : ∑ u : ↥F, cF u • vecSpan u.1 = ray τStar := by
+  have hsum_ray : ∑ u : ↥F, cF u • vecSpan u.val = ∑ w' : ↥F', cF' w' • vecSpan w'.val := by
+    have h1 : ∑ u : ↥F, cF u • vecSpan u.val = ray τStar := by
       simpa [cF, BF, maxCliqueBasis_apply] using BF.sum_repr (ray τStar)
-    have h2 : ∑ w' : ↥F', cF' w' • vecSpan w'.1 = ray τStar := by
+    have h2 : ∑ w' : ↥F', cF' w' • vecSpan w'.val = ray τStar := by
       simpa [cF', BF', maxCliqueBasis_apply] using BF'.sum_repr (ray τStar)
     exact h1.trans h2.symm
-  have herase_sub_F' : F.erase y₀.1 ⊆ F' := fun x hx ↦ by
+  have herase_sub_F' : F.erase y₀.val ⊆ F' := fun x hx ↦ by
     obtain ⟨hxy, hxF⟩ := Finset.mem_erase.mp hx
     exact subset_of_isClique_rat_nonneg_repr hd hB hF.1 hF'.1 cF cF' hcF_nn hcoord_F'_nonneg
       hsum_ray ⟨x, hxF⟩ (lt_of_lt_of_le zero_lt_one (hcF_pos fun h ↦ hxy (congrArg Subtype.val h)))
-  have hy₀_not_F' : y₀.1 ∉ F' := fun hy₀F' ↦ hF'_ne_F <| Finset.Subset.antisymm
-    (hF.2 hF'.1 fun x hx ↦ if hxy : x = y₀.1 then hxy ▸ hy₀F'
+  have hy₀_not_F' : y₀.val ∉ F' := fun hy₀F' ↦ hF'_ne_F <| Finset.Subset.antisymm
+    (hF.2 hF'.1 fun x hx ↦ if hxy : x = y₀.val then hxy ▸ hy₀F'
       else herase_sub_F' (Finset.mem_erase.mpr ⟨hxy, hx⟩))
-    (fun x hx ↦ if hxy : x = y₀.1 then hxy ▸ hy₀F'
+    (fun x hx ↦ if hxy : x = y₀.val then hxy ▸ hy₀F'
       else herase_sub_F' (Finset.mem_erase.mpr ⟨hxy, hx⟩))
-  have hinter_eq : F' ∩ F = F.erase y₀.1 := by
+  have hinter_eq : F' ∩ F = F.erase y₀.val := by
     ext x; simp only [Finset.mem_inter, Finset.mem_erase]
     exact ⟨fun ⟨hxF', hxF⟩ ↦ ⟨fun hxy ↦ hy₀_not_F' (hxy ▸ hxF'), hxF⟩,
       fun ⟨hxy, hxF⟩ ↦ ⟨herase_sub_F' (Finset.mem_erase.mpr ⟨hxy, hxF⟩), hxF⟩⟩
   refine ⟨F', hF', hinter_eq, ?_⟩
-  have hq_repr : q = ∑ u : ↥F, BF.coord u q • vecSpan u.1 := by
+  have hq_repr : q = ∑ u : ↥F, BF.coord u q • vecSpan u.val := by
     simpa [BF, maxCliqueBasis_apply] using (BF.sum_repr q).symm
   have hdiff : heightMap hd hB hBne hF' q - heightMap hd hB hBne hF q =
-      (heightMap hd hB hBne hF' (vecSpan y₀.1) - (sortQuadWeight n d y₀.1.1 : ℚ)) *
+      (heightMap hd hB hBne hF' (vecSpan y₀.val) - (sortQuadWeight n d y₀.val.val : ℚ)) *
         BF.coord y₀ q := by
     conv_lhs => rw [hq_repr, map_sum, map_sum, ← Finset.sum_sub_distrib]
     rw [Finset.sum_eq_single y₀ (fun u _ huy ↦ by
-        have huF' : u.1 ∈ F' :=
-          herase_sub_F' (Finset.mem_erase.mpr ⟨fun h ↦ huy (Subtype.ext h), u.2⟩)
+        have huF' : u.val ∈ F' :=
+          herase_sub_F' (Finset.mem_erase.mpr ⟨fun h ↦ huy (Subtype.ext h), u.property⟩)
         simp only [map_smul, smul_eq_mul, heightMap_vecSpan_mem hd hB hBne hF u,
-          heightMap_vecSpan_mem hd hB hBne hF' ⟨u.1, huF'⟩, sub_self])
+          heightMap_vecSpan_mem hd hB hBne hF' ⟨u.val, huF'⟩, sub_self])
       (fun h ↦ absurd (Finset.mem_univ y₀) h)]
     simp only [map_smul, smul_eq_mul, heightMap_vecSpan_mem hd hB hBne hF y₀]; ring
   have hpos_prod := mul_pos_of_neg_of_neg
@@ -539,12 +549,13 @@ private lemma exists_positive_separating_point (hd : 1 ≤ d) {B : Finset (Fin n
   let e : Fin B.card ≃ ↥B := (finCongr (Fintype.card_coe B).symm).trans (Fintype.equivFin ↥B).symm
   let polyPair (F₁ F₂ : ↥𝓜) : Polynomial ℚ :=
     ∑ i : Fin B.card, Polynomial.C
-      (heightMap hd hB hBne (Finset.mem_filter.mp F₁.2).2 (vecSpan (e i)) -
-        heightMap hd hB hBne (Finset.mem_filter.mp F₂.2).2 (vecSpan (e i))) * Polynomial.X ^ i.val
+      (heightMap hd hB hBne (Finset.mem_filter.mp F₁.property).2 (vecSpan (e i)) -
+        heightMap hd hB hBne (Finset.mem_filter.mp F₂.property).2 (vecSpan
+            (e i))) * Polynomial.X ^ i.val
   have hpoly_ne (F₁ F₂ : ↥𝓜) (hne : F₁ ≠ F₂) : polyPair F₁ F₂ ≠ 0 := by
     obtain ⟨β, hβ₂, hβ₁⟩ := Finset.not_subset.mp fun hsub ↦
       hne (Subtype.ext (Finset.Subset.antisymm
-        ((Finset.mem_filter.mp F₂.2).2.2 (Finset.mem_filter.mp F₁.2).2.1 hsub) hsub))
+        ((Finset.mem_filter.mp F₂.property).2.2 (Finset.mem_filter.mp F₁.property).2.1 hsub) hsub))
     let i₀ := e.symm β; intro h0
     have hc := congrArg (fun p : Polynomial ℚ ↦ p.coeff i₀.val) h0
     dsimp only [polyPair] at hc; rw [← Polynomial.lcoeff_apply, map_sum] at hc
@@ -552,8 +563,9 @@ private lemma exists_positive_separating_point (hd : 1 ≤ d) {B : Finset (Fin n
     rw [Finset.sum_eq_single i₀ (fun _ _ hji ↦ ite_eq_right fun hv ↦ hji (Fin.ext hv.symm))
       (fun h ↦ absurd (Finset.mem_univ i₀) h), ite_eq_left rfl, Polynomial.coeff_zero,
       Equiv.apply_symm_apply] at hc
-    have hlt := heightMap_lt_of_notMem hd hB hBne (Finset.mem_filter.mp F₁.2).2 hβ₁
-    rw [heightMap_vecSpan_mem hd hB hBne (Finset.mem_filter.mp F₂.2).2 ⟨β, hβ₂⟩] at hc; linarith
+    have hlt := heightMap_lt_of_notMem hd hB hBne (Finset.mem_filter.mp F₁.property).2 hβ₁
+    rw [heightMap_vecSpan_mem hd hB hBne
+        (Finset.mem_filter.mp F₂.property).2 ⟨β, hβ₂⟩] at hc; linarith
   let P := ∏ p ∈ (Finset.univ ×ˢ Finset.univ : Finset (↥𝓜 × ↥𝓜)).filter (fun p ↦ p.1 ≠ p.2),
     polyPair p.1 p.2
   have hP0 : P ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp ↦
@@ -577,8 +589,8 @@ private lemma exists_positive_separating_point (hd : 1 ≤ d) {B : Finset (Fin n
   simp_rw [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C,
     Polynomial.eval_pow, Polynomial.eval_X]
   have heval_eq : ∑ x : Fin B.card,
-      (heightMap hd hB hBne (Finset.mem_filter.mp m₁.2).2 (vecSpan (e x)) -
-        heightMap hd hB hBne (Finset.mem_filter.mp m₂.2).2 (vecSpan (e x))) * s ^ x.val =
+      (heightMap hd hB hBne (Finset.mem_filter.mp m₁.property).2 (vecSpan (e x)) -
+        heightMap hd hB hBne (Finset.mem_filter.mp m₂.property).2 (vecSpan (e x))) * s ^ x.val =
       heightMap hd hB hBne hF₁ (∑ b : ↥B, s ^ (e.symm b).val • vecSpan b) -
         heightMap hd hB hBne hF₂ (∑ b : ↥B, s ^ (e.symm b).val • vecSpan b) := by
     rw [map_sum, map_sum, ← Finset.sum_sub_distrib, ← Equiv.sum_comp e]
@@ -607,32 +619,32 @@ theorem IsSortableExpFinset.exists_shelling_maximal_cliques (hd : 1 ≤ d)
   have ht : 0 < t := Finset.card_pos.mpr ⟨C₀, Finset.mem_filter.mpr ⟨Finset.mem_univ C₀, hC₀⟩⟩
   obtain ⟨w, hw_pos, hw_sep⟩ := exists_positive_separating_point hd hB hBne
   set p := ∑ b : ↥B, w b • vecSpan b
-  let φ : ↥𝓜 → ℚ := fun K ↦ - heightMap hd hB hBne (Finset.mem_filter.mp K.2).2 p
+  let φ : ↥𝓜 → ℚ := fun K ↦ - heightMap hd hB hBne (Finset.mem_filter.mp K.property).2 p
   have hφ_inj : Function.Injective φ := fun K₁ K₂ h ↦ by
-    by_contra hne; exact hw_sep K₁.1 (Finset.mem_filter.mp K₁.2).2 K₂.1
-      (Finset.mem_filter.mp K₂.2).2 (fun heq ↦ hne (Subtype.ext heq)) (neg_inj.mp h)
+    by_contra hne; exact hw_sep K₁.val (Finset.mem_filter.mp K₁.property).2 K₂.val
+      (Finset.mem_filter.mp K₂.property).2 (fun heq ↦ hne (Subtype.ext heq)) (neg_inj.mp h)
   let Sval : Finset ℚ := Finset.univ.image φ
   have hSval_card : Sval.card = t := by
     rw [Finset.card_image_of_injective _ hφ_inj, Finset.card_univ, Fintype.card_coe]
   let oIso : Fin t ≃o ↥Sval := Sval.orderIsoOfFin hSval_card
-  have hmem_img (j : Fin t) : ∃ K : ↥𝓜, φ K = (oIso j).1 := by
-    simpa only [Sval, Finset.mem_image, Finset.mem_univ, true_and] using (oIso j).2
+  have hmem_img (j : Fin t) : ∃ K : ↥𝓜, φ K = (oIso j).val := by
+    simpa only [Sval, Finset.mem_image, Finset.mem_univ, true_and] using (oIso j).property
   let seqM : Fin t → ↥𝓜 := fun j ↦ (hmem_img j).choose
-  have hseqM_val (j : Fin t) : φ (seqM j) = (oIso j).1 := (hmem_img j).choose_spec
+  have hseqM_val (j : Fin t) : φ (seqM j) = (oIso j).val := (hmem_img j).choose_spec
   have hseqM_inj : Function.Injective seqM := fun j₁ j₂ h ↦
     oIso.injective (Subtype.ext ((hseqM_val j₁).symm.trans (congrArg φ h |>.trans (hseqM_val j₂))))
   have hseqM_bij : Function.Bijective seqM :=
     (Fintype.bijective_iff_injective_and_card seqM).mpr
       ⟨hseqM_inj, by rw [Fintype.card_fin, Fintype.card_coe]⟩
-  let F : Fin t → Finset ↥B := fun j ↦ (seqM j).1
-  have hF_max (j : Fin t) := (Finset.mem_filter.mp (seqM j).2).2
+  let F : Fin t → Finset ↥B := fun j ↦ (seqM j).val
+  have hF_max (j : Fin t) := (Finset.mem_filter.mp (seqM j).property).2
   have hheight_lt {i j : Fin t} (hij : i < j) :
       heightMap hd hB hBne (hF_max j) p < heightMap hd hB hBne (hF_max i) p := by
-    have hlt : (oIso i).1 < (oIso j).1 := oIso.strictMono hij
+    have hlt : (oIso i).val < (oIso j).val := oIso.strictMono hij
     rw [← hseqM_val i, ← hseqM_val j] at hlt; exact neg_lt_neg_iff.mp hlt
   have hstep {j : Fin t} (v : ↥(F j))
       (hv_neg : (maxCliqueBasis hd hB hBne (hF_max j)).coord v p < 0) :
-      ∃ k < j, F k ∩ F j = (F j).erase v.1 := by
+      ∃ k < j, F k ∩ F j = (F j).erase v.val := by
     obtain ⟨F', hF', hinter, hlt⟩ := exists_maximal_isClique_inter_eq_erase hd hB hBne
       (hF_max j) v w (fun b ↦ (hw_pos b).le) hv_neg
     obtain ⟨k, hk_eq⟩ := hseqM_bij.2 ⟨F', Finset.mem_filter.mpr ⟨Finset.mem_univ F', hF'⟩⟩
@@ -650,40 +662,43 @@ theorem IsSortableExpFinset.exists_shelling_maximal_cliques (hd : 1 ≤ d)
   · have hlt0 := hheight_lt (Fin.lt_def.mpr hj : (⟨0, ht⟩ : Fin t) < j)
     have hex_neg : ∃ v : ↥(F j), (maxCliqueBasis hd hB hBne (hF_max j)).coord v p < 0 := by
       by_contra! hall_nn; let BFj := maxCliqueBasis hd hB hBne (hF_max j)
-      have hp_repr : p = ∑ v : ↥(F j), BFj.coord v p • vecSpan v.1 := by
+      have hp_repr : p = ∑ v : ↥(F j), BFj.coord v p • vecSpan v.val := by
         simpa [BFj, maxCliqueBasis_apply] using (BFj.sum_repr p).symm
       have hle : heightMap hd hB hBne (hF_max ⟨0, ht⟩) p ≤ heightMap hd hB hBne (hF_max j) p := by
         conv_lhs => rw [hp_repr, map_sum]
         rw [heightMap_apply]
         refine Finset.sum_le_sum fun v _ ↦ ?_; rw [map_smul, smul_eq_mul, mul_comm]
-        exact mul_le_mul_of_nonneg_right (heightMap_le hd hB hBne (hF_max ⟨0, ht⟩) v.1) (hall_nn v)
+        exact mul_le_mul_of_nonneg_right (heightMap_le hd hB hBne (hF_max ⟨0, ht⟩) v.val)
+            (hall_nn v)
       linarith
     obtain ⟨v, hv_neg⟩ := hex_neg; obtain ⟨k, hkj, hinter⟩ := hstep v hv_neg
-    exact ⟨v.1, v.2, k, hkj, hinter⟩
+    exact ⟨v.val, v.property, k, hkj, hinter⟩
   · have hlt_ij := hheight_lt hij; let BFj := maxCliqueBasis hd hB hBne (hF_max j)
-    have hp_repr : p = ∑ v : ↥(F j), BFj.coord v p • vecSpan v.1 := by
+    have hp_repr : p = ∑ v : ↥(F j), BFj.coord v p • vecSpan v.val := by
       simpa [BFj, maxCliqueBasis_apply] using (BFj.sum_repr p).symm
     have hdiff_pos : 0 < ∑ v : ↥(F j), BFj.coord v p *
-        (heightMap hd hB hBne (hF_max i) (vecSpan v.1) - (sortQuadWeight n d v.1.1 : ℚ)) := by
+        (heightMap hd hB hBne (hF_max i) (vecSpan v.val) - (sortQuadWeight n d v.val.val : ℚ)) := by
       have heq : heightMap hd hB hBne (hF_max i) p - heightMap hd hB hBne (hF_max j) p =
           ∑ v : ↥(F j), BFj.coord v p *
-            (heightMap hd hB hBne (hF_max i) (vecSpan v.1) - (sortQuadWeight n d v.1.1 : ℚ)) := by
+            (heightMap hd hB hBne (hF_max i) (vecSpan v.val) -
+                (sortQuadWeight n d v.val.val : ℚ)) := by
         conv_lhs => rw [hp_repr, map_sum, map_sum, ← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun v _ ↦ by
           simp only [map_smul, smul_eq_mul, heightMap_vecSpan_mem hd hB hBne (hF_max j) v]; ring
       linarith
-    have hex_v : ∃ v : ↥(F j), v.1 ∉ F i ∧ BFj.coord v p < 0 := by
+    have hex_v : ∃ v : ↥(F j), v.val ∉ F i ∧ BFj.coord v p < 0 := by
       by_contra! hall
       have hsum_le : ∑ v : ↥(F j), BFj.coord v p *
-          (heightMap hd hB hBne (hF_max i) (vecSpan v.1) - (sortQuadWeight n d v.1.1 : ℚ)) ≤ 0 :=
+          (heightMap hd hB hBne (hF_max i) (vecSpan v.val) -
+              (sortQuadWeight n d v.val.val : ℚ)) ≤ 0 :=
         Finset.sum_nonpos fun v _ ↦ by
-          by_cases hvFi : v.1 ∈ F i
-          · rw [heightMap_vecSpan_mem hd hB hBne (hF_max i) ⟨v.1, hvFi⟩, sub_self, mul_zero]
+          by_cases hvFi : v.val ∈ F i
+          · rw [heightMap_vecSpan_mem hd hB hBne (hF_max i) ⟨v.val, hvFi⟩, sub_self, mul_zero]
           · exact mul_nonpos_of_nonneg_of_nonpos (hall v hvFi)
-              (sub_nonpos.mpr (heightMap_le hd hB hBne (hF_max i) v.1))
+              (sub_nonpos.mpr (heightMap_le hd hB hBne (hF_max i) v.val))
       linarith
     obtain ⟨v, hv_notFi, hv_neg⟩ := hex_v; obtain ⟨k, hkj, hinter⟩ := hstep v hv_neg
-    refine ⟨v.1, v.2, k, hkj, hinter, fun x hx ↦ ?_⟩
+    refine ⟨v.val, v.property, k, hkj, hinter, fun x hx ↦ ?_⟩
     rw [hinter, Finset.mem_erase]; obtain ⟨hxFi, hxFj⟩ := Finset.mem_inter.mp hx
     exact ⟨fun hxv ↦ hv_notFi (hxv ▸ hxFi), hxFj⟩
 

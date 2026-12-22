@@ -18,6 +18,7 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Calculus.BumpFunction.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 
@@ -56,6 +57,8 @@ All results use standard Lean axioms.
   53–77.
 * F. Gmeineder and B. Raiță, *Embeddings for $\mathbb{A}$-weakly differentiable functions on
   domains*, J. Funct. Anal. 277 (2019), no. 12, 108278.
+* Pascal Steinke, *Inequalities for $\mathrm{BV}^{\mathbb{A}} $-Functions*, arXiv:2112.06019
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -73,16 +76,10 @@ section BallMollifier
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
 
-private def ballMollifierBump (x₀ : E) {r₀ : ℝ} (hr₀ : 0 < r₀) : ContDiffBump x₀ where
-  rIn := r₀ / 4
-  rOut := r₀ / 2
-  rIn_pos := by positivity
-  rIn_lt_rOut := by linarith
-
 /-- Smooth normalized bump function supported in `Metric.ball x₀ (r₀ / 2) ⊆ Metric.ball x₀ r₀`
 with unit integral against the additive Haar measure `μ`. -/
 def ballMollifier (μ : Measure E) (x₀ : E) {r₀ : ℝ} (hr₀ : 0 < r₀) : E → ℝ :=
-  (ballMollifierBump x₀ hr₀).normed μ
+  (TauCeti.ballBump x₀ hr₀).normed μ
 
 /-- Definitional expansion of `ballMollifier`. -/
 theorem ballMollifier_def (μ : Measure E) (x₀ : E) {r₀ : ℝ} (hr₀ : 0 < r₀) :
@@ -93,27 +90,34 @@ theorem ballMollifier_def (μ : Measure E) (x₀ : E) {r₀ : ℝ} (hr₀ : 0 < 
            rIn_pos := div_pos hr₀ zero_lt_four
            rIn_lt_rOut := div_lt_div_of_pos_left hr₀ zero_lt_two (by norm_num : (2 : ℝ) < 4) } :
           ContDiffBump x₀) μ := by
-  unfold ballMollifier ballMollifierBump; rfl
+  unfold ballMollifier
+  have hIn : (TauCeti.ballBump x₀ hr₀).rIn = r₀ / 4 := TauCeti.ballBump_rIn x₀ hr₀
+  have hOut : (TauCeti.ballBump x₀ hr₀).rOut = r₀ / 2 := TauCeti.ballBump_rOut x₀ hr₀
+  cases hb : TauCeti.ballBump x₀ hr₀ with
+  | mk rIn rOut hrIn hrOut =>
+    simp only [hb] at hIn hOut
+    subst hIn hOut
+    rfl
 
 /-- Pointwise nonnegativity of `ballMollifier`. -/
 theorem ballMollifier_nonneg (μ : Measure E) (x₀ : E) {r₀ : ℝ} (hr₀ : 0 < r₀) (y : E) :
-    0 ≤ ballMollifier μ x₀ hr₀ y := (ballMollifierBump x₀ hr₀).nonneg_normed y
+    0 ≤ ballMollifier μ x₀ hr₀ y := (TauCeti.ballBump x₀ hr₀).nonneg_normed y
 
 /-- Infinite smoothness of `ballMollifier`. -/
 theorem ballMollifier_contDiff (μ : Measure E) (x₀ : E) {r₀ : ℝ} (hr₀ : 0 < r₀) :
-    ContDiff ℝ ∞ (ballMollifier μ x₀ hr₀) := (ballMollifierBump x₀ hr₀).contDiff_normed
+    ContDiff ℝ ∞ (ballMollifier μ x₀ hr₀) := (TauCeti.ballBump x₀ hr₀).contDiff_normed
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- Open support of `ballMollifier` equals `Metric.ball x₀ (r₀ / 2)`. -/
 theorem ballMollifier_support (μ : Measure E) [μ.IsAddHaarMeasure] (x₀ : E) {r₀ : ℝ}
-    (hr₀ : 0 < r₀) : Function.support (ballMollifier μ x₀ hr₀) = Metric.ball x₀ (r₀ / 2) :=
-  (ballMollifierBump x₀ hr₀).support_normed_eq
+    (hr₀ : 0 < r₀) : Function.support (ballMollifier μ x₀ hr₀) = Metric.ball x₀ (r₀ / 2) := by
+  simpa [ballMollifier] using (TauCeti.ballBump x₀ hr₀).support_normed_eq
 
 /-- Topological support of `ballMollifier` lies in `Metric.closedBall x₀ (r₀ / 2)`. -/
 theorem ballMollifier_tsupport_subset (μ : Measure E) [μ.IsAddHaarMeasure] (x₀ : E) {r₀ : ℝ}
-    (hr₀ : 0 < r₀) : tsupport (ballMollifier μ x₀ hr₀) ⊆ Metric.closedBall x₀ (r₀ / 2) :=
-  ((ballMollifierBump x₀ hr₀).tsupport_normed_eq (μ := μ)).subset
+    (hr₀ : 0 < r₀) : tsupport (ballMollifier μ x₀ hr₀) ⊆ Metric.closedBall x₀ (r₀ / 2) := by
+  simpa [ballMollifier] using ((TauCeti.ballBump x₀ hr₀).tsupport_normed_eq (μ := μ)).subset
 
 /-- Topological support of `ballMollifier` lies strictly inside `Metric.ball x₀ r₀`. -/
 theorem ballMollifier_tsupport_subset_ball (μ : Measure E) [μ.IsAddHaarMeasure] (x₀ : E) {r₀ : ℝ}
@@ -123,12 +127,12 @@ theorem ballMollifier_tsupport_subset_ball (μ : Measure E) [μ.IsAddHaarMeasure
 /-- Compact support of `ballMollifier`. -/
 theorem ballMollifier_hasCompactSupport (μ : Measure E) [μ.IsAddHaarMeasure] (x₀ : E) {r₀ : ℝ}
     (hr₀ : 0 < r₀) : HasCompactSupport (ballMollifier μ x₀ hr₀) :=
-  (ballMollifierBump x₀ hr₀).hasCompactSupport_normed
+  (TauCeti.ballBump x₀ hr₀).hasCompactSupport_normed
 
 /-- Normalization of `ballMollifier`: its integral over `E` with respect to `μ` equals `1`. -/
 theorem ballMollifier_integral_eq_one (μ : Measure E) [μ.IsAddHaarMeasure] (x₀ : E) {r₀ : ℝ}
     (hr₀ : 0 < r₀) : ∫ y, ballMollifier μ x₀ hr₀ y ∂μ = 1 :=
-  (ballMollifierBump x₀ hr₀).integral_normed
+  (TauCeti.ballBump x₀ hr₀).integral_normed
 
 end BallMollifier
 
@@ -204,7 +208,7 @@ theorem integral_smul_iterCoordDerivList_eq [MeasurableSpace E] [BorelSpace E]
     have hfa : ∀ y ∈ tsupport ψ, ContDiffAt ℝ 1 (iterCoordDerivList is u) y := fun y hy ↦
       (contDiffOn_iterCoordDerivList hu_len hU).contDiffAt (hU.mem_nhds (hψU hy))
     let B : V →L[ℝ] ℝ →L[ℝ] V :=
-      (ContinuousLinearMap.smulRightL ℝ ℝ V) (ContinuousLinearMap.id ℝ ℝ)
+      ContinuousLinearMap.smulRightL ℝ ℝ ℝ ℝ V (ContinuousLinearMap.id ℝ ℝ)
     have hibp := TauCeti.integral_bilinear_fderiv_right_eq_neg_left_of_hasCompactSupport (μ := μ)
       B hfa (hψ.of_le (by simp)) hψc (b i)
     have hLHS : ∫ y, ψ y • iterCoordDerivList (i :: is) u y ∂μ =

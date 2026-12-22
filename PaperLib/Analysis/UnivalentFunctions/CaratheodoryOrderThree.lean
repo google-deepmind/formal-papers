@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Analysis.UnivalentFunctions.CaratheodorySchur
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.Complex.Schwarz
@@ -40,6 +41,12 @@ extremal uniqueness when `‖t₁‖ < 1`, `‖t₂‖ < 1`, and `‖t₃‖ = 1
 - `Complex.isNormalizedCaratheodory_caratheodoryExtremalThree_zero_zero_one`,
   `Complex.not_exists_isNormalizedCaratheodory_coeff_two_zero_three_one`: non-vacuity and
   sharpness witnesses.
+
+## References
+
+* Nabadwip Sarkar, Pradip Das, *Sharp Hankel and Hermitian--Toeplitz Determinants Involving
+  Logarithmic and Inverse Logarithmic Coefficients for the class \(\mathcal{S}_{car}^*\)*,
+  arXiv:2608.05915 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

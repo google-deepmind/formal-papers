@@ -54,6 +54,8 @@ constructors from involutive functions (`Order.PairingFn.ofInvolution`), two-ele
   and Relations), ISBN 978-0-12-238440-0.
 * [R. P. Stanley, *Enumerative Combinatorics, Volume 1*][stanley2012] (2012), Cambridge Studies in
   Advanced Mathematics 49, Ch. 1 (Permutations and Involutions), ISBN 978-1-107-60262-5.
+* Ram S. Dubey, Giorgio Laguzzi, *Equitable preference relations on infinite utility streams*,
+  arXiv:2012.06481 (2020) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -125,13 +127,13 @@ theorem apply_injective (α : PairingFn) {m n : ℕ} (hm : m ∈ α.Dom) (hn : n
     (h : α.apply m hm = α.apply n hn) : m = n := by
   have hsub : (⟨α.apply m hm, α.apply_mem_dom hm⟩ : α.Dom) =
       ⟨α.apply n hn, α.apply_mem_dom hn⟩ := Subtype.ext h
-  have h1 := congrArg (fun k : α.Dom ↦ α.apply k.1 k.2) hsub
+  have h1 := congrArg (fun k : α.Dom ↦ α.apply k.val k.property) hsub
   simpa only [apply_apply] using h1
 
 private lemma apply_eq_of_eq (α : PairingFn) {m n : ℕ} (hm : m ∈ α.Dom) (hn : n ∈ α.Dom)
     (h : α.apply m hm = n) : α.apply n hn = m := by
   have hsub : (⟨α.apply m hm, α.apply_mem_dom hm⟩ : α.Dom) = ⟨n, hn⟩ := Subtype.ext h
-  have h1 := congrArg (fun k : α.Dom ↦ α.apply k.1 k.2) hsub
+  have h1 := congrArg (fun k : α.Dom ↦ α.apply k.val k.property) hsub
   simpa only [apply_apply] using h1.symm
 
 /-- `α.apply m hm = n` holds if and only if `α.apply n hn = m`. -/
@@ -161,15 +163,15 @@ theorem ext_apply {α β : PairingFn} (hdom : α.Dom = β.Dom)
 /-- Self-inverse equivalence on the subtype `↥α.Dom` induced by `α.apply`. -/
 @[expose]
 def equivDom (α : PairingFn) : ↥α.Dom ≃ ↥α.Dom where
-  toFun k := ⟨α.apply k.1 k.2, α.apply_mem_dom k.2⟩
-  invFun k := ⟨α.apply k.1 k.2, α.apply_mem_dom k.2⟩
-  left_inv k := Subtype.ext (α.apply_apply k.2)
-  right_inv k := Subtype.ext (α.apply_apply k.2)
+  toFun k := ⟨α.apply k.val k.property, α.apply_mem_dom k.property⟩
+  invFun k := ⟨α.apply k.val k.property, α.apply_mem_dom k.property⟩
+  left_inv k := Subtype.ext (α.apply_apply k.property)
+  right_inv k := Subtype.ext (α.apply_apply k.property)
 
 /-- Evaluation of `α.equivDom` on `k : ↥α.Dom`. -/
 @[simp, grind =]
 theorem equivDom_apply (α : PairingFn) (k : ↥α.Dom) :
-    (α.equivDom k : ℕ) = α.apply k.1 k.2 :=
+    (α.equivDom k : ℕ) = α.apply k.val k.property :=
   rfl
 
 /-- `α.equivDom.symm` agrees with `α.equivDom`. -/

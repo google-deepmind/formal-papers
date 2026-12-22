@@ -41,6 +41,11 @@ first-stage Erdős–Turán exponential-sum estimate for polynomial roots:
   `Complex.circleAverage_one_add_cos_mul_log_norm_sub_exp`.
 - `Polynomial.norm_exp_sub_mul_exp_ge`, `Polynomial.sum_log_norm_exp_sub_angleTwoPi_le`,
   `Polynomial.norm_sum_exp_roots_le`.
+
+## References
+
+* Tamás Erdélyi, *On the oscillations of the modulus of Rudin-Shapiro polynomials around the
+  middle of their ranges*, arXiv:2210.04385 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -88,7 +93,7 @@ $r > 0$ and $\theta \in [0, 2\pi)$ recovers $\theta = \mathrm{angleTwoPi}(z)$. -
 theorem angleTwoPi_eq_of_eq_mul_exp {z : ℂ} {r θ : ℝ} (hr : 0 < r) (hθ0 : 0 ≤ θ)
     (hθ : θ < 2 * Real.pi) (hz : z = (r : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)) :
     angleTwoPi z = θ := by
-  subst hz; rw [angleTwoPi_def, Complex.arg_real_mul _ hr]
+  subst hz; rw [angleTwoPi_def, Complex.arg_ofReal_mul hr]
   by_cases hpi : θ ≤ Real.pi
   · have harg : (Complex.exp ((θ : ℂ) * Complex.I)).arg = θ := by
       rw [Complex.arg_exp_mul_I, toIocMod_eq_self]
@@ -268,7 +273,7 @@ private lemma hasSum_re_herglotzRieszKernel_sub_one {r : ℝ} (hr0 : 0 < r) (hr1
       2 * (r ^ (m + 1) * Real.cos (((m + 1 : ℕ) : ℝ) * t)) := fun m ↦ by
     have hqm : q ^ (m + 1) = ((r ^ (m + 1) : ℝ) : ℂ) *
         Complex.exp (((-(((m + 1 : ℕ) : ℝ) * t) : ℝ) : ℂ) * Complex.I) := by
-      simp only [q, z, mul_pow, ← Complex.exp_neg, ← Complex.exp_nat_mul]; push_cast; congr 2; ring
+      simp only [q, z, mul_pow, ← Complex.exp_neg, ← exp_natCast_mul]; push_cast; congr 2; ring
     rw [Complex.reCLM_apply, hqm, show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, ← mul_assoc,
       ← Complex.ofReal_mul, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re, Real.cos_neg,
       mul_assoc]
@@ -347,9 +352,9 @@ private lemma herglotz_series_integral_eq {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) 
     refine congrArg (fun x ↦ (∫ t, L t ∂μ) + 2 * x) (tsum_congr fun m ↦ ?_)
     rw [intervalIntegral.integral_of_le Real.two_pi_pos.le, integral_const_mul]
   have havg : Real.circleAverage
-      ((Complex.re ∘ herglotzRieszKernel 0 (r : ℂ)) • (Real.log ‖· - 1‖)) 0 1 =
+      (poissonKernel 0 (r : ℂ) • (Real.log ‖· - 1‖)) 0 1 =
       Real.log (1 - r) := by
-    have hpoi := circleAverage_re_herglotzRieszKernel_mul_log₀
+    have hpoi := circleAverage_poissonKernel_smul_log₀
       (by simp : (1 : ℂ) ∈ Metric.sphere 0 1)
       (by simpa [Metric.mem_ball, dist_zero_right, abs_of_pos hr0] using hr1 :
         (r : ℂ) ∈ Metric.ball 0 1)
@@ -362,7 +367,8 @@ private lemma herglotz_series_integral_eq {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) 
       intervalIntegral.integral_of_le Real.two_pi_pos.le] at h1
     simpa [circleMap, L, μ] using h1
   have havg_eq : (2 * Real.pi)⁻¹ * ∫ t in (0 : ℝ)..(2 * Real.pi), K t * L t = Real.log (1 - r) := by
-    simpa [Real.circleAverage_def, smul_eq_mul, circleMap, K, L] using havg
+    simpa [Real.circleAverage_def, poissonKernel_eq_re_herglotzRieszKernel, smul_eq_mul,
+      circleMap, K, L] using havg
   rw [hker_int, mul_add, hL_avg, zero_add, mul_left_comm, ← tsum_mul_left] at havg_eq
   rw [← havg_eq]; exact congrArg (2 * ·) (tsum_congr fun m ↦ by ring)
 

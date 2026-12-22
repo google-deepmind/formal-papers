@@ -7,7 +7,10 @@ import PaperLib.Dynamics.Hamiltonian.SymplecticHenon.RidgeFlow
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.ODE.Gronwall
-import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
+import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Dynamics.Flow.TimeDependent
+import TauCeti.Dynamics.Flow.Variational
+import TauCeti.Geometry.Symplectic.Duality
 import TauCeti.RingTheory.MvPolynomial.Polarization
 
 /-!
@@ -26,6 +29,12 @@ splitting.
 - `Dynamics.exists_henonComp_approx_compactSupport_hamiltonianFlow`: uniform approximation of
   `z ↦ ψ 1 z + c` on `Metric.closedBall 0 R` by compositions of compactly supported smooth
   four-fold Hénon layers.
+
+## References
+
+* Yongsheng Chen, Wei Guo, Qi Tang, Xinghui Zhong, *Reduced-order modeling of Hamiltonian
+  dynamics based on symplectic neural networks*, arXiv:2508.11911 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -85,11 +94,47 @@ private lemma spacetimeCutoffHamiltonian_eq_on_Icc {R_H : ℝ} (hRH : 0 < R_H)
   · rw [χz.one_of_mem_closedBall (mem_closedBall_zero_iff.mpr hz), one_mul]
   · push Not at hz; rw [hsupp t ht z hz.le, mul_zero]
 
+private lemma apply_fderiv_timeDependentFlow_hamiltonianVectorField
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+    (ω₀ : TauCeti.SymplecticForm V) {H : ℝ → V → ℝ} {K : ℝ≥0}
+    (hv : LipschitzWith K
+      (TauCeti.timeDependentSuspension (fun t y ↦ ω₀.hamiltonianVectorField (H t) y)))
+    (hV : ContDiff ℝ 1 (fun p : ℝ × V ↦ ω₀.hamiltonianVectorField (H p.1) p.2))
+    (hH2 : ∀ t, ContDiff ℝ 2 (H t)) (s t : ℝ) (z u v : V) :
+    ω₀ (fderiv ℝ (TauCeti.timeDependentFlow
+          (fun r y ↦ ω₀.hamiltonianVectorField (H r) y) hv s t) z u)
+      (fderiv ℝ (TauCeti.timeDependentFlow
+          (fun r y ↦ ω₀.hamiltonianVectorField (H r) y) hv s t) z v) =
+      ω₀ u v := by
+  let X := fun r y ↦ ω₀.hamiltonianVectorField (H r) y
+  let g : ℝ → ℝ := fun r ↦
+    ω₀ (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z u)
+      (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z v)
+  have hg_deriv : ∀ r : ℝ, HasDerivAt g 0 r := fun r ↦ by
+    have hD := TauCeti.hasDerivAt_fderiv_timeDependentFlow hv hV s r z
+    have hu : HasDerivAt (fun τ ↦ fderiv ℝ (TauCeti.timeDependentFlow X hv s τ) z u)
+        (fderiv ℝ (X r) (TauCeti.timeDependentFlow X hv s r z)
+          (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z u)) r :=
+      (hD.clm_apply (hasDerivAt_const r u)).congr_deriv (by simp [X])
+    have hv' : HasDerivAt (fun τ ↦ fderiv ℝ (TauCeti.timeDependentFlow X hv s τ) z v)
+        (fderiv ℝ (X r) (TauCeti.timeDependentFlow X hv s r z)
+          (fderiv ℝ (TauCeti.timeDependentFlow X hv s r) z v)) r :=
+      (hD.clm_apply (hasDerivAt_const r v)).congr_deriv (by simp [X])
+    exact (ω₀.hasDerivAt_apply_comp hu hv').congr_deriv
+      (ω₀.apply_fderiv_hamiltonianVectorField_add (hH2 r).contDiffAt _ _)
+  have hconst : g t = g s :=
+    is_const_of_deriv_eq_zero (fun r ↦ (hg_deriv r).differentiableAt) (fun r ↦ (hg_deriv r).deriv)
+      t s
+  have hself : TauCeti.timeDependentFlow X hv s s = id :=
+    funext (TauCeti.timeDependentFlow_self X hv s)
+  simpa [g, hself] using hconst
+
 private lemma exists_lipschitz_and_bound_cutoffHamiltonian {R_H : ℝ} (hRH : 0 < R_H)
     {H : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → ℝ} (hH : ContDiff ℝ ∞ (Function.uncurry H)) :
     ∃ (K : ℝ≥0) (M : ℝ), 0 ≤ M ∧
-      LipschitzWith K ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension
-        (spacetimeCutoffHamiltonian hRH H)) ∧
+      LipschitzWith K (TauCeti.timeDependentSuspension
+        (fun t z ↦ (canonicalSymplecticForm n).hamiltonianVectorField
+          (spacetimeCutoffHamiltonian hRH H t) z)) ∧
       (∀ t, LipschitzWith K ((canonicalSymplecticForm n).hamiltonianVectorField
         (spacetimeCutoffHamiltonian hRH H t))) ∧
       (∀ t z, ‖(canonicalSymplecticForm n).hamiltonianVectorField
@@ -106,26 +151,26 @@ private lemma exists_lipschitz_and_bound_cutoffHamiltonian {R_H : ℝ} (hRH : 0 
       ((fderiv ℝ (Function.uncurry Hc) p).comp (ContinuousLinearMap.inr ℝ ℝ _)) := by
     funext ⟨t, x⟩
     rw [show V (t, x) = (canonicalSymplecticForm n).hamiltonianVectorField (Hc t) x from rfl,
-      (canonicalSymplecticForm n).hamiltonianVectorField_eq_inverse_spatialFDeriv
-        (hHc_cd.differentiable (by decide) (t, x)), spatialFDeriv_def]
+      (canonicalSymplecticForm n).hamiltonianVectorField_def]
+    exact congrArg _
+      ((fderiv_timeSlice (hHc_cd.differentiable (by decide) (t, x))).trans
+        (spatialFDeriv_def _ _ _))
   have hV_cd : ContDiff ℝ ∞ V := by
     rw [hV_eq]
     exact (canonicalSymplecticForm n).toBilinForm.toContinuousBilinearMap.inverse.contDiff.comp
       ((hHc_cd.fderiv_right (m := ∞) le_rfl).clm_comp contDiff_const)
   have hV_cpt : HasCompactSupport V :=
-    HasCompactSupport.of_support_subset_isCompact hHc_cpt fun p hp ↦ by
-      by_contra hnot; apply hp; rw [hV_eq]; dsimp only
-      rw [fderiv_of_notMem_tsupport ℝ hnot, ContinuousLinearMap.zero_comp, map_zero]
+    HasCompactSupport.of_support_subset_isCompact hHc_cpt fun ⟨t, x⟩ hp ↦
+      by_contra fun hnot ↦ hp <|
+        (canonicalSymplecticForm n).hamiltonianVectorField_eq_zero_of_notMem_tsupport_uncurry hnot
   obtain ⟨K, hK⟩ := (hV_cd.of_le (m := 1) (by decide)).lipschitzWith_of_hasCompactSupport hV_cpt
     one_ne_zero
   obtain ⟨B, hB⟩ := hV_cd.continuous.bounded_above_of_compact_support hV_cpt
-  have hSusp : LipschitzWith K
-      ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension Hc) := by
-    rintro ⟨tp, xp⟩ ⟨tq, xq⟩
-    simpa [TauCeti.SymplecticForm.timeDependentHamiltonianSuspension_eq, Prod.edist_eq,
-      edist_self, V] using hK (tp, xp) (tq, xq)
+  have hSusp : LipschitzWith K (TauCeti.timeDependentSuspension
+      (fun t z ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc t) z)) :=
+    TauCeti.lipschitzWith_timeDependentSuspension hK
   exact ⟨K, max 0 B, le_max_left 0 B, hSusp,
-    fun t x y ↦ by simpa [V, Prod.edist_eq, edist_self] using hK (t, x) (t, y),
+    TauCeti.lipschitzWith_of_lipschitzWith_timeDependentSuspension _ hSusp,
     fun t z ↦ (hB (t, z)).trans (le_max_right 0 B), hV_cd⟩
 
 /-- **Existence of global smooth symplectic evolutions for compactly supported Hamiltonians**:
@@ -145,38 +190,31 @@ theorem exists_compactSupport_hamiltonianEvolution
         (∀ t ∈ Set.Icc (0 : ℝ) 1,
           IsSymplecticMap (ψ t) ∧ Function.Bijective (ψ t) ∧ ContDiff ℝ ∞ (ψ t)) := by
   let Hc := spacetimeCutoffHamiltonian hRH H
+  let X := fun t z ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc t) z
   have hHc2 : ContDiff ℝ 2 (Function.uncurry Hc) :=
     (contDiff_uncurry_spacetimeCutoffHamiltonian hRH hH).of_le (by decide)
   obtain ⟨K, -, -, hSusp, -, -, hV_cd⟩ := exists_lipschitz_and_bound_cutoffHamiltonian hRH hH
-  let ψ := fun t z ↦ (canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp 0 t z
-  refine ⟨ψ, fun z ↦ (canonicalSymplecticForm n).timeDependentHamiltonianFlow_self Hc hSusp 0 z,
+  let ψ := fun t z ↦ TauCeti.timeDependentFlow X hSusp 0 t z
+  refine ⟨ψ, fun z ↦ TauCeti.timeDependentFlow_self X hSusp 0 z,
     fun z t ht ↦ ?_, fun t _ ↦ ⟨?_, ?_, ?_⟩⟩
-  · have hd := (canonicalSymplecticForm n).hasDerivAt_timeDependentHamiltonianFlow Hc hSusp 0 t z
+  · have hd := TauCeti.hasDerivAt_timeDependentFlow X hSusp 0 t z
     have heq : Hc t = H t := spacetimeCutoffHamiltonian_eq_on_Icc hRH hsupp ht
-    rwa [heq] at hd
+    rwa [show X t (ψ t z) = (canonicalSymplecticForm n).hamiltonianVectorField (H t) (ψ t z) by
+      simp [X, heq]] at hd
   · rw [isSymplecticMap_iff_forall_canonicalSymplecticForm_fderiv
-      ((canonicalSymplecticForm n).differentiable_timeDependentHamiltonianFlow hSusp hHc2 0 t)]
-    exact fun z u v ↦
-      (canonicalSymplecticForm n).apply_fderiv_timeDependentHamiltonianFlow hSusp hHc2 0 t z u v
-  · exact (canonicalSymplecticForm n).bijective_timeDependentHamiltonianFlow Hc hSusp 0 t
-  · rw [contDiff_infty]; intro m
-    have hm := TauCeti.contDiff_timeDependentFlow
-      (hv := (canonicalSymplecticForm n).timeDependentHamiltonianSuspension_eq Hc ▸ hSusp) m
-      (hV_cd.of_le (by exact_mod_cast (le_top : ((m + 1 : ℕ) : ℕ∞) ≤ ⊤)))
-    have hψ_eq : ψ t = (fun p : (ℝ × ℝ) × EuclideanSpace ℝ (Fin n ⊕ Fin n) ↦
-        TauCeti.timeDependentFlow
-          (fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc u) y)
-          ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension_eq Hc ▸ hSusp)
-          p.1.1 p.1.2 p.2) ∘ fun z ↦ (((0 : ℝ), t), z) :=
-      funext fun z ↦ by simp [ψ, TauCeti.SymplecticForm.timeDependentHamiltonianFlow_eq]
-    rw [hψ_eq]
-    exact (hm.comp (contDiff_const.prodMk contDiff_id)).of_le (Nat.cast_le.mpr (Nat.le_succ m))
+      (TauCeti.differentiable_timeDependentFlow hSusp (hV_cd.of_le (by decide)) 0 t)]
+    exact fun z u v ↦ apply_fderiv_timeDependentFlow_hamiltonianVectorField
+      (canonicalSymplecticForm n) hSusp (hV_cd.of_le (by decide))
+      (fun r ↦ hHc2.comp (contDiff_const.prodMk contDiff_id)) 0 t z u v
+  · exact TauCeti.bijective_timeDependentFlow X hSusp 0 t
+  · exact TauCeti.contDiff_timeDependentFlow_apply hSusp (r := ⊤) hV_cd 0 t
 
 private lemma eq_cutoffFlow_on_Icc
     {H : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → ℝ} {R_H : ℝ} (hRH : 0 < R_H)
     (hsupp : ∀ t ∈ Set.Icc (0 : ℝ) 1, ∀ z, R_H ≤ ‖z‖ → H t z = 0) {K : ℝ≥0}
-    (hSusp : LipschitzWith K ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension
-      (spacetimeCutoffHamiltonian hRH H)))
+    (hSusp : LipschitzWith K (TauCeti.timeDependentSuspension
+      (fun t z ↦ (canonicalSymplecticForm n).hamiltonianVectorField
+        (spacetimeCutoffHamiltonian hRH H t) z)))
     (hSlice : ∀ t, LipschitzWith K ((canonicalSymplecticForm n).hamiltonianVectorField
       (spacetimeCutoffHamiltonian hRH H t)))
     {ψ : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → EuclideanSpace ℝ (Fin n ⊕ Fin n)}
@@ -185,12 +223,13 @@ private lemma eq_cutoffFlow_on_Icc
       HasDerivAt (fun s ↦ ψ s z)
         ((canonicalSymplecticForm n).hamiltonianVectorField (H t) (ψ t z)) t)
     (z : EuclideanSpace ℝ (Fin n ⊕ Fin n)) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    ψ t z = (canonicalSymplecticForm n).timeDependentHamiltonianFlow
-      (spacetimeCutoffHamiltonian hRH H) hSusp 0 t z := by
+    ψ t z = TauCeti.timeDependentFlow
+      (fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField
+        (spacetimeCutoffHamiltonian hRH H u) y) hSusp 0 t z := by
   let Hc := spacetimeCutoffHamiltonian hRH H
-  let γ := fun s ↦ (canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp 0 s z
-  have hγ_d := fun s ↦
-    (canonicalSymplecticForm n).hasDerivAt_timeDependentHamiltonianFlow Hc hSusp 0 s z
+  let X := fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc u) y
+  let γ := fun s ↦ TauCeti.timeDependentFlow X hSusp 0 s z
+  have hγ_d := fun s ↦ TauCeti.hasDerivAt_timeDependentFlow X hSusp 0 s z
   have hψ_d : ∀ s ∈ Set.Ico 0 t, HasDerivWithinAt (fun u ↦ ψ u z)
       ((canonicalSymplecticForm n).hamiltonianVectorField (Hc s) (ψ s z)) (Set.Ici s) s :=
     fun s hs ↦ by
@@ -203,61 +242,45 @@ private lemma eq_cutoffFlow_on_Icc
     (fun s _ ↦ (hγ_d s).hasDerivWithinAt) (by simp [hψ0 z]) t ⟨ht.1, le_rfl⟩
   rw [zero_mul] at hdist; exact dist_le_zero.mp hdist
 
-private lemma lipschitzWith_timeDependentHamiltonianFlow_of_le
-    {Hc : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → ℝ} {K : ℝ≥0}
-    (hSusp : LipschitzWith K ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension Hc))
-    (hSlice : ∀ t, LipschitzWith K ((canonicalSymplecticForm n).hamiltonianVectorField (Hc t)))
-    {s t : ℝ} (hst : s ≤ t) :
-    LipschitzWith (Real.exp ((K : ℝ) * (t - s))).toNNReal
-      ((canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp s t) := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
-  rw [Real.coe_toNNReal _ (Real.exp_nonneg _), mul_comm]
-  have hd := fun w u ↦
-    (canonicalSymplecticForm n).hasDerivAt_timeDependentHamiltonianFlow Hc hSusp s u w
-  exact dist_le_of_trajectories_ODE hSlice
-    (fun u _ ↦ (hd x u).continuousAt.continuousWithinAt) (fun u _ ↦ (hd x u).hasDerivWithinAt)
-    (fun u _ ↦ (hd y u).continuousAt.continuousWithinAt) (fun u _ ↦ (hd y u).hasDerivWithinAt)
-    (by simp) t ⟨hst, le_rfl⟩
-
 private lemma norm_timeDependentHamiltonianFlow_sub_self_le
     {Hc : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → ℝ} {K : ℝ≥0} {M : ℝ}
-    (hSusp : LipschitzWith K ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension Hc))
+    (hSusp : LipschitzWith K (TauCeti.timeDependentSuspension
+      (fun t z ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc t) z)))
     (hM : ∀ t z, ‖(canonicalSymplecticForm n).hamiltonianVectorField (Hc t) z‖ ≤ M)
     {s t : ℝ} (hst : s ≤ t) (z : EuclideanSpace ℝ (Fin n ⊕ Fin n)) :
-    ‖(canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp s t z - z‖ ≤
+    ‖TauCeti.timeDependentFlow
+        (fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc u) y) hSusp s t z - z‖ ≤
       M * (t - s) := by
-  rw [(canonicalSymplecticForm n).timeDependentHamiltonianFlow_eq Hc hSusp,
-    TauCeti.timeDependentFlow_eq_integral, add_sub_cancel_left]
+  rw [TauCeti.timeDependentFlow_eq_integral, add_sub_cancel_left]
   simpa [abs_of_nonneg (sub_nonneg.mpr hst)] using
     intervalIntegral.norm_integral_le_of_norm_le_const (a := s) (b := t) (C := M)
       (fun u _ ↦ hM u _)
 
 private lemma norm_timeDependentHamiltonianFlow_sub_euler_le
     {Hc : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → ℝ} {K : ℝ≥0}
-    (hSusp : LipschitzWith K ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension Hc))
+    (hSusp : LipschitzWith K (TauCeti.timeDependentSuspension
+      (fun t z ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc t) z)))
     {t₀ s τ δ : ℝ} (hτ : 0 ≤ τ) (u : EuclideanSpace ℝ (Fin n ⊕ Fin n))
     (hosc : ∀ r ∈ Set.Icc s (s + τ),
       ‖(canonicalSymplecticForm n).hamiltonianVectorField (Hc r)
-        ((canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp s r u) -
+        (TauCeti.timeDependentFlow
+          (fun w y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc w) y) hSusp s r u) -
         (canonicalSymplecticForm n).hamiltonianVectorField (Hc t₀) u‖ ≤ δ) :
-    ‖(canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp s (s + τ) u -
+    ‖TauCeti.timeDependentFlow
+        (fun w y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc w) y) hSusp s (s + τ) u -
       (u + τ • (canonicalSymplecticForm n).hamiltonianVectorField (Hc t₀) u)‖ ≤ δ * τ := by
-  let g := fun r ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc r)
-    ((canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp s r u)
+  let X := fun w y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc w) y
+  let g := fun r ↦ X r (TauCeti.timeDependentFlow X hSusp s r u)
   have hg_cont : Continuous g := by
-    have hv_cont : Continuous (fun p : ℝ × EuclideanSpace ℝ (Fin n ⊕ Fin n) ↦
-        (canonicalSymplecticForm n).hamiltonianVectorField (Hc p.1) p.2) := by
-      convert continuous_snd.comp hSusp.continuous using 1; ext ⟨r, y⟩; simp
+    have hv_cont : Continuous (fun p : ℝ × EuclideanSpace ℝ (Fin n ⊕ Fin n) ↦ X p.1 p.2) :=
+      TauCeti.continuous_uncurry_of_lipschitzWith_timeDependentSuspension X hSusp
     exact hv_cont.comp (continuous_id.prodMk
-      (((canonicalSymplecticForm n).continuous_timeDependentHamiltonianFlow Hc hSusp).comp
+      ((TauCeti.continuous_timeDependentFlow X hSusp).comp
         (by fun_prop : Continuous fun r : ℝ ↦ ((s, r), u))))
-  have hint_eq : (canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp s (s + τ) u =
-      u + ∫ r in s..(s + τ), g r := by
-    simpa [g, (canonicalSymplecticForm n).timeDependentHamiltonianFlow_eq Hc hSusp] using
-      TauCeti.timeDependentFlow_eq_integral
-        (fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc u) y)
-        ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension_eq Hc ▸ hSusp) s (s + τ) u
-  have heq : (canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp s (s + τ) u -
+  have hint_eq : TauCeti.timeDependentFlow X hSusp s (s + τ) u =
+      u + ∫ r in s..(s + τ), g r :=
+    TauCeti.timeDependentFlow_eq_integral X hSusp s (s + τ) u
+  have heq : TauCeti.timeDependentFlow X hSusp s (s + τ) u -
       (u + τ • (canonicalSymplecticForm n).hamiltonianVectorField (Hc t₀) u) =
       ∫ r in s..(s + τ), (g r - (canonicalSymplecticForm n).hamiltonianVectorField (Hc t₀) u) := by
     rw [hint_eq,
@@ -618,8 +641,8 @@ private lemma discrete_lipschitz_telescoping {m : ℕ}
 private lemma exists_macroStep_ridgeFlowComp_approx
     {Hc : ℝ → EuclideanSpace ℝ (Fin n ⊕ Fin n) → ℝ} (hHc_cd : ContDiff ℝ ∞ (Function.uncurry Hc))
     {K : ℝ≥0} {M : ℝ} (hM0 : 0 ≤ M)
-    (hSusp : LipschitzWith K ((canonicalSymplecticForm n).timeDependentHamiltonianSuspension Hc))
-    (hSlice : ∀ t, LipschitzWith K ((canonicalSymplecticForm n).hamiltonianVectorField (Hc t)))
+    (hSusp : LipschitzWith K (TauCeti.timeDependentSuspension
+      (fun t z ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc t) z)))
     (hM : ∀ t z, ‖(canonicalSymplecticForm n).hamiltonianVectorField (Hc t) z‖ ≤ M)
     {R_big h δ_err δ_uc : ℝ} (hR_big : 0 ≤ R_big) (hh_pos : 0 < h) (hh_le1 : h ≤ 1)
     (hδ_pos : 0 < δ_err) (hh_lt_uc : h < δ_uc)
@@ -636,9 +659,12 @@ private lemma exists_macroStep_ridgeFlowComp_approx
     ∃ steps : List (ℝ × EuclideanSpace ℝ (Fin n ⊕ Fin n) × ℕ × ℝ),
       ∀ w ∈ Metric.closedBall 0 R_big,
         ‖ridgeFlowComp steps w -
-          (canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp tk (tk + h) w‖ ≤
+          TauCeti.timeDependentFlow
+            (fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc u) y)
+            hSusp tk (tk + h) w‖ ≤
           h * Real.exp (K : ℝ) * (3 * δ_err) := by
-  let Φ := (canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp
+  let X := fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc u) y
+  let Φ := TauCeti.timeDependentFlow X hSusp
   set R₂ : ℝ := R_big + M + 1
   set R₃ : ℝ := R_big + M + 2
   have hR₂0 : 0 ≤ R₂ := by positivity
@@ -673,17 +699,18 @@ private lemma exists_macroStep_ridgeFlowComp_approx
   let F_micro := fun q : ℕ ↦ Φ (tk + (q : ℝ) * τ) (tk + ((q + 1 : ℕ) : ℝ) * τ)
   have hv_eq : ∀ q : ℕ, seqIter F_micro w q = Φ tk (tk + (q : ℝ) * τ) w := fun q ↦ by
     induction q with
-    | zero => simp [seqIter, Φ]
+    | zero => simp [seqIter, Φ, TauCeti.timeDependentFlow_self]
     | succ q ih =>
       rw [seqIter, ih]
-      exact (canonicalSymplecticForm n).timeDependentHamiltonianFlow_trans Hc hSusp
+      exact TauCeti.timeDependentFlow_trans X hSusp
         tk (tk + (q : ℝ) * τ) (tk + ((q + 1 : ℕ) : ℝ) * τ) w
   set L_micro : ℝ≥0 := (Real.exp ((K : ℝ) * τ)).toNNReal
   have hL_coe : (L_micro : ℝ) = Real.exp ((K : ℝ) * τ) := Real.coe_toNNReal _ (Real.exp_nonneg _)
   have hL_ge1 : (1 : ℝ) ≤ L_micro :=
     hL_coe ▸ Real.one_le_exp (mul_nonneg (NNReal.coe_nonneg K) hτ_pos.le)
   have hL_pow : (L_micro : ℝ) ^ m ≤ Real.exp (K : ℝ) := by
-    rw [hL_coe, ← Real.exp_nat_mul, show (m : ℝ) * ((K : ℝ) * τ) = (K : ℝ) * ((m : ℝ) * τ) by ring,
+    rw [hL_coe, ← Real.exp_natCast_mul, show (m : ℝ) * ((K : ℝ) * τ) =
+        (K : ℝ) * ((m : ℝ) * τ) by ring,
       hmτ]
     exact Real.exp_le_exp.mpr (mul_le_of_le_one_right (NNReal.coe_nonneg K) hh_le1)
   set η_micro : ℝ := 3 * δ_err * τ
@@ -706,9 +733,9 @@ private lemma exists_macroStep_ridgeFlowComp_approx
     linarith [mul_le_mul_of_nonneg_left hqτ hM0]
   have hF_lip : ∀ q < m, LipschitzWith L_micro (F_micro q) := fun q _ ↦ by
     have hsub : tk + ((q + 1 : ℕ) : ℝ) * τ - (tk + (q : ℝ) * τ) = τ := by push_cast; ring
-    have hle : tk + (q : ℝ) * τ ≤ tk + ((q + 1 : ℕ) : ℝ) * τ := by push_cast; linarith [hτ_pos]
-    have hlip := lipschitzWith_timeDependentHamiltonianFlow_of_le hSusp hSlice hle
-    rwa [hsub] at hlip
+    have hlip := TauCeti.lipschitzWith_timeDependentFlow X hSusp
+      (tk + (q : ℝ) * τ) (tk + ((q + 1 : ℕ) : ℝ) * τ)
+    rwa [hsub, abs_of_nonneg hτ_pos.le] at hlip
   have hstep_micro : ∀ q < m, ∀ u ∈ Metric.closedBall 0 R₂, ‖S_τ u - F_micro q u‖ ≤ η_micro :=
     fun q hqm u hu ↦ by
       set sq := tk + (q : ℝ) * τ
@@ -796,10 +823,11 @@ theorem exists_henonComp_approx_compactSupport_hamiltonianFlow
       (∀ p ∈ layers, ContDiff ℝ ∞ p.1 ∧ HasCompactSupport p.1) ∧
         ∀ z ∈ Metric.closedBall 0 R, ‖henonComp layers z - (ψ 1 z + c)‖ < ε := by
   let Hc := spacetimeCutoffHamiltonian hRH H
+  let X := fun u y ↦ (canonicalSymplecticForm n).hamiltonianVectorField (Hc u) y
   have hHc_cd := contDiff_uncurry_spacetimeCutoffHamiltonian hRH hH
   obtain ⟨K, M, hM0, hSusp, hSlice, hM, hV_cd⟩ :=
     exists_lipschitz_and_bound_cutoffHamiltonian hRH hH
-  let Φ := (canonicalSymplecticForm n).timeDependentHamiltonianFlow Hc hSusp
+  let Φ := TauCeti.timeDependentFlow X hSusp
   have hψ1 : ∀ z, ψ 1 z = Φ 0 1 z := fun z ↦
     eq_cutoffFlow_on_Icc hRH hsupp hSusp hSlice hψ0 hψ_ode z ⟨zero_le_one, le_rfl⟩
   set R₁ : ℝ := R + M
@@ -851,9 +879,9 @@ theorem exists_henonComp_approx_compactSupport_hamiltonianFlow
             h * E_K * (3 * δ_err) := fun k ↦ by
     have hk1 : (k : ℝ) * h + h ≤ 1 := by
       calc (k : ℝ) * h + h = ((k : ℕ) + 1 : ℝ) * h := by ring
-        _ ≤ (N : ℝ) * h := mul_le_mul_of_nonneg_right (by exact_mod_cast k.2) hh_pos.le
+        _ ≤ (N : ℝ) * h := mul_le_mul_of_nonneg_right (by exact_mod_cast k.isLt) hh_pos.le
         _ = 1 := hNh
-    obtain ⟨steps_k, hsteps_k⟩ := exists_macroStep_ridgeFlowComp_approx hHc_cd hM0 hSusp hSlice hM
+    obtain ⟨steps_k, hsteps_k⟩ := exists_macroStep_ridgeFlowComp_approx hHc_cd hM0 hSusp hM
       hR_big0 hh_pos hh_le1 hδ_pos hh_lt_uc hMh_lt hδ_uc hbudget_macro (by positivity) hk1
     exact ⟨steps_k, fun w hw ↦ by
       simpa [Φ, show (k : ℝ) * h + h = ((k : ℕ) + 1 : ℝ) * h by ring] using hsteps_k w hw⟩
@@ -864,7 +892,7 @@ theorem exists_henonComp_approx_compactSupport_hamiltonianFlow
   have hL_ge1 : (1 : ℝ) ≤ L_macro :=
     hL_coe ▸ Real.one_le_exp (mul_nonneg (NNReal.coe_nonneg K) hh_pos.le)
   have hL_pow : (L_macro : ℝ) ^ N = E_K := by
-    rw [hL_coe, ← Real.exp_nat_mul,
+    rw [hL_coe, ← Real.exp_natCast_mul,
       show (N : ℝ) * ((K : ℝ) * h) = (K : ℝ) * ((N : ℝ) * h) by ring, hNh, mul_one]
   set η_macro : ℝ := h * E_K * (3 * δ_err)
   have hmacro_total : (N : ℝ) * (L_macro : ℝ) ^ N * η_macro = ε₀ := by
@@ -875,10 +903,10 @@ theorem exists_henonComp_approx_compactSupport_hamiltonianFlow
   let G_macro := fun q : ℕ ↦ if hq : q < N then ridgeFlowComp (macroSteps ⟨q, hq⟩) else id
   have hv_macro_eq : ∀ z q, seqIter F_macro z q = Φ 0 ((q : ℝ) * h) z := fun z q ↦ by
     induction q with
-    | zero => simp [seqIter, Φ]
+    | zero => simp [seqIter, Φ, TauCeti.timeDependentFlow_self]
     | succ q ih =>
       rw [seqIter, ih]
-      exact (canonicalSymplecticForm n).timeDependentHamiltonianFlow_trans Hc hSusp
+      exact TauCeti.timeDependentFlow_trans X hSusp
         0 ((q : ℝ) * h) (((q + 1 : ℕ) : ℝ) * h) z
   have hall_approx : ∀ z ∈ Metric.closedBall 0 R, ‖ridgeFlowComp allSteps z - Φ 0 1 z‖ < ε :=
     fun z hz ↦ by
@@ -895,9 +923,9 @@ theorem exists_henonComp_approx_compactSupport_hamiltonianFlow
         linarith [mul_le_mul_of_nonneg_left hqh hM0]
       have hF_lip : ∀ q < N, LipschitzWith L_macro (F_macro q) := fun q _ ↦ by
         have hsub : ((q + 1 : ℕ) : ℝ) * h - (q : ℝ) * h = h := by push_cast; ring
-        have hle : (q : ℝ) * h ≤ ((q + 1 : ℕ) : ℝ) * h := by push_cast; linarith [hh_pos]
-        have hlip := lipschitzWith_timeDependentHamiltonianFlow_of_le hSusp hSlice hle
-        rwa [hsub] at hlip
+        have hlip := TauCeti.lipschitzWith_timeDependentFlow X hSusp
+          ((q : ℝ) * h) (((q + 1 : ℕ) : ℝ) * h)
+        rwa [hsub, abs_of_nonneg hh_pos.le] at hlip
       have hstep : ∀ q < N, ∀ y ∈ Metric.closedBall 0 R_big, ‖G_macro q y - F_macro q y‖ ≤
           η_macro := fun q hqN y hy ↦ by
         simp only [G_macro, hqN, ↓reduceDIte, F_macro]

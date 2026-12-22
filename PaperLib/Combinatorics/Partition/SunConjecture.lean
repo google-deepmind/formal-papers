@@ -78,6 +78,11 @@ perfect-power and squarefree-power conjectures for `p(n)`:
   `Nat.Partition.not_sunPowerConjectureAt_one`, `Nat.Partition.card_partition_zero_eq_one_pow`,
   `Nat.Partition.card_partition_one_eq_one_pow`:
   Sun's perfect-power conjecture predicates, reductions, and boundary sharpness.
+
+## References
+
+* Mircea Merca, Ken Ono, Wei-Lun Tsai, *Do perfect powers repel partition numbers?*,
+  arXiv:2501.03754 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

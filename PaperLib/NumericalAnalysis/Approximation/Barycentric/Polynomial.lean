@@ -35,6 +35,11 @@ origin-symmetric node sets.
   barycentric evaluators, the bridge identity
   `Lagrange.oddOriginWeightedBarycentricEval_eq_smul_evenBarycentricEval`, `ContDiff ℝ ⊤`
   smoothness, quotient equivalence away from `0`, and full symmetric Lagrange agreement.
+
+## References
+
+* Michael Chiwere, Grady B. Wright, *Barycentric interpolation formulas for the sphere and the
+  disk*, arXiv:2410.05439 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

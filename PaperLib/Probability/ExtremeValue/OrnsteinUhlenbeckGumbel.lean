@@ -33,6 +33,8 @@ with exponential covariance `ρ(h) = exp (-|h|)`, under standard Lean axioms.
   Trans. Amer. Math. Soc. **145** (1969), 75--86.
 - M. R. Leadbetter, G. Lindgren, and H. Rootzén, *Extremes and Related Properties of Random
   Sequences and Processes*, Springer, 1983, Chapters 8 and 12.
+* Dietmar Ferger, *On the supremum and its location of the standardized uniform empirical
+  process*, arXiv:2512.17674 (2025) (source licensed under CC BY 4.0).
 -/
 
 noncomputable section
@@ -1117,13 +1119,13 @@ private lemma ou_indep_block_step {Ω : Type*} [MeasurableSpace Ω] {P : Measure
     have h2 : (1 - p_L) ^ N ≤ Real.exp (-p_L) ^ N :=
       pow_le_pow_left₀ (by linarith [hpL_ub.trans hpL_half])
         (by linarith [Real.add_one_le_exp (-p_L)]) N
-    rw [← Real.exp_nat_mul] at h2
+    rw [← exp_natCast_mul] at h2
     exact h2.trans (Real.exp_le_exp.mpr (by nlinarith only [hNpL_lb, hη_pos, hlam]))
   have hpow_lb : Real.exp (-2 * lam * (1 + 4 * η)) ≤ (1 - p_L) ^ N := by
     have h2 : Real.exp (-p_L - p_L ^ 2) ^ N ≤ (1 - p_L) ^ N :=
       pow_le_pow_left₀ (Real.exp_nonneg _)
         (exp_neg_sub_sq_le_one_sub hpL_nn (hpL_ub.trans hpL_half)) N
-    rw [← Real.exp_nat_mul] at h2
+    rw [← exp_natCast_mul] at h2
     refine (Real.exp_le_exp.mpr ?_).trans h2
     rw [show (N : ℝ) * (-p_L - p_L ^ 2) = -((N : ℝ) * p_L) - (N : ℝ) * p_L ^ 2 by ring]; linarith
   dsimp only

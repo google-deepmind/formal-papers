@@ -53,6 +53,12 @@ in `PaperLib.Analysis.ODE.DegenerateWavefront.Threshold`.
   `ODE.exists_singularFlux_of_zero`, `ODE.existsUnique_singularFlux_of_nonpos`, `ODE.singularFlux`,
   `ODE.singularFlux_spec`, `ODE.eqOn_singularFlux`: stability, existence, uniqueness, and canonical
   selection for `z q = ℓ ≤ 0`.
+
+## References
+
+* Diego Berti, Andrea Corli, Luisa Malaguti, *Wavefronts for degenerate diffusion-convection
+  reaction equations with sign-changing diffusivity*, arXiv:2011.01034 (2021) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -635,9 +641,9 @@ private lemma singularFlux_neg_approx {p q : ℝ} (hpq : p < q) {h D g : ℝ →
     D (q - Set.projIcc 0 T_tot hT_tot.le t) * g (q - Set.projIcc 0 T_tot hT_tot.le t) / max y δ
   have hF_cont : ContinuousOn (Function.uncurry F_δ) (Icc 0 T_tot ×ˢ univ) := by
     have hq_c : Continuous (fun p' : ℝ × ℝ ↦ q - (Set.projIcc 0 T_tot hT_tot.le p'.1 : ℝ)) :=
-      continuous_const.sub (continuous_subtype_val.comp (continuous_projIcc.comp continuous_fst))
+      continuous_const.sub (continuous_subtypeVal.comp (continuous_projIcc.comp continuous_fst))
     have hq_m : ∀ p' : ℝ × ℝ, q - (Set.projIcc 0 T_tot hT_tot.le p'.1 : ℝ) ∈ Icc p q :=
-      fun p' ↦ hsub_qt (Set.projIcc 0 T_tot hT_tot.le p'.1).2
+      fun p' ↦ hsub_qt (Set.projIcc 0 T_tot hT_tot.le p'.1).property
     exact (((hh.comp_continuous hq_c hq_m).sub continuous_const).add (((hD.comp_continuous hq_c
       hq_m).mul (hg.comp_continuous hq_c hq_m)).div (continuous_snd.max continuous_const)
       fun p' ↦ (hδ.trans_le (le_max_right _ _)).ne')).continuousOn
@@ -651,8 +657,8 @@ private lemma singularFlux_neg_approx {p q : ℝ} (hpq : p < q) {h D g : ℝ →
     rw [Real.norm_eq_abs, Real.norm_eq_abs, hEq, abs_mul, abs_div,
       abs_of_pos (mul_pos (hδ.trans_le hm₁) (hδ.trans_le hm₂))]
     have hdg_le : |D φ * g φ| ≤ M_dg := (abs_of_nonneg
-      (hdg_nn φ (hsub_qt (Set.projIcc 0 T_tot hT_tot.le t).2))).symm ▸
-      hMdg φ (hsub_qt (Set.projIcc 0 T_tot hT_tot.le t).2)
+      (hdg_nn φ (hsub_qt (Set.projIcc 0 T_tot hT_tot.le t).property))).symm ▸
+      hMdg φ (hsub_qt (Set.projIcc 0 T_tot hT_tot.le t).property)
     have hmax : |max y₂ δ - max y₁ δ| ≤ |y₁ - y₂| :=
       (abs_max_sub_max_le_abs y₂ y₁ δ).trans_eq (abs_sub_comm y₂ y₁)
     have hprod : δ ^ 2 ≤ max y₁ δ * max y₂ δ := by nlinarith [hδ.le, hm₁, hm₂]

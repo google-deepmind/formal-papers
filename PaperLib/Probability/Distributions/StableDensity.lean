@@ -66,6 +66,12 @@ finite-dimensional real inner product space $E$:
   `ProbabilityTheory.multivariateStableMeasure_symmDirac_two_dim`,
   `ProbabilityTheory.multivariateStableMeasure_axis_dirac_two_dim`,
   `ProbabilityTheory.not_multivariateStableMeasure_zero_absolutelyContinuous`.
+
+## References
+
+* Stefano Favaro, Sandra Fortini, Stefano Peluchetti, *Large-width asymptotics for ReLU neural
+  networks with $\alpha$-Stable initializations*, arXiv:2206.08065 (2022) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -151,7 +157,7 @@ theorem multivariateStableMeasure_compl_submodule_eq_zero {α : ℝ} (hα : α �
     rwa [ae_iff]
   let b := stdOrthonormalBasis ℝ (↥Vᗮ)
   have hbasis_ae : ∀ᵐ x ∂μ, ∀ i, ⟪x, (b i : E)⟫_ℝ = 0 :=
-    ae_all_iff.mpr fun i ↦ hw_ae (b i : E) (b i).2
+    ae_all_iff.mpr fun i ↦ hw_ae (b i : E) (b i).property
   have hx_mem : ∀ᵐ x ∂μ, x ∈ V := by
     filter_upwards [hbasis_ae] with x hx
     let z : ↥Vᗮ := Vᗮ.orthogonalProjectionOnto x
@@ -164,7 +170,7 @@ theorem multivariateStableMeasure_compl_submodule_eq_zero {α : ℝ} (hα : α �
       refine Finset.sum_eq_zero fun i _ ↦ ?_
       rw [real_inner_smul_right, hx i, mul_zero]
     have hz_proj : ⟪x - Vᗮ.starProjection x, (z : E)⟫_ℝ = 0 :=
-      Submodule.starProjection_inner_eq_zero x (z : E) z.2
+      Submodule.starProjection_inner_eq_zero x (z : E) z.property
     have hzz : ⟪(z : E), (z : E)⟫_ℝ = 0 := by
       have hsub : ⟪x, (z : E)⟫_ℝ - ⟪Vᗮ.starProjection x, (z : E)⟫_ℝ = 0 := by
         simpa [inner_sub_left] using hz_proj
@@ -212,7 +218,7 @@ theorem comap_subtype_eq_map_orthogonalProjection_stable {α : ℝ} (hα : α �
   let μ := multivariateStableMeasure α Γ
   have hclosed : IsClosed (V : Set E) := Submodule.isClosed_of_finiteDimensional V
   have hemb : MeasurableEmbedding (Subtype.val : V → E) :=
-    MeasurableEmbedding.subtype_coe hclosed.measurableSet
+    MeasurableEmbedding.subtypeVal hclosed.measurableSet
   have hae : ∀ᵐ x ∂μ, x ∈ V := ae_mem_submodule_multivariateStableMeasure hα hΓ V hΓV
   have hproj_ae : (fun x : E ↦ (V.orthogonalProjectionOnto x : E)) =ᵐ[μ] id := by
     filter_upwards [hae] with x hx
@@ -277,7 +283,7 @@ theorem exists_pos_mul_norm_rpow_le_integral_abs_inner {α : ℝ} (hα : 0 < α)
     simp [Real.zero_rpow hα.ne']
   · let f : V → ℝ := fun v ↦ ∫ s, |⟪(v : E), s⟫_ℝ| ^ α ∂Γ
     have hf_cont : Continuous f :=
-      (continuous_integral_abs_inner_rpow hα hΓ).comp continuous_subtype_val
+      (continuous_integral_abs_inner_rpow hα hΓ).comp continuous_subtypeVal
     obtain ⟨v₀, hv₀_ne⟩ := exists_ne (0 : V)
     have hne : (Metric.sphere (0 : V) 1).Nonempty := by
       refine ⟨‖v₀‖⁻¹ • v₀, ?_⟩
@@ -291,7 +297,7 @@ theorem exists_pos_mul_norm_rpow_le_integral_abs_inner {α : ℝ} (hα : 0 < α)
       have hv0 : v_min = 0 := Subtype.ext h0
       rw [hv0, norm_zero] at hv_norm
       norm_num at hv_norm
-    have hc_pos : 0 < f v_min := hnondeg (v_min : E) v_min.2 hv_ne
+    have hc_pos : 0 < f v_min := hnondeg (v_min : E) v_min.property hv_ne
     refine ⟨f v_min, hc_pos, fun u hu ↦ ?_⟩
     by_cases hu0 : u = 0
     · subst hu0
@@ -346,7 +352,7 @@ theorem charFun_map_proj_multivariateStableMeasure {α : ℝ} (hα : α ∈ Set.
     have hproj : ⟪V.orthogonalProjectionOnto x, v⟫_ℝ = ⟪x, (v : E)⟫_ℝ := by
       rw [Submodule.coe_inner, V.coe_orthogonalProjectionOnto_apply x]
       have hz : ⟪x - V.starProjection x, (v : E)⟫_ℝ = 0 :=
-        Submodule.starProjection_inner_eq_zero x (v : E) v.2
+        Submodule.starProjection_inner_eq_zero x (v : E) v.property
       rw [inner_sub_left] at hz
       linarith
     rw [hproj]
@@ -381,7 +387,7 @@ theorem integrable_charFun_proj_multivariateStableMeasure {α : ℝ} (hα : α �
     multivariateStableExponent_re hα.1 hΓ (v : E)]
   refine Real.exp_le_exp.mpr ?_
   have hnorm_v : ‖(v : E)‖ = ‖v‖ := rfl
-  have hv_le := hc_le (v : E) v.2
+  have hv_le := hc_le (v : E) v.property
   rw [hnorm_v] at hv_le
   linarith
 

@@ -9,6 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.TangentCone.Basic
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 
 /-!
 # MPVC Strong Stationarity, Hoheisel–Kanzow Optimality, and Convex-Branch Sufficiency
@@ -43,6 +44,11 @@ conditions (`mpvcLagrangian`, `HasStrongStationarySigns`, `IsStronglyStationaryO
 - `PaperLib.Optimization.exists_biactive_globalMin_isStronglyStationary_fin2`,
   `PaperLib.Optimization.exists_biactive_feasible_not_isStronglyStationary_fin2`,
   `PaperLib.Optimization.exists_indexSet0Pos_feasible_not_isStronglyStationary_fin2`.
+
+## References
+
+* Christoph Hansknecht, Julian Niederer, Andreas Potschka, *A Flow-based Method for Problems
+  with Vanishing Constraints*, arXiv:2602.23830 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -369,8 +375,20 @@ private lemma exists_strongStationarySigns_sum_eq_of_forall_nonneg {E ιEq ιIne
         (∑ j, μ j • fderiv ℝ (P.ineqCon j) x) + (∑ k, (-ηH k) • fderiv ℝ (P.controlCon k) x) +
         (∑ k, (-ηG k) • fderiv ℝ (P.vanishCon k) x) := by
   classical
-  obtain ⟨c, hc, hcsum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg (mpvcActiveDuals P x) ψ
-    fun d hd ↦ hψ d ((forall_mpvcActiveDuals_nonneg_iff P x d).1 hd)
+  obtain ⟨c, hc, _, hcsum_lin⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun a : MPVCActiveIdx ιEq ιIneq ιVC ↦ -(mpvcActiveDuals P x a).toLinearMap)
+      (Fin.elim0 : Fin 0 → Module.Dual ℝ E) (-ψ.toLinearMap)).1 fun d hd _ ↦
+      neg_nonpos.2 <| hψ d ((forall_mpvcActiveDuals_nonneg_iff P x d).1 fun a ↦
+        neg_nonpos.1 (hd a))
+  have hcsum : ∑ a, c a • mpvcActiveDuals P x a = ψ := by
+    ext d
+    have hd := congr_arg (fun L : Module.Dual ℝ E ↦ L d) hcsum_lin
+    simp only [Finset.univ_eq_empty, Finset.sum_empty, add_zero, LinearMap.sum_apply,
+      LinearMap.smul_apply, LinearMap.neg_apply, ContinuousLinearMap.coe_coe, smul_eq_mul,
+      mul_neg, Finset.sum_neg_distrib] at hd
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
+    linarith
   let y : ιEq → ℝ := fun i ↦ c (Sum.inl (Sum.inr i)) - c (Sum.inl (Sum.inl i))
   let μ : ιIneq → ℝ := fun j ↦ if P.ineqCon j x = 0 then c (Sum.inr (Sum.inl j)) else 0
   let ηH : ιVC → ℝ := fun k ↦
@@ -632,8 +650,22 @@ theorem polarCone_inter_mpvcLinearizedCone_extendedBox_subset {n : ℕ} {ιEq ι
       ⟨hd_box, (forall_mpvcActiveDuals_nonneg_iff P x d).1 fun a ↦ hd (Sum.inr a)⟩
     change 0 ≤ -(InnerProductSpace.toDual ℝ _ v d)
     rw [InnerProductSpace.toDual_apply_apply]; linarith
-  obtain ⟨c, hc, hcsum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg duals
-    (-(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n)) v)) hnonneg
+  obtain ⟨c, hc, _, hcsum_lin⟩ :=
+    (TauCeti.forall_apply_nonpos_iff_exists_sum_smul_add_sum_smul_eq
+      (fun s ↦ -(duals s).toLinearMap)
+      (Fin.elim0 : Fin 0 → Module.Dual ℝ (EuclideanSpace ℝ (Fin n)))
+      (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n)) v).toLinearMap).1 fun d hd _ ↦
+      neg_nonneg.1 (hnonneg d fun s ↦ neg_nonpos.1 (hd s))
+  have hcsum :
+      ∑ s, c s • duals s = -(InnerProductSpace.toDual ℝ (EuclideanSpace ℝ (Fin n)) v) := by
+    ext d
+    have hd := congr_arg (fun L : Module.Dual ℝ (EuclideanSpace ℝ (Fin n)) ↦ L d) hcsum_lin
+    simp only [Finset.univ_eq_empty, Finset.sum_empty, add_zero, LinearMap.sum_apply,
+      LinearMap.smul_apply, LinearMap.neg_apply, ContinuousLinearMap.coe_coe, smul_eq_mul,
+      mul_neg, Finset.sum_neg_distrib] at hd
+    simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+      neg_apply]
+    linarith
   let boxSum := ∑ b : Fin n ⊕ Fin n, c (Sum.inl b) • boxActiveDuals xL xU x b
   let mpvcSum := ∑ a : MPVCActiveIdx ιEq ιIneq ιVC, c (Sum.inr a) • mpvcActiveDuals P x a
   refine Set.mem_add.2 ⟨(InnerProductSpace.toDual ℝ _).symm (-boxSum),

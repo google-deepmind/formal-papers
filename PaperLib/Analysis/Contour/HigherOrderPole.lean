@@ -67,6 +67,11 @@ between `(Complex.exp z - 1 - z)⁻¹` (residue `-2 / 3`) and `(z ^ 2)⁻¹` (re
 - `TauCeti.Contour.residue_inv_exp_sub_one_sub_id_zero`,
   `TauCeti.Contour.residue_inv_exp_sub_one_sub_id_zero_ne_zero`,
   `TauCeti.Contour.residue_inv_sq_zero`: nontrivial double-pole residue separation witnesses.
+
+## References
+
+* Francisco Correa, Andreas Fring, Takanobu Taira, *Moduli spaces for PT-regularized solitons*,
+  arXiv:2208.03199 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

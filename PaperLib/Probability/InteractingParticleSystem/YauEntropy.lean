@@ -49,6 +49,11 @@ relative entropy method:
 * `ProbabilityTheory.boolFlipRate`,
   `ProbabilityTheory.exists_jumpAdjointOp_const_one_ne_zero_bool`,
   `ProbabilityTheory.yau_entropy_boolFlipRate_witness`.
+
+## References
+
+* Florent Barret, Niccolo Torri, *Hydrodynamic limit of the Schelling model with spontaneous
+  Glauber and Kawasaki dynamics*, arXiv:2302.09866 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

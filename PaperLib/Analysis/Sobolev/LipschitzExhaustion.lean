@@ -80,6 +80,12 @@ criterion for existence of densities of Sobolev mappings (`1 ≤ p < ∞`), unde
 * `Sobolev.quadShear2`, `Sobolev.absolutelyContinuous_map_gaussianPi_quadShear2`,
   `Sobolev.not_absolutelyContinuous_map_gaussianPi_zero`: positive nonlinear diffeomorphism
   witness and degenerate-Jacobian sharpness witness on `Fin 2 → ℝ`.
+
+## References
+
+* Laurent Loosveldt, Yassine Nachit, Ivan Nourdin, Ciprian Tudor, *Absolute continuity of
+  finite-dimensional distributions of Hermite processes via Malliavin calculus*,
+  arXiv:2509.21169 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -203,8 +209,7 @@ theorem setLIntegral_ball_enorm_mul_rpow_le_maximalFunction [Nontrivial E] [ENor
       _ ≤ ENNReal.ofReal (rad (k + 1) ^ (1 - (n : ℝ))) *
             (μ (ball x (rad k)) * maximalFunction μ f x) := by
             gcongr
-            exact setLIntegral_ball_le_measure_mul_maximalFunction (hrad_pos k)
-              measure_ball_lt_top.ne
+            exact setLIntegral_ball_le_measure_mul_maximalFunction measure_ball_lt_top.ne
       _ = ENNReal.ofReal (rad (k + 1) ^ (1 - (n : ℝ)) * rad k ^ n) *
             μ (ball (0 : E) 1) * maximalFunction μ f x := by
             rw [Measure.addHaar_ball_of_pos μ x (hrad_pos k),
@@ -497,8 +502,8 @@ private lemma exists_testFunction_seq_ae_tendsto_value_and_maximal_gradient (hp 
       eLpNorm (fun x ↦ (φ k : E → ℝ) x - W1p.value u x) p μ ≤ 1 * (4⁻¹ : ℝ≥0∞) ^ k := by
     intro k
     have hvsub : W1p.value (W1p.ofTestFunctionₗ μ ⊤ p (φ k) - u) =
-        W1p.value (W1p.ofTestFunctionₗ μ ⊤ p (φ k)) - W1p.value u := by
-      rw [← W1p.valueL_apply, map_sub, W1p.valueL_apply, W1p.valueL_apply]
+        W1p.value (W1p.ofTestFunctionₗ μ ⊤ p (φ k)) - W1p.value u :=
+      map_sub _ _ _
     have hsub_μ :
         ⇑(W1p.value (W1p.ofTestFunctionₗ μ ⊤ p (φ k)) - W1p.value u) =ᵐ[μ]
           ⇑(W1p.value (W1p.ofTestFunctionₗ μ ⊤ p (φ k))) - ⇑(W1p.value u) :=
@@ -520,8 +525,8 @@ private lemma exists_testFunction_seq_ae_tendsto_value_and_maximal_gradient (hp 
       eLpNorm (fun x ↦ ∇ (φ k : E → ℝ) x - W1p.gradient u x) p μ ≤ (4⁻¹ : ℝ≥0∞) ^ k := by
     intro k
     have hgsub : W1p.gradient (W1p.ofTestFunctionₗ μ ⊤ p (φ k) - u) =
-        W1p.gradient (W1p.ofTestFunctionₗ μ ⊤ p (φ k)) - W1p.gradient u := by
-      rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
+        W1p.gradient (W1p.ofTestFunctionₗ μ ⊤ p (φ k)) - W1p.gradient u :=
+      map_sub _ _ _
     have hsub_μ :
         ⇑(W1p.gradient (W1p.ofTestFunctionₗ μ ⊤ p (φ k)) - W1p.gradient u) =ᵐ[μ]
           ⇑(W1p.gradient (W1p.ofTestFunctionₗ μ ⊤ p (φ k))) - ⇑(W1p.gradient u) :=
@@ -567,7 +572,7 @@ private lemma exists_testFunction_seq_ae_tendsto_value_and_maximal_gradient (hp 
               maximalFunction μ (fun z ↦ ∇ (φ k : E → ℝ) z - W1p.gradient u z) x}
               ≤ (4 : ℝ≥0∞) ^ finrank ℝ E *
                   (∫⁻ z, ‖∇ (φ k : E → ℝ) z - W1p.gradient u z‖ₑ ∂μ) / (2⁻¹ : ℝ≥0∞) ^ k :=
-                measure_lt_maximalFunction_le μ _ (pow_ne_zero k (by simp))
+                measure_lt_maximalFunction_le μ _
           _ ≤ (4 : ℝ≥0∞) ^ finrank ℝ E * (4⁻¹ : ℝ≥0∞) ^ k / (2⁻¹ : ℝ≥0∞) ^ k := by gcongr
           _ = (4 : ℝ≥0∞) ^ finrank ℝ E * (2⁻¹ : ℝ≥0∞) ^ k := by
                 have hdiv : ((2⁻¹ : ℝ≥0∞) ^ k)⁻¹ = (2 : ℝ≥0∞) ^ k := by
@@ -921,7 +926,7 @@ theorem absolutelyContinuous_map_restrict_of_w1p {n : ℕ} {p : ℝ≥0∞} [Fac
     ((hS_meas L).inter hG_L_meas).inter ((hv_lip L).continuous.measurable hN'_meas)
   have hA_L_zero : (volume : Measure E) A_L = 0 := by
     have harea := map_withDensity_abs_det_fderiv_eq_withDensity_encard (f := v L) (s := A_L)
-      hA_L_meas (hv_lip L).continuous.measurable (fun _ hx ↦ hx.1.2.1) (fun _ hx ↦ hx.1.2.2)
+      hA_L_meas.nullMeasurableSet (fun _ hx ↦ hx.1.2.2)
     have hvalN' := congrArg (fun m : Measure E ↦ m N') harea
     have hsubN' : A_L ⊆ v L ⁻¹' N' := fun _ hx ↦ hx.2
     rw [Measure.map_apply (hv_lip L).continuous.measurable hN'_meas,

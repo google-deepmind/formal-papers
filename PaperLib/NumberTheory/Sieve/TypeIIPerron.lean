@@ -33,6 +33,11 @@ Bombieri–Vinogradov theorem in `PaperLib.NumberTheory.Sieve.FullBombieriVinogr
 - `Chebyshev.norm_vaughanTypeII_block_le_perron`.
 - `Chebyshev.sum_dyadic_shell_vaughanTypeII_le`.
 - `Chebyshev.exists_large_conductor_psiTwist_sup_le`.
+
+## References
+
+* Giulio Malavolta, Alon Rosen, *Uncertainty Principles for the Number Theoretic Transform*,
+  arXiv:2606.08662 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -421,7 +426,7 @@ theorem norm_vaughanTypeII_block_le_perron {x : ℝ} (hx : Real.exp 20 ≤ x) {U
           (r : ℂ) ^ (-((c : ℂ) + t * Complex.I)) =
           (((m * r : ℕ) : ℂ) ^ ((c : ℂ) + t * Complex.I))⁻¹ := by
         rw [← Complex.cpow_neg, ← Complex.ofReal_natCast m, ← Complex.ofReal_natCast r,
-          ← Complex.mul_cpow_ofReal_nonneg (Nat.cast_nonneg m) (Nat.cast_nonneg r),
+          ← Complex.ofReal_mul_cpow (Nat.cast_nonneg m),
           ← Complex.ofReal_mul, ← Nat.cast_mul, Complex.ofReal_natCast]
       rw [hχ_mul, div_eq_mul_inv, div_eq_mul_inv]
       calc (vaughanWeightB (U : ℝ) m : ℂ) * χ (m : ZMod d) *

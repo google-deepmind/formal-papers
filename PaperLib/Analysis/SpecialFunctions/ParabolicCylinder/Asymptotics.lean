@@ -48,6 +48,12 @@ complex plane:
   `Complex.parabolicCylinderUAsympCoeff_half`, `Complex.parabolicCylinderUAsympSum_half_ofReal`,
   `Complex.parabolicCylinderU_half_ofReal_asymp_witness`,
   `Complex.not_exists_primary_asymp_on_neg_real`.
+
+## References
+
+* Christopher J. Lustri, Ines Aniceto, Daniel J. VandenHeuvel, Scott W. McCue, *Locating complex
+  singularities of Burgers' equation using exponential asymptotics and transseries*,
+  arXiv:2307.10508 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -372,7 +378,7 @@ private lemma pcRotRayIntegrand_eq_split (a z : ℂ) {psi r : ℝ} (hr : 0 < r)
   have hpsi_abs := abs_lt.mp hpsi
   dsimp only [pcRotRayIntegrand]
   rw [cpow_ofReal_mul_exp_I_eq' hr (by linarith) (by linarith) (a - 1 / 2), mul_pow,
-    ← exp_nat_mul,
+    ← exp_natCast_mul,
     show (r : ℂ) ^ (a - 1 / 2) * exp (I * (a - 1 / 2) * (psi : ℂ)) *
         exp (-((r : ℂ) ^ 2 * exp (↑(2 : ℕ) * (I * (psi : ℂ)))) / 2 -
           z * ((r : ℂ) * exp (I * (psi : ℂ)))) * exp (I * (psi : ℂ)) =
@@ -490,7 +496,7 @@ private lemma pcRot_term_integrable_and_val {a z w : ℂ} (ha : 0 < (a + 1 / 2).
           mul_pow, mul_pow, div_pow, ← pow_mul],
       show exp (I * (psi : ℂ) * (a + 2 * (s : ℂ) + 1 / 2)) =
         exp (I * (psi : ℂ) * (a + 1 / 2)) * exp (2 * I * (psi : ℂ)) ^ s by
-        rw [← exp_nat_mul, ← exp_add]; congr 1; ring]; ring
+        rw [← exp_natCast_mul, ← exp_add]; congr 1; ring]; ring
   have hw_pow : w ^ (-(a + 2 * (s : ℂ) + 1 / 2)) =
       z ^ (-(a + 2 * (s : ℂ) + 1 / 2)) * exp (-I * (psi : ℂ) * (a + 2 * (s : ℂ) + 1 / 2)) := by
     have hzpsi_abs := abs_lt.mp hzpsi

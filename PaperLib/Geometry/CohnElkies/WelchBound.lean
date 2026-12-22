@@ -55,6 +55,11 @@ at `c = c₀ = 1 / 3` via the regular-tetrahedron cap configuration `tetrahedral
   `InnerProductGeometry.tetrahedralAnchor`, `InnerProductGeometry.tetrahedralCapFrame`,
   `InnerProductGeometry.relativeWelchBound_eq_tetrahedralCapFrame`: sharpness and threshold
   benchmark witnesses.
+
+## References
+
+* Nina Zubrilina, *Improved lattice-packing bounds in small dimensions*, arXiv:2610.35830 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

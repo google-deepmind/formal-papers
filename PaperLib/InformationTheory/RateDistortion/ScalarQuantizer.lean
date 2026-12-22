@@ -42,6 +42,12 @@ reverse water-filling excess-rate guarantees.
   `InformationTheory.sum_condComplexQuantizedEntropyBits_le_smallDist`: reverse water-filling
   excess-rate bounds for dithered uniform complex scalar quantization (`logb 2 (2 * π * e / 6)`
   globally, and `1508 / 1000` bits per active coordinate in the small-distortion regime).
+
+## References
+
+* Mahdi Barzegar Khalilsarai, Yi Song, Tianyu Yang, Giuseppe Caire, *FDD Massive MIMO Channel
+  Training Optimal Rate Distortion Bounds and the Efficiency of one-shot Schemes*,
+  arXiv:2207.10591 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -80,7 +86,8 @@ lemma quantIndex_def (Δ x : ℝ) : quantIndex Δ x = ⌊x / Δ + 1 / 2⌋ := rf
 
 /-- `uniformScalarQuantizer Δ x` equals `Δ * quantIndex Δ x`. -/
 theorem uniformScalarQuantizer_eq_quantIndex_mul (Δ x : ℝ) :
-    uniformScalarQuantizer Δ x = Δ * (quantIndex Δ x : ℝ) := rfl
+    uniformScalarQuantizer Δ x = Δ * (quantIndex Δ x : ℝ) := by
+  rw [uniformScalarQuantizer_def, quantIndex_def]
 
 /-- Characterization of the quantization cell `quantIndex Δ x = k` for `0 < Δ`. -/
 theorem quantIndex_eq_iff {Δ : ℝ} (hΔ : 0 < Δ) (x : ℝ) (k : ℤ) :
@@ -121,7 +128,10 @@ lemma complexQuantRecon_def (Δ : ℝ) (k : ℤ × ℤ) :
 
 /-- `complexScalarQuantizer Δ z` factors as `complexQuantRecon Δ (complexQuantIndex Δ z)`. -/
 theorem complexScalarQuantizer_eq_complexQuantRecon (Δ : ℝ) (z : ℂ) :
-    complexScalarQuantizer Δ z = complexQuantRecon Δ (complexQuantIndex Δ z) := rfl
+    complexScalarQuantizer Δ z = complexQuantRecon Δ (complexQuantIndex Δ z) := by
+  apply Complex.ext <;>
+    simp [complexScalarQuantizer_re, complexScalarQuantizer_im, complexQuantRecon_def,
+      complexQuantIndex_def, uniformScalarQuantizer_eq_quantIndex_mul]
 
 /-- Conditional discrete Shannon entropy $H(Q_\Delta(X + Z) \mid Z)$ (in nats) of a real random
 variable $X \sim P$ quantized with step size $\Delta$ and independent uniform dither
@@ -1259,8 +1269,8 @@ theorem sum_condComplexQuantizedEntropyBits_le {ι : Type*} [Fintype ι]
       le_antisymm (not_lt.mp fun hlt ↦ hempty ⟨⟨i, hlt⟩⟩) (hlam i)
     simp [hzero] at hDq_lt
     linarith
-  let lamPos : ιPos → ℝ := fun i ↦ lam i.1
-  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.2
+  let lamPos : ιPos → ℝ := fun i ↦ lam i.val
+  have hlamPos : ∀ i : ιPos, 0 < lamPos i := fun i ↦ i.property
   have hsum_pos : (∑ i : ιPos, lamPos i) = ∑ i : ι, lam i := by
     rw [← Finset.sum_subtype (Finset.univ.filter fun i ↦ 0 < lam i)
       (fun i ↦ by simp) lam, Finset.sum_filter]
@@ -1319,6 +1329,7 @@ theorem sum_condComplexQuantizedEntropyBits_le {ι : Type*} [Fintype ι]
           rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul]
     _ ≤ gaussianRateDistortion lam Dq +
           (S.card : ℝ) * Real.logb 2 (2 * Real.pi * Real.exp 1 / 6) := by
+          rw [gaussianRateDistortion_def, reverseWaterfillRate_def]
           change (∑ i ∈ S, max 0 (Real.logb 2 (lam i / ξ))) + _ ≤
             (∑ i : ι, max 0 (Real.logb 2 (lam i / ξ))) + _
           linarith

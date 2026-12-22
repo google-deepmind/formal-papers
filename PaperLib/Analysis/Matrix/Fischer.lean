@@ -10,7 +10,7 @@ import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 # Fischer's and Hadamard–Fischer's Block Determinant Inequalities
 
 For positive-semidefinite matrices $A \in M_{n \times n}(\mathbb{K})$ (`[RCLike 𝕜]`), this module
-develops the block-partition indicator matrix $P_f$ for a partition $f : n \to \iota$, the
+develops the block-partition indicator matrix $P_f$ for a partition $f: n \to \iota$, the
 $2 \times 2$ Fischer block determinant inequality for arbitrary positive-semidefinite block
 matrices $M \in M_{(m \oplus n) \times (m \oplus n)}(\mathbb{K})$, and the general
 Hadamard–Fischer block partition inequality
@@ -43,11 +43,11 @@ explicit $3 \times 3$ strict separation and indefinite obstruction witnesses.
 
 ## Source correspondence
 
-- `\label{def:an-matrix-block-indicator}`: `Matrix.blockIndicatorMatrix`,
+- `Matrix.blockIndicatorMatrix`,
   `Matrix.blockIndicatorMatrix_def`, `Matrix.blockIndicatorMatrix_apply`,
   `Matrix.blockIndicatorMatrix_diag`, `Matrix.posSemidef_blockIndicatorMatrix`,
   `Matrix.det_hadamard_blockIndicatorMatrix`.
-- `\label{thm:an-matrix-fischer}`:
+-
   `Matrix.PosSemidef.det_le_det_toBlocks₁₁_mul_det_toBlocks₂₂`,
   `Matrix.PosSemidef.re_det_le_re_det_toBlocks₁₁_mul_re_det_toBlocks₂₂`,
   `Matrix.PosSemidef.re_det_fromBlocks_le`,
@@ -57,7 +57,7 @@ explicit $3 \times 3$ strict separation and indefinite obstruction witnesses.
   `Matrix.PosSemidef.det_le_prod_submatrix_finset`,
   `Matrix.PosSemidef.re_det_le_prod_re_submatrix_finset`,
   `Matrix.PosSemidef.det_le_prod_diag_of_fischer`.
-- `\label{prop:an-matrix-fischer-witnesses}`: `Matrix.fischerSeparationMatrix`,
+- `Matrix.fischerSeparationMatrix`,
   `Matrix.posDef_fischerSeparationMatrix`, `Matrix.fischerSeparationMatrix_strict_bounds`,
   `Matrix.fischerIndefiniteMatrix`, `Matrix.isHermitian_fischerIndefiniteMatrix`,
   `Matrix.not_posSemidef_fischerIndefiniteMatrix`,
@@ -119,13 +119,13 @@ $\prod_{k \in \iota} \det(A[f^{-1}(k)])$. -/
 theorem det_hadamard_blockIndicatorMatrix {R n ι : Type*} [CommRing R] [Fintype n] [DecidableEq n]
     [Fintype ι] [DecidableEq ι] (f : n → ι) (A : Matrix n n R) :
     (A ⊙ blockIndicatorMatrix R f).det =
-      ∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-        (fun x : {i : n // f i = k} ↦ x.1)).det := by
+      ∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+        (fun x : {i : n // f i = k} ↦ x.val)).det := by
   let e : (k : ι) × {i : n // f i = k} ≃ n := Equiv.sigmaFiberEquiv f
   rw [← det_submatrix_equiv_self e (A ⊙ blockIndicatorMatrix R f)]
   have hblk : (A ⊙ blockIndicatorMatrix R f).submatrix e e =
       blockDiagonal' fun k : ι ↦
-        A.submatrix (fun x : {i : n // f i = k} ↦ x.1) (fun x : {i : n // f i = k} ↦ x.1) := by
+        A.submatrix (fun x : {i : n // f i = k} ↦ x.val) (fun x : {i : n // f i = k} ↦ x.val) := by
     ext ⟨k₁, ⟨i₁, hi₁⟩⟩ ⟨k₂, ⟨i₂, hi₂⟩⟩
     simp only [submatrix_apply, hadamard_apply, blockIndicatorMatrix_apply, e,
       Equiv.sigmaFiberEquiv_apply, blockDiagonal'_apply]
@@ -144,13 +144,13 @@ section FischerTwoBlocks
 private lemma prod_submatrix_det_eq_ofReal {𝕜 n ι : Type*} [RCLike 𝕜] [Fintype n]
     [DecidableEq n] [Fintype ι] [DecidableEq ι] (f : n → ι) {A : Matrix n n 𝕜}
     (hA : A.PosSemidef) :
-    (∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-      (fun x : {i : n // f i = k} ↦ x.1)).det) =
-      ((∏ k : ι, RCLike.re (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-        (fun x : {i : n // f i = k} ↦ x.1)).det : ℝ) : 𝕜) := by
+    (∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+      (fun x : {i : n // f i = k} ↦ x.val)).det) =
+      ((∏ k : ι, RCLike.re (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+        (fun x : {i : n // f i = k} ↦ x.val)).det : ℝ) : 𝕜) := by
   rw [RCLike.ofReal_prod]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
-  exact ((hA.submatrix (fun x : {i : n // f i = k} ↦ x.1)).isHermitian.ofReal_re_det).symm
+  exact ((hA.submatrix (fun x : {i : n // f i = k} ↦ x.val)).isHermitian.ofReal_re_det).symm
 
 variable {𝕜 m n : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
@@ -205,8 +205,8 @@ positive-semidefinite matrix $A \in M_{n \times n}(\mathbb{K})$ and any partitio
 $f : n \to \iota$, $\det(A) \le \prod_{k \in \iota} \det(A[f^{-1}(k)])$. -/
 theorem PosSemidef.det_le_prod_submatrix [Fintype ι] [DecidableEq ι] (f : n → ι)
     {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
-    A.det ≤ ∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-      (fun x : {i : n // f i = k} ↦ x.1)).det := by
+    A.det ≤ ∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+      (fun x : {i : n // f i = k} ↦ x.val)).det := by
   have h := hA.det_mul_prod_diag_le_det_hadamard (posSemidef_blockIndicatorMatrix 𝕜 f)
   simpa only [blockIndicatorMatrix_diag, Finset.prod_const_one, mul_one,
     det_hadamard_blockIndicatorMatrix] using h
@@ -215,16 +215,16 @@ theorem PosSemidef.det_le_prod_submatrix [Fintype ι] [DecidableEq ι] (f : n �
 $\mathrm{Re}(\det A) \le \prod_{k \in \iota} \mathrm{Re}(\det(A[f^{-1}(k)]))$. -/
 theorem PosSemidef.re_det_le_prod_re_submatrix [Fintype ι] [DecidableEq ι] (f : n → ι)
     {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
-    RCLike.re A.det ≤ ∏ k : ι, RCLike.re (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-      (fun x : {i : n // f i = k} ↦ x.1)).det := by
+    RCLike.re A.det ≤ ∏ k : ι, RCLike.re (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+      (fun x : {i : n // f i = k} ↦ x.val)).det := by
   have h := RCLike.re_le_re (hA.det_le_prod_submatrix f)
   rwa [prod_submatrix_det_eq_ofReal f hA, RCLike.ofReal_re] at h
 
 /-- Real specialization of the **general Hadamard–Fischer block partition inequality**. -/
 theorem PosSemidef.det_le_prod_submatrix_real [Fintype ι] [DecidableEq ι] (f : n → ι)
     {A : Matrix n n ℝ} (hA : A.PosSemidef) :
-    A.det ≤ ∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.1)
-      (fun x : {i : n // f i = k} ↦ x.1)).det :=
+    A.det ≤ ∏ k : ι, (A.submatrix (fun x : {i : n // f i = k} ↦ x.val)
+      (fun x : {i : n // f i = k} ↦ x.val)).det :=
   hA.det_le_prod_submatrix f
 
 /-- **General Hadamard–Fischer block partition inequality** (`Finset`-partition form): for any
@@ -233,30 +233,30 @@ $\det(A) \le \prod_{B \in P} \det(A[B])$. -/
 theorem PosSemidef.det_le_prod_submatrix_finset (P : Finset (Finset n))
     (hdisj : (P : Set (Finset n)).PairwiseDisjoint id)
     (hcover : P.biUnion id = Finset.univ) {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
-    A.det ≤ ∏ B ∈ P, (A.submatrix (fun x : B ↦ x.1) (fun x : B ↦ x.1)).det := by
-  have hex (i : n) : ∃ B : P, i ∈ B.1 := by
+    A.det ≤ ∏ B ∈ P, (A.submatrix (fun x : B ↦ x.val) (fun x : B ↦ x.val)).det := by
+  have hex (i : n) : ∃ B : P, i ∈ B.val := by
     have hi : i ∈ P.biUnion id := hcover.symm ▸ Finset.mem_univ i
     obtain ⟨B, hBP, hiB⟩ := Finset.mem_biUnion.mp hi
     exact ⟨⟨B, hBP⟩, hiB⟩
   choose f hf using hex
-  have huniq : ∀ (i : n) (B : P), i ∈ B.1 → f i = B := by
+  have huniq : ∀ (i : n) (B : P), i ∈ B.val → f i = B := by
     intro i B hiB
     by_contra hne
-    have hdis : Disjoint (f i).1 B.1 :=
-      hdisj (f i).2 B.2 (fun h ↦ hne (Subtype.ext h))
+    have hdis : Disjoint (f i).val B.val :=
+      hdisj (f i).property B.property (fun h ↦ hne (Subtype.ext h))
     exact Finset.disjoint_left.mp hdis (hf i) hiB
   have hmain := hA.det_le_prod_submatrix f
   rw [← Finset.prod_coe_sort P
-    (fun B ↦ (A.submatrix (fun x : B ↦ x.1) (fun x : B ↦ x.1)).det)]
+    (fun B ↦ (A.submatrix (fun x : B ↦ x.val) (fun x : B ↦ x.val)).det)]
   refine hmain.trans_eq (Finset.prod_congr rfl fun B _ ↦ ?_)
-  let e : {i : n // f i = B} ≃ B.1 :=
-    { toFun := fun x ↦ ⟨x.1, by simpa only [x.2] using hf x.1⟩
-      invFun := fun y ↦ ⟨y.1, huniq y.1 B y.2⟩
+  let e : {i : n // f i = B} ≃ B.val :=
+    { toFun := fun x ↦ ⟨x.val, by simpa only [x.property] using hf x.val⟩
+      invFun := fun y ↦ ⟨y.val, huniq y.val B y.property⟩
       left_inv := fun _ ↦ Subtype.ext rfl
       right_inv := fun _ ↦ Subtype.ext rfl }
   have hsub :
-      A.submatrix (fun x : {i : n // f i = B} ↦ x.1) (fun x : {i : n // f i = B} ↦ x.1) =
-        (A.submatrix (fun y : B.1 ↦ y.1) (fun y : B.1 ↦ y.1)).submatrix e e := by
+      A.submatrix (fun x : {i : n // f i = B} ↦ x.val) (fun x : {i : n // f i = B} ↦ x.val) =
+        (A.submatrix (fun y : B.val ↦ y.val) (fun y : B.val ↦ y.val)).submatrix e e := by
     ext x y; rfl
   rw [hsub, det_submatrix_equiv_self]
 
@@ -265,14 +265,14 @@ theorem PosSemidef.re_det_le_prod_re_submatrix_finset (P : Finset (Finset n))
     (hdisj : (P : Set (Finset n)).PairwiseDisjoint id)
     (hcover : P.biUnion id = Finset.univ) {A : Matrix n n 𝕜} (hA : A.PosSemidef) :
     RCLike.re A.det ≤
-      ∏ B ∈ P, RCLike.re (A.submatrix (fun x : B ↦ x.1) (fun x : B ↦ x.1)).det := by
+      ∏ B ∈ P, RCLike.re (A.submatrix (fun x : B ↦ x.val) (fun x : B ↦ x.val)).det := by
   have h := RCLike.re_le_re (hA.det_le_prod_submatrix_finset P hdisj hcover)
-  have hprod : (∏ B ∈ P, (A.submatrix (fun x : B ↦ x.1) (fun x : B ↦ x.1)).det) =
+  have hprod : (∏ B ∈ P, (A.submatrix (fun x : B ↦ x.val) (fun x : B ↦ x.val)).det) =
       ((∏ B ∈ P,
-        RCLike.re (A.submatrix (fun x : B ↦ x.1) (fun x : B ↦ x.1)).det : ℝ) : 𝕜) := by
+        RCLike.re (A.submatrix (fun x : B ↦ x.val) (fun x : B ↦ x.val)).det : ℝ) : 𝕜) := by
     rw [RCLike.ofReal_prod]
     exact Finset.prod_congr rfl fun B _ ↦
-      ((hA.submatrix (fun x : B ↦ x.1)).isHermitian.ofReal_re_det).symm
+      ((hA.submatrix (fun x : B ↦ x.val)).isHermitian.ofReal_re_det).symm
   rwa [hprod, RCLike.ofReal_re] at h
 
 /-- **Hadamard's determinant inequality** recovered as the singleton-partition ($f = \mathrm{id}$)
@@ -352,21 +352,21 @@ theorem fischerSeparationMatrix_strict_bounds (𝕜 : Type*) [RCLike 𝕜] :
     let A := fischerSeparationMatrix 𝕜
     let f : Fin 3 → Fin 2 := ![0, 0, 1]
     A.PosDef ∧ A.det = 4 ∧
-      (∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.1)
-        (fun x : {i : Fin 3 // f i = k} ↦ x.1)).det) = 6 ∧
+      (∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.val)
+        (fun x : {i : Fin 3 // f i = k} ↦ x.val)).det) = 6 ∧
       (∏ i : Fin 3, A i i) = 8 ∧
-      A.det < ∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.1)
-        (fun x : {i : Fin 3 // f i = k} ↦ x.1)).det ∧
-      (∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.1)
-        (fun x : {i : Fin 3 // f i = k} ↦ x.1)).det) < ∏ i : Fin 3, A i i := by
+      A.det < ∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.val)
+        (fun x : {i : Fin 3 // f i = k} ↦ x.val)).det ∧
+      (∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.val)
+        (fun x : {i : Fin 3 // f i = k} ↦ x.val)).det) < ∏ i : Fin 3, A i i := by
   dsimp only
   let A := fischerSeparationMatrix 𝕜
   let f : Fin 3 → Fin 2 := ![0, 0, 1]
   have hdetA : A.det = 4 := det_fischerSeparationMatrix 𝕜
   have hprod_diag : (∏ i : Fin 3, A i i) = 8 := by
     rw [Fin.prod_univ_three]; simp [A, fischerSeparationMatrix_apply]; norm_num
-  have hprod_blk : (∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.1)
-      (fun x : {i : Fin 3 // f i = k} ↦ x.1)).det) = 6 := by
+  have hprod_blk : (∏ k : Fin 2, (A.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.val)
+      (fun x : {i : Fin 3 // f i = k} ↦ x.val)).det) = 6 := by
     rw [← det_hadamard_blockIndicatorMatrix f A, det_fin_three]
     simp [A, f, fischerSeparationMatrix_apply, blockIndicatorMatrix_apply]; norm_num
   refine ⟨posDef_fischerSeparationMatrix 𝕜, hdetA, hprod_blk, hprod_diag, ?_, ?_⟩
@@ -424,16 +424,16 @@ theorem fischerIndefiniteMatrix_violates_fischer (𝕜 : Type*) [RCLike 𝕜] :
     let M := fischerIndefiniteMatrix 𝕜
     let f : Fin 3 → Fin 2 := ![0, 0, 1]
     M.IsHermitian ∧ ¬ M.PosSemidef ∧ M.det = 5 ∧
-      (∏ k : Fin 2, (M.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.1)
-        (fun x : {i : Fin 3 // f i = k} ↦ x.1)).det) = -3 ∧
-      (∏ k : Fin 2, (M.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.1)
-        (fun x : {i : Fin 3 // f i = k} ↦ x.1)).det) < M.det := by
+      (∏ k : Fin 2, (M.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.val)
+        (fun x : {i : Fin 3 // f i = k} ↦ x.val)).det) = -3 ∧
+      (∏ k : Fin 2, (M.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.val)
+        (fun x : {i : Fin 3 // f i = k} ↦ x.val)).det) < M.det := by
   dsimp only
   let M := fischerIndefiniteMatrix 𝕜
   let f : Fin 3 → Fin 2 := ![0, 0, 1]
   have hdetM : M.det = 5 := det_fischerIndefiniteMatrix 𝕜
-  have hprod_blk : (∏ k : Fin 2, (M.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.1)
-      (fun x : {i : Fin 3 // f i = k} ↦ x.1)).det) = -3 := by
+  have hprod_blk : (∏ k : Fin 2, (M.submatrix (fun x : {i : Fin 3 // f i = k} ↦ x.val)
+      (fun x : {i : Fin 3 // f i = k} ↦ x.val)).det) = -3 := by
     rw [← det_hadamard_blockIndicatorMatrix f M, det_fin_three]
     simp [M, f, fischerIndefiniteMatrix_apply, blockIndicatorMatrix_apply]; norm_num
   refine ⟨isHermitian_fischerIndefiniteMatrix 𝕜, not_posSemidef_fischerIndefiniteMatrix 𝕜,

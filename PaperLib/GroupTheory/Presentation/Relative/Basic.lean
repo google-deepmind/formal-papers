@@ -78,6 +78,8 @@ relative finite presentations and finite-kernel fibered products of groups:
   Springer-Verlag, New York, 1982, `doi:10.1007/978-1-4684-0128-8`.
 * D. V. Osin, *Relatively hyperbolic groups: intrinsic geometry, algebraic properties, and
   algorithmic problems*, Mem. Amer. Math. Soc. **179** (2006), no. 843, `doi:10.1090/memo/0843`.
+* Filipp D. Denissov, *Finite normal subgroups of strongly verbally closed groups*,
+  arXiv:2301.02752 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -412,14 +414,14 @@ theorem MonoidHom.isFinitelyPresentedOver_iff_of_presentation {ι : H →* G}
     let φ : Monoid.Coprod H (FreeGroup (Fin m)) →* G := Monoid.Coprod.lift ι (FreeGroup.lift f)
     let ψ := coprodOfPresentationHom eH m
     have hψ_surj : Function.Surjective ψ := coprodOfPresentationHom_surjective eH m
-    choose liftB hliftB using fun b : B₀ ↦ hψ_surj b.1
+    choose liftB hliftB using fun b : B₀ ↦ hψ_surj b.val
     let B : Set (FreeGroup (Y ⊕ Fin m)) := Set.range liftB
     have : Finite B₀ := hB₀fin.to_subtype
     have hBfin : B.Finite := Set.finite_range liftB
     have hψB : ψ '' B = B₀ := by
       ext x
       simp only [B, Set.mem_image, Set.mem_range, exists_exists_eq_and]
-      exact ⟨fun ⟨b, hb⟩ ↦ hb ▸ (hliftB b).symm ▸ b.2, fun hx ↦ ⟨⟨x, hx⟩, hliftB ⟨x, hx⟩⟩⟩
+      exact ⟨fun ⟨b, hb⟩ ↦ hb ▸ (hliftB b).symm ▸ b.property, fun hx ↦ ⟨⟨x, hx⟩, hliftB ⟨x, hx⟩⟩⟩
     have hker : (φ.comp ψ).ker =
         Subgroup.normalClosure ((FreeGroup.map Sum.inl '' S) ∪ B) := by
       rw [← MonoidHom.comap_ker, ← hB₀, ← hψB,

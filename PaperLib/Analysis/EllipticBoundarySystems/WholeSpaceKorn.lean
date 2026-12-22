@@ -335,12 +335,12 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDim
 /-- Directional partial derivative operator `u ↦ ⟪∇u, v⟫` on `W^{1,2}(H)`. -/
 private def w1pTopDirDerivL (v : H) :
     W1p volume (⊤ : Opens H) 2 →L[ℝ] Lp ℝ 2 (volume.restrict ((⊤ : Opens H) : Set H)) :=
-  ((innerSL ℝ v).compLpL 2 (volume.restrict ((⊤ : Opens H) : Set H))).comp W1p.gradientL
+  ((innerSL ℝ v).compLpL 2 (volume.restrict ((⊤ : Opens H) : Set H))).comp W1p.gradient
 
 private theorem w1pTopDirDerivL_apply_ae (v : H) (u : W1p volume (⊤ : Opens H) 2) :
     ∀ᵐ x ∂volume.restrict ((⊤ : Opens H) : Set H),
       w1pTopDirDerivL v u x = ⟪W1p.gradient u x, v⟫_ℝ := by
-  rw [w1pTopDirDerivL, ContinuousLinearMap.comp_apply, W1p.gradientL_apply]
+  rw [w1pTopDirDerivL, ContinuousLinearMap.comp_apply]
   filter_upwards [(innerSL ℝ v).coeFn_compLpL (W1p.gradient u)] with x hx
   rw [hx, innerSL_apply_apply, real_inner_comm]
 

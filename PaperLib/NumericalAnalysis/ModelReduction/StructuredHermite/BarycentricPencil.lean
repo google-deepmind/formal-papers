@@ -60,6 +60,12 @@ exact iterated complex derivative formulas via matrix powers.
 ## Formalization notes
 
 None.
+
+## References
+
+* Quirin Aumann, Steffen W. R. Werner, *Structured model order reduction for vibro-acoustic
+  problems using interpolation and balancing methods*, arXiv:2201.06518 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

@@ -11,6 +11,7 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Linear
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Analytic.Complexification.Basic
 
 /-!
 # Complex Analytic Strips and Real-Analytic Complexification
@@ -491,78 +492,6 @@ end RealSliceIdentity
 
 section Complexification
 
-private noncomputable def complexifyCMM {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
-    (q : ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ (α → ℝ)) ℝ) :
-    ContinuousMultilinearMap ℂ (fun _ : Fin n ↦ (α → ℂ)) ℂ :=
-  ∑ σ : Fin n → α,
-    (ContinuousMultilinearMap.mkPiRing ℂ (Fin n)
-      ((q (fun k ↦ Pi.single (σ k) (1 : ℝ)) : ℝ) : ℂ)).compContinuousLinearMap
-      (fun k ↦ ContinuousLinearMap.proj (R := ℂ) (σ k))
-
-private lemma complexifyCMM_apply {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
-    (q : ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ (α → ℝ)) ℝ)
-    (w : Fin n → (α → ℂ)) :
-    complexifyCMM q w =
-      ∑ σ : Fin n → α, (∏ k : Fin n, w k (σ k)) * (q (fun k ↦ Pi.single (σ k) (1 : ℝ)) : ℂ) := by
-  simp [complexifyCMM, smul_eq_mul]
-
-private lemma norm_complexifyCMM_le {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
-    (q : ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ (α → ℝ)) ℝ) :
-    ‖complexifyCMM q‖ ≤ (Fintype.card α : ℝ) ^ n * ‖q‖ := by
-  refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun w ↦ ?_
-  rw [complexifyCMM_apply]
-  have hterm : ∀ σ : Fin n → α,
-      ‖(∏ k : Fin n, w k (σ k)) * (q (fun k ↦ Pi.single (σ k) (1 : ℝ)) : ℂ)‖ ≤
-        ‖q‖ * ∏ k : Fin n, ‖w k‖ := by
-    intro σ
-    rw [norm_mul, norm_prod, Complex.norm_real]
-    have hq_le : ‖q (fun k ↦ Pi.single (σ k) (1 : ℝ))‖ ≤ ‖q‖ := by
-      have h1 := q.le_opNorm (fun k ↦ Pi.single (σ k) (1 : ℝ))
-      have hprod : (∏ k : Fin n, ‖(Pi.single (σ k) (1 : ℝ) : α → ℝ)‖) = 1 :=
-        Finset.prod_eq_one fun k _ ↦ by rw [Pi.norm_single, norm_one]
-      simpa [hprod] using h1
-    have hw_le : (∏ k : Fin n, ‖w k (σ k)‖) ≤ ∏ k : Fin n, ‖w k‖ := by
-      gcongr with k _
-      exact norm_le_pi_norm (w k) (σ k)
-    calc
-      (∏ k : Fin n, ‖w k (σ k)‖) * ‖q (fun k ↦ Pi.single (σ k) (1 : ℝ))‖
-        ≤ (∏ k : Fin n, ‖w k‖) * ‖q‖ :=
-          mul_le_mul hw_le hq_le (norm_nonneg _) (Finset.prod_nonneg fun k _ ↦ norm_nonneg _)
-      _ = ‖q‖ * ∏ k : Fin n, ‖w k‖ := mul_comm _ _
-  calc
-    ‖∑ σ : Fin n → α, (∏ k : Fin n, w k (σ k)) * (q (fun k ↦ Pi.single (σ k) (1 : ℝ)) : ℂ)‖
-      ≤ ∑ σ : Fin n → α,
-          ‖(∏ k : Fin n, w k (σ k)) * (q (fun k ↦ Pi.single (σ k) (1 : ℝ)) : ℂ)‖ :=
-        norm_sum_le _ _
-    _ ≤ ∑ _σ : Fin n → α, ‖q‖ * ∏ k : Fin n, ‖w k‖ :=
-        Finset.sum_le_sum fun σ _ ↦ hterm σ
-    _ = (Fintype.card α : ℝ) ^ n * ‖q‖ * ∏ k : Fin n, ‖w k‖ := by
-        simp [Finset.sum_const, Fintype.card_fin]
-        ring
-
-private lemma multilinear_expand_basis {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
-    (q : MultilinearMap (RingHom.id ℝ) (fun _ : Fin n ↦ (α → ℝ)) ℝ) (v : Fin n → (α → ℝ)) :
-    q v = ∑ σ : Fin n → α, (∏ k : Fin n, v k (σ k)) * q (fun k ↦ Pi.single (σ k) (1 : ℝ)) := by
-  have hv : v = fun k ↦ ∑ a : α, v k a • Pi.single a (1 : ℝ) := by
-    ext k a
-    simp [Finset.sum_apply, Pi.single_apply]
-  conv_lhs => rw [hv]
-  rw [MultilinearMap.map_sum_finset]
-  refine Finset.sum_congr rfl fun σ _ ↦ ?_
-  rw [MultilinearMap.map_smul_univ]
-  simp [smul_eq_mul]
-
-private lemma complexifyCMM_ofRealVec {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ}
-    (q : ContinuousMultilinearMap ℝ (fun _ : Fin n ↦ (α → ℝ)) ℝ)
-    (v : Fin n → (α → ℝ)) :
-    complexifyCMM q (fun k ↦ ofRealVec (v k)) = (q v : ℂ) := by
-  have hq : q v = ∑ σ : Fin n → α,
-      (∏ k : Fin n, v k (σ k)) * q (fun k ↦ Pi.single (σ k) (1 : ℝ)) :=
-    multilinear_expand_basis q.toMultilinearMap v
-  rw [complexifyCMM_apply, hq]
-  push_cast
-  rfl
-
 /-- Local complexification of a real-analytic function $g : (\alpha \to \mathbb{R}) \to \mathbb{R}$
 at $x_0$: yields a positive radius $r > 0$, a bound $M \ge 0$, and a complex-analytic function $G$
 on $B_{\mathbb{C}}(x_0, r)$ bounded by $M$ that agrees with $g$ on real inputs in the ball. -/
@@ -573,103 +502,17 @@ theorem exists_complexification_at {α : Type*} [Fintype α]
       AnalyticOnNhd ℂ G (Metric.ball (ofRealVec x₀) r) ∧
       (∀ z ∈ Metric.ball (ofRealVec x₀) r, ‖G z‖ ≤ M) ∧
       (∀ x : α → ℝ, x ∈ Metric.ball x₀ r → G (ofRealVec x) = (g x : ℂ)) := by
-  classical
-  by_cases hα : IsEmpty α
-  · refine ⟨1, |g x₀|, fun _ ↦ (g x₀ : ℂ), zero_lt_one, abs_nonneg _,
-      fun _ _ ↦ analyticAt_const, fun _ _ ↦ by simp, fun x _ ↦ ?_⟩
-    have hx : x = x₀ := funext fun i ↦ (hα.false i).elim
-    rw [hx]
-  have hne : Nonempty α := not_isEmpty_iff.mp hα
-  have hcard_pos : (0 : ℝ) < Fintype.card α := by exact_mod_cast Fintype.card_pos
-  obtain ⟨p, r₀, hp⟩ := hg
-  have hr₀_pos : 0 < r₀ := hp.r_pos
-  obtain ⟨r₁, hr₁_pos, hr₁_lt⟩ : ∃ r₁ : ℝ≥0, 0 < r₁ ∧ (r₁ : ℝ≥0∞) < r₀ := by
-    rcases ENNReal.lt_iff_exists_nnreal_btwn.mp hr₀_pos with ⟨r₁, hr₁0, hr₁lt⟩
-    exact ⟨r₁, by exact_mod_cast hr₁0, hr₁lt⟩
-  let pC : FormalMultilinearSeries ℂ (α → ℂ) ℂ := fun n ↦ complexifyCMM (p n)
-  let r : ℝ := (r₁ : ℝ) / (2 * (Fintype.card α : ℝ))
-  have hr_pos : 0 < r := by
-    have : (0 : ℝ) < (r₁ : ℝ) := by exact_mod_cast hr₁_pos
-    positivity
-  have hsum_real : Summable (fun n : ℕ ↦ ‖p n‖ * (r₁ : ℝ) ^ n) :=
-    p.summable_norm_mul_pow (lt_of_lt_of_le hr₁_lt hp.r_le)
-  have hsum_two_r : Summable (fun n : ℕ ↦ ‖pC n‖ * (2 * r) ^ n) := by
-    have h2r : 2 * r = (r₁ : ℝ) / (Fintype.card α : ℝ) := by
-      dsimp [r]; field_simp [hcard_pos.ne']
-    refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (norm_nonneg _) (by positivity))
-      (fun n ↦ ?_) hsum_real
-    rw [h2r, div_pow]
-    have hle := norm_complexifyCMM_le (p n)
-    calc
-      ‖pC n‖ * ((r₁ : ℝ) ^ n / (Fintype.card α : ℝ) ^ n)
-        ≤ ((Fintype.card α : ℝ) ^ n * ‖p n‖) * ((r₁ : ℝ) ^ n / (Fintype.card α : ℝ) ^ n) :=
-          mul_le_mul_of_nonneg_right hle (by positivity)
-      _ = ‖p n‖ * (r₁ : ℝ) ^ n := by field_simp [hcard_pos.ne']
-  let rNN : ℝ≥0 := ⟨r, hr_pos.le⟩
-  let r2NN : ℝ≥0 := ⟨2 * r, by positivity⟩
-  have hrad : (r2NN : ℝ≥0∞) ≤ pC.radius :=
-    pC.le_radius_of_summable_norm (r := r2NN) (by exact hsum_two_r)
-  have hr_le_rad : (rNN : ℝ≥0∞) ≤ pC.radius := by
-    have hle : rNN ≤ r2NN := Subtype.mk_le_mk.mpr (by linarith)
-    exact (ENNReal.coe_le_coe.mpr hle).trans hrad
-  let G : (α → ℂ) → ℂ := fun z ↦ pC.sum (z - ofRealVec x₀)
-  have hG_fps : HasFPowerSeriesOnBall G pC (ofRealVec x₀) rNN := by
-    have h0 : (0 : ℝ≥0∞) < rNN := by exact_mod_cast hr_pos
-    have hbase := pC.hasFPowerSeriesOnBall (h0.trans_le hr_le_rad)
-    refine ⟨hr_le_rad, h0, fun {y} hy ↦ ?_⟩
-    have hy' : y ∈ Metric.eball (0 : α → ℂ) pC.radius := Metric.eball_subset_eball hr_le_rad hy
-    simpa [G, add_sub_cancel_left] using hbase.hasSum hy'
-  have hsum_r : Summable (fun n : ℕ ↦ ‖pC n‖ * r ^ n) := by
-    refine Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (norm_nonneg _) (by positivity))
-      (fun n ↦ mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hr_pos.le (by linarith) n)
-        (norm_nonneg _)) hsum_two_r
-  let M : ℝ := ∑' n : ℕ, ‖pC n‖ * r ^ n
-  have hM_nonneg : 0 ≤ M := tsum_nonneg fun n ↦ mul_nonneg (norm_nonneg _) (by positivity)
-  have hball_eq : Metric.eball (ofRealVec x₀) rNN = Metric.ball (ofRealVec x₀) r := by
-    ext z
-    rw [Metric.mem_eball, Metric.mem_ball, edist_dist, ENNReal.ofReal_lt_coe_iff dist_nonneg]
-    rfl
-  refine ⟨r, M, G, hr_pos, hM_nonneg, ?_, ?_, ?_⟩
-  · rw [← hball_eq]
-    exact hG_fps.analyticOnNhd
-  · intro z hz
-    have hnorm : ‖z - ofRealVec x₀‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hz
-    have hterm_le : ∀ n : ℕ, ‖pC n (fun _ ↦ z - ofRealVec x₀)‖ ≤ ‖pC n‖ * r ^ n := fun n ↦ by
-      calc
-        ‖pC n (fun _ ↦ z - ofRealVec x₀)‖ ≤ ‖pC n‖ * ∏ _k : Fin n, ‖z - ofRealVec x₀‖ :=
-          (pC n).le_opNorm _
-        _ = ‖pC n‖ * ‖z - ofRealVec x₀‖ ^ n := by simp
-        _ ≤ ‖pC n‖ * r ^ n :=
-            mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hnorm.le n) (norm_nonneg _)
-    have hsumm : Summable (fun n : ℕ ↦ ‖pC n (fun _ ↦ z - ofRealVec x₀)‖) :=
-      Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hterm_le hsum_r
-    calc
-      ‖G z‖ = ‖∑' n : ℕ, pC n (fun _ ↦ z - ofRealVec x₀)‖ := rfl
-      _ ≤ ∑' n : ℕ, ‖pC n (fun _ ↦ z - ofRealVec x₀)‖ := norm_tsum_le_tsum_norm hsumm
-      _ ≤ M := Summable.tsum_le_tsum hterm_le hsumm hsum_r
-  · intro x hx
-    have hx_norm : ‖x - x₀‖ < r := by simpa [Metric.mem_ball, dist_eq_norm] using hx
-    have hcard_ge : (1 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.card_pos (α := α)
-    have hr_lt_r₀ : (rNN : ℝ≥0∞) < r₀ := by
-      have hle : r ≤ (r₁ : ℝ) := by
-        dsimp [r]
-        have hden : (1 : ℝ) ≤ 2 * (Fintype.card α : ℝ) := by linarith
-        exact div_le_self (by exact_mod_cast hr₁_pos.le) hden
-      exact lt_of_le_of_lt (by exact_mod_cast hle) hr₁_lt
-    have hx_emem : x - x₀ ∈ Metric.eball (0 : α → ℝ) r₀ := by
-      rw [Metric.mem_eball, edist_dist, dist_zero_right]
-      have h1 : ENNReal.ofReal ‖x - x₀‖ < rNN := by
-        rw [ENNReal.ofReal_lt_coe_iff (norm_nonneg _)]; exact hx_norm
-      exact h1.trans hr_lt_r₀
-    have hreal_sum := hp.hasSum hx_emem
-    have hcx_sum : HasSum (fun n : ℕ ↦ (p n (fun _ ↦ x - x₀) : ℂ)) (g x : ℂ) := by
-      have h1 := Complex.ofRealCLM.hasSum hreal_sum
-      simpa [add_sub_cancel] using h1
-    have hterm_eq : ∀ n : ℕ, pC n (fun _ ↦ ofRealVec x - ofRealVec x₀) =
-        (p n (fun _ ↦ x - x₀) : ℂ) := fun n ↦ by
-      rw [← ofRealVec_sub]
-      exact complexifyCMM_ofRealVec (p n) (fun _ ↦ x - x₀)
-    simpa [G, FormalMultilinearSeries.sum, hterm_eq] using hcx_sum.tsum_eq
+  obtain ⟨r₀, hr₀, G, hG_an, hG_real, _⟩ := hg.exists_complexification
+  let r : ℝ := r₀ / 2
+  have hr : 0 < r := half_pos hr₀
+  have hcl_sub : Metric.closedBall (ofRealVec x₀) r ⊆ Metric.ball (ofRealVec x₀) r₀ :=
+    Metric.closedBall_subset_ball (half_lt_self hr₀)
+  obtain ⟨B, hB⟩ := (isCompact_closedBall (ofRealVec x₀) r).exists_bound_of_continuousOn
+    (hG_an.continuousOn.mono hcl_sub)
+  refine ⟨r, max B 0, G, hr, le_max_right _ _,
+    hG_an.mono (Metric.ball_subset_ball (half_le_self hr₀.le)),
+    fun z hz ↦ (hB z (Metric.ball_subset_closedBall hz)).trans (le_max_left _ _),
+    fun x hx ↦ hG_real x (Metric.ball_subset_ball (half_le_self hr₀.le) hx)⟩
 
 private def prodSumCLE (ι 𝕜 : Type*) [NontriviallyNormedField 𝕜] :
     ((ι ⊕ ι) → 𝕜) ≃L[𝕜] ((ι → 𝕜) × (ι → 𝕜)) :=

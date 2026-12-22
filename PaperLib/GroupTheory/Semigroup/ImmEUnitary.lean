@@ -65,6 +65,8 @@ sharpness counterexamples under standard Lean axioms (`propext`, `Classical.choi
 * A. H. Clifford and G. B. Preston, *The Algebraic Theory of Semigroups, Volume I*, Mathematical
   Surveys 7, American Mathematical Society, 1961, ISBN `978-0-8218-0271-7`,
   `doi:10.1090/surv/007.1`.
+* Robert D. Gray, Nik Ruškuc, *On groups of units of special and one-relator inverse monoids*,
+  arXiv:2103.02995 (2023) (source licensed under CC BY 4.0).
 
 ## Tags
 

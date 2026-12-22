@@ -45,6 +45,12 @@ closure, and concrete `Fin 2 → ℝ` solved and sharpness witnesses.
   `PaperLib.Optimization.sSup_lfpObj_eq_sSup_charnesCooperHomog`,
   `PaperLib.Optimization.isClosed_charnesCooperHomogFeasible`,
   `PaperLib.Optimization.closure_charnesCooperFeasible_eq_homog`.
+
+## References
+
+* Hamidreza Bakhshzad Mahmoodi, MohammadJavad Salehi, Antti Tolli, *Low-Complexity Multi-Antenna
+  Coded Caching Using Location-Aware Placement Delivery Arrays*, arXiv:2305.06858 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -337,11 +343,11 @@ end EquivVars
 noncomputable def charnesCooperEquiv (K : Set E) (A : ι → E →ₗ[ℝ] ℝ) (b : ι → ℝ)
     (d : E →ₗ[ℝ] ℝ) (β : ℝ) (hK : ∀ ⦃x : E⦄, x ∈ K → ∀ ⦃t : ℝ⦄, 0 < t → t • x ∈ K) :
     lfpFeasible K A b d β ≃ charnesCooperFeasible K A b d β where
-  toFun x := ⟨charnesCooperMap d β x.1, charnesCooperMap_mem_charnesCooperFeasible hK x.2⟩
-  invFun p := ⟨charnesCooperInv p.1, charnesCooperInv_mem_lfpFeasible hK p.2⟩
+  toFun x := ⟨charnesCooperMap d β x.val, charnesCooperMap_mem_charnesCooperFeasible hK x.property⟩
+  invFun p := ⟨charnesCooperInv p.val, charnesCooperInv_mem_lfpFeasible hK p.property⟩
   left_inv x :=
-    Subtype.ext (charnesCooperInv_charnesCooperMap (denom_pos_of_mem_lfpFeasible x.2).ne')
-  right_inv p := Subtype.ext (charnesCooperMap_charnesCooperInv p.2.2.1.ne' p.2.2.2.2)
+    Subtype.ext (charnesCooperInv_charnesCooperMap (denom_pos_of_mem_lfpFeasible x.property).ne')
+  right_inv p := Subtype.ext (charnesCooperMap_charnesCooperInv p.property.2.1.ne' p.property.2.2.2)
 
 section EquivAPI
 variable {K : Set E} {A : ι → E →ₗ[ℝ] ℝ} {b : ι → ℝ} {d : E →ₗ[ℝ] ℝ} {β : ℝ}

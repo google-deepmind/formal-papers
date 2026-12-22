@@ -293,7 +293,7 @@ section WeakeningAndInvertibility
 
 open Finset (insert_eq_of_mem insert_subset insert_subset_insert mem_erase mem_insert
   mem_insert_of_mem mem_insert_self subset_insert subset_union_left subset_union_right
-  union_idempotent union_subset erase_subset_erase mem_of_mem_erase ne_of_mem_erase)
+  union_self union_subset erase_subset_erase mem_of_mem_erase ne_of_mem_erase)
 
 variable {α : Type u} [DecidableEq α]
 
@@ -321,8 +321,8 @@ def CLpDeriv.weaken {Γ Δ : Finset (IntFormula α)} (d : CLpDeriv Γ Δ) :
         (insert_subset_insert ψ ((subset_insert _ _).trans hΓ))) hΔ))
   | .andR φ ψ d₁ d₂ => fun hΓ hΔ ↦
     have hu := (subset_insert (φ.and ψ) _).trans hΔ
-    clpCast (union_idempotent _)
-      (by rw [union_idempotent, insert_eq_of_mem (hΔ (mem_insert_self (φ.and ψ) _))])
+    clpCast (Finset.union_self _)
+      (by rw [Finset.union_self, insert_eq_of_mem (hΔ (mem_insert_self (φ.and ψ) _))])
       (CLpDeriv.andR φ ψ
         (d₁.weaken (subset_union_left.trans hΓ)
           (insert_subset_insert φ (subset_union_left.trans hu)))
@@ -330,8 +330,8 @@ def CLpDeriv.weaken {Γ Δ : Finset (IntFormula α)} (d : CLpDeriv Γ Δ) :
           (insert_subset_insert ψ (subset_union_right.trans hu))))
   | .orL φ ψ d₁ d₂ => fun hΓ hΔ ↦
     have hu := (subset_insert (φ.or ψ) _).trans hΓ
-    clpCast (by rw [union_idempotent, insert_eq_of_mem (hΓ (mem_insert_self (φ.or ψ) _))])
-      (union_idempotent _)
+    clpCast (by rw [Finset.union_self, insert_eq_of_mem (hΓ (mem_insert_self (φ.or ψ) _))])
+      (Finset.union_self _)
       (CLpDeriv.orL φ ψ
         (d₁.weaken (insert_subset_insert φ (subset_union_left.trans hu))
           (subset_union_left.trans hΔ))
@@ -343,8 +343,8 @@ def CLpDeriv.weaken {Γ Δ : Finset (IntFormula α)} (d : CLpDeriv Γ Δ) :
         (insert_subset_insert ψ ((subset_insert _ _).trans hΔ)))))
   | .impL φ ψ d₁ d₂ => fun hΓ hΔ ↦
     have hu := (subset_insert (φ.imp ψ) _).trans hΓ
-    clpCast (by rw [union_idempotent, insert_eq_of_mem (hΓ (mem_insert_self (φ.imp ψ) _))])
-      (union_idempotent _)
+    clpCast (by rw [Finset.union_self, insert_eq_of_mem (hΓ (mem_insert_self (φ.imp ψ) _))])
+      (Finset.union_self _)
       (CLpDeriv.impL φ ψ
         (d₁.weaken (subset_union_left.trans hu)
           (insert_subset_insert φ (subset_union_left.trans hΔ)))
@@ -373,8 +373,8 @@ def CLpCutDeriv.weaken {Γ Δ : Finset (IntFormula α)} (d : CLpCutDeriv Γ Δ) 
         (insert_subset_insert ψ ((subset_insert _ _).trans hΓ))) hΔ))
   | .andR φ ψ d₁ d₂ => fun hΓ hΔ ↦
     have hu := (subset_insert (φ.and ψ) _).trans hΔ
-    clpCutCast (union_idempotent _)
-      (by rw [union_idempotent, insert_eq_of_mem (hΔ (mem_insert_self (φ.and ψ) _))])
+    clpCutCast (Finset.union_self _)
+      (by rw [Finset.union_self, insert_eq_of_mem (hΔ (mem_insert_self (φ.and ψ) _))])
       (CLpCutDeriv.andR φ ψ
         (d₁.weaken (subset_union_left.trans hΓ)
           (insert_subset_insert φ (subset_union_left.trans hu)))
@@ -382,8 +382,8 @@ def CLpCutDeriv.weaken {Γ Δ : Finset (IntFormula α)} (d : CLpCutDeriv Γ Δ) 
           (insert_subset_insert ψ (subset_union_right.trans hu))))
   | .orL φ ψ d₁ d₂ => fun hΓ hΔ ↦
     have hu := (subset_insert (φ.or ψ) _).trans hΓ
-    clpCutCast (by rw [union_idempotent, insert_eq_of_mem (hΓ (mem_insert_self (φ.or ψ) _))])
-      (union_idempotent _)
+    clpCutCast (by rw [Finset.union_self, insert_eq_of_mem (hΓ (mem_insert_self (φ.or ψ) _))])
+      (Finset.union_self _)
       (CLpCutDeriv.orL φ ψ
         (d₁.weaken (insert_subset_insert φ (subset_union_left.trans hu))
           (subset_union_left.trans hΔ))
@@ -395,8 +395,8 @@ def CLpCutDeriv.weaken {Γ Δ : Finset (IntFormula α)} (d : CLpCutDeriv Γ Δ) 
         (insert_subset_insert ψ ((subset_insert _ _).trans hΔ)))))
   | .impL φ ψ d₁ d₂ => fun hΓ hΔ ↦
     have hu := (subset_insert (φ.imp ψ) _).trans hΓ
-    clpCutCast (by rw [union_idempotent, insert_eq_of_mem (hΓ (mem_insert_self (φ.imp ψ) _))])
-      (union_idempotent _)
+    clpCutCast (by rw [Finset.union_self, insert_eq_of_mem (hΓ (mem_insert_self (φ.imp ψ) _))])
+      (Finset.union_self _)
       (CLpCutDeriv.impL φ ψ
         (d₁.weaken (subset_union_left.trans hu)
           (insert_subset_insert φ (subset_union_left.trans hΔ)))
@@ -407,7 +407,7 @@ def CLpCutDeriv.weaken {Γ Δ : Finset (IntFormula α)} (d : CLpCutDeriv Γ Δ) 
       (CLpCutDeriv.impR φ ψ (d₁.weaken (insert_subset_insert φ hΓ)
         (insert_subset_insert ψ ((subset_insert _ _).trans hΔ))))
   | .cut χ d₁ d₂ => fun hΓ hΔ ↦
-    clpCutCast (union_idempotent _) (union_idempotent _)
+    clpCutCast (Finset.union_self _) (Finset.union_self _)
       (CLpCutDeriv.cut χ
         (d₁.weaken (subset_union_left.trans hΓ)
           (insert_subset_insert χ (subset_union_left.trans hΔ)))

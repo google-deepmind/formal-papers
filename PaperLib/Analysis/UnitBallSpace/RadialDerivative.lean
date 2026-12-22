@@ -2,9 +2,12 @@ module
 
 public import PaperLib.Analysis.SeveralComplexVariables.MonomialSeries.CauchyTaylor
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.SmoothSeries
 import Mathlib.Analysis.Complex.BranchLogRoot
+import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.PowerSeries.Polydisc
@@ -17,9 +20,8 @@ $\mathbb{B}_n = \{z \in \mathbb{C}^n : \|z\| < 1\}$:
 1. Unit ball carrier `Complex.unitBall n` in `EuclideanSpace ℂ (Fin n)` with openness, convexity,
    connectedness, and simple connectedness.
 2. Holomorphic logarithm branches on simply connected open domains in complex normed spaces
-   (`Complex.exists_differentiableOn_eqOn_exp_comp_of_isSimplyConnected`), uniqueness on
-   preconnected sets (`Complex.eqOn_of_exp_eqOn_of_eq`), and canonical `Complex.unitBallLog` and
-   real-exponent powers `Complex.unitBallRpow` on `Complex.unitBall n`.
+   (`Complex.exists_differentiableOn_eqOn_exp_comp_of_isSimplyConnected`) and canonical
+   `Complex.unitBallLog` and real-exponent powers `Complex.unitBallRpow` on `Complex.unitBall n`.
 3. Radial derivative operator $R f(z) = Df(z)(z) = \sum_{j=1}^n z_j \partial_j f(z)$
    (`Complex.radialDeriv`), exponential-slice bridge $(R^m f)(z) = (d/du)^m|_{u=0} f(e^u z)$,
    iterated Leibniz rule, and diagonal action on monomials and multivariate Taylor coefficients.
@@ -31,7 +33,7 @@ $\mathbb{B}_n = \{z \in \mathbb{C}^n : \|z\| < 1\}$:
   `Complex.nonempty_unitBall`, `Complex.isConnected_unitBall`,
   `Complex.isSimplyConnected_unitBall`: open Euclidean unit ball in `EuclideanSpace ℂ (Fin n)`.
 * `Complex.exists_differentiableOn_eqOn_exp_comp_of_isSimplyConnected`,
-  `Complex.eqOn_of_exp_eqOn_of_eq`, `Complex.existsUnique_differentiableOn_eqOn_exp_comp_unitBall`,
+  `Complex.existsUnique_differentiableOn_eqOn_exp_comp_unitBall`,
   `Complex.unitBallLog`, `Complex.unitBallLog_def`, `Complex.differentiableOn_unitBallLog`,
   `Complex.exp_unitBallLog`, `Complex.unitBallLog_zero`, `Complex.eqOn_unitBallLog_of_exp_eqOn`,
   `Complex.unitBallRpow`, `Complex.unitBallRpow_def`, `Complex.differentiableOn_unitBallRpow`,
@@ -54,6 +56,11 @@ $\mathbb{B}_n = \{z \in \mathbb{C}^n : \|z\| < 1\}$:
   radial derivative operator, exponential-slice bridge, Leibniz rule, and Taylor multiplier law.
 * `Complex.radialDeriv_fin2_monomial_witness`, `Complex.unitBallLog_two_add_coord0_witness`:
   concrete non-vacuity witnesses on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Jingbo Xia, Congquan Yan, Danjun Zhao, Jingming Zhu, *Roots and Logarithms of Multipliers*,
+  arXiv:2405.14401 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -145,43 +152,6 @@ theorem exists_differentiableOn_eqOn_exp_comp_of_isSimplyConnected
     ((hf z₀ hz₀).differentiableAt (hUo.mem_nhds hz₀))).congr_of_eventuallyEq hev)
     |>.differentiableWithinAt
 
-/-- **Uniqueness of continuous logarithms on a preconnected set.** If `g₁` and `g₂` are continuous
-on a preconnected set `U` in a topological space `X`, satisfy `exp (g₁ z) = exp (g₂ z)` on `U`, and
-agree at one point `z₀ ∈ U`, then `g₁` and `g₂` agree on all of `U`. -/
-theorem eqOn_of_exp_eqOn_of_eq {X : Type*} [TopologicalSpace X] {U : Set X}
-    (hUc : IsPreconnected U) {g₁ g₂ : X → ℂ} (hg₁ : ContinuousOn g₁ U) (hg₂ : ContinuousOn g₂ U)
-    (hexp : ∀ z ∈ U, Complex.exp (g₁ z) = Complex.exp (g₂ z))
-    {z₀ : X} (hz₀ : z₀ ∈ U) (h₀ : g₁ z₀ = g₂ z₀) :
-    Set.EqOn g₁ g₂ U := by
-  let h : X → ℝ := fun z ↦ ‖g₁ z - g₂ z‖
-  have hpre : IsPreconnected (h '' U) := hUc.image h (hg₁.sub hg₂).norm
-  have hgap : ∀ z ∈ U, h z = 0 ∨ 2 * Real.pi ≤ h z := by
-    intro z hz
-    obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp (hexp z hz)
-    have hdiff : g₁ z - g₂ z = (k : ℂ) * (2 * Real.pi * Complex.I) := by linear_combination hk
-    by_cases hk0 : k = 0
-    · exact Or.inl (by simp [h, hdiff, hk0])
-    · refine Or.inr ?_
-      have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk0
-      have hnorm : h z = |(k : ℝ)| * (2 * Real.pi) := by
-        simp [h, hdiff, Complex.norm_intCast, Real.norm_eq_abs, abs_of_pos Real.pi_pos, mul_assoc]
-      rw [hnorm]; nlinarith [Real.pi_pos]
-  have hsub : h '' U ⊆ Iio Real.pi ∪ Ioi Real.pi := by
-    rintro _ ⟨z, hz, rfl⟩
-    rcases hgap z hz with h0 | h2pi
-    · exact Or.inl (mem_Iio.mpr (by rw [h0]; exact Real.pi_pos))
-    · exact Or.inr (mem_Ioi.mpr (by linarith [Real.pi_pos]))
-  have hdisj : Disjoint (Iio Real.pi) (Ioi Real.pi) :=
-    Set.disjoint_left.mpr fun _ hx1 hx2 ↦ not_lt_of_ge (le_of_lt hx1) hx2
-  have hleft : h '' U ⊆ Iio Real.pi :=
-    hpre.subset_left_of_subset_union isOpen_Iio isOpen_Ioi hdisj hsub
-      ⟨0, ⟨z₀, hz₀, by simp [h, h₀]⟩, Real.pi_pos⟩
-  intro z hz
-  have hlt : h z < Real.pi := hleft ⟨z, hz, rfl⟩
-  rcases hgap z hz with h0 | h2pi
-  · exact sub_eq_zero.mp (norm_eq_zero.mp h0)
-  · linarith [Real.pi_pos]
-
 end HolomorphicLog
 
 section UnitBallLog
@@ -216,8 +186,9 @@ theorem existsUnique_differentiableOn_eqOn_exp_comp_unitBall
     simp only [g, Complex.exp_add, Complex.exp_sub, h0, div_self (Complex.exp_ne_zero _), mul_one]
     exact hg₀_exp z hz
   refine ⟨g, hg_diff, hg_exp, by simp [g], fun g' hg'_diff hg'_exp hg'0 ↦
-    eqOn_of_exp_eqOn_of_eq (isConnected_unitBall n).isPreconnected hg'_diff.continuousOn
-      hg_diff.continuousOn (fun z hz ↦ (hg'_exp z hz).trans (hg_exp z hz).symm)
+    Complex.isCoveringMap_exp.eqOn_of_comp_eqOn (isConnected_unitBall n).isPreconnected
+      hg'_diff.continuousOn hg_diff.continuousOn
+      (fun z hz ↦ Subtype.ext ((hg'_exp z hz).trans (hg_exp z hz).symm))
       (zero_mem_unitBall n) (by simp [g, hg'0])⟩
 
 /-- The canonically normalized holomorphic logarithm of a nowhere-vanishing holomorphic function
@@ -270,9 +241,9 @@ theorem eqOn_unitBallLog_of_exp_eqOn {f g : EuclideanSpace ℂ (Fin n) → ℂ}
     (hg : ContinuousOn g (unitBall n)) (hg_exp : ∀ z ∈ unitBall n, Complex.exp (g z) = f z)
     (hg0 : g 0 = Complex.log (f 0)) :
     Set.EqOn g (unitBallLog f) (unitBall n) :=
-  eqOn_of_exp_eqOn_of_eq (isConnected_unitBall n).isPreconnected hg
+  Complex.isCoveringMap_exp.eqOn_of_comp_eqOn (isConnected_unitBall n).isPreconnected hg
     (differentiableOn_unitBallLog hf hf_ne).continuousOn
-    (fun z hz ↦ (hg_exp z hz).trans (exp_unitBallLog hf hf_ne hz).symm)
+    (fun z hz ↦ Subtype.ext ((hg_exp z hz).trans (exp_unitBallLog hf hf_ne hz).symm))
     (zero_mem_unitBall n) (hg0.trans (unitBallLog_zero hf hf_ne).symm)
 
 /-- The canonical real-exponent holomorphic power `f^t(z) = exp (t * unitBallLog f z)` on
@@ -312,7 +283,7 @@ theorem unitBallRpow_natCast {f : EuclideanSpace ℂ (Fin n) → ℂ}
     (hf : DifferentiableOn ℂ f (unitBall n)) (hf_ne : ∀ z ∈ unitBall n, f z ≠ 0) (k : ℕ)
     {z : EuclideanSpace ℂ (Fin n)} (hz : z ∈ unitBall n) :
     unitBallRpow f (k : ℝ) z = f z ^ k := by
-  rw [unitBallRpow_def, Complex.ofReal_natCast, Complex.exp_nat_mul, exp_unitBallLog hf hf_ne hz]
+  rw [unitBallRpow_def, Complex.ofReal_natCast, exp_natCast_mul, exp_unitBallLog hf hf_ne hz]
 
 /-- Reciprocal compatibility: `unitBallRpow f (-1) z = (f z)⁻¹` on `unitBall n`. -/
 theorem unitBallRpow_neg_one {f : EuclideanSpace ℂ (Fin n) → ℂ}
@@ -567,7 +538,7 @@ theorem iteratedDeriv_comp_exp_smul (hU : IsOpen U) {f : EuclideanSpace ℂ (Fin
     iteratedDeriv m (fun u : ℂ ↦ f (Complex.exp u • z)) w =
       (radialDeriv^[m] f) (Complex.exp w • z) := by
   induction m generalizing f with
-  | zero => simp [iteratedDeriv_zero]
+  | zero => simp
   | succ m ih =>
     rw [iteratedDeriv_succ', Function.iterate_succ_apply]
     have hVopen : IsOpen {u : ℂ | Complex.exp u • z ∈ U} :=
@@ -656,7 +627,7 @@ theorem iterate_radialDeriv_monomial (α : Fin n → ℕ) (m : ℕ) (z : Euclide
         (∏ j : Fin n, Complex.exp u ^ α j) * ∏ j : Fin n, z j ^ α j := by
       rw [← Finset.prod_mul_distrib]
       exact Finset.prod_congr rfl fun j _ ↦ by simp [PiLp.smul_apply, smul_eq_mul, mul_pow]
-    rw [hprod, Finset.prod_pow_eq_pow_sum, ← Complex.exp_nat_mul]
+    rw [hprod, Finset.prod_pow_eq_pow_sum, ← exp_natCast_mul]
   rw [hslice, iteratedDeriv_mul_const_field, iteratedDeriv_exp_const_mul]
   simp
 

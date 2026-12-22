@@ -236,22 +236,22 @@ theorem Substructure.isElementary_equivSingleSorted_iff
     (A : (MSLanguage.ofSingleSorted L₀).Substructure (fun _ : Unit ↦ M)) :
     (∀ {Δ : List Unit} (φ : (MSLanguage.ofSingleSorted L₀).MSFormula (BVar Δ))
       (v : ∀ s, BVar Δ s → A.Carrier s),
-      φ.Realize (fun s u ↦ (v s u).1) ↔ φ.Realize v) ↔
+      φ.Realize (fun s u ↦ (v s u).val) ↔ φ.Realize v) ↔
       (Substructure.equivSingleSorted A).IsElementary := by
   let B : L₀.Substructure M := Substructure.equivSingleSorted A
   let _ : L₀.Structure B := inferInstance
   constructor
   · intro h n ψ x
     let φ := (MSFormula.equivSingleSorted (L₀ := L₀) (α := Fin n)).symm ψ
-    have hM := MSFormula.realize_equivSingleSorted (L₀ := L₀) (M := M) φ (fun i ↦ (x i).1)
+    have hM := MSFormula.realize_equivSingleSorted (L₀ := L₀) (M := M) φ (fun i ↦ (x i).val)
     have hS := MSFormula.realize_equivSingleSorted (L₀ := L₀) (M := B) φ x
     simp only [φ, _root_.Equiv.apply_symm_apply] at hM hS
     let Δ : List Unit := List.replicate n ()
     let eΔ : ∀ s : Unit, Fin n ≃ BVar Δ s := fun s ↦ (BVar.replicateEquivFin n s).symm
     let φ' : (MSLanguage.ofSingleSorted L₀).MSFormula (BVar Δ) :=
       φ.relabelFree (fun ⦃s⦄ i ↦ eΔ s i)
-    have hφ'M : φ'.Realize (fun s u ↦ (x (BVar.replicateEquivFin n s u)).1) ↔
-        φ.Realize (fun _ i ↦ (x i).1) := by
+    have hφ'M : φ'.Realize (fun s u ↦ (x (BVar.replicateEquivFin n s u)).val) ↔
+        φ.Realize (fun _ i ↦ (x i).val) := by
       simp only [φ', MSFormula.realize_iff, MSBoundedFormula.realize_relabelFree]
       exact Eq.to_iff (congrArg (fun f ↦ MSBoundedFormula.Realize φ f BVar.elimNil)
         (funext fun s ↦ funext fun i ↦ by cases s; simp [eΔ]))
@@ -268,7 +268,7 @@ theorem Substructure.isElementary_equivSingleSorted_iff
       List.ext_get (by simp [n]) fun i _ _ ↦ Subsingleton.elim _ _
     have hrec : ∀ {Γ : List Unit} (ψ₀ : (MSLanguage.ofSingleSorted L₀).MSFormula (BVar Γ))
         (w : ∀ s, BVar Γ s → A.Carrier s) (m : ℕ) (hΓ : Γ = List.replicate m ()),
-        ψ₀.Realize (fun s u ↦ (w s u).1) ↔ ψ₀.Realize w := by
+        ψ₀.Realize (fun s u ↦ (w s u).val) ↔ ψ₀.Realize w := by
       intro Γ ψ₀ w m hΓ
       subst hΓ
       let e : ∀ s : Unit, BVar (List.replicate m ()) s ≃ Fin m := BVar.replicateEquivFin m
@@ -276,11 +276,11 @@ theorem Substructure.isElementary_equivSingleSorted_iff
         ψ₀.relabelFree (fun ⦃s⦄ u ↦ e s u)
       let ψ : L₀.Formula (Fin m) := MSFormula.equivSingleSorted φ'
       let x : Fin m → B := fun i ↦ w () ((e ()).symm i)
-      have hvM : φ'.Realize (fun _ i ↦ (x i).1) ↔ ψ₀.Realize (fun s u ↦ (w s u).1) := by
+      have hvM : φ'.Realize (fun _ i ↦ (x i).val) ↔ ψ₀.Realize (fun s u ↦ (w s u).val) := by
         simp only [φ', MSFormula.realize_iff, MSBoundedFormula.realize_relabelFree]
         exact Eq.to_iff (congrArg (fun f ↦ MSBoundedFormula.Realize ψ₀ f BVar.elimNil)
           (funext fun s ↦ funext fun u ↦ by
-            cases s; change (w () ((e ()).symm (e () u))).1 = (w () u).1
+            cases s; change (w () ((e ()).symm (e () u))).val = (w () u).val
             rw [(e ()).symm_apply_apply]))
       have hvS : φ'.Realize (fun _ ↦ x) ↔ ψ₀.Realize w := by
         simp only [φ', MSFormula.realize_iff, MSBoundedFormula.realize_relabelFree]
@@ -288,7 +288,7 @@ theorem Substructure.isElementary_equivSingleSorted_iff
           (funext fun s ↦ funext fun u ↦ by
             cases s; change w () ((e ()).symm (e () u)) = w () u
             rw [(e ()).symm_apply_apply]))
-      have hM := MSFormula.realize_equivSingleSorted (L₀ := L₀) (M := M) φ' (fun i ↦ (x i).1)
+      have hM := MSFormula.realize_equivSingleSorted (L₀ := L₀) (M := M) φ' (fun i ↦ (x i).val)
       have hS := MSFormula.realize_equivSingleSorted (L₀ := L₀) (M := B) φ' x
       exact hvM.symm.trans (hM.symm.trans ((h ψ x).trans (hS.trans hvS)))
     exact hrec φ v n hΔ

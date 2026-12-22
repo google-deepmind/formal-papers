@@ -39,6 +39,11 @@ comparisons, and unconditional/conditional branching:
 - `PaperLib.Computability.RealRAM.constHaltProg`, `PaperLib.Computability.RealRAM.constValHaltProg`,
   `PaperLib.Computability.RealRAM.loopForeverProg`, `PaperLib.Computability.RealRAM.exists_halts`,
   `PaperLib.Computability.RealRAM.exists_not_halts`
+
+## References
+
+* Mikkel Abrahamsen, Viktor Fredslund-Hansen, *Degree of Convexity and Expected Distances in
+  Polygons*, arXiv:2208.07106 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

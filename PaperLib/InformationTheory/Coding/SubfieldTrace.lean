@@ -71,6 +71,8 @@ Giorgetti–Previtali Galois invariance characterization:
   Press, Cambridge, 2003, ISBN 978-0-521-78280-7.
 - F. J. MacWilliams and N. J. A. Sloane, *The Theory of Error-Correcting Codes*, North-Holland
   Math. Library **16**, North-Holland, Amsterdam, 1977, ISBN 0-444-85193-3.
+* Qianqian Yan, Junling Zhou, *Infinite Families of Linear Codes Supporting More t-Designs*,
+  arXiv:2106.10903 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -442,7 +444,7 @@ theorem subfieldSubcode_repetitionCode (F : Type*) {E ι : Type*} [CommSemiring 
   · rintro ⟨a, rfl⟩
     exact ⟨algebraMap F E a, rfl⟩
 
-local instance instFactPrimeTwo : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+private local instance instFactPrimeTwo : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 
 /-- Positive witness: `singleParityCheckCode (GaloisField 2 2) (Fin 3)` is Galois-closed over
 `ZMod 2`. -/

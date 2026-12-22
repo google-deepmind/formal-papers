@@ -49,6 +49,8 @@ specialization.
   (1977), 509–541, DOI:10.1002/cpa.3160300502.
 * X. Pennec, *Intrinsic Statistics on Riemannian Manifolds: Basic Tools for Geometric
   Measurements*, J. Math. Imaging Vision 25 (2006), 127–154, DOI:10.1007/s10851-006-6228-4.
+* Jo Andersson Stokke, Ronny Bergmann, Martin Hanik, Christoph von Tycowicz, *p-Laplacians for
+  Manifold-valued Hypergraphs*, arXiv:2507.10335 (2025) (source licensed under CC BY 4.0).
 -/
 
 public noncomputable section
@@ -229,7 +231,7 @@ private theorem alongCurveWithin_tangentSpaceCast_eq_zero'
         TotalSpace.ext (heq hu) (TauCeti.heq_tangentSpaceCast (heq hu) (V₁ u)).symm
       rw [sectionCoord_apply, sectionCoord_apply]
       exact congrArg (fun z : TangentBundle I M ↦
-        (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.2) htot
+        (trivializationAt E (TangentSpace I) (γ₂ t)).continuousLinearMapAt ℝ z.proj z.snd) htot
   have hinchart : alongCurveInChartWithin (leviCivitaConnection I M) γ₁ V₁ s (γ₂ t) t =
       alongCurveInChartWithin (leviCivitaConnection I M) γ₂
         (fun u ↦ tangentSpaceCast I (γ₁ u) (γ₂ u) (V₁ u)) s (γ₂ t) t := by
@@ -666,8 +668,8 @@ theorem minGeodesicPT_model_space (x y : F) (v : TangentSpace 𝓘(ℝ, F) x) :
         trivializationAt_model_space_apply]
       rfl
     rw [alongCurveWithin_apply, alongCurveInChartWithin_apply, hsec, derivWithin_fun_const,
-      Pi.zero_apply, christoffelMap_leviCivita_model_space, zero_apply, zero_apply, add_zero,
-      map_zero]
+      christoffelMap_leviCivita_model_space, zero_apply, zero_apply, add_zero]
+    exact map_zero _
   have hW0 : W 0 = tangentSpaceCast 𝓘(ℝ, F) x (γ 0) v := rfl
   have heq := eq_geodesicParallelSection_of_alongCurveWithin_eq_zero hγ zero_le_one
     hW_coord hW_par hW0 ⟨zero_le_one, le_rfl⟩

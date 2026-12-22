@@ -75,7 +75,7 @@ section SplitHitAux
 variable {S : Type*}
 
 private abbrev splitHit (S : Type*) : (ℕ → S × Bool) → WithTop ℕ :=
-  hittingAfter (fun n (w : ℕ → S × Bool) ↦ (w n).2) {true} 0
+  fun w ↦ Function.hittingAfter (fun n ↦ (w n).2) {true} 0
 
 private lemma setOf_zero_lt_splitRegenTime :
     {ω : ℕ → S × Bool | ((0 : ℕ) : WithTop ℕ) < splitRegenTime ω} = univ := by
@@ -116,11 +116,10 @@ private lemma pairwise_disjoint_splitHit_eq : Pairwise fun i j : ℕ ↦
 
 private lemma snd_eq_true_of_splitHit_eq {ω : ℕ → S × Bool} {n : ℕ}
     (h : splitHit S ω = (n : WithTop ℕ)) : (ω n).2 = true := by
-  have hne : hittingAfter (fun k (w : ℕ → S × Bool) ↦ (w k).2) {true} 0 ω ≠ ⊤ := by
-    rw [show hittingAfter (fun k (w : ℕ → S × Bool) ↦ (w k).2) {true} 0 ω = splitHit S ω from rfl,
-      h]
+  have hne : Function.hittingAfter (fun k ↦ (ω k).2) {true} 0 ≠ ⊤ := by
+    rw [show Function.hittingAfter (fun k ↦ (ω k).2) {true} 0 = splitHit S ω from rfl, h]
     exact WithTop.coe_ne_top
-  have hmem := hittingAfter_mem_set_of_ne_top hne
+  have hmem := Function.hittingAfter_mem_of_ne_top hne
   have hu : (splitHit S ω).untopA = n := by rw [h]; rfl
   exact mem_singleton_iff.mp (hu ▸ hmem)
 
@@ -128,7 +127,7 @@ private lemma snd_eq_false_of_lt_splitHit {ω : ℕ → S × Bool} {k : ℕ}
     (h : (k : WithTop ℕ) < splitHit S ω) : (ω k).2 = false := by
   by_contra hnf
   have ht : (ω k).2 = true := Bool.eq_true_of_not_eq_false hnf
-  exact not_lt_of_ge (hittingAfter_le_iff.mpr ⟨k, ⟨Nat.zero_le k, le_rfl⟩, ht⟩) h
+  exact not_lt_of_ge (Function.hittingAfter_le_iff.mpr ⟨k, ⟨Nat.zero_le k, le_rfl⟩, ht⟩) h
 
 end SplitHitAux
 
@@ -241,7 +240,7 @@ theorem nummelinExcursionMeasure_atom :
     change ((n : ℕ) : WithTop ℕ) < splitHit S ω + 1 ∧ (ω n).2 = true ↔
       splitHit S ω = (n : WithTop ℕ)
     refine ⟨fun ⟨hlt, htrue⟩ ↦ le_antisymm
-      (hittingAfter_le_iff.mpr ⟨n, ⟨Nat.zero_le n, le_rfl⟩, htrue⟩) ?_,
+      (Function.hittingAfter_le_iff.mpr ⟨n, ⟨Nat.zero_le n, le_rfl⟩, htrue⟩) ?_,
       fun heq ↦ ⟨by rw [heq]; exact WithTop.coe_lt_coe.mpr (Nat.lt_succ_self n),
         snd_eq_true_of_splitHit_eq heq⟩⟩
     cases hH : splitHit S ω with
@@ -274,16 +273,17 @@ theorem invariant_nummelinExcursionMeasure (hδ1 : δ ≤ 1)
     rw [lintegral_tsum fun n ↦ (hm_ind n).aemeasurable]
     refine tsum_congr fun n ↦ ?_
     rw [lintegral_indicator (measurableSet_lt_splitRegenTime n)]
-    exact (Measure.markovChainLaw_inter_preimage_eval_succ (nummelinLiftMeasure ν hC δ) K n
-      (measurableSet_lt_splitRegenTime_piLE n) hA).symm
+    simpa only [pow_one] using
+      (Measure.markovChainLaw_inter_preimage_eval_add (nummelinLiftMeasure ν hC δ) K n 1
+        (measurableSet_lt_splitRegenTime_piLE n) hA).symm
   have hterm : ∑' n : ℕ, P ({ω | splitHit S ω = (n : WithTop ℕ)} ∩ (fun ω ↦ ω (n + 1)) ⁻¹' A) =
       nummelinLiftMeasure ν hC δ A := by
     have heach (n : ℕ) : P ({ω | splitHit S ω = (n : WithTop ℕ)} ∩ (fun ω ↦ ω (n + 1)) ⁻¹' A) =
         P {ω | splitHit S ω = (n : WithTop ℕ)} * nummelinLiftMeasure ν hC δ A := by
       have hHn := isStoppingTime_splitHit (S := S).measurableSet_eq_of_countable n
       rw [show P ({ω | splitHit S ω = (n : WithTop ℕ)} ∩ (fun ω ↦ ω (n + 1)) ⁻¹' A) = _ from
-          Measure.markovChainLaw_inter_preimage_eval_succ (nummelinLiftMeasure ν hC δ) K n hHn hA,
-        setLIntegral_congr_fun (Filtration.le _ n _ hHn) (fun ω hω ↦ by
+          Measure.markovChainLaw_inter_preimage_eval_add (nummelinLiftMeasure ν hC δ) K n 1 hHn hA,
+        pow_one, setLIntegral_congr_fun (Filtration.le _ n _ hHn) (fun ω hω ↦ by
           rw [show ω n = ((ω n).1, true) from Prod.ext rfl (snd_eq_true_of_splitHit_eq hω),
             nummelinSplitKernel_apply_true]),
         setLIntegral_const, mul_comm]; rfl
@@ -468,15 +468,15 @@ private lemma measurableSet_preimage_postRegen_splitVisit_succ {k : ℕ} {E : Se
         WithTop.coe_lt_coe.mp (lt_of_lt_of_le (hj ▸ successiveVisit_lt_succ hfin0) hle)
       refine ⟨j, hjn, hj.symm, (nummelinPostRegen_eq_shift_of_eq hj.symm) ▸ hωE, ?_⟩
       rw [splitVisit_def, successiveVisit_succ_eq_hittingAfter hj.symm] at hle
-      obtain ⟨r, ⟨hjr, hrn⟩, hr⟩ := hittingAfter_le_iff.mp hle
-      exact hittingAfter_le_iff.mpr
+      obtain ⟨r, ⟨hjr, hrn⟩, hr⟩ := Function.hittingAfter_le_iff.mp hle
+      exact Function.hittingAfter_le_iff.mpr
         ⟨r - (j + 1), ⟨Nat.zero_le _, Nat.sub_le_sub_right hrn (j + 1)⟩, by
           simpa only [shift_iterate_apply, Nat.sub_add_cancel hjr] using hr⟩
     · rintro ⟨j, hjn, hj, hωE, hHle⟩
       refine ⟨(nummelinPostRegen_eq_shift_of_eq hj).symm ▸ hωE, ?_⟩
       rw [splitVisit_def, successiveVisit_succ_eq_hittingAfter hj]
-      obtain ⟨r, ⟨_, hrle⟩, hr⟩ := hittingAfter_le_iff.mp hHle
-      exact hittingAfter_le_iff.mpr
+      obtain ⟨r, ⟨_, hrle⟩, hr⟩ := Function.hittingAfter_le_iff.mp hHle
+      exact Function.hittingAfter_le_iff.mpr
         ⟨r + (j + 1), ⟨Nat.le_add_left _ _, (Nat.add_le_add_right hrle (j + 1)).trans
           (Nat.sub_add_cancel hjn).le⟩, by simpa [shift_iterate_apply] using hr⟩
   have hmeas_rhs : MeasurableSet[Filtration.piLE n]
@@ -490,11 +490,11 @@ private lemma measurableSet_preimage_postRegen_splitVisit_succ {k : ℕ} {E : Se
     rw [Filtration.piLE_eq_comap_prefix] at hEm ⊢
     obtain ⟨B, hB, hBeq⟩ := hEm
     let proj : (Fin (n + 1) → S × Bool) → (Fin (n - (j + 1) + 1) → S × Bool) :=
-      fun w i ↦ w ⟨i.1 + (j + 1), by omega⟩
+      fun w i ↦ w ⟨i.val + (j + 1), by omega⟩
     refine ⟨proj ⁻¹' B, hB.preimage (measurable_pi_iff.mpr fun _ ↦ measurable_pi_apply _), ?_⟩
-    have hpre_eq : (fun x (i : Fin (n + 1)) ↦ x i.1) ⁻¹' (proj ⁻¹' B) =
+    have hpre_eq : (fun x (i : Fin (n + 1)) ↦ x i.val) ⁻¹' (proj ⁻¹' B) =
         (shift (S × Bool))^[j + 1] ⁻¹'
-          ((fun x (i : Fin (n - (j + 1) + 1)) ↦ x i.1) ⁻¹' B) := by
+          ((fun x (i : Fin (n - (j + 1) + 1)) ↦ x i.val) ⁻¹' B) := by
       ext ω; simp only [mem_preimage, proj, shift_iterate_apply]
     exact hpre_eq.trans (congrArg _ hBeq)
   exact hdecomp.symm ▸ hmeas_rhs
@@ -871,9 +871,9 @@ theorem exists_lt_one_markovChainLaw_lt_splitRegenTime_le
           ∫⁻ ω in Sk, (∫⁻ z, {q : S × Bool | q.2 = false}.indicator (fun q ↦ U q.1) z
             ∂K (ω k)) ∂P := by
         let pref : (ℕ → S × Bool) → (Fin (k + 1) → S × Bool) × (S × Bool) :=
-          fun ω ↦ ((fun i : Fin (k + 1) ↦ ω i.1), ω (k + 1))
+          fun ω ↦ ((fun i : Fin (k + 1) ↦ ω i.val), ω (k + 1))
         have hpref_m : Measurable pref :=
-          (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).prodMk
+          (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).prodMk
             (measurable_pi_apply (k + 1))
         rw [Filtration.piLE_eq_comap_prefix] at hSk_piLE
         obtain ⟨Bk, hBk, hBk_eq⟩ := hSk_piLE
@@ -889,7 +889,7 @@ theorem exists_lt_one_markovChainLaw_lt_splitRegenTime_le
             (fun r : (Fin (k + 1) → S × Bool) × (S × Bool) ↦
               Bk.indicator (fun _ ↦ (1 : ℝ≥0∞)) r.1 *
                 {q : S × Bool | q.2 = false}.indicator (fun q ↦ U q.1) r.2) (pref ω) := by
-          have hmem : ω ∈ Sk ↔ (fun i : Fin (k + 1) ↦ ω i.1) ∈ Bk := by
+          have hmem : ω ∈ Sk ↔ (fun i : Fin (k + 1) ↦ ω i.val) ∈ Bk := by
             rw [← hBk_eq]; rfl
           by_cases h1 : ω ∈ Sk <;> by_cases h2 : (ω (k + 1)).2 = false <;>
             simp [pref, h1, h2, hmem.mp, mt hmem.mpr]
@@ -900,8 +900,8 @@ theorem exists_lt_one_markovChainLaw_lt_splitRegenTime_le
             ∫⁻ z, {q : S × Bool | q.2 = false}.indicator (fun q ↦ U q.1) z ∂K p :=
           Measurable.lintegral_kernel (κ := K) hgm
         rw [← lintegral_indicator hSk_m]
-        have hpre_m : Measurable fun ω : ℕ → S × Bool ↦ (fun i : Fin (k + 1) ↦ ω i.1) :=
-          measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1
+        have hpre_m : Measurable fun ω : ℕ → S × Bool ↦ (fun i : Fin (k + 1) ↦ ω i.val) :=
+          measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val
         have hH : Measurable fun w : Fin (k + 1) → S × Bool ↦
             Bk.indicator (fun v ↦ ∫⁻ z,
               {q : S × Bool | q.2 = false}.indicator (fun q ↦ U q.1) z ∂K (v (Fin.last k))) w :=
@@ -910,10 +910,10 @@ theorem exists_lt_one_markovChainLaw_lt_splitRegenTime_le
               {q : S × Bool | q.2 = false}.indicator (fun q ↦ U q.1) z ∂K (ω k)) ω ∂P =
             ∫⁻ w, Bk.indicator (fun v ↦ ∫⁻ z,
               {q : S × Bool | q.2 = false}.indicator (fun q ↦ U q.1) z ∂K (v (Fin.last k))) w
-              ∂(P.map fun ω (i : Fin (k + 1)) ↦ ω i.1) := by
+              ∂(P.map fun ω (i : Fin (k + 1)) ↦ ω i.val) := by
           rw [MeasureTheory.lintegral_map hH hpre_m]
           refine lintegral_congr fun ω ↦ ?_
-          have hmem : ω ∈ Sk ↔ (fun i : Fin (k + 1) ↦ ω i.1) ∈ Bk := by
+          have hmem : ω ∈ Sk ↔ (fun i : Fin (k + 1) ↦ ω i.val) ∈ Bk := by
             rw [← hBk_eq]; rfl
           by_cases h1 : ω ∈ Sk
           · simp [h1, hmem.mp h1]
@@ -948,9 +948,9 @@ theorem exists_lt_one_markovChainLaw_lt_splitRegenTime_le
             | zero => rw [markovChainLaw_map_eval_zero]; exact hzero_lift ξ
             | succ j =>
               let prefj : (ℕ → S × Bool) → (Fin (j + 1) → S × Bool) × (S × Bool) :=
-                fun ω ↦ ((fun i : Fin (j + 1) ↦ ω i.1), ω (j + 1))
+                fun ω ↦ ((fun i : Fin (j + 1) ↦ ω i.val), ω (j + 1))
               have hprefj_m : Measurable prefj :=
-                (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.1).prodMk
+                (measurable_pi_iff.mpr fun i ↦ measurable_pi_apply i.val).prodMk
                   (measurable_pi_apply (j + 1))
               rw [show (fun ω : ℕ → S × Bool ↦ ω (j + 1)) = Prod.snd ∘ prefj from rfl,
                 ← Measure.map_map measurable_snd hprefj_m,

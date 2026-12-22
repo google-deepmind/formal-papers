@@ -5,6 +5,7 @@ public import PaperLib.NumericalAnalysis.ModelReduction.Pod
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 
 import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # Sirovich Method of Snapshots for Proper Orthogonal Decomposition

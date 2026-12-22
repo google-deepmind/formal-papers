@@ -7,6 +7,7 @@ import PaperLib.Analysis.Fourier.WienerAlgebraLog
 import PaperLib.Probability.LevyProcess.DiscreteQuasiPillar
 import Mathlib.Analysis.Fourier.RiemannLebesgueLemma
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.Probability.Distributions.Gamma.CharFun
 
 /-!
 # Mixture Criteria for Quasi-Infinitely Divisible Distributions on `ℝ`
@@ -32,6 +33,11 @@ realizes the resulting factors via Gamma convolution powers and compound Poisson
 * `ProbabilityTheory.not_isQuasiInfinitelyDivisible_bernoulli_add_gamma`: concrete sharpness witness
   exhibiting a lattice plus exponential mixture with nowhere-vanishing characteristic function that
   fails to be quasi-infinitely divisible because its discrete part vanishes at `π`.
+
+## References
+
+* Alexey Khartov, *Denseness in total variation and the class of rational-infinitely divisible
+  distributions*, arXiv:2510.24219 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -347,11 +353,13 @@ private lemma exists_infinitelyDivisible_cayley_zpow (m : ℤ) :
   have hηNeg : IsInfinitelyDivisible ηNeg := hηPos.affineMap 0 (-1)
   let := hηPos.isProbabilityMeasure; let := hηNeg.isProbabilityMeasure
   have hcfPos : ∀ t : ℝ, charFun ηPos t = 1 / (1 - Complex.I * (t : ℂ)) := fun t ↦ by
-    simpa [ηPos] using charFun_gammaMeasure_one zero_lt_one t
+    simp [ηPos, TauCeti.Probability.charFun_gammaMeasure zero_lt_one zero_lt_one t,
+      Complex.cpow_neg_one, one_div]
   have hcfNeg : ∀ t : ℝ, charFun ηNeg t = 1 / (1 + Complex.I * (t : ℂ)) := fun t ↦ by
     have hmap : ηNeg = (gammaMeasure 1 1).map ((-1 : ℝ) * ·) := by simp [ηNeg]
-    rw [hmap, charFun_map_mul, neg_one_mul, charFun_gammaMeasure_one zero_lt_one (-t)]
-    simp [sub_eq_add_neg]
+    rw [hmap, charFun_map_mul, neg_one_mul,
+      TauCeti.Probability.charFun_gammaMeasure zero_lt_one zero_lt_one (-t)]
+    simp [Complex.cpow_neg_one, one_div, sub_eq_add_neg]
   have h1p : ∀ t : ℝ, 1 + Complex.I * (t : ℂ) ≠ 0 := fun t h0 ↦ by
     have := congrArg Complex.re h0; simp at this
   have h1m : ∀ t : ℝ, 1 - Complex.I * (t : ℂ) ≠ 0 := fun t h0 ↦ by
@@ -558,9 +566,9 @@ theorem isQuasiInfinitelyDivisible_dirac_zero_add_gamma :
     gammaMeasure_one_one_absCont (by norm_num)]
   intro t; refine ⟨by simp, ?_⟩
   rw [charFun_convex_add (by norm_num) (by norm_num) t, charFun_dirac,
-    charFun_gammaMeasure_one zero_lt_one t]
+    TauCeti.Probability.charFun_gammaMeasure zero_lt_one zero_lt_one t]
   simp only [inner_zero_left, Complex.ofReal_zero, zero_mul, Complex.exp_zero, mul_one,
-    Complex.ofReal_one]
+    Complex.ofReal_one, div_one, Complex.cpow_neg_one]
   have h1 : (1 : ℂ) - Complex.I * (t : ℂ) ≠ 0 := fun h0 ↦ by
     have := congrArg Complex.re h0; simp at this
   have h2 : (2 : ℂ) - Complex.I * (t : ℂ) ≠ 0 := fun h0 ↦ by
@@ -596,7 +604,8 @@ theorem not_isQuasiInfinitelyDivisible_bernoulli_add_gamma :
   · have hcf_μ : charFun μ t = (1 / 4 : ℂ) * (1 + Complex.exp ((t : ℂ) * Complex.I)) +
         (1 / 2 : ℂ) * ((1 : ℂ) / ((1 : ℂ) - Complex.I * (t : ℂ))) := by
       rw [hhμ, charFun_convex_add (by norm_num) (by norm_num) t, hcf_d t,
-        charFun_gammaMeasure_one zero_lt_one t]
+        TauCeti.Probability.charFun_gammaMeasure zero_lt_one zero_lt_one t]
+      simp only [Complex.ofReal_one, div_one, Complex.cpow_neg_one, ← one_div]
       push_cast; ring
     rw [hcf_μ] at h0
     have hre := congrArg Complex.re h0

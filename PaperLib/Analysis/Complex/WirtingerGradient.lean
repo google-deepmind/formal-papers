@@ -61,9 +61,15 @@ and generalized Rayleigh-quotient logarithms, and unit-circle projected gradient
 * `Complex.unitCircleProj`, `Complex.norm_unitCircleProj`, `Complex.unitCircleProj_eq_div_norm`,
   `Complex.hasDerivAt_comp_unitCircleProj`, `Complex.hasDerivAt_comp_unitCircleProj_grad`,
   `Complex.exists_pos_lt_comp_unitCircleProj_grad`
+
+## References
+
+* Kangda Zhi, Cunhua Pan, Hong Ren, Kezhi Wang, *Ergodic Rate Analysis of Reconfigurable
+  Intelligent Surface-Aided Massive MIMO Systems with ZF Detectors*, arXiv:2107.07925 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Complex ComplexConjugate Matrix TauCeti Topology
 open scoped ComplexOrder
@@ -86,16 +92,16 @@ private theorem smul_single_one {ι : Type*} [DecidableEq ι] (c : ℂ) (i : ι)
 variable {ι W : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup W] [NormedSpace ℂ W]
 
 /-- The `i`-th coordinate **Wirtinger derivative** `∂f / ∂z_i` of `f : (ι → ℂ) → W` at `z`. -/
-noncomputable def coordWirtingerDeriv (f : (ι → ℂ) → W) (z : ι → ℂ) (i : ι) : W :=
+@[expose] noncomputable def coordWirtingerDeriv (f : (ι → ℂ) → W) (z : ι → ℂ) (i : ι) : W :=
   wirtingerDeriv f z (Pi.single i 1)
 
 /-- The `i`-th coordinate **conjugate Wirtinger derivative** `∂f / ∂(conj z_i)` of
 `f : (ι → ℂ) → W` at `z`. -/
-noncomputable def coordConjWirtingerDeriv (f : (ι → ℂ) → W) (z : ι → ℂ) (i : ι) : W :=
+@[expose] noncomputable def coordConjWirtingerDeriv (f : (ι → ℂ) → W) (z : ι → ℂ) (i : ι) : W :=
   conjWirtingerDeriv f z (Pi.single i 1)
 
 /-- The **conjugate Wirtinger gradient** `∇_{conj z} f(z)` of `f : (ι → ℂ) → ℂ`. -/
-noncomputable def conjWirtingerGrad (f : (ι → ℂ) → ℂ) (z : ι → ℂ) : ι → ℂ :=
+@[expose] noncomputable def conjWirtingerGrad (f : (ι → ℂ) → ℂ) (z : ι → ℂ) : ι → ℂ :=
   fun i ↦ coordConjWirtingerDeriv f z i
 
 /-- Definitional unfolding of `Complex.coordWirtingerDeriv`. -/
@@ -445,7 +451,7 @@ end HermitianRayleigh
 section UnitCircleProjection
 
 /-- The **unit-circle phase projection** `z ↦ exp(I * arg z)` onto `S¹ ⊆ ℂ` (sending `0 ↦ 1`). -/
-noncomputable def unitCircleProj (z : ℂ) : ℂ := Complex.exp (Complex.I * Complex.arg z)
+@[expose] noncomputable def unitCircleProj (z : ℂ) : ℂ := Complex.exp (Complex.I * Complex.arg z)
 
 /-- Definitional unfolding of `Complex.unitCircleProj`. -/
 theorem unitCircleProj_def (z : ℂ) :
@@ -691,7 +697,7 @@ private theorem witness_rayleigh_him0 :
 with `A.PosDef` and a non-real unit-modulus vector `v` such that the generalized Rayleigh-quotient
 logarithm has a nonzero tangential phase gradient and achieves strict local ascent along the
 unit-circle projected conjugate Wirtinger gradient for small `μ > 0`. -/
-theorem exists_witness_rayleigh_proj_ascent :
+private theorem exists_witness_rayleigh_proj_ascent :
     ∃ (B A : Matrix (Fin 2) (Fin 2) ℂ) (v : Fin 2 → ℂ),
       B.IsHermitian ∧ A.PosDef ∧ (∀ i, ‖v i‖ = 1) ∧
       (∃ i, (star (v i) * conjWirtingerGrad (fun w ↦ ((Real.log (1 + (star w ⬝ᵥ B *ᵥ w).re /

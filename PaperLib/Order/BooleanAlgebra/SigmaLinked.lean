@@ -41,6 +41,8 @@ covered by countably many `n`-linked subsets.
 
 * Murray Bell, *Two Boolean algebras with extreme cellular and compactness properties*,
   Canad. J. Math. 35 (1983), no. 5, 824–838 (`MR0735899`).
+* Klaas Pieter Hart, *Many subalgebras of $\mathcal{P}(ω)/\mathit{fin}$*, arXiv:2303.08491
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -225,13 +227,13 @@ private theorem isSigmaLinked_of_cover_eq_card {n : ℕ} {B : Type u} [BooleanAl
     refine (Set.to_countable _).biUnion fun k hk ↦ ?_
     have hlt : #(M k) < Cardinal.aleph0 := lt_of_lt_of_le hk (Cardinal.natCast_lt_aleph0 (n :=
       n)).le
-    exact (Cardinal.lt_aleph0_iff_set_finite.mp hlt).countable
+    exact (Cardinal.mk_set_lt_aleph0_iff.mp hlt).countable
   have hsmall : ∃ Lsmall : ℕ → Set B, (C ⊆ ⋃ k, Lsmall k) ∧ ∀ k, IsNLinked n (Lsmall k) := by
     by_cases hCne : C.Nonempty
     · have : Nonempty C := hCne.to_subtype
       have : Countable C := Set.countable_coe_iff.mp hC_count
       obtain ⟨f, hf⟩ := exists_surjective_nat C
-      refine ⟨fun k ↦ {(f k).1}, ?_, fun k ↦ isNLinked_singleton (f k).2.1⟩
+      refine ⟨fun k ↦ {(f k).val}, ?_, fun k ↦ isNLinked_singleton (f k).property.1⟩
       intro x hx
       obtain ⟨k, hk⟩ := hf ⟨x, hx⟩
       exact Set.mem_iUnion.mpr ⟨k, by simp [hk]⟩
@@ -334,15 +336,16 @@ theorem IsSigmaLinked.to_isBooleanCCC {n : ℕ} {B : Type*} [BooleanAlgebra B]
     Order.PataraiaAntimatroidSikorski.IsBooleanCCC B := by
   obtain ⟨L, hcov, hL⟩ := hB.mono hn
   intro D hD
-  have hmem : ∀ d : D, ∃ k : ℕ, d.1 ∈ L k := fun d ↦
-    Set.mem_iUnion.mp (hcov fun hbot ↦ hD.1 (hbot ▸ d.2))
+  have hmem : ∀ d : D, ∃ k : ℕ, d.val ∈ L k := fun d ↦
+    Set.mem_iUnion.mp (hcov fun hbot ↦ hD.1 (hbot ▸ d.property))
   let φ : D → ℕ := fun d ↦ Classical.choose (hmem d)
   have hφ_inj : Function.Injective φ := fun d₁ d₂ hEq ↦ by
     by_contra hne
-    have h1 : d₁.1 ∈ L (φ d₁) := Classical.choose_spec (hmem d₁)
-    have h2 : d₂.1 ∈ L (φ d₁) := hEq ▸ Classical.choose_spec (hmem d₂)
-    have hinf : d₁.1 ⊓ d₂.1 ≠ ⊥ := (isNLinked_two_iff (L (φ d₁))).mp (hL (φ d₁)) _ h1 _ h2
-    have hdisj : Disjoint d₁.1 d₂.1 := hD.2 d₁.2 d₂.2 fun h ↦ hne (Subtype.ext h)
+    have h1 : d₁.val ∈ L (φ d₁) := Classical.choose_spec (hmem d₁)
+    have h2 : d₂.val ∈ L (φ d₁) := hEq ▸ Classical.choose_spec (hmem d₂)
+    have hinf : d₁.val ⊓ d₂.val ≠ ⊥ := (isNLinked_two_iff (L (φ d₁))).mp (hL (φ d₁)) _ h1 _ h2
+    have hdisj : Disjoint d₁.val d₂.val :=
+      hD.2 d₁.property d₂.property fun h ↦ hne (Subtype.ext h)
     exact hinf (disjoint_iff.mp hdisj)
   exact Set.countable_coe_iff.mp hφ_inj.countable
 
@@ -356,7 +359,7 @@ theorem isSigmaLinked_of_countable {n : ℕ} {B : Type*} [BooleanAlgebra B] [Cou
   · have : Nonempty S := hne.to_subtype
     have : Countable S := inferInstance
     obtain ⟨f, hf⟩ := exists_surjective_nat S
-    refine ⟨fun k ↦ {(f k).1}, ?_, fun k ↦ isNLinked_singleton (f k).2⟩
+    refine ⟨fun k ↦ {(f k).val}, ?_, fun k ↦ isNLinked_singleton (f k).property⟩
     intro b hb
     obtain ⟨k, hk⟩ := hf ⟨b, hb⟩
     exact Set.mem_iUnion.mpr ⟨k, by simp [hk]⟩
@@ -379,13 +382,13 @@ principal ultrafilters `{S : Set ℕ | k ∈ S}`). -/
 theorem isSigmaLinked_set_nat (n : ℕ) : IsSigmaLinked n (Set ℕ) := by
   refine ⟨fun k ↦ {S : Set ℕ | k ∈ S}, ?_, ?_⟩
   · intro S hS
-    obtain ⟨k, hk⟩ := Set.nonempty_iff_ne_empty.mpr hS
+    obtain ⟨k, hk⟩ := Set.ne_empty_iff_nonempty.mp hS
     exact Set.mem_iUnion.mpr ⟨k, hk⟩
   · intro k F hFL _ _
     have hle : ({k} : Set ℕ) ≤ F.inf id :=
       Finset.le_inf fun S hS ↦ Set.singleton_subset_iff.mpr (hFL hS)
     intro hbot
-    exact Set.singleton_ne_empty k (le_bot_iff.mp (hbot ▸ hle))
+    exact (Set.singleton_nonempty k).ne_empty (le_bot_iff.mp (hbot ▸ hle))
 
 /-- For `2 ≤ n`, the double powerset algebra `Set (Set ℕ)` is not `σ`-`n`-linked, witnessed by
 the uncountable pairwise disjoint family of singletons `{({x} : Set (Set ℕ)) | x : Set ℕ}`. -/
@@ -395,7 +398,7 @@ theorem not_isSigmaLinked_set_set_nat {n : ℕ} (hn : 2 ≤ n) :
     h.to_isBooleanCCC hn
   have hcount : Countable (Set ℕ) :=
     hccc.countable_index (fun x : Set ℕ ↦ ({x} : Set (Set ℕ)))
-      (fun x ↦ Set.singleton_ne_empty x)
+      (fun x ↦ (Set.singleton_nonempty x).ne_empty)
       (fun _ _ hxy ↦ Set.disjoint_singleton.mpr hxy)
   obtain ⟨f, hf⟩ := exists_surjective_nat (Set ℕ)
   exact Function.cantor_surjective f hf
@@ -409,8 +412,8 @@ theorem isSigmaLinked_iff {n : ℕ} {A : Type*} {B : Type*}
     [BooleanAlgebra A] [BooleanAlgebra B] (e : A ≃o B) :
     BooleanAlgebra.IsSigmaLinked n A ↔ BooleanAlgebra.IsSigmaLinked n B :=
   ⟨fun hA ↦ BooleanAlgebra.isSigmaLinked_of_injective_hom
-      (e.symm : BoundedLatticeHom B A) e.symm.injective hA,
+      e.symm.toBoundedLatticeHom e.symm.injective hA,
    fun hB ↦ BooleanAlgebra.isSigmaLinked_of_injective_hom
-      (e : BoundedLatticeHom A B) e.injective hB⟩
+      e.toBoundedLatticeHom e.injective hB⟩
 
 end OrderIso

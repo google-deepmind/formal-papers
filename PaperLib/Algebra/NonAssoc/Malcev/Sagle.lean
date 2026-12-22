@@ -94,7 +94,7 @@ theorem lie_mem_lieNucleus {m n : M} (hm : m ∈ lieNucleus M) (hn : n ∈ lieNu
 
 /-- Bracket operation restricted to `lieNucleus M`. -/
 instance instBracketLieNucleus : Bracket (lieNucleus M) (lieNucleus M) where
-  bracket m n := ⟨⁅m.1, n.1⁆, lie_mem_lieNucleus m.2 n.2⟩
+  bracket m n := ⟨⁅m.val, n.val⁆, lie_mem_lieNucleus m.property n.property⟩
 
 /-- Coercion of the restricted bracket on `MalcevRing.lieNucleus M` to `M`. -/
 @[simp, grind =] theorem coe_lie_lieNucleus (m n : lieNucleus M) :
@@ -103,10 +103,10 @@ instance instBracketLieNucleus : Bracket (lieNucleus M) (lieNucleus M) where
 /-- The Lie nucleus `lieNucleus M` of any Malcev ring `M` forms a `LieRing` under the restricted
 bracket. -/
 instance instLieRingLieNucleus : LieRing (lieNucleus M) where
-  add_lie m n p := Subtype.ext (MalcevRing.add_lie m.1 n.1 p.1)
-  lie_add m n p := Subtype.ext (MalcevRing.lie_add m.1 n.1 p.1)
-  lie_self m := Subtype.ext (MalcevRing.lie_self m.1)
-  leibniz_lie m n p := Subtype.ext (leibniz_lie_of_mem_lieNucleus m.2 n.1 p.1)
+  add_lie m n p := Subtype.ext (MalcevRing.add_lie m.val n.val p.val)
+  lie_add m n p := Subtype.ext (MalcevRing.lie_add m.val n.val p.val)
+  lie_self m := Subtype.ext (MalcevRing.lie_self m.val)
+  leibniz_lie m n p := Subtype.ext (leibniz_lie_of_mem_lieNucleus m.property n.val p.val)
 
 end MalcevRing
 
@@ -141,7 +141,7 @@ theorem lie_mem_lieNucleus {m n : M} (hm : m ∈ lieNucleus R M) (hn : n ∈ lie
 
 /-- Bracket operation restricted to `MalcevAlgebra.lieNucleus R M`. -/
 instance instBracketLieNucleus : Bracket (lieNucleus R M) (lieNucleus R M) where
-  bracket m n := ⟨⁅m.1, n.1⁆, lie_mem_lieNucleus m.2 n.2⟩
+  bracket m n := ⟨⁅m.val, n.val⁆, lie_mem_lieNucleus m.property n.property⟩
 
 /-- Coercion of the restricted bracket on `MalcevAlgebra.lieNucleus R M` to `M`. -/
 @[simp, grind =] theorem coe_lie_lieNucleus (m n : lieNucleus R M) :
@@ -150,16 +150,16 @@ instance instBracketLieNucleus : Bracket (lieNucleus R M) (lieNucleus R M) where
 /-- The Lie nucleus `MalcevAlgebra.lieNucleus R M` forms a `LieRing` under the restricted
 bracket. -/
 instance instLieRingLieNucleus : LieRing (lieNucleus R M) where
-  add_lie m n p := Subtype.ext (MalcevRing.add_lie m.1 n.1 p.1)
-  lie_add m n p := Subtype.ext (MalcevRing.lie_add m.1 n.1 p.1)
-  lie_self m := Subtype.ext (MalcevRing.lie_self m.1)
-  leibniz_lie m n p := Subtype.ext (MalcevRing.leibniz_lie_of_mem_lieNucleus m.2 n.1 p.1)
+  add_lie m n p := Subtype.ext (MalcevRing.add_lie m.val n.val p.val)
+  lie_add m n p := Subtype.ext (MalcevRing.lie_add m.val n.val p.val)
+  lie_self m := Subtype.ext (MalcevRing.lie_self m.val)
+  leibniz_lie m n p := Subtype.ext (MalcevRing.leibniz_lie_of_mem_lieNucleus m.property n.val p.val)
 
 /-- The Lie nucleus `MalcevAlgebra.lieNucleus R M` forms a `LieAlgebra R` under the restricted
 bracket. -/
 instance instLieAlgebraLieNucleus : LieAlgebra R (lieNucleus R M) where
   __ := (inferInstance : Module R (lieNucleus R M))
-  lie_smul r m n := Subtype.ext (MalcevAlgebra.lie_smul r m.1 n.1)
+  lie_smul r m n := Subtype.ext (MalcevAlgebra.lie_smul r m.val n.val)
 
 end MalcevAlgebra
 

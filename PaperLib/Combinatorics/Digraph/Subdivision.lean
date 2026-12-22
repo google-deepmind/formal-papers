@@ -29,6 +29,11 @@ Directed subdivision models and congruence-constrained directed and undirected s
   `Digraph.not_containsSubdivision_directedCycle_two_bot_fin3`,
   `SimpleGraph.hasCongruenceTopologicalMinor_completeGraph_fin2_fin3`,
   `SimpleGraph.not_hasCongruenceTopologicalMinor_completeGraph_fin2_bot_fin3`.
+
+## References
+
+* Raphael Steiner, *Subdivisions with congruence constraints in digraphs of large chromatic
+  number*, arXiv:2208.06358 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -406,7 +411,7 @@ theorem IsCongruenceSubdivisionModel.of_le {F₁ F₂ : Digraph W} {D : Digraph 
     (hle : F₁ ≤ F₂) {r₂ q₂ : F₂.arcSet → ℤ} {b : W → V}
     (hb : F₂.IsCongruenceSubdivisionModel D r₂ q₂ b) :
     F₁.IsCongruenceSubdivisionModel D
-      (fun e ↦ r₂ ⟨e.1, hle e.2⟩) (fun e ↦ q₂ ⟨e.1, hle e.2⟩) b :=
+      (fun e ↦ r₂ ⟨e.val, hle e.property⟩) (fun e ↦ q₂ ⟨e.val, hle e.property⟩) b :=
   let ⟨hinj, P, hp, hl, ha, hd, hm⟩ := hb
   ⟨hinj, fun _ _ h ↦ P (hle h), fun _ _ h ↦ hp (hle h), fun _ _ h ↦ hl (hle h),
     fun _ _ h w ↦ ha (hle h) w, fun _ _ _ _ h₁ h₂ ↦ hd (hle h₁) (hle h₂), fun _ _ h ↦ hm (hle h)⟩
@@ -424,7 +429,8 @@ theorem ContainsSubdivision.of_le {F₁ F₂ : Digraph W} {D : Digraph V} (hle :
 /-- Restricting congruence subdivision containment from `F₂` to `F₁ ≤ F₂`. -/
 theorem HasCongruenceSubdivision.of_le {F₁ F₂ : Digraph W} {D : Digraph V} (hle : F₁ ≤ F₂)
     {r₂ q₂ : F₂.arcSet → ℤ} (h : F₂.HasCongruenceSubdivision D r₂ q₂) :
-    F₁.HasCongruenceSubdivision D (fun e ↦ r₂ ⟨e.1, hle e.2⟩) (fun e ↦ q₂ ⟨e.1, hle e.2⟩) :=
+    F₁.HasCongruenceSubdivision D (fun e ↦ r₂ ⟨e.val, hle e.property⟩)
+        (fun e ↦ q₂ ⟨e.val, hle e.property⟩) :=
   let ⟨b, hb⟩ := h; ⟨b, hb.of_le hle⟩
 
 /-- Lifting a directed subdivision model in `D.induce S` to `D` via `Subtype.val ∘ b`. -/
@@ -554,23 +560,23 @@ theorem IsCongruenceSubdivisionModel.insert_arc_of_induce {F' F : Digraph W} {D 
     {S : Set V} {r q : F.arcSet → ℤ} {b : W → S} {u₀ v₀ : W} (hle : F' ≤ F)
     (hcov : ∀ ⦃u v : W⦄, F.Adj u v → F'.Adj u v ∨ (u = u₀ ∧ v = v₀)) (hf : F.Adj u₀ v₀)
     (hb : F'.IsCongruenceSubdivisionModel (D.induce S)
-      (fun e ↦ r ⟨e.1, hle e.2⟩) (fun e ↦ q ⟨e.1, hle e.2⟩) b)
-    (P₀ : TauCeti.ArrowWalk D.AdjHom (b u₀).1 (b v₀).1) (hP₀_path : P₀.IsPath)
+      (fun e ↦ r ⟨e.val, hle e.property⟩) (fun e ↦ q ⟨e.val, hle e.property⟩) b)
+    (P₀ : TauCeti.ArrowWalk D.AdjHom (b u₀).val (b v₀).val) (hP₀_path : P₀.IsPath)
     (hP₀_pos : 0 < P₀.length)
-    (hP₀_avoid : ∀ z ∈ P₀.vertices, z ∈ S → z = (b u₀).1 ∨ z = (b v₀).1)
+    (hP₀_avoid : ∀ z ∈ P₀.vertices, z ∈ S → z = (b u₀).val ∨ z = (b v₀).val)
     (hP₀_mod : (P₀.length : ℤ) ≡ r ⟨(u₀, v₀), hf⟩ [ZMOD q ⟨(u₀, v₀), hf⟩]) :
     F.IsCongruenceSubdivisionModel D r q (Subtype.val ∘ b) := by
   classical
   rcases hb with ⟨hinj, P', hP'_path, hP'_pos, hP'_avoid, hP'_disj, hP'_mod⟩
   let ι : (D.induce S).Hom D := ⟨Subtype.val, fun h ↦ induce_adj.mp h⟩
-  let P : ∀ ⦃u v : W⦄, F.Adj u v → TauCeti.ArrowWalk D.AdjHom (b u).1 (b v).1 := fun u v h ↦
+  let P : ∀ ⦃u v : W⦄, F.Adj u v → TauCeti.ArrowWalk D.AdjHom (b u).val (b v).val := fun u v h ↦
     if h' : F'.Adj u v then ι.mapArrowWalk (P' h')
     else have huv := (hcov h).resolve_left h'; huv.1 ▸ huv.2 ▸ P₀
   have hS : ∀ {u v : W} (h' : F'.Adj u v) {z : V},
       z ∈ (ι.mapArrowWalk (P' h')).vertices → z ∈ S := fun {_ _} h' {_} hz ↦ by
-    rw [Hom.vertices_mapArrowWalk, List.mem_map] at hz; obtain ⟨x, _, rfl⟩ := hz; exact x.2
+    rw [Hom.vertices_mapArrowWalk, List.mem_map] at hz; obtain ⟨x, _, rfl⟩ := hz; exact x.property
   have hA : ∀ {u v : W} (h' : F'.Adj u v) {w : W},
-      (b w).1 ∈ (ι.mapArrowWalk (P' h')).vertices → w = u ∨ w = v := fun {_ _} h' {w} hw ↦ by
+      (b w).val ∈ (ι.mapArrowWalk (P' h')).vertices → w = u ∨ w = v := fun {_ _} h' {w} hw ↦ by
     rw [Hom.vertices_mapArrowWalk, List.mem_map] at hw
     obtain ⟨x, hx, hxw⟩ := hw; exact hP'_avoid h' w (Subtype.ext hxw ▸ hx)
   refine ⟨Subtype.val_injective.comp hinj, P, ?_, ?_, ?_, ?_, ?_⟩
@@ -584,7 +590,8 @@ theorem IsCongruenceSubdivisionModel.insert_arc_of_induce {F' F : Digraph W} {D 
   · intro u v h w hw; dsimp [P] at hw; split_ifs at hw with h'
     · exact hA h' hw
     · obtain ⟨rfl, rfl⟩ := (hcov h).resolve_left h'
-      exact (hP₀_avoid (b w).1 hw (b w).2).imp (hinj <| Subtype.ext ·) (hinj <| Subtype.ext ·)
+      exact (hP₀_avoid (b w).val hw (b w).property).imp (hinj <| Subtype.ext ·)
+          (hinj <| Subtype.ext ·)
   · intro u₁ v₁ u₂ v₂ h₁ h₂ hne z hz₁ hz₂
     dsimp [P] at hz₁ hz₂; split_ifs at hz₁ with h₁' <;> split_ifs at hz₂ with h₂'
     · rw [Hom.vertices_mapArrowWalk, List.mem_map] at hz₁ hz₂
@@ -799,8 +806,8 @@ theorem IsOrientationOf.simpleGraph_isCongruenceTopologicalMinorModel {F : Simpl
     {G : SimpleGraph V} {D_F : Digraph W} (hDF : D_F.IsOrientationOf F)
     {r q : F.edgeSet → ℤ} {b : W → V}
     (hb : D_F.IsCongruenceSubdivisionModel G.toDigraph
-      (fun e ↦ r ⟨s(e.1.1, e.1.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.2)⟩)
-      (fun e ↦ q ⟨s(e.1.1, e.1.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.2)⟩) b) :
+      (fun e ↦ r ⟨s(e.val.1, e.val.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.property)⟩)
+      (fun e ↦ q ⟨s(e.val.1, e.val.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.property)⟩) b) :
     F.IsCongruenceTopologicalMinorModel G r q b := by
   classical
   rcases hb with ⟨hinj, P, hpath, _, havoid, hdisj, hmod⟩
@@ -842,8 +849,8 @@ of `F` admitting a congruence subdivision in `G.toDigraph` for the pulled-back c
 theorem IsOrientationOf.simpleGraph_hasCongruenceTopologicalMinor {F : SimpleGraph W}
     {G : SimpleGraph V} {D_F : Digraph W} (hDF : D_F.IsOrientationOf F) {r q : F.edgeSet → ℤ}
     (h : D_F.HasCongruenceSubdivision G.toDigraph
-      (fun e ↦ r ⟨s(e.1.1, e.1.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.2)⟩)
-      (fun e ↦ q ⟨s(e.1.1, e.1.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.2)⟩)) :
+      (fun e ↦ r ⟨s(e.val.1, e.val.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.property)⟩)
+      (fun e ↦ q ⟨s(e.val.1, e.val.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.property)⟩)) :
     F.HasCongruenceTopologicalMinor G r q :=
   let ⟨b, hb⟩ := h; ⟨b, hDF.simpleGraph_isCongruenceTopologicalMinorModel hb⟩
 
@@ -856,7 +863,7 @@ into `directedCycle 3` with path length `1 ≡ 1 [ZMOD 2]` on `(0, 1)` and `2 �
 `(1, 0)`. -/
 theorem hasCongruenceSubdivision_directedCycle_two_three :
     (directedCycle 2).HasCongruenceSubdivision (directedCycle 3)
-      (fun e ↦ if e.1 = (0, 1) then 1 else 0) (fun _ ↦ 2) := by
+      (fun e ↦ if e.val = (0, 1) then 1 else 0) (fun _ ↦ 2) := by
   let b : Fin 2 → Fin 3 := fun i ↦ if i = 0 then 0 else 1
   have hadj : ∀ {u v : Fin 2}, (directedCycle 2).Adj u v → (u = 0 ∧ v = 1) ∨ (u = 1 ∧ v = 0) :=
     fun {u v} h ↦ by rw [directedCycle_adj] at h; fin_cases u <;> fin_cases v <;> simp_all
@@ -901,8 +908,8 @@ theorem hasCongruenceTopologicalMinor_of_forall_isOrientationOf {W V : Type*} {F
     {G : SimpleGraph V} {r q : F.edgeSet → ℤ}
     (h : ∀ D_F : Digraph W, (hDF : D_F.IsOrientationOf F) →
       D_F.HasCongruenceSubdivision G.toDigraph
-        (fun e ↦ r ⟨s(e.1.1, e.1.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.2)⟩)
-        (fun e ↦ q ⟨s(e.1.1, e.1.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.2)⟩)) :
+        (fun e ↦ r ⟨s(e.val.1, e.val.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.property)⟩)
+        (fun e ↦ q ⟨s(e.val.1, e.val.2), F.mem_edgeSet.mpr (hDF.adj_of_adj e.property)⟩)) :
     F.HasCongruenceTopologicalMinor G r q :=
   let ⟨D_F, hDF⟩ := F.exists_isOrientationOf
   hDF.simpleGraph_hasCongruenceTopologicalMinor (h D_F hDF)

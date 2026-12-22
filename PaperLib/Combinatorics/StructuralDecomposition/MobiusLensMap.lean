@@ -42,7 +42,7 @@ lemma path_segment_range (a b : ℂ) :
     Set.range (_root_.Path.segment a b) = segment ℝ a b := by
   ext z; constructor
   · rintro ⟨t, rfl⟩
-    refine ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.2.2, t.2.1, by ring, ?_⟩
+    refine ⟨1 - (t : ℝ), (t : ℝ), sub_nonneg.mpr t.property.2, t.property.1, by ring, ?_⟩
     rw [_root_.Path.segment_apply, AffineMap.lineMap_apply_module]
   · rintro ⟨s, t, hs, ht, hst, rfl⟩
     have ht1 : t ≤ 1 := by linarith
@@ -400,7 +400,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
     · by_cases ht1 : t = 1
       · subst ht1; rw [_root_.Path.target] at ht; exact hwy (hD.injective_vertex ht.symm)
       · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-          ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+          ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
         exact hD.vertex_notMem_image_Ioo hxy w ⟨t, htioo, ht⟩
   -- Helper: any open edge point of s(u, v) ≠ s(x, y) avoids [-1, 1]
   have he_avoid : ∀ u v : W, H.Adj u v → s(u, v) ≠ s(x, y) →
@@ -415,7 +415,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
     · by_cases ht1 : t = 1
       · subst ht1; exact hD.vertex_notMem_image_Ioo huv y (by simpa [← ht] using hp_ioo)
       · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-          ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+          ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
         exact Set.disjoint_left.mp (hD.disjoint_image_Ioo huv hxy hne) hp_ioo ⟨t, htioo, ht⟩
   -- Per-vertex gap
   have hgap_v : ∀ w : W, ∃ δ > 0, w ≠ x → w ≠ y →
@@ -491,13 +491,13 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
             · subst ht1; simp only [_root_.Path.target] at hseg_eq
               exact hwy (hD.injective_vertex (hseg_eq.trans hy.symm))
             · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-                ⟨lt_of_le_of_ne t.2.1 (Ne.symm (fun h ↦ ht0 (congrArg Subtype.val h))),
-                 lt_of_le_of_ne t.2.2 ht1⟩
+                ⟨lt_of_le_of_ne t.property.1 (Ne.symm (fun h ↦ ht0 (congrArg Subtype.val h))),
+                 lt_of_le_of_ne t.property.2 ht1⟩
               exact hD.vertex_notMem_image_Ioo hxw y ⟨t, htioo, hseg_eq.trans hy.symm⟩
         have hf_cont : Continuous f := by
           dsimp only [f]
           exact continuous_const.div (continuous_const.add
-            ((continuous_subtype_val.smul continuous_const))) hden_ne
+            ((continuous_subtypeVal.smul continuous_const))) hden_ne
         have hf_slit : ∀ t : unitInterval, f t ∈ Complex.slitPlane := by
           intro t
           by_cases ht0 : (t : ℝ) = 0
@@ -532,7 +532,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
                     · simp [Complex.real_smul, him0]
                 exact hD.vertex_notMem_image_Ioo hxw y (by
                   rw [path_segment_image_Ioo, hy]; exact h1in)
-          · have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 (Ne.symm ht0)
+          · have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 (Ne.symm ht0)
             have hseg_eq : mobius (_root_.Path.segment (ν x) (ν w) t) = (t : ℝ) * f t := by
               rw [_root_.Path.segment_apply, AffineMap.lineMap_apply_module, hx]
               unfold mobius; dsimp only [f]
@@ -547,7 +547,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
               by_cases ht1 : t = 1
               · subst ht1; simp only [_root_.Path.target]; exact hv_avoid w hwx hwy
               · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-                  ⟨htpos, lt_of_le_of_ne t.2.2 ht1⟩
+                  ⟨htpos, lt_of_le_of_ne t.property.2 ht1⟩
                 exact he_avoid x w hxw hne_xy _ (by
                   rw [← path_segment_image_Ioo]; exact ⟨t, htioo, rfl⟩)
             have hslit_m := (mobius_mem_slitPlane_iff.mp hnotseg).2
@@ -582,7 +582,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
               -2 + (t : ℝ) • (ν w + 1) := by
             simp only [Complex.real_smul, Complex.ofReal_sub, Complex.ofReal_one]; ring
           rw [hnum, hden, mul_div_assoc]
-        rw [hseg_eq, Complex.arg_real_mul _ htpos]
+        rw [hseg_eq, Complex.arg_ofReal_mul htpos]
         have hle : g t₀ ≤ g t := ht₀ (Set.mem_univ t)
         have habs : |(f t).arg| ≤ Real.pi - g t₀ := by dsimp only [g] at hle ⊢; linarith
         rw [abs_le] at habs
@@ -600,7 +600,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
           sub_ne_zero.mpr (by rw [← hy]; exact hD.injective_vertex.ne hwy)
         have hf_cont : Continuous f := by
           dsimp only [f]
-          exact (continuous_const.add (continuous_subtype_val.smul continuous_const)).div_const _
+          exact (continuous_const.add (continuous_subtypeVal.smul continuous_const)).div_const _
         have hf_slit : ∀ t : unitInterval, f t ∈ Complex.slitPlane := by
           intro t
           by_cases ht0 : (t : ℝ) = 0
@@ -643,7 +643,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
                     · simp [Complex.real_smul, him0]
                 exact hD.vertex_notMem_image_Ioo hyw x (by
                   rw [path_segment_image_Ioo, hx]; exact hm1in)
-          · have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.2.1 (Ne.symm ht0)
+          · have htpos : 0 < (t : ℝ) := lt_of_le_of_ne t.property.1 (Ne.symm ht0)
             have hseg_eq : mobius (_root_.Path.segment (ν y) (ν w) t) = ((t : ℝ)⁻¹ : ℝ) * f t := by
               rw [_root_.Path.segment_apply, AffineMap.lineMap_apply_module, hy]
               unfold mobius; dsimp only [f]
@@ -659,7 +659,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
               by_cases ht1 : t = 1
               · subst ht1; simp only [_root_.Path.target]; exact hv_avoid w hwx hwy
               · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-                  ⟨htpos, lt_of_le_of_ne t.2.2 ht1⟩
+                  ⟨htpos, lt_of_le_of_ne t.property.2 ht1⟩
                 exact he_avoid y w hyw hne_xy _ (by
                   rw [← path_segment_image_Ioo]; exact ⟨t, htioo, rfl⟩)
             have hslit_m := (mobius_mem_slitPlane_iff.mp hnotseg).2
@@ -694,7 +694,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
             simp only [Complex.real_smul, Complex.ofReal_sub, Complex.ofReal_one]; ring
           rw [hnum, hden, Complex.ofReal_inv]
           field_simp [Complex.ofReal_ne_zero.mpr htpos.ne', hden_ne]
-        rw [hseg_eq, Complex.arg_real_mul _ (inv_pos.mpr htpos)]
+        rw [hseg_eq, Complex.arg_ofReal_mul (inv_pos.mpr htpos)]
         have hle : g t₀ ≤ g t := ht₀ (Set.mem_univ t)
         have habs : |(f t).arg| ≤ Real.pi - g t₀ := by dsimp only [g] at hle ⊢; linarith
         rw [abs_le] at habs
@@ -726,7 +726,7 @@ lemma exists_arg_mobius_gap {W : Type*} [Finite W] {H : SimpleGraph W}
                 · by_cases ht1 : t = 1
                   · subst ht1; simp only [_root_.Path.target]; exact hv_avoid v hvx hvy
                   · have htioo : t ∈ Set.Ioo (0 : unitInterval) 1 :=
-                      ⟨lt_of_le_of_ne t.2.1 (Ne.symm ht0), lt_of_le_of_ne t.2.2 ht1⟩
+                      ⟨lt_of_le_of_ne t.property.1 (Ne.symm ht0), lt_of_le_of_ne t.property.2 ht1⟩
                     exact he_avoid u v huv hne _ (by
                       rw [← path_segment_image_Ioo]; exact ⟨t, htioo, rfl⟩)
               have hf_cont : Continuous f := by

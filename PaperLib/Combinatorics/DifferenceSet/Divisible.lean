@@ -53,6 +53,8 @@ every element `g ∉ N` has `mulDiffCount D D g = l₂`. The additive counterpar
   257–297.
 - T. Beth, D. Jungnickel, and H. Lenz, *Design Theory*, 2nd ed., Cambridge University Press
   (1999), Chapter VI.
+* Marco Buratti, Dieter Jungnickel, *Partitioned difference families: the storm has not yet
+  passed*, arXiv:2103.00646 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

@@ -70,6 +70,9 @@ totalized default values in `R`, whereas `Digraph.criticalWalkWeight` requires
 * [T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein, *Introduction to
   Algorithms*][cormen2009] (2009), 3rd ed., MIT Press, Sections 22.2 and 24.2,
   ISBN 978-0-262-03384-8.
+* Kennedy A. G. Araújo, Ernesto G. Birgin, Débora P. Ronconi, *Local search and trajectory
+  metaheuristics for the flexible job shop scheduling problem with sequencing flexibility and
+  position-based learning effect*, arXiv:2403.16787 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

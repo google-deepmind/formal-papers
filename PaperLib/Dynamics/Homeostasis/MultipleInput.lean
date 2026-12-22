@@ -58,6 +58,12 @@ This module extends SISO infinitesimal homeostasis to multiple-input networks (`
   `Dynamics.input_eq_or_between_of_isSuperSimpleNode_augmentedDigraph`
 - `Dynamics.fderiv_output_eq_gradient_miso`, `Dynamics.exists_implicitEq_and_gradient_miso`,
   `Dynamics.fderiv_output_eq_zero_iff_forall_det_generalizedHomeostasisMatrix`
+
+## References
+
+* Xinni Lin, Fernando Antoneli, Yangyang Wang, *Automated Classification of Homeostasis
+  Structure in Input-Output Networks*, arXiv:2603.08882 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section
@@ -492,7 +498,7 @@ private lemma hasEigenvalue_of_mulVec {W : Type*} [Fintype W] [DecidableEq W]
     Module.End.HasEigenvalue M.toLin' ν := by
   rw [Module.End.hasEigenvalue_iff]; intro hbot
   have hmem : u ∈ Module.End.eigenspace M.toLin' ν :=
-    (Module.End.mem_eigenspace_iff).mpr (by simpa [Matrix.toLin'_apply] using hmul)
+    (Module.End.mem_eigenspace_iff).mpr (by simpa [Matrix.mulVecLin_apply] using hmul)
   rw [hbot] at hmem; exact hu0 hmem
 
 /-- Spectrum characterization for `Dynamics.augmentedJacobian`: `μ` is an eigenvalue of
@@ -517,7 +523,7 @@ theorem hasEigenvalue_augmentedJacobian_iff [Fintype V] [DecidableEq V]
     intro ν hν; rw [Module.End.hasEigenvalue_iff] at hν
     obtain ⟨w, hw_mem, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hν
     rw [Module.End.mem_eigenspace_iff] at hw_mem
-    have hJmul : Jc *ᵥ w = ν • w := by simpa [Jc, Matrix.toLin'_apply] using hw_mem
+    have hJmul : Jc *ᵥ w = ν • w := by simpa [Jc, Matrix.mulVecLin_apply] using hw_mem
     let v : Option V → ℂ := fun r ↦ match r with | none => 0 | some j => w j
     refine hasEigenvalue_of_mulVec Ac ν v
       (fun h ↦ hw0 (funext fun j ↦ congrFun h (some j))) (funext fun r ↦ ?_)
@@ -530,7 +536,7 @@ theorem hasEigenvalue_augmentedJacobian_iff [Fintype V] [DecidableEq V]
   · intro hμ; rw [Module.End.hasEigenvalue_iff] at hμ
     obtain ⟨v, hv_mem, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hμ
     rw [Module.End.mem_eigenspace_iff] at hv_mem
-    have hmul : Ac *ᵥ v = μ • v := by simpa [Ac, Matrix.toLin'_apply] using hv_mem
+    have hmul : Ac *ᵥ v = μ • v := by simpa [Ac, Matrix.mulVecLin_apply] using hv_mem
     by_cases hμa : μ = (a : ℂ)
     · exact Or.inl hμa
     · right
@@ -587,7 +593,7 @@ theorem isLinearlyStableMatrix_augmentedJacobian_iff [Fintype V] [DecidableEq V]
 /-- Canonical equivalence `V ≃ {w : Option V // w ≠ none}` sending `v` to `some v`. -/
 def optionSomeEquiv : V ≃ {w : Option V // w ≠ none} where
   toFun v := ⟨some v, Option.some_ne_none v⟩
-  invFun w := Option.get w.1 (Option.ne_none_iff_isSome.mp w.2)
+  invFun w := Option.get w.val (Option.ne_none_iff_isSome.mp w.property)
   left_inv _ := rfl
   right_inv w := by rcases w with ⟨_ | v, hw⟩; exacts [absurd rfl hw, rfl]
 
@@ -595,7 +601,7 @@ def optionSomeEquiv : V ≃ {w : Option V // w ≠ none} where
 lemma optionSomeEquiv_def :
     (optionSomeEquiv : V ≃ {w : Option V // w ≠ none}) =
       { toFun := fun v ↦ ⟨some v, Option.some_ne_none v⟩
-        invFun := fun w ↦ Option.get w.1 (Option.ne_none_iff_isSome.mp w.2)
+        invFun := fun w ↦ Option.get w.val (Option.ne_none_iff_isSome.mp w.property)
         left_inv := fun _ ↦ rfl
         right_inv := fun w ↦ by rcases w with ⟨_ | v, hw⟩; exacts [absurd rfl hw, rfl] } := rfl
 

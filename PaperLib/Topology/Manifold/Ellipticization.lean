@@ -30,8 +30,8 @@ import TauCeti.AlgebraicTopology.UniversalCover.Covering
 import TauCeti.AlgebraicTopology.UniversalCover.LensSpace.FundamentalGroup
 import TauCeti.Geometry.Manifold.ConnectedSum.Congr
 import TauCeti.Geometry.Manifold.ConnectedSum.Independence
-import all TauCeti.Geometry.Manifold.ConnectedSum.Prime
-import TauCeti.Geometry.Manifold.ConnectedSum.Sphere
+import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Basic
+import TauCeti.Geometry.Manifold.ConnectedSum.Sphere.Reduction
 import TauCeti.Geometry.Manifold.ConnectedSum.Topology
 import TauCeti.Geometry.Manifold.Degree.Homological
 import TauCeti.Geometry.Manifold.ModelTransport.Diffeomorph
@@ -89,7 +89,7 @@ All public declarations live in `namespace PaperLib.Topology.Manifold`:
   `compactSpace_of_hasGeometricStructure_spherical`,
   `connectedSpace_of_hasGeometricStructure_spherical`,
   `isAtoroidal_of_hasGeometricStructure_spherical`,
-  `not_isVirtuallyFibered_of_hasGeometricStructure_spherical`,
+  `not_exists_finiteCover_mappingTorus_of_hasGeometricStructure_spherical`,
   `not_isVirtuallyHaken_of_hasGeometricStructure_spherical`,
   `nonempty_homeomorph_sphere_three_of_hasGeometricStructure_spherical`.
 - **Hypothesis-sharpness counterexamples (under standard Lean axioms)**:
@@ -106,7 +106,7 @@ All public declarations live in `namespace PaperLib.Topology.Manifold`:
   `perelman_ellipticization_hasGeometricStructure_spherical`,
   `perelman_ellipticization_exists_finite_spherical_quotient`,
   `perelman_ellipticization_nonempty_homeomorph_universalCover_sphere_three`,
-  `perelman_ellipticization_not_isVirtuallyFibered`,
+  `perelman_ellipticization_not_exists_finiteCover_mappingTorus`,
   `perelman_ellipticization_homeomorph_sphere_three_of_simplyConnected`,
   `perelman_ellipticization_hasGeometricStructure_spherical_iff_finite_fundamentalGroup`.
 
@@ -245,17 +245,20 @@ theorem isAtoroidal_of_hasGeometricStructure_spherical
   isAtoroidal_of_finite_fundamentalGroup
     (finite_fundamentalGroup_of_hasGeometricStructure_spherical h)
 
-/-- No space carrying a spherical geometric structure is virtually fibered (as it is covered by
-the compact simply connected locally path-connected 3-sphere `S³`). -/
-theorem not_isVirtuallyFibered_of_hasGeometricStructure_spherical
+/-- No space carrying a spherical geometric structure admits a connected finite cover with a
+mapping-torus presentation (as it is covered by the compact simply connected locally path-connected
+3-sphere `S³`). -/
+theorem not_exists_finiteCover_mappingTorus_of_hasGeometricStructure_spherical
     {M : Type u} [TopologicalSpace M] (h : HasGeometricStructure M .spherical) :
-    ¬ IsVirtuallyFibered M := by
+    ¬ ∃ (N : Type u) (_ : TopologicalSpace N) (_ : ConnectedSpace N) (p : N → M),
+        IsFiniteCover p ∧ Nonempty (MappingTorusPresentation N) := by
   obtain ⟨_, _, p, hp⟩ := hasGeometricStructure_iff_exists_isQuotientCoveringMap.mp h
   have _ : SimplyConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     simplyConnectedSpace_sphere_three
   have _ : LocallyPathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 4)) 1) :=
     ChartedSpace.locallyPathConnectedSpace (EuclideanSpace ℝ (Fin 3)) _
-  exact not_isVirtuallyFibered_of_isCoveringMap_compact_simplyConnected hp.isCoveringMap
+  exact not_exists_finiteCover_mappingTorus_of_isCoveringMap_compact_simplyConnected
+    hp.isCoveringMap
 
 /-- No space carrying a spherical geometric structure is virtually Haken (as its fundamental group
 is finite at every basepoint). -/
@@ -526,8 +529,8 @@ private theorem isSmoothIteratedConnectedSum_of_isIteratedConnectedSum :
   | 0, P, _, _, _, _, _, _, h =>
     (isSmoothIteratedConnectedSum_zero_iff P).mpr ((isIteratedConnectedSum_zero_iff P).mp h)
   | _ + 1, P, _, _, _, _, _, _, h => by
-    obtain ⟨N, _, _, _, _, _, hN, e₁, e₂, h₁, h₂, d₁, d₂, hφ⟩ :=
-      (isIteratedConnectedSum_succ_iff P).mp h
+    obtain ⟨N, _, _, _, _, _, hN, hSum⟩ := (isIteratedConnectedSum_succ_iff P).mp h
+    obtain ⟨e₁, e₂, h₁, h₂, d₁, d₂, hφ⟩ := isConnectedSumOf_iff.mp hSum
     exact (isSmoothIteratedConnectedSum_succ_iff P).mpr
       ⟨N, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, isSmoothIteratedConnectedSum_of_isIteratedConnectedSum hN,
         ⟨e₁, e₂, h₁, h₂, d₁, d₂, hφ⟩⟩
@@ -743,14 +746,16 @@ private theorem actLeft_mul {G₁ G₂ : Type*} [Group G₁] [DecidableEq G₁] 
 private def mkAltHom {A B : Type*} [Group A] [DecidableEq A] [One B] :
     A →* Equiv.Perm {w : List (A ⊕ B) // IsAlt w} where
   toFun g :=
-    { toFun := fun w ↦ ⟨actLeft g w.1, isAlt_actLeft g w.2⟩
-      invFun := fun w ↦ ⟨actLeft g⁻¹ w.1, isAlt_actLeft g⁻¹ w.2⟩
+    { toFun := fun w ↦ ⟨actLeft g w.val, isAlt_actLeft g w.property⟩
+      invFun := fun w ↦ ⟨actLeft g⁻¹ w.val, isAlt_actLeft g⁻¹ w.property⟩
       left_inv := fun w ↦ Subtype.ext (by
-        dsimp only; rw [← actLeft_mul g⁻¹ g w.2, inv_mul_cancel, actLeft_one w.2])
+        dsimp only
+        rw [← actLeft_mul g⁻¹ g w.property, inv_mul_cancel, actLeft_one w.property])
       right_inv := fun w ↦ Subtype.ext (by
-        dsimp only; rw [← actLeft_mul g g⁻¹ w.2, mul_inv_cancel, actLeft_one w.2]) }
-  map_one' := by ext w : 2; exact actLeft_one w.2
-  map_mul' g₁ g₂ := by ext w : 2; exact actLeft_mul g₁ g₂ w.2
+        dsimp only
+        rw [← actLeft_mul g g⁻¹ w.property, mul_inv_cancel, actLeft_one w.property]) }
+  map_one' := by ext w : 2; exact actLeft_one w.property
+  map_mul' g₁ g₂ := by ext w : 2; exact actLeft_mul g₁ g₂ w.property
 
 /-- The free product of two nontrivial groups is infinite (van der Waerden's representation). -/
 private theorem infinite_coprod_of_nontrivial {G₁ G₂ : Type*} [Group G₁] [Group G₂]
@@ -758,8 +763,8 @@ private theorem infinite_coprod_of_nontrivial {G₁ G₂ : Type*} [Group G₁] [
   let _ := Classical.decEq G₁; let _ := Classical.decEq G₂
   obtain ⟨a, ha⟩ := exists_ne (1 : G₁); obtain ⟨b, hb⟩ := exists_ne (1 : G₂)
   let sw : {w : List (G₁ ⊕ G₂) // IsAlt w} ≃ {w : List (G₂ ⊕ G₁) // IsAlt w} :=
-    ⟨fun w ↦ ⟨w.1.map Sum.swap, isAlt_map_swap w.2⟩,
-      fun w ↦ ⟨w.1.map Sum.swap, isAlt_map_swap w.2⟩,
+    ⟨fun w ↦ ⟨w.val.map Sum.swap, isAlt_map_swap w.property⟩,
+      fun w ↦ ⟨w.val.map Sum.swap, isAlt_map_swap w.property⟩,
       fun w ↦ Subtype.ext (by simp [List.map_map]),
       fun w ↦ Subtype.ext (by simp [List.map_map])⟩
   let hom₂ : G₂ →* Equiv.Perm {w : List (G₁ ⊕ G₂) // IsAlt w} :=
@@ -767,17 +772,17 @@ private theorem infinite_coprod_of_nontrivial {G₁ G₂ : Type*} [Group G₁] [
       fun _ _ ↦ by ext w : 2; simp⟩
   let ρ := Monoid.Coprod.lift mkAltHom hom₂
   let x : Monoid.Coprod G₁ G₂ := Monoid.Coprod.inl a * Monoid.Coprod.inr b
-  have hlen : ∀ n : ℕ, (ρ (x ^ n) ⟨[], trivial⟩).1.length = 2 * n ∧
-      (∀ c t, (ρ (x ^ n) ⟨[], trivial⟩).1 ≠ .inr c :: t) := fun n ↦ by
+  have hlen : ∀ n : ℕ, (ρ (x ^ n) ⟨[], trivial⟩).val.length = 2 * n ∧
+      (∀ c t, (ρ (x ^ n) ⟨[], trivial⟩).val ≠ .inr c :: t) := fun n ↦ by
     induction n with
     | zero => exact ⟨by simp, fun _ _ h ↦ by simp at h⟩
     | succ n ih =>
       rw [pow_succ', map_mul, Equiv.Perm.mul_apply]
-      have hstep : (ρ x (ρ (x ^ n) ⟨[], trivial⟩)).1 =
-          actLeft a ((actLeft b ((ρ (x ^ n) ⟨[], trivial⟩).1.map Sum.swap)).map Sum.swap) := by
+      have hstep : (ρ x (ρ (x ^ n) ⟨[], trivial⟩)).val =
+          actLeft a ((actLeft b ((ρ (x ^ n) ⟨[], trivial⟩).val.map Sum.swap)).map Sum.swap) := by
         simp [x, ρ, hom₂, mkAltHom, sw]
       rw [hstep]
-      cases hw : (ρ (x ^ n) ⟨[], trivial⟩).1 with
+      cases hw : (ρ (x ^ n) ⟨[], trivial⟩).val with
       | nil =>
         have hn0 : 2 * n = 0 := by rw [← ih.1, hw]; rfl
         simp [actLeft, ha, hb]; omega
@@ -832,21 +837,23 @@ private theorem exists_fundamentalGroup_connectedSum_mulEquiv
       ChartedSpace.locallyPathConnectedSpace (EuclideanSpace ℝ (Fin 3)) _
     exact PathConnectedSpace.of_locallyPathConnectedSpace
   have hAB_eq : A ∩ B = range (fun v : PuncturedNormed (EuclideanSpace ℝ (Fin 3)) ↦
-      ConnectedSum.inl e₁ e₂ ⟨e₁ v.1, ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.2)⟩) := by
+      ConnectedSum.inl e₁ e₂
+        ⟨e₁ v.val, ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.property)⟩) := by
     ext p; simp only [mem_inter_iff, A, B, mem_range]; constructor
     · rintro ⟨⟨x, rfl⟩, ⟨y, hy⟩⟩
-      obtain ⟨v, hv, hvx, -⟩ := (ConnectedSum.inl_eq_inr_iff h₁.injective h₂.injective).mp hy.symm
+      obtain ⟨v, hv, hvx, -⟩ := (ConnectedSum.inl_eq_inr_iff h₁.injective).mp hy.symm
       exact ⟨⟨v, hv⟩, congrArg (ConnectedSum.inl e₁ e₂) (Subtype.ext hvx)⟩
     · rintro ⟨v, rfl⟩
-      have hy := ConnectedSum.apply_inversion_mem_puncture h₂.injective v.2
-      exact ⟨⟨⟨e₁ v.1, ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.2)⟩, rfl⟩,
-        ⟨⟨e₂ (EuclideanGeometry.inversion 0 1 v.1), hy⟩,
-          (ConnectedSum.inl_eq_inr v.1 (ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.2))
-            hy).symm⟩⟩
+      have hy := ConnectedSum.apply_inversion_mem_puncture h₂.injective v.property
+      exact ⟨⟨⟨e₁ v.val, ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.property)⟩, rfl⟩,
+        ⟨⟨e₂ (EuclideanGeometry.inversion 0 1 v.val), hy⟩,
+          (ConnectedSum.inl_eq_inr v.val
+            (ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.property)) hy).symm⟩⟩
   have hAB_homeo : PuncturedNormed (EuclideanSpace ℝ (Fin 3)) ≃ₜ
       (A ∩ B : Set (ConnectedSum e₁ e₂)) := by
     have hemb : IsOpenEmbedding (fun v : PuncturedNormed (EuclideanSpace ℝ (Fin 3)) ↦
-        ConnectedSum.inl e₁ e₂ ⟨e₁ v.1, ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.2)⟩) :=
+        ConnectedSum.inl e₁ e₂
+          ⟨e₁ v.val, ConnectedSum.mem_puncture.mpr (h₁.injective.ne v.property)⟩) :=
       (ConnectedSum.isOpenEmbedding_inl h₁ h₂).comp
         (((ConnectedSum.puncture e₁).isOpen.isOpenEmbedding_subtypeVal.of_comp_iff _).mp
           (h₁.comp isOpen_compl_singleton.isOpenEmbedding_subtypeVal))
@@ -861,7 +868,7 @@ private theorem exists_fundamentalGroup_connectedSum_mulEquiv
       ConnectedSum.apply_inversion_mem_puncture h₂.injective hv₀⟩
   let p₀ : ConnectedSum e₁ e₂ := ConnectedSum.inl e₁ e₂ q₁
   have hp₀A : p₀ ∈ A := ⟨q₁, rfl⟩
-  have hp₀B : p₀ ∈ B := ⟨q₂, (ConnectedSum.inl_eq_inr v₀ q₁.2 q₂.2).symm⟩
+  have hp₀B : p₀ ∈ B := ⟨q₂, (ConnectedSum.inl_eq_inr v₀ q₁.property q₂.property).symm⟩
   let eVK := vanKampenEquiv hCover (isPathConnected_range (ConnectedSum.continuous_inl e₁ e₂))
     (isPathConnected_range (ConnectedSum.continuous_inr e₁ e₂)) hAB_sc hp₀A hp₀B
   let eA : ({e₁ 0}ᶜ : Set N₁) ≃ₜ A :=
@@ -870,18 +877,18 @@ private theorem exists_fundamentalGroup_connectedSum_mulEquiv
   let eB : ({e₂ 0}ᶜ : Set N₂) ≃ₜ B :=
     (Homeomorph.setCongr (Set.ext fun _ ↦ ConnectedSum.mem_puncture.symm)).trans
       (ConnectedSum.isOpenEmbedding_inr h₁ h₂).isEmbedding.toHomeomorph
-  let q₁' : ({e₁ 0}ᶜ : Set N₁) := ⟨q₁.1, ConnectedSum.mem_puncture.mp q₁.2⟩
-  let q₂' : ({e₂ 0}ᶜ : Set N₂) := ⟨q₂.1, ConnectedSum.mem_puncture.mp q₂.2⟩
-  let g₁ : FundamentalGroup N₁ q₁.1 ≃* FundamentalGroup A ⟨p₀, hp₀A⟩ :=
+  let q₁' : ({e₁ 0}ᶜ : Set N₁) := ⟨q₁.val, ConnectedSum.mem_puncture.mp q₁.property⟩
+  let q₂' : ({e₂ 0}ᶜ : Set N₂) := ⟨q₂.val, ConnectedSum.mem_puncture.mp q₂.property⟩
+  let g₁ : FundamentalGroup N₁ q₁.val ≃* FundamentalGroup A ⟨p₀, hp₀A⟩ :=
     (MulEquiv.ofBijective _
       (fundamentalGroup_map_subtypeVal_compl_singleton_bijective hrank2 (e₁ 0) q₁')).symm.trans
       (FundamentalGroup.homeomorphMulEquivOfEq eA (Subtype.ext rfl))
-  let g₂ : FundamentalGroup N₂ q₂.1 ≃* FundamentalGroup B ⟨p₀, hp₀B⟩ :=
+  let g₂ : FundamentalGroup N₂ q₂.val ≃* FundamentalGroup B ⟨p₀, hp₀B⟩ :=
     (MulEquiv.ofBijective _
       (fundamentalGroup_map_subtypeVal_compl_singleton_bijective hrank2 (e₂ 0) q₂')).symm.trans
       (FundamentalGroup.homeomorphMulEquivOfEq eB
-        (Subtype.ext (ConnectedSum.inl_eq_inr v₀ q₁.2 q₂.2).symm))
-  let gCoprod : Monoid.Coprod (FundamentalGroup N₁ q₁.1) (FundamentalGroup N₂ q₂.1) ≃*
+        (Subtype.ext (ConnectedSum.inl_eq_inr v₀ q₁.property q₂.property).symm))
+  let gCoprod : Monoid.Coprod (FundamentalGroup N₁ q₁.val) (FundamentalGroup N₂ q₂.val) ≃*
       Monoid.Coprod (FundamentalGroup A ⟨p₀, hp₀A⟩) (FundamentalGroup B ⟨p₀, hp₀B⟩) :=
     MonoidHom.toMulEquiv
       (Monoid.Coprod.lift (Monoid.Coprod.inl.comp g₁.toMonoidHom)
@@ -890,7 +897,7 @@ private theorem exists_fundamentalGroup_connectedSum_mulEquiv
         (Monoid.Coprod.inr.comp g₂.symm.toMonoidHom))
       (Monoid.Coprod.hom_ext (by ext x; simp) (by ext x; simp))
       (Monoid.Coprod.hom_ext (by ext x; simp) (by ext x; simp))
-  exact ⟨φ p₀, q₁.1, q₂.1,
+  exact ⟨φ p₀, q₁.val, q₂.val,
     ⟨gCoprod.trans (eVK.trans (FundamentalGroup.homeomorphMulEquiv φ.toHomeomorph p₀))⟩⟩
 
 /-- None of Thurston's seven non-spherical model geometries has a compact underlying space. -/
@@ -1100,51 +1107,53 @@ private theorem degree_eq_one_of_no_fixed_point_sphere_three
     o.degree o hE f = 1 := by
   let S3 := sphere (0 : EuclideanSpace ℝ (Fin 4)) 1
   let negMap : C(S3, S3) :=
-    ⟨fun x ↦ ⟨-x.1, by rw [mem_sphere_zero_iff_norm, norm_neg, mem_sphere_zero_iff_norm.mp x.2]⟩,
-      continuous_subtype_val.neg.subtype_mk fun x ↦ by
-        simp [S3, mem_sphere_zero_iff_norm.mp x.2]⟩
+    ⟨fun x ↦ ⟨-x.val, by
+        rw [mem_sphere_zero_iff_norm, norm_neg, mem_sphere_zero_iff_norm.mp x.property]⟩,
+      continuous_subtypeVal.neg.subtype_mk fun x ↦ by
+        simp [S3, mem_sphere_zero_iff_norm.mp x.property]⟩
   have hne : ∀ p : unitInterval × S3,
-      (1 - (p.1 : ℝ)) • (f p.2).1 - (p.1 : ℝ) • p.2.1 ≠ 0 := by
+      (1 - (p.1 : ℝ)) • (f p.2).val - (p.1 : ℝ) • p.2.val ≠ 0 := by
     rintro ⟨t, x⟩ h0
-    have heq : (1 - (t : ℝ)) • (f x).1 = (t : ℝ) • x.1 := sub_eq_zero.mp h0
+    have heq : (1 - (t : ℝ)) • (f x).val = (t : ℝ) • x.val := sub_eq_zero.mp h0
     have hnorm := congrArg norm heq
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr t.2.2),
-      Real.norm_of_nonneg t.2.1, mem_sphere_zero_iff_norm.mp (f x).2,
-      mem_sphere_zero_iff_norm.mp x.2, mul_one, mul_one] at hnorm
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg (sub_nonneg.mpr t.property.2),
+      Real.norm_of_nonneg t.property.1, mem_sphere_zero_iff_norm.mp (f x).property,
+      mem_sphere_zero_iff_norm.mp x.property, mul_one, mul_one] at hnorm
     have ht : (t : ℝ) = 1 / 2 := by linarith
     rw [ht] at heq; norm_num at heq
     exact hfix x (Subtype.ext heq)
   let H₁ : f.Homotopy negMap :=
     { toFun := fun p ↦
-        let v := (1 - (p.1 : ℝ)) • (f p.2).1 - (p.1 : ℝ) • p.2.1
+        let v := (1 - (p.1 : ℝ)) • (f p.2).val - (p.1 : ℝ) • p.2.val
         ⟨‖v‖⁻¹ • v, by
           rw [mem_sphere_zero_iff_norm, norm_smul, norm_inv, norm_norm,
             inv_mul_cancel₀ (norm_ne_zero_iff.mpr (hne p))]⟩
       continuous_toFun := by
         let v : unitInterval × S3 → EuclideanSpace ℝ (Fin 4) := fun p ↦
-          (1 - (p.1 : ℝ)) • (f p.2).1 - (p.1 : ℝ) • p.2.1
+          (1 - (p.1 : ℝ)) • (f p.2).val - (p.1 : ℝ) • p.2.val
         have hv : Continuous v :=
-          ((continuous_const.sub (continuous_subtype_val.comp continuous_fst)).smul
-            (continuous_subtype_val.comp (f.continuous.comp continuous_snd))).sub
-            ((continuous_subtype_val.comp continuous_fst).smul
-              (continuous_subtype_val.comp continuous_snd))
+          ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul
+            (continuous_subtypeVal.comp (f.continuous.comp continuous_snd))).sub
+            ((continuous_subtypeVal.comp continuous_fst).smul
+              (continuous_subtypeVal.comp continuous_snd))
         exact ((hv.norm.inv₀ fun p ↦ norm_ne_zero_iff.mpr (hne p)).smul hv).subtype_mk _
-      map_zero_left := fun x ↦ by ext : 1; simp [mem_sphere_zero_iff_norm.mp (f x).2]
-      map_one_left := fun x ↦ by ext : 1; simp [negMap, mem_sphere_zero_iff_norm.mp x.2] }
+      map_zero_left := fun x ↦ by ext : 1; simp [mem_sphere_zero_iff_norm.mp (f x).property]
+      map_one_left := fun x ↦ by ext : 1; simp [negMap, mem_sphere_zero_iff_norm.mp x.property] }
   let rotVec : unitInterval × S3 → EuclideanSpace ℝ (Fin 4) := fun p ↦
-    WithLp.toLp 2 ![Real.cos (Real.pi * p.1) * p.2.1 0 - Real.sin (Real.pi * p.1) * p.2.1 1,
-      Real.sin (Real.pi * p.1) * p.2.1 0 + Real.cos (Real.pi * p.1) * p.2.1 1,
-      Real.cos (Real.pi * p.1) * p.2.1 2 - Real.sin (Real.pi * p.1) * p.2.1 3,
-      Real.sin (Real.pi * p.1) * p.2.1 2 + Real.cos (Real.pi * p.1) * p.2.1 3]
+    WithLp.toLp 2 ![Real.cos (Real.pi * p.1) * p.2.val 0 - Real.sin (Real.pi * p.1) * p.2.val 1,
+      Real.sin (Real.pi * p.1) * p.2.val 0 + Real.cos (Real.pi * p.1) * p.2.val 1,
+      Real.cos (Real.pi * p.1) * p.2.val 2 - Real.sin (Real.pi * p.1) * p.2.val 3,
+      Real.sin (Real.pi * p.1) * p.2.val 2 + Real.cos (Real.pi * p.1) * p.2.val 3]
   have hrot_norm : ∀ p, rotVec p ∈ S3 := fun ⟨t, x⟩ ↦ by
     have hsq : ‖rotVec (t, x)‖ ^ 2 = 1 := by
-      have hx : ‖x.1‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp x.2, one_pow]
+      have hx : ‖x.val‖ ^ 2 = 1 := by rw [mem_sphere_zero_iff_norm.mp x.property, one_pow]
       rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_four] at hx ⊢
       simp only [rotVec, Real.norm_eq_abs, sq_abs, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.cons_val, Matrix.cons_val_succ, Matrix.vecHead,
         Matrix.vecTail, Function.comp_apply] at hx ⊢
       have hsc := Real.sin_sq_add_cos_sq (Real.pi * (t : ℝ))
-      nlinarith [sq_nonneg (x.1 0), sq_nonneg (x.1 1), sq_nonneg (x.1 2), sq_nonneg (x.1 3)]
+      nlinarith [sq_nonneg (x.val 0), sq_nonneg (x.val 1),
+        sq_nonneg (x.val 2), sq_nonneg (x.val 3)]
     rw [mem_sphere_zero_iff_norm]
     nlinarith [norm_nonneg (rotVec (t, x))]
   let H₂ : (ContinuousMap.id S3).Homotopy negMap :=
@@ -1153,12 +1162,12 @@ private theorem degree_eq_one_of_no_fixed_point_sphere_three
         refine (PiLp.continuous_toLp 2 _ |>.comp (continuous_pi fun i ↦ ?_)).subtype_mk _
         have hc : Continuous fun p : unitInterval × S3 ↦ Real.cos (Real.pi * p.1) :=
           Real.continuous_cos.comp (continuous_const.mul
-            (continuous_subtype_val.comp continuous_fst))
+            (continuous_subtypeVal.comp continuous_fst))
         have hs : Continuous fun p : unitInterval × S3 ↦ Real.sin (Real.pi * p.1) :=
           Real.continuous_sin.comp (continuous_const.mul
-            (continuous_subtype_val.comp continuous_fst))
-        have hx : ∀ j : Fin 4, Continuous fun p : unitInterval × S3 ↦ p.2.1 j := fun j ↦
-          (PiLp.continuous_apply 2 _ j).comp (continuous_subtype_val.comp continuous_snd)
+            (continuous_subtypeVal.comp continuous_fst))
+        have hx : ∀ j : Fin 4, Continuous fun p : unitInterval × S3 ↦ p.2.val j := fun j ↦
+          (PiLp.continuous_apply 2 _ j).comp (continuous_subtypeVal.comp continuous_snd)
         fin_cases i
         · exact (hc.mul (hx 0)).sub (hs.mul (hx 1))
         · exact (hs.mul (hx 0)).add (hc.mul (hx 1))
@@ -1330,7 +1339,7 @@ private theorem not_hasGeometricStructure_spherical_orientationCover_of_not_orie
       have hfin : (aγMap ⁻¹' {aγ x₀}).Finite := hpre ▸ Set.finite_singleton _
       have hsum := oS_hom.degree_eq_sum_localIndex oS_hom hE hE aγ.continuous.isProperMap hfin
       rw [show hfin.toFinset = {x₀} by ext x; simp [hpre], Finset.sum_singleton] at hsum
-      have hloc := HomologicalOrientation.localIndex_comap hE oS_hom oS_hom IsOpenEmbedding.id
+      have hloc := HomologicalOrientation.localIndex_comap oS_hom oS_hom hE IsOpenEmbedding.id
         aγ.isOpenEmbedding (f := ContinuousMap.id S3) (g := aγMap) (x := x₀)
         (Filter.Eventually.of_forall fun _ ↦ rfl)
       rw [HomologicalOrientation.comap_id, hneg, oS_hom.localIndex_neg_right oS_hom hE,
@@ -1338,7 +1347,7 @@ private theorem not_hasGeometricStructure_spherical_orientationCover_of_not_orie
       linarith
   have hloc_const : ∀ γ : Γ, oS_hom.localIndex oQ_hom qMap (γ • x₀) =
       oS_hom.localIndex oQ_hom qMap x₀ := fun γ ↦ by
-    have h1 := HomologicalOrientation.localIndex_comap hE oS_hom oQ_hom
+    have h1 := HomologicalOrientation.localIndex_comap oS_hom oQ_hom hE
       (Homeomorph.smul γ (α := S3)).isOpenEmbedding IsOpenEmbedding.id
       (f := qMap) (g := qMap) (x := x₀)
       (Filter.Eventually.of_forall fun _ ↦ Quotient.sound ⟨γ, rfl⟩)
@@ -1447,16 +1456,17 @@ theorem perelman_ellipticization_nonempty_homeomorph_universalCover_sphere_three
   hasGeometricStructure_spherical_universalCover_homeomorph
     (perelman_ellipticization_hasGeometricStructure_spherical hfin) x₀
 
-/-- No closed connected smooth 3-manifold with finite fundamental group is virtually fibered
-(combining Perelman's ellipticization theorem with the compact universal-cover obstruction to
-virtual fibering). -/
+/-- No closed connected smooth 3-manifold with finite fundamental group admits a connected finite
+cover with a mapping-torus presentation (combining Perelman's ellipticization theorem with the
+compact universal-cover obstruction). -/
 @[megatheorem_corollary]
-theorem perelman_ellipticization_not_isVirtuallyFibered
+theorem perelman_ellipticization_not_exists_finiteCover_mappingTorus
     {M : Type u} [TopologicalSpace M] [T2Space M] [CompactSpace M] [ConnectedSpace M]
     [ChartedSpace (EuclideanSpace ℝ (Fin 3)) M] [IsManifold (𝓡 3) ∞ M]
     (hfin : ∀ x : M, Finite (FundamentalGroup M x)) :
-    ¬ IsVirtuallyFibered M :=
-  not_isVirtuallyFibered_of_hasGeometricStructure_spherical
+    ¬ ∃ (N : Type u) (_ : TopologicalSpace N) (_ : ConnectedSpace N) (p : N → M),
+        IsFiniteCover p ∧ Nonempty (MappingTorusPresentation N) :=
+  not_exists_finiteCover_mappingTorus_of_hasGeometricStructure_spherical
     (perelman_ellipticization_hasGeometricStructure_spherical hfin)
 
 /-- **Topological 3D Poincaré deduced from Perelman's ellipticization theorem**: every closed

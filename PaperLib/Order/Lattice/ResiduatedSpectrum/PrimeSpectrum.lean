@@ -41,9 +41,14 @@ dimension for bounded commutative integral residuated lattices.
   `ResiduatedLattice.rlKrullDim_bool`, `ResiduatedLattice.rlKrullDim_godel_fin`,
   `ResiduatedLattice.rlKrullDim_godel_withTop_nat`: Krull dimension of `Spec(L)`, quotient
   monotonicity, and exact evaluations on `Bool`, `Godel (Fin (n + 2))`, and `Godel (WithTop ℕ)`.
+
+## References
+
+* Jiang Yang, Pengfei He, Juntao Wang, *On profiniteness and Hausdorffness of topological
+  residuated lattices*, arXiv:2302.11333 (2023) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 section PrimeFiltersAndKrullSeparation
 
@@ -72,6 +77,7 @@ instance instDistribLattice : DistribLattice (RLFilter L) where
       ((CommResiduatedLattice.mul_le_mul inf_le_right le_rfl).trans h₂)
 
 /-- Union of a nonempty chain of filters in `RLFilter L` is a filter. -/
+@[expose]
 def chainUnion {𝒞 : Set (RLFilter L)} (hchain : IsChain (· ≤ ·) 𝒞) (hne : 𝒞.Nonempty) :
     RLFilter L where
   val := ⋃ F ∈ 𝒞, (F : Set L)
@@ -98,6 +104,7 @@ def chainUnion {𝒞 : Set (RLFilter L)} (hchain : IsChain (· ≤ ·) 𝒞) (hn
   simp only [Set.mem_iUnion, SetLike.mem_coe, exists_prop]
 
 /-- A filter `F : RLFilter L` is proper if `F ≠ ⊤`. -/
+@[expose]
 def IsProper (F : RLFilter L) : Prop := F ≠ ⊤
 
 lemma isProper_iff {F : RLFilter L} : F.IsProper ↔ F ≠ ⊤ := Iff.rfl
@@ -106,6 +113,7 @@ lemma isProper_iff {F : RLFilter L} : F.IsProper ↔ F ≠ ⊤ := Iff.rfl
 theorem not_isProper_top : ¬ (⊤ : RLFilter L).IsProper := fun h ↦ h rfl
 
 /-- A filter `P : RLFilter L` is prime if it is proper and `x ⊔ y ∈ P → x ∈ P ∨ y ∈ P`. -/
+@[expose]
 def IsPrime (P : RLFilter L) : Prop :=
   P.IsProper ∧ ∀ ⦃x y : L⦄, x ⊔ y ∈ P → x ∈ P ∨ y ∈ P
 
@@ -295,6 +303,7 @@ instance instNonempty [Nontrivial L] : Nonempty (RLPrimeSpec L) :=
   let ⟨P, hP, _⟩ := RLFilter.isProper_bot (L := L).exists_isPrime_ge; ⟨⟨P, hP⟩⟩
 
 /-- Contravariant map `Spec(M) →o Spec(L)` induced by an `RLHom`. -/
+@[expose]
 def comap (f : RLHom L M) : RLPrimeSpec M →o RLPrimeSpec L where
   toFun Q := ⟨RLFilter.comap f Q.toRLFilter, Q.isPrime'.comap f⟩
   monotone' _ _ h _ hx := h hx
@@ -303,6 +312,7 @@ def comap (f : RLHom L M) : RLPrimeSpec M →o RLPrimeSpec L where
     x ∈ comap f Q ↔ f x ∈ Q := Iff.rfl
 
 /-- If `f : RLHom L M` is surjective, `RLPrimeSpec.comap f` is an order embedding. -/
+@[expose]
 def comapOrderEmbeddingOfSurjective (f : RLHom L M) (hf : Function.Surjective f) :
     RLPrimeSpec M ↪o RLPrimeSpec L :=
   OrderEmbedding.ofMapLEIff (comap f) fun {Q₁ Q₂} ↦
@@ -323,8 +333,7 @@ variable {L : Type*} [CommResiduatedLattice L]
 
 @[simp, grind =] lemma mem_bot_iff {x y : L} : (x, y) ∈ (⊥ : RLCon L) ↔ x = y := by
   let eqCon : RLCon L := ⟨{p : L × L | p.1 = p.2},
-    ⟨⟨fun _ ↦ rfl, fun _ _ h ↦ Eq.symm h, fun _ _ _ h₁ h₂ ↦ Eq.trans h₁ h₂,
-      fun _ _ _ _ h₁ h₂ ↦ congrArg₂ (· ⊔ ·) h₁ h₂, fun _ _ _ _ h₁ h₂ ↦ congrArg₂ (· ⊓ ·) h₁ h₂⟩,
+    ⟨⟨⊥, Set.ext fun ⟨_, _⟩ ↦ by simp [LatticeCon.bot_apply]⟩,
       fun _ _ _ _ h₁ h₂ ↦ congrArg₂ (· * ·) h₁ h₂, fun _ _ _ _ h₁ h₂ ↦ congrArg₂ ldiv h₁ h₂,
       fun _ _ _ _ h₁ h₂ ↦ congrArg₂ rdiv h₁ h₂⟩⟩
   refine ⟨fun h ↦ h eqCon trivial, fun h θ _ ↦ ?_⟩
@@ -348,6 +357,7 @@ instance instDistribLattice : DistribLattice (RLCon L) where
         (e.symm θ₁ ⊔ e.symm θ₂) ⊓ (e.symm θ₁ ⊔ e.symm θ₃) ≤ e.symm θ₁ ⊔ (e.symm θ₂ ⊓ e.symm θ₃))
 
 /-- Relational composition `θ₁ ∘ θ₂ = {(x, z) | ∃ y, (x, y) ∈ θ₁ ∧ (y, z) ∈ θ₂}` of congruences. -/
+@[expose]
 def relComp (θ₁ θ₂ : RLCon L) : Set (L × L) :=
   {p : L × L | ∃ y : L, (p.1, y) ∈ θ₁ ∧ (y, p.2) ∈ θ₂}
 
@@ -355,6 +365,7 @@ def relComp (θ₁ θ₂ : RLCon L) : Set (L × L) :=
     (x, z) ∈ relComp θ₁ θ₂ ↔ ∃ y : L, (x, y) ∈ θ₁ ∧ (y, z) ∈ θ₂ := Iff.rfl
 
 /-- A pair `(θ₁, θ₂)` is a factor congruence pair if `θ₁ ⊓ θ₂ = ⊥` and `relComp θ₁ θ₂ = univ`. -/
+@[expose]
 def IsFactorPair (θ₁ θ₂ : RLCon L) : Prop :=
   θ₁ ⊓ θ₂ = ⊥ ∧ relComp θ₁ θ₂ = Set.univ
 
@@ -367,12 +378,14 @@ section BoundedFactorDefs
 variable {L : Type*} [CommResiduatedLattice L] [BoundedOrder L]
 
 /-- Two elements `e, f : L` form a Boolean factor pair if `e ⊔ f = 1` and `e * f = ⊥`. -/
+@[expose]
 def IsBooleanComplementPair (e f : L) : Prop := e ⊔ f = 1 ∧ e * f = ⊥
 
 lemma isBooleanComplementPair_iff {e f : L} :
     IsBooleanComplementPair e f ↔ e ⊔ f = 1 ∧ e * f = ⊥ := Iff.rfl
 
 /-- An element `e : L` is a complemented idempotent if `∃ f : L, e ⊔ f = 1 ∧ e * f = ⊥`. -/
+@[expose]
 def IsComplementedIdempotent (e : L) : Prop := ∃ f : L, IsBooleanComplementPair e f
 
 lemma isComplementedIdempotent_iff {e : L} :
@@ -455,6 +468,7 @@ theorem IsBooleanComplementPair.isFactorPair {e f : L} (h : IsBooleanComplementP
 
 /-- Canonical direct-product decomposition `L ≃ (QuotientRL (principal e).toCon) ×
 (QuotientRL (principal f).toCon)` induced by a Boolean complement pair `(e, f)`. -/
+@[expose]
 noncomputable def RLCon.productIsoOfCompl {e f : L} (h : IsBooleanComplementPair e f) :
     RLIso L (QuotientRL (RLFilter.principal e).toCon × QuotientRL (RLFilter.principal f).toCon) :=
   let θ₁ := (RLFilter.principal e).toCon
@@ -571,6 +585,7 @@ variable (L : Type*) [CommResiduatedLattice L]
 
 /-- A commutative residuated lattice `L` is directly indecomposable if it is nontrivial and every
 factor congruence pair is `(⊥, ⊤)` or `(⊤, ⊥)`. -/
+@[expose]
 def IsDirectlyIndecomposable : Prop :=
   Nontrivial L ∧ ∀ θ₁ θ₂ : RLCon L, RLCon.IsFactorPair θ₁ θ₂ →
     (θ₁ = ⊥ ∧ θ₂ = ⊤) ∨ (θ₁ = ⊤ ∧ θ₂ = ⊥)
@@ -582,6 +597,7 @@ lemma isDirectlyIndecomposable_iff_def :
 
 /-- A commutative residuated lattice `L` is subdirectly irreducible if `Nontrivial (RLCon L)` and
 `sInf {θ : RLCon L | θ ≠ ⊥} ≠ ⊥`. -/
+@[expose]
 def IsSubdirectlyIrreducible : Prop :=
   Nontrivial (RLCon L) ∧ sInf {θ : RLCon L | θ ≠ ⊥} ≠ ⊥
 
@@ -702,6 +718,7 @@ namespace ResiduatedLattice
 
 /-- Krull dimension `Order.krullDim (RLPrimeSpec L) : WithBot ℕ∞` of a bounded commutative
 integral residuated lattice `L`. -/
+@[expose]
 noncomputable def rlKrullDim (L : Type*) [CommResiduatedLattice L] [BoundedOrder L]
     [IsIntegralResiduated L] : WithBot ℕ∞ :=
   Order.krullDim (RLPrimeSpec L)
@@ -763,6 +780,7 @@ theorem not_isDirectlyIndecomposable_bool_prod_bool :
   exact le_antisymm Order.krullDim_nonpos_of_subsingleton Order.krullDim_nonneg
 
 /-- Upper-ray filter `{x : Godel α | a ≤ x.val}` on `Godel α`. -/
+@[expose]
 def godelUpperFilter {α : Type*} [LinearOrder α] [BoundedOrder α] (a : α) :
     RLFilter (Godel α) where
   val := {x : Godel α | a ≤ x.val}
@@ -793,12 +811,13 @@ theorem isPrime_godelUpperFilter {α : Type*} [LinearOrder α] [BoundedOrder α]
 
 /-- Order isomorphism `(Fin (n + 1))ᵒᵈ ≃o RLPrimeSpec (Godel (Fin (n + 2)))` sending `i` to the
 prime filter generated by `i.succ`. -/
+@[expose]
 noncomputable def godelFinPrimeSpecOrderIso (n : ℕ) :
     (Fin (n + 1))ᵒᵈ ≃o RLPrimeSpec (Godel (Fin (n + 2))) := by
   classical
   refine
     { toFun := fun i ↦ ⟨godelUpperFilter (OrderDual.ofDual i).succ,
-        isPrime_godelUpperFilter (Nat.zero_lt_succ (OrderDual.ofDual i).1)⟩
+        isPrime_godelUpperFilter (Nat.zero_lt_succ (OrderDual.ofDual i).val)⟩
       invFun := fun P ↦ OrderDual.toDual <|
         have hne : (Finset.univ.filter fun j : Fin (n + 1) ↦
             (⟨j.succ⟩ : Godel (Fin (n + 2))) ∈ P.toRLFilter).Nonempty :=
@@ -870,7 +889,7 @@ theorem rlKrullDim_godel_fin (n : ℕ) : rlKrullDim (Godel (Fin (n + 2))) = n :=
           · simp [ha, hb, eq_comm]
           · simp [ha, hb, Fin.le_last]
           · simp [ha, hb] }
-    rw [Order.krullDim_eq_of_orderIso iso, Order.krullDim_WithTop, ih]
+    rw [Order.krullDim_eq_of_orderIso iso, Order.krullDim_withTop, ih]
     norm_cast
 
 /-- Exact Krull dimension of the infinite Gödel chain `Godel (WithTop ℕ)`:

@@ -357,10 +357,10 @@ private lemma partite_phi_rel_iff {L : Language.{u, v}} {A B ι : Type}
     {n : ℕ} (R : L.Relations n) (y : Fin n → B) :
     let T := {t : A ↪[L] B // ∀ a, π (t a) = a}
     let D := (A × (ι → B)) ⊕ (Combinatorics.Line T ι × {b : B // ¬ InImg b})
-    let eFun (w : ι → T) (a : A) : D := Sum.inl (a, fun i ↦ (w i).1 a)
+    let eFun (w : ι → T) (a : A) : D := Sum.inl (a, fun i ↦ (w i).val a)
     let φFun (m : Combinatorics.Line T ι) (b : B) : D :=
       if h : InImg b then
-        Sum.inl (π b, fun i ↦ match m.idxFun i with | none => b | some s => s.1 (π b))
+        Sum.inl (π b, fun i ↦ match m.idxFun i with | none => b | some s => s.val (π b))
       else Sum.inr (m, ⟨b, h⟩)
     ((∃ (l' : Combinatorics.Line T ι) (y' : Fin n → B),
         RelMap R y' ∧ φFun l ∘ y = φFun l' ∘ y') ∨
@@ -399,8 +399,8 @@ private lemma partite_phi_rel_iff {L : Language.{u, v}} {A B ι : Type}
         simp only [Function.comp_apply, φFun, hnot k, hnot' k, dite_true] at hkEq
         exact (Prod.mk.inj (Sum.inl.inj hkEq)).1
       have hcoord : ∀ (k : Fin n) (i : ι),
-          (match l.idxFun i with | none => y k | some s => s.1 (π (y k))) =
-          (match l'.idxFun i with | none => y' k | some s => s.1 (π (y' k))) := fun k i ↦ by
+          (match l.idxFun i with | none => y k | some s => s.val (π (y k))) =
+          (match l'.idxFun i with | none => y' k | some s => s.val (π (y' k))) := fun k i ↦ by
         have hkEq := congrFun hEq k
         simp only [Function.comp_apply, φFun, hnot k, hnot' k, dite_true] at hkEq
         have hi := congrFun (Prod.mk.inj (Sum.inl.inj hkEq)).2 i
@@ -413,21 +413,21 @@ private lemma partite_phi_rel_iff {L : Language.{u, v}} {A B ι : Type}
         obtain ⟨i₁, hi₁⟩ := l'.proper
         obtain ⟨s', hs'⟩ := Option.ne_none_iff_exists'.mp fun h ↦ hshared ⟨i₀, hi₀, h⟩
         obtain ⟨s, hs⟩ := Option.ne_none_iff_exists'.mp fun h ↦ hshared ⟨i₁, h, hi₁⟩
-        have hy_eq : y = s'.1 ∘ (π ∘ y) := funext fun k ↦ by
+        have hy_eq : y = s'.val ∘ (π ∘ y) := funext fun k ↦ by
           simpa [hi₀, hs', hπEq k] using hcoord k i₀
-        have hy'_eq : y' = s.1 ∘ (π ∘ y) := funext fun k ↦ by
+        have hy'_eq : y' = s.val ∘ (π ∘ y) := funext fun k ↦ by
           simpa [hi₁, hs] using (hcoord k i₁).symm
-        rw [hy'_eq, s.1.map_rel] at hy'
-        rw [hy_eq, s'.1.map_rel]
+        rw [hy'_eq, s.val.map_rel] at hy'
+        rw [hy_eq, s'.val.map_rel]
         exact hy'
   · obtain ⟨i₀, hi₀⟩ := l.proper
-    have hy_eq : y = (w i₀).1 ∘ a := funext fun k ↦ by
+    have hy_eq : y = (w i₀).val ∘ a := funext fun k ↦ by
       have hkEq := congrFun hEq k
       by_cases hk : InImg (y k)
       · simp only [Function.comp_apply, φFun, eFun, hk, dite_true] at hkEq
         simpa [hi₀] using congrFun (Prod.mk.inj (Sum.inl.inj hkEq)).2 i₀
       · simp [φFun, eFun, hk] at hkEq
-    rw [hy_eq, (w i₀).1.map_rel]
+    rw [hy_eq, (w i₀).val.map_rel]
     exact ha
 
 private lemma partite_e_rel_iff {L : Language.{u, v}} {A B ι : Type}
@@ -437,10 +437,10 @@ private lemma partite_e_rel_iff {L : Language.{u, v}} {A B ι : Type}
     {n : ℕ} (R : L.Relations n) (a : Fin n → A) :
     let T := {t : A ↪[L] B // ∀ a, π (t a) = a}
     let D := (A × (ι → B)) ⊕ (Combinatorics.Line T ι × {b : B // ¬ InImg b})
-    let eFun (v : ι → T) (x : A) : D := Sum.inl (x, fun i ↦ (v i).1 x)
+    let eFun (v : ι → T) (x : A) : D := Sum.inl (x, fun i ↦ (v i).val x)
     let φFun (m : Combinatorics.Line T ι) (b : B) : D :=
       if h : InImg b then
-        Sum.inl (π b, fun i ↦ match m.idxFun i with | none => b | some s => s.1 (π b))
+        Sum.inl (π b, fun i ↦ match m.idxFun i with | none => b | some s => s.val (π b))
       else Sum.inr (m, ⟨b, h⟩)
     ((∃ (l' : Combinatorics.Line T ι) (y' : Fin n → B),
         RelMap R y' ∧ eFun w ∘ a = φFun l' ∘ y') ∨
@@ -450,13 +450,13 @@ private lemma partite_e_rel_iff {L : Language.{u, v}} {A B ι : Type}
   refine ⟨?_, fun ha ↦ Or.inr ⟨w, a, ha, rfl⟩⟩
   rintro (⟨l', y', hy', hEq⟩ | ⟨w', a', ha', hEq⟩)
   · obtain ⟨i₀, hi₀⟩ := l'.proper
-    have hy'_eq : y' = (w i₀).1 ∘ a := funext fun k ↦ by
+    have hy'_eq : y' = (w i₀).val ∘ a := funext fun k ↦ by
       have hkEq := congrFun hEq k
       by_cases hk : InImg (y' k)
       · simp only [Function.comp_apply, φFun, eFun, hk, dite_true] at hkEq
         simpa [hi₀] using (congrFun (Prod.mk.inj (Sum.inl.inj hkEq)).2 i₀).symm
       · simp [φFun, eFun, hk] at hkEq
-    rw [hy'_eq, (w i₀).1.map_rel] at hy'
+    rw [hy'_eq, (w i₀).val.map_rel] at hy'
     exact hy'
   · have ha_eq : a = a' := funext fun k ↦ by
       have hkEq := congrFun hEq k
@@ -487,7 +487,7 @@ theorem exists_relational_partite_lemma {L : Language.{u, v}} [L.IsRelational]
   let T : Type := {t : A ↪[L] B // ∀ a, π (t a) = a}
   by_cases hT : Nonempty T
   · have hTfin : Finite T :=
-      Finite.of_injective (fun t : T ↦ (t.1 : A → B))
+      Finite.of_injective (fun t : T ↦ (t.val : A → B))
         (fun _ _ h ↦ Subtype.ext (DFunLike.coe_injective h))
     obtain ⟨ι, hιfin, hι⟩ :=
       Combinatorics.Line.exists_mono_in_high_dimension T (Option (Fin r))
@@ -499,21 +499,21 @@ theorem exists_relational_partite_lemma {L : Language.{u, v}} [L.IsRelational]
       exact Finite.of_injective (fun l : Combinatorics.Line T ι ↦ l.idxFun)
         (fun _ _ h ↦ Combinatorics.Line.ext h)
     have hLfintype : Fintype (Combinatorics.Line T ι) := Fintype.ofFinite _
-    let InImg (b : B) : Prop := ∃ t : T, t.1 (π b) = b
+    let InImg (b : B) : Prop := ∃ t : T, t.val (π b) = b
     let D : Type := (A × (ι → B)) ⊕ (Combinatorics.Line T ι × {b : B // ¬ InImg b})
-    let πD : D → A := Sum.elim Prod.fst (fun p ↦ π p.2.1)
-    let eFun (w : ι → T) (a : A) : D := Sum.inl (a, fun i ↦ (w i).1 a)
+    let πD : D → A := Sum.elim Prod.fst (fun p ↦ π p.2.val)
+    let eFun (w : ι → T) (a : A) : D := Sum.inl (a, fun i ↦ (w i).val a)
     let φFun (l : Combinatorics.Line T ι) (b : B) : D :=
       if h : InImg b then
-        Sum.inl (π b, fun i ↦ match l.idxFun i with | none => b | some s => s.1 (π b))
+        Sum.inl (π b, fun i ↦ match l.idxFun i with | none => b | some s => s.val (π b))
       else Sum.inr (l, ⟨b, h⟩)
     have hπD_φ : ∀ l b, πD (φFun l b) = π b := fun l b ↦ by
       by_cases hb : InImg b <;> simp [φFun, πD, hb]
     have hφ_comp_t : ∀ (l : Combinatorics.Line T ι) (t : T) (a : A),
-        φFun l (t.1 a) = eFun (l t) a := by
+        φFun l (t.val a) = eFun (l t) a := by
       intro l t a
-      have hin : InImg (t.1 a) := ⟨t, by rw [t.2 a]⟩
-      simp only [φFun, eFun, hin, dite_true, t.2 a]
+      have hin : InImg (t.val a) := ⟨t, by rw [t.property a]⟩
+      simp only [φFun, eFun, hin, dite_true, t.property a]
       refine congrArg Sum.inl (Prod.ext rfl (funext fun i ↦ ?_))
       cases hi : l.idxFun i <;> simp [Combinatorics.Line.coe_apply, hi]
     have hφ_inj : ∀ l : Combinatorics.Line T ι, Function.Injective (φFun l) := by
@@ -611,7 +611,7 @@ private lemma image_card_and_eq_orderIso {L : Language.{u, v}} {lt : L.Relations
     ∀ (S : Finset (Fin N)) (hS : S.card = Fintype.card A),
       Finset.univ.image (π ∘ f) = S →
       ∀ a : A, π (f a) =
-        (S.orderIsoOfFin hS ((Fintype.orderIsoFinOfCardEq A rfl).symm a)).1 := by
+        (S.orderIsoOfFin hS ((Fintype.orderIsoFinOfCardEq A rfl).symm a)).val := by
   classical
   let _ : LinearOrder A :=
     @linearOrderOfSTO A (fun x y ↦ RelMap lt ![x, y]) hA (Classical.decRel _)
@@ -743,15 +743,15 @@ private lemma exists_partite_step {L : Language.{u, v}} [L.IsRelational]
   let instBS : L.Structure BS :=
     { funMap := fun {n} ↦ isEmptyElim
       RelMap := fun {n} R y ↦ RelMap R (Subtype.val ∘ y) }
-  let πB : BS → A := fun x ↦ αS.symm ⟨π x.1, x.2⟩
+  let πB : BS → A := fun x ↦ αS.symm ⟨π x.val, x.property⟩
   have hπB : ∀ b₁ b₂ : BS, instBS.RelMap lt ![b₁, b₂] → RelMap lt ![πB b₁, πB b₂] := by
     intro b₁ b₂ hrel
-    have hcomp : Subtype.val ∘ ![b₁, b₂] = ![b₁.1, b₂.1] := by funext i; fin_cases i <;> rfl
-    exact αS.symm.strictMono (hπ b₁.1 b₂.1 (hcomp ▸ hrel))
+    have hcomp : Subtype.val ∘ ![b₁, b₂] = ![b₁.val, b₂.val] := by funext i; fin_cases i <;> rfl
+    exact αS.symm.strictMono (hπ b₁.val b₂.val (hcomp ▸ hrel))
   obtain ⟨D, hDfin, instD, πD, Λ, hΛfin, _hΛne, φ, hπD, hφπ, hmono⟩ :=
     exists_relational_partite_lemma lt A BS πB hπB r
   let P' : Type := D ⊕ (Λ × {x : P // π x ∉ S})
-  let π' : P' → Fin N := Sum.elim (fun d ↦ (αS (πD d)).1) (fun p ↦ π p.2.1)
+  let π' : P' → Fin N := Sum.elim (fun d ↦ (αS (πD d)).val) (fun p ↦ π p.2.val)
   let γFun (l : Λ) (x : P) : P' :=
     if h : π x ∈ S then Sum.inl (φ l ⟨x, h⟩) else Sum.inr (l, ⟨x, h⟩)
   have hπ'_γ : ∀ l x, π' (γFun l x) = π x := fun l x ↦ by
@@ -773,8 +773,8 @@ private lemma exists_partite_step {L : Language.{u, v}} [L.IsRelational]
   refine ⟨P', inferInstance, instP', π', ?_, ?_⟩
   · intro u v huv
     rcases huv with ⟨d, hd, hEq⟩ | ⟨l, y, hy, hEq⟩
-    · have hu : π' u = (αS (πD (d 0))).1 := by simpa [π'] using congrArg π' (congrFun hEq 0)
-      have hv : π' v = (αS (πD (d 1))).1 := by simpa [π'] using congrArg π' (congrFun hEq 1)
+    · have hu : π' u = (αS (πD (d 0))).val := by simpa [π'] using congrArg π' (congrFun hEq 0)
+      have hv : π' v = (αS (πD (d 1))).val := by simpa [π'] using congrArg π' (congrFun hEq 1)
       rw [hu, hv]
       exact αS.strictMono (hπD (d 0) (d 1) (fun_fin2_eq d ▸ hd))
     · have hu : π' u = π (y 0) := by simpa [hπ'_γ] using congrArg π' (congrFun hEq 0)
@@ -786,8 +786,8 @@ private lemma exists_partite_step {L : Language.{u, v}} [L.IsRelational]
     refine ⟨γEmb l, hπ'_γ l, fun f₁ f₂ hf₁ hf₂ ↦ ?_⟩
     have hf₁_eq := (image_card_and_eq_orderIso hA π hπ f₁).2 S hS hf₁
     have hf₂_eq := (image_card_and_eq_orderIso hA π hπ f₂).2 S hS hf₂
-    have hf₁_mem : ∀ a : A, π (f₁ a) ∈ S := fun a ↦ by rw [hf₁_eq a]; exact (αS a).2
-    have hf₂_mem : ∀ a : A, π (f₂ a) ∈ S := fun a ↦ by rw [hf₂_eq a]; exact (αS a).2
+    have hf₁_mem : ∀ a : A, π (f₁ a) ∈ S := fun a ↦ by rw [hf₁_eq a]; exact (αS a).property
+    have hf₂_mem : ∀ a : A, π (f₂ a) ∈ S := fun a ↦ by rw [hf₂_eq a]; exact (αS a).property
     let t₁ : @Embedding L A BS _ instBS :=
       { toFun := fun a ↦ ⟨f₁ a, hf₁_mem a⟩
         inj' := fun _ _ h ↦ f₁.injective (congrArg Subtype.val h)
@@ -823,7 +823,7 @@ private lemma exists_partite_picture_list {L : Language.{u, v}} [L.IsRelational]
         ∀ χ : (A ↪[L] P) → Fin r, ∃ γ : P₀ ↪[L] P,
           (∀ x : P₀, π (γ x) = π₀ x) ∧
           ∀ S ∈ sets, ∀ f₁ f₂ : A ↪[L] P₀,
-            Finset.univ.image (π₀ ∘ f₁) = S.1 → Finset.univ.image (π₀ ∘ f₂) = S.1 →
+            Finset.univ.image (π₀ ∘ f₁) = S.val → Finset.univ.image (π₀ ∘ f₂) = S.val →
             χ (γ.comp f₁) = χ (γ.comp f₂)
   | [] =>
     ⟨P₀, Fintype.ofFinite P₀, inferInstance, π₀, hπ₀,
@@ -832,16 +832,16 @@ private lemma exists_partite_picture_list {L : Language.{u, v}} [L.IsRelational]
     obtain ⟨P, hPfin, instP, π, hπ, hrest⟩ :=
       exists_partite_picture_list lt A P₀ hA π₀ hπ₀ r rest
     obtain ⟨P', hP'fin, instP', π', hπ', hstep⟩ :=
-      exists_partite_step lt A P hA π hπ S.1 S.2 r
+      exists_partite_step lt A P hA π hπ S.val S.property r
     refine ⟨P', hP'fin, instP', π', hπ', fun χ ↦ ?_⟩
     obtain ⟨γ₁, hγ₁π, hγ₁mono⟩ := hstep χ
     obtain ⟨γ₀, hγ₀π, hγ₀mono⟩ := hrest (fun g ↦ χ (γ₁.comp g))
     refine ⟨γ₁.comp γ₀, fun x ↦ by simp [hγ₁π, hγ₀π], fun T hT f₁ f₂ hf₁ hf₂ ↦ ?_⟩
     rcases List.mem_cons.mp hT with hTS | hTrest
     · subst hTS
-      have hπ_f₁ : Finset.univ.image (π ∘ (γ₀.comp f₁)) = T.1 := by
+      have hπ_f₁ : Finset.univ.image (π ∘ (γ₀.comp f₁)) = T.val := by
         rw [show π ∘ (γ₀.comp f₁) = π₀ ∘ f₁ from funext fun a ↦ hγ₀π (f₁ a), hf₁]
-      have hπ_f₂ : Finset.univ.image (π ∘ (γ₀.comp f₂)) = T.1 := by
+      have hπ_f₂ : Finset.univ.image (π ∘ (γ₀.comp f₂)) = T.val := by
         rw [show π ∘ (γ₀.comp f₂) = π₀ ∘ f₂ from funext fun a ↦ hγ₀π (f₂ a), hf₂]
       simpa [Embedding.comp_assoc] using hγ₁mono (γ₀.comp f₁) (γ₀.comp f₂) hπ_f₁ hπ_f₂
     · simpa [Embedding.comp_assoc] using hγ₀mono T hTrest f₁ f₂ hf₁ hf₂
@@ -965,14 +965,14 @@ private lemma nesetrilRodl_relational_type0 {L : Language.{u, v}} [L.IsRelationa
       RelMap := fun {n} R x ↦
         ∃ (M : {M : Finset (Fin N) // M.card = m}) (y : Fin n → B),
           RelMap R y ∧ x = fun i ↦ (M, y i) }
-  let π₀ : P₀ → Fin N := fun p ↦ (p.1.1.orderIsoOfFin p.1.2 (eB.symm p.2)).1
+  let π₀ : P₀ → Fin N := fun p ↦ (p.1.val.orderIsoOfFin p.1.property (eB.symm p.2)).val
   have hπ₀ : ∀ u v : P₀, instP₀.RelMap lt ![u, v] → π₀ u < π₀ v := by
     intro u v huv
     obtain ⟨M, y, hy, hEq⟩ := huv
     have hu : u = (M, y 0) := congrFun hEq 0
     have hv : v = (M, y 1) := congrFun hEq 1
     rw [hu, hv]
-    exact (M.1.orderIsoOfFin M.2).strictMono (eB.symm.strictMono (fun_fin2_eq y ▸ hy))
+    exact (M.val.orderIsoOfFin M.property).strictMono (eB.symm.strictMono (fun_fin2_eq y ▸ hy))
   let ιM (M : {M : Finset (Fin N) // M.card = m}) : @Embedding L B P₀ _ instP₀ :=
     { toFun := fun b ↦ (M, b), inj' := fun _ _ h ↦ (Prod.mk.inj h).2
       map_fun' := fun {n} f ↦ isEmptyElim f
@@ -988,7 +988,7 @@ private lemma nesetrilRodl_relational_type0 {L : Language.{u, v}} [L.IsRelationa
     intro χ
     obtain ⟨γ, _, hγmono⟩ := hP χ
     let col : {S : Finset (Fin N) // S.card = k} → Fin r := fun S ↦
-      if h : ∃ f : @Embedding L A P₀ _ instP₀, Finset.univ.image (π₀ ∘ f) = S.1 then
+      if h : ∃ f : @Embedding L A P₀ _ instP₀, Finset.univ.image (π₀ ∘ f) = S.val then
         χ (γ.comp h.choose)
       else ⟨0, hrpos⟩
     obtain ⟨c, M, hMcard, hMmono⟩ := Finset.isHypergraphRamsey_iff.mp hN col
@@ -1000,7 +1000,7 @@ private lemma nesetrilRodl_relational_type0 {L : Language.{u, v}} [L.IsRelationa
       have hScard : S.card = k := (image_card_and_eq_orderIso hA π₀ hπ₀ g).1
       have hSsub : S ⊆ M := fun x hx ↦ by
         obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hx
-        exact (M.orderIsoOfFin hMcard (eB.symm (f a))).2
+        exact (M.orderIsoOfFin hMcard (eB.symm (f a))).property
       have hex : ∃ h : @Embedding L A P₀ _ instP₀, Finset.univ.image (π₀ ∘ h) = S := ⟨g, rfl⟩
       have hcol_eq : col ⟨S, hScard⟩ = χ (γ.comp hex.choose) := by simp [col, hex]
       have hmono_eq : χ (γ.comp g) = χ (γ.comp hex.choose) :=

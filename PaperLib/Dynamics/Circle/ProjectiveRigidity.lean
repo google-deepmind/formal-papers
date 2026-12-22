@@ -68,6 +68,8 @@ under standard Lean axioms (`propext`, `Classical.choice`, `Quot.sound`).
   ISBN 978-0-19-857008-0, doi:10.1093/oso/9780198570080.001.0001.
 - Anatole Katok and Boris Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems*,
   Cambridge University Press, 1995, ISBN 978-0-521-34187-5, doi:10.1017/cbo9780511809187.
+* Shengkui Ye, Yanxin Zhao, *The group of quasi-isometries of the real line cannot act
+  effectively on the line*, arXiv:2202.04911 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -167,7 +169,7 @@ theorem diagExpHom_conj_upperRightHom (t x : ℝ) :
   change diagExpHom (Multiplicative.ofAdd t) * upperRightHom x *
       (diagExpHom (Multiplicative.ofAdd t))⁻¹ =
     upperRightHom (Real.exp t ^ 2 * x) at h
-  rw [h, ← Real.exp_nat_mul]
+  rw [h, ← Real.exp_natCast_mul]
   congr 2
 
 private lemma upperRightHom_mul_diagExpHom (t s : ℝ) :

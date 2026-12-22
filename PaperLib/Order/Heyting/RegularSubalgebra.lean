@@ -207,19 +207,19 @@ instance instBotCoe (S : HeytingSubalgebra A) : Bot S where bot := ⟨⊥, S.bot
 
 /-- Binary join on a Heyting subalgebra. -/
 instance instSupCoe (S : HeytingSubalgebra A) : Max S where
-  max a b := ⟨a ⊔ b, S.sup_mem a.2 b.2⟩
+  max a b := ⟨a ⊔ b, S.sup_mem a.property b.property⟩
 
 /-- Binary meet on a Heyting subalgebra. -/
 instance instInfCoe (S : HeytingSubalgebra A) : Min S where
-  min a b := ⟨a ⊓ b, S.inf_mem a.2 b.2⟩
+  min a b := ⟨a ⊓ b, S.inf_mem a.property b.property⟩
 
 /-- Heyting implication on a Heyting subalgebra. -/
 instance instHImpCoe (S : HeytingSubalgebra A) : HImp S where
-  himp a b := ⟨a ⇨ b, S.himp_mem a.2 b.2⟩
+  himp a b := ⟨a ⇨ b, S.himp_mem a.property b.property⟩
 
 /-- Pseudocomplement on a Heyting subalgebra. -/
 instance instComplCoe (S : HeytingSubalgebra A) : Compl S where
-  compl a := ⟨aᶜ, S.compl_mem a.2⟩
+  compl a := ⟨aᶜ, S.compl_mem a.property⟩
 
 @[simp, norm_cast] lemma val_top (S : HeytingSubalgebra A) : ((⊤ : S) : A) = ⊤ := rfl
 
@@ -714,7 +714,7 @@ theorem isRegularlyGenerated_regularClosure :
     let y : HeytingSubalgebra.regularClosure A := ⟨a, HeytingSubalgebra.mem_closure_of_mem ha⟩
     have hy : IsRegular y := by rw [isRegular_iff]; exact Subtype.ext ha.eq
     exact ⟨y, HeytingSubalgebra.mem_closure_of_mem hy, rfl⟩
-  obtain ⟨z, hz, hzx⟩ := hST x.2
+  obtain ⟨z, hz, hzx⟩ := hST x.property
   exact ((HeytingSubalgebra.regularClosure A).subtype_injective hzx) ▸ hz
 
 end Heyting
@@ -722,7 +722,7 @@ end Heyting
 /-- Regular generation is invariant under order isomorphisms of Heyting algebras. -/
 theorem OrderIso.isRegularlyGenerated_iff (e : A ≃o B) :
     Heyting.IsRegularlyGenerated A ↔ Heyting.IsRegularlyGenerated B :=
-  ⟨Heyting.IsRegularlyGenerated.of_surjective (f := (e : HeytingHom A B)) e.surjective,
-    Heyting.IsRegularlyGenerated.of_surjective (f := (e.symm : HeytingHom B A)) e.symm.surjective⟩
+  ⟨Heyting.IsRegularlyGenerated.of_surjective (f := e.toHeytingHom) e.surjective,
+    Heyting.IsRegularlyGenerated.of_surjective (f := e.symm.toHeytingHom) e.symm.surjective⟩
 
 end RegularElementsAndGeneration

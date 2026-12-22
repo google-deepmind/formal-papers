@@ -53,6 +53,8 @@ all proved under standard Lean axioms.
   doi:10.1007/b104891.
 * H. B. Enderton, *Elements of Set Theory*, Academic Press, New York, 1977,
   ISBN 978-0-12-238440-0.
+* Ram S. Dubey, Giorgio Laguzzi, *Equitable preference relations on infinite utility streams*,
+  arXiv:2012.06481 (2020) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -198,13 +200,13 @@ theorem isOrderCut_iff_coe {S S₁ S₂ : Set α} (h₁ : S₁ ⊆ S) (h₂ : S�
       simp only [Set.mem_union, Set.mem_preimage, Set.mem_univ, iff_true]
       exact show x ∈ S₁ ∪ S₂ from h.union_eq ▸ hx
     · intro a ha b hb
-      exact h.lt_of_mem a.1 ha b.1 hb
+      exact h.lt_of_mem a.val ha b.val hb
   · intro h
     refine ⟨?_, ?_, ?_, ?_⟩
     · rcases h.nonempty_left with ⟨a, ha⟩
-      exact ⟨a.1, ha⟩
+      exact ⟨a.val, ha⟩
     · rcases h.nonempty_right with ⟨b, hb⟩
-      exact ⟨b.1, hb⟩
+      exact ⟨b.val, hb⟩
     · refine Set.Subset.antisymm (Set.union_subset h₁ h₂) fun x hx ↦ ?_
       exact show (⟨x, hx⟩ : S) ∈ ((Subtype.val : S → α) ⁻¹' S₁) ∪
           ((Subtype.val : S → α) ⁻¹' S₂) from h.union_eq ▸ Set.mem_univ _

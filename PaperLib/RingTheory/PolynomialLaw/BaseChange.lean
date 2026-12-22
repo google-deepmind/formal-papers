@@ -50,6 +50,11 @@ multiplication, and multiplicative polynomial laws, compute the generic coeffici
   `PolynomialLaw.baseChange_polynomial_int_injective`,
   `PolynomialLaw.not_injective_baseChange_quotient_two_int`: domain-authentic positive and negative
   injectivity witnesses over `ℤ`.
+
+## References
+
+* Francesca Balestrieri, *Degrees of closed points on hypersurfaces*, arXiv:2304.04562 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -418,8 +423,8 @@ theorem toPolynomialLaw_baseChange (u : M →ₗ[R] N) :
     (u.baseChange A).toPolynomialLaw = u.toPolynomialLaw.baseChange A := by
   refine PolynomialLaw.ext_of_isScalarTower R A fun S _ _ _ _ z ↦ ?_
   rw [toPolynomialLaw_toFun, PolynomialLaw.baseChange_toFun, toPolynomialLaw_toFun,
-    baseChange_baseChange, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    LinearEquiv.coe_coe]
+    baseChange_baseChange, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap]
 
 end LinearMap
 
@@ -457,7 +462,7 @@ private theorem cancelBaseChange_mul {S : Type*} [CommSemiring S] [Algebra R S] 
   | tmul a₁ b₁ =>
     induction u₂ using TensorProduct.inductionOn with
     | tmul a₂ b₂ =>
-      simp only [LinearEquiv.coe_coe, Algebra.TensorProduct.tmul_mul_tmul,
+      simp only [LinearEquiv.coe_toLinearMap, Algebra.TensorProduct.tmul_mul_tmul,
         TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul, Algebra.smul_def, map_mul]
       congr 1
       exact mul_mul_mul_comm _ _ _ _
@@ -552,7 +557,7 @@ theorem coeff_baseChange_one_tmul (A : Type v) [CommSemiring A] [Algebra R A]
         ((TensorProduct.AlgebraTensorModule.cancelBaseChange R A (MvPolynomial ι A)
           (MvPolynomial ι A) N).symm
             ((∏ j, (MvPolynomial.X j : MvPolynomial ι A) ^ l j) ⊗ₜ[R] n))) =
-        if l = k then (1 : A) ⊗ₜ[R] n else 0 := by
+        if k = l then (1 : A) ⊗ₜ[R] n else 0 := by
     have hmon : ∏ j, (MvPolynomial.X j : MvPolynomial ι A) ^ l j = MvPolynomial.monomial l 1 := by
       rw [MvPolynomial.monomial_eq, MvPolynomial.C_1, one_mul,
         Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
@@ -561,7 +566,7 @@ theorem coeff_baseChange_one_tmul (A : Type v) [CommSemiring A] [Algebra R A]
       MvPolynomial.lcoeff_apply, MvPolynomial.coeff_monomial, TensorProduct.lid_tmul]
     split_ifs <;> simp
   simp_rw [hterm]
-  rw [Finsupp.sum, Finset.sum_ite_eq']
+  rw [Finsupp.sum, Finset.sum_ite_eq]
   by_cases hk : k ∈ (coeff R N m f).support
   · simp [hk]
   · rw [ite_eq_right hk, Finsupp.notMem_support_iff.mp hk, tmul_zero]

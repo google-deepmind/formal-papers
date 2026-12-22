@@ -46,6 +46,11 @@ conjugation laws, together with concrete non-vacuity witnesses on `Circle.mulZUn
   `ContinuousLinearMap.conj_linearIsometryEquiv_mem_unitary`,
   `ContinuousLinearMap.circlePow_conj_unitary`.
 - `ContinuousLinearMap.exists_circlePow_witness`.
+
+## References
+
+* Yu Zhang, Bing-Zhao Li, *The Graph Fractional Fourier Transform in Hilbert Space*,
+  arXiv:2403.10527 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -79,7 +84,7 @@ private lemma circle_coe_mem_slitPlane_iff {z : Circle} :
 
 private lemma continuousOn_circleArg :
     ContinuousOn (fun z : Circle ↦ Complex.arg (z : ℂ)) {(-1 : Circle)}ᶜ := by
-  refine Complex.continuousOn_arg.comp continuous_subtype_val.continuousOn fun z hz ↦ ?_
+  refine Complex.continuousOn_arg.comp continuous_subtypeVal.continuousOn fun z hz ↦ ?_
   exact circle_coe_mem_slitPlane_iff.mpr hz
 
 private lemma measurable_circleArg :
@@ -144,7 +149,7 @@ def circlePowSymbol (α : ℝ) : TauCeti.BoundedBorelFunction Circle :=
   TauCeti.BoundedBorelFunction.ofFunction
     (fun z : Circle ↦ (Circle.exp (α * Complex.arg (z : ℂ)) : ℂ))
     (Circle.exp.continuous.measurable.comp
-      (measurable_const.mul measurable_circleArg)).subtype_val
+      (measurable_const.mul measurable_circleArg)).subtypeVal
     ⟨1, zero_le_one, fun _ ↦ (Circle.norm_coe _).le⟩
 
 /-- Pointwise evaluation of `ContinuousLinearMap.circlePowSymbol`. -/
@@ -188,7 +193,7 @@ theorem circlePowSymbol_one (z : Circle) : circlePowSymbol 1 z = (z : ℂ) := by
 theorem circlePowSymbol_add (α β : ℝ) :
     circlePowSymbol (α + β) = circlePowSymbol α * circlePowSymbol β := by
   ext z
-  rw [TauCeti.BoundedBorelFunction.mul_apply, circlePowSymbol_apply, circlePowSymbol_apply,
+  rw [mul_apply, circlePowSymbol_apply, circlePowSymbol_apply,
     circlePowSymbol_apply, add_mul, Circle.exp_add, Circle.coe_mul]
 
 /-- Star involution of `circlePowSymbol`: `star (circlePowSymbol α) = circlePowSymbol (-α)`. -/
@@ -366,7 +371,7 @@ theorem norm_circlePow_sub_le (U : H →L[ℂ] H) (hU : U ∈ unitary (H →L[�
   rw [circlePow_def, circlePow_def, ← map_sub]
   refine (U.circleSpectralPVM hU).norm_integral_le (mul_nonneg (abs_nonneg _) Real.pi_pos.le)
     fun z ↦ ?_
-  rw [TauCeti.BoundedBorelFunction.sub_apply]
+  rw [sub_apply]
   exact norm_circlePowSymbol_sub_le α β z
 
 /-- Continuity of `α ↦ U.circlePow hU α` in the operator norm topology. -/
@@ -417,7 +422,7 @@ theorem circlePow_apply_of_apply_eq_smul (U : H →L[ℂ] H) (hU : U ∈ unitary
     refine integral_eq_zero_of_ae ?_
     filter_upwards [hae] with z hz
     subst hz
-    simp [c, TauCeti.BoundedBorelFunction.sub_apply, TauCeti.BoundedBorelFunction.algebraMap_apply]
+    simp [c]
   have hzero : (U.circlePow hU α - c • ContinuousLinearMap.id ℂ H) v = 0 :=
     norm_eq_zero.mp (sq_eq_zero_iff.mp hnorm_sq)
   rw [sub_apply, smul_apply, id_apply, sub_eq_zero] at hzero
@@ -578,7 +583,7 @@ theorem circlePow_conj_unitary {H₁ H₂ : Type*} [NormedAddCommGroup H₁] [In
           TauCeti.BoundedBorelFunction.isometry_ofContinuousMap.continuous
       let S : StarSubalgebra ℂ C(Circle, ℂ) := StarAlgHom.equalizer π₁ π₂
       have hclosed : IsClosed (S : Set C(Circle, ℂ)) := isClosed_eq hcont₁ hcont₂
-      let φ₀ : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtype_val⟩
+      let φ₀ : C(Circle, ℂ) := ⟨fun z : Circle ↦ (z : ℂ), continuous_subtypeVal⟩
       have hφ₀_mem : φ₀ ∈ S := by
         change Q.integral (TauCeti.BoundedBorelFunction.ofContinuousMap φ₀) =
             (W.circleSpectralPVM hW).integral (TauCeti.BoundedBorelFunction.ofContinuousMap φ₀)

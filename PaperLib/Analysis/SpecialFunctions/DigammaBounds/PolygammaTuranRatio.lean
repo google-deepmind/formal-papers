@@ -31,6 +31,12 @@ $x \mapsto \psi^{(2)}(x) / (\psi^{(1)}(x))^2$ on $(0, \infty)$ with sharp range 
   `Real.neg_one_lt_polygamma_two_div_polygamma_one_sq`,
   `Real.polygamma_two_div_polygamma_one_sq_lt_zero`: strict anti-monotonicity and sharp range
   $(-1, 0)$ of $\psi^{(2)}(x) / (\psi^{(1)}(x))^2$ on $(0, \infty)$.
+
+## References
+
+* Feng Qi, *Convexity of a ratio function involving polygamma functions and monotonicity of the
+  sectional curvature of the Fisher--Rao manifold*, arXiv:2609.10628 (2026) (source licensed
+  under CC BY 4.0).
 -/
 public section
 noncomputable section

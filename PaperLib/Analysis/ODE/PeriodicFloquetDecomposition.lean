@@ -64,6 +64,9 @@ ordinary differential equations with squared-sinusoidal damping `y'(t) + 2a sinÂ
   McGraw-Hill, New York, 1955.
 * G. Teschl, *Ordinary Differential Equations and Dynamical Systems*,
   Graduate Studies in Mathematics **140**, American Mathematical Society, 2012.
+* Jan-Henrik Metsch, Jonathan Neuhauser, Jerome Jouffroy, Taous-Meriem Laleg-Kirati, Johann
+  Reger, *Accelerating Extremum Seeking Convergence by Richardson Extrapolation Methods*,
+  arXiv:2203.11696 (2022) (source licensed under CC BY 4.0).
 
 ## Tags
 

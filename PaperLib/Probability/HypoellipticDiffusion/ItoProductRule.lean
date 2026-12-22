@@ -6,7 +6,7 @@ import PaperLib.Probability.StochasticCalculus.ItoIntegral.Elementary
 import PaperLib.Probability.StochasticCalculus.QuadraticVariation.Bracket
 import PaperLib.Probability.StochasticIntegration.Elementary
 import TauCeti.Probability.BrownianMotion.Integral.Elementary
-import TauCeti.Probability.Moments.SampleMean
+import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.Process.TimeIntegral
 
 /-!
@@ -781,12 +781,12 @@ theorem IsBoundedMultiItoProcess.mul
       have hsum_all := (hsum_ito (2 ^ n)).2
       rw [htot_eq] at hsum_all
       have hpair (j : Fin (2 ^ n)) :
-          (hW k).itoIntegral (fd j.1) t + (hW k).itoIntegral (fb j.1) t =ᵐ[P]
-            fun ω ↦ X (grid n j.1) ω * ((hW k).itoIntegral (d k) (grid n (j.1 + 1)) ω -
-                (hW k).itoIntegral (d k) (grid n j.1) ω) +
-              Y (grid n j.1) ω * ((hW k).itoIntegral (b k) (grid n (j.1 + 1)) ω -
-                (hW k).itoIntegral (b k) (grid n j.1) ω) := by
-        filter_upwards [hfd_t j.1, hterm_d j.1, hfb_t j.1, hterm_b j.1] with ω h1 h2 h3 h4
+          (hW k).itoIntegral (fd j.val) t + (hW k).itoIntegral (fb j.val) t =ᵐ[P]
+            fun ω ↦ X (grid n j.val) ω * ((hW k).itoIntegral (d k) (grid n (j.val + 1)) ω -
+                (hW k).itoIntegral (d k) (grid n j.val) ω) +
+              Y (grid n j.val) ω * ((hW k).itoIntegral (b k) (grid n (j.val + 1)) ω -
+                (hW k).itoIntegral (b k) (grid n j.val) ω) := by
+        filter_upwards [hfd_t j.val, hterm_d j.val, hfb_t j.val, hterm_b j.val] with ω h1 h2 h3 h4
         simp only [Pi.add_apply]; rw [h1, h2, h3, h4]
       filter_upwards [hsum_all, ae_all_iff.mpr hpair] with ω hsum hp
       rw [hsum]

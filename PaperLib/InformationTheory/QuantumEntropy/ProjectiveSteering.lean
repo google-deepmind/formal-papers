@@ -38,6 +38,12 @@ complex matrix algebras `Matrix (m × n) (m × n) ℂ` under standard Lean axiom
 ## Formalization Notes
 
 None.
+
+## References
+
+* Narayan S Iyer, Shraddha Sharma, *Quantum-Kaniadakis entropy as a measure of quantum
+  correlations through implicit bounds*, arXiv:2510.07241 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -86,31 +92,31 @@ theorem IsProjectiveMeasurement.posSemidef {m : Type u} {O : Type*} [Fintype m] 
 `U : Matrix.unitaryGroup m ℂ`, given by `(unitaryBasisPVM U b) i j = U.1 i b * star (U.1 j b)`. -/
 def unitaryBasisPVM {m : Type u} [Fintype m] [DecidableEq m]
     (U : Matrix.unitaryGroup m ℂ) (b : m) : Matrix m m ℂ :=
-  Matrix.of fun i j ↦ U.1 i b * star (U.1 j b)
+  Matrix.of fun i j ↦ U.val i b * star (U.val j b)
 
 /-- Definitional expansion of `Matrix.unitaryBasisPVM`. -/
 theorem unitaryBasisPVM_def {m : Type u} [Fintype m] [DecidableEq m]
     (U : Matrix.unitaryGroup m ℂ) (b : m) :
-    unitaryBasisPVM U b = Matrix.of fun i j ↦ U.1 i b * star (U.1 j b) := by rfl
+    unitaryBasisPVM U b = Matrix.of fun i j ↦ U.val i b * star (U.val j b) := by rfl
 
 @[simp, grind =] theorem unitaryBasisPVM_apply {m : Type u} [Fintype m] [DecidableEq m]
     (U : Matrix.unitaryGroup m ℂ) (b i j : m) :
-    unitaryBasisPVM U b i j = U.1 i b * star (U.1 j b) := by rfl
+    unitaryBasisPVM U b i j = U.val i b * star (U.val j b) := by rfl
 
 /-- The rank-one projectors onto the columns of a unitary matrix form a projective measurement. -/
 theorem isProjectiveMeasurement_unitaryBasisPVM {m : Type u} [Fintype m] [DecidableEq m]
     (U : Matrix.unitaryGroup m ℂ) : IsProjectiveMeasurement (unitaryBasisPVM U) := by
-  have hU_left : (U.1)ᴴ * U.1 = 1 := mem_unitaryGroup_iff'.mp U.2
-  have hU_right : U.1 * (U.1)ᴴ = 1 := mem_unitaryGroup_iff.mp U.2
+  have hU_left : (U.val)ᴴ * U.val = 1 := mem_unitaryGroup_iff'.mp U.property
+  have hU_right : U.val * (U.val)ᴴ = 1 := mem_unitaryGroup_iff.mp U.property
   refine ⟨fun a ↦ ?_, fun a b ↦ ?_, ?_⟩
   · ext i j
     simp [conjTranspose_apply, unitaryBasisPVM_apply, mul_comm]
   · ext i j
-    have hcol : ∑ k : m, star (U.1 k a) * U.1 k b = (1 : Matrix m m ℂ) a b := by
+    have hcol : ∑ k : m, star (U.val k a) * U.val k b = (1 : Matrix m m ℂ) a b := by
       simpa [Matrix.mul_apply, conjTranspose_apply] using congr_fun₂ hU_left a b
     have hmul :
         (unitaryBasisPVM U a * unitaryBasisPVM U b) i j =
-          U.1 i a * (∑ k : m, star (U.1 k a) * U.1 k b) * star (U.1 j b) := by
+          U.val i a * (∑ k : m, star (U.val k a) * U.val k b) * star (U.val j b) := by
       simp only [Matrix.mul_apply, unitaryBasisPVM_apply, Finset.mul_sum, Finset.sum_mul]
       exact Finset.sum_congr rfl fun k _ ↦ by ring
     rw [hmul, hcol]
@@ -395,7 +401,7 @@ private lemma isProjectiveMeasurement_subsystemLift {m : Type u} {O : Type*} [Fi
 
 private lemma prod_eq_prod_ne_mul {α M : Type*} [Fintype α] [DecidableEq α] [CommMonoid M]
     (i₀ : α) (f : α → M) :
-    (∏ j : α, f j) = (∏ j : {j : α // j ≠ i₀}, f j.1) * f i₀ := by
+    (∏ j : α, f j) = (∏ j : {j : α // j ≠ i₀}, f j.val) * f i₀ := by
   rw [← Finset.mul_prod_erase Finset.univ f (Finset.mem_univ i₀), mul_comm]
   congr 1
   exact Finset.prod_subtype (Finset.univ.erase i₀) (p := fun j ↦ j ≠ i₀) (fun _ ↦ by simp) f
@@ -549,14 +555,14 @@ section EnsembleSteeringCriteria
 def conjBasisAssemblageCorr {m : Type u} [Fintype m] [DecidableEq m]
     (U : Matrix.unitaryGroup m ℂ) (ρ : Matrix (m × m) (m × m) ℂ) : ℝ :=
   ∑ b : m, RCLike.re (∑ r : m, ∑ s : m,
-    U.1 r b * steeringAssemblage (unitaryBasisPVM U) ρ b r s * star (U.1 s b))
+    U.val r b * steeringAssemblage (unitaryBasisPVM U) ρ b r s * star (U.val s b))
 
 /-- Definitional expansion of `Matrix.conjBasisAssemblageCorr`. -/
 theorem conjBasisAssemblageCorr_def {m : Type u} [Fintype m] [DecidableEq m]
     (U : Matrix.unitaryGroup m ℂ) (ρ : Matrix (m × m) (m × m) ℂ) :
     conjBasisAssemblageCorr U ρ =
       ∑ b : m, RCLike.re (∑ r : m, ∑ s : m,
-        U.1 r b * steeringAssemblage (unitaryBasisPVM U) ρ b r s * star (U.1 s b)) := by rfl
+        U.val r b * steeringAssemblage (unitaryBasisPVM U) ρ b r s * star (U.val s b)) := by rfl
 
 private def quadFormReCLM {m : Type u} [Fintype m] [DecidableEq m]
     (U : Matrix.unitaryGroup m ℂ) (b : m) : Matrix m m ℂ →L[ℝ] ℝ where
@@ -642,10 +648,10 @@ private lemma quadFormReCLM_eq_spectral_sum {m : Type u} [Fintype m] [DecidableE
 
 private lemma norm_eigenvectorUnitary_col {m : Type u} [Fintype m] [DecidableEq m]
     (W : Matrix.unitaryGroup m ℂ) (k : m) :
-    ‖(WithLp.toLp 2 fun r : m ↦ W.1 r k : EuclideanSpace ℂ m)‖ = 1 := by
-  let ξ : EuclideanSpace ℂ m := WithLp.toLp 2 fun r : m ↦ W.1 r k
-  have hW : (W.1)ᴴ * W.1 = 1 := mem_unitaryGroup_iff'.mp W.2
-  have hcol : ∑ r : m, star (W.1 r k) * W.1 r k = 1 := by
+    ‖(WithLp.toLp 2 fun r : m ↦ W.val r k : EuclideanSpace ℂ m)‖ = 1 := by
+  let ξ : EuclideanSpace ℂ m := WithLp.toLp 2 fun r : m ↦ W.val r k
+  have hW : (W.val)ᴴ * W.val = 1 := mem_unitaryGroup_iff'.mp W.property
+  have hcol : ∑ r : m, star (W.val r k) * W.val r k = 1 := by
     simpa [Matrix.mul_apply, conjTranspose_apply] using congr_fun₂ hW k k
   have hsq : ‖ξ‖ ^ 2 = 1 := by
     rw [EuclideanSpace.norm_sq_eq]
@@ -653,9 +659,9 @@ private lemma norm_eigenvectorUnitary_col {m : Type u} [Fintype m] [DecidableEq 
     simp only [Complex.re_sum, Complex.one_re] at hre
     rw [← hre]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    have hz : star (W.1 r k) * W.1 r k = ((‖W.1 r k‖ ^ 2 : ℝ) : ℂ) := by
+    have hz : star (W.val r k) * W.val r k = ((‖W.val r k‖ ^ 2 : ℝ) : ℂ) := by
       rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    change ‖W.1 r k‖ ^ 2 = (star (W.1 r k) * W.1 r k).re
+    change ‖W.val r k‖ ^ 2 = (star (W.val r k) * W.val r k).re
     rw [hz, Complex.ofReal_re]
   nlinarith [norm_nonneg ξ]
 
@@ -682,7 +688,7 @@ theorem HasProjectiveLHS.avg_conjBasisAssemblageCorr_le
     (hC : ∀ ξ : EuclideanSpace ℂ m, ‖ξ‖ = 1 →
       (Fintype.card S : ℝ)⁻¹ * ∑ s : S,
         Finset.univ.sup' Finset.univ_nonempty
-          (fun b : m ↦ ‖∑ r : m, (U s).1 r b * ξ r‖ ^ 2) ≤ C) :
+          (fun b : m ↦ ‖∑ r : m, (U s).val r b * ξ r‖ ^ 2) ≤ C) :
     (Fintype.card S : ℝ)⁻¹ * ∑ s : S, conjBasisAssemblageCorr (U s) ρ ≤ C := by
   rcases hLHS with ⟨Λ, mΛ, μ, hprob, σ, hσ_dens, _, hresp⟩
   let _ : MeasurableSpace Λ := mΛ
@@ -719,8 +725,8 @@ theorem HasProjectiveLHS.avg_conjBasisAssemblageCorr_le
     simp only [conjBasisAssemblageCorr_def]
     have h1 (s : S) :
         (∑ b : m, RCLike.re (∑ r : m, ∑ r' : m,
-            (U s).1 r b * steeringAssemblage (unitaryBasisPVM (U s)) ρ b r r' *
-              star ((U s).1 r' b))) =
+            (U s).val r b * steeringAssemblage (unitaryBasisPVM (U s)) ρ b r r' *
+              star ((U s).val r' b))) =
           ∫ ω, (∑ b : m, p s b ω * quadFormReCLM (U s) b (σ ω)) ∂μ := by
       change (∑ b : m, quadFormReCLM (U s) b
         (steeringAssemblage (unitaryBasisPVM (U s)) ρ b)) = _
@@ -736,7 +742,7 @@ theorem HasProjectiveLHS.avg_conjBasisAssemblageCorr_le
       fun k ↦ WithLp.toLp 2 fun r : m ↦ (hH.eigenvectorUnitary : Matrix m m ℂ) r k
     let M (s : S) (k : m) : ℝ :=
       Finset.univ.sup' Finset.univ_nonempty
-        (fun b : m ↦ ‖∑ r : m, (U s).1 r b * ξ k r‖ ^ 2)
+        (fun b : m ↦ ‖∑ r : m, (U s).val r b * ξ k r‖ ^ 2)
     have hμ0 (k : m) : 0 ≤ hH.eigenvalues k := (hσ_dens ω).posSemidef.eigenvalues_nonneg k
     have hμ1 : ∑ k : m, hH.eigenvalues k = 1 := by
       have htr1 := congr_arg RCLike.re (hH.trace_pow_eq_sum_eigenvalues_pow 1)
@@ -746,7 +752,7 @@ theorem HasProjectiveLHS.avg_conjBasisAssemblageCorr_le
         quadFormReCLM (U s) b (σ ω) ≤ ∑ k : m, hH.eigenvalues k * M s k := by
       rw [quadFormReCLM_eq_spectral_sum (U s) b (hσ_dens ω)]
       refine Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left ?_ (hμ0 k)
-      exact Finset.le_sup' (fun b' : m ↦ ‖∑ r : m, (U s).1 r b' * ξ k r‖ ^ 2)
+      exact Finset.le_sup' (fun b' : m ↦ ‖∑ r : m, (U s).val r b' * ξ k r‖ ^ 2)
         (Finset.mem_univ b)
     have hs_le (s : S) :
         ∑ b : m, p s b ω * quadFormReCLM (U s) b (σ ω) ≤
@@ -822,7 +828,7 @@ private lemma sup_fin_two_eq_max (f : Fin 2 → ℝ) :
 private lemma twoQubitEnsemble_unit_bound (ξ : EuclideanSpace ℂ (Fin 2)) (hξ : ‖ξ‖ = 1) :
     (Fintype.card Bool : ℝ)⁻¹ * ∑ s : Bool,
       Finset.univ.sup' Finset.univ_nonempty
-        (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble s).1 r b * ξ r‖ ^ 2) ≤
+        (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble s).val r b * ξ r‖ ^ 2) ≤
       (1 + (Real.sqrt 2)⁻¹) / 2 := by
   have hsum : ‖ξ 0‖ ^ 2 + ‖ξ 1‖ ^ 2 = 1 := by
     have h := EuclideanSpace.norm_sq_eq ξ
@@ -830,12 +836,12 @@ private lemma twoQubitEnsemble_unit_bound (ξ : EuclideanSpace ℂ (Fin 2)) (hξ
     exact h.symm
   have h0 :
       Finset.univ.sup' Finset.univ_nonempty
-          (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble false).1 r b * ξ r‖ ^ 2) =
+          (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble false).val r b * ξ r‖ ^ 2) =
         (1 + |‖ξ 0‖ ^ 2 - ‖ξ 1‖ ^ 2|) / 2 := by
     rw [sup_fin_two_eq_max]
-    have hb0 : ‖∑ r : Fin 2, (twoQubitEnsemble false).1 r 0 * ξ r‖ ^ 2 = ‖ξ 0‖ ^ 2 := by
+    have hb0 : ‖∑ r : Fin 2, (twoQubitEnsemble false).val r 0 * ξ r‖ ^ 2 = ‖ξ 0‖ ^ 2 := by
       simp [twoQubitEnsemble, Fin.sum_univ_two]
-    have hb1 : ‖∑ r : Fin 2, (twoQubitEnsemble false).1 r 1 * ξ r‖ ^ 2 = ‖ξ 1‖ ^ 2 := by
+    have hb1 : ‖∑ r : Fin 2, (twoQubitEnsemble false).val r 1 * ξ r‖ ^ 2 = ‖ξ 1‖ ^ 2 := by
       simp [twoQubitEnsemble, Fin.sum_univ_two]
     rw [hb0, hb1, max_eq_half_add_abs_sub hsum]
   let y : ℝ := 2 * (ξ 0 * star (ξ 1)).re
@@ -843,9 +849,9 @@ private lemma twoQubitEnsemble_unit_bound (ξ : EuclideanSpace ℂ (Fin 2)) (hξ
     rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg 2), inv_pow,
       Real.sq_sqrt (by norm_num)]
   have h1_0 :
-      ‖∑ r : Fin 2, (twoQubitEnsemble true).1 r 0 * ξ r‖ ^ 2 = (1 + y) / 2 := by
+      ‖∑ r : Fin 2, (twoQubitEnsemble true).val r 0 * ξ r‖ ^ 2 = (1 + y) / 2 := by
     have heq :
-        ∑ r : Fin 2, (twoQubitEnsemble true).1 r 0 * ξ r =
+        ∑ r : Fin 2, (twoQubitEnsemble true).val r 0 * ξ r =
           ((Real.sqrt 2)⁻¹ : ℂ) * (ξ 0 + ξ 1) := by
       simp only [twoQubitEnsemble, hadamardMat, Fin.sum_univ_two, of_apply]
       norm_num
@@ -857,9 +863,9 @@ private lemma twoQubitEnsemble_unit_bound (ξ : EuclideanSpace ℂ (Fin 2)) (hξ
       ring
     rw [hnsq, hsum]; ring
   have h1_1 :
-      ‖∑ r : Fin 2, (twoQubitEnsemble true).1 r 1 * ξ r‖ ^ 2 = (1 - y) / 2 := by
+      ‖∑ r : Fin 2, (twoQubitEnsemble true).val r 1 * ξ r‖ ^ 2 = (1 - y) / 2 := by
     have heq :
-        ∑ r : Fin 2, (twoQubitEnsemble true).1 r 1 * ξ r =
+        ∑ r : Fin 2, (twoQubitEnsemble true).val r 1 * ξ r =
           ((Real.sqrt 2)⁻¹ : ℂ) * (ξ 0 - ξ 1) := by
       simp only [twoQubitEnsemble, hadamardMat, Fin.sum_univ_two, of_apply]
       norm_num
@@ -872,7 +878,7 @@ private lemma twoQubitEnsemble_unit_bound (ξ : EuclideanSpace ℂ (Fin 2)) (hξ
     rw [hnsq, hsum]; ring
   have h1 :
       Finset.univ.sup' Finset.univ_nonempty
-          (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble true).1 r b * ξ r‖ ^ 2) =
+          (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble true).val r b * ξ r‖ ^ 2) =
         (1 + |y|) / 2 := by
     rw [sup_fin_two_eq_max, h1_0, h1_1]
     have hmax := max_eq_half_add_abs_sub (a := (1 + y) / 2) (b := (1 - y) / 2) (by ring)
@@ -900,7 +906,7 @@ private lemma twoQubitEnsemble_unit_bound (ξ : EuclideanSpace ℂ (Fin 2)) (hξ
   have hcard : (Fintype.card Bool : ℝ) = 2 := by simp
   have hbool_sum :
       (∑ s : Bool, Finset.univ.sup' Finset.univ_nonempty
-        (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble s).1 r b * ξ r‖ ^ 2)) =
+        (fun b : Fin 2 ↦ ‖∑ r : Fin 2, (twoQubitEnsemble s).val r b * ξ r‖ ^ 2)) =
         (1 + |x|) / 2 + (1 + |y|) / 2 := by
     rw [Fintype.sum_bool, add_comm, h0, h1]
   rw [hcard, hbool_sum]
@@ -1097,7 +1103,7 @@ private lemma z4DftMat_mem_unitaryGroup {d : ℕ} (hd : 1 ≤ d) (ε : Fin d →
       rw [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← mul_inv, ← sq,
         ← Complex.ofReal_pow, Real.sq_sqrt hd_pos.le, Complex.ofReal_natCast]
     have hphase : star (dftPhase d r b₁) * dftPhase d r b₂ = ζ ^ (r : ℕ) := by
-      simp only [dftPhase, ζ, ← Complex.exp_nat_mul]
+      simp only [dftPhase, ζ, ← Complex.exp_natCast_mul]
       rw [Complex.star_def, ← Complex.exp_conj, ← Complex.exp_add]
       congr 1
       simp only [map_mul, Complex.conj_ofReal, Complex.conj_I]
@@ -1118,7 +1124,7 @@ private lemma z4DftMat_mem_unitaryGroup {d : ℕ} (hd : 1 ≤ d) (ε : Fin d →
     simp [hζ1, Finset.sum_const, hd_ne]
   · simp only [hb, ↓reduceIte]
     have hζ_pow : ζ ^ d = 1 := by
-      rw [← Complex.exp_nat_mul]
+      rw [← Complex.exp_natCast_mul]
       have hexp :
           (d : ℂ) * (((2 * Real.pi * ((b₂ : ℝ) - (b₁ : ℝ)) / (d : ℝ) : ℝ) : ℂ) * Complex.I) =
             (((b₂ : ℤ) - (b₁ : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
@@ -1172,7 +1178,7 @@ private lemma z4DftEnsemble_unit_bound {d : ℕ} (hd : 1 ≤ d) [Nonempty (Fin d
     (ξ : EuclideanSpace ℂ (Fin d)) (hξ : ‖ξ‖ = 1) :
     (Fintype.card (Fin d → Fin 4) : ℝ)⁻¹ * ∑ ε : Fin d → Fin 4,
       Finset.univ.sup' Finset.univ_nonempty
-        (fun b : Fin d ↦ ‖∑ r : Fin d, (z4DftEnsemble hd ε).1 r b * ξ r‖ ^ 2) ≤
+        (fun b : Fin d ↦ ‖∑ r : Fin d, (z4DftEnsemble hd ε).val r b * ξ r‖ ^ 2) ≤
       Real.sqrt (2 * (d : ℝ) - 1) / (d : ℝ) := by
   have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast hd
   have hd_pos : (0 : ℝ) < d := by linarith
@@ -1181,7 +1187,7 @@ private lemma z4DftEnsemble_unit_bound {d : ℕ} (hd : 1 ≤ d) [Nonempty (Fin d
     rw [hξ, one_pow] at h
     exact h.symm
   let f (ε : Fin d → Fin 4) (b : Fin d) : ℝ :=
-    ‖∑ r : Fin d, (z4DftEnsemble hd ε).1 r b * ξ r‖ ^ 2
+    ‖∑ r : Fin d, (z4DftEnsemble hd ε).val r b * ξ r‖ ^ 2
   let M (ε : Fin d → Fin 4) : ℝ := Finset.univ.sup' Finset.univ_nonempty (f ε)
   have hM_sq_le (ε : Fin d → Fin 4) : M ε ^ 2 ≤ ∑ b : Fin d, f ε b ^ 2 := by
     rcases Finset.exists_mem_eq_sup' Finset.univ_nonempty (f ε) with ⟨b₀, _, hb₀⟩
@@ -1195,14 +1201,14 @@ private lemma z4DftEnsemble_unit_bound {d : ℕ} (hd : 1 ≤ d) [Nonempty (Fin d
     have hfeq (ε : Fin d → Fin 4) :
         f ε b ^ 2 = ((d : ℝ) ^ 2)⁻¹ * ‖∑ r : Fin d, (Complex.I ^ (ε r : ℕ)) * z r‖ ^ 4 := by
       have hsum_eq :
-          ∑ r : Fin d, (z4DftEnsemble hd ε).1 r b * ξ r =
+          ∑ r : Fin d, (z4DftEnsemble hd ε).val r b * ξ r =
             ((Real.sqrt d)⁻¹ : ℂ) * ∑ r : Fin d, (Complex.I ^ (ε r : ℕ)) * z r := by
         simp only [z4DftEnsemble, z4DftMat, of_apply, z, Finset.mul_sum]
         exact Finset.sum_congr rfl fun r _ ↦ by ring
       have hnorm_d : ‖((Real.sqrt d : ℂ)⁻¹)‖ ^ 2 = (d : ℝ)⁻¹ := by
         rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _), inv_pow,
           Real.sq_sqrt hd_pos.le]
-      change (‖∑ r : Fin d, (z4DftEnsemble hd ε).1 r b * ξ r‖ ^ 2) ^ 2 = _
+      change (‖∑ r : Fin d, (z4DftEnsemble hd ε).val r b * ξ r‖ ^ 2) ^ 2 = _
       rw [hsum_eq, norm_mul, mul_pow, mul_pow, hnorm_d, inv_pow, ← pow_mul]
     have hz_norm (r : Fin d) : ‖z r‖ = ‖ξ r‖ := by
       simp [z, norm_dftPhase]

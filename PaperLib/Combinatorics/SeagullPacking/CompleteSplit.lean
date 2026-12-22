@@ -10,11 +10,11 @@ import PaperLib.Combinatorics.SimpleGraph.Degeneracy
 
 Foundational layer for seagull-packing and independence-two minor problems on `SimpleGraph`:
 
-1. **Complete split graphs (`\label{def:sp_complete_split}`)**: `SimpleGraph.completeSplitGraph`,
+1. **Complete split graphs**: `SimpleGraph.completeSplitGraph`,
    with `_def`, `@[simp, grind =] completeSplitGraph_adj`, `@[simp]` summand adjacency API, and
    decidable adjacency `SimpleGraph.instDecidableRelCompleteSplitGraphAdj`.
 2. **Spanning bridges, parameter monotonicity, star minors, and complete-join gluing
-   (`\label{prop:sp_complete_split_minors}`)**:
+**:
    - `SimpleGraph.completeBipartiteGraph_le_completeSplitGraph`,
      `SimpleGraph.completeSplitGraph_le_top`,
      `SimpleGraph.isMinor_completeBipartiteGraph_completeSplitGraph_min`.
@@ -25,13 +25,13 @@ Foundational layer for seagull-packing and independence-two minor problems on `S
    - `SimpleGraph.isMinor_completeSplitGraph_of_isCompleteBetween`,
      `SimpleGraph.isMinor_completeBipartiteGraph_of_isCompleteBetween`,
      `SimpleGraph.hasCliqueMinor_add_of_isCompleteBetween`.
-3. **Canonical open conjectures (`\label{def:sp_conjectures}`)**:
+3. **Canonical open conjectures**:
    `SimpleGraph.SeymourWoodallConjecture`, `SimpleGraph.IndepTwoHadwigerConjecture`, and
    `SimpleGraph.IndepTwoHalfOrderMinorConjecture`, each following the `RiemannHypothesis` pattern
    with `_def`, `_iff_fin`, universe-polymorphic `_iff`, and `.isMinor` / `.hasCliqueMinor`
    elimination theorems.
 4. **Conditional implications, small-order $n \le 6$ theorem, and sharpness witnesses
-   (`\label{prop:sp_small_order_and_sharpness}`)**:
+**:
    - `SimpleGraph.natCard_le_two_mul_toNat_chromaticNumber_of_indepNum_le_two`,
      `SimpleGraph.ceilDiv_two_le_toNat_chromaticNumber_of_indepNum_le_two`.
    - `SimpleGraph.HadwigerConjecture.seymourWoodallConjecture`,
@@ -70,6 +70,11 @@ Foundational layer for seagull-packing and independence-two minor problems on `S
   `SimpleGraph.not_hasCliqueMinor_bot_fin_three_two`, `SimpleGraph.indepNum_bot_fin_three`,
   `SimpleGraph.not_isMinor_completeSplitGraph_two_two_cycleGraph_five`,
   `SimpleGraph.cycleGraph_five_completeSplit_witness`.
+
+## References
+
+* Rong Chen, Zijian Deng, *Seymour and Woodall's conjecture holds for graphs with independence
+  number two*, arXiv:2406.02643 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -161,10 +166,10 @@ theorem isMinor_completeSplitGraph_of_le {m₁ n₁ m₂ n₂ : ℕ} (hm : m₁ 
     (hmn : m₁ + n₁ ≤ m₂ + n₂) :
     (completeSplitGraph m₁ n₁).IsMinor (completeSplitGraph m₂ n₂) := by
   let f : Fin m₁ ⊕ Fin n₁ → Fin m₂ ⊕ Fin n₂
-    | .inl i => .inl ⟨i.1, lt_of_lt_of_le i.2 hm⟩
+    | .inl i => .inl ⟨i.val, lt_of_lt_of_le i.isLt hm⟩
     | .inr j =>
-      if h : m₁ + j.1 < m₂ then .inl ⟨m₁ + j.1, h⟩
-      else .inr ⟨m₁ + j.1 - m₂, by omega⟩
+      if h : m₁ + j.val < m₂ then .inl ⟨m₁ + j.val, h⟩
+      else .inr ⟨m₁ + j.val - m₂, by omega⟩
   have hf : Function.Injective f := by
     rintro (i₁ | j₁) (i₂ | j₂) heq
     · simp only [f, Sum.inl.injEq, Fin.mk.injEq] at heq
@@ -246,20 +251,20 @@ theorem isMinor_completeSplitGraph_one_chromaticNumber_sub_one {V : Type*} [Fini
   obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hcard_le
   let f : Fin 1 ⊕ Fin (G.chromaticNumber.toNat - 1) → V
     | .inl _ => v
-    | .inr j => (e j).1
+    | .inr j => (e j).val
   have hf : Function.Injective f := by
     rintro (i₁ | j₁) (i₂ | j₂) heq
     · exact congrArg Sum.inl (Subsingleton.elim i₁ i₂)
-    · have hadj : G.Adj v (e j₂).1 := (mem_neighborFinset G v (e j₂).1).mp (e j₂).2
+    · have hadj : G.Adj v (e j₂).val := (mem_neighborFinset G v (e j₂).val).mp (e j₂).property
       exact absurd heq hadj.ne
-    · have hadj : G.Adj v (e j₁).1 := (mem_neighborFinset G v (e j₁).1).mp (e j₁).2
+    · have hadj : G.Adj v (e j₁).val := (mem_neighborFinset G v (e j₁).val).mp (e j₁).property
       exact absurd heq.symm hadj.ne
     · exact congrArg Sum.inr (e.injective (Subtype.ext heq))
   refine IsMinor.of_injective_of_adj hf fun x y hxy ↦ ?_
   rcases x with i₁ | j₁ <;> rcases y with i₂ | j₂
   · exact absurd (Subsingleton.elim i₁ i₂) (by simpa using hxy)
-  · exact (mem_neighborFinset G v (e j₂).1).mp (e j₂).2
-  · exact ((mem_neighborFinset G v (e j₁).1).mp (e j₁).2).symm
+  · exact (mem_neighborFinset G v (e j₂).val).mp (e j₂).property
+  · exact ((mem_neighborFinset G v (e j₁).val).mp (e j₁).property).symm
   · exact ((completeSplitGraph_adj_inr_inr _ _ j₁ j₂) hxy).elim
 
 private def completeJoinGraph {W₁ W₂ : Type*} (H₁ : SimpleGraph W₁) (H₂ : SimpleGraph W₂) :
@@ -274,12 +279,13 @@ private def completeJoinGraph {W₁ W₂ : Type*} (H₁ : SimpleGraph W₁) (H�
 
 private noncomputable def induceImageSubtypeIso {V : Type*} (G : SimpleGraph V) {A : Set V}
     (S : Set A) : (G.induce A).induce S ≃g G.induce (Subtype.val '' S) where
-  toFun x := ⟨x.1.1, ⟨x.1, x.2, rfl⟩⟩
+  toFun x := ⟨x.val.val, ⟨x.val, x.property, rfl⟩⟩
   invFun y :=
-    let a := y.2.choose
-    ⟨⟨y.1, y.2.choose_spec.2 ▸ a.2⟩, by
-      have heq : (⟨y.1, y.2.choose_spec.2 ▸ a.2⟩ : A) = a := Subtype.ext y.2.choose_spec.2.symm
-      exact heq.symm ▸ y.2.choose_spec.1⟩
+    let a := y.property.choose
+    ⟨⟨y.val, y.property.choose_spec.2 ▸ a.property⟩, by
+      have heq : (⟨y.val, y.property.choose_spec.2 ▸ a.property⟩ : A) = a :=
+          Subtype.ext y.property.choose_spec.2.symm
+      exact heq.symm ▸ y.property.choose_spec.1⟩
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext rfl
   map_rel_iff' := Iff.rfl
@@ -305,24 +311,24 @@ private lemma isMinor_completeJoinGraph_of_isCompleteBetween {V W₁ W₂ : Type
     · exact Set.disjoint_image_of_injective Subtype.val_injective
         (hB₁.disjoint fun h ↦ huv (congrArg Sum.inl h))
     · refine hdisj.mono ?_ ?_
-      · rintro _ ⟨a, _, rfl⟩; exact a.2
-      · rintro _ ⟨b, _, rfl⟩; exact b.2
+      · rintro _ ⟨a, _, rfl⟩; exact a.property
+      · rintro _ ⟨b, _, rfl⟩; exact b.property
     · refine hdisj.symm.mono ?_ ?_
-      · rintro _ ⟨b, _, rfl⟩; exact b.2
-      · rintro _ ⟨a, _, rfl⟩; exact a.2
+      · rintro _ ⟨b, _, rfl⟩; exact b.property
+      · rintro _ ⟨a, _, rfl⟩; exact a.property
     · exact Set.disjoint_image_of_injective Subtype.val_injective
         (hB₂.disjoint fun h ↦ huv (congrArg Sum.inr h))
   · rintro (u₁ | u₂) (v₁ | v₂) hadj
     · obtain ⟨x, hx, y, hy, hxy⟩ := hB₁.exists_adj hadj
-      exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hxy⟩
+      exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hxy⟩
     · obtain ⟨x, hx⟩ := hB₁.nonempty u₁
       obtain ⟨y, hy⟩ := hB₂.nonempty v₂
-      exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hcomp x.2 y.2⟩
+      exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hcomp x.property y.property⟩
     · obtain ⟨x, hx⟩ := hB₂.nonempty u₂
       obtain ⟨y, hy⟩ := hB₁.nonempty v₁
-      exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, (hcomp y.2 x.2).symm⟩
+      exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, (hcomp y.property x.property).symm⟩
     · obtain ⟨x, hx, y, hy, hxy⟩ := hB₂.exists_adj hadj
-      exact ⟨x.1, ⟨x, hx, rfl⟩, y.1, ⟨y, hy, rfl⟩, hxy⟩
+      exact ⟨x.val, ⟨x, hx, rfl⟩, y.val, ⟨y, hy, rfl⟩, hxy⟩
 
 /-- Complete-join gluing for complete split graph minors across completely joined disjoint vertex
 subsets `A` and `B`. -/
@@ -719,18 +725,18 @@ theorem hasCliqueMinor_half_of_indepNum_le_two_of_card_le_six {V : Type*} [Finit
       fin_cases k₁ <;> fin_cases k₂
       · exact hne rfl
       · rcases hx₁ with rfl; rcases hx₂ with hx₂
-        exact absurd (hinj (by simp) (by simp; omega) hx₂) (by decide)
+        exact absurd (hinj (by simp; omega) (by simp; omega) hx₂) (by decide)
       · rcases hx₁ with rfl; rcases hx₂ with ⟨i, hi2, hil, hxi⟩
-        have h0i : 0 = i := hinj (by simp) (by simp; omega) hxi
+        have h0i : 0 = i := hinj (by simp; omega) (by simp; omega) hxi
         omega
       · rcases hx₁ with rfl; rcases hx₂ with hx₂
-        exact absurd (hinj (by simp; omega) (by simp) hx₂) (by decide)
+        exact absurd (hinj (by simp; omega) (by simp; omega) hx₂) (by decide)
       · exact hne rfl
       · rcases hx₁ with rfl; rcases hx₂ with ⟨i, hi2, hil, hxi⟩
         have h1i : 1 = i := hinj (by simp; omega) (by simp; omega) hxi
         omega
       · rcases hx₁ with ⟨i, hi2, hil, rfl⟩; rcases hx₂ with hx₂
-        have hi0 : i = 0 := hinj (by simp; omega) (by simp) hx₂
+        have hi0 : i = 0 := hinj (by simp; omega) (by simp; omega) hx₂
         omega
       · rcases hx₁ with ⟨i, hi2, hil, rfl⟩; rcases hx₂ with hx₂
         have hi1 : i = 1 := hinj (by simp; omega) (by simp; omega) hx₂

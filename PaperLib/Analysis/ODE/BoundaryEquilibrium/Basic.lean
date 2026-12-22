@@ -70,6 +70,12 @@ normed, inner-product, and finite-dimensional Euclidean spaces:
   `ODE.IsBoundaryEquilibriumBifurcation.of_matrix`,
   `ODE.IsBoundaryEquilibriumBifurcation.of_matrix_hasFDerivAt`,
   `ODE.IsBoundaryEquilibriumBifurcation.isBoundaryEquilibrium`.
+
+## References
+
+* Bogna Jaszczak-Dyka, Łukasz Płociniczak, *A Unified Model for Blood and Lymph Flow with
+  Coupled Nonsmooth Biochemical Dynamics*, arXiv:2603.00779 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

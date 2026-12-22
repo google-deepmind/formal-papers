@@ -43,6 +43,12 @@ Develops the Miller–Mocanu Briot–Bouquet differential subordination theory o
 - Witnesses: `Complex.briotBouquetExpKernel_one_add`,
   `Complex.briotBouquetSolution_cayley_halfPlane`,
   `Complex.not_isSubordinate_briotBouquet_of_re_nonpos`.
+
+## References
+
+* Asena Cetinkaya, Sahsene Altinkaya, *Briot-Bouquet differential subordinations of analytic
+  functions involving the Mittag-Leffler function defined in Cardioid domain*, arXiv:2510.23560
+  (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -107,10 +113,6 @@ private lemma integral_cpow_sub_one_zero_one {s : ℂ} (hs : 0 < s.re) :
     simpa using intervalIntegrable_cpow_sub_one_mul hs (φ := fun _ ↦ 1) continuousOn_const
   simpa using
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_tendsto zero_lt_one hderiv hint h0 h1
-
-private lemma ofReal_mul_cpow_of_pos {x u : ℝ} (hx : 0 < x) (hu : 0 < u) (s : ℂ) :
-    (((x * u : ℝ) : ℂ)) ^ s = (x : ℂ) ^ s * (u : ℂ) ^ s := by
-  rw [ofReal_mul, mul_cpow_ofReal_nonneg hx.le hu.le]
 
 private lemma cpow_eq_mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) :
     x ^ s = x * x ^ (s - 1) := by
@@ -260,7 +262,7 @@ theorem briotBouquetSolution_ofReal_pos {η μ : ℂ} {h : ℂ → ℂ}
       rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc.symm]
       exact ae_restrict_mem measurableSet_Ioo
     filter_upwards [hae] with u hu
-    rw [ofReal_mul_cpow_of_pos hx0 hu.1, ofReal_mul, mul_comm (x : ℂ) (u : ℂ)]
+    rw [ofReal_mul, ofReal_mul_cpow hx0.le, mul_comm (x : ℂ) (u : ℂ)]
     have hexp_eq : Complex.exp (η * L (x : ℂ)) *
         Complex.exp (-η * (x : ℂ) * ∫ s in u..1, g ((s : ℂ) * (x : ℂ))) =
         Complex.exp (η * L ((u : ℂ) * (x : ℂ))) := by

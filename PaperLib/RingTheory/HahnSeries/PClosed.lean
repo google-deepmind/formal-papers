@@ -7,6 +7,7 @@ public import Mathlib.Algebra.Order.Group.PiLex
 public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.Algebra.Star.TensorProduct
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.RingTheory.TensorProduct.Finite
 public import TauCeti.RingTheory.HahnSeries.Map
 
 import Mathlib.Data.Rat.Lemmas
@@ -51,7 +52,7 @@ module establishes:
   `HahnSeries.not_exists_sub_eq_nsmul_lexLocalizedBasis`,
   `HahnSeries.isPClosed_hahnSeries_lexLocalizedGroup`
 - `HahnSeries.instStarRingHahnSeries`, `HahnSeries.orderTop_star`,
-  `HahnSeries.BaseChange.instAlgebra`, `HahnSeries.tensorProductAlgEquiv`,
+  `HahnSeries.isScalarTower_coefficientAlgebra`, `HahnSeries.tensorProductAlgEquiv`,
   `HahnSeries.tensorProductAlgEquiv_star`, `HahnSeries.tensorProductAlgEquiv_lTensor_star`,
   `HahnSeries.noZeroDivisors_tensorProduct`, `HahnSeries.divisionRingTensorProduct`,
   `HahnSeries.divisionRingOfFinite`, `HahnSeries.orderTop_tignolHermitian`,
@@ -147,10 +148,10 @@ theorem exists_mem_nested_balls_valuation {Γ K L Γ₀ α : Type*} [AddCommGrou
       v (algebraMap K⟦Γ⟧ L x) ≤ v (algebraMap K⟦Γ⟧ L y) ↔ y.orderTop ≤ x.orderTop := by
     intro x y
     by_cases hy : y = 0
-    · subst hy; simp only [map_zero, le_zero_iff, map_eq_zero, orderTop_zero, top_le_iff,
+    · subst hy; simp only [map_zero, nonpos_iff_eq_zero, map_eq_zero, orderTop_zero, top_le_iff,
         orderTop_eq_top]
     · have hvy : v (algebraMap K⟦Γ⟧ L y) ≠ 0 := by simp [hy]
-      rw [← div_le_one₀ (zero_lt_iff.mpr hvy), ← map_div₀, ← map_div₀, hv (x / y)]
+      rw [← div_le_one₀ (pos_iff_ne_zero.mpr hvy), ← map_div₀, ← map_div₀, hv (x / y)]
       by_cases hx : x = 0
       · subst hx; simp
       · have hxy : x / y ≠ 0 := div_ne_zero hx hy
@@ -293,7 +294,7 @@ private lemma exists_best_approx_of_isValuationOrthogonal [Algebra.IsAlgebraic K
         exact (horth_u (a - b) (y_of a - y_of b) (sub_mem (hy_mem a) (hy_mem b))).trans <| by
           rw [hdiff, max_comm]; exact v.map_sub _ _
       rw [Algebra.smul_def, map_mul] at hmul
-      refine ((le_div_iff₀ (zero_lt_iff.mpr hvu0)).mpr hmul).trans ?_
+      refine ((le_div_iff₀ (pos_iff_ne_zero.mpr hvu0)).mpr hmul).trans ?_
       rcases le_total (v (x - a • u - y_of a)) (v (x - b • u - y_of b)) with hle | hle
       · rw [max_eq_right hle]; exact le_max_right _ _
       · rw [max_eq_left hle]; exact le_max_left _ _
@@ -306,7 +307,7 @@ private lemma exists_best_approx_of_isValuationOrthogonal [Algebra.IsAlgebraic K
       fun z hz ↦ ?_⟩
     obtain ⟨a, y', hy', rfl⟩ := hW_decomp z hz
     have hstep : v ((a₀ - a) • u) ≤ v (x - a • u - y_of a) := by
-      rw [Algebra.smul_def, map_mul]; exact (le_div_iff₀ (zero_lt_iff.mpr hvu0)).mp (ha₀ a)
+      rw [Algebra.smul_def, map_mul]; exact (le_div_iff₀ (pos_iff_ne_zero.mpr hvu0)).mp (ha₀ a)
     have hre : x - a₀ • u - y_of a = (x - a • u - y_of a) - (a₀ - a) • u := by rw [sub_smul]; abel
     calc v (x - (a₀ • u + y_of a₀))
         = v (x - a₀ • u - y_of a₀) := by rw [sub_add_eq_sub_sub]
@@ -468,7 +469,7 @@ private lemma valuation_algebraMap_unit_eq_one [Algebra.IsAlgebraic K⟦Γ⟧ L]
   have h1 := (valuation_algebraicExtension_le_one_iff (Γ := Γ) (K := K) (L := L) x⁻¹).mpr
     ((mem_nonnegSubring_and_inv_mem_iff hx0).mpr hx).2
   rw [map_inv₀, map_inv₀] at h1
-  exact (inv_le_one₀ (zero_lt_iff.mpr (by simp [hx0]))).mp h1
+  exact (inv_le_one₀ (pos_iff_ne_zero.mpr (by simp [hx0]))).mp h1
 
 private lemma residue_fiber_finrank_eq [FiniteDimensional K⟦Γ⟧ L]
     [Algebra K (IsLocalRing.ResidueField
@@ -498,16 +499,16 @@ private lemma residue_fiber_finrank_eq [FiniteDimensional K⟦Γ⟧ L]
   have ht0 : t ≠ 0 := fun h0 ↦ u.ne_zero (ht_val.symm.trans (by simp [h0]))
   have hvt0 : v t ≠ 0 := by simp [v, ht0]
   let S := {i : Fin n // cosetOf i = QuotientGroup.mk u}
-  have hex_a : ∀ i : S, ∃ a : K⟦Γ⟧ˣ, v ((a : K⟦Γ⟧) • b i.1) = v t := fun i ↦ by
-    obtain ⟨a, ha⟩ := QuotientGroup.eq.mp i.2
-    have hval : v (algebraMap K⟦Γ⟧ L a) = (v (b i.1))⁻¹ * v t := by
+  have hex_a : ∀ i : S, ∃ a : K⟦Γ⟧ˣ, v ((a : K⟦Γ⟧) • b i.val) = v t := fun i ↦ by
+    obtain ⟨a, ha⟩ := QuotientGroup.eq.mp i.property
+    have hval : v (algebraMap K⟦Γ⟧ L a) = (v (b i.val))⁻¹ * v t := by
       simpa [ht_val, v] using congrArg Units.val ha
     exact ⟨a, by rw [Algebra.smul_def, map_mul, hval, mul_right_comm,
-      inv_mul_cancel₀ (by simp [v, b.ne_zero i.1]), one_mul]⟩
+      inv_mul_cancel₀ (by simp [v, b.ne_zero i.val]), one_mul]⟩
   choose a ha using hex_a
-  let e_ring : S → O_L := fun i ↦ ⟨t⁻¹ * ((a i : K⟦Γ⟧) • b i.1),
+  let e_ring : S → O_L := fun i ↦ ⟨t⁻¹ * ((a i : K⟦Γ⟧) • b i.val),
     (O_L.valuation_le_one_iff _).mp (by
-      change v (t⁻¹ * ((a i : K⟦Γ⟧) • b i.1)) ≤ 1
+      change v (t⁻¹ * ((a i : K⟦Γ⟧) • b i.val)) ≤ 1
       rw [map_mul, map_inv₀, ha i, inv_mul_cancel₀ hvt0])⟩
   let e_res : S → IsLocalRing.ResidueField O_L := fun i ↦ IsLocalRing.residue O_L (e_ring i)
   have hli : LinearIndependent K e_res := by
@@ -520,26 +521,27 @@ private lemma residue_fiber_finrank_eq [FiniteDimensional K⟦Γ⟧ L]
     rw [IsLocalRing.residue_eq_zero_iff, O_L.valuation_lt_one_iff] at hsum_res
     have hcoe_sum : ((∑ j : S, ⟨algebraMap K⟦Γ⟧ L (C (r j)),
         algebraMap_C_mem_algebraicExtension (r j)⟩ * e_ring j : O_L) : L) =
-        t⁻¹ * ∑ j : S, (C (r j) * (a j : K⟦Γ⟧)) • b j.1 := by
+        t⁻¹ * ∑ j : S, (C (r j) * (a j : K⟦Γ⟧)) • b j.val := by
       rw [AddSubmonoidClass.coe_finsetSum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      change algebraMap K⟦Γ⟧ L (C (r j)) * (t⁻¹ * ((a j : K⟦Γ⟧) • b j.1)) = _
+      change algebraMap K⟦Γ⟧ L (C (r j)) * (t⁻¹ * ((a j : K⟦Γ⟧) • b j.val)) = _
       rw [mul_smul, Algebra.smul_def, Algebra.smul_def]; ring
     rw [hcoe_sum, map_mul, map_inv₀] at hsum_res
-    have hlt_t : v (∑ j : S, (C (r j) * (a j : K⟦Γ⟧)) • b j.1) < v t := by
-      have hmul := mul_lt_mul_of_pos_left hsum_res (zero_lt_iff.mpr hvt0)
+    have hlt_t : v (∑ j : S, (C (r j) * (a j : K⟦Γ⟧)) • b j.val) < v t := by
+      have hmul := mul_lt_mul_of_pos_left hsum_res (pos_iff_ne_zero.mpr hvt0)
       rwa [← mul_assoc, mul_inv_cancel₀ hvt0, one_mul, mul_one] at hmul
     let c : Fin n → K⟦Γ⟧ := fun j ↦
       if hj : cosetOf j = QuotientGroup.mk u then C (r ⟨j, hj⟩) * (a ⟨j, hj⟩ : K⟦Γ⟧) else 0
-    have hsum_full : ∑ j : Fin n, c j • b j = ∑ j : S, (C (r j) * (a j : K⟦Γ⟧)) • b j.1 := by
+    have hsum_full : ∑ j : Fin n, c j • b j = ∑ j : S, (C (r j) * (a j : K⟦Γ⟧)) • b j.val := by
       rw [← Finset.sum_filter_of_ne (p := fun j : Fin n ↦ cosetOf j = QuotientGroup.mk u)]
-      · exact Finset.sum_bij' (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩) (fun j _ ↦ j.1)
-          (fun _ _ ↦ Finset.mem_univ _) (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.2⟩)
+      · exact Finset.sum_bij' (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩) (fun j _ ↦ j.val)
+          (fun _ _ ↦ Finset.mem_univ _)
+              (fun j _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, j.property⟩)
           (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (fun j hj ↦ by simp [c, (Finset.mem_filter.mp hj).2])
       · intro j _ hne_j; by_contra hnot; exact hne_j (by simp [c, hnot])
-    have hle_i : v ((C (r i) * (a i : K⟦Γ⟧)) • b i.1) < v t := by
-      have h1 := hb c i.1
-      rw [hsum_full, show c i.1 = C (r i) * (a i : K⟦Γ⟧) by simp [c, i.2]] at h1
+    have hle_i : v ((C (r i) * (a i : K⟦Γ⟧)) • b i.val) < v t := by
+      have h1 := hb c i.val
+      rw [hsum_full, show c i.val = C (r i) * (a i : K⟦Γ⟧) by simp [c, i.property]] at h1
       exact h1.trans_lt hlt_t
     rw [mul_smul, Algebra.smul_def, map_mul, ha i] at hle_i
     by_contra hri
@@ -553,7 +555,8 @@ private lemma residue_fiber_finrank_eq [FiniteDimensional K⟦Γ⟧ L]
     have htz : ∑ j : Fin n, c j • b j = t * (z : L) := b.sum_repr (t * (z : L))
     have hle_t : ∀ j : Fin n, v (c j • b j) ≤ v t := fun j ↦
       (htz ▸ hb c j).trans (by
-        rw [map_mul]; exact mul_le_of_le_one_right zero_le ((O_L.valuation_le_one_iff _).mpr z.2))
+        rw [map_mul]; exact mul_le_of_le_one_right zero_le
+            ((O_L.valuation_le_one_iff _).mpr z.property))
     have hlt_out : ∀ j : Fin n, cosetOf j ≠ QuotientGroup.mk u → v (c j • b j) < v t := fun j hj ↦
       lt_of_le_of_ne (hle_t j) fun heq ↦ hj <| by
         have hcj0 : c j ≠ 0 := fun h0 ↦ hvt0 (heq.symm.trans (by simp [h0]))
@@ -561,16 +564,16 @@ private lemma residue_fiber_finrank_eq [FiniteDimensional K⟦Γ⟧ L]
         change v (algebraMap K⟦Γ⟧ L (c j)) = (v (b j))⁻¹ * (u : O_L.ValueGroup)
         rw [← ht_val, ← heq, Algebra.smul_def, map_mul, mul_comm (v (b j))⁻¹,
           mul_inv_cancel_right₀ (by simp [v, b.ne_zero j])]
-    have hdiv_nonneg : ∀ i : S, 0 ≤ (c i.1 / (a i : K⟦Γ⟧)).orderTop := fun i ↦ by
+    have hdiv_nonneg : ∀ i : S, 0 ≤ (c i.val / (a i : K⟦Γ⟧)).orderTop := fun i ↦ by
       rw [← valuation_algebraicExtension_le_one_iff (Γ := Γ) (K := K) (L := L), map_div₀, map_div₀]
       refine div_le_one_of_le₀ ?_ zero_le
-      have h1 : v (algebraMap K⟦Γ⟧ L (c i.1)) * v (b i.1) ≤
-          v (algebraMap K⟦Γ⟧ L (a i : K⟦Γ⟧)) * v (b i.1) := by
-        have h2 := hle_t i.1
+      have h1 : v (algebraMap K⟦Γ⟧ L (c i.val)) * v (b i.val) ≤
+          v (algebraMap K⟦Γ⟧ L (a i : K⟦Γ⟧)) * v (b i.val) := by
+        have h2 := hle_t i.val
         rw [← ha i, Algebra.smul_def, Algebra.smul_def, map_mul, map_mul] at h2
         exact h2
-      exact le_of_mul_le_mul_right h1 (zero_lt_iff.mpr (by simp [v, b.ne_zero i.1]))
-    let r_series : S → K⟦Γ⟧ := fun i ↦ c i.1 / (a i : K⟦Γ⟧)
+      exact le_of_mul_le_mul_right h1 (pos_iff_ne_zero.mpr (by simp [v, b.ne_zero i.val]))
+    let r_series : S → K⟦Γ⟧ := fun i ↦ c i.val / (a i : K⟦Γ⟧)
     let r_ring : S → O_L := fun i ↦ ⟨algebraMap K⟦Γ⟧ L (r_series i),
       (O_L.valuation_le_one_iff _).mp
         ((valuation_algebraicExtension_le_one_iff (Γ := Γ) (K := K) (L := L) _).mpr
@@ -580,11 +583,11 @@ private lemma residue_fiber_finrank_eq [FiniteDimensional K⟦Γ⟧ L]
           t⁻¹ * ∑ j ∈ Finset.univ.filter (fun j : Fin n ↦ cosetOf j = QuotientGroup.mk u),
             c j • b j := by
         rw [Finset.mul_sum]
-        refine Finset.sum_bij' (fun i _ ↦ i.1) (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
-          (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.2⟩)
+        refine Finset.sum_bij' (fun i _ ↦ i.val) (fun j hj ↦ ⟨j, (Finset.mem_filter.mp hj).2⟩)
+          (fun i _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, i.property⟩)
           (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) fun i _ ↦ ?_
-        change algebraMap K⟦Γ⟧ L (c i.1 / (a i : K⟦Γ⟧)) * (t⁻¹ * ((a i : K⟦Γ⟧) • b i.1)) =
-          t⁻¹ * (c i.1 • b i.1)
+        change algebraMap K⟦Γ⟧ L (c i.val / (a i : K⟦Γ⟧)) * (t⁻¹ * ((a i : K⟦Γ⟧) • b i.val)) =
+          t⁻¹ * (c i.val • b i.val)
         rw [Algebra.smul_def, Algebra.smul_def, map_div₀]
         have ha0 : algebraMap K⟦Γ⟧ L (a i : K⟦Γ⟧) ≠ 0 := by simp
         field_simp [ha0]
@@ -600,7 +603,7 @@ private lemma residue_fiber_finrank_eq [FiniteDimensional K⟦Γ⟧ L]
       have hsum_lt : v (∑ j ∈ Finset.univ.filter
           (fun j : Fin n ↦ ¬ cosetOf j = QuotientGroup.mk u), c j • b j) < v t :=
         Valuation.map_sum_lt v hvt0 fun j hj ↦ hlt_out j (Finset.mem_filter.mp hj).2
-      have hmul := mul_lt_mul_of_pos_left hsum_lt (inv_pos.mpr (zero_lt_iff.mpr hvt0))
+      have hmul := mul_lt_mul_of_pos_left hsum_lt (inv_pos.mpr (pos_iff_ne_zero.mpr hvt0))
       rwa [inv_mul_cancel₀ hvt0] at hmul
     have hres_eq : IsLocalRing.residue O_L z = ∑ i : S, (r_series i).coeff 0 • e_res i := by
       rw [← sub_eq_zero]
@@ -797,7 +800,7 @@ theorem exists_nsmul_eq_primeLocalizedRat {p : ℕ} [hp : Fact p.Prime] {n : ℕ
   have hmem : (g : ℚ) * (n : ℚ)⁻¹ ∈ PrimeLocalizedRat p := by
     rw [mem_primeLocalizedRat_iff]
     refine Nat.Coprime.of_dvd_left (Rat.mul_den_dvd (g : ℚ) (n : ℚ)⁻¹) ?_
-    rw [hinv_den]; exact g.2.mul_left hn
+    rw [hinv_den]; exact g.property.mul_left hn
   refine ⟨⟨(g : ℚ) * (n : ℚ)⁻¹, hmem⟩, Subtype.ext ?_⟩
   change (n : ℚ) * ((g : ℚ) * (n : ℚ)⁻¹) = (g : ℚ)
   rw [mul_left_comm, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn0), mul_one]
@@ -810,7 +813,7 @@ theorem not_exists_nsmul_eq_one_primeLocalizedRat {p : ℕ} [hp : Fact p.Prime] 
   have hden : (g : ℚ).den = p := by
     rw [eq_inv_of_mul_eq_one_right hq, Rat.den_inv_of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero)]
     simp
-  have hg2 : (g : ℚ).den.Coprime p := g.2
+  have hg2 : (g : ℚ).den.Coprime p := g.property
   rw [hden, Nat.coprime_self] at hg2
   exact hp.out.ne_one hg2
 
@@ -945,37 +948,16 @@ end StarStructure
 
 section BaseChange
 
-namespace BaseChange
-
-variable {Γ K D : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelAddMonoid Γ]
-  [CommSemiring K] [Semiring D] [Algebra K D]
-
-/-- `mapRingHom (algebraMap K D) f` is central in `D⟦Γ⟧`. -/
-theorem mapRingHom_algebraMap_commutes (f : K⟦Γ⟧) (y : D⟦Γ⟧) :
-    mapRingHom (algebraMap K D) f * y = y * mapRingHom (algebraMap K D) f := by
-  ext g; simp only [coeff_mul, coeff_mapRingHom]
-  refine Finset.sum_equiv (Equiv.prodComm Γ Γ)
-    (fun ij ↦ by simp [Finset.mem_antidiagonal, add_comm]; tauto)
-    (fun ij _ ↦ Algebra.commutes (f.coeff ij.1) (y.coeff ij.2))
-
-/-- Scoped `K⟦Γ⟧`-algebra structure on `D⟦Γ⟧` via `mapRingHom (algebraMap K D)`. -/
-noncomputable scoped instance instAlgebra : Algebra K⟦Γ⟧ D⟦Γ⟧ :=
-  RingHom.toAlgebra' (mapRingHom (algebraMap K D)) mapRingHom_algebraMap_commutes
-
-/-- Evaluation of `algebraMap K⟦Γ⟧ D⟦Γ⟧` under `BaseChange.instAlgebra`. -/
-@[simp, grind =]
-theorem algebraMap_apply (f : K⟦Γ⟧) :
-    algebraMap K⟦Γ⟧ D⟦Γ⟧ f = mapRingHom (algebraMap K D) f := rfl
-
-scoped instance instIsScalarTower : IsScalarTower K K⟦Γ⟧ D⟦Γ⟧ :=
-  IsScalarTower.of_algebraMap_eq fun k ↦ by
-    ext g
-    simp only [BaseChange.algebraMap_apply, coeff_mapRingHom, HahnSeries.algebraMap_apply, C_apply]
-    by_cases hg : g = 0 <;> simp [hg]
-
-end BaseChange
-
-open scoped BaseChange
+/-- `K`, `K⟦Γ⟧`, and `D⟦Γ⟧` form a scalar tower under `HahnSeries.coefficientAlgebra`. -/
+theorem isScalarTower_coefficientAlgebra {Γ K D : Type*} [AddCommMonoid Γ] [PartialOrder Γ]
+    [IsOrderedCancelAddMonoid Γ] [CommSemiring K] [Semiring D] [Algebra K D] :
+    letI := coefficientAlgebra Γ K D
+    IsScalarTower K K⟦Γ⟧ D⟦Γ⟧ := by
+  let := coefficientAlgebra Γ K D
+  refine IsScalarTower.of_algebraMap_eq fun k ↦ ?_
+  ext g
+  simp only [algebraMap_coefficientAlgebra, coeff_mapRingHom, HahnSeries.algebraMap_apply, C_apply]
+  by_cases hg : g = 0 <;> simp [hg]
 
 section TensorProductEquiv
 
@@ -984,10 +966,14 @@ variable {Γ K D : Type*} [AddCommMonoid Γ] [PartialOrder Γ] [IsOrderedCancelA
 
 variable (Γ K D) in
 /-- The canonical `K⟦Γ⟧`-algebra homomorphism `K⟦Γ⟧ ⊗[K] D →ₐ[K⟦Γ⟧] D⟦Γ⟧`. -/
-noncomputable def tensorProductAlgHom : K⟦Γ⟧ ⊗[K] D →ₐ[K⟦Γ⟧] D⟦Γ⟧ :=
+noncomputable def tensorProductAlgHom :
+    letI := coefficientAlgebra Γ K D
+    K⟦Γ⟧ ⊗[K] D →ₐ[K⟦Γ⟧] D⟦Γ⟧ :=
+  letI := coefficientAlgebra Γ K D
+  letI := isScalarTower_coefficientAlgebra (Γ := Γ) (K := K) (D := D)
   Algebra.TensorProduct.lift (Algebra.ofId K⟦Γ⟧ D⟦Γ⟧)
     { toRingHom := C, commutes' := fun _ ↦ rfl }
-    (fun f d ↦ BaseChange.mapRingHom_algebraMap_commutes f (C d))
+    (fun f d ↦ Algebra.commutes f (C d))
 
 /-- Evaluation of `tensorProductAlgHom Γ K D` on pure tensors. -/
 @[simp, grind =]
@@ -1019,7 +1005,7 @@ theorem tensorProductAlgHom_bijective : Function.Bijective (tensorProductAlgHom 
         fun i ↦ by
           ext g
           simp only [coord, coeff_tensorProductAlgHom_tmul, coeff_smul, smul_eq_mul, map_smul,
-            Finsupp.smul_apply, mul_comm]
+            smul_apply, mul_comm]
       simp only [invFun, hcoord]
       calc ∑ i, (b.repr d i • f) ⊗ₜ[K] b i
           = ∑ i, f ⊗ₜ[K] (b.repr d i • b i) :=
@@ -1032,7 +1018,10 @@ theorem tensorProductAlgHom_bijective : Function.Bijective (tensorProductAlgHom 
 variable (Γ K D) in
 /-- **Canonical base-change isomorphism `K⟦Γ⟧ ⊗[K] D ≃ₐ[K⟦Γ⟧] D⟦Γ⟧`** for finite-dimensional
 `D / K`. -/
-noncomputable def tensorProductAlgEquiv : K⟦Γ⟧ ⊗[K] D ≃ₐ[K⟦Γ⟧] D⟦Γ⟧ :=
+noncomputable def tensorProductAlgEquiv :
+    letI := coefficientAlgebra Γ K D
+    K⟦Γ⟧ ⊗[K] D ≃ₐ[K⟦Γ⟧] D⟦Γ⟧ :=
+  letI := coefficientAlgebra Γ K D
   AlgEquiv.ofBijective (tensorProductAlgHom Γ K D) (tensorProductAlgHom_bijective (Γ := Γ))
 
 /-- Evaluation of `tensorProductAlgEquiv Γ K D` on pure tensors. -/
@@ -1079,36 +1068,18 @@ variable {Γ K D : Type*} [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid
 zero divisors. -/
 theorem noZeroDivisors_tensorProduct [NoZeroDivisors D] : NoZeroDivisors (K⟦Γ⟧ ⊗[K] D) where
   eq_zero_or_eq_zero_of_mul_eq_zero {x y} hxy := by
-    let e := tensorProductAlgEquiv Γ K D
-    have hmul : e x * e y = 0 := by rw [← map_mul, hxy, map_zero]
+    let := coefficientAlgebra Γ K D
+    let f := tensorProductAlgHom Γ K D
+    have hf_mul : ∀ a b, f (a * b) = f a * f b := f.map_mul'
+    have hf_zero : f 0 = 0 := f.map_zero'
+    have hmul : f x * f y = 0 := by rw [← hf_mul, hxy, hf_zero]
     rcases mul_eq_zero.mp hmul with hx | hy
-    · exact Or.inl (e.injective (hx.trans (map_zero e).symm))
-    · exact Or.inr (e.injective (hy.trans (map_zero e).symm))
+    · exact Or.inl ((tensorProductAlgHom_bijective (Γ := Γ)).injective (hx.trans hf_zero.symm))
+    · exact Or.inr ((tensorProductAlgHom_bijective (Γ := Γ)).injective (hy.trans hf_zero.symm))
 
 end NoZeroDivisorsTensorProduct
 
 section DivisionRingFromFinite
-
-/-- Any finite-dimensional nontrivial algebra with no zero divisors over a field is a division
-ring. -/
-@[instance_reducible]
-noncomputable def divisionRingOfFiniteNoZeroDivisors {F A : Type*} [Field F] [Ring A]
-    [Nontrivial A] [NoZeroDivisors A] [Algebra F A] [Module.Finite F A] : DivisionRing A := by
-  classical
-  have hex_inv : ∀ a : A, a ≠ 0 → ∃ b : A, a * b = 1 := fun a ha ↦ by
-    have hl_inj : Function.Injective (LinearMap.mulLeft F a) := fun x y hxy ↦
-      sub_eq_zero.mp ((mul_eq_zero.mp (by rw [mul_sub, sub_eq_zero]; exact hxy)).resolve_left ha)
-    exact LinearMap.injective_iff_surjective.mp hl_inj 1
-  let invFun : A → A := fun a ↦ if h : a = 0 then 0 else (hex_inv a h).choose
-  exact
-    { (inferInstance : Ring A) with
-      inv := invFun
-      exists_pair_ne := exists_pair_ne A
-      inv_zero := by simp [invFun]
-      mul_inv_cancel := fun a ha ↦ by
-        simp only [invFun, ha, ↓reduceDIte]; exact (hex_inv a ha).choose_spec
-      nnqsmul := _
-      qsmul := _ }
 
 variable (Γ K D : Type*) [AddCommGroup Γ] [LinearOrder Γ] [IsOrderedAddMonoid Γ]
   [Field K] [DivisionRing D] [Algebra K D] [Module.Finite K D]
@@ -1118,14 +1089,18 @@ ring. -/
 @[instance_reducible]
 noncomputable def divisionRingTensorProduct : DivisionRing (K⟦Γ⟧ ⊗[K] D) := by
   have : NoZeroDivisors (K⟦Γ⟧ ⊗[K] D) := noZeroDivisors_tensorProduct (Γ := Γ) (K := K) (D := D)
-  have : Nontrivial (K⟦Γ⟧ ⊗[K] D) := (tensorProductAlgEquiv Γ K D).toEquiv.nontrivial
-  exact divisionRingOfFiniteNoZeroDivisors (F := K⟦Γ⟧)
+  have : Nontrivial (K⟦Γ⟧ ⊗[K] D) := by
+    let := coefficientAlgebra Γ K D
+    exact (tensorProductAlgEquiv Γ K D).toEquiv.nontrivial
+  have : IsDomain (K⟦Γ⟧ ⊗[K] D) := NoZeroDivisors.to_isDomain _
+  exact divisionRingOfFiniteDimensional K⟦Γ⟧ (K⟦Γ⟧ ⊗[K] D)
 
 /-- If `D` is a finite-dimensional division algebra over `K`, then `D⟦Γ⟧` is a division ring. -/
 @[instance_reducible]
 noncomputable def divisionRingOfFinite : DivisionRing D⟦Γ⟧ := by
+  letI := coefficientAlgebra Γ K D
   have : Module.Finite K⟦Γ⟧ D⟦Γ⟧ := Module.Finite.equiv (tensorProductAlgEquiv Γ K D).toLinearEquiv
-  exact divisionRingOfFiniteNoZeroDivisors (F := K⟦Γ⟧)
+  exact divisionRingOfFiniteDimensional K⟦Γ⟧ D⟦Γ⟧
 
 end DivisionRingFromFinite
 
@@ -1200,7 +1175,6 @@ theorem tignolHermitian_anisotropic_lexLocalizedGroup {n k : ℕ} (hk : k ≤ n)
       hij (Fin.castLE_injective hk heq))
     hsum i
 
-open scoped BaseChange in
 /-- **Tignol's anisotropy theorem on `K⟦Γ⟧ ⊗[K] D`.** Transfer of `tignolHermitian_anisotropic`
 across `tensorProductAlgEquiv Γ K D`. -/
 theorem tignolHermitian_anisotropic_tensorProduct {K : Type*} [Field K] [StarRing K]
@@ -1208,14 +1182,24 @@ theorem tignolHermitian_anisotropic_tensorProduct {K : Type*} [Field K] [StarRin
     (hε : ∀ i j, i ≠ j → ¬ ∃ g : Γ, ε i - ε j = 2 • g) {a : ι → K⟦Γ⟧ ⊗[K] D}
     (hsum : ∑ i, star (a i) * (single (ε i) (1 : K) ⊗ₜ[K] (1 : D)) * a i = 0) (i : ι) :
     a i = 0 := by
-  let e := tensorProductAlgEquiv Γ K D
-  have he_single : ∀ j : ι, e (single (ε j) (1 : K) ⊗ₜ[K] (1 : D)) = single (ε j) (1 : D) := by
-    intro j; ext g; rw [coeff_tensorProductAlgEquiv_tmul]; by_cases hg : g = ε j <;> simp [hg]
-  have hsum' : ∑ j, star (e (a j)) * single (ε j) (1 : D) * e (a j) = 0 := by
-    have hmap := congrArg e hsum; rw [map_sum, map_zero] at hmap
+  let := coefficientAlgebra Γ K D
+  let f := tensorProductAlgHom Γ K D
+  have hf_mul : ∀ x y, f (x * y) = f x * f y := f.map_mul'
+  have hf_zero : f 0 = 0 := f.map_zero'
+  let fAdd : (K⟦Γ⟧ ⊗[K] D) →+ D⟦Γ⟧ := ⟨⟨f, hf_zero⟩, f.map_add'⟩
+  have he_single : ∀ j : ι, f (single (ε j) (1 : K) ⊗ₜ[K] (1 : D)) = single (ε j) (1 : D) := by
+    intro j; ext g; rw [coeff_tensorProductAlgHom_tmul]; by_cases hg : g = ε j <;> simp [hg]
+  have hsum' : ∑ j, star (f (a j)) * single (ε j) (1 : D) * f (a j) = 0 := by
+    have hmap : fAdd (∑ j, star (a j) * (single (ε j) (1 : K) ⊗ₜ[K] (1 : D)) * a j) = 0 :=
+      (congrArg fAdd hsum).trans hf_zero
+    rw [map_sum] at hmap
     refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans hmap
-    rw [map_mul, map_mul, tensorProductAlgEquiv_star, he_single]
-  exact e.injective ((tignolHermitian_anisotropic hε hsum' i).trans (map_zero e).symm)
+    change star (f (a j)) * single (ε j) (1 : D) * f (a j) =
+      f (star (a j) * (single (ε j) (1 : K) ⊗ₜ[K] (1 : D)) * a j)
+    rw [hf_mul, hf_mul, show f (star (a j)) = star (f (a j)) from
+      tensorProductAlgEquiv_star (a j), he_single]
+  exact (tensorProductAlgHom_bijective (Γ := Γ)).injective
+    ((tignolHermitian_anisotropic hε hsum' i).trans hf_zero.symm)
 
 end TignolAnisotropy
 

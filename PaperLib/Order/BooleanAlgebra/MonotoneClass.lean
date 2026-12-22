@@ -59,6 +59,11 @@ witnesses separating intrinsic from ambient $\sigma$-completeness via free ultra
   `BooleanAlgebra.coe_cSup_hyperfilterOptionSubalgebra_ne_cSup`,
   `BooleanAlgebra.not_isMonotoneClass_univ_finiteCofiniteNat`,
   `BooleanAlgebra.exists_nontrivial_monotoneClass_finiteCofiniteNat`: domain & sharpness witnesses.
+
+## References
+
+* Jonathan M. Keith, Greg Markowsky, *Binary sequences with a Ces\`aro limit*, arXiv:2107.01020
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -133,7 +138,7 @@ induced Boolean algebra structure, without assuming `IsSigmaComplete B`. -/
 theorem IsSigmaCompleteSubalgebra.isSigmaComplete {S : BooleanSubalgebra B}
     (hS : IsSigmaCompleteSubalgebra S) : IsSigmaComplete S where
   exists_isLUB_of_countable C hC := by
-    have hsub : Subtype.val '' C ⊆ (S : Set B) := by rintro _ ⟨u, _, rfl⟩; exact u.2
+    have hsub : Subtype.val '' C ⊆ (S : Set B) := by rintro _ ⟨u, _, rfl⟩; exact u.property
     obtain ⟨a, haS, ha⟩ := hS.exists_isLUB_of_countable (Subtype.val '' C) hsub (hC.image _)
     exact ⟨⟨a, haS⟩, IsLUB.of_image Subtype.coe_le_coe ha⟩
 
@@ -143,7 +148,7 @@ theorem IsSigmaCompleteSubalgebra.isLUB_coe_cSup {S : BooleanSubalgebra B} [IsSi
     (hS : IsSigmaCompleteSubalgebra S) {ι : Type*} [Countable ι] (f : ι → S) :
     IsLUB (Set.range (fun i ↦ (f i : B))) ((cSup f : S) : B) := by
   have hsub : Set.range (fun i ↦ (f i : B)) ⊆ (S : Set B) :=
-    Set.range_subset_iff.mpr fun i ↦ (f i).2
+    Set.range_subset_iff.mpr fun i ↦ (f i).property
   obtain ⟨a, haS, ha⟩ :=
     hS.exists_isLUB_of_countable _ hsub (Set.countable_range (fun i ↦ (f i : B)))
   have himg : Subtype.val '' Set.range f = Set.range (fun i ↦ (f i : B)) :=
@@ -419,7 +424,7 @@ theorem isSigmaCompleteSubalgebra_iff_lub_of_monotone {S : BooleanSubalgebra B} 
 /-- Order isomorphisms preserve and reflect ambient $\sigma$-complete subalgebras. -/
 theorem isSigmaCompleteSubalgebra_map_orderIso_iff {A : Type*} [BooleanAlgebra A] (e : A ≃o B)
     {S : BooleanSubalgebra A} :
-    IsSigmaCompleteSubalgebra (S.map (e : BoundedLatticeHom A B)) ↔
+    IsSigmaCompleteSubalgebra (S.map e.toBoundedLatticeHom) ↔
       IsSigmaCompleteSubalgebra S := by
   rw [isSigmaCompleteSubalgebra_iff_isMonotoneClass,
     isSigmaCompleteSubalgebra_iff_isMonotoneClass, BooleanSubalgebra.coe_map]
@@ -842,10 +847,10 @@ section Witnesses
 /-- The finite–cofinite subsets of `ℕ` packaged as a `BooleanSubalgebra` of `Set ℕ`. -/
 def finiteCofiniteSubalgebra : BooleanSubalgebra (Set ℕ) where
   carrier := {S : Set ℕ | S.Finite ∨ Sᶜ.Finite}
-  supClosed' A hA B hB := (FiniteCofiniteNat.mk A hA ⊔ FiniteCofiniteNat.mk B hB).2
-  infClosed' A hA B hB := (FiniteCofiniteNat.mk A hA ⊓ FiniteCofiniteNat.mk B hB).2
-  compl_mem' {A} hA := (FiniteCofiniteNat.mk A hA)ᶜ.2
-  bot_mem' := (⊥ : FiniteCofiniteNat).2
+  supClosed' A hA B hB := (FiniteCofiniteNat.mk A hA ⊔ FiniteCofiniteNat.mk B hB).property
+  infClosed' A hA B hB := (FiniteCofiniteNat.mk A hA ⊓ FiniteCofiniteNat.mk B hB).property
+  compl_mem' {A} hA := (FiniteCofiniteNat.mk A hA)ᶜ.property
+  bot_mem' := (⊥ : FiniteCofiniteNat).property
 
 @[simp, grind =] theorem mem_finiteCofiniteSubalgebra {S : Set ℕ} :
     S ∈ finiteCofiniteSubalgebra ↔ S.Finite ∨ Sᶜ.Finite := Iff.rfl
@@ -904,14 +909,15 @@ def ultrafilterOptionSubalgebraOrderIso {α : Type*} (U : Ultrafilter α) :
   invFun S := ⟨{x : Option α | Option.casesOn x (S ∈ U) (· ∈ S)},
     mem_ultrafilterOptionSubalgebra.mpr Iff.rfl⟩
   left_inv A := Subtype.ext <| Set.ext fun x ↦ by
-    cases x with | none => exact (mem_ultrafilterOptionSubalgebra.mp A.2).symm | some _ => rfl
+    cases x with | none => exact
+        (mem_ultrafilterOptionSubalgebra.mp A.property).symm | some _ => rfl
   right_inv _ := Set.ext fun _ ↦ Iff.rfl
   map_rel_iff' {A B} := by
     refine ⟨fun h x hx ↦ ?_, fun h _ ha ↦ h ha⟩
     cases x with
     | none =>
-      exact (mem_ultrafilterOptionSubalgebra.mp B.2).mpr
-        (Filter.mem_of_superset ((mem_ultrafilterOptionSubalgebra.mp A.2).mp hx) h)
+      exact (mem_ultrafilterOptionSubalgebra.mp B.property).mpr
+        (Filter.mem_of_superset ((mem_ultrafilterOptionSubalgebra.mp A.property).mp hx) h)
     | some _ => exact h hx
 
 @[simp, grind =] theorem ultrafilterOptionSubalgebraOrderIso_apply {α : Type*} (U : Ultrafilter α)
@@ -990,7 +996,7 @@ theorem coe_cSup_hyperfilterOptionSubalgebra_ne_cSup :
     have hall' : {n : ℕ | some n ∈ ((cSup g : hyperfilterOptionSubalgebra) : Set (Option ℕ))} =
         Set.univ := Set.eq_univ_iff_forall.mpr hall
     have hm : ((cSup g : hyperfilterOptionSubalgebra) : Set (Option ℕ)) ∈
-        ultrafilterOptionSubalgebra (Filter.hyperfilter ℕ) := (cSup g).2
+        ultrafilterOptionSubalgebra (Filter.hyperfilter ℕ) := (cSup g).property
     rw [mem_ultrafilterOptionSubalgebra, hall'] at hm
     refine Set.eq_univ_iff_forall.mpr fun x ↦ ?_
     cases x with | none => exact hm.mpr Filter.univ_mem | some k => exact hall k

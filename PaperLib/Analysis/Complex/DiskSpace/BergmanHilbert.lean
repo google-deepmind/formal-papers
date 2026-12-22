@@ -8,6 +8,7 @@ module
 public import PaperLib.Analysis.Complex.DiskSpace.BergmanProjection
 public import Mathlib.Analysis.InnerProductSpace.Reproducing
 
+import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Connected
 
 /-!
@@ -54,6 +55,11 @@ open-set restriction reproducing kernel Hilbert space `Complex.DiskBergmanSpace.
   `Complex.DiskBergmanSpace.linearIndependent_kerFun_restrictedBergman`:
   vanishing subspace $I(U)$, open-set restriction RKHS $A^2(\mathbb{D})|_U$, unitary restriction
   operators, and explicit restricted kernel formulas.
+
+## References
+
+* Kenta Kojin, Shuhei Kuwahara, Michio Seto, *Indefinite structure of the Bergman kernel on the
+  open unit disk*, arXiv:2508.17698 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -257,7 +263,7 @@ private lemma eq_zero_of_forall_sum_mul_pow_eq_zero (s : Finset ℂ) :
 /-- For any subset `U ⊆ Metric.ball (0 : ℂ) 1`, the Bergman reproducing kernels
 `w ↦ reproducingKernel w.1 (hU w.2)` indexed by `w : U` are linearly independent over `ℂ`. -/
 theorem linearIndependent_reproducingKernel {U : Set ℂ} (hU : U ⊆ ball (0 : ℂ) 1) :
-    LinearIndependent ℂ (fun w : U ↦ reproducingKernel w.1 (hU w.2)) := by
+    LinearIndependent ℂ (fun w : U ↦ reproducingKernel w.val (hU w.property)) := by
   classical
   rw [linearIndependent_iff]
   intro l hl
@@ -323,11 +329,12 @@ theorem mem_vanishingSubmodule_iff {U : Set ℂ} {f : DiskBergmanSpace 2} :
 theorem isClosed_vanishingSubmodule {U : Set ℂ} (hU : U ⊆ ball (0 : ℂ) 1) :
     IsClosed (vanishingSubmodule U : Set (DiskBergmanSpace 2)) := by
   have heq : (vanishingSubmodule U : Set (DiskBergmanSpace 2)) =
-      ⋂ z : U, (evalCLM 2 z.1 (hU z.2)) ⁻¹' {(0 : ℂ)} := by
+      ⋂ z : U, (evalCLM 2 z.val (hU z.property)) ⁻¹' {(0 : ℂ)} := by
     ext f
     simp
   rw [heq]
-  exact isClosed_iInter fun z : U ↦ isClosed_singleton.preimage (evalCLM 2 z.1 (hU z.2)).continuous
+  exact isClosed_iInter fun z : U ↦
+    isClosed_singleton.preimage (evalCLM 2 z.val (hU z.property)).continuous
 
 /-- **Analytic identity theorem on $A^2(\mathbb{D})$**: for any nonempty open subset
 `U ⊆ Metric.ball (0 : ℂ) 1`, the vanishing subspace `vanishingSubmodule U` is trivial (`⊥`). -/
@@ -339,7 +346,7 @@ theorem vanishingSubmodule_eq_bot {U : Set ℂ} (hU_open : IsOpen U) (hU_ne : U.
   obtain ⟨z₀, hz₀⟩ := hU_ne
   have hev : (f : ℂ → ℂ) =ᶠ[𝓝 z₀] 0 :=
     Filter.eventually_of_mem (hU_open.mem_nhds hz₀) fun z hz ↦ hf z hz
-  have heqOn := f.analyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+  have heqOn := AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero f.analyticOnNhd
     (isConnected_ball zero_lt_one).isPreconnected (hU_sub hz₀) hev
   exact ext fun z hz ↦ heqOn hz
 
@@ -352,18 +359,18 @@ theorem orthogonal_vanishingSubmodule_eq_top {U : Set ℂ} (hU_open : IsOpen U) 
 
 /-- Complex-linear restriction map `DiskBergmanSpace 2 →ₗ[ℂ] (U → ℂ)` sending `f` to `f|_U`. -/
 def restrictMap (U : Set ℂ) : DiskBergmanSpace 2 →ₗ[ℂ] (U → ℂ) where
-  toFun f z := f z.1
+  toFun f z := f z.val
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 /-- Definitional formula for `DiskBergmanSpace.restrictMap`. -/
 theorem restrictMap_def (U : Set ℂ) (f : DiskBergmanSpace 2) :
-    restrictMap U f = fun z : U ↦ f z.1 :=
+    restrictMap U f = fun z : U ↦ f z.val :=
   rfl
 
 @[simp, grind =]
 theorem restrictMap_apply (U : Set ℂ) (f : DiskBergmanSpace 2) (z : U) :
-    restrictMap U f z = f z.1 :=
+    restrictMap U f z = f z.val :=
   rfl
 
 /-- The kernel of `restrictMap U` equals `vanishingSubmodule U`. -/
@@ -476,7 +483,7 @@ instance instCompleteSpaceRestrictedBergman : CompleteSpace (RestrictedBergman U
 any nonempty open subset `U ⊆ Metric.ball (0 : ℂ) 1`. -/
 instance instRKHSRestrictedBergman : RKHS ℂ (RestrictedBergman U) U ℂ where
   coeCLM := ContinuousLinearMap.pi fun z : U ↦
-    (evalCLM 2 z.1 (by exact IsOpenSubdisc.subset_ball z.2)).comp
+    (evalCLM 2 z.val (by exact IsOpenSubdisc.subset_ball z.property)).comp
       (restrictUnitary U).symm.toContinuousLinearEquiv.toContinuousLinearMap
   coeCLM_injective := by
     intro g₁ g₂ hg
@@ -488,13 +495,13 @@ instance instRKHSRestrictedBergman : RKHS ℂ (RestrictedBergman U) U ℂ where
 
 @[simp, grind =]
 theorem restrictUnitary_apply (f : DiskBergmanSpace 2) (z : U) :
-    restrictUnitary U f z = f z.1 := by
-  change ((restrictUnitary U).symm (restrictUnitary U f)) z.1 = f z.1
+    restrictUnitary U f z = f z.val := by
+  change ((restrictUnitary U).symm (restrictUnitary U f)) z.val = f z.val
   rw [(restrictUnitary U).symm_apply_apply]
 
 @[simp, grind =]
 theorem restrictUnitary_symm_apply (g : RestrictedBergman U) (z : U) :
-    (restrictUnitary U).symm g z.1 = g z :=
+    (restrictUnitary U).symm g z.val = g z :=
   rfl
 
 @[simp]
@@ -530,7 +537,7 @@ theorem orthogonalVanishingUnitary_def (x : ↥(vanishingSubmodule U)ᗮ) :
 
 @[simp, grind =]
 theorem orthogonalVanishingUnitary_apply (x : ↥(vanishingSubmodule U)ᗮ) (z : U) :
-    orthogonalVanishingUnitary U x z = (x : DiskBergmanSpace 2) z.1 :=
+    orthogonalVanishingUnitary U x z = (x : DiskBergmanSpace 2) z.val :=
   restrictUnitary_apply (x : DiskBergmanSpace 2) z
 
 @[simp]
@@ -542,10 +549,10 @@ theorem orthogonalVanishingUnitary_symm_coe (g : RestrictedBergman U) :
 @[simp]
 theorem kerFun_restrictedBergman (w : U) :
     RKHS.kerFun (RestrictedBergman U) w 1 =
-      restrictUnitary U (reproducingKernel w.1 (IsOpenSubdisc.subset_ball w.2)) := by
+      restrictUnitary U (reproducingKernel w.val (IsOpenSubdisc.subset_ball w.property)) := by
   refine ext_inner_right ℂ fun g ↦ ?_
   rw [RKHS.kerFun_inner, RCLike.inner_apply, map_one, mul_one]
-  set hw : (w : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball w.2
+  set hw : (w : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball w.property
   have hg : g = restrictUnitary U ((restrictUnitary U).symm g) :=
     ((restrictUnitary U).apply_symm_apply g).symm
   conv_rhs => rw [hg]
@@ -555,10 +562,10 @@ theorem kerFun_restrictedBergman (w : U) :
 @[simp]
 theorem kernel_restrictedBergman (z w : U) :
     RKHS.kernel (RestrictedBergman U) z w 1 = ((1 - star (w : ℂ) * (z : ℂ)) ^ 2)⁻¹ := by
-  have hw : (w : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball w.2
-  have hz : (z : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball z.2
+  have hw : (w : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball w.property
+  have hz : (z : ℂ) ∈ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball z.property
   rw [← RKHS.kerFun_apply, kerFun_restrictedBergman, restrictUnitary_apply,
-    reproducingKernel_apply_of_mem w.1 hw hz, diskBergmanKernel_def, inv_pow]
+    reproducingKernel_apply_of_mem w.val hw hz, diskBergmanKernel_def, inv_pow]
 
 /-- Linear independence of the reproducing kernel sections
 `w ↦ RKHS.kerFun (RestrictedBergman U) w 1` in `RestrictedBergman U` for any nonempty open subset
@@ -568,7 +575,7 @@ theorem linearIndependent_kerFun_restrictedBergman :
   have hsub : U ⊆ ball (0 : ℂ) 1 := IsOpenSubdisc.subset_ball (U := U)
   have hfun : (fun w : U ↦ RKHS.kerFun (RestrictedBergman U) w 1) =
       (restrictUnitary U).toLinearEquiv.toLinearMap ∘
-        fun w : U ↦ reproducingKernel w.1 (hsub w.2) := by
+        fun w : U ↦ reproducingKernel w.val (hsub w.property) := by
     funext w
     exact kerFun_restrictedBergman w
   rw [hfun]

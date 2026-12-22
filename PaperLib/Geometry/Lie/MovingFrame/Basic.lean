@@ -35,33 +35,16 @@ orbit normalization, invariantization, and the forward direction of the Fels–O
   `MovingFrame.IsSmoothRightMovingFrameOn.isRegularActionAt`,
   `MovingFrame.IsSmoothRightMovingFrameOn.isRegularActionNear`
 
-## Source correspondence,
-following M. Fels and P. J. Olver, *Moving coframes. II. Regularization and theoretical
-foundations*, Acta Appl. Math. 55 (1999), 127–208, and P. J. Olver, *Equivalence, Invariants, and
-Symmetry*, Cambridge Univ. Press (1995):
-* `\label{def:moving-frame-right}`: `MovingFrame.IsRightMovingFrame`,
-  `MovingFrame.IsRightMovingFrameOn`, `MovingFrame.IsSmoothRightMovingFrameOn`,
-  `MovingFrame.ExistsSmoothMovingFrameNear`.
-* `\label{def:moving-frame-free-regular}`: `MovingFrame.IsFreeActionOn`,
-  `MovingFrame.IsFreeActionNear`, `MovingFrame.IsRegularActionAt`,
-  `MovingFrame.IsRegularActionNear`.
-* `\label{def:moving-frame-invariantization}`: `MovingFrame.orbitNormalize`,
-  `MovingFrame.invariantization`.
-* `\label{prop:moving-frame-invariantization-basic}`:
-  `MovingFrame.IsRightMovingFrameOn.stabilizer_eq_bot`,
-  `MovingFrame.IsRightMovingFrameOn.eq_of_eq_one`,
-  `MovingFrame.IsRightMovingFrameOn.unique_of_section`,
-  `MovingFrame.IsRightMovingFrameOn.orbitNormalize_eq_one`,
-  `MovingFrame.IsRightMovingFrameOn.orbitNormalize_smul`,
-  `MovingFrame.IsRightMovingFrameOn.invariantization_smul`,
-  `MovingFrame.IsRightMovingFrameOn.invariantization_idemp`,
-  `MovingFrame.invariantization_eq_self_of_invariant`,
-  `MovingFrame.factors_through_orbitNormalize`.
-* `\label{thm:moving-frame-forward-regular}`:
-  `MovingFrame.IsSmoothRightMovingFrameOn.isFreeActionOn`,
-  `MovingFrame.IsSmoothRightMovingFrameOn.isFreeActionNear`,
-  `MovingFrame.IsSmoothRightMovingFrameOn.isRegularActionAt`,
-  `MovingFrame.IsSmoothRightMovingFrameOn.isRegularActionNear`.
+## References
+
+* M. Fels and P. J. Olver, *Moving coframes. II. Regularization and theoretical foundations*,
+  Acta Appl. Math. 55 (1999), 127–208. DOI: `10.1023/a:1006195823000`.
+* M. Fels and P. J. Olver, *Moving coframes. I. A Practical Algorithm*,
+  Acta Appl. Math. 51 (1998), 161–213. DOI: `10.1023/a:1005878210297`.
+* P. J. Olver, *Equivalence, Invariants, and Symmetry*, Cambridge Univ. Press (1995).
+  DOI: `10.1017/cbo9780511609565`.
+* Leonid Bedratyuk, *Relative Invariants from Moving Frames on an Extended Manifold*,
+  arXiv:2601.06660 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -77,18 +60,20 @@ section Algebraic
 
 /-- A global right moving frame for the action of `G` on `M` is a map `ρ : M → G` satisfying
 `ρ (g • x) = ρ x * g⁻¹` for all `g : G` and `x : M`. -/
-def IsRightMovingFrame (G : Type*) {M : Type*} [Group G] [MulAction G M] (ρ : M → G) : Prop :=
+@[expose] def IsRightMovingFrame (G : Type*) {M : Type*} [Group G] [MulAction G M] (ρ : M → G) :
+    Prop :=
   ∀ g : G, ∀ x : M, ρ (g • x) = ρ x * g⁻¹
 
 /-- A local right moving frame for the action of `G` on `M` on `U : Set M` is a map `ρ : M → G`
 satisfying `ρ (g • x) = ρ x * g⁻¹` whenever `x ∈ U` and `g • x ∈ U`. -/
-def IsRightMovingFrameOn (G : Type*) {M : Type*} [Group G] [MulAction G M]
+@[expose] def IsRightMovingFrameOn (G : Type*) {M : Type*} [Group G] [MulAction G M]
     (U : Set M) (ρ : M → G) : Prop :=
   ∀ g : G, ∀ x ∈ U, g • x ∈ U → ρ (g • x) = ρ x * g⁻¹
 
 /-- An action of `G` on `M` is free on `U : Set M` if the stabilizer of every `x ∈ U` is
 trivial. -/
-def IsFreeActionOn (G : Type*) {M : Type*} [Group G] [MulAction G M] (U : Set M) : Prop :=
+@[expose] def IsFreeActionOn (G : Type*) {M : Type*} [Group G] [MulAction G M] (U : Set M) :
+    Prop :=
   ∀ x ∈ U, MulAction.stabilizer G x = ⊥
 
 @[simp]
@@ -184,12 +169,12 @@ theorem IsRightMovingFrameOn.unique_of_section {G M : Type*} [Group G] [MulActio
   h₂.eq_of_eq_one hx hnorm₁.1 (hK₂ _ hnorm₁)
 
 /-- Orbit normalization `x ↦ ρ x • x` associated with a moving frame `ρ : M → G`. -/
-def orbitNormalize {G M : Type*} [SMul G M] (ρ : M → G) (x : M) : M :=
+@[expose] def orbitNormalize {G M : Type*} [SMul G M] (ρ : M → G) (x : M) : M :=
   ρ x • x
 
 /-- The invariantization `ι(f)(x) = f(ρ x • x)` of a function `f : M → α` with respect to
 a moving frame `ρ : M → G`. -/
-def invariantization {G M α : Type*} [SMul G M] (ρ : M → G) (f : M → α) (x : M) : α :=
+@[expose] def invariantization {G M α : Type*} [SMul G M] (ρ : M → G) (f : M → α) (x : M) : α :=
   f (ρ x • x)
 
 theorem orbitNormalize_def {G M : Type*} [SMul G M] (ρ : M → G) (x : M) :

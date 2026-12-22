@@ -74,6 +74,11 @@ $Z$-groups, and domain-authentic `[Nontrivial]` witnesses:
   `IsZGroup.subsingleton_chermakDelgado_dihedralGroup_three`,
   `Group.chermakDelgadoMax_dihedralGroup_three`,
   `Group.nontrivial_chermakDelgado_dihedralGroup_four`.
+
+## References
+
+* Ryan McCulloch, Marius Tărnăuceanu, *Finite groups with dense ${\cal CD}$-subgroups*,
+  arXiv:2503.12302 (2025) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -194,7 +199,8 @@ theorem Group.not_isChermakDelgado_of_isPGroup_of_bot {p : ℕ} [Fact p.Prime] {
   let actHom : G ⧸ C →* MulAut N :=
     QuotientGroup.lift C (MulAut.conjNormal (H := N)) fun c hc ↦
       MonoidHom.mem_ker.mpr <| MulEquiv.ext fun x ↦ Subtype.ext <| by
-        rw [MulAut.conjNormal_apply, MulAut.one_apply, ← hc x.1 x.2, mul_inv_cancel_right]
+        rw [MulAut.conjNormal_apply, MulAut.one_apply, ← hc x.val x.property,
+          mul_inv_cancel_right]
   let _ : MulAction (G ⧸ C) N := MulAction.compHom N actHom
   have h1_fix : (1 : N) ∈ MulAction.fixedPoints (G ⧸ C) N := fun q ↦ by
     obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
@@ -506,8 +512,8 @@ theorem IsZGroup.isMulCommutative_chermakDelgadoMax (G : Type*) [Group G] [Finit
       ext
       have hmC : (m : G) ∈ Subgroup.centralizer (Group.chermakDelgadoMin G : Set G) := by
         rw [← Group.chermakDelgadoMax_eq_centralizer_min]
-        exact m.2
-      exact (hmC z.1 hz).symm
+        exact m.property
+      exact (hmC z.val hz).symm
   have hZM_cd : (Subgroup.center M).IsChermakDelgado := by
     rw [hZM_eq]
     exact (Subgroup.isChermakDelgado_subgroupOf_max_iff hL_le_M).mpr

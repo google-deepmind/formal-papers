@@ -29,6 +29,12 @@ Construction and algebraic structure of the polynomial shift-differential repres
 5. **Reducibility at `α = 0`**: the nontrivial proper `Witt K`-submodule
    `OmegaModule.tSubmodule lam hlam = {v | X ∣ v.toPoly}` when `α = 0`, and a non-degenerate
    witness over `ℚ`.
+
+## References
+
+* Chunguang Xia, Tianyu Ma, Xiao Dong, Mingjing Zhang, *Representations of non-finitely graded
+  Lie algebras related to Virasoro algebra*, arXiv:2403.04213 (2024) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -78,8 +84,8 @@ theorem neg_L_zero_mem_cartanSubalgebra : -(L 0 : Witt K) ∈ cartanSubalgebra K
 /-- `cartanSubalgebra K` is an abelian Lie subalgebra of `Witt K`. -/
 instance instIsLieAbelianCartanSubalgebra : IsLieAbelian (cartanSubalgebra K) where
   trivial x y := Subtype.ext <| by
-    have hx := (mem_cartanSubalgebra_iff K).mp x.2
-    have hy := (mem_cartanSubalgebra_iff K).mp y.2
+    have hx := (mem_cartanSubalgebra_iff K).mp x.property
+    have hy := (mem_cartanSubalgebra_iff K).mp y.property
     rw [mem_grading_iff] at hx hy
     obtain ⟨a, ha⟩ := hx
     obtain ⟨b, hb⟩ := hy
@@ -90,17 +96,17 @@ instance instIsLieAbelianCartanSubalgebra : IsLieAbelian (cartanSubalgebra K) wh
 /-- `Unit`-indexed `K`-basis of `cartanSubalgebra K` sending `()` to `-L 0`. -/
 noncomputable def cartanSubalgebraBasis : Module.Basis Unit K (cartanSubalgebra K) :=
   Module.Basis.ofEquivFun
-    { toFun := fun x _ ↦ -x.1.toFinsupp 0
+    { toFun := fun x _ ↦ -x.val.toFinsupp 0
       map_add' := fun _ _ ↦ by ext _; simp [add_comm]
       map_smul' := fun _ _ ↦ by ext _; simp
       invFun := fun f ↦ f () • ⟨-(L 0 : Witt K), neg_L_zero_mem_cartanSubalgebra K⟩
       left_inv := fun x ↦ Subtype.ext <| by
-        have hx := (mem_cartanSubalgebra_iff K).mp x.2
+        have hx := (mem_cartanSubalgebra_iff K).mp x.property
         obtain ⟨r, hr⟩ := mem_grading_iff.mp hx
-        have hcoord : x.1.toFinsupp 0 = r := by
+        have hcoord : x.val.toFinsupp 0 = r := by
           rw [← hr, smul_toFinsupp, toFinsupp_L, Finsupp.smul_single, smul_eq_mul, mul_one,
             Finsupp.single_eq_same]
-        change (-x.1.toFinsupp 0) • (-(L 0 : Witt K)) = x.1
+        change (-x.val.toFinsupp 0) • (-(L 0 : Witt K)) = x.val
         rw [hcoord, smul_neg, neg_smul, neg_neg, hr]
       right_inv := fun f ↦ by
         ext u

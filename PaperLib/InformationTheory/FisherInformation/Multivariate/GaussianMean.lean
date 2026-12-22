@@ -64,6 +64,11 @@ Gaussian observation laws:
 - `InformationTheory.exists_gaussianMean_cramerRao_attainment_fin2`,
   `InformationTheory.exists_nonlinear_gaussianMean_singular_fisherMatrix_fin2`: two-dimensional
   Gaussian mean attainment and singular-Jacobian witnesses.
+
+## References
+
+* Wenyan Ma, Lipeng Zhu, Rui Zhang, *Movable Antenna Enhanced Wireless Sensing Via Antenna
+  Position Optimization*, arXiv:2405.01215 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

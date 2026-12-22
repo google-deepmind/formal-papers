@@ -22,6 +22,11 @@ bounds for `ProbabilityTheory.smoothCondDensity` of two independent smooth Sakha
 * `ProbabilityTheory.sakhanenko_smoothCondDensity_sandwich`: two-sided pointwise Gaussian sandwich
   on `|t - t₀| ≤ c₂ * B * B₀` (with `16 * CE * c₂ ≤ 1`) and exponential outer tail integral bounds
   on `Ioi (t₀ + c₂ * B * B₀)` and `Iio (t₀ - c₂ * B * B₀)` for `smoothCondDensity`.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section

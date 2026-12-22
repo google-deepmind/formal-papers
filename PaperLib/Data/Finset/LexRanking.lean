@@ -53,6 +53,8 @@ standard Lean axioms.
 * [D. E. Knuth, *The Art of Computer Programming, Vol. 1: Fundamental Algorithms*][knuth1997]
   (1997), Addison-Wesley, Reading, MA, Section 1.2.6 (Binomial coefficients), ISBN 0-201-89683-4,
   Zbl 0895.68055.
+* Ilias Kotsireas, Christoph Koutschan, *Legendre pairs of lengths $\ell \equiv 0$ (mod $3$)*,
+  arXiv:2101.03116 (2021) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -315,7 +317,7 @@ private lemma fastLexUnrankList_go_bounds_and_pairwise :
   | _, 0, _, _ => ⟨by simp [fastLexUnrankList.go], by simp [fastLexUnrankList.go]⟩
   | 0, _ + 1, _, _ => ⟨by simp [fastLexUnrankList.go], by simp [fastLexUnrankList.go]⟩
   | m + 1, j + 1, offset, r => by
-    rw [fastLexUnrankList.go]
+    dsimp only [fastLexUnrankList.go]
     split_ifs with hrc
     · obtain ⟨hb, hp⟩ := fastLexUnrankList_go_bounds_and_pairwise m j (offset + 1) r
       refine ⟨?_, List.pairwise_cons.mpr ⟨fun x hx ↦ ?_, hp⟩⟩

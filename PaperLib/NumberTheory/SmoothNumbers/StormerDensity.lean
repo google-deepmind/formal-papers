@@ -55,6 +55,8 @@ conjecture. All results in this module are proved unconditionally under standard
   Math. **163**, Amer. Math. Soc., 2015, `doi:10.1090/gsm/163`.
 - T. N. Shorey and R. Tijdeman, *Exponential Diophantine Equations*, Cambridge Tracts in Math.
   **87**, Cambridge Univ. Press, 1986, `doi:10.1017/CBO9780511566042`.
+* Matthew Kroesche, Lance L. Littlejohn, Graeme Reinhart, *Carl Størmer and his Numbers*,
+  arXiv:2511.03030 (2026) (source licensed under CC BY 4.0).
 
 ## Tags
 

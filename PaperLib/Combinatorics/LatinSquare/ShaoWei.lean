@@ -49,6 +49,11 @@ general reduction cardinality formula at any basepoint `e : α`, and exact small
   `LatinSquare.card_latinSquare_fin_four`, `LatinSquare.shaoWeiSum_zero`,
   `LatinSquare.shaoWeiSum_one`, `LatinSquare.shaoWeiSum_two`, `LatinSquare.shaoWeiSum_three`,
   `LatinSquare.shaoWeiSum_four`: exact small-order counts for `0 ≤ n ≤ 4`.
+
+## References
+
+* Anant Asthana, Shreev Goyal, *Rainbow Stars and Rota's Basis Conjecture for Graphic Matroids*,
+  arXiv:2310.19242 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -87,19 +92,19 @@ theorem isZeroOne_zeroOneMat (M : Matrix α β Bool) : (zeroOneMat M).IsZeroOne 
 matrices. -/
 def zeroOneEquiv (α β : Type*) : Matrix α β Bool ≃ {A : Matrix α β ℕ // A.IsZeroOne} where
   toFun M := ⟨zeroOneMat M, isZeroOne_zeroOneMat M⟩
-  invFun A := Matrix.of fun i j ↦ decide (A.1 i j = 1)
+  invFun A := Matrix.of fun i j ↦ decide (A.val i j = 1)
   left_inv M := by
     ext i j
     cases h : M i j <;> simp [h]
   right_inv A := by
     ext i j
-    rcases A.2 i j with h | h <;> simp [h]
+    rcases A.property i j with h | h <;> simp [h]
 
 /-- Definitional unfolding of `Matrix.zeroOneEquiv`. -/
 lemma zeroOneEquiv_def (α β : Type*) :
     zeroOneEquiv α β =
       ⟨fun M ↦ ⟨zeroOneMat M, isZeroOne_zeroOneMat M⟩,
-        fun A ↦ Matrix.of fun i j ↦ decide (A.1 i j = 1),
+        fun A ↦ Matrix.of fun i j ↦ decide (A.val i j = 1),
         (zeroOneEquiv α β).left_inv, (zeroOneEquiv α β).right_inv⟩ := rfl
 
 @[simp, grind =]
@@ -108,7 +113,7 @@ lemma zeroOneEquiv_apply_coe (M : Matrix α β Bool) :
 
 @[simp, grind =]
 lemma zeroOneEquiv_symm_apply (A : {A : Matrix α β ℕ // A.IsZeroOne}) (i : α) (j : β) :
-    (zeroOneEquiv α β).symm A i j = decide (A.1 i j = 1) := rfl
+    (zeroOneEquiv α β).symm A i j = decide (A.val i j = 1) := rfl
 
 /-- Finite enumeration of `{A : Matrix α β ℕ // A.IsZeroOne}` over finite index types with
 decidable equality. -/
@@ -186,7 +191,7 @@ instance instDecidableEq [Fintype α] [DecidableEq α] : DecidableEq (LatinSquar
 /-- Finite enumeration of `LatinSquare α` over a finite carrier with decidable equality. -/
 instance instFintype [Fintype α] [DecidableEq α] : Fintype (LatinSquare α) :=
   Fintype.ofEquiv {f : α → α → α // IsLatinSquare f}
-    { toFun := fun f ↦ ⟨f.1, f.2.1, f.2.2⟩
+    { toFun := fun f ↦ ⟨f.val, f.property.1, f.property.2⟩
       invFun := fun L ↦ ⟨L.toFun, L.isLatinSquare⟩
       left_inv := fun _ ↦ rfl
       right_inv := fun _ ↦ rfl }
@@ -291,9 +296,9 @@ theorem isLatinRowSet_rowSet {α : Type*} [Fintype α] [DecidableEq α] (L : Lat
 
 private def latinSquareOfRowEquiv {α : Type*} [Fintype α]
     {S : Finset (Equiv.Perm α)} (hS : IsLatinRowSet S) (e : α ≃ S) : LatinSquare α :=
-  ofIsLatinRectangle ⟨fun i _ _ h ↦ (e i).1.injective h, fun j i₁ i₂ h ↦ by
+  ofIsLatinRectangle ⟨fun i _ _ h ↦ (e i).val.injective h, fun j i₁ i₂ h ↦ by
     by_contra hne
-    exact hS.2 (e i₁).2 (e i₂).2 (Subtype.coe_ne_coe.mpr (e.injective.ne hne)) j h⟩
+    exact hS.2 (e i₁).property (e i₂).property (Subtype.coe_ne_coe.mpr (e.injective.ne hne)) j h⟩
 
 private lemma rowEquiv_mem_of_rowSet_eq {α : Type*} [Fintype α] [DecidableEq α]
     (L : LatinSquare α) {S : Finset (Equiv.Perm α)} (hL : L.rowSet = S) (i : α) :
@@ -303,24 +308,24 @@ private lemma rowEquiv_mem_of_rowSet_eq {α : Type*} [Fintype α] [DecidableEq �
 
 private noncomputable def rowSetFiberEquiv {α : Type*} [Fintype α] [DecidableEq α]
     (S : {S : Finset (Equiv.Perm α) // IsLatinRowSet S}) :
-    {L : LatinSquare α // L.rowSet = S.1} ≃ (α ≃ S.1) where
+    {L : LatinSquare α // L.rowSet = S.val} ≃ (α ≃ S.val) where
   toFun L := Equiv.ofBijective
-    (fun i ↦ ⟨L.1.rowEquiv i, rowEquiv_mem_of_rowSet_eq L.1 L.2 i⟩)
-    ⟨fun i₁ i₂ h ↦ rowEquiv_injective L.1 (congrArg Subtype.val h), fun ⟨σ, hσ⟩ ↦ by
-      have hmem : σ ∈ L.1.rowSet := L.2.symm ▸ hσ
+    (fun i ↦ ⟨L.val.rowEquiv i, rowEquiv_mem_of_rowSet_eq L.val L.property i⟩)
+    ⟨fun i₁ i₂ h ↦ rowEquiv_injective L.val (congrArg Subtype.val h), fun ⟨σ, hσ⟩ ↦ by
+      have hmem : σ ∈ L.val.rowSet := L.property.symm ▸ hσ
       rw [mem_rowSet_iff] at hmem
       obtain ⟨i, rfl⟩ := hmem
       exact ⟨i, rfl⟩⟩
-  invFun e := ⟨latinSquareOfRowEquiv S.2 e, by
+  invFun e := ⟨latinSquareOfRowEquiv S.property e, by
     ext σ
     rw [mem_rowSet_iff]
     refine ⟨fun ⟨i, hi⟩ ↦ ?_, fun hσ ↦ ⟨e.symm ⟨σ, hσ⟩, ?_⟩⟩
-    · have heq : σ = (e i).1 := by
+    · have heq : σ = (e i).val := by
         ext j
         exact (Equiv.congr_fun hi j).symm
-      exact heq ▸ (e i).2
+      exact heq ▸ (e i).property
     · ext j
-      change (e (e.symm ⟨σ, hσ⟩)).1 j = σ j
+      change (e (e.symm ⟨σ, hσ⟩)).val j = σ j
       simp⟩
   left_inv L := by
     ext i j
@@ -336,17 +341,17 @@ theorem factorial_mul_card_latinRowSet_eq_card_latinSquare (α : Type*) [Fintype
       Nat.card (LatinSquare α) := by
   classical
   let rowSetSub := {S : Finset (Equiv.Perm α) // IsLatinRowSet S}
-  have hsigma : LatinSquare α ≃ Σ S : rowSetSub, {L : LatinSquare α // L.rowSet = S.1} :=
+  have hsigma : LatinSquare α ≃ Σ S : rowSetSub, {L : LatinSquare α // L.rowSet = S.val} :=
     (Equiv.sigmaFiberEquiv (fun L : LatinSquare α ↦
       (⟨L.rowSet, L.isLatinRowSet_rowSet⟩ : rowSetSub))).symm.trans
       (Equiv.sigmaCongrRight fun _ ↦ Equiv.subtypeEquivRight fun _ ↦ Subtype.ext_iff)
   have hcard_fiber : ∀ S : {S : Finset (Equiv.Perm α) // IsLatinRowSet S},
-      Fintype.card {L : LatinSquare α // L.rowSet = S.1} = (Fintype.card α).factorial := by
+      Fintype.card {L : LatinSquare α // L.rowSet = S.val} = (Fintype.card α).factorial := by
     intro S
     rw [Fintype.card_congr (rowSetFiberEquiv S)]
-    have heq : Fintype.card α = Fintype.card S.1 := by
-      rw [Fintype.card_coe, S.2.1]
-    have e₀ : α ≃ S.1 := Fintype.equivOfCardEq heq
+    have heq : Fintype.card α = Fintype.card S.val := by
+      rw [Fintype.card_coe, S.property.1]
+    have e₀ : α ≃ S.val := Fintype.equivOfCardEq heq
     rw [Fintype.card_congr (Equiv.equivCongr (Equiv.refl α) e₀.symm), Fintype.card_perm]
   simp only [Nat.card_eq_fintype_card]
   rw [Fintype.card_congr hsigma, Fintype.card_sigma]
@@ -378,7 +383,7 @@ permutation `τ : Equiv.Perm α` fixing `e`, via `M i j = σ (L (τ i) j)`. -/
 noncomputable def reducedProdEquiv (α : Type*) (e : α) :
     ({L : LatinSquare α // L.IsReducedAt e} × Equiv.Perm α × {τ : Equiv.Perm α // τ e = e}) ≃
       LatinSquare α where
-  toFun p := p.1.1.isotopicMap p.2.2.1.symm (Equiv.refl α) p.2.1
+  toFun p := p.1.val.isotopicMap p.2.2.val.symm (Equiv.refl α) p.2.1
   invFun M :=
     ⟨⟨M.reduceAt e, M.isReducedAt_reduceAt e⟩, M.rowEquiv e,
       ⟨(M.colEquiv e).trans (M.rowEquiv e).symm, by
@@ -416,7 +421,7 @@ noncomputable def reducedProdEquiv (α : Type*) (e : α) :
 /-- Definitional unfolding of `LatinSquare.reducedProdEquiv`. -/
 lemma reducedProdEquiv_def (α : Type*) (e : α) :
     reducedProdEquiv α e =
-      ⟨fun p ↦ p.1.1.isotopicMap p.2.2.1.symm (Equiv.refl α) p.2.1,
+      ⟨fun p ↦ p.1.val.isotopicMap p.2.2.val.symm (Equiv.refl α) p.2.1,
         (reducedProdEquiv α e).invFun,
         (reducedProdEquiv α e).left_inv,
         (reducedProdEquiv α e).right_inv⟩ := rfl
@@ -425,7 +430,7 @@ lemma reducedProdEquiv_def (α : Type*) (e : α) :
 lemma reducedProdEquiv_apply {α : Type*} (e : α)
     (p : {L : LatinSquare α // L.IsReducedAt e} × Equiv.Perm α × {τ : Equiv.Perm α // τ e = e})
     (i j : α) :
-    reducedProdEquiv α e p i j = p.2.1 (p.1.1 (p.2.2.1 i) j) := rfl
+    reducedProdEquiv α e p i j = p.2.1 (p.1.val (p.2.2.val i) j) := rfl
 
 @[simp, grind =]
 lemma reducedProdEquiv_symm_fst {α : Type*} (e : α) (M : LatinSquare α) :
@@ -434,29 +439,30 @@ lemma reducedProdEquiv_symm_fst {α : Type*} (e : α) (M : LatinSquare α) :
 private def permFixEquiv {α : Type*} [DecidableEq α] (e : α) :
     {τ : Equiv.Perm α // τ e = e} ≃ Equiv.Perm {x : α // x ≠ e} where
   toFun τ :=
-    { toFun := fun x ↦ ⟨τ.1 x.1, fun h ↦ x.2 (τ.1.injective (h.trans τ.2.symm))⟩
-      invFun := fun x ↦ ⟨τ.1.symm x.1, fun h ↦ x.2 ((τ.1.symm_apply_eq.mp h).trans τ.2)⟩
-      left_inv := fun x ↦ Subtype.ext (τ.1.symm_apply_apply x.1)
-      right_inv := fun x ↦ Subtype.ext (τ.1.apply_symm_apply x.1) }
+    { toFun := fun x ↦ ⟨τ.val x.val, fun h ↦ x.property (τ.val.injective (h.trans τ.property.symm))⟩
+      invFun := fun x ↦ ⟨τ.val.symm x.val, fun h ↦ x.property
+          ((τ.val.symm_apply_eq.mp h).trans τ.property)⟩
+      left_inv := fun x ↦ Subtype.ext (τ.val.symm_apply_apply x.val)
+      right_inv := fun x ↦ Subtype.ext (τ.val.apply_symm_apply x.val) }
   invFun π :=
-    ⟨{ toFun := fun x ↦ if hx : x = e then e else (π ⟨x, hx⟩).1
-       invFun := fun x ↦ if hx : x = e then e else (π.symm ⟨x, hx⟩).1
+    ⟨{ toFun := fun x ↦ if hx : x = e then e else (π ⟨x, hx⟩).val
+       invFun := fun x ↦ if hx : x = e then e else (π.symm ⟨x, hx⟩).val
        left_inv := fun x ↦ by
          by_cases hx : x = e
          · simp [hx]
-         · have hne : (π ⟨x, hx⟩).1 ≠ e := (π ⟨x, hx⟩).2
+         · have hne : (π ⟨x, hx⟩).val ≠ e := (π ⟨x, hx⟩).property
            simp [hx, hne]
        right_inv := fun x ↦ by
          by_cases hx : x = e
          · simp [hx]
-         · have hne : (π.symm ⟨x, hx⟩).1 ≠ e := (π.symm ⟨x, hx⟩).2
+         · have hne : (π.symm ⟨x, hx⟩).val ≠ e := (π.symm ⟨x, hx⟩).property
            simp [hx, hne] },
      by simp⟩
   left_inv τ := by
     ext x
     by_cases hx : x = e
     · subst hx
-      simpa using τ.2.symm
+      simpa using τ.property.symm
     · simp [hx]
   right_inv π := by
     ext ⟨x, hx⟩
@@ -500,7 +506,7 @@ lemma shaoWeiSum_def (n : ℕ) :
 theorem shaoWeiSum_eq_sum_isZeroOne (n : ℕ) :
     shaoWeiSum n =
       ∑ A : {A : Matrix (Fin n) (Fin n) ℕ // A.IsZeroOne},
-        (-1 : ℤ) ^ A.1.zeroCount * ((A.1.permanent).choose n : ℤ) := by
+        (-1 : ℤ) ^ A.val.zeroCount * ((A.val.permanent).choose n : ℤ) := by
   rw [shaoWeiSum_def]
   exact Fintype.sum_equiv (Matrix.zeroOneEquiv (Fin n) (Fin n)) _ _ fun _ ↦ rfl
 
@@ -856,54 +862,54 @@ private lemma perm_fin4_row3_c : ∀ σ : Equiv.Perm (Fin 4),
       σ = Equiv.swap 0 3 * Equiv.swap 1 2 := by decide
 
 private lemma eq_reducedFin4_of_rows (x : {L : LatinSquare (Fin 4) // L.IsReducedAt 0})
-    (k : Fin 4) (h1 : ∀ j, x.1.rowEquiv 1 j = reducedFin4Table k 1 j)
-    (h2 : ∀ j, x.1.rowEquiv 2 j = reducedFin4Table k 2 j)
-    (h3 : ∀ j, x.1.rowEquiv 3 j = reducedFin4Table k 3 j) :
+    (k : Fin 4) (h1 : ∀ j, x.val.rowEquiv 1 j = reducedFin4Table k 1 j)
+    (h2 : ∀ j, x.val.rowEquiv 2 j = reducedFin4Table k 2 j)
+    (h3 : ∀ j, x.val.rowEquiv 3 j = reducedFin4Table k 3 j) :
     reducedFin4 k = x := by
   refine Subtype.ext (ext fun i j ↦ ?_)
   fin_cases i
   · have h0 : reducedFin4Table k 0 j = j := by fin_cases k <;> fin_cases j <;> rfl
-    exact h0.trans (x.2.1 j).symm
+    exact h0.trans (x.property.1 j).symm
   · exact (h1 j).symm
   · exact (h2 j).symm
   · exact (h3 j).symm
 
 private lemma reducedFin4_surjective : Function.Surjective reducedFin4 := by
   intro x
-  have hrow0 : ∀ j, x.1 0 j = j := x.2.1
-  have hcol0 : ∀ i, x.1 i 0 = i := x.2.2
-  have hd10 : ∀ j : Fin 4, j ≠ 0 → x.1.rowEquiv 1 j ≠ j := fun j _ heq ↦
-    absurd (x.1.col_injective j (heq.trans (hrow0 j).symm)) (by decide)
-  have hd20 : ∀ j : Fin 4, j ≠ 0 → x.1.rowEquiv 2 j ≠ j := fun j _ heq ↦
-    absurd (x.1.col_injective j (heq.trans (hrow0 j).symm)) (by decide)
-  have hd30 : ∀ j : Fin 4, j ≠ 0 → x.1.rowEquiv 3 j ≠ j := fun j _ heq ↦
-    absurd (x.1.col_injective j (heq.trans (hrow0 j).symm)) (by decide)
-  have hd12 : ∀ j : Fin 4, x.1.rowEquiv 1 j ≠ x.1.rowEquiv 2 j := fun j heq ↦
-    absurd (x.1.col_injective j heq) (by decide)
-  have hd13 : ∀ j : Fin 4, x.1.rowEquiv 1 j ≠ x.1.rowEquiv 3 j := fun j heq ↦
-    absurd (x.1.col_injective j heq) (by decide)
-  have hd23 : ∀ j : Fin 4, x.1.rowEquiv 2 j ≠ x.1.rowEquiv 3 j := fun j heq ↦
-    absurd (x.1.col_injective j heq) (by decide)
-  rcases perm_fin4_row1 (x.1.rowEquiv 1) (hcol0 1) hd10 with hr1 | hr1 | hr1
-  · rcases perm_fin4_row2_a (x.1.rowEquiv 2) (hcol0 2) hd20 (hr1 ▸ hd12) with hr2 | hr2
-    · have hr3 := perm_fin4_row3_a1 (x.1.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
+  have hrow0 : ∀ j, x.val 0 j = j := x.property.1
+  have hcol0 : ∀ i, x.val i 0 = i := x.property.2
+  have hd10 : ∀ j : Fin 4, j ≠ 0 → x.val.rowEquiv 1 j ≠ j := fun j _ heq ↦
+    absurd (x.val.col_injective j (heq.trans (hrow0 j).symm)) (by decide)
+  have hd20 : ∀ j : Fin 4, j ≠ 0 → x.val.rowEquiv 2 j ≠ j := fun j _ heq ↦
+    absurd (x.val.col_injective j (heq.trans (hrow0 j).symm)) (by decide)
+  have hd30 : ∀ j : Fin 4, j ≠ 0 → x.val.rowEquiv 3 j ≠ j := fun j _ heq ↦
+    absurd (x.val.col_injective j (heq.trans (hrow0 j).symm)) (by decide)
+  have hd12 : ∀ j : Fin 4, x.val.rowEquiv 1 j ≠ x.val.rowEquiv 2 j := fun j heq ↦
+    absurd (x.val.col_injective j heq) (by decide)
+  have hd13 : ∀ j : Fin 4, x.val.rowEquiv 1 j ≠ x.val.rowEquiv 3 j := fun j heq ↦
+    absurd (x.val.col_injective j heq) (by decide)
+  have hd23 : ∀ j : Fin 4, x.val.rowEquiv 2 j ≠ x.val.rowEquiv 3 j := fun j heq ↦
+    absurd (x.val.col_injective j heq) (by decide)
+  rcases perm_fin4_row1 (x.val.rowEquiv 1) (hcol0 1) hd10 with hr1 | hr1 | hr1
+  · rcases perm_fin4_row2_a (x.val.rowEquiv 2) (hcol0 2) hd20 (hr1 ▸ hd12) with hr2 | hr2
+    · have hr3 := perm_fin4_row3_a1 (x.val.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
       exact ⟨0, eq_reducedFin4_of_rows x 0
         (fun j ↦ by rw [hr1]; fin_cases j <;> rfl)
         (fun j ↦ by rw [hr2]; fin_cases j <;> rfl)
         (fun j ↦ by rw [hr3]; fin_cases j <;> rfl)⟩
-    · have hr3 := perm_fin4_row3_a2 (x.1.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
+    · have hr3 := perm_fin4_row3_a2 (x.val.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
       exact ⟨1, eq_reducedFin4_of_rows x 1
         (fun j ↦ by rw [hr1]; fin_cases j <;> rfl)
         (fun j ↦ by rw [hr2]; fin_cases j <;> rfl)
         (fun j ↦ by rw [hr3]; fin_cases j <;> rfl)⟩
-  · have hr2 := perm_fin4_row2_b (x.1.rowEquiv 2) (hcol0 2) hd20 (hr1 ▸ hd12)
-    have hr3 := perm_fin4_row3_b (x.1.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
+  · have hr2 := perm_fin4_row2_b (x.val.rowEquiv 2) (hcol0 2) hd20 (hr1 ▸ hd12)
+    have hr3 := perm_fin4_row3_b (x.val.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
     exact ⟨2, eq_reducedFin4_of_rows x 2
       (fun j ↦ by rw [hr1]; fin_cases j <;> rfl)
       (fun j ↦ by rw [hr2]; fin_cases j <;> rfl)
       (fun j ↦ by rw [hr3]; fin_cases j <;> rfl)⟩
-  · have hr2 := perm_fin4_row2_c (x.1.rowEquiv 2) (hcol0 2) hd20 (hr1 ▸ hd12)
-    have hr3 := perm_fin4_row3_c (x.1.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
+  · have hr2 := perm_fin4_row2_c (x.val.rowEquiv 2) (hcol0 2) hd20 (hr1 ▸ hd12)
+    have hr3 := perm_fin4_row3_c (x.val.rowEquiv 3) (hcol0 3) hd30 (hr1 ▸ hd13) (hr2 ▸ hd23)
     exact ⟨3, eq_reducedFin4_of_rows x 3
       (fun j ↦ by rw [hr1]; fin_cases j <;> rfl)
       (fun j ↦ by rw [hr2]; fin_cases j <;> rfl)

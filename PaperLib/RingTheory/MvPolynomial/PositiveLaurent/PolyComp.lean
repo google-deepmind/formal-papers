@@ -22,6 +22,11 @@ together with exact semantic bridges to `MvPolynomial.ofMonomialList`,
 It also exports reusable computable combinators (`computable_list_range`, `computable_list_length`,
 `computable_nat_sub`, `computable_nat_div`, `computable_nat_mod`) used throughout the downstream
 certificate-checking modules.
+
+## References
+
+* Ruiwen Dong, *Termination of linear loops under commutative updates*, arXiv:2302.01003 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -354,8 +359,8 @@ theorem evalCoeff_eq_coeff (m : ℕ) (p : RatPoly) (e : List ℕ) :
   | cons t ps ih =>
     rw [evalCoeff, List.map_cons, List.sum_cons, ← evalCoeff, ih,
       ofMonomialList_cons_ofExpList]
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_monomial,
-      normExp_eq_iff]
+    simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_monomial,
+      normExp_eq_iff, eq_comm (a := ofExpList m t.1)]
 
 theorem coeff_ofMonomialList_eq_zero_of_notMem (m : ℕ) (p : RatPoly) (α : Fin m →₀ ℕ)
     (h : ∀ t ∈ p, ofExpList m t.1 ≠ α) :
@@ -364,8 +369,8 @@ theorem coeff_ofMonomialList_eq_zero_of_notMem (m : ℕ) (p : RatPoly) (α : Fin
   | nil => simp [MvPolynomial.ofMonomialList_nil]
   | cons t ps ih =>
     rw [ofMonomialList_cons_ofExpList]
-    have ht : ofExpList m t.1 ≠ α := h t (List.mem_cons_self ..)
-    simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, MvPolynomial.coeff_monomial,
+    have ht : α ≠ ofExpList m t.1 := (h t (List.mem_cons_self ..)).symm
+    simp only [AddMonoidAlgebra.coeff_add, add_apply, MvPolynomial.coeff_monomial,
       ht, ↓reduceIte, zero_add]
     exact ih fun s hs ↦ h s (List.mem_cons_of_mem t hs)
 
@@ -534,7 +539,7 @@ theorem polyZeroP_iff (m : ℕ) (p : RatPoly) :
   constructor
   · intro h
     ext α
-    simp only [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+    simp only [AddMonoidAlgebra.coeff_zero, zero_apply]
     by_cases hmem : ∃ t ∈ p, ofExpList m t.1 = α
     · obtain ⟨t, ht, rfl⟩ := hmem
       rw [← evalCoeff_eq_coeff]

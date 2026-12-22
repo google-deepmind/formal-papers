@@ -7,7 +7,12 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Chain
+import TauCeti.LinearAlgebra.Matrix.MulVec.EigenvectorRowNorm
+import TauCeti.LinearAlgebra.Matrix.MulVec.IntegralRecovery
+import TauCeti.LinearAlgebra.Matrix.MulVec.LinearCombination
+import TauCeti.LinearAlgebra.Matrix.MulVec.Solution
 
 /-!
 # Discrete-Time Signal Energies, Output-to-Output Gain, and KYP Weak Duality
@@ -26,6 +31,12 @@ unconditional KYP weak duality (`namespace Matrix`).
 - `Matrix.dtKypBlock`, `Matrix.dtOogSupply`, `Matrix.dtOogKypMatrix`,
   `Matrix.dtTruncatedL2EnergySq_le_of_dtOogKypMatrix`, `Matrix.dtL2EnergySq_le_of_dtOogKypMatrix`,
   `Matrix.dtUnitPrimalOutputGain_le_of_dtOogKypMatrix`.
+
+## References
+
+* Sribalaji C. Anand, André M. H. Teixeira, Anders Ahlén, *Risk assessment and optimal
+  allocation of security measures under stealthy false data injection attacks*, arXiv:2207.04860
+  (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -204,19 +215,19 @@ theorem dtVanishingStateSubmodule_of_eventually_zero [DecidableEq n] {A : Matrix
 theorem isQuadraticEnergy_dtForcedOutput [Fintype p₁] (A : Matrix n n ℝ) (B : Matrix n m ℝ)
     (C : Matrix p₁ n ℝ) (D : Matrix p₁ m ℝ) :
     IsQuadraticEnergy (fun u : ↥(dtVanishingStateSubmodule A B) ↦
-        dtL2EnergySq (dtForcedOutput A B C D 0 u.1)) := by
+        dtL2EnergySq (dtForcedOutput A B C D 0 u.val)) := by
   refine ⟨by change dtL2EnergySq (dtForcedOutput A B C D 0 0) = 0; simp, fun c u ↦ ?_⟩
-  change dtL2EnergySq (dtForcedOutput A B C D 0 (c • u.1)) = _
-  rw [show dtForcedOutput A B C D 0 (c • u.1) = c • dtForcedOutput A B C D 0 u.1 from
-    funext fun k ↦ by simpa using dtForcedOutput_smul A B C D c 0 u.1 k, dtL2EnergySq_smul]
+  change dtL2EnergySq (dtForcedOutput A B C D 0 (c • u.val)) = _
+  rw [show dtForcedOutput A B C D 0 (c • u.val) = c • dtForcedOutput A B C D 0 u.val from
+    funext fun k ↦ by simpa using dtForcedOutput_smul A B C D c 0 u.val k, dtL2EnergySq_smul]
 
 /-- Discrete-time output-to-output gain of `(A, B, C₁, D₁)` relative to `(A, B, C₂, D₂)`. -/
 noncomputable def dtUnitPrimalOutputGain [Fintype p₁] [Fintype p₂]
     (A : Matrix n n ℝ) (B : Matrix n m ℝ) (C₁ : Matrix p₁ n ℝ) (D₁ : Matrix p₁ m ℝ)
     (C₂ : Matrix p₂ n ℝ) (D₂ : Matrix p₂ m ℝ) : ℝ≥0∞ :=
   unitPrimalOutputGain
-    (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq (dtForcedOutput A B C₁ D₁ 0 u.1))
-    (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq (dtForcedOutput A B C₂ D₂ 0 u.1))
+    (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq (dtForcedOutput A B C₁ D₁ 0 u.val))
+    (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq (dtForcedOutput A B C₂ D₂ 0 u.val))
 
 /-- Explicit constrained-supremum expression for `Dynamics.dtUnitPrimalOutputGain`. -/
 theorem dtUnitPrimalOutputGain_eq_iSup [Fintype p₁] [Fintype p₂] (A : Matrix n n ℝ)
@@ -227,7 +238,8 @@ theorem dtUnitPrimalOutputGain_eq_iSup [Fintype p₁] [Fintype p₂] (A : Matrix
         dtL2EnergySq (dtForcedOutput A B C₁ D₁ 0 u) := by
   rw [dtUnitPrimalOutputGain, unitPrimalOutputGain_def, primalOutputGain_def, ENNReal.ofReal_one]
   exact le_antisymm
-    (iSup₂_le fun u hu ↦ le_iSup₂_of_le u.1 ⟨mem_dtVanishingStateSubmodule_iff.mp u.2, hu⟩ le_rfl)
+    (iSup₂_le fun u hu ↦ le_iSup₂_of_le u.val ⟨mem_dtVanishingStateSubmodule_iff.mp u.property,
+        hu⟩ le_rfl)
     (iSup₂_le fun u ⟨h₁, h₂⟩ ↦
       le_iSup₂_of_le ⟨u, mem_dtVanishingStateSubmodule_iff.mpr h₁⟩ h₂ le_rfl)
 
@@ -235,8 +247,9 @@ theorem dtUnitPrimalOutputGain_eq_iSup [Fintype p₁] [Fintype p₂] (A : Matrix
 theorem dtUnitPrimalOutputGain_eq_dualOutputGain [Fintype p₁] [Fintype p₂] (A : Matrix n n ℝ)
     (B : Matrix n m ℝ) (C₁ : Matrix p₁ n ℝ) (D₁ : Matrix p₁ m ℝ) (C₂ : Matrix p₂ n ℝ)
     (D₂ : Matrix p₂ m ℝ) : dtUnitPrimalOutputGain A B C₁ D₁ C₂ D₂ = dualOutputGain
-      (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq (dtForcedOutput A B C₁ D₁ 0 u.1))
-      (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq (dtForcedOutput A B C₂ D₂ 0 u.1)) :=
+      (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq (dtForcedOutput A B C₁ D₁ 0 u.val))
+      (fun u : ↥(dtVanishingStateSubmodule A B) ↦ dtL2EnergySq
+          (dtForcedOutput A B C₂ D₂ 0 u.val)) :=
   unitPrimalOutputGain_eq_dualOutputGain
     (isQuadraticEnergy_dtForcedOutput A B C₁ D₁) (isQuadraticEnergy_dtForcedOutput A B C₂ D₂)
 
@@ -248,7 +261,7 @@ theorem dtUnitPrimalOutputGain_le_of_forall [Fintype p₁] [Fintype p₂] {A : M
       dtL2EnergySq (dtForcedOutput A B C₁ D₁ 0 u) ≤
         ENNReal.ofReal γ * dtL2EnergySq (dtForcedOutput A B C₂ D₂ 0 u)) :
     dtUnitPrimalOutputGain A B C₁ D₁ C₂ D₂ ≤ ENNReal.ofReal γ :=
-  unitPrimalOutputGain_le_of_mem_dualFeasible ⟨hγ, fun u hu ↦ h u.1 u.2 hu⟩
+  unitPrimalOutputGain_le_of_mem_dualFeasible ⟨hγ, fun u hu ↦ h u.val u.property hu⟩
 
 /-- Whenever `dtUnitPrimalOutputGain ≤ ENNReal.ofReal γ`, every vanishing-state input with finite
 `y₂` energy satisfies `‖y₁‖₂² ≤ ofReal γ * ‖y₂‖₂²`. -/

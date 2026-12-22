@@ -50,6 +50,12 @@ exponential kernel witnesses.
   `BacksteppingKernel.not_isNormalizedHyperbolicSol_feedback_failure`,
   `BacksteppingKernel.backsteppingKernel_exp_zero`: constant zero-feedback and explicit
   exponential kernel witnesses.
+
+## References
+
+* Mohamed Camil Belhadjoudja, *Backstepping Control of First-Order Hyperbolic Equations in
+  Arbitrary Dimensions with Non-Trapping Characteristics*, arXiv:2605.25217 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

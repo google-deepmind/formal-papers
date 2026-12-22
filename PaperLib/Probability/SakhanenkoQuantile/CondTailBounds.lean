@@ -30,6 +30,11 @@ Gaussian exponential sandwich and exponential outer-tail decay.
   `exp (-CT * (...)) * gaussianQ (d / √vs) ≤ ∫_{Ioi d} g ≤ exp (CT * (...)) * gaussianQ (d / √vs)`.
 * `ProbabilityTheory.condDev_tail_of_rel_bounds`: moderate-deviation quantile-coupling inequality
   from two-sided relative Gaussian tail bounds.
+
+## References
+
+* Ion Grama, Michael Nussbaum, *A functional Hungarian construction for sums of independent
+  random variables*, arXiv:2412.15043 (2002) (source licensed under CC0 1.0).
 -/
 
 public section

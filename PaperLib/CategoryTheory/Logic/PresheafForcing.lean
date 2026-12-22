@@ -37,6 +37,12 @@ connectives (`∧`, `⇒`), and universal quantification (`∀`) in categories o
   `CategoryTheory.Subobject.Classifier.presheaf_forallProp_terminal_mem_iff`,
   `CategoryTheory.Subobject.Classifier.presheaf_predTranspose_comp_forallMor_terminal_app`,
   `CategoryTheory.Subobject.Classifier.presheaf_predTranspose_comp_forallMor_terminal_mem_iff`
+
+## References
+
+* Michael J. Lambert, *A Topos-Theoretic Semantics of Intuitionistic Modal Logic with an
+  Application to the Logic of Branching Spacetime*, arXiv:2410.13078 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section

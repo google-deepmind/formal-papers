@@ -57,6 +57,11 @@ $\sigma_1(n) \equiv 2 \pmod 4$, built on `AbundancyEulerProduct` and `Harmonic.O
   `Nat.Perfect.one_div_two_lt_primeRecipSum`, `Nat.Perfect.primeRecipSum_lt_log_two_of_odd`,
   `Nat.Perfect.primeRecipSum_lt_two_mul_log_pi_div_two_of_odd`,
   `Nat.Perfect.primeRecipSum_lt_of_odd`.
+
+## References
+
+* Joshua Zelinsky, *The sum of the reciprocals of the prime divisors of an odd perfect or odd
+  primitive non-deficient number*, arXiv:2402.14234 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -262,11 +267,11 @@ theorem eulerSpecialPrime_45 : (45 : ℕ).eulerSpecialPrime = 5 := by
       primeFactors_prime_pow (by decide) prime_three, prime_five.primeFactors]
     ext x; simp
   have hf3 : (45 : ℕ).factorization 3 = 2 := by
-    rw [h45, factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+    rw [h45, factorization_mul (by norm_num) (by norm_num), add_apply,
       prime_three.factorization_pow, Finsupp.single_eq_same,
       prime_five.factorization, Finsupp.single_eq_of_ne (by decide), add_zero]
   have hf5 : (45 : ℕ).factorization 5 = 1 := by
-    rw [h45, factorization_mul (by norm_num) (by norm_num), Finsupp.add_apply,
+    rw [h45, factorization_mul (by norm_num) (by norm_num), add_apply,
       prime_three.factorization_pow, Finsupp.single_eq_of_ne (by decide),
       prime_five.factorization_self, zero_add]
   have hfilt : ({3, 5} : Finset ℕ).filter (fun p ↦ Odd ((45 : ℕ).factorization p)) = {5} := by
@@ -289,17 +294,17 @@ theorem mem_primeFactors_of_eq_prime_pow_mul_sq {n q e m : ℕ} (hq : q.Prime) (
 /-- If $n = q^e m^2$ with $q$ prime, $\gcd(q, m) = 1$, and $m \ne 0$, then $v_q(n) = e$. -/
 theorem factorization_eq_of_eq_prime_pow_mul_sq {n q e m : ℕ} (hq : q.Prime)
     (hcop : q.Coprime m) (hm : m ≠ 0) (hn : n = q ^ e * m ^ 2) : n.factorization q = e := by
-  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm), Finsupp.add_apply,
-    hq.factorization_pow, Finsupp.single_eq_same, factorization_pow, Finsupp.smul_apply,
+  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm), add_apply,
+    hq.factorization_pow, Finsupp.single_eq_same, factorization_pow, smul_apply,
     smul_eq_mul, factorization_eq_zero_of_not_dvd (hq.coprime_iff_not_dvd.mp hcop),
     mul_zero, add_zero]
 
 /-- If $n = q^e m^2$ with $q$ prime and $m \ne 0$, then $v_p(n)$ is even for every $p \ne q$. -/
 theorem even_factorization_of_eq_prime_pow_mul_sq {n q e m p : ℕ} (hq : q.Prime) (hm : m ≠ 0)
     (hn : n = q ^ e * m ^ 2) (hp : p ≠ q) : Even (n.factorization p) := by
-  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm), Finsupp.add_apply,
+  rw [hn, factorization_mul (pow_ne_zero e hq.ne_zero) (pow_ne_zero 2 hm), add_apply,
     hq.factorization_pow, Finsupp.single_eq_of_ne hp, zero_add, factorization_pow,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   exact even_two_mul _
 
 private lemma sigma_one_odd_prime_pow_mod_two {p : ℕ} (hp : p.Prime) (ho : Odd p) (a : ℕ) :
@@ -356,7 +361,7 @@ theorem exists_prime_pow_mul_sq_of_odd_of_sigma_one_mod_four_eq_two {n : ℕ} (h
       have := Nat.mod_eq_zero_of_dvd h4; omega
     omega
   have hsum_v2 : ∑ p ∈ n.primeFactors, (g p).factorization 2 = 1 := by
-    rw [← Finsupp.finsetSum_apply, ← factorization_prod hg_ne,
+    rw [← sum_apply, ← factorization_prod hg_ne,
       (sigma_one_eq_prod_primeFactors hn0).symm, hv2_sig]
   obtain ⟨q, hq_mem, hq_v2_ne⟩ : ∃ q ∈ n.primeFactors, (g q).factorization 2 ≠ 0 := by
     by_contra! hall; have := Finset.sum_eq_zero hall; omega
@@ -1256,7 +1261,7 @@ private lemma euler_factor_le_exp_four_thirds {p : ℕ} (hp : 3 ≤ p) :
     linarith [Real.add_one_le_exp (4 / (9 * (p : ℝ)))]
   calc (p : ℝ) / ((p : ℝ) - 1) ≤ (1 + 4 / (9 * (p : ℝ))) ^ 3 := hpoly
     _ ≤ Real.exp (4 / (9 * (p : ℝ))) ^ 3 := pow_le_pow_left₀ (by positivity) hexp1 3
-    _ = Real.exp ((3 : ℕ) * (4 / (9 * (p : ℝ)))) := (Real.exp_nat_mul _ 3).symm
+    _ = Real.exp ((3 : ℕ) * (4 / (9 * (p : ℝ)))) := (Real.exp_natCast_mul 3 _).symm
     _ = Real.exp (4 / (3 * (p : ℝ))) := by push_cast; congr 1; ring
 
 /-- Every non-deficient integer $n$ ($2 \le I(n)$) satisfies $1 / 2 < T(n)$. -/
@@ -1297,7 +1302,7 @@ private lemma pow_six_le_exp_neg {x : ℝ} (hx : x ≤ 6) :
     (1 - x / 6) ^ 6 ≤ Real.exp (-x) := by
   have h1 : 1 - x / 6 ≤ Real.exp (-x / 6) := by linarith [Real.add_one_le_exp (-x / 6)]
   calc (1 - x / 6) ^ 6 ≤ Real.exp (-x / 6) ^ 6 := pow_le_pow_left₀ (by linarith) h1 6
-    _ = Real.exp ((6 : ℕ) * (-x / 6)) := (Real.exp_nat_mul _ 6).symm
+    _ = Real.exp ((6 : ℕ) * (-x / 6)) := (Real.exp_natCast_mul 6 _).symm
     _ = Real.exp (-x) := by push_cast; congr 1; ring
 
 private lemma one_sub_seven_div_twelve_sq_le_mul_exp_neg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :

@@ -164,7 +164,7 @@ private theorem eq_zero_of_tsum_monomial_eq_zero {k : ℕ} {a : (Fin k → ℕ) 
     ⟨fun ζ ↦ a β * (∏ j, (ζ j : ℂ) ^ (β₀ j + 1))⁻¹ * (∏ j, (ζ j : ℂ) ^ β j), by
       refine (continuous_const.mul ?_).mul
         (continuous_finsetProd _ fun j _ ↦
-          (continuous_subtype_val.comp (continuous_apply j)).pow _)
+          (continuous_subtypeVal.comp (continuous_apply j)).pow _)
       have hc := TauCeti.continuous_inv_prod_sub_pow (c := 0) (R := fun _ ↦ ρ)
         (fun _ ↦ hρ.ne') β₀
       simpa only [Pi.zero_apply, sub_zero] using hc⟩
@@ -174,7 +174,7 @@ private theorem eq_zero_of_tsum_monomial_eq_zero {k : ℕ} {a : (Fin k → ℕ) 
     rw [ContinuousMap.norm_le _ (by positivity)]
     intro ζ
     have hζn : ∀ j, ‖(ζ j : ℂ)‖ = ρ := fun j ↦
-      (mem_sphere_zero_iff_norm.1 (ζ j).2).trans (abs_of_pos hρ)
+      (mem_sphere_zero_iff_norm.1 (ζ j).property).trans (abs_of_pos hρ)
     simp only [term, ContinuousMap.coe_mk, norm_mul, norm_inv, norm_prod, norm_pow, hζn]
     have h1 : (∏ j : Fin k, ρ ^ (β₀ j + 1))⁻¹ = ρ ^ (-(k : ℤ) - (∑ j, β₀ j : ℤ)) := by
       rw [Finset.prod_pow_eq_pow_sum, Finset.sum_add_distrib, Finset.sum_const,
@@ -197,7 +197,7 @@ private theorem eq_zero_of_tsum_monomial_eq_zero {k : ℕ} {a : (Fin k → ℕ) 
       rw [mem_ball_zero_iff, pi_norm_lt_iff hr]
       intro j
       have hζn : ‖(ζ j : ℂ)‖ = ρ :=
-        (mem_sphere_zero_iff_norm.1 (ζ j).2).trans (abs_of_pos hρ)
+        (mem_sphere_zero_iff_norm.1 (ζ j).property).trans (abs_of_pos hρ)
       linarith
     have hval := (ContinuousMap.evalCLM ℂ ζ).hasSum hsumm_term.hasSum
     have heval_eq : ∑' β : Fin k → ℕ, term β ζ =
@@ -206,7 +206,7 @@ private theorem eq_zero_of_tsum_monomial_eq_zero {k : ℕ} {a : (Fin k → ℕ) 
       congr 1; ext β; simp [term]; ring
     have hts := hval.tsum_eq
     simp only [ContinuousMap.evalCLM_apply] at hts
-    rw [ContinuousMap.zero_apply, ← hts, heval_eq, h0 _ hζ_ball, mul_zero]
+    rw [zero_apply, ← hts, heval_eq, h0 _ hζ_ball, mul_zero]
   have hI0 := (TauCeti.torusIntegralCLM (E := ℂ) 0 (fun _ ↦ ρ)).hasSum hsum_zero
   rw [map_zero] at hI0
   have heval_int : ∀ β : Fin k → ℕ, TauCeti.torusIntegralCLM 0 (fun _ ↦ ρ) (term β) =
@@ -219,7 +219,7 @@ private theorem eq_zero_of_tsum_monomial_eq_zero {k : ℕ} {a : (Fin k → ℕ) 
         rw [← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
         refine Finset.prod_congr rfl fun j _ ↦ ?_
         have hζ0 : (ζ j : ℂ) ≠ 0 := by
-          have hm : (ζ j : ℂ) ∈ sphere (0 : ℂ) |ρ| := (ζ j).2
+          have hm : (ζ j : ℂ) ∈ sphere (0 : ℂ) |ρ| := (ζ j).property
           have h := (mem_sphere_zero_iff_norm.1 hm).trans (abs_of_pos hρ)
           exact norm_ne_zero_iff.1 (h.symm ▸ hρ.ne')
         rw [zpow_sub₀ hζ0, zpow_natCast, zpow_natCast]; ring)]
@@ -531,17 +531,17 @@ theorem exists_noetherian_factorization {n k : ℕ} {f : (Fin n → ℝ) × (Fin
           simpa only [Pi.zero_apply, sub_zero] using hc
         · exact ((hF_an.mono hcb_sub).continuousOn).comp_continuous
             (continuous_const.prodMk (continuous_pi fun j ↦
-              continuous_subtype_val.comp (continuous_apply j)))
+              continuous_subtypeVal.comp (continuous_apply j)))
             fun ζ ↦ ⟨ball_subset_closedBall hz, by
               rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hR.le]
               intro j
-              exact ((mem_sphere_zero_iff_norm.1 (ζ j).2).trans (abs_of_pos hR)).le⟩⟩
+              exact ((mem_sphere_zero_iff_norm.1 (ζ j).property).trans (abs_of_pos hR)).le⟩⟩
     have ha_norm : ∀ β, ‖a_fn β‖ ≤ (M / R ^ k) * ∏ j : Fin k, (‖w j‖ / R) ^ β j := by
       intro β
       rw [ContinuousMap.norm_le _ (by positivity)]
       intro ζ
       have hζn : ∀ j, ‖(ζ j : ℂ)‖ = R := fun j ↦
-        (mem_sphere_zero_iff_norm.1 (ζ j).2).trans (abs_of_pos hR)
+        (mem_sphere_zero_iff_norm.1 (ζ j).property).trans (abs_of_pos hR)
       have hζ_cb : (fun j ↦ (ζ j : ℂ)) ∈ closedBall (0 : Fin k → ℂ) R := by
         rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hR.le]
         intro j; exact (hζn j).le
@@ -563,25 +563,25 @@ theorem exists_noetherian_factorization {n k : ℕ} {f : (Fin n → ℝ) × (Fin
     let target : C(T, ℂ) :=
       ⟨fun ζ ↦ (∏ j, ((ζ j : ℂ) - w j))⁻¹ * F (z, fun j ↦ ζ j), by
         refine (Continuous.inv₀ (continuous_finsetProd _ fun j _ ↦
-          (continuous_subtype_val.comp (continuous_apply j)).sub continuous_const)
+          (continuous_subtypeVal.comp (continuous_apply j)).sub continuous_const)
             fun ζ ↦ ?_).mul ?_
         · exact Finset.prod_ne_zero_iff.2 fun j _ ↦ sub_ne_zero.2 fun h ↦ by
             change (ζ j : ℂ) = w j at h
             have h1 : ‖(ζ j : ℂ)‖ = R :=
-              (mem_sphere_zero_iff_norm.1 (ζ j).2).trans (abs_of_pos hR)
+              (mem_sphere_zero_iff_norm.1 (ζ j).property).trans (abs_of_pos hR)
             linarith [hwj j, h ▸ h1]
         · exact ((hF_an.mono hcb_sub).continuousOn).comp_continuous
             (continuous_const.prodMk (continuous_pi fun j ↦
-              continuous_subtype_val.comp (continuous_apply j)))
+              continuous_subtypeVal.comp (continuous_apply j)))
             fun ζ ↦ ⟨ball_subset_closedBall hz, by
               rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg hR.le]
               intro j
-              exact ((mem_sphere_zero_iff_norm.1 (ζ j).2).trans (abs_of_pos hR)).le⟩⟩
+              exact ((mem_sphere_zero_iff_norm.1 (ζ j).property).trans (abs_of_pos hR)).le⟩⟩
     have ha_hasSum : HasSum a_fn target := by
       convert ha_summ.hasSum
       ext ζ
       have hζn : ∀ j, ‖(ζ j : ℂ)‖ = R := fun j ↦
-        (mem_sphere_zero_iff_norm.1 (ζ j).2).trans (abs_of_pos hR)
+        (mem_sphere_zero_iff_norm.1 (ζ j).property).trans (abs_of_pos hR)
       have hζ0 : ∀ j, (ζ j : ℂ) ≠ 0 := fun j ↦ norm_ne_zero_iff.1 ((hζn j).symm ▸ hR.ne')
       have hgeom := hasSum_fin_pi_geom (fun j ↦ w j / (ζ j : ℂ)) fun j ↦ by
         rw [norm_div, hζn]; exact (div_lt_one hR).2 (hwj j)
@@ -692,7 +692,7 @@ theorem exists_noetherian_factorization {n k : ℕ} {f : (Fin n → ℝ) × (Fin
   choose α hα using hspan
   let S : Finset (Fin k → ℕ) := Finset.univ.biUnion fun j : Fin m ↦ (α j).support
   let L : ℕ := S.card
-  let β_idx : Fin L → (Fin k → ℕ) := fun l ↦ (S.equivFin.symm l).1
+  let β_idx : Fin L → (Fin k → ℕ) := fun l ↦ (S.equivFin.symm l).val
   have hβ_inj : Function.Injective β_idx := fun l₁ l₂ h ↦
     S.equivFin.symm.injective (Subtype.ext h)
   choose A hA_at hA_eq using fun (j : Fin m) (l : Fin L) ↦

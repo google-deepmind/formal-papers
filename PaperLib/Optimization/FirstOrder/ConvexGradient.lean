@@ -10,7 +10,8 @@ public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Deriv
 import PaperLib.Analysis.Variational.MoreauDecomposition
-import TauCeti.Analysis.Convex.EffectiveDomain
+import TauCeti.Analysis.Convex.ContinuousFDeriv
+import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 
 /-!
 # Convexity, Gradients, Local Smoothness, and Global Minimizers
@@ -19,10 +20,11 @@ This module bridges Mathlib's `ConvexOn`, `StrictConvexOn`, `StrongConvexOn`, an
 with the first-order Fréchet-derivative and Bregman-divergence infrastructure of
 `PaperLib.Analysis.FormalizedPaper.BregmanDivergence` on real inner product spaces. All results
 are proved under standard Lean axioms. It covers first-order gradient characterizations and
-Baillon–Haddad cocoercivity, 1D `ℝ` derivative criteria, automatic continuity and compact-ball
-local cocoercivity in finite dimension, coercivity, compact sublevels, global existence and
-uniqueness of strongly convex minimizers in Hilbert spaces (`[CompleteSpace H]`) as well as
-finite-dimensional spaces, gradient error bounds, and critical-point uniqueness.
+Baillon–Haddad cocoercivity, 1D `ℝ` derivative criteria, automatic continuity of convex gradients
+in Hilbert spaces and compact-ball local cocoercivity in finite dimension, coercivity, compact
+sublevels, global existence and uniqueness of strongly convex minimizers in Hilbert spaces
+(`[CompleteSpace H]`) as well as finite-dimensional spaces, gradient error bounds, and
+critical-point uniqueness.
 
 ## Main declarations
 
@@ -239,100 +241,24 @@ theorem strongConvexOn_of_deriv2_ge {s : Set ℝ} (hs : Convex ℝ s) {m : ℝ} 
 
 end ScalarRealCriteria
 
-section FiniteDimensionalLocal
+section AutomaticContinuity
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-/-- **Automatic continuity of convex gradients in finite dimension**: if `f : H → ℝ` is convex on
-`Set.univ` and admits a gradient `g x` at every point of a finite-dimensional real inner product
-space `H`, then `g` is continuous everywhere. -/
+/-- **Automatic continuity of convex gradients**: if `f : H → ℝ` is convex on `Set.univ` and admits
+a gradient `g x` at every point of a real Hilbert space `H`, then `g` is continuous everywhere. -/
 theorem continuous_of_convexOn_of_hasGradientAt {f : H → ℝ} {g : H → H}
     (hf : ConvexOn ℝ univ f) (hg : ∀ x, HasGradientAt f (g x) x) : Continuous g := by
-  rw [continuous_iff_continuousAt]
-  intro x₀
-  have htan := (convexOn_iff_tangent_le_of_hasGradientAt convex_univ (fun x _ ↦ hg x)).mp hf
-  have hfcont : Continuous f := continuous_iff_continuousAt.mpr fun x ↦ (hg x).continuousAt
-  obtain ⟨C, hC⟩ := (isCompact_closedBall x₀ 2).bddAbove_image
-    (continuous_abs.comp hfcont).continuousOn
-  have hC0 : 0 ≤ C := (abs_nonneg (f x₀)).trans
-    (hC (mem_image_of_mem _ (Metric.mem_closedBall_self (by norm_num))))
-  have hg_bdd : ∀ x ∈ Metric.closedBall x₀ 1, ‖g x‖ ≤ 2 * C := fun x hx ↦ by
-    by_cases hxg0 : g x = 0
-    · rw [hxg0, norm_zero]; positivity
-    · have hnorm_pos : 0 < ‖g x‖ := norm_pos_iff.mpr hxg0
-      let u : H := (‖g x‖)⁻¹ • g x
-      have hu_norm : ‖u‖ = 1 := by simp [u, norm_smul, inv_mul_cancel₀ hnorm_pos.ne']
-      have hxu : x + u ∈ Metric.closedBall x₀ 2 := by
-        rw [Metric.mem_closedBall, dist_eq_norm] at hx ⊢
-        rw [show x + u - x₀ = (x - x₀) + u by abel]
-        exact (norm_add_le (x - x₀) u).trans (by linarith)
-      have htan_u := htan x (mem_univ x) (x + u) (mem_univ _)
-      rw [add_sub_cancel_left] at htan_u
-      have hinner_u : ⟪g x, u⟫_ℝ = ‖g x‖ := by
-        simp only [u, inner_smul_right, real_inner_self_eq_norm_sq, sq]
-        field_simp [hnorm_pos.ne']
-      have hfxu : |f (x + u)| ≤ C := hC (mem_image_of_mem _ hxu)
-      have hfx : |f x| ≤ C := hC (mem_image_of_mem _ (Metric.closedBall_subset_closedBall
-        (by norm_num) hx))
-      linarith [(abs_le.mp hfxu).2, (abs_le.mp hfx).1]
-  have hmem : ∀ᶠ x in 𝓝 x₀, g x ∈ Metric.closedBall (0 : H) (2 * C) := by
-    filter_upwards [Metric.closedBall_mem_nhds x₀ one_pos] with x hx
-    simpa [Metric.mem_closedBall, dist_zero_right] using hg_bdd x hx
-  refine (isCompact_closedBall (0 : H) (2 * C)).tendsto_nhds_of_unique_mapClusterPt hmem
-    fun ℓ _ hclust ↦ ?_
-  have htan_ell : ∀ y : H, f x₀ + ⟪ℓ, y - x₀⟫_ℝ ≤ f y := fun y ↦ by
-    refine le_of_forall_pos_le_add fun ε hε ↦ ?_
-    have h1 : ∀ᶠ x in 𝓝 x₀, x ∈ Metric.closedBall x₀ 1 := Metric.closedBall_mem_nhds x₀ one_pos
-    have h2 : ∀ᶠ x in 𝓝 x₀, |f x - f x₀| < ε / 3 :=
-      (hfcont.tendsto x₀).eventually (Metric.ball_mem_nhds _ (by positivity))
-    have h3 : ∀ᶠ x in 𝓝 x₀, (2 * C) * ‖x - x₀‖ < ε / 3 := by
-      have hc : Continuous fun x : H ↦ (2 * C) * ‖x - x₀‖ :=
-        continuous_const.mul (continuous_id.sub continuous_const).norm
-      have ht : Tendsto (fun x : H ↦ (2 * C) * ‖x - x₀‖) (𝓝 x₀) (𝓝 0) := by
-        simpa using hc.tendsto x₀
-      exact ht.eventually (Iio_mem_nhds (by positivity))
-    let δ : ℝ := (ε / 3) / (‖y - x₀‖ + 1)
-    have hfreq : ∃ᶠ x in 𝓝 x₀, dist (g x) ℓ * (‖y - x₀‖ + 1) < ε / 3 :=
-      (hclust.frequently (Metric.ball_mem_nhds ℓ (by positivity : 0 < δ))).mono fun x hx ↦
-        (mul_lt_mul_of_pos_right hx (by positivity)).trans_eq (div_mul_cancel₀ _ (by positivity))
-    obtain ⟨x, hxg, hx_ball, hfx, hx_norm⟩ :=
-      (hfreq.and_eventually (h1.and (h2.and h3))).exists
-    have htx := htan x (mem_univ x) y (mem_univ y)
-    have hcs1 : |⟪ℓ - g x, y - x₀⟫_ℝ| ≤ dist (g x) ℓ * (‖y - x₀‖ + 1) := by
-      rw [show dist (g x) ℓ = ‖ℓ - g x‖ by rw [dist_comm, dist_eq_norm]]
-      exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left (by linarith)
-        (norm_nonneg _))
-    have hcs2 : |⟪g x, x - x₀⟫_ℝ| ≤ (2 * C) * ‖x - x₀‖ :=
-      (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right (hg_bdd x hx_ball)
-        (norm_nonneg _))
-    have hsplit : ⟪ℓ, y - x₀⟫_ℝ =
-        ⟪g x, y - x⟫_ℝ + ⟪ℓ - g x, y - x₀⟫_ℝ + ⟪g x, x - x₀⟫_ℝ := by
-      rw [inner_sub_left, show y - x₀ = (y - x) + (x - x₀) by abel, inner_add_right,
-        inner_add_right]; ring
-    linarith [(abs_lt.mp hfx).1, (abs_le.mp hcs1).2, (abs_le.mp hcs2).2]
-  let v : H := ℓ - g x₀
-  have hderiv : HasDerivAt (fun t : ℝ ↦ f (x₀ + t • v)) ⟪g x₀, v⟫_ℝ 0 := by
-    have hpath : HasDerivAt (fun t : ℝ ↦ x₀ + t • v) v 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x₀
-    have hfd : HasFDerivAt f (innerSL ℝ (g x₀)) (x₀ + (0 : ℝ) • v) := by
-      simpa using hasGradientAt_iff_hasFDerivAt_innerSL.mp (hg x₀)
-    simpa [Function.comp_def, innerSL_apply_apply] using (hfd.comp 0 hpath.hasFDerivAt).hasDerivAt
-  have hslope_tendsto := (hasDerivAt_iff_tendsto_slope.mp hderiv).mono_left
-    (nhdsWithin_mono _ fun t ht ↦ ne_of_gt (Set.mem_Ioi.mp ht))
-  have hslope_ge : ∀ᶠ t in 𝓝[>] (0 : ℝ), ⟪ℓ, v⟫_ℝ ≤ slope (fun s : ℝ ↦ f (x₀ + s • v)) 0 t := by
-    filter_upwards [self_mem_nhdsWithin] with t ht
-    have hty := htan_ell (x₀ + t • v)
-    rw [add_sub_cancel_left, inner_smul_right] at hty
-    rw [slope_def_field, sub_zero, zero_smul, add_zero]
-    exact (le_div_iff₀ (Set.mem_Ioi.mp ht)).mpr (by linarith)
-  have hinner_le : ⟪ℓ, v⟫_ℝ ≤ ⟪g x₀, v⟫_ℝ := ge_of_tendsto hslope_tendsto hslope_ge
-  have hv_sq : ‖v‖ ^ 2 ≤ 0 := by
-    rw [← real_inner_self_eq_norm_sq]
-    change ⟪ℓ - g x₀, v⟫_ℝ ≤ 0
-    rw [inner_sub_left]; linarith
-  exact sub_eq_zero.mp (norm_eq_zero.mp (sq_eq_zero_iff.mp (le_antisymm hv_sq (sq_nonneg _))))
+  have hfd : Continuous (fderiv ℝ f) :=
+    continuousOn_univ.mp (hf.continuousOn_fderiv isOpen_univ fun x _ ↦
+      (hg x).differentiableAt.differentiableWithinAt)
+  have heq : g = fun x ↦ (InnerProductSpace.toDual ℝ H).symm (fderiv ℝ f x) := by
+    ext x
+    rw [(hasGradientAt_iff_hasFDerivAt.mp (hg x)).fderiv, LinearIsometryEquiv.symm_apply_apply]
+  rw [heq]
+  exact (InnerProductSpace.toDual ℝ H).symm.continuous.comp hfd
 
-end FiniteDimensionalLocal
+end AutomaticContinuity
 
 section CompactLocalLipschitz
 
@@ -544,9 +470,8 @@ theorem existsUnique_isMinOn_of_strongConvexOn_of_lowerSemicontinuous {H : Type*
   let τ : ℝ≥0 := Real.toNNReal m⁻¹
   have hτ : 0 < τ := Real.toNNReal_pos.2 (inv_pos.2 hm)
   have hφ_prop : TauCeti.IsProper φ := TauCeti.isProper_coe g
-  have hφ_conv : Convex ℝ {p : H × ℝ | φ p.1 ≤ p.2} := by
-    have hconv := TauCeti.convexOn_iff_convex_epigraph_ite.1 (strongConvexOn_iff_convex.1 hf)
-    simpa only [mem_univ, ↓reduceIte, φ, g] using hconv
+  have hφ_conv : Convex ℝ {p : H × ℝ | φ p.1 ≤ p.2} :=
+    (strongConvexOn_iff_convex.1 hf).convex_epigraph_coe
   have hg_lsc : LowerSemicontinuous g :=
     hlsc.add (continuous_const.mul (continuous_norm.pow 2)).neg.lowerSemicontinuous
   have hφ_lsc : LowerSemicontinuous φ := fun x a ha ↦ by

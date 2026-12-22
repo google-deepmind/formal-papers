@@ -4,6 +4,7 @@ public import PaperLib.Analysis.IncompressibleNavierStokesRegularity.BallSobolev
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 
 import TauCeti.Analysis.Sobolev.W1p.ChangeOfVariables
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
@@ -71,7 +72,7 @@ private lemma memLp_one_smul_of_memLp_two {α F : Type*} [MeasurableSpace α] [N
     (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) : MemLp (fun x ↦ f x • g x) 1 μ := by
   have hsm : AEStronglyMeasurable (fun x ↦ f x • g x) μ :=
     hf.aestronglyMeasurable.smul hg.aestronglyMeasurable
-  rw [memLp_iff, eLpNorm_one_eq_lintegral_eNorm hsm]
+  rw [memLp_iff_eLpNorm_of_ne_zero one_ne_zero, eLpNorm_one_eq_lintegral_eNorm hsm]
   exact (lintegral_enorm_smul_le hf.aestronglyMeasurable hg.aestronglyMeasurable).trans_lt
     (ENNReal.mul_lt_top hf.eLpNorm_lt_top hg.eLpNorm_lt_top)
 
@@ -129,19 +130,19 @@ theorem W1p.hasWeakFDerivOn_mul_of_w12 (u v : W1p mu Omega 2) :
   have hchain := fun n ↦ by simpa only [smul_eq_mul] using
     ((W1p.hasWeakFDerivOn v).mono hVle).contDiff_smul_gradient (phi n).contDiff
   have hval_tend := tendsto_eLpNorm_sub_of_tendsto_lp
-    (((W1p.valueL (mu := mu) (Omega := V) (p := 2)).continuous.tendsto _).comp ha_tendsto)
+    (((W1p.value (mu := mu) (Omega := V) (p := 2)).continuous.tendsto _).comp ha_tendsto)
     (fun n x ↦ (phi n : E → ℝ) x) (W1p.value u) (fun n ↦ by
-      rw [Function.comp_apply, W1p.valueL_apply, ← hphi n]
+      rw [Function.comp_apply, ← hphi n]
       refine (W1p.value_restrictL_ae hVle _).trans ?_; rw [W1p.value_ofTestFunctionₗ]
       exact (testFunctionLp_apply_ae (mu := mu) 2 (phi n)).filter_mono (ae_mono hrm))
-    (by rw [W1p.valueL_apply]; exact W1p.value_restrictL_ae hVle u)
+    (W1p.value_restrictL_ae hVle u)
   have hgrad_tend := tendsto_eLpNorm_sub_of_tendsto_lp
-    (((W1p.gradientL (mu := mu) (Omega := V) (p := 2)).continuous.tendsto _).comp ha_tendsto)
+    (((W1p.gradient (mu := mu) (Omega := V) (p := 2)).continuous.tendsto _).comp ha_tendsto)
     (fun n x ↦ ∇ (phi n : E → ℝ) x) (W1p.gradient u) (fun n ↦ by
-      rw [Function.comp_apply, W1p.gradientL_apply, ← hphi n]
+      rw [Function.comp_apply, ← hphi n]
       refine (W1p.gradient_restrictL_ae hVle _).trans ?_; rw [W1p.gradient_ofTestFunctionₗ]
       exact (gradientTestFunctionLp_apply_ae (mu := mu) 2 (phi n)).filter_mono (ae_mono hrm))
-    (by rw [W1p.gradientL_apply]; exact W1p.gradient_restrictL_ae hVle u)
+    (W1p.gradient_restrictL_ae hVle u)
   have hv_mem2 := (Lp.memLp (W1p.value v)).mono_measure hrm
   have hgv_mem2 := (Lp.memLp (W1p.gradient v)).mono_measure hrm
   have hu_asm := (Lp.aestronglyMeasurable (W1p.value u)).mono_measure hrm
@@ -215,18 +216,18 @@ theorem W1p.gradient_mulW11_ae (u v : W1p mu Omega 2) :
 private lemma eq_zero_of_value_ae_zero {p : ℝ≥0∞} [Fact (1 ≤ p)] {w : W1p mu Omega p}
     (hw : W1p.value w =ᵐ[mu.restrict Omega] 0) : w = 0 :=
   W1p.ext_value <| Lp.ext <| by
-    rw [show W1p.value (0 : W1p mu Omega p) = 0 by rw [← W1p.valueL_apply, map_zero]]
+    rw [map_zero]
     exact hw.trans (Lp.coeFn_zero ℝ p (mu.restrict Omega)).symm
 
 @[simp, grind =] theorem W1p.mulW11_zero_left (v : W1p mu Omega 2) : W1p.mulW11 0 v = 0 := by
-  have h0 : W1p.value (0 : W1p mu Omega 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have h0 : W1p.value (0 : W1p mu Omega 2) = 0 := map_zero _
   refine eq_zero_of_value_ae_zero ?_
   filter_upwards [W1p.value_mulW11_ae (0 : W1p mu Omega 2) v,
     h0 ▸ Lp.coeFn_zero ℝ 2 (mu.restrict Omega)] with x hmul hz
   simp only [hmul, hz, Pi.zero_apply, zero_mul]
 
 @[simp, grind =] theorem W1p.mulW11_zero_right (u : W1p mu Omega 2) : W1p.mulW11 u 0 = 0 := by
-  have h0 : W1p.value (0 : W1p mu Omega 2) = 0 := by rw [← W1p.valueL_apply, map_zero]
+  have h0 : W1p.value (0 : W1p mu Omega 2) = 0 := map_zero _
   refine eq_zero_of_value_ae_zero ?_
   filter_upwards [W1p.value_mulW11_ae u (0 : W1p mu Omega 2),
     h0 ▸ Lp.coeFn_zero ℝ 2 (mu.restrict Omega)] with x hmul hz
@@ -309,7 +310,8 @@ private lemma unitBall_w11_l32 (v : W1p volume (Ball3 0 1) 1) :
     (heLp_eq ▸ unitBallW11L32Const_spec u).trans <| mul_le_mul_right ((ofReal_norm u).symm.trans_le
       ((ENNReal.ofReal_le_ofReal (W1p.norm_compAffineIsometryEquivL_le _ _ v)).trans_eq
         (ofReal_norm v))) _
-  refine ⟨hle_v.trans_lt (by finiteness), ?_⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero three_halves_ne_zero).2
+    (hle_v.trans_lt (by finiteness)), ?_⟩
   have hreal : (eLpNorm (W1p.value v) (3 / 2) (volume.restrict (ball (0 : Vec3) 1))).toReal ≤
       unitBallW11L32Const * ‖v‖ := by
     simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm] using
@@ -351,7 +353,7 @@ private lemma unitBall_w11_poincare_l32 (v : W1p volume (Ball3 0 1) 1) :
       W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset (Omega := Ball3 0 1) subset_rfl v
   rw [integral_congr_ae (hv₀_val.mono fun _ hx ↦ congrArg (fun t : ℝ ↦ |t| ^ (3 / 2 : ℝ)) hx),
     integral_congr_ae (hv₀_val.mono fun _ hx ↦ congrArg abs hx),
-    show W1p.gradient v₀ = W1p.gradient v by rw [W1p.gradient_sub, W1p.gradient_const, sub_zero]]
+    show W1p.gradient v₀ = W1p.gradient v by rw [map_sub, W1p.gradient_const, sub_zero]]
     at hv₀_est
   have hg_nn : 0 ≤ ∫ z in ball (0 : Vec3) 1, ‖W1p.gradient v z‖ :=
     integral_nonneg fun _ ↦ norm_nonneg _
@@ -378,8 +380,12 @@ private lemma ball_w11_poincare_l32 {x₀ : Vec3} {r : ℝ} (hr : 0 < r)
     rw [← hA_clm]; exact (A.hasFDerivAt.const_add x₀).fderiv
   have hint_ball : ∀ g : Vec3 → ℝ,
       ∫ x in ball x₀ r, g x = r ^ 3 * ∫ z in ball (0 : Vec3) 1, g (Φ z) := fun g ↦ by
-    rw [← himg, A.integral_image_affine x₀ g (ball 0 1) volume, hA_det, abs_of_pos (pow_pos hr 3)]
+    rw [← himg]
+    change ∫ x in (fun z ↦ x₀ + (A : Vec3 →ₗ[ℝ] Vec3) z) '' ball 0 1, g x = _
+    rw [LinearMap.integral_image_affine (A : Vec3 →ₗ[ℝ] Vec3) x₀ g (ball 0 1) volume,
+      hA_det, abs_of_pos (pow_pos hr 3)]
     simp only [smul_eq_mul, integral_const_mul, Φ]
+    rfl
   have hdiff : DifferentiableOn ℝ Φ (Ball3 0 1 : Set _) :=
     (A.differentiable.const_add x₀).differentiableOn
   have hinj : InjOn Φ (Ball3 0 1 : Set _) := ((add_right_injective x₀).comp A.injective).injOn
@@ -646,12 +652,12 @@ private lemma scalar_to_vec_w1p {x₀ : Vec3} {r : ℝ} (u : W1p volume (Ball3 x
       fun x ↦ (WithLp.toLp 2 fun k : Fin 3 ↦ if k = 0 then W1p.value u x else 0) i := fun i ↦ by
     by_cases hi : i = 0; · subst hi; exact EventuallyEq.rfl
     · simp only [hi, ↓reduceIte]; change W1p.value (0 : W1p volume _ 2) =ᵐ[_] 0
-      rw [← W1p.valueL_apply, map_zero]; exact Lp.coeFn_zero _ _ _
+      rw [map_zero]; exact Lp.coeFn_zero _ _ _
   have hw1 := (memLp_vec_of_w1p_coords _ hw_ae).integrable (by norm_num)
   refine ⟨hw_ae, fun i ↦ ?_, fun _ ↦ ?_, fun _ ↦ ?_, fun _ ↦ ?_⟩
   · by_cases hi : i = 0; · subst hi; exact EventuallyEq.rfl
     · simp only [hi, ↓reduceIte]; change W1p.gradient (0 : W1p volume _ 2) =ᵐ[_] fun _ ↦ 0
-      rw [← W1p.gradientL_apply, map_zero]; exact Lp.coeFn_zero _ _ _
+      rw [map_zero]; exact Lp.coeFn_zero _ _ _
   · rw [EuclideanSpace.norm_eq]; simp [Real.sqrt_sq_eq_abs]
   · simp [Fin.sum_univ_three, EuclideanSpace.real_norm_sq_eq]
   · rw [EuclideanSpace.norm_eq, Fin.sum_univ_three]
@@ -687,7 +693,7 @@ theorem W1p.setIntegral_ball_sub_setAverage_pow_six_rpow_one_third_le_coords
   have hu₀_val := value_sub_const_coords_ae u hw m; have hu₀_grad : ∀ i : Fin 3,
       W1p.gradient (u₀ i) =ᵐ[volume.restrict (ball x₀ r)] fun x ↦ WithLp.toLp 2 (G x i) := fun i ↦
     (show W1p.gradient (u₀ i) = W1p.gradient (u i) by
-      simp only [u₀, W1p.gradient_sub, W1p.gradient_const, sub_zero]) ▸ hG i
+      simp only [u₀, map_sub, W1p.gradient_const, sub_zero]) ▸ hG i
   have hsob := IncompressibleNavierStokes.setIntegral_ball_pow_six_rpow_one_third_le_of_w1p_coords
     hr u₀ hu₀_val hu₀_grad
   have hpoinc_coord : ∀ i : Fin 3, ∫ x in ball x₀ r, (w x i - m i) ^ 2 ≤

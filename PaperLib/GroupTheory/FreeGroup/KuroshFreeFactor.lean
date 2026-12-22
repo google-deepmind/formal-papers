@@ -27,6 +27,11 @@ free group `G` and `B ≤ G` is any subgroup, then `(A ⊓ B).subgroupOf B` is a
 
 All results in this module rely only on standard Lean axioms (`propext`, `Classical.choice`,
 `Quot.sound`).
+
+## References
+
+* Shrinit Singh, *Subgroup measures and profinite rigidity in free groups*, arXiv:2602.12815
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -303,7 +308,7 @@ private instance instIsFreeGroupoidFreeAct (X V : Type u) [MulAction (FreeGroup 
     IsFreeGroupoid (FreeAct X V) where
   quiverGenerators :=
     ⟨fun a b ↦ { e : X // FreeGroup.of e • a.toAct.back = b.toAct.back }⟩
-  of := fun e ↦ freeActHom (FreeGroup.of e.1) e.2
+  of := fun e ↦ freeActHom (FreeGroup.of e.val) e.property
   unique_lift := by
     intro H _ f
     let f' : X → (V → H) ⋊[_root_.mulAutArrow] FreeGroup X := fun e ↦
@@ -383,14 +388,14 @@ private lemma isFreeFactor_closure_image {G : Type u} [Group G] {ι : Type u}
         (FreeGroup.ext_hom _ _ fun x ↦ by simp [fwd, bwd]))
   let eFree : Monoid.Coprod (FreeGroup (↥J)) (FreeGroup (↥(Jᶜ))) ≃* G :=
     eSum.symm.trans ((FreeGroup.freeGroupCongr ePart).trans b.repr.symm)
-  have hinl (e : ↥J) : eFree (Monoid.Coprod.inl (FreeGroup.of e)) = b e.1 := by
+  have hinl (e : ↥J) : eFree (Monoid.Coprod.inl (FreeGroup.of e)) = b e.val := by
     have h1 : eSum.symm (Monoid.Coprod.inl (FreeGroup.of e)) = FreeGroup.of (Sum.inl e) := by
       simp [eSum, bwd]
     change b.repr.symm (FreeGroup.freeGroupCongr ePart
       (eSum.symm (Monoid.Coprod.inl (FreeGroup.of e)))) = _
     rw [h1]
     rfl
-  have hinr (e : ↥(Jᶜ)) : eFree (Monoid.Coprod.inr (FreeGroup.of e)) = b e.1 := by
+  have hinr (e : ↥(Jᶜ)) : eFree (Monoid.Coprod.inr (FreeGroup.of e)) = b e.val := by
     have h1 : eSum.symm (Monoid.Coprod.inr (FreeGroup.of e)) = FreeGroup.of (Sum.inr e) := by
       simp [eSum, bwd]
     change b.repr.symm (FreeGroup.freeGroupCongr ePart
@@ -403,7 +408,7 @@ private lemma isFreeFactor_closure_image {G : Type u} [Group G] {ι : Type u}
     · rintro _ ⟨e, rfl⟩
       change eFree (Monoid.Coprod.inl (FreeGroup.of e)) ∈ H_J
       rw [hinl e]
-      exact Subgroup.subset_closure ⟨e.1, e.2, rfl⟩
+      exact Subgroup.subset_closure ⟨e.val, e.property, rfl⟩
     · rintro _ ⟨e, he, rfl⟩
       rw [← hinl ⟨e, he⟩]
       exact Subgroup.subset_closure ⟨⟨e, he⟩, rfl⟩
@@ -413,7 +418,7 @@ private lemma isFreeFactor_closure_image {G : Type u} [Group G] {ι : Type u}
     · rintro _ ⟨e, rfl⟩
       change eFree (Monoid.Coprod.inr (FreeGroup.of e)) ∈ H_rest
       rw [hinr e]
-      exact Subgroup.subset_closure ⟨e.1, e.2, rfl⟩
+      exact Subgroup.subset_closure ⟨e.val, e.property, rfl⟩
     · rintro _ ⟨e, he, rfl⟩
       rw [← hinr ⟨e, he⟩]
       exact Subgroup.subset_closure ⟨⟨e, he⟩, rfl⟩
@@ -461,7 +466,7 @@ private lemma freeAct_isFreeFactor_inf_aux {ιA ιK : Type u}
         (e : Quiver.Hom (V := Quiver.Symmetrify (IsFreeGroupoid.Generators (FreeAct X V)))
           u ⟨ActionCategory.objEquiv F V v⟩),
         inOrb u.toAct.back ∧ dA u.toAct.back < dA v ∧
-          ∃ a : ιA, (match e with | .inl e => e.1 | .inr e => e.1) = Sum.inl a := by
+          ∃ a : ιA, (match e with | .inl e => e.val | .inr e => e.val) = Sum.inl a := by
     intro v ⟨a, ha⟩ hne
     have hneA : (lenSetA v).Nonempty := by
       obtain ⟨w, hw⟩ := Quot.exists_rep a
@@ -616,12 +621,12 @@ private lemma freeAct_isFreeFactor_inf_aux {ιA ιK : Type u}
     eRoot.trans (ActionCategory.endMulEquivSubgroup B)
   let bB : FreeGroupBasis (↥(S_totalᶜ)) B := bEnd.map eEnd
   let J_A0 : Set (↥(S_totalᶜ)) :=
-    { e | inOrb e.1.left.toAct.back ∧ ∃ a : ιA, e.1.hom.1 = Sum.inl a }
+    { e | inOrb e.val.left.toAct.back ∧ ∃ a : ιA, e.val.hom.val = Sum.inl a }
   let H_A0 : Subgroup B := Subgroup.closure (bB '' J_A0)
   have hb_freeFactor : Group.IsFreeFactor B H_A0 := isFreeFactor_closure_image bB J_A0
   have hparent_inOrb : ∀ (v : FreeAct X V) (hv : v.toAct.back ≠ r₀) (hOrb : inOrb v.toAct.back),
       (parent v hv).1 = (hA_step v.toAct.back hOrb hv).choose ∧
-      ∃ a : ιA, (match (parent v hv).2 with | .inl e => e.1 | .inr e => e.1) = Sum.inl a := by
+      ∃ a : ιA, (match (parent v hv).2 with | .inl e => e.val | .inr e => e.val) = Sum.inl a := by
     intro v hv hOrb
     cases v with | mk v₁ => cases v₁ with | mk vb =>
     rename_i obj
@@ -640,11 +645,12 @@ private lemma freeAct_isFreeFactor_inf_aux {ιA ιK : Type u}
         (e₂ : Quiver.Hom (V := Quiver.Symmetrify (IsFreeGroupoid.Generators (FreeAct X V)))
           u₂ { toAct := { obj := PUnit.unit, val := vb } }),
         u₁ = u₂ → HEq e₁ e₂ →
-        Sum.elim (fun e ↦ e.1) (fun e ↦ e.1) e₁ = Sum.elim (fun e ↦ e.1) (fun e ↦ e.1) e₂ := by
+        Sum.elim (fun e ↦ e.val) (fun e ↦ e.val) e₁ =
+            Sum.elim (fun e ↦ e.val) (fun e ↦ e.val) e₂ := by
       rintro u _ e₁ e₂ rfl h
       cases eq_of_heq h
       rfl
-    trans Sum.elim (fun e ↦ e.1) (fun e ↦ e.1) (parent _ hv).2
+    trans Sum.elim (fun e ↦ e.val) (fun e ↦ e.val) (parent _ hv).2
     · cases (parent _ hv).2 <;> rfl
     · rw [hlbl _ _ hfst hsnd]
       cases h : (hA_step _ hOrb hv).choose_spec.choose <;> (rw [h] at ha; exact ha)
@@ -685,54 +691,55 @@ private lemma freeAct_isFreeFactor_inf_aux {ιA ιK : Type u}
         · rw [IsFreeGroup.treeEdgeHom_inl T eT g hev]
           have hgev : (parent w hw).2 = Sum.inl g := hev
           rw [hgev] at hmatch
-          have hg : g.1 = Sum.inl a := hmatch
-          change FreeGroup.of g.1 ∈ A
+          have hg : g.val = Sum.inl a := hmatch
+          change FreeGroup.of g.val ∈ A
           rw [hg]
           exact ⟨FreeGroup.of a, rfl⟩
         · rw [IsFreeGroup.treeEdgeHom_inr T eT g hev]
           have hgev : (parent w hw).2 = Sum.inr g := hev
           rw [hgev] at hmatch
-          have hg : g.1 = Sum.inl a := hmatch
+          have hg : g.val = Sum.inl a := hmatch
           let p : w.toAct ⟶ (parent w hw).1.toAct :=
             (IsFreeGroupoid.of g : IsFreeGroup.ofTree T w ⟶ IsFreeGroup.ofTree T (parent w hw).1)
           change actHom (Groupoid.inv p) ∈ A
           rw [actionCategory_inv_hom p]
           have hp1' : actHom p = FreeGroup.of (Sum.inl a) := by
-            change FreeGroup.of g.1 = _; rw [hg]
+            change FreeGroup.of g.val = _; rw [hg]
           rw [hp1']
           exact A.inv_mem ⟨FreeGroup.of a, rfl⟩
   have hH_A0_eq : H_A0 = (A ⊓ B).subgroupOf B := by
     refine le_antisymm ?_ ?_
     · rw [Subgroup.closure_le]
       rintro _ ⟨e, ⟨hOrb, a, ha⟩, rfl⟩
-      let eHom : IsFreeGroup.ofGen e.1.left ⟶ IsFreeGroup.ofGen e.1.right :=
-        IsFreeGroupoid.of e.1.hom
+      let eHom : IsFreeGroup.ofGen e.val.left ⟶ IsFreeGroup.ofGen e.val.right :=
+        IsFreeGroupoid.of e.val.hom
       have he_end : bB e = eEnd (IsFreeGroup.loopOfHom T eHom) := by
         dsimp only [bB, bEnd]
         rw [FreeGroupBasis.map_apply, IsFreeGroup.spanningTreeEndBasis_apply]
-      refine ⟨?_, (bB e).2⟩
+      refine ⟨?_, (bB e).property⟩
       change ((bB e : B) : F) ∈ A
       rw [he_end]
       change ((CategoryStruct.comp (obj := ActionCategory (FreeGroup X) V)
-          (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.1.left))
+          (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.val.left))
           (CategoryStruct.comp (obj := ActionCategory (FreeGroup X) V)
-            eHom (Groupoid.inv (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.1.right))))).hom) ∈ A
+            eHom (Groupoid.inv (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.val.right))))).hom) ∈ A
       rw [ActionCategory.comp_hom, ActionCategory.comp_hom]
-      have hOrbR : inOrb e.1.right.toAct.back := by
+      have hOrbR : inOrb e.val.right.toAct.back := by
         rcases hOrb with ⟨a₀, ha₀⟩
-        have heq : FreeGroup.of e.1.hom.1 • e.1.left.toAct.back = e.1.right.toAct.back := e.1.hom.2
+        have heq : FreeGroup.of e.val.hom.val • e.val.left.toAct.back =
+            e.val.right.toAct.back := e.val.hom.property
         rw [ha, ← ha₀, ← mul_smul] at heq
         refine ⟨FreeGroup.of a * a₀, ?_⟩
         dsimp only [inl]
         rw [map_mul, FreeGroup.map.of]
         exact heq
-      have h1 : (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.1.left)).hom ∈ A :=
+      have h1 : (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.val.left)).hom ∈ A :=
         hT_path_inA hOrb
       have h2 : eHom.hom ∈ A := by
-        change FreeGroup.of e.1.hom.1 ∈ A; rw [ha]; exact ⟨FreeGroup.of a, rfl⟩
-      have h3 : (Groupoid.inv (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.1.right))).hom ∈ A := by
-        let p : (IsFreeGroup.treeRoot T).toAct ⟶ (IsFreeGroup.ofGen e.1.right).toAct :=
-          IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.1.right)
+        change FreeGroup.of e.val.hom.val ∈ A; rw [ha]; exact ⟨FreeGroup.of a, rfl⟩
+      have h3 : (Groupoid.inv (IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.val.right))).hom ∈ A := by
+        let p : (IsFreeGroup.treeRoot T).toAct ⟶ (IsFreeGroup.ofGen e.val.right).toAct :=
+          IsFreeGroup.treeHom T (IsFreeGroup.ofGen e.val.right)
         change actHom (Groupoid.inv p) ∈ A
         rw [actionCategory_inv_hom p]
         exact A.inv_mem (hT_path_inA hOrbR)
@@ -880,7 +887,7 @@ theorem IsFreeGroup.isFreeFactor_inf_subgroupOf {G : Type u} [Group G] [IsFreeGr
     · rintro ⟨a, rfl⟩
       change e (FreeGroup.map Sum.inl a) ∈ A
       rw [hmap a]
-      exact ((IsFreeGroup.toFreeGroup A).symm a).2
+      exact ((IsFreeGroup.toFreeGroup A).symm a).property
     · intro hxA
       let a : FreeGroup ιA := IsFreeGroup.toFreeGroup A ⟨e x, hxA⟩
       have hex : e (FreeGroup.map Sum.inl a) = e x := by
@@ -891,7 +898,7 @@ theorem IsFreeGroup.isFreeFactor_inf_subgroupOf {G : Type u} [Group G] [IsFreeGr
   have hBmap : B'.map e.toMonoidHom = B :=
     Subgroup.map_comap_eq_self fun y _ ↦ ⟨e.symm y, e.apply_symm_apply y⟩
   let eB : B' ≃* B := (e.subgroupMap B').trans (MulEquiv.subgroupCongr hBmap)
-  have heB_val : ∀ z : B', (eB z : G) = e z.1 := fun _ ↦ rfl
+  have heB_val : ∀ z : B', (eB z : G) = e z.val := fun _ ↦ rfl
   have hMap := hB'ff.map_mulEquiv eB
   have hEq : Subgroup.map eB.toMonoidHom ((A' ⊓ B').subgroupOf B') = (A ⊓ B).subgroupOf B := by
     ext ⟨y, hy⟩

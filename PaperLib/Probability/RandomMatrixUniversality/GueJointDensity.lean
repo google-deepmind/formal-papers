@@ -8,7 +8,9 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Basic
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Linear
+import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
 
 /-!
 # Exact Joint Eigenvalue Density for `A + √t GUE(N)`

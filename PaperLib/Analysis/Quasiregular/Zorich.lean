@@ -42,6 +42,11 @@ developed in `PaperLib.Analysis.Quasiregular.ZorichPower`.
   `MeasureTheory.zorichMap_periodic_x`, `MeasureTheory.zorichMap_periodic_y`,
   `MeasureTheory.surjOn_zorichMap`: strong automorphy, symmetries, and surjectivity onto
   $\mathbb{R}^3 \setminus \{0\}$.
+
+## References
+
+* Jack Burkart, Alastair N. Fletcher, Daniel A. Nicks, *Interpolating quasiregular power
+  mappings*, arXiv:2411.10190 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

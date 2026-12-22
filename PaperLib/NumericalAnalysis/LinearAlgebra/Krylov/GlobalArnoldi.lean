@@ -15,7 +15,7 @@ matrix linear operators `L : Module.End 𝕜 (Matrix I J 𝕜)` equipped with th
    Frobenius inner-product identities (`Matrix.frobenius_inner_eq_sum_cols`,
    `Matrix.frobenius_real_inner_eq_sum_cols_dotProduct`), and the matrix representation
    `Matrix.kroneckerRep` with `IsUnit` equivalence and specializations to
-   `Matrix.mulLeftLinearMap` (`1 ⊗ₖ A`) and `Matrix.sylvesterAddLinearMap` (`kroneckerSum B A`).
+   `mulLeftLinearMap` (`1 ⊗ₖ A`) and `Matrix.sylvesterAddLinearMap` (`kroneckerSum B A`).
 2. **Frobenius-orthonormal matrix families and Global Arnoldi decompositions**:
    `Matrix.IsFrobeniusOrthonormal`, Pythagorean norm identities, horizontal block stacking
    `Matrix.blockHorizontal` and vector column stacking `Matrix.colStack`, square and rectangular
@@ -56,6 +56,11 @@ matrix linear operators `L : Module.End 𝕜 (Matrix I J 𝕜)` equipped with th
   `Matrix.vecEuclideanEquiv_arnoldiMGSSeq`, `Matrix.arnoldiMGSHess_kroneckerRep`,
   `Matrix.isFrobeniusOrthonormal_arnoldiMGSSeq`,
   `Matrix.isGlobalArnoldiDecomp_arnoldiMGSSeq`, `Matrix.isGlobalRectArnoldi_arnoldiMGSSeq`.
+
+## References
+
+* Tom Werner, *An inexact Matrix-Newton method for solving NEPv*, arXiv:2311.09670 (2023)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -74,12 +79,11 @@ noncomputable def vecEuclideanEquiv (𝕜 I J : Type*) [RCLike 𝕜] [Fintype I]
     Matrix I J 𝕜 ≃ₗᵢ[𝕜] EuclideanSpace 𝕜 (J × I) where
   toLinearEquiv :=
     ({ toFun := fun A ↦ WithLp.toLp 2 A.vec
-       invFun := fun v ↦ (vecLinearEquiv 𝕜 I J).symm v.ofLp
+       invFun := fun v ↦ (vecLinearEquiv (m := I) (n := J) 𝕜).symm v.ofLp
        map_add' := fun A B ↦ WithLp.ofLp_injective 2 (vec_add A B)
        map_smul' := fun c A ↦ WithLp.ofLp_injective 2 (vec_smul c A)
-       left_inv := fun A ↦ vecLinearEquiv_symm_vec A
-       right_inv := fun v ↦ WithLp.ofLp_injective 2 (by
-         simpa only [coe_vecLinearEquiv] using (vecLinearEquiv 𝕜 I J).apply_symm_apply v.ofLp) } :
+       left_inv := fun A ↦ vecLinearEquiv_symm_vec 𝕜 A
+       right_inv := fun v ↦ WithLp.ofLp_injective 2 (vec_vecLinearEquiv_symm 𝕜 v.ofLp) } :
       Matrix I J 𝕜 ≃ₗ[𝕜] EuclideanSpace 𝕜 (J × I))
   norm_map' A := by
     change ‖WithLp.toLp 2 A.vec‖ = ‖A‖
@@ -131,12 +135,12 @@ theorem vecEuclideanEquiv_def (A : Matrix I J 𝕜) :
 /-- Inverse evaluation of `Matrix.vecEuclideanEquiv`. -/
 @[simp, grind =] theorem vecEuclideanEquiv_symm_apply (v : EuclideanSpace 𝕜 (J × I))
     (i : I) (j : J) : (vecEuclideanEquiv 𝕜 I J).symm v i j = v (j, i) :=
-  vecLinearEquiv_symm_apply v.ofLp i j
+  vecLinearEquiv_symm_apply 𝕜 v.ofLp i j
 
 /-- Applying `(vecEuclideanEquiv 𝕜 I J).symm` to `WithLp.toLp 2 A.vec` recovers `A`. -/
 @[simp, grind =] theorem vecEuclideanEquiv_symm_toLp_vec (A : Matrix I J 𝕜) :
     (vecEuclideanEquiv 𝕜 I J).symm (WithLp.toLp 2 A.vec) = A :=
-  vecLinearEquiv_symm_vec A
+  vecLinearEquiv_symm_vec 𝕜 A
 
 /-- `Matrix.vecEuclideanEquiv` preserves the Frobenius inner product. -/
 theorem inner_vecEuclideanEquiv (A B : Matrix I J 𝕜) :
@@ -156,12 +160,12 @@ end FrobeniusVectorization
 
 section KroneckerRepLeftUnit
 
-/-- If `A : Matrix I I R` is a unit, then `Matrix.mulLeftLinearMap R J A` is a unit. -/
+/-- If `A : Matrix I I R` is a unit, then `mulLeftLinearMap J R A` is a unit. -/
 theorem isUnit_mulLeftLinearMap {R I J : Type*} [CommSemiring R] [Fintype I] [DecidableEq I]
-    {A : Matrix I I R} (hA : IsUnit A) : IsUnit (mulLeftLinearMap R J A) := by
+    {A : Matrix I I R} (hA : IsUnit A) : IsUnit (mulLeftLinearMap J R A) := by
   rcases hA with ⟨u, rfl⟩
-  refine ⟨⟨mulLeftLinearMap R J (u : Matrix I I R),
-    mulLeftLinearMap R J (↑u⁻¹ : Matrix I I R), ?_, ?_⟩, rfl⟩ <;>
+  refine ⟨⟨mulLeftLinearMap J R (u : Matrix I I R),
+    mulLeftLinearMap J R (↑u⁻¹ : Matrix I I R), ?_, ?_⟩, rfl⟩ <;>
   · apply LinearMap.ext; intro E
     simp [Module.End.mul_eq_comp, ← Matrix.mul_assoc]
 
@@ -171,20 +175,21 @@ section KroneckerRepAlg
 
 variable {R I J : Type*} [CommSemiring R] [Fintype I] [DecidableEq I] [Fintype J] [DecidableEq J]
 
-/-- The unique `(J × I) × (J × I)` matrix representing `(vecLinearEquiv R I J) ∘ L ∘
-(vecLinearEquiv R I J).symm` for `L : Module.End R (Matrix I J R)`. -/
+/-- The unique `(J × I) × (J × I)` matrix representing `(vecLinearEquiv R) ∘ L ∘
+(vecLinearEquiv R).symm` for `L : Module.End R (Matrix I J R)`. -/
 def kroneckerRep (L : Module.End R (Matrix I J R)) : Matrix (J × I) (J × I) R :=
-  LinearMap.toMatrix' ((vecLinearEquiv R I J).conj L)
+  LinearMap.toMatrix' ((vecLinearEquiv (m := I) (n := J) R).conj L)
 
 /-- Definitional expansion of `Matrix.kroneckerRep`. -/
 theorem kroneckerRep_def (L : Module.End R (Matrix I J R)) :
-    kroneckerRep L = LinearMap.toMatrix' ((vecLinearEquiv R I J).conj L) := by rfl
+    kroneckerRep L = LinearMap.toMatrix' ((vecLinearEquiv (m := I) (n := J) R).conj L) := by rfl
 
 /-- Entrywise formula for `Matrix.kroneckerRep L`. -/
 @[simp, grind =] theorem kroneckerRep_apply (L : Module.End R (Matrix I J R)) (p q : J × I) :
     kroneckerRep L p q = L (single q.2 q.1 1) p.2 p.1 := by
   rw [kroneckerRep_def, LinearMap.toMatrix'_apply, LinearEquiv.conj_apply_apply]
-  have hsingle : (vecLinearEquiv R I J).symm (Pi.single q (1 : R)) = single q.2 q.1 (1 : R) := by
+  have hsingle : (vecLinearEquiv (m := I) (n := J) R).symm (Pi.single q (1 : R)) =
+      single q.2 q.1 (1 : R) := by
     ext i j
     rw [vecLinearEquiv_symm_apply, Pi.single_apply, single]
     simp only [Matrix.of_apply]
@@ -195,17 +200,18 @@ theorem kroneckerRep_def (L : Module.End R (Matrix I J R)) :
     · have hij : ¬ (q.2 = i ∧ q.1 = j) := fun h ↦ hji (Prod.ext h.2.symm h.1.symm)
       simp [hji, hij]
   rw [hsingle, vecLinearEquiv_apply]
+  rfl
 
-/-- Matrix-vector action of `Matrix.kroneckerRep L` equals `(vecLinearEquiv R I J).conj L`. -/
+/-- Matrix-vector action of `Matrix.kroneckerRep L` equals `(vecLinearEquiv R).conj L`. -/
 theorem kroneckerRep_mulVec (L : Module.End R (Matrix I J R)) (v : J × I → R) :
-    (kroneckerRep L) *ᵥ v = ((vecLinearEquiv R I J).conj L) v := by
+    (kroneckerRep L) *ᵥ v = ((vecLinearEquiv (m := I) (n := J) R).conj L) v := by
   rw [kroneckerRep_def, LinearMap.toMatrix'_mulVec]
 
 /-- Column-stacking vectorization intertwines `L` with `(kroneckerRep L).mulVec`:
 `(L E).vec = (kroneckerRep L) *ᵥ E.vec`. -/
 theorem vec_apply_eq_kroneckerRep_mulVec (L : Module.End R (Matrix I J R)) (E : Matrix I J R) :
     (L E).vec = (kroneckerRep L) *ᵥ E.vec := by
-  rw [kroneckerRep_mulVec, LinearEquiv.conj_apply_apply, coe_vecLinearEquiv,
+  rw [kroneckerRep_mulVec, LinearEquiv.conj_apply_apply, vecLinearEquiv_apply,
     vecLinearEquiv_symm_vec]
 
 /-- Uniqueness of `Matrix.kroneckerRep L`: any matrix `M` satisfying
@@ -213,13 +219,11 @@ theorem vec_apply_eq_kroneckerRep_mulVec (L : Module.End R (Matrix I J R)) (E : 
 theorem eq_kroneckerRep_of_vec_eq_mulVec {L : Module.End R (Matrix I J R)}
     {M : Matrix (J × I) (J × I) R} (hM : ∀ E : Matrix I J R, (L E).vec = M *ᵥ E.vec) :
     M = kroneckerRep L := by
-  rw [kroneckerRep_def, ← LinearMap.toMatrix'_toLin' M]
+  rw [kroneckerRep_def, ← toMatrix'_mulVecLin M]
   congr 1
   apply LinearMap.ext; intro v
-  rw [LinearEquiv.conj_apply_apply, coe_vecLinearEquiv, hM ((vecLinearEquiv R I J).symm v)]
-  have hv : ((vecLinearEquiv R I J).symm v).vec = v := by
-    simpa only [coe_vecLinearEquiv] using (vecLinearEquiv R I J).apply_symm_apply v
-  rw [hv, toLin'_apply]
+  rw [LinearEquiv.conj_apply_apply, vecLinearEquiv_apply,
+    hM ((vecLinearEquiv (m := I) (n := J) R).symm v), vec_vecLinearEquiv_symm, mulVecLin_apply]
 
 /-- `Matrix.kroneckerRep` maps the identity endomorphism to `1`. -/
 @[simp, grind =] theorem kroneckerRep_one :
@@ -238,20 +242,19 @@ theorem eq_kroneckerRep_of_vec_eq_mulVec {L : Module.End R (Matrix I J R)}
     IsUnit (kroneckerRep L) ↔ IsUnit L := by
   let he : Module.End R (Matrix I J R) ≃* Matrix (J × I) (J × I) R :=
     { toFun := kroneckerRep
-      invFun := fun M ↦ (vecLinearEquiv R I J).symm.conj M.mulVecLin
+      invFun := fun M ↦ (vecLinearEquiv (m := I) (n := J) R).symm.conj M.mulVecLin
       left_inv := fun L' ↦ by
         apply LinearMap.ext; intro E
         rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, mulVecLin_apply,
-          coe_vecLinearEquiv, ← vec_apply_eq_kroneckerRep_mulVec, vecLinearEquiv_symm_vec]
+          vecLinearEquiv_apply, ← vec_apply_eq_kroneckerRep_mulVec, vecLinearEquiv_symm_vec]
       right_inv := fun M ↦ by
         symm
         apply eq_kroneckerRep_of_vec_eq_mulVec; intro E
-        have h1 : ((vecLinearEquiv R I J).symm.conj M.mulVecLin) E =
-            (vecLinearEquiv R I J).symm (M *ᵥ E.vec) := by
+        have h1 : ((vecLinearEquiv (m := I) (n := J) R).symm.conj M.mulVecLin) E =
+            (vecLinearEquiv (m := I) (n := J) R).symm (M *ᵥ E.vec) := by
           rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm, mulVecLin_apply,
-            coe_vecLinearEquiv]
-        rw [h1]
-        simpa only [coe_vecLinearEquiv] using (vecLinearEquiv R I J).apply_symm_apply (M *ᵥ E.vec)
+            vecLinearEquiv_apply]
+        rw [h1, vec_vecLinearEquiv_symm]
       map_mul' := kroneckerRep_mul }
   constructor
   · rintro ⟨u, hu⟩
@@ -263,9 +266,9 @@ theorem eq_kroneckerRep_of_vec_eq_mulVec {L : Module.End R (Matrix I J R)}
     change he (u : Module.End R (Matrix I J R)) = kroneckerRep L
     rw [hu]; rfl
 
-/-- `Matrix.kroneckerRep` of left multiplication `Matrix.mulLeftLinearMap R J A` is `1 ⊗ₖ A`. -/
+/-- `Matrix.kroneckerRep` of left multiplication `mulLeftLinearMap J R A` is `1 ⊗ₖ A`. -/
 @[simp, grind =] theorem kroneckerRep_mulLeftLinearMap (A : Matrix I I R) :
-    kroneckerRep (mulLeftLinearMap R J A) = (1 : Matrix J J R) ⊗ₖ A := by
+    kroneckerRep (mulLeftLinearMap J R A) = (1 : Matrix J J R) ⊗ₖ A := by
   symm
   refine eq_kroneckerRep_of_vec_eq_mulVec fun E ↦ ?_
   rw [mulLeftLinearMap_apply, kronecker_mulVec_vec, transpose_one, Matrix.mul_one]
@@ -601,12 +604,12 @@ theorem IsGlobalRectArnoldi.entry_eq_inner {L : Module.End 𝕜 (Matrix I J 𝕜
     H i j = ⟪V i, L (V j.castSucc)⟫_𝕜 := by
   rw [h.2.2 j, h.1.inner_sum_smul (fun r ↦ H r j) i]
 
-/-- **Kronecker Block-Arnoldi identity** for left multiplication `L = mulLeftLinearMap 𝕜 J A`:
+/-- **Kronecker Block-Arnoldi identity** for left multiplication `L = mulLeftLinearMap J 𝕜 A`:
 `A * 𝒱_k = 𝒱_k (H ⊗ₖ 1) + blockHorizontal (if j + 1 = k then h_sub • V_next else 0)`. -/
 theorem IsGlobalArnoldiDecomp.mul_blockHorizontal [DecidableEq J] {A : Matrix I I 𝕜} {k : ℕ}
     {V : Fin k → Matrix I J 𝕜} {H : Matrix (Fin k) (Fin k) 𝕜} {h_sub : 𝕜}
     {V_next : Matrix I J 𝕜}
-    (h : IsGlobalArnoldiDecomp (mulLeftLinearMap 𝕜 J A) V H h_sub V_next) :
+    (h : IsGlobalArnoldiDecomp (mulLeftLinearMap J 𝕜 A) V H h_sub V_next) :
     A * blockHorizontal V =
       blockHorizontal V * (H ⊗ₖ (1 : Matrix J J 𝕜)) +
         blockHorizontal (fun j : Fin k ↦ if (j : ℕ) + 1 = k then h_sub • V_next else 0) := by
@@ -621,7 +624,7 @@ theorem IsGlobalArnoldiDecomp.mul_blockHorizontal [DecidableEq J] {A : Matrix I 
 theorem IsGlobalArnoldiDecomp.mul_blockHorizontal_kronecker [DecidableEq J] {A : Matrix I I 𝕜}
     {k : ℕ} {V : Fin k → Matrix I J 𝕜} {H : Matrix (Fin k) (Fin k) 𝕜} {h_sub : 𝕜}
     {V_next : Matrix I J 𝕜}
-    (h : IsGlobalArnoldiDecomp (mulLeftLinearMap 𝕜 J A) V H h_sub V_next) :
+    (h : IsGlobalArnoldiDecomp (mulLeftLinearMap J 𝕜 A) V H h_sub V_next) :
     A * blockHorizontal V =
       blockHorizontal V * (H ⊗ₖ (1 : Matrix J J 𝕜)) +
         blockHorizontal (fun _ : Fin 1 ↦ V_next) *
@@ -635,11 +638,11 @@ theorem IsGlobalArnoldiDecomp.mul_blockHorizontal_kronecker [DecidableEq J] {A :
   split_ifs <;> simp
 
 /-- **Rectangular Kronecker Block-Arnoldi identity** for left multiplication
-`L = mulLeftLinearMap 𝕜 J A`:
+`L = mulLeftLinearMap J 𝕜 A`:
 `A * blockHorizontal (fun j ↦ V j.castSucc) = blockHorizontal V * (H ⊗ₖ 1)`. -/
 theorem IsGlobalRectArnoldi.mul_blockHorizontal [DecidableEq J] {A : Matrix I I 𝕜} {k : ℕ}
     {V : Fin (k + 1) → Matrix I J 𝕜} {H : Matrix (Fin (k + 1)) (Fin k) 𝕜}
-    (h : IsGlobalRectArnoldi (mulLeftLinearMap 𝕜 J A) V H) :
+    (h : IsGlobalRectArnoldi (mulLeftLinearMap J 𝕜 A) V H) :
     A * blockHorizontal (fun j : Fin k ↦ V j.castSucc) =
       blockHorizontal V * (H ⊗ₖ (1 : Matrix J J 𝕜)) := by
   rw [mul_blockHorizontal_left, blockHorizontal_mul_kronecker_one]
@@ -768,7 +771,7 @@ private def mgsSweepFin : (s : ℕ) → (Fin s → E) → E → E
   | s + 1, u, w => mgsStep 𝕜 (u (Fin.last s)) (mgsSweepFin s (fun i ↦ u i.castSucc) w)
 
 private lemma mgsSweepFin_eq_mgsSweep (u : ℕ → E) (w : E) :
-    ∀ s : ℕ, mgsSweepFin 𝕜 s (fun i ↦ u i.1) w = mgsSweep 𝕜 u w s
+    ∀ s : ℕ, mgsSweepFin 𝕜 s (fun i ↦ u i.val) w = mgsSweep 𝕜 u w s
   | 0 => rfl
   | s + 1 => by
     rw [mgsSweepFin, mgsSweep_succ]; congr 1
@@ -807,11 +810,11 @@ noncomputable def arnoldiMGSSeq (f : E → E) (r₀ : E) (k : ℕ) : E :=
   arnoldiMGSPrefix 𝕜 f r₀ k (Fin.last k)
 
 private lemma arnoldiMGSPrefix_eq_seq (f : E → E) (r₀ : E) (k : ℕ) (i : Fin (k + 1)) :
-    arnoldiMGSPrefix 𝕜 f r₀ k i = arnoldiMGSSeq 𝕜 f r₀ i.1 := by
-  have hi : i = Fin.castLE (Nat.succ_le_succ (Nat.le_of_lt_succ i.2)) (Fin.last i.1) := by
+    arnoldiMGSPrefix 𝕜 f r₀ k i = arnoldiMGSSeq 𝕜 f r₀ i.val := by
+  have hi : i = Fin.castLE (Nat.succ_le_succ (Nat.le_of_lt_succ i.isLt)) (Fin.last i.val) := by
     ext; simp
   conv_lhs => rw [hi]
-  exact arnoldiMGSPrefix_castLE 𝕜 f r₀ (Nat.le_of_lt_succ i.2) (Fin.last i.1)
+  exact arnoldiMGSPrefix_castLE 𝕜 f r₀ (Nat.le_of_lt_succ i.isLt) (Fin.last i.val)
 
 /-- Definitional expansion of `Matrix.arnoldiMGSSeq` at `0`. -/
 theorem arnoldiMGSSeq_zero (f : E → E) (r₀ : E) :
@@ -823,7 +826,7 @@ theorem arnoldiMGSSeq_succ (f : E → E) (r₀ : E) (j : ℕ) :
       let w := mgsSweep 𝕜 (arnoldiMGSSeq 𝕜 f r₀) (f (arnoldiMGSSeq 𝕜 f r₀ j)) (j + 1)
       if ‖w‖ = 0 then 0 else ((‖w‖ : 𝕜)⁻¹) • w := by
   rw [arnoldiMGSSeq, arnoldiMGSPrefix_succ]; dsimp only; rw [Fin.snoc_last]
-  have hprev : arnoldiMGSPrefix 𝕜 f r₀ j = fun i : Fin (j + 1) ↦ arnoldiMGSSeq 𝕜 f r₀ i.1 :=
+  have hprev : arnoldiMGSPrefix 𝕜 f r₀ j = fun i : Fin (j + 1) ↦ arnoldiMGSSeq 𝕜 f r₀ i.val :=
     funext (arnoldiMGSPrefix_eq_seq 𝕜 f r₀ j)
   have hlast : arnoldiMGSPrefix 𝕜 f r₀ j (Fin.last j) = arnoldiMGSSeq 𝕜 f r₀ j := rfl
   rw [hlast, hprev, mgsSweepFin_eq_mgsSweep]
@@ -1194,7 +1197,6 @@ private lemma frobenius_smul_eq (c : 𝕜) (A : Matrix I J 𝕜) :
         (InnerProductSpace.toNormedSpace (𝕜 := 𝕜) (E := Matrix I J 𝕜)).toSMul) c A = c • A := by
   refine ext_inner_right 𝕜 fun B ↦ ?_
   rw [frobenius_inner_smul_left]
-  exact @inner_smul_left 𝕜 (Matrix I J 𝕜) _ _ _ A B c
 
 /-- The unnormalized Global MGS orthogonal residual increment at step `j`:
 `globalMGSStep L R₀ j = mgsSweep 𝕜 (arnoldiMGSSeq 𝕜 L R₀) (L (arnoldiMGSSeq 𝕜 L R₀ j)) (j + 1)`.
@@ -1254,7 +1256,7 @@ private lemma mem_krylovSubspace_kroneckerRep_iff [DecidableEq I] [DecidableEq J
   have hmap : (L.krylovSubspace R₀ m).map Φ.toLinearMap = K_f.krylovSubspace (Φ R₀) m := by
     rw [Module.End.krylovSubspace_def, Submodule.map_span, Module.End.krylovSubspace_def]
     congr 1; ext v
-    simp only [Set.mem_image, Set.mem_Iio, LinearEquiv.coe_coe,
+    simp only [Set.mem_image, Set.mem_Iio, LinearEquiv.coe_toLinearMap,
       LinearIsometryEquiv.coe_toLinearEquiv]
     constructor
     · rintro ⟨_, ⟨r, hr, rfl⟩, rfl⟩; exact ⟨r, hr, hpow r⟩
@@ -1373,11 +1375,11 @@ theorem isFrobeniusOrthonormal_arnoldiMGSSeq {L : Module.End 𝕜 (Matrix I J �
     {R₀ : Matrix I J 𝕜} {k : ℕ} (hne : ∀ i < k, arnoldiMGSSeq 𝕜 L R₀ i ≠ 0) :
     IsFrobeniusOrthonormal (fun i : Fin k ↦ arnoldiMGSSeq 𝕜 L R₀ i) := by
   have horth := (arnoldiMGSSeq_orthonormal 𝕜 (L : Matrix I J 𝕜 → Matrix I J 𝕜) R₀ k hne).1
-  intro i j; rw [horth i.1 j.1 i.2 j.2]; simp [Fin.ext_iff]
+  intro i j; rw [horth i.val j.val i.isLt j.isLt]; simp [Fin.ext_iff]
 
 private lemma sum_fin_arnoldiMGSHess_eq_range {L : Module.End 𝕜 (Matrix I J 𝕜)}
     {R₀ : Matrix I J 𝕜} {m : ℕ} (j : ℕ) (hjm : j + 1 ≤ m) :
-    ∑ r : Fin m, arnoldiMGSHess 𝕜 L R₀ r.1 j • arnoldiMGSSeq 𝕜 L R₀ r.1 =
+    ∑ r : Fin m, arnoldiMGSHess 𝕜 L R₀ r.val j • arnoldiMGSSeq 𝕜 L R₀ r.val =
       if j + 1 < m then
         (∑ r ∈ Finset.range (j + 1), arnoldiMGSHess 𝕜 L R₀ r j • arnoldiMGSSeq 𝕜 L R₀ r) +
           arnoldiMGSHess 𝕜 L R₀ (j + 1) j • arnoldiMGSSeq 𝕜 L R₀ (j + 1)
@@ -1413,19 +1415,19 @@ theorem isGlobalArnoldiDecomp_arnoldiMGSSeq {L : Module.End 𝕜 (Matrix I J �
       split_ifs
       · exact inner_zero_right _
       · rw [frobenius_smul_eq, frobenius_inner_smul_right,
-          inner_mgsSweep_eq_zero_of_lt 𝕜 hnorm_prev hstrict_prev _ (k' + 1) le_rfl i.1 i.2,
+          inner_mgsSweep_eq_zero_of_lt 𝕜 hnorm_prev hstrict_prev _ (k' + 1) le_rfl i.val i.isLt,
           mul_zero]
   · rw [isUpperHessenberg_fin_iff]; intro i j hij
     rw [Matrix.of_apply, arnoldiMGSHess_def]
     simp only [show ¬ (i : ℕ) ≤ (j : ℕ) by omega,
       show (i : ℕ) ≠ (j : ℕ) + 1 by omega, ↓reduceIte]
-  · have hcol := apply_arnoldiMGSSeq_eq_sum 𝕜 (L : Matrix I J 𝕜 → Matrix I J 𝕜) R₀ j.1
+  · have hcol := apply_arnoldiMGSSeq_eq_sum 𝕜 (L : Matrix I J 𝕜 → Matrix I J 𝕜) R₀ j.val
     simp_rw [frobenius_smul_eq] at hcol
     rw [hcol]; simp only [Matrix.of_apply]
-    rw [sum_fin_arnoldiMGSHess_eq_range j.1 j.2]
-    rcases Nat.lt_or_eq_of_le (show (j : ℕ) + 1 ≤ k from j.2) with hlt | heq
+    rw [sum_fin_arnoldiMGSHess_eq_range j.val j.isLt]
+    rcases Nat.lt_or_eq_of_le (show (j : ℕ) + 1 ≤ k from j.isLt) with hlt | heq
     · simp only [hlt, hlt.ne, ↓reduceIte, add_zero]
-    · simp only [heq, show 0 < k by omega, show k - 1 = j.1 by omega, lt_irrefl, ↓reduceIte]
+    · simp only [heq, show 0 < k by omega, show k - 1 = j.val by omega, lt_irrefl, ↓reduceIte]
 
 /-- Constructive MGS produces a rectangular `k`-step `Matrix.IsGlobalRectArnoldi` whenever the
 first `k + 1` basis iterates are nonzero. -/
@@ -1438,11 +1440,11 @@ theorem isGlobalRectArnoldi_arnoldiMGSSeq {L : Module.End 𝕜 (Matrix I J 𝕜)
     rw [Matrix.of_apply, arnoldiMGSHess_def]
     simp only [show ¬ (i : ℕ) ≤ (j : ℕ) by omega,
       show (i : ℕ) ≠ (j : ℕ) + 1 by omega, ↓reduceIte]
-  · have hcol := apply_arnoldiMGSSeq_eq_sum 𝕜 (L : Matrix I J 𝕜 → Matrix I J 𝕜) R₀ j.1
+  · have hcol := apply_arnoldiMGSSeq_eq_sum 𝕜 (L : Matrix I J 𝕜 → Matrix I J 𝕜) R₀ j.val
     simp_rw [frobenius_smul_eq] at hcol
     dsimp only; rw [Fin.val_castSucc, hcol]; simp only [Matrix.of_apply]
-    rw [sum_fin_arnoldiMGSHess_eq_range j.1 (Nat.le_succ_of_le j.2)]
-    simp only [Nat.succ_lt_succ j.2, ↓reduceIte]
+    rw [sum_fin_arnoldiMGSHess_eq_range j.val (Nat.le_succ_of_le j.isLt)]
+    simp only [Nat.succ_lt_succ j.isLt, ↓reduceIte]
 
 end MatrixMGS
 

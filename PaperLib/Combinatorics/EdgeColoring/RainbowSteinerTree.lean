@@ -48,6 +48,11 @@ rainbow Steiner ($S$-)trees on `SimpleGraph V`, building directly on `SimpleGrap
 
 Declarations extend the `SimpleGraph` namespace for dot-notation ergonomics alongside
 `SimpleGraph.IsSteinerTree` and `SimpleGraph.Walk.IsRainbow`.
+
+## References
+
+* Tingting Liu, Yumei Hu, *A note on the 3-rainbow index of $K_{2,t}$*, arXiv:1310.2353 (2013)
+  (source licensed under CC BY 3.0).
 -/
 
 namespace SimpleGraph
@@ -73,11 +78,11 @@ private lemma nodup_map_injOn {γ δ : Type*} {L : List γ} {f : γ → δ}
 private noncomputable def subgraphCoeIsoMap {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
     (f : G →g G') (hf : Function.Injective f) (T : G.Subgraph) :
     T.coe ≃g (T.map f).coe where
-  toFun v := ⟨f v.1, ⟨v.1, v.2, rfl⟩⟩
-  invFun w := ⟨Classical.choose w.2, (Classical.choose_spec w.2).1⟩
-  left_inv v := Subtype.ext (hf (Classical.choose_spec (⟨v.1, v.2, rfl⟩ :
-    f v.1 ∈ (T.map f).verts)).2)
-  right_inv w := Subtype.ext (Classical.choose_spec w.2).2
+  toFun v := ⟨f v.val, ⟨v.val, v.property, rfl⟩⟩
+  invFun w := ⟨Classical.choose w.property, (Classical.choose_spec w.property).1⟩
+  left_inv v := Subtype.ext (hf (Classical.choose_spec (⟨v.val, v.property, rfl⟩ :
+    f v.val ∈ (T.map f).verts)).2)
+  right_inv w := Subtype.ext (Classical.choose_spec w.property).2
   map_rel_iff' := by
     intro u v
     simp only [Subgraph.coe_adj, Subgraph.map_adj, Relation.Map]
@@ -86,7 +91,7 @@ private noncomputable def subgraphCoeIsoMap {V W : Type*} {G : SimpleGraph V} {G
       rw [← hf ha, ← hf hb]
       exact hab
     · intro huv
-      exact ⟨u.1, v.1, huv, rfl, rfl⟩
+      exact ⟨u.val, v.val, huv, rfl, rfl⟩
 
 end Helpers
 
@@ -291,7 +296,7 @@ theorem Subgraph.IsRainbow.comap_of_injective {f : G →g G'} (hf : Function.Inj
 /-- Extended-cardinality bound: a rainbow subgraph has at most `ENat.card α` edges. -/
 theorem Subgraph.IsRainbow.encard_edgeSet_le_card {T : G.Subgraph} {c : G.EdgeLabeling α}
     (hT : T.IsRainbow c) : T.edgeSet.encard ≤ ENat.card α := by
-  let f : T.edgeSet → α := fun e ↦ c ⟨e.1, T.edgeSet_subset e.2⟩
+  let f : T.edgeSet → α := fun e ↦ c ⟨e.val, T.edgeSet_subset e.property⟩
   have hf : Function.Injective f := fun ⟨_, he₁⟩ ⟨_, he₂⟩ hc ↦ Subtype.ext (hT he₁ he₂ hc)
   rw [← ENat.card_coe_set_eq]
   exact ENat.card_le_card_of_injective hf
@@ -299,7 +304,7 @@ theorem Subgraph.IsRainbow.encard_edgeSet_le_card {T : G.Subgraph} {c : G.EdgeLa
 /-- Under a finite color palette, every rainbow subgraph has finitely many edges. -/
 theorem Subgraph.IsRainbow.finite_edgeSet [Finite α] {T : G.Subgraph} {c : G.EdgeLabeling α}
     (hT : T.IsRainbow c) : T.edgeSet.Finite := by
-  let f : T.edgeSet → α := fun e ↦ c ⟨e.1, T.edgeSet_subset e.2⟩
+  let f : T.edgeSet → α := fun e ↦ c ⟨e.val, T.edgeSet_subset e.property⟩
   have hf : Function.Injective f := fun ⟨_, he₁⟩ ⟨_, he₂⟩ hc ↦ Subtype.ext (hT he₁ he₂ hc)
   exact Finite.of_injective f hf
 
@@ -623,8 +628,8 @@ theorem Walk.IsRainbow.isRainbow_toSubgraph {u v : V} {p : G.Walk u v} {c : G.Ed
   obtain ⟨d₁, hd₁, hval₁⟩ := List.mem_map.mp he₁
   obtain ⟨d₂, hd₂, hval₂⟩ := List.mem_map.mp he₂
   have hc' : c d₁ = c d₂ := by
-    have h₁ : d₁ = ⟨e₁, hval₁ ▸ d₁.2⟩ := Subtype.ext hval₁
-    have h₂ : d₂ = ⟨e₂, hval₂ ▸ d₂.2⟩ := Subtype.ext hval₂
+    have h₁ : d₁ = ⟨e₁, hval₁ ▸ d₁.property⟩ := Subtype.ext hval₁
+    have h₂ : d₂ = ⟨e₂, hval₂ ▸ d₂.property⟩ := Subtype.ext hval₂
     rwa [h₁, h₂]
   have hd := nodup_map_injOn (Walk.isRainbow_iff.mp hp) hd₁ hd₂ hc'
   exact hval₁.symm.trans ((congrArg Subtype.val hd).trans hval₂)

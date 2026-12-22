@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
-public import TauCeti.LinearAlgebra.RootSystem.AffineCartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.Affine.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 public import TauCeti.LinearAlgebra.RootSystem.DualCoxeterNumber
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
@@ -29,6 +29,11 @@ chosen base `b`:
   $a_j^\vee$ summing to $h^\vee$, affine fundamental weights $\Lambda_j$, affine simple coroot
   pairings $\langle \mu, \alpha_j^\vee \rangle$, and extended Dynkin diagram automorphisms on affine
   weights.
+
+## References
+
+* Peter Bouwknegt, Shane Chern, Bolin Han, *q-Identities for parafermion theories*,
+  arXiv:2403.03464 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -555,10 +560,10 @@ theorem coroot_highestRoot_eq_sum_affineComarks :
   rw [h2]
   refine Finset.sum_bij
     (fun (i : b.flip.support) _ ↦
-      (⟨i.1, Eq.mp (congrArg (i.1 ∈ ·) b.flip_support) i.2⟩ : b.support))
+      (⟨i.val, Eq.mp (congrArg (i.val ∈ ·) b.flip_support) i.property⟩ : b.support))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ Subtype.ext (Subtype.mk.inj h))
     (fun i _ ↦
-      ⟨⟨i.1, Eq.mpr (congrArg (i.1 ∈ ·) b.flip_support) i.2⟩, Finset.mem_univ _, rfl⟩)
+      ⟨⟨i.val, Eq.mpr (congrArg (i.val ∈ ·) b.flip_support) i.property⟩, Finset.mem_univ _, rfl⟩)
     fun _ _ ↦ by
       rw [RootPairing.Base.coe_toWeightBasisInt_apply]
       dsimp only [affineComarks]
@@ -618,7 +623,7 @@ theorem affineComarks_pos [P.IsRootSystem] [P.IsCrystallographic]
     rw [sub_eq_zero] at hcoeff
     have hpos_q : (0 : ℚ) < (affineComarks b (some i) : ℚ) := by
       rw [hcoeff]
-      exact mul_pos (Nat.cast_pos.mpr (hf_pos i i.2))
+      exact mul_pos (Nat.cast_pos.mpr (hf_pos i i.property))
         (div_pos (normalizedRootForm_root_pos b i) two_pos)
     exact Int.cast_pos.mp hpos_q
 
@@ -632,12 +637,12 @@ theorem sum_affineComarks :
   have h := b.flip.height_eq_sum (i := b.highestRoot)
     (f := fun k ↦ if hk : k ∈ b.support then affineComarks b (some ⟨k, hk⟩) else 0) ?_
   · rw [h, b.flip_support, ← Finset.sum_coe_sort b.support]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.property]
   · change P.coroot b.highestRoot =
       ∑ j ∈ b.flip.support, (if hk : j ∈ b.support then affineComarks b (some ⟨j, hk⟩) else 0) •
         P.coroot j
     rw [b.flip_support, coroot_highestRoot_eq_sum_affineComarks b, ← Finset.sum_coe_sort b.support]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.2]
+    exact Finset.sum_congr rfl fun i _ ↦ by simp [i.property]
 
 /-- The affine comarks form a right null vector of `b.affineCartanMatrix`. -/
 theorem affineCartanMatrix_mulVec_affineComarks [P.IsCrystallographic] :

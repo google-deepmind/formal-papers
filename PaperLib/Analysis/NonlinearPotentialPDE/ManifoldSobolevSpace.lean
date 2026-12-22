@@ -338,12 +338,12 @@ private lemma exists_borel_orthonormal_frame :
     simp
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x : M ↦ (tr x).baseSet)
     (fun x ↦ (tr x).open_baseSet) (fun x _ ↦ mem_iUnion.mpr ⟨x, htr_mem x⟩)
-  let pts : Fin s.card → M := fun i ↦ (s.equivFin.symm i).1
+  let pts : Fin s.card → M := fun i ↦ (s.equivFin.symm i).val
   have hcover (b : M) : ∃ i : ℕ, ∃ hi : i < s.card, b ∈ (tr (pts ⟨i, hi⟩)).baseSet := by
     have hb : b ∈ ⋃ x ∈ s, (tr x).baseSet := hs (mem_univ b)
     rcases mem_iUnion₂.mp hb with ⟨x, hxs, hbx⟩
     let i := s.equivFin ⟨x, hxs⟩
-    refine ⟨i.1, i.2, ?_⟩
+    refine ⟨i.val, i.isLt, ?_⟩
     simpa [pts, i] using hbx
   let idxNat (b : M) : ℕ := Nat.find (hcover b)
   have hidx_lt (b : M) : idxNat b < s.card := (Nat.find_spec (hcover b)).1
@@ -365,7 +365,7 @@ private lemma exists_borel_orthonormal_frame :
       (⟨x, mgradient (𝓡∂ (n + 1)) u x⟩ : TangentBundle (𝓡∂ (n + 1)) M)) :=
     (contMDiff_mgradient (I := 𝓡∂ (n + 1)) (n := 0) (by simpa using hu)).continuous
   let piece (i : Fin s.card) : Set M :=
-    (tr (pts i)).baseSet \ ⋃ (j : Fin s.card) (_ : j.1 < i.1), (tr (pts j)).baseSet
+    (tr (pts i)).baseSet \ ⋃ (j : Fin s.card) (_ : j.val < i.val), (tr (pts j)).baseSet
   have hpiece_meas (i : Fin s.card) : MeasurableSet (piece i) :=
     (tr (pts i)).open_baseSet.measurableSet.diff <|
       MeasurableSet.iUnion fun j ↦ MeasurableSet.iUnion fun _ ↦
@@ -374,14 +374,14 @@ private lemma exists_borel_orthonormal_frame :
     constructor
     · intro ⟨hbi, hnot⟩
       apply Fin.ext
-      change idxNat b = i.1
+      change idxNat b = i.val
       rw [Nat.find_eq_iff]
-      refine ⟨⟨i.2, hbi⟩, fun k hki ⟨hklt, hbk⟩ ↦ hnot ?_⟩
+      refine ⟨⟨i.isLt, hbi⟩, fun k hki ⟨hklt, hbk⟩ ↦ hnot ?_⟩
       exact mem_iUnion₂.mpr ⟨⟨k, hklt⟩, hki, hbk⟩
     · rintro rfl
       refine ⟨hidx_mem b, fun hmem ↦ ?_⟩
       rcases mem_iUnion₂.mp hmem with ⟨j, hjlt, hbj⟩
-      exact Nat.find_min (hcover b) hjlt ⟨j.2, hbj⟩
+      exact Nat.find_min (hcover b) hjlt ⟨j.isLt, hbj⟩
   let locFun (i : Fin s.card) (b : M) : ModelE n :=
     ((tr (pts i)) ⟨b, mgradient (𝓡∂ (n + 1)) u b⟩).2
   have hloc_cont (i : Fin s.card) : ContinuousOn (locFun i) (tr (pts i)).baseSet := by
@@ -493,13 +493,13 @@ private lemma memLp_assembleJet {p : ℝ} {u : M → ℝ} {G : M → ModelE n}
 
 private lemma ofC1Jet_memLp {p : ℝ} (u : c1Submodule n M) :
     MemLp
-      (fun x ↦ (WithLp.toLp 2 (u.1 x, borelFrame (n := n) (M := M) x
-        (mgradient (𝓡∂ (n + 1)) u.1 x)) : TauCeti.Sobolev1Jet (ModelE n)))
+      (fun x ↦ (WithLp.toLp 2 (u.val x, borelFrame (n := n) (M := M) x
+        (mgradient (𝓡∂ (n + 1)) u.val x)) : TauCeti.Sobolev1Jet (ModelE n)))
       (ENNReal.ofReal p) (TauCeti.riemannianVolume (𝓡∂ (n + 1)) M) := by
-  have hu : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) 1 u.1 := mem_c1Submodule_iff.mp u.2
+  have hu : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) 1 u.val := mem_c1Submodule_iff.mp u.property
   refine memLp_assembleJet
-    (hu.continuous.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace u.1)) ?_
-  have hnorm : MemLp (fun x ↦ ‖mgradient (𝓡∂ (n + 1)) u.1 x‖) (ENNReal.ofReal p)
+    (hu.continuous.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace u.val)) ?_
+  have hnorm : MemLp (fun x ↦ ‖mgradient (𝓡∂ (n + 1)) u.val x‖) (ENNReal.ofReal p)
       (TauCeti.riemannianVolume (𝓡∂ (n + 1)) M) :=
     (continuous_norm_mgradient hu).memLp_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
@@ -512,8 +512,8 @@ def ofC1Jet {p : ℝ} :
     c1Submodule n M →ₗ[ℝ] AmbientJet (n := n) (M := M) p where
   toFun u :=
     (ofC1Jet_memLp (p := p) u).toLp
-      (fun x ↦ WithLp.toLp 2 (u.1 x, borelFrame (n := n) (M := M) x
-        (mgradient (𝓡∂ (n + 1)) u.1 x)))
+      (fun x ↦ WithLp.toLp 2 (u.val x, borelFrame (n := n) (M := M) x
+        (mgradient (𝓡∂ (n + 1)) u.val x)))
   map_add' u v := by
     apply Lp.ext
     filter_upwards [(ofC1Jet_memLp (p := p) (u + v)).coeFn_toLp,
@@ -524,11 +524,11 @@ def ofC1Jet {p : ℝ} :
     rw [hadd, Pi.add_apply, h1, h2, h3]
     apply (WithLp.ext_iff _).2
     refine Prod.ext (by simp) ?_
-    have hu1 := (mem_c1Submodule_iff.mp u.2).mdifferentiable one_ne_zero
-    have hv1 := (mem_c1Submodule_iff.mp v.2).mdifferentiable one_ne_zero
-    change borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) (u.1 + v.1) x) =
-      borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.1 x) +
-      borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) v.1 x)
+    have hu1 := (mem_c1Submodule_iff.mp u.property).mdifferentiable one_ne_zero
+    have hv1 := (mem_c1Submodule_iff.mp v.property).mdifferentiable one_ne_zero
+    change borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) (u.val + v.val) x) =
+      borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.val x) +
+      borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) v.val x)
     rw [mgradient_add hu1 hv1, Pi.add_apply, map_add]
   map_smul' c u := by
     apply Lp.ext
@@ -538,22 +538,22 @@ def ofC1Jet {p : ℝ} :
     rw [RingHom.id_apply, hs, Pi.smul_apply, h1, h2]
     apply (WithLp.ext_iff _).2
     refine Prod.ext (by simp) ?_
-    change borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) (c • u.1) x) =
-      c • borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.1 x)
+    change borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) (c • u.val) x) =
+      c • borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.val x)
     rw [mgradient_smul, Pi.smul_apply, map_smul]
 
 /-- Almost everywhere, `ofC1Jet u` equals `(u, borelFrame · (mgradient u ·))`. -/
 theorem ofC1Jet_ae {p : ℝ} (u : c1Submodule n M) :
     ∀ᵐ x ∂(TauCeti.riemannianVolume (𝓡∂ (n + 1)) M),
       ofC1Jet (n := n) (M := M) (p := p) u x =
-        WithLp.toLp 2 (u.1 x, borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.1 x)) :=
+        WithLp.toLp 2 (u.val x, borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.val x)) :=
   (ofC1Jet_memLp (p := p) u).coeFn_toLp
 
 /-- Almost everywhere, the value projection of `ofC1Jet u` agrees with `u`. -/
 theorem jetValL_ofC1Jet_ae {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
     (u : c1Submodule n M) :
     jetValL (n := n) (M := M) (ofC1Jet (n := n) (M := M) (p := p) u) =ᵐ[TauCeti.riemannianVolume
-      (𝓡∂ (n + 1)) M] u.1 := by
+      (𝓡∂ (n + 1)) M] u.val := by
   filter_upwards [jetValL_ae (ofC1Jet (p := p) u), ofC1Jet_ae (p := p) u] with x h1 h2
   rw [h1, h2]; rfl
 
@@ -562,7 +562,7 @@ theorem jetGradL_ofC1Jet_ae {p : ℝ} [Fact (1 ≤ ENNReal.ofReal p)]
     (u : c1Submodule n M) :
     jetGradL (n := n) (M := M) (ofC1Jet (n := n) (M := M) (p := p) u) =ᵐ[TauCeti.riemannianVolume
       (𝓡∂ (n + 1)) M]
-      fun x ↦ borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.1 x) := by
+      fun x ↦ borelFrame (n := n) (M := M) x (mgradient (𝓡∂ (n + 1)) u.val x) := by
   filter_upwards [jetGradL_ae (ofC1Jet (p := p) u), ofC1Jet_ae (p := p) u] with x h1 h2
   rw [h1, h2]; rfl
 
@@ -673,8 +673,8 @@ theorem exists_mem_sobolevSubmodule_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p)
     [Fact (1 ≤ ENNReal.ofReal p)] {u : M → ℝ} {g : (x : M) → TangentSpace (𝓡∂ (n + 1)) x}
     (hg : HasWeakMGradientLp (𝓡∂ (n + 1)) p u g) :
     ∃ w : sobolevSubmodule (n := n) (M := M) p,
-      jetValL (n := n) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M] u ∧
-      jetGradL (n := n) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M]
+      jetValL (n := n) (M := M) w.val =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M] u ∧
+      jetGradL (n := n) (M := M) w.val =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M]
         fun x ↦ borelFrame (n := n) (M := M) x (g x) := by
   set dV := TauCeti.riemannianVolume (𝓡∂ (n + 1)) M
   have hp0 : 0 < p := zero_lt_one.trans hp
@@ -766,8 +766,8 @@ theorem exists_mem_sobolevSubmodule_of_hasWeakMGradientLp {p : ℝ} (hp : 1 < p)
 theorem hasWeakMGradientLp_of_mem_sobolevSubmodule {p : ℝ} (hp : 1 < p)
     [Fact (1 ≤ ENNReal.ofReal p)] (w : sobolevSubmodule (n := n) (M := M) p)
     {u : M → ℝ} {g : (x : M) → TangentSpace (𝓡∂ (n + 1)) x}
-    (hu : jetValL (n := n) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M] u)
-    (hg : jetGradL (n := n) (M := M) w.1 =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M]
+    (hu : jetValL (n := n) (M := M) w.val =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M] u)
+    (hg : jetGradL (n := n) (M := M) w.val =ᵐ[TauCeti.riemannianVolume (𝓡∂ (n + 1)) M]
       fun x ↦ borelFrame (n := n) (M := M) x (g x)) :
     HasWeakMGradientLp (𝓡∂ (n + 1)) p u g := by
   set dV := TauCeti.riemannianVolume (𝓡∂ (n + 1)) M
@@ -775,19 +775,19 @@ theorem hasWeakMGradientLp_of_mem_sobolevSubmodule {p : ℝ} (hp : 1 < p)
   have hpE0 : ENNReal.ofReal p ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
   have hu_lp : MemLp u (ENNReal.ofReal p) dV := (Lp.memLp _).ae_eq hu
   have hg_lp : MemLp (fun x ↦ ‖g x‖) (ENNReal.ofReal p) dV := by
-    have h1 : MemLp (fun x ↦ ‖jetGradL (n := n) (M := M) w.1 x‖) (ENNReal.ofReal p) dV :=
+    have h1 : MemLp (fun x ↦ ‖jetGradL (n := n) (M := M) w.val x‖) (ENNReal.ofReal p) dV :=
       (Lp.memLp _).norm
     refine h1.ae_eq ?_
     filter_upwards [hg] with x hx
     rw [hx, LinearIsometryEquiv.norm_map]
-  have hw2 : w.1 ∈ closure (LinearMap.range (ofC1Jet (n := n) (M := M) (p := p)) :
-      Set (AmbientJet (n := n) (M := M) p)) := w.2
+  have hw2 : w.val ∈ closure (LinearMap.range (ofC1Jet (n := n) (M := M) (p := p)) :
+      Set (AmbientJet (n := n) (M := M) p)) := w.property
   have hex : ∀ k : ℕ, ∃ v : c1Submodule n M,
-      dist (ofC1Jet (p := p) v) w.1 < 1 / ((k : ℝ) + 1) := fun k ↦ by
+      dist (ofC1Jet (p := p) v) w.val < 1 / ((k : ℝ) + 1) := fun k ↦ by
     obtain ⟨y, ⟨v, rfl⟩, hy⟩ := Metric.mem_closure_iff.mp hw2 (1 / ((k : ℝ) + 1)) (by positivity)
     exact ⟨v, by rwa [dist_comm]⟩
   choose vSeq hvSeq using hex
-  have htend : Tendsto (fun k ↦ ofC1Jet (n := n) (M := M) (p := p) (vSeq k)) atTop (𝓝 w.1) := by
+  have htend : Tendsto (fun k ↦ ofC1Jet (n := n) (M := M) (p := p) (vSeq k)) atTop (𝓝 w.val) := by
     rw [Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨N, hN⟩ := exists_nat_one_div_lt hε
@@ -795,59 +795,62 @@ theorem hasWeakMGradientLp_of_mem_sobolevSubmodule {p : ℝ} (hp : 1 < p)
       ((one_div_le_one_div (by positivity) (by positivity)).mpr
         (by exact_mod_cast Nat.add_le_add_right hk 1) |>.trans hN.le)⟩
   have hdiff_u (k : ℕ) :
-      Integrable (fun x ↦ |(vSeq k).1 x - u x| ^ p) dV ∧
-      ∫ x, |(vSeq k).1 x - u x| ^ p ∂dV =
-        ‖jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1)‖ ^ p := by
-    have hlp := Lp.memLp (jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1))
+      Integrable (fun x ↦ |(vSeq k).val x - u x| ^ p) dV ∧
+      ∫ x, |(vSeq k).val x - u x| ^ p ∂dV =
+        ‖jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val)‖ ^ p := by
+    have hlp := Lp.memLp (jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val))
     have hint0 : Integrable
-        (fun x ↦ ‖jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1) x‖ ^ p) dV := by
+        (fun x ↦ ‖jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val) x‖ ^ p) dV := by
       simpa only [ENNReal.toReal_ofReal hp0.le] using
         hlp.integrable_norm_rpow hpE0 ENNReal.ofReal_ne_top
-    have hae : (fun x ↦ ‖jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1) x‖ ^ p) =ᵐ[dV]
-        fun x ↦ |(vSeq k).1 x - u x| ^ p := by
+    have hae : (fun x ↦ ‖jetValL (n := n) (M := M) (ofC1Jet (p :=
+        p) (vSeq k) - w.val) x‖ ^ p) =ᵐ[dV]
+        fun x ↦ |(vSeq k).val x - u x| ^ p := by
       rw [map_sub]
       filter_upwards [Lp.coeFn_sub (jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k)))
-          (jetValL (n := n) (M := M) w.1), jetValL_ofC1Jet_ae (p := p) (vSeq k), hu] with x hs h1 h2
+          (jetValL (n := n) (M := M) w.val), jetValL_ofC1Jet_ae (p :=
+              p) (vSeq k), hu] with x hs h1 h2
       rw [hs, Pi.sub_apply, h1, h2, Real.norm_eq_abs]
     refine ⟨hint0.congr hae, ?_⟩
     rw [← integral_congr_ae hae]
     simpa only [ENNReal.toReal_ofReal hp0.le] using
       Lp.integral_norm_rpow_eq_norm_rpow hpE0 ENNReal.ofReal_ne_top
-        (jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1))
+        (jetValL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val))
   have hdiff_g (k : ℕ) :
-      Integrable (fun x ↦ ‖mgradient (𝓡∂ (n + 1)) (vSeq k).1 x - g x‖ ^ p) dV ∧
-      ∫ x, ‖mgradient (𝓡∂ (n + 1)) (vSeq k).1 x - g x‖ ^ p ∂dV =
-        ‖jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1)‖ ^ p := by
-    have hlp := Lp.memLp (jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1))
+      Integrable (fun x ↦ ‖mgradient (𝓡∂ (n + 1)) (vSeq k).val x - g x‖ ^ p) dV ∧
+      ∫ x, ‖mgradient (𝓡∂ (n + 1)) (vSeq k).val x - g x‖ ^ p ∂dV =
+        ‖jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val)‖ ^ p := by
+    have hlp := Lp.memLp (jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val))
     have hint0 : Integrable
-        (fun x ↦ ‖jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1) x‖ ^ p) dV := by
+        (fun x ↦ ‖jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val) x‖ ^ p) dV := by
       simpa only [ENNReal.toReal_ofReal hp0.le] using
         hlp.integrable_norm_rpow hpE0 ENNReal.ofReal_ne_top
     have hae :
-        (fun x ↦ ‖jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1) x‖ ^ p) =ᵐ[dV]
-        fun x ↦ ‖mgradient (𝓡∂ (n + 1)) (vSeq k).1 x - g x‖ ^ p := by
+        (fun x ↦ ‖jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val) x‖ ^ p) =ᵐ[dV]
+        fun x ↦ ‖mgradient (𝓡∂ (n + 1)) (vSeq k).val x - g x‖ ^ p := by
       rw [map_sub]
       filter_upwards [Lp.coeFn_sub (jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k)))
-          (jetGradL (n := n) (M := M) w.1), jetGradL_ofC1Jet_ae (p := p) (vSeq k), hg]
+          (jetGradL (n := n) (M := M) w.val), jetGradL_ofC1Jet_ae (p := p) (vSeq k), hg]
         with x hs h1 h2
       rw [hs, Pi.sub_apply, h1, h2, ← map_sub, LinearIsometryEquiv.norm_map]
     refine ⟨hint0.congr hae, ?_⟩
     rw [← integral_congr_ae hae]
     simpa only [ENNReal.toReal_ofReal hp0.le] using
       Lp.integral_norm_rpow_eq_norm_rpow hpE0 ENNReal.ofReal_ne_top
-        (jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.1))
-  have hsub0 : Tendsto (fun k ↦ ofC1Jet (n := n) (M := M) (p := p) (vSeq k) - w.1) atTop (𝓝 0) := by
-    simpa only [sub_self] using htend.sub (tendsto_const_nhds (x := w.1))
+        (jetGradL (n := n) (M := M) (ofC1Jet (p := p) (vSeq k) - w.val))
+  have hsub0 : Tendsto (fun k ↦ ofC1Jet (n := n) (M := M) (p :=
+      p) (vSeq k) - w.val) atTop (𝓝 0) := by
+    simpa only [sub_self] using htend.sub (tendsto_const_nhds (x := w.val))
   rw [hasWeakMGradientLp_iff]
-  refine ⟨hu_lp, hg_lp, fun k ↦ (vSeq k).1, fun k ↦ mem_c1Submodule_iff.mp (vSeq k).2,
+  refine ⟨hu_lp, hg_lp, fun k ↦ (vSeq k).val, fun k ↦ mem_c1Submodule_iff.mp (vSeq k).property,
     fun k ↦ (hdiff_u k).1, fun k ↦ (hdiff_g k).1, ?_, ?_⟩
-  · change Tendsto (fun k ↦ ∫ x, |(vSeq k).1 x - u x| ^ p ∂dV) atTop (𝓝 0)
+  · change Tendsto (fun k ↦ ∫ x, |(vSeq k).val x - u x| ^ p ∂dV) atTop (𝓝 0)
     simp_rw [(hdiff_u _).2]
     have h1 := ((jetValL (n := n) (M := M)).continuous.tendsto 0).comp hsub0
     rw [map_zero] at h1
     simpa [Real.zero_rpow hp0.ne'] using
       ((continuous_norm.tendsto 0).comp h1).rpow_const (Or.inr hp0.le)
-  · change Tendsto (fun k ↦ ∫ x, ‖mgradient (𝓡∂ (n + 1)) (vSeq k).1 x - g x‖ ^ p ∂dV) atTop (𝓝 0)
+  · change Tendsto (fun k ↦ ∫ x, ‖mgradient (𝓡∂ (n + 1)) (vSeq k).val x - g x‖ ^ p ∂dV) atTop (𝓝 0)
     simp_rw [(hdiff_g _).2]
     have h1 := ((jetGradL (n := n) (M := M)).continuous.tendsto 0).comp hsub0
     rw [map_zero] at h1
@@ -878,12 +881,13 @@ theorem HasWeakMGradientLp.add {p : ℝ} (hp : 1 < p)
   obtain ⟨w₂, hv₂, hg₂⟩ := exists_mem_sobolevSubmodule_of_hasWeakMGradientLp hp h₂
   refine hasWeakMGradientLp_of_mem_sobolevSubmodule hp (w₁ + w₂) ?_ ?_
   · rw [Submodule.coe_add, map_add]
-    filter_upwards [Lp.coeFn_add (jetValL (n := n) (M := M) w₁.1) (jetValL (n := n) (M := M) w₂.1),
+    filter_upwards [Lp.coeFn_add (jetValL (n := n) (M := M) w₁.val) (jetValL (n := n) (M :=
+        M) w₂.val),
       hv₁, hv₂] with x ha h1 h2
     rw [ha, Pi.add_apply, Pi.add_apply, h1, h2]
   · rw [Submodule.coe_add, map_add]
-    filter_upwards [Lp.coeFn_add (jetGradL (n := n) (M := M) w₁.1)
-        (jetGradL (n := n) (M := M) w₂.1), hg₁, hg₂] with x ha h1 h2
+    filter_upwards [Lp.coeFn_add (jetGradL (n := n) (M := M) w₁.val)
+        (jetGradL (n := n) (M := M) w₂.val), hg₁, hg₂] with x ha h1 h2
     rw [ha, Pi.add_apply, Pi.add_apply, h1, h2, map_add]
 
 /-- Negation preserves `HasWeakMGradientLp`. -/
@@ -1220,7 +1224,7 @@ theorem exists_ae_eq_const_of_hasWeakMGradientLp_zero_energy [ConnectedSpace M] 
       rw [hcongr]
       exact hdom_lint (s.indicator 1)
     have hv_meas : AEStronglyMeasurable v ((volume : Measure (SplitF n)).restrict Ω_c) := by
-      have hqmp := QuasiMeasurePreserving.of_map_le_smul hchartInv_meas hmap_inv
+      have hqmp := QuasiMeasurePreserving.of_map_le_smul hchartInv_meas.aemeasurable hmap_inv
       have h1 : AEStronglyMeasurable (u ∘ chartInv) ((volume : Measure (SplitF n)).restrict Ω_c) :=
         hu_lp.aestronglyMeasurable.comp_quasiMeasurePreserving hqmp
       refine h1.congr ?_

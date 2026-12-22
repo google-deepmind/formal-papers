@@ -65,6 +65,12 @@ the principal square root `CFC.sqrt A` of a positive-semidefinite matrix `A : Ma
   `Matrix.PosSemidef.exists_spectral_newtonSchulzSqrtApprox_sub_le`.
 - `Matrix.newtonSchulzSqrtApprox_fin_two_witness`,
   `Matrix.newtonSchulzSqrtApprox_neg_one_witness`.
+
+## References
+
+* Naiqi Li, Yuqiu Xie, Peiyuan Liu, Tao Dai, Yong Jiang, et al., *Efficient Differentiable
+  Approximation of Generalized Low-rank Regularization*, arXiv:2505.15407 (2025) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

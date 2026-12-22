@@ -279,48 +279,48 @@ public theorem exists_preimage_of_nonsingular_exp_system
   let qW : RC →ₗ[ℚ] (RC ⧸ W) := Submodule.mkQ W
   -- Choose a maximal subset `S_fin ⊆ Fin m` such that `qW ∘ b'` is `ℚ`-linearly independent.
   let P_ind : Finset (Fin m) → Prop :=
-    fun s ↦ LinearIndependent ℚ (fun i : s ↦ qW (b' i.1))
+    fun s ↦ LinearIndependent ℚ (fun i : s ↦ qW (b' i.val))
   let C_ind : Finset (Finset (Fin m)) := Finset.univ.filter P_ind
   have hC_ne : C_ind.Nonempty :=
     ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_univ ∅, linearIndependent_empty_type⟩⟩
   obtain ⟨S_fin, hS_mem, hS_max⟩ := Finset.exists_max_image C_ind Finset.card hC_ne
-  have hS_ind : LinearIndependent ℚ (fun i : S_fin ↦ qW (b' i.1)) :=
+  have hS_ind : LinearIndependent ℚ (fun i : S_fin ↦ qW (b' i.val)) :=
     (Finset.mem_filter.mp hS_mem).2
   have hS_span : ∀ l : Fin m,
-      qW (b' l) ∈ Submodule.span ℚ (Set.range fun i : S_fin ↦ qW (b' i.1)) := fun l ↦ by
+      qW (b' l) ∈ Submodule.span ℚ (Set.range fun i : S_fin ↦ qW (b' i.val)) := fun l ↦ by
     by_cases hl : l ∈ S_fin
     · exact Submodule.subset_span ⟨⟨l, hl⟩, rfl⟩
     · by_contra hnot
       let S' : Finset (Fin m) := insert l S_fin
-      have hind_ins : LinearIndependent ℚ (fun i : S' ↦ qW (b' i.1)) := by
+      have hind_ins : LinearIndependent ℚ (fun i : S' ↦ qW (b' i.val)) := by
         rw [Fintype.linearIndependent_iff]
         intro g hg
         let l0 : S' := ⟨l, Finset.mem_insert_self l S_fin⟩
-        have hsplit : ∑ i : S', g i • qW (b' i.1) =
+        have hsplit : ∑ i : S', g i • qW (b' i.val) =
             g l0 • qW (b' l) +
-              ∑ j : S_fin, g ⟨j.1, Finset.mem_insert_of_mem j.2⟩ • qW (b' j.1) := by
+              ∑ j : S_fin, g ⟨j.val, Finset.mem_insert_of_mem j.property⟩ • qW (b' j.val) := by
           rw [← Finset.add_sum_erase _ _ (Finset.mem_univ l0)]
           congr 1
           symm
           refine Finset.sum_nbij
-            (fun j : S_fin ↦ (⟨j.1, Finset.mem_insert_of_mem j.2⟩ : S'))
+            (fun j : S_fin ↦ (⟨j.val, Finset.mem_insert_of_mem j.property⟩ : S'))
             (fun j _ ↦ Finset.mem_erase.mpr ⟨fun h ↦ hl (by
-              have hv : j.1 = l := congrArg Subtype.val h
-              exact hv ▸ j.2), Finset.mem_univ _⟩)
+              have hv : j.val = l := congrArg Subtype.val h
+              exact hv ▸ j.property), Finset.mem_univ _⟩)
             (fun j₁ _ j₂ _ h ↦ Subtype.ext (congrArg (Subtype.val : S' → Fin m) h))
             (fun x hx ↦ by
-              have hne : x.1 ≠ l := fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)
-              have hxS : x.1 ∈ S_fin := (Finset.mem_insert.mp x.2).resolve_left hne
-              exact ⟨⟨x.1, hxS⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
+              have hne : x.val ≠ l := fun h ↦ (Finset.mem_erase.mp hx).1 (Subtype.ext h)
+              have hxS : x.val ∈ S_fin := (Finset.mem_insert.mp x.property).resolve_left hne
+              exact ⟨⟨x.val, hxS⟩, Finset.mem_univ _, Subtype.ext rfl⟩)
             (fun _ _ ↦ rfl)
         rw [hsplit] at hg
         have hgl0 : g l0 = 0 := by
           by_contra hne
           have hq : qW (b' l) =
               ∑ j : S_fin,
-                (-(g l0)⁻¹ * g ⟨j.1, Finset.mem_insert_of_mem j.2⟩) • qW (b' j.1) := by
+                (-(g l0)⁻¹ * g ⟨j.val, Finset.mem_insert_of_mem j.property⟩) • qW (b' j.val) := by
             have h1 : g l0 • qW (b' l) =
-                -∑ j : S_fin, g ⟨j.1, Finset.mem_insert_of_mem j.2⟩ • qW (b' j.1) :=
+                -∑ j : S_fin, g ⟨j.val, Finset.mem_insert_of_mem j.property⟩ • qW (b' j.val) :=
               eq_neg_of_add_eq_zero_left hg
             have h2 := congrArg ((g l0)⁻¹ • ·) h1
             rw [smul_smul, inv_mul_cancel₀ hne, one_smul, smul_neg, Finset.smul_sum,
@@ -335,10 +335,10 @@ public theorem exists_preimage_of_nonsingular_exp_system
         rw [hgl0, zero_smul, zero_add] at hg
         have hrest := (Fintype.linearIndependent_iff.mp hS_ind) _ hg
         intro x
-        by_cases hxl : x.1 = l
+        by_cases hxl : x.val = l
         · have hx0 : x = l0 := Subtype.ext hxl; rw [hx0]; exact hgl0
-        · have hxS : x.1 ∈ S_fin := (Finset.mem_insert.mp x.2).resolve_left hxl
-          exact hrest ⟨x.1, hxS⟩
+        · have hxS : x.val ∈ S_fin := (Finset.mem_insert.mp x.property).resolve_left hxl
+          exact hrest ⟨x.val, hxS⟩
       have hcard_le : S'.card ≤ S_fin.card :=
         hS_max S' (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hind_ins⟩)
       rw [show S'.card = S_fin.card + 1 from Finset.card_insert_of_notMem hl] at hcard_le
@@ -348,9 +348,9 @@ public theorem exists_preimage_of_nonsingular_exp_system
   · have hS_empty : S_fin = ∅ := Finset.card_eq_zero.mp hr0
     have hfin : ∀ j : Fin m, ∃ c : RM, isFinite (b' j - ι c) := fun j ↦ by
       have hj := hS_span j
-      have hempty : (Set.range fun i : S_fin ↦ qW (b' i.1)) = ∅ := by
+      have hempty : (Set.range fun i : S_fin ↦ qW (b' i.val)) = ∅ := by
         rw [Set.range_eq_empty_iff]
-        exact ⟨fun i ↦ Finset.notMem_empty i.1 (hS_empty ▸ i.2)⟩
+        exact ⟨fun i ↦ Finset.notMem_empty i.val (hS_empty ▸ i.property)⟩
       rw [hempty, Submodule.span_empty, Submodule.mem_bot] at hj
       exact (hmem_W (b' j)).mp ((Submodule.Quotient.mk_eq_zero W).mp hj)
     have hrange := exists_preimage_of_rank_zero f H a' b' hzero' hdet' hfin
@@ -370,7 +370,7 @@ public theorem exists_preimage_of_nonsingular_exp_system
     let eS₁ : Fin r ≃ S_fin := (Fintype.equivFinOfCardEq (by simp [r])).symm
     let eS₂ : Fin d ≃ (S_finᶜ : Finset (Fin m)) := (Fintype.equivFinOfCardEq hSc_card).symm
     let eSplit : S_fin ⊕ (S_finᶜ : Finset (Fin m)) ≃ Fin m :=
-      { toFun := Sum.elim (fun x ↦ x.1) (fun x ↦ x.1)
+      { toFun := Sum.elim (fun x ↦ x.val) (fun x ↦ x.val)
         invFun := fun l ↦ if hl : l ∈ S_fin then Sum.inl ⟨l, hl⟩
           else Sum.inr ⟨l, Finset.mem_compl.mpr hl⟩
         left_inv := fun x ↦ by
@@ -381,7 +381,7 @@ public theorem exists_preimage_of_nonsingular_exp_system
     let σ : Fin r ⊕ Fin d ≃ Fin m := (eS₁.sumCongr eS₂).trans eSplit
     let b₁ : Fin r → RC := fun i ↦ b' (σ (Sum.inl i))
     let b₂ : Fin d → RC := fun j ↦ b' (σ (Sum.inr j))
-    have hb₁_eq : ∀ i : Fin r, b₁ i = b' (eS₁ i).1 := fun _ ↦ rfl
+    have hb₁_eq : ∀ i : Fin r, b₁ i = b' (eS₁ i).val := fun _ ↦ rfl
     have hb₁_ind : LinearIndependent ℚ (fun i : Fin r ↦ qW (b₁ i)) := by
       have hcomp := hS_ind.comp eS₁ eS₁.injective
       simpa only [Function.comp_def, hb₁_eq] using hcomp
@@ -390,7 +390,7 @@ public theorem exists_preimage_of_nonsingular_exp_system
         isFinite ((b₂ j - ∑ i : Fin r, αj i • b₁ i) - ι c₁j) := fun j ↦ by
       have hmem : qW (b₂ j) ∈ Submodule.span ℚ (Set.range fun i : Fin r ↦ qW (b₁ i)) := by
         have h1 := hS_span (σ (Sum.inr j))
-        have hrng : (Set.range fun i : S_fin ↦ qW (b' i.1)) =
+        have hrng : (Set.range fun i : S_fin ↦ qW (b' i.val)) =
             Set.range fun i : Fin r ↦ qW (b₁ i) := by
           ext x; constructor
           · rintro ⟨s, rfl⟩; exact ⟨eS₁.symm s, by simp [hb₁_eq]⟩
@@ -753,12 +753,12 @@ public theorem exists_preimage_of_nonsingular_exp_system
           simpa only [sub_add_cancel] using h1),
         hm₀_val⟩
     let next : {x : RC // Inv x} → {x : RC // Inv x} :=
-      fun x ↦ ⟨(hstep x.1 x.2).choose, (hstep x.1 x.2).choose_spec.1⟩
-    have hnext_lt : ∀ x : {x : RC // Inv x}, valAbs (next x).1 < valAbs x.1 :=
-      fun x ↦ (hstep x.1 x.2).choose_spec.2
+      fun x ↦ ⟨(hstep x.val x.property).choose, (hstep x.val x.property).choose_spec.1⟩
+    have hnext_lt : ∀ x : {x : RC // Inv x}, valAbs (next x).val < valAbs x.val :=
+      fun x ↦ (hstep x.val x.property).choose_spec.2
     let seq : ℕ → {x : RC // Inv x} := fun t ↦ Nat.rec w₀ (fun _ cur ↦ next cur) t
     have hseq_succ : ∀ t : ℕ, seq (t + 1) = next (seq t) := fun _ ↦ rfl
-    have hseq_dec : ∀ a b : ℕ, a < b → valAbs (seq b).1 < valAbs (seq a).1 := by
+    have hseq_dec : ∀ a b : ℕ, a < b → valAbs (seq b).val < valAbs (seq a).val := by
       intro a b hab
       induction b with
       | zero => exact (Nat.not_lt_zero a hab).elim
@@ -767,9 +767,9 @@ public theorem exists_preimage_of_nonsingular_exp_system
         rcases Nat.lt_or_eq_of_le (Nat.lt_succ_iff.mp hab) with hlt | rfl
         · exact (hnext_lt (seq k)).trans (ih hlt)
         · exact hnext_lt (seq a)
-    let w : Fin (r + 1) → RC := fun t ↦ (seq t.1).1
+    let w : Fin (r + 1) → RC := fun t ↦ (seq t.val).val
     have hw_ne : ∀ t : Fin (r + 1), w t ≠ 0 := fun t h0 ↦
-      (seq t.1).2.2.1 (by change w t ∈ W; rw [h0]; exact W.zero_mem)
+      (seq t.val).property.2.1 (by change w t ∈ W; rw [h0]; exact W.zero_mem)
     -- `r + 1` vectors in `U / range_ι` (`finrank ≤ r`) must be `ℚ`-linearly dependent.
     let qM : RC →ₗ[ℚ] (RC ⧸ range_ι) := Submodule.mkQ range_ι
     let V_sub : Submodule ℚ (RC ⧸ range_ι) := Submodule.span ℚ (Set.range (qM ∘ b₁))
@@ -782,7 +782,7 @@ public theorem exists_preimage_of_nonsingular_exp_system
         rw [Set.toFinset_range, ← Finset.card_univ]; exact Finset.card_image_le
       simpa only [Fintype.card_fin] using h2
     have hw_in_V : ∀ t : Fin (r + 1), qM (w t) ∈ V_sub := fun t ↦ by
-      obtain ⟨s, hs, y, hy, hsy⟩ := Submodule.mem_sup.mp (seq t.1).2.1
+      obtain ⟨s, hs, y, hy, hsy⟩ := Submodule.mem_sup.mp (seq t.val).property.1
       have hq_eq : qM (w t) = qM s := by
         rw [show w t = s + y from hsy.symm, map_add,
           show qM y = 0 from (Submodule.Quotient.mk_eq_zero range_ι).mpr hy, add_zero]
@@ -816,10 +816,10 @@ public theorem exists_preimage_of_nonsingular_exp_system
     -- Ultrametric contradiction: `valAbs (∑ α_w t • w t) = valAbs (w s)` lies in `Γ_M`.
     obtain ⟨s, _, hs_val⟩ :=
       valAbs_eq_of_strictly_decreasing_sum w hw_ne
-        (fun i j hij ↦ hseq_dec i.1 j.1 hij) α_w hα_ne
+        (fun i j hij ↦ hseq_dec i.val j.val hij) α_w hα_ne
     have hmem_s : valAbs (w s) ∈ (valMap e).range := by
       rw [← hs_val, ← hm_sum]
       exact ⟨valAbs m_sum, valMap_valAbs e m_sum⟩
-    exact (seq s.1).2.2.2 hmem_s
+    exact (seq s.val).property.2.2 hmem_s
 
 end Real

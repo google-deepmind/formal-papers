@@ -32,6 +32,11 @@ regularity, edge-transitivity, and exact adjacent-vertex effective resistances (
   `SimpleGraph.effectiveResistance_dodecahedronGraph`,
   `SimpleGraph.effectiveResistance_icosahedronGraph`,
   `SimpleGraph.effectiveResistance_platonic_solids`: exact adjacent-vertex effective resistances.
+
+## References
+
+* Johan Kok, *The Derivative Degree Sequences of Finite Simple Connected Graphs are Parking
+  Functions*, arXiv:1409.4163 (2014) (source licensed under CC BY 3.0).
 -/
 
 @[expose] public section
@@ -107,7 +112,9 @@ private lemma connected_of_parent {G : SimpleGraph V} (r : V) (p : V → V) (d :
 
 private lemma isEdgeTransitive_of_orbit_rep (G : SimpleGraph V) (u₀ v₀ : V)
     (hrep : ∀ u v, G.Adj u v → ∃ σ : G ≃g G, s(σ u, σ v) = s(u₀, v₀)) : G.IsEdgeTransitive :=
-  fun u₁ v₁ u₂ v₂ h₁ h₂ ↦ by
+  isEdgeTransitive_iff.mpr fun e₁ h₁ e₂ h₂ ↦ by
+    induction e₁ using Sym2.ind with | _ u₁ v₁ =>
+    induction e₂ using Sym2.ind with | _ u₂ v₂ =>
     obtain ⟨σ₁, hσ₁⟩ := hrep u₁ v₁ h₁; obtain ⟨σ₂, hσ₂⟩ := hrep u₂ v₂ h₂
     refine ⟨σ₁.trans σ₂.symm, ?_⟩
     change Sym2.map σ₂.symm s(σ₁ u₁, σ₁ v₁) = s(u₂, v₂); rw [hσ₁, ← hσ₂]; simp

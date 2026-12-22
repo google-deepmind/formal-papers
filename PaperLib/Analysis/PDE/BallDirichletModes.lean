@@ -64,6 +64,12 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
   `Real.linearIndependent_ballHarmonicModeW1p0_coord_three`:
   explicit 3D non-vacuity witnesses (`ℓ = 0` radial ground mode with eigenvalue `π ^ 2`, and
   `ℓ = 1` coordinate-polynomial eigenmodes giving three linearly independent weak eigenfunctions).
+
+## References
+
+* Daniel Appelö, Jeffrey W. Banks, William D. Henshaw, Ngan Le, Donald W. Schwendeman,
+  *EigenWave: An Optimal O(N) Method for Computing Eigenvalues and Eigenvectors by
+  Time-Filtering the Wave Equation*, arXiv:2507.18282 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -274,7 +280,7 @@ private lemma laplacian_radial_bessel {d : ℕ} (ν s : ℝ) (x : EuclideanSpace
   have hρ : ContDiff ℝ 2 ρ :=
     ((Real.contDiff_besselJOrderReduced ν).of_le (by norm_num)).comp
       (contDiff_const.mul contDiff_id)
-  have hstep := hρ.laplacian_comp_norm_sq x
+  have hstep := hρ.contDiffAt.laplacian_comp_norm_sq (x := x)
   have hd1 (t : ℝ) : deriv ρ t = s ^ 2 * deriv (Real.besselJOrderReduced ν) (s ^ 2 * t) := by
     have hf : HasDerivAt (Real.besselJOrderReduced ν)
         (deriv (Real.besselJOrderReduced ν) (s ^ 2 * t)) (s ^ 2 * t) :=
@@ -390,7 +396,7 @@ private def ballHarmonicModeW1p0Fun {d : ℕ} (ℓ : ℕ) {s a : ℝ} (ha : 0 < 
     (hz : besselJ ((ℓ : ℝ) + ((d : ℝ) - 2) / 2) (s * a) = 0)
     (P : MvPolynomial.harmonicSubmodule (Fin d) ℝ ℓ) :
     TauCeti.W1p0 volume (openBallOpens d a) 2 :=
-  (exists_w1p0_ballHarmonicMode ha hs hz P.2).choose
+  (exists_w1p0_ballHarmonicMode ha hs hz P.property).choose
 
 private lemma ballHarmonicModeW1p0Fun_value_ae_eq {d : ℕ} (ℓ : ℕ) {s a : ℝ}
     (ha : 0 < a) (hs : 0 < s)
@@ -400,8 +406,8 @@ private lemma ballHarmonicModeW1p0Fun_value_ae_eq {d : ℕ} (ℓ : ℕ) {s a : �
         TauCeti.W1p0 volume (openBallOpens d a) 2) :
         TauCeti.W1p volume (openBallOpens d a) 2)
       =ᵐ[volume.restrict (openBallOpens d a : Set (EuclideanSpace ℝ (Fin d)))]
-    ballHarmonicMode ℓ s P.1 :=
-  (exists_w1p0_ballHarmonicMode ha hs hz P.2).choose_spec.1
+    ballHarmonicMode ℓ s P.val :=
+  (exists_w1p0_ballHarmonicMode ha hs hz P.property).choose_spec.1
 
 private lemma ballHarmonicModeW1p0Fun_add {d : ℕ} (ℓ : ℕ) {s a : ℝ} (ha : 0 < a) (hs : 0 < s)
     (hz : besselJ ((ℓ : ℝ) + ((d : ℝ) - 2) / 2) (s * a) = 0)
@@ -422,7 +428,7 @@ private lemma ballHarmonicModeW1p0Fun_add {d : ℕ} (ℓ : ℕ) {s a : ℝ} (ha 
         TauCeti.W1p volume (openBallOpens d a) 2)] with x h1 h2 h3 h4
   change _ = _ at h1 h2 h3 h4
   rw [h1, h4, Pi.add_apply, h2, h3]
-  exact ballHarmonicMode_add ℓ s P.1 Q.1 x
+  exact ballHarmonicMode_add ℓ s P.val Q.val x
 
 private lemma ballHarmonicModeW1p0Fun_smul {d : ℕ} (ℓ : ℕ) {s a : ℝ} (ha : 0 < a) (hs : 0 < s)
     (hz : besselJ ((ℓ : ℝ) + ((d : ℝ) - 2) / 2) (s * a) = 0)
@@ -440,7 +446,7 @@ private lemma ballHarmonicModeW1p0Fun_smul {d : ℕ} (ℓ : ℕ) {s a : ℝ} (ha
         TauCeti.W1p volume (openBallOpens d a) 2)] with x h1 h2 h3
   change _ = _ at h1 h2 h3
   rw [h1, h3, Pi.smul_apply, smul_eq_mul, h2]
-  exact ballHarmonicMode_smul ℓ s c P.1 x
+  exact ballHarmonicMode_smul ℓ s c P.val x
 
 /-- Canonical linear embedding of degree-`ℓ` harmonic polynomials into weak Dirichlet Laplacian
 eigenfunctions in `H¹₀(B_a(0))` for eigenvalue `s ^ 2`. -/
@@ -462,8 +468,8 @@ theorem ballHarmonicModeW1p0LinearMap_value_ae_eq {d : ℕ} (ℓ : ℕ) {s a : �
         TauCeti.W1p0 volume (openBallOpens d a) 2) :
         TauCeti.W1p volume (openBallOpens d a) 2)
       =ᵐ[volume.restrict (openBallOpens d a : Set (EuclideanSpace ℝ (Fin d)))]
-    ballHarmonicMode ℓ s P.1 :=
-  (exists_w1p0_ballHarmonicMode ha hs hz P.2).choose_spec.1
+    ballHarmonicMode ℓ s P.val :=
+  (exists_w1p0_ballHarmonicMode ha hs hz P.property).choose_spec.1
 
 /-- Every element in the range of `Real.ballHarmonicModeW1p0LinearMap` solves the weak Dirichlet
 eigenvalue equation on `B_a(0)` with eigenvalue `s ^ 2`. -/
@@ -481,7 +487,7 @@ theorem energyFormH1_ballHarmonicModeW1p0LinearMap {d : ℕ} (ℓ : ℕ) {s a : 
           TauCeti.W1p0 volume (openBallOpens d a) 2) :
           TauCeti.W1p volume (openBallOpens d a) 2),
         TauCeti.W1p.value (v : TauCeti.W1p volume (openBallOpens d a) 2)⟫_ℝ :=
-  (exists_w1p0_ballHarmonicMode ha hs hz P.2).choose_spec.2 v
+  (exists_w1p0_ballHarmonicMode ha hs hz P.property).choose_spec.2 v
 
 private lemma eq_zero_of_ballHarmonicMode_eq_zero_on_ball {d ℓ : ℕ} (hd : 1 ≤ d) {s a : ℝ}
     (ha : 0 < a) {P : MvPolynomial (Fin d) ℝ} (hHom : P.IsHomogeneous ℓ)
@@ -505,7 +511,7 @@ private lemma eq_zero_of_ballHarmonicMode_eq_zero_on_ball {d ℓ : ℕ} (hd : 1 
   have hsph : MvPolynomial.sphereEval P = 0 := by
     ext u
     have hru_norm : ‖r • (u : EuclideanSpace ℝ (Fin d))‖ = r := by
-      rw [norm_smul, norm_of_nonneg hr_pos.le, mem_sphere_zero_iff_norm.1 u.2, mul_one]
+      rw [norm_smul, norm_of_nonneg hr_pos.le, mem_sphere_zero_iff_norm.1 u.property, mul_one]
     have hru_ball : r • (u : EuclideanSpace ℝ (Fin d)) ∈
         Metric.ball (0 : EuclideanSpace ℝ (Fin d)) a := by
       rw [Metric.mem_ball, dist_zero_right, hru_norm]
@@ -534,8 +540,8 @@ theorem ballHarmonicModeW1p0LinearMap_injective {d : ℕ} (hd : 1 ≤ d) (ℓ : 
   have hval0 : TauCeti.W1p.value ((ballHarmonicModeW1p0LinearMap ℓ ha hs hz P :
       TauCeti.W1p0 volume (openBallOpens d a) 2) :
       TauCeti.W1p volume (openBallOpens d a) 2) = 0 := by
-    rw [hP0, Submodule.coe_zero, ← TauCeti.W1p.valueL_apply, map_zero]
-  have hae : ballHarmonicMode ℓ s P.1
+    rw [hP0, Submodule.coe_zero, map_zero]
+  have hae : ballHarmonicMode ℓ s P.val
       =ᵐ[volume.restrict (openBallOpens d a : Set (EuclideanSpace ℝ (Fin d)))]
       (fun _ ↦ (0 : ℝ)) := by
     filter_upwards [ballHarmonicModeW1p0LinearMap_value_ae_eq ℓ ha hs hz P,
@@ -543,33 +549,11 @@ theorem ballHarmonicModeW1p0LinearMap_injective {d : ℕ} (hd : 1 ≤ d) (ℓ : 
       with x h1 h2
     rw [← h1, hval0, h2]; rfl
   have hball : ∀ x ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin d)) a,
-      ballHarmonicMode ℓ s P.1 x = 0 := fun x hx ↦
+      ballHarmonicMode ℓ s P.val x = 0 := fun x hx ↦
     Measure.eqOn_open_of_ae_eq (μ := volume) hae (openBallOpens d a).isOpen
-      (contDiff_ballHarmonicMode ℓ s P.1).continuous.continuousOn continuousOn_const hx
+      (contDiff_ballHarmonicMode ℓ s P.val).continuous.continuousOn continuousOn_const hx
   exact Subtype.ext (eq_zero_of_ballHarmonicMode_eq_zero_on_ball hd ha
-    (MvPolynomial.mem_harmonicSubmodule_iff.1 P.2).1 hball)
-
-private lemma finrank_harmonicSubmodule_pos {d : ℕ} (hd : 2 ≤ d) (ℓ : ℕ) :
-    0 < Module.finrank ℝ (MvPolynomial.harmonicSubmodule (Fin d) ℝ ℓ) := by
-  have : Nonempty (Fin d) := ⟨⟨0, by omega⟩⟩
-  match ℓ with
-  | 0 =>
-    rw [MvPolynomial.finrank_harmonicSubmodule_of_le_one (by omega)]; simp
-  | 1 =>
-    rw [MvPolynomial.finrank_harmonicSubmodule_of_le_one (by omega)]
-    simpa using (by omega : 0 < d)
-  | e + 2 =>
-    rw [MvPolynomial.finrank_harmonicSubmodule_add_two, Fintype.card_fin]
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hd
-    have h1 : Nat.multichoose (k + 2) (e + 2) =
-        Nat.multichoose (k + 1) (e + 2) + Nat.multichoose (k + 2) (e + 1) := by
-      simpa [Nat.add_assoc] using Nat.multichoose_succ_succ (k + 1) (e + 1)
-    have h2 : Nat.multichoose (k + 2) (e + 1) =
-        Nat.multichoose (k + 1) (e + 1) + Nat.multichoose (k + 2) e := by
-      simpa [Nat.add_assoc] using Nat.multichoose_succ_succ (k + 1) e
-    have hpos : 0 < Nat.multichoose (k + 1) (e + 1) := by
-      rw [Nat.multichoose_eq]; exact Nat.choose_pos (by omega)
-    omega
+    (MvPolynomial.mem_harmonicSubmodule_iff.1 P.property).1 hball)
 
 /-- For every dimension `d ≥ 2`, angular degree `ℓ`, radial index `m ≥ 1`, and radius `a > 0`,
 `(j_{ℓ + (d - 2)/2, m} / a)^2` is a Dirichlet eigenvalue of `-Δ` on the open ball
@@ -586,7 +570,8 @@ theorem isDirichletEigenvalue_laplacian_openBall {d : ℕ} (hd : 2 ≤ d) (ℓ :
   have hz : besselJ ν (besselJOrderZero ν m / a * a) = 0 := by
     rw [div_mul_cancel₀ _ ha.ne']; exact besselJ_besselJOrderZero hν hm
   have : Nontrivial (MvPolynomial.harmonicSubmodule (Fin d) ℝ ℓ) :=
-    Module.nontrivial_of_finrank_pos (finrank_harmonicSubmodule_pos hd ℓ)
+    Module.nontrivial_of_finrank_pos
+      (MvPolynomial.finrank_harmonicSubmodule_pos (by simpa using hd) ℓ)
   obtain ⟨P, hP_ne⟩ := exists_ne (0 : MvPolynomial.harmonicSubmodule (Fin d) ℝ ℓ)
   let L := ballHarmonicModeW1p0LinearMap ℓ ha hs hz
   have hu_ne : L P ≠ 0 := fun h0 ↦ hP_ne

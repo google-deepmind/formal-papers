@@ -7,7 +7,13 @@ public import TauCeti.Analysis.Matrix.Frobenius
 
 import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Analysis.Normed.Lp.PiLp
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.Normed.Lp.PiLp.Dual
+import TauCeti.Analysis.Normed.Lp.PiLp.Lipschitz
+import TauCeti.Analysis.Normed.Lp.PiLp.ModuleTopology
+import TauCeti.Analysis.Normed.Lp.PiLp.Sign
+import TauCeti.Analysis.Normed.Lp.PiLp.Submodule
+import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Frobenius Projections, Preconditioner Residual Sandwiches, and Submatrix Norms
@@ -32,8 +38,7 @@ scalar fields (`ℝ` and `ℂ`), including:
 
 ## Main declarations
 
-- `Matrix.frobenius_norm_sq_eq_sum_col_norm_sq`,
-  `Matrix.frobenius_inner_sparsityProj_sparsityComplProj`,
+- `Matrix.frobenius_inner_sparsityProj_sparsityComplProj`,
   `Matrix.frobenius_norm_sq_add_sparsityComplProj`,
   `Matrix.sparsityProj_eq_iff_mem_and_inner_sub_eq_zero`,
   `Matrix.frobenius_norm_sq_sub_eq_add_of_mem_sparsitySubmodule`,
@@ -47,7 +52,7 @@ scalar fields (`ℝ` and `ℂ`), including:
   `Matrix.l2_opNorm_mul_sub_le_mul_l2_opNorm`,
   `Matrix.l2_opNorm_mul_inv_sub_one_le_mul_l2_opNorm`,
   `Matrix.div_l2_opNorm_inv_le_l2_opNorm_mul_sub`.
-- `Matrix.frobenius_norm_submatrix_le`, `Matrix.l2_opNorm_submatrix_le`,
+- `Matrix.frobenius_norm_submatrix_le`,
   `Matrix.IsUnitaryCols.norm_toEuclideanLin`,
   `Matrix.IsUnitaryCols.norm_sq_eq_add_norm_sq_sub_proj`,
   `Matrix.IsUnitaryCols.singularValues_mul`, `Matrix.IsUnitaryCols.minSingularValue_mul`,
@@ -66,20 +71,6 @@ section FrobeniusSparsityProj
 open scoped Matrix.Norms.Frobenius InnerProductSpace
 
 variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [Fintype n]
-
-private lemma frobenius_norm_sq_eq_sum_norm_sq (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ i : m, ∑ j : n, ‖A i j‖ ^ 2 := by
-  rw [frobenius_norm_def, ← Real.sqrt_eq_rpow,
-    Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)]
-  simp_rw [Real.rpow_two]
-
-/-- Columnwise decomposition of the squared Frobenius norm:
-`‖A‖_F^2 = ∑ j, ‖WithLp.toLp 2 (fun i : m ↦ A i j)‖_2^2`. -/
-theorem frobenius_norm_sq_eq_sum_col_norm_sq (A : Matrix m n 𝕜) :
-    ‖A‖ ^ 2 = ∑ j : n, ‖WithLp.toLp 2 (fun i : m ↦ A i j)‖ ^ 2 := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [EuclideanSpace.norm_sq_eq]
 
 /-- `sparsityProj S A` and `sparsityComplProj S B` are orthogonal in the Frobenius inner product. -/
 theorem frobenius_inner_sparsityProj_sparsityComplProj (S : Set (m × n)) [DecidablePred (· ∈ S)]
@@ -329,40 +320,6 @@ theorem frobenius_norm_submatrix_le [Fintype m] [Fintype n] [Fintype m'] [Fintyp
       Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun _ _ _ ↦ sq_nonneg _)
   exact hrow.trans (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
     (fun _ _ _ ↦ Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-
-/-- **Spectral submatrix contraction**: extracting a submatrix along injective index maps
-`e₁ : m' → m` and `e₂ : n' → n` never increases the Euclidean spectral operator norm. -/
-theorem l2_opNorm_submatrix_le [Fintype m] [Fintype n] [Fintype m'] [Fintype n']
-    [DecidableEq n] [DecidableEq n'] (A : Matrix m n 𝕜) {e₁ : m' → m} {e₂ : n' → n}
-    (he₁ : Function.Injective e₁) (he₂ : Function.Injective e₂) :
-    open scoped Matrix.Norms.L2Operator in
-    ‖A.submatrix e₁ e₂‖ ≤ ‖A‖ := by
-  classical
-  open scoped Matrix.Norms.L2Operator in
-  rw [l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun x ↦ ?_
-  let emb₂ : n' ↪ n := ⟨e₂, he₂⟩
-  let xExt : EuclideanSpace 𝕜 n := LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 emb₂ x
-  have hxExt_norm : ‖xExt‖ = ‖x‖ := (LinearIsometry.piLpExtendByZero 2 𝕜 𝕜 emb₂).norm_map x
-  have hsub_le : ‖(A.submatrix e₁ e₂).toEuclideanLin x‖ ≤ ‖A.toEuclideanLin xExt‖ := by
-    refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp ?_
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
-    have hcoord (i' : m') :
-        ((A.submatrix e₁ e₂).toEuclideanLin x).ofLp i' = (A.toEuclideanLin xExt).ofLp (e₁ i') := by
-      simp only [toEuclideanLin, toLpLin_apply, mulVec, dotProduct, submatrix_apply, xExt]
-      exact (LinearIsometry.sum_mul_piLpExtendByZero (p := 2) emb₂ x (fun j ↦ A (e₁ i') j)).symm
-    have hsum : (∑ i' : m', ‖((A.submatrix e₁ e₂).toEuclideanLin x).ofLp i'‖ ^ 2) =
-        ∑ i ∈ Finset.univ.image e₁, ‖(A.toEuclideanLin xExt).ofLp i‖ ^ 2 := by
-      rw [Finset.sum_image (fun a _ b _ h ↦ he₁ h)]
-      exact Finset.sum_congr rfl fun i' _ ↦ by rw [hcoord i']
-    rw [hsum]
-    exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun _ _ _ ↦ sq_nonneg _)
-  calc
-    ‖((A.submatrix e₁ e₂).toEuclideanLin.toContinuousLinearMap) x‖
-      = ‖(A.submatrix e₁ e₂).toEuclideanLin x‖ := rfl
-    _ ≤ ‖A.toEuclideanLin xExt‖ := hsub_le
-    _ ≤ ‖A‖ * ‖xExt‖ := A.l2_opNorm_mulVec xExt
-    _ = ‖A‖ * ‖x‖ := by rw [hxExt_norm]
 
 /-- **Euclidean isometry of unitary-column matrices**: if `Q.IsUnitaryCols` (`Qᴴ * Q = 1`), then
 `‖Q.toEuclideanLin x‖ = ‖x‖` for every `x : EuclideanSpace 𝕜 k`. -/

@@ -11,10 +11,13 @@ public import Mathlib.Geometry.Manifold.Algebra.Monoid
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 
-import TauCeti.Geometry.Lie.Covering
+import Mathlib.Topology.Covering.Quotient
 import TauCeti.Geometry.Lie.Exponential.Circle
+import TauCeti.Geometry.Lie.Functor
 import TauCeti.Geometry.Manifold.DeRham.SimplyConnected
 import TauCeti.Geometry.Manifold.DifferentialForm.VectorField
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Topology.Homotopy.Covering
 
 /-!
 # Global Lie Group Integration into Solvable Semidirect Products `E' ⋊_A ℝ`
@@ -46,6 +49,11 @@ axioms.
   `Circle →* TauCeti.SemidirectProdR A` has identically vanishing vertical coordinate, so a nonzero
   Lie algebra homomorphism `Lie(Circle) → Lie(E' ⋊_A ℝ)` with nontrivial vertical part admits no
   smooth lift).
+
+## References
+
+* Mohamed Boucetta, *Kenmotsu LIe groups*, arXiv:2407.16506 (2024) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -90,7 +98,8 @@ private lemma mlieBracket_mulInvariant_apply [CompleteSpace E]
     (g : G) (X Y : GroupLieAlgebra I G) :
     VectorField.mlieBracket I (mulInvariantVectorField X) (mulInvariantVectorField Y) g =
       mulInvariantVectorField ⁅X, Y⁆ g := by
-  rw [GroupLieAlgebra.bracket_def, ← mulInvariantVector_mlieBracket, mulInvariantVectorField_one]
+  rw [GroupLieAlgebra.bracket_def, ← mulInvariantVectorField_mlieBracket,
+    mulInvariantVectorField_one]
 
 private lemma mfderiv_inv_mul_comp_mul_left (g h : G) (w : TangentSpace I h) :
     mfderiv I I ((g * h)⁻¹ * ·) (g * h) (mfderiv I I (g * ·) h w) =
@@ -111,9 +120,9 @@ private lemma mfderiv_one_inv_mul_apply (v : GroupLieAlgebra I G) :
 
 private lemma exists_smooth_primitive_at_one [FiniteDimensional ℝ E] [T2Space G]
     [SimplyConnectedSpace G] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] (φ : TauCeti.SmoothForm I G F 1) (hclosed : TauCeti.mextDeriv φ.1 = 0) :
+    [CompleteSpace F] (φ : TauCeti.SmoothForm I G F 1) (hclosed : TauCeti.mextDeriv φ.val = 0) :
     ∃ f : G → F, ContMDiff I 𝓘(ℝ, F) ∞ f ∧ f 1 = 0 ∧
-      ∀ (g : G) (w : TangentSpace I g), mfderiv I 𝓘(ℝ, F) f g w = φ.1 g ![w] := by
+      ∀ (g : G) (w : TangentSpace I g), mfderiv I 𝓘(ℝ, F) f g w = φ.val g ![w] := by
   obtain ⟨η, hη_smooth, hη_deriv⟩ :=
     TauCeti.exists_mextDeriv_eq_of_simplyConnectedSpace (I := I) (M := G) (F := F)
       (r := ⊤) le_top φ.isSmoothForm hclosed
@@ -142,9 +151,9 @@ private lemma mextDeriv_eq_zero_of_mulInvariant
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (φ : TauCeti.SmoothForm I G F 1)
     (h : ∀ (g : G) (X Y : GroupLieAlgebra I G),
-      TauCeti.mextDeriv φ.1 g
+      TauCeti.mextDeriv φ.val g
         ![mulInvariantVectorField X g, mulInvariantVectorField Y g] = 0) :
-    TauCeti.mextDeriv φ.1 = 0 := by
+    TauCeti.mextDeriv φ.val = 0 := by
   funext g; ext v
   obtain ⟨X, hX⟩ := TauCeti.exists_mulInvariantVectorField_eq (v 0)
   obtain ⟨Y, hY⟩ := TauCeti.exists_mulInvariantVectorField_eq (v 1)
@@ -368,14 +377,14 @@ theorem existsUnique_contMDiffMonoidMorphism_semidirectProdR
         (((ContinuousLinearMap.apply ℝ E (v 0)).contDiff (n := ∞)).comp_contMDiffAt
           (contMDiffAt_mfderiv_inv_mul_comp_symmL (I := I) (G := G) x₀))⟩
   have hθ0_apply (g : G) (w : TangentSpace I g) :
-      θ0.1 g ![w] = ψ0 (mfderiv I I (g⁻¹ * ·) g w) := rfl
-  have hθ0_closed : TauCeti.mextDeriv θ0.1 = 0 := by
+      θ0.val g ![w] = ψ0 (mfderiv I I (g⁻¹ * ·) g w) := rfl
+  have hθ0_closed : TauCeti.mextDeriv θ0.val = 0 := by
     refine mextDeriv_eq_zero_of_mulInvariant θ0 fun g X Y ↦ ?_
     rw [TauCeti.SmoothForm.mextDeriv_apply_one
       ((contMDiff_mulInvariantVectorField_infty X).mdifferentiable (by simp) g)
       ((contMDiff_mulInvariantVectorField_infty Y).mdifferentiable (by simp) g)]
     have hconst (Z : GroupLieAlgebra I G) :
-        (fun y : G ↦ θ0.1 y ![mulInvariantVectorField Z y]) = fun _ ↦ ψ0 Z := funext fun y ↦ by
+        (fun y : G ↦ θ0.val y ![mulInvariantVectorField Z y]) = fun _ ↦ ψ0 Z := funext fun y ↦ by
       rw [hθ0_apply, TauCeti.mfderiv_inv_mul_mulInvariantVectorField]
     rw [hconst Y, hconst X, mvfderiv_const, mvfderiv_const, zero_apply, zero_apply, sub_zero,
       zero_sub, mlieBracket_mulInvariant_apply, hθ0_apply,
@@ -407,17 +416,18 @@ theorem existsUnique_contMDiffMonoidMorphism_semidirectProdR
     exact hexp.clm_apply hvec
   let ωForm : TauCeti.SmoothForm I G E' 1 := ⟨_, hω_smooth.mem_smoothBundleForms⟩
   have hω_apply (g : G) (w : TangentSpace I g) :
-      ωForm.1 g ![w] = TauCeti.SemidirectProdR.expOp A (t g) (ψ1 (mfderiv I I (g⁻¹ * ·) g w)) := rfl
-  have hω_closed : TauCeti.mextDeriv ωForm.1 = 0 := by
+      ωForm.val g ![w] =
+          TauCeti.SemidirectProdR.expOp A (t g) (ψ1 (mfderiv I I (g⁻¹ * ·) g w)) := rfl
+  have hω_closed : TauCeti.mextDeriv ωForm.val = 0 := by
     refine mextDeriv_eq_zero_of_mulInvariant ωForm fun g X Y ↦ ?_
     rw [TauCeti.SmoothForm.mextDeriv_apply_one
       ((contMDiff_mulInvariantVectorField_infty X).mdifferentiable (by simp) g)
       ((contMDiff_mulInvariantVectorField_infty Y).mdifferentiable (by simp) g)]
     have hderiv (Z W : GroupLieAlgebra I G) :
-        mvfderiv I (fun y : G ↦ ωForm.1 y ![mulInvariantVectorField W y]) g
+        mvfderiv I (fun y : G ↦ ωForm.val y ![mulInvariantVectorField W y]) g
             (mulInvariantVectorField Z g) =
           ψ0 Z • TauCeti.SemidirectProdR.expOp A (t g) (A (ψ1 W)) := by
-      have hfun : (fun y : G ↦ ωForm.1 y ![mulInvariantVectorField W y]) =
+      have hfun : (fun y : G ↦ ωForm.val y ![mulInvariantVectorField W y]) =
           (fun s : ℝ ↦ TauCeti.SemidirectProdR.expOp A s (ψ1 W)) ∘ t := funext fun y ↦ by
         rw [hω_apply, TauCeti.mfderiv_inv_mul_mulInvariantVectorField]; rfl
       rw [mvfderiv_eq_mfderiv_apply, hfun]
@@ -630,8 +640,35 @@ theorem existsUnique_diffeomorph_semidirectProdR
     exact (Function.Bijective.of_comp_iff' eH.bijective (lieMap Φ₀)).mp hcomp_bij
   have hlocal : IsLocalDiffeomorph I 𝓘(ℝ, E' × ℝ) ∞ Φ₀ :=
     Φ₀.isLocalDiffeomorph_of_lieMap_bijective hlie_bij
-  have hbij : Function.Bijective Φ₀ :=
-    Φ₀.bijective_of_lieMap_bijective_of_simplyConnectedSpace hlie_bij
+  have hbij : Function.Bijective Φ₀ := by
+    have : ContinuousMul G := ⟨(contMDiff_mul I ∞).continuous⟩
+    have : ContinuousInv G := ⟨(contMDiff_inv (I := I) (n := ∞)).continuous⟩
+    have : IsTopologicalGroup G := {}
+    have : ContinuousMul (TauCeti.SemidirectProdR A) :=
+      ⟨(contMDiff_mul 𝓘(ℝ, E' × ℝ) ω).continuous⟩
+    have hlocH : IsLocalHomeomorph Φ₀ := hlocal.isLocalHomeomorph
+    have hopen : IsOpen (Φ₀.toMonoidHom.range : Set (TauCeti.SemidirectProdR A)) := by
+      rw [MonoidHom.coe_range]
+      exact hlocH.isOpenMap.isOpen_range
+    have hclopen : IsClopen (Φ₀.toMonoidHom.range : Set (TauCeti.SemidirectProdR A)) :=
+      ⟨Φ₀.toMonoidHom.range.isClosed_of_isOpen hopen, hopen⟩
+    have hrange : (Φ₀.toMonoidHom.range : Set (TauCeti.SemidirectProdR A)) = Set.univ :=
+      hclopen.eq_univ ⟨1, Φ₀.toMonoidHom.range.one_mem⟩
+    have hsurj : Function.Surjective Φ₀ := by
+      rw [MonoidHom.coe_range] at hrange
+      exact Set.range_eq_univ.mp hrange
+    have hquot : Topology.IsQuotientMap Φ₀ :=
+      hlocH.isOpenMap.isQuotientMap hlocH.continuous hsurj
+    have hdisc : IsDiscrete (Φ₀.toMonoidHom.ker : Set G) :=
+      isDiscrete_iff_forall_mem_exists_isOpen.mpr fun g hg ↦ by
+        obtain ⟨U, hU_open, hgU, hU_inj⟩ := hlocH.isLocallyInjective g
+        refine ⟨U, hU_open, Set.Subset.antisymm ?_ (Set.singleton_subset_iff.mpr ⟨hgU, hg⟩)⟩
+        rintro x ⟨hxU, hxker⟩
+        exact hU_inj hxU hgU (hxker.trans hg.symm)
+    have hcov : IsCoveringMap Φ₀ :=
+      (hquot.isQuotientCoveringMap_of_isDiscrete_ker_monoidHom
+        (f := Φ₀.toMonoidHom) hdisc).isCoveringMap
+    exact ⟨hcov.injective, hsurj⟩
   let Φ : G ≃ₘ^∞⟮I, 𝓘(ℝ, E' × ℝ)⟯ TauCeti.SemidirectProdR A :=
     hlocal.diffeomorphOfBijective hbij
   have hcoe : ⇑Φ = ⇑Φ₀ := hlocal.coe_diffeomorphOfBijective hbij

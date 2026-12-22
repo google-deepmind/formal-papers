@@ -30,6 +30,11 @@ by membership in $V_\alpha([a, b])$ for all $\alpha < 1 - \beta$.
   `MeasureTheory.upperBoxDim_graphOn_Icc_le_iff_forall_bddAbove_dyadicOscSum`,
   `MeasureTheory.upperBoxDim_graphOn_Icc_le_iff_forall_falconerFraserSpace`:
   Falconer–Fraser Proposition 3.4 characterization of graph upper box-counting dimension.
+
+## References
+
+* Manuj Verma, Amit Priyadarshi, Saurabh Verma, *Vector-valued fractal functions: Fractal
+  dimension and Fractional calculus*, arXiv:2205.00892 (2022) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -752,7 +757,7 @@ theorem mem_falconerFraserSpace_iff {f : ℝ → ℝ} {a b α : ℝ} (hab : a �
     refine ⟨M, fun _ ⟨n, hn⟩ ↦ hn ▸ ?_⟩
     dsimp only; rw [← heq g hg n]; exact hM ⟨n, rfl⟩
   · intro hbdd
-    let gC : C(Icc a b, ℝ) := ⟨fun x ↦ f x.1, continuousOn_iff_continuous_domRestrict.mp hf⟩
+    let gC : C(Icc a b, ℝ) := ⟨fun x ↦ f x.val, continuousOn_iff_continuous_domRestrict.mp hf⟩
     have hg_eq : ∀ x (hx : x ∈ Icc a b), gC ⟨x, hx⟩ = f x := fun _ _ ↦ rfl
     have hg_bdd : BddAbove (Set.range fun n : ℕ ↦ (2 : ℝ) ^ ((n : ℝ) * (α - 1)) *
         dyadicOscSum (extendIcc a b gC) a b n) := by
@@ -798,7 +803,7 @@ private lemma coveringNumber_graphOn_strip_real {f : ℝ → ℝ} {u v : ℝ} (S
   let bin : Fin m → Set ℝ := fun c ↦
     {t ∈ S | y₀ - R + (c : ℝ) * δ ≤ f t ∧ f t ≤ y₀ - R + ((c : ℝ) + 1) * δ}
   let picks : Finset (Fin m) := (Finset.univ : Finset (Fin m)).filter fun c ↦ (bin c).Nonempty
-  choose pick hpick using fun (c : picks) ↦ (Finset.mem_filter.mp c.2).2
+  choose pick hpick using fun (c : picks) ↦ (Finset.mem_filter.mp c.property).2
   let D : Finset (ℝ × ℝ) := picks.attach.image fun c ↦ (pick c, f (pick c))
   refine ⟨D, fun q hq ↦ ?_, fun p hp ↦ ?_, ?_⟩
   · rcases Finset.mem_image.mp (Finset.mem_coe.mp hq) with ⟨c, _, rfl⟩

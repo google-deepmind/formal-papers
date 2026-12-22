@@ -54,29 +54,34 @@ embedding-puncture criterion guaranteeing $\mathscr{H}(\mathscr{C}) = \mathbf{To
 - Literature references: Gierz et al. (*Continuous Lattices and Domains*, Cambridge Univ. Press,
   2003, Ch. II & V); Baron (*Canad. Math. Bull.* **12**, 1969, 571–572); Hou, Li, Miao & Zhao
   (*Topology Appl.* **337**, 2023, 108632).
-- `\label{def:rh-reflective-t0-subcategory}`: `IsReflectiveT0Subcategory`,
+- `IsReflectiveT0Subcategory`,
   `isReflectiveT0Subcategory_def`, `isReflectiveT0Subcategory_iff`,
   `IsReflectiveT0Subcategory.isClosedUnderIsomorphisms`,
   `IsReflectiveT0Subcategory.congr_homeomorph`,
   `IsReflectiveT0Subcategory.of_reflective`, `IsReflectiveT0Subcategory.reflective`,
   `isReflectiveT0Subcategory_top`, `SubsetSelection.isReflectiveT0Subcategory_sobProperty`
-- `\label{def:rh-bclosed-bdense}`: `isSkulaClosed_iff_forall_disjoint`,
+- `isSkulaClosed_iff_forall_disjoint`,
   `IsSkulaDense`, `isSkulaDense_def`, `isSkulaDense_iff`, `isSkulaDense_iff_denseRange`,
   `mem_skulaClosure_iff_forall_open_closed`, `isSkulaDense_range_skulaClosure`
-- `\label{lem:rh-bdense-epi-card}`: `IsSkulaDense.eq_of_comp_eq`,
+- `IsSkulaDense.eq_of_comp_eq`,
   `IsSkulaDense.injective_nhdsPreimage`
-- `\label{thm:rh-limits-bclosed-iinf}`: `IsReflectiveT0Subcategory.isClosedUnderLimitsOfShape`,
+- `IsReflectiveT0Subcategory.isClosedUnderLimitsOfShape`,
   `IsReflectiveT0Subcategory.of_isRetract`, `IsReflectiveT0Subcategory.isSkulaClosed_subtype`,
   `isReflectiveT0Subcategory_iInf`
-- `\label{def:rh-reflective-hull}`: `reflectiveHullT0`, `reflectiveHullT0_def`,
+- `reflectiveHullT0`, `reflectiveHullT0_def`,
   `mem_reflectiveHullT0_iff`, `le_reflectiveHullT0`, `reflectiveHullT0_minimal`,
   `reflectiveHullT0_mono`
-- `\label{thm:rh-exists-reflective-hull}`: `isReflectiveT0Subcategory_reflectiveHullT0`,
+- `isReflectiveT0Subcategory_reflectiveHullT0`,
   `reflectiveHullT0_idem_of_exists_not_t1Space`,
   `exists_reflectiveHullT0_of_exists_not_t1Space`
-- `\label{thm:rh-reflective-hull-eq-top}`: `reflectiveHullT0_eq_top_of_contains`
-- `\label{prop:rh-witnesses}`: `exists_nontrivial_isReflectiveT0Subcategory`,
+- `reflectiveHullT0_eq_top_of_contains`
+- `exists_nontrivial_isReflectiveT0Subcategory`,
   `not_isReflectiveT0Subcategory_bot`, `isSkulaDense_id`, `not_isSkulaDense_const_bool`
+
+## References
+
+* Ruoxi Chen, Qingguo Li, Longchun Wang, *$PF$-well-filtered spaces*, arXiv:2610.21578 (2026)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -480,13 +485,13 @@ private lemma isSkulaClosed_skulaClosure {X : Type*} [TopologicalSpace X] (S : S
 /-- The corestriction of any map $f : X \to Y$ to the Skula closure of its range is Skula-dense.
 -/
 lemma isSkulaDense_range_skulaClosure {X Y : Type*} [TopologicalSpace Y]
-    {f : X → Y} {e : X → skulaClosure (Set.range f)} (he : ∀ x : X, (e x).1 = f x) :
+    {f : X → Y} {e : X → skulaClosure (Set.range f)} (he : ∀ x : X, (e x).val = f x) :
     IsSkulaDense e := by
   intro b Ub Cb hUb hCb hbUb hbCb
   obtain ⟨U, hU, rfl⟩ := isOpen_induced_iff.mp hUb
   obtain ⟨C, hC, rfl⟩ := isClosed_induced_iff.mp hCb
   obtain ⟨_, ⟨x, rfl⟩, hxU, hxC⟩ :=
-    mem_skulaClosure_iff_forall_open_closed.mp b.2 U C hU hC hbUb hbCb
+    mem_skulaClosure_iff_forall_open_closed.mp b.property U C hU hC hbUb hbCb
   exact ⟨x, by simp [he x, hxU], by simp [he x, hxC]⟩
 
 private lemma t0Space_withUpperSet_bool : T0Space (WithUpperSet Bool) :=
@@ -615,7 +620,8 @@ theorem IsReflectiveT0Subcategory.isSkulaClosed_subtype
   classical
   have hSierp : P sierpinskiT0.{u} := sierpinskiT0_mem_of_exists_not_t1Space hP hnotT1
   let I : Type u := {z : Z.obj // z ∉ B}
-  choose U C hU hC hzU hzC hdisj using fun z : I ↦ (isSkulaClosed_iff_forall_disjoint B).mp hB z.2
+  choose U C hU hC hzU hzC hdisj using fun z : I ↦
+      (isSkulaClosed_iff_forall_disjoint B).mp hB z.property
   let Q : T0TopCat.{u} := Limits.piObj (fun _ : I ↦ sierpinskiT0.{u})
   have hQ : P Q := by
     have _ : P.IsClosedUnderLimitsOfShape (Discrete I) :=
@@ -632,12 +638,12 @@ theorem IsReflectiveT0Subcategory.isSkulaClosed_subtype
         Homeomorph.ulift.symm.continuous.comp
           (continuous_indicator_withUpperSet_bool (hC z).isOpen_compl)⟩)
   let BObj : T0TopCat.{u} := ⟨TopCat.of B, (t0Property_apply _).mpr inferInstance⟩
-  let ι : BObj ⟶ Z := ObjectProperty.homMk (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)
+  let ι : BObj ⟶ Z := ObjectProperty.homMk (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)
   have hι_eq : ι ≫ α = ι ≫ β := by
     refine Limits.Pi.hom_ext _ _ fun z ↦ ?_
     simp only [Category.assoc, α, β]
     refine ObjectProperty.hom_ext _ <| ConcreteCategory.hom_ext _ _ fun b ↦ ?_
-    have hnotUC : b.1 ∉ U z ∩ C z := Set.disjoint_right.mp (hdisj z) b.2
+    have hnotUC : b.val ∉ U z ∩ C z := Set.disjoint_right.mp (hdisj z) b.property
     simp only [Bool.decide_or, decide_not, limit.lift_π, Fan.mk_pt, Fan.mk_π_app,
       ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom, TopCat.hom_comp,
       ConcreteCategory.hom_ofHom, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ULift.up.injEq,
@@ -771,11 +777,11 @@ theorem isReflectiveT0Subcategory_iInf {ι : Sort w}
     { carrier := S, top := τS, t0 := hT0S, mem := hSObj, unit := unitS,
       skulaDense := hunitS_dense }
   let g : C(KX.obj, Z.obj) :=
-    ⟨fun k ↦ (hHomeo.symm ((Limits.Pi.π Yobj j₀).hom k.1)).1, by
+    ⟨fun k ↦ (hHomeo.symm ((Limits.Pi.π Yobj j₀).hom k.val)).val, by
       let _ : TopologicalSpace S := τS
-      exact continuous_subtype_val.comp
+      exact continuous_subtypeVal.comp
         (hHomeo.symm.continuous.comp
-          ((Limits.Pi.π Yobj j₀).hom.hom.continuous.comp continuous_subtype_val))⟩
+          ((Limits.Pi.π Yobj j₀).hom.hom.continuous.comp continuous_subtypeVal))⟩
   have hπ_eq : ∀ x : ↑X.obj, (Limits.Pi.π Yobj j₀).hom (Δ.hom x) = unitS x := fun x ↦ by
     have hcomp : Δ ≫ Limits.Pi.π Yobj j₀ =
         (by
@@ -912,14 +918,14 @@ theorem reflectiveHullT0_eq_top_of_contains
     let ep : C(X.obj, Ap.obj) :=
       ⟨fun x ↦ ⟨e x, fun hxp ↦ hfp ⟨x, hxp⟩⟩, he.continuous.subtype_mk _⟩
     obtain ⟨fp, hfpμ, _⟩ := huniv Ap (hCP Ap (hp p hfp)) ep
-    let valC : C(Ap.obj, Y.obj) := ⟨Subtype.val, continuous_subtype_val⟩
+    let valC : C(Ap.obj, Y.obj) := ⟨Subtype.val, continuous_subtypeVal⟩
     have hval_eq : valC.comp fp = f := by
       refine ((huniv Y (hCP Y hY) ec).choose_spec.2 (valC.comp fp) ?_).trans
         ((huniv Y (hCP Y hY) ec).choose_spec.2 f hfμ).symm
       ext x
       exact congrArg Subtype.val (congrArg (fun m : C(X.obj, Ap.obj) ↦ m x) hfpμ)
-    have hfk : (fp k).1 = p := congrArg (fun m : C(KX.obj, Y.obj) ↦ m k) hval_eq
-    exact (fp k).2 hfk
+    have hfk : (fp k).val = p := congrArg (fun m : C(KX.obj, Y.obj) ↦ m k) hval_eq
+    exact (fp k).property hfk
   choose r hr using fun k : KX.obj ↦ hrange ⟨k, rfl⟩
   have hrCont : Continuous r :=
     he.isInducing.continuous_iff.mpr (by

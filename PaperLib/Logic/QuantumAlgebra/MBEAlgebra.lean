@@ -29,6 +29,17 @@ left- and right-handed structures and concrete nontrivial instances on `Bool`.
   `Bool.instLeftOrthomodularAlgebra`, `Bool.instRightMBEAlgebra`,
   `Bool.instInvolutiveRightMBEAlgebra`, `Bool.instRightOrthomodularAlgebra`: canonical nontrivial
   two-element Boolean instances.
+
+## References
+
+* Lavinia Corina Ciungu (2023), Implicative-orthomodular algebras, arXiv:2310.13879 —
+  originating source paper whose Sections 1–2 presentation, notation, and Proposition 2.4/2.5
+  numbering are directly mirrored without citation.
+* Lavinia Corina Ciungu (2023), Quantum-Wajsberg algebras (cited as [Ciu78] in arXiv:2310.13879)
+  — primary source introducing QW algebras, (QW1), (QW2), and their order properties.
+* Afrodita Iorgulescu ([Ior30], [Ior31] in arXiv:2310.13879) — primary sources for m-BE and
+  orthomodular algebras, referenced only by surname in MBEAlgebra.lean without a bibliography
+  entry.
 -/
 
 @[expose] public section

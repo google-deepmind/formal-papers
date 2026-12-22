@@ -26,6 +26,11 @@ complete sums of length $M$ weighted by cyclic distance $\min(h, M - h)^{-1}$:
 * `AddCircle.sum_inv_min_le_two_mul_one_add_log`,
   `AddCircle.norm_partialSum_le_cyclicCompletion`,
   `AddCircle.norm_quadWeylSum_le_cyclicCompletion`.
+
+## References
+
+* Alex Barron, *An $L^4$ maximal estimate for quadratic Weyl sums*, arXiv:2011.09885 (2021)
+  (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -99,7 +104,7 @@ private lemma norm_sum_exp_Icc_le {N M h : ℕ} (hM : 1 ≤ M) (hh1 : 1 ≤ h) (
   let z : ℂ := Complex.exp (2 * Real.pi * Complex.I * (θ : ℂ))
   have hz_eq (k : ℕ) :
       Complex.exp (-2 * Real.pi * Complex.I * (h : ℂ) * (k : ℂ) / (M : ℂ)) = z ^ k := by
-    dsimp [z, θ]; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
+    dsimp [z, θ]; rw [← Complex.exp_natCast_mul]; congr 1; push_cast; ring
   have hnorm_z : ‖z‖ = 1 := by
     dsimp [z]; rw [show 2 * (Real.pi : ℂ) * Complex.I * (θ : ℂ) =
       ((2 * Real.pi * θ : ℝ) : ℂ) * Complex.I by push_cast; ring, Complex.norm_exp_ofReal_mul_I]

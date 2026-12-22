@@ -28,6 +28,11 @@ $K_{3,3}+v$ (`SimpleGraph.k33PlusV`) as a minor:
 * `nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV`: every finite cyclically $4$-connected
   $3$-regular simple graph with non-planar, $K_{3,3}+v$-minor-free line graph is isomorphic to
   `completeBipartiteGraph (Fin 3) (Fin 3)`.
+
+## References
+
+* Linsong Wei, Yuqi Xu, Weihua Yang, Yunxia Zhang, *A characterization of 4-connected graphs
+  with no $K_{3,3}+v$-minor*, arXiv:2310.12283 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -546,8 +551,8 @@ private lemma K33Subdiv.exists_lifted_bridge_path {W : Type*} [Finite W] {R : Si
   classical
   obtain ⟨w⟩ := ConnectedComponent.exact
     (((K.mem_supp_iff t₁).mp ht₁K).trans ((K.mem_supp_iff t₂).mp ht₂K).symm)
-  let q : S.remGraph.Walk t₁ t₂ := w.toPath.1
-  have hq : q.IsPath := w.toPath.2
+  let q : S.remGraph.Walk t₁ t₂ := w.toPath.val
+  have hq : q.IsPath := w.toPath.property
   let hom : S.remGraph →g R := ⟨id, fun h ↦ (deleteEdges_adj.mp h).1⟩
   have hno_edge : ∀ {a b : W} (p : S.remGraph.Walk a b) (e : Sym2 W),
       e ∈ (p.map hom).edges → e ∉ S.edgeSetS := by
@@ -693,15 +698,15 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
         | nil => exact hiso b₀ hab₀
         | cons hadj _ => exact hiso _ hadj
     obtain ⟨p⟩ := (isVertexConnected_iff.mp h3).2 hs_lt ⟨z₀, hz₀_sc⟩ ⟨u_out, hu_sc⟩
-    have hstay : ∀ {a b : ↥sᶜ}, (R.induce sᶜ).Walk a b → a.1 ∈ X → b.1 ∈ X := by
+    have hstay : ∀ {a b : ↥sᶜ}, (R.induce sᶜ).Walk a b → a.val ∈ X → b.val ∈ X := by
       intro a b q; induction q with
       | nil => exact id
       | @cons x y _ hxy _ ih =>
         intro hxX; apply ih
-        by_cases hE : s(x.1, y.1) ∈ S₀.edgeSetS
+        by_cases hE : s(x.val, y.val) ∈ S₀.edgeSetS
         · obtain ⟨i', j', he'⟩ := hE
           have hx_int : ∃ k, 0 < k ∧ k < (S₀.path i_init j_init).length ∧
-              (S₀.path i_init j_init).getVert k = x.1 := by
+              (S₀.path i_init j_init).getVert k = x.val := by
             rcases hxX with h | ⟨K, hmK, hxK⟩
             · exact h
             · obtain ⟨i'', j'', k'', hk0, hkL, hkx⟩ := S₀.mem_TK_iff_internal hreg
@@ -723,19 +728,21 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
           have hym := ((S₀.path i_init j_init).getVert_eq_support_getElem hm_le).trans hgm
           have hm0 : 0 < m := by
             by_contra h0; have : m = 0 := by omega
-            subst this; exact y.2 (Or.inl (hym.symm.trans (S₀.path i_init j_init).getVert_zero))
+            subst this; exact y.property (Or.inl (hym.symm.trans
+                (S₀.path i_init j_init).getVert_zero))
           have hmL : m < (S₀.path i_init j_init).length := by
             by_contra hL; have : m = (S₀.path i_init j_init).length := by omega
-            subst this; exact y.2 (Or.inr (hym.symm.trans (S₀.path i_init j_init).getVert_length))
+            subst this; exact y.property (Or.inr (hym.symm.trans
+                (S₀.path i_init j_init).getVert_length))
           exact Or.inl ⟨m, hm0, hmL, hym⟩
-        · have hrem : S₀.remGraph.Adj x.1 y.1 := deleteEdges_adj.mpr ⟨hxy, hE⟩
+        · have hrem : S₀.remGraph.Adj x.val y.val := deleteEdges_adj.mpr ⟨hxy, hE⟩
           rcases hxX with ⟨k, hk0, hkL, hkx⟩ | ⟨K, hmK, hxK⟩
-          · let K := S₀.remGraph.connectedComponentMk x.1
-            exact Or.inr ⟨K, ⟨k, hk0, hkL, hkx ▸ (K.mem_supp_iff x.1).mpr rfl⟩,
-              (K.mem_supp_iff y.1).mpr (ConnectedComponent.eq.mpr hrem.symm.reachable)⟩
-          · exact Or.inr ⟨K, hmK, (K.mem_supp_iff y.1).mpr
+          · let K := S₀.remGraph.connectedComponentMk x.val
+            exact Or.inr ⟨K, ⟨k, hk0, hkL, hkx ▸ (K.mem_supp_iff x.val).mpr rfl⟩,
+              (K.mem_supp_iff y.val).mpr (ConnectedComponent.eq.mpr hrem.symm.reachable)⟩
+          · exact Or.inr ⟨K, hmK, (K.mem_supp_iff y.val).mpr
               ((ConnectedComponent.eq.mpr hrem.symm.reachable).trans
-                ((K.mem_supp_iff x.1).mp hxK))⟩
+                ((K.mem_supp_iff x.val).mp hxK))⟩
     exact hu_notX (hstay p hz₀_X)
   -- Step 3: Normalize to `S₁` possessing a `u_0`-bridge `K₀` meeting `(0, 0)` and `(0, 1)`.
   have hex_S₁ : ∃ (S₁ : K33Subdiv R) (K₀ : S₁.remGraph.ConnectedComponent),
@@ -911,9 +918,9 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
               0 < qIdx r ∧ qIdx r < (S₁.path 0 j₀).length ∧
               (S₁.path 0 j₀).getVert (pIdx r) ∈ (Ks r).supp ∧
               (S₁.path 0 j₀).getVert (qIdx r) ∈ (Ks r).supp ∧
-              pIdx r ≤ aStep j₀ r.1 ∧ qIdx r ≤ aStep j₀ (r.1 + 1) ∧
-              (0 < r.1 → aStep j₀ (r.1 - 1) < pIdx r) ∧
-              (∀ hr' : r.1 + 1 < n, pIdx ⟨r.1 + 1, hr'⟩ ≤ qIdx r)) ∧
+              pIdx r ≤ aStep j₀ r.val ∧ qIdx r ≤ aStep j₀ (r.val + 1) ∧
+              (0 < r.val → aStep j₀ (r.val - 1) < pIdx r) ∧
+              (∀ hr' : r.val + 1 < n, pIdx ⟨r.val + 1, hr'⟩ ≤ qIdx r)) ∧
             (n = 0 → z ≤ x) ∧
             (∀ hn : 0 < n, pIdx ⟨0, hn⟩ ≤ x ∧
               aStep j₀ (n - 1) < z ∧ z ≤ qIdx ⟨n - 1, by omega⟩) := by
@@ -940,9 +947,9 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
           obtain ⟨Ku, x, Ks₀, p₀, q₀, hu0, hx0, hxL, hxK, hx_le, hr₀, hz0_case, hzn_case⟩ :=
             ih hp0 hr_p hp_min
           let Ks : Fin (n' + 1) → S₁.remGraph.ConnectedComponent :=
-            fun r ↦ if h : r.1 < n' then Ks₀ ⟨r.1, h⟩ else K_top
-          let pIdx : Fin (n' + 1) → ℕ := fun r ↦ if h : r.1 < n' then p₀ ⟨r.1, h⟩ else p_top
-          let qIdx : Fin (n' + 1) → ℕ := fun r ↦ if h : r.1 < n' then q₀ ⟨r.1, h⟩ else q_top
+            fun r ↦ if h : r.val < n' then Ks₀ ⟨r.val, h⟩ else K_top
+          let pIdx : Fin (n' + 1) → ℕ := fun r ↦ if h : r.val < n' then p₀ ⟨r.val, h⟩ else p_top
+          let qIdx : Fin (n' + 1) → ℕ := fun r ↦ if h : r.val < n' then q₀ ⟨r.val, h⟩ else q_top
           have hp_le : p_top ≤ aStep j₀ n' := (haStep_iff j₀ n' p_top).mp hr_p
           have hq_le : q_top ≤ aStep j₀ (n' + 1) := (haStep_iff j₀ (n' + 1) q_top).mp
             (Or.inr ⟨K_top, p_top, q_top, hs_top, hp0, hpL, hq0, hqL, hpK, hqK, hr_p, le_rfl⟩)
@@ -953,19 +960,19 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
               subst hn_eq; simp only [pIdx, Nat.lt_irrefl, ↓reduceDIte]; exact hz0_case rfl
           refine ⟨Ku, x, Ks, pIdx, qIdx, hu0, hx0, hxL, hxK, hx_le, fun r ↦ ?_,
             fun h ↦ by omega, fun _ ↦ ⟨hp0_x, ha_lt_z, by simp [qIdx, hzq]⟩⟩
-          by_cases hrlt : r.1 < n'
-          · obtain ⟨hs', h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hr₀ ⟨r.1, hrlt⟩
+          by_cases hrlt : r.val < n'
+          · obtain ⟨hs', h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hr₀ ⟨r.val, hrlt⟩
             simp only [Ks, pIdx, qIdx, hrlt, ↓reduceDIte]
             refine ⟨hs', h1, h2, h3, h4, h5, h6, h7, h8, h9, fun hr' ↦ ?_⟩
-            by_cases hr1 : r.1 + 1 < n'
+            by_cases hr1 : r.val + 1 < n'
             · simp only [hr1, ↓reduceDIte]; exact h10 hr1
             · simp only [hr1, ↓reduceDIte]
               have _hr_lt_n : (r : ℕ) < n' := hrlt
               have _hr_nlt : ¬ ((r : ℕ) + 1 < n') := hr1
-              have hr_eq : (⟨r.1, hrlt⟩ : Fin n') = ⟨n' - 1, by omega⟩ :=
+              have hr_eq : (⟨r.val, hrlt⟩ : Fin n') = ⟨n' - 1, by omega⟩ :=
                 Fin.ext (by dsimp; omega)
               rw [hr_eq]; exact (hzn_case (by omega)).2.2
-          · have hreq : r.1 = n' := by omega
+          · have hreq : r.val = n' := by omega
             simp only [Ks, pIdx, qIdx, hreq, Nat.lt_irrefl, ↓reduceDIte]
             exact ⟨hs_top, hp0, hpL, hq0, hqL, hpK, hqK, hp_le, hq_le,
               fun hn0 ↦ (hzn_case hn0).2.1, fun hr' ↦ hr'.elim⟩
@@ -982,7 +989,7 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
     have hKs_ne_Ku : ∀ r, Ks r ≠ Ku := fun r h ↦ hu0_not_s0 Ku hu0 (h ▸ (hr_spec r).1)
     have hKs_ne_K' : ∀ r, Ks r ≠ K' := fun r h ↦ hK'_not_s0 (h ▸ (hr_spec r).1)
     have hKs_inj : ∀ r₁ r₂ : Fin m, r₁ ≠ r₂ → Ks r₁ ≠ Ks r₂ := by
-      suffices hlt : ∀ r₁ r₂ : Fin m, r₁.1 < r₂.1 → Ks r₁ ≠ Ks r₂ by
+      suffices hlt : ∀ r₁ r₂ : Fin m, r₁.val < r₂.val → Ks r₁ ≠ Ks r₂ by
         intro r₁ r₂ hne
         rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with h | h
         · exact hlt r₁ r₂ h
@@ -991,23 +998,23 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
       obtain ⟨hs1, hp1_0, hp1_L, _, _, hp1K, _, hp1_le, _, _, _⟩ := hr_spec r₁
       obtain ⟨_, _, _, hq2_0, hq2_L, _, hq2K, _, _, _, hnext2⟩ := hr_spec r₂
       have hq2_in1 : (S₁.path 0 j₀).getVert (qIdx r₂) ∈ (Ks r₁).supp := heq ▸ hq2K
-      have hr_q2 : ReachIdx j₀ (r₁.1 + 1) (qIdx r₂) :=
+      have hr_q2 : ReachIdx j₀ (r₁.val + 1) (qIdx r₂) :=
         Or.inr ⟨Ks r₁, pIdx r₁, qIdx r₂, hs1, hp1_0, hp1_L, hq2_0, hq2_L, hp1K, hq2_in1,
-          (haStep_iff j₀ r₁.1 _).mpr hp1_le, le_rfl⟩
-      have hq2_le : qIdx r₂ ≤ aStep j₀ r₂.1 :=
-        ((haStep_iff j₀ (r₁.1 + 1) _).mp hr_q2).trans (haStep_mono (Nat.succ_le_of_lt hr12))
-      by_cases hr2_last : r₂.1 + 1 < m
-      · have hp_next_gt : aStep j₀ r₂.1 < pIdx ⟨r₂.1 + 1, hr2_last⟩ := by
+          (haStep_iff j₀ r₁.val _).mpr hp1_le, le_rfl⟩
+      have hq2_le : qIdx r₂ ≤ aStep j₀ r₂.val :=
+        ((haStep_iff j₀ (r₁.val + 1) _).mp hr_q2).trans (haStep_mono (Nat.succ_le_of_lt hr12))
+      by_cases hr2_last : r₂.val + 1 < m
+      · have hp_next_gt : aStep j₀ r₂.val < pIdx ⟨r₂.val + 1, hr2_last⟩ := by
           simpa only [Nat.add_sub_cancel] using
-            (hr_spec ⟨r₂.1 + 1, hr2_last⟩).2.2.2.2.2.2.2.2.2.1 (Nat.succ_pos _)
+            (hr_spec ⟨r₂.val + 1, hr2_last⟩).2.2.2.2.2.2.2.2.2.1 (Nat.succ_pos _)
         have hp_next_le := hnext2 hr2_last
         omega
-      · have _hr2_lt : (r₂ : ℕ) < m := r₂.2
+      · have _hr2_lt : (r₂ : ℕ) < m := r₂.isLt
         have _hr2_nlt : ¬ ((r₂ : ℕ) + 1 < m) := hr2_last
         obtain ⟨_, ha_lt_y, hy_le_q⟩ := hmn_y (by omega)
         have hr2_eq : r₂ = ⟨m - 1, by omega⟩ := Fin.ext (by dsimp; omega)
         rw [← hr2_eq] at hy_le_q
-        have hstep_eq : aStep j₀ (m - 1) = aStep j₀ r₂.1 := congrArg (aStep j₀) (by omega)
+        have hstep_eq : aStep j₀ (m - 1) = aStep j₀ r₂.val := congrArg (aStep j₀) (by omega)
         omega
     have hidx_ne_of_comp_ne : ∀ {K₁ K₂ : S₁.remGraph.ConnectedComponent} {u₁ u₂ : ℕ},
         u₁ ≤ (S₁.path 0 j₀).length → u₂ ≤ (S₁.path 0 j₀).length →
@@ -1108,12 +1115,12 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
         fun hm0 ↦ lt_of_le_of_lt hx_le_a0 (hm0 ▸ ha_lt_y),
         fun hpos ↦ ⟨?_, ?_⟩, fun r₁ r₂ hr12 ↦ ?_⟩
       · obtain ⟨_, _, hpA_L, _, _, hpA_K, _⟩ :=
-          hr_spec ⟨r.1 + 1, Nat.add_lt_add_right r.2 1⟩
+          hr_spec ⟨r.val + 1, Nat.add_lt_add_right r.isLt 1⟩
         obtain ⟨_, _, _, _, hqB_L, _, hqB_K, _, _, _, hnextB⟩ :=
-          hr_spec ⟨r.1, Nat.lt_succ_of_lt r.2⟩
-        have hle := hnextB (Nat.add_lt_add_right r.2 1)
+          hr_spec ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩
+        have hle := hnextB (Nat.add_lt_add_right r.isLt 1)
         have hne := hidx_ne_of_comp_ne hpA_L.le hqB_L.le hpA_K hqB_K
-          (hKs_inj ⟨r.1 + 1, Nat.add_lt_add_right r.2 1⟩ ⟨r.1, Nat.lt_succ_of_lt r.2⟩
+          (hKs_inj ⟨r.val + 1, Nat.add_lt_add_right r.isLt 1⟩ ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩
             (Fin.ne_of_val_ne (by dsimp; omega)))
         exact lt_of_le_of_ne hle hne
       · have hp1_gt : aStep j₀ 0 < pIdx ⟨1, Nat.succ_lt_succ hpos⟩ :=
@@ -1125,7 +1132,7 @@ theorem nonempty_iso_k33_of_cubic_lineGraph_not_isMinor_k33PlusV
         exact lt_of_le_of_lt (heq_step ▸ hq_le) ha_lt_y
       · have hq1_le := (hr_spec r₁).2.2.2.2.2.2.2.2.1
         have hp2_gt := (hr_spec r₂).2.2.2.2.2.2.2.2.2.1 (by omega)
-        have hmon := haStep_mono (μ₁ := r₁.1 + 1) (μ₂ := r₂.1 - 1) (by omega)
+        have hmon := haStep_mono (μ₁ := r₁.val + 1) (μ₂ := r₂.val - 1) (by omega)
         exact lt_of_le_of_lt (hq1_le.trans hmon) hp2_gt
   · -- **Non-Interlacing 3-Edge Cut Case**:
     push Not at hinterlace

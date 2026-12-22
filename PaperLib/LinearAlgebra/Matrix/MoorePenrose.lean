@@ -73,6 +73,12 @@ axioms, inside `namespace Matrix`:
 - `Matrix.zmod_star_eq_id`, `Matrix.zmodFiveStarRing_eq_id`,
   `Matrix.not_exists_isMoorePenroseInverse_zmod_five`,
   `Matrix.exists_starRing_zmod_five_not_isMoorePenroseInverse`.
+
+## References
+
+* Cláudia M. Araújo, Faustino A. Maciala, Pedro Patrício, *On generalized inverses of matrices
+  associated with certain graph classes*, arXiv:2510.23529 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -355,11 +361,11 @@ variable {m n R : Type*} [CommRing R] [StarRing R]
 
 private lemma unitaryGroup_conjTranspose_mul (U : unitaryGroup m R) :
     (U : Matrix m m R)ᴴ * (U : Matrix m m R) = 1 := by
-  simpa only [star_eq_conjTranspose] using (Unitary.mem_iff.mp U.2).1
+  simpa only [star_eq_conjTranspose] using (Unitary.mem_iff.mp U.property).1
 
 private lemma unitaryGroup_mul_conjTranspose (U : unitaryGroup m R) :
     (U : Matrix m m R) * (U : Matrix m m R)ᴴ = 1 := by
-  simpa only [star_eq_conjTranspose] using (Unitary.mem_iff.mp U.2).2
+  simpa only [star_eq_conjTranspose] using (Unitary.mem_iff.mp U.property).2
 
 /-- Unitary invariance of Moore–Penrose inverses for `U : unitaryGroup m R` and
 `V : unitaryGroup n R` under `U * A * Vᴴ`. -/

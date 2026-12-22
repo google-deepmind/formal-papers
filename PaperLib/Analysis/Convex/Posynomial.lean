@@ -54,6 +54,12 @@ minorization-maximization sequences.
   `PaperLib.Convex.tendsto_of_bounded_sca_surrogate`.
 * `PaperLib.Convex.not_logConvexOn_rpow_Ioi_of_pos`,
   `PaperLib.Convex.not_convexOn_logb_neg_coeff`.
+
+## References
+
+* Qian Dan, Hongjiang Lei, Ki-Hong Park, Weijia Lei, Gaofeng Pan, *Proactive Eavesdropping in
+  Relay Systems via Trajectory and Power Optimization*, arXiv:2407.07314 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 open Filter Finset Set

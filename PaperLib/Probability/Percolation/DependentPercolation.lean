@@ -66,6 +66,8 @@ all proved unconditionally under standard Lean axioms (`propext`, `Classical.cho
   doi:10.1017/s0305004100034241.
 - T. M. Liggett, R. H. Schonmann, and A. M. Stacey, *Domination by product measures*,
   Ann. Probab. **25** (1997), 71–95, doi:10.1214/aop/1024404279.
+* Janko Gravner, Alexander Holroyd, Sangchul Lee, David Sivakoff, *Polluted Modified Bootstrap
+  Percolation*, arXiv:2503.15746 (2025) (source licensed under CC BY 4.0).
 
 ## Tags
 
@@ -271,7 +273,7 @@ private lemma finite_anchorDualContours_aux (k : ℕ) : (anchorDualContours k).F
   let box : Finset (ℤ × ℤ) :=
     Finset.Icc (-(R : ℤ)) (R : ℤ) ×ˢ Finset.Icc (-(R : ℤ)) (R : ℤ)
   have hsub : anchorDualContours k ⊆
-      Set.range (fun f : Fin (2 * k + 1) → box ↦ List.ofFn fun i ↦ (f i).1) := by
+      Set.range (fun f : Fin (2 * k + 1) → box ↦ List.ofFn fun i ↦ (f i).val) := by
     intro c hc
     obtain ⟨hlen, hhd, _, _, _, hchain, _⟩ := mem_anchorDualContours_iff.mp hc
     have hmem_box : ∀ z ∈ c, z ∈ box := fun z hz ↦ by

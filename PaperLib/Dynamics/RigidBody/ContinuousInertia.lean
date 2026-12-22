@@ -11,7 +11,8 @@ import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Probability.Distributions.Uniform.Ball.Basic
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 
 /-!
 # Continuous Rigid-Body Inertia, Steiner Parallel-Axis Theorem, and Solid Ball Moments
@@ -60,6 +61,12 @@ $\mathbb{R}^3$ (`EuclideanSpace ℝ (Fin 3)`), bridged with particle-system `Dyn
   `Dynamics.setInertiaTensorAbout_closedBall_center`, `Dynamics.setInertiaTensor_ball`,
   `Dynamics.setInertiaTensor_closedBall`.
 - **Witnesses**: `Dynamics.witness_unitBall_inertia`, `Dynamics.witness_offCenterBall_steiner`.
+
+## References
+
+* Igor Ostanin, Vasileios Angelidakis, Timo Plath, Sahar Pourandi, Anthony Thornton, et al.,
+  *Rigid Clumps in the MercuryDPM Particle Dynamics Code*, arXiv:2310.05027 (2023) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section

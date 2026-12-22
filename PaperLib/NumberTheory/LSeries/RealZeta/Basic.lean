@@ -6,7 +6,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.NumberTheory.LSeries.Deriv
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
-import TauCeti.NumberTheory.LSeries.RiemannZeta
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 
 /-!
 # Real Riemann Zeta Function: Values, Derivatives, Analyticity, and Asymptotics
@@ -41,6 +41,11 @@ $\mathbb{R}$ and $(1, \infty)$:
   `RiemannZeta.hasDerivAt_riemannZetaReal`, `RiemannZeta.deriv_riemannZetaReal_neg`,
   `RiemannZeta.strictAntiOn_riemannZetaReal`
 - `RiemannZeta.tendsto_riemannZetaReal_nhdsGT_one`, `RiemannZeta.tendsto_riemannZetaReal_atTop`
+
+## References
+
+* Bruno Ebner, Daniel Hlubinka, *A goodness-of-fit test for the Zeta distribution with unknown
+  parameter*, arXiv:2512.24128 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

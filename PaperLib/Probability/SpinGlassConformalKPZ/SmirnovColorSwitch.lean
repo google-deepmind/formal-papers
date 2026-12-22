@@ -151,7 +151,7 @@ theorem critProb_expArmEvent_true_eq_false {D : Finset (ℤ × ℤ)} {e₀ : Hex
     · rintro ⟨hlast, hwalk⟩
       refine ⟨walkA D e₀ k₁ k₂ z j σ, ?_, rfl, hwalk⟩
       rw [Finset.mem_filter, Finset.mem_image]
-      refine ⟨⟨fun u ↦ σ u.1, Finset.mem_univ _, ?_⟩, ?_⟩
+      refine ⟨⟨fun u ↦ σ u.val, Finset.mem_univ _, ?_⟩, ?_⟩
       · apply walkA_eq_of_eqOn_exploredFaces he₀
         intro u hu
         have huD : u ∈ D := (mem_exploredFaces_iff.mp hu).2
@@ -786,10 +786,10 @@ theorem expArmEvent_true_eq_sepEvent_sdiff {D : Finset (ℤ × ℤ)} (hD : IsHex
     obtain ⟨ea, hea, huea⟩ := mem_edgeFaces.mp huB
     rw [mem_bdryArc_iff] at hea
     obtain ⟨p, hp1, hp2, rfl⟩ := hea
-    set wB := (wB_raw.copy huea.symm rfl).toPath.1
-    set wC := (wC_raw.copy rfl hveb.symm).toPath.1
-    have hwB_path : wB.IsPath := (wB_raw.copy huea.symm rfl).toPath.2
-    have hwC_path : wC.IsPath := (wC_raw.copy rfl hveb.symm).toPath.2
+    set wB := (wB_raw.copy huea.symm rfl).toPath.val
+    set wC := (wC_raw.copy rfl hveb.symm).toPath.val
+    have hwB_path : wB.IsPath := (wB_raw.copy huea.symm rfl).toPath.property
+    have hwC_path : wC.IsPath := (wC_raw.copy rfl hveb.symm).toPath.property
     have hwB_in : ∀ f ∈ wB.support, f ∈ rightFaces D W := fun f hf ↦ by
       have h1 := SimpleGraph.Walk.support_toPath_subset_support _ hf
       rw [SimpleGraph.Walk.support_copy] at h1
@@ -867,8 +867,8 @@ theorem expArmEvent_true_eq_sepEvent_sdiff {D : Finset (ℤ × ℤ)} (hD : IsHex
       apply hwσ; rw [hw_eq, SimpleGraph.Walk.support_append, SimpleGraph.Walk.support_cons,
         List.tail_cons]
       exact List.mem_append_right _ hf
-    set wA := (wA_raw.copy rfl hvec.symm).toPath.1
-    have hwA_path : wA.IsPath := (wA_raw.copy rfl hvec.symm).toPath.2
+    set wA := (wA_raw.copy rfl hvec.symm).toPath.val
+    have hwA_path : wA.IsPath := (wA_raw.copy rfl hvec.symm).toPath.property
     have hwAσ : ∀ f ∈ wA.support, f ∈ D ∧ σ f = false := fun f hf ↦ by
       have h1 := SimpleGraph.Walk.support_toPath_subset_support _ hf
       rw [SimpleGraph.Walk.support_copy] at h1
@@ -961,10 +961,10 @@ theorem expArmEvent_false_eq_preimage_flipConfig_rot {D : Finset (ℤ × ℤ)} (
       rw [hshift, show q - k₁ + k₁ = q by omega]
     have hr_eq : hexLeft ((bdryNext D)^[r] e₀) = hexLeft ((bdryNext D)^[N - k₁ + r] e₁) := by
       rw [hwrap r hr]
-    set wC := (wC_raw.copy rfl (hveb.symm.trans hq_eq)).reverse.toPath.1
-    set wA := (wA_raw.copy (huec.symm.trans hr_eq) hWb_L).reverse.toPath.1
-    have hwC_path : wC.IsPath := (wC_raw.copy rfl (hveb.symm.trans hq_eq)).reverse.toPath.2
-    have hwA_path : wA.IsPath := (wA_raw.copy (huec.symm.trans hr_eq) hWb_L).reverse.toPath.2
+    set wC := (wC_raw.copy rfl (hveb.symm.trans hq_eq)).reverse.toPath.val
+    set wA := (wA_raw.copy (huec.symm.trans hr_eq) hWb_L).reverse.toPath.val
+    have hwC_path : wC.IsPath := (wC_raw.copy rfl (hveb.symm.trans hq_eq)).reverse.toPath.property
+    have hwA_path : wA.IsPath := (wA_raw.copy (huec.symm.trans hr_eq) hWb_L).reverse.toPath.property
     have hwC_in : ∀ f ∈ wC.support, f ∈ D \ exploredFaces D W ∧ flipConfig σ f = true :=
       fun f hf ↦ by
         have h1 := SimpleGraph.Walk.support_toPath_subset_support _ hf
@@ -1063,8 +1063,8 @@ theorem expArmEvent_false_eq_preimage_flipConfig_rot {D : Finset (ℤ × ℤ)} (
       rw [this, hwrap r hr_lt]
     have hq'_eq : hexLeft ((bdryNext D)^[q'] e₁) = hexLeft ((bdryNext D)^[q] e₀) := by
       rw [hshift]
-    set wB := (wB_raw.copy (by rw [hj11]) hvea.symm).reverse.toPath.1
-    have hwB_path : wB.IsPath := (wB_raw.copy (by rw [hj11]) hvea.symm).reverse.toPath.2
+    set wB := (wB_raw.copy (by rw [hj11]) hvea.symm).reverse.toPath.val
+    have hwB_path : wB.IsPath := (wB_raw.copy (by rw [hj11]) hvea.symm).reverse.toPath.property
     have hwBσ : ∀ f ∈ wB.support, f ∈ D ∧ σ f = true := fun f hf ↦ by
       have h1 := SimpleGraph.Walk.support_toPath_subset_support _ hf
       rw [SimpleGraph.Walk.support_reverse, List.mem_reverse, SimpleGraph.Walk.support_copy] at h1

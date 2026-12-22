@@ -54,6 +54,9 @@ All results are proved under standard Lean axioms (`propext`, `Classical.choice`
 
 - T. Berthold, "Measuring the impact of primal heuristics", *Operations Research Letters* **41**
   (2013), no. 6.
+* Peng Lin, Shaowei Cai, Mengchuan Zou, Jinkun Lin, *New Characterizations and Efficient Local
+  Search for General Integer Linear Programming*, arXiv:2305.00188 (2023) (source licensed under
+  CC BY 4.0).
 
 ## Tags
 
@@ -337,8 +340,8 @@ theorem primalIntegral_eq_sum {I : ℕ} {T : ℝ} {t : Fin (I + 1) → ℝ} {p :
   rw [h0eq, hIeq] at hsum
   rw [← hsum, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hi1 : i.1 ≤ I := Nat.le_of_lt i.2
-  have hi2 : i.1 + 1 ≤ I := i.2
+  have hi1 : i.val ≤ I := Nat.le_of_lt i.isLt
+  have hi2 : i.val + 1 ≤ I := i.isLt
   simp only [hi1, hi2, ↓reduceDIte]
   exact (hint_piece i).2
 

@@ -48,6 +48,11 @@ compact interval `[a, b]` (`a < b`), complementing the second-order Dirichlet th
 * Non-vacuity and sharpness witnesses:
   `PaperLib.ODE.exists_homogeneousLidstone_one_sharp`,
   `PaperLib.ODE.exists_resonant_homogeneousLidstone_three`.
+
+## References
+
+* Janavi Bhalala, B. Veena S. N. Rao, *Neural solver for sixth-order ordinary differential
+  equations*, arXiv:2509.11541 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -246,7 +251,7 @@ lemma hasLidstoneBoundary_iff {m : ℕ} {a b : ℝ} {α β : Fin m → ℝ} {u :
 lemma isHomogeneousLidstone_iff_hasLidstoneBoundary_zero (m : ℕ) (a b : ℝ) (u : ℝ → ℝ) :
     IsHomogeneousLidstone m a b u ↔ HasLidstoneBoundary m a b 0 0 u := by
   simp only [IsHomogeneousLidstone, HasLidstoneBoundary, Pi.zero_apply]
-  exact ⟨fun h k ↦ h k.1 k.2, fun h k hk ↦ h ⟨k, hk⟩⟩
+  exact ⟨fun h k ↦ h k.val k.isLt, fun h k hk ↦ h ⟨k, hk⟩⟩
 
 @[simp, grind ←]
 lemma hasLidstoneBoundary_zero_order (a b : ℝ) (α β : Fin 0 → ℝ) (u : ℝ → ℝ) :

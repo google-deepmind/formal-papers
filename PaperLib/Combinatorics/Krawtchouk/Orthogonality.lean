@@ -42,6 +42,12 @@ general one-variable Krawtchouk polynomials over commutative rings and fields:
 - `Krawtchouk.exists_rational_ortho_and_inv_witness`,
   `Krawtchouk.exists_zero_q_inversion_sharpness_witness`,
   `Krawtchouk.exists_zero_p_inversion_sharpness_witness`.
+
+## References
+
+* Quentin Labriet, Lucia Morey, Luc Vinet, *Algebraic interpretation of discrete families of
+  matrix valued orthogonal polynomials*, arXiv:2510.25948 (2025) (source licensed under CC BY
+  4.0).
 -/
 
 @[expose] public section

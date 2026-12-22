@@ -36,6 +36,11 @@ graphs (`Digraph V`):
 - `Digraph.paleySeven`, `Digraph.isTournament_paleySeven`,
   `Digraph.isComprehensive_two_one_paleySeven`, `Digraph.not_isComprehensive_two_two_paleySeven`,
   `Digraph.cycleFourEquipartite`, `Digraph.isOrientationOf_cycleFourEquipartite`
+
+## References
+
+* Alexander Clow, Ladislav Stacho, *Oriented Colouring Graphs of Bounded Degree and Degeneracy*,
+  arXiv:2304.09320 (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

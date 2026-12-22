@@ -39,6 +39,11 @@ and concrete `Fin 2 × Fin 3` positive and negative witnesses.
   biorthogonality, diagonalization, and column/row-space identities.
 * `Matrix.exists_isUnitarySVD_rank_two_real`, `Matrix.exists_isUnitarySVD_rank_two_complex`,
   and negative `Fin 2 × Fin 3` sharpness witnesses over `ℝ` and `ℂ`.
+
+## References
+
+* Michał P. Karpowicz, *A theory of meta-factorization*, arXiv:2111.14385 (2021) (source
+  licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -53,19 +58,19 @@ section RectDiagMatrix
 placed at entries `(i, j)` with `(i : ℕ) = (j : ℕ)` and `0` elsewhere. -/
 def rectDiagMatrix {𝕜 : Type*} [Zero 𝕜] {m n : ℕ} (σ : Fin (min m n) → 𝕜) :
     Matrix (Fin m) (Fin n) 𝕜 :=
-  Matrix.of fun i j ↦ if h : (i : ℕ) = (j : ℕ) then σ ⟨i, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ else 0
+  Matrix.of fun i j ↦ if h : (i : ℕ) = (j : ℕ) then σ ⟨i, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ else 0
 
 /-- Definitional expansion of `Matrix.rectDiagMatrix`. -/
 theorem rectDiagMatrix_def {𝕜 : Type*} [Zero 𝕜] {m n : ℕ} (σ : Fin (min m n) → 𝕜) :
     rectDiagMatrix σ =
       Matrix.of fun (i : Fin m) (j : Fin n) ↦
-        if h : (i : ℕ) = (j : ℕ) then σ ⟨i, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ else 0 := rfl
+        if h : (i : ℕ) = (j : ℕ) then σ ⟨i, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ else 0 := rfl
 
 @[simp, grind =]
 theorem rectDiagMatrix_apply {𝕜 : Type*} [Zero 𝕜] {m n : ℕ} (σ : Fin (min m n) → 𝕜)
     (i : Fin m) (j : Fin n) :
     rectDiagMatrix σ i j =
-      if h : (i : ℕ) = (j : ℕ) then σ ⟨i, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ else 0 := rfl
+      if h : (i : ℕ) = (j : ℕ) then σ ⟨i, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ else 0 := rfl
 
 @[simp, grind =]
 theorem rectDiagMatrix_zero {𝕜 : Type*} [Zero 𝕜] {m n : ℕ} :
@@ -106,7 +111,7 @@ theorem rectDiagMatrix_mul_conjTranspose {𝕜 : Type*} [Semiring 𝕜] [StarRin
       · intro h; exact absurd (Finset.mem_univ _) h
     · rw [dite_eq_right hmin]
       refine Finset.sum_eq_zero fun j _ ↦ ?_
-      simp [show (i : ℕ) ≠ (j : ℕ) from fun h ↦ hmin (Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩)]
+      simp [show (i : ℕ) ≠ (j : ℕ) from fun h ↦ hmin (Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩)]
   · simp only [hii', ↓reduceIte, conjTranspose_apply, rectDiagMatrix_apply]
     refine Finset.sum_eq_zero fun j _ ↦ ?_
     by_cases hij : (i : ℕ) = (j : ℕ)
@@ -331,9 +336,9 @@ theorem mul_conjTranspose_mul_eq_of_isUnitaryFullSVD {m n : ℕ}
   obtain ⟨_, _, hA⟩ := (isUnitaryFullSVD_def A U σ V).mp h
   let S := rectDiagMatrix (fun i ↦ (σ i : 𝕜))
   have hUU : (U : Matrix (Fin m) (Fin m) 𝕜)ᴴ * (U : Matrix (Fin m) (Fin m) 𝕜) = 1 := by
-    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp U.2]
+    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp U.property]
   have hVV : (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ * (V : Matrix (Fin n) (Fin n) 𝕜) = 1 := by
-    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp V.2]
+    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp V.property]
   calc (A * Aᴴ) * (U : Matrix (Fin m) (Fin m) 𝕜)
       = ((U : Matrix (Fin m) (Fin m) 𝕜) * S * (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ) *
           ((U : Matrix (Fin m) (Fin m) 𝕜) * S * (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ)ᴴ *
@@ -356,9 +361,9 @@ theorem conjTranspose_mul_self_mul_eq_of_isUnitaryFullSVD {m n : ℕ}
   obtain ⟨_, _, hA⟩ := (isUnitaryFullSVD_def A U σ V).mp h
   let S := rectDiagMatrix (fun i ↦ (σ i : 𝕜))
   have hUU : (U : Matrix (Fin m) (Fin m) 𝕜)ᴴ * (U : Matrix (Fin m) (Fin m) 𝕜) = 1 := by
-    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp U.2]
+    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp U.property]
   have hVV : (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ * (V : Matrix (Fin n) (Fin n) 𝕜) = 1 := by
-    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp V.2]
+    rw [← star_eq_conjTranspose, mem_unitaryGroup_iff'.mp V.property]
   calc (Aᴴ * A) * (V : Matrix (Fin n) (Fin n) 𝕜)
       = ((U : Matrix (Fin m) (Fin m) 𝕜) * S * (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ)ᴴ *
           ((U : Matrix (Fin m) (Fin m) 𝕜) * S * (V : Matrix (Fin n) (Fin n) 𝕜)ᴴ) *
@@ -389,17 +394,17 @@ theorem isUnitaryReducedSVD_of_isUnitaryFullSVD {m n : ℕ}
   let U₁ := (U : Matrix (Fin m) (Fin m) 𝕜).submatrix id (Fin.castLE hkm)
   let V₁ := (V : Matrix (Fin n) (Fin n) 𝕜).submatrix id (Fin.castLE hkn)
   let σ₁ : Fin A.rank → ℝ := fun i ↦ σ (Fin.castLE hrank i)
-  refine (isUnitaryReducedSVD_def A U₁ σ₁ V₁).mpr ⟨isUnitaryCols_submatrix_castLE hkm U.2,
-    isUnitaryCols_submatrix_castLE hkn V.2, ?_, fun a b hab ↦ hanti hab, ?_⟩
+  refine (isUnitaryReducedSVD_def A U₁ σ₁ V₁).mpr ⟨isUnitaryCols_submatrix_castLE hkm U.property,
+    isUnitaryCols_submatrix_castLE hkn V.property, ?_, fun a b hab ↦ hanti hab, ?_⟩
   · intro i; dsimp only [σ₁]
     rw [hσ_eq, LinearMap.singularValues_pos_iff_lt_finrank_range,
       ← A.rank_eq_finrank_range_toEuclideanLin]
-    exact i.2
+    exact i.isLt
   · have htail : ∀ (a : Fin m) (b : Fin n), A.rank ≤ (b : ℕ) →
         ((U : Matrix (Fin m) (Fin m) 𝕜) * rectDiagMatrix (fun i ↦ (σ i : 𝕜))) a b = 0 := by
       intro a b hb; rw [Matrix.mul_apply]; refine Finset.sum_eq_zero fun t _ ↦ ?_
       rw [rectDiagMatrix_apply]; split_ifs with htb
-      · have hzero : σ ⟨t, Nat.lt_min.2 ⟨t.2, htb ▸ b.2⟩⟩ = 0 := by
+      · have hzero : σ ⟨t, Nat.lt_min.2 ⟨t.isLt, htb ▸ b.isLt⟩⟩ = 0 := by
           rw [hσ_eq, LinearMap.singularValues_eq_zero_iff_le_finrank_range,
             ← A.rank_eq_finrank_range_toEuclideanLin]
           exact htb.symm ▸ hb
@@ -619,7 +624,7 @@ theorem exists_isUnitarySVD_rank_two_real :
       else (if j = 0 then 9 else if j = 1 then 40 else 12)
   let U : unitaryGroup (Fin 2) ℝ := ⟨witnessRealU, real_rot_unitary⟩
   let V : unitaryGroup (Fin 3) ℝ := ⟨witnessRealV, real_right_unitary⟩
-  let σ : Fin (min 2 3) → ℝ := fun i ↦ if i.1 = 0 then 50 else 25
+  let σ : Fin (min 2 3) → ℝ := fun i ↦ if i.val = 0 then 50 else 25
   have hfull : IsUnitaryFullSVD A U σ V := by
     refine (isUnitaryFullSVD_def A U σ V).mpr ⟨fun i ↦ ?_, fun a b hab ↦ ?_, ?_⟩
     · fin_cases i <;> simp [σ]
@@ -629,8 +634,8 @@ theorem exists_isUnitarySVD_rank_two_real :
       fin_cases i <;> fin_cases j <;> simp [A, U, V, witnessRealU, witnessRealV, σ] <;> norm_num
   let V₁ : Matrix (Fin 3) (Fin 2) ℝ := witnessRealV.submatrix id (Fin.castLE (by decide))
   let σ₁ : Fin 2 → ℝ := fun i ↦ if i = 0 then 50 else 25
-  have hU₁ : witnessRealU.IsUnitaryCols := IsUnitaryCols.of_mem_unitaryGroup U.2
-  have hV₁ : V₁.IsUnitaryCols := isUnitaryCols_submatrix_castLE (by decide) V.2
+  have hU₁ : witnessRealU.IsUnitaryCols := IsUnitaryCols.of_mem_unitaryGroup U.property
+  have hV₁ : V₁.IsUnitaryCols := isUnitaryCols_submatrix_castLE (by decide) V.property
   have hred : IsUnitaryReducedSVD A witnessRealU σ₁ V₁ := by
     refine (isUnitaryReducedSVD_def A witnessRealU σ₁ V₁).mpr
       ⟨hU₁, hV₁, fun i ↦ ?_, fun a b hab ↦ ?_, ?_⟩
@@ -639,7 +644,8 @@ theorem exists_isUnitarySVD_rank_two_real :
     · ext i j; rw [Matrix.mul_apply, Fin.sum_univ_two]; simp_rw [Matrix.mul_apply, Fin.sum_univ_two]
       fin_cases i <;> fin_cases j <;> simp [A, witnessRealU, V₁, witnessRealV, σ₁] <;> norm_num
   have hrank : A.rank = 2 := by
-    rw [Matrix.rank, ← range_U_eq_range_of_isUnitaryReducedSVD hred, ← Matrix.rank]
+    rw [← Matrix.finrank_range_mulVecLin, ← range_U_eq_range_of_isUnitaryReducedSVD hred,
+      Matrix.finrank_range_mulVecLin]
     exact hU₁.rank_eq_card.trans (Fintype.card_fin 2)
   refine ⟨A, fun i j ↦ ?_, hrank, ⟨U, V, σ, hfull⟩, ⟨witnessRealU, V₁, σ₁, hred⟩⟩
   fin_cases i <;> fin_cases j <;> simp [A]
@@ -659,7 +665,7 @@ theorem exists_isUnitarySVD_rank_two_complex :
       else (if j = 0 then 9 * Complex.I else if j = 1 then -40 * Complex.I else 12)
   let U : unitaryGroup (Fin 2) ℂ := ⟨witnessComplexU, complex_left_unitary⟩
   let V : unitaryGroup (Fin 3) ℂ := ⟨witnessComplexV, complex_right_unitary⟩
-  let σ : Fin (min 2 3) → ℝ := fun i ↦ if i.1 = 0 then 50 else 25
+  let σ : Fin (min 2 3) → ℝ := fun i ↦ if i.val = 0 then 50 else 25
   have hfull : IsUnitaryFullSVD A U σ V := by
     refine (isUnitaryFullSVD_def A U σ V).mpr ⟨fun i ↦ ?_, fun a b hab ↦ ?_, ?_⟩
     · fin_cases i <;> simp [σ]
@@ -670,8 +676,8 @@ theorem exists_isUnitarySVD_rank_two_complex :
         simp [A, U, V, witnessComplexU, witnessComplexV, σ, Complex.ext_iff] <;> norm_num
   let V₁ : Matrix (Fin 3) (Fin 2) ℂ := witnessComplexV.submatrix id (Fin.castLE (by decide))
   let σ₁ : Fin 2 → ℝ := fun i ↦ if i = 0 then 50 else 25
-  have hU₁ : witnessComplexU.IsUnitaryCols := IsUnitaryCols.of_mem_unitaryGroup U.2
-  have hV₁ : V₁.IsUnitaryCols := isUnitaryCols_submatrix_castLE (by decide) V.2
+  have hU₁ : witnessComplexU.IsUnitaryCols := IsUnitaryCols.of_mem_unitaryGroup U.property
+  have hV₁ : V₁.IsUnitaryCols := isUnitaryCols_submatrix_castLE (by decide) V.property
   have hred : IsUnitaryReducedSVD A witnessComplexU σ₁ V₁ := by
     refine (isUnitaryReducedSVD_def A witnessComplexU σ₁ V₁).mpr
       ⟨hU₁, hV₁, fun i ↦ ?_, fun a b hab ↦ ?_, ?_⟩
@@ -681,7 +687,8 @@ theorem exists_isUnitarySVD_rank_two_complex :
       fin_cases i <;> fin_cases j <;>
         simp [A, witnessComplexU, V₁, witnessComplexV, σ₁, Complex.ext_iff] <;> norm_num
   have hrank : A.rank = 2 := by
-    rw [Matrix.rank, ← range_U_eq_range_of_isUnitaryReducedSVD hred, ← Matrix.rank]
+    rw [← Matrix.finrank_range_mulVecLin, ← range_U_eq_range_of_isUnitaryReducedSVD hred,
+      Matrix.finrank_range_mulVecLin]
     exact hU₁.rank_eq_card.trans (Fintype.card_fin 2)
   refine ⟨A, fun i j ↦ ?_, ⟨0, 0, by simp [A]⟩, hrank, ⟨U, V, σ, hfull⟩,
     ⟨witnessComplexU, V₁, σ₁, hred⟩⟩
@@ -752,7 +759,7 @@ theorem exists_not_isUnitaryFullSVD_not_antitone {𝕜 : Type*} [RCLike 𝕜] :
         A = (U : Matrix (Fin 2) (Fin 2) 𝕜) * rectDiagMatrix (fun i ↦ (σ i : 𝕜)) *
           (V : Matrix (Fin 3) (Fin 3) 𝕜)ᴴ ∧
         ¬ IsUnitaryFullSVD A U σ V := by
-  let σ : Fin (min 2 3) → ℝ := fun i ↦ if i.1 = 0 then 1 else 2
+  let σ : Fin (min 2 3) → ℝ := fun i ↦ if i.val = 0 then 1 else 2
   let A : Matrix (Fin 2) (Fin 3) 𝕜 :=
     (1 : Matrix (Fin 2) (Fin 2) 𝕜) * rectDiagMatrix (fun i ↦ (σ i : 𝕜)) *
       (1 : Matrix (Fin 3) (Fin 3) 𝕜)ᴴ

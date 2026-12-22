@@ -27,6 +27,11 @@ invariance under coordinatewise transformations and finite sums
   `ProbabilityTheory.isPossibilisticIndepFamily_of_isNonInteractiveMembership`: product-space
   constructions linking `FuzzySet.IsNonInteractiveMembership` to marginal possibility distributions
   and mutual possibilistic independence.
+
+## References
+
+* Irina Georgescu, *Inventory problems and the parametric measure $m_{\lambda}$*,
+  arXiv:2408.02700 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -130,13 +135,13 @@ theorem IsPossibilisticIndepFamily.indep_sum {ι : Type*} {Pos : CompletePossibi
   intro A B
   let C : Set (s → ℝ) := {v | ∑ j : s, v j ∈ B}
   have hpreB : (fun ω ↦ ∑ j ∈ s, f j (ξ j ω)) ⁻¹' B =
-      ⋃ v ∈ C, ⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v j} := by
+      ⋃ v ∈ C, ⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v j} := by
     ext ω
     simp only [Set.mem_preimage, Set.mem_iUnion, Set.mem_iInter, C, Set.mem_ofPred_eq,
       Finset.univ_eq_attach, Set.mem_singleton_iff]
     constructor
     · intro hB
-      refine ⟨fun j ↦ f j.1 (ξ j.1 ω), ?_, fun _ ↦ rfl⟩
+      refine ⟨fun j ↦ f j.val (ξ j.val ω), ?_, fun _ ↦ rfl⟩
       simpa only [Finset.sum_attach s (fun j ↦ f j (ξ j ω))] using hB
     · rintro ⟨v, hv, hω⟩
       have hsum : ∑ j ∈ s, f j (ξ j ω) = ∑ j : s, v j := by
@@ -148,17 +153,17 @@ theorem IsPossibilisticIndepFamily.indep_sum {ι : Type*} {Pos : CompletePossibi
       rw [hpreB]; simp [hC_empty]
     rw [hBe, Set.inter_empty, Pos.apply_empty, min_eq_right (Pos.apply_nonneg _)]
   have hinter_eq : (fun ω ↦ f i (ξ i ω)) ⁻¹' A ∩ (fun ω ↦ ∑ j ∈ s, f j (ξ j ω)) ⁻¹' B =
-      ⋃ v : C, (f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j} := by
+      ⋃ v : C, (f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j} := by
     rw [hpreB]
     ext ω
     simp only [Set.mem_inter_iff, Set.mem_preimage, Function.comp_apply, Set.mem_iUnion,
       Set.mem_iInter, Subtype.exists]
     exact ⟨fun ⟨hA, v, hv, hω⟩ ↦ ⟨v, hv, hA, hω⟩, fun ⟨v, hv, hA, hω⟩ ↦ ⟨hA, v, hv, hω⟩⟩
   have hsingle : ∀ v : s → ℝ,
-      Pos (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v j}) = s.inf' hs (fun j ↦
+      Pos (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v j}) = s.inf' hs (fun j ↦
         Pos ((f j ∘ ξ j) ⁻¹' (if hjs : j ∈ s then {v ⟨j, hjs⟩} else Set.univ))) := by
     intro v
-    have hset : (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v j}) =
+    have hset : (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v j}) =
         ⋂ j ∈ s, (f j ∘ ξ j) ⁻¹' (if hjs : j ∈ s then {v ⟨j, hjs⟩} else Set.univ) := by
       ext ω
       simp only [Set.mem_iInter, Set.mem_preimage, Function.comp_apply, Subtype.forall,
@@ -167,12 +172,12 @@ theorem IsPossibilisticIndepFamily.indep_sum {ι : Type*} {Pos : CompletePossibi
     rw [hset]
     exact hfc s hs _
   have hpair : ∀ v : s → ℝ,
-      Pos ((f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v j}) =
-        min (Pos ((f i ∘ ξ i) ⁻¹' A)) (Pos (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v j})) := by
+      Pos ((f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v j}) =
+        min (Pos ((f i ∘ ξ i) ⁻¹' A)) (Pos (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v j})) := by
     intro v
     let G : ι → Set ℝ := fun k ↦
       if k = i then A else if hks : k ∈ s then {v ⟨k, hks⟩} else Set.univ
-    have hset : (f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v j} =
+    have hset : (f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v j} =
         ⋂ k ∈ insert i s, (f k ∘ ξ k) ⁻¹' G k := by
       ext ω
       simp only [Set.mem_inter_iff, Set.mem_preimage, Function.comp_apply, Set.mem_iInter,
@@ -195,23 +200,23 @@ theorem IsPossibilisticIndepFamily.indep_sum {ι : Type*} {Pos : CompletePossibi
       have hji : j ≠ i := fun hji ↦ hi (hji ▸ hj)
       simp [G, hji, hj]
   have hPosB : Pos ((fun ω ↦ ∑ j ∈ s, f j (ξ j ω)) ⁻¹' B) =
-      sSup (Set.range fun v : C ↦ Pos (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j})) := by
+      sSup (Set.range fun v : C ↦ Pos (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j})) := by
     have hpreB' : (fun ω ↦ ∑ j ∈ s, f j (ξ j ω)) ⁻¹' B =
-        ⋃ v : C, ⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j} := by
+        ⋃ v : C, ⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j} := by
       rw [hpreB]
       ext ω; simp
     rw [hpreB', Pos.apply_iUnion, iSup]
   rw [hinter_eq, Pos.apply_iUnion]
-  have h1 : (⨆ v : C, Pos ((f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j})) =
+  have h1 : (⨆ v : C, Pos ((f i ∘ ξ i) ⁻¹' A ∩ ⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j})) =
       sSup (Set.range fun v : C ↦
-        min (Pos ((f i ∘ ξ i) ⁻¹' A)) (Pos (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j}))) := by
+        min (Pos ((f i ∘ ξ i) ⁻¹' A)) (Pos (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j}))) := by
     simp_rw [hpair]; rfl
   have hrange : (Set.range fun v : C ↦
-      min (Pos ((f i ∘ ξ i) ⁻¹' A)) (Pos (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j}))) =
+      min (Pos ((f i ∘ ξ i) ⁻¹' A)) (Pos (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j}))) =
       (min (Pos ((f i ∘ ξ i) ⁻¹' A))) ''
-        Set.range (fun v : C ↦ Pos (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j})) := by
+        Set.range (fun v : C ↦ Pos (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j})) := by
     ext x; simp
-  have hneC : (Set.range (fun v : C ↦ Pos (⋂ j : s, (f j.1 ∘ ξ j.1) ⁻¹' {v.1 j}))).Nonempty :=
+  have hneC : (Set.range (fun v : C ↦ Pos (⋂ j : s, (f j.val ∘ ξ j.val) ⁻¹' {v.val j}))).Nonempty :=
     ⟨_, ⟨⟨v₀, hv₀⟩, rfl⟩⟩
   have hcomp : Pos ((f i ∘ ξ i) ⁻¹' A) = Pos ((fun ω ↦ f i (ξ i ω)) ⁻¹' A) := rfl
   rw [h1, hrange, hPosB, hcomp]

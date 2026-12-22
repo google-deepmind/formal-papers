@@ -60,6 +60,11 @@ power series `MvPowerSeries σ M := (σ →₀ ℕ) → M`:
   `MvPowerSeries.substPair_eq_rename`, `MvPowerSeries.coeff_substPair_of_ne`.
 * `MvPowerSeries.exists_infinite_series_liftSeriesLinear_seriesSMul_witness`,
   `MvPowerSeries.substPair_eval_witness`, `MvPowerSeries.substPair_diag_sharpness_witness`.
+
+## References
+
+* Florian Schreier-Aigner, *Growth diagram proofs for the Littlewood identities*,
+  arXiv:2404.04014 (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -956,9 +961,9 @@ theorem coeff_substPair_of_ne [DecidableEq σ] {i j : σ} (hij : i ≠ j)
         e = d i • Finsupp.single 0 1 + d j • Finsupp.single 1 1 := by
     intro e he
     have hi : d i = e 0 := by
-      simpa [Finsupp.add_apply, Finsupp.smul_single, hij.symm] using congrArg (fun u ↦ u i) he
+      simpa [add_apply, Finsupp.smul_single, hij.symm] using congrArg (fun u ↦ u i) he
     have hj : d j = e 1 := by
-      simpa [Finsupp.add_apply, Finsupp.smul_single, hij] using congrArg (fun u ↦ u j) he
+      simpa [add_apply, Finsupp.smul_single, hij] using congrArg (fun u ↦ u j) he
     ext s
     fin_cases s <;> simp [hi, hj]
   split_ifs with hd

@@ -5,6 +5,7 @@ public import PaperLib.Analysis.Nevanlinna.Defs
 import PaperLib.Analysis.Complex.NevanlinnaLogDeriv
 import PaperLib.Analysis.Nevanlinna.PoissonJensen
 import Mathlib.Analysis.Complex.ValueDistribution.FirstMainTheorem
+import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.PSeries
 
 /-!
@@ -20,6 +21,12 @@ having both finite Lebesgue measure and finite logarithmic measure.
 * `ValueDistribution.exists_hasFiniteLogMeasure_norm_le_exp`: Chen's pointwise modulus sandwich
   for finite-order meromorphic functions on `ℂ` outside a measurable subset of `Set.Ioi 1` of
   finite Lebesgue and logarithmic measure.
+
+## References
+
+* Rachid Bellaama, Benharrat Belaïdi, *Lower Bound Estimates of the Order of Meromorphic
+  Solutions to Non-Homogeneous Linear Differential-Difference Equations*, arXiv:2106.00101
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 public section

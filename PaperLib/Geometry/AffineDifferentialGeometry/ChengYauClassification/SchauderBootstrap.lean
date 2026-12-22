@@ -15,7 +15,8 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Holder.Interpolation
-import TauCeti.Analysis.Holder.JetBounds
+import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Analysis.Holder.Jet.Basic
 import TauCeti.Analysis.Normed.Operator.Holder
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.Scaled
 
@@ -749,18 +750,18 @@ private lemma exists_subseq_tendstoUniformlyOn_of_holderOnWith
     BoundedContinuousFunction.mkOfBound
       ⟨K.domRestrict (F p), ((hH p).continuousOn hα).domRestrict⟩ (2 * M)
       fun z w ↦ (dist_le_norm_add_norm _ _).trans (by
-        have hz := hM p z.1 z.2
-        have hw := hM p w.1 w.2
-        change ‖F p z.1‖ + ‖F p w.1‖ ≤ 2 * M
+        have hz := hM p z.val z.property
+        have hw := hM p w.val w.property
+        change ‖F p z.val‖ + ‖F p w.val‖ ≤ 2 * M
         linarith)
-  have hf_apply : ∀ p (z : K), f p z = F p z.1 := fun _ _ ↦ rfl
+  have hf_apply : ∀ p (z : K), f p z = F p z.val := fun _ _ ↦ rfl
   let A : Set (K →ᵇ Y) := range f
   have hcomp_cl : IsCompact (closure A) := by
     refine BoundedContinuousFunction.arzela_ascoli (closedBall (0 : Y) M)
       (isCompact_closedBall 0 M) A ?_ ?_
     · rintro g z ⟨p, rfl⟩
       rw [mem_closedBall_zero_iff, hf_apply]
-      exact hM p z.1 z.2
+      exact hM p z.val z.property
     · intro z
       rw [Metric.equicontinuousAt_iff_pair]
       intro ε hε
@@ -768,7 +769,7 @@ private lemma exists_subseq_tendstoUniformlyOn_of_holderOnWith
       · refine ⟨univ, univ_mem, ?_⟩
         rintro w₁ _ w₂ _ ⟨_, p, rfl⟩
         rw [hf_apply, hf_apply]
-        have hle := (hH p).dist_le w₁.2 w₂.2
+        have hle := (hH p).dist_le w₁.property w₂.property
         simp only [NNReal.coe_zero, zero_mul] at hle
         exact hle.trans_lt hε
       · have hHpos : (0 : ℝ) < H := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hHne)
@@ -777,16 +778,16 @@ private lemma exists_subseq_tendstoUniformlyOn_of_holderOnWith
         refine ⟨Metric.ball z (δ / 2), Metric.ball_mem_nhds z (half_pos hδ), ?_⟩
         rintro w₁ hw₁ w₂ hw₂ ⟨_, p, rfl⟩
         rw [hf_apply, hf_apply]
-        have hwdist : dist w₁.1 w₂.1 < δ := by
-          calc dist w₁.1 w₂.1 ≤ dist w₁.1 z.1 + dist z.1 w₂.1 := dist_triangle _ _ _
-            _ = dist w₁ z + dist w₂ z := by rw [dist_comm z.1 w₂.1]; rfl
+        have hwdist : dist w₁.val w₂.val < δ := by
+          calc dist w₁.val w₂.val ≤ dist w₁.val z.val + dist z.val w₂.val := dist_triangle _ _ _
+            _ = dist w₁ z + dist w₂ z := by rw [dist_comm z.val w₂.val]; rfl
             _ < δ / 2 + δ / 2 := add_lt_add (mem_ball.mp hw₁) (mem_ball.mp hw₂)
             _ = δ := add_halves δ
         have hδα : δ ^ (α : ℝ) = ε / (2 * H) := by
           rw [← Real.rpow_mul (by positivity), inv_mul_cancel₀ (NNReal.coe_pos.mpr hα).ne',
             Real.rpow_one]
-        calc dist (F p w₁.1) (F p w₂.1) ≤ (H : ℝ) * dist w₁.1 w₂.1 ^ (α : ℝ) :=
-              (hH p).dist_le w₁.2 w₂.2
+        calc dist (F p w₁.val) (F p w₂.val) ≤ (H : ℝ) * dist w₁.val w₂.val ^ (α : ℝ) :=
+              (hH p).dist_le w₁.property w₂.property
           _ ≤ (H : ℝ) * (ε / (2 * H)) := by
               rw [← hδα]
               exact mul_le_mul_of_nonneg_left
@@ -800,7 +801,7 @@ private lemma exists_subseq_tendstoUniformlyOn_of_holderOnWith
   have hG_cont : ContinuousOn G K := by
     rw [continuousOn_iff_continuous_domRestrict]
     have hreq : K.domRestrict G = g := by
-      funext z; simp [G, z.2]
+      funext z; simp [G, z.property]
     rw [hreq]
     exact g.continuous
   have htu : TendstoUniformlyOn (fun p ↦ F (φ p)) G atTop K := by
@@ -924,13 +925,18 @@ lemma diffQuot_boost_from_schauder
           push_cast; rw [Real.coe_toNNReal _ (inv_nonneg.mpr (hh_pos p).le)]; ring
   -- Apply scaled interior Schauder estimate to `w_seq p`.
   set M_a : ℝ≥0 := ((Ka : ℝ) * r ^ (α : ℝ)).toNNReal
+  open PDE in
   obtain ⟨C, -, hSchauder⟩ :=
-    PDE.exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_of_mul_rpow_le
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_of_sum_smul_fderiv_fderiv_add_fderiv_add_mul
       (n := m) hα hα1 lam Lam M_a
+  have hH_seq : ∀ p, HolderOnWith (C * (r ^ (-(2 + (α : ℝ))) * Mu + K_rhs)).toNNReal α
+      (iteratedFDeriv ℝ 2 (w_seq p)) (closedBall x₀ r) := fun p ↦
+    hSchauder (b := 0) (c := 0) (Kb := 0) (Mb := 0) (Kc := 0) (Mc := 0) hr (ha_ell p)
+      (ha_hol p) (Real.le_coe_toNNReal _) (HolderWith.zero.holderOnWith _)
+      (fun _ _ ↦ by simp) (by simp) (by simp) (HolderWith.zero.holderOnWith _)
+      (fun _ _ ↦ by simp) (by simp) (by simp) (hw_cd p) (hw_bdd p)
+      (by simpa using hrhs_hol p)
   set H : ℝ≥0 := (C * (r ^ (-(2 + (α : ℝ))) * Mu + K_rhs)).toNNReal
-  have hH_seq : ∀ p, HolderOnWith H α (iteratedFDeriv ℝ 2 (w_seq p)) (closedBall x₀ r) :=
-    fun p ↦ hSchauder hr (ha_ell p) (ha_hol p) (Real.le_coe_toNNReal _)
-      (hw_cd p) (hw_bdd p) (hw_hol p) (hrhs_hol p)
   have hcb_sub : closedBall x₀ r ⊆ ball x₀ (2 * r) := closedBall_subset_ball (by linarith)
   have hnorm_seq : ∀ p, ∀ y ∈ closedBall x₀ r, ‖w_seq p y‖ ≤ Mu := fun p y hy ↦ by
     rw [Real.norm_eq_abs]; exact hw_bdd p y (hcb_sub hy)

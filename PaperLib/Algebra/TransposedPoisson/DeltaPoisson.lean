@@ -30,6 +30,11 @@ rational Heisenberg Lie algebra:
    `LieAlgebra.isNontrivialTransposedDeltaPoissonMul_heisenbergWitnessMul`.
 
 All results are proved under standard Lean axioms.
+
+## References
+
+* Ivan Kaygorodov, Abror Khudoyberdiyev, Zarina Shermatova, *Quasi-derivations of Block Lie
+  algebras $\mathcal{B}(q)$*, arXiv:2610.12481 (2026) (source licensed under CC0 1.0).
 -/
 
 public section

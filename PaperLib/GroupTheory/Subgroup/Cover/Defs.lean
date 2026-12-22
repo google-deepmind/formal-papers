@@ -74,6 +74,8 @@ Tomkinson, and Brodie.
 - M. J. Tomkinson, *Groups as the union of proper subgroups*, Math. Scand. 81 (1997), 191–198,
   doi:10.7146/math.scand.a-12873.
 - M. A. Brodie, *Irredundant coverings of finite groups by proper subgroups* (1988).
+* Jonathan Cohen, Kyle Rosengartner, *Finite Groups With Two Irredundant Covers*,
+  arXiv:2206.10506 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -408,28 +410,29 @@ theorem subgroupCoveringNumber_eq (e : G ≃* H) :
 theorem irredundantSubgroupCoverCount_eq (e : G ≃* H) :
     Group.irredundantSubgroupCoverCount G = Group.irredundantSubgroupCoverCount H :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨subgroupSetEquiv e x.1, (map_isIrredundantSubgroupCover_iff e).mpr x.2⟩
-      invFun := fun y ↦ ⟨(subgroupSetEquiv e).symm y.1, by
-        have hEy : (subgroupEquiv e) '' ((subgroupSetEquiv e).symm y.1) = y.1 :=
-          (subgroupSetEquiv e).apply_symm_apply y.1
-        exact (map_isIrredundantSubgroupCover_iff e).mp (hEy.symm ▸ y.2)⟩
-      left_inv := fun x ↦ Subtype.ext ((subgroupSetEquiv e).symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext ((subgroupSetEquiv e).apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨subgroupSetEquiv e x.val,
+      (map_isIrredundantSubgroupCover_iff e).mpr x.property⟩
+      invFun := fun y ↦ ⟨(subgroupSetEquiv e).symm y.val, by
+        have hEy : (subgroupEquiv e) '' ((subgroupSetEquiv e).symm y.val) = y.val :=
+          (subgroupSetEquiv e).apply_symm_apply y.val
+        exact (map_isIrredundantSubgroupCover_iff e).mp (hEy.symm ▸ y.property)⟩
+      left_inv := fun x ↦ Subtype.ext ((subgroupSetEquiv e).symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext ((subgroupSetEquiv e).apply_symm_apply y.val) }
 
 /-- Group isomorphisms preserve the normal irredundant subgroup cover count $\beta_N(G)$. -/
 theorem normalIrredundantSubgroupCoverCount_eq (e : G ≃* H) :
     Group.normalIrredundantSubgroupCoverCount G = Group.normalIrredundantSubgroupCoverCount H :=
   Nat.card_congr
-    { toFun := fun x ↦ ⟨subgroupSetEquiv e x.1,
-        (map_isIrredundantSubgroupCover_iff e).mpr x.2.1,
-        (map_isNormalSubgroupCover_iff e).mpr x.2.2⟩
-      invFun := fun y ↦ ⟨(subgroupSetEquiv e).symm y.1, by
-        have hEy : (subgroupEquiv e) '' ((subgroupSetEquiv e).symm y.1) = y.1 :=
-          (subgroupSetEquiv e).apply_symm_apply y.1
-        exact ⟨(map_isIrredundantSubgroupCover_iff e).mp (hEy.symm ▸ y.2.1),
-          (map_isNormalSubgroupCover_iff e).mp (hEy.symm ▸ y.2.2)⟩⟩
-      left_inv := fun x ↦ Subtype.ext ((subgroupSetEquiv e).symm_apply_apply x.1)
-      right_inv := fun y ↦ Subtype.ext ((subgroupSetEquiv e).apply_symm_apply y.1) }
+    { toFun := fun x ↦ ⟨subgroupSetEquiv e x.val,
+        (map_isIrredundantSubgroupCover_iff e).mpr x.property.1,
+        (map_isNormalSubgroupCover_iff e).mpr x.property.2⟩
+      invFun := fun y ↦ ⟨(subgroupSetEquiv e).symm y.val, by
+        have hEy : (subgroupEquiv e) '' ((subgroupSetEquiv e).symm y.val) = y.val :=
+          (subgroupSetEquiv e).apply_symm_apply y.val
+        exact ⟨(map_isIrredundantSubgroupCover_iff e).mp (hEy.symm ▸ y.property.1),
+          (map_isNormalSubgroupCover_iff e).mp (hEy.symm ▸ y.property.2)⟩⟩
+      left_inv := fun x ↦ Subtype.ext ((subgroupSetEquiv e).symm_apply_apply x.val)
+      right_inv := fun y ↦ Subtype.ext ((subgroupSetEquiv e).apply_symm_apply y.val) }
 
 end Transport
 
@@ -483,7 +486,7 @@ theorem isNormalSubgroupCover_maximalCyclicCover :
 private lemma exists_zpowers_eq_of_isCyclic {K : Subgroup G} (hK : IsCyclic K) :
     ∃ x : G, Subgroup.zpowers x = K := by
   obtain ⟨⟨x, hx⟩⟩ := hK
-  refine ⟨x.1, le_antisymm (Subgroup.zpowers_le.mpr x.2) fun y hy ↦ ?_⟩
+  refine ⟨x.val, le_antisymm (Subgroup.zpowers_le.mpr x.property) fun y hy ↦ ?_⟩
   obtain ⟨n, hn⟩ := hx ⟨y, hy⟩; exact Subgroup.mem_zpowers_iff.mpr ⟨n, congrArg Subtype.val hn⟩
 
 /-- Every cyclic maximal proper subgroup (`IsCoatom`) belongs to every irredundant cover. -/
@@ -641,15 +644,15 @@ theorem irredundantSubgroupCoverCount_le_two_pow [Finite G] (hG : ¬ IsCyclic G)
   have : Finite (Subgroup G) := finite_subgroup_of_finite
   have : Fintype (noncyclicCoverCandidates G) := Fintype.ofFinite _
   let f : {𝒞 : Set (Subgroup G) | IsIrredundantSubgroupCover 𝒞} →
-      Set (noncyclicCoverCandidates G) := fun x ↦ {H : noncyclicCoverCandidates G | H.1 ∈ x.1}
+      Set (noncyclicCoverCandidates G) := fun x ↦ {H : noncyclicCoverCandidates G | H.val ∈ x.val}
   have hf : Function.Injective f := fun x y hxy ↦ Subtype.ext <| by
-    rw [eq_coverOfNoncyclicSet_of_isIrredundantSubgroupCover hG x.2,
-      eq_coverOfNoncyclicSet_of_isIrredundantSubgroupCover hG y.2]
+    rw [eq_coverOfNoncyclicSet_of_isIrredundantSubgroupCover hG x.property,
+      eq_coverOfNoncyclicSet_of_isIrredundantSubgroupCover hG y.property]
     congr 1; ext H; refine ⟨fun ⟨hHx, hnc⟩ ↦ ?_, fun ⟨hHy, hnc⟩ ↦ ?_⟩
-    · have hmem : (⟨H, noncyclic_subset_noncyclicCoverCandidates hG x.2 ⟨hHx, hnc⟩⟩ :
+    · have hmem : (⟨H, noncyclic_subset_noncyclicCoverCandidates hG x.property ⟨hHx, hnc⟩⟩ :
           noncyclicCoverCandidates G) ∈ f x := hHx
       rw [hxy] at hmem; exact ⟨hmem, hnc⟩
-    · have hmem : (⟨H, noncyclic_subset_noncyclicCoverCandidates hG y.2 ⟨hHy, hnc⟩⟩ :
+    · have hmem : (⟨H, noncyclic_subset_noncyclicCoverCandidates hG y.property ⟨hHy, hnc⟩⟩ :
           noncyclicCoverCandidates G) ∈ f y := hHy
       rw [← hxy] at hmem; exact ⟨hmem, hnc⟩
   exact (Nat.card_le_card_of_injective f hf).trans_eq
@@ -658,28 +661,28 @@ theorem irredundantSubgroupCoverCount_le_two_pow [Finite G] (hG : ¬ IsCyclic G)
 private def singleCandidateCover [Finite G] (hG : ¬ IsCyclic G) :
     Option (noncyclicCoverCandidates G) → {𝒞 : Set (Subgroup G) | IsIrredundantSubgroupCover 𝒞}
   | none => ⟨coverOfNoncyclicSet ∅, by simpa using isIrredundantSubgroupCover_maximalCyclicCover hG⟩
-  | some H => ⟨coverOfNoncyclicSet {H.1}, by
-      obtain ⟨hHlt, _, C, hC, hCH⟩ := H.2
+  | some H => ⟨coverOfNoncyclicSet {H.val}, by
+      obtain ⟨hHlt, _, C, hC, hCH⟩ := H.property
       exact isIrredundantSubgroupCover_singleton_union hG hHlt hC hCH⟩
 
 private lemma singleCandidateCover_injective [Finite G] (hG : ¬ IsCyclic G) :
     Function.Injective (singleCandidateCover hG) := by
   rintro (_ | H₁) (_ | H₂) heq
   · rfl
-  · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.1 ∧ ¬ IsCyclic K}) heq
+  · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.val ∧ ¬ IsCyclic K}) heq
     rw [singleCandidateCover, singleCandidateCover,
       noncyclic_of_coverOfNoncyclicSet (Set.empty_subset _),
-      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₂.2)] at hnc
-    exact (Set.singleton_ne_empty H₂.1 hnc.symm).elim
-  · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.1 ∧ ¬ IsCyclic K}) heq
+      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₂.property)] at hnc
+    exact ((Set.singleton_nonempty H₂.val).ne_empty hnc.symm).elim
+  · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.val ∧ ¬ IsCyclic K}) heq
     rw [singleCandidateCover, singleCandidateCover,
-      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₁.2),
+      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₁.property),
       noncyclic_of_coverOfNoncyclicSet (Set.empty_subset _)] at hnc
-    exact (Set.singleton_ne_empty H₁.1 hnc).elim
-  · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.1 ∧ ¬ IsCyclic K}) heq
+    exact ((Set.singleton_nonempty H₁.val).ne_empty hnc).elim
+  · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.val ∧ ¬ IsCyclic K}) heq
     rw [singleCandidateCover, singleCandidateCover,
-      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₁.2),
-      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₂.2)] at hnc
+      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₁.property),
+      noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₂.property)] at hnc
     exact congrArg some (Subtype.ext (Set.singleton_eq_singleton_iff.mp hnc))
 
 /-- Lower bound $|\mathcal{N}(G)| + 1 \le \beta(G)$ for a finite noncyclic group `G`. -/
@@ -744,13 +747,13 @@ theorem irredundantSubgroupCoverCount_eq_add_one_iff [Finite G] (hG : ¬ IsCycli
     have hsub : ({H₁, H₂} : Set (Subgroup G)) ⊆ noncyclicCoverCandidates G := fun K hK ↦
       (Set.mem_insert_iff.mp hK).elim (· ▸ hH₁) fun h ↦ (Set.mem_singleton_iff.mp h) ▸ hH₂
     obtain ⟨_ | H₀, ho⟩ := hsurj ⟨coverOfNoncyclicSet {H₁, H₂}, hirr⟩
-    · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.1 ∧ ¬ IsCyclic K}) ho
+    · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.val ∧ ¬ IsCyclic K}) ho
       rw [singleCandidateCover, noncyclic_of_coverOfNoncyclicSet (Set.empty_subset _),
         noncyclic_of_coverOfNoncyclicSet hsub] at hnc
       exact (hnc.symm ▸ Set.mem_insert H₁ _ : H₁ ∈ (∅ : Set (Subgroup G)))
-    · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.1 ∧ ¬ IsCyclic K}) ho
+    · have hnc := congrArg (fun x ↦ {K : Subgroup G | K ∈ x.val ∧ ¬ IsCyclic K}) ho
       rw [singleCandidateCover,
-        noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₀.2),
+        noncyclic_of_coverOfNoncyclicSet (Set.singleton_subset_iff.mpr H₀.property),
         noncyclic_of_coverOfNoncyclicSet hsub] at hnc
       exact hne ((Set.mem_singleton_iff.mp (hnc ▸ Set.mem_insert H₁ _)).trans
         (Set.mem_singleton_iff.mp (hnc ▸ Set.mem_insert_of_mem H₁ rfl)).symm)
@@ -761,7 +764,7 @@ theorem irredundantSubgroupCoverCount_eq_add_one_iff [Finite G] (hG : ¬ IsCycli
         eq_coverOfNoncyclicSet_of_isIrredundantSubgroupCover hG h𝒞
       by_cases hemp : 𝒮 = ∅
       · exact ⟨none, Subtype.ext (hemp ▸ h𝒞eq).symm⟩
-      · obtain ⟨H₁, hH₁⟩ := Set.nonempty_iff_ne_empty.mpr hemp
+      · obtain ⟨H₁, hH₁⟩ := Set.ne_empty_iff_nonempty.mp hemp
         by_cases hsing : 𝒮 = {H₁}
         · exact ⟨some ⟨H₁, h𝒮 hH₁⟩, Subtype.ext (hsing ▸ h𝒞eq).symm⟩
         · have hex2 : ∃ H₂ ∈ 𝒮, H₂ ≠ H₁ := by
@@ -949,8 +952,8 @@ theorem IsCyclicallyEmbedded.le_center {N : _root_.Subgroup G} (hN : IsCyclicall
   obtain ⟨⟨z, hz⟩⟩ := hN g
   obtain ⟨i, hi⟩ := hz ⟨g, _root_.Subgroup.mem_sup_right (_root_.Subgroup.mem_zpowers g)⟩
   obtain ⟨j, hj⟩ := hz ⟨n, _root_.Subgroup.mem_sup_left hn⟩
-  have hgi : (z.1 : G) ^ i = g := congrArg Subtype.val hi
-  have hnj : (z.1 : G) ^ j = n := congrArg Subtype.val hj
+  have hgi : (z.val : G) ^ i = g := congrArg Subtype.val hi
+  have hnj : (z.val : G) ^ j = n := congrArg Subtype.val hj
   rw [← hgi, ← hnj, ← zpow_add, add_comm, zpow_add]
 
 end CyclicallyEmbedded
@@ -1008,8 +1011,8 @@ theorem irredundantSubgroupCoverCount_quotient_le {G : Type*} [Group G] [Finite 
   have : Finite {𝒞 : Set (Subgroup G) | IsIrredundantSubgroupCover 𝒞} := Set.toFinite _
   have hcomap_inj := Subgroup.comap_injective (QuotientGroup.mk'_surjective N)
   exact Nat.card_le_card_of_injective
-    (fun x ↦ ⟨(Subgroup.comap (QuotientGroup.mk' N)) '' x.1,
-      (comap_mk_isIrredundantSubgroupCover_iff N).mpr x.2⟩) fun x y hxy ↦
+    (fun x ↦ ⟨(Subgroup.comap (QuotientGroup.mk' N)) '' x.val,
+      (comap_mk_isIrredundantSubgroupCover_iff N).mpr x.property⟩) fun x y hxy ↦
     Subtype.ext (Set.image_injective.mpr hcomap_inj (congrArg Subtype.val hxy))
 
 /-- For a finite noncyclic group `G` and normal subgroup `N ⊴ G`,
@@ -1026,8 +1029,8 @@ theorem irredundantSubgroupCoverCount_eq_quotient_iff {G : Type*} [Group G] [Fin
   have hcomap_inj := Subgroup.comap_injective (QuotientGroup.mk'_surjective N)
   let pull : {𝒞 : Set (Subgroup (G ⧸ N)) | IsIrredundantSubgroupCover 𝒞} →
       {𝒞 : Set (Subgroup G) | IsIrredundantSubgroupCover 𝒞} := fun x ↦
-    ⟨(Subgroup.comap (QuotientGroup.mk' N)) '' x.1,
-      (comap_mk_isIrredundantSubgroupCover_iff N).mpr x.2⟩
+    ⟨(Subgroup.comap (QuotientGroup.mk' N)) '' x.val,
+      (comap_mk_isIrredundantSubgroupCover_iff N).mpr x.property⟩
   have hpull_inj : Function.Injective pull := fun x y hxy ↦
     Subtype.ext (Set.image_injective.mpr hcomap_inj (congrArg Subtype.val hxy))
   refine ⟨fun hcard x ↦ ?_, fun hce ↦ ?_⟩
@@ -1036,7 +1039,7 @@ theorem irredundantSubgroupCoverCount_eq_quotient_iff {G : Type*} [Group G] [Fin
         by simpa [irredundantSubgroupCoverCount, Nat.card_eq_fintype_card] using hcard.symm⟩).2
     obtain ⟨y, hy⟩ := hsurj ⟨maximalCyclicCover G, isIrredundantSubgroupCover_maximalCyclicCover hG⟩
     obtain ⟨C, hC, hxC⟩ := exists_isMaximalCyclicSubgroup_zpowers_le x
-    have hval : (Subgroup.comap (QuotientGroup.mk' N)) '' y.1 = maximalCyclicCover G :=
+    have hval : (Subgroup.comap (QuotientGroup.mk' N)) '' y.val = maximalCyclicCover G :=
       congrArg Subtype.val hy
     obtain ⟨K, _, rfl⟩ := hval.symm ▸ mem_maximalCyclicCover_iff.mpr hC
     have hNC : N ≤ K.comap (QuotientGroup.mk' N) := fun n hn ↦ by
@@ -1157,8 +1160,8 @@ private def unmixedProdCover {H K : Type*} [Group H] [Group K] :
       ({𝒞 : Set (Subgroup H) | IsIrredundantSubgroupCover 𝒞} ×
         {𝒞 : Set (Subgroup K) | IsIrredundantSubgroupCover 𝒞}) →
       {𝒟 : Set (Subgroup (H × K)) | IsIrredundantSubgroupCover 𝒟}
-  | Sum.inl (Sum.inl x) => ⟨(fun A : Subgroup H ↦ A.prod ⊤) '' x.1, by
-      obtain ⟨⟨hprop, hcov⟩, hsep⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp x.2
+  | Sum.inl (Sum.inl x) => ⟨(fun A : Subgroup H ↦ A.prod ⊤) '' x.val, by
+      obtain ⟨⟨hprop, hcov⟩, hsep⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp x.property
       refine isIrredundantSubgroupCover_iff_exists_mem_notMem.mpr ⟨⟨?_, fun ⟨h, _⟩ ↦ ?_⟩, ?_⟩
       · rintro _ ⟨A, hA, rfl⟩; exact prod_lt_top_left (hprop A hA) ⊤
       · obtain ⟨A, hA, hhA⟩ := hcov h; exact ⟨A.prod ⊤, ⟨A, hA, rfl⟩, hhA, trivial⟩
@@ -1166,8 +1169,8 @@ private def unmixedProdCover {H K : Type*} [Group H] [Group K] :
         refine ⟨(h, 1), ⟨hhA, trivial⟩, ?_⟩
         rintro _ ⟨A', hA', rfl⟩ hne ⟨hhA', _⟩
         exact hnot A' hA' (fun heq ↦ hne (heq ▸ rfl)) hhA'⟩
-  | Sum.inl (Sum.inr y) => ⟨(fun B : Subgroup K ↦ (⊤ : Subgroup H).prod B) '' y.1, by
-      obtain ⟨⟨hprop, hcov⟩, hsep⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp y.2
+  | Sum.inl (Sum.inr y) => ⟨(fun B : Subgroup K ↦ (⊤ : Subgroup H).prod B) '' y.val, by
+      obtain ⟨⟨hprop, hcov⟩, hsep⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp y.property
       refine isIrredundantSubgroupCover_iff_exists_mem_notMem.mpr ⟨⟨?_, fun ⟨_, k⟩ ↦ ?_⟩, ?_⟩
       · rintro _ ⟨B, hB, rfl⟩; exact prod_lt_top_right ⊤ (hprop B hB)
       · obtain ⟨B, hB, hkB⟩ := hcov k; exact ⟨(⊤ : Subgroup H).prod B, ⟨B, hB, rfl⟩, trivial, hkB⟩
@@ -1175,9 +1178,9 @@ private def unmixedProdCover {H K : Type*} [Group H] [Group K] :
         refine ⟨(1, k), ⟨trivial, hkB⟩, ?_⟩
         rintro _ ⟨B', hB', rfl⟩ hne ⟨_, hkB'⟩
         exact hnot B' hB' (fun heq ↦ hne (heq ▸ rfl)) hkB'⟩
-  | Sum.inr ⟨x, y⟩ => ⟨{L | ∃ A ∈ x.1, ∃ B ∈ y.1, L = A.prod B}, by
-      obtain ⟨⟨hpH, hcH⟩, hsH⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp x.2
-      obtain ⟨⟨_, hcK⟩, hsK⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp y.2
+  | Sum.inr ⟨x, y⟩ => ⟨{L | ∃ A ∈ x.val, ∃ B ∈ y.val, L = A.prod B}, by
+      obtain ⟨⟨hpH, hcH⟩, hsH⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp x.property
+      obtain ⟨⟨_, hcK⟩, hsK⟩ := isIrredundantSubgroupCover_iff_exists_mem_notMem.mp y.property
       refine isIrredundantSubgroupCover_iff_exists_mem_notMem.mpr ⟨⟨?_, fun ⟨h, k⟩ ↦ ?_⟩, ?_⟩
       · rintro _ ⟨A, hA, B, _, rfl⟩; exact prod_lt_top_left (hpH A hA) B
       · obtain ⟨A, hA, hhA⟩ := hcH h; obtain ⟨B, hB, hkB⟩ := hcK k
@@ -1191,21 +1194,21 @@ private def unmixedProdCover {H K : Type*} [Group H] [Group K] :
         · exact hnH A' hA' hAA hhA'⟩
 
 private lemma irredundantCover_nonempty {G : Type*} [Group G]
-    (z : {𝒞 : Set (Subgroup G) | IsIrredundantSubgroupCover 𝒞}) : z.1.Nonempty :=
-  Set.nonempty_iff_ne_empty.mpr fun he ↦ not_isSubgroupCover_empty (he ▸ z.2.isSubgroupCover)
+    (z : {𝒞 : Set (Subgroup G) | IsIrredundantSubgroupCover 𝒞}) : z.val.Nonempty :=
+  Set.ne_empty_iff_nonempty.mp fun he ↦ not_isSubgroupCover_empty (he ▸ z.property.isSubgroupCover)
 
 private lemma unmixedProdCover_injective {H K : Type*} [Group H] [Group K] :
     Function.Injective (unmixedProdCover (H := H) (K := K)) := by
   have hfst_inr : ∀ (u : {𝒞 : Set (Subgroup H) | IsIrredundantSubgroupCover 𝒞})
       (v : {𝒞 : Set (Subgroup K) | IsIrredundantSubgroupCover 𝒞}),
-      (Subgroup.map (MonoidHom.fst H K)) '' (unmixedProdCover (Sum.inr (u, v))).1 = u.1 := by
+      (Subgroup.map (MonoidHom.fst H K)) '' (unmixedProdCover (Sum.inr (u, v))).val = u.val := by
     intro u v; obtain ⟨B, hB⟩ := irredundantCover_nonempty v; ext A
     simp only [unmixedProdCover, Set.mem_image, Set.mem_ofPred_eq]
     exact ⟨by rintro ⟨_, ⟨A', hA', B', _, rfl⟩, rfl⟩; simpa [map_fst_prod] using hA',
       fun hA ↦ ⟨A.prod B, ⟨A, hA, B, hB, rfl⟩, map_fst_prod A B⟩⟩
   have hsnd_inr : ∀ (u : {𝒞 : Set (Subgroup H) | IsIrredundantSubgroupCover 𝒞})
       (v : {𝒞 : Set (Subgroup K) | IsIrredundantSubgroupCover 𝒞}),
-      (Subgroup.map (MonoidHom.snd H K)) '' (unmixedProdCover (Sum.inr (u, v))).1 = v.1 := by
+      (Subgroup.map (MonoidHom.snd H K)) '' (unmixedProdCover (Sum.inr (u, v))).val = v.val := by
     intro u v; obtain ⟨A, hA⟩ := irredundantCover_nonempty u; ext B
     simp only [unmixedProdCover, Set.mem_image, Set.mem_ofPred_eq]
     exact ⟨by rintro ⟨_, ⟨A', _, B', hB', rfl⟩, rfl⟩; simpa [map_snd_prod] using hB',
@@ -1213,34 +1216,34 @@ private lemma unmixedProdCover_injective {H K : Type*} [Group H] [Group K] :
   have hbad1 : ∀ x y, unmixedProdCover (Sum.inl (Sum.inl x)) ≠
       unmixedProdCover (H := H) (K := K) (Sum.inl (Sum.inr y)) := fun x y h ↦ by
     obtain ⟨A, hA⟩ := irredundantCover_nonempty x
-    obtain ⟨B, _, heq⟩ : A.prod ⊤ ∈ (unmixedProdCover (Sum.inl (Sum.inr y))).1 :=
+    obtain ⟨B, _, heq⟩ : A.prod ⊤ ∈ (unmixedProdCover (Sum.inl (Sum.inr y))).val :=
       congrArg Subtype.val h ▸ ⟨A, hA, rfl⟩
     have := congrArg (Subgroup.map (MonoidHom.fst H K)) heq
-    rw [map_fst_prod, map_fst_prod] at this; exact (x.2.isSubgroupCover.1 A hA).ne this.symm
+    rw [map_fst_prod, map_fst_prod] at this; exact (x.property.isSubgroupCover.1 A hA).ne this.symm
   have hbad2 : ∀ x u v, unmixedProdCover (Sum.inl (Sum.inl x)) ≠
       unmixedProdCover (H := H) (K := K) (Sum.inr (u, v)) := fun x u v h ↦ by
     obtain ⟨A, hA⟩ := irredundantCover_nonempty x
-    obtain ⟨_, _, B, hB, heq⟩ : A.prod ⊤ ∈ (unmixedProdCover (Sum.inr (u, v))).1 :=
+    obtain ⟨_, _, B, hB, heq⟩ : A.prod ⊤ ∈ (unmixedProdCover (Sum.inr (u, v))).val :=
       congrArg Subtype.val h ▸ ⟨A, hA, rfl⟩
     have := congrArg (Subgroup.map (MonoidHom.snd H K)) heq
-    rw [map_snd_prod, map_snd_prod] at this; exact (v.2.isSubgroupCover.1 B hB).ne this.symm
+    rw [map_snd_prod, map_snd_prod] at this; exact (v.property.isSubgroupCover.1 B hB).ne this.symm
   have hbad3 : ∀ y v u, unmixedProdCover (Sum.inl (Sum.inr y)) ≠
       unmixedProdCover (H := H) (K := K) (Sum.inr (u, v)) := fun y v u h ↦ by
     obtain ⟨B, hB⟩ := irredundantCover_nonempty y
-    obtain ⟨A, hA, _, _, heq⟩ : (⊤ : Subgroup H).prod B ∈ (unmixedProdCover (Sum.inr (u, v))).1 :=
+    obtain ⟨A, hA, _, _, heq⟩ : (⊤ : Subgroup H).prod B ∈ (unmixedProdCover (Sum.inr (u, v))).val :=
       congrArg Subtype.val h ▸ ⟨B, hB, rfl⟩
     have := congrArg (Subgroup.map (MonoidHom.fst H K)) heq
-    rw [map_fst_prod, map_fst_prod] at this; exact (u.2.isSubgroupCover.1 A hA).ne this.symm
+    rw [map_fst_prod, map_fst_prod] at this; exact (u.property.isSubgroupCover.1 A hA).ne this.symm
   rintro ((x₁ | y₁) | ⟨x₁, y₁⟩) ((x₂ | y₂) | ⟨x₂, y₂⟩) heq
   · congr 2; apply Subtype.ext
     simpa [unmixedProdCover, Set.image_image, map_fst_prod] using
-      congrArg (fun z ↦ (Subgroup.map (MonoidHom.fst H K)) '' z.1) heq
+      congrArg (fun z ↦ (Subgroup.map (MonoidHom.fst H K)) '' z.val) heq
   · exact (hbad1 x₁ y₂ heq).elim
   · exact (hbad2 x₁ x₂ y₂ heq).elim
   · exact (hbad1 x₂ y₁ heq.symm).elim
   · congr 2; apply Subtype.ext
     simpa [unmixedProdCover, Set.image_image, map_snd_prod] using
-      congrArg (fun z ↦ (Subgroup.map (MonoidHom.snd H K)) '' z.1) heq
+      congrArg (fun z ↦ (Subgroup.map (MonoidHom.snd H K)) '' z.val) heq
   · exact (hbad3 y₁ y₂ x₂ heq).elim
   · exact (hbad2 x₂ x₁ y₁ heq.symm).elim
   · exact (hbad3 y₂ y₁ x₁ heq.symm).elim
@@ -1323,18 +1326,19 @@ theorem irredundantSubgroupCoverCount_prod_eq_iff {H K : Type*} [Group H] [Finit
           · exact if hAA : A' = A then hnK B' hB' (fun hBB ↦ hne (by rw [hAA, hBB])) hkB'
               else hnH A' hA' hAA hhA'
     obtain ⟨(x | y) | ⟨x, y⟩, hs⟩ := hsurj ⟨ℳ, hℳ⟩
-    · obtain ⟨A', _, heq2⟩ : A₂.prod B₂ ∈ (unmixedProdCover (Sum.inl (Sum.inl x))).1 :=
+    · obtain ⟨A', _, heq2⟩ : A₂.prod B₂ ∈ (unmixedProdCover (Sum.inl (Sum.inl x))).val :=
         hs ▸ Or.inr ⟨A₂, hA₂, hA₂ne, B₂, hB₂, rfl⟩
       have := congrArg (Subgroup.map (MonoidHom.snd H K)) heq2
       rw [map_snd_prod, map_snd_prod] at this; exact (hmcK.isSubgroupCover.1 B₂ hB₂).ne this.symm
-    · obtain ⟨B', _, heq1⟩ : A₁.prod ⊤ ∈ (unmixedProdCover (Sum.inl (Sum.inr y))).1 :=
+    · obtain ⟨B', _, heq1⟩ : A₁.prod ⊤ ∈ (unmixedProdCover (Sum.inl (Sum.inr y))).val :=
         hs ▸ Or.inl rfl
       have := congrArg (Subgroup.map (MonoidHom.fst H K)) heq1
       rw [map_fst_prod, map_fst_prod] at this; exact (hmcH.isSubgroupCover.1 A₁ hA₁).ne this.symm
-    · obtain ⟨A', _, B', hB', heq1⟩ : A₁.prod ⊤ ∈ (unmixedProdCover (Sum.inr (x, y))).1 :=
+    · obtain ⟨A', _, B', hB', heq1⟩ : A₁.prod ⊤ ∈ (unmixedProdCover (Sum.inr (x, y))).val :=
         hs ▸ Or.inl rfl
       have := congrArg (Subgroup.map (MonoidHom.snd H K)) heq1
-      rw [map_snd_prod, map_snd_prod] at this; exact (y.2.isSubgroupCover.1 B' hB').ne this.symm
+      rw [map_snd_prod,
+        map_snd_prod] at this; exact (y.property.isSubgroupCover.1 B' hB').ne this.symm
   · rintro (hH | hK)
     · have : IsCyclic H := hH
       rw [PaperLib.MulEquiv.irredundantSubgroupCoverCount_eq (@_root_.MulEquiv.prodComm H K _ _),

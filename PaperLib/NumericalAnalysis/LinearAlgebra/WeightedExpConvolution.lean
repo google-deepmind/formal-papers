@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Probability.Density
+import Mathlib.Probability.Density
 import TauCeti.Probability.Distributions.Exponential.Basic
 
 /-!
@@ -41,6 +41,12 @@ This module develops the one-dimensional convolution density calculus for positi
 - `ProbabilityTheory.hasLaw_sum_weighted_exp_withDensity`,
   `ProbabilityTheory.weightedExpPDF_perm`, `ProbabilityTheory.weightedExpPDFDeriv_perm`,
   `ProbabilityTheory.weightedExpPDF_unimodal`.
+
+## References
+
+* Noah Amsel, Pratyush Avi, Tyler Chen, Feyza Duman Keles, Chinmay Hegde, et al., *Query
+  Efficient Structured Matrix Learning*, arXiv:2507.19290 (2026) (source licensed under CC BY
+  4.0).
 -/
 
 public section

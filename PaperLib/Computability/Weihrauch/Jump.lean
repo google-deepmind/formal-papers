@@ -55,6 +55,8 @@ equivalence with countable parallelization: `P.infParallel.jump ≡_{sW} P.jump.
 * V. Brattka, G. Gherardi, and A. Pauly, *Weihrauch Complexity in Computable Analysis*,
   in *Handbook of Computability and Complexity in Analysis*, Springer, Cham, 2021,
   `doi:10.1007/978-3-030-59234-9_11`.
+* Uri Andrews, Steffen Lempp, Alberto Marcone, Joseph S. Miller, Manlio Valenti, *A jump
+  operator on the Weihrauch degrees*, arXiv:2402.13163 (2024) (source licensed under CC BY 4.0).
 
 ## Tags
 

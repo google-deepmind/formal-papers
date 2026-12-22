@@ -49,6 +49,9 @@ Kullback–Leibler, and quintic lower-bound corollaries.
   2006, doi:10.1002/047174882x.
 - T. Tao, *Sumset and inverse sumset theory for Shannon entropy*, Combin. Probab. Comput. **19**
   (2010), 603–639, doi:10.1017/s0963548309990642.
+* Sharang M. Sriramu, Lampros Gavalakis, Ioannis Kontoyiannis, Aaron B. Wagner, *Polarization on
+  Bounded Euclidean Spaces and More General Compact Groups*, arXiv:2610.32760 (2026) (source
+  licensed under CC BY 4.0).
 -/
 
 public section

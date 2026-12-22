@@ -130,37 +130,37 @@ variable {A : Type*} [NonAssocRing A]
 instance instRingLeftNucleus : Ring (leftNucleus A) where
   __ := (inferInstance : NonUnitalRing (leftNucleus A))
   one := ⟨1, one_mem_leftNucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative ring, the middle nucleus is a unital associative ring. -/
 instance instRingMiddleNucleus : Ring (middleNucleus A) where
   __ := (inferInstance : NonUnitalRing (middleNucleus A))
   one := ⟨1, one_mem_middleNucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative ring, the right nucleus is a unital associative ring. -/
 instance instRingRightNucleus : Ring (rightNucleus A) where
   __ := (inferInstance : NonUnitalRing (rightNucleus A))
   one := ⟨1, one_mem_rightNucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative ring, the total nucleus is a unital associative ring. -/
 instance instRingNucleus : Ring (nucleus A) where
   __ := (inferInstance : NonUnitalRing (nucleus A))
   one := ⟨1, one_mem_nucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative ring, the commutative-associative center is a unital commutative
 associative ring. -/
 instance instCommRingAssocCenter : CommRing (assocCenter A) where
   __ := (inferInstance : NonUnitalCommRing (assocCenter A))
   one := ⟨1, one_mem_assocCenter⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 @[simp, norm_cast, grind =] theorem coe_one_leftNucleus : ((1 : leftNucleus A) : A) = 1 := rfl
 
@@ -184,8 +184,8 @@ instance instRingLeftNucleusSubalgebra [IsScalarTower R A A] :
     Ring (leftNucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalRing (leftNucleusSubalgebra R A))
   one := ⟨1, mem_leftNucleusSubalgebra_iff.mpr one_mem_leftNucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative `R`-algebra, `middleNucleusSubalgebra R A` is a unital associative
 ring. -/
@@ -193,8 +193,8 @@ instance instRingMiddleNucleusSubalgebra [IsScalarTower R A A] [SMulCommClass R 
     Ring (middleNucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalRing (middleNucleusSubalgebra R A))
   one := ⟨1, mem_middleNucleusSubalgebra_iff.mpr one_mem_middleNucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative `R`-algebra, `rightNucleusSubalgebra R A` is a unital associative
 ring. -/
@@ -202,8 +202,8 @@ instance instRingRightNucleusSubalgebra [SMulCommClass R A A] :
     Ring (rightNucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalRing (rightNucleusSubalgebra R A))
   one := ⟨1, mem_rightNucleusSubalgebra_iff.mpr one_mem_rightNucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative `R`-algebra, `nucleusSubalgebra R A` is a unital associative
 ring. -/
@@ -211,8 +211,8 @@ instance instRingNucleusSubalgebra [IsScalarTower R A A] [SMulCommClass R A A] :
     Ring (nucleusSubalgebra R A) where
   __ := (inferInstance : NonUnitalRing (nucleusSubalgebra R A))
   one := ⟨1, mem_nucleusSubalgebra_iff.mpr one_mem_nucleus⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 /-- In a unital nonassociative `R`-algebra, `assocCenterSubalgebra R A` is a unital commutative
 associative ring. -/
@@ -220,8 +220,8 @@ instance instCommRingAssocCenterSubalgebra [IsScalarTower R A A] [SMulCommClass 
     CommRing (assocCenterSubalgebra R A) where
   __ := (inferInstance : NonUnitalCommRing (assocCenterSubalgebra R A))
   one := ⟨1, mem_assocCenterSubalgebra_iff.mpr one_mem_assocCenter⟩
-  one_mul a := Subtype.ext (one_mul a.1)
-  mul_one a := Subtype.ext (mul_one a.1)
+  one_mul a := Subtype.ext (one_mul a.val)
+  mul_one a := Subtype.ext (mul_one a.val)
 
 @[simp, norm_cast]
 theorem coe_one_leftNucleusSubalgebra [IsScalarTower R A A] :
@@ -249,28 +249,28 @@ variable [IsScalarTower R A A] [SMulCommClass R A A]
 
 /-- Unital associative `R`-algebra structure on `leftNucleusSubalgebra R A`. -/
 instance instAlgebraLeftNucleusSubalgebra : Algebra R (leftNucleusSubalgebra R A) :=
-  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.1 y.1))
-    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.1 y.1))
+  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.val y.val))
+    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.val y.val))
 
 /-- Unital associative `R`-algebra structure on `middleNucleusSubalgebra R A`. -/
 instance instAlgebraMiddleNucleusSubalgebra : Algebra R (middleNucleusSubalgebra R A) :=
-  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.1 y.1))
-    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.1 y.1))
+  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.val y.val))
+    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.val y.val))
 
 /-- Unital associative `R`-algebra structure on `rightNucleusSubalgebra R A`. -/
 instance instAlgebraRightNucleusSubalgebra : Algebra R (rightNucleusSubalgebra R A) :=
-  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.1 y.1))
-    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.1 y.1))
+  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.val y.val))
+    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.val y.val))
 
 /-- Unital associative `R`-algebra structure on `nucleusSubalgebra R A`. -/
 instance instAlgebraNucleusSubalgebra : Algebra R (nucleusSubalgebra R A) :=
-  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.1 y.1))
-    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.1 y.1))
+  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.val y.val))
+    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.val y.val))
 
 /-- Unital commutative associative `R`-algebra structure on `assocCenterSubalgebra R A`. -/
 instance instAlgebraAssocCenterSubalgebra : Algebra R (assocCenterSubalgebra R A) :=
-  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.1 y.1))
-    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.1 y.1))
+  Algebra.ofModule (fun r x y ↦ Subtype.ext (smul_mul_assoc r x.val y.val))
+    (fun r x y ↦ Subtype.ext (mul_smul_comm r x.val y.val))
 
 @[simp, grind =]
 theorem coe_algebraMap_leftNucleusSubalgebra (r : R) :
@@ -351,48 +351,48 @@ theorem mem_assocCenter_map_iff (e : A ≃+* B) {c : A} :
 
 /-- Ring equivalence on left nuclei induced by a ring equivalence `e : A ≃+* B`. -/
 def leftNucleusCongr (e : A ≃+* B) : leftNucleus A ≃+* leftNucleus B where
-  toFun a := ⟨e a.1, (mem_leftNucleus_map_iff e).mpr a.2⟩
-  invFun b := ⟨e.symm b.1, (mem_leftNucleus_map_iff e.symm).mpr b.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
-  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.1 a₂.1)
-  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.1 a₂.1)
+  toFun a := ⟨e a.val, (mem_leftNucleus_map_iff e).mpr a.property⟩
+  invFun b := ⟨e.symm b.val, (mem_leftNucleus_map_iff e.symm).mpr b.property⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
+  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.val a₂.val)
+  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.val a₂.val)
 
 /-- Ring equivalence on middle nuclei induced by a ring equivalence `e : A ≃+* B`. -/
 def middleNucleusCongr (e : A ≃+* B) : middleNucleus A ≃+* middleNucleus B where
-  toFun a := ⟨e a.1, (mem_middleNucleus_map_iff e).mpr a.2⟩
-  invFun b := ⟨e.symm b.1, (mem_middleNucleus_map_iff e.symm).mpr b.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
-  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.1 a₂.1)
-  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.1 a₂.1)
+  toFun a := ⟨e a.val, (mem_middleNucleus_map_iff e).mpr a.property⟩
+  invFun b := ⟨e.symm b.val, (mem_middleNucleus_map_iff e.symm).mpr b.property⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
+  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.val a₂.val)
+  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.val a₂.val)
 
 /-- Ring equivalence on right nuclei induced by a ring equivalence `e : A ≃+* B`. -/
 def rightNucleusCongr (e : A ≃+* B) : rightNucleus A ≃+* rightNucleus B where
-  toFun a := ⟨e a.1, (mem_rightNucleus_map_iff e).mpr a.2⟩
-  invFun b := ⟨e.symm b.1, (mem_rightNucleus_map_iff e.symm).mpr b.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
-  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.1 a₂.1)
-  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.1 a₂.1)
+  toFun a := ⟨e a.val, (mem_rightNucleus_map_iff e).mpr a.property⟩
+  invFun b := ⟨e.symm b.val, (mem_rightNucleus_map_iff e.symm).mpr b.property⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
+  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.val a₂.val)
+  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.val a₂.val)
 
 /-- Ring equivalence on total nuclei induced by a ring equivalence `e : A ≃+* B`. -/
 def nucleusCongr (e : A ≃+* B) : nucleus A ≃+* nucleus B where
-  toFun a := ⟨e a.1, (mem_nucleus_map_iff e).mpr a.2⟩
-  invFun b := ⟨e.symm b.1, (mem_nucleus_map_iff e.symm).mpr b.2⟩
-  left_inv a := Subtype.ext (e.symm_apply_apply a.1)
-  right_inv b := Subtype.ext (e.apply_symm_apply b.1)
-  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.1 a₂.1)
-  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.1 a₂.1)
+  toFun a := ⟨e a.val, (mem_nucleus_map_iff e).mpr a.property⟩
+  invFun b := ⟨e.symm b.val, (mem_nucleus_map_iff e.symm).mpr b.property⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
+  map_mul' a₁ a₂ := Subtype.ext (map_mul e a₁.val a₂.val)
+  map_add' a₁ a₂ := Subtype.ext (map_add e a₁.val a₂.val)
 
 /-- Ring equivalence on commutative-associative centers induced by `e : A ≃+* B`. -/
 def assocCenterCongr (e : A ≃+* B) : assocCenter A ≃+* assocCenter B where
-  toFun c := ⟨e c.1, (mem_assocCenter_map_iff e).mpr c.2⟩
-  invFun d := ⟨e.symm d.1, (mem_assocCenter_map_iff e.symm).mpr d.2⟩
-  left_inv c := Subtype.ext (e.symm_apply_apply c.1)
-  right_inv d := Subtype.ext (e.apply_symm_apply d.1)
-  map_mul' c₁ c₂ := Subtype.ext (map_mul e c₁.1 c₂.1)
-  map_add' c₁ c₂ := Subtype.ext (map_add e c₁.1 c₂.1)
+  toFun c := ⟨e c.val, (mem_assocCenter_map_iff e).mpr c.property⟩
+  invFun d := ⟨e.symm d.val, (mem_assocCenter_map_iff e.symm).mpr d.property⟩
+  left_inv c := Subtype.ext (e.symm_apply_apply c.val)
+  right_inv d := Subtype.ext (e.apply_symm_apply d.val)
+  map_mul' c₁ c₂ := Subtype.ext (map_mul e c₁.val c₂.val)
+  map_add' c₁ c₂ := Subtype.ext (map_add e c₁.val c₂.val)
 
 @[simp, grind =] theorem coe_leftNucleusCongr_apply (e : A ≃+* B) (a : leftNucleus A) :
     ((leftNucleusCongr e a) : B) = e a := rfl
@@ -443,12 +443,12 @@ theorem mem_commCenter_map_iff (e : A ≃+* B) {c : A} :
 
 /-- Linear equivalence on commutative centers induced by a non-unital `R`-algebra equivalence. -/
 def commCenterCongr (e : A ≃ₙₐ[R] B) : commCenter R A ≃ₗ[R] commCenter R B where
-  toFun c := ⟨e c.1, (mem_commCenter_map_iff (R := R) e.toRingEquiv).mpr c.2⟩
-  invFun d := ⟨e.symm d.1, (mem_commCenter_map_iff (R := R) e.symm.toRingEquiv).mpr d.2⟩
-  left_inv c := Subtype.ext (e.symm_apply_apply c.1)
-  right_inv d := Subtype.ext (e.apply_symm_apply d.1)
-  map_add' c₁ c₂ := Subtype.ext (map_add e c₁.1 c₂.1)
-  map_smul' r c := Subtype.ext (map_smul e r c.1)
+  toFun c := ⟨e c.val, (mem_commCenter_map_iff (R := R) e.toRingEquiv).mpr c.property⟩
+  invFun d := ⟨e.symm d.val, (mem_commCenter_map_iff (R := R) e.symm.toRingEquiv).mpr d.property⟩
+  left_inv c := Subtype.ext (e.symm_apply_apply c.val)
+  right_inv d := Subtype.ext (e.apply_symm_apply d.val)
+  map_add' c₁ c₂ := Subtype.ext (map_add e c₁.val c₂.val)
+  map_smul' r c := Subtype.ext (map_smul e r c.val)
 
 @[simp, grind =] theorem coe_commCenterCongr_apply (e : A ≃ₙₐ[R] B) (c : commCenter R A) :
     ((commCenterCongr e c) : B) = e c := rfl
@@ -608,8 +608,8 @@ variable (R : Type*) {A : Type*} [CommRing R] [NonAssocRing A] [Module R A]
 theorem nucleusConj_mul_cancel (u : (nucleus A)ˣ) (x : A) :
     ((u : nucleus A) : A) * ((((u⁻¹ : (nucleus A)ˣ) : nucleus A) : A) * x * ((u : nucleus A) : A)) *
       (((u⁻¹ : (nucleus A)ˣ) : nucleus A) : A) = x := by
-  have hu := mem_nucleus_iff.mp (u : nucleus A).2
-  have hiu := mem_nucleus_iff.mp (u⁻¹ : (nucleus A)ˣ).1.2
+  have hu := mem_nucleus_iff.mp (u : nucleus A).property
+  have hiu := mem_nucleus_iff.mp (u⁻¹ : (nucleus A)ˣ).val.property
   have hmul : ((u : nucleus A) : A) * (((u⁻¹ : (nucleus A)ˣ) : nucleus A) : A) = 1 :=
     congrArg Subtype.val u.mul_inv
   have hl := mem_leftNucleus_iff_mul_assoc.mp hu.1
@@ -632,8 +632,8 @@ def nucleusConjAut (u : (nucleus A)ˣ) : A ≃ₙₐ[R] A where
   right_inv x := by simpa only [inv_inv] using nucleusConj_mul_cancel u⁻¹ x
   map_add' x y := by rw [mul_add, add_mul]
   map_mul' x y := by
-    have hu := mem_nucleus_iff.mp (u : nucleus A).2
-    have hiu := mem_nucleus_iff.mp (u⁻¹ : (nucleus A)ˣ).1.2
+    have hu := mem_nucleus_iff.mp (u : nucleus A).property
+    have hiu := mem_nucleus_iff.mp (u⁻¹ : (nucleus A)ˣ).val.property
     have hmul : ((u : nucleus A) : A) * (((u⁻¹ : (nucleus A)ˣ) : nucleus A) : A) = 1 :=
       congrArg Subtype.val u.mul_inv
     have hlu := mem_leftNucleus_iff_mul_assoc.mp hu.1
@@ -676,9 +676,9 @@ theorem nucleusConjAut_mul (u v : (nucleus A)ˣ) :
   ext x
   simp only [nucleusConjAut_apply, NonUnitalAlgEquiv.mul_apply_eq, mul_inv_rev, Units.val_mul,
     MulMemClass.coe_mul]
-  have hu := mem_nucleus_iff.mp (u : nucleus A).2
-  have hv := mem_nucleus_iff.mp (v : nucleus A).2
-  have hiv := mem_nucleus_iff.mp (v⁻¹ : (nucleus A)ˣ).1.2
+  have hu := mem_nucleus_iff.mp (u : nucleus A).property
+  have hv := mem_nucleus_iff.mp (v : nucleus A).property
+  have hiv := mem_nucleus_iff.mp (v⁻¹ : (nucleus A)ˣ).val.property
   have hliv := mem_leftNucleus_iff_mul_assoc.mp hiv.1
   have hru := mem_rightNucleus_iff_mul_assoc.mp hu.2.2
   have hrv := mem_rightNucleus_iff_mul_assoc.mp hv.2.2

@@ -42,6 +42,11 @@ All results are proved under standard Lean axioms.
 ## Formalization notes
 
 None.
+
+## References
+
+* Lixiang Chen, Edwin R. van Dam, Changjiang Bu, *Spectra of power hypergraphs and signed graphs
+  via parity-closed walks*, arXiv:2302.10496 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -182,12 +187,12 @@ private lemma coeff_single_mul {R G : Type*} [Semiring R] [AddCommGroup G]
   · rw [Finset.sum_eq_single (b - a)]
     · simp [add_sub_cancel]
     · intro x _ hx
-      exact ite_eq_right_iff.mpr fun heq ↦ False.elim (hx (by rw [← heq, add_sub_cancel_left]))
+      exact ite_eq_right_iff.mpr fun heq ↦ False.elim (hx (by rw [heq, add_sub_cancel_left]))
     · intro hn; exact (hn h).elim
   · rw [Finset.sum_eq_zero]
     · simp [Finsupp.notMem_support_iff.mp h]
     · intro x hx
-      exact ite_eq_right_iff.mpr fun heq ↦ False.elim (h (by rwa [← heq, add_sub_cancel_left]))
+      exact ite_eq_right_iff.mpr fun heq ↦ False.elim (h (by rwa [heq, add_sub_cancel_left]))
 
 private lemma coeff_mul_zero {R G : Type*} [Semiring R] [AddCommGroup G]
     (f g : AddMonoidAlgebra R G) :
@@ -342,7 +347,7 @@ private lemma isNonnegZ_sub {τ B : Type*} [Ring B]
   have hadd := congrArg (fun g : ℤ →₀ B ↦ g k)
     (AddMonoidAlgebra.coeff_add (coeff μ (H₁ - H₂)) (coeff μ H₂))
   rw [← map_add, sub_add_cancel] at hadd
-  simp only [Finsupp.coe_add, Pi.add_apply, h₁ μ k hk, h₂ μ k hk, add_zero] at hadd
+  simp only [FunLike.coe_add, Pi.add_apply, h₁ μ k hk, h₂ μ k hk, add_zero] at hadd
   exact hadd.symm
 
 private lemma isNonnegZ_mul {τ B : Type*} [Semiring B]
@@ -406,7 +411,7 @@ private lemma evalPolyZ_add {τ B : Type*} [CommRing B]
   rw [hsub (h₁ + h₂) (by rw [AddMonoidAlgebra.coeff_add]; exact Finsupp.support_add),
     hsub h₁ Finset.subset_union_left, hsub h₂ Finset.subset_union_right, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun k _ ↦ by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply, map_add, add_mul]
+    rw [AddMonoidAlgebra.coeff_add, FunLike.coe_add, Pi.add_apply, map_add, add_mul]
 
 private lemma evalPolyZ_sum {ι τ B : Type*} [CommRing B]
     (w : MvPowerSeries τ B) (s : Finset ι) (f : ι → AddMonoidAlgebra B ℤ) :
@@ -609,6 +614,7 @@ private lemma constCoeff_mul_invOneSubZ {τ B : Type*} [DecidableEq τ] [CommRin
         AddMonoidAlgebra.single (-(n : ℤ)) 1).coeff k = _
       rw [AddMonoidAlgebra.single_mul_single, zero_add, mul_one,
         AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+      exact if_congr eq_comm rfl rfl
     simp_rw [hterm]
     split_ifs with hk
     · by_cases hmem : (-k).toNat ∈ Finset.range (μ.degree + 1)
@@ -666,7 +672,7 @@ private lemma splitLastEquiv_constCoeff {m : ℕ} {R : Type*} [CommRing R]
         if e = 0 then h.coeff 0 else 0 := fun e ↦ by
     rw [splitLastEquiv_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     by_cases hlast : e (Fin.last m) = 0
-    · rw [ite_eq_left_iff.mpr fun h' ↦ (h' hlast).elim]
+    · rw [ite_eq_left_iff.mpr fun h' ↦ (h' hlast.symm).elim]
       by_cases heq : e = 0
       · subst heq; rw [ite_eq_left_iff.mpr fun h' ↦ (h' rfl).elim, AddMonoidAlgebra.coeff_single]
         exact Finsupp.single_eq_same
@@ -674,7 +680,7 @@ private lemma splitLastEquiv_constCoeff {m : ℕ} {R : Type*} [CommRing R]
         have hcast : (fun i : Fin m ↦ e i.castSucc) ≠ 0 := fun hc ↦
           heq (funext fun j ↦ Fin.lastCases hlast (fun i ↦ congrFun hc i) j)
         rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hcast.symm]
-    · rw [ite_eq_right_iff.mpr fun h' ↦ (hlast h').elim,
+    · rw [ite_eq_right_iff.mpr fun h' ↦ (hlast h'.symm).elim,
         ite_eq_right_iff.mpr fun h' ↦ False.elim (hlast (by rw [h']; rfl)),
         AddMonoidAlgebra.coeff_zero]; rfl
   simp_rw [hterm]

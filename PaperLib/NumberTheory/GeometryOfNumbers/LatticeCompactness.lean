@@ -28,6 +28,11 @@ uniform shortest-vector lower bound.
 - **Sharpness witness**: `Matrix.det_diagonal_inv_succ`,
   `Matrix.exists_nonzero_int_norm_mulVec_diagonal_inv_succ`,
   `Matrix.not_tendsto_diagonal_inv_succ_mul_unimodular`.
+
+## References
+
+* Chiu-Yen Kao, Braxton Osting, Jackson C. Turner, *Flat tori with large Laplacian eigenvalues
+  in dimensions up to eight*, arXiv:2202.08351 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -156,7 +161,7 @@ private lemma exists_unimodular_mul_col_eq_basis {d : ℕ} {B : Matrix (Fin d) (
     finCongr finrank_euclideanSpace_fin.symm
   have hmem : ∀ j : Fin d, ∃ z : Fin d → ℤ,
       WithLp.toLp 2 (B *ᵥ fun k ↦ (z k : ℝ)) = (b (e j) : EuclideanSpace ℝ (Fin d)) :=
-    fun j ↦ (mem_euclideanColLattice_iff B _).mp (b (e j)).2
+    fun j ↦ (mem_euclideanColLattice_iff B _).mp (b (e j)).property
   choose z hz using hmem
   let P : Matrix (Fin d) (Fin d) ℤ := Matrix.of fun k j ↦ z j k
   have hBP_col : ∀ j : Fin d,

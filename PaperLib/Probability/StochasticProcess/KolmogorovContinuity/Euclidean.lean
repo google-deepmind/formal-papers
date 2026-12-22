@@ -41,6 +41,11 @@ witness on `Fin 3 → ℝ`.
   local Bochner-moment criterion on `Fin d → ℝ`.
 * `ProbabilityTheory.exists_nontrivial_locallyHolder_modification_fin3`: nontrivial 3D witness on
   `Fin 3 → ℝ`.
+
+## References
+
+* Paul Dommel, Alois Pichler, *Foundations of Multistage Stochastic Programming*,
+  arXiv:2102.07464 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -441,7 +446,7 @@ private lemma ae_eventually_unitCube_adjacent_lt {d : ℕ}
       dist (X (unitCubePt n (Function.update k i (k i + 1))) ω) (X (unitCubePt n k) ω)}
   have hbad_le (n : ℕ) : P (bad n) ≤ (((d' + 1) * 2 ^ d' : ℕ) : ℝ≥0∞) * (M : ℝ≥0∞) * r ^ n := by
     let kOf : Fin (d' + 1) × Fin (2 ^ n) × (Fin d' → Fin (2 ^ n + 1)) → (Fin (d' + 1) → ℕ) :=
-      fun idx ↦ idx.1.insertNth idx.2.1.1 (fun m ↦ (idx.2.2 m).1)
+      fun idx ↦ idx.1.insertNth idx.2.1.val (fun m ↦ (idx.2.2 m).val)
     let E_idx : Fin (d' + 1) × Fin (2 ^ n) × (Fin d' → Fin (2 ^ n + 1)) → Set Ω := fun idx ↦
       {ω | (2⁻¹ : ℝ) ^ ((n : ℝ) * γ) ≤ dist (X (unitCubePt n (Function.update (kOf idx) idx.1
         (kOf idx idx.1 + 1))) ω) (X (unitCubePt n (kOf idx)) ω)}
@@ -457,14 +462,14 @@ private lemma ae_eventually_unitCube_adjacent_lt {d : ℕ}
     have hed idx : edist (unitCubePt n (Function.update (kOf idx) idx.1 (kOf idx idx.1 + 1)))
         (unitCubePt n (kOf idx)) = ENNReal.ofReal ((2⁻¹ : ℝ) ^ n) := by
       refine edist_unitCubePt_succ_eq n idx.1 (kOf idx) (fun l ↦ ?_)
-        (by rw [show kOf idx idx.1 = idx.2.1.1 from Fin.insertNth_apply_same _ _ _]
-            exact idx.2.1.2)
+        (by rw [show kOf idx idx.1 = idx.2.1.val from Fin.insertNth_apply_same _ _ _]
+            exact idx.2.1.isLt)
       by_cases hli : l = idx.1
-      · rw [hli, show kOf idx idx.1 = idx.2.1.1 from Fin.insertNth_apply_same _ _ _]
-        exact idx.2.1.2.le
+      · rw [hli, show kOf idx idx.1 = idx.2.1.val from Fin.insertNth_apply_same _ _ _]
+        exact idx.2.1.isLt.le
       · obtain ⟨m, rfl⟩ := Fin.exists_succAbove_eq hli
-        rw [show kOf idx (idx.1.succAbove m) = (idx.2.2 m).1 from
-          Fin.insertNth_apply_succAbove _ _ _ m]; exact Nat.le_of_lt_succ (idx.2.2 m).2
+        rw [show kOf idx (idx.1.succAbove m) = (idx.2.2 m).val from
+          Fin.insertNth_apply_succAbove _ _ _ m]; exact Nat.le_of_lt_succ (idx.2.2 m).isLt
     have hcard_cast : (((d' + 1) * (2 ^ n * (2 ^ n + 1) ^ d') : ℕ) : ℝ≥0∞) ≤
         (((d' + 1) * 2 ^ d' : ℕ) : ℝ≥0∞) * ENNReal.ofReal ((2 : ℝ) ^ ((d' + 1) * n)) := by
       have hle1 : 2 ^ n + 1 ≤ 2 * 2 ^ n := by have := Nat.one_le_two_pow (n := n); omega
@@ -505,13 +510,14 @@ private lemma ae_eventually_unitCube_adjacent_lt {d : ℕ}
 
 private def unitCubeToCube {d : ℕ} {a b : ℝ} (hab : a ≤ b)
     (u : Fin d → Icc (0 : ℝ) 1) : Fin d → Icc a b := fun i ↦
-  ⟨a + (u i).1 * (b - a), ⟨le_add_of_nonneg_right (mul_nonneg (u i).2.1 (sub_nonneg.mpr hab)),
-    by nlinarith [(u i).2.2, sub_nonneg.mpr hab]⟩⟩
+  ⟨a + (u i).val * (b -
+      a), ⟨le_add_of_nonneg_right (mul_nonneg (u i).property.1 (sub_nonneg.mpr hab)),
+    by nlinarith [(u i).property.2, sub_nonneg.mpr hab]⟩⟩
 
 private noncomputable def cubeToUnitCube {d : ℕ} {a b : ℝ} (hab : a < b)
     (u : Fin d → Icc a b) : Fin d → Icc (0 : ℝ) 1 := fun i ↦
-  ⟨((u i).1 - a) / (b - a), ⟨div_nonneg (sub_nonneg.mpr (u i).2.1) (sub_pos.mpr hab).le,
-    (div_le_one (sub_pos.mpr hab)).mpr (sub_le_sub_right (u i).2.2 a)⟩⟩
+  ⟨((u i).val - a) / (b - a), ⟨div_nonneg (sub_nonneg.mpr (u i).property.1) (sub_pos.mpr hab).le,
+    (div_le_one (sub_pos.mpr hab)).mpr (sub_le_sub_right (u i).property.2 a)⟩⟩
 
 private def cubeGoodSet {d : ℕ} {a b : ℝ} {Ω E : Type*} [PseudoEMetricSpace E]
     (p q : ℝ) (Z : (Fin d → Icc a b) → Ω → E) : Set Ω :=
@@ -545,17 +551,18 @@ private lemma ae_mem_cubeGoodSet {d : ℕ} {a b : ℝ} (hab : a ≤ b)
       LipschitzWith.of_dist_le_mul fun u v ↦ by
         rw [Real.coe_toNNReal _ hba_pos.le]
         refine (dist_pi_le_iff (mul_nonneg hba_pos.le dist_nonneg)).mpr fun i ↦ ?_
-        change |a + (u i).1 * (b - a) - (a + (v i).1 * (b - a))| ≤ (b - a) * dist u v
-        rw [show a + (u i).1 * (b - a) - (a + (v i).1 * (b - a)) = ((u i).1 - (v i).1) * (b - a)
+        change |a + (u i).val * (b - a) - (a + (v i).val * (b - a))| ≤ (b - a) * dist u v
+        rw [show a + (u i).val * (b - a) - (a + (v i).val * (b - a)) =
+            ((u i).val - (v i).val) * (b - a)
           by ring, abs_mul, abs_of_pos hba_pos, mul_comm]
         exact mul_le_mul_of_nonneg_left (dist_le_pi_dist u v i) hba_pos.le
     have hψ : LipschitzWith (b - a)⁻¹.toNNReal (cubeToUnitCube (d := d) hlt) :=
       LipschitzWith.of_dist_le_mul fun u v ↦ by
         rw [Real.coe_toNNReal _ (inv_nonneg.mpr hba_pos.le)]
         refine (dist_pi_le_iff (mul_nonneg (inv_nonneg.mpr hba_pos.le) dist_nonneg)).mpr fun i ↦ ?_
-        change |((u i).1 - a) / (b - a) - ((v i).1 - a) / (b - a)| ≤ (b - a)⁻¹ * dist u v
-        rw [show ((u i).1 - a) / (b - a) - ((v i).1 - a) / (b - a) = (b - a)⁻¹ * ((u i).1 -
-          (v i).1) by ring, abs_mul, abs_of_pos (inv_pos.mpr hba_pos)]
+        change |((u i).val - a) / (b - a) - ((v i).val - a) / (b - a)| ≤ (b - a)⁻¹ * dist u v
+        rw [show ((u i).val - a) / (b - a) - ((v i).val - a) / (b - a) = (b - a)⁻¹ * ((u i).val -
+          (v i).val) by ring, abs_mul, abs_of_pos (inv_pos.mpr hba_pos)]
         exact mul_le_mul_of_nonneg_left (dist_le_pi_dist u v i) (inv_nonneg.mpr hba_pos.le)
     have hX0 := hX.IsKolmogorovProcess_mk.IsAEKolmogorovProcess.comp_lipschitzWith hφ
     have hgood0 : ∀ᵐ ω ∂P, ∀ m : ℕ, MemHolderOn (kolmogorovCubeSeqExp d p q m)
@@ -582,8 +589,8 @@ private lemma ae_mem_cubeGoodSet {d : ℕ} {a b : ℝ} (hab : a ≤ b)
         hC.comp (hψ.holderWith.holderOnWith _) hmaps⟩
   · have hab_eq : a = b := hab.antisymm (not_lt.mp hlt)
     have : Subsingleton (Fin d → Icc a b) := ⟨fun u v ↦ funext fun i ↦ Subtype.ext
-      (((u i).2.1.antisymm (hab_eq ▸ (u i).2.2)).symm.trans
-        ((v i).2.1.antisymm (hab_eq ▸ (v i).2.2)))⟩
+      (((u i).property.1.antisymm (hab_eq ▸ (u i).property.2)).symm.trans
+        ((v i).property.1.antisymm (hab_eq ▸ (v i).property.2)))⟩
     exact Eventually.of_forall fun ω ↦ mem_cubeGoodSet_iff.mpr fun m ↦ ⟨0, fun q₁ _ q₂ _ ↦ by
       rw [Subsingleton.elim q₁ q₂, edist_self]; simp⟩
 
@@ -729,8 +736,8 @@ private lemma neg_succ_le_succ (k : ℕ) : (-((k + 1 : ℕ) : ℝ)) ≤ ((k + 1 
 private def cubeIncl {d : ℕ} {k m : ℕ} (hkm : k ≤ m)
     (u : Fin d → Icc (-((k + 1 : ℕ) : ℝ)) ((k + 1 : ℕ) : ℝ)) :
     Fin d → Icc (-((m + 1 : ℕ) : ℝ)) ((m + 1 : ℕ) : ℝ) := fun i ↦
-  ⟨(u i).1, ⟨(neg_le_neg (by exact_mod_cast Nat.add_le_add_right hkm 1)).trans (u i).2.1,
-    (u i).2.2.trans (by exact_mod_cast Nat.add_le_add_right hkm 1)⟩⟩
+  ⟨(u i).val, ⟨(neg_le_neg (by exact_mod_cast Nat.add_le_add_right hkm 1)).trans (u i).property.1,
+    (u i).property.2.trans (by exact_mod_cast Nat.add_le_add_right hkm 1)⟩⟩
 
 private noncomputable def piRealRadiusNat {d : ℕ} (u : Fin d → ℝ) : ℕ :=
   Finset.univ.sup fun i ↦ ⌈|u i|⌉₊
@@ -759,7 +766,7 @@ variable [CompleteSpace E] [Nonempty E]
 private lemma piRealPatched_spec {d : ℕ} {p q : ℝ} (hq : (d : ℝ) < q)
     {X : (Fin d → ℝ) → Ω → E} {M_k : ℕ → ℝ≥0}
     (hXk : ∀ k : ℕ, IsAEKolmogorovProcess
-      (fun u : Fin d → Icc (-((k + 1 : ℕ) : ℝ)) ((k + 1 : ℕ) : ℝ) ↦ X (fun i ↦ (u i).1))
+      (fun u : Fin d → Icc (-((k + 1 : ℕ) : ℝ)) ((k + 1 : ℕ) : ℝ) ↦ X (fun i ↦ (u i).val))
       P p q (M_k k)) :
     let Yk := fun k ↦ (hXk k).holderModificationCube (neg_succ_le_succ k) hq
     let Y := piRealPatched Yk (Classical.arbitrary E)
@@ -775,7 +782,7 @@ private lemma piRealPatched_spec {d : ℕ} {p q : ℝ} (hq : (d : ℝ) < q)
   have hYk_mod k := (hXk k).isModification_holderModificationCube (neg_succ_le_succ k) hq
   have hYk_cont k ω := (hXk k).continuous_holderModificationCube (neg_succ_le_succ k) hq ω
   have hincl_cont {k m : ℕ} (hkm : k ≤ m) : Continuous (cubeIncl (d := d) hkm) :=
-    continuous_pi fun i ↦ Continuous.subtype_mk (continuous_subtype_val.comp (continuous_apply i)) _
+    continuous_pi fun i ↦ Continuous.subtype_mk (continuous_subtypeVal.comp (continuous_apply i)) _
   have hcompat_all : ∀ᵐ ω ∂P, piRealCoh Yk ω :=
     ae_all_iff.mpr fun k ↦ ae_all_iff.mpr fun m ↦ ae_all_iff.mpr fun hkm ↦ by
       filter_upwards [((hYk_mod k).symm.trans ((hYk_mod m).reindex
@@ -836,7 +843,7 @@ theorem exists_locallyHolder_modification_pi_real
     {d : ℕ} {p q : ℝ} (hq : (d : ℝ) < q) {X : (Fin d → ℝ) → Ω → E}
     (hX : ∀ R : ℕ, 1 ≤ R →
       ∃ M_R : ℝ≥0, IsAEKolmogorovProcess
-        (fun u : Fin d → Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).1)) P p q M_R) :
+        (fun u : Fin d → Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).val)) P p q M_R) :
     ∃ Y : (Fin d → ℝ) → Ω → E,
       IsModification P X Y ∧ (∀ ω, Continuous (Y · ω)) ∧
       (∀ (ω : Ω) (γ : ℝ≥0), 0 < (γ : ℝ) → (γ : ℝ) < (q - d) / p →
@@ -855,7 +862,7 @@ theorem exists_measurable_locallyHolder_modification_pi_real
     {d : ℕ} {p q : ℝ} (hq : (d : ℝ) < q) {X : (Fin d → ℝ) → Ω → E}
     (hX : ∀ R : ℕ, 1 ≤ R →
       ∃ M_R : ℝ≥0, IsAEKolmogorovProcess
-        (fun u : Fin d → Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).1)) P p q M_R) :
+        (fun u : Fin d → Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).val)) P p q M_R) :
     ∃ Y : (Fin d → ℝ) → Ω → E,
       IsModification P X Y ∧ (∀ u, Measurable (Y u)) ∧ (∀ ω, Continuous (Y · ω)) ∧
       (∀ (ω : Ω) (γ : ℝ≥0), 0 < (γ : ℝ) → (γ : ℝ) < (q - d) / p →
@@ -895,11 +902,11 @@ theorem IsAEKolmogorovProcess.exists_locallyHolder_modification_pi_real
         (∀ᵐ ω ∂P, Continuous (Z · ω)) → Z ≡ᵐ[P] Y) :=
   ProbabilityTheory.exists_locallyHolder_modification_pi_real hq fun R _ ↦
     ⟨M, by
-      have hiso : Isometry (fun (u : Fin d → Icc (-(R : ℝ)) (R : ℝ)) (i : Fin d) ↦ (u i).1) :=
+      have hiso : Isometry (fun (u : Fin d → Icc (-(R : ℝ)) (R : ℝ)) (i : Fin d) ↦ (u i).val) :=
         Isometry.of_dist_eq fun u v ↦ le_antisymm
           ((dist_pi_le_iff dist_nonneg).mpr fun i ↦ dist_le_pi_dist u v i)
           ((dist_pi_le_iff dist_nonneg).mpr fun i ↦
-            dist_le_pi_dist (fun j ↦ (u j).1) (fun j ↦ (v j).1) i)
+            dist_le_pi_dist (fun j ↦ (u j).val) (fun j ↦ (v j).val) i)
       simpa using hX.comp_lipschitzWith hiso.lipschitzWith⟩
 
 end GlobalEuclideanModification
@@ -917,19 +924,20 @@ private lemma isAEKolmogorovProcess_cube_of_local_bochner_bound
     (hint : ∀ u v, dist u v ≤ δ → Integrable (fun ω ↦ |X u ω - X v ω| ^ p) P)
     (hmom : ∀ u v, dist u v ≤ δ → ∫ ω, |X u ω - X v ω| ^ p ∂P ≤ C * dist u v ^ q) :
     ∃ M_R : ℝ≥0, IsAEKolmogorovProcess
-      (fun u : Fin d → Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).1)) P p q M_R := by
+      (fun u : Fin d → Icc (-(R : ℝ)) (R : ℝ) ↦ X (fun i ↦ (u i).val)) P p q M_R := by
   let N : ℕ := ⌈2 * (R : ℝ) / δ⌉₊ + 1; have hN_pos : 0 < N := Nat.succ_pos _
   have hN_real : (0 : ℝ) < (N : ℝ) := Nat.cast_pos.mpr hN_pos
   let C_R : ℝ := C * (N : ℝ) ^ (p + 1 - q); have hC_R : 0 ≤ C_R := by positivity
   let X' : (Fin d → Icc (-(R : ℝ)) (R : ℝ)) → Ω → ℝ :=
-    fun u ↦ (hmeas (fun i ↦ (u i).1)).mk (X (fun i ↦ (u i).1))
-  have hX'_ae u : X (fun i ↦ (u i).1) =ᵐ[P] X' u := (hmeas (fun i ↦ (u i).1)).ae_eq_mk
+    fun u ↦ (hmeas (fun i ↦ (u i).val)).mk (X (fun i ↦ (u i).val))
+  have hX'_ae u : X (fun i ↦ (u i).val) =ᵐ[P] X' u := (hmeas (fun i ↦ (u i).val)).ae_eq_mk
   refine ⟨C_R.toNNReal, X', IsKolmogorovProcess.mk_of_secondCountableTopology
-    (fun u ↦ (hmeas (fun i ↦ (u i).1)).stronglyMeasurable_mk.measurable) (fun u v ↦ ?_) hp hq,
+    (fun u ↦ (hmeas (fun i ↦ (u i).val)).stronglyMeasurable_mk.measurable) (fun u v ↦ ?_) hp hq,
     hX'_ae⟩
-  let u' : Fin d → ℝ := fun i ↦ (u i).1; let v' : Fin d → ℝ := fun i ↦ (v i).1
+  let u' : Fin d → ℝ := fun i ↦ (u i).val; let v' : Fin d → ℝ := fun i ↦ (v i).val
   have huv_bd : dist u' v' ≤ 2 * (R : ℝ) := (dist_pi_le_iff (by positivity)).mpr fun i ↦
-    ((abs_sub (u' i) (v' i)).trans (add_le_add (abs_le.mpr (u i).2) (abs_le.mpr (v i).2))).trans_eq
+    ((abs_sub (u' i) (v' i)).trans (add_le_add (abs_le.mpr (u i).property) (abs_le.mpr
+        (v i).property))).trans_eq
       (by ring)
   let w : ℕ → Fin d → ℝ := fun k i ↦ u' i + ((k : ℝ) / (N : ℝ)) * (v' i - u' i)
   have hw_step (k : ℕ) : dist (w (k + 1)) (w k) ≤ dist u' v' / (N : ℝ) :=

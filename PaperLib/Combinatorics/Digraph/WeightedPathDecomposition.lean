@@ -1,7 +1,9 @@
 module
 
 public import PaperLib.Combinatorics.Digraph.Acyclic
-public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import PaperLib.Combinatorics.Digraph.WeightedLaplacian
+
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 
 /-!
 # Weighted Path Decomposition of Nearly Balanced Finite Acyclic Digraphs
@@ -33,7 +35,8 @@ edges until an acyclic remainder is obtained (useful for flow cycle-canceling).
 
 ## Main declarations
 
-- `Digraph.supportDigraph`: the digraph of positive-weight arcs `0 < w u v`.
+- `Digraph.supportDigraph`: the digraph of positive-weight arcs `0 < w u v`, factored onto
+  `Matrix.supportDigraph`.
 - `Digraph.WeightedPath`: a weighted simple directed path of length `≥ 1` on `V` (`head`, `tail`,
   `weight`, `vertices`, `arcs`).
 - `Digraph.exists_weightedPath_decomposition`: exact weighted path decomposition of any finite
@@ -46,14 +49,14 @@ edges until an acyclic remainder is obtained (useful for flow cycle-canceling).
 - `Digraph.exists_acyclic_cycle_peeling`: cycle-canceling lemma decomposing any nonnegative
   finite weight matrix into a finite list of weighted directed cycles plus an acyclic nonnegative
   residual with identical net balances.
-- `Digraph.exists_nontrivial_weightedPath_decomposition_witness`: `[Nontrivial]` concrete witness
-  on `Fin 2` demonstrating tightness (`=`) of the endpoint and half-sum bounds, plus a `Fin 3`
-  DAG witness.
-- `Digraph.exists_nontrivial_weightedPath_negative_witness`: `[Nontrivial]` negative witnesses
-  on `Fin 2` for invalid `IsPathIn` and cyclic cycle peeling with nonempty peeled cycles.
+
+## References
+
+* Shiri Artstein-Avidan, Shay Sadovsky, Katarzyna Wyczesany, *A Rockafellar-type theorem for
+  non-traditional costs*, arXiv:2011.13263 (2020) (source licensed under CC BY 4.0).
 -/
 
-@[expose] public section
+public section
 
 open Finset
 
@@ -63,9 +66,10 @@ section SupportAndPaths
 
 variable {V : Type*}
 
-/-- The digraph of strictly positive arcs of a real weight matrix `w : V → V → ℝ`. -/
-def supportDigraph (w : V → V → ℝ) : Digraph V where
-  Adj u v := 0 < w u v
+/-- The digraph of strictly positive arcs of a real weight matrix `w : V → V → ℝ`,
+factored onto `Matrix.supportDigraph`. -/
+abbrev supportDigraph (w : V → V → ℝ) : Digraph V :=
+  Matrix.supportDigraph (Matrix.of w)
 
 /-- Definitional unfolding of `Digraph.supportDigraph`. -/
 theorem supportDigraph_def (w : V → V → ℝ) :
@@ -73,13 +77,12 @@ theorem supportDigraph_def (w : V → V → ℝ) :
   rfl
 
 /-- Adjacency in `supportDigraph w` is positivity of the weight. -/
-@[simp]
 theorem supportDigraph_adj (w : V → V → ℝ) (u v : V) :
     (supportDigraph w).Adj u v ↔ 0 < w u v :=
-  Iff.rfl
+  Matrix.supportDigraph_adj (Matrix.of w) u v
 
 /-- Extract the consecutive pairs (arcs) of a vertex list `v₀ :: v₁ :: ... :: v_m`. -/
-def listArcs : List V → List (V × V)
+@[expose] def listArcs : List V → List (V × V)
   | [] => []
   | [_] => []
   | u :: v :: rest => (u, v) :: listArcs (v :: rest)
@@ -195,14 +198,14 @@ theorem vertices_ne_nil (P : WeightedPath V) : P.vertices ≠ [] := by
   simp [h] at this
 
 /-- The starting vertex of a weighted path. -/
-def startVertex (P : WeightedPath V) : V :=
+@[expose] def startVertex (P : WeightedPath V) : V :=
   P.vertices.head P.vertices_ne_nil
 
 theorem startVertex_def (P : WeightedPath V) :
     P.startVertex = P.vertices.head P.vertices_ne_nil := rfl
 
 /-- The ending vertex of a weighted path. -/
-def endVertex (P : WeightedPath V) : V :=
+@[expose] def endVertex (P : WeightedPath V) : V :=
   P.vertices.getLast P.vertices_ne_nil
 
 theorem endVertex_def (P : WeightedPath V) :
@@ -224,7 +227,7 @@ theorem startVertex_ne_endVertex (P : WeightedPath V) :
     exact hu (heq ▸ hmem)
 
 /-- The list of directed arcs traversed by `P`. -/
-def arcs (P : WeightedPath V) : List (V × V) :=
+@[expose] def arcs (P : WeightedPath V) : List (V × V) :=
   listArcs P.vertices
 
 theorem arcs_def (P : WeightedPath V) : P.arcs = listArcs P.vertices := rfl
@@ -234,20 +237,19 @@ theorem arcs_nodup (P : WeightedPath V) : P.arcs.Nodup :=
   nodup_listArcs_of_nodup P.nodup
 
 /-- Every arc of `P` is an arc of a digraph `D`. -/
-def IsPathIn (P : WeightedPath V) (D : Digraph V) : Prop :=
+@[expose] def IsPathIn (P : WeightedPath V) (D : Digraph V) : Prop :=
   ∀ e ∈ P.arcs, D.Adj e.1 e.2
 
 theorem isPathIn_def (P : WeightedPath V) (D : Digraph V) :
     P.IsPathIn D = (∀ e ∈ P.arcs, D.Adj e.1 e.2) := rfl
 
 /-- `P.IsPathIn D` holds if and only if every arc of `P` is an arc of `D`. -/
-@[simp]
 theorem isPathIn_iff (P : WeightedPath V) (D : Digraph V) :
     P.IsPathIn D ↔ ∀ e ∈ P.arcs, D.Adj e.1 e.2 :=
   Iff.rfl
 
 /-- Contribution of a single weighted path `P` to the arc `(u, v)`. -/
-def arcWeight [DecidableEq V] (P : WeightedPath V) (u v : V) : ℝ :=
+@[expose] def arcWeight [DecidableEq V] (P : WeightedPath V) (u v : V) : ℝ :=
   if (u, v) ∈ P.arcs then P.weight else 0
 
 theorem arcWeight_def [DecidableEq V] (P : WeightedPath V) (u v : V) :
@@ -598,7 +600,7 @@ private theorem peel_maximal_path_step {w : V → V → ℝ}
   have he₀_pos : 0 < w e₀.1 e₀.2 := (Finset.mem_filter.1 he₀).2
   set wstar : ℝ := w e₀.1 e₀.2
   obtain ⟨l, hne, hlen, hnd, he₀_mem, harcs, hsrc, hsink⟩ :=
-    exists_maximal_path_through_arc hacyc (by simpa [supportDigraph] using he₀_pos)
+    exists_maximal_path_through_arc hacyc ((supportDigraph_adj w e₀.1 e₀.2).mpr he₀_pos)
   let P : WeightedPath V :=
     { vertices := l, length_ge_two := hlen, nodup := hnd, weight := wstar, weight_pos := he₀_pos }
   have hP_start : P.startVertex = l.head hne := rfl
@@ -607,7 +609,7 @@ private theorem peel_maximal_path_step {w : V → V → ℝ}
   have hw'_nonneg : ∀ u v, 0 ≤ w' u v := fun u v ↦ by
     dsimp [w', WeightedPath.arcWeight]
     split_ifs with hmem
-    · have hadj : 0 < w u v := harcs (u, v) hmem
+    · have hadj : 0 < w u v := (supportDigraph_adj w u v).mp (harcs (u, v) hmem)
       have hmemS : (u, v) ∈ S := by simp [S, hadj]
       linarith [he₀_min (u, v) hmemS]
     · linarith [hw u v]
@@ -630,12 +632,12 @@ private theorem peel_maximal_path_step {w : V → V → ℝ}
   have h_in_start : ∑ x : V, w x P.startVertex = 0 := Finset.sum_eq_zero fun x _ ↦ by
     have hnot := hsrc x
     rw [hP_start.symm] at hnot
-    have hle : w x P.startVertex ≤ 0 := not_lt.1 (by simpa [supportDigraph] using hnot)
+    have hle : w x P.startVertex ≤ 0 := not_lt.1 (by simpa [supportDigraph_adj] using hnot)
     linarith [hw x P.startVertex]
   have h_out_end : ∑ y : V, w P.endVertex y = 0 := Finset.sum_eq_zero fun y _ ↦ by
     have hnot := hsink y
     rw [hP_end.symm] at hnot
-    have hle : w P.endVertex y ≤ 0 := not_lt.1 (by simpa [supportDigraph] using hnot)
+    have hle : w P.endVertex y ≤ 0 := not_lt.1 (by simpa [supportDigraph_adj] using hnot)
     linarith [hw P.endVertex y]
   have h_out_start_ge : P.weight ≤ ∑ y : V, w P.startVertex y := by
     have hbal := P.sum_out_sub_in P.startVertex
@@ -950,7 +952,7 @@ structure WeightedCycle (V : Type*) where
 namespace WeightedCycle
 
 /-- Directed arcs of a simple cycle, including the closing arc from `getLast` to `head`. -/
-def arcs (C : WeightedCycle V) : List (V × V) :=
+@[expose] def arcs (C : WeightedCycle V) : List (V × V) :=
   listArcs C.vertices ++ [(C.vertices.getLast C.nonempty, C.vertices.head C.nonempty)]
 
 theorem arcs_def (C : WeightedCycle V) :
@@ -981,7 +983,7 @@ theorem arcs_nodup (C : WeightedCycle V) : C.arcs.Nodup := by
       exact (List.nodup_cons.1 hnd).1 hv0_mem
 
 /-- Contribution of `C` to arc `(u, v)`. -/
-def arcWeight [DecidableEq V] (C : WeightedCycle V) (u v : V) : ℝ :=
+@[expose] def arcWeight [DecidableEq V] (C : WeightedCycle V) (u v : V) : ℝ :=
   if (u, v) ∈ C.arcs then C.weight else 0
 
 theorem arcWeight_def [DecidableEq V] (C : WeightedCycle V) (u v : V) :
@@ -1231,8 +1233,8 @@ private theorem exists_acyclic_cycle_peeling_aux [Fintype V] [DecidableEq V] :
       have hSne : S.Nonempty := ⟨(l.getLast hne, l.head hne), by simp [S, C0, WeightedCycle.arcs]⟩
       obtain ⟨e₀, he₀, he₀_min⟩ := S.exists_min_image (fun e ↦ w e.1 e.2) hSne
       have he₀_mem : e₀ ∈ C0.arcs := (Finset.mem_filter.1 he₀).2
-      have he₀_pos : 0 < w e₀.1 e₀.2 := by
-        simpa [supportDigraph] using harcs e₀ he₀_mem
+      have he₀_pos : 0 < w e₀.1 e₀.2 :=
+        (supportDigraph_adj w e₀.1 e₀.2).mp (harcs e₀ he₀_mem)
       let C : WeightedCycle V :=
         { vertices := l
           nonempty := hne
@@ -1292,7 +1294,7 @@ section Witnesses
 
 /-- Concrete nontrivial witnesses on `Fin 2` and `Fin 3` demonstrating tightness of the
 nearly-balanced bounds on `Fin 2` and decomposition on a `Fin 3` DAG. -/
-theorem exists_nontrivial_weightedPath_decomposition_witness :
+private theorem exists_nontrivial_weightedPath_decomposition_witness :
     (∃ (w : Fin 2 → Fin 2 → ℝ) (ε : Fin 2 → ℝ) (paths : List (WeightedPath (Fin 2))),
       (∀ u v, 0 ≤ w u v) ∧ (supportDigraph w).IsAcyclic ∧
       (∀ v, |∑ x, w x v - ∑ y, w v y| ≤ ε v) ∧
@@ -1375,7 +1377,7 @@ theorem exists_nontrivial_weightedPath_decomposition_witness :
 /-- Negative `[Nontrivial]` witnesses on `Fin 2`: an invalid path failing `IsPathIn` and a
 symmetric 2-cycle weight matrix failing acyclicity whose cycle peeling yields nonempty cycles
 and a zero acyclic residual. -/
-theorem exists_nontrivial_weightedPath_negative_witness :
+private theorem exists_nontrivial_weightedPath_negative_witness :
     (∃ (w : Fin 2 → Fin 2 → ℝ) (P : WeightedPath (Fin 2)),
       (∀ u v, 0 ≤ w u v) ∧ ¬ P.IsPathIn (supportDigraph w)) ∧
     (∃ w : Fin 2 → Fin 2 → ℝ,

@@ -41,6 +41,11 @@ fixed-point subfield `{ x ∈ k | x ^ (p ^ m) = x }`.
   `d ∣ p ^ m - 1`, `p ^ m - 1 ≤ 2 * d`, and `d ∣ p ^ n - 1` for `p ≥ 3`.
 * `Matrix.SpecialLinearGroup.subfieldFixedByPow`: the subfield `{ x ∈ k | x ^ (p ^ m) = x }` and
   its exact cardinality `p ^ m` when `m ∣ n`.
+
+## References
+
+* Marco Barbieri, Pablo Spiga, *On the proportion of derangements and on suborbits in finite
+  transitive groups*, arXiv:2402.05089 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -205,7 +210,7 @@ theorem burnside_generalized_orbit_formula {G X : Type*} [Group G] [Fintype G] [
   let Ω := Quotient (MulAction.orbitRel G X)
   have hburn := MulAction.sum_card_fixedBy_eq_card_orbits_mul_card_group (G := G) (X := X)
   have h1_card : Fintype.card (MulAction.fixedBy X (1 : G)) = Fintype.card X :=
-    Fintype.card_congr ⟨fun x ↦ x.1, fun x ↦ ⟨x, by simp⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    Fintype.card_congr ⟨fun x ↦ x.val, fun x ↦ ⟨x, by simp⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
   have hSsub : S_par ⊆ Finset.univ.erase (1 : G) := fun g hg ↦
     Finset.mem_erase.mpr ⟨fun h ↦ h1_not (h ▸ hg), Finset.mem_univ g⟩
   have hsum_split : (∑ g : G, Fintype.card (MulAction.fixedBy X g)) + S_par.card =
@@ -633,14 +638,14 @@ theorem natCard_subfieldFixedByPow {k : Type*} [Field k] [Finite k] (p m n : ℕ
   classical
   let _ : Fintype k := Fintype.ofFinite k
   set Q := p ^ m
-  have hQ_gt1 : 1 < Q := one_lt_pow₀ hp.1.one_lt hm_pos.ne'
+  have hQ_gt1 : 1 < Q := one_lt_pow₀ hp.out.one_lt hm_pos.ne'
   have hle : Nat.card (subfieldFixedByPow k p m hodd) ≤ Q := by
     let P : Polynomial k := Polynomial.X ^ Q - Polynomial.X
     have hP_ne : P ≠ 0 := by
       intro h0
       have hdeg := congrArg (fun f : Polynomial k ↦ f.coeff Q) h0
       simp only [P, Polynomial.coeff_sub, Polynomial.coeff_X_pow_self, Polynomial.coeff_X,
-        Polynomial.coeff_zero, hQ_gt1.ne, ↓reduceIte, sub_zero] at hdeg
+        Polynomial.coeff_zero, hQ_gt1.ne', ↓reduceIte, sub_zero] at hdeg
       exact one_ne_zero hdeg
     have hP_deg : P.natDegree ≤ Q := by
       refine le_trans (Polynomial.natDegree_sub_le _ _) ?_
@@ -667,8 +672,8 @@ theorem natCard_subfieldFixedByPow {k : Type*} [Field k] [Finite k] (p m n : ℕ
       induction s with
       | zero => simp
       | succ s ih =>
-        have h1 : 1 ≤ p ^ (m * s) := Nat.one_le_pow _ p hp.1.pos
-        have hpm1 : 1 ≤ p ^ m := Nat.one_le_pow _ p hp.1.pos
+        have h1 : 1 ≤ p ^ (m * s) := Nat.one_le_pow _ p hp.out.pos
+        have hpm1 : 1 ≤ p ^ m := Nat.one_le_pow _ p hp.out.pos
         have h12 : 1 ≤ p ^ (m * s) * p ^ m := Nat.mul_pos h1 hpm1
         have hsplit : p ^ (m * (s + 1)) - 1 = p ^ (m * s) * (Q - 1) + (p ^ (m * s) - 1) := by
           rw [Nat.mul_add, Nat.mul_one, pow_add]
@@ -696,10 +701,10 @@ theorem natCard_subfieldFixedByPow {k : Type*} [Field k] [Finite k] (p m n : ℕ
     have hcard_H : Nat.card H = Q - 1 := by rw [Nat.card_zpowers, hord_u]
     let f : Option H → subfieldFixedByPow k p m hodd
       | Option.none => ⟨0, zero_mem _⟩
-      | Option.some x => ⟨(x.1 : k), by
-          change ((x.1 : kˣ) : k) ^ Q = (x.1 : k)
-          have hpow1 : x.1 ^ (Q - 1) = 1 := by
-            have hx_ord : orderOf x.1 ∣ Q - 1 := by
+      | Option.some x => ⟨(x.val : k), by
+          change ((x.val : kˣ) : k) ^ Q = (x.val : k)
+          have hpow1 : x.val ^ (Q - 1) = 1 := by
+            have hx_ord : orderOf x.val ∣ Q - 1 := by
               rw [← hcard_H, Nat.card_eq_fintype_card]
               have h1 : orderOf x ∣ Fintype.card H := orderOf_dvd_card
               simpa [Subgroup.orderOf_coe] using h1
@@ -709,8 +714,8 @@ theorem natCard_subfieldFixedByPow {k : Type*} [Field k] [Finite k] (p m n : ℕ
     have hf_inj : Function.Injective f := by
       rintro (⟨⟩ | x) (⟨⟩ | y) h
       · rfl
-      · exfalso; exact y.1.ne_zero (congrArg Subtype.val h).symm
-      · exfalso; exact x.1.ne_zero (congrArg Subtype.val h)
+      · exfalso; exact y.val.ne_zero (congrArg Subtype.val h).symm
+      · exfalso; exact x.val.ne_zero (congrArg Subtype.val h)
       · congr 1; apply Subtype.ext; apply Units.ext; exact congrArg Subtype.val h
     have hle_opt : Nat.card (Option H) ≤ Nat.card (subfieldFixedByPow k p m hodd) :=
       Nat.card_le_card_of_injective f hf_inj
@@ -754,9 +759,9 @@ theorem relIndex_pullback_from_psl {k : Type*} [Field k]
   intro π H'
   refine ⟨inf_le_right, ?_⟩
   let πH : H →* H.map π :=
-    { toFun := fun x ↦ ⟨π x.1, Subgroup.mem_map_of_mem _ x.2⟩
+    { toFun := fun x ↦ ⟨π x.val, Subgroup.mem_map_of_mem _ x.property⟩
       map_one' := by apply Subtype.ext; exact map_one π
-      map_mul' := fun a b ↦ by apply Subtype.ext; exact map_mul π a.1 b.1 }
+      map_mul' := fun a b ↦ by apply Subtype.ext; exact map_mul π a.val b.val }
   have hsurj : Function.Surjective πH := by
     rintro ⟨y, x, hx, rfl⟩
     exact ⟨⟨x, hx⟩, rfl⟩

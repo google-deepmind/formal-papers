@@ -2,6 +2,7 @@ module
 
 public import PaperLib.Probability.Combinatorics.RandomPermutation.CycleCount
 
+import PaperLib.Probability.Combinatorics.RandomPermutation.PoissonDomination
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Normed.Group.Tannery
 import Mathlib.NumberTheory.Harmonic.Bounds
@@ -21,6 +22,11 @@ recurrence and factorial decay method of Arratia and Tavaré (1992).
 - `Equiv.Perm.tendsto_avoidCyclesProb`: limit $\lim_{n \to \infty} a_k(n) = \exp(-H_k)$.
 - `Equiv.Perm.abs_exp_harmonic_mul_avoidCyclesProb_sub_one_le`: quantitative factorial rate
   $|e^{H_k} a_k(n) - 1| \le 6 / \lfloor (n - 1) / k \rfloor!$.
+
+## References
+
+* Vered Paslev, Wasim Huleihel, *Testing Dependency of Unlabeled Databases*, arXiv:2311.05874
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -31,10 +37,6 @@ open scoped ENNReal Finset Topology
 namespace Equiv.Perm
 
 section AvoidCyclesConvergence
-
-private lemma measurable_of_finite_singleton {α β : Type*} [Finite α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] [MeasurableSpace β] (f : α → β) : Measurable f :=
-  fun s _ ↦ (_root_.Set.toFinite (f ⁻¹' s)).measurableSet
 
 private lemma summable_measureReal_singleton {α : Type*} [MeasurableSpace α] [Countable α]
     [MeasurableSingletonClass α] (μ : Measure α) [IsFiniteMeasure μ] :
@@ -60,64 +62,26 @@ private lemma tsum_measureReal_singleton_eq_one {α : Type*} [MeasurableSpace α
     ENNReal.tsum_toReal_eq (fun x ↦ measure_ne_top μ {x})] at hreal
   simpa [measureReal_def] using hreal.symm
 
-private noncomputable def avoidCycLaw (n k : ℕ) [MeasurableSpace (Perm (Fin n))] :
-    Measure (Fin k → ℕ) :=
-  (uniformMeasure (Fin n)).map (fun σ (i : Fin k) ↦ σ.cycleCount (i.1 + 1))
-
-private noncomputable def avoidPoisLaw (k : ℕ) : Measure (Fin k → ℕ) :=
-  Measure.pi fun i : Fin k ↦
-    ProbabilityTheory.poissonMeasure ⟨((i.1 : ℝ) + 1)⁻¹, by positivity⟩
-
-private lemma isProbabilityMeasure_avoidCycLaw (n k : ℕ) [MeasurableSpace (Perm (Fin n))]
-    [MeasurableSingletonClass (Perm (Fin n))] : IsProbabilityMeasure (avoidCycLaw n k) :=
-  (Measure.isProbabilityMeasure_map_iff
-    (measurable_of_finite_singleton _).aemeasurable).mpr inferInstance
-
-private lemma isProbabilityMeasure_avoidPoisLaw (k : ℕ) :
-    IsProbabilityMeasure (avoidPoisLaw k) := by
-  dsimp only [avoidPoisLaw]
-  have _ : ∀ i : Fin k, IsProbabilityMeasure
-      (ProbabilityTheory.poissonMeasure ⟨((i.1 : ℝ) + 1)⁻¹, by positivity⟩) :=
-    fun i ↦ ProbabilityTheory.instIsProbabilityMeasureNatPoissonMeasure
-      ⟨((i.1 : ℝ) + 1)⁻¹, by positivity⟩
-  exact Measure.pi.instIsProbabilityMeasure _
-
-private lemma avoidCycLaw_real_singleton_eq_mul (n k : ℕ) [MeasurableSpace (Perm (Fin n))]
+private lemma map_cycleVec_real_singleton_eq (n k : ℕ) [MeasurableSpace (Perm (Fin n))]
     [MeasurableSingletonClass (Perm (Fin n))] (c : Fin k → ℕ) :
-    (avoidCycLaw n k).real {c} =
-      (avoidPoisLaw k).real {c} *
-        if ∑ i : Fin k, (i.1 + 1) * c i ≤ n then
+    ((uniformMeasure (Fin n)).map (cycleVec k)).real {c} =
+      (poissonCycleMeasure k).real {c} *
+        if ∑ i : Fin k, (i.val + 1) * c i ≤ n then
           Real.exp (harmonic k : ℝ) *
-            avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k
+            avoidCyclesProb (n - ∑ i : Fin k, (i.val + 1) * c i) k
         else 0 := by
-  have hmeas : Measurable (fun σ : Perm (Fin n) ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) :=
-    measurable_of_finite_singleton _
-  have hpre :
-      (fun σ : Perm (Fin n) ↦ fun i : Fin k ↦ σ.cycleCount (i.1 + 1)) ⁻¹' {c} =
-        {σ : Perm (Fin n) | ∀ i : Fin k, σ.cycleCount (i.1 + 1) = c i} := by
-    ext σ; simp [funext_iff]
-  have hcyc : (avoidCycLaw n k).real {c} =
-      if ∑ i : Fin k, (i.1 + 1) * c i ≤ n then
-        (∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
-          avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k
-      else 0 := by
-    rw [avoidCycLaw, measureReal_def, Measure.map_apply hmeas (measurableSet_singleton c),
-      hpre, ← measureReal_def, uniformMeasure_real_cycleCount_fin_eq]
-  have hpois : (avoidPoisLaw k).real {c} =
-      Real.exp (-(harmonic k : ℝ)) *
-        ∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹ :=
-    poissonCycleProduct_real_singleton k c
-  rw [hcyc, hpois]
+  have hpre : cycleVec k ⁻¹' {c} = {σ : Perm (Fin n) | cycleVec k σ = c} := rfl
+  rw [measureReal_def, Measure.map_apply (measurable_of_countable _) (measurableSet_singleton c),
+    hpre, ← measureReal_def]
   split_ifs with hS
-  · calc
-      (∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
-          avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k
-          = (Real.exp (-(harmonic k : ℝ)) * Real.exp (harmonic k : ℝ)) *
-              ((∏ i : Fin k, ((((i.1 : ℝ) + 1) ^ c i) * ((c i).factorial : ℝ))⁻¹) *
-                avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k) := by
-            rw [← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
-      _ = _ := by ring
-  · rw [mul_zero]
+  · rw [uniformMeasure_real_cycleVec_eq_of_le (Fin n) (by rwa [Fintype.card_fin]),
+      Fintype.card_fin, avoidCyclesProb, poissonCycleMeasure_real_singleton]
+    have hexp : Real.exp (-(harmonic k : ℝ)) * Real.exp (harmonic k : ℝ) = 1 := by
+      rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+    linear_combination (∏ j : Fin k, 1 / ((j.val + 1 : ℝ) ^ c j * ((c j).factorial : ℝ))) *
+      noShortCyclesProb k (n - ∑ j : Fin k, (j.val + 1) * c j) * hexp.symm
+  · rw [uniformMeasure_real_cycleVec_eq_zero_of_lt (Fin n) (by rw [Fintype.card_fin]; omega),
+      mul_zero]
 
 /-- For $k < m \le 2 k + 1$, the short-cycle avoidance probability equals $1 / m$. -/
 theorem avoidCyclesProb_eq_inv_of_le_two_mul_add_one {m k : ℕ} (hk : k < m)
@@ -476,30 +440,29 @@ $\exp(-H_k)$. -/
 theorem tendsto_avoidCyclesProb (k : ℕ) :
     Tendsto (fun n ↦ avoidCyclesProb n k) atTop (𝓝 (Real.exp (-(harmonic k : ℝ)))) := by
   obtain ⟨L, hL⟩ := exists_tendsto_avoidCyclesProb k
-  have _ : IsProbabilityMeasure (avoidPoisLaw k) := isProbabilityMeasure_avoidPoisLaw k
   let f : ℕ → (Fin k → ℕ) → ℝ := fun n c ↦
     let _ : MeasurableSpace (Perm (Fin n)) := ⊤
     have _ : MeasurableSingletonClass (Perm (Fin n)) := ⟨fun _ ↦ trivial⟩
-    (avoidCycLaw n k).real {c}
+    ((uniformMeasure (Fin n)).map (cycleVec k)).real {c}
   let g : (Fin k → ℕ) → ℝ := fun c ↦
-    (avoidPoisLaw k).real {c} * (Real.exp (harmonic k : ℝ) * L)
+    (poissonCycleMeasure k).real {c} * (Real.exp (harmonic k : ℝ) * L)
   let bound : (Fin k → ℕ) → ℝ := fun c ↦
-    Real.exp (harmonic k : ℝ) * (avoidPoisLaw k).real {c}
+    Real.exp (harmonic k : ℝ) * (poissonCycleMeasure k).real {c}
   have hbound_sum : Summable bound :=
-    (summable_measureReal_singleton (avoidPoisLaw k)).mul_left _
+    (summable_measureReal_singleton (poissonCycleMeasure k)).mul_left _
   have hlim : ∀ c : Fin k → ℕ, Tendsto (fun n ↦ f n c) atTop (𝓝 (g c)) := by
     intro c
-    set S₀ := ∑ i : Fin k, (i.1 + 1) * c i
+    set S₀ := ∑ i : Fin k, (i.val + 1) * c i
     have hshift : Tendsto (fun n ↦ n - S₀) atTop atTop :=
       tendsto_atTop_atTop.mpr fun M ↦ ⟨M + S₀, fun n hn ↦ by omega⟩
     have h_ev : ∀ᶠ n in atTop,
-        f n c = (avoidPoisLaw k).real {c} *
+        f n c = (poissonCycleMeasure k).real {c} *
           (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - S₀) k) := by
       refine eventually_atTop.mpr ⟨S₀, fun n hn ↦ ?_⟩
       dsimp only [f]
       let _ : MeasurableSpace (Perm (Fin n)) := ⊤
       have _ : MeasurableSingletonClass (Perm (Fin n)) := ⟨fun _ ↦ trivial⟩
-      rw [avoidCycLaw_real_singleton_eq_mul, ite_eq_left_iff.mpr (fun h ↦ absurd hn h)]
+      rw [map_cycleVec_real_singleton_eq, ite_eq_left_iff.mpr (fun h ↦ absurd hn h)]
     refine Tendsto.congr' (EventuallyEq.symm h_ev) ?_
     exact ((hL.comp hshift).const_mul _).const_mul _
   have hdom : ∀ c : Fin k → ℕ, ∀ n : ℕ, ‖f n c‖ ≤ bound c := by
@@ -507,15 +470,15 @@ theorem tendsto_avoidCyclesProb (k : ℕ) :
     dsimp only [f, bound]
     let _ : MeasurableSpace (Perm (Fin n)) := ⊤
     have _ : MeasurableSingletonClass (Perm (Fin n)) := ⟨fun _ ↦ trivial⟩
-    rw [Real.norm_of_nonneg measureReal_nonneg, avoidCycLaw_real_singleton_eq_mul]
+    rw [Real.norm_of_nonneg measureReal_nonneg, map_cycleVec_real_singleton_eq]
     split_ifs with hS
     · calc
-        (avoidPoisLaw k).real {c} *
-            (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - ∑ i : Fin k, (i.1 + 1) * c i) k)
-            ≤ (avoidPoisLaw k).real {c} * (Real.exp (harmonic k : ℝ) * 1) := by
+        (poissonCycleMeasure k).real {c} *
+            (Real.exp (harmonic k : ℝ) * avoidCyclesProb (n - ∑ i : Fin k, (i.val + 1) * c i) k)
+            ≤ (poissonCycleMeasure k).real {c} * (Real.exp (harmonic k : ℝ) * 1) := by
               refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
               exact mul_le_mul_of_nonneg_left (avoidCyclesProb_le_one _ _) (Real.exp_pos _).le
-        _ = Real.exp (harmonic k : ℝ) * (avoidPoisLaw k).real {c} := by ring
+        _ = Real.exp (harmonic k : ℝ) * (poissonCycleMeasure k).real {c} := by ring
     · rw [mul_zero]
       exact mul_nonneg (Real.exp_pos _).le measureReal_nonneg
   have htsum := tendsto_tsum_of_dominated_convergence hbound_sum hlim
@@ -525,12 +488,14 @@ theorem tendsto_avoidCyclesProb (k : ℕ) :
     dsimp only [f]
     let _ : MeasurableSpace (Perm (Fin n)) := ⊤
     have _ : MeasurableSingletonClass (Perm (Fin n)) := ⟨fun _ ↦ trivial⟩
-    have _ : IsProbabilityMeasure (avoidCycLaw n k) := isProbabilityMeasure_avoidCycLaw n k
-    exact tsum_measureReal_singleton_eq_one (avoidCycLaw n k)
+    have _ : IsProbabilityMeasure ((uniformMeasure (Fin n)).map (cycleVec k)) :=
+      (Measure.isProbabilityMeasure_map_iff (measurable_of_countable _).aemeasurable).mpr
+        inferInstance
+    exact tsum_measureReal_singleton_eq_one ((uniformMeasure (Fin n)).map (cycleVec k))
   rw [h1] at htsum
   have hsum_g : ∑' c : Fin k → ℕ, g c = Real.exp (harmonic k : ℝ) * L := by
     dsimp only [g]
-    rw [tsum_mul_right, tsum_measureReal_singleton_eq_one (avoidPoisLaw k), one_mul]
+    rw [tsum_mul_right, tsum_measureReal_singleton_eq_one (poissonCycleMeasure k), one_mul]
   rw [hsum_g] at htsum
   have hL_eq : Real.exp (harmonic k : ℝ) * L = 1 :=
     tendsto_nhds_unique htsum tendsto_const_nhds

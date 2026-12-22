@@ -4,7 +4,11 @@ public import PaperLib.Algebra.Superalgebra.Defs
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 
-import TauCeti.Algebra.Homology.DG.Algebra.Parity
+import TauCeti.Algebra.Group.Action.SemiconjBy
+import TauCeti.RingTheory.GradedAlgebra.Coarsen
+import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Basic
+import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
+import TauCeti.RingTheory.GradedAlgebra.Supercommutativity.Generators
 
 /-!
 # Supercommutators, Endomorphism Lie Superalgebras, and Superderivations
@@ -39,6 +43,11 @@ differential graded algebras, and explicit non-vacuity witnesses.
   `Superalgebra.supercommutator_oddNilpotentProdMap_prodComm_ne_zero`,
   `Superalgebra.not_isSuperderivation_id_purelyEvenGrading`:
   nontrivial witnesses for odd endomorphism supercommutators and non-superderivations.
+
+## References
+
+* Z. Araghi Rostami, P. Niroomand, *On the Schur multipliers of Lie superalgebras of maximal
+  class*, arXiv:2309.05415 (2023) (source licensed under CC0 1.0).
 -/
 
 @[expose] public section
@@ -205,10 +214,10 @@ theorem supercommutator_mem {A σ : Type*} [Ring A] [SetLike σ A] [AddSubgroupC
 `d₂` is homogeneous of degree `d₁ + d₂`. -/
 theorem isHomogeneous_supercommutator {R M σ : Type*} [Semiring R] [AddCommGroup M] [Module R M]
     [SetLike σ M] [AddSubgroupClass σ M] {ℳ : ZMod 2 → σ} {d₁ d₂ : ZMod 2} {D₁ D₂ : M →ₗ[R] M}
-    (hD₁ : TauCeti.LinearMap.IsHomogeneous D₁ ℳ ℳ d₁)
-    (hD₂ : TauCeti.LinearMap.IsHomogeneous D₂ ℳ ℳ d₂) :
-    TauCeti.LinearMap.IsHomogeneous (supercommutator d₁ d₂ D₁ D₂) ℳ ℳ (d₁ + d₂) := by
-  rw [TauCeti.LinearMap.isHomogeneous_def]
+    (hD₁ : LinearMap.IsHomogeneous D₁ ℳ ℳ d₁)
+    (hD₂ : LinearMap.IsHomogeneous D₂ ℳ ℳ d₂) :
+    LinearMap.IsHomogeneous (supercommutator d₁ d₂ D₁ D₂) ℳ ℳ (d₁ + d₂) := by
+  rw [LinearMap.isHomogeneous_def]
   intro i x hx
   rw [supercommutator_linearMap_apply, koszulSign_smul_eq_ite]
   have h12 : D₁ (D₂ x) ∈ ℳ (i + (d₁ + d₂)) := by
@@ -244,7 +253,7 @@ theorem isSuperderivation_zero {R A : Type*} [Semiring R] [Ring A] [Module R A]
     (𝒜 : ZMod 2 → Submodule R A) (d : ZMod 2) :
     IsSuperderivation 𝒜 d (0 : A →ₗ[R] A) := by
   rw [isSuperderivation_iff]
-  exact ⟨TauCeti.LinearMap.isHomogeneous_zero 𝒜 𝒜 d, fun _ _ _ _ ↦ by simp⟩
+  exact ⟨LinearMap.isHomogeneous_zero 𝒜 𝒜 d, fun _ _ _ _ ↦ by simp⟩
 
 /-- Sum of two superderivations of the same parity `d : ZMod 2`. -/
 theorem IsSuperderivation.add {R A : Type*} [Semiring R] [Ring A] [Module R A]
@@ -305,8 +314,8 @@ homogeneous linear endomorphisms. -/
 theorem superderivationSubmodule_le_homogeneousSubmodule {R A : Type*} [CommSemiring R] [Ring A]
     [Module R A] [IsScalarTower R A A] [SMulCommClass R A A]
     (𝒜 : ZMod 2 → Submodule R A) (d : ZMod 2) :
-    superderivationSubmodule 𝒜 d ≤ TauCeti.LinearMap.homogeneousSubmodule 𝒜 𝒜 d :=
-  fun _ hD ↦ TauCeti.LinearMap.mem_homogeneousSubmodule.mpr hD.isHomogeneous
+    superderivationSubmodule 𝒜 d ≤ LinearMap.homogeneousSubmodule 𝒜 𝒜 d :=
+  fun _ hD ↦ LinearMap.mem_homogeneousSubmodule.mpr hD.isHomogeneous
 
 /-- Every superderivation on a graded ring with `1 ∈ 𝒜 0` annihilates `1`. -/
 theorem IsSuperderivation.map_one {R A : Type*} [Semiring R] [Ring A] [Module R A]
@@ -393,7 +402,7 @@ theorem isSuperderivation_innerSuperderivation {R A : Type*} [CommRing R] [Ring 
     {d : ZMod 2} {x : A} (hx : x ∈ 𝒜 d) :
     IsSuperderivation 𝒜 d (innerSuperderivation 𝒜 d x) := by
   rw [isSuperderivation_iff]
-  refine ⟨TauCeti.LinearMap.isHomogeneous_def.mpr fun j b hb ↦ ?_, fun i a ha b ↦ ?_⟩
+  refine ⟨LinearMap.isHomogeneous_def.mpr fun j b hb ↦ ?_, fun i a ha b ↦ ?_⟩
   · rw [innerSuperderivation_apply_of_mem 𝒜 d x hb, add_comm j d]
     exact supercommutator_mem hx hb
   · have hhom : ∀ (j : ZMod 2) {c : A}, c ∈ 𝒜 j →
@@ -460,7 +469,7 @@ becomes an odd superderivation of parity `1` under `TauCeti.parityGrading ℬ`. 
 theorem isSuperderivation_parityGrading_of_isHomogeneous_of_leibniz
     {R B : Type*} [Semiring R] [Ring B] [Module R B]
     {ℬ : ℤ → Submodule R B} {q : ℤ} {d : B →ₗ[R] B}
-    (hd : TauCeti.LinearMap.IsHomogeneous d ℬ ℬ q) (hq : (q : ZMod 2) = 1)
+    (hd : LinearMap.IsHomogeneous d ℬ ℬ q) (hq : (q : ZMod 2) = 1)
     (hl : ∀ ⦃p : ℤ⦄ ⦃a : B⦄, a ∈ ℬ p → ∀ b : B,
       d (a * b) = d a * b + p.negOnePow • (a * d b)) :
     IsSuperderivation (TauCeti.parityGrading ℬ) 1 d := by
@@ -483,7 +492,7 @@ theorem isSuperderivation_parityGrading_of_map_mem_sub_one
     IsSuperderivation (TauCeti.parityGrading ℬ) 1 d :=
   isSuperderivation_parityGrading_of_isHomogeneous_of_leibniz
     (q := -1)
-    (TauCeti.LinearMap.isHomogeneous_def.mpr fun p a ha ↦ by
+    (LinearMap.isHomogeneous_def.mpr fun p a ha ↦ by
       simpa only [← sub_eq_add_neg] using hd ha)
     (by decide)
     hl
@@ -497,7 +506,7 @@ theorem isSuperderivation_parityGrading_of_isNonUnitalDGAlgebra
     (h : TauCeti.IsNonUnitalDGAlgebra ℬ d) :
     IsSuperderivation (TauCeti.parityGrading ℬ) 1 d :=
   isSuperderivation_parityGrading_of_isHomogeneous_of_leibniz
-    (TauCeti.LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ h.map_mem ha) Int.cast_one
+    (LinearMap.isHomogeneous_def.mpr fun _ _ ha ↦ h.map_mem ha) Int.cast_one
     fun _ _ ha ↦ h.leibniz ha
 
 /-- Parity coarsening sends the differential of a unital `ℤ`-graded `TauCeti.IsDGAlgebra` to an
@@ -553,9 +562,9 @@ theorem oddNilpotentProdMap_def (R : Type*) [Semiring R] :
 
 /-- `oddNilpotentProdMap R` is homogeneous of odd degree `1` on `(R × R, prodGrading R R R)`. -/
 theorem isHomogeneous_one_oddNilpotentProdMap (R : Type*) [Semiring R] :
-    TauCeti.LinearMap.IsHomogeneous (oddNilpotentProdMap R)
+    LinearMap.IsHomogeneous (oddNilpotentProdMap R)
       (prodGrading R R R) (prodGrading R R R) 1 := by
-  rw [TauCeti.LinearMap.isHomogeneous_def]
+  rw [LinearMap.isHomogeneous_def]
   intro i x hx
   rcases eq_zero_or_eq_one i with rfl | rfl
   · simp_all

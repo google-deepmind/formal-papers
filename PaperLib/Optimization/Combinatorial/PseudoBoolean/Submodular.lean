@@ -80,6 +80,8 @@ submodular NNS reduction of binary polynomial optimization (BPO).
   Cambridge University Press, 2011, `doi:10.1017/cbo9780511852008`.
 - Satoru Fujishige, *Submodular Functions and Optimization*, 2nd ed., Annals of Discrete
   Mathematics, vol. 58, Elsevier, 2005, `doi:10.1016/s0167-5060(05)x8001-3`.
+* Liding Xu, Leo Liberti, *Relaxations for binary polynomial optimization via signed
+  certificates*, arXiv:2405.13447 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

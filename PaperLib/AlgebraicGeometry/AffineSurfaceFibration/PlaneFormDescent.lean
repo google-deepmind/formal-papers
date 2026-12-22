@@ -110,10 +110,9 @@ private lemma transportedGal_smul (e : L ⊗[K] B ≃ₐ[L] MvPolynomial (Fin 2)
 /-- The `1`-cocycle `c(g) = ψ_g ∘ (coeffMap g)⁻¹ ∈ Aut_L(L[X_0, X_1])` attached to `e`. -/
 private noncomputable def formCocycle (e : L ⊗[K] B ≃ₐ[L] MvPolynomial (Fin 2) L)
     (g : L ≃ₐ[K] L) : PlaneAut L :=
-  { toRingEquiv := (coeffMap g).symm.trans (transportedGal e g).toRingEquiv
-    commutes' := fun a ↦ by
-      change transportedGal e g ((coeffMap g).symm (C a)) = C a
-      rw [coeffMap_symm_C, transportedGal_C, AlgEquiv.apply_symm_apply] }
+  AlgEquiv.ofCommutes ((coeffMap g).symm.trans (transportedGal e g).toRingEquiv) fun a ↦ by
+    change transportedGal e g ((coeffMap g).symm (C a)) = C a
+    rw [coeffMap_symm_C, transportedGal_C, AlgEquiv.apply_symm_apply]
 
 private lemma formCocycle_apply (e : L ⊗[K] B ≃ₐ[L] MvPolynomial (Fin 2) L)
     (g : L ≃ₐ[K] L) (p : MvPolynomial (Fin 2) L) :
@@ -310,7 +309,7 @@ private lemma exists_fixed_mem_ne_zero [FiniteDimensional K L] [IsGalois K L]
         rfl
       have hfix : ∀ g : L ≃ₐ[K] L,
           transportedGal e g (w : StableSubmod e V hV).val = (w : StableSubmod e V hV).val :=
-        fun g ↦ congrArg StableSubmod.val (w.2 g)
+        fun g ↦ congrArg StableSubmod.val (w.property g)
       rw [heq, map_smul, hno _ (w : StableSubmod e V hV).mem hfix, smul_zero]
     | add x y hx hy =>
       have hadd : (eqv (x + y)).val = (eqv x).val + (eqv y).val := by
@@ -481,8 +480,8 @@ private lemma descent_of_affine_cocycle [CharZero K] [FiniteDimensional K L] [Is
     simp at this
   have hex_nz : ∃ p₀ ∈ V, ψ p₀ ≠ 0 := by
     rcases ha0_ne with h00 | h01
-    · exact ⟨X 1, hX1_mem, by simp [ψ, coeff_X, h01_ne.symm, h00]⟩
-    · exact ⟨X 0, hX0_mem, by simp [ψ, coeff_X, h01_ne, h01]⟩
+    · exact ⟨X 1, hX1_mem, by simp [ψ, coeff_X, h01_ne, h00]⟩
+    · exact ⟨X 0, hX0_mem, by simp [ψ, coeff_X, h01_ne.symm, h01]⟩
   obtain ⟨p₀, hp₀V, hp₀nz⟩ := hex_nz
   obtain ⟨v, hvV, hvfix, hvψ⟩ := exists_fixed_mem_ne_zero e V hV_stable ψ hp₀V hp₀nz
   set a₁₀ : L := v.coeff (Finsupp.single 0 1)
@@ -594,11 +593,7 @@ private lemma descent_of_jonquieres_cocycle [CharZero K] [FiniteDimensional K L]
   have hb_ne : b ≠ 0 := by
     intro hb0
     rw [hy_eq, hb0, C_0, zero_mul, zero_add] at hyb
-    have h01 : (0 : Fin 2 →₀ ℕ) ≠ Finsupp.single (1 : Fin 2) 1 := by
-      intro h
-      have := Finsupp.ext_iff.mp h 1
-      simp at this
-    exact hyb (by simp [coeff_C, h01])
+    exact hyb (by simp [coeff_C])
   -- Step 2: Uniform degree bound `D` on the `P_g` polynomials appearing in `formCocycle e g (X 0)`.
   choose a_g b_g c_g P_g hP0 hP1 using fun g : L ≃ₐ[K] L ↦
     (mem_jonquieresSubgroup_iff _).mp (hJ g)
@@ -642,7 +637,7 @@ private lemma descent_of_jonquieres_cocycle [CharZero K] [FiniteDimensional K L]
         calc (linP ^ (i : ℕ)).natDegree ≤ (i : ℕ) * linP.natDegree := Polynomial.natDegree_pow_le
           _ ≤ (i : ℕ) * 1 := Nat.mul_le_mul_left _ hlin_deg
           _ = (i : ℕ) := mul_one _
-          _ ≤ D := Nat.lt_succ_iff.mp i.2
+          _ ≤ D := Nat.lt_succ_iff.mp i.isLt
     · rw [map_zero]; exact W.zero_mem
     · intro x₁ x₂ _ _ hx₁ hx₂; rw [map_add]; exact W.add_mem hx₁ hx₂
     · intro r x _ hx; rw [transportedGal_smul]; exact W.smul_mem _ hx
@@ -675,7 +670,7 @@ private lemma descent_of_jonquieres_cocycle [CharZero K] [FiniteDimensional K L]
       | monomial k r =>
         rw [Polynomial.aeval_monomial, algebraMap_eq, lcoeff_apply, coeff_C_mul,
           X_pow_eq_monomial, coeff_monomial]
-        have hne : Finsupp.single (1 : Fin 2) k ≠ Finsupp.single (0 : Fin 2) 1 := by
+        have hne : Finsupp.single (0 : Fin 2) 1 ≠ Finsupp.single (1 : Fin 2) k := by
           intro h
           have := Finsupp.ext_iff.mp h 0
           simp at this
@@ -834,7 +829,7 @@ public theorem nonempty_algEquiv_mvPolynomial_fin_two_of_baseChange_algClosed
         _ = retB (ιL z) := by rw [hz]
         _ = (retB0 z : B) := hcomm z
     rw [hb_eq]
-    exact (retB0 z).2
+    exact (retB0 z).property
   -- Step 3: Collect all finitely many scalars in `L` and take the finite normal closure `M ⊆ L`.
   let S_L : Finset L :=
     (l₀.map Prod.fst ++ l₁.map Prod.fst).toFinset ∪

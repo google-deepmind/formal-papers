@@ -325,7 +325,7 @@ def dyadicAnc {n m₀ k ℓ : ℕ} (hℓ : ℓ ≤ k) (α : Fin (n - 1) → Fin 
     Fin (n - 1) → Fin (m₀ * 2 ^ ℓ) :=
   fun a ↦ ⟨(α a : ℕ) / 2 ^ (k - ℓ), by
     rw [Nat.div_lt_iff_lt_mul (by positivity)]
-    calc (α a : ℕ) < m₀ * 2 ^ k := (α a).2
+    calc (α a : ℕ) < m₀ * 2 ^ k := (α a).isLt
       _ = m₀ * 2 ^ ℓ * 2 ^ (k - ℓ) := by rw [mul_assoc, ← pow_add, Nat.add_sub_of_le hℓ]⟩
 
 /-- The `a`-th coordinate value of `dyadicAnc hℓ α` is `(α a : ℕ) / 2 ^ (k - ℓ)`. -/
@@ -361,11 +361,11 @@ theorem card_dyadicAnc_fiber_le {n m₀ k ℓ : ℕ} (hℓ : ℓ ≤ k)
       (Finset.univ.filter fun α : Fin (n - 1) → Fin (m₀ * 2 ^ k) ↦ dyadicAnc hℓ α = β) := by
     intro α₁ h₁ α₂ h₂ hψ; funext a; ext
     have hdiv : (α₁ a : ℕ) / 2 ^ (k - ℓ) = (α₂ a : ℕ) / 2 ^ (k - ℓ) := by
-      have h1 := congrArg (fun f ↦ (f a).1) (Finset.mem_filter.mp h₁).2
-      have h2 := congrArg (fun f ↦ (f a).1) (Finset.mem_filter.mp h₂).2
+      have h1 := congrArg (fun f ↦ (f a).val) (Finset.mem_filter.mp h₁).2
+      have h2 := congrArg (fun f ↦ (f a).val) (Finset.mem_filter.mp h₂).2
       simpa only [dyadicAnc_apply_val] using h1.trans h2.symm
     have hmod : (α₁ a : ℕ) % 2 ^ (k - ℓ) = (α₂ a : ℕ) % 2 ^ (k - ℓ) := by
-      simpa [ψ] using congrArg (fun f ↦ (f a).1) hψ
+      simpa [ψ] using congrArg (fun f ↦ (f a).val) hψ
     rw [← Nat.div_add_mod (α₁ a : ℕ) (2 ^ (k - ℓ)), ← Nat.div_add_mod (α₂ a : ℕ) (2 ^ (k - ℓ)),
       hdiv, hmod]
   calc (Finset.univ.filter fun α : Fin (n - 1) → Fin (m₀ * 2 ^ k) ↦ dyadicAnc hℓ α = β).card
@@ -387,8 +387,8 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
     (hEnode_nonneg : ∀ k α j, 0 ≤ Enode k α j) {vol0 : ℝ} (hvol0 : 0 ≤ vol0)
     (hvert_pair : ∀ k (α : Fin (n - 1) → Fin (m₀ * 2 ^ k)) (j : Fin (m₀ - 1)),
       vol0 * ((2 : ℝ) ^ n)⁻¹ ^ k *
-        ‖R k α ⟨j.1, by omega⟩ - R k α ⟨j.1 + 1, by omega⟩‖ ^ 2 ≤
-        (2 : ℝ) ^ (n + 1) * (Enode k α ⟨j.1, by omega⟩ + Enode k α ⟨j.1 + 1, by omega⟩))
+        ‖R k α ⟨j.val, by omega⟩ - R k α ⟨j.val + 1, by omega⟩‖ ^ 2 ≤
+        (2 : ℝ) ^ (n + 1) * (Enode k α ⟨j.val, by omega⟩ + Enode k α ⟨j.val + 1, by omega⟩))
     (hinter_pair : ∀ k (α : Fin (n - 1) → Fin (m₀ * 2 ^ (k + 1))),
       vol0 * ((2 : ℝ) ^ n)⁻¹ ^ (k + 1) *
         ‖R (k + 1) α ⟨m₀ - 1, by omega⟩ -
@@ -409,7 +409,7 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
   let jTop : Fin m₀ := ⟨m₀ - 1, by omega⟩
   let jBot : Fin m₀ := ⟨0, hm₀_pos⟩
   let bandJump : (ℓ : ℕ) → (Fin (n - 1) → Fin (m₀ * 2 ^ ℓ)) → ℝ := fun ℓ β ↦
-    ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖
+    ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖
   let interJump : (ℓ : ℕ) → (Fin (n - 1) → Fin (m₀ * 2 ^ ℓ)) → ℝ := fun ℓ β ↦
     match ℓ, β with
     | 0, _ => 0
@@ -421,20 +421,20 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
   have hvert_tele : ∀ k (α : Fin (n - 1) → Fin (m₀ * 2 ^ k)) (j : Fin m₀),
       ‖R k α j - R k α jTop‖ ≤ bandJump k α := by
     intro k α j
-    have hgen : ∀ (d : ℕ) (j : Fin m₀), m₀ - 1 - j.1 = d →
+    have hgen : ∀ (d : ℕ) (j : Fin m₀), m₀ - 1 - j.val = d →
         ‖R k α j - R k α jTop‖ ≤
-          ∑ i ∈ (Finset.univ : Finset (Fin (m₀ - 1))).filter (fun i ↦ j.1 ≤ i.1),
-            ‖R k α ⟨i.1, by omega⟩ - R k α ⟨i.1 + 1, by omega⟩‖ := by
+          ∑ i ∈ (Finset.univ : Finset (Fin (m₀ - 1))).filter (fun i ↦ j.val ≤ i.val),
+            ‖R k α ⟨i.val, by omega⟩ - R k α ⟨i.val + 1, by omega⟩‖ := by
       intro d; induction d with
       | zero =>
         intro j hd; have hj : j = jTop := by ext; dsimp [jTop]; omega
         rw [hj, sub_self, norm_zero]; exact Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
       | succ d ih =>
         intro j hd
-        let j' : Fin m₀ := ⟨j.1 + 1, by omega⟩
-        let i₀ : Fin (m₀ - 1) := ⟨j.1, by omega⟩
-        have hsplit : (Finset.univ.filter fun i : Fin (m₀ - 1) ↦ j.1 ≤ i.1) =
-            insert i₀ (Finset.univ.filter fun i : Fin (m₀ - 1) ↦ j'.1 ≤ i.1) := by
+        let j' : Fin m₀ := ⟨j.val + 1, by omega⟩
+        let i₀ : Fin (m₀ - 1) := ⟨j.val, by omega⟩
+        have hsplit : (Finset.univ.filter fun i : Fin (m₀ - 1) ↦ j.val ≤ i.val) =
+            insert i₀ (Finset.univ.filter fun i : Fin (m₀ - 1) ↦ j'.val ≤ i.val) := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
             Fin.ext_iff, i₀, j']; omega
         rw [hsplit, Finset.sum_insert (by simp [i₀, j'])]
@@ -443,7 +443,7 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
           rw [show R k α j - R k α jTop = (R k α j - R k α j') + (R k α j' - R k α jTop) by
             abel_nf]; exact norm_add_le _ _
         linarith
-    exact (hgen (m₀ - 1 - j.1) j rfl).trans
+    exact (hgen (m₀ - 1 - j.val) j rfl).trans
       (Finset.sum_le_univ_sum_of_nonneg fun _ ↦ norm_nonneg _)
   have htree_tele : ∀ k (α : Fin (n - 1) → Fin (m₀ * 2 ^ k)) (j : Fin m₀),
       ‖R k α j - R 0 (dyadicAnc (Nat.zero_le k) α) jTop‖ ≤
@@ -477,15 +477,15 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
   have hS_sq_le : ∀ ℓ (β : Fin (n - 1) → Fin (m₀ * 2 ^ ℓ)),
       (S ℓ β) ^ 2 ≤ (m₀ : ℝ) *
         ((∑ j : Fin (m₀ - 1),
-          ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖ ^ 2) + (interJump ℓ β) ^ 2) := by
+          ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖ ^ 2) + (interJump ℓ β) ^ 2) := by
     intro ℓ β
     rcases Nat.eq_or_lt_of_le hm₀ with rfl | h2m₀
     · simp [S, bandJump]
     · have hm1_pos : (0 : ℝ) < ((m₀ - 1 : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < m₀ - 1)
       have hcs1 : (bandJump ℓ β) ^ 2 ≤ ((m₀ - 1 : ℕ) : ℝ) *
-          ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖ ^ 2 := by
+          ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖ ^ 2 := by
         simpa [bandJump] using Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin (m₀ - 1)))
-          (fun _ ↦ (1 : ℝ)) (fun j ↦ ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖)
+          (fun _ ↦ (1 : ℝ)) (fun j ↦ ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖)
       have hm_sub : ((m₀ - 1 : ℕ) : ℝ) + 1 = (m₀ : ℝ) := by
         rw [Nat.cast_sub hm₀, Nat.cast_one]; ring
       have hcs2 : (S ℓ β) ^ 2 ≤ (m₀ : ℝ) *
@@ -498,7 +498,7 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
             ((m₀ - 1 : ℕ) : ℝ) := div_nonneg (sq_nonneg _) hm1_pos.le
         dsimp only [S]; linarith
       have hdiv : (bandJump ℓ β) ^ 2 / ((m₀ - 1 : ℕ) : ℝ) ≤
-          ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖ ^ 2 :=
+          ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖ ^ 2 :=
         (div_le_iff₀ hm1_pos).mpr (by linarith)
       nlinarith
   have hsum_volS : (∑ ℓ ∈ Finset.range (N + 1),
@@ -507,20 +507,20 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
         (2 : ℝ) ^ (n + 1) * (2 : ℝ) ^ (n - 1)) * E_sum := by
     have hvert_band : ∀ ℓ (β : Fin (n - 1) → Fin (m₀ * 2 ^ ℓ)),
         volBand ℓ * (∑ j : Fin (m₀ - 1),
-          ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖ ^ 2) ≤
+          ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖ ^ 2) ≤
           (2 : ℝ) ^ (n + 2) * ∑ j : Fin m₀, Enode ℓ β j := by
       intro ℓ β; rw [Finset.mul_sum]
       have h1 : (∑ j : Fin (m₀ - 1), volBand ℓ *
-            ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖ ^ 2) ≤
+            ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖ ^ 2) ≤
           (2 : ℝ) ^ (n + 1) *
-            ((∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.1, by omega⟩) +
-              (∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.1 + 1, by omega⟩)) := by
+            ((∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.val, by omega⟩) +
+              (∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.val + 1, by omega⟩)) := by
         rw [mul_add, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
         exact Finset.sum_le_sum fun j _ ↦ by
           have := hvert_pair ℓ β j; dsimp only [volBand]; linarith
-      have hf1_le : (∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.1, by omega⟩) ≤
+      have hf1_le : (∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.val, by omega⟩) ≤
           ∑ j : Fin m₀, Enode ℓ β j := by
-        let f1 : Fin (m₀ - 1) → Fin m₀ := fun j ↦ ⟨j.1, by omega⟩
+        let f1 : Fin (m₀ - 1) → Fin m₀ := fun j ↦ ⟨j.val, by omega⟩
         have hf1 : Function.Injective f1 := fun _ _ h ↦ by
           ext; simpa [f1] using congrArg Fin.val h
         calc ∑ j : Fin (m₀ - 1), Enode ℓ β (f1 j)
@@ -529,9 +529,9 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
           _ ≤ ∑ j : Fin m₀, Enode ℓ β j :=
               Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
                 fun j _ _ ↦ hEnode_nonneg ℓ β j
-      have hf2_le : (∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.1 + 1, by omega⟩) ≤
+      have hf2_le : (∑ j : Fin (m₀ - 1), Enode ℓ β ⟨j.val + 1, by omega⟩) ≤
           ∑ j : Fin m₀, Enode ℓ β j := by
-        let f2 : Fin (m₀ - 1) → Fin m₀ := fun j ↦ ⟨j.1 + 1, by omega⟩
+        let f2 : Fin (m₀ - 1) → Fin m₀ := fun j ↦ ⟨j.val + 1, by omega⟩
         have hf2 : Function.Injective f2 := fun _ _ h ↦ by
           ext; have := congrArg Fin.val h; dsimp [f2] at this; omega
         calc ∑ j : Fin (m₀ - 1), Enode ℓ β (f2 j)
@@ -613,7 +613,7 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
       nlinarith
     have hsplit_S : (∑ ℓ ∈ Finset.range (N + 1), ∑ β, volBand ℓ * (S ℓ β) ^ 2) ≤
         (m₀ : ℝ) * ((∑ ℓ ∈ Finset.range (N + 1), ∑ β, volBand ℓ *
-            ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖ ^ 2) +
+            ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖ ^ 2) +
             (∑ ℓ ∈ Finset.range (N + 1), ∑ β, volBand ℓ * (interJump ℓ β) ^ 2)) := by
       rw [mul_add, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
       refine Finset.sum_le_sum fun ℓ _ ↦ ?_
@@ -622,7 +622,7 @@ theorem dyadic_tree_weighted_sum_bound {n m₀ : ℕ} (hn : 2 ≤ n) (hm₀ : 1 
       have h1 := mul_le_mul_of_nonneg_left (hS_sq_le ℓ β) (by positivity : 0 ≤ volBand ℓ)
       linarith
     have hvert_tot : (∑ ℓ ∈ Finset.range (N + 1), ∑ β, volBand ℓ *
-          ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.1, by omega⟩ - R ℓ β ⟨j.1 + 1, by omega⟩‖ ^ 2) ≤
+          ∑ j : Fin (m₀ - 1), ‖R ℓ β ⟨j.val, by omega⟩ - R ℓ β ⟨j.val + 1, by omega⟩‖ ^ 2) ≤
         (2 : ℝ) ^ (n + 2) * E_sum := by
       calc _ ≤ ∑ ℓ ∈ Finset.range (N + 1), ∑ β, (2 : ℝ) ^ (n + 2) * ∑ j, Enode ℓ β j :=
             Finset.sum_le_sum fun ℓ _ ↦ Finset.sum_le_sum fun β _ ↦ hvert_band ℓ β

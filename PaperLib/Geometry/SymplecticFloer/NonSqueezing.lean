@@ -3,7 +3,7 @@ module
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-public import TauCeti.Geometry.Symplectic.StandardCompatible
+public import TauCeti.Geometry.Symplectic.Standard.Compatible
 
 import PaperLib.Geometry.SymplecticFloer.NonSqueezingProof
 import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -607,7 +607,7 @@ theorem exists_isSymplecticEmbeddingOn_ball_cylinder_of_le {n : ℕ} [NeZero n] 
     (symplecticBall_subset_symplecticCylinder_of_le hRr)⟩
 
 private noncomputable def diagonalSqueezeWeight (n : ℕ) (c : ℝ) (i : Fin n) : ℝ :=
-  if i.1 = 0 then c else if i.1 = 1 then c⁻¹ else 1
+  if i.val = 0 then c else if i.val = 1 then c⁻¹ else 1
 
 private lemma diagonalSqueezeWeight_ne_zero {n : ℕ} {c : ℝ} (hc : c ≠ 0) (i : Fin n) :
     diagonalSqueezeWeight n c i ≠ 0 := by
@@ -643,8 +643,8 @@ private lemma det_diagonalSqueezeFactor {n : ℕ} (hn : 2 ≤ n) {c : ℝ} (hc :
       Finset.prod_pair (by simp [i₀, i₁, Fin.ext_iff])]
     intro i _ hi
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hi
-    have h0 : i.1 ≠ 0 := fun h ↦ hi.1 (Fin.ext h)
-    have h1 : i.1 ≠ 1 := fun h ↦ hi.2 (Fin.ext h)
+    have h0 : i.val ≠ 0 := fun h ↦ hi.1 (Fin.ext h)
+    have h1 : i.val ≠ 1 := fun h ↦ hi.2 (Fin.ext h)
     simp [diagonalSqueezeWeight, h0, h1]
   rw [hprod]; simp [diagonalSqueezeWeight, i₀, i₁, mul_inv_cancel₀ hc]
 

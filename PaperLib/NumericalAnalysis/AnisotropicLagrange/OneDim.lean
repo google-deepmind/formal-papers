@@ -36,6 +36,12 @@ Reusable 1D Lagrange finite element infrastructure on `[a, b]` for degree `k : â
 * Taylor error bounds and witness: `lagrangeL2Const1D`, `lagrangeH1Const1D`,
   `l2NormSq1D_sub_lagrangeInterp1D_le`, `l2NormSq1D_deriv_sub_lagrangeInterp1D_le`,
   `l2NormSq1D_quad_sub_lagrangeInterp1D_one`, `l2NormSq1D_quad_sub_lagrangeInterp1D_one_pos`.
+
+## References
+
+* Jin Zhang, Yanhui Lv, *Finite element method for singularly perturbed problems with two
+  parameters on a Bakhvalov-type mesh in 2D*, arXiv:2011.12718 (2020) (source licensed under CC
+  BY 4.0).
 -/
 
 @[expose] public section

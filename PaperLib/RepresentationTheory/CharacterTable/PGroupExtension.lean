@@ -12,7 +12,8 @@ import Mathlib.Order.Atoms.Finite
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.GroupTheory.Perm.FinThree.Basic
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.CharacterTable.Degree
+import TauCeti.RepresentationTheory.CharacterTable.Degree.Basic
+import TauCeti.RepresentationTheory.CharacterTable.Degree.Center
 import TauCeti.RepresentationTheory.CharacterTable.Values
 
 /-!
@@ -58,6 +59,11 @@ representations across finite $p$-group quotients, all proved under standard Lea
 ## Source correspondence
 
 * I. M. Isaacs, *Character Theory of Finite Groups*, AMS Chelsea (1976), Cor. 6.27 and Thm. 6.28.
+
+## References
+
+* Antonio Beltrán, María José Felipe, Carmen Melchor, *An Arad and Fisman's theorem on products
+  of conjugacy classes revisited*, arXiv:2410.02393 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -181,7 +187,7 @@ theorem sum_character_mul_normal_eq_zero_of_not_le_ker
       apply_mem_toSubmodule := fun g {v} hv n ↦ by
         simp only [Submodule.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
           Set.mem_ofPred_eq] at hv ⊢
-        let n' : N := ⟨g⁻¹ * (n : G) * g, Subgroup.Normal.conj_mem' ‹N.Normal› (n : G) n.2 g⟩
+        let n' : N := ⟨g⁻¹ * (n : G) * g, Subgroup.Normal.conj_mem' ‹N.Normal› (n : G) n.property g⟩
         have hgn : (n : G) * g = g * (n' : G) := by simp [n', mul_assoc]
         calc
           ρ (n : G) (ρ g v) = ρ ((n : G) * g) v := by rw [map_mul, Module.End.mul_eq_comp]; rfl
@@ -221,7 +227,7 @@ theorem character_eq_zero_of_forall_mem_isConj_mul_of_not_le_ker
   let _ : Fintype N := Fintype.ofFinite N
   have hsum := ρ.sum_character_mul_normal_eq_zero_of_not_le_ker N hN x
   have hterm (n : N) : ρ.character (x * (n : G)) = ρ.character x := by
-    obtain ⟨c, hc⟩ := isConj_iff.mp (hconj (n : G) n.2); exact hc ▸ ρ.char_conj x c
+    obtain ⟨c, hc⟩ := isConj_iff.mp (hconj (n : G) n.property); exact hc ▸ ρ.char_conj x c
   simp_rw [hterm] at hsum
   rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul] at hsum
   exact (mul_eq_zero.mp hsum).resolve_left (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
@@ -363,7 +369,7 @@ private lemma eq_charTwist_of_comp_eq_of_simple
   have hscalar (h : H) : ∃ u : ℂˣ, σ₂ h = (u : ℂ) • σ₁ h := by
     let φ_lin : V →ₗ[ℂ] V := σ₁ h⁻¹ ∘ₗ σ₂ h
     have hcomm (m : M) : φ_lin ∘ₗ τ m = τ m ∘ₗ φ_lin := by
-      let m' : M := ⟨h * (m : H) * h⁻¹, Subgroup.Normal.conj_mem (m : H) m.2 h⟩
+      let m' : M := ⟨h * (m : H) * h⁻¹, Subgroup.Normal.conj_mem (m : H) m.property h⟩
       have hm₁ : σ₁ (m : H) = τ m := DFunLike.congr_fun h₁ m
       have hm₂ : σ₂ (m : H) = τ m := DFunLike.congr_fun h₂ m
       have hm'₁ : σ₁ (m' : H) = τ m' := DFunLike.congr_fun h₁ m'
@@ -477,7 +483,7 @@ private lemma pgroup_extension_aux {p : ℕ} (hp : p.Prime) :
         have hτ'_comp : τ'.comp L_M.subtype = A_M.ρ :=
           MonoidHom.ext fun l ↦ LinearMap.ext fun x ↦ by
             let l' : L_M := ⟨MulAut.conjNormal h (l : M),
-              Subgroup.mem_subgroupOf.mpr (Subgroup.Normal.conj_mem (l : H) l.2 h)⟩
+              Subgroup.mem_subgroupOf.mpr (Subgroup.Normal.conj_mem (l : H) l.property h)⟩
             have hconj_l : eL l' = MulAut.conjNormal h (eL l) := Subtype.ext rfl
             have hτ_l' : τ (l' : M) (aM x) = A_M.ρ l' (aM x) :=
               LinearMap.congr_fun (DFunLike.congr_fun hτ_comp l') (aM x)
@@ -523,14 +529,15 @@ private lemma pgroup_extension_aux {p : ℕ} (hp : p.Prime) :
       let χ : H →* ℂˣ := ((ν⁻¹) ^ k).comp (QuotientGroup.mk' M)
       let σ : Representation ℂ H A_M := σ₀.charTwist χ
       have hσ_M : σ.comp M.subtype = τ := MonoidHom.ext fun m ↦ LinearMap.ext fun x ↦ by
-        have hmk : QuotientGroup.mk' M (m : H) = 1 := (QuotientGroup.eq_one_iff (m : H)).mpr m.2
+        have hmk : QuotientGroup.mk' M (m : H) = 1 :=
+            (QuotientGroup.eq_one_iff (m : H)).mpr m.property
         change (σ₀.charTwist χ (m : H)) x = τ m x; rw [Representation.charTwist_apply]
         change ((ν⁻¹ ^ k) (QuotientGroup.mk' M (m : H)) : ℂ) • σ₀ (m : H) x = τ m x
         rw [hmk, map_one, Units.val_one, one_smul]
         exact LinearMap.congr_fun (DFunLike.congr_fun hσ₀_comp m) x
       have hσ_L : σ.comp L.subtype = A.ρ := MonoidHom.ext fun l ↦ LinearMap.ext fun x ↦ by
-        let lM : L_M := ⟨⟨(l : H), hLM l.2⟩, l.2⟩
-        exact (LinearMap.congr_fun (DFunLike.congr_fun hσ_M lM.1) x).trans
+        let lM : L_M := ⟨⟨(l : H), hLM l.property⟩, l.property⟩
+        exact (LinearMap.congr_fun (DFunLike.congr_fun hσ_M lM.val) x).trans
           (LinearMap.congr_fun (DFunLike.congr_fun hτ_comp lM) x)
       have hσ_det_pow : σ.detChar ^ r = 1 := MonoidHom.ext fun h ↦ by
         rw [show σ.detChar = χ ^ d * σ₀.detChar from Representation.detChar_charTwist χ σ₀,
@@ -730,7 +737,7 @@ theorem Group.exists_irreducibleCharacter_swap_eq_zero_perm_fin_three :
   let A₃ := alternatingGroup (Fin 3)
   have hnot_ker : ¬ A₃ ≤ (TauCeti.irreducibleRepresentation ℂ i₀).ker := fun hle ↦ by
     have : Representation.IsTrivial ((TauCeti.irreducibleRepresentation ℂ i₀).comp A₃.subtype) :=
-      ⟨fun n ↦ hle n.2⟩
+      ⟨fun n ↦ hle n.property⟩
     let ρQ := (TauCeti.irreducibleRepresentation ℂ i₀).ofQuotient A₃
     have : ρQ.IsIrreducible :=
       ((TauCeti.irreducibleRepresentation ℂ i₀).isIrreducible_ofQuotient_iff A₃).mpr inferInstance

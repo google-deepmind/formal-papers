@@ -36,6 +36,11 @@ the associated extremal partition and odd-cover invariants `bicliquePartitionNum
   `SimpleGraph.bicliquePartitionNumber_eq_completePartitePartitionNumber`,
   `SimpleGraph.bicliqueOddCoverNumber_eq_oddCoverNumber`: partition-to-odd-cover bound,
   vertex-link inequalities, vertex-count monotonicity, and the `r = 2` graph-hypergraph bridge.
+
+## References
+
+* Imre Leader, Ta Sheng Tan, *Odd Covers of Complete Graphs and Hypergraphs*, arXiv:2408.05053
+  (2024) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -767,7 +772,7 @@ lemma oddCoverNumber_def (r n : ℕ) :
 /-- Single-hyperedge complete `r`-partite tuple induced by an `r`-element finset `e`. -/
 private noncomputable def singletonParts {r n : ℕ} (e : Finset (Fin n)) (he : e.card = r) :
     Fin r → Finset (Fin n) :=
-  fun j ↦ {((Finset.equivFinOfCardEq he).symm j).1}
+  fun j ↦ {((Finset.equivFinOfCardEq he).symm j).val}
 
 private lemma pairwise_disjoint_singletonParts {r n : ℕ} (e : Finset (Fin n)) (he : e.card = r) :
     Pairwise (Function.onFun Disjoint (singletonParts e he)) := by
@@ -790,8 +795,8 @@ private lemma mem_singletonParts_edges_iff {r n : ℕ} {e f : Finset (Fin n)} (h
     exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
   · rintro rfl
     refine ⟨he, pairwise_disjoint_singletonParts f he, fun j ↦ ?_⟩
-    refine ⟨((Finset.equivFinOfCardEq he).symm j).1, Finset.mem_inter.mpr ⟨?_, ?_⟩⟩
-    · exact ((Finset.equivFinOfCardEq he).symm j).2
+    refine ⟨((Finset.equivFinOfCardEq he).symm j).val, Finset.mem_inter.mpr ⟨?_, ?_⟩⟩
+    · exact ((Finset.equivFinOfCardEq he).symm j).property
     · simp [singletonParts]
 
 /-- Every finite complete `r`-uniform hypergraph `K_n^{(r)}` admits a trivial complete-`r`-partite
@@ -802,14 +807,14 @@ theorem exists_isCompletePartitePartition_complete (r n : ℕ) :
   let edges := (complete r (Fin n)).edges
   let equiv := edges.equivFin
   refine ⟨#edges, fun idx ↦
-    singletonParts (equiv.symm idx).1 (mem_edges_complete.mp (equiv.symm idx).2),
-    fun idx _ ↦ pairwise_disjoint_singletonParts (equiv.symm idx).1
-      (mem_edges_complete.mp (equiv.symm idx).2), fun f ↦ ?_⟩
+    singletonParts (equiv.symm idx).val (mem_edges_complete.mp (equiv.symm idx).property),
+    fun idx _ ↦ pairwise_disjoint_singletonParts (equiv.symm idx).val
+      (mem_edges_complete.mp (equiv.symm idx).property), fun f ↦ ?_⟩
   by_cases hf : f ∈ edges
   · have hset :
         Finset.univ.filter (fun idx : Fin #edges ↦
-          f ∈ (completePartiteOfParts (singletonParts (equiv.symm idx).1
-            (mem_edges_complete.mp (equiv.symm idx).2))).edges) =
+          f ∈ (completePartiteOfParts (singletonParts (equiv.symm idx).val
+            (mem_edges_complete.mp (equiv.symm idx).property))).edges) =
           {equiv ⟨f, hf⟩} := by
       ext idx
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_singletonParts_edges_iff,
@@ -819,15 +824,15 @@ theorem exists_isCompletePartitePartition_complete (r n : ℕ) :
     have hf' : f ∈ (complete r (Fin n)).edges := hf
     simp only [hf', ↓reduceIte, hset, Finset.card_singleton]
   · have hnot : ∀ idx : Fin #edges,
-        f ∉ (completePartiteOfParts (singletonParts (equiv.symm idx).1
-          (mem_edges_complete.mp (equiv.symm idx).2))).edges := by
+        f ∉ (completePartiteOfParts (singletonParts (equiv.symm idx).val
+          (mem_edges_complete.mp (equiv.symm idx).property))).edges := by
       intro idx hmem
       rw [mem_singletonParts_edges_iff] at hmem
-      exact hf (hmem ▸ (equiv.symm idx).2)
+      exact hf (hmem ▸ (equiv.symm idx).property)
     have hf' : f ∉ (complete r (Fin n)).edges := hf
     have hemp : Finset.univ.filter (fun idx : Fin #edges ↦
-        f ∈ (completePartiteOfParts (singletonParts (equiv.symm idx).1
-          (mem_edges_complete.mp (equiv.symm idx).2))).edges) = ∅ :=
+        f ∈ (completePartiteOfParts (singletonParts (equiv.symm idx).val
+          (mem_edges_complete.mp (equiv.symm idx).property))).edges) = ∅ :=
       Finset.filter_eq_empty_iff.mpr fun idx _ ↦ hnot idx
     simp only [hf', ↓reduceIte, hemp, Finset.card_empty]
 

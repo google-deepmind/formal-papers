@@ -125,6 +125,12 @@ spaces):
   `SimpleGraph.four_le_chromaticNumber_unitDistGraph_euclidean`,
   `SimpleGraph.chromaticNumber_unitDistGraph_euclidean_one`,
   `SimpleGraph.chromaticNumber_unitDistGraph_dim_one_lt_dim_two`.
+
+## References
+
+* Katherine Eng, Timothy Harris, Mike Krebs, Mason Meeks, Claudia Maria Schmidt, *Four plane
+  unit vectors generate a $3$-colorable graph*, arXiv:2511.10813 (2025) (source licensed under
+  CC BY 4.0).
 -/
 
 @[expose] public section
@@ -245,15 +251,15 @@ theorem fiveWheelLikeFree_two_one_moserSpindle : moserSpindle.FiveWheelLikeFree 
     rw [mem_neighborFinset]
     simp only [W, Finset.mem_union, Finset.mem_singleton] at hxW
     rcases hxW with rfl | rfl | rfl | hxs | hxt
-    · exact hw.isNClique_left.1 (Finset.mem_insert_of_mem hcs)
+    · exact hw.isNClique_left.isClique (Finset.mem_insert_of_mem hcs)
         (Finset.mem_insert_self _ _) hne.symm
-    · exact hw.isNClique_fst_left.1 (Finset.mem_insert_of_mem hcs)
+    · exact hw.isNClique_fst_left.isClique (Finset.mem_insert_of_mem hcs)
         (Finset.mem_insert_self _ _) hne.symm
-    · exact hw.isNClique_snd_right.1 (Finset.mem_insert_of_mem hct)
+    · exact hw.isNClique_snd_right.isClique (Finset.mem_insert_of_mem hct)
         (Finset.mem_insert_self _ _) hne.symm
-    · exact hw.isNClique_left.1 (Finset.mem_insert_of_mem hcs)
+    · exact hw.isNClique_left.isClique (Finset.mem_insert_of_mem hcs)
         (Finset.mem_insert_of_mem hxs) hne.symm
-    · exact hw.isNClique_right.1 (Finset.mem_insert_of_mem hct)
+    · exact hw.isNClique_right.isClique (Finset.mem_insert_of_mem hct)
         (Finset.mem_insert_of_mem hxt) hne.symm
   have hcW : c ∈ W := by simp [W, hcs]
   have hcard5 : 5 ≤ moserSpindle.degree c := by

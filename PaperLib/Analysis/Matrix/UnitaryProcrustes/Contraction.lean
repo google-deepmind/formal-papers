@@ -78,6 +78,12 @@ sharpness witnesses in `namespace PaperLib.Matrix`:
   `PaperLib.Matrix.posSemidef_fromBlocks_iff_exists_l2_opNorm_le_one`.
 - **`Fin 2` witnesses**: `PaperLib.Matrix.contraction_trace_maximizer_unique_fin_two`,
   `PaperLib.Matrix.rank_one_contraction_trace_maximizer_nonunique_fin_two`.
+
+## References
+
+* A. Afham, Richard Kueng, Chris Ferrie, *Quantum mean states are nicer than you think: fast
+  algorithms to compute states maximizing average fidelity*, arXiv:2206.08183 (2022) (source
+  licensed under CC BY 4.0).
 -/
 
 public section
@@ -113,11 +119,11 @@ theorem l2_opNorm_unitary_conjTranspose_mul_mul_unitary_le_one_iff
   rw [← posSemidef_one_sub_conjTranspose_mul_self_iff_l2_opNorm_le_one,
     ← posSemidef_one_sub_conjTranspose_mul_self_iff_l2_opNorm_le_one]
   have hUUh : (U : Matrix m m 𝕜) * (U : Matrix m m 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   have hVhV : (V : Matrix n n 𝕜)ᴴ * (V : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
   have hVVh : (V : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.property
   have hcong : 1 - ((U : Matrix m m 𝕜)ᴴ * Ω * (V : Matrix n n 𝕜))ᴴ *
       ((U : Matrix m m 𝕜)ᴴ * Ω * (V : Matrix n n 𝕜)) =
       (V : Matrix n n 𝕜)ᴴ * (1 - Ωᴴ * Ω) * (V : Matrix n n 𝕜) := by
@@ -304,7 +310,7 @@ theorem isGreatest_re_trace_conjTranspose_mul_contractions (M : Matrix n n 𝕜)
   refine ⟨?_, ?_⟩
   · obtain ⟨U, V, σ, hσ, hM⟩ := exists_unitary_svd M
     exact ⟨((U * star V : unitaryGroup n 𝕜) : Matrix n n 𝕜),
-      l2_opNorm_le_one_of_mem_unitaryGroup (U * star V).2,
+      l2_opNorm_le_one_of_mem_unitaryGroup (U * star V).property,
       re_trace_conjTranspose_mul_eq_schattenNorm_one_of_svd hσ hM⟩
   · rintro _ ⟨Ω, hΩ, rfl⟩
     exact re_trace_conjTranspose_mul_le_schattenNorm_one_of_l2_opNorm_le_one M hΩ
@@ -377,9 +383,9 @@ theorem eq_mul_conjTranspose_of_re_trace_conjTranspose_mul_eq_schattenNorm_one_o
       hmax i (hpos i)
   have hW1 : W = 1 := eq_one_of_forall_diag_eq_one_of_l2_opNorm_le_one hW hdiag
   have hUUh : (U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp U.property
   have hVVh : (V : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.property
   calc Ω
       = ((U : Matrix n n 𝕜) * (U : Matrix n n 𝕜)ᴴ) * Ω *
           ((V : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ) := by
@@ -402,9 +408,9 @@ theorem exists_unitary_polar_factor (M : Matrix n n 𝕜) :
   have hD_psd : D.PosSemidef := posSemidef_diagonal_iff.mpr fun i ↦ RCLike.ofReal_nonneg.mpr (hσ i)
   have hDh : Dᴴ = D := hD_psd.isHermitian.eq
   have hUhU : (U : Matrix n n 𝕜)ᴴ * (U : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp U.property
   have hWhW : (W : Matrix n n 𝕜)ᴴ * (W : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp W.property
   let P : Matrix n n 𝕜 := (W : Matrix n n 𝕜) * D * (W : Matrix n n 𝕜)ᴴ
   let Q : Matrix n n 𝕜 := (U : Matrix n n 𝕜) * D * (U : Matrix n n 𝕜)ᴴ
   have hP_psd : P.PosSemidef := hD_psd.mul_mul_conjTranspose_same (W : Matrix n n 𝕜)
@@ -475,7 +481,7 @@ theorem eq_conjTranspose_polar_of_re_trace_mul_eq_schattenNorm_one_of_det_ne_zer
     rw [schattenNorm_unitary_mul]
   obtain ⟨W₁, W₂, σ, hσ, hAbs⟩ := exists_unitary_svd (CFC.abs M)
   have h1_norm : ‖(1 : Matrix n n 𝕜)‖ ≤ 1 :=
-    l2_opNorm_le_one_of_mem_unitaryGroup (1 : unitaryGroup n 𝕜).2
+    l2_opNorm_le_one_of_mem_unitaryGroup (1 : unitaryGroup n 𝕜).property
   have h1_tr : RCLike.re ((CFC.abs M)ᴴ * 1).trace = schattenNorm 1 (CFC.abs M) := by
     rw [Matrix.mul_one, (isHermitian_abs M).eq, re_trace_abs_eq_schattenNorm_one, hschatten]
   have hW12 : (1 : Matrix n n 𝕜) = (W₁ : Matrix n n 𝕜) * (W₂ : Matrix n n 𝕜)ᴴ :=
@@ -496,9 +502,9 @@ theorem eq_conjTranspose_polar_of_re_trace_mul_eq_schattenNorm_one_of_det_ne_zer
       hσ hAbs hdet_abs hΩV_norm hΩV_tr
   have hΩV_one : Ω * (V : Matrix n n 𝕜) = 1 := hΩV_eq.trans hW12.symm
   have hVVh : (V : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff.mp V.property
   have hVhV : (V : Matrix n n 𝕜)ᴴ * (V : Matrix n n 𝕜) = 1 := by
-    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+    simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
   have hΩ_eq : Ω = (V : Matrix n n 𝕜)ᴴ := by
     calc Ω = Ω * ((V : Matrix n n 𝕜) * (V : Matrix n n 𝕜)ᴴ) := by rw [hVVh, Matrix.mul_one]
       _ = (Ω * (V : Matrix n n 𝕜)) * (V : Matrix n n 𝕜)ᴴ := by rw [Matrix.mul_assoc]
@@ -739,7 +745,7 @@ theorem contraction_trace_maximizer_unique_fin_two :
     exact ⟨hres.1, hres.2.2.2⟩
   · rintro ⟨rfl, -⟩
     have hVhV : (V : Matrix (Fin 2) (Fin 2) ℂ)ᴴ * (V : Matrix (Fin 2) (Fin 2) ℂ) = 1 := by
-      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.2
+      simpa only [star_eq_conjTranspose] using mem_unitaryGroup_iff'.mp V.property
     have hV₀_coe : V₀ = (V : Matrix (Fin 2) (Fin 2) ℂ) := rfl
     rw [hV₀_coe, hM_eq, ← Matrix.mul_assoc, hVhV, Matrix.one_mul,
       re_trace_abs_eq_schattenNorm_one, hS]
@@ -801,7 +807,7 @@ theorem rank_one_contraction_trace_maximizer_nonunique_fin_two :
     rw [hS]
     simp [M, Ω₂, diagonal_conjTranspose, diagonal_mul_diagonal, trace_diagonal,
       Fin.sum_univ_two, Complex.conj_I]
-  refine ⟨by simp [M, det_diagonal], hS, hΩ₁_norm, hΩ₁_not, hΩ₁_11, U.2, hne, htr₁, htr₂,
+  refine ⟨by simp [M, det_diagonal], hS, hΩ₁_norm, hΩ₁_not, hΩ₁_11, U.property, hne, htr₁, htr₂,
     by simp⟩
 
 /-- **Singular-pivot complex block-PSD contraction witness on `Fin 2`**: for

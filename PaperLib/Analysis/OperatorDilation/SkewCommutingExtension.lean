@@ -33,6 +33,12 @@ This module generalizes Itô's simultaneous commuting unitary extension theorem 
   unitary coextension of finite families of `q`-commuting coisometries.
 * `OperatorDilation.exists_skewCommuting_unitary_extension_witness`: concrete anti-commuting
   (`q 0 1 = -1`) Pauli witness on `EuclideanSpace ℂ (Fin 2)`.
+
+## References
+
+* Sibaprasad Barik, Bappa Bisai, *A generalization of Ando's dilation, and isometric dilations
+  for a class of tuples of $q$-commuting contractions*, arXiv:2210.10617 (2022) (source licensed
+  under CC BY 4.0).
 -/
 
 public section
@@ -196,7 +202,7 @@ private noncomputable def skewShiftCore {K : Type u} [NormedAddCommGroup K]
       skewShiftInner_eq_sum V f₂.toFinsupp _ _ _ Finset.subset_union_right Finset.Subset.rfl,
       ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun _ _ ↦ (Finset.sum_add_distrib.symm.trans
-      (Finset.sum_congr rfl fun _ _ ↦ by rw [Finsupp.add_apply, map_add, inner_add_left])).symm
+      (Finset.sum_congr rfl fun _ _ ↦ by rw [add_apply, map_add, inner_add_left])).symm
   smul_left f g c := by
     change skewShiftInner V (c • f.toFinsupp) g.toFinsupp =
       starRingEnd ℂ c * skewShiftInner V f.toFinsupp g.toFinsupp
@@ -204,7 +210,7 @@ private noncomputable def skewShiftCore {K : Type u} [NormedAddCommGroup K]
       g.toFinsupp.support Finsupp.support_smul Finset.Subset.rfl]
     dsimp only [skewShiftInner]; rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun _ _ ↦ ?_; rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun _ _ ↦ by rw [Finsupp.smul_apply, map_smul, inner_smul_left]
+    exact Finset.sum_congr rfl fun _ _ ↦ by rw [smul_apply, map_smul, inner_smul_left]
 
 private noncomputable instance instSeminormedAddCommGroupSkewShiftPre {K : Type u}
     [NormedAddCommGroup K] [InnerProductSpace ℂ K] (V : K →L[ℂ] K) (hV : Isometry V) :
@@ -295,10 +301,10 @@ private noncomputable def skewShiftMapRange {K : Type u} [NormedAddCommGroup K]
   map_add' f₁ f₂ := congr_arg SkewShiftPre.ofFinsupp <| Finsupp.ext fun n ↦ by
     change skewMapFinsupp ζ A (f₁.toFinsupp + f₂.toFinsupp) n =
       skewMapFinsupp ζ A f₁.toFinsupp n + skewMapFinsupp ζ A f₂.toFinsupp n
-    simp only [skewMapFinsupp_apply, Finsupp.add_apply, map_add, smul_add]
+    simp only [skewMapFinsupp_apply, add_apply, map_add, smul_add]
   map_smul' c f := congr_arg SkewShiftPre.ofFinsupp <| Finsupp.ext fun n ↦ by
     change skewMapFinsupp ζ A (c • f.toFinsupp) n = c • skewMapFinsupp ζ A f.toFinsupp n
-    simp only [skewMapFinsupp_apply, Finsupp.smul_apply, map_smul]; rw [smul_comm]
+    simp only [skewMapFinsupp_apply, smul_apply, map_smul]; rw [smul_comm]
 
 private lemma skewShiftMapRange_norm_eq {K : Type u} [NormedAddCommGroup K] [InnerProductSpace ℂ K]
     (V : K →L[ℂ] K) (hV : Isometry V) (ζ : ℂ) (hζ : ‖ζ‖ = 1) (A : K →L[ℂ] K)

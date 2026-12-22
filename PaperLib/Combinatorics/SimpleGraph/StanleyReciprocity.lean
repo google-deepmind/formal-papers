@@ -7,10 +7,10 @@ public import PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial
 
 This module develops Stanley's compatible-pair polynomial enumeration for finite simple graphs and
 its chromatic reciprocity theorem (Stanley, 1973 / 2006 Theorem 1.2), building on
-`SimpleGraph.chromaticPolynomial` and `SimpleGraph.acyclicOrientationCount` from
+`PaperLib.Combinatorics.chromaticPolynomial` and `SimpleGraph.acyclicOrientationCount` from
 `PaperLib.Combinatorics.SimpleGraph.ChromaticPolynomial`:
 
-1. **Disjoint-sum and singleton laws for `SimpleGraph.chromaticPolynomial`**:
+1. **Disjoint-sum and singleton laws for `PaperLib.Combinatorics.chromaticPolynomial`**:
    Proves `G.chromaticPolynomial = X` on `[Unique V]` and multiplicativity
    `(G.sum H).chromaticPolynomial = G.chromaticPolynomial * H.chromaticPolynomial` under disjoint
    graph sums `G ⊕g H`.
@@ -33,7 +33,7 @@ its chromatic reciprocity theorem (Stanley, 1973 / 2006 Theorem 1.2), building o
 
 ## Main declarations
 
-- `SimpleGraph.chromaticPolynomial_of_unique`, `SimpleGraph.chromaticPolynomial_sum`
+- `SimpleGraph.chromaticPolynomial_of_unique`, `PaperLib.Combinatorics.chromaticPolynomial_sum`
 - `SimpleGraph.AcyclicOrientation.IsCompatibleMap`,
   `SimpleGraph.AcyclicOrientation.isCompatibleMap_def`,
   `SimpleGraph.AcyclicOrientation.isCompatibleMap_iff`,
@@ -48,6 +48,12 @@ its chromatic reciprocity theorem (Stanley, 1973 / 2006 Theorem 1.2), building o
   `SimpleGraph.stanleyCompatCount_top_cast`, `SimpleGraph.stanleyCompatCount_bot_sum_top`,
   `SimpleGraph.stanleyCompatCount_top_fin_three_two`,
   `SimpleGraph.stanleyCompatCount_bot_sum_top_two_three_two`
+
+## References
+
+* Mohamed Amine Boutiche, Mohamed Mechacha, Mourad Rahmani, *Recurrences for values of the
+  Hurwitz type poly-Bernoulli numbers and polynomials*, arXiv:2310.02762 (2023) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -60,14 +66,17 @@ section ChromaticSum
 
 /-- On a `Unique` vertex type, the chromatic polynomial of any simple graph is `Polynomial.X`. -/
 theorem chromaticPolynomial_of_unique {V : Type*} [Unique V] (G : SimpleGraph V) :
-    G.chromaticPolynomial = Polynomial.X := by
+    (PaperLib.Combinatorics.chromaticPolynomial G) = Polynomial.X := by
   have hbot : G = ⊥ := Subsingleton.elim G ⊥
-  rw [hbot, chromaticPolynomial_bot, Fintype.card_unique, pow_one]
+  rw [hbot, PaperLib.Combinatorics.chromaticPolynomial_bot, Fintype.card_unique, pow_one]
 
-/-- Multiplicativity of `SimpleGraph.chromaticPolynomial` under disjoint graph sums `G.sum H`. -/
-theorem chromaticPolynomial_sum {V W : Type*} [Finite V] [Finite W]
+/-- Multiplicativity of `PaperLib.Combinatorics.chromaticPolynomial` under disjoint graph sums
+`G.sum H`. -/
+theorem _root_.PaperLib.Combinatorics.chromaticPolynomial_sum {V W : Type*} [Finite V] [Finite W]
     (G : SimpleGraph V) (H : SimpleGraph W) :
-    (G.sum H).chromaticPolynomial = G.chromaticPolynomial * H.chromaticPolynomial := by
+    (PaperLib.Combinatorics.chromaticPolynomial
+      (G.sum H)) = (PaperLib.Combinatorics.chromaticPolynomial G) *
+      (PaperLib.Combinatorics.chromaticPolynomial H) := by
   symm
   refine eq_chromaticPolynomial_of_eval_natCast_natCard fun k ↦ ?_
   have heq : (G.sum H).Coloring (Fin k) ≃ G.Coloring (Fin k) × H.Coloring (Fin k) :=
@@ -164,7 +173,7 @@ theorem stanleyCompatCount_bot (V : Type*) [Fintype V] (x : ℕ) :
   have heq :
       { p : (V → Fin x) × (⊥ : SimpleGraph V).AcyclicOrientation //
           p.2.IsCompatibleMap p.1 } ≃ (V → Fin x) :=
-    { toFun := fun p ↦ p.1.1
+    { toFun := fun p ↦ p.val.1
       invFun := fun σ ↦ ⟨⟨σ, ρ₀⟩, fun _ _ h ↦ False.elim (ρ₀.adj_of_toDigraph_adj h)⟩
       left_inv := fun ⟨⟨σ, ρ⟩, _⟩ ↦ Subtype.ext (Prod.ext rfl (Subsingleton.elim ρ₀ ρ))
       right_inv := fun _ ↦ rfl }
@@ -702,7 +711,7 @@ private lemma contractAcyclicOrientationEquiv_adj_iff {V : Type*} {G : SimpleGra
       ¬ ReflTransGen ρ'.toDigraph.Adj v u ∧ ¬ ReflTransGen ρ'.toDigraph.Adj u v })
     (c₁ c₂ : Quotient (edgeSetoid s(u, v))) :
     (contractAcyclicOrientationEquiv hadj ρ').toDigraph.Adj c₁ c₂ ↔
-      c₁ ≠ c₂ ∧ ∃ a b : V, ρ'.1.toDigraph.Adj a b ∧
+      c₁ ≠ c₂ ∧ ∃ a b : V, ρ'.val.toDigraph.Adj a b ∧
         contractProj s(u, v) a = c₁ ∧ contractProj s(u, v) b = c₂ := Iff.rfl
 
 private lemma compat_contractAcyclicOrientationEquiv_iff {V : Type*} {G : SimpleGraph V}
@@ -714,12 +723,12 @@ private lemma compat_contractAcyclicOrientationEquiv_iff {V : Type*} {G : Simple
       · rfl
       · rcases Sym2.eq_iff.mp hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         exacts [hσ, hσ.symm]
-    (contractAcyclicOrientationEquiv hadj ρ').IsCompatibleMap σbar ↔ ρ'.1.IsCompatibleMap σ := by
+    (contractAcyclicOrientationEquiv hadj ρ').IsCompatibleMap σbar ↔ ρ'.val.IsCompatibleMap σ := by
   intro σbar
   constructor
   · intro h a b hab
     have hπ : contractProj s(u, v) a ≠ contractProj s(u, v) b := fun heq ↦ by
-      have hG' := ρ'.1.adj_of_toDigraph_adj hab
+      have hG' := ρ'.val.adj_of_toDigraph_adj hab
       rcases contractProj_eq_iff.mp heq with rfl | hp
       · exact hG'.ne rfl
       · exact (deleteEdges_adj.mp hG').2 (Set.mem_singleton_iff.mpr hp)
@@ -809,7 +818,7 @@ private lemma stanleyCompatCount_contractEdge_eq_sum {V : Type*} [Fintype V] [De
   rw [← hmap.sum_comp]
   have hcoe :
       ∑ σ : s, Nat.card { ρbar : Gc.AcyclicOrientation // ρbar.IsCompatibleMap (hmap σ) } =
-        ∑ σ : s, f σ.1 :=
+        ∑ σ : s, f σ.val :=
     Finset.sum_congr rfl fun ⟨σ, hσ⟩ _ ↦ by
       dsimp only [f, hmap]
       rw [Equiv.coe_fn_mk]
@@ -849,13 +858,13 @@ private lemma natCard_compat_eq_add_contractEdge {V : Type*} [Finite V] {G : Sim
   have hfwd := compatFiberDirectedEquiv hadj x σ (Or.inl ⟨rfl, rfl⟩) hσ.symm.le
   have hbwd := compatFiberDirectedEquiv hadj x σ (Or.inr ⟨rfl, rfl⟩) hσ.le
   let Compat' := { ρ' : G'.AcyclicOrientation // ρ'.IsCompatibleMap σ }
-  let P_uv : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.1.toDigraph.Adj v u
-  let P_vu : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.1.toDigraph.Adj u v
+  let P_uv : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.val.toDigraph.Adj v u
+  let P_vu : Compat' → Prop := fun ρ' ↦ ¬ ReflTransGen ρ'.val.toDigraph.Adj u v
   have hcov : ∀ ρ' : Compat', P_uv ρ' ∨ P_vu ρ' := fun ρ' ↦ by
     by_contra hnot
     dsimp only [P_uv, P_vu] at hnot
     push Not at hnot
-    exact hadj.ne (ρ'.1.isAcyclic.eq_of_reflTransGen hnot.2 hnot.1)
+    exact hadj.ne (ρ'.val.isAcyclic.eq_of_reflTransGen hnot.2 hnot.1)
   have hP_uv_eq :
       { ρ' : G'.AcyclicOrientation // ρ'.IsCompatibleMap σ ∧ ¬ ReflTransGen ρ'.toDigraph.Adj v u } ≃
         { ρ' : Compat' // P_uv ρ' } :=
@@ -880,9 +889,9 @@ private lemma natCard_compat_eq_add_contractEdge {V : Type*} [Finite V] {G : Sim
         let q := (contractAcyclicOrientationEquiv hadj).symm ρbar
         have hq : contractAcyclicOrientationEquiv hadj q = ρbar :=
           (contractAcyclicOrientationEquiv hadj).apply_symm_apply ρbar
-        have hc' : q.1.IsCompatibleMap σ :=
+        have hc' : q.val.IsCompatibleMap σ :=
           (compat_contractAcyclicOrientationEquiv_iff hadj σ hσ q).mp (hq.symm ▸ hcbar)
-        ⟨⟨q.1, hc'⟩, q.2.1, q.2.2⟩
+        ⟨⟨q.val, hc'⟩, q.property.1, q.property.2⟩
       left_inv := fun ⟨⟨ρ', _⟩, h1, h2⟩ ↦ by
         have h := congrArg Subtype.val
           ((contractAcyclicOrientationEquiv hadj).symm_apply_apply ⟨ρ', h1, h2⟩)
@@ -956,13 +965,15 @@ private lemma stanleyCompatCount_rec_aux (m : ℕ) :
     ∀ {V : Type*} [Fintype V] (G : SimpleGraph V) (x : ℕ),
       G.edgeSet.ncard = m →
       (G.stanleyCompatCount x : ℤ) =
-        (-1 : ℤ) ^ Fintype.card V * G.chromaticPolynomial.eval (-(x : ℤ)) := by
+        (-1 : ℤ) ^ Fintype.card V * (PaperLib.Combinatorics.chromaticPolynomial G).eval (-(x : ℤ))
+          := by
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     intro V _ G x hm
     by_cases hbot : G = ⊥
     · subst hbot
-      rw [stanleyCompatCount_bot, chromaticPolynomial_bot, eval_pow, eval_X, Nat.cast_pow,
+      rw [stanleyCompatCount_bot, PaperLib.Combinatorics.chromaticPolynomial_bot, eval_pow, eval_X,
+        Nat.cast_pow,
         ← mul_pow]
       simp
     · obtain ⟨u, v, hadj⟩ := ne_bot_iff_exists_adj.mp hbot
@@ -1000,7 +1011,7 @@ private lemma stanleyCompatCount_rec_aux (m : ℕ) :
 theorem stanleyCompatCount_eq_neg_one_pow_mul_eval_chromaticPolynomial {V : Type*} [Fintype V]
     (G : SimpleGraph V) (x : ℕ) :
     (G.stanleyCompatCount x : ℤ) =
-      (-1 : ℤ) ^ Fintype.card V * G.chromaticPolynomial.eval (-(x : ℤ)) :=
+      (-1 : ℤ) ^ Fintype.card V * (PaperLib.Combinatorics.chromaticPolynomial G).eval (-(x : ℤ)) :=
   stanleyCompatCount_rec_aux G.edgeSet.ncard G x rfl
 
 /-- At `x = 1`, `G.stanleyCompatCount 1` equals `G.acyclicOrientationCount`. -/
@@ -1010,7 +1021,7 @@ theorem stanleyCompatCount_one {V : Type*} (G : SimpleGraph V) :
   have heq :
       { p : (V → Fin 1) × G.AcyclicOrientation // p.2.IsCompatibleMap p.1 } ≃
         G.AcyclicOrientation :=
-    { toFun := fun p ↦ p.1.2
+    { toFun := fun p ↦ p.val.2
       invFun := fun ρ ↦ ⟨⟨fun _ ↦ 0, ρ⟩, fun _ _ _ ↦ le_rfl⟩
       left_inv := fun ⟨⟨σ, ρ⟩, _⟩ ↦
         Subtype.ext (Prod.ext (funext fun v ↦ Subsingleton.elim (0 : Fin 1) (σ v)) rfl)
@@ -1023,7 +1034,8 @@ theorem stanleyCompatCount_one {V : Type*} (G : SimpleGraph V) :
 theorem stanleyCompatCount_top (V : Type*) [Fintype V] (x : ℕ) :
     (⊤ : SimpleGraph V).stanleyCompatCount x = x.ascFactorial (Fintype.card V) := by
   refine Nat.cast_injective (R := ℤ) ?_
-  rw [stanleyCompatCount_eq_neg_one_pow_mul_eval_chromaticPolynomial, chromaticPolynomial_top]
+  rw [stanleyCompatCount_eq_neg_one_pow_mul_eval_chromaticPolynomial,
+    PaperLib.Combinatorics.chromaticPolynomial_top]
   have hneg := ascPochhammer_eval_neg_eq_descPochhammer ℤ (-(x : ℤ)) (Fintype.card V)
   rw [neg_neg] at hneg
   have hcast : ((x.ascFactorial (Fintype.card V) : ℕ) : ℤ) =

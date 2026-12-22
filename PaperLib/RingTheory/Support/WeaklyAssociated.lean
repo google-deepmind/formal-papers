@@ -1,7 +1,9 @@
 module
 
-public import PaperLib.RingTheory.Support.Basic
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
+public import Mathlib.RingTheory.Spectrum.Prime.Topology
+public import Mathlib.RingTheory.Support
 
 import Mathlib.RingTheory.Ideal.MinimalPrime.Colon
 
@@ -71,6 +73,12 @@ directly alongside Mathlib's `Submodule.IsAssociatedPrime`, `IsAssociatedPrime`,
   `Module.associatedPrimes_quotient_finiteSupport_nat_zmod_two_eq_empty`,
   `Module.associatedPrimes_ssubset_weaklyAssociatedPrimes_quotient_finiteSupport`: non-Noetherian
   separation of `associatedPrimes` and `weaklyAssociatedPrimes` over `ℕ → ZMod 2`.
+
+## References
+
+* Amartya Goswami, Danielle Kleyn, Kerry Porrill, *Some structural aspects of the ring of
+  arithmetical functions: prime ideals and beyond*, arXiv:2410.10824 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -108,7 +116,7 @@ theorem IsWeaklyAssociatedPrime.isPrime {N : Submodule R M} {I : Ideal R}
 
 /-- Elements of `N.weaklyAssociatedPrimes` are prime ideals. -/
 instance instIsPrimeElemSubmoduleWeaklyAssociatedPrimes {N : Submodule R M}
-    (I : N.weaklyAssociatedPrimes) : I.1.IsPrime := I.2.isPrime
+    (I : N.weaklyAssociatedPrimes) : I.val.IsPrime := I.property.isPrime
 
 @[simp] protected theorem not_isWeaklyAssociatedPrime_top (I : Ideal R) :
     ¬ (⊤ : Submodule R M).IsWeaklyAssociatedPrime I := by
@@ -200,8 +208,8 @@ theorem IsWeaklyAssociatedPrime.isPrime (h : IsWeaklyAssociatedPrime I M) : I.Is
   Submodule.IsWeaklyAssociatedPrime.isPrime h
 
 /-- Elements of `weaklyAssociatedPrimes R M` are prime ideals. -/
-instance instIsPrimeElemWeaklyAssociatedPrimes (I : weaklyAssociatedPrimes R M) : I.1.IsPrime :=
-  I.2.isPrime
+instance instIsPrimeElemWeaklyAssociatedPrimes (I : weaklyAssociatedPrimes R M) : I.val.IsPrime :=
+  I.property.isPrime
 
 /-- An ideal `I` is a weakly associated prime of `M` if and only if `I` is a minimal prime over the
 annihilator of the cyclic submodule `R ∙ x` for some `x : M`. -/
@@ -311,7 +319,7 @@ theorem weaklyAssociatedPrimes_eq_empty_iff_subsingleton :
 and only if `Nontrivial M`. -/
 theorem nonempty_weaklyAssociatedPrimes_iff_nontrivial :
     (weaklyAssociatedPrimes R M).Nonempty ↔ Nontrivial M := by
-  rw [Set.nonempty_iff_ne_empty, ne_eq, weaklyAssociatedPrimes_eq_empty_iff_subsingleton,
+  rw [← Set.ne_empty_iff_nonempty, ne_eq, weaklyAssociatedPrimes_eq_empty_iff_subsingleton,
     not_subsingleton_iff_nontrivial]
 
 /-- If `f : M →ₗ[R] M'` is injective, then
@@ -375,15 +383,16 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 assumption on `R`. -/
 theorem IsWeaklyAssociatedPrime.mem_support {I : Ideal R} (hI : IsWeaklyAssociatedPrime I M) :
     (⟨I, hI.isPrime⟩ : PrimeSpectrum R) ∈ Module.support R M := by
-  rw [Module.mem_support_iff_exists_colon_singleton_le]
-  obtain ⟨x, hx⟩ := hI
+  rw [Module.mem_support_iff_exists_annihilator]
+  obtain ⟨x, hx⟩ := isWeaklyAssociatedPrime_iff_exists_annihilator_span_singleton.mp hI
   exact ⟨x, hx.le⟩
 
 /-- For every weakly associated prime `I` of `M`, `zeroLocus I ⊆ Module.support R M`. -/
 theorem IsWeaklyAssociatedPrime.zeroLocus_subset_support {I : Ideal R}
     (hI : IsWeaklyAssociatedPrime I M) :
-    PrimeSpectrum.zeroLocus (I : Set R) ⊆ Module.support R M :=
-  Module.zeroLocus_subset_support_of_mem (p := ⟨I, hI.isPrime⟩) hI.mem_support
+    PrimeSpectrum.zeroLocus (I : Set R) ⊆ Module.support R M := fun _ hq ↦ by
+  rw [PrimeSpectrum.mem_zeroLocus] at hq
+  exact Module.mem_support_mono (p := ⟨I, hI.isPrime⟩) hq hI.mem_support
 
 namespace Module
 
@@ -391,8 +400,10 @@ namespace Module
 `Module.support R M` if and only if `q ≤ p.asIdeal` for some `q ∈ weaklyAssociatedPrimes R M`. -/
 theorem mem_support_iff_exists_weaklyAssociatedPrimes_le {p : PrimeSpectrum R} :
     p ∈ Module.support R M ↔ ∃ q ∈ weaklyAssociatedPrimes R M, q ≤ p.asIdeal := by
-  refine ⟨fun hp ↦ ?_, fun ⟨q, hq, hqp⟩ ↦ Module.mem_support_mono hqp hq.mem_support⟩
-  obtain ⟨x, hx⟩ := Module.mem_support_iff_exists_colon_singleton_le.mp hp
+  refine ⟨fun hp ↦ ?_,
+    fun ⟨q, hq, hqp⟩ ↦ Module.mem_support_mono (p := ⟨q, hq.isPrime⟩) hqp hq.mem_support⟩
+  obtain ⟨x, hx⟩ := Module.mem_support_iff_exists_annihilator.mp hp
+  rw [← Submodule.bot_colon'] at hx
   obtain ⟨q, hq, hqp⟩ := Ideal.exists_minimalPrimes_le hx
   exact ⟨q, ⟨x, hq⟩, hqp⟩
 
@@ -406,15 +417,14 @@ theorem support_eq_biUnion_zeroLocus_weaklyAssociatedPrimes :
     PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe, exists_prop]
 
 /-- Over an arbitrary commutative ring `R`, `Module.support R M` equals the specialization closure
-in `PrimeSpectrum R` of `{p | p.asIdeal ∈ weaklyAssociatedPrimes R M}`. -/
+`⋃ p ∈ {p | p.asIdeal ∈ weaklyAssociatedPrimes R M}, closure {p}` in `PrimeSpectrum R`. -/
 theorem support_eq_specializationClosure_weaklyAssociatedPrimes :
     Module.support R M =
-      PaperLib.TopologicalSpace.specializationClosure
-        {p : PrimeSpectrum R | p.asIdeal ∈ weaklyAssociatedPrimes R M} := by
-  rw [PrimeSpectrum.specializationClosure_eq_biUnion_zeroLocus,
-    support_eq_biUnion_zeroLocus_weaklyAssociatedPrimes]
+      ⋃ p ∈ {p : PrimeSpectrum R | p.asIdeal ∈ weaklyAssociatedPrimes R M}, closure {p} := by
+  rw [support_eq_biUnion_zeroLocus_weaklyAssociatedPrimes]
   ext q
-  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, PrimeSpectrum.mem_zeroLocus, exists_prop]
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, PrimeSpectrum.closure_singleton,
+    PrimeSpectrum.mem_zeroLocus, exists_prop]
   exact ⟨fun ⟨I, hI, hIq⟩ ↦ ⟨⟨I, hI.isPrime⟩, hI, hIq⟩, fun ⟨p, hp, hpq⟩ ↦ ⟨p.asIdeal, hp, hpq⟩⟩
 
 /-- Over an arbitrary commutative ring `R`, a point `p : PrimeSpectrum R` is minimal in
@@ -591,15 +601,15 @@ private lemma ideal_radical_eq_self_pi_zmod_two (J : Ideal (ℕ → ZMod 2)) : J
 
 private lemma indicator_subseq_mul_notMem_finiteSupport {g : ℕ → ZMod 2}
     (e : ℕ ↪ {n : ℕ | g n ≠ 0}) (v : ℕ → ℕ) (hv : Function.Injective v)
-    {f : ℕ → ZMod 2} (hf : ∀ k : ℕ, f (e (v k)).1 = 1) :
+    {f : ℕ → ZMod 2} (hf : ∀ k : ℕ, f (e (v k)).val = 1) :
     f * g ∉ Ideal.finiteSupport ℕ (ZMod 2) := by
   rw [Ideal.mem_finiteSupport_iff]
-  have hinj : Function.Injective (fun k : ℕ ↦ (e (v k)).1) :=
+  have hinj : Function.Injective (fun k : ℕ ↦ (e (v k)).val) :=
     fun _ _ h ↦ hv (e.injective (Subtype.ext h))
   refine ((Set.infinite_range_of_injective hinj).mono ?_).not_finite
   rintro _ ⟨k, rfl⟩
   rw [Set.mem_ofPred_eq, Pi.mul_apply, hf k, one_mul]
-  exact (e (v k)).2
+  exact (e (v k)).property
 
 namespace Module
 
@@ -635,8 +645,8 @@ theorem associatedPrimes_quotient_finiteSupport_nat_zmod_two_eq_empty :
     simpa using P.mul_mem_left f h1
   have hS_inf : {n : ℕ | g n ≠ 0}.Infinite := fun hfin ↦ hgI hfin
   let e : ℕ ↪ {n : ℕ | g n ≠ 0} := hS_inf.natEmbedding {n : ℕ | g n ≠ 0}
-  let E : Set ℕ := Set.range fun k : ℕ ↦ (e (2 * k)).1
-  let O : Set ℕ := Set.range fun k : ℕ ↦ (e (2 * k + 1)).1
+  let E : Set ℕ := Set.range fun k : ℕ ↦ (e (2 * k)).val
+  let O : Set ℕ := Set.range fun k : ℕ ↦ (e (2 * k + 1)).val
   let fE : ℕ → ZMod 2 := fun n ↦ if n ∈ E then 1 else 0
   let fO : ℕ → ZMod 2 := fun n ↦ if n ∈ O then 1 else 0
   have hdisj : ∀ n : ℕ, ¬ (n ∈ E ∧ n ∈ O) := by
@@ -652,11 +662,11 @@ theorem associatedPrimes_quotient_finiteSupport_nat_zmod_two_eq_empty :
   have hfE : fE ∉ P := (hmemP fE).not.mpr <|
     indicator_subseq_mul_notMem_finiteSupport e (fun k ↦ 2 * k)
       (fun _ _ h ↦ by dsimp only at h; omega)
-      (fun k ↦ by have hk : (e (2 * k)).1 ∈ E := ⟨k, rfl⟩; simp [fE, hk])
+      (fun k ↦ by have hk : (e (2 * k)).val ∈ E := ⟨k, rfl⟩; simp [fE, hk])
   have hfO : fO ∉ P := (hmemP fO).not.mpr <|
     indicator_subseq_mul_notMem_finiteSupport e (fun k ↦ 2 * k + 1)
       (fun _ _ h ↦ by dsimp only at h; omega)
-      (fun k ↦ by have hk : (e (2 * k + 1)).1 ∈ O := ⟨k, rfl⟩; simp [fO, hk])
+      (fun k ↦ by have hk : (e (2 * k + 1)).val ∈ O := ⟨k, rfl⟩; simp [fO, hk])
   have hprodP : fE * fO ∈ P := hmul ▸ P.zero_mem
   exact (hP.mem_or_mem hprodP).elim hfE hfO
 

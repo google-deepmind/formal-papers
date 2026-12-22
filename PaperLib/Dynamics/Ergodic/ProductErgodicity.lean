@@ -47,6 +47,11 @@ product ergodicity characterizations (Furstenberg; Einsiedler–Ward, Ch. 2):
   `MeasureTheory.ergodic_pi_shift_infinitePi_uniformBoolMeasure`,
   `MeasureTheory.not_ergodic_prod_self_not_uniformBoolMeasure`,
   `MeasureTheory.not_ergodic_pi_not_uniformBoolMeasure`.
+
+## References
+
+* Valery V. Ryzhikov, *Around Krygin-Atkinson, Shneiberg theorems, the recurrence with zero
+  integrals*, arXiv:2411.13486 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

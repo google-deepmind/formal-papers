@@ -1067,13 +1067,13 @@ $\mathbf{B}$. -/
 def fiveElemChainBMatrix : RelevantMatrix (Fin 5) where
   and := min
   or := max
-  neg x := ⟨4 - x.1, by omega⟩
+  neg x := ⟨4 - x.val, by omega⟩
   imp x y := if x = 0 then 3 else if x ≤ y then 2 else 0
   designated := {x | 2 ≤ x}
 
 lemma fiveElemChainBMatrix_def :
     fiveElemChainBMatrix =
-      { and := min, or := max, neg := fun x ↦ ⟨4 - x.1, by omega⟩,
+      { and := min, or := max, neg := fun x ↦ ⟨4 - x.val, by omega⟩,
         imp := fun x y ↦ if x = 0 then 3 else if x ≤ y then 2 else 0,
         designated := {x | 2 ≤ x} } := rfl
 
@@ -1084,7 +1084,7 @@ lemma fiveElemChainBMatrix_def :
     fiveElemChainBMatrix.or x y = max x y := rfl
 
 @[simp, grind =] theorem fiveElemChainBMatrix_neg (x : Fin 5) :
-    fiveElemChainBMatrix.neg x = ⟨4 - x.1, by omega⟩ := rfl
+    fiveElemChainBMatrix.neg x = ⟨4 - x.val, by omega⟩ := rfl
 
 @[simp, grind =] theorem fiveElemChainBMatrix_imp (x y : Fin 5) :
     fiveElemChainBMatrix.imp x y = if x = 0 then 3 else if x ≤ y then 2 else 0 := rfl

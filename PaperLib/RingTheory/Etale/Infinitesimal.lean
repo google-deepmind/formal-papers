@@ -1,11 +1,13 @@
 module
 
+public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Etale.Finite
 public import Mathlib.RingTheory.Henselian
+public import TauCeti.RingTheory.Henselian.Ideal
 
 import Mathlib.Algebra.DualNumber
+import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.RingTheory.Henselian.FiniteEtale
-import TauCeti.RingTheory.Henselian.Ideal
 import TauCeti.RingTheory.Smooth.Retract
 
 /-!
@@ -59,8 +61,7 @@ concrete `[Nontrivial]` higher-order lifting and class-separation witnesses.
   `Algebra.FiniteType.of_retract`, `Algebra.FinitePresentation.of_retract`,
   `Algebra.Unramified.of_retract`, `Algebra.Smooth.of_retract`, `Algebra.Etale.of_retract`.
 - **Locally nilpotent Henselianity and `CommAlgCat.FiniteEtale` invariance**:
-  `Ideal.henselianRing_nilradical`,
-  `Ideal.henselianRing_of_le_nilradical`, `Ideal.henselianRing_of_forall_isNilpotent`,
+  `Ideal.henselianRing_nilradical`, `Ideal.henselianRing_of_forall_isNilpotent`,
   `CommAlgCat.FiniteEtale.isEquivalence_baseChange_quotient_of_le_nilradical`,
   `CommAlgCat.FiniteEtale.isEquivalence_baseChange_quotient_of_forall_isNilpotent`,
   `CommAlgCat.FiniteEtale.isEquivalence_baseChange_quotient_nilradical`,
@@ -493,15 +494,16 @@ theorem isAdicCompleteLiftEquiv_symm_apply [FormallyEtale R A] (I : Ideal B)
     [IsAdicComplete I B] (g : A →ₐ[R] B ⧸ I) :
     (isAdicCompleteLiftEquiv I).symm g = isAdicCompleteLift I g := by rfl
 
-/-- Canonical formal `R`-algebra section `A →ₐ[R] AdicCompletion (RingHom.ker f) S` of any
-surjective `R`-algebra homomorphism `f : S →ₐ[R] A` onto a formally étale `R`-algebra `A`. -/
+/-- Canonical formal `R`-algebra section `A →ₐ[R] AdicCompletion (RingHom.ker (f : S →+* A)) S`
+of any surjective `R`-algebra homomorphism `f : S →ₐ[R] A` onto a formally étale `R`-algebra `A`. -/
 noncomputable def kerProjSection [FormallyEtale R A] (f : S →ₐ[R] A)
-    (hf : Function.Surjective f) : A →ₐ[R] AdicCompletion (RingHom.ker f) S :=
-  adicCompletionLift (RingHom.ker f) (Ideal.quotientKerAlgEquivOfSurjective hf).symm.toAlgHom
+    (hf : Function.Surjective f) : A →ₐ[R] AdicCompletion (RingHom.ker (f : S →+* A)) S :=
+  adicCompletionLift (RingHom.ker (f : S →+* A))
+    (Ideal.quotientKerAlgEquivOfSurjective hf).symm.toAlgHom
 
 theorem kerProjSection_def [FormallyEtale R A] (f : S →ₐ[R] A) (hf : Function.Surjective f) :
     kerProjSection f hf =
-      adicCompletionLift (RingHom.ker f)
+      adicCompletionLift (RingHom.ker (f : S →+* A))
         (Ideal.quotientKerAlgEquivOfSurjective hf).symm.toAlgHom := by rfl
 
 @[simp, grind =]
@@ -518,26 +520,26 @@ theorem kerProj_kerProjSection [FormallyEtale R A] (f : S →ₐ[R] A)
 
 /-- Uniqueness of the formal section `FormallyEtale.kerProjSection f hf`. -/
 theorem kerProjSection_unique [FormallyEtale R A] (f : S →ₐ[R] A)
-    (hf : Function.Surjective f) {g : A →ₐ[R] AdicCompletion (RingHom.ker f) S}
+    (hf : Function.Surjective f) {g : A →ₐ[R] AdicCompletion (RingHom.ker (f : S →+* A)) S}
     (hg : (AdicCompletion.kerProj hf).comp g = AlgHom.id R A) :
     g = kerProjSection f hf := by
   refine adicCompletionLift_unique _ (AlgHom.ext fun x ↦
     (Ideal.quotientKerAlgEquivOfSurjective hf).injective ?_)
   simpa [AdicCompletion.kerProj] using DFunLike.congr_fun hg x
 
-/-- An `R`-algebra map `g : A →ₐ[R] AdicCompletion (RingHom.ker f) S` equals
+/-- An `R`-algebra map `g : A →ₐ[R] AdicCompletion (RingHom.ker (f : S →+* A)) S` equals
 `FormallyEtale.kerProjSection f hf` if and only if `(AdicCompletion.kerProj hf).comp g = id`. -/
 theorem eq_kerProjSection_iff [FormallyEtale R A] (f : S →ₐ[R] A)
-    (hf : Function.Surjective f) {g : A →ₐ[R] AdicCompletion (RingHom.ker f) S} :
+    (hf : Function.Surjective f) {g : A →ₐ[R] AdicCompletion (RingHom.ker (f : S →+* A)) S} :
     g = kerProjSection f hf ↔ (AdicCompletion.kerProj hf).comp g = AlgHom.id R A :=
   ⟨fun h ↦ h ▸ kerProj_comp_kerProjSection f hf, kerProjSection_unique f hf⟩
 
 /-- Every surjective `R`-algebra homomorphism `f : S →ₐ[R] A` onto a formally étale `R`-algebra `A`
-admits a unique `R`-algebra section `σ : A →ₐ[R] AdicCompletion (RingHom.ker f) S` of
+admits a unique `R`-algebra section `σ : A →ₐ[R] AdicCompletion (RingHom.ker (f : S →+* A)) S` of
 `AdicCompletion.kerProj hf`. -/
 theorem existsUnique_kerProj_comp_eq_id [FormallyEtale R A] (f : S →ₐ[R] A)
     (hf : Function.Surjective f) :
-    ∃! g : A →ₐ[R] AdicCompletion (RingHom.ker f) S,
+    ∃! g : A →ₐ[R] AdicCompletion (RingHom.ker (f : S →+* A)) S,
       (AdicCompletion.kerProj hf).comp g = AlgHom.id R A :=
   ⟨kerProjSection f hf, kerProj_comp_kerProjSection f hf, fun _ hg ↦ kerProjSection_unique f hf hg⟩
 
@@ -627,11 +629,6 @@ Mathlib instance `HenselianRing R (⊥ : Ideal R)` along `(0 : Ideal R).radical`
 instance henselianRing_nilradical : HenselianRing R (nilradical R) := by
   change HenselianRing R (0 : Ideal R).radical
   rw [Submodule.zero_eq_bot]; infer_instance
-
-/-- Every locally nilpotent ideal `I ≤ nilradical R` of a commutative ring `R` defines a Henselian
-pair `(R, I)`. -/
-theorem henselianRing_of_le_nilradical {I : Ideal R} (hI : I ≤ nilradical R) : HenselianRing R I :=
-  henselianRing_of_le hI
 
 /-- Elementwise form of `Ideal.henselianRing_of_le_nilradical`: if every element of `I` is
 nilpotent in `R`, then `(R, I)` is a Henselian pair. -/

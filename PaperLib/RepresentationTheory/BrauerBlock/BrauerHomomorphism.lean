@@ -1,8 +1,12 @@
 module
 
 public import PaperLib.GroupTheory.Finite.UpperPSeries
-public import PaperLib.RepresentationTheory.BrauerBlock.DefectGroup
 public import PaperLib.RepresentationTheory.BrauerBlock.HenselianLift
+public import TauCeti.GroupTheory.Subgroup.Centralizer
+public import TauCeti.RepresentationTheory.GroupAlgebra.RelativeTrace
+public import TauCeti.RingTheory.Idempotents.Corner.Local
+import TauCeti.Algebra.MonoidAlgebra.Center
+import TauCeti.GroupTheory.PGroup.FixedPointSum
 
 /-!
 # The Brauer Homomorphism, $p$-Singular Class Ideals, and Sylow Centralizers
@@ -11,15 +15,14 @@ This module develops the modular Brauer homomorphism for arbitrary prime `p` (`[
 
 ## Main declarations
 
-- `IsPGroup.sum_eq_sum_fixed_of_charP`: orbit-sum reduction modulo `p` for finite `p`-group actions.
 - `MulAut.fixedSubgroup`, `Subgroup.conjAction`, `MonoidAlgebra.brauerRestrictAut`: fixed-point
   subgroup of a group action by automorphisms and Brauer support restriction `F[H] → F[H^R]`.
 - `MonoidAlgebra.brauerRestrict`, `MonoidAlgebra.brauerRestrictCenterAlgHom`,
   `MonoidAlgebra.brauerRestrict_trans`, `MonoidAlgebra.brauerRestrict_sup_of_le_centralizer`,
   `MonoidAlgebra.brauerRestrict_conj_smul`, `MonoidAlgebra.brauerRestrict_conj_of_mem_center`,
-  `MonoidAlgebra.brauerRestrict_eq_zero_of_mem_centralRelTrace`: subgroup Brauer support
+  `MonoidAlgebra.brauerRestrict_eq_zero_of_mem_relTraceIdeal`: subgroup Brauer support
   restriction `F[G] → F[C_G(Q)]`, bundled central algebra homomorphism, transitivity, conjugation
-  equivariance, and annihilation of relative traces not subconjugately covering `Q`.
+  equivariance, and annihilation of relative trace ideals not subconjugately covering `Q`.
 - `MonoidAlgebra.pSingularClassIdeal`,
   `MonoidAlgebra.augmentation_eq_zero_of_mem_pSingularClassIdeal`,
   `MonoidAlgebra.isNilpotent_mul_principalBlockIdempotent_of_mem_pSingularClassIdeal`: ideal of
@@ -32,101 +35,9 @@ This module develops the modular Brauer homomorphism for arbitrary prime `p` (`[
 
 @[expose] public section
 
-open scoped MonoidAlgebra MonoidAlgebra.Conj Pointwise
+open scoped MonoidAlgebra Pointwise
 
-/-! ### 1. Orbit-Sum Reduction Modulo $p$ -/
-
-section OrbitSumModP
-
-/-- For a finite `p`-group `R` acting on a finite type `α` and an `R`-invariant function
-`f : α → F` into a commutative ring of characteristic `p`, the sum of `f` over `α` equals its
-sum over the `R`-fixed points. -/
-theorem IsPGroup.sum_eq_sum_fixed_of_charP {p : ℕ} [Fact p.Prime] {F R α : Type*}
-    [CommRing F] [CharP F p] [Group R] [Finite R] [MulAction R α] [Fintype α]
-    [DecidablePred fun a : α ↦ ∀ r : R, r • a = a]
-    (hR : IsPGroup p R) {f : α → F} (hf : ∀ (r : R) (a : α), f (r • a) = f a) :
-    ∑ a : α, f a = ∑ a ∈ Finset.univ.filter (fun a : α ↦ ∀ r : R, r • a = a), f a := by
-  classical
-  have : Fintype R := Fintype.ofFinite R
-  let Ω := MulAction.orbitRel.Quotient R α
-  have : Fintype Ω := Fintype.ofFinite Ω
-  have hpart : ∑ a : α, f a =
-      ∑ ω : Ω, ∑ a ∈ Finset.univ.filter (fun a : α ↦ (⟦a⟧ : Ω) = ω), f a := by
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun a : α ↦ (⟦a⟧ : Ω))
-      (fun _ _ ↦ Finset.mem_univ _)]
-  have hfixed_part :
-      ∑ a ∈ Finset.univ.filter (fun a : α ↦ ∀ r : R, r • a = a), f a =
-      ∑ ω : Ω, ∑ a ∈ (Finset.univ.filter (fun a : α ↦ ∀ r : R, r • a = a)).filter
-        (fun a : α ↦ (⟦a⟧ : Ω) = ω), f a := by
-    rw [← Finset.sum_fiberwise_of_maps_to (g := fun a : α ↦ (⟦a⟧ : Ω))
-      (fun _ _ ↦ Finset.mem_univ _)]
-  rw [hpart, hfixed_part]
-  refine Finset.sum_congr rfl fun ω _ ↦ ?_
-  obtain ⟨a₀, rfl⟩ := Quotient.exists_rep ω
-  set S := Finset.univ.filter (fun a : α ↦ (⟦a⟧ : Ω) = ⟦a₀⟧)
-  have hmemS : ∀ a : α, a ∈ S ↔ a ∈ MulAction.orbit R a₀ := fun a ↦ by
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-    exact Quotient.eq (r := MulAction.orbitRel R α)
-  have hconst : ∀ a ∈ S, f a = f a₀ := fun a ha ↦ by
-    obtain ⟨r, rfl⟩ := (hmemS a).mp ha
-    exact hf r a₀
-  have hScard : S.card = Nat.card (MulAction.orbit R a₀) := by
-    have heq : (S : Set α) = MulAction.orbit R a₀ := Set.ext hmemS
-    rw [← heq, Nat.card_eq_fintype_card]; simp
-  have hdvd : S.card ∣ Nat.card R := by
-    rw [hScard, Nat.card_congr (MulAction.orbitEquivQuotientStabilizer R a₀)]
-    exact Subgroup.index_dvd_card (MulAction.stabilizer R a₀)
-  obtain ⟨k, hk⟩ := hR.exists_card_eq
-  rw [hk] at hdvd
-  obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow (Fact.out : p.Prime)).mp hdvd
-  by_cases hj0 : j = 0
-  · have hcard1 : S.card = 1 := by rw [hj, hj0, pow_zero]
-    have ha₀S : a₀ ∈ S := (hmemS a₀).mpr (MulAction.mem_orbit_self a₀)
-    have hS_eq : S = {a₀} := Finset.card_eq_one.mp hcard1 |>.elim fun b hb ↦ by
-      have : a₀ = b := Finset.mem_singleton.mp (hb ▸ ha₀S)
-      rwa [this]
-    have hfix_a₀ : ∀ r : R, r • a₀ = a₀ := fun r ↦ by
-      have hmem : r • a₀ ∈ S := (hmemS _).mpr ⟨r, rfl⟩
-      rwa [hS_eq, Finset.mem_singleton] at hmem
-    have hfilter_eq :
-        (Finset.univ.filter (fun a : α ↦ ∀ r : R, r • a = a)).filter
-          (fun a : α ↦ (⟦a⟧ : Ω) = ⟦a₀⟧) = S := by
-      ext a
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, S]
-      refine ⟨fun h ↦ h.2, fun ha ↦ ?_⟩
-      have ha_eq : a = a₀ := Finset.mem_singleton.mp (hS_eq ▸
-        (Finset.mem_filter.mpr ⟨Finset.mem_univ a, ha⟩ : a ∈ S))
-      exact ⟨ha_eq ▸ hfix_a₀, ha⟩
-    rw [hfilter_eq]
-  · have hpdvd : p ∣ S.card := hj ▸ dvd_pow_self p hj0
-    have hlhs : ∑ a ∈ S, f a = 0 := by
-      rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
-      obtain ⟨q, hq⟩ := hpdvd
-      rw [hq, Nat.cast_mul, CharP.cast_eq_zero F p, zero_mul, zero_mul]
-    have hrhs_empty :
-        (Finset.univ.filter (fun a : α ↦ ∀ r : R, r • a = a)).filter
-          (fun a : α ↦ (⟦a⟧ : Ω) = ⟦a₀⟧) = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
-      intro a ha
-      rw [Finset.mem_filter, Finset.mem_filter] at ha
-      have hfix_a := ha.1.2
-      have haS : a ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ a, ha.2⟩
-      obtain ⟨r, rfl⟩ := (hmemS a).mp haS
-      have hsub : S ⊆ {r • a₀} := fun b hb ↦ by
-        rw [Finset.mem_singleton]
-        obtain ⟨s, rfl⟩ := (hmemS b).mp hb
-        calc s • a₀ = (s * r⁻¹) • (r • a₀) := by rw [mul_smul, inv_smul_smul]
-          _ = r • a₀ := hfix_a (s * r⁻¹)
-      have hle : S.card ≤ 1 := Finset.card_le_card hsub
-      have hple : p ≤ S.card :=
-        Nat.le_of_dvd (by rw [hj]; exact pow_pos (Fact.out : p.Prime).pos j) hpdvd
-      have hp2 : 2 ≤ p := (Fact.out : p.Prime).two_le
-      omega
-    rw [hlhs, hrhs_empty, Finset.sum_empty]
-
-end OrbitSumModP
-
-/-! ### 2. Automorphism Fixed Subgroups and `brauerRestrictAut` -/
+/-! ### 1. Automorphism Fixed Subgroups and `brauerRestrictAut` -/
 
 namespace MulAut
 
@@ -165,7 +76,7 @@ theorem conjAction_def {G : Type*} [Group G] (Q : Subgroup G) :
 
 @[simp, grind =]
 theorem conjAction_apply {G : Type*} [Group G] (Q : Subgroup G) (q : Q) (g : G) :
-    conjAction Q q g = q.1 * g * q.1⁻¹ := rfl
+    conjAction Q q g = q.val * g * q.val⁻¹ := rfl
 
 @[simp, grind =]
 theorem fixedSubgroup_conjAction {G : Type*} [Group G] (Q : Subgroup G) :
@@ -183,17 +94,6 @@ end ConjAction
 end Subgroup
 
 namespace MonoidAlgebra
-
-private lemma augmentation_eq_sum_coeff {F G : Type*} [CommRing F] [Monoid G] [Fintype G]
-    (z : F[G]) :
-    MonoidAlgebra.augmentation F G z = ∑ g : G, z.coeff g := by
-  classical
-  induction z using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add u v hu hv => simp [hu, hv, Finset.sum_add_distrib]
-  | single g r =>
-    simp only [MonoidAlgebra.augmentation_single, MonoidAlgebra.coeff_single,
-      Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 private lemma coeff_finset_sum_apply {F G ι : Type*} [CommRing F] {s : Finset ι}
     (f : ι → F[G]) (g : G) :
@@ -227,12 +127,12 @@ noncomputable def brauerRestrictAut (F : Type*) [CommRing F] {R H : Type*} [Grou
     [Finite H] (φ : R →* MulAut H) (z : F[H]) : F[MulAut.fixedSubgroup φ] := by
   classical
   have : Fintype (MulAut.fixedSubgroup φ) := Fintype.ofFinite _
-  exact ∑ c : MulAut.fixedSubgroup φ, MonoidAlgebra.single c (z.coeff c.1)
+  exact ∑ c : MulAut.fixedSubgroup φ, MonoidAlgebra.single c (z.coeff c.val)
 
 theorem brauerRestrictAut_def (F : Type*) [CommRing F] {R H : Type*} [Group R] [Group H]
     [Finite H] (φ : R →* MulAut H) (z : F[H]) [Fintype (MulAut.fixedSubgroup φ)] :
     brauerRestrictAut F φ z =
-      ∑ c : MulAut.fixedSubgroup φ, MonoidAlgebra.single c (z.coeff c.1) := by
+      ∑ c : MulAut.fixedSubgroup φ, MonoidAlgebra.single c (z.coeff c.val) := by
   classical
   dsimp [brauerRestrictAut]
   congr!
@@ -240,12 +140,12 @@ theorem brauerRestrictAut_def (F : Type*) [CommRing F] {R H : Type*} [Group R] [
 @[simp, grind =]
 theorem brauerRestrictAut_coeff [CommRing F] [Group R] [Group H] [Finite H]
     (φ : R →* MulAut H) (z : F[H]) (c : MulAut.fixedSubgroup φ) :
-    (brauerRestrictAut F φ z).coeff c = z.coeff c.1 := by
+    (brauerRestrictAut F φ z).coeff c = z.coeff c.val := by
   classical
   have : Fintype (MulAut.fixedSubgroup φ) := Fintype.ofFinite _
   rw [brauerRestrictAut_def]
   simp only [coeff_finset_sum_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 @[simp]
 theorem brauerRestrictAut_zero [CommRing F] [Group R] [Group H] [Finite H] (φ : R →* MulAut H) :
@@ -257,14 +157,7 @@ theorem brauerRestrictAut_one [CommRing F] [Group R] [Group H] [Finite H] (φ : 
     brauerRestrictAut F φ 1 = 1 := by
   classical
   ext c
-  rw [brauerRestrictAut_coeff, MonoidAlgebra.one_def, MonoidAlgebra.one_def,
-    MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single,
-    Finsupp.single_apply, Finsupp.single_apply]
-  have hiff : (1 : H) = c.1 ↔ (1 : MulAut.fixedSubgroup φ) = c :=
-    ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
-  by_cases hc : (1 : MulAut.fixedSubgroup φ) = c
-  · simp [hiff.mpr hc, hc]
-  · simp [mt hiff.mp hc, hc]
+  simp [MonoidAlgebra.one_def, Finsupp.single_apply]
 
 @[simp]
 theorem brauerRestrictAut_add [CommRing F] [Group R] [Group H] [Finite H] (φ : R →* MulAut H)
@@ -295,8 +188,8 @@ theorem brauerRestrictAut_mem_center [CommRing F] [Group R] [Group H] [Finite H]
   | add a b ha hb => rw [add_mul, mul_add, ha, hb]
   | single c r =>
     ext d
-    have hcomm := congrArg (fun w : F[H] ↦ w.coeff d.1)
-      (Subalgebra.mem_center_iff.mp hz (MonoidAlgebra.single c.1 r))
+    have hcomm := congrArg (fun w : F[H] ↦ w.coeff d.val)
+      (Subalgebra.mem_center_iff.mp hz (MonoidAlgebra.single c.val r))
     simp only [MonoidAlgebra.coeff_single_mul_apply, MonoidAlgebra.coeff_mul_single_apply,
       brauerRestrictAut_coeff] at hcomm ⊢
     exact hcomm
@@ -315,16 +208,17 @@ theorem brauerRestrictAut_mul_of_inv {p : ℕ} [Fact p.Prime] [CommRing F] [Char
   ext c
   rw [brauerRestrictAut_coeff, coeff_mul_group_eq_sum, coeff_mul_group_eq_sum]
   have hinv : ∀ (r : R) (h : H),
-      u.coeff (r • h) * v.coeff ((r • h)⁻¹ * c.1) = u.coeff h * v.coeff (h⁻¹ * c.1) := fun r h ↦ by
-    change u.coeff (φ r h) * v.coeff ((φ r h)⁻¹ * c.1) = u.coeff h * v.coeff (h⁻¹ * c.1)
-    have h1 : (φ r h)⁻¹ * c.1 = φ r (h⁻¹ * c.1) := by
-      rw [map_mul, map_inv, c.2 r]
-    rw [hu r h, h1, hv r (h⁻¹ * c.1)]
-  rw [hR.sum_eq_sum_fixed_of_charP hinv]
+      u.coeff (r • h) * v.coeff ((r • h)⁻¹ * c.val) = u.coeff h * v.coeff (h⁻¹ * c.val) :=
+          fun r h ↦ by
+    change u.coeff (φ r h) * v.coeff ((φ r h)⁻¹ * c.val) = u.coeff h * v.coeff (h⁻¹ * c.val)
+    have h1 : (φ r h)⁻¹ * c.val = φ r (h⁻¹ * c.val) := by
+      rw [map_mul, map_inv, c.property r]
+    rw [hu r h, h1, hv r (h⁻¹ * c.val)]
+  rw [hR.sum_eq_sum_fixedPoints _ hinv]
   refine Finset.sum_bij
     (fun (a : H) ha ↦ (⟨a, (Finset.mem_filter.mp ha).2⟩ : MulAut.fixedSubgroup φ))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun d _ ↦ ⟨d.1, Finset.mem_filter.mpr ⟨Finset.mem_univ d.1, d.2⟩, Subtype.ext rfl⟩)
+    (fun d _ ↦ ⟨d.val, Finset.mem_filter.mpr ⟨Finset.mem_univ d.val, d.property⟩, Subtype.ext rfl⟩)
     (fun a ha ↦ by simp only [brauerRestrictAut_coeff]; rfl)
 
 /-- For a finite `p`-group `R` acting on `H` over a commutative ring `F` of characteristic `p`,
@@ -339,14 +233,7 @@ theorem brauerRestrictAut_pow_of_inv {p : ℕ} [Fact p.Prime] [CommRing F] [Char
     induction m with
     | zero =>
       intro r h
-      rw [pow_zero]
-      change (1 : F[H]).coeff (φ r h) = (1 : F[H]).coeff h
-      rw [MonoidAlgebra.one_def, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-        Finsupp.single_apply]
-      by_cases h1 : h = 1
-      · subst h1; simp
-      · have hne : φ r h ≠ 1 := mt (φ r).map_eq_one_iff.mp h1
-        simp [Ne.symm h1, Ne.symm hne]
+      simp [MonoidAlgebra.one_def, Finsupp.single_apply]
     | succ n ihn =>
       intro r h
       have : Fintype H := Fintype.ofFinite H
@@ -372,18 +259,18 @@ theorem augmentation_brauerRestrictAut_of_inv {p : ℕ} [Fact p.Prime] [CommRing
   have : Fintype H := Fintype.ofFinite H
   have : Fintype (MulAut.fixedSubgroup φ) := Fintype.ofFinite _
   let : MulAction R H := MulAction.compHom H φ
-  rw [augmentation_eq_sum_coeff, augmentation_eq_sum_coeff]
-  rw [hR.sum_eq_sum_fixed_of_charP (fun r h ↦ hz r h)]
+  rw [augmentation_eq_sum_coeff_of_fintype, augmentation_eq_sum_coeff_of_fintype]
+  rw [hR.sum_eq_sum_fixedPoints _ (fun r h ↦ hz r h)]
   symm
   refine Finset.sum_bij
     (fun (a : H) ha ↦ (⟨a, (Finset.mem_filter.mp ha).2⟩ : MulAut.fixedSubgroup φ))
     (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ congrArg Subtype.val h)
-    (fun d _ ↦ ⟨d.1, Finset.mem_filter.mpr ⟨Finset.mem_univ d.1, d.2⟩, Subtype.ext rfl⟩)
+    (fun d _ ↦ ⟨d.val, Finset.mem_filter.mpr ⟨Finset.mem_univ d.val, d.property⟩, Subtype.ext rfl⟩)
     (fun _ _ ↦ by simp only [brauerRestrictAut_coeff])
 
 end BrauerRestrictAut
 
-/-! ### 3. The Subgroup Brauer Homomorphism `brauerRestrict` -/
+/-! ### 2. The Subgroup Brauer Homomorphism `brauerRestrict` -/
 
 section BrauerRestrictSubgroup
 
@@ -420,7 +307,7 @@ noncomputable def centralElemOfConjInv {F G : Type*} [CommRing F] [Group G] [Fin
         | empty => simp
         | insert a s ha _ => simp [Finset.sum_insert ha]
       rw [hsum]
-      simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq',
+      simp only [MonoidAlgebra.coeff_single, Finsupp.single_apply, Finset.sum_ite_eq,
         Finset.mem_univ, ↓reduceIte]
     rw [MonoidAlgebra.coeff_single_mul_apply, MonoidAlgebra.coeff_mul_single_apply,
       hcoeff, hcoeff, mul_comm]
@@ -431,24 +318,24 @@ noncomputable def centralElemOfConjInv {F G : Type*} [CommRing F] [Group G] [Fin
 @[simp, grind =]
 theorem centralElemOfConjInv_coeff {F G : Type*} [CommRing F] [Group G] [Finite G]
     (f : G → F) (hf : ∀ g x : G, f (g * x * g⁻¹) = f x) (g : G) :
-    (centralElemOfConjInv f hf).1.coeff g = f g := by
+    (centralElemOfConjInv f hf).val.coeff g = f g := by
   classical
   have : Fintype G := Fintype.ofFinite G
   dsimp [centralElemOfConjInv]
   simp only [coeff_finset_sum_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 /-- Brauer support restriction `F[G] → F[C_G(Q)]` for a subgroup `Q ≤ G`. -/
 noncomputable def brauerRestrict (F : Type*) [CommRing F] {G : Type*} [Group G] [Finite G]
     (Q : Subgroup G) (z : F[G]) : F[Subgroup.centralizer (Q : Set G)] := by
   classical
   have : Fintype (Subgroup.centralizer (Q : Set G)) := Fintype.ofFinite _
-  exact ∑ c : Subgroup.centralizer (Q : Set G), MonoidAlgebra.single c (z.coeff c.1)
+  exact ∑ c : Subgroup.centralizer (Q : Set G), MonoidAlgebra.single c (z.coeff c.val)
 
 theorem brauerRestrict_def (F : Type*) [CommRing F] {G : Type*} [Group G] [Finite G]
     (Q : Subgroup G) (z : F[G]) [Fintype (Subgroup.centralizer (Q : Set G))] :
     brauerRestrict F Q z =
-      ∑ c : Subgroup.centralizer (Q : Set G), MonoidAlgebra.single c (z.coeff c.1) := by
+      ∑ c : Subgroup.centralizer (Q : Set G), MonoidAlgebra.single c (z.coeff c.val) := by
   classical
   dsimp [brauerRestrict]
   congr!
@@ -456,12 +343,12 @@ theorem brauerRestrict_def (F : Type*) [CommRing F] {G : Type*} [Group G] [Finit
 @[simp, grind =]
 theorem brauerRestrict_coeff {F G : Type*} [CommRing F] [Group G] [Finite G]
     (Q : Subgroup G) (z : F[G]) (c : Subgroup.centralizer (Q : Set G)) :
-    (brauerRestrict F Q z).coeff c = z.coeff c.1 := by
+    (brauerRestrict F Q z).coeff c = z.coeff c.val := by
   classical
   have : Fintype (Subgroup.centralizer (Q : Set G)) := Fintype.ofFinite _
   rw [brauerRestrict_def]
   simp only [coeff_finset_sum_apply, MonoidAlgebra.coeff_single, Finsupp.single_apply,
-    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 /-- Equivalence identifying `F[MulAut.fixedSubgroup Q.conjAction]` with `F[C_G(Q)]`. -/
 private noncomputable def brauerRestrictEquiv (F : Type*) [CommRing F] {G : Type*} [Group G]
@@ -527,8 +414,8 @@ theorem brauerRestrict_mul {p : ℕ} [Fact p.Prime] {F G : Type*} [CommRing F] [
     ← map_mul]
   congr 1
   exact brauerRestrictAut_mul_of_inv hQ
-    (fun q g ↦ coeff_conj_eq_of_mem_center hu q.1 g)
-    (fun q g ↦ coeff_conj_eq_of_mem_center hv q.1 g)
+    (fun q g ↦ coeff_conj_eq_of_mem_center hu q.val g)
+    (fun q g ↦ coeff_conj_eq_of_mem_center hv q.val g)
 
 /-- For a `p`-subgroup `Q ≤ G` in characteristic `p`, `brauerRestrict F Q` preserves all powers
 of central elements `u ∈ Z(F[G])`. -/
@@ -548,11 +435,11 @@ noncomputable def brauerRestrictCenterAlgHom (F : Type*) {p : ℕ} [Fact p.Prime
     [CommRing F] [CharP F p] {G : Type*} [Group G] [Finite G] (Q : Subgroup G)
     (hQ : IsPGroup p Q) :
     Subalgebra.center F F[G] →ₐ[F] Subalgebra.center F F[Subgroup.centralizer (Q : Set G)] where
-  toFun z := ⟨brauerRestrict F Q z.1, brauerRestrict_mem_center Q z.2⟩
+  toFun z := ⟨brauerRestrict F Q z.val, brauerRestrict_mem_center Q z.property⟩
   map_one' := Subtype.ext (brauerRestrict_one Q)
-  map_mul' u v := Subtype.ext (brauerRestrict_mul hQ u.2 v.2)
+  map_mul' u v := Subtype.ext (brauerRestrict_mul hQ u.property v.property)
   map_zero' := Subtype.ext (brauerRestrict_zero Q)
-  map_add' u v := Subtype.ext (brauerRestrict_add Q u.1 v.1)
+  map_add' u v := Subtype.ext (brauerRestrict_add Q u.val v.val)
   commutes' r := Subtype.ext (by
     change brauerRestrict F Q (algebraMap F F[G] r) =
       algebraMap F F[Subgroup.centralizer (Q : Set G)] r
@@ -563,14 +450,14 @@ theorem brauerRestrictCenterAlgHom_def (F : Type*) {p : ℕ} [Fact p.Prime]
     [CommRing F] [CharP F p] {G : Type*} [Group G] [Finite G] (Q : Subgroup G)
     (hQ : IsPGroup p Q) (z : Subalgebra.center F F[G]) :
     brauerRestrictCenterAlgHom F Q hQ z =
-      ⟨brauerRestrict F Q z.1, brauerRestrict_mem_center Q z.2⟩ := rfl
+      ⟨brauerRestrict F Q z.val, brauerRestrict_mem_center Q z.property⟩ := rfl
 
 @[simp, grind =]
 theorem coe_brauerRestrictCenterAlgHom_apply (F : Type*) {p : ℕ} [Fact p.Prime]
     [CommRing F] [CharP F p] {G : Type*} [Group G] [Finite G] (Q : Subgroup G)
     (hQ : IsPGroup p Q) (z : Subalgebra.center F F[G]) :
     (brauerRestrictCenterAlgHom F Q hQ z : F[Subgroup.centralizer (Q : Set G)]) =
-      brauerRestrict F Q z.1 := rfl
+      brauerRestrict F Q z.val := rfl
 
 /-- For a `p`-subgroup `Q ≤ G` in characteristic `p`, `brauerRestrict F Q` sends central
 idempotents of `F[G]` to central idempotents of `F[C_G(Q)]`. -/
@@ -607,11 +494,11 @@ theorem augmentation_brauerRestrict {p : ℕ} [Fact p.Prime] {F G : Type*} [Comm
     | add a b ha hb => simp [ha, hb]
     | single g r => simp [brauerRestrictEquiv]
   rw [haug_dom]
-  exact augmentation_brauerRestrictAut_of_inv hQ (fun q g ↦ coeff_conj_eq_of_mem_center hz q.1 g)
+  exact augmentation_brauerRestrictAut_of_inv hQ (fun q g ↦ coeff_conj_eq_of_mem_center hz q.val g)
 
 end BrauerRestrictSubgroup
 
-/-! ### 4. Transitivity, Conjugation Equivariance, and Relative-Trace Annihilation -/
+/-! ### 3. Transitivity, Conjugation Equivariance, and Relative-Trace Annihilation -/
 
 end MonoidAlgebra
 
@@ -623,44 +510,47 @@ section CentralizerMaps
 noncomputable def normalizerConjAut {G : Type*} [Group G] (R : Subgroup G) :
     Subgroup.normalizer (R : Set G) →* MulAut (Subgroup.centralizer (R : Set G)) where
   toFun n :=
-    { toFun := fun c ↦ ⟨n.1 * c.1 * n.1⁻¹, by
+    { toFun := fun c ↦ ⟨n.val * c.val * n.val⁻¹, by
         rw [Subgroup.mem_centralizer_iff]
         intro r hr
-        have hr' : n.1⁻¹ * r * n.1 ∈ R := by
+        have hr' : n.val⁻¹ * r * n.val ∈ R := by
           have := (Subgroup.mem_normalizer_iff.mp
-            ((Subgroup.normalizer (R : Set G)).inv_mem n.2) r).mp hr
+            ((Subgroup.normalizer (R : Set G)).inv_mem n.property) r).mp hr
           simpa using this
-        have hc := c.2 (n.1⁻¹ * r * n.1) hr'
-        calc r * (n.1 * c.1 * n.1⁻¹) = n.1 * ((n.1⁻¹ * r * n.1) * c.1) * n.1⁻¹ := by group
-          _ = n.1 * (c.1 * (n.1⁻¹ * r * n.1)) * n.1⁻¹ := by rw [← hc]
-          _ = (n.1 * c.1 * n.1⁻¹) * r := by group⟩
-      invFun := fun c ↦ ⟨n.1⁻¹ * c.1 * n.1, by
+        have hc := c.property (n.val⁻¹ * r * n.val) hr'
+        calc r * (n.val * c.val * n.val⁻¹) =
+            n.val * ((n.val⁻¹ * r * n.val) * c.val) * n.val⁻¹ := by group
+          _ = n.val * (c.val * (n.val⁻¹ * r * n.val)) * n.val⁻¹ := by rw [← hc]
+          _ = (n.val * c.val * n.val⁻¹) * r := by group⟩
+      invFun := fun c ↦ ⟨n.val⁻¹ * c.val * n.val, by
         rw [Subgroup.mem_centralizer_iff]
         intro r hr
-        have hr' : n.1 * r * n.1⁻¹ ∈ R := (Subgroup.mem_normalizer_iff.mp n.2 r).mp hr
-        have hc := c.2 (n.1 * r * n.1⁻¹) hr'
-        calc r * (n.1⁻¹ * c.1 * n.1) = n.1⁻¹ * ((n.1 * r * n.1⁻¹) * c.1) * n.1 := by group
-          _ = n.1⁻¹ * (c.1 * (n.1 * r * n.1⁻¹)) * n.1 := by rw [← hc]
-          _ = (n.1⁻¹ * c.1 * n.1) * r := by group⟩
+        have hr' : n.val * r * n.val⁻¹ ∈ R := (Subgroup.mem_normalizer_iff.mp n.property r).mp hr
+        have hc := c.property (n.val * r * n.val⁻¹) hr'
+        calc r * (n.val⁻¹ * c.val * n.val) =
+            n.val⁻¹ * ((n.val * r * n.val⁻¹) * c.val) * n.val := by group
+          _ = n.val⁻¹ * (c.val * (n.val * r * n.val⁻¹)) * n.val := by rw [← hc]
+          _ = (n.val⁻¹ * c.val * n.val) * r := by group⟩
       left_inv := fun _ ↦ Subtype.ext (by group)
       right_inv := fun _ ↦ Subtype.ext (by group)
       map_mul' := fun a b ↦ Subtype.ext (by
-        change n.1 * (a.1 * b.1) * n.1⁻¹ = (n.1 * a.1 * n.1⁻¹) * (n.1 * b.1 * n.1⁻¹)
+        change n.val * (a.val * b.val) * n.val⁻¹ =
+            (n.val * a.val * n.val⁻¹) * (n.val * b.val * n.val⁻¹)
         group) }
   map_one' := MulEquiv.ext fun _ ↦ Subtype.ext (by simp)
   map_mul' m n := MulEquiv.ext fun c ↦ Subtype.ext (by
-    change (m.1 * n.1) * c.1 * (m.1 * n.1)⁻¹ = m.1 * (n.1 * c.1 * n.1⁻¹) * m.1⁻¹
+    change (m.val * n.val) * c.val * (m.val * n.val)⁻¹ = m.val * (n.val * c.val * n.val⁻¹) * m.val⁻¹
     group)
 
 @[simp, grind =]
 theorem coe_normalizerConjAut_apply {G : Type*} [Group G] (R : Subgroup G)
     (n : Subgroup.normalizer (R : Set G)) (c : Subgroup.centralizer (R : Set G)) :
-    (normalizerConjAut R n c : G) = n.1 * c.1 * n.1⁻¹ := rfl
+    (normalizerConjAut R n c : G) = n.val * c.val * n.val⁻¹ := rfl
 
 @[simp, grind =]
 theorem coe_normalizerConjAut_symm_apply {G : Type*} [Group G] (R : Subgroup G)
     (n : Subgroup.normalizer (R : Set G)) (c : Subgroup.centralizer (R : Set G)) :
-    ((normalizerConjAut R n).symm c : G) = n.1⁻¹ * c.1 * n.1 := rfl
+    ((normalizerConjAut R n).symm c : G) = n.val⁻¹ * c.val * n.val := rfl
 
 /-- When `R ≤ Q` and `Q ≤ N_G(R)`, the fixed points of `Q` acting on `C_G(R)` via
 `normalizerConjAut R` are canonically isomorphic to `C_G(Q)`. -/
@@ -668,18 +558,18 @@ def centralizerFixedEquivOfLe {G : Type*} [Group G] {R Q : Subgroup G}
     (hRQ : R ≤ Q) (hQN : Q ≤ Subgroup.normalizer (R : Set G)) :
     MulAut.fixedSubgroup ((normalizerConjAut R).comp (Subgroup.inclusion hQN)) ≃*
       Subgroup.centralizer (Q : Set G) where
-  toFun c := ⟨c.1.1, by
+  toFun c := ⟨c.val.val, by
     rw [Subgroup.mem_centralizer_iff]
     intro q hq
-    have h := congrArg Subtype.val (c.2 ⟨q, hq⟩)
+    have h := congrArg Subtype.val (c.property ⟨q, hq⟩)
     simp only [MonoidHom.comp_apply, Subgroup.coe_inclusion, coe_normalizerConjAut_apply] at h
-    calc q * c.1.1 = (q * c.1.1 * q⁻¹) * q := by group
-      _ = c.1.1 * q := by rw [h]⟩
-  invFun x := ⟨⟨x.1, fun r hr ↦ x.2 r (hRQ hr)⟩, fun q ↦ Subtype.ext <| by
+    calc q * c.val.val = (q * c.val.val * q⁻¹) * q := by group
+      _ = c.val.val * q := by rw [h]⟩
+  invFun x := ⟨⟨x.val, fun r hr ↦ x.property r (hRQ hr)⟩, fun q ↦ Subtype.ext <| by
     simp only [MonoidHom.comp_apply, Subgroup.coe_inclusion, coe_normalizerConjAut_apply]
-    have h := x.2 q.1 q.2
-    calc q.1 * x.1 * q.1⁻¹ = (x.1 * q.1) * q.1⁻¹ := by rw [← h]
-      _ = x.1 := by group⟩
+    have h := x.property q.val q.property
+    calc q.val * x.val * q.val⁻¹ = (x.val * q.val) * q.val⁻¹ := by rw [← h]
+      _ = x.val := by group⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -688,13 +578,13 @@ def centralizerFixedEquivOfLe {G : Type*} [Group G] {R Q : Subgroup G}
 theorem coe_centralizerFixedEquivOfLe_apply {G : Type*} [Group G] {R Q : Subgroup G}
     (hRQ : R ≤ Q) (hQN : Q ≤ Subgroup.normalizer (R : Set G))
     (c : MulAut.fixedSubgroup ((normalizerConjAut R).comp (Subgroup.inclusion hQN))) :
-    (centralizerFixedEquivOfLe hRQ hQN c : G) = c.1.1 := rfl
+    (centralizerFixedEquivOfLe hRQ hQN c : G) = c.val.val := rfl
 
 @[simp, grind =]
 theorem coe_centralizerFixedEquivOfLe_symm_apply {G : Type*} [Group G] {R Q : Subgroup G}
     (hRQ : R ≤ Q) (hQN : Q ≤ Subgroup.normalizer (R : Set G))
     (x : Subgroup.centralizer (Q : Set G)) :
-    ((centralizerFixedEquivOfLe hRQ hQN).symm x : G) = x.1 := rfl
+    ((centralizerFixedEquivOfLe hRQ hQN).symm x : G) = x.val := rfl
 
 /-- When `K ≤ C_G(R)`, `C_{C_G(R)}(K)` is canonically isomorphic to `C_G(R ⊔ K)`. -/
 def centralizerSupEquivOfLeCentralizer {G : Type*} [Group G] {R K : Subgroup G}
@@ -702,7 +592,7 @@ def centralizerSupEquivOfLeCentralizer {G : Type*} [Group G] {R K : Subgroup G}
     Subgroup.centralizer (K.subgroupOf (Subgroup.centralizer (R : Set G)) :
         Set (Subgroup.centralizer (R : Set G))) ≃*
       Subgroup.centralizer ((R ⊔ K : Subgroup G) : Set G) where
-  toFun c := ⟨c.1.1, by
+  toFun c := ⟨c.val.val, by
     rw [Subgroup.mem_centralizer_iff]
     intro x hx
     change x ∈ R ⊔ K at hx
@@ -710,21 +600,22 @@ def centralizerSupEquivOfLeCentralizer {G : Type*} [Group G] {R K : Subgroup G}
     induction hx using Subgroup.closure_induction with
     | mem y hy =>
       rcases hy with hr | hk
-      · exact c.1.2 y hr
-      · exact congrArg Subtype.val (c.2 ⟨y, hK hk⟩ hk)
+      · exact c.val.property y hr
+      · exact congrArg Subtype.val (c.property ⟨y, hK hk⟩ hk)
     | one => simp
     | mul a b _ _ ha hb =>
-      calc (a * b) * c.1.1 = a * (b * c.1.1) := by group
-        _ = a * (c.1.1 * b) := by rw [hb]
-        _ = (a * c.1.1) * b := by group
-        _ = (c.1.1 * a) * b := by rw [ha]
-        _ = c.1.1 * (a * b) := by group
+      calc (a * b) * c.val.val = a * (b * c.val.val) := by group
+        _ = a * (c.val.val * b) := by rw [hb]
+        _ = (a * c.val.val) * b := by group
+        _ = (c.val.val * a) * b := by rw [ha]
+        _ = c.val.val * (a * b) := by group
     | inv a _ ha =>
-      calc a⁻¹ * c.1.1 = a⁻¹ * (c.1.1 * a) * a⁻¹ := by group
-        _ = a⁻¹ * (a * c.1.1) * a⁻¹ := by rw [ha]
-        _ = c.1.1 * a⁻¹ := by group⟩
-  invFun x := ⟨⟨x.1, fun r hr ↦ x.2 r ((le_sup_left : R ≤ R ⊔ K) hr)⟩, fun k hk ↦ Subtype.ext
-    (x.2 k.1 ((le_sup_right : K ≤ R ⊔ K) hk))⟩
+      calc a⁻¹ * c.val.val = a⁻¹ * (c.val.val * a) * a⁻¹ := by group
+        _ = a⁻¹ * (a * c.val.val) * a⁻¹ := by rw [ha]
+        _ = c.val.val * a⁻¹ := by group⟩
+  invFun x := ⟨⟨x.val, fun r hr ↦ x.property r ((le_sup_left : R ≤
+      R ⊔ K) hr)⟩, fun k hk ↦ Subtype.ext
+    (x.property k.val ((le_sup_right : K ≤ R ⊔ K) hk))⟩
   left_inv _ := rfl
   right_inv _ := rfl
   map_mul' _ _ := rfl
@@ -734,54 +625,13 @@ theorem coe_centralizerSupEquivOfLeCentralizer_apply {G : Type*} [Group G] {R K 
     (hK : K ≤ Subgroup.centralizer (R : Set G))
     (c : Subgroup.centralizer (K.subgroupOf (Subgroup.centralizer (R : Set G)) :
         Set (Subgroup.centralizer (R : Set G)))) :
-    (centralizerSupEquivOfLeCentralizer hK c : G) = c.1.1 := rfl
+    (centralizerSupEquivOfLeCentralizer hK c : G) = c.val.val := rfl
 
 @[simp, grind =]
 theorem coe_centralizerSupEquivOfLeCentralizer_symm_apply {G : Type*} [Group G] {R K : Subgroup G}
     (hK : K ≤ Subgroup.centralizer (R : Set G))
     (x : Subgroup.centralizer ((R ⊔ K : Subgroup G) : Set G)) :
-    ((centralizerSupEquivOfLeCentralizer hK).symm x : G) = x.1 := rfl
-
-/-- Conjugation by `g : G` gives a canonical isomorphism `C_G(Q) ≃* C_G(g Q g⁻¹)`. -/
-def centralizerConjEquiv {G : Type*} [Group G] (g : G) (Q : Subgroup G) :
-    Subgroup.centralizer (Q : Set G) ≃*
-      Subgroup.centralizer ((MulAut.conj g • Q : Subgroup G) : Set G) where
-  toFun c := ⟨g * c.1 * g⁻¹, by
-    rw [Subgroup.mem_centralizer_iff]
-    intro y hy
-    change y ∈ MulAut.conj g • Q at hy
-    rw [Subgroup.mem_smul_pointwise_iff_exists] at hy
-    rcases hy with ⟨q, hq, rfl⟩
-    have hqc := c.2 q hq
-    change (g * q * g⁻¹) * (g * c.1 * g⁻¹) = (g * c.1 * g⁻¹) * (g * q * g⁻¹)
-    calc (g * q * g⁻¹) * (g * c.1 * g⁻¹) = g * (q * c.1) * g⁻¹ := by group
-      _ = g * (c.1 * q) * g⁻¹ := by rw [hqc]
-      _ = (g * c.1 * g⁻¹) * (g * q * g⁻¹) := by group⟩
-  invFun d := ⟨g⁻¹ * d.1 * g, by
-    rw [Subgroup.mem_centralizer_iff]
-    intro q hq
-    have hmem : g * q * g⁻¹ ∈ MulAut.conj g • Q := by
-      rw [Subgroup.mem_smul_pointwise_iff_exists]
-      exact ⟨q, hq, rfl⟩
-    have hd := d.2 (g * q * g⁻¹) hmem
-    calc q * (g⁻¹ * d.1 * g) = g⁻¹ * ((g * q * g⁻¹) * d.1) * g := by group
-      _ = g⁻¹ * (d.1 * (g * q * g⁻¹)) * g := by rw [hd]
-      _ = (g⁻¹ * d.1 * g) * q := by group⟩
-  left_inv _ := Subtype.ext (by group)
-  right_inv _ := Subtype.ext (by group)
-  map_mul' a b := Subtype.ext (by
-    change g * (a.1 * b.1) * g⁻¹ = (g * a.1 * g⁻¹) * (g * b.1 * g⁻¹)
-    group)
-
-@[grind =]
-theorem coe_centralizerConjEquiv_apply {G : Type*} [Group G] (g : G) (Q : Subgroup G)
-    (c : Subgroup.centralizer (Q : Set G)) :
-    (centralizerConjEquiv g Q c : G) = g * c.1 * g⁻¹ := rfl
-
-@[grind =]
-theorem coe_centralizerConjEquiv_symm_apply {G : Type*} [Group G] (g : G) (Q : Subgroup G)
-    (d : Subgroup.centralizer ((MulAut.conj g • Q : Subgroup G) : Set G)) :
-    ((centralizerConjEquiv g Q).symm d : G) = g⁻¹ * d.1 * g := rfl
+    ((centralizerSupEquivOfLeCentralizer hK).symm x : G) = x.val := rfl
 
 end CentralizerMaps
 
@@ -796,7 +646,7 @@ on `C_G(Q) ≤ C_G(R)`. -/
 theorem brauerRestrict_coeff_of_le {F G : Type*} [CommRing F] [Group G] [Finite G]
     {R Q : Subgroup G} (hRQ : R ≤ Q) (z : F[G]) (c : Subgroup.centralizer (Q : Set G)) :
     (brauerRestrict F Q z).coeff c =
-      (brauerRestrict F R z).coeff ⟨c.1, Subgroup.centralizer_le hRQ c.2⟩ := by
+      (brauerRestrict F R z).coeff ⟨c.val, Subgroup.centralizer_le hRQ c.property⟩ := by
   rw [brauerRestrict_coeff, brauerRestrict_coeff]
 
 /-- **Transitivity of the Brauer homomorphism** across normalizer inclusions: if `R ≤ Q` and
@@ -828,83 +678,95 @@ theorem brauerRestrict_sup_of_le_centralizer {F G : Type*} [CommRing F] [Group G
   rfl
 
 /-- **Conjugation equivariance of `brauerRestrict`**: for any `g : G`, `Q : Subgroup G`, and
-`z : F[G]`, `brauerRestrict F (g Q g⁻¹) (g • z)` equals the transport of `brauerRestrict F Q z`
-along `Subgroup.centralizerConjEquiv g Q`. -/
+`z : F[G]`, `brauerRestrict F (g Q g⁻¹) (TauCeti.conjRepresentation F G g z)` equals the transport
+of `brauerRestrict F Q z` along `(MulAut.conj g).centralizerMap`. -/
 theorem brauerRestrict_conj_smul {F G : Type*} [CommRing F] [Group G] [Finite G]
     (g : G) (Q : Subgroup G) (z : F[G]) :
-    brauerRestrict F (MulAut.conj g • Q) (g • z) =
-      MonoidAlgebra.domCongr F F (Subgroup.centralizerConjEquiv g Q) (brauerRestrict F Q z) := by
+    brauerRestrict F (MulAut.conj g • Q) (TauCeti.conjRepresentation F G g z) =
+      MonoidAlgebra.domCongr F F
+        ((MulAut.conj g).centralizerMap (Subgroup.coe_pointwise_smul (MulAut.conj g) Q).symm)
+        (brauerRestrict F Q z) := by
   ext d
-  rw [brauerRestrict_coeff, coeff_conj_smul, MonoidAlgebra.coeff_domCongr, brauerRestrict_coeff,
-    Subgroup.coe_centralizerConjEquiv_symm_apply]
+  rw [brauerRestrict_coeff, TauCeti.coeff_conjRepresentation, MonoidAlgebra.coeff_domCongr,
+    brauerRestrict_coeff, MulEquiv.centralizerMap_symm_apply_coe, MulAut.conj_symm_apply]
 
 /-- For central elements `z ∈ Z(F[G])`, `brauerRestrict F (g Q g⁻¹) z` equals the conjugation
 transport of `brauerRestrict F Q z`. -/
 theorem brauerRestrict_conj_of_mem_center {F G : Type*} [CommRing F] [Group G] [Finite G]
     (g : G) (Q : Subgroup G) {z : F[G]} (hz : z ∈ Subalgebra.center F F[G]) :
     brauerRestrict F (MulAut.conj g • Q) z =
-      MonoidAlgebra.domCongr F F (Subgroup.centralizerConjEquiv g Q) (brauerRestrict F Q z) := by
-  have hgz : g • z = z := by
-    rw [conj_smul_eq_mul_single_inv, Subalgebra.mem_center_iff.mp hz (single g 1), mul_assoc,
-      single_mul_single, mul_inv_cancel, mul_one, ← one_def, mul_one]
+      MonoidAlgebra.domCongr F F
+        ((MulAut.conj g).centralizerMap (Subgroup.coe_pointwise_smul (MulAut.conj g) Q).symm)
+        (brauerRestrict F Q z) := by
+  have hgz : TauCeti.conjRepresentation F G g z = z := by
+    rw [TauCeti.conjRepresentation_apply_eq_mul, Subalgebra.mem_center_iff.mp hz (of F G g),
+      mul_assoc, ← map_mul, mul_inv_cancel, map_one, mul_one]
   simpa [hgz] using brauerRestrict_conj_smul g Q z
 
-/-- **Brauer's trace-annihilation lemma**: if `Q ≤ G` is a `p`-subgroup not `G`-subconjugate
-to `D ≤ G`, then `brauerRestrict F Q` vanishes on `centralRelTrace F G D`. -/
-theorem brauerRestrict_eq_zero_of_mem_centralRelTrace {p : ℕ} [Fact p.Prime] {F G : Type*}
-    [CommRing F] [CharP F p] [Group G] [Finite G] {Q D : Subgroup G} (hQ : IsPGroup p Q)
-    (hnot : ∀ g : G, ¬ Q ≤ MulAut.conj g • D) {z : F[G]} (hz : z ∈ centralRelTrace F G D) :
-    brauerRestrict F Q z = 0 := by
+/-- **Brauer's trace-annihilation lemma**: if `Q ≤ P` is a `p`-subgroup not `P`-subconjugate
+to `D ≤ P`, then `brauerRestrict F Q` vanishes on `TauCeti.relTraceIdeal F hDP`. -/
+theorem brauerRestrict_eq_zero_of_mem_relTraceIdeal {p : ℕ} [Fact p.Prime] {F G : Type*}
+    [CommRing F] [CharP F p] [Group G] [Finite G] {Q D P : Subgroup G} (hQ : IsPGroup p Q)
+    (hQP : Q ≤ P) (hDP : D ≤ P) (hnot : ∀ g ∈ P, ¬ Q ≤ MulAut.conj g • D)
+    {z : TauCeti.conjInvariants F P} (hz : z ∈ TauCeti.relTraceIdeal F hDP) :
+    brauerRestrict F Q z.val = 0 := by
   classical
-  have : Fintype (G ⧸ D) := Fintype.ofFinite _
-  rcases mem_centralRelTrace_iff_sum_quotient.mp hz with ⟨a, rfl⟩
+  let : Fintype (P ⧸ D.subgroupOf P) := Subgroup.fintypeQuotientOfFiniteIndex
+  rcases (TauCeti.mem_relTraceIdeal_iff hDP).mp hz with ⟨a, rfl⟩
   ext c
-  rw [brauerRestrict_coeff, coeff_zero, coeff_finset_sum_apply]
-  let : MulAction Q (G ⧸ D) := MulAction.compHom (G ⧸ D) Q.subtype
-  have hf_inv : ∀ (r : Q) (q : G ⧸ D),
-      ((Quotient.out (r • q) : G) • a.1).coeff c.1 =
-        ((Quotient.out q : G) • a.1).coeff c.1 := fun r q ↦ by
-    have hrel : (Quotient.out (r • q) : G)⁻¹ * (r.1 * Quotient.out q) ∈ D := by
+  rw [brauerRestrict_coeff, coeff_zero, TauCeti.coeff_relTrace]
+  let : MulAction Q (P ⧸ D.subgroupOf P) :=
+    MulAction.compHom (P ⧸ D.subgroupOf P) (Subgroup.inclusion hQP)
+  have hf_inv : ∀ (r : Q) (q : P ⧸ D.subgroupOf P),
+      a.val.coeff ((Quotient.out (r • q) : P).val⁻¹ * c.val * (Quotient.out (r • q) : P).val) =
+        a.val.coeff ((Quotient.out q : P).val⁻¹ * c.val * (Quotient.out q : P).val) := by
+    intro r q
+    have hrel : (Quotient.out (r • q) : P)⁻¹ * (Subgroup.inclusion hQP r * Quotient.out q) ∈
+        D.subgroupOf P := by
       rw [← QuotientGroup.leftRel_apply]
       refine Quotient.exact ?_
-      change QuotientGroup.mk (Quotient.out (r • q)) = QuotientGroup.mk (r.1 * Quotient.out q)
+      change QuotientGroup.mk (Quotient.out (r • q)) =
+        QuotientGroup.mk (Subgroup.inclusion hQP r * Quotient.out q)
       rw [QuotientGroup.out_eq']
-      exact congrArg (fun x : G ⧸ D ↦ r.1 • x) (QuotientGroup.out_eq' q).symm
-    have heq_smul : (Quotient.out (r • q) : G) • a.1 =
-        r.1 • ((Quotient.out q : G) • a.1) := by
-      have ha_fix : ((Quotient.out (r • q) : G)⁻¹ * (r.1 * Quotient.out q)) • a.1 = a.1 :=
-        MulAction.mem_fixedPointsSubmodule_iff.mp a.2 ⟨_, hrel⟩
-      calc (Quotient.out (r • q) : G) • a.1
-          = (Quotient.out (r • q) : G) •
-              (((Quotient.out (r • q) : G)⁻¹ * (r.1 * Quotient.out q)) • a.1) := by rw [ha_fix]
-        _ = (r.1 * Quotient.out q) • a.1 := by
-            rw [← mul_smul, mul_inv_cancel_left]
-        _ = r.1 • ((Quotient.out q : G) • a.1) := mul_smul r.1 _ _
-    rw [heq_smul, coeff_conj_smul]
-    have hcr : r.1⁻¹ * c.1 * r.1 = c.1 := by
-      have hc := c.2 r.1 r.2
-      calc r.1⁻¹ * c.1 * r.1 = r.1⁻¹ * (c.1 * r.1) := by rw [mul_assoc]
-        _ = r.1⁻¹ * (r.1 * c.1) := by rw [← hc]
-        _ = c.1 := by group
-    rw [hcr]
-  rw [hQ.sum_eq_sum_fixed_of_charP hf_inv]
+      exact congrArg (fun x : P ⧸ D.subgroupOf P ↦ Subgroup.inclusion hQP r • x)
+        (QuotientGroup.out_eq' q).symm
+    have hd : (Quotient.out (r • q) : P).val⁻¹ * (r.val * (Quotient.out q : P).val) ∈ D := hrel
+    have hcr : r.val⁻¹ * c.val * r.val = c.val := by
+      have hc := c.property r.val r.property
+      calc r.val⁻¹ * c.val * r.val = r.val⁻¹ * (c.val * r.val) := by rw [mul_assoc]
+        _ = r.val⁻¹ * (r.val * c.val) := by rw [← hc]
+        _ = c.val := by group
+    set d := (Quotient.out (r • q) : P).val⁻¹ * (r.val * (Quotient.out q : P).val)
+    have heq : (Quotient.out (r • q) : P).val⁻¹ * c.val * (Quotient.out (r • q) : P).val =
+        d * ((Quotient.out q : P).val⁻¹ * c.val * (Quotient.out q : P).val) * d⁻¹ := by
+      calc (Quotient.out (r • q) : P).val⁻¹ * c.val * (Quotient.out (r • q) : P).val
+          = (Quotient.out (r • q) : P).val⁻¹ * (r.val * (r.val⁻¹ * c.val * r.val) * r.val⁻¹) *
+              (Quotient.out (r • q) : P).val := by group
+        _ = (Quotient.out (r • q) : P).val⁻¹ * (r.val * c.val * r.val⁻¹) *
+              (Quotient.out (r • q) : P).val := by rw [hcr]
+        _ = d * ((Quotient.out q : P).val⁻¹ * c.val * (Quotient.out q : P).val) * d⁻¹ := by
+            simp only [d]; group
+    rw [heq]
+    exact (TauCeti.mem_conjInvariants_iff_coeff.mp a.property) d hd _
+  rw [hQ.sum_eq_sum_fixedPoints _ hf_inv]
   refine Finset.sum_eq_zero fun q hq ↦ ?_
   exfalso
   have hfix := (Finset.mem_filter.mp hq).2
-  apply hnot (Quotient.out q)
+  apply hnot (Quotient.out q).val (Quotient.out q).property
   intro r hr
-  have hq_eq : (r • q : G ⧸ D) = q := hfix ⟨r, hr⟩
-  have hmk : (QuotientGroup.mk (r * Quotient.out q) : G ⧸ D) =
-      QuotientGroup.mk (Quotient.out q) := by
-    calc (QuotientGroup.mk (r * Quotient.out q) : G ⧸ D)
-        = r • QuotientGroup.mk (Quotient.out q) := rfl
-      _ = r • q := by rw [QuotientGroup.out_eq']
+  have hq_eq : (Subgroup.inclusion hQP ⟨r, hr⟩ • q : P ⧸ D.subgroupOf P) = q := hfix ⟨r, hr⟩
+  have hmk : (QuotientGroup.mk (Subgroup.inclusion hQP ⟨r, hr⟩ * Quotient.out q) :
+      P ⧸ D.subgroupOf P) = QuotientGroup.mk (Quotient.out q) := by
+    calc (QuotientGroup.mk (Subgroup.inclusion hQP ⟨r, hr⟩ * Quotient.out q) :
+            P ⧸ D.subgroupOf P)
+        = Subgroup.inclusion hQP ⟨r, hr⟩ • QuotientGroup.mk (Quotient.out q) := rfl
+      _ = Subgroup.inclusion hQP ⟨r, hr⟩ • q := by rw [QuotientGroup.out_eq']
       _ = q := hq_eq
       _ = QuotientGroup.mk (Quotient.out q) := (QuotientGroup.out_eq' q).symm
-  have hmemD : (Quotient.out q)⁻¹ * r * Quotient.out q ∈ D := by
-    have hinv := D.inv_mem (QuotientGroup.eq.mp hmk)
-    simpa [mul_assoc] using hinv
-  change r ∈ MulAut.conj (Quotient.out q) • D
+  have hmemD : (Quotient.out q : P).val⁻¹ * r * (Quotient.out q : P).val ∈ D := by
+    have hinv := (D.subgroupOf P).inv_mem (QuotientGroup.eq.mp hmk)
+    simpa [Subgroup.mem_subgroupOf, mul_assoc] using hinv
+  change r ∈ MulAut.conj (Quotient.out q).val • D
   rw [Subgroup.mem_smul_pointwise_iff_exists]
   exact ⟨_, hmemD, by simp only [MulAut.smul_def, MulAut.conj_apply]; group⟩
 
@@ -912,23 +774,25 @@ end TransitivityAndConjugation
 
 end MonoidAlgebra
 
-/-! ### 5. The $p$-Singular Class Ideal -/
+/-! ### 4. The $p$-Singular Class Ideal -/
 
 section BlockCornerNilpotency
 
-/-- In a commutative Artinian local ring, every non-unit is nilpotent. -/
-theorem Ring.IsBlockIdempotent.isNilpotent_centerCorner_of_not_isUnit {F G : Type*} [Field F]
-    [Group G] [Finite G] {b : F[G]} (hb : Ring.IsBlockIdempotent b)
-    {c : hb.isIdempotentElem_centerElem.Corner} (hc : ¬ IsUnit c) : IsNilpotent c := by
-  have : IsLocalRing hb.isIdempotentElem_centerElem.Corner := hb.isLocalRing_centerCorner
-  have : IsArtinianRing hb.isIdempotentElem_centerElem.Corner := IsArtinianRing.of_finite F _
-  have hnil : IsNilpotent (IsLocalRing.maximalIdeal hb.isIdempotentElem_centerElem.Corner) :=
+/-- In the corner ring of a primitive idempotent of a commutative Artinian ring, every non-unit
+is nilpotent. -/
+theorem TauCeti.IsPrimitiveIdempotent.isNilpotent_corner_of_not_isUnit {A : Type*} [CommRing A]
+    [IsArtinianRing A] {e : A} (he : TauCeti.IsPrimitiveIdempotent e)
+    {c : he.isIdempotentElem.Corner} (hc : ¬ IsUnit c) : IsNilpotent c := by
+  have : IsLocalRing he.isIdempotentElem.Corner := he.isLocalRing_corner
+  have : Module.Finite A he.isIdempotentElem.Corner := he.isIdempotentElem.finite_corner
+  have : IsArtinianRing he.isIdempotentElem.Corner := IsArtinianRing.of_finite A _
+  have hnil : IsNilpotent (IsLocalRing.maximalIdeal he.isIdempotentElem.Corner) :=
     (_root_.isArtinianRing_iff_isNilpotent_maximalIdeal _).mp inferInstance
   obtain ⟨n, hn⟩ := hnil
   refine ⟨n, ?_⟩
-  have hcm : c ∈ IsLocalRing.maximalIdeal hb.isIdempotentElem_centerElem.Corner :=
+  have hcm : c ∈ IsLocalRing.maximalIdeal he.isIdempotentElem.Corner :=
     (IsLocalRing.mem_maximalIdeal _).mpr hc
-  have hpow : c ^ n ∈ (IsLocalRing.maximalIdeal hb.isIdempotentElem_centerElem.Corner) ^ n :=
+  have hpow : c ^ n ∈ (IsLocalRing.maximalIdeal he.isIdempotentElem.Corner) ^ n :=
     Ideal.pow_mem_pow hcm n
   rwa [hn, Ideal.zero_eq_bot, Submodule.mem_bot] at hpow
 
@@ -942,42 +806,43 @@ section PSingularClassIdeal
 by `p`. -/
 def pSingularClassIdeal (p : ℕ) [Fact p.Prime] (F G : Type*) [Field F] [CharP F p]
     [Group G] [Finite G] : Ideal (Subalgebra.center F F[G]) where
-  carrier := {z | ∀ g : G, z.1.coeff g ≠ 0 → p ∣ (Subgroup.centralizer ({g} : Set G)).index}
+  carrier := {z | ∀ g : G, z.val.coeff g ≠ 0 → p ∣ (Subgroup.centralizer ({g} : Set G)).index}
   zero_mem' g hg := absurd (by simp) hg
   add_mem' {a b} ha hb g hg := by
-    have hcoeff : a.1.coeff g + b.1.coeff g ≠ 0 := by simpa using hg
-    by_cases ha0 : a.1.coeff g = 0
+    have hcoeff : a.val.coeff g + b.val.coeff g ≠ 0 := by simpa using hg
+    by_cases ha0 : a.val.coeff g = 0
     · rw [ha0, zero_add] at hcoeff; exact hb g hcoeff
     · exact ha g ha0
   smul_mem' a {b} hb z hz := by
     classical
     have : Fintype G := Fintype.ofFinite G
-    change (a.1 * b.1).coeff z ≠ 0 at hz
+    change (a.val * b.val).coeff z ≠ 0 at hz
     let Cz := Subgroup.centralizer ({z} : Set G)
     obtain ⟨S⟩ : Nonempty (Sylow p Cz) := inferInstance
     let S' : Subgroup G := S.map Cz.subtype
     have hS'_p : IsPGroup p S' := S.isPGroup.map Cz.subtype
     let : MulAction S' G := MulAction.compHom G (Subgroup.conjAction S')
-    have hS'_fix_z : ∀ s : S', s.1 * z * s.1⁻¹ = z := fun ⟨s, hs⟩ ↦ by
+    have hS'_fix_z : ∀ s : S', s.val * z * s.val⁻¹ = z := fun ⟨s, hs⟩ ↦ by
       rcases hs with ⟨⟨x, hx⟩, _, rfl⟩
       have hxz : z * x = x * z := hx z rfl
       calc x * z * x⁻¹ = (z * x) * x⁻¹ := by rw [← hxz]
         _ = z := by group
     have hinv : ∀ (s : S') (g : G),
-        a.1.coeff (s • g) * b.1.coeff ((s • g)⁻¹ * z) = a.1.coeff g * b.1.coeff (g⁻¹ * z) := by
+        a.val.coeff (s • g) * b.val.coeff ((s • g)⁻¹ * z) =
+            a.val.coeff g * b.val.coeff (g⁻¹ * z) := by
       intro s g
-      change a.1.coeff (s.1 * g * s.1⁻¹) * b.1.coeff ((s.1 * g * s.1⁻¹)⁻¹ * z) =
-        a.1.coeff g * b.1.coeff (g⁻¹ * z)
-      have h1 : (s.1 * g * s.1⁻¹)⁻¹ * z = s.1 * (g⁻¹ * z) * s.1⁻¹ := by
-        calc (s.1 * g * s.1⁻¹)⁻¹ * z = s.1 * g⁻¹ * s.1⁻¹ * (s.1 * z * s.1⁻¹) := by
+      change a.val.coeff (s.val * g * s.val⁻¹) * b.val.coeff ((s.val * g * s.val⁻¹)⁻¹ * z) =
+        a.val.coeff g * b.val.coeff (g⁻¹ * z)
+      have h1 : (s.val * g * s.val⁻¹)⁻¹ * z = s.val * (g⁻¹ * z) * s.val⁻¹ := by
+        calc (s.val * g * s.val⁻¹)⁻¹ * z = s.val * g⁻¹ * s.val⁻¹ * (s.val * z * s.val⁻¹) := by
               rw [hS'_fix_z s]; group
-          _ = s.1 * (g⁻¹ * z) * s.1⁻¹ := by group
-      rw [coeff_conj_eq_of_mem_center a.2 s.1 g, h1,
-        coeff_conj_eq_of_mem_center b.2 s.1 (g⁻¹ * z)]
-    rw [coeff_mul_group_eq_sum, hS'_p.sum_eq_sum_fixed_of_charP hinv] at hz
+          _ = s.val * (g⁻¹ * z) * s.val⁻¹ := by group
+      rw [coeff_conj_eq_of_mem_center a.property s.val g, h1,
+        coeff_conj_eq_of_mem_center b.property s.val (g⁻¹ * z)]
+    rw [coeff_mul_group_eq_sum, hS'_p.sum_eq_sum_fixedPoints _ hinv] at hz
     obtain ⟨g, hg_mem, hg_ne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hz
     have hfix_g := (Finset.mem_filter.mp hg_mem).2
-    have hb_ne : b.1.coeff (g⁻¹ * z) ≠ 0 := right_ne_zero_of_mul hg_ne
+    have hb_ne : b.val.coeff (g⁻¹ * z) ≠ 0 := right_ne_zero_of_mul hg_ne
     have hpw : p ∣ (Subgroup.centralizer ({g⁻¹ * z} : Set G)).index := hb (g⁻¹ * z) hb_ne
     have hS'_le_Cw : S' ≤ Subgroup.centralizer ({g⁻¹ * z} : Set G) := by
       intro s hs
@@ -1018,23 +883,23 @@ def pSingularClassIdeal (p : ℕ) [Fact p.Prime] (F G : Type*) [Field F] [CharP 
 theorem pSingularClassIdeal_def (p : ℕ) [Fact p.Prime] (F G : Type*) [Field F] [CharP F p]
     [Group G] [Finite G] :
     (pSingularClassIdeal p F G : Set (Subalgebra.center F F[G])) =
-      {z | ∀ g : G, z.1.coeff g ≠ 0 → p ∣ (Subgroup.centralizer ({g} : Set G)).index} := rfl
+      {z | ∀ g : G, z.val.coeff g ≠ 0 → p ∣ (Subgroup.centralizer ({g} : Set G)).index} := rfl
 
 @[simp, grind =]
 theorem mem_pSingularClassIdeal_iff {p : ℕ} [Fact p.Prime] {F G : Type*} [Field F] [CharP F p]
     [Group G] [Finite G] {z : Subalgebra.center F F[G]} :
     z ∈ pSingularClassIdeal p F G ↔
-      ∀ g : G, z.1.coeff g ≠ 0 → p ∣ (Subgroup.centralizer ({g} : Set G)).index := Iff.rfl
+      ∀ g : G, z.val.coeff g ≠ 0 → p ∣ (Subgroup.centralizer ({g} : Set G)).index := Iff.rfl
 
 variable {p : ℕ} [Fact p.Prime] {F G : Type*} [Field F] [CharP F p] [Group G] [Finite G]
 
 /-- Every element of `pSingularClassIdeal p F G` has augmentation `0`. -/
 theorem augmentation_eq_zero_of_mem_pSingularClassIdeal {z : Subalgebra.center F F[G]}
     (hz : z ∈ pSingularClassIdeal p F G) :
-    MonoidAlgebra.augmentation F G z.1 = 0 := by
+    MonoidAlgebra.augmentation F G z.val = 0 := by
   classical
   have : Fintype G := Fintype.ofFinite G
-  rw [augmentation_eq_sum_coeff]
+  rw [augmentation_eq_sum_coeff_of_fintype]
   let Ω := MulAction.orbitRel.Quotient (ConjAct G) G
   have : Fintype Ω := Fintype.ofFinite Ω
   rw [← Finset.sum_fiberwise_of_maps_to (g := fun a : G ↦ (⟦a⟧ : Ω))
@@ -1045,12 +910,12 @@ theorem augmentation_eq_zero_of_mem_pSingularClassIdeal {z : Subalgebra.center F
   have hmemS : ∀ a : G, a ∈ S ↔ a ∈ MulAction.orbit (ConjAct G) g := fun a ↦ by
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
     exact Quotient.eq (r := MulAction.orbitRel (ConjAct G) G)
-  have hconst : ∀ a ∈ S, z.1.coeff a = z.1.coeff g := fun a ha ↦ by
+  have hconst : ∀ a ∈ S, z.val.coeff a = z.val.coeff g := fun a ha ↦ by
     obtain ⟨x, rfl⟩ := (hmemS a).mp ha
-    change z.1.coeff (ConjAct.ofConjAct x * g * (ConjAct.ofConjAct x)⁻¹) = z.1.coeff g
-    exact coeff_conj_eq_of_mem_center z.2 (ConjAct.ofConjAct x) g
+    change z.val.coeff (ConjAct.ofConjAct x * g * (ConjAct.ofConjAct x)⁻¹) = z.val.coeff g
+    exact coeff_conj_eq_of_mem_center z.property (ConjAct.ofConjAct x) g
   rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul]
-  by_cases hg0 : z.1.coeff g = 0
+  by_cases hg0 : z.val.coeff g = 0
   · rw [hg0, mul_zero]
   · have hpdvd : p ∣ (Subgroup.centralizer ({g} : Set G)).index := hz g hg0
     have hstab_equiv :
@@ -1091,29 +956,47 @@ theorem augmentation_eq_zero_of_mem_pSingularClassIdeal {z : Subalgebra.center F
 yields a nilpotent element. -/
 theorem isNilpotent_mul_principalBlockIdempotent_of_mem_pSingularClassIdeal
     {z : Subalgebra.center F F[G]} (hz : z ∈ pSingularClassIdeal p F G) :
-    IsNilpotent (principalBlockIdempotent F G * z.1) := by
+    IsNilpotent (principalBlockIdempotent F G * z.val) := by
   set b₀ := principalBlockIdempotent F G
   have hb₀ : Ring.IsBlockIdempotent b₀ := isBlockIdempotent_principalBlockIdempotent F G
-  let c : hb₀.isIdempotentElem_centerElem.Corner :=
-    ⟨hb₀.centerElem * z, (Subsemigroup.mem_corner_iff hb₀.isIdempotentElem_centerElem).mpr
-      ⟨by rw [← mul_assoc, hb₀.isIdempotentElem_centerElem.eq],
-       by rw [mul_comm hb₀.centerElem z, mul_assoc, hb₀.isIdempotentElem_centerElem.eq,
-         mul_comm z hb₀.centerElem]⟩⟩
+  let e : Subalgebra.center F F[G] :=
+    ⟨b₀, Subalgebra.mem_center_iff.mpr
+      (Subring.mem_center_iff.mp (TauCeti.mem_centralIdempotents.mp hb₀.mem_centralIdempotents).2)⟩
+  have he_idem : IsIdempotentElem e := Subtype.ext hb₀.isIdempotentElem.eq
+  have he_prim : TauCeti.IsPrimitiveIdempotent e := by
+    refine TauCeti.isPrimitiveIdempotent_of_eq_zero_or_eq he_idem
+      (fun h ↦ hb₀.ne_zero (congrArg Subtype.val h)) fun f hf hef _ ↦ ?_
+    have hf_cent : f.val ∈ TauCeti.centralIdempotents F[G] :=
+      TauCeti.mem_centralIdempotents.mpr
+        ⟨congrArg Subtype.val hf.eq,
+          Subring.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp f.property)⟩
+    have hfb : f.val * b₀ = f.val := by
+      have h1 := congrArg Subtype.val hef
+      exact (Subalgebra.mem_center_iff.mp f.property b₀).symm.trans h1
+    rcases hb₀.mul_eq_zero_or_eq hf_cent with h0 | h1
+    · exact Or.inl (Subtype.ext (hfb.symm.trans h0))
+    · exact Or.inr (Subtype.ext (hfb.symm.trans h1))
+  have : IsArtinianRing (Subalgebra.center F F[G]) := TauCeti.isArtinianRing_center_monoidAlgebra
+  let c : he_prim.isIdempotentElem.Corner :=
+    ⟨e * z, (Subsemigroup.mem_corner_iff he_prim.isIdempotentElem).mpr
+      ⟨by rw [← mul_assoc, he_prim.isIdempotentElem.eq],
+       by rw [mul_comm e z, mul_assoc, he_prim.isIdempotentElem.eq, mul_comm z e]⟩⟩
   have hc_not_unit : ¬ IsUnit c := by
     rintro ⟨u, hu⟩
-    have hmul : (c * (u⁻¹ : Units _).val).1.1 = b₀ := by
-      have h1 : (c * (u⁻¹ : Units _).val : hb₀.isIdempotentElem_centerElem.Corner) = 1 := by
+    have hmul : (c * (u⁻¹ : Units _).val).val.val = b₀ := by
+      have h1 : (c * (u⁻¹ : Units _).val : he_prim.isIdempotentElem.Corner) = 1 := by
         rw [← hu]; exact Units.mul_inv u
-      exact congrArg (fun x : hb₀.isIdempotentElem_centerElem.Corner ↦ x.1.1) h1
+      exact congrArg (fun x : he_prim.isIdempotentElem.Corner ↦ x.val.val) h1
     have haug := congrArg (MonoidAlgebra.augmentation F G) hmul
     rw [augmentation_principalBlockIdempotent] at haug
-    have hmul_val : (c * (u⁻¹ : Units _).val).1.1 = b₀ * z.1 * (u⁻¹ : Units _).val.1.1 := rfl
+    have hmul_val : (c * (u⁻¹ : Units _).val).val.val =
+        b₀ * z.val * (u⁻¹ : Units _).val.val.val := rfl
     rw [hmul_val, map_mul, map_mul, augmentation_eq_zero_of_mem_pSingularClassIdeal hz,
       mul_zero, zero_mul] at haug
     exact zero_ne_one haug
-  obtain ⟨n, hn⟩ := hb₀.isNilpotent_centerCorner_of_not_isUnit hc_not_unit
+  obtain ⟨n, hn⟩ := he_prim.isNilpotent_corner_of_not_isUnit hc_not_unit
   refine ⟨n + 1, ?_⟩
-  have hpow_val : ∀ k : ℕ, 1 ≤ k → (c ^ k).1.1 = (b₀ * z.1) ^ k := by
+  have hpow_val : ∀ k : ℕ, 1 ≤ k → (c ^ k).val.val = (b₀ * z.val) ^ k := by
     intro k hk
     induction k with
     | zero => omega
@@ -1121,7 +1004,7 @@ theorem isNilpotent_mul_principalBlockIdempotent_of_mem_pSingularClassIdeal
       by_cases hm : m = 0
       · subst hm; rw [pow_one, pow_one]; rfl
       · rw [pow_succ, pow_succ, ← ih (by omega)]; rfl
-  have h0 : (c ^ (n + 1)).1.1 = 0 := by
+  have h0 : (c ^ (n + 1)).val.val = 0 := by
     rw [pow_succ, hn, zero_mul]; rfl
   rwa [hpow_val (n + 1) (Nat.succ_pos n)] at h0
 
@@ -1129,7 +1012,7 @@ end PSingularClassIdeal
 
 end MonoidAlgebra
 
-/-! ### 6. $p$-Nilpotency of Sylow Centralizers -/
+/-! ### 5. $p$-Nilpotency of Sylow Centralizers -/
 
 namespace Sylow
 
@@ -1209,7 +1092,7 @@ theorem isPNilpotent_centralizer {p : ℕ} [Fact p.Prime] {G : Type*} [Group G] 
 
 end Sylow
 
-/-! ### 7. `[Nontrivial]` Positive and Negative Witnesses -/
+/-! ### 6. `[Nontrivial]` Positive and Negative Witnesses -/
 
 namespace MonoidAlgebra
 
@@ -1276,21 +1159,21 @@ theorem brauerRestrict_not_mul_and_not_augmentation_perm_fin_three_witness :
   have hcent_one : ∀ c : Equiv.Perm (Fin 3),
       (∀ q : Equiv.Perm (Fin 3), q * c = c * q) → c = 1 := by decide
   have hf1 : f 1 = 0 := by decide
-  have hz_br : brauerRestrict (ZMod 3) ⊤ z.1 = 0 := by
+  have hz_br : brauerRestrict (ZMod 3) ⊤ z.val = 0 := by
     ext ⟨c, hc⟩
     have hc1 : c = 1 := hcent_one c fun q ↦ hc q (Subgroup.mem_top q)
     rw [brauerRestrict_coeff, centralElemOfConjInv_coeff, coeff_zero]
     change f c = 0
     rw [hc1, hf1]
-  have hz_sq_one : (z.1 * z.1).coeff 1 = 2 := by
+  have hz_sq_one : (z.val * z.val).coeff 1 = 2 := by
     rw [coeff_mul_group_eq_sum]
     simp only [z, centralElemOfConjInv_coeff, mul_one]
     decide
-  have hz_aug : MonoidAlgebra.augmentation (ZMod 3) (Equiv.Perm (Fin 3)) z.1 = 2 := by
-    rw [augmentation_eq_sum_coeff]
+  have hz_aug : MonoidAlgebra.augmentation (ZMod 3) (Equiv.Perm (Fin 3)) z.val = 2 := by
+    rw [augmentation_eq_sum_coeff_of_fintype]
     simp only [z, centralElemOfConjInv_coeff]
     decide
-  refine ⟨hnt, hnot3, z.1, z.2, ?_, ?_⟩
+  refine ⟨hnt, hnot3, z.val, z.property, ?_, ?_⟩
   · intro heq
     have hcoeff := congrArg (fun w ↦ w.coeff (1 : Subgroup.centralizer
       ((⊤ : Subgroup (Equiv.Perm (Fin 3))) : Set (Equiv.Perm (Fin 3))))) heq

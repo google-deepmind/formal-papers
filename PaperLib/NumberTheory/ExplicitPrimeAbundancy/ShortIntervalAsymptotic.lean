@@ -143,7 +143,7 @@ private lemma exists_zero_sum_le_of_theta {θ ε : ℝ} (hθ_gt : 7 / 12 < θ) (
     have h4 : (2 : ℝ) ^ 4 ≤ Real.exp 4 := by
       have h1e : 2 ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
       have := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) h1e 4
-      have hex : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_nat_mul]; congr 1; norm_num
+      have hex : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_natCast_mul]; congr 1; norm_num
       linarith
     linarith
   have hx_pos : 0 < x := by linarith
@@ -549,7 +549,7 @@ private lemma exists_abs_theta_add_sub_theta_sub_le_aux {θ ε₁ : ℝ}
     have h2 : (2 : ℝ) ^ 4 ≤ Real.exp 4 := by
       have h1e : 2 ≤ Real.exp 1 := by linarith [Real.add_one_le_exp 1]
       have := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) h1e 4
-      have hex : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_nat_mul]; congr 1; norm_num
+      have hex : (Real.exp 1) ^ 4 = Real.exp 4 := by rw [← Real.exp_natCast_mul]; congr 1; norm_num
       linarith
     linarith
   have hx_pos : 0 < x := by linarith

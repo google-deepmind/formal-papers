@@ -7,6 +7,8 @@ module
 
 public import PaperLib.Analysis.HigherOrderElliptic.HalfSpaceSymbol
 
+import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -28,6 +30,11 @@ Everything is proved unconditionally under standard Lean axioms.
 * `HigherOrderElliptic.dualPoly`,
   `HigherOrderElliptic.circleIntegral_dualPoly_div_plusFactorPoly`:
   dual biorthogonal polynomials and the exact contour biorthogonality relation.
+
+## References
+
+* Jakub Siemianowski, *Brezis--Kato Type Regularity Results for Higher Order Elliptic
+  Operators*, arXiv:2202.11408 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

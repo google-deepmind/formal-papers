@@ -21,6 +21,12 @@ measurable function in the natural filtration `Filtration.natural W hW_sm T`.
 * `ProbabilityTheory.tendsto_integral_mul_bounded_of_tendsto_integral_cexp_linearComb_natural`:
   convergence against arbitrary bounded `Filtration.natural W hW_sm T`-strongly measurable
   multipliers.
+
+## References
+
+* David Nualart, Bhargobjyoti Saikia, *Error Distribution Of The Euler Approximation Scheme For
+  Stochastic Volterra Integral Equations*, arXiv:2203.02460 (2022) (source licensed under CC BY
+  4.0).
 -/
 
 public section
@@ -180,7 +186,7 @@ private lemma tendsto_integral_mul_cexp_re_of_linearComb {Ω : Type*} {mΩ : Mea
   have hcyl_gen : Filtration.natural W hW_sm T = MeasurableSpace.generateFrom cylSet := by
     refine le_antisymm ?_ (MeasurableSpace.generateFrom_le ?_)
     · rw [Filtration.natural_eq_comap]
-      change MeasurableSpace.comap (fun ω (j : Set.Iic T) ↦ W j.1 ω)
+      change MeasurableSpace.comap (fun ω (j : Set.Iic T) ↦ W j.val ω)
         (⨆ j : Set.Iic T, MeasurableSpace.comap (fun x ↦ x j) Real.measurableSpace) ≤
         MeasurableSpace.generateFrom cylSet
       rw [MeasurableSpace.comap_iSup]
@@ -188,12 +194,12 @@ private lemma tendsto_integral_mul_cexp_re_of_linearComb {Ω : Type*} {mΩ : Mea
       rw [MeasurableSpace.comap_comp, MeasurableSpace.comap_le_iff_le_map]
       intro A hA
       rw [(BorelSpace.measurable_eq (α := ℝ)).trans (borel_eq_generateFrom_Iic ℝ)] at hA
-      change MeasurableSet[MeasurableSpace.generateFrom cylSet] ((W s.1) ⁻¹' A)
+      change MeasurableSet[MeasurableSpace.generateFrom cylSet] ((W s.val) ⁻¹' A)
       induction A, hA using MeasurableSpace.generateFrom_induction with
       | hC u hu _ =>
         rcases hu with ⟨b, rfl⟩
         exact MeasurableSpace.measurableSet_generateFrom
-          ⟨1, fun _ ↦ s.1, fun _ ↦ b, fun _ ↦ s.2, by ext ω; simp only [Set.mem_preimage,
+          ⟨1, fun _ ↦ s.val, fun _ ↦ b, fun _ ↦ s.property, by ext ω; simp only [Set.mem_preimage,
             Set.mem_iInter, forall_const]⟩
       | empty => simp
       | compl u _ hu => simpa only [Set.preimage_compl] using hu.compl

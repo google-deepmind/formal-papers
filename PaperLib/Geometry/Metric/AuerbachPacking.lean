@@ -65,6 +65,11 @@ Vershynin (2018):
 - `Metric.cubeCornersFin3`, `Metric.card_cubeCornersFin3_eq_bound`,
   `Metric.auerbachPlaneMapFin3`, `Metric.exists_auerbach_pivot_matrix_fin3_witness`: concrete
   non-degenerate witnesses in `Fin 3 → ℝ`.
+
+## References
+
+* Vishesh Jain, Duan Tu, *On graphically local versions of metric embeddings*, arXiv:2608.15779
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -394,7 +399,7 @@ theorem exists_volumetric_jl_lower_bound
     intro u v huv
     have hsub : g u - g v = g₀ u - g₀ v := sub_sub_sub_cancel_right (g₀ u) (g₀ v) (g₀ z₀)
     have h1 : (1 / 4 : ℝ) ≤ dist u v :=
-      (hX_dist u.1 u.2 v.1 v.2 (Subtype.coe_ne_coe.mpr huv)).1
+      (hX_dist u.val u.property v.val v.property (Subtype.coe_ne_coe.mpr huv)).1
     have h2 : dist u v ≤ dist (g₀ u) (g₀ v) := (hg₀ u v).1
     rw [hsub, ← dist_eq_norm]
     exact h1.trans h2
@@ -409,7 +414,7 @@ theorem exists_volumetric_jl_lower_bound
     by_cases huz : u = z₀
     · simp [g, huz]
     · have hdu : dist u z₀ ≤ 2 :=
-        (hX_dist u.1 u.2 z₀.1 z₀.2 (Subtype.coe_ne_coe.mpr huz)).2
+        (hX_dist u.val u.property z₀.val z₀.property (Subtype.coe_ne_coe.mpr huz)).2
       have hup : dist (g₀ u) (g₀ z₀) ≤ (1 + ε) * dist u z₀ := (hg₀ u z₀).2
       have hd_nonneg : 0 ≤ dist u z₀ := dist_nonneg
       rw [show ‖g u‖ = dist (g₀ u) (g₀ z₀) from (dist_eq_norm (g₀ u) (g₀ z₀)).symm]
@@ -586,7 +591,7 @@ theorem exists_auerbach_pivot_matrix_submodule
       rw [hmul]
       simp [M, mul_comm]
     rw [hcol]
-    exact Submodule.sum_mem W fun k _ ↦ Submodule.smul_mem W (A⁻¹ k t) (b k).2
+    exact Submodule.sum_mem W fun k _ ↦ Submodule.smul_mem W (A⁻¹ k t) (b k).property
   have hB_abs : ∀ i : Fin p, ∀ t : Fin s, |B i t| ≤ 1 := by
     intro i t
     let I' : Fin s → Fin p := Function.update I t i
@@ -658,16 +663,16 @@ section SubspaceCubeCode
 /-- Uniform `(2 * N + 1)`-point quantization grid on `[-1, 1]`, mapping `q : Fin (2 * N + 1)` to
 `((q.1 : ℝ) - N) / N` (equal to `0` when `N = 0`). -/
 noncomputable def uniformCubeGrid (N : ℕ) (q : Fin (2 * N + 1)) : ℝ :=
-  ((q.1 : ℝ) - (N : ℝ)) / (N : ℝ)
+  ((q.val : ℝ) - (N : ℝ)) / (N : ℝ)
 
 /-- Unapplied definitional unfolding of `Metric.uniformCubeGrid`. -/
 theorem uniformCubeGrid_def (N : ℕ) :
-    uniformCubeGrid N = fun q : Fin (2 * N + 1) ↦ ((q.1 : ℝ) - (N : ℝ)) / (N : ℝ) := by
+    uniformCubeGrid N = fun q : Fin (2 * N + 1) ↦ ((q.val : ℝ) - (N : ℝ)) / (N : ℝ) := by
   rfl
 
 @[simp, grind =]
 theorem uniformCubeGrid_apply (N : ℕ) (q : Fin (2 * N + 1)) :
-    uniformCubeGrid N q = ((q.1 : ℝ) - (N : ℝ)) / (N : ℝ) := by
+    uniformCubeGrid N q = ((q.val : ℝ) - (N : ℝ)) / (N : ℝ) := by
   rfl
 
 /-- Every point of `Metric.uniformCubeGrid N` lies in `[-1, 1]`. -/
@@ -677,10 +682,10 @@ theorem abs_uniformCubeGrid_le_one (N : ℕ) (q : Fin (2 * N + 1)) :
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   · have hN_pos : 0 < (N : ℝ) := Nat.cast_pos.mpr hN
-    have hq_le : (q.1 : ℝ) ≤ 2 * (N : ℝ) := by
-      have hnat : q.1 ≤ 2 * N := Nat.le_of_lt_succ q.2
+    have hq_le : (q.val : ℝ) ≤ 2 * (N : ℝ) := by
+      have hnat : q.val ≤ 2 * N := Nat.le_of_lt_succ q.isLt
       exact_mod_cast hnat
-    have hq_nonneg : 0 ≤ (q.1 : ℝ) := Nat.cast_nonneg q.1
+    have hq_nonneg : 0 ≤ (q.val : ℝ) := Nat.cast_nonneg q.val
     rw [abs_div, abs_of_pos hN_pos, div_le_one hN_pos, abs_le]
     constructor <;> linarith
 
@@ -702,7 +707,7 @@ theorem exists_uniformCubeGrid_approx {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : |
   let q : Fin (2 * N + 1) := ⟨k, Nat.lt_succ_of_le hk_le_2N⟩
   refine ⟨q, ?_⟩
   rw [uniformCubeGrid_apply]
-  have hdiff : x - ((q.1 : ℝ) - (N : ℝ)) / (N : ℝ) = (y - (k : ℝ)) / (N : ℝ) := by
+  have hdiff : x - ((q.val : ℝ) - (N : ℝ)) / (N : ℝ) = (y - (k : ℝ)) / (N : ℝ) := by
     have hN_ne : (N : ℝ) ≠ 0 := hN_pos.ne'
     dsimp [q, y]
     field_simp
@@ -717,9 +722,9 @@ private lemma padded_auerbach_mulVec_eq
     {p s m : ℕ} (hs : s ≤ m) (B : Matrix (Fin p) (Fin s) ℝ) (I : Fin s → Fin p)
     (u : Fin p → ℝ) (hu : u = B.mulVec (fun t ↦ u (I t))) :
     let BPad : Matrix (Fin p) (Fin m) ℝ :=
-      fun i k ↦ if hk : k.1 < s then B i ⟨k.1, hk⟩ else 0
+      fun i k ↦ if hk : k.val < s then B i ⟨k.val, hk⟩ else 0
     let cPad : Fin m → ℝ :=
-      fun k ↦ if hk : k.1 < s then u (I ⟨k.1, hk⟩) else 0
+      fun k ↦ if hk : k.val < s then u (I ⟨k.val, hk⟩) else 0
     u = BPad.mulVec cPad := by
   intro BPad cPad
   ext i
@@ -727,22 +732,22 @@ private lemma padded_auerbach_mulVec_eq
   rw [hi]
   dsimp [Matrix.mulVec, dotProduct]
   let emb : Fin s ↪ Fin m :=
-    ⟨fun t ↦ ⟨t.1, lt_of_lt_of_le t.2 hs⟩,
+    ⟨fun t ↦ ⟨t.val, lt_of_lt_of_le t.isLt hs⟩,
       fun t₁ t₂ h ↦ Fin.ext (by simpa using congrArg Fin.val h)⟩
   have hsum_map :
       (∑ t : Fin s, B i t * u (I t)) = ∑ k ∈ Finset.univ.map emb, BPad i k * cPad k := by
     rw [Finset.sum_map]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
-    have ht : (emb t).1 < s := t.2
-    have heq : (⟨(emb t).1, ht⟩ : Fin s) = t := Fin.ext rfl
+    have ht : (emb t).val < s := t.isLt
+    have heq : (⟨(emb t).val, ht⟩ : Fin s) = t := Fin.ext rfl
     simp [BPad, cPad, ht, heq]
   rw [hsum_map]
   refine Finset.sum_subset (Finset.subset_univ _) fun k _ hk_not_mem ↦ ?_
-  have hk_not_lt : ¬ k.1 < s := by
+  have hk_not_lt : ¬ k.val < s := by
     intro hk_lt
     apply hk_not_mem
     rw [Finset.mem_map]
-    exact ⟨⟨k.1, hk_lt⟩, Finset.mem_univ _, Fin.ext rfl⟩
+    exact ⟨⟨k.val, hk_lt⟩, Finset.mem_univ _, Fin.ext rfl⟩
   simp [BPad, cPad, hk_not_lt]
 
 private lemma exists_subspace_net_fin41_pow {p m : ℕ} (A : Matrix (Fin p) (Fin m) ℝ) :
@@ -768,7 +773,7 @@ private lemma exists_subspace_net_fin41_pow {p m : ℕ} (A : Matrix (Fin p) (Fin
   let L : List W := netSet.toList
   have hlen : L.length ≤ 41 ^ m := by simpa [L] using hcard_nat
   let netFn : Fin (41 ^ m) → (Fin p → ℝ) :=
-    fun idx ↦ if h : idx.1 < L.length then (L[idx.1]).1 else 0
+    fun idx ↦ if h : idx.val < L.length then (L[idx.val]).val else 0
   refine ⟨netFn, ?_⟩
   intro w hw_mem hw_norm
   obtain ⟨y, hy_mem, hwy⟩ := hnet_cov ⟨w, hw_mem⟩ hw_norm
@@ -776,7 +781,7 @@ private lemma exists_subspace_net_fin41_pow {p m : ℕ} (A : Matrix (Fin p) (Fin
   obtain ⟨k, hk_lt, hk_eq⟩ := List.mem_iff_getElem.mp hy_list
   let idx : Fin (41 ^ m) := ⟨k, lt_of_lt_of_le hk_lt hlen⟩
   refine ⟨idx, ?_⟩
-  have hidx : netFn idx = y.1 := by simp [netFn, idx, hk_lt, hk_eq]
+  have hidx : netFn idx = y.val := by simp [netFn, idx, hk_lt, hk_eq]
   rw [hidx]
   exact hwy
 
@@ -831,18 +836,18 @@ theorem exists_linf_subspace_cube_code {p m r : ℕ} (hm : 1 ≤ m) :
   intro T u hu
   obtain ⟨s, B, I, hs_le, _, _, _, hB_abs, hB_interp⟩ := exists_auerbach_pivot_matrix T
   let BPad : Matrix (Fin p) (Fin m) ℝ :=
-    fun i k ↦ if hk : k.1 < s then B i ⟨k.1, hk⟩ else 0
+    fun i k ↦ if hk : k.val < s then B i ⟨k.val, hk⟩ else 0
   have hBPad_abs : ∀ i : Fin p, ∀ k : Fin m, |BPad i k| ≤ 1 := by
     intro i k
-    by_cases hk : k.1 < s
-    · simp [BPad, hk, hB_abs i ⟨k.1, hk⟩]
+    by_cases hk : k.val < s
+    · simp [BPad, hk, hB_abs i ⟨k.val, hk⟩]
     · simp [BPad, hk]
   let cPad : Fin r → Fin m → ℝ :=
-    fun j k ↦ if hk : k.1 < s then u j (I ⟨k.1, hk⟩) else 0
+    fun j k ↦ if hk : k.val < s then u j (I ⟨k.val, hk⟩) else 0
   have hcPad_abs : ∀ j : Fin r, ∀ k : Fin m, |cPad j k| ≤ 1 := by
     intro j k
-    by_cases hk : k.1 < s
-    · simp [cPad, hk, (hu j).2 (I ⟨k.1, hk⟩)]
+    by_cases hk : k.val < s
+    · simp [cPad, hk, (hu j).2 (I ⟨k.val, hk⟩)]
     · simp [cPad, hk]
   have hu_pad : ∀ j : Fin r, u j = BPad.mulVec (cPad j) :=
     fun j ↦ padded_auerbach_mulVec_eq hs_le B I (u j) (hB_interp (u j) (hu j).1)

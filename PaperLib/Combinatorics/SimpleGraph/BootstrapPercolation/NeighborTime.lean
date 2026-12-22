@@ -50,6 +50,11 @@ simple graphs, building on `PaperLib.Combinatorics.SimpleGraph.BootstrapPercolat
   `SimpleGraph.maxNeighborPercolationTime_zero`,
   `SimpleGraph.maxNeighborPercolationTime_completeGraph_fin_three`: extremal percolation time and
   small-graph witnesses.
+
+## References
+
+* Fengxing Zhu, *Maximum Percolation Time on the q-ary Hypercube*, arXiv:2503.00990 (2025)
+  (source licensed under CC BY 4.0).
 -/
 
 public section

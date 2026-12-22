@@ -74,6 +74,8 @@ convergence rate `f(γ(t)) - f(pStar) ≤ O(t ^ (-p))` as `t → ∞`.
   (AISTATS)*, PMLR 108, 1297–1307.
 * V. Duruisseaux and M. Leok (2022), "A variational formulation of accelerated optimization on
   Riemannian manifolds", *SIAM J. Control Optim.* 60(4), 2369–2403, Theorem 3.2.
+* Taeyoung Lee, Molei Tao, Melvin Leok, *Variational Symplectic Accelerated Optimization on Lie
+  Groups*, arXiv:2103.14166 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -290,7 +292,8 @@ theorem hasDerivAt_bregmanLyapunovEnergy {p C lam r t : ℝ} {f : M → ℝ} {pS
     have h1 := (isMetricCompatible_leviCivitaConnection I).hasDerivAt_inner_alongCurve
       hγ_mdiff hgrad_coord hvel_coord
     rw [alongCurve_pullback (leviCivitaConnection I M) γ (mgradient I h)
-      (hasMFDerivAt_curveVelocity hγ_mdiff) hgrad_h_mdiff, ← hessian_def, ← acceleration_def] at h1
+      (hasMFDerivAt_curveVelocity hγ_mdiff) hgrad_h_mdiff,
+      ← I.hessian_eq_inner_leviCivitaConnection_mgradient, ← acceleration_def] at h1
     exact h1
   have hd_vel_sq : HasDerivAt (fun s ↦ ‖curveVelocity I γ s‖ ^ 2) (2 * inner ℝ acc v) t := by
     have hsq : (fun s ↦ ‖curveVelocity I γ s‖ ^ 2) =

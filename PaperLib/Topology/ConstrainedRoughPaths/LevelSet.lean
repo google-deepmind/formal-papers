@@ -8,9 +8,9 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 # Quadratic Level-Set Tangential Constraints and Skorokhod Rough Lifts
 
 This module develops step-two rough path constraints in both smooth quadric level-set geometry and
-unilateral boundary reflection on $[0, \infty)$. Given a bilinear map $B : V \to_R V \to_R W$, a
-transpose-compatible linear endomorphism $\sigma : W \to_R W$, and a $\sigma$-invariant linear
-functional $\widehat{Q} : W \to_R F$, we construct the induced symmetric bilinear form
+unilateral boundary reflection on $[0, \infty)$. Given a bilinear map $B: V \to_R V \to_R W$, a
+transpose-compatible linear endomorphism $\sigma: W \to_R W$, and a $\sigma$-invariant linear
+functional $\widehat{Q}: W \to_R F$, we construct the induced symmetric bilinear form
 $Q(u, v) = \widehat{Q}(B(u, v))$, establish the universal rough Taylor–Itô level-set identity for
 Chen-multiplicative two-parameter maps, prove the equivalence between quadric level-set invariance
 $Q(x(t), x(t)) = c$ and the balanced step-two rough tangential constraint
@@ -23,7 +23,7 @@ subcritical $(\beta, 2\beta)$-Hölder interpolation estimates.
 ## Main declarations
 
 - `RoughPath.anchoredTrace`: anchored first-level trajectory $x(t) = x_0 + (Z(t_0, t))_1$ of a
-  two-parameter map $Z : T \times T \to V \times W$, with basepoint evaluation
+  two-parameter map $Z: T \times T \to V \times W$, with basepoint evaluation
   (`RoughPath.IsChenMultiplicativeOn.anchoredTrace_basepoint`) and Chasles increment identity
   (`RoughPath.IsChenMultiplicativeOn.anchoredTrace_add_fst`).
 - `RoughPath.quadricForm`, `RoughPath.quadricForm_symm`: the bilinear form
@@ -50,13 +50,13 @@ subcritical $(\beta, 2\beta)$-Hölder interpolation estimates.
 
 ## Source correspondence
 
-- `\label{sec:level_set_tangential_and_skorokhod_lift}`:
+-
   `RoughPath.anchoredTrace`, `RoughPath.quadricForm`, `RoughPath.IsRoughTangentialOn`,
   `RoughPath.IsRoughTangential`, `RoughPath.quadricForm_anchoredTrace_sub`,
   `RoughPath.forall_quadricForm_anchoredTrace_eq_iff_isRoughTangentialOn`,
   `RoughPath.circleStratonovichStepTwo`, `RoughPath.circleItoStepTwo`,
   `RoughPath.skorokhodStepTwoLift`
-- `\label{def:quadric_tangential_and_skorokhod_lift}`:
+-
   `RoughPath.anchoredTrace`, `RoughPath.anchoredTrace_def`, `RoughPath.anchoredTrace_apply`,
   `RoughPath.quadricForm`, `RoughPath.quadricForm_def`, `RoughPath.quadricForm_apply`,
   `RoughPath.IsRoughTangentialOn`, `RoughPath.isRoughTangentialOn_def`,
@@ -66,7 +66,7 @@ subcritical $(\beta, 2\beta)$-Hölder interpolation estimates.
   `RoughPath.IsRoughTangentialOn.mono`, `RoughPath.skorokhodStepTwoLift`,
   `RoughPath.skorokhodStepTwoLift_def`, `RoughPath.fst_skorokhodStepTwoLift`,
   `RoughPath.snd_skorokhodStepTwoLift`
-- `\label{thm:quadric_rough_tangential_iff}`:
+-
   `RoughPath.IsChenMultiplicativeOn.anchoredTrace_basepoint`,
   `RoughPath.IsChenMultiplicative.anchoredTrace_basepoint`,
   `RoughPath.IsChenMultiplicativeOn.anchoredTrace_add_fst`,
@@ -99,7 +99,7 @@ subcritical $(\beta, 2\beta)$-Hölder interpolation estimates.
   `RoughPath.not_isGeometricStepTwo_circleItoStepTwo`,
   `RoughPath.quadricForm_anchoredTrace_circleItoStepTwo_add_trace`,
   `RoughPath.not_isRoughTangential_circleItoStepTwo`
-- `\label{thm:skorokhod_step_two_lift_properties}`:
+-
   `RoughPath.skorokhodStepTwoLift_diag`, `RoughPath.isChenMultiplicative_skorokhodStepTwoLift`,
   `RoughPath.isGeometricStepTwo_skorokhodStepTwoLift`,
   `RoughPath.anchoredTrace_skorokhodStepTwoLift`,

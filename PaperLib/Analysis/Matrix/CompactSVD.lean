@@ -243,18 +243,19 @@ structure FullSVD (m n : ℕ) where
 /-- The `m × n` rectangular diagonal matrix carrying the singular values `D.s` on the main
 diagonal and zeros off the diagonal. -/
 def FullSVD.sigmaMatrix {m n : ℕ} (D : FullSVD m n) : Matrix (Fin m) (Fin n) ℝ :=
-  Matrix.of fun i j ↦ if h : i.1 = j.1 then D.s ⟨i.1, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ else 0
+  Matrix.of fun i j ↦ if h : i.val =
+      j.val then D.s ⟨i.val, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ else 0
 
 /-- Definitional expansion of `FullSVD.sigmaMatrix`. -/
 theorem FullSVD.sigmaMatrix_def {m n : ℕ} (D : FullSVD m n) :
     D.sigmaMatrix =
       Matrix.of fun i j ↦
-        if h : i.1 = j.1 then D.s ⟨i.1, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ else 0 := rfl
+        if h : i.val = j.val then D.s ⟨i.val, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ else 0 := rfl
 
 @[simp, grind =]
 theorem FullSVD.sigmaMatrix_apply {m n : ℕ} (D : FullSVD m n) (i : Fin m) (j : Fin n) :
     D.sigmaMatrix i j =
-      if h : i.1 = j.1 then D.s ⟨i.1, Nat.lt_min.2 ⟨i.2, h ▸ j.2⟩⟩ else 0 := rfl
+      if h : i.val = j.val then D.s ⟨i.val, Nat.lt_min.2 ⟨i.isLt, h ▸ j.isLt⟩⟩ else 0 := rfl
 
 /-- Reconstructed `m × n` matrix `D.U * D.sigmaMatrix * D.Vᵀ` of a full SVD. -/
 def FullSVD.eval {m n : ℕ} (D : FullSVD m n) : Matrix (Fin m) (Fin n) ℝ :=
@@ -311,7 +312,7 @@ theorem FullSVD.transpose_sigmaMatrix {m n : ℕ} (D : FullSVD m n) :
   ext j i
   simp only [FullSVD.sigmaMatrix_apply, FullSVD.transpose_s, Matrix.transpose_apply,
     Function.comp_apply]
-  by_cases h : j.1 = i.1
+  by_cases h : j.val = i.val
   · rw [dite_eq_left h, dite_eq_left h.symm]
     congr 1
     exact Fin.ext h
@@ -354,44 +355,46 @@ theorem FullSVD.toThin_eval {m n : ℕ} (D : FullSVD m n) : D.toThin.eval = D.ev
   rw [CompactSVD.eval_apply, FullSVD.eval_def, Matrix.mul_apply]
   have hinner : ∀ b : Fin n,
       (D.U * D.sigmaMatrix) i b =
-        if hb : b.1 < m then D.U i ⟨b.1, hb⟩ * D.s ⟨b.1, Nat.lt_min.2 ⟨hb, b.2⟩⟩ else 0 := by
+        if hb : b.val < m then
+          D.U i ⟨b.val, hb⟩ * D.s ⟨b.val, Nat.lt_min.2 ⟨hb, b.isLt⟩⟩
+        else 0 := by
     intro b
     rw [Matrix.mul_apply]
     split_ifs with hb
-    · rw [Finset.sum_eq_single ⟨b.1, hb⟩]
+    · rw [Finset.sum_eq_single ⟨b.val, hb⟩]
       · simp [FullSVD.sigmaMatrix_apply]
       · intro a _ ha
-        have hne : a.1 ≠ b.1 := fun h ↦ ha (Fin.ext h)
+        have hne : a.val ≠ b.val := fun h ↦ ha (Fin.ext h)
         simp [FullSVD.sigmaMatrix_apply, hne]
       · intro h
         exact absurd (Finset.mem_univ _) h
     · refine Finset.sum_eq_zero fun a _ ↦ ?_
-      have hne : a.1 ≠ b.1 := fun h ↦ hb (h ▸ a.2)
+      have hne : a.val ≠ b.val := fun h ↦ hb (h ▸ a.isLt)
       simp [FullSVD.sigmaMatrix_apply, hne]
   have hterm :
       ∑ b : Fin n, (D.U * D.sigmaMatrix) i b * D.Vᵀ b j =
         ∑ b : Fin n,
-          if hb : b.1 < m then
-            D.U i ⟨b.1, hb⟩ * D.s ⟨b.1, Nat.lt_min.2 ⟨hb, b.2⟩⟩ * D.V j b
+          if hb : b.val < m then
+            D.U i ⟨b.val, hb⟩ * D.s ⟨b.val, Nat.lt_min.2 ⟨hb, b.isLt⟩⟩ * D.V j b
           else 0 := by
     refine Finset.sum_congr rfl fun b _ ↦ ?_
     rw [hinner b, Matrix.transpose_apply]
     split_ifs <;> simp
   rw [hterm]
   symm
-  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun b : Fin n ↦ b.1 < m)
+  rw [← Finset.sum_subset (s₁ := Finset.univ.filter fun b : Fin n ↦ b.val < m)
     (Finset.subset_univ _)]
-  · refine Finset.sum_bij (fun b hb ↦ ⟨b.1, Nat.lt_min.2 ⟨(Finset.mem_filter.mp hb).2, b.2⟩⟩)
+  · refine Finset.sum_bij (fun b hb ↦ ⟨b.val, Nat.lt_min.2 ⟨(Finset.mem_filter.mp hb).2, b.isLt⟩⟩)
       (fun _ _ ↦ Finset.mem_univ _)
       (fun b₁ _ b₂ _ h ↦ Fin.ext (congrArg (Fin.val : Fin (min m n) → ℕ) h))
       (fun k _ ↦ ⟨Fin.castLE (min_le_right m n) k,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_lt_of_le k.2 (min_le_left m n)⟩,
+        Finset.mem_filter.mpr ⟨Finset.mem_univ _, lt_of_lt_of_le k.isLt (min_le_left m n)⟩,
         Fin.ext rfl⟩)
       (fun b hb ↦ ?_)
-    have hbm : b.1 < m := (Finset.mem_filter.mp hb).2
+    have hbm : b.val < m := (Finset.mem_filter.mp hb).2
     simp [hbm, FullSVD.toThin_U, FullSVD.toThin_s, FullSVD.toThin_V]
   · intro b _ hb
-    have hbm : ¬ b.1 < m := by simpa using hb
+    have hbm : ¬ b.val < m := by simpa using hb
     simp [hbm]
 
 /-- Every full SVD induces an ordered thin SVD by keeping the leading `min m n` singular vectors. -/

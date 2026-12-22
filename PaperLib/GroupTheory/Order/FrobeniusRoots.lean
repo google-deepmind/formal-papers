@@ -2,18 +2,23 @@ module
 
 public import PaperLib.GroupTheory.Order.FrobeniusCount
 public import PaperLib.GroupTheory.Subgroup.CyclicExtension
-public import Mathlib.GroupTheory.SpecificGroups.Dihedral
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 
+import Mathlib.GroupTheory.SpecificGroups.Dihedral
 import TauCeti.GroupTheory.OrderOfElement.PPart
 
 /-!
-# General Power-Root Loci, Frobenius's 1903 Theorem, and Relative Element Order
+# General Power-Root Loci, Power Images, Frobenius's 1903 Theorem, and Relative Element Order
 
 This module extends the power-solution locus machinery of
-`PaperLib.GroupTheory.Order.FrobeniusCount` to general power-root loci
+`PaperLib.GroupTheory.Order.FrobeniusCount` to power images $M^n = \{a \in M \mid \exists x \in M,\;
+x^n = a\}$ (`Monoid.powImage`) and general power-root loci
 $N_{n, l}(M) = \{x \in M \mid x^n = l\}$ (`Monoid.powEqSet`), proving:
 
+- **Power images and prime-exponent order dichotomy**: characterization of $M^n$ on products,
+  indexed products, commutative groups (`(powMonoidHom n).range`), and multiplicative
+  isomorphisms, together with `orderOf x = orderOf a ∨ orderOf x = r * orderOf a` when
+  $x^r = a$ for prime $r$.
 - **Frobenius's 1903 theorem**: in any finite group $G$, for every $n \in \mathbb{N}$ and
   $l \in G$, $\gcd(n, |C_G(l)|) \mid |N_{n, l}(G)|$.
 - **Iwasaki's / Klyachko--Mkrtchyan's subgroup root-sum theorem**: for any subgroup $L \le G$
@@ -26,20 +31,29 @@ $N_{n, l}(M) = \{x \in M \mid x^n = l\}$ (`Monoid.powEqSet`), proving:
   `PaperLib.GroupTheory.Subgroup.CyclicExtension`): identifies
   $\{x \in G \mid x^n \in L\}$ with $\{x \in G \mid o_L(x) \mid n\}$ and deduces
   $|L| \mid |\{x \in G \mid o_L(x) \mid n\}|$.
-- **Concrete witnesses** on $S_3 = \mathrm{Perm}(\mathrm{Fin}\ 3)$ and
-  $D_4 = \mathrm{DihedralGroup}\ 4$.
 
 ## Main declarations
 
-- **Power-root loci (`Monoid`, `MulEquiv`, `Group`)**:
+- **Power-root loci and power images (`Monoid`, `CommGroup`, `MulEquiv`, `Group`)**:
   - `Monoid.powEqSet`, `Monoid.powEqSet_def`, `Monoid.mem_powEqSet_iff`,
     `Monoid.powEqSet_one_eq_powSolSet`, `Monoid.powEqSet_zero_one`,
     `Monoid.powEqSet_zero_of_ne_one`, `Monoid.powEqSet_one`, `Monoid.powEqSet_prod`,
     `Monoid.natCard_powEqSet_prod`.
+  - `Monoid.powImage`, `Monoid.powImage_def`, `Monoid.mem_powImage_iff`,
+    `Monoid.mem_powImage_iff_nonempty_powEqSet`, `Monoid.powImage_zero`, `Monoid.powImage_one`,
+    `Monoid.one_mem_powImage`, `Monoid.powImage_prod`, `Monoid.natCard_powImage_prod`,
+    `Monoid.powImage_pi`, `Monoid.natCard_powImage_pi`,
+    `CommGroup.powImage_eq_range_powMonoidHom`.
   - `MulEquiv.image_powEqSet`, `MulEquiv.powEqSetEquiv`, `MulEquiv.powEqSetEquiv_apply`,
     `MulEquiv.powEqSetEquiv_symm_apply`, `MulEquiv.powEqSetEquiv_refl`,
     `MulEquiv.powEqSetEquiv_trans`, `MulEquiv.natCard_powEqSet_eq`.
-  - `Group.powEqSet_subset_centralizer`, `Group.natCard_powEqSet_conj`.
+  - `MulEquiv.image_powImage`, `MulEquiv.powImageEquiv`, `MulEquiv.powImageEquiv_apply`,
+    `MulEquiv.powImageEquiv_symm_apply`, `MulEquiv.powImageEquiv_refl`,
+    `MulEquiv.powImageEquiv_trans`, `MulEquiv.natCard_powImage_eq`.
+  - `Group.orderOf_eq_or_eq_prime_mul_of_pow_eq`,
+    `Group.orderOf_eq_or_eq_prime_mul_of_mem_powEqSet`,
+    `Group.powEqSet_subset_centralizer`, `Group.natCard_powEqSet_eq_centralizer`,
+    `Group.natCard_powEqSet_conj`.
 - **Frobenius (1903), Iwasaki / Klyachko--Mkrtchyan, and Snapper (`Group`)**:
   - `Group.gcd_natCard_dvd_natCard_powEqSet_of_mem_center`,
     `Group.gcd_natCard_centralizer_dvd_natCard_powEqSet`.
@@ -47,22 +61,26 @@ $N_{n, l}(M) = \{x \in M \mid x^n = l\}$ (`Monoid.powEqSet`), proving:
     `Group.natCard_subgroup_dvd_natCard_pow_mem_subgroup`.
   - `Group.sum_natCard_powEqSet_set`,
     `Group.gcd_natCard_dvd_natCard_pow_mem_normalSubset`.
-- **Relative-order bridge (`Subgroup`) and witnesses (`Group`)**:
+- **Relative-order bridge (`Subgroup`)**:
   - `Subgroup.set_pow_mem_eq_set_relOrder_dvd`,
     `Subgroup.natCard_pow_mem_eq_natCard_relOrder_dvd`,
     `Subgroup.natCard_subgroup_dvd_natCard_relOrder_dvd`.
-  - `Group.frobeniusRoots_perm_fin_three_witness`,
-    `Group.frobeniusRoots_dihedral_four_witness`.
+
+## References
+
+* Mihai-Silviu Lazorec, *A set theoretic version of equations on groups*, arXiv:2603.27026
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
 
-/-! ### 1. General Power-Root Loci in Monoids and Groups -/
+/-! ### 1. General Power-Root Loci and Power Images in Monoids and Groups -/
 
 namespace Monoid
 
 /-- The $n$-th power-root locus $N_{n, l}(M) = \{x \in M \mid x^n = l\}$ of an element $l$ in
 a monoid $M$. -/
+@[expose]
 def powEqSet {M : Type*} [Monoid M] (n : ℕ) (l : M) : Set M := {x : M | x ^ n = l}
 
 /-- Definitional expansion of `Monoid.powEqSet`. -/
@@ -108,7 +126,83 @@ theorem natCard_powEqSet_prod {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
   rw [powEqSet_prod, ← Nat.card_prod]
   exact Nat.card_congr (Equiv.Set.prod (powEqSet n l₁) (powEqSet n l₂))
 
+/-- The $n$-th power image $M^n = \{a \in M \mid \exists x \in M,\; x^n = a\}$ of a monoid $M$. -/
+@[expose]
+def powImage (n : ℕ) (M : Type*) [Monoid M] : Set M := {a : M | ∃ x : M, x ^ n = a}
+
+/-- Definitional expansion of `Monoid.powImage`. -/
+theorem powImage_def (n : ℕ) (M : Type*) [Monoid M] :
+    powImage n M = {a : M | ∃ x : M, x ^ n = a} := rfl
+
+/-- An element $a \in M$ lies in `Monoid.powImage n M` if and only if $a = x^n$ for some
+$x \in M$. -/
+@[grind =]
+theorem mem_powImage_iff {M : Type*} [Monoid M] {n : ℕ} {a : M} :
+    a ∈ powImage n M ↔ ∃ x : M, x ^ n = a := Iff.rfl
+
+/-- An element $a \in M$ lies in `Monoid.powImage n M` if and only if its power-root locus
+`Monoid.powEqSet n a` is nonempty. -/
+theorem mem_powImage_iff_nonempty_powEqSet {M : Type*} [Monoid M] {n : ℕ} {a : M} :
+    a ∈ powImage n M ↔ (powEqSet n a).Nonempty := Iff.rfl
+
+/-- The $0$-th power image of any monoid $M$ is $\{1\}$. -/
+@[simp]
+theorem powImage_zero (M : Type*) [Monoid M] : powImage 0 M = {1} := by
+  ext a; simp [mem_powImage_iff, eq_comm]
+
+/-- The $1$-st power image of any monoid $M$ is `Set.univ`. -/
+@[simp]
+theorem powImage_one (M : Type*) [Monoid M] : powImage 1 M = Set.univ := by
+  ext a; simp [mem_powImage_iff]
+
+/-- The identity $1$ always belongs to `Monoid.powImage n M`. -/
+theorem one_mem_powImage (n : ℕ) (M : Type*) [Monoid M] : (1 : M) ∈ powImage n M :=
+  ⟨1, one_pow n⟩
+
+/-- On a direct product of monoids, $(M_1 \times M_2)^n = M_1^n \times M_2^n$. -/
+theorem powImage_prod (n : ℕ) (M₁ M₂ : Type*) [Monoid M₁] [Monoid M₂] :
+    powImage n (M₁ × M₂) = powImage n M₁ ×ˢ powImage n M₂ := by
+  ext ⟨a₁, a₂⟩
+  simp only [mem_powImage_iff, Set.mem_prod, Prod.ext_iff]
+  exact ⟨fun ⟨⟨x₁, x₂⟩, h₁, h₂⟩ ↦ ⟨⟨x₁, h₁⟩, ⟨x₂, h₂⟩⟩,
+    fun ⟨⟨x₁, h₁⟩, ⟨x₂, h₂⟩⟩ ↦ ⟨(x₁, x₂), h₁, h₂⟩⟩
+
+/-- Multiplicativity of `Nat.card` for power images across direct products:
+$|(M_1 \times M_2)^n| = |M_1^n| \cdot |M_2^n|$. -/
+theorem natCard_powImage_prod (n : ℕ) (M₁ M₂ : Type*) [Monoid M₁] [Monoid M₂] :
+    Nat.card (powImage n (M₁ × M₂)) = Nat.card (powImage n M₁) * Nat.card (powImage n M₂) := by
+  rw [powImage_prod, ← Nat.card_prod]
+  exact Nat.card_congr (Equiv.Set.prod (powImage n M₁) (powImage n M₂))
+
+/-- On an indexed product of monoids,
+$(\prod_i M_i)^n = \mathrm{Set.pi}\;\mathrm{univ}\;(M_i^n)$. -/
+theorem powImage_pi {ι : Type*} (n : ℕ) (M : ι → Type*) [∀ i, Monoid (M i)] :
+    powImage n (∀ i, M i) = Set.univ.pi (fun i ↦ powImage n (M i)) := by
+  ext f
+  simp only [mem_powImage_iff, Set.mem_pi, Set.mem_univ, forall_true_left, funext_iff,
+    Pi.pow_apply]
+  exact ⟨fun ⟨x, hx⟩ i ↦ ⟨x i, hx i⟩, fun h ↦
+    ⟨fun i ↦ (h i).choose, fun i ↦ (h i).choose_spec⟩⟩
+
+/-- Multiplicativity of `Nat.card` for power images across finite indexed products:
+$|(\prod_i M_i)^n| = \prod_i |M_i^n|$. -/
+theorem natCard_powImage_pi {ι : Type*} [Fintype ι] (n : ℕ) (M : ι → Type*)
+    [∀ i, Monoid (M i)] :
+    Nat.card (powImage n (∀ i, M i)) = ∏ i : ι, Nat.card (powImage n (M i)) := by
+  rw [powImage_pi, ← Nat.card_pi]
+  exact Nat.card_congr (Equiv.Set.univPi (fun i ↦ powImage n (M i)))
+
 end Monoid
+
+namespace CommGroup
+
+/-- In a commutative group $A$, `Monoid.powImage n A` equals the carrier of the subgroup
+`(powMonoidHom n).range`. -/
+theorem powImage_eq_range_powMonoidHom (n : ℕ) (A : Type*) [CommGroup A] :
+    Monoid.powImage n A = ((powMonoidHom (α := A) n).range : Set A) := by
+  ext a; simp [Monoid.mem_powImage_iff]
+
+end CommGroup
 
 namespace MulEquiv
 
@@ -125,28 +219,30 @@ theorem image_powEqSet {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
 
 /-- Explicit equivalence $N_{n, l}(M_1) \simeq N_{n, e(l)}(M_2)$ induced by a multiplicative
 isomorphism $e : M_1 \simeq_* M_2$. -/
+@[expose]
 def powEqSetEquiv {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     (e : M₁ ≃* M₂) (n : ℕ) (l : M₁) :
     Monoid.powEqSet n l ≃ Monoid.powEqSet n (e l) where
-  toFun x := ⟨e x.1, by rw [Monoid.mem_powEqSet_iff, ← map_pow, Monoid.mem_powEqSet_iff.mp x.2]⟩
-  invFun y := ⟨e.symm y.1, by
+  toFun x := ⟨e x.val, by rw [Monoid.mem_powEqSet_iff, ← map_pow, Monoid.mem_powEqSet_iff.mp
+      x.property]⟩
+  invFun y := ⟨e.symm y.val, by
     rw [Monoid.mem_powEqSet_iff]
     apply e.injective
-    rw [map_pow, e.apply_symm_apply, Monoid.mem_powEqSet_iff.mp y.2]⟩
-  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
-  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+    rw [map_pow, e.apply_symm_apply, Monoid.mem_powEqSet_iff.mp y.property]⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.val)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.val)
 
 /-- Forward evaluation of `MulEquiv.powEqSetEquiv` applies the underlying isomorphism $e$. -/
 @[simp, grind =]
 theorem powEqSetEquiv_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     (e : M₁ ≃* M₂) (n : ℕ) (l : M₁) (x : Monoid.powEqSet n l) :
-    (e.powEqSetEquiv n l x : M₂) = e x.1 := by rfl
+    (e.powEqSetEquiv n l x : M₂) = e x.val := by rfl
 
 /-- Inverse evaluation of `MulEquiv.powEqSetEquiv` applies $e^{-1}$. -/
 @[simp, grind =]
 theorem powEqSetEquiv_symm_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     (e : M₁ ≃* M₂) (n : ℕ) (l : M₁) (y : Monoid.powEqSet n (e l)) :
-    ((e.powEqSetEquiv n l).symm y : M₁) = e.symm y.1 := by rfl
+    ((e.powEqSetEquiv n l).symm y : M₁) = e.symm y.val := by rfl
 
 /-- The identity monoid isomorphism induces `Equiv.refl` on `Monoid.powEqSet`. -/
 @[simp]
@@ -166,9 +262,74 @@ theorem natCard_powEqSet_eq {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
     Nat.card (Monoid.powEqSet n l) = Nat.card (Monoid.powEqSet n (e l)) :=
   Nat.card_congr (e.powEqSetEquiv n l)
 
+/-- Any multiplicative equivalence $e : M_1 \simeq_* M_2$ maps $M_1^n$ onto $M_2^n$. -/
+theorem image_powImage {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M₁ ≃* M₂) (n : ℕ) :
+    e '' Monoid.powImage n M₁ = Monoid.powImage n M₂ := by
+  ext a
+  simp only [Set.mem_image, Monoid.mem_powImage_iff]
+  refine ⟨fun ⟨_, ⟨x, rfl⟩, h⟩ ↦ ⟨e x, by rw [← map_pow, h]⟩,
+    fun ⟨y, hy⟩ ↦ ⟨e.symm a, ⟨e.symm y, by rw [← map_pow, hy]⟩, e.apply_symm_apply a⟩⟩
+
+/-- Explicit equivalence between $n$-th power images induced by $e : M_1 \simeq_* M_2$. -/
+@[expose]
+def powImageEquiv {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M₁ ≃* M₂) (n : ℕ) :
+    Monoid.powImage n M₁ ≃ Monoid.powImage n M₂ where
+  toFun a := ⟨e a.val, let ⟨x, hx⟩ := a.property; ⟨e x, by rw [← map_pow, hx]⟩⟩
+  invFun b := ⟨e.symm b.val, let ⟨y, hy⟩ := b.property; ⟨e.symm y, by rw [← map_pow, hy]⟩⟩
+  left_inv a := Subtype.ext (e.symm_apply_apply a.val)
+  right_inv b := Subtype.ext (e.apply_symm_apply b.val)
+
+/-- Forward evaluation of `MulEquiv.powImageEquiv` applies $e$. -/
+@[simp, grind =]
+theorem powImageEquiv_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
+    (e : M₁ ≃* M₂) (n : ℕ) (a : Monoid.powImage n M₁) :
+    (e.powImageEquiv n a : M₂) = e a.val := rfl
+
+/-- Inverse evaluation of `MulEquiv.powImageEquiv` applies $e^{-1}$. -/
+@[simp, grind =]
+theorem powImageEquiv_symm_apply {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂]
+    (e : M₁ ≃* M₂) (n : ℕ) (b : Monoid.powImage n M₂) :
+    ((e.powImageEquiv n).symm b : M₁) = e.symm b.val := rfl
+
+/-- The identity monoid isomorphism induces `Equiv.refl` on `Monoid.powImage`. -/
+@[simp]
+theorem powImageEquiv_refl (M : Type*) [Monoid M] (n : ℕ) :
+    (MulEquiv.refl M).powImageEquiv n = Equiv.refl _ := rfl
+
+/-- `MulEquiv.powImageEquiv` respects composition of monoid isomorphisms. -/
+@[simp]
+theorem powImageEquiv_trans {M₁ M₂ M₃ : Type*} [Monoid M₁] [Monoid M₂] [Monoid M₃]
+    (e₁₂ : M₁ ≃* M₂) (e₂₃ : M₂ ≃* M₃) (n : ℕ) :
+    (e₁₂.trans e₂₃).powImageEquiv n = (e₁₂.powImageEquiv n).trans (e₂₃.powImageEquiv n) := rfl
+
+/-- Multiplicative isomorphisms preserve the cardinality of $n$-th power images. -/
+theorem natCard_powImage_eq {M₁ M₂ : Type*} [Monoid M₁] [Monoid M₂] (e : M₁ ≃* M₂) (n : ℕ) :
+    Nat.card (Monoid.powImage n M₁) = Nat.card (Monoid.powImage n M₂) :=
+  Nat.card_congr (e.powImageEquiv n)
+
 end MulEquiv
 
 namespace Group
+
+/-- If $r$ is prime and $x^r = a$ in a group $G$, then $\mathrm{ord}(x) = \mathrm{ord}(a)$ or
+$\mathrm{ord}(x) = r \cdot \mathrm{ord}(a)$. -/
+theorem orderOf_eq_or_eq_prime_mul_of_pow_eq {G : Type*} [Group G] {r : ℕ} (hr : r.Prime)
+    {x a : G} (hx : x ^ r = a) :
+    orderOf x = orderOf a ∨ orderOf x = r * orderOf a := by
+  have ha : orderOf a = orderOf x / (orderOf x).gcd r := by
+    rw [← hx, orderOf_pow' x hr.ne_zero]
+  rcases hr.eq_one_or_self_of_dvd _ (Nat.gcd_dvd_right (orderOf x) r) with h1 | hr_gcd
+  · left; rw [ha, h1, Nat.div_one]
+  · right
+    have hdvd : r ∣ orderOf x := hr_gcd ▸ Nat.gcd_dvd_left (orderOf x) r
+    rw [ha, hr_gcd, Nat.mul_div_cancel' hdvd]
+
+/-- If $r$ is prime and $x \in N_{r, a}(G)$, then $\mathrm{ord}(x) = \mathrm{ord}(a)$ or
+$\mathrm{ord}(x) = r \cdot \mathrm{ord}(a)$. -/
+theorem orderOf_eq_or_eq_prime_mul_of_mem_powEqSet {G : Type*} [Group G] {r : ℕ} (hr : r.Prime)
+    {x a : G} (hx : x ∈ Monoid.powEqSet r a) :
+    orderOf x = orderOf a ∨ orderOf x = r * orderOf a :=
+  orderOf_eq_or_eq_prime_mul_of_pow_eq hr (Monoid.mem_powEqSet_iff.mp hx)
 
 /-- Every $n$-th root of $l$ in a group $G$ commutes with $l$, and hence lies in the centralizer
 $C_G(l) = \mathrm{centralizer}(\{l\})$. -/
@@ -178,6 +339,24 @@ theorem powEqSet_subset_centralizer {G : Type*} [Group G] (n : ℕ) (l : G) :
   rw [SetLike.mem_coe, Subgroup.mem_centralizer_iff]
   intro y hy
   rw [Set.mem_singleton_iff.mp hy, ← Monoid.mem_powEqSet_iff.mp hx, ← pow_succ, pow_succ']
+
+/-- Identifying the $n$-th power-root locus $N_{n, l}(G)$ with $N_{n, l}(C_G(l))$ inside the
+centralizer $C_G(l)$. -/
+theorem natCard_powEqSet_eq_centralizer {G : Type*} [Group G] (n : ℕ) (l : G) :
+    Nat.card (Monoid.powEqSet n l) =
+      Nat.card (Monoid.powEqSet n
+        (⟨l, Subgroup.mem_centralizer_singleton_iff.mpr rfl⟩ :
+          Subgroup.centralizer ({l} : Set G))) := by
+  refine Nat.card_congr
+    { toFun := fun ⟨x, hx⟩ ↦
+        ⟨⟨x, powEqSet_subset_centralizer n l hx⟩,
+          Monoid.mem_powEqSet_iff.mpr (Subtype.ext (Monoid.mem_powEqSet_iff.mp hx))⟩
+      invFun := fun ⟨y, hy⟩ ↦
+        ⟨y.val, Monoid.mem_powEqSet_iff.mpr (by
+          simpa only [Subgroup.coe_pow] using
+            congrArg Subtype.val (Monoid.mem_powEqSet_iff.mp hy))⟩
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
 
 /-- Conjugation preserves the cardinality of power-root loci:
 $|N_{n, g l g^{-1}}(G)| = |N_{n, l}(G)|$. -/
@@ -195,7 +374,7 @@ universe u
 
 private lemma natCard_sigma_eq_sum_finset {α : Type*} (s : Finset α) (β : α → Type*)
     [∀ a, Finite (β a)] :
-    Nat.card (Σ a : {x // x ∈ s}, β a.1) = ∑ a ∈ s, Nat.card (β a) := by
+    Nat.card (Σ a : {x // x ∈ s}, β a.val) = ∑ a ∈ s, Nat.card (β a) := by
   classical
   let _ : ∀ a, Fintype (β a) := fun a ↦ Fintype.ofFinite (β a)
   rw [Nat.card_eq_fintype_card, Fintype.card_sigma]
@@ -216,11 +395,11 @@ private lemma exists_mul_modEq_one_of_coprime {m q : ℕ} (hq : 0 < q) (hcop : N
 
 private lemma sigma_heq_mk {G : Type u} [Group G] {p n : ℕ} {l : G}
     {u₁ u₂ : {u : G // (∃ k : ℕ, orderOf u = p ^ k) ∧ u ^ n = TauCeti.pPart p l}}
-    {s₁ : {s : G // Commute s u₁.1 ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}}
-    {s₂ : {s : G // Commute s u₂.1 ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}}
-    (hu : u₁.1 = u₂.1) (hs : s₁.1 = s₂.1) :
+    {s₁ : {s : G // Commute s u₁.val ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}}
+    {s₂ : {s : G // Commute s u₂.val ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}}
+    (hu : u₁.val = u₂.val) (hs : s₁.val = s₂.val) :
     (⟨u₁, s₁⟩ : Σ u : {u : G // (∃ k : ℕ, orderOf u = p ^ k) ∧ u ^ n = TauCeti.pPart p l},
-      {s : G // Commute s u.1 ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}) = ⟨u₂, s₂⟩ := by
+      {s : G // Commute s u.val ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}) = ⟨u₂, s₂⟩ := by
   have hu' : u₁ = u₂ := Subtype.ext hu
   subst hu'
   exact congrArg (Sigma.mk u₁) (Subtype.ext hs)
@@ -229,21 +408,21 @@ private lemma exists_pFree_pPart_sigma_equiv {G : Type u} [Group G] [Finite G]
     {p n : ℕ} (hp : p.Prime) (l : G) :
     Nonempty (Monoid.powEqSet n l ≃
       Σ u : {u : G // (∃ k : ℕ, orderOf u = p ^ k) ∧ u ^ n = TauCeti.pPart p l},
-        {s : G // Commute s u.1 ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}) := by
+        {s : G // Commute s u.val ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}) := by
   refine ⟨⟨?toFun, ?invFun, ?left, ?right⟩⟩
   · intro x
-    have hx0 : orderOf x.1 ≠ 0 := (orderOf_pos x.1).ne'
-    let s := TauCeti.pFreePart p x.1
-    let u := TauCeti.pPart p x.1
-    have hcomm : Commute s u := TauCeti.commute_pFreePart_pPart p x.1
+    have hx0 : orderOf x.val ≠ 0 := (orderOf_pos x.val).ne'
+    let s := TauCeti.pFreePart p x.val
+    let u := TauCeti.pPart p x.val
+    have hcomm : Commute s u := TauCeti.commute_pFreePart_pPart p x.val
     have hs_not : ¬ p ∣ orderOf s := TauCeti.not_dvd_orderOf_pFreePart hp hx0
-    have hu_ord : orderOf u = p ^ ((orderOf x.1).factorization p) :=
-      TauCeti.orderOf_pPart p x.1
+    have hu_ord : orderOf u = p ^ ((orderOf x.val).factorization p) :=
+      TauCeti.orderOf_pPart p x.val
     have hmul_pow : s ^ n * u ^ n = l := by
-      rw [← hcomm.mul_pow, TauCeti.pFreePart_mul_pPart, Monoid.mem_powEqSet_iff.mp x.2]
+      rw [← hcomm.mul_pow, TauCeti.pFreePart_mul_pPart, Monoid.mem_powEqSet_iff.mp x.property]
     have hcomm_pow : Commute (s ^ n) (u ^ n) := hcomm.pow_pow n n
     have hsn_not : ¬ p ∣ orderOf (s ^ n) := fun hd ↦ hs_not (hd.trans (orderOf_pow_dvd n))
-    have hun_dvd : orderOf (u ^ n) ∣ p ^ ((orderOf x.1).factorization p) :=
+    have hun_dvd : orderOf (u ^ n) ∣ p ^ ((orderOf x.val).factorization p) :=
       hu_ord ▸ orderOf_pow_dvd n
     have hu_eq : u ^ n = TauCeti.pPart p l := by
       obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow hp).mp hun_dvd
@@ -256,7 +435,7 @@ private lemma exists_pFree_pPart_sigma_equiv {G : Type u} [Group G] [Finite G]
     refine ⟨s * u, ?_⟩
     rw [Monoid.mem_powEqSet_iff, hcomm.mul_pow, hs_pow, hu_pow, TauCeti.pFreePart_mul_pPart]
   · intro x
-    exact Subtype.ext (TauCeti.pFreePart_mul_pPart p x.1)
+    exact Subtype.ext (TauCeti.pFreePart_mul_pPart p x.val)
   · rintro ⟨⟨u, ⟨k, hk⟩, _⟩, ⟨s, hcomm, hs_not, _⟩⟩
     have hs' : s = TauCeti.pFreePart p (s * u) := TauCeti.eq_pFreePart hp hcomm rfl hs_not hk
     have hu' : u = TauCeti.pPart p (s * u) := TauCeti.eq_pPart hp hcomm rfl hs_not hk
@@ -360,12 +539,12 @@ private lemma prime_pow_dvd_powEqSet_of_pPart_ne_one {G : Type u} [Group G] [Fin
       ∑ u ∈ U, Nat.card {s : G // Commute s u ∧ ¬ p ∣ orderOf s ∧ s ^ n = l_p'} := by
     rw [Nat.card_congr (exists_pFree_pPart_sigma_equiv hp l).some]
     have heq : (Σ u : {u : G // (∃ k : ℕ, orderOf u = p ^ k) ∧ u ^ n = l_p},
-        {s : G // Commute s u.1 ∧ ¬ p ∣ orderOf s ∧ s ^ n = l_p'}) ≃
+        {s : G // Commute s u.val ∧ ¬ p ∣ orderOf s ∧ s ^ n = l_p'}) ≃
         (Σ u : {u : G // u ∈ U},
-          {s : G // Commute s u.1 ∧ ¬ p ∣ orderOf s ∧ s ^ n = l_p'}) :=
+          {s : G // Commute s u.val ∧ ¬ p ∣ orderOf s ∧ s ^ n = l_p'}) :=
       { toFun := fun ⟨u, s⟩ ↦
-          ⟨⟨u.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hu_iff u.1).mp u.2⟩⟩, s⟩
-        invFun := fun ⟨u, s⟩ ↦ ⟨⟨u.1, (hu_iff u.1).mpr (Finset.mem_filter.mp u.2).2⟩, s⟩
+          ⟨⟨u.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hu_iff u.val).mp u.property⟩⟩, s⟩
+        invFun := fun ⟨u, s⟩ ↦ ⟨⟨u.val, (hu_iff u.val).mpr (Finset.mem_filter.mp u.property).2⟩, s⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [Nat.card_congr heq, natCard_sigma_eq_sum_finset U
@@ -423,17 +602,17 @@ private lemma prime_pow_dvd_powEqSet_of_pPart_ne_one {G : Type u} [Group G] [Fin
     rw [← hcard_sol, ← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
       { toFun := fun v ↦ ⟨(⟨u₀, Subgroup.mem_zpowers u₀⟩ : P)⁻¹ *
-            ⟨v.1, ((hfib_mem v.1).mp v.2).1⟩, by
+            ⟨v.val, ((hfib_mem v.val).mp v.property).1⟩, by
           rw [Monoid.mem_powSolSet_iff, mul_pow, inv_pow]
           apply Subtype.ext
           simp only [Subgroup.coe_mul, InvMemClass.coe_inv, Subgroup.coe_pow,
             OneMemClass.coe_one]
-          rw [hu₀_pow, ((hfib_mem v.1).mp v.2).2, inv_mul_cancel]⟩
-        invFun := fun w ↦ ⟨(u₀ * w.1.1 : G),
-          (hfib_mem _).mpr ⟨P.mul_mem (Subgroup.mem_zpowers u₀) w.1.2, by
-            have hw_pow : w.1 ^ p ^ b = 1 := Monoid.mem_powSolSet_iff.mp w.2
+          rw [hu₀_pow, ((hfib_mem v.val).mp v.property).2, inv_mul_cancel]⟩
+        invFun := fun w ↦ ⟨(u₀ * w.val.val : G),
+          (hfib_mem _).mpr ⟨P.mul_mem (Subgroup.mem_zpowers u₀) w.val.property, by
+            have hw_pow : w.val ^ p ^ b = 1 := Monoid.mem_powSolSet_iff.mp w.property
             have hpow := congrArg Subtype.val
-              (show ((⟨u₀, Subgroup.mem_zpowers u₀⟩ : P) * w.1) ^ p ^ b = ⟨l', hl'P⟩ by
+              (show ((⟨u₀, Subgroup.mem_zpowers u₀⟩ : P) * w.val) ^ p ^ b = ⟨l', hl'P⟩ by
                 rw [mul_pow, hw_pow, mul_one]; exact Subtype.ext hu₀_pow)
             simpa only [Subgroup.coe_pow, Subgroup.coe_mul] using hpow⟩⟩
         left_inv := fun v ↦ Subtype.ext (by simp)
@@ -548,25 +727,26 @@ private lemma prime_pow_dvd_powEqSet_of_pPart_eq_one {G : Type u} [Group G] [Fin
       ∑ s ∈ S, Nat.card (Monoid.powSolSet (p ^ b) (Subgroup.centralizer ({s} : Set G))) := by
     rw [Nat.card_congr (exists_pFree_pPart_sigma_equiv hp l).some]
     have heq_swap : (Σ u : {u : G // (∃ k : ℕ, orderOf u = p ^ k) ∧ u ^ n = TauCeti.pPart p l},
-        {s : G // Commute s u.1 ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}) ≃
+        {s : G // Commute s u.val ∧ ¬ p ∣ orderOf s ∧ s ^ n = TauCeti.pFreePart p l}) ≃
         (Σ s : {s : G // s ∈ S},
-          Monoid.powSolSet (p ^ b) (Subgroup.centralizer ({s.1} : Set G))) :=
+          Monoid.powSolSet (p ^ b) (Subgroup.centralizer ({s.val} : Set G))) :=
       { toFun := fun ⟨u, s⟩ ↦
-          ⟨⟨s.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.2.2.1, s.2.2.2.trans hlp'⟩⟩,
-          ⟨⟨u.1, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
+          ⟨⟨s.val, Finset.mem_filter.mpr ⟨Finset.mem_univ _, s.property.2.1, s.property.2.2.trans
+              hlp'⟩⟩,
+          ⟨⟨u.val, Subgroup.mem_centralizer_iff.mpr fun y hy ↦ by
             rw [Set.mem_singleton_iff.mp hy]
-            exact s.2.1.eq⟩,
-            Monoid.mem_powSolSet_iff.mpr (Subtype.ext ((hu_iff u.1).mp
-              ⟨u.2.1, u.2.2.trans hlp⟩))⟩⟩
+            exact s.property.1.eq⟩,
+            Monoid.mem_powSolSet_iff.mpr (Subtype.ext ((hu_iff u.val).mp
+              ⟨u.property.1, u.property.2.trans hlp⟩))⟩⟩
         invFun := fun ⟨s, u⟩ ↦
-          have hu_prop := (hu_iff u.1.1).mpr (by
+          have hu_prop := (hu_iff u.val.val).mpr (by
             simpa only [Subgroup.coe_pow, OneMemClass.coe_one] using
-              congrArg Subtype.val (Monoid.mem_powSolSet_iff.mp u.2))
-          have hcomm : Commute s.1 u.1.1 :=
-            (Subgroup.mem_centralizer_iff.mp u.1.2) s.1 rfl
-          ⟨⟨u.1.1, hu_prop.1, hu_prop.2.trans hlp.symm⟩,
-            ⟨s.1, hcomm, (Finset.mem_filter.mp s.2).2.1,
-              (Finset.mem_filter.mp s.2).2.2.trans hlp'.symm⟩⟩
+              congrArg Subtype.val (Monoid.mem_powSolSet_iff.mp u.property))
+          have hcomm : Commute s.val u.val.val :=
+            (Subgroup.mem_centralizer_iff.mp u.val.property) s.val rfl
+          ⟨⟨u.val.val, hu_prop.1, hu_prop.2.trans hlp.symm⟩,
+            ⟨s.val, hcomm, (Finset.mem_filter.mp s.property).2.1,
+              (Finset.mem_filter.mp s.property).2.2.trans hlp'.symm⟩⟩
         left_inv := fun ⟨_, _⟩ ↦ rfl
         right_inv := fun ⟨_, _⟩ ↦ rfl }
     rw [Nat.card_congr heq_swap,
@@ -616,23 +796,11 @@ theorem gcd_natCard_centralizer_dvd_natCard_powEqSet {G : Type u} [Group G] [Fin
     (n : ℕ) (l : G) :
     Nat.gcd n (Nat.card (Subgroup.centralizer ({l} : Set G))) ∣
       Nat.card (Monoid.powEqSet n l) := by
-  let C := Subgroup.centralizer ({l} : Set G)
-  have hlC : l ∈ C := Subgroup.mem_centralizer_iff.mpr fun _ hy ↦ by
-    rw [Set.mem_singleton_iff.mp hy]
-  let lC : C := ⟨l, hlC⟩
-  have hlC_center : lC ∈ Subgroup.center C :=
-    Subgroup.mem_center_iff.mpr fun y ↦ Subtype.ext <|
-      (Subgroup.mem_centralizer_iff.mp y.2 l rfl).symm
-  have heq : Monoid.powEqSet n l ≃ Monoid.powEqSet n lC :=
-    { toFun := fun x ↦ ⟨⟨x.1, powEqSet_subset_centralizer n l x.2⟩,
-        Monoid.mem_powEqSet_iff.mpr (Subtype.ext (Monoid.mem_powEqSet_iff.mp x.2))⟩
-      invFun := fun y ↦ ⟨y.1.1, Monoid.mem_powEqSet_iff.mpr (by
-        simpa only [Subgroup.coe_pow] using
-          congrArg Subtype.val (Monoid.mem_powEqSet_iff.mp y.2))⟩
-      left_inv := fun _ ↦ rfl
-      right_inv := fun _ ↦ rfl }
-  rw [Nat.card_congr heq]
-  exact gcd_natCard_dvd_natCard_powEqSet_of_mem_center n hlC_center
+  rw [natCard_powEqSet_eq_centralizer n l]
+  refine gcd_natCard_dvd_natCard_powEqSet_of_mem_center n ?_
+  rw [Subgroup.mem_center_iff]
+  intro y
+  exact Subtype.ext (Subgroup.mem_centralizer_singleton_iff.mp y.property).eq
 
 end Frobenius1903
 
@@ -663,18 +831,18 @@ theorem sum_natCard_powEqSet_subgroup {G : Type*} [Group G] [Finite G]
       Nat.card (Monoid.powEqSet n (l : G)) := by
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1, by
-          obtain ⟨hxS, hxeq⟩ := Finset.mem_filter.mp x.2
-          have hxL : x.1 ^ n ∈ L := (Finset.mem_filter.mp hxS).2
+      { toFun := fun x ↦ ⟨x.val, by
+          obtain ⟨hxS, hxeq⟩ := Finset.mem_filter.mp x.property
+          have hxL : x.val ^ n ∈ L := (Finset.mem_filter.mp hxS).2
           rw [dite_eq_left hxL] at hxeq
           exact congrArg Subtype.val hxeq⟩
-        invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr
+        invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            rw [Monoid.mem_powEqSet_iff.mp x.2]; exact l.2⟩,
-            by have hxL : x.1 ^ n ∈ L := by
-                 rw [Monoid.mem_powEqSet_iff.mp x.2]; exact l.2
+            rw [Monoid.mem_powEqSet_iff.mp x.property]; exact l.property⟩,
+            by have hxL : x.val ^ n ∈ L := by
+                 rw [Monoid.mem_powEqSet_iff.mp x.property]; exact l.property
                rw [dite_eq_left hxL]
-               exact Subtype.ext (Monoid.mem_powEqSet_iff.mp x.2)⟩⟩
+               exact Subtype.ext (Monoid.mem_powEqSet_iff.mp x.property)⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   simpa only [Finset.card_eq_sum_ones] using hfib.symm
@@ -693,7 +861,7 @@ theorem natCard_subgroup_dvd_natCard_pow_mem_subgroup {G : Type u} [Group G] [Fi
     let _ := Fintype.ofFinite G
     let _ := Fintype.ofFinite (G ⧸ L)
     let Y := Fin n → G ⧸ L
-    let σ : Y → Y := fun y i ↦ y ⟨(i.1 + 1) % n, Nat.mod_lt _ hn⟩
+    let σ : Y → Y := fun y i ↦ y ⟨(i.val + 1) % n, Nat.mod_lt _ hn⟩
     let S := {p : G × Y // p.1 • p.2 = σ p.2}
     have hσ_smul : ∀ (g : G) (y : Y), g • σ y = σ (g • y) := fun _ _ ↦ rfl
     have hind : ∀ (g : G) (y : Y), g • y = σ y →
@@ -712,18 +880,18 @@ theorem natCard_subgroup_dvd_natCard_pow_mem_subgroup {G : Type u} [Group G] [Fi
       have heq1 : S ≃ S1 :=
         { toFun := fun ⟨⟨g, y⟩, hy⟩ ↦ ⟨⟨g, y ⟨0, hn⟩⟩, by
             simpa only [Nat.mod_self] using hind g y hy n⟩
-          invFun := fun ⟨⟨g, q⟩, hq⟩ ↦ ⟨⟨g, fun i : Fin n ↦ (g ^ i.1) • q⟩, funext fun i ↦ by
+          invFun := fun ⟨⟨g, q⟩, hq⟩ ↦ ⟨⟨g, fun i : Fin n ↦ (g ^ i.val) • q⟩, funext fun i ↦ by
             have hpow_mul : ∀ m : ℕ, (g ^ (n * m)) • q = q := fun m ↦ by
               induction m with
               | zero => simp
               | succ m ih => rw [Nat.mul_succ, pow_add, mul_smul, hq, ih]
             have hpow_mod : ∀ k : ℕ, (g ^ k) • q = (g ^ (k % n)) • q := fun k ↦ by
               conv_lhs => rw [← Nat.mod_add_div k n, pow_add, mul_smul, hpow_mul]
-            change g • ((g ^ i.1) • q) = (g ^ ((i.1 + 1) % n)) • q
+            change g • ((g ^ i.val) • q) = (g ^ ((i.val + 1) % n)) • q
             rw [← mul_smul, ← pow_succ', hpow_mod]⟩
           left_inv := fun ⟨⟨g, y⟩, hy⟩ ↦ Subtype.ext (Prod.ext rfl (funext fun i ↦ by
-            have hi := hind g y hy i.1
-            simpa only [Nat.mod_eq_of_lt i.2] using hi))
+            have hi := hind g y hy i.val
+            simpa only [Nat.mod_eq_of_lt i.isLt] using hi))
           right_inv := fun ⟨⟨g, q⟩, hq⟩ ↦ Subtype.ext (Prod.ext rfl (by simp)) }
       let rep : (G ⧸ L) → G := fun q ↦ Classical.choose (QuotientGroup.mk_surjective q)
       have hrep : ∀ q : G ⧸ L, (rep q : G ⧸ L) = q :=
@@ -739,11 +907,11 @@ theorem natCard_subgroup_dvd_natCard_pow_mem_subgroup {G : Type u} [Group G] [Fi
                 exact hq.symm
               simpa only [mul_assoc] using QuotientGroup.eq.mp hsm⟩
           invFun := fun ⟨q, x⟩ ↦
-            ⟨⟨rep q * x.1 * (rep q)⁻¹, q⟩, by
-              have hmem : (rep q)⁻¹ * (rep q * x.1 ^ n * (rep q)⁻¹ * rep q) ∈ L := by
+            ⟨⟨rep q * x.val * (rep q)⁻¹, q⟩, by
+              have hmem : (rep q)⁻¹ * (rep q * x.val ^ n * (rep q)⁻¹ * rep q) ∈ L := by
                 simpa only [inv_mul_cancel_right, inv_mul_cancel_left] using
-                  Set.mem_ofPred_eq.mp x.2
-              have heq_q : ((rep q * x.1 ^ n * (rep q)⁻¹ * rep q : G) : G ⧸ L) =
+                  Set.mem_ofPred_eq.mp x.property
+              have heq_q : ((rep q * x.val ^ n * (rep q)⁻¹ * rep q : G) : G ⧸ L) =
                   (rep q : G ⧸ L) :=
                 (QuotientGroup.eq.mpr hmem).symm
               rw [conj_pow]
@@ -840,11 +1008,11 @@ theorem sum_natCard_powEqSet_set {G : Type*} [Group G] [Finite G]
   have hfib : (S.filter fun x ↦ x ^ n = l).card = Nat.card (Monoid.powEqSet n l) := by
     rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card]
     refine Nat.card_congr
-      { toFun := fun x ↦ ⟨x.1, Monoid.mem_powEqSet_iff.mpr (Finset.mem_filter.mp x.2).2⟩
-        invFun := fun x ↦ ⟨x.1, Finset.mem_filter.mpr
+      { toFun := fun x ↦ ⟨x.val, Monoid.mem_powEqSet_iff.mpr (Finset.mem_filter.mp x.property).2⟩
+        invFun := fun x ↦ ⟨x.val, Finset.mem_filter.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-            rw [Monoid.mem_powEqSet_iff.mp x.2]; exact Set.mem_toFinset.mp hl⟩,
-            Monoid.mem_powEqSet_iff.mp x.2⟩⟩
+            rw [Monoid.mem_powEqSet_iff.mp x.property]; exact Set.mem_toFinset.mp hl⟩,
+            Monoid.mem_powEqSet_iff.mp x.property⟩⟩
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl }
   simpa only [Finset.card_eq_sum_ones] using hfib.symm
@@ -937,7 +1105,7 @@ private lemma natCard_pred_eq_card_filter {G : Type*} [Fintype G]
 
 private lemma mem_zpowers_iff_exists_fin {G : Type*} [Group G] {g : G} {k : ℕ}
     (hk : 0 < k) (hgk : g ^ k = 1) (x : G) :
-    x ∈ Subgroup.zpowers g ↔ ∃ i : Fin k, x = g ^ i.1 := by
+    x ∈ Subgroup.zpowers g ↔ ∃ i : Fin k, x = g ^ i.val := by
   constructor
   · intro hx
     obtain ⟨m, rfl⟩ := Subgroup.mem_zpowers_iff.mp hx
@@ -950,7 +1118,7 @@ private lemma mem_zpowers_iff_exists_fin {G : Type*} [Group G] {g : G} {k : ℕ}
     conv_lhs => rw [hm, zpow_add, zpow_mul, zpow_natCast, hgk, one_zpow, one_mul]
     rw [← zpow_natCast, Int.ofNat_toNat, max_eq_left hmod_nn]
   · rintro ⟨i, rfl⟩
-    exact Subgroup.npow_mem_zpowers g i.1
+    exact Subgroup.npow_mem_zpowers g i.val
 
 private lemma orderOf_eq_two_iff {G : Type*} [Monoid G] {x : G} :
     orderOf x = 2 ↔ x ≠ 1 ∧ x ^ 2 = 1 := by
@@ -968,7 +1136,7 @@ private lemma orderOf_eq_two_iff {G : Type*} [Monoid G] {x : G} :
 $6$): verifies Frobenius's 1903 centralizer gcd divisibility for a $3$-cycle and a transposition,
 Iwasaki's subgroup divisibility for the order-$3$ subgroup ($6$ square roots and $3$ cube roots),
 Snapper's divisibility on the conjugacy class of transpositions, and relative-order behavior. -/
-theorem frobeniusRoots_perm_fin_three_witness :
+private theorem frobeniusRoots_perm_fin_three_witness :
     let c : Equiv.Perm (Fin 3) := Equiv.swap 0 1 * Equiv.swap 1 2
     let t : Equiv.Perm (Fin 3) := Equiv.swap 0 1
     let L : Subgroup (Equiv.Perm (Fin 3)) := Subgroup.zpowers c
@@ -1043,7 +1211,7 @@ non-normal subgroup $\langle s \rangle$ of order $2$ (with $6$ square roots into
 $\langle s \rangle$) and the normal subgroup $\langle r \rangle$ of order $4$, Snapper's
 theorem on the conjugacy class $\{r, r^3\}$, and relative orders
 $o_{\langle r^2 \rangle}(r) = 2 < 4 = \mathrm{ord}(r)$ and $o_{\langle s \rangle}(r) = 4$. -/
-theorem frobeniusRoots_dihedral_four_witness :
+private theorem frobeniusRoots_dihedral_four_witness :
     let r1 : DihedralGroup 4 := DihedralGroup.r 1
     let r2 : DihedralGroup 4 := DihedralGroup.r 2
     let s0 : DihedralGroup 4 := DihedralGroup.sr 0

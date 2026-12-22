@@ -35,6 +35,12 @@ attains its infimum `Matrix.pencilMinEigenvalue A B` at a generalized eigenpair
 - `Matrix.pencilMinEigenvalue_fin_two_witness`,
   `Matrix.not_pencilMinEigenvalue_indefinite_witness`: non-vacuity and sharpness witnesses on
   `Fin 2`.
+
+## References
+
+* Van-Bong Nguyen, Thi Ngan Nguyen, *Solving the Tikhonov Regularization of the Total Least
+  Squares Problem by matrix simultaneous diagonalization via congruence*, arXiv:2610.22880
+  (2026) (source licensed under CC BY 4.0).
 -/
 
 public section

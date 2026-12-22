@@ -28,6 +28,11 @@ of circle averages, and global decreasing `C^∞` plurisubharmonic regularizatio
   `.le_circleAverage_toReal`, `.circleAverage_toReal_mono`: potential theory for `EReal`
   subharmonic functions on `ℂ`.
 * `Complex.exists_contDiff_subharmonic_mollification`: global smooth monotone radial mollification.
+
+## References
+
+* Adi Glücksam, Shira Tanny, *On the (Dis)connection Between Growth and Primitive Periodic
+  Points*, arXiv:2503.20034 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section

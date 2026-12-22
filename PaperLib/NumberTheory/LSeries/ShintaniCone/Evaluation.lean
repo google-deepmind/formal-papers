@@ -30,6 +30,11 @@ at $s = 1/2$ (`Shintani.tendsto_norm_rayMellin_half`).
 - `Shintani.tendsto_coneMellin_zero`
 - `Shintani.rayMellin_two`
 - `Shintani.tendsto_norm_rayMellin_half`
+
+## References
+
+* Elizabeth Athaide, Emma Cardwell, Christina Thompson, *Class Number Formulas for Certain
+  Biquadratic Fields*, arXiv:2309.04066 (2023) (source licensed under CC BY 4.0).
 -/
 
 public section

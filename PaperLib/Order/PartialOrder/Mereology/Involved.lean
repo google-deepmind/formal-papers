@@ -52,6 +52,11 @@ lattice-theoretic correspondence.
   `PaperLib.Mereology.IsClassicalMereology.isGrzegorczykMereology`,
   `PaperLib.Mereology.IsClassicalMereology.isGrzegorczykMereologyWithUnity`,
   `PaperLib.Mereology.IsClassicalMereology.sumEqNonemptySup`.
+
+## References
+
+* Andrzej Pietruszczak, *Different Theories of Parts*, arXiv:2412.06663 (2024) (source licensed
+  under CC BY 4.0).
 -/
 
 public section

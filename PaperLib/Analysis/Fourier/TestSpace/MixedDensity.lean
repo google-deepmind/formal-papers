@@ -38,6 +38,12 @@ $D \subseteq L^q(E; H)$ is dense, including compactly Fourier-supported Schwartz
   `MeasureTheory.exists_mem_separableOpenIntervalSpan_compactFourier_eMixedLpNorm_sub_lt_loc`,
   `MeasureTheory.exists_seq_mem_separableOpenIntervalSpan_compactFourier_tendsto_loc`:
   density with compactly Fourier-supported Schwartz spatial profiles.
+
+## References
+
+* Jae-Hwan Choi, Ildoo Kim, *Well-Posedness for Cauchy Problems with Singular Time-Measurable
+  Pseudo-Differential Operators in Quasi-decreasing Weighted $\mathrm{L}_2$-Spaces*,
+  arXiv:2608.19717 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -148,10 +154,12 @@ end IooENN
 /-! ### Section 2: Mixed-Norm $L^{q,p}$ Slice Identification -/
 
 private lemma ae_memLp_of_eMixedLpNorm_swap_lt_top {E H : Type*} [MeasureSpace E]
-    [NormedAddCommGroup H] {q p : ℝ≥0∞} (hp0 : p ≠ 0) {μ : Measure ℝ}
+    [NormedAddCommGroup H] {q p : ℝ≥0∞} (hq0 : q ≠ 0) (hp0 : p ≠ 0) {μ : Measure ℝ}
     {f : ℝ × E → H} (hfin : eMixedLpNorm (f ∘ Prod.swap) q p volume μ < ⊤) :
-    ∀ᵐ t ∂μ, MemLp (fun x : E ↦ f (t, x)) q volume :=
-  TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 hfin.ne
+    ∀ᵐ t ∂μ, MemLp (fun x : E ↦ f (t, x)) q volume := by
+  rw [eMixedLpNorm_swap] at hfin
+  exact (TauCeti.ae_lt_top_of_eLpNorm_ne_top hp0 hfin.ne).mono fun _ ht ↦
+    (memLp_iff_eLpNorm_of_ne_zero hq0).mpr ht
 
 section SliceIdentification
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -494,7 +502,7 @@ private lemma exists_disjoint_Ioo_symmDiff_lt {T : ℝ≥0∞} (hT : 0 < T)
     have hsub_u : U \ A₁ ⊆ U₀ \ A₁ := fun _ hx ↦ ⟨hx.1.1, hx.2⟩
     rw [symmDiff_of_le hA₁U]; exact (measure_mono hsub_u).trans_lt hU₀_diff
   let Qset : Set (ℚ × ℚ) := {q | q.1 < q.2 ∧ Ioo (q.1 : ℝ) (q.2 : ℝ) ⊆ U}
-  have hU_eq : U = ⋃ q : Qset, Ioo (q.1.1 : ℝ) (q.1.2 : ℝ) := by
+  have hU_eq : U = ⋃ q : Qset, Ioo (q.val.1 : ℝ) (q.val.2 : ℝ) := by
     ext t; simp only [mem_iUnion, Subtype.exists]
     refine ⟨fun htU ↦ ?_, fun ⟨_, hq, ht⟩ ↦ hq.2 ht⟩
     obtain ⟨l, u, ⟨hlt, htu⟩, hluU⟩ := mem_nhds_iff_exists_Ioo_subset.mp (hU_open.mem_nhds htU)
@@ -508,10 +516,10 @@ private lemma exists_disjoint_Ioo_symmDiff_lt {T : ℝ≥0∞} (hT : 0 < T)
     by_cases hQ : Nonempty Qset
     · obtain ⟨e, he_surj⟩ := exists_surjective_nat Qset
       let V : ℕ → Set ℝ := fun n ↦ listIooUnion ((List.range n).map fun k ↦
-        (((e k).1.1 : ℝ), ((e k).1.2 : ℝ)))
+        (((e k).val.1 : ℝ), ((e k).val.2 : ℝ)))
       have hV_sub : ∀ n, V n ⊆ U := fun n t ht ↦ by
         obtain ⟨_, hp, htp⟩ := mem_listIooUnion.mp ht
-        obtain ⟨k, _, rfl⟩ := List.mem_map.mp hp; exact (e k).2.2 htp
+        obtain ⟨k, _, rfl⟩ := List.mem_map.mp hp; exact (e k).property.2 htp
       have hV_mono : Monotone V := fun i j hij t ht ↦ by
         obtain ⟨_, hp, htp⟩ := mem_listIooUnion.mp ht
         obtain ⟨k, hk, rfl⟩ := List.mem_map.mp hp
@@ -519,15 +527,15 @@ private lemma exists_disjoint_Ioo_symmDiff_lt {T : ℝ≥0∞} (hT : 0 < T)
           ⟨k, List.mem_range.mpr ((List.mem_range.mp hk).trans_le hij), rfl⟩, htp⟩
       have hU_sub_V : U ⊆ ⋃ n, V n := fun t htU ↦ by
         rw [hU_eq, mem_iUnion] at htU; obtain ⟨q, htq⟩ := htU; obtain ⟨k, rfl⟩ := he_surj q
-        exact mem_iUnion.mpr ⟨k + 1, mem_listIooUnion.mpr ⟨((e k).1.1, (e k).1.2),
+        exact mem_iUnion.mpr ⟨k + 1, mem_listIooUnion.mpr ⟨((e k).val.1, (e k).val.2),
           List.mem_map.mpr ⟨k, List.mem_range.mpr (Nat.lt_succ_self k), rfl⟩, htq⟩⟩
       obtain ⟨N, hN⟩ := exists_measure_sdiff_lt_of_monotone hU_open.measurableSet hU_fin
         hV_mono (fun _ ↦ measurableSet_listIooUnion _) hU_sub_V hδ_pos
-      refine ⟨(List.range N).map fun k ↦ (((e k).1.1 : ℝ), ((e k).1.2 : ℝ)),
+      refine ⟨(List.range N).map fun k ↦ (((e k).val.1 : ℝ), ((e k).val.2 : ℝ)),
         fun p hp ↦ ?_, hV_sub N, hN⟩
       obtain ⟨k, _, rfl⟩ := List.mem_map.mp hp
-      have hp_lt : ((e k).1.1 : ℝ) < ((e k).1.2 : ℝ) := Rat.cast_lt.mpr (e k).2.1
-      obtain ⟨h1, h2⟩ := (Ioo_subset_Ioo_iff hp_lt).mp ((e k).2.2.trans inter_subset_right)
+      have hp_lt : ((e k).val.1 : ℝ) < ((e k).val.2 : ℝ) := Rat.cast_lt.mpr (e k).property.1
+      obtain ⟨h1, h2⟩ := (Ioo_subset_Ioo_iff hp_lt).mp ((e k).property.2.trans inter_subset_right)
       exact ⟨(by positivity : (0 : ℝ) < 1 / ((K : ℝ) + 1)).trans_le h1, hp_lt,
         (ENNReal.ofReal_le_ofReal h2).trans_lt (hTseq_bnd K).2⟩
     · rw [not_nonempty_iff] at hQ; have hU_empty : U = ∅ := by rw [hU_eq]; simp
@@ -682,11 +690,14 @@ theorem exists_mem_separableOpenIntervalSpan_eMixedLpNorm_sub_lt
   have hp1 : 1 ≤ p := Fact.out
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp1).ne'
   have hr_pos : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
   have hf_mem : ∀ᵐ t ∂μ, MemLp (fun x : E ↦ f (t, x)) q volume :=
-    ae_memLp_of_eMixedLpNorm_swap_lt_top hp0 hf_norm
+    ae_memLp_of_eMixedLpNorm_swap_lt_top hq0 hp0 hf_norm
   let F : ℝ → Lp H q volume := sliceToLp q volume f
   have hF_memLp : MemLp F p μ := by
-    rw [memLp_iff, ← eMixedLpNorm_swap_eq_eLpNorm_sliceToLp hq_top hf_meas hf_mem]; exact hf_norm
+    rw [memLp_iff_eLpNorm_of_ne_zero hp0, ← eMixedLpNorm_swap_eq_eLpNorm_sliceToLp hq_top hf_meas
+      hf_mem]
+    exact hf_norm
   let P : (ℝ → Lp H q volume) → Prop :=
     fun G ↦ ∃ g ∈ separableOpenIntervalSpan T D, ∀ t, G t = sliceToLp q volume g t
   have h1P : ∀ G₁ G₂, P G₁ → P G₂ → P (G₁ + G₂) := by
@@ -879,20 +890,22 @@ theorem mem_separableOpenIntervalSpan_compactFourierFunSet_iff {T : ℝ≥0∞} 
   rintro ⟨n, a, b, f, hab, hf, rfl⟩; choose φ hφ_supp hφ_coe using hf
   exact ⟨n, a, b, φ, hab, hφ_supp, by ext p; exact Finset.sum_congr rfl fun i _ ↦ by rw [hφ_coe]⟩
 
-/-- Every function in `compactFourierFunSet E H` belongs to `MemLp · q volume` for all `q`. -/
-theorem memLp_of_mem_compactFourierFunSet (q : ℝ≥0∞) {φ : E → H}
+/-- Every function in `compactFourierFunSet E H` belongs to `MemLp · q volume` for all nonzero
+`q`. -/
+theorem memLp_of_mem_compactFourierFunSet (q : ℝ≥0∞) (hq : q ≠ 0) {φ : E → H}
     (hφ : φ ∈ compactFourierFunSet E H) : MemLp φ q volume := by
-  rcases hφ with ⟨s, _, rfl⟩; exact s.memLp q volume
+  rcases hφ with ⟨s, _, rfl⟩; exact s.memLp q hq volume
 
 variable [CompleteSpace H] [SecondCountableTopology H]
 
 /-- When `H` is complete and `1 ≤ q < ∞`, `compactFourierFunSet E H` has dense image in `Lp H q`. -/
 theorem dense_toLp_compactFourierFunSet {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq_top : q ≠ ⊤) :
     Dense {u : Lp H q volume | ∃ (φ : E → H) (hφ : φ ∈ compactFourierFunSet E H),
-      (memLp_of_mem_compactFourierFunSet q hφ).toLp φ = u} := by
+      (memLp_of_mem_compactFourierFunSet q (zero_lt_one.trans_le Fact.out).ne' hφ).toLp φ = u} := by
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   refine (SchwartzMap.dense_toLp_compactFourierSubspace (E := E) (H := H) hq_top).mono ?_
   rintro _ ⟨s, hs, rfl⟩; exact ⟨(s : E → H), ⟨s, hs, rfl⟩,
-    Lp.ext_iff.mpr ((MemLp.coeFn_toLp _).trans (s.coeFn_toLp q volume).symm)⟩
+    Lp.ext_iff.mpr ((MemLp.coeFn_toLp _).trans (s.coeFn_toLp (p := q) hq0 volume).symm)⟩
 
 /-- **Global mixed-norm $L^{q,p}$ density with compactly Fourier-supported Schwartz spatial
 profiles** ($T \in (0, \infty]$, $1 \le p, q < \infty$). -/
@@ -905,7 +918,7 @@ theorem exists_mem_separableOpenIntervalSpan_compactFourier_eMixedLpNorm_sub_lt 
       eMixedLpNorm ((f - g) ∘ Prod.swap) q p volume (volume.restrict (IooENN T)) <
         ENNReal.ofReal ε :=
   exists_mem_separableOpenIntervalSpan_eMixedLpNorm_sub_lt hT hp_top hq_top
-    (fun _ hφ ↦ memLp_of_mem_compactFourierFunSet q hφ)
+    (fun _ hφ ↦ memLp_of_mem_compactFourierFunSet q (zero_lt_one.trans_le Fact.out).ne' hφ)
     (dense_toLp_compactFourierFunSet hq_top) hf_meas hf_norm hε
 
 /-- **Local mixed-norm $L^{q,p}_{\mathrm{loc}}$ density with compactly Fourier-supported Schwartz
@@ -921,7 +934,7 @@ theorem exists_mem_separableOpenIntervalSpan_compactFourier_eMixedLpNorm_sub_lt_
       eMixedLpNorm ((f - g) ∘ Prod.swap) q p volume (volume.restrict (Ioo 0 T')) <
         ENNReal.ofReal ε :=
   exists_mem_separableOpenIntervalSpan_eMixedLpNorm_sub_lt_loc hT' hT'T hp_top hq_top
-    (fun _ hφ ↦ memLp_of_mem_compactFourierFunSet q hφ)
+    (fun _ hφ ↦ memLp_of_mem_compactFourierFunSet q (zero_lt_one.trans_le Fact.out).ne' hφ)
     (dense_toLp_compactFourierFunSet hq_top) hf_meas hf_norm hε
 
 /-- **Sequential $L^{q,p}_{\mathrm{loc}}$ density with compactly Fourier-supported Schwartz spatial
@@ -938,7 +951,7 @@ theorem exists_seq_mem_separableOpenIntervalSpan_compactFourier_tendsto_loc {T :
           eMixedLpNorm ((f - g n) ∘ Prod.swap) q p volume (volume.restrict (Ioo 0 T')))
           atTop (𝓝 0) :=
   exists_seq_mem_separableOpenIntervalSpan_tendsto_loc hT hp_top hq_top
-    (fun _ hφ ↦ memLp_of_mem_compactFourierFunSet q hφ)
+    (fun _ hφ ↦ memLp_of_mem_compactFourierFunSet q (zero_lt_one.trans_le Fact.out).ne' hφ)
     (dense_toLp_compactFourierFunSet hq_top) hf_meas hf_norm
 end CompactFourierDensity
 end MeasureTheory

@@ -38,6 +38,12 @@ and Poisson summation over general non-degenerate real Bravais lattices `A ℤ^n
   isotropic Gaussian sum over `A ℤ^n` to its dual sum over `A⁻¹ᵀ ℤ^n`.
 * `Matrix.bravais_gaussian_poisson_summation_euclidean`: `EuclideanSpace ℝ (Fin n)` form of
   Bravais lattice Gaussian Poisson summation.
+
+## References
+
+* Andreas A. Buchheit, Jonathan K. Busse, Torsten Keßler, Filipp N. Rybakov, *Zeta expansion for
+  long-range interactions under periodic boundary conditions with applications to
+  micromagnetics*, arXiv:2509.26274 (2025) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -1407,11 +1413,11 @@ theorem bravais_gaussian_poisson_summation {n : ℕ} (A : Matrix (Fin n) (Fin n)
       congr_arg Complex.ofReal hdot_u
     simpa [Complex.ofReal_sum, Complex.ofReal_mul] using hc'
   rw [hint_eq]
-  let T : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ) := Matrix.toLin' A
-  have hT_det : LinearMap.det T = A.det := LinearMap.det_toLin' A
+  let T : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ) := A.mulVecLin
+  have hT_det : LinearMap.det T = A.det := Matrix.det_mulVecLin A
   have hT_ne : LinearMap.det T ≠ 0 := by rwa [hT_det]
   let e : (Fin n → ℝ) ≃L[ℝ] (Fin n → ℝ) := (T.equivOfDetNeZero hT_ne).toContinuousLinearEquiv
-  have he_apply : ∀ u : Fin n → ℝ, e u = A.mulVec u := fun u ↦ Matrix.toLin'_apply A u
+  have he_apply : ∀ u : Fin n → ℝ, e u = A.mulVec u := fun u ↦ Matrix.mulVecLin_apply A u
   have hcov : (∫ u : Fin n → ℝ, f (A.mulVec u)) = |A.det|⁻¹ * ∫ x : Fin n → ℝ, f x := by
     have h1 :
         (∫ u : Fin n → ℝ, f (A.mulVec u)) =

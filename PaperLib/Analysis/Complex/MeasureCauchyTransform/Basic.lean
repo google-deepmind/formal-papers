@@ -46,6 +46,11 @@ decomposition extension to finite signed measures.
   `SignedMeasure.hasDerivAt_cauchyTransform`, `SignedMeasure.deriv_cauchyTransform`,
   `SignedMeasure.hasSum_cauchyTransform`, `SignedMeasure.cauchyTransform_ne_zero_of_norm_gt`:
   signed-measure extension via Jordan decomposition and exterior-disk nonvanishing.
+
+## References
+
+* Ali Nassar, *Rational Probes of Spectral Geometry in Hermitian Matrix Models*,
+  arXiv:2609.32497 (2026) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

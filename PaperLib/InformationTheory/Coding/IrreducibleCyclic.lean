@@ -6,6 +6,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.GaussSum
 
 import PaperLib.NumberTheory.GaussSum.TraceExponentialSum
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Factorization
 import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
@@ -54,6 +55,12 @@ This module develops the character-sum theory of irreducible cyclic codes over f
   `TauCeti.isEquidistantCode_cyclicCodeOfGenPoly_div_of_geom_eq`.
 * `TauCeti.exists_equidistant_cyclicCode_seven_three_zmod_two`,
   `TauCeti.exists_non_equidistant_mceliece_pos_rhs_zmod_two`.
+
+## References
+
+* Ademir Hujdurović, Klavdija Kutnar, Bojan Kuzma, Dragan Marušič, Štefko Miklavič, et al., *On
+  intersection density of transitive groups of degree a product of two odd primes*,
+  arXiv:2107.09327 (2021) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -467,7 +474,9 @@ private lemma mceliece_zeroCoords_mul_eq_filter {F E : Type*} [Field F] [Decidab
         powMonoidHom_apply, Units.val_pow_eq_pow_val, Units.val_mk0]
       constructor
       · intro hpx; rw [hpowZeta_spec x, hpx]
-      · intro hxp; rw [hpowZeta_spec x] at hxp; exact Fin.ext (hζ.pow_inj (powZeta x).2 j.2 hxp)
+      · intro hxp
+        rw [hpowZeta_spec x] at hxp
+        exact Fin.ext (hζ.pow_inj (powZeta x).isLt j.isLt hxp)
     rw [hfilter_eq]
     obtain ⟨x₀, hx₀⟩ := exists_pow_eq_inv_of_dvd_card_units hm hmN (show (ζ ^ (j : ℕ)) ^ m = 1 by
       rw [← pow_mul, mul_comm (j : ℕ) m, pow_mul, hζ.pow_eq_one, one_pow])

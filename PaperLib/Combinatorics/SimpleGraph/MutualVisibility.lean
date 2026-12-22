@@ -35,6 +35,11 @@ Tripodoro–Yero 2025; Brešar–Peterin–Samadi–Yero 2026).
 - `SimpleGraph.ediam_cycleGraph_five`, `SimpleGraph.chromaticNumber_cycleGraph_five`,
   `SimpleGraph.mutualVisibilityChromaticNumber_cycleGraph_five`,
   `SimpleGraph.improperChromaticNumber_one_cycleGraph_five`
+
+## References
+
+* Zhiwei Guo, Haixing Zhao, Hong-Jian Lai, Yaping Mao, *On the regular k-independence number of
+  graphs*, arXiv:1505.04867 (2015) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -404,7 +409,7 @@ theorem mvColorable_iff_exists_isPartition {n : ℕ} :
       _ = n := by rw [Set.ncard_univ, Nat.card_fin]
   · have hcard' : #hfin.toFinset ≤ n := by rwa [← Set.ncard_eq_toFinset_card _ hfin]
     let e : {S : Set V // S ∈ C} ↪ Fin n :=
-      ⟨fun S ↦ Fin.castLE hcard' (hfin.toFinset.equivFin ⟨S.1, hfin.mem_toFinset.mpr S.2⟩),
+      ⟨fun S ↦ Fin.castLE hcard' (hfin.toFinset.equivFin ⟨S.val, hfin.mem_toFinset.mpr S.property⟩),
         fun _ _ h ↦ Subtype.ext (Subtype.mk.inj
           (hfin.toFinset.equivFin.injective (Fin.castLE_injective hcard' h)))⟩
     choose cls hcls using fun v : V ↦ (hpart.2 v).exists
@@ -513,7 +518,7 @@ theorem ImproperColorable.mono_defect {d₁ d₂ n : ℕ} (h : d₁ ≤ d₂)
 theorem improperColorable_zero_iff_colorable {n : ℕ} :
     G.ImproperColorable 0 n ↔ G.Colorable n :=
   ⟨fun ⟨c, hc⟩ ↦ ⟨G.improperColoringZeroEquivColoring (Fin n) ⟨c, hc⟩⟩,
-    fun ⟨c⟩ ↦ ⟨_, ((G.improperColoringZeroEquivColoring (Fin n)).symm c).2⟩⟩
+    fun ⟨c⟩ ↦ ⟨_, ((G.improperColoringZeroEquivColoring (Fin n)).symm c).property⟩⟩
 
 /-- Graph isomorphisms preserve `ImproperColorable`. -/
 theorem Iso.improperColorable_iff (e : G ≃g H) {d n : ℕ} :
@@ -567,7 +572,7 @@ variable {V W α : Type*} {G : SimpleGraph V}
 theorem ediam_le_two_iff :
     G.ediam ≤ 2 ↔ ∀ u v : V, u ≠ v → ¬ G.Adj u v → (G.commonNeighbors u v).Nonempty := by
   rw [ediam_le_iff]
-  simp only [← not_lt, two_lt_edist_iff, Set.nonempty_iff_ne_empty]
+  simp only [← not_lt, two_lt_edist_iff, ← Set.ne_empty_iff_nonempty]
   exact forall₂_congr fun _ _ ↦ by tauto
 
 private lemma ediam_le_one_iff_eq_top : G.ediam ≤ 1 ↔ G = ⊤ := by

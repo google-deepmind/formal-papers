@@ -577,19 +577,19 @@ theorem lift_unique (f : ι → A) (hf : ∀ i, IsSelfAdjoint (f i))
 `SelfAdjointFreeAlgebra R ι →⋆ₐ[R] A`. -/
 def liftEquiv :
     { f : ι → A // ∀ i, IsSelfAdjoint (f i) } ≃ (SelfAdjointFreeAlgebra R ι →⋆ₐ[R] A) where
-  toFun f := lift f.1 f.2
+  toFun f := lift f.val f.property
   invFun φ := ⟨fun i ↦ φ (X i), fun i ↦ by rw [IsSelfAdjoint, ← map_star, star_X]⟩
-  left_inv f := Subtype.ext <| funext fun i ↦ lift_X (R := R) f.1 f.2 i
+  left_inv f := Subtype.ext <| funext fun i ↦ lift_X (R := R) f.val f.property i
   right_inv φ := hom_ext fun i ↦ lift_X (R := R) _ _ i
 
 @[simp, grind =]
 lemma liftEquiv_apply (f : { f : ι → A // ∀ i, IsSelfAdjoint (f i) }) :
-    liftEquiv (R := R) f = lift f.1 f.2 :=
+    liftEquiv (R := R) f = lift f.val f.property :=
   (rfl)
 
 @[simp, grind =]
 lemma liftEquiv_symm_apply (φ : SelfAdjointFreeAlgebra R ι →⋆ₐ[R] A) (i : ι) :
-    (liftEquiv.symm φ).1 i = φ (X i) :=
+    (liftEquiv.symm φ).val i = φ (X i) :=
   (rfl)
 
 /-- Lifting the canonical generators `X` recovers the identity $*$-homomorphism. -/
@@ -773,15 +773,15 @@ on the non-unital $*$-algebra `augIdeal ℂ ι`. -/
 def IsCondPosDef.toAugStarPositiveFunctional {ψ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ}
     (hψ : IsCondPosDef ψ) : TauCeti.StarPositiveFunctional (augIdeal ℂ ι) where
   toLinearMap :=
-    { toFun p := ψ p.1
-      map_add' p q := map_add ψ p.1 q.1
-      map_smul' r p := map_smul ψ r p.1 }
-  square_nonneg p := hψ.2 p.1 p.2
+    { toFun p := ψ p.val
+      map_add' p q := map_add ψ p.val q.val
+      map_smul' r p := map_smul ψ r p.val }
+  square_nonneg p := hψ.2 p.val p.property
 
 @[simp, grind =]
 lemma toAugStarPositiveFunctional_apply {ψ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ}
     (hψ : IsCondPosDef ψ) (p : augIdeal ℂ ι) :
-    hψ.toAugStarPositiveFunctional p = ψ p.1 :=
+    hψ.toAugStarPositiveFunctional p = ψ p.val :=
   (rfl)
 
 /-- A linear functional is conditionally positive definite if and only if it vanishes at `1` and its
@@ -789,7 +789,7 @@ restriction to `augIdeal ℂ ι` is a `TauCeti.StarPositiveFunctional`. -/
 lemma isCondPosDef_iff_exists_starPositiveFunctional (ψ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ) :
     IsCondPosDef ψ ↔
       ψ 1 = 0 ∧ ∃ ω : TauCeti.StarPositiveFunctional (augIdeal ℂ ι),
-        ∀ p : augIdeal ℂ ι, ω p = ψ p.1 := by
+        ∀ p : augIdeal ℂ ι, ω p = ψ p.val := by
   constructor
   · intro hψ
     exact ⟨hψ.1, hψ.toAugStarPositiveFunctional, fun _ ↦ rfl⟩
@@ -827,7 +827,7 @@ functional. -/
 lemma toAugStarPositiveFunctional_inner_classMap {ψ : SelfAdjointFreeAlgebra ℂ ι →ₗ[ℂ] ℂ}
     (hψ : IsCondPosDef ψ) (p q : augIdeal ℂ ι) :
     ⟪hψ.toAugStarPositiveFunctional.classMap p,
-      hψ.toAugStarPositiveFunctional.classMap q⟫_ℂ = ψ (star p.1 * q.1) :=
+      hψ.toAugStarPositiveFunctional.classMap q⟫_ℂ = ψ (star p.val * q.val) :=
   hψ.toAugStarPositiveFunctional.inner_classMap p q
 
 /-- Adjoint identity for the non-unital GNS representation of a conditionally positive definite

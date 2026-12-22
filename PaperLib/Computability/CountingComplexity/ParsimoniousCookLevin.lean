@@ -21,6 +21,12 @@ theorems for `#CircuitSAT`, `#3DM`, and covering `#3DM`.
 - **Polynomial-time circuit compilation**: `computableInPolyTime_microSimCircuit`.
 - **Parsimonious Cook--Levin theorems**: `inSharpP_parsimoniousReducible_circuitSAT`,
   `inSharpP_parsimoniousReducible_threeDM`, `inSharpP_parsimoniousReducible_covering_threeDM`.
+
+## References
+
+* Christian Ikenmeyer, Igor Pak, Greta Panova, *Positivity of the Symmetric Group Characters Is
+  as Hard as the Polynomial Time Hierarchy*, arXiv:2207.05423 (2023) (source licensed under CC
+  BY 4.0).
 -/
 
 namespace Computability

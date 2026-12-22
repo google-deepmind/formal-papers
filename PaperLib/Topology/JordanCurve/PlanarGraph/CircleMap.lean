@@ -3,7 +3,16 @@ module
 public import PaperLib.Topology.Circle.Geodesic
 
 import PaperLib.Topology.PL.Interval
-import TauCeti.Analysis.Complex.Circle
+import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.Analysis.Complex.Circle.CharacterExtension
+import TauCeti.Analysis.Complex.Circle.Conj
+import TauCeti.Analysis.Complex.Circle.HalfAngle
+import TauCeti.Analysis.Complex.Circle.Path
+import TauCeti.Analysis.Complex.Circle.PolarCurve
+import TauCeti.Analysis.Complex.Circle.PowerRecurrence
+import TauCeti.Analysis.Complex.Circle.Rotation
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 
 /-!
@@ -54,6 +63,11 @@ vertex sequences `PaperLib.Circle.IsStrictCyclicList` and piecewise-linear homeo
   `PaperLib.Circle.exists_homeomorph_norm_eq_map_cyclicList`
 - `PaperLib.Circle.isStrictCyclicList_cardinal`,
   `PaperLib.Circle.not_isStrictCyclicList_cardinal_swap`
+
+## References
+
+* Paul Seymour, *Thomassen's theorem on the two-linkage problem in acyclic digraphs: a shorter
+  proof*, arXiv:2409.09758 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -518,8 +532,8 @@ private lemma exists_circle_homeomorph_of_strictMono_zero {m : ℕ} {θ φ : Fin
       refine ⟨fun a b hab ↦ ?_, fun y ↦ ?_⟩
       · let xa := AddCircle.equivIco (2 * Real.pi) 0 a
         let xb := AddCircle.equivIco (2 * Real.pi) 0 b
-        have hxa : (xa : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xa.2
-        have hxb : (xb : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xb.2
+        have hxa : (xa : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xa.property
+        have hxb : (xb : ℝ) ∈ Ico 0 (2 * Real.pi) := by simpa using xb.property
         have ha_coe := AddCircle.coe_equivIco (p := 2 * Real.pi) (a := 0) (y := a)
         have hb_coe := AddCircle.coe_equivIco (p := 2 * Real.pi) (a := 0) (y := b)
         have ha_eq : ψ_add a = Circle.exp (g xa) := by
@@ -633,7 +647,7 @@ private lemma strictMono_angleDiff_of_isStrictCyclicList {L : List Circle}
     (hL : IsStrictCyclicList L) (hne : 0 < L.length) :
     StrictMono (fun i : Fin L.length ↦ angleDiff L[0] L[i]) := by
   intro i j hij
-  rcases Nat.eq_zero_or_pos i.1 with hi0 | hipos
+  rcases Nat.eq_zero_or_pos i.val with hi0 | hipos
   · have hi_eq : i = ⟨0, hne⟩ := Fin.ext hi0
     have h0j_ne : L[0] ≠ L[j] := by
       intro heq

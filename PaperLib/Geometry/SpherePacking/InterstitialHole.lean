@@ -589,22 +589,23 @@ theorem IsSpherePacking.exists_interstitialHole_tangent_on_planarClosedArc
   have hD_eq : D = 2 / Real.sqrt 3 * R := add_interstitialHoleRadius R
   let Near := { c : EuclideanSpace ℝ (Fin 2) // c ∈ C ∧ c ≠ c₀ ∧ dist c c₀ < 2 * D }
   have hpolar : ∀ u : Near, ∃ φ : ℝ,
-      (u.1 - c₀) 0 = dist u.1 c₀ * Real.cos φ ∧ (u.1 - c₀) 1 = dist u.1 c₀ * Real.sin φ := by
+      (u.val - c₀) 0 = dist u.val c₀ * Real.cos φ ∧
+          (u.val - c₀) 1 = dist u.val c₀ * Real.sin φ := by
     intro u
-    have hsub_ne : u.1 - c₀ ≠ 0 := sub_ne_zero.mpr u.2.2.1
+    have hsub_ne : u.val - c₀ ≠ 0 := sub_ne_zero.mpr u.property.2.1
     simpa [dist_eq_norm] using exists_polar_coords_planar hsub_ne
   choose φ hφ₀ hφ₁ using hpolar
-  let δ : Near → ℝ := fun u ↦ Real.arccos (dist u.1 c₀ / (2 * D))
-  have hratio_ge : ∀ u : Near, Real.sqrt 3 / 2 ≤ dist u.1 c₀ / (2 * D) := by
+  let δ : Near → ℝ := fun u ↦ Real.arccos (dist u.val c₀ / (2 * D))
+  have hratio_ge : ∀ u : Near, Real.sqrt 3 / 2 ≤ dist u.val c₀ / (2 * D) := by
     intro u
-    have hd_ge : 2 * R ≤ dist u.1 c₀ := hC.dist_le u.2.1 hc₀ u.2.2.1
+    have hd_ge : 2 * R ≤ dist u.val c₀ := hC.dist_le u.property.1 hc₀ u.property.2.1
     have hsqrt : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
     have hprod : Real.sqrt 3 / 2 * (2 * D) = 2 * R := by
       rw [hD_eq]; field_simp [hsqrt.ne']
     rw [le_div_iff₀ (by linarith)]
     linarith
-  have hratio_lt : ∀ u : Near, dist u.1 c₀ / (2 * D) < 1 := fun u ↦
-    (div_lt_one (by linarith)).mpr u.2.2.2
+  have hratio_lt : ∀ u : Near, dist u.val c₀ / (2 * D) < 1 := fun u ↦
+    (div_lt_one (by linarith)).mpr u.property.2.2
   have hδ_pos : ∀ u : Near, 0 < δ u := fun u ↦ by
     dsimp only [δ]
     rw [← Real.arccos_one]
@@ -620,14 +621,14 @@ theorem IsSpherePacking.exists_interstitialHole_tangent_on_planarClosedArc
     exact Real.strictAntiOn_arccos.antitoneOn
       ⟨by linarith [Real.sqrt_nonneg 3], by linarith [sqrt_three_lt_two]⟩
       ⟨by linarith [hratio_ge u, Real.sqrt_nonneg 3], (hratio_lt u).le⟩ (hratio_ge u)
-  have hcos_δ : ∀ u : Near, Real.cos (δ u) = dist u.1 c₀ / (2 * D) := fun u ↦
+  have hcos_δ : ∀ u : Near, Real.cos (δ u) = dist u.val c₀ / (2 * D) := fun u ↦
     Real.cos_arccos (by linarith [hratio_ge u, Real.sqrt_nonneg 3]) (hratio_lt u).le
   let a : Near × ℤ → ℝ := fun p ↦ φ p.1 + 2 * Real.pi * p.2 - δ p.1
   let b : Near × ℤ → ℝ := fun p ↦ φ p.1 + 2 * Real.pi * p.2 + δ p.1
   have hmem_imp_lt : ∀ (u : Near) (k : ℤ) (θ : ℝ),
-      θ ∈ Set.Ioo (a (u, k)) (b (u, k)) → dist (planarCirclePoint c₀ D θ) u.1 < D := by
+      θ ∈ Set.Ioo (a (u, k)) (b (u, k)) → dist (planarCirclePoint c₀ D θ) u.val < D := by
     intro u k θ hθ
-    rw [dist_planarCirclePoint_lt_iff_cos_gt hD_pos u.2.2.1 (hφ₀ u) (hφ₁ u), ← hcos_δ u,
+    rw [dist_planarCirclePoint_lt_iff_cos_gt hD_pos u.property.2.1 (hφ₀ u) (hφ₁ u), ← hcos_δ u,
       cos_lt_cos_iff_exists_mem_Ioo (hδ_pos u) ((hδ_le u).trans (by linarith [Real.pi_pos]))]
     exact ⟨k, by dsimp only [a] at hθ; linarith [hθ.1], by dsimp only [b] at hθ; linarith [hθ.2]⟩
   have hdisj : Pairwise fun p q : Near × ℤ ↦
@@ -638,11 +639,11 @@ theorem IsSpherePacking.exists_interstitialHole_tangent_on_planarClosedArc
       exact disjoint_two_pi_shifts_Ioo (hδ_le u₁) fun hk ↦ hne (Prod.ext rfl hk)
     · rw [Set.disjoint_left]
       intro θ hθ₁ hθ₂
-      have hu_val : u₁.1 ≠ u₂.1 := fun h ↦ hu (Subtype.ext h)
+      have hu_val : u₁.val ≠ u₂.val := fun h ↦ hu (Subtype.ext h)
       have hd₀ : dist (planarCirclePoint c₀ D θ) c₀ ≤ D :=
         (dist_planarCirclePoint_center_of_nonneg c₀ hD_pos.le θ).le
-      have hge := hC.not_dist_lt_interstitial_of_triple hc₀ u₁.2.1 u₂.2.1
-        u₁.2.2.1.symm u₂.2.2.1.symm hu_val hd₀ (hmem_imp_lt u₁ k₁ θ hθ₁)
+      have hge := hC.not_dist_lt_interstitial_of_triple hc₀ u₁.property.1 u₂.property.1
+        u₁.property.2.1.symm u₂.property.2.1.symm hu_val hd₀ (hmem_imp_lt u₁ k₁ θ hθ₁)
       linarith [hmem_imp_lt u₂ k₂ θ hθ₂]
   have hlen : ∀ p : Near × ℤ, b p - a p ≤ Real.pi / 3 := fun p ↦ by
     dsimp only [a, b]; linarith [hδ_le p.1]

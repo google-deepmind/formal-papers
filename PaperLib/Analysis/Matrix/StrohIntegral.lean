@@ -33,6 +33,12 @@ algebraic Riccati equation and its equivalent quadratic eigenvalue equation.
   `Matrix.surfaceDecayMatrix_spectrum_re_pos`, `Matrix.surfaceDecayMatrix_unique`,
   `Matrix.surfaceImpedanceMatrix_unique`, `Matrix.surfaceImpedanceMatrix_one_one_zero`, and
   `Matrix.surfaceImpedanceMatrix_fin3_one_one_zero`.
+
+## References
+
+* Emilian Bulgariu, Ionel-Dumitrel Ghiba, Hassam Khan, Patrizio Neff, *Rayleigh waves in
+  isotropic elastic materials with micro-voids*, arXiv:2309.16147 (2023) (source licensed under
+  CC BY 4.0).
 -/
 
 public section
@@ -179,7 +185,7 @@ private lemma fuMielkeAvg_mulVec_eq_integral {X Y Z : Matrix n n ℝ}
 
 private lemma mem_spectrum_of_ne_zero_mem_maxGenEigenspace {A : Matrix (n ⊕ n) (n ⊕ n) ℂ}
     {lam : ℂ} {v : (n ⊕ n) → ℂ} (hv0 : v ≠ 0)
-    (hv : v ∈ Module.End.maxGenEigenspace (Matrix.toLin' A) lam) :
+    (hv : v ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin A) lam) :
     lam ∈ spectrum ℂ A := by
   rw [Module.End.mem_maxGenEigenspace] at hv
   obtain ⟨k, hk⟩ := hv
@@ -192,13 +198,13 @@ private lemma mem_spectrum_of_ne_zero_mem_maxGenEigenspace {A : Matrix (n ⊕ n)
       rw [h]
       exact hu.neg
     have hpow_unit : IsUnit ((A - lam • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ)) ^ k) := hu_neg.pow k
-    have hpow_eq : ((Matrix.toLin' A - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ))) ^ k) v =
+    have hpow_eq : ((Matrix.mulVecLin A - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ))) ^ k) v =
         ((A - lam • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ)) ^ k) *ᵥ v := by
-      have hlin : Matrix.toLin' A - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ)) =
-          Matrix.toLin' (A - lam • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ)) := by
+      have hlin : Matrix.mulVecLin A - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ)) =
+          Matrix.mulVecLin (A - lam • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ)) := by
         refine LinearMap.ext fun x ↦ ?_
-        ext i; simp [Matrix.toLin'_apply]
-      rw [hlin, ← Matrix.toLin'_pow, Matrix.toLin'_apply]
+        ext i; simp
+      rw [hlin, ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply]
     rw [hpow_eq] at hk
     exact hv0 ((Matrix.mulVec_injective_iff_isUnit.mpr hpow_unit) (by simpa using hk))
   exact spectrum.mem_iff.mpr hnotunit
@@ -327,7 +333,7 @@ theorem fuMielkeAvg_mulVec_of_mem_maxGenEigenspace {X Y Z : Matrix n n ℝ}
     (hT : ∀ θ : ℝ, (strohFamilyT X Y Z θ).PosDef)
     {lam : ℂ} {v : (n ⊕ n) → ℂ}
     (hv : v ∈ Module.End.maxGenEigenspace
-      (Matrix.toLin' ((strohMatrix X Y Z).map Complex.ofReal)) lam) :
+      (Matrix.mulVecLin ((strohMatrix X Y Z).map Complex.ofReal)) lam) :
     (fuMielkeAvg X Y Z).map Complex.ofReal *ᵥ v =
       (if 0 < lam.im then Complex.I else -Complex.I) • v := by
   by_cases hv0 : v = 0
@@ -348,10 +354,11 @@ theorem fuMielkeAvg_mulVec_of_mem_maxGenEigenspace {X Y Z : Matrix n n ℝ}
   set N₀ := (strohMatrix X Y Z).map Complex.ofReal
   set D := N₀ - lam • (1 : Matrix (n ⊕ n) (n ⊕ n) ℂ)
   have hDm : (D ^ m) *ᵥ v = 0 := by
-    have hlin : Matrix.toLin' N₀ - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ)) = Matrix.toLin' D := by
+    have hlin : Matrix.mulVecLin N₀ - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ)) =
+        Matrix.mulVecLin D := by
       refine LinearMap.ext fun x ↦ ?_
-      ext i; simp [D, Matrix.toLin'_apply]
-    rw [hlin, ← Matrix.toLin'_pow, Matrix.toLin'_apply] at hm
+      ext i; simp [D]
+    rw [hlin, ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply] at hm
     exact hm
   ext i
   rw [fuMielkeAvg_mulVec_eq_integral hT v i]
@@ -400,19 +407,20 @@ theorem fuMielkeAvg_mulVec_of_mem_maxGenEigenspace {X Y Z : Matrix n n ℝ}
     integral_mobius_eq_sign_I hlam]
   rfl
 
+omit [DecidableEq n] in
 private lemma eq_of_eq_on_maxGenEigenspaces {A B N : Matrix (n ⊕ n) (n ⊕ n) ℂ}
     (h : ∀ (lam : ℂ) (v : (n ⊕ n) → ℂ),
-      v ∈ Module.End.maxGenEigenspace (Matrix.toLin' N) lam → A *ᵥ v = B *ᵥ v) :
+      v ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin N) lam → A *ᵥ v = B *ᵥ v) :
     A = B := by
-  have hker : LinearMap.ker (Matrix.toLin' A - Matrix.toLin' B) = ⊤ := by
-    rw [eq_top_iff, ← Module.End.iSup_maxGenEigenspace_eq_top (Matrix.toLin' N)]
+  have hker : LinearMap.ker (Matrix.mulVecLin A - Matrix.mulVecLin B) = ⊤ := by
+    rw [eq_top_iff, ← Module.End.iSup_maxGenEigenspace_eq_top (Matrix.mulVecLin N)]
     refine iSup_le fun lam v hv ↦ ?_
-    simp [LinearMap.mem_ker, Matrix.toLin'_apply, h lam v hv]
-  have hlin : Matrix.toLin' A = Matrix.toLin' B := by
+    simp [LinearMap.mem_ker, h lam v hv]
+  have hlin : Matrix.mulVecLin A = Matrix.mulVecLin B := by
     refine LinearMap.ext fun v ↦ ?_
-    have hv : v ∈ LinearMap.ker (Matrix.toLin' A - Matrix.toLin' B) := by rw [hker]; trivial
+    have hv : v ∈ LinearMap.ker (Matrix.mulVecLin A - Matrix.mulVecLin B) := by rw [hker]; trivial
     simpa [LinearMap.mem_ker, sub_eq_zero] using hv
-  exact Matrix.toLin'.injective hlin
+  exact Matrix.mulVecLin_injective hlin
 
 /-- The averaged Stroh matrix satisfies `N̄² = -I`. -/
 theorem fuMielkeAvg_sq {X Y Z : Matrix n n ℝ}
@@ -441,15 +449,15 @@ theorem fuMielkeAvg_commute_strohMatrix {X Y Z : Matrix n n ℝ}
   set Nbar := (fuMielkeAvg X Y Z).map Complex.ofReal
   have hC : Nbar * N₀ = N₀ * Nbar := by
     refine eq_of_eq_on_maxGenEigenspaces (N := N₀) fun lam v hv ↦ ?_
-    have hNv : N₀ *ᵥ v ∈ Module.End.maxGenEigenspace (Matrix.toLin' N₀) lam := by
+    have hNv : N₀ *ᵥ v ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin N₀) lam := by
       rw [Module.End.mem_maxGenEigenspace] at hv ⊢
       obtain ⟨k, hk⟩ := hv
       refine ⟨k, ?_⟩
-      have hcomm : Commute (Matrix.toLin' N₀ - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ)))
-          (Matrix.toLin' N₀) :=
+      have hcomm : Commute (Matrix.mulVecLin N₀ - lam • (1 : Module.End ℂ ((n ⊕ n) → ℂ)))
+          (Matrix.mulVecLin N₀) :=
         (Commute.refl _).sub_left (Commute.one_left _ |>.smul_left lam)
       have := hcomm.pow_left k
-      change ((Matrix.toLin' N₀ - lam • 1) ^ k) (Matrix.toLin' N₀ v) = 0
+      change ((Matrix.mulVecLin N₀ - lam • 1) ^ k) (Matrix.mulVecLin N₀ v) = 0
       rw [← mul_apply_eq_comp, this.eq, mul_apply_eq_comp, hk, map_zero]
     rw [← mulVec_mulVec, ← mulVec_mulVec,
       fuMielkeAvg_mulVec_of_mem_maxGenEigenspace hT hNv,
@@ -748,7 +756,7 @@ theorem surfaceImpedanceMatrix_riccati {X Y Z : Matrix n n ℝ}
     rw [h3] at h2
     exact (fuMielkeAvg_mulVec_eq_I_iff hT _ _).mp h2
   have hbot_mat : Zℂ * Xinvℂ * ZTℂ - Yℂ - Complex.I • (Zℂ * Xinvℂ * M) = -(M * E) := by
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     refine LinearMap.ext fun u ↦ ?_
     ext i
     have hu := congrFun (hbot_vec u) i
@@ -760,7 +768,7 @@ theorem surfaceImpedanceMatrix_riccati {X Y Z : Matrix n n ℝ}
     have hrhs : ((-(M * E)) *ᵥ u) i = (Complex.I • (M *ᵥ (Complex.I • (E *ᵥ u)))) i := by
       simp only [neg_mulVec, mulVec_mulVec, mulVec_smul, smul_smul, Complex.I_mul_I,
         neg_one_smul]
-    rw [Matrix.toLin'_apply, Matrix.toLin'_apply, hlhs, hrhs, hu]
+    rw [Matrix.mulVecLin_apply, Matrix.mulVecLin_apply, hlhs, hrhs, hu]
   have hric : M * E - Complex.I • (Zℂ * Xinvℂ * M) + Zℂ * Xinvℂ * ZTℂ - Yℂ = 0 := by
     have := congrArg (fun A ↦ M * E + A) hbot_mat
     abel_nf at this ⊢
@@ -878,10 +886,10 @@ theorem surfaceDecayMatrix_spectrum_re_pos {X Y Z : Matrix n n ℝ}
       dsimp only [w, M]
       simp only [Sum.elim_inr, mulVec_smul, Pi.smul_apply, smul_eq_mul]
       ring
-  have hw_mem : w ∈ Module.End.maxGenEigenspace (Matrix.toLin' N₀) (Complex.I * μ) := by
+  have hw_mem : w ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin N₀) (Complex.I * μ) := by
     rw [Module.End.mem_maxGenEigenspace]
     refine ⟨1, ?_⟩
-    simp [Matrix.toLin'_apply, hN₀w]
+    simp [hN₀w]
   have hact := fuMielkeAvg_mulVec_of_mem_maxGenEigenspace hT hw_mem
   have heq : (if 0 < (Complex.I * μ).im then Complex.I else -Complex.I) • w = Complex.I • w :=
     hact.symm.trans hNbar_w
@@ -966,26 +974,26 @@ theorem surfaceDecayMatrix_unique {X Y Z : Matrix n n ℝ}
             rw [smul_mulVec, mulVec_smul, smul_smul, Complex.I_mul_I, neg_one_smul,
               neg_mulVec, mulVec_mulVec]
   have hpow : ∀ (μ : ℂ) (k : ℕ) (u : n → ℂ),
-      ((Matrix.toLin' N₀ - (Complex.I * μ) • (1 : Module.End ℂ ((n ⊕ n) → ℂ))) ^ k) (Φ u) =
-        Complex.I ^ k • Φ (((Matrix.toLin' E - μ • (1 : Module.End ℂ (n → ℂ))) ^ k) u) := by
+      ((Matrix.mulVecLin N₀ - (Complex.I * μ) • (1 : Module.End ℂ ((n ⊕ n) → ℂ))) ^ k) (Φ u) =
+        Complex.I ^ k • Φ (((Matrix.mulVecLin E - μ • (1 : Module.End ℂ (n → ℂ))) ^ k) u) := by
     intro μ k
     induction k with
     | zero => intro u; simp
     | succ k ih =>
       intro u
       rw [pow_succ' _ k, mul_apply_eq_comp, ih, map_smul,
-        pow_succ' (Matrix.toLin' E - μ • (1 : Module.End ℂ (n → ℂ))) k, mul_apply_eq_comp,
+        pow_succ' (Matrix.mulVecLin E - μ • (1 : Module.End ℂ (n → ℂ))) k, mul_apply_eq_comp,
         pow_succ' Complex.I k, mul_comm Complex.I (Complex.I ^ k),
         mul_smul (Complex.I ^ k) Complex.I]
       congr 1
-      set x := ((Matrix.toLin' E - μ • (1 : Module.End ℂ (n → ℂ))) ^ k) u
+      set x := ((Matrix.mulVecLin E - μ • (1 : Module.End ℂ (n → ℂ))) ^ k) u
       simp only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
-        Matrix.toLin'_apply, hN₀Φ, smul_mulVec, map_sub, map_smul, smul_sub, smul_smul]
-  have hker : LinearMap.ker ((Matrix.toLin' Nbar - Complex.I • 1).comp Φ) = ⊤ := by
-    rw [eq_top_iff, ← Module.End.iSup_maxGenEigenspace_eq_top (Matrix.toLin' E)]
+        Matrix.mulVecLin_apply, hN₀Φ, smul_mulVec, map_sub, map_smul, smul_sub, smul_smul]
+  have hker : LinearMap.ker ((Matrix.mulVecLin Nbar - Complex.I • 1).comp Φ) = ⊤ := by
+    rw [eq_top_iff, ← Module.End.iSup_maxGenEigenspace_eq_top (Matrix.mulVecLin E)]
     refine iSup_le fun μ u hu ↦ ?_
     rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-      one_apply_eq_self, Matrix.toLin'_apply, sub_eq_zero]
+      one_apply_eq_self, Matrix.mulVecLin_apply, sub_eq_zero]
     by_cases hu0 : u = 0
     · simp [hu0]
     have hμ_spec : μ ∈ spectrum ℂ E := by
@@ -997,17 +1005,17 @@ theorem surfaceDecayMatrix_unique {X Y Z : Matrix n n ℝ}
         have h : E - μ • (1 : Matrix n n ℂ) = -(algebraMap ℂ (Matrix n n ℂ) μ - E) := by
           rw [Algebra.algebraMap_eq_smul_one]; abel
         rw [h]; exact hunit.neg
-      have hpow_eq : ((Matrix.toLin' E - μ • (1 : Module.End ℂ (n → ℂ))) ^ k) u =
+      have hpow_eq : ((Matrix.mulVecLin E - μ • (1 : Module.End ℂ (n → ℂ))) ^ k) u =
           ((E - μ • (1 : Matrix n n ℂ)) ^ k) *ᵥ u := by
-        have hlin : Matrix.toLin' E - μ • (1 : Module.End ℂ (n → ℂ)) =
-            Matrix.toLin' (E - μ • (1 : Matrix n n ℂ)) := by
+        have hlin : Matrix.mulVecLin E - μ • (1 : Module.End ℂ (n → ℂ)) =
+            Matrix.mulVecLin (E - μ • (1 : Matrix n n ℂ)) := by
           refine LinearMap.ext fun x ↦ ?_
-          ext i; simp [Matrix.toLin'_apply]
-        rw [hlin, ← Matrix.toLin'_pow, Matrix.toLin'_apply]
+          ext i; simp
+        rw [hlin, ← Matrix.mulVecLin_pow, Matrix.mulVecLin_apply]
       rw [hpow_eq] at hk
       exact hu0 ((Matrix.mulVec_injective_iff_isUnit.mpr (hu_neg.pow k)) (by simpa using hk))
     have hμ_pos : 0 < μ.re := hSpec μ hμ_spec
-    have hΦ_mem : Φ u ∈ Module.End.maxGenEigenspace (Matrix.toLin' N₀) (Complex.I * μ) := by
+    have hΦ_mem : Φ u ∈ Module.End.maxGenEigenspace (Matrix.mulVecLin N₀) (Complex.I * μ) := by
       rw [Module.End.mem_maxGenEigenspace] at hu ⊢
       obtain ⟨k, hk⟩ := hu
       exact ⟨k, by rw [hpow, hk, map_zero, smul_zero]⟩
@@ -1015,13 +1023,13 @@ theorem surfaceDecayMatrix_unique {X Y Z : Matrix n n ℝ}
     have him : (Complex.I * μ).im = μ.re := by simp
     simpa [him, hμ_pos] using hact
   have hM'_eq : M' = surfaceImpedanceMatrix X Y Z := by
-    apply Matrix.toLin'.injective
+    apply Matrix.mulVecLin_injective
     refine LinearMap.ext fun u ↦ ?_
     ext i
-    have hu : u ∈ LinearMap.ker ((Matrix.toLin' Nbar - Complex.I • 1).comp Φ) := by
+    have hu : u ∈ LinearMap.ker ((Matrix.mulVecLin Nbar - Complex.I • 1).comp Φ) := by
       rw [hker]; trivial
     rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-      one_apply_eq_self, Matrix.toLin'_apply, sub_eq_zero] at hu
+      one_apply_eq_self, Matrix.mulVecLin_apply, sub_eq_zero] at hu
     have hbot := (fuMielkeAvg_mulVec_eq_I_iff hT u (Complex.I • (M' *ᵥ u))).mp hu
     have hI : Complex.I * (M' *ᵥ u) i = Complex.I * (surfaceImpedanceMatrix X Y Z *ᵥ u) i := by
       simpa only [Pi.smul_apply, smul_eq_mul] using congrFun hbot i

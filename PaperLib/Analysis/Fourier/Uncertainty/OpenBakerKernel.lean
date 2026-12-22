@@ -419,7 +419,7 @@ theorem norm_openQuantumKernel_le {χ : ℝ → ℝ} (hχ : IsOpenQuantumCutoff 
         simp only [Finset.mem_Ico] at hr; exact Int.toNat_of_nonneg hr.1⟩) fun r _ ↦ ?_
     have hzpow : z ^ (r.val : ℤ) = Complex.exp (2 * ↑Real.pi * Complex.I * (r.val : ℂ) *
         ((x.val : ℂ) - (M : ℂ) * (s.val : ℂ)) / ((M * L : ℕ) : ℂ)) := by
-      rw [zpow_natCast, show z = _ from rfl, ← Complex.exp_nat_mul]; congr 1; push_cast; ring
+      rw [zpow_natCast, show z = _ from rfl, ← Complex.exp_natCast_mul]; congr 1; push_cast; ring
     simp [g, hzpow]
   have hdiff_bound : ∀ r : ℤ, ‖(fwdDiff 1)^[p] g r‖ ≤ (1 / (L : ℝ)) ^ p * K := fun r ↦ by
     have hcomm : ∀ (k : ℕ) (u : ℤ), (fwdDiff 1)^[k] g u =

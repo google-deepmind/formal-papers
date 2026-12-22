@@ -34,6 +34,11 @@ Borel `σ`-algebra, without metrizability or compactness assumptions.
 - `MeasureTheory.exists_c0Dual_dirac_sub_witness`,
   `MeasureTheory.c0DualToRadonSignedMeasure_zero_real`,
   `MeasureTheory.exists_isCompact_sdiff_lt_Ioi_dirac_sub`.
+
+## References
+
+* Stefano Ciaci, *On the transfinite symmetric strong diameter two property*, arXiv:2302.14414
+  (2023) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section
@@ -157,20 +162,20 @@ private lemma rieszMeasure_posPart_add_negPart_le_of_isCompact (φ : StrongDual 
     rw [TauCeti.RealRMK.posPart_apply_of_nonneg hΛ hu0,
       TauCeti.RealRMK.negPart_apply_of_nonneg hΛ hu0]
     have : Nonempty (Icc (0 : C_c(X, ℝ)) u) := ⟨⟨0, le_rfl, hu0⟩⟩
-    have hpair (g h : Icc (0 : C_c(X, ℝ)) u) : Λ g.1 + (-Λ h.1) ≤ ‖φ‖ := by
-      have hnorm : ‖(g.1 - h.1).toZeroAtInfty‖ ≤ 1 := by
+    have hpair (g h : Icc (0 : C_c(X, ℝ)) u) : Λ g.val + (-Λ h.val) ≤ ‖φ‖ := by
+      have hnorm : ‖(g.val - h.val).toZeroAtInfty‖ ≤ 1 := by
         rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm,
           BoundedContinuousFunction.norm_le zero_le_one]
-        intro x; change |(g.1 - h.1).toZeroAtInfty x| ≤ 1
+        intro x; change |(g.val - h.val).toZeroAtInfty x| ≤ 1
         rw [CompactlySupportedContinuousMap.toZeroAtInfty_apply,
           CompactlySupportedContinuousMap.sub_apply]
-        have hg0 : 0 ≤ g.1 x := g.2.1 x; have hgu : g.1 x ≤ u x := g.2.2 x
-        have hh0 : 0 ≤ h.1 x := h.2.1 x; have hhu : h.1 x ≤ u x := h.2.2 x
+        have hg0 : 0 ≤ g.val x := g.property.1 x; have hgu : g.val x ≤ u x := g.property.2 x
+        have hh0 : 0 ≤ h.val x := h.property.1 x; have hhu : h.val x ≤ u x := h.property.2 x
         exact abs_le.mpr ⟨by linarith [(huIcc x).2], by linarith [(huIcc x).2]⟩
-      calc Λ g.1 + (-Λ h.1) = φ (g.1 - h.1).toZeroAtInfty := by
+      calc Λ g.val + (-Λ h.val) = φ (g.val - h.val).toZeroAtInfty := by
             rw [← sub_eq_add_neg, ← map_sub]; rfl
-        _ ≤ ‖φ (g.1 - h.1).toZeroAtInfty‖ := Real.norm_eq_abs _ ▸ le_abs_self _
-        _ ≤ ‖φ‖ * ‖(g.1 - h.1).toZeroAtInfty‖ := φ.le_opNorm _
+        _ ≤ ‖φ (g.val - h.val).toZeroAtInfty‖ := Real.norm_eq_abs _ ▸ le_abs_self _
+        _ ≤ ‖φ‖ * ‖(g.val - h.val).toZeroAtInfty‖ := φ.le_opNorm _
         _ ≤ ‖φ‖ * 1 := mul_le_mul_of_nonneg_left hnorm (norm_nonneg φ)
         _ = ‖φ‖ := mul_one _
     refine le_sub_iff_add_le.mp (ciSup_le fun g ↦ le_sub_iff_add_le.mpr ?_)

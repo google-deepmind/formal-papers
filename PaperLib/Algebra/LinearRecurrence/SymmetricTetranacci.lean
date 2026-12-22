@@ -42,6 +42,12 @@ splitting of its quadratic trace parameters as `(X^2 - s₁ X + 1)(X^2 - s₂ X 
   `LinearRecurrence.exists_symmTetranacci_binet`: complex exponential / Binet representation and
   uniqueness.
 * Concrete witnesses over `ℤ`, `ℚ`, and `ℂ` covering all three closed-form regimes.
+
+## References
+
+* José Concepción Torres-Guzmán, Alfredo Díaz-de-Anda, Jesús Arriaga, *Exact closed forms for
+  the transmittance of electromagnetic waves in one-dimensional anisotropic periodic media*,
+  arXiv:2403.00150 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section

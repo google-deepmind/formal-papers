@@ -27,6 +27,11 @@ and Hamming volume asymptotics.
 - `InformationTheory.continuousOn_discreteKLDiv_left`,
   `InformationTheory.tendsto_sInf_discreteKLDiv_closed`, `InformationTheory.card_hammingNorm_le`,
   `InformationTheory.tendsto_log_card_hammingNorm_div`.
+
+## References
+
+* Abdelaziz Bounhar, Mireille Sarkiss, Michèle Wigger, *Distributed Detection under Stringent
+  Resource Constraints*, arXiv:2601.07989 (2026) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -400,10 +405,11 @@ private lemma piSplit_toReal {ι α : Type*} [Fintype ι] [DecidableEq ι] (P : 
     show eqv (a, rest) i = a by simp [eqv], ← Finset.prod_coe_sort (Finset.univ.erase i)]
   congr 1
   let esub : ↥(Finset.univ.erase i) ≃ {k : ι // k ≠ i} :=
-    ⟨fun k ↦ ⟨k.1, (Finset.mem_erase.mp k.2).1⟩,
-      fun k ↦ ⟨k.1, Finset.mem_erase.mpr ⟨k.2, Finset.mem_univ _⟩⟩, fun _ ↦ rfl, fun _ ↦ rfl⟩
+    ⟨fun k ↦ ⟨k.val, (Finset.mem_erase.mp k.property).1⟩,
+      fun k ↦ ⟨k.val, Finset.mem_erase.mpr ⟨k.property, Finset.mem_univ _⟩⟩, fun _ ↦ rfl, fun _ ↦
+          rfl⟩
   rw [← esub.symm.prod_comp]; exact Finset.prod_congr rfl fun k _ ↦ by
-    change (P (eqv (a, rest) k.1)).toReal = (P (rest k)).toReal; simp [eqv, k.2]
+    change (P (eqv (a, rest) k.val)).toReal = (P (rest k)).toReal; simp [eqv, k.property]
 
 private lemma sum_pi_eval_mul {ι α : Type*} [Fintype ι] [DecidableEq ι] [Fintype α]
     (P : PMF α) (g : α → ℝ) (i : ι) :
@@ -795,8 +801,8 @@ theorem sum_mem_filter_pi_le {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ
     let _ : MeasurableSpace α := ⊤; have _ : MeasurableSingletonClass α := ⟨fun _ ↦ trivial⟩
     have hmn : n - 1 + 1 = n := Nat.sub_add_cancel hn
     let Φ : T_S → TauCeti.Probability.empiricalTypes α (n - 1) := fun Q ↦
-      ⟨Q.1.toMeasure.toProbabilityMeasure, by
-        obtain ⟨x₀, _, hx₀Q⟩ := Finset.mem_image.mp Q.2
+      ⟨Q.val.toMeasure.toProbabilityMeasure, by
+        obtain ⟨x₀, _, hx₀Q⟩ := Finset.mem_image.mp Q.property
         refine ⟨x₀ ∘ Fin.cast hmn, ProbabilityMeasure.toMeasure_injective ?_⟩
         rw [← empiricalTypePMF_toMeasure_eq_empiricalMeasureOfFintype (n - 1)
             (x₀ ∘ Fin.cast hmn),
@@ -806,7 +812,7 @@ theorem sum_mem_filter_pi_le {α : Type*} [Fintype α] [DecidableEq α] {n : ℕ
     have hle1 : T_S.card ≤ hfin.toFinset.card := by
       simpa [Set.Finite.coe_toFinset] using @Fintype.card_le_of_injective _ _ _ instFin Φ
         fun _ _ h ↦ Subtype.ext (PMF.toMeasure_injective
-          (congrArg (fun z ↦ (z.1 : Measure α)) h))
+          (congrArg (fun z ↦ (z.val : Measure α)) h))
     have hle2 := (TauCeti.Probability.ncard_empiricalTypes_bounds (α := α) (n - 1)).2
     rw [Set.ncard_eq_toFinset_card _ hfin, show n - 1 + 2 = n + 1 by omega] at hle2
     exact_mod_cast hle1.trans hle2
@@ -910,16 +916,16 @@ private def fiberIdxEquiv {U : Type*} [DecidableEq U] {n : ℕ} (u : Fin n → U
 
 private def fiberSplitEquiv {U V : Type*} [DecidableEq U] {n : ℕ} (u : Fin n → U) :
     (Fin n → V) ≃ ∀ a : U, Fin (Finset.univ.filter fun i : Fin n ↦ u i = a).card → V where
-  toFun v a j := v ((fiberIdxEquiv u a).symm j).1
+  toFun v a j := v ((fiberIdxEquiv u a).symm j).val
   invFun g i :=
     g (u i) (fiberIdxEquiv u (u i) ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ i, rfl⟩⟩)
   left_inv v := by ext i; simp only [Equiv.symm_apply_apply]
   right_inv g := by
     ext a j
-    have hua : u ((fiberIdxEquiv u a).symm j).1 = a :=
-      (Finset.mem_filter.mp ((fiberIdxEquiv u a).symm j).2).2
+    have hua : u ((fiberIdxEquiv u a).symm j).val = a :=
+      (Finset.mem_filter.mp ((fiberIdxEquiv u a).symm j).property).2
     have hidx : ∀ a' : U, (hua' : a' = a) →
-        g a' (fiberIdxEquiv u a' ⟨((fiberIdxEquiv u a).symm j).1,
+        g a' (fiberIdxEquiv u a' ⟨((fiberIdxEquiv u a).symm j).val,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hua' ▸ hua⟩⟩) = g a j := by
       rintro a' rfl; simp only [Subtype.coe_eta, Equiv.apply_symm_apply]
     exact hidx _ hua
@@ -933,11 +939,11 @@ private lemma fiberSplitEquiv_count_eq {U V : Type*} [DecidableEq U] [DecidableE
     (fun i hi ↦ fiberIdxEquiv u a ⟨i, Finset.mem_filter.mpr
       ⟨Finset.mem_univ i, (Prod.mk.inj (Finset.mem_filter.mp hi).2).1⟩⟩)
     (fun i hi ↦ Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
-      change v ((fiberIdxEquiv u a).symm (fiberIdxEquiv u a _)).1 = b
+      change v ((fiberIdxEquiv u a).symm (fiberIdxEquiv u a _)).val = b
       rw [Equiv.symm_apply_apply]; exact (Prod.mk.inj (Finset.mem_filter.mp hi).2).2⟩)
     (fun _ _ _ _ h ↦ congrArg Subtype.val ((fiberIdxEquiv u a).injective h))
-    (fun j hj ↦ ⟨((fiberIdxEquiv u a).symm j).1, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-      Prod.ext (Finset.mem_filter.mp ((fiberIdxEquiv u a).symm j).2).2
+    (fun j hj ↦ ⟨((fiberIdxEquiv u a).symm j).val, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
+      Prod.ext (Finset.mem_filter.mp ((fiberIdxEquiv u a).symm j).property).2
         (Finset.mem_filter.mp hj).2⟩, by ext; simp⟩)
 
 private lemma pi_fiberSplitEquiv_toReal {U V : Type*} [Fintype U] [DecidableEq U] {n : ℕ}
@@ -956,8 +962,8 @@ private lemma pi_fiberSplitEquiv_toReal {U V : Type*} [Fintype U] [DecidableEq U
   rw [PMF.pi_apply, ENNReal.toReal_prod, ← Finset.prod_coe_sort (I a),
     ← (fiberIdxEquiv u a).symm.prod_comp]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have hua := (Finset.mem_filter.mp ((fiberIdxEquiv u a).symm j).2).2
-  change (W (u ((fiberIdxEquiv u a).symm j).1) (v ((fiberIdxEquiv u a).symm j).1)).toReal =
+  have hua := (Finset.mem_filter.mp ((fiberIdxEquiv u a).symm j).property).2
+  change (W (u ((fiberIdxEquiv u a).symm j).val) (v ((fiberIdxEquiv u a).symm j).val)).toReal =
     (W a (fiberSplitEquiv u v a j)).toReal; rw [hua]; rfl
 
 private lemma snd_fiberCond_apply {U V : Type*} (F : PMF (U × V)) (a : U)
@@ -1122,16 +1128,16 @@ theorem exists_condTypeClass_strongTypical_pi_ge {U V : Type*} [Fintype U] [Deci
         and_iff_right (Finset.mem_univ v), hfib_eq v]]
     have hprod : (∏ a : U, ∑ y ∈ S_fib a, (PMF.pi (fun _ : Fin (k a) ↦ W a) y).toReal) =
         ∑ g : (a : U) → ↥(S_fib a),
-          ∏ a : U, (PMF.pi (fun _ : Fin (k a) ↦ W a) (g a).1).toReal := by
+          ∏ a : U, (PMF.pi (fun _ : Fin (k a) ↦ W a) (g a).val).toReal := by
       rw [← Fintype.prod_sum fun a : U ↦ fun y : ↥(S_fib a) ↦
-        (PMF.pi (fun _ : Fin (k a) ↦ W a) y.1).toReal]
+        (PMF.pi (fun _ : Fin (k a) ↦ W a) y.val).toReal]
       exact Finset.prod_congr rfl fun a _ ↦ (Finset.sum_coe_sort (S_fib a) _).symm
     rw [hprod]
     exact Finset.sum_bij (fun v hv a ↦ ⟨fiberSplitEquiv u v a, (Finset.mem_filter.mp hv).2 a⟩)
       (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ (fiberSplitEquiv u).injective
         (funext fun a ↦ congrArg Subtype.val (congrFun h a)))
-      (fun g _ ↦ ⟨(fiberSplitEquiv u).symm fun a ↦ (g a).1, Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, fun a ↦ by simp [(fiberSplitEquiv u).apply_symm_apply, (g a).2]⟩,
+      (fun g _ ↦ ⟨(fiberSplitEquiv u).symm fun a ↦ (g a).val, Finset.mem_filter.mpr
+        ⟨Finset.mem_univ _, fun a ↦ by simp [(fiberSplitEquiv u).apply_symm_apply, (g a).property]⟩,
         by ext a; simp [(fiberSplitEquiv u).apply_symm_apply]⟩)
       fun v _ ↦ pi_fiberSplitEquiv_toReal u W v
   have hkl_sum : (n : ℝ) * discreteKLDiv (fun z ↦ (ν z).toReal)

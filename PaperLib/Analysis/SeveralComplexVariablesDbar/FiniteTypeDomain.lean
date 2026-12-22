@@ -511,9 +511,10 @@ noncomputable def normalSplitCLE (m : ℕ) :
         Fin.cases (ContinuousLinearMap.fst ℂ ℂ (EuclideanSpace ℂ (Fin m)))
           (fun i ↦ (EuclideanSpace.proj (𝕜 := ℂ) i).comp
             (ContinuousLinearMap.snd ℂ ℂ (EuclideanSpace ℂ (Fin m)))) j)
-  ContinuousLinearEquiv.equivOfInverse fwd inv
-    (fun z ↦ by ext j; refine Fin.cases rfl (fun i ↦ ?_) j; simp [fwd, inv])
-    (fun q ↦ Prod.ext rfl (by ext i; simp [fwd, inv]))
+  ContinuousLinearEquiv.ofContinuousLinearMap fwd inv
+    (ContinuousLinearMap.ext fun q ↦ Prod.ext rfl (by ext i; simp [fwd, inv]))
+    (ContinuousLinearMap.ext fun z ↦ by
+      ext j; refine Fin.cases rfl (fun i ↦ ?_) j; simp [fwd, inv])
 
 /-- Explicit unfolding of `Complex.normalSplitCLE`. -/
 theorem normalSplitCLE_def (m : ℕ) (z : EuclideanSpace ℂ (Fin (m + 1))) :

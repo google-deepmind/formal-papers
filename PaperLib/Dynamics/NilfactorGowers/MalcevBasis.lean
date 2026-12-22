@@ -34,80 +34,80 @@ namespace QuotientGroup
 `Fin d \ {r_star}`. -/
 def basisPerm {d : ℕ} (r_star : Fin d) : Fin d ≃ Fin d where
   toFun k :=
-    if h0 : k.1 = 0 then r_star
-    else if hle : k.1 ≤ r_star.1 then ⟨k.1 - 1, by omega⟩
+    if h0 : k.val = 0 then r_star
+    else if hle : k.val ≤ r_star.val then ⟨k.val - 1, by omega⟩
     else k
   invFun a :=
-    if ha : a = r_star then ⟨0, Nat.zero_lt_of_lt r_star.2⟩
-    else if hlt : a.1 < r_star.1 then ⟨a.1 + 1, by omega⟩
+    if ha : a = r_star then ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩
+    else if hlt : a.val < r_star.val then ⟨a.val + 1, by omega⟩
     else a
   left_inv k := by
-    by_cases h0 : k.1 = 0
+    by_cases h0 : k.val = 0
     · simp only [h0, ↓reduceDIte]
       exact Fin.ext h0.symm
-    · by_cases hle : k.1 ≤ r_star.1
-      · have hne : (⟨k.1 - 1, by omega⟩ : Fin d) ≠ r_star := by
+    · by_cases hle : k.val ≤ r_star.val
+      · have hne : (⟨k.val - 1, by omega⟩ : Fin d) ≠ r_star := by
           intro h; have := congrArg Fin.val h; dsimp only at this; omega
-        have hlt : k.1 - 1 < r_star.1 := by omega
+        have hlt : k.val - 1 < r_star.val := by omega
         simp only [h0, hle, ↓reduceDIte, hne, hlt]
         exact Fin.ext (by dsimp only; omega)
       · have hne : k ≠ r_star := by intro h; subst h; exact hle le_rfl
-        have hnot : ¬ (k.1 < r_star.1) := by omega
+        have hnot : ¬ (k.val < r_star.val) := by omega
         simp only [h0, hle, ↓reduceDIte, hne, hnot]
   right_inv a := by
     by_cases ha : a = r_star
     · subst ha; simp
-    · by_cases hlt : a.1 < r_star.1
-      · have h0 : ¬ (a.1 + 1 = 0) := by omega
-        have hle : a.1 + 1 ≤ r_star.1 := by omega
+    · by_cases hlt : a.val < r_star.val
+      · have h0 : ¬ (a.val + 1 = 0) := by omega
+        have hle : a.val + 1 ≤ r_star.val := by omega
         simp only [ha, hlt, ↓reduceDIte, h0, hle]
         exact Fin.ext (by dsimp only; omega)
-      · have hgt : r_star.1 < a.1 := by
-          have : a.1 ≠ r_star.1 := fun h ↦ ha (Fin.ext h)
+      · have hgt : r_star.val < a.val := by
+          have : a.val ≠ r_star.val := fun h ↦ ha (Fin.ext h)
           omega
-        have h0 : ¬ (a.1 = 0) := by omega
-        have hle : ¬ (a.1 ≤ r_star.1) := by omega
+        have h0 : ¬ (a.val = 0) := by omega
+        have hle : ¬ (a.val ≤ r_star.val) := by omega
         simp only [ha, hlt, ↓reduceDIte, h0, hle]
 
 @[simp] theorem basisPerm_zero {d : ℕ} (r_star : Fin d) :
-    basisPerm r_star ⟨0, Nat.zero_lt_of_lt r_star.2⟩ = r_star := by
+    basisPerm r_star ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ = r_star := by
   simp [basisPerm]
 
 @[simp] theorem basisPerm_symm_rstar {d : ℕ} (r_star : Fin d) :
-    (basisPerm r_star).symm r_star = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := by
+    (basisPerm r_star).symm r_star = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := by
   simp [basisPerm]
 
-theorem basisPerm_ne_rstar {d : ℕ} {r_star k : Fin d} (hk : 0 < k.1) :
+theorem basisPerm_ne_rstar {d : ℕ} {r_star k : Fin d} (hk : 0 < k.val) :
     basisPerm r_star k ≠ r_star := by
   intro h
   have := (basisPerm r_star).injective (h.trans (basisPerm_zero r_star).symm)
-  have h0 : k.1 = 0 := congrArg Fin.val this
+  have h0 : k.val = 0 := congrArg Fin.val this
   omega
 
-theorem basisPerm_lt_iff_of_pos {d : ℕ} {r_star i j : Fin d} (hi : 0 < i.1) (hj : 0 < j.1) :
+theorem basisPerm_lt_iff_of_pos {d : ℕ} {r_star i j : Fin d} (hi : 0 < i.val) (hj : 0 < j.val) :
     basisPerm r_star i < basisPerm r_star j ↔ i < j := by
-  have hi0 : i.1 ≠ 0 := by omega
-  have hj0 : j.1 ≠ 0 := by omega
+  have hi0 : i.val ≠ 0 := by omega
+  have hj0 : j.val ≠ 0 := by omega
   simp only [basisPerm, Equiv.coe_fn_mk, hi0, hj0, ↓reduceDIte, Fin.lt_def]
   split_ifs with h1 h2 h2 <;> (try dsimp only) <;> omega
 
-theorem basisPerm_le_iff_of_pos {d : ℕ} {r_star i j : Fin d} (hi : 0 < i.1) (hj : 0 < j.1) :
+theorem basisPerm_le_iff_of_pos {d : ℕ} {r_star i j : Fin d} (hi : 0 < i.val) (hj : 0 < j.val) :
     basisPerm r_star i ≤ basisPerm r_star j ↔ i ≤ j := by
   rw [le_iff_lt_or_eq, le_iff_lt_or_eq, basisPerm_lt_iff_of_pos hi hj,
     (basisPerm r_star).injective.eq_iff]
 
 /-- New filtration degrees after promoting coordinate `r_star` to index `0` with degree `1`. -/
 def basisDeg {d : ℕ} (deg : Fin d → ℕ) (r_star : Fin d) (k : Fin d) : ℕ :=
-  if k.1 = 0 then 1 else deg (basisPerm r_star k)
+  if k.val = 0 then 1 else deg (basisPerm r_star k)
 
 @[simp] theorem basisDeg_apply {d : ℕ} (deg : Fin d → ℕ) (r_star k : Fin d) :
-    basisDeg deg r_star k = if k.1 = 0 then 1 else deg (basisPerm r_star k) := rfl
+    basisDeg deg r_star k = if k.val = 0 then 1 else deg (basisPerm r_star k) := rfl
 
 theorem basisDeg_zero {d : ℕ} (deg : Fin d → ℕ) (r_star : Fin d) :
-    basisDeg deg r_star ⟨0, Nat.zero_lt_of_lt r_star.2⟩ = 1 := by
+    basisDeg deg r_star ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ = 1 := by
   simp [basisDeg]
 
-theorem basisDeg_pos {d : ℕ} (deg : Fin d → ℕ) {r_star k : Fin d} (hk : 0 < k.1) :
+theorem basisDeg_pos {d : ℕ} (deg : Fin d → ℕ) {r_star k : Fin d} (hk : 0 < k.val) :
     basisDeg deg r_star k = deg (basisPerm r_star k) := by
   simp [basisDeg, Nat.ne_of_gt hk]
 
@@ -115,7 +115,7 @@ theorem basisDeg_bounds {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     {c : Fin d → Fin d → Fin d → ℝ} (hc : IsCoordMalcev s d Q deg c)
     (r_star : Fin d) (k : Fin d) :
     1 ≤ basisDeg deg r_star k ∧ basisDeg deg r_star k ≤ s := by
-  by_cases h0 : k.1 = 0
+  by_cases h0 : k.val = 0
   · simp [basisDeg, h0, hc.1]
   · simp only [basisDeg, h0, ↓reduceIte]
     exact hc.2.2.2.2.1 (basisPerm r_star k)
@@ -124,11 +124,11 @@ theorem basisDeg_mono {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     {c : Fin d → Fin d → Fin d → ℝ} (hc : IsCoordMalcev s d Q deg c)
     (r_star : Fin d) : Monotone (basisDeg deg r_star) := by
   intro i j hij
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · simp only [basisDeg, hi, ↓reduceIte]
     exact (basisDeg_bounds hc r_star j).1
-  · have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero hi
-    have hj_pos : 0 < j.1 := lt_of_lt_of_le hi_pos hij
+  · have hi_pos : 0 < i.val := Nat.pos_of_ne_zero hi
+    have hj_pos : 0 < j.val := lt_of_lt_of_le hi_pos hij
     rw [basisDeg_pos deg hi_pos, basisDeg_pos deg hj_pos]
     exact hc.2.2.2.2.2.1 ((basisPerm_le_iff_of_pos hi_pos hj_pos).mpr hij)
 
@@ -140,14 +140,14 @@ theorem degProfile_basisDeg_lt {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
   let j₀ : Fin s := ⟨s - deg r_star, by omega⟩
   refine ⟨j₀, ?_, ?_⟩
   · intro j hj
-    have hgt : deg r_star < s - j.1 := by
-      have : j.1 < s - deg r_star := hj
+    have hgt : deg r_star < s - j.val := by
+      have : j.val < s - deg r_star := hj
       omega
     simp only [degProfile_apply]
     refine Finset.card_bij (fun k _ ↦ basisPerm r_star k) ?_ ?_ ?_
     · intro k hk
       have hk_eq := (Finset.mem_filter.mp hk).2
-      have hk0 : k.1 ≠ 0 := by
+      have hk0 : k.val ≠ 0 := by
         intro h0; simp only [basisDeg, h0, ↓reduceIte] at hk_eq; omega
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
       simpa only [basisDeg, hk0, ↓reduceIte] using hk_eq
@@ -157,16 +157,16 @@ theorem degProfile_basisDeg_lt {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       have ha_eq := (Finset.mem_filter.mp ha).2
       have hne : a ≠ r_star := fun h ↦ by subst h; omega
       refine ⟨(basisPerm r_star).symm a, ?_, (basisPerm r_star).apply_symm_apply a⟩
-      have hpos : ((basisPerm r_star).symm a).1 ≠ 0 := by
+      have hpos : ((basisPerm r_star).symm a).val ≠ 0 := by
         intro h0
-        have hfin : (basisPerm r_star).symm a = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext h0
+        have hfin : (basisPerm r_star).symm a = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext h0
         have := congrArg (basisPerm r_star) hfin
         rw [(basisPerm r_star).apply_symm_apply, basisPerm_zero] at this
         exact hne this
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
       rw [basisDeg_pos deg (Nat.pos_of_ne_zero hpos), (basisPerm r_star).apply_symm_apply]
       exact ha_eq
-  · have hval : s - j₀.1 = deg r_star := by dsimp only [j₀]; omega
+  · have hval : s - j₀.val = deg r_star := by dsimp only [j₀]; omega
     simp only [degProfile_apply, hval]
     have hsub :
         (Finset.univ.filter fun k : Fin d ↦ basisDeg deg r_star k = deg r_star).image
@@ -177,14 +177,14 @@ theorem degProfile_basisDeg_lt {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
         intro hmem
         obtain ⟨k, hk, hkeq⟩ := Finset.mem_image.mp hmem
         have hk_eq := (Finset.mem_filter.mp hk).2
-        have hk0 : k = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ :=
+        have hk0 : k = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ :=
           (basisPerm r_star).injective (hkeq.trans (basisPerm_zero r_star).symm)
         rw [hk0, basisDeg_zero] at hk_eq
         omega
       · intro a ha
         obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp ha
         have hk_eq := (Finset.mem_filter.mp hk).2
-        have hk0 : k.1 ≠ 0 := by
+        have hk0 : k.val ≠ 0 := by
           intro h0; simp only [basisDeg, h0, ↓reduceIte] at hk_eq; omega
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
         simpa only [basisDeg, hk0, ↓reduceIte] using hk_eq
@@ -201,7 +201,7 @@ $x \mapsto ((1/m_{r^*}) \sum_a m_a x_a, \, x_{\sigma(1)}, \dots, x_{\sigma(d-1)}
 noncomputable def basisMatFwd {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d) :
     Fin d → Fin d → ℝ :=
   fun k a ↦
-    if k.1 = 0 then (m a : ℝ) / (m r_star : ℝ)
+    if k.val = 0 then (m a : ℝ) / (m r_star : ℝ)
     else if a = basisPerm r_star k then 1 else 0
 
 /-- Inverse basis-change matrix $L^{-1} : \mathfrak{g}' \to \mathfrak{g}$ sending
@@ -211,7 +211,7 @@ noncomputable def basisMatInv {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d) :
     Fin d → Fin d → ℝ :=
   fun a k ↦
     if a = r_star then
-      if k.1 = 0 then 1 else -((m (basisPerm r_star k) : ℝ) / (m r_star : ℝ))
+      if k.val = 0 then 1 else -((m (basisPerm r_star k) : ℝ) / (m r_star : ℝ))
     else if a = basisPerm r_star k then 1 else 0
 
 /-- Forward linear map $L : \mathbb{R}^d \to \mathbb{R}^d$. -/
@@ -225,13 +225,13 @@ noncomputable def basisLinInv {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d)
   ∑ k : Fin d, basisMatInv m r_star a k * y k
 
 theorem basisLinFwd_zero {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d) (x : Fin d → ℝ) :
-    basisLinFwd m r_star x ⟨0, Nat.zero_lt_of_lt r_star.2⟩ =
+    basisLinFwd m r_star x ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ =
       (∑ a : Fin d, (m a : ℝ) * x a) / (m r_star : ℝ) := by
   simp only [basisLinFwd, basisMatFwd, ↓reduceIte, Finset.sum_div]
   refine Finset.sum_congr rfl fun a _ ↦ by ring
 
 theorem basisLinFwd_pos {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d) (x : Fin d → ℝ)
-    {k : Fin d} (hk : 0 < k.1) :
+    {k : Fin d} (hk : 0 < k.val) :
     basisLinFwd m r_star x k = x (basisPerm r_star k) := by
   rw [basisLinFwd, Finset.sum_eq_single (basisPerm r_star k)]
   · simp [basisMatFwd, Nat.ne_of_gt hk]
@@ -240,23 +240,23 @@ theorem basisLinFwd_pos {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d) (x : Fin 
 
 theorem basisLinInv_rstar {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d) (y : Fin d → ℝ) :
     basisLinInv m r_star y r_star =
-      y ⟨0, Nat.zero_lt_of_lt r_star.2⟩ -
-        (∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+      y ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ -
+        (∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
           (m (basisPerm r_star k) : ℝ) * y k) / (m r_star : ℝ) := by
-  let z0 : Fin d := ⟨0, Nat.zero_lt_of_lt r_star.2⟩
+  let z0 : Fin d := ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩
   rw [basisLinInv, ← Finset.add_sum_erase _ _ (Finset.mem_univ z0)]
   have h0 : basisMatInv m r_star r_star z0 * y z0 = y z0 := by simp [basisMatInv, z0]
   rw [h0, sub_eq_add_neg]
   congr 1
-  have herase : Finset.univ.erase z0 = Finset.univ.filter (fun k : Fin d ↦ 0 < k.1) := by
+  have herase : Finset.univ.erase z0 = Finset.univ.filter (fun k : Fin d ↦ 0 < k.val) := by
     ext k
     simp only [Finset.mem_erase, Finset.mem_univ, and_true, Finset.mem_filter, true_and]
     constructor
-    · intro h; have : k.1 ≠ 0 := fun h0' ↦ h (Fin.ext h0'); omega
-    · intro h h0'; have : k.1 = 0 := congrArg Fin.val h0'; omega
+    · intro h; have : k.val ≠ 0 := fun h0' ↦ h (Fin.ext h0'); omega
+    · intro h h0'; have : k.val = 0 := congrArg Fin.val h0'; omega
   rw [herase, Finset.sum_div, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
-  have hkpos : 0 < k.1 := (Finset.mem_filter.mp hk).2
+  have hkpos : 0 < k.val := (Finset.mem_filter.mp hk).2
   simp only [basisMatInv, ↓reduceIte, Nat.ne_of_gt hkpos]
   ring
 
@@ -276,27 +276,27 @@ theorem basisLinFwd_basisLinInv {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d}
     basisLinFwd m r_star (basisLinInv m r_star y) = y := by
   have hmR : (m r_star : ℝ) ≠ 0 := Int.cast_ne_zero.mpr hm_r
   funext k
-  by_cases hk : k.1 = 0
-  · have hkf : k = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext hk
+  by_cases hk : k.val = 0
+  · have hkf : k = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext hk
     subst hkf
     rw [basisLinFwd_zero, ← Finset.add_sum_erase _ _ (Finset.mem_univ r_star),
       basisLinInv_rstar]
     have hsum_eq : ∑ a ∈ Finset.univ.erase r_star, (m a : ℝ) * basisLinInv m r_star y a =
-        ∑ j ∈ Finset.univ.filter (fun j : Fin d ↦ 0 < j.1),
+        ∑ j ∈ Finset.univ.filter (fun j : Fin d ↦ 0 < j.val),
           (m (basisPerm r_star j) : ℝ) * y j := by
       refine Finset.sum_bij (fun a _ ↦ (basisPerm r_star).symm a) ?_ ?_ ?_ ?_
       · intro a ha
         have hne : a ≠ r_star := (Finset.mem_erase.mp ha).1
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
         by_contra hnot
-        have h0 : ((basisPerm r_star).symm a).1 = 0 := by omega
-        have hfin : (basisPerm r_star).symm a = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext h0
+        have h0 : ((basisPerm r_star).symm a).val = 0 := by omega
+        have hfin : (basisPerm r_star).symm a = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext h0
         have := congrArg (basisPerm r_star) hfin
         rw [(basisPerm r_star).apply_symm_apply, basisPerm_zero] at this
         exact hne this
       · intro a₁ _ a₂ _ h; exact (basisPerm r_star).symm.injective h
       · intro j hj
-        have hjpos : 0 < j.1 := (Finset.mem_filter.mp hj).2
+        have hjpos : 0 < j.val := (Finset.mem_filter.mp hj).2
         exact ⟨basisPerm r_star j,
           Finset.mem_erase.mpr ⟨basisPerm_ne_rstar hjpos, Finset.mem_univ _⟩,
           (basisPerm r_star).symm_apply_apply j⟩
@@ -306,7 +306,7 @@ theorem basisLinFwd_basisLinInv {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d}
     rw [hsum_eq]
     field_simp [hmR]
     ring
-  · have hkpos : 0 < k.1 := Nat.pos_of_ne_zero hk
+  · have hkpos : 0 < k.val := Nat.pos_of_ne_zero hk
     rw [basisLinFwd_pos m r_star _ hkpos,
       basisLinInv_ne_rstar m r_star y (basisPerm_ne_rstar hkpos),
       (basisPerm r_star).symm_apply_apply]
@@ -319,7 +319,7 @@ theorem basisLinInv_basisLinFwd {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d}
   by_cases ha : a = r_star
   · rw [ha, basisLinInv_rstar, basisLinFwd_zero,
       ← Finset.add_sum_erase _ _ (Finset.mem_univ r_star)]
-    have hsum_eq : ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.1),
+    have hsum_eq : ∑ k ∈ Finset.univ.filter (fun k : Fin d ↦ 0 < k.val),
         (m (basisPerm r_star k) : ℝ) * basisLinFwd m r_star x k =
         ∑ b ∈ Finset.univ.erase r_star, (m b : ℝ) * x b := by
       refine Finset.sum_bij (fun k _ ↦ basisPerm r_star k) ?_ ?_ ?_ ?_
@@ -332,8 +332,8 @@ theorem basisLinInv_basisLinFwd {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d}
         refine ⟨(basisPerm r_star).symm b, ?_, (basisPerm r_star).apply_symm_apply b⟩
         refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
         by_contra hnot
-        have h0 : ((basisPerm r_star).symm b).1 = 0 := by omega
-        have hfin : (basisPerm r_star).symm b = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext h0
+        have h0 : ((basisPerm r_star).symm b).val = 0 := by omega
+        have hfin : (basisPerm r_star).symm b = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext h0
         have := congrArg (basisPerm r_star) hfin
         rw [(basisPerm r_star).apply_symm_apply, basisPerm_zero] at this
         exact hne this
@@ -343,10 +343,10 @@ theorem basisLinInv_basisLinFwd {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d}
     field_simp [hmR]
     ring
   · rw [basisLinInv_ne_rstar m r_star _ ha]
-    have hpos : 0 < ((basisPerm r_star).symm a).1 := by
+    have hpos : 0 < ((basisPerm r_star).symm a).val := by
       by_contra hnot
-      have h0 : ((basisPerm r_star).symm a).1 = 0 := by omega
-      have hfin : (basisPerm r_star).symm a = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext h0
+      have h0 : ((basisPerm r_star).symm a).val = 0 := by omega
+      have hfin : (basisPerm r_star).symm a = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext h0
       have := congrArg (basisPerm r_star) hfin
       rw [(basisPerm r_star).apply_symm_apply, basisPerm_zero] at this
       exact ha this
@@ -355,10 +355,10 @@ theorem basisLinInv_basisLinFwd {d : ℕ} {m : Fin d → ℤ} {r_star : Fin d}
 /-- Unscaled Lie-bracket structure constants $c'$ in the changed basis $(e'_0, \dots, e'_{d-1})$. -/
 noncomputable def cBasisRaw {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d)
     (c : Fin d → Fin d → Fin d → ℝ) (i j k : Fin d) : ℝ :=
-  if k.1 = 0 then 0
-  else if i.1 = 0 then
-    if j.1 = 0 then 0 else c r_star (basisPerm r_star j) (basisPerm r_star k)
-  else if j.1 = 0 then c (basisPerm r_star i) r_star (basisPerm r_star k)
+  if k.val = 0 then 0
+  else if i.val = 0 then
+    if j.val = 0 then 0 else c r_star (basisPerm r_star j) (basisPerm r_star k)
+  else if j.val = 0 then c (basisPerm r_star i) r_star (basisPerm r_star k)
   else c (basisPerm r_star i) (basisPerm r_star j) (basisPerm r_star k) -
     ((m (basisPerm r_star i) : ℝ) / (m r_star : ℝ)) *
       c r_star (basisPerm r_star j) (basisPerm r_star k) -
@@ -377,18 +377,18 @@ private lemma cBasisRaw_eq_mat {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     have := hc.skew a a r; linarith
   have hcol_sum (p : Fin d) (f : Fin d → ℝ) :
       ∑ a : Fin d, f a * basisMatInv m r_star a p =
-        if p.1 = 0 then f r_star
+        if p.val = 0 then f r_star
         else f (basisPerm r_star p) -
           ((m (basisPerm r_star p) : ℝ) / (m r_star : ℝ)) * f r_star := by
-    by_cases hp : p.1 = 0
+    by_cases hp : p.val = 0
     · rw [Finset.sum_eq_single r_star]
       · simp [basisMatInv, hp]
       · intro a _ ha
-        have hpf : p = ⟨0, Nat.zero_lt_of_lt r_star.2⟩ := Fin.ext hp
+        have hpf : p = ⟨0, Nat.zero_lt_of_lt r_star.isLt⟩ := Fin.ext hp
         have hne : a ≠ basisPerm r_star p := by rw [hpf, basisPerm_zero]; exact ha
         simp [basisMatInv, ha, hne]
       · intro h; exact absurd (Finset.mem_univ _) h
-    · have hp_pos : 0 < p.1 := Nat.pos_of_ne_zero hp
+    · have hp_pos : 0 < p.val := Nat.pos_of_ne_zero hp
       have hne_pr : basisPerm r_star p ≠ r_star := basisPerm_ne_rstar hp_pos
       have hsub : ({r_star, basisPerm r_star p} : Finset (Fin d)) ⊆ Finset.univ :=
         Finset.subset_univ _
@@ -399,7 +399,7 @@ private lemma cBasisRaw_eq_mat {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       · intro a _ ha
         simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
         simp [basisMatInv, ha.1, ha.2]
-  by_cases hk : k.1 = 0
+  by_cases hk : k.val = 0
   · simp only [cBasisRaw, hk, ↓reduceIte]
     symm
     have hswap : ∑ r : Fin d, basisMatFwd m r_star k r *
@@ -440,7 +440,7 @@ private lemma cBasisRaw_eq_mat {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       refine Finset.sum_congr rfl fun b _ ↦ by ring
     rw [hstep1, hcol_sum i]
     simp only [hcol_sum j, cBasisRaw, hk, ↓reduceIte]
-    by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0 <;> simp only [hi, hj, ↓reduceIte, hskew0]
+    by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0 <;> simp only [hi, hj, ↓reduceIte, hskew0]
     all_goals ring
 
 /-- Explicit integer scaling factor $D = \mathrm{bchIntScale}(d) \cdot D_c \cdot |m_{r^*}|$
@@ -506,35 +506,35 @@ theorem cBasis_strict {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
   rw [cBasis_apply]
   suffices cBasisRaw m r_star c i j k = 0 by rw [this, mul_zero]
   simp only [cBasisRaw]
-  by_cases hk : k.1 = 0
+  by_cases hk : k.val = 0
   · simp [hk]
-  · have hk_pos : 0 < k.1 := Nat.pos_of_ne_zero hk
+  · have hk_pos : 0 < k.val := Nat.pos_of_ne_zero hk
     simp only [hk, ↓reduceIte]
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · simp only [hi, ↓reduceIte]
-      by_cases hj : j.1 = 0
+      by_cases hj : j.val = 0
       · simp [hj]
       · simp only [hj, ↓reduceIte]
-        have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj
+        have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj
         have hkj : k ≤ j := by
           rcases le_max_iff.mp hle with hki | hkj
-          · have : k.1 ≤ 0 := hi ▸ hki; omega
+          · have : k.val ≤ 0 := hi ▸ hki; omega
           · exact hkj
         have hperm : basisPerm r_star k ≤ basisPerm r_star j :=
           (basisPerm_le_iff_of_pos hk_pos hj_pos).mpr hkj
         exact hc.strict _ _ _ (le_max_of_le_right hperm)
-    · have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero hi
+    · have hi_pos : 0 < i.val := Nat.pos_of_ne_zero hi
       simp only [hi, ↓reduceIte]
-      by_cases hj : j.1 = 0
+      by_cases hj : j.val = 0
       · simp only [hj, ↓reduceIte]
         have hki : k ≤ i := by
           rcases le_max_iff.mp hle with hki | hkj
           · exact hki
-          · have : k.1 ≤ 0 := hj ▸ hkj; omega
+          · have : k.val ≤ 0 := hj ▸ hkj; omega
         have hperm : basisPerm r_star k ≤ basisPerm r_star i :=
           (basisPerm_le_iff_of_pos hk_pos hi_pos).mpr hki
         exact hc.strict _ _ _ (le_max_of_le_left hperm)
-      · have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj
+      · have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj
         simp only [hj, ↓reduceIte]
         have h1 : c (basisPerm r_star i) (basisPerm r_star j) (basisPerm r_star k) = 0 := by
           apply hc.strict
@@ -582,10 +582,10 @@ theorem cBasis_skew {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     (D_c : ℕ) (m : Fin d → ℤ) (r_star : Fin d) (i j k : Fin d) :
     cBasis D_c m r_star c i j k = -cBasis D_c m r_star c j i k := by
   simp only [cBasis_apply, cBasisRaw]
-  by_cases hk : k.1 = 0
+  by_cases hk : k.val = 0
   · simp [hk]
   · simp only [hk, ↓reduceIte]
-    by_cases hi : i.1 = 0 <;> by_cases hj : j.1 = 0 <;> simp only [hi, hj, ↓reduceIte]
+    by_cases hi : i.val = 0 <;> by_cases hj : j.val = 0 <;> simp only [hi, hj, ↓reduceIte]
     · simp
     · rw [hc.skew r_star (basisPerm r_star j) (basisPerm r_star k)]; ring
     · rw [hc.skew (basisPerm r_star i) r_star (basisPerm r_star k)]; ring
@@ -601,25 +601,25 @@ theorem cBasis_graded {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
     (i j k : Fin d) (hne : cBasis D_c m r_star c i j k ≠ 0) :
     basisDeg deg r_star i + basisDeg deg r_star j ≤ basisDeg deg r_star k := by
   have hraw : cBasisRaw m r_star c i j k ≠ 0 := fun h ↦ hne (by rw [cBasis_apply, h, mul_zero])
-  have hk : k.1 ≠ 0 := fun h0 ↦ hraw (by simp [cBasisRaw, h0])
-  have hk_pos : 0 < k.1 := Nat.pos_of_ne_zero hk
+  have hk : k.val ≠ 0 := fun h0 ↦ hraw (by simp [cBasisRaw, h0])
+  have hk_pos : 0 < k.val := Nat.pos_of_ne_zero hk
   rw [basisDeg_pos deg hk_pos]
   have hmono := hc.2.2.2.2.2.1
-  by_cases hi : i.1 = 0
+  by_cases hi : i.val = 0
   · have hdi : basisDeg deg r_star i = 1 := by simp [basisDeg, hi]
     rw [hdi]
-    by_cases hj : j.1 = 0
+    by_cases hj : j.val = 0
     · exact absurd (by simp [cBasisRaw, hk, hi, hj]) hraw
-    · have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj
+    · have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj
       rw [basisDeg_pos deg hj_pos]
       have hcn : c r_star (basisPerm r_star j) (basisPerm r_star k) ≠ 0 := by
         simpa [cBasisRaw, hk, hi, hj] using hraw
       have hgr := hc.graded _ _ _ hcn
       have h1 : 1 ≤ deg r_star := (hc.2.2.2.2.1 r_star).1
       omega
-  · have hi_pos : 0 < i.1 := Nat.pos_of_ne_zero hi
+  · have hi_pos : 0 < i.val := Nat.pos_of_ne_zero hi
     rw [basisDeg_pos deg hi_pos]
-    by_cases hj : j.1 = 0
+    by_cases hj : j.val = 0
     · have hdj : basisDeg deg r_star j = 1 := by simp [basisDeg, hj]
       rw [hdj]
       have hcn : c (basisPerm r_star i) r_star (basisPerm r_star k) ≠ 0 := by
@@ -627,7 +627,7 @@ theorem cBasis_graded {s d : ℕ} {Q : ℝ} {deg : Fin d → ℕ}
       have hgr := hc.graded _ _ _ hcn
       have h1 : 1 ≤ deg r_star := (hc.2.2.2.2.1 r_star).1
       omega
-    · have hj_pos : 0 < j.1 := Nat.pos_of_ne_zero hj
+    · have hj_pos : 0 < j.val := Nat.pos_of_ne_zero hj
       rw [basisDeg_pos deg hj_pos]
       by_contra hnot
       have hgt : deg (basisPerm r_star k) < deg (basisPerm r_star i) + deg (basisPerm r_star j) :=
@@ -700,16 +700,16 @@ theorem cBasis_int_scale {d D_c : ℕ} {c : Fin d → Fin d → Fin d → ℝ}
   suffices ∃ z : ℤ, ((D_c : ℝ) * ((m r_star).natAbs : ℝ)) * cBasisRaw m r_star c i j k = (z : ℝ) by
     obtain ⟨z, hz⟩ := this; exact ⟨z, by rw [hz]⟩
   simp only [cBasisRaw]
-  by_cases hk : k.1 = 0
+  by_cases hk : k.val = 0
   · exact ⟨0, by simp [hk]⟩
   · simp only [hk, ↓reduceIte]
-    by_cases hi : i.1 = 0
+    by_cases hi : i.val = 0
     · simp only [hi, ↓reduceIte]
-      by_cases hj : j.1 = 0
+      by_cases hj : j.val = 0
       · exact ⟨0, by simp [hj]⟩
       · simp only [hj, ↓reduceIte]; exact hDc_mul _ _ _
     · simp only [hi, ↓reduceIte]
-      by_cases hj : j.1 = 0
+      by_cases hj : j.val = 0
       · simp only [hj, ↓reduceIte]; exact hDc_mul _ _ _
       · simp only [hj, ↓reduceIte]
         obtain ⟨z₁, hz₁⟩ := hDc_mul (basisPerm r_star i) (basisPerm r_star j) (basisPerm r_star k)
@@ -1037,17 +1037,17 @@ theorem IsCoordMalcev.basis {s d D_c : ℕ} {Q M_m : ℝ} {deg : Fin d → ℕ}
             _ = |(m a : ℝ)| := div_one _
             _ ≤ M_m := hM_bd a
         simp only [cBasisRaw]
-        by_cases hk : k.1 = 0
+        by_cases hk : k.val = 0
         · simp only [hk, ↓reduceIte, abs_zero]; positivity
         · simp only [hk, ↓reduceIte]
-          by_cases hi : i.1 = 0
+          by_cases hi : i.val = 0
           · simp only [hi, ↓reduceIte]
-            by_cases hj : j.1 = 0
+            by_cases hj : j.val = 0
             · simp only [hj, ↓reduceIte, abs_zero]; positivity
             · simp only [hj, ↓reduceIte]
               nlinarith [hc_bd r_star (basisPerm r_star j) (basisPerm r_star k)]
           · simp only [hi, ↓reduceIte]
-            by_cases hj : j.1 = 0
+            by_cases hj : j.val = 0
             · simp only [hj, ↓reduceIte]
               nlinarith [hc_bd (basisPerm r_star i) r_star (basisPerm r_star k)]
             · simp only [hj, ↓reduceIte]
@@ -1087,11 +1087,11 @@ theorem IsCoordMalcev.basis {s d D_c : ℕ} {Q M_m : ℝ} {deg : Fin d → ℕ}
 
 
 theorem basisDeg_def {d : ℕ} (deg : Fin d → ℕ) (r_star : Fin d) (k : Fin d) :
-    basisDeg deg r_star k = if k.1 = 0 then 1 else deg (basisPerm r_star k) := rfl
+    basisDeg deg r_star k = if k.val = 0 then 1 else deg (basisPerm r_star k) := rfl
 
 theorem basisMatFwd_apply {d : ℕ} (m : Fin d → ℤ) (r_star k a : Fin d) :
     basisMatFwd m r_star k a =
-      if k.1 = 0 then (m a : ℝ) / (m r_star : ℝ)
+      if k.val = 0 then (m a : ℝ) / (m r_star : ℝ)
       else if a = basisPerm r_star k then 1 else 0 := rfl
 
 theorem basisLinFwd_apply {d : ℕ} (m : Fin d → ℤ) (r_star : Fin d)

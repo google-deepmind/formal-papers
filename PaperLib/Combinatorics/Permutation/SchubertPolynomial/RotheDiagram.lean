@@ -94,14 +94,14 @@ lemma not_inRotheDiagram_one (p q : ℤ) : ¬ InRotheDiagram (1 : Equiv.Perm ℤ
   omega
 
 lemma inRotheDiagram_simpleReflection (k : ℤ) :
-    InRotheDiagram (simpleReflection k).1 k k := by
+    InRotheDiagram (simpleReflection k).val k k := by
   rw [inRotheDiagram_iff]
   simp only [coe_simpleReflection, Equiv.symm_swap, Equiv.swap_apply_left]
   omega
 
 /-- Non-vacuity witness: there exists a permutation in $\mathcal{S}_{\mathbb{Z}}$ with a nonempty
 Rothe diagram. -/
-lemma exists_inRotheDiagram : ∃ w : symmZ, ∃ p q : ℤ, InRotheDiagram w.1 p q :=
+lemma exists_inRotheDiagram : ∃ w : symmZ, ∃ p q : ℤ, InRotheDiagram w.val p q :=
   ⟨simpleReflection 0, 0, 0, inRotheDiagram_simpleReflection 0⟩
 
 /-- The Rothe diagram $D(w) = \{(p, q) \in \mathbb{Z} \times \mathbb{Z} \mid
@@ -124,19 +124,19 @@ lemma rotheDiagram_one : rotheDiagram (1 : Equiv.Perm ℤ) = ∅ := by
 the inversion set of $w$. -/
 def rotheDiagramEquivInversionSet (w : Equiv.Perm ℤ) :
     rotheDiagram w ≃ inversionSet w where
-  toFun x := ⟨(x.1.1, w.symm x.1.2), ⟨x.2.2, by simpa using x.2.1⟩⟩
-  invFun y := ⟨(y.1.1, w y.1.2), ⟨y.2.2, by simpa using y.2.1⟩⟩
+  toFun x := ⟨(x.val.1, w.symm x.val.2), ⟨x.property.2, by simpa using x.property.1⟩⟩
+  invFun y := ⟨(y.val.1, w y.val.2), ⟨y.property.2, by simpa using y.property.1⟩⟩
   left_inv _ := by ext <;> simp
   right_inv _ := by ext <;> simp
 
 @[simp, grind =]
 lemma rotheDiagramEquivInversionSet_apply (w : Equiv.Perm ℤ) (x : rotheDiagram w) :
-    (rotheDiagramEquivInversionSet w x).1 = (x.1.1, w.symm x.1.2) := by
+    (rotheDiagramEquivInversionSet w x).val = (x.val.1, w.symm x.val.2) := by
   rfl
 
 @[simp, grind =]
 lemma rotheDiagramEquivInversionSet_symm_apply (w : Equiv.Perm ℤ) (y : inversionSet w) :
-    ((rotheDiagramEquivInversionSet w).symm y).1 = (y.1.1, w y.1.2) := by
+    ((rotheDiagramEquivInversionSet w).symm y).val = (y.val.1, w y.val.2) := by
   rfl
 
 /-- For any finitely supported permutation $w \in \mathcal{S}_{\mathbb{Z}}$, its Rothe diagram is
@@ -250,7 +250,7 @@ lemma not_isSoutheastCorner_one (p q : ℤ) :
   fun h ↦ not_inRotheDiagram_one p q h.1
 
 lemma isSoutheastCorner_simpleReflection (k : ℤ) :
-    IsSoutheastCorner (simpleReflection k).1 k k := by
+    IsSoutheastCorner (simpleReflection k).val k k := by
   rw [isSoutheastCorner_iff_lt_and_le]
   simp only [coe_simpleReflection, Equiv.symm_swap, Equiv.swap_apply_left, Equiv.swap_apply_right]
   omega
@@ -258,7 +258,7 @@ lemma isSoutheastCorner_simpleReflection (k : ℤ) :
 /-- Non-vacuity witness: there exists a permutation in $\mathcal{S}_{\mathbb{Z}}$ with a southeast
 corner. -/
 lemma exists_isSoutheastCorner :
-    ∃ w : symmZ, ∃ p q : ℤ, IsSoutheastCorner w.1 p q :=
+    ∃ w : symmZ, ∃ p q : ℤ, IsSoutheastCorner w.val p q :=
   ⟨simpleReflection 0, 0, 0, isSoutheastCorner_simpleReflection 0⟩
 
 /-- A triple $(k, p, q) \in \mathbb{N} \times \mathbb{Z} \times \mathbb{Z}$ lies in the
@@ -277,7 +277,7 @@ lemma not_inEssentialSet_one (k : ℕ) (p q : ℤ) :
   fun h ↦ not_isSoutheastCorner_one p q h.1
 
 lemma inEssentialSet_simpleReflection (k : ℤ) :
-    InEssentialSet (simpleReflection k).1 1 k k := by
+    InEssentialSet (simpleReflection k).val 1 k k := by
   refine ⟨isSoutheastCorner_simpleReflection k, ?_⟩
   rw [bruhatRank_simpleReflection]
   simp
@@ -285,22 +285,23 @@ lemma inEssentialSet_simpleReflection (k : ℤ) :
 /-- Non-vacuity witness: there exists a permutation in $\mathcal{S}_{\mathbb{Z}}$ with a nonempty
 essential set. -/
 lemma exists_inEssentialSet :
-    ∃ w : symmZ, ∃ k : ℕ, ∃ p q : ℤ, InEssentialSet w.1 k p q :=
+    ∃ w : symmZ, ∃ k : ℕ, ∃ p q : ℤ, InEssentialSet w.val k p q :=
   ⟨simpleReflection 0, 1, 0, 0, inEssentialSet_simpleReflection 0⟩
 
 /-- The essential set $\mathrm{Ess}(w) \subseteq \mathbb{N} \times \mathbb{Z} \times \mathbb{Z}$
 of a permutation $w \in \mathcal{S}_{\mathbb{Z}}$. -/
 @[expose] def essentialSet (w : symmZ) : Set (ℕ × ℤ × ℤ) :=
-  {x : ℕ × ℤ × ℤ | InEssentialSet w.1 x.1 x.2.1 x.2.2}
+  {x : ℕ × ℤ × ℤ | InEssentialSet w.val x.1 x.2.1 x.2.2}
 
 @[simp, grind =]
 lemma mem_essentialSet_iff {w : symmZ} {x : ℕ × ℤ × ℤ} :
-    x ∈ essentialSet w ↔ InEssentialSet w.1 x.1 x.2.1 x.2.2 :=
+    x ∈ essentialSet w ↔ InEssentialSet w.val x.1 x.2.1 x.2.2 :=
   Iff.rfl
 
 /-- The essential set of any $w \in \mathcal{S}_{\mathbb{Z}}$ is finite. -/
 theorem finite_essentialSet (w : symmZ) : (essentialSet w).Finite := by
-  refine ((finite_rotheDiagram w.2).image fun p : ℤ × ℤ ↦ (bruhatRank w.1 p.1 p.2, p)).subset ?_
+  refine ((finite_rotheDiagram w.property).image fun p : ℤ × ℤ ↦
+      (bruhatRank w.val p.1 p.2, p)).subset ?_
   rintro ⟨k, p, q⟩ ⟨hcorner, hk⟩
   exact ⟨(p, q), hcorner.1, Prod.ext hk.symm rfl⟩
 
@@ -342,7 +343,7 @@ theorem isRankFunction_bruhatRank {v : Equiv.Perm ℤ} (hv : v ∈ symmZ) :
 
 /-- Non-vacuity witness: there exists a function satisfying `IsRankFunction`. -/
 lemma exists_isRankFunction : ∃ r : ℤ → ℤ → ℕ, IsRankFunction r :=
-  ⟨bruhatRank (simpleReflection 0).1, isRankFunction_bruhatRank (simpleReflection 0).2⟩
+  ⟨bruhatRank (simpleReflection 0).val, isRankFunction_bruhatRank (simpleReflection 0).property⟩
 
 /-- Non-tautology witness: the identically zero function does not satisfy `IsRankFunction`. -/
 lemma not_isRankFunction_zero : ¬ IsRankFunction (fun _ _ ↦ 0) := by
@@ -469,8 +470,8 @@ theorem forall_bruhatRank_le_iff_forall_inEssentialSet {w : Equiv.Perm ℤ} (hw 
 /-- Bruhat order $w \le v$ on $\mathcal{S}_{\mathbb{Z}}$ is determined by the essential set of
 $w$: $w \le v$ if and only if $k_v(p, q) \ge k$ for all $(k, p, q) \in \mathrm{Ess}(w)$. -/
 theorem le_iff_forall_inEssentialSet {w v : symmZ} :
-    w ≤ v ↔ ∀ k p q, InEssentialSet w.1 k p q → k ≤ bruhatRank v.1 p q :=
-  forall_bruhatRank_le_iff_forall_inEssentialSet w.2 (isRankFunction_bruhatRank v.2)
+    w ≤ v ↔ ∀ k p q, InEssentialSet w.val k p q → k ≤ bruhatRank v.val p q :=
+  forall_bruhatRank_le_iff_forall_inEssentialSet w.property (isRankFunction_bruhatRank v.property)
 
 end EssentialSet
 
@@ -485,17 +486,17 @@ theorem eq_zero_of_isGrassmannian_of_isSoutheastCorner {w : Equiv.Perm ℤ} (hw 
   omega
 
 private lemma ofYoungDiagram_symm_apply_sub_add_one (lam : YoungDiagram) {k : ℕ} (hk : 1 ≤ k) :
-    (ofYoungDiagram lam).1.symm ((lam.rowLen (k - 1) : ℤ) - k + 1) = 1 - (k : ℤ) := by
-  apply (ofYoungDiagram lam).1.injective
+    (ofYoungDiagram lam).val.symm ((lam.rowLen (k - 1) : ℤ) - k + 1) = 1 - (k : ℤ) := by
+  apply (ofYoungDiagram lam).val.injective
   rw [Equiv.apply_symm_apply, ofYoungDiagram_apply_nonpos lam (by omega)]
   have hidx : (-(1 - (k : ℤ))).toNat = k - 1 := by omega
   rw [hidx]
   omega
 
 private lemma pos_ofYoungDiagram_symm_apply_iff (lam : YoungDiagram) {k : ℕ} (hk : 1 ≤ k) :
-    0 < (ofYoungDiagram lam).1.symm ((lam.rowLen (k - 1) : ℤ) - k) ↔
+    0 < (ofYoungDiagram lam).val.symm ((lam.rowLen (k - 1) : ℤ) - k) ↔
       lam.rowLen k < lam.rowLen (k - 1) := by
-  let w := (ofYoungDiagram lam).1
+  let w := (ofYoungDiagram lam).val
   let q : ℤ := (lam.rowLen (k - 1) : ℤ) - k
   refine ⟨fun hpos ↦ ?_, fun hlt ↦ ?_⟩
   · have hle : lam.rowLen k ≤ lam.rowLen (k - 1) := lam.rowLen_anti (k - 1) k (by omega)
@@ -526,9 +527,9 @@ private lemma pos_ofYoungDiagram_symm_apply_iff (lam : YoungDiagram) {k : ℕ} (
 /-- For a Young diagram $\lambda$ and $k \ge 1$, the box $(0, \lambda_k - k)$ is a southeast
 corner of the Rothe diagram of $w_\lambda$ if and only if $\lambda_{k+1} < \lambda_k$. -/
 theorem isSoutheastCorner_ofYoungDiagram_iff (lam : YoungDiagram) {k : ℕ} (hk : 1 ≤ k) :
-    IsSoutheastCorner (ofYoungDiagram lam).1 0 ((lam.rowLen (k - 1) : ℤ) - k) ↔
+    IsSoutheastCorner (ofYoungDiagram lam).val 0 ((lam.rowLen (k - 1) : ℤ) - k) ↔
       lam.rowLen k < lam.rowLen (k - 1) := by
-  let w := (ofYoungDiagram lam).1
+  let w := (ofYoungDiagram lam).val
   let q : ℤ := (lam.rowLen (k - 1) : ℤ) - k
   rw [isSoutheastCorner_iff_lt_and_le, ofYoungDiagram_symm_apply_sub_add_one lam hk,
     pos_ofYoungDiagram_symm_apply_iff lam hk]
@@ -550,9 +551,9 @@ theorem isSoutheastCorner_ofYoungDiagram_iff (lam : YoungDiagram) {k : ℕ} (hk 
 associated to a Young diagram $\lambda$: $(k, p, q) \in \mathrm{Ess}(w_\lambda)$ if and only if
 $k \ge 1$, $p = 0$, $q = \lambda_k - k$, and $\lambda_{k+1} < \lambda_k$. -/
 theorem inEssentialSet_ofYoungDiagram_iff (lam : YoungDiagram) {k : ℕ} {p q : ℤ} :
-    InEssentialSet (ofYoungDiagram lam).1 k p q ↔
+    InEssentialSet (ofYoungDiagram lam).val k p q ↔
       1 ≤ k ∧ p = 0 ∧ q = (lam.rowLen (k - 1) : ℤ) - k ∧ lam.rowLen k < lam.rowLen (k - 1) := by
-  let w := (ofYoungDiagram lam).1
+  let w := (ofYoungDiagram lam).val
   refine ⟨fun ⟨hcorner, hk⟩ ↦ ?_, fun ⟨hk1, hp, hq, hlt⟩ ↦ ?_⟩
   · have hp0 : p = 0 :=
       eq_zero_of_isGrassmannian_of_isSoutheastCorner (isGrassmannian_ofYoungDiagram lam) hcorner
@@ -598,8 +599,8 @@ lemma IsRankFunction.isGrassmannianRankFunction_zero {r : ℤ → ℤ → ℕ} (
 
 /-- Non-vacuity witness: there exists a function satisfying `IsGrassmannianRankFunction`. -/
 lemma exists_isGrassmannianRankFunction : ∃ d : ℤ → ℕ, IsGrassmannianRankFunction d :=
-  ⟨bruhatRank (simpleReflection 0).1 0,
-    (isRankFunction_bruhatRank (simpleReflection 0).2).isGrassmannianRankFunction_zero⟩
+  ⟨bruhatRank (simpleReflection 0).val 0,
+    (isRankFunction_bruhatRank (simpleReflection 0).property).isGrassmannianRankFunction_zero⟩
 
 /-- Non-tautology witness: the identically zero function does not satisfy
 `IsGrassmannianRankFunction`. -/
@@ -675,9 +676,9 @@ $r(p, q) \ge k_{w_\lambda}(p, q)$ for all $(p, q) \in \mathbb{Z} \times \mathbb{
 to the 1D Grassmannian conditions $r(0, \lambda_k - k) \ge k$ for all $k \ge 1$. -/
 theorem forall_bruhatRank_ofYoungDiagram_le_iff (lam : YoungDiagram) {r : ℤ → ℤ → ℕ}
     (hr : IsRankFunction r) :
-    (∀ p q : ℤ, bruhatRank (ofYoungDiagram lam).1 p q ≤ r p q) ↔
+    (∀ p q : ℤ, bruhatRank (ofYoungDiagram lam).val p q ≤ r p q) ↔
       ∀ k ≥ 1, k ≤ r 0 ((lam.rowLen (k - 1) : ℤ) - k) := by
-  rw [forall_bruhatRank_le_iff_forall_inEssentialSet (ofYoungDiagram lam).2 hr,
+  rw [forall_bruhatRank_le_iff_forall_inEssentialSet (ofYoungDiagram lam).property hr,
     forall_le_ofYoungDiagram_iff_corners lam hr.isGrassmannianRankFunction_zero]
   refine ⟨fun h k hk1 hlt ↦ h k 0 ((lam.rowLen (k - 1) : ℤ) - k)
     ((inEssentialSet_ofYoungDiagram_iff lam).mpr ⟨hk1, rfl, rfl, hlt⟩),

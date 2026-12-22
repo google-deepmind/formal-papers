@@ -57,6 +57,11 @@ boundedness of prime-to-$p$ primary torsion in the degree-zero divisor class gro
 * `FunctionField.exists_bound_qPrimaryTorsionCard_constantCompositum_pow`.
 * Concrete witnesses: `FunctionField.qPrimaryTorsionCard_ratFunc_zmod_two_constantExtension`,
   `FunctionField.exists_constantExtension_curveX3SubX_zmod_three_bounds`.
+
+## References
+
+* Anwesh Ray, *Diophantine equations of the form $Y^n=f(X)$ over function fields*,
+  arXiv:2207.03080 (2022) (source licensed under CC BY 4.0).
 -/
 
 public section

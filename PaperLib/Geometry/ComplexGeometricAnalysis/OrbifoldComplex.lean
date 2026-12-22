@@ -126,18 +126,18 @@ structure Hom (A B : ThreeTermComplex) where
 def mapH0 {A B : ThreeTermComplex} (f : Hom A B) : A.H0 →ₗ[ℂ] B.H0 :=
   LinearMap.codRestrict (LinearMap.ker B.d0) (f.f0.comp (LinearMap.ker A.d0).subtype) fun x ↦ by
     rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, ← f.comm0_apply,
-      LinearMap.mem_ker.mp x.2, map_zero]
+      LinearMap.mem_ker.mp x.property, map_zero]
 
 /-- Induced map on `H¹`. -/
 def mapH1 {A B : ThreeTermComplex} (f : Hom A B) : A.H1 →ₗ[ℂ] B.H1 :=
   Submodule.mapQ A.B1 B.B1
     (LinearMap.codRestrict (LinearMap.ker B.d1) (f.f1.comp (LinearMap.ker A.d1).subtype) fun x ↦ by
       rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, ← f.comm1_apply,
-        LinearMap.mem_ker.mp x.2, map_zero])
+        LinearMap.mem_ker.mp x.property, map_zero])
     (fun x hx ↦ by
       rcases hx with ⟨a0, ha0⟩
       exact ⟨f.f0 a0, by
-        change B.d0 (f.f0 a0) = f.f1 x.1
+        change B.d0 (f.f0 a0) = f.f1 x.val
         rw [← f.comm0_apply, ha0]; rfl⟩)
 
 /-- Induced map on `H²`. -/
@@ -167,8 +167,8 @@ def Iso.equivH0 {A B : ThreeTermComplex} (e : Iso A B) : A.H0 ≃ₗ[ℂ] B.H0 :
     (mapH0 ⟨e.e0.symm.toLinearMap, e.e1.symm.toLinearMap, e.e2.symm.toLinearMap,
       LinearMap.ext fun y ↦ e.e1.injective (by simp [e.comm0]),
       LinearMap.ext fun y ↦ e.e2.injective (by simp [e.comm1])⟩)
-    (LinearMap.ext fun y ↦ Subtype.ext (e.e0.apply_symm_apply y.1))
-    (LinearMap.ext fun x ↦ Subtype.ext (e.e0.symm_apply_apply x.1))
+    (LinearMap.ext fun y ↦ Subtype.ext (e.e0.apply_symm_apply y.val))
+    (LinearMap.ext fun x ↦ Subtype.ext (e.e0.symm_apply_apply x.val))
 
 /-- Induced equivalence on `H¹` from an isomorphism of three-term complexes. -/
 def Iso.equivH1 {A B : ThreeTermComplex} (e : Iso A B) : A.H1 ≃ₗ[ℂ] B.H1 :=
@@ -180,10 +180,10 @@ def Iso.equivH1 {A B : ThreeTermComplex} (e : Iso A B) : A.H1 ≃ₗ[ℂ] B.H1 :
       LinearMap.ext fun y ↦ e.e2.injective (by simp [e.comm1])⟩)
     (LinearMap.ext fun y ↦ by
       obtain ⟨y1, rfl⟩ := Submodule.Quotient.mk_surjective _ y
-      exact congrArg Submodule.Quotient.mk (Subtype.ext (e.e1.apply_symm_apply y1.1)))
+      exact congrArg Submodule.Quotient.mk (Subtype.ext (e.e1.apply_symm_apply y1.val)))
     (LinearMap.ext fun x ↦ by
       obtain ⟨x1, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      exact congrArg Submodule.Quotient.mk (Subtype.ext (e.e1.symm_apply_apply x1.1)))
+      exact congrArg Submodule.Quotient.mk (Subtype.ext (e.e1.symm_apply_apply x1.val)))
 
 /-- Induced equivalence on `H²` from an isomorphism of three-term complexes. -/
 def Iso.equivH2 {A B : ThreeTermComplex} (e : Iso A B) : A.H2 ≃ₗ[ℂ] B.H2 :=
@@ -256,10 +256,10 @@ private lemma finrank_exact_step {U V W : Type*}
 
 private lemma exists_delta0_lift {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B C}
     (h : IsShortExact f g) (c : C.H0) :
-    ∃ a1 : LinearMap.ker A.d1, ∃ b0 : B.C0, g.f0 b0 = c.1 ∧ f.f1 a1.1 = B.d0 b0 := by
-  obtain ⟨b0, hb0⟩ := h.2.2.2.1 c.1
+    ∃ a1 : LinearMap.ker A.d1, ∃ b0 : B.C0, g.f0 b0 = c.val ∧ f.f1 a1.val = B.d0 b0 := by
+  obtain ⟨b0, hb0⟩ := h.2.2.2.1 c.val
   have hg1 : g.f1 (B.d0 b0) = 0 := by
-    rw [g.comm0_apply, hb0, LinearMap.mem_ker.mp c.2]
+    rw [g.comm0_apply, hb0, LinearMap.mem_ker.mp c.property]
   have hmem : B.d0 b0 ∈ LinearMap.range f.f1 := by rw [h.2.2.2.2.2.2.2.1]; exact hg1
   rcases hmem with ⟨a1, ha1⟩
   have hd1 : A.d1 a1 = 0 := h.2.2.1 (by rw [f.comm1_apply, ha1, B.d1_d0, map_zero])
@@ -267,15 +267,15 @@ private lemma exists_delta0_lift {A B C : ThreeTermComplex} {f : Hom A B} {g : H
 
 private lemma delta0_well_defined {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B C}
     (h : IsShortExact f g) (c : C.H0) (a1 a1' : LinearMap.ker A.d1) (b0 b0' : B.C0)
-    (hb0 : g.f0 b0 = c.1) (ha1 : f.f1 a1.1 = B.d0 b0)
-    (hb0' : g.f0 b0' = c.1) (ha1' : f.f1 a1'.1 = B.d0 b0') :
+    (hb0 : g.f0 b0 = c.val) (ha1 : f.f1 a1.val = B.d0 b0)
+    (hb0' : g.f0 b0' = c.val) (ha1' : f.f1 a1'.val = B.d0 b0') :
     Submodule.Quotient.mk (p := A.B1) a1 = Submodule.Quotient.mk (p := A.B1) a1' := by
   rw [Submodule.Quotient.eq]
   have hdiff : g.f0 (b0 - b0') = 0 := by rw [map_sub, hb0, hb0', sub_self]
   have hmem0 : b0 - b0' ∈ LinearMap.range f.f0 := by rw [h.2.2.2.2.2.2.1]; exact hdiff
   rcases hmem0 with ⟨a0, ha0⟩
   refine ⟨a0, ?_⟩
-  change A.d0 a0 = a1.1 - a1'.1
+  change A.d0 a0 = a1.val - a1'.val
   apply h.2.1
   rw [f.comm0_apply, ha0, map_sub, map_sub, ha1, ha1']
 
@@ -303,25 +303,25 @@ private noncomputable def delta0 {A B C : ThreeTermComplex} {f : Hom A B} {g : H
 
 private lemma delta0_eq {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B C}
     (h : IsShortExact f g) (c : C.H0) (a1 : LinearMap.ker A.d1) (b0 : B.C0)
-    (hb0 : g.f0 b0 = c.1) (ha1 : f.f1 a1.1 = B.d0 b0) :
+    (hb0 : g.f0 b0 = c.val) (ha1 : f.f1 a1.val = B.d0 b0) :
     delta0 h c = Submodule.Quotient.mk a1 := by
   obtain ⟨b', hb', ha'⟩ := (exists_delta0_lift h c).choose_spec
   exact delta0_well_defined h c _ a1 b' b0 hb' ha' hb0 ha1
 
 private lemma exists_delta1_lift {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B C}
     (h : IsShortExact f g) (c1 : LinearMap.ker C.d1) :
-    ∃ a2 : A.C2, ∃ b1 : B.C1, g.f1 b1 = c1.1 ∧ f.f2 a2 = B.d1 b1 := by
-  obtain ⟨b1, hb1⟩ := h.2.2.2.2.1 c1.1
+    ∃ a2 : A.C2, ∃ b1 : B.C1, g.f1 b1 = c1.val ∧ f.f2 a2 = B.d1 b1 := by
+  obtain ⟨b1, hb1⟩ := h.2.2.2.2.1 c1.val
   have hg2 : g.f2 (B.d1 b1) = 0 := by
-    rw [g.comm1_apply, hb1, LinearMap.mem_ker.mp c1.2]
+    rw [g.comm1_apply, hb1, LinearMap.mem_ker.mp c1.property]
   have hmem : B.d1 b1 ∈ LinearMap.range f.f2 := by rw [h.2.2.2.2.2.2.2.2]; exact hg2
   rcases hmem with ⟨a2, ha2⟩
   exact ⟨a2, b1, hb1, ha2⟩
 
 private lemma delta1_well_defined {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B C}
     (h : IsShortExact f g) (c1 : LinearMap.ker C.d1) (a2 a2' : A.C2) (b1 b1' : B.C1)
-    (hb1 : g.f1 b1 = c1.1) (ha2 : f.f2 a2 = B.d1 b1)
-    (hb1' : g.f1 b1' = c1.1) (ha2' : f.f2 a2' = B.d1 b1') :
+    (hb1 : g.f1 b1 = c1.val) (ha2 : f.f2 a2 = B.d1 b1)
+    (hb1' : g.f1 b1' = c1.val) (ha2' : f.f2 a2' = B.d1 b1') :
     Submodule.Quotient.mk (p := LinearMap.range A.d1) a2 =
       Submodule.Quotient.mk (p := LinearMap.range A.d1) a2' := by
   rw [Submodule.Quotient.eq]
@@ -364,7 +364,7 @@ private noncomputable def delta1 {A B C : ThreeTermComplex} {f : Hom A B} {g : H
 
 private lemma delta1_eq {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B C}
     (h : IsShortExact f g) (c1 : LinearMap.ker C.d1) (a2 : A.C2) (b1 : B.C1)
-    (hb1 : g.f1 b1 = c1.1) (ha2 : f.f2 a2 = B.d1 b1) :
+    (hb1 : g.f1 b1 = c1.val) (ha2 : f.f2 a2 = B.d1 b1) :
     delta1 h (Submodule.Quotient.mk c1) = Submodule.Quotient.mk a2 := by
   obtain ⟨b', hb', ha'⟩ := (exists_delta1_lift h c1).choose_spec
   exact delta1_well_defined h c1 _ a2 b' b1 hb' ha' hb1 ha2
@@ -394,18 +394,18 @@ private lemma ses_exact_nine {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B
     intro x y hxy; apply Subtype.ext; exact h.1 (congrArg Subtype.val hxy)
   · -- range (mapH0 f) = ker (mapH0 g)
     ext b; constructor
-    · rintro ⟨a, rfl⟩; apply Subtype.ext; exact hfg0 a.1
+    · rintro ⟨a, rfl⟩; apply Subtype.ext; exact hfg0 a.val
     · intro hb
-      have hg0 : g.f0 b.1 = 0 := congrArg Subtype.val hb
-      obtain ⟨a0, ha0⟩ := (h.2.2.2.2.2.2.1.symm ▸ hg0 : b.1 ∈ LinearMap.range f.f0)
+      have hg0 : g.f0 b.val = 0 := congrArg Subtype.val hb
+      obtain ⟨a0, ha0⟩ := (h.2.2.2.2.2.2.1.symm ▸ hg0 : b.val ∈ LinearMap.range f.f0)
       have ha0_ker : A.d0 a0 = 0 := h.2.1 (by
-        rw [f.comm0_apply, ha0, LinearMap.mem_ker.mp b.2, map_zero])
+        rw [f.comm0_apply, ha0, LinearMap.mem_ker.mp b.property, map_zero])
       exact ⟨⟨a0, ha0_ker⟩, Subtype.ext ha0⟩
   · -- range (mapH0 g) = ker (delta0 h)
     ext c; constructor
     · rintro ⟨b, rfl⟩
-      rw [LinearMap.mem_ker, delta0_eq h (mapH0 g b) 0 b.1 rfl
-        (by rw [Submodule.coe_zero, map_zero, LinearMap.mem_ker.mp b.2]),
+      rw [LinearMap.mem_ker, delta0_eq h (mapH0 g b) 0 b.val rfl
+        (by rw [Submodule.coe_zero, map_zero, LinearMap.mem_ker.mp b.property]),
         Submodule.Quotient.mk_zero]
     · intro hc
       rw [LinearMap.mem_ker] at hc
@@ -415,7 +415,7 @@ private lemma ses_exact_nine {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B
       have hd0 : B.d0 (b0 - f.f0 a0) = 0 := by
         rw [map_sub, ← f.comm0_apply, ← ha1, ha0, Submodule.coe_subtype, sub_self]
       refine ⟨⟨b0 - f.f0 a0, hd0⟩, Subtype.ext ?_⟩
-      change g.f0 (b0 - f.f0 a0) = c.1
+      change g.f0 (b0 - f.f0 a0) = c.val
       rw [map_sub, hb0, hfg0, sub_zero]
   · -- range (delta0 h) = ker (mapH1 f)
     ext x; obtain ⟨a1, rfl⟩ := Submodule.Quotient.mk_surjective _ x
@@ -433,7 +433,7 @@ private lemma ses_exact_nine {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B
       rw [Submodule.Quotient.mk_eq_zero] at hx
       rcases hx with ⟨b0, hb0⟩
       have hc0 : C.d0 (g.f0 b0) = 0 := by
-        rw [← g.comm0_apply, hb0]; exact hfg1 a1.1
+        rw [← g.comm0_apply, hb0]; exact hfg1 a1.val
       refine ⟨⟨g.f0 b0, hc0⟩, delta0_eq h ⟨g.f0 b0, hc0⟩ a1 b0 rfl hb0.symm⟩
   · -- range (mapH1 f) = ker (mapH1 g)
     ext x; obtain ⟨b1, rfl⟩ := Submodule.Quotient.mk_surjective _ x
@@ -450,15 +450,16 @@ private lemma ses_exact_nine {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B
       rw [Submodule.Quotient.mk_eq_zero] at hx
       rcases hx with ⟨c0, hc0⟩
       obtain ⟨b0, hb0⟩ := h.2.2.2.1 c0
-      have hg1 : g.f1 (b1.1 - B.d0 b0) = 0 := by
+      have hg1 : g.f1 (b1.val - B.d0 b0) = 0 := by
         rw [map_sub, g.comm0_apply, hb0, hc0]; exact sub_self _
-      obtain ⟨a1, ha1⟩ := (h.2.2.2.2.2.2.2.1.symm ▸ hg1 : b1.1 - B.d0 b0 ∈ LinearMap.range f.f1)
+      obtain ⟨a1, ha1⟩ := (h.2.2.2.2.2.2.2.1.symm ▸ hg1 : b1.val - B.d0 b0 ∈ LinearMap.range f.f1)
       have ha1_ker : A.d1 a1 = 0 := h.2.2.1 (by
-        rw [f.comm1_apply, ha1, map_sub, LinearMap.mem_ker.mp b1.2, B.d1_d0, sub_self, map_zero])
+        rw [f.comm1_apply, ha1, map_sub, LinearMap.mem_ker.mp b1.property, B.d1_d0, sub_self,
+          map_zero])
       refine ⟨Submodule.Quotient.mk ⟨a1, ha1_ker⟩, ?_⟩
       change Submodule.Quotient.mk (p := B.B1) _ = Submodule.Quotient.mk (p := B.B1) b1
       rw [Submodule.Quotient.eq]
-      exact ⟨-b0, by change B.d0 (-b0) = f.f1 a1 - b1.1; rw [map_neg, ha1]; abel⟩
+      exact ⟨-b0, by change B.d0 (-b0) = f.f1 a1 - b1.val; rw [map_neg, ha1]; abel⟩
   · -- range (mapH1 g) = ker (delta1 h)
     ext x; obtain ⟨c1, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     constructor
@@ -466,7 +467,7 @@ private lemma ses_exact_nine {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B
       obtain ⟨b1, rfl⟩ := Submodule.Quotient.mk_surjective _ y
       rw [LinearMap.mem_ker, ← hy]
       change delta1 h (Submodule.Quotient.mk _) = 0
-      rw [delta1_eq h _ 0 b1.1 rfl (by rw [map_zero, LinearMap.mem_ker.mp b1.2]),
+      rw [delta1_eq h _ 0 b1.val rfl (by rw [map_zero, LinearMap.mem_ker.mp b1.property]),
         Submodule.Quotient.mk_zero]
     · intro hx
       rw [LinearMap.mem_ker] at hx
@@ -478,7 +479,7 @@ private lemma ses_exact_nine {A B C : ThreeTermComplex} {f : Hom A B} {g : Hom B
       refine ⟨Submodule.Quotient.mk ⟨b1 - f.f1 a1, hd1⟩, ?_⟩
       change Submodule.Quotient.mk (p := C.B1) _ = Submodule.Quotient.mk (p := C.B1) c1
       congr 1; apply Subtype.ext
-      change g.f1 (b1 - f.f1 a1) = c1.1
+      change g.f1 (b1 - f.f1 a1) = c1.val
       rw [map_sub, hb1, hfg1, sub_zero]
   · -- range (delta1 h) = ker (mapH2 f)
     ext x; obtain ⟨a2, rfl⟩ := Submodule.Quotient.mk_surjective _ x

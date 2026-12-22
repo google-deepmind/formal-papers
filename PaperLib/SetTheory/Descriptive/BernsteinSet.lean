@@ -73,10 +73,10 @@ theorem card_isOpen_le_continuum (X : Type u) [TopologicalSpace X] [SecondCounta
   let B := countableBasis X
   have hB : IsTopologicalBasis B := isBasis_countableBasis X
   let f : Set B → {U : Set X | IsOpen U} := fun S ↦
-    ⟨⋃ b ∈ S, b.1, isOpen_biUnion fun b _ ↦ hB.isOpen b.2⟩
+    ⟨⋃ b ∈ S, b.val, isOpen_biUnion fun b _ ↦ hB.isOpen b.property⟩
   have hf : Function.Surjective f := by
     rintro ⟨U, hU⟩
-    refine ⟨{b : B | b.1 ⊆ U}, Subtype.ext ?_⟩
+    refine ⟨{b : B | b.val ⊆ U}, Subtype.ext ?_⟩
     ext x
     simp only [f, mem_iUnion, Subtype.exists]
     exact ⟨fun ⟨b, _, hbU, hxb⟩ ↦ hbU hxb,
@@ -93,10 +93,10 @@ cardinality at most the continuum `𝔠 = 2 ^ ℵ₀`. -/
 theorem card_isClosed_le_continuum (X : Type u) [TopologicalSpace X] [SecondCountableTopology X] :
     #{F : Set X | IsClosed F} ≤ 𝔠 := by
   let e : {F : Set X | IsClosed F} ≃ {U : Set X | IsOpen U} :=
-    { toFun := fun F ↦ ⟨F.1ᶜ, F.2.isOpen_compl⟩
-      invFun := fun U ↦ ⟨U.1ᶜ, isClosed_compl_iff.mpr U.2⟩
-      left_inv := fun F ↦ Subtype.ext (compl_compl F.1)
-      right_inv := fun U ↦ Subtype.ext (compl_compl U.1) }
+    { toFun := fun F ↦ ⟨F.valᶜ, F.property.isOpen_compl⟩
+      invFun := fun U ↦ ⟨U.valᶜ, isClosed_compl_iff.mpr U.property⟩
+      left_inv := fun F ↦ Subtype.ext (compl_compl F.val)
+      right_inv := fun U ↦ Subtype.ext (compl_compl U.val) }
   rw [Cardinal.mk_congr e]
   exact card_isOpen_le_continuum X
 
@@ -240,7 +240,7 @@ theorem IsBernsteinSet.countable_of_isCompact_subtype {X : Type u} [TopologicalS
     [T2Space X] {B : Set X} (hB : IsBernsteinSet B) {K : Set B} (hK : IsCompact K) :
     K.Countable := by
   have himg : ((Subtype.val : B → X) '' K).Countable :=
-    hB.countable_of_isCompact_of_subset (hK.image continuous_subtype_val)
+    hB.countable_of_isCompact_of_subset (hK.image continuous_subtypeVal)
       (Subtype.coe_image_subset B K)
   exact (mapsTo_image Subtype.val K).countable_of_injOn Subtype.val_injective.injOn himg
 
@@ -260,14 +260,14 @@ perfect subset `P ⊆ X`. -/
 theorem IsBernsteinSet.inter_perfect_nonempty {X : Type u} [TopologicalSpace X]
     [IsCompletelyMetrizableSpace X] {B P : Set X} (hB : IsBernsteinSet B) (hP : Perfect P)
     (hne : P.Nonempty) : (P ∩ B).Nonempty :=
-  hB.inter_nonempty hP.closed (not_countable_of_perfect_nonempty hP hne)
+  hB.inter_nonempty hP.isClosed (not_countable_of_perfect_nonempty hP hne)
 
 /-- In any completely metrizable space `X`, the complement `Bᶜ` of any Bernstein set `B ⊆ X` meets
 every nonempty perfect subset `P ⊆ X`. -/
 theorem IsBernsteinSet.inter_compl_perfect_nonempty {X : Type u} [TopologicalSpace X]
     [IsCompletelyMetrizableSpace X] {B P : Set X} (hB : IsBernsteinSet B) (hP : Perfect P)
     (hne : P.Nonempty) : (P ∩ Bᶜ).Nonempty :=
-  hB.inter_compl_nonempty hP.closed (not_countable_of_perfect_nonempty hP hne)
+  hB.inter_compl_nonempty hP.isClosed (not_countable_of_perfect_nonempty hP hne)
 
 /-- **Cantor–Bendixson perfect-set characterization of Bernstein sets**: in any Polish space `X`,
 a subset `B ⊆ X` is a Bernstein set if and only if both `B` and `Bᶜ` meet every nonempty perfect
@@ -316,10 +316,10 @@ lemma uncountableClosedReal_def :
 
 /-- Underlying subset of `ℝ` of an element of `UncountableClosedReal`. -/
 def UncountableClosedReal.carrier (F : UncountableClosedReal) : Set ℝ :=
-  F.1
+  F.val
 
 /-- Definitional unfolding of `UncountableClosedReal.carrier`. -/
-lemma UncountableClosedReal.carrier_def (F : UncountableClosedReal) : F.carrier = F.1 :=
+lemma UncountableClosedReal.carrier_def (F : UncountableClosedReal) : F.carrier = F.val :=
   rfl
 
 @[simp, grind =]
@@ -329,11 +329,11 @@ lemma UncountableClosedReal.carrier_mk (F : Set ℝ) (h : IsClosed F ∧ ¬ F.Co
 
 /-- Every element of `UncountableClosedReal` has a closed underlying set. -/
 lemma UncountableClosedReal.isClosed (F : UncountableClosedReal) : IsClosed F.carrier :=
-  F.2.1
+  F.property.1
 
 /-- Every element of `UncountableClosedReal` has an uncountable underlying set. -/
 lemma UncountableClosedReal.not_countable (F : UncountableClosedReal) : ¬ F.carrier.Countable :=
-  F.2.2
+  F.property.2
 
 /-- Extensionality for `UncountableClosedReal` via underlying sets. -/
 @[ext]
@@ -359,7 +359,7 @@ lemma exists_surjective_uncountableClosedReal :
       Function.Surjective enum := by
   let g : UncountableClosedReal → {F : Set ℝ | IsClosed F} := fun F ↦ ⟨F.carrier, F.isClosed⟩
   have hg_inj : Function.Injective g :=
-    fun _ _ h ↦ UncountableClosedReal.ext (congrArg (fun s : {F : Set ℝ | IsClosed F} ↦ s.1) h)
+    fun _ _ h ↦ UncountableClosedReal.ext (congrArg (fun s : {F : Set ℝ | IsClosed F} ↦ s.val) h)
   have hle : #UncountableClosedReal ≤ #Cardinal.continuum.{0}.ord.ToType := by
     rw [Cardinal.mk_ord_toType 𝔠]
     exact (Cardinal.mk_le_of_injective hg_inj).trans (card_isClosed_le_continuum ℝ)
@@ -385,11 +385,15 @@ outside all previously selected pairs. -/
 lemma bernsteinStep_exists (α : Cardinal.continuum.{0}.ord.ToType)
     (prev : ∀ β : Cardinal.continuum.{0}.ord.ToType, β < α → ℝ × ℝ) :
     ∃ x ∈ (bernsteinEnumClosed α).carrier \
-        (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (prev β.1 β.2).1) ∪
-          range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (prev β.1 β.2).2)),
+        (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦
+          (prev β.val β.property).1) ∪
+          range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦
+            (prev β.val β.property).2)),
       ∃ y ∈ (bernsteinEnumClosed α).carrier \
-        (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (prev β.1 β.2).1) ∪
-          range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (prev β.1 β.2).2)),
+        (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦
+          (prev β.val β.property).1) ∪
+          range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦
+            (prev β.val β.property).2)),
       x ≠ y := by
   let F := (bernsteinEnumClosed α).carrier
   have hF : #F = 𝔠 :=
@@ -397,8 +401,8 @@ lemma bernsteinStep_exists (α : Cardinal.continuum.{0}.ord.ToType)
       (bernsteinEnumClosed α).isClosed (bernsteinEnumClosed α).not_countable
   let ι := {β : Cardinal.continuum.{0}.ord.ToType // β < α}
   have hι : #ι < 𝔠 := card_Iio_continuum_ord_toType_lt α
-  let u : ι → ℝ := fun β ↦ (prev β.1 β.2).1
-  let v : ι → ℝ := fun β ↦ (prev β.1 β.2).2
+  let u : ι → ℝ := fun β ↦ (prev β.val β.property).1
+  let v : ι → ℝ := fun β ↦ (prev β.val β.property).2
   let U : Set ℝ := range u ∪ range v
   have hU : #U < 𝔠 := by
     calc
@@ -409,7 +413,7 @@ lemma bernsteinStep_exists (α : Cardinal.continuum.{0}.ord.ToType)
     intro hfin
     have : Finite (F \ U : Set ℝ) := hfin.to_subtype
     have hdiff_lt : #(F \ U : Set ℝ) < 𝔠 :=
-      (Cardinal.lt_aleph0_of_finite _).trans_le Cardinal.aleph0_le_continuum
+      (mk_lt_aleph0 _).trans_le Cardinal.aleph0_le_continuum
     have hF_lt : #F < 𝔠 := by
       calc
         #F = #(F ∩ U ∪ F \ U : Set ℝ) := by rw [Set.inter_union_sdiff]
@@ -453,9 +457,9 @@ lemma bernsteinPairs_eq (α : Cardinal.continuum.{0}.ord.ToType) :
 earlier stages `β < α`. -/
 lemma bernsteinPairs_fst_not_mem_prev (α : Cardinal.continuum.{0}.ord.ToType) :
     (bernsteinPairs α).1 ∉
-      (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (bernsteinPairs β.1).1) ∪
+      (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (bernsteinPairs β.val).1) ∪
         range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦
-          (bernsteinPairs β.1).2)) := by
+          (bernsteinPairs β.val).2)) := by
   rw [bernsteinPairs_eq]
   exact (bernsteinStep_exists α (fun β _ ↦ bernsteinPairs β)).choose_spec.1.2
 
@@ -463,9 +467,9 @@ lemma bernsteinPairs_fst_not_mem_prev (α : Cardinal.continuum.{0}.ord.ToType) :
 earlier stages `β < α`. -/
 lemma bernsteinPairs_snd_not_mem_prev (α : Cardinal.continuum.{0}.ord.ToType) :
     (bernsteinPairs α).2 ∉
-      (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (bernsteinPairs β.1).1) ∪
+      (range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦ (bernsteinPairs β.val).1) ∪
         range (fun β : {β : Cardinal.continuum.{0}.ord.ToType // β < α} ↦
-          (bernsteinPairs β.1).2)) := by
+          (bernsteinPairs β.val).2)) := by
   rw [bernsteinPairs_eq]
   exact (bernsteinStep_exists α (fun β _ ↦ bernsteinPairs β)).choose_spec.2.choose_spec.1.2
 

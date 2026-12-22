@@ -116,6 +116,12 @@ Markov cyclic quiver and Vieta-jumping rational invariant) on top of
   `TauCeti.isMarkovTriple_thirteen_thirtyFour_one`, `TauCeti.isMarkovTriple_two_five_twentyNine`,
   `TauCeti.not_isMarkovTriple_thirteen_twentyNine_one`,
   `TauCeti.not_isMarkovTriple_one_one_three`.
+
+## References
+
+* Agustín Moreno Cañadas, Isaías David Marín Gaviria, Gabriel Bravo Rios, Pedro Fernando
+  Fernández Espinosa, *Coxeter's Frieze Patterns Arising from Dyck Paths*, arXiv:2102.09647
+  (2021) (source licensed under CC BY 4.0).
 -/
 
 @[expose] public section

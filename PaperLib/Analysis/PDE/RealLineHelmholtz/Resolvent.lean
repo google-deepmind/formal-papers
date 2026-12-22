@@ -32,6 +32,11 @@ converse resolvent characterization for every `f ∈ L²(ℝ)`.
 * `RealLineHelmholtz.helmholtzConv1D_h2_sub_secondDeriv_ae`
 * `RealLineHelmholtz.helmholtzDerivConv1D_h2_sub_secondDeriv_ae`
 * `RealLineHelmholtz.exists_h2_sub_secondDeriv_eq`
+
+## References
+
+* Christian Hong, *On local energy decay for solutions to the b-family of peakon equations*,
+  arXiv:2408.07043 (2024) (source licensed under CC BY 4.0).
 -/
 
 public section
@@ -103,7 +108,7 @@ private lemma integrable_prod_helmholtz_of_memLp_top_integrable {g f : ℝ → �
   set C : ℝ := (eLpNorm g ⊤ volume).toReal
   have hC0 : 0 ≤ C := ENNReal.toReal_nonneg
   have hCg : ∀ᵐ x ∂volume, |g x| ≤ C := by
-    have hfin : eLpNorm g ⊤ volume ≠ ⊤ := hg.ne
+    have hfin : eLpNorm g ⊤ volume ≠ ⊤ := hg.eLpNorm_ne_top
     filter_upwards [ae_le_eLpNormEssSup (f := g) (μ := volume)] with x hx
     have hx' : ENNReal.ofReal |g x| ≤ eLpNorm g ⊤ volume := by
       simpa only [Real.eNorm_eq_ofReal_abs, eLpNorm_exponent_top hg.aestronglyMeasurable] using hx

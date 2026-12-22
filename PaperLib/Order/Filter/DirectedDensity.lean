@@ -91,6 +91,8 @@ compatibility, coordinate-projection laws, and the positive upper upset density 
   DOI: 10.1524/anly.1985.5.4.301.
 - T. Šalát, *On statistically convergent sequences of real numbers*, Math. Slovaca 30 (1980),
   139–150.
+* AR. Murugan, J. Dianavinnarasi, C. Ganesa Moorthy, *Statistical convergence of nets through
+  directed sets*, arXiv:1907.00777 (2019) (source licensed under CC BY 4.0).
 -/
 
 public section

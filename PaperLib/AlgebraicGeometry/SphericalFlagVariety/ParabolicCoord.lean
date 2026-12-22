@@ -263,8 +263,8 @@ noncomputable def parabolicCoordGenMap (J : Set (Fin t.rank))
     (j : ParabolicCoordGenIdx t ht J) :
     GeneralLinear.coordinateHopfAlgebra K D.dim ⟶ parabolicCoordGenCodomain t ht K J j :=
   match j with
-  | .inl (.inl γ) => D.rootCoordMap K γ.1
-  | .inl (.inr i) => D.rootCoordMap K (t.negSimpleIndex ht i.1)
+  | .inl (.inl γ) => D.rootCoordMap K γ.val
+  | .inl (.inr i) => D.rootCoordMap K (t.negSimpleIndex ht i.val)
   | .inr _ => GeneralLinear.weightTorusBaseChangeCoordinateMap ℤ K D.coordinateWeight
 
 /-- The defining Hopf ideal of the standard parabolic subgroup scheme `P_{D,J}/K` inside
@@ -293,8 +293,8 @@ theorem coordIdeal_le_parabolicIdeal (J : Set (Fin t.rank)) :
     D.coordIdeal K ≤ D.parabolicIdeal K J := by
   rw [parabolicIdeal, CommHopfAlgCat.le_commonKernelHopfIdeal_iff]
   rintro ((γ | i) | ⟨⟩)
-  · exact D.coordIdeal_toIdeal_le_ker_rootCoordMap K γ.1
-  · exact D.coordIdeal_toIdeal_le_ker_rootCoordMap K (t.negSimpleIndex ht i.1)
+  · exact D.coordIdeal_toIdeal_le_ker_rootCoordMap K γ.val
+  · exact D.coordIdeal_toIdeal_le_ker_rootCoordMap K (t.negSimpleIndex ht i.val)
   · exact D.coordIdeal_toIdeal_le_ker_weightTorus K
 
 /-- Over any field `K`, the parabolic coordinate Hopf algebra `D.parabolicRing K J` is of finite
@@ -388,18 +388,18 @@ theorem hopfIdealPointsSubgroup_parabolicIdeal [IsAlgClosed K] (J : Set (Fin t.r
       rcases hx with ⟨(γ | i) | ⟨⟩, p, rfl⟩
       · rw [MulEquiv.coe_toMonoidHom]
         change GeneralLinear.pointsMulEquiv D.dim
-          (toConv (p.ofConv.comp (D.rootCoordMap K γ.1).hom.toAlgHom)) ∈ _
-        rw [D.pointsMulEquiv_rootCoordMap K γ.1 p]
-        refine ⟨D.rootSubgroupPoints γ.1 K (AdditiveGroup.gaPointsMulEquiv p), ?_, rfl⟩
+          (toConv (p.ofConv.comp (D.rootCoordMap K γ.val).hom.toAlgHom)) ∈ _
+        rw [D.pointsMulEquiv_rootCoordMap K γ.val p]
+        refine ⟨D.rootSubgroupPoints γ.val K (AdditiveGroup.gaPointsMulEquiv p), ?_, rfl⟩
         exact D.borelSubgroup_le_standardParabolic K J
-          ((D.borelSubgroup_le_iff K).mp le_rfl |>.1 γ.1 γ.2 _)
+          ((D.borelSubgroup_le_iff K).mp le_rfl |>.1 γ.val γ.property _)
       · rw [MulEquiv.coe_toMonoidHom]
         change GeneralLinear.pointsMulEquiv D.dim
-          (toConv (p.ofConv.comp (D.rootCoordMap K (t.negSimpleIndex ht i.1)).hom.toAlgHom)) ∈ _
-        rw [D.pointsMulEquiv_rootCoordMap K (t.negSimpleIndex ht i.1) p]
-        refine ⟨D.rootSubgroupPoints (t.negSimpleIndex ht i.1) K
+          (toConv (p.ofConv.comp (D.rootCoordMap K (t.negSimpleIndex ht i.val)).hom.toAlgHom)) ∈ _
+        rw [D.pointsMulEquiv_rootCoordMap K (t.negSimpleIndex ht i.val) p]
+        refine ⟨D.rootSubgroupPoints (t.negSimpleIndex ht i.val) K
           (AdditiveGroup.gaPointsMulEquiv p), ?_, rfl⟩
-        exact D.rootSubgroupPoints_negSimple_mem_standardParabolic K i.2 _
+        exact D.rootSubgroupPoints_negSimple_mem_standardParabolic K i.property _
       · rw [MulEquiv.coe_toMonoidHom]
         change GeneralLinear.pointsMulEquiv D.dim
           (toConv (p.ofConv.comp
@@ -491,7 +491,7 @@ noncomputable def parabolicSubgroupMapEquiv (J : Set (Fin t.rank)) :
     ⟨fun a b hab ↦ by
       have hval : ((a : D.points K) : Matrix.GeneralLinearGroup (Fin D.dim) K) =
           ((b : D.points K) : Matrix.GeneralLinearGroup (Fin D.dim) K) :=
-        congrArg (fun x ↦ x.1) hab
+        congrArg (fun x ↦ x.val) hab
       exact Subtype.ext (Subtype.ext hval),
      fun ⟨y, hy⟩ ↦ by
       obtain ⟨x, hx, rfl⟩ := hy
@@ -716,7 +716,8 @@ theorem parabolicTangentLieSubalgebra_le [IsAlgClosed K] (J : Set (Fin t.rank)) 
     rw [Subgroup.mem_comap, Subgroup.coe_subtype, GeneralLinear.mem_weightParabolicPoints_iff]
     intro r s hrs
     have hne : r ≠ s := fun h ↦ (lt_irrefl (w r)) (h ▸ hrs)
-    rw [D.coe_torusPoints K τ, kostantTorusMatrix_apply, diagGL_apply]
+    rw [D.coe_torusPoints K τ, kostantTorusMatrix_apply,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply]
     simp only [hne, ↓reduceIte]
   have hideal_le : GeneralLinear.weightParabolicDefiningHopfIdeal K w ≤ D.parabolicIdeal K J :=
     hopfIdeal_le_of_points_le hpts_le
@@ -872,7 +873,7 @@ private theorem matrixRep_h_mem_parabolicTangentLieSubalgebra (J : Set (Fin t.ra
     { toFun := fun f ↦ ∑ i : Fin t.rank, f i * (D.weightLatticeBasis i : Fin t.rank → ℤ) j
       map_zero' := by simp
       map_add' := fun f g ↦ by
-        simp only [Finsupp.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib] }
+        simp only [FunLike.coe_add, Pi.add_apply, add_mul, Finset.sum_add_distrib] }
   let ψ : Multiplicative (Fin t.rank →₀ ℤ) →* Multiplicative ℤ :=
     AddMonoidHom.toMultiplicative ψAdd
   let d₀ : Derivation K (LaurentPolynomial K)
@@ -1148,7 +1149,7 @@ theorem exists_innerAutGroup_conj_matrixRep [IsAlgClosed K] (g : D.points K) :
         D.matrixRep K z *
         (((g⁻¹ : D.points K) : Matrix.GeneralLinearGroup (Fin D.dim) K) :
           Matrix (Fin D.dim) (Fin D.dim) K) =
-        D.matrixRep K (φ.1 • z) := by
+        D.matrixRep K (φ.val • z) := by
   let toMat : D.points K →* Matrix (Fin D.dim) (Fin D.dim) K :=
     (Units.coeHom (Matrix (Fin D.dim) (Fin D.dim) K)).comp (D.points K).subtype
   have hg : g ∈ Subgroup.closure (⋃ i : Fin t.rank,
@@ -1180,14 +1181,14 @@ theorem exists_innerAutGroup_conj_matrixRep [IsAlgClosed K] (g : D.points K) :
 `Matrix (Fin D.dim) (Fin D.dim) K`. -/
 noncomputable def adjointActionGL [IsAlgClosed K] :
     D.points K →* LinearMap.GeneralLinearGroup K (K ⊗[ℚ] t.lieAlgebra ht) where
-  toFun g := (D.exists_innerAutGroup_conj_matrixRep K g).choose.1
+  toFun g := (D.exists_innerAutGroup_conj_matrixRep K g).choose.val
   map_one' := by
     apply Units.ext
     apply LinearMap.ext
     intro z
     apply D.matrixRep_injective K
     have h := (D.exists_innerAutGroup_conj_matrixRep K (1 : D.points K)).choose_spec z
-    change D.matrixRep K ((D.exists_innerAutGroup_conj_matrixRep K 1).choose.1 • z) =
+    change D.matrixRep K ((D.exists_innerAutGroup_conj_matrixRep K 1).choose.val • z) =
       D.matrixRep K z
     simpa only [Subgroup.coe_one, inv_one, Units.val_one, Matrix.one_mul, Matrix.mul_one]
       using h.symm
@@ -1199,10 +1200,10 @@ noncomputable def adjointActionGL [IsAlgClosed K] :
     have h12 := (D.exists_innerAutGroup_conj_matrixRep K (g₁ * g₂)).choose_spec z
     have h2 := (D.exists_innerAutGroup_conj_matrixRep K g₂).choose_spec z
     have h1 := (D.exists_innerAutGroup_conj_matrixRep K g₁).choose_spec
-      ((D.exists_innerAutGroup_conj_matrixRep K g₂).choose.1 • z)
-    change D.matrixRep K ((D.exists_innerAutGroup_conj_matrixRep K (g₁ * g₂)).choose.1 • z) =
-      D.matrixRep K ((D.exists_innerAutGroup_conj_matrixRep K g₁).choose.1 •
-        ((D.exists_innerAutGroup_conj_matrixRep K g₂).choose.1 • z))
+      ((D.exists_innerAutGroup_conj_matrixRep K g₂).choose.val • z)
+    change D.matrixRep K ((D.exists_innerAutGroup_conj_matrixRep K (g₁ * g₂)).choose.val • z) =
+      D.matrixRep K ((D.exists_innerAutGroup_conj_matrixRep K g₁).choose.val •
+        ((D.exists_innerAutGroup_conj_matrixRep K g₂).choose.val • z))
     rw [← h1, ← h2, ← h12]
     simp only [Subgroup.coe_mul, Units.val_mul, mul_inv_rev, Subgroup.coe_inv, Matrix.mul_assoc]
 
@@ -1222,7 +1223,7 @@ field `K` of characteristic zero). -/
 @[simp]
 theorem adjointActionGL_mem_innerAutGroup [IsAlgClosed K] (g : D.points K) :
     D.adjointActionGL K g ∈ t.innerAutGroup ht K :=
-  (D.exists_innerAutGroup_conj_matrixRep K g).choose.2
+  (D.exists_innerAutGroup_conj_matrixRep K g).choose.property
 
 /-- On a root subgroup point `D.rootSubgroupPoints γ K (ofAdd u)`, `D.adjointActionGL K` evaluates
 to `t.rootExpGL ht K γ u` (over an algebraically closed field `K` of characteristic zero). -/

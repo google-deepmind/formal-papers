@@ -50,6 +50,12 @@ This module extends `PaperLib.Analysis.LinearCanonicalTransform.Offset` with:
 * `MeasureTheory.olct1D_ppr_identity`, `MeasureTheory.olct1DSchwartz_ppr_identity`,
   `MeasureTheory.exists_olct1D_ppr_witness`: OLCT Plancherel–Parseval–Rayleigh (PPR) identity and
   non-vacuity witness.
+
+## References
+
+* Jia-Yin Peng, Bing-Zhao Li, *The 2p order Heisenberg-Pauli-Weyl uncertainty principles related
+  to the offset linear canonical transform*, arXiv:2507.00010 (2025) (source licensed under CC
+  BY 4.0).
 -/
 
 public section
@@ -246,10 +252,12 @@ theorem integral_norm_sq_olct1DSchwartz (M : SL(2, ℝ)) (p q : ℝ) (f : 𝓢(�
   have hL : ∫ w : ℝ, ‖olct1DSchwartz M p q f w‖ ^ 2 =
       ∫ w : ℝ, ‖(olct1DLIE M p q (f.toLp 2)) w‖ ^ 2 := by
     rw [olct1DLIE_toLp]
-    exact integral_congr_ae (((olct1DSchwartz M p q f).coeFn_toLp 2 volume).symm.mono fun w hw ↦
-      by dsimp only; rw [hw])
+    exact integral_congr_ae
+      (((olct1DSchwartz M p q f).coeFn_toLp (p := 2) (by norm_num) volume).symm.mono fun w hw ↦
+        by dsimp only; rw [hw])
   have hR : ∫ t : ℝ, ‖f t‖ ^ 2 = ∫ t : ℝ, ‖(f.toLp 2) t‖ ^ 2 :=
-    integral_congr_ae ((f.coeFn_toLp 2 volume).symm.mono fun t ht ↦ by dsimp only; rw [ht])
+    integral_congr_ae
+      ((f.coeFn_toLp (p := 2) (by norm_num) volume).symm.mono fun t ht ↦ by dsimp only; rw [ht])
   rw [hL, hR, ← lp_norm_sq_eq_integral_m, ← lp_norm_sq_eq_integral_m, norm_olct1DLIE]
 
 end DegenerateAndParseval
@@ -606,7 +614,7 @@ theorem olct1DSchwartz_ppr_identity {M : SL(2, ℝ)} (hb : M 0 1 ≠ 0) (p q : �
         Complex.exp ((M 0 0 / (2 * M 0 1) * s ^ 2 : ℝ) * Complex.I) * f s))
       2 volume := fun k _ ↦ by
     rw [← hφ_coe, ← iterate_lineDerivOp_one_eq_iteratedDeriv_m φ k]
-    exact ((∂_{(1 : ℝ)})^[k] φ).memLp 2 volume
+    exact ((∂_{(1 : ℝ)})^[k] φ).memLp 2 (by norm_num) volume
   exact olct1D_ppr_identity hb p q ξₘ n f.integrable hcd hder
 
 /-- Non-vacuity witness for `olct1D_ppr_identity`: for every matrix `M : SL(2, ℝ)`, offset
@@ -631,13 +639,14 @@ theorem exists_olct1D_ppr_witness (M : SL(2, ℝ)) (p ξₘ : ℝ) (n : ℕ) :
   have hpos : 0 < ∫ t : ℝ, ‖f t‖ ^ 2 := by
     have hcont : Continuous (fun t : ℝ ↦ ‖f t‖ ^ 2) := f.continuous.norm.pow 2
     have hint : Integrable (fun t : ℝ ↦ ‖f t‖ ^ 2) volume :=
-      (f.memLp 2 volume).integrable_norm_pow two_ne_zero
+      (f.memLp 2 (by norm_num) volume).integrable_norm_pow two_ne_zero
     refine integral_pos_of_integrable_nonneg_ne_zero (x := (0 : ℝ)) hcont hint
       (fun _ ↦ sq_nonneg _) ?_
     simp [f]
-  refine ⟨f, hpos, f.integrable, f.memLp 2 volume, hφ_coe ▸ φ.smooth n, fun k _ ↦ ?_⟩
+  refine ⟨f, hpos, f.integrable, f.memLp 2 (by norm_num) volume, hφ_coe ▸ φ.smooth n,
+    fun k _ ↦ ?_⟩
   rw [← hφ_coe, ← iterate_lineDerivOp_one_eq_iteratedDeriv_m φ k]
-  exact ((∂_{(1 : ℝ)})^[k] φ).memLp 2 volume
+  exact ((∂_{(1 : ℝ)})^[k] φ).memLp 2 (by norm_num) volume
 
 end PPRIdentity
 

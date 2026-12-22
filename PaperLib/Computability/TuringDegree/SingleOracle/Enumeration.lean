@@ -12,34 +12,30 @@ import TauCeti.Computability.SingleOracle.Relative
 /-!
 # Oracle-Relative Stage Domains, Enumerable Predicates, and Rice's Theorem
 
-This module develops finite-stage domain enumerations for single-oracle programs
+This module develops raw fuel-bounded finite-stage domain enumerations for single-oracle programs
 (`TauCeti.Oracle.Single.Code`), oracle-relative computable and c.e. predicates
 (`PaperLib.Computability.ComputablePredIn`, `PaperLib.Computability.REPredIn`) over `Primcodable`
 types, and relativized self-reference and Rice theorems. For oracle answers `σ : ℕ → Option ℕ`,
-`PaperLib.Oracle.Single.Code.domStage σ c s` and `PaperLib.Oracle.Single.Code.domEvalStage σ c s`
-enumerate inputs halting under `evaln` and `evalStage`, converging to `{x | (eval O c x).Dom}`
-with primitive recursive binary finite-set codes. For total oracles `O : ℕ → ℕ`, we prove
-relativized Post's theorem, selector uniformization, graph theorems, Smullyan's uniform double
-recursion theorem, and Rice's theorem with halting, totality, and equivalence undecidability
-corollaries.
+`PaperLib.Oracle.Single.Code.domStage σ c s` enumerates inputs halting under raw `evaln`,
+converging to `{x | (eval O c x).Dom}` with primitive recursive binary finite-set codes. (For
+normalized `evalStage`-based stage domains, see `TauCeti.Oracle.Single.Code.domStage`.) For total
+oracles `O : ℕ → ℕ`, we prove relativized Post's theorem, selector uniformization, graph theorems,
+Smullyan's uniform double recursion theorem, and Rice's theorem with halting, totality, and
+equivalence undecidability corollaries.
 
 ## Main definitions
 
-- `PaperLib.Oracle.Single.Code.domStage`, `PaperLib.Oracle.Single.Code.domEvalStage`: raw and
-  normalized stage-bounded halting domains of a single-oracle program.
+- `PaperLib.Oracle.Single.Code.domStage`: raw fuel-bounded stage halting domain of a single-oracle
+  program.
 - `PaperLib.Computability.ComputablePredIn`, `PaperLib.Computability.REPredIn`: oracle-relative
   computable and computably enumerable predicates on `Primcodable` types.
 
 ## Main results
 
-- `PaperLib.Oracle.Single.Code.stageLimit_domStage`,
-  `PaperLib.Oracle.Single.Code.stageLimit_domEvalStage`: stage limits equal
-  `{x | (eval O c x).Dom}`.
+- `PaperLib.Oracle.Single.Code.stageLimit_domStage`: stage limit equals `{x | (eval O c x).Dom}`.
 - `PaperLib.Oracle.Single.Code.primrec_domStage`,
-  `PaperLib.Oracle.Single.Code.primrec_domEvalStage`,
-  `PaperLib.Oracle.Single.Code.primrec_domStage_equivBitIndices`,
-  `PaperLib.Oracle.Single.Code.primrec_domEvalStage_equivBitIndices`: primitive recursiveness of
-  binary finite-set codes of stage domains.
+  `PaperLib.Oracle.Single.Code.primrec_domStage_equivBitIndices`: primitive recursiveness of
+  binary finite-set codes of raw stage domains.
 - `PaperLib.Computability.rePredIn_singleton_iff_exists_code`,
   `PaperLib.Computability.rePredIn_singleton_oracle_iff_isSigma_one`,
   `PaperLib.Computability.computablePredIn_singleton_oracle_iff_isSigma_zero`,
@@ -93,128 +89,70 @@ open Encodable Denumerable
 
 namespace PaperLib.Oracle.Single.Code
 
-open TauCeti.Oracle.Single TauCeti.Oracle.Single.Code
+open TauCeti.Oracle.Single (Code)
 
 section StageDomains
 
 /-- The raw bounded stage domain $W_{c, s}^\sigma$ of a single-oracle program `c` at fuel `s`
 against oracle answers `σ`: the inputs below `s` on which `evaln σ s c` halts. -/
 def domStage (σ : ℕ → Option ℕ) (c : Code) (s : ℕ) : Finset ℕ :=
-  (Finset.range s).filter fun x ↦ (evaln σ s c x).isSome
-
-/-- The normalized stage domain $\widehat{W}_{c, s}^\sigma$ of a single-oracle program `c` at stage
-`s` against oracle answers `σ`: the inputs below `s` on which `evalStage σ s c` halts. -/
-def domEvalStage (σ : ℕ → Option ℕ) (c : Code) (s : ℕ) : Finset ℕ :=
-  (Finset.range s).filter fun x ↦ (evalStage σ s c x).isSome
+  (Finset.range s).filter fun x ↦ (Code.evaln σ s c x).isSome
 
 /-- Definitional unfolding of `domStage` as a filtered initial range. -/
 theorem domStage_def (σ : ℕ → Option ℕ) (c : Code) (s : ℕ) :
-    domStage σ c s = (Finset.range s).filter fun x ↦ (evaln σ s c x).isSome := (rfl)
-
-/-- Definitional unfolding of `domEvalStage` as a filtered initial range. -/
-theorem domEvalStage_def (σ : ℕ → Option ℕ) (c : Code) (s : ℕ) :
-    domEvalStage σ c s = (Finset.range s).filter fun x ↦ (evalStage σ s c x).isSome := (rfl)
+    domStage σ c s = (Finset.range s).filter fun x ↦ (Code.evaln σ s c x).isSome := (rfl)
 
 /-- Membership in `domStage σ c s` holds iff raw bounded evaluation with fuel `s` succeeds; the
 bound `x < s` follows from `evaln_bound`. -/
 @[simp, grind =] theorem mem_domStage {σ : ℕ → Option ℕ} {c : Code} {s x : ℕ} :
-    x ∈ domStage σ c s ↔ (evaln σ s c x).isSome := by
+    x ∈ domStage σ c s ↔ (Code.evaln σ s c x).isSome := by
   rw [domStage_def, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
   intro h
   obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp h
-  exact evaln_bound hd
-
-/-- Membership in `domEvalStage σ c s` holds iff normalized stage evaluation at stage `s` succeeds;
-the bound `x < s` follows from `evalStage_input_lt`. -/
-@[simp, grind =] theorem mem_domEvalStage {σ : ℕ → Option ℕ} {c : Code} {s x : ℕ} :
-    x ∈ domEvalStage σ c s ↔ (evalStage σ s c x).isSome := by
-  rw [domEvalStage_def, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
-  intro h
-  obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp h
-  exact evalStage_input_lt hd
+  exact Code.evaln_bound hd
 
 /-- Every input enumerated into `domStage σ c s` lies strictly below `s`. -/
 theorem domStage_subset_range (σ : ℕ → Option ℕ) (c : Code) (s : ℕ) :
     domStage σ c s ⊆ Finset.range s := Finset.filter_subset _ _
 
-/-- Every input enumerated into `domEvalStage σ c s` lies strictly below `s`. -/
-theorem domEvalStage_subset_range (σ : ℕ → Option ℕ) (c : Code) (s : ℕ) :
-    domEvalStage σ c s ⊆ Finset.range s := Finset.filter_subset _ _
-
-/-- Normalized stage domains are contained in raw fuel-bounded stage domains at the same stage. -/
-theorem domEvalStage_subset_domStage (σ : ℕ → Option ℕ) (c : Code) (s : ℕ) :
-    domEvalStage σ c s ⊆ domStage σ c s := by
-  intro x hx
-  obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp (mem_domEvalStage.mp hx)
-  exact mem_domStage.mpr (Option.isSome_iff_exists.mpr ⟨d, (evalStage_eq_some_iff.mp hd).2.1⟩)
+/-- Any input on which normalized `evalStage` succeeds belongs to the raw stage domain
+`domStage σ c s`. -/
+theorem mem_domStage_of_evalStage_isSome {σ : ℕ → Option ℕ} {c : Code} {s x : ℕ}
+    (hx : (Code.evalStage σ s c x).isSome) : x ∈ domStage σ c s := by
+  obtain ⟨d, hd⟩ := Option.isSome_iff_exists.mp hx
+  exact mem_domStage.mpr (Option.isSome_iff_exists.mpr ⟨d, (Code.evalStage_eq_some_iff.mp hd).2.1⟩)
 
 /-- At fuel zero, no raw bounded computation halts. -/
 @[simp]
 theorem domStage_zero (σ : ℕ → Option ℕ) (c : Code) : domStage σ c 0 = ∅ := by simp [domStage_def]
 
-/-- At stage zero, no normalized stage computation halts. -/
-@[simp] theorem domEvalStage_zero (σ : ℕ → Option ℕ) (c : Code) : domEvalStage σ c 0 = ∅ := by
-  simp [domEvalStage_def]
-
-/-- Programs with code index at least `s` have empty normalized stage domain at stage `s`. -/
-theorem domEvalStage_eq_empty_of_le_encode {σ : ℕ → Option ℕ} {c : Code} {s : ℕ}
-    (hs : s ≤ encode c) : domEvalStage σ c s = ∅ := by
-  ext x; simp [evalStage_eq_none_of_le_encode hs]
-
 /-- For fixed oracle answers `σ`, the raw stage domains `domStage σ c` are monotone in the fuel. -/
 theorem monotone_domStage (σ : ℕ → Option ℕ) (c : Code) : Monotone (domStage σ c) := by
   intro s t hst x
   simp only [mem_domStage, Option.isSome_iff_exists]
-  exact fun ⟨d, hd⟩ ↦ ⟨d, evaln_mono hst hd⟩
-
-/-- For fixed oracle answers `σ`, `domEvalStage σ c` is monotone in the stage. -/
-theorem monotone_domEvalStage (σ : ℕ → Option ℕ) (c : Code) : Monotone (domEvalStage σ c) := by
-  intro s t hst x
-  simp only [mem_domEvalStage, Option.isSome_iff_exists]
-  exact fun ⟨d, hd⟩ ↦ ⟨d, evalStage_mono hst hd⟩
+  exact fun ⟨d, hd⟩ ↦ ⟨d, Code.evaln_mono hst hd⟩
 
 /-- When `σ` supplies exactly the values of the partial oracle `O`, the union of `domStage σ c` is
 the halting domain `{x | (eval O c x).Dom}`. -/
 theorem stageLimit_domStage {O : ℕ →. ℕ} {σ : ℕ → Option ℕ}
     (hσ : ∀ z y, σ z = some y ↔ y ∈ O z) (c : Code) :
-    TauCeti.Enumeration.stageLimit (domStage σ c) = {x | (eval O c x).Dom} := by
+    TauCeti.Enumeration.stageLimit (domStage σ c) = {x | (Code.eval O c x).Dom} := by
   ext x
   simp only [TauCeti.Enumeration.mem_stageLimit, mem_domStage, Option.isSome_iff_exists,
-    Set.mem_ofPred_eq, Part.dom_iff_mem, mem_eval_iff_exists_evaln hσ]
-  exact ⟨fun ⟨s, d, hd⟩ ↦ ⟨d.output, s, d, hd, rfl⟩, fun ⟨_, s, d, hd, _⟩ ↦ ⟨s, d, hd⟩⟩
-
-/-- When `σ` supplies exactly the values of the partial oracle `O`, the union of `domEvalStage σ c`
-is the halting domain `{x | (eval O c x).Dom}`. -/
-theorem stageLimit_domEvalStage {O : ℕ →. ℕ} {σ : ℕ → Option ℕ}
-    (hσ : ∀ z y, σ z = some y ↔ y ∈ O z) (c : Code) :
-    TauCeti.Enumeration.stageLimit (domEvalStage σ c) = {x | (eval O c x).Dom} := by
-  ext x
-  simp only [TauCeti.Enumeration.mem_stageLimit, mem_domEvalStage, Option.isSome_iff_exists,
-    Set.mem_ofPred_eq, Part.dom_iff_mem, mem_eval_iff_exists_evalStage hσ]
+    Set.mem_ofPred_eq, Part.dom_iff_mem, Code.mem_eval_iff_exists_evaln hσ]
   exact ⟨fun ⟨s, d, hd⟩ ↦ ⟨d.output, s, d, hd, rfl⟩, fun ⟨_, s, d, hd, _⟩ ↦ ⟨s, d, hd⟩⟩
 
 /-- When `σ` presents `O`, `x` belongs to some `domStage σ c s` iff `eval O c x` halts. -/
 theorem exists_mem_domStage_iff {O : ℕ →. ℕ} {σ : ℕ → Option ℕ}
     (hσ : ∀ z y, σ z = some y ↔ y ∈ O z) {c : Code} {x : ℕ} :
-    (∃ s, x ∈ domStage σ c s) ↔ (eval O c x).Dom := by
+    (∃ s, x ∈ domStage σ c s) ↔ (Code.eval O c x).Dom := by
   rw [← TauCeti.Enumeration.mem_stageLimit, stageLimit_domStage hσ, Set.mem_ofPred_eq]
-
-/-- When `σ` presents `O`, `x` belongs to some `domEvalStage σ c s` iff `eval O c x` halts. -/
-theorem exists_mem_domEvalStage_iff {O : ℕ →. ℕ} {σ : ℕ → Option ℕ}
-    (hσ : ∀ z y, σ z = some y ↔ y ∈ O z) {c : Code} {x : ℕ} :
-    (∃ s, x ∈ domEvalStage σ c s) ↔ (eval O c x).Dom := by
-  rw [← TauCeti.Enumeration.mem_stageLimit, stageLimit_domEvalStage hσ, Set.mem_ofPred_eq]
 
 /-- The stage limit of `domStage (setAnswers Z) c` is `{x | (eval Z.oracle c x).Dom}`. -/
 @[simp] theorem stageLimit_domStage_setAnswers (Z : Set ℕ) (c : Code) :
-    TauCeti.Enumeration.stageLimit (domStage (setAnswers Z) c) = {x | (eval Z.oracle c x).Dom} :=
+    TauCeti.Enumeration.stageLimit (domStage (Code.setAnswers Z) c) =
+      {x | (Code.eval Z.oracle c x).Dom} :=
   stageLimit_domStage (by simp [eq_comm]) c
-
-/-- The stage limit of `domEvalStage (setAnswers Z) c` is `{x | (eval Z.oracle c x).Dom}`. -/
-@[simp] theorem stageLimit_domEvalStage_setAnswers (Z : Set ℕ) (c : Code) :
-    TauCeti.Enumeration.stageLimit (domEvalStage (setAnswers Z) c) =
-      {x | (eval Z.oracle c x).Dom} :=
-  stageLimit_domEvalStage (by simp [eq_comm]) c
 
 end StageDomains
 
@@ -228,25 +166,14 @@ private lemma primrec_stageArgs {α : Type*} [Primcodable α] :
 
 private lemma primrec₂_evaln_isSome {α : Type*} [Primcodable α] {σ : α → ℕ → Option ℕ}
     (hσ : Primrec₂ σ) :
-    Primrec₂ fun (p : α × Code × ℕ) (x : ℕ) ↦ (evaln (σ p.1) p.2.2 p.2.1 x).isSome :=
-  Primrec.option_isSome.comp ((primrec_evaln hσ).comp primrec_stageArgs)
-
-private lemma primrec₂_evalStage_isSome {α : Type*} [Primcodable α] {σ : α → ℕ → Option ℕ}
-    (hσ : Primrec₂ σ) :
-    Primrec₂ fun (p : α × Code × ℕ) (x : ℕ) ↦ (evalStage (σ p.1) p.2.2 p.2.1 x).isSome :=
-  Primrec.option_isSome.comp ((primrec_evalStage hσ).comp primrec_stageArgs)
+    Primrec₂ fun (p : α × Code × ℕ) (x : ℕ) ↦ (Code.evaln (σ p.1) p.2.2 p.2.1 x).isSome :=
+  Primrec.option_isSome.comp ((Code.primrec_evaln hσ).comp primrec_stageArgs)
 
 /-- Membership in `domStage (σ a) c s` is primitive recursive uniformly in `(a, c, s)` and `x`. -/
 theorem primrecRel_mem_domStage {α : Type*} [Primcodable α] {σ : α → ℕ → Option ℕ}
     (hσ : Primrec₂ σ) :
     PrimrecRel fun (p : α × Code × ℕ) (x : ℕ) ↦ x ∈ domStage (σ p.1) p.2.1 p.2.2 :=
   (Primrec.eq.comp (primrec₂_evaln_isSome hσ) (Primrec.const true)).of_eq fun p ↦ by simp
-
-/-- Membership in `domEvalStage (σ a) c s` is primitive recursive in `(a, c, s)` and `x`. -/
-theorem primrecRel_mem_domEvalStage {α : Type*} [Primcodable α] {σ : α → ℕ → Option ℕ}
-    (hσ : Primrec₂ σ) :
-    PrimrecRel fun (p : α × Code × ℕ) (x : ℕ) ↦ x ∈ domEvalStage (σ p.1) p.2.1 p.2.2 :=
-  (Primrec.eq.comp (primrec₂_evalStage_isSome hσ) (Primrec.const true)).of_eq fun p ↦ by simp
 
 /-- The binary finite-set code `Finset.equivBitIndices.symm (domStage (σ a) c s)` is primitive
 recursive uniformly in `(a, c, s)` whenever `σ` is primitive recursive. -/
@@ -259,44 +186,18 @@ theorem primrec_domStage {α : Type*} [Primcodable α] {σ : α → ℕ → Opti
   rw [Nat.equivBitIndices_filterBitIndices, Finset.equivBitIndices.apply_symm_apply]
   ext x; simp [domStage_def]
 
-/-- The binary finite-set code `Finset.equivBitIndices.symm (domEvalStage (σ a) c s)` is primitive
-recursive uniformly in `(a, c, s)` whenever `σ` is primitive recursive. -/
-theorem primrec_domEvalStage {α : Type*} [Primcodable α] {σ : α → ℕ → Option ℕ}
-    (hσ : Primrec₂ σ) :
-    Primrec fun p : α × Code × ℕ ↦
-      Finset.equivBitIndices.symm (domEvalStage (σ p.1) p.2.1 p.2.2) := by
-  have hs : Primrec fun p : α × Code × ℕ ↦ p.2.2 := Primrec.snd.comp Primrec.snd
-  refine (Primrec.nat_filterBitIndices (Primrec.equivBitIndices_symm_range.comp hs) hs
-    (primrec₂_evalStage_isSome hσ)).of_eq fun p ↦ ?_
-  apply Finset.equivBitIndices.injective
-  rw [Nat.equivBitIndices_filterBitIndices, Finset.equivBitIndices.apply_symm_apply]
-  ext x; simp [domEvalStage_def]
-
 /-- Binary finite-set codes of `domStage` against a list oracle `l` are `Primrec` in `(l, c, s)`. -/
 theorem primrec_domStage_list :
     Primrec fun p : List ℕ × Code × ℕ ↦
       Finset.equivBitIndices.symm (domStage (fun z ↦ p.1[z]?) p.2.1 p.2.2) :=
   primrec_domStage Primrec.list_getElem?
 
-/-- Binary codes of `domEvalStage` against a list oracle `l` are `Primrec` in `(l, c, s)`. -/
-theorem primrec_domEvalStage_list :
-    Primrec fun p : List ℕ × Code × ℕ ↦
-      Finset.equivBitIndices.symm (domEvalStage (fun z ↦ p.1[z]?) p.2.1 p.2.2) :=
-  primrec_domEvalStage Primrec.list_getElem?
-
 /-- Binary finite-set codes of `domStage` on `Finset.equivBitIndices m` are `Primrec`. -/
 theorem primrec_domStage_equivBitIndices :
     Primrec fun p : ℕ × Code × ℕ ↦
       Finset.equivBitIndices.symm
-        (domStage (setAnswers (Finset.equivBitIndices p.1)) p.2.1 p.2.2) :=
-  primrec_domStage primrec₂_setAnswers_equivBitIndices
-
-/-- Binary finite-set codes of `domEvalStage` on `Finset.equivBitIndices m` are `Primrec`. -/
-theorem primrec_domEvalStage_equivBitIndices :
-    Primrec fun p : ℕ × Code × ℕ ↦
-      Finset.equivBitIndices.symm
-        (domEvalStage (setAnswers (Finset.equivBitIndices p.1)) p.2.1 p.2.2) :=
-  primrec_domEvalStage primrec₂_setAnswers_equivBitIndices
+        (domStage (Code.setAnswers (Finset.equivBitIndices p.1)) p.2.1 p.2.2) :=
+  primrec_domStage Code.primrec₂_setAnswers_equivBitIndices
 
 end StageDomainsPrimrec
 
@@ -867,7 +768,7 @@ theorem rice₂_in {O : ℕ → ℕ} (C : Set Code)
   · intro hC
     rw [or_iff_not_imp_left]
     intro hne
-    obtain ⟨c₀, hc₀⟩ := Set.nonempty_iff_ne_empty.mpr hne
+    obtain ⟨c₀, hc₀⟩ := Set.ne_empty_iff_nonempty.mp hne
     refine Set.eq_univ_of_forall fun c ↦ (himg c).mpr ?_
     exact rice_in (eval (O : ℕ →. ℕ) '' C) (hC.of_eq himg)
       (recursiveIn_eval (O : ℕ →. ℕ) c₀) (recursiveIn_eval (O : ℕ →. ℕ) c) ((himg c₀).mp hc₀)

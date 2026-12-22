@@ -1,19 +1,11 @@
 module
 
-public import CslibFrontier.Probability.Collision
-public import CslibFrontier.Probability.Conditioning
-public import CslibFrontier.Probability.Divergence
-public import CslibFrontier.Probability.Entropy
-public import CslibFrontier.Probability.MinEntropy
-public import CslibFrontier.Probability.Product
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
-import CslibFrontier.Probability.PMF.Bind
-import CslibFrontier.Probability.PMF.Event
-import CslibFrontier.Probability.PMF.Expect
-import CslibFrontier.Probability.PMF.Map
-import CslibFrontier.Probability.PMF.ToReal
+public import Mathlib.Probability.ProbabilityMassFunction.Constructions
+public import Mathlib.Probability.ProbabilityMassFunction.Monad
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -23,7 +15,7 @@ import Mathlib.Tactic.Ring
 # Average Min-Entropy, Rényi-2 Entropy, and KL Extraction
 
 This module provides textbook finite-distribution information-theoretic tools built over
-`Cslib.Probability.PMF`:
+Mathlib's `PMF`:
 
 * **Rényi-2 entropy** `renyiTwoEntropy`, satisfying `H_∞ ≤ H_2 ≤ H`.
 * **Average min-entropy** `avgMinEntropy`, defined as
@@ -72,12 +64,301 @@ public section
 
 namespace PaperLib.InformationTheory
 
-open Cslib.Probability.PMF
 open scoped BigOperators ENNReal
 
 universe u v w
 
 variable {α : Type u} {β : Type v} {γ : Type w}
+
+/-! ### Self-contained `PMF` entropy, conditioning, and product foundations -/
+
+private lemma sum_toReal [Fintype α] (p : PMF α) : ∑ a : α, (p a).toReal = 1 := by
+  rw [← ENNReal.toReal_sum fun a _ => PMF.apply_ne_top p a]
+  have h : (∑ a : α, p a) = 1 := (tsum_fintype p).symm.trans p.tsum_coe
+  rw [h, ENNReal.toReal_one]
+
+private lemma toReal_apply_le_one (p : PMF α) (a : α) : (p a).toReal ≤ 1 := by
+  simpa using ENNReal.toReal_mono ENNReal.one_ne_top (PMF.coe_le_one p a)
+
+private lemma summable_toReal (p : PMF α) : Summable (fun a => (p a).toReal) :=
+  ENNReal.summable_toReal (by rw [p.tsum_coe]; exact ENNReal.one_ne_top)
+
+private lemma tsum_toReal (p : PMF α) : ∑' a, (p a).toReal = 1 := by
+  rw [← ENNReal.tsum_toReal_eq (fun a => PMF.apply_ne_top p a), p.tsum_coe, ENNReal.toReal_one]
+
+/-- Pointwise surprisal (self-information) in bits: `-log₂ p(a)`. -/
+noncomputable def surprisal (p : PMF α) (a : α) : ℝ :=
+  -Real.logb 2 (p a).toReal
+
+/-- Shannon entropy of a `PMF` in bits: `H(p) = ∑'_a p(a) · (-log₂ p(a))`. -/
+noncomputable def entropy (p : PMF α) : ℝ :=
+  ∑' a, (p a).toReal * surprisal p a
+
+private lemma entropy_eq_sum_surprisal [Fintype α] (p : PMF α) :
+    entropy p = ∑ a : α, (p a).toReal * surprisal p a :=
+  tsum_fintype _
+
+/-- Min-entropy of a `PMF` in bits: `H_∞(p) = inf_{a ∈ supp p} (-log₂ p(a))`. -/
+noncomputable def minEntropy (p : PMF α) : ℝ :=
+  sInf (surprisal p '' p.support)
+
+private lemma surprisal_nonneg_of_mem_support (p : PMF α) {a : α} (ha : a ∈ p.support) :
+    0 ≤ surprisal p a := by
+  rw [surprisal, neg_nonneg]
+  exact Real.logb_nonpos (by norm_num) (ENNReal.toReal_pos ha (PMF.apply_ne_top _ _)).le
+    (toReal_apply_le_one p a)
+
+private lemma minEntropy_bddBelow (p : PMF α) : BddBelow (surprisal p '' p.support) :=
+  ⟨0, fun _ ⟨_, ha, h⟩ => h ▸ surprisal_nonneg_of_mem_support p ha⟩
+
+private lemma minEntropy_nonneg (p : PMF α) : 0 ≤ minEntropy p :=
+  le_csInf (p.support_nonempty.image _) fun _ ⟨_, ha, h⟩ =>
+    h ▸ surprisal_nonneg_of_mem_support p ha
+
+private lemma toReal_apply_le_rpow_neg_minEntropy (p : PMF α) (a : α) :
+    (p a).toReal ≤ (2 : ℝ) ^ (-minEntropy p) := by
+  by_cases ha : a ∈ p.support
+  · have hpa : 0 < (p a).toReal := ENNReal.toReal_pos ha (PMF.apply_ne_top _ _)
+    have hle : minEntropy p ≤ surprisal p a :=
+      csInf_le (minEntropy_bddBelow p) ⟨a, ha, rfl⟩
+    have hlog : Real.logb 2 (p a).toReal ≤ -minEntropy p := by
+      rw [surprisal] at hle; linarith
+    exact (Real.logb_le_iff_le_rpow (by norm_num) hpa).mp hlog
+  · rw [(p.apply_eq_zero_iff a).mpr ha, ENNReal.toReal_zero]
+    positivity
+
+private lemma le_minEntropy_iff (p : PMF α) (k : ℝ) :
+    k ≤ minEntropy p ↔ ∀ a, (p a).toReal ≤ (2 : ℝ) ^ (-k) := by
+  constructor
+  · intro hk a
+    exact (toReal_apply_le_rpow_neg_minEntropy p a).trans
+      (Real.rpow_le_rpow_of_exponent_le (by norm_num) (neg_le_neg hk))
+  · intro hall
+    refine le_csInf (p.support_nonempty.image _) ?_
+    rintro _ ⟨a, ha, rfl⟩
+    have hpa : 0 < (p a).toReal := ENNReal.toReal_pos ha (PMF.apply_ne_top _ _)
+    have hlog := (Real.logb_le_iff_le_rpow (by norm_num) hpa).mpr (hall a)
+    rw [surprisal]
+    linarith
+
+private lemma exists_surprisal_eq_minEntropy [Finite α] (p : PMF α) :
+    ∃ a ∈ p.support, surprisal p a = minEntropy p := by
+  classical
+  let _ := Fintype.ofFinite α
+  let S : Finset α := Finset.univ.filter fun a => a ∈ p.support
+  have hS : S.Nonempty := by
+    obtain ⟨a, ha⟩ := p.support_nonempty
+    exact ⟨a, Finset.mem_filter.mpr ⟨Finset.mem_univ a, ha⟩⟩
+  obtain ⟨a, haS, hmin⟩ := Finset.exists_min_image S (surprisal p) hS
+  have ha : a ∈ p.support := (Finset.mem_filter.mp haS).2
+  refine ⟨a, ha, le_antisymm ?_ (csInf_le (minEntropy_bddBelow p) ⟨a, ha, rfl⟩)⟩
+  refine le_csInf (p.support_nonempty.image _) ?_
+  rintro _ ⟨b, hb, rfl⟩
+  exact hmin b (Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb⟩)
+
+/-- Collision probability of a `PMF`: `∑'_a p(a)²`. -/
+noncomputable def collisionProbability (p : PMF α) : ℝ :=
+  ∑' a, (p a).toReal ^ 2
+
+private lemma collisionProbability_eq_sum [Fintype α] (p : PMF α) :
+    collisionProbability p = ∑ a : α, (p a).toReal ^ 2 :=
+  tsum_fintype _
+
+private lemma summable_sq_toReal (p : PMF α) : Summable (fun a => (p a).toReal ^ 2) :=
+  Summable.of_nonneg_of_le (fun _ => sq_nonneg _)
+    (fun a => by
+      rw [sq]
+      exact mul_le_of_le_one_right ENNReal.toReal_nonneg (toReal_apply_le_one p a))
+    (summable_toReal p)
+
+private lemma collisionProbability_pos (p : PMF α) : 0 < collisionProbability p := by
+  obtain ⟨a, ha⟩ := p.support_nonempty
+  have hpos : 0 < (p a).toReal ^ 2 := sq_pos_of_pos (ENNReal.toReal_pos ha (PMF.apply_ne_top _ _))
+  exact lt_of_lt_of_le hpos ((summable_sq_toReal p).le_tsum a (fun _ _ => sq_nonneg _))
+
+private lemma collisionProbability_le_rpow_neg_minEntropy (p : PMF α) :
+    collisionProbability p ≤ (2 : ℝ) ^ (-minEntropy p) := by
+  calc collisionProbability p
+      = ∑' a, (p a).toReal ^ 2 := rfl
+    _ ≤ ∑' a, (p a).toReal * (2 : ℝ) ^ (-minEntropy p) := by
+        refine (summable_sq_toReal p).tsum_le_tsum (fun a => ?_) ((summable_toReal p).mul_right _)
+        rw [sq]
+        exact mul_le_mul_of_nonneg_left (toReal_apply_le_rpow_neg_minEntropy p a)
+          ENNReal.toReal_nonneg
+    _ = (2 : ℝ) ^ (-minEntropy p) := by rw [tsum_mul_right, tsum_toReal, one_mul]
+
+private lemma map_fst_apply_eq_tsum (joint : PMF (β × α)) (b : β) :
+    (joint.map Prod.fst) b = ∑' a : α, joint (b, a) := by
+  rw [PMF.map_apply, tsum_prod', tsum_eq_single b]
+  · simp
+  · intro b' hb'
+    exact tsum_eq_zero_iff.mpr fun a => by simp [Ne.symm hb']
+
+/-- Conditional distribution of the second coordinate of `joint : PMF (β × α)` given the first
+coordinate equals `b` (defaulting to a point mass outside the marginal support). -/
+noncomputable def conditionalSnd (joint : PMF (β × α)) (b : β) : PMF α :=
+  open scoped Classical in
+  if hb : b ∈ (joint.map Prod.fst).support then
+    ⟨fun a => joint (b, a) / (joint.map Prod.fst) b, by
+      refine (CompleteLattice.summable
+        (f := fun a => joint (b, a) / (joint.map Prod.fst) b)).hasSum_iff.mpr ?_
+      simp_rw [div_eq_mul_inv]
+      rw [ENNReal.tsum_mul_right, ← map_fst_apply_eq_tsum]
+      exact ENNReal.mul_inv_cancel hb (PMF.apply_ne_top _ _)⟩
+  else
+    PMF.pure joint.support_nonempty.choose.2
+
+private lemma conditionalSnd_apply (joint : PMF (β × α)) (b : β)
+    (hb : b ∈ (joint.map Prod.fst).support) (a : α) :
+    conditionalSnd joint b a = joint (b, a) / (joint.map Prod.fst) b := by
+  have h : conditionalSnd joint b =
+      ⟨fun a => joint (b, a) / (joint.map Prod.fst) b, by
+        refine (CompleteLattice.summable
+          (f := fun a => joint (b, a) / (joint.map Prod.fst) b)).hasSum_iff.mpr ?_
+        simp_rw [div_eq_mul_inv]
+        rw [ENNReal.tsum_mul_right, ← map_fst_apply_eq_tsum]
+        exact ENNReal.mul_inv_cancel hb (PMF.apply_ne_top _ _)⟩ := by
+    simp only [conditionalSnd, hb, ↓reduceDIte]
+    rfl
+  rw [h]
+  rfl
+
+private lemma marginal_mul_conditionalSnd (joint : PMF (β × α)) (b : β) (a : α) :
+    (joint.map Prod.fst) b * conditionalSnd joint b a = joint (b, a) := by
+  by_cases hb : b ∈ (joint.map Prod.fst).support
+  · rw [conditionalSnd_apply joint b hb a, mul_comm,
+      ENNReal.div_mul_cancel hb (PMF.apply_ne_top _ _)]
+  · have hzero : (joint.map Prod.fst) b = 0 := (PMF.apply_eq_zero_iff _ _).mpr hb
+    have hsum : ∑' a' : α, joint (b, a') = 0 := by rwa [← map_fst_apply_eq_tsum]
+    have hja : joint (b, a) = 0 := (tsum_eq_zero_iff.mp hsum) a
+    rw [hzero, zero_mul, hja]
+
+private lemma map_fst_bind_pair (p : PMF β) (q : β → PMF α) :
+    (p.bind fun b => (q b).map (b, ·)).map Prod.fst = p := by
+  rw [PMF.map_bind]
+  have hconst : (fun b : β => ((q b).map (b, ·)).map Prod.fst) = fun b => PMF.pure b := by
+    funext b
+    rw [PMF.map_comp]
+    exact PMF.map_const (q b) b
+  rw [hconst, PMF.bind_pure]
+
+private lemma conditionalSnd_bind_pair (p : PMF β) (q : β → PMF α) (b : β) (hb : b ∈ p.support) :
+    conditionalSnd (p.bind fun b' => (q b').map (b', ·)) b = q b := by
+  have hsupp : b ∈ ((p.bind fun b' => (q b').map (b', ·)).map Prod.fst).support := by
+    rwa [map_fst_bind_pair]
+  ext a
+  rw [conditionalSnd_apply _ _ hsupp, map_fst_bind_pair, PMF.bind_apply, tsum_eq_single b]
+  · rw [PMF.map_apply, tsum_eq_single a]
+    · simp only [↓reduceIte, mul_comm (p b), ENNReal.mul_div_cancel_right hb (PMF.apply_ne_top _ _)]
+    · intro a' ha'; simp [Ne.symm ha']
+  · intro b' hb'
+    rw [PMF.map_apply, tsum_eq_zero_iff.mpr fun a' => by simp [Ne.symm hb'], mul_zero]
+
+private lemma sum_mul_log_div_nonneg [Fintype α] {p q : PMF α} (h : p.support ⊆ q.support) :
+    0 ≤ ∑ a : α, (p a).toReal * Real.log ((p a).toReal / (q a).toReal) := by
+  have hpt : ∀ a : α, (p a).toReal - (q a).toReal ≤
+      (p a).toReal * Real.log ((p a).toReal / (q a).toReal) := by
+    intro a
+    by_cases ha : a ∈ p.support
+    · have hpa : 0 < (p a).toReal := ENNReal.toReal_pos ha (PMF.apply_ne_top _ _)
+      have hqa : 0 < (q a).toReal := ENNReal.toReal_pos (h ha) (PMF.apply_ne_top _ _)
+      have hle := Real.log_le_sub_one_of_pos (div_pos hqa hpa)
+      rw [Real.log_div hqa.ne' hpa.ne'] at hle
+      rw [Real.log_div hpa.ne' hqa.ne']
+      have hmul := mul_le_mul_of_nonneg_left hle hpa.le
+      rw [show (p a).toReal * ((q a).toReal / (p a).toReal - 1) = (q a).toReal - (p a).toReal by
+        field_simp] at hmul
+      linarith
+    · rw [(p.apply_eq_zero_iff a).mpr ha, ENNReal.toReal_zero, zero_mul, zero_sub]
+      exact neg_nonpos.mpr ENNReal.toReal_nonneg
+  have hsum := Finset.sum_le_sum fun a (_ : a ∈ Finset.univ) => hpt a
+  rw [Finset.sum_sub_distrib, sum_toReal, sum_toReal, sub_self] at hsum
+  exact hsum
+
+private lemma toOuterMeasure_apply_toReal [Fintype α] (p : PMF α) (s : Set α)
+    [DecidablePred (· ∈ s)] :
+    (p.toOuterMeasure s).toReal = ∑ a : α, if a ∈ s then (p a).toReal else 0 := by
+  rw [PMF.toOuterMeasure_apply, tsum_fintype,
+    ENNReal.toReal_sum fun a _ => by
+      by_cases h : a ∈ s <;> simp [h, PMF.apply_ne_top]]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  by_cases h : a ∈ s <;> simp [h]
+
+private lemma toOuterMeasure_toReal_pos_iff [Finite α] (p : PMF α) (s : Set α) :
+    0 < (p.toOuterMeasure s).toReal ↔ ∃ a ∈ s, a ∈ p.support := by
+  classical
+  let _ := Fintype.ofFinite α
+  rw [toOuterMeasure_apply_toReal]
+  constructor
+  · intro hpos
+    by_contra hall
+    push Not at hall
+    have hzero : (∑ a : α, if a ∈ s then (p a).toReal else 0) = 0 :=
+      Finset.sum_eq_zero fun a _ => by
+        split_ifs with ha
+        · rw [(p.apply_eq_zero_iff a).mpr (hall a ha), ENNReal.toReal_zero]
+        · rfl
+    linarith
+  · rintro ⟨a, has, hap⟩
+    have hpa : 0 < (p a).toReal := ENNReal.toReal_pos hap (PMF.apply_ne_top _ _)
+    have hle : (if a ∈ s then (p a).toReal else 0) ≤
+        ∑ x : α, if x ∈ s then (p x).toReal else 0 :=
+      Finset.single_le_sum (f := fun x => if x ∈ s then (p x).toReal else 0)
+        (fun x _ => by split_ifs <;> [exact ENNReal.toReal_nonneg; exact le_rfl])
+        (Finset.mem_univ a)
+    simp only [has, ↓reduceIte] at hle
+    exact lt_of_lt_of_le hpa hle
+
+private lemma filter_apply_toReal (p : PMF α) (s : Set α) (h : ∃ a ∈ s, a ∈ p.support)
+    [DecidablePred (· ∈ s)] (a : α) :
+    (p.filter s h a).toReal = if a ∈ s then (p a).toReal / (p.toOuterMeasure s).toReal else 0 := by
+  rw [PMF.filter_apply]
+  split_ifs with ha
+  · rw [Set.indicator_of_mem ha, ← PMF.toOuterMeasure_apply, ENNReal.toReal_mul,
+      ENNReal.toReal_inv, div_eq_mul_inv]
+  · rw [Set.indicator_of_notMem ha, zero_mul, ENNReal.toReal_zero]
+
+private lemma tsum_prod_pmf_fin : ∀ {n : ℕ} {δ : Fin n → Type u} (P : ∀ i, PMF (δ i)),
+    (∑' f : ∀ i, δ i, ∏ i, P i (f i)) = 1
+  | 0, _, _ => by simp
+  | n + 1, δ, P => by
+    let e : (∀ i : Fin (n + 1), δ i) ≃ δ 0 × (∀ i : Fin n, δ i.succ) :=
+      { toFun := fun f => (f 0, fun i => f i.succ)
+        invFun := fun p => Fin.cons p.1 p.2
+        left_inv := fun f => funext fun i => by refine Fin.cases ?_ ?_ i <;> simp
+        right_inv := fun ⟨_, _⟩ => Prod.ext (by simp) (funext fun i => by simp) }
+    rw [← e.symm.tsum_eq]
+    have hrew : ∀ p : δ 0 × (∀ i : Fin n, δ i.succ),
+        (∏ i : Fin (n + 1), P i (e.symm p i)) = P 0 p.1 * ∏ i : Fin n, P i.succ (p.2 i) := by
+      intro ⟨x, g⟩
+      rw [Fin.prod_univ_succ]
+      simp [e]
+    simp_rw [hrew]
+    rw [tsum_prod']
+    simp_rw [ENNReal.tsum_mul_left, tsum_prod_pmf_fin (fun i => P i.succ), mul_one,
+      (P 0).tsum_coe]
+
+/-- Independent product of finitely many `PMF`s. -/
+noncomputable def pi {ι : Type v} [Fintype ι] {δ : ι → Type u}
+    (P : ∀ i, PMF (δ i)) : PMF (∀ i, δ i) :=
+  ⟨fun f => ∏ i, P i (f i), by
+    refine (CompleteLattice.summable (f := fun f : ∀ i, δ i => ∏ i, P i (f i))).hasSum_iff.mpr ?_
+    let e : ι ≃ Fin (Fintype.card ι) := Fintype.equivFin ι
+    let eqv : (∀ j : Fin (Fintype.card ι), δ (e.symm j)) ≃ (∀ i : ι, δ i) :=
+      Equiv.piCongrLeft δ e.symm
+    have htsum : (∑' f : ∀ i, δ i, ∏ i, P i (f i)) =
+        ∑' g : ∀ j : Fin (Fintype.card ι), δ (e.symm j), ∏ j, P (e.symm j) (g j) := by
+      rw [← eqv.tsum_eq]
+      congr 1; ext g
+      exact Fintype.prod_equiv e.symm (fun j => P (e.symm j) (g j))
+        (fun i => P i (eqv g i)) (fun j => by simp [eqv]) |>.symm
+    rw [htsum]
+    exact tsum_prod_pmf_fin (fun j => P (e.symm j))⟩
+
+/-- Evaluation of a finite independent product of `PMF`s. -/
+@[simp]
+theorem pi_apply {ι : Type v} [Fintype ι] {δ : ι → Type u}
+    (P : ∀ i, PMF (δ i)) (f : ∀ i, δ i) : pi P f = ∏ i, P i (f i) := by rfl
 
 /-! ### Helper for multiplying `Finset.sup'` by a nonnegative scalar -/
 
